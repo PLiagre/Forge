@@ -1061,7 +1061,7 @@ pour mille de ses habitants par an (0,040 − 0,039).
 `test_lieux.py::test_mort_ordinaire_tient_un_lieu_nourri` le prouve : 6 000
 habitants, 90 jours, moins de 0,3 % de variation ; sans mort ordinaire, la
 hausse revient. Sur 90 jours de la graine 0 (chemin de `forge`, sans IA), le
-monde passe de 65 217 511 à 65 233 114 habitants.
+monde passe de 65 217 511 à 65 232 997 habitants.
 
 | Constante | Valeur | Unité | Ordre de grandeur |
 |---|---|---|---|
@@ -1320,9 +1320,10 @@ capacité = (base + apport) × goulot
 (5 000) disent ce que porte un charroi ou une batellerie ; la ration n'y entre
 pas, et ils sont gardés. Le monde porte plus d'habitants (×1,87) qui mangent
 moins (0,75 kg au lieu de 2) : leurs besoins en kilos baissent, le produit
-1,87 × 0,75 / 2 valant environ 0,70. Sur 90 jours de la graine 0, le monde
-compte 600 morts de faim pour 65 millions d'habitants et 2 lieux affamés au
-90e jour : aucune capacité ne fait de famine, aucune n'est relevée.
+1,87 × 0,75 / 2 valant environ 0,70. Sur 90 jours de la graine 0 (chemin de
+`forge`, sans IA), le monde compte 647 morts de faim pour 65 millions
+d'habitants, dans 15 cellules : aucune capacité ne fait de famine, aucune n'est
+relevée.
 
 **Ce que cette forme dit du monde.** Une longue frontière commune laisse passer
 plus de convois qu'un contact ponctuel : il y a plus de chemins, plus de gués,
