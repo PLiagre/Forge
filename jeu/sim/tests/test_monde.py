@@ -5159,21 +5159,24 @@ def test_service_ia_sans(monkeypatch):
     # et son bloc `noms` (la cellule 1175 n'a qu'un lieu, son bourg) ; sans les noms, les réponses sont égales.
     # Les seigneurs plausibles servis comme tels (sorte, « Seigneur de … » au lieu d'un nom de liste) ne changent que
     # le bloc `noms` : les réponses complètes et celles qui le gardent diffèrent, celles sans `noms` sont égales.
+    # Les habitants de 1400 (part cultivée, rendement et ration recalés, mort ordinaire) changent toutes les
+    # couches : `/monde` aux deux ticks, et pour les deux cellules la population et les stocks de chaque lieu ;
+    # 9922 au tick 4 est la réponse figée du pont, déjà recapturée.
     empreintes = {
-        0: ['db5b4d9851958ea27359c0563e727014dcb5e605c1282b09903fbfa75a4493e7', '86daefd6e59ed8cd58789f68a61af0dc5f938f987348a1f7d1be9a159eae7644', 'e5d66b706219c5e31e74053875d85eabff8119dc60d8ac80e1449120508130d4'],
-        4: ['4bd3b11ed49f416b1ff912103175f190d211a2d30a09b297fc44ccbd32e9190d', '22c7a477302550781b6c3ae262339dd591e98c9c543e7941ad706cb77e9c495e', '8ef2759312af58611ff00da0f33b8ff7b79c1812f7e03f220a1c516fcfec89d0'],
+        0: ['295f9b6f8ae231098ec4df20d5daaa5f58ca9fd696c0d33487eba785500b5367', '2bf5546bb8c1350c0623f0f06e8ad7106ef1d309ec2caca706cf8c1d88258297', 'c2236ab213870280696c4b3b7d71f4f94c667e25d8e77633046d47be8433701f'],
+        4: ['37d9adad264114839ca10b2ddff4bbb3b680104136e19e4d044e9e57c4bc8c2f', 'e39f84e1db33f07fd0aaf732e0e90922deaf1354c6999ed47510d9710199bfa5', '8ef2759312af58611ff00da0f33b8ff7b79c1812f7e03f220a1c516fcfec89d0'],
     }
     anterieures = copy.deepcopy(empreintes)
     avec_maitres = {
-        0: [anterieures[0][0], 'bf688be8de2768c94087ffb718510cec297fb7619ef3e8bd8610fe1e942d18f6', '82d96e630f2f88d0efcbbeb821614c15345684fa1e4127f73adbd261f8f96271'],
-        4: [anterieures[4][0], 'e3f87452f5177f921a5d605d3404831e9a07dda779ce844dcce20c4466fe4dff', '68401303b8df7380e96504e3b7376b6e0aa580066568eb76d973ab1a610c0a60'],
+        0: [anterieures[0][0], '692b58f139d62544b34920901ebdc1716d8ef1207492150d0c0e5ae105f6bc55', '4b9c9a9457193e80ab5074d91da2a51ecd05e795545bc5c763b21c05aed8a52a'],
+        4: [anterieures[4][0], '555bef51d2bd865813b0cb087818dca06f79109dc1ed65397426c7c746375d2c', '68401303b8df7380e96504e3b7376b6e0aa580066568eb76d973ab1a610c0a60'],
     }
     # Chaque lieu porte son point ; sans lui, on retrouve les réponses `avec_maitres`.
     empreintes = {
-        0: [anterieures[0][0], '1d293e8904ca32aa6b72e29762b42c1c9862459dce1691599f57ce6468df97db', '05d131f47e10eb27753d019491ec5f3649d79c7a9195a9f80dff5293545af30d'],
-        4: [anterieures[4][0], '99f49272c9f7e207c16b914926aed7679bc65e56a08116163b6dfea3203e96b5', 'dde477e10a89079cc1d90b4d87e67aba4f52f466ed22dd97fffdafc9ad864338'],
+        0: [anterieures[0][0], '5e5747a3d3399c3aac2438a863c8562154efe2b3827ccbf5d0ed2959847ce5e9', '15249a868b38fe4a6af54ad87e1c43cac85e5c84e6caee9bbc23512f226dbbfc'],
+        4: [anterieures[4][0], 'a9c7e94f53a1d6cc067e3f8b336b23a2195746c81aa5eed30b6e77e91c3d6028', '8eaa4dd4e1d85ea6139f2cee4542786ea84f8a11fdf913e0796819eedbfd193e'],
     }
-    completes = {0: ['cc6dd04946bacd375bff433c3315bd63a29b99487aac9c0c278dcee5ad09c23e', '82f6b90cc5a844e14c2946d3483bec8c776243e72748604c9743f911d0f0e34a'], 4: ['7393371780817c9e5954375f9b71c4e105c345eb560f2102ab2284b8f5a44262', 'bad210ce7d5d98f8db628728299e6c6324a2b9ed490fc15b7ddc120b31bb3fb7']}
+    completes = {0: ['223a1fb18443e89b9ee0a24f482f9187d0ba49243cadab83e256786d3ac9b77c', '4497f96940f2ecab3bbbce3aba9b78828aaff68f58ee3fbd7b2535cb09199c9c'], 4: ['615266ed95cc9b789b1d8bd74ac319c70c22094015946000935123de108a09b8', '935335a9514e438722e5eb248571b53cc172372cccafc675c9d57f6a641369e3']}
     from sim.service import _serialiser
     with _lancer_service_sans_part(0) as port:
         for t, attendues in empreintes.items():
@@ -5185,7 +5188,7 @@ def test_service_ia_sans(monkeypatch):
                     assert _sha(octets) == completes[t][0 if '1175' in chemin else 1]
                     for lieu in reponse['lieux']: lieu.pop('nom'); lieu.pop('flux_30j')
                     for lieu in reponse['lieux']: lieu.pop('point')  # les réponses d'avant n'ont pas de point
-                assert _sha(_serialiser(reponse)) == {0: ['db5b4d9851958ea27359c0563e727014dcb5e605c1282b09903fbfa75a4493e7', '20e4eb76a19e4bc5d75ac7f11d3844682f2e7d6209263de0d6bb13fe150a70d1', 'd0dc16ec509598f7d782be3e00353831933701aef0b22e373357c707d9e4d736'], 4: ['4bd3b11ed49f416b1ff912103175f190d211a2d30a09b297fc44ccbd32e9190d', '30e043757bbdec0dd24de844e3d6c71bbb200f951e7678538d73a9a1101ce6b9', '767325c75a629bb1b6839b82069124d11be0a946a8e3ff9e7984437cf5bdae2e']}[t][['/monde', '/lieu?cell=1175', '/lieu?cell=9922'].index(chemin)]
+                assert _sha(_serialiser(reponse)) == {0: ['295f9b6f8ae231098ec4df20d5daaa5f58ca9fd696c0d33487eba785500b5367', '99ba86d4764c5460aeaf5757dbd0809de341b257b74d4646406cb827677196a4', '24133ce12c4e223a48c07048e757dc076aa85245e7f9f8f19cc154e5d813345b'], 4: ['37d9adad264114839ca10b2ddff4bbb3b680104136e19e4d044e9e57c4bc8c2f', 'd0f237049c0d43ed6640780c5f09621dab61a4a9bfda5a55047d00a4d9c7cf07', 'e08d56c6fb20690f4da4da357f448ad925f1fb9433f9218fe7d717d82c75f579']}[t][['/monde', '/lieu?cell=1175', '/lieu?cell=9922'].index(chemin)]
                 if chemin != '/monde':
                     document = json.loads(octets); assert document.pop('noms')
                     for lieu in document['lieux']: lieu.pop('nom'); lieu.pop('flux_30j')

@@ -1025,13 +1025,18 @@ def test_noms_purete_et_tick(monkeypatch):
 # change, à chaque point et pour les deux graines, le registre (six grandes maisons neuves, 9 maisons plausibles
 # neuves, 19 retirées, le suzerain de 5) et le maître de 53 lieux de six cellules d'Irlande ; sans les maîtres,
 # les cellules, le bassin, les tirages et les retours sont ceux d'avant.
+# Les habitants de 1400 (la part cultivée de chaque région, le rendement net et la ration recalés, la mort
+# ordinaire face aux naissances) changent, à chaque point et pour les deux graines, la population et les stocks
+# des 596 cellules et de leurs lieux, et leurs métiers ; aux points 1 et 3, avec eux, les reports de mortalité,
+# de natalité et de départ de chaque lieu, le bassin et les retours. Le registre, les maîtres et les tirages
+# sont ceux d'avant.
 _PART_BASE = {
-    (0, 0): ('ae48250b8ffa48ffd5c637415ccb1b9cbd13ca7b23ada5f5345c97ab1ddff65a', '272856f7db2ba4a272bb46cc88cd4400fe0882894860932bfea91b859e21cb2c'),
-    (0, 1): ('4ce070b582ce43a897120dc529a52b0194f6923a880d0addde1d3859e3538699', '322b69cbf707f183f600566a6fa82b9175f27bf00781107f5e0007d095dec68d'),
-    (0, 3): ('9f29c450b46c58e21cb6b192dd2f8d548d5b7aba0cb86b52e32d5b2dc986a7e0', '9ba62a5572959a794cfb0c33345579b7655487d716061b0f447eff5be392b08b'),
-    (42, 0): ('c09960480a8623c2dac5cc109bed8124d3232238fb05811e76e006e158dfa653', '40ff78de061867dffe2e6e1a3e6e4b2a1e7ce5c828330f160f4b24cba6fce0f4'),
-    (42, 1): ('4969d43f7c42b8b1d09c750538f32e04745d5ca0b2658310f675bf6058ad1a87', '3b2d71a873a80a8f3104d9d0bcb3bf1714a87546ce551c0ae3da13634985e05c'),
-    (42, 3): ('4ef088c36e027a228de23f7ab841855624d835e24eb41307922490ac820a47e1', 'efeea6cdc46891bd857a0611a2be7b39302a95e5add0e6700cee34274b261f36'),
+    (0, 0): ('6d974fa4c1a96dfc5ec0bdc68df9b9217769c36a63d569a393fa959da8852b4f', 'b2e0f1028fe30d5c439e32604e420bd1ed7a390290ce034982a80684febda9a5'),
+    (0, 1): ('b2e3c0d0931c77bc6d2286b4998d6e614d120ca8825854a6176333e4234786cc', '3f746b1a6ad5ee3365f017c3c23042dce45ddae06eb886c7c1a9c1a29e7a9943'),
+    (0, 3): ('e3565e377df23dfba26a4fc4c87309097c3fa7df47672ff3001a5965f0800c2c', '4c06512a914b2ae7912bab085e29f2238d05e7a8db00cbf77ec9aae2b7abc69e'),
+    (42, 0): ('0560f4b27e49c6c47d038adffe0ee4f7dad34573c96fcc311f8541365934f28e', '229ee266040177a08d37e656a2eabd0fd3f4974e8827646480ca5819d06a3cb9'),
+    (42, 1): ('1f09b1ba9dbdbbd818963bc1944cdfc643d931039731156ee4fc3b345cb0861f', '0abd8e0d01c4101ef3ac51c7447e3a69ad2d349ccb31a2b2f7ebb5d0a8f4fd4d'),
+    (42, 3): ('36117653af0a6f3bdeae83d4c493ecf11185faf5c9a8db783e693890e835a928', 'ef73716f2dddfc09c356b3879e55bc82dec00c4cc804c12526931c793caee21d'),
 }
 
 def test_part_bit_pres(monkeypatch):
