@@ -544,37 +544,91 @@ namespace Forge.Pont.Tests
             Assert.IsTrue(p.Rues[0].Identifiant == 0 && p.Rues[0].LargeurM == 4.0 && p.Rues[0].EnChantier && p.Rues[1].Identifiant == 3 && p.Rues[1].LargeurM == 2.5 && !p.Rues[1].EnChantier);
         }
 
+        // Les points lus contre les points servis, relus par LecteurJson ; null s'ils sont égaux, sinon le premier écart.
+        private static string EcartDePoints(IReadOnlyList<PointLocal> lus, object servis, string nom)
+        {
+            var liste = (List<object>)servis;
+            if (lus.Count != liste.Count) return nom + " : " + lus.Count + " points lus, " + liste.Count + " servis";
+            for (int i = 0; i < liste.Count; i++)
+            {
+                var q = (List<object>)liste[i];
+                if (lus[i].X != (double)q[0] || lus[i].Y != (double)q[1]) return nom + "[" + i + "] : (" + lus[i].X + " ; " + lus[i].Y + ") lu, (" + q[0] + " ; " + q[1] + ") servi";
+            }
+            return null;
+        }
+
+        // La base lue par le client contre celle que la réponse porte, relue par LecteurJson : la place, chaque rue
+        // et chaque maison, dans l'ordre servi. Null si elles sont égales, sinon le premier écart.
+        private static string EcartALaBaseServie(BaseDuPlan b, string texte)
+        {
+            var servie = (Dictionary<string, object>)LecteurJson.LireObjet(texte)["base"];
+            var rues = (List<object>)servie["rues"]; var maisons = (List<object>)servie["maisons"];
+            string ecart = EcartDePoints(b.Place, servie["place"], "place");
+            if (ecart != null) return ecart;
+            if (b.Rues.Count != rues.Count) return b.Rues.Count + " rues lues, " + rues.Count + " servies";
+            for (int i = 0; i < rues.Count; i++)
+            {
+                var r = (Dictionary<string, object>)rues[i]; RueDeBase lue = b.Rues[i];
+                long? vers = r.TryGetValue("vers_cell_id", out object v) && v != null ? (long?)(double)v : null;
+                if (lue.LargeurM != (double)r["largeur_m"] || lue.Sorte != (string)r["sorte"] || lue.VersCellId != vers) return "rue " + i + " : " + lue.Sorte + " de " + lue.LargeurM + " m vers " + lue.VersCellId;
+                if ((ecart = EcartDePoints(lue.Points, r["points"], "rue " + i)) != null) return ecart;
+            }
+            if (b.Maisons.Count != maisons.Count) return b.Maisons.Count + " maisons lues, " + maisons.Count + " servies";
+            for (int i = 0; i < maisons.Count; i++)
+            {
+                var m = (Dictionary<string, object>)maisons[i];
+                if (b.Maisons[i].Foyers != (double)m["foyers"]) return "maison " + i + " : " + b.Maisons[i].Foyers + " foyers lus, " + m["foyers"] + " servis";
+                if ((ecart = EcartDePoints(b.Maisons[i].Emprise, m["emprise"], "maison " + i)) != null) return ecart;
+            }
+            return null;
+        }
+
+        private const string BISKRA = "plan-biskra-graine0-tick0.json";
+
         [Test]
         public void LaBaseDeBiskraServieEstRelue()
         {
-            Servir(200, System.IO.File.ReadAllText(UnityEngine.Application.dataPath + "/ForgeLocal3D/Pont/Tests/plan-biskra-graine0-tick0.json"));
-            LecturePlan lecture = Lire(10103);
+            string texte = Fixture(BISKRA); LecturePlan lecture = LireBiskra(texte);
             Assert.IsTrue(lecture.Presente, lecture.Absence);
             PlanLu p = lecture.Plan;
             Assert.IsTrue(p.Tick == 0 && p.Rues.Count == 0 && p.Parcelles.Count == 0 && p.Batiments.Count == 0);
             BaseDuPlan b = p.Base;
-            Points(b.Place, -50, -50, 50, -50, 50, 50, -50, 50);
-            Assert.IsTrue(b.Rues.Count == 7 && b.Maisons.Count == 33, b.Rues.Count + " rues, " + b.Maisons.Count + " maisons");
-            foreach (RueDeBase rue in b.Rues) Assert.IsTrue(rue.Sorte == "principale" && rue.LargeurM == 6.0, rue.Sorte + " de " + rue.LargeurM + " m");
-            Points(b.Rues[0].Points, 50.0, 11.428924, 64.622855, 14.771394);
-            Points(b.Rues[6].Points, 50.0, -26.353112, 63.269689, -33.347063);
-            Point(b.Maisons[0].Emprise[0], -55.392334, -10.181982);
-            Point(b.Maisons[32].Emprise[2], -63.427086, -48.928937);
-            Assert.IsTrue(b.Maisons.Sum(m => m.Foyers) == 33, b.Maisons.Sum(m => m.Foyers) + " foyers");
-            Assert.IsTrue(b.Maisons.Max(m => m.Emprise.Max(q => Math.Max(Math.Abs(q.X), Math.Abs(q.Y)))) == 69.186409, "plus grande coordonnée");
+            Assert.IsNull(EcartALaBaseServie(b, texte));
+            // Les grandeurs de la ville servie, recomptées dans la réponse : un échantillon vide échoue.
+            var servie = (Dictionary<string, object>)LecteurJson.LireObjet(texte)["base"];
+            var maisons = ((List<object>)servie["maisons"]).Cast<Dictionary<string, object>>().ToArray();
+            Assert.IsTrue(b.Rues.Count > 0 && maisons.Length > 0, b.Rues.Count + " rues, " + maisons.Length + " maisons servies");
+            Assert.AreEqual(maisons.Length, b.Maisons.Count, "maisons");
+            Assert.AreEqual(maisons.Sum(m => (double)m["foyers"]), b.Maisons.Sum(m => m.Foyers), "foyers");
+            double plusGrande = maisons.SelectMany(m => (List<object>)m["emprise"]).Cast<List<object>>().Max(q => Math.Max(Math.Abs((double)q[0]), Math.Abs((double)q[1])));
+            Assert.AreEqual(plusGrande, b.Maisons.Max(m => m.Emprise.Max(q => Math.Max(Math.Abs(q.X), Math.Abs(q.Y)))), "plus grande coordonnée");
+
+            // Contre-épreuve : la dernière maison retirée de la réponse, ou la première coordonnée déplacée, et la lecture s'écarte de la référence.
+            int fin = texte.IndexOf("],\"place\":", StringComparison.Ordinal), debut = texte.LastIndexOf(",{\"emprise\":", fin, StringComparison.Ordinal);
+            Assert.IsTrue(fin > 0 && debut > 0 && debut < fin, "la dernière maison n'est pas trouvée");
+            LecturePlan sansDerniere = LireBiskra(texte.Remove(debut, fin - debut));
+            Assert.IsTrue(sansDerniere.Presente, sansDerniere.Absence);
+            StringAssert.Contains("maisons lues", EcartALaBaseServie(sansDerniere.Plan.Base, texte) ?? "aucun écart");
+            const string premiere = "\"maisons\":[{\"emprise\":[[";
+            int x0 = texte.IndexOf(premiere, StringComparison.Ordinal) + premiere.Length; string x = texte.Substring(x0, texte.IndexOf(',', x0) - x0);
+            string deplace = (double.Parse(x, System.Globalization.CultureInfo.InvariantCulture) + 0.5).ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+            LecturePlan decalee = LireBiskra(RemplacerUneFois(texte, premiere + x + ",", premiere + deplace + ","));
+            Assert.IsTrue(decalee.Presente, decalee.Absence);
+            StringAssert.StartsWith("maison 0[0]", EcartALaBaseServie(decalee.Plan.Base, texte) ?? "aucun écart");
         }
 
-        // Les 33 maisons de Biskra regardent l'arête de façade mesurée sur le générateur.
+        // Chaque maison de Biskra regarde l'arête de façade mesurée sur le générateur (`sim/ville1400.py` : l'arête 1
+        // quand la maison est du côté +v de sa voie, l'arête 3 sinon), une maison par chiffre, dans l'ordre servi.
         [Test]
         public void LaBaseDeBiskraSePoseFaceASesRues()
         {
-            Servir(200, System.IO.File.ReadAllText(UnityEngine.Application.dataPath + "/ForgeLocal3D/Pont/Tests/plan-biskra-graine0-tick0.json"));
-            LecturePlan lecture = Lire(10103);
+            LecturePlan lecture = LireBiskra(Fixture(BISKRA));
             Assert.IsTrue(lecture.Presente, lecture.Absence);
             PoseDesMaisons pose = MaisonsDeLaBase.Poser(lecture.Plan.Base);
-            Assert.IsTrue(pose.Presente && pose.Cases.Count == 33, pose.Absence);
-            const string aretes = "133113313111313313113313131331313";
-            for (int k = 0; k < 33; k++)
+            const string aretes = "13311331311131331311331131313313311313131313313131131313133131311313131";
+            int n = lecture.Plan.Base.Maisons.Count;
+            Assert.IsTrue(pose.Presente && n == aretes.Length && pose.Cases.Count == n, pose.Absence + " " + n + " maisons");
+            for (int k = 0; k < n; k++)
             {
                 CaseDeMaison c = pose.Cases[k];
                 var e = lecture.Plan.Base.Maisons[k].Emprise;
@@ -587,9 +641,9 @@ namespace Forge.Pont.Tests
                 Assert.AreEqual((e[0].Y + e[1].Y + e[2].Y + e[3].Y) / 4, c.CentreY, 1e-5);
                 Assert.AreEqual(LectureDuBatiment.Poser(new BatimentDuPlan(k, 0, "maison", t, false, 0, 0)).LacetDegres, c.LacetDegres, 1e-5);
             }
-            CaseDeMaison c0 = pose.Cases[0], c32 = pose.Cases[32];
+            CaseDeMaison c0 = pose.Cases[0], cn = pose.Cases[n - 1];
             Assert.AreEqual(-52.762008, c0.CentreX, 1e-5); Assert.AreEqual(-6.266451, c0.CentreY, 1e-5); Assert.AreEqual(181.886541, c0.LacetDegres, 1e-5);
-            Assert.AreEqual(-62.2654, c32.CentreX, 1e-5); Assert.AreEqual(-53.500643, c32.CentreY, 1e-5); Assert.AreEqual(313.737296, c32.LacetDegres, 1e-5);
+            Assert.AreEqual(-58.730776, cn.CentreX, 1e-5); Assert.AreEqual(67.601741, cn.CentreY, 1e-5); Assert.AreEqual(234.142014, cn.LacetDegres, 1e-5);
         }
 
         [Test]
@@ -757,7 +811,7 @@ namespace Forge.Pont.Tests
 
         // La Biskra murée en chantier que le service rend au tick 3 (`test_epreuve_enceinte.py`).
         private static string Fixture(string nom) => System.IO.File.ReadAllText(UnityEngine.Application.dataPath + "/ForgeLocal3D/Pont/Tests/" + nom);
-        private const string MUREE = "plan-biskra-enceinte-graine0-tick3.json", PORTE = "\"identifiant\":0,\"largeur_m\":4,\"point\":[-80.0,2.2],\"rue\":\"plan\"";
+        private const string MUREE = "plan-biskra-enceinte-graine0-tick3.json", PORTE = "\"identifiant\":0,\"largeur_m\":4,\"point\":[-86.0,2.2],\"rue\":\"plan\"";
 
         private LecturePlan LireBiskra(string corps) { Fermer(); Servir(200, corps); return Lire(10103); }
         private string RefusDeBiskra(string corps)
@@ -769,52 +823,69 @@ namespace Forge.Pont.Tests
             string texte = Fixture(MUREE); LecturePlan lecture = LireBiskra(texte);
             Assert.IsTrue(lecture.Presente, lecture.Absence);
             PlanLu p = lecture.Plan; EnceinteDuPlan e = p.Enceinte; IReadOnlyList<ChantierDuJour> c = p.ChantiersDuJour;
-            Assert.IsTrue(p.Tick == 3 && p.Parcelles.Count == 0 && p.Batiments.Count == 0 && p.Base.Maisons.Count == 33 && p.Base.Rues.Count == 7 && p.Rues.Count == 1);
-            var servie = (Dictionary<string, object>)((List<object>)LecteurJson.LireObjet(texte)["rues"])[0];
+            Assert.IsTrue(p.Tick == 3 && p.Parcelles.Count == 0 && p.Batiments.Count == 0 && p.Rues.Count == 1);
+            Assert.IsNull(EcartALaBaseServie(p.Base, texte));
+            // La route du joueur est son geste (`ROUTE` de `test_epreuve_enceinte.py`) ; le reste se relit dans la réponse.
+            var servi = LecteurJson.LireObjet(texte);
             Points(p.Rues[0].Points, -66, 2.2, -120, 2.2);
-            Assert.IsTrue(p.Rues[0].Identifiant == 0 && p.Rues[0].LargeurM == 4 && p.Rues[0].EnChantier && (double)servie["travail_fourni"] == 5 && (double)servie["travail_requis"] == 108);
-            Points(e.Contour, -80, -80, 80, -80, 80, 80, -80, 80);
-            Assert.IsTrue(e.EnChantier && e.Foyers == 2 && e.TravailFourni == 1 && e.TravailRequis == 19200 && p.Portes.Count == 1, p.Portes.Count + " portes");
-            Point(p.Portes[0].Point, -80, 2.2);
+            Assert.IsTrue(p.Rues[0].Identifiant == 0 && p.Rues[0].LargeurM == 4 && p.Rues[0].EnChantier);
+            var enceinte = (Dictionary<string, object>)servi["enceinte"];
+            Assert.IsNull(EcartDePoints(e.Contour, enceinte["contour"], "contour"));
+            Assert.IsTrue(e.EnChantier && e.Foyers == 2 && p.Portes.Count == 1, p.Portes.Count + " portes");
+            Assert.AreEqual((double)enceinte["travail_fourni"], e.TravailFourni, "travail fourni"); Assert.AreEqual((double)enceinte["travail_requis"], e.TravailRequis, "travail requis");
+            Assert.IsTrue(e.TravailFourni > 0 && e.TravailFourni < e.TravailRequis, "un chantier commencé et inachevé : " + e.TravailFourni + "/" + e.TravailRequis);
+            var porte = (Dictionary<string, object>)((List<object>)servi["portes"])[0]; var point = (List<object>)porte["point"];
+            Point(p.Portes[0].Point, (double)point[0], (double)point[1]);
             Assert.IsTrue(p.Portes[0].Rue == "plan" && p.Portes[0].Identifiant == 0 && p.Portes[0].LargeurM == 4);
             Assert.IsTrue(c.Count == 2 && c[0].Nature == "rue" && c[1].Nature == "enceinte" && c.All(x => x.Identifiant == 0 && x.MotifArret == null), "le relevé dans l'ordre servi");
-            Assert.IsTrue(c[0].Bras == 5 && c[0].GrainPayeKg == 15 && c[1].Bras == 1 && c[1].GrainPayeKg == 3);
+            var releve = ((List<object>)servi["chantiers_du_jour"]).Cast<Dictionary<string, object>>().ToArray();
+            for (int i = 0; i < 2; i++)
+            {
+                Assert.AreEqual((double)releve[i]["bras"], c[i].Bras, "bras du chantier " + i); Assert.AreEqual((double)releve[i]["grain_paye_kg"], c[i].GrainPayeKg, "grain du chantier " + i);
+                Assert.IsTrue(c[i].Bras > 0, "le chantier " + i + " n'a reçu aucun bras");
+            }
+            // Contre-épreuve : le travail fourni ou la porte changés dans la réponse se lisent changés.
+            string fourni = "\"travail_fourni\":" + e.TravailFourni + ",\"travail_requis\":" + e.TravailRequis;
+            Assert.AreEqual(e.TravailFourni + 1, LireBiskra(RemplacerUneFois(texte, fourni, "\"travail_fourni\":" + (e.TravailFourni + 1) + ",\"travail_requis\":" + e.TravailRequis)).Plan.Enceinte.TravailFourni);
+            Assert.AreEqual(3.2, LireBiskra(RemplacerUneFois(texte, ",2.2],\"rue\":\"plan\"", ",3.2],\"rue\":\"plan\"")).Plan?.Portes[0].Point.Y ?? double.NaN, 1e-9);
         }
 
-        [Test] // le contour servi devient 4 tours et 64 pans, aux piquets tant que la moitié du travail manque.
+        // Le découpage est un calcul du pont sur le contour servi (±86 m, `CARRE` de `test_epreuve_enceinte.py`) : 172 m
+        // par côté, moins une tour de 7,2 m, se partagent en 17 pans ; chaque côté commence par sa tour, la deuxième au rang 18.
+        [Test] // le contour servi devient 4 tours et 68 pans, aux piquets tant que la moitié du travail manque.
         public void LaBiskraMureeSeDecoupe()
         {
             LecturePlan lecture = LireBiskra(Fixture(MUREE)); Assert.IsTrue(lecture.Presente, lecture.Absence);
             EnceinteDuPlan e = lecture.Plan.Enceinte; DecoupeDeLEnceinte d = PansDeLEnceinte.Decouper(e);
-            Assert.IsTrue(d.Presente && d.Pieces.Count == 68 && d.Pieces[17].Nature == NatureDePiece.Tour && d.Pieces[17].CentreX == 80 && d.Pieces[17].CentreY == -80, d.Absence + " " + d.Pieces.Count);
+            Assert.IsTrue(d.Presente && d.Pieces.Count == 72 && d.Pieces[18].Nature == NatureDePiece.Tour && d.Pieces[18].CentreX == 86 && d.Pieces[18].CentreY == -86, d.Absence + " " + d.Pieces.Count);
             Assert.AreEqual(EtapeDuBatiment.Piquets, PansDeLEnceinte.Etape(e));
         }
 
-        [Test] // la rue du joueur passe le mur ouest : le pan 7 du côté 3 s'ouvre sur une porte tournée dehors.
+        [Test] // la rue du joueur passe le mur ouest à 83,8 m du coin nord-ouest : le pan 8 du côté 3 s'ouvre sur une porte tournée dehors.
         public void LaBiskraMureeOuvreSaPorte()
         {
             LecturePlan lecture = LireBiskra(Fixture(MUREE)); Assert.IsTrue(lecture.Presente, lecture.Absence); PlanLu p = lecture.Plan;
             DecoupeDeLEnceinte d = PansDeLEnceinte.Decouper(p.Enceinte, p.Portes); IReadOnlyList<PieceDeLEnceinte> s = d.Pieces;
-            Assert.IsTrue(d.Presente && p.Portes.Count == 1 && s.Count == 67 + p.Portes.Count && s.Count(x => x.Nature == NatureDePiece.Tour) == 4 && s.Count(x => x.Nature == NatureDePiece.Pan) == 63
+            Assert.IsTrue(d.Presente && p.Portes.Count == 1 && s.Count == 71 + p.Portes.Count && s.Count(x => x.Nature == NatureDePiece.Tour) == 4 && s.Count(x => x.Nature == NatureDePiece.Pan) == 67
                 && s.Count(x => x.Nature == NatureDePiece.Porte) == p.Portes.Count, d.Absence + " " + s.Count);
-            PieceDeLEnceinte porte = s[67]; Assert.IsTrue(porte.Nature == NatureDePiece.Porte && porte.Cote == 3 && porte.Indice == 0, porte.Nature + " " + porte.Cote);
-            Assert.AreEqual(-80, porte.CentreX, 1e-9); Assert.AreEqual(2.2, porte.CentreY, 1e-9); Assert.AreEqual(77.8, porte.AbscisseM, 1e-9); Assert.AreEqual(4, porte.LongueurM, 1e-9); Assert.AreEqual(90, porte.LacetDegres, 1e-9);
-            Assert.IsTrue(!s.Any(x => x.Nature == NatureDePiece.Pan && x.Cote == 3 && x.Indice == 7) && s.Count(x => x.Nature == NatureDePiece.Pan && x.Cote == 3) == 15, "le pan 7 du côté 3 s'ouvre, et lui seul");
-            Assert.IsTrue(s[17].Nature == NatureDePiece.Tour && s[17].CentreX == 80 && s[17].CentreY == -80);
+            PieceDeLEnceinte porte = s[71]; Assert.IsTrue(porte.Nature == NatureDePiece.Porte && porte.Cote == 3 && porte.Indice == 0, porte.Nature + " " + porte.Cote);
+            Assert.AreEqual(-86, porte.CentreX, 1e-9); Assert.AreEqual(2.2, porte.CentreY, 1e-9); Assert.AreEqual(83.8, porte.AbscisseM, 1e-9); Assert.AreEqual(4, porte.LongueurM, 1e-9); Assert.AreEqual(90, porte.LacetDegres, 1e-9);
+            Assert.IsTrue(!s.Any(x => x.Nature == NatureDePiece.Pan && x.Cote == 3 && x.Indice == 8) && s.Count(x => x.Nature == NatureDePiece.Pan && x.Cote == 3) == 16, "le pan 8 du côté 3 s'ouvre, et lui seul");
+            Assert.IsTrue(s[18].Nature == NatureDePiece.Tour && s[18].CentreX == 86 && s[18].CentreY == -86);
         }
 
         [TestCase("\"enceinte\":{\"contour\"", "\"enceinte\":null,\"x\":{\"contour\"", "clé enceinte :", "un objet attendu")]
-        [TestCase("[[-80,-80],[80,-80],[80,80],[-80,80]]", "[[-80,-80],[80,-80]]", "enceinte.contour", "au moins 3 points")]
+        [TestCase("[[-86,-86],[86,-86],[86,86],[-86,86]]", "[[-86,-86],[86,-86]]", "enceinte.contour", "au moins 3 points")]
         [TestCase("\"foyers\":2", "\"foyers\":1.5", "enceinte.foyers", "un entier")]
-        [TestCase("\"travail_fourni\":1,\"travail_requis\":19200", "\"travail_fourni\":19201,\"travail_requis\":19200", "enceinte.travail_fourni", "dépasse")]
+        [TestCase("\"travail_fourni\":4,\"travail_requis\":20640", "\"travail_fourni\":20641,\"travail_requis\":20640", "enceinte.travail_fourni", "dépasse")]
         [TestCase("\"en_chantier\":true,\"foyers\":2", "\"en_chantier\":false,\"foyers\":2", "enceinte.en_chantier", "contredit")]
         [TestCase(",\"portes\":[", ",\"portails\":[", "clé absente : portes", "portes")]
-        [TestCase("\"enceinte\":{\"contour\":[[-80,-80],[80,-80],[80,80],[-80,80]],\"en_chantier\":true,\"foyers\":2,\"travail_fourni\":1,\"travail_requis\":19200},", "", "clé portes", "sans enceinte")]
-        [TestCase("\"point\":[-80.0,2.2]", "\"point\":[-80.0]", "portes[0].point", "exactement 2 nombres")]
+        [TestCase("\"enceinte\":{\"contour\":[[-86,-86],[86,-86],[86,86],[-86,86]],\"en_chantier\":true,\"foyers\":2,\"travail_fourni\":4,\"travail_requis\":20640},", "", "clé portes", "sans enceinte")]
+        [TestCase("\"point\":[-86.0,2.2]", "\"point\":[-86.0]", "portes[0].point", "exactement 2 nombres")]
         [TestCase("\"rue\":\"plan\"", "\"rue\":\"chemin\"", "portes[0].rue", "plan ou base")]
         [TestCase("\"largeur_m\":4,\"point\"", "\"largeur_m\":0,\"point\"", "portes[0].largeur_m", "> 0")]
-        [TestCase(PORTE, "\"identifiant\":3,\"largeur_m\":4,\"point\":[-80.0,2.2],\"rue\":\"plan\"", "portes[0].identifiant", "aucune rue 3")]
-        [TestCase(PORTE, "\"identifiant\":7,\"largeur_m\":4,\"point\":[-80.0,2.2],\"rue\":\"base\"", "portes[0].identifiant", "aucune rue de base 7")]
+        [TestCase(PORTE, "\"identifiant\":3,\"largeur_m\":4,\"point\":[-86.0,2.2],\"rue\":\"plan\"", "portes[0].identifiant", "aucune rue 3")]
+        [TestCase(PORTE, "\"identifiant\":7,\"largeur_m\":4,\"point\":[-86.0,2.2],\"rue\":\"base\"", "portes[0].identifiant", "aucune rue de base 7")]
         [TestCase("\"nature\":\"enceinte\"", "\"nature\":\"mur\"", "chantiers_du_jour[1].nature", "enceinte attendu")]
         public void UneEnceinteOuUnePorteMalFormeeRefuseLePlan(string ancien, string nouveau, string chemin, string precision)
         {
