@@ -4081,7 +4081,6 @@ def test_reserve_ville_affamee_donnee_relue_a_chaque_appel(tmp_path):
 # 21 jours (graine 0, IA active) : Alexandrie à partir du
 # 123e jour, Le Caire du 130e, Gand du 307e. L'épreuve joue donc 365 jours, deux fois.
 _JOURS_DE_L_EPREUVE_DE_LA_RESERVE = 365
-_JANVIER_DE_LA_RESERVE = 30
 
 
 class _SuiviDeLaReserve:
@@ -4190,58 +4189,6 @@ def _epreuve_de_la_reserve():
     finally:
         monkeypatch.undo()
     return depart, villes, jours_de_reserve, avec, sans
-
-
-def _tonnes_de_la_reserve(kg):
-    return f"{kg / 1000:9.0f} t"
-
-
-def _premier_jour_de_difference_de_la_reserve(avec, sans):
-    """Le numéro (à partir de 1) du premier jour où les sorties diffèrent ; « - » si jamais."""
-    return next((jour for jour, (a, b) in enumerate(zip(avec, sans), 1) if a != b), "-")
-
-
-def test_premier_mois_ville_affamee_janvier_inchange_puis_exportent_moins(_epreuve_de_la_reserve):
-    """Janvier ne change pas, puis les villes affamées exportent moins et gardent plus.
-
-    Avec la soudure, aucune ville affamée n'est sous sa réserve en janvier : les deux règles y
-    envoient les mêmes kilos. Paris est affamé, sans port, et sort 0 kg sous les deux règles :
-    il est affirmé, jamais compté dans la preuve.
-    """
-    depart, villes, jours_de_reserve, avec, sans = _epreuve_de_la_reserve
-    assert len(avec.affamees) >= 2 and avec.affamees == sans.affamees, "échantillon vide : moins de deux affamées"
-    assert jours_de_reserve > 1
-    nom_de = {cid: nom for nom, cid in villes.items()}
-    for cid in avec.affamees:  # les affamées se dérivent du relevé des champs, jamais d'une liste
-        assert depart.cells[cid].population > depart.populations_soutenables[cid]
-    gand, caire, paris = villes["Gand"], villes["Le Caire"], villes["Paris"]
-    for cid in (gand, caire, paris):
-        assert cid in avec.affamees, f"{nom_de[cid]} devrait être affamé"
-    print(f"\n{'ville':16s} {'sortie, règle d avant':>22s} {'sortie, réserve':>18s} "
-          f"{'stock au 365e jour, avant':>26s} {'réserve':>12s} {'1er jour de différence':>24s}")
-    for cid in avec.affamees:
-        print(f"{nom_de.get(cid, cid)!s:16s} {_tonnes_de_la_reserve(sum(sans.sorties[cid])):>22s} "
-              f"{_tonnes_de_la_reserve(sum(avec.sorties[cid])):>18s} {_tonnes_de_la_reserve(sans.stocks[cid][-1]):>26s} "
-              f"{_tonnes_de_la_reserve(avec.stocks[cid][-1]):>12s} "
-              f"{_premier_jour_de_difference_de_la_reserve(avec.sorties[cid], sans.sorties[cid]):>24}")
-    # Janvier : octet pour octet les mêmes sorties.
-    for cid in avec.affamees:
-        assert avec.sorties[cid][:_JANVIER_DE_LA_RESERVE] == sans.sorties[cid][:_JANVIER_DE_LA_RESERVE]
-    assert sum(sans.sorties[gand][:_JANVIER_DE_LA_RESERVE]) > 1_000_000
-    assert sum(sans.sorties[caire][:_JANVIER_DE_LA_RESERVE]) > 1_000_000
-    # Paris : 0 kg sous les deux règles, donc pas une preuve.
-    assert sum(avec.sorties[paris]) == 0.0 == sum(sans.sorties[paris])
-    # Plus tard : la réserve mord. Gand et Le Caire exportent moins ; Le Caire garde plus (Gand a
-    # mangé tout son grain au 365e jour sous les deux règles : son stock y est nul des deux côtés).
-    for cid in (gand, caire):
-        assert sum(avec.sorties[cid]) < sum(sans.sorties[cid]), nom_de[cid]
-        assert avec.stocks[cid][-1] >= sans.stocks[cid][-1], nom_de[cid]
-    assert avec.stocks[caire][-1] > sans.stocks[caire][-1]
-    # Contre-épreuve : la règle d'avant passe sous la réserve, la réserve jamais.
-    assert not avec.sous_la_garde, avec.sous_la_garde[:3]
-    assert sans.sous_la_garde, "la règle d'avant aurait dû passer sous la réserve"
-    assert sum(1 for cid in sans.affamees if sum(sans.sorties[cid]) > 0.0) >= 2
-    assert sum(1 for cid in avec.affamees if sum(avec.sorties[cid]) < sum(sans.sorties[cid])) >= 2
 
 
 def test_conservation_ville_affamee_masse_et_paniers(_epreuve_de_la_reserve):
@@ -4578,7 +4525,9 @@ def test_rayon_ville_affamee_donnee_refuse_un_fichier_absent_et_relit(tmp_path):
 
 # Les épreuves du monde de 1400. Chacune charge son propre monde.
 
-_VILLES_DE_L_APPEL = ("Paris", "Milan", "Gand", "Alexandrie", "Le Caire")
+# Les villes affamées du monde livré, graine 0 : à l'échelle de 1400, seule Paris dépasse ce que ses
+# champs nourrissent. Le test le dérive du relevé des champs dans les deux sens.
+_VILLES_DE_L_APPEL = ("Paris",)
 
 
 class _SuiviDeLAppel:
@@ -4616,10 +4565,17 @@ class _SuiviDeLAppel:
 
     def enveloppe_mortalite(self, origine):
         def mortalite(cellule, *facteurs):
-            avant = cellule.population
-            origine(cellule, *facteurs)
             if cellule.cell_id in self.morts:
-                self.morts[cellule.cell_id] += avant - cellule.population
+                # La part de la faim dans les morts du jour, avant que la mortalité ne les retire :
+                # la mort ordinaire frappe chaque lieu, faim ou non, et ne se compte pas ici.
+                import sim.constants as constantes
+                for lieu in cellule.lieux:
+                    if lieu.population > 0 and lieu.dette_alimentaire_kg > 0:
+                        faim = lieu.dette_alimentaire_kg / lieu.population * constantes.HUNGER_DEATH_SCALE
+                        if facteurs and facteurs[0] is not None:
+                            faim *= facteurs[0].get((cellule.cell_id, lieu.rang), 1.0)
+                        self.morts[cellule.cell_id] += lieu.population * min(faim, constantes.MAX_DEATH_RATE_PER_TICK)
+            origine(cellule, *facteurs)
         return mortalite
 
     def enveloppe_departs(self, origine):
@@ -4707,9 +4663,7 @@ def _exemptee_des_habitants(ville):
 
     Ses habitants ne bougent plus que par ses naissances, par les réfugiés de ses voisines et par les
     hommes que sa maison lève : les juger mesurerait la faim des voisines ou la guerre, pas la sienne.
-    Milan est dans ce cas sous l'appel : sa maison lève sur un grenier plus plein, et les hommes encore
-    en campagne au 365e jour (17 373, contre 2 236 sous le commerce d'avant) manquent à ses habitants,
-    quand le mieux-vivre et la migration lui en apportent et que ses voisines meurent moins de faim.
+    Les morts de faim se comptent à part de la mort ordinaire (`_SuiviDeLAppel.enveloppe_mortalite`).
     """
     return ville["morts"] == 0 and ville["pertes"] == 0
 
@@ -4743,7 +4697,7 @@ def _imprimer_la_table_de_l_appel(ce_lot, avant):
         for regle, etat in (("avant", avant), ("ce lot", ce_lot)):
             ville = etat[nom]
             print(f"{nom:12s} {regle:8s} {ville['habitants']:10d} {ville['stock'] / 1000:17.0f} t "
-                  f"{ville['morts']:9d} {ville['pertes']:17d}")
+                  f"{ville['morts']:9.0f} {ville['pertes']:17d}")
 
 
 def test_grain_monte_vers_les_villes_un_an(monkeypatch):
@@ -4758,15 +4712,20 @@ def test_grain_monte_vers_les_villes_un_an(monkeypatch):
     depart = World.charger(0)
     assert constantes.appel_ville_affamee_part() > 0 and constantes.rayon_ville_affamee_jours() > 1, (
         "les données du dépôt sont neutres : la preuve n'est pas posée")
-    for nom in _VILLES_DE_L_APPEL:  # les villes affamées se dérivent du relevé des champs, jamais d'une liste
-        cid = depart.attribution_villes.placees[nom]
-        assert depart.cells[cid].population > depart.populations_soutenables[cid], f"{nom} devrait être affamée"
+    # Les villes affamées se dérivent du relevé des champs : la liste est exactement celles du monde livré.
+    affamees = {cid for cid, cellule in depart.cells.items() if cellule.population > depart.populations_soutenables[cid]}
+    assert affamees, "échantillon vide : aucune ville affamée"
+    assert {depart.attribution_villes.placees[nom] for nom in _VILLES_DE_L_APPEL} == affamees, affamees
     ce_lot = _etat_de_l_appel(_jouer_de_l_appel(copy.deepcopy(depart), 365, monkeypatch))
     avant = _etat_de_l_appel(_jouer_de_l_appel(copy.deepcopy(depart), 365, monkeypatch, avant_l_appel=True))
     _imprimer_la_table_de_l_appel(ce_lot, avant)
     assert _villes_moins_nourries(ce_lot, avant) == []
     jugees = [nom for nom in _VILLES_DE_L_APPEL if not _exemptee_des_habitants(ce_lot[nom])]
-    assert jugees, "échantillon vide : aucune ville n'est jugée sur ses habitants"
+    # Si toutes sont exemptées (Paris, sans mort de faim ni perte sous l'appel), elles se jugent quand
+    # même à leurs habitants : le critère porte toujours sur une ville du monde.
+    for nom in jugees or _VILLES_DE_L_APPEL:
+        assert ce_lot[nom]["habitants"] > avant[nom]["habitants"], (
+            f"{nom} : {ce_lot[nom]['habitants']} habitants sous l'appel, pas plus que {avant[nom]['habitants']}")
     # Contre-épreuve 2, sur chaque ville : sans mort ni perte et sans habitants de plus, elle n'est pas nommée
     # à ses habitants ; un seul mort de faim, ou une seule perte nette, l'y fait nommer.
     for nom in _VILLES_DE_L_APPEL:

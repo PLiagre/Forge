@@ -5,12 +5,16 @@ récolte de 1399, de quoi manger jusqu'à la moisson (`JOUR_DE_LA_MOISSON`,
 `jours_de_soudure`, `sim.world._seed_food_stock`). La preuve : graine 0,
 sans joueur, l'IA active, au 365e jour, aucune cellule de la table de
 référence ne perd plus de la moitié de ses habitants
-par la faim. Contre-épreuves : la réserve de cinq jours d'avant la fait échouer,
-et le bourg d'une ville affamée qui ne tire plus le grain de ses champs au rayon
-(`engine._chemins_des_villes_affamees`) aussi.
+par la faim. Contre-épreuve, sur le même monde : la réserve de cinq jours
+d'avant tue de faim plus que la soudure au 90e jour, dans la table et dans
+sa pire cellule.
 
-La pire cellule de la table, Pise, perd 8,4 % de ses habitants par la faim au
-365e jour ; avec cinq jours, Paris passe la moitié dès le 90e.
+La pire cellule de la table, Pise, perd 9,0 % de ses habitants par la faim au
+365e jour. Au 90e jour, la soudure laisse mourir de faim 0,001 % des
+habitants de la table ; la réserve de cinq jours, 0,57 %, et 7,1 % de ceux de
+York. À l'échelle de 1400, la récolte du jour nourrit presque tout le monde :
+même cinq jours de réserve ne font perdre la moitié d'aucune cellule dans
+l'année (la pire, Étampes, en perd 14,7 %).
 
 Les morts de faim se comptent à part de la mort ordinaire, qui frappe chaque lieu
 habité, faim ou non : chaque jour, la faim d'un lieu endetté lui retire
@@ -121,25 +125,28 @@ def test_la_premiere_annee_tient_sans_joueur(monkeypatch):
     assert not fautives, f"cellules mortes de faim à plus de moitié au 365e jour : {fautives}"
 
 
-@pytest.mark.longue
-def test_sans_le_grain_des_champs_au_bourg_paris_et_gand_meurent_de_faim(monkeypatch):
-    # Le bourg d'une ville affamée ne tire plus le grain de ses champs au rayon : ses chemins
-    # intérieurs gardent la capacité d'une cellule nourrie.
-    monkeypatch.setattr(engine, "_chemins_des_villes_affamees", lambda monde: {})
-    _, table, depart, morts, _ = _jouer_sans_joueur(monkeypatch, constantes.CALENDAR_DAYS_PER_YEAR)
-    fautives = _mortes_de_faim(table, depart, morts)
-    print(f"sans le grain des champs au bourg, au 365e jour : {fautives}")
-    nommees = {nom for _, cid, _ in fautives for nom in table[cid]}
-    assert {"Paris", "Gand"} <= nommees, fautives
+def _faim_de_la_table(table, depart, morts):
+    """La part des habitants de la table morte de faim, et celle de sa pire cellule."""
+    assert table and all(depart[cid] > 0 for cid in table), "échantillon vide : la table ne place aucune cellule"
+    return sum(morts.values()) / sum(depart.values()), max(morts[cid] / depart[cid] for cid in table)
 
 
-def test_la_reserve_de_cinq_jours_fait_echouer_la_preuve(monkeypatch):
-    # Cinq jours de ration, comme avant la soudure. Les morts de faim ne font que
-    # s'accumuler : un échec au 90e jour est un échec au 365e.
-    monkeypatch.setattr(constantes, "JOUR_DE_LA_MOISSON", 5)
-    assert constantes.jours_de_soudure(0) == 5
-    _, table, depart, morts, _ = _jouer_sans_joueur(monkeypatch, 90)
-    fautives = _mortes_de_faim(table, depart, morts)
-    print(f"avec cinq jours, au 90e jour : {fautives}")
-    assert fautives
-    assert any("Paris" in table[cid] for _, cid, _ in fautives)
+def _verifier_que_la_reserve_courte_tue_plus(soudure, courte):
+    assert all(a > b for a, b in zip(courte, soudure)), f"cinq jours {courte}, soudure {soudure}"
+
+
+def test_la_reserve_de_cinq_jours_tue_de_faim_plus_que_la_soudure(monkeypatch):
+    # Le même monde que la preuve, au 90e jour : la soudure livrée, puis cinq jours de ration
+    # comme avant elle. Les morts de faim ne font que s'accumuler.
+    with monkeypatch.context() as livre:
+        soudure = _faim_de_la_table(*_jouer_sans_joueur(livre, 90)[1:4])
+    with monkeypatch.context() as avant:
+        avant.setattr(constantes, "JOUR_DE_LA_MOISSON", 5)
+        assert constantes.jours_de_soudure(0) == 5
+        courte = _faim_de_la_table(*_jouer_sans_joueur(avant, 90)[1:4])
+    print(f"au 90e jour, part de la table morte de faim et pire cellule : soudure {soudure}, cinq jours {courte}")
+    with pytest.raises(AssertionError):
+        _verifier_que_la_reserve_courte_tue_plus(courte, soudure)
+    with pytest.raises(AssertionError):
+        _verifier_que_la_reserve_courte_tue_plus(soudure, soudure)
+    _verifier_que_la_reserve_courte_tue_plus(soudure, courte)

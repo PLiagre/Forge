@@ -9,8 +9,10 @@
 - L'IA répond par le même chemin que le joueur, et le joueur au même choix obtient le même monde.
 - Le service : `GET /evenement` sert l'événement et ses choix, `POST /intention` reçoit la réponse.
 
-Le décor est celui des épreuves de la famine : une ville affamée n'appelle rien
-(`couper_l_appel_des_villes`), comme dans les épreuves qui mesurent les premières famines.
+Le décor est celui des épreuves de la famine : le monde de 1400 mange à sa faim, la cause se pose
+par la disette d'une cellule, 10391, qui perd grenier et récolte (`sim/tests/disette.py`) ; une
+ville affamée n'appelle rien (`couper_l_appel_des_villes`), comme dans les épreuves qui mesurent
+les premières famines.
 """
 import copy
 import json
@@ -26,6 +28,7 @@ import sim.constants as c
 from sim import engine, evenements as E, jauges as J, modificateurs as M
 from sim.intentions import IntentionRefusee, OuvrirGrenier, DepenserJauge, recevoir_intention
 from sim.tests.amorcage_d_avant import couper_la_famine, couper_l_appel_des_villes
+from sim.tests.disette import poser_la_disette
 from sim.world import World
 
 MAISON = "plausible-10391-0"
@@ -38,6 +41,7 @@ NOURRITURE = c.MARCHANDISE_NOURRITURE
 def _decor():
     with pytest.MonkeyPatch.context() as patch:
         couper_l_appel_des_villes(patch)
+        poser_la_disette(patch)
         yield
 
 
@@ -222,9 +226,9 @@ def test_cause_l_evenement_n_apparait_qu_avec_sa_cause(W30):
         assert any(p.identifiant == "famine" and p.cible == ("lieu", cid, rang) for p in monde.modificateurs)
     _controler_les_causes(monde)
     assert monde.to_dict()["evenements"] == monde.evenements
-    # Au tick 29, la famine est posée (depuis le tick 25) mais aucun événement ne naît : ils ne naissent qu'au mois.
+    # Au tick 29, la famine est posée (depuis le tick 7, le 8e jour de faim de la disette) mais aucun événement ne naît : ils ne naissent qu'au mois.
     assert W30.famine_posee_au_29 and W30.evenements_au_29 == {}
-    assert min(p.debut for p in monde.modificateurs if p.identifiant == "famine") == 25
+    assert min(p.debut for p in monde.modificateurs if p.identifiant == "famine") == 7
 
 
 def test_cause_sans_famine_aucun_evenement(monkeypatch):
@@ -269,15 +273,17 @@ def test_cause_un_lieu_affame_depuis_peu_ne_fait_pas_la_cause(W30):
     """Une pose sans dernier jour de faim dans le mois écoulé n'ouvre rien ; on lit la pose, jamais la faim brute."""
     monde = _copie(W30.monde)
     monde.evenements.clear()
-    monde.ticks_ecoules = 30 + c.FENETRE_FLUX_TICKS + 1  # le dernier jour de faim (25) n'est plus dans le mois
+    monde.ticks_ecoules = 30 + c.FENETRE_FLUX_TICKS + 1  # le dernier jour de faim (13) n'est plus dans le mois
     assert E.lieux_en_cause(monde) == {}
     E.au_mois(monde)
     assert monde.evenements == {}
     monde.ticks_ecoules = 30
     assert E.lieux_en_cause(monde) == {MAISON: [[10391, 0]]}
-    # La faim brute d'un lieu sans pose ne suffit pas.
+    # La faim brute d'un lieu sans pose ne suffit pas : la disette du bourg a cessé au tick 13,
+    # sa faim se pose donc à la main, au-delà du seuil du secours.
     monde.modificateurs = [p for p in monde.modificateurs if p.identifiant != "famine"]
-    assert next(l for l in monde.cells[10391].lieux if l.rang == 0).duree_faim_ticks > 0
+    bourg = next(l for l in monde.cells[10391].lieux if l.rang == 0)
+    bourg.duree_faim_ticks = c.FAIM_AVANT_SECOURS_JOURS // c.TICK_DURATION_DAYS + 1
     assert E.lieux_en_cause(monde) == {}
 
 
@@ -570,20 +576,44 @@ def D60(W30):
     # Le même monde juste avant la borne de mois : de quoi la rejouer sous un autre `au_mois`.
     avant_la_borne = SimpleNamespace(monde=_copie(avant_mois.monde), rng=copy.deepcopy(avant_mois.rng))
     J.avant_le_tick(avant_mois.monde)
-    return SimpleNamespace(sans=sans, au_59=au_59, avant_mois=avant_mois, avant_la_borne=avant_la_borne)
+    # Sans réponse, juste avant la borne du tick 60.
+    sans_avant_la_borne = _copie(avant_59[0])
+    engine.tick(sans_avant_la_borne, copy.deepcopy(avant_59[1]), 59)
+    return SimpleNamespace(sans=sans, au_59=au_59, avant_mois=avant_mois, avant_la_borne=avant_la_borne,
+                           sans_avant_la_borne=sans_avant_la_borne)
 
 
 def test_defaut_sans_reponse_laisser_faire_s_applique_au_mois_suivant(W30, D60):
     sans = D60.sans.monde
     assert sans.ticks_ecoules == 60
     assert sans.jauges[MAISON]["droit"] == 45
-    # La cause tient encore (sa famine dure au tick 60) : un nouvel événement remplace le premier.
-    assert sans.evenements == {MAISON: {"identifiant": "famine", "ouvert": 60, "lieux": [[10391, 0]]}}
-    _controler_les_causes(sans)
+    # La cause ne tient plus : le dernier jour de faim de la disette (le 13) n'est pas dans le mois
+    # du tick 60, aucun événement ne remplace le premier.
+    assert sans.evenements == {}
     assert W30.monde.jauges[MAISON]["droit"] == 50
     # Le choix par défaut passe par la même fonction que la réponse déposée : même pose de Droit.
     (droit,) = [p for p in sans.modificateurs if p.source == f"jauge:droit:{MAISON}"]
     assert math.isclose(droit.valeur, -0.01) and droit.grandeur == "prelevement"
+
+
+def test_defaut_sans_reponse_une_cause_qui_tient_ouvre_un_nouvel_evenement(D60):
+    """La famine prolongée par un jour de faim du mois écoulé : le défaut ferme le premier événement, un neuf s'ouvre."""
+    monde = _copie(D60.sans_avant_la_borne)
+    assert monde.ticks_ecoules == 60 and monde.evenements[MAISON]["ouvert"] == 30
+    # Le bourg a faim au tick 59, au-delà du seuil : la famine se prolonge comme dans le tick.
+    bourg = next(l for l in monde.cells[10391].lieux if l.rang == 0)
+    bourg.duree_faim_ticks = c.FAIM_AVANT_SECOURS_JOURS // c.TICK_DURATION_DAYS + 1
+    monde.ticks_ecoules = 59
+    E.poser_les_famines(monde, {(10391, 0)})
+    monde.ticks_ecoules, bourg.duree_faim_ticks = 60, 0
+    J.avant_le_tick(monde)
+    assert monde.jauges[MAISON]["droit"] == 45
+    assert monde.evenements == {MAISON: {"identifiant": "famine", "ouvert": 60, "lieux": [[10391, 0]]}}
+    _controler_les_causes(monde)
+    # Contre-épreuve : sans le jour de faim du mois, le même monde n'ouvre rien.
+    sans_faim = _copie(D60.sans_avant_la_borne)
+    J.avant_le_tick(sans_faim)
+    assert sans_faim.evenements == {} and sans_faim.jauges[MAISON]["droit"] == 45
 
 
 def test_defaut_une_reponse_deposee_au_tick_59_n_est_pas_fermee_par_defaut(D60):
@@ -658,7 +688,7 @@ def test_defaut_un_autre_choix_par_defaut_s_applique_avec_ses_kilos(W30, monkeyp
     E.au_mois(monde)
     assert monde.greniers[MAISON][NOURRITURE] == g - 0.25 * g
     assert monde.jauges[MAISON]["concorde"] == W30.monde.jauges[MAISON]["concorde"] + 1
-    assert MAISON not in monde.evenements  # fermé ; le dernier jour de faim (25) n'est plus dans le mois du tick 60
+    assert MAISON not in monde.evenements  # fermé ; le dernier jour de faim (13) n'est plus dans le mois du tick 60
 
 
 def test_defaut_une_maison_sans_lieu_ne_verse_rien_par_defaut(W30, monkeypatch):

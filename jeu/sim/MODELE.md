@@ -713,14 +713,17 @@ Après ce premier tick, aucune absence de famine n'est garantie.
 **Ce que la soudure tient, et ce qu'elle ne tient pas** (graine 0, sans
 joueur, IA active, 365 jours, `sim/tests/test_soudure.py`) : au 365e jour,
 aucune cellule de la table de référence n'a perdu plus de la moitié de ses
-habitants par la faim ; la pire, Pise, en perd 8,4 %. Paris n'en perd aucun par
-la faim et garde 94,1 % de ses habitants, le reste partant ou mourant de mort
+habitants par la faim ; la pire, Pise, en perd 9,0 %. Paris n'en perd aucun par
+la faim et garde 94,0 % de ses habitants, le reste partant ou mourant de mort
 ordinaire ;
-le monde passe de 65 217 511 à 64 472 242 habitants. La réserve de cinq jours
-d'avant faisait mourir de faim Paris avant le 90e jour, et la contre-épreuve de
-cinq jours la rejoue. Le bourg d'une ville affamée tire le grain de ses champs
-au rayon d'une ville affamée (« La distribution à l'intérieur de la cellule ») :
-la contre-épreuve qui le retire le rejoue.
+le monde passe de 65 217 511 à 64 299 993 habitants. À l'échelle de 1400, la
+récolte du jour nourrit presque tout le monde, et la soudure ne porte que le reste :
+au 90e jour, elle laisse mourir de faim 0,001 % des habitants de la table, quand la
+réserve de cinq jours d'avant en tue 0,57 % (7,1 % à York), ce que la
+contre-épreuve rejoue sur le même monde ; même avec cinq jours, aucune cellule ne
+perd la moitié de ses habitants dans l'année (la pire, Étampes, en perd 14,7 %).
+Le rayon d'une ville affamée (« La distribution à l'intérieur de la cellule ») ne
+change aucun kilo de cette année : son épreuve est celle du tick.
 
 C'est la **seule** marchandise présente au panier d'une cellule à l'amorçage.
 Toutes les autres y entrent par l'extraction.
@@ -1413,13 +1416,15 @@ nourrissent n'a plus que sa ration pour garde.
   commerce d'avant, au bit près. C'est la contre-épreuve.
 - Avec la soudure (212 jours de ration au 1er janvier), aucune ville affamée
   n'est sous 21 jours en janvier : les deux règles y envoient les mêmes kilos.
-  La réserve ne mord que lorsqu'une ville a mangé son grenier jusqu'à elle.
-  `test_premier_mois_ville_affamee_janvier_inchange_puis_exportent_moins` le
-  rejoue (graine 0, IA active, 365 jours).
+  La réserve ne mord que lorsqu'une ville a mangé son grenier jusqu'à elle. Sur
+  le monde livré, graine 0, la seule ville affamée, Paris, n'exporte rien : la
+  réserve ne mord sur aucune ville de l'année. Ses cas se posent à la main
+  (`test_reserve_ville_affamee_*`), et `test_conservation_ville_affamee_masse_et_paniers`
+  rejoue l'année (IA active, 365 jours) pour la masse et les paniers.
 
 La réserve de 21 jours et l'appel restent bornés par la preuve de la première
 année (`test_soudure.py`), où la pire cellule de la table de référence, Pise,
-perd 8,4 % de ses habitants par la faim. Une réserve plus longue ne change
+perd 9,0 % de ses habitants par la faim. Une réserve plus longue ne change
 qu'une ligne de `commerce.toml`, et cette preuve en fixe le plafond. Le rayon des
 villes affamées s'applique aussi aux chemins intérieurs, de la cellule au bourg :
 sans lui, les gens d'une ville affamée restent au bourg que ses champs ne nourrissent
@@ -1460,9 +1465,12 @@ lisent sur le snapshot, et aucun kilo reçu n'est revendu dans le même tick.
 
 `test_grain_monte_vers_les_villes_un_an` rejoue le commerce d'avant et l'appel
 sur un an (graine 0, IA active, 365 jours) : après un an, chacune des villes
-affamées de l'appel (Paris, Milan, Gand, Alexandrie, Le Caire) a plus de grain et
-moins de morts de faim qu'avec le commerce d'avant, et plus d'habitants si elle
-n'en est pas exemptée comme ci-dessus. L'appel fait venir le grain ; le rayon,
+affamées de l'appel, dérivées du relevé des champs, a plus de grain et pas plus de
+morts de faim qu'avec le commerce d'avant, et plus d'habitants si elle n'en est pas
+exemptée comme ci-dessus ; si toutes le sont, elles se jugent quand même à leurs
+habitants. Les morts de faim s'y comptent à part de la mort ordinaire. Sur le monde
+livré, seule Paris est affamée : 42 640 t au 365e jour au lieu de 37 914, aucun mort
+de faim sous les deux règles, 258 608 habitants au lieu de 246 181. L'appel fait venir le grain ; le rayon,
 sur les arêtes et sur les chemins intérieurs, le porte. Les deux réglages
 intermédiaires (le rayon seul, l'appel seul) ne sont pas rejoués : leurs mesures,
 prises sur le monde d'avant l'échelle de 1400, ne valent plus.
@@ -3557,8 +3565,9 @@ d'avant au bit près (`engine._chemins_des_villes_affamees`,
 `test_distribution_interieure.py::test_ville_affamee_seule_change_au_tick`,
 `test_avec_un_rayon_de_un_le_tick_est_celui_d_avant`). Le bourg de Paris vidé, au
 premier jour, ses champs lui envoient 15 t chacun au lieu de 2,5 t, et sa pénurie
-passe de 63,7 t à zéro. Sur la première année (`test_soudure.py`), Paris perd 44,3 %
-de ses habitants par la faim au lieu de 55,2 %, et Gand 27,1 % au lieu de 51,7 %.
+passe de 14,5 t à zéro. Sur la première année du monde livré (`test_soudure.py`), la
+règle ne change aucun kilo : Paris est la seule ville affamée, et son bourg ne manque
+jamais au point que ses chemins intérieurs le bornent.
 
 **La route vers un lieu.** Une rue de `World.plans`, achevée (`en_chantier`
 faux) et sans `porte_cell_id`, ne va pas chez le voisin : elle peut viser un
@@ -4177,8 +4186,14 @@ premier événement du monde qui pose dans le registre.
   encore N jours » ; le document `/modificateurs` porte aussi sa `fin_date`.
 - **Le monde d'avant.** `sim/tests/amorcage_d_avant.py` coupe la famine
   (`couper_la_famine`) ; la photographie de la graine 0 au 365e jour et les
-  épreuves du décor d'avant la soudure gardent ainsi leurs octets. Sans coupure,
-  la graine 0 pose sa première famine au tick 25 (un lieu de la cellule 10391).
+  épreuves du décor d'avant la soudure gardent ainsi leurs octets.
+- **La cause des épreuves.** Le monde de 1400 mange à sa faim : sur la graine 0
+  sans IA, aucune famine ne se pose dans l'année ; avec l'IA, la première se pose
+  au tick 154. Les épreuves de la famine et de ses événements posent leur cause par
+  le décor de `sim/tests/disette.py` : le bourg de la cellule 10391 perd son grenier
+  au chargement et sa récolte à chaque tick, les kilos retirés notés ; ni la règle,
+  ni le commerce, ni les tirages ne changent. Sa faim dure du tick 0 au tick 13, et
+  la famine s'y pose au tick 7.
 
 ### Les événements à choix
 
@@ -4229,10 +4244,11 @@ monde qui la fait durer ou cesser.
   si la maison n'a pas de lieu à secourir : le défaut n'est jamais refusé) ; puis
   **ouvrir** pour une maison sans événement en attente qui a la cause. Un
   événement fermé peut donc être remplacé le même jour si la cause tient encore.
-  Sur la graine 0 sans IA, sous l'appel des villes coupé (le décor des épreuves),
-  le premier s'ouvre au tick 30, pour `plausible-10391-0` : sa famine
-  est posée au tick 25. Avec l'IA, les premiers événements d'une maison de l'IA
-  s'ouvrent au tick 390 (`grande-22` et `grande-3`).
+  Sur la graine 0 sans IA, sous la disette de 10391 et l'appel des villes coupé
+  (le décor des épreuves), le premier s'ouvre au tick 30, pour `plausible-10391-0` :
+  sa famine est posée au tick 7, et son dernier jour de faim, le 13, n'est plus
+  dans le mois du tick 60, où aucun événement ne la remplace. Sans décor et avec
+  l'IA, les premiers événements s'ouvrent au tick 180.
 - **La réponse.** L'intention `repondre_evenement` (`maison`, `choix`) passe par
   `recevoir_intention`. Le dépôt n'écrit rien dans le monde ; il refuse, avec sa
   raison : `maison inconnue ou mal formée : …` ; `aucun événement en attente :
