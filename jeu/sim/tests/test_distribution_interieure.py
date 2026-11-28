@@ -1114,6 +1114,9 @@ def test_ville_affamee_le_bourg_tire_le_grain_de_ses_champs_au_rayon(monde_de_14
     assert all(monde.cells[cid].population > monde.populations_soutenables[cid] for cid in chemins)
     _vider_le_bourg(monde, paris)
     c = constantes.capacite_chemins_interieurs_kg(1, engine._facteur_transport_pour_cellule(paris, monde.carte))
+    # Un champ porte des kilos entiers (`lieux.partager`) : la ration de ses habitants laisse une
+    # fraction de kilo que le plus fort reste arrondit. Un envoi se lit donc à moins d'un kilo près.
+    arrondi = 1.0
     mesures = {}
     for nom, facteurs in (("rayon", chemins[paris]), ("avant", None)):
         penurie, envois, affames, (masse_avant, masse_apres, besoin) = _envois_des_champs(
@@ -1122,13 +1125,13 @@ def test_ville_affamee_le_bourg_tire_le_grain_de_ses_champs_au_rayon(monde_de_14
         assert math.isclose(masse_avant - masse_apres, besoin - penurie, rel_tol=1e-9), nom
         # Chaque champ mange sa ration avant d'envoyer : aucun n'a faim, aucun n'envoie à perte.
         assert not affames, f"{nom} : champs affamés {affames}"
-        assert min(envois.values()) >= -1e-6, nom
+        assert min(envois.values()) > -arrondi, nom
         mesures[nom] = (penurie, envois)
     penurie, envois = mesures["rayon"]
     print(f"Paris, bourg vidé : pénurie {mesures['avant'][0] / 1000:.1f} t avant, {penurie / 1000:.1f} t au rayon {rayon} ; "
           f"plus gros envoi d'un champ {max(envois.values()) / 1000:.2f} t (c = {c / 1000:.2f} t)")
-    assert max(mesures["avant"][1].values()) <= c * (1 + 1e-9)
-    assert max(envois.values()) <= rayon * c * (1 + 1e-9)
+    assert max(mesures["avant"][1].values()) < c + arrondi
+    assert max(envois.values()) < rayon * c + arrondi
     assert max(envois.values()) > c, "le rayon n'élargit aucun chemin"
     assert penurie < mesures["avant"][0]
 
