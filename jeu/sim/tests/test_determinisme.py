@@ -1025,13 +1025,18 @@ def test_noms_purete_et_tick(monkeypatch):
 # change, à chaque point et pour les deux graines, le registre (six grandes maisons neuves, 9 maisons plausibles
 # neuves, 19 retirées, le suzerain de 5) et le maître de 53 lieux de six cellules d'Irlande ; sans les maîtres,
 # les cellules, le bassin, les tirages et les retours sont ceux d'avant.
+# Les habitants de 1400 (la part cultivée de chaque région, le rendement net et la ration recalés, la mort
+# ordinaire face aux naissances) changent, à chaque point et pour les deux graines, la population et les stocks
+# des 596 cellules et de leurs lieux, et leurs métiers ; aux points 1 et 3, avec eux, les reports de mortalité,
+# de natalité et de départ de chaque lieu, le bassin et les retours. Le registre, les maîtres et les tirages
+# sont ceux d'avant.
 _PART_BASE = {
-    (0, 0): ('ae48250b8ffa48ffd5c637415ccb1b9cbd13ca7b23ada5f5345c97ab1ddff65a', '272856f7db2ba4a272bb46cc88cd4400fe0882894860932bfea91b859e21cb2c'),
-    (0, 1): ('4ce070b582ce43a897120dc529a52b0194f6923a880d0addde1d3859e3538699', '322b69cbf707f183f600566a6fa82b9175f27bf00781107f5e0007d095dec68d'),
-    (0, 3): ('9f29c450b46c58e21cb6b192dd2f8d548d5b7aba0cb86b52e32d5b2dc986a7e0', '9ba62a5572959a794cfb0c33345579b7655487d716061b0f447eff5be392b08b'),
-    (42, 0): ('c09960480a8623c2dac5cc109bed8124d3232238fb05811e76e006e158dfa653', '40ff78de061867dffe2e6e1a3e6e4b2a1e7ce5c828330f160f4b24cba6fce0f4'),
-    (42, 1): ('4969d43f7c42b8b1d09c750538f32e04745d5ca0b2658310f675bf6058ad1a87', '3b2d71a873a80a8f3104d9d0bcb3bf1714a87546ce551c0ae3da13634985e05c'),
-    (42, 3): ('4ef088c36e027a228de23f7ab841855624d835e24eb41307922490ac820a47e1', 'efeea6cdc46891bd857a0611a2be7b39302a95e5add0e6700cee34274b261f36'),
+    (0, 0): ('6d974fa4c1a96dfc5ec0bdc68df9b9217769c36a63d569a393fa959da8852b4f', 'b2e0f1028fe30d5c439e32604e420bd1ed7a390290ce034982a80684febda9a5'),
+    (0, 1): ('b2e3c0d0931c77bc6d2286b4998d6e614d120ca8825854a6176333e4234786cc', '3f746b1a6ad5ee3365f017c3c23042dce45ddae06eb886c7c1a9c1a29e7a9943'),
+    (0, 3): ('e3565e377df23dfba26a4fc4c87309097c3fa7df47672ff3001a5965f0800c2c', '4c06512a914b2ae7912bab085e29f2238d05e7a8db00cbf77ec9aae2b7abc69e'),
+    (42, 0): ('0560f4b27e49c6c47d038adffe0ee4f7dad34573c96fcc311f8541365934f28e', '229ee266040177a08d37e656a2eabd0fd3f4974e8827646480ca5819d06a3cb9'),
+    (42, 1): ('1f09b1ba9dbdbbd818963bc1944cdfc643d931039731156ee4fc3b345cb0861f', '0abd8e0d01c4101ef3ac51c7447e3a69ad2d349ccb31a2b2f7ebb5d0a8f4fd4d'),
+    (42, 3): ('36117653af0a6f3bdeae83d4c493ecf11185faf5c9a8db783e693890e835a928', 'ef73716f2dddfc09c356b3879e55bc82dec00c4cc804c12526931c793caee21d'),
 }
 
 def test_part_bit_pres(monkeypatch):
@@ -1075,13 +1080,17 @@ def test_part_bit_pres(monkeypatch):
 # jusqu'à deux greniers, aux convois et aux cumuls mangé et perdu. Les tirages sont inchangés.
 # L'Irlande de 1400 change, à chaque point, le registre et le maître de 53 lieux comme pour `_PART_BASE`, et avec
 # eux les greniers et les convois ; sans les maîtres, les cellules, le bassin, les tirages et les retours sont égaux.
+# Les habitants de 1400 changent, à chaque point et pour les deux graines, les couches de `_PART_BASE` ; avec la part
+# coutumière, ce que les bouches et les récoltes changent : au point 20, 2 257 greniers sur 2 259, le total de chaque
+# groupe de convois, les cumuls mangé et perdu, la faim de 3 cellules et le report de migration de 12. Le registre, les
+# maîtres et les tirages sont ceux d'avant.
 _PRELEVEMENT_BASE = {
-    (0, 1): ('405c142f5381e6cf40f4f8baf9496fc46b9582c828ba5882ee3e1b14341aa8b8', '0c1960b140084fcd5120d1d544985413b084de20230e2c2904775e1746548e29'),
-    (0, 3): ('b66d1f095c43f0f88848a6e5a404d7293367292094a409a96be25d3353ff11e6', 'fc36d15d2646f02c0165abcb7f149e21e6b5fbc404d8dd4252a09f368eca6c94'),
-    (0, 20): ('9ab6580e238d6dfe98daf777a363f750fb3697d4e28ce3cd973b18b747f8135b', '16f1955637a08626533d3a57a63e6186f401b6ad8debd65337e4939b67469765'),
-    (42, 1): ('adfa4121c0e3df47143d5b4594959178c68b0c6c7479a46ef137950df5bfc557', '784d3caa09ea04a6e08a55e0a63bc195ea2e04704110ebea2615b307cea4dc79'),
-    (42, 3): ('d1bc27988936cf1e1873f11ff8d571f0bb0fcb3d0df77af7f64b862bbdfd3113', 'c5defd9798ac2e95d34f21cbd4fc092655964270d4efef91703154025fab996c'),
-    (42, 20): ('a448710e95d646943422a64a1123a9647c11c4279ed1382bf89b2575cd0aaff5', 'fb5adc7f88b88b7d465d37db47089ad4d389bc2f9c0869dab48f1787371db0fe'),
+    (0, 1): ('64b1cf83f65b3b2a7d5b178d531b09086726d80f36e0327c71060e05c66f6239', '9a3d8c4b56d42152b4f57b7b7651d955da675c2417a52b35123e9191e6d26224'),
+    (0, 3): ('61d038234b8c66a9df9469915c29b2c2fc32948799aacc3c3596de4008a8ff13', '6c409b4105e2415569144de6f968627bfd444b09a5e5c42ea74c2b51100be4af'),
+    (0, 20): ('16bd37e0f20d5b19db5bea85a9a3c472af4af90f214e6869a7537b2ac3b5b20d', 'cce1a45571cadfc0b31c76a41077b94318ba42c86fadff2f0973f112ef0b968f'),
+    (42, 1): ('7395202912ef0a761dca4ad62a7afa437713a1f811528d91857c939f311755d5', '8ba26ddd29e9d5ef2279e266efcc9ed547d8559dab9f6042caf335fe30eb082f'),
+    (42, 3): ('9c7ea5234adb2b087b4d2a986f1cd680900a92ba31f459b104df88638b458d2c', 'f780412fcd13726c4886624bc098556ffdf4a0d868861f69215eb6989c1e32bb'),
+    (42, 20): ('16df43a8d28450dc72108ad8801ce7ddb3725dec1f4f021dc152d259f5ab94b0', 'e7fe911431371434b76f35c74156f7b4cffb48fa7a7cfa5ef904f670e7668d2a'),
 }
 
 
@@ -1151,11 +1160,13 @@ def test_prelevement_bit_pres(monkeypatch):
 # Le mieux-vivre au rythme de l'année y change les mêmes couches qu'au monde avec prélèvement, aux mêmes points.
 # L'Irlande de 1400 y change, aux points 3 et 20, le registre, le maître de 53 lieux, les dus des vassaux d'Ormond
 # et de Desmond, les greniers et les convois ; sans les maîtres, les cellules sont égales.
+# Les habitants de 1400 y changent les mêmes couches qu'au monde avec prélèvement, aux mêmes points : au point 20,
+# les convois (111 groupes, tous de total différent), 2 257 greniers sur 2 259 et les cellules.
 _DU_BASE = {
-    (0, 3): ('de065cf3ebfd2cfe3e71e8df93c4885d517728464f4c6ca3a9a68a1bff8b1ebb', 'b0777702e253191e545daefa19af7aac32975d339e3c4af0b216f7c61931f14b'),
-    (0, 20): ('7e7bb55a4858a486068085dc40e1ccb5f78be9fd02e63ddc30f4d4e0dc51a097', '88c94866249e1f2ef02893ab80f70d39cf05d3f182d3f5ec0db1fe318974a00a'),
-    (42, 3): ('03971d51406c879bb6ae2e7db5492243a4530ae981389626e3e9d1f6ac72edc1', '2d7a53be011f44143330c22ccfda7551ae132369a87744ca070c462ed5e668ee'),
-    (42, 20): ('5bd2298c925223fc8f8378a104c68d497ddbf82cff04136768660347c2590715', '805f71745aa868e9592fb968bbf32d32c9f422ff93886075dd680236e5bfcbaf'),
+    (0, 3): ('4464ee8ad335963e95c93ef881de0699b98e366c343aa5f91a21df78e48413d1', 'a765b2e225e471a672605f0d0fbf7ad3d0e4b393facc72b9dd3bbb7676ecd3e8'),
+    (0, 20): ('3dfa12e195e427dc7b732bfcff1b1565d655b17fffbe4664524e2285d62314ff', 'fdc6e0b274f3b719b664b47879112addede9282a16ef68ac5190c9d082ad9cfe'),
+    (42, 3): ('f31e7410b30a2f116d89d4ab3942eeb65fae46d8ecbb8ad620d3539a9b3fb082', '73cca7b7de1978fbf34dfdd6b8fbff46d3da2aec128c729bbfa070c980c34e61'),
+    (42, 20): ('94259def20485b31cb848be00455f5bcd030613dd24c16cf35180ff61263ba15', '645dabc02e43b8a1295739e0d4a23000bd714835e8402cb2f6d25381f37668cf'),
 }
 
 

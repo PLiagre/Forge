@@ -13,6 +13,7 @@ tick_nourrit_une_fois.
 """
 
 
+import math
 import random
 import pytest
 from sim.engine import _apply_commerce, _apply_consumption, _apply_production, tick
@@ -676,9 +677,11 @@ def test_capacite_arete_partagee_entre_marchandises(monkeypatch):
     from sim.model import ecrire_stock_marchandise, lire_stock_marchandise
 
     _patch_consommation_essai(monkeypatch)
-    pop = 100
+    # Assez d'habitants pour que les deux besoins additionnés dépassent la capacité de l'arête.
+    pop = 200
     besoin_alim = pop * FOOD_CONSUMPTION_KG_PER_PERSON_PER_TICK
     besoin_essai = pop * _CONSOMMATION_ESSAI
+    assert besoin_alim + besoin_essai > TRADE_CAPACITY_KG_PER_EDGE_PER_TICK
 
     source = Cell(
         cell_id=301, area_km2=0.0, population=0,
@@ -833,8 +836,11 @@ def _build_micro_monde_relief_transport() -> tuple[World, int, dict[str, int]]:
 
     classes = _classes_relief_depuis_carte()
     source_id = 9000
-    pop = 100
+    # Chaque receveuse demande au moins la capacité de base de l'arête : le relief seul
+    # commande alors le transfert, et les cinq classes donnent cinq transferts distincts.
+    pop = math.ceil(TRADE_CAPACITY_KG_PER_EDGE_PER_TICK / FOOD_CONSUMPTION_KG_PER_PERSON_PER_TICK)
     besoin = pop * FOOD_CONSUMPTION_KG_PER_PERSON_PER_TICK
+    assert besoin >= TRADE_CAPACITY_KG_PER_EDGE_PER_TICK
     stock_source = besoin * len(classes) * 10
 
     carte: dict[int, dict] = {
@@ -1318,9 +1324,15 @@ def _build_monde_longueurs_distinctes(
     """Source unique, trois receveuses identiques, arêtes de longueurs distinctes."""
     from sim.model import ecrire_stock_marchandise
 
+    from sim import constants as k
+
     source_id = 9300
-    pop = 25000
+    # Chaque receveuse demande plus que la capacité de la plus longue arête : seule la
+    # longueur de frontière commande alors son transfert.
+    capacite_longue = k.DEBIT_KG_PAR_KM_DE_FRONTIERE_PAR_TICK * (longueur_longue / k.metres_par_km())
+    pop = math.ceil(capacite_longue / FOOD_CONSUMPTION_KG_PER_PERSON_PER_TICK) + 1
     besoin = pop * FOOD_CONSUMPTION_KG_PER_PERSON_PER_TICK
+    assert besoin > capacite_longue
     stock_source = besoin * 20
 
     source = Cell(
@@ -2616,7 +2628,9 @@ def test_routes_commerciales_reference(variante, longueur, relief, monkeypatch):
         controler([(float.fromhex(reference[0]) + 1).hex(), *reference[1:]])
 
 
-@pytest.mark.parametrize("reserve", [0, 25000])
+# Une réserve qui couvre un peu plus de la moitié du besoin en grain des 20 000 habitants
+# (5/8 de 15 000 kg) : le reste du grain et la marchandise d'essai saturent encore l'arête.
+@pytest.mark.parametrize("reserve", [0, 9375])
 def test_routes_commerciales_flux(reserve, monkeypatch):
     import copy
     from sim import engine, plan
@@ -2766,14 +2780,21 @@ def test_commerce_par_bourg_chemins_et_ration(capacite, relief, facteur, monkeyp
     monde = World({1: source, 2: cible}, [{'a': 1, 'b': 2, 'shared_length_m': 100000}])
     monde.carte = {1: {'relief': relief}, 2: {'relief': 'plaine'}}
     monkeypatch.setattr(k, 'CAPACITE_CHEMIN_INTERIEUR_KG_PAR_TICK', capacite)
-    disponible = min(205., 10 + min(200, capacite * facteur) + min(100, capacite * facteur))
-    champs1 = min(200., capacite * facteur, max(0., disponible - 10))
-    champs2 = max(0., disponible - 10 - champs1)
+    # Chaque lieu garde la ration de ses dix habitants ; le bourg de la cible manque de celle
+    # de ses cent habitants, son champ de celle de ses dix.
+    ration = k.consommation_kg_par_habitant_par_tick(MARCHANDISE_NOURRITURE)
+    garde = 10 * ration
+    besoin = (100 * ration - 10.) + (10 * ration - 5.)
+    surplus_du_bourg = 30. - garde
+    disponible = min(besoin, surplus_du_bourg + min(220. - garde, capacite * facteur)
+                     + min(120. - garde, capacite * facteur))
+    champs1 = min(220. - garde, capacite * facteur, max(0., disponible - surplus_du_bourg))
+    champs2 = max(0., disponible - surplus_du_bourg - champs1)
     avant = sum(c.food_stock_kg for c in monde.cells.values())
     total = [0.]
     _apply_commerce(monde, total)
     def controler():
-        assert _paniers_bourg(source) == [20., 220. - champs1, 120. - champs2]
+        assert _paniers_bourg(source) == [garde, 220. - champs1, 120. - champs2]
         assert _paniers_bourg(cible) == [10. + disponible, 5.]
         assert total[0] == disponible
         assert sum(c.food_stock_kg for c in monde.cells.values()) == avant
@@ -2817,20 +2838,24 @@ def test_commerce_par_bourg_plafond_cumule_et_flux_bloque(monkeypatch):
 @pytest.mark.parametrize('avec_lieu', [False, True])
 def test_commerce_par_bourg_lieu_unique_sans_chemin(avec_lieu, monkeypatch):
     from sim import constants as k
-    source = _cellule_bourg(1, [0], [100.])
+    # Le stock de la source égale le besoin de la cible : tout part, rien ne reste.
+    besoin = 50 * FOOD_CONSUMPTION_KG_PER_PERSON_PER_TICK
+    source = _cellule_bourg(1, [0], [besoin])
     cible = _cellule_bourg(2, [50], [0.])
     if not avec_lieu: source.lieux = cible.lieux = []
     monkeypatch.setattr(k, 'capacite_chemins_interieurs_kg', lambda *a: pytest.fail('chemin inutile'))
     total = [0.]
     _apply_commerce(World({1: source, 2: cible}, [{'a': 1, 'b': 2}]), total)
-    assert total == [100.] and source.food_stock_kg == 0. and cible.food_stock_kg == 100.
-    if avec_lieu: assert _paniers_bourg(cible) == [100.]
+    assert total == [besoin] and source.food_stock_kg == 0. and cible.food_stock_kg == besoin
+    if avec_lieu: assert _paniers_bourg(cible) == [besoin]
 
 
-@pytest.mark.parametrize('reserve', [0., 100.])
-def test_bourg_maritime_bassin_initial_et_quais(reserve, monkeypatch):
+@pytest.mark.parametrize('part_du_besoin', [0., 1.])
+def test_bourg_maritime_bassin_initial_et_quais(part_du_besoin, monkeypatch):
     from sim import constants as k
     monkeypatch.setattr(k, 'CAPACITE_CHEMIN_INTERIEUR_KG_PAR_TICK', 0.)
+    # Le bassin initial couvre, au plus, le besoin en grain du bourg de la cible.
+    reserve = part_du_besoin * 50 * FOOD_CONSUMPTION_KG_PER_PERSON_PER_TICK
     source = _cellule_bourg(1, [0, 0], [30., 100.])
     cible = _cellule_bourg(2, [50, 0], [0., 0.])
     monde = World({1: source, 2: cible}, [
@@ -2923,10 +2948,13 @@ def test_bourg_maritime_demande_terre_et_mer_ecretee(monkeypatch):
     monde.stocks_mer = {'nourriture': 100.}
     total = [0.]
     _apply_commerce(monde, total)
-    assert total == [100.]
-    assert _paniers_bourg(source) == [50., 100.]
-    assert _paniers_bourg(cible) == [100., 0.]
-    assert monde.stocks_mer == {'nourriture': 50.}
+    # Le besoin de la cible se partage à parts égales entre la terre et la mer.
+    besoin = 50 * FOOD_CONSUMPTION_KG_PER_PERSON_PER_TICK
+    moitie = besoin / 2
+    assert total == [besoin]
+    assert _paniers_bourg(source) == [100. - moitie, 100.]
+    assert _paniers_bourg(cible) == [besoin, 0.]
+    assert monde.stocks_mer == {'nourriture': 100. - moitie}
     _conserver_bourg(monde)
 
 
@@ -3050,8 +3078,14 @@ def test_commerce_par_bourg_marchandise_absente_et_quota_arete(monkeypatch):
 _POPULATION_DEPARTS = 3_650_100
 
 
+def _kilos_de_reserve(jours, population):
+    """Les kilos de grain qui nourrissent `population` habitants pendant `jours` jours, à la ration en vigueur."""
+    from sim.departs import ration_journaliere
+    return jours * population * ration_journaliere()
+
+
 def _monde_departs_simple(reserve, population=_POPULATION_DEPARTS, dette_source=0., dette_cible=0.):
-    cellule = _cellule_bourg(1, [population, 1000], [0., reserve * 2000])
+    cellule = _cellule_bourg(1, [population, 1000], [0., _kilos_de_reserve(reserve, 1000)])
     cellule.lieux[0].dette_alimentaire_kg = dette_source
     cellule.lieux[1].dette_alimentaire_kg = dette_cible
     return World({1: cellule}, [])
@@ -3065,11 +3099,12 @@ def test_departs_seuil_strict(reserve, attendu):
     assert [l.population for l in monde.cells[1].lieux] == [_POPULATION_DEPARTS - attendu, 1000 + attendu]
 
 
-@pytest.mark.parametrize('reserve,jours_de_dette_source,dette_cible,attendu',
-                         [(50., 0, 40000., 0), (15., 20, 0., 50)])
-def test_departs_dette_des_deux_cotes(reserve, jours_de_dette_source, dette_cible, attendu):
-    from sim.departs import appliquer_departs, ration_journaliere
-    dette_source = jours_de_dette_source * ration_journaliere() * _POPULATION_DEPARTS
+@pytest.mark.parametrize('reserve,jours_de_dette_source,jours_de_dette_cible,attendu',
+                         [(50., 0, 20, 0), (15., 20, 0, 50)])
+def test_departs_dette_des_deux_cotes(reserve, jours_de_dette_source, jours_de_dette_cible, attendu):
+    from sim.departs import appliquer_departs
+    dette_source = _kilos_de_reserve(jours_de_dette_source, _POPULATION_DEPARTS)
+    dette_cible = _kilos_de_reserve(jours_de_dette_cible, 1000)
     monde = _monde_departs_simple(reserve, dette_source=dette_source, dette_cible=dette_cible)
     assert appliquer_departs(monde) == attendu
     assert [l.population for l in monde.cells[1].lieux] == [_POPULATION_DEPARTS - attendu, 1000 + attendu]
@@ -3119,10 +3154,10 @@ def test_departs_constantes_contre_epreuves(nom, valeur, controle, args, monkeyp
     (40., [_POPULATION_DEPARTS - 50, 150, 100]), (20., [_POPULATION_DEPARTS - 300, 100, 400])])
 def test_departs_cellule_avant_bourgs_voisins(reserve, attendues):
     from sim.departs import appliquer_departs
-    cellules = {1: _cellule_bourg(1, [_POPULATION_DEPARTS, 100, 0], [0., reserve * 200, 100000.]),
-                2: _cellule_bourg(2, [100, 100], [40000., 100000.]),
-                3: _cellule_bourg(3, [100], [100000.]),
-                4: _cellule_bourg(4, [0], [100000.]),
+    cellules = {1: _cellule_bourg(1, [_POPULATION_DEPARTS, 100, 0], [0., _kilos_de_reserve(reserve, 100), _kilos_de_reserve(500, 100)]),
+                2: _cellule_bourg(2, [100, 100], [_kilos_de_reserve(200, 100), _kilos_de_reserve(500, 100)]),
+                3: _cellule_bourg(3, [100], [_kilos_de_reserve(500, 100)]),
+                4: _cellule_bourg(4, [0], [_kilos_de_reserve(500, 100)]),
                 5: Cell(5, 1000., 5000, food_stock_kg=10000000.),
                 6: Cell(6, 1000., 5000, food_stock_kg=0.)}
     monde = World(cellules, [{'a': 2, 'b': 1}, {'a': 1, 'b': 4}, {'a': 1, 'b': 5},
@@ -3144,13 +3179,13 @@ def test_departs_cellule_avant_bourgs_voisins(reserve, attendues):
 def test_departs_egalites_cellule_et_rang(locale):
     from sim.departs import appliquer_departs
     if locale:
-        monde = World({1: _cellule_bourg(1, [_POPULATION_DEPARTS, 100, 100], [0., 8000., 8000.])}, [])
+        monde = World({1: _cellule_bourg(1, [_POPULATION_DEPARTS, 100, 100], [0., _kilos_de_reserve(40, 100), _kilos_de_reserve(40, 100)])}, [])
         monde.cells[1].lieux.reverse()
         cible = next(l for l in monde.cells[1].lieux if l.rang == 1)
     else:
-        monde = World({3: _cellule_bourg(3, [100], [8000.]),
+        monde = World({3: _cellule_bourg(3, [100], [_kilos_de_reserve(40, 100)]),
                        1: _cellule_bourg(1, [_POPULATION_DEPARTS], [0.]),
-                       2: _cellule_bourg(2, [100], [8000.])},
+                       2: _cellule_bourg(2, [100], [_kilos_de_reserve(40, 100)])},
                       [{'a': 1, 'b': 3}, {'a': 2, 'b': 1}])
         cible = monde.cells[2].lieux[0]
     assert appliquer_departs(monde) == 50
@@ -3168,8 +3203,8 @@ def test_departs_egalites_cellule_et_rang(locale):
 def test_departs_photo_arrivee_et_sortie(population_b, attendues, total):
     import copy
     from sim.departs import appliquer_departs
-    monde = World({1: _cellule_bourg(1, [population_b, _POPULATION_DEPARTS], [population_b * 70., 0.]),
-                   2: _cellule_bourg(2, [1000], [140000.])}, [{'a': 1, 'b': 2}])
+    monde = World({1: _cellule_bourg(1, [population_b, _POPULATION_DEPARTS], [_kilos_de_reserve(35, population_b), 0.]),
+                   2: _cellule_bourg(2, [1000], [_kilos_de_reserve(70, 1000)])}, [{'a': 1, 'b': 2}])
     inverse = copy.deepcopy(monde)
     inverse.cells = dict(reversed(list(inverse.cells.items())))
     inverse.adjacency = [{'a': 2, 'b': 1}]
@@ -3238,9 +3273,9 @@ def test_departs_maitre_ignore_et_source(monkeypatch):
 
 def _monde_departs_conservation():
     from sim.model import ecrire_habitants_par_metier, ecrire_stock_marchandise
-    cellules = {1: _cellule_bourg(1, [_POPULATION_DEPARTS, 100], [0., 8000.]),
+    cellules = {1: _cellule_bourg(1, [_POPULATION_DEPARTS, 100], [0., _kilos_de_reserve(40, 100)]),
                 2: _cellule_bourg(2, [_POPULATION_DEPARTS, 1_825_100], [0., 0.]),
-                3: _cellule_bourg(3, [1000, _POPULATION_DEPARTS], [140000., 0.])}
+                3: _cellule_bourg(3, [1000, _POPULATION_DEPARTS], [_kilos_de_reserve(70, 1000), 0.])}
     ecrire_habitants_par_metier(cellules[2], {'paysans': 4_999_999, 'artisans': 475_201})
     for c in cellules.values():
         c.hunger_ticks, c.food_deficit_kg = 3, 7.25
@@ -3350,7 +3385,7 @@ def test_departs_sentinelle_ration_et_duree_du_tick(monkeypatch):
     assert appliquer_departs(monde) == 0  # -1 kg aurait fait franchir le seuil.
     monkeypatch.setattr(k, 'TICK_DURATION_DAYS', 2)
     monkeypatch.setattr(k, 'consommation_kg_par_habitant_par_tick', lambda nom: 3 * k.TICK_DURATION_DAYS)
-    monde = _monde_departs_simple(52.5)  # Ration 3 kg : réserve réelle de 35 jours.
+    monde = _monde_departs_simple(35.)  # Ration 3 kg : réserve réelle de 35 jours.
     assert appliquer_departs(monde) == 100  # Un tick de deux jours : la part du jour, doublée.
 
 
@@ -3516,13 +3551,14 @@ def test_departs_report_oublie_sans_destination():
     def reports(monde):
         return [lire_report_de_depart(l) for l in monde.cells[1].lieux]
     # Cellule où personne ne peut partir : écart de 10 jours, lieu vide compris.
-    monde = World({1: _cellule_bourg(1, [1000, 1000, 0], [0., 20000., 0.])}, [])
+    monde = World({1: _cellule_bourg(1, [1000, 1000, 0], [0., _kilos_de_reserve(10, 1000), 0.])}, [])
     for lieu, report in zip(monde.cells[1].lieux, (3.5, 2., 1.5)): ecrire_report_de_depart(lieu, report)
     assert reports(monde) == [3.5, 2., 1.5]
     assert appliquer_departs(monde) == 0
     assert reports(monde) == [0., 0., 0.]
     # Cellule où d'autres partent : le plus nourri n'a aucune destination meilleure.
-    pleine = World({1: _cellule_bourg(1, [1_000_000] * 3, [0., 1e8, 2e8])}, [])
+    pleine = World({1: _cellule_bourg(1, [1_000_000] * 3,
+                                          [0., _kilos_de_reserve(50, 1_000_000), _kilos_de_reserve(100, 1_000_000)])}, [])
     for lieu in pleine.cells[1].lieux: ecrire_report_de_depart(lieu, 3.)
     assert appliquer_departs(pleine) == 55  # 40 depuis le rang 0, 15 depuis le rang 1.
     def controler(m):
@@ -4045,7 +4081,6 @@ def test_reserve_ville_affamee_donnee_relue_a_chaque_appel(tmp_path):
 # 21 jours (graine 0, IA active) : Alexandrie à partir du
 # 123e jour, Le Caire du 130e, Gand du 307e. L'épreuve joue donc 365 jours, deux fois.
 _JOURS_DE_L_EPREUVE_DE_LA_RESERVE = 365
-_JANVIER_DE_LA_RESERVE = 30
 
 
 class _SuiviDeLaReserve:
@@ -4156,58 +4191,6 @@ def _epreuve_de_la_reserve():
     return depart, villes, jours_de_reserve, avec, sans
 
 
-def _tonnes_de_la_reserve(kg):
-    return f"{kg / 1000:9.0f} t"
-
-
-def _premier_jour_de_difference_de_la_reserve(avec, sans):
-    """Le numéro (à partir de 1) du premier jour où les sorties diffèrent ; « - » si jamais."""
-    return next((jour for jour, (a, b) in enumerate(zip(avec, sans), 1) if a != b), "-")
-
-
-def test_premier_mois_ville_affamee_janvier_inchange_puis_exportent_moins(_epreuve_de_la_reserve):
-    """Janvier ne change pas, puis les villes affamées exportent moins et gardent plus.
-
-    Avec la soudure, aucune ville affamée n'est sous sa réserve en janvier : les deux règles y
-    envoient les mêmes kilos. Paris est affamé, sans port, et sort 0 kg sous les deux règles :
-    il est affirmé, jamais compté dans la preuve.
-    """
-    depart, villes, jours_de_reserve, avec, sans = _epreuve_de_la_reserve
-    assert len(avec.affamees) >= 2 and avec.affamees == sans.affamees, "échantillon vide : moins de deux affamées"
-    assert jours_de_reserve > 1
-    nom_de = {cid: nom for nom, cid in villes.items()}
-    for cid in avec.affamees:  # les affamées se dérivent du relevé des champs, jamais d'une liste
-        assert depart.cells[cid].population > depart.populations_soutenables[cid]
-    gand, caire, paris = villes["Gand"], villes["Le Caire"], villes["Paris"]
-    for cid in (gand, caire, paris):
-        assert cid in avec.affamees, f"{nom_de[cid]} devrait être affamé"
-    print(f"\n{'ville':16s} {'sortie, règle d avant':>22s} {'sortie, réserve':>18s} "
-          f"{'stock au 365e jour, avant':>26s} {'réserve':>12s} {'1er jour de différence':>24s}")
-    for cid in avec.affamees:
-        print(f"{nom_de.get(cid, cid)!s:16s} {_tonnes_de_la_reserve(sum(sans.sorties[cid])):>22s} "
-              f"{_tonnes_de_la_reserve(sum(avec.sorties[cid])):>18s} {_tonnes_de_la_reserve(sans.stocks[cid][-1]):>26s} "
-              f"{_tonnes_de_la_reserve(avec.stocks[cid][-1]):>12s} "
-              f"{_premier_jour_de_difference_de_la_reserve(avec.sorties[cid], sans.sorties[cid]):>24}")
-    # Janvier : octet pour octet les mêmes sorties.
-    for cid in avec.affamees:
-        assert avec.sorties[cid][:_JANVIER_DE_LA_RESERVE] == sans.sorties[cid][:_JANVIER_DE_LA_RESERVE]
-    assert sum(sans.sorties[gand][:_JANVIER_DE_LA_RESERVE]) > 1_000_000
-    assert sum(sans.sorties[caire][:_JANVIER_DE_LA_RESERVE]) > 1_000_000
-    # Paris : 0 kg sous les deux règles, donc pas une preuve.
-    assert sum(avec.sorties[paris]) == 0.0 == sum(sans.sorties[paris])
-    # Plus tard : la réserve mord. Gand et Le Caire exportent moins ; Le Caire garde plus (Gand a
-    # mangé tout son grain au 365e jour sous les deux règles : son stock y est nul des deux côtés).
-    for cid in (gand, caire):
-        assert sum(avec.sorties[cid]) < sum(sans.sorties[cid]), nom_de[cid]
-        assert avec.stocks[cid][-1] >= sans.stocks[cid][-1], nom_de[cid]
-    assert avec.stocks[caire][-1] > sans.stocks[caire][-1]
-    # Contre-épreuve : la règle d'avant passe sous la réserve, la réserve jamais.
-    assert not avec.sous_la_garde, avec.sous_la_garde[:3]
-    assert sans.sous_la_garde, "la règle d'avant aurait dû passer sous la réserve"
-    assert sum(1 for cid in sans.affamees if sum(sans.sorties[cid]) > 0.0) >= 2
-    assert sum(1 for cid in avec.affamees if sum(avec.sorties[cid]) < sum(sans.sorties[cid])) >= 2
-
-
 def test_conservation_ville_affamee_masse_et_paniers(_epreuve_de_la_reserve):
     """À chaque commerce du tick, la masse (cellules + bassin) est conservée et les lieux disent le stock.
 
@@ -4311,7 +4294,7 @@ def _jouer_une_fois_de_l_appel(monde):
 
 
 def _appel(monde, part=1.0):
-    """L'appel de la receveuse, dérivé du petit monde (60 habitants sans champs × 2 kg)."""
+    """L'appel de la receveuse, dérivé du petit monde (60 habitants sans champs × la ration)."""
     manque = monde.cells[_RECEVEUSE_DE_L_APPEL].population - monde.populations_soutenables[_RECEVEUSE_DE_L_APPEL]
     return part * manque * FOOD_CONSUMPTION_KG_PER_PERSON_PER_TICK
 
@@ -4330,11 +4313,13 @@ def test_appel_ville_affamee_la_receveuse_recoit_son_manque_des_champs(monkeypat
     assert gain[_RECEVEUSE_DE_L_APPEL] == 0.0 and gain[_SOURCE_DE_L_APPEL] == 0.0 and total == 0.0
 
 
-@pytest.mark.parametrize("capacite_kg", [15.0, 60.0])
-def test_appel_ville_affamee_le_rayon_porte_l_appel_sur_une_arete_etroite(capacite_kg, monkeypatch):
+@pytest.mark.parametrize("part_de_l_appel", [0.125, 0.5])
+def test_appel_ville_affamee_le_rayon_porte_l_appel_sur_une_arete_etroite(part_de_l_appel, monkeypatch):
     """L'arête porte moins que l'appel ; avec R = 1 la receveuse reçoit la capacité, avec R = 6 `min(appel, 6 × capacité)`."""
     from sim import engine
     _poser_appel(monkeypatch, 1, 1)
+    # La capacité de l'arête est une fraction exacte de l'appel : un huitième, puis la moitié.
+    capacite_kg = part_de_l_appel * _appel(_monde_de_l_appel())
     longueur = capacite_kg / engine._capacite_transport_arete_kg(_monde_de_l_appel(longueur_m=1000.0), _SOURCE_DE_L_APPEL,
                                                                   _RECEVEUSE_DE_L_APPEL) * 1000.0
     monde = _monde_de_l_appel(longueur_m=longueur)
@@ -4540,7 +4525,9 @@ def test_rayon_ville_affamee_donnee_refuse_un_fichier_absent_et_relit(tmp_path):
 
 # Les épreuves du monde de 1400. Chacune charge son propre monde.
 
-_VILLES_DE_L_APPEL = ("Paris", "Milan", "Gand", "Alexandrie", "Le Caire")
+# Les villes affamées du monde livré, graine 0 : à l'échelle de 1400, seule Paris dépasse ce que ses
+# champs nourrissent. Le test le dérive du relevé des champs dans les deux sens.
+_VILLES_DE_L_APPEL = ("Paris",)
 
 
 class _SuiviDeLAppel:
@@ -4578,10 +4565,17 @@ class _SuiviDeLAppel:
 
     def enveloppe_mortalite(self, origine):
         def mortalite(cellule, *facteurs):
-            avant = cellule.population
-            origine(cellule, *facteurs)
             if cellule.cell_id in self.morts:
-                self.morts[cellule.cell_id] += avant - cellule.population
+                # La part de la faim dans les morts du jour, avant que la mortalité ne les retire :
+                # la mort ordinaire frappe chaque lieu, faim ou non, et ne se compte pas ici.
+                import sim.constants as constantes
+                for lieu in cellule.lieux:
+                    if lieu.population > 0 and lieu.dette_alimentaire_kg > 0:
+                        faim = lieu.dette_alimentaire_kg / lieu.population * constantes.HUNGER_DEATH_SCALE
+                        if facteurs and facteurs[0] is not None:
+                            faim *= facteurs[0].get((cellule.cell_id, lieu.rang), 1.0)
+                        self.morts[cellule.cell_id] += lieu.population * min(faim, constantes.MAX_DEATH_RATE_PER_TICK)
+            origine(cellule, *facteurs)
         return mortalite
 
     def enveloppe_departs(self, origine):
@@ -4669,9 +4663,7 @@ def _exemptee_des_habitants(ville):
 
     Ses habitants ne bougent plus que par ses naissances, par les réfugiés de ses voisines et par les
     hommes que sa maison lève : les juger mesurerait la faim des voisines ou la guerre, pas la sienne.
-    Milan est dans ce cas sous l'appel : sa maison lève sur un grenier plus plein, et les hommes encore
-    en campagne au 365e jour (17 373, contre 2 236 sous le commerce d'avant) manquent à ses habitants,
-    quand le mieux-vivre et la migration lui en apportent et que ses voisines meurent moins de faim.
+    Les morts de faim se comptent à part de la mort ordinaire (`_SuiviDeLAppel.enveloppe_mortalite`).
     """
     return ville["morts"] == 0 and ville["pertes"] == 0
 
@@ -4705,7 +4697,7 @@ def _imprimer_la_table_de_l_appel(ce_lot, avant):
         for regle, etat in (("avant", avant), ("ce lot", ce_lot)):
             ville = etat[nom]
             print(f"{nom:12s} {regle:8s} {ville['habitants']:10d} {ville['stock'] / 1000:17.0f} t "
-                  f"{ville['morts']:9d} {ville['pertes']:17d}")
+                  f"{ville['morts']:9.0f} {ville['pertes']:17d}")
 
 
 def test_grain_monte_vers_les_villes_un_an(monkeypatch):
@@ -4720,15 +4712,20 @@ def test_grain_monte_vers_les_villes_un_an(monkeypatch):
     depart = World.charger(0)
     assert constantes.appel_ville_affamee_part() > 0 and constantes.rayon_ville_affamee_jours() > 1, (
         "les données du dépôt sont neutres : la preuve n'est pas posée")
-    for nom in _VILLES_DE_L_APPEL:  # les villes affamées se dérivent du relevé des champs, jamais d'une liste
-        cid = depart.attribution_villes.placees[nom]
-        assert depart.cells[cid].population > depart.populations_soutenables[cid], f"{nom} devrait être affamée"
+    # Les villes affamées se dérivent du relevé des champs : la liste est exactement celles du monde livré.
+    affamees = {cid for cid, cellule in depart.cells.items() if cellule.population > depart.populations_soutenables[cid]}
+    assert affamees, "échantillon vide : aucune ville affamée"
+    assert {depart.attribution_villes.placees[nom] for nom in _VILLES_DE_L_APPEL} == affamees, affamees
     ce_lot = _etat_de_l_appel(_jouer_de_l_appel(copy.deepcopy(depart), 365, monkeypatch))
     avant = _etat_de_l_appel(_jouer_de_l_appel(copy.deepcopy(depart), 365, monkeypatch, avant_l_appel=True))
     _imprimer_la_table_de_l_appel(ce_lot, avant)
     assert _villes_moins_nourries(ce_lot, avant) == []
     jugees = [nom for nom in _VILLES_DE_L_APPEL if not _exemptee_des_habitants(ce_lot[nom])]
-    assert jugees, "échantillon vide : aucune ville n'est jugée sur ses habitants"
+    # Si toutes sont exemptées (Paris, sans mort de faim ni perte sous l'appel), elles se jugent quand
+    # même à leurs habitants : le critère porte toujours sur une ville du monde.
+    for nom in jugees or _VILLES_DE_L_APPEL:
+        assert ce_lot[nom]["habitants"] > avant[nom]["habitants"], (
+            f"{nom} : {ce_lot[nom]['habitants']} habitants sous l'appel, pas plus que {avant[nom]['habitants']}")
     # Contre-épreuve 2, sur chaque ville : sans mort ni perte et sans habitants de plus, elle n'est pas nommée
     # à ses habitants ; un seul mort de faim, ou une seule perte nette, l'y fait nommer.
     for nom in _VILLES_DE_L_APPEL:

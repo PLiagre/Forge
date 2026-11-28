@@ -16,6 +16,7 @@ import sim.constants as c
 import sim.evenements as evenements
 from sim import engine, modificateurs as M
 from sim.tests.amorcage_d_avant import couper_la_famine, couper_l_appel_des_villes
+from sim.tests.disette import poser_la_disette
 from sim.tests.test_modificateurs import _masse
 from sim.world import World
 
@@ -67,10 +68,11 @@ def _verifier_au_jour_dit(monde, atteint):
 
 @pytest.fixture(scope="module")
 def monde_de_soixante_ticks():
-    # Sous l'appel des villes affamées, le monde de 1400 n'a plus faim en 60 ticks ; cette
-    # épreuve de la famine se joue sous le commerce d'avant.
+    # Le monde de 1400 mange à sa faim : cette épreuve de la famine pose sa cause, la disette
+    # d'une cellule (`sim/tests/disette.py`), et se joue sous le commerce d'avant.
     with pytest.MonkeyPatch.context() as m:
         couper_l_appel_des_villes(m)
+        poser_la_disette(m)
         monde = World.charger(rng_seed=0)
         return monde, _jouer_en_relevant(monde)
 
@@ -89,7 +91,8 @@ def test_la_famine_est_posee_au_jour_dit_et_seulement_avec_la_faim(monde_de_soix
                 M.poser(monde, "famine", "evenement:famine", {"lieu": [cid, lieu.rang]}, donnees)
         return []
 
-    couper_l_appel_des_villes(monkeypatch)  # la contre-épreuve se joue sous le même commerce
+    couper_l_appel_des_villes(monkeypatch)  # la contre-épreuve se joue sous le même commerce et la même disette
+    poser_la_disette(monkeypatch)
     monkeypatch.setattr(evenements, "poser_les_famines", sans_regarder_la_faim)
     faux = World.charger(rng_seed=0)
     with pytest.raises(AssertionError):
@@ -322,6 +325,7 @@ def test_la_famine_coupee_est_ce_qui_garde_les_octets_d_avant(monde_de_soixante_
     assert _famines(monde)
     # Avec `couper_la_famine`, le même monde n'en porte aucune (sous le commerce d'avant, comme le monde ci-dessus).
     couper_l_appel_des_villes(monkeypatch)
+    poser_la_disette(monkeypatch)
     couper_la_famine(monkeypatch)
     coupe = World.charger(rng_seed=0)
     _jouer_en_relevant(coupe)

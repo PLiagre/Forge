@@ -6,6 +6,7 @@ import inspect
 import math
 from pathlib import Path
 import random
+import tomllib
 
 import pytest
 
@@ -188,6 +189,23 @@ def test_tick_depart_avant_recolte_et_retour(monkeypatch):
             assert faux.travail_fourni == faux.travail_requis
 
 
+def _paysans_sous_la_mort_ordinaire(paysans, ouvriers, ticks):
+    """Paysans d'un lieu à chaque récolte, quand seule la mort ordinaire change ses habitants.
+
+    Le chantier reprend chaque jour ses ouvriers parmi les paysans : les morts du lieu,
+    où qu'elles tombent, ne laissent aux champs que ceux qui restent au-delà des ouvriers."""
+    donnees = tomllib.loads((Path(k.__file__).parent.parent / "data" / "population.toml").read_text(encoding="utf-8"))
+    taux = donnees["mort_ordinaire_annuelle"] / k.CALENDAR_DAYS_PER_YEAR * k.TICK_DURATION_DAYS
+    habitants, report, suite = paysans + ouvriers, 0.0, []
+    for _ in range(ticks):
+        suite.append(max(0, habitants - ouvriers))
+        brut = habitants * taux + report
+        morts = int(brut)
+        report = brut - morts
+        habitants -= morts
+    return suite
+
+
 def test_recolte_diminue_avec_les_bras_envoyes(monkeypatch):
     # Isoler le coût des bras : une naissance changerait les effectifs au jour 16.
     monkeypatch.setattr(engine, "_apply_natalite", lambda cell, penurie_kg, *facteurs: None)
@@ -203,8 +221,13 @@ def test_recolte_diminue_avec_les_bras_envoyes(monkeypatch):
     requis = km2 * k.BRAS_AUX_CHAMPS_PAR_KM2
     moyen = (paysans - 1) // k.TAILLE_FOYER
     gros = 2 * math.ceil(paysans / k.TAILLE_FOYER)
-    assert paysans - moyen * k.TAILLE_FOYER == 2
+    reste = paysans - moyen * k.TAILLE_FOYER
+    assert 0 < reste <= k.TAILLE_FOYER
     ticks = 30
+    # La mort ordinaire retire chaque jour des habitants au prorata des métiers : les paysans
+    # restés aux champs se dérivent de son taux, lu dans les données.
+    attendus = _paysans_sous_la_mort_ordinaire(reste, moyen * k.TAILLE_FOYER, ticks)
+    assert attendus[0] == reste and attendus[-1] < reste
     # Même travail, replié dans la place : les bandes peuvent se recroiser.
     travail = (ticks + 1) * gros * k.TAILLE_FOYER
     largeur = k.DEMI_COTE_PLACE_1400_M / 5
@@ -246,7 +269,7 @@ def test_recolte_diminue_avec_les_bras_envoyes(monkeypatch):
                     besoin = requis * engine._facteur_saison_pour_cellule(cell, monde.carte, jour)
                     restants = lire_habitants_par_metier(cell).get(k.METIER_PAYSANS, 0)
                     if nombre == moyen:
-                        assert restants == 2 < besoin
+                        assert restants == attendus[len(mesures)] < besoin
                     tirage = random.Random(); tirage.setstate(etat_alea)
                     rendement = tirage.uniform(k.RNG_YIELD_LOW, k.RNG_YIELD_HIGH)
                     pleine = engine.production_du_tick_kg(cell, rendement, monde.carte, jour)
@@ -1259,7 +1282,9 @@ def _km2_cultives(cell, carte):
     raw = carte[cell.cell_id]
     relief = k.facteurs_production_par_relief()[raw["relief"]]
     eau = k.facteur_eau(raw["pluie_mm_par_an"] + raw["crue_mm_par_an"])
-    agricole = 1 - k.part_miniere_de(raw.get("gisements"), k.facteurs_richesse_extraction())
+    # La terre aux champs : la part cultivée de la cellule, moins ce que prennent ses mines.
+    agricole = raw[k.CLE_PART_CULTIVEE] * (
+        1 - k.part_miniere_de(raw.get("gisements"), k.facteurs_richesse_extraction()))
     return cell.area_km2 * relief * eau * agricole
 
 
