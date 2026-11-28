@@ -401,10 +401,20 @@ def test_production_kg_modulée_par_le_relief():
     from sim import engine
 
     carte = World.lire_carte()
+    world = World.charger(0)
+    # La part cultivée suit la région : chaque classe se mesure sur une cellule de la même part,
+    # la première que partagent toutes les classes, pour que seul le relief sépare les productions.
+    classes: dict[float, set] = {}
+    for raw in carte["cellules"]:
+        if raw.get("relief"):
+            classes.setdefault(world.carte[int(raw["cell_id"])][_k.CLE_PART_CULTIVEE], set()).add(raw["relief"])
+    toutes = set().union(*classes.values())
+    part = next(p for p, reliefs in classes.items() if reliefs == toutes)
     par_classe: dict[str, int] = {}
     for raw in carte["cellules"]:
         relief = raw.get("relief")
-        if relief and relief not in par_classe:
+        if (relief and relief not in par_classe
+                and world.carte[int(raw["cell_id"])][_k.CLE_PART_CULTIVEE] == part):
             par_classe[relief] = int(raw["cell_id"])
 
     assert par_classe, "échantillon vide : aucune classe de relief mesurée"
@@ -418,7 +428,6 @@ def test_production_kg_modulée_par_le_relief():
     }
     assert set(par_classe) == set(attendus)
 
-    world = World.charger(0)
     surface_commune = 10.0
     rendement = 1.0
     productions = {}
@@ -435,7 +444,8 @@ def test_production_kg_modulée_par_le_relief():
     for cls, facteur in attendus.items():
         ratio = productions[cls] / ref_plaine
         print(f"{cls}: production={productions[cls]} ratio={ratio} facteur={facteur}")
-        assert ratio == facteur / attendus["plaine"], (
+        # La part cultivée entre dans le produit : le dernier bit suit l'ordre des facteurs.
+        assert ratio == pytest.approx(facteur / attendus["plaine"], rel=4 * sys.float_info.epsilon), (
             f"classe {cls}: ratio {ratio} != facteur nominal {facteur}"
         )
 
@@ -555,7 +565,8 @@ def test_production_du_tick_kg_modulée_par_le_relief():
             continue
         ratio = productions[cls] / ref_prod
         attendu = facteurs[cls] / facteurs[ref_cls]
-        assert ratio == attendu, (
+        # La part cultivée entre dans le produit : le dernier bit suit l'ordre des facteurs.
+        assert ratio == pytest.approx(attendu, rel=4 * sys.float_info.epsilon), (
             f"classe {cls}: ratio {ratio} != facteur nominal {attendu}"
         )
         ratios_ok += 1
