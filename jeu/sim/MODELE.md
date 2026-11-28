@@ -66,7 +66,10 @@ part. À chaque tick, dans cet ordre :
    le plafond de sa frontière dès ce tick. Arrivées et départs passent par le
    bourg (rang 0) ; les chemins des champs gardent leur ration et un plafond
    partagé entre destinataires et marchandises, de niveau 2.
-10. **Consommation** (`_apply_consumption`) — le bourg ne mange que ce qu'il
+10. **Consommation** — le bourg d'une ville affamée tire d'abord ses champs par des
+   chemins élargis du rayon (`_chemins_des_villes_affamees`), multiplié aux
+   facteurs des routes (`_facteurs_de_la_consommation`). Puis
+   (`_apply_consumption`) le bourg ne mange que ce qu'il
    atteint, par sa part locale du panier et les chemins venus des champs.
    Ce qui manque devient une **dette** (`food_deficit_kg`), pas un oubli. Si le
    bourg manque pendant que les champs débordent, aucune dette n'est remboursée.
@@ -715,7 +718,9 @@ la faim et garde 94,1 % de ses habitants, le reste partant ou mourant de mort
 ordinaire ;
 le monde passe de 65 217 511 à 64 472 242 habitants. La réserve de cinq jours
 d'avant faisait mourir de faim Paris avant le 90e jour, et la contre-épreuve de
-cinq jours la rejoue.
+cinq jours la rejoue. Le bourg d'une ville affamée tire le grain de ses champs
+au rayon d'une ville affamée (« La distribution à l'intérieur de la cellule ») :
+la contre-épreuve qui le retire le rejoue.
 
 C'est la **seule** marchandise présente au panier d'une cellule à l'amorçage.
 Toutes les autres y entrent par l'extraction.
@@ -1176,6 +1181,11 @@ Hors famine, un lieu ne perd donc en `n` jours qu'au plus
 cent par an. `test_distribution_interieure.py::test_mieux_vivre_ne_vide_pas_un_lieu_nourri`
 le prouve sur 120 jours de la graine 0 ; l'ancien taux quotidien, plafonné à 1 % par jour,
 y vidait le pire lieu nourri de 67 % de ses gens.
+Le taux annuel garde aussi au bourg les gens d'une ville affamée : l'ancien taux vidait le
+bourg de Paris ou de Gand vers ses champs et masquait sa disette. Gardés au bourg, ils ne
+vont plus au grain : c'est le grain des champs qui monte vers eux, par les chemins
+intérieurs qu'élargit le rayon d'une ville affamée (« La distribution à l'intérieur de la
+cellule »). Ni le taux ni le plafond n'en dépendent.
 Destination : meilleur autre lieu habité de la cellule, sinon meilleur bourg habité
 voisin ; égalités par `(cell_id, rang)`. Les soldes s'appliquent simultanément,
 avec métiers au prorata entre cellules. Un lieu peut envoyer et recevoir sur sa photo :
@@ -1410,7 +1420,11 @@ nourrissent n'a plus que sa ration pour garde.
 La réserve de 21 jours et l'appel restent bornés par la preuve de la première
 année (`test_soudure.py`), où la pire cellule de la table de référence, Pise,
 perd 8,4 % de ses habitants par la faim. Une réserve plus longue ne change
-qu'une ligne de `commerce.toml`, et cette preuve en fixe le plafond.
+qu'une ligne de `commerce.toml`, et cette preuve en fixe le plafond. Le rayon des
+villes affamées s'applique aussi aux chemins intérieurs, de la cellule au bourg :
+sans lui, les gens d'une ville affamée restent au bourg que ses champs ne nourrissent
+plus. Les tables chiffrées d'avant l'échelle de 1400 (sorties des villes, Alexandrie
+à 32,7 %) ne valent plus et sont retirées.
 
 **L'appel d'une ville affamée** (niveau 2 : plausible, jamais
 sourcé). L'idée est médiévale : une grande ville draine le grain de son contado
@@ -1419,9 +1433,13 @@ demande plus seulement le manque de son tick : elle appelle chaque jour ce que
 ses champs ne lui donnent pas, avant d'avoir faim. `P = appel_ville_affamee_part`
 est déclaré dans `jeu/data/commerce.toml` et vaut **1,0** :
 elle appelle tout le manque. Ni cette part ni le rayon `R = rayon_ville_affamee_jours`
-(voir « La capacité d'une arête ») ne sont sourcés. Seul le besoin change : la
+(voir « La capacité d'une arête ») ne sont sourcés. Au commerce, seul le besoin change : la
 garde, le surplus, l'allocation, l'écrêtage côté receveur, les quais, le passage
-par le bourg et les chemins intérieurs restent ceux d'avant. L'appel nourrit les
+par le bourg et les chemins intérieurs du commerce restent ceux d'avant. Le même
+rayon élargit ensuite, à la consommation, les chemins des champs vers le bourg
+d'une ville affamée (« La distribution à l'intérieur de la cellule ») : l'appel
+fait venir le grain au bourg par ses frontières, le rayon y fait monter celui de
+ses propres champs. L'appel nourrit les
 deux passes qui lisent le besoin du snapshot : les voisines par terre l'envoient
 sur l'arête, le bassin le débarque au quai d'une ville qui a un port, dans la
 limite du quai. Une ville affamée dont le stock dépasse sa réserve peut le même
@@ -1444,9 +1462,10 @@ lisent sur le snapshot, et aucun kilo reçu n'est revendu dans le même tick.
 sur un an (graine 0, IA active, 365 jours) : après un an, chacune des villes
 affamées de l'appel (Paris, Milan, Gand, Alexandrie, Le Caire) a plus de grain et
 moins de morts de faim qu'avec le commerce d'avant, et plus d'habitants si elle
-n'en est pas exemptée comme ci-dessus. Les deux réglages intermédiaires (le rayon
-seul, l'appel seul) ne sont pas rejoués : leurs mesures, prises sur le monde
-d'avant l'échelle de 1400, ne valent plus.
+n'en est pas exemptée comme ci-dessus. L'appel fait venir le grain ; le rayon,
+sur les arêtes et sur les chemins intérieurs, le porte. Les deux réglages
+intermédiaires (le rayon seul, l'appel seul) ne sont pas rejoués : leurs mesures,
+prises sur le monde d'avant l'échelle de 1400, ne valent plus.
 
 Ces valeurs sont calculées sur un **snapshot immuable** pris avant tout
 transfert. Une cellule qui vient de recevoir ne peut pas redistribuer le même
@@ -2523,8 +2542,12 @@ Temps de l'étape mesuré sur srv1914711 (AMD EPYC 9354P), graine 0,
 20 ticks après 5 de chauffe, sans autre test en parallèle : médiane 4,79 ms,
 moyenne 4,95 ms (avant correction des accès aux paniers : 3,71 ms et 3,96 ms ;
 prototype : 3,3 ms).
-Après correction des accès aux paniers, test chronométré joué seul :
-médiane du tick 77,44 ms, sous 100 ms ; la base avait donné 90 à 93 ms.
+Les quatre tests de budget (`BUDGET_TICK_MS`) chronomètrent le tick par
+`chronometrer_les_jours` (`sim/tests/mesure_du_tick.py`), sur un monde chargé
+par `World.charger(0)`, jamais une copie, figé hors du ramasse-miettes comme
+`main()` le fait au lancement du service (`regler_le_ramasse_miettes`) : 5
+jours de rodage, 20 chronométrés, puis le réglage est défait. Médiane du tick
+du test du flux sur srv1914711 : 89 à 91 ms, sous 100 ms.
 Les départs ajoutent leur total une seule fois
 par groupe. La production et le prélèvement lisent et écrivent les paniers
 par les fonctions de `model.py` ;
@@ -3510,6 +3533,34 @@ retrouve exactement la cellule, en `Fraction` aussi. Un lieu unique ne calcule
 aucune capacité ; des chemins infinis rendent le calcul gratuit au bit près.
 Récolte par surface, étoile et ordre de
 service sont de niveau 2, plausibles, jamais sourcés.
+
+**Le bourg d'une ville affamée** (niveau 2 : plausible, jamais sourcé, recalé sur
+un ordre de grandeur de niveau 1 : Paris ne perd pas la moitié de ses gens par la
+faim en 1400). Une ville affamée draine le grain de son contado ; ses propres champs
+d'abord. Pour une cellule affamée (population au-dessus de
+`World.populations_soutenables`, la même table que l'appel et le rayon du commerce,
+`engine._villes_affamees`) qui a plusieurs lieux, le chemin de chaque champ vers le
+bourg vaut, à la consommation :
+
+```
+c_affamee(rang) = c × facteur_route(rang) × R      R = rayon_ville_affamee_jours (6)
+```
+
+`facteur_route` vaut `FACTEUR_ROUTE_INTERIEURE` vers le lieu qu'une route achevée
+atteint, 1 sinon : la route garde son rapport de 4. Le rayon est celui qui élargit
+déjà les arêtes de la ville (« La capacité d'une arête ») : le charroi d'un rayon de
+R jours se rassemble aussi sur ses chemins intérieurs. Aucune clé de plus. Seule la
+capacité change : chaque champ mange sa ration avant d'envoyer, l'étoile et l'ordre
+de service sont ceux d'au-dessus, et aucun kilo n'est créé. Le commerce ne lit pas ce
+rayon : ses chemins, et donc ce qu'une ville exporte de ses champs, restent ceux
+d'avant. Une place assiégée garde ses chemins fermés. Hors ville affamée, sans
+relevé des champs, ou avec `R = 1`, la table est vide et la consommation est celle
+d'avant au bit près (`engine._chemins_des_villes_affamees`,
+`test_distribution_interieure.py::test_ville_affamee_seule_change_au_tick`,
+`test_avec_un_rayon_de_un_le_tick_est_celui_d_avant`). Le bourg de Paris vidé, au
+premier jour, ses champs lui envoient 15 t chacun au lieu de 2,5 t, et sa pénurie
+passe de 63,7 t à zéro. Sur la première année (`test_soudure.py`), Paris perd 44,3 %
+de ses habitants par la faim au lieu de 55,2 %, et Gand 27,1 % au lieu de 51,7 %.
 
 **La route vers un lieu.** Une rue de `World.plans`, achevée (`en_chantier`
 faux) et sans `porte_cell_id`, ne va pas chez le voisin : elle peut viser un
