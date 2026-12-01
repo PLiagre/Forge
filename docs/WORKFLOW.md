@@ -18,7 +18,7 @@ la semaine. Elle a son issue épinglée (« Palier n ») et son jalon.
 | **l'étape** | la chaîne | fait les lots, tous ceux qui sont prêts à la fois : deux sur le VPS, deux sur le PC. Un lot n'attend que ce qu'il écrit dans « Dépend de » |
 | **chaque matin** | le lecteur | écrit le journal : ce qui est livré, en cours, bloqué, ce que le CTO a décidé seul (« à revoir à la démo »), ce que le testeur a trouvé, ce que les appels ont coûté et où en sont les limites de l'abonnement, et, dans « Pour toi », ce qui attend le propriétaire |
 | **le dernier lot fermé** | le PC | dans les dix minutes, à toute heure : un build figé de l'étape, que le pilote attend |
-| **le build figé** | le testeur | le joue sur le PC, par l'écran seul, dès que le propriétaire a quitté clavier et souris depuis dix minutes : il ne connaît que la promesse de l'étape. Son rapport est posé sur l'issue : le parcours objectif par objectif, ce que l'écran n'explique pas, ce qui est faux ou brouillon, les trois défauts à corriger d'abord, ses photos, son verdict |
+| **le build figé** | le testeur | le joue sur le PC, par l'écran seul, dès que le propriétaire a quitté clavier et souris depuis dix minutes : il ne connaît que la promesse de l'étape. Son rapport est posé sur l'issue : le parcours objectif par objectif, où il est resté coincé, ce qui ne marche pas ou cloche, les défauts de fonctionnement à corriger d'abord, ses photos, son verdict |
 | **le verdict rendu** | le CTO | une note d'une page sur l'issue : quoi essayer, ce qui marche, ce qui manque, d'après le rapport du testeur. Puis la suite, sur la même issue : l'étape suivante de `CAP.md` (avec les défauts à corriger d'abord) si l'étape est tenue ; ce qui la corrige si elle ne l'est pas |
 | **la suite proposée** | le pilote | l'ouvre sur le verdict du testeur, sans attendre. Cinq « non tenue » de suite : il n'ouvre plus rien et appelle le propriétaire |
 | **quand il veut** | le propriétaire | joue le build figé, seul. Ce qu'il écrit sur l'issue de l'étape passe devant le verdict : le CTO repropose en commençant par ce qui corrige, et rien ne s'ouvre plus sur cette issue sans son « oui » |
@@ -52,7 +52,7 @@ affiche.
 | **le développeur** | Sonnet | par le chef, dans sa session, pour une tâche bornée ; ou à la place du chef pour un lot simple (données, écran courant) | des fichiers, et un compte rendu d'une ligne au chef |
 | **le relecteur** | Opus, autre session, lecture seule | quand la CI est verte, sur tout lot ; le pilote range les captures du lot dans son dossier, et lui dit le temps qu'il a | un verdict structuré : `ACCEPTE` ou `CORRIGER`, ses constats (fichier, ligne, gravité), la promesse au joueur tenue ou non, les tests changés justifiés ou non |
 | **le lecteur** | Haiku, lecture seule | une CI rouge ; chaque matin | le résumé d'un journal de CI (quel test, quelle erreur, quelle ligne) ; le journal du matin |
-| **le testeur** | Opus, sur le PC, deux outils : son outil de jeu et la lecture de ses photos | une étape qui n'a plus de lot ouvert, quand son build est figé | un récit structuré : chaque objectif de la promesse (du premier coup, après N essais, bloqué, pas joué) avec ses photos, ce que l'écran n'explique pas, les défauts (règle, histoire, chiffre, écran, finition) et leur gravité, les trois à corriger d'abord, un verdict |
+| **le testeur** | Opus, sur le PC, deux outils : son outil de jeu et la lecture de ses photos | une étape qui n'a plus de lot ouvert, quand son build est figé | un récit structuré : chaque objectif de la promesse (du premier coup, après N essais, bloqué, pas joué) avec ses photos, où il est resté coincé, les défauts (panne, règle, chiffre, écran, histoire, finition) et leur gravité, les défauts de fonctionnement à corriger d'abord, un verdict. Il vérifie que ça marche : ce que le joueur découvre en jouant n'est pas un défaut, et ne devient jamais un texte de plus à l'écran |
 
 Le lecteur ne juge jamais. Le CTO ne code jamais. Le chef ne relit jamais son
 propre lot. Le développeur ne décide jamais d'une règle du monde : il la
@@ -70,12 +70,19 @@ reçoit ni « ce que je vois à la démo », qui dirait où cliquer, ni la règl
 monde, qui parle de fichiers.
 
 - **Cinq essais sans trouver, c'est bloqué** ; soixante gestes au plus.
+- **Il juge que ça marche, pas ce que l'écran explique.** Le joueur découvre
+  en jouant : une règle comprise en quelques essais, une légende absente ou
+  un écran à retoucher ne sont pas des défauts qui font tomber une étape, et
+  il ne demande jamais de texte à l'écran.
 - **Son verdict ne se croit pas sur parole.** La chaîne le recalcule d'après
-  son récit et garde le plus dur : un objectif bloqué, pas joué, ou trouvé
-  après plus de cinq essais, ou un défaut bloquant, et l'étape n'est pas
-  tenue ; un objectif trouvé au deuxième essai ou un défaut gênant, et elle
-  l'est avec peine. Une réussite qu'aucune photo ne montre ne compte pas : le
-  passage est rejoué.
+  son récit, dans les deux sens : un objectif bloqué, ou un défaut bloquant
+  qui dit que le jeu tombe en panne, se contredit ou ment (`panne`, `regle`,
+  `chiffre`), et l'étape n'est pas tenue ; un objectif trouvé après plus de
+  cinq essais ou un tel défaut gênant, et elle l'est avec peine ; tenue
+  sinon. Ce qu'il ne peut pas jouer geste par geste ne compte ni pour ni
+  contre, et un récit où rien n'a été joué ne prouve rien. Une réussite
+  qu'aucune photo ne montre ne compte pas : le passage est rejoué. Le
+  rapport dit quand la chaîne a durci ou adouci son verdict.
 - **Il joue sur l'écran du propriétaire, et ne le lui prend jamais.** Rien ne
   se lance tant qu'il est au clavier (dix minutes sans entrée), qu'une
   application tient tout l'écran, que la session est verrouillée ou qu'un

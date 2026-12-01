@@ -8,6 +8,14 @@ chose qui naît de rien : c'est une anomalie, et elle se note avec sa photo.
 
 Ils ne disent rien de l'écran : ni où cliquer, ni ce qu'un bouton fait.
 
+## Ce que le joueur découvre seul
+
+Le joueur découvre en jouant : ce que compte un nombre, d'où vient une
+ressource, ce que fait un calque de la carte, combien de jours prend une
+marche. L'écran n'écrit pas chaque règle, et un écran chargé d'écrit est un
+défaut de finition. Ce qu'il a fallu quelques essais pour comprendre n'est
+pas un défaut ; ce qui reste introuvable, ou qui trompe le joueur, en est un.
+
 ## Les gens
 
 - L'Europe sort de la Peste noire : environ **50 à 60 millions** d'habitants,
