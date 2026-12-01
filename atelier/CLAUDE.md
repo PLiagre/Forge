@@ -44,10 +44,14 @@ Elle ne se change qu'en mode direct. Chaque mécanisme qu'on y ajoute répond
   vois à la démo » ni la règle du monde. Ce qui lui donnerait le chemin
   (une touche, un nom de bouton, une coordonnée) n'entre jamais dans sa
   consigne.
-- **Son verdict se recalcule** (`testeur.verdict_qui_pese`) : la chaîne ne
-  garde que le plus dur de ce qu'il dit et de ce que son récit impose, et
-  une réussite sans photo ne compte pas. Ses repères d'histoire
-  (`reperes-1400.md`) et son outil vivent ici, hors de portée d'un lot.
+- **Il juge que ça marche, pas ce que l'écran explique** : le joueur
+  découvre en jouant, et il ne demande jamais de texte à l'écran.
+- **Son verdict se recalcule** (`testeur.verdict_qui_pese`) d'après son
+  récit, dans les deux sens : seuls un objectif bloqué et un défaut de
+  nature `panne`, `regle` ou `chiffre` pèsent (`NATURES_QUI_PESENT`) ; un
+  récit où rien n'a été joué, ou une réussite sans photo, ne prouve rien.
+  Ses repères d'histoire (`reperes-1400.md`) et son outil vivent ici, hors
+  de portée d'un lot.
 
 ## Les tests
 

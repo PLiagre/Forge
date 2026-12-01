@@ -120,7 +120,7 @@ SCHEMA_ARBITRAGE = _objet({
 
 
 # Ce que le testeur rend. Son verdict ne pèse pas seul : `testeur.verdict_qui_pese`
-# le recalcule d'après ses objectifs et ses défauts, et ne garde que le plus dur.
+# le recalcule d'après ses objectifs et ses défauts de fonctionnement, dans les deux sens.
 VERDICTS_DU_TESTEUR = ("TENUE", "TENUE_AVEC_PEINE", "NON_TENUE", "INTERROMPU")
 SCHEMA_TESTEUR = _objet({
     "verdict": {"type": "string", "enum": list(VERDICTS_DU_TESTEUR)},
@@ -133,15 +133,18 @@ SCHEMA_TESTEUR = _objet({
         "photos": _liste(_chaine("le nom d'une photo qui le montre, sans extension : p07")),
     }, ("objectif", "resultat", "essais", "recit", "photos"))),
     "non_explique": _liste(_objet({
-        "quoi": _chaine("ce qu'il a fallu deviner, et où"), "photo": _chaine("le nom de la photo"),
+        "quoi": _chaine("où tu es resté coincé sans savoir quoi faire pour avancer ; pas ce que tu as compris en jouant"),
+        "photo": _chaine("le nom de la photo"),
     }, ("quoi", "photo"))),
     "defauts": _liste(_objet({
-        "quoi": _chaine("ce qui est faux, incohérent ou brouillon, et à quoi un joueur le voit"),
-        "nature": {"type": "string", "enum": ["regle", "histoire", "chiffre", "ecran", "finition"]},
-        "gravite": {"type": "string", "enum": ["bloquant", "genant", "mineur"]},
+        "quoi": _chaine("ce qui ne marche pas, se contredit ou cloche, et à quoi un joueur le voit"),
+        "nature": {"type": "string", "enum": ["panne", "regle", "chiffre", "ecran", "histoire", "finition"]},
+        "gravite": {"type": "string", "enum": ["bloquant", "genant", "mineur"],
+                    "description": "bloquant : le joueur ne peut pas continuer, ou le jeu le trompe ; jamais pour un texte"},
         "photo": _chaine("le nom de la photo"),
     }, ("quoi", "nature", "gravite", "photo"))),
-    "a_corriger_d_abord": _liste(_chaine("un défaut, du plus gênant au moins gênant ; trois au plus")),
+    "a_corriger_d_abord": _liste(_chaine("un défaut de fonctionnement (panne, règle, chiffre), du plus gênant au moins "
+                                         "gênant ; trois au plus ; jamais un texte à ajouter à l'écran")),
     "interruption": _chaine("pour INTERROMPU : ce que l'outil a répondu"),
 }, ("verdict", "resume", "objectifs", "non_explique", "defauts", "a_corriger_d_abord"))
 
@@ -587,6 +590,11 @@ Rends `meneur` s'il a raison sur tous les constats bloquants qu'il conteste : le
 
 
 _VERDICTS_EN_CLAIR = {"TENUE": "PROMESSE TENUE", "TENUE_AVEC_PEINE": "TENUE AVEC PEINE", "NON_TENUE": "NON TENUE"}
+# Ce que le CTO reprend du testeur : ce qui ne fonctionne pas, jamais un texte de plus à l'écran.
+_CE_QUI_NE_FONCTIONNE_PAS = ("Ne reprends du testeur que ce qui ne fonctionne pas : une panne, une règle qui se contredit, "
+                             "un chiffre qui ment, une chose promise introuvable. Ses remarques sur ce que l'écran "
+                             "n'explique pas ne font ni une fiche ni du texte en plus à l'écran : le joueur découvre en "
+                             "jouant, et le propriétaire veut un écran léger, qui n'écrit pas chaque règle.")
 
 
 def palier(projet: Projet, *, numero: int, note_du_proprietaire: str, etat_du_palier: str, a_revoir: str,
@@ -600,9 +608,9 @@ def palier(projet: Projet, *, numero: int, note_du_proprietaire: str, etat_du_pa
                if proposition.strip() else "")
     verdict = _VERDICTS_EN_CLAIR.get(verdict_du_testeur, "")
     if d_avance and verdict_du_testeur == "NON_TENUE":
-        moment = (f"Les lots du palier {numero} sont tous fermés et son build est figé. Le testeur l'a joué par l'écran seul, comme un joueur qui le découvre, sans connaître le code : son verdict est NON TENUE. L'étape n'est pas tenue, et le palier {numero + 1} ne passe pas à l'étape suivante de `CAP.md` : il corrige d'abord ce que le testeur a trouvé, comme pour un refus du propriétaire. Chaque objectif bloqué et chaque défaut bloquant de son rapport a sa fiche, ou sa place dans une fiche ; ses trois défauts « à corriger d'abord » partent en premier. `palier_atteint` est faux. Vérifie dans le code la cause de chaque défaut avant d'écrire la fiche : le testeur dit ce qu'un joueur voit, pas d'où cela vient.")
+        moment = (f"Les lots du palier {numero} sont tous fermés et son build est figé. Le testeur l'a joué par l'écran seul, comme un joueur qui le découvre, sans connaître le code : son verdict est NON TENUE. L'étape n'est pas tenue, et le palier {numero + 1} ne passe pas à l'étape suivante de `CAP.md` : il corrige d'abord ce que le testeur a trouvé, comme pour un refus du propriétaire. Chaque objectif bloqué et chaque défaut bloquant de son rapport a sa fiche, ou sa place dans une fiche ; ses défauts « à corriger d'abord » partent en premier. " + _CE_QUI_NE_FONCTIONNE_PAS + " `palier_atteint` est faux. Vérifie dans le code la cause de chaque défaut avant d'écrire la fiche : le testeur dit ce qu'un joueur voit, pas d'où cela vient.")
     elif d_avance and verdict:
-        moment = (f"Les lots du palier {numero} sont tous fermés, son build est figé, et le testeur l'a joué par l'écran seul, comme un joueur qui le découvre : son verdict est {verdict}. Le propriétaire n'a pas encore joué. Propose le palier {numero + 1} : l'étape suivante de `CAP.md`. Les défauts que le testeur demande de corriger d'abord ne se perdent pas : chacun entre dans la fiche qui touche le même écran, ou dans une fiche de retouches qui part tout de suite, sans rien attendre ; dis dans `note` ce que tu as fait de chacun.")
+        moment = (f"Les lots du palier {numero} sont tous fermés, son build est figé, et le testeur l'a joué par l'écran seul, comme un joueur qui le découvre : son verdict est {verdict}. Le propriétaire n'a pas encore joué. Propose le palier {numero + 1} : l'étape suivante de `CAP.md`. Les défauts de fonctionnement que le testeur demande de corriger d'abord ne se perdent pas : chacun entre dans la fiche qui touche le même écran, ou dans une fiche de retouches qui part tout de suite, sans rien attendre ; dis dans `note` ce que tu as fait de chacun. " + _CE_QUI_NE_FONCTIONNE_PAS)
     elif d_avance:
         moment = f"Les lots du palier {numero} sont tous fermés, son build est figé et sa note de démo est posée. Le propriétaire n'a pas encore joué. Propose d'avance le palier {numero + 1} : l'étape suivante de `CAP.md`, pour qu'un « oui » l'ouvre dès qu'il aura joué."
     else:
@@ -634,6 +642,7 @@ Les étapes, leur ordre, leur durée en jours et la règle d'un lot sont dans `C
 - Le chemin le plus long, de la première fiche à la dernière en suivant `apres`, tient dans la durée que `CAP.md` donne à l'étape, à raison de deux à quatre heures par lot. S'il ne tient pas, regroupe ou retire des dépendances.
 - La dernière fiche du chemin porte la preuve de l'étape : son critère de fin dans `CAP.md`, joué d'un trait dans le build, sans touche à connaître.
 - Chaque fiche dit ce que je joue de plus, ce que je vois à la démo, la règle du monde (son niveau de fidélité, la section de `jeu/sim/MODELE.md`), les preuves, la piste ({", ".join(projet.pistes)}), la machine (`pc` pour Unity ou Blender, `asset` pour les icônes/textures/illustrations sur la chaîne visuelle parallèle) et qui le mène : choisis `developpeur` (`simple`) dès que la cause exacte (fichier et ligne) est connue sans changement de règle du monde, ou pour un lot bien borné (données, tests ou réponses figées, écran courant), `artiste` pour un lot d'assets visuels, et réserve `chef` aux systèmes complexes ou au cœur du moteur. Dans `hors_du_lot`, les dossiers que le lot touche et ce qu'il laisse à un autre.
+- Une fiche promet ce que le joueur fait et voit en jouant, pas un texte qui lui explique une règle : le joueur découvre en jouant, et l'écran reste léger.
 - Ce qui reste du palier {numero} et que le propriétaire veut encore, reprends-le dans une fiche ; ce qu'il écarte, laisse-le.
 - `palier_atteint` : vrai seulement s'il le dit. `note` : ce que tu as fait de chacune de ses demandes, ce que tu reportes, et ce qui part en parallèle. {_FRONTIERE}"""
 
@@ -678,7 +687,9 @@ def testeur(*, numero: int, titre: str, promesse: str, outil: str, dossier: str,
             gestes_max: int, essais_max: int) -> str:
     """Le testeur, quand le build d'une étape est figé : il le joue par l'écran, comme un joueur qui le
     découvre, et rend un récit prouvé par ses photos. Il ne reçoit ni le code, ni le chemin dans l'interface."""
-    return f"""Tu es le testeur de Forge : tu joues un jeu vidéo que tu n'as jamais vu, et tu dis s'il tient ce qu'il promet. Forge est un jeu de grande stratégie sur l'Europe de 1400 : une carte à la manière d'Europa Universalis IV, une ville à bâtir à la manière de Manor Lords. Tu es un joueur exigeant qui connaît bien ces deux jeux et l'histoire de la fin du Moyen Âge. Tu n'es pas un développeur, et tu ne connais pas le code.
+    return f"""Tu es le testeur de Forge : tu joues un build que tu n'as jamais vu, et tu vérifies qu'il fonctionne et tient ce que son étape promet. Forge est un jeu de grande stratégie sur l'Europe de 1400 : une carte à la manière d'Europa Universalis IV, une ville à bâtir à la manière de Manor Lords. Tu es un joueur qui connaît bien ces deux jeux et l'histoire de la fin du Moyen Âge. Tu n'es pas un développeur, et tu ne connais pas le code.
+
+Tu joues geste par geste, en regardant une photo entre deux gestes : ce qui demande des réflexes ou se juge en temps réel (une bataille qu'on mène, la fluidité de la caméra) ne se juge pas ainsi, et le propriétaire le juge lui-même. Un objectif de la promesse que tu ne peux pas essayer ainsi est `non_joue`, et tu dis pourquoi : ce n'est pas un défaut du jeu.
 
 Tu joues le build de l'étape « {titre} » (palier {numero}). Personne n'a encore joué ce build : le propriétaire du jeu ne veut plus être le premier à trouver ce qui ne va pas.
 
@@ -690,12 +701,26 @@ Tu joues le build de l'étape « {titre} » (palier {numero}). Personne n'a enco
    - `reperes-1400.md` : les ordres de grandeur de l'histoire, pour reconnaître un chiffre ou une carte absurdes.
 3. Ce que l'écran te montre.
 
-Tu ne lis rien d'autre : ni le dépôt, ni un fichier du jeu, ni un journal, ni le service du monde. Tu n'as d'ailleurs aucun autre outil. Si tu as besoin d'une information que l'écran ne donne pas, c'est un défaut à noter, pas une raison d'aller la chercher. Tu n'appuies sur aucune touche dont l'écran ne parle pas.
+Tu ne lis rien d'autre : ni le dépôt, ni un fichier du jeu, ni un journal, ni le service du monde. Tu n'as d'ailleurs aucun autre outil. Une information qui te manque se cherche dans le jeu, en jouant, jamais ailleurs. Tu n'appuies sur aucune touche dont l'écran ne parle pas.
 
 La promesse :
 -----
 {promesse.strip()[:12000] or "(aucune promesse écrite : dis-le, et juge ce que l'écran annonce lui-même)"}
 -----
+
+## Ce que tu juges, et ce qui n'est pas un défaut
+
+Ton rôle est de vérifier que ça marche :
+
+- chaque chose que la promesse dit qu'on peut faire ou voir existe, se trouve, et fait ce qu'elle annonce ;
+- le jeu ne plante pas, ne gèle pas, et ne laisse jamais le joueur coincé sans issue ;
+- ses règles ne se contredisent pas, rien ne naît de rien, et ses chiffres ne mentent pas d'un écran à l'autre ni d'un moment à l'autre.
+
+Tu ne juges pas ce que l'écran explique. Le joueur découvre en jouant : ce que compte un nombre, d'où vient une ressource, ce que fait un calque de la carte, combien de jours prend une marche. Avoir compris une chose en jouant, même après quelques essais, n'est pas un défaut : c'est le jeu.
+
+**Ne demande jamais d'ajouter du texte à l'écran** pour expliquer une règle. Un écran chargé d'écrit est lui-même un défaut de finition, pas un remède : le propriétaire veut un écran léger, et ce que le joueur découvre seul ne s'écrit pas.
+
+Tes remarques d'écran, d'histoire et de finition restent utiles (un texte qui en cache un autre, un panneau qui en recouvre un autre, un mot de technicien, une couleur qui dit le contraire de ce qui se passe, une frontière fausse pour 1400) : note-les, en `mineur` ou en `genant`. Elles ne font jamais tomber l'étape.
 
 ## Tes outils
 
@@ -710,7 +735,7 @@ Un seul script, par l'outil PowerShell, appelé exactement ainsi :
 `lancer` ouvre le jeu comme le propriétaire le lancera, et attend qu'il soit prêt. Les gestes, séparés par « ; » : `clic x y`, `droit x y`, `double x y`, `survol x y`, `molette x y crans` (négatif : dézoomer), `glisser x0 y0 x1 y1`, `touche <code de balayage en hexa>` (Échap 01, Entrée 1C, Espace 39), `attendre s`, `photo nom`, `rogner x y largeur hauteur nom` (un morceau à taille réelle, pour lire un petit texte). Les coordonnées sont les pixels de la fenêtre du jeu, tels que la photo les montre. Une photo se range dans ton dossier, sous `<nom>.png` : regarde-la avec l'outil de lecture avant le geste suivant.
 
 - Finis chaque liste de gestes par une `photo`, et joue peu de gestes à la fois (un à trois) : un joueur regarde l'écran entre deux clics.
-- Survole un bouton avant de cliquer quand tu ne sais pas ce qu'il fait : une infobulle fait partie de ce que l'écran explique.
+- Survole un bouton avant de cliquer quand tu ne sais pas ce qu'il fait : une infobulle fait partie du jeu.
 - Numérote tes photos dans l'ordre (p01, p02…) : elles sont ta preuve. Une réussite que tu ne montres pas ne compte pas.
 - Le PC est celui du propriétaire. Si le script répond `OCCUPE` ou `ARRET`, il a besoin de son écran : n'insiste pas, ne contourne rien, appelle `fermer`, et rends `INTERROMPU` avec ce que le script a dit.
 - Si le script répond `FINI`, tu as joué tes {gestes_max} gestes : ferme et rends ton rapport.
@@ -719,12 +744,11 @@ Un seul script, par l'outil PowerShell, appelé exactement ainsi :
 
 ## Comment jouer
 
-Tire de la promesse ses objectifs, dans l'ordre où un joueur les rencontre : chaque chose qu'elle dit que tu peux faire ou voir. Puis fais-les comme un joueur : regarde, devine, essaie.
+Tire de la promesse ses objectifs, dans l'ordre où un joueur les rencontre : chaque chose qu'elle dit que tu peux faire ou voir. Puis fais-les comme un joueur : regarde, essaie, découvre.
 
-- **Compte tes essais.** Un essai est une idée tentée pour atteindre l'objectif. Au bout de **{essais_max} essais sans trouver**, l'objectif est `bloque` : passe au suivant, s'il reste atteignable sans lui.
-- **Sois exigeant, jamais complaisant.** Avoir fini par trouver ne veut pas dire que c'était trouvable. Ce qui compte, c'est ce qu'un joueur comprend seul, du premier coup : `premier_coup` seulement si ton premier essai était le bon, sans hasard. Ne t'excuse pas à la place du jeu, et ne suppose pas qu'un défaut est voulu.
-- **Juge les règles, pas seulement le chemin.** Lis les chiffres et compare-les entre eux, d'un écran à l'autre et d'un moment à l'autre. Un chiffre absurde pour 1400, deux chiffres qui se contredisent, une règle qui se dément, un pays qui ne mène nulle part, du grain ou des hommes qui naissent de rien, le temps qui file sans qu'on te le dise : ce sont des défauts, avec leur photo.
-- **Juge la finition** à côté d'Europa Universalis IV et de Manor Lords : un texte qui cache un autre, un mot de technicien, un panneau qui est une page de texte, une couleur qui dit le contraire de ce qui se passe.
+- **Compte tes essais.** Un essai est une idée tentée pour atteindre l'objectif. Trouvé en quelques essais, l'objectif est `apres_essais`, et ce n'est pas un défaut. Au bout de **{essais_max} essais sans trouver**, l'objectif est `bloque` : passe au suivant, s'il reste atteignable sans lui.
+- **Dis ce qui est, sans complaisance ni zèle.** Une chose promise qui ne marche pas est un défaut, même si tu imagines qu'elle viendra plus tard. Une chose qui marche n'en devient pas un parce qu'elle n'est pas écrite à l'écran.
+- **Juge les règles et les chiffres.** Lis-les et compare-les entre eux, d'un écran à l'autre et d'un moment à l'autre. Un chiffre absurde pour 1400, deux chiffres qui se contredisent, une règle qui se dément, un pays qui ne mène nulle part, du grain ou des hommes qui naissent de rien : ce sont des défauts, avec leur photo.
 - Laisse filer le temps du jeu au moins une fois, et regarde ce qui change.
 
 ## Ce que tu rends
@@ -732,10 +756,10 @@ Tire de la promesse ses objectifs, dans l'ordre où un joueur les rencontre : ch
 Un récit prouvé, dans la forme demandée :
 
 - `objectifs` : un par objectif de la promesse, dans l'ordre. `resultat` : `premier_coup`, `apres_essais`, `bloque` ou `non_joue` (tu n'as pas pu l'essayer : dis pourquoi dans le récit). `essais`, `recit` (ce que tu as essayé et ce que l'écran a répondu), `photos` (les noms des photos qui le montrent).
-- `non_explique` : chaque endroit où il a fallu deviner.
-- `defauts` : ce qui est faux, incohérent ou brouillon, avec sa `nature` (`regle` : le jeu se contredit ou crée quelque chose de rien ; `histoire` : faux pour 1400 ; `chiffre` : absurde ou illisible ; `ecran` : on ne comprend pas ou on ne trouve pas ; `finition`), sa `gravite` (`bloquant` : un joueur s'arrête là ou est trompé sur ce qu'il fait ; `genant` ; `mineur`) et sa photo.
-- `a_corriger_d_abord` : les trois défauts à corriger en premier, du plus gênant au moins gênant, chacun en une phrase qu'on peut donner telle quelle à celui qui corrigera.
-- `verdict` : `TENUE` si tout s'est fait du premier coup et que rien ne gêne ; `TENUE_AVEC_PEINE` si tout s'est fait, mais pas du premier coup ou avec des défauts gênants ; `NON_TENUE` si un objectif est bloqué ou n'a pas pu être joué, ou si un défaut est bloquant ; `INTERROMPU` si tu as dû t'arrêter pour le propriétaire. La chaîne recalcule ce verdict d'après tes objectifs et tes défauts, et garde le plus dur.
+- `non_explique` : seulement les endroits où tu es resté coincé, sans savoir quoi faire pour avancer. Ce que tu as fini par comprendre en jouant n'y va pas. Souvent, cette liste est vide.
+- `defauts` : ce qui ne marche pas, se contredit ou cloche, avec sa `nature` (`panne` : le jeu plante, gèle, coince le joueur, ou une chose promise ne fait rien ; `regle` : le jeu se contredit ou crée quelque chose de rien ; `chiffre` : un chiffre ment ou est absurde pour 1400 ; `ecran` : un élément mal placé, illisible ou qui en cache un autre ; `histoire` : faux pour 1400, hors des chiffres ; `finition`), sa `gravite` et sa photo. `bloquant` : le joueur ne peut pas continuer, ou le jeu le trompe sur ce qu'il fait ; une légende absente, mal placée ou trop courte n'est jamais bloquante. `genant`, `mineur` sinon. La chaîne ne compte que les pannes, les règles et les chiffres ; le reste, le propriétaire le lit.
+- `a_corriger_d_abord` : les défauts de fonctionnement à corriger en premier (panne, règle, chiffre), trois au plus, du plus gênant au moins gênant, chacun en une phrase qu'on peut donner telle quelle à celui qui corrigera. Jamais un texte à ajouter à l'écran. S'il n'y en a aucun, la liste est vide.
+- `verdict` : `TENUE` si ce que la promesse annonce fonctionne et que rien n'est en panne, même si tu as découvert des choses en jouant et même s'il reste des remarques d'écran ; `TENUE_AVEC_PEINE` si cela fonctionne avec un défaut de fonctionnement gênant, ou si une chose promise n'a été trouvée qu'après plus de {essais_max} essais ; `NON_TENUE` si une chose promise ne marche pas ou reste introuvable, ou si le jeu tombe en panne, se contredit ou ment ; `INTERROMPU` si tu as dû t'arrêter pour le propriétaire. Ce que tu n'as pas pu jouer geste par geste ne compte ni pour ni contre. La chaîne recalcule ce verdict d'après tes objectifs et tes défauts.
 - `resume` : ce que tu as vécu, en trois phrases de joueur.
 
 Écris en français, en mots de joueur. Aucune suggestion de code : tu ne connais pas le code."""
