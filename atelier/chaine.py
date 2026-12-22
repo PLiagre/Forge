@@ -17,7 +17,6 @@ import subprocess
 import tomllib
 from typing import Callable
 import uuid
-from zoneinfo import ZoneInfo
 
 from . import agents, consignes, feuille
 from .verrous import Verrous
@@ -37,17 +36,13 @@ def lancer(commande: list[str], cwd: Path) -> str:
     return fini.stdout
 
 
-def a_paris() -> datetime:
-    return datetime.now(ZoneInfo("Europe/Paris"))
-
-
 class Passage:
     """Une chaîne sur sa machine. `depot` : la copie principale, d'où partent
     les worktrees ; `etat` : le dossier local (état, verrous, traces)."""
 
     def __init__(self, reglages: dict, nom: str, depot: Path, etat: Path, *,
                  lancer: Callable[[list[str], Path], str] = lancer, invoquer=agents.invoquer,
-                 maintenant: Callable[[], datetime] = a_paris):
+                 maintenant: Callable[[], datetime] = datetime.now):
         self.projet, self.rythme = reglages["projet"], reglages["rythme"]
         self.nom = nom
         self.chaine = reglages["feuille"] if nom == "feuille" else reglages["chaines"][nom]

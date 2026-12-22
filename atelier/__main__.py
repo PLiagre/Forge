@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime
 import os
 from pathlib import Path
 import sys
@@ -27,7 +28,7 @@ def _passage(args: argparse.Namespace) -> chaine.Passage:
 
 
 def _passer(args: argparse.Namespace) -> int:
-    print(f"{chaine.a_paris():%Y-%m-%d %H:%M} {args.chaine} : {_passage(args).passer()}", flush=True)
+    print(f"{datetime.now():%Y-%m-%d %H:%M} {args.chaine} : {_passage(args).passer()}", flush=True)
     return 0
 
 
@@ -50,6 +51,7 @@ def _sonde(args: argparse.Namespace) -> int:
     """Le chemin d'un appel, sans rien changer : l'interrupteur, le droit de
     pousser, puis chaque modèle de la chaîne."""
     p = _passage(args)
+    print(f"heure : {p.maintenant():%H:%M}, la journée commence à {p.rythme['debut']}")
     print(f"interrupteur : {'en pause' if p.en_pause() else 'en marche'}")
     p._git("push", "--dry-run", "origin", f"origin/{p.base}:refs/heads/direct/sonde")
     print("poussée : permise")
