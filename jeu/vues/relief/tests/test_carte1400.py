@@ -481,8 +481,10 @@ def test_capitales_ia_sans(photographies, formes):
     # L'Irlande de 1400 (le Pale et les ports royaux, six pays gaéliques et anglo-irlandais, les Seigneuries d'Irlande)
     # redessine l'île : 96 pays dessinés, 45 cellules sans puissance (le Mayo et Achill en lacune), 8 668 pixels de
     # frontière, 62 étiquettes omises.
-    empreintes = ["396e9b85832a83919edede84f4dda7d0671e815a0dfac15376f729ee0f33262f",
-                  "fa9dfffe7c1f3c3454da9f4d25cbb806fd7dee6d48d928bf777aef0a7ef60657"]
+    # Les teintes suivent les habitants par région (data/population-1400.json) : de 0,32 à 56 habitants par km² ;
+    # la population ne déplace ni frontière, ni étiquette, ni ville.
+    empreintes = ["a3295e7516895fa8a5b2055ae5a2a47b4b1f6d0a863a64a255fa7b22342f255d",
+                  "71d0223de96dec4a9dedf9c01e6a4fbf31c91e4497369ce36b3d767af8db7fa1"]
     cles = "lecture titre unite echelle minimum maximum cellules cellules_mesurees cellules_non_mesurees tick seed puissances cellules_sans_puissance pixels_de_frontiere villes_dessinees cellules_avec_villes villes_hors_carte etiquettes_omises terre_choisie".split()
     for document, empreinte in zip(photographies, empreintes):
         image, compte = _rendre(document, formes)
