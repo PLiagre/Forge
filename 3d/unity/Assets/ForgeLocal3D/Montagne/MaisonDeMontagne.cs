@@ -62,6 +62,9 @@ namespace Forge.Montagne
             return teintes;
         }
 
+        // Les teintes d'un ouvrage qui n'est pas une maison.
+        public static Color32[] TeindreUnOuvrage(MatieresDeMontagne matieres, int niveau, ref Random r) => Teinter(matieres, niveau, ref r);
+
         enum Face { Avant, Droite, Fond, Gauche }
 
         sealed class Chantier
@@ -173,6 +176,7 @@ namespace Forge.Montagne
             }
             Toiture(c, couverture, pignon, yt, zt);
             Abords(c, n, y, zf);
+            Adosser(c, n, y, zf);
 
             m.teintes = Teinter(kit.Matieres, f.niveau, ref r);
             m.hasard = (byte)r.NextInt(0, 256);
@@ -216,7 +220,7 @@ namespace Forge.Montagne
                 int porte = r.NextBool() ? 0 : n - 1, ouvrage = -1;
                 if (n >= 4 && r.NextFloat() < 0.35f) porte = r.NextInt(1, n - 1);
                 string grand = c.f.usage == UsageDeMaison.Echoppe ? "rdc_" + matiere + "_echoppe" : c.f.usage == UsageDeMaison.Etable ? "rdc_" + matiere + "_etable" : null;
-                if (grand != null && !c.kit.Connait(grand)) grand = c.f.usage == UsageDeMaison.Echoppe ? "rdc_enduit_echoppe" : "rdc_planches_etable";
+                if (grand != null && !c.kit.Connait(grand)) grand = c.f.usage != UsageDeMaison.Echoppe ? "rdc_planches_etable" : matiere == "planches" ? "rdc_torchis_echoppe" : "rdc_enduit_echoppe";
                 if (grand != null && n >= 3) { if (porte > 0 && porte < n - 1) porte = 0; ouvrage = porte == 0 ? n - 2 : 0; }
                 for (int k = 0; k < n; k++)
                 {
@@ -303,6 +307,50 @@ namespace Forge.Montagne
             }
         }
 
+        // Une porte au premier étage, au droit d'un palier : la travée où il arrive redevient un mur plein. `loin`, en mètres depuis
+        // le début de la face.
+        static void PercerUnePorte(Chantier c, Face face, float y, float zf, float loin, ref Random r)
+        {
+            var (o, angle, n, s) = c.Cadre(face, y, zf); int q = math.clamp((int)math.floor(loin / (T * s)), 0, n - 1);
+            float3 le = new float3(math.cos(angle), 0, -math.sin(angle)), bas = o + le * (q * T * s), haut = o + le * ((q + 1) * T * s);
+            for (int i = 0; i < c.m.poses.Count; i++)
+            {
+                var p = c.m.poses[i]; var piece = c.kit.Piece(p.piece);
+                if (piece.travees != 1 || !piece.nom.StartsWith("etage_", StringComparison.Ordinal) || math.abs(p.ou.y - y) > 0.01f) continue;
+                if (math.distance(p.ou, bas) > 0.02f && !(p.echelle.x < 0 && math.distance(p.ou, haut) < 0.02f)) continue;
+                string[] mots = piece.nom.Split('_'); string matiere = mots[1] == "pierre" ? "pierre_enduite" : mots[1];
+                p.piece = c.kit.Rang(Percer(ref r, c.kit, "etage", matiere, q, 0, false)); c.m.poses[i] = p;
+            }
+            c.Entre("porte_d_etage", face, y, zf, q + 0.5f);
+        }
+
+        // Ce qui s'adosse à la maison du côté de sa cour : un appentis, une galerie sous l'égout, l'escalier de l'étage. Leurs
+        // tirages sont à eux : ils ne changent rien au reste de la maison.
+        static void Adosser(Chantier c, int n, float[] y, float[] zf)
+        {
+            var f = c.f; var r = new Random(math.max(1u, f.graine * 1597334677u + (uint)f.niveau)); var glisse = c.glisse; c.glisse = default;
+            bool galerie = f.dosVisible && !f.pignonSurRue && n > 1 && f.niveau > 1 && r.NextFloat() < 0.6f;
+            if (galerie)
+            {
+                int k = c.Cadre(Face.Fond, 0, 0).n;
+                for (int q = 0; q < k; q++) c.Travee("galerie", Face.Fond, y[n - 1], 0, q);
+                c.Entre("galerie_bout", Face.Fond, y[n - 1], 0, 0.02f); c.Entre("galerie_bout", Face.Fond, y[n - 1], 0, k - 0.02f);
+                PercerUnePorte(c, Face.Fond, y[n - 1], 0, c.W * 0.35f, ref r);
+                if (n == 2 && c.W > 6.2f) c.Poser("escalier_bois", new float3(5.3f, 0, c.D + 0.98f), math.PI, new float3(-1, 1, 1));
+            }
+            else if (f.dosVisible && c.W > 4.6f && r.NextFloat() < (f.niveau == 1 ? 0.7f : f.niveau == 2 ? 0.5f : 0.25f))
+                c.Poser(f.niveau == 1 ? "appentis_chaume" : "appentis_bardeaux", new float3(c.W - r.NextFloat(0.3f, math.max(0.31f, c.W - 3.3f)), 0, c.D + 0.02f), math.PI);
+            // Un pignon sans voisin porte l'escalier de l'étage.
+            bool gauche = f.voisinGauche <= 0, droite = f.voisinDroit <= 0;
+            if ((gauche || droite) && n > 1 && f.niveau < 3 && c.D > 7 && r.NextFloat() < 0.35f)
+            {
+                bool g = gauche && (!droite || r.NextBool());
+                if (g) { c.Poser("escalier_bois", new float3(-0.02f, 0, c.D - 0.6f), math.PI / 2); PercerUnePorte(c, Face.Gauche, y[1], zf[1], 4.85f, ref r); }
+                else { c.Poser("escalier_bois", new float3(c.W + 0.02f, 0, 1.2f), -math.PI / 2); PercerUnePorte(c, Face.Droite, y[1], zf[1], 5.45f - zf[1], ref r); }
+            }
+            c.glisse = glisse;
+        }
+
         static void Abords(Chantier c, int n, float[] y, float[] zf)
         {
             ref Random r = ref c.r; var f = c.f; float3 porte = c.m.porte;
@@ -336,6 +384,7 @@ namespace Forge.Montagne
                     case "torchis": teintes[i] = Varier(Rvb(176, 148, 112), ref r, 0.12f); break;
                     case "poutre": case "planches": case "rondins": teintes[i] = bois; break;
                     case "pierre_taille": teintes[i] = Varier(Rvb(176, 168, 152), ref r, 0.06f); break;
+                    case "rempart": teintes[i] = Varier(Rvb(178, 187, 206), ref r, 0.05f); break; // le calcaire gris du pays
                     case "toile": teintes[i] = Varier(TOILES[r.NextInt(0, TOILES.Length)], ref r, 0.1f); break;
                     default: teintes[i] = Varier(Rvb(188, 188, 188), ref r, 0.08f); break;
                 }

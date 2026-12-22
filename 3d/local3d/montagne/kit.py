@@ -703,7 +703,7 @@ def pignon(F, n, graine, travees, style):
         baie = (xc - 0.32, xc + 0.32, H * 0.3, H * 0.3 + 0.82)
     elif style != "planches":
         baie = (xc - 0.24, xc + 0.24, H * 0.28, H * 0.28 + 0.6)
-    couche = {"colombage": "enduit", "torchis": "torchis", "enduit": "enduit", "planches": "planches"}[style]
+    couche = {"colombage": "enduit", "torchis": "torchis", "enduit": "enduit", "planches": "planches", "rempart": "rempart"}[style]
     if style == "planches" and n < 2:
         x, k = 0.0, 0
         while x < l - 1e-6:
@@ -751,8 +751,8 @@ def pignon(F, n, graine, travees, style):
                 a, b = xc - 0.45 - (baie[1] - xc), 0.75
                 bois(F, f(b), 0.15, f(a), min(ligne(a) - 0.15, ze - 0.1), 0.125, n, graine + 60 + s, saillie=0.042, arc=0.05 if s else -0.05, bouts=(False, False))
     if baie:
-        fenetre(F, *baie, n, graine + 100, cadre="pierre" if style == "enduit" else "bois", vantaux=2 if l >= 5.9 else 1,
-                volets=None if style == "enduit" else (tirage.choice((0, 166)),) * (2 if l >= 5.9 else 1), vitree=tirage.random() < 0.6)
+        fenetre(F, *baie, n, graine + 100, cadre="pierre" if style in ("enduit", "rempart") else "bois", vantaux=2 if l >= 5.9 else 1,
+                volets=None if style in ("enduit", "rempart") else (tirage.choice((0, 166)),) * (2 if l >= 5.9 else 1), vitree=tirage.random() < 0.6)
         if n < 2:
             for k, x in enumerate((baie[0] - 0.05, baie[1] + 0.05)):
                 if style == "colombage":
@@ -1154,9 +1154,9 @@ for _k in range(2):
     _inscrire(f"rdc_colombage_porte_{_k}", "facades", 1, colombage_porte)
 _inscrire("rdc_planches_porte", "facades", 1, paroi_de_planches, ouverture=("porte", 0.3, 1.22, 0.0, 1.95))
 _inscrire("rdc_torchis_porte", "facades", 1, torchis, motif="porte")
-for _c in ("moellons", "pierre_enduite", "enduit"):
+for _c in ("moellons", "pierre_enduite", "enduit", "torchis"):
     _inscrire(f"rdc_{_c}_echoppe", "facades", 2, echoppe, matiere=_c)
-    if _c != "enduit":
+    if _c not in ("enduit", "torchis"):
         _inscrire(f"rdc_{_c}_etable", "facades", 2, etable, matiere=_c)
 _inscrire("rdc_planches_etable", "facades", 2, etable)
 for _nom, _f in (("encorbellement", encorbellement), ("solives", solives), ("bandeau", bandeau)):
@@ -1164,7 +1164,7 @@ for _nom, _f in (("encorbellement", encorbellement), ("solives", solives), ("ban
 _inscrire("aisselier", "facades", 0, aisselier)
 
 for _t in LARGEURS:
-    for _s in ("colombage", "torchis", "planches", "enduit"):
+    for _s in ("colombage", "torchis", "planches", "enduit", "rempart"):
         _inscrire(f"pignon_{_s}_{_t}", "pignons", _t, pignon, travees=_t, style=_s)
     for _c in COUVERTURES:
         for _b in ("courant", "avant", "plat"):
@@ -1184,6 +1184,14 @@ for _k in range(2):
     _inscrire(f"buches_{_k}", "abords", 0, buches, l=(1.7, 1.1)[_k], rangs_=(7, 5)[_k])
     _inscrire(f"sac_{_k}", "abords", 0, sac)
 _inscrire("seau", "abords", 0, lambda F, n, graine: seau(F, (0, 0, 0), n, graine))
+
+
+# La forteresse et ce qui complète un quartier vivent dans leurs propres fichiers, et entrent au même catalogue.
+import communs  # noqa: E402
+import forteresse  # noqa: E402
+
+communs.inscrire(_inscrire)
+forteresse.inscrire(_inscrire)
 
 
 def dessiner(nom: str, n: int) -> Forme:

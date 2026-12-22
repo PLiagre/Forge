@@ -35,6 +35,7 @@ half3 Saisonner(half3 c, half hasard, uint essence, half carte)
     half clarte = dot(c, half3(0.3, 0.6, 0.1));
     half4 roux = _EssenceRoux[essence];
     half3 automne = lerp(roux.rgb, _EssenceOr[essence].rgb, saturate(hasard * 0.75 + carte * 0.25)) * clarte * 9;
+    c = lerp(clarte * half3(1.12, 1.0, 0.88), c, max(feuille, 0.45)); // une écorce est grise plus que rousse
     half3 vert = c * lerp(half3(0.72, 0.8, 0.75), half3(1.15, 1.05, 0.8), hasard);
     // Tous ne jaunissent pas le même jour.
     half verdeur = saturate((_MontArbres.y + (frac(hasard * 5.17) - 0.5) * 0.45) * 1.6);

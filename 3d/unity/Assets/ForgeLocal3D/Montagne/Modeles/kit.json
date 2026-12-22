@@ -42,6 +42,44 @@
     0.01
    ]
   },
+  "appentis_bardeaux": {
+   "famille": "dehors",
+   "travees": 2,
+   "triangles": [
+    2050,
+    230,
+    74
+   ],
+   "bas": [
+    -0.2,
+    -2.635,
+    -0.6
+   ],
+   "haut": [
+    3.2,
+    0.027,
+    2.851
+   ]
+  },
+  "appentis_chaume": {
+   "famille": "dehors",
+   "travees": 2,
+   "triangles": [
+    742,
+    166,
+    74
+   ],
+   "bas": [
+    -0.2,
+    -2.691,
+    -0.6
+   ],
+   "haut": [
+    3.2,
+    0.027,
+    3.037
+   ]
+  },
   "auvent": {
    "famille": "abords",
    "travees": 0,
@@ -175,6 +213,63 @@
     0.44
    ]
   },
+  "chapelle_abside": {
+   "famille": "chapelle",
+   "travees": 5,
+   "triangles": [
+    14202,
+    714,
+    126
+   ],
+   "bas": [
+    -0.096,
+    -0.158,
+    -7.005
+   ],
+   "haut": [
+    7.6,
+    3.977,
+    12.481
+   ]
+  },
+  "chapelle_facade": {
+   "famille": "chapelle",
+   "travees": 5,
+   "triangles": [
+    7439,
+    623,
+    113
+   ],
+   "bas": [
+    -0.08,
+    -1.022,
+    -7.004
+   ],
+   "haut": [
+    7.58,
+    0.704,
+    7.654
+   ]
+  },
+  "chapelle_travee": {
+   "famille": "chapelle",
+   "travees": 2,
+   "triangles": [
+    4287,
+    259,
+    57
+   ],
+   "bas": [
+    -0.364,
+    -1.024,
+    -7.004
+   ],
+   "haut": [
+    3.001,
+    0.405,
+    7.5
+   ]
+  },
   "charrette": {
    "famille": "abords",
    "travees": 0,
@@ -232,6 +327,253 @@
     0.312
    ]
   },
+  "clocheton": {
+   "famille": "chapelle",
+   "travees": 0,
+   "triangles": [
+    3364,
+    394,
+    86
+   ],
+   "bas": [
+    -1.271,
+    -1.271,
+    -1.5
+   ],
+   "haut": [
+    1.271,
+    1.271,
+    8.8
+   ]
+  },
+  "cloture_osier_0": {
+   "famille": "clotures",
+   "travees": 1,
+   "triangles": [
+    1584,
+    264,
+    44
+   ],
+   "bas": [
+    -0.03,
+    -0.054,
+    -0.5
+   ],
+   "haut": [
+    1.504,
+    0.054,
+    1.148
+   ]
+  },
+  "cloture_osier_1": {
+   "famille": "clotures",
+   "travees": 1,
+   "triangles": [
+    1584,
+    264,
+    44
+   ],
+   "bas": [
+    -0.03,
+    -0.054,
+    -0.5
+   ],
+   "haut": [
+    1.504,
+    0.054,
+    1.147
+   ]
+  },
+  "cloture_perches_0": {
+   "famille": "clotures",
+   "travees": 1,
+   "triangles": [
+    70,
+    45,
+    26
+   ],
+   "bas": [
+    -0.121,
+    -0.114,
+    -0.601
+   ],
+   "haut": [
+    1.621,
+    0.062,
+    1.18
+   ]
+  },
+  "cloture_perches_1": {
+   "famille": "clotures",
+   "travees": 1,
+   "triangles": [
+    70,
+    45,
+    26
+   ],
+   "bas": [
+    -0.121,
+    -0.114,
+    -0.6
+   ],
+   "haut": [
+    1.62,
+    0.062,
+    1.18
+   ]
+  },
+  "cloture_pieux_0": {
+   "famille": "clotures",
+   "travees": 1,
+   "triangles": [
+    282,
+    154,
+    4
+   ],
+   "bas": [
+    -0.063,
+    -0.052,
+    -0.6
+   ],
+   "haut": [
+    1.503,
+    0.11,
+    1.358
+   ]
+  },
+  "cloture_pieux_1": {
+   "famille": "clotures",
+   "travees": 1,
+   "triangles": [
+    282,
+    154,
+    4
+   ],
+   "bas": [
+    -0.062,
+    -0.052,
+    -0.6
+   ],
+   "haut": [
+    1.514,
+    0.113,
+    1.349
+   ]
+  },
+  "courtine_archere": {
+   "famille": "enceinte",
+   "travees": 2,
+   "triangles": [
+    3384,
+    178,
+    30
+   ],
+   "bas": [
+    -0.004,
+    -0.95,
+    -7.0
+   ],
+   "haut": [
+    3.003,
+    1.864,
+    9.275
+   ]
+  },
+  "courtine_contrefort": {
+   "famille": "enceinte",
+   "travees": 2,
+   "triangles": [
+    3236,
+    192,
+    76
+   ],
+   "bas": [
+    -0.004,
+    -1.409,
+    -7.005
+   ],
+   "haut": [
+    3.002,
+    1.865,
+    9.276
+   ]
+  },
+  "courtine_hourd": {
+   "famille": "enceinte",
+   "travees": 2,
+   "triangles": [
+    4608,
+    488,
+    48
+   ],
+   "bas": [
+    0.0,
+    -1.467,
+    -7.0
+   ],
+   "haut": [
+    3.001,
+    2.162,
+    10.5
+   ]
+  },
+  "courtine_plein": {
+   "famille": "enceinte",
+   "travees": 2,
+   "triangles": [
+    3116,
+    144,
+    28
+   ],
+   "bas": [
+    -0.003,
+    -0.95,
+    -7.0
+   ],
+   "haut": [
+    3.005,
+    1.865,
+    9.275
+   ]
+  },
+  "croix": {
+   "famille": "communs",
+   "travees": 0,
+   "triangles": [
+    164,
+    52,
+    52
+   ],
+   "bas": [
+    -1.048,
+    -1.054,
+    -0.704
+   ],
+   "haut": [
+    1.054,
+    1.055,
+    3.101
+   ]
+  },
+  "echauguette": {
+   "famille": "tours",
+   "travees": 0,
+   "triangles": [
+    5710,
+    371,
+    121
+   ],
+   "bas": [
+    -1.84,
+    -1.848,
+    -1.7
+   ],
+   "haut": [
+    1.835,
+    1.853,
+    7.16
+   ]
+  },
   "encorbellement": {
    "famille": "facades",
    "travees": 1,
@@ -268,6 +610,44 @@
     0.022,
     0.027,
     0.033
+   ]
+  },
+  "escalier_bois": {
+   "famille": "dehors",
+   "travees": 0,
+   "triangles": [
+    1924,
+    372,
+    104
+   ],
+   "bas": [
+    -0.197,
+    -1.024,
+    -0.5
+   ],
+   "haut": [
+    4.9,
+    0.0,
+    4.195
+   ]
+  },
+  "escalier_de_rue": {
+   "famille": "terrasses",
+   "travees": 0,
+   "triangles": [
+    170,
+    94,
+    34
+   ],
+   "bas": [
+    -1.541,
+    -0.104,
+    -1.603
+   ],
+   "haut": [
+    1.544,
+    3.104,
+    1.822
    ]
   },
   "etage_chaine_d_angle": {
@@ -916,6 +1296,538 @@
     2.702
    ]
   },
+  "fontaine": {
+   "famille": "communs",
+   "travees": 0,
+   "triangles": [
+    188,
+    88,
+    56
+   ],
+   "bas": [
+    -1.304,
+    -0.527,
+    -0.505
+   ],
+   "haut": [
+    1.304,
+    0.986,
+    1.8
+   ]
+  },
+  "fort_archere_0": {
+   "famille": "chateau",
+   "travees": 1,
+   "triangles": [
+    984,
+    26,
+    4
+   ],
+   "bas": [
+    0.0,
+    -0.024,
+    0.0
+   ],
+   "haut": [
+    1.5,
+    0.5,
+    3.0
+   ]
+  },
+  "fort_archere_1": {
+   "famille": "chateau",
+   "travees": 1,
+   "triangles": [
+    984,
+    26,
+    4
+   ],
+   "bas": [
+    0.0,
+    -0.025,
+    0.0
+   ],
+   "haut": [
+    1.5,
+    0.5,
+    3.0
+   ]
+  },
+  "fort_couronne": {
+   "famille": "chateau",
+   "travees": 1,
+   "triangles": [
+    212,
+    72,
+    10
+   ],
+   "bas": [
+    -0.052,
+    -0.612,
+    -0.955
+   ],
+   "haut": [
+    1.502,
+    1.2,
+    2.151
+   ]
+  },
+  "fort_couronne_angle": {
+   "famille": "chateau",
+   "travees": 0,
+   "triangles": [
+    114,
+    46,
+    16
+   ],
+   "bas": [
+    -0.61,
+    -0.611,
+    -0.953
+   ],
+   "haut": [
+    0.125,
+    0.124,
+    2.153
+   ]
+  },
+  "fort_croisee_0": {
+   "famille": "chateau",
+   "travees": 1,
+   "triangles": [
+    1008,
+    126,
+    12
+   ],
+   "bas": [
+    0.0,
+    -0.093,
+    0.0
+   ],
+   "haut": [
+    1.5,
+    0.331,
+    3.0
+   ]
+  },
+  "fort_croisee_1": {
+   "famille": "chateau",
+   "travees": 1,
+   "triangles": [
+    1008,
+    126,
+    12
+   ],
+   "bas": [
+    0.0,
+    -0.094,
+    0.0
+   ],
+   "haut": [
+    1.5,
+    0.331,
+    3.0
+   ]
+  },
+  "fort_lancette_0": {
+   "famille": "chateau",
+   "travees": 1,
+   "triangles": [
+    1215,
+    139,
+    9
+   ],
+   "bas": [
+    0.0,
+    -0.124,
+    0.0
+   ],
+   "haut": [
+    1.5,
+    0.345,
+    3.0
+   ]
+  },
+  "fort_lancette_1": {
+   "famille": "chateau",
+   "travees": 1,
+   "triangles": [
+    1215,
+    139,
+    9
+   ],
+   "bas": [
+    0.0,
+    -0.12,
+    0.0
+   ],
+   "haut": [
+    1.5,
+    0.345,
+    3.0
+   ]
+  },
+  "fort_pied_0": {
+   "famille": "chateau",
+   "travees": 1,
+   "triangles": [
+    558,
+    8,
+    8
+   ],
+   "bas": [
+    0.0,
+    -0.54,
+    -7.0
+   ],
+   "haut": [
+    1.5,
+    0.023,
+    0.024
+   ]
+  },
+  "fort_pied_1": {
+   "famille": "chateau",
+   "travees": 1,
+   "triangles": [
+    558,
+    8,
+    8
+   ],
+   "bas": [
+    0.0,
+    -0.54,
+    -7.0
+   ],
+   "haut": [
+    1.5,
+    0.023,
+    0.021
+   ]
+  },
+  "fort_pied_angle": {
+   "famille": "chateau",
+   "travees": 0,
+   "triangles": [
+    65,
+    30,
+    4
+   ],
+   "bas": [
+    -0.556,
+    -0.559,
+    -7.002
+   ],
+   "haut": [
+    0.576,
+    0.456,
+    0.005
+   ]
+  },
+  "fort_plein_0": {
+   "famille": "chateau",
+   "travees": 1,
+   "triangles": [
+    900,
+    2,
+    2
+   ],
+   "bas": [
+    0.0,
+    -0.024,
+    0.0
+   ],
+   "haut": [
+    1.5,
+    0.025,
+    3.0
+   ]
+  },
+  "fort_plein_1": {
+   "famille": "chateau",
+   "travees": 1,
+   "triangles": [
+    900,
+    2,
+    2
+   ],
+   "bas": [
+    0.0,
+    -0.024,
+    0.0
+   ],
+   "haut": [
+    1.5,
+    0.024,
+    3.0
+   ]
+  },
+  "fort_porte": {
+   "famille": "chateau",
+   "travees": 3,
+   "triangles": [
+    3844,
+    582,
+    9
+   ],
+   "bas": [
+    0.0,
+    -0.056,
+    -0.002
+   ],
+   "haut": [
+    4.5,
+    3.0,
+    6.0
+   ]
+  },
+  "four": {
+   "famille": "communs",
+   "travees": 0,
+   "triangles": [
+    4492,
+    350,
+    124
+   ],
+   "bas": [
+    -1.976,
+    -1.17,
+    -1.205
+   ],
+   "haut": [
+    1.976,
+    3.02,
+    3.696
+   ]
+  },
+  "galerie": {
+   "famille": "dehors",
+   "travees": 1,
+   "triangles": [
+    1132,
+    220,
+    58
+   ],
+   "bas": [
+    -0.449,
+    -0.986,
+    -0.886
+   ],
+   "haut": [
+    1.5,
+    0.15,
+    2.62
+   ]
+  },
+  "galerie_bout": {
+   "famille": "dehors",
+   "travees": 0,
+   "triangles": [
+    312,
+    72,
+    16
+   ],
+   "bas": [
+    -0.069,
+    -0.982,
+    0.0
+   ],
+   "haut": [
+    0.065,
+    0.0,
+    2.55
+   ]
+  },
+  "grenier": {
+   "famille": "communs",
+   "travees": 0,
+   "triangles": [
+    13878,
+    1174,
+    136
+   ],
+   "bas": [
+    -2.676,
+    -2.055,
+    -1.6
+   ],
+   "haut": [
+    2.677,
+    4.62,
+    5.276
+   ]
+  },
+  "grosse_tour_archere": {
+   "famille": "tours",
+   "travees": 0,
+   "triangles": [
+    6310,
+    176,
+    28
+   ],
+   "bas": [
+    -4.797,
+    -4.796,
+    0.0
+   ],
+   "haut": [
+    4.797,
+    4.797,
+    3.0
+   ]
+  },
+  "grosse_tour_couronne": {
+   "famille": "tours",
+   "travees": 0,
+   "triangles": [
+    4240,
+    1428,
+    100
+   ],
+   "bas": [
+    -5.383,
+    -5.381,
+    -0.957
+   ],
+   "haut": [
+    5.387,
+    5.385,
+    2.155
+   ]
+  },
+  "grosse_tour_fenetre": {
+   "famille": "tours",
+   "travees": 0,
+   "triangles": [
+    6472,
+    334,
+    40
+   ],
+   "bas": [
+    -4.799,
+    -4.797,
+    0.0
+   ],
+   "haut": [
+    4.798,
+    4.798,
+    3.0
+   ]
+  },
+  "grosse_tour_pied": {
+   "famille": "tours",
+   "travees": 0,
+   "triangles": [
+    11200,
+    348,
+    60
+   ],
+   "bas": [
+    -5.962,
+    -5.962,
+    -7.0
+   ],
+   "haut": [
+    5.962,
+    5.962,
+    3.035
+   ]
+  },
+  "grosse_tour_plein": {
+   "famille": "tours",
+   "travees": 0,
+   "triangles": [
+    5678,
+    36,
+    20
+   ],
+   "bas": [
+    -4.795,
+    -4.797,
+    0.0
+   ],
+   "haut": [
+    4.798,
+    4.798,
+    3.0
+   ]
+  },
+  "grosse_tour_toit": {
+   "famille": "tours",
+   "travees": 0,
+   "triangles": [
+    8358,
+    236,
+    79
+   ],
+   "bas": [
+    -5.376,
+    -5.415,
+    0.05
+   ],
+   "haut": [
+    5.376,
+    5.415,
+    13.323
+   ]
+  },
+  "halle_ferme": {
+   "famille": "communs",
+   "travees": 6,
+   "triangles": [
+    712,
+    72,
+    8
+   ],
+   "bas": [
+    -0.25,
+    -0.124,
+    3.59
+   ],
+   "haut": [
+    9.25,
+    0.121,
+    9.524
+   ]
+  },
+  "halle_poteau": {
+   "famille": "communs",
+   "travees": 0,
+   "triangles": [
+    490,
+    102,
+    18
+   ],
+   "bas": [
+    -1.005,
+    -1.005,
+    -1.203
+   ],
+   "haut": [
+    1.005,
+    1.005,
+    3.6
+   ]
+  },
+  "halle_sabliere": {
+   "famille": "communs",
+   "travees": 0,
+   "triangles": [
+    96,
+    8,
+    8
+   ],
+   "bas": [
+    -0.136,
+    0.0,
+    3.477
+   ],
+   "haut": [
+    0.138,
+    3.0,
+    3.724
+   ]
+  },
   "lanterne": {
    "famille": "abords",
    "travees": 0,
@@ -990,6 +1902,82 @@
     1.083,
     1.74,
     2.009
+   ]
+  },
+  "pavillon_4": {
+   "famille": "chateau",
+   "travees": 4,
+   "triangles": [
+    5444,
+    106,
+    46
+   ],
+   "bas": [
+    -3.191,
+    -3.191,
+    0.05
+   ],
+   "haut": [
+    3.191,
+    3.191,
+    8.588
+   ]
+  },
+  "pavillon_5": {
+   "famille": "chateau",
+   "travees": 5,
+   "triangles": [
+    8580,
+    106,
+    46
+   ],
+   "bas": [
+    -3.941,
+    -3.941,
+    0.05
+   ],
+   "haut": [
+    3.941,
+    3.941,
+    10.35
+   ]
+  },
+  "pavillon_6": {
+   "famille": "chateau",
+   "travees": 6,
+   "triangles": [
+    12436,
+    106,
+    46
+   ],
+   "bas": [
+    -4.691,
+    -4.691,
+    0.05
+   ],
+   "haut": [
+    4.691,
+    4.691,
+    12.113
+   ]
+  },
+  "pavillon_7": {
+   "famille": "chateau",
+   "travees": 7,
+   "triangles": [
+    16948,
+    106,
+    46
+   ],
+   "bas": [
+    -5.441,
+    -5.441,
+    0.05
+   ],
+   "haut": [
+    5.441,
+    5.441,
+    13.875
    ]
   },
   "perron_1": {
@@ -1296,6 +2284,82 @@
     5.913
    ]
   },
+  "pignon_rempart_3": {
+   "famille": "pignons",
+   "travees": 3,
+   "triangles": [
+    404,
+    68,
+    16
+   ],
+   "bas": [
+    0.0,
+    -0.093,
+    0.0
+   ],
+   "haut": [
+    4.5,
+    0.154,
+    2.817
+   ]
+  },
+  "pignon_rempart_4": {
+   "famille": "pignons",
+   "travees": 4,
+   "triangles": [
+    654,
+    90,
+    16
+   ],
+   "bas": [
+    0.0,
+    -0.092,
+    0.0
+   ],
+   "haut": [
+    6.0,
+    0.155,
+    3.702
+   ]
+  },
+  "pignon_rempart_5": {
+   "famille": "pignons",
+   "travees": 5,
+   "triangles": [
+    942,
+    90,
+    16
+   ],
+   "bas": [
+    0.0,
+    -0.094,
+    0.0
+   ],
+   "haut": [
+    7.5,
+    0.153,
+    4.734
+   ]
+  },
+  "pignon_rempart_6": {
+   "famille": "pignons",
+   "travees": 6,
+   "triangles": [
+    1230,
+    90,
+    16
+   ],
+   "bas": [
+    0.0,
+    -0.094,
+    0.0
+   ],
+   "haut": [
+    9.0,
+    0.154,
+    5.767
+   ]
+  },
   "pignon_torchis_3": {
    "famille": "pignons",
    "travees": 3,
@@ -1370,6 +2434,63 @@
     9.023,
     0.13,
     5.858
+   ]
+  },
+  "pont_arche": {
+   "famille": "terrasses",
+   "travees": 0,
+   "triangles": [
+    1874,
+    322,
+    74
+   ],
+   "bas": [
+    -0.005,
+    -3.9,
+    -8.5
+   ],
+   "haut": [
+    10.004,
+    3.9,
+    1.095
+   ]
+  },
+  "porte_d_etage": {
+   "famille": "dehors",
+   "travees": 0,
+   "triangles": [
+    830,
+    100,
+    8
+   ],
+   "bas": [
+    -0.68,
+    -0.134,
+    0.0
+   ],
+   "haut": [
+    0.68,
+    0.073,
+    2.09
+   ]
+  },
+  "portillon": {
+   "famille": "clotures",
+   "travees": 1,
+   "triangles": [
+    596,
+    132,
+    48
+   ],
+   "bas": [
+    -0.05,
+    -0.667,
+    -0.6
+   ],
+   "haut": [
+    1.55,
+    0.078,
+    1.857
    ]
   },
   "puits": {
@@ -2303,6 +3424,25 @@
     3.0
    ]
   },
+  "rdc_torchis_echoppe": {
+   "famille": "facades",
+   "travees": 2,
+   "triangles": [
+    2088,
+    557,
+    26
+   ],
+   "bas": [
+    0.0,
+    -1.024,
+    0.0
+   ],
+   "haut": [
+    3.0,
+    1.15,
+    3.0
+   ]
+  },
   "rdc_torchis_fenetre_0": {
    "famille": "facades",
    "travees": 1,
@@ -2396,6 +3536,25 @@
     1.5,
     0.08,
     3.009
+   ]
+  },
+  "roue_de_moulin": {
+   "famille": "communs",
+   "travees": 0,
+   "triangles": [
+    740,
+    600,
+    304
+   ],
+   "bas": [
+    -2.37,
+    -1.1,
+    -2.37
+   ],
+   "haut": [
+    2.37,
+    1.9,
+    2.37
    ]
   },
   "sac_0": {
@@ -2510,6 +3669,44 @@
     1.501,
     0.035,
     0.005
+   ]
+  },
+  "soutenement_0": {
+   "famille": "terrasses",
+   "travees": 1,
+   "triangles": [
+    582,
+    22,
+    12
+   ],
+   "bas": [
+    0.0,
+    -0.65,
+    -7.0
+   ],
+   "haut": [
+    1.5,
+    0.368,
+    0.03
+   ]
+  },
+  "soutenement_1": {
+   "famille": "terrasses",
+   "travees": 1,
+   "triangles": [
+    582,
+    22,
+    12
+   ],
+   "bas": [
+    -0.001,
+    -0.65,
+    -7.0
+   ],
+   "haut": [
+    1.506,
+    0.37,
+    0.032
    ]
   },
   "toit_ardoise_3_avant": {
@@ -3213,6 +4410,120 @@
     0.36,
     0.36,
     0.92
+   ]
+  },
+  "tour_archere": {
+   "famille": "tours",
+   "travees": 0,
+   "triangles": [
+    4968,
+    158,
+    26
+   ],
+   "bas": [
+    -3.366,
+    -3.363,
+    0.0
+   ],
+   "haut": [
+    3.361,
+    3.364,
+    3.0
+   ]
+  },
+  "tour_couronne": {
+   "famille": "tours",
+   "travees": 0,
+   "triangles": [
+    2968,
+    1008,
+    90
+   ],
+   "bas": [
+    -3.943,
+    -3.955,
+    -0.957
+   ],
+   "haut": [
+    3.947,
+    3.954,
+    2.156
+   ]
+  },
+  "tour_fenetre": {
+   "famille": "tours",
+   "travees": 0,
+   "triangles": [
+    5176,
+    304,
+    38
+   ],
+   "bas": [
+    -3.364,
+    -3.367,
+    0.0
+   ],
+   "haut": [
+    3.363,
+    3.364,
+    3.0
+   ]
+  },
+  "tour_pied": {
+   "famille": "tours",
+   "travees": 0,
+   "triangles": [
+    8548,
+    252,
+    54
+   ],
+   "bas": [
+    -4.517,
+    -4.53,
+    -7.0
+   ],
+   "haut": [
+    4.517,
+    4.53,
+    3.034
+   ]
+  },
+  "tour_plein": {
+   "famille": "tours",
+   "travees": 0,
+   "triangles": [
+    4464,
+    28,
+    18
+   ],
+   "bas": [
+    -3.366,
+    -3.365,
+    0.0
+   ],
+   "haut": [
+    3.362,
+    3.364,
+    3.0
+   ]
+  },
+  "tour_toit": {
+   "famille": "tours",
+   "travees": 0,
+   "triangles": [
+    5966,
+    236,
+    79
+   ],
+   "bas": [
+    -3.954,
+    -3.983,
+    0.05
+   ],
+   "haut": [
+    3.954,
+    3.978,
+    10.243
    ]
   }
  }

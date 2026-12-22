@@ -23,5 +23,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/ForgeLocal3D/Montagne/Scenes/Forge_Montagne_Rue.unity
     guid: 469b9afe1f1ceb6409623cc82774204a
+  - enabled: 1
+    path: Assets/ForgeLocal3D/Montagne/Scenes/Forge_Montagne_Kit.unity
+    guid: c82b8e1243e46424d95df5cdaf9d8b31
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

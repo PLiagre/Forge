@@ -94,11 +94,11 @@ Shader "Forge/Montagne/Bati"
                 float2 uv = i.uv.xy * r.x;
                 half4 image = SAMPLE_TEXTURE2D_ARRAY(_Couleur, sampler_Couleur, uv, c);
                 half4 relief = SAMPLE_TEXTURE2D_ARRAY(_Relief, sampler_Relief, uv, c);
-                [branch] if (r.w > 0.01)
+                [branch] if (abs(r.w) > 0.01)
                 {
-                    float2 uv2 = uv.yx * 0.43 + i.lieu.x * 5.3;
+                    float2 uv2 = (r.w > 0 ? uv.yx : uv) * 0.43 + i.lieu.x * 5.3;
                     half4 autre = SAMPLE_TEXTURE2D_ARRAY(_Couleur, sampler_Couleur, uv2, c);
-                    image.rgb = lerp(image.rgb, autre.rgb, r.w);
+                    image.rgb = lerp(image.rgb, autre.rgb, abs(r.w));
                 }
                 half variation = i.etat.y, usure = i.etat.z, interieur = i.etat.w, hauteur = i.uv.z;
                 half3 nGrand = normalize(i.normale);
@@ -107,7 +107,7 @@ Shader "Forge/Montagne/Bati"
                 m.couleur = image.rgb * r.y * i.teinte.rgb * lerp(0.8, 1.2, variation);
                 m.normale = NormaleDeTexture(relief.xy, nGrand, i.monde, uv, 1.0);
                 m.rugosite = 0.4 + 0.6 * relief.z; // rien ici n'est verni
-                m.occlusion = relief.w * i.teinte.a;
+                m.occlusion = relief.w * (0.3 + 0.7 * i.teinte.a); // l'ombre d'un contact n'est jamais noire
 
                 // L'âge : des nuages lents, la terre qui rejaillit au pied des murs, les coulures sous les saillies, les
                 // arêtes que les mains et le vent ont blanchies.

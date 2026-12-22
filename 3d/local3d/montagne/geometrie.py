@@ -240,13 +240,14 @@ def _coupes(debut, fin, pas, imposees):
 
 
 def surface(F: Forme, x0, x1, z0, z1, n, couche, y=0.0, trous=(), pas=0.16, relief_m=0.0, metres=1.0, graine=0,
-            bombe=0.0, decalage=0.0, variation=0.5, haut=None):
+            bombe=0.0, decalage=0.0, variation=0.5, haut=None, pas_loin=None, hauteurs=()):
     """Un pan de mur dans le plan y, percé de trous rectangulaires (x0, x1, z0, z1). De près il est sculpté :
     `relief_m` le creuse selon la hauteur de sa matière, `bombe` lui donne l'irrégularité d'un enduit posé à la main.
-    `haut` borne le mur par une ligne z = haut(x), pour un pignon. `decalage` glisse la texture le long du mur."""
+    `haut` borne le mur par une ligne z = haut(x), pour un pignon. `decalage` glisse la texture le long du mur. De loin,
+    `pas_loin` garde des coupes verticales, pour un mur qu'on cintre, et `hauteurs` des coupes à ces hauteurs."""
     fin = n == 0 and pas
-    xs = _coupes(x0, x1, pas if fin else None, [t for tr in trous for t in tr[:2]])
-    zs = _coupes(z0, z1, pas if fin else None, [t for tr in trous for t in tr[2:]])
+    xs = _coupes(x0, x1, pas if fin else pas_loin, [t for tr in trous for t in tr[:2]])
+    zs = _coupes(z0, z1, pas if fin else None, [*(t for tr in trous for t in tr[2:]), *hauteurs])
     tirage = random.Random(graine + 17)
     phases = [(tirage.uniform(1.6, 5.2), tirage.uniform(1.6, 5.2), tirage.uniform(0, 6.3)) for _ in range(4)]
 

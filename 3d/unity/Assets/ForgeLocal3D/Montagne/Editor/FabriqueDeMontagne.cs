@@ -17,7 +17,7 @@ namespace Forge.Montagne
     {
         public const string RACINE = "Assets/ForgeLocal3D/Montagne/", KIT = RACINE + "Reglages/Kit.asset", REGLAGES = RACINE + "Reglages/Reglages.asset", ARBRES = RACINE + "Reglages/Arbres.asset";
         const string PIPELINE = RACINE + "Reglages/Pipeline.asset", RENDU = RACINE + "Reglages/Rendu.asset", IMAGE = RACINE + "Reglages/Image.asset";
-        public const string SCENE_DE_LA_RUE = RACINE + "Scenes/Forge_Montagne_Rue.unity", QUALITE = "Montagne";
+        public const string SCENE_DE_LA_RUE = RACINE + "Scenes/Forge_Montagne_Rue.unity", SCENE_DU_KIT = RACINE + "Scenes/Forge_Montagne_Kit.unity", QUALITE = "Montagne";
 
         [Serializable] sealed class FicheDePiece { public string famille; public int travees; public int[] triangles; public float[] bas, haut; }
 
@@ -26,7 +26,7 @@ namespace Forge.Montagne
         {
             Directory.CreateDirectory(RACINE + "Reglages"); Directory.CreateDirectory(RACINE + "Scenes");
             AssetDatabase.Refresh();
-            FaireLeKit(); FaireLesArbres(); FaireLesReglages(); FaireLaScene(); InscrireAuBuild();
+            FaireLeKit(); FaireLesArbres(); FaireLesReglages(); FaireUneScene<RueDEssai>(SCENE_DE_LA_RUE, "Rue étalon"); FaireUneScene<KitDEssai>(SCENE_DU_KIT, "Planche du kit"); InscrireAuBuild();
             AssetDatabase.SaveAssets();
             Debug.Log("MONTAGNE : kit, réglages et scène faits");
         }
@@ -35,7 +35,8 @@ namespace Forge.Montagne
         // le dernier, que personne ne choisit. La scène suit celles qui y sont déjà : la première du build ne change pas.
         public static void InscrireAuBuild()
         {
-            if (EditorBuildSettings.scenes.All(s => s.path != SCENE_DE_LA_RUE)) EditorBuildSettings.scenes = EditorBuildSettings.scenes.Append(new EditorBuildSettingsScene(SCENE_DE_LA_RUE, true)).ToArray();
+            foreach (string scene in new[] { SCENE_DE_LA_RUE, SCENE_DU_KIT })
+                if (EditorBuildSettings.scenes.All(s => s.path != scene)) EditorBuildSettings.scenes = EditorBuildSettings.scenes.Append(new EditorBuildSettingsScene(scene, true)).ToArray();
             var so = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/QualitySettings.asset")[0]);
             var niveaux = so.FindProperty("m_QualitySettings"); int n = niveaux.arraySize;
             for (int i = 0; i < n; i++) if (niveaux.GetArrayElementAtIndex(i).FindPropertyRelative("name").stringValue == QUALITE) return;
@@ -201,16 +202,17 @@ namespace Forge.Montagne
             return v;
         }
 
-        public static void FaireLaScene()
+        // Une scène de la montagne : une caméra, la ville, et le script qui la bâtit au lancement.
+        static void FaireUneScene<T>(string chemin, string nom) where T : MonoBehaviour
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var camera = new GameObject("Camera de la rue") { tag = "MainCamera" }.AddComponent<Camera>();
+            var camera = new GameObject("Caméra") { tag = "MainCamera" }.AddComponent<Camera>();
             camera.gameObject.AddComponent<AudioListener>(); camera.fieldOfView = 55;
-            var ville = new GameObject("Rue étalon").AddComponent<VilleDeMontagne>();
+            var ville = new GameObject(nom).AddComponent<VilleDeMontagne>();
             ville.reglages = AssetDatabase.LoadAssetAtPath<ReglagesDeMontagne>(REGLAGES); ville.vue = camera;
-            ville.gameObject.AddComponent<RueDEssai>();
+            ville.gameObject.AddComponent<T>();
             camera.gameObject.AddComponent<PromeneurDeMontagne>().ville = ville;
-            EditorSceneManager.SaveScene(scene, SCENE_DE_LA_RUE);
+            EditorSceneManager.SaveScene(scene, chemin);
         }
     }
 

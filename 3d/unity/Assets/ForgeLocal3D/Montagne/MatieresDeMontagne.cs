@@ -17,7 +17,7 @@ namespace Forge.Montagne
             public float metres;    // la taille réelle du carreau
             public bool neutre;     // sa couleur est un gris moyen, que le jeu teinte
             public float neige;     // ce qu'elle retient de neige, 0 à 1
-            public float brouiller; // la part d'un second tirage, plus large, qui casse sa répétition
+            public float brouiller; // la part d'un second tirage, plus large, qui casse sa répétition ; négative, il garde le sens des fibres
             public Color moyenne;   // la couleur moyenne, telle que l'image la porte
         }
 

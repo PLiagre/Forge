@@ -112,6 +112,80 @@ namespace Forge.Montagne.Tests
                 }
         }
 
+        // Une maison qui s'améliore garde sa parcelle, et change de matières : le chaume, les pans de bois et bardeaux, l'ardoise.
+        [Test]
+        public void Une_maison_garde_sa_parcelle_en_s_ameliorant()
+        {
+            using (var kit = new KitCharge(Lire<KitDeMontagne>("Reglages/Kit.asset")))
+                for (uint g = 1; g <= 20; g++)
+                {
+                    var m = Enumerable.Range(1, 3).Select(n => CompositionDeMaison.Composer(kit, Fiche(g * 13, n, UsageDeMaison.Logis, 1, 7.5f, g % 2 == 0))).ToArray();
+                    string Pieces(MaisonComposee c) => " " + string.Join(" ", c.poses.Select(p => kit.Piece(p.piece).nom).Distinct()) + " ";
+                    for (int n = 0; n < 3; n++)
+                    {
+                        Assert.AreEqual(m[0].emprise.x, m[n].emprise.x); Assert.AreEqual(m[0].emprise.zw, m[n].emprise.zw, "graine " + g + " : le niveau " + (n + 1) + " change de parcelle");
+                        string toit = new[] { "toit_chaume", "toit_bardeaux", "toit_ardoise" }[n]; StringAssert.Contains(toit, Pieces(m[n]));
+                        foreach (string autre in new[] { "toit_chaume", "toit_bardeaux", "toit_ardoise" }.Where(t => t != toit)) StringAssert.DoesNotContain(autre, Pieces(m[n]));
+                    }
+                }
+        }
+
+        static IEnumerable<TestCaseData> LesOuvrages()
+        {
+            TestCaseData Cas(string nom, Func<KitCharge, MaisonComposee> faire, float pied) => new TestCaseData(faire, pied).SetName("Un_ouvrage_se_fond_et_descend_sous_son_sol(" + nom + ")");
+            yield return Cas("courtine", k => Ouvrages.Courtine(k, 9, 3, i => -0.5f * i), -5); yield return Cas("courtine hourdée", k => Ouvrages.Courtine(k, 4, 3, i => 0, true), -5);
+            foreach (bool grosse in new[] { false, true }) foreach (bool toit in new[] { false, true }) yield return Cas("tour ronde " + grosse + toit, k => Ouvrages.TourRonde(k, 5, 4, grosse, toit), -5);
+            foreach (int t in new[] { 4, 5, 6, 7 }) yield return Cas("tour carrée " + t, k => Ouvrages.TourCarree(k, 7, t, 5, true, t > 5), -5);
+            yield return Cas("porte", k => Ouvrages.Porte(k, 9, 3, false, true), -5); yield return Cas("porte flanquée", k => Ouvrages.Porte(k, 9, 4, true, true), -5);
+            yield return Cas("logis", k => Ouvrages.Logis(k, 11, 7, 2, false), -5); yield return Cas("grand logis", k => Ouvrages.Logis(k, 11, 10, 3, true), -5);
+            yield return Cas("chapelle", k => Ouvrages.Chapelle(k, 13, 3, true), -5); yield return Cas("chapelle sans chevet", k => Ouvrages.Chapelle(k, 13, 2, false), -5);
+            yield return Cas("pont", k => Ouvrages.Pont(k, 15, 3), -7); yield return Cas("soutènement", k => Ouvrages.Soutenement(k, 8, 17, i => -0.1f * i), -5);
+            foreach (string sorte in new[] { "pieux", "osier", "perches" }) yield return Cas("clôture " + sorte, k => Ouvrages.Cloture(k, sorte, 6, 19, 2, i => 0), -0.4f);
+            yield return Cas("grenier", k => Ouvrages.Grenier(k, 21), -1); yield return Cas("four", k => Ouvrages.Four(k, 23), -0.9f); yield return Cas("halle", k => Ouvrages.Halle(k, 25, 4), -1);
+        }
+
+        [TestCaseSource(nameof(LesOuvrages))]
+        public void Un_ouvrage_se_fond_et_descend_sous_son_sol(Func<KitCharge, MaisonComposee> faire, float pied)
+        {
+            using (var kit = new KitCharge(Lire<KitDeMontagne>("Reglages/Kit.asset")))
+            {
+                var m = faire(kit); int precedent = int.MaxValue;
+                for (int k = 0; k < KitDeMontagne.NIVEAUX; k++)
+                {
+                    var maille = Assemblage.Fondre(kit, m.poses, k, m.teintes, m.gauchissement, float4.zero, m.emprise, m.hasard, "essai");
+                    try
+                    {
+                        Assert.Less(maille.bounds.min.y, pied, "détail " + k + " : l'ouvrage s'arrête au ras du sol"); Assert.Less(maille.bounds.max.y, m.hauteurDuFaite + 3); Assert.Greater(maille.bounds.max.y, m.hauteurDuFaite - 3.5f);
+                        int triangles = (int)maille.GetIndexCount(0) / 3; Assert.Greater(triangles, 0); Assert.Less(triangles, precedent, "le détail " + k + " n'allège rien"); precedent = triangles;
+                        Assert.IsFalse(maille.vertices.Any(p => float.IsNaN(p.x + p.y + p.z)));
+                    }
+                    finally { UnityEngine.Object.DestroyImmediate(maille); }
+                }
+            }
+        }
+
+        // Un corps droit a un pied sous chacune de ses travées, pas seulement à ses angles : sur une pente, aucun mur ne bâille.
+        [Test]
+        public void Un_corps_de_forteresse_a_un_pied_sous_chaque_travee()
+        {
+            using (var kit = new KitCharge(Lire<KitDeMontagne>("Reglages/Kit.asset")))
+                foreach (var (nom, m) in new[] { ("tour", Ouvrages.TourCarree(kit, 7, 5, 4, true, false)), ("porte", Ouvrages.Porte(kit, 9, 3, false, true)), ("logis", Ouvrages.Logis(kit, 11, 7, 2, false)) })
+                    for (int k = 0; k < KitDeMontagne.NIVEAUX; k++)
+                    {
+                        var maille = Assemblage.Fondre(kit, m.poses, k, m.teintes, m.gauchissement, float4.zero, m.emprise, m.hasard, "essai");
+                        try
+                        {
+                            var bas = maille.vertices.Where(v => v.y < -5).Select(v => new float2(v.x, v.z)).ToArray(); float4 e = m.emprise; float2[] coins = { e.xy, e.zy, e.zw, e.xw };
+                            for (int c = 0; c < 4; c++)
+                            {
+                                float2 a = coins[c], b = coins[(c + 1) % 4]; int n = (int)math.round(math.distance(a, b) / KitDeMontagne.TRAVEE); Assert.Greater(n, 2);
+                                for (int i = 0; i <= n; i++) { float2 p = math.lerp(a, b, i / (float)n); Assert.IsTrue(bas.Any(q => math.distance(p, q) < 0.8f), nom + ", détail " + k + " : pas de pied en " + p); }
+                            }
+                        }
+                        finally { UnityEngine.Object.DestroyImmediate(maille); }
+                    }
+        }
+
         static IEnumerable<string> Shaders() => Directory.GetFiles(RACINE + "Shaders", "*.shader").Select(Path.GetFileName).OrderBy(n => n, StringComparer.Ordinal);
 
         [Test]
