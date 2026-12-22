@@ -9,11 +9,12 @@ using UnityEngine;
 
 namespace Forge.Montagne
 {
-    // Une vue à photographier et à chronométrer : où est l'œil, ce qu'il regarde, la saison.
+    // Une vue à photographier et à chronométrer : où est l'œil, ce qu'il regarde, la saison. `trajet` : ce que l'œil parcourt pendant la
+    // mesure, comme un joueur qui traverse la ville ; nul, il ne bouge pas.
     public struct VueDEssai
     {
-        public string nom; public Vector3 oeil, vers; public float champ; public Saison saison;
-        public VueDEssai(string nom, Saison saison, Vector3 oeil, Vector3 vers, float champ) { this.nom = nom; this.saison = saison; this.oeil = oeil; this.vers = vers; this.champ = champ; }
+        public string nom; public Vector3 oeil, vers, trajet; public float champ; public Saison saison;
+        public VueDEssai(string nom, Saison saison, Vector3 oeil, Vector3 vers, float champ) { this.nom = nom; this.saison = saison; this.oeil = oeil; this.vers = vers; this.champ = champ; trajet = Vector3.zero; }
     }
 
     // Une scène qui propose ses vues d'essai ; elle les rend quand elle est prête, nul avant.
@@ -51,6 +52,7 @@ namespace Forge.Montagne
             }
             if (vues == null || vues.Count == 0 || ville == null) { File.WriteAllText(Path.Combine(dossier, "mesure.txt"), "MESURE : aucune vue d'essai après " + ATTENTE + " s\n"); Application.Quit(3); yield break; }
             var camera = ville.vue; var promeneur = camera.GetComponent<PromeneurDeMontagne>(); if (promeneur != null) promeneur.automatique = true;
+            var libre = camera.GetComponent<CameraDeLaCite>(); if (libre != null) libre.automatique = true; foreach (var toile in FindObjectsByType<Canvas>(FindObjectsSortMode.None)) toile.enabled = false; // la ville seule, sans ses feuillets
             var texte = new StringBuilder("MESURE DE LA MONTAGNE ; " + Screen.width + " × " + Screen.height + " ; " + SystemInfo.graphicsDeviceName + " ; " + SystemInfo.processorType + "\n");
             int synchro = QualitySettings.vSyncCount; QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
             using (var appels = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count"))
@@ -64,6 +66,7 @@ namespace Forge.Montagne
                     while (Time.realtimeSinceStartupAsDouble - depart < ELAN + DUREE)
                     {
                         yield return null;
+                        camera.transform.position = v.oeil + v.trajet * (float)((Time.realtimeSinceStartupAsDouble - depart) / (ELAN + DUREE));
                         if (Time.realtimeSinceStartupAsDouble - depart < ELAN) continue;
                         ms.Add(Time.unscaledDeltaTime * 1000); if (devant == false) premier = false;
                         if (appels.Valid && passes.Valid && triangles.Valid) { a += appels.LastValue; p += passes.LastValue; t += triangles.LastValue; n++; }

@@ -73,11 +73,12 @@ namespace Forge.Interface
             foreach (var texte in panneau.GetComponentsInChildren<Text>(true)) texte.supportRichText = false;
         }
 
-        // Les départs conseillés servis, dans l'ordre servi : les seigneuries de départ. Vide tant que les jouables ne sont pas lus.
+        // Les départs conseillés servis, dans l'ordre servi : les maisons dont la ville est bâtie, puis les seigneuries de départ. Vide
+        // tant que les jouables ne sont pas lus.
         public IReadOnlyList<FicheJouable> Conseilles()
         {
             var lus = partie()?.Jouables;
-            return lus == null || !lus.Presente ? new FicheJouable[0] : lus.Donnees.Fiches.Where(f => f.Sorte == "seigneurie").ToArray();
+            return lus == null || !lus.Presente ? new FicheJouable[0] : lus.Donnees.Fiches.Where(f => f.Sorte == "seigneurie" || f.Ville.Batie).ToArray();
         }
 
         // Un clic sur une terre de la carte : son pays servi, la maison de ce pays, puis sa fiche jouable. Avant que les terres soient

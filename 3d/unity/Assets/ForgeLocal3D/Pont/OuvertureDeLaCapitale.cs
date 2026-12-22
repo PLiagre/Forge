@@ -3,12 +3,13 @@ namespace Forge.Pont
 {
     // Sur quoi le jeu s'ouvre au lancement. LaisseeALaCarte : -forgeCarte, déjà traité par OuvertureDeLaCarte.
     public enum ModeDOuverture { Ville, Carte, LaisseeALaCarte }
-    // Cellule renseignée seulement pour Ville ; Scene égale à OuvertureDeLaCarte.SCENE seulement pour Carte.
+    // Cellule renseignée seulement pour Ville ; Scene égale à OuvertureDeLaCarte.SCENE seulement pour Carte. SceneDeLaVille : celle de
+    // la capitale, quand l'aiguillage l'a lue ; nulle quand seule la cellule est connue.
     public sealed class OuvertureDecidee
     {
-        public ModeDOuverture Mode { get; } public long? Cellule { get; } public string Scene { get; }
-        OuvertureDecidee(ModeDOuverture mode, long? cellule, string scene) { Mode = mode; Cellule = cellule; Scene = scene; }
-        internal static OuvertureDecidee EnVille(long cellule) => new OuvertureDecidee(ModeDOuverture.Ville, cellule, null);
+        public ModeDOuverture Mode { get; } public long? Cellule { get; } public string Scene { get; } public string SceneDeLaVille { get; }
+        OuvertureDecidee(ModeDOuverture mode, long? cellule, string scene, string sceneDeLaVille = null) { Mode = mode; Cellule = cellule; Scene = scene; SceneDeLaVille = sceneDeLaVille; }
+        internal static OuvertureDecidee EnVille(long cellule, string scene = null) => new OuvertureDecidee(ModeDOuverture.Ville, cellule, null, scene);
         internal static OuvertureDecidee ALaCarte() => new OuvertureDecidee(ModeDOuverture.Carte, null, OuvertureDeLaCarte.SCENE);
         internal static OuvertureDecidee LaisseeALaCarte() => new OuvertureDecidee(ModeDOuverture.LaisseeALaCarte, null, null);
     }
@@ -36,7 +37,7 @@ namespace Forge.Pont
             if (!lue.Presente) return Lecture<OuvertureDecidee>.Absent(lue.Absence);
             var capitale = lue.Donnees;
             return Lecture<OuvertureDecidee>.De(capitale.Destination == DestinationDeCapitale.Ville
-                ? OuvertureDecidee.EnVille(capitale.Cellule ?? throw new InvalidOperationException("une capitale en ville sans cellule"))
+                ? OuvertureDecidee.EnVille(capitale.Cellule ?? throw new InvalidOperationException("une capitale en ville sans cellule"), capitale.Scene)
                 : OuvertureDecidee.ALaCarte());
         }
     }

@@ -16,7 +16,7 @@ Le service avance par défaut d'un jour par seconde. L'option
 `POST /vitesse?jours_par_seconde=X` change la vitesse et `GET /horloge` rend
 le tick, la date, la vitesse, la durée du dernier tick, celle du dernier jour
 publié et son budget. Les vues
-`GET /monde`, `GET /lieu?cell=...` et `GET /plan?cell=...` restent lisibles
+`GET /monde`, `GET /lieu?cell=...`, `GET /plan?cell=...` et `GET /site?cell=...` restent lisibles
 pendant qu'un tick est calculé. Le plan du bourg porte ses rues, parcelles et
 bâtiments en mètres locaux ; il part vide, puis ses chantiers prennent des bras aux champs.
 `/plan` ajoute `chantiers_du_jour` uniquement si la cellule a des observations du dernier jour joué : liste triée rue/parcelle/bâtiment puis identifiant, avec `nature`, `identifiant`, `bras` (personnes affectées ce jour), `grain_paye_kg` (kilogrammes effectivement payés, sans arrondi), `motif_arret` (`null` si travail).
@@ -92,6 +92,7 @@ constantes, limites — dans [`MODELE.md`](MODELE.md).
 | `sim/portes.py` | Portes de l'enceinte : croisements de son contour avec les rues du plan et de la base, `PorteSansRue`, jamais stockées |
 | `sim/routes_interieures.py` | Route achevée vers un lieu de la cellule : elle quadruple le chemin de ce lieu vers le bourg |
 | `sim/ville1400.py` | Ville de 1400 dérivée des foyers du bourg : place, rues, ruelles, maisons individuelles jusqu'à 500 foyers puis îlots, sans effet sur le tick ; `/plan` sert la base |
+| `sim/site1400.py` | Site d'une ville dessinée (Chambéry) : relief, lots, murs, forteresse, sol à bâtir ; en tire la base des foyers servis ; `/site` le sert |
 | `sim/ateliers.py` | Emploi des artisans par surface des scieries et fours achevés, pris aux champs |
 | `sim/chantiers.py` | Journées de route, parcelle et bâtiment payées en grain du grenier au bourg, paysans devenus ouvriers puis retour aux champs |
 | `sim/intentions.py` | Dépôt commun des choix de départ, routes, parcelles, bâtiments, parts et `ouvrir_grenier` ; refuse un geste sur une maison de 1400 avant mise en attente du tick |

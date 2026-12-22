@@ -23,8 +23,7 @@ Shader "Forge/Montagne/Sol"
         #define HERBE_SECHE 4
         #define FEUILLES 5
         #define PAVES 6
-        #define FALAISE 7
-        #define ROCHE 8
+        #include "Roche.hlsl"
         #define GRAVIER 9
         #define LABOUR 10
         #define SOUS_BOIS 11
@@ -65,6 +64,9 @@ Shader "Forge/Montagne/Sol"
             float3 p = PointDeLAnneau(e.position, o.maille);
             p.y = HauteurDuSol(p.xz);
             p.y += Fouler(p.xz, p.y, o.maille).leve * Pres(distance(p.xz, _WorldSpaceCameraPos.xz));
+            // Au-delà du site, le sol tombe : le lointain prend sa place au même bord, et rien ne dépasse.
+            float2 dehors = max(_SolCadre.xy - p.xz, p.xz - _SolCadre.xy - _SolCadre.w);
+            p.y -= 40 * saturate(max(dehors.x, dehors.y) / max(o.maille, 0.01));
             o.monde = p;
             o.clip = TransformWorldToHClip(p);
             return o;
@@ -116,18 +118,25 @@ Shader "Forge/Montagne/Sol"
                 half humide = _MontSaison.x;
                 // L'herbe du sol naturel, rase et sèche au bord des chemins ; un second tirage plus large casse sa répétition.
                 Couche c = Lire(PRE, p, dx, dy), autre = Lire(PRE, p.yx * 0.31 + 0.37, dx.yx * 0.31, dy.yx * 0.31);
-                c.couleur.rgb = lerp(c.couleur.rgb, autre.couleur.rgb, 0.4) * TeinteDeLHerbe(VerdeurIci(large, moyen), 0.62);
+                // Un pré n'est jamais d'un seul vert : des creux humides, des buttes sèches, des refus que les bêtes laissent.
+                half4 vaste = lerp(Bruit(p, 61), Bruit(float2(dot(p, float2(0.77, 0.64)), dot(p, float2(-0.64, 0.77))), 97), 0.5), menu = Bruit(p.yx, 1.37);
+                half sec = smoothstep(0.42, 0.72, vaste.g * 0.45 + large.b * 0.3 + moyen.b * 0.25);
+                c.couleur.rgb = lerp(c.couleur.rgb, autre.couleur.rgb, 0.4) * TeinteDeLHerbe(saturate(VerdeurIci(large, moyen) - 0.55 * sec), 0.62) * lerp(0.62, 1.34, saturate(menu.b * 0.5 + menu.g * 0.25 + moyen.g * 0.4 - 0.08)) * lerp(1.08, 0.74, smoothstep(0.5, 0.75, vaste.r * 0.6 + large.r * 0.4));
                 c.relief.z = 1; // l'herbe ne brille pas, même à contre-jour
                 half rase = smoothstep(0.02, 0.2, s.passage + (moyen.g - 0.5) * 0.12);
-                [branch] if (rase > 0.01) { Couche seche = Lire(HERBE_SECHE, p, dx, dy); seche.couleur.rgb *= half3(0.62, 0.58, 0.46); Meler(c, seche, rase * 0.8); }
+                [branch] if (rase > 0.01) { Couche seche = Lire(HERBE_SECHE, p, dx, dy); seche.couleur.rgb *= half3(0.52, 0.53, 0.43); Meler(c, seche, rase * 0.8); }
                 Couche terre = Lire(TERRE, p, dx, dy);
                 [branch] if (s.passage * humide > 0.02) Meler(terre, Lire(BOUE, p.yx, dy.yx, dx.yx), saturate(s.passage * 1.2 * humide + (moyen.g - 0.5) * 0.7 + s.orniere * 0.3));
                 // Des cailloux affleurent par plaques là où les roues passent.
                 half caillou = smoothstep(0.52, 0.7, large.g * 0.6 + moyen.r * 0.4) * s.passage;
                 [branch] if (caillou > 0.02) Meler(terre, Lire(GRAVIER, p, dx, dy), caillou * 0.85);
                 Meler(c, terre, saturate(smoothstep(0.08, 0.42, s.passage) + s.labour + (1 - s.exposition) * 0.75 + (moyen.r - 0.72) * 0.9));
-                [branch] if (s.labour > 0.01) Meler(c, Lire(LABOUR, p, dx, dy), s.labour);
-                half feuilles = _MontSaison.y * saturate((large.r - 0.5) * 2.6 + (moyen.g - 0.5) * 1.6) * (1 - s.passage * 0.75);
+                [branch] if (s.labour > 0.01) { Couche sillons = Lire(LABOUR, p, dx, dy); sillons.couleur.rgb = lerp(sillons.couleur.rgb, dot(sillons.couleur.rgb, 0.333) * half3(1.12, 0.98, 0.84), 0.6) * lerp(0.62, 1.05, s.rang) * lerp(0.85, 1.12, large.r); Meler(c, sillons, saturate(s.labour * 1.15)); }
+                // Le chaume : des rangs de paille coupée. Le semis : des pousses courtes, vertes en automne comme sous la neige mince.
+                [branch] if (s.chaume > 0.01) { Couche paille = Lire(HERBE_SECHE, p, dx, dy); paille.couleur.rgb *= lerp(half3(0.62, 0.5, 0.3), half3(1.3, 1.08, 0.66), s.rang) * lerp(0.85, 1.12, large.g); Meler(c, paille, saturate(s.chaume * 1.1)); }
+                [branch] if (s.semis > 0.01) c.couleur.rgb = lerp(c.couleur.rgb, half3(0.075, 0.115, 0.028) * lerp(0.8, 1.35, moyen.r), s.semis * smoothstep(0.35, 0.8, s.rang + (moyen.g - 0.5) * 0.5) * 0.8);
+                [branch] if (s.sousBois > 0.02) { Couche bois = Lire(SOUS_BOIS, p, dx, dy); Meler(c, bois, s.sousBois * 0.9); }
+                half feuilles = _MontSaison.y * saturate((large.r - 0.5) * 2.6 + (moyen.g - 0.5) * 1.6 + s.sousBois * 0.5) * (1 - s.passage * 0.75) * (1 - saturate(s.labour + s.chaume + s.semis));
                 [branch] if (feuilles > 0.02) Meler(c, Lire(FEUILLES, p, dx, dy), feuilles);
                 [branch] if (s.pave > 0.01)
                 {
@@ -140,15 +149,9 @@ Shader "Forge/Montagne/Sol"
                 half roche = smoothstep(0.80, 0.66, nGrand.y + (moyen.g - 0.5) * 0.12);
                 [branch] if (roche > 0.01)
                 {
-                    float3 q = i.monde;
-                    float2 a = abs(nGrand.x) > abs(nGrand.z) ? q.zy : q.xy;
-                    Couche r = Lire(FALAISE, a, ddx(a), ddy(a)), detail = Lire(ROCHE, a, ddx(a), ddy(a));
-                    r.couleur.rgb *= detail.couleur.rgb * 0.9;
-                    r.relief = lerp(r.relief, detail.relief, 0.5);
-                    Meler(c, r, roche);
-                    paroi = roche;
-                    half2 rn = (r.relief.xy * 2 - 1) * 1.6;
-                    nRoche = normalize(nSol + (abs(nGrand.x) > abs(nGrand.z) ? half3(0, rn.y, rn.x) : half3(rn.x, rn.y, 0)));
+                    Paroi b = LireLaRoche(i.monde, nGrand, 0); Couche r;
+                    r.couleur = half4(b.couleur, b.hauteur); r.relief = half4(0.5, 0.5, saturate((b.rugosite - 0.45) / 0.55), b.creux);
+                    Meler(c, r, roche); paroi = roche; nRoche = b.normale;
                 }
 
                 Matiere m = (Matiere)0;
@@ -165,8 +168,10 @@ Shader "Forge/Montagne/Sol"
 
                 // La neige : elle couvre d'autant plus qu'elle est épaisse ; mince, elle laisse passer mottes et cailloux.
                 half retenue = smoothstep(0.52, 0.86, nGrand.y + (large.g - 0.5) * 0.18 + roche * ((c.couleur.a - 0.5) * 0.5 + m.normale.y - nGrand.y));
-                half couvre = s.neige * retenue;
-                couvre = smoothstep(0.10, 0.42, couvre * 1.35 - c.couleur.a * 0.34 * (1 - couvre) * (1 - roche) + (moyen.b - 0.5) * 0.16 * (1 - roche));
+                half couvre = s.neige * retenue * (1 - 0.62 * s.rang * saturate(s.labour + s.chaume + s.semis));
+                // De loin, une neige trouée se lit comme un gris moyen : ses bords ne tremblent pas.
+                half brin = Bruit(p, 0.71).g * 0.6 + c.couleur.a * 0.4;
+                couvre = smoothstep(0.10, 0.42 + 0.25 * saturate(loin / 220 - 0.3), couvre * 1.35 - brin * 0.42 * (1 - couvre) * (1 - roche) + (moyen.b - 0.5) * 0.16 * (1 - roche));
                 [branch] if (couvre > 0.003)
                 {
                     Couche n = Lire(NEIGE, p, dx, dy);
@@ -176,7 +181,7 @@ Shader "Forge/Montagne/Sol"
                     half grain = saturate(1.5 - loin / 40);
                     half4 vent = Bruit(float2(dot(p, float2(0.83, 0.55)), dot(p, float2(-0.55, 0.83)) * 3), 47);
                     n.couleur.a = lerp(0.35 + 0.5 * vent.r, n.couleur.a, grain * 0.75);
-                    half3 blanc = lerp(half3(0.74, 0.775, 0.83), half3(0.86, 0.88, 0.91), n.couleur.a) * lerp(0.93, 1.03, large.g);
+                    half3 blanc = lerp(half3(0.62, 0.66, 0.73), half3(0.76, 0.785, 0.825), n.couleur.a) * lerp(0.93, 1.03, large.g);
                     blanc = lerp(blanc, c.couleur.rgb * 1.5 + half3(0.25, 0.235, 0.215), saturate(salete) * 0.8);
                     half2 nn = (n.relief.xy * 2 - 1) * lerp(1.0, 0.7, s.tasse) * grain + (vent.gb - 0.5) * 0.16 * (1 - grain * 0.6);
                     m.couleur = lerp(m.couleur, blanc, couvre);
@@ -185,7 +190,18 @@ Shader "Forge/Montagne/Sol"
                     m.occlusion = lerp(m.occlusion, 1, couvre * 0.8);
                 }
                 half ouverture = Ouverture(float3(p.x, y0, p.y), half3(0, 1, 0));
-                return half4(Eclairer(m, i.monde, i.clip, ouverture), 1);
+                half3 lueur = Eclairer(m, i.monde, i.clip, ouverture);
+                [branch] if (_SolConstruire > 0.001)
+                {
+                    // Libre, le sol s'éclaire d'un vert pâle quadrillé ; trop raide, il se hachure de rouge ; pris, il s'assombrit un peu.
+                    half4 plan = SAMPLE_TEXTURE2D_LOD(_SolABatir, sampler_LinearClamp, CoordonneeDuSol(p), 0); half clarte = dot(lueur, half3(0.3, 0.6, 0.1)) + 0.12;
+                    float2 g = abs(frac(p / 10) - 0.5) * 10, w = max(fwidth(p) * 0.8, 0.05); half trame = max(smoothstep(5 - w.x - 0.05, 5, g.x), smoothstep(5 - w.y - 0.05, 5, g.y)) * saturate(2 - loin / 260);
+                    float rayures = frac((p.x + p.y + i.monde.y) / 3.2); half hachure = smoothstep(0.42, 0.5, abs(rayures - 0.5) * 2) * saturate(2.2 - loin / 420) + 0.5 * saturate(loin / 420 - 1.2);
+                    half3 teinte = lerp(lueur, clarte * half3(0.62, 1.15, 0.5), smoothstep(0.35, 0.65, plan.r) * (0.24 + 0.3 * trame));
+                    teinte = lerp(teinte, clarte * half3(1.5, 0.3, 0.2), smoothstep(0.35, 0.65, plan.g) * (0.22 + 0.4 * hachure));
+                    lueur = lerp(lueur, teinte * lerp(1, 0.82, plan.b), _SolConstruire);
+                }
+                return half4(lueur, 1);
             }
             ENDHLSL
         }

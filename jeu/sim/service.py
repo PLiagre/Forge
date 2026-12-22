@@ -56,6 +56,7 @@ from sim.snapshot_export import (
     SnapshotExportError, _fiche_document, _round_tree, lieux_en_photographie, surfaces_controlees,
 )
 from sim.world import World
+from sim.site1400 import document_du_site, site_de
 from sim.ville1400 import BaseAbsente, base_de_cellule, base_dense_de_cellule
 
 
@@ -422,6 +423,7 @@ class ServeurMonde(ThreadingHTTPServer):
         self.verrou_maisons = threading.Lock()
         self._bases = {}
         self._rues_de_base = {}
+        self._sites = {}
         self._occupations_base = {}
         self._carte_figee = None
         self._formes_figees = None  # les octets de `/formes`, calculés à la première lecture
@@ -499,6 +501,16 @@ class ServeurMonde(ThreadingHTTPServer):
             self._bases[cell_id] = b'{"base":' + _serialiser(base) + b','
             self._occupations_base[cell_id] = b'{"base":' + _serialiser(occupation) + b','
         return self._rues_de_base[cell_id]
+
+    def octets_site(self, cell_id):
+        """Sérialise une fois le site de la cellule, ses lots et son terrain ; None quand elle n'en a pas."""
+        with self.verrou_base:
+            if site_de(cell_id) is None:
+                return None
+            if cell_id not in self._sites:
+                foyers = sum(m["foyers"] for m in base_de_cellule(self.world, cell_id)["maisons"])
+                self._sites[cell_id] = _serialiser(document_du_site(cell_id, foyers))
+            return self._sites[cell_id]
 
     def octets_occupation(self, etat, cell_id):
         """Assemble la base immuable et les comptes copiés à la publication."""
@@ -1013,6 +1025,21 @@ class RequetesMonde(BaseHTTPRequestHandler):
                 self._refuser(HTTPStatus.NOT_FOUND, "ia désactivée : lancer le service avec --ia")
             else:
                 self._repondre_octets(HTTPStatus.OK, etat.ia)
+            return
+        if cible.path == "/site":
+            try:
+                cell_id = _parametre_entier(cible.query, "cell")
+                corps = self.server.octets_site(cell_id)
+            except ValueError as exc:
+                self._refuser(HTTPStatus.BAD_REQUEST, str(exc))
+                return
+            except BaseAbsente as exc:
+                self._refuser(HTTPStatus.INTERNAL_SERVER_ERROR, str(exc))
+                return
+            if corps is None:
+                self._refuser(HTTPStatus.NOT_FOUND, f"cellule sans site dessiné : reçu {cell_id!r}")
+            else:
+                self._repondre_octets(HTTPStatus.OK, corps)
             return
         if cible.path in ("/lieu", "/plan", "/occupation"):
             try:

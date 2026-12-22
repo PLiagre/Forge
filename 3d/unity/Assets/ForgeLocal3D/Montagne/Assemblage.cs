@@ -83,41 +83,53 @@ namespace Forge.Montagne
             return masque;
         }
 
+        // Une fusion en cours, sur un fil de travail. `Achever` attend sa fin et rend le maillage ; il se joue sur le fil principal.
+        public sealed class Fusion
+        {
+            internal NativeArray<Pose> poses; internal NativeArray<Color32> teintes; internal NativeArray<float3> bornes; internal Mesh.MeshDataArray sorties; internal JobHandle travail; internal int indices; internal string nom;
+            public bool Prete => travail.IsCompleted;
+            public Mesh Achever()
+            {
+                travail.Complete(); const MeshUpdateFlags SANS = MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices;
+                var data = sorties[0]; data.subMeshCount = 1; data.SetSubMesh(0, new SubMeshDescriptor(0, indices), SANS);
+                var maillage = new Mesh { name = nom, indexFormat = IndexFormat.UInt32 };
+                Mesh.ApplyAndDisposeWritableMeshData(sorties, maillage, SANS);
+                var boite = new Bounds(); boite.SetMinMax(bornes[0], bornes[1]); maillage.bounds = boite;
+                poses.Dispose(); teintes.Dispose(); bornes.Dispose();
+                return maillage;
+            }
+        }
+
         // `sol` : la hauteur du terrain aux quatre coins (x0 z0, x1 z0, x0 z1, x1 z1) du rectangle `emprise` (x0, z0, x1, z1),
         // comptée depuis le seuil. `teintes` : une par matière, dans l'ordre du kit.
-        public static Mesh Fondre(KitCharge kit, List<Pose> poses, int niveau, Color32[] teintes, in Gauchissement g, float4 sol, float4 emprise, byte hasard, string nom)
+        public static Fusion Commencer(KitCharge kit, List<Pose> poses, int niveau, Color32[] teintes, in Gauchissement g, float4 sol, float4 emprise, byte hasard, string nom)
         {
-            var ps = new NativeArray<Pose>(poses.Count, Allocator.TempJob);
+            var f = new Fusion { nom = nom, poses = new NativeArray<Pose>(poses.Count, Allocator.Persistent, NativeArrayOptions.UninitializedMemory), teintes = new NativeArray<Color32>(teintes, Allocator.Persistent), bornes = new NativeArray<float3>(2, Allocator.Persistent) };
             int sommets = 0, indices = 0;
             for (int i = 0; i < poses.Count; i++)
             {
-                ps[i] = poses[i];
+                f.poses[i] = poses[i];
                 var t = kit.Lire(poses[i].piece, math.min(niveau + poses[i].recul, KitDeMontagne.NIVEAUX - 1));
                 sommets += t.sommets; indices += t.indices;
             }
-            var ts = new NativeArray<Color32>(teintes, Allocator.TempJob);
-            var sorties = Mesh.AllocateWritableMeshData(1);
-            var data = sorties[0];
+            f.indices = indices; f.sorties = Mesh.AllocateWritableMeshData(1);
+            var data = f.sorties[0];
             data.SetVertexBufferParams(sommets, SommetDuBati.Disposition);
             data.SetIndexBufferParams(indices, IndexFormat.UInt32);
-            var bornes = new NativeArray<float3>(2, Allocator.TempJob);
-            new Fusion
+            f.travail = new Travail
             {
                 positions = kit.positions, normales = kit.normales, uvs = kit.uvs, etats = kit.etats, couches = kit.couches, indices = kit.indices, tranches = kit.tranches,
-                poses = ps, teintes = ts, niveau = niveau, glissantes = MasqueDesGlissantes(kit.Matieres), g = g, sol = sol, emprise = emprise, hasard = hasard,
-                sortie = data.GetVertexData<SommetDuBati>(), triangles = data.GetIndexData<uint>(), bornes = bornes,
-            }.Run();
-            data.subMeshCount = 1;
-            data.SetSubMesh(0, new SubMeshDescriptor(0, indices), MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices);
-            var maillage = new Mesh { name = nom, indexFormat = IndexFormat.UInt32 };
-            Mesh.ApplyAndDisposeWritableMeshData(sorties, maillage, MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontValidateIndices);
-            var boite = new Bounds(); boite.SetMinMax(bornes[0], bornes[1]); maillage.bounds = boite;
-            ps.Dispose(); ts.Dispose(); bornes.Dispose();
-            return maillage;
+                poses = f.poses, teintes = f.teintes, niveau = niveau, glissantes = MasqueDesGlissantes(kit.Matieres), g = g, sol = sol, emprise = emprise, hasard = hasard,
+                sortie = data.GetVertexData<SommetDuBati>(), triangles = data.GetIndexData<uint>(), bornes = f.bornes,
+            }.Schedule();
+            return f;
         }
 
+        public static Mesh Fondre(KitCharge kit, List<Pose> poses, int niveau, Color32[] teintes, in Gauchissement g, float4 sol, float4 emprise, byte hasard, string nom) =>
+            Commencer(kit, poses, niveau, teintes, g, sol, emprise, hasard, nom).Achever();
+
         [BurstCompile(FloatMode = FloatMode.Fast)]
-        struct Fusion : IJob
+        struct Travail : IJob
         {
             [ReadOnly] public NativeArray<float3> positions, normales;
             [ReadOnly] public NativeArray<float2> uvs;

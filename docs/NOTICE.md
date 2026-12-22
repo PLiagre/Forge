@@ -319,6 +319,8 @@ l'Asset Store.
 | `wood_trunk_wall` | rondins |
 | `pine_bark`, `bark_brown_01` | l'écorce des sapins et des feuillus |
 | `fir_sapling_medium`, `tree_small_02`, `grass_medium_01` (modèles) | les rameaux et l'herbe de la planche des arbres |
+| `mountainside`, `namaqualand_cliff_01`, `namaqualand_cliff_02`, `rock_face_01`, `rock_face_02` (modèles) | la forme des parois de l'éperon |
+| `namaqualand_boulder_03`, `namaqualand_boulder_04`, `boulder_01` (modèles) | la forme des blocs, au pied des falaises et le long de l'eau |
 | `kloofendal_overcast_puresky`, `kloppenheim_06_puresky` (ciels) | le ciel d'hiver, le ciel d'automne |
 
 **[ambientCG](https://docs.ambientcg.com/license/)**, CC0 1.0 :
@@ -326,6 +328,13 @@ l'Asset Store.
 | source | ce qu'elle habille |
 |---|---|
 | `Grass004` | pre |
+
+**Le relief** du site de Chambéry et des montagnes autour vient des
+[tuiles Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)
+(AWS Open Data, format terrarium), au zoom 12. En France, à ce zoom, elles
+reprennent le **SRTM**, relevé par la NASA et diffusé par l'U.S. Geological
+Survey : domaine public, source à citer. L'éperon du château, la rivière et les
+rues sont dessinés ici par-dessus.
 
 Une source ajoutée sans sa ligne ici fait échouer un test Unity
 (`VilleDeMontagneTests`).

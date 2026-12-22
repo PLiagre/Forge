@@ -130,14 +130,16 @@ def jouables(sources):
 def _verifier_villes(jouables, villes, seigneuries):
     """Chaque départ dit si sa capitale est bâtie ; seuls ceux de la donnée le disent, les autres disent pourquoi."""
     departs = [m for m in jouables if m["sorte"] == "seigneurie"]
-    assert [m["id"] for m in departs] == [identifiant_de_seigneurie(s.id) for s in seigneuries], "les six départs"
+    baties = [v.maison for v in villes.capitales]
+    assert [m["id"] for m in jouables[:len(baties)]] == baties, "les capitales bâties, dans leur ordre"
+    numeros = [identifiant_de_seigneurie(s.id) for s in seigneuries]
+    assert [m["id"] for m in departs] == [i for i in baties if i in numeros] + [i for i in numeros if i not in baties], "les six départs"
     for depart in departs:
         ville = depart["ville"]
         assert isinstance(ville["batie"], bool), depart["id"]
         if not ville["batie"]:
             assert ville["raison"] and depart["siege"]["nom"] in ville["raison"] and ville["scene"] is None
-    assert {m["id"] for m in departs if m["ville"]["batie"]} == {v.maison for v in villes.capitales}
-    assert all(m["ville"]["batie"] == (m["id"] in {v.maison for v in villes.capitales}) for m in jouables)
+    assert all(m["ville"]["batie"] == (m["id"] in baties) for m in jouables)
 
 
 def test_chaque_depart_dit_si_sa_capitale_est_batie(sources, jouables):
@@ -145,9 +147,12 @@ def test_chaque_depart_dit_si_sa_capitale_est_batie(sources, jouables):
     from sim.villes_3d import charger_villes_3d
     villes = charger_villes_3d()
     _verifier_villes(jouables, villes, sources.seigneuries)
-    # Aujourd'hui, seule la terre dont le siège est Biskra a sa ville.
+    # La Savoie, dont le siège est Chambéry, puis la terre dont le siège est Biskra ont leur ville.
     (biskra,) = [s for s in sources.seigneuries if s.siege.nom == "Biskra"]
-    assert {v.maison for v in villes.capitales} == {identifiant_de_seigneurie(biskra.id)}
+    (chambery,) = [m for m in sources.monde.maisons if m.siege == "Chambéry"]
+    assert [v.maison for v in villes.capitales] == [chambery.id, identifiant_de_seigneurie(biskra.id)]
+    raisons = {m["ville"]["raison"] for m in jouables if m["sorte"] == "seigneurie" and not m["ville"]["batie"]}
+    assert raisons and all("Chambéry et Biskra" in r for r in raisons)
     # Contre-épreuve : un départ servi bâti sans entrée dans la donnée.
     faux = copy.deepcopy(jouables)
     autre = next(m for m in faux if m["sorte"] == "seigneurie" and not m["ville"]["batie"])

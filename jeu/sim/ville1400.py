@@ -2,6 +2,7 @@
 
 Vue pure : une place, une rue principale vers chaque voisine par terre,
 des ruelles, des maisons individuelles ou des îlots. Le monde ne la stocke pas.
+Une cellule qui a son site (`site1400`) prend la ville dessinée à sa place.
 """
 
 import math
@@ -9,6 +10,7 @@ from types import SimpleNamespace
 
 import sim.constants as _constantes
 from sim.foyers import ranger_en_foyers
+from sim.site1400 import site_de
 
 
 class BaseAbsente(LookupError):
@@ -480,7 +482,11 @@ def base_de_cellule(monde, cell_id):
         )
     if cell_id not in populations:
         raise BaseAbsente(f"cellule {cell_id} : inconnue du monde amorcé")
-    base = base_d_une_population(populations[cell_id], _directions_terre(monde, cell_id))
+    site = site_de(cell_id)
+    if site is None:
+        base = base_d_une_population(populations[cell_id], _directions_terre(monde, cell_id))
+    else:
+        base = site.base(ranger_en_foyers(populations[cell_id]).nombre)
     base["cell_id"] = cell_id
     return base
 

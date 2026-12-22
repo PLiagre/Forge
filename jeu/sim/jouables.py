@@ -58,8 +58,11 @@ def raison_de_refus(monde, identifiant):
 _ORDRE_DES_SORTES = ("seigneurie", "grande maison")  # puis les petits seigneurs (`plausible`)
 
 
-def _rang(maison):
-    """Les six seigneuries de départ par numéro, puis les grandes maisons, puis les petits seigneurs."""
+def _rang(maison, baties=()):
+    """Les maisons dont la ville est bâtie, dans l'ordre où elle est déclarée ; puis les six seigneuries de départ
+    par numéro, les grandes maisons, les petits seigneurs."""
+    if maison.id in baties:
+        return (-1, baties.index(maison.id), "")
     rang = (_ORDRE_DES_SORTES.index(maison.sorte) if maison.sorte in _ORDRE_DES_SORTES
             else len(_ORDRE_DES_SORTES))
     if maison.sorte == "seigneurie":
@@ -114,15 +117,16 @@ def maisons_jouables(monde, sources=None, noms=None, villes=None) -> list:
     from sim.maisons_servies import _nom_de_maison
     from sim.noms import avec_son_article, est_une_designation, noms_depuis_monde
     from sim.pays_servis import fiches_des_pays, pays_des_maisons, regne, sources_des_pays
-    from sim.villes_3d import charger_villes_3d, raison_sans_ville
+    from sim.villes_3d import charger_villes_3d, raison_sans_ville, sieges_batis
     tenus = _lieux_tenus(monde)
     sources = sources_des_pays(monde) if sources is None else sources
     noms = noms_depuis_monde(monde, table=sources.table, vue=sources.vue) if noms is None else noms
     villes = charger_villes_3d() if villes is None else villes
     matiere = SimpleNamespace(noms=noms)
     par_id = {m.id: m for m in monde.maisons}
+    ordre = tuple(v.maison for v in villes.capitales)
     jouables = sorted((m for m in monde.maisons
-                       if _raison_d_institution(m, sources.table) is None and tenus.get(m.id, 0) > 0), key=_rang)
+                       if _raison_d_institution(m, sources.table) is None and tenus.get(m.id, 0) > 0), key=lambda m: _rang(m, ordre))
     suzerains = [m.suzerain for m in jouables if m.suzerain in par_id]
     pays = pays_des_maisons(monde, sources.vue, sources.maisons, [m.id for m in jouables] + suzerains,
                             sources.lieux, sources.terres)
@@ -135,7 +139,7 @@ def maisons_jouables(monde, sources=None, noms=None, villes=None) -> list:
         return {"id": identifiant, "nom": fiches[identifiant]["nom"]}
 
     scenes = {v.maison: v.scene for v in villes.capitales}
-    baties = ", ".join(sorted(par_id[m].siege for m in scenes if m in par_id))
+    baties = sieges_batis(villes, {i: m.siege for i, m in par_id.items()})
     resultat = []
     for m in jouables:
         siege = _siege(m, noms)

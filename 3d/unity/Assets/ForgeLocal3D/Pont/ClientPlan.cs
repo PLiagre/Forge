@@ -142,8 +142,10 @@ namespace Forge.Pont
     {
         public IReadOnlyList<PointLocal> Emprise { get; }
         public long Foyers { get; }
-        public MaisonDeBase(IList<PointLocal> emprise, long foyers)
+        public long? Lot { get; } // son rang parmi les lots d'une ville dessinée ; nul dans une ville abstraite
+        public MaisonDeBase(IList<PointLocal> emprise, long foyers, long? lot = null)
         {
+            Lot = lot;
             Emprise = new ReadOnlyCollection<PointLocal>(new List<PointLocal>(emprise ?? throw new ArgumentNullException(nameof(emprise))));
             Foyers = foyers;
         }
@@ -497,7 +499,7 @@ namespace Forge.Pont
                 var maison = Objet(brutes[i], chemin);
                 long foyers = Entier(Valeur(maison, "foyers", chemin + ".foyers"), chemin + ".foyers", long.MinValue);
                 if (foyers < 1) throw new CleRefusee("clé " + chemin + ".foyers : au moins 1 foyer attendu, reçu " + foyers);
-                maisons.Add(new MaisonDeBase(Contour(maison, "emprise", chemin + ".emprise"), foyers));
+                maisons.Add(new MaisonDeBase(Contour(maison, "emprise", chemin + ".emprise"), foyers, maison.ContainsKey("lot") ? Entier(Valeur(maison, "lot", chemin + ".lot"), chemin + ".lot", 0) : (long?)null));
             }
             return new BaseDuPlan(Contour(@base, "place", "base.place"), rues, maisons);
         }

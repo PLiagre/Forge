@@ -15,9 +15,9 @@ namespace Forge.Montagne
     // À relancer quand le kit gagne ou perd une pièce. Rejouée sans changement, elle ne modifie rien.
     public static class FabriqueDeMontagne
     {
-        public const string RACINE = "Assets/ForgeLocal3D/Montagne/", KIT = RACINE + "Reglages/Kit.asset", REGLAGES = RACINE + "Reglages/Reglages.asset", ARBRES = RACINE + "Reglages/Arbres.asset";
+        public const string RACINE = "Assets/ForgeLocal3D/Montagne/", KIT = RACINE + "Reglages/Kit.asset", REGLAGES = RACINE + "Reglages/Reglages.asset", ARBRES = RACINE + "Reglages/Arbres.asset", ROCHES = RACINE + "Reglages/Roches.asset";
         const string PIPELINE = RACINE + "Reglages/Pipeline.asset", RENDU = RACINE + "Reglages/Rendu.asset", IMAGE = RACINE + "Reglages/Image.asset";
-        public const string SCENE_DE_LA_RUE = RACINE + "Scenes/Forge_Montagne_Rue.unity", SCENE_DU_KIT = RACINE + "Scenes/Forge_Montagne_Kit.unity", QUALITE = "Montagne";
+        public const string SCENE_DE_LA_RUE = RACINE + "Scenes/Forge_Montagne_Rue.unity", SCENE_DU_KIT = RACINE + "Scenes/Forge_Montagne_Kit.unity", SCENE_DE_LA_CITE = RACINE + "Scenes/" + CiteDeMontagne.SCENE + ".unity", QUALITE = "Montagne";
 
         [Serializable] sealed class FicheDePiece { public string famille; public int travees; public int[] triangles; public float[] bas, haut; }
 
@@ -26,7 +26,7 @@ namespace Forge.Montagne
         {
             Directory.CreateDirectory(RACINE + "Reglages"); Directory.CreateDirectory(RACINE + "Scenes");
             AssetDatabase.Refresh();
-            FaireLeKit(); FaireLesArbres(); FaireLesReglages(); FaireUneScene<RueDEssai>(SCENE_DE_LA_RUE, "Rue étalon"); FaireUneScene<KitDEssai>(SCENE_DU_KIT, "Planche du kit"); InscrireAuBuild();
+            FaireLeKit(); FaireLesArbres(); FaireLesRoches(); FaireLesReglages(); FaireUneScene<RueDEssai>(SCENE_DE_LA_RUE, "Rue étalon"); FaireUneScene<KitDEssai>(SCENE_DU_KIT, "Planche du kit"); FaireUneScene<CiteDeMontagne>(SCENE_DE_LA_CITE, "Cité"); InscrireAuBuild();
             AssetDatabase.SaveAssets();
             Debug.Log("MONTAGNE : kit, réglages et scène faits");
         }
@@ -35,7 +35,7 @@ namespace Forge.Montagne
         // le dernier, que personne ne choisit. La scène suit celles qui y sont déjà : la première du build ne change pas.
         public static void InscrireAuBuild()
         {
-            foreach (string scene in new[] { SCENE_DE_LA_RUE, SCENE_DU_KIT })
+            foreach (string scene in new[] { SCENE_DE_LA_RUE, SCENE_DU_KIT, SCENE_DE_LA_CITE })
                 if (EditorBuildSettings.scenes.All(s => s.path != scene)) EditorBuildSettings.scenes = EditorBuildSettings.scenes.Append(new EditorBuildSettingsScene(scene, true)).ToArray();
             var so = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/QualitySettings.asset")[0]);
             var niveaux = so.FindProperty("m_QualitySettings"); int n = niveaux.arraySize;
@@ -106,6 +106,24 @@ namespace Forge.Montagne
             Debug.Log("MONTAGNE : " + arbres.essences.Length + " arbres");
         }
 
+        public static void FaireLesRoches()
+        {
+            var fiches = (Dictionary<string, object>)Forge.Pont.LecteurJson.LireObjet(File.ReadAllText(RACINE + "Modeles/roches.json"))["roches"];
+            var maillages = AssetDatabase.LoadAllAssetsAtPath(RACINE + "Modeles/roches.fbx").OfType<Mesh>().ToDictionary(m => m.name, StringComparer.Ordinal); var roches = Asset<RochesDeMontagne>(ROCHES);
+            roches.roches = fiches.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p =>
+            {
+                var f = (Dictionary<string, object>)p.Value; int[] triangles = ((List<object>)f["triangles"]).Select(v => (int)(double)v).ToArray(); var niveaux = new Mesh[triangles.Length];
+                for (int k = 0; k < niveaux.Length; k++)
+                {
+                    if (!maillages.TryGetValue(p.Key + "_LOD" + k, out niveaux[k])) throw new InvalidOperationException("rocher absent : " + p.Key + "_LOD" + k);
+                    if (niveaux[k].triangles.Length / 3 != triangles[k]) throw new InvalidOperationException(p.Key + "_LOD" + k + " : " + niveaux[k].triangles.Length / 3 + " triangles au lieu de " + triangles[k]);
+                }
+                return new RochesDeMontagne.Roche { nom = p.Key, paroi = (string)f["genre"] == "paroi", taille = niveaux[0].bounds.size, maillages = niveaux };
+            }).ToArray();
+            EditorUtility.SetDirty(roches);
+            Debug.Log("MONTAGNE : " + roches.roches.Length + " rochers");
+        }
+
         // `kit.json` nomme ses pièces par des clés, que JsonUtility ne sait pas lire : on passe par le lecteur du pont.
         static Dictionary<string, FicheDePiece> LireLesFiches(out string[] couches)
         {
@@ -126,10 +144,11 @@ namespace Forge.Montagne
             var r = Asset<ReglagesDeMontagne>(REGLAGES);
             r.kit = AssetDatabase.LoadAssetAtPath<KitDeMontagne>(KIT);
             r.sol = Lire<MatieresDeMontagne>("Matieres/Sol.matieres");
-            r.arbres = AssetDatabase.LoadAssetAtPath<ArbresDeMontagne>(ARBRES);
+            r.arbres = AssetDatabase.LoadAssetAtPath<ArbresDeMontagne>(ARBRES); r.roches = AssetDatabase.LoadAssetAtPath<RochesDeMontagne>(ROCHES); r.shaderRoche = Lire<Shader>("Shaders/Roche.shader"); r.shaderHerbeHaute = Lire<Shader>("Shaders/HerbeHaute.shader"); r.shaderTrait = Lire<Shader>("Shaders/Trait.shader");
             r.shaderArbre = Lire<Shader>("Shaders/Arbre.shader"); r.shaderArbreLoin = Lire<Shader>("Shaders/ArbreLoin.shader"); r.shaderHerbe = Lire<Shader>("Shaders/Herbe.shader");
             r.shaderBati = Lire<Shader>("Shaders/Bati.shader"); r.shaderSol = Lire<Shader>("Shaders/Sol.shader"); r.shaderCiel = Lire<Shader>("Shaders/Ciel.shader");
-            r.shaderHauteur = Lire<Shader>("Shaders/Hauteur.shader"); r.shaderOuverture = Lire<Shader>("Shaders/Ouverture.shader");
+            r.shaderHauteur = Lire<Shader>("Shaders/Hauteur.shader"); r.shaderOuverture = Lire<Shader>("Shaders/Ouverture.shader"); r.shaderLointain = Lire<Shader>("Shaders/Lointain.shader"); r.shaderEau = Lire<Shader>("Shaders/Eau.shader");
+            r.lointain = Lire<Texture2D>("Textures/lointain.png");
             r.cielHiver = Lire<Texture2D>("Textures/ciel_hiver.jpg"); r.cielAutomne = Lire<Texture2D>("Textures/ciel_automne.jpg"); r.ciels = Lire<TextAsset>("Textures/ciels.json");
             r.pipeline = FaireLePipeline(); r.image = FaireLImage();
             EditorUtility.SetDirty(r);
@@ -212,6 +231,7 @@ namespace Forge.Montagne
             ville.reglages = AssetDatabase.LoadAssetAtPath<ReglagesDeMontagne>(REGLAGES); ville.vue = camera;
             ville.gameObject.AddComponent<T>();
             camera.gameObject.AddComponent<PromeneurDeMontagne>().ville = ville;
+            if (typeof(T) == typeof(CiteDeMontagne)) { ville.gameObject.AddComponent<PosteDeLaCite>(); camera.gameObject.AddComponent<CameraDeLaCite>().ville = ville; }
             EditorSceneManager.SaveScene(scene, chemin);
         }
     }
@@ -237,6 +257,13 @@ namespace Forge.Montagne
                 t.textureShape = TextureImporterShape.Texture2D; t.sRGBTexture = couleur; t.mipmapEnabled = true; t.maxTextureSize = 4096; t.wrapMode = TextureWrapMode.Clamp; t.filterMode = FilterMode.Trilinear; t.anisoLevel = 4;
                 t.textureCompression = TextureImporterCompression.CompressedHQ; t.alphaSource = couleur ? TextureImporterAlphaSource.FromInput : TextureImporterAlphaSource.None; t.alphaIsTransparency = false;
                 t.mipMapsPreserveCoverage = couleur; t.alphaTestReferenceValue = 0.42f;
+                return;
+            }
+            if (assetPath == FabriqueDeMontagne.RACINE + "Textures/lointain.png")
+            {
+                // Des hauteurs, pas une image : seize bits, lues telles quelles par le jeu.
+                t.textureType = TextureImporterType.Default; t.textureShape = TextureImporterShape.Texture2D; t.sRGBTexture = false; t.isReadable = true; t.mipmapEnabled = false; t.npotScale = TextureImporterNPOTScale.None; t.wrapMode = TextureWrapMode.Clamp; t.filterMode = FilterMode.Bilinear;
+                var p = t.GetDefaultPlatformTextureSettings(); p.maxTextureSize = 2048; p.format = TextureImporterFormat.R16; p.textureCompression = TextureImporterCompression.Uncompressed; t.SetPlatformTextureSettings(p);
                 return;
             }
             if (!assetPath.StartsWith(FabriqueDeMontagne.RACINE + "Textures/ciel_", StringComparison.Ordinal)) return;

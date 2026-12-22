@@ -80,6 +80,7 @@ namespace Forge.Pont {
         // La cellule du siège, retenue juste avant le chargement pour la seule scène demandée. Une prise l'efface, que la
         // scène corresponde ou non : une seule ville en profite.
         private static string sceneRemise; private static long? celluleRemise;
+        public static void Remettre(string scene, long cellule) => (sceneRemise, celluleRemise) = (scene, cellule);
         public static long? PrendreCelluleRemise(string scene)
         {
             long? cellule = scene == sceneRemise ? celluleRemise : null;

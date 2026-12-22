@@ -7,7 +7,7 @@ namespace Forge.Pont
     public static class TerresAvecKit
     {
         public static IReadOnlyDictionary<string, string> Scenes { get; } =
-            new ReadOnlyDictionary<string, string>(new Dictionary<string, string> { ["seigneurie-6"] = "Forge_Desert_Ville_ksar_des_sept_puits" });
+            new ReadOnlyDictionary<string, string>(new Dictionary<string, string> { ["grande-12"] = "Forge_Montagne_Ville", ["seigneurie-6"] = "Forge_Desert_Ville_ksar_des_sept_puits" });
     }
     public enum DestinationDeCapitale { Depart, Ville, PasDeKit }
     // Où mener le joueur. Maison nulle pour Depart ; Scene et Cellule renseignées seulement pour Ville.

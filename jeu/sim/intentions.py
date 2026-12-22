@@ -6,6 +6,7 @@ import math
 import sim.constants as _constantes
 from sim import flux as _flux
 import sim.ville1400 as _ville1400
+from sim.site1400 import site_de
 from sim import modificateurs as _modificateurs
 from sim import evenements as _evenements
 from sim.chantiers import travail_requis_de_batiment, travail_requis_de_enceinte, travail_requis_de_parcelle, travail_requis_de_route
@@ -720,6 +721,19 @@ def verifier_base(monde, cell_id, points=None, largeur_m=None, contour=None):
     if rang is not None:
         foyers = base["maisons"][rang]["foyers"]
         raise IntentionRefusee(f"cellule {cell_id} : maison de 1400 {rang} ({foyers} foyers) touchée")
+    site = site_de(cell_id)
+    if site is not None:
+        refus = site.refus_du_terrain(contour or points, contour is not None)
+        if refus is not None:
+            raise IntentionRefusee(f"cellule {cell_id} : {refus}")
+
+
+def depart_hors_du_bourg(monde, cell_id, angle, largeur_m):
+    """D'où une route neuve quitte une ville dessinée dans cette direction, et sa direction ; None pour une ville abstraite."""
+    site = site_de(cell_id)
+    if site is None or monde.populations_bourg_amorcage is None:
+        return None
+    return site.sortie(_ville1400.base_de_cellule(monde, cell_id), angle, largeur_m)
 
 
 def recevoir_intention(monde, intention):

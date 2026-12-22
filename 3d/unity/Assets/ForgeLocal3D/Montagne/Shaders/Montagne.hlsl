@@ -9,11 +9,24 @@
 float4 _MontNeige;          // couverture 0..1 ; épaisseur au sol, en mètres ; fonte 0..1 ; givre 0..1
 float4 _MontSaison;         // humidité ; feuilles tombées ; verdeur de l'herbe ; lumière derrière les fenêtres
 float4 _MontVent;           // direction xz ; force ; phase en secondes
+float _MontImage;           // le numéro de l'image, sur soixante-quatre
 float4 _CarteDuCielCadre;   // coin x, coin z, un sur la largeur, 1 si la carte est faite
 TEXTURE2D(_CarteDuCiel);    // la hauteur de la plus haute surface vue du ciel
 TEXTURE2D(_CarteOuverte);   // ce qu'on voit de ciel depuis le sol ; hauteur moyenne alentour ; hauteur du sol
 TEXTURE2D(_MontBruit);      // quatre bruits raccordables : 8, 24, 64 et 256 mailles par carreau
 SAMPLER(sampler_MontBruit);
+
+// Un tirage par point de l'écran et par image. Il avance par le nombre d'or : quelques images de suite couvrent tout l'intervalle, et
+// l'anticrénelage temporel en fait une moyenne, sans trame visible.
+float Tamis(float4 ecran) { return frac(InterleavedGradientNoise(ecran.xy, 0) + _MontImage * 0.61803399); }
+
+// Deux niveaux de détail se fondent par ce tamis : l'un garde les points que l'autre laisse.
+void FondreLeNiveau(float4 ecran)
+{
+    #if defined(LOD_FADE_CROSSFADE)
+    float g = Tamis(ecran); clip(unity_LODFade.x > 0 ? unity_LODFade.x - g : unity_LODFade.x + g);
+    #endif
+}
 
 half4 Bruit(float2 p, float metres) { return SAMPLE_TEXTURE2D(_MontBruit, sampler_MontBruit, p / metres); }
 half4 BruitNiveau(float2 p, float metres, float niveau) { return SAMPLE_TEXTURE2D_LOD(_MontBruit, sampler_MontBruit, p / metres, niveau); }
@@ -91,7 +104,7 @@ void Enneiger(inout Matiere m, float3 p, half3 nGrand, half couverture, half exp
     if (couverture <= 0.001) return;
     half4 grain = Bruit(p.xz + p.y * 0.5, 1.7);
     half3 n = normalize(nGrand + half3(grain.g - 0.5, 0, grain.b - 0.5) * 0.35);
-    half3 neige = lerp(half3(0.62, 0.66, 0.72), half3(0.82, 0.845, 0.88), saturate(couverture * 0.7 + grain.r * 0.4)) * lerp(0.62, 1, dessin);
+    half3 neige = lerp(half3(0.54, 0.585, 0.65), half3(0.73, 0.76, 0.805), saturate(couverture * 0.7 + grain.r * 0.4)) * lerp(0.62, 1, dessin);
     // Sur un toit raide elle reste mince : la couverture transparaît, et de loin le toit garde sa teinte.
     m.couleur = lerp(m.couleur, neige, couverture * lerp(0.66, 1, smoothstep(0.5, 0.95, nGrand.y)));
     m.normale = normalize(lerp(m.normale, n, couverture * 0.85));

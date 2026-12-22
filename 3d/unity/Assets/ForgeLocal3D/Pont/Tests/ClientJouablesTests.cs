@@ -67,13 +67,20 @@ namespace Forge.Pont.Tests
             Assert.IsTrue(lecture.Presente && lecture.Absence == null, lecture.Absence);
             Egales(lus, texte);
             Assert.IsTrue(lus.Tick == 0 && lus.Date.Annee == 1400 && lus.Date.JourDeLAnnee == 1 && lus.Fiches.Count == 2236);
-            CollectionAssert.AreEqual(new[] { "seigneurie-1", "seigneurie-2", "seigneurie-3", "seigneurie-4", "seigneurie-5", "seigneurie-6" }, lus.Fiches.Take(6).Select(f => f.Id).ToArray());
-            FicheJouable bar = lus.Fiches[0];
+            // Les capitales bâties d'abord, la Savoie en tête, puis les terres de départ par numéro.
+            CollectionAssert.AreEqual(new[] { "grande-12", "seigneurie-6", "seigneurie-1", "seigneurie-2", "seigneurie-3", "seigneurie-4", "seigneurie-5" }, lus.Fiches.Take(7).Select(f => f.Id).ToArray());
+            FicheJouable bar = lus.Fiches[2];
             Assert.IsTrue(bar.Nom == "Bar" && bar.Sorte == "seigneurie" && bar.Lieux == 4 && bar.Pays.Id == "seigneurie-1" && bar.Pays.Nom == "Duché de Bar" && bar.Regne.Count == 1 && bar.Regne[0].Id == "seigneurie-1");
             Assert.IsTrue(bar.Siege.Nom == "Bar-le-Duc" && bar.Siege.Lieu == "Bar-le-Duc" && bar.Siege.CellId == 10430);
             Assert.IsTrue(bar.Suzerain.Id == "grande-3" && bar.Suzerain.Nom == "Valois" && bar.Suzerain.Pays.Id == "puissance-3" && bar.Suzerain.Pays.Nom == "France");
             Assert.IsTrue(lus.Fiches.Any(f => f.Suzerain == null) && lus.Fiches.Any(f => f.Regne.Count > 1));
             Assert.Throws<NotSupportedException>(() => ((IList<FicheJouable>)lus.Fiches).Add(null)); Assert.Throws<NotSupportedException>(() => ((IList<IdentiteDePays>)bar.Regne).Add(null));
+        }
+        [Test] public void ChamberyEstBatieEtNommeSaScene()
+        {
+            FicheJouable savoie = Lire(Texte()).Donnees.Fiches[0];
+            Assert.IsTrue(savoie.Ville.Batie && savoie.Ville.Raison == null && savoie.Siege.Lieu == "Chambéry" && savoie.Siege.CellId == 10433, savoie.Siege.Lieu);
+            Assert.AreEqual("Forge_Montagne_Ville", savoie.Ville.NomDeScene);
         }
         [Test] public void BiskraEstBatieEtNommeSaScene()
         {
@@ -86,7 +93,7 @@ namespace Forge.Pont.Tests
         {
             JouablesLus lus = Lire(Texte()).Donnees; FicheJouable valois = Fiche(lus, "grande-3");
             Assert.IsTrue(valois.Nom == "Valois" && valois.Pays.Nom == "France" && !valois.Ville.Batie && valois.Ville.Scene == null && valois.Ville.NomDeScene == null && !string.IsNullOrWhiteSpace(valois.Ville.Raison), valois.Ville.Raison);
-            Assert.AreEqual(1, lus.Fiches.Count(f => f.Ville.Batie));
+            Assert.AreEqual(2, lus.Fiches.Count(f => f.Ville.Batie)); StringAssert.Contains("Chambéry et Biskra", valois.Ville.Raison);
         }
         [Test] public void LeNomDeSceneEstLeFichierSansDossierNiExtension()
         {
@@ -97,30 +104,30 @@ namespace Forge.Pont.Tests
         }
         [Test] public void UnNomUnLieuUneCelluleEtUnSuzerainNulsSontDesMesures()
         {
-            string texte = Texte(); foreach (string chemin in new[] { "jouables[0].nom", "jouables[0].pays.nom", "jouables[0].siege.nom", "jouables[0].siege.lieu", "jouables[0].siege.cell_id", "jouables[0].suzerain", "jouables[0].regne[0].nom" }) texte = Muter(texte, chemin, "null");
+            string texte = Texte(); foreach (string chemin in new[] { "jouables[2].nom", "jouables[2].pays.nom", "jouables[2].siege.nom", "jouables[2].siege.lieu", "jouables[2].siege.cell_id", "jouables[2].suzerain", "jouables[2].regne[0].nom" }) texte = Muter(texte, chemin, "null");
             Lecture<JouablesLus> lecture = Lire(texte); Assert.IsTrue(lecture.Presente, lecture.Absence); Egales(lecture.Donnees, texte);
-            FicheJouable f = lecture.Donnees.Fiches[0];
+            FicheJouable f = lecture.Donnees.Fiches[2];
             Assert.IsTrue(f.Nom == null && f.Pays.Nom == null && f.Regne[0].Nom == null && f.Siege.Nom == null && f.Siege.Lieu == null && f.Siege.CellId == null && f.Suzerain == null);
         }
         [Test] public void UnNomDeSuzerainEtLeNomDeSonPaysNulsSontDesMesures()
         {
-            string texte = Muter(Muter(Texte(), "jouables[0].suzerain.nom", "null"), "jouables[0].suzerain.pays.nom", "null");
+            string texte = Muter(Muter(Texte(), "jouables[2].suzerain.nom", "null"), "jouables[2].suzerain.pays.nom", "null");
             Lecture<JouablesLus> lecture = Lire(texte); Assert.IsTrue(lecture.Presente, lecture.Absence); Egales(lecture.Donnees, texte);
-            Assert.IsTrue(lecture.Donnees.Fiches[0].Suzerain.Nom == null && lecture.Donnees.Fiches[0].Suzerain.Pays.Nom == null);
+            Assert.IsTrue(lecture.Donnees.Fiches[2].Suzerain.Nom == null && lecture.Donnees.Fiches[2].Suzerain.Pays.Nom == null);
         }
-        [Test] public void UneCleAbsenteRefuseTouteLaReponse([Values("tick", "date", "jouables", "jouables[0].id", "jouables[0].nom", "jouables[0].sorte", "jouables[0].lieux", "jouables[0].pays", "jouables[0].regne", "jouables[0].siege", "jouables[0].suzerain", "jouables[0].ville",
-            "jouables[0].pays.id", "jouables[0].pays.nom", "jouables[0].regne[0].id", "jouables[0].regne[0].nom", "jouables[0].siege.nom", "jouables[0].siege.lieu", "jouables[0].siege.cell_id", "jouables[0].suzerain.id", "jouables[0].suzerain.nom", "jouables[0].suzerain.pays", "jouables[0].suzerain.pays.id",
-            "jouables[0].ville.batie", "jouables[0].ville.scene", "jouables[0].ville.raison", "jouables[5].ville.scene", "jouables[5].ville.raison")] string chemin)
+        [Test] public void UneCleAbsenteRefuseTouteLaReponse([Values("tick", "date", "jouables", "jouables[2].id", "jouables[2].nom", "jouables[2].sorte", "jouables[2].lieux", "jouables[2].pays", "jouables[2].regne", "jouables[2].siege", "jouables[2].suzerain", "jouables[2].ville",
+            "jouables[2].pays.id", "jouables[2].pays.nom", "jouables[2].regne[0].id", "jouables[2].regne[0].nom", "jouables[2].siege.nom", "jouables[2].siege.lieu", "jouables[2].siege.cell_id", "jouables[2].suzerain.id", "jouables[2].suzerain.nom", "jouables[2].suzerain.pays", "jouables[2].suzerain.pays.id",
+            "jouables[2].ville.batie", "jouables[2].ville.scene", "jouables[2].ville.raison", "jouables[1].ville.scene", "jouables[1].ville.raison")] string chemin)
             => Absente(Lire(Muter(Texte(), chemin, null)), chemin, "clé absente");
-        [Test] public void UneValeurFautiveRefuseTouteLaReponse([Values("jouables|[]|tableau non vide", "jouables|null|tableau non vide", "jouables[1].id|\"seigneurie-1\"|déjà lu", "jouables[0].id|\" \"|texte non vide", "jouables[0].id|1|texte non vide",
-            "jouables[0].nom|\" \"|texte non vide ou null", "jouables[0].nom|3|texte non vide ou null", "jouables[0].sorte|null|texte non vide", "jouables[0].lieux|\"4\"|entier", "jouables[0].lieux|-1|entier", "jouables[0].lieux|1.5|entier", "jouables[0].lieux|true|entier",
-            "jouables[0].pays|null|objet", "jouables[0].pays.id|7|texte non vide", "jouables[0].pays.nom|\"\"|texte non vide ou null", "jouables[0].regne|null|tableau", "jouables[0].regne[0]|null|objet", "jouables[0].siege|[]|objet",
-            "jouables[0].siege.cell_id|-1|entier", "jouables[0].siege.cell_id|\"10430\"|entier", "jouables[0].siege.cell_id|true|entier", "jouables[0].siege.lieu|4|texte non vide ou null", "jouables[0].suzerain|25|null ou un objet", "jouables[0].suzerain.id|1|texte non vide", "jouables[0].suzerain.pays|null|objet",
-            "jouables[0].ville|null|objet", "jouables[0].ville.batie|0|booléen", "jouables[5].ville.batie|\"true\"|booléen", "jouables[0].ville.batie|null|booléen", "jouables[0].ville.scene|3|texte non vide ou null", "jouables[0].ville.raison|false|texte non vide ou null", "date.jour_de_l_annee|0|entier", "tick|-1|entier")] string cas)
+        [Test] public void UneValeurFautiveRefuseTouteLaReponse([Values("jouables|[]|tableau non vide", "jouables|null|tableau non vide", "jouables[3].id|\"seigneurie-1\"|déjà lu", "jouables[2].id|\" \"|texte non vide", "jouables[2].id|1|texte non vide",
+            "jouables[2].nom|\" \"|texte non vide ou null", "jouables[2].nom|3|texte non vide ou null", "jouables[2].sorte|null|texte non vide", "jouables[2].lieux|\"4\"|entier", "jouables[2].lieux|-1|entier", "jouables[2].lieux|1.5|entier", "jouables[2].lieux|true|entier",
+            "jouables[2].pays|null|objet", "jouables[2].pays.id|7|texte non vide", "jouables[2].pays.nom|\"\"|texte non vide ou null", "jouables[2].regne|null|tableau", "jouables[2].regne[0]|null|objet", "jouables[2].siege|[]|objet",
+            "jouables[2].siege.cell_id|-1|entier", "jouables[2].siege.cell_id|\"10430\"|entier", "jouables[2].siege.cell_id|true|entier", "jouables[2].siege.lieu|4|texte non vide ou null", "jouables[2].suzerain|25|null ou un objet", "jouables[2].suzerain.id|1|texte non vide", "jouables[2].suzerain.pays|null|objet",
+            "jouables[2].ville|null|objet", "jouables[2].ville.batie|0|booléen", "jouables[1].ville.batie|\"true\"|booléen", "jouables[2].ville.batie|null|booléen", "jouables[2].ville.scene|3|texte non vide ou null", "jouables[2].ville.raison|false|texte non vide ou null", "date.jour_de_l_annee|0|entier", "tick|-1|entier")] string cas)
         { string[] m = cas.Split('|'); Absente(Lire(Muter(Texte(), m[0], m[1])), m[0], m[2]); }
         [Test] public void UneVilleIncoherenteRefuseTouteLaReponse([Values(
-            "jouables[5].ville.scene|null|jouables[5].ville.scene", "jouables[5].ville.scene|\" \"|jouables[5].ville.scene", "jouables[5].ville.raison|\"pas bâtie\"|jouables[5].ville.raison",
-            "jouables[0].ville.raison|null|jouables[0].ville.raison", "jouables[0].ville.raison|\" \"|jouables[0].ville.raison", "jouables[0].ville.batie|true|jouables[0].ville")] string cas)
+            "jouables[1].ville.scene|null|jouables[1].ville.scene", "jouables[1].ville.scene|\" \"|jouables[1].ville.scene", "jouables[1].ville.raison|\"pas bâtie\"|jouables[1].ville.raison",
+            "jouables[2].ville.raison|null|jouables[2].ville.raison", "jouables[2].ville.raison|\" \"|jouables[2].ville.raison", "jouables[2].ville.batie|true|jouables[2].ville")] string cas)
         { string[] m = cas.Split('|'); Absente(Lire(Muter(Texte(), m[0], m[1])), m[2]); }
         [Test] public void UnJsonCoupeEstRefuse()
         { string texte = Texte(), coupe = texte.Substring(0, texte.Length - 1); Assert.AreNotEqual(texte, coupe); Assert.Throws<ErreurJson>(() => LecteurJson.LireObjet(coupe)); Absente(Lire(coupe), "JSON invalide"); }

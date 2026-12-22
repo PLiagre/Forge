@@ -36,16 +36,29 @@ namespace Forge.Pont.Tests
         static CapitaleAOuvrir Presente(Lecture<CapitaleAOuvrir> l) { Assert.IsTrue(l.Presente && l.Absence == null, l.Absence); return l.Donnees; }
         static void Absente(Lecture<CapitaleAOuvrir> l, string prefixe, string attendu)
         { Assert.IsTrue(!l.Presente && l.Donnees == null && !string.IsNullOrEmpty(l.Absence), "une destination de remplacement : " + l.Donnees?.Destination); StringAssert.StartsWith(prefixe, l.Absence); StringAssert.Contains(attendu, l.Absence); }
-        [Test] public void LaTableNeConnaitQueLeZabEtSaSceneEstAuBuild()
+        const string Savoie = "grande-12", SceneDeChambery = "Forge_Montagne_Ville";
+        [Test] public void LaTableConnaitLaSavoieEtLeZabEtLeursScenesSontAuBuild()
         {
-            string zab = Id(Zab), bar = Id(Bar);
-            Assert.AreEqual(1, TerresAvecKit.Scenes.Count);
-            Assert.AreEqual(zab, TerresAvecKit.Scenes.Keys.Single());
+            string zab = Id(Zab), bar = Id(Bar), projet = Path.GetDirectoryName(Application.dataPath);
+            CollectionAssert.AreEquivalent(new[] { Savoie, zab }, TerresAvecKit.Scenes.Keys);
             Assert.IsFalse(TerresAvecKit.Scenes.ContainsKey(bar), bar);
-            string scene = TerresAvecKit.Scenes[zab], projet = Path.GetDirectoryName(Application.dataPath);
-            Assert.IsTrue(EditorBuildSettings.scenes.Any(s => s.enabled && Path.GetFileNameWithoutExtension(s.path) == scene && File.Exists(Path.Combine(projet, s.path))), scene);
-            Assert.Throws<NotSupportedException>(() => ((IDictionary<string, string>)TerresAvecKit.Scenes).Add(bar, scene));
+            foreach (string scene in TerresAvecKit.Scenes.Values)
+                Assert.IsTrue(EditorBuildSettings.scenes.Any(s => s.enabled && Path.GetFileNameWithoutExtension(s.path) == scene && File.Exists(Path.Combine(projet, s.path))), scene);
+            Assert.Throws<NotSupportedException>(() => ((IDictionary<string, string>)TerresAvecKit.Scenes).Add(bar, "scène"));
         }
+        // La fiche du Zab, aux noms de la Savoie : la capitale ouvre la scène de sa maison, et la décision du jeu bâti la garde.
+        static string FicheDeSavoie => Remplacer(Remplacer(Zab, "\"id\":\"seigneurie-6\"", "\"id\":\"" + Savoie + "\""), "\"siege\":{\"cell_id\":10103", "\"siege\":{\"cell_id\":10433");
+        [Test] public void LaSavoieOuvreChambery()
+        {
+            var c = Presente(Lire(Savoie, (200, FicheDeSavoie)));
+            Assert.IsTrue(c.Destination == DestinationDeCapitale.Ville && c.Scene == SceneDeChambery && c.Cellule == 10433, c.Destination + " " + c.Scene + " " + c.Cellule);
+        }
+        [Test] public void LeJeuBatiOuvreChaqueCapitaleDansSaScene([Values] bool savoie)
+        {
+            var d = savoie ? BatieServie(Savoie, (200, FicheDeSavoie)) : BatieServie(Id(Zab), (200, Zab));
+            OuverteEnVille(d, savoie ? 10433 : 10103); Assert.AreEqual(savoie ? SceneDeChambery : SceneDuKsar, d.Donnees.SceneDeLaVille);
+        }
+        [Test] public void UneCelluleSeuleNeDitPasSaScene() => Assert.IsNull(SansRequete("Forge.exe -forgeCell 42", false).Donnees.SceneDeLaVille);
         [Test] public void SansMaisonLeJoueurVaAuDepartSansLireDeFiche()
         {
             var c = Presente(Lire(null, (200, Zab)));
