@@ -22,6 +22,7 @@ import random
 import pytest
 
 import sim.constants as constantes
+import sim.engine as engine
 from sim.constants import (
     DEFICIT_RECOVERY_RATE_PER_SURPLUS_KG,
     FOOD_CONSUMPTION_KG_PER_PERSON_PER_TICK,
@@ -41,7 +42,7 @@ from sim.engine import (
     tick,
 )
 from sim.model import Cell
-from sim.tests.amorcage_d_avant import couper_l_appel_des_villes
+from sim.tests.disette import perdre_la_recolte, poser_la_disette
 from sim.world import World
 
 POPULATION_SCENARIO = 50
@@ -661,8 +662,9 @@ def test_grenier_formule_et_contre_epreuves(monkeypatch):
     des villes) par des cas au moins aussi exigeants : la formule exacte sur
     chaque cellule ; la constante relue (moissonner deux fois plus tôt divise
     chaque stock par deux, exactement) ; la contre-épreuve d'un kilo de trop ;
-    le plafond des cellules sans ville ; les villes déficitaires qui ont faim
-    dès le premier tick sans leur grenier.
+    le plafond des cellules sans ville ; les villes déficitaires qui, la récolte
+    de tous leurs lieux perdue, mangent à leur faim au premier tick avec leur
+    grenier et ont faim sans lui.
     """
     monde = World.charger(rng_seed=0)
     _controle_stock_amorce(monde)
@@ -694,11 +696,21 @@ def test_grenier_formule_et_contre_epreuves(monkeypatch):
     with pytest.raises(AssertionError, match="plafond"):
         _controle_stock_amorce(monde)
 
+    # La récolte de tous les lieux des villes déficitaires perdue, champs compris, le grenier
+    # seul les nourrit : avec lui aucune n'a faim, sans lui la faim laisse une dette réelle.
+    perdre_la_recolte(monkeypatch, deficitaires, champs=True)
+    avec_grenier = World.charger(rng_seed=0)
+    tick(avec_grenier, random.Random(0), numero_tick=0)
+    assert all(avec_grenier.cells[cid].hunger_ticks == 0 for cid in deficitaires)
+
     sans_stock = World.charger(rng_seed=0)
     for cid in deficitaires:
         sans_stock.cells[cid].food_stock_kg = 0.0
     tick(sans_stock, random.Random(0), numero_tick=0)
     assert any(sans_stock.cells[cid].hunger_ticks > 0 for cid in deficitaires)
+    assert any(sans_stock.cells[cid].food_deficit_kg >= 1 for cid in deficitaires), (
+        "sans grenier, la faim n'est qu'un reste d'arrondi"
+    )
 
 
 def test_bilan_villes():
@@ -779,6 +791,18 @@ def test_le_monde_ne_meurt_pas_et_ne_nourrit_pas_plus_qu_il_ne_produit():
     )
 
 
+def _controle_reponse_a_la_mortalite(fractions):
+    """Des régimes de HUNGER_DEATH_SCALE différents laissent des fractions de survivants différentes."""
+    ecart_max = max(fractions) - min(fractions)
+    print(f"survie_repond_a_la_mortalite = {int(ecart_max > 1e-4)}")
+    print(f"ecart_max = {ecart_max:.6f}")
+    assert ecart_max > 1e-4, (
+        f"Les régimes donnent la même fraction : "
+        f"{' / '.join(f'{fraction:.6f}' for fraction in fractions)}. "
+        "Le moteur ne lit pas HUNGER_DEATH_SCALE."
+    )
+
+
 def test_la_survie_repond_a_la_mortalite(monkeypatch):
     """
     Règle de jeu visible, et la garde payée par un vrai défaut.
@@ -792,12 +816,16 @@ def test_la_survie_repond_a_la_mortalite(monkeypatch):
     migration peut inverser la tendance, des morts précoces réduisant la
     pression alimentaire et augmentant la survie des derniers.
 
-    Rouge prouvé : avec un `_apply_mortality` qui ignore HUNGER_DEATH_SCALE,
-    les trois régimes rendent la même fraction (0.883422) et le test échoue.
+    Le monde de 1400 mange à sa faim : la faim qui tue se pose par la disette
+    des bourgs des villes (`sim/tests/disette.py`), sur le commerce du monde.
+
+    Rouge prouvé, dans le test : avec un `_apply_mortality` qui ignore
+    HUNGER_DEATH_SCALE, les régimes bas et haut rendent la même fraction
+    (0.998460) et le même contrôle échoue.
     """
-    # Sous l'appel des villes affamées, la faim ne tue presque plus en 200 ticks (écart de 4e-6) :
-    # la garde de cette constante se joue sous le commerce d'avant.
-    couper_l_appel_des_villes(monkeypatch)
+    villes = sorted(set(World.charger(rng_seed=RNG_SEED).attribution_villes.placees.values()))
+    assert villes, "aucune ville : la disette n'affame personne"
+    poser_la_disette(monkeypatch, villes)
     nominal = constantes.HUNGER_DEATH_SCALE
 
     def _regime(facteur: float) -> float:
@@ -817,19 +845,28 @@ def test_la_survie_repond_a_la_mortalite(monkeypatch):
     print(f"nominal : {s_nominal:.6f}")
     print(f"x{FACTEUR_REGIME_HAUT} : {s_haut:.6f}")
 
-    ecart_max = max(s_bas, s_nominal, s_haut) - min(s_bas, s_nominal, s_haut)
-    survie_repond_a_la_mortalite = int(ecart_max > 1e-4)
-    print(f"survie_repond_a_la_mortalite = {survie_repond_a_la_mortalite}")
-    print(f"ecart_max = {ecart_max:.6f}")
-
     assert constantes.HUNGER_DEATH_SCALE == nominal, (
         "Le régime nominal n'a pas été restauré."
     )
-    assert ecart_max > 1e-4, (
-        f"Les trois régimes donnent la même fraction : "
-        f"{s_bas:.6f} / {s_nominal:.6f} / {s_haut:.6f}. "
-        "Le moteur ne lit pas HUNGER_DEATH_SCALE."
-    )
+    _controle_reponse_a_la_mortalite((s_bas, s_nominal, s_haut))
+
+    # Contre-épreuve : une mortalité sourde à la constante garde le régime nominal quel que soit
+    # celui qu'on pose, et le même contrôle rougit.
+    mortalite = engine._apply_mortality
+
+    def mortalite_sourde(cellule, *args):
+        regime = constantes.HUNGER_DEATH_SCALE
+        constantes.HUNGER_DEATH_SCALE = nominal
+        try:
+            mortalite(cellule, *args)
+        finally:
+            constantes.HUNGER_DEATH_SCALE = regime
+
+    monkeypatch.setattr(engine, "_apply_mortality", mortalite_sourde)
+    sourdes = (_regime(FACTEUR_REGIME_BAS), _regime(FACTEUR_REGIME_HAUT))
+    print(f"mortalité sourde : {sourdes[0]:.6f} / {sourdes[1]:.6f}")
+    with pytest.raises(AssertionError, match="Le moteur ne lit pas HUNGER_DEATH_SCALE"):
+        _controle_reponse_a_la_mortalite(sourdes)
 
 
 def test_la_survie_repond_a_la_nourriture(monkeypatch):

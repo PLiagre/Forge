@@ -22,6 +22,7 @@ import sim.constants as c
 from sim import batiments as B, engine, guerre as G, modificateurs as M
 from sim.intentions import IntentionRefusee, grain_libre, recevoir_intention
 from sim.model import lire_habitants_par_metier
+from sim.tests.disette import perdre_la_recolte
 from sim.world import World
 
 NOURRITURE = c.MARCHANDISE_NOURRITURE
@@ -420,13 +421,14 @@ def _recu_du_jour(monde, cid, tick):
     return 0.0 if jour is None else math.fsum(kg for (_a, b), kg in jour.commerce.items() if b == cid)
 
 
-def _campagne(depart, assieger=True, ravitailler=False, renvoyer=True, jours=JOURS_DE_CAMPAGNE):
+def _campagne(depart, assieger=True, ravitailler=False, renvoyer=True, jours=JOURS_DE_CAMPAGNE, disette=True):
     """Bar lève deux mille hommes, déclare la guerre au maître de sa première voisine, y marche et l'assiège.
 
-    La place n'a que dix jours de ration ; au jour du secours, la maison visée ouvre son grenier pour ses
-    lieux. Chaque jour, on relève l'identité des habitants : les lieux,
-    les soldats, leurs morts, les morts et les naissances ordinaires (mesurés autour des maillons du
-    moteur), qui doit rendre les habitants d'avant. `ravitailler` : chaque jour, la place reçoit
+    La place n'a que dix jours de ration ; sous la `disette`, le bourg de la place perd aussi sa récolte
+    toute la campagne (sim/tests/disette.py) : la faim y gagne et des soldats meurent sous les armes. Au jour
+    du secours, la maison visée ouvre son grenier pour ses lieux. Chaque jour, on relève l'identité des
+    habitants : les lieux, les soldats, leurs morts, les morts et les naissances ordinaires (mesurés autour
+    des maillons du moteur), qui doit rendre les habitants d'avant. `ravitailler` : chaque jour, la place reçoit
     exactement ce que ses habitants mangent. `renvoyer` : la place prise, l'armée rentre.
     """
     monde = _avec_caserne(depart, grain=200000.0)
@@ -455,6 +457,8 @@ def _campagne(depart, assieger=True, ravitailler=False, renvoyer=True, jours=JOU
     avant = total(monde)
     rng = random.Random(0)
     with pytest.MonkeyPatch.context() as patch:
+        if disette:
+            perdre_la_recolte(patch, (voisine,))
         patch.setattr(engine, "_apply_mortality", compter(mortalite, "morts", -1))
         patch.setattr(engine, "_apply_natalite", compter(natalite, "naissances", 1))
         livrer, livres = engine.prelevement._livrer_secours, {}
@@ -501,11 +505,20 @@ def campagne(depart):
     return _campagne(depart)
 
 
+def _controler_les_morts_sous_les_armes(monde):
+    assert monde.morts_des_armees > 0, "aucun mort sous les armes : la conservation n'éprouve pas les morts"
+
+
 def test_les_habitants_se_conservent_de_la_levee_au_renvoi(campagne, depart, monkeypatch):
     monde = campagne["monde"]
     assert campagne["prise"] is not None and campagne["renvoi"] is not None and monde.armees == []
     assert campagne["identites"] and all(campagne["identites"])
-    assert monde.morts_des_armees > 0, "aucun mort sous les armes : la conservation n'éprouve pas les morts"
+    _controler_les_morts_sous_les_armes(monde)
+    # Contre-épreuve : sans la disette, la même campagne ne perd aucun soldat, et le même contrôle rougit.
+    nourrie = _campagne(depart, disette=False)
+    assert nourrie["prise"] is not None and nourrie["renvoi"] is not None
+    with pytest.raises(AssertionError, match="aucun mort sous les armes"):
+        _controler_les_morts_sous_les_armes(nourrie["monde"])
     # Contre-épreuve : une levée qui ne retire personne des foyers crée des hommes, et se voit dès le premier jour.
     monkeypatch.setattr(G, "lever", _lever_sans_retirer(G.lever))
     monkeypatch.setattr(G, "_changer_paysans", lambda cellule, ecart: None)

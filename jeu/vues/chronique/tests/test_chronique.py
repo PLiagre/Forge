@@ -38,27 +38,16 @@ from vues.chronique.capture import (
 )
 from sim.engine import tick
 from sim.snapshot_export import build_snapshot_document
-from sim.tests.amorcage_d_avant import couper_l_appel_des_villes
+from sim.tests.disette import CELLULE_DE_LA_DISETTE, poser_la_disette
 from sim.world import World
 
-# Assez de ticks pour que production, commerce, consommation, faim et
-# mortalite aient tous joue : une decoupe juste sur un monde immobile ne
+# L'horizon des épreuves : assez de ticks pour que production, commerce et
+# consommation aient tous joué ; une découpe juste sur un monde immobile ne
 # prouverait rien.
-# Assez de ticks pour que la faim ait mordu quelque part.
-#
-# La sonde valait six ticks quand le monde amorçait plus de bouches que sa
-# terre n'en nourrit : la dette alimentaire apparaissait tout de suite. Depuis
-# que la population d'une cellule est dérivée de ce qu'elle produit, le monde
-# part nourri, et `food_deficit_kg` comme `mortality_remainder` ne bougent plus
-# avant la vingtaine de ticks. Mesuré sur la carte figée, graine 0 : les cinq
-# champs bougent de 20 à une quarantaine de ticks ; au-delà la dette est
-# remboursée et le champ se rassied.
-#
-# Six ticks feraient donc dire à ce test que la chronique découpe deux champs
-# de trop — et la seule façon de le calmer serait de les retirer, ce qui
-# perdrait la famine le jour où elle revient. On allonge la sonde ; on ne
-# rétrécit pas la chronique.
 TICKS_SONDE = 30
+# La sonde du milieu : la faim de la disette (sim/tests/disette.py) dure du tick 0
+# au tick 13, et à TICKS_SONDE sa dette est remboursée.
+TICKS_PENDANT_LA_FAIM = 10
 
 
 def _monde_avance(ticks: int, seed: int = 0) -> World:
@@ -93,27 +82,40 @@ def test_les_champs_mobiles_sont_mesures_et_pas_declares(monkeypatch):
     d'en faire bouger un — ce test rougit, et personne ne peut le calmer
     sans regarder le moteur (regle 7 : la presence n'est pas la fonction).
 
-    Sous l'appel des villes affamees, la faim ne mord plus en 30 ticks et ces
-    champs ne bougent plus ; la sonde se joue donc sans cet appel.
+    Le monde de 1400 mange a sa faim : la faim se pose par la disette d'une
+    cellule (sim/tests/disette.py). La sonde photographie pendant la faim puis
+    a TICKS_SONDE ; un champ a bouge s'il differe du depart sur l'une des deux.
     """
-    couper_l_appel_des_villes(monkeypatch)
+    poser_la_disette(monkeypatch)
     monde = World.charger(rng_seed=0)
     avant = build_snapshot_document(monde, 0, 0)
     rng = random.Random(0)
+    photos = {}
     for numero in range(TICKS_SONDE):
         tick(monde, rng, numero)
-    apres = build_snapshot_document(monde, 0, TICKS_SONDE)
+        if numero + 1 in (TICKS_PENDANT_LA_FAIM, TICKS_SONDE):
+            photos[numero + 1] = build_snapshot_document(monde, 0, numero + 1)
+    assert set(photos) == {TICKS_PENDANT_LA_FAIM, TICKS_SONDE}
 
-    bouges = {
-        champ
-        for cellule_avant, cellule_apres in zip(avant["cells"], apres["cells"])
-        for champ in cellule_avant
-        if cellule_avant[champ] != cellule_apres[champ]
-    }
-    assert bouges, "aucun champ n'a bouge en six ticks : le monde est mort"
+    def champs_bouges(cellule_avant, cellule_apres):
+        return {champ for champ in cellule_avant if cellule_avant[champ] != cellule_apres[champ]}
+
+    bouges = set()
+    for photo in photos.values():
+        for cellule_avant, cellule_apres in zip(avant["cells"], photo["cells"]):
+            bouges |= champs_bouges(cellule_avant, cellule_apres)
+    assert bouges, "aucun champ n'a bouge : le monde est mort"
     assert bouges == set(CHAMPS_MOBILES), (
         f"le moteur fait bouger {sorted(bouges)}, la chronique decoupe "
         f"{sorted(CHAMPS_MOBILES)}"
+    )
+    ((affamee_avant, affamee),) = [
+        (cellule_avant, cellule_apres)
+        for cellule_avant, cellule_apres in zip(avant["cells"], photos[TICKS_PENDANT_LA_FAIM]["cells"])
+        if cellule_avant["cell_id"] == CELLULE_DE_LA_DISETTE
+    ]
+    assert {"hunger_ticks", "food_deficit_kg"} <= champs_bouges(affamee_avant, affamee), (
+        "la cellule de la disette n'a pas faim pendant la sonde"
     )
 
 
