@@ -1,0 +1,213 @@
+{
+ "taille": 1024,
+ "couches": [
+  {
+   "id": "enduit",
+   "metres": 3.0,
+   "neutre": true,
+   "neige": 0.55,
+   "brouiller": 0.55,
+   "moyenne": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "empreinte": "329d26e9de66610e54ecd034011eb151facd"
+  },
+  {
+   "id": "torchis",
+   "metres": 2.6,
+   "neutre": true,
+   "neige": 0.6,
+   "brouiller": 0.35,
+   "moyenne": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "empreinte": "f5fd28b2ae37a299bf3583d6c793c54a8405"
+  },
+  {
+   "id": "poutre",
+   "metres": 1.1,
+   "neutre": true,
+   "neige": 0.8,
+   "brouiller": 0.0,
+   "moyenne": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "empreinte": "bade2062652696404b51879e79ea80ff1544"
+  },
+  {
+   "id": "planches",
+   "metres": 2.0,
+   "neutre": true,
+   "neige": 0.8,
+   "brouiller": 0.0,
+   "moyenne": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "empreinte": "9407b5eed1c7c149896d237edf471bbcdeb6"
+  },
+  {
+   "id": "rondins",
+   "metres": 1.5,
+   "neutre": true,
+   "neige": 0.8,
+   "brouiller": 0.0,
+   "moyenne": [
+    0.5,
+    0.5,
+    0.4999
+   ],
+   "empreinte": "0dc39432f45877061af6969ac418fd03f161"
+  },
+  {
+   "id": "moellons",
+   "metres": 3.0,
+   "neutre": false,
+   "neige": 0.9,
+   "brouiller": 0.0,
+   "moyenne": [
+    0.5511,
+    0.5158,
+    0.4758
+   ],
+   "empreinte": "4e8d78c8723c0fbd668f2cd236542cb2255c"
+  },
+  {
+   "id": "rempart",
+   "metres": 3.0,
+   "neutre": false,
+   "neige": 0.9,
+   "brouiller": 0.0,
+   "moyenne": [
+    0.5414,
+    0.494,
+    0.3984
+   ],
+   "empreinte": "9049c467ca1853b805fe947070753d090717"
+  },
+  {
+   "id": "pierre_enduite",
+   "metres": 3.0,
+   "neutre": false,
+   "neige": 0.7,
+   "brouiller": 0.0,
+   "moyenne": [
+    0.5725,
+    0.5191,
+    0.4513
+   ],
+   "empreinte": "4c4ec2ca8f1cd03a42f3c8d881536814adaa"
+  },
+  {
+   "id": "pierre_taille",
+   "metres": 2.2,
+   "neutre": true,
+   "neige": 0.9,
+   "brouiller": 0.0,
+   "moyenne": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "empreinte": "16a014ee65f353525b9fceee175aa2abc353"
+  },
+  {
+   "id": "ardoise",
+   "metres": 3.9,
+   "neutre": false,
+   "neige": 0.95,
+   "brouiller": 0.0,
+   "moyenne": [
+    0.4352,
+    0.4268,
+    0.4008
+   ],
+   "empreinte": "cf05d7caca03848ca5e67158cd36a831e700"
+  },
+  {
+   "id": "bardeaux",
+   "metres": 4.3,
+   "neutre": false,
+   "neige": 1.0,
+   "brouiller": 0.0,
+   "moyenne": [
+    0.5648,
+    0.5247,
+    0.4602
+   ],
+   "empreinte": "d32cedb2182859b4e54d327777d57486f8ae"
+  },
+  {
+   "id": "chaume",
+   "metres": 2.4,
+   "neutre": false,
+   "neige": 1.0,
+   "brouiller": 0.0,
+   "moyenne": [
+    0.6145,
+    0.5303,
+    0.4065
+   ],
+   "empreinte": "c99434a3514ae1ab4e1a3035e6fb3cbdf8fe"
+  },
+  {
+   "id": "fer",
+   "metres": 0.5,
+   "neutre": false,
+   "neige": 0.4,
+   "brouiller": 0.0,
+   "moyenne": [
+    0.1938,
+    0.1658,
+    0.1488
+   ],
+   "empreinte": "493a097891b9a953042bee5eaf2bc3e677a1"
+  },
+  {
+   "id": "verre",
+   "metres": 0.48,
+   "neutre": false,
+   "neige": 0.15,
+   "brouiller": 0.0,
+   "moyenne": [
+    0.2183,
+    0.2476,
+    0.2267
+   ],
+   "empreinte": "5bfa5c6e65926788ba4b30361eec685740af"
+  },
+  {
+   "id": "toile",
+   "metres": 0.6,
+   "neutre": true,
+   "neige": 0.8,
+   "brouiller": 0.0,
+   "moyenne": [
+    0.5,
+    0.5,
+    0.5002
+   ],
+   "empreinte": "8f8e51bcec0f88f1c2aa0c66d8eda5443f1e"
+  },
+  {
+   "id": "bois_clair",
+   "metres": 2.0,
+   "neutre": false,
+   "neige": 0.8,
+   "brouiller": 0.0,
+   "moyenne": [
+    0.6479,
+    0.5048,
+    0.3373
+   ],
+   "empreinte": "6c6473650d203a75a34871453378ea873c68"
+  }
+ ]
+}

@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25cd35f60ec0c30458d90710c0b04501, type: 3}
+  m_Name: Reglages
+  m_EditorClassIdentifier: 
+  kit: {fileID: 11400000, guid: c415b3ba69d58e948b10738248faa308, type: 2}
+  sol: {fileID: -1193484705281951969, guid: 1959004a4dfdc96499d7bfdea3fb0244, type: 3}
+  arbres: {fileID: 11400000, guid: 724fe918bcd4d8d4c93bb3b413a67150, type: 2}
+  shaderBati: {fileID: 4800000, guid: 13af67bcdb090594bbb8b93567c6789f, type: 3}
+  shaderSol: {fileID: 4800000, guid: 4bbaa2fe3442b5b45bcc4dfc80a3ab67, type: 3}
+  shaderCiel: {fileID: 4800000, guid: 225d2f9ec42618444a942dfefcab9f7e, type: 3}
+  shaderHauteur: {fileID: 4800000, guid: 7968443452bb0aa46aaa36ce3024b06a, type: 3}
+  shaderOuverture: {fileID: 4800000, guid: eb915a12b3e77224dadbf7beba8e90ea, type: 3}
+  shaderArbre: {fileID: 4800000, guid: 8285acfa31cbde847875d3347b005c28, type: 3}
+  shaderArbreLoin: {fileID: 4800000, guid: 2486555d25fb9684da0c3270b5b4a695, type: 3}
+  shaderHerbe: {fileID: 4800000, guid: 0557a2af8d93b8e4eb25fcf7510490f0, type: 3}
+  cielHiver: {fileID: 2800000, guid: 0a388284910906d47b43302f86cc0247, type: 3}
+  cielAutomne: {fileID: 2800000, guid: d3312b7fd7545e047a60f21e09c2ac3e, type: 3}
+  ciels: {fileID: 4900000, guid: eadc72764efd8b84ea33c8f993e1f0c0, type: 3}
+  pipeline: {fileID: 11400000, guid: c455277edacfd854aa70d44efbc9f680, type: 2}
+  image: {fileID: 11400000, guid: 9d6962ac190cfea469e376f0209f45e3, type: 2}

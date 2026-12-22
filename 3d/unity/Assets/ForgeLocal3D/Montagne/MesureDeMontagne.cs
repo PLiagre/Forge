@@ -1,0 +1,81 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using Forge.Pont;
+using Unity.Profiling;
+using UnityEngine;
+
+namespace Forge.Montagne
+{
+    // Une vue à photographier et à chronométrer : où est l'œil, ce qu'il regarde, la saison.
+    public struct VueDEssai
+    {
+        public string nom; public Vector3 oeil, vers; public float champ; public Saison saison;
+        public VueDEssai(string nom, Saison saison, Vector3 oeil, Vector3 vers, float champ) { this.nom = nom; this.saison = saison; this.oeil = oeil; this.vers = vers; this.champ = champ; }
+    }
+
+    // Une scène qui propose ses vues d'essai ; elle les rend quand elle est prête, nul avant.
+    public interface IVuesDEssai { IReadOnlyList<VueDEssai> Vues(); }
+
+    // La preuve par le jeu construit : lancé avec `-forgeMesureMontagne <dossier>`, il tient tour à tour chaque vue d'essai de sa
+    // scène, compte les images sans synchronisation verticale, photographie ce qu'il montre, écrit `mesure.txt` puis se ferme. Il
+    // photographie sa propre image, jamais l'écran. Sans l'argument, rien n'existe.
+    public sealed class MesureDeMontagne : MonoBehaviour
+    {
+        public const string ARGUMENT = "-forgeMesureMontagne";
+        const float ELAN = 1.5f, DUREE = 4, ATTENTE = 240;
+        string dossier; bool? devant;
+
+        void OnApplicationFocus(bool gagne) => devant = gagne;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void AuLancement()
+        {
+            var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, ARGUMENT);
+            if (i < 0 || i + 1 >= a.Length) return;
+            var o = new GameObject("Mesure de la montagne"); DontDestroyOnLoad(o); o.AddComponent<MesureDeMontagne>().dossier = a[i + 1];
+        }
+
+        IEnumerator Start()
+        {
+            Directory.CreateDirectory(dossier);
+            Application.runInBackground = true;
+            double debut = Time.realtimeSinceStartupAsDouble; IReadOnlyList<VueDEssai> vues = null; VilleDeMontagne ville = null;
+            while (vues == null && Time.realtimeSinceStartupAsDouble - debut < ATTENTE)
+            {
+                yield return null;
+                ville = FindFirstObjectByType<VilleDeMontagne>();
+                foreach (var m in FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None)) if (m is IVuesDEssai v) { vues = v.Vues(); break; }
+            }
+            if (vues == null || vues.Count == 0 || ville == null) { File.WriteAllText(Path.Combine(dossier, "mesure.txt"), "MESURE : aucune vue d'essai après " + ATTENTE + " s\n"); Application.Quit(3); yield break; }
+            var camera = ville.vue; var promeneur = camera.GetComponent<PromeneurDeMontagne>(); if (promeneur != null) promeneur.automatique = true;
+            var texte = new StringBuilder("MESURE DE LA MONTAGNE ; " + Screen.width + " × " + Screen.height + " ; " + SystemInfo.graphicsDeviceName + " ; " + SystemInfo.processorType + "\n");
+            int synchro = QualitySettings.vSyncCount; QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
+            using (var appels = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Draw Calls Count"))
+            using (var passes = ProfilerRecorder.StartNew(ProfilerCategory.Render, "SetPass Calls Count"))
+            using (var triangles = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count"))
+                foreach (var v in vues)
+                {
+                    ville.Ambiance.Appliquer(v.saison);
+                    camera.transform.position = v.oeil; camera.transform.LookAt(v.vers); camera.fieldOfView = v.champ;
+                    var ms = new List<float>(2048); double a = 0, p = 0, t = 0; int n = 0; bool? premier = devant; double depart = Time.realtimeSinceStartupAsDouble;
+                    while (Time.realtimeSinceStartupAsDouble - depart < ELAN + DUREE)
+                    {
+                        yield return null;
+                        if (Time.realtimeSinceStartupAsDouble - depart < ELAN) continue;
+                        ms.Add(Time.unscaledDeltaTime * 1000); if (devant == false) premier = false;
+                        if (appels.Valid && passes.Valid && triangles.Valid) { a += appels.LastValue; p += passes.LastValue; t += triangles.LastValue; n++; }
+                    }
+                    texte.AppendLine(MesureDImages.Ligne(v.nom, false, premier, MesureDImages.Resumer(ms), n > 0 ? a / n : -1, n > 0 ? p / n : -1, n > 0 ? t / n : -1));
+                    ScreenCapture.CaptureScreenshot(Path.Combine(dossier, v.nom + ".png"));
+                    for (int i = 0; i < 3; i++) yield return null;
+                }
+            QualitySettings.vSyncCount = synchro;
+            File.WriteAllText(Path.Combine(dossier, "mesure.txt"), texte.ToString(), new UTF8Encoding(false));
+            Debug.Log("MESURE écrite : " + dossier);
+            Application.Quit();
+        }
+    }
+}

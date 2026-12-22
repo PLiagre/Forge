@@ -1,0 +1,165 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using Forge.Pont;
+using NUnit.Framework;
+using Unity.Mathematics;
+using UnityEditor;
+using UnityEngine;
+
+namespace Forge.Montagne.Tests
+{
+    // La ville de montagne : le kit que Blender écrit et celui que le jeu lit disent la même chose, une maison est toujours la
+    // même et tient au sol, les shaders compilent, et passer d'une saison à l'autre ne saute aucun réglage.
+    public sealed class VilleDeMontagneTests
+    {
+        const string RACINE = "Assets/ForgeLocal3D/Montagne/";
+        static T Lire<T>(string chemin) where T : UnityEngine.Object
+        {
+            var a = AssetDatabase.LoadAssetAtPath<T>(RACINE + chemin);
+            Assert.IsNotNull(a, RACINE + chemin + " : absent ; rejouer FabriqueDeMontagne.Tout");
+            return a;
+        }
+
+        static FicheDeMaison Fiche(uint graine, int niveau, UsageDeMaison usage, int etages, float largeur, bool pignon) => new FicheDeMaison
+        {
+            graine = graine, niveau = niveau, usage = usage, etages = etages, largeur = largeur, profondeur = 9, pignonSurRue = pignon, sol = new float4(-0.2f, -0.9f, 0.4f, -1.6f),
+        };
+
+        [Test]
+        public void Le_kit_du_jeu_est_celui_de_blender()
+        {
+            var kit = Lire<KitDeMontagne>("Reglages/Kit.asset");
+            var fiche = LecteurJson.LireObjet(File.ReadAllText(RACINE + "Modeles/kit.json"));
+            float Cote(string nom) => (float)(double)fiche[nom];
+            Assert.AreEqual(Cote("travee"), KitDeMontagne.TRAVEE, 1e-4f); Assert.AreEqual(Cote("rdc"), KitDeMontagne.RDC, 1e-4f); Assert.AreEqual(Cote("etage"), KitDeMontagne.ETAGE, 1e-4f);
+            Assert.AreEqual(Cote("plancher"), KitDeMontagne.PLANCHER, 1e-4f); Assert.AreEqual(Cote("saillie"), KitDeMontagne.SAILLIE, 1e-4f);
+            var ecrites = ((Dictionary<string, object>)fiche["pieces"]).Keys.OrderBy(n => n, StringComparer.Ordinal).ToArray();
+            Assert.Greater(ecrites.Length, 100, "un kit vide ne prouve rien");
+            CollectionAssert.AreEqual(ecrites, kit.pieces.Select(p => p.nom).ToArray());
+            foreach (var p in kit.pieces)
+            {
+                Assert.IsNotNull(p.maillages[0], p.nom + " : pas de maillage de près");
+                for (int k = 1; k < KitDeMontagne.NIVEAUX; k++)
+                    if (p.maillages[k] != null) Assert.LessOrEqual(p.maillages[k].GetIndexCount(0), p.maillages[k - 1].GetIndexCount(0), p.nom + " : le niveau " + k + " est plus lourd que le précédent");
+            }
+        }
+
+        // Toutes les façons de bâtir : une pièce qui manque au kit fait échouer la composition en la nommant.
+        [Test]
+        public void Chaque_maison_se_compose_avec_les_pieces_du_kit()
+        {
+            using (var kit = new KitCharge(Lire<KitDeMontagne>("Reglages/Kit.asset")))
+            {
+                int maisons = 0;
+                for (int niveau = 1; niveau <= 3; niveau++)
+                    foreach (UsageDeMaison usage in Enum.GetValues(typeof(UsageDeMaison)))
+                        for (int etages = 0; etages <= 2; etages++)
+                            foreach (bool pignon in new[] { true, false })
+                                for (uint g = 1; g <= 12; g++)
+                                {
+                                    var m = CompositionDeMaison.Composer(kit, Fiche(g * 97, niveau, usage, etages, 4.5f + g * 0.4f, pignon));
+                                    Assert.Greater(m.poses.Count, 20); Assert.Greater(m.hauteurDuFaite, m.hauteurDuMur); Assert.Greater(m.conduits.Count, 0, "une maison sans cheminée");
+                                    maisons++;
+                                }
+                Assert.AreEqual(3 * 3 * 3 * 2 * 12, maisons);
+            }
+        }
+
+        [Test]
+        public void Une_maison_est_toujours_la_meme_et_sa_voisine_une_autre()
+        {
+            using (var kit = new KitCharge(Lire<KitDeMontagne>("Reglages/Kit.asset")))
+            {
+                string Dire(MaisonComposee m) => string.Join(";", m.poses.Select(p => p.piece + "@" + p.ou + "/" + p.angle + "/" + p.echelle)) + "|" + string.Join(";", m.teintes.Select(t => t.ToString())) + "|" + m.gauchissement.penche + m.gauchissement.creux;
+                var vues = new HashSet<string>();
+                for (uint g = 1; g <= 60; g++)
+                {
+                    string une = Dire(CompositionDeMaison.Composer(kit, Fiche(g, 2, UsageDeMaison.Logis, 1, 7.5f, true)));
+                    Assert.AreEqual(une, Dire(CompositionDeMaison.Composer(kit, Fiche(g, 2, UsageDeMaison.Logis, 1, 7.5f, true))), "la graine " + g + " donne deux maisons");
+                    Assert.IsTrue(vues.Add(une), "la graine " + g + " répète une maison déjà vue");
+                }
+            }
+        }
+
+        // Rien ne flotte : le socle descend sous le terrain aux quatre coins, même quand la pente se creuse de deux mètres.
+        [Test]
+        public void Une_maison_descend_jusqu_au_terrain_a_chaque_niveau_de_detail()
+        {
+            using (var kit = new KitCharge(Lire<KitDeMontagne>("Reglages/Kit.asset")))
+                for (int niveau = 1; niveau <= 3; niveau++)
+                {
+                    var f = Fiche(31, niveau, UsageDeMaison.Logis, 1, 7.5f, true); var m = CompositionDeMaison.Composer(kit, f); int precedent = int.MaxValue;
+                    for (int k = 0; k < KitDeMontagne.NIVEAUX; k++)
+                    {
+                        var maille = Assemblage.Fondre(kit, m.poses, k, m.teintes, m.gauchissement, f.sol, m.emprise, m.hasard, "essai");
+                        try
+                        {
+                            var v = maille.vertices; Assert.Greater(v.Length, 100);
+                            float2[] coins = { m.emprise.xy, m.emprise.zy, m.emprise.xw, m.emprise.zw };
+                            for (int c = 0; c < 4; c++)
+                            {
+                                float bas = v.Where(p => math.distance(new float2(p.x, p.z), coins[c]) < 0.9f).Select(p => p.y).DefaultIfEmpty(float.MaxValue).Min();
+                                Assert.Less(bas, f.sol[c] - 0.1f, "niveau " + niveau + ", détail " + k + ", coin " + c + " : le socle s'arrête au-dessus du terrain");
+                            }
+                            int triangles = (int)maille.GetIndexCount(0) / 3; Assert.Less(triangles, precedent, "le détail " + k + " n'allège rien"); precedent = triangles;
+                            Assert.Less(maille.bounds.max.y, m.hauteurDuFaite + 2.5f); Assert.IsFalse(v.Any(p => float.IsNaN(p.x + p.y + p.z)));
+                        }
+                        finally { UnityEngine.Object.DestroyImmediate(maille); }
+                    }
+                }
+        }
+
+        static IEnumerable<string> Shaders() => Directory.GetFiles(RACINE + "Shaders", "*.shader").Select(Path.GetFileName).OrderBy(n => n, StringComparer.Ordinal);
+
+        [Test]
+        public void Les_shaders_sont_tous_la() => Assert.GreaterOrEqual(Shaders().Count(), 9);
+
+        [TestCaseSource(nameof(Shaders))]
+        public void Un_shader_compile_dans_toutes_ses_passes(string nom)
+        {
+            var shader = Lire<Shader>("Shaders/" + nom); var materiau = new Material(shader);
+            try
+            {
+                Assert.Greater(materiau.passCount, 0);
+                for (int passe = 0; passe < materiau.passCount; passe++) ShaderUtil.CompilePass(materiau, passe, true);
+                var erreurs = ShaderUtil.GetShaderMessages(shader).Where(m => m.severity == UnityEditor.Rendering.ShaderCompilerMessageSeverity.Error).Select(m => m.message + " (ligne " + m.line + ")").ToArray();
+                Assert.IsTrue(erreurs.Length == 0 && !ShaderUtil.ShaderHasError(shader), nom + " : " + string.Join(" ; ", erreurs));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(materiau); }
+        }
+
+        // Un réglage de saison oublié dans le mélange sauterait d'un jour à l'autre : chacun, à mi-chemin, est à mi-chemin.
+        [Test]
+        public void Le_melange_de_deux_saisons_n_oublie_aucun_reglage()
+        {
+            object a = new Saison(), b = new Saison(); var champs = typeof(Saison).GetFields(BindingFlags.Instance | BindingFlags.Public);
+            Assert.Greater(champs.Length, 20);
+            foreach (var c in champs)
+            {
+                if (c.FieldType == typeof(float)) { c.SetValue(a, 1f); c.SetValue(b, 3f); }
+                else if (c.FieldType == typeof(Color)) { c.SetValue(a, new Color(0, 0, 0, 1)); c.SetValue(b, new Color(1, 1, 1, 1)); }
+                else Assert.Fail(c.Name + " : un type que le mélange ne connaît pas, " + c.FieldType.Name);
+            }
+            object milieu = Saison.Meler((Saison)a, (Saison)b, 0.5f);
+            foreach (var c in champs)
+                if (c.FieldType == typeof(float)) Assert.AreEqual(2f, (float)c.GetValue(milieu), 1e-5f, c.Name); else Assert.AreEqual(0.5f, ((Color)c.GetValue(milieu)).g, 1e-5f, c.Name);
+        }
+
+        // La licence de chaque source est notée : ajouter une matière ou un modèle sans le dire fait échouer.
+        [Test]
+        public void La_notice_nomme_chaque_source()
+        {
+            string depot = Path.GetFullPath("../.."), notice = File.ReadAllText(Path.Combine(depot, "docs/NOTICE.md")), atelier = Path.Combine(depot, "3d/local3d/montagne");
+            var sources = new List<string>();
+            foreach (var tableau in (Dictionary<string, object>)LecteurJson.LireObjet(File.ReadAllText(Path.Combine(atelier, "matieres.json")))["tableaux"])
+                foreach (var couche in ((List<object>)tableau.Value).Cast<Dictionary<string, object>>()) if (couche.TryGetValue("source", out object s)) sources.Add(((string)s).Replace("ambientcg:", ""));
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(atelier, "arbres.py")), "importer\\(\"(\\w+)\"")) sources.Add(m.Groups[1].Value);
+            Assert.Greater(sources.Count, 25);
+            var absentes = sources.Distinct().Where(s => !notice.Contains("`" + s + "`")).ToArray();
+            Assert.IsEmpty(absentes, "sources sans licence notée dans docs/NOTICE.md");
+        }
+    }
+}
