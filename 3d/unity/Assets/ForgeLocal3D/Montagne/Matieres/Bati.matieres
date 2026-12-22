@@ -73,11 +73,11 @@
    "neige": 0.9,
    "brouiller": 0.0,
    "moyenne": [
-    0.5511,
-    0.5158,
-    0.4758
+    0.5502,
+    0.515,
+    0.4749
    ],
-   "empreinte": "4e8d78c8723c0fbd668f2cd236542cb2255c"
+   "empreinte": "dfe4167d213d0fbd668f2cd236542cb2255c"
   },
   {
    "id": "rempart",
@@ -86,11 +86,11 @@
    "neige": 0.9,
    "brouiller": 0.0,
    "moyenne": [
-    0.5414,
-    0.494,
-    0.3984
+    0.5403,
+    0.4929,
+    0.3971
    ],
-   "empreinte": "9049c467ca1853b805fe947070753d090717"
+   "empreinte": "0eae395f0f9453b805fe947070753d090717"
   },
   {
    "id": "pierre_enduite",
@@ -149,7 +149,7 @@
    "metres": 2.4,
    "neutre": false,
    "neige": 1.0,
-   "brouiller": 0.0,
+   "brouiller": -0.5,
    "moyenne": [
     0.6145,
     0.5303,

@@ -21,8 +21,10 @@ que le jeu lit :
 
 ## Dessiner une pièce
 
-`kit.py` décrit chaque pièce, `geometrie.py` les gestes de base (une poutre, une
-pierre, un pan de mur). Une pièce se dessine face à la rue : x va vers la droite,
+`kit.py` décrit les pièces d'une maison, `communs.py` ce qui la complète et les
+bâtiments communs, `forteresse.py` l'enceinte, les tours, la chapelle, le pont et
+les terrasses ; `geometrie.py` porte les gestes de base (une poutre, une pierre,
+un pan de mur). Une pièce se dessine face à la rue : x va vers la droite,
 y vers l'intérieur, z vers le haut. La trame est de 1,5 m ; un rez-de-chaussée
 fait 3 m, un étage 2,7 m. Ces cotes sont écrites dans `kit.json`, et un test
 vérifie que le jeu a les mêmes.
@@ -40,6 +42,15 @@ chaque planche ou pierre, l'usure de l'arête, et la lumière de l'intérieur. S
 seconde coordonnée de texture dit sa matière, par son rang dans `matieres.json`.
 Le jeu fond ainsi toute une maison en un seul maillage et un seul matériau : une
 maison coûte un appel de dessin.
+
+## Voir le kit entier
+
+Une planche montre les mêmes cinq parcelles bâties pauvres, aisées puis riches,
+les bâtiments communs, les clôtures, la forteresse à ses débuts et la citadelle :
+
+```powershell
+Forge.exe -forgeKit
+```
 
 ## Voir la rue étalon
 

@@ -71,11 +71,14 @@ namespace Forge.Montagne
             d.taaSettings.quality = TemporalAAQuality.High; d.taaSettings.contrastAdaptiveSharpening = 0.35f; d.taaSettings.baseBlendFactor = 0.9f;
         }
 
-        public Batiment Elever(FicheDeMaison fiche, Vector3 ou, float lacet, string nom)
+        public Batiment Elever(FicheDeMaison fiche, Vector3 ou, float lacet, string nom) => Elever(CompositionDeMaison.Composer(Kit, fiche), fiche.sol, ou, lacet, nom);
+
+        // Un bâtiment déjà composé : une maison, une tour, une chapelle. `sol` est le terrain aux coins de son emprise, depuis son
+        // origine : les murs s'y salissent au pied.
+        public Batiment Elever(MaisonComposee m, float4 sol, Vector3 ou, float lacet, string nom)
         {
-            var m = CompositionDeMaison.Composer(Kit, fiche);
             var b = new Batiment { maison = m };
-            b.objet = Dresser(nom, racineDesMaisons, ou, lacet, b, k => Assemblage.Fondre(Kit, m.poses, k, m.teintes, m.gauchissement, fiche.sol, m.emprise, m.hasard, nom + " " + k), new[] { 0.32f, 0.085f, 0.006f }, true);
+            b.objet = Dresser(nom, racineDesMaisons, ou, lacet, b, k => Assemblage.Fondre(Kit, m.poses, k, m.teintes, m.gauchissement, sol, m.emprise, m.hasard, nom + " " + k), new[] { 0.32f, 0.085f, 0.006f }, true);
             Batiments.Add(b);
             return b;
         }

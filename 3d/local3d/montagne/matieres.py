@@ -101,6 +101,15 @@ def _neutraliser(c: np.ndarray) -> np.ndarray:
     return np.clip(c / np.maximum(moyenne, 1e-3) * GRIS_MOYEN, 0, 1)
 
 
+def _egaliser(c: np.ndarray, part: float) -> np.ndarray:
+    """Divise l'image par sa clarté locale, à la taille d'une pierre : le grain et les joints restent, une pierre trop
+    claire rentre dans le rang."""
+    n = c.shape[0]
+    clarte = Image.fromarray((np.pad(c.mean(-1), 96, mode="wrap") * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(n / 34))
+    clarte = np.asarray(clarte, np.float32)[96:-96, 96:-96, None] / 255
+    return np.clip(c * (float(clarte.mean()) / np.maximum(clarte, 0.05)) ** part, 0, 1)
+
+
 def _etaler(h: np.ndarray) -> np.ndarray:
     bas, haut = np.percentile(h, (1, 99))
     return np.clip((h - bas) / max(haut - bas, 1e-3), 0, 1)
@@ -192,6 +201,8 @@ def composer(couche: dict, taille: int):
     if couche.get("raccorder"):
         cartes = [_raccorder(a) for a in cartes]
     c, n, s, h = (_tailler(a, taille) for a in cartes)
+    if couche.get("egaliser"):
+        c = _egaliser(c, couche["egaliser"])
     if couche.get("neutre"):
         c = _neutraliser(c)
     h = _etaler(h)

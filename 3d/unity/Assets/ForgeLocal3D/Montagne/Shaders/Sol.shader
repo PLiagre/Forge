@@ -136,6 +136,7 @@ Shader "Forge/Montagne/Sol"
                     paves.couleur.rgb = lerp(paves.couleur.rgb, terre.couleur.rgb, saturate(0.75 - paves.couleur.a * 1.5) * (0.4 + 0.5 * humide));
                     Meler(c, paves, s.pave);
                 }
+                half paroi = 0; half3 nRoche = nSol;
                 half roche = smoothstep(0.80, 0.66, nGrand.y + (moyen.g - 0.5) * 0.12);
                 [branch] if (roche > 0.01)
                 {
@@ -145,12 +146,15 @@ Shader "Forge/Montagne/Sol"
                     r.couleur.rgb *= detail.couleur.rgb * 0.9;
                     r.relief = lerp(r.relief, detail.relief, 0.5);
                     Meler(c, r, roche);
+                    paroi = roche;
+                    half2 rn = (r.relief.xy * 2 - 1) * 1.6;
+                    nRoche = normalize(nSol + (abs(nGrand.x) > abs(nGrand.z) ? half3(0, rn.y, rn.x) : half3(rn.x, rn.y, 0)));
                 }
 
                 Matiere m = (Matiere)0;
                 m.couleur = c.couleur.rgb * lerp(0.95, 1.4, large.r * 0.6 + moyen.r * 0.4) * lerp(0.72, 1.22, c.couleur.a);
                 half2 xy = (c.relief.xy * 2 - 1) * 1.15;
-                m.normale = normalize(half3(nSol.x + xy.x, nSol.y, nSol.z + xy.y));
+                m.normale = normalize(lerp(half3(nSol.x + xy.x, nSol.y, nSol.z + xy.y), nRoche, paroi));
                 m.rugosite = 0.45 + 0.55 * c.relief.z;
                 m.occlusion = c.relief.w;
                 // L'eau reste dans les ornières et les creux.
@@ -160,9 +164,9 @@ Shader "Forge/Montagne/Sol"
                 m.normale = normalize(lerp(m.normale, half3(0, 1, 0), smoothstep(0.35, 0.75, flaque) * 0.92));
 
                 // La neige : elle couvre d'autant plus qu'elle est épaisse ; mince, elle laisse passer mottes et cailloux.
-                half retenue = smoothstep(0.55, 0.8, nGrand.y + (moyen.g - 0.5) * 0.25);
+                half retenue = smoothstep(0.52, 0.86, nGrand.y + (large.g - 0.5) * 0.18 + roche * ((c.couleur.a - 0.5) * 0.5 + m.normale.y - nGrand.y));
                 half couvre = s.neige * retenue;
-                couvre = smoothstep(0.10, 0.42, couvre * 1.35 - c.couleur.a * 0.34 * (1 - couvre) + (moyen.b - 0.5) * 0.16);
+                couvre = smoothstep(0.10, 0.42, couvre * 1.35 - c.couleur.a * 0.34 * (1 - couvre) * (1 - roche) + (moyen.b - 0.5) * 0.16 * (1 - roche));
                 [branch] if (couvre > 0.003)
                 {
                     Couche n = Lire(NEIGE, p, dx, dy);
