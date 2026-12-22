@@ -402,21 +402,34 @@ def test_metiers_lus_a_l_amorcage(monkeypatch):
     print("ticks_comparés=30, réamorçage_pendant_tick_vu=1")
 
 
+# Deux villes de mineurs dont le bourg a juste assez de paysans pour ses champs : la disette y fait
+# mourir et partir des habitants, et à la récolte qui revient les mineurs ne labourent pas.
+VILLES_DE_MINEURS_AUX_BRAS_JUSTES = (10191, 10262)
+JOURS_DE_DISETTE = 6
+
+
 def test_metiers_lus_a_l_amorcage_bras_calibres(monkeypatch):
     from sim import engine, foyers, lieux, world
-    from sim.model import ecrire_habitants_par_metier
-    # Au premier mois, les métiers pèsent sur la récolte par la faim qu'ils font
-    # venir au bourg : le décor d'avant la soudure (sim/tests/amorcage_d_avant.py),
-    # posé avant l'interdit de réamorcer.
-    from sim.tests.amorcage_d_avant import amorcer_comme_avant_la_soudure
-    amorcer_comme_avant_la_soudure(monkeypatch)
+    from sim.model import ecrire_habitants_par_metier, lire_habitants_par_metier
+    from sim.tests.disette import poser_la_disette
+    # Le monde de 1400 mange à sa faim : les métiers pèsent sur la récolte du premier mois par une
+    # disette courte (sim/tests/disette.py).
+    poser_la_disette(monkeypatch, VILLES_DE_MINEURS_AUX_BRAS_JUSTES, jours=JOURS_DE_DISETTE)
 
-    monde, paysan = World.charger(0), World.charger(0)
-    for cellule in paysan.cells.values():
-        ecrire_habitants_par_metier(cellule, {_constantes.METIER_PAYSANS: cellule.population}
-                                   if cellule.population else {})
-    assert monde.cells and monde.cells.keys() == paysan.cells.keys()
-    assert all(a.lieux == paysan.cells[cid].lieux for cid, a in monde.cells.items())
+    def charger_les_deux():
+        """Le monde et son jumeau tout paysan, chargés avant l'interdit de réamorcer."""
+        monde, paysan = World.charger(0), World.charger(0)
+        for cellule in paysan.cells.values():
+            ecrire_habitants_par_metier(cellule, {_constantes.METIER_PAYSANS: cellule.population}
+                                       if cellule.population else {})
+        assert monde.cells and monde.cells.keys() == paysan.cells.keys()
+        assert all(a.lieux == paysan.cells[cid].lieux for cid, a in monde.cells.items())
+        return monde, paysan
+
+    monde, paysan = charger_les_deux()
+    sourds = charger_les_deux()
+    assert all(lire_habitants_par_metier(monde.cells[cid]).get(_constantes.METIER_MINEURS, 0) > 0
+               for cid in VILLES_DE_MINEURS_AUX_BRAS_JUSTES), "une ville de la disette n'a aucun mineur"
 
     def interdit(*args):
         pytest.fail("réamorçage des lieux pendant un tick")
@@ -440,22 +453,39 @@ def test_metiers_lus_a_l_amorcage_bras_calibres(monkeypatch):
         assert releve == attendus
         assert any(f < 1 for f in releve)
 
+    def jouer(mondes):
+        aleas = [random.Random(0), random.Random(0)]
+        for numero in range(30):
+            for m, rng in zip(mondes, aleas):
+                engine.tick(m, rng, numero_tick=numero)
+                assert _controle_conservation(m) == len(m.cells)
+
+    def controler_le_poids(monde, paysan):
+        ecarts = {cid: cellule.food_stock_kg - paysan.cells[cid].food_stock_kg
+                  for cid, cellule in monde.cells.items()
+                  if cellule.food_stock_kg != paysan.cells[cid].food_stock_kg}
+        a_la_constante = f"à {_constantes.BRAS_AUX_CHAMPS_PAR_KM2} bras par km²"
+        assert ecarts, f"les métiers doivent peser sur la récolte {a_la_constante}"
+        assert max(map(abs, ecarts.values())) >= 1, (
+            f"les métiers doivent peser sur la récolte {a_la_constante}, au-delà d'un arrondi"
+        )
+        return ecarts
+
     monkeypatch.setattr(foyers, "facteur_bras", observer)
-    aleas = [random.Random(0), random.Random(0)]
-    for numero in range(30):
-        for m, rng in zip((monde, paysan), aleas):
-            engine.tick(m, rng, numero_tick=numero)
-            assert _controle_conservation(m) == len(m.cells)
+    jouer((monde, paysan))
     controler(facteurs)
     with pytest.raises(AssertionError, match="relevé de bras vide"):
         controler([])
     with pytest.raises(AssertionError):
         controler([1.0] * len(facteurs))
-    differences = [cid for cid, cellule in monde.cells.items()
-                   if cellule.food_stock_kg != paysan.cells[cid].food_stock_kg]
-    assert differences, "les métiers doivent peser sur la récolte à 6,2"
+    ecarts = controler_le_poids(monde, paysan)
     print(f"ticks sans réamorçage=30, facteurs contrôlés={len(facteurs)}, "
-          f"cellules aux stocks différents={len(differences)}")
+          f"écarts de stock en kg={ecarts}")
+    # Contre-épreuve : des bras qui ignorent les métiers ne creusent aucun écart, et le même contrôle rougit.
+    monkeypatch.setattr(foyers, "facteur_bras", lambda metiers, km2: 1.0)
+    jouer(sourds)
+    with pytest.raises(AssertionError, match="les métiers doivent peser"):
+        controler_le_poids(*sourds)
 
 
 def test_amorcage_documente():
