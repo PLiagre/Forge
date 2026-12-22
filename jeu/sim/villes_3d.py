@@ -59,7 +59,7 @@ def _valider_raison(modele, cle=_CLE_RAISON) -> str:
 
 
 def charger_villes_3d(path=None) -> VillesEn3D:
-    """Lit la donnée, la valide entièrement et rend les villes triées par maison.
+    """Lit la donnée, la valide entièrement et rend les villes dans l'ordre déclaré : celui des départs conseillés.
 
     Le moteur ne vérifie pas que les scènes existent : il tourne sans le dossier 3d/.
     """
@@ -85,11 +85,17 @@ def charger_villes_3d(path=None) -> VillesEn3D:
 
     raison = _valider_raison(document.get(_CLE_RAISON))
     designee = _valider_raison(document.get(_CLE_RAISON_DESIGNEE), _CLE_RAISON_DESIGNEE)
-    return VillesEn3D(tuple(sorted(villes, key=lambda v: v.maison)), raison, designee)
+    return VillesEn3D(tuple(villes), raison, designee)
+
+
+def sieges_batis(villes: VillesEn3D, sieges: dict) -> str:
+    """Les sièges bâtis, en phrase et dans l'ordre déclaré : « Chambéry et Biskra ». `sieges` : le siège de chaque maison."""
+    noms = [sieges[v.maison] for v in villes.capitales if v.maison in sieges]
+    return " et ".join([", ".join(noms[:-1]), noms[-1]] if len(noms) > 1 else noms)
 
 
 def raison_sans_ville(villes: VillesEn3D, siege: str, baties: str, designe: bool = False) -> str:
-    """Dit pourquoi la capitale de `siege` n'a pas de ville en 3D ; `baties` nomme les sièges bâtis. Un siège
+    """Dit pourquoi la capitale de `siege` n'a pas de ville en 3D ; `baties` nomme les sièges bâtis (`sieges_batis`). Un siège
     `designe` (« la campagne de … ») prend le modèle qui ne l'appelle pas ville."""
     modele = villes.raison_sans_ville_designee if designe else villes.raison_sans_ville
     return modele.format(**{_CLE_SIEGE: siege, _CLE_BATIES: baties})

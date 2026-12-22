@@ -91,9 +91,10 @@ simulé**, et qui tourne sans le joueur :
 ## Le joueur : un pays et sa dynastie
 
 - **Le départ.** N'importe quel pays réel de 1400 qui tient de la terre, du
-  royaume au petit seigneur, choisi sur la carte. Les six terres de départ
-  restent les départs conseillés, petits, pour vivre l'ascension depuis le
-  bas. Les républiques et l'Église restent jouées par l'IA.
+  royaume au petit seigneur, choisi sur la carte. La Savoie est le premier
+  départ conseillé : sa capitale, Chambéry, se bâtit à la main. Les six terres
+  de départ la suivent, petites, pour vivre l'ascension depuis le bas. Les
+  républiques et l'Église restent jouées par l'IA.
 - **Faire évoluer le pays.** Le joueur gouverne depuis la carte : il fixe ce
   qu'il prend, ouvre ses greniers, bâtit dans ses provinces, lève et mène ses
   armées, s'allie, marie, déclare la guerre et fait la paix, frappe monnaie,

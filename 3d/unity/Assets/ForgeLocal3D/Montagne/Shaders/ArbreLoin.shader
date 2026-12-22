@@ -28,9 +28,12 @@ Shader "Forge/Montagne/Arbre lointain"
             float2 uv : TEXCOORD1;
             nointerpolation float4 arbre : TEXCOORD2;  // hasard, essence, fondu, rangée nue plus bas (0 sans)
             nointerpolation float2 tour : TEXCOORD3;
+            half jour : TEXCOORD4; // la lumière qui reste à cette hauteur
+            float retrait : TEXCOORD5; // de combien ce point est derrière la carte qui porte l'ombre de son arbre
         };
 
-        Passage Dresser(uint sommet : SV_VertexID, uint rang : SV_InstanceID)
+        // Tourné vers la caméra ; pour son ombre, vers le soleil.
+        Passage Vers(uint sommet, uint rang, bool ombre, float3 soleil)
         {
             Passage o = (Passage)0;
             ArbrePlante a = _Arbres[(uint)_Premier + rang];
@@ -39,6 +42,7 @@ Shader "Forge/Montagne/Arbre lointain"
             float loin = length(vers); vers /= max(loin, 0.01);
             float fondu = saturate((loin - _Loin.x * (0.6 + 0.4 * a.taille)) / max(1, _Loin.y - _Loin.x));
             if (fondu <= 0) { o.clip = float4(2, 2, 2, 1); return o; }
+            if (ombre) vers = soleil;
             // Face à la caméra, debout : son haut reste dans le plan de la verticale.
             float3 droite = normalize(float3(vers.z, 0, -vers.x) + float3(1e-5, 0, 0)), haut = cross(vers, droite);
             float2 coin = float2(sommet == 1 || sommet == 2 || sommet == 4 ? 1 : -1, sommet == 2 || sommet == 4 || sommet == 5 ? 1 : -1);
@@ -47,11 +51,14 @@ Shader "Forge/Montagne/Arbre lointain"
             float3 local = Tourner(vers, float2(a.tour.x, -a.tour.y));
             float colonne = fmod(floor(atan2(local.x, local.z) / TWO_PI * 8 + 8.5), 8) + (vers.y > 0.42 ? 8 : 0);
             o.uv = (float2(colonne, forme.z) + coin * 0.5 + 0.5) * _ClichesCadre.xy;
-            o.arbre = float4(a.hasard, essence, fondu >= 1 ? 2 : fondu, _EssenceRoux[essence].a > 0.5 ? _ClichesCadre.y : 0);
-            o.tour = a.tour;
+            o.jour = JourDuBois(coin.y * 0.5 + 0.5, Serre(a));
+            o.arbre = float4(Hasard(a), essence, fondu >= 1 ? 2 : fondu, _EssenceRoux[essence].a > 0.5 ? _ClichesCadre.y : 0);
+            o.tour = a.tour; o.retrait = dot(milieu - o.monde, _MainLightPosition.xyz);
             o.clip = TransformWorldToHClip(o.monde);
             return o;
         }
+
+        Passage Dresser(uint sommet : SV_VertexID, uint rang : SV_InstanceID) { return Vers(sommet, rang, false, 0); }
 
         // Le cliché, feuillu ou nu selon la place : un arbre se dégarnit par plaques.
         half4 Lire(Passage i, out half4 normale)
@@ -84,11 +91,32 @@ Shader "Forge/Montagne/Arbre lointain"
                 clip(c.a - 0.4);
                 half3 n = normalize(Tourner(g.xyz * 2 - 1, i.tour));
                 half3 couleur = Saisonner(c.rgb, i.arbre.x, (uint)i.arbre.y, 0.5);
-                Blanchir(couleur, n, i.monde, i.arbre.x, g.a, 1);
-                float4 s = TransformWorldToShadowCoord(i.monde);
+                Blanchir(couleur, n, i.monde, i.arbre.x, g.a * i.jour, i.jour);
+                // L'ombre se lit devant sa propre carte : plus loin, elle le couperait en deux.
+                float4 s = TransformWorldToShadowCoord(i.monde + _MainLightPosition.xyz * (max(0, i.retrait) + 0.8));
                 half ombre = lerp(MainLightRealtimeShadow(s), 1, GetMainLightShadowFade(i.monde));
-                return half4(EclairerFeuillage(couleur, n, i.monde, g.a, ombre), 1);
+                return half4(EclairerFeuillage(couleur * lerp(0.4, 1, i.jour), n, i.monde, g.a * i.jour, ombre), 1);
             }
+            ENDHLSL
+        }
+
+        Pass
+        {
+            Name "ShadowCaster"
+            Tags { "LightMode" = "ShadowCaster" }
+            ColorMask 0
+            HLSLPROGRAM
+            #pragma vertex SommetOmbre
+            #pragma fragment Rien
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
+            float3 _LightDirection;
+            Passage SommetOmbre(uint sommet : SV_VertexID, uint rang : SV_InstanceID)
+            {
+                Passage o = Vers(sommet, rang, true, _LightDirection);
+                if (o.arbre.z > 0) o.clip = ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(o.monde, _LightDirection, _LightDirection)));
+                return o;
+            }
+            half4 Rien(Passage i) : SV_Target { half4 g; clip(Lire(i, g).a - 0.4); return 0; }
             ENDHLSL
         }
 

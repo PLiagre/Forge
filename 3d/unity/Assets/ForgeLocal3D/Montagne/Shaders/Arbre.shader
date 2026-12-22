@@ -37,25 +37,27 @@ Shader "Forge/Montagne/Arbre"
             half4 etat : TEXCOORD2;
             float4 uv : TEXCOORD3;                     // rameau, puis de combien descendre pour le rameau nu, hauteur
             nointerpolation float3 arbre : TEXCOORD4;  // hasard, essence, fondu
+            half jour : TEXCOORD5;                     // la lumière que le bois laisse à cette hauteur
         };
 
         Passage Planter(Entree e)
         {
             Passage o;
             ArbrePlante a = _Arbres[(uint)_Premier + e.rang];
-            float3 p = Balancer(e.position, e.etat.b, a.hasard) * a.taille;
+            float3 p = Balancer(e.position, e.etat.b, Hasard(a)) * a.taille;
             o.monde = a.ou + Tourner(p, a.tour);
             o.normale = Tourner(e.normale, a.tour);
             o.etat = e.etat;
             o.uv = float4(e.uv, e.nu.x * 0.25, e.position.y);
             float essence = floor(a.marque);
-            o.arbre = float3(a.hasard, essence, (a.marque - essence) * 4 - 1);
+            o.arbre = float3(Hasard(a), essence, (a.marque - essence) * 4 - 1);
+            o.jour = JourDuBois(saturate(e.position.y / max(1, _EssenceForme[(uint)essence].x * 2)), Serre(a));
             o.clip = TransformWorldToHClip(o.monde);
             return o;
         }
 
         // La couleur et la découpe d'un point : une feuille tient ou tombe selon le hasard de sa carte et de sa place.
-        half4 Rameau(Passage i, out float2 uv)
+        half4 Rameau(Passage i, out float2 uv, out half seuil)
         {
             uv = i.uv.xy;
             float2 bloc = floor(uv * 512) / 512;
@@ -63,9 +65,11 @@ Shader "Forge/Montagne/Arbre"
             if (i.etat.a > 0.25 && i.etat.a < 0.75 && chute * 0.7 + i.etat.g * 0.3 >= _MontArbres.x * lerp(0.85, 1.15, i.arbre.x)) uv.y -= i.uv.z;
             half4 c = SAMPLE_TEXTURE2D(_Planche, sampler_Planche, uv);
             if (i.etat.a < 0.1) c.a = 1;
-            // Une réduction moyenne la découpe : on la resserre pour que le feuillage ne fonde pas au loin.
             float niveau = max(0, 0.5 * log2(max(dot(ddx(i.uv.xy), ddx(i.uv.xy)), dot(ddy(i.uv.xy), ddy(i.uv.xy))) * _Planche_TexelSize.z * _Planche_TexelSize.z));
-            c.a *= 1 + niveau * 0.32;
+            seuil = Seuil(i.clip, niveau, 0.42);
+            c.a *= 1 + niveau * 0.16;
+            // Une carte lointaine garde le grain de ses feuilles.
+            c.rgb *= lerp(1, 0.62 + 0.76 * Bruit(i.monde.xz + i.monde.y * float2(0.7, -0.5), 3.4).a, saturate(niveau * 0.6 - 0.2));
             return c;
         }
         ENDHLSL
@@ -82,17 +86,17 @@ Shader "Forge/Montagne/Arbre"
             half4 Pixel(Passage i, bool devant : SV_IsFrontFace) : SV_Target
             {
                 Tamiser(i.clip, i.arbre.z);
-                float2 uv; half4 c = Rameau(i, uv);
-                clip(c.a - 0.42);
+                float2 uv; half seuil; half4 c = Rameau(i, uv, seuil);
+                clip(c.a - seuil);
                 half3 n = normalize(i.normale);
                 half2 r = SAMPLE_TEXTURE2D(_Relief, sampler_Planche, uv).xy;
                 n = NormaleDeTexture(r, n, i.monde, i.uv.xy, i.etat.a < 0.1 ? 1.0 : 0.65);
                 half3 couleur = Saisonner(c.rgb, i.arbre.x, (uint)i.arbre.y, i.etat.g) * lerp(0.85, 1.15, i.etat.g);
                 // Sur le bois, la neige suit la branche et non le dessin de son écorce.
                 bool bois = i.etat.a < 0.1;
-                Blanchir(couleur, bois ? normalize(i.normale) - half3(0, 0.25, 0) : n, i.monde, i.arbre.x, i.etat.r, bois ? 0.25 : 1);
+                Blanchir(couleur, bois ? normalize(i.normale) - half3(0, 0.25, 0) : n, i.monde, i.arbre.x, i.etat.r * i.jour, (bois ? 0.25 : 1) * i.jour);
                 half ombre = MainLightRealtimeShadow(TransformWorldToShadowCoord(i.monde));
-                return half4(EclairerFeuillage(couleur, n, i.monde, i.etat.r, ombre), 1);
+                return half4(EclairerFeuillage(couleur * lerp(0.4, 1, i.jour), n, i.monde, i.etat.r * i.jour, ombre), 1);
             }
             ENDHLSL
         }
@@ -113,7 +117,7 @@ Shader "Forge/Montagne/Arbre"
                 o.clip = ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(o.monde, o.normale * 0.2, _LightDirection)));
                 return o;
             }
-            half4 Rien(Passage i) : SV_Target { float2 uv; clip(Rameau(i, uv).a - 0.42); return 0; }
+            half4 Rien(Passage i) : SV_Target { float2 uv; half seuil; half a = Rameau(i, uv, seuil).a; clip(a - 0.42); return 0; }
             ENDHLSL
         }
 
@@ -125,7 +129,7 @@ Shader "Forge/Montagne/Arbre"
             HLSLPROGRAM
             #pragma vertex Planter
             #pragma fragment Profondeur
-            half Profondeur(Passage i) : SV_Target { Tamiser(i.clip, i.arbre.z); float2 uv; clip(Rameau(i, uv).a - 0.42); return i.clip.z; }
+            half Profondeur(Passage i) : SV_Target { Tamiser(i.clip, i.arbre.z); float2 uv; half seuil; half a = Rameau(i, uv, seuil).a; clip(a - seuil); return i.clip.z; }
             ENDHLSL
         }
 
@@ -136,7 +140,7 @@ Shader "Forge/Montagne/Arbre"
             HLSLPROGRAM
             #pragma vertex Planter
             #pragma fragment Normale
-            half4 Normale(Passage i) : SV_Target { Tamiser(i.clip, i.arbre.z); float2 uv; clip(Rameau(i, uv).a - 0.42); return half4(normalize(i.normale), 0); }
+            half4 Normale(Passage i) : SV_Target { Tamiser(i.clip, i.arbre.z); float2 uv; half seuil; half a = Rameau(i, uv, seuil).a; clip(a - seuil); return half4(normalize(i.normale), 0); }
             ENDHLSL
         }
 

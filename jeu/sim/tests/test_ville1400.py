@@ -17,6 +17,7 @@ from sim.engine import tick
 from sim.foyers import ranger_en_foyers
 from sim.model import Cell
 from sim.plan import aire_du_contour
+from sim.site1400 import site_de
 from sim.ville1400 import (
     BaseAbsente,
     base_d_une_population,
@@ -276,9 +277,11 @@ def campagne():
     empreinte = json.dumps(monde.to_dict(), sort_keys=True)
     bases = {}
     octets = {}
+    # Les règles de la ville abstraite valent pour les cellules sans site ; une ville dessinée a les siennes (test_site1400).
     for cell_id in monde.cells:
         base = base_de_cellule(monde, cell_id)
-        bases[cell_id] = base
+        if site_de(cell_id) is None:
+            bases[cell_id] = base
         octets[cell_id] = json.dumps(base, sort_keys=True)
     empreinte_apres = json.dumps(monde.to_dict(), sort_keys=True)
     alea = random.Random(0)
@@ -316,6 +319,8 @@ def test_meme_ville_apres_un_an(campagne):
     for cell_id, cellule in monde.cells.items():
         population = _population_du_bourg(cellule)
         if ranger_en_foyers(population).nombre == ranger_en_foyers(campagne.populations[cell_id]).nombre:
+            continue
+        if cell_id not in campagne.bases:
             continue
         changements += 1
         relue = base_d_une_population(population, _directions_de_base(campagne.bases[cell_id]))
@@ -701,9 +706,11 @@ def _lisible_par_le_pont(base, cell_id):
 
 
 def test_pont_bases_lisibles(campagne):
-    assert len(campagne.bases) == len(campagne.monde.cells) > 0 and any(b["maisons"] for b in campagne.bases.values()), "échantillon vide"
-    for cell_id, base in campagne.bases.items():
-        _lisible_par_le_pont(json.loads(json.dumps(base)), cell_id)
+    # Toutes les villes passent par le même contrat, abstraites ou dessinées.
+    bases = {cell_id: json.loads(octets) for cell_id, octets in campagne.octets.items()}
+    assert len(bases) == len(campagne.monde.cells) > len(campagne.bases) and any(b["maisons"] for b in bases.values()), "échantillon vide"
+    for cell_id, base in bases.items():
+        _lisible_par_le_pont(base, cell_id)
     for liste, cle, valeur in (("rues", "largeur_m", 0), ("maisons", "foyers", 0), ("maisons", "foyers", 2**53), ("rues", None, {}), ("maisons", None, {})):
         alt = copy.deepcopy(campagne.bases[10103])
         (alt[liste][0] if cle else alt)[cle or liste] = valeur

@@ -259,6 +259,13 @@ namespace Forge.Interface.Tests
             await accueil.Lancer(); Assert.That(choix, Is.Empty); Assert.That(lectures, Is.Empty, "aucun habitant lu pour un pays sans fiche");
         }
 
+        [Test] public async Task Une_capitale_batie_est_conseillee_a_sa_place_servie_meme_sans_etre_une_seigneurie()
+        {
+            var savoie = Fiche("grande-12", "Savoie", "grande maison", "puissance-12", "Comté de Savoie", "Chambéry", 10433, new VilleJouable(true, "3d/unity/Assets/ForgeLocal3D/Montagne/Scenes/Forge_Montagne_Ville.unity", null));
+            Rebatir(() => Terres, Habitants, savoie, Zab, Bar, Valois); await Lu();
+            Assert.That(accueil.Conseilles().Select(f => f.Id), Is.EqualTo(new[] { "grande-12", Zab.Id, Bar.Id }), "la Savoie bâtie d'abord ; les Valois, sans ville, restent hors de la liste");
+        }
+
         [Test] public async Task Les_departs_conseilles_sont_les_seigneuries_servies_nommees_par_leur_pays()
         {
             Assert.That(accueil.Conseilles(), Is.Empty, "rien de conseillé avant la lecture");

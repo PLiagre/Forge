@@ -24,7 +24,7 @@ namespace Forge.Montagne
     public sealed class Foret : MonoBehaviour
     {
         const int AZIMUTS = 8, HAUTEURS = 2, CASE = 128;   // la grille des clichés : colonnes, et côté d'une case en pixels
-        const float CARREAU = 96;                          // le côté d'un carreau d'arbres, en mètres
+        const float CARREAU = 96, PROCHE = 1056;           // le côté d'un carreau d'arbres, en mètres ; quatre fois plus grand au-delà de `PROCHE`
         const float PRES = 85, FONDU = 5;                  // jusqu'où un arbre garde son maillage le plus fin
         static readonly Vector2 LOIN = new Vector2(118, 130); // où le cliché paraît, où il est entier
         const float OMBRE = 150;                           // les arbres plus loin ne portent pas d'ombre
@@ -33,7 +33,7 @@ namespace Forge.Montagne
         static readonly int ARBRES = Shader.PropertyToID("_Arbres"), PREMIER = Shader.PropertyToID("_Premier");
 
         [StructLayout(LayoutKind.Sequential)]
-        struct ArbrePlante { public float3 ou; public float taille; public float2 tour; public float hasard, marque; }
+        struct ArbrePlante { public float3 ou; public float taille; public float2 tour; public float hasard, marque; } // `hasard` : son tirage, de 0 à 1, plus huit fois la densité du bois autour de lui
         struct Carreau { public int debut, nombre; public float3 bas, haut; }
 
         struct Teinte { public Color32 roux, or; public bool tombe; }
@@ -123,7 +123,11 @@ namespace Forge.Montagne
         {
             Arracher();
             if (plants.Count == 0) return;
-            long Cle(Plant p) => ((long)math.floor(p.ou.z / CARREAU) << 32) + (int)math.floor(p.ou.x / CARREAU);
+            long Cle(Plant p)
+            {
+                bool loin = math.cmax(math.abs(p.ou.xz)) > PROCHE; float c = loin ? CARREAU * 4 : CARREAU;
+                return ((loin ? 1L : 0L) << 62) + ((long)(math.floor(p.ou.z / c) + 100000) << 24) + (int)(math.floor(p.ou.x / c) + 100000);
+            }
             var ordre = new List<Plant>(plants); ordre.Sort((a, b) => { int c = Cle(a).CompareTo(Cle(b)); return c != 0 ? c : a.ou.x != b.ou.x ? a.ou.x.CompareTo(b.ou.x) : a.ou.z.CompareTo(b.ou.z); });
             tous = new NativeArray<ArbrePlante>(ordre.Count, Allocator.Persistent);
             long cle = 0; var c0 = new Carreau();
@@ -137,9 +141,30 @@ namespace Forge.Montagne
                 tous[i] = new ArbrePlante { ou = p.ou, taille = p.taille, tour = new float2(math.cos(p.lacet), math.sin(p.lacet)), hasard = p.hasard, marque = p.essence };
             }
             carreaux.Add(c0);
+            new Serrer { arbres = tous }.Run();
             tampon = new GraphicsBuffer(GraphicsBuffer.Target.Structured, tous.Length, 32); tampon.SetData(tous);
             tries = new NativeList<ArbrePlante>(4096, Allocator.Persistent); candidats = new NativeList<int>(64, Allocator.Persistent);
             comptes = new NativeArray<int>(modeles.essences.Length * 3 + 1, Allocator.Persistent);
+        }
+
+        // Combien de voisins chaque arbre a dans un rayon de quatorze mètres : un arbre de plein bois ne reçoit la lumière que d'en
+        // haut, un arbre seul de partout.
+        [BurstCompile]
+        struct Serrer : IJob
+        {
+            public NativeArray<ArbrePlante> arbres;
+            public void Execute()
+            {
+                const float C = 14; var cases = new NativeParallelMultiHashMap<int2, int>(arbres.Length, Allocator.Temp);
+                for (int i = 0; i < arbres.Length; i++) cases.Add((int2)math.floor(arbres[i].ou.xz / C), i);
+                for (int i = 0; i < arbres.Length; i++)
+                {
+                    var a = arbres[i]; int2 c = (int2)math.floor(a.ou.xz / C); int n = -1;
+                    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) if (cases.TryGetFirstValue(c + new int2(x, y), out int k, out var suite)) do { if (math.distancesq(arbres[k].ou.xz, a.ou.xz) < C * C) n++; } while (cases.TryGetNextValue(out k, ref suite));
+                    a.hasard = math.min(math.frac(a.hasard), 0.999f) + math.floor(math.saturate(n / 9f) * 7.99f); arbres[i] = a;
+                }
+                cases.Dispose();
+            }
         }
 
         void Arracher()
@@ -159,15 +184,17 @@ namespace Forge.Montagne
             if (!isActiveAndEnabled || !tous.IsCreated || camera.cameraType == CameraType.Preview || camera.cameraType == CameraType.Reflection) return;
             GeometryUtility.CalculateFrustumPlanes(camera, plans);
             float3 oeil = camera.transform.position; candidats.Clear();
-            float portee = LOIN.y * 1.25f;
+            float portee = LOIN.y * 1.25f, portee2 = GraphicsSettings.currentRenderPipeline is UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset u ? u.shadowDistance : 0;
             for (int i = 0; i < carreaux.Count; i++)
             {
                 var c = carreaux[i]; var boite = new Bounds(); boite.SetMinMax(c.bas, c.haut);
                 float ecart = math.distance(oeil, math.clamp(oeil, c.bas, c.haut));
                 if (ecart < portee) candidats.Add(i);
+                // Un arbre hors de l'image y porte encore son ombre : son carreau se garde s'il est à portée du soleil.
+                bool ombre = ecart < portee2; if (ombre) boite.Expand(24);
                 if (!GeometryUtility.TestPlanesAABB(plans, boite) || math.distance(oeil, math.select(c.bas, c.haut, oeil < (c.bas + c.haut) / 2)) < LOIN.x * 0.6f) continue;
                 bloc.Clear(); bloc.SetBuffer(ARBRES, tampon); bloc.SetFloat(PREMIER, c.debut);
-                Graphics.RenderPrimitives(new RenderParams(lointain) { worldBounds = boite, matProps = bloc, camera = camera, shadowCastingMode = ShadowCastingMode.Off, receiveShadows = true, layer = gameObject.layer }, MeshTopology.Triangles, 6, c.nombre);
+                Graphics.RenderPrimitives(new RenderParams(lointain) { worldBounds = boite, matProps = bloc, camera = camera, shadowCastingMode = ombre ? ShadowCastingMode.On : ShadowCastingMode.Off, receiveShadows = true, layer = gameObject.layer }, MeshTopology.Triangles, 6, c.nombre);
             }
             if (candidats.Length == 0) return;
 

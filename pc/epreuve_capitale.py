@@ -7,6 +7,7 @@ Deux services neufs (graine S, en pause). Le Zab puis Bar se trouvent par leur n
 from __future__ import annotations
 
 import argparse
+import functools
 import importlib.util
 import json
 import sys
@@ -28,7 +29,9 @@ CARTE = _charger("epreuve_carte", RACINE / "pc" / "epreuve_carte.py")
 JOUER, JALON1 = CARTE.JOUER, CARTE.JALON1
 _lancer_service, _arreter, _requete = CARTE._lancer_service, CARTE._arreter, CARTE._requete
 from sim.service import DEFAULT_SERVICE_PORT, SERVICE_HOST  # noqa: E402
-from sim.villes_3d import charger_villes_3d, raison_sans_ville  # noqa: E402
+from sim.registre_maisons import charger_registre_maisons  # noqa: E402
+from sim.villes_3d import charger_villes_3d, raison_sans_ville, sieges_batis  # noqa: E402
+from sim.world import World  # noqa: E402
 
 PROJET = RACINE / "3d" / "unity"
 METHODE = "ForgeLocal3D.EpreuveCapitale.Jouer"
@@ -51,11 +54,17 @@ def _fiche(departs: dict, nom: str) -> tuple[dict, int]:
     return trouvees[0], departs["tick"]
 
 
-def _message_sans_ville(departs: dict, fiche: dict) -> str:
+@functools.lru_cache(maxsize=None)
+def _sieges_batis() -> str:
+    """Les sièges bâtis en 3D, tels que le registre des maisons les nomme."""
+    carte = {c["cell_id"]: c for c in World.lire_carte()["cellules"]}
+    return sieges_batis(charger_villes_3d(), {m.id: m.siege for m in charger_registre_maisons(carte)})
+
+
+def _message_sans_ville(fiche: dict) -> str:
     """La raison que le bouton « Entrer dans la ville » grisé dit au joueur : celle des villes en 3D, avec le siège de la
-    terre et celui de la seule ville bâtie, le Zab, en phrase."""
-    zab, _ = _fiche(departs, ZAB)
-    raison = raison_sans_ville(charger_villes_3d(), fiche["siege"]["nom"], zab["siege"]["nom"])
+    terre et ceux des villes bâties, en phrase."""
+    raison = raison_sans_ville(charger_villes_3d(), fiche["siege"]["nom"], _sieges_batis())
     return raison[0].upper() + raison[1:] + ("" if raison.endswith(".") else ".")
 
 
@@ -112,7 +121,7 @@ def juger(rapport, departs, maison, avant, apres, avec_kit: bool) -> tuple[int, 
         ("cellule", rapport["cellule"], cellule if avec_kit else -1),
         ("ouverture", rapport["tick_ouverture"], suiv if avec_kit else -1),
         ("panneau", rapport["panneau_lieu"], panneau),
-        ("message", rapport["message_passage"], "" if avec_kit else _message_sans_ville(departs, fiche)),
+        ("message", rapport["message_passage"], "" if avec_kit else _message_sans_ville(fiche)),
     )
     lignes = [f"{e} : {v!r} · attendu {a!r} · {'égal' if v == a else 'ÉCART'}" for e, v, a in attendus]
     return (EGALITE if all(v == a for _, v, a in attendus) else ECART), lignes

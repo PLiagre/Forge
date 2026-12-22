@@ -1,0 +1,95 @@
+using System;
+using System.Collections;
+using System.Linq;
+using Forge.Montagne;
+using Forge.Pont;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+namespace ForgeLocal3D.Captures
+{
+    // Le premier départ conseillé, joué par ses boutons depuis la carte :
+    //   1-savoie       la Savoie en tête des départs conseillés, prise puis lancée ; « Entrer dans la ville » est actif ;
+    //   2-entree       le bouton pressé : Chambéry s'ouvre, avec sa forteresse, ses murs, son village, et une maison pour chacune de
+    //                  celles que le monde sert ;
+    //   3-construire   le mode construction : les parcelles libres, le sol à bâtir, la pente refusée.
+    // Chaque scénario vérifie ce qu'il photographie contre une lecture neuve du service, et échoue sinon.
+    static class ScenarioChambery
+    {
+        const string SAVOIE = "grande-12"; const long CHAMBERY = 10433;
+        static InvalidOperationException Faux(string raison) => new InvalidOperationException("chambery : " + raison);
+
+        [ScenarioDeCapture("chambery", "1-savoie", Largeur = 1920, Hauteur = 1080)]
+        static IEnumerator Savoie(Camera camera)
+        {
+            var e = ScenarioAccueil.OuvrirLaCarte(); while (e.MoveNext()) yield return e.Current;
+            var (carte, cabinet, _) = ScenarioAccueil.Lire();
+            var conseilles = cabinet.Accueil.Conseilles(); if (conseilles.Count < 2 || conseilles[0].Id != SAVOIE) throw Faux("le premier départ conseillé est « " + (conseilles.Count > 0 ? conseilles[0].Id : "aucun") + " »");
+            var bouton = cabinet.Accueil.Panneau.Find(Forge.Interface.AccueilDuPays.LISTE).GetComponentsInChildren<Button>(true).First();
+            if (bouton.name != conseilles[0].Pays.Nom) throw Faux("le premier bouton est « " + bouton.name + " »");
+            bouton.onClick.Invoke();
+            for (var a = AttentesDeCapture.Jusqua(() => cabinet.Accueil.Montree?.Id == SAVOIE && cabinet.Accueil.Commencer.interactable && cabinet.Accueil.TexteDeLaFiche.EndsWith("Ville à bâtir : oui", StringComparison.Ordinal), () => "fiche de la Savoie : « " + cabinet.Accueil.TexteDeLaFiche + " »"); a.MoveNext();) yield return null;
+            var commencer = ScenarioAccueil.CommencerPuisLancer(cabinet); while (commencer.MoveNext()) yield return commencer.Current;
+            for (var a = AttentesDeCapture.Jusqua(() => ScenarioAccueil.Servie(cabinet) == SAVOIE && cabinet.Partie.Jouable != null && cabinet.Partie.Maison?.Presente == true && cabinet.Ville.Actif, () => "après « Commencer » : maison « " + ScenarioAccueil.Servie(cabinet) + " », bouton de la ville " + cabinet.Ville.Actif); a.MoveNext();) yield return null;
+            if (cabinet.Partie.Maison.Donnees.Siege.CellId != CHAMBERY) throw Faux("le siège de la Savoie est " + cabinet.Partie.Maison.Donnees.Siege.CellId);
+            var s = ScenarioAccueil.Stabiliser(cabinet); while (s.MoveNext()) yield return null;
+            yield return carte.camera;
+        }
+
+        [ScenarioDeCapture("chambery", "2-entree", Largeur = 1920, Hauteur = 1080)]
+        static IEnumerator Entree(Camera camera)
+        {
+            var (_, cabinet, _) = ScenarioAccueil.Lire(); cabinet.Ville.Bouton.onClick.Invoke();
+            var e = Dressee(); while (e.MoveNext()) yield return null;
+            var cite = Cite(); var plan = GestesDeCapture.Lire(cite.port, CHAMBERY);
+            if (cite.cellule != CHAMBERY) throw Faux("la cité ouverte est celle de " + cite.cellule);
+            if (cite.Maisons.Count != plan.Base.Maisons.Count || plan.Base.Maisons.Any(m => !cite.Maisons.ContainsKey((int)m.Lot.Value))) throw Faux(cite.Maisons.Count + " maisons dressées pour " + plan.Base.Maisons.Count + " servies");
+            if (cite.Maisons.Values.Any(b => b.objet == null || !b.objet.activeInHierarchy || b.rendus.Count != KitDeMontagne.NIVEAUX)) throw Faux("une maison comptée ne se voit pas");
+            var ville = cite.GetComponent<VilleDeMontagne>(); int Compter(string debut) => ville.Batiments.Count(b => b.objet.name.StartsWith(debut, StringComparison.Ordinal));
+            if (cite.EtapeDeLaForteresse < 1 || Compter("Château ") < 4 || Compter("Mur ") < 15 || Compter("Porte ") != 3) throw Faux("la forteresse ou les murs manquent : " + Compter("Château ") + " ouvrages, " + Compter("Mur ") + " pans, " + Compter("Porte ") + " portes");
+            int village = cite.Maisons.Keys.Count(r => cite.Site.Lots[r].Quartier == "village"); if (village < 40) throw Faux("le village n'a que " + village + " maisons");
+            Debug.Log("CAPTURE chambery : " + cite.Maisons.Count + " maisons servies et dressées, dont " + village + " au village, " + plan.Base.Maisons.Sum(m => m.Foyers) + " foyers, " + ville.Foret.Nombre + " arbres");
+            var m = Montrer(ville); while (m.MoveNext()) yield return null;
+            yield return ville.vue;
+        }
+
+        [ScenarioDeCapture("chambery", "3-construire", Largeur = 1920, Hauteur = 1080)]
+        static IEnumerator Construire(Camera camera)
+        {
+            var cite = Cite(); var ville = cite.GetComponent<VilleDeMontagne>(); var poste = cite.GetComponent<PosteDeLaCite>(); Bouton(poste, "Construire (B)").onClick.Invoke();
+            for (var a = AttentesDeCapture.Jusqua(() => poste.Construit && Shader.GetGlobalFloat("_SolConstruire") > 0.99f, () => "le mode construction ne s'ouvre pas"); a.MoveNext();) yield return null;
+            int libres = cite.Site.Lots.Count(cite.Libre); if (libres < 100 || libres + cite.Maisons.Count != cite.Site.Lots.Count) throw Faux(libres + " parcelles libres pour " + cite.Site.Lots.Count + " lots");
+            if (cite.Site.LibreM2 * 2 < cite.Site.ABatirM2) throw Faux("moins de la moitié du sol est libre : " + cite.Site.LibreM2 + " m² sur " + cite.Site.ABatirM2);
+            var dedans = cite.Site.Lots.Where(l => cite.Libre(l) && (l.Quartier == "bourg" || l.Quartier == "terrasse")).ToArray(); if (dedans.Length < 50 || !dedans.Any(l => l.Quartier == "terrasse")) throw Faux("trop peu de parcelles libres dans les murs, ou aucune sous le château : " + dedans.Length);
+            ville.vue.GetComponent<CameraDeLaCite>().Aller(new Vector3(40, 0, -10), 318, 32, 330, true);
+            var m = Montrer(ville); while (m.MoveNext()) yield return null;
+            Debug.Log("CAPTURE chambery : " + libres + " parcelles libres, dont " + dedans.Length + " dans les murs ; « " + poste.Ligne.text + " »");
+            yield return ville.vue;
+        }
+
+        internal static CiteDeMontagne Cite() => Object.FindFirstObjectByType<CiteDeMontagne>() ?? throw Faux("aucune cité dans la scène « " + SceneManager.GetActiveScene().name + " »");
+        internal static Button Bouton(PosteDeLaCite poste, string nom) => poste.Toile.GetComponentsInChildren<Button>(true).SingleOrDefault(b => b.name == nom) ?? throw Faux("bouton « " + nom + " » absent");
+
+        // Attend que la cité soit dressée ; une absence s'arrête en disant pourquoi.
+        internal static IEnumerator Dressee()
+        {
+            CiteDeMontagne cite = null;
+            for (var a = AttentesDeCapture.Jusqua(() => { cite = Object.FindFirstObjectByType<CiteDeMontagne>(); if (cite != null && cite.Absence != null) throw Faux(cite.Absence); return cite != null && cite.Batie; }, () => "la cité ne se dresse pas (scène « " + SceneManager.GetActiveScene().name + " »)"); a.MoveNext();) yield return null;
+        }
+
+        // Pose les feuillets devant la caméra de la cité, au format de la photo : celle d'une caméra ne voit pas une toile posée sur
+        // l'écran. Attend que le voile se lève et que la caméra se pose. Sans anticrénelage temporel : il mêlerait les lettres à la vue
+        // d'avant.
+        internal static IEnumerator Montrer(VilleDeMontagne ville)
+        {
+            var poste = ville.GetComponent<PosteDeLaCite>(); var toile = poste.Toile; ville.vue.aspect = 1920f / 1080f; ville.vue.GetUniversalAdditionalCameraData().antialiasing = AntialiasingMode.None;
+            toile.renderMode = RenderMode.ScreenSpaceCamera; toile.worldCamera = ville.vue; toile.planeDistance = ville.vue.nearClipPlane + ScenarioAccueil.ECART_DE_PLAN;
+            for (var a = AttentesDeCapture.Jusqua(() => !poste.Voilee, () => "le voile ne se lève pas"); a.MoveNext();) yield return null;
+            for (int i = 0; i < 40; i++) yield return null;
+            ville.DetaillerIci(ville.vue.transform.position, ville.vue.fieldOfView);
+        }
+    }
+}

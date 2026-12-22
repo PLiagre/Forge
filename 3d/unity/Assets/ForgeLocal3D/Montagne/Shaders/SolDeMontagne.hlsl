@@ -5,11 +5,15 @@
 #define FORGE_SOL_DE_MONTAGNE_INCLUS
 #include "Montagne.hlsl"
 
+float _SolConstruire;    // 1 en mode construction : le sol dit ce que le monde en permet
+TEXTURE2D(_SolABatir);   // sol libre ; pente refusée ; déjà pris
+
 float4 _SolCadre;      // coin x, coin z, un sur la largeur, largeur en mètres
 float4 _SolGrille;     // côté de la texture de hauteur ; portée du relief fin, en mètres
 float4 _SolCouches[32];
 TEXTURE2D_FLOAT(_SolHauteur);
 TEXTURE2D(_SolMasques); // passage ; pavé ; distance à l'axe de la rue, sur 6 m ; terre travaillée
+TEXTURE2D(_SolCultures); // chaume ; semis ; sous-bois ; sens des sillons, sur un demi-tour
 
 float2 CoordonneeDuSol(float2 xz) { return (xz - _SolCadre.xy) * _SolCadre.z; }
 
@@ -29,13 +33,14 @@ float HauteurLisse(float2 xz)
 // La couleur de l'herbe, verte ou sèche, du pied à la pointe : le sol et les brins (`Herbe.shader`) se la partagent.
 half3 TeinteDeLHerbe(half vert, half haut)
 {
-    return lerp(lerp(half3(0.175, 0.128, 0.062), half3(0.34, 0.265, 0.13), haut), lerp(half3(0.052, 0.078, 0.019), half3(0.135, 0.165, 0.045), haut), vert);
+    return lerp(lerp(half3(0.135, 0.105, 0.055), half3(0.265, 0.212, 0.112), haut), lerp(half3(0.052, 0.078, 0.019), half3(0.135, 0.165, 0.045), haut), vert);
 }
 half VerdeurIci(half4 large, half4 moyen) { return saturate(_MontSaison.z * 1.5 + (large.g - 0.5) * 1.1 + (moyen.r - 0.5) * 0.7); }
 
 struct Pas
 {
-    half passage, pave, labour, orniere, neige, tasse, exposition;
+    half passage, pave, labour, orniere, neige, tasse, exposition, chaume, semis, sousBois;
+    half rang; // 1 sur la crête d'un rang de culture, 0 au creux
     float leve; // ce que le relief fin ajoute au sol, en mètres
 };
 
@@ -47,14 +52,23 @@ Pas Fouler(float2 xz, float y, float finesse)
     float niveau = log2(max(finesse, 0.001) * 256);
     half4 m = SAMPLE_TEXTURE2D_LOD(_SolMasques, sampler_LinearClamp, CoordonneeDuSol(xz), 0);
     half4 large = BruitNiveau(xz, 13, niveau - 3.7), moyen = BruitNiveau(xz, 3.4, niveau - 1.77), fin = BruitNiveau(xz, 0.95, niveau + 0.07);
+    // Un chemin de campagne se reconnaît à son passage, la moitié de celui d'une rue : on y trace deux roues, l'herbe reste entre.
+    float axe = m.b * 6 + (moyen.r - 0.5) * 0.35, roue = (axe - 0.8) / 0.36;
+    half chemin = smoothstep(0.24, 0.4, m.r) * smoothstep(0.66, 0.56, m.r) * smoothstep(3.6, 2.8, axe) * smoothstep(0.1, 0, m.g);
+    m.r = lerp(m.r, max(exp(-roue * roue) * 0.98, m.r * (0.42 + 0.5 * large.b)), chemin);
     s.pave = saturate((m.g - 0.5) * 2.4 + 0.5 + (moyen.g - 0.5) * 0.9);
     s.passage = saturate(m.r + ((moyen.r - 0.5) * 0.5 + (moyen.g - 0.5) * 0.22 + (large.b - 0.5) * 0.25) * smoothstep(0.02, 0.35, m.r) * (1.2 - m.r) + (fin.g - 0.5) * 0.12 * m.r);
     s.labour = m.a;
+    half4 culture = SAMPLE_TEXTURE2D_LOD(_SolCultures, sampler_LinearClamp, CoordonneeDuSol(xz), 0);
+    s.chaume = culture.r; s.semis = culture.g; s.sousBois = saturate(culture.b + (moyen.r - 0.5) * 0.7 * smoothstep(0.05, 0.5, culture.b));
+    // Le sens des sillons se lit sans mélange : entre deux champs, une moyenne d'angles ne voudrait rien dire.
+    float sens = SAMPLE_TEXTURE2D_LOD(_SolCultures, sampler_PointClamp, CoordonneeDuSol(xz), 0).a * PI, travers = dot(xz, float2(-sin(sens), cos(sens)));
+    s.rang = 0.5 + 0.5 * sin(travers * lerp(8.6, 21, saturate(s.chaume + s.semis)) + large.g * 2.5) * saturate(1.6 - finesse * 5);
     // Deux ornières à l'écartement d'une charrette ; elles serpentent, se perdent, se doublent par endroits.
     float d = m.b * 6, ecart = 0.70 + 0.26 * (large.g - 0.5) + 0.12 * (moyen.r - 0.5);
     float t1 = (d - ecart) / 0.12, t2 = (d - ecart * 1.5) / 0.1;
     half trace = exp(-t1 * t1) + 0.5 * exp(-t2 * t2) * smoothstep(0.45, 0.6, large.r);
-    s.orniere = trace * smoothstep(0.35, 0.8, m.r) * (1 - s.pave) * smoothstep(0.2, 0.5, moyen.r + 0.12);
+    s.orniere = trace * smoothstep(0.35, 0.8, m.r) * (1 - s.pave) * smoothstep(0.2, 0.5, moyen.r + 0.12) * lerp(1, 0.6, chemin);
     s.exposition = Exposition(float3(xz.x, y, xz.y), moyen.g);
     // La neige : intacte loin des pas, repoussée au bord du chemin, tassée et trouée là où l'on marche.
     half bord = smoothstep(0.08, 0.3, s.passage) * (1 - smoothstep(0.35, 0.65, s.passage));
@@ -62,10 +76,16 @@ Pas Fouler(float2 xz, float y, float finesse)
     half trouee = smoothstep(0.38, 0.6, large.r * 0.42 + large.g * 0.2 + moyen.r * 0.3 + moyen.g * 0.08);
     half epaisse = lerp((1 + 0.28 * bord) * (0.72 + 0.56 * large.r), 0.5 * trouee * (1.15 - 0.55 * s.passage), s.tasse) * s.exposition;
     epaisse *= 1 - 0.85 * s.orniere;
+    // Le vent la prend aux prés découverts et la pose dans les creux : par endroits l'herbe et les sillons percent.
+    // Deux échelles tournées l'une contre l'autre : vues de haut, les plaques ne se répètent pas.
+    half vent = BruitNiveau(xz, 83, niveau - 6.4).r * 0.5 + BruitNiveau(float2(dot(xz, float2(0.81, 0.59)), dot(xz, float2(-0.59, 0.81))), 137, niveau - 7.1).g * 0.5;
+    half autre = BruitNiveau(float2(dot(xz, float2(0.34, -0.94)), dot(xz, float2(0.94, 0.34))), 31, niveau - 4.9).r;
+    half nu = smoothstep(0.47, 0.62, vent * 0.5 + autre * 0.18 + large.g * 0.17 + moyen.r * 0.15 + 0.1 * s.passage);
+    epaisse *= 1 - 0.93 * nu * (1 - s.tasse);
     s.neige = saturate(epaisse * smoothstep(0, 0.65, _MontNeige.x));
     float foulees = ((fin.g - 0.5) * 0.035 + (moyen.b - 0.5) * 0.03) * s.tasse;
     s.leve = _MontNeige.y * s.neige * lerp(0.85 + 0.3 * moyen.r, 0.5, s.tasse) - 0.08 * s.orniere - 0.03 * s.passage * (1 - s.pave) + foulees * (1 - 0.8 * s.pave)
-           + s.labour * 0.09 * (sin(dot(xz, float2(0.31, 0.95)) * 8.6 + large.g * 2.5) * 0.5 + 0.5);
+           + 0.09 * s.labour * s.rang + 0.05 * s.sousBois * (moyen.b - 0.3);
     return s;
 }
 #endif

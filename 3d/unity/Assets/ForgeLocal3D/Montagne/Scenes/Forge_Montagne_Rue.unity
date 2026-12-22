@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &984260183
+--- !u!1 &361034974
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,10 +127,10 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 984260187}
-  - component: {fileID: 984260184}
-  - component: {fileID: 984260186}
-  - component: {fileID: 984260185}
+  - component: {fileID: 361034978}
+  - component: {fileID: 361034975}
+  - component: {fileID: 361034977}
+  - component: {fileID: 361034976}
   m_Layer: 0
   m_Name: "Cam\xE9ra"
   m_TagString: MainCamera
@@ -138,13 +138,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!20 &984260184
+--- !u!20 &361034975
 Camera:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 984260183}
+  m_GameObject: {fileID: 361034974}
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 1
@@ -189,35 +189,35 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
---- !u!114 &984260185
+--- !u!114 &361034976
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 984260183}
+  m_GameObject: {fileID: 361034974}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 362e201fd750e7f48b0c1f233d0ee3aa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  ville: {fileID: 1502674317}
+  ville: {fileID: 492852183}
   automatique: 0
---- !u!81 &984260186
+--- !u!81 &361034977
 AudioListener:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 984260183}
+  m_GameObject: {fileID: 361034974}
   m_Enabled: 1
---- !u!4 &984260187
+--- !u!4 &361034978
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 984260183}
+  m_GameObject: {fileID: 361034974}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -226,7 +226,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1502674315
+--- !u!1 &492852181
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -234,9 +234,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1502674318}
-  - component: {fileID: 1502674317}
-  - component: {fileID: 1502674316}
+  - component: {fileID: 492852184}
+  - component: {fileID: 492852183}
+  - component: {fileID: 492852182}
   m_Layer: 0
   m_Name: "Rue \xE9talon"
   m_TagString: Untagged
@@ -244,40 +244,40 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1502674316
+--- !u!114 &492852182
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1502674315}
+  m_GameObject: {fileID: 492852181}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 74eb9f0003fc4664bbd38dd7d967cb3a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
---- !u!114 &1502674317
+--- !u!114 &492852183
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1502674315}
+  m_GameObject: {fileID: 492852181}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e40c4407165661e42b3f121060d2a8a8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   reglages: {fileID: 11400000, guid: f5a3601adab15b1419d2b7ebfbc45a7f, type: 2}
-  vue: {fileID: 984260184}
-  anneauxDuSol: 8
---- !u!4 &1502674318
+  vue: {fileID: 361034975}
+  anneauxDuSol: 9
+--- !u!4 &492852184
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1502674315}
+  m_GameObject: {fileID: 492852181}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -290,5 +290,5 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 984260187}
-  - {fileID: 1502674318}
+  - {fileID: 361034978}
+  - {fileID: 492852184}

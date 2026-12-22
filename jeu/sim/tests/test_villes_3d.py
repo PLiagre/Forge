@@ -1,5 +1,6 @@
 """La donnée des villes bâties en 3D : son chargeur, ses scènes, son accord avec Unity."""
 
+import dataclasses
 import json
 import pathlib
 import re
@@ -11,6 +12,7 @@ from sim.villes_3d import (
     VillesEn3D,
     charger_villes_3d,
     raison_sans_ville,
+    sieges_batis,
 )
 
 _RACINE = pathlib.Path(__file__).parents[3]
@@ -48,6 +50,22 @@ def test_contre_epreuve_une_scene_inexistante_est_refusee(tmp_path):
     assert len(villes.capitales) == len(charger_villes_3d().capitales) + 1
     with pytest.raises(AssertionError):
         _verifier_scenes(villes, _RACINE)
+
+
+def test_l_ordre_declare_est_celui_des_departs(tmp_path):
+    """La Savoie est conseillée la première, Biskra garde sa ville ; l'ordre servi est celui du fichier, pas l'alphabet."""
+    assert [v.maison for v in charger_villes_3d().capitales] == ["grande-12", "seigneurie-6"]
+    chemin = _copie_alteree(tmp_path, lambda d: d["villes"].reverse())
+    assert [v.maison for v in charger_villes_3d(chemin).capitales] == ["seigneurie-6", "grande-12"]
+
+
+def test_les_sieges_batis_se_disent_en_phrase():
+    villes = charger_villes_3d()
+    sieges = {"grande-12": "Chambéry", "seigneurie-6": "Biskra", "grande-1": "Paris"}
+    assert sieges_batis(villes, sieges) == "Chambéry et Biskra"
+    assert sieges_batis(villes, {"seigneurie-6": "Biskra"}) == "Biskra"
+    trois = dataclasses.replace(villes, capitales=(*villes.capitales, dataclasses.replace(villes.capitales[0], maison="grande-1")))
+    assert sieges_batis(trois, sieges) == "Chambéry, Biskra et Paris"
 
 
 def test_memes_maisons_qu_unity():
@@ -113,8 +131,8 @@ def _entree_pas_un_objet(d):
         (_retirer_villes, "champ villes : liste absente ou vide"),
         (_entree_pas_un_objet, "objet attendu"),
         (_maison_vide, "champ maison : texte absent ou vide"),
-        (_scene_vide, "ville seigneurie-6, champ scene : texte absent ou vide"),
-        (_doublon, "ville seigneurie-6, champ maison : maison dupliquée"),
+        (_scene_vide, "ville grande-12, champ scene : texte absent ou vide"),
+        (_doublon, "ville grande-12, champ maison : maison dupliquée"),
         (_raison_absente, "champ raison_sans_ville : texte absent ou vide"),
         (_raison_sans_siege, "{siege}"),
         (_raison_cle_inconnue, "champ raison_sans_ville"),

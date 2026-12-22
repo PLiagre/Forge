@@ -13,6 +13,8 @@ namespace Forge.Montagne
         public GameObject objet;
         public MaisonComposee maison;
         public readonly List<Renderer> rendus = new List<Renderer>(3);
+        internal readonly List<Mesh> maillages = new List<Mesh>(3); // les siens, à rendre quand il disparaît
+        internal Func<Assemblage.Fusion> detailler; internal Mesh detail; internal Assemblage.Fusion enCours; internal float rayon; // son maillage le plus fin, fait à l'approche
     }
 
     // La racine d'une ville de montagne : elle charge le kit, la lumière et le sol, dresse les bâtiments qu'on lui décrit, et
@@ -21,7 +23,7 @@ namespace Forge.Montagne
     {
         public ReglagesDeMontagne reglages;
         public Camera vue;
-        public int anneauxDuSol = 8;
+        public int anneauxDuSol = 9;
 
         public Ambiance Ambiance { get; private set; }
         public SolDeMontagne Sol { get; private set; }
@@ -31,7 +33,13 @@ namespace Forge.Montagne
         public readonly List<Batiment> Batiments = new List<Batiment>();
         public readonly List<Batiment> Objets = new List<Batiment>();
 
-        CarteDuCiel carte; Transform racineDesMaisons, racineDesObjets; RenderPipelineAsset precedent; float biais; bool pret;
+        // Le maillage le plus fin d'un bâtiment se fait quand la caméra approche, et se rend quand elle s'éloigne : une ville entière
+        // tient en mémoire. Il ne paraît qu'à `SEUILS[0]`, bien après.
+        const float APPROCHE = 1.5f, ELOIGNEMENT = 2.1f; const int EN_MEME_TEMPS = 4;
+        static readonly float[] SEUILS = { 0.32f, 0.085f, 0.006f };
+        readonly List<Batiment> auFil = new List<Batiment>(), enFusion = new List<Batiment>(); int tour;
+
+        CarteDuCiel carte; Transform racineDesMaisons, racineDesObjets; RenderPipelineAsset precedent; UniversalRenderPipelineAsset rendu; float biais; bool pret;
         readonly Dictionary<(int, uint), Mesh[]> maillagesDesObjets = new Dictionary<(int, uint), Mesh[]>();
         readonly List<UnityEngine.Object> aDetruire = new List<UnityEngine.Object>();
 
@@ -44,7 +52,8 @@ namespace Forge.Montagne
             if (reglages == null) throw new InvalidOperationException("ville de montagne sans réglages");
             // La ville a son propre rendu ; la carte retrouve le sien quand on la quitte.
             precedent = QualitySettings.renderPipeline;
-            QualitySettings.renderPipeline = reglages.pipeline;
+            rendu = Instantiate(reglages.pipeline); rendu.name = "Rendu de montagne"; aDetruire.Add(rendu); // une copie : la portée des ombres y suit la caméra
+            QualitySettings.renderPipeline = rendu;
             biais = QualitySettings.lodBias; QualitySettings.lodBias = 1; // les seuils des niveaux de détail sont réglés pour un biais de 1
             Kit = new KitCharge(reglages.kit);
             Bati = new Material(reglages.shaderBati) { name = "Bâti de montagne", enableInstancing = true };
@@ -75,12 +84,57 @@ namespace Forge.Montagne
 
         // Un bâtiment déjà composé : une maison, une tour, une chapelle. `sol` est le terrain aux coins de son emprise, depuis son
         // origine : les murs s'y salissent au pied.
-        public Batiment Elever(MaisonComposee m, float4 sol, Vector3 ou, float lacet, string nom)
+        // `auFil` : son maillage le plus fin attend que la caméra approche.
+        public Batiment Elever(MaisonComposee m, float4 sol, Vector3 ou, float lacet, string nom, bool auFil = false)
         {
             var b = new Batiment { maison = m };
-            b.objet = Dresser(nom, racineDesMaisons, ou, lacet, b, k => Assemblage.Fondre(Kit, m.poses, k, m.teintes, m.gauchissement, sol, m.emprise, m.hasard, nom + " " + k), new[] { 0.32f, 0.085f, 0.006f }, true);
+            Assemblage.Fusion Fusion(int k) => Assemblage.Commencer(Kit, m.poses, k, m.teintes, m.gauchissement, sol, m.emprise, m.hasard, nom + " " + k);
+            Mesh moyen = null;
+            b.objet = Dresser(nom, racineDesMaisons, ou, lacet, b, k => !auFil || k == 2 ? Fusion(k).Achever() : moyen != null ? moyen : moyen = Fusion(1).Achever(), SEUILS, true);
+            if (auFil) { b.detailler = () => Fusion(0); b.rayon = b.objet.GetComponent<LODGroup>().size / 2; this.auFil.Add(b); }
             Batiments.Add(b);
             return b;
+        }
+        public Batiment Elever(FicheDeMaison fiche, Vector3 ou, float lacet, string nom, bool auFil) => Elever(CompositionDeMaison.Composer(Kit, fiche), fiche.sol, ou, lacet, nom, auFil);
+
+        // Un morceau de clôtures : rien de haut ni de large, il disparaît tôt et ne compte pas parmi les bâtiments.
+        public void Border(MaisonComposee m, Vector3 ou, string nom)
+        {
+            var b = new Batiment { maison = m };
+            b.objet = Dresser(nom, racineDesObjets, ou, 0, b, k => Assemblage.Fondre(Kit, m.poses, k, m.teintes, m.gauchissement, new float4(-0.3f), m.emprise, m.hasard, nom + " " + k), new[] { 0.9f, 0.34f, 0.13f }, true);
+            Objets.Add(b);
+        }
+
+        // Fait et défait les maillages fins autour de l'œil : quelques-uns à la fois, sur les fils de travail.
+        void Detailler(Vector3 oeil, float champ)
+        {
+            for (int i = enFusion.Count - 1; i >= 0; i--)
+            {
+                var b = enFusion[i]; if (!b.enCours.Prete) continue;
+                b.detail = b.enCours.Achever(); b.enCours = null; enFusion.RemoveAt(i);
+                if (b.objet == null) { Destroy(b.detail); b.detail = null; } else b.rendus[0].GetComponent<MeshFilter>().sharedMesh = b.detail;
+                break; // un seul par image monte à la carte graphique
+            }
+            float portee = 1 / (2 * SEUILS[0] * Mathf.Tan(champ * Mathf.Deg2Rad / 2));
+            for (int n = Mathf.Min(auFil.Count, 96); n > 0; n--)
+            {
+                var b = auFil[tour = (tour + 1) % auFil.Count]; if (b.objet == null || b.enCours != null) continue;
+                float d = Vector3.Distance(oeil, b.objet.transform.position) - b.rayon, seuil = b.rayon * 2 * portee;
+                if (b.detail == null && d < seuil * APPROCHE && enFusion.Count < EN_MEME_TEMPS) { b.enCours = b.detailler(); enFusion.Add(b); }
+                else if (b.detail != null && d > seuil * ELOIGNEMENT) { b.rendus[0].GetComponent<MeshFilter>().sharedMesh = b.rendus[1].GetComponent<MeshFilter>().sharedMesh; Destroy(b.detail); b.detail = null; }
+            }
+        }
+
+        // Tout de suite, tout ce que l'œil verra de près : pour une photographie, ou une caméra qui saute d'un lieu à l'autre.
+        public void DetaillerIci(Vector3 oeil, float champ)
+        {
+            float portee = 1 / (2 * SEUILS[0] * Mathf.Tan(champ * Mathf.Deg2Rad / 2));
+            foreach (var b in auFil)
+            {
+                if (b.objet == null || b.detail != null || Vector3.Distance(oeil, b.objet.transform.position) - b.rayon > b.rayon * 2 * portee) continue;
+                if (b.enCours != null) { enFusion.Remove(b); } else b.enCours = b.detailler();
+                b.detail = b.enCours.Achever(); b.enCours = null; b.rendus[0].GetComponent<MeshFilter>().sharedMesh = b.detail;
+            }
         }
 
         // Un objet du kit posé seul : un puits, une charrette, un tonneau. Deux objets de même pièce et de même teinte
@@ -111,7 +165,7 @@ namespace Forge.Montagne
             var lods = new LOD[KitDeMontagne.NIVEAUX];
             for (int k = 0; k < lods.Length; k++)
             {
-                var m = maillage(k); if (aLui) aDetruire.Add(m);
+                var m = maillage(k); if (aLui && !b.maillages.Contains(m)) b.maillages.Add(m);
                 var enfant = new GameObject("Niveau " + k); enfant.transform.SetParent(go.transform, false);
                 enfant.AddComponent<MeshFilter>().sharedMesh = m;
                 var r = enfant.AddComponent<MeshRenderer>(); r.sharedMaterial = Bati; r.lightProbeUsage = LightProbeUsage.Off;
@@ -142,25 +196,41 @@ namespace Forge.Montagne
 
         public void Vider()
         {
-            foreach (var liste in new[] { Batiments, Objets }) { foreach (var b in liste) if (b.objet != null) Destroy(b.objet); liste.Clear(); }
+            foreach (var liste in new[] { Batiments, Objets }) { foreach (var b in liste) Raser(b); liste.Clear(); }
+            auFil.Clear();
         }
+
+        void Raser(Batiment b)
+        {
+            if (b.enCours != null) { Destroy(b.enCours.Achever()); b.enCours = null; enFusion.Remove(b); }
+            if (b.detail != null) { Destroy(b.detail); b.detail = null; }
+            foreach (var m in b.maillages) Destroy(m); b.maillages.Clear();
+            if (b.objet != null) Destroy(b.objet);
+        }
+
+        // Retire un bâtiment : il a changé de niveau, ou un autre prend sa place.
+        public void Retirer(Batiment b) { Raser(b); Batiments.Remove(b); Objets.Remove(b); auFil.Remove(b); }
 
         Vector3 dernierOeil = new Vector3(float.MaxValue, 0, 0);
         void LateUpdate()
         {
             if (vue == null || Sol == null || Sol.Largeur <= 0) return;
-            Vector3 oeil = vue.transform.position; Sol.Suivre(oeil);
+            Vector3 oeil = vue.transform.position; Sol.Suivre(oeil); if (auFil.Count > 0) Detailler(oeil, vue.fieldOfView);
+            // À hauteur d'homme, des ombres fines sur une rue ; d'une hauteur, des ombres jusqu'au bout de la ville.
+            rendu.shadowDistance = Mathf.Clamp(120 + (oeil.y - Sol.Hauteur(oeil.x, oeil.z)) * 8, 150, 1000);
             // Une caméra qui saute d'un lieu à l'autre voit tout de suite clair.
             Ambiance.Accommoder(carte.Ouverture(oeil), (oeil - dernierOeil).sqrMagnitude > 100 ? 0 : Time.unscaledDeltaTime); dernierOeil = oeil;
         }
 
         void OnDestroy()
         {
-            Kit?.Dispose(); carte?.Dispose();
+            Vider(); Kit?.Dispose(); carte?.Dispose();
+            if (pret)
+            {
+                QualitySettings.lodBias = biais;
+                if (QualitySettings.renderPipeline == rendu) QualitySettings.renderPipeline = precedent;
+            }
             foreach (var o in aDetruire) if (o != null) Destroy(o);
-            if (!pret) return;
-            QualitySettings.lodBias = biais;
-            if (QualitySettings.renderPipeline == reglages.pipeline) QualitySettings.renderPipeline = precedent;
         }
     }
 }

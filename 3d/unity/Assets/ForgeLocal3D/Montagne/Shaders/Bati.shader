@@ -15,12 +15,6 @@ Shader "Forge/Montagne/Bati"
         HLSLINCLUDE
         #pragma target 4.5
         #include "Montagne.hlsl"
-        // Deux niveaux de détail se fondent par un tamis qui change à chaque image : l'anticrénelage temporel en fait une
-        // vraie transparence, sans trame visible.
-        #if defined(LOD_FADE_CROSSFADE)
-        float _MontImage;
-        void FondreLeNiveau(float4 ecran) { float g = InterleavedGradientNoise(ecran.xy, _MontImage); clip(unity_LODFade.x > 0 ? unity_LODFade.x - g : unity_LODFade.x + g); }
-        #endif
 
         TEXTURE2D_ARRAY(_Couleur); SAMPLER(sampler_Couleur);
         TEXTURE2D_ARRAY(_Relief); SAMPLER(sampler_Relief);
@@ -86,9 +80,7 @@ Shader "Forge/Montagne/Bati"
             half4 Pixel(Passage i) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
-                #if defined(LOD_FADE_CROSSFADE)
                 FondreLeNiveau(i.clip);
-                #endif
                 uint c = (uint)(i.etat.x * 255 + 0.5);
                 float4 r = _BatiCouches[c];
                 float2 uv = i.uv.xy * r.x;
@@ -142,7 +134,7 @@ Shader "Forge/Montagne/Bati"
         {
             Name "ShadowCaster"
             Tags { "LightMode" = "ShadowCaster" }
-            ZWrite On ZTest LEqual ColorMask 0
+            ZWrite On ZTest LEqual ColorMask 0 Cull Off
             HLSLPROGRAM
             #pragma vertex SommetOmbre
             #pragma fragment Rien
@@ -160,10 +152,8 @@ Shader "Forge/Montagne/Bati"
             }
             half4 Rien(Passage i) : SV_Target
             {
-                #if defined(LOD_FADE_CROSSFADE)
                 UNITY_SETUP_INSTANCE_ID(i);
                 FondreLeNiveau(i.clip);
-                #endif
                 return 0;
             }
             ENDHLSL
@@ -189,10 +179,8 @@ Shader "Forge/Montagne/Bati"
             }
             half Profondeur(Passage i) : SV_Target
             {
-                #if defined(LOD_FADE_CROSSFADE)
                 UNITY_SETUP_INSTANCE_ID(i);
                 FondreLeNiveau(i.clip);
-                #endif
                 return i.clip.z;
             }
             ENDHLSL
@@ -219,10 +207,8 @@ Shader "Forge/Montagne/Bati"
             }
             half4 Normale(Passage i) : SV_Target
             {
-                #if defined(LOD_FADE_CROSSFADE)
                 UNITY_SETUP_INSTANCE_ID(i);
                 FondreLeNiveau(i.clip);
-                #endif
                 return half4(normalize(i.normale), 0);
             }
             ENDHLSL

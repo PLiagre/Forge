@@ -18,6 +18,7 @@ from sim.intentions import (
 )
 from sim.plan import Rue
 from sim.routes_interieures import _places_de, lieu_de_la_route
+from sim.site1400 import site_de
 from sim.world import World
 
 NOURRITURE = k.MARCHANDISE_NOURRITURE
@@ -125,7 +126,14 @@ def _controler(monde, releve, proposition, depot=None, verifier=verifier_base):
     places = _places_de(monde, cell_id)
     assert places is not None
     (x0, y0), (x1, y1) = intention['points']
-    assert abs(max(abs(x0), abs(y0)) - k.DEMI_COTE_PLACE_1400_M) < 1e-9
+    if site_de(cell_id) is None:
+        assert abs(max(abs(x0), abs(y0)) - k.DEMI_COTE_PLACE_1400_M) < 1e-9
+    else:
+        # Une ville dessinée : la route part dans l'axe de la place, au-delà de toute maison qu'elle longerait.
+        ux, uy = (x1 - x0) / k.IA_LONGUEUR_ROUTE_M, (y1 - y0) / k.IA_LONGUEUR_ROUTE_M
+        assert abs(x0 * uy - y0 * ux) < 1e-6 and x0 * ux + y0 * uy > k.DEMI_COTE_PLACE_1400_M
+        coins = [p for m in ville1400.base_de_cellule(monde, cell_id)['maisons'] for p in m['emprise']]
+        assert all(x * ux + y * uy < x0 * ux + y0 * uy for x, y in coins if abs(y * ux - x * uy) <= k.IA_LARGEUR_ROUTE_M)
     assert abs(math.dist((x0, y0), (x1, y1)) - k.IA_LONGUEUR_ROUTE_M) < 1e-9
 
     # Le champ visé est le plus plein, le plus petit rang à égalité.

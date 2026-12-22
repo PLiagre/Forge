@@ -41,6 +41,7 @@ JEU_PY = RACINE / "jeu"
 REGLAGES = RACINE / "3d/unity/Assets/ForgeLocal3D/Pont/Resources/ReglagesDesVues.json"
 sys.path.insert(0, str(JEU_PY))
 from sim.service import DEFAULT_SERVICE_PORT, SERVICE_HOST  # noqa: E402
+from sim.site1400 import site_de  # noqa: E402
 
 REGLE = JEU_PY / "ville" / "cellule_du_desert.py"
 # Le jeu lit les fichiers de la ville (`../local3d/desert/sorties/ville/…`) depuis son dossier courant :
@@ -48,6 +49,7 @@ REGLE = JEU_PY / "ville" / "cellule_du_desert.py"
 PROJET_UNITY = RACINE / "3d" / "unity"
 AUCUNE_CELLULE = "aucune cellule imposée : le jeu lit la maison du joueur"
 ARGUMENT_CARTE = "-forgeCarte"  # celui d'OuvertureDeLaCarte.cs
+ARGUMENT_CITE = "-forgeCite"  # celui de CiteDeMontagne.cs : la ville d'une cellule dont le site est dessiné
 PAUSE = 0  # jours par seconde à l'ouverture : seul le lanceur arrive avant le premier tick
 OUVERTURE = "le monde s'ouvre en pause : Espace lance le temps"
 SANS_IA = "les autres maisons ne jouent pas (--sans-ia)"
@@ -239,7 +241,7 @@ def main(argv: list[str]) -> int:
             print(attendue, flush=True)
             if cellule is not None:
                 _verifier_lieu(args.port, cellule, stderr)
-                commande += ["-forgeCell", str(cellule)]
+                commande += ["-forgeCell", str(cellule), *([ARGUMENT_CITE] if site_de(cellule) and not args.carte else [])]
         except RuntimeError as exc:
             print(f"le jeu n'est pas lancé : {exc}", file=sys.stderr)
             return 1

@@ -15,6 +15,7 @@ MonoBehaviour:
   kit: {fileID: 11400000, guid: c415b3ba69d58e948b10738248faa308, type: 2}
   sol: {fileID: -1193484705281951969, guid: 1959004a4dfdc96499d7bfdea3fb0244, type: 3}
   arbres: {fileID: 11400000, guid: 724fe918bcd4d8d4c93bb3b413a67150, type: 2}
+  roches: {fileID: 11400000, guid: e6542ec2974d24644abf0b3de13a5354, type: 2}
   shaderBati: {fileID: 4800000, guid: 13af67bcdb090594bbb8b93567c6789f, type: 3}
   shaderSol: {fileID: 4800000, guid: 4bbaa2fe3442b5b45bcc4dfc80a3ab67, type: 3}
   shaderCiel: {fileID: 4800000, guid: 225d2f9ec42618444a942dfefcab9f7e, type: 3}
@@ -23,8 +24,14 @@ MonoBehaviour:
   shaderArbre: {fileID: 4800000, guid: 8285acfa31cbde847875d3347b005c28, type: 3}
   shaderArbreLoin: {fileID: 4800000, guid: 2486555d25fb9684da0c3270b5b4a695, type: 3}
   shaderHerbe: {fileID: 4800000, guid: 0557a2af8d93b8e4eb25fcf7510490f0, type: 3}
+  shaderLointain: {fileID: 4800000, guid: 530cad5ae40c1cb4bad83852a9cbc95a, type: 3}
+  shaderEau: {fileID: 4800000, guid: 531853fce2f3eac47b18a479ac23492b, type: 3}
+  shaderRoche: {fileID: 4800000, guid: 7c5acd915d73f2c41bf26c30bd17d746, type: 3}
+  shaderHerbeHaute: {fileID: 4800000, guid: fd8e6123ceda2bf4a8d59eddd705d890, type: 3}
+  shaderTrait: {fileID: 4800000, guid: 451b84e370103b84ebc759413f8311e4, type: 3}
   cielHiver: {fileID: 2800000, guid: 0a388284910906d47b43302f86cc0247, type: 3}
   cielAutomne: {fileID: 2800000, guid: d3312b7fd7545e047a60f21e09c2ac3e, type: 3}
+  lointain: {fileID: 2800000, guid: 555d6a6657fd6b44aab514f0b0dd5173, type: 3}
   ciels: {fileID: 4900000, guid: eadc72764efd8b84ea33c8f993e1f0c0, type: 3}
   pipeline: {fileID: 11400000, guid: c455277edacfd854aa70d44efbc9f680, type: 2}
   image: {fileID: 11400000, guid: 9d6962ac190cfea469e376f0209f45e3, type: 2}

@@ -349,7 +349,7 @@ def test_departs_fige_du_pont():
 
 
 def test_jouables_fige_du_pont():
-    """Les octets figés du pont sont ceux du service, graine 0, au tick 0 ; Biskra y est bâtie."""
+    """Les octets figés du pont sont ceux du service, graine 0, au tick 0 ; Chambéry et Biskra y sont bâties, et viennent d'abord."""
     from pathlib import Path
     fige = (Path(__file__).resolve().parents[3] / "3d/unity/Assets/ForgeLocal3D/Pont/Tests/jouables-graine0-tick0.json").read_bytes()
     document = json.loads(fige)
@@ -362,8 +362,9 @@ def test_jouables_fige_du_pont():
     with lancer_service(0) as port:
         statut, _, octets = requete_service(port, "/jouables")
         assert statut == HTTPStatus.OK and octets == fige
-    zab = next(j for j in document["jouables"] if j["id"] == "seigneurie-6")
-    assert zab["ville"]["batie"] is True and zab["ville"]["scene"] and zab["ville"]["raison"] is None
+    savoie, zab = document["jouables"][:2]
+    assert (savoie["id"], savoie["siege"]["nom"], zab["id"]) == ("grande-12", "Chambéry", "seigneurie-6")
+    assert all(j["ville"]["batie"] is True and j["ville"]["scene"] and j["ville"]["raison"] is None for j in (savoie, zab))
 
 
 def test_terres_et_jouables_figes_de_l_europe():

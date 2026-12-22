@@ -11,6 +11,8 @@ fichier Blender ne se retouche à la main. Unity lit le résultat sous
 | `py ciels.py` | prépare le ciel d'hiver et celui d'automne, et mesure leur lumière | `Textures/` |
 | `blender -b -P fabriquer.py` | les pièces du kit, en trois niveaux de détail, avec leur occlusion | `Modeles/` |
 | `blender -b -Y -P arbres.py` | la planche de rameaux, puis les arbres, en deux niveaux | `Textures/`, `Modeles/` |
+| `blender -b -Y -P roches.py` | les parois et les blocs, tirés de vrais rochers numérisés, en trois niveaux | `Modeles/` |
+| `py site_de_chambery.py` | le site : vrai relief, éperon, rivière, rues, lots, murs, forteresse ; et les montagnes autour | `jeu/data/sites/`, `Textures/` |
 
 Puis, dans Unity, `Forge > Montagne > Tout refaire` range tout dans les assets
 que le jeu lit :
@@ -42,6 +44,29 @@ chaque planche ou pierre, l'usure de l'arête, et la lumière de l'intérieur. S
 seconde coordonnée de texture dit sa matière, par son rang dans `matieres.json`.
 Le jeu fond ainsi toute une maison en un seul maillage et un seul matériau : une
 maison coûte un appel de dessin.
+
+## Dessiner la cité
+
+`plan_de_chambery.py` est le dessin à la main : rues, murs, château, bâtiments
+communs, champs. `site_de_chambery.py` le pose sur le vrai relief, creuse la
+rivière, dresse l'éperon, et range les lots le long des rues. Le résultat est une
+donnée du monde : `jeu/sim/site1400.py` en tire la ville des foyers servis, et
+Unity ne fait que la montrer. Pour voir le plan d'en haut :
+
+```powershell
+py site_de_chambery.py --plan C:\temp\plan.png
+```
+
+Un site refait change la ville du monde : jouer ensuite
+`jeu/sim/tests/test_site1400.py`.
+
+## Entrer dans Chambéry
+
+Depuis la carte, en prenant la Savoie, ou tout droit :
+
+```powershell
+py pc\jouer.py --cellule 10433 -- D:\Forge\builds\<nom>\Forge.exe
+```
 
 ## Voir le kit entier
 

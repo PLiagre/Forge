@@ -3205,8 +3205,9 @@ fleuves, le bassin versant.
 ## Les maisons servies, vue dérivée
 
 `GET /jouables` donne `{"tick", "date", "jouables": maisons_jouables(monde)}` sous
-`verrou_tick` : les six seigneuries de départ en tête, par numéro, puis les grandes
-maisons et les petits seigneurs ; ni institution, ni maison sans lieu.
+`verrou_tick` : les maisons dont la ville est bâtie en 3D en tête, dans l'ordre de
+leur donnée, puis les seigneuries de départ par numéro, les grandes maisons et les
+petits seigneurs ; ni institution, ni maison sans lieu.
 
 Chaque entrée garde `id`, `nom`, `sorte` et `lieux`, et porte :
 
@@ -3236,8 +3237,10 @@ maisons dont la ville existe en 3D, avec leur scène, et les deux modèles de la
 donnée aux autres : `raison_sans_ville` pour un siège qui porte un nom de ville, `raison_sans_ville_designee`
 pour un siège désigné ; un modèle absent, vide ou sans `{siege}` est refusé en nommant son champ. C'est un fait de la vue, pas une règle du monde : le moteur ne
 vérifie pas que la scène existe, un test vérifie que les scènes existent et que
-les maisons sont exactement celles de `TerresAvecKit.Scenes`. Seule `seigneurie-6`
-(Biskra) y figure. Le tick ne lit ni cette vue ni cette donnée.
+les maisons sont exactement celles de `TerresAvecKit.Scenes`. `grande-12` (la Savoie,
+Chambéry) et `seigneurie-6` (Biskra) y figurent. Leur ordre est celui où le jeu les
+conseille, et celui où la raison des autres les nomme : « seules Chambéry et Biskra le
+sont » (`sieges_batis`). Le tick ne lit ni cette vue ni cette donnée.
 
 `GET /maisons` donne le registre complet trié par identifiant : nom, sorte,
 suzerain, siège (`cell_id`, `rang`, ou `null` hors carte) et nombre de lieux
@@ -3982,6 +3985,52 @@ Dépôt de la route repliée de la preuve de récolte : 0,000093 → 0,003941. L
 L'année donne 7 → 7 dépôts acceptés. Ces mesures ponctuelles ne séparent pas la charge des autres tests du coût de l'IA ; le tick ralentit de moins de 10 %.
 
 **Ville d'épreuve (outil de mesure).** Aucune règle du monde ne change. `base_sans_ilots(n_maisons, directions)` pose `n_maisons` maisons d'un foyer par la règle des maisons sous le seuil (même forme, même recul, même tri, même grille, même allongement), sans îlots quel que soit `FOYERS_SANS_ILOTS` ; `base_dense_de_cellule(monde, cell_id, n_maisons)` lit les directions comme `base_de_cellule` (`BaseAbsente` si un centroïde manque) sans lire `populations_bourg_amorcage`. Avec `--epreuve` et l'horloge à l'arrêt, `POST /epreuve/ville-dense?cell=C` porte le bourg à `HABITANTS_BOURG_VILLE_DENSE` (800) habitants pris aux autres lieux (`partager` selon leur population, ni migration ni flux), puis sert au même tick, dans `/plan` et `/occupation` de C, une base de `MAISONS_VILLE_DENSE` (600) maisons d'un foyer sans îlots. Il refuse, sans rien écrire : horloge en marche (409), `cell` invalide (400) ou inconnue (404), montage incohérent, cellule de moins de 800 habitants, cellule à un seul lieu, bourg déjà au-dessus de 800 (l'épreuve agrandit un bourg, jamais ne le vide), centroïde absent (500). Un second appel ne change rien. Les dépôts et l'IA éprouvent toujours la base de 1400 : la ville d'épreuve sert la mesure seule, aucun geste n'y est joué, et ni `World`, ni `to_dict`, ni l'empreinte ne la portent. Hors épreuve, rien ne change.
+
+### Le site d'une ville dessinée
+
+Une cellule peut avoir son **site** : un lieu réel dessiné en entier, dans
+`data/sites/`. Chambéry (cellule 10433) est le seul. Le château et la ville
+existent en 1400 (**niveau 1**) ; le grand relief vient de mesures (SRTM), et le
+tracé des rues, des murs, de l'éperon et des lots est plausible (**niveau 2**).
+Le fichier est figé par `3d/local3d/montagne/site_de_chambery.py`, que le jeu ne
+lance jamais. Toute autre cellule garde la ville abstraite décrite plus haut.
+
+`sim/site1400.py` lit le site. C'est une vue pure : le monde ne le stocke pas,
+le tick ne le lit pas. `base_de_cellule` rend alors la ville dessinée, au même
+contrat : `place`, `rues` en segments, `maisons` avec leur `emprise` et leurs
+`foyers`, plus le `lot` de chacune. `nom` dit la rue d'un segment. Une cellule
+voisine a sa route, qui porte son `vers_cell_id`.
+
+**Les maisons sont celles des foyers servis.** Le site range ses lots dans
+l'ordre où la ville se bâtit, du centre vers les murs, par quartiers, et dit
+combien de foyers chacun loge. Les lots se bâtissent dans cet ordre jusqu'au
+dernier foyer du bourg. Si la ville a plus de foyers que ses lots n'en logent,
+les maisons se serrent, un foyer de plus chacune à chaque tour. À la graine 0,
+Chambéry loge ainsi ses 2 185 foyers dans plus de cinq cents maisons.
+
+**La taille décide des parties.** `seuils`, dans la donnée, dit à partir de
+combien de foyers la ville a sa forteresse, ses murs, puis un village. Une
+petite ville n'a que son bourg. Au premier jour, la forteresse est à sa première
+étape (une tour, un logis, un mur), l'enceinte aussi.
+
+**Le terrain juge.** Le relief est une grille de cinq mètres. Une case dont la
+pente dépasse `pente_max` se refuse, comme l'eau et ses berges. La garde commune
+des gestes (`verifier_base`) applique ce refus au joueur et à l'IA, après celui
+des maisons de 1400, et dit l'endroit. L'IA qui trace une route part au-delà de
+la dernière maison et des murs (`depart_hors_du_bourg`).
+
+**La moitié du sol à bâtir reste libre au premier jour**, dont une part dans les
+murs. `Site.libre` compte les cases bâtissables à moins de `rayon_a_batir_m` de
+la place, et retire les cours des maisons, les rues, la place, les bâtiments
+communs, les murs, la cour du château, les champs et les bois.
+
+`GET /site?cell=X` sert la donnée du site, le terrain case par case (`0` pente,
+`1` sol à bâtir, `2` eau) et `premier_jour` : foyers, parties, étapes et compte
+du sol. Une cellule sans site reçoit 404 ; un `cell` absent, répété ou non
+entier, 400. La réponse se calcule une fois.
+
+Restent de **niveau 3** : la crue, le gel de la rivière, l'abattage d'un bois,
+la vie d'un champ du site.
 
 ## Le chantier et ses bras
 

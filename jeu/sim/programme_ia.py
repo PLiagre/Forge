@@ -6,7 +6,7 @@ import sim.ia as _ia
 from sim import modificateurs as _modificateurs
 from sim.chantiers import salaire_journee_kg, travail_requis_de_route
 from sim.intentions import (
-    IntentionRefusee, TYPE_TRACER_ROUTE, _lieux_de_la_maison, maitre_du_bourg,
+    IntentionRefusee, TYPE_TRACER_ROUTE, _lieux_de_la_maison, depart_hors_du_bourg, maitre_du_bourg,
     verifier_base,
 )
 from sim.model import contenus_des_paniers
@@ -58,12 +58,16 @@ def _faim_du_bourg_ticks(monde, cell_id):
 
 
 def _premier_trace(monde, cell_id, places, rang):
-    """Premier écart dont la route vise le champ sans toucher une maison de 1400."""
+    """Premier écart dont la route vise le champ sans toucher une maison de 1400 ni un terrain qui la refuse.
+
+    Elle part du bord de la place ; d'une ville dessinée, au-delà de sa dernière maison et de ses murs."""
     phi = math.atan2(places[rang].y_m - places[0].y_m, places[rang].x_m - places[0].x_m)
     longueur = _constantes.IA_LONGUEUR_ROUTE_M
     largeur = _constantes.IA_LARGEUR_ROUTE_M
     for ecart in _ecarts_essayes():
-        (x0, y0), (ux, uy), _ = _sortie(phi + math.radians(ecart), _constantes.DEMI_COTE_PLACE_1400_M)
+        angle = phi + math.radians(ecart)
+        (x0, y0), (ux, uy) = (depart_hors_du_bourg(monde, cell_id, angle, largeur)
+                              or _sortie(angle, _constantes.DEMI_COTE_PLACE_1400_M)[:-1])
         points = [[x0, y0], [x0 + ux * longueur, y0 + uy * longueur]]
         if lieu_de_la_route(Rue(0, points, largeur), places) != (rang, ""):
             continue

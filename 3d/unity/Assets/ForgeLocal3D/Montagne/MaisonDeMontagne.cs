@@ -175,6 +175,7 @@ namespace Forge.Montagne
                 for (int q = 0; q < c.Cadre(face, 0, 0).n; q++) c.Travee("soubassement_" + (q & 1), face, 0, 0, q, recul: face == Face.Avant ? 0 : 1);
             }
             Toiture(c, couverture, pignon, yt, zt);
+            Cloisonner(c, pignon, y, yt, zt);
             Abords(c, n, y, zf);
             Adosser(c, n, y, zf);
 
@@ -305,6 +306,20 @@ namespace Forge.Montagne
                 c.Poser(f.niveau == 1 || r.NextFloat() < 0.35f ? "cheminee_enduit" : "cheminee_pierre", ou, f.pignonSurRue ? math.PI / 2 : 0, new float3(f.niveau == 1 ? 0.8f : 1, 1, f.niveau == 1 ? 0.85f : 1));
                 c.m.conduits.Add(ou + new float3(0, 0.3f, 0));
             }
+        }
+
+        // Une maison est creuse, et le soleil bas passerait d'une fente à l'autre : deux cloisons en croix l'arrêtent, du sol au
+        // faîte. On ne les voit pas ; elles gardent leur forme la plus simple. Celle qui suit la profondeur laisse sa place à l'échoppe.
+        static void Cloisonner(Chantier c, string style, float[] y, float yt, float zt)
+        {
+            const float ECHOPPE = 2.4f, RETRAIT = 0.3f; float W = c.W, D = c.D, milieu = (zt + D) / 2; int travees = c.f.pignonSurRue ? c.nx : c.nz; float portee = c.f.pignonSurRue ? W : D - zt;
+            for (int s = 0; s < y.Length; s++)
+            {
+                string piece = (s == 0 ? "rdc" : "etage") + "_enduit_plein";
+                c.Poser(piece, new float3(0, y[s], milieu), 0, new float3(W / T, 1, 1), default, 2);
+                c.Poser(piece, new float3(W / 2, y[s], D - RETRAIT), math.PI / 2, new float3((D - RETRAIT - ECHOPPE) / T, 1, 1), default, 2);
+            }
+            c.Poser("pignon_" + style + "_" + travees, c.f.pignonSurRue ? new float3(0, yt, milieu) : new float3(W / 2, yt, zt), c.f.pignonSurRue ? 0 : -math.PI / 2, new float3(portee / (travees * T), 1, 1), default, 2);
         }
 
         // Une porte au premier étage, au droit d'un palier : la travée où il arrive redevient un mur plein. `loin`, en mètres depuis

@@ -15,9 +15,9 @@ namespace Forge.Montagne
         public const float MAILLE = 0.12f;      // la plus fine, en mètres
         public const float PORTEE_DU_DETAIL = 90f; // au-delà, le relief fin s'efface
 
-        static readonly int CADRE = Shader.PropertyToID("_SolCadre"), GRILLE = Shader.PropertyToID("_SolGrille"), HAUTEUR = Shader.PropertyToID("_SolHauteur"), MASQUES = Shader.PropertyToID("_SolMasques");
+        static readonly int CADRE = Shader.PropertyToID("_SolCadre"), GRILLE = Shader.PropertyToID("_SolGrille"), HAUTEUR = Shader.PropertyToID("_SolHauteur"), MASQUES = Shader.PropertyToID("_SolMasques"), CULTURES = Shader.PropertyToID("_SolCultures");
 
-        Material materiau; Texture2D textureHauteur, textureMasques;
+        Material materiau; Texture2D textureHauteur, textureMasques, textureCultures;
         readonly List<Transform> anneaux = new List<Transform>();
         Mesh plein, troue;
         float[] hauteurs; int n; Vector2 coin; float largeur;
@@ -42,20 +42,26 @@ namespace Forge.Montagne
         }
 
         // La hauteur en mètres, rangée par z croissant puis x croissant, sur `cote` × `cote` points au milieu de leur carreau,
-        // et les masques, de même disposition : passage, pavé, distance à l'axe de la rue sur 6 m, terre travaillée.
-        public void Poser(Vector2 coin, float largeur, float[] hauteurs, int cote, half4[] masques, int coteDesMasques)
+        // et les masques, de même disposition : passage, pavé, distance à l'axe de la rue sur 6 m, terre travaillée. `cultures`,
+        // sur le même côté que les masques : chaume, semis, sous-bois, sens des sillons sur un demi-tour ; sans elles, rien ne pousse.
+        public void Poser(Vector2 coin, float largeur, float[] hauteurs, int cote, half4[] masques, int coteDesMasques, Color32[] cultures = null)
         {
             if (hauteurs.Length != cote * cote) throw new ArgumentException("hauteurs : " + hauteurs.Length + " valeurs pour un côté de " + cote);
             if (masques.Length != coteDesMasques * coteDesMasques) throw new ArgumentException("masques : " + masques.Length + " valeurs pour un côté de " + coteDesMasques);
+            if (cultures != null && cultures.Length != masques.Length) throw new ArgumentException("cultures : " + cultures.Length + " valeurs pour " + masques.Length + " masques");
             this.coin = coin; this.largeur = largeur; this.hauteurs = hauteurs; n = cote;
             if (textureHauteur != null) Destroy(textureHauteur);
             if (textureMasques != null) Destroy(textureMasques);
+            if (textureCultures != null) Destroy(textureCultures);
             textureHauteur = new Texture2D(cote, cote, TextureFormat.RFloat, false, true) { name = "Hauteur du sol", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             textureHauteur.SetPixelData(hauteurs, 0); textureHauteur.Apply(false, true);
             // Des demi-flottants : en huit bits, la pente de la neige au bord d'un chemin se verrait par paliers.
             textureMasques = new Texture2D(coteDesMasques, coteDesMasques, TextureFormat.RGBAHalf, false, true) { name = "Masques du sol", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             textureMasques.SetPixelData(masques, 0); textureMasques.Apply(false, true);
-            Shader.SetGlobalTexture(HAUTEUR, textureHauteur); Shader.SetGlobalTexture(MASQUES, textureMasques);
+            int c = cultures == null ? 1 : coteDesMasques;
+            textureCultures = new Texture2D(c, c, TextureFormat.RGBA32, false, true) { name = "Cultures du sol", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            textureCultures.SetPixelData(cultures ?? new[] { new Color32(0, 0, 0, 102) }, 0); textureCultures.Apply(false, true);
+            Shader.SetGlobalTexture(HAUTEUR, textureHauteur); Shader.SetGlobalTexture(MASQUES, textureMasques); Shader.SetGlobalTexture(CULTURES, textureCultures);
             Shader.SetGlobalVector(CADRE, new Vector4(coin.x, coin.y, 1 / largeur, largeur));
             Shader.SetGlobalVector(GRILLE, new Vector4(cote, PORTEE_DU_DETAIL, 0, 0));
         }
@@ -113,7 +119,7 @@ namespace Forge.Montagne
 
         void OnDestroy()
         {
-            foreach (var o in new UnityEngine.Object[] { materiau, textureHauteur, textureMasques, plein, troue }) if (o != null) Destroy(o);
+            foreach (var o in new UnityEngine.Object[] { materiau, textureHauteur, textureMasques, textureCultures, plein, troue }) if (o != null) Destroy(o);
         }
     }
 }

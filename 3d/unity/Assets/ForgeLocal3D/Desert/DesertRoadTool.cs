@@ -220,6 +220,13 @@ namespace ForgeLocal3D
             carteLue=false;carte=null;
             var decision=OuvertureDeLaCapitale.Decider(arguments,editeur,remise,()=>AiguillageDeCapitale.Lire(Port,DelaiAiguillage));
             var mode=decision.Presente?decision.Donnees.Mode:(ModeDOuverture?)null;
+            // La capitale du joueur a sa propre scène : le ksar lui passe sa cellule et s'efface.
+            if(mode==ModeDOuverture.Ville&&decision.Donnees.SceneDeLaVille is string ville&&ville!=gameObject.scene.name)
+            {
+                Cellule=-1;erreurCellule=null;if(panneau)panneau.enabled=false;
+                PassageALaCapitale.Remettre(ville,decision.Donnees.Cellule.Value);SceneManager.LoadScene(ville);
+                return decision;
+            }
             if(mode==ModeDOuverture.Ville)
             {
                 Cellule=decision.Donnees.Cellule.Value;erreurCellule=null;

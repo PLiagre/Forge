@@ -20,11 +20,11 @@ namespace Forge.Montagne
 
         public static readonly Saison Hiver = new Saison
         {
-            couverture = 0.82f, epaisseur = 0.13f, fonte = 0.35f, givre = 0.7f, humidite = 0.45f, feuilles = 0.1f, verdeur = 0.12f, fenetres = 0.5f,
-            feuillage = 0.05f, verdure = 0, branches = 0.75f,
-            ciel = 0, clarteDuCiel = 0.8f, soleil = new Color(1.0f, 0.87f, 0.73f), force = 2.0f, elevation = 21, azimut = 205,
-            sol = new Color(0.62f, 0.64f, 0.68f), brume = new Color(0.50f, 0.555f, 0.63f), densite = 0.0015f, chute = 120, fond = 0.00006f, opacite = 0.93f,
-            halo = new Color(0.42f, 0.35f, 0.28f), etroitesse = 9, exposition = -0.16f, contraste = 20, saturation = -8, chaleur = -6, vent = 0.5f,
+            couverture = 0.82f, epaisseur = 0.13f, fonte = 0.35f, givre = 0.34f, humidite = 0.45f, feuilles = 0.1f, verdeur = 0.12f, fenetres = 0.5f,
+            feuillage = 0.05f, verdure = 0, branches = 0.5f,
+            ciel = 0, clarteDuCiel = 0.66f, soleil = new Color(1.0f, 0.87f, 0.72f), force = 2.7f, elevation = 21, azimut = 205,
+            sol = new Color(0.62f, 0.64f, 0.68f), brume = new Color(0.50f, 0.555f, 0.63f), densite = 0.0006f, chute = 130, fond = 0.00005f, opacite = 0.93f,
+            halo = new Color(0.42f, 0.35f, 0.28f), etroitesse = 9, exposition = -0.2f, contraste = 24, saturation = -6, chaleur = -6, vent = 0.5f,
         };
 
         public static readonly Saison Automne = new Saison
@@ -32,7 +32,7 @@ namespace Forge.Montagne
             couverture = 0, epaisseur = 0, fonte = 0, givre = 0, humidite = 0.42f, feuilles = 0.45f, verdeur = 0.6f, fenetres = 0.12f,
             feuillage = 0.88f, verdure = 0.18f, branches = 0,
             ciel = 1, clarteDuCiel = 0.85f, soleil = new Color(1.0f, 0.80f, 0.58f), force = 3.3f, elevation = 26, azimut = 212,
-            sol = new Color(0.20f, 0.17f, 0.12f), brume = new Color(0.52f, 0.58f, 0.66f), densite = 0.0012f, chute = 70, fond = 0.00005f, opacite = 0.93f,
+            sol = new Color(0.20f, 0.17f, 0.12f), brume = new Color(0.52f, 0.58f, 0.66f), densite = 0.00055f, chute = 85, fond = 0.00004f, opacite = 0.93f,
             halo = new Color(0.8f, 0.62f, 0.4f), etroitesse = 12, exposition = -0.02f, contraste = 18, saturation = -4, chaleur = 6, vent = 0.6f,
         };
 

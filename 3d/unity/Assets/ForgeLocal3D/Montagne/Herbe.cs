@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 
 namespace Forge.Montagne
 {
-    // L'herbe autour de la caméra, en trois anneaux de moins en moins serrés. Chaque anneau est fait de carreaux calés sur le
+    // L'herbe autour de la caméra, en trois anneaux de moins en moins serrés, et les hautes herbes en deux autres, plus larges. Chaque anneau est fait de carreaux calés sur le
     // monde ; on ne dessine que ceux que la caméra voit. Où l'herbe pousse, le shader le lit dans les masques du sol.
     public sealed class Herbe : MonoBehaviour
     {
@@ -14,16 +14,18 @@ namespace Forge.Montagne
         {
             (0.2f, new Vector4(-2, -1, 14, 20)), (0.32f, new Vector4(13, 19, 34, 44)), (0.6f, new Vector4(32, 43, 76, 96)),
         };
+        static readonly (float pas, Vector4 anneau)[] ANNEAUX_HAUTS = { (0.62f, new Vector4(-2, -1, 40, 56)), (1.2f, new Vector4(38, 55, 150, 190)) };
         static readonly int CARREAU_LU = Shader.PropertyToID("_Carreau"), ANNEAU = Shader.PropertyToID("_Anneau");
 
-        Material materiau; Mesh touffe; MaterialPropertyBlock bloc; SolDeMontagne sol;
+        Material materiau, haute; Mesh touffe, croix; MaterialPropertyBlock bloc; SolDeMontagne sol;
         readonly Plane[] plans = new Plane[6];
 
         public void Preparer(ReglagesDeMontagne reglages, SolDeMontagne sol)
         {
             this.sol = sol;
             materiau = new Material(reglages.shaderHerbe) { name = "Herbe" };
-            touffe = Tresser(); bloc = new MaterialPropertyBlock();
+            haute = new Material(reglages.shaderHerbeHaute) { name = "Herbe haute" }; haute.SetTexture("_Planche", reglages.arbres.planche);
+            croix = Croiser(); touffe = Tresser(); bloc = new MaterialPropertyBlock();
             RenderPipelineManager.beginCameraRendering += Dessiner;
         }
 
@@ -47,13 +49,27 @@ namespace Forge.Montagne
             return m;
         }
 
+        // Deux cartes debout, en croix, larges de deux et hautes d'un.
+        static Mesh Croiser()
+        {
+            var m = new Mesh { name = "Hautes herbes" };
+            m.SetVertices(new[] { new Vector3(-0.6f, 0, 0), new Vector3(0.6f, 0, 0), new Vector3(-0.6f, 1, 0), new Vector3(0.6f, 1, 0), new Vector3(0, 0, -0.6f), new Vector3(0, 0, 0.6f), new Vector3(0, 1, -0.6f), new Vector3(0, 1, 0.6f) });
+            m.SetUVs(0, new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0), new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 1) });
+            m.SetTriangles(new[] { 0, 2, 1, 1, 2, 3, 4, 6, 5, 5, 6, 7 }, 0); m.UploadMeshData(true); return m;
+        }
+
         void Dessiner(ScriptableRenderContext _, Camera camera)
         {
             if (!isActiveAndEnabled || sol == null || sol.Largeur <= 0 || camera.cameraType == CameraType.Preview || camera.cameraType == CameraType.Reflection) return;
-            Vector3 oeil = camera.transform.position; float portee = ANNEAUX[ANNEAUX.Length - 1].anneau.w;
-            if (oeil.y - sol.Hauteur(oeil.x, oeil.z) > portee) return;
+            Vector3 oeil = camera.transform.position; float dessus = oeil.y - sol.Hauteur(oeil.x, oeil.z);
             GeometryUtility.CalculateFrustumPlanes(camera, plans);
-            foreach (var (pas, anneau) in ANNEAUX)
+            if (dessus < ANNEAUX[ANNEAUX.Length - 1].anneau.w) Semer(camera, oeil, ANNEAUX, materiau, touffe, CARREAU);
+            if (dessus < ANNEAUX_HAUTS[ANNEAUX_HAUTS.Length - 1].anneau.w) Semer(camera, oeil, ANNEAUX_HAUTS, haute, croix, CARREAU * 2);
+        }
+
+        void Semer(Camera camera, Vector3 oeil, (float pas, Vector4 anneau)[] anneaux, Material materiau, Mesh touffe, float CARREAU)
+        {
+            foreach (var (pas, anneau) in anneaux)
             {
                 int cote = Mathf.RoundToInt(CARREAU / pas), n = Mathf.CeilToInt(anneau.w / CARREAU);
                 float vrai = cote * pas; // le côté d'un carreau, multiple du pas : la grille ne bouge pas quand on avance
@@ -78,8 +94,7 @@ namespace Forge.Montagne
         void OnDestroy()
         {
             RenderPipelineManager.beginCameraRendering -= Dessiner;
-            if (materiau != null) Destroy(materiau);
-            if (touffe != null) Destroy(touffe);
+            foreach (var o in new Object[] { materiau, haute, touffe, croix }) if (o != null) Destroy(o);
         }
     }
 }

@@ -6515,15 +6515,19 @@ def test_service_vider_bourg_tick():
 
 
 def test_service_jouables():
-    """Le service propose les six en tête, et prend un royaume."""
+    """Le service propose d'abord les capitales bâties, puis les six terres de départ, et prend un royaume."""
     def poster(port, intention):
         return requete_service(port, "/intention", "POST", json.dumps(intention).encode())
 
-    def verifier_ordre(jouables, six):
-        assert [m["id"] for m in jouables[:6]] == six
+    def verifier_ordre(jouables, conseilles):
+        assert [m["id"] for m in jouables[:len(conseilles)]] == conseilles
 
+    from sim.villes_3d import charger_villes_3d
+    baties = [v.maison for v in charger_villes_3d().capitales]
+    assert baties[0] == "grande-12", "la Savoie est le premier départ conseillé"
     six = [identifiant_de_seigneurie(s.id) for s in charger_seigneuries()]
     assert len(six) == 6, "les six terres de départ"
+    six = baties + [m for m in six if m not in baties]
     with lancer_service(0) as port:
         statut, document, _ = requete_service(port, "/jouables")
         assert statut == HTTPStatus.OK
@@ -6540,7 +6544,7 @@ def test_service_jouables():
         assert all(m["nom"] and m["pays"]["nom"] and m["siege"]["nom"] for m in jouables)
         assert all(isinstance(m["ville"]["batie"], bool) and (m["ville"]["batie"] or m["ville"]["raison"])
                    for m in jouables)
-        # Contre-épreuve : une grande maison avant les six fait échouer l'assertion d'ordre.
+        # Contre-épreuve : une grande maison sans ville avant elles fait échouer l'assertion d'ordre.
         faux = [next(m for m in jouables if m["id"] == "grande-3")] + [m for m in jouables if m["id"] != "grande-3"]
         with pytest.raises(AssertionError):
             verifier_ordre(faux, six)
