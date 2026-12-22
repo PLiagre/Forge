@@ -17,7 +17,7 @@ Chaque zone a ses règles et ses pièges, chargés quand on y travaille :
 python3 -m pytest jeu/sim/tests/test_lieux.py -q -k ouverture
 # les deux gardes du moteur, à jouer après tout changement de jeu/sim/
 python3 -m pytest jeu/sim/tests/test_no_hardcoded.py jeu/sim/tests/test_write_coverage.py -q
-# la chaîne
+# les chaînes
 python3 -m pytest atelier/tests -q
 ```
 
@@ -82,17 +82,17 @@ pc\Ouvrir_Unity.cmd
 `$unity` est `C:\Program Files\Unity\Hub\Editor\<version>\Editor\Unity.exe`,
 la version étant celle de `3d/unity/ProjectSettings/ProjectVersion.txt`.
 
-## La chaîne
+## Les chaînes
 
 ```bash
-python3 -m atelier agents          # les rôles, leurs modèles, leurs délais
-python3 -m atelier tour --a-sec    # ce que le pilote ferait, sans rien faire
+python3 -m atelier feuille      # la feuille de route se lit-elle ? ses fonctionnalités
+python3 -m atelier etat         # où en est la chaîne de cette machine
 ```
 
-Le testeur joue un build figé par l'écran, sur le PC seulement, dans la
-session ouverte ; il ne lance rien tant que le propriétaire est au clavier :
+Unity sans écran, sur le PC, depuis la racine d'un worktree :
 
 ```powershell
-pc\Testeur.cmd --sonde                                       # l'écran est-il libre ? ne lance rien
-pc\Testeur.cmd --palier 2 --maintenant --sans-publier        # jouer builds\palier-2, le rapport s'affiche
+py -m atelier unity tests
+py -m atelier unity capture --scenario <nom> --sortie <dossier absolu>
+py -m atelier unity build --sortie <dossier absolu>
 ```

@@ -3,77 +3,45 @@
 Forge est un jeu de grande stratégie sur l'Europe de 1400 : une carte à la
 manière d'Europa Universalis, une ville bâtie à la main à la manière de Manor
 Lords, et plus tard la bataille à la manière de Total War, dans **une seule
-simulation** ([docs/VISION.md](docs/VISION.md)). On avance par **étapes
-comptées en jours, jugées à l'œil contre leur modèle**, la carte et son
-interface d'abord, la ville ensuite ; une étape s'enchaîne dès que le
-testeur a joué la précédente et la dit tenue, et le propriétaire, qui joue
-quand il veut, garde le droit de dire non ([CAP.md](CAP.md)). Tout s'écrit en
+simulation** ([docs/VISION.md](docs/VISION.md)). Deux chaînes la font avancer
+chaque jour d'après la feuille de route ([CAP.md](CAP.md)). Tout s'écrit en
 **français clair**.
 
-## 1. La chaîne — elle fait le travail d'une étape
+## 1. Les deux chaînes
 
-Sept rôles : cinq répartis par niveau de jugement sur le code, un testeur
-qui joue le build sans jamais le voir, et un artiste sur la chaîne visuelle
-parallèle (abonnement Google, sans clé d'API). Celui qui conçoit un lot le
-construit. Le détail : [docs/WORKFLOW.md](docs/WORKFLOW.md) et
-[docs/USINE_ASSETS.md](docs/USINE_ASSETS.md).
-
-| rôle | modèle | il fait | il ne fait jamais |
+| chaîne | où | qui | quoi |
 |---|---|---|---|
-| **le CTO** | Fable | quand le testeur a joué le build figé d'une étape, écrit sa note de démo et propose la suite : l'étape suivante, ou ce qui corrige celle-ci s'il la dit non tenue ; quand le propriétaire a écrit, la refait d'après ce qu'il a dit ; pendant l'étape, tranche les questions, débloque ou redécoupe un lot, relit après le relecteur ce qui touche le cœur du moteur. Appelé à ces moments, il ne surveille pas. | coder |
-| **le chef de lot** | Opus | conçoit, écrit le plan dans la PR, code le difficile, confie le reste, tient la PR jusqu'à la fusion ; mène aussi les lots de la ville 3D | relire son propre lot |
-| **le développeur** | Sonnet | les tâches bornées que le chef lui confie, dans la session du chef ; mène seul les lots simples (données, écran courant) | décider d'une règle du monde |
-| **le relecteur** | Opus, autre session, lecture seule | lit la fiche et le diff, rejoue des tests, rend un verdict | écrire |
-| **le lecteur** | Haiku | résume un journal de CI, écrit le journal du matin | juger : ni verdict, ni tri d'un blocage |
-| **le testeur** | Opus, sur le PC, par l'écran seul | quand une étape n'a plus de lot ouvert, joue son build figé comme un joueur averti qui le découvre : il ne connaît que la promesse de l'étape, la vision et les ordres de grandeur de 1400 ; compte ses essais ; rend un récit prouvé par ses photos, les défauts de fonctionnement à corriger d'abord, et un verdict que la chaîne recalcule d'après ce récit. Il vérifie que le build fonctionne et tient sa promesse | lire le code, le service du monde ou un journal ; appuyer sur une touche dont l'écran ne parle pas ; proposer du code ; demander du texte à l'écran pour une règle que le joueur découvre en jouant |
-| **l'artiste** | Gemini via Antigravity CLI (`agy`), abonnement Google | produit les assets visuels (planches d'icônes, blasons, textures PBR, illustrations de DA, vues de référence 3D) demandés par le CTO ou par un lot de code (`demandes_assets`), puis les normalise et les prouve via `atelier/fabrique/` | toucher au code métier ; utiliser une clé d'API payante |
+| **simulation** (S) | le VPS | Opus 5.6 pilote, Sonnet 5.6 code en sous-agent | le monde : `jeu/` |
+| **ville** (V) | le PC | Opus 5.6 seul | tout Unity : `3d/`, la ville, la carte et l'interface en alternance |
 
-- **Un lot = une issue = une session = une PR.** La session du chef est
-  reprise à chaque étape et à chaque correction, jamais relancée à froid.
-- **Les agents éditent des fichiers ou rendent un texte.** Commit, poussée,
-  PR, commentaire, étiquette et fusion appartiennent au pilote
-  (`python3 -m atelier tour`, sur le VPS).
-- **Un lot ne touche jamais** `atelier/`, `.github/`, `atelier.toml`,
-  `AGENTS.md`, `CLAUDE.md`, `CAP.md` : le pilote retire ces changements.
-- **Les lots partent ensemble** : deux sur le VPS, deux sur le PC, et un sur
-  la file visuelle `asset`, tout ce qui est prêt. Un lot n'attend que ce dont
-  il dépend vraiment ; ce qui touche les mêmes fichiers va dans le même lot.
-- **Aucune question n'attend le propriétaire pendant une étape.** Le CTO
-  prend le choix réversible, le note dans « à revoir à la démo », et le lot
-  continue. Seuls l'irréversible, l'argent et les droits lui arrivent tout de
-  suite.
-- **Une étape est tenue quand le testeur l'a jouée seul et que son récit le
-  prouve** : la suivante s'ouvre alors sans attendre. Un objectif qu'il ne
-  trouve pas en cinq essais est bloqué, et l'étape n'est pas tenue : la
-  chaîne corrige seule, et s'arrête au cinquième « non tenue » de suite
-  (`[testeur] refus_max`). Aller vite
-  n'adoucit pas ce critère.
-- **Le propriétaire garde le dernier mot.** Il joue quand il veut ; ce qu'il
-  écrit sur l'issue de l'étape passe devant tout verdict, et rien ne s'y
-  ouvre plus sans son « oui ». Le goût reste le sien.
-- **Ce que le propriétaire écrit sur une issue suit le lot** : le chef et le
-  relecteur le reçoivent comme une consigne, avec ses raisons.
-- Les rôles, leurs modèles et leurs délais : `python3 -m atelier agents`.
-  Changer un rôle de modèle, c'est changer une ligne de
-  [`atelier.toml`](atelier.toml).
+- **Une fonctionnalité = une session = plusieurs petites PR.** La session prend
+  la première fonctionnalité « à faire » de sa lettre et la mène jusqu'à son
+  « Fini quand », sans relecteur, sans verdict et sans attendre personne.
+- **Un seul contrôle** : jouer les tests de ce qu'on touche, puis la CI rapide,
+  qui fusionne seule.
+- **Chaque dimanche**, une session Opus 5.6 met `CAP.md` à jour et l'applique.
+  Le propriétaire le corrige quand il veut.
+- **Une chaîne ne touche jamais** `atelier/`, `.github/`, `atelier.toml`,
+  `AGENTS.md`, `CLAUDE.md` ; dans `CAP.md`, elle ne change que la ligne d'état de
+  sa fonctionnalité.
+- **Une question se tranche seule** : le choix réversible, dit dans la PR.
+  L'irréversible, l'argent et les droits ne se font pas sans le propriétaire.
 
-## 2. Le mode direct — réparer, retoucher, changer la chaîne
+Une journée, les arrêts, les interrupteurs :
+[docs/WORKFLOW.md](docs/WORKFLOW.md). Les modèles et le rythme :
+[`atelier.toml`](atelier.toml).
 
-Quand le propriétaire ouvre un agent dans `D:\Forge` (PC) ou `~/Forge` (VPS)
-pour réparer, pour retoucher ce qu'il vient de voir en jouant, ou pour changer
-la chaîne, l'agent modifie directement, et la PR entre dans la journée :
+## 2. Le mode direct
+
+Les chaînes, comme toute session que le propriétaire ouvre, travaillent ainsi :
 
 1. une branche `direct/<sujet>` partie de `origin/master`, dans un worktree
    (`git worktree add .atelier/direct/<sujet> -b direct/<sujet> origin/master`) :
-   la copie principale reste sur master, c'est de là que tourne le pilote ;
-2. une PR, puis `gh pr merge --auto --squash` : elle entre seule sur CI verte ;
-3. avant de commencer, il regarde les lots en cours
-   (`gh pr list --search "head:lot/"`) et prévient si l'un touche les mêmes
-   fichiers.
+   la copie principale reste sur master, c'est de là que tournent les chaînes ;
+2. une PR, puis `gh pr merge --auto --squash` : elle entre seule sur CI verte.
 
-Un système complet du jeu passe par la chaîne ; une retouche qui tient en
-une PR se fait en mode direct. Seul le mode direct touche `atelier/`,
-`.github/`, `atelier.toml`, `AGENTS.md`, `CLAUDE.md` et `CAP.md`.
+Une session ouverte par le propriétaire regarde d'abord les PR en cours
+(`gh pr list`) et prévient si l'une touche les mêmes fichiers.
 
 ## 3. Les principes du jeu, non négociables
 
@@ -96,7 +64,7 @@ Leur raison est dans [docs/VISION.md](docs/VISION.md), dans le même ordre.
    ne grandissent pas avec son royaume ; ce qui se répète se délègue.
 7. **Réel quand on sait, plausible sinon.** Niveau 1 : juste dans les grandes
    lignes, obligatoire. Niveau 2 : plausible, jamais sourcé. Niveau 3 : pas
-   simulé. Toute fiche de lot qui touche le monde dit son niveau.
+   simulé. Toute PR qui touche le monde dit son niveau.
 8. **Une capacité n'existe que si sa preuve peut échouer.** Prouver le rouge
    d'abord ; un échantillon vide échoue. **Un changement du monde met à jour
    les tests qu'il touche, dans la même PR, en disant pourquoi** : un test
@@ -118,7 +86,7 @@ lieu) ne se stocke pas comme une seconde clé ([jeu/sim/MODELE.md](jeu/sim/MODEL
 - **Regarder les captures et jouer le build soi-même** : des suites vertes
   ont laissé passer des défauts visibles à l'œil.
 - **Un commentaire dit ce que le code fait et la contrainte qu'il respecte**,
-  jamais une date, un numéro de lot, une décision ou un auteur.
+  jamais une date, un numéro de PR, une décision ou un auteur.
 - Sous `bash -e` (la CI), un code de retour se lit par `cmd || code=$?`.
 - **Jamais un pack de l'Asset Store dans git** (le dépôt est public) :
   `**/Assets/Vendor/` est ignoré.
@@ -130,7 +98,7 @@ lieu) ne se stocke pas comme une seconde clé ([jeu/sim/MODELE.md](jeu/sim/MODEL
 |---|---|---|
 | `jeu/` | le jeu en Python : `sim/` (le moteur), `data/` (la carte figée et les chiffres), `vues/`, `forge/` (la commande de bout en bout), `ville/` (le contrat avec Unity) | [jeu/sim/CLAUDE.md](jeu/sim/CLAUDE.md) |
 | `3d/` | `unity/` (le projet unique : la carte, l'interface, la ville du désert), `local3d/` (Blender), `archives/` (les prototypes qui dorment) | [3d/unity/CLAUDE.md](3d/unity/CLAUDE.md) |
-| `atelier/` | la chaîne : le pilote, les rôles, le journal ; `crons/` pour le VPS | [atelier/CLAUDE.md](atelier/CLAUDE.md) |
+| `atelier/` | les deux chaînes : le passage, les consignes, le réveil du VPS | [atelier/CLAUDE.md](atelier/CLAUDE.md) |
 | `pc/` | les lanceurs Windows | |
 | `docs/` | la vision, le workflow, l'architecture, la direction artistique | |
 

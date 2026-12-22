@@ -1,274 +1,383 @@
-# CAP — la feuille de route, en jours
+# CAP — la feuille de route
 
 Ce que le jeu doit devenir : [docs/VISION.md](docs/VISION.md). Ce fichier dit
-dans quel ordre on y va, en combien de jours, et à quoi on reconnaît qu'on y
-est. Il se change en mode direct. L'étape en cours vit sur GitHub : son issue
-épinglée, où le propriétaire écrit quand il a joué, et son jalon, qui porte
-ses lots. Pour la chaîne, une étape se mène comme un palier : son issue
-s'appelle « Palier n ».
+ce qu'on fait maintenant et dans quel ordre. Deux chaînes l'exécutent chaque
+jour, en parallèle et en mode direct ([docs/WORKFLOW.md](docs/WORKFLOW.md)) :
 
-## Le constat du 22 novembre 2026
+- **la chaîne simulation** (S, sur le VPS) fait le monde, dans `jeu/` ;
+- **la chaîne ville** (V, sur le PC) fait tout Unity, en alternant une
+  fonctionnalité de ville et une de carte ou d'interface.
 
-Le propriétaire a joué le palier 1 et n'a su ni démarrer, ni jouer, ni ouvrir
-la ville : « c'est incompréhensible, tout est brouillon ; on est très loin d'un
-Europa sur la carte, très loin d'un Manor Lords dans la ville ». Ce que l'écran
-montre lui donne raison, et dit pourquoi.
+Chacune prend sa première fonctionnalité « à faire », la mène jusqu'à son
+« Fini quand », et change sa ligne d'état. Le dimanche, la feuille se met à
+jour seule. **Pour changer le cap, change ce fichier** : l'ordre, un prompt,
+une fonctionnalité de plus. Une chaîne lit la version de master à chaque
+passage ; une session déjà ouverte garde le prompt qu'elle a reçu.
 
-| ce qu'on voit | la cause |
-|---|---|
-| « Luxembourg » grand comme l'Allemagne, « Évreux » en Espagne, ni France ni Angleterre | la carte écrit les 30 maisons (dynasties) ; les 39 pays de `puissances-1400.json` (France, Bohême, Hongrie, Navarre…) existent mais ne sont ni dessinés ni nommés |
-| des frontières en nids d'abeille | 596 cellules de 15 000 km² : une cellule vaut cinq à dix provinces d'Europa. Les 6 619 lieux, qu'on possède et qu'on assiège, n'ont pas de forme |
-| une carte petite, posée de biais dans un cadre | elle tient la moitié de l'écran ; le reste est pris par des panneaux |
-| des panneaux qui sont des pages de texte | aucun écran de départ, aucune icône, aucun chiffre mis en avant, des raisons de refus à la place de boutons, des touches à connaître |
-| une douzaine de cubes sur des dunes pour 3 564 habitants | la ville dessine quelques maisons du kit, sans rue visible, sans habitant, sans chantier qui monte |
-| une seule ville, au Sahara | qui choisit une autre maison que les Banou Mozni n'a pas de ville, et rien ne le dit |
-| des armées de 27 000 hommes et des sièges partout dès 1400, un bourg pris qui passe de 332 à 32 habitants | l'IA et le siège ne sont réglés sur aucun ordre de grandeur de l'histoire |
+Une fonctionnalité s'écrit ainsi, et `python3 -m atelier feuille` dit si elle
+se lit : un titre `### S1 — …`, une ligne `État : à faire` (ou `livrée`), puis
+le prompt que reçoit la session.
 
-Et une cause de méthode : on ajoutait un geste sur trois pistes à la fois, et
-un palier se disait fait quand un script réussissait le parcours. On a élargi
-un jeu dont aucun écran n'était au niveau.
+## Ce qui guide l'ordre
 
-## Où partait le temps
+- **La qualité avant l'étendue.** Un écran se juge à l'œil contre Europa
+  Universalis IV, la ville contre Manor Lords.
+- **Le jeu est aujourd'hui** une carte de 1400 qu'on parcourt, un pays qu'on
+  choisit, un temps qu'on lance, une guerre qu'on déclare et un siège qu'on
+  mène, et une seule ville qu'on ouvre, Biskra. Il lui manque la paix,
+  l'argent, la dynastie, une interface d'Europa et une ville où l'on a envie de
+  rester.
 
-Mesuré sur le palier 1 (lots #1108, #1109, #1110), dans les marques des PR et
-les passages du PC. Trois lots, 25 heures de la prise du premier à la fusion
-du dernier : **6 heures de travail d'agent, 19 heures d'attente**.
+## La chaîne simulation
 
-| l'attente | combien | ce qui la retire |
-|---|---|---|
-| le PC éteint la nuit, un passage resté en file | 11 h 50 | le PC allumé tant qu'une étape tourne (au propriétaire) |
-| la limite de cinq heures de l'abonnement, atteinte une fois | 2 h | rien : c'est la borne qui reste (voir plus bas) |
-| un passage du PC tombé, renvoyé une heure plus tard, deux fois | 2 h | le renvoi au bout d'un quart d'heure |
-| des appels coupés par leur délai sans rien rendre (une étape, deux relectures) | 2 h | le relecteur sait son délai et rend son verdict avant |
-| le tour du pilote entre deux pas, la CI | 1 h 15 | laissé tel quel |
+### S1 — Le monde de 1400 passe ses preuves de nuit
 
-Et tout s'est fait à la file : le second lot Unity (#1109, 1 h 50 de travail)
-n'a commencé qu'à la fusion du premier, dix-neuf heures après son envoi, parce
-que le PC n'avait qu'un chantier. Puis quatre jours sans aucun travail : le
-palier était vidé, et rien ne se rouvrait avant le samedi. Les trois lots
-auraient tenu en six heures et demie l'un après l'autre, et en quatre heures
-et demie avec les deux lots Unity menés ensemble.
+État : à faire
 
-Le mode direct, lui, ne connaît pas ces attentes : la carte en relief (six
-PR, 4 300 lignes) s'est faite en 29 heures, nuit comprise, chaque PR fusionnée
-trois minutes après son ouverture.
+La nuit (`nuit.yml`) est rouge depuis que « Les gens de 1400 » (PR #1229) a
+changé la ration, le rendement, les bras et la population. Des preuves longues
+jugent encore le monde d'avant, où le premier mois avait faim. L'analyse
+complète est dans l'issue #1243, famille 2 ; la chaîne ville répare la famille
+de Biskra, n'y touche pas.
 
-## Le rythme
+À réparer : `test_survie.py` (`test_grenier_formule_et_contre_epreuves`,
+`test_la_survie_repond_a_la_mortalite`), `test_lieux.py`
+(`test_metiers_lus_a_l_amorcage_bras_calibres`), `test_guerre.py`
+(`test_les_habitants_se_conservent_de_la_levee_au_renvoi`) dans `jeu/sim/tests/`,
+et `test_les_champs_mobiles_sont_mesures_et_pas_declares` dans
+`jeu/vues/chronique/tests/`. Le monde mange désormais à sa faim : chaque preuve
+retrouve sa cause en posant une disette (`jeu/sim/tests/disette.py`), aussi
+stricte qu'avant. Aucun seuil baissé, aucune assertion retirée, aucun test
+sauté, aucune règle du monde changée.
 
-1. **Les étapes se comptent en jours.** L'étape 0 tient en un jour, deux au
-   plus. Un lot demande deux à quatre heures de travail d'agent, plan, CI et
-   relecture compris ; une étape dure donc son plus long enchaînement de lots
-   qui s'attendent, pas la somme de ses lots.
-2. **Une étape s'enchaîne dès que la précédente est jouée**, quel que soit le
-   jour. Dès qu'une étape n'a plus de lot ouvert, le PC en fige un build et
-   **le testeur le joue** : par l'écran seul, sans guide, comme un joueur
-   averti qui le découvre. Son rapport, puis la note de démo du CTO, arrivent
-   sur l'issue de l'étape ; le CTO propose la suite, et elle s'ouvre sur le
-   verdict du testeur : l'étape suivante s'il la dit tenue, ce qui la corrige
-   sinon. Le propriétaire joue quand il veut.
-3. **Tout part en parallèle**, sauf ce qui dépend vraiment d'un autre lot. Le
-   VPS mène deux lots à la fois, le PC deux lots Unity, chacun dans son
-   chantier. Deux lots menés ensemble ne touchent ni le même écran, ni la même
-   scène, ni les mêmes données ; ce qui touche les mêmes fichiers va dans le
-   même lot, ou se suit.
-4. **Les retouches vues en jouant se font en mode direct, dans la journée** :
-   un bouton qui ne répond pas, un texte faux, un réglage. Un système complet
-   reste un lot de la chaîne.
-5. **Le critère de fin ne s'adoucit pas : c'est celui qui le juge en premier
-   qui change.** Une étape est tenue quand elle a été jouée **seul, sans
-   guide et sans touche à connaître** : par le testeur d'abord, qui ne
-   connaît que sa promesse et l'écran, jamais le code. Avoir fini par trouver
-   ne compte pas : un objectif qu'il ne trouve pas en cinq essais est bloqué,
-   un défaut qui arrête ou trompe un joueur est bloquant, et l'étape n'est
-   alors pas tenue. Le CTO repropose d'abord ce qui la corrige, et ce tour de
-   correction, qui compte un à deux jours, part sans attendre. Après cinq
-   « non tenue » de suite, la chaîne n'ouvre plus rien seule : elle appelle le
-   propriétaire.
-6. **Le propriétaire garde le dernier mot.** Il joue quand il veut. Ce qu'il
-   écrit sur l'issue de l'étape passe devant le verdict du testeur, à tout
-   moment : son « non » fait reproposer d'abord ce qui corrige, et dès qu'il
-   a parlé, rien ne s'y ouvre plus sans son « oui ». Le testeur juge ce qu'un
-   joueur trouve seul et ce qui est faux ou incohérent ; le goût (« la carte
-   est belle », « on est au niveau d'Europa ») reste celui du propriétaire.
-   Une ligne d'`atelier.toml` (`[testeur] ouvre = false`) rend son « oui » de
-   nouveau nécessaire à chaque étape.
+**Fini quand** ces cinq tests sont verts, chacun avec sa contre-épreuve vue
+rouge, et qu'une nuit relancée à la main (`gh workflow run nuit.yml`) n'a plus
+de rouge hors de `ville/` et des `test_service_…` de `test_monde.py`.
 
-Ce qui ne change pas : la qualité avant l'étendue, la carte et son interface
-avant la ville, une étape jugée à l'œil contre Europa Universalis IV ou Manor
-Lords, rien de neuf hors de l'interface (décisions 51 à 54).
+### S2 — L'Europe de 1400 n'est pas toute en guerre
 
-## Ce qui borne encore la vitesse
+État : à faire
 
-| la borne | sa mesure | ce qui la lève |
-|---|---|---|
-| **l'abonnement** | un lot prend 35 à 50 % d'une fenêtre de cinq heures et 3 à 6 % de la limite de la semaine : deux lots menés sans arrêt remplissent une fenêtre, et la semaine porte une vingtaine de lots, une quinzaine avec des sessions directes à côté | un abonnement plus large : au propriétaire |
-| **le PC** | il ne travaille qu'allumé ; ses deux runners mènent deux lots Unity ensemble, pas plus | le laisser allumé pendant une étape : au propriétaire |
-| **l'écran du PC** | le jeu n'a d'écran que dans la session Windows ouverte du propriétaire : le testeur n'y joue que lorsqu'il a quitté clavier et souris depuis dix minutes, et lui rend la main dès qu'il y touche. Il attend six heures au plus ; après, la note de démo part sans verdict, et le « oui » du propriétaire redevient nécessaire | laisser la session ouverte et non verrouillée quand on s'éloigne : au propriétaire |
-| **le jugement du testeur** | prouvé sur une seule étape (l'étape 0, où il a retrouvé les critiques du propriétaire) ; un « tenue » complaisant ouvrirait une étape sur une base qui ne l'est pas, un « non tenue » à tort coûterait un tour de correction d'un à deux jours | le « non » du propriétaire, à tout moment ; comparer son verdict au sien sur l'étape 1 ; `[testeur] ouvre = false` |
-| **l'art de la ville** | la chaîne écrit du code, pas des maisons : la ville ne vaudra pas Manor Lords avec le seul kit du désert | un kit de village d'Occident, acheté : au propriétaire, à la fin de l'étape 2 |
-| le VPS | deux processeurs : deux lots au plus | une machine plus grosse ; inutile tant que l'abonnement borne avant lui |
+Aujourd'hui, dès l'été 1400, presque toute l'Europe est en guerre : dans
+`jeu/sim/ia.py`, `_propositions_de_guerre` n'a qu'une règle, attaquer la place
+voisine dès qu'on a une caserne et un grenier plein, sans raison, sans trêve,
+sans égard pour son suzerain.
 
-## Les étapes
+Ce que le joueur a de plus : quand il laisse filer 1400, il voit les guerres que
+l'histoire connaît (le blocus de Constantinople, Milan contre Florence), la
+trêve entre la France et l'Angleterre, et une ou deux guerres nées du jeu. Un
+clic sur une guerre en dit la raison.
 
-Les jours sont des jours de chaîne, PC allumé. Le calendrier entier tient en
-**trois à quatre semaines** si chaque étape passe au premier ou au second
-essai : trente-six lots, une quarantaine avec les corrections, soit deux à
-trois semaines de l'abonnement.
-Les lots de l'étape en cours font foi sur GitHub ; ceux des étapes suivantes
-sont préparés dans [docs/etapes/](docs/etapes/), et le CTO les reprend quand
-il propose l'étape. Chaque « fini quand » ci-dessous est d'abord joué par le
-testeur ; ce qui y tient du goût (« trouve la carte belle », « a envie d'y
-passer une heure ») reste jugé par le propriétaire, quand il joue.
+À faire : une table sourcée des guerres et des trêves au 1er janvier 1400 dans
+`jeu/data/` (niveau 1 ; elle pose un fait, jamais son issue) ; pour l'IA comme
+pour le joueur, une guerre demande une raison que le monde sert dans
+`/guerres`, jamais contre son suzerain, son vassal ou un membre du même
+ensemble ; des années de paix entre deux guerres ; des armées à l'échelle de
+1400 : quelques milliers d'hommes pour un duché, dix à vingt mille pour un grand
+royaume (niveau 2, réglé dans `jeu/data/guerre.toml`). Mets à jour « La guerre »
+et « Les décisions et les gestes de l'IA » de `jeu/sim/MODELE.md`.
 
-| étape | jours | lots | ce qui part en parallèle |
-|---|---|---|---|
-| 0 — on s'y retrouve | 1, 2 au plus | 3 | le monde (VPS) et la ville (PC) ensemble ; l'accueil dès que les pays ont leur nom |
-| 1 — la carte de 1400 qu'on reconnaît | 4 | 9 | deux files sur le VPS (les frontières ; la forme des lieux), deux sur le PC (le plein écran ; le dessin) |
-| 2 — l'interface d'un Europa | 5 | 8 | deux écrans à la fois sur le PC, jamais deux lots sur le même panneau |
-| 3 — une guerre crédible | 3, pendant les étapes 1 et 2 | 5 | sur le VPS, quand il n'a pas de lot de l'étape en cours ; ses écrans à la fin de l'étape 2 |
-| 4 — la ville qu'on a envie de bâtir | 8 | 11 | trois temps qui se suivent ; dans chacun, deux lots Unity à la fois |
-| 5 — le jeu s'étend | un système tous les 2 à 3 jours | — | la règle sur le VPS pendant que son écran se fait sur le PC |
+**Fini quand**, graine 0, IA active et sans joueur, au jour 243 il y a au plus
+une dizaine de guerres, chacune avec sa raison servie, aucune armée au-dessus de
+la borne des données (une preuve `longue` le garde), et que l'issue #1221 n'a
+plus rien d'ouvert.
 
-### Étape 0 — on s'y retrouve (1 jour, 2 au plus)
+### S3 — Une guerre se gagne, se perd et se termine
 
-Arrêter l'élargissement et rendre le jeu d'aujourd'hui trouvable.
+État : à faire
 
-| lot | machine | attend | ce qu'il livre |
-|---|---|---|---|
-| A. Chaque pays porte son nom | VPS | — | le service donne à chaque terre son pays (France, Bohême, Navarre), la maison en second, et dit pour chaque départ si sa capitale est bâtie |
-| B. L'accueil et le bouton de la ville | PC | A | « Choisissez votre pays », la fiche du pays, « Commencer », les trois premiers gestes ; « Entrer dans la ville », grisé avec sa raison quand le pays n'en a pas |
-| C. Les outils de la ville en boutons | PC | — | Rue, Parcelle, Caserne, Valider, Annuler, « Retour à la carte » ; plus aucune touche obligatoire |
+Une guerre déclarée ne finit aujourd'hui que par la prise des places : la paix
+n'existe pas dans le moteur, et un siège peut vider un bourg de ses gens.
 
-A et C partent ensemble ; B part quand A est fusionné. Le plus long
-enchaînement est A puis B : cinq à six heures.
+Ce que le joueur a de plus : il propose une paix et en reçoit, cède ou gagne une
+terre, paie ou touche une rançon en grain, garde une trêve ; un bourg assiégé a
+faim, se rend, et reste peuplé.
 
-**Fini quand** le propriétaire lance le jeu, choisit un pays, lève une armée
-et entre dans Biskra sans rien lire d'autre que l'écran.
+À faire : l'intention de proposer, d'accepter et de refuser une paix, la même
+pour l'IA et le joueur ; ses termes (des lieux, du grain, l'hommage, une trêve
+en années) ; ce qui décide l'IA, lu dans le monde (places perdues, grenier,
+hommes, durée) et servi avec sa réponse ; une guerre qui s'épuise seule quand
+personne n'avance ; un siège qui tue par la faim à un rythme plausible et laisse
+fuir une partie des habitants, conservés dans les lieux voisins. Niveau 2.
+Serre les guerres, les propositions et les trêves dans le service, pour que la
+chaîne ville en fasse un écran.
 
-### Étape 1 — la carte de 1400 qu'on reconnaît (4 jours)
+**Fini quand** une guerre entre deux pays de l'IA se termine seule par une paix
+dans une preuve `longue`, qu'une terre change de main par un traité, qu'aucun
+bourg pris ne perd plus de la moitié de ses habitants sans qu'on sache où ils
+sont, et que `jeu/sim/MODELE.md` le décrit.
 
-| lot | machine | attend | ce qu'il livre |
-|---|---|---|---|
-| 1. Les frontières de 1400 : France, Îles, Ibérie, Italie | VPS | — | chaque cellule au pays qui la tenait, d'après des sources citées |
-| 2. Les frontières de 1400 : l'Empire, le Nord et l'Est | VPS | 1 | le Saint-Empire rendu à ses princes |
-| 3. Les frontières de 1400 : Balkans, Orient, Maghreb | VPS | 2 | la fin de la table ; les vassaux rattachés à leur suzerain |
-| 4. La forme des lieux | VPS | — | chaque cellule découpée en ses lieux, calée sur les côtes et les fleuves ; `cell_id` reste la seule clé |
-| 5. Les noms de l'atlas | VPS | — | villes, fleuves, mers et régions, nommés et placés |
-| 6. La carte en plein écran | PC | — | vue de dessus, qu'on glisse et qu'on zoome sous la souris, du continent à la province |
-| 7. Les frontières au grain du lieu | PC | 4 | dessinées dix fois plus fin qu'aujourd'hui |
-| 8. Les pays et leurs noms sur la carte | PC | 3, 7 | les pays réels, chacun sa couleur, son nom couché, sa capitale ; les noms de l'atlas |
-| 9. Les modes de carte, et la carte à côté de l'atlas | PC | 6, 8 | politique, relief, population, vivres, guerres ; la preuve de l'étape |
+### S4 — Le monde tient dix ans sans joueur
 
-Jour 1 : 1 et 4 sur le VPS, puis 2 et 5 ; 6 sur le PC, et 7 dès que les
-lieux ont leur forme. Jour 2 : 3 sur le VPS ; la fin de 6 et de 7. Jour 3 :
-8. Jour 4 : 9, puis le build figé. Le lot 4 commence par sa preuve sur vingt
-cellules : si le découpage ne donne pas des provinces qu'on reconnaît, le CTO
-propose une autre maille avant d'aller plus loin.
+État : à faire
 
-**Fini quand**, la carte du jeu posée à côté d'un atlas de 1400 et de la carte
-politique d'Europa, le propriétaire reconnaît chaque grand pays, ne relève
-aucune absurdité, et trouve la carte belle.
+Ce que le joueur a de plus : il lance le jeu en observateur, laisse filer dix
+ans, et lit une histoire plausible.
 
-### Étape 2 — l'interface d'un Europa (5 jours)
+Pars d'une mesure : dix ans, graines 0 et 1, avec l'IA, sur GitHub (la nuit), pas
+sur le VPS. Relève chaque année la population par région, les dix plus grandes
+villes, les famines, les guerres et leur durée, les pays disparus, les maisons
+qui ne décident plus rien. Corrige les causes dans le moteur ou dans
+`jeu/data/`, une par PR, de la plus visible à la moins visible ; ne pose jamais
+un plancher qui cacherait la cause. Attention connue : les grandes villes se
+vident tant que leur arrière-pays ne les nourrit pas.
 
-Huit lots sur le PC, deux à la fois, un par écran :
+**Fini quand** une preuve `longue` de dix ans garde, pour les deux graines : la
+population de chaque grande région à moins de 15 % de son départ hors famine
+nommée, neuf des dix plus grandes villes encore parmi les vingt premières,
+aucune maison muette pendant un an, entre deux et vingt guerres en cours à tout
+moment ; et que le jour du monde avec l'IA reste sous 100 ms (`chronometre`).
 
-- **La barre du haut** : l'écu et le nom du pays, grain, hommes, les quatre
-  jauges en icônes avec leur infobulle, la date, la pause et les cinq vitesses.
-- **Le panneau de province**, ouvert d'un clic : qui la tient, ses gens, ce
-  qu'elle produit, ses bâtiments, ses modificateurs, ce qu'on peut y faire.
-- **Le panneau du pays** par onglets : la cour, l'économie, l'armée, la
-  diplomatie.
-- **La liste de droite** : ses armées, ses sièges, ses chantiers, en un clic.
-- **Les alertes et le fil des nouvelles**, qui mènent au lieu.
-- **Les armées sur la carte** : on les sélectionne, clic droit pour marcher,
-  la route et les jours s'affichent ; le siège montre son avancement.
-- **Les premiers pas** : trois objectifs affichés au départ, qui apprennent le
-  jeu en le jouant.
-- **Le passage de finition**, en dernier : un bouton impossible est grisé et
-  dit pourquoi au survol ; plus aucune page de texte ; les nombres arrondis
-  comme on les lit ; une heure de jeu d'un trait dans le build.
+### S5 — L'argent circule
 
-**Fini quand** le propriétaire joue une heure, mène une guerre du début à la
-fin, et n'a posé aucune question.
+État : à faire
 
-### Étape 3 — une guerre crédible (3 jours, menés sur le VPS pendant les étapes 1 et 2)
+Le moteur ne connaît que le grain et les marchandises. La vision veut une
+monnaie physique : elle s'extrait, se frappe, circule, se prête.
 
-Cinq lots du monde, sans écran neuf avant la fin de l'étape 2 :
+Ce que le joueur a de plus : son pays a un trésor en pièces, des recettes et des
+dépenses par mois, un impôt qu'il règle, une solde à payer, un emprunt possible ;
+le prix du grain monte quand il manque.
 
-- L'IA règle ses levées et ses guerres sur l'histoire : des armées à
-  l'échelle de 1400, des raisons de guerre lisibles, des années de paix.
-- Le siège affame et prend la place sans vider le pays.
-- La paix : on propose, on cède une terre, la guerre se termine.
-- Le monde tient dix ans sans joueur en gardant une Europe vraisemblable
-  (la preuve longue tourne la nuit).
-- Les écrans de la paix et du siège, sur le PC, quand l'étape 2 est jouée.
+À faire, dans cet ordre, un pas jouable par PR : l'argent des mines devient des
+pièces, avec leur origine et leur place ; un prix du grain par lieu, né de
+l'offre et de la demande, que l'IA lit aussi ; l'impôt en pièces à côté de la
+part en grain ; la solde des armées et le coût des chantiers ; l'emprunt et la
+dette. Aucune pièce ne naît ni ne disparaît hors d'une cause nommée : une preuve
+de conservation le garde, comme pour les kilos. Chiffres dans `jeu/data/`,
+niveau 1 pour l'ordre de grandeur des frappes et des prix de 1400, niveau 2 pour
+le reste. L'IA fait les mêmes gestes que le joueur.
 
-**Fini quand** le propriétaire regarde dix ans en observateur et dit « c'est
-plausible », puis gagne et perd une guerre.
+**Fini quand** la conservation des pièces tient sur un an avec l'IA, qu'un pays
+trop endetté en subit les suites dans le monde, que le service sert le trésor, le
+détail du mois et les prix, et que `jeu/sim/MODELE.md` a son chapitre.
 
-### Étape 4 — la ville qu'on a envie de bâtir (8 jours)
+### S6 — La dynastie vit
 
-En trois temps, chacun joué et jugé contre Manor Lords avant le suivant.
+État : à faire
 
-1. **Elle existe** (3 jours, 4 lots) : la ville du monde dessinée en entier —
-   ses maisons au nombre de ses foyers, ses rues, ses champs, son marché, son
-   enceinte —, une caméra libre, une lumière et une végétation soignées.
-2. **On la bâtit à la souris** (3 jours, 4 lots) : la rue qu'on tire et qui se
-   courbe, la parcelle qui se découpe seule le long de la rue, le bâtiment
-   qu'on pose en fantôme, tourne et valide, le chantier qui monte étape par
-   étape, le prix et le refus dits sur place.
-3. **Elle vit** (2 jours, 3 lots) : les habitants marchent, portent,
-   travaillent ; les bêtes, les fumées, les saisons, le son ; un clic sur une
-   maison dit qui y vit et ce qu'il mange.
+Les maisons ont des personnes (`jeu/sim/personnages.py`, les familles de 1400)
+et une loi de succession, mais peu de gestes.
 
-**Fini quand** le propriétaire a envie d'y passer une heure, et qu'une image de
-la ville ne fait pas honte à côté de Manor Lords.
+Ce que le joueur a de plus : il marie ses enfants, nomme son conseil, choisit
+l'éducation d'un héritier, change sa loi de succession ; à la mort du souverain,
+il joue l'héritier, et un partage ou une succession contestée peut lui coûter
+des terres.
 
-### Étape 5 — le jeu s'étend
+Commence par lire ce qui existe, et ne refais rien. Puis : le mariage comme
+intention entre deux maisons, avec sa dot et le lien qu'il crée ; le conseil,
+trois places tenues par des personnes du monde, dont les compétences remplissent
+la Plume, le Sceau et l'Épée ; l'éducation et les traits qui changent ces
+compétences ; la succession jouée jusqu'au bout, avec le Droit qui bouge et le
+prétendant qui peut avoir une raison de guerre (S2). L'IA marie, nomme et hérite
+par les mêmes intentions.
 
-Une fois la carte, l'interface et la ville au niveau, les systèmes reviennent
-un par un, chacun avec son écran, un tous les deux à trois jours : l'argent,
-la dynastie, les alliances, les bâtiments de province, les événements à
-choix, la bataille.
+**Fini quand** une preuve `longue` de vingt ans voit des mariages, des morts, des
+successions et au moins une terre passée par héritage, sans maison figée, que
+chaque geste est servi et refusé avec sa raison, et que `jeu/sim/MODELE.md` le
+décrit.
 
-## Ce qu'il faut savoir
+### S7 — Les alliés et les voisins comptent
 
-- Europa Universalis IV et Manor Lords sont des années de travail. Au bout des
-  étapes 0 à 4 on vise un **petit Europa crédible et une ville qu'on a envie
-  de bâtir**, pas leur égal en contenu.
-- Les jours comptent le travail de la chaîne, pas le jugement. Une étape
-  refusée ne se rattrape pas en allant plus vite : elle se corrige, puis se
-  rejoue.
-- Aucune date n'est promise au-delà de l'étape suivante : le calendrier se
-  corrige à chaque étape jouée, d'après ce qu'elle a vraiment pris.
+État : à faire
 
-## Ce qui revient au propriétaire
+Ce que le joueur a de plus : il voit ce que chaque pays pense de lui et
+pourquoi, s'allie, appelle ses alliés à la guerre, réclame un hommage, insulte ou
+apaise un voisin.
 
-| décision | ce qu'elle coûte | ce qu'elle fait gagner | ce que je recommande |
-|---|---|---|---|
-| laisser le PC allumé tant qu'une étape tourne | l'électricité d'une nuit | douze heures sur vingt-quatre : la nuit du palier 1 a coûté 11 h 50 à elle seule | oui, dès l'étape 0 |
-| laisser sa session Windows ouverte et non verrouillée quand il s'éloigne, quand une étape se termine | le jeu s'ouvre sur son bureau pendant son absence, et se ferme dès qu'il touche la souris | le testeur joue le build sans lui ; sinon la note de démo part sans verdict au bout de six heures | oui |
-| un abonnement plus large | le prix du palier au-dessus de l'abonnement Max en place, ou d'un second abonnement | la seule borne qui reste une fois le PC réglé : plus de deux lots menés sans arrêt, plus de vingt par semaine | attendre la mesure de l'étape 1 : si le journal du matin montre la limite de la semaine au-dessus de 70 % avant le cinquième jour, oui |
-| le décor de la ville : rester au désert, ou passer à un village d'Occident | un kit de l'Asset Store | la ville jugée contre Manor Lords, que le désert ne donnera pas | décider à la fin de l'étape 2, comme prévu (décision 54) |
-| donner une forme aux lieux, ou refaire la maille | — | — | les lieux d'abord : le moteur ne bouge pas ; la preuve du lot 4 de l'étape 1 tranche |
+À faire : une opinion entre pays, faite de causes nommées et datées du monde
+(guerre, mariage, hommage, terre prise, grain envoyé), qui s'usent ; l'alliance,
+la garantie et l'appel aux armes comme intentions qui coûtent le Sceau ou le
+Renom ; un allié qui refuse perd du Renom ; l'IA qui choisit ses alliés contre
+ce qui la menace. Niveau 2, chiffres dans `jeu/data/`. L'opinion et ses causes
+sont servies ligne par ligne, comme un modificateur.
 
-## La règle d'un lot
+**Fini quand** une guerre entraîne un allié dans une preuve avec l'IA, qu'aucun
+pays n'est allié aux deux camps d'une même guerre, qu'aucune alliance ne réunit
+toute l'Europe après dix ans, et que `jeu/sim/MODELE.md` le décrit.
 
-Un lot est **un système complet du jeu** — la carte politique, le panneau de
-province, la rue qu'on tire —, sans plafond de taille : jamais une tranche qui
-ne se joue pas seule. C'est une issue, écrite par le CTO comme une fiche
-courte :
+## La chaîne ville
 
-- **ce que je joue ou vois de plus**, en mots de joueur ;
-- **le modèle** : l'écran d'Europa ou de Manor Lords auquel on le compare ;
-- **la règle du monde** : comment ça marche, son niveau de fidélité, la
-  section de `jeu/sim/MODELE.md` qui change ; « sans objet » pour un écran ;
-- **les preuves** : des commandes qui peuvent échouer, et l'image qu'on
-  regarde à côté du modèle ;
-- la machine, qui le mène, **les dossiers qu'il touche**, et ce qu'il attend
-  (« Dépend de »). Un lot n'attend que ce dont il a vraiment besoin : le
-  pilote prend tout ce qui est prêt, deux lots par machine.
+### V1 — Unity lit le monde de 1400, et Biskra est juste
 
-Celui qui conçoit le lot le construit : le chef de lot écrit son plan dans la
-PR et le réalise ([docs/WORKFLOW.md](docs/WORKFLOW.md)).
+État : à faire
+
+Depuis « Les gens de 1400 » (PR #1229), Biskra a 352 habitants au bourg et 71
+maisons au lieu de 33. Les tests C# et les épreuves de la ville jugent encore
+l'ancienne : c'est la moitié de la nuit rouge.
+
+Le travail est commencé : la PR #1241 (branche
+`lot/1228-unity-lit-le-monde-de-1400-ses-tests-et-la-capit`) porte un plan
+détaillé dont le premier pas est fait. Pars de cette branche, livre par tes
+propres PR, puis ferme #1241. L'analyse de la suite est dans l'issue #1243,
+familles 1 et « hors du rouge de la CI » : l'enceinte passe de ±80 à ±86 m, les
+rapports de session Unity se rejouent par les `pc/epreuve_*.py` (enceinte,
+passants, vie du bourg, ville 1400) et ne se retouchent jamais à la main, puis
+leurs attendus suivent. Un test C# qui ne juge que la lecture tire sa référence
+de la réponse figée, pour que le prochain changement du monde ne le casse plus.
+Tu modifies les tests Python de `jeu/ville/tests/` et les `test_service_…` de
+`jeu/sim/tests/test_monde.py` ; la chaîne simulation répare les autres.
+
+**Fini quand** `py -m atelier unity tests` n'a aucun échec, que les tests de
+`jeu/ville/tests/` et ces `test_service_…` sont verts, preuves longues comprises,
+et que tu as regardé Biskra murée : le mur entoure les 71 maisons sans en toucher
+une, la porte est sur la rue.
+
+### V2 — La carte se joue d'un trait, et chaque province a son panneau
+
+État : à faire
+
+Le dernier joueur qui a découvert le jeu ne savait pas quoi faire d'une terre :
+un clic redit l'infobulle, et des panneaux sont des pages de texte.
+
+Ce que le joueur a de plus : il glisse de l'Irlande au Caire sans bord noir ni
+terre cachée, clique une province et voit s'ouvrir un vrai panneau à la manière
+d'Europa Universalis IV : qui la tient, ses habitants, ce qu'elle produit et
+mange, ses bâtiments, ses modificateurs, et des boutons pour ce qu'il peut y
+faire. En haut, une barre : l'écu et le nom du pays, grain, hommes, les jauges en
+icônes, la date, la pause et les vitesses.
+
+Pars de `3d/unity/Assets/Interface/` (`BarreDuPays`, `DossierTerritoire`,
+`InfobulleDeTerre`, `SocleInterface`), des icônes inscrites dans
+`assets/manifeste.json`, et de `docs/interface/DA.md` pour la langue visuelle.
+Un bouton impossible est grisé et dit pourquoi au survol. Pas de texte qui
+explique les règles : le joueur découvre en jouant. Les nombres viennent du
+service, arrondis comme on les lit. Reprends aussi ce que l'issue #1223
+demandait : le parcours complet, joué par `ScenarioDUnTrait`, pour Bar, Byzance
+et un pays du Maghreb.
+
+**Fini quand** le scénario du parcours passe contre le vrai service avec l'IA,
+que les tests Unity sont verts, et que tes captures de la barre et du panneau, en
+1920 × 1080, tiennent la comparaison avec Europa : tout se lit d'un regard, rien
+ne se chevauche, aucun panneau n'est une page de texte.
+
+### V3 — La ville existe en entier
+
+État : à faire
+
+Biskra est aujourd'hui quelques maisons du kit sur des dunes, sans rue nette ni
+vie. Le modèle est Manor Lords.
+
+Ce que le joueur a de plus : il entre dans une vraie petite ville. Autant de
+maisons que de foyers, le long de rues dessinées, des cours et des murets, un
+marché, un puits, un grenier, des jardins et des champs autour, une palmeraie,
+l'enceinte et ses portes ; une caméra libre qui descend au niveau de la rue et
+remonte sans traverser les murs ; une lumière qui suit l'heure.
+
+Le plan de la ville est une donnée du moteur (`jeu/sim/ville1400.py`, `/plan`) :
+s'il lui manque un marché, des champs ou des jardins, ajoute-les là, puis
+dessine-les. Dessine avec le kit du désert et ses packs (`Assets/Vendor/`, jamais
+dans git), en regroupant ce qui se répète. Mesure les images par seconde
+(`BancDuTempsDImage`).
+
+**Fini quand** la ville a autant de maisons que le service le dit, que les
+captures de haut, à mi-hauteur et dans la rue montrent une ville dense et lisible
+sans objet flottant, coupé ou superposé, qu'elle tient 60 images par seconde en
+1920 × 1080 sur ce PC, et que les tests Unity sont verts.
+
+### V4 — Le pays et ses armées se mènent depuis la carte
+
+État : à faire
+
+Ce que le joueur a de plus : un panneau du pays par onglets (la cour,
+l'économie, l'armée, la diplomatie) avec des chiffres mis en avant ; à droite, la
+liste de ses armées, sièges et chantiers, qui mène au lieu d'un clic ; ses armées
+sélectionnées d'un clic, un clic droit pour marcher, la route et les jours
+affichés avant de confirmer ; un siège qui montre son avancement.
+
+Pars de `DossierPays`, `DossierMaison`, `DossierGuerre`, `CarteDeLaGuerre` et des
+gestes que le service accepte déjà ; ne refais pas ce qui marche. Un onglet dont
+le monde ne sert encore rien ne s'affiche pas. Si la chaîne simulation a livré la
+raison des guerres (S2) ou la paix (S3), montre-les ici. Même langue visuelle et
+mêmes règles que V2.
+
+**Fini quand** un scénario de capture lève une armée, la fait marcher et assiège
+une place, à la souris seule, contre le vrai service, que les captures tiennent
+la comparaison avec Europa, et que les tests Unity sont verts.
+
+### V5 — La ville se bâtit à la souris
+
+État : à faire
+
+Ce que le joueur a de plus : il tire une rue qui se courbe sous la souris, voit
+les parcelles se découper seules le long d'elle, choisit un bâtiment, le promène
+en fantôme, le tourne, le pose ; le prix et le refus se disent sur place, et le
+chantier monte étape par étape avec ses ouvriers.
+
+Pars de `OutilsDeLaVille`, `DesertRoadTool`, `TraceDeParcelle`, `PoseDeBatiment`
+et des intentions `tracer_route`, `decouper_parcelle`, `poser_batiment`,
+`tracer_enceinte`. Une rue courbe demande une règle du monde : écris-la dans
+`jeu/sim/`, l'IA bâtit par le même chemin. Rien n'est dessiné comme bâti avant
+que le monde l'ait accepté. Tout se fait à la souris, sans touche à connaître, et
+s'annule.
+
+**Fini quand** un scénario trace une rue courbe, y découpe des parcelles, pose
+une maison et un atelier et les voit finis, contre le vrai service, que chaque
+refus se voit à l'endroit du curseur, que les tests Python et Unity sont verts,
+et que les captures tiennent la comparaison avec Manor Lords.
+
+### V6 — Le monde prévient, et la paix se signe
+
+État : à faire
+
+Ce que le joueur a de plus : des alertes en haut de l'écran (famine, grenier
+vide, siège, guerre déclarée, offre de paix) et un fil de nouvelles, qui mènent au
+lieu d'un clic ; un écran de paix où il compose et reçoit des termes ; un écran
+d'événement avec ses deux ou trois choix et leurs effets.
+
+Pars de ce que le service sert déjà (`/evenement`, `/guerres`, `/modificateurs`)
+et de ce que S3 a livré ; si la paix n'est pas encore dans le moteur, livre les
+alertes, les nouvelles et les événements, et écris toi-même dans `jeu/` les
+nouvelles qui manquent au service. Dix alertes ne couvrent pas la carte : elles se
+rangent par gravité et se taisent quand leur cause cesse.
+
+**Fini quand** un scénario ouvre une alerte et arrive au bon lieu, répond à un
+événement et, si S3 est livrée, signe une paix, que rien ne s'empile après un an
+de jeu, et que captures et tests Unity sont bons.
+
+### V7 — La ville vit
+
+État : à faire
+
+Ce que le joueur a de plus : des habitants qui vont de leur maison à leur
+travail, portent, bâtissent, tiennent le marché ; des bêtes, des fumées, des
+étals pleins ou vides selon le grenier, la nuit et les saisons, le son d'une ville
+qui change avec la distance ; un clic sur une maison dit qui y vit, son métier et
+ce qu'il mange.
+
+Pars de `PassantsDeLaVille`, `TrajetsDesMetiers`, `VieDuBourg` et `EtalDuBourg`.
+Ce qu'on voit est une lecture du monde : une famine se voit dans les rues sans
+règle ajoutée dans Unity. Le nombre de passants suit les habitants, borné par
+les images par seconde. Sons et modèles libres de droits seulement, leur licence
+notée dans `docs/NOTICE.md` ; rien à acheter.
+
+**Fini quand** deux captures à deux heures du jour montrent des gens à des
+activités différentes et plausibles, qu'une ville affamée se distingue d'une ville
+nourrie, que le clic sur une maison dit ses habitants, et que la ville tient
+60 images par seconde avec ses passants.
+
+### V8 — Une ville d'Occident
+
+État : à faire
+
+Une seule capitale se visite, au Sahara. Un joueur qui choisit la France, Bar ou
+Florence n'a pas de ville. Le dépôt a pourtant 24 maisons à colombages, un
+grenier, une forge et une porte fortifiée
+(`3d/unity/Assets/ForgeLocal3D/Catalogue1400/`), jamais posés dans une ville.
+
+Ce que le joueur a de plus : il choisit le duché de Bar, clique « Entrer dans la
+ville », et découvre Bar-le-Duc : des rues de maisons à colombages mitoyennes,
+une place, une église, des murs, une rivière, des champs et des bois. Tout ce
+qu'il sait faire à Biskra, il le fait ici.
+
+À faire : le plan d'une ville d'Occident dans `jeu/sim/ville1400.py`, déduit du
+relief et des habitants comme celui de Biskra ; un kit d'Occident à côté de celui
+du désert, choisi par la région du monde ; les modèles qui manquent, faits par
+Blender (`3d/local3d/`) ; un sol, une végétation et une lumière d'Europe du Nord.
+Bar d'abord, puis toute capitale de la même région dont le plan se génère sans
+défaut.
+
+**Fini quand** Bar-le-Duc se visite et se bâtit avec les outils de V5, que ses
+captures tiennent la comparaison avec Manor Lords, que trois autres capitales
+d'Occident s'ouvrent, que la ville tient 60 images par seconde, et que Biskra n'a
+pas changé.

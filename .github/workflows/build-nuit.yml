@@ -8,15 +8,14 @@ name: build-nuit
 # et `dernier`, que lance pc\Jouer.cmd. Le build embarque les packs de
 # l'Asset Store : il ne quitte jamais le PC.
 #
-# Le PC a deux runners : un build peut tourner pendant qu'un lot travaille
-# sur l'autre. Il ne touche donc jamais au chantier d'un lot : remettre ce
+# Le PC a deux runners : un build peut tourner pendant que la chaîne ville
+# travaille sur l'autre. Il ne touche donc jamais à son worktree : remettre ce
 # chantier sur master déferait le travail en cours, et Unity n'ouvre pas
 # deux fois le même projet.
 #
 # Un PC éteint à l'heure dite garde le travail en file : il part au réveil.
-# Le groupe de concurrence n'est qu'aux builds, jamais partagé avec les
-# lots : deux builds se suivent au lieu d'ouvrir le même projet ensemble, et
-# un build en file n'annule l'envoi d'aucun lot.
+# Le groupe de concurrence n'est qu'aux builds : deux builds se suivent au
+# lieu d'ouvrir le même projet ensemble.
 
 on:
   schedule:

@@ -1,7 +1,7 @@
 name: tests
 
 # Le jeu (moteur, vues, commande de bout en bout) et la chaîne qui le fait
-# avancer (l'atelier). Cette CI ne juge pas un lot et ne fusionne rien : elle
+# avancer (l'atelier). C'est le seul contrôle avant une fusion : elle
 # dit si les contrôles passent. La protection de master n'exige que deux
 # noms : `tests` (le travail qui agrège tous ceux d'ici) et `gitleaks`.
 #
@@ -14,7 +14,7 @@ on:
   push:
     branches: [master]
   pull_request:
-  # Pour rejouer à la main, ou depuis le pilote.
+  # Pour rejouer à la main.
   workflow_dispatch:
     inputs:
       tout:
@@ -161,8 +161,8 @@ jobs:
         working-directory: jeu
       - name: Les autres tests du jeu
         # Le contrat ville (jeu/ville/tests), et tout dossier de
-        # tests qu'un lot ajoute ailleurs que dans ceux joués plus haut : un
-        # lot ne touche pas .github/, et un test que la CI ne joue pas ne
+        # tests qu'une PR ajoute ailleurs que dans ceux joués plus haut : une
+        # chaîne ne touche pas .github/, et un test que la CI ne joue pas ne
         # protège rien (atelier/tests/test_ci.py le vérifie). Les --ignore
         # sont exactement les dossiers des étapes ci-dessus. Code 5 : aucun
         # test trouvé, ce n'est pas un échec.
@@ -188,8 +188,7 @@ jobs:
           retention-days: 30
 
   atelier:
-    # La chaîne : son Python (atelier/) sur un GitHub en mémoire et des agents
-    # dictés — aucun quota n'est dépensé ici — et son harnais shell, lu par
+    # La chaîne : son Python (atelier/) sur un git et un GitHub dictés, sans agent — aucun quota n'est dépensé ici — et son harnais shell, lu par
     # shellcheck (déjà sur l'image du runner).
     runs-on: ubuntu-latest
     steps:
@@ -199,8 +198,7 @@ jobs:
           python-version: "3.13"
       - run: python -m pip install --upgrade pip pytest numpy pillow
       - name: Le harnais est lisible par shellcheck
-        run: shellcheck -x -s bash ./*.sh atelier-boucle profils/*.sh
-        working-directory: atelier/crons
+        run: shellcheck atelier/vps.sh
       - name: Les tests de l'atelier
         run: python -m pytest atelier/tests -q
       - name: Le contrôle des assets visuels
