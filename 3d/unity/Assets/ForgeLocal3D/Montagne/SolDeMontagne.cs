@@ -1,0 +1,119 @@
+using System;
+using System.Collections.Generic;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Forge.Montagne
+{
+    // Le sol de la ville de montagne. Une hauteur et des masques, en textures ; une grille d'anneaux emboîtés autour de la
+    // caméra, dont la maille double d'un anneau au suivant. Le shader lit la hauteur, y ajoute le relief fin (ornières,
+    // épaisseur de neige) et fond les sommets d'un anneau dans la maille du suivant : aucune fente entre eux.
+    public sealed class SolDeMontagne : MonoBehaviour
+    {
+        public const int COTE = 160;            // mailles sur le côté d'un anneau
+        public const float MAILLE = 0.12f;      // la plus fine, en mètres
+        public const float PORTEE_DU_DETAIL = 90f; // au-delà, le relief fin s'efface
+
+        static readonly int CADRE = Shader.PropertyToID("_SolCadre"), GRILLE = Shader.PropertyToID("_SolGrille"), HAUTEUR = Shader.PropertyToID("_SolHauteur"), MASQUES = Shader.PropertyToID("_SolMasques");
+
+        Material materiau; Texture2D textureHauteur, textureMasques;
+        readonly List<Transform> anneaux = new List<Transform>();
+        Mesh plein, troue;
+        float[] hauteurs; int n; Vector2 coin; float largeur;
+
+        public Vector2 Coin => coin;
+        public float Largeur => largeur;
+
+        public void Preparer(ReglagesDeMontagne reglages, int niveaux)
+        {
+            materiau = new Material(reglages.shaderSol) { name = "Sol de montagne" };
+            reglages.sol.Remplir(materiau, "_SolCouches");
+            plein = Grille(false); troue = Grille(true);
+            for (int k = 0; k < niveaux; k++)
+            {
+                var go = new GameObject("Anneau " + k); go.transform.SetParent(transform, false);
+                go.transform.localScale = Vector3.one * (MAILLE * (1 << k));
+                go.AddComponent<MeshFilter>().sharedMesh = k == 0 ? plein : troue;
+                var r = go.AddComponent<MeshRenderer>();
+                r.sharedMaterial = materiau; r.shadowCastingMode = ShadowCastingMode.Off; r.lightProbeUsage = LightProbeUsage.Off;
+                anneaux.Add(go.transform);
+            }
+        }
+
+        // La hauteur en mètres, rangée par z croissant puis x croissant, sur `cote` × `cote` points au milieu de leur carreau,
+        // et les masques, de même disposition : passage, pavé, distance à l'axe de la rue sur 6 m, terre travaillée.
+        public void Poser(Vector2 coin, float largeur, float[] hauteurs, int cote, half4[] masques, int coteDesMasques)
+        {
+            if (hauteurs.Length != cote * cote) throw new ArgumentException("hauteurs : " + hauteurs.Length + " valeurs pour un côté de " + cote);
+            if (masques.Length != coteDesMasques * coteDesMasques) throw new ArgumentException("masques : " + masques.Length + " valeurs pour un côté de " + coteDesMasques);
+            this.coin = coin; this.largeur = largeur; this.hauteurs = hauteurs; n = cote;
+            if (textureHauteur != null) Destroy(textureHauteur);
+            if (textureMasques != null) Destroy(textureMasques);
+            textureHauteur = new Texture2D(cote, cote, TextureFormat.RFloat, false, true) { name = "Hauteur du sol", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            textureHauteur.SetPixelData(hauteurs, 0); textureHauteur.Apply(false, true);
+            // Des demi-flottants : en huit bits, la pente de la neige au bord d'un chemin se verrait par paliers.
+            textureMasques = new Texture2D(coteDesMasques, coteDesMasques, TextureFormat.RGBAHalf, false, true) { name = "Masques du sol", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            textureMasques.SetPixelData(masques, 0); textureMasques.Apply(false, true);
+            Shader.SetGlobalTexture(HAUTEUR, textureHauteur); Shader.SetGlobalTexture(MASQUES, textureMasques);
+            Shader.SetGlobalVector(CADRE, new Vector4(coin.x, coin.y, 1 / largeur, largeur));
+            Shader.SetGlobalVector(GRILLE, new Vector4(cote, PORTEE_DU_DETAIL, 0, 0));
+        }
+
+        // La hauteur du terrain, sans la neige ni les ornières ; la même que celle que dessine la grille.
+        public float Hauteur(float x, float z)
+        {
+            float u = Mathf.Clamp((x - coin.x) / largeur * n - 0.5f, 0, n - 1.001f), v = Mathf.Clamp((z - coin.y) / largeur * n - 0.5f, 0, n - 1.001f);
+            int i = (int)u, j = (int)v; float fu = u - i, fv = v - j;
+            return Mathf.Lerp(Mathf.Lerp(hauteurs[j * n + i], hauteurs[j * n + i + 1], fu), Mathf.Lerp(hauteurs[(j + 1) * n + i], hauteurs[(j + 1) * n + i + 1], fu), fv);
+        }
+
+        // Les anneaux suivent la caméra, chacun calé sur deux de ses mailles : ses sommets tombent toujours sur les mêmes
+        // points du monde, et le terrain ne frémit pas quand on avance.
+        public void Suivre(Vector3 camera)
+        {
+            float dessus = Mathf.Max(0, camera.y - Hauteur(camera.x, camera.z));
+            for (int k = 0; k < anneaux.Count; k++)
+            {
+                float maille = MAILLE * (1 << k), pas = maille * 2;
+                anneaux[k].position = new Vector3(Mathf.Round(camera.x / pas) * pas, 0, Mathf.Round(camera.z / pas) * pas);
+                // Vu de haut, un anneau dont la maille ne ferait pas deux pixels ne sert à rien : le suivant se referme.
+                bool utile = k == anneaux.Count - 1 || maille > dessus * 0.0022f;
+                bool centre = utile && (k == 0 || MAILLE * (1 << (k - 1)) <= dessus * 0.0022f);
+                var filtre = anneaux[k].GetComponent<MeshFilter>();
+                var voulu = centre ? plein : troue;
+                if (filtre.sharedMesh != voulu) filtre.sharedMesh = voulu;
+                if (anneaux[k].gameObject.activeSelf != utile) anneaux[k].gameObject.SetActive(utile);
+            }
+        }
+
+        // Une grille de COTE mailles d'un mètre, centrée ; trouée, il lui manque ce que couvre l'anneau d'en dessous, moins
+        // deux mailles de recouvrement.
+        static Mesh Grille(bool troue)
+        {
+            int m = COTE, demi = m / 2, creux = m / 4 - 2;
+            var points = new Vector3[(m + 1) * (m + 1)];
+            for (int j = 0; j <= m; j++) for (int i = 0; i <= m; i++) points[j * (m + 1) + i] = new Vector3(i - demi, 0, j - demi);
+            var t = new List<int>(m * m * 6);
+            for (int j = 0; j < m; j++)
+                for (int i = 0; i < m; i++)
+                {
+                    if (troue && i - demi >= -creux && i - demi < creux && j - demi >= -creux && j - demi < creux) continue;
+                    int a = j * (m + 1) + i, b = a + 1, c = a + m + 1, d = c + 1;
+                    // La diagonale alterne : les pentes ne prennent pas toutes le même pli.
+                    if (((i + j) & 1) == 0) { t.Add(a); t.Add(c); t.Add(d); t.Add(a); t.Add(d); t.Add(b); }
+                    else { t.Add(a); t.Add(c); t.Add(b); t.Add(b); t.Add(c); t.Add(d); }
+                }
+            var maillage = new Mesh { name = troue ? "Anneau du sol" : "Centre du sol", indexFormat = IndexFormat.UInt32 };
+            maillage.SetVertices(points); maillage.SetTriangles(t, 0, false);
+            maillage.bounds = new Bounds(Vector3.zero, new Vector3(m + 4, 1e6f, m + 4));
+            maillage.UploadMeshData(true);
+            return maillage;
+        }
+
+        void OnDestroy()
+        {
+            foreach (var o in new UnityEngine.Object[] { materiau, textureHauteur, textureMasques, plein, troue }) if (o != null) Destroy(o);
+        }
+    }
+}

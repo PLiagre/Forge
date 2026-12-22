@@ -2,7 +2,10 @@
   "name": "Forge.Pont.Tests",
   "rootNamespace": "Forge.Pont.Tests",
   "references": [
-    "Forge.Pont"
+    "Forge.Pont",
+    "Forge.Montagne",
+    "Unity.Mathematics",
+    "Unity.Collections"
   ],
   "optionalUnityReferences": [
     "TestAssemblies"

@@ -1,0 +1,161 @@
+{
+ "taille": 1024,
+ "couches": [
+  {
+   "id": "neige",
+   "metres": 2.4,
+   "neutre": false,
+   "neige": 1.0,
+   "brouiller": 0.0,
+   "moyenne": [
+    0.6483,
+    0.6478,
+    0.6562
+   ],
+   "empreinte": "666e41d5c481f232029c2d6215cb176a21a7"
+  },
+  {
+   "id": "terre",
+   "metres": 2.2,
+   "neutre": false,
+   "neige": 1.0,
+   "brouiller": 0.0,
+   "moyenne": [
+    0.3684,
+    0.3375,
+    0.2959
+   ],
+   "empreinte": "05837736fa3946fceb6ee753e19be95f6da9"
+  },
+  {
+   "id": "boue",
+   "metres": 2.0,
+   "neutre": false,
+   "neige": 1.0,
+   "brouiller": 0.0,
+   "moyenne": [
+    0.3252,
+    0.2882,
+    0.2318
+   ],
+   "empreinte": "5c5310d2449db6b6c7e71c947bd48f4384c4"
+  },
+  {
+   "id": "pre",
+   "metres": 1.9,
+   "neutre": true,
+   "neige": 1.0,
+   "brouiller": 0.0,
+   "moyenne": [
+    0.5,
+    0.5,
+    0.4997
+   ],
+   "empreinte": "0275e6b4b8ebfe92e2e44afce163adfdea46"
+  },
+  {
+   "id": "herbe_seche",
+   "metres": 2.2,
+   "neutre": false,
+   "neige": 1.0,
+   "brouiller": 0.0,
+   "moyenne": [
+    0.6758,
+    0.578,
+    0.4761
+   ],
+   "empreinte": "0de377dad4a56a687dddf02c2e9d350ab30f"
+  },
+  {
+   "id": "feuilles",
+   "metres": 1.8,
+   "neutre": false,
+   "neige": 1.0,
+   "brouiller": 0.0,
+   "moyenne": [
+    0.5081,
+    0.3723,
+    0.2314
+   ],
+   "empreinte": "f0d0530019990cf46b7c9371c1b56587f439"
+  },
+  {
+   "id": "paves",
+   "metres": 2.6,
+   "neutre": false,
+   "neige": 1.0,
+   "brouiller": 0.0,
+   "moyenne": [
+    0.4755,
+    0.4597,
+    0.4142
+   ],
+   "empreinte": "9f2844836310e4e14a0d909eea5e3d151b0b"
+  },
+  {
+   "id": "falaise",
+   "metres": 17.0,
+   "neutre": false,
+   "neige": 1.0,
+   "brouiller": 0.0,
+   "moyenne": [
+    0.5773,
+    0.5499,
+    0.5124
+   ],
+   "empreinte": "1779ca01233cf5fc414273da82636f6332a9"
+  },
+  {
+   "id": "roche",
+   "metres": 3.4,
+   "neutre": true,
+   "neige": 1.0,
+   "brouiller": 0.0,
+   "moyenne": [
+    0.5,
+    0.5,
+    0.5
+   ],
+   "empreinte": "1fca7c643333fbfe9275d0723fafe735d43c"
+  },
+  {
+   "id": "gravier",
+   "metres": 2.4,
+   "neutre": false,
+   "neige": 1.0,
+   "brouiller": 0.0,
+   "moyenne": [
+    0.4267,
+    0.3679,
+    0.2751
+   ],
+   "empreinte": "2b8055e17d3a5b2c12d52af66172fa1520c4"
+  },
+  {
+   "id": "labour",
+   "metres": 2.2,
+   "neutre": false,
+   "neige": 1.0,
+   "brouiller": 0.0,
+   "moyenne": [
+    0.3433,
+    0.248,
+    0.1555
+   ],
+   "empreinte": "13b87129ea0d8093e9d1d37b136930dd4f33"
+  },
+  {
+   "id": "sous_bois",
+   "metres": 2.4,
+   "neutre": false,
+   "neige": 1.0,
+   "brouiller": 0.0,
+   "moyenne": [
+    0.5678,
+    0.5295,
+    0.3655
+   ],
+   "empreinte": "0409f30892cbf86e46074a0006a1fb7647d7"
+  }
+ ]
+}

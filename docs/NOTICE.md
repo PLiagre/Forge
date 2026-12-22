@@ -276,3 +276,56 @@ Les packs de l'Asset Store que le désert utilise vivent dans
 | la carte est d'une seule couleur | échelle mal choisie pour la distribution | `quantile` pour les grandeurs étalées |
 | `--bobine` échoue | Chromium ou ffmpeg manquant | `--chrome` et `--ffmpeg` pointent un binaire |
 | `--ticks` négatif | refusé | code 2, volontairement |
+
+---
+
+## Les sources de la ville de montagne
+
+Les pièces et les arbres de Chambéry sont modelés ici, par script, dans Blender
+([3d/local3d/montagne/](../3d/local3d/montagne/README.md)). Les photographies qui
+les habillent, les rameaux des arbres et les ciels viennent de deux
+bibliothèques, toutes sous **CC0 1.0** : domaine public, copie et modification
+libres, sans mention obligatoire. Rien n'a été acheté, et rien ne vient de
+l'Asset Store.
+
+**[Poly Haven](https://polyhaven.com/license)**, CC0 1.0 :
+
+| source | ce qu'elle habille |
+|---|---|
+| `broken_wall` | moellons |
+| `brown_mud` | terre |
+| `brown_mud_03` | boue |
+| `castle_wall_slates` | rempart |
+| `cobblestone_floor_001` | paves |
+| `farm_soil` | labour |
+| `forest_leaves_04` | feuilles |
+| `forrest_ground_01` | sous_bois |
+| `marble_cliff_05` | falaise |
+| `plaster_stone_wall_02` | pierre_enduite |
+| `plastered_wall_03` | enduit |
+| `raw_plank_wall` | bois_clair |
+| `reed_roof_04` | chaume |
+| `rock_08` | pierre_taille |
+| `rock_face_03` | roche |
+| `rocks_ground_02` | gravier |
+| `roof_slates_02` | bardeaux |
+| `roof_slates_03` | ardoise |
+| `rough_linen` | toile |
+| `rough_plaster_broken` | torchis |
+| `rough_wood` | poutre |
+| `snow_02` | neige |
+| `weathered_planks` | planches |
+| `withered_grass` | herbe_seche |
+| `wood_trunk_wall` | rondins |
+| `pine_bark`, `bark_brown_01` | l'écorce des sapins et des feuillus |
+| `fir_sapling_medium`, `tree_small_02`, `grass_medium_01` (modèles) | les rameaux et l'herbe de la planche des arbres |
+| `kloofendal_overcast_puresky`, `kloppenheim_06_puresky` (ciels) | le ciel d'hiver, le ciel d'automne |
+
+**[ambientCG](https://docs.ambientcg.com/license/)**, CC0 1.0 :
+
+| source | ce qu'elle habille |
+|---|---|
+| `Grass004` | pre |
+
+Une source ajoutée sans sa ligne ici fait échouer un test Unity
+(`VilleDeMontagneTests`).

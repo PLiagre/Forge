@@ -1,0 +1,352 @@
+using System;
+using System.Collections.Generic;
+using Unity.Mathematics;
+using UnityEngine;
+using Random = Unity.Mathematics.Random;
+
+namespace Forge.Montagne
+{
+    public enum UsageDeMaison { Logis, Echoppe, Etable }
+
+    // Ce que le plan dit d'une maison. Tout le reste — percements, teintes, usure — vient de sa graine : la même maison est
+    // toujours la même, et deux voisines ne se ressemblent pas.
+    public sealed class FicheDeMaison
+    {
+        public uint graine = 1;
+        public int niveau = 2;                   // 1 pauvre, bois et chaume ; 2 aisée, pans de bois ; 3 riche, pierre et ardoise
+        public float largeur = 6, profondeur = 9; // en mètres ; les travées s'étirent d'un rien pour tomber juste
+        public int etages = 1;                   // au-dessus du rez-de-chaussée
+        public UsageDeMaison usage = UsageDeMaison.Logis;
+        public bool pignonSurRue = true;
+        public float voisinGauche, voisinDroit;  // hauteur sous laquelle un mur mitoyen cache le nôtre ; 0, rien ne le cache
+        public bool dosVisible = true;
+        public float4 sol;                       // le terrain aux coins (avant gauche, avant droit, fond gauche, fond droit), depuis le seuil
+    }
+
+    // Une maison composée : ses pièces, ses teintes, son vieillissement, et les points que d'autres viennent habiter.
+    public sealed class MaisonComposee
+    {
+        public readonly List<Pose> poses = new List<Pose>(256);
+        public Color32[] teintes;
+        public Gauchissement gauchissement;
+        public float4 emprise;                                // x0, z0, x1, z1 au sol
+        public byte hasard;
+        public float hauteurDuMur, hauteurDuFaite;
+        public readonly List<float3> conduits = new List<float3>(2); // d'où sort la fumée
+        public float3 porte;                                  // le milieu du seuil
+        public float3 enseigne;                               // où pendre une enseigne ; NaN si nulle part
+    }
+
+    public static class CompositionDeMaison
+    {
+        // Le profil du toit, le même que `kit.py`.
+        const float DEBORD = 0.42f, RETOUR = 0.45f;
+        static readonly float PENTE = math.tan(math.radians(54)), COYAU = math.tan(math.radians(37));
+        const float T = KitDeMontagne.TRAVEE;
+
+        public static float HauteurDuToit(float l, float x)
+        {
+            x = math.min(x, l - x);
+            float z0 = 0.1f, z1 = z0 + RETOUR * COYAU;
+            return x < RETOUR ? z0 + x * COYAU : z1 + (x - RETOUR) * PENTE;
+        }
+
+        // La hauteur des murs d'une maison, du seuil à l'égout : ce qui cache le mur mitoyen de sa voisine.
+        public static float HauteurDuMur(int etages) => KitDeMontagne.RDC + math.max(0, etages) * (KitDeMontagne.ETAGE + KitDeMontagne.PLANCHER);
+
+        // Les teintes d'un objet posé seul, tirées de sa graine comme celles d'une maison aisée.
+        public static Color32[] TeinterUnObjet(MatieresDeMontagne matieres, uint graine)
+        {
+            var r = new Random(math.max(1u, graine * 747796405u)); var teintes = Teinter(matieres, 2, ref r);
+            teintes[matieres.Indice("toile")] = Varier(JUTES[r.NextInt(0, JUTES.Length)], ref r, 0.08f); // un sac n'est jamais teint
+            return teintes;
+        }
+
+        enum Face { Avant, Droite, Fond, Gauche }
+
+        sealed class Chantier
+        {
+            public KitCharge kit; public MaisonComposee m; public FicheDeMaison f; public Random r;
+            public float W, D; public int nx, nz; public float2 glisse;
+
+            public void Poser(string piece, float3 ou, float angle = 0, float3? echelle = null, float2 glisse = default, int recul = 0) =>
+                m.poses.Add(new Pose { piece = kit.Rang(piece), ou = ou, angle = angle, echelle = echelle ?? new float3(1), glisse = glisse + this.glisse, recul = (byte)recul });
+
+            // L'origine, l'angle, le nombre de travées et leur étirement d'une face, pour un étage dont l'avant est en z = zf.
+            public (float3 o, float angle, int n, float s) Cadre(Face face, float y, float zf)
+            {
+                switch (face)
+                {
+                    case Face.Avant: return (new float3(0, y, zf), 0, nx, W / (nx * T));
+                    case Face.Droite: return (new float3(W, y, zf), -math.PI / 2, nz, (D - zf) / (nz * T));
+                    case Face.Fond: return (new float3(W, y, D), math.PI, nx, W / (nx * T));
+                    default: return (new float3(0, y, D), math.PI / 2, nz, (D - zf) / (nz * T));
+                }
+            }
+
+            static float3 Le(float angle) => new float3(math.cos(angle), 0, -math.sin(angle));
+
+            // Une pièce posée sur la travée k d'une face ; `large`, son nombre de travées ; retournée, elle garde sa place.
+            public void Travee(string piece, Face face, float y, float zf, int k, int large = 1, bool miroir = false, int recul = 0)
+            {
+                var (o, angle, _, s) = Cadre(face, y, zf);
+                float x = (miroir ? k + large : k) * T * s;
+                Poser(piece, o + Le(angle) * x, angle, new float3(miroir ? -s : s, 1, 1), new float2(k * T + (int)face * 4.3f, y), recul);
+            }
+            public void Entre(string piece, Face face, float y, float zf, float k, int recul = 0)
+            {
+                var (o, angle, _, s) = Cadre(face, y, zf);
+                Poser(piece, o + Le(angle) * (k * T * s), angle, null, new float2(k * 0.37f, y * 0.61f), recul);
+            }
+        }
+
+        public static MaisonComposee Composer(KitCharge kit, FicheDeMaison f)
+        {
+            if (kit == null) throw new ArgumentNullException(nameof(kit));
+            if (f == null) throw new ArgumentNullException(nameof(f));
+            var m = new MaisonComposee();
+            var c = new Chantier { kit = kit, m = m, f = f, r = new Random(math.max(1u, f.graine * 2654435761u)), W = f.largeur, D = f.profondeur };
+            c.nx = math.clamp((int)math.round(f.largeur / T), 2, 8); c.nz = math.clamp((int)math.round(f.profondeur / T), 2, 12);
+            // Le toit ne connaît que trois à six travées de portée.
+            if (f.pignonSurRue) c.nx = math.clamp(c.nx, 3, 6); else c.nz = math.clamp(c.nz, 3, 6);
+            c.glisse = c.r.NextFloat2(0, 7);
+            ref Random r = ref c.r;
+
+            string bas, haut, couverture, pignon;
+            switch (f.niveau)
+            {
+                case 1: bas = r.NextFloat() < 0.6f ? "torchis" : "planches"; haut = r.NextFloat() < 0.5f ? bas : "planches"; couverture = "chaume"; pignon = haut; break;
+                case 2: bas = r.NextFloat() < 0.6f ? "moellons" : "colombage"; haut = "colombage"; couverture = "bardeaux"; pignon = "colombage"; break;
+                case 3: bas = r.NextFloat() < 0.5f ? "moellons" : "pierre_enduite"; haut = r.NextFloat() < 0.6f ? "enduit" : "pierre_enduite"; couverture = "ardoise"; pignon = "enduit"; break;
+                default: throw new ArgumentOutOfRangeException(nameof(f), f.niveau, "un niveau de 1 à 3");
+            }
+            bool boise(string matiere) => matiere == "colombage" || matiere == "torchis" || matiere == "planches";
+
+            // Les étages, de bas en haut : leur base, leur hauteur, et de combien ils avancent sur la rue.
+            int n = 1 + math.max(0, f.etages);
+            var y = new float[n]; var zf = new float[n];
+            for (int s = 1; s < n; s++)
+            {
+                y[s] = y[s - 1] + (s == 1 ? KitDeMontagne.RDC : KitDeMontagne.ETAGE) + KitDeMontagne.PLANCHER;
+                bool avance = f.niveau == 2 && r.NextFloat() < (s == 1 ? 0.85f : 0.55f);
+                zf[s] = zf[s - 1] - (avance ? KitDeMontagne.SAILLIE : 0);
+            }
+            float yt = y[n - 1] + (n == 1 ? KitDeMontagne.RDC : KitDeMontagne.ETAGE), zt = zf[n - 1];
+            m.hauteurDuMur = yt;
+
+            for (int s = 0; s < n; s++)
+            {
+                string e = s == 0 ? "rdc" : "etage", matiere = s == 0 ? bas : haut;
+                float sommet = y[s] + (s == 0 ? KitDeMontagne.RDC : KitDeMontagne.ETAGE);
+                Facade(c, s, e, matiere, y[s], zf[s]);
+                foreach (Face face in new[] { Face.Droite, Face.Fond, Face.Gauche })
+                {
+                    float cache = face == Face.Droite ? f.voisinDroit : face == Face.Gauche ? f.voisinGauche : f.dosVisible ? 0 : float.MaxValue;
+                    if (cache >= sommet - 0.05f) continue;
+                    int k = c.Cadre(face, 0, 0).n;
+                    for (int q = 0; q < k; q++)
+                        c.Travee(Percer(ref r, kit, e, matiere, q, face == Face.Fond ? 0.4f : cache > 0 ? 0 : 0.22f, false), face, y[s], zf[s], q, recul: face == Face.Fond ? 1 : 0);
+                    if (boise(matiere)) for (int q = 1; q < k; q++) c.Entre(e + "_poteau", face, y[s], zf[s], q, 1);
+                }
+                // Les angles : poteau cornier ou chaîne de pierre.
+                string angle = e + (boise(matiere) ? "_poteau_cornier" : "_chaine_d_angle");
+                c.Poser(angle, new float3(0, y[s], zf[s]), 0);
+                c.Poser(angle, new float3(c.W, y[s], zf[s]), 0, new float3(-1, 1, 1));
+                if (f.dosVisible) { c.Poser(angle, new float3(0, y[s], c.D), math.PI / 2, null, default, 1); c.Poser(angle, new float3(c.W, y[s], c.D), math.PI, null, default, 1); }
+                if (s > 0)
+                {
+                    bool avance = zf[s] < zf[s - 1] - 0.01f;
+                    for (int q = 0; q < c.nx; q++) c.Travee(avance ? "encorbellement" : boise(matiere) ? "solives" : "bandeau", Face.Avant, y[s], avance ? zf[s - 1] : zf[s], q);
+                    if (avance) for (int q = 0; q <= c.nx; q++) c.Entre("aisselier", Face.Avant, y[s], zf[s - 1], math.clamp(q, 0.08f, c.nx - 0.08f));
+                    foreach (Face face in new[] { Face.Droite, Face.Fond, Face.Gauche })
+                    {
+                        float cache = face == Face.Droite ? f.voisinDroit : face == Face.Gauche ? f.voisinGauche : f.dosVisible ? 0 : float.MaxValue;
+                        if (cache >= y[s] - 0.05f) continue;
+                        for (int q = 0; q < c.Cadre(face, 0, 0).n; q++) c.Travee(boise(matiere) ? "solives" : "bandeau", face, y[s], zf[s], q, recul: 1);
+                    }
+                }
+            }
+            foreach (Face face in new[] { Face.Avant, Face.Droite, Face.Fond, Face.Gauche })
+            {
+                if (face == Face.Fond && !f.dosVisible || face == Face.Droite && f.voisinDroit > 0 || face == Face.Gauche && f.voisinGauche > 0) continue;
+                for (int q = 0; q < c.Cadre(face, 0, 0).n; q++) c.Travee("soubassement_" + (q & 1), face, 0, 0, q, recul: face == Face.Avant ? 0 : 1);
+            }
+            Toiture(c, couverture, pignon, yt, zt);
+            Abords(c, n, y, zf);
+
+            m.teintes = Teinter(kit.Matieres, f.niveau, ref r);
+            m.hasard = (byte)r.NextInt(0, 256);
+            m.emprise = new float4(0, math.min(0, zt), c.W, c.D);
+            m.gauchissement = new Gauchissement
+            {
+                penche = r.NextFloat2(-0.008f, 0.008f) * (f.niveau == 3 ? 0.35f : 1),
+                creux = r.NextFloat(0.03f, f.niveau == 1 ? 0.2f : f.niveau == 2 ? 0.13f : 0.05f),
+                mur = yt, sommet = m.hauteurDuFaite,
+                faite = f.pignonSurRue ? new float2(zt, c.D) : new float2(0, c.W), faiteEnZ = f.pignonSurRue,
+                phases = r.NextFloat3(0, 6.28f), onde = f.niveau == 3 ? 0.008f : 0.02f,
+            };
+            return m;
+        }
+
+        // La pièce pleine ou percée d'une travée quelconque.
+        static string Percer(ref Random r, KitCharge kit, string e, string matiere, int k, float part, bool double_)
+        {
+            bool fenetre = r.NextFloat() < part;
+            switch (matiere)
+            {
+                case "colombage":
+                    if (fenetre) return e + (double_ ? "_colombage_fenetre_double_" : "_colombage_fenetre_") + r.NextInt(0, 3);
+                    float q = r.NextFloat();
+                    return e + "_colombage_" + (q < 0.4f ? "grille" : q < 0.68f ? "croix" : q < 0.86f ? "fourche" : "decharge");
+                case "planches": return e + (fenetre ? "_planches_fenetre_" : "_planches_plein_") + r.NextInt(0, 2);
+                case "torchis": return e + (fenetre ? "_torchis_fenetre_" : "_torchis_plein_") + r.NextInt(0, 2);
+                case "enduit": return e + (fenetre ? double_ ? "_enduit_meneaux" : "_enduit_fenetre" : "_enduit_plein");
+                case "pierre_enduite": return e + (fenetre ? double_ ? "_pierre_enduite_meneaux_" : "_pierre_enduite_fenetre_" : "_pierre_enduite_plein_") + (k & 1);
+                default: return e + (fenetre ? "_moellons_fenetre_" : "_moellons_plein_") + (k & 1);
+            }
+        }
+
+        // La façade sur rue : la porte et l'échoppe en bas, des baies ordonnées aux étages.
+        static void Facade(Chantier c, int s, string e, string matiere, float y, float zf)
+        {
+            ref Random r = ref c.r; int n = c.nx;
+            bool poteaux = matiere == "colombage" || matiere == "torchis" || matiere == "planches";
+            if (s == 0)
+            {
+                int porte = r.NextBool() ? 0 : n - 1, ouvrage = -1;
+                if (n >= 4 && r.NextFloat() < 0.35f) porte = r.NextInt(1, n - 1);
+                string grand = c.f.usage == UsageDeMaison.Echoppe ? "rdc_" + matiere + "_echoppe" : c.f.usage == UsageDeMaison.Etable ? "rdc_" + matiere + "_etable" : null;
+                if (grand != null && !c.kit.Connait(grand)) grand = c.f.usage == UsageDeMaison.Echoppe ? "rdc_enduit_echoppe" : "rdc_planches_etable";
+                if (grand != null && n >= 3) { if (porte > 0 && porte < n - 1) porte = 0; ouvrage = porte == 0 ? n - 2 : 0; }
+                for (int k = 0; k < n; k++)
+                {
+                    if (k == ouvrage) { c.Travee(grand, Face.Avant, y, zf, k, 2); k++; continue; }
+                    if (k == porte)
+                    {
+                        string piece = matiere == "colombage" ? "rdc_colombage_porte_" + r.NextInt(0, 2) : matiere == "moellons" || matiere == "pierre_enduite" ? "rdc_" + matiere + "_porte_" + (k & 1) : "rdc_" + matiere + "_porte";
+                        c.Travee(piece, Face.Avant, y, zf, k);
+                        float sx = c.W / (n * T);
+                        c.m.porte = new float3((k + 0.5f) * T * sx, 0, zf);
+                        continue;
+                    }
+                    if ((matiere == "moellons" || matiere == "pierre_enduite") && r.NextFloat() < 0.25f) { c.Travee("rdc_" + matiere + "_soupirail_" + (k & 1), Face.Avant, y, zf, k); continue; }
+                    c.Travee(Percer(ref r, c.kit, e, matiere, k, 0.6f, false), Face.Avant, y, zf, k, miroir: matiere == "colombage" && r.NextBool());
+                }
+                if (poteaux) for (int k = 1; k < n; k++) if (ouvrage < 0 || k != ouvrage + 1) c.Entre("rdc_poteau", Face.Avant, y, zf, k);
+                return;
+            }
+            // Aux étages : les bords contreventés, les baies au milieu, une ordonnance symétrique à une fantaisie près.
+            bool large = r.NextFloat() < 0.55f;
+            for (int k = 0; k < n; k++)
+            {
+                int bord = math.min(k, n - 1 - k); bool droite = k > (n - 1) / 2;
+                string piece;
+                if (matiere == "colombage")
+                {
+                    if (bord == 0 && n > 3) piece = "etage_colombage_" + (large ? "decharge" : "fourche");
+                    else if (bord == 0) piece = large ? "etage_colombage_decharge" : "etage_colombage_fenetre_" + r.NextInt(0, 3);
+                    else if (n >= 5 && bord == 2) piece = "etage_colombage_" + (r.NextBool() ? "croix" : "grille");
+                    else piece = (large || n == 3 ? "etage_colombage_fenetre_double_" : "etage_colombage_fenetre_") + r.NextInt(0, 3);
+                }
+                else piece = Percer(ref r, c.kit, e, matiere, k, bord == 0 && n > 3 ? 0.35f : 0.8f, large && matiere != "planches");
+                // Une décharge monte vers le milieu de la façade.
+                c.Travee(piece, Face.Avant, y, zf, k, miroir: matiere == "colombage" && droite);
+            }
+            if (poteaux) for (int k = 1; k < n; k++) c.Entre("etage_poteau", Face.Avant, y, zf, k);
+        }
+
+        static void Toiture(Chantier c, string couverture, string style, float yt, float zt)
+        {
+            ref Random r = ref c.r; var f = c.f; float W = c.W, D = c.D;
+            float portee = f.pignonSurRue ? W : D - zt; int travees = f.pignonSurRue ? c.nx : c.nz;
+            string t = "toit_" + couverture + "_" + travees + "_", p = "pignon_" + style + "_" + travees;
+            float kit = travees * T, large = portee / kit, epais = couverture == "chaume" ? 0.3f : 0.03f;
+            c.m.hauteurDuFaite = yt + HauteurDuToit(kit, kit / 2) + epais;
+            if (f.pignonSurRue)
+            {
+                float s = (D - zt) / (c.nz * T);
+                for (int k = 0; k < c.nz; k++) c.Poser(t + "courant", new float3(0, yt, zt + k * T * s), 0, new float3(large, 1, s));
+                c.Poser(t + "avant", new float3(0, yt, zt), 0, new float3(large, 1, 1));
+                c.Poser(t + "avant", new float3(W, yt, D), math.PI, new float3(large, 1, 1), default, 1);
+                c.Poser(p, new float3(0, yt, zt), 0, new float3(large, 1, 1));
+                c.Poser(p, new float3(W, yt, D), math.PI, new float3(large, 1, 1), new float2(5, 0), 1);
+            }
+            else
+            {
+                float s = W / (c.nx * T);
+                for (int k = 0; k < c.nx; k++) c.Poser(t + "courant", new float3(W - k * T * s, yt, zt), -math.PI / 2, new float3(large, 1, s));
+                c.Poser(t + (f.voisinDroit > 0 ? "plat" : "avant"), new float3(W, yt, zt), -math.PI / 2, new float3(large, 1, 1));
+                c.Poser(t + (f.voisinGauche > 0 ? "plat" : "avant"), new float3(0, yt, D), math.PI / 2, new float3(large, 1, 1));
+                c.Poser(p, new float3(W, yt, zt), -math.PI / 2, new float3(large, 1, 1));
+                c.Poser(p, new float3(0, yt, D), math.PI / 2, new float3(large, 1, 1), new float2(5, 0));
+            }
+            // Les lucarnes, sur le versant qui regarde la rue, ou sur les deux versants d'un pignon sur rue.
+            float recul = 1.0f, sur = HauteurDuToit(kit, recul / large) + (couverture == "chaume" ? 0.16f : 0);
+            int lucarnes = f.niveau == 1 ? (r.NextFloat() < 0.35f ? 1 : 0) : r.NextFloat() < (f.niveau == 3 ? 0.9f : 0.55f) ? r.NextInt(1, 3) : 0;
+            if (kit < 5.9f) lucarnes = 0;
+            for (int k = 0; k < lucarnes; k++)
+            {
+                float a = (k + 0.5f) / lucarnes + r.NextFloat(-0.08f, 0.08f);
+                if (!f.pignonSurRue) c.Poser("lucarne_" + couverture, new float3(W * a, yt + sur, zt + recul), 0);
+                else if ((k & 1) == 0) c.Poser("lucarne_" + couverture, new float3(recul, yt + sur, zt + (D - zt) * a), math.PI / 2);
+                else c.Poser("lucarne_" + couverture, new float3(W - recul, yt + sur, zt + (D - zt) * a), -math.PI / 2);
+            }
+            // La souche de cheminée, près du faîte.
+            int souches = f.niveau == 1 ? 1 : f.niveau == 2 ? 1 : 2;
+            for (int k = 0; k < souches; k++)
+            {
+                float le = k == 0 ? r.NextFloat(0.5f, 0.78f) : r.NextFloat(0.16f, 0.3f), ecart = r.NextFloat(0.55f, 0.95f) * (r.NextBool() ? 1 : -1);
+                float faite = c.m.hauteurDuFaite + r.NextFloat(0.55f, 0.95f);
+                float3 ou = f.pignonSurRue ? new float3(W / 2 + ecart, faite, zt + (D - zt) * le) : new float3(W * le, faite, zt + (D - zt) / 2 + ecart);
+                c.Poser(f.niveau == 1 || r.NextFloat() < 0.35f ? "cheminee_enduit" : "cheminee_pierre", ou, f.pignonSurRue ? math.PI / 2 : 0, new float3(f.niveau == 1 ? 0.8f : 1, 1, f.niveau == 1 ? 0.85f : 1));
+                c.m.conduits.Add(ou + new float3(0, 0.3f, 0));
+            }
+        }
+
+        static void Abords(Chantier c, int n, float[] y, float[] zf)
+        {
+            ref Random r = ref c.r; var f = c.f; float3 porte = c.m.porte;
+            // Le perron rattrape le terrain devant la porte.
+            float creux = -math.lerp(f.sol.x, f.sol.y, math.saturate(porte.x / c.W));
+            int marches = (int)math.ceil((creux - 0.06f) / 0.17f);
+            if (marches > 0) c.Poser("perron_" + (marches <= 3 ? marches : 5), new float3(porte.x, 0, 0));
+            bool abrite = n > 1 && zf[1] < -0.01f;
+            if (!abrite && f.niveau > 1 && r.NextFloat() < 0.5f) c.Poser("auvent", new float3(porte.x, 2.92f, zf[0] - 0.02f));
+            c.m.enseigne = f.usage == UsageDeMaison.Echoppe && n > 1 ? new float3(math.clamp(porte.x + (porte.x < c.W / 2 ? 1.1f : -1.1f), 0.4f, c.W - 0.4f), y[1] + 0.75f, zf[1] - 0.05f) : new float3(float.NaN);
+            if (f.usage == UsageDeMaison.Echoppe && n > 1) c.Poser("enseigne", c.m.enseigne);
+            if (f.niveau > 1 && r.NextFloat() < 0.4f) c.Poser("lanterne", new float3(porte.x + (porte.x < c.W / 2 ? 0.86f : -0.86f), 2.35f, zf[0] - 0.05f));
+        }
+
+        static readonly Color32[] ENDUITS = { Rvb(214, 207, 193), Rvb(207, 196, 174), Rvb(199, 182, 152), Rvb(192, 170, 150), Rvb(179, 176, 168), Rvb(206, 189, 156), Rvb(186, 158, 130), Rvb(200, 196, 185) };
+        static readonly Color32[] BOIS = { Rvb(78, 66, 57), Rvb(98, 88, 78), Rvb(86, 66, 55), Rvb(107, 93, 77), Rvb(66, 58, 52) };
+        static readonly Color32[] TOILES = { Rvb(152, 130, 102), Rvb(116, 76, 64), Rvb(88, 93, 100), Rvb(166, 152, 124), Rvb(102, 104, 82) };
+        static readonly Color32[] JUTES = { Rvb(158, 138, 108), Rvb(142, 126, 104), Rvb(170, 152, 124) };
+        static Color32 Rvb(byte r, byte g, byte b) => new Color32(r, g, b, 255);
+
+        // Une teinte par matière. Une matière neutre prend une vraie couleur ; une autre garde la sienne, à peine déplacée
+        // autour de 188, le milieu exact en valeurs d'écran.
+        static Color32[] Teinter(MatieresDeMontagne matieres, int niveau, ref Random r)
+        {
+            var teintes = new Color32[matieres.couches.Length];
+            Color32 bois = Varier(BOIS[r.NextInt(0, BOIS.Length)], ref r, 0.12f), enduit = Varier(ENDUITS[r.NextInt(0, ENDUITS.Length)], ref r, 0.06f);
+            for (int i = 0; i < teintes.Length; i++)
+                switch (matieres.couches[i].id)
+                {
+                    case "enduit": teintes[i] = enduit; break;
+                    case "torchis": teintes[i] = Varier(Rvb(176, 148, 112), ref r, 0.12f); break;
+                    case "poutre": case "planches": case "rondins": teintes[i] = bois; break;
+                    case "pierre_taille": teintes[i] = Varier(Rvb(176, 168, 152), ref r, 0.06f); break;
+                    case "toile": teintes[i] = Varier(TOILES[r.NextInt(0, TOILES.Length)], ref r, 0.1f); break;
+                    default: teintes[i] = Varier(Rvb(188, 188, 188), ref r, 0.08f); break;
+                }
+            return teintes;
+        }
+
+        static Color32 Varier(Color32 c, ref Random r, float e)
+        {
+            float v = 1 + r.NextFloat(-e, e), chaud = r.NextFloat(-e, e) * 0.35f;
+            byte B(float x) => (byte)math.clamp(x, 0, 255);
+            return new Color32(B(c.r * v * (1 + chaud)), B(c.g * v), B(c.b * v * (1 - chaud)), 255);
+        }
+    }
+}

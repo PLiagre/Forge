@@ -1,0 +1,38 @@
+{
+  "description": "Les matières de la ville de montagne. Chaque couche nomme sa source, sous CC0 : Poly Haven, ou ambientCG quand elle commence par « ambientcg: » (le `sha256` est alors celui de son archive), la taille réelle du carreau en mètres, et ce qu'on en fait. `rogner` garde une bande de l'image source, en pixels de 2048 ; `neutre` ramène la couleur à un gris moyen, que le jeu teinte maison par maison ; `brouiller` mêle à la couleur un second tirage plus large, qui casse sa répétition, pour ce qui n'a ni joint ni rang ; `rangs` donne le bas de chaque rang de bardeaux ou d'ardoises, en fraction de la hauteur depuis le haut : la géométrie des toits s'y cale. Les murs de pierre ont un carreau de 3 m, deux travées, pour que leur relief sculpté se raccorde.",
+  "taille": 1024,
+  "tableaux": {
+    "Bati": [
+      {"id": "enduit", "source": "plastered_wall_03", "metres": 3.0, "neutre": true, "neige": 0.55, "brouiller": 0.55},
+      {"id": "torchis", "source": "rough_plaster_broken", "metres": 2.6, "neutre": true, "neige": 0.6, "brouiller": 0.35},
+      {"id": "poutre", "source": "rough_wood", "metres": 1.1, "neutre": true, "neige": 0.8},
+      {"id": "planches", "source": "weathered_planks", "metres": 2.0, "neutre": true, "neige": 0.8},
+      {"id": "rondins", "source": "wood_trunk_wall", "metres": 1.5, "neutre": true, "neige": 0.8},
+      {"id": "moellons", "source": "broken_wall", "metres": 3.0, "neige": 0.9},
+      {"id": "rempart", "source": "castle_wall_slates", "metres": 3.0, "neige": 0.9},
+      {"id": "pierre_enduite", "source": "plaster_stone_wall_02", "metres": 3.0, "neige": 0.7},
+      {"id": "pierre_taille", "source": "rock_08", "metres": 2.2, "neutre": true, "neige": 0.9},
+      {"id": "ardoise", "source": "roof_slates_03", "metres": 3.9, "rogner": [135, 1974], "neige": 0.95, "rangs": [0.0005, 0.0386, 0.0767, 0.1157, 0.1548, 0.1938, 0.2329, 0.271, 0.3091, 0.3481, 0.3853, 0.4243, 0.4614, 0.5015, 0.5386, 0.5776, 0.6157, 0.6548, 0.6929, 0.7319, 0.77, 0.8081, 0.8462, 0.8853, 0.9233, 0.9614]},
+      {"id": "bardeaux", "source": "roof_slates_02", "metres": 4.3, "neige": 1.0, "rangs": [0.0425, 0.0815, 0.1206, 0.1616, 0.2036, 0.2456, 0.2856, 0.3267, 0.3667, 0.4038, 0.4399, 0.479, 0.5151, 0.5552, 0.5923, 0.6304, 0.6675, 0.7056, 0.7437, 0.7808, 0.8188, 0.856, 0.895, 0.9312, 0.9683, 0.9995]},
+      {"id": "chaume", "source": "reed_roof_04", "metres": 2.4, "rogner": [180, 2048], "raccorder": true, "neige": 1.0},
+      {"id": "fer", "genere": "fer", "metres": 0.5, "neige": 0.4},
+      {"id": "verre", "genere": "verre", "metres": 0.48, "neige": 0.15},
+      {"id": "toile", "source": "rough_linen", "metres": 0.6, "neutre": true, "neige": 0.8},
+      {"id": "bois_clair", "source": "raw_plank_wall", "metres": 2.0, "neige": 0.8}
+    ],
+    "Sol": [
+      {"id": "neige", "source": "snow_02", "metres": 2.4},
+      {"id": "terre", "source": "brown_mud", "metres": 2.2},
+      {"id": "boue", "source": "brown_mud_03", "metres": 2.0},
+      {"id": "pre", "source": "ambientcg:Grass004", "sha256": "d7d3f08e8bb1e59aed0c3dbb85ea0b46d5308481f89b6a3fd62c0ec9e862245b", "metres": 1.9, "neutre": true},
+      {"id": "herbe_seche", "source": "withered_grass", "metres": 2.2},
+      {"id": "feuilles", "source": "forest_leaves_04", "metres": 1.8},
+      {"id": "paves", "source": "cobblestone_floor_001", "metres": 2.6},
+      {"id": "falaise", "source": "marble_cliff_05", "metres": 17.0},
+      {"id": "roche", "source": "rock_face_03", "metres": 3.4, "neutre": true},
+      {"id": "gravier", "source": "rocks_ground_02", "metres": 2.4},
+      {"id": "labour", "source": "farm_soil", "metres": 2.2},
+      {"id": "sous_bois", "source": "forrest_ground_01", "metres": 2.4}
+    ]
+  }
+}

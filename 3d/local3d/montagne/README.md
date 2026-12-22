@@ -1,0 +1,58 @@
+# L'atelier de la ville de montagne
+
+Ce dossier fabrique ce que la cité alpine montre : ses matières, les pièces de
+ses maisons, ses arbres et ses ciels. Tout est écrit par des scripts ; aucun
+fichier Blender ne se retouche à la main. Unity lit le résultat sous
+`3d/unity/Assets/ForgeLocal3D/Montagne/`.
+
+| script | ce qu'il fait | où il écrit |
+|---|---|---|
+| `py matieres.py` | télécharge les photographies nommées par `matieres.json`, les met à l'échelle, les redresse | `Matieres~/`, `Matieres/` |
+| `py ciels.py` | prépare le ciel d'hiver et celui d'automne, et mesure leur lumière | `Textures/` |
+| `blender -b -P fabriquer.py` | les pièces du kit, en trois niveaux de détail, avec leur occlusion | `Modeles/` |
+| `blender -b -Y -P arbres.py` | la planche de rameaux, puis les arbres, en deux niveaux | `Textures/`, `Modeles/` |
+
+Puis, dans Unity, `Forge > Montagne > Tout refaire` range tout dans les assets
+que le jeu lit :
+
+```powershell
+& $unity -batchmode -quit -projectPath 3d\unity -executeMethod Forge.Montagne.FabriqueDeMontagne.Tout -logFile $journal
+```
+
+## Dessiner une pièce
+
+`kit.py` décrit chaque pièce, `geometrie.py` les gestes de base (une poutre, une
+pierre, un pan de mur). Une pièce se dessine face à la rue : x va vers la droite,
+y vers l'intérieur, z vers le haut. La trame est de 1,5 m ; un rez-de-chaussée
+fait 3 m, un étage 2,7 m. Ces cotes sont écrites dans `kit.json`, et un test
+vérifie que le jeu a les mêmes.
+
+Pour voir une pièce sans ouvrir Unity :
+
+```powershell
+blender -b -P fabriquer.py -- --apercu "rdc_moellons_echoppe,puits" --sortie C:\temp\apercu.png
+```
+
+## Ce que porte un sommet
+
+La couleur d'un sommet range quatre nombres : l'ombre cuite, un hasard propre à
+chaque planche ou pierre, l'usure de l'arête, et la lumière de l'intérieur. Sa
+seconde coordonnée de texture dit sa matière, par son rang dans `matieres.json`.
+Le jeu fond ainsi toute une maison en un seul maillage et un seul matériau : une
+maison coûte un appel de dessin.
+
+## Voir la rue étalon
+
+Quarante mètres de rue, dix maisons, une place et un puits fixent les matières,
+la lumière et l'échelle du reste. Dans le jeu construit :
+
+```powershell
+Forge.exe -forgeRue                                   # y marcher ; T passe de l'hiver à l'automne
+Forge.exe -forgeRue -forgeMesureMontagne C:\temp\rue   # huit photographies et leurs images par seconde
+```
+
+Le jeu construit a fait celles de [reference/](reference/) : c'est à elles que
+la suite de la ville se compare.
+
+Les licences des photographies et des modèles sont dans
+[docs/NOTICE.md](../../../docs/NOTICE.md) : toutes sous CC0.

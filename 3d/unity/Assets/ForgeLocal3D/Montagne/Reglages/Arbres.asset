@@ -1,0 +1,87 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ec52c3e3c018c7148943b3a5c5bdbf7e, type: 3}
+  m_Name: Arbres
+  m_EditorClassIdentifier: 
+  essences:
+  - nom: buisson_0
+    proche: {fileID: -7687462740733680563, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    moyen: {fileID: -4209438380917851779, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    bas: {x: -1.8057107, y: -0.40980053, z: -1.7718331}
+    haut: {x: 1.7915393, y: 2.4770844, z: 1.6135963}
+  - nom: buisson_1
+    proche: {fileID: 7450112113952873103, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    moyen: {fileID: -2706214898546922005, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    bas: {x: -1.4038726, y: -0.40660816, z: -1.5525727}
+    haut: {x: 1.5280224, y: 1.7699223, z: 1.6555219}
+  - nom: frene_0
+    proche: {fileID: 4021217297784906395, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    moyen: {fileID: 7629010202336252711, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    bas: {x: -4.9282146, y: -0.4329567, z: -4.4708505}
+    haut: {x: 5.134088, y: 18.971535, z: 4.796805}
+  - nom: frene_1
+    proche: {fileID: 1199445816703900197, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    moyen: {fileID: -4664442674841920881, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    bas: {x: -4.207672, y: -0.41681767, z: -3.6840558}
+    haut: {x: 4.30884, y: 14.257979, z: 3.5962052}
+  - nom: fruitier_0
+    proche: {fileID: 7858002176143664968, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    moyen: {fileID: -8529058301979298961, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    bas: {x: -2.8938313, y: -0.4057107, z: -2.8509378}
+    haut: {x: 2.8892727, y: 5.5210156, z: 2.818182}
+  - nom: hetre_0
+    proche: {fileID: -4913267936213591530, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    moyen: {fileID: 2172964859932537894, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    bas: {x: -7.173912, y: -0.43873978, z: -6.150484}
+    haut: {x: 7.8433075, y: 18.929464, z: 6.035738}
+  - nom: hetre_1
+    proche: {fileID: 6761659036444911915, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    moyen: {fileID: -8820930439455798597, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    bas: {x: -6.0804596, y: -0.43002796, z: -6.3380766}
+    haut: {x: 5.830184, y: 15.41364, z: 6.177985}
+  - nom: hetre_2
+    proche: {fileID: -1206008629473112871, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    moyen: {fileID: -8891795199290300891, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    bas: {x: -4.7233553, y: -0.42164135, z: -4.509096}
+    haut: {x: 4.736125, y: 11.380615, z: 4.8907814}
+  - nom: meleze_0
+    proche: {fileID: -1790171430780943136, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    moyen: {fileID: 3528064051369923435, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    bas: {x: -4.932213, y: -1.0157928, z: -5.311519}
+    haut: {x: 4.7633133, y: 21.014324, z: 5.3653054}
+  - nom: meleze_1
+    proche: {fileID: -7736495694340867337, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    moyen: {fileID: -848803942793192310, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    bas: {x: -4.196622, y: -0.59876966, z: -4.4621778}
+    haut: {x: 4.290845, y: 16.511255, z: 4.5762286}
+  - nom: sapin_0
+    proche: {fileID: 2837986076640001162, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    moyen: {fileID: 4418197247595529187, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    bas: {x: -4.796473, y: -1.2322884, z: -5.043667}
+    haut: {x: 4.7963996, y: 22.015005, z: 4.737686}
+  - nom: sapin_1
+    proche: {fileID: 2971132348789822165, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    moyen: {fileID: 7843930342393408741, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    bas: {x: -4.3364305, y: -1.3833675, z: -4.721191}
+    haut: {x: 4.791173, y: 18.522255, z: 4.623175}
+  - nom: sapin_2
+    proche: {fileID: -7748678428194777120, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    moyen: {fileID: -2450811410128036453, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    bas: {x: -3.8528705, y: -1.1574068, z: -3.909529}
+    haut: {x: 3.9054904, y: 14.009549, z: 3.7252834}
+  - nom: sapin_3
+    proche: {fileID: -4712154907689083720, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    moyen: {fileID: -7360924687249165941, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    bas: {x: -2.7888744, y: -1.7376645, z: -2.5975404}
+    haut: {x: 2.6907985, y: 7.004775, z: 2.8253512}
+  planche: {fileID: 2800000, guid: 34aeb46efdc0f3446bad21ab93885007, type: 3}
+  relief: {fileID: 2800000, guid: dae07139aeb8e6c4f802bff7eb9144fc, type: 3}
