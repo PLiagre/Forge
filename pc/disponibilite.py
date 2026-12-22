@@ -8,16 +8,14 @@ s'ils ont un travail en cours.
 
 Ce qu'elle fait :
 - l'interrupteur de la chaîne : la variable d'Actions `PC_ACTIF` du dépôt,
-  que le pilote du VPS et les workflows du PC lisent (docs/WORKFLOW.md). Sur
-  « non », aucun lot `pc` ne part, ni le build de nuit, ni Unity sur une
-  poussée. La même variable se bascule dans GitHub (Settings → Secrets and
+  que la chaîne ville et le build de nuit lisent (docs/WORKFLOW.md). Sur
+  « non », ni la chaîne ni le build de nuit ne partent. La même variable se bascule dans GitHub (Settings → Secrets and
   variables → Actions → Variables), du téléphone aussi ;
 - le mode discret : Python, Unity et Blender passent en priorité basse, que
   la charge vienne de la chaîne ou de tests lancés à la main : le PC reste
   fluide, le travail va seulement moins vite quand on s'en sert ;
-- les services des runners, tous ensemble : les arrêter coupe aussi ce que
-  le pilote avait déjà envoyé (il attend alors en file chez GitHub, ou se
-  renvoie au bout d'un quart d'heure) ; Windows demande l'élévation, une
+- les services des runners, tous ensemble : les arrêter coupe aussi le
+  passage en cours, dont la session reprend au suivant ; Windows demande l'élévation, une
   seule fois pour tous.
 
 Bibliothèque standard seule, plus `gh` pour la variable. Les fonctions du haut
@@ -143,7 +141,7 @@ def depot_du_projet(racine: Path = RACINE) -> str:
 
 def valeur_de_la_variable(code: int, sortie: str, erreur: str) -> str | None:
     """« oui » ou « non », ou `None` quand elle est illisible. Une variable
-    absente (404) laisse le PC travailler : c'est « oui », comme pour le pilote."""
+    absente (404) laisse le PC travailler : c'est « oui », comme pour la chaîne."""
     if code == 0:
         return "non" if sortie.strip().lower() == "non" else "oui"
     if "404" in erreur or "Not Found" in erreur:
@@ -335,7 +333,7 @@ def fenetre() -> int:
         v, b = etat["variable"], b_chaine
         b.state(["!disabled"])
         if v == "non":
-            v_chaine.config(text="en pause : aucun lot pc, ni build de nuit, ni Unity sur poussée")
+            v_chaine.config(text="en pause : ni chaîne ville, ni build de nuit")
             b.config(text="Reprendre la chaîne sur ce PC")
         elif v == "oui":
             v_chaine.config(text=f"le PC travaille pour la chaîne ({VARIABLE} = oui)")

@@ -1,0 +1,59 @@
+name: chaine-pc
+
+# Le réveil de la chaîne ville, sur le PC du propriétaire : Unity n'est que là.
+#
+# Jamais par `pull_request` : le dépôt est public, et une fourche ne doit rien
+# lancer sur le PC. Les runners tournent en service sous le compte du
+# propriétaire, où vivent Claude Code, la licence Unity et les packs de
+# l'Asset Store.
+#
+# Un passage fait au plus un appel de quatre heures. Le groupe de concurrence
+# en garde un seul, plus un en attente : un PC éteint reprend à son réveil.
+# L'autre runner reste libre pour le build de la nuit.
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      sonde:
+        description: "Vérifier seulement que la chaîne peut travailler ici"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chaine-pc
+  cancel-in-progress: false
+
+jobs:
+  passer:
+    if: ${{ vars.PC_ACTIF != 'non' || inputs.sonde }}
+    runs-on: [self-hosted, Windows, unity]
+    timeout-minutes: 300
+    steps:
+      - name: Un passage, dans le worktree de D:\Forge
+        shell: powershell
+        env:
+          COMMANDE: ${{ inputs.sonde && 'sonde' || 'passer' }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          # Le service ne voit pas le PATH de la session.
+          $env:PATH = "$env:USERPROFILE\.local\bin;$env:APPDATA\npm;$env:PATH"
+          $env:PYTHONUTF8 = '1'
+          git -C D:\Forge fetch --quiet --prune origin
+          # Le code de la chaîne, sur master, à part du worktree où elle travaille.
+          $code = 'D:\Forge\.atelier\pilote-pc'
+          if (-not (Test-Path "$code\.git")) { git -C D:\Forge worktree add --force --detach $code origin/master }
+          git -C $code checkout --quiet --force --detach origin/master
+          # Les packs de l'Asset Store entrent par jonction : ignorés par git, jamais copiés.
+          $assets = 'D:\Forge\.atelier\chantiers\pc\3d\unity\Assets'
+          if ((Test-Path $assets) -and -not (Test-Path "$assets\Vendor")) {
+            cmd /c mklink /J "$assets\Vendor" D:\Forge\3d\unity\Assets\Vendor | Out-Null
+            Copy-Item D:\Forge\3d\unity\Assets\Vendor.meta "$assets\"
+          }
+          Set-Location $code
+          py -m atelier $env:COMMANDE ville --depot D:\Forge
+          exit $LASTEXITCODE

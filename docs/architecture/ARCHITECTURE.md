@@ -19,7 +19,7 @@ se promettent.
      └─ service local (service.py, HTTP sur 127.0.0.1) ──▶ 3d/unity/  la carte,
                                                             l'interface, la ville
  pc/                 les lanceurs Windows : le service, puis le jeu
- atelier/            la chaîne d'agents ; elle ne connaît pas le jeu
+ atelier/            les deux chaînes d'agents
 ```
 
 Une vue lit ; elle ne décide jamais un nombre. Rien ne remonte d'Unity vers
@@ -152,8 +152,8 @@ Un seul projet. Quatre assemblies, et le reste dans l'assembly par défaut :
 `epreuve_*.py` jouent une session Unity sans écran et la jugent contre un
 service de référence.
 
-## La chaîne : `atelier/`
+## Les chaînes : `atelier/`
 
-Elle ne connaît pas le jeu : elle lit `atelier.toml`, GitHub et les fiches
-des lots. Son chemin et ses rôles : [WORKFLOW.md](../WORKFLOW.md) ; ses
+Elles lisent `atelier.toml` et `CAP.md`, et appellent une session par
+fonctionnalité. Leur journée : [WORKFLOW.md](../WORKFLOW.md) ; leurs
 règles : [atelier/CLAUDE.md](../../atelier/CLAUDE.md).

@@ -1,107 +1,54 @@
-# Le branchement du dépôt sur la chaîne d'agents. La chaîne ne connaît pas le
-# jeu : elle lit ce fichier. Afficher la table des rôles :
-#
-#     python3 -m atelier agents
-#
-# Ce fichier ne se change qu'en mode direct : un lot n'y touche jamais.
+# Les deux chaînes de Forge, et la mise à jour de leur feuille de route.
+# Ce qu'elles font : docs/WORKFLOW.md. Changer un modèle, une heure ou un
+# rythme, c'est changer une ligne ici.
 
 [projet]
-nom = "Forge"
 depot = "PLiagre/Forge"
 branche_base = "master"
-prefixe_branche = "lot/"
-# Celui que la chaîne prévient tout de suite, par une mention sur l'issue,
-# pour l'irréversible, l'argent et les droits. Rien d'autre ne l'attend.
+# Le compte prévenu quand une chaîne reste arrêtée sur une fonctionnalité.
 proprietaire = "PLiagre"
-# Ce qu'un lot ne touche jamais : un changement d'un lot sur ces chemins est
-# retiré avant l'enregistrement, et le commentaire de la PR le dit.
-interdits = ["atelier/", ".github/", "atelier.toml", "AGENTS.md", "CLAUDE.md", "CAP.md"]
-# Le cœur du moteur : un lot qui touche un de ces chemins est relu par le
-# relecteur, puis par le CTO.
-coeur = ["jeu/sim/engine.py", "jeu/sim/world.py", "jeu/sim/intentions.py"]
-# Les pistes d'un palier : l'étiquette que porte chaque lot.
-pistes = ["monde", "ville", "interface", "asset"]
-# Corrections après une CI rouge ou une relecture « CORRIGER » avant que le
-# lot soit bloqué et que le CTO le regarde.
-corrections_max = 2
-# Coupures de suite par son délai avant qu'un lot soit bloqué.
-coupures_max = 3
-# Fois où le CTO relance un même lot bloqué avant de le redécouper ou de le
-# laisser au propriétaire.
-deblocages_max = 2
 
-# Une ligne par rôle : harnais/modèle@effort. Changer un rôle de modèle,
-# c'est changer sa ligne. Le harnais est Claude Code (ou Antigravity CLI pour
-# la chaîne visuelle sur l'abonnement Google) ; l'effort est celui de
-# `--effort` (low, medium, high, xhigh, max). Quand le quota manque, le lot
-# attend : il n'échoue pas.
-[agents]
-# Quand une étape n'a plus de lot ouvert, il écrit sa note de démo et propose
-# l'étape suivante d'avance. Pendant l'étape, il tranche, débloque, redécoupe
-# et relit le cœur du moteur. Il ne code pas : il est appelé en lecture seule.
-cto         = "claude/claude-fable-5-2@high"
-# Il conçoit le lot, écrit son plan, code le difficile et confie le reste,
-# dans une seule session reprise jusqu'à la fusion.
-chef        = "claude/claude-opus-5-5@high"
-# Les tâches bornées que le chef lui confie, dans la session du chef ; et les
-# lots simples, qu'il mène seul.
-developpeur = "claude/claude-sonnet-5-5@medium"
-# Une autre session que celle du chef, en lecture seule.
-relecteur   = "claude/claude-opus-5-5@medium"
-# Il résume un journal de CI et écrit le journal du matin. Il ne juge jamais.
-lecteur     = "claude/claude-haiku-5-5@medium"
-# Il joue le build figé d'une étape par l'écran seul, sur le PC, comme un
-# joueur qui le découvre : ni le code, ni le service, ni les journaux. Son
-# modèle doit voir les images et juger une règle ou un chiffre de 1400.
-testeur     = "claude/claude-opus-5-5@high"
-# Il produit les assets visuels (icônes, textures PBR, illustrations de DA,
-# vues de référence 3D) sur la chaîne parallèle, via l'abonnement Google
-# (Antigravity CLI `agy`, sans clé d'API) et les outils déterministes
-# d'`atelier/fabrique/`.
-artiste     = "antigravity/gemini-3.8-flash-medium"
+[rythme]
+# L'heure (à Paris) à partir de laquelle la journée d'une chaîne commence.
+debut = "06:00"
+# Fonctionnalités menées au bout par jour et par chaîne ; la suivante attend
+# le lendemain. L'abonnement est partagé avec les autres projets.
+par_jour = 1
+# Appels par jour et par chaîne : une session qui rend la main sans finir ne
+# tourne pas en boucle. Une attente de quota ne compte pas.
+appels_max = 8
+# Jours de travail sans aucune PR fusionnée avant que la chaîne prévienne le
+# propriétaire et passe à la fonctionnalité suivante.
+jours_sans_avancer = 3
+# Secondes d'un appel. Coupé, il reprend sa session au passage suivant.
+delai = 14400
 
-# Combien de lots chaque file fait avancer en même temps. Le VPS n'a que
-# deux processeurs. Le PC mène deux lots Unity, chacun dans son chantier
-# (`.atelier/chantiers/pc` et `pc-2`, 3,4 Go de `Library` chacun) : deux Unity
-# ensemble y jouent les 1 364 tests EditMode en 189 et 196 s, contre 187 s
-# pour un seul. La file `asset` tourne en parallèle sur l'abonnement Google
-# sans prendre de place aux lots Claude.
-[machines]
-vps = 2
-pc = 2
-asset = 1
+# `lettre` : les fonctionnalités de CAP.md que la chaîne prend (S1, S2…).
+# `interrupteur` : la variable GitHub qui l'arrête quand elle vaut « non ».
+# `dossier` : son worktree, qu'elle garde d'une fonctionnalité à l'autre.
+[chaines.simulation]
+lettre = "S"
+machine = "vps"
+modele = "claude-opus-5-6"
+effort = "high"
+sous_agent = "claude-sonnet-5-6"
+interrupteur = "VPS_ACTIF"
+dossier = ".atelier/chaines/simulation"
 
-# Combien d'agents tournent ensemble sur chaque abonnement.
-[outils]
-claude = 4
-antigravity = 1
+[chaines.ville]
+lettre = "V"
+machine = "pc"
+modele = "claude-opus-5-6"
+effort = "high"
+interrupteur = "PC_ACTIF"
+# Sa Library Unity (3,4 Go) est déjà importée.
+dossier = ".atelier/chantiers/pc"
 
-# Le temps qu'un appel a pour rendre la main, en secondes. Un appel coupé
-# n'est pas perdu : sa session reprend au tour suivant.
-[delais]
-cto = 1800
-chef = 3600
-developpeur = 3600
-relecteur = 1800
-lecteur = 600
-# Soixante gestes au plus, regardés un à un : l'étape 0 en a pris vingt-deux
-# en cinq minutes et demie.
-testeur = 2700
-artiste = 1800
-
-# Ce que pèse le verdict du testeur. `ouvre = true` : « tenue » ou « tenue avec
-# peine » ouvre l'étape suivante que le CTO a proposée, et « non tenue » ouvre
-# le tour de correction, sans attendre le « oui » du propriétaire, qui garde
-# le droit de dire non à tout moment sur l'issue de l'étape. `ouvre = false` :
-# le testeur informe, et le « oui » du propriétaire ouvre, comme avant lui.
-# `refus_max` : après tant de « non tenue » de suite, la chaîne n'ouvre plus
-# seule un tour de correction : le propriétaire décide.
-[testeur]
-ouvre = true
-refus_max = 5
-
-# Ce qu'un agent n'a pas le droit de lancer pendant un lot : la suite entière
-# du jeu, et une simulation plus longue que ce nombre de jours. La CI joue la
-# suite ; la nuit joue les longues preuves.
-[gardes]
-jours_max = 400
+# Une fois par semaine, sur le VPS : le dimanche, ou le lundi si le quota
+# manquait la veille.
+[feuille]
+machine = "vps"
+modele = "claude-opus-5-6"
+effort = "high"
+interrupteur = "VPS_ACTIF"
+dossier = ".atelier/chaines/feuille"

@@ -2,7 +2,7 @@
 
 > Ce fichier dit **qui joue, à quoi, dans quel monde, et selon quels
 > principes**. Il prime sur tout autre document en cas de conflit, et il est
-> fait pour être corrigé : changer une phrase ici déplace les étapes de
+> fait pour être corrigé : changer une phrase ici déplace les fonctionnalités de
 > [CAP.md](../CAP.md), qui dit dans quel ordre on construit. Comment le monde
 > fonctionne aujourd'hui, formule par formule :
 > [jeu/sim/MODELE.md](../jeu/sim/MODELE.md).
@@ -119,8 +119,8 @@ simulé**, et qui tourne sans le joueur :
 
 ## La carte, la ville et la bataille
 
-Trois façons de jouer le même monde, que le jeu met au niveau l'une après
-l'autre ([CAP.md](../CAP.md), décision 51) : la carte à la manière d'Europa
+Trois façons de jouer le même monde, que le jeu met au niveau peu à peu
+([CAP.md](../CAP.md), décision 65) : la carte à la manière d'Europa
 Universalis, la ville bâtie à la main à la manière de Manor Lords, et, plus
 tard, la bataille à la manière de Total War (décision 42).
 
@@ -174,7 +174,7 @@ modificateurs.
 | l'argent | frapper, emprunter, mettre en gage, dévaluer, acheter une terre |
 | le gouvernement | inféoder, nommer des intendants, passer une loi, choisir une idée |
 
-L'ordre dans lequel ils arrivent est celui des étapes de
+L'ordre dans lequel ils arrivent est celui de
 [CAP.md](../CAP.md).
 
 Chaque geste existe aussi pour l'IA, par le même chemin, avec les mêmes
@@ -360,7 +360,7 @@ chacun, dans le même ordre ; ici, leur raison.
      vraisemblable ; une anomalie n'est pas un défaut.
    - Niveau 3 : pas simulé.
 
-   Toute fiche de lot qui touche le monde dit son niveau.
+   Toute PR qui touche le monde dit son niveau.
 8. **Une capacité n'existe que si sa preuve peut échouer.** Prouver le rouge
    d'abord ; un échantillon vide échoue. Un changement du monde met à jour
    les tests qu'il touche, dans la même PR, en disant pourquoi : un test juge
@@ -411,7 +411,7 @@ tour.
 | combien de lieux dans une cellule | un lieu pour 1 000 km² aujourd'hui (6 619 lieux) ; une terre de départ en tient quatre, un seigneur plausible trois (niveau 2) ; à revoir contre le budget du tick |
 | la capitale peut-elle changer de ville | rien n'est décidé |
 | quels pays sont jouables | tous ceux qui tiennent de la terre, vassaux compris (décision 26) ; reste à dire si un vassal joué peut refuser l'hommage dès le départ |
-| quand la bataille et le siège en 3D reviennent | plus tard (décision 42), à l'étape 5 de CAP.md ; Citadelle-Guerre attend dans les archives |
+| quand la bataille et le siège en 3D reviennent | plus tard (décision 42) ; Citadelle-Guerre attend dans les archives |
 | le décor d'Occident de la ville | le kit du désert d'abord (décision 48) ; il se décide à la fin de l'étape de l'interface (décision 54) |
 | un bâtiment de la ville reste-t-il commandable depuis la carte | oui aujourd'hui (décision 27) ; la caserne du palier 1 le dira |
 | quels événements à choix, et lesquels d'abord | ils naissent d'une cause du monde et posent des modificateurs ou dépensent une jauge (décision 41) ; leur liste et leurs choix restent à écrire, dans les fichiers de données |
@@ -560,3 +560,17 @@ s'il le veut.
 | 59 | un sixième rôle, le testeur : il joue le build figé de chaque étape par l'écran seul, comme un joueur averti qui le découvre, sans le code, le service ni les journaux ; il est exigeant (cinq essais sans trouver, c'est bloqué), juge les règles et les ordres de grandeur de 1400 autant que le chemin, et rend un récit prouvé par ses photos, que la chaîne recalcule en verdict (complète la décision 45) | un build que personne n'a joué avant le propriétaire ; une démo dite réussie par un script qui connaît le chemin |
 | 60 | le verdict du testeur ouvre la suite : l'étape suivante s'il dit l'étape tenue, ce qui la corrige sinon, une fois seule ; le propriétaire joue quand il veut, et ce qu'il écrit sur l'issue de l'étape passe devant tout verdict (révise les décisions 52, 55 et 56) | une étape qui attend que le propriétaire ait joué |
 | 61 | le goût reste au propriétaire : le testeur juge ce qu'un joueur trouve seul et ce qui est faux ou incohérent, pas si la carte est belle ; une ligne d'`atelier.toml` rend le « oui » du propriétaire de nouveau nécessaire à chaque étape | un testeur qui jugerait à la place du propriétaire ce qui se juge à l'œil |
+
+## Les décisions du 22 décembre 2026
+
+Le propriétaire veut deux chaînes qui avancent chaque jour, sans les frottements
+des relectures et des verdicts. Ces décisions remplacent, pour la façon de
+travailler, les décisions 43 à 46 et 51 à 61 ; l'exigence de qualité et le
+modèle d'Europa Universalis et de Manor Lords restent.
+
+| # | décision | ce qu'elle a écarté |
+|---|---|---|
+| 62 | deux chaînes en parallèle : la simulation sur le VPS (Opus 5.6 pilote, Sonnet 5.6 code), tout Unity sur le PC (Opus 5.6 seul) | une chaîne unique à sept rôles, qui partage ses lots entre les machines |
+| 63 | une session mène une fonctionnalité au bout, en mode direct ; les tests de ce qu'elle touche et la CI rapide sont le seul contrôle | la relecture, la correction en allers-retours, le testeur, les étapes et leur verdict |
+| 64 | la feuille de route décrit de grandes fonctionnalités, chacune avec le prompt qui la réalise ; une session la met à jour chaque semaine et l'applique sans attendre | des étapes proposées, ouvertes par un « oui » |
+| 65 | la chaîne d'Unity alterne une fonctionnalité de ville et une de carte ou d'interface | la carte et l'interface d'abord, la ville ensuite (décision 51) |

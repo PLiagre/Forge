@@ -13,6 +13,7 @@ import sys
 
 import pytest
 
+from atelier.chaine import charger
 from conftest import RACINE
 
 SCRIPT = RACINE / "pc" / "disponibilite.py"
@@ -124,8 +125,8 @@ def test_la_variable_absente_laisse_travailler_le_pc_et_l_illisible_ne_dit_rien(
     assert disponibilite.valeur_de_la_variable(code, sortie, erreur) == attendu
 
 
-def test_le_depot_est_celui_d_atelier_toml_et_la_variable_celle_du_pilote():
-    from atelier.github import VARIABLE_PC
+def test_le_depot_est_celui_d_atelier_toml_et_la_variable_celle_de_la_chaine():
+    VARIABLE_PC = charger(RACINE)["chaines"]["ville"]["interrupteur"]
 
     assert disponibilite.depot_du_projet(RACINE) == "PLiagre/Forge"
     assert disponibilite.VARIABLE == VARIABLE_PC
@@ -136,13 +137,12 @@ def test_un_depot_sans_toml_retombe_sur_le_depot_par_defaut(tmp_path):
 
 
 def test_le_lanceur_nomme_un_fichier_qui_existe_et_les_workflows_lisent_la_meme_variable():
-    from atelier.github import VARIABLE_PC
+    VARIABLE_PC = charger(RACINE)["chaines"]["ville"]["interrupteur"]
 
     lanceur = (RACINE / "pc" / "Disponibilite.cmd").read_text(encoding="utf-8")
     assert 'set "PANNEAU=%~dp0disponibilite.py"' in lanceur
     assert (RACINE / "pc" / "disponibilite.py").is_file()
-    # Les travaux du PC que le pilote n'envoie pas (cron, poussée) lisent la
-    # variable eux-mêmes ; un lancement à la main part toujours.
-    for nom in ("build-nuit.yml", "unity.yml"):
+    for nom in ("build-nuit.yml", "chaine-pc.yml"):
         texte = (RACINE / ".github" / "workflows" / nom).read_text(encoding="utf-8")
-        assert f"vars.{VARIABLE_PC} != 'non' || github.event_name == 'workflow_dispatch'" in texte, nom
+        assert f"if: ${{{{ vars.{VARIABLE_PC} != 'non' ||" in texte, nom
+        assert "pull_request:" not in texte, "une fourche ne lance rien sur le PC"
