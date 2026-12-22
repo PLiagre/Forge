@@ -32,7 +32,7 @@ le prompt que reçoit la session.
 
 ### S1 — Le monde de 1400 passe ses preuves de nuit
 
-État : à faire
+État : livrée
 
 La nuit (`nuit.yml`) est rouge depuis que « Les gens de 1400 » (PR #1229) a
 changé la ration, le rendement, les bras et la population. Des preuves longues
