@@ -9,7 +9,7 @@ branche_base = "master"
 proprietaire = "PLiagre"
 
 [rythme]
-# L'heure (à Paris) à partir de laquelle la journée d'une chaîne commence.
+# L'heure de la machine à partir de laquelle la journée d'une chaîne commence.
 debut = "06:00"
 # Fonctionnalités menées au bout par jour et par chaîne ; la suivante attend
 # le lendemain. L'abonnement est partagé avec les autres projets.

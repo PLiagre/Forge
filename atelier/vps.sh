@@ -11,6 +11,7 @@ set -euo pipefail
 ICI="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ETAT="$HOME/.atelier/forge"
 # Le PATH de cron vaut /usr/bin:/bin ; pytest vit dans l'environnement Python.
+export TZ=Europe/Paris
 export PATH="$HOME/.atelier/venv/bin:$HOME/.local/bin:$PATH"
 mkdir -p "$ETAT/verrous"
 
