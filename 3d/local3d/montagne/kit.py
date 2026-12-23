@@ -1188,9 +1188,11 @@ _inscrire("seau", "abords", 0, lambda F, n, graine: seau(F, (0, 0, 0), n, graine
 
 # La forteresse et ce qui complète un quartier vivent dans leurs propres fichiers, et entrent au même catalogue.
 import communs  # noqa: E402
+import details  # noqa: E402
 import forteresse  # noqa: E402
 
 communs.inscrire(_inscrire)
+details.inscrire(_inscrire)
 forteresse.inscrire(_inscrire)
 
 

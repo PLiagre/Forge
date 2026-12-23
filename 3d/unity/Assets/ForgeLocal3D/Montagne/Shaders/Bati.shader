@@ -7,6 +7,8 @@ Shader "Forge/Montagne/Bati"
         [NoScaleOffset] _Couleur("Couleurs, hauteur en alpha", 2DArray) = "" {}
         [NoScaleOffset] _Relief("Normales, rugosité, occlusion", 2DArray) = "" {}
         _RangDuVerre("Rang du verre", Float) = 13
+        _RangDesCouleurs("Rang des étoffes et des denrées", Float) = 16
+        _RangDuChaume("Rang du chaume", Float) = 11
     }
     SubShader
     {
@@ -18,9 +20,9 @@ Shader "Forge/Montagne/Bati"
 
         TEXTURE2D_ARRAY(_Couleur); SAMPLER(sampler_Couleur);
         TEXTURE2D_ARRAY(_Relief); SAMPLER(sampler_Relief);
-        float4 _BatiCouches[32]; // un sur la taille du carreau ; gain de la couleur ; neige retenue ; part du second tirage
+        float4 _BatiCouches[32]; // un sur la taille du carreau ; gain de la couleur ; neige retenue ; part du second tirage, ou 2 pour un mur de pierres
         CBUFFER_START(UnityPerMaterial)
-        float _RangDuVerre;
+        float _RangDuVerre, _RangDesCouleurs, _RangDuChaume;
         CBUFFER_END
 
         struct Entree
@@ -45,6 +47,22 @@ Shader "Forge/Montagne/Bati"
             UNITY_VERTEX_INPUT_INSTANCE_ID
             UNITY_VERTEX_OUTPUT_STEREO
         };
+
+        // Un sommet dans le monde. Une étoffe y suit le vent : elle s'écarte de son attache, ondule et retombe ; son « intérieur » dit de
+        // combien. Ses deux faces bougent ensemble, et sa normale suit l'onde.
+        float3 Placer(Entree e, out half3 n)
+        {
+            float3 p = TransformObjectToWorld(e.position); n = TransformObjectToWorldNormal(e.normale.xyz);
+            half souple = e.etat.w; if (souple < 0.004 || abs(e.etat.x * 255 - _RangDesCouleurs) > 0.5) return p;
+            half sens = dot(n, half3(0.83, 0.17, 0.53)) < 0 ? -1 : 1; half3 d = n * sens;
+            float t = _MontVent.w, force = _MontVent.z * 1.4 * souple, rafale = 0.6 + 0.4 * sin(t * 0.9 + dot(p.xz, float2(0.11, 0.07)));
+            static const float3 K1 = float3(1.9, 0.9, 1.5), K2 = float3(3.4, 1.7, 2.6);
+            float a = dot(p, K1) - t * 5.2, b = dot(p, K2) - t * 8.3, amplitude = force * 0.17 * rafale;
+            float3 pente = amplitude * (0.65 * cos(a) * K1 + 0.35 * cos(b) * K2);
+            p += d * amplitude * (0.65 * sin(a) + 0.35 * sin(b)) + float3(_MontVent.x, 0, _MontVent.y) * force * 0.2 * rafale * abs(d.x * _MontVent.x + d.z * _MontVent.y);
+            n = normalize(n - sens * (pente - d * dot(pente, d)));
+            return p;
+        }
         ENDHLSL
 
         Pass
@@ -67,9 +85,8 @@ Shader "Forge/Montagne/Bati"
                 Passage o = (Passage)0;
                 UNITY_SETUP_INSTANCE_ID(e);
                 UNITY_TRANSFER_INSTANCE_ID(e, o);
-                o.monde = TransformObjectToWorld(e.position);
+                o.monde = Placer(e, o.normale);
                 o.clip = TransformWorldToHClip(o.monde);
-                o.normale = TransformObjectToWorldNormal(e.normale.xyz);
                 o.teinte = half4(SRGBToLinear(e.teinte.rgb), e.teinte.a);
                 o.uv = float3(e.uv, e.lieu.x * 10);
                 o.etat = e.etat;
@@ -86,16 +103,26 @@ Shader "Forge/Montagne/Bati"
                 float2 uv = i.uv.xy * r.x;
                 half4 image = SAMPLE_TEXTURE2D_ARRAY(_Couleur, sampler_Couleur, uv, c);
                 half4 relief = SAMPLE_TEXTURE2D_ARRAY(_Relief, sampler_Relief, uv, c);
-                [branch] if (abs(r.w) > 0.01)
+                [branch] if (r.w > 1.5)
+                {
+                    // Un mur de pierres garde ses joints : une autre plage de la même image prend la place par grandes taches, et la pierre
+                    // la plus haute l'emporte au bord. De loin, aucune ne revient à pas compté ; de près, la forme du mur est taillée sur son
+                    // image, qui reste seule.
+                    float2 uv2 = uv + float2(0.37, 0.59);
+                    half4 autre = SAMPLE_TEXTURE2D_ARRAY(_Couleur, sampler_Couleur, uv2, c), relief2 = SAMPLE_TEXTURE2D_ARRAY(_Relief, sampler_Relief, uv2, c);
+                    half part = saturate((Bruit(PlanDuMur(i.monde), 27).r - 0.5) * 8 + 0.5 + (autre.a - image.a) * 1.4) * smoothstep(10, 24, distance(i.monde, _WorldSpaceCameraPos));
+                    image = lerp(image, autre, part); relief = lerp(relief, relief2, part);
+                }
+                else if (abs(r.w) > 0.01)
                 {
                     float2 uv2 = (r.w > 0 ? uv.yx : uv) * 0.43 + i.lieu.x * 5.3;
                     half4 autre = SAMPLE_TEXTURE2D_ARRAY(_Couleur, sampler_Couleur, uv2, c);
                     image.rgb = lerp(image.rgb, autre.rgb, abs(r.w));
                 }
-                half variation = i.etat.y, usure = i.etat.z, interieur = i.etat.w, hauteur = i.uv.z;
+                half variation = i.etat.y, usure = i.etat.z, interieur = c == (uint)_RangDesCouleurs ? 0 : i.etat.w, hauteur = i.uv.z;
                 half3 nGrand = normalize(i.normale);
 
-                Matiere m = (Matiere)0;
+                Matiere m = (Matiere)0; m.plancher = c == (uint)_RangDesCouleurs ? 0.62 : 0; // une toile est mince : la lumière la traverse
                 m.couleur = image.rgb * r.y * i.teinte.rgb * lerp(0.8, 1.2, variation);
                 m.normale = NormaleDeTexture(relief.xy, nGrand, i.monde, uv, 1.0);
                 m.rugosite = 0.4 + 0.6 * relief.z; // rien ici n'est verni
@@ -147,7 +174,10 @@ Shader "Forge/Montagne/Bati"
                 Passage o = (Passage)0;
                 UNITY_SETUP_INSTANCE_ID(e);
                 UNITY_TRANSFER_INSTANCE_ID(e, o);
-                o.clip = ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(TransformObjectToWorld(e.position), TransformObjectToWorldNormal(e.normale.xyz), _LightDirection)));
+                half3 n; float3 p = Placer(e, n);
+                // L'ombre d'un chaume vient de sa forme moyenne, plus lisse que celle qu'on voit de près : portée dessous, elle ne tache pas ses creux.
+                if (abs(e.etat.x * 255 - _RangDuChaume) < 0.5) p -= n * 0.12;
+                o.clip = ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(p, n, _LightDirection)));
                 return o;
             }
             half4 Rien(Passage i) : SV_Target
@@ -174,7 +204,7 @@ Shader "Forge/Montagne/Bati"
                 Passage o = (Passage)0;
                 UNITY_SETUP_INSTANCE_ID(e);
                 UNITY_TRANSFER_INSTANCE_ID(e, o);
-                o.clip = TransformObjectToHClip(e.position);
+                half3 n; o.clip = TransformWorldToHClip(Placer(e, n));
                 return o;
             }
             half Profondeur(Passage i) : SV_Target
@@ -201,8 +231,7 @@ Shader "Forge/Montagne/Bati"
                 Passage o = (Passage)0;
                 UNITY_SETUP_INSTANCE_ID(e);
                 UNITY_TRANSFER_INSTANCE_ID(e, o);
-                o.clip = TransformObjectToHClip(e.position);
-                o.normale = TransformObjectToWorldNormal(e.normale.xyz);
+                o.clip = TransformWorldToHClip(Placer(e, o.normale));
                 return o;
             }
             half4 Normale(Passage i) : SV_Target

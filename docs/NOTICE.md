@@ -336,5 +336,9 @@ reprennent le **SRTM**, relevé par la NASA et diffusé par l'U.S. Geological
 Survey : domaine public, source à citer. L'éperon du château, la rivière et les
 rues sont dessinés ici par-dessus.
 
+**Peint ici, sans source :** la planche des étoffes, des denrées, des enseignes et de
+la croix de Savoie (`couleurs.py`), le fer et le vitrage (`matieres.py`), la fumée et la
+flamme (shaders).
+
 Une source ajoutée sans sa ligne ici fait échouer un test Unity
 (`VilleDeMontagneTests`).

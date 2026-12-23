@@ -376,7 +376,8 @@ namespace Forge.Montagne
             bool abrite = n > 1 && zf[1] < -0.01f;
             if (!abrite && f.niveau > 1 && r.NextFloat() < 0.5f) c.Poser("auvent", new float3(porte.x, 2.92f, zf[0] - 0.02f));
             c.m.enseigne = f.usage == UsageDeMaison.Echoppe && n > 1 ? new float3(math.clamp(porte.x + (porte.x < c.W / 2 ? 1.1f : -1.1f), 0.4f, c.W - 0.4f), y[1] + 0.75f, zf[1] - 0.05f) : new float3(float.NaN);
-            if (f.usage == UsageDeMaison.Echoppe && n > 1) c.Poser("enseigne", c.m.enseigne);
+            uint metier = f.graine * 2654435761u >> 16; // une échoppe sur quatre garde une planche nue ; les autres disent leur métier
+            if (f.usage == UsageDeMaison.Echoppe && n > 1) c.Poser(metier % 4 == 0 ? "enseigne" : "enseigne_" + metier / 4 % 10, c.m.enseigne);
             if (f.niveau > 1 && r.NextFloat() < 0.4f) c.Poser("lanterne", new float3(porte.x + (porte.x < c.W / 2 ? 0.86f : -0.86f), 2.35f, zf[0] - 0.05f));
         }
 

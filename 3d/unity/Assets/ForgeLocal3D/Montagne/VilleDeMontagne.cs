@@ -14,7 +14,7 @@ namespace Forge.Montagne
         public MaisonComposee maison;
         public readonly List<Renderer> rendus = new List<Renderer>(3);
         internal readonly List<Mesh> maillages = new List<Mesh>(3); // les siens, à rendre quand il disparaît
-        internal Func<Assemblage.Fusion> detailler; internal Mesh detail; internal Assemblage.Fusion enCours; internal float rayon; // son maillage le plus fin, fait à l'approche
+        internal Func<Assemblage.Fusion> detailler; internal Mesh detail; internal Assemblage.Fusion enCours; internal float rayon, seuil; // son maillage le plus fin, fait à l'approche, et la part de l'écran où il paraît
     }
 
     // La racine d'une ville de montagne : elle charge le kit, la lumière et le sol, dresse les bâtiments qu'on lui décrit, et
@@ -36,7 +36,7 @@ namespace Forge.Montagne
         // Le maillage le plus fin d'un bâtiment se fait quand la caméra approche, et se rend quand elle s'éloigne : une ville entière
         // tient en mémoire. Il ne paraît qu'à `SEUILS[0]`, bien après.
         const float APPROCHE = 1.5f, ELOIGNEMENT = 2.1f; const int EN_MEME_TEMPS = 4;
-        static readonly float[] SEUILS = { 0.32f, 0.085f, 0.006f };
+        static readonly float[] SEUILS = { 0.32f, 0.085f, 0.006f }, SEUILS_DU_SEMIS = { 0.62f, 0.17f, 0.045f };
         readonly List<Batiment> auFil = new List<Batiment>(), enFusion = new List<Batiment>(); int tour;
 
         CarteDuCiel carte; Transform racineDesMaisons, racineDesObjets; RenderPipelineAsset precedent; UniversalRenderPipelineAsset rendu; float biais; bool pret;
@@ -58,7 +58,7 @@ namespace Forge.Montagne
             Kit = new KitCharge(reglages.kit);
             Bati = new Material(reglages.shaderBati) { name = "Bâti de montagne", enableInstancing = true };
             Kit.Matieres.Remplir(Bati, "_BatiCouches");
-            Bati.SetFloat("_RangDuVerre", Kit.Matieres.Indice("verre"));
+            Bati.SetFloat("_RangDuVerre", Kit.Matieres.Indice("verre")); Bati.SetFloat("_RangDesCouleurs", Kit.Matieres.Indice("couleurs")); Bati.SetFloat("_RangDuChaume", Kit.Matieres.Indice("chaume"));
             aDetruire.Add(Bati);
             racineDesMaisons = Racine("Maisons"); racineDesObjets = Racine("Objets");
             Ambiance = Racine("Lumière").gameObject.AddComponent<Ambiance>(); Ambiance.Preparer(reglages);
@@ -91,7 +91,7 @@ namespace Forge.Montagne
             Assemblage.Fusion Fusion(int k) => Assemblage.Commencer(Kit, m.poses, k, m.teintes, m.gauchissement, sol, m.emprise, m.hasard, nom + " " + k);
             Mesh moyen = null;
             b.objet = Dresser(nom, racineDesMaisons, ou, lacet, b, k => !auFil || k == 2 ? Fusion(k).Achever() : moyen != null ? moyen : moyen = Fusion(1).Achever(), SEUILS, true);
-            if (auFil) { b.detailler = () => Fusion(0); b.rayon = b.objet.GetComponent<LODGroup>().size / 2; this.auFil.Add(b); }
+            if (auFil) { b.detailler = () => Fusion(0); b.seuil = SEUILS[0]; b.rayon = b.objet.GetComponent<LODGroup>().size / 2; this.auFil.Add(b); }
             Batiments.Add(b);
             return b;
         }
@@ -105,6 +105,15 @@ namespace Forge.Montagne
             Objets.Add(b);
         }
 
+        // Un carreau de petits objets, chacun sur son propre sol. Il disparaît tôt ; son maillage le plus fin se fait à l'approche.
+        public void Semer(MaisonComposee m, Vector3 ou, string nom)
+        {
+            var b = new Batiment { maison = m, seuil = SEUILS_DU_SEMIS[0] }; Mesh moyen = null;
+            Assemblage.Fusion Fusion(int k) => Assemblage.Commencer(Kit, m.poses, k, m.teintes, m.gauchissement, float4.zero, m.emprise, m.hasard, nom + " " + k, true);
+            b.objet = Dresser(nom, racineDesObjets, ou, 0, b, k => k == 2 ? Fusion(k).Achever() : moyen != null ? moyen : moyen = Fusion(1).Achever(), SEUILS_DU_SEMIS, true);
+            b.detailler = () => Fusion(0); b.rayon = b.objet.GetComponent<LODGroup>().size / 2; auFil.Add(b); Objets.Add(b);
+        }
+
         // Fait et défait les maillages fins autour de l'œil : quelques-uns à la fois, sur les fils de travail.
         void Detailler(Vector3 oeil, float champ)
         {
@@ -115,11 +124,11 @@ namespace Forge.Montagne
                 if (b.objet == null) { Destroy(b.detail); b.detail = null; } else b.rendus[0].GetComponent<MeshFilter>().sharedMesh = b.detail;
                 break; // un seul par image monte à la carte graphique
             }
-            float portee = 1 / (2 * SEUILS[0] * Mathf.Tan(champ * Mathf.Deg2Rad / 2));
-            for (int n = Mathf.Min(auFil.Count, 96); n > 0; n--)
+            float portee = 1 / (2 * Mathf.Tan(champ * Mathf.Deg2Rad / 2));
+            for (int n = Mathf.Min(auFil.Count, 128); n > 0; n--)
             {
                 var b = auFil[tour = (tour + 1) % auFil.Count]; if (b.objet == null || b.enCours != null) continue;
-                float d = Vector3.Distance(oeil, b.objet.transform.position) - b.rayon, seuil = b.rayon * 2 * portee;
+                float d = Vector3.Distance(oeil, b.objet.transform.position) - b.rayon, seuil = b.rayon * 2 * portee / b.seuil;
                 if (b.detail == null && d < seuil * APPROCHE && enFusion.Count < EN_MEME_TEMPS) { b.enCours = b.detailler(); enFusion.Add(b); }
                 else if (b.detail != null && d > seuil * ELOIGNEMENT) { b.rendus[0].GetComponent<MeshFilter>().sharedMesh = b.rendus[1].GetComponent<MeshFilter>().sharedMesh; Destroy(b.detail); b.detail = null; }
             }
@@ -128,10 +137,10 @@ namespace Forge.Montagne
         // Tout de suite, tout ce que l'œil verra de près : pour une photographie, ou une caméra qui saute d'un lieu à l'autre.
         public void DetaillerIci(Vector3 oeil, float champ)
         {
-            float portee = 1 / (2 * SEUILS[0] * Mathf.Tan(champ * Mathf.Deg2Rad / 2));
+            float portee = 1 / (2 * Mathf.Tan(champ * Mathf.Deg2Rad / 2));
             foreach (var b in auFil)
             {
-                if (b.objet == null || b.detail != null || Vector3.Distance(oeil, b.objet.transform.position) - b.rayon > b.rayon * 2 * portee) continue;
+                if (b.objet == null || b.detail != null || Vector3.Distance(oeil, b.objet.transform.position) - b.rayon > b.rayon * 2 * portee / b.seuil) continue;
                 if (b.enCours != null) { enFusion.Remove(b); } else b.enCours = b.detailler();
                 b.detail = b.enCours.Achever(); b.enCours = null; b.rendus[0].GetComponent<MeshFilter>().sharedMesh = b.detail;
             }

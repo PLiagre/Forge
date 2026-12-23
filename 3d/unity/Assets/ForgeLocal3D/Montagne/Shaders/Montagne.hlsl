@@ -90,6 +90,7 @@ struct Matiere
 {
     half3 couleur, normale, emission;
     half rugosite, occlusion, metal;
+    half plancher; // ce qui reste de lumière au fond d'un contact ; 0, comme partout
 };
 
 // La neige sur une matière : elle blanchit, arrondit, et rend mate. La fonte noircit ce qui l'entoure. Mince, elle laisse
@@ -135,7 +136,8 @@ half3 Eclairer(Matiere m, float3 p, float4 clip, half ouverture)
     s.occlusion = m.occlusion * lerp(0.75, 1, ouverture);
     s.emission = m.emission;
     s.alpha = 1;
-    return UniversalFragmentPBR(d, s).rgb;
+    // Au fond d'un contact, il revient toujours un peu de la lumière d'alentour.
+    return max(UniversalFragmentPBR(d, s).rgb, m.couleur * d.bakedGI * max(m.plancher, 0.26) + m.emission);
 }
 
 #endif

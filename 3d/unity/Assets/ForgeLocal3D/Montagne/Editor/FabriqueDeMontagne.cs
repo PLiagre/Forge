@@ -145,6 +145,7 @@ namespace Forge.Montagne
             r.kit = AssetDatabase.LoadAssetAtPath<KitDeMontagne>(KIT);
             r.sol = Lire<MatieresDeMontagne>("Matieres/Sol.matieres");
             r.arbres = AssetDatabase.LoadAssetAtPath<ArbresDeMontagne>(ARBRES); r.roches = AssetDatabase.LoadAssetAtPath<RochesDeMontagne>(ROCHES); r.shaderRoche = Lire<Shader>("Shaders/Roche.shader"); r.shaderHerbeHaute = Lire<Shader>("Shaders/HerbeHaute.shader"); r.shaderTrait = Lire<Shader>("Shaders/Trait.shader");
+            r.shaderFumee = Lire<Shader>("Shaders/Fumee.shader"); r.shaderFlamme = Lire<Shader>("Shaders/Flamme.shader");
             r.shaderArbre = Lire<Shader>("Shaders/Arbre.shader"); r.shaderArbreLoin = Lire<Shader>("Shaders/ArbreLoin.shader"); r.shaderHerbe = Lire<Shader>("Shaders/Herbe.shader");
             r.shaderBati = Lire<Shader>("Shaders/Bati.shader"); r.shaderSol = Lire<Shader>("Shaders/Sol.shader"); r.shaderCiel = Lire<Shader>("Shaders/Ciel.shader");
             r.shaderHauteur = Lire<Shader>("Shaders/Hauteur.shader"); r.shaderOuverture = Lire<Shader>("Shaders/Ouverture.shader"); r.shaderLointain = Lire<Shader>("Shaders/Lointain.shader"); r.shaderEau = Lire<Shader>("Shaders/Eau.shader");

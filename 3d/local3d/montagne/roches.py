@@ -5,8 +5,9 @@
 
 Les formes viennent de vraies parois et de vrais blocs numérisés (Poly Haven, CC0), allégés ici à trois niveaux de détail.
 Leur image reste chez Poly Haven : le jeu les habille de la même roche que le sol (`Roche.shader`), et la falaise ne fait
-qu'un avec ses rochers. Une paroi garde sa face ; son dos ouvert s'enfonce dans la pente. La couleur d'un sommet dit au
-jeu, dans le rouge, l'occlusion de la roche par elle-même.
+qu'un avec ses rochers. Une paroi garde sa face ; son dos ouvert s'enfonce dans la pente, et une jupe y prolonge son bord :
+de près, on ne passe pas la main derrière. La couleur d'un sommet dit au jeu, dans le rouge, l'occlusion de la roche par
+elle-même.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ import math
 from pathlib import Path
 import sys
 
+import bmesh
 import bpy
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
@@ -75,7 +77,22 @@ def charger(modele: str):
     return maillage
 
 
-def alleger(source, nom: str, triangles: int):
+def border(maillage, profondeur: float):
+    """Prolonge chaque bord ouvert vers l'intérieur de la pente, en se resserrant un peu."""
+    b = bmesh.new()
+    b.from_mesh(maillage)
+    bords = [a for a in b.edges if a.is_boundary]
+    dedans = {s: b.verts.new(s.co + Vector((-s.co.x * 0.14, profondeur, -profondeur * 0.25))) for a in bords for s in a.verts}
+    for a in bords:
+        coin = a.link_loops[0]
+        p, q = coin.vert, coin.link_loop_next.vert
+        b.faces.new((q, p, dedans[p], dedans[q]))
+    b.normal_update()
+    b.to_mesh(maillage)
+    b.free()
+
+
+def alleger(source, nom: str, triangles: int, jupe: float = 0.0):
     o = bpy.data.objects.new(nom, source.copy())
     bpy.context.scene.collection.objects.link(o)
     bpy.context.view_layer.objects.active = o
@@ -90,6 +107,8 @@ def alleger(source, nom: str, triangles: int):
     maillage.name = nom
     bpy.data.objects.remove(o, do_unlink=True)
     maillage.validate()
+    if jupe:
+        border(maillage, jupe)
     for p in maillage.polygons:
         p.use_smooth = True
     # Au-delà de cinquante degrés, une arête de roche reste vive.
@@ -131,9 +150,9 @@ def fabriquer(apercu: str | None = None):
         arbre = BVHTree.FromPolygons([tuple(v.co) for v in repere.vertices], [tuple(p.vertices) for p in repere.polygons])
         niveaux = []
         for k, n in enumerate(comptes):
-            m = alleger(fin, f"{nom}_LOD{k}", n)
+            m = alleger(fin, f"{nom}_LOD{k}", n, float(taille[1]) * 0.6 if genre == "paroi" else 0.0)
             ombrer(m, arbre, portee)
-            niveaux.append(len(m.polygons))
+            niveaux.append(sum(len(p.vertices) - 2 for p in m.polygons))
             o = bpy.data.objects.new(m.name, m)
             if apercu:
                 if k != 0:

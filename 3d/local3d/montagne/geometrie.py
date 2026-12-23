@@ -57,8 +57,9 @@ class Forme:
         self.variations: list[float] = []
         self.usures: list[float] = []
         self.lisses: list[bool] = []
-        self.interieurs: list[float] = []
-        self.interieur = 0.0  # celui des faces qu'on ajoute maintenant
+        self.interieurs: list[float | tuple[float, ...]] = []
+        self.interieur = 0.0  # celui des faces qu'on ajoute maintenant ; un par coin s'il varie
+        self.creux: dict[int, float] = {}  # une étoffe : ce que ce sommet garde de lumière dans le pli où il est
 
     # ---------- Construire ----------
 
@@ -84,11 +85,13 @@ class Forme:
         base, o = len(self.points), np.asarray(origine, float)
         s = v3(-1, 1, 1) if miroir else v3(1, 1, 1)
         self.points += [p * s + o for p in autre.points]
+        self.creux.update({base + i: v for i, v in autre.creux.items()})
         for k, f in enumerate(autre.faces):
             ordre = range(len(f) - 1, -1, -1) if miroir else range(len(f))
             self.face([f[i] + base for i in ordre], autre.couches[k], [autre.uvs[k][i] for i in ordre],
                       autre.variations[k], autre.usures[k], autre.lisses[k])
-            self.interieurs[-1] = autre.interieurs[k]
+            i = autre.interieurs[k]
+            self.interieurs[-1] = tuple(i[c] for c in ordre) if isinstance(i, tuple) else i
 
     def tourner(self, angle: float, axe="z", centre=(0, 0, 0)):
         c, s, o = math.cos(angle), math.sin(angle), np.asarray(centre, float)
@@ -114,7 +117,8 @@ class Forme:
             p = np.array([self.points[f[k]] for k in garde])
             if len(garde) < 3 or np.linalg.norm(np.cross(p, np.roll(p, -1, 0)).sum(0)) < 1e-8:
                 continue
-            lignes.append((tuple(f[k] for k in garde), ligne[1], [uv[k] for k in garde], *ligne[3:]))
+            interieur = tuple(ligne[6][k] for k in garde) if isinstance(ligne[6], tuple) else ligne[6]
+            lignes.append((tuple(f[k] for k in garde), ligne[1], [uv[k] for k in garde], *ligne[3:6], interieur))
         for champ, valeurs in zip(champs, zip(*lignes) if lignes else [()] * len(champs)):
             champ[:] = valeurs
         return self

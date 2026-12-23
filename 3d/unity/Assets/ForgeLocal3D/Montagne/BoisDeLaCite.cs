@@ -11,6 +11,7 @@ namespace Forge.Montagne
     public sealed partial class CiteDeMontagne
     {
         const float AU_LOIN = 2700; // jusqu'où, depuis la place, les bois du lointain sont faits d'arbres
+        readonly List<float2> arbresDesCours = new List<float2>();
         ReliefDuSite.Sol releve;
 
         // Personne n'y passe, rien n'y est semé, et l'eau n'y coule pas.
@@ -95,7 +96,7 @@ namespace Forge.Montagne
                 for (int k = r.NextInt(0, 3); k > 0; k--)
                 {
                     Vector2 q = l.A + l.Vers * r.NextFloat(1.6f, l.Largeur - 1.6f) + l.VersLeFond * r.NextFloat(l.Profondeur + 4, l.Fond - 1.6f);
-                    Mettre(P(q), Sol(q.x, q.y), r.NextFloat() < 0.8f ? Un(fruitiers) : Un(buissons), r.NextFloat(0.6f, 1.0f));
+                    Mettre(P(q), Sol(q.x, q.y), r.NextFloat() < 0.8f ? Un(fruitiers) : Un(buissons), r.NextFloat(0.6f, 1.0f)); arbresDesCours.Add(P(q));
                 }
             }
             // Les bois d'alentour, là où le lointain en porte.

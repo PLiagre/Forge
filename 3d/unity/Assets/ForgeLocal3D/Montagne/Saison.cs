@@ -8,6 +8,7 @@ namespace Forge.Montagne
     {
         public float couverture, epaisseur, fonte, givre;       // la neige : part couverte, mètres au sol, fonte, givre des arbres
         public float humidite, feuilles, verdeur, fenetres;     // le sol mouillé, les feuilles tombées, l'herbe verte, la lumière des fenêtres
+        public float feux;                                      // la part des cheminées qui fument
         public float feuillage, verdure, branches;              // les arbres : feuilles encore tenues, leur vert, neige sur les branches
         public float ciel;                                      // 0, le ciel d'hiver ; 1, celui d'automne
         public float clarteDuCiel;                              // ce que vaut sa lumière moyenne
@@ -20,7 +21,7 @@ namespace Forge.Montagne
 
         public static readonly Saison Hiver = new Saison
         {
-            couverture = 0.82f, epaisseur = 0.13f, fonte = 0.35f, givre = 0.34f, humidite = 0.45f, feuilles = 0.1f, verdeur = 0.12f, fenetres = 0.5f,
+            couverture = 0.82f, epaisseur = 0.13f, fonte = 0.35f, givre = 0.34f, humidite = 0.45f, feuilles = 0.1f, verdeur = 0.12f, fenetres = 0.5f, feux = 0.86f,
             feuillage = 0.05f, verdure = 0, branches = 0.5f,
             ciel = 0, clarteDuCiel = 0.66f, soleil = new Color(1.0f, 0.87f, 0.72f), force = 2.7f, elevation = 21, azimut = 205,
             sol = new Color(0.62f, 0.64f, 0.68f), brume = new Color(0.50f, 0.555f, 0.63f), densite = 0.0006f, chute = 130, fond = 0.00005f, opacite = 0.93f,
@@ -29,7 +30,7 @@ namespace Forge.Montagne
 
         public static readonly Saison Automne = new Saison
         {
-            couverture = 0, epaisseur = 0, fonte = 0, givre = 0, humidite = 0.42f, feuilles = 0.45f, verdeur = 0.6f, fenetres = 0.12f,
+            couverture = 0, epaisseur = 0, fonte = 0, givre = 0, humidite = 0.42f, feuilles = 0.45f, verdeur = 0.6f, fenetres = 0.12f, feux = 0.45f,
             feuillage = 0.88f, verdure = 0.18f, branches = 0,
             ciel = 1, clarteDuCiel = 0.85f, soleil = new Color(1.0f, 0.80f, 0.58f), force = 3.3f, elevation = 26, azimut = 212,
             sol = new Color(0.20f, 0.17f, 0.12f), brume = new Color(0.52f, 0.58f, 0.66f), densite = 0.00055f, chute = 85, fond = 0.00004f, opacite = 0.93f,
@@ -42,7 +43,7 @@ namespace Forge.Montagne
             return new Saison
             {
                 couverture = L(a.couverture, b.couverture), epaisseur = L(a.epaisseur, b.epaisseur), fonte = L(a.fonte, b.fonte), givre = L(a.givre, b.givre),
-                humidite = L(a.humidite, b.humidite), feuilles = L(a.feuilles, b.feuilles), verdeur = L(a.verdeur, b.verdeur), fenetres = L(a.fenetres, b.fenetres),
+                humidite = L(a.humidite, b.humidite), feuilles = L(a.feuilles, b.feuilles), verdeur = L(a.verdeur, b.verdeur), fenetres = L(a.fenetres, b.fenetres), feux = L(a.feux, b.feux),
                 feuillage = L(a.feuillage, b.feuillage), verdure = L(a.verdure, b.verdure), branches = L(a.branches, b.branches),
                 ciel = L(a.ciel, b.ciel), clarteDuCiel = L(a.clarteDuCiel, b.clarteDuCiel), soleil = Color.Lerp(a.soleil, b.soleil, t), force = L(a.force, b.force),
                 elevation = L(a.elevation, b.elevation), azimut = L(a.azimut, b.azimut), sol = Color.Lerp(a.sol, b.sol, t), brume = Color.Lerp(a.brume, b.brume, t),

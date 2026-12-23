@@ -28,6 +28,8 @@ import zipfile
 import numpy as np
 from PIL import Image, ImageFile, ImageFilter
 
+import couleurs
+
 ICI = Path(__file__).resolve().parent
 CACHE = ICI / "sorties" / "cache" / "matieres"
 UNITY = ICI.parents[1] / "unity" / "Assets" / "ForgeLocal3D" / "Montagne"
@@ -110,6 +112,17 @@ def _egaliser(c: np.ndarray, part: float) -> np.ndarray:
     return np.clip(c * (float(clarte.mean()) / np.maximum(clarte, 0.05)) ** part, 0, 1)
 
 
+def _retoucher(c: np.ndarray, pierres) -> np.ndarray:
+    """Ramène une pierre trop claire ou trop vive à la couleur de ce qui l'entoure : (x, y, rayon), en part de l'image."""
+    n = c.shape[0]
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32) / n
+    for px, py, r in pierres:
+        d = np.hypot((x - px + 0.5) % 1 - 0.5, (y - py + 0.5) % 1 - 0.5) / r
+        dedans, autour = np.clip((1.25 - d) * 4, 0, 1)[..., None], (d > 1.3) & (d < 2.6)
+        c = c * (1 - dedans + dedans * c[autour].mean(0) / c[d < 0.9].mean(0))
+    return np.clip(c, 0, 1)
+
+
 def _etaler(h: np.ndarray) -> np.ndarray:
     bas, haut = np.percentile(h, (1, 99))
     return np.clip((h - bas) / max(haut - bas, 1e-3), 0, 1)
@@ -185,7 +198,7 @@ def generer_verre(taille: int):
     return couleur, n * 0.5 + 0.5, surface
 
 
-GENERES = {"fer": generer_fer, "verre": generer_verre}
+GENERES = {"fer": generer_fer, "verre": generer_verre, "couleurs": couleurs.generer}
 
 
 def composer(couche: dict, taille: int):
@@ -203,6 +216,8 @@ def composer(couche: dict, taille: int):
     c, n, s, h = (_tailler(a, taille) for a in cartes)
     if couche.get("egaliser"):
         c = _egaliser(c, couche["egaliser"])
+    if couche.get("retoucher"):
+        c = _retoucher(c, couche["retoucher"])
     if couche.get("neutre"):
         c = _neutraliser(c)
     h = _etaler(h)

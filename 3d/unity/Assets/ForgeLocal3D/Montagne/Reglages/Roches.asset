@@ -36,35 +36,35 @@ MonoBehaviour:
     - {fileID: 8477755952307164471, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
   - nom: paroi_0
     paroi: 1
-    taille: {x: 10.209766, y: 10.514427, z: 5.244181}
+    taille: {x: 10.209766, y: 11.301461, z: 8.392318}
     maillages:
     - {fileID: 9208351100884206342, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
     - {fileID: 6892150066047634245, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
     - {fileID: -3269289566356721105, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
   - nom: paroi_1
     paroi: 1
-    taille: {x: 20.22139, y: 7.188022, z: 6.5948753}
+    taille: {x: 20.22139, y: 8.177035, z: 10.550928}
     maillages:
     - {fileID: 6981066651738864754, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
     - {fileID: 4974292485971056582, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
     - {fileID: 2921684371806950236, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
   - nom: paroi_2
     paroi: 1
-    taille: {x: 8.278616, y: 4.964884, z: 4.3897896}
+    taille: {x: 8.278616, y: 5.6234035, z: 7.0238695}
     maillages:
     - {fileID: -3020208766214789114, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
     - {fileID: -8791930001610506311, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
     - {fileID: -3978466410833768335, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
   - nom: paroi_3
     paroi: 1
-    taille: {x: 7.105166, y: 4.9818954, z: 5.622696}
+    taille: {x: 7.105166, y: 5.8255415, z: 8.997278}
     maillages:
     - {fileID: -2117825470854858256, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
     - {fileID: 7308299637322760425, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
     - {fileID: -5252879102576219197, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
   - nom: paroi_4
     paroi: 1
-    taille: {x: 4.871786, y: 4.7346797, z: 3.474456}
+    taille: {x: 4.871786, y: 5.2556086, z: 5.5581717}
     maillages:
     - {fileID: 2027035560203872560, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
     - {fileID: 4779610055216099721, guid: 01b474469d52b71459a0be6dc529527f, type: 3}

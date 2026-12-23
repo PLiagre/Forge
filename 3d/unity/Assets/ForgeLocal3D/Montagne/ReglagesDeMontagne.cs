@@ -23,7 +23,7 @@ namespace Forge.Montagne
         public MatieresDeMontagne sol;
         public ArbresDeMontagne arbres;
         public RochesDeMontagne roches;
-        public Shader shaderBati, shaderSol, shaderCiel, shaderHauteur, shaderOuverture, shaderArbre, shaderArbreLoin, shaderHerbe, shaderLointain, shaderEau, shaderRoche, shaderHerbeHaute, shaderTrait;
+        public Shader shaderBati, shaderSol, shaderCiel, shaderHauteur, shaderOuverture, shaderArbre, shaderArbreLoin, shaderHerbe, shaderLointain, shaderEau, shaderRoche, shaderHerbeHaute, shaderTrait, shaderFumee, shaderFlamme;
         public Texture2D cielHiver, cielAutomne, lointain;
         public TextAsset ciels;
         public UniversalRenderPipelineAsset pipeline;

@@ -30,10 +30,10 @@ namespace Forge.Montagne
                 m.emprise = new float4(-1, -1, 1, 1);
             }
 
-            public void Poser(string piece, float3 ou, float angle = 0, float3? echelle = null, float2 glisse = default, int recul = 0)
+            public void Poser(string piece, float3 ou, float angle = 0, float3? echelle = null, float2 glisse = default, int recul = 0, bool mural = false)
             {
                 math.sincos(tour, out float s, out float c);
-                m.poses.Add(new Pose { piece = kit.Rang(piece), ou = origine + new float3(ou.x * c + ou.z * s, ou.y, -ou.x * s + ou.z * c), angle = tour + angle, echelle = echelle ?? new float3(1), glisse = glisse, recul = (byte)recul });
+                m.poses.Add(new Pose { piece = kit.Rang(piece), ou = origine + new float3(ou.x * c + ou.z * s, ou.y, -ou.x * s + ou.z * c), angle = tour + angle, echelle = echelle ?? new float3(1), glisse = glisse, recul = (byte)recul, mural = (byte)(mural ? 1 : 0) });
             }
 
             public MaisonComposee Finir(float4 emprise, float mur, float faite) { m.emprise = emprise; m.hauteurDuMur = mur; m.hauteurDuFaite = faite; return m; }
@@ -52,6 +52,15 @@ namespace Forge.Montagne
                 p.Poser("courtine_" + sorte, new float3(k * COURTINE, pas(k), 0));
             }
             return p.Finir(new float4(0, 0, modules * COURTINE, EPAISSEUR), CHEMIN, CHEMIN + 2);
+        }
+
+        // Le pilier rond qui ferme l'angle de deux courtines, quand aucune tour ne le tient encore. Son couronnement suit leur chemin
+        // de ronde.
+        public static MaisonComposee Pilier(KitCharge kit, uint graine)
+        {
+            const float R = 0.44f, H = CHEMIN / (2 * N); var p = new Composeur(kit, graine); var e = new float3(R, H, R);
+            p.Poser("tour_pied", float3.zero, 0, e); p.Poser("tour_plein", new float3(0, N * H, 0), 0.7f, e); p.Poser("tour_couronne", new float3(0, 2 * N * H, 0), 0, new float3(R, 1, R));
+            float r = RAYON_DE_TOUR * R; return p.Finir(new float4(-r, -r, r, r), CHEMIN, CHEMIN + 2.2f);
         }
 
         public static MaisonComposee TourRonde(KitCharge kit, uint graine, int etages, bool grosse, bool toit)
