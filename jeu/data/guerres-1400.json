@@ -1,0 +1,92 @@
+{
+  "description": "Les guerres et les trêves en cours au 1er janvier 1400, et les revendications ouvertes ce jour-là, entre les puissances de data/puissances-1400.json. Chaque ligne pose un fait, jamais son issue.",
+  "date": "1400-01-01",
+  "fidelite": "Niveau 1, d'après des sources publiques : qui est en guerre, en trêve ou réclame quoi, et depuis quand. Une guerre sans traité est en cours même quand aucune bataille n'est livrée au jour de la table. Le terme d'une trêve que la source ne donne pas est plausible et le dit.",
+  "guerres": [
+    {
+      "id": 1,
+      "nom": "Blocus de Constantinople",
+      "agresseur": 26,
+      "defenseur": 25,
+      "depuis": 1394,
+      "raison": "Le sultan Bayezid bloque Constantinople depuis 1394 et veut la ville ; l'empereur Manuel II est parti chercher du secours en Occident.",
+      "source": "Wikipédia en anglais, article Siege of Constantinople (1394–1402) : blocus de 1394 à 1402, Manuel II quitte la ville en décembre 1399 (https://en.wikipedia.org/wiki/Siege_of_Constantinople_(1394%E2%80%931402))"
+    },
+    {
+      "id": 2,
+      "nom": "Guerre de Milan contre Florence",
+      "agresseur": 14,
+      "defenseur": 15,
+      "depuis": 1390,
+      "raison": "Le duc de Milan veut la Toscane : malgré la trêve de Pavie de 1398, Pise, Sienne et Pérouse passent sous sa main et encerclent Florence.",
+      "source": "Wikipédia en anglais, article Florentine–Milanese Wars : guerres de 1390–1392, 1397–1398 et 1400–1402, soumission de Pise, Sienne et Pérouse entre les deux dernières ; l'article ne date pas le mois où la guerre rouvre en 1400 (https://en.wikipedia.org/wiki/Florentine%E2%80%93Milanese_Wars)"
+    },
+    {
+      "id": 3,
+      "nom": "Guerre de Sardaigne",
+      "agresseur": 86,
+      "defenseur": 6,
+      "depuis": 1391,
+      "raison": "Le judicat d'Arborée a repris les armes en 1391 pour chasser les Aragonais de Sardaigne ; aucune paix n'a suivi.",
+      "source": "Wikipédia en anglais, article Sardinian–Aragonese war : la guerre reprend le 1er avril 1391, sans nouveau traité ; Brancaleone Doria reprend l'offensive en 1406 (https://en.wikipedia.org/wiki/Sardinian%E2%80%93Aragonese_war)"
+    },
+    {
+      "id": 4,
+      "nom": "Guerre de Castille et de Portugal",
+      "agresseur": 4,
+      "defenseur": 5,
+      "depuis": 1396,
+      "raison": "Le roi de Portugal a pris Badajoz en 1396 ; le roi de Castille ne reconnaît pas la maison d'Aviz.",
+      "source": "Wikipédia en anglais, article Henry III of Castile : guerre ouverte par la prise de Badajoz, paix signée le 15 août 1402 ; des études espagnoles y placent une trêve de quelques mois à la fin de 1399 (https://en.wikipedia.org/wiki/Henry_III_of_Castile)"
+    },
+    {
+      "id": 5,
+      "nom": "Guerre de Valachie",
+      "agresseur": 26,
+      "defenseur": 29,
+      "depuis": 1394,
+      "raison": "Le sultan veut soumettre la Valachie ; revenu au pouvoir, le voïvode Mircea a arrêté son armée en 1397 et tient tête sur le Danube.",
+      "source": "Wikipédia en anglais, article Mircea the Elder : passage du Danube en 1394, expédition arrêtée en 1397, une autre défaite en 1400 (https://en.wikipedia.org/wiki/Mircea_the_Elder)"
+    }
+  ],
+  "treves": [
+    {
+      "id": 1,
+      "nom": "Trêve de Leulinghem",
+      "parties": [1, 3],
+      "depuis": 1389,
+      "jusqu_au": "1426-09-28",
+      "raison": "Les rois de France et d'Angleterre ont prolongé leur trêve de vingt-huit ans en 1396, quand Richard II a épousé Isabelle de France ; Henri IV l'a confirmée.",
+      "source": "Wikipédia, article Trêve de Leulinghem : prolongée le 9 mars 1396 pour 28 ans à partir de septembre 1398 (https://fr.wikipedia.org/wiki/Tr%C3%AAve_de_Leulinghem) ; l'article en anglais la fait expirer en juillet 1416 et dit que la France l'a confirmée avec Henri IV (https://en.wikipedia.org/wiki/Truce_of_Leulinghem)"
+    },
+    {
+      "id": 2,
+      "nom": "Trêve de Castille et de Grenade",
+      "parties": [5, 8],
+      "depuis": 1390,
+      "jusqu_au": "1405-12-31",
+      "raison": "Le traité de 1390 entre la Castille et Grenade tient encore, malgré les coups de main sur la frontière.",
+      "source": "Wikipédia en anglais, article Muhammad VII of Granada : traité de 1390, prolongation demandée en novembre 1394, guerre rouverte en 1405–1406 (https://en.wikipedia.org/wiki/Muhammed_VII,_Sultan_of_Granada). Le terme n'est pas donné par la source : plausible, à la fin de 1405"
+    }
+  ],
+  "revendications": [
+    {
+      "id": 1,
+      "nom": "L'hommage de l'Écosse",
+      "puissance": 1,
+      "cible": 2,
+      "depuis": 1399,
+      "raison": "Henri IV réclame l'hommage du roi d'Écosse, qui refuse de le tenir pour roi ; la trêve entre eux a expiré à la Saint-Michel 1399.",
+      "source": "Wikipédia en anglais, article English invasion of Scotland (1400) : trêve expirée le 29 septembre 1399, intention de guerre dite au Parlement le 10 novembre 1399, hommage réclamé pendant la campagne d'août 1400 (https://en.wikipedia.org/wiki/English_invasion_of_Scotland_(1400))"
+    },
+    {
+      "id": 2,
+      "nom": "La couronne de Naples",
+      "puissance": 44,
+      "cible": 18,
+      "depuis": 1390,
+      "raison": "Louis II d'Anjou se dit roi de Naples ; Ladislas l'en a chassé en juillet 1399.",
+      "source": "Wikipédia en anglais, article Louis II of Naples : il réclame le royaume et n'en tient que des parties de 1390 à 1399 (https://en.wikipedia.org/wiki/Louis_II_of_Naples)"
+    }
+  ]
+}
