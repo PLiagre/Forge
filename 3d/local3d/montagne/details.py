@@ -21,7 +21,7 @@ from geometrie import v3
 CASES = ("etendard", "drapeau", "raye_rouge", "raye_ocre", "raye_bleu", "ecru", "drap_brun", "drap_vert",
          "garance", "guede", "gaude", "cuir", "pain", "fromage", "pomme", "chou",
          "navet", "oignon", "poisson", "osier", "terre_cuite", "braise", "botte", "tonneau",
-         "poisson_peint", "miche", "cle", "mouton", "ciseaux", "chandelle", "marteau", "pot")
+         "poisson_peint", "miche", "cle", "mouton", "ciseaux", "chandelle", "marteau", "pot", "glace")
 BORD = 0.03  # une case ne se lit pas jusqu'à son bord : de loin, sa voisine y déteindrait
 
 
@@ -479,6 +479,33 @@ def enseigne_peinte(F, n, graine, image="botte"):
             g.poutre(F, (0, *a), (0, *b), 0.045, 0.05, n, graine + 5, dehors=(1, 0, 0), dos=True)
 
 
+def glacons(F, n, graine, l=1.5):
+    """Des glaçons sous un égout, sur une travée ; ils pendent de z = 0. Leur usure est entière, et leur canal « intérieur » dit
+    à combien de mètres de l'égout est chaque point : le jeu les rentre quand la neige fond."""
+    tirage = random.Random(graine)
+    nombre = (14, 7, 0)[n]
+    for k in range(nombre):
+        x, long_ = l * (k + 0.5 + tirage.uniform(-0.35, 0.35)) / nombre, 0.05 + 0.46 * tirage.random() ** 2.4
+        r, cotes = 0.008 + 0.034 * long_, 5 if n == 0 else 3
+        penche, teinte = tirage.uniform(-0.02, 0.02), tirage.uniform(0.4, 1)
+        anneaux = [[F.sommet((x + penche * q + r * f * math.cos(2 * math.pi * i / cotes), r * f * math.sin(2 * math.pi * i / cotes), -long_ * q)) for i in range(cotes)]
+                   for q, f in ((0.0, 1.0), (0.35, 0.72), (0.75, 0.34))]
+        bout = F.sommet((x + penche, 0, -long_))
+        for a in range(len(anneaux) - 1):
+            for i in range(cotes):
+                j = (i + 1) % cotes
+                coins = (anneaux[a + 1][i], anneaux[a + 1][j], anneaux[a][j], anneaux[a][i])
+                F.interieur = tuple(-F.points[s][2] for s in coins)
+                F.face(coins, "couleurs", [case("glace", u, v) for u, v in ((i / cotes, a * 0.4 + 0.4), ((i + 1) / cotes, a * 0.4 + 0.4), ((i + 1) / cotes, a * 0.4), (i / cotes, a * 0.4))],
+                       teinte, 1.0, True)
+        for i in range(cotes):
+            j = (i + 1) % cotes
+            coins = (bout, anneaux[-1][j], anneaux[-1][i])
+            F.interieur = tuple(-F.points[s][2] for s in coins)
+            F.face(coins, "couleurs", [case("glace", 0.5, 1), case("glace", (i + 1) / cotes, 0.8), case("glace", i / cotes, 0.8)], teinte, 1.0, True)
+    F.interieur = 0.0
+
+
 def inscrire(inscrire_une):
     for k, (toile, vente) in enumerate((("raye_rouge", "pain"), ("raye_ocre", "legumes"), ("raye_bleu", "draps"), ("ecru", "legumes"))):
         inscrire_une(f"etal_{k}", "details", 0, etal, toile=toile, vente=vente)
@@ -489,5 +516,7 @@ def inscrire(inscrire_une):
     for nom, f in (("pots", pots), ("echelle", echelle), ("outils", outils), ("billot", billot), ("brouette", brouette), ("roue_appuyee", roue_appuyee), ("linge", linge),
                    ("meule", meule), ("foin", foin), ("charrette_de_foin", charrette_de_foin), ("ruches", ruches), ("torche", torche), ("etendard", etendard), ("drapeau", drapeau)):
         inscrire_une(nom, "details", 0, f)
+    for k in range(3):
+        inscrire_une(f"glacons_{k}", "details", 1, glacons)
     for k, image in enumerate(("botte", "tonneau", "poisson_peint", "miche", "cle", "mouton", "ciseaux", "chandelle", "marteau", "pot")):
         inscrire_une(f"enseigne_{k}", "details", 0, enseigne_peinte, image=image)

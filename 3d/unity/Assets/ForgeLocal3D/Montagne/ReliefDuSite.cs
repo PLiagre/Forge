@@ -123,7 +123,7 @@ namespace Forge.Montagne
                 for (int i = 0; i < n; i++)
                 {
                     float2 p = coin + (new float2(i, j) + 0.5f) * t1;
-                    float h = Servi(p), passage = 0, pave = 0, axe = 6, labour = 0; float4 c = default; // chaume, semis, sous-bois, sens des sillons
+                    float h = Servi(p), passage = 0, pave = 0, axe = 6, labour = 0, laniere = 0; float4 c = default; // chaume, semis, sous-bois, sens des sillons
 
                     // ---------- Les falaises : des bancs de roche, leurs replats et leurs parois ----------
                     float2 pente = new float2(Servi(p + new float2(2, 0)) - Servi(p - new float2(2, 0)), Servi(p + new float2(0, 2)) - Servi(p - new float2(0, 2))) / 4;
@@ -168,7 +168,7 @@ namespace Forge.Montagne
                             float genre = sort < 0.16f ? math.fmod(g.niveau + 1, 3) : g.niveau, sens = math.atan2(u.y, u.x) / math.PI; sens -= math.floor(sens);
                             float force = plein * (0.75f + 0.25f * math.frac(sort * 7.3f));
                             if (genre < 0.5f) labour = force; else if (genre < 1.5f) { labour = 0.42f * force; c.y = force; } else { labour = 0.16f * force; c.x = force; }
-                            c.w = sens;
+                            c.w = sens; if (force > 0) laniere = 1.05f + 0.9f * math.frac(sort * 3.7f);
                         }
                     }
 
@@ -207,8 +207,9 @@ namespace Forge.Montagne
                     float bois = 0; for (int k = 0; k < 4; k++) bois += Bois(bi.x + (k & 1), bi.y + (k >> 1)) * ((k & 1) == 1 ? bf.x : 1 - bf.x) * ((k >> 1) == 1 ? bf.y : 1 - bf.y);
                     c.z = math.smoothstep(0.22f, 0.62f, bois) * (1 - math.saturate(passage * 1.5f));
 
+                    // Dans un champ, où personne ne passe, la distance à la rue ne sert à rien : au-delà de 1, ce nombre dit alors la lanière.
                     int o = j * n + i; hauteurs[o] = h;
-                    masques[o] = new half4(math.half(math.saturate(passage)), math.half(math.saturate(pave)), math.half(math.saturate(axe / 6)), math.half(math.saturate(labour)));
+                    masques[o] = new half4(math.half(math.saturate(passage)), math.half(math.saturate(pave)), math.half(laniere > 0 && passage < 0.05f ? laniere : math.saturate(axe / 6)), math.half(math.saturate(labour)));
                     cultures[o] = new Color32((byte)(math.saturate(c.x) * 255), (byte)(math.saturate(c.y) * 255), (byte)(math.saturate(c.z) * 255), (byte)(math.frac(c.w) * 255));
                 }
             }

@@ -32,7 +32,7 @@ namespace Forge.Montagne
         public int EtapeDeLEnceinte { get; private set; }
         public readonly Dictionary<int, Batiment> Maisons = new Dictionary<int, Batiment>(); // par rang de lot
 
-        VilleDeMontagne ville; Lointain lointain; Task<(Lecture<SiteLu> site, LecturePlan plan)> lecture;
+        VilleDeMontagne ville; SaisonDeLaCite saison; Lointain lointain; Task<(Lecture<SiteLu> site, LecturePlan plan)> lecture;
 
         // Lancé avec `-forgeCite`, le jeu s'ouvre dans la cité de la cellule `-forgeCell`, sans passer par la carte.
         public const string ARGUMENT = "-forgeCite";
@@ -50,12 +50,14 @@ namespace Forge.Montagne
             ville = GetComponent<VilleDeMontagne>(); ville.Preparer(); ville.Ambiance.AltitudeDuSol = 275; ville.Ambiance.Appliquer(Saison.Hiver);
             long? remise = PassageALaCapitale.PrendreCelluleRemise(gameObject.scene.name); if (remise != null) cellule = remise.Value;
             else if (Array.IndexOf(Environment.GetCommandLineArgs(), PanneauLieu.ARGUMENT_CELLULE) >= 0) { cellule = PanneauLieu.LireCellule(Environment.GetCommandLineArgs(), cellule, out string erreur); if (erreur != null) { Manquer(erreur); return; } }
+            if (!SaisonDeLaCite.Suspendues) { saison = gameObject.AddComponent<SaisonDeLaCite>(); saison.Suivre(port, ville.Ambiance); }
             int p = port; long c = cellule;
             lecture = Task.Run(() => { using (var sites = new ClientSite(p, DELAI)) using (var plans = new ClientPlan(p, DELAI)) return (sites.Lire(c), plans.Lire(c)); });
         }
 
         void Update()
         {
+            if (Rangement != null) Entasser(ville.Ambiance.Actuelle.meules);
             if (fumees != null) { fumees.Fument = ville.Ambiance.Actuelle.feux; fumees.Brulent = Mathf.InverseLerp(0.08f, 0.45f, ville.Ambiance.Actuelle.fenetres); }
             if (lecture == null || !lecture.IsCompleted) return;
             var fini = lecture; lecture = null;
@@ -114,7 +116,8 @@ namespace Forge.Montagne
             Clotures(batis, voisins); yield return null;
             Meubler(batis, voisins); yield return null;
             ville.RefaireLeCiel(COIN_DU_CIEL, COTE_DU_CIEL, 4096);
-            // La première image est entière : ce que l'œil voit de près n'attend pas.
+            // La première image est entière, à sa saison : ce que l'œil voit de près n'attend pas, et la date non plus.
+            while (saison != null && saison.Date == null && saison.Absence == null) yield return null;
             ville.DetaillerIci(ville.vue.transform.position, ville.vue.fieldOfView);
             Batie = true;
         }

@@ -877,6 +877,30 @@ MonoBehaviour:
     - {fileID: 5464091822257509777, guid: a48ea41df8d550b42bf34a427aba0121, type: 3}
     bas: {x: -0.069, y: 0, z: -0.982}
     haut: {x: 0.065, y: 2.55, z: 0}
+  - nom: glacons_0
+    travees: 1
+    maillages:
+    - {fileID: -8608805146517270321, guid: 9e2a10e0b8a95994f8c6b9dd8413b21c, type: 3}
+    - {fileID: -2557887207465038293, guid: 9e2a10e0b8a95994f8c6b9dd8413b21c, type: 3}
+    - {fileID: 0}
+    bas: {x: 0.006, y: -0.451, z: -0.022}
+    haut: {x: 1.492, y: 0, z: 0.022}
+  - nom: glacons_1
+    travees: 1
+    maillages:
+    - {fileID: -742857858988903763, guid: 9e2a10e0b8a95994f8c6b9dd8413b21c, type: 3}
+    - {fileID: -5360775226192083571, guid: 9e2a10e0b8a95994f8c6b9dd8413b21c, type: 3}
+    - {fileID: 0}
+    bas: {x: 0.071, y: -0.494, z: -0.024}
+    haut: {x: 1.465, y: 0, z: 0.024}
+  - nom: glacons_2
+    travees: 1
+    maillages:
+    - {fileID: -3230609548663488651, guid: 9e2a10e0b8a95994f8c6b9dd8413b21c, type: 3}
+    - {fileID: -2040627606733414072, guid: 9e2a10e0b8a95994f8c6b9dd8413b21c, type: 3}
+    - {fileID: 0}
+    bas: {x: 0.066, y: -0.481, z: -0.023}
+    haut: {x: 1.455, y: 0, z: 0.023}
   - nom: grenier
     travees: 0
     maillages:

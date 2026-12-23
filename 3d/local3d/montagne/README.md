@@ -71,6 +71,28 @@ sur la place, une meule dans la cour d'une étable, des torches aux portes de la
 Il refuse une parcelle libre, le milieu d'une rue, une maison ou un autre objet ; ses
 règles sont tenues par `CiteDeMontagneTests`.
 
+## Les saisons
+
+Le décor suit la date du monde, relue au service (`Montagne/SaisonDeLaCite.cs`).
+`Montagne/Saison.cs` dit l'état du décor à chaque jour de l'année : neige, feuilles,
+blés, brume, lumière, fenêtres, fumées. Entre deux jours tout glisse, et les shaders
+lisent ces nombres. L'hiver et l'automne ont chacun leur ciel ; le printemps et l'été
+reprennent celui de l'automne, sur un décor reverdi.
+
+| jours | ce qu'on voit |
+|---|---|
+| 1 à 52 | la neige, les glaçons, les fenêtres allumées |
+| 78 | le redoux : des plaques de neige, de la boue |
+| 105 à 172 | les feuilles, les blés verts, les fleurs des prés |
+| 196 à 232 | les blés blonds, fauchés lanière par lanière ; les meules montent |
+| 262 | les labours et les semailles |
+| 288 à 302 | les hêtres roux, les feuilles au sol, la brume du matin |
+| 342 | la première neige |
+
+Un champ est fait de lanières : la carte des masques en porte le tirage, au-delà de 1,
+là où elle dit ailleurs la distance à la rue. Un glaçon porte à chaque sommet sa
+distance à l'égout : le shader le rentre quand la neige fond.
+
 ## Entrer dans Chambéry
 
 Depuis la carte, en prenant la Savoie, ou tout droit :

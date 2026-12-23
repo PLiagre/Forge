@@ -36,6 +36,7 @@ namespace Forge.Montagne
         {
             var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, ARGUMENT);
             if (i < 0 || i + 1 >= a.Length) return;
+            SaisonDeLaCite.Suspendues = true; // chaque vue pose la sienne
             var o = new GameObject("Mesure de la montagne"); DontDestroyOnLoad(o); o.AddComponent<MesureDeMontagne>().dossier = a[i + 1];
         }
 
