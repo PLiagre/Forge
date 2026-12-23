@@ -6,8 +6,8 @@
 
 Une famille fait un fichier FBX, `Montagne/Modeles/<famille>.fbx` ; chaque pièce y porte trois maillages,
 `<pièce>_LOD0` à `_LOD2`. La couleur d'un sommet dit au jeu : rouge, l'occlusion cuite ici par lancer de rayons ;
-vert, la variation de l'élément ; bleu, l'usure de l'arête ; alpha, l'intérieur éclairé. La seconde coordonnée de
-texture porte le rang de la matière dans le tableau `Bati` de `matieres.json`. `kit.json` garde l'ordre de ces matières,
+vert, la variation de l'élément ; bleu, l'usure de l'arête ; alpha, l'intérieur éclairé, ou pour une étoffe de `couleurs`
+de combien le vent l'écarte. La seconde coordonnée de texture porte le rang de la matière dans le tableau `Bati` de `matieres.json`. `kit.json` garde l'ordre de ces matières,
 et pour chaque pièce sa famille, sa largeur, ses bornes et ses triangles.
 """
 
@@ -121,14 +121,17 @@ def heriter(F: g.Forme, normales, source: g.Forme, normales_source, ombres_sourc
 def niveaux(nom: str):
     """Les trois niveaux d'une pièce, chacun avec ses normales et son occlusion ; le premier la calcule, les autres en
     héritent."""
+    def creuser(F, ombres):
+        # Une étoffe est mince : la perche qui la touche ne la noircit pas, seuls ses plis l'assombrissent.
+        return [[max(v, 0.82) * F.creux[i] if i in F.creux else v for i, v in zip(f, o)] for f, o in zip(F.faces, ombres)]
     proche = kit.dessiner(nom, 0)
     normales = proche.normales()
     ombres = occlusion(proche, normales)
-    yield proche, normales, ombres
+    yield proche, normales, creuser(proche, ombres)
     for n in (1, 2):
         F = kit.dessiner(nom, n)
         nn = F.normales()
-        yield F, nn, heriter(F, nn, proche, normales, ombres)
+        yield F, nn, creuser(F, heriter(F, nn, proche, normales, ombres))
 
 
 def objet(nom: str, F: g.Forme, normales, ombres, materiaux: dict | None = None):
@@ -148,7 +151,7 @@ def objet(nom: str, F: g.Forme, normales, ombres, materiaux: dict | None = None)
     maillage.uv_layers["UVMap"].active_render = True
     couleurs = maillage.color_attributes.new(name="Etat", type="FLOAT_COLOR", domain="CORNER")
     couleurs.data.foreach_set("color", [v for k, face in enumerate(F.faces) for c in range(len(face))
-                                        for v in (ombres[k][c], F.variations[k], F.usures[k], F.interieurs[k])])
+                                        for v in (ombres[k][c], F.variations[k], F.usures[k], F.interieurs[k][c] if isinstance(F.interieurs[k], tuple) else F.interieurs[k])])
     maillage.polygons.foreach_set("use_smooth", [True] * len(F.faces))
     if maillage.validate(clean_customdata=False):
         raise RuntimeError(f"{nom} : faces dégénérées ou doublées")

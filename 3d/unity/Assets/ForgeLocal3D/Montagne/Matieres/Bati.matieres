@@ -71,7 +71,7 @@
    "metres": 3.0,
    "neutre": false,
    "neige": 0.9,
-   "brouiller": 0.0,
+   "brouiller": 2,
    "moyenne": [
     0.5502,
     0.515,
@@ -84,13 +84,13 @@
    "metres": 3.0,
    "neutre": false,
    "neige": 0.9,
-   "brouiller": 0.0,
+   "brouiller": 2,
    "moyenne": [
-    0.5403,
-    0.4929,
-    0.3971
+    0.5381,
+    0.4916,
+    0.3962
    ],
-   "empreinte": "0eae395f0f9453b805fe947070753d090717"
+   "empreinte": "1c182cfac97253b805fe947070753d090717"
   },
   {
    "id": "pierre_enduite",
@@ -208,6 +208,19 @@
     0.3373
    ],
    "empreinte": "6c6473650d203a75a34871453378ea873c68"
+  },
+  {
+   "id": "couleurs",
+   "metres": 8.0,
+   "neutre": false,
+   "neige": 0.55,
+   "brouiller": 0.0,
+   "moyenne": [
+    0.4648,
+    0.405,
+    0.3533
+   ],
+   "empreinte": "e6cbe1424cbb8f8a8c2e6611c9c303babc1f"
   }
  ]
 }

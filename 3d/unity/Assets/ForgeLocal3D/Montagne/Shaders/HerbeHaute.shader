@@ -53,7 +53,9 @@ Shader "Forge/Montagne/Herbe haute"
                 half neige = smoothstep(0, 0.6, _MontNeige.x);
                 if (h.w < neige * 0.62) return o;
                 taille *= lerp(0.55, 1.15, h.w) * lerp(0.8, 1.2, moyen.g) * lerp(1, 0.7, neige);
-                float s, c; sincos(h.x * 97, s, c);
+                // Vue de haut, une touffe n'est qu'une croix : elle s'efface dans l'herbe rase.
+                taille *= 1 - 0.8 * smoothstep(0.3, 0.75, normalize(_WorldSpaceCameraPos - float3(xz.x, y, xz.y)).y);
+                float s, c; sincos(h.x * 97, s, c); e.position.xz *= lerp(0.5, 1.2, e.position.y); // elle s'ouvre vers le haut
                 float3 p = float3(e.position.x * c - e.position.z * s, e.position.y, e.position.x * s + e.position.z * c) * float3(lerp(0.75, 1.25, h.y), lerp(0.7, 1.15, h.x), lerp(0.75, 1.25, h.y)) * taille;
                 float vague = sin(_MontVent.w * 1.5 + dot(xz, float2(0.31, 0.23)) + h.y * 2) * 0.5 + 0.5;
                 p.xz += _MontVent.xy * (e.position.y * e.position.y * _MontVent.z * (0.05 + 0.16 * vague));
@@ -62,7 +64,7 @@ Shader "Forge/Montagne/Herbe haute"
                 o.normale = normalize(half3(e.position.x * c * 0.5, 1, e.position.x * s * 0.5));
                 o.uv = float2((e.uv.x + (h.y > 0.9 ? 3 : 2)) * 0.25, e.uv.y * 0.22);
                 half vert = saturate(VerdeurIci(large, moyen) * 0.75 + (h.w - 0.5) * 0.5 - e.position.y * 0.45) * (1 - neige);
-                o.couleur = half4(TeinteDeLHerbe(vert, saturate(0.3 + e.position.y * 0.7)) * lerp(0.75, 1.1, h.y), lerp(0.42, 1, e.position.y));
+                o.couleur = half4(TeinteDeLHerbe(vert, saturate(0.3 + e.position.y * 0.7)) * lerp(0.75, 1.1, h.y), lerp(lerp(0.45, 0.8, smoothstep(12, 60, loin)), 1, e.position.y));
                 return o;
             }
 

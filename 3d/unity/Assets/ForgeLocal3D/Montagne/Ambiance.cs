@@ -77,8 +77,9 @@ namespace Forge.Montagne
             couleurs.postExposure.Override(Actuelle.exposition + habitude);
         }
 
+        public const float VENT_X = 0.8f, VENT_Z = 0.6f; // vers où souffle le vent, qui ne tourne pas
         void Update() => Souffler();
-        void Souffler() { Shader.SetGlobalVector(VENT, new Vector4(0.8f, 0.6f, Actuelle.vent, Time.time)); Shader.SetGlobalFloat(IMAGE, Time.frameCount % 64); }
+        void Souffler() { Shader.SetGlobalVector(VENT, new Vector4(VENT_X, VENT_Z, Actuelle.vent, Time.time)); Shader.SetGlobalFloat(IMAGE, Time.frameCount % 64); }
 
         // La lumière du ciel en harmoniques sphériques : la somme de ses quartiers, tournés comme son image, plus ce que le sol
         // renvoie de ce qu'il reçoit.

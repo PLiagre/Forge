@@ -25,11 +25,13 @@ que le jeu lit :
 
 `kit.py` décrit les pièces d'une maison, `communs.py` ce qui la complète et les
 bâtiments communs, `forteresse.py` l'enceinte, les tours, la chapelle, le pont et
-les terrasses ; `geometrie.py` porte les gestes de base (une poutre, une pierre,
-un pan de mur). Une pièce se dessine face à la rue : x va vers la droite,
-y vers l'intérieur, z vers le haut. La trame est de 1,5 m ; un rez-de-chaussée
-fait 3 m, un étage 2,7 m. Ces cotes sont écrites dans `kit.json`, et un test
-vérifie que le jeu a les mêmes.
+les terrasses, `details.py` les étals, les outils, le linge, les torches et les
+étendards ; `geometrie.py` porte les gestes de base (une poutre, une pierre, un pan
+de mur). `couleurs.py` peint la planche des étoffes, des denrées et des enseignes.
+
+Une pièce se dessine face à la rue : x va vers la droite, y vers l'intérieur, z vers
+le haut. La trame est de 1,5 m ; un rez-de-chaussée fait 3 m, un étage 2,7 m. Ces
+cotes sont écrites dans `kit.json`, et un test vérifie que le jeu a les mêmes.
 
 Pour voir une pièce sans ouvrir Unity :
 
@@ -40,10 +42,11 @@ blender -b -P fabriquer.py -- --apercu "rdc_moellons_echoppe,puits" --sortie C:\
 ## Ce que porte un sommet
 
 La couleur d'un sommet range quatre nombres : l'ombre cuite, un hasard propre à
-chaque planche ou pierre, l'usure de l'arête, et la lumière de l'intérieur. Sa
-seconde coordonnée de texture dit sa matière, par son rang dans `matieres.json`.
-Le jeu fond ainsi toute une maison en un seul maillage et un seul matériau : une
-maison coûte un appel de dessin.
+chaque planche ou pierre, l'usure de l'arête, et la lumière de l'intérieur. Pour une
+étoffe, ce dernier nombre dit de combien le vent l'écarte : rien à son attache, tout
+à son bout libre. Sa seconde coordonnée de texture dit sa matière, par son rang dans
+`matieres.json`. Le jeu fond ainsi toute une maison en un seul maillage et un seul
+matériau : une maison coûte un appel de dessin.
 
 ## Dessiner la cité
 
@@ -59,6 +62,14 @@ py site_de_chambery.py --plan C:\temp\plan.png
 
 Un site refait change la ville du monde : jouer ensuite
 `jeu/sim/tests/test_site1400.py`.
+
+## Meubler la cité
+
+Rien ne se pose à la main. `Montagne/RangementDeLaCite.cs` met chaque objet là où son
+usage le veut : du bois près d'une porte, des sacs au grenier et au moulin, des étals
+sur la place, une meule dans la cour d'une étable, des torches aux portes de la ville.
+Il refuse une parcelle libre, le milieu d'une rue, une maison ou un autre objet ; ses
+règles sont tenues par `CiteDeMontagneTests`.
 
 ## Entrer dans Chambéry
 

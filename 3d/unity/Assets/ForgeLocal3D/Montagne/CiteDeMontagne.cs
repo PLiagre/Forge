@@ -56,6 +56,7 @@ namespace Forge.Montagne
 
         void Update()
         {
+            if (fumees != null) { fumees.Fument = ville.Ambiance.Actuelle.feux; fumees.Brulent = Mathf.InverseLerp(0.08f, 0.45f, ville.Ambiance.Actuelle.fenetres); }
             if (lecture == null || !lecture.IsCompleted) return;
             var fini = lecture; lecture = null;
             if (fini.IsFaulted) { Manquer("cité : " + fini.Exception.GetBaseException().Message); return; }
@@ -111,6 +112,7 @@ namespace Forge.Montagne
             Terrasses(); Communs(); yield return null;
             Rocher(); yield return null;
             Clotures(batis, voisins); yield return null;
+            Meubler(batis, voisins); yield return null;
             ville.RefaireLeCiel(COIN_DU_CIEL, COTE_DU_CIEL, 4096);
             // La première image est entière : ce que l'œil voit de près n'attend pas.
             ville.DetaillerIci(ville.vue.transform.position, ville.vue.fieldOfView);
@@ -234,10 +236,12 @@ namespace Forge.Montagne
                     float? niveau = o.Sorte == "pont" ? Site.NiveauDeLaForteresse : o.Sorte == "porte" ? Sol(p) + 0.05f : (float?)null;
                     Poser(Ouvrage(ville.Kit, o, g, out var milieu), p, o.Cap, nom, niveau, milieu); continue;
                 }
+                bool Tenu(Vector2 v) => Site.Ouvrages.Any(t => t.Tient(EtapeDeLaForteresse) && (t.Sorte == "tour_ronde" || t.Sorte == "grosse_tour") && Vector2.Distance(t.Milieu, v) < 1);
+                for (int k = 1; k + 1 < o.Points.Length; k++) if (!Tenu(o.Points[k])) Poser(Ouvrages.Pilier(ville.Kit, g + 30 + (uint)k), P(o.Points[k]), 0, nom + ".angle " + k);
                 for (int k = 0; k + 1 < o.Points.Length; k++)
                 {
-                    // Une courtine s'arrête dans la tour qui tient son bout, à son bout sinon.
-                    float Tour(Vector2 v) => Site.Ouvrages.Any(t => t.Tient(EtapeDeLaForteresse) && (t.Sorte == "tour_ronde" || t.Sorte == "grosse_tour") && Vector2.Distance(t.Milieu, v) < 1) ? Ouvrages.RAYON_DE_TOUR * 0.6f : -0.4f;
+                    // Une courtine s'arrête dans la tour ou le pilier qui tient son bout, à son bout sinon.
+                    float Tour(Vector2 v) => Tenu(v) ? Ouvrages.RAYON_DE_TOUR * 0.6f : Array.IndexOf(o.Points, v) % (o.Points.Length - 1) != 0 ? 0.3f : -0.4f;
                     Courir(P(o.Points[k]), P(o.Points[k + 1]), Tour(o.Points[k]), Tour(o.Points[k + 1]), g + (uint)k, o.Hourdee, nom + "." + k);
                 }
             }

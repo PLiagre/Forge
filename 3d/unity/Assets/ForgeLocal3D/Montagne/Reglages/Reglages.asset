@@ -29,6 +29,8 @@ MonoBehaviour:
   shaderRoche: {fileID: 4800000, guid: 7c5acd915d73f2c41bf26c30bd17d746, type: 3}
   shaderHerbeHaute: {fileID: 4800000, guid: fd8e6123ceda2bf4a8d59eddd705d890, type: 3}
   shaderTrait: {fileID: 4800000, guid: 451b84e370103b84ebc759413f8311e4, type: 3}
+  shaderFumee: {fileID: 4800000, guid: 6ad33f23612be7b429dfb9d5cd71461d, type: 3}
+  shaderFlamme: {fileID: 4800000, guid: b945682874cde7446ba4535694a561fb, type: 3}
   cielHiver: {fileID: 2800000, guid: 0a388284910906d47b43302f86cc0247, type: 3}
   cielAutomne: {fileID: 2800000, guid: d3312b7fd7545e047a60f21e09c2ac3e, type: 3}
   lointain: {fileID: 2800000, guid: 555d6a6657fd6b44aab514f0b0dd5173, type: 3}

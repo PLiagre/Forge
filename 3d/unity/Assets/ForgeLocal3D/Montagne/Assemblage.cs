@@ -20,6 +20,7 @@ namespace Forge.Montagne
         public float3 echelle;
         public float2 glisse;    // ce qu'on ajoute aux coordonnées de texture : deux travées voisines ne se répètent pas
         public byte recul;       // niveaux de détail en moins : un mur qu'on ne voit jamais de près
+        public byte mural;       // 1, pendu à un mur : la terre du sol ne le salit pas
     }
 
     // Comment un bâtiment a vieilli : son faîte ploie, ses murs penchent et ondulent. Rien ne bouge au pied des murs.
@@ -74,7 +75,7 @@ namespace Forge.Montagne
 
         // Les matières dont la texture peut glisser d'une travée à l'autre. Une pierre sculptée ou un rang de toit, non :
         // leur relief est taillé sur l'image.
-        static readonly string[] FIXES = { "moellons", "rempart", "pierre_enduite", "ardoise", "bardeaux", "chaume", "verre" };
+        static readonly string[] FIXES = { "moellons", "rempart", "pierre_enduite", "ardoise", "bardeaux", "chaume", "verre", "couleurs" };
 
         public static uint MasqueDesGlissantes(MatieresDeMontagne m)
         {
@@ -101,8 +102,9 @@ namespace Forge.Montagne
         }
 
         // `sol` : la hauteur du terrain aux quatre coins (x0 z0, x1 z0, x0 z1, x1 z1) du rectangle `emprise` (x0, z0, x1, z1),
-        // comptée depuis le seuil. `teintes` : une par matière, dans l'ordre du kit.
-        public static Fusion Commencer(KitCharge kit, List<Pose> poses, int niveau, Color32[] teintes, in Gauchissement g, float4 sol, float4 emprise, byte hasard, string nom)
+        // comptée depuis le seuil. `teintes` : une par matière, dans l'ordre du kit. `chacunSonSol` : des objets épars, chacun le pied
+        // au sol.
+        public static Fusion Commencer(KitCharge kit, List<Pose> poses, int niveau, Color32[] teintes, in Gauchissement g, float4 sol, float4 emprise, byte hasard, string nom, bool chacunSonSol = false)
         {
             var f = new Fusion { nom = nom, poses = new NativeArray<Pose>(poses.Count, Allocator.Persistent, NativeArrayOptions.UninitializedMemory), teintes = new NativeArray<Color32>(teintes, Allocator.Persistent), bornes = new NativeArray<float3>(2, Allocator.Persistent) };
             int sommets = 0, indices = 0;
@@ -119,7 +121,7 @@ namespace Forge.Montagne
             f.travail = new Travail
             {
                 positions = kit.positions, normales = kit.normales, uvs = kit.uvs, etats = kit.etats, couches = kit.couches, indices = kit.indices, tranches = kit.tranches,
-                poses = f.poses, teintes = f.teintes, niveau = niveau, glissantes = MasqueDesGlissantes(kit.Matieres), g = g, sol = sol, emprise = emprise, hasard = hasard,
+                poses = f.poses, teintes = f.teintes, niveau = niveau, glissantes = MasqueDesGlissantes(kit.Matieres), g = g, sol = sol, emprise = emprise, hasard = hasard, chacunSonSol = chacunSonSol,
                 sortie = data.GetVertexData<SommetDuBati>(), triangles = data.GetIndexData<uint>(), bornes = f.bornes,
             }.Schedule();
             return f;
@@ -138,7 +140,7 @@ namespace Forge.Montagne
             [ReadOnly] public NativeArray<int> indices;
             [ReadOnly] public NativeArray<KitCharge.Tranche> tranches;
             [ReadOnly] public NativeArray<Pose> poses;
-            public int niveau; public uint glissantes; public Gauchissement g; public float4 sol, emprise; public byte hasard;
+            public int niveau; public uint glissantes; public Gauchissement g; public float4 sol, emprise; public byte hasard; public bool chacunSonSol;
             [NativeDisableContainerSafetyRestriction] public NativeArray<SommetDuBati> sortie;
             [NativeDisableContainerSafetyRestriction] public NativeArray<uint> triangles;
             public NativeArray<float3> bornes;
@@ -157,12 +159,12 @@ namespace Forge.Montagne
                     for (int v = 0; v < t.sommets; v++)
                     {
                         int k = t.sommet + v;
-                        float3 a = positions[k] * p.echelle, n = normales[k] * inverse;
+                        float3 a = positions[k] * p.echelle, n = normales[k] * inverse; float pied = a.y;
                         a = new float3(a.x * co + a.z * si, a.y, -a.x * si + a.z * co) + p.ou;
                         n = math.normalizesafe(new float3(n.x * co + n.z * si, n.y, -n.x * si + n.z * co), new float3(0, 1, 0));
                         float2 e = math.saturate((a.xz - emprise.xy) / math.max(0.01f, emprise.zw - emprise.xy));
                         float terrain = math.lerp(math.lerp(sol.x, sol.y, e.x), math.lerp(sol.z, sol.w, e.x), e.y);
-                        float hauteur = math.saturate((a.y - terrain) / HAUTEUR_NOTEE);
+                        float hauteur = p.mural != 0 ? 1 : math.saturate((chacunSonSol ? pied : a.y - terrain) / HAUTEUR_NOTEE);
                         a = g.Tordre(a);
                         bas = math.min(bas, a); haut = math.max(haut, a);
                         byte couche = couches[k];
