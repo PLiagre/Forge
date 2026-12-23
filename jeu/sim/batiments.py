@@ -133,14 +133,14 @@ def cout_kg(monde, type_, cell_id) -> float:
     return journees(monde, type_, cell_id) * salaire_journee_kg(monde, cell_id)
 
 
-def _grenier(monde, maison):
+def grain_du_grenier_kg(monde, maison):
     return (monde.greniers.get(maison) or {}).get(_constantes.MARCHANDISE_NOURRITURE, 0.0)
 
 
 def grain_disponible_kg(monde, maison, types, engages=()) -> float:
     """Le grain du grenier de la maison, moins le coût des bâtiments qu'elle a déjà déposés (`engages`)."""
     deja = sum(cout_kg(monde, types[n], c) for c, n in engages if n in types)
-    return _grenier(monde, maison) - deja
+    return grain_du_grenier_kg(monde, maison) - deja
 
 
 def verifier(monde, maison, cell_id, nature, types, engages=()) -> str | None:
@@ -204,6 +204,42 @@ def poser(monde, maison, cell_id, nature, types=None, parcelle=None) -> Batiment
     return batiment
 
 
+def embaucher(monde, cell_id, maison, voulus):
+    """Au plus `voulus` paysans de la cellule deviennent ouvriers pour la journée, payés au grenier de `maison`.
+
+    Leur grain quitte le grenier et entre au panier du bourg, où ils le mangent. Rend leur nombre, et pourquoi
+    personne n'est venu quand il est nul. Le maître a été vérifié au dépôt ; le tick ne relit jamais les
+    maîtres (MODELE.md, « Les personnes »).
+    """
+    nourriture = _constantes.MARCHANDISE_NOURRITURE
+    paysans_nom, ouvriers_nom = _constantes.METIER_PAYSANS, _constantes.METIER_OUVRIERS
+    cellule = monde.cells[cell_id]
+    bourg = next((l for l in cellule.lieux if l.rang == 0), None)
+    metiers = lire_habitants_par_metier(cellule)
+    panier = monde.greniers.get(maison)
+    if bourg is None or metiers == -1:
+        return 0, "metiers_non_calcules"  # rien n'est mesuré : le chantier attend
+    if panier is None:
+        return 0, "payeur_absent"
+    salaire = salaire_journee_kg(monde, cell_id)
+    payables = math.floor(panier.get(nourriture, 0.0) / salaire)
+    personnes = min(voulus, payables, metiers.get(paysans_nom, 0))
+    if personnes <= 0:
+        return 0, "sans_grain" if payables <= 0 else "sans_bras"
+    metiers = dict(metiers)
+    metiers[paysans_nom] -= personnes
+    if not metiers[paysans_nom]:
+        del metiers[paysans_nom]
+    metiers[ouvriers_nom] = metiers.get(ouvriers_nom, 0) + personnes
+    ecrire_habitants_par_metier(cellule, metiers)
+    ecrire_ouvriers_du_jour(bourg, lire_ouvriers_du_jour(bourg) + personnes)
+    montant = personnes * salaire
+    panier[nourriture] = panier.get(nourriture, 0.0) - montant
+    for entite in (bourg, cellule):
+        ecrire_stock_marchandise(entite, nourriture, contenus_des_paniers((entite,), nourriture)[0] + montant)
+    return personnes, None
+
+
 def avancer(monde, types=None):
     """Un jour de chantier pour chaque bâtiment, par identifiant ; achevé, il pose ses modificateurs."""
     chantiers = [b for b in getattr(monde, "batiments_de_province", ()) if b.en_chantier]
@@ -211,39 +247,17 @@ def avancer(monde, types=None):
         return
     types = charger_types() if types is None else types
     donnees = _modificateurs.charger_donnees()
-    nourriture = _constantes.MARCHANDISE_NOURRITURE
-    paysans_nom, ouvriers_nom = _constantes.METIER_PAYSANS, _constantes.METIER_OUVRIERS
     nouveaux = {b.identifiant: b for b in monde.batiments_de_province}
     from sim.guerre import places_assiegees
     assiegees = places_assiegees(monde)
     for batiment in sorted(chantiers, key=lambda b: b.identifiant):
         if batiment.cell_id in assiegees:
             continue  # le grain du grenier n'entre pas dans une place assiégée : le chantier attend
-        cellule = monde.cells[batiment.cell_id]
-        bourg = next((l for l in cellule.lieux if l.rang == 0), None)
-        metiers = lire_habitants_par_metier(cellule)
-        panier = monde.greniers.get(batiment.maison)
-        # La maison a été vérifiée maîtresse du bourg au dépôt ; le tick ne relit
-        # jamais les maîtres (MODELE.md, « Les personnes »).
-        if bourg is None or metiers == -1 or panier is None:
-            continue  # rien n'est mesuré, ou plus de grenier : le chantier attend
-        salaire = salaire_journee_kg(monde, batiment.cell_id)
-        payables = math.floor(panier.get(nourriture, 0.0) / salaire)
         restant = batiment.travail_requis - batiment.travail_fourni
-        personnes = min(types[batiment.nature].bras_par_jour, restant, payables, metiers.get(paysans_nom, 0))
+        personnes, _arret = embaucher(monde, batiment.cell_id, batiment.maison,
+                                      min(types[batiment.nature].bras_par_jour, restant))
         if personnes <= 0:
             continue
-        metiers = dict(metiers)
-        metiers[paysans_nom] -= personnes
-        if not metiers[paysans_nom]:
-            del metiers[paysans_nom]
-        metiers[ouvriers_nom] = metiers.get(ouvriers_nom, 0) + personnes
-        ecrire_habitants_par_metier(cellule, metiers)
-        ecrire_ouvriers_du_jour(bourg, lire_ouvriers_du_jour(bourg) + personnes)
-        montant = personnes * salaire
-        panier[nourriture] = panier.get(nourriture, 0.0) - montant
-        for entite in (bourg, cellule):
-            ecrire_stock_marchandise(entite, nourriture, contenus_des_paniers((entite,), nourriture)[0] + montant)
         fourni = batiment.travail_fourni + personnes
         acheve = fourni >= batiment.travail_requis
         nouveaux[batiment.identifiant] = replace(batiment, travail_fourni=fourni, en_chantier=not acheve,

@@ -66,6 +66,19 @@ namespace Forge.Montagne
             Shader.SetGlobalVector(GRILLE, new Vector4(cote, PORTEE_DU_DETAIL, 0, 0));
         }
 
+        // Le même sol, où seul ce rectangle de points a changé : rien d'autre ne remonte à la carte graphique.
+        public void Retoucher(in ReliefDuSite.Sol sol, RectInt zone)
+        {
+            if (sol.hauteurs != hauteurs || sol.masques.Length != n * n) throw new ArgumentException("retoucher : le sol posé, et des masques à sa maille, attendus");
+            void Copier<T>(T[] source, Texture2D vers) where T : struct
+            {
+                var bout = new T[zone.width * zone.height]; for (int j = 0; j < zone.height; j++) Array.Copy(source, (zone.y + j) * n + zone.x, bout, j * zone.width, zone.width);
+                var petit = new Texture2D(zone.width, zone.height, vers.format, false, true); petit.SetPixelData(bout, 0); petit.Apply(false, false);
+                Graphics.CopyTexture(petit, 0, 0, 0, 0, zone.width, zone.height, vers, 0, 0, zone.x, zone.y); Destroy(petit);
+            }
+            Copier(sol.hauteurs, textureHauteur); Copier(sol.masques, textureMasques); Copier(sol.cultures, textureCultures);
+        }
+
         // La hauteur du terrain, sans la neige ni les ornières ; la même que celle que dessine la grille.
         public float Hauteur(float x, float z)
         {

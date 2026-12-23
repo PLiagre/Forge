@@ -1,0 +1,96 @@
+{
+ "accepte": {
+  "avance_kg": 393.0,
+  "bois_kg": 12055.0,
+  "bras_par_jour": 12,
+  "cell_id": 10433,
+  "de": 0,
+  "dit": "de jeunes ménages s'y établissent : plus de naissances au bourg",
+  "effets": [
+   {
+    "grandeur": "natalite",
+    "grandeur_dite": "Natalité",
+    "nom": "Logis neufs",
+    "source": "logis",
+    "valeur": 0.002288
+   }
+  ],
+  "grain_kg": 393.0,
+  "journees": 131,
+  "jours": 11,
+  "lot": 553,
+  "nom": "Maison de bois et de chaume",
+  "ouvrage": "maison",
+  "pierre_kg": 8037.0,
+  "refus": null,
+  "usage": "logis",
+  "vers": 1
+ },
+ "ouvrage": {
+  "avance_kg": 21600.0,
+  "bois_kg": 158709.0,
+  "bras_par_jour": 120,
+  "cell_id": 10433,
+  "de": 1,
+  "dit": "met les faubourgs à l'abri : la place tient plus longtemps, les marchands s'y fient",
+  "effets": [
+   {
+    "grandeur": "commerce",
+    "grandeur_dite": "Commerce",
+    "nom": "Enceinte agrandie",
+    "source": "enceinte",
+    "valeur": 0.05
+   },
+   {
+    "grandeur": "siege",
+    "grandeur_dite": "Tenue d'un siège",
+    "nom": "Enceinte agrandie",
+    "source": "enceinte",
+    "valeur": 0.6
+   }
+  ],
+  "grain_kg": 136545.0,
+  "journees": 45515,
+  "jours": 380,
+  "lot": null,
+  "nom": "Les faubourgs dans les murs",
+  "ouvrage": "enceinte",
+  "pierre_kg": 13291888.0,
+  "refus": null,
+  "usage": null,
+  "vers": 2
+ },
+ "sans_grain": {
+  "avance_kg": 393.0,
+  "bois_kg": 12055.0,
+  "bras_par_jour": 12,
+  "cell_id": 10433,
+  "de": 0,
+  "dit": "de jeunes ménages s'y établissent : plus de naissances au bourg",
+  "effets": [
+   {
+    "grandeur": "natalite",
+    "grandeur_dite": "Natalité",
+    "nom": "Logis neufs",
+    "source": "logis",
+    "valeur": 0.002288
+   }
+  ],
+  "grain_kg": 393.0,
+  "journees": 131,
+  "jours": 11,
+  "lot": 553,
+  "nom": "Maison de bois et de chaume",
+  "ouvrage": "maison",
+  "pierre_kg": 8037.0,
+  "refus": "grenier insuffisant : 393 kg de grain d'avance demandés, 0 kg disponibles",
+  "usage": "logis",
+  "vers": 1
+ },
+ "sans_place": {
+  "cell_id": 10433,
+  "lot": 546,
+  "ouvrage": "maison",
+  "refus": "un chantier y est déjà ouvert"
+ }
+}

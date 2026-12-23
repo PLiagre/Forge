@@ -39,14 +39,14 @@ def cintrer(F: Forme, circonference: float) -> Forme:
     return F
 
 
-def paroi(F, x0, x1, z0, z1, n, couche="rempart", trous=(), pas=0.16, creux=0.05, large=None, y=0.0, decalage=0.0, talus=None):
+def paroi(F, x0, x1, z0, z1, n, couche="rempart", trous=(), pas=0.16, creux=0.05, large=None, y=0.0, decalage=0.0, talus=None, haut=None):
     """Un pan de maçonnerie. `large` : le pas horizontal gardé de loin, pour un mur cintré ; `talus(z)` l'avance au pied.
     Ce qui descend sous -2,5 m n'est qu'une fondation : on ne la sculpte pas."""
     if n == 0 and z0 < -2.5 < z1:
         paroi(F, x0, x1, z0, -2.5, 1, couche, large=large or x1 - x0, y=y, decalage=decalage, talus=talus)
         z0 = -2.5
     debut = len(F.points)
-    g.surface(F, x0, x1, z0, z1, n, couche, y, trous if n < 2 else (), pas=pas, relief_m=creux, metres=_METRES[couche], decalage=decalage, pas_loin=large,
+    g.surface(F, x0, x1, z0, z1, n, couche, y, trous if n < 2 else (), pas=pas, relief_m=creux, metres=_METRES[couche], decalage=decalage, pas_loin=large, haut=haut,
               hauteurs=(z for z in (0.0, 1.5, 3.0) if talus and z0 < z < z1))
     if talus:
         for i in range(debut, len(F.points)):
@@ -705,12 +705,35 @@ def pont_arche(F, n, graine):
     F.plaque([(0, -demi, -0.02), (l, -demi, -0.02), (l, demi, -0.02), (0, demi, -0.02)], "pierre_taille", [(0, 0), (l, 0), (l, 4.8), (0, 4.8)], 0.3)
 
 
-def soutenement(F, n, graine, pair=0):
-    """Un mur de soutènement d'une travée : son fruit, sa barbacane, son couronnement. z = 0 est la terrasse qu'il tient."""
-    paroi(F, 0, TRAVEE, PIED, -0.12, n, "moellons", pas=0.12, creux=0.07, decalage=TRAVEE * pair, talus=lambda z: 0.02 - 0.09 * z)
+FRUIT = 0.23  # ce dont un mur de terrasse avance par mètre de profondeur : il porte la terre
+
+
+def soutenement(F, n, graine, pair=0, coin=False):
+    """Un mur de soutènement d'une travée : son fruit, son couronnement. z = 0 est la terrasse qu'il tient. À un `coin`, il
+    s'élargit vers le bas, à droite, du même fruit que le mur d'à côté : les deux se rejoignent sur l'arête."""
+    def talus(z):
+        return 0.02 - FRUIT * z
+
+    bandes = [(PIED, -2.5, 1), (-2.5, -0.12, 0)] if n == 0 else [(PIED, -0.12, n)]
+    for bas, haut, m in bandes:
+        droite = TRAVEE - FRUIT * haut if coin else TRAVEE
+        paroi(F, 0, droite, bas, haut, m, "moellons", pas=0.12, creux=0.07, decalage=TRAVEE * pair, talus=talus)
+        if coin:
+            paroi(F, droite, TRAVEE - FRUIT * bas, bas, haut, m, "moellons", pas=0.12, creux=0.07, decalage=TRAVEE * pair, talus=talus, haut=lambda x: (TRAVEE - x) / FRUIT)
     for i in range(2 if n < 2 else 1):
         m = 2 if n < 2 else 1
         g.bloc(F, TRAVEE * i / m + 0.003, TRAVEE * (i + 1) / m - 0.003, -0.13, 0.36, -0.14, 0.02 + random.Random(graine + i).uniform(-0.01, 0.01), n, graine + i, faces="agdhf", biseau=0.03, jeu=0.012)
+
+
+def soutenement_angle(F, n, graine):
+    """La chaîne de pierre à l'angle de deux murs de terrasse, dehors à gauche et devant ; l'origine est l'angle, en haut."""
+    k = 14 if n < 2 else 3
+    for i in range(k):
+        bas, haut = PIED + (-0.12 - PIED) * i / k, PIED + (-0.12 - PIED) * (i + 1) / k
+        cotes = (0.66, 0.4) if i % 2 else (0.4, 0.66)
+        coins = {(x, y, q): (-p + x * cotes[0], -p + y * cotes[1], z) for x in (0, 1) for y in (0, 1) for q, (z, p) in enumerate((z, 0.06 - FRUIT * z) for z in (bas, haut))}
+        g.pierre(F, coins, max(n, 1) if haut < -3 else n, graine + i, faces="agdhf" if n < 2 else "ag", biseau=0.025)
+    g.bloc(F, -0.17, 0.42, -0.17, 0.42, -0.13, 0.05, n, graine + 40, faces="agdhf", biseau=0.03)
 
 
 def escalier_de_rue(F, n, graine, large=2.4):
@@ -733,9 +756,12 @@ def escalier_de_rue(F, n, graine, large=2.4):
         g.pierre(F, coins, n, graine + 60 + s, couche="rempart", faces="agdhf", biseau=0.03)
 
 
-def dalle(F, n, graine):
-    """Un pan de sol dallé d'une travée, pour une cour ou un chemin de ronde. z = 0 est sa surface."""
-    F.plaque([(0, 0, 0), (TRAVEE, 0, 0), (TRAVEE, TRAVEE, 0), (0, TRAVEE, 0)], "pierre_taille", [(0, 0), (1.5, 0), (1.5, 1.5), (0, 1.5)], random.Random(graine).random())
+def dalle(F, n, graine, pair=0):
+    """Un pan de sol dallé d'une travée, le long d'un mur de terrasse. z = 0 est sa surface ; son bord du fond descend en terre."""
+    u, v = TRAVEE * pair, 0.5
+    F.plaque([(0, 0, 0), (TRAVEE, 0, 0), (TRAVEE, TRAVEE, 0), (0, TRAVEE, 0)], "pierre_taille", [(u, 0), (u + TRAVEE, 0), (u + TRAVEE, TRAVEE), (u, TRAVEE)], v)
+    if n < 2:
+        F.plaque([(TRAVEE, TRAVEE, -0.25), (0, TRAVEE, -0.25), (0, TRAVEE, 0), (TRAVEE, TRAVEE, 0)], "pierre_taille", [(u, 0), (u + TRAVEE, 0), (u + TRAVEE, 0.25), (u, 0.25)], v)
 
 
 def inscrire(inscrire_):
@@ -755,6 +781,9 @@ def inscrire(inscrire_):
             inscrire_(f"fort_{s}_{p}", "chateau", 1, mur_fort, sorte=s, pair=p)
         inscrire_(f"fort_pied_{p}", "chateau", 1, mur_fort_pied, pair=p)
         inscrire_(f"soutenement_{p}", "terrasses", 1, soutenement, pair=p)
+        inscrire_(f"dalle_{p}", "terrasses", 1, dalle, pair=p)
+    inscrire_("soutenement_coin", "terrasses", 1, soutenement, coin=True)
+    inscrire_("soutenement_angle", "terrasses", 0, soutenement_angle)
     inscrire_("fort_pied_angle", "chateau", 0, angle_fort_pied)
     inscrire_("fort_couronne", "chateau", 1, couronne)
     inscrire_("fort_couronne_angle", "chateau", 0, couronne_angle)

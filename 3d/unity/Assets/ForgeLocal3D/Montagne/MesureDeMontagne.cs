@@ -10,11 +10,11 @@ using UnityEngine;
 namespace Forge.Montagne
 {
     // Une vue à photographier et à chronométrer : où est l'œil, ce qu'il regarde, la saison. `trajet` : ce que l'œil parcourt pendant la
-    // mesure, comme un joueur qui traverse la ville ; nul, il ne bouge pas.
+    // mesure, comme un joueur qui traverse la ville ; nul, il ne bouge pas. `vivante` : le temps du monde y court, et la ville bâtit.
     public struct VueDEssai
     {
-        public string nom; public Vector3 oeil, vers, trajet; public float champ; public Saison saison;
-        public VueDEssai(string nom, Saison saison, Vector3 oeil, Vector3 vers, float champ) { this.nom = nom; this.saison = saison; this.oeil = oeil; this.vers = vers; this.champ = champ; trajet = Vector3.zero; }
+        public string nom; public Vector3 oeil, vers, trajet; public float champ; public Saison saison; public bool vivante;
+        public VueDEssai(string nom, Saison saison, Vector3 oeil, Vector3 vers, float champ) { this.nom = nom; this.saison = saison; this.oeil = oeil; this.vers = vers; this.champ = champ; trajet = Vector3.zero; vivante = false; }
     }
 
     // Une scène qui propose ses vues d'essai ; elle les rend quand elle est prête, nul avant.
@@ -26,7 +26,7 @@ namespace Forge.Montagne
     public sealed class MesureDeMontagne : MonoBehaviour
     {
         public const string ARGUMENT = "-forgeMesureMontagne";
-        const float ELAN = 1.5f, DUREE = 4, ATTENTE = 240;
+        const float ELAN = 1.5f, DUREE = 4, DUREE_VIVANTE = 20, ATTENTE = 240;
         string dossier; bool? devant;
 
         void OnApplicationFocus(bool gagne) => devant = gagne;
@@ -61,13 +61,13 @@ namespace Forge.Montagne
             using (var triangles = ProfilerRecorder.StartNew(ProfilerCategory.Render, "Triangles Count"))
                 foreach (var v in vues)
                 {
-                    ville.Ambiance.Appliquer(v.saison);
+                    ville.Ambiance.Appliquer(v.saison); SaisonDeLaCite.Suspendues = !v.vivante; float duree = v.vivante ? DUREE_VIVANTE : DUREE;
                     camera.transform.position = v.oeil; camera.transform.LookAt(v.vers); camera.fieldOfView = v.champ;
                     var ms = new List<float>(2048); double a = 0, p = 0, t = 0; int n = 0; bool? premier = devant; double depart = Time.realtimeSinceStartupAsDouble;
-                    while (Time.realtimeSinceStartupAsDouble - depart < ELAN + DUREE)
+                    while (Time.realtimeSinceStartupAsDouble - depart < ELAN + duree)
                     {
                         yield return null;
-                        camera.transform.position = v.oeil + v.trajet * (float)((Time.realtimeSinceStartupAsDouble - depart) / (ELAN + DUREE));
+                        camera.transform.position = v.oeil + v.trajet * (float)((Time.realtimeSinceStartupAsDouble - depart) / (ELAN + duree));
                         if (Time.realtimeSinceStartupAsDouble - depart < ELAN) continue;
                         ms.Add(Time.unscaledDeltaTime * 1000); if (devant == false) premier = false;
                         if (appels.Valid && passes.Valid && triangles.Valid) { a += appels.LastValue; p += passes.LastValue; t += triangles.LastValue; n++; }

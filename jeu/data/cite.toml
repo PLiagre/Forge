@@ -1,0 +1,204 @@
+# La cité : bâtir sur un lot, améliorer une maison, agrandir la forteresse et l'enceinte
+# (sim/cite.py, MODELE.md « La cité »).
+#
+# Une ville dessinée en entier (data/sites/) se bâtit lot par lot. Chaque geste est une
+# intention, du joueur ou de l'IA, par le même chemin. Un chantier coûte du bois, abattu
+# dans les bois du site ; de la pierre, tirée de sa carrière ; des bras, pris aux paysans du
+# bourg ; et le grain de leurs journées, pris au grenier du maître (SALAIRE_JOURNEE_KG la
+# journée, coût du chantier modifié compris). Rien ne se crée : chaque kilo a son bois ou
+# sa carrière, son chemin et sa charrette.
+#
+# Ce fichier se modifie sans toucher au code. Valeurs de niveau 2 : plausibles, jamais
+# sourcées.
+
+# Un chantier monte par ces étapes. Les parts qui suivent (`bois`, `pierre`, `pose`) disent,
+# dans cet ordre, ce que chacune prend ; elles font 1.
+etapes = ["fondations", "charpente", "echafaudage", "murs", "toit"]
+
+[mots_des_etapes]
+fondations = "Fondations"
+charpente = "Charpente"
+echafaudage = "Échafaudage"
+murs = "Murs"
+toit = "Toit"
+
+[bois]
+nom = "Bois"
+# Ce que porte un mètre carré de futaie pleine, en kilogrammes de bois vert.
+kg_par_m2 = 20.0
+# Ce qu'une personne abat et équarrit en un jour.
+kg_par_journee = 600.0
+# La part de ce qu'on a coupé qui repousse en un an.
+repousse_par_an = 0.02
+# La part du bois d'un bâtiment démonté qui ressert dans celui qui le remplace.
+ressert = 0.4
+
+[pierre]
+nom = "Pierre"
+# Ce qu'une personne tire de la carrière et dégrossit en un jour.
+kg_par_journee = 800.0
+ressert = 0.6
+
+[charroi]
+# Une charrette et son meneur : six tonnes portées d'un kilomètre dans la journée, retour à vide compris.
+kg_km_par_journee = 6000.0
+# Le chemin fait un détour : tant de fois la ligne droite.
+detour = 1.3
+
+[chantiers]
+# Au plus tant de bras par jour, pris aux paysans du bourg.
+bras_d_une_maison = 12
+bras_d_un_ouvrage = 120
+# Une étape longue se découpe en tranches de tant de jours : chacune apporte ses matières, puis les monte.
+tranche_jours = 5
+# Un chantier s'ouvre quand le grenier paie tant de jours de tous ses bras, ou tout le chantier s'il est plus court.
+avance_jours = 60
+
+# Les trois niveaux d'une maison, du plus pauvre au plus riche. Les matières et la pose se
+# comptent par mètre carré de plancher : l'emprise du lot, au rez-de-chaussée et à chaque étage.
+# Une maison monte aussi haut que son lot le permet, et d'au plus `etages_au_plus` étages.
+[[niveaux]]
+nom = "Maison de bois et de chaume"
+etages_au_plus = 1
+bois_kg_par_m2 = 90.0
+pierre_kg_par_m2 = 60.0
+pose_journees_par_m2 = 0.7
+bois = [0.0, 0.55, 0.15, 0.20, 0.10]
+pierre = [1.0, 0.0, 0.0, 0.0, 0.0]
+pose = [0.15, 0.25, 0.05, 0.35, 0.20]
+# Ce que vaut un foyer logé là, pour l'effet de la maison : 1 pour le plus pauvre.
+poids = 1.0
+
+[[niveaux]]
+nom = "Maison à colombages"
+etages_au_plus = 2
+bois_kg_par_m2 = 130.0
+pierre_kg_par_m2 = 160.0
+pose_journees_par_m2 = 1.2
+bois = [0.0, 0.60, 0.10, 0.10, 0.20]
+pierre = [0.6, 0.0, 0.0, 0.4, 0.0]
+pose = [0.15, 0.30, 0.05, 0.30, 0.20]
+poids = 1.6
+
+[[niveaux]]
+nom = "Maison de pierre et d'ardoise"
+etages_au_plus = 2
+bois_kg_par_m2 = 110.0
+pierre_kg_par_m2 = 900.0
+pose_journees_par_m2 = 2.2
+bois = [0.0, 0.40, 0.20, 0.0, 0.40]
+pierre = [0.2, 0.0, 0.0, 0.7, 0.1]
+pose = [0.15, 0.15, 0.10, 0.40, 0.20]
+poids = 2.4
+
+# Ce qu'on fait d'une maison, et le taux du moteur qu'elle change au bourg
+# (data/modificateurs.toml). `par_part_des_foyers` : ce que vaudrait l'effet si tous les
+# foyers du bourg de 1400 logeaient dans des maisons neuves de ce genre, de poids 1.
+[usages.logis]
+nom = "Logis"
+dit = "de jeunes ménages s'y établissent : plus de naissances au bourg"
+grandeur = "natalite"
+par_part_des_foyers = 1.0
+effet = "Logis neufs"
+
+[usages.echoppe]
+nom = "Échoppe"
+dit = "un artisan y ouvre boutique : plus de grain passe par la province"
+grandeur = "commerce"
+par_part_des_foyers = 1.0
+effet = "Échoppes neuves"
+
+[usages.etable]
+nom = "Étable"
+dit = "des bœufs pour les labours, du fumier pour les champs : plus de grain récolté au bourg"
+grandeur = "recolte"
+par_part_des_foyers = 0.5
+effet = "Étables neuves"
+
+# Les ouvrages de la forteresse et de l'enceinte. `mesure` dit ce qu'on compte : des mètres
+# de mur, des niveaux, des travées, ou des travées à chaque niveau ; les kilos et les
+# journées sont ceux d'une unité.
+[ouvrages.courtine]
+mesure = "metres"
+bois_kg = 120.0
+pierre_kg = 17000.0
+pose_journees = 18.0
+
+[ouvrages.tour_ronde]
+mesure = "niveaux"
+bois_kg = 2500.0
+pierre_kg = 120000.0
+pose_journees = 150.0
+
+[ouvrages.grosse_tour]
+mesure = "niveaux"
+bois_kg = 4500.0
+pierre_kg = 260000.0
+pose_journees = 320.0
+
+[ouvrages.tour_carree]
+mesure = "travees_et_niveaux"
+bois_kg = 800.0
+pierre_kg = 40000.0
+pose_journees = 50.0
+
+[ouvrages.donjon]
+mesure = "travees_et_niveaux"
+bois_kg = 1000.0
+pierre_kg = 50000.0
+pose_journees = 65.0
+
+[ouvrages.logis]
+mesure = "travees_et_niveaux"
+bois_kg = 1800.0
+pierre_kg = 20000.0
+pose_journees = 40.0
+
+[ouvrages.chapelle]
+mesure = "travees"
+bois_kg = 4000.0
+pierre_kg = 90000.0
+pose_journees = 220.0
+
+[ouvrages.porte]
+mesure = "niveaux"
+bois_kg = 2500.0
+pierre_kg = 110000.0
+pose_journees = 160.0
+
+[ouvrages.pont]
+mesure = "arches"
+bois_kg = 6000.0
+pierre_kg = 150000.0
+pose_journees = 260.0
+
+# Comment un ouvrage de pierre se partage entre les étapes.
+[parts_d_un_ouvrage]
+bois = [0.0, 0.25, 0.45, 0.0, 0.30]
+pierre = [0.2, 0.0, 0.0, 0.75, 0.05]
+pose = [0.15, 0.10, 0.10, 0.50, 0.15]
+
+# Les deux grands ouvrages d'une ville et leurs effets, par étape au-delà de celle de 1400.
+[agrandir.forteresse]
+nom = "La forteresse"
+dit = "abrite une garnison et tient plus longtemps devant un siège"
+effet = "Forteresse agrandie"
+[agrandir.forteresse.par_etape]
+levee = 0.10
+siege = 0.40
+
+[agrandir.enceinte]
+nom = "L'enceinte"
+dit = "met les faubourgs à l'abri : la place tient plus longtemps, les marchands s'y fient"
+effet = "Enceinte agrandie"
+# Une tour à chaque angle sans porte, de tant de niveaux ; une porte de tant de niveaux où une rue sort.
+niveaux_d_une_tour = 3
+niveaux_d_une_porte = 3
+[agrandir.enceinte.par_etape]
+siege = 0.60
+commerce = 0.05
+
+# Les règles de l'IA (sim/ia.py), qui bâtit par les gestes du joueur.
+[ia]
+# Elle n'agrandit la forteresse ou l'enceinte que si le grenier paie tout l'ouvrage au-delà de sa réserve, tant de fois.
+marge_d_un_ouvrage = 1.5

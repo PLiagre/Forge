@@ -105,6 +105,104 @@ namespace Forge.Montagne.Tests
             Assert.Greater(batis.Count, 400); Assert.Greater(mitoyennes, 200, "un bourg où les maisons se touchent");
         }
 
+        // Un perron se lit marche à marche : chacune sort franchement de terre, ou n'en sort pas du tout ; et la dernière est à portée de pied.
+        [Test]
+        public void Aucune_marche_n_affleure_devant_une_porte()
+        {
+            var batis = Batis(); var voisins = new CiteDeMontagne.Voisinage(batis); int perrons = 0; var fautes = new List<string>();
+            using (var kit = Kit())
+                foreach (var l in batis)
+                {
+                    var f = CiteDeMontagne.Fiche(l, l.Niveau, voisins, Sol); var m = CompositionDeMaison.Composer(kit, f); float creux = -math.lerp(f.sol.x, f.sol.y, math.saturate(m.porte.x / l.Largeur));
+                    var pose = m.poses.Where(p => kit.Piece(p.piece).nom.StartsWith("perron_")).ToArray(); int marches = pose.Length == 0 ? 0 : int.Parse(kit.Piece(pose[0].piece).nom.Substring(7)); if (marches > 0) perrons++;
+                    for (int k = 1; k <= marches; k++) { float sort = creux - 0.17f * k; if (sort < 0.04f) fautes.Add("lot " + l.Rang + ", marche " + k + " sur " + marches + " : " + sort.ToString("0.00")); }
+                    if (creux - 0.17f * marches > 0.23f) fautes.Add("lot " + l.Rang + " : un pas de " + (creux - 0.17f * marches).ToString("0.00") + " sous " + marches + " marches");
+                }
+            Assert.Greater(perrons, 40); Assert.IsEmpty(fautes, fautes.Count + " fautes sur " + perrons + " perrons");
+        }
+
+        // Un mur de terrasse touche la terre qu'il tient : ni fossé derrière son couronnement, ni brèche à ses angles.
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(2)]
+        public void Un_mur_de_terrasse_touche_la_terre_qu_il_tient(int niveau)
+        {
+            int points = 0, angles = 0; var fautes = new List<string>(); Assert.Greater(Site().Terrasses.Count, 0);
+            using (var kit = Kit())
+                foreach (var t in Site().Terrasses)
+                {
+                    var murs = CiteDeMontagne.Terrasse(kit, t, Sol).ToArray(); var trois = new List<Vector3>();
+                    foreach (var (m, ou, lacet, etire, nom) in murs)
+                    {
+                        var maille = Assemblage.Fondre(kit, m.poses, niveau, m.teintes, m.gauchissement, new float4(-6, -6, 0, 0), m.emprise, m.hasard, "essai"); var pose = Matrix4x4.TRS(ou, Quaternion.Euler(0, lacet, 0), new Vector3(etire, 1, 1));
+                        try { var s = maille.vertices.Select(v => pose.MultiplyPoint3x4(v)).ToArray(); trois.AddRange(maille.triangles.Select(v => s[v])); } finally { UnityEngine.Object.DestroyImmediate(maille); }
+                    }
+                    // Le premier triangle sur ce rayon, ou l'infini.
+                    float Touche(Vector3 o, Vector3 r)
+                    {
+                        float pres = float.PositiveInfinity;
+                        for (int q = 0; q < trois.Count; q += 3)
+                        {
+                            Vector3 a = trois[q], e = trois[q + 1] - a, f = trois[q + 2] - a, h = Vector3.Cross(r, f); float det = Vector3.Dot(e, h); if (math.abs(det) < 1e-7f) continue;
+                            Vector3 w = o - a, k = Vector3.Cross(w, e); float u = Vector3.Dot(w, h) / det, v = Vector3.Dot(r, k) / det, l = Vector3.Dot(f, k) / det; if (u >= -1e-4f && v >= -1e-4f && u + v <= 1.0001f && l > 0 && l < pres) pres = l;
+                        }
+                        return pres;
+                    }
+                    foreach (var (m, ou, lacet, etire, nom) in murs)
+                    {
+                        Vector3 long_ = Quaternion.Euler(0, lacet, 0) * Vector3.right, fond = Quaternion.Euler(0, lacet, 0) * Vector3.forward;
+                        if (nom.StartsWith("Terrasse")) for (float x = 0.4f; x < m.emprise.z * etire - 0.3f; x += 1.7f) for (float z = 0.1f; z < 2.4f; z += 0.45f)
+                        {
+                            Vector3 p = ou + long_ * x + fond * z; float haut = Sol(p.x, p.z); points++; // trois rayons serrés : un joint entre deux pierres n'est pas un trou
+                            for (int q = 0; q < 3; q++) { var o = p + long_ * (q * 0.03f) + fond * (q * 0.02f); haut = math.max(haut, t.Niveau + 3 - Touche(new Vector3(o.x, t.Niveau + 3, o.z), Vector3.down)); }
+                            if (haut < t.Niveau - 0.15f) fautes.Add(nom + " : un trou de " + (t.Niveau - haut).ToString("0.0") + " m en " + p);
+                        }
+                        else for (float z = 0.5f; z < 6; z += 0.7f)
+                        {
+                            // De dehors, droit vers l'angle : la pierre arrête le regard avant la terre.
+                            Vector3 vers = (long_ + fond).normalized, p = new Vector3(ou.x, t.Niveau - z, ou.z) - vers * 8; float terre = 0; while (terre < 12 && Sol(p.x + vers.x * terre, p.z + vers.z * terre) < p.y) terre += 0.05f; if (terre < 0.1f) continue; angles++;
+                            foreach (float biais in new[] { -0.5f, 0, 0.5f }) { var o = p + (long_ - fond).normalized * biais; if (Touche(o, vers) > terre + 0.4f) fautes.Add(nom + " : la terre paraît à " + z.ToString("0.0") + " m sous le bord, biais " + biais); }
+                        }
+                    }
+                }
+            Assert.Greater(points, 300); Assert.Greater(angles, 6); Assert.IsEmpty(fautes, fautes.Count + " trous");
+        }
+
+        // Dans une rue, deux enseignes voisines ne se répètent pas.
+        [Test]
+        public void Deux_echoppes_proches_n_ont_pas_la_meme_enseigne()
+        {
+            var batis = Batis(); var voisins = new CiteDeMontagne.Voisinage(batis); var enseignes = CiteDeMontagne.Enseignes(Site().Lots); var pendues = new List<(float2 ou, string piece, int lot)>(); var fautes = new List<string>();
+            using (var kit = Kit())
+                foreach (var l in batis)
+                    foreach (var p in CompositionDeMaison.Composer(kit, CiteDeMontagne.Fiche(l, l.Niveau, voisins, Sol, null, enseignes)).poses)
+                        if (kit.Piece(p.piece).nom.StartsWith("enseigne")) pendues.Add((P(l.A) + P(l.Vers) * p.ou.x, kit.Piece(p.piece).nom, l.Rang));
+            Assert.Greater(pendues.Count, 40); Assert.Greater(pendues.Select(e => e.piece).Distinct().Count(), 9);
+            for (int i = 0; i < pendues.Count; i++) for (int j = i + 1; j < pendues.Count; j++) if (pendues[i].piece == pendues[j].piece && math.distance(pendues[i].ou, pendues[j].ou) < 16) fautes.Add(pendues[i].piece + " aux lots " + pendues[i].lot + " et " + pendues[j].lot);
+            Assert.IsEmpty(fautes, fautes.Count + " répétitions sur " + pendues.Count + " enseignes");
+        }
+
+        // Une paroi n'a pas de dos : sa jupe le prolonge dans la pente. Son bout ne ressort nulle part, ni derrière une crête ni dans le vide.
+        [Test]
+        public void Aucune_paroi_ne_montre_le_bout_de_sa_jupe()
+        {
+            var s = Site(); Sol(0, 0); const int n = ReliefDuSite.COTE; float t = relief.largeur / n; var reglages = AssetDatabase.LoadAssetAtPath<ReglagesDeMontagne>(RACINE + "Reglages/Reglages.asset"); Assert.IsNotNull(reglages);
+            bool Gene(float2 p, float marge) { int i = (int)((p.x - relief.coin.x) / t), j = (int)((p.y - relief.coin.y) / t); return i < 0 || j < 0 || i >= n || j >= n || relief.masques[j * n + i].x > 0.25f; }
+            var go = new GameObject("rochers"); var fautes = new List<string>(); int parois = 0;
+            try
+            {
+                var rochers = go.AddComponent<Rochers>(); rochers.Preparer(reglages); rochers.Plaquer(Sol, Gene, new float2(s.Coin.x, s.Coin.y), relief.largeur, 71); var jupes = reglages.roches.roches.Where(r => r.paroi).ToDictionary(r => r.nom, r => Rochers.Jupe(r));
+                foreach (Transform roche in go.transform)
+                {
+                    if (!jupes.TryGetValue(roche.name, out var jupe)) continue; parois++; float pire = float.MinValue; Vector3 ou = default;
+                    foreach (var v in jupe) { var p = roche.TransformPoint(v); float sort = p.y - Sol(p.x, p.z); if (sort > pire) { pire = sort; ou = p; } }
+                    if (pire > 0) fautes.Add(roche.name + " sort de " + pire.ToString("0.0") + " m en " + ou);
+                }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(go); }
+            Assert.Greater(parois, 200); Assert.IsEmpty(fautes, fautes.Count + " jupes sorties sur " + parois + " parois");
+        }
+
         [Test]
         public void Chaque_etape_de_la_forteresse_se_compose()
         {

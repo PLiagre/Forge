@@ -186,6 +186,19 @@ namespace Forge.Montagne.Tests
                     }
         }
 
+        // Une charrette dételée n'a que trois appuis : ses deux roues, et le bout de ses brancards.
+        [TestCase("charrette")]
+        [TestCase("charrette_de_foin")]
+        public void Une_charrette_detelee_repose_sur_ses_brancards(string nom)
+        {
+            using (var kit = new KitCharge(Lire<KitDeMontagne>("Reglages/Kit.asset")))
+                for (int k = 0; k < KitDeMontagne.NIVEAUX; k++)
+                {
+                    var t = kit.tranches[kit.Rang(nom) * KitDeMontagne.NIVEAUX + k]; var points = kit.positions.Skip(t.sommet).Take(t.sommets).ToArray(); float loin = points.Max(p => math.abs(p.z)); Assert.Greater(loin, 2, nom + " " + k + " : pas de brancards");
+                    Assert.AreEqual(0, points.Where(p => math.abs(p.z) > loin - 0.15f).Min(p => p.y), 0.06f, nom + " " + k + " : le bout des brancards flotte"); Assert.AreEqual(0, points.Min(p => p.y), 0.06f, nom + " " + k + " : les roues ne touchent pas le sol");
+                }
+        }
+
         static IEnumerable<string> Shaders() => Directory.GetFiles(RACINE + "Shaders", "*.shader").Select(Path.GetFileName).OrderBy(n => n, StringComparer.Ordinal);
 
         [Test]
@@ -194,11 +207,12 @@ namespace Forge.Montagne.Tests
         [TestCaseSource(nameof(Shaders))]
         public void Un_shader_compile_dans_toutes_ses_passes(string nom)
         {
-            var shader = Lire<Shader>("Shaders/" + nom); var materiau = new Material(shader);
+            var shader = Lire<Shader>("Shaders/" + nom); var materiau = new Material(shader); string[] siens = shader.keywordSpace.keywords.Where(k => !k.isOverridable).Select(k => k.name).ToArray(); if (nom == "Bati.shader") CollectionAssert.Contains(siens, "_CHANTIER");
             try
             {
                 Assert.Greater(materiau.passCount, 0);
-                for (int passe = 0; passe < materiau.passCount; passe++) ShaderUtil.CompilePass(materiau, passe, true);
+                // Tel quel, puis avec chacun de ses propres mots : une variante cassée ne se verrait qu'au premier dessin.
+                foreach (string mot in siens.Prepend(null)) { materiau.shaderKeywords = mot == null ? new string[0] : new[] { mot }; for (int passe = 0; passe < materiau.passCount; passe++) ShaderUtil.CompilePass(materiau, passe, true); }
                 var erreurs = ShaderUtil.GetShaderMessages(shader).Where(m => m.severity == UnityEditor.Rendering.ShaderCompilerMessageSeverity.Error).Select(m => m.message + " (ligne " + m.line + ")").ToArray();
                 Assert.IsTrue(erreurs.Length == 0 && !ShaderUtil.ShaderHasError(shader), nom + " : " + string.Join(" ; ", erreurs));
             }

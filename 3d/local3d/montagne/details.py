@@ -392,12 +392,13 @@ def foin(F, n, graine):
 
 def charrette_de_foin(F, n, graine):
     """La charrette du kit, chargée de foin plus haut que ses ridelles."""
-    from kit import charrette
-    charrette(F, n, graine)
+    from kit import caisse_de_charrette, deteler
+    caisse_de_charrette(F, n, graine)
     T = g.Forme()
     _butte(T, n, [(0.9, 0.0), (1.02, 0.3), (0.98, 0.62), (0.74, 0.95), (0.36, 1.16), (0.05, 1.22)], "chaume", graine + 5, (24, 12, 6), 0.06)
     T.points = [p * (0.8, 1.25, 1.0) for p in T.points]
     F.ajouter(T.deplacer(0, 0, 0.86))
+    deteler(F)
 
 
 def ruches(F, n, graine):

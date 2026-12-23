@@ -8,12 +8,12 @@ Shader "Forge/Montagne/Trait"
         HLSLINCLUDE
         #pragma target 4.5
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
-        float _Force;
+        float _Force, _Large, _Cache; // sa présence, sa largeur en fois celle d'une parcelle, ce qui s'en devine derrière un mur
         struct Entree { float3 position : POSITION; float4 cote : TEXCOORD0; half4 teinte : COLOR; };
         struct Passage { float4 clip : SV_POSITION; half4 teinte : COLOR; half bord : TEXCOORD0; };
         Passage Sommet(Entree e)
         {
-            Passage o; float loin = distance(e.position, _WorldSpaceCameraPos), demi = max(0.13, loin * 0.0011);
+            Passage o; float loin = distance(e.position, _WorldSpaceCameraPos), demi = max(0.13, loin * 0.0011) * _Large;
             float3 p = e.position + float3(e.cote.x, 0, e.cote.y) * demi; p.y += loin * 0.0012;
             o.clip = TransformWorldToHClip(p); o.teinte = e.teinte; o.bord = e.cote.z; return o;
         }
@@ -40,7 +40,7 @@ Shader "Forge/Montagne/Trait"
             HLSLPROGRAM
             #pragma vertex Sommet
             #pragma fragment Pixel
-            half4 Pixel(Passage i) : SV_Target { return Teindre(i, 0.16); }
+            half4 Pixel(Passage i) : SV_Target { return Teindre(i, _Cache); }
             ENDHLSL
         }
     }

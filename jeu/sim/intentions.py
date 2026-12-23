@@ -32,6 +32,10 @@ TYPE_LEVER_ARMEE = "lever_armee"
 TYPE_MARCHER = "marcher"
 TYPE_ASSIEGER = "assieger"
 TYPE_RENVOYER_ARMEE = "renvoyer_armee"
+TYPE_BATIR_SUR_UN_LOT = "batir_sur_un_lot"
+TYPE_AMELIORER_UNE_MAISON = "ameliorer_une_maison"
+TYPE_AGRANDIR_LA_VILLE = "agrandir_la_ville"
+TYPES_DE_LA_CITE = (TYPE_BATIR_SUR_UN_LOT, TYPE_AMELIORER_UNE_MAISON, TYPE_AGRANDIR_LA_VILLE)
 NATURES_BATIMENT = ("maison", "scierie", "four")
 
 CHAMPS_OBLIGATOIRES = {
@@ -50,6 +54,9 @@ CHAMPS_OBLIGATOIRES = {
     TYPE_MARCHER: ("type", "maison", "armee", "cell", "rang"),
     TYPE_ASSIEGER: ("type", "maison", "armee"),
     TYPE_RENVOYER_ARMEE: ("type", "maison", "armee"),
+    TYPE_BATIR_SUR_UN_LOT: ("type", "maison", "cell", "lot", "usage"),
+    TYPE_AMELIORER_UNE_MAISON: ("type", "maison", "cell", "lot"),
+    TYPE_AGRANDIR_LA_VILLE: ("type", "maison", "cell", "ouvrage"),
 }
 
 
@@ -350,6 +357,61 @@ def _batir_dans_une_province(monde, intention):
     batir = BatirDansUneProvince(maison, cell_id, nature, parcelle)
     monde.intentions_en_attente.append(batir)
     return batir
+
+
+@dataclass(frozen=True)
+class OuvrirUnChantier:
+    """Un chantier de la ville dessinée : une maison neuve ou améliorée, la forteresse ou l'enceinte agrandie."""
+    maison: str
+    cell_id: int
+    ouvrage: str
+    lot: int | None
+    usage: str | None
+    avance_kg: float  # le grain d'avance compté au dépôt, que les dépôts suivants ne comptent plus
+
+    def appliquer(self, monde):
+        """Ouvre le chantier (sim.cite), au tick suivant le dépôt."""
+        from sim import cite
+        cite.ouvrir(monde, self.maison, self.cell_id, self.ouvrage, self.lot, self.usage)
+
+
+def chantiers_deposes(monde) -> tuple:
+    """Les `(cell_id, ouvrage, lot, maison, avance_kg)` des chantiers de ville déposés pour le tick suivant."""
+    return tuple((i.cell_id, i.ouvrage, i.lot, i.maison, i.avance_kg) for i in monde.intentions_en_attente
+                 if isinstance(i, OuvrirUnChantier))
+
+
+def le_plan_touche(monde, cell_id, emprise) -> bool:
+    """Vrai si une rue ou une parcelle tracée à la main dans cette ville, déposée comprise, touche cette emprise."""
+    plan, emprises = monde.plans[cell_id], []
+    rues = [(r.points, r.largeur_m) for r in plan.rues]
+    contours = [p.contour for p in plan.parcelles]
+    for i in monde.intentions_en_attente:
+        if isinstance(i, TraceRoute) and i.cell_id == cell_id:
+            rues.append((i.points, i.largeur_m))
+        elif isinstance(i, DecoupeParcelle) and i.cell_id == cell_id:
+            contours.append(i.contour)
+    for points, largeur_m in rues:
+        emprises += [_ville1400.emprise_de_rue((a, b), largeur_m) for a, b in zip(points, points[1:]) if a != b]
+    return _ville1400.maison_touchee({"maisons": [{"emprise": emprise}]}, emprises + contours) is not None
+
+
+def _ouvrir_un_chantier(monde, intention):
+    """Bâtir sur un lot, améliorer une maison, agrandir la forteresse ou l'enceinte : refusé avec sa raison, sans rien écrire."""
+    from sim import cite
+    type_intention, maison, cell_id = intention["type"], intention["maison"], intention["cell"]
+    ouvrage, lot, usage = cite.MAISON, intention.get("lot"), intention.get("usage")
+    if type_intention == TYPE_AGRANDIR_LA_VILLE:
+        ouvrage = intention["ouvrage"]
+        if ouvrage not in cite.OUVRAGES:
+            raise IntentionRefusee(f"ouvrage inconnu : {ouvrage!r} ({', '.join(cite.OUVRAGES)})")
+    refus, projet = cite.juger(monde, maison, cell_id, ouvrage, lot, usage, type_intention == TYPE_BATIR_SUR_UN_LOT,
+                               chantiers_deposes(monde))
+    if refus is not None:
+        raise IntentionRefusee(refus)
+    chantier = OuvrirUnChantier(maison, cell_id, ouvrage, lot, usage, cite.avance_kg(monde, cell_id, projet))
+    monde.intentions_en_attente.append(chantier)
+    return chantier
 
 
 @dataclass(frozen=True)
@@ -721,6 +783,11 @@ def verifier_base(monde, cell_id, points=None, largeur_m=None, contour=None):
     if rang is not None:
         foyers = base["maisons"][rang]["foyers"]
         raise IntentionRefusee(f"cellule {cell_id} : maison de 1400 {rang} ({foyers} foyers) touchée")
+    from sim.cite import lots_pris
+    neuves = lots_pris(monde, cell_id, chantiers_deposes(monde))
+    rang = _ville1400.maison_touchee({"maisons": [{"emprise": e} for e in neuves.values()]}, emprises) if neuves else None
+    if rang is not None:
+        raise IntentionRefusee(f"cellule {cell_id} : maison neuve du lot {list(neuves)[rang]} touchée")
     site = site_de(cell_id)
     if site is not None:
         refus = site.refus_du_terrain(contour or points, contour is not None)
@@ -770,6 +837,8 @@ def recevoir_intention(monde, intention):
         return _ameliorer_une_province(monde, intention)
     if type_intention in _TYPES_DE_GUERRE:
         return _geste_de_guerre(monde, intention)
+    if type_intention in TYPES_DE_LA_CITE:
+        return _ouvrir_un_chantier(monde, intention)
     if type_intention == TYPE_POSER_BATIMENT:
         pose = _pose_batiment(monde, intention)
         contour = next(p.contour for p in monde.plans[pose.cell_id].parcelles if p.identifiant == pose.parcelle)

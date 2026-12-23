@@ -157,6 +157,25 @@
     0.877
    ]
   },
+  "blocs": {
+   "famille": "chantier",
+   "travees": 0,
+   "triangles": [
+    640,
+    190,
+    190
+   ],
+   "bas": [
+    -1.314,
+    -0.856,
+    -0.02
+   ],
+   "haut": [
+    1.244,
+    1.238,
+    0.763
+   ]
+  },
   "brouette": {
    "famille": "details",
    "travees": 0,
@@ -357,13 +376,13 @@
    ],
    "bas": [
     -1.01,
-    -2.651,
-    -0.009
+    -2.602,
+    -0.007
    ],
    "haut": [
     1.01,
-    1.201,
-    1.563
+    1.149,
+    1.762
    ]
   },
   "charrette_de_foin": {
@@ -376,13 +395,13 @@
    ],
    "bas": [
     -1.01,
-    -2.651,
-    -0.009
+    -2.602,
+    -0.007
    ],
    "haut": [
     1.01,
-    1.375,
-    2.08
+    1.194,
+    2.071
    ]
   },
   "cheminee_enduit": {
@@ -421,6 +440,25 @@
     0.515,
     0.414,
     0.312
+   ]
+  },
+  "chevalets": {
+   "famille": "chantier",
+   "travees": 0,
+   "triangles": [
+    352,
+    108,
+    56
+   ],
+   "bas": [
+    -1.9,
+    -0.454,
+    -0.021
+   ],
+   "haut": [
+    1.851,
+    0.454,
+    1.01
    ]
   },
   "clocheton": {
@@ -651,6 +689,44 @@
     3.101
    ]
   },
+  "dalle_0": {
+   "famille": "terrasses",
+   "travees": 1,
+   "triangles": [
+    4,
+    4,
+    2
+   ],
+   "bas": [
+    0.0,
+    0.0,
+    -0.25
+   ],
+   "haut": [
+    1.5,
+    1.5,
+    0.0
+   ]
+  },
+  "dalle_1": {
+   "famille": "terrasses",
+   "travees": 1,
+   "triangles": [
+    4,
+    4,
+    2
+   ],
+   "bas": [
+    0.0,
+    0.0,
+    -0.25
+   ],
+   "haut": [
+    1.5,
+    1.5,
+    0.0
+   ]
+  },
   "drapeau": {
    "famille": "details",
    "travees": 0,
@@ -668,6 +744,63 @@
     1.75,
     0.059,
     3.299
+   ]
+  },
+  "echafaudage_0": {
+   "famille": "chantier",
+   "travees": 1,
+   "triangles": [
+    452,
+    110,
+    30
+   ],
+   "bas": [
+    -0.12,
+    -1.31,
+    -0.021
+   ],
+   "haut": [
+    1.62,
+    0.05,
+    2.021
+   ]
+  },
+  "echafaudage_1": {
+   "famille": "chantier",
+   "travees": 1,
+   "triangles": [
+    480,
+    126,
+    30
+   ],
+   "bas": [
+    -0.12,
+    -1.31,
+    -0.021
+   ],
+   "haut": [
+    1.62,
+    0.05,
+    2.021
+   ]
+  },
+  "echafaudage_bout": {
+   "famille": "chantier",
+   "travees": 0,
+   "triangles": [
+    216,
+    42,
+    14
+   ],
+   "bas": [
+    -0.086,
+    -1.31,
+    -0.021
+   ],
+   "haut": [
+    0.076,
+    0.05,
+    2.021
    ]
   },
   "echauguette": {
@@ -934,6 +1067,25 @@
     0.025,
     0.027,
     0.075
+   ]
+  },
+  "equarris": {
+   "famille": "chantier",
+   "travees": 0,
+   "triangles": [
+    1132,
+    120,
+    80
+   ],
+   "bas": [
+    -1.82,
+    -1.436,
+    -0.0
+   ],
+   "haut": [
+    1.902,
+    1.414,
+    0.743
    ]
   },
   "escalier_bois": {
@@ -1715,6 +1867,82 @@
     0.09
    ]
   },
+  "ferme_3": {
+   "famille": "chantier",
+   "travees": 3,
+   "triangles": [
+    596,
+    84,
+    24
+   ],
+   "bas": [
+    -0.41,
+    -0.094,
+    -0.403
+   ],
+   "haut": [
+    4.91,
+    0.101,
+    2.767
+   ]
+  },
+  "ferme_4": {
+   "famille": "chantier",
+   "travees": 4,
+   "triangles": [
+    612,
+    84,
+    24
+   ],
+   "bas": [
+    -0.41,
+    -0.094,
+    -0.403
+   ],
+   "haut": [
+    6.41,
+    0.101,
+    3.798
+   ]
+  },
+  "ferme_5": {
+   "famille": "chantier",
+   "travees": 5,
+   "triangles": [
+    660,
+    84,
+    24
+   ],
+   "bas": [
+    -0.41,
+    -0.093,
+    -0.403
+   ],
+   "haut": [
+    7.91,
+    0.103,
+    4.83
+   ]
+  },
+  "ferme_6": {
+   "famille": "chantier",
+   "travees": 6,
+   "triangles": [
+    676,
+    84,
+    24
+   ],
+   "bas": [
+    -0.41,
+    -0.092,
+    -0.403
+   ],
+   "haut": [
+    9.41,
+    0.103,
+    5.862
+   ]
+  },
   "foin": {
    "famille": "details",
    "travees": 0,
@@ -2266,6 +2494,63 @@
     13.323
    ]
   },
+  "grue_pied": {
+   "famille": "chantier",
+   "travees": 0,
+   "triangles": [
+    676,
+    84,
+    56
+   ],
+   "bas": [
+    -2.1,
+    -2.1,
+    -0.003
+   ],
+   "haut": [
+    2.1,
+    2.1,
+    6.4
+   ]
+  },
+  "grue_tete": {
+   "famille": "chantier",
+   "travees": 0,
+   "triangles": [
+    1440,
+    560,
+    174
+   ],
+   "bas": [
+    -3.684,
+    -0.825,
+    1.366
+   ],
+   "haut": [
+    4.206,
+    0.825,
+    8.077
+   ]
+  },
+  "grumes": {
+   "famille": "chantier",
+   "travees": 0,
+   "triangles": [
+    600,
+    224,
+    144
+   ],
+   "bas": [
+    -1.689,
+    -0.75,
+    0.0
+   ],
+   "haut": [
+    1.735,
+    0.75,
+    0.934
+   ]
+  },
   "halle_ferme": {
    "famille": "communs",
    "travees": 6,
@@ -2494,6 +2779,82 @@
     0.589
    ]
   },
+  "pannes_3": {
+   "famille": "chantier",
+   "travees": 3,
+   "triangles": [
+    216,
+    96,
+    24
+   ],
+   "bas": [
+    -0.011,
+    0.0,
+    0.03
+   ],
+   "haut": [
+    4.511,
+    1.5,
+    2.881
+   ]
+  },
+  "pannes_4": {
+   "famille": "chantier",
+   "travees": 4,
+   "triangles": [
+    216,
+    96,
+    24
+   ],
+   "bas": [
+    -0.012,
+    0.0,
+    0.031
+   ],
+   "haut": [
+    6.012,
+    1.5,
+    3.913
+   ]
+  },
+  "pannes_5": {
+   "famille": "chantier",
+   "travees": 5,
+   "triangles": [
+    216,
+    96,
+    24
+   ],
+   "bas": [
+    -0.012,
+    0.0,
+    0.031
+   ],
+   "haut": [
+    7.512,
+    1.5,
+    4.945
+   ]
+  },
+  "pannes_6": {
+   "famille": "chantier",
+   "travees": 6,
+   "triangles": [
+    216,
+    96,
+    24
+   ],
+   "bas": [
+    -0.012,
+    0.0,
+    0.031
+   ],
+   "haut": [
+    9.012,
+    1.5,
+    5.978
+   ]
+  },
   "pavillon_4": {
    "famille": "chateau",
    "travees": 4,
@@ -2625,6 +2986,25 @@
     0.843,
     0.029,
     -0.162
+   ]
+  },
+  "perron_4": {
+   "famille": "abords",
+   "travees": 1,
+   "triangles": [
+    160,
+    64,
+    32
+   ],
+   "bas": [
+    -0.913,
+    -1.451,
+    -1.289
+   ],
+   "haut": [
+    0.911,
+    0.029,
+    -0.166
    ]
   },
   "perron_5": {
@@ -3026,6 +3406,25 @@
     5.858
    ]
   },
+  "piquet": {
+   "famille": "chantier",
+   "travees": 0,
+   "triangles": [
+    44,
+    18,
+    8
+   ],
+   "bas": [
+    -0.03,
+    -0.025,
+    -0.101
+   ],
+   "haut": [
+    1.501,
+    0.025,
+    0.621
+   ]
+  },
   "pont_arche": {
    "famille": "terrasses",
    "travees": 0,
@@ -3081,6 +3480,158 @@
     1.55,
     0.078,
     1.857
+   ]
+  },
+  "portique_etage_3": {
+   "famille": "chantier",
+   "travees": 3,
+   "triangles": [
+    428,
+    60,
+    24
+   ],
+   "bas": [
+    0.2,
+    -0.102,
+    -0.12
+   ],
+   "haut": [
+    4.3,
+    0.104,
+    2.87
+   ]
+  },
+  "portique_etage_4": {
+   "famille": "chantier",
+   "travees": 4,
+   "triangles": [
+    428,
+    60,
+    24
+   ],
+   "bas": [
+    0.2,
+    -0.104,
+    -0.12
+   ],
+   "haut": [
+    5.8,
+    0.103,
+    2.875
+   ]
+  },
+  "portique_etage_5": {
+   "famille": "chantier",
+   "travees": 5,
+   "triangles": [
+    428,
+    60,
+    24
+   ],
+   "bas": [
+    0.2,
+    -0.103,
+    -0.12
+   ],
+   "haut": [
+    7.3,
+    0.101,
+    2.874
+   ]
+  },
+  "portique_etage_6": {
+   "famille": "chantier",
+   "travees": 6,
+   "triangles": [
+    428,
+    60,
+    24
+   ],
+   "bas": [
+    0.2,
+    -0.104,
+    -0.12
+   ],
+   "haut": [
+    8.8,
+    0.103,
+    2.869
+   ]
+  },
+  "portique_rdc_3": {
+   "famille": "chantier",
+   "travees": 3,
+   "triangles": [
+    428,
+    60,
+    24
+   ],
+   "bas": [
+    0.2,
+    -0.104,
+    -0.12
+   ],
+   "haut": [
+    4.3,
+    0.103,
+    3.175
+   ]
+  },
+  "portique_rdc_4": {
+   "famille": "chantier",
+   "travees": 4,
+   "triangles": [
+    428,
+    60,
+    24
+   ],
+   "bas": [
+    0.2,
+    -0.104,
+    -0.12
+   ],
+   "haut": [
+    5.8,
+    0.104,
+    3.176
+   ]
+  },
+  "portique_rdc_5": {
+   "famille": "chantier",
+   "travees": 5,
+   "triangles": [
+    428,
+    60,
+    24
+   ],
+   "bas": [
+    0.2,
+    -0.104,
+    -0.12
+   ],
+   "haut": [
+    7.3,
+    0.103,
+    3.17
+   ]
+  },
+  "portique_rdc_6": {
+   "famille": "chantier",
+   "travees": 6,
+   "triangles": [
+    428,
+    60,
+    24
+   ],
+   "bas": [
+    0.2,
+    -0.104,
+    -0.12
+   ],
+   "haut": [
+    8.8,
+    0.104,
+    3.171
    ]
   },
   "pots": {
@@ -4261,6 +4812,82 @@
     0.468
    ]
   },
+  "solivage_3": {
+   "famille": "chantier",
+   "travees": 3,
+   "triangles": [
+    192,
+    32,
+    16
+   ],
+   "bas": [
+    0.265,
+    0.0,
+    0.002
+   ],
+   "haut": [
+    4.238,
+    1.5,
+    0.179
+   ]
+  },
+  "solivage_4": {
+   "famille": "chantier",
+   "travees": 4,
+   "triangles": [
+    192,
+    32,
+    16
+   ],
+   "bas": [
+    0.261,
+    0.0,
+    0.002
+   ],
+   "haut": [
+    5.739,
+    1.5,
+    0.178
+   ]
+  },
+  "solivage_5": {
+   "famille": "chantier",
+   "travees": 5,
+   "triangles": [
+    192,
+    32,
+    16
+   ],
+   "bas": [
+    0.256,
+    0.0,
+    0.003
+   ],
+   "haut": [
+    7.237,
+    1.5,
+    0.177
+   ]
+  },
+  "solivage_6": {
+   "famille": "chantier",
+   "travees": 6,
+   "triangles": [
+    192,
+    32,
+    16
+   ],
+   "bas": [
+    0.263,
+    0.0,
+    0.001
+   ],
+   "haut": [
+    8.738,
+    1.5,
+    0.178
+   ]
+  },
   "solives": {
    "famille": "facades",
    "travees": 1,
@@ -4328,7 +4955,7 @@
    ],
    "bas": [
     0.0,
-    -0.65,
+    -1.63,
     -7.0
    ],
    "haut": [
@@ -4347,13 +4974,51 @@
    ],
    "bas": [
     -0.001,
-    -0.65,
+    -1.63,
     -7.0
    ],
    "haut": [
     1.506,
     0.37,
     0.032
+   ]
+  },
+  "soutenement_angle": {
+   "famille": "terrasses",
+   "travees": 0,
+   "triangles": [
+    290,
+    150,
+    22
+   ],
+   "bas": [
+    -1.67,
+    -1.67,
+    -7.0
+   ],
+   "haut": [
+    0.572,
+    0.459,
+    0.055
+   ]
+  },
+  "soutenement_coin": {
+   "famille": "terrasses",
+   "travees": 1,
+   "triangles": [
+    683,
+    23,
+    13
+   ],
+   "bas": [
+    0.0,
+    -1.63,
+    -7.0
+   ],
+   "haut": [
+    3.11,
+    0.368,
+    0.025
    ]
   },
   "toit_ardoise_3_avant": {

@@ -1,0 +1,171 @@
+{
+ "bois_coupe_kg": 20744.212278,
+ "bois_sur_pied_kg": 34238811.343277,
+ "cell_id": 10433,
+ "chantiers": [
+  {
+   "arret": null,
+   "bois_kg": 23969.0,
+   "bois_livre_kg": 7190.5,
+   "bois_sur_place_kg": 2455.292683,
+   "bras": 12,
+   "etages": 2,
+   "etape": "charpente",
+   "etape_dite": "Charpente",
+   "etapes": [
+    {
+     "dite": "Fondations",
+     "etape": "fondations",
+     "monte": 1.0,
+     "part": 1.0
+    },
+    {
+     "dite": "Charpente",
+     "etape": "charpente",
+     "monte": 0.329268,
+     "part": 0.37037
+    },
+    {
+     "dite": "Échafaudage",
+     "etape": "echafaudage",
+     "monte": 0.0,
+     "part": 0.0
+    },
+    {
+     "dite": "Murs",
+     "etape": "murs",
+     "monte": 0.0,
+     "part": 0.0
+    },
+    {
+     "dite": "Toit",
+     "etape": "toit",
+     "monte": 0.0,
+     "part": 0.0
+    }
+   ],
+   "grain_restant_kg": 777.0,
+   "identifiant": 1,
+   "journees": 367,
+   "journees_faites": 108,
+   "jours_restants": 22,
+   "lot": 546,
+   "maison": "grande-12",
+   "ouvrage": "maison",
+   "part": 0.37037,
+   "pierre_kg": 30752.0,
+   "pierre_livre_kg": 18451.0,
+   "pierre_sur_place_kg": 0.0,
+   "travail": "pose",
+   "usage": "echoppe",
+   "vers": 2
+  },
+  {
+   "arret": null,
+   "bois_kg": 51831.0,
+   "bois_livre_kg": 0.0,
+   "bois_sur_place_kg": 0.0,
+   "bras": 120,
+   "etages": null,
+   "etape": "fondations",
+   "etape_dite": "Fondations",
+   "etapes": [
+    {
+     "dite": "Fondations",
+     "etape": "fondations",
+     "monte": 0.341126,
+     "part": 0.376307
+    },
+    {
+     "dite": "Charpente",
+     "etape": "charpente",
+     "monte": 0.0,
+     "part": 0.0
+    },
+    {
+     "dite": "Échafaudage",
+     "etape": "echafaudage",
+     "monte": 0.0,
+     "part": 0.0
+    },
+    {
+     "dite": "Murs",
+     "etape": "murs",
+     "monte": 0.0,
+     "part": 0.0
+    },
+    {
+     "dite": "Toit",
+     "etape": "toit",
+     "monte": 0.0,
+     "part": 0.0
+    }
+   ],
+   "grain_restant_kg": 45864.0,
+   "identifiant": 2,
+   "journees": 16368,
+   "journees_faites": 1080,
+   "jours_restants": 128,
+   "lot": null,
+   "maison": "grande-12",
+   "ouvrage": "forteresse",
+   "part": 0.376307,
+   "pierre_kg": 6342876.0,
+   "pierre_livre_kg": 507430.0,
+   "pierre_sur_place_kg": 74686.666667,
+   "travail": "pose",
+   "usage": null,
+   "vers": 2
+  }
+ ],
+ "coupe_m2": 1037.210614,
+ "date": {
+  "annee": 1400,
+  "jour_de_l_annee": 23
+ },
+ "effets": [
+  {
+   "grandeur": "commerce",
+   "grandeur_dite": "Commerce",
+   "nom": "Échoppes neuves",
+   "source": "echoppe",
+   "valeur": 0.002746
+  }
+ ],
+ "enceinte": 1,
+ "forteresse": 1,
+ "foyers": 2185,
+ "grenier_kg": 995998.0,
+ "habitants": 10925,
+ "maison_du_joueur": "grande-12",
+ "maisons": [
+  {
+   "etages": 1,
+   "foyers": 6,
+   "lot": 546,
+   "niveau": 1,
+   "usage": "echoppe"
+  }
+ ],
+ "maitre": "grande-12",
+ "niveaux": [
+  "Maison de bois et de chaume",
+  "Maison à colombages",
+  "Maison de pierre et d'ardoise"
+ ],
+ "nom": "Chambéry",
+ "pierre_en_place_kg": 379465074.0,
+ "promis": [
+  {
+   "lot": 552,
+   "ouvrage": "maison"
+  }
+ ],
+ "promis_kg": 22782.0,
+ "tick": 22,
+ "usages": {
+  "echoppe": "Échoppe",
+  "etable": "Étable",
+  "logis": "Logis"
+ }
+}

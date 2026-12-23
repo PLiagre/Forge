@@ -6,10 +6,11 @@ import sim.constants as _constantes
 from sim.capitales import cle_du_registre, maisons_de_l_ia
 from sim.chantiers import salaire_journee_kg
 from sim.intentions import (
-    BatirDansUneProvince, IntentionRefusee, LeverArmee, RepondreEvenement, TYPE_ASSIEGER,
+    BatirDansUneProvince, IntentionRefusee, LeverArmee, RepondreEvenement, TYPE_AGRANDIR_LA_VILLE,
+    TYPE_AMELIORER_UNE_MAISON, TYPE_ASSIEGER, TYPE_BATIR_SUR_UN_LOT,
     TYPE_BATIR_DANS_UNE_PROVINCE, TYPE_DECLARER_GUERRE, TYPE_DEPENSER_JAUGE, TYPE_FIXER_PART, TYPE_LEVER_ARMEE,
     TYPE_MARCHER, TYPE_OUVRIR_GRENIER, TYPE_RENVOYER_ARMEE, TYPE_REPONDRE_EVENEMENT,
-    _lieux_de_la_maison, grain_libre, maison_choisie, recevoir_intention,
+    _lieux_de_la_maison, chantiers_deposes, grain_libre, maison_choisie, recevoir_intention,
 )
 
 # Les trois réponses que l'IA sait lire, par leur identifiant dans `data/evenements.toml`.
@@ -67,6 +68,12 @@ def _reserve_voulue(monde, lieux):
         maitre = monde.cells[bourgs[0]].lieux[0].maitre
         salaires += sum(journees * salaire_journee_kg(monde, cid)
                         for cid, journees in batiments.journees_restantes(monde, maitre).items())
+    # De même les chantiers de ses villes dessinées.
+    if getattr(monde, 'cites', None) and bourgs:
+        from sim import cite
+        maitre = monde.cells[bourgs[0]].lieux[0].maitre
+        salaires += sum(journees * salaire_journee_kg(monde, cid)
+                        for cid, journees in cite.journees_restantes(monde, maitre).items())
     nourriture = _constantes.MARCHANDISE_NOURRITURE
     reserve_gens = (
         _constantes.consommation_kg_par_habitant_par_tick(nourriture)
@@ -394,6 +401,48 @@ def _proposition_de_batiment(monde, maison, cle, types, guerre_=None):
     return None
 
 
+def _proposition_de_cite(monde, maison, cle):
+    """Un chantier dans la ville dessinée de sa capitale : la forteresse, l'enceinte, une maison neuve, une maison améliorée.
+
+    Un à la fois, et payé au-delà de la réserve voulue ; un grand ouvrage l'est `marge_d_un_ouvrage` fois. Une
+    maison neuve se bâtit sur le premier lot nu du site, à l'usage qu'il dit, quand plus de gens arrivent
+    qu'il n'en part ; sinon la plus pauvre maison de la ville s'améliore.
+    """
+    from sim import cite
+    ville = None if maison.cell_id is None else cite.lire_cite(monde, maison.cell_id)
+    deposes = chantiers_deposes(monde)
+    if ville is None or any(c.maison == cle for c in ville.cite.chantiers) or any(m == cle for *_x, m, _kg in deposes):
+        return None
+    grenier = monde.greniers[cle].get(_constantes.MARCHANDISE_NOURRITURE, 0)
+    reserve = _reserve_voulue(monde, _lieux_de_la_maison(monde, cle))['reserve_voulue_kg']
+    if not grenier > reserve:
+        return None
+    regles, cell_id = cite.charger_regles(), maison.cell_id
+    base = {'maison': cle, 'cell': cell_id}
+    voeux = [(ouvrage, None, None, regles.ia['marge_d_un_ouvrage'], f'{ouvrage}_quand_le_grenier_deborde',
+              {'type': TYPE_AGRANDIR_LA_VILLE, **base, 'ouvrage': ouvrage}) for ouvrage in cite.OUVRAGES]
+    partis, arrives = _partis_et_arrives_30j(monde, cell_id)
+    nu = next((lot for lot in ville.lots if lot not in ville.maisons), None)
+    if nu is not None and arrives > partis:
+        usage = ville.lots[nu].usage
+        voeux.append((cite.MAISON, nu, usage, 1, 'maison_neuve_quand_les_gens_arrivent',
+                      {'type': TYPE_BATIR_SUR_UN_LOT, **base, 'lot': nu, 'usage': usage}))
+    pauvre = min((m for m in ville.maisons.values() if m.niveau < len(regles.niveaux)),
+                 key=lambda m: (m.niveau, m.lot), default=None)
+    if pauvre is not None:
+        voeux.append((cite.MAISON, pauvre.lot, None, 1, 'la_plus_pauvre_maison_s_ameliore',
+                      {'type': TYPE_AMELIORER_UNE_MAISON, **base, 'lot': pauvre.lot}))
+    for ouvrage, lot, usage, marge, regle, intention in voeux:
+        refus, projet = cite.juger(monde, cle, cell_id, ouvrage, lot, usage, usage is not None, deposes)
+        cout = 0 if projet is None else projet.journees * salaire_journee_kg(monde, cell_id)
+        if refus is not None or not grenier > reserve + marge * cout:
+            continue
+        return _proposition(maison, intention, {
+            'regle': regle, 'partis_30j': partis, 'arrives_30j': arrives, 'grenier_nourriture_kg': grenier,
+            'reserve_voulue_kg': reserve, 'cout_kg': cout})
+    return None
+
+
 def _proposition(maison, intention, raison):
     return {'maison': {'sorte': maison.sorte, 'id': maison.id}, 'intention': intention, 'raison': raison}
 
@@ -560,8 +609,13 @@ def decider_intentions(monde, releve, maisons=None):
                 monde, maison, cle, types, guerre_)
             if batiment is not None:
                 propositions.append(batiment)
+            # Sa ville, si elle est dessinée, quand la province ne lui coûte rien ce jour.
+            cite = None if route is not None or secours is not None or batiment is not None else _proposition_de_cite(
+                monde, maison, cle)
+            if cite is not None:
+                propositions.append(cite)
             # La guerre, par les gestes du joueur, un jour où le grenier ne paie rien d'autre.
-            if route is None and secours is None and reponse is None and batiment is None:
+            if route is None and secours is None and reponse is None and batiment is None and cite is None:
                 propositions.extend(_propositions_de_guerre(monde, maison, cle, *guerre_))
         # Les armées en campagne, chaque jour.
         if isinstance(cle, str) and getattr(monde, 'armees', None) and any(a.maison == cle for a in monde.armees):

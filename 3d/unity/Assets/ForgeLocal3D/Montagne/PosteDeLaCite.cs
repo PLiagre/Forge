@@ -11,18 +11,20 @@ using UnityEngine.UI;
 
 namespace Forge.Montagne
 {
-    // Ce que le joueur a en main dans la cité : le feuillet du bourg, les commandes de la ville et leur ligne d'aide. Chaque bouton
-    // porte sa touche. B entre en mode construction ; C revient à la carte ; Espace suspend le temps ou le reprend. Tant que la
-    // cité ne s'est pas dressée, un voile dit où l'on va.
+    // Ce que le joueur a en main dans la cité : le feuillet du bourg, celui des travaux, les commandes de la ville et leur ligne
+    // d'aide. Chaque bouton porte sa touche. Un clic choisit une maison, le château ou les murs, et une parcelle libre en mode
+    // construction ; B entre dans ce mode ; C revient à la carte ; Espace suspend le temps ou le reprend. Tant que la cité ne s'est pas
+    // dressée, un voile dit où l'on va.
     [RequireComponent(typeof(CiteDeMontagne))]
     public sealed class PosteDeLaCite : MonoBehaviour
     {
-        public const string AIDE = "ZQSD ou les flèches : se déplacer. Molette : approcher. Clic droit tenu : tourner.";
+        public const string AIDE = "ZQSD ou les flèches : se déplacer. Molette : approcher. Clic droit tenu : tourner. Clic : choisir une maison, le château ou les murs.";
         const float LARGEUR = 1180, HAUTEUR = 214, MARGE = 24, BOUTON = 264;
 
         public Canvas Toile { get; private set; }
         public Text Ligne { get; private set; }
         public PlanDeConstruction Plan { get; private set; }
+        public FeuilletDesTravaux Travaux { get; private set; } // nul tant que la cité ne s'est pas dressée
         public bool Construit => Plan != null && Plan.Montre;
         public bool Voilee => voile != null; // la cité se dresse encore, ou son voile se lève
         CiteDeMontagne cite; VilleDeMontagne ville; CameraDeLaCite camera; CommandesDeVille commandes; Image voile; Text annonce; Button construire, marcher;
@@ -31,8 +33,7 @@ namespace Forge.Montagne
         void Start()
         {
             cite = GetComponent<CiteDeMontagne>(); ville = GetComponent<VilleDeMontagne>(); camera = ville.vue.GetComponent<CameraDeLaCite>(); commandes = new CommandesDeVille(cite.port);
-            var panneau = new GameObject("Lieu").AddComponent<PanneauLieu>(); panneau.transform.SetParent(transform, false); panneau.camera = ville.vue; panneau.port = cite.port; panneau.Ouvrir(cite.cellule);
-            var cabinet = gameObject.AddComponent<CabinetDeVille>(); cabinet.Initialiser(ville.vue, panneau, null); Toile = cabinet.Toile; Toile.gameObject.AddComponent<GraphicRaycaster>();
+            var cabinet = gameObject.AddComponent<CabinetDeVille>(); cabinet.Initialiser(ville.vue, null, null, DireLeBourg); Toile = cabinet.Toile; Toile.gameObject.AddComponent<GraphicRaycaster>();
             Toile.renderMode = RenderMode.ScreenSpaceOverlay; // sur l'écran : l'anticrénelage temporel de la ville brouillerait les lettres
             if (FindFirstObjectByType<EventSystem>() == null) new GameObject("Événements de la cité", typeof(EventSystem), typeof(InputSystemUIInputModule));
             var barre = SocleInterface.Panneau(Toile.transform, "Les commandes de la cité", 0, 0, LARGEUR, HAUTEUR); barre.anchorMin = barre.anchorMax = barre.pivot = new Vector2(0.5f, 0); barre.anchoredPosition = new Vector2(0, MARGE);
@@ -58,9 +59,36 @@ namespace Forge.Montagne
 
         public void Construire()
         {
-            if (!cite.Batie) return;
-            if (Plan == null) { Plan = new GameObject("Plan de construction").AddComponent<PlanDeConstruction>(); Plan.transform.SetParent(transform, false); Plan.Preparer(ville.reglages, cite.Site, cite.Sol); Plan.Refaire(cite.Libre); }
+            if (Travaux == null) return;
+            if (!trace) { Plan.Refaire(cite.Libre); trace = true; }
             Plan.Montrer(!Plan.Montre);
+        }
+        bool trace; // le plan dit la ville telle qu'elle est ; il ne se refait que s'il a servi
+
+        // La cité est dressée : son plan et son feuillet des travaux la suivent.
+        void Ouvrir()
+        {
+            Plan = new GameObject("Plan de construction").AddComponent<PlanDeConstruction>(); Plan.transform.SetParent(transform, false); Plan.Preparer(ville.reglages, cite.Site, cite.Sol);
+            Travaux = gameObject.AddComponent<FeuilletDesTravaux>(); Travaux.Preparer(cite, this); if (voile != null) voile.transform.SetAsLastSibling();
+            cite.Change += () => { if (trace) Plan.Refaire(cite.Libre); };
+        }
+
+        CiteLue ditDe; string bourg;
+        string DireLeBourg() { if (cite == null || cite.Etat == null || cite.Site == null) return null; if (!ReferenceEquals(cite.Etat, ditDe)) { ditDe = cite.Etat; bourg = FeuilletDesTravaux.DireLeBourg(ditDe, cite.Site); } return bourg; }
+
+        // Un clic de la souris dans la ville : ce qu'il montre devient ce qu'on veut bâtir ou agrandir. Hors du mode construction, une
+        // parcelle libre ne se voit pas : elle ne se choisit pas non plus.
+        public void Cliquer(Vector2 ecran)
+        {
+            if (Travaux == null || camera.Marche) return; bool sol = camera.SousLaSouris(ecran, out var p); var cible = cite.Viser(ville.vue.ScreenPointToRay(ecran), sol ? p : (Vector3?)null);
+            if (cible is (ClientCite.MAISON, int lot) && !Construit && cite.Libre(cite.Site.Lots[lot])) cible = null; Travaux.Viser(cible);
+        }
+
+        // Tourne la vue vers ces traits et recule assez pour les voir tous.
+        public void Cadrer(List<Vector2[]> traits)
+        {
+            Vector2 bas = traits[0][0], haut = bas; foreach (var trait in traits) foreach (var p in trait) { bas = Vector2.Min(bas, p); haut = Vector2.Max(haut, p); }
+            Vector2 m = (bas + haut) / 2; camera.Aller(new Vector3(m.x, 0, m.y), camera.Cap, 38, (haut - bas).magnitude * 1.05f + 40);
         }
 
         void Revenir() { retour = true; commandes.Retour(); }
@@ -72,15 +100,17 @@ namespace Forge.Montagne
                 if (cite.Absence != null) annonce.text = "La cité ne peut pas s'ouvrir.\n" + TexteDuMonde.Absence(cite.Absence);
                 else if (cite.Batie) { var c = voile.color; c.a -= Time.unscaledDeltaTime / 0.8f; voile.color = c; annonce.color = new Color(annonce.color.r, annonce.color.g, annonce.color.b, Mathf.Clamp01(c.a * 2 - 1)); if (c.a <= 0) { Destroy(voile.gameObject); voile = null; } }
             }
+            if (Travaux == null && cite.Batie) Ouvrir();
             // Un retour demandé pendant une pause en vol repart dès qu'elle est finie.
             if (retour && commandes.RetourDemande) commandes.Retour();
             Marquer(construire, Construit); Marquer(marcher, camera != null && camera.Marche);
-            string ligne = !cite.Batie ? "" : Construit ? DireLeSol() : camera != null && camera.Marche ? "ZQSD : marcher. Maj : presser le pas. Clic droit tenu : regarder. Tab : remonter." : AIDE; if (Ligne.text != ligne) Ligne.text = ligne;
+            string ligne = !cite.Batie ? "" : cite.Absence != null ? "La ville ne suit plus le monde. " + TexteDuMonde.Absence(cite.Absence) : Construit ? DireLeSol() : camera != null && camera.Marche ? "ZQSD : marcher. Maj : presser le pas. Clic droit tenu : regarder. Tab : remonter." : AIDE; if (Ligne.text != ligne) Ligne.text = ligne;
+            var souris = Mouse.current; if (souris != null && souris.leftButton.wasPressedThisFrame && !(camera != null && camera.automatique) && !(EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())) Cliquer(souris.position.ReadValue());
             var k = Keyboard.current; if (k == null || camera != null && camera.automatique) return;
             if (k.bKey.wasPressedThisFrame) Construire();
             if (k.cKey.wasPressedThisFrame) Revenir();
             if (k.spaceKey.wasPressedThisFrame) commandes.Basculer();
-            if (k.escapeKey.wasPressedThisFrame && Construit) Plan.Montrer(false);
+            if (k.escapeKey.wasPressedThisFrame && Travaux != null) { if (Travaux.Cible != null) Travaux.Viser(null); else if (Construit) Plan.Montrer(false); }
         }
 
         // Le compte du sol est celui du monde ; seules ses unités changent.

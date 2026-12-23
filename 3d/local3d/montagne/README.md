@@ -26,7 +26,7 @@ que le jeu lit :
 `kit.py` décrit les pièces d'une maison, `communs.py` ce qui la complète et les
 bâtiments communs, `forteresse.py` l'enceinte, les tours, la chapelle, le pont et
 les terrasses, `details.py` les étals, les outils, le linge, les torches et les
-étendards ; `geometrie.py` porte les gestes de base (une poutre, une pierre, un pan
+étendards, `chantier.py` l'échafaudage, les fermes, les tas et la grue ; `geometrie.py` porte les gestes de base (une poutre, une pierre, un pan
 de mur). `couleurs.py` peint la planche des étoffes, des denrées et des enseignes.
 
 Une pièce se dessine face à la rue : x va vers la droite, y vers l'intérieur, z vers
@@ -70,6 +70,35 @@ usage le veut : du bois près d'une porte, des sacs au grenier et au moulin, des
 sur la place, une meule dans la cour d'une étable, des torches aux portes de la ville.
 Il refuse une parcelle libre, le milieu d'une rue, une maison ou un autre objet ; ses
 règles sont tenues par `CiteDeMontagneTests`.
+
+## Bâtir
+
+Le joueur choisit à la souris une parcelle libre, une maison, le château ou les murs ; le
+feuillet des travaux (`Montagne/FeuilletDesTravaux.cs`) lit au service le devis et le refus, et
+dépose l'ordre. La ville relit `/cite` et rejoint ce que le monde en dit
+(`Montagne/ChantiersDeLaCite.cs`). Unity ne décide d'aucun coût, d'aucune durée, d'aucune étape :
+tout est dans [`jeu/data/cite.toml`](../../../jeu/data/cite.toml).
+
+| étape servie | ce qu'on voit |
+|---|---|
+| fondations | des piquets et leur corde, la boue, les pierres livrées, le socle qui affleure |
+| charpente | la vieille maison est à terre ; les poteaux, les pans de bois nus, les fermes |
+| échafaudage | les perches et les planchers, devant la façade et côté cour |
+| murs | le remplage des pans de bois, la pierre, les planches |
+| toit | le chaume, les bardeaux ou l'ardoise, du bas vers le faîte |
+
+Une maison en chantier est la maison finie, démontée en quatre maillages
+(`CompositionDeMaison.Demonter`) que le shader découvre jusqu'à la hauteur servie. Un étage de
+pierre se monte autour d'un portique de bois : aucune ferme ne flotte en attendant ses murs. Un
+ouvrage du château ou des murs monte plein, dans l'échafaudage qui l'entoure, avec sa grue.
+Les tas disent les kilos sur place ; le bois manque à la lisière d'où il vient.
+
+Le chemin du joueur se rejoue à la souris, contre le vrai service. Trois sauts le finissent :
+le monde avance sans que la ville le relise, et elle doit le rejoindre d'un coup.
+
+```powershell
+py -m atelier unity capture --scenario chambery-batir --sortie C:\temp\batir
+```
 
 ## Les saisons
 

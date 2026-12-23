@@ -5,6 +5,7 @@ ne le lit pas. Une cellule sans site garde la ville abstraite de `ville1400`. Le
 pourrait se bâtir et dans quel ordre ; les foyers servis par le monde disent ce qui l'est.
 """
 
+import bisect
 import functools
 import itertools
 import json
@@ -18,6 +19,7 @@ _DOSSIER = pathlib.Path(__file__).parent.parent / "data" / "sites"
 _PARTIES = ("village", "enceinte", "forteresse")
 _DECIMETRES = 10
 _MILIEU = 0.5
+_DENSITE_PLEINE = 9  # le chiffre d'une case toute couverte d'arbres
 # Ce que dit une case du terrain : une pente qu'on ne bâtit pas, un sol à bâtir, l'eau et ses berges.
 PENTE, SOL, EAU = "012"
 
@@ -33,7 +35,7 @@ class Site:
         self.document = document
         self.nom = nom
         self._bases = {}
-        for cle in ("cell_id", "seuils", "pente_max", "relief", "eau", "place", "rues", "enceintes", "lots"):
+        for cle in ("cell_id", "seuils", "pente_max", "relief", "couvert", "carriere", "eau", "place", "rues", "enceintes", "forteresse", "lots"):
             if cle not in document:
                 raise SiteInvalide(f"site {nom} : champ {cle} absent")
         for partie in _PARTIES:
@@ -128,6 +130,28 @@ class Site:
                 if self.terrain[j][i] == PENTE:
                     return f"pente trop raide, en ({x:.0f}, {y:.0f})"
         return None
+
+    # ---------- Les bois ----------
+
+    @functools.cached_property
+    def futaie(self):
+        """Les cases boisées, de la plus proche de la place à la plus lointaine : leur milieu, et les m² de futaie pleine qu'elles portent."""
+        bois, cases = self.document["couvert"], []
+        for j, ligne in enumerate(bois["lignes"]):
+            for i, densite in enumerate(ligne):
+                if int(densite) >= bois["bois_des"]:
+                    x, y = bois["coin"][0] + (i + _MILIEU) * bois["pas"], bois["coin"][1] + (j + _MILIEU) * bois["pas"]
+                    cases.append((x * x + y * y, x, y, int(densite) * bois["pas"] * bois["pas"] / _DENSITE_PLEINE))
+        return tuple((x, y, m2) for _loin, x, y, m2 in sorted(cases))
+
+    @functools.cached_property
+    def futaie_m2(self):
+        """Le cumul des m² de futaie pleine, dans le même ordre ; le dernier est tout le bois du site."""
+        return tuple(itertools.accumulate(m2 for _x, _y, m2 in self.futaie))
+
+    def lisiere(self, coupe_m2):
+        """La case qu'on coupe quand `coupe_m2` le sont déjà : la première encore debout, sinon la dernière."""
+        return self.futaie[min(bisect.bisect_right(self.futaie_m2, coupe_m2), len(self.futaie) - 1)][:-1]
 
     # ---------- La ville des foyers servis ----------
 
@@ -254,6 +278,11 @@ def _sites():
             raise SiteInvalide(f"site {site.nom} : la cellule {cell_id} a déjà le site {sites[cell_id].nom}")
         sites[cell_id] = site
     return sites
+
+
+def villes_dessinees():
+    """Les cellules qui ont une ville dessinée en entier, triées."""
+    return tuple(sorted(_sites()))
 
 
 def site_de(cell_id):

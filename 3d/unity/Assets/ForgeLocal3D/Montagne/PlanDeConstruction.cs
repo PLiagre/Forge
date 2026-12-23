@@ -11,19 +11,20 @@ namespace Forge.Montagne
     public sealed class PlanDeConstruction : MonoBehaviour
     {
         const int N = 1000;                              // une case tous les deux mètres
-        static readonly Color32 LIBRE = new Color32(236, 214, 120, 235), PRISE = new Color32(230, 226, 214, 90), CHOISIE = new Color32(255, 244, 196, 255);
+        static readonly Color32 LIBRE = new Color32(236, 214, 120, 235), PRISE = new Color32(230, 226, 214, 90), CHOISIE = new Color32(226, 92, 34, 255);
         static readonly int SOL = Shader.PropertyToID("_SolABatir"), FORCE = Shader.PropertyToID("_SolConstruire");
 
-        Texture2D image; Color32[] cases; Mesh traits; Material materiau; MeshRenderer rendu; SiteLu site; float force, voulue;
+        Texture2D image; Color32[] cases, fond; Mesh traits, choisi; Material materiau, vif; MeshRenderer rendu, cible; SiteLu site; float force, voulue;
         System.Func<float, float, float> sol;
         public bool Montre => voulue > 0;
-        public int LotChoisi { get; private set; } = -1;
 
         public void Preparer(ReglagesDeMontagne reglages, SiteLu site, System.Func<float, float, float> sol)
         {
             this.site = site; this.sol = sol; image = new Texture2D(N, N, TextureFormat.RGBA32, false, true) { name = "Sol à bâtir", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear }; cases = new Color32[N * N];
-            materiau = new Material(reglages.shaderTrait) { name = "Contours des parcelles" }; traits = new Mesh { name = "Contours des parcelles", indexFormat = IndexFormat.UInt32 };
+            materiau = new Material(reglages.shaderTrait) { name = "Contours des parcelles" }; materiau.SetFloat("_Large", 1); materiau.SetFloat("_Cache", 0.16f); traits = new Mesh { name = "Contours des parcelles", indexFormat = IndexFormat.UInt32 };
             gameObject.AddComponent<MeshFilter>().sharedMesh = traits; rendu = gameObject.AddComponent<MeshRenderer>(); rendu.sharedMaterial = materiau; rendu.shadowCastingMode = ShadowCastingMode.Off; rendu.enabled = false;
+            vif = new Material(materiau) { name = "Contour choisi" }; vif.SetFloat("_Force", 1); vif.SetFloat("_Large", 2); vif.SetFloat("_Cache", 0.5f); choisi = new Mesh { name = "Contour choisi" }; var go = new GameObject("Contour choisi"); go.transform.SetParent(transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = choisi; cible = go.AddComponent<MeshRenderer>(); cible.sharedMaterial = vif; cible.shadowCastingMode = ShadowCastingMode.Off; cible.enabled = false;
             Shader.SetGlobalTexture(SOL, image); Shader.SetGlobalFloat(FORCE, 0);
         }
 
@@ -31,12 +32,17 @@ namespace Forge.Montagne
         public void Refaire(System.Func<LotDuSite, bool> libre)
         {
             float pas = site.Pas * (site.Cote - 1) / N; int m = site.Terrain.Length;
-            for (int j = 0; j < N; j++)
-                for (int i = 0; i < N; i++)
-                {
-                    char t = site.Terrain[math.min(m - 1, (int)((j + 0.5f) * pas / site.PasDuTerrain))][math.min(m - 1, (int)((i + 0.5f) * pas / site.PasDuTerrain))];
-                    cases[j * N + i] = t == '1' ? new Color32(255, 0, 0, 0) : t == '0' ? new Color32(0, 255, 0, 0) : new Color32(0, 0, 0, 0);
-                }
+            if (fond == null)
+            {
+                fond = new Color32[N * N];
+                for (int j = 0; j < N; j++)
+                    for (int i = 0; i < N; i++)
+                    {
+                        char t = site.Terrain[math.min(m - 1, (int)((j + 0.5f) * pas / site.PasDuTerrain))][math.min(m - 1, (int)((i + 0.5f) * pas / site.PasDuTerrain))];
+                        fond[j * N + i] = t == '1' ? new Color32(255, 0, 0, 0) : t == '0' ? new Color32(0, 255, 0, 0) : new Color32(0, 0, 0, 0);
+                    }
+            }
+            System.Array.Copy(fond, cases, cases.Length);
             void Prendre(Vector2 p) { int i = (int)((p.x - site.Coin.x) / pas), j = (int)((p.y - site.Coin.y) / pas); if (i >= 0 && j >= 0 && i < N && j < N) cases[j * N + i] = new Color32(0, 0, 255, 0); }
             void Long(Vector2 a, Vector2 b, float demi)
             {
@@ -61,10 +67,11 @@ namespace Forge.Montagne
         }
 
         // Un trait est un ruban collé au sol ; le shader lui garde une épaisseur lisible à toute distance.
-        void Tracer(System.Func<LotDuSite, bool> libre)
+        sealed class Ruban
         {
-            var points = new List<Vector3>(); var cotes = new List<Vector4>(); var teintes = new List<Color32>(); var t = new List<int>();
-            void Trait(Vector2 a, Vector2 b, Color32 c)
+            readonly List<Vector3> points = new List<Vector3>(); readonly List<Vector4> cotes = new List<Vector4>(); readonly List<Color32> teintes = new List<Color32>(); readonly List<int> t = new List<int>(); readonly System.Func<float, float, float> sol;
+            public Ruban(System.Func<float, float, float> sol) { this.sol = sol; }
+            public void Trait(Vector2 a, Vector2 b, Color32 c)
             {
                 int n = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(a, b) / 3)); Vector2 d = (b - a).normalized, w = new Vector2(-d.y, d.x);
                 for (int i = 0; i <= n; i++)
@@ -74,31 +81,33 @@ namespace Forge.Montagne
                     if (i > 0) { int s = points.Count - 4; t.Add(s); t.Add(s + 1); t.Add(s + 2); t.Add(s + 1); t.Add(s + 3); t.Add(s + 2); }
                 }
             }
+            public void Finir(Mesh m) { m.Clear(); m.indexFormat = IndexFormat.UInt32; m.SetVertices(points); m.SetUVs(0, cotes); m.SetColors(teintes); m.SetTriangles(t, 0, true); }
+        }
+
+        void Tracer(System.Func<LotDuSite, bool> libre)
+        {
+            var r = new Ruban(sol);
             foreach (var l in site.Lots)
             {
                 if (!site.Parties.Contains(l.Quartier) && l.Quartier == "village") continue;
-                bool vide = libre(l); var c = l.Rang == LotChoisi ? CHOISIE : vide ? LIBRE : PRISE; Vector2 v = l.VersLeFond;
-                Vector2 a = l.A, b = l.B, d = l.B + v * l.Fond, e = l.A + v * l.Fond; Trait(a, b, c); Trait(b, d, c); Trait(d, e, c); Trait(e, a, c);
-                if (vide) Trait(l.A + v * l.Profondeur, l.B + v * l.Profondeur, new Color32(c.r, c.g, c.b, 120)); // jusqu'où viendrait la maison
+                bool vide = libre(l); var c = vide ? LIBRE : PRISE; Vector2 v = l.VersLeFond;
+                Vector2 a = l.A, b = l.B, d = l.B + v * l.Fond, e = l.A + v * l.Fond; r.Trait(a, b, c); r.Trait(b, d, c); r.Trait(d, e, c); r.Trait(e, a, c);
+                if (vide) r.Trait(l.A + v * l.Profondeur, l.B + v * l.Profondeur, new Color32(c.r, c.g, c.b, 120)); // jusqu'où viendrait la maison
             }
-            traits.Clear(); traits.SetVertices(points); traits.SetUVs(0, cotes); traits.SetColors(teintes); traits.SetTriangles(t, 0, true);
+            r.Finir(traits);
         }
 
         public void Montrer(bool oui) { voulue = oui ? 1 : 0; }
         public void MontrerTout() { voulue = force = 1; Poser(); }
-        public void Choisir(int lot, System.Func<LotDuSite, bool> libre) { if (lot == LotChoisi) return; LotChoisi = lot; Tracer(libre); }
-
-        // Le lot sous un point du sol, -1 s'il n'y en a pas.
-        public int LotIci(Vector3 p)
+        // Entoure ce que le joueur a choisi, en mode construction ou non ; nul, plus rien.
+        public void Choisir(List<Vector2[]> lignes)
         {
-            var q = new Vector2(p.x, p.z);
-            foreach (var l in site.Lots) { Vector2 r = q - l.A; float u = Vector2.Dot(r, l.Vers), v = Vector2.Dot(r, l.VersLeFond); if (u >= 0 && u <= l.Largeur && v >= 0 && v <= l.Fond) return l.Rang; }
-            return -1;
+            cible.enabled = lignes != null; if (lignes == null) return; var r = new Ruban(sol); foreach (var ligne in lignes) for (int i = 0; i + 1 < ligne.Length; i++) r.Trait(ligne[i], ligne[i + 1], CHOISIE); r.Finir(choisi);
         }
 
         void Update() { if (Mathf.Approximately(force, voulue)) return; force = Mathf.MoveTowards(force, voulue, Time.unscaledDeltaTime * 3.5f); Poser(); }
         void Poser() { Shader.SetGlobalFloat(FORCE, Mathf.SmoothStep(0, 1, force)); materiau.SetFloat("_Force", force); rendu.enabled = force > 0; }
 
-        void OnDestroy() { Shader.SetGlobalFloat(FORCE, 0); foreach (var o in new Object[] { image, traits, materiau }) if (o != null) Destroy(o); }
+        void OnDestroy() { Shader.SetGlobalFloat(FORCE, 0); foreach (var o in new Object[] { image, traits, materiau, choisi, vif }) if (o != null) Destroy(o); }
     }
 }

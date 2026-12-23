@@ -597,6 +597,7 @@ def fabriquer(image=None):
         "seuils": {"village": 700, "enceinte": 500, "forteresse": 350}, "pente_max": PENTE_MAX, "rayon_a_batir_m": 620,
         "relief": {"coin": [-DEMI, -DEMI], "pas": PAS, "cote": len(h), "bas_dm": bas, "lignes": [[int(l[0]) - bas, *(int(v) for v in np.diff(l))] for l in h]},
         "couvert": {"coin": [-DEMI, -DEMI], "pas": PAS_DU_COUVERT, "bois_des": 4, "lignes": boiser(terrain, traces, lots)},
+        "carriere": plan.CARRIERE,
         "eau": {"nom": "La Leysse", "largeur_m": plan.LARGEUR_EAU, "berge_m": 6, "axe": [arrondir(p) for p in terrain.eau]},
         "place": [arrondir(p) for p in plan.PLACE],
         "rues": [{"nom": r["nom"], "sorte": r["sorte"], "quartier": quartier(r), "largeur_m": r["largeur"], "vers": vers.get(r["nom"], []),

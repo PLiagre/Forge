@@ -112,8 +112,8 @@ FORTERESSE = {
         {"etape": 1, "jusqu_a": 1, "sorte": "courtine", "points": [(-230, -168), (-212, -172), (-204, -158), (-206, -114)]},
         {"etape": 2, "sorte": "courtine", "points": [(-204, -158), (-206, -104)]},
         {"etape": 1, "sorte": "pont", "x": -247, "y": FOSSE["y"], "cap": 270, "arches": 2},
-        {"etape": 2, "sorte": "courtine", "points": [(-206, -104), (-224, -74), (-258, -70), (-284, -96), (-294, -152), (-286, -204), (-258, -226)]},
-        {"etape": 2, "sorte": "courtine", "points": [(-236, -228), (-214, -210), (-204, -158)]},
+        {"etape": 2, "sorte": "courtine", "points": [(-206, -104), (-224, -74), (-258, -70), (-284, -96), (-294, -152), (-286, -204), (-258, -226), (-250.9, -227.3)]},
+        {"etape": 2, "sorte": "courtine", "points": [(-243.1, -227.3), (-236, -228), (-214, -210), (-204, -158)]},
         {"etape": 2, "jusqu_a": 3, "sorte": "porte", "x": -247, "y": -226.5, "cap": 0, "niveaux": 3, "flanquee": False},
         *_tours(3, 4, (-206, -104, 70), (-224, -74, 30), (-258, -70, 340), (-284, -96, 300), (-286, -204, 240), (-214, -210, 120)),
         {"etape": 3, "sorte": "chapelle", "x": -270, "y": -182, "cap": 186, "travees": 3},
@@ -125,6 +125,10 @@ FORTERESSE = {
         {"etape": 5, "sorte": "porte", "x": -247, "y": -262, "cap": 0, "niveaux": 3, "flanquee": True},
     ],
 }
+
+# La carrière : une entaille au niveau de la route, taillée dans le coteau. Son front regarde le nord ; `pierre_kg`, ce que le
+# coteau derrière elle peut encore donner.
+CARRIERE = {"nom": "Carrière de Granier", "x": 80, "y": -468, "cap": 0, "largeur_m": 44, "profondeur_m": 42, "z": 300.5, "pierre_kg": 380000000}
 
 # Les quartiers de labour : ce qu'ils portent, leur contour. Le sens des sillons est celui de leur premier côté.
 CHAMPS = [

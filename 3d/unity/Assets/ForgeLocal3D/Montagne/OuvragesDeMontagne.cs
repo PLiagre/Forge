@@ -82,6 +82,39 @@ namespace Forge.Montagne
             return ou.y + etages * N + (toit ? 2.1f + 2.3f * (grosse ? RAYON_DE_GROSSE_TOUR : RAYON_DE_TOUR) : 2.2f);
         }
 
+        public const float LEVEE = 1.9f; // d'un plancher d'échafaudage au suivant, comme `chantier.py`
+
+        // Un rang d'échafaudage devant un mur : `o` en est le pied gauche vu du dehors, `angle` celui d'une façade de ce côté. `haut` : la
+        // hauteur du mur à cette distance de `o` ; `sol` : celle du terrain sous un point. Les planchers se comptent depuis le haut, et
+        // les perches descendent dans la terre. `gene` : rien ne se dresse là.
+        public static void Echafauder(Composeur p, float3 o, float angle, float longueur, Func<float, float> haut, Func<float3, float> sol, Func<float3, bool> gene = null, bool ferme = true)
+        {
+            int n = math.max(1, (int)math.round(longueur / T)); float s = longueur / (n * T); float3 le = new float3(math.cos(angle), 0, -math.sin(angle)), dehors = new float3(-math.sin(angle), 0, -math.cos(angle)); int avant = 0; float faite = 0;
+            void Fermer(float3 ou) { if (ferme) for (int e = 0; e < avant; e++) p.Poser("echafaudage_bout", new float3(ou.x, faite - (avant - e) * LEVEE, ou.z), angle, null, new float2(e, 0)); }
+            for (int k = 0; k < n; k++)
+            {
+                float3 a = o + le * (k * T * s), b = o + le * ((k + 1) * T * s); float ici = haut((k + 0.5f) * T * s); int levees = gene != null && gene((a + b) / 2 + dehors * 0.7f) ? 0 : math.max(1, (int)math.ceil((ici - math.min(sol(a + dehors), sol(b + dehors)) - 0.3f) / LEVEE));
+                if (levees < avant || faite != ici) Fermer(a);
+                for (int e = 0; e < levees; e++) p.Poser("echafaudage_" + ((k + e) & 1), new float3(a.x, ici - (levees - e) * LEVEE, a.z), angle, new float3(s, 1, 1), new float2(k * 0.7f, e * 1.3f));
+                avant = levees; faite = ici;
+            }
+            Fermer(o + le * longueur);
+        }
+
+        // L'échafaudage d'un ouvrage, sur ses quatre côtés, ou en couronne s'il est rond.
+        public static void EchafauderAutour(Composeur p, float4 emprise, bool rond, float haut, Func<float3, float> sol, Func<float3, bool> gene)
+        {
+            if (!rond)
+            {
+                float w = emprise.z - emprise.x, d = emprise.w - emprise.y;
+                for (int f = 0; f < 4; f++)
+                    Echafauder(p, f == 0 ? new float3(emprise.x, 0, emprise.y) : f == 1 ? new float3(emprise.z, 0, emprise.y) : f == 2 ? new float3(emprise.z, 0, emprise.w) : new float3(emprise.x, 0, emprise.w), f == 0 ? 0 : f == 1 ? -math.PI / 2 : f == 2 ? math.PI : math.PI / 2, f % 2 == 0 ? w : d, _ => haut, sol, gene);
+                return;
+            }
+            const float AVANCE = 1.15f; float r = (emprise.z - emprise.x) / 2 + 0.12f; int n = (int)math.ceil(2 * math.PI * (r + AVANCE) / (T * 1.12f)); float cote = 2 * (r + AVANCE) * math.tan(math.PI / n);
+            for (int k = 0; k < n; k++) { float a = k * 2 * math.PI / n; math.sincos(a, out float s, out float c); Echafauder(p, new float3(-cote / 2 * c - r * s, 0, cote / 2 * s - r * c), a, cote, _ => haut, sol, gene, false); }
+        }
+
         public enum Cote { Avant, Droite, Fond, Gauche }
 
         // Les quatre murs d'un corps droit de nx × nz travées et `etages` niveaux ; `percer` choisit la pièce d'une travée, vide
@@ -213,11 +246,17 @@ namespace Forge.Montagne
             return p.Finir(new float4(0, -2.4f, arches * ARCHE, 2.4f), 0, 1.1f);
         }
 
-        // Un mur de terrasse de `travees` ; `haut(k)` est la terrasse qu'il tient à la travée k.
-        public static MaisonComposee Soutenement(KitCharge kit, int travees, uint graine, Func<int, float> haut)
+        // Un mur de terrasse de `travees` ; `haut(k)` est la terrasse qu'il tient à la travée k. `debut`, `fin` : un autre mur le
+        // rejoint d'équerre à ce bout. `dallee` : un chemin dallé court derrière lui, là où la terre ne va pas jusqu'au mur.
+        public static MaisonComposee Soutenement(KitCharge kit, int travees, uint graine, Func<int, float> haut, bool debut = false, bool fin = false, bool dallee = false)
         {
             var p = new Composeur(kit, graine, 2);
-            for (int k = 0; k < travees; k++) p.Poser("soutenement_" + (k & 1), new float3(k * T, haut(k), 0));
+            for (int k = 0; k < travees; k++)
+            {
+                if (debut && k == 0) p.Poser("soutenement_coin", new float3(T, haut(k), 0), 0, new float3(-1, 1, 1));
+                else p.Poser(fin && k == travees - 1 ? "soutenement_coin" : "soutenement_" + (k & 1), new float3(k * T, haut(k), 0));
+                if (dallee) p.Poser("dalle_" + (k & 1), new float3(k * T, haut(k) - 0.06f, 0.3f), 0, new float3(1, 1, 1.5f));
+            }
             return p.Finir(new float4(0, -0.6f, travees * T, 0.4f), 0, 0.1f);
         }
 
@@ -237,7 +276,7 @@ namespace Forge.Montagne
         {
             var m = Seul(kit, "four", graine, new float4(-1.6f, -0.8f, 1.6f, 2.7f), 3.8f); m.conduits.Add(new float3(0, 3.9f, 1.2f)); return m;
         }
-        static MaisonComposee Seul(KitCharge kit, string piece, uint graine, float4 emprise, float haut)
+        public static MaisonComposee Seul(KitCharge kit, string piece, uint graine, float4 emprise, float haut)
         {
             var p = new Composeur(kit, graine, 1); p.Poser(piece, float3.zero); return p.Finir(emprise, haut * 0.6f, haut);
         }

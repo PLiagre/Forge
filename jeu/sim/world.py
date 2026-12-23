@@ -196,6 +196,7 @@ class World:
         niveaux_de_province : cell_id → niveau de la province améliorée (entier ≥ 1,
                      `sim.jauges`) ; ne garde que les cellules améliorées, appartient à
                      la cellule et non à sa maison ; dans to_dict s'il n'est pas vide.
+        cites      : cell_id → ce qui a changé dans sa ville dessinée depuis 1400 (sim.cite).
         batiments_de_province : chantiers et bâtiments de province
                      (`sim.batiments.BatimentDeProvince`), par identifiant ; dans
                      to_dict s'il y en a un.
@@ -261,6 +262,7 @@ class World:
         self.jauges = {}
         self.niveaux_de_province = {}
         self.batiments_de_province = []
+        self.cites = {}
         self.evenements = {}
         self.guerres = []
         self.treves = []
@@ -492,6 +494,8 @@ class World:
             document["niveaux_de_province"] = dict(sorted(self.niveaux_de_province.items()))
         if self.batiments_de_province:
             document["batiments_de_province"] = [b.en_document() for b in self.batiments_de_province]
+        if self.cites:
+            document["cites"] = {str(cid): cite.en_document() for cid, cite in sorted(self.cites.items())}
         if self.evenements:
             document["evenements"] = {maison: copy.deepcopy(evenement)
                                       for maison, evenement in sorted(self.evenements.items())}

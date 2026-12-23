@@ -32,6 +32,8 @@ part. À chaque tick, dans cet ordre :
    prête prennent leurs bras et comptent les journées fournies.
    **Ateliers** (`_affecter_artisans`) — les scieries et fours achevés prennent les paysans restants.
    **Bâtiments de province** (`batiments.avancer`) — leurs chantiers prennent bras et grain.
+   **Cité** (`cite.avancer`) — les chantiers des villes dessinées abattent leur bois, tirent leur
+   pierre et montent, lot par lot (« La cité »).
    **Guerre** (`guerre.avancer`) — la place assiégée et affamée tombe, les armées
    marchent, mangent et meurent de faim (« La guerre »).
    **Reprise des écritures extérieures** (`repartir_sur_les_lieux`) — avant le
@@ -4045,8 +4047,12 @@ communs, les murs, la cour du château, les champs et les bois.
 du sol. Une cellule sans site reçoit 404 ; un `cell` absent, répété ou non
 entier, 400. La réponse se calcule une fois.
 
-Restent de **niveau 3** : la crue, le gel de la rivière, l'abattage d'un bois,
-la vie d'un champ du site.
+**Ses matières.** `couvert` dit la densité des bois, case par case :
+`Site.futaie` range les cases boisées de la plus proche de la place à la plus
+lointaine, `Site.lisiere` rend celle qu'on coupe. `carriere` dit où est la pierre et
+ce qu'il en reste à tirer. La cité s'en sert (« La cité »).
+
+Restent de **niveau 3** : la crue, le gel de la rivière, la vie d'un champ du site.
 
 ## Le chantier et ses bras
 
@@ -4189,6 +4195,7 @@ directement.
 | `duree_chantier` | `modificateurs.ajuster_journees`, lu au bourg quand l'intention s'applique | les journées requises, arrondies au-dessus, au moins une ; l'IA le lit pour sa route |
 | `commerce` | `engine._capacite_transport_arete_kg`, `_capacites_aretes`, lu au bourg de chaque côté | la capacité d'une frontière terrestre, multipliée par le facteur de chaque cellule |
 | `levee` | `guerre.levee_maximale`, au dépôt d'une levée | la part maximale des habitants d'un lieu sous les armes (« La guerre ») |
+| `siege` | `guerre.jours_de_faim_avant_la_chute`, lu au bourg | les jours de faim qu'une place assiégée endure avant de tomber, arrondis au-dessus |
 
 **L'économie reste physique.** Aucune grandeur n'est un stock : un
 modificateur ne peut qu'accélérer ou ralentir un flux que le moteur calcule
@@ -4649,6 +4656,124 @@ le monde.
 les porte sous `batiments_de_province` dès qu'il y en a un. `GET /plan?cell=X`
 sert ceux de sa cellule (« Le plan du bourg »).
 
+## La cité
+
+`sim/cite.py` et `data/cite.toml`. Une ville dessinée en entier (« Le site d'une ville
+dessinée ») se bâtit lot par lot, depuis la ville elle-même. Chambéry est la seule ; toute
+autre cellule refuse ces gestes. Le château et la ville existent en 1400 (**niveau 1**) ;
+les coûts, les durées, les effets et la carrière sont plausibles (**niveau 2**).
+
+**Trois gestes**, du joueur ou de l'IA, par le même chemin :
+
+| intention | champs | ce qu'elle fait |
+|---|---|---|
+| `batir_sur_un_lot` | `maison`, `cell`, `lot`, `usage` | une maison de niveau 1 sur un lot nu ; `usage` : `logis`, `echoppe` ou `etable` |
+| `ameliorer_une_maison` | `maison`, `cell`, `lot` | un niveau de plus, sur le même lot, au même usage |
+| `agrandir_la_ville` | `maison`, `cell`, `ouvrage` | l'étape suivante de la `forteresse` ou de l'`enceinte` |
+
+`cite.juger` dit pourquoi un geste se refuse, dans cet ordre : maison inconnue, cellule sans
+ville dessinée, bourg tenu par une autre maison, ouvrage, lot ou usage inconnu, chantier
+déjà déposé ou ouvert à cet endroit, lot bâti (ou nu, pour améliorer), rue ou parcelle
+tracée à la main sur le lot, dernier niveau ou dernière étape atteints, bois ou pierre qui
+manquent, grenier qui ne paie pas l'avance, bras qui manquent. Le dépôt, le devis et l'IA
+appellent la même fonction. En retour, une route ou une parcelle qui touche une maison
+neuve, en chantier ou déposée, se refuse (`verifier_base`).
+
+**L'état.** `World.cites` (cellule → `Cite`) ne garde que ce qui a changé depuis le premier
+jour : maisons neuves ou améliorées, étapes, chantiers, bois coupé, pierre tirée. Le reste se
+relit sur le site et la ville de base. Vide, il n'entre pas dans `to_dict()` : un monde qui ne
+bâtit rien garde ses octets.
+
+**Ce qu'un chantier demande.** Une maison se compte au mètre carré de plancher : l'emprise du lot,
+au rez-de-chaussée et à chaque étage. Elle a les étages que son lot permet, dans la limite de son
+niveau (`cite.etages_de`) : elle grandit en s'améliorant. Les maisons de 1400 suivent la même règle.
+
+| niveau | étages au plus | bois | pierre | pose | poids |
+|---|---|---|---|---|---|
+| 1, bois et chaume | 1 | 90 kg/m² | 60 kg/m² | 0,7 journée/m² | 1,0 |
+| 2, colombages | 2 | 130 kg/m² | 160 kg/m² | 1,2 journée/m² | 1,6 |
+| 3, pierre et ardoise | 2 | 110 kg/m² | 900 kg/m² | 2,2 journées/m² | 2,4 |
+
+Un ouvrage se compte à ses mètres de mur, ses niveaux ou ses travées
+(`[ouvrages]`). L'étape `k` demande ce que le site y ajoute ; l'enceinte ne compte que ses
+pans, tours et portes neufs. Ce qu'un chantier démonte ressert en partie (`ressert` : 40 % du
+bois, 60 % de la pierre) : c'est autant de moins à apporter.
+
+**Les tâches.** À l'ouverture, le chantier fixe sa suite de tâches. Pour chacune des cinq étapes
+(fondations, charpente, échafaudage, murs, toit) : apporter son bois, apporter sa pierre, puis
+la monter. Une étape longue se découpe en tranches de cinq jours au plus, qui refont chacune ces
+trois tâches : la pierre d'un château ne dort pas au pied du mur. Apporter `K` kilos à `d`
+kilomètres demande
+
+```
+journées = K / kg_par_journee + K × d / kg_km_par_journee
+```
+
+arrondies au-dessus, durée du chantier modifiée comprise (`ajuster_journees`). `d` est la ligne
+droite × `detour` : jusqu'à la lisière qu'on coupe ce jour-là, ou jusqu'à la carrière. Les kilos
+suivent les journées au prorata ; une étape prend les siens à mesure qu'elle monte. Rien ne se
+monte avec un kilo qui n'est pas arrivé.
+
+**D'où viennent les matières.** Le bois sort de la futaie du site, la plus proche de la place
+d'abord : la lisière recule, le charroi s'allonge. Ce qu'on a coupé repousse de 2 % par an.
+La pierre sort de la carrière, qui s'épuise. Elles vont droit au
+chantier et y attendent : au panier de la cellule, la fabrication les changerait en `objet`.
+Chaume, clous, chaux et ardoise fine restent de **niveau 3**.
+
+**Le jour.** Après les bâtiments de province, chaque chantier, par identifiant, embauche au plus
+12 paysans (une maison) ou 120 (un ouvrage) par `batiments.embaucher` : ils deviennent ouvriers
+pour la journée, leur grain quitte le grenier du maître et entre au panier du bourg. Sinon il
+attend, et dit pourquoi (`sans_grain`, `sans_bras`, `place_assiegee`, `payeur_absent`). Une place
+qui tombe passe ses chantiers à son nouveau maître.
+
+**L'avance.** Un chantier s'ouvre quand le grenier paie soixante jours de tous ses bras, ou tout le
+chantier s'il est plus court. Les avances des chantiers ouverts et déposés sont déjà promises :
+le grenier ne promet pas deux fois le même grain. Le reste se paie au jour le jour.
+
+À la graine 0, au premier jour :
+
+| chantier | bois | pierre | journées | jours | grain |
+|---|---|---|---|---|---|
+| une maison neuve | 11,9 t | 7,9 t | 130 | 11 | 0,4 t |
+| la même, à colombages | 12,4 t | 16,4 t | 208 | 18 | 0,6 t |
+| la même, en pierre | 7,7 t | 106 t | 459 | 39 | 1,4 t |
+| « L'enceinte » du château | 52 t | 6 340 t | 16 370 | 137 | 49 t |
+| « Les faubourgs dans les murs » | 159 t | 13 300 t | 45 500 | 380 | 137 t |
+
+**Les effets.** Achevé, un chantier refait les modificateurs de la cité (sources
+`batiment:cite-<cellule>-<usage ou ouvrage>`). Une maison pèse par la part des foyers du bourg de
+1400 qu'elle loge et par le poids de son niveau, moins celui qu'elle avait au premier jour :
+
+```
+effet = par_part_des_foyers × Σ foyers du lot × (poids − poids de 1400) / foyers du bourg en 1400
+```
+
+| ce qui change | grandeur | où |
+|---|---|---|
+| les logis | `natalite` | au bourg |
+| les échoppes | `commerce` | au bourg |
+| les étables | `recolte` (× 0,5) | au bourg |
+| la forteresse, par étape gagnée | `levee` +0,10, `siege` +0,40 | toute la cellule |
+| l'enceinte, par étape gagnée | `siege` +0,60, `commerce` +0,05 | toute la cellule |
+
+Une place qui tombait après trente jours de faim en tient quarante-deux derrière le premier mur
+du château.
+
+**L'IA.** Le jour du mois où elle règle sa part, une maison dont la capitale est dessinée ouvre au
+plus un chantier, si elle ne trace pas de route, n'ouvre pas son grenier et ne bâtit rien dans
+la province. Elle prend le premier vœu que son grenier paie au-delà de sa réserve voulue : la
+forteresse puis l'enceinte, si le grain couvre une fois et demie tout l'ouvrage ; une maison
+neuve sur le premier lot nu, à l'usage que dit le site, si plus de gens arrivent qu'il n'en
+part ; sinon la plus pauvre maison de la ville. Sa réserve compte les salaires qui restent.
+
+**Le service.** `GET /cite?cell=X` sert la ville d'aujourd'hui : maître, maison du joueur (ou
+`null`), noms des niveaux et des usages, habitants du bourg,
+maisons qui ont changé et leurs étages, étapes, chantiers (étape en cours, part faite de chacune, bras, raison d'un
+arrêt, kilos livrés et sur place, jours et grain qui restent), chantiers déposés, grenier du
+maître et ce qui en est promis, bois et pierre qui restent, effets. `GET /cite/devis?cell=X&maison=M&ouvrage=O[&lot=L][&usage=U]` dit ce que
+coûterait un chantier, ce qu'il changerait et le refus que rendrait le dépôt, ou `null`. Une
+cellule sans ville dessinée reçoit 404. Les deux se lisent sous le verrou du tick.
+
 ## La guerre
 
 `sim/guerre.py` et `data/guerre.toml`. Une maison lève des hommes dans ses
@@ -4779,7 +4904,8 @@ production, armée par armée, par identifiant ; sans armée, il ne lit ni
 n'écrit rien :
 
 1. **la chute** — une place dont le bourg a faim depuis
-   `jours_de_faim_avant_la_chute` jours (`duree_faim_ticks` de la veille), ou
+   `jours_de_faim_avant_la_chute` jours (`duree_faim_ticks` de la veille ; ses
+   murs et sa forteresse agrandis en ajoutent, grandeur `siege`), ou
    s'est vidé, tombe (voir plus bas) ; le siège se lève de lui-même si l'armée
    a quitté la place ou n'est plus en guerre avec son maître ;
 2. **la marche** — l'armée fait `km_par_jour`, tronçon par tronçon : de son

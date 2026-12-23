@@ -16,6 +16,7 @@ namespace Forge.Montagne
     {
         public const int COTE = 2048;           // points de hauteur et de masques sur le côté du site
         const float CHEMIN = 0.5f;              // ce qu'un chemin de campagne a de foulé ; `Fouler`, dans SolDeMontagne.hlsl, le reconnaît à cette valeur
+        const float RETRAIT_DE_TERRASSE = 0.7f; // la terre s'arrête un peu avant le bord, sous le chemin dallé : de loin, sa maille est large et passerait devant le mur
         const float RECUL_DE_TERRASSE = 9f;     // le sol d'en bas se lit à cette distance du mur, au-delà du talus du relief servi
 
         public struct Sol
@@ -23,6 +24,10 @@ namespace Forge.Montagne
             public float[] hauteurs; public half4[] masques; public Color32[] cultures;
             public Vector2 coin; public float largeur;
         }
+
+        // Un sol qu'on travaille : un rectangle foulé, autour d'un chantier. `entaille` : il est taillé dans la pente, au niveau `niveau`,
+        // comme le carreau d'une carrière. `sens` : sa largeur ; le fond est à sa gauche.
+        public struct Aire { public float2 coin, sens; public float largeur, fond, passage, niveau; public bool entaille; }
 
         // Un bout de rue ou de rivière : ses deux points, leurs altitudes, sa demi-largeur, ce qu'on y foule et ce qu'on y pave.
         struct Bout { public float2 a, b; public float za, zb, demi, passage, pave, chemin; }
@@ -33,10 +38,24 @@ namespace Forge.Montagne
 
         const int TERRASSE = 0, PLACE = 1, CHAMP = 2;
 
-        // `batis` : les lots qui portent une maison ; eux seuls ont une cour qu'on foule. `cour` : le château, dont le sol est battu.
-        public static Sol Faire(SiteLu s, IReadOnlyList<LotDuSite> batis)
+        // `batis` : les lots qui portent une maison ; eux seuls ont une cour qu'on foule.
+        public static Sol Faire(SiteLu s, IReadOnlyList<LotDuSite> batis, IReadOnlyList<Aire> aires = null)
         {
-            float largeur = s.Pas * (s.Cote - 1); int n = COTE;
+            int n = COTE; var sol = new Sol { hauteurs = new float[n * n], masques = new half4[n * n], cultures = new Color32[n * n], coin = s.Coin, largeur = s.Pas * (s.Cote - 1) };
+            Retoucher(ref sol, s, batis, aires, new RectInt(0, 0, n, n)); return sol;
+        }
+
+        // Les points de la grille que touche ce rectangle du monde, bord compris.
+        public static RectInt Zone(in Sol sol, Vector2 bas, Vector2 haut)
+        {
+            float t = COTE / sol.largeur; int x0 = Mathf.Clamp((int)((bas.x - sol.coin.x) * t), 0, COTE - 1), y0 = Mathf.Clamp((int)((bas.y - sol.coin.y) * t), 0, COTE - 1);
+            int x1 = Mathf.Clamp((int)((haut.x - sol.coin.x) * t) + 1, x0 + 1, COTE), y1 = Mathf.Clamp((int)((haut.y - sol.coin.y) * t) + 1, y0 + 1, COTE); return new RectInt(x0, y0, x1 - x0, y1 - y0);
+        }
+
+        // Refait ces points-là : une maison s'est ajoutée, un chantier s'est ouvert.
+        public static void Retoucher(ref Sol sol, SiteLu s, IReadOnlyList<LotDuSite> batis, IReadOnlyList<Aire> aires, RectInt zone)
+        {
+            float largeur = sol.largeur; int n = COTE;
             var servi = new NativeArray<float>(s.Hauteurs, Allocator.TempJob);
             var rues = new NativeList<Bout>(1024, Allocator.TempJob); var eau = new NativeList<Bout>(128, Allocator.TempJob); var cours = new NativeList<Cour>(1024, Allocator.TempJob);
             var cotes = new NativeList<Cote>(256, Allocator.TempJob); var polygones = new NativeList<Polygone>(64, Allocator.TempJob);
@@ -67,15 +86,19 @@ namespace Forge.Montagne
             var couvert = new NativeArray<byte>(s.Couvert.Length * s.Couvert.Length, Allocator.TempJob);
             for (int j = 0; j < s.Couvert.Length; j++) for (int i = 0; i < s.Couvert.Length; i++) couvert[j * s.Couvert.Length + i] = (byte)(s.Couvert[j][i] - '0');
 
-            var hauteurs = new NativeArray<float>(n * n, Allocator.TempJob); var masques = new NativeArray<half4>(n * n, Allocator.TempJob); var cultures = new NativeArray<Color32>(n * n, Allocator.TempJob);
+            int points = zone.width * zone.height; var travaillees = new NativeArray<Aire>(aires?.Count ?? 0, Allocator.TempJob); for (int i = 0; i < travaillees.Length; i++) travaillees[i] = aires[i];
+            var hauteurs = new NativeArray<float>(points, Allocator.TempJob); var masques = new NativeArray<half4>(points, Allocator.TempJob); var cultures = new NativeArray<Color32>(points, Allocator.TempJob);
             new Rangee
             {
-                n = n, coin = P(s.Coin), largeur = largeur, servi = servi, m = s.Cote, pas = s.Pas, rues = rues.AsArray(), eau = eau.AsArray(), cours = cours.AsArray(), cotes = cotes.AsArray(), polygones = polygones.AsArray(),
+                n = n, i0 = zone.x, j0 = zone.y, l = zone.width, aires = travaillees, coin = P(s.Coin), largeur = largeur, servi = servi, m = s.Cote, pas = s.Pas, rues = rues.AsArray(), eau = eau.AsArray(), cours = cours.AsArray(), cotes = cotes.AsArray(), polygones = polygones.AsArray(),
                 couvert = couvert, q = s.Couvert.Length, pasDuCouvert = s.PasDuCouvert, hauteurs = hauteurs, masques = masques, cultures = cultures,
-            }.Schedule(n, 16).Complete();
-            var sol = new Sol { hauteurs = hauteurs.ToArray(), masques = masques.ToArray(), cultures = cultures.ToArray(), coin = s.Coin, largeur = largeur };
-            servi.Dispose(); rues.Dispose(); eau.Dispose(); cours.Dispose(); cotes.Dispose(); polygones.Dispose(); couvert.Dispose(); hauteurs.Dispose(); masques.Dispose(); cultures.Dispose();
-            return sol;
+            }.Schedule(zone.height, 16).Complete();
+            for (int j = 0; j < zone.height; j++)
+            {
+                int de = j * zone.width, vers = (zone.y + j) * n + zone.x;
+                NativeArray<float>.Copy(hauteurs, de, sol.hauteurs, vers, zone.width); NativeArray<half4>.Copy(masques, de, sol.masques, vers, zone.width); NativeArray<Color32>.Copy(cultures, de, sol.cultures, vers, zone.width);
+            }
+            travaillees.Dispose(); servi.Dispose(); rues.Dispose(); eau.Dispose(); cours.Dispose(); cotes.Dispose(); polygones.Dispose(); couvert.Dispose(); hauteurs.Dispose(); masques.Dispose(); cultures.Dispose();
         }
 
         static float2 P(Vector2 v) => new float2(v.x, v.y);
@@ -84,7 +107,7 @@ namespace Forge.Montagne
         [BurstCompile(FloatMode = FloatMode.Fast)]
         struct Rangee : IJobParallelFor
         {
-            public int n, m, q; public float2 coin; public float largeur, pas, pasDuCouvert;
+            public int n, m, q, i0, j0, l; public float2 coin; [ReadOnly] public NativeArray<Aire> aires; public float largeur, pas, pasDuCouvert;
             [ReadOnly] public NativeArray<float> servi; [ReadOnly] public NativeArray<Bout> rues, eau; [ReadOnly] public NativeArray<Cour> cours; [ReadOnly] public NativeArray<Cote> cotes; [ReadOnly] public NativeArray<Polygone> polygones; [ReadOnly] public NativeArray<byte> couvert;
             [NativeDisableParallelForRestriction] public NativeArray<float> hauteurs; [NativeDisableParallelForRestriction] public NativeArray<half4> masques; [NativeDisableParallelForRestriction] public NativeArray<Color32> cultures;
 
@@ -117,10 +140,10 @@ namespace Forge.Montagne
                 return dedans ? -d : d;
             }
 
-            public void Execute(int j)
+            public void Execute(int rangee)
             {
-                float t1 = largeur / n;
-                for (int i = 0; i < n; i++)
+                float t1 = largeur / n; int j = j0 + rangee;
+                for (int i = i0; i < i0 + l; i++)
                 {
                     float2 p = coin + (new float2(i, j) + 0.5f) * t1;
                     float h = Servi(p), passage = 0, pave = 0, axe = 6, labour = 0, laniere = 0; float4 c = default; // chaume, semis, sous-bois, sens des sillons
@@ -155,9 +178,10 @@ namespace Forge.Montagne
                         float d = Bord(g, p, out float2 dehors);
                         if (g.genre == TERRASSE)
                         {
-                            if (d < 0.4f) { h = g.niveau + 0.05f * noise.snoise(p * 0.2f); passage = math.max(passage, 0.1f * math.smoothstep(0.1f, 0.6f, noise.snoise(p * 0.06f))); }
+                            bool mur = d < RECUL_DE_TERRASSE && Servi(p + dehors * (RECUL_DE_TERRASSE - d)) < g.niveau - 0.5f;
+                            if (d < (mur ? -RETRAIT_DE_TERRASSE : 0.4f)) { h = g.niveau + 0.05f * noise.snoise(p * 0.2f); passage = math.max(passage, 0.1f * math.smoothstep(0.1f, 0.6f, noise.snoise(p * 0.06f))); if (mur) pave = math.max(pave, math.smoothstep(-2.3f, -1.7f, d)); }
                             // Le mur retient la terre là où le sol est plus bas qu'elle ; du côté de la montagne, le talus reste.
-                            else if (d < RECUL_DE_TERRASSE) { float bas = Servi(p + dehors * (RECUL_DE_TERRASSE - d)); if (bas < g.niveau - 0.5f) h = bas; }
+                            else if (mur) h = Servi(p + dehors * (RECUL_DE_TERRASSE - d));
                         }
                         else if (g.genre == PLACE) { float dans = math.smoothstep(0.6f, -0.8f, d); pave = math.max(pave, dans); passage = math.max(passage, 0.7f * dans); }
                         else if (d < 1)
@@ -170,6 +194,15 @@ namespace Forge.Montagne
                             if (genre < 0.5f) labour = force; else if (genre < 1.5f) { labour = 0.42f * force; c.y = force; } else { labour = 0.16f * force; c.x = force; }
                             c.w = sens; if (force > 0) laniere = 1.05f + 0.9f * math.frac(sort * 3.7f);
                         }
+                    }
+
+                    // ---------- Les sols qu'on travaille ----------
+                    for (int k = 0; k < aires.Length; k++)
+                    {
+                        var g = aires[k]; float2 r = p - g.coin, x = new float2(math.dot(r, g.sens), math.dot(r, new float2(-g.sens.y, g.sens.x))); float2 e = math.max(-x, x - new float2(g.largeur, g.fond)); float d = math.max(e.x, e.y); if (d > 6) continue;
+                        d += 0.9f * noise.snoise(p * 0.19f) + 0.4f * noise.snoise(p * 0.53f); passage = math.max(passage, g.passage * (0.85f + 0.2f * noise.snoise(p * 0.27f)) * math.smoothstep(1.4f, -0.8f, d));
+                        // Le front de taille : le sol tombe d'un coup au niveau du carreau, par bancs.
+                        if (g.entaille) { float front = g.niveau + 0.12f * noise.snoise(p * 0.6f); h = h > front ? math.lerp(h, front, math.smoothstep(0.7f, -0.5f, d)) : math.lerp(h, front, math.smoothstep(4.5f, -0.5f, d)); }
                     }
 
                     // ---------- Les cours ----------
@@ -208,7 +241,7 @@ namespace Forge.Montagne
                     c.z = math.smoothstep(0.22f, 0.62f, bois) * (1 - math.saturate(passage * 1.5f));
 
                     // Dans un champ, où personne ne passe, la distance à la rue ne sert à rien : au-delà de 1, ce nombre dit alors la lanière.
-                    int o = j * n + i; hauteurs[o] = h;
+                    int o = rangee * l + i - i0; hauteurs[o] = h;
                     masques[o] = new half4(math.half(math.saturate(passage)), math.half(math.saturate(pave)), math.half(laniere > 0 && passage < 0.05f ? laniere : math.saturate(axe / 6)), math.half(math.saturate(labour)));
                     cultures[o] = new Color32((byte)(math.saturate(c.x) * 255), (byte)(math.saturate(c.y) * 255), (byte)(math.saturate(c.z) * 255), (byte)(math.frac(c.w) * 255));
                 }

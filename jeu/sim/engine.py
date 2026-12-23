@@ -33,6 +33,7 @@ from sim import flux as _flux
 from sim import modificateurs as _modificateurs
 from sim import evenements as _evenements
 from sim import batiments as _batiments
+from sim import cite as _cite
 from sim import guerre as _guerre
 import sim.lieux as _lieux
 from sim.lieux import lieux_de_cellule
@@ -2239,6 +2240,7 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
         4. Chantiers   (_avancer_chantiers) — retour aux champs puis journées de route puis de parcelle puis de bâtiment
            Ateliers    (_affecter_artisans) — emploi dans les scieries et fours achevés
            Bâtiments   (batiments.avancer) — les chantiers de province
+           Cité        (cite.avancer) — les chantiers des villes dessinées, lot par lot
            Guerre      (guerre.avancer) — chute des places, marche, ration et morts des armées
            Reprise     (repartir_sur_les_lieux) — seules écritures extérieures
         5. Fabrication (_apply_fabrication)  — pour chaque cellule
@@ -2273,6 +2275,8 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
     # Les bâtiments de province, après les chantiers du plan : un bâtiment achevé
     # pose ses modificateurs avant la production du jour.
     _batiments.avancer(world)
+    # La cité, de même : ses chantiers, puis les modificateurs de ce qui s'achève.
+    _cite.avancer(world)
     # La guerre, avant la production : la place affamée tombe, les armées marchent et mangent.
     _guerre.avancer(world)
     facteurs_du_tick = _modificateurs.facteurs_du_monde(world)

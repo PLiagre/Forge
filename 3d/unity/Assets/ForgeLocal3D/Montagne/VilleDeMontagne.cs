@@ -13,7 +13,9 @@ namespace Forge.Montagne
         public GameObject objet;
         public MaisonComposee maison;
         public readonly List<Renderer> rendus = new List<Renderer>(3);
-        public bool passager; // il n'est pas là toute l'année : rien ne s'abrite dessous
+        public bool passager; // il n'est pas là pour durer : rien ne s'abrite dessous
+        public string ouvrage; public int lot = -1; // ce qu'il est pour le monde : une maison et son lot, la forteresse, l'enceinte ; nul pour le reste
+        internal Renderer ombre;
         internal readonly List<Mesh> maillages = new List<Mesh>(3); // les siens, à rendre quand il disparaît
         internal Func<Assemblage.Fusion> detailler; internal Mesh detail; internal Assemblage.Fusion enCours; internal float rayon, seuil; // son maillage le plus fin, fait à l'approche, et la part de l'écran où il paraît
     }
@@ -31,6 +33,7 @@ namespace Forge.Montagne
         public Foret Foret { get; private set; }
         public KitCharge Kit { get; private set; }
         public Material Bati { get; private set; }
+        public Material BatiEnChantier { get; private set; } // le même, qui s'arrête à la hauteur où le chantier l'a mené
         public readonly List<Batiment> Batiments = new List<Batiment>();
         public readonly List<Batiment> Objets = new List<Batiment>();
 
@@ -38,6 +41,8 @@ namespace Forge.Montagne
         // tient en mémoire. Il ne paraît qu'à `SEUILS[0]`, bien après.
         const float APPROCHE = 1.5f, ELOIGNEMENT = 2.1f; const int EN_MEME_TEMPS = 4;
         static readonly float[] SEUILS = { 0.32f, 0.085f, 0.006f }, SEUILS_DU_SEMIS = { 0.62f, 0.17f, 0.045f };
+        static readonly string[] BOIS = { "poutre", "rondins", "bois_clair", "fer", "toile", "couleurs" }, COUVERTURES = { "ardoise", "bardeaux", "chaume" };
+        static readonly int MONTEE = Shader.PropertyToID("_Montee");
         readonly List<Batiment> auFil = new List<Batiment>(), enFusion = new List<Batiment>(); int tour;
 
         CarteDuCiel carte; Transform racineDesMaisons, racineDesObjets; RenderPipelineAsset precedent; UniversalRenderPipelineAsset rendu; float biais; bool pret;
@@ -60,7 +65,10 @@ namespace Forge.Montagne
             Bati = new Material(reglages.shaderBati) { name = "Bâti de montagne", enableInstancing = true };
             Kit.Matieres.Remplir(Bati, "_BatiCouches");
             Bati.SetFloat("_RangDuVerre", Kit.Matieres.Indice("verre")); Bati.SetFloat("_RangDesCouleurs", Kit.Matieres.Indice("couleurs")); Bati.SetFloat("_RangDuChaume", Kit.Matieres.Indice("chaume"));
-            aDetruire.Add(Bati);
+            Bati.SetFloat("_RangDuRemplage", Kit.Matieres.Indice("moellons")); aDetruire.Add(Bati);
+            var groupes = new float[32]; for (int i = 0; i < Kit.Matieres.couches.Length; i++) { string id = Kit.Matieres.couches[i].id; groupes[i] = Array.IndexOf(COUVERTURES, id) >= 0 ? 2 : Array.IndexOf(BOIS, id) >= 0 ? 1 : 0; }
+            Shader.SetGlobalFloatArray("_BatiGroupes", groupes);
+            BatiEnChantier = new Material(Bati) { name = "Bâti en chantier" }; Kit.Matieres.Remplir(BatiEnChantier, "_BatiCouches"); BatiEnChantier.EnableKeyword("_CHANTIER"); BatiEnChantier.SetFloat("_Faces", (float)CullMode.Off); aDetruire.Add(BatiEnChantier);
             racineDesMaisons = Racine("Maisons"); racineDesObjets = Racine("Objets");
             Ambiance = Racine("Lumière").gameObject.AddComponent<Ambiance>(); Ambiance.Preparer(reglages);
             Sol = Racine("Sol").gameObject.AddComponent<SolDeMontagne>(); Sol.Preparer(reglages, anneauxDuSol);
@@ -98,21 +106,34 @@ namespace Forge.Montagne
         }
         public Batiment Elever(FicheDeMaison fiche, Vector3 ou, float lacet, string nom, bool auFil) => Elever(CompositionDeMaison.Composer(Kit, fiche), fiche.sol, ou, lacet, nom, auFil);
 
+        // Un bâtiment qui monte : il ne se voit que jusqu'à la hauteur que lui donne `Monter`.
+        public void MettreEnChantier(Batiment b)
+        {
+            b.passager = true; foreach (var r in b.rendus) r.sharedMaterial = BatiEnChantier; b.ombre.sharedMaterial = BatiEnChantier; Monter(b, new Vector4(-1e5f, -1e5f, -1e5f, 0));
+        }
+
+        // Les altitudes où s'arrêtent ses murs, son bois et sa couverture ; w vaut 1 si ses murs sont pleins.
+        MaterialPropertyBlock hauteurs;
+        public void Monter(Batiment b, Vector4 montee)
+        {
+            hauteurs ??= new MaterialPropertyBlock(); hauteurs.SetVector(MONTEE, montee); foreach (var r in b.rendus) r.SetPropertyBlock(hauteurs); b.ombre.SetPropertyBlock(hauteurs);
+        }
+
         // Un morceau de clôtures : rien de haut ni de large, il disparaît tôt et ne compte pas parmi les bâtiments.
-        public void Border(MaisonComposee m, Vector3 ou, string nom)
+        public Batiment Border(MaisonComposee m, Vector3 ou, string nom)
         {
             var b = new Batiment { maison = m };
             b.objet = Dresser(nom, racineDesObjets, ou, 0, b, k => Assemblage.Fondre(Kit, m.poses, k, m.teintes, m.gauchissement, new float4(-0.3f), m.emprise, m.hasard, nom + " " + k), new[] { 0.9f, 0.34f, 0.13f }, true);
-            Objets.Add(b);
+            Objets.Add(b); return b;
         }
 
         // Un carreau de petits objets, chacun sur son propre sol. Il disparaît tôt ; son maillage le plus fin se fait à l'approche.
-        public void Semer(MaisonComposee m, Vector3 ou, string nom)
+        public Batiment Semer(MaisonComposee m, Vector3 ou, string nom)
         {
             var b = new Batiment { maison = m, seuil = SEUILS_DU_SEMIS[0] }; Mesh moyen = null;
             Assemblage.Fusion Fusion(int k) => Assemblage.Commencer(Kit, m.poses, k, m.teintes, m.gauchissement, float4.zero, m.emprise, m.hasard, nom + " " + k, true);
             b.objet = Dresser(nom, racineDesObjets, ou, 0, b, k => k == 2 ? Fusion(k).Achever() : moyen != null ? moyen : moyen = Fusion(1).Achever(), SEUILS_DU_SEMIS, true);
-            b.detailler = () => Fusion(0); b.rayon = b.objet.GetComponent<LODGroup>().size / 2; auFil.Add(b); Objets.Add(b);
+            b.detailler = () => Fusion(0); b.rayon = b.objet.GetComponent<LODGroup>().size / 2; auFil.Add(b); Objets.Add(b); return b;
         }
 
         // Fait et défait les maillages fins autour de l'œil : quelques-uns à la fois, sur les fils de travail.
@@ -188,7 +209,7 @@ namespace Forge.Montagne
             var ombre = new GameObject("Ombre"); ombre.transform.SetParent(go.transform, false);
             ombre.AddComponent<MeshFilter>().sharedMesh = b.rendus[1].GetComponent<MeshFilter>().sharedMesh;
             var o = ombre.AddComponent<MeshRenderer>(); o.sharedMaterial = Bati; o.shadowCastingMode = ShadowCastingMode.ShadowsOnly; o.lightProbeUsage = LightProbeUsage.Off;
-            lods[0].renderers = new[] { b.rendus[0], o };
+            lods[0].renderers = new[] { b.rendus[0], o }; b.ombre = o;
             var groupe = go.AddComponent<LODGroup>();
             groupe.fadeMode = LODFadeMode.CrossFade; groupe.animateCrossFading = false;
             for (int k = 0; k < lods.Length; k++) lods[k].fadeTransitionWidth = 0.12f;

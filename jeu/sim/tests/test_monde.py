@@ -4020,6 +4020,11 @@ def _reserve_lue(monde, cle):
             restantes[batiment.cell_id] = restantes.get(batiment.cell_id, 0) + batiment.travail_requis - batiment.travail_fourni
     if restantes:
         salaires += sum(j * k.SALAIRE_JOURNEE_KG for j in restantes.values())
+    # Et les chantiers qu'elle paie dans ses villes dessinées (data/cite.toml).
+    for _cid, cite in sorted(getattr(monde, 'cites', {}).items()) if bourgs else ():
+        for chantier in cite.chantiers:
+            if chantier.maison == cle:
+                salaires += (sum(t.journees for t in chantier.taches) - chantier.fourni) * k.SALAIRE_JOURNEE_KG
     return (k.consommation_kg_par_habitant_par_tick(nourriture)
             * (k.RESERVE_VOULUE_JOURS / k.TICK_DURATION_DAYS)
             * habitants * k.RESERVE_VOULUE_PART_DES_HABITANTS) + salaires

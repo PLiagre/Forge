@@ -13,7 +13,8 @@ namespace Forge.Pont
         public long CellId; public string Nom;
         public Vector2 Coin; public float Pas; public int Cote; public float[] Hauteurs; // rangées du sud au nord, en mètres
         public float PasDuTerrain; public string[] Terrain;                             // 0 pente trop raide, 1 sol à bâtir, 2 eau
-        public float PasDuCouvert; public string[] Couvert;                             // le bois, de 0 à 9
+        public float PasDuCouvert; public string[] Couvert; public int BoisDes;         // le bois, de 0 à 9 ; à partir de quand il s'abat
+        public CarriereDuSite Carriere;
         public string NomDeLEau; public float LargeurDeLEau; public Vector3[] Eau;
         public Vector2[] Place;
         public List<RueDuSite> Rues = new List<RueDuSite>();
@@ -35,6 +36,8 @@ namespace Forge.Pont
     public sealed class EnceinteDuSite { public string Nom; public Vector2[] Contour; public List<(string nom, Vector2 ou)> Portes = new List<(string, Vector2)>(); }
     public sealed class TerrasseDuSite { public string Nom; public float Niveau; public Vector2[] Contour; }
     public sealed class ChampDuSite { public string Culture; public Vector2[] Contour; }
+    // D'où vient la pierre : une entaille dans un coteau. Son lacet tourne le dos au front de taille.
+    public sealed class CarriereDuSite { public string Nom; public Vector2 Milieu; public float Cap, Largeur, Profondeur, Niveau; }
 
     // Un ouvrage de la forteresse ou un bâtiment commun : sa sorte et ses mesures. Une courtine a ses points, dehors à droite ;
     // tout le reste a le milieu de son emprise et son lacet. `JusquA` : la dernière étape où il tient, 0 s'il reste toujours.
@@ -52,6 +55,8 @@ namespace Forge.Pont
         public float Largeur => Vector2.Distance(A, B);
         public Vector2 Vers => (B - A).normalized;
         public Vector2 VersLeFond { get { var d = Vers; return new Vector2(-d.y, d.x); } }
+        // Le même lot, sa maison devenue ce que le monde en dit aujourd'hui.
+        public LotDuSite Avec(string usage, int niveau, int etages) { var l = (LotDuSite)MemberwiseClone(); l.Usage = usage; l.Niveau = niveau; l.Etages = etages; return l; }
     }
 
     // Lit GET /site?cell=X. Une clé absente ou mal formée refuse le site en la nommant : rien n'est deviné.
@@ -83,7 +88,8 @@ namespace Forge.Pont
                 double h = bas; for (int i = 0; i < s.Cote; i++) { h += (double)l[i]; s.Hauteurs[j * s.Cote + i] = (float)(h / 10); }
             }
             var terrain = Objet(r, "terrain"); s.PasDuTerrain = Reel(terrain, "terrain.pas"); s.Terrain = Rangees(terrain, "terrain.lignes");
-            var couvert = Objet(r, "couvert"); s.PasDuCouvert = Reel(couvert, "couvert.pas"); s.Couvert = Rangees(couvert, "couvert.lignes");
+            var couvert = Objet(r, "couvert"); s.PasDuCouvert = Reel(couvert, "couvert.pas"); s.Couvert = Rangees(couvert, "couvert.lignes"); s.BoisDes = (int)ServiceLocal.Entier(couvert, "couvert.bois_des", 1);
+            var carriere = Objet(r, "carriere"); s.Carriere = new CarriereDuSite { Nom = Texte(carriere, "carriere.nom"), Milieu = new Vector2(Reel(carriere, "carriere.x"), Reel(carriere, "carriere.y")), Cap = Reel(carriere, "carriere.cap"), Largeur = Reel(carriere, "carriere.largeur_m"), Profondeur = Reel(carriere, "carriere.profondeur_m"), Niveau = Reel(carriere, "carriere.z") };
             var eau = Objet(r, "eau"); s.NomDeLEau = Texte(eau, "eau.nom"); s.LargeurDeLEau = Reel(eau, "eau.largeur_m"); s.Eau = Points3(eau, "eau.axe"); s.Place = Points(r, "place");
             foreach (var (o, c) in Objets(r, "rues")) s.Rues.Add(new RueDuSite { Nom = Texte(o, c + ".nom"), Sorte = Texte(o, c + ".sorte"), Quartier = Texte(o, c + ".quartier"), LargeurM = Reel(o, c + ".largeur_m"), Axe = Points3(o, c + ".axe") });
             foreach (var (o, c) in Objets(r, "ponts")) s.Ponts.Add(new PontDuSite { Nom = Texte(o, c + ".nom"), Milieu = new Vector3(Reel(o, c + ".x"), Reel(o, c + ".y"), Reel(o, c + ".z")), Cap = Reel(o, c + ".cap"), Arches = (int)ServiceLocal.Entier(o, c + ".arches", 1) });
