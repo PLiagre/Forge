@@ -712,13 +712,12 @@ def test_la_grange_achevee_change_les_departs_de_sa_cellule_au_tick_pres(depart,
 
 # --- L'IA pèse les trois par le même chemin ------------------------------------
 
-def _place_lue(monde, cle, cid):
-    """La place d'une autre racine à portée de marche de la cellule, lue sur le monde sans sim/ia.py."""
+def _place_lue(monde, cle):
+    """La place de guerre de la maison (un ennemi, ou un rival quand sa paix est mûre) à portée de marche
+    de sa capitale, lue sur le monde sans sim/ia.py ; ou None."""
     from sim import guerre
-    par_id = {m.id: m for m in monde.maisons}
-    sienne = guerre.racine(par_id, cle)
-    return guerre.place_a_prendre(monde, cle, cid, guerre.charger_regles(),
-                                  lambda maitre: guerre.racine(par_id, maitre) != sienne)
+    from sim.tests.test_guerre import _place_de_guerre_lue
+    return _place_de_guerre_lue(monde, cle, guerre.charger_regles())
 
 
 def _au_jour_de_sa_part(depart, place):
@@ -739,7 +738,7 @@ def _au_jour_de_sa_part(depart, place):
     maisons = toutes_les_maisons_de_l_ia(monde)
     grande = next(m for m in maisons if m.sorte == "grande maison" and m.cell_id is not None
                   and monde.cells[m.cell_id].lieux[0].maitre == f"grande-{m.id}"
-                  and (_place_lue(monde, f"grande-{m.id}", m.cell_id) is not None) == place)
+                  and (_place_lue(monde, f"grande-{m.id}") is not None) == place)
     cle = f"grande-{grande.id}"
     monde.greniers[cle][NOURRITURE] = 1e8
     cellule = monde.cells[grande.cell_id]
@@ -750,7 +749,7 @@ def _au_jour_de_sa_part(depart, place):
                 if ia._jour_de_la_part(cle, t))
     while monde.ticks_ecoules < jour:
         engine.tick(monde, rng, monde.ticks_ecoules)
-    assert (_place_lue(monde, cle, grande.cell_id) is not None) == place
+    assert (_place_lue(monde, cle) is not None) == place
     return monde, rng, maisons, grande, cle
 
 

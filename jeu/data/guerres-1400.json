@@ -76,7 +76,7 @@
       "puissance": 1,
       "cible": 2,
       "depuis": 1399,
-      "raison": "Henri IV réclame l'hommage du roi d'Écosse, qui refuse de le tenir pour roi ; la trêve entre eux a expiré à la dernière Saint-Michel.",
+      "raison": "Henri IV réclame l'hommage du roi d'Écosse, qui refuse de le tenir pour roi ; la trêve entre eux a expiré.",
       "source": "Wikipédia en anglais, article English invasion of Scotland (1400) : trêve expirée le 29 septembre 1399, intention de guerre dite au Parlement le 10 novembre 1399, hommage réclamé pendant la campagne d'août 1400 (https://en.wikipedia.org/wiki/English_invasion_of_Scotland_(1400))"
     },
     {
@@ -85,7 +85,7 @@
       "puissance": 44,
       "cible": 18,
       "depuis": 1390,
-      "raison": "Louis II d'Anjou se dit roi de Naples ; Ladislas l'en a chassé l'été dernier.",
+      "raison": "Louis II d'Anjou se dit roi de Naples ; Ladislas l'en a chassé.",
       "source": "Wikipédia en anglais, article Louis II of Naples : il réclame le royaume et n'en tient que des parties de 1390 à 1399 (https://en.wikipedia.org/wiki/Louis_II_of_Naples)"
     }
   ]

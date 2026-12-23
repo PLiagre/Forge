@@ -16,6 +16,12 @@ part_maximale = 0.10
 # Le bâtiment de province (data/batiments.toml) qui, achevé dans la cellule de la
 # capitale de la maison, ouvre la levée.
 batiment = "caserne"
+# Une maison ne tient pas plus d'hommes sous les armes que cette part des habitants
+# de son pays, ses vassaux du registre et les hommes déjà levés compris, ni que
+# `hommes_maximum` : quelques milliers pour un duché, dix à vingt mille pour un
+# grand royaume.
+part_du_pays = 0.006
+hommes_maximum = 20000
 
 [marche]
 # Une armée à pied, ses chars de vivres compris, sur chemin de terre ; freinée par
@@ -41,3 +47,6 @@ jours_de_marche_max = 20
 jours_de_siege_voulus = 30
 # Elle ne part pas avec moins d'hommes que cela.
 hommes_minimum = 200
+# Hors de toute guerre, elle n'en cherche une neuve qu'après tant d'années de paix ;
+# une revendication de 1400 est mûre dès l'ouverture.
+annees_de_paix = 8

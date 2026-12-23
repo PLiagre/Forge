@@ -16,6 +16,9 @@ from sim.intentions import (
 CHOIX_OUVRIR_LES_GRENIERS = 'ouvrir_les_greniers'
 CHOIX_LEVER_UNE_TAXE = 'lever_une_taxe_de_disette'
 CHOIX_LAISSER_FAIRE = 'laisser_faire'
+# Pourquoi l'IA a une place à prendre.
+REGLE_CAMPAGNE = 'campagne_contre_l_ennemi'
+REGLE_GUERRE_NEUVE = 'guerre_pour_une_raison'
 
 
 def _cle_du_grenier(maison):
@@ -282,18 +285,55 @@ def _commerce_30j_kg(monde, cell_id):
                for voisine in flux.commerce_par_voisine(monde, cell_id).values())
 
 
-def _vise_une_autre_racine(monde, cle, par_id):
-    """Le maître d'une place se prend s'il relève d'une autre racine de suzeraineté que la maison."""
-    from sim import guerre
-    sienne = guerre.racine(par_id, cle)
-    return lambda maitre: guerre.racine(par_id, maitre) != sienne
+def _en_campagne(monde, cle, par_id):
+    """Vrai si une guerre du monde engage la maison ou un de ses suzerains."""
+    from sim import raisons
+    chaine = set(raisons.chaine(monde, par_id, cle))
+    return any(g.agresseur in chaine or g.defenseur in chaine for g in monde.guerres)
 
 
-def _place_a_prendre(monde, maison, cle, regles, par_id):
-    from sim import guerre
+def _paix_assez_longue(monde, cle, regles):
+    """La paix d'une maison sans guerre depuis l'ouverture a assez duré à un jour dérivé de son
+    identifiant, sans tirage : les maisons ne se réveillent pas toutes la même année."""
+    delai = regles.ia_annees_de_paix * _constantes.CALENDAR_DAYS_PER_YEAR
+    jour = zlib.crc32(cle.encode('utf-8')) % delai
+    return monde.ticks_ecoules * _constantes.TICK_DURATION_DAYS >= jour
+
+
+def _place_de_guerre(monde, maison, cle, regles, par_id):
+    """La place à prendre et pourquoi, ou None : `regle`, `place`, `jours`, `maitre`, `cible` (la tête
+    du pays du maître) et `raison` (la `Raison` d'une guerre neuve, None en campagne).
+
+    En guerre, la plus proche place d'un ennemi. Sinon la plus proche place d'un pays à qui la guerre
+    peut être déclarée, une fois la paix assez longue ; avant, pour une revendication seule. Les rivaux
+    ne se lisent que pour une maison prête.
+    """
+    from sim import guerre, raisons
     if maison.cell_id is None:
         return None
-    return guerre.place_a_prendre(monde, cle, maison.cell_id, regles, _vise_une_autre_racine(monde, cle, par_id))
+    rivaux = None
+    if _en_campagne(monde, cle, par_id):
+        def vise(maitre):
+            return guerre.en_guerre(monde, cle, maitre, par_id=par_id)
+    else:
+        mure = _paix_assez_longue(monde, cle, regles)
+        if not mure and not any(r.maison == cle for r in monde.revendications):
+            return None
+        rivaux = raisons.rivaux(monde, cle, par_id)
+        if not mure:
+            rivaux = {pays: r for pays, r in rivaux.items() if r.regle == raisons.REGLE_REVENDICATION}
+        if not rivaux:
+            return None
+
+        def vise(maitre):
+            return raisons.tete_du_pays(par_id, maitre) in rivaux
+    place = guerre.place_a_prendre(monde, cle, maison.cell_id, regles, vise)
+    if place is None:
+        return None
+    cid, jours, maitre = place
+    cible = raisons.tete_du_pays(par_id, maitre)
+    return {'regle': REGLE_CAMPAGNE if rivaux is None else REGLE_GUERRE_NEUVE, 'place': cid, 'jours': jours,
+            'maitre': maitre, 'cible': cible, 'raison': None if rivaux is None else rivaux[cible]}
 
 
 def _proposition_de_batiment(monde, maison, cle, types, guerre_=None):
@@ -303,7 +343,7 @@ def _proposition_de_batiment(monde, maison, cle, types, guerre_=None):
     Un bâtiment qui n'est ni bâti ni déposé, que le grenier paie au-delà de la
     réserve voulue, se propose pour sa raison, la première qui tient, dans cet
     ordre (le grain nourrit tout le reste). La caserne se bâtit quand une place
-    est à prendre (`guerre_` : les règles de la guerre et l'index du registre).
+    de guerre est à prendre (`guerre_` : les règles de la guerre et l'index du registre).
     Un bâtiment déjà déposé en attente arrête la maison : jamais un grenier payé
     deux fois.
     """
@@ -329,11 +369,11 @@ def _proposition_de_batiment(monde, maison, cle, types, guerre_=None):
             continue
         raison = {'regle': regle}
         if nature == 'caserne':
-            place = None if guerre_ is None else _place_a_prendre(monde, maison, cle, *guerre_)
+            place = None if guerre_ is None else _place_de_guerre(monde, maison, cle, *guerre_)
             if place is None:
                 continue
-            cid_place, jours, maitre = place
-            raison |= {'place': cid_place, 'jours_de_marche': jours, 'maitre_de_la_place': maitre}
+            raison |= {'place': place['place'], 'jours_de_marche': place['jours'],
+                       'maitre_de_la_place': place['maitre'], 'cible': place['cible']}
         elif nature == 'grange':
             partis, arrives = _partis_et_arrives_30j(monde, maison.cell_id)
             if not partis > arrives:
@@ -359,12 +399,13 @@ def _proposition(maison, intention, raison):
 
 
 def _propositions_de_guerre(monde, maison, cle, regles, par_id):
-    """Déclarer la guerre au maître de la place à prendre et lever l'armée qui la prendra, ou rien.
+    """Lever l'armée qui prendra la place de guerre, et d'abord déclarer la guerre si elle est neuve ; ou rien.
 
     La caserne achevée dans sa capitale tenue, sans armée en campagne ni levée déposée, la maison lève
     sur ses lieux de la cellule de sa capitale, chacun à sa part, autant d'hommes que son grenier en
     nourrit au-delà de sa réserve voulue, pour la marche et `ia_jours_de_siege_voulus` jours de siège ;
-    jamais moins que `ia_hommes_minimum`. La levée se vérifie par la règle du dépôt.
+    jamais plus que son pays n'en tient, jamais moins que `ia_hommes_minimum`. La levée se vérifie par
+    la règle du dépôt.
     """
     from sim import guerre
     if any(a.maison == cle for a in monde.armees) or any(
@@ -372,10 +413,10 @@ def _propositions_de_guerre(monde, maison, cle, regles, par_id):
         return []
     if guerre.raison_levee_fermee(monde, cle, regles) is not None:
         return []
-    place = _place_a_prendre(monde, maison, cle, regles, par_id)
+    place = _place_de_guerre(monde, maison, cle, regles, par_id)
     if place is None:
         return []
-    cid_place, jours, maitre = place
+    cid_place, jours, maitre = place['place'], place['jours'], place['maitre']
     capitale = monde.cells[maison.cell_id]
     lieux = [(maison.cell_id, l.rang, guerre.levee_maximale(monde, maison.cell_id, l.rang, regles))
              for l in sorted(capitale.lieux, key=lambda l: l.rang) if l.maitre == cle]
@@ -389,7 +430,8 @@ def _propositions_de_guerre(monde, maison, cle, regles, par_id):
     par_homme = (regles.ration_kg_par_homme_par_jour * _constantes.TICK_DURATION_DAYS
                  * (jours + regles.ia_jours_de_siege_voulus))
     payes = int((grenier - reserve) // par_homme) if grenier > reserve else 0
-    hommes = min(sum(n for _c, _r, n in lieux), paysans, payes)
+    hommes = min(sum(n for _c, _r, n in lieux), paysans, payes,
+                 guerre.hommes_du_pays_maximum(monde, cle, regles, par_id))
     if hommes < regles.ia_hommes_minimum:
         return []
     levee, reste = [], hommes
@@ -401,21 +443,20 @@ def _propositions_de_guerre(monde, maison, cle, regles, par_id):
     vivres = hommes * par_homme
     if guerre.verifier_levee(monde, cle, tuple(map(tuple, levee)), vivres, regles, grenier) is not None:
         return []
-    raison = {'regle': 'guerre_a_la_place_voisine', 'cible': maitre, 'place': cid_place, 'jours_de_marche': jours,
-              'habitants_de_la_place': monde.cells[cid_place].lieux[0].population, 'hommes': hommes,
-              'grenier_nourriture_kg': grenier, 'reserve_voulue_kg': reserve, 'vivres_kg': vivres}
+    raison = {'regle': place['regle'], 'cible': place['cible'], 'maitre_de_la_place': maitre, 'place': cid_place,
+              'jours_de_marche': jours, 'habitants_de_la_place': monde.cells[cid_place].lieux[0].population,
+              'hommes': hommes, 'grenier_nourriture_kg': grenier, 'reserve_voulue_kg': reserve, 'vivres_kg': vivres}
     propositions = []
-    if not guerre.en_guerre(monde, cle, maitre):
-        if guerre.verifier_declaration(monde, cle, maitre) is not None:
-            return []
-        propositions.append(_proposition(maison, {'type': TYPE_DECLARER_GUERRE, 'maison': cle, 'cible': maitre},
-                                         raison))
+    if place['raison'] is not None:
+        raison['raison_de_la_guerre'] = place['raison'].en_document()
+        propositions.append(_proposition(
+            maison, {'type': TYPE_DECLARER_GUERRE, 'maison': cle, 'cible': place['cible']}, raison))
     propositions.append(_proposition(maison, {'type': TYPE_LEVER_ARMEE, 'maison': cle, 'lieux': levee,
                                               'vivres_kg': vivres}, raison))
     return propositions
 
 
-def _propositions_des_armees(monde, maison, cle, regles):
+def _propositions_des_armees(monde, maison, cle, regles, par_id=None):
     """Chaque jour, pour chaque armée de la maison, au plus un geste : rentrer, assiéger ou marcher.
 
     1. la place qu'elle a prise : elle rentre (`place_prise`) ;
@@ -425,7 +466,8 @@ def _propositions_des_armees(monde, maison, cle, regles):
     5. sinon elle marche vers la plus proche place d'un ennemi (`marche_vers_la_place`), ou rentre
        s'il n'y en a plus à portée (`sans_place_a_prendre`).
     """
-    from sim import guerre
+    from sim import guerre, raisons
+    par_id = raisons.index_des_maisons(monde) if par_id is None else par_id
     propositions = []
     for armee in sorted((a for a in monde.armees if a.maison == cle), key=lambda a: a.identifiant):
         base = {'armee': armee.identifiant, 'cell_id': armee.cell_id, 'rang': armee.rang, 'hommes': armee.hommes,
@@ -448,7 +490,7 @@ def _propositions_des_armees(monde, maison, cle, regles):
                 {'regle': 'place_ennemie', **base, 'maitre_de_la_place': maitre}))
             continue
         place = guerre.place_a_prendre(monde, cle, armee.cell_id, regles,
-                                       lambda maitre: guerre.en_guerre(monde, cle, maitre))
+                                       lambda maitre: guerre.en_guerre(monde, cle, maitre, par_id=par_id))
         if place is None or guerre.verifier_marche(monde, cle, armee.identifiant, place[0], 0) is not None:
             propositions.append(_proposition(maison, renvoi, {'regle': 'sans_place_a_prendre', **base}))
             continue
@@ -526,7 +568,7 @@ def decider_intentions(monde, releve, maisons=None):
             if guerre_ is None:
                 from sim import guerre
                 guerre_ = (guerre.charger_regles(), {m.id: m for m in monde.maisons})
-            propositions.extend(_propositions_des_armees(monde, maison, cle, guerre_[0]))
+            propositions.extend(_propositions_des_armees(monde, maison, cle, *guerre_))
     return propositions
 
 

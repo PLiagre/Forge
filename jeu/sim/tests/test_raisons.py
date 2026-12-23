@@ -16,6 +16,7 @@ from sim import guerre as G, raisons as R
 from sim.maisons import charger_maisons
 from sim.model import ecrire_maitre
 from sim.pays_servis import tete_de_puissance
+from sim.tests.test_guerre import _illisible
 from sim.world import World
 
 BAR = "seigneurie-1"
@@ -80,6 +81,17 @@ def test_table_de_1400_se_charge_et_nomme_ses_puissances_et_ses_sources():
     for ligne in (*table.guerres, *table.treves, *table.revendications):
         assert ligne.a != ligne.b and ligne.raison.source and ligne.raison.texte and ligne.raison.nom
         assert ligne.raison.depuis <= c.ANNEE_INITIALE
+    # Chaque texte et chaque nom servis se lisent au joueur : ni nombre sans unité, ni identifiant.
+    maisons = charger_maisons()
+    lignes = (*table.guerres, *table.treves, *table.revendications)
+    identifiants = sorted({tete_de_puissance(p, maisons) for ligne in lignes for p in (ligne.a, ligne.b)})
+    servis = [t for ligne in lignes for t in (ligne.raison.texte, ligne.raison.nom)]
+    servis += [R._TEXTE_PLACE_PERDUE, R._TEXTE_TERRE_DISPUTEE]
+    assert servis and identifiants
+    assert [(t, _illisible(t, *identifiants)) for t in servis if _illisible(t, *identifiants)] == []
+    # Contre-épreuve : une année nue et un identifiant se voient.
+    assert _illisible("Il bloque la ville depuis 1394.") == "1394"
+    assert _illisible(f"La maison {identifiants[0]} assiège.", *identifiants) == identifiants[0]
     for ligne, brute in zip(table.treves, document["treves"]):
         fin = c.date_de_tick(ligne.fin)
         annee, mois, jour = (int(x) for x in brute["jusqu_au"].split("-"))
@@ -153,7 +165,8 @@ def test_table_de_1400_le_monde_s_ouvre_avec_ses_guerres_et_ses_treves(depart):
 def test_la_treve_de_france_et_d_angleterre_refuse_puis_expire(depart):
     monde = copy.deepcopy(depart)
     fin = monde.treves[0].fin
-    refus = "une trêve vous lie à cette maison jusqu'en 1426"
+    refus = "une trêve vous lie à cette maison jusqu'au jour 271 de 1426"
+    assert _illisible(refus) is None
     for maison, cible in ((FRANCE, ANGLETERRE), (ANGLETERRE, FRANCE), (BAR, ANGLETERRE)):
         assert _refus(monde, maison, cible) == refus
         assert R.treve_entre(monde, maison, cible) == monde.treves[0]
@@ -246,6 +259,25 @@ def test_la_place_perdue_est_une_raison_tant_que_le_preneur_la_tient(depart):
         ecrire_maitre(rendue.cells[cid].lieux[rang], BAR)
     assert R.raison_de_guerre(rendue, BAR, LORRAINE) is None
     assert _refus(rendue, BAR, LORRAINE).startswith(SANS_RAISON[1:])
+
+
+def test_la_place_prise_a_un_seigneur_du_pays_est_une_raison_pour_sa_tete(depart):
+    par_id = R.index_des_maisons(depart)
+    seigneur, cid = next((cellule.lieux[0].maitre, cid) for cid, cellule in sorted(depart.cells.items())
+                         if cellule.lieux[0].maitre != FRANCE and cellule.lieux[0].maitre is not None
+                         and R.tete_du_pays(par_id, cellule.lieux[0].maitre) == FRANCE)
+    assert R.raison_de_guerre(depart, FRANCE, LORRAINE) is None
+    monde = copy.deepcopy(depart)
+    monde.armees = [G.Armee(0, LORRAINE, cid, 0, ((cid, 0, 10),), 0.0, 0, siege=cid)]
+    G.tomber(monde, monde.armees[0])
+    monde.armees = []
+    assert monde.prises[0]["de"] == seigneur != FRANCE
+    raison = R.raison_de_guerre(monde, FRANCE, LORRAINE)
+    assert (raison.regle, raison.cell_id) == ("place_perdue", cid)
+    # Contre-épreuve : prise à un seigneur d'un autre pays, elle ne donne rien à la France.
+    autre = copy.deepcopy(monde)
+    autre.prises = [dict(p, de=BAR) for p in autre.prises]
+    assert R.raison_de_guerre(autre, FRANCE, LORRAINE) is None
 
 
 def test_la_revendication_est_une_raison_pour_qui_la_porte(depart):

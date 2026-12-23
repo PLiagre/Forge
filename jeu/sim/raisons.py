@@ -252,7 +252,7 @@ def index_des_maisons(monde) -> dict:
     return {m.id: m for m in monde.maisons}
 
 
-def _lignee(par_id, maison) -> list:
+def lignee_du_registre(par_id, maison) -> list:
     """La maison puis ses suzerains du registre, sans repasser par une maison vue."""
     lignee = [maison]
     while maison in par_id and par_id[maison].suzerain is not None and par_id[maison].suzerain not in lignee:
@@ -283,7 +283,7 @@ def _tete(par_id, lignee) -> str:
 def tete_du_pays(par_id, maison) -> str:
     """La première seigneurie de la chaîne du registre, sinon sa racine : une terre de départ est son
     propre pays, comme dans `sim.pays_servis`."""
-    return _tete(par_id, _lignee(par_id, maison))
+    return _tete(par_id, lignee_du_registre(par_id, maison))
 
 
 def en_conflit(paires, chaine_a, chaine_b) -> bool:
@@ -338,7 +338,7 @@ def _lire_les_terres(monde, par_id, pays):
                 continue
             tete = tetes.get(maitre)
             if tete is None:
-                lignee = _lignee(par_id, maitre)
+                lignee = lignee_du_registre(par_id, maitre)
                 tete = tetes[maitre] = _tete(par_id, lignee)
                 tenants.update(lignee)
             presents.add(tete)
@@ -350,9 +350,10 @@ def _lire_les_terres(monde, par_id, pays):
 
 
 def _places_perdues(monde, par_id, maison) -> dict:
-    """pays → la plus petite cellule d'une place prise à `maison` dont il tient encore le bourg."""
+    """pays → la plus petite cellule d'une place prise au pays de `maison` (à elle ou à un seigneur
+    de son pays) dont il tient encore le bourg."""
     perdues = {}
-    for cid in sorted({p["cell_id"] for p in monde.prises if p["de"] == maison}):
+    for cid in sorted({p["cell_id"] for p in monde.prises if tete_du_pays(par_id, p["de"]) == maison}):
         maitre = next((l.maitre for l in monde.cells[cid].lieux if l.rang == 0), None)
         if maitre is not None:
             perdues.setdefault(tete_du_pays(par_id, maitre), cid)
