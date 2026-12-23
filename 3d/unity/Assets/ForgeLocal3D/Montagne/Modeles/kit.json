@@ -100,6 +100,25 @@
     0.01
    ]
   },
+  "balai": {
+   "famille": "ateliers",
+   "travees": 0,
+   "triangles": [
+    464,
+    32,
+    18
+   ],
+   "bas": [
+    -0.094,
+    -0.066,
+    -0.42
+   ],
+   "haut": [
+    0.086,
+    0.074,
+    1.092
+   ]
+  },
   "banc": {
    "famille": "abords",
    "travees": 0,
@@ -155,6 +174,25 @@
     0.961,
     1.008,
     0.877
+   ]
+  },
+  "billot_haut": {
+   "famille": "ateliers",
+   "travees": 0,
+   "triangles": [
+    317,
+    130,
+    23
+   ],
+   "bas": [
+    -0.561,
+    -0.249,
+    -0.05
+   ],
+   "haut": [
+    0.562,
+    0.5,
+    0.905
    ]
   },
   "blocs": {
@@ -442,6 +480,25 @@
     0.312
    ]
   },
+  "chevalet_a_peaux": {
+   "famille": "ateliers",
+   "travees": 0,
+   "triangles": [
+    428,
+    100,
+    48
+   ],
+   "bas": [
+    -0.718,
+    -0.334,
+    -0.072
+   ],
+   "haut": [
+    0.746,
+    0.334,
+    1.019
+   ]
+  },
   "chevalets": {
    "famille": "chantier",
    "travees": 0,
@@ -459,6 +516,25 @@
     1.851,
     0.454,
     1.01
+   ]
+  },
+  "chevre": {
+   "famille": "ateliers",
+   "travees": 0,
+   "triangles": [
+    354,
+    126,
+    48
+   ],
+   "bas": [
+    -0.414,
+    -1.021,
+    -0.064
+   ],
+   "haut": [
+    0.39,
+    0.001,
+    0.994
    ]
   },
   "clocheton": {
@@ -594,6 +670,25 @@
     1.349
    ]
   },
+  "corde": {
+   "famille": "ateliers",
+   "travees": 0,
+   "triangles": [
+    12,
+    8,
+    6
+   ],
+   "bas": [
+    -0.011,
+    -0.01,
+    -0.62
+   ],
+   "haut": [
+    0.011,
+    0.01,
+    0.62
+   ]
+  },
   "courtine_archere": {
    "famille": "enceinte",
    "travees": 2,
@@ -689,6 +784,25 @@
     3.101
    ]
   },
+  "cuirs_portes": {
+   "famille": "ateliers",
+   "travees": 0,
+   "triangles": [
+    550,
+    76,
+    22
+   ],
+   "bas": [
+    -0.118,
+    -0.131,
+    -0.42
+   ],
+   "haut": [
+    0.124,
+    0.123,
+    0.42
+   ]
+  },
   "dalle_0": {
    "famille": "terrasses",
    "travees": 1,
@@ -725,6 +839,63 @@
     1.5,
     1.5,
     0.0
+   ]
+  },
+  "drap_porte_0": {
+   "famille": "ateliers",
+   "travees": 0,
+   "triangles": [
+    700,
+    94,
+    22
+   ],
+   "bas": [
+    -0.117,
+    -0.123,
+    -0.52
+   ],
+   "haut": [
+    0.125,
+    0.113,
+    0.52
+   ]
+  },
+  "drap_porte_1": {
+   "famille": "ateliers",
+   "travees": 0,
+   "triangles": [
+    700,
+    94,
+    22
+   ],
+   "bas": [
+    -0.119,
+    -0.12,
+    -0.52
+   ],
+   "haut": [
+    0.126,
+    0.113,
+    0.52
+   ]
+  },
+  "drap_porte_2": {
+   "famille": "ateliers",
+   "travees": 0,
+   "triangles": [
+    700,
+    94,
+    22
+   ],
+   "bas": [
+    -0.121,
+    -0.116,
+    -0.52
+   ],
+   "haut": [
+    0.124,
+    0.116,
+    0.52
    ]
   },
   "drapeau": {
@@ -839,6 +1010,44 @@
     0.286,
     -0.011,
     3.508
+   ]
+  },
+  "ecuelle": {
+   "famille": "ateliers",
+   "travees": 0,
+   "triangles": [
+    116,
+    66,
+    46
+   ],
+   "bas": [
+    -0.084,
+    -0.084,
+    0.0
+   ],
+   "haut": [
+    0.084,
+    0.084,
+    0.058
+   ]
+  },
+  "enclume": {
+   "famille": "ateliers",
+   "travees": 0,
+   "triangles": [
+    182,
+    79,
+    30
+   ],
+   "bas": [
+    -0.265,
+    -0.259,
+    -0.06
+   ],
+   "haut": [
+    0.371,
+    0.259,
+    0.811
    ]
   },
   "encorbellement": {
@@ -1867,6 +2076,25 @@
     0.09
    ]
   },
+  "fagot": {
+   "famille": "ateliers",
+   "travees": 0,
+   "triangles": [
+    460,
+    136,
+    16
+   ],
+   "bas": [
+    -0.157,
+    -0.161,
+    -0.656
+   ],
+   "haut": [
+    0.163,
+    0.162,
+    0.702
+   ]
+  },
   "ferme_3": {
    "famille": "chantier",
    "travees": 3,
@@ -2266,6 +2494,25 @@
     3.696
    ]
   },
+  "fuseau": {
+   "famille": "ateliers",
+   "travees": 0,
+   "triangles": [
+    76,
+    26,
+    14
+   ],
+   "bas": [
+    -0.026,
+    -0.026,
+    -0.58
+   ],
+   "haut": [
+    0.025,
+    0.026,
+    0.0
+   ]
+  },
   "galerie": {
    "famille": "dehors",
    "travees": 1,
@@ -2551,6 +2798,25 @@
     0.934
    ]
   },
+  "hache": {
+   "famille": "ateliers",
+   "travees": 0,
+   "triangles": [
+    30,
+    22,
+    14
+   ],
+   "bas": [
+    -0.015,
+    -0.135,
+    -0.16
+   ],
+   "haut": [
+    0.017,
+    0.035,
+    0.55
+   ]
+  },
   "halle_ferme": {
    "famille": "communs",
    "travees": 6,
@@ -2606,6 +2872,25 @@
     0.138,
     3.0,
     3.724
+   ]
+  },
+  "houe": {
+   "famille": "ateliers",
+   "travees": 0,
+   "triangles": [
+    48,
+    40,
+    12
+   ],
+   "bas": [
+    -0.095,
+    -0.24,
+    -0.62
+   ],
+   "haut": [
+    0.095,
+    0.021,
+    0.75
    ]
   },
   "lanterne": {
@@ -2703,6 +2988,25 @@
     2.009
    ]
   },
+  "marteau": {
+   "famille": "ateliers",
+   "travees": 0,
+   "triangles": [
+    54,
+    26,
+    18
+   ],
+   "bas": [
+    -0.024,
+    -0.085,
+    -0.13
+   ],
+   "haut": [
+    0.024,
+    0.06,
+    0.29
+   ]
+  },
   "meule": {
    "famille": "details",
    "travees": 0,
@@ -2720,6 +3024,25 @@
     1.751,
     1.63,
     3.601
+   ]
+  },
+  "miche": {
+   "famille": "ateliers",
+   "travees": 0,
+   "triangles": [
+    79,
+    28,
+    10
+   ],
+   "bas": [
+    -0.124,
+    -0.121,
+    -0.009
+   ],
+   "haut": [
+    0.132,
+    0.12,
+    0.108
    ]
   },
   "outils": {
@@ -2777,6 +3100,25 @@
     0.27,
     0.282,
     0.589
+   ]
+  },
+  "panier_de_pain": {
+   "famille": "ateliers",
+   "travees": 0,
+   "triangles": [
+    441,
+    234,
+    82
+   ],
+   "bas": [
+    -0.24,
+    -0.252,
+    0.0
+   ],
+   "haut": [
+    0.24,
+    0.252,
+    0.48
    ]
   },
   "pannes_3": {
@@ -2931,6 +3273,25 @@
     13.875
    ]
   },
+  "pelle_a_four": {
+   "famille": "ateliers",
+   "travees": 0,
+   "triangles": [
+    131,
+    56,
+    26
+   ],
+   "bas": [
+    -0.16,
+    -0.108,
+    -0.95
+   ],
+   "haut": [
+    0.16,
+    0.017,
+    1.4
+   ]
+  },
   "perron_1": {
    "famille": "abords",
    "travees": 1,
@@ -3024,6 +3385,25 @@
     0.985,
     0.029,
     -0.166
+   ]
+  },
+  "pierre": {
+   "famille": "ateliers",
+   "travees": 0,
+   "triangles": [
+    30,
+    10,
+    10
+   ],
+   "bas": [
+    -0.142,
+    -0.103,
+    -0.092
+   ],
+   "haut": [
+    0.146,
+    0.102,
+    0.081
    ]
   },
   "pignon_colombage_3": {
@@ -3406,6 +3786,25 @@
     5.858
    ]
   },
+  "pince": {
+   "famille": "ateliers",
+   "travees": 0,
+   "triangles": [
+    151,
+    52,
+    44
+   ],
+   "bas": [
+    -0.027,
+    -0.013,
+    -0.2
+   ],
+   "haut": [
+    0.028,
+    0.012,
+    0.526
+   ]
+  },
   "piquet": {
    "famille": "chantier",
    "travees": 0,
@@ -3423,6 +3822,25 @@
     1.501,
     0.025,
     0.621
+   ]
+  },
+  "planches_portees": {
+   "famille": "ateliers",
+   "travees": 0,
+   "triangles": [
+    276,
+    36,
+    24
+   ],
+   "bas": [
+    -0.101,
+    -0.015,
+    -1.32
+   ],
+   "haut": [
+    0.114,
+    0.074,
+    1.36
    ]
   },
   "pont_arche": {
@@ -3670,6 +4088,44 @@
     1.432,
     0.966,
     3.28
+   ]
+  },
+  "quenouille": {
+   "famille": "ateliers",
+   "travees": 0,
+   "triangles": [
+    103,
+    44,
+    18
+   ],
+   "bas": [
+    -0.06,
+    -0.058,
+    -0.42
+   ],
+   "haut": [
+    0.059,
+    0.061,
+    0.5
+   ]
+  },
+  "racloir": {
+   "famille": "ateliers",
+   "travees": 0,
+   "triangles": [
+    64,
+    32,
+    24
+   ],
+   "bas": [
+    -0.015,
+    -0.042,
+    -0.07
+   ],
+   "haut": [
+    0.015,
+    0.022,
+    0.35
    ]
   },
   "rdc_chaine_d_angle": {
@@ -4793,6 +5249,44 @@
     0.728
    ]
   },
+  "sac_porte": {
+   "famille": "ateliers",
+   "travees": 0,
+   "triangles": [
+    348,
+    122,
+    26
+   ],
+   "bas": [
+    -0.189,
+    -0.31,
+    -0.442
+   ],
+   "haut": [
+    0.204,
+    0.065,
+    0.46
+   ]
+  },
+  "scie": {
+   "famille": "ateliers",
+   "travees": 0,
+   "triangles": [
+    128,
+    20,
+    12
+   ],
+   "bas": [
+    -0.016,
+    -0.075,
+    -0.1
+   ],
+   "haut": [
+    0.018,
+    0.045,
+    0.86
+   ]
+  },
   "seau": {
    "famille": "abords",
    "travees": 0,
@@ -4800,6 +5294,25 @@
     196,
     76,
     76
+   ],
+   "bas": [
+    -0.163,
+    -0.155,
+    0.0
+   ],
+   "haut": [
+    0.163,
+    0.155,
+    0.468
+   ]
+  },
+  "seau_plein": {
+   "famille": "ateliers",
+   "travees": 0,
+   "triangles": [
+    206,
+    82,
+    82
    ],
    "bas": [
     -0.163,

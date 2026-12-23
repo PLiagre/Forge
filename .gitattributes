@@ -16,6 +16,8 @@
 *.unitypackage filter=lfs diff=lfs merge=lfs -text
 *.blend filter=lfs diff=lfs merge=lfs -text
 *.mp4 filter=lfs diff=lfs merge=lfs -text
+# Les corps des gens et leurs gestes, cuits par Blender.
+*.corps filter=lfs diff=lfs merge=lfs -text
 # Les icônes, textures PBR et modèles du Catalogue 1400 livrés par l'usine d'assets restent dans git, hors LFS :
 # `atelier.fabrique controler` les lit sur la CI (sans LFS), et Unity les récupère directement sans pointeur LFS.
 3d/unity/Assets/Interface/Resources/Forge/Icones/**/*.png -filter binary

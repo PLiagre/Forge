@@ -72,7 +72,8 @@ namespace Forge.Montagne
                         ms.Add(Time.unscaledDeltaTime * 1000); if (devant == false) premier = false;
                         if (appels.Valid && passes.Valid && triangles.Valid) { a += appels.LastValue; p += passes.LastValue; t += triangles.LastValue; n++; }
                     }
-                    texte.AppendLine(MesureDImages.Ligne(v.nom, false, premier, MesureDImages.Resumer(ms), n > 0 ? a / n : -1, n > 0 ? p / n : -1, n > 0 ? t / n : -1));
+                    var foule = FindFirstObjectByType<FouleDeMontagne>(); string gens = foule == null ? "" : " ; passants dessinés " + foule.Vus;
+                    texte.AppendLine(MesureDImages.Ligne(v.nom, false, premier, MesureDImages.Resumer(ms), n > 0 ? a / n : -1, n > 0 ? p / n : -1, n > 0 ? t / n : -1) + gens);
                     ScreenCapture.CaptureScreenshot(Path.Combine(dossier, v.nom + ".png"));
                     for (int i = 0; i < 3; i++) yield return null;
                 }

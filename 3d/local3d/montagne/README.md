@@ -26,7 +26,8 @@ que le jeu lit :
 `kit.py` décrit les pièces d'une maison, `communs.py` ce qui la complète et les
 bâtiments communs, `forteresse.py` l'enceinte, les tours, la chapelle, le pont et
 les terrasses, `details.py` les étals, les outils, le linge, les torches et les
-étendards, `chantier.py` l'échafaudage, les fermes, les tas et la grue ; `geometrie.py` porte les gestes de base (une poutre, une pierre, un pan
+étendards, `chantier.py` l'échafaudage, les fermes, les tas et la grue, `ateliers.py` les établis et ce qu'on porte
+à la main ou sur l'épaule ; `geometrie.py` porte les gestes de base (une poutre, une pierre, un pan
 de mur). `couleurs.py` peint la planche des étoffes, des denrées et des enseignes.
 
 Une pièce se dessine face à la rue : x va vers la droite, y vers l'intérieur, z vers
@@ -70,6 +71,10 @@ usage le veut : du bois près d'une porte, des sacs au grenier et au moulin, des
 sur la place, une meule dans la cour d'une étable, des torches aux portes de la ville.
 Il refuse une parcelle libre, le milieu d'une rue, une maison ou un autre objet ; ses
 règles sont tenues par `CiteDeMontagneTests`.
+
+## Peupler la cité
+
+Les habitants ont leur dossier : [gens/](../gens/README.md).
 
 ## Bâtir
 

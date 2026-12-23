@@ -14,22 +14,34 @@ namespace Forge.Montagne
         public bool Suspendu => saison != null && saison.Date != null && saison.Vitesse == 0; // le temps du monde ne court pas
 
         // Ce que montre un rayon : le premier bâtiment qu'il touche, une maison, un chantier, le château, les murs ; sinon le lot, ou la
-        // cour du château, où il touche le sol. Nul si rien ne s'y bâtit.
-        public (string ouvrage, int lot)? Viser(Ray rayon, Vector3? sol)
+        // cour du château, où il touche le sol. Nul si rien ne s'y bâtit. `mur` : à combien de mètres le regard s'arrête, qui passe entre les
+        // bois d'un chantier et sous un étage en encorbellement.
+        public (string ouvrage, int lot)? Viser(Ray rayon, Vector3? sol) => Viser(rayon, sol, out _);
+        public (string ouvrage, int lot)? Viser(Ray rayon, Vector3? sol, out float mur)
         {
-            float pres = sol.HasValue ? Vector3.Distance(rayon.origin, sol.Value) : float.MaxValue; (string, int)? vise = null;
+            mur = sol.HasValue ? Vector3.Distance(rayon.origin, sol.Value) : float.MaxValue; float pres = mur; (string, int)? vise = null;
             foreach (var b in ville.Batiments)
             {
                 if (b.ouvrage == null || b.objet == null || !b.objet.activeSelf) continue;
-                var t = b.objet.transform; float3 o = t.InverseTransformPoint(rayon.origin), d = t.InverseTransformVector(rayon.direction); var e = b.maison.emprise;
-                float3 un = (new float3(e.x, -3, e.y) - o) / d, deux = (new float3(e.z, b.maison.hauteurDuFaite, e.w) - o) / d; float entree = math.cmax(math.min(un, deux)), sortie = math.cmin(math.max(un, deux));
-                if (entree < sortie && sortie > 0 && entree < pres) { pres = entree; vise = (b.ouvrage, b.lot); }
+                var t = b.objet.transform; float3 o = t.InverseTransformPoint(rayon.origin), d = t.InverseTransformVector(rayon.direction); float entree = Entree(b.maison.emprise, -3, b.maison.hauteurDuFaite, o, d);
+                if (entree < pres) { pres = entree; vise = (b.ouvrage, b.lot); } if (entree < mur && !b.aJour) mur = math.min(mur, Arret(b.maison, o, d));
             }
             if (vise != null || !sol.HasValue) return vise;
             var p = new Vector2(sol.Value.x, sol.Value.z);
             foreach (var l in Site.Lots) { Vector2 q = p - l.A; float x = Vector2.Dot(q, l.Vers), z = Vector2.Dot(q, l.VersLeFond); if (x >= 0 && x <= l.Largeur && z >= 0 && z <= l.Fond && (l.Quartier != "village" || Site.Parties.Contains("village"))) return (ClientCite.MAISON, l.Rang); }
             foreach (var t in Site.Terrasses) if (t.Niveau == Site.NiveauDeLaForteresse && Dedans(t.Contour, p)) return (ClientCite.FORTERESSE, -1);
             return null;
+        }
+        // Où un rayon entre dans une boîte posée au sol (x0, z0, x1, z1), dans son repère ; `MaxValue` s'il la manque.
+        static float Entree(float4 e, float bas, float haut, float3 o, float3 d)
+        {
+            float3 un = (new float3(e.x, bas, e.y) - o) / d, deux = (new float3(e.z, haut, e.w) - o) / d; float entree = math.cmax(math.min(un, deux)), sortie = math.cmin(math.max(un, deux)); return entree >= sortie || sortie <= 0 ? float.MaxValue : entree;
+        }
+        // Où le regard s'arrête contre un bâtiment, dans son repère : ses murs, et ce qu'il avance au-dessus de la tête des passants.
+        public static float Arret(MaisonComposee m, float3 o, float3 d)
+        {
+            if (m.pleins == null) return Entree(m.emprise, -3, m.hauteurDuFaite, o, d); float passage = math.min(KitDeMontagne.RDC, m.hauteurDuFaite), arret = m.hauteurDuFaite > passage ? Entree(m.emprise, passage, m.hauteurDuFaite, o, d) : float.MaxValue;
+            foreach (var q in m.pleins) arret = math.min(arret, Entree(q, -3, passage, o, d)); return arret;
         }
         static bool Dedans(Vector2[] c, Vector2 p) { bool d = false; for (int i = 0, j = c.Length - 1; i < c.Length; j = i++) if (c[i].y > p.y != c[j].y > p.y && p.x < (c[j].x - c[i].x) * (p.y - c[i].y) / (c[j].y - c[i].y) + c[i].x) d = !d; return d; }
 

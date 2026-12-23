@@ -32,11 +32,13 @@ namespace Forge.Montagne
         public Color32[] teintes;
         public Gauchissement gauchissement;
         public float4 emprise;                                // x0, z0, x1, z1 au sol
+        public float4[] pleins;                               // ce qui y arrête un passant, quand on passe à travers ; nul : toute l'emprise
         public byte hasard;
         public float hauteurDuMur, hauteurDuFaite;
         public readonly List<float3> conduits = new List<float3>(2); // d'où sort la fumée
         public float3 porte;                                  // le milieu du seuil
         public float3 enseigne;                               // où pendre une enseigne ; NaN si nulle part
+        public readonly List<(float3 ou, float2 mur)> planchers = new List<(float3, float2)>(); // d'un échafaudage : le milieu de chaque plancher, et de quel côté est le mur
     }
 
     public static class CompositionDeMaison
@@ -184,7 +186,7 @@ namespace Forge.Montagne
 
             m.teintes = Teinter(kit.Matieres, f.niveau, ref r);
             m.hasard = (byte)r.NextInt(0, 256);
-            m.emprise = new float4(0, math.min(0, zt), c.W, c.D);
+            m.emprise = new float4(0, math.min(0, zt), c.W, c.D); if (zt < 0) m.pleins = new[] { new float4(0, 0, c.W, c.D) }; // on passe sous un étage en encorbellement
             m.gauchissement = new Gauchissement
             {
                 penche = r.NextFloat2(-0.008f, 0.008f) * (f.niveau == 3 ? 0.35f : 1),

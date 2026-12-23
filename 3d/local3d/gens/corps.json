@@ -1,0 +1,43 @@
+{
+  "texture": 1024,
+  "niveaux": [9000, 2800, 760],
+  "toile_m": 0.9,
+  "relief_du_fil_m": 0.0011,
+  "mannequins": [
+    {"id": "homme", "dit": "un homme du bourg, chaperon et cotte ceinturée", "taille_m": 1.70, "coiffe": "chaperon", "barbe": true, "ourlet_m": 0.50},
+    {"id": "ouvrier", "dit": "un homme de métier, cale de lin, manches retroussées, tablier de cuir", "taille_m": 1.68, "carrure": 1.04, "coiffe": "cale", "barbe": true, "manches": "retroussees", "ourlet_m": 0.60, "tablier": {"de": "cuir", "bas_m": 0.53, "haut_m": 1.30}},
+    {"id": "femme", "dit": "une femme, voile, robe longue et tablier de toile", "taille_m": 1.60, "carrure": 0.97, "femme": true, "coiffe": "voile", "barbe": false, "ourlet_m": 0.075, "tablier": {"de": "toile", "bas_m": 0.30}},
+    {"id": "enfant", "dit": "un enfant d'une dizaine d'années, tête nue", "taille_m": 1.24, "tete": 1.20, "jambes": 0.95, "carrure": 0.96, "coiffe": "cheveux", "barbe": false, "ourlet_m": 0.50}
+  ],
+  "prises": [
+    {"nom": "marteau", "piece": "marteau", "os": "RightHand", "geste": "marteler", "instant": 0.0, "ancre": "paume", "axe": [0.10, -0.98, -0.10], "vers": [0, -0.1, -1]},
+    {"nom": "forge", "piece": "marteau", "os": "RightHand", "geste": "marteler", "instant": 0.0, "ancre": "paume", "axe": [0.10, -0.98, -0.10], "vers": [0, -0.1, -1]},
+    {"nom": "forge", "piece": "pince", "os": "LeftHand", "geste": "marteler", "instant": 0.0, "ancre": "paume", "axe": [-0.42, -0.90, -0.12], "vers": [0, -0.1, -1], "glisse": -0.10},
+    {"nom": "hache", "piece": "hache", "os": "RightHand", "geste": "marteler", "instant": 0.0, "ancre": "paume", "axe": [0.10, -0.98, -0.02], "vers": [0, -0.02, -1]},
+    {"nom": "scie", "piece": "scie", "os": "RightHand", "geste": "scier", "instant": 0.0, "ancre": "paume", "axe": [0.0, -0.92, -0.38], "vers": [0, 0.38, -0.92]},
+    {"nom": "pelle", "piece": "pelle_a_four", "os": "LeftHand", "geste": "enfourner", "instant": 0.0, "ancre": "paume"},
+    {"nom": "balai", "piece": "balai", "os": "LeftHand", "geste": "balayer", "instant": 0.0, "ancre": "paume"},
+    {"nom": "racloir", "piece": "racloir", "os": "RightHand", "geste": "gratter", "instant": 0.0, "ancre": "paume", "axe": [1, 0, 0], "vers": [0, -0.5, -0.86]},
+    {"nom": "houe", "piece": "houe", "os": "RightHand", "geste": "piocher", "instant": 0.0, "ancre": "paume"},
+    {"nom": "houe à l'épaule", "piece": "houe", "os": "RightHand", "geste": "outil", "instant": 0.0, "ancre": "paume", "glisse": -0.50},
+    {"nom": "quenouille", "piece": "quenouille", "os": "LeftHand", "geste": "filer", "instant": 0.0, "ancre": "paume", "axe": [0.10, -0.12, 1], "vers": [0, -1, 0], "glisse": -0.04},
+    {"nom": "quenouille", "piece": "fuseau", "os": "RightHand", "geste": "filer", "instant": 0.0, "ancre": "paume", "axe": [0, 0, 1], "vers": [0, -1, 0]},
+    {"nom": "écuelle", "piece": "ecuelle", "os": "RightHand", "geste": "mendier", "instant": 0.0, "ancre": "paume", "axe": [0, 0, 1], "vers": [0, -1, 0]},
+    {"nom": "pierre", "piece": "pierre", "os": "RightHand", "geste": "maconner", "instant": 0.0, "ancre": "mains", "axe": [0, 0, 1], "vers": [0, -1, 0], "decale": [0, 0, 0.0]},
+    {"nom": "corde", "piece": "corde", "os": "Hips", "geste": "puiser", "instant": 0.0, "ancre": "mains", "axe": [0, 0, 1], "vers": [0, -1, 0]},
+    {"nom": "seaux", "piece": "seau", "os": "RightHand", "geste": "seaux", "instant": 0.0, "ancre": "paume", "axe": [0, 0, 1], "vers": [1, 0, 0], "glisse": 0.45},
+    {"nom": "seaux", "piece": "seau", "os": "LeftHand", "geste": "seaux", "instant": 0.0, "ancre": "paume", "axe": [0, 0, 1], "vers": [1, 0, 0], "glisse": 0.45},
+    {"nom": "seaux pleins", "piece": "seau_plein", "os": "RightHand", "geste": "seaux", "instant": 0.0, "ancre": "paume", "axe": [0, 0, 1], "vers": [1, 0, 0], "glisse": 0.45},
+    {"nom": "seaux pleins", "piece": "seau_plein", "os": "LeftHand", "geste": "seaux", "instant": 0.0, "ancre": "paume", "axe": [0, 0, 1], "vers": [1, 0, 0], "glisse": 0.45},
+    {"nom": "panier", "piece": "panier_1", "os": "LeftForeArm", "geste": "panier", "instant": 0.0, "ancre": "avant-bras", "axe": [0, 0, 1], "vers": [1, 0, 0], "glisse": 0.53},
+    {"nom": "panier plein", "piece": "panier_0", "os": "LeftForeArm", "geste": "panier", "instant": 0.0, "ancre": "avant-bras", "axe": [0, 0, 1], "vers": [1, 0, 0], "glisse": 0.44},
+    {"nom": "panier de pain", "piece": "panier_de_pain", "os": "LeftForeArm", "geste": "panier", "instant": 0.0, "ancre": "avant-bras", "axe": [0, 0, 1], "vers": [1, 0, 0], "glisse": 0.42},
+    {"nom": "sac", "piece": "sac_porte", "os": "Spine2", "geste": "porter", "instant": 0.0, "ancre": "epaule", "axe": [0.05, 0.98, -0.10], "vers": [0, 0.1, 1], "decale": [-0.045, -0.02, 0.065]},
+    {"nom": "planches", "piece": "planches_portees", "os": "Spine2", "geste": "porter", "instant": 0.0, "ancre": "epaule", "axe": [0.02, -0.985, 0.17], "vers": [0, 0.17, 0.985], "decale": [-0.035, 0, 0.085]},
+    {"nom": "fagot", "piece": "fagot", "os": "Spine2", "geste": "porter", "instant": 0.0, "ancre": "epaule", "axe": [0.04, 0.99, 0.10], "vers": [0, -0.1, 1], "decale": [-0.075, 0.02, 0.205]},
+    {"nom": "cuirs", "piece": "cuirs_portes", "os": "Spine2", "geste": "porter", "instant": 0.0, "ancre": "epaule", "axe": [0.04, 0.99, 0.06], "vers": [0, -0.06, 1], "decale": [-0.05, 0.02, 0.175]},
+    {"nom": "drap bleu", "piece": "drap_porte_0", "os": "Spine2", "geste": "porter", "instant": 0.0, "ancre": "epaule", "axe": [0.04, 0.99, 0.06], "vers": [0, -0.06, 1], "decale": [-0.045, 0.02, 0.160]},
+    {"nom": "drap rouge", "piece": "drap_porte_1", "os": "Spine2", "geste": "porter", "instant": 0.0, "ancre": "epaule", "axe": [0.04, 0.99, 0.06], "vers": [0, -0.06, 1], "decale": [-0.045, 0.02, 0.160]},
+    {"nom": "drap jaune", "piece": "drap_porte_2", "os": "Spine2", "geste": "porter", "instant": 0.0, "ancre": "epaule", "axe": [0.04, 0.99, 0.06], "vers": [0, -0.06, 1], "decale": [-0.045, 0.02, 0.160]}
+  ]
+}

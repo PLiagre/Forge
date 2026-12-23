@@ -639,7 +639,8 @@ def _chantier_servi(regles, site, chantier):
 def document_de_la_cite(monde, cell_id):
     """La ville dessinée de la cellule telle que Unity la dresse par-dessus son premier jour ; None sans ville dessinée.
 
-    `maisons` : celles qui ont changé depuis 1400. `promis` : les chantiers déposés, qui s'ouvrent au tick suivant.
+    `maisons` : celles que le dessin du site ne montre plus telles qu'elles sont : neuves, améliorées, ou tenues par un
+    atelier de 1400. `promis` : les chantiers déposés, qui s'ouvrent au tick suivant.
     `niveaux` et `usages` : comment une maison se nomme, du plus pauvre niveau au plus riche.
     """
     from sim.batiments import grain_du_grenier_kg
@@ -649,13 +650,14 @@ def document_de_la_cite(monde, cell_id):
         return None
     bourg = next(l for l in monde.cells[cell_id].lieux if l.rang == 0)
     salaire, noms = salaire_journee_kg(monde, cell_id), _modificateurs.charger_donnees().grandeurs
+    changees = {m.lot for m in ville.cite.maisons}
     return {
         "cell_id": cell_id, "nom": ville.site.document["nom"], "maitre": bourg.maitre,
         "maison_du_joueur": monde.maison_du_joueur, "habitants": bourg.population,
         "niveaux": [n["nom"] for n in regles.niveaux], "usages": {u: d["nom"] for u, d in usages().items()},
         "foyers": ranger_en_foyers(bourg.population).nombre,
         "maisons": [m.en_document() | {"foyers": ville.site.lots[m.lot].foyers, "etages": etages_de(ville.site.lots[m.lot], m.niveau)}
-                    for m in ville.cite.maisons],
+                    for lot, m in sorted(ville.maisons.items()) if lot in changees or m.usage != ville.site.lots[lot].usage],
         **{o: ville.etapes[o] for o in OUVRAGES},
         "chantiers": [_chantier_servi(regles, ville.site, c) | {"grain_restant_kg": salaire * (c.journees - c.fourni)} for c in ville.cite.chantiers],
         "promis": [{"ouvrage": d.ouvrage, "lot": d.lot} for d in deposes if d.cell_id == cell_id],

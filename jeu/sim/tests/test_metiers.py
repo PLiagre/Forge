@@ -13,6 +13,7 @@ import copy
 from http import HTTPStatus
 import json
 import math
+from pathlib import Path
 import random
 import threading
 import tomllib
@@ -24,9 +25,10 @@ from sim import cite as C, engine, guerre, ia, jauges, metiers as T, modificateu
 from sim.capitales import toutes_les_maisons_de_l_ia
 from sim.foyers import ranger_en_foyers
 from sim.intentions import IntentionRefusee, recevoir_intention
-from sim.model import contenus_des_paniers, lire_habitants_par_metier
+from sim.model import contenus_des_paniers, ecrire_stock_marchandise, lire_habitants_par_metier
 from sim.service import ServeurMonde
 from sim.site1400 import site_de
+from sim.tests.test_cite import _arrondi
 from sim.tests.test_monde import requete_service
 from sim.world import World
 
@@ -575,6 +577,47 @@ def test_le_service_dit_les_metiers(depart):
     assert {b["bien"] for b in document["biens"] if b["couverture"] is not None} == set(SERVIS)
     assert [m["matiere"] for m in document["matieres"]] == list(regles.matieres)
     assert {"apporte", "fait", "employe", "a_la_ville", "vendu", "use", "droits", "paye"} <= set(document["flux_30j"])
+
+
+def test_les_vivres_servis_disent_la_faim(monde):
+    """Ce que mange un habitant du bourg : sa ration et sa réserve quand il en a, les jours sans et ce qui lui manque ensuite."""
+    bourg = min(monde.cells[CHAMBERY].lieux, key=lambda l: l.rang)
+    repus = T.document_des_metiers(monde, CHAMBERY)["vivres"]
+    assert repus["ration_kg"] == c.FOOD_CONSUMPTION_KG_PER_PERSON_PER_TICK and (repus["faim_jours"], repus["dette_jours"]) == (0, 0)
+    assert repus["reserve_jours"] == pytest.approx(contenus_des_paniers([bourg], NOURRITURE)[0] / (bourg.population * repus["ration_kg"])) and repus["reserve_jours"] > 1
+    ecrire_stock_marchandise(monde.cells[CHAMBERY], NOURRITURE, 0.0)
+    for lieu in monde.cells[CHAMBERY].lieux:
+        ecrire_stock_marchandise(lieu, NOURRITURE, 0.0)
+    engine._apply_consumption(monde.cells[CHAMBERY], monde.carte)
+    engine._apply_consumption(monde.cells[CHAMBERY], monde.carte)
+    affames = T.document_des_metiers(monde, CHAMBERY)["vivres"]
+    # Deux jours sans rien : deux jours de faim, deux rations dues à chacun et celles des premiers morts, et une réserve qui ne couvre rien.
+    assert affames["faim_jours"] == 2 and 2 <= affames["dette_jours"] < 2.01 and affames["reserve_jours"] == -affames["dette_jours"]
+    assert affames["ration_kg"] == repus["ration_kg"]
+
+
+FIGEES = Path(__file__).resolve().parents[3] / "3d/unity/Assets/ForgeLocal3D/Pont/Tests"
+
+
+def reponses_figees():
+    """nom → réponse : les métiers de la ville au soir de son deuxième jour, quand ses ateliers ont ouvert."""
+    monde, hasard = World.charger(rng_seed=0), random.Random(0)
+    for _ in range(2):
+        jauges.avant_le_tick(monde)
+        engine.tick(monde, hasard, numero_tick=monde.ticks_ecoules)
+    return {"metiers-chambery.json": _arrondi(T.document_des_metiers(monde, CHAMBERY))}
+
+
+def test_la_reponse_figee_des_tests_d_unity_est_celle_du_service():
+    """Elle se refait par `py -c "from sim.tests.test_metiers import figer; figer()"`, depuis `jeu/`."""
+    for nom, reponse in reponses_figees().items():
+        assert any(a["ouvert"] for a in reponse["ateliers"]) and any(b["ouverte"] for b in reponse["boutiques"]) and sum(l["foyers"] for l in reponse["logis"]) == reponse["foyers"]
+        assert json.loads((FIGEES / nom).read_text(encoding="utf-8")) == reponse, nom
+
+
+def figer():
+    for nom, reponse in reponses_figees().items():
+        (FIGEES / nom).write_text(json.dumps(reponse, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
 
 
 def test_les_metiers_servis_ne_changent_pas_le_monde(monde):

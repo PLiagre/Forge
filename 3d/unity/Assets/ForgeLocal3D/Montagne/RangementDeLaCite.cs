@@ -17,6 +17,9 @@ namespace Forge.Montagne
         public bool mural;     // pendu à un mur : la terre du sol ne le salit pas
     }
 
+    // Où un artisan travaille devant son atelier : sa place, vers où il regarde, et son lot.
+    public struct Poste { public int lot; public float2 ou; public float cap; }
+
     // Range les objets de la vie courante là où leur usage les met : du bois près d'une porte, des sacs au grenier, des caisses au
     // marché, une meule dans la cour d'une étable. Rien ne se pose sur une parcelle libre, ni sur une maison, ni au milieu d'une
     // rue, ni sur un autre objet. Tout vient du site et des maisons servies : le même jour, la même cité a les mêmes objets.
@@ -27,6 +30,7 @@ namespace Forge.Montagne
 
         public readonly List<Detail> Details = new List<Detail>();
         public readonly List<float3> Flammes = new List<float3>();
+        public readonly List<Poste> Postes = new List<Poste>();
 
         readonly SiteLu site; readonly KitCharge kit; readonly IReadOnlyList<LotDuSite> batis; readonly HashSet<int> pris; readonly Func<LotDuSite, MaisonComposee> maison; readonly CiteDeMontagne.Voisinage voisins; readonly Func<float, float, float> sol;
         readonly Dictionary<int2, List<float3>> occupes = new Dictionary<int2, List<float3>>(); readonly Dictionary<int2, List<LotDuSite>> lots = new Dictionary<int2, List<LotDuSite>>(); readonly Dictionary<int2, List<float3>> voies = new Dictionary<int2, List<float3>>();
@@ -129,6 +133,35 @@ namespace Forge.Montagne
             { "forge", new[] { "outils", "roue_appuyee", "caisse_0", "tonneau", "seau" } }, { "tannerie", new[] { "tonneau", "tonneau", "seau", "panier_1" } }, { "tissage", new[] { "panier_1", "caisse_1", "panier_1", "tonneau" } },
         };
 
+        // L'ouvrage d'un artisan, sorti devant sa porte : la pièce sur laquelle il travaille et son tour, la largeur de façade que prennent
+        // la pièce et lui, et sa place à lui, comptée depuis la pièce : le long de la façade, puis vers le mur. Il regarde le long du mur,
+        // vers la pièce. Sans pièce, il se tient là, tourné vers la rue.
+        struct Etabli { public string piece; public float tour, avance; public float2 largeur, place; public bool profond; } // `profond` : il avance d'un mètre sur la rue, qui doit être large, et ne se retourne pas
+        static readonly Dictionary<string, Etabli> ETABLIS = new Dictionary<string, Etabli>
+        {
+            { "forge", new Etabli { piece = "enclume", tour = 90, avance = 0.52f, largeur = new float2(-1.05f, 0.32f), place = new float2(-0.73f, 0) } },
+            { "tannerie", new Etabli { piece = "chevalet_a_peaux", avance = 0.5f, largeur = new float2(-1.36f, 0.72f), place = new float2(-1.02f, 0) } },
+            { "scierie", new Etabli { piece = "chevre", avance = 0.06f, largeur = new float2(-1.25f, 0.34f), place = new float2(-0.95f, -0.9f), profond = true } },
+            { "four", new Etabli { piece = "billot_haut", avance = 0.55f, largeur = new float2(-1.28f, 0.34f), place = new float2(-0.96f, 0) } },
+            { "tissage", new Etabli { avance = 0.5f, largeur = new float2(-0.38f, 0.38f) } },
+        };
+
+        // Sort l'ouvrage de l'atelier au plus près de sa porte, d'un côté ou de l'autre, si la rue en laisse la place.
+        void Etablir(LotDuSite l, MaisonComposee m, List<float2> libres)
+        {
+            if (!l.Boutique || !ETABLIS.TryGetValue(l.Usage, out var e)) return; float2 a = P(l.A), u = P(l.Vers), v = P(l.VersLeFond); float porte = m.porte.x, w = e.largeur.y - e.largeur.x;
+            foreach (var i in libres.Where(q => q.y - q.x >= w).OrderBy(q => math.abs(math.clamp(porte, q.x, q.y) - porte)).ToList())
+                foreach (float sens in porte < i.x ? new[] { -1f, 1f } : new[] { 1f, -1f }) // l'artisan du côté de sa porte
+                {
+                    float2 bornes = sens > 0 ? e.largeur : new float2(-e.largeur.y, -e.largeur.x); float x = math.clamp(porte, i.x - bornes.x, i.y - bornes.y); float2 piece = a + u * x - v * e.avance, lui = piece + u * (e.place.x * sens) + v * e.place.y;
+                    if (!Tient(piece, e.piece == null ? 0.3f : 0.42f, l, true, true) || e.piece != null && !Tient(lui, 0.3f, l, !e.profond, true)) continue;
+                    if (e.piece != null && !Mettre(e.piece, piece, Cap(u) + (sens > 0 || e.profond ? e.tour : e.tour + 180), 0.42f, "atelier", l, true, 0.2f, true)) continue;
+                    Occuper(lui, 0.32f); Postes.Add(new Poste { lot = l.Rang, ou = lui, cap = e.piece == null ? math.atan2(-v.x, -v.y) : math.atan2(u.x * sens, u.y * sens) });
+                    libres.Remove(i); if (x + bornes.x - i.x > 0.35f) libres.Add(new float2(i.x, x + bornes.x)); if (i.y - x - bornes.y > 0.35f) libres.Add(new float2(x + bornes.y, i.y));
+                    return;
+                }
+        }
+
         void Facade(LotDuSite l, MaisonComposee m)
         {
             var r = new Random(Graine(l.Rang, 31)); var libres = Libres(l, m, out float2 ouvrage); float2 a = P(l.A), u = P(l.Vers), v = P(l.VersLeFond); float cap = Cap(u); bool campagne = l.Quartier == "village" || l.Quartier == "faubourg";
@@ -144,7 +177,7 @@ namespace Forge.Montagne
                 }
                 return false;
             }
-            float porte = m.porte.x;
+            float porte = m.porte.x; Etablir(l, m, libres);
             switch (l.Boutique ? "boutique" : l.Usage)
             {
                 case "boutique":
@@ -284,9 +317,14 @@ namespace Forge.Montagne
                 var c = site.Communs[i]; if (c.Sorte != "grenier" && c.Sorte != "moulin" && c.Sorte != "four") continue;
                 var r = new Random(Graine(i, 35)); math.sincos(math.radians(c.Cap), out float s, out float co); float2 x = new float2(co, -s), z = new float2(s, co), o = P(c.Milieu); float devant = c.Sorte == "moulin" ? -3.75f : c.Sorte == "grenier" ? -2.7f : -1.75f; // la porte regarde vers -z
                 if (c.Sorte == "four") { Mettre("buches_0", o + x * 2.35f + z * devant, c.Cap + 90, 0.8f, "four", null, true); Mettre("panier_1", o - x * 1.7f + z * (devant - 0.2f), 0, 0.35f, "four", null, true); Mettre("buches_1", o - x * 2.5f + z * (devant + 1.2f), c.Cap - 90, 0.6f, "four", null, true); continue; }
+                if (c.Sorte == "moulin")
+                {
+                    // On entre et on sort du moulin : sa porte et trois pas devant elle restent libres.
+                    float seuil = CompositionDeMaison.Composer(kit, CiteDeMontagne.FicheDuMoulin(c, Graine(i, 90), sol, out var coin)).porte.x; foreach (float pas in new[] { 0.6f, 1.7f, 2.8f }) Occuper(new float2(coin.x, coin.z) + x * seuil - z * pas, 0.7f);
+                }
                 for (int k = 0; k < 7; k++) Mettre("sac_" + (k & 1), o + x * ((k % 4) * 0.62f - 2.1f + r.NextFloat(-0.06f, 0.06f)) + z * (devant - 0.35f - (k / 4) * 0.6f), r.NextFloat(0, 360), 0.27f, c.Sorte, null, true);
                 Mettre("tonneau", o + x * 1.9f + z * (devant - 0.4f), 0, 0.4f, c.Sorte, null, true); Mettre("caisse_0", o + x * 2.75f + z * (devant - 0.3f), c.Cap, 0.45f, c.Sorte, null, true);
-                Mettre("charrette", o + x * r.NextFloat(-0.5f, 1.5f) + z * (devant - 3.3f), c.Cap + 90 + r.NextFloat(-10, 10), 1.7f, c.Sorte, null, true, 0.8f);
+                float place = r.NextFloat(-0.5f, 1.5f), tour = c.Cap + 90 + r.NextFloat(-10, 10); foreach (float ecart in new[] { 0, 2.6f, -2.6f, 4 }) if (Mettre("charrette", o + x * (place + ecart) + z * (devant - 3.3f), tour, 1.7f, c.Sorte, null, true, 0.8f)) break;
             }
         }
 

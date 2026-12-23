@@ -163,7 +163,7 @@ def test_une_maison_grandit_en_s_ameliorant(riche):
     _jour(riche)
     assert C.document_de_la_cite(riche, CHAMBERY)["chantiers"][0]["etages"] == 1
     _finir(riche)
-    assert C.document_de_la_cite(riche, CHAMBERY)["maisons"][0]["etages"] == 1
+    assert _servie(C.document_de_la_cite(riche, CHAMBERY), haut)["etages"] == 1
     recevoir_intention(riche, _ameliorer(haut))
     _jour(riche)
     assert C.document_de_la_cite(riche, CHAMBERY)["chantiers"][0]["etages"] == 2
@@ -576,6 +576,25 @@ def test_l_ia_batit_par_le_meme_chemin_que_le_joueur(riche, monkeypatch):
 
 # --- Le service ----------------------------------------------------------------------------
 
+def _servie(cite, lot):
+    (maison,) = [m for m in cite["maisons"] if m["lot"] == lot]
+    return maison
+
+
+def test_le_dessin_du_site_et_la_reponse_montrent_la_ville_du_monde(riche):
+    """Unity dresse le dessin du site, puis ce que dit `/cite` : il ne doit rien lui manquer, pas même l'usage d'un atelier de 1400."""
+    lots = site_de(CHAMBERY).lots
+    recevoir_intention(riche, _batir(_nus(riche)[0]))
+    _finir(riche)
+    recevoir_intention(riche, _ameliorer(next(lot for lot, m in C.lire_cite(riche, CHAMBERY).maisons.items() if m.niveau == 1 and m.usage == "logis")))
+    _finir(riche)
+    ville = C.lire_cite(riche, CHAMBERY)
+    montree = {lot: (lots[lot].usage, lots[lot].niveau, lots[lot].etages) for lot in ville.premieres}
+    montree |= {m["lot"]: (m["usage"], m["niveau"], m["etages"]) for m in C.document_de_la_cite(riche, CHAMBERY)["maisons"]}
+    assert montree == {lot: (m.usage, m.niveau, C.etages_de(lots[lot], m.niveau)) for lot, m in ville.maisons.items()}
+    assert sum(m.usage != lots[lot].usage for lot, m in ville.premieres.items()) > 40
+
+
 def test_le_service_donne_la_cite_ses_devis_et_ses_chantiers():
     with ServeurMonde(("127.0.0.1", 0), 0, 0) as service:
         fil = threading.Thread(target=service.serve_forever, daemon=True)
@@ -587,8 +606,9 @@ def test_le_service_donne_la_cite_ses_devis_et_ses_chantiers():
         try:
             statut, cite = lire(f"/cite?cell={CHAMBERY}")
             assert statut == HTTPStatus.OK
-            assert (cite["maitre"], cite["forteresse"], cite["enceinte"], cite["maisons"], cite["chantiers"], cite["promis"]) == (
-                SAVOIE, 1, 1, [], [], [])
+            assert (cite["maitre"], cite["forteresse"], cite["enceinte"], cite["chantiers"], cite["promis"]) == (SAVOIE, 1, 1, [], [])
+            premieres = cite["maisons"]
+            assert premieres and {m["usage"] for m in premieres} == set(T.charger_regles().ateliers) - {"moulin"}
             assert cite["grenier_kg"] == cite["promis_kg"] == 0
             assert cite["foyers"] == 2185 and cite["habitants"] == service.world.cells[CHAMBERY].lieux[0].population
             assert lire(f"/cite?cell={BISKRA}")[0] == HTTPStatus.NOT_FOUND and lire("/cite?cell=x")[0] == HTTPStatus.BAD_REQUEST
@@ -622,8 +642,9 @@ def test_le_service_donne_la_cite_ses_devis_et_ses_chantiers():
             jouer(chantier["jours_restants"])
             cite = lire(f"/cite?cell={CHAMBERY}")[1]
             assert cite["usages"] == {u: d["nom"] for u, d in C.usages().items()} and len(cite["usages"]) == 9
-            assert cite["maisons"] == [{"lot": nu, "usage": "logis", "niveau": 1, "foyers": site_de(CHAMBERY).lots[nu].foyers,
-                                         "etages": C.etages_de(site_de(CHAMBERY).lots[nu], 1)}]
+            assert _servie(cite, nu) == {"lot": nu, "usage": "logis", "niveau": 1, "foyers": site_de(CHAMBERY).lots[nu].foyers,
+                                         "etages": C.etages_de(site_de(CHAMBERY).lots[nu], 1)}
+            assert [m for m in cite["maisons"] if m["lot"] != nu] == premieres
             assert [(e["grandeur_dite"], e["nom"]) for e in cite["effets"]] == [("Natalité", "Logis neufs")]
             assert cite["chantiers"] == cite["promis"] == [] and cite["tick"] == service.world.ticks_ecoules
         finally:
@@ -675,7 +696,7 @@ def test_les_reponses_figees_des_tests_d_unity_sont_celles_du_service():
     reponses = reponses_figees()
     cite, devis = reponses["cite-chambery.json"], reponses["cite-chambery-devis.json"]
     assert [c["ouvrage"] for c in cite["chantiers"]] == ["maison", "forteresse"] and cite["promis"] and cite["effets"]
-    assert (cite["maisons"][0]["etages"], cite["chantiers"][0]["etages"]) == (1, 2)
+    assert (_servie(cite, cite["chantiers"][0]["lot"])["etages"], cite["chantiers"][0]["etages"]) == (1, 2)
     assert cite["chantiers"][0]["planches_kg"] > 0 and devis["atelier"]["atelier"]["produit"] == "outils" and devis["accepte"]["atelier"] is None
     assert devis["accepte"]["refus"] is None and "journees" not in devis["sans_place"] and devis["sans_grain"]["refus"].startswith("grenier insuffisant")
     for nom, reponse in reponses.items():

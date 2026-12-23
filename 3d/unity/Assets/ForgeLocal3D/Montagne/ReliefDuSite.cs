@@ -30,9 +30,11 @@ namespace Forge.Montagne
         public struct Aire { public float2 coin, sens; public float largeur, fond, passage, niveau; public bool entaille; }
 
         // Un bout de rue ou de rivière : ses deux points, leurs altitudes, sa demi-largeur, ce qu'on y foule et ce qu'on y pave.
-        struct Bout { public float2 a, b; public float za, zb, demi, passage, pave, chemin; }
+        struct Bout { public float2 a, b; public float za, zb, demi, passage, pave, chemin, montee; }
         // Une cour : son repère, sa façade, sa maison, son fond, la trace qu'on y laisse, le potager.
         struct Cour { public float2 o, u, v; public float largeur, maison, fond, passage, potager; }
+        // Le bout d'un pont : le milieu de son tablier à ce bout, vers où il s'éloigne de l'eau, le niveau et la demi-largeur du tablier.
+        struct Culee { public float2 ou, sens; public float niveau, demi; }
         struct Cote { public float2 a, b; public int polygone; }
         struct Polygone { public int debut, nombre; public float niveau, x, y; public int genre; public float2 bas, haut; }
 
@@ -62,7 +64,7 @@ namespace Forge.Montagne
             foreach (var r in s.Rues)
             {
                 bool chaussee = r.Sorte == "principale" || r.Sorte == "montee";
-                for (int i = 0; i + 1 < r.Axe.Length; i++) rues.Add(new Bout { a = P(r.Axe[i]), b = P(r.Axe[i + 1]), za = r.Axe[i].z, zb = r.Axe[i + 1].z, demi = r.LargeurM / 2, passage = 0.95f, chemin = r.Sorte == "chemin" || r.Sorte == "sentier" ? 1 : 0, pave = r.Sorte == "montee" ? 0.95f : chaussee ? 0.8f : 0 });
+                for (int i = 0; i + 1 < r.Axe.Length; i++) rues.Add(new Bout { a = P(r.Axe[i]), b = P(r.Axe[i + 1]), za = r.Axe[i].z, zb = r.Axe[i + 1].z, demi = r.LargeurM / 2, passage = 0.95f, chemin = r.Sorte == "chemin" || r.Sorte == "sentier" ? 1 : 0, montee = r.Sorte == "montee" ? 1 : 0, pave = r.Sorte == "montee" ? 0.95f : chaussee ? 0.8f : 0 });
             }
             for (int i = 0; i + 1 < s.Eau.Length; i++) eau.Add(new Bout { a = P(s.Eau[i]), b = P(s.Eau[i + 1]), za = s.Eau[i].z, zb = s.Eau[i + 1].z, demi = s.LargeurDeLEau / 2 });
             foreach (var l in batis)
@@ -83,6 +85,7 @@ namespace Forge.Montagne
                 float2 d = math.normalize(P(c.Contour[1]) - P(c.Contour[0]));
                 Contour(c.Contour, CHAMP, c.Culture == "labour" ? 0 : c.Culture == "semis" ? 1 : 2, d);
             }
+            var culees = new NativeArray<Culee>(s.Ponts.Count * 2, Allocator.TempJob); for (int i = 0; i < culees.Length; i++) { var pont = s.Ponts[i / 2]; math.sincos(math.radians(pont.Cap), out float si, out float co); float2 d = new float2(co, -si) * (i % 2 == 0 ? 1 : -1); culees[i] = new Culee { ou = P(pont.Milieu) + d * (pont.Arches * Ouvrages.ARCHE / 2), sens = d, niveau = pont.Milieu.z - 0.03f, demi = 2.4f }; }
             var couvert = new NativeArray<byte>(s.Couvert.Length * s.Couvert.Length, Allocator.TempJob);
             for (int j = 0; j < s.Couvert.Length; j++) for (int i = 0; i < s.Couvert.Length; i++) couvert[j * s.Couvert.Length + i] = (byte)(s.Couvert[j][i] - '0');
 
@@ -90,7 +93,7 @@ namespace Forge.Montagne
             var hauteurs = new NativeArray<float>(points, Allocator.TempJob); var masques = new NativeArray<half4>(points, Allocator.TempJob); var cultures = new NativeArray<Color32>(points, Allocator.TempJob);
             new Rangee
             {
-                n = n, i0 = zone.x, j0 = zone.y, l = zone.width, aires = travaillees, coin = P(s.Coin), largeur = largeur, servi = servi, m = s.Cote, pas = s.Pas, rues = rues.AsArray(), eau = eau.AsArray(), cours = cours.AsArray(), cotes = cotes.AsArray(), polygones = polygones.AsArray(),
+                n = n, i0 = zone.x, j0 = zone.y, l = zone.width, aires = travaillees, coin = P(s.Coin), largeur = largeur, servi = servi, m = s.Cote, pas = s.Pas, rues = rues.AsArray(), eau = eau.AsArray(), culees = culees, cours = cours.AsArray(), cotes = cotes.AsArray(), polygones = polygones.AsArray(),
                 couvert = couvert, q = s.Couvert.Length, pasDuCouvert = s.PasDuCouvert, hauteurs = hauteurs, masques = masques, cultures = cultures,
             }.Schedule(zone.height, 16).Complete();
             for (int j = 0; j < zone.height; j++)
@@ -98,7 +101,7 @@ namespace Forge.Montagne
                 int de = j * zone.width, vers = (zone.y + j) * n + zone.x;
                 NativeArray<float>.Copy(hauteurs, de, sol.hauteurs, vers, zone.width); NativeArray<half4>.Copy(masques, de, sol.masques, vers, zone.width); NativeArray<Color32>.Copy(cultures, de, sol.cultures, vers, zone.width);
             }
-            travaillees.Dispose(); servi.Dispose(); rues.Dispose(); eau.Dispose(); cours.Dispose(); cotes.Dispose(); polygones.Dispose(); couvert.Dispose(); hauteurs.Dispose(); masques.Dispose(); cultures.Dispose();
+            travaillees.Dispose(); servi.Dispose(); rues.Dispose(); eau.Dispose(); culees.Dispose(); cours.Dispose(); cotes.Dispose(); polygones.Dispose(); couvert.Dispose(); hauteurs.Dispose(); masques.Dispose(); cultures.Dispose();
         }
 
         static float2 P(Vector2 v) => new float2(v.x, v.y);
@@ -108,7 +111,7 @@ namespace Forge.Montagne
         struct Rangee : IJobParallelFor
         {
             public int n, m, q, i0, j0, l; public float2 coin; [ReadOnly] public NativeArray<Aire> aires; public float largeur, pas, pasDuCouvert;
-            [ReadOnly] public NativeArray<float> servi; [ReadOnly] public NativeArray<Bout> rues, eau; [ReadOnly] public NativeArray<Cour> cours; [ReadOnly] public NativeArray<Cote> cotes; [ReadOnly] public NativeArray<Polygone> polygones; [ReadOnly] public NativeArray<byte> couvert;
+            [ReadOnly] public NativeArray<float> servi; [ReadOnly] public NativeArray<Bout> rues, eau; [ReadOnly] public NativeArray<Culee> culees; [ReadOnly] public NativeArray<Cour> cours; [ReadOnly] public NativeArray<Cote> cotes; [ReadOnly] public NativeArray<Polygone> polygones; [ReadOnly] public NativeArray<byte> couvert;
             [NativeDisableParallelForRestriction] public NativeArray<float> hauteurs; [NativeDisableParallelForRestriction] public NativeArray<half4> masques; [NativeDisableParallelForRestriction] public NativeArray<Color32> cultures;
 
             float Point(int i, int j) => servi[math.clamp(j, 0, m - 1) * m + math.clamp(i, 0, m - 1)];
@@ -231,9 +234,18 @@ namespace Forge.Montagne
                         // Une rue est foulée d'un mur à l'autre ; un chemin, à moitié : le shader y creuse deux traces de roues.
                         float foule = r.chemin > 0 ? CHEMIN * math.smoothstep(0.9f, -0.5f, e) : r.passage * math.smoothstep(0.75f, -0.9f, e);
                         passage = math.max(passage, foule * sec); pave = math.max(pave, r.pave * math.smoothstep(0.1f, -1.0f, e) * sec);
-                        if (e < vers) { vers = e; z = math.lerp(r.za, r.zb, t); poids = math.smoothstep(1.9f, 0.3f, e) * sec; }
+                        // La plus proche donne son niveau ; une montée garde le sien d'un bord à l'autre, même là où une ruelle vient buter contre elle.
+                        float rang = r.montee > 0 && e < 0 ? e - 5 : e; if (rang < vers) { vers = rang; z = math.lerp(r.za, r.zb, t); poids = math.smoothstep(1.9f, 0.3f, e) * sec; }
                     }
                     h = math.lerp(h, z, poids); labour *= math.smoothstep(-0.2f, 0.8f, vers);
+
+                    // ---------- Les rampes d'un pont ----------
+                    // Le tablier passe au-dessus des berges : la terre monte jusqu'à lui, doucement vers les chemins, raide vers l'eau.
+                    for (int k = 0; k < culees.Length; k++)
+                    {
+                        var g = culees[k]; float2 r = p - g.ou; float loin = math.dot(r, g.sens), cote = math.max(0, math.abs(math.dot(r, new float2(-g.sens.y, g.sens.x))) - g.demi); if (loin > 17 || loin < -5 || cote > 12) continue;
+                        h = math.lerp(h, math.max(h, g.niveau), math.smoothstep(16, 0.6f, math.length(new float2(loin > 0 ? loin : -5 * loin, 1.5f * cote))));
+                    }
 
                     // ---------- Le sous-bois ----------
                     float2 b = (p - coin) / pasDuCouvert - 0.5f + 0.35f * new float2(noise.snoise(p * 0.05f), noise.snoise(p * 0.05f + 31)), bf = math.frac(b); int2 bi = (int2)math.floor(b);

@@ -4790,7 +4790,8 @@ part ; sinon la plus pauvre maison de la ville. Sa réserve compte les salaires 
 
 **Le service.** `GET /cite?cell=X` sert la ville d'aujourd'hui : maître, maison du joueur (ou
 `null`), noms des niveaux et des usages, habitants du bourg,
-maisons qui ont changé et leurs étages, étapes, chantiers (étape en cours, part faite de chacune, bras, raison d'un
+maisons que le dessin du site ne montre plus telles qu'elles sont (neuves, améliorées, ou tenues par un atelier
+de 1400) et leurs étages, étapes, chantiers (étape en cours, part faite de chacune, bras, raison d'un
 arrêt, kilos livrés et sur place, jours et grain qui restent), chantiers déposés, grenier du
 maître et ce qui en est promis, bois et pierre qui restent, effets. `GET /cite/devis?cell=X&maison=M&ouvrage=O[&lot=L][&usage=U]` dit ce que
 coûterait un chantier, ce qu'il changerait et le refus que rendrait le dépôt, ou `null` ; pour un
@@ -4911,8 +4912,9 @@ plus la matière ou qui manque de bras. Sous 50 %, l'atelier passe avant la fort
 **Le service.** `GET /cite/metiers?cell=X` rend, au soir du dernier jour, `metiers` (gens, bras, ateliers ouverts,
 raison d'un arrêt), `ateliers` (chacun à son lot ou à son commun, ses foyers, ce qu'il a fait et ce qu'il ferait à
 plein), `boutiques`, `logis` (lot → foyers qui y vivent), `biens` (halle, besoin, part des habitants pourvue, effets),
-`matieres` et `flux_30j` : poste → bien → kilos des trente derniers jours (`apporte`, `fait`, `employe`,
-`au_chantier`, `a_la_ville`, `vendu`, `use`, `droits`, `paye`). Une cellule sans ville dessinée reçoit 404. Ces kilos
+`matieres`, `vivres` (la ration d'un habitant du bourg, les jours que couvre sa réserve, ceux qu'on lui doit, depuis
+combien il n'a pas sa part ; rien à dire d'un bourg vide) et `flux_30j` : poste → bien → kilos des trente derniers jours
+(`apporte`, `fait`, `employe`, `au_chantier`, `a_la_ville`, `vendu`, `use`, `droits`, `paye`). Une cellule sans ville dessinée reçoit 404. Ces kilos
 se retrouvent un par un, l'IA jouant : `test_metiers.py` refait le compte de chaque bien chaque jour, et casse pour
 un kilo.
 
