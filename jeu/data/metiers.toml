@@ -1,7 +1,7 @@
 # Les métiers d'une ville dessinée : ses ateliers, leurs matières, leurs biens et leurs usages
 # (sim/metiers.py, MODELE.md « Les métiers »).
 #
-# Un foyer de métier loge dans son atelier et n'est plus aux champs les jours où l'atelier ouvre.
+# Un foyer de métier loge dans son atelier et quitte les champs les jours où l'atelier ouvre.
 # Sa journée se partage entre chercher la matière, la façonner et porter le bien à la halle ;
 # rien ne se crée : chaque kilo sort d'un panier, d'un bois, d'une mine ou d'un troupeau, attend
 # à la halle, sert, puis s'use. Tout se compte en journées et en grain : le monde n'a pas de monnaie.
@@ -107,7 +107,7 @@ garde_jours = 5
 
 [biens.pain]
 nom = "Pain"
-dit = "se mange dans la journée : moins de morts l'hiver que de bouillie"
+dit = "se mange dans la journée ; il nourrit mieux que la bouillie : moins de morts"
 par_habitant_kg = 1.0
 dure_jours = 1
 villages = 0.0
@@ -177,7 +177,7 @@ grain = 1.0
 nom = "Four"
 metier = "boulangers"
 metier_dit = "Boulangers"
-dit = "cuit le pain de la ville : moins de morts l'hiver"
+dit = "cuit le pain de la ville : moins de morts"
 produit = "pain"
 facon_journees_par_kg = 0.004
 [ateliers.four.matieres]
@@ -229,8 +229,8 @@ eau_kg_par_kg = 100.0
 laine = 1.8
 
 # Une échoppe sans atelier est une boutique : ses marchands tiennent l'étal et portent aux villages.
-# Un de leurs foyers a assez de chalands avec tant de foyers en ville ; les autres boutiques restent fermées,
-# et leurs gens vont aux champs.
+# Il faut tant de foyers en ville pour en faire vivre un ; les boutiques en trop restent fermées, et leurs
+# gens vont aux champs.
 [marchands]
 usage = "echoppe"
 metier = "marchands"

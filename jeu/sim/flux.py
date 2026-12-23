@@ -1,6 +1,7 @@
 """Mémoire des circulations : des mesures, jamais une règle du monde."""
 
 from array import array
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
@@ -24,7 +25,7 @@ class JourDeFlux:
     affames: set = field(default_factory=set)
     commerce: dict = field(default_factory=dict)
     # cell_id d'une ville dessinée → poste → bien → kilos du jour (`sim.metiers`).
-    villes: dict = field(default_factory=dict)
+    metiers: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -90,6 +91,22 @@ def noter_commerce(monde, transferts):
         jour.commerce[cle] = jour.commerce.get(cle, 0.0) + kilos
 
 
+def noter_droits(monde, maison, kg):
+    """Un droit de ville entre au grenier du maître le jour où on le lève : prélevé et reçu d'un coup, sans convoi."""
+    noms = getattr(getattr(monde, 'routes_des_lieux', None), 'noms', ())
+    jour = jour_courant(monde) if maison in noms else None
+    if jour is None:
+        return
+    indice = noms.index(maison)
+    jour.preleve[indice] += kg
+    jour.recu[indice] += kg
+
+
+def _droits_du_bourg(jour, cell_id):
+    """Les droits levés ce jour-là au bourg de cette cellule, tels que ses métiers les ont notés."""
+    return math.fsum(jour.metiers.get(cell_id, {}).get('droits', {}).values())
+
+
 def _jours_de_fenetre(monde):
     """Filtre aussi à la lecture : le compteur peut avancer sans écriture."""
     debut = monde.ticks_ecoules - _constantes.FENETRE_FLUX_TICKS
@@ -116,7 +133,7 @@ def flux_de_maison(monde, maison) -> dict:
 
 
 def flux_de_lieu(monde, cell_id, rang) -> dict:
-    """Relit le même produit part × récolte, puis les déplacements de personnes."""
+    """Relit le même produit part × récolte, les droits de ville au bourg, puis les déplacements de personnes."""
     cellule = monde.cells.get(cell_id)
     if cellule is None or not any(lieu.rang == rang for lieu in cellule.lieux):
         raise ValueError(f'lieu inconnu : ({cell_id}, {rang})')
@@ -130,6 +147,8 @@ def flux_de_lieu(monde, cell_id, rang) -> dict:
             recolte = jour.recoltes.get(cell_id)
             if recolte is not None and indice < len(jour.taux) and rang < len(recolte):
                 resultat['preleve_kg'] += jour.taux[indice] * recolte[rang]
+        if indice >= 0 and rang == 0:
+            resultat['preleve_kg'] += _droits_du_bourg(jour, cell_id)
         resultat['partis'] += jour.partis.get(cle, 0)
         resultat['arrives'] += jour.arrives.get(cle, 0)
     return resultat
@@ -153,6 +172,7 @@ class FluxDesLieux(Mapping):
         self._jours = tuple(
             (None if jour.taux is None or jour.recoltes is None
              else (list(jour.taux), dict(jour.recoltes)),
+             {cid: _droits_du_bourg(jour, cid) for cid in jour.metiers},
              dict(jour.partis), dict(jour.arrives))
             for jour in _jours_de_fenetre(monde))
         self._lus = {}
@@ -171,12 +191,12 @@ class FluxDesLieux(Mapping):
 
     def _sommer(self, cell_id) -> list:
         """Les sommes d'une cellule, dans l'ordre des jours : le même produit part × récolte que
-        `flux_de_lieu`, puis les déplacements de personnes."""
+        `flux_de_lieu`, les droits du bourg, puis les déplacements de personnes."""
         nombre = self._lieux[cell_id]
         kilos, partis, arrives = [0.0] * nombre, [0] * nombre, [0] * nombre
         prises = [(rang, indice) for rang, indice in enumerate(self._indices.get(cell_id, ()))
                   if indice >= 0 and rang < nombre]
-        for prelevement, partis_du_jour, arrives_du_jour in self._jours:
+        for prelevement, droits, partis_du_jour, arrives_du_jour in self._jours:
             if prelevement is not None and prises:
                 taux, recoltes = prelevement
                 recolte = recoltes.get(cell_id)
@@ -185,6 +205,8 @@ class FluxDesLieux(Mapping):
                     for rang, indice in prises:
                         if indice < limite and rang < combien:
                             kilos[rang] += taux[indice] * recolte[rang]
+            if cell_id in droits and prises and prises[0][0] == 0:
+                kilos[0] += droits[cell_id]
             for rang in range(nombre):
                 cle = (cell_id, rang)
                 if cle in partis_du_jour:

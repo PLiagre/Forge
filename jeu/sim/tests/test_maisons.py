@@ -976,7 +976,7 @@ def test_grenier_serialisation():
     assert all(p == {} for p in monde.greniers.values()) and monde.pertes_kg == 0.0
     _verifier_grenier_serialise(monde.to_dict(), monde)
     assert set(monde.to_dict()) == {"cells", "plans", "ticks_ecoules", "maisons", "personnages", "chefs",
-                                    "guerres", "treves"}
+                                    "guerres", "treves", "metiers", "modificateurs"}
     nourriture = constantes.MARCHANDISE_NOURRITURE
     choisis = [m for m in monde.maisons if m.cell_id in monde.cells][:2]
     assert len(choisis) == 2
@@ -986,7 +986,9 @@ def test_grenier_serialisation():
     assert monde.pertes_kg != 0.0
     document = monde.to_dict()
     _verifier_grenier_serialise(document, monde)
-    assert set(document["greniers"]) == {m.id for m in choisis}
+    # Le maître d'une ville dessinée a déjà reçu les droits du premier jour.
+    maitres = {next(l.maitre for l in monde.cells[cid].lieux if l.rang == 0) for cid in monde.metiers}
+    assert maitres and set(document["greniers"]) == {m.id for m in choisis} | maitres
     octets = json.dumps(document, ensure_ascii=False, separators=(",", ":")).encode()
     monde.greniers = {c: monde.greniers[c] for c in reversed(list(monde.greniers))}
     assert json.dumps(monde.to_dict(), ensure_ascii=False, separators=(",", ":")).encode() == octets

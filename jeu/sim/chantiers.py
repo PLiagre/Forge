@@ -37,11 +37,9 @@ def travail_requis_de_enceinte(contour):
 
 
 def salaire_journee_kg(monde, cell_id):
-    """Le grain d'une journée de chantier au bourg de `cell_id`, coût modifié compris."""
-    salaire = _constantes.SALAIRE_JOURNEE_KG
-    if not getattr(monde, "modificateurs", None):
-        return salaire
-    return salaire * _modificateurs.facteur(monde, "cout_chantier", cell_id, 0)
+    """Le grain d'une journée de chantier au bourg de `cell_id`, coût modifié compris ; un entier là où rien ne le modifie."""
+    salaire, facteur = _constantes.SALAIRE_JOURNEE_KG, _modificateurs.facteur(monde, "cout_chantier", cell_id, 0)
+    return salaire if facteur == 1.0 else salaire * facteur
 
 
 def _ouvrir_maisons(plan, metiers, bourg, occupees):

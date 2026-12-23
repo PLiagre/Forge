@@ -508,7 +508,8 @@ def test_depart_deterministe_sans_effet_sur_les_cellules(monkeypatch):
         assert copie["cells"] == etats[0]["cells"]
     assert etats[0] == etats[1] and empreintes[0] == empreintes[1]
     assert all(alea.getstate() == aleas[0].getstate() for alea in aleas)
-    assert set(etats[-1]) == {"cells", "plans", "ticks_ecoules", "maisons", "personnages", "chefs", "guerres", "treves"}
+    assert set(etats[-1]) == {"cells", "plans", "ticks_ecoules", "maisons", "personnages", "chefs", "guerres", "treves",
+                              "metiers", "modificateurs", "cites", "greniers", "pertes_kg"}
     assert etats[-1]["maisons"]
     for etat in etats:
         assert etat["maisons"] == etats[-1]["maisons"]
@@ -518,7 +519,9 @@ def test_depart_deterministe_sans_effet_sur_les_cellules(monkeypatch):
 
 
 def test_gestes_routes_deterministes_seule_la_cellule_du_chantier(monkeypatch):
+    # Ni part ni droits : le seul grenier rempli est celui que le test remplit, compté au kilo.
     monkeypatch.setattr("sim.constants.PART_COUTUMIERE", 0)
+    _sans_droits(monkeypatch)
     from sim import constants as k
     from sim.intentions import recevoir_intention
     from sim.tests.test_intentions import _route_reference, _financer, _temoin_salaire
@@ -570,7 +573,7 @@ def test_gestes_routes_deterministes_seule_la_cellule_du_chantier(monkeypatch):
         assert [rue["travail_fourni"] for rue in etat["plans"][str(route["cell"])]["rues"]] == [10 * k.TAILLE_FOYER, 7 * k.TAILLE_FOYER]
     assert all(alea.getstate() == aleas[0].getstate() for alea in aleas)
     assert set(etats[2]) == {"cells", "plans", "ticks_ecoules", "maisons", "greniers", "pertes_kg", "personnages", "chefs",
-                             "guerres", "treves"}
+                             "guerres", "treves", "metiers", "modificateurs", "cites"}
     stock, pertes = 1_000_000, 0
     for jours in [k.TAILLE_FOYER] * 3 + [2 * k.TAILLE_FOYER] * 7:
         perte = stock * (k.PERTE_GRENIER_PAR_AN * k.TICK_DURATION_DAYS / k.CALENDAR_DAYS_PER_YEAR)
@@ -784,6 +787,14 @@ def test_tick_bit_pres_sur_une_annee(monkeypatch):
         _comparer_empreintes_tick_331(alterees, references)
 
 
+def _sans_droits(monkeypatch):
+    """Les droits de ville à zéro, comme la part : plus rien n'entre au grenier des maîtres."""
+    from sim import metiers
+    regles = metiers.charger_regles()
+    assert regles.droits and all(part > 0 for part in regles.droits.values())
+    monkeypatch.setattr(regles, "droits", dict.fromkeys(regles.droits, 0.0))
+
+
 def _point_registre_bit_pres(monde, alea, retour):
     document = _sans_personnes_ni_guerres(monde)
     document.pop("maisons")
@@ -810,6 +821,7 @@ def _comparer_registre_bit_pres(points, reference):
 @pytest.mark.parametrize("graine_monde,graine_tick", ((0, 0), (0, 42), (42, 0), (42, 42)))
 def test_registre_bit_pres(monkeypatch, graine_monde, graine_tick):
     monkeypatch.setattr("sim.constants.PART_COUTUMIERE", 0)
+    _sans_droits(monkeypatch)
     import math
     from sim import world as etat_monde, maitres
     from sim.model import lire_stock_marchandise, ecrire_stock_marchandise
@@ -914,6 +926,7 @@ def _garder_siege(plein, vide, maison):
 def test_grenier_bit_pres(monkeypatch, graine_monde, graine_tick):
     """Greniers vides invisibles ; un grenier plein ne nourrit pas le siège."""
     monkeypatch.setattr("sim.constants.PART_COUTUMIERE", 0)
+    _sans_droits(monkeypatch)
     import math
     import sim.constants as constantes
     from sim.model import ecrire_stock_marchandise, lire_stock_marchandise
@@ -1034,13 +1047,17 @@ def test_noms_purete_et_tick(monkeypatch):
 # des 596 cellules et de leurs lieux, et leurs métiers ; aux points 1 et 3, avec eux, les reports de mortalité,
 # de natalité et de départ de chaque lieu, le bassin et les retours. Le registre, les maîtres et les tirages
 # sont ceux d'avant.
+# Les métiers de Chambéry changent, à chaque point et pour les deux graines, sa cellule et elle seule : ses gens
+# de métier, avec l'état de sa halle et les biens qu'elle emploie (`metiers`, `modificateurs`) ; aux points 1 et 3,
+# avec eux, le grain et les reports de ses lieux, le bois que ses scieurs coupent (`cites`), et les droits au
+# grenier de son maître, avec ce qui s'y perd. Les autres cellules, le bassin, les tirages et les retours sont égaux.
 _PART_BASE = {
-    (0, 0): ('6d974fa4c1a96dfc5ec0bdc68df9b9217769c36a63d569a393fa959da8852b4f', 'b2e0f1028fe30d5c439e32604e420bd1ed7a390290ce034982a80684febda9a5'),
-    (0, 1): ('b2e3c0d0931c77bc6d2286b4998d6e614d120ca8825854a6176333e4234786cc', '3f746b1a6ad5ee3365f017c3c23042dce45ddae06eb886c7c1a9c1a29e7a9943'),
-    (0, 3): ('e3565e377df23dfba26a4fc4c87309097c3fa7df47672ff3001a5965f0800c2c', '4c06512a914b2ae7912bab085e29f2238d05e7a8db00cbf77ec9aae2b7abc69e'),
-    (42, 0): ('0560f4b27e49c6c47d038adffe0ee4f7dad34573c96fcc311f8541365934f28e', '229ee266040177a08d37e656a2eabd0fd3f4974e8827646480ca5819d06a3cb9'),
-    (42, 1): ('1f09b1ba9dbdbbd818963bc1944cdfc643d931039731156ee4fc3b345cb0861f', '0abd8e0d01c4101ef3ac51c7447e3a69ad2d349ccb31a2b2f7ebb5d0a8f4fd4d'),
-    (42, 3): ('36117653af0a6f3bdeae83d4c493ecf11185faf5c9a8db783e693890e835a928', 'ef73716f2dddfc09c356b3879e55bc82dec00c4cc804c12526931c793caee21d'),
+    (0, 0): ('b22eb0b0a6096678fcc89776a31b32f6514932de371954f7e9ae3f03a26c5bf8', 'fc44408b2f9d36f648f57aa22eb726ef81ab5054ff18780d9d78575f17d7fee1'),
+    (0, 1): ('8332633f42256aeb52786f4cb98d88b10d235e61d76060d3496155cd209f661c', '5a5b2b8d0e3acebac7aa07185a9288aea9a274fc72757904021e158784481244'),
+    (0, 3): ('ca85ab736b99e893ad60003ed19e5372f0e9ace61b36192482773d8421fd27e6', '3c35c83489b10761786c9e866f956bce746a5a24d8d5edfe8ac0501fa779871f'),
+    (42, 0): ('7f40901753e0752304c80be0f852124e5e8abeca6c28834db3b5e9cd71d72b29', '324c47788e5e5e730b6fc5fcb1cdfcfa5198d4fde416d3afb0062e7e7c8daff2'),
+    (42, 1): ('28d2b852414947686ad6c7d5c1257c45f9ba8afda91b505d6f3fa88de1932831', '6447750417750a4204565ff49e4fb3276bff4817447dee0484be405ce66c03f5'),
+    (42, 3): ('258f0ce0119328f37b6e719210dd01ff3355fce48cd5ab0b3836c60a2ff95f75', '30fd96363179201a0888e7eeb65e1a0d774836cda54233f6817ad0ce1026637d'),
 }
 
 def test_part_bit_pres(monkeypatch):
@@ -1088,13 +1105,17 @@ def test_part_bit_pres(monkeypatch):
 # coutumière, ce que les bouches et les récoltes changent : au point 20, 2 257 greniers sur 2 259, le total de chaque
 # groupe de convois, les cumuls mangé et perdu, la faim de 3 cellules et le report de migration de 12. Le registre, les
 # maîtres et les tirages sont ceux d'avant.
+# Les métiers de Chambéry changent, à chaque point et pour les deux graines, les couches de `_PART_BASE` ; avec la
+# part coutumière, ce que ses outils font récolter en plus : sept charges en route, et aux points 3 et 20 le grenier
+# de trois de ses seigneurs et le cumul mangé ; au point 20, ses naissances et ses morts, et le report de départ
+# d'un lieu voisin ou deux. Les autres cellules, le bassin, les tirages et les retours sont égaux.
 _PRELEVEMENT_BASE = {
-    (0, 1): ('64b1cf83f65b3b2a7d5b178d531b09086726d80f36e0327c71060e05c66f6239', '9a3d8c4b56d42152b4f57b7b7651d955da675c2417a52b35123e9191e6d26224'),
-    (0, 3): ('61d038234b8c66a9df9469915c29b2c2fc32948799aacc3c3596de4008a8ff13', '6c409b4105e2415569144de6f968627bfd444b09a5e5c42ea74c2b51100be4af'),
-    (0, 20): ('16bd37e0f20d5b19db5bea85a9a3c472af4af90f214e6869a7537b2ac3b5b20d', 'cce1a45571cadfc0b31c76a41077b94318ba42c86fadff2f0973f112ef0b968f'),
-    (42, 1): ('7395202912ef0a761dca4ad62a7afa437713a1f811528d91857c939f311755d5', '8ba26ddd29e9d5ef2279e266efcc9ed547d8559dab9f6042caf335fe30eb082f'),
-    (42, 3): ('9c7ea5234adb2b087b4d2a986f1cd680900a92ba31f459b104df88638b458d2c', 'f780412fcd13726c4886624bc098556ffdf4a0d868861f69215eb6989c1e32bb'),
-    (42, 20): ('16df43a8d28450dc72108ad8801ce7ddb3725dec1f4f021dc152d259f5ab94b0', 'e7fe911431371434b76f35c74156f7b4cffb48fa7a7cfa5ef904f670e7668d2a'),
+    (0, 1): ('649cba9fcbe302988a3540dd2dac7c142095859fc4b71a4474045538a48f5547', '43e4bab14e138886dc11c61eca8ffe49009d43fb9a8ca509b1f6852b013805f3'),
+    (0, 3): ('af07a230b84b5725c911376e5fc77c1f421edbf2cd4d79846af9efb78c08f6fb', '48beab717148ed62d3bc247006cf7e4f5d3638d9b2ca84bf3063c2dc9763a377'),
+    (0, 20): ('d5066ccb078b6fee0a970c3081dc38132ef16db9655c22a8a252063c47a712e0', 'f5277d219c52f9c9701f1d4956a9363128d389c5430ef73120b135758fb76f6c'),
+    (42, 1): ('6e5740c3414f71a8a66d0f223cf2c9a29d9b8d6b1d472f8501cc6ef6d5bc8148', '4b723c53c7c86e4eff6436d6d1d0d4b781e48335df7aa2b2450cd1a36a4dcbc1'),
+    (42, 3): ('ea8be05f49ede6d87a6408c81c36c772739b3b5b689330491732e35c4443bdc9', 'ba8c2e6bd967e62bd94a9dcbe058be4f1196d64b843fff99e7193b071e955e74'),
+    (42, 20): ('e2b80237a59acf7c434fa28b09b64bc977b18507afdb4c2d76ac3c36fb35ab2a', '0e2c0ddead5a702a47f3c7b02463aae60ea106c70cf6b172baf16f3bf57a3686'),
 }
 
 
@@ -1129,7 +1150,10 @@ def test_prelevement_bit_pres(monkeypatch):
                 print(f'point={(seed, point)}, empreintes={mesures[seed, point]}')
                 document = monde.to_dict()
                 if point == 1:
-                    assert document['convois'] and not any(monde.greniers.values())
+                    # Les récoltes sont encore en route ; seuls les droits d'une ville dessinée sont au grenier de son maître.
+                    remplis = {nom for nom, panier in monde.greniers.items() if panier}
+                    assert document['convois'] and monde.metiers
+                    assert remplis == {next(l.maitre for l in monde.cells[cid].lieux if l.rang == 0) for cid in monde.metiers}
                     # Les départs n'ont pas encore mangé : un cumul nul reste omis.
                     assert monde.mange_convois_kg == 0 and 'mange_convois_kg' not in document
                 if point == 3:
@@ -1166,11 +1190,13 @@ def test_prelevement_bit_pres(monkeypatch):
 # et de Desmond, les greniers et les convois ; sans les maîtres, les cellules sont égales.
 # Les habitants de 1400 y changent les mêmes couches qu'au monde avec prélèvement, aux mêmes points : au point 20,
 # les convois (111 groupes, tous de total différent), 2 257 greniers sur 2 259 et les cellules.
+# Les métiers de Chambéry y changent les mêmes couches qu'au monde avec prélèvement, aux mêmes points : les charges
+# en route y comptent aussi le dû de ses seigneurs (neuf au point 3, vingt-six au point 20).
 _DU_BASE = {
-    (0, 3): ('4464ee8ad335963e95c93ef881de0699b98e366c343aa5f91a21df78e48413d1', 'a765b2e225e471a672605f0d0fbf7ad3d0e4b393facc72b9dd3bbb7676ecd3e8'),
-    (0, 20): ('3dfa12e195e427dc7b732bfcff1b1565d655b17fffbe4664524e2285d62314ff', 'fdc6e0b274f3b719b664b47879112addede9282a16ef68ac5190c9d082ad9cfe'),
-    (42, 3): ('f31e7410b30a2f116d89d4ab3942eeb65fae46d8ecbb8ad620d3539a9b3fb082', '73cca7b7de1978fbf34dfdd6b8fbff46d3da2aec128c729bbfa070c980c34e61'),
-    (42, 20): ('94259def20485b31cb848be00455f5bcd030613dd24c16cf35180ff61263ba15', '645dabc02e43b8a1295739e0d4a23000bd714835e8402cb2f6d25381f37668cf'),
+    (0, 3): ('122a211f626a7a164454dec346817ae6930d4209357ffae19961688d9c051000', 'da40d2e2e2492141b2ad2cee35de9a1a35d75e8ab0c912a93246a8b3ee0a54d5'),
+    (0, 20): ('718aaac141abe6c80d267a3898d7014cb09e70c2b6b07d6ebe3a413186e09101', '0b5e609bbaba5c41dc931301f8fbd69760f93ee9f1ba147a50ab1fe586dc805e'),
+    (42, 3): ('f0dbcf0dbd56ea59bcfc78dab2ae0f143f3dcfa46e9f7e72300952bcf0b33eff', 'd1bcc29246412af0bf152af92c597470b0d20bf3c6d71ee706afdc39550a0f1d'),
+    (42, 20): ('d426e4b32981949ec56e218498d9ef36e88804aadee068bdba8b379dd788935d', 'cd5855a846d87529bb4ff70b85334bc7ce7bbb96ea5be081e787dded6e615171'),
 }
 
 

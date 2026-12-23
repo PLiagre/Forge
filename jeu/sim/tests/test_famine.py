@@ -329,4 +329,4 @@ def test_la_famine_coupee_est_ce_qui_garde_les_octets_d_avant(monde_de_soixante_
     couper_la_famine(monkeypatch)
     coupe = World.charger(rng_seed=0)
     _jouer_en_relevant(coupe)
-    assert coupe.modificateurs == []
+    assert coupe.modificateurs and not _famines(coupe)

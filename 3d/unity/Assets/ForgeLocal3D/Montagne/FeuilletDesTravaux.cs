@@ -18,7 +18,9 @@ namespace Forge.Montagne
         public const string TITRE = "Les travaux", CHATEAU = "Le château", MURS = "Les murs", BATIR = "Bâtir", AMELIORER = "Améliorer", AGRANDIR = "Agrandir";
         public const string INVITE = "Cliquez une parcelle libre pour y bâtir, une maison pour l'améliorer, le château ou les murs pour les agrandir.";
         const float LARGEUR = 560, MARGE = 24, HAUT = 88, ECART = 12;
-        const float SITUATION = 58, DETAIL = 330; // la place gardée à ce qu'est la cible, et à son devis : les commandes ne bougent pas quand il arrive
+        const float SITUATION = 58, DETAIL = 330, ATELIER = 90; // la place gardée à ce qu'est la cible, à son devis, et à l'atelier prévu : les commandes ne bougent pas quand ils arrivent
+        const int PAR_RANGEE = 3; // les usages d'une maison neuve, côte à côte
+        static readonly string[] D_ABORD = { "logis", "echoppe", "etable" }; // les maisons de tous d'abord, puis les ateliers, dans l'ordre du monde
         static readonly TimeSpan DELAI = TimeSpan.FromSeconds(10);
 
         public (string ouvrage, int lot)? Cible { get; private set; }
@@ -39,8 +41,8 @@ namespace Forge.Montagne
             {
                 var b = SocleInterface.Commande(feuillet, nom, 0, 0, action, phrase: phrase); var r = (RectTransform)b.transform; r.sizeDelta = new Vector2(largeur, r.sizeDelta.y); mot = b.GetComponentInChildren<Text>(true); mot.rectTransform.sizeDelta = r.sizeDelta; couleurs[b] = b.colors; return b;
             }
-            float tiers = (LARGEUR - 2 * MARGE - 2 * ECART) / 3;
-            foreach (var u in cite.Etat.Usages) { string usage = u.Key; usages[usage] = Commande(u.Value, tiers, () => { Usage = usage; }, "Choisit ce qu'on fera de la maison neuve."); }
+            float tiers = (LARGEUR - 2 * MARGE - (PAR_RANGEE - 1) * ECART) / PAR_RANGEE;
+            foreach (var u in cite.Etat.Usages.OrderBy(u => (uint)Array.IndexOf(D_ABORD, u.Key))) { string usage = u.Key; usages[usage] = Commande(u.Value, tiers, () => { Usage = usage; }, "Choisit ce qu'on fera de la maison neuve."); }
             chateau = Commande(CHATEAU, (LARGEUR - 2 * MARGE - ECART) / 2, () => Montrer((ClientCite.FORTERESSE, -1)), "Montre ce que coûterait la prochaine étape du château."); murs = Commande(MURS, (LARGEUR - 2 * MARGE - ECART) / 2, () => Montrer((ClientCite.ENCEINTE, -1)), "Montre ce que coûterait la prochaine étape des murs.");
             Ordonner = Commande(BATIR, LARGEUR - 2 * MARGE, Deposer, "Dépose l'ordre : le monde ouvre le chantier au jour suivant."); mot = Ordonner.GetComponentInChildren<Text>(true);
             SocleInterface.Croix(feuillet, () => { if (Cible != null) Viser(null); else if (poste.Construit) poste.Construire(); }, "Ferme ce feuillet.");
@@ -120,9 +122,13 @@ namespace Forge.Montagne
         void Disposer(bool neuve, bool choix, bool ordre)
         {
             float y = HAUT, x = MARGE; void Poser(Button b, bool la, float ou) { b.gameObject.SetActive(la); ((RectTransform)b.transform).anchoredPosition = new Vector2(ou, -y); }
-            if (!choix) y += SITUATION; foreach (var b in usages.Values) { Poser(b, neuve, x); x += ((RectTransform)b.transform).sizeDelta.x + ECART; }
-            if (neuve) y += SocleInterface.HauteurCommande + ECART;
-            float haut = Mathf.Ceil(texte.preferredHeight * 1.1f) + 2; texte.rectTransform.anchoredPosition = new Vector2(MARGE, -y); texte.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, haut); y += Mathf.Max(haut, choix ? 0 : DETAIL) + ECART;
+            if (!choix) y += SITUATION; int k = 0;
+            foreach (var b in usages.Values)
+            {
+                Poser(b, neuve, x); x += ((RectTransform)b.transform).sizeDelta.x + ECART;
+                if (++k % PAR_RANGEE == 0 || k == usages.Count) { x = MARGE; if (neuve) y += SocleInterface.HauteurCommande + ECART; }
+            }
+            float haut = Mathf.Ceil(texte.preferredHeight * 1.1f) + 2; texte.rectTransform.anchoredPosition = new Vector2(MARGE, -y); texte.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, haut); y += Mathf.Max(haut, choix ? 0 : DETAIL + (neuve ? ATELIER : 0)) + ECART;
             Poser(chateau, choix, MARGE); Poser(murs, choix, MARGE + ((RectTransform)chateau.transform).sizeDelta.x + ECART); Poser(Ordonner, ordre, MARGE); if (choix || ordre) y += SocleInterface.HauteurCommande + ECART;
             feuillet.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, y + MARGE - ECART);
         }
@@ -150,9 +156,20 @@ namespace Forge.Montagne
             foreach (var e in d.Effets) s.Append("\n").Append(e.GrandeurDite).Append(" : ").Append(TexteDuMonde.Pourcentage(e.Valeur));
             s.Append("\nDurée : ").Append(TexteDuMonde.Jours(d.Jours)).Append(", ").Append(TexteDuMonde.Nombre(d.BrasParJour)).Append(" bras par jour");
             s.Append("\nGrain des journées : ").Append(TexteDuMonde.Masse(d.GrainKg)); if (d.AvanceKg < d.GrainKg) s.Append(", dont ").Append(TexteDuMonde.Masse(d.AvanceKg)).Append(" au grenier pour commencer");
-            s.Append("\nBois à abattre : ").Append(TexteDuMonde.Masse(d.BoisKg)).Append("\nPierre à tirer : ").Append(TexteDuMonde.Masse(d.PierreKg));
+            s.Append("\nBois à abattre : ").Append(TexteDuMonde.Masse(d.BoisKg)); if (d.PlanchesKg > 0) s.Append("\nPlanches de la halle : ").Append(TexteDuMonde.Masse(d.PlanchesKg)); s.Append("\nPierre à tirer : ").Append(TexteDuMonde.Masse(d.PierreKg));
+            if (d.Atelier != null) s.Append("\n\n").Append(DireLAtelier(d.Atelier));
             return d.Refus == null ? s.ToString() : s.Append("\n\n").Append(Refus(d.Refus)).ToString();
         }
+
+        // Ce qu'un atelier ferait à cette place, et ce qui l'y retarde.
+        public static string DireLAtelier(AtelierPrevu a)
+        {
+            var s = new StringBuilder("Atelier : ").Append(TexteDuMonde.Nombre(a.Bras)).Append(" bras, ").Append(TexteDuMonde.Masse(a.KgParJour)).Append(" par jour (").Append(a.ProduitDit.ToLowerInvariant()).Append(")");
+            s.Append("\nLeur journée : ").Append(EnParts(("à l'établi", a.ALEtabli), ("à chercher la matière", a.ALaMatiere), ("à porter l'eau", a.ALEau), ("en chemin", a.EnChemin)));
+            return s.Append("\nHalle à ").Append(TexteDuMonde.Nombre((long)Math.Round(a.HalleM))).Append(" m, rivière à ").Append(TexteDuMonde.Nombre((long)Math.Round(a.RiviereM))).Append(" m").Append(a.DansLesMurs ? "" : ", hors les murs").ToString();
+        }
+        // Des parts d'un tout, de la plus grande à la plus petite ; celles qui n'atteignent pas un centième se taisent.
+        static string EnParts(params (string dite, double part)[] parts) => string.Join(", ", parts.Where(p => p.part >= 0.01).OrderByDescending(p => p.part).Select(p => Math.Round(p.part * 100).ToString("0") + "\u00A0% " + p.dite));
 
         // Un chantier ouvert : ses étapes, ce qui lui reste, ce qui l'arrête.
         public static string DireLeChantier(ChantierLu c)
@@ -160,6 +177,7 @@ namespace Forge.Montagne
             var s = new StringBuilder(); foreach (var e in c.Etapes) s.Append(s.Length > 0 ? "\n" : "").Append(e.Dite).Append(" : ").Append(e.Part <= 0 ? "à venir" : Mathf.FloorToInt((float)e.Part * 100) + " %");
             s.Append("\n\nReste : ").Append(TexteDuMonde.Jours(c.JoursRestants)).Append(", ").Append(TexteDuMonde.Masse(c.GrainRestantKg)).Append(" de grain");
             if (c.BoisKg > 0) s.Append("\nBois livré : ").Append(TexteDuMonde.Masse(c.BoisLivreKg)).Append(" sur ").Append(TexteDuMonde.Masse(c.BoisKg));
+            if (c.PlanchesKg > 0) s.Append("\nPlanches livrées : ").Append(TexteDuMonde.Masse(c.PlanchesLivreesKg)).Append(" sur ").Append(TexteDuMonde.Masse(c.PlanchesKg));
             if (c.PierreKg > 0) s.Append("\nPierre livrée : ").Append(TexteDuMonde.Masse(c.PierreLivreeKg)).Append(" sur ").Append(TexteDuMonde.Masse(c.PierreKg));
             return s.Append("\n").Append(c.Arret != null ? Arret(c.Arret) : c.Bras > 0 ? "Au travail hier : " + TexteDuMonde.Nombre(c.Bras) + " bras" : "Les premiers bras arrivent au jour suivant.").ToString();
         }

@@ -413,7 +413,7 @@ def _proposition_de_cite(monde, maison, cle):
     from sim import cite, metiers
     ville = None if maison.cell_id is None else cite.lire_cite(monde, maison.cell_id)
     deposes = chantiers_deposes(monde)
-    if ville is None or any(c.maison == cle for c in ville.cite.chantiers) or any(m == cle for *_x, m, _kg in deposes):
+    if ville is None or any(c.maison == cle for c in ville.cite.chantiers) or any(d.maison == cle for d in deposes):
         return None
     grenier = monde.greniers[cle].get(_constantes.MARCHANDISE_NOURRITURE, 0)
     reserve = _reserve_voulue(monde, _lieux_de_la_maison(monde, cle))['reserve_voulue_kg']

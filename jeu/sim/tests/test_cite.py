@@ -2,8 +2,8 @@
 
 - Les données : cinq étapes dont les parts font 1, des effets sur des grandeurs que le moteur lit.
 - Le geste : refusé avec sa raison, sans rien écrire ; le devis dit d'avance ce que le dépôt dira.
-- Le chantier : chaque kilo de bois sort de la futaie, chaque kilo de pierre de la carrière, chaque
-  journée est payée en grain au bourg ; les étapes montent dans leur ordre.
+- Le chantier : chaque kilo de bois sort de la futaie, chaque planche de la halle, chaque kilo de pierre
+  de la carrière, chaque journée est payée en grain au bourg ; les étapes montent dans leur ordre.
 - L'effet : une maison pèse par ses foyers, une forteresse fait tenir la place plus longtemps.
 - L'IA bâtit par le même chemin, et le joueur qui fait le même geste obtient le même monde.
 """
@@ -19,7 +19,7 @@ import tomllib
 import pytest
 
 import sim.constants as c
-from sim import cite as C, engine, guerre, ia, modificateurs as M
+from sim import cite as C, engine, guerre, ia, metiers as T, modificateurs as M
 from sim.batiments import embaucher
 from sim.intentions import IntentionRefusee, recevoir_intention
 from sim.model import (contenus_des_paniers, ecrire_habitants_par_metier, effacer_ouvriers_des_lieux,
@@ -72,6 +72,20 @@ def _nus(monde):
     return [lot for lot in ville.lots if lot not in ville.maisons]
 
 
+def _pourvoir(monde):
+    """La ville a tous les ateliers que son IA voudrait : bâtis d'avance, ils ne lui font plus envie."""
+    while (voulu := T.atelier_voulu(monde, CHAMBERY)) is not None:
+        usage, lot, _part = voulu
+        cite = monde.cites.get(CHAMBERY, C.Cite())
+        maisons = sorted((*cite.maisons, C.MaisonDeLot(lot, usage, 3)), key=lambda m: m.lot)
+        monde.cites = {CHAMBERY: C.replace(cite, maisons=tuple(maisons))}
+
+
+def _des_maisons(monde):
+    """Les modificateurs que la cité a posés ; ceux des métiers (`sim.metiers`) ont leur source à eux."""
+    return [p for p in monde.modificateurs if p.source.startswith(f"{C.SOURCE}:cite-")]
+
+
 def _jour(monde):
     """Un jour de la cité seule : les bras de la veille rentrent aux champs, les dépôts s'appliquent, le chantier avance."""
     cellule = monde.cells[CHAMBERY]
@@ -82,6 +96,12 @@ def _jour(monde):
     engine._appliquer_intentions(monde)
     C.avancer(monde)
     monde.ticks_ecoules += 1
+
+
+def _a_la_halle(monde, jours=10):
+    """Tant de jours des métiers seuls : la scierie refait la réserve de planches qu'un chantier a prise."""
+    for _ in range(jours):
+        T.avancer(monde)
 
 
 def _finir(monde, jours=2000):
@@ -191,14 +211,22 @@ def test_le_grenier_ne_promet_pas_deux_fois_le_meme_grain(depart):
     """Chaque dépôt compte l'avance des précédents, puis celle des chantiers ouverts."""
     monde = copy.deepcopy(depart)
     nus = _nus(monde)
-    couts = [C.devis(monde, SAVOIE, CHAMBERY, "maison", lot, "logis")["avance_kg"] for lot in nus[:2]]
-    monde.greniers[SAVOIE][NOURRITURE] = couts[0] + couts[1] - 1
+    devis = lambda lot: C.devis(monde, SAVOIE, CHAMBERY, "maison", lot, "logis")
+    premier, seul = devis(nus[0]), devis(nus[1])
+    monde.greniers[SAVOIE][NOURRITURE] = premier["avance_kg"]
     recevoir_intention(monde, _batir(nus[0]))
+    # Les planches de la halle ne se promettent pas deux fois non plus : au second, il faut plus de bois et de journées.
+    second = devis(nus[1])
+    assert second["planches_kg"] == T.en_stock_kg(monde, CHAMBERY, "planches") // 1 - premier["planches_kg"] < seul["planches_kg"]
+    assert second["bois_kg"] > seul["bois_kg"] and second["journees"] > seul["journees"]
+    monde.greniers[SAVOIE][NOURRITURE] = premier["avance_kg"] + second["avance_kg"] - 1
     with pytest.raises(IntentionRefusee, match="grenier insuffisant"):
         recevoir_intention(monde, _batir(nus[1]))
     engine._appliquer_intentions(monde)
     with pytest.raises(IntentionRefusee, match="grenier insuffisant"):
         recevoir_intention(monde, _batir(nus[1]))
+    # Le premier chantier ouvert, ses planches parties, le devis du second n'a pas bougé.
+    assert devis(nus[1]) | {"refus": None} == second | {"refus": None}
     monde.greniers[SAVOIE][NOURRITURE] += 1
     recevoir_intention(monde, _batir(nus[1]))
 
@@ -233,6 +261,7 @@ def test_chaque_kilo_a_son_bois_sa_carriere_et_son_salaire(riche):
     grain, etapes, vues = grenier[NOURRITURE], C.charger_regles().etapes, []
     repousse = C.charger_regles().bois["repousse_par_an"] / c.CALENDAR_DAYS_PER_YEAR
     au_bourg = contenus_des_paniers((bourg,), NOURRITURE)[0]
+    a_la_halle = T.en_stock_kg(riche, CHAMBERY, "planches")
     while True:
         avant = riche.cites.get(CHAMBERY, C.Cite())
         _jour(riche)
@@ -246,6 +275,8 @@ def test_chaque_kilo_a_son_bois_sa_carriere_et_son_salaire(riche):
         deja = C.avancement(avant.chantiers[0]).livre if avant.chantiers else dict.fromkeys(C.MATIERES, 0.0)
         assert cite.bois_coupe_kg == pytest.approx(avant.bois_coupe_kg * (1 - repousse) + etat.livre["bois"] - deja["bois"])
         assert cite.pierre_tiree_kg == pytest.approx(etat.livre["pierre"])
+        # Les planches ont quitté la halle à l'ouverture, toutes à la fois.
+        assert a_la_halle - T.en_stock_kg(riche, CHAMBERY, "planches") == pytest.approx(devis["planches_kg"])
         for matiere in C.MATIERES:
             assert -1e-6 <= etat.livre[matiere] - etat.monte[matiere] and etat.livre[matiere] <= devis[f"{matiere}_kg"] + 1e-6
         # Le grain du salaire n'a fait que changer de panier.
@@ -253,10 +284,12 @@ def test_chaque_kilo_a_son_bois_sa_carriere_et_son_salaire(riche):
         assert grain - grenier[NOURRITURE] == pytest.approx(paye)
         assert contenus_des_paniers((bourg,), NOURRITURE)[0] - au_bourg == pytest.approx(paye)
         assert lire_habitants_par_metier(cellule)[c.METIER_OUVRIERS] == chantier.bras
-    # Les étapes se suivent dans l'ordre des données, sans en sauter.
-    assert list(dict.fromkeys(vues)) == etapes
+    # Les étapes se suivent dans l'ordre des données ; aucune ne manque, même si la plus courte tient dans une journée.
+    rangs = [etapes.index(etape) for etape in vues]
+    assert list(dict.fromkeys(t.etape for t in chantier.taches)) == etapes
+    assert rangs == sorted(rangs) and (rangs[0], rangs[-1]) == (0, len(etapes) - 1) and len(set(rangs)) >= len(etapes) - 1
     assert cite.maisons == (C.MaisonDeLot(lot, "logis", 1),)
-    assert cite.pierre_tiree_kg == pytest.approx(devis["pierre_kg"]) and devis["bois_kg"] > 0 < devis["pierre_kg"]
+    assert cite.pierre_tiree_kg == pytest.approx(devis["pierre_kg"]) and min(devis[f"{m}_kg"] for m in C.MATIERES) > 0
     assert 0.99 * devis["bois_kg"] < cite.bois_coupe_kg < devis["bois_kg"]
     assert grain - grenier[NOURRITURE] == pytest.approx(devis["grain_kg"])
     assert riche.ticks_ecoules == devis["jours"]
@@ -302,6 +335,7 @@ def test_une_maison_s_ameliore_deux_fois_et_garde_son_lot(riche):
     _finir(riche)
     couts = []
     for niveau in (2, 3):
+        _a_la_halle(riche)
         couts.append(C.devis(riche, SAVOIE, CHAMBERY, "maison", lot))
         recevoir_intention(riche, _ameliorer(lot))
         _finir(riche)
@@ -313,7 +347,9 @@ def test_une_maison_s_ameliore_deux_fois_et_garde_son_lot(riche):
     regles, terrain = C.charger_regles(), site_de(CHAMBERY).lots[lot]
     plancher = C.aire_du_contour(site_de(CHAMBERY).emprise(terrain)) * (1 + C.etages_de(terrain, 1))
     attendu = plancher * (regles.niveaux[1]["bois_kg_par_m2"] - regles.bois["ressert"] * regles.niveaux[0]["bois_kg_par_m2"])
-    assert couts[0]["bois_kg"] == pytest.approx(attendu, abs=len(regles.etapes))
+    # Les planches de la halle en remplacent une part, chacune le bois vert qu'elle a pris.
+    assert couts[0]["planches_kg"] > 0
+    assert couts[0]["bois_kg"] + regles.planches["bois_vert_par_kg"] * couts[0]["planches_kg"] == pytest.approx(attendu, abs=len(regles.etapes))
 
 
 def test_sans_grain_le_chantier_attend_puis_reprend(riche):
@@ -344,10 +380,11 @@ def test_le_bois_se_coupe_au_plus_pres_et_repousse(riche):
     loin = [math.dist((0, 0), site.lisiere(site.futaie_m2[-1] * part)) for part in (0, 0.1, 0.5, 0.9, 1.0)]
     assert loin == sorted(loin) and loin[-1] > loin[0] > 100, "la coupe ne s'éloigne pas"
     assert sum(m2 for _x, _y, m2 in site.futaie) == pytest.approx(site.futaie_m2[-1])
-    # Une coupe plus lointaine coûte des journées de charroi.
-    pres = C.devis(riche, SAVOIE, CHAMBERY, "maison", _nus(riche)[0], "logis")
+    # Une coupe plus lointaine coûte des journées de charroi, aux grandes maisons surtout.
+    grand = max(_nus(riche), key=lambda lot: C.aire_du_contour(site.emprise(site.lots[lot])))
+    pres = C.devis(riche, SAVOIE, CHAMBERY, "maison", grand, "logis")
     riche.cites = {CHAMBERY: C.Cite(bois_coupe_kg=0.9 * site.futaie_m2[-1] * regles.bois["kg_par_m2"])}
-    assert C.devis(riche, SAVOIE, CHAMBERY, "maison", _nus(riche)[0], "logis")["journees"] > pres["journees"]
+    assert C.devis(riche, SAVOIE, CHAMBERY, "maison", grand, "logis")["journees"] > pres["journees"]
     # Laissée en paix, la coupe se referme lentement : deux pour cent en un an.
     coupe = riche.cites[CHAMBERY].bois_coupe_kg
     for _ in range(c.CALENDAR_DAYS_PER_YEAR):
@@ -397,10 +434,11 @@ def test_l_enceinte_ne_compte_que_ses_pans_neufs(riche):
 def test_une_place_mieux_muree_tient_plus_longtemps(riche):
     regles = guerre.charger_regles()
     assert guerre.jours_de_faim_avant_la_chute(riche, CHAMBERY, regles) == regles.jours_de_faim_avant_la_chute == 30
+    levee = M.facteur(riche, "levee", CHAMBERY, 1)
     riche.cites = {CHAMBERY: C.Cite(forteresse=3, enceinte=2)}
     C.poser_les_effets(riche, CHAMBERY)
     assert guerre.jours_de_faim_avant_la_chute(riche, CHAMBERY, regles) == math.ceil(30 * (1 + 2 * 0.40 + 0.60))
-    assert M.facteur(riche, "levee", CHAMBERY, 1) == pytest.approx(1.2)
+    assert M.facteur(riche, "levee", CHAMBERY, 1) == pytest.approx(levee + 0.2)
     # La faim qui prend une ville de 1400 ne suffit plus à prendre celle-ci.
     armee = guerre.Armee(0, "grande-1", CHAMBERY, 0, ((10103, 0, 500),), 1e6, 0, siege=CHAMBERY)
     riche.armees, riche.guerres = [armee], [guerre.Guerre(0, "grande-1", SAVOIE, 0)]
@@ -434,13 +472,20 @@ def test_une_maison_pese_par_ses_foyers_et_son_niveau(riche):
     lot, foyers = _nus(riche)[0], ville.foyers
     loges = ville.site.lots[lot].foyers
     for usage, grandeur in (("logis", "natalite"), ("echoppe", "commerce"), ("etable", "recolte")):
+        au_bourg, ailleurs = (M.facteur(riche, grandeur, CHAMBERY, rang) for rang in (0, 1))  # ce qu'y font déjà les métiers
         for niveau, poids in enumerate((n["poids"] for n in regles.niveaux), start=1):
             riche.cites = {CHAMBERY: C.Cite(maisons=(C.MaisonDeLot(lot, usage, niveau),))}
             C.poser_les_effets(riche, CHAMBERY)
-            attendu = 1 + regles.usages[usage]["par_part_des_foyers"] * poids * loges / foyers
-            assert M.facteur(riche, grandeur, CHAMBERY, 0) == pytest.approx(attendu)
-            assert M.facteur(riche, grandeur, CHAMBERY, 1) == 1.0  # hors du bourg, rien
-            assert len(riche.modificateurs) == 1
+            gain = regles.usages[usage]["par_part_des_foyers"] * poids * loges / foyers
+            assert M.facteur(riche, grandeur, CHAMBERY, 0) == pytest.approx(au_bourg + gain)
+            assert M.facteur(riche, grandeur, CHAMBERY, 1) == ailleurs  # hors du bourg, rien
+            assert len(_des_maisons(riche)) == 1
+        riche.cites = {}
+        C.poser_les_effets(riche, CHAMBERY)
+    # Un atelier n'a pas d'effet à lui : ce sont ses biens qui en ont.
+    riche.cites = {CHAMBERY: C.Cite(maisons=(C.MaisonDeLot(lot, "forge", 3),))}
+    C.poser_les_effets(riche, CHAMBERY)
+    assert _des_maisons(riche) == []
     # Une maison de 1400 améliorée ne compte que ce qu'elle gagne.
     vieux = next(m for m in ville.maisons.values() if m.niveau == 2 and m.usage == "logis")
     riche.cites = {CHAMBERY: C.Cite(maisons=(C.MaisonDeLot(vieux.lot, "logis", 3),))}
@@ -470,10 +515,11 @@ def test_le_devis_dit_ce_que_le_chantier_fera(riche):
 
 # --- Le monde ---------------------------------------------------------------------------
 
-def test_un_monde_qui_ne_batit_rien_ne_porte_pas_de_cite(depart):
+def test_un_monde_qui_ne_batit_rien_ne_porte_que_la_coupe_de_sa_scierie(depart):
+    assert depart.cites == {} and "cites" not in depart.to_dict()
     monde = copy.deepcopy(depart)
     engine.tick(monde, random.Random(0), numero_tick=0)
-    assert monde.cites == {} and "cites" not in monde.to_dict()
+    assert monde.cites == {CHAMBERY: C.Cite(bois_coupe_kg=monde.metiers[CHAMBERY].tires["bois"])}
 
 
 def test_memes_gestes_meme_monde_par_le_vrai_tick(riche):
@@ -495,6 +541,8 @@ def test_memes_gestes_meme_monde_par_le_vrai_tick(riche):
 def test_l_ia_batit_par_le_meme_chemin_que_le_joueur(riche, monkeypatch):
     monde = riche
     (fiche,) = [m for m in ia.maisons_de_l_ia(monde) if ia._cle_du_grenier(m) == SAVOIE]
+    _pourvoir(monde)  # ce que l'IA fait des métiers se prouve dans test_metiers.py
+    pourvue = monde.cites
     # Un grenier plein : la forteresse d'abord, puis l'enceinte ; un chantier à la fois.
     proposition = ia._proposition_de_cite(monde, fiche, SAVOIE)
     assert proposition["intention"] == _agrandir() and proposition["raison"]["regle"] == "forteresse_quand_le_grenier_deborde"
@@ -506,7 +554,7 @@ def test_l_ia_batit_par_le_meme_chemin_que_le_joueur(riche, monkeypatch):
         _jour(m)
     assert _octets(monde) == _octets(joueur) and ia._proposition_de_cite(monde, fiche, SAVOIE) is None
     # Un grenier juste au-dessus de sa réserve : la plus pauvre maison ; et une maison neuve quand les gens arrivent.
-    monde.cites = {}
+    monde.cites = pourvue
     reserve = ia._reserve_voulue(monde, ia._lieux_de_la_maison(monde, SAVOIE))["reserve_voulue_kg"]
     monde.greniers[SAVOIE][NOURRITURE] = reserve + 5000.0
     proposition = ia._proposition_de_cite(monde, fiche, SAVOIE)
@@ -556,6 +604,8 @@ def test_le_service_donne_la_cite_ses_devis_et_ses_chantiers():
             assert "départ non appliqué" in poster(_batir(nu))["erreur"]
             assert poster({"type": "choisir_depart", "maison": SAVOIE})["acceptee"] is True
             jouer(1)
+            # Un jour a passé, la halle a des planches de plus : le devis du jour est celui qu'on paiera.
+            devis = lire(f"{base}&ouvrage=maison&lot={nu}&usage=logis")[1]
             assert "maison interdite" in poster(_batir(nu) | {"maison": "grande-1"})["erreur"]
             assert poster(_batir(nu))["acceptee"] is True
             cite = lire(f"/cite?cell={CHAMBERY}")[1]
@@ -571,6 +621,7 @@ def test_le_service_donne_la_cite_ses_devis_et_ses_chantiers():
             assert chantier["jours_restants"] == devis["jours"] - 1
             jouer(chantier["jours_restants"])
             cite = lire(f"/cite?cell={CHAMBERY}")[1]
+            assert cite["usages"] == {u: d["nom"] for u, d in C.usages().items()} and len(cite["usages"]) == 9
             assert cite["maisons"] == [{"lot": nu, "usage": "logis", "niveau": 1, "foyers": site_de(CHAMBERY).lots[nu].foyers,
                                          "etages": C.etages_de(site_de(CHAMBERY).lots[nu], 1)}]
             assert [(e["grandeur_dite"], e["nom"]) for e in cite["effets"]] == [("Natalité", "Logis neufs")]
@@ -595,7 +646,7 @@ def _arrondi(valeur):
 
 
 def reponses_figees():
-    """nom → réponse : une cité où tout arrive à la fois, et les quatre sortes de devis."""
+    """nom → réponse : une cité où tout arrive à la fois, et les cinq sortes de devis."""
     monde = World.charger(rng_seed=0)
     monde.greniers[SAVOIE][NOURRITURE] = 1e6
     monde.maison_du_joueur = SAVOIE
@@ -603,6 +654,7 @@ def reponses_figees():
     premier, deuxieme, troisieme = [lot for lot in _nus(monde) if lots[lot].etages == 2][:3]
     recevoir_intention(monde, _batir(premier, "echoppe"))
     _finir(monde)
+    _a_la_halle(monde)
     recevoir_intention(monde, _ameliorer(premier))
     recevoir_intention(monde, _agrandir())
     for _ in range(9):
@@ -611,7 +663,8 @@ def reponses_figees():
     cite = C.document_de_la_cite(monde, CHAMBERY)
     maison, murs = ("maison", troisieme, "logis"), ("enceinte",)
     devis = {"accepte": C.devis(monde, SAVOIE, CHAMBERY, *maison), "ouvrage": C.devis(monde, SAVOIE, CHAMBERY, *murs),
-             "sans_place": C.devis(monde, SAVOIE, CHAMBERY, "maison", premier)}
+             "sans_place": C.devis(monde, SAVOIE, CHAMBERY, "maison", premier),
+             "atelier": C.devis(monde, SAVOIE, CHAMBERY, "maison", troisieme, "forge")}
     monde.greniers[SAVOIE][NOURRITURE] = 0
     devis["sans_grain"] = C.devis(monde, SAVOIE, CHAMBERY, *maison)
     return {"cite-chambery.json": _arrondi(cite), "cite-chambery-devis.json": _arrondi(devis)}
@@ -623,6 +676,7 @@ def test_les_reponses_figees_des_tests_d_unity_sont_celles_du_service():
     cite, devis = reponses["cite-chambery.json"], reponses["cite-chambery-devis.json"]
     assert [c["ouvrage"] for c in cite["chantiers"]] == ["maison", "forteresse"] and cite["promis"] and cite["effets"]
     assert (cite["maisons"][0]["etages"], cite["chantiers"][0]["etages"]) == (1, 2)
+    assert cite["chantiers"][0]["planches_kg"] > 0 and devis["atelier"]["atelier"]["produit"] == "outils" and devis["accepte"]["atelier"] is None
     assert devis["accepte"]["refus"] is None and "journees" not in devis["sans_place"] and devis["sans_grain"]["refus"].startswith("grenier insuffisant")
     for nom, reponse in reponses.items():
         assert json.loads((FIGEES / nom).read_text(encoding="utf-8")) == reponse, nom

@@ -20,7 +20,7 @@ from types import MappingProxyType, SimpleNamespace
 
 import sim.constants as _constantes
 from sim import modificateurs as _modificateurs
-from sim.flux import jour_courant
+from sim.flux import jour_courant, noter_droits
 from sim.foyers import ranger_en_foyers
 from sim.model import (_NoBadSpatialField, contenus_des_paniers, ecrire_habitants_par_metier,
                        ecrire_stock_marchandise, lire_habitants_par_metier)
@@ -39,6 +39,8 @@ _LUES_AU_BOURG = ("commerce",)
 # La trigonométrie d'une distance ne rend pas le même dernier bit partout ; une couverture se dit au centième.
 _DECIMALES, _DECIMALES_D_UNE_PART, _DECIMALES_D_UN_EFFET = 6, 2, 4
 _MILIEU = 0.5
+# Combien de places et de villes on garde en mémoire : la lisière du bois et le nombre des foyers les renouvellent.
+_PLACES_GARDEES, _VILLES_GARDEES = 1 << 14, 1 << 6
 
 
 class MetiersInvalides(ValueError):
@@ -152,20 +154,20 @@ def usages() -> dict:
 class Metiers(_NoBadSpatialField):
     """Ce que les métiers d'une ville ont en main au soir du dernier jour.
 
-    `stocks` : bien ou matière → kilos qui attendent à la halle. `en_service` : bien → kilos chez les habitants, un
+    `halle` : bien ou matière → kilos qui attendent à la halle. `en_service` : bien → kilos chez les habitants, un
     compte par lieu de la cellule, dans l'ordre des rangs. `tires` : matière → kilos sortis de leur source depuis
     1400. `ouverts` : les ateliers au travail le dernier jour, `(usage, place, foyers, kilos faits)`. `arrets` :
     usage → pourquoi les autres n'ont pas ouvert, `(raison, matière ou None)`.
     """
 
-    stocks: dict
+    halle: dict
     en_service: dict
     tires: dict
     ouverts: tuple = ()
     arrets: dict = field(default_factory=dict)
 
     def en_document(self) -> dict:
-        return {"stocks": dict(sorted(self.stocks.items())),
+        return {"halle": dict(sorted(self.halle.items())),
                 "en_service": {b: list(kg) for b, kg in sorted(self.en_service.items())},
                 "tires": dict(sorted(self.tires.items())), "ouverts": [list(o) for o in self.ouverts],
                 "arrets": {u: list(a) for u, a in sorted(self.arrets.items())}}
@@ -235,7 +237,7 @@ def _metres(cell_id, enceinte, ou):
                            dans_les_murs=bool(murs) and _dedans(ou, murs["contour"]))
 
 
-@functools.lru_cache(maxsize=1 << 14)
+@functools.lru_cache(maxsize=_PLACES_GARDEES)
 def _poste(cell_id, enceinte, usage, ou, lisiere):
     """Ce qu'une journée donne à cet atelier, à cet endroit : la part utile de la journée, et les journées d'un kilo."""
     from sim.cite import charger_regles as regles_de_la_cite
@@ -321,6 +323,12 @@ def usages_de_1400(cell_id, n_foyers):
     return pris
 
 
+def metiers_de_la_ville() -> frozenset:
+    """Les métiers que tiennent les ateliers et les boutiques ; leurs gens sont pris aux paysans du bourg."""
+    regles = charger_regles()
+    return frozenset([a["metier"] for a in regles.ateliers.values()] + [regles.marchands["metier"]])
+
+
 def loger(places, n_foyers) -> dict:
     """lot → foyers qui y vivent, d'après les places de chaque maison debout (`places` : lot → foyers).
 
@@ -348,7 +356,7 @@ def au_travail(ville, n_foyers):
     return _au_travail(ville.site.document["cell_id"], ville.foyers, ville.cite.maisons, ville.etapes["enceinte"], _lisiere(ville), n_foyers)
 
 
-@functools.lru_cache(maxsize=1 << 6)
+@functools.lru_cache(maxsize=_VILLES_GARDEES)
 def _au_travail(cell_id, premiers, neuves, enceinte, lisiere, n_foyers):
     # Gardé en mémoire : d'un jour à l'autre, ni les maisons, ni les murs, ni la case du bois ne changent guère.
     from sim.cite import ville_de_1400
@@ -448,7 +456,7 @@ def _limite_du_jour(monde, cell_id, regles, ville, etables, tires, nom):
 
 # ---------- La journée des ateliers ----------
 
-def _ouvrir(regles, usage, postes, stocks, grain, limites, voulu, libres, assiegee):
+def _ouvrir(regles, usage, postes, halle, grain, limites, voulu, libres, assiegee):
     """Les ateliers de cet usage qui ouvrent aujourd'hui, ce qu'ils font, ce qu'ils vont chercher, et ce qui retient les autres.
 
     Rien n'est écrit. `grain` : ce que le moulin peut prendre au panier. `limites` : matière → ce que sa source peut
@@ -463,7 +471,7 @@ def _ouvrir(regles, usage, postes, stocks, grain, limites, voulu, libres, assieg
         return SimpleNamespace(**{**vars(rien), "arret": (HORS_LES_MURS, None)})
     if voulu <= 0:
         return SimpleNamespace(**{**vars(rien), "arret": (HALLE_PLEINE, None)})
-    en_main = {m: (grain if m == GRAIN else stocks.get(m, 0.0)) / kg for m, kg in atelier["matieres"].items()}
+    en_main = {m: (grain if m == GRAIN else halle.get(m, 0.0)) / kg for m, kg in atelier["matieres"].items()}
     a_venir = {m: limites[m] / kg for m, kg in atelier["matieres"].items() if m in limites}
     possible = {m: max(kg, a_venir.get(m, 0.0)) for m, kg in en_main.items()}
     rare = min(possible, key=lambda m: (possible[m], m))
@@ -490,7 +498,7 @@ def _ouvrir(regles, usage, postes, stocks, grain, limites, voulu, libres, assieg
     toute, demandes = math.fsum(a.kg_par_jour for a in postes), {}
     for m, kg in atelier["matieres"].items():
         if m in limites:
-            demandes[m] = min(limites[m], max(0.0, regles.matieres[m]["garde_jours"] * kg * toute - stocks.get(m, 0.0) + fait * kg))
+            demandes[m] = min(limites[m], max(0.0, regles.matieres[m]["garde_jours"] * kg * toute - halle.get(m, 0.0) + fait * kg))
         else:
             reste -= fait * kg * math.fsum(dict(a.chercher)[m] * a.kg_par_jour for a in ouverts) / capacite
     cout = {m: math.fsum(dict(a.chercher)[m] * a.kg_par_jour for a in ouverts) / capacite for m in demandes}
@@ -509,12 +517,20 @@ def _verser(entites, kg):
         ecrire_stock_marchandise(entite, nourriture, contenus_des_paniers((entite,), nourriture)[0] + kg)
 
 
+def _maitre_du_bourg(monde, cell_id):
+    """Qui tient le bourg, d'après la table des routes que le tick suit (`sim.convois`) ; None sans maître."""
+    routes = getattr(monde, "routes_des_lieux", None)
+    indices = routes.par_cellule.get(cell_id, ((-1,),))[0] if routes else (-1,)
+    return routes.noms[indices[0]] if indices[0] >= 0 else None
+
+
 def _au_grenier(monde, maitre, kg):
     """Le droit du maître, à son grenier ; un bourg sans maître n'en doit pas. Rend ce qui a été pris."""
     panier = monde.greniers.get(maitre) if maitre is not None else None
     if panier is None or kg <= 0:
         return 0.0
     panier[_constantes.MARCHANDISE_NOURRITURE] = panier.get(_constantes.MARCHANDISE_NOURRITURE, 0.0) + kg
+    noter_droits(monde, maitre, kg)
     return kg
 
 
@@ -526,7 +542,7 @@ class _Registre:
 
     def __init__(self, monde, cell_id):
         jour = jour_courant(monde)
-        self.postes = {} if jour is None else jour.villes.setdefault(cell_id, {})
+        self.postes = {} if jour is None else jour.metiers.setdefault(cell_id, {})
 
     def noter(self, poste, bien, kg):
         if kg:
@@ -545,11 +561,10 @@ def _une_journee(monde, cell_id, etat, assiegee):
     nourriture = _constantes.MARCHANDISE_NOURRITURE
     populations = [l.population for l in sorted(cellule.lieux, key=lambda l: l.rang)]
     foyers = ranger_en_foyers(bourg.population).nombre
-    travail, registre = au_travail(ville, foyers), _Registre(monde, cell_id)
-    stocks, tires = dict(etat.stocks), dict(etat.tires)
+    travail, registre, maitre = au_travail(ville, foyers), _Registre(monde, cell_id), _maitre_du_bourg(monde, cell_id)
+    halle, tires = dict(etat.halle), dict(etat.tires)
     en_service = {b: list(kg) for b, kg in etat.en_service.items()}
-    noms = {a["metier"] for a in regles.ateliers.values()} | {regles.marchands["metier"]}
-    autres = {m: n for m, n in gens.items() if m not in noms and m != _constantes.METIER_PAYSANS}
+    autres = {m: n for m, n in gens.items() if m not in metiers_de_la_ville() and m != _constantes.METIER_PAYSANS}
     libres = max(0, bourg.population - sum(autres.values()))
 
     # Ce qui sert s'use, avant que rien de neuf n'arrive.
@@ -567,9 +582,9 @@ def _une_journee(monde, cell_id, etat, assiegee):
         # Rien n'entre dans une place assiégée : la matière est celle que la halle garde.
         limites = {m: 0.0 if assiegee else _limite_du_jour(monde, cell_id, regles, ville, travail.etables, tires, m)
                    for m in atelier["matieres"] if m in regles.matieres}
-        voulu = _garde_kg(regles, produit, populations) - stocks.get(produit, 0.0)
+        voulu = _garde_kg(regles, produit, populations) - halle.get(produit, 0.0)
         grain = max(0.0, contenus_des_paniers((bourg,), nourriture)[0]) * (1 - regles.droits["mouture"])
-        jour = _ouvrir(regles, usage, travail.ateliers[usage], stocks, grain, limites, voulu, libres, assiegee)
+        jour = _ouvrir(regles, usage, travail.ateliers[usage], halle, grain, limites, voulu, libres, assiegee)
         if jour.arret is not None:
             arrets[usage] = jour.arret
         personnes = sum(a.foyers for a, _kg in jour.ouverts) * _constantes.TAILLE_FOYER
@@ -583,22 +598,22 @@ def _une_journee(monde, cell_id, etat, assiegee):
                 # Le meunier prend le grain au panier du bourg, et garde pour le maître sa part de la mouture.
                 moulu = employe / (1 - regles.droits["mouture"])
                 _verser((bourg, cellule), -moulu)
-                mouture = _au_grenier(monde, bourg.maitre, moulu - employe)
+                mouture = _au_grenier(monde, maitre, moulu - employe)
                 if not mouture:
                     _verser((bourg, cellule), moulu - employe)
                 registre.noter("employe", GRAIN, employe)
                 registre.noter("droits", "mouture", mouture)
             else:
-                stocks[m] = stocks.get(m, 0.0) - employe
+                halle[m] = halle.get(m, 0.0) - employe
                 registre.noter("employe", m, employe)
         for m, kg in jour.apports.items():
-            stocks[m] = stocks.get(m, 0.0) + kg
+            halle[m] = halle.get(m, 0.0) + kg
             tires[m] = tires.get(m, 0.0) + kg
             registre.noter("apporte", m, kg)
             if regles.matieres[m]["source"] == FUTAIE:
                 cite = monde.cites.get(cell_id, Cite())
                 monde.cites = {**monde.cites, cell_id: replace(cite, bois_coupe_kg=cite.bois_coupe_kg + kg)}
-        stocks[produit] = stocks.get(produit, 0.0) + jour.fait
+        halle[produit] = halle.get(produit, 0.0) + jour.fait
         registre.noter("fait", produit, jour.fait)
 
     # Les boutiques, tant qu'il reste des gens : leurs marchands tiennent l'étal et portent aux villages.
@@ -612,20 +627,20 @@ def _une_journee(monde, cell_id, etat, assiegee):
     for nom, bien in regles.biens.items():
         if not bien.get("par_habitant_kg"):
             continue
-        sort = stocks.get(nom, 0.0) * (1 if bien.get("grain_par_kg") else regles.halle["ecoulement_par_jour"])
+        sort = halle.get(nom, 0.0) * (1 if bien.get("grain_par_kg") else regles.halle["ecoulement_par_jour"])
         manques = [max(0.0, voulu - kg) for voulu, kg in zip(_voulu_par_lieu(bien, populations), en_service[nom])]
         achats = _achats_des_villages(regles, nom, lieux, manques, a_porter)
         demande = math.fsum(achats)
         vendu = min(sort * regles.halle["part_a_vendre"], demande)
         en_ville = min(sort - vendu, manques[0])
         vendu = min(sort - en_ville, demande)
-        stocks[nom] = stocks.get(nom, 0.0) - en_ville - vendu
+        halle[nom] = halle.get(nom, 0.0) - en_ville - vendu
         en_service[nom][0] += en_ville
         registre.noter("a_la_ville", nom, en_ville)
         if bien.get("grain_par_kg"):
             # Le pain se mange dans la journée : son grain revient au panier, moins le fournage du maître.
             rendu = en_ville * bien["grain_par_kg"]
-            fournage = _au_grenier(monde, bourg.maitre, rendu * regles.droits["fournage"])
+            fournage = _au_grenier(monde, maitre, rendu * regles.droits["fournage"])
             _verser((bourg, cellule), rendu - fournage)
             registre.noter("droits", "fournage", fournage)
         for rang, achat in enumerate(achats):
@@ -636,7 +651,7 @@ def _une_journee(monde, cell_id, etat, assiegee):
             a_porter -= kg
             grain = kg * juste_prix_kg(nom)
             _verser((lieux[rang],), -grain)
-            leyde = _au_grenier(monde, bourg.maitre, grain * regles.droits["leyde"])
+            leyde = _au_grenier(monde, maitre, grain * regles.droits["leyde"])
             _verser((bourg,), grain - leyde)
             _verser((cellule,), -leyde)
             registre.noter("vendu", nom, kg)
@@ -645,7 +660,7 @@ def _une_journee(monde, cell_id, etat, assiegee):
 
     paysans = sum(gens.values()) - sum(autres.values()) - sum(tenus.values())
     ecrire_habitants_par_metier(cellule, {m: n for m, n in {**autres, **tenus, _constantes.METIER_PAYSANS: paysans}.items() if n})
-    neuf = Metiers(stocks, {b: tuple(kg) for b, kg in en_service.items()}, tires, tuple(ouverts), arrets)
+    neuf = Metiers(halle, {b: tuple(kg) for b, kg in en_service.items()}, tires, tuple(ouverts), arrets)
     poser_les_effets(monde, cell_id, neuf, populations)
     return neuf
 
@@ -698,7 +713,7 @@ def _au_rythme_de_1400(monde, cell_id, ville):
     foyers = ranger_en_foyers(populations[0]).nombre
     travail = au_travail(ville, foyers)
     postes, marchands = travail.ateliers, sum(boutiques_ouvertes(travail.boutiques, foyers, populations[0]).values())
-    stocks, en_service, faits, ouverts, arrets, gens = {}, {}, {}, [], {}, {}
+    halle, en_service, faits, ouverts, arrets, gens = {}, {}, {}, [], {}, {}
     a_porter = marchands * regles.halle["vente_kg_par_foyer"]
     for usage, atelier in regles.ateliers.items():
         produit, bien = atelier["produit"], regles.biens[atelier["produit"]]
@@ -711,7 +726,7 @@ def _au_rythme_de_1400(monde, cell_id, ville):
         faits[produit] = fait = min(capacite, borne)
         for m, kg in atelier["matieres"].items():
             if m in regles.matieres:
-                stocks[m] = regles.matieres[m]["garde_jours"] * kg * capacite
+                halle[m] = regles.matieres[m]["garde_jours"] * kg * capacite
         fini = 0.0
         for a in postes[usage]:
             if fini < fait:
@@ -722,13 +737,13 @@ def _au_rythme_de_1400(monde, cell_id, ville):
         if sum(u == usage for u, *_x in ouverts) < len(postes[usage]):
             arrets[usage] = tuple(arret)
         if not bien.get("par_habitant_kg"):
-            stocks[produit] = 0.0
+            halle[produit] = 0.0
             continue
         voulus = _voulu_par_lieu(bien, populations)
         villages = math.fsum(voulus[1:])
         vendu = min(fait * regles.halle["part_a_vendre"], villages / bien["dure_jours"], a_porter)
         a_porter -= vendu
-        stocks[produit] = 0.0 if bien.get("grain_par_kg") else min(fait / regles.halle["ecoulement_par_jour"], _garde_kg(regles, produit, populations))
+        halle[produit] = 0.0 if bien.get("grain_par_kg") else min(fait / regles.halle["ecoulement_par_jour"], _garde_kg(regles, produit, populations))
         en_service[produit] = tuple(
             min(voulu, (fait - vendu if rang == 0 else vendu * voulu / villages if villages else 0.0) * bien["dure_jours"])
             for rang, voulu in enumerate(voulus))
@@ -737,7 +752,7 @@ def _au_rythme_de_1400(monde, cell_id, ville):
     metiers = lire_habitants_par_metier(cellule)
     metiers[_constantes.METIER_PAYSANS] -= sum(gens.values())
     ecrire_habitants_par_metier(cellule, {**metiers, **gens})
-    return Metiers(stocks, en_service, {}, tuple(ouverts), arrets)
+    return Metiers(halle, en_service, {}, tuple(ouverts), arrets)
 
 
 # ---------- Les effets ----------
@@ -773,7 +788,7 @@ def poser_les_effets(monde, cell_id, etat, populations):
 def en_stock_kg(monde, cell_id, bien) -> float:
     """Ce que la halle de cette ville garde de ce bien ; 0 sans métiers."""
     etat = getattr(monde, "metiers", {}).get(cell_id)
-    return 0.0 if etat is None else etat.stocks.get(bien, 0.0)
+    return 0.0 if etat is None else etat.halle.get(bien, 0.0)
 
 
 def prendre_a_la_halle(monde, cell_id, bien, kg):
@@ -781,7 +796,7 @@ def prendre_a_la_halle(monde, cell_id, bien, kg):
     if kg <= 0:
         return
     etat = monde.metiers[cell_id]
-    monde.metiers = {**monde.metiers, cell_id: replace(etat, stocks={**etat.stocks, bien: etat.stocks[bien] - kg})}
+    monde.metiers = {**monde.metiers, cell_id: replace(etat, halle={**etat.halle, bien: etat.halle[bien] - kg})}
     _Registre(monde, cell_id).noter("au_chantier", bien, kg)
 
 
@@ -896,12 +911,12 @@ def document_des_metiers(monde, cell_id):
     metiers.append(_metier_servi(regles, gens, regles.marchands["metier"], regles.marchands["metier_dit"], regles.marchands["usage"], "Boutique",
                                  len(echoppes), sum(echoppes.values())) | {
         "ouverts": len(comptoirs), "arret": None if len(comptoirs) == len(echoppes) else SANS_CHALANDS, "arret_matiere": None, "produit": None})
-    biens = [{"bien": nom, "nom": b["nom"], "dit": b["dit"], "stock_kg": etat.stocks.get(nom, 0.0),
+    biens = [{"bien": nom, "nom": b["nom"], "dit": b["dit"], "stock_kg": etat.halle.get(nom, 0.0),
               "garde_kg": _garde_kg(regles, nom, populations), "besoin_kg_par_jour": besoin_par_jour(regles, nom, populations),
               "couverture": couverture(regles, nom, etat.en_service, populations, 0) if b.get("par_habitant_kg") else None,
               "en_service_kg": list(etat.en_service[nom]) if b.get("par_habitant_kg") else None,
               "effets": [{"grandeur": g, "valeur": v} for g, v in b.get("effets", {}).items()]} for nom, b in regles.biens.items()]
-    matieres = [{"matiere": nom, "nom": m["nom"], "dit": m["dit"], "stock_kg": etat.stocks.get(nom, 0.0), "tire_kg": etat.tires.get(nom, 0.0)}
+    matieres = [{"matiere": nom, "nom": m["nom"], "dit": m["dit"], "stock_kg": etat.halle.get(nom, 0.0), "tire_kg": etat.tires.get(nom, 0.0)}
                 for nom, m in regles.matieres.items()]
     return {
         "cell_id": cell_id, "nom": ville.site.document["nom"], "habitants": populations[0], "foyers": foyers,
@@ -923,7 +938,7 @@ def flux_du_mois(monde, cell_id) -> dict:
     from sim.flux import _jours_de_fenetre
     sommes = {}
     for jour in _jours_de_fenetre(monde):
-        for poste, par_bien in jour.villes.get(cell_id, {}).items():
+        for poste, par_bien in jour.metiers.get(cell_id, {}).items():
             for bien, kg in par_bien.items():
                 sommes.setdefault(poste, {}).setdefault(bien, []).append(kg)
     return {poste: {bien: math.fsum(kg) for bien, kg in sorted(par_bien.items())} for poste, par_bien in sorted(sommes.items())}

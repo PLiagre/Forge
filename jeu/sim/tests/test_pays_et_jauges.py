@@ -928,7 +928,8 @@ def test_amelioration_kilos_un_second_niveau_coute_plus_et_recolte_plus(depart, 
     engine.tick(monde, rng, 1)
     assert premier - J.etat(monde, maison, regles)["plume"] == 9.0 > 20.0 - premier
     assert monde.niveaux_de_province == {cid: 2}
-    assert sorted(p.source for p in monde.modificateurs) == [f"jauge:province:{cid}-1", f"jauge:province:{cid}-2"]
+    assert sorted(p.source for p in monde.modificateurs if p.cible == ("cellule", cid)) == [
+        f"jauge:province:{cid}-1", f"jauge:province:{cid}-2"]
     sans = copy.deepcopy(monde)
     assert M.retirer(sans, f"jauge:province:{cid}-1") + M.retirer(sans, f"jauge:province:{cid}-2") == 2
     verse = _recoltes_versees(monde, copy.deepcopy(rng), monkeypatch)

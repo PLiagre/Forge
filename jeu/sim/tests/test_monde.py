@@ -53,6 +53,7 @@ _ROOT_KEYS = {
     "villes_hors_carte",
     "guerres",
     "treves",
+    "modificateurs",
 }
 _CELL_KEYS = {
     "noms",
@@ -4088,6 +4089,48 @@ def _lire_batiment(monde, cle, intention):
     return lire(monde, cle, intention)
 
 
+_GESTES_DE_CITE = ('batir_sur_un_lot', 'ameliorer_une_maison', 'agrandir_la_ville')
+
+
+def _part_du_besoin_lue(monde, cell, usage):
+    """La part du besoin du bourg que couvriraient les ateliers de cet usage, tous ouverts, d'après le livre que sert la ville."""
+    import math
+    from sim import metiers
+    regles, livre = metiers.charger_regles(), metiers.document_des_metiers(monde, cell)
+
+    def besoin(produit):
+        bien = regles.biens[produit]
+        if bien.get('par_habitant_kg'):
+            return bien['par_habitant_kg'] * livre['habitants'] / bien['dure_jours']
+        return sum(a['matieres'][produit] * besoin(a['produit']) for a in regles.ateliers.values() if produit in a['matieres'])
+
+    produit = regles.ateliers[usage]['produit']
+    aux_villages = regles.halle['part_a_vendre'] if regles.biens[produit].get('villages') else 0
+    plein = math.fsum(a['plein_kg'] for a in livre['ateliers'] if a['usage'] == usage)
+    return plein * (1 - aux_villages) / besoin(produit)
+
+
+def _lire_cite(monde, cle, intention):
+    """Raison d'un chantier de la ville dessinée, lue sur le monde au tick, sans sim/ia.py."""
+    from sim import chantiers, cite, constants as k, flux, metiers
+    cell, usage = intention['cell'], intention.get('usage')
+    ouvrage = intention.get('ouvrage', cite.MAISON)
+    _refus, projet = cite.juger(monde, cle, cell, ouvrage, intention.get('lot'), usage, usage is not None)
+    mesures = [flux.flux_de_lieu(monde, cell, lieu.rang) for lieu in sorted(monde.cells[cell].lieux, key=lambda l: l.rang)]
+    lue = {'partis_30j': sum(m['partis'] for m in mesures),
+           'arrives_30j': sum(m['arrives'] for m in mesures),
+           'grenier_nourriture_kg': monde.greniers[cle].get(k.MARCHANDISE_NOURRITURE, 0),
+           'reserve_voulue_kg': _reserve_lue(monde, cle),
+           'cout_kg': projet.journees * chantiers.salaire_journee_kg(monde, cell)}
+    if intention['type'] == 'agrandir_la_ville':
+        return {'regle': f'{ouvrage}_quand_le_grenier_deborde', **lue}
+    if intention['type'] == 'ameliorer_une_maison':
+        return {'regle': 'la_plus_pauvre_maison_s_ameliore', **lue}
+    if usage not in metiers.charger_regles().ateliers:
+        return {'regle': 'maison_neuve_quand_les_gens_arrivent', **lue}
+    return {'regle': 'atelier_du_bien_qui_manque', 'part_du_besoin_couverte': _part_du_besoin_lue(monde, cell, usage), **lue}
+
+
 def _lire_jauge(monde, cle, intention):
     """Raison du geste de jauge, lue sur le monde au tick, sans sim/ia.py."""
     from sim import jauges
@@ -4102,9 +4145,10 @@ def _lire_jauge(monde, cle, intention):
 
 
 def _controler_raisons_du_pays(releve, lectures):
-    """Chaque bâtiment de province et chaque geste de jauge de l'IA porte la raison que le monde donne à son tick, et la tient."""
+    """Chaque bâtiment de province, chaque chantier de ville et chaque geste de jauge de l'IA porte la raison que le monde donne à son tick, et la tient."""
+    from sim import cite, metiers
     for entree in releve:
-        if entree['intention']['type'] not in ('batir_dans_une_province', 'depenser_jauge'):
+        if entree['intention']['type'] not in ('batir_dans_une_province', 'depenser_jauge', *_GESTES_DE_CITE):
             continue
         assert 'refus' not in entree and entree['raison'] == lectures[(entree['tick'], entree['intention']['maison'])]
         raison = entree['raison']
@@ -4124,6 +4168,13 @@ def _controler_raisons_du_pays(releve, lectures):
             assert raison['droit'] < raison['seuil'] and raison['sceau'] >= raison['cout']['sceau']
         elif raison['regle'] == 'concorde_sous_son_neutre':
             assert raison['concorde'] < raison['neutre'] and raison['plume'] >= raison['cout']['plume']
+        elif entree['intention']['type'] in _GESTES_DE_CITE:
+            marge = cite.charger_regles().ia['marge_d_un_ouvrage'] if raison['regle'].endswith('_quand_le_grenier_deborde') else 1
+            assert raison['grenier_nourriture_kg'] > raison['reserve_voulue_kg'] + marge * raison['cout_kg']
+            if raison['regle'] == 'atelier_du_bien_qui_manque':
+                assert raison['part_du_besoin_couverte'] < metiers.charger_regles().ia['pourvue_a']
+            if raison['regle'] == 'maison_neuve_quand_les_gens_arrivent':
+                assert raison['arrives_30j'] > raison['partis_30j']
         else:
             raise AssertionError(f"règle inconnue : {raison['regle']!r}")
 
@@ -4254,7 +4305,8 @@ def _verifier_raisons(ticks):
         reel_ia(monde, releve, maisons)
         for entree in releve[deja:]:
             # Le dépôt ne touche ni au grenier ni aux jauges : le monde est celui que l'IA a lu.
-            lire = {'batir_dans_une_province': _lire_batiment, 'depenser_jauge': _lire_jauge}.get(entree['intention']['type'])
+            lire = {'batir_dans_une_province': _lire_batiment, 'depenser_jauge': _lire_jauge,
+                    **dict.fromkeys(_GESTES_DE_CITE, _lire_cite)}.get(entree['intention']['type'])
             if lire is not None:
                 lectures_pays[(entree['tick'], entree['intention']['maison'])] = lire(
                     monde, entree['intention']['maison'], entree['intention'])
@@ -4282,7 +4334,7 @@ def _verifier_raisons(ticks):
     releve = resume['ia']['releve']
     assert releve and all(
         entree['intention']['type'] in ('tracer_route', 'fixer_part', 'ouvrir_grenier',
-                                        'batir_dans_une_province', 'depenser_jauge',
+                                        'batir_dans_une_province', 'depenser_jauge', *_GESTES_DE_CITE,
                                         'declarer_guerre', 'lever_armee', 'marcher', 'assieger',
                                         'renvoyer_armee') for entree in releve)
     _controler_raisons(releve, lectures_champ)
@@ -4400,6 +4452,13 @@ def test_ia_raisons_egalent_le_monde(monkeypatch, bras, regle):
     assert moulins, "aucun moulin de l'IA : échantillon vide"
     faux = copy.deepcopy(moulins[0])
     faux['raison']['cout_kg'] += 1
+    with pytest.raises(AssertionError):
+        _controler_raisons_du_pays([faux], _verifier_raisons.pays)
+    # Les ateliers qu'elle ouvre dans sa ville dessinée : de même, d'une part de besoin faussée.
+    ateliers = [entree for entree in releve if entree['raison']['regle'] == 'atelier_du_bien_qui_manque']
+    assert ateliers, "aucun atelier de l'IA : échantillon vide"
+    faux = copy.deepcopy(ateliers[0])
+    faux['raison']['part_du_besoin_couverte'] /= 2
     with pytest.raises(AssertionError):
         _controler_raisons_du_pays([faux], _verifier_raisons.pays)
     routes = [entree for entree in releve if entree['intention']['type'] == 'tracer_route']
@@ -5168,9 +5227,10 @@ def test_service_ia_sans(monkeypatch):
     # Les habitants de 1400 (part cultivée, rendement et ration recalés, mort ordinaire) changent toutes les
     # couches : `/monde` aux deux ticks, et pour les deux cellules la population et les stocks de chaque lieu ;
     # 9922 au tick 4 est la réponse figée du pont, déjà recapturée.
+    # Les métiers de Chambéry ne changent que `/monde` au tick 4, et là que la nourriture de sa cellule.
     empreintes = {
         0: ['295f9b6f8ae231098ec4df20d5daaa5f58ca9fd696c0d33487eba785500b5367', '2bf5546bb8c1350c0623f0f06e8ad7106ef1d309ec2caca706cf8c1d88258297', 'c2236ab213870280696c4b3b7d71f4f94c667e25d8e77633046d47be8433701f'],
-        4: ['37d9adad264114839ca10b2ddff4bbb3b680104136e19e4d044e9e57c4bc8c2f', 'e39f84e1db33f07fd0aaf732e0e90922deaf1354c6999ed47510d9710199bfa5', '8ef2759312af58611ff00da0f33b8ff7b79c1812f7e03f220a1c516fcfec89d0'],
+        4: ['eb653dbd7d939e8860354a9d00c34755aac494592ba0e89ba8466224be80d1a0', 'e39f84e1db33f07fd0aaf732e0e90922deaf1354c6999ed47510d9710199bfa5', '8ef2759312af58611ff00da0f33b8ff7b79c1812f7e03f220a1c516fcfec89d0'],
     }
     anterieures = copy.deepcopy(empreintes)
     avec_maitres = {
@@ -5194,7 +5254,7 @@ def test_service_ia_sans(monkeypatch):
                     assert _sha(octets) == completes[t][0 if '1175' in chemin else 1]
                     for lieu in reponse['lieux']: lieu.pop('nom'); lieu.pop('flux_30j')
                     for lieu in reponse['lieux']: lieu.pop('point')  # les réponses d'avant n'ont pas de point
-                assert _sha(_serialiser(reponse)) == {0: ['295f9b6f8ae231098ec4df20d5daaa5f58ca9fd696c0d33487eba785500b5367', '99ba86d4764c5460aeaf5757dbd0809de341b257b74d4646406cb827677196a4', '24133ce12c4e223a48c07048e757dc076aa85245e7f9f8f19cc154e5d813345b'], 4: ['37d9adad264114839ca10b2ddff4bbb3b680104136e19e4d044e9e57c4bc8c2f', 'd0f237049c0d43ed6640780c5f09621dab61a4a9bfda5a55047d00a4d9c7cf07', 'e08d56c6fb20690f4da4da357f448ad925f1fb9433f9218fe7d717d82c75f579']}[t][['/monde', '/lieu?cell=1175', '/lieu?cell=9922'].index(chemin)]
+                assert _sha(_serialiser(reponse)) == {0: ['295f9b6f8ae231098ec4df20d5daaa5f58ca9fd696c0d33487eba785500b5367', '99ba86d4764c5460aeaf5757dbd0809de341b257b74d4646406cb827677196a4', '24133ce12c4e223a48c07048e757dc076aa85245e7f9f8f19cc154e5d813345b'], 4: ['eb653dbd7d939e8860354a9d00c34755aac494592ba0e89ba8466224be80d1a0', 'd0f237049c0d43ed6640780c5f09621dab61a4a9bfda5a55047d00a4d9c7cf07', 'e08d56c6fb20690f4da4da357f448ad925f1fb9433f9218fe7d717d82c75f579']}[t][['/monde', '/lieu?cell=1175', '/lieu?cell=9922'].index(chemin)]
                 if chemin != '/monde':
                     document = json.loads(octets); assert document.pop('noms')
                     for lieu in document['lieux']: lieu.pop('nom'); lieu.pop('flux_30j')

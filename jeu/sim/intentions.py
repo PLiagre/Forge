@@ -368,6 +368,7 @@ class OuvrirUnChantier:
     lot: int | None
     usage: str | None
     avance_kg: float  # le grain d'avance compté au dépôt, que les dépôts suivants ne comptent plus
+    planches_kg: float  # les planches de la halle comptées au dépôt, de même
 
     def appliquer(self, monde):
         """Ouvre le chantier (sim.cite), au tick suivant le dépôt."""
@@ -376,9 +377,8 @@ class OuvrirUnChantier:
 
 
 def chantiers_deposes(monde) -> tuple:
-    """Les `(cell_id, ouvrage, lot, maison, avance_kg)` des chantiers de ville déposés pour le tick suivant."""
-    return tuple((i.cell_id, i.ouvrage, i.lot, i.maison, i.avance_kg) for i in monde.intentions_en_attente
-                 if isinstance(i, OuvrirUnChantier))
+    """Les chantiers de ville déposés pour le tick suivant (`OuvrirUnChantier`), dans l'ordre du dépôt."""
+    return tuple(i for i in monde.intentions_en_attente if isinstance(i, OuvrirUnChantier))
 
 
 def le_plan_touche(monde, cell_id, emprise) -> bool:
@@ -409,7 +409,7 @@ def _ouvrir_un_chantier(monde, intention):
                                chantiers_deposes(monde))
     if refus is not None:
         raise IntentionRefusee(refus)
-    chantier = OuvrirUnChantier(maison, cell_id, ouvrage, lot, usage, cite.avance_kg(monde, cell_id, projet))
+    chantier = OuvrirUnChantier(maison, cell_id, ouvrage, lot, usage, cite.avance_kg(monde, cell_id, projet), projet.kg[cite.PLANCHES])
     monde.intentions_en_attente.append(chantier)
     return chantier
 

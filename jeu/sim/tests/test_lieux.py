@@ -213,13 +213,16 @@ from sim.lieux import partager as _partager_reference
 
 
 def _controle_bourg(monde):
+    from sim.metiers import metiers_de_la_ville
     from sim.model import lire_habitants_par_metier
 
     différences = non_paysannes_multiples = contrôlées = 0
     for cid, cellule in monde.cells.items():
         surfaces = [lieu.surface_km2 for lieu in lieux_de_cellule(cid, cellule.area_km2)]
         métiers = lire_habitants_par_metier(cellule)
-        paysans = cellule.population if métiers == -1 else métiers.get(_constantes.METIER_PAYSANS, 0)
+        # Les gens de métier d'une ville dessinée sont pris aux paysans de son bourg, une fois tous répartis.
+        répartis = metiers_de_la_ville() | {_constantes.METIER_PAYSANS}
+        paysans = cellule.population if métiers == -1 else sum(n for m, n in métiers.items() if m in répartis)
         autres = cellule.population - paysans
         attendus = _partager_reference(paysans, surfaces)
         attendus[0] += autres
