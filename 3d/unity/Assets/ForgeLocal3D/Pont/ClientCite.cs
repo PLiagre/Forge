@@ -31,15 +31,19 @@ namespace Forge.Pont
     {
         public long Identifiant, Journees, JourneesFaites, JoursRestants, Bras; public string Ouvrage, Usage, Maison, Etape, EtapeDite, Travail, Arret; public int Lot, Vers, Etages; public double Part;
         public List<EtapeDeChantier> Etapes = new List<EtapeDeChantier>();
-        public double BoisKg, PierreKg, BoisLivreKg, PierreLivreeKg, BoisSurPlaceKg, PierreSurPlaceKg, GrainRestantKg;
+        public double BoisKg, PlanchesKg, PierreKg, BoisLivreKg, PlanchesLivreesKg, PierreLivreeKg, BoisSurPlaceKg, PlanchesSurPlaceKg, PierreSurPlaceKg, GrainRestantKg; // les planches viennent de la halle
     }
+
+    // Ce qu'un atelier ferait à cette place : ses bras, ses kilos d'une journée entière, et où passe la journée — les quatre parts font 1.
+    public sealed class AtelierPrevu { public string Produit, ProduitDit; public long Foyers, Bras; public double KgParJour, EnChemin, ALaMatiere, ALEau, ALEtabli, HalleM, PorteM, RiviereM; public bool DansLesMurs; }
 
     // Ce que coûterait un chantier aujourd'hui, et ce qu'il changerait. `Refus` : ce que le dépôt répondrait ; nul s'il l'accepterait.
     // `Chiffre` est faux quand la place elle-même est refusée : il n'y a alors rien à compter.
     public sealed class DevisDeChantier
     {
         public string Ouvrage, Refus, Nom, Dit, Usage; public int Lot, De, Vers; public bool Chiffre;
-        public long Journees, BrasParJour, Jours; public double GrainKg, AvanceKg, BoisKg, PierreKg; public List<EffetDeLaCite> Effets = new List<EffetDeLaCite>();
+        public long Journees, BrasParJour, Jours; public double GrainKg, AvanceKg, BoisKg, PlanchesKg, PierreKg; public List<EffetDeLaCite> Effets = new List<EffetDeLaCite>();
+        public AtelierPrevu Atelier; // nul si ce n'est pas un atelier
     }
 
     // Lit GET /cite et GET /cite/devis. Une clé absente ou mal formée refuse la réponse en la nommant.
@@ -102,8 +106,8 @@ namespace Forge.Pont
                 Identifiant = ServiceLocal.Entier(o, p + ".identifiant", 0), Ouvrage = Texte(o, p + ".ouvrage"), Lot = LotOuRien(o, p + ".lot"), Usage = TexteOuNul(o, p + ".usage"), Vers = (int)ServiceLocal.Entier(o, p + ".vers", 1), Maison = Texte(o, p + ".maison"),
                 Etape = Texte(o, p + ".etape"), EtapeDite = Texte(o, p + ".etape_dite"), Travail = Texte(o, p + ".travail"), Part = Part(o, p + ".part"), Arret = TexteOuNul(o, p + ".arret"),
                 Journees = ServiceLocal.Entier(o, p + ".journees", 1), JourneesFaites = ServiceLocal.Entier(o, p + ".journees_faites", 0), JoursRestants = ServiceLocal.Entier(o, p + ".jours_restants", 0), Bras = ServiceLocal.Entier(o, p + ".bras", 0),
-                BoisKg = Kilos(o, p + ".bois_kg"), PierreKg = Kilos(o, p + ".pierre_kg"), BoisLivreKg = Kilos(o, p + ".bois_livre_kg"), PierreLivreeKg = Kilos(o, p + ".pierre_livre_kg"),
-                BoisSurPlaceKg = Kilos(o, p + ".bois_sur_place_kg"), PierreSurPlaceKg = Kilos(o, p + ".pierre_sur_place_kg"), GrainRestantKg = Kilos(o, p + ".grain_restant_kg"),
+                BoisKg = Kilos(o, p + ".bois_kg"), PlanchesKg = Kilos(o, p + ".planches_kg"), PierreKg = Kilos(o, p + ".pierre_kg"), BoisLivreKg = Kilos(o, p + ".bois_livre_kg"), PlanchesLivreesKg = Kilos(o, p + ".planches_livre_kg"), PierreLivreeKg = Kilos(o, p + ".pierre_livre_kg"),
+                BoisSurPlaceKg = Kilos(o, p + ".bois_sur_place_kg"), PlanchesSurPlaceKg = Kilos(o, p + ".planches_sur_place_kg"), PierreSurPlaceKg = Kilos(o, p + ".pierre_sur_place_kg"), GrainRestantKg = Kilos(o, p + ".grain_restant_kg"),
             };
             if (c.Lot >= 0) c.Etages = (int)ServiceLocal.Entier(o, p + ".etages", 0);
             foreach (var (e, q) in Objets(o, p + ".etapes")) c.Etapes.Add(new EtapeDeChantier { Nom = Texte(e, q + ".etape"), Dite = Texte(e, q + ".dite"), Part = Part(e, q + ".part"), Monte = Part(e, q + ".monte") });
@@ -117,7 +121,19 @@ namespace Forge.Pont
             if (!d.Chiffre) { if (d.Refus == null) throw new ServiceLocal.Refusee("clé absente : journees"); return d; }
             d.Usage = TexteOuNul(r, "usage"); d.De = (int)ServiceLocal.Entier(r, "de", 0); d.Vers = (int)ServiceLocal.Entier(r, "vers", 1); d.Nom = Texte(r, "nom"); d.Dit = Texte(r, "dit");
             d.Journees = ServiceLocal.Entier(r, "journees", 1); d.BrasParJour = ServiceLocal.Entier(r, "bras_par_jour", 1); d.Jours = ServiceLocal.Entier(r, "jours", 1);
-            d.GrainKg = Kilos(r, "grain_kg"); d.AvanceKg = Kilos(r, "avance_kg"); d.BoisKg = Kilos(r, "bois_kg"); d.PierreKg = Kilos(r, "pierre_kg"); Effets(r, d.Effets); return d;
+            d.GrainKg = Kilos(r, "grain_kg"); d.AvanceKg = Kilos(r, "avance_kg"); d.BoisKg = Kilos(r, "bois_kg"); d.PlanchesKg = Kilos(r, "planches_kg"); d.PierreKg = Kilos(r, "pierre_kg"); Effets(r, d.Effets);
+            object atelier = ServiceLocal.Valeur(r, "atelier"); if (atelier != null) d.Atelier = Atelier(atelier as Dictionary<string, object> ?? throw ServiceLocal.Refus("atelier", "un objet ou rien", atelier), "atelier"); return d;
+        }
+
+        static AtelierPrevu Atelier(Dictionary<string, object> o, string p)
+        {
+            object murs = ServiceLocal.Valeur(o, p + ".dans_les_murs");
+            return new AtelierPrevu
+            {
+                Produit = Texte(o, p + ".produit"), ProduitDit = Texte(o, p + ".produit_dit"), Foyers = ServiceLocal.Entier(o, p + ".foyers", 1), Bras = ServiceLocal.Entier(o, p + ".bras", 1), KgParJour = Kilos(o, p + ".kg_par_jour"),
+                EnChemin = Part(o, p + ".part_en_chemin"), ALaMatiere = Part(o, p + ".part_a_la_matiere"), ALEau = Part(o, p + ".part_a_l_eau"), ALEtabli = Part(o, p + ".part_a_l_etabli"),
+                HalleM = Kilos(o, p + ".halle_m"), PorteM = Kilos(o, p + ".porte_m"), RiviereM = Kilos(o, p + ".riviere_m"), DansLesMurs = murs is bool b ? b : throw ServiceLocal.Refus(p + ".dans_les_murs", "vrai ou faux", murs),
+            };
         }
 
         static void Effets(Dictionary<string, object> r, List<EffetDeLaCite> liste)

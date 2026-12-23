@@ -283,7 +283,7 @@ def test_forge_ia_sorties(tmp_path, capsys, monkeypatch):
     assert json.loads(capsys.readouterr().out.strip().splitlines()[-1])['planche']['ia'] is False
 
 
-@pytest.mark.parametrize('ticks,empreinte', [(0, '264aea4db77a92ec1685357e4b56994538c9bc0f8cc721da3287539732b55e0c'), (30, '7b725c5eb0eb956d8faf2d05513d2f5bc0b5b3df4002d75170f1636a71afa28e')])
+@pytest.mark.parametrize('ticks,empreinte', [(0, '79c235f59f670d406beedd5a76fa89c8a6f03e694b2ff7fa3480e3dd16a0f23b'), (30, '515a521bc650e81f4e15621d55f7cd2b0278d227416c06691eee0b52b36b2b0d')])
 def test_forge_ia_sans(tmp_path, monkeypatch, ticks, empreinte):
     monkeypatch.setattr("sim.constants.PART_COUTUMIERE", 0)
     # Les empreintes historiques de la photographie, couche après couche : le
@@ -316,13 +316,15 @@ def test_forge_ia_sans(tmp_path, monkeypatch, ticks, empreinte):
     # récoltes, flux et prélèvements de chaque cellule. Les frontières, les maîtres et les noms ne bougent pas.
     # Les guerres et les trêves de 1400 ajoutent leurs deux clés à la photographie, et rien d'autre : sans elles,
     # au jour 0 comme au 30e, elle est celle d'avant.
+    # Les métiers de Chambéry ajoutent la clé `modificateurs` et changent sa seule cellule : au jour 0, ses gens de
+    # métier ; au 30e, avec eux, ses habitants, son grain et ce qu'elle échange avec ses voisines.
     from sim.tests.amorcage_d_avant import amorcer_comme_avant_la_soudure
     amorcer_comme_avant_la_soudure(monkeypatch)
     import hashlib
     from forge.__main__ import _simuler
     from sim.snapshot_export import serialize_snapshot
     monkeypatch.setattr('sim.ia.jouer_ia', lambda *a: pytest.fail('IA sans option'))
-    ancienne = {0: '592fedd6fa307d25b1e8fb8074376f197bb117b500abd17cf91695b6c585c961', 30: 'c772cbf274398d835d2d2a95d1f2b293ab92335ad23152e914bc73115d210cae'}[ticks]
+    ancienne = {0: '1cf25cd788ea90271cbb131b3fbc6e08cf42e1b2bd5d1be183c077fe150afb45', 30: '08dde0b58a2a764810c3f7d2d9e8dadafa16045f85404728873884b3833a5c36'}[ticks]
     if ticks == 30:
         # Toutes les empreintes se prennent sur le même témoin.
         with monkeypatch.context() as ctx:
@@ -332,17 +334,17 @@ def test_forge_ia_sans(tmp_path, monkeypatch, ticks, empreinte):
         chemin, mesures = _simuler(ticks, 0, tmp_path / 'sans.json')
     assert 'ia' not in mesures and 'ia' not in json.loads(chemin.read_bytes())
     # Chaque lieu porte son point ; sans lui, c'est exactement la photographie d'avant.
-    assert hashlib.sha256(chemin.read_bytes()).hexdigest() == {0: '6c9ee8c88314614730cdb05915a30708f0175e4f38a0fd7b749f5414e0444acb', 30: 'bae2c1232309efe750751b04a9795cfcacb97dabecd5fb08443ba1c474a3c26e'}[ticks]
+    assert hashlib.sha256(chemin.read_bytes()).hexdigest() == {0: '36eb8d4a17346df578daf2500169673a327695b9654d494855b7ce21d7026980', 30: '91eca558bffa8aca4f2e14e898644eed4c5b215bca928750141cb8c4200831ea'}[ticks]
     photo_noms = json.loads(chemin.read_bytes())
     assert photo_noms.pop('guerres') and photo_noms.pop('treves')
     faux_flux = json.loads(chemin.read_bytes()); faux_flux['cells'][0]['lieux'][0]['flux_30j']['preleve_kg'] += 1
     with pytest.raises(AssertionError): assert hashlib.sha256(serialize_snapshot(faux_flux)).hexdigest() == hashlib.sha256(chemin.read_bytes()).hexdigest()
     for cellule in photo_noms['cells']:
         for lieu in cellule['lieux']: lieu.pop('nom'); lieu.pop('flux_30j')
-    assert hashlib.sha256(serialize_snapshot(photo_noms)).hexdigest() == {0: '41dfe434d6cc328f7120abd8d2255d60fda12fc71c0407a28debf0283b7d7910', 30: '74a4eb4c5bef2e957b448828caa810033479ee1f60354b6d01b9684dc1a58b71'}[ticks]
+    assert hashlib.sha256(serialize_snapshot(photo_noms)).hexdigest() == {0: '31f9433395a15040780bac558a44bdb5931d8acbde5d478d837470f0ceb08713', 30: '19842a32ccde368164638d3a459a0f0c032867f2b137bcd358695a9334b07ca0'}[ticks]
     points = [lieu.pop('point') for c in photo_noms['cells'] for lieu in c['lieux']]
     assert points and all(set(p) == {'x_m', 'y_m', 'latitude', 'longitude'} for p in points)
-    assert hashlib.sha256(serialize_snapshot(photo_noms)).hexdigest() == {0: 'c0400ed246bef27b1b34437f7855745c95754da02765eb3a2a62770d6af8305c', 30: 'c716effd9e01f54bd8b8020e85aabd94e6610354d175fe64c871d1498478372c'}[ticks]
+    assert hashlib.sha256(serialize_snapshot(photo_noms)).hexdigest() == {0: 'e161448b1df8bc8620d2d9f562ac53e92617741e4009dd38687cca97252139f5', 30: 'ee146a8e06bd78e99ec06702abc2c1948327c9ebdfa72a9024cf5c86490a0a72'}[ticks]
     assert all(c.pop('noms') for c in photo_noms['cells']); assert hashlib.sha256(serialize_snapshot(photo_noms)).hexdigest() == empreinte
     faux = dict(photo_noms, ia=[])
     with pytest.raises(AssertionError): assert hashlib.sha256(serialize_snapshot(faux)).hexdigest() == empreinte
@@ -364,10 +366,10 @@ def test_forge_ia_sans(tmp_path, monkeypatch, ticks, empreinte):
     if ticks == 30:
         normal, _ = _simuler(ticks, 0, tmp_path / 'normal.json')
         def controler(octets):
-            assert hashlib.sha256(octets).hexdigest() == 'f01b5b482418285e5b2deb7caada329133d3aab1933e345a5b4f02838518293b'
+            assert hashlib.sha256(octets).hexdigest() == 'fd488bf9ae9924ed696ab6324cbc6416360e6257b908b752be12cee59f196810'
         controler(normal.read_bytes())
         avant = json.loads(normal.read_bytes()); assert avant.pop('guerres') and avant.pop('treves')
-        assert hashlib.sha256(serialize_snapshot(avant)).hexdigest() == '42ae63b18502bf434f2d0936f211fac7f6b42b5d0aef2f4f6da7fe37655eb684'
+        assert hashlib.sha256(serialize_snapshot(avant)).hexdigest() == '3b27ccbb882e4b3c9c98f5a1a3d36af4507f46b0d923a5f17a7b229c05528bee'
         with pytest.raises(AssertionError):
             controler(normal.read_bytes() + b' ')
 

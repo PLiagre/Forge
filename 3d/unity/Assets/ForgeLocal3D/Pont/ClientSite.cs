@@ -56,6 +56,7 @@ namespace Forge.Pont
         public Vector2 Vers => (B - A).normalized;
         public Vector2 VersLeFond { get { var d = Vers; return new Vector2(-d.y, d.x); } }
         // Le même lot, sa maison devenue ce que le monde en dit aujourd'hui.
+        public bool Boutique => Usage != "logis" && Usage != "etable"; // une échoppe ou un atelier : son rez-de-chaussée s'ouvre sur la rue
         public LotDuSite Avec(string usage, int niveau, int etages) { var l = (LotDuSite)MemberwiseClone(); l.Usage = usage; l.Niveau = niveau; l.Etages = etages; return l; }
     }
 

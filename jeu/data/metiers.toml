@@ -1,0 +1,274 @@
+# Les métiers d'une ville dessinée : ses ateliers, leurs matières, leurs biens et leurs usages
+# (sim/metiers.py, MODELE.md « Les métiers »).
+#
+# Un foyer de métier loge dans son atelier et quitte les champs les jours où l'atelier ouvre.
+# Sa journée se partage entre chercher la matière, la façonner et porter le bien à la halle ;
+# rien ne se crée : chaque kilo sort d'un panier, d'un bois, d'une mine ou d'un troupeau, attend
+# à la halle, sert, puis s'use. Tout se compte en journées et en grain : le monde n'a pas de monnaie.
+#
+# Ce fichier se modifie sans toucher au code. Valeurs de niveau 2 : plausibles, jamais sourcées.
+
+[journee]
+# Ce qu'un foyer de cinq personnes met à l'établi : le maître et un compagnon, sa femme ou son fils.
+bras_par_foyer = 2
+# Chaque bras va tant de fois par jour à la halle, à pied, retour compris.
+allers_a_la_halle = 2
+km_a_pied_par_jour = 30.0
+# À dos d'homme, à la brouette ou au seau : tant de kilos portés d'un kilomètre dans la journée.
+portage_kg_km = 800.0
+
+[halle]
+# La part de ce qui attend à la halle qui en sort chaque jour, si quelqu'un en manque.
+ecoulement_par_jour = 0.1
+# Les ateliers s'arrêtent quand la halle garde tant de jours de ce que la ville et les villages usent.
+garde_jours = 30
+# De ce qui sort, la part offerte d'abord aux villages de la province ; le reste va d'abord à la ville.
+part_a_vendre = 0.35
+# Un foyer de marchands porte au plus tant de kilos par jour aux villages.
+vente_kg_par_foyer = 2.0
+# Un village n'achète qu'avec le grain qu'il a au-delà de tant de jours de ration.
+reserve_du_village_jours = 60
+
+[droits]
+# Les banalités et la leyde, au grenier du maître du bourg : la part du grain moulu, du grain cuit,
+# et du grain que les villages paient à la halle.
+mouture = 0.0625
+fournage = 0.04
+leyde = 0.05
+
+# Les matières. `dit` : d'où elle vient. `kg_par_journee` : ce qu'une personne en prépare en un jour
+# (couper, extraire et fondre, écorcher, tondre). `km` : de la porte de la ville la plus proche de
+# l'atelier jusqu'à la source. Une charrette porte 6 tonnes d'un kilomètre par journée (cite.toml).
+# L'atelier en garde `garde_jours` d'avance.
+#
+# Le bois d'œuvre sort de la futaie du site, le fer d'une mine qui s'épuise. Le reste vient du pays, à mesure
+# qu'il le donne : tant de kilos par an et par kilomètre carré non labouré de la province, et, pour ce que les
+# bêtes donnent, tant par foyer logé dans une étable de la ville.
+[matieres.bois]
+nom = "Bois d'œuvre"
+source = "futaie"
+dit = "les bois du site, les plus proches d'abord"
+garde_jours = 20
+
+[matieres.fagots]
+nom = "Fagots"
+source = "pays"
+dit = "les taillis du bourg, à deux lieues"
+kg_par_journee = 300.0
+km = 8.0
+par_km2_et_par_an = 2000.0
+garde_jours = 20
+
+[matieres.charbon]
+nom = "Charbon de bois"
+source = "pays"
+dit = "les charbonniers des Bauges"
+kg_par_journee = 40.0
+km = 15.0
+par_km2_et_par_an = 100.0
+garde_jours = 30
+
+[matieres.fer]
+nom = "Fer"
+source = "mine"
+dit = "les mines des Hurtières, en Maurienne, où le minerai est fondu"
+kg_par_journee = 4.0
+km = 45.0
+gisement_kg = 30000000.0
+garde_jours = 40
+
+[matieres.peaux]
+nom = "Peaux"
+source = "pays"
+dit = "les troupeaux de la province et les étables de la ville"
+kg_par_journee = 60.0
+km = 20.0
+par_km2_et_par_an = 6.0
+par_foyer_d_etable_et_par_an = 40.0
+garde_jours = 30
+
+[matieres.laine]
+nom = "Laine"
+source = "pays"
+dit = "les troupeaux de la province et les étables de la ville"
+kg_par_journee = 30.0
+km = 20.0
+par_km2_et_par_an = 6.0
+par_foyer_d_etable_et_par_an = 20.0
+garde_jours = 30
+
+# Les biens. `par_habitant_kg` : ce qu'un habitant bien pourvu a chez lui ; `dure_jours` : le temps
+# qu'un kilo sert avant d'être usé ; `villages` : la part de cette dotation que les villages voudraient
+# acheter à la ville. `effets` : ce que valent, sur les taux du moteur, des habitants tous pourvus.
+[biens.farine]
+nom = "Farine"
+dit = "attend le four"
+garde_jours = 5
+
+[biens.pain]
+nom = "Pain"
+dit = "se mange dans la journée ; il nourrit mieux que la bouillie : moins de morts"
+par_habitant_kg = 1.0
+dure_jours = 1
+villages = 0.0
+# Ce qu'un kilo de pain nourrit, compté en grain.
+grain_par_kg = 0.75
+effet = "Pain cuit au four"
+[biens.pain.effets]
+mort_ordinaire = -0.15
+
+[biens.planches]
+nom = "Planches"
+dit = "tiennent les maisons en état, et servent aux chantiers"
+par_habitant_kg = 60.0
+dure_jours = 5475
+villages = 0.0
+effet = "Maisons en bon état"
+[biens.planches.effets]
+departs = -0.3
+
+[biens.outils]
+nom = "Outils"
+dit = "socs, faux et haches : les champs rendent mieux"
+par_habitant_kg = 4.0
+dure_jours = 1825
+villages = 0.4
+effet = "Outils de fer"
+[biens.outils.effets]
+recolte = 0.15
+
+[biens.cuir]
+nom = "Cuir"
+dit = "souliers et harnais : on marche, on charrie et on s'arme mieux"
+par_habitant_kg = 1.5
+dure_jours = 548
+villages = 0.3
+effet = "Souliers et harnais"
+[biens.cuir.effets]
+levee = 0.15
+commerce = 0.15
+
+[biens.drap]
+nom = "Drap"
+dit = "des habits chauds : moins de morts de froid"
+par_habitant_kg = 2.0
+dure_jours = 1095
+villages = 0.25
+effet = "Habits de drap"
+[biens.drap.effets]
+mort_ordinaire = -0.15
+
+# Les ateliers, dans l'ordre où ils travaillent. La clé est l'usage d'une maison de la ville.
+# `facon_journees_par_kg` : ce que demande un kilo du bien, la matière une fois là.
+# `matieres` : les kilos de chacune dans un kilo du bien ; ce qui manque au poids est perdu ou brûlé.
+[ateliers.moulin]
+nom = "Moulin"
+metier = "meuniers"
+metier_dit = "Meuniers"
+dit = "moud le grain du bourg : sans farine, pas de pain"
+produit = "farine"
+facon_journees_par_kg = 0.001
+# Une roue ne tourne qu'au bord de la rivière : son axe passe à moins de tant de mètres.
+au_bord_de_l_eau_m = 50.0
+[ateliers.moulin.matieres]
+grain = 1.0
+
+[ateliers.four]
+nom = "Four"
+metier = "boulangers"
+metier_dit = "Boulangers"
+dit = "cuit le pain de la ville : moins de morts"
+produit = "pain"
+facon_journees_par_kg = 0.004
+[ateliers.four.matieres]
+farine = 0.75
+fagots = 0.6
+
+[ateliers.scierie]
+nom = "Scierie"
+metier = "scieurs"
+metier_dit = "Scieurs"
+dit = "débite le bois en planches : maisons en état, chantiers plus courts"
+produit = "planches"
+facon_journees_par_kg = 0.015
+[ateliers.scierie.matieres]
+bois = 2.0
+
+[ateliers.forge]
+nom = "Forge"
+metier = "forgerons"
+metier_dit = "Forgerons"
+dit = "fait les socs, les faux et les clous : plus de grain récolté"
+produit = "outils"
+facon_journees_par_kg = 1.0
+[ateliers.forge.matieres]
+fer = 1.25
+charbon = 3.0
+
+[ateliers.tannerie]
+nom = "Tannerie"
+metier = "tanneurs"
+metier_dit = "Tanneurs"
+dit = "fait les souliers et les harnais : charrois et levées plus forts"
+produit = "cuir"
+facon_journees_par_kg = 1.2
+# L'eau que demande un kilo, portée depuis la rivière.
+eau_kg_par_kg = 250.0
+[ateliers.tannerie.matieres]
+peaux = 2.0
+
+[ateliers.tissage]
+nom = "Tissage"
+metier = "tisserands"
+metier_dit = "Tisserands"
+dit = "tisse et foule la laine : des habits chauds"
+produit = "drap"
+facon_journees_par_kg = 3.0
+eau_kg_par_kg = 100.0
+[ateliers.tissage.matieres]
+laine = 1.8
+
+# Une échoppe sans atelier est une boutique : ses marchands tiennent l'étal et portent aux villages.
+# Il faut tant de foyers en ville pour en faire vivre un ; les boutiques en trop restent fermées, et leurs
+# gens vont aux champs.
+[marchands]
+usage = "echoppe"
+metier = "marchands"
+metier_dit = "Marchands"
+foyers_servis = 15
+
+# Ce que la ville de 1400 a déjà. Ses communs travaillent dès le premier jour ; leurs foyers logent
+# en ville. Ses échoppes se partagent : tant de part à chaque atelier, le reste est boutiques.
+[depart.communs.moulin]
+foyers = 2
+[depart.communs.four]
+foyers = 4
+
+[depart.parts]
+four = 0.08
+forge = 0.07
+tannerie = 0.06
+tissage = 0.12
+scierie = 0.01
+
+# Où ces ateliers se tiennent : près de la rivière ou d'une porte, loin de la halle, ou semés partout.
+[depart.places]
+four = "semes"
+forge = "porte"
+tannerie = "riviere"
+tissage = "ruelles"
+scierie = "porte"
+
+# Les rues qui portent le nom d'un métier le gardent.
+[depart.rues]
+"Rue des Tanneurs" = "tannerie"
+"Ruelle des Forges" = "forge"
+"Ruelle des Tisserands" = "tissage"
+"Ruelle du Four" = "four"
+
+# Les règles de l'IA (sim/ia.py), qui bâtit par les gestes du joueur.
+[ia]
+# Elle ouvre un atelier quand la ville a moins de cette part de ce qu'il lui faut d'un bien.
+pourvue_a = 0.9
+# Sous cette part, l'atelier passe avant la forteresse et l'enceinte ; au-dessus, après elles.
+urgente_a = 0.5

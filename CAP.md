@@ -26,7 +26,7 @@ guerre, une bataille et un siège en 3D
 
 | ce qu'il faut pour une soirée de Savoie | où on en est | qui l'apporte |
 |---|---|---|
-| Chambéry se visite et se bâtit | la ville se dresse, se bâtit maison par maison et agrandit son château ; on n'y voit personne, et ses rues sont données d'avance | V14, V5 |
+| Chambéry se visite et se bâtit | la ville se dresse, se bâtit maison par maison, agrandit son château et vit de ses métiers, du grain au pain et du fer aux outils ; on n'y voit personne, et ses rues sont données d'avance | V14, V5 |
 | le plan de la ville compte | ses murs et ses maisons ont quelques effets ; l'eau, le feu et la foule n'en ont pas | V14 |
 | la carte se comprend | une province n'a pas de vrai panneau | V2 |
 | des voisins à sa taille | plusieurs manquent au monde, et la Savoie n'a de raison de guerre que contre la France | S8 |
@@ -482,7 +482,7 @@ construction et l'économie de la ville, avec ses habitants à l'écran. Six ét
 chacune :
 
 1. les métiers : des foyers d'artisans dans leurs échoppes, des chaînes complètes, de la
-   matière à l'usage ; le moulin, le four et la halle servent ;
+   matière à l'usage ; le moulin, le four et la halle servent (**livrée**) ;
 2. les gens dans les rues, qui vont vraiment à ce travail-là ;
 3. gérer : le livre de la ville, les consignes, ce qu'un atelier rendra avant de le bâtir ;
 4. les corps des habitants ;

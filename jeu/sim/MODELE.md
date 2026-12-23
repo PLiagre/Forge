@@ -34,6 +34,8 @@ part. À chaque tick, dans cet ordre :
    **Bâtiments de province** (`batiments.avancer`) — leurs chantiers prennent bras et grain.
    **Cité** (`cite.avancer`) — les chantiers des villes dessinées abattent leur bois, tirent leur
    pierre et montent, lot par lot (« La cité »).
+   **Métiers** (`metiers.avancer`) — les ateliers d'une ville dessinée prennent leurs gens aux champs et leur
+   matière au pays ; la halle et les marchands écoulent leurs biens (« Les métiers »).
    **Guerre** (`guerre.avancer`) — la place assiégée et affamée tombe, les armées
    marchent, mangent et meurent de faim (« La guerre »).
    **Reprise des écritures extérieures** (`repartir_sur_les_lieux`) — avant le
@@ -343,9 +345,9 @@ sur la graine 0, il touche 10 des 25 cellules minières après un tick
 Aucune cellule sans part minière ne s'écarte. La distribution intérieure lit
 désormais les habitants persistés au rang 0, sans relire les métiers.
 
-Le nom « bourg » est délibérément plus large que le mécanisme qui le porte : le
-jour où un second métier existera, la vue le comptera sans être réécrite. Cela
-n'autorise personne à inventer ce second métier en même temps que la vue.
+Le nom « bourg » est délibérément plus large que le mécanisme qui le porte : la
+vue compte tout métier hors des champs sans être réécrite. Dans une ville
+dessinée, ce sont aussi les gens de métier (« Les métiers »).
 
 ### Ce qui se refuse plutôt que se devine
 
@@ -587,6 +589,8 @@ paysans.
 
 **Le tick ne lit les métiers que pour la récolte et pour le chantier**.
 Ateliers lit aussi les métiers pour affecter les artisans ; Fabrication les lit pour leur budget de matière.
+Une ville dessinée a en plus ses gens de métier — meuniers, boulangers, scieurs, forgerons, tanneurs, tisserands,
+marchands : `sim/metiers.py` les range chaque jour, et ceux dont l'atelier reste fermé sont paysans (« Les métiers »).
 Le métier `ouvriers` reçoit les paysans envoyés aux chantiers pour ce tick.
 Les km² cultivés valent `area_km2 × facteur_relief × facteur_eau × part_cultivee × (1 − part minière)`
 (sans carte : `area_km2`). Chaque surface du lieu demande
@@ -594,7 +598,7 @@ Les km² cultivés valent `area_km2 × facteur_relief × facteur_eau × part_cul
 La saison est celle du jour explicite (jour 0 compris), la moyenne annuelle pour le chemin moyen,
 et 1 sans carte ou sans saison dans la production. Le facteur de bras vaut
 `min(1, paysans / bras_requis)` ; les mineurs ne comptent pas et la part
-minière reste appliquée. Les paysans du lieu sont ses habitants ; au bourg seul, on retire les non-paysans cellulaires (mineurs, artisans, ouvriers), avec un plancher à zéro.
+minière reste appliquée. Les paysans du lieu sont ses habitants ; au bourg seul, on retire les non-paysans cellulaires (mineurs, artisans, ouvriers, gens de métier), avec un plancher à zéro.
 Sans lieux, besoin saisonnier et paysans se calculent sur la cellule. Sous le seuil, chaque paysan retiré enlève sa part
 de récolte ; au-dessus, le facteur vaut exactement 1 et rien ne change.
 Métiers non calculés (`-1`) ou bras requis nuls : facteur 1, récolte inchangée.
@@ -970,15 +974,16 @@ ordinaire**, faim ou non, plus de sa propre faim. La faim locale
 si population > 0 :
     faim  = min(dette_alimentaire_kg / population × HUNGER_DEATH_SCALE × facteur,
                 MAX_DEATH_RATE_PER_TICK)                 (0 sans dette)
-    taux  = morts_ordinaires_par_habitant_par_tick() + faim
+    taux  = morts_ordinaires_par_habitant_par_tick() × ordinaire + faim
     brut  = population × taux + mortality_remainder
     morts = int(brut)
     mortality_remainder = brut − morts
     population -= min(population, morts)
 ```
 
-Le facteur est celui du registre des modificateurs (grandeur `mortalite`) ; lui
-et le plafond ne portent que sur la faim, pas sur la mort ordinaire. Un lieu vide
+`facteur` et `ordinaire` viennent du registre des modificateurs (grandeurs `mortalite`
+et `mort_ordinaire`) : le premier, comme le plafond, ne porte que sur la faim ; le
+second, que sur la mort ordinaire. Un lieu vide
 ne meurt pas et son report reste intact. Un décès ne rembourse aucune dette.
 Les morts des lieux sont totalisés : une seule application cellulaire retire les
 personnes des métiers au prorata, plus forts restes compris. La population
@@ -2477,8 +2482,8 @@ maisons ont la même part `p`, par `monde.parts = dict.fromkeys(monde.parts, p)`
 `habitants(p)` est la somme des populations des cellules après cette année.
 La perte `1 − habitants(p) / habitants(0)` se mesure contre le même monde
 sans prélèvement au même jour, car le monde grandit pendant l'année.
-Convois compris, la part nulle laisse 65056759 habitants ; la part 0,05
-en laisse 64620325 (perte 0,67 %), la part 0,06 en laisse 64438320 (perte
+Convois compris, la part nulle laisse 65056832 habitants ; la part 0,05
+en laisse 64620336 (perte 0,67 %), la part 0,06 en laisse 64438271 (perte
 0,95 %). Prendre plus coûte davantage. `PART_COUTUMIERE` est la plus haute part au centième qui coûte au
 plus 1 % : sa perte reste sous ce seuil et celle de
 `round(PART_COUTUMIERE + 0.01, 2)` le dépasse. Ce seuil se juge sur les bras
@@ -2490,9 +2495,9 @@ Tout changement de production, de faim ou de départs exige de remesurer.
 
 **Calibration de la part coutumière à 95, sans départs.** Le même protocole
 (graine 0, 365 ticks numérotés, `random.Random(0)`, taux du mieux-vivre à 0)
-garde les bras à 95. À part nulle, il reste 65062566 habitants ;
-la part 0,05 en laisse 64600867 (perte 0,71 %), la part 0,06 en laisse
-64409564 (perte 1,00 %, exactement 1,003652 %). La borne de 1 % reste tenue
+garde les bras à 95. À part nulle, il reste 65062637 habitants ;
+la part 0,05 en laisse 64600898 (perte 0,71 %), la part 0,06 en laisse
+64409524 (perte 1,00 %, exactement 1,003822 %). La borne de 1 % reste tenue
 pour 0,05 et dépassée pour 0,06.
 Ces mesures sont de niveau 2, plausibles, jamais sourcées.
 
@@ -2503,11 +2508,11 @@ et toutes les constantes livrées. Naissances,
 morts, commerce, famine et convois restent actifs ; toutes les maisons ont
 la même part. La référence est cette année active à part nulle, avec un cache
 séparé de la référence historique. Mesures de niveau 2, plausibles, jamais sourcées :
-- part 0,00 : 65063658 habitants ; perte 0,000000 % ; 7644 foyers déplacés.
-- part 0,05 : 64601463 habitants ; perte 0,710374 % ; 5052 foyers déplacés.
-- part 0,06 : 64410047 habitants ; perte 1,004572 % ; 4475 foyers déplacés.
-- part 0,10 : 63275000 habitants ; perte 2,749089 % ; 3163 foyers déplacés.
-Calibration tenue : perte(0,05) = 0,710374 % ≤ 1 % < perte(0,06) = 1,004572 %.
+- part 0,00 : 65063732 habitants ; perte 0,000000 % ; 7676 foyers déplacés.
+- part 0,05 : 64601460 habitants ; perte 0,710491 % ; 5080 foyers déplacés.
+- part 0,06 : 64409972 habitants ; perte 1,004799 % ; 4502 foyers déplacés.
+- part 0,10 : 63275791 habitants ; perte 2,747984 % ; 3152 foyers déplacés.
+Calibration tenue : perte(0,05) = 0,710491 % ≤ 1 % < perte(0,06) = 1,004799 %.
 Les quatre populations décroissent
 strictement ; 0,10 est trop coûteux. C'est ce protocole, celui du monde
 complet, qui fixe `PART_COUTUMIERE`.
@@ -2578,7 +2583,10 @@ au suzerain, le mangé en route (convois et secours), et le rendu quand la
 maison ouvre son grenier. `en_route` garde la charge courante vers chaque
 grenier : elle perd la consommation des charretiers et les arrivées, reçoit
 les récoltes et le dû réexpédié. Le dû reçu par le suzerain est une arrivée
-ordinaire, soumise à son propre dû s'il en a un.
+ordinaire, soumise à son propre dû s'il en a un. Les droits d'une ville
+(« Les métiers ») entrent au grenier le jour même, sans voyager ni payer de dû :
+`noter_droits` les compte ce jour-là au prélevé et au reçu de la maison, et le
+prélevé du bourg les porte aussi.
 
 `JourDeFlux.salaires` cumule par identifiant de maison le même montant qu'au débit
 effectif de Chantiers, une seule fois, pour le maître actuel du bourg, même sans
@@ -4147,7 +4155,7 @@ Le registre des modificateurs :
 **taux** que le moteur lit déjà ; il ne crée jamais un kilo ni une pièce.
 
 **Les données.** `data/modificateurs.toml` déclare les sources admises
-(`batiment`, `loi`, `idee`, `conseiller`, `evenement`, `jauge`), les grandeurs
+(`batiment`, `loi`, `idee`, `conseiller`, `evenement`, `jauge`, `atelier`), les grandeurs
 du moteur (chacune avec son nom et ce qu'elle dit ; `lue = false` et sa raison
 pour une grandeur que le moteur ne lirait pas encore : aucune aujourd'hui) et les définitions : nom,
 grandeur, valeur (une fraction : 0,10 vaut +10 %), portée (`pays`, `cellule`
@@ -4175,10 +4183,12 @@ le tient, lue sur le lieu), de sa cellule et de lui-même. Pour une grandeur,
 son facteur vaut `1 + fsum(valeurs)`, dans l'ordre fixé grandeur, portée
 (pays, cellule, lieu), cible, source, identifiant, début. Après les chantiers
 et avant la production, le tick calcule une fois `World.facteurs_du_tick`
-(grandeur → (cell_id, rang) → facteur), hors de `to_dict()` ; sans pose, ce
-dictionnaire est vide, aucun maillon ne lit de facteur, et le monde calcule
-exactement comme avant : la photographie de la graine 0 au 365e jour garde ses
-octets (`sim/tests/test_modificateurs.py`). Hors du tick (l'IA, une
+(grandeur → (cell_id, rang) → facteur), hors de `to_dict()`. Un lieu sans pose
+n'y est pas : son facteur vaut 1, et il calcule exactement comme si le registre
+n'existait pas. Le monde de 1400 porte dès le premier jour les biens des ateliers de
+Chambéry (« Les métiers »), posés sur ses seuls lieux : ses voisines ne changent que par ce
+qui passe d'une cellule à l'autre, quelques départs et un peu de grain vendu
+(`sim/tests/test_modificateurs.py`). Hors du tick (l'IA, une
 intention), `facteur(monde, grandeur, cell_id, rang)` lit les poses
 directement.
 
@@ -4190,6 +4200,7 @@ directement.
 | `prelevement` | `prelevement.prelever` | la part du maître sur la récolte du lieu, jamais plus que la récolte |
 | `natalite` | `engine._apply_natalite` | le taux de naissances d'un lieu nourri |
 | `mortalite` | `engine._apply_mortality` | le taux de morts de faim d'un lieu endetté, sous `MAX_DEATH_RATE_PER_TICK` |
+| `mort_ordinaire` | `engine._apply_mortality` | le taux de morts d'un lieu, faim non comprise |
 | `departs` | `departs.appliquer_departs` | la part des foyers qui partent, jamais plus que tous |
 | `cout_chantier` | `chantiers.salaire_journee_kg`, lu au bourg | le grain d'une journée, pris au grenier du maître et versé au bourg ; l'IA le lit pour sa réserve et le coût de sa route |
 | `duree_chantier` | `modificateurs.ajuster_journees`, lu au bourg quand l'intention s'applique | les journées requises, arrondies au-dessus, au moins une ; l'IA le lit pour sa route |
@@ -4667,13 +4678,14 @@ les coûts, les durées, les effets et la carrière sont plausibles (**niveau 2*
 
 | intention | champs | ce qu'elle fait |
 |---|---|---|
-| `batir_sur_un_lot` | `maison`, `cell`, `lot`, `usage` | une maison de niveau 1 sur un lot nu ; `usage` : `logis`, `echoppe` ou `etable` |
+| `batir_sur_un_lot` | `maison`, `cell`, `lot`, `usage` | une maison de niveau 1 sur un lot nu ; `usage` : `logis`, `echoppe`, `etable`, ou un atelier (`moulin`, `four`, `scierie`, `forge`, `tannerie`, `tissage`) |
 | `ameliorer_une_maison` | `maison`, `cell`, `lot` | un niveau de plus, sur le même lot, au même usage |
 | `agrandir_la_ville` | `maison`, `cell`, `ouvrage` | l'étape suivante de la `forteresse` ou de l'`enceinte` |
 
 `cite.juger` dit pourquoi un geste se refuse, dans cet ordre : maison inconnue, cellule sans
 ville dessinée, bourg tenu par une autre maison, ouvrage, lot ou usage inconnu, chantier
-déjà déposé ou ouvert à cet endroit, lot bâti (ou nu, pour améliorer), rue ou parcelle
+déjà déposé ou ouvert à cet endroit, lot bâti (ou nu, pour améliorer), place que l'atelier ne
+peut pas prendre (un moulin loin de la rivière), rue ou parcelle
 tracée à la main sur le lot, dernier niveau ou dernière étape atteints, bois ou pierre qui
 manquent, grenier qui ne paie pas l'avance, bras qui manquent. Le dépôt, le devis et l'IA
 appellent la même fonction. En retour, une route ou une parcelle qui touche une maison
@@ -4681,8 +4693,8 @@ neuve, en chantier ou déposée, se refuse (`verifier_base`).
 
 **L'état.** `World.cites` (cellule → `Cite`) ne garde que ce qui a changé depuis le premier
 jour : maisons neuves ou améliorées, étapes, chantiers, bois coupé, pierre tirée. Le reste se
-relit sur le site et la ville de base. Vide, il n'entre pas dans `to_dict()` : un monde qui ne
-bâtit rien garde ses octets.
+relit sur le site et la ville de base. Vide, il n'entre pas dans `to_dict()` : une ville qui ne
+bâtit rien n'y a que le bois que sa scierie a coupé.
 
 **Ce qu'un chantier demande.** Une maison se compte au mètre carré de plancher : l'emprise du lot,
 au rez-de-chaussée et à chaque étage. Elle a les étages que son lot permet, dans la limite de son
@@ -4699,10 +4711,16 @@ Un ouvrage se compte à ses mètres de mur, ses niveaux ou ses travées
 pans, tours et portes neufs. Ce qu'un chantier démonte ressert en partie (`ressert` : 40 % du
 bois, 60 % de la pierre) : c'est autant de moins à apporter.
 
+**Les planches.** Un chantier qui s'ouvre prend d'abord à la halle les planches de la scierie, toutes à
+la fois, jusqu'à 60 % de son bois (`part_au_plus`) : les poutres se taillent sur place. Un kilo de
+planches épargne les deux kilos de bois vert qu'il a pris, et 0,015 journée de sciage, retirée de la
+pose des étapes qui ont du bois. Deux chantiers déposés le même jour ne comptent pas sur les mêmes
+planches (`OuvrirUnChantier.planches_kg`).
+
 **Les tâches.** À l'ouverture, le chantier fixe sa suite de tâches. Pour chacune des cinq étapes
-(fondations, charpente, échafaudage, murs, toit) : apporter son bois, apporter sa pierre, puis
+(fondations, charpente, échafaudage, murs, toit) : apporter son bois, ses planches et sa pierre, puis
 la monter. Une étape longue se découpe en tranches de cinq jours au plus, qui refont chacune ces
-trois tâches : la pierre d'un château ne dort pas au pied du mur. Apporter `K` kilos à `d`
+tâches : la pierre d'un château ne dort pas au pied du mur. Apporter `K` kilos à `d`
 kilomètres demande
 
 ```
@@ -4710,12 +4728,13 @@ journées = K / kg_par_journee + K × d / kg_km_par_journee
 ```
 
 arrondies au-dessus, durée du chantier modifiée comprise (`ajuster_journees`). `d` est la ligne
-droite × `detour` : jusqu'à la lisière qu'on coupe ce jour-là, ou jusqu'à la carrière. Les kilos
+droite × `detour` : jusqu'à la lisière qu'on coupe ce jour-là, jusqu'à la halle ou jusqu'à la carrière. Les kilos
 suivent les journées au prorata ; une étape prend les siens à mesure qu'elle monte. Rien ne se
 monte avec un kilo qui n'est pas arrivé.
 
 **D'où viennent les matières.** Le bois sort de la futaie du site, la plus proche de la place
-d'abord : la lisière recule, le charroi s'allonge. Ce qu'on a coupé repousse de 2 % par an.
+d'abord : la lisière recule, le charroi s'allonge ; la scierie coupe à la même lisière. Ce qu'on a
+coupé repousse de 2 % par an.
 La pierre sort de la carrière, qui s'épuise. Elles vont droit au
 chantier et y attendent : au panier de la cellule, la fabrication les changerait en `objet`.
 Chaume, clous, chaux et ardoise fine restent de **niveau 3**.
@@ -4730,15 +4749,15 @@ qui tombe passe ses chantiers à son nouveau maître.
 chantier s'il est plus court. Les avances des chantiers ouverts et déposés sont déjà promises :
 le grenier ne promet pas deux fois le même grain. Le reste se paie au jour le jour.
 
-À la graine 0, au premier jour :
+À la graine 0, au premier jour, la halle ayant 1,2 t de planches :
 
-| chantier | bois | pierre | journées | jours | grain |
-|---|---|---|---|---|---|
-| une maison neuve | 11,9 t | 7,9 t | 130 | 11 | 0,4 t |
-| la même, à colombages | 12,4 t | 16,4 t | 208 | 18 | 0,6 t |
-| la même, en pierre | 7,7 t | 106 t | 459 | 39 | 1,4 t |
-| « L'enceinte » du château | 52 t | 6 340 t | 16 370 | 137 | 49 t |
-| « Les faubourgs dans les murs » | 159 t | 13 300 t | 45 500 | 380 | 137 t |
+| chantier | bois | planches | pierre | journées | jours | grain |
+|---|---|---|---|---|---|---|
+| une maison neuve | 9,5 t | 1,2 t | 7,9 t | 110 | 10 | 0,3 t |
+| la même, à colombages | 10,0 t | 1,2 t | 16,4 t | 189 | 16 | 0,6 t |
+| la même, en pierre | 5,3 t | 1,2 t | 106 t | 440 | 37 | 1,3 t |
+| « L'enceinte » du château | 49 t | 1,2 t | 6 340 t | 16 350 | 137 | 49 t |
+| « Les faubourgs dans les murs » | 156 t | 1,2 t | 13 300 t | 45 500 | 380 | 137 t |
 
 **Les effets.** Achevé, un chantier refait les modificateurs de la cité (sources
 `batiment:cite-<cellule>-<usage ou ouvrage>`). Une maison pèse par la part des foyers du bourg de
@@ -4752,17 +4771,20 @@ effet = par_part_des_foyers × Σ foyers du lot × (poids − poids de 1400) / f
 |---|---|---|
 | les logis | `natalite` | au bourg |
 | les échoppes | `commerce` | au bourg |
-| les étables | `recolte` (× 0,5) | au bourg |
+| les étables | `recolte` (× 0,5) | au bourg ; elles donnent aussi des peaux et de la laine |
 | la forteresse, par étape gagnée | `levee` +0,10, `siege` +0,40 | toute la cellule |
 | l'enceinte, par étape gagnée | `siege` +0,60, `commerce` +0,05 | toute la cellule |
 
+Un atelier n'a pas d'effet à lui : ce sont ses biens qui en ont (« Les métiers »).
 Une place qui tombait après trente jours de faim en tient quarante-deux derrière le premier mur
 du château.
 
 **L'IA.** Le jour du mois où elle règle sa part, une maison dont la capitale est dessinée ouvre au
 plus un chantier, si elle ne trace pas de route, n'ouvre pas son grenier et ne bâtit rien dans
-la province. Elle prend le premier vœu que son grenier paie au-delà de sa réserve voulue : la
-forteresse puis l'enceinte, si le grain couvre une fois et demie tout l'ouvrage ; une maison
+la province. Elle prend le premier vœu que son grenier paie au-delà de sa réserve voulue : l'atelier
+d'un bien qui manque beaucoup (« Les métiers ») ; la
+forteresse puis l'enceinte, si le grain couvre une fois et demie tout l'ouvrage ; l'atelier d'un bien
+qui manque un peu ; une maison
 neuve sur le premier lot nu, à l'usage que dit le site, si plus de gens arrivent qu'il n'en
 part ; sinon la plus pauvre maison de la ville. Sa réserve compte les salaires qui restent.
 
@@ -4771,8 +4793,132 @@ part ; sinon la plus pauvre maison de la ville. Sa réserve compte les salaires 
 maisons qui ont changé et leurs étages, étapes, chantiers (étape en cours, part faite de chacune, bras, raison d'un
 arrêt, kilos livrés et sur place, jours et grain qui restent), chantiers déposés, grenier du
 maître et ce qui en est promis, bois et pierre qui restent, effets. `GET /cite/devis?cell=X&maison=M&ouvrage=O[&lot=L][&usage=U]` dit ce que
-coûterait un chantier, ce qu'il changerait et le refus que rendrait le dépôt, ou `null`. Une
+coûterait un chantier, ce qu'il changerait et le refus que rendrait le dépôt, ou `null` ; pour un
+atelier, `atelier` dit ce qu'il ferait à cette place (« Les métiers »). Une
 cellule sans ville dessinée reçoit 404. Les deux se lisent sous le verrou du tick.
+
+## Les métiers
+
+`sim/metiers.py` et `data/metiers.toml`. Dans une ville dessinée, des foyers vivent de leur métier :
+ils logent dans leur atelier, quittent les champs les jours où il ouvre, tirent leur matière du pays,
+et leur bien sert aux habitants, puis s'use. Chambéry est la seule ; partout ailleurs, rien ne change.
+Une ville de ce rang avait ces métiers en 1400 (**niveau 1**) ; leur nombre, leurs rendements et leurs
+effets sont plausibles (**niveau 2**). Il n'y a pas de monnaie : tout se compte en journées et en grain.
+
+**Les chaînes.** Chacune part d'une matière et finit par un usage ; `lire_regles` refuse un bien que ni
+un habitant ni un atelier n'emploie, une matière qui ne vient de nulle part, un effet que le moteur ne
+lit pas.
+
+| atelier | gens | pour un kilo | façon, par kilo | bien | ce qu'il change, tous pourvus |
+|---|---|---|---|---|---|
+| moulin | meuniers | 1 kg de grain | 0,001 journée | farine | rien sans le four |
+| four | boulangers | 0,75 kg de farine, 0,6 kg de fagots | 0,004 | pain | `mort_ordinaire` −15 % |
+| scierie | scieurs | 2 kg de bois d'œuvre | 0,015 | planches | `departs` −30 %, et les chantiers |
+| forge | forgerons | 1,25 kg de fer, 3 kg de charbon | 1 | outils | `recolte` +15 % |
+| tannerie | tanneurs | 2 kg de peaux, 250 kg d'eau | 1,2 | cuir | `levee` +15 %, `commerce` +15 % |
+| tissage | tisserands | 1,8 kg de laine, 100 kg d'eau | 3 | drap | `mort_ordinaire` −15 % |
+
+**D'où vient la matière.** Le grain sort du panier du bourg. Le bois d'œuvre sort de la futaie du site,
+à la lisière que coupent aussi les chantiers. Le fer vient d'une mine de Maurienne, à 45 km, qui s'épuise
+(30 000 t). Le reste vient du pays à mesure qu'il le donne : tant de kilos par an et par kilomètre carré
+non labouré de la province (fagots 2 000, charbon 100, peaux 6, laine 6), et tant par foyer logé dans une
+étable de la ville (peaux 40, laine 20).
+
+**L'état.** `World.metiers` (cellule → `Metiers`) garde `halle` (bien ou matière → kilos qui attendent),
+`en_service` (bien → kilos chez les habitants, un compte par lieu), `tires` (matière → kilos sortis de leur
+source), `ouverts` (les ateliers au travail le dernier jour et leurs kilos) et `arrets` (pourquoi les autres
+n'ont pas ouvert). Les ateliers eux-mêmes se relisent sur la cité. Aucun bien n'entre dans `Cell.stocks` :
+la fabrication en ferait de l'`objet`. Seul le grain passe d'un panier à l'autre.
+
+**La ville de 1400** (`usages_de_1400`). Les échoppes que dessine le site se partagent : 8 % sont des fours,
+7 % des forges, 6 % des tanneries, 12 % des tissages, 1 % des scieries, le reste des boutiques. La rue des
+Tanneurs garde ses tanneurs, et de même celles des forges, des tisserands et du four ; puis la forge et la
+scierie cherchent la porte, la tannerie la rivière, le tissage les ruelles loin de la halle, et les fours se
+sèment partout. Les communs travaillent aussi : le moulin (2 foyers) et le four banal (4). Chaque maison loge
+un foyer, puis un deuxième, jusqu'à ses places (`loger`) ; un atelier emploie les foyers qu'il loge, dans la
+limite de son niveau. Une boutique ouvre par quinze foyers en ville, la plus proche de la halle d'abord.
+
+**La journée d'un atelier** (`_poste`). Un foyer met deux personnes à l'établi. Chacune va deux fois par jour
+à la halle, à 30 km de marche par jour ; le reste de sa journée se partage entre chercher la matière, façonner
+et porter. Les distances sont des lignes droites × `detour` ; `r` est la halle, `e` la rivière, `p` la porte :
+
+```
+utile        = 1 − 2 × 2 × km(r) / 30
+façon        = façon du bien + km(r) / 800 + eau par kilo × km(e) / 800
+chercher(m)  = 1 / kg_par_journee + (km de la source + km(p)) / 6000       le pays, la mine
+             = 1 / 600 + km(lisière) / 6000                                le bois d'œuvre
+             = km(r) / 6000                                                le grain, la farine
+kg par jour  = foyers × 2 × utile / (façon + Σ kilos de m × chercher(m))
+```
+
+**Le jour.** Après la cité, pour chaque ville (`_une_journee`) :
+
+1. **Ce qui sert s'use** : chaque kilo en service perd `1 / dure_jours` (pain 1 jour, cuir 548, drap 1 095,
+   outils 1 825, planches 5 475).
+2. **Les ateliers ouvrent**, dans l'ordre des chaînes, le mieux placé d'abord, tant que la halle manque de leur
+   bien, que la matière suit et que le bourg a des gens libres : les chantiers se servent avant eux. La halle garde
+   au plus trente jours de ce que la ville et les villages usent, cinq de farine. Un atelier façonne d'abord la
+   matière de la halle, puis va en chercher avec le temps qui lui reste, jusqu'à sa réserve (`garde_jours`).
+3. **Les boutiques ouvrent** avec les gens qui restent.
+4. **Les étals** : un dixième de ce qui attend sort chaque jour, tout le pain ; 35 % est offert d'abord aux
+   villages, le reste à ceux du bourg qui en manquent.
+5. **Les gens** : les foyers des ateliers et des boutiques ouverts prennent leur métier pour la journée, les
+   autres sont paysans. Personne n'apparaît : ils manquent aux champs.
+
+Un atelier fermé, en tout ou en partie, dit pourquoi : `halle_pleine`, `sans_matiere` (et laquelle), `sans_bras`,
+`hors_les_murs`, et `sans_chalands` pour une boutique. **Une place assiégée** n'a que sa halle : rien n'y entre,
+rien ne se vend dehors, et l'atelier hors des murs — le moulin de la rivière — ferme.
+
+**Les villages** voudraient 40 % de la dotation du bourg en outils, 30 % en cuir, 25 % en drap. Ils paient en
+grain, avec ce qu'ils ont au-delà de soixante jours de ration, au juste prix : les journées que contient le bien,
+matière comprise, à trois kilos l'une (outils 4,2 kg de grain le kilo, cuir 3,7, drap 9,2). Un foyer de marchands
+leur porte au plus deux kilos par jour.
+
+**Les droits du maître**, à son grenier : 1/16 du grain moulu, 4 % du grain du pain cuit, 5 % de ce que les
+villages paient. Le reste du grain du pain revient au panier du bourg, où il se mange le jour même : un kilo de
+pain nourrit comme 0,75 kg de grain, ni plus ni moins. Le pain ne crée donc pas de grain ; il fait vivre mieux.
+
+**Les effets** (`poser_les_effets`). Un lieu porte chaque effet à la mesure de sa couverture, au centième :
+`valeur × min(1, kilos en service / (kilos par habitant × habitants))`. Un habitant bien pourvu a 1 kg de pain
+par jour, 60 kg de planches dans sa maison, 4 kg d'outils, 1,5 kg de cuir et 2 kg de drap. La source est
+`atelier:<cellule>-<bien>` ; un lieu qui n'a plus de ce bien perd l'effet. Le commerce se lit au bourg seul.
+
+À la graine 0, au premier jour, la ville est déjà à son rythme (`_au_rythme_de_1400`) :
+
+| | ateliers | gens | par jour | besoin | le bourg pourvu à |
+|---|---|---|---|---|---|
+| farine | 1 | 10 | 2,6 t | 8,2 t | — |
+| pain | 14, dont 6 ouverts faute de farine | 80 | 3,4 t | 10,9 t | 32 % |
+| planches | 2, dont 1 ouvert : la halle est pleine | 15 | 120 kg | 120 kg | 100 % |
+| outils | 11 | 100 | 28 kg | 100 kg | 75 % (villages 5 %) |
+| cuir | 10 | 75 | 22 kg | 101 kg | 49 % (villages 3 %) |
+| drap | 19 | 130 | 16 kg | 60 kg | 52 % (villages 4 %) |
+
+Avec 715 marchands dans 69 boutiques sur 107, cela fait 1 125 habitants de la ville hors des champs. En trente jours
+sans IA, la même ville sans ses métiers enterre plus de monde, récolte moins et remplit moins le grenier de son
+maître (`test_metiers.py`).
+
+**Avant de bâtir.** `prevoir(monde, cellule, lot, usage)` dit ce que l'atelier ferait là aujourd'hui : kilos par
+jour, foyers, bras, part de la journée en chemin, à la matière, à l'eau et à l'établi, mètres à la halle, à la
+porte et à la rivière. L'atelier bâti fait exactement cela, tant qu'il a de quoi. Un moulin se refuse à plus de
+50 m de la rivière.
+
+**L'IA** (`atelier_voulu`) cherche le bien dont les ateliers, tous ouverts, couvriraient la plus petite part du
+besoin de la ville, sous 90 %, et le bâtit au lot nu où il ferait le plus. Un four n'est pas plus fort que ses
+moulins : elle bâtit le maillon le plus faible. Elle passe un bien dont la halle est pleine, dont le pays ne donne
+plus la matière ou qui manque de bras. Sous 50 %, l'atelier passe avant la forteresse ; au-dessus, après l'enceinte.
+
+**Le service.** `GET /cite/metiers?cell=X` rend, au soir du dernier jour, `metiers` (gens, bras, ateliers ouverts,
+raison d'un arrêt), `ateliers` (chacun à son lot ou à son commun, ses foyers, ce qu'il a fait et ce qu'il ferait à
+plein), `boutiques`, `logis` (lot → foyers qui y vivent), `biens` (halle, besoin, part des habitants pourvue, effets),
+`matieres` et `flux_30j` : poste → bien → kilos des trente derniers jours (`apporte`, `fait`, `employe`,
+`au_chantier`, `a_la_ville`, `vendu`, `use`, `droits`, `paye`). Une cellule sans ville dessinée reçoit 404. Ces kilos
+se retrouvent un par un, l'IA jouant : `test_metiers.py` refait le compte de chaque bien chaque jour, et casse pour
+un kilo.
+
+**Ce qui n'est pas simulé** (niveau 3) : la place dans la halle, l'apprentissage, la qualité d'un ouvrage, l'usure
+d'un moulin, les saisons de la laine et des peaux, un prix qui bouge. Les paniers des autres cellules gardent leur
+`objet`, sans usage.
 
 ## La guerre
 

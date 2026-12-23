@@ -121,6 +121,14 @@ namespace Forge.Montagne
             return libres;
         }
 
+        // Ce qui déborde sur la rue : les marchandises d'une boutique, ou ce que travaille un atelier.
+        static readonly string[] MARCHANDISES = { "tonneau", "caisse_0", "caisse_1", "sac_0", "panier_0", "casier_0", "pots", "tonneau", "casier_1", "sac_1" };
+        static readonly Dictionary<string, string[]> DEVANT_L_ATELIER = new Dictionary<string, string[]>
+        {
+            { "moulin", new[] { "sac_0", "sac_1", "sac_0", "panier_1" } }, { "four", new[] { "sac_0", "panier_1", "buches_1", "sac_1" } }, { "scierie", new[] { "buches_1", "outils", "caisse_0" } },
+            { "forge", new[] { "outils", "roue_appuyee", "caisse_0", "tonneau", "seau" } }, { "tannerie", new[] { "tonneau", "tonneau", "seau", "panier_1" } }, { "tissage", new[] { "panier_1", "caisse_1", "panier_1", "tonneau" } },
+        };
+
         void Facade(LotDuSite l, MaisonComposee m)
         {
             var r = new Random(Graine(l.Rang, 31)); var libres = Libres(l, m, out float2 ouvrage); float2 a = P(l.A), u = P(l.Vers), v = P(l.VersLeFond); float cap = Cap(u); bool campagne = l.Quartier == "village" || l.Quartier == "faubourg";
@@ -137,16 +145,17 @@ namespace Forge.Montagne
                 return false;
             }
             float porte = m.porte.x;
-            switch (l.Usage)
+            switch (l.Boutique ? "boutique" : l.Usage)
             {
-                case "echoppe":
+                case "boutique":
                 {
-                    // La marchandise déborde de l'échoppe : ce qui se vend se montre.
-                    float pres = ouvrage.x < 0 ? porte : ouvrage.x > porte ? ouvrage.x : ouvrage.y; string[] choix = { "tonneau", "caisse_0", "caisse_1", "sac_0", "panier_0", "casier_0", "pots", "tonneau", "casier_1", "sac_1" };
+                    // La marchandise déborde de l'échoppe : ce qui se vend se montre, et l'atelier montre ce qu'on y travaille.
+                    float pres = ouvrage.x < 0 ? porte : ouvrage.x > porte ? ouvrage.x : ouvrage.y; string[] choix = DEVANT_L_ATELIER.TryGetValue(l.Usage, out var siens) ? siens : MARCHANDISES;
                     for (int k = r.NextInt(1, 4); k > 0; k--)
                     {
-                        string p = choix[r.NextInt(choix.Length)]; float w = p.StartsWith("casier", StringComparison.Ordinal) ? 1.25f : p == "pots" ? 1.05f : p.StartsWith("caisse", StringComparison.Ordinal) ? 0.9f : 0.66f;
-                        Adosser(p, w, p == "pots" || p.StartsWith("casier", StringComparison.Ordinal) ? 0.45f : 0.4f, pres, "échoppe", p == "tonneau" ? r.NextFloat(0, 90) : r.NextFloat(-9, 9));
+                        string p = choix[r.NextInt(choix.Length)]; bool appuye = p == "outils" || p == "roue_appuyee" || p.StartsWith("buches", StringComparison.Ordinal);
+                        float w = appuye || p.StartsWith("casier", StringComparison.Ordinal) ? 1.25f : p == "pots" ? 1.05f : p.StartsWith("caisse", StringComparison.Ordinal) ? 0.9f : 0.66f;
+                        Adosser(p, w, appuye ? 0.02f : p == "pots" || p.StartsWith("casier", StringComparison.Ordinal) ? 0.45f : 0.4f, pres, "échoppe", appuye ? 0 : p == "tonneau" ? r.NextFloat(0, 90) : r.NextFloat(-9, 9));
                     }
                     break;
                 }
@@ -155,7 +164,7 @@ namespace Forge.Montagne
                     break;
             }
             // Un foyer se chauffe : son bois attend près de la porte, sauf chez le riche, qui le garde dans sa cour.
-            if (l.Usage != "echoppe" && r.NextFloat() < (l.Niveau == 3 ? 0.35f : 0.72f)) { if (!Adosser("buches_0", 1.85f, 0.02f, porte, "porte")) Adosser("buches_1", 1.25f, 0.02f, porte, "porte"); }
+            if (!l.Boutique && r.NextFloat() < (l.Niveau == 3 ? 0.35f : 0.72f)) { if (!Adosser("buches_0", 1.85f, 0.02f, porte, "porte")) Adosser("buches_1", 1.25f, 0.02f, porte, "porte"); }
             if (r.NextFloat() < (campagne ? 0.4f : 0.22f)) Adosser("banc", 1.6f, 0.34f, porte, "porte");
             if (r.NextFloat() < 0.3f) Adosser("tonneau", 0.68f, 0.42f, porte > l.Largeur / 2 ? 0 : l.Largeur, "gouttière", r.NextFloat(0, 90));
             if (l.Niveau < 3 && r.NextFloat() < (campagne ? 0.22f : 0.08f)) Adosser("outils", 1.3f, 0.02f, l.Largeur / 2, "façade");

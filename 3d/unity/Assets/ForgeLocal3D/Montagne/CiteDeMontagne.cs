@@ -166,8 +166,8 @@ namespace Forge.Montagne
             var f = new FicheDeMaison
             {
                 graine = Graine(l.Rang), niveau = niveau, largeur = l.Largeur, profondeur = l.Profondeur, etages = l.Etages, pignonSurRue = l.Pignon,
-                usage = l.Usage == "echoppe" ? UsageDeMaison.Echoppe : l.Usage == "etable" ? UsageDeMaison.Etable : UsageDeMaison.Logis, dosVisible = true,
-                sol = new float4(sol(l.A.x, l.A.y), sol(l.B.x, l.B.y), sol(c.x, c.y), sol(e.x, e.y)) - seuil, enseigne = enseignes != null ? enseignes[l.Rang] : -1,
+                usage = l.Boutique ? UsageDeMaison.Echoppe : l.Usage == "etable" ? UsageDeMaison.Etable : UsageDeMaison.Logis, dosVisible = true,
+                sol = new float4(sol(l.A.x, l.A.y), sol(l.B.x, l.B.y), sol(c.x, c.y), sol(e.x, e.y)) - seuil, enseigne = DU_METIER.TryGetValue(l.Usage, out int metier) ? metier : enseignes != null ? enseignes[l.Rang] : -1,
             };
             var g = voisins.Gauche(l); var d = voisins.Droite(l);
             if (g != null) { f.voisinGauche = CompositionDeMaison.HauteurDuMur(g.Etages) + Seuil(g, sol) - seuil; f.nuGauche = aTerre != null && aTerre(g); }
@@ -175,12 +175,15 @@ namespace Forge.Montagne
             return f;
         }
 
-        // L'enseigne que pendrait chaque lot, s'il tenait échoppe : celle dont la plus proche pareille est la plus loin. Les échoppes du
+        // L'enseigne d'un atelier est celle de son métier : la botte du tanneur, la miche, les ciseaux, le marteau, ou une planche nue.
+        static readonly Dictionary<string, int> DU_METIER = new Dictionary<string, int> { { "tannerie", 1 }, { "four", 4 }, { "tissage", 7 }, { "forge", 9 }, { "moulin", 0 }, { "scierie", 0 } };
+
+        // L'enseigne que pendrait chaque lot, s'il tenait boutique : celle dont la plus proche pareille est la plus loin. Les échoppes du
         // premier jour choisissent d'abord. Tout le site a la sienne d'avance : une maison qui se bâtit ne change pas celle des autres.
         public static Dictionary<int, int> Enseignes(IEnumerable<LotDuSite> lots)
         {
             const int N = CompositionDeMaison.ENSEIGNES; var choix = new Dictionary<int, int>(); var pendues = Enumerable.Range(0, N).Select(_ => new List<float2>()).ToArray();
-            foreach (var l in lots.OrderBy(l => l.Usage == "echoppe" ? 0 : 1).ThenBy(l => l.Rang))
+            foreach (var l in lots.OrderBy(l => l.Boutique ? 0 : 1).ThenBy(l => l.Rang))
             {
                 float2 m = P(l.A + l.B) / 2; int mieux = 0; float loin = -1;
                 for (int k = 0; k < N; k++) { int s = (int)((k + Graine(l.Rang, 31)) % N); float d = 1e9f; foreach (var q in pendues[s]) d = math.min(d, math.distancesq(m, q)); if (d > loin) { loin = d; mieux = s; } }

@@ -1038,6 +1038,7 @@ def test_bourg_compte_les_metiers():
 
 def test_bourg_amorcage_unique(monkeypatch):
     from sim import constants, foyers
+    from sim.metiers import metiers_de_la_ville
 
     cellule = Cell(cell_id=1, area_km2=1.0, population=10000)
     for gisements in _echantillon_gisements_par_richesse().values():
@@ -1051,9 +1052,14 @@ def test_bourg_amorcage_unique(monkeypatch):
     assert foyers.metiers_d_amorcage(0, []) == {}
     assert foyers.metiers_d_amorcage(100, []) == {constants.METIER_PAYSANS: 100}
     monde = World.charger(0)
-    assert monde.cells, "Échantillon vide"
+    assert monde.cells and monde.metiers, "Échantillon vide"
     for cid, cell in monde.cells.items():
-        assert modele.lire_habitants_par_metier(cell) == foyers.metiers_d_amorcage(
+        metiers = modele.lire_habitants_par_metier(cell)
+        # Les gens de métier d'une ville dessinée sont pris aux paysans que donne l'amorçage.
+        de_metier = {m: metiers.pop(m) for m in metiers_de_la_ville() & set(metiers)}
+        metiers[constants.METIER_PAYSANS] = metiers.get(constants.METIER_PAYSANS, 0) + sum(de_metier.values())
+        assert bool(de_metier) == (cid in monde.metiers)
+        assert {m: n for m, n in metiers.items() if n} == foyers.metiers_d_amorcage(
             cell.population, monde.carte[cid].get("gisements") or [])
 
     originale = foyers.metiers_d_amorcage
@@ -1085,6 +1091,7 @@ def test_bourg_suit_les_foyers():
     import random
     from sim import constants
     from sim.engine import tick
+    from sim.metiers import metiers_de_la_ville
 
     monde = World.charger(0)
     rng = random.Random(0)
@@ -1102,7 +1109,9 @@ def test_bourg_suit_les_foyers():
             monde.carte[vue.cell_id].get("gisements") or [],
             constants.facteurs_richesse_extraction())
         minieres += part > 0
-        if vue.habitants_du_bourg != int(cell.population * part):
+        # Les gens de métier d'une ville dessinée comptent au bourg ; ils ne viennent pas d'une mine.
+        de_metier = sum(n for metier, n in metiers.items() if metier in metiers_de_la_ville())
+        if vue.habitants_du_bourg - de_metier != int(cell.population * part):
             assert part > 0
             ecarts += 1
     print(f"ecarts_bourg_part_miniere={ecarts} / {minieres}")

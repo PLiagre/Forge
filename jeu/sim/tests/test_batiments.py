@@ -598,6 +598,12 @@ def _jouer_jusqu_a_l_achevement(depart, nature):
     return avant, monde, alea, cid, maison, rng
 
 
+def _facteurs_de(monde, cid):
+    """Les facteurs du tick dans une cellule, grandeur par grandeur ; ceux d'ailleurs, les biens d'une ville dessinée, n'y sont pas."""
+    lus = {grandeur: {cle: f for cle, f in facteurs.items() if cle[0] == cid} for grandeur, facteurs in monde.facteurs_du_tick.items()}
+    return {grandeur: facteurs for grandeur, facteurs in lus.items() if facteurs}
+
+
 def _verser(monde, alea, monkeypatch):
     """Joue un tick ; rend la récolte versée à chaque cellule."""
     verse = {}
@@ -617,11 +623,10 @@ def _verser(monde, alea, monkeypatch):
 def test_le_marche_acheve_change_le_commerce_de_sa_cellule_au_tick_pres(depart, monkeypatch):
     avant, monde, _, cid, maison, rng = _jouer_jusqu_a_l_achevement(depart, "marche")
     batiment = monde.batiments_de_province[0]
-    # Au tick près : aucune entrée `commerce` avant, 1.20 pour chaque lieu de Paris après, et rien d'autre.
-    assert "commerce" not in avant.facteurs_du_tick
+    # Au tick près : aucune entrée à Paris avant, `commerce` à 1.20 pour chacun de ses lieux après, et rien d'autre.
+    assert _facteurs_de(avant, cid) == {}
     lieux = {(cid, lieu.rang) for lieu in monde.cells[cid].lieux}
-    assert monde.facteurs_du_tick["commerce"] == {cle: pytest.approx(1.20) for cle in lieux} and len(lieux) >= 2
-    assert set(monde.facteurs_du_tick) - set(avant.facteurs_du_tick) == {"commerce"}
+    assert _facteurs_de(monde, cid) == {"commerce": {cle: pytest.approx(1.20) for cle in lieux}} and len(lieux) >= 2
     poses = [p for p in monde.modificateurs if p.source == batiment.source]
     assert batiment.source == f"batiment:marche-{batiment.identifiant}"
     assert [(p.identifiant, p.grandeur, p.valeur, p.cible) for p in poses] == [("marche", "commerce", 0.20, ("cellule", cid))]
@@ -662,10 +667,9 @@ def _vider_le_bourg(monde, cid):
 def test_la_grange_achevee_change_les_departs_de_sa_cellule_au_tick_pres(depart, monkeypatch):
     avant, monde, _, cid, maison, rng = _jouer_jusqu_a_l_achevement(depart, "grange")
     batiment = monde.batiments_de_province[0]
-    assert "departs" not in avant.facteurs_du_tick
+    assert _facteurs_de(avant, cid) == {}
     lieux = {(cid, lieu.rang) for lieu in monde.cells[cid].lieux}
-    assert monde.facteurs_du_tick["departs"] == {cle: pytest.approx(0.75) for cle in lieux} and len(lieux) >= 2
-    assert set(monde.facteurs_du_tick) - set(avant.facteurs_du_tick) == {"departs"}
+    assert _facteurs_de(monde, cid) == {"departs": {cle: pytest.approx(0.75) for cle in lieux}} and len(lieux) >= 2
     poses = [p for p in monde.modificateurs if p.source == batiment.source]
     assert [(p.identifiant, p.grandeur, p.valeur, p.cible) for p in poses] == [("grange", "departs", -0.25, ("cellule", cid))]
     sans = copy.deepcopy(monde)

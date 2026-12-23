@@ -14,6 +14,7 @@ import sim.constants as _constantes
 from sim import foyers, service
 from sim.aggregation import bourg_depuis_monde
 from sim.engine import tick
+from sim.metiers import metiers_de_la_ville
 from sim.model import Cell, cellule_vers_dict, lire_habitants_par_metier
 from sim.world import World
 import sim.engine as engine
@@ -64,14 +65,17 @@ def test_amorcage(monkeypatch):
             _constantes.facteurs_richesse_extraction(),
         )
         mineurs = int(cell.population * part)
-        assert metiers.get(_constantes.METIER_MINEURS, 0) == mineurs == bourgs[cid]
-        assert metiers.get(_constantes.METIER_PAYSANS, 0) == cell.population - mineurs
-        assert set(metiers) <= {_constantes.METIER_MINEURS, _constantes.METIER_PAYSANS}
+        # Une ville dessinée a ses gens de métier, pris aux paysans de son bourg ; elle seule en a.
+        de_metier = sum(n for metier, n in metiers.items() if metier in metiers_de_la_ville())
+        assert (de_metier > 0) == (cid in monde.metiers)
+        assert metiers.get(_constantes.METIER_MINEURS, 0) == mineurs == bourgs[cid] - de_metier
+        assert metiers.get(_constantes.METIER_PAYSANS, 0) == cell.population - mineurs - de_metier
+        assert set(metiers) <= {_constantes.METIER_MINEURS, _constantes.METIER_PAYSANS} | metiers_de_la_ville()
         avec += mineurs > 0
         sans += mineurs == 0
         if not mineurs:
             assert _constantes.METIER_MINEURS not in metiers
-    assert avec > 0 and sans > 0
+    assert avec > 0 and sans > 0 and monde.metiers
 
     def proportion(m):
         return sum(c.habitants_par_metier.get(_constantes.METIER_MINEURS, 0)

@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 
 import pytest
-from sim import constants as c, engine, prelevement
+from sim import constants as c, engine, metiers, prelevement
 from sim.model import Cell, EtatDeLieu
 from sim.world import World
 from sim.tests.test_convois import _importe_convois, _section_prelevement
@@ -104,6 +104,20 @@ def _egalite(avant, apres):
         assert cell - a == pytest.approx(lieux - b, rel=1e-9, abs=1e-8)
 
 
+def _peser_les_droits(ctx):
+    """Les droits de ville, pesés sur les greniers autour des métiers : [(maison, kilos)], jour après jour.
+
+    Ils entrent au grenier du maître le jour où on les lève, sans passer par le prélèvement des récoltes."""
+    original, droits = metiers.avancer, []
+    def peser(m):
+        avant = {nom: _food(panier) for nom, panier in m.greniers.items()}
+        original(m)
+        droits.extend((nom, _food(panier) - avant[nom]) for nom, panier in m.greniers.items()
+                      if _food(panier) != avant[nom])
+    ctx.setattr(metiers, 'avancer', peser)
+    return droits
+
+
 def _jouer(m, jours):
     rng = random.Random(0)
     for _ in range(jours):
@@ -128,11 +142,17 @@ def test_conservation_sur_un_an(monde, monkeypatch):
         preleves += sum(stocks[cid][0] - apres[cid][0] for cid in stocks)
         arrives += _greniers(m) - grenier
     monkeypatch.setattr(prelevement, 'prelever', observer)
+    peses = _peser_les_droits(monkeypatch)
     _jouer(m, c.CALENDAR_DAYS_PER_YEAR)
+    droits = sum(kg for _, kg in peses)
     assert preleves == pytest.approx(arrives + _route(m) + m.mange_convois_kg, rel=1e-12)
-    assert arrives == pytest.approx(_greniers(m) + m.pertes_kg, rel=1e-12)
+    assert arrives + droits == pytest.approx(_greniers(m) + m.pertes_kg, rel=1e-12)
     assert preleves > 0 and nombre > 0 and m.mange_convois_kg > 0
-    print(f'prélevé={preleves}, arrivé={arrives}, arrivées={nombre}, mangé={m.mange_convois_kg}, étape={duree * 1000 / m.ticks_ecoules:.3f} ms')
+    # Le grenier d'une ville dessinée reçoit ses droits chaque jour, et les oublier se voit.
+    assert len(peses) == c.CALENDAR_DAYS_PER_YEAR and all(kg > 0 for _, kg in peses)
+    with pytest.raises(AssertionError):
+        assert arrives == pytest.approx(_greniers(m) + m.pertes_kg, rel=1e-12)
+    print(f'prélevé={preleves}, arrivé={arrives}, droits={droits}, arrivées={nombre}, mangé={m.mange_convois_kg}, étape={duree * 1000 / m.ticks_ecoules:.3f} ms')
     def faux_prelevement(m, recoltes, rendre_lieux):
         avant = {cid: (dict(cell.stocks), [dict(l.stocks) for l in cell.lieux]) for cid, cell in m.cells.items()}
         original(m, recoltes)
@@ -465,9 +485,11 @@ def test_deux_etages_et_pyramide_videe(monde, monkeypatch):
     normal = copy.deepcopy(base)
     with monkeypatch.context() as ctx:
         ctx.setattr(prelevement, 'prelever', observer)
+        droits = _peser_les_droits(ctx)
         _jouer(normal, 30)
     attendu = sum(kg for t, kg in dus if t < normal.ticks_ecoules)
-    recu = sum(_food(normal.greniers[s]) for s in suzerains)
+    # Un suzerain qui tient lui-même une ville dessinée en reçoit aussi les droits.
+    recu = sum(_food(normal.greniers[s]) for s in suzerains) - sum(kg for nom, kg in droits if nom in suzerains)
     assert attendu > 0 and recu == pytest.approx(attendu, rel=1e-9)
     vide, sans = copy.deepcopy(base), copy.deepcopy(base)
     vide.dus_des_vassaux = TableDus()
@@ -1098,6 +1120,7 @@ def _jalon3_annee(monde, monkeypatch, etape):
     _jalon3_lieux(m, reference)
     with monkeypatch.context() as ctx:
         ctx.setattr(prelevement, 'prelever', observer)
+        peses = _peser_les_droits(ctx)
         rng = random.Random(0)
         for t in range(365):
             engine.tick(m, rng, t)
@@ -1107,8 +1130,10 @@ def _jalon3_annee(monde, monkeypatch, etape):
     assert _route(m) == pytest.approx(sum(kg for _, _, kg in en_route), rel=1e-12, abs=1e-8)
     for nom in (BAR, suzerain):
         assert sum(kg for n, _, kg in prelevement.charges_en_route(m) if n == nom) == pytest.approx(sum(kg for n, _, kg in en_route if n == nom), rel=1e-12, abs=1e-8)
-    assert preleve == pytest.approx(_route(m) + _greniers(m) + m.mange_convois_kg + m.pertes_kg, rel=1e-12)
-    assert all(kg > 0 for kg in (preleve, entrees[BAR], entrees[suzerain], m.mange_convois_kg, m.pertes_kg))
+    droits = sum(kg for _, kg in peses)
+    assert not {nom for nom, _ in peses} & {BAR, suzerain}
+    assert preleve + droits == pytest.approx(_route(m) + _greniers(m) + m.mange_convois_kg + m.pertes_kg, rel=1e-12)
+    assert all(kg > 0 for kg in (preleve, droits, entrees[BAR], entrees[suzerain], m.mange_convois_kg, m.pertes_kg))
     print(f'cellules={len(m.cells)}, lieux={len(reference[0])}, ticks={m.ticks_ecoules}, prélevé={preleve}, '
           f'brut à Bar={sum(bruts[t] for t in range(365))}, retenu à Bar={entrees[BAR]}, '
           f'dû envoyé={sum(dus[t] for t in range(365))}, reçu par {suzerain}={entrees[suzerain]}, '

@@ -2,8 +2,9 @@
 
 Ce que ces épreuves prouvent, et ce qui les fait échouer :
 
-- sans aucun modificateur, le monde et la photographie à 365 jours sont ceux
-  d'avant le registre, octet pour octet (empreintes épinglées) ;
+- sans famine ni geste, une année ne porte que les biens d'une ville dessinée,
+  dans sa cellule et nulle part ailleurs ; le monde et la photographie à
+  365 jours sont épinglés octet pour octet ;
 - un +10 % sur la récolte d'une cellule récolte exactement 10 % de grain en
   plus, et ces kilos se retrouvent dans les stocks, les convois et les
   greniers : la masse du monde ne grandit que de la récolte en plus ;
@@ -67,9 +68,13 @@ NOURRITURE = c.MARCHANDISE_NOURRITURE
 # Les habitants de 1400 (la part cultivée de chaque région, le rendement et la ration recalés, la mort
 # ordinaire, la coutume à 0,05) changent, au 365e tick, toutes les cellules, leurs greniers, convois et cumuls,
 # et dans la photographie les cellules : la population part de 65 217 511 et finit à 65 270 701.
+# Les métiers de Chambéry changent, au 365e tick, sa cellule (97 964 habitants au lieu de 97 835) et, par les départs
+# et le grain vendu, huit voisines, d'une quarantaine d'habitants au plus ; avec elles, huit greniers, des convois et
+# les cumuls mangé et perdu ; s'y ajoutent l'état de sa halle, son bois coupé et les biens posés (`metiers`, `cites`,
+# `modificateurs`). Les 587 autres cellules, le registre et les personnes sont inchangés : la population finit à 65 270 769.
 EMPREINTES_365 = {
-    "linux": ("a1f21fcafe26fa02e6d73b2f34f62ed8f819b9658c6de4e01217423bf3d16b70",
-              "47e16cde9606917f753e5a07082b4372fc9e7062f13455712436a822335fc6e3"),
+    "linux": ("6c381a8fa78426b1f0afd7c89cb3b7523d38395429c088a273961b6e74ae58df",
+              "db2888329dc5e044f2fd5cc2a9ff1bd2c18abe188030ab9e8cdbb308cf5763e0"),
 }
 
 
@@ -85,6 +90,11 @@ def depart():
 
 def _paris(monde):
     return monde.attribution_villes.placees["Paris"]
+
+
+def _hors_ateliers(monde):
+    """Les poses du monde, sans les biens des ateliers qu'une ville dessinée porte dès le premier jour."""
+    return [p for p in monde.modificateurs if not p.source.startswith("atelier:")]
 
 
 def _empreintes(monde, ticks):
@@ -129,11 +139,11 @@ def _recoltes_mesurees(monkeypatch):
 # --- Les données -------------------------------------------------------------
 
 def test_les_donnees_disent_les_grandeurs_du_moteur(donnees):
-    assert set(donnees.grandeurs) == {"recolte", "prelevement", "natalite", "mortalite", "departs",
+    assert set(donnees.grandeurs) == {"recolte", "prelevement", "natalite", "mortalite", "mort_ordinaire", "departs",
                                       "cout_chantier", "duree_chantier", "levee", "commerce", "siege"}
     # La levée et la tenue d'un siège sont lues depuis la guerre (sim/guerre.py) : le moteur lit toutes les grandeurs déclarées.
     assert {g for g, grandeur in donnees.grandeurs.items() if not grandeur.lue} == set()
-    assert set(donnees.sources) == {"batiment", "loi", "idee", "conseiller", "evenement", "jauge"}
+    assert set(donnees.sources) == {"batiment", "loi", "idee", "conseiller", "evenement", "jauge", "atelier"}
     moulin = donnees.definitions["moulin"]
     assert (moulin.grandeur, moulin.valeur, moulin.portee, moulin.duree_jours) == ("recolte", 0.10, "cellule", 0)
 
@@ -181,10 +191,10 @@ def test_une_pose_sans_source_ou_hors_de_sa_portee_est_refusee(depart, donnees):
         non_lue.definitions)
     with pytest.raises(M.ModificateurInvalide, match="le moteur ne la lit pas"):
         M.poser(monde, "epreuve", "loi:epreuve", {"cellule": paris}, non_lue)
-    assert monde.modificateurs == [] and monde.to_dict() == depart.to_dict()
+    assert monde.modificateurs == depart.modificateurs and monde.to_dict() == depart.to_dict()
     pose = M.poser(monde, "moulin", "batiment:moulin-1", {"cellule": paris}, donnees)
-    assert monde.modificateurs == [pose] and pose.debut == 0 and pose.fin is None
-    assert monde.to_dict()["modificateurs"] == [pose.en_document()]
+    assert [p for p in monde.modificateurs if p not in depart.modificateurs] == [pose] and pose.debut == 0 and pose.fin is None
+    assert monde.to_dict()["modificateurs"] == [p.en_document() for p in monde.modificateurs]
 
 
 def test_les_valeurs_s_additionnent_dans_un_ordre_fixe(depart, donnees):
@@ -217,9 +227,12 @@ def test_les_valeurs_s_additionnent_dans_un_ordre_fixe(depart, donnees):
     assert champs
     for l in champs:
         assert facteurs[(paris, l.rang)] == pytest.approx(0.95 if l.maitre == maitre else 1.20)
-    ailleurs = [(cid, l.rang) for cid, cell in essai.cells.items() if cid != paris for l in cell.lieux]
+    livres = M.facteurs_du_monde(depart)["recolte"]
+    ailleurs = [(cid, l.rang) for cid, cell in essai.cells.items() if cid != paris for l in cell.lieux
+                if (cid, l.rang) not in livres]
     assert ailleurs and all((cle in facteurs) == (essai.cells[cle[0]].lieux[cle[1]].maitre == maitre)
                             for cle in ailleurs)
+    assert livres and all(facteurs[cle] == facteur for cle, facteur in livres.items())
     assert M.facteur(essai, "natalite", paris, 0) == 1.0 and "natalite" not in M.facteurs_du_monde(essai)
 
 
@@ -230,33 +243,38 @@ def test_une_pose_datee_expire_et_une_source_se_retire(depart, donnees):
     M.poser(monde, "epreuve", "evenement:famine", {"cellule": paris}, famine)
     M.poser(monde, "moulin", "batiment:moulin-1", {"cellule": paris}, famine)
     rng = random.Random(0)
+    def de_paris():
+        return {grandeur for grandeur, facteurs in monde.facteurs_du_tick.items() if any(cid == paris for cid, _ in facteurs)}
     for numero in range(10):
         engine.tick(monde, rng, numero)
-        assert len(monde.modificateurs) == 2 and "natalite" in monde.facteurs_du_tick
+        assert len(_hors_ateliers(monde)) == 2 and de_paris() == {"natalite", "recolte"}
     engine.tick(monde, rng, 10)
-    assert [p.identifiant for p in monde.modificateurs] == ["moulin"]
-    assert "natalite" not in monde.facteurs_du_tick and "recolte" in monde.facteurs_du_tick
-    assert M.retirer(monde, "batiment:moulin-1") == 1 and monde.modificateurs == []
+    assert [p.identifiant for p in _hors_ateliers(monde)] == ["moulin"]
+    assert "natalite" not in monde.facteurs_du_tick and de_paris() == {"recolte"}
+    assert M.retirer(monde, "batiment:moulin-1") == 1 and _hors_ateliers(monde) == []
     engine.tick(monde, rng, 11)
-    assert monde.facteurs_du_tick == {} and "modificateurs" not in monde.to_dict()
+    assert de_paris() == set() and "modificateurs" in monde.to_dict()
+    # Le registre vide ne laisse pas de clé.
+    for source in {p.source for p in monde.modificateurs}:
+        M.retirer(monde, source)
+    assert M.facteurs_du_monde(monde) == {} and "modificateurs" not in monde.to_dict()
 
 
-# --- La preuve : sans pose, rien ne change ; avec, de vrais kilos ---------------
+# --- La preuve : hors des poses, rien ne change ; avec, de vrais kilos ---------------
 
-def test_sans_modificateur_la_photographie_a_365_jours_est_celle_d_avant(monkeypatch):
-    # La famine pose un modificateur au lieu affamé ; ce test éprouve le monde d'avant.
+def test_une_annee_ne_porte_que_les_biens_d_une_ville_dessinee(monkeypatch):
+    # La famine pose un modificateur au lieu affamé, et une ville affamée garde sa réserve :
+    # cette année se joue sans l'une ni l'autre, pour ne voir que ce que le monde pose de lui-même.
     couper_la_famine(monkeypatch)
-    # Une ville affamée garde sa réserve ; ce test éprouve « sans modificateur, le monde d'avant »,
-    # donc le commerce d'avant aussi.
     garder_le_commerce_d_avant(monkeypatch)
     monde, rng = World.charger(0), random.Random(0)
     for numero in range(c.CALENDAR_DAYS_PER_YEAR):
         engine.tick(monde, rng, numero)
-        assert monde.facteurs_du_tick == {}
-    assert monde.modificateurs == []
+        assert {cid for facteurs in monde.facteurs_du_tick.values() for cid, _ in facteurs} == set(monde.metiers)
+    assert monde.modificateurs and _hors_ateliers(monde) == []
     if sys.platform not in EMPREINTES_365:
         # Les flottants de la trigonométrie diffèrent d'un système à l'autre, et seule la CI (Linux) tient
-        # la référence à jour : ailleurs, le monde a tourné sans modificateur, mais rien ne le compare.
+        # la référence à jour : ailleurs, l'année a tourné, mais rien ne compare ses octets.
         pytest.skip(f"empreintes mesurées pour {', '.join(sorted(EMPREINTES_365))} seulement : la CI les juge")
     assert _empreintes(monde, c.CALENDAR_DAYS_PER_YEAR) == EMPREINTES_365[sys.platform]
 
@@ -412,6 +430,7 @@ def test_cout_et_duree_d_un_chantier_et_l_ia_les_lit(donnees):
 def test_commerce_d_une_cellule(depart, donnees):
     paris = _paris(depart)
     monde = copy.deepcopy(depart)
+    monde.facteurs_du_tick = M.facteurs_du_monde(monde)
     index = engine._index_aretes(monde)
     avant = engine._capacites_aretes(monde, index)
     M.poser(monde, "epreuve", "batiment:foire", {"cellule": paris},
@@ -431,17 +450,21 @@ def test_commerce_d_une_cellule(depart, donnees):
 def test_le_service_et_la_photographie_servent_le_detail(depart, donnees):
     from sim.service import ServeurMonde
     monde = copy.deepcopy(depart)
-    assert "modificateurs" not in build_snapshot_document(monde, 0, 0)
+    nu = copy.deepcopy(depart)
+    nu.modificateurs = []
+    assert "modificateurs" not in build_snapshot_document(nu, 0, 0)
     paris = _paris(monde)
+    livre = build_snapshot_document(monde, 0, 0)["modificateurs"]
     M.poser(monde, "moulin", "batiment:moulin-de-paris", {"cellule": paris}, donnees)
     photo = build_snapshot_document(monde, 0, 0)["modificateurs"]
-    assert photo["poses"][0]["source"] == "batiment:moulin-de-paris"
+    assert [p["source"] for p in photo["poses"] if p not in livre["poses"]] == ["batiment:moulin-de-paris"]
     lieu0 = next(l for l in photo["lieux"] if (l["cell_id"], l["rang"]) == (paris, 0))
     assert lieu0["grandeurs"]["recolte"]["facteur"] == pytest.approx(1.10)
-    assert len(photo["lieux"]) == len(monde.cells[paris].lieux)
+    assert len(photo["lieux"]) == len(livre["lieux"]) + len(monde.cells[paris].lieux)
     with ServeurMonde(("127.0.0.1", 0), 0, 0) as serveur:
-        vide = json.loads(serveur._construire_etat(0, -1).modificateurs)
-        assert vide["poses"] == [] and vide["lieux"] == [] and vide["tick"] == 0
+        avant = json.loads(serveur._construire_etat(0, -1).modificateurs)
+        assert avant["poses"] == livre["poses"] and avant["lieux"] == livre["lieux"] and avant["tick"] == 0
+        assert {l["cell_id"] for l in avant["lieux"]} == set(serveur.world.metiers)
         M.poser(serveur.world, "moulin", "batiment:moulin-de-paris", {"cellule": paris}, donnees)
         servi = json.loads(serveur._construire_etat(0, -1).modificateurs)
         assert servi["poses"] == photo["poses"] and servi["lieux"] == photo["lieux"]
@@ -472,10 +495,10 @@ def test_le_reste_d_une_pose_datee_se_compte_depuis_le_tick_publie(depart, donne
     M.poser(monde, "epreuve", "evenement:famine", {"cellule": paris}, famine)
 
     def reste():
-        ligne = M.document_des_modificateurs(monde)["lieux"][0]["grandeurs"]["natalite"]["lignes"][0]
-        return ligne["reste_jours"]
+        bourg = next(l for l in M.document_des_modificateurs(monde)["lieux"] if (l["cell_id"], l["rang"]) == (paris, 0))
+        return bourg["grandeurs"]["natalite"]["lignes"][0]["reste_jours"]
 
-    pose = monde.modificateurs[0]
+    pose, = _hors_ateliers(monde)
     assert reste() == 90
     engine.tick(monde, random.Random(0), 0)
     assert monde.ticks_ecoules == 1 and reste() == 89
@@ -645,7 +668,8 @@ def test_le_document_parcourt_les_poses_une_fois(depart, donnees, monkeypatch):
     monkeypatch.setattr(M, "_lieux_touches", compte)
     document = M.document_des_modificateurs(monde)
     # Chaque pose dit une fois les lieux qu'elle touche, quel que soit leur nombre.
-    assert len(appels) == len(monde.modificateurs) == 4 < len(document["lieux"])
+    assert len(appels) == len(monde.modificateurs) == len(depart.modificateurs) + 4
+    assert 4 < len(document["lieux"]) - len(M.document_des_modificateurs(depart)["lieux"])
     # Le bourg de Paris porte les quatre poses, deux sur la même grandeur, dans l'ordre de l'addition.
     bourg = next(l for l in document["lieux"] if (l["cell_id"], l["rang"]) == (paris, 0))
     assert [ligne["source"] for ligne in bourg["grandeurs"]["recolte"]["lignes"]] == ["batiment:moulin", "loi:corvee"]
