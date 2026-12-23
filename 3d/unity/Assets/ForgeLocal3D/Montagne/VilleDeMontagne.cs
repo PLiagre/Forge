@@ -13,6 +13,7 @@ namespace Forge.Montagne
         public GameObject objet;
         public MaisonComposee maison;
         public readonly List<Renderer> rendus = new List<Renderer>(3);
+        public bool passager; // il n'est pas là toute l'année : rien ne s'abrite dessous
         internal readonly List<Mesh> maillages = new List<Mesh>(3); // les siens, à rendre quand il disparaît
         internal Func<Assemblage.Fusion> detailler; internal Mesh detail; internal Assemblage.Fusion enCours; internal float rayon, seuil; // son maillage le plus fin, fait à l'approche, et la part de l'écran où il paraît
     }
@@ -199,7 +200,7 @@ namespace Forge.Montagne
         public void RefaireLeCiel(Vector2 coin, float largeur, int taille)
         {
             var abris = new List<Renderer>();
-            foreach (var liste in new[] { Batiments, Objets }) foreach (var b in liste) if (b.rendus.Count > 1) abris.Add(b.rendus[1]);
+            foreach (var liste in new[] { Batiments, Objets }) foreach (var b in liste) if (b.rendus.Count > 1 && !b.passager) abris.Add(b.rendus[1]);
             carte.Refaire(coin, largeur, taille, abris);
         }
 

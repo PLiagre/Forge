@@ -1,6 +1,6 @@
 // Les hautes herbes des prés qu'on n'a pas fauchés : des touffes de tiges photographiées, sur deux cartes croisées, plantées par
 // le calcul comme l'herbe rase (`Herbe.shader`). Elles bordent les chemins et les champs, courent par grandes taches dans les
-// prés, et percent encore la neige, sèches, en hiver.
+// prés, et percent encore la neige, sèches, en hiver. Les blés sont de la même venue, serrés, jusqu'à la faux.
 Shader "Forge/Montagne/Herbe haute"
 {
     Properties { [NoScaleOffset] _Planche("Rameaux, découpe en alpha", 2D) = "white" {} }
@@ -46,15 +46,16 @@ Shader "Forge/Montagne/Herbe haute"
                 half lisiere = smoothstep(0.02, 0.06, m.r) * smoothstep(0.26, 0.12, m.r) + smoothstep(0.03, 0.1, m.a) * smoothstep(0.4, 0.2, m.a);
                 half pre = smoothstep(0.49, 0.6, vaste.r * 0.5 + large.g * 0.3 + moyen.r * 0.2);
                 half pousse = max(pre, lisiere * 0.75) * saturate(1.15 - m.r * 6 - m.a * 5 - m.g * 3) * (1 - saturate(k.b * 1.4) * 0.75) * (1 - saturate((k.r + k.g) * 4));
-                if (pousse < h.z * 1.05 + 0.12) return o;
+                half laniere = Laniere(m), ble = Debout(Cultive(m, k), laniere, xz); bool epi = ble > 0.08;
+                if (!epi && pousse < h.z * 1.05 + 0.12) return o;
                 float y = HauteurDuSol(xz), g = _SolCadre.w / _SolGrille.x;
                 float2 pente = float2(HauteurDuSol(xz + float2(g, 0)) - y, HauteurDuSol(xz + float2(0, g)) - y) / g;
                 if (dot(pente, pente) > 0.36 || Exposition(float3(xz.x, y + 0.2, xz.y), 0.5) < 0.6) return o;
                 half neige = smoothstep(0, 0.6, _MontNeige.x);
                 if (h.w < neige * 0.62) return o;
-                taille *= lerp(0.55, 1.15, h.w) * lerp(0.8, 1.2, moyen.g) * lerp(1, 0.7, neige);
-                // Vue de haut, une touffe n'est qu'une croix : elle s'efface dans l'herbe rase.
-                taille *= 1 - 0.8 * smoothstep(0.3, 0.75, normalize(_WorldSpaceCameraPos - float3(xz.x, y, xz.y)).y);
+                taille *= epi ? ble * lerp(0.92, 1.12, h.w) * lerp(0.9, 1.08, moyen.g) : lerp(0.55, 1.15, h.w) * lerp(0.8, 1.2, moyen.g) * lerp(1, 0.7, neige);
+                // Vue de haut, une touffe n'est qu'une croix : elle s'efface dans l'herbe rase. À hauteur d'homme, elle garde sa taille.
+                half dessus = normalize(_WorldSpaceCameraPos - float3(xz.x, y, xz.y)).y * smoothstep(3, 9, _WorldSpaceCameraPos.y - y); taille *= epi ? 1 - smoothstep(0.22, 0.5, dessus) : 1 - 0.8 * smoothstep(0.3, 0.75, dessus);
                 float s, c; sincos(h.x * 97, s, c); e.position.xz *= lerp(0.5, 1.2, e.position.y); // elle s'ouvre vers le haut
                 float3 p = float3(e.position.x * c - e.position.z * s, e.position.y, e.position.x * s + e.position.z * c) * float3(lerp(0.75, 1.25, h.y), lerp(0.7, 1.15, h.x), lerp(0.75, 1.25, h.y)) * taille;
                 float vague = sin(_MontVent.w * 1.5 + dot(xz, float2(0.31, 0.23)) + h.y * 2) * 0.5 + 0.5;
@@ -63,8 +64,8 @@ Shader "Forge/Montagne/Herbe haute"
                 o.clip = TransformWorldToHClip(o.monde);
                 o.normale = normalize(half3(e.position.x * c * 0.5, 1, e.position.x * s * 0.5));
                 o.uv = float2((e.uv.x + (h.y > 0.9 ? 3 : 2)) * 0.25, e.uv.y * 0.22);
-                half vert = saturate(VerdeurIci(large, moyen) * 0.75 + (h.w - 0.5) * 0.5 - e.position.y * 0.45) * (1 - neige);
-                o.couleur = half4(TeinteDeLHerbe(vert, saturate(0.3 + e.position.y * 0.7)) * lerp(0.75, 1.1, h.y), lerp(lerp(0.45, 0.8, smoothstep(12, 60, loin)), 1, e.position.y));
+                half vert = saturate(VerdeurIci(large, moyen) * lerp(0.75, 1.2, saturate(_MontSaison.z * 2.4 - 1.4)) + (h.w - 0.5) * 0.5 - e.position.y * 0.45) * (1 - neige);
+                o.couleur = half4((epi ? TeinteDesBles(laniere, saturate(0.2 + e.position.y * 0.8)) : TeinteDeLHerbe(vert, saturate(0.3 + e.position.y * 0.7))) * lerp(0.75, 1.1, h.y), lerp(lerp(0.45, 0.8, smoothstep(12, 60, loin)), 1, e.position.y));
                 return o;
             }
 

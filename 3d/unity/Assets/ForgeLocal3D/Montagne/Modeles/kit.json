@@ -2076,6 +2076,63 @@
     2.55
    ]
   },
+  "glacons_0": {
+   "famille": "details",
+   "travees": 1,
+   "triangles": [
+    350,
+    105,
+    0
+   ],
+   "bas": [
+    0.006,
+    -0.022,
+    -0.451
+   ],
+   "haut": [
+    1.492,
+    0.022,
+    -0.0
+   ]
+  },
+  "glacons_1": {
+   "famille": "details",
+   "travees": 1,
+   "triangles": [
+    350,
+    105,
+    0
+   ],
+   "bas": [
+    0.071,
+    -0.024,
+    -0.494
+   ],
+   "haut": [
+    1.465,
+    0.024,
+    -0.0
+   ]
+  },
+  "glacons_2": {
+   "famille": "details",
+   "travees": 1,
+   "triangles": [
+    350,
+    105,
+    0
+   ],
+   "bas": [
+    0.066,
+    -0.023,
+    -0.481
+   ],
+   "haut": [
+    1.455,
+    0.023,
+    -0.0
+   ]
+  },
   "grenier": {
    "famille": "communs",
    "travees": 0,

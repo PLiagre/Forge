@@ -12,8 +12,10 @@ float4 _SolCadre;      // coin x, coin z, un sur la largeur, largeur en mètres
 float4 _SolGrille;     // côté de la texture de hauteur ; portée du relief fin, en mètres
 float4 _SolCouches[32];
 TEXTURE2D_FLOAT(_SolHauteur);
-TEXTURE2D(_SolMasques); // passage ; pavé ; distance à l'axe de la rue, sur 6 m ; terre travaillée
+TEXTURE2D(_SolMasques); // passage ; pavé ; distance à l'axe de la rue, sur 6 m, ou, au-delà de 1, le tirage de la lanière ; terre travaillée
 TEXTURE2D(_SolCultures); // chaume ; semis ; sous-bois ; sens des sillons, sur un demi-tour
+float4 _MontChamps;      // hauteur des blés ; leur or ; la part des lanières fauchées ; la part labourée et semée depuis
+float4 _MontTerres;      // les fleurs des prés ; libre
 
 float2 CoordonneeDuSol(float2 xz) { return (xz - _SolCadre.xy) * _SolCadre.z; }
 
@@ -37,9 +39,26 @@ half3 TeinteDeLHerbe(half vert, half haut)
 }
 half VerdeurIci(half4 large, half4 moyen) { return saturate(_MontSaison.z * 1.5 + (large.g - 0.5) * 1.1 + (moyen.r - 0.5) * 0.7); }
 
+// ---------- Un champ, lanière par lanière ; `m` et `k` : les masques et les cultures à cet endroit ----------
+half Cultive(half4 m, half4 k) { return saturate((m.b - 1) * 40) * max(max(k.r, k.g), m.a) * saturate(1 - m.r * 6); }
+half Laniere(half4 m) { return saturate((m.b - 1.05) / 0.9); } // un tirage de 0 à 1, le même d'un bout à l'autre d'une lanière
+// La faux et la charrue finissent une lanière, puis vont à la suivante : 1 là où elles sont passées, quand `part` est faite.
+half Avance(half part, half laniere, float2 xz) { return smoothstep(-0.05, 0.05, part * 1.3 - 0.15 - lerp(laniere, BruitNiveau(xz, 61, 0).r, 0.12)); }
+// Ce qui est debout, de 0 à 1 ; froment, seigle et avoine n'ont ni la même hauteur, ni le même or, ni le même jour.
+half Debout(half cultive, half laniere, float2 xz) { return _MontChamps.x * cultive * lerp(0.8, 1.1, frac(laniere * 5.3)) * (1 - Avance(_MontChamps.z, laniere, xz)); }
+// La paille coupée, dorée à la moisson, grisonne quand l'herbe passe.
+half VieillesseDeLaPaille() { return saturate(1.5 - _MontSaison.z * 2.3); }
+half3 VieillirLaPaille(half3 c) { half vieux = VieillesseDeLaPaille(); return lerp(c, dot(c, 0.333) * half3(1.0, 0.95, 0.78), vieux * 0.8) * lerp(1, 0.78, vieux); }
+half3 TeinteDesBles(half laniere, half haut)
+{
+    half mur = saturate(_MontChamps.y * 1.6 - 0.6 * frac(laniere * 9.1));
+    return lerp(lerp(half3(0.052, 0.080, 0.016), half3(0.125, 0.168, 0.036), haut), lerp(half3(0.27, 0.185, 0.062), half3(0.53, 0.385, 0.15), haut), mur) * lerp(half3(0.86, 0.92, 0.92), half3(1.12, 1.05, 0.96), frac(laniere * 3.7));
+}
+
 struct Pas
 {
     half passage, pave, labour, orniere, neige, tasse, exposition, chaume, semis, sousBois;
+    half cultive, laniere; // la force d'un champ, son tirage
     half rang; // 1 sur la crête d'un rang de culture, 0 au creux
     float leve; // ce que le relief fin ajoute au sol, en mètres
 };
@@ -52,6 +71,7 @@ Pas Fouler(float2 xz, float y, float finesse)
     float niveau = log2(max(finesse, 0.001) * 256);
     half4 m = SAMPLE_TEXTURE2D_LOD(_SolMasques, sampler_LinearClamp, CoordonneeDuSol(xz), 0);
     half4 large = BruitNiveau(xz, 13, niveau - 3.7), moyen = BruitNiveau(xz, 3.4, niveau - 1.77), fin = BruitNiveau(xz, 0.95, niveau + 0.07);
+    s.cultive = Cultive(m, SAMPLE_TEXTURE2D_LOD(_SolCultures, sampler_LinearClamp, CoordonneeDuSol(xz), 0)); s.laniere = Laniere(m); m.b = min(m.b, 1);
     // Un chemin de campagne se reconnaît à son passage, la moitié de celui d'une rue : on y trace deux roues, l'herbe reste entre.
     float axe = m.b * 6 + (moyen.r - 0.5) * 0.35, roue = (axe - 0.8) / 0.36;
     half chemin = smoothstep(0.24, 0.4, m.r) * smoothstep(0.66, 0.56, m.r) * smoothstep(3.6, 2.8, axe) * smoothstep(0.1, 0, m.g);
@@ -60,10 +80,12 @@ Pas Fouler(float2 xz, float y, float finesse)
     s.passage = saturate(m.r + ((moyen.r - 0.5) * 0.5 + (moyen.g - 0.5) * 0.22 + (large.b - 0.5) * 0.25) * smoothstep(0.02, 0.35, m.r) * (1.2 - m.r) + (fin.g - 0.5) * 0.12 * m.r);
     s.labour = m.a;
     half4 culture = SAMPLE_TEXTURE2D_LOD(_SolCultures, sampler_LinearClamp, CoordonneeDuSol(xz), 0);
-    s.chaume = culture.r; s.semis = culture.g; s.sousBois = saturate(culture.b + (moyen.r - 0.5) * 0.7 * smoothstep(0.05, 0.5, culture.b));
+    // De la moisson aux labours d'automne, toute lanière est un chaume.
+    half attend = saturate(s.cultive * 12) * (1 - Avance(_MontChamps.w, frac(s.laniere * 7.3), xz));
+    s.chaume = lerp(culture.r, max(culture.r, s.cultive), attend); s.semis = culture.g * (1 - attend); s.labour = lerp(s.labour, min(s.labour, 0.16 * s.cultive), attend); s.sousBois = saturate(culture.b + (moyen.r - 0.5) * 0.7 * smoothstep(0.05, 0.5, culture.b));
     // Le sens des sillons se lit sans mélange : entre deux champs, une moyenne d'angles ne voudrait rien dire.
     float sens = SAMPLE_TEXTURE2D_LOD(_SolCultures, sampler_PointClamp, CoordonneeDuSol(xz), 0).a * PI, travers = dot(xz, float2(-sin(sens), cos(sens)));
-    s.rang = 0.5 + 0.5 * sin(travers * lerp(8.6, 21, saturate(s.chaume + s.semis)) + large.g * 2.5) * saturate(1.6 - finesse * 5);
+    s.rang = 0.5 + 0.5 * sin(travers * (s.chaume + s.semis > 0.4 ? 21 : 8.6) + large.g * 2.5) * saturate(1.6 - finesse * 5);
     // Deux ornières à l'écartement d'une charrette ; elles serpentent, se perdent, se doublent par endroits.
     float d = m.b * 6, ecart = 0.70 + 0.26 * (large.g - 0.5) + 0.12 * (moyen.r - 0.5);
     float t1 = (d - ecart) / 0.12, t2 = (d - ecart * 1.5) / 0.1;

@@ -15,7 +15,8 @@ namespace ForgeLocal3D.Captures
     //   1-savoie       la Savoie en tête des départs conseillés, prise puis lancée ; « Entrer dans la ville » est actif ;
     //   2-entree       le bouton pressé : Chambéry s'ouvre, avec sa forteresse, ses murs, son village, et une maison pour chacune de
     //                  celles que le monde sert ;
-    //   3-construire   le mode construction : les parcelles libres, le sol à bâtir, la pente refusée.
+    //   3-construire   le mode construction : les parcelles libres, le sol à bâtir, la pente refusée ;
+    //   4-printemps, 5-moisson, 6-automne   le monde avance, et la cité prend la saison de la date servie, sans sauter.
     // Chaque scénario vérifie ce qu'il photographie contre une lecture neuve du service, et échoue sinon.
     static class ScenarioChambery
     {
@@ -67,6 +68,53 @@ namespace ForgeLocal3D.Captures
             ville.vue.GetComponent<CameraDeLaCite>().Aller(new Vector3(40, 0, -10), 318, 32, 330, true);
             var m = Montrer(ville); while (m.MoveNext()) yield return null;
             Debug.Log("CAPTURE chambery : " + libres + " parcelles libres, dont " + dedans.Length + " dans les murs ; « " + poste.Ligne.text + " »");
+            yield return ville.vue;
+        }
+
+        [ScenarioDeCapture("chambery", "4-printemps", Largeur = 1920, Hauteur = 1080)]
+        static IEnumerator Printemps(Camera camera) => AuJour(130, new Vector3(40, 0, -10), 318, 32, 330);
+        [ScenarioDeCapture("chambery", "5-moisson", Largeur = 1920, Hauteur = 1080)]
+        static IEnumerator Moisson(Camera camera) => AuJour(214, new Vector3(-240, 0, 430), 165, 17, 250);
+        [ScenarioDeCapture("chambery", "6-automne", Largeur = 1920, Hauteur = 1080)]
+        static IEnumerator Automne(Camera camera) => AuJour(292, new Vector3(120, 0, 330), 330, 14, 190);
+
+        static DateDuMonde DateServie(int port)
+        {
+            var lue = System.Threading.Tasks.Task.Run(() => { using (var h = new ClientHorloge(port, TimeSpan.FromSeconds(20))) return h.Lire(); }).GetAwaiter().GetResult();
+            return lue.Presente ? lue.Donnees.Date : throw Faux(lue.Absence);
+        }
+
+        static void Arreter(int port)
+        {
+            var lue = System.Threading.Tasks.Task.Run(() => { using (var h = new ClientHorloge(port, TimeSpan.FromSeconds(20))) return h.Regler(0); }).GetAwaiter().GetResult();
+            if (!lue.Presente || lue.Donnees.JoursParSeconde != 0) throw Faux("l'horloge ne s'arrête pas : " + lue.Absence);
+        }
+
+        // Joue le monde jusqu'à ce jour de l'année, une semaine à la fois ; le décor glisse derrière lui et finit à la date servie.
+        static IEnumerator AuJour(int jour, Vector3 ou, float lacet, float hauteur, float loin)
+        {
+            const int SEMAINE = 7; const float PAS_VISIBLE = 0.12f;
+            var cite = Cite(); var ville = cite.GetComponent<VilleDeMontagne>(); var poste = cite.GetComponent<PosteDeLaCite>(); var saison = cite.GetComponent<SaisonDeLaCite>() ?? throw Faux("la cité ne suit aucune date");
+            if (poste.Construit) Bouton(poste, "Construire (B)").onClick.Invoke();
+            Arreter(cite.port); // les jours de l'épreuve sont comptés : l'horloge n'en joue pas de plus
+            long reste = jour - DateServie(cite.port).JourDeLAnnee; if (reste < SEMAINE) throw Faux("le monde est déjà au jour " + (jour - reste)); Saison depart = ville.Ambiance.Actuelle, avant = depart; float pire = 0;
+            void Suivre() { var s = ville.Ambiance.Actuelle; pire = Mathf.Max(pire, Mathf.Abs(s.couverture - avant.couverture), Mathf.Abs(s.feuillage - avant.feuillage), Mathf.Abs(s.ciel - avant.ciel), Mathf.Abs(s.verdure - avant.verdure)); avant = s; }
+            for (; reste > 0; reste -= SEMAINE)
+            {
+                var tick = AttentesDeCapture.PousserTick(cite.port, (int)Math.Min(SEMAINE, reste)); for (var a = AttentesDeCapture.Attendre(tick, "la semaine ne se joue pas"); a.MoveNext(); Suivre()) yield return null;
+                if (tick.Result.statut != 200) throw Faux("le monde n'avance pas : " + tick.Result.corps);
+            }
+            var date = DateServie(cite.port); if (date.JourDeLAnnee != jour) throw Faux("le monde est au jour " + date.JourDeLAnnee + " au lieu de " + jour);
+            for (var a = AttentesDeCapture.Jusqua(() => Mathf.Abs(saison.Jour - jour) < 0.05f, () => "le décor est au jour " + saison.Jour + ", le monde au jour " + jour); a.MoveNext(); Suivre()) yield return null;
+            Saison vue = ville.Ambiance.Actuelle, attendue = Saison.DuJour(jour);
+            if (Mathf.Abs(vue.couverture - attendue.couverture) + Mathf.Abs(vue.feuillage - attendue.feuillage) + Mathf.Abs(vue.verdure - attendue.verdure) + Mathf.Abs(vue.moisson - attendue.moisson) > 0.02f) throw Faux("le décor du jour " + jour + " n'est pas le sien");
+            if (Mathf.Abs(vue.verdeur - depart.verdeur) + Mathf.Abs(vue.moisson - depart.moisson) + Mathf.Abs(vue.verdure - depart.verdure) < 0.3f) throw Faux("rien n'a changé dans le décor depuis l'étape d'avant");
+            var champ = ville.Objets.Where(b => b.passager).ToArray(); int meules = champ.Count(b => b.objet.activeSelf);
+            if (champ.Length < 10 || vue.meules <= 0 && meules > 0 || vue.meules >= 1 && meules < champ.Length || vue.meules > 0.1f && meules == 0) throw Faux(meules + " meules dehors sur " + champ.Length + " au jour " + jour);
+            if (pire > PAS_VISIBLE) throw Faux("le décor saute de " + pire.ToString("0.00") + " d'une image à l'autre");
+            ville.vue.GetComponent<CameraDeLaCite>().Aller(ou, lacet, hauteur, loin, true);
+            var m = Montrer(ville); while (m.MoveNext()) yield return null;
+            Debug.Log("CAPTURE chambery : jour " + jour + " servi et montré ; neige " + vue.couverture.ToString("0.00") + ", feuilles " + vue.feuillage.ToString("0.00") + ", moisson " + vue.moisson.ToString("0.00") + ", " + meules + " meules dehors ; plus grand pas d'une image à l'autre " + pire.ToString("0.000"));
             yield return ville.vue;
         }
 

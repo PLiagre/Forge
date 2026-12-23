@@ -257,6 +257,7 @@ PEINDRE = {
     "miche": lambda g: enseigne((84, 92, 58), _miche, g), "cle": lambda g: enseigne((52, 60, 78), _cle, g), "mouton": lambda g: enseigne((94, 112, 72), _mouton, g),
     "ciseaux": lambda g: enseigne((112, 34, 32), _ciseaux, g), "chandelle": lambda g: enseigne((48, 56, 74), _chandelle, g), "marteau": lambda g: enseigne((168, 142, 92), _marteau, g),
     "pot": lambda g: enseigne((60, 78, 92), _pot, g),
+    "glace": lambda g: degrade(((0, (226, 232, 236)), (0.5, (206, 217, 225)), (1, (232, 237, 240))), g, 0.12),
 }
 
 
@@ -270,7 +271,7 @@ def generer(taille: int):
         x, y = k % 8 * c, taille - (k // 8 + 1) * c
         couleur[y:y + c, x:x + c] = np.asarray(image.resize((c, c), Image.LANCZOS), np.float32) / 255
         hauteur[y:y + c, x:x + c] = np.asarray(Image.fromarray((np.clip(h, 0, 1) * 255).astype(np.uint8)).resize((c, c), Image.LANCZOS), np.float32) / 255
-        rugosite[y:y + c, x:x + c] = 0.45 if nom in ("pomme", "poisson", "oignon") else 0.6 if nom in ("terre_cuite", "navet", "chou") else 0.9
+        rugosite[y:y + c, x:x + c] = 0.12 if nom == "glace" else 0.45 if nom in ("pomme", "poisson", "oignon") else 0.6 if nom in ("terre_cuite", "navet", "chou") else 0.9
     dx, dy = np.zeros_like(hauteur), np.zeros_like(hauteur)
     dx[:, 1:-1], dy[1:-1] = (hauteur[:, 2:] - hauteur[:, :-2]) * 3.5, (hauteur[2:] - hauteur[:-2]) * 3.5
     # Rien ne passe d'une case à l'autre.

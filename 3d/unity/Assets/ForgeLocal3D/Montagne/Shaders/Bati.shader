@@ -54,6 +54,9 @@ Shader "Forge/Montagne/Bati"
         {
             float3 p = TransformObjectToWorld(e.position); n = TransformObjectToWorldNormal(e.normale.xyz);
             half souple = e.etat.w; if (souple < 0.004 || abs(e.etat.x * 255 - _RangDesCouleurs) > 0.5) return p;
+            // Un glaçon, à son usure entière : ce nombre dit alors à quelle distance de l'égout il pend. Il s'allonge avec la neige et
+            // rentre avec elle, chacun à son heure.
+            if (e.etat.z > 0.99) { p.y += souple * (1 - saturate(_MontNeige.x * 1.9 - 0.35 - 0.45 * frac(p.x * 1.73 + p.z * 2.31))); return p; }
             half sens = dot(n, half3(0.83, 0.17, 0.53)) < 0 ? -1 : 1; half3 d = n * sens;
             float t = _MontVent.w, force = _MontVent.z * 1.4 * souple, rafale = 0.6 + 0.4 * sin(t * 0.9 + dot(p.xz, float2(0.11, 0.07)));
             static const float3 K1 = float3(1.9, 0.9, 1.5), K2 = float3(3.4, 1.7, 2.6);

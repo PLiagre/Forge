@@ -20,9 +20,9 @@ namespace ForgeLocal3D.Captures
             : !p.Monde.Presente ? "monde absent : " + p.Monde.Absence : p.Monde.Donnees.MaisonDuJoueur != null ? "maison déjà « " + p.Monde.Donnees.MaisonDuJoueur + " »"
             : p.Jouables == null || !p.Jouables.Presente ? "jouables absents : " + (p.Jouables == null ? "non lus" : p.Jouables.Absence)
             : p.Jouables.Donnees.Fiches.Count == 0 ? "liste vide" : p.PeutChoisir ? "prête" : "choix impossible";        internal static Task<Lecture<MondeAvecMaisonLu>> LireMonde(int port) => Task.Run(() => { using (var c = new ClientMonde(port, TimeSpan.FromSeconds(ATTENTE_S))) return c.LireAvecMaison(); });
-        internal static Task<(int statut, string corps)> PousserTick(int port) => Task.Run(() => {
+        internal static Task<(int statut, string corps)> PousserTick(int port, int jours = 1) => Task.Run(() => {
             using (var http = new HttpClient { Timeout = TimeSpan.FromSeconds(ATTENTE_S) }) using (var contenu = new ByteArrayContent(new byte[0]))
-            using (var reponse = http.PostAsync("http://127.0.0.1:" + port + "/tick?n=1", contenu).GetAwaiter().GetResult())
+            using (var reponse = http.PostAsync("http://127.0.0.1:" + port + "/tick?n=" + jours, contenu).GetAwaiter().GetResult())
                 return ((int)reponse.StatusCode, reponse.Content.ReadAsStringAsync().GetAwaiter().GetResult()); });
         internal static IEnumerator Jusqua(Func<bool> fini, Func<string> sinon)
         { double fin = Time.realtimeSinceStartupAsDouble + ATTENTE_S; while (!fini()) { if (Time.realtimeSinceStartupAsDouble > fin) throw new InvalidOperationException(sinon() + " en " + ATTENTE_S + " s"); yield return null; } }

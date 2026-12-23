@@ -9,8 +9,10 @@ namespace Forge.Montagne
     // et les valeurs de saison que lisent tous les shaders. `Appliquer` pose un état entier ; rien ici ne décide de la date.
     public sealed class Ambiance : MonoBehaviour
     {
-        static readonly int NEIGE = Shader.PropertyToID("_MontNeige"), SAISON = Shader.PropertyToID("_MontSaison"), VENT = Shader.PropertyToID("_MontVent"), BRUIT = Shader.PropertyToID("_MontBruit"), ARBRES = Shader.PropertyToID("_MontArbres"), IMAGE = Shader.PropertyToID("_MontImage");
+        static readonly int NEIGE = Shader.PropertyToID("_MontNeige"), SAISON = Shader.PropertyToID("_MontSaison"), VENT = Shader.PropertyToID("_MontVent"), BRUIT = Shader.PropertyToID("_MontBruit"), ARBRES = Shader.PropertyToID("_MontArbres"), IMAGE = Shader.PropertyToID("_MontImage"), CHAMPS = Shader.PropertyToID("_MontChamps"), TERRES = Shader.PropertyToID("_MontTerres"), NAPPE = Shader.PropertyToID("_BrumeNappe");
         static readonly int BRUME = Shader.PropertyToID("_BrumeCouleur"), HALO = Shader.PropertyToID("_BrumeSoleil"), FORME = Shader.PropertyToID("_BrumeForme"), VERS = Shader.PropertyToID("_BrumeDirection");
+
+        const float NAPPE_PLEINE = 0.011f, HAUTEUR_DE_LA_NAPPE = 5.5f; // la brume du matin : densité par mètre au plus bas, mètres où elle tombe au tiers
 
         public Light Soleil { get; private set; }
         public Saison Actuelle { get; private set; }
@@ -19,7 +21,7 @@ namespace Forge.Montagne
         ReglagesDeMontagne.CielPhotographie hiver, automne;
         const int COTE_DU_REFLET = 32;
         Material ciel; Texture2D bruit; Cubemap reflet; Volume volume; VolumeProfile profil;
-        ColorAdjustments couleurs; WhiteBalance blanc; float habitude;
+        ColorAdjustments couleurs; WhiteBalance blanc; float habitude, dernierReflet; Saison refletee;
 
         public void Preparer(ReglagesDeMontagne reglages)
         {
@@ -46,6 +48,7 @@ namespace Forge.Montagne
             Shader.SetGlobalVector(NEIGE, new Vector4(s.couverture, s.epaisseur, s.fonte, s.givre));
             Shader.SetGlobalVector(SAISON, new Vector4(s.humidite, s.feuilles, s.verdeur, s.fenetres));
             Shader.SetGlobalVector(ARBRES, new Vector4(s.feuillage, s.verdure, s.givre, s.branches));
+            Shader.SetGlobalVector(CHAMPS, new Vector4(s.epis, s.blondeur, s.moisson, s.labours)); Shader.SetGlobalVector(TERRES, new Vector4(s.fleurs, 0, 0, 0));
             Souffler();
 
             // Le soleil vient d'où l'image du ciel est claire : on tourne le ciel, pas la lumière.
@@ -57,12 +60,14 @@ namespace Forge.Montagne
             RenderSettings.skybox = ciel; RenderSettings.sun = Soleil; RenderSettings.fog = false;
             RenderSettings.ambientMode = AmbientMode.Custom; RenderSettings.ambientIntensity = 1;
             RenderSettings.ambientProbe = LumiereDuCiel(s, out Vector3 renvoi);
-            Refleter(s, renvoi);
+            // Une saison qui glisse change à chaque image ; son reflet, coûteux, la suit trois fois par seconde. Une saison qui saute l'a
+            // tout de suite.
+            if (reflet == null || Time.unscaledTime - dernierReflet > 0.3f || Mathf.Abs(s.ciel - refletee.ciel) + Mathf.Abs(s.couverture - refletee.couverture) + Mathf.Abs(s.elevation - refletee.elevation) / 20 > 0.06f) { Refleter(s, renvoi); refletee = s; dernierReflet = Time.unscaledTime; }
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom; RenderSettings.customReflectionTexture = reflet; RenderSettings.reflectionIntensity = 1;
 
             Vector3 soleil = -(vers * Vector3.forward);
             Shader.SetGlobalVector(BRUME, s.brume); Shader.SetGlobalVector(HALO, new Vector4(s.halo.r, s.halo.g, s.halo.b, s.etroitesse));
-            Shader.SetGlobalVector(FORME, new Vector4(s.densite, s.chute, AltitudeDuSol, s.fond)); Shader.SetGlobalVector(VERS, new Vector4(soleil.x, soleil.y, soleil.z, s.opacite));
+            Shader.SetGlobalVector(FORME, new Vector4(s.densite, s.chute, AltitudeDuSol, s.fond)); Shader.SetGlobalVector(NAPPE, new Vector4(s.nappe * NAPPE_PLEINE, HAUTEUR_DE_LA_NAPPE, AltitudeDuSol + 1, 0)); Shader.SetGlobalVector(VERS, new Vector4(soleil.x, soleil.y, soleil.z, s.opacite));
 
             couleurs.postExposure.Override(s.exposition + habitude); couleurs.contrast.Override(s.contraste); couleurs.saturation.Override(s.saturation);
             blanc.temperature.Override(s.chaleur);

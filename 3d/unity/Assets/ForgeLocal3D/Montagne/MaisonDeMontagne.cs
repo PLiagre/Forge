@@ -178,6 +178,7 @@ namespace Forge.Montagne
             Cloisonner(c, pignon, y, yt, zt);
             Abords(c, n, y, zf);
             Adosser(c, n, y, zf);
+            Glacer(c, yt, zt);
 
             m.teintes = Teinter(kit.Matieres, f.niveau, ref r);
             m.hasard = (byte)r.NextInt(0, 256);
@@ -306,6 +307,20 @@ namespace Forge.Montagne
                 c.Poser(f.niveau == 1 || r.NextFloat() < 0.35f ? "cheminee_enduit" : "cheminee_pierre", ou, f.pignonSurRue ? math.PI / 2 : 0, new float3(f.niveau == 1 ? 0.8f : 1, 1, f.niveau == 1 ? 0.85f : 1));
                 c.m.conduits.Add(ou + new float3(0, 0.3f, 0));
             }
+        }
+
+        // Les glaçons d'une travée d'égout sur deux ou trois ; le shader les rentre hors de l'hiver. Un égout contre un voisin n'en a pas.
+        static void Glacer(Chantier c, float yt, float zt)
+        {
+            var r = new Random(math.max(1u, c.f.graine * 2246822519u)); bool pignon = c.f.pignonSurRue; int travees = pignon ? c.nz : c.nx;
+            float portee = pignon ? c.W : c.D - zt, debord = 0.94f * DEBORD * portee / ((pignon ? c.nx : c.nz) * T), y = yt - 0.235f, s = (pignon ? c.D - zt : c.W) / (travees * T);
+            for (int cote = 0; cote < 2; cote++)
+                for (int q = 0; q < travees; q++)
+                {
+                    int k = r.NextInt(0, 3); if (r.NextFloat() > 0.62f || pignon && (cote == 0 ? c.f.voisinGauche : c.f.voisinDroit) > 0) continue;
+                    if (pignon) c.Poser("glacons_" + k, new float3(cote == 0 ? -debord : c.W + debord, y, zt + (q + 1) * T * s), math.PI / 2, new float3(s, 1, 1));
+                    else c.Poser("glacons_" + k, new float3(q * T * s, y, cote == 0 ? zt - debord : c.D + debord), 0, new float3(s, 1, 1));
+                }
         }
 
         // Une maison est creuse, et le soleil bas passerait d'une fente à l'autre : deux cloisons en croix l'arrêtent, du sol au

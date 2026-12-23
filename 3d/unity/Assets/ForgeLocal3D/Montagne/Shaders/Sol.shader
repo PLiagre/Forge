@@ -116,6 +116,8 @@ Shader "Forge/Montagne/Sol"
 
                 half4 large = Bruit(p, 17), moyen = Bruit(p, 4.3);
                 half humide = _MontSaison.x;
+                // Un blé debout cache le chaume et la terre d'où il sort.
+                half debout = Debout(s.cultive, s.laniere, p), couvert = saturate((debout - 0.04) * 3.4); s.chaume *= 1 - couvert; s.labour *= 1 - couvert * 0.85; s.semis *= 1 - couvert;
                 // L'herbe du sol naturel, rase et sèche au bord des chemins ; un second tirage plus large casse sa répétition.
                 Couche c = Lire(PRE, p, dx, dy), autre = Lire(PRE, p.yx * 0.31 + 0.37, dx.yx * 0.31, dy.yx * 0.31);
                 // Un pré n'est jamais d'un seul vert : des creux humides, des buttes sèches, des refus que les bêtes laissent.
@@ -133,8 +135,26 @@ Shader "Forge/Montagne/Sol"
                 Meler(c, terre, saturate(smoothstep(0.08, 0.42, s.passage) + s.labour + (1 - s.exposition) * 0.75 + (moyen.r - 0.72) * 0.9));
                 [branch] if (s.labour > 0.01) { Couche sillons = Lire(LABOUR, p, dx, dy); sillons.couleur.rgb = lerp(sillons.couleur.rgb, dot(sillons.couleur.rgb, 0.333) * half3(1.12, 0.98, 0.84), 0.6) * lerp(0.62, 1.05, s.rang) * lerp(0.85, 1.12, large.r); Meler(c, sillons, saturate(s.labour * 1.15)); }
                 // Le chaume : des rangs de paille coupée. Le semis : des pousses courtes, vertes en automne comme sous la neige mince.
-                [branch] if (s.chaume > 0.01) { Couche paille = Lire(HERBE_SECHE, p, dx, dy); paille.couleur.rgb *= lerp(half3(0.62, 0.5, 0.3), half3(1.3, 1.08, 0.66), s.rang) * lerp(0.85, 1.12, large.g); Meler(c, paille, saturate(s.chaume * 1.1)); }
+                [branch] if (s.chaume > 0.01)
+                {
+                    Couche paille = Lire(HERBE_SECHE, p, dx, dy); paille.couleur.rgb *= lerp(half3(0.62, 0.5, 0.3), half3(1.3, 1.08, 0.66), s.rang) * lerp(0.85, 1.12, large.g);
+                    paille.couleur.rgb = VieillirLaPaille(paille.couleur.rgb);
+                    Meler(c, paille, saturate(s.chaume * 1.1));
+                }
                 [branch] if (s.semis > 0.01) c.couleur.rgb = lerp(c.couleur.rgb, half3(0.075, 0.115, 0.028) * lerp(0.8, 1.35, moyen.r), s.semis * smoothstep(0.35, 0.8, s.rang + (moyen.g - 0.5) * 0.5) * 0.8);
+                [branch] if (couvert > 0.004)
+                {
+                    // De loin on voit les épis ; à ses pieds, l'ombre d'entre les tiges.
+                    half3 bles = TeinteDesBles(s.laniere, saturate(moyen.r * 0.4 + menu.g * 0.5 + s.rang * 0.25 - 0.12)) * lerp(0.34, 1, smoothstep(4, 26, loin));
+                    c.couleur.rgb = lerp(c.couleur.rgb, bles, couvert * 0.96); c.relief = lerp(c.relief, half4(0.5, 0.5, 1, 0.9), couvert);
+                }
+                // Les prés de mai : pissenlits et marguerites, par taches ; de loin, à peine une ombre de jaune.
+                [branch] if (_MontTerres.x > 0.01)
+                {
+                    half pre = saturate(1 - s.passage * 4 - s.labour * 3 - s.chaume - s.semis - s.cultive - s.sousBois - s.pave) * _MontTerres.x * smoothstep(0.42, 0.62, vaste.b * 0.5 + large.g * 0.5);
+                    half semee = smoothstep(0.80, 0.88, Bruit(p, 0.83).a) * saturate(1.7 - loin / 26);
+                    c.couleur.rgb = lerp(lerp(c.couleur.rgb, moyen.b > 0.52 ? half3(0.62, 0.45, 0.03) : half3(0.62, 0.62, 0.56), semee * pre), half3(0.34, 0.30, 0.03), 0.10 * saturate(loin / 30 - 0.3) * pre);
+                }
                 [branch] if (s.sousBois > 0.02) { Couche bois = Lire(SOUS_BOIS, p, dx, dy); Meler(c, bois, s.sousBois * 0.9); }
                 half feuilles = _MontSaison.y * saturate((large.r - 0.5) * 2.6 + (moyen.g - 0.5) * 1.6 + s.sousBois * 0.5) * (1 - s.passage * 0.75) * (1 - saturate(s.labour + s.chaume + s.semis));
                 [branch] if (feuilles > 0.02) Meler(c, Lire(FEUILLES, p, dx, dy), feuilles);

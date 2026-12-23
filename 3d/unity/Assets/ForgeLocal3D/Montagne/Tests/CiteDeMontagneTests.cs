@@ -72,6 +72,23 @@ namespace Forge.Montagne.Tests
             Assert.AreEqual(s.NiveauDeLaForteresse, Sol(-250, -150), 0.3f); foreach (var t in s.Terrasses) Assert.AreEqual(t.Niveau, Sol(t.Contour.Average(c => c.x), t.Contour.Average(c => c.y)), 0.2f);
         }
 
+        // Un champ est fait de lanières, chacune avec son tirage : c'est lui qui dit où poussent les blés et dans quel ordre on les fauche. Le
+        // potager d'une cour, travaillé lui aussi, n'en a pas.
+        [Test]
+        public void Les_bles_poussent_dans_les_champs_et_jamais_dans_un_potager()
+        {
+            Sol(0, 0); var s = Site(); const int n = ReliefDuSite.COTE; float t = relief.largeur / n; int bles = 0, potagers = 0; var lanieres = new HashSet<int>();
+            bool Dedans(Vector2[] c, Vector2 p) { bool d = false; for (int i = 0, j = c.Length - 1; i < c.Length; j = i++) if (c[i].y > p.y != c[j].y > p.y && p.x < (c[j].x - c[i].x) * (p.y - c[i].y) / (c[j].y - c[i].y) + c[i].x) d = !d; return d; }
+            for (int o = 0; o < relief.masques.Length; o++)
+            {
+                float4 m = relief.masques[o]; var c = relief.cultures[o]; if (Mathf.Max(c.r / 255f, c.g / 255f, m.w) < 0.3f || m.x > 0.05f) continue;
+                var p = new Vector2(relief.coin.x + (o % n + 0.5f) * t, relief.coin.y + (o / n + 0.5f) * t); bool champ = s.Champs.Any(q => Dedans(q.Contour, p));
+                Assert.AreEqual(champ, m.z > 1, champ ? "une lanière sans blé, en " + p : "du blé dans un potager, en " + p);
+                if (champ) { bles++; lanieres.Add(Mathf.RoundToInt(m.z * 500)); } else potagers++;
+            }
+            Assert.Greater(bles, 100000, "presque pas de champs"); Assert.Greater(potagers, 200, "aucun potager jugé"); Assert.Greater(lanieres.Count, 60, "des lanières toutes pareilles");
+        }
+
         // Rien ne flotte, rien ne s'enfonce : le socle descend sous le terrain à ses quatre coins, et la porte reste dehors.
         [Test]
         public void Chaque_maison_de_la_cite_tient_au_sol()
