@@ -20,14 +20,16 @@ namespace ForgeLocal3D.Captures
     //   4-pierre       encore : la maison de pierre et d'ardoise ;
     //   5-chantier     un clic sur le château, « Agrandir » : ses murs montent dans leurs échafaudages ;
     //   6-chateau      l'enceinte du château est fermée ;
-    //   7-sauts        le décor n'a rien vu pendant quatre mois : il rejoint d'un coup une maison bâtie puis remise en chantier, et un
-    //                  château qui a gagné une étape.
+    // Puis le monde avance sans que la ville le relise, et elle le rejoint d'un coup :
+    //   7-saut-chateau   le château a gagné une étape, et rien d'autre n'a changé ;
+    //   8-saut-maison    une maison qui montait à l'écran s'est achevée, puis s'est remise en chantier ;
+    //   9-saut-vieille   une maison debout a cédé la place à la charpente de la suivante.
     // Chaque scénario compare ce qu'il photographie à une lecture neuve de `/cite`, et échoue sinon.
     static class ScenarioBatirChambery
     {
         const string SAVOIE = "grande-12"; const long CHAMBERY = 10433;
         const int AVANT_DE_BATIR = 40; // les jours qu'il faut au grenier pour se garnir
-        static int lot = -1;
+        static int lot = -1, autre = -1;
         static InvalidOperationException Faux(string raison) => new InvalidOperationException("chambery-batir : " + raison);
 
         [ScenarioDeCapture("chambery-batir", "1-parcelle", Largeur = 1920, Hauteur = 1080)]
@@ -115,22 +117,67 @@ namespace ForgeLocal3D.Captures
             var m = ScenarioChambery.Montrer(ville); while (m.MoveNext()) yield return null; yield return ville.vue;
         }
 
-        // Le monde avance sans que la ville le relise : un chantier ouvert et fini, un autre qui le suit au même endroit, une étape gagnée
-        // sans qu'on ait vu son chantier. Tout doit se retrouver à sa place, et rien ne rester de ce qui est fini.
-        [ScenarioDeCapture("chambery-batir", "7-sauts", Largeur = 1920, Hauteur = 1080)]
-        static IEnumerator Sauts(Camera camera)
+        // Le château gagne une étape entre deux lectures. Rien d'autre ne change : c'est l'étape seule qui doit le faire se dresser.
+        [ScenarioDeCapture("chambery-batir", "7-saut-chateau", Largeur = 1920, Hauteur = 1080)]
+        static IEnumerator SautDuChateau(Camera camera)
         {
-            var cite = ScenarioChambery.Cite(); var ville = cite.GetComponent<VilleDeMontagne>(); Revenir(ville); cite.GetComponent<PosteDeLaCite>().Travaux.Viser(null); int autre = cite.Site.Lots.First(l => cite.Libre(l) && l.Quartier == "bourg" && l.Rang != lot).Rang; SaisonDeLaCite.Suspendues = true;
-            IEnumerator Ordonner(string geste, int jours) { GestesDeCapture.Deposer(cite.port, geste); for (int j = 0; j < jours; j += 10) { var tick = Jouer(cite.port, Math.Min(10, jours - j)); while (tick.MoveNext()) yield return null; } }
-            var o = Ordonner(ClientCite.Batir(SAVOIE, CHAMBERY, autre, "logis"), 30); while (o.MoveNext()) yield return null; o = Ordonner(ClientCite.Agrandir(SAVOIE, CHAMBERY, ClientCite.FORTERESSE), 90); while (o.MoveNext()) yield return null; o = Ordonner(ClientCite.Ameliorer(SAVOIE, CHAMBERY, autre), 7); while (o.MoveNext()) yield return null;
-            if (cite.MaisonSur(autre) != null || cite.EtapeDeLaForteresse != 2) throw Faux("le décor a relu le monde pendant qu'il était suspendu"); var servie = Lue(cite); if (servie.Forteresse != 3 || servie.Chantiers.Count != 1 || servie.Chantiers[0].Lot != autre || !(servie.Chantiers[0].Etapes[1].Part > 0)) throw Faux("le monde n'a pas sauté comme prévu : château " + servie.Forteresse + ", " + servie.Chantiers.Count + " chantiers");
-            SaisonDeLaCite.Suspendues = false; o = Suivre(cite); while (o.MoveNext()) yield return null;
-            if (cite.EtapeDeLaForteresse != 3 || Compter(ville, "Château tour_ronde") != 6 || Compter(ville, "échafaudage", true) != 1) throw Faux("le château n'a pas rejoint sa troisième étape : " + cite.EtapeDeLaForteresse + ", " + Compter(ville, "Château tour_ronde") + " tours rondes"); if (cite.MaisonSur(autre) != null || cite.Maisons.ContainsKey(autre) || Compter(ville, "Chantier " + autre + " ") < 4) throw Faux("la maison remise en chantier est encore debout, ou son chantier manque");
-            o = Suite(cite, 20); while (o.MoveNext()) yield return null; if (cite.MaisonSur(autre)?.Niveau != 2 || Compter(ville, "Chantier ") > 0 || !cite.Maisons.ContainsKey(autre)) throw Faux("il reste un chantier, ou la maison améliorée manque");
-            ville.vue.GetComponent<CameraDeLaCite>().Aller(new Vector3(-244, 0, -150), 236, 33, 165, true); Debug.Log("CAPTURE chambery-batir : après un saut, château à l'étape 3 et maison " + autre + " de niveau 2, au jour " + cite.Etat.Tick);
+            var cite = ScenarioChambery.Cite(); var ville = cite.GetComponent<VilleDeMontagne>(); Revenir(ville); cite.GetComponent<PosteDeLaCite>().Travaux.Viser(null);
+            var o = Suivre(cite); while (o.MoveNext()) yield return null; var avant = cite.Etat; if (avant.Forteresse != 2 || cite.EtapeDeLaForteresse != 2 || avant.Chantiers.Count > 0) throw Faux("le château n'attend pas sa troisième étape : " + avant.Forteresse + ", " + avant.Chantiers.Count + " chantiers");
+            o = Sauter(cite, 10, c => c.Forteresse == 3, "le château n'arrive pas à sa troisième étape", ClientCite.Agrandir(SAVOIE, CHAMBERY, ClientCite.FORTERESSE)); while (o.MoveNext()) yield return null;
+            var servie = Lue(cite); if (HorsDuChateau(servie) != HorsDuChateau(avant)) throw Faux("autre chose que le château a changé : " + HorsDuChateau(avant) + " puis " + HorsDuChateau(servie)); if (cite.EtapeDeLaForteresse != 2) throw Faux("le décor a relu le monde pendant qu'il était suspendu");
+            o = Reprendre(cite); while (o.MoveNext()) yield return null;
+            if (cite.EtapeDeLaForteresse != 3 || Compter(ville, "Château tour_ronde") != 6 || Compter(ville, "échafaudage", true) > 0) throw Faux("le château n'a pas rejoint sa troisième étape : " + cite.EtapeDeLaForteresse + ", " + Compter(ville, "Château tour_ronde") + " tours rondes");
+            ville.vue.GetComponent<CameraDeLaCite>().Aller(new Vector3(-244, 0, -150), 236, 33, 165, true); Debug.Log("CAPTURE chambery-batir : après un saut du jour " + avant.Tick + " au jour " + cite.Etat.Tick + ", château à l'étape 3");
             var m = ScenarioChambery.Montrer(ville); while (m.MoveNext()) yield return null; yield return ville.vue;
         }
-        static IEnumerator Suite(CiteDeMontagne cite, int fois) { for (int j = 0; j < fois && cite.Chantiers.Any(); j++) { var jours = Jouer(cite.port, 4); while (jours.MoveNext()) yield return null; var s = Suivre(cite); while (s.MoveNext()) yield return null; } }
+        static string HorsDuChateau(CiteLue c) => "enceinte " + c.Enceinte + ", maisons " + string.Join(" ", c.Maisons.Select(m => m.Lot + ":" + m.Usage + ":" + m.Niveau + ":" + m.Etages)) + ", " + c.Chantiers.Count + " chantiers, " + c.Promis.Count + " promis";
+
+        // Une maison monte à l'écran. Entre deux lectures, elle s'achève, puis la suivante la remplace jusqu'à ses premiers bois : le
+        // chantier vu ferme, le nouveau est seul à sa place.
+        [ScenarioDeCapture("chambery-batir", "8-saut-maison", Largeur = 1920, Hauteur = 1080)]
+        static IEnumerator SautDUneMaison(Camera camera)
+        {
+            var cite = ScenarioChambery.Cite(); var ville = cite.GetComponent<VilleDeMontagne>(); Revenir(ville); var l = cite.Site.Lots.Where(x => cite.Libre(x) && x.Quartier == "bourg" && x.Rang != lot && x.Usage != "etable").OrderByDescending(x => x.Largeur * x.Fond).First(); autre = l.Rang; Viser(cite, ville, l);
+            GestesDeCapture.Deposer(cite.port, ClientCite.Batir(SAVOIE, CHAMBERY, autre, "logis")); IEnumerator o;
+            for (int j = 0; j < 40 && !(cite.Chantiers.FirstOrDefault()?.Etapes[1].Monte > 0.5); j++) { o = Jouer(cite.port, 1); while (o.MoveNext()) yield return null; o = Suivre(cite); while (o.MoveNext()) yield return null; }
+            var vu = cite.Chantiers.Single(); if (vu.Lot != autre || vu.Vers != 1 || !Seul(ville, autre)) throw Faux("le premier chantier ne se voit pas : " + Montants(ville, autre)); long depuis = cite.Etat.Tick;
+            o = Sauter(cite, 1, c => c.Chantiers.Count == 0 && c.Maisons.Any(x => x.Lot == autre && x.Niveau == 1), "la maison " + autre + " ne s'achève pas"); while (o.MoveNext()) yield return null;
+            o = Sauter(cite, 1, c => c.Chantiers.Count == 1 && c.Chantiers[0].Etapes[1].Part > 0, "la maison " + autre + " ne se remet pas en chantier", ClientCite.Ameliorer(SAVOIE, CHAMBERY, autre)); while (o.MoveNext()) yield return null;
+            var suivant = Lue(cite).Chantiers[0]; if (suivant.Lot != autre || suivant.Vers != 2 || suivant.Identifiant == vu.Identifiant) throw Faux("le monde n'a pas ouvert un second chantier sur la maison " + autre); if (cite.Etat.Tick != depuis || cite.Chantiers.Single().Identifiant != vu.Identifiant) throw Faux("le décor a relu le monde pendant qu'il était suspendu");
+            o = Reprendre(cite); while (o.MoveNext()) yield return null;
+            if (cite.Chantiers.Single().Identifiant != suivant.Identifiant || !Seul(ville, autre)) throw Faux("le chantier fini reste sous le suivant : " + Montants(ville, autre)); if (cite.MaisonSur(autre) != null || cite.Maisons.ContainsKey(autre)) throw Faux("une maison se tient dans le chantier");
+            Debug.Log("CAPTURE chambery-batir : après un saut du jour " + depuis + " au jour " + cite.Etat.Tick + ", maison " + autre + " bâtie puis remise en chantier ; " + Montants(ville, autre));
+            var m = ScenarioChambery.Montrer(ville); while (m.MoveNext()) yield return null; yield return ville.vue;
+        }
+
+        // La maison est debout à l'écran. Entre deux lectures, la charpente de la suivante commence : la vieille n'est plus là.
+        [ScenarioDeCapture("chambery-batir", "9-saut-vieille", Largeur = 1920, Hauteur = 1080)]
+        static IEnumerator SautDeLaVieille(Camera camera)
+        {
+            var cite = ScenarioChambery.Cite(); var ville = cite.GetComponent<VilleDeMontagne>(); Revenir(ville); if (autre < 0) throw Faux("aucune seconde maison n'a été ordonnée");
+            IEnumerator o; for (int j = 0; j < 20 && cite.Chantiers.Any(); j++) { o = Jouer(cite.port, 4); while (o.MoveNext()) yield return null; o = Suivre(cite); while (o.MoveNext()) yield return null; }
+            if (cite.Chantiers.Any() || cite.MaisonSur(autre)?.Niveau != 2 || !cite.Maisons.TryGetValue(autre, out var vieille) || !vieille.objet.activeInHierarchy || Compter(ville, "Maison " + autre, exact: true) != 1) throw Faux("la maison améliorée ne se tient pas : " + Compter(ville, "Maison " + autre, exact: true) + " debout"); long depuis = cite.Etat.Tick;
+            o = Sauter(cite, 1, c => c.Chantiers.Count == 1 && c.Chantiers[0].Etapes[1].Part > 0, "la charpente de la maison " + autre + " ne commence pas", ClientCite.Ameliorer(SAVOIE, CHAMBERY, autre)); while (o.MoveNext()) yield return null;
+            if (cite.Etat.Tick != depuis || !cite.Maisons.ContainsKey(autre)) throw Faux("le décor a relu le monde pendant qu'il était suspendu");
+            o = Reprendre(cite); while (o.MoveNext()) yield return null;
+            if (cite.Maisons.ContainsKey(autre) || vieille.objet != null && vieille.objet.activeSelf || Compter(ville, "Maison " + autre, exact: true) > 0) throw Faux("la vieille maison " + autre + " reste debout dans le chantier"); if (cite.MaisonSur(autre) != null || !Seul(ville, autre)) throw Faux("le chantier de la maison " + autre + " n'a pas pris sa place : " + Montants(ville, autre));
+            Debug.Log("CAPTURE chambery-batir : après un saut du jour " + depuis + " au jour " + cite.Etat.Tick + ", la vieille maison " + autre + " est à terre ; " + Montants(ville, autre));
+            var m = ScenarioChambery.Montrer(ville); while (m.MoveNext()) yield return null; yield return ville.vue;
+        }
+
+        // Ce qui monte sur un lot, pièce par pièce. Un chantier seul à sa place n'a qu'une ossature, et aucune pièce en double.
+        static string[] Pieces(VilleDeMontagne ville, int lot) => ville.Batiments.Where(b => b.objet != null && b.objet.activeSelf && b.objet.name.StartsWith("Chantier " + lot + " ", StringComparison.Ordinal)).Select(b => b.objet.name).OrderBy(n => n, StringComparer.Ordinal).ToArray();
+        static string Montants(VilleDeMontagne ville, int lot) => string.Join(", ", Pieces(ville, lot));
+        static bool Seul(VilleDeMontagne ville, int lot) { var p = Pieces(ville, lot); return p.Contains("Chantier " + lot + " ossature") && p.Distinct().Count() == p.Length; }
+
+        // La ville ne relit plus le monde : il reçoit les gestes, puis avance de `pas` jours à la fois jusqu'à ce qu'il soit comme voulu.
+        static IEnumerator Sauter(CiteDeMontagne cite, int pas, Func<CiteLue, bool> atteint, string sinon, params string[] gestes)
+        {
+            SaisonDeLaCite.Suspendues = true; foreach (string g in gestes) GestesDeCapture.Deposer(cite.port, g);
+            for (int j = 0; j < 60; j++) { var jours = Jouer(cite.port, pas); while (jours.MoveNext()) yield return null; if (atteint(Lue(cite))) yield break; }
+            throw Faux(sinon);
+        }
+        static IEnumerator Reprendre(CiteDeMontagne cite) { SaisonDeLaCite.Suspendues = false; return Suivre(cite); }
 
         // ---------- La souris, le monde ----------
 
@@ -175,7 +222,7 @@ namespace ForgeLocal3D.Captures
             long tick = Lue(cite).Tick; cite.Relire(); for (var a = AttentesDeCapture.Jusqua(() => { if (cite.Absence != null) throw Faux(cite.Absence); return cite.Etat.Tick >= tick && cite.Accordee; }, () => "le décor est au jour " + cite.Etat.Tick + ", le monde au jour " + tick); a.MoveNext();) yield return null;
         }
 
-        static int Compter(VilleDeMontagne ville, string mot, bool dedans = false) => ville.Batiments.Count(b => b.objet != null && b.objet.activeSelf && (dedans ? b.objet.name.Contains(mot) : b.objet.name.StartsWith(mot, StringComparison.Ordinal)));
+        static int Compter(VilleDeMontagne ville, string mot, bool dedans = false, bool exact = false) => ville.Batiments.Count(b => b.objet != null && b.objet.activeSelf && (exact ? b.objet.name == mot : dedans ? b.objet.name.Contains(mot) : b.objet.name.StartsWith(mot, StringComparison.Ordinal)));
         static Vector3 Sol(CiteDeMontagne cite, Vector2 p) => new Vector3(p.x, cite.Sol(p.x, p.y) + 0.1f, p.y);
 
         // La caméra devant le lot, un peu de côté, assez haut pour voir sa cour.

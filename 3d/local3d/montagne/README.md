@@ -93,7 +93,8 @@ pierre se monte autour d'un portique de bois : aucune ferme ne flotte en attenda
 ouvrage du château ou des murs monte plein, dans l'échafaudage qui l'entoure, avec sa grue.
 Les tas disent les kilos sur place ; le bois manque à la lisière d'où il vient.
 
-Le chemin du joueur se rejoue à la souris, contre le vrai service :
+Le chemin du joueur se rejoue à la souris, contre le vrai service. Trois sauts le finissent :
+le monde avance sans que la ville le relise, et elle doit le rejoindre d'un coup.
 
 ```powershell
 py -m atelier unity capture --scenario chambery-batir --sortie C:\temp\batir
