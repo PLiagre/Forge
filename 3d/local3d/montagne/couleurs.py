@@ -215,11 +215,16 @@ def _cle(d):
 
 
 def _mouton(d):
-    for x, y, r in ((0.36, 0.44, 0.13), (0.5, 0.40, 0.14), (0.62, 0.46, 0.13), (0.42, 0.55, 0.13), (0.56, 0.56, 0.13)):
-        d.ellipse([(x - r) * C, (y - r) * C, (x + r) * C, (y + r) * C], fill=BLANC)
-    d.ellipse([0.14 * C, 0.36 * C, 0.32 * C, 0.52 * C], fill=NOIR)
-    for x in (0.36, 0.44, 0.56, 0.64):
-        d.line(P((x, 0.62), (x, 0.84)), fill=NOIR, width=30)
+    """De profil, la tête à gauche : une toison ronde et large, deux paires de pattes fines bien écartées."""
+    for x in (0.38, 0.46, 0.68, 0.76):
+        d.line(P((x, 0.60), (x, 0.85)), fill=NOIR, width=22)
+    d.ellipse([0.32 * C, 0.34 * C, 0.82 * C, 0.68 * C], fill=BLANC)
+    for k in range(14):
+        a = k * math.tau / 14
+        x, y = 0.57 + 0.24 * math.cos(a), 0.51 + 0.155 * math.sin(a)
+        d.ellipse([(x - 0.062) * C, (y - 0.062) * C, (x + 0.062) * C, (y + 0.062) * C], fill=BLANC)
+    d.polygon(P((0.34, 0.27), (0.24, 0.27), (0.12, 0.44), (0.15, 0.51), (0.22, 0.51), (0.36, 0.43)), fill=NOIR)
+    d.polygon(P((0.30, 0.29), (0.42, 0.33), (0.40, 0.39), (0.30, 0.35)), fill=NOIR)
 
 
 def _ciseaux(d):

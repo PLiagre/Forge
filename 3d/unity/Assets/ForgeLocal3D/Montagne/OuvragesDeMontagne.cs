@@ -246,11 +246,17 @@ namespace Forge.Montagne
             return p.Finir(new float4(0, -2.4f, arches * ARCHE, 2.4f), 0, 1.1f);
         }
 
-        // Un mur de terrasse de `travees` ; `haut(k)` est la terrasse qu'il tient à la travée k.
-        public static MaisonComposee Soutenement(KitCharge kit, int travees, uint graine, Func<int, float> haut)
+        // Un mur de terrasse de `travees` ; `haut(k)` est la terrasse qu'il tient à la travée k. `debut`, `fin` : un autre mur le
+        // rejoint d'équerre à ce bout. `dallee` : un chemin dallé court derrière lui, là où la terre ne va pas jusqu'au mur.
+        public static MaisonComposee Soutenement(KitCharge kit, int travees, uint graine, Func<int, float> haut, bool debut = false, bool fin = false, bool dallee = false)
         {
             var p = new Composeur(kit, graine, 2);
-            for (int k = 0; k < travees; k++) p.Poser("soutenement_" + (k & 1), new float3(k * T, haut(k), 0));
+            for (int k = 0; k < travees; k++)
+            {
+                if (debut && k == 0) p.Poser("soutenement_coin", new float3(T, haut(k), 0), 0, new float3(-1, 1, 1));
+                else p.Poser(fin && k == travees - 1 ? "soutenement_coin" : "soutenement_" + (k & 1), new float3(k * T, haut(k), 0));
+                if (dallee) p.Poser("dalle_" + (k & 1), new float3(k * T, haut(k) - 0.06f, 0.3f), 0, new float3(1, 1, 1.5f));
+            }
             return p.Finir(new float4(0, -0.6f, travees * T, 0.4f), 0, 0.1f);
         }
 
@@ -270,7 +276,7 @@ namespace Forge.Montagne
         {
             var m = Seul(kit, "four", graine, new float4(-1.6f, -0.8f, 1.6f, 2.7f), 3.8f); m.conduits.Add(new float3(0, 3.9f, 1.2f)); return m;
         }
-        static MaisonComposee Seul(KitCharge kit, string piece, uint graine, float4 emprise, float haut)
+        public static MaisonComposee Seul(KitCharge kit, string piece, uint graine, float4 emprise, float haut)
         {
             var p = new Composeur(kit, graine, 1); p.Poser(piece, float3.zero); return p.Finir(emprise, haut * 0.6f, haut);
         }

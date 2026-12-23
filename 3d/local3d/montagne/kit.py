@@ -1075,7 +1075,18 @@ def roue(F, centre, r, n, graine, rayons=10):
 
 
 def charrette(F, n, graine):
-    """Une charrette à deux roues, brancards au sol, ridelles à claire-voie."""
+    """Une charrette à deux roues, dételée, ridelles à claire-voie."""
+    caisse_de_charrette(F, n, graine)
+    deteler(F)
+
+
+def deteler(F):
+    """Sans bête, la charrette bascule autour de son essieu jusqu'à ce que ses brancards touchent le sol."""
+    F.tourner(math.asin(0.2375), "x", (0, 0.1, 0.62))
+
+
+def caisse_de_charrette(F, n, graine):
+    """Les roues, la caisse et les brancards, à plat comme sur la route."""
     zb, l, demi = 0.82, 2.3, 0.62
     for k in range(5 if n < 2 else 1):
         larg = 2 * demi / (5 if n < 2 else 1)
@@ -1174,7 +1185,7 @@ for _c in COUVERTURES:
 for _m in ("pierre", "enduit"):
     _inscrire(f"cheminee_{_m}", "toits", 0, cheminee, matiere=_m)
 
-for _k in (1, 2, 3, 5):
+for _k in range(1, 6):
     _inscrire(f"perron_{_k}", "abords", 1, perron, marches=_k)
 for _nom, _f in (("auvent", auvent), ("puits", puits), ("tonneau", tonneau), ("banc", banc), ("enseigne", enseigne), ("lanterne", lanterne),
                  ("charrette", charrette)):

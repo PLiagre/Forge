@@ -21,6 +21,7 @@ namespace Forge.Montagne
         public float voisinGauche, voisinDroit;  // hauteur sous laquelle un mur mitoyen cache le nôtre ; 0, rien ne le cache
         public bool nuGauche, nuDroit;           // la voisine est à terre pour un temps : son mur mitoyen paraît, aveugle
         public bool dosVisible = true;
+        public int enseigne = -1;                // ce que pend une échoppe : 0 une planche nue, 1 à 10 un métier peint ; -1, d'après la graine
         public float4 sol;                       // le terrain aux coins (avant gauche, avant droit, fond gauche, fond droit), depuis le seuil
     }
 
@@ -424,22 +425,26 @@ namespace Forge.Montagne
             c.glisse = glisse;
         }
 
+        const int MARCHES = 5; // le plus haut perron du kit
+        public const int ENSEIGNES = 11; // une planche nue et dix métiers peints
         static void Abords(Chantier c, int n, float[] y, float[] zf)
         {
             ref Random r = ref c.r; var f = c.f; float3 porte = c.m.porte;
-            // Le perron rattrape le terrain devant la porte.
+            // Le perron rattrape le terrain devant la porte. Sa dernière marche sort de terre d'au moins cinq centimètres : plus basse,
+            // elle affleurerait et le sol la découperait.
             float creux = -math.lerp(f.sol.x, f.sol.y, math.saturate(porte.x / c.W));
-            int marches = (int)math.ceil((creux - 0.06f) / 0.17f);
-            if (marches > 0) c.Poser("perron_" + (marches <= 3 ? marches : 5), new float3(porte.x, 0, 0));
+            int marches = math.min(MARCHES, (int)math.floor((creux - 0.05f) / 0.17f));
+            if (marches > 0) c.Poser("perron_" + marches, new float3(porte.x, 0, 0));
             bool abrite = n > 1 && zf[1] < -0.01f;
             if (!abrite && f.niveau > 1 && r.NextFloat() < 0.5f) c.Poser("auvent", new float3(porte.x, 2.92f, zf[0] - 0.02f));
             c.m.enseigne = f.usage == UsageDeMaison.Echoppe && n > 1 ? new float3(math.clamp(porte.x + (porte.x < c.W / 2 ? 1.1f : -1.1f), 0.4f, c.W - 0.4f), y[1] + 0.75f, zf[1] - 0.05f) : new float3(float.NaN);
-            uint metier = f.graine * 2654435761u >> 16; // une échoppe sur quatre garde une planche nue ; les autres disent leur métier
-            if (f.usage == UsageDeMaison.Echoppe && n > 1) c.Poser(metier % 4 == 0 ? "enseigne" : "enseigne_" + metier / 4 % 10, c.m.enseigne);
+            int metier = f.enseigne >= 0 ? f.enseigne : (int)((f.graine * 2654435761u >> 16) % ENSEIGNES);
+            if (f.usage == UsageDeMaison.Echoppe && n > 1) c.Poser(metier == 0 ? "enseigne" : "enseigne_" + (metier - 1), c.m.enseigne);
             if (f.niveau > 1 && r.NextFloat() < 0.4f) c.Poser("lanterne", new float3(porte.x + (porte.x < c.W / 2 ? 0.86f : -0.86f), 2.35f, zf[0] - 0.05f));
         }
 
         static readonly Color32[] ENDUITS = { Rvb(214, 207, 193), Rvb(207, 196, 174), Rvb(199, 182, 152), Rvb(192, 170, 150), Rvb(179, 176, 168), Rvb(206, 189, 156), Rvb(186, 158, 130), Rvb(200, 196, 185) };
+        static readonly Color32[] TORCHIS = { Rvb(176, 148, 112), Rvb(196, 172, 134), Rvb(158, 128, 96), Rvb(188, 152, 118), Rvb(170, 152, 126) };
         static readonly Color32[] BOIS = { Rvb(78, 66, 57), Rvb(98, 88, 78), Rvb(86, 66, 55), Rvb(107, 93, 77), Rvb(66, 58, 52) };
         static readonly Color32[] TOILES = { Rvb(152, 130, 102), Rvb(116, 76, 64), Rvb(88, 93, 100), Rvb(166, 152, 124), Rvb(102, 104, 82) };
         static readonly Color32[] JUTES = { Rvb(158, 138, 108), Rvb(142, 126, 104), Rvb(170, 152, 124) };
@@ -455,7 +460,7 @@ namespace Forge.Montagne
                 switch (matieres.couches[i].id)
                 {
                     case "enduit": teintes[i] = enduit; break;
-                    case "torchis": teintes[i] = Varier(Rvb(176, 148, 112), ref r, 0.12f); break;
+                    case "torchis": teintes[i] = Varier(TORCHIS[(r.state >> 9) % (uint)TORCHIS.Length], ref r, 0.12f); break;
                     case "poutre": case "planches": case "rondins": teintes[i] = bois; break;
                     case "pierre_taille": teintes[i] = Varier(Rvb(176, 168, 152), ref r, 0.06f); break;
                     case "rempart": teintes[i] = Varier(Rvb(178, 187, 206), ref r, 0.05f); break; // le calcaire gris du pays

@@ -163,16 +163,16 @@ MonoBehaviour:
     - {fileID: -2428614292628194426, guid: 8e290cda39ea61b42b3aac0314c1ceed, type: 3}
     - {fileID: -6592781667470397296, guid: 8e290cda39ea61b42b3aac0314c1ceed, type: 3}
     - {fileID: 7576996225611844105, guid: 8e290cda39ea61b42b3aac0314c1ceed, type: 3}
-    bas: {x: -1.01, y: -0.009, z: -2.651}
-    haut: {x: 1.01, y: 1.563, z: 1.201}
+    bas: {x: -1.01, y: -0.007, z: -2.602}
+    haut: {x: 1.01, y: 1.762, z: 1.149}
   - nom: charrette_de_foin
     travees: 0
     maillages:
     - {fileID: -5655122210191751705, guid: 9e2a10e0b8a95994f8c6b9dd8413b21c, type: 3}
     - {fileID: 8825500721090195582, guid: 9e2a10e0b8a95994f8c6b9dd8413b21c, type: 3}
     - {fileID: 7594200800367104012, guid: 9e2a10e0b8a95994f8c6b9dd8413b21c, type: 3}
-    bas: {x: -1.01, y: -0.009, z: -2.651}
-    haut: {x: 1.01, y: 2.08, z: 1.375}
+    bas: {x: -1.01, y: -0.007, z: -2.602}
+    haut: {x: 1.01, y: 2.071, z: 1.194}
   - nom: cheminee_enduit
     travees: 0
     maillages:
@@ -293,6 +293,22 @@ MonoBehaviour:
     - {fileID: -5171566322287735824, guid: e4dc54fe1b8b9624dac924a367f5f44c, type: 3}
     bas: {x: -1.048, y: -0.704, z: -1.054}
     haut: {x: 1.054, y: 3.101, z: 1.055}
+  - nom: dalle_0
+    travees: 1
+    maillages:
+    - {fileID: 2256392262947886151, guid: 81af4c5287177f2469fff162765a1d89, type: 3}
+    - {fileID: 6647384175710485185, guid: 81af4c5287177f2469fff162765a1d89, type: 3}
+    - {fileID: 4790689736283392221, guid: 81af4c5287177f2469fff162765a1d89, type: 3}
+    bas: {x: 0, y: -0.25, z: 0}
+    haut: {x: 1.5, y: 0, z: 1.5}
+  - nom: dalle_1
+    travees: 1
+    maillages:
+    - {fileID: -240261103370538170, guid: 81af4c5287177f2469fff162765a1d89, type: 3}
+    - {fileID: -2363104035292833873, guid: 81af4c5287177f2469fff162765a1d89, type: 3}
+    - {fileID: 1342760135961192581, guid: 81af4c5287177f2469fff162765a1d89, type: 3}
+    bas: {x: 0, y: -0.25, z: 0}
+    haut: {x: 1.5, y: 0, z: 1.5}
   - nom: drapeau
     travees: 0
     maillages:
@@ -1245,6 +1261,14 @@ MonoBehaviour:
     - {fileID: -2544726955098832533, guid: 8e290cda39ea61b42b3aac0314c1ceed, type: 3}
     bas: {x: -0.846, y: -1.119, z: -1.136}
     haut: {x: 0.843, y: -0.162, z: 0.029}
+  - nom: perron_4
+    travees: 1
+    maillages:
+    - {fileID: -5083564232233752846, guid: 8e290cda39ea61b42b3aac0314c1ceed, type: 3}
+    - {fileID: 8039373471627865167, guid: 8e290cda39ea61b42b3aac0314c1ceed, type: 3}
+    - {fileID: -2271696370443550908, guid: 8e290cda39ea61b42b3aac0314c1ceed, type: 3}
+    bas: {x: -0.913, y: -1.289, z: -1.451}
+    haut: {x: 0.911, y: -0.166, z: 0.029}
   - nom: perron_5
     travees: 1
     maillages:
@@ -2067,7 +2091,7 @@ MonoBehaviour:
     - {fileID: -50312340579571965, guid: 81af4c5287177f2469fff162765a1d89, type: 3}
     - {fileID: -2406291686769075927, guid: 81af4c5287177f2469fff162765a1d89, type: 3}
     - {fileID: -7466353347666790105, guid: 81af4c5287177f2469fff162765a1d89, type: 3}
-    bas: {x: 0, y: -7, z: -0.65}
+    bas: {x: 0, y: -7, z: -1.63}
     haut: {x: 1.5, y: 0.03, z: 0.368}
   - nom: soutenement_1
     travees: 1
@@ -2075,8 +2099,24 @@ MonoBehaviour:
     - {fileID: -147657182400634585, guid: 81af4c5287177f2469fff162765a1d89, type: 3}
     - {fileID: 2946376523949546390, guid: 81af4c5287177f2469fff162765a1d89, type: 3}
     - {fileID: -3561146530829454844, guid: 81af4c5287177f2469fff162765a1d89, type: 3}
-    bas: {x: -0.001, y: -7, z: -0.65}
+    bas: {x: -0.001, y: -7, z: -1.63}
     haut: {x: 1.506, y: 0.032, z: 0.37}
+  - nom: soutenement_angle
+    travees: 0
+    maillages:
+    - {fileID: -4266114634572286519, guid: 81af4c5287177f2469fff162765a1d89, type: 3}
+    - {fileID: -2950963112939457456, guid: 81af4c5287177f2469fff162765a1d89, type: 3}
+    - {fileID: 8766065034221765992, guid: 81af4c5287177f2469fff162765a1d89, type: 3}
+    bas: {x: -1.67, y: -7, z: -1.67}
+    haut: {x: 0.572, y: 0.055, z: 0.459}
+  - nom: soutenement_coin
+    travees: 1
+    maillages:
+    - {fileID: -5241953534438710613, guid: 81af4c5287177f2469fff162765a1d89, type: 3}
+    - {fileID: 4693840884241523266, guid: 81af4c5287177f2469fff162765a1d89, type: 3}
+    - {fileID: 2633816711510068676, guid: 81af4c5287177f2469fff162765a1d89, type: 3}
+    bas: {x: 0, y: -7, z: -1.63}
+    haut: {x: 3.11, y: 0.025, z: 0.368}
   - nom: toit_ardoise_3_avant
     travees: 3
     maillages:

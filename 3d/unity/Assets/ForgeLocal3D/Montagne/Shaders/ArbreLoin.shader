@@ -93,8 +93,12 @@ Shader "Forge/Montagne/Arbre lointain"
                 half3 couleur = Saisonner(c.rgb, i.arbre.x, (uint)i.arbre.y, 0.5);
                 Blanchir(couleur, n, i.monde, i.arbre.x, g.a * i.jour, i.jour);
                 // L'ombre se lit devant sa propre carte : plus loin, elle le couperait en deux.
-                float4 s = TransformWorldToShadowCoord(i.monde + _MainLightPosition.xyz * (max(0, i.retrait) + 0.8));
-                half ombre = lerp(MainLightRealtimeShadow(s), 1, GetMainLightShadowFade(i.monde));
+                // Celle d'un voisin dont la couronne touche la sienne le couperait aussi, d'un trait : elle se lit donc à deux
+                // profondeurs tirées dans l'épaisseur de l'arbre, et le trait devient un dégradé.
+                float tirage = Tamis(i.clip), devant = max(0, i.retrait) + 0.8, epais = _EssenceForme[(uint)i.arbre.y].y * 0.9;
+                half ombre = MainLightRealtimeShadow(TransformWorldToShadowCoord(i.monde + _MainLightPosition.xyz * (devant + epais * tirage * 0.5)));
+                ombre = (ombre + MainLightRealtimeShadow(TransformWorldToShadowCoord(i.monde + _MainLightPosition.xyz * (devant + epais * (tirage + 1) * 0.5)))) * 0.5;
+                ombre = lerp(ombre, 1, GetMainLightShadowFade(i.monde));
                 return half4(EclairerFeuillage(couleur * lerp(0.4, 1, i.jour), n, i.monde, g.a * i.jour, ombre), 1);
             }
             ENDHLSL

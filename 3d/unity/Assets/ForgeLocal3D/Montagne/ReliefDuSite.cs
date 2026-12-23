@@ -16,6 +16,7 @@ namespace Forge.Montagne
     {
         public const int COTE = 2048;           // points de hauteur et de masques sur le côté du site
         const float CHEMIN = 0.5f;              // ce qu'un chemin de campagne a de foulé ; `Fouler`, dans SolDeMontagne.hlsl, le reconnaît à cette valeur
+        const float RETRAIT_DE_TERRASSE = 0.7f; // la terre s'arrête un peu avant le bord, sous le chemin dallé : de loin, sa maille est large et passerait devant le mur
         const float RECUL_DE_TERRASSE = 9f;     // le sol d'en bas se lit à cette distance du mur, au-delà du talus du relief servi
 
         public struct Sol
@@ -177,9 +178,10 @@ namespace Forge.Montagne
                         float d = Bord(g, p, out float2 dehors);
                         if (g.genre == TERRASSE)
                         {
-                            if (d < 0.4f) { h = g.niveau + 0.05f * noise.snoise(p * 0.2f); passage = math.max(passage, 0.1f * math.smoothstep(0.1f, 0.6f, noise.snoise(p * 0.06f))); }
+                            bool mur = d < RECUL_DE_TERRASSE && Servi(p + dehors * (RECUL_DE_TERRASSE - d)) < g.niveau - 0.5f;
+                            if (d < (mur ? -RETRAIT_DE_TERRASSE : 0.4f)) { h = g.niveau + 0.05f * noise.snoise(p * 0.2f); passage = math.max(passage, 0.1f * math.smoothstep(0.1f, 0.6f, noise.snoise(p * 0.06f))); if (mur) pave = math.max(pave, math.smoothstep(-2.3f, -1.7f, d)); }
                             // Le mur retient la terre là où le sol est plus bas qu'elle ; du côté de la montagne, le talus reste.
-                            else if (d < RECUL_DE_TERRASSE) { float bas = Servi(p + dehors * (RECUL_DE_TERRASSE - d)); if (bas < g.niveau - 0.5f) h = bas; }
+                            else if (mur) h = Servi(p + dehors * (RECUL_DE_TERRASSE - d));
                         }
                         else if (g.genre == PLACE) { float dans = math.smoothstep(0.6f, -0.8f, d); pave = math.max(pave, dans); passage = math.max(passage, 0.7f * dans); }
                         else if (d < 1)

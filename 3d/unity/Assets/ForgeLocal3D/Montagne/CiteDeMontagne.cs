@@ -35,7 +35,7 @@ namespace Forge.Montagne
         readonly Dictionary<int, LotDuSite> debout = new Dictionary<int, LotDuSite>(), leves = new Dictionary<int, LotDuSite>(); // par rang : les lots dont la maison se tient, ceux dont une maison monte
         readonly List<(int rang, Batiment b)> chateau = new List<(int, Batiment)>(), enceinte = new List<(int, Batiment)>(); // leurs ouvrages debout
 
-        VilleDeMontagne ville; SaisonDeLaCite saison; Lointain lointain; Voisinage voisins; Task<(Lecture<SiteLu> site, LecturePlan plan, Lecture<CiteLue> cite)> lecture;
+        VilleDeMontagne ville; SaisonDeLaCite saison; Lointain lointain; Voisinage voisins; Dictionary<int, int> enseignes; Task<(Lecture<SiteLu> site, LecturePlan plan, Lecture<CiteLue> cite)> lecture;
 
         // Lancé avec `-forgeCite`, le jeu s'ouvre dans la cité de la cellule `-forgeCell`, sans passer par la carte.
         public const string ARGUMENT = "-forgeCite";
@@ -106,7 +106,7 @@ namespace Forge.Montagne
                 var l = Site.Lots[(int)m.Lot]; premiers.Add(l.Rang); debout[l.Rang] = l;
             }
             foreach (var m in Etat.Maisons) debout[m.Lot] = Bati(m.Lot, m.Usage, m.Niveau, m.Etages);
-            EtapeDeLaForteresse = Etat.Forteresse; EtapeDeLEnceinte = Etat.Enceinte; Recenser(); var batis = Batis();
+            enseignes = Enseignes(Site.Lots); EtapeDeLaForteresse = Etat.Forteresse; EtapeDeLEnceinte = Etat.Enceinte; Recenser(); var batis = Batis();
             releve = ReliefDuSite.Faire(Site, batis, Travailles()); ville.Sol.Poser(releve.coin, releve.largeur, releve.hauteurs, ReliefDuSite.COTE, releve.masques, ReliefDuSite.COTE, releve.cultures);
             lointain = Enfant("Lointain").AddComponent<Lointain>(); lointain.Preparer(ville.reglages); lointain.Poser(releve.largeur / 2, Sol, Couvert);
             Enfant("Rivière").AddComponent<Riviere>().Poser(ville.reglages, Site.Eau, Site.LargeurDeLEau);
@@ -160,14 +160,14 @@ namespace Forge.Montagne
         public static float Seuil(LotDuSite l, Func<float, float, float> sol) { Vector2 m = (l.A + l.B) / 2; return math.max(math.max(sol(l.A.x, l.A.y), sol(l.B.x, l.B.y)), sol(m.x, m.y)) + 0.16f; }
 
         // `aTerre` : la maison de ce lot n'est pas debout, une autre y monte.
-        public static FicheDeMaison Fiche(LotDuSite l, int niveau, Voisinage voisins, Func<float, float, float> sol, Func<LotDuSite, bool> aTerre = null)
+        public static FicheDeMaison Fiche(LotDuSite l, int niveau, Voisinage voisins, Func<float, float, float> sol, Func<LotDuSite, bool> aTerre = null, IReadOnlyDictionary<int, int> enseignes = null)
         {
             float seuil = Seuil(l, sol); Vector2 n = l.VersLeFond * l.Profondeur, c = l.A + n, e = l.B + n;
             var f = new FicheDeMaison
             {
                 graine = Graine(l.Rang), niveau = niveau, largeur = l.Largeur, profondeur = l.Profondeur, etages = l.Etages, pignonSurRue = l.Pignon,
                 usage = l.Usage == "echoppe" ? UsageDeMaison.Echoppe : l.Usage == "etable" ? UsageDeMaison.Etable : UsageDeMaison.Logis, dosVisible = true,
-                sol = new float4(sol(l.A.x, l.A.y), sol(l.B.x, l.B.y), sol(c.x, c.y), sol(e.x, e.y)) - seuil,
+                sol = new float4(sol(l.A.x, l.A.y), sol(l.B.x, l.B.y), sol(c.x, c.y), sol(e.x, e.y)) - seuil, enseigne = enseignes != null ? enseignes[l.Rang] : -1,
             };
             var g = voisins.Gauche(l); var d = voisins.Droite(l);
             if (g != null) { f.voisinGauche = CompositionDeMaison.HauteurDuMur(g.Etages) + Seuil(g, sol) - seuil; f.nuGauche = aTerre != null && aTerre(g); }
@@ -175,8 +175,22 @@ namespace Forge.Montagne
             return f;
         }
 
+        // L'enseigne que pendrait chaque lot, s'il tenait échoppe : celle dont la plus proche pareille est la plus loin. Les échoppes du
+        // premier jour choisissent d'abord. Tout le site a la sienne d'avance : une maison qui se bâtit ne change pas celle des autres.
+        public static Dictionary<int, int> Enseignes(IEnumerable<LotDuSite> lots)
+        {
+            const int N = CompositionDeMaison.ENSEIGNES; var choix = new Dictionary<int, int>(); var pendues = Enumerable.Range(0, N).Select(_ => new List<float2>()).ToArray();
+            foreach (var l in lots.OrderBy(l => l.Usage == "echoppe" ? 0 : 1).ThenBy(l => l.Rang))
+            {
+                float2 m = P(l.A + l.B) / 2; int mieux = 0; float loin = -1;
+                for (int k = 0; k < N; k++) { int s = (int)((k + Graine(l.Rang, 31)) % N); float d = 1e9f; foreach (var q in pendues[s]) d = math.min(d, math.distancesq(m, q)); if (d > loin) { loin = d; mieux = s; } }
+                choix[l.Rang] = mieux; pendues[mieux].Add(m);
+            }
+            return choix;
+        }
+
         static float Lacet(float2 d) => math.degrees(math.atan2(-d.y, d.x));
-        Batiment Maison(LotDuSite l) { var b = ville.Elever(Fiche(l, l.Niveau, voisins, Sol, ATerre), new Vector3(l.A.x, Seuil(l, Sol), l.A.y), Lacet(P(l.Vers)), "Maison " + l.Rang, true); b.ouvrage = ClientCite.MAISON; b.lot = l.Rang; return b; }
+        Batiment Maison(LotDuSite l) { var b = ville.Elever(Fiche(l, l.Niveau, voisins, Sol, ATerre, enseignes), new Vector3(l.A.x, Seuil(l, Sol), l.A.y), Lacet(P(l.Vers)), "Maison " + l.Rang, true); b.ouvrage = ClientCite.MAISON; b.lot = l.Rang; return b; }
 
         // Tout ce dont dépend l'allure d'une maison : tant que rien n'en change, elle reste comme elle est.
         readonly Dictionary<int, (string, int, int, bool, int, bool)> cles = new Dictionary<int, (string, int, int, bool, int, bool)>();
@@ -277,23 +291,51 @@ namespace Forge.Montagne
             return aire > 0 ? c : c.Reverse().ToArray();
         }
 
-        // Le mur qui tient une terrasse, là où le sol dehors est plus bas qu'elle.
+        // Les murs qui tiennent une terrasse, là où le sol dehors est plus bas qu'elle : chacun de `a` vers `b`, dehors à droite, et ce
+        // qui le rejoint à ses bouts. Deux murs voisins se croisent sur leur angle.
+        const float AVANCE_DU_MUR = 0.8f; // du bord de la terrasse au mur
+        static List<(float2 a, float2 b, int travees, bool debut, bool fin, float2 angle)> MursDeTerrasse(TerrasseDuSite t, Func<float, float, float> sol)
+        {
+            var c = DehorsADroite(t.Contour).Select(P).ToArray(); int n = c.Length; var rend = new List<(float2, float2, int, bool, bool, float2)>();
+            var d = Enumerable.Range(0, n).Select(i => math.normalize(c[(i + 1) % n] - c[i])).ToArray(); var dehors = d.Select(v => new float2(v.y, -v.x)).ToArray();
+            var coin = Enumerable.Range(0, n).Select(i => { float2 u = dehors[(i + n - 1) % n], v = dehors[i]; return c[i] + (u + v) * AVANCE_DU_MUR / (1 + math.dot(u, v)); }).ToArray();
+            var tient = Enumerable.Range(0, n).Select(i =>
+            {
+                float2 a = coin[i], e = coin[(i + 1) % n] - a; int m = math.max(2, (int)math.round(math.length(e) / KitDeMontagne.TRAVEE));
+                return Enumerable.Range(0, m).Select(k => { float2 q = a + e * ((k + 0.5f) / m) + dehors[i] * AVANCE_DU_MUR; return sol(q.x, q.y) < t.Niveau - 0.5f; }).ToArray();
+            }).ToArray();
+            for (int i = 0; i < n; i++)
+            {
+                float2 a = coin[i], e = (coin[(i + 1) % n] - a) / tient[i].Length; var avant = tient[(i + n - 1) % n];
+                for (int k = 0, debut = -1; k <= tient[i].Length; k++)
+                {
+                    bool ici = k < tient[i].Length && tient[i][k]; if (ici && debut < 0) debut = k; if (ici || debut < 0) continue;
+                    rend.Add((a + e * debut, a + e * k, k - debut, debut == 0 && avant[avant.Length - 1], k == tient[i].Length && tient[(i + 1) % n][0], math.normalize(d[i] - dehors[(i + n - 1) % n]))); debut = -1;
+                }
+            }
+            return rend;
+        }
+
+        // Une terrasse prête à dresser : chaque mur et chaque angle, où le poser, vers où, et de combien l'étirer pour tomber juste.
+        public static IEnumerable<(MaisonComposee m, Vector3 ou, float lacet, float etire, string nom)> Terrasse(KitCharge kit, TerrasseDuSite t, Func<float, float, float> sol)
+        {
+            int i = 0;
+            foreach (var (a, b, travees, debut, fin, angle) in MursDeTerrasse(t, sol))
+            {
+                var ici = new Vector3(a.x, t.Niveau + 0.12f + (i & 1) * 0.012f, a.y); // deux chemins dallés se croisent à l'angle, l'un sur l'autre
+                yield return (Ouvrages.Soutenement(kit, travees, Graine(i, 80), _ => 0, debut, fin, true), ici, Lacet(math.normalize(b - a)), math.distance(a, b) / (travees * KitDeMontagne.TRAVEE), "Terrasse " + i);
+                if (debut) yield return (Ouvrages.Seul(kit, "soutenement_angle", Graine(i, 81), new float4(-0.2f, -0.2f, 0.4f, 0.4f), 0.1f), ici, Lacet(angle), 1, "Angle de terrasse " + i);
+                i++;
+            }
+        }
+
         void Terrasses()
         {
             foreach (var t in Site.Terrasses)
-                for (int i = 0; i < t.Contour.Length; i++)
-                {
-                    var contour = DehorsADroite(t.Contour); float2 a = P(contour[i]), b = P(contour[(i + 1) % contour.Length]), d = math.normalize(b - a), dehors = new float2(d.y, -d.x); int n = (int)math.ceil(math.distance(a, b) / KitDeMontagne.TRAVEE), debut = -1;
-                    for (int k = 0; k <= n; k++)
-                    {
-                        bool tient = k < n && Sol(a + d * ((k + 0.5f) * KitDeMontagne.TRAVEE) + dehors * 1.6f) < t.Niveau - 0.5f;
-                        if (tient && debut < 0) debut = k;
-                        if (tient || debut < 0) continue;
-                        float2 o = a + d * (debut * KitDeMontagne.TRAVEE); int m = k - debut; debut = -1; foreach (float loin in new[] { 1f, 4f, 7f }) murs.Add(new float4(o + dehors * loin, o + dehors * loin + d * (m * KitDeMontagne.TRAVEE)));
-                        var mur = ville.Elever(Ouvrages.Soutenement(ville.Kit, m, Graine(i, 80), _ => 0), new float4(-6, -6, 0, 0), new Vector3(o.x + dehors.x * 0.8f, t.Niveau + 0.12f, o.y + dehors.y * 0.8f), Lacet(d), "Terrasse " + i, true);
-                        mur.objet.transform.rotation *= Quaternion.Euler(8, 0, 0); // du fruit : un mur qui retient la terre s'élargit au pied
-                    }
-                }
+            {
+                foreach (var (a, b, _, _, _, _) in MursDeTerrasse(t, ville.Sol.Hauteur)) { float2 d = math.normalize(b - a), dehors = new float2(d.y, -d.x); foreach (float loin in new[] { 0.2f, 3.2f, 6.2f }) murs.Add(new float4(a + dehors * loin, b + dehors * loin)); }
+                foreach (var (m, ou, lacet, etire, nom) in Terrasse(ville.Kit, t, ville.Sol.Hauteur)) ville.Elever(m, new float4(-6, -6, 0, 0), ou, lacet, nom, true).objet.transform.localScale = new Vector3(etire, 1, 1);
+            }
         }
 
         public static readonly string[] OBJETS = { "puits", "fontaine", "croix" }; // ce qui se pose tel que le kit le donne

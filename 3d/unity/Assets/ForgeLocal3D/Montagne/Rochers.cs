@@ -23,6 +23,16 @@ namespace Forge.Montagne
             materiau = new Material(r.shaderRoche) { name = "Roche", enableInstancing = true }; r.sol.Remplir(materiau, "_SolCouches");
         }
 
+        // Le bout de la jupe d'une paroi, dans son repère : les sommets que `roches.py` a tirés de son bord ouvert vers la pente. Un
+        // tel sommet a son jumeau sur le bord, en avant et au-dessus de lui, toujours du même écart.
+        public static Vector3[] Jupe(in RochesDeMontagne.Roche roche)
+        {
+            const float TIRE = 0.6f, BAISSE = 0.25f, SERRE = 0.86f, JEU = 0.02f; float p = roche.taille.z * TIRE / (1 + TIRE); // la taille compte la jupe
+            var s = roche.maillages[roche.maillages.Length - 1].vertices; var bout = new List<Vector3>();
+            foreach (var v in s) foreach (var w in s) if (math.abs(v.z - w.z + p) < JEU && math.abs(v.y - w.y + p * BAISSE) < JEU && math.abs(v.x - w.x * SERRE) < JEU) { bout.Add(v); break; }
+            if (bout.Count < 12) throw new InvalidOperationException("paroi sans jupe : " + roche.nom); return bout.ToArray();
+        }
+
         struct Pente { public float2 ou, bas; public float raide, y; }
 
         // `sol` : la hauteur du terrain. `gene` : ce qu'un rocher ne doit pas toucher, un chemin ou un mur, à la distance donnée.
@@ -40,7 +50,7 @@ namespace Forge.Montagne
             foreach (var (nom, plusPetit, plusGrand, ecart, raide) in new[] { ("paroi_1", 1.3f, 1.8f, 14f, 1.0f), ("paroi_2", 2.0f, 2.9f, 10f, 0.95f), ("paroi_3", 1.9f, 2.7f, 9f, 0.9f), ("paroi_1", 0.75f, 1.1f, 7.5f, 0.9f), ("paroi_4", 1.7f, 2.6f, 6.5f, 0.8f), ("paroi_0", 0.9f, 1.3f, 6f, 0.85f), ("paroi_2", 0.9f, 1.4f, 4.5f, 0.75f) })
             {
                 int k = Array.FindIndex(reglages.roches.roches, q => q.nom == nom); if (k < 0) throw new InvalidOperationException("rocher absent du kit : " + nom);
-                var roche = reglages.roches.roches[k];
+                var roche = reglages.roches.roches[k]; var jupe = Jupe(roche);
                 foreach (var p in pentes)
                 {
                     if (p.raide < raide || !Libre(new float3(p.ou.x, p.y, p.ou.y), ecart)) continue;
@@ -50,8 +60,11 @@ namespace Forge.Montagne
                     float y = math.min(p.y - t.y * 0.45f, haut + 0.35f - t.y * 0.93f); if (y < p.y - t.y * 0.9f) continue;
                     if (gene(p.ou + p.bas * t.z * 0.3f, 2.6f) || gene(p.ou + p.bas * t.z * 0.3f + long_ * t.x * 0.4f, 2.2f) || gene(p.ou + p.bas * t.z * 0.3f - long_ * t.x * 0.4f, 2.2f)) continue;
                     float couche = math.clamp(math.degrees(math.PI / 2 - math.atan(p.raide)) * 0.55f, 0, 26), lacet = math.degrees(math.atan2(p.bas.x, p.bas.y)) + r.NextFloat(-16, 16);
-                    float2 ou = p.ou + p.bas * t.z * AVANCEE;
-                    Poser(roche, new Vector3(ou.x, y, ou.y), Quaternion.Euler(0, lacet, 0) * Quaternion.Euler(-couche, 0, r.NextFloat(-5, 5)), new Vector3(r.NextBool() ? -e : e, e * r.NextFloat(0.88f, 1.12f), e), SEUILS_DE_PAROI);
+                    float2 ou = p.ou + p.bas * t.z * AVANCEE; var tour = Quaternion.Euler(0, lacet, 0) * Quaternion.Euler(-couche, 0, r.NextFloat(-5, 5)); var echelle = new Vector3(r.NextBool() ? -e : e, e * r.NextFloat(0.88f, 1.12f), e);
+                    // Le bout de la jupe reste dans la terre. Une paroi s'enfonce un peu pour cela ; sur une crête trop mince, elle n'a pas sa place.
+                    float sort = float.MinValue; foreach (var v in jupe) { Vector3 q = new Vector3(ou.x, y, ou.y) + tour * Vector3.Scale(echelle, v); sort = math.max(sort, q.y - sol(q.x, q.z)); }
+                    if (sort > -0.1f) { y -= sort + 0.1f; if (sort > t.y * 0.15f || y < p.y - t.y * 0.9f) continue; }
+                    Poser(roche, new Vector3(ou.x, y, ou.y), tour, echelle, SEUILS_DE_PAROI);
                     poses.Add(new float4(p.ou.x, p.y, p.ou.y, ecart));
                 }
             }

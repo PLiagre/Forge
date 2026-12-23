@@ -145,7 +145,7 @@ namespace Forge.Montagne
         // Une maison qui monte : ses fondations, ses bois, l'échafaudage, ses murs, son toit. Elle est déjà celle qu'elle sera.
         void LeverUneMaison(Ouvert o, LotDuSite l)
         {
-            var f = Fiche(l, l.Niveau, voisins, Sol, ATerre); var m = CompositionDeMaison.Composer(ville.Kit, f); var parts = CompositionDeMaison.Demonter(ville.Kit, f, m); var ou = new Vector3(l.A.x, Seuil(l, Sol), l.A.y); float lacet = Lacet(P(l.Vers)), y = ou.y, mur = y + m.hauteurDuMur, faite = y + m.hauteurDuFaite + 0.5f, pied = y + math.cmin(f.sol) - 0.4f;
+            var f = Fiche(l, l.Niveau, voisins, Sol, ATerre, enseignes); var m = CompositionDeMaison.Composer(ville.Kit, f); var parts = CompositionDeMaison.Demonter(ville.Kit, f, m); var ou = new Vector3(l.A.x, Seuil(l, Sol), l.A.y); float lacet = Lacet(P(l.Vers)), y = ou.y, mur = y + m.hauteurDuMur, faite = y + m.hauteurDuFaite + 0.5f, pied = y + math.cmin(f.sol) - 0.4f;
             float Murs(float[] p) => p[MURS] > 0 ? math.lerp(y + 0.35f, faite, p[MURS]) : p[FONDATIONS] > 0 ? math.lerp(pied, y + 0.35f, p[FONDATIONS]) : RIEN;
             float Bois(float[] p) => p[CHARPENTE] > 0 ? math.lerp(y - 0.2f, faite, p[CHARPENTE]) : RIEN;
             float Toit(float[] p) => p[TOIT] > 0 ? math.lerp(mur - 1.1f, faite + 1.6f, p[TOIT]) : RIEN;
