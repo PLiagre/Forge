@@ -88,8 +88,12 @@ def _paris(monde):
 
 
 def _empreintes(monde, ticks):
-    texte = json.dumps(monde.to_dict(), sort_keys=True, ensure_ascii=False)
-    photo = serialize_snapshot(build_snapshot_document(monde, 0, ticks))
+    # Sans les guerres et les trêves de 1400, que le chargement pose (test_raisons.py) et qu'aucun tick ne change ici.
+    document, photographie = monde.to_dict(), build_snapshot_document(monde, 0, ticks)
+    for lu in (document, photographie):
+        assert lu.pop("guerres") and lu.pop("treves")
+    texte = json.dumps(document, sort_keys=True, ensure_ascii=False)
+    photo = serialize_snapshot(photographie)
     return hashlib.sha256(texte.encode()).hexdigest(), hashlib.sha256(photo).hexdigest()
 
 

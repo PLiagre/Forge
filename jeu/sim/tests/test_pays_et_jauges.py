@@ -23,6 +23,7 @@ import sim.constants as c
 from sim import engine, jauges as J, modificateurs as M, pays as P
 from sim.intentions import IntentionRefusee, recevoir_intention
 from sim.tests.amorcage_d_avant import couper_l_appel_des_villes
+from sim.tests.disette import poser_la_disette
 from sim.world import World
 
 
@@ -454,6 +455,10 @@ def test_jauges_sur_deux_ans_l_ia_et_le_joueur_jouent_le_meme_monde(monkeypatch)
     # Sous l'appel des villes affamées, moins de lieux ont faim, la Concorde baisse moins et moins de
     # maisons jouent la Plume en deux ans ; l'épreuve des comptes se joue sous le commerce d'avant.
     couper_l_appel_des_villes(monkeypatch)
+    # Sans une Europe en armes, une seule maison de l'IA a assez faim pour jouer la Plume en deux ans :
+    # la disette du bourg de Chambéry fait baisser la Concorde de la Savoie.
+    savoie = next(m for m in World.charger(rng_seed=0).maisons if m.id == "grande-12")
+    poser_la_disette(monkeypatch, (savoie.cell_id,))
     from sim import __main__ as cli
     from sim.tests.test_monde import _controler_raisons_du_pays, _lire_jauge
     lectures, reel = {}, cli.jouer_ia
@@ -471,6 +476,7 @@ def test_jauges_sur_deux_ans_l_ia_et_le_joueur_jouent_le_meme_monde(monkeypatch)
     monkeypatch.setattr(cli, "jouer_ia", reel)
     releve = resume["ia"]["releve"]
     plume, sceau, gestes = _controler_les_comptes(releve)
+    assert "grande-12" in plume, "la disette n'a pas fait jouer la Plume à la Savoie : le décor ne prouve rien"
     _controler_raisons_du_pays(gestes, lectures)
     droits = [monde_ia.jauges.get(m.id, {}).get("droit", 50) for m in monde_ia.maisons]
     print(f"\nPlume : {len(plume)} maisons, {sum(g['intention']['geste'] == 'affermir_la_concorde' for g in gestes)} gestes ; "
