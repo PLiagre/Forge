@@ -3684,35 +3684,51 @@ hors carte ou pour la maison du joueur, elle se tait. Aucun budget annuel ou
 mensuel ne l'empêche de rouvrir le lendemain. Niveau 2, plausible, jamais
 sourcé. Le réglage de la part, lui, reste mensuel.
 
-**La guerre**, par les cinq gestes du joueur (« La guerre »), niveau 2. La
-place à prendre est le bourg le plus proche de sa capitale, en jours de marche
-(`guerre.jours_de_marche`, au plus `ia.jours_de_marche_max`), que tient une
-maison d'une autre racine de suzeraineté (`guerre.racine`) ; à égalité, le
-moins peuplé, puis le plus petit `cell_id`. Une place à prendre fait bâtir la
-caserne après le moulin (« Les bâtiments de province »). Le jour de sa part, si
-elle ne trace pas de route, n'ouvre pas son grenier, ne répond pas à un
-événement et ne bâtit pas, une maison dont la caserne est achevée dans sa
-capitale tenue, sans armée en campagne ni levée déposée, lève sur ses lieux
-de la cellule de sa capitale, chacun à sa part maximale, autant d'hommes que
-son grenier en nourrit au-delà de sa réserve voulue pour la marche et
-`ia.jours_de_siege_voulus` jours de siège, jamais moins que
-`ia.hommes_minimum`. Elle dépose `declarer_guerre` au maître de la place (si
-elle n'est pas déjà en guerre avec lui), puis `lever_armee`, sous la raison
-`guerre_a_la_place_voisine` : `cible`, `place`, `jours_de_marche`,
-`habitants_de_la_place`, `hommes`, `grenier_nourriture_kg`,
-`reserve_voulue_kg`, `vivres_kg`. Chaque jour ensuite, chaque armée fait au
+**La guerre**, par les cinq gestes du joueur (« La guerre »), niveau 2. Une
+maison de l'IA n'a une place à prendre que dans deux cas (`ia._place_de_guerre`) :
+
+- **en guerre**, quand une guerre du monde engage une maison de sa chaîne (elle
+  ou un de ses suzerains) : le bourg le plus proche de sa capitale que tient un
+  ennemi (`guerre.en_guerre`), sous la raison `campagne_contre_l_ennemi`. Tant
+  qu'elle est en guerre, elle n'en déclare pas d'autre ;
+- **en paix depuis assez longtemps** : le bourg le plus proche que tient le pays
+  d'un de ses rivaux (`raisons.rivaux`, ceux à qui le dépôt laisserait déclarer
+  la guerre, avec leur raison), sous la raison `guerre_pour_une_raison`. Sa paix
+  est mûre `ia.annees_de_paix` années après sa dernière guerre. Le monde de 1400
+  ne dit pas quand finit la dernière guerre d'une maison en paix à l'ouverture :
+  le jour où sa paix est mûre est `crc32` de sa clé modulo ces années, compté du
+  1er janvier 1400, sans tirage, et les maisons ne se réveillent pas toutes la
+  même année. Une revendication de la table de 1400 n'attend pas ce jour.
+
+Le plus proche se compte en jours de marche (`guerre.jours_de_marche`, au plus
+`ia.jours_de_marche_max`) ; à égalité, le moins peuplé, puis le plus petit
+`cell_id`. Une place à prendre fait bâtir la caserne après le moulin (« Les
+bâtiments de province ») ; sans elle, ni caserne, ni levée, ni déclaration. Le
+jour de sa part, si elle ne trace pas de route, n'ouvre pas son grenier, ne
+répond pas à un événement et ne bâtit pas, une maison dont la caserne est
+achevée dans sa capitale tenue, sans armée en campagne ni levée déposée, lève
+sur ses lieux de la cellule de sa capitale, chacun à sa part maximale, autant
+d'hommes que son grenier en nourrit au-delà de sa réserve voulue pour la marche
+et `ia.jours_de_siege_voulus` jours de siège, jamais plus que la borne de son
+pays, jamais moins que `ia.hommes_minimum`. Pour une guerre neuve elle dépose
+`declarer_guerre` à la tête du pays, puis `lever_armee` ; en guerre,
+`lever_armee` seul. La raison des deux porte `cible` (la tête du pays ennemi),
+`maitre_de_la_place`, `place`, `jours_de_marche`, `habitants_de_la_place`,
+`hommes`, `grenier_nourriture_kg`, `reserve_voulue_kg`, `vivres_kg` et, pour une
+guerre neuve, `raison_de_la_guerre`. Chaque jour ensuite, chaque armée fait au
 plus un geste, la première règle qui tient : elle rentre si elle a pris une
 place (`place_prise`) ou si, sans vivres, elle a une dette (`armee_affamee`) ;
 elle ne fait rien quand elle assiège ou marche ; à un bourg ennemi, elle
 l'assiège (`place_ennemie`) ; sinon elle marche vers la plus proche place
-d'une maison avec qui elle est en guerre (`marche_vers_la_place`), ou rentre
+d'un ennemi (`marche_vers_la_place`), ou rentre
 s'il n'y en a plus à portée (`sans_place_a_prendre`). Chaque raison porte
 l'armée, son lieu, ses hommes, ses vivres et sa dette. Les vérifications sont
-celles du dépôt (`verifier_levee`, `verifier_declaration`, `verifier_siege`,
+celles du dépôt (`verifier_levee`, `lire_declaration`, `verifier_siege`,
 `verifier_marche`) : l'IA ne dépose pas un geste refusé. Mesuré sur la graine
-0, un an : quinze casernes avant le cent-trentième jour, dix-neuf guerres,
-dix places prises, aucun geste de guerre refusé ; les guerres partent après
-la moisson, quand les greniers paient les vivres.
+0, sans joueur : au jour 243, sept guerres, les cinq de 1400, l'Angleterre
+contre l'Écosse (jour 138, l'hommage réclamé) et la Poméranie contre l'Ordre
+teutonique (jour 196, une terre disputée) ; huit armées levées, de 2 400 hommes
+(la Valachie) à 17 500 (les Ottomans) ; huit guerres au jour 330.
 
 `python3 -m sim.service --ia` (ou `ServeurMonde(…, ia=True)`) active un relevé
 neuf hors de `World`. Sous `verrou_tick`, `jouer_ia` précède chaque tick,
@@ -4611,8 +4627,8 @@ quatre bâtiments pour la cellule de sa capitale, en cinq règles :
 4. elle prend le premier dont la raison tient, dans cet ordre : le **moulin**
    (`moulin_quand_le_grenier_le_permet`, le grain nourrit tout le reste) ; la
    **caserne**, si une place est à prendre (`caserne_pour_la_guerre` : le bourg
-   le plus proche que tient une maison d'une autre racine de suzeraineté, à
-   portée de marche, « La guerre ») ; la
+   le plus proche d'un ennemi ou, la paix mûre, d'un rival, à portée de marche ;
+   sa raison porte le pays `cible`, « Les décisions et les gestes de l'IA ») ; la
    **grange**, si la province perd des gens
    (`grange_quand_les_gens_partent` : sur les trente derniers jours, la somme
    des `partis` des lieux de la cellule dépasse celle de leurs `arrives`,
@@ -4639,7 +4655,8 @@ sert ceux de sa cellule (« Le plan du bourg »).
 lieux, déclare la guerre à une maison, fait marcher son armée de lieu en lieu,
 assiège une place et la prend quand elle tombe. Chaque geste est une
 intention, du joueur ou de l'IA, par `recevoir_intention` ; le service n'accepte
-les gestes du joueur que pour sa maison. La bataille n'existe pas : deux armées
+les gestes du joueur que pour sa maison. Une guerre oppose deux pays, pour une
+raison que le monde sert (`sim/raisons.py`). La bataille n'existe pas : deux armées
 au même lieu ne se battent pas, le siège décide.
 
 **Les données** (niveau 2, plausibles, jamais sourcées) :
@@ -4648,17 +4665,64 @@ au même lieu ne se battent pas, le siège décide.
 |---|---|---|
 | `levee.part_maximale` | 0,10 | la part des habitants d'un lieu sous les armes au plus, levés compris, multipliée par le facteur `levee` du lieu |
 | `levee.batiment` | `caserne` | le bâtiment de province qui, achevé dans la capitale, ouvre la levée |
+| `levee.part_du_pays` | 0,006 | la part des habitants de son pays qu'une maison tient sous les armes au plus |
+| `levee.hommes_maximum` | 20 000 | les hommes qu'une maison tient sous les armes au plus, si grand que soit son pays |
 | `marche.km_par_jour` | 20 | la marche d'une armée, sur les longueurs d'arête freinées par le relief |
 | `vivres.ration_kg_par_homme_par_jour` | 2,5 | ce qu'un homme sous les armes mange par jour |
 | `vivres.part_prise_par_jour` | 0,05 | au plus cette part du stock du lieu, prise pour ce qui manque à la ration |
 | `siege.jours_de_faim_avant_la_chute` | 30 | les jours de faim du bourg assiégé avant qu'il tombe |
-| `ia.jours_de_marche_max` | 20 | la portée de l'IA, en jours de marche depuis sa capitale |
+| `ia.jours_de_marche_max` | 25 | la portée de l'IA, en jours de marche depuis sa capitale |
 | `ia.jours_de_siege_voulus` | 30 | les jours de siège dont l'IA emporte les vivres, en plus de la marche |
 | `ia.hommes_minimum` | 200 | l'IA ne part pas avec moins d'hommes |
+| `ia.annees_de_paix` | 8 | les années de paix de l'IA avant qu'elle cherche une guerre neuve |
 
 `lire_regles` refuse une section ou un champ inconnu, un taux hors de ses
 bornes, un nombre de jours ou d'hommes qui n'est pas un entier positif, et un
 bâtiment absent de `data/batiments.toml`.
+
+**La table de 1400** (`data/guerres-1400.json`, niveau 1). Elle pose des faits,
+jamais leur issue, entre les puissances de `data/puissances-1400.json`, chaque
+ligne avec sa source : cinq guerres en cours (le blocus de Constantinople, Milan
+contre Florence, la Sardaigne, la Castille et le Portugal, la Valachie), deux
+trêves (la France et l'Angleterre, la Castille et Grenade) et deux
+revendications (l'hommage de l'Écosse, la couronne de Naples). Le terme de la
+trêve de Grenade n'est pas dans la source : il est plausible et le dit. Au
+chargement (`raisons.poser_la_table_de_1400`), chaque puissance devient la maison
+qui règne sur elle ; les guerres entrent dans `World.guerres` au tick 0, les
+trêves dans `World.treves` avec le tick où elles finissent, les revendications
+dans `World.revendications`, hors de `to_dict()` comme les liens. Une puissance
+inconnue est refusée en la nommant, une table sans guerre aussi. Une guerre de la
+table se mène ensuite par les mêmes gestes que les autres, du joueur ou de l'IA.
+
+**Les pays et leurs liens.** Le pays d'une maison est la première terre de départ
+de sa suite de suzerains au registre, sinon la racine (`raisons.tete_du_pays`) :
+viser la terre d'un petit seigneur, c'est faire la guerre à son pays. La
+**chaîne** d'une maison (`raisons.chaine`) est elle-même, ses suzerains du
+registre puis, à la racine, ceux que la table des puissances déclare
+(`World.liens_des_maisons` : la Bourgogne tient de la France, la Lituanie de la
+Pologne). **Les vassaux suivent leur suzerain** : deux maisons sont en guerre, ou
+en trêve, quand une guerre ou une trêve oppose une maison de la chaîne de l'une à
+une maison de la chaîne de l'autre ; la guerre d'un vassal n'engage pas son
+suzerain.
+
+**La raison d'une guerre** (`raisons.raison_de_guerre`), la première qui tient :
+
+1. `revendication` — la table dit ce que la maison réclame à ce pays (niveau 1) ;
+2. `place_perdue` — une place prise à son pays est encore aux mains de ce pays
+   (niveau 2) ;
+3. `terre_disputee` — des lieux d'une même cellule obéissent aux deux pays
+   (niveau 2).
+
+Celles de la table portent `guerre_de_1400`. Une raison a sa `regle`, un `texte`
+qui se lit tel quel par le joueur (sans identifiant ni nombre nu), et selon la
+règle un `nom`, l'année `depuis`, une `source` ou la `cell_id` en cause. Elle est
+lue à l'ouverture de la guerre et reste avec elle.
+
+**La borne du pays** (`guerre.hommes_du_pays_maximum`) : une maison ne tient pas
+sous les armes, toutes armées et levées déposées comptées, plus que
+`⌊part_du_pays × (habitants de ses lieux et de ceux de ses vassaux du registre +
+leurs hommes déjà levés)⌋`, ni plus que `hommes_maximum`. C'est l'échelle de
+1400 : Bar 484 hommes, la Bourgogne 6 900, l'Angleterre 12 500, la France 20 000.
 
 **Les cinq gestes.** Chacun se refuse avec sa raison, sans rien écrire ; un
 seul geste par armée et par jour. Un refus d'un geste bien formé se lit tel
@@ -4668,18 +4732,24 @@ chaque nombre porte son unité, écrit comme à l'écran (`guerre.ecrire_nombre`
 milliers séparés, virgule décimale, deux décimales au plus). Un refus de forme
 (champ, type) garde ce qu'il a reçu.
 
-- `declarer_guerre` (`maison`, `cible`) : refusée pour une maison ou une cible
-  inconnue, soi-même, une cible déjà en guerre avec la maison (déclarée ou
-  déposée, dans un sens ou dans l'autre), ou qui ne tient aucun lieu. Une
-  guerre (`World.guerres`) porte son agresseur, son défenseur et son tick ; elle
-  ne finit pas.
+- `declarer_guerre` (`maison`, `cible`) : refusée, dans cet ordre, pour une
+  maison ou une cible inconnue ; un seigneur qui n'est pas la tête de son pays ;
+  son propre pays ; un pays avec qui l'on est déjà en guerre (déclarée ou
+  déposée, dans un sens ou dans l'autre) ; son suzerain, son vassal, une maison
+  du même suzerain, un membre du même ensemble (le Saint-Empire) ; un pays avec
+  qui court une trêve, dont le refus dit le terme ; un pays qui ne tient aucun
+  lieu, vassaux compris ; et sans raison de guerre. Une guerre (`World.guerres`)
+  porte son agresseur, son défenseur (la tête du pays visé), son tick et sa
+  raison ; elle ne finit pas. Une déclaration qui ne tient plus quand elle
+  s'applique (l'autre vient de la déclarer) n'ouvre rien.
 - `lever_armee` (`maison`, `lieux` : `[[cell, rang, hommes], …]`, `vivres_kg`) :
   **la levée est fermée** sans caserne achevée dans la cellule de la capitale
   de la maison (son siège au registre), ou quand le bourg de cette capitale
   n'est plus à elle. Elle se refuse encore pour un lieu qui n'est pas à elle,
   plus d'hommes que la part du lieu (`floor(part × facteur × (habitants +
   levés)) − levés − promis`, les levées déposées étant encore des habitants),
-  plus d'hommes que les paysans de la cellule, ou des vivres au-delà du grain
+  plus d'hommes que les paysans de la cellule, plus d'hommes que la borne du
+  pays n'en laisse, ou des vivres au-delà du grain
   libre du grenier (qui compte les ouvertures, les réponses et les vivres déjà
   déposés). L'armée naît au bourg de la capitale.
 - `marcher` (`maison`, `armee`, `cell`, `rang`) : refusée pour une armée
@@ -4760,8 +4830,11 @@ capitale prise garde son siège au registre : la levée de son ancienne maison
 se ferme.
 
 **Le service et la photographie.** `GET /guerres` sert, au tick publié,
-`{tick, date, guerres, armees, prises, morts_des_armees}`
-(`guerre.document_de_la_guerre`, sans arrondi) : chaque armée porte son lieu,
+`{tick, date, guerres, treves, armees, prises, morts_des_armees}`
+(`guerre.document_de_la_guerre`, sans arrondi) : chaque guerre porte
+`{identifiant, agresseur, defenseur, debut, raison}`, sa raison étant
+`{regle, texte, nom, depuis, source, cell_id}` ; chaque trêve qui court,
+`{identifiant, maisons, fin, date_de_fin, raison}` ; chaque armée porte son lieu,
 ses effectifs par lieu d'origine, son effectif total, ses vivres, sa route en
 cellules, sa destination et la cellule qu'elle assiège ou `null`. Le document
 est copié à la publication ; ses octets naissent à la première lecture de
@@ -4780,7 +4853,8 @@ la maison, lu sous le verrou du tick (`guerre.devis_des_ordres`) ; il n'écrit
 rien. Chaque refus y est celui que le dépôt rendrait au même instant, par les
 mêmes fonctions et les mêmes intentions déjà déposées. `levee` : son refus
 (`raison_levee_fermee`), les lieux de la capitale tenus par la maison avec
-`hommes_max` (leur part restante, au plus les paysans libres de la cellule),
+`hommes_max` (leur part restante, au plus les paysans libres de la cellule et, tous
+ensemble dans l'ordre servi, ce que le pays peut encore lever), `hommes_max_du_pays`,
 `paysans`, `grain_libre_kg`, `ration_kg_par_homme_par_jour`, et `batiment` :
 le devis du bâtiment de levée dans la capitale (`batiments.devis` : `nature`,
 `nom`, `cell_id`, `journees` et `cout_kg` comptés comme au dépôt, durée et coût
@@ -4790,7 +4864,9 @@ bâtiments déjà déposés ; 0 s'il n'en manque pas), et `refus`, celui de
 `batir_dans_une_province` sans parcelle, bâtiments déjà déposés compris), ou
 `null` pour une capitale hors de la carte. La ville y lit le prix de la
 caserne avant de la poser. `cible` (avec
-`cell`) : le maître du bourg de C et le refus de lui déclarer la guerre.
+`cell`) : le maître du bourg de C, le pays que la déclaration attaquerait
+(`defenseur`), le refus de lui déclarer la guerre et, sans refus, la `raison`
+qu'aurait la guerre.
 `armees` : pour chaque armée de la maison, son lieu, ses hommes, ses vivres,
 son siège et sa destination ; `marche` vers le bourg de C (avec `cell` : son
 refus, sa route, ses `km` freinés de son lieu au bourg de sa cellule puis
@@ -4800,15 +4876,15 @@ inconnue rend 404, une cellule inconnue 404, une cellule mal écrite 400.
 **Niveau 2** : les jours de marche sont une estimation qui part du lieu de
 l'armée, sans le chemin déjà fait vers sa prochaine étape.
 
-La photographie porte `guerres`, `armees` et `prises` seulement s'ils sont non
-vides ; `to_dict()` porte de même `guerres`, `armees`, `armees_levees`,
-`prises`, `morts_des_armees` et `mange_par_les_armees_kg`. Sans guerre, les
-octets et les empreintes ne changent pas.
+La photographie porte `guerres`, `treves`, `armees` et `prises` seulement s'ils sont
+non vides ; `to_dict()` porte de même `guerres`, `treves`, `armees`, `armees_levees`,
+`prises`, `morts_des_armees` et `mange_par_les_armees_kg`. Un monde chargé porte
+dès le tick 0 les guerres et les trêves de 1400.
 
 **L'IA**, par les mêmes gestes (« Les décisions et les gestes de l'IA ») :
-le jour de sa part, une maison dont la caserne est achevée lève et déclare
-pour la place la plus proche d'une autre racine de suzeraineté ; chaque jour,
-ses armées marchent, assiègent ou rentrent.
+le jour de sa part, une maison dont la caserne est achevée lève contre un ennemi
+ou, après des années de paix, déclare la guerre à un pays contre qui elle a une
+raison ; chaque jour, ses armées marchent, assiègent ou rentrent.
 
 **Niveau 3, pas simulé** : le chemin du rassemblement à la levée et du retour
 au renvoi (le jour même), la migration et les départs sous le siège (les gens

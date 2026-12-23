@@ -364,8 +364,10 @@ def test_forge_ia_sans(tmp_path, monkeypatch, ticks, empreinte):
     if ticks == 30:
         normal, _ = _simuler(ticks, 0, tmp_path / 'normal.json')
         def controler(octets):
-            assert hashlib.sha256(octets).hexdigest() == '42ae63b18502bf434f2d0936f211fac7f6b42b5d0aef2f4f6da7fe37655eb684'
+            assert hashlib.sha256(octets).hexdigest() == 'f01b5b482418285e5b2deb7caada329133d3aab1933e345a5b4f02838518293b'
         controler(normal.read_bytes())
+        avant = json.loads(normal.read_bytes()); assert avant.pop('guerres') and avant.pop('treves')
+        assert hashlib.sha256(serialize_snapshot(avant)).hexdigest() == '42ae63b18502bf434f2d0936f211fac7f6b42b5d0aef2f4f6da7fe37655eb684'
         with pytest.raises(AssertionError):
             controler(normal.read_bytes() + b' ')
 
