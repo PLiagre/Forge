@@ -13,6 +13,10 @@ namespace ForgeLocal3D
     // Tours, pans et porte de l'enceinte servie, à l'étape du chantier. Une pièce absente ou hors du terrain se déclare.
     public sealed class DesertEnceinte
     {
+        // Sur une pente, un pan posé au sol de son milieu laisse un vide sous un bout : le mur descend jusqu'au sol par assises,
+        // chacune la même pièce finie, un peu plus mince, dont les créneaux se cachent dans la pièce du dessus.
+        const string Assise="Assise ";
+        const float VideTolereM=.3f,CreneauM=1.5f,FinesseDeLAssise=.97f;const int AssisesMax=6;
         public Transform Racine{get;}
         public KitDesBatiments Kit{get;set;}
         public int Posees{get;private set;}
@@ -53,6 +57,7 @@ namespace ForgeLocal3D
                         var go=Object.Instantiate(piece.Prefab,Racine);go.name="Enceinte "+nom+" "+p.Cote.ToString(inv)+"-"+p.Indice.ToString(inv);
                         go.transform.SetPositionAndRotation(centre,Quaternion.Euler(0,(float)p.LacetDegres,0));go.transform.localScale=new Vector3(sx,1f,1f);
                         pose=go.transform;prefab=piece.Prefab.name;Posees++;
+                        if(p.Nature!=NatureDePiece.Porte&&etape!=EtapeDuBatiment.Piquets)Descendre(pose,Kit.Piece(nom,EtapeDuBatiment.Fini));
                         if(p.Nature==NatureDePiece.Tour)tours++;else if(p.Nature==NatureDePiece.Porte)nbPortes++;else pans++;
                     }
                 }
@@ -63,6 +68,22 @@ namespace ForgeLocal3D
             Empreinte=Hacher(desc.ToString());
             string ligne="Enceinte : "+etape.ToString().ToLowerInvariant()+" · "+tours.ToString(inv)+" tour(s), "+pans.ToString(inv)+" pan(s), "+nbPortes.ToString(inv)+" porte(s).";
             return Refus.Count==0?ligne:ligne+"\n"+string.Join("\n",Refus);
+        }
+
+        void Descendre(Transform pose,PieceDuKit finie)
+        {
+            if(!finie.Presente||!DesertMaisons1400.Boite(finie.Prefab,out var b))return;
+            float bas=float.PositiveInfinity,pied=pose.position.y+b.min.y,pas=b.size.y-CreneauM;
+            for(int i=0;i<=8;i++)for(int j=0;j<=2;j++)
+            {
+                var sol=pose.TransformPoint(new Vector3(Mathf.Lerp(b.min.x,b.max.x,i/8f),0,Mathf.Lerp(b.min.z,b.max.z,j/2f)));
+                bas=Mathf.Min(bas,terrain.SampleHeight(sol)+terrain.transform.position.y);
+            }
+            for(int k=1;k<=AssisesMax&&pied-bas>VideTolereM;k++,pied-=pas)
+            {
+                var go=Object.Instantiate(finie.Prefab,pose);go.name=Assise+k.ToString(CultureInfo.InvariantCulture);float f=Mathf.Pow(FinesseDeLAssise,k);
+                go.transform.SetLocalPositionAndRotation(new Vector3(0,-k*pas,b.center.z*(1-f)),Quaternion.identity);go.transform.localScale=new Vector3(1f,1f,f);
+            }
         }
 
         static string Hacher(string texte)
