@@ -402,13 +402,15 @@ def _proposition_de_batiment(monde, maison, cle, types, guerre_=None):
 
 
 def _proposition_de_cite(monde, maison, cle):
-    """Un chantier dans la ville dessinée de sa capitale : la forteresse, l'enceinte, une maison neuve, une maison améliorée.
+    """Un chantier dans la ville dessinée de sa capitale : un atelier, la forteresse, l'enceinte, une maison neuve ou améliorée.
 
-    Un à la fois, et payé au-delà de la réserve voulue ; un grand ouvrage l'est `marge_d_un_ouvrage` fois. Une
+    Un à la fois, et payé au-delà de la réserve voulue ; un grand ouvrage l'est `marge_d_un_ouvrage` fois. Un
+    atelier se bâtit à sa meilleure place quand ceux de son bien, tous ouverts, ne suffiraient pas à la ville ;
+    il passe avant les grands ouvrages quand il est urgent (`urgente_a`, data/metiers.toml), après eux sinon. Une
     maison neuve se bâtit sur le premier lot nu du site, à l'usage qu'il dit, quand plus de gens arrivent
     qu'il n'en part ; sinon la plus pauvre maison de la ville s'améliore.
     """
-    from sim import cite
+    from sim import cite, metiers
     ville = None if maison.cell_id is None else cite.lire_cite(monde, maison.cell_id)
     deposes = chantiers_deposes(monde)
     if ville is None or any(c.maison == cle for c in ville.cite.chantiers) or any(m == cle for *_x, m, _kg in deposes):
@@ -420,25 +422,32 @@ def _proposition_de_cite(monde, maison, cle):
     regles, cell_id = cite.charger_regles(), maison.cell_id
     base = {'maison': cle, 'cell': cell_id}
     voeux = [(ouvrage, None, None, regles.ia['marge_d_un_ouvrage'], f'{ouvrage}_quand_le_grenier_deborde',
-              {'type': TYPE_AGRANDIR_LA_VILLE, **base, 'ouvrage': ouvrage}) for ouvrage in cite.OUVRAGES]
+              {'type': TYPE_AGRANDIR_LA_VILLE, **base, 'ouvrage': ouvrage}, {}) for ouvrage in cite.OUVRAGES]
+    voulu = metiers.atelier_voulu(monde, cell_id)
+    if voulu is not None:
+        usage, lot, part = voulu
+        urgent = part < metiers.charger_regles().ia['urgente_a']
+        voeux.insert(0 if urgent else len(voeux), (
+            cite.MAISON, lot, usage, 1, 'atelier_du_bien_qui_manque',
+            {'type': TYPE_BATIR_SUR_UN_LOT, **base, 'lot': lot, 'usage': usage}, {'part_du_besoin_couverte': part}))
     partis, arrives = _partis_et_arrives_30j(monde, cell_id)
     nu = next((lot for lot in ville.lots if lot not in ville.maisons), None)
     if nu is not None and arrives > partis:
         usage = ville.lots[nu].usage
         voeux.append((cite.MAISON, nu, usage, 1, 'maison_neuve_quand_les_gens_arrivent',
-                      {'type': TYPE_BATIR_SUR_UN_LOT, **base, 'lot': nu, 'usage': usage}))
+                      {'type': TYPE_BATIR_SUR_UN_LOT, **base, 'lot': nu, 'usage': usage}, {}))
     pauvre = min((m for m in ville.maisons.values() if m.niveau < len(regles.niveaux)),
                  key=lambda m: (m.niveau, m.lot), default=None)
     if pauvre is not None:
         voeux.append((cite.MAISON, pauvre.lot, None, 1, 'la_plus_pauvre_maison_s_ameliore',
-                      {'type': TYPE_AMELIORER_UNE_MAISON, **base, 'lot': pauvre.lot}))
-    for ouvrage, lot, usage, marge, regle, intention in voeux:
+                      {'type': TYPE_AMELIORER_UNE_MAISON, **base, 'lot': pauvre.lot}, {}))
+    for ouvrage, lot, usage, marge, regle, intention, lu in voeux:
         refus, projet = cite.juger(monde, cle, cell_id, ouvrage, lot, usage, usage is not None, deposes)
         cout = 0 if projet is None else projet.journees * salaire_journee_kg(monde, cell_id)
         if refus is not None or not grenier > reserve + marge * cout:
             continue
         return _proposition(maison, intention, {
-            'regle': regle, 'partis_30j': partis, 'arrives_30j': arrives, 'grenier_nourriture_kg': grenier,
+            'regle': regle, **lu, 'partis_30j': partis, 'arrives_30j': arrives, 'grenier_nourriture_kg': grenier,
             'reserve_voulue_kg': reserve, 'cout_kg': cout})
     return None
 

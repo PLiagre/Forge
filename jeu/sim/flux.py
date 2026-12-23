@@ -23,6 +23,8 @@ class JourDeFlux:
     salaires: dict = field(default_factory=dict)
     affames: set = field(default_factory=set)
     commerce: dict = field(default_factory=dict)
+    # cell_id d'une ville dessinée → poste → bien → kilos du jour (`sim.metiers`).
+    villes: dict = field(default_factory=dict)
 
 
 @dataclass

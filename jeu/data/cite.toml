@@ -33,6 +33,17 @@ repousse_par_an = 0.02
 # La part du bois d'un bâtiment démonté qui ressert dans celui qui le remplace.
 ressert = 0.4
 
+# Les planches que la halle garde (data/metiers.toml), quand un chantier s'ouvre : chacune épargne le bois
+# vert qu'il a fallu pour la faire, et le sciage que le chantier ferait lui-même.
+[planches]
+nom = "Planches"
+bois_vert_par_kg = 2.0
+sciage_journees_par_kg = 0.015
+# La part du bois d'un chantier qui peut arriver en planches : les poutres se taillent sur place.
+part_au_plus = 0.6
+# Ce qu'une personne charge et décharge en un jour.
+kg_par_journee = 3000.0
+
 [pierre]
 nom = "Pierre"
 # Ce qu'une personne tire de la carrière et dégrossit en un jour.

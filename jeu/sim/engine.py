@@ -34,6 +34,7 @@ from sim import modificateurs as _modificateurs
 from sim import evenements as _evenements
 from sim import batiments as _batiments
 from sim import cite as _cite
+from sim import metiers as _metiers
 from sim import guerre as _guerre
 import sim.lieux as _lieux
 from sim.lieux import lieux_de_cellule
@@ -1904,7 +1905,7 @@ def _ajouter_par_les_foyers(cell: Cell, n: int) -> None:
     ecrire_habitants_par_metier(cell, foyers.ajouter(metiers, n))
 
 
-def _apply_mortality(cell: Cell, facteurs=None) -> None:
+def _apply_mortality(cell: Cell, facteurs=None, ordinaires=None) -> None:
     """
     Maillon 5 — Mortalité.
 
@@ -1915,13 +1916,14 @@ def _apply_mortality(cell: Cell, facteurs=None) -> None:
     Formule, sans plancher max(1, …) et avec report de la fraction :
         faim  = min(dette / population × HUNGER_DEATH_SCALE × facteur, MAX_DEATH_RATE_PER_TICK)
                 (0 sans dette)
-        taux  = morts_ordinaires_par_habitant_par_tick() + faim
+        taux  = morts_ordinaires_par_habitant_par_tick() × facteur ordinaire + faim
         brut  = population × taux + mortality_remainder
         morts = int(brut)
         mortality_remainder = brut - morts
 
     Le facteur des modificateurs (grandeur `mortalite`) ne porte que sur la faim, comme son
-    nom le dit ; le plafond ne borne que la faim. Le report de la fraction supprime
+    nom le dit ; celui de la grandeur `mort_ordinaire` (`ordinaires`), que sur la mort
+    ordinaire. Le plafond ne borne que la faim. Le report de la fraction supprime
     l'immortalité par arrondi : un lieu de 5 habitants meurt aussi, à son rythme. Un lieu
     vide ne meurt pas, et son report reste intact.
     """
@@ -1936,7 +1938,8 @@ def _apply_mortality(cell: Cell, facteurs=None) -> None:
                     if facteurs is not None:
                         faim *= facteurs.get((cell.cell_id, lieu.rang), 1.0)
                     faim = min(faim, _constantes.MAX_DEATH_RATE_PER_TICK)
-                brut = lieu.population * (ordinaire + faim) + lieu.mortality_remainder
+                du_lieu = ordinaire if ordinaires is None else ordinaire * ordinaires.get((cell.cell_id, lieu.rang), 1.0)
+                brut = lieu.population * (du_lieu + faim) + lieu.mortality_remainder
                 morts = int(brut)
                 lieu.mortality_remainder = brut - morts
                 retrait = min(lieu.population, morts)
@@ -2241,6 +2244,7 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
            Ateliers    (_affecter_artisans) — emploi dans les scieries et fours achevés
            Bâtiments   (batiments.avancer) — les chantiers de province
            Cité        (cite.avancer) — les chantiers des villes dessinées, lot par lot
+           Métiers     (metiers.avancer) — leurs ateliers, leur halle et leurs marchands
            Guerre      (guerre.avancer) — chute des places, marche, ration et morts des armées
            Reprise     (repartir_sur_les_lieux) — seules écritures extérieures
         5. Fabrication (_apply_fabrication)  — pour chaque cellule
@@ -2277,6 +2281,8 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
     _batiments.avancer(world)
     # La cité, de même : ses chantiers, puis les modificateurs de ce qui s'achève.
     _cite.avancer(world)
+    # Les métiers, avec les bras que les chantiers laissent ; leurs effets valent dès la récolte du jour.
+    _metiers.avancer(world)
     # La guerre, avant la production : la place affamée tombe, les armées marchent et mangent.
     _guerre.avancer(world)
     facteurs_du_tick = _modificateurs.facteurs_du_monde(world)
@@ -2284,6 +2290,7 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
     if facteurs_du_tick or getattr(world, "facteurs_du_tick", None):
         world.facteurs_du_tick = facteurs_du_tick
     mortalite = facteurs_du_tick.get("mortalite")
+    mort_ordinaire = facteurs_du_tick.get("mort_ordinaire")
     natalite = facteurs_du_tick.get("natalite")
     for cell in world.cells.values():
         _lieux.repartir_sur_les_lieux(cell)
@@ -2346,8 +2353,8 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
                     penurie_kg = _apply_consumption(cell, carte)
                 penuries[cell.cell_id] = penurie_kg
                 _update_hunger(cell, penurie_kg)
-                if mortalite:
-                    _apply_mortality(cell, mortalite)
+                if mortalite or mort_ordinaire:
+                    _apply_mortality(cell, mortalite, mort_ordinaire)
                 else:
                     _apply_mortality(cell)
                 if natalite:
@@ -2360,8 +2367,8 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
                 penurie_kg = _apply_consumption(cell, carte)
                 penuries[cell.cell_id] = penurie_kg
                 _update_hunger(cell, penurie_kg)
-                if mortalite:
-                    _apply_mortality(cell, mortalite)
+                if mortalite or mort_ordinaire:
+                    _apply_mortality(cell, mortalite, mort_ordinaire)
                 else:
                     _apply_mortality(cell)
                 if natalite:

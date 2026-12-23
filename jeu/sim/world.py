@@ -197,6 +197,8 @@ class World:
                      `sim.jauges`) ; ne garde que les cellules améliorées, appartient à
                      la cellule et non à sa maison ; dans to_dict s'il n'est pas vide.
         cites      : cell_id → ce qui a changé dans sa ville dessinée depuis 1400 (sim.cite).
+        metiers    : cell_id → les stocks de sa halle, les biens en service et les ateliers
+                     ouverts de sa ville dessinée (sim.metiers) ; posé au chargement.
         batiments_de_province : chantiers et bâtiments de province
                      (`sim.batiments.BatimentDeProvince`), par identifiant ; dans
                      to_dict s'il y en a un.
@@ -263,6 +265,7 @@ class World:
         self.niveaux_de_province = {}
         self.batiments_de_province = []
         self.cites = {}
+        self.metiers = {}
         self.evenements = {}
         self.guerres = []
         self.treves = []
@@ -438,6 +441,10 @@ class World:
         from sim.places import ancres_des_bourgs
 
         monde.ancres_des_bourgs = ancres_des_bourgs(monde)
+        # Les villes dessinées ont leurs ateliers dès le premier jour.
+        from sim import metiers
+
+        metiers.installer(monde)
         return monde
 
     def to_dict(self) -> dict:
@@ -496,6 +503,8 @@ class World:
             document["batiments_de_province"] = [b.en_document() for b in self.batiments_de_province]
         if self.cites:
             document["cites"] = {str(cid): cite.en_document() for cid, cite in sorted(self.cites.items())}
+        if self.metiers:
+            document["metiers"] = {str(cid): etat.en_document() for cid, etat in sorted(self.metiers.items())}
         if self.evenements:
             document["evenements"] = {maison: copy.deepcopy(evenement)
                                       for maison, evenement in sorted(self.evenements.items())}
