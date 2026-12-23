@@ -49,7 +49,7 @@ namespace Forge.Montagne
 
         ChantierDresse Relever(Ouvert o)
         {
-            var d = new ChantierDresse { ouvrage = o.lu.Ouvrage, etape = o.lu.Etape, lot = o.lu.Lot }; float2 Au(Batiment b) { var p = b.objet.transform.position; return new float2(p.x, p.z); }
+            var d = new ChantierDresse { ouvrage = o.lu.Ouvrage, etape = o.lu.Etape, lot = o.lu.Lot, identifiant = o.lu.Identifiant }; float2 Au(Batiment b) { var p = b.objet.transform.position; return new float2(p.x, p.z); }
             foreach (var a in o.aires) d.aires.Add(new Emprise { origine = a.coin, sens = a.sens, bornes = new float4(0, 0, a.largeur, a.fond) });
             if (o.Maison) { var l = Site.Lots[o.lu.Lot]; d.murs.Add(new Emprise { origine = P(l.A), sens = P(l.Vers), bornes = new float4(0, 0, l.Largeur, l.Profondeur) }); }
             else foreach (var b in o.murs) { var t = b.objet.transform; float k = t.localScale.x; foreach (var e in b.maison.pleins ?? new[] { b.maison.emprise }) d.murs.Add(Emprise.De(Au(b), t.eulerAngles.y, new float2(e.x * k, e.y), new float2(e.z * k, e.w))); } // d'une porte, ses deux côtés : on passe entre eux

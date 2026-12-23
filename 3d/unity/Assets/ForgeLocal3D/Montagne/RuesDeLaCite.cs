@@ -14,7 +14,8 @@ namespace Forge.Montagne
     public sealed class RuesDeLaCite : MonoBehaviour
     {
         const float RELECTURE = 3, ENTRE_JOURNEES = 8, ENTRE_PLANS = 15; // secondes entre deux lectures, entre deux compositions : de nouvelles journées, de nouveaux chemins
-        const float FONDU = 0.6f, ARRIVEE = 9;                           // secondes pour paraître ou s'effacer ; l'heure où l'on entre dans la ville
+        public const float FONDU = 0.6f;                                 // secondes pour paraître ou s'effacer
+        const float ARRIVEE = 9;                                         // l'heure où l'on entre dans la ville
         static readonly TimeSpan DELAI = TimeSpan.FromSeconds(10);
 
         public MetiersLus Metiers { get; private set; }     // ce que le monde dit de ses métiers ; nul avant la première lecture
@@ -86,6 +87,14 @@ namespace Forge.Montagne
             composition = Task.Run(() => { var ou = releve != null ? releve.Lieux() : connus.Lieux; Embaucher(ou); var i = releve != null ? new Itineraires(ou) : connus; return (i, new PeupleDeLaCite(i, metiers, vitesses)); });
         }
 
+        // Des chantiers finissent : ceux qui y travaillaient s'effacent sans attendre les journées suivantes, même celles qu'on compose déjà.
+        readonly HashSet<long> finis = new HashSet<long>();
+        public void Debaucher(IEnumerable<long> chantiers)
+        {
+            finis.UnionWith(chantiers); foreach (var v in gens) if (Debauche(v.p)) { v.depuis = Arretee ? -1e6f : Time.realtimeSinceStartup; partants.Add(v); } gens.RemoveAll(v => Debauche(v.p));
+        }
+        bool Debauche(Personne p) => p.chantier != null && finis.Contains(p.chantier.identifiant);
+
         // Ceux dont la journée n'a pas changé la poursuivent ; les autres s'effacent d'où ils étaient et paraissent où ils sont.
         void Accueillir()
         {
@@ -93,7 +102,7 @@ namespace Forge.Montagne
             chemins = fini.Result.chemins; Peuple = fini.Result.peuple; version = versionVoulue; signature = signatureVoulue; float ici = Arretee ? -1e6f : Time.realtimeSinceStartup; var avant = gens.ToDictionary(v => v.p.Cle); gens = new List<Vu>(Peuple.Gens.Count);
             foreach (var p in Peuple.Gens)
             {
-                if (avant.TryGetValue(p.Cle, out var v) && v.p.empreinte == p.empreinte) avant.Remove(p.Cle); else v = new Vu { depuis = ici }; v.p = p; Vetir(v); gens.Add(v);
+                if (Debauche(p)) continue; if (avant.TryGetValue(p.Cle, out var v) && v.p.empreinte == p.empreinte) avant.Remove(p.Cle); else v = new Vu { depuis = ici }; v.p = p; Vetir(v); gens.Add(v);
             }
             foreach (var v in avant.Values) { v.depuis = ici; partants.Add(v); }
         }

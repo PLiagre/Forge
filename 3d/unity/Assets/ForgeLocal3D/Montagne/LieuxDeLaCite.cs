@@ -30,8 +30,9 @@ namespace Forge.Montagne
     // Un chantier où l'on travaille : les bras que le monde y paie, le sol qu'ils foulent, ce qui s'y dresse, leurs places et leurs tas.
     public sealed class ChantierVu
     {
-        public string ouvrage, etape; public int lot, bras; public float part; // où en est l'étape, de 0 à 1
+        public string ouvrage, etape; public int lot, bras; public long identifiant = -1; public float part; // où en est l'étape, de 0 à 1
         public readonly List<Emprise> aires = new List<Emprise>(), barres = new List<Emprise>(); public readonly List<Halte> postes = new List<Halte>(), tas = new List<Halte>();
+        public readonly List<Halte> libres = new List<Halte>(); // par terre, où se tiennent ceux qui n'ont pas trouvé de place à l'ouvrage
     }
 
     // Où vont les gens : les portes des maisons, les puits, les étals, la halle, l'église, le four, le moulin, les bancs, les champs et les
@@ -126,13 +127,20 @@ namespace Forge.Montagne
             foreach (var d in objets) LObjet(d, kit);
             LesRoutes(); SurLaPlace(); DansLesRues();
             foreach (var l in new[] { Puits, Etals, Chalands, Halle, Eglises, Sorties, Champs, Bancs, Causettes, Jeux, Aumones }.Concat(Communs.Values)) l.RemoveAll(h => !Joindre(h, 1.2f));
-            foreach (var c in Chantiers) { c.postes.RemoveAll(h => !Joindre(h, h.echelle || h.dedans ? 2.5f : 1.6f) || !h.echelle && !h.dedans && Barre(h)); c.tas.RemoveAll(h => !Joindre(h, 1.6f) || Barre(h)); }
+            foreach (var c in Chantiers) { c.postes.RemoveAll(h => !Joindre(h, h.echelle || h.dedans ? 2.5f : 1.6f) || !h.echelle && !h.dedans && Barre(h)); c.tas.RemoveAll(h => !Joindre(h, 1.6f) || Barre(h)); AuSol(c); }
         }
 
         // Rattache une place à la grille : là d'où l'on y vient, et le dernier pas s'il en reste un à faire. Faux si rien n'y mène.
         bool Joindre(Halte h, float rayon)
         {
             if (!Voies.Approcher(h.abord, rayon, out h.abord)) return false; if (h.entree == null && !h.dedans && !h.echelle && math.distance(h.abord, h.ou.xz) > 0.05f) h.entree = new[] { h.ou }; return true;
+        }
+
+        // Par terre, on ne retient que les places où l'on va : un échafaudage ferme la maison qu'il entoure. Elles passent avant celles du
+        // dedans, et chacune coûte un champ de chemins.
+        void AuSol(ChantierVu c)
+        {
+            var la = c.libres.Where(h => Joindre(h, 1.6f) && !Barre(h)).Take(c.ouvrage == ClientCite.MAISON ? 12 : 40).ToList(); int dedans = c.postes.FindIndex(h => h.dedans); c.postes.InsertRange(dedans < 0 ? c.postes.Count : dedans, la);
         }
 
         // Vrai si quelque chose se dresse à cette place, ou entre elle et la grille.

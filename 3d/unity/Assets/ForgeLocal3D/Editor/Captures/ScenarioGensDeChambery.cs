@@ -103,12 +103,14 @@ namespace ForgeLocal3D.Captures
             foreach (var p in rues.Peuple.Gens.Where(qui))
             {
                 eux++; if (!rues.Suivre(p.Cle, out _, out var i, out _) || !i.dehors) { dedans++; continue; } Vector3 corps = (Vector3)i.ou + Vector3.up * rues.Taille(p) * 0.6f; bool Vue(Vector3 oeil) { cite.Viser(new Ray(oeil, (corps - oeil).normalized), null, out float mur); return mur > Vector3.Distance(oeil, corps); }
+                // La caméra n'est pas collée à une façade : on le voit aussi de deux mètres à côté, et d'un peu plus haut.
+                bool Degagee(Vector3 oeil, Quaternion r) => Vue(oeil) && Vue(oeil + r * Vector3.left * 2) && Vue(oeil + r * Vector3.right * 2) && Vue(oeil + Vector3.up * 1.5f);
                 foreach (int inclinaison in new[] { 16, 26, 38 })
                     for (int cap = 10; cap < 370; cap += 20)
                     {
-                        var vise = new Vector3(i.ou.x, ville.Sol.Hauteur(i.ou.x, i.ou.z) + 1.5f, i.ou.z); if (!Vue(vise - Quaternion.Euler(inclinaison, cap, 0) * Vector3.forward * loin)) { caches++; continue; }
+                        var vise = new Vector3(i.ou.x, ville.Sol.Hauteur(i.ou.x, i.ou.z) + 1.5f, i.ou.z); var tour = Quaternion.Euler(inclinaison, cap, 0); if (!Degagee(vise - tour * Vector3.forward * loin, tour)) { caches++; continue; }
                         camera.Aller(new Vector3(i.ou.x, 0, i.ou.z), cap, inclinaison, loin, true); for (int k = 0; k < 3; k++) yield return null; if (!rues.Suivre(p.Cle, out _, out var ici, out _) || !ici.dehors || Vector3.Distance(ici.ou, i.ou) > 0.05f) { partis++; goto suivant; }
-                        Vector3 e = ville.vue.WorldToScreenPoint(corps); if (e.z <= 0 || e.x < 640 || e.x > Screen.width - 40 || e.y < 260 || e.y > Screen.height - 40) { hors++; continue; } // sous un feuillet
+                        Vector3 e = ville.vue.WorldToScreenPoint(corps), part = ville.vue.WorldToViewportPoint(corps); if (part.z <= 0 || part.x < 0.34f || part.x > 0.97f || part.y < 0.26f || part.y > 0.96f) { hors++; continue; } // sous un feuillet
                         var rayon = ville.vue.ScreenPointToRay(e); cite.Viser(rayon, null, out float mur); if (rues.Viser(rayon, mur, pixel) != p) { derriere++; continue; } vu = (p, e); yield break;
                     }
                 suivant:;

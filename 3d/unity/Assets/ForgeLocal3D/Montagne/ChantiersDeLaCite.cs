@@ -72,6 +72,8 @@ namespace Forge.Montagne
             while (ouverts.Values.Any(o => o.acheve && !o.Rejoint)) yield return null;
 
             var finis = ouverts.Values.Where(o => o.acheve).ToList(); foreach (var o in finis) { ouverts.Remove(o.Cle); if (o.Maison) leves.Remove(o.lu.Lot); }
+            // Ceux qui y travaillaient s'en vont avant que l'échafaudage ne tombe sous eux.
+            if (finis.Count > 0 && Rues != null) { Rues.Debaucher(finis.Select(o => o.lu.Identifiant)); for (float partis = Time.realtimeSinceStartup + RuesDeLaCite.FONDU; Time.realtimeSinceStartup < partis;) yield return null; }
             bool neufs = false; var zones = new List<Rect>(); foreach (var o in finis) foreach (var a in o.aires) zones.Add(Autour(a));
             foreach (var m in neuve.Maisons)
             {

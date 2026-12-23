@@ -75,7 +75,7 @@ namespace ForgeLocal3D.Captures
             if (!cite.Maisons.TryGetValue(lot, out var b) || !b.objet.activeInHierarchy || Compter(ville, "Chantier ") > 0) throw Faux("la maison achevée ne se voit pas, ou son chantier reste");
             var poste = cite.GetComponent<PosteDeLaCite>(); for (var a = AttentesDeCapture.Jusqua(() => poste.Travaux.Texte.StartsWith(cite.Etat.Niveaux[niveau - 1], StringComparison.Ordinal), () => "le feuillet dit « " + poste.Travaux.Texte + " »"); a.MoveNext();) yield return null;
             Debug.Log("CAPTURE chambery-batir : maison " + lot + " de niveau " + niveau + ", " + debout.Etages + " étages, au jour " + cite.Etat.Tick + " ; grenier " + cite.Etat.GrenierKg.ToString("0") + " kg");
-            var m = ScenarioChambery.Montrer(ville); while (m.MoveNext()) yield return null; yield return ville.vue;
+            var m = ScenarioChambery.Montrer(ville); while (m.MoveNext()) yield return null; Descendus(cite); yield return ville.vue;
         }
 
         // Clique la maison, presse « Améliorer », et suit le chantier jusqu'au bout.
@@ -114,7 +114,7 @@ namespace ForgeLocal3D.Captures
             int pieces = Compter(ville, "Château "), voulues = cite.Site.Ouvrages.Count(g => g.Tient(2)); if (pieces < voulues) throw Faux(pieces + " pièces pour " + voulues + " ouvrages");
             if (!servie.Effets.Any(e => e.Source == ClientCite.FORTERESSE && e.Valeur > 0)) throw Faux("le château agrandi ne change rien au monde");
             Debug.Log("CAPTURE chambery-batir : château à l'étape 2, " + pieces + " pièces, au jour " + servie.Tick + " ; " + string.Join(", ", servie.Effets.Select(e => e.Nom + " " + e.GrandeurDite + " " + e.Valeur.ToString("P1"))));
-            var m = ScenarioChambery.Montrer(ville); while (m.MoveNext()) yield return null; yield return ville.vue;
+            var m = ScenarioChambery.Montrer(ville); while (m.MoveNext()) yield return null; Descendus(cite); yield return ville.vue;
         }
 
         // Le château gagne une étape entre deux lectures. Rien d'autre ne change : c'est l'étape seule qui doit le faire se dresser.
@@ -219,7 +219,14 @@ namespace ForgeLocal3D.Captures
         // Attend que le décor montre le jour servi, jusqu'à la dernière poutre.
         internal static IEnumerator Suivre(CiteDeMontagne cite)
         {
-            long tick = Lue(cite).Tick; cite.Relire(); for (var a = AttentesDeCapture.Jusqua(() => { if (cite.Absence != null) throw Faux(cite.Absence); return cite.Etat.Tick >= tick && cite.Accordee; }, () => "le décor est au jour " + cite.Etat.Tick + ", le monde au jour " + tick); a.MoveNext();) yield return null;
+            long tick = Lue(cite).Tick; cite.Relire(); for (var a = AttentesDeCapture.Jusqua(() => { if (cite.Absence != null) throw Faux(cite.Absence); return cite.Etat.Tick >= tick && cite.Accordee; }, () => "le décor est au jour " + cite.Etat.Tick + ", le monde au jour " + tick); a.MoveNext();) yield return null; Descendus(cite);
+        }
+
+        // Un échafaudage tombe avec son chantier : personne ne reste en l'air, là où étaient ses planchers.
+        static void Descendus(CiteDeMontagne cite)
+        {
+            var rues = cite.Rues; if (rues == null || rues.Peuple == null) return; var ouverts = cite.Chantiers.Select(c => (c.Ouvrage, c.Lot)).ToList();
+            var enLAir = rues.Peuple.Gens.Where(p => p.chantier != null && !ouverts.Contains((p.chantier.ouvrage, p.chantier.lot)) && rues.Suivre(p.Cle, out _, out var i, out _) && i.dehors && i.ou.y > cite.Sol(i.ou.x, i.ou.z) + 0.6f).ToList(); if (enLAir.Count > 0) throw Faux(enLAir.Count + " ouvriers en l'air au jour " + cite.Etat.Tick + ", leur chantier est fini : " + enLAir[0].chantier.ouvrage + " " + enLAir[0].chantier.lot);
         }
 
         static int Compter(VilleDeMontagne ville, string mot, bool dedans = false, bool exact = false) => ville.Batiments.Count(b => b.objet != null && b.objet.activeSelf && (exact ? b.objet.name == mot : dedans ? b.objet.name.Contains(mot) : b.objet.name.StartsWith(mot, StringComparison.Ordinal)));
@@ -232,6 +239,6 @@ namespace ForgeLocal3D.Captures
         }
 
         // La photo avait posé les feuillets devant la caméra : la souris les retrouve sur l'écran.
-        internal static void Revenir(VilleDeMontagne ville) { ville.GetComponent<PosteDeLaCite>().Toile.renderMode = RenderMode.ScreenSpaceOverlay; ville.vue.ResetAspect(); }
+        internal static void Revenir(VilleDeMontagne ville) { ville.GetComponent<PosteDeLaCite>().Toile.renderMode = RenderMode.ScreenSpaceOverlay; ville.vue.targetTexture = null; ville.vue.ResetAspect(); }
     }
 }

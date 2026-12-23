@@ -112,11 +112,12 @@ namespace Forge.Montagne
 
         // ---------- Les vues d'essai ----------
 
-        // Les dix vues qui jugent la cité, en hiver et en automne.
+        // Les vues qui jugent la cité, en hiver et en automne, à l'heure où ses rues sont pleines.
+        const float PLEINE_HEURE = 11;
         public IReadOnlyList<VueDEssai> Vues()
         {
             if (!Batie || Rues != null && !Rues.Prete && Rues.Absence == null) return null; // la ville, et ses gens
-            Vector3 S(float x, float haut, float z) => new Vector3(x, Sol(x, z) + haut, z); var vues = new List<VueDEssai>();
+            Vector3 S(float x, float haut, float z) => new Vector3(x, Sol(x, z) + haut, z); var vues = new List<VueDEssai>(); if (Rues != null && Rues.Peuple != null) Rues.Heure = PLEINE_HEURE;
             foreach (var (nom, s) in new[] { ("hiver", Saison.Hiver), ("automne", Saison.Automne) })
             {
                 vues.Add(new VueDEssai("vallee-" + nom, s, S(360, 62, 560), S(-60, 0, 0), 48));
@@ -124,6 +125,7 @@ namespace Forge.Montagne
                 vues.Add(new VueDEssai("forteresse-" + nom, s, S(-36, 22, -210), S(-240, 6, -140), 50));
                 vues.Add(new VueDEssai("rue-" + nom, s, S(132, 1.7f, 9), S(60, 5, 6), 58));
                 vues.Add(new VueDEssai("place-" + nom, s, S(-44, 1.7f, -8), S(20, 4, 8), 60));
+                vues.Add(new VueDEssai("marche-" + nom, s, S(-50, 34, -34), S(10, 0, 8), 60));
             }
             // La traversée : le bourg à hauteur de toit, cinquante mètres par seconde. Les maillages fins se font et se défont au passage.
             vues.Add(new VueDEssai("traversee", Saison.Hiver, S(-120, 26, 10), S(320, 6, -10), 55) { trajet = new Vector3(330, 0, -8) });
