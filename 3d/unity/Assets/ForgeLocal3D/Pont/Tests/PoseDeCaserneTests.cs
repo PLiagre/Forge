@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -131,20 +132,47 @@ namespace Forge.Pont.Tests
             Assert.AreEqual(attendue, LectureDuBatiment.Etape(c));
         }
 
+        // Le contour de la parcelle 0 tel que la réponse le porte, relu par LecteurJson : la référence des poses.
+        private static (double x, double y)[] ContourServi(string texte)
+        {
+            var parcelle = (Dictionary<string, object>)((List<object>)LecteurJson.LireObjet(texte)["parcelles"])[0];
+            var points = ((List<object>)parcelle["contour"]).Select(q => (List<object>)q).Select(q => ((double)q[0], (double)q[1])).ToArray();
+            Assert.AreEqual(4, points.Length, "la parcelle servie est un quadrilatère");
+            return points;
+        }
+
+        private static (double x0, double y0, double x1, double y1) BoiteServie(string texte)
+        {
+            var points = ContourServi(texte);
+            return (points.Min(q => q.x), points.Min(q => q.y), points.Max(q => q.x), points.Max(q => q.y));
+        }
+
+        // Le contour écrit comme le service l'écrit (un réel garde sa décimale), décalé de dx.
+        private static string Contour((double x, double y)[] points, double dx) =>
+            "[" + string.Join(",", points.Select(q => "[" + Nombre(q.x + dx) + "," + Nombre(q.y) + "]")) + "]";
+
         // La caserne se pose sur le contour servi de sa parcelle, par la règle de façade des bâtiments du plan :
         // la parcelle borde la route au sud (y = -8), sa façade regarde le sud.
         [Test]
         public void LaCaserneSePoseSurSaParcelleFaceALaRue()
         {
-            PlanLu p = Plan(Fixture(EN_CHANTIER));
+            string texte = Fixture(EN_CHANTIER);
+            var b = BoiteServie(texte);
+            PlanLu p = Plan(texte);
             PoseDuBatiment pose = LectureDuBatiment.Poser(p.BatimentsDeProvince[0], p);
             Assert.IsTrue(pose.Presente, pose.Absence);
             var commeUnBatiment = LectureDuBatiment.Poser(new BatimentDuPlan(9, 0, "maison", new List<PointLocal>(p.Parcelles[0].Contour), false, 1, 1));
-            Assert.AreEqual(85, pose.CentreX, 1e-9); Assert.AreEqual(4, pose.CentreY, 1e-9);
+            Assert.AreEqual((b.x0 + b.x1) / 2, pose.CentreX, 1e-9); Assert.AreEqual((b.y0 + b.y1) / 2, pose.CentreY, 1e-9);
             Assert.AreEqual(0, pose.FacadeX, 1e-9); Assert.AreEqual(-1, pose.FacadeY, 1e-9);
             Assert.AreEqual(commeUnBatiment.LacetDegres, pose.LacetDegres, 1e-9);
             Assert.AreEqual(commeUnBatiment.CentreX, pose.CentreX, 1e-9);
+            // Contre-épreuve : la parcelle servie décalée d'un mètre vers l'est décale la pose d'autant.
+            var contour = ContourServi(texte);
+            PlanLu q = Plan(Remplacer(texte, "\"contour\":" + Contour(contour, 0), "\"contour\":" + Contour(contour, 1)));
+            Assert.AreEqual(pose.CentreX + 1, LectureDuBatiment.Poser(q.BatimentsDeProvince[0], q).CentreX, 1e-9);
         }
+
+        private static string Nombre(double v) => v == Math.Floor(v) ? v.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : v.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
 
         [Test]
         public void UneCaserneSansParcelleOuHorsDuPlanNEstPasPosee()
@@ -207,9 +235,14 @@ namespace Forge.Pont.Tests
         [Test]
         public void LePontLaisseLeMondeJugerLaParcellePrise()
         {
-            PlanLu p = Plan(Fixture(ACHEVEE));
-            CasernePosee pose = PoseDeCaserne.Calculer(p, new PointLocal(81, 13), "seigneurie-6");
+            string texte = Fixture(ACHEVEE);
+            var b = BoiteServie(texte);
+            PlanLu p = Plan(texte);
+            // Un point près d'un coin de la parcelle servie, sous la caserne finie.
+            CasernePosee pose = PoseDeCaserne.Calculer(p, new PointLocal(b.x0 + 1, b.y1 - 1), "seigneurie-6");
             Assert.IsTrue(pose.Presente && pose.Parcelle == 0, pose.Absence);
+            // Contre-épreuve : un mètre hors de la parcelle, il n'y a rien à poser.
+            Assert.IsFalse(PoseDeCaserne.Calculer(p, new PointLocal(b.x0 - 1, b.y1 - 1), "seigneurie-6").Presente);
         }
 
         [TestCase(200, 4, "seigneurie-6", "aucune parcelle sous le point : (200, 4)")]
