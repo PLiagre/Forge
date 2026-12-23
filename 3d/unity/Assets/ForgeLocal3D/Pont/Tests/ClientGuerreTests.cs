@@ -162,14 +162,16 @@ namespace Forge.Pont.Tests
         }
 
         // Le relevé du vrai service (graine 0, tick 24) : la Navarre partage la cellule de Pampelune avec des lieux castillans.
-        const long Pampelune = 10192; const string Navarre = "puissance-7", Castille = "puissance-5"; const long TickDuReleve = 24, TerresDuReleve = 596, TerresAvecAutresPays = 127;
+        const long Pampelune = 10192; const string Navarre = "puissance-7", Castille = "puissance-5"; const long TickDuReleve = 24, TerresDuReleve = 596;
         [Test] public void Le_releve_du_service_donne_la_Navarre_et_ses_lieux_castillans()
         {
-            Servir(System.IO.File.ReadAllText(UnityEngine.Application.dataPath + "/ForgeLocal3D/Pont/Tests/terres-graine0-tick24.json", Encoding.UTF8));
+            string releve = System.IO.File.ReadAllText(UnityEngine.Application.dataPath + "/ForgeLocal3D/Pont/Tests/terres-graine0-tick24.json", Encoding.UTF8);
+            int partagees = ((List<object>)LecteurJson.LireObjet(releve)["terres"]).Count(x => ((List<object>)((Dictionary<string, object>)x)["autres_pays"]).Count > 0);
+            Servir(releve);
             using (var c = Client())
             {
                 var l = c.LireTerres(); Assert.IsTrue(l.Presente && l.Absence == null, l.Absence); var t = l.Donnees;
-                Assert.AreEqual(TickDuReleve, t.Tick); Assert.AreEqual(TerresDuReleve, t.Terres.Count); Assert.AreEqual(TerresAvecAutresPays, t.Terres.Count(x => x.AutresPays.Count > 0));
+                Assert.AreEqual(TickDuReleve, t.Tick); Assert.AreEqual(TerresDuReleve, t.Terres.Count); Assert.Greater(partagees, 0); Assert.AreEqual(partagees, t.Terres.Count(x => x.AutresPays.Count > 0));
                 Assert.AreEqual(Navarre, t.PaysDe(Pampelune)); Assert.AreEqual("Navarre", t.NomDuPays(t.PaysDe(Pampelune)));
                 Assert.AreEqual("Castille", t.NomDuPays(Castille));
                 var terre = t.Terres.Single(x => x.CellId == Pampelune); Assert.IsTrue(terre.AutresPays.Count > 0, "la cellule de Pampelune est partagée");

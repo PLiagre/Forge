@@ -110,10 +110,45 @@ namespace Forge.Pont.Tests
             return prive;
         }
 
+        private static int FinDeValeur(string t, int i)
+        {
+            if (t[i] == '{' || t[i] == '[') return FinDelimitee(t, i);
+            if (t[i] == '"') { for (i++; t[i] != '"'; i++) if (t[i] == '\\') i++; return i + 1; }
+            while (",}]".IndexOf(t[i]) < 0) i++;
+            return i;
+        }
+
+        // La paire « "clé":valeur » au bout du chemin `cles` depuis la racine : un lieu qui porte la même clé n'est pas touché.
+        private static (int Cle, int Valeur, int Fin) Paire(string t, string[] cles)
+        {
+            int i = 0, cle = 0, valeur = 0, fin = 0;
+            foreach (string voulue in cles)
+            {
+                Assert.AreEqual('{', t[i], voulue + " : son parent n'est pas un objet");
+                for (cle = i + 1; ; cle = fin + 1)
+                {
+                    int apres = FinDeValeur(t, cle); valeur = apres + 1; fin = FinDeValeur(t, valeur);
+                    if (t.Substring(cle + 1, apres - cle - 2) == voulue) break;
+                    Assert.AreEqual(',', t[fin], "clé absente de la réponse figée : " + voulue);
+                }
+                i = valeur;
+            }
+            return (cle, valeur, fin);
+        }
+        private static string Ecrire(string texte, string valeur, params string[] cles)
+        { var p = Paire(texte, cles); string altere = texte.Substring(0, p.Valeur) + valeur + texte.Substring(p.Fin); Assert.AreNotEqual(texte, altere, string.Join(".", cles)); return altere; }
+        private static string Retirer(string texte, params string[] cles)
+        { var p = Paire(texte, cles); bool virgule = texte[p.Fin] == ','; int debut = virgule || texte[p.Cle - 1] != ',' ? p.Cle : p.Cle - 1; return texte.Remove(debut, p.Fin + (virgule ? 1 : 0) - debut); }
+        // La référence d'une lecture : le nombre que `LecteurJson` lit au même chemin de la réponse figée.
+        private static double Reference(string texte, params string[] cles)
+        { object v = LecteurJson.LireObjet(texte); foreach (string cle in cles) v = ((Dictionary<string, object>)v)[cle]; return (double)v; }
+        private static string Nombre(double v) => v.ToString("R", CultureInfo.InvariantCulture);
+
         [Test]
         public void UnLieuServiEstReluExactement()
         {
-            Servir(200, TexteFige("lieu-graine0-tick3.json"));
+            string texte = TexteFige("lieu-graine0-tick3.json");
+            Servir(200, texte);
 
             LectureLieu lecture = Lire(CellFigee);
 
@@ -124,32 +159,44 @@ namespace Forge.Pont.Tests
             Assert.IsTrue(lieu.Tick == 3);
             Assert.IsTrue(lieu.Annee == 1400);
             Assert.IsTrue(lieu.JourDeLAnnee == 4);
-            Assert.IsTrue(lieu.Population == 109741);
+            double population = Reference(texte, "population");
+            Assert.IsTrue(population > 0 && lieu.Population == population, "population " + lieu.Population);
             Assert.IsTrue(lieu.HungerTicks == 0);
             Assert.IsTrue(lieu.FoodDeficitKg == 0.0, "0.0 est une mesure et se garde");
             CollectionAssert.AreEquivalent(new[] { "fer", "nourriture", "objet" }, lieu.Stocks.Keys.ToArray());
-            Assert.IsTrue(lieu.Stocks["fer"] == 625.868635);
-            Assert.IsTrue(lieu.Stocks["nourriture"] == 1092551.560271);
-            Assert.IsTrue(lieu.Stocks["objet"] == 19.415619);
+            foreach (string marchandise in lieu.Stocks.Keys)
+            {
+                double servi = Reference(texte, "stocks", marchandise);
+                Assert.IsTrue(servi > 0 && lieu.Stocks[marchandise] == servi, marchandise + " " + lieu.Stocks[marchandise]);
+            }
+
+            // Contre-épreuve : un habitant de plus et un kilo de plus dans la réponse se lisent, jamais les anciennes valeurs.
+            double fer = Reference(texte, "stocks", "fer");
+            Fermer();
+            Lieu change = Servi(Ecrire(Ecrire(texte, Nombre(population + 1), "population"), Nombre(fer + 1), "stocks", "fer"));
+            Assert.IsTrue(change.Population == population + 1 && change.Stocks["fer"] == fer + 1 && change.Stocks["nourriture"] == lieu.Stocks["nourriture"]);
         }
 
         [Test]
         public void UnServiceDecaleDUnTickNePassePasPourLeBon()
         {
-            Servir(200, TexteFige("lieu-graine0-tick4.json"));
+            string suivant = TexteFige("lieu-graine0-tick4.json");
+            double nourriture = Reference(suivant, "stocks", "nourriture");
+            Servir(200, suivant);
 
             LectureLieu lecture = Lire(CellFigee);
 
             Assert.IsTrue(lecture.Presente, lecture.Absence);
             Assert.IsTrue(lecture.Lieu.Tick == 4);
-            Assert.AreNotEqual(1092551.560271, lecture.Lieu.Stocks["nourriture"]);
+            Assert.IsTrue(lecture.Lieu.Stocks["nourriture"] == nourriture);
+            Assert.AreNotEqual(Reference(TexteFige("lieu-graine0-tick3.json"), "stocks", "nourriture"), nourriture, "deux ticks figés ne se distinguent plus");
         }
 
         [Test]
         public void UneMarchandiseNouvellePasseEtUneAbsenteNEstPasInventee()
         {
             string texte = TexteFige("lieu-graine0-tick3.json");
-            string autre = Sans(texte, "\"fer\":625.868635,").Replace("\"stocks\":{", "\"stocks\":{\"zinc_du_test\":0.0,");
+            string autre = Retirer(texte, "stocks", "fer").Replace("\"stocks\":{", "\"stocks\":{\"zinc_du_test\":0.0,");
             Servir(200, autre);
 
             LectureLieu lecture = Lire(CellFigee);
@@ -185,7 +232,7 @@ namespace Forge.Pont.Tests
         [Test]
         public void UneCleRetireeRendUneAbsenceQuiLaNomme()
         {
-            Servir(200, Sans(TexteFige("lieu-graine0-tick3.json"), "\"population\":109741,"));
+            Servir(200, Retirer(TexteFige("lieu-graine0-tick3.json"), "population"));
 
             StringAssert.Contains("population", Absence(CellFigee).Absence);
         }
@@ -201,10 +248,7 @@ namespace Forge.Pont.Tests
         [Test]
         public void UnTypeInattenduRendUneAbsenceQuiNommeLaCle()
         {
-            string texte = TexteFige("lieu-graine0-tick3.json");
-            string altere = texte.Replace("\"fer\":625.868635", "\"fer\":\"beaucoup\"");
-            Assert.AreNotEqual(texte, altere);
-            Servir(200, altere);
+            Servir(200, Ecrire(TexteFige("lieu-graine0-tick3.json"), "\"beaucoup\"", "stocks", "fer"));
 
             StringAssert.Contains("stocks.fer", Absence(CellFigee).Absence);
         }
@@ -213,9 +257,7 @@ namespace Forge.Pont.Tests
         public void UnNombreNonEntierLaOuUnEntierEstAttenduEstRefuse()
         {
             string texte = TexteFige("lieu-graine0-tick3.json");
-            string altere = texte.Replace("\"population\":109741", "\"population\":109741.5");
-            Assert.AreNotEqual(texte, altere);
-            Servir(200, altere);
+            Servir(200, Ecrire(texte, Nombre(Reference(texte, "population") + 0.5), "population"));
 
             StringAssert.Contains("clé population", Absence(CellFigee).Absence);
         }
@@ -261,10 +303,7 @@ namespace Forge.Pont.Tests
         public void UnEntierAuDelaDeDeuxPuissance53EstRefuse()
         {
             // 9007199254740993 se lit 9007199254740992 en double : accepté, il deviendrait un autre nombre.
-            string texte = TexteFige("lieu-graine0-tick3.json");
-            string altere = texte.Replace("\"population\":109741", "\"population\":9007199254740993");
-            Assert.AreNotEqual(texte, altere);
-            Servir(200, altere);
+            Servir(200, Ecrire(TexteFige("lieu-graine0-tick3.json"), "9007199254740993", "population"));
 
             StringAssert.Contains("clé population", Absence(CellFigee).Absence);
         }
@@ -273,10 +312,7 @@ namespace Forge.Pont.Tests
         public void LePlusGrandEntierSurEstReluExactement()
         {
             // Contre-épreuve : juste sous 2^53, l'entier reste lu tel quel.
-            string texte = TexteFige("lieu-graine0-tick3.json");
-            string altere = texte.Replace("\"population\":109741", "\"population\":9007199254740991");
-            Assert.AreNotEqual(texte, altere);
-            Servir(200, altere);
+            Servir(200, Ecrire(TexteFige("lieu-graine0-tick3.json"), "9007199254740991", "population"));
 
             LectureLieu lecture = Lire(CellFigee);
 
@@ -307,7 +343,6 @@ namespace Forge.Pont.Tests
         }
 
         // Foyers et logement, relus tels quels. 9, 1 et 3 sont incohérents : un recalcul échoue.
-        private const string FoyersTick3 = "\"foyers\":{\"mineurs\":{\"foyers\":2195,\"personnes\":10974},\"paysans\":{\"foyers\":19754,\"personnes\":98767}}";
         private static string Remplacer(string texte, string avant, string apres)
         { string altere = texte.Replace(avant, apres); Assert.AreNotEqual(texte, altere, avant); return altere; }
         private static string AvecLogement(string texte, string logement)
@@ -318,24 +353,32 @@ namespace Forge.Pont.Tests
         [Test]
         public void LesFoyersServisSontRelusDansLOrdreEtSansLogement()
         {
-            Lieu lieu = Servi(TexteFige("lieu-graine0-tick3.json"));
-            Assert.AreEqual(EtatFoyers.Servis, lieu.EtatFoyers);
-            CollectionAssert.AreEqual(new[] { "mineurs", "paysans" }, lieu.Foyers.Keys.ToArray());
-            Assert.IsTrue(lieu.Foyers["mineurs"].Foyers == 2195 && lieu.Foyers["mineurs"].Personnes == 10974);
-            Assert.IsTrue(lieu.Foyers["paysans"].Foyers == 19754 && lieu.Foyers["paysans"].Personnes == 98767);
+            string texte = TexteFige("lieu-graine0-tick3.json"), suivant = TexteFige("lieu-graine0-tick4.json");
+            void CommeServis(Lieu lu, string corps)
+            {
+                Assert.AreEqual(EtatFoyers.Servis, lu.EtatFoyers);
+                CollectionAssert.AreEqual(new[] { "mineurs", "paysans" }, lu.Foyers.Keys.ToArray());
+                foreach (string metier in lu.Foyers.Keys)
+                    Assert.IsTrue(lu.Foyers[metier].Foyers > 0 && lu.Foyers[metier].Foyers == Reference(corps, "foyers", metier, "foyers") && lu.Foyers[metier].Personnes == Reference(corps, "foyers", metier, "personnes"), metier);
+            }
+            Lieu lieu = Servi(texte);
+            CommeServis(lieu, texte);
             Assert.IsNull(lieu.Logement);
             Fermer();
             PortLibre();
-            Lieu suivant = Servi(TexteFige("lieu-graine0-tick4.json"));
-            Assert.IsTrue(suivant.Foyers["mineurs"].Foyers == 2196 && suivant.Foyers["mineurs"].Personnes == 10977);
+            CommeServis(Servi(suivant), suivant);
+            // Contre-épreuve : un foyer de plus dans la réponse se lit, sans que les personnes suivent.
+            Fermer();
+            var change = Servi(Ecrire(texte, Nombre(lieu.Foyers["mineurs"].Foyers + 1), "foyers", "mineurs", "foyers")).Foyers["mineurs"];
+            Assert.IsTrue(change.Foyers == lieu.Foyers["mineurs"].Foyers + 1 && change.Personnes == lieu.Foyers["mineurs"].Personnes);
         }
 
-        [TestCase("\"foyers\":-1", EtatFoyers.NonCalcules)]
+        [TestCase("-1", EtatFoyers.NonCalcules)]
         [TestCase("", EtatFoyers.Absents)]
-        public void DesFoyersNonCalculesOuAbsentsSeDeclarent(string remplacement, EtatFoyers attendu)
+        public void DesFoyersNonCalculesOuAbsentsSeDeclarent(string valeur, EtatFoyers attendu)
         {
             string texte = TexteFige("lieu-graine0-tick3.json");
-            Lieu lieu = Servi(remplacement == "" ? Remplacer(texte, FoyersTick3 + ",", "") : Remplacer(texte, FoyersTick3, remplacement));
+            Lieu lieu = Servi(valeur == "" ? Retirer(texte, "foyers") : Ecrire(texte, valeur, "foyers"));
             Assert.AreEqual(attendu, lieu.EtatFoyers);
             Assert.IsNull(lieu.Foyers);
         }
@@ -349,8 +392,8 @@ namespace Forge.Pont.Tests
             Assert.IsTrue(lu.Capacite == capacite && lu.Loges == loges && lu.SansLogis == sansLogis);
         }
 
-        [TestCase("\"foyers\":\"x\"", null, "foyers")]
-        [TestCase("\"personnes\":1.5", null, "foyers.mineurs.personnes")]
+        [TestCase("\"x\"", null, "foyers")]
+        [TestCase("1.5", null, "foyers.mineurs.personnes")]
         [TestCase("retrait", null, "foyers.mineurs.personnes")]
         [TestCase(null, "{\"capacite\":9,\"loges\":1}", "logement.sans_logis")]
         [TestCase(null, "3", "logement")]
@@ -358,9 +401,8 @@ namespace Forge.Pont.Tests
         {
             string texte = TexteFige("lieu-graine0-tick3.json");
             string corps = foyers == null ? AvecLogement(texte, logement)
-                : foyers == "retrait" ? Remplacer(texte, ",\"personnes\":10974", "")
-                : foyers.StartsWith("\"personnes\"") ? Remplacer(texte, "\"personnes\":10974", foyers)
-                : Remplacer(texte, FoyersTick3, foyers);
+                : foyers == "retrait" ? Retirer(texte, chemin.Split('.'))
+                : Ecrire(texte, foyers, chemin.Split('.'));
             Servir(200, corps);
             StringAssert.Contains(chemin, Absence(CellFigee).Absence);
         }
@@ -634,18 +676,18 @@ namespace Forge.Pont.Tests
         [Test] public void ChaqueLieuGardeSaPopulationEtLeBourgSeTrouveParSonRang()
         {
             string corps = AvecLieux(Place(2, "9007199254740991"), Place(0, "4321"), Place(1, "0"), Place(3, null));
-            var racine = LecteurJson.LireObjet(corps); var bruts = (List<object>)racine["lieux"];
-            Assert.IsTrue((double)((Dictionary<string, object>)bruts[1])["rang"] == 0 && (double)racine["population"] == 109741 && !((Dictionary<string, object>)bruts[3]).ContainsKey("population"));
+            var racine = LecteurJson.LireObjet(corps); var bruts = (List<object>)racine["lieux"]; double cellule = Reference(TexteFige("lieu-graine0-tick3.json"), "population");
+            Assert.IsTrue((double)((Dictionary<string, object>)bruts[1])["rang"] == 0 && (double)racine["population"] == cellule && cellule != 4321 && !((Dictionary<string, object>)bruts[3]).ContainsKey("population"));
             Lieu lieu = Servi(corps);
             long?[] attendues = { 9007199254740991L, 4321, 0, null };
             for (int i = 0; i < attendues.Length; i++)
                 Assert.IsTrue(lieu.Lieux[i].Population == attendues[i] && (lieu.Lieux[i].AbsenceDePopulation == null) == (attendues[i] != null), "population du lieu " + i);
             StringAssert.Contains("lieux[3].population", lieu.Lieux[3].AbsenceDePopulation);
-            Assert.IsTrue(lieu.Bourg.Rang == 0 && lieu.Bourg.Population == 4321 && lieu.Population == 109741, "le bourg est le rang 0, pas la cellule ni la première entrée");
+            Assert.IsTrue(lieu.Bourg.Rang == 0 && lieu.Bourg.Population == 4321 && lieu.Population == cellule, "le bourg est le rang 0, pas la cellule ni la première entrée");
             Fermer(); Lieu sansBourg = Servi(AvecLieux(Place(1, "5"), Place(2, "6")));
             Assert.IsTrue(sansBourg.Bourg == null && sansBourg.Lieux[0].Population == 5 && sansBourg.Lieux[1].Population == 6);
             Fermer(); Lieu muet = Servi(AvecLieux(Place(1, "5"), Place(0, null)));
-            Assert.IsTrue(muet.Bourg.Population == null && muet.Bourg.AbsenceDePopulation.Contains("lieux[1].population") && muet.Population == 109741);
+            Assert.IsTrue(muet.Bourg.Population == null && muet.Bourg.AbsenceDePopulation.Contains("lieux[1].population") && muet.Population == cellule);
             Fermer(); Lieu vide = Servi(AvecLieux());
             Assert.IsTrue(vide.Lieux.Count == 0 && vide.Bourg == null && vide.AbsenceDesLieux == null);
             LieuPlace ancienne = new LieuPlace(0, null, null);

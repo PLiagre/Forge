@@ -117,13 +117,20 @@ namespace Forge.Pont.Tests {
             Assert.IsTrue(carte.CellulesServies > 0 && Recues("/departs") == 0, carte.TexteAffiche);
             var montre = Stopwatch.StartNew(); reperes.Pas(1); montre.Stop(); Assert.Less(montre.ElapsedMilliseconds, DELAI_MAX_PAS_MS, "le pas a attendu le service"); Assert.IsTrue(reperes.LectureEnVol);
         }
+        // Les habitants d'une terre servie, ou de l'un de ses voisins, relus par LecteurJson dans la réponse figée des départs.
+        private static string Habitants(string terre, long voisin = -1) {
+            var departs = (List<object>)LecteurJson.LireObjet(Encoding.UTF8.GetString(Fixture("departs-graine0-tick3.json")))["departs"];
+            var fiche = departs.Cast<Dictionary<string, object>>().Single(d => (string)d["nom"] == terre);
+            if (voisin >= 0) fiche = ((List<object>)fiche["voisins"]).Cast<Dictionary<string, object>>().Single(v => (double)v["cell_id"] == voisin);
+            return ((double)fiche["habitants"]).ToString("R", CultureInfo.InvariantCulture);
+        }
         // La fiche d'une terre au survol de son repère, telle que le faux service la sert.
-        private const string FICHE_MOREE = "Despotat de Morée\nMaison : Paléologue\nSiège : Mistra, cellule 10340\nHabitants de la cellule : 80919 au tick 3\nSuzerain : Byzance\nVoisins :\n"
-            + "  cellule 10335, aucune puissance nommée, 77525 habitants\n  cellule 10347, Venise, 55393 habitants\nLieux tenus : 4";
+        private static string FicheDeMoree() => "Despotat de Morée\nMaison : Paléologue\nSiège : Mistra, cellule 10340\nHabitants de la cellule : " + Habitants(MOREE) + " au tick 3\nSuzerain : Byzance\nVoisins :\n"
+            + "  cellule 10335, aucune puissance nommée, " + Habitants(MOREE, 10335) + " habitants\n  cellule 10347, Venise, " + Habitants(MOREE, 10347) + " habitants\nLieux tenus : 4";
         private Transform Repere(FicheDeDepart f) => objet.transform.Find(RACINE + "/Repère " + f.Nom);
         private MaisonLue Maison(long id) { using (var m = new ClientMaison(port, ClientDeparts.DelaiMinimal)) { var l = m.Lire("seigneurie-" + id); Assert.IsTrue(l.Presente, l.Absence); return l.Donnees; } }
         [Test] public void Le_survol_d_un_repere_ouvre_la_fiche_servie_de_sa_terre() {
-            Servir(); IReadOnlyList<FicheDeDepart> fiches = Lues(out _); var lues = fiches.ToDictionary(f => f.Id, f => Maison(f.Id)); Poser(); Avancer(1); string zab = null;
+            Servir(); IReadOnlyList<FicheDeDepart> fiches = Lues(out _); var lues = fiches.ToDictionary(f => f.Id, f => Maison(f.Id)); Poser(); Avancer(1); string zab = null, terreDuZab = null, moree = FicheDeMoree();
             Assert.IsTrue(fiches.Count == 6 && reperes.ReperesPoses == 6 && reperes.FicheAffichee == null, reperes.ReperesPoses + " repères ; fiche « " + reperes.FicheAffichee + " »");
             foreach (FicheDeDepart f in fiches) {
                 Transform r = Repere(f); reperes.SurvolerPoint(r.position); string vu = reperes.FicheAffichee;
@@ -132,9 +139,9 @@ namespace Forge.Pont.Tests {
                     "\nSuzerain : " + (f.Suzerain?.Nom ?? "aucun, le monde n'en nomme pas") + "\n", "\nLieux tenus : 4" }.Concat(f.Voisins.Select(v => "\n  cellule " + v.CellId + ", ")))
                     StringAssert.Contains(attendu, vu, f.Nom);
                 reperes.Quitter(); reperes.Survoler(carte.camera.WorldToScreenPoint(r.position)); Assert.IsTrue(reperes.Survolee?.Id == f.Id && reperes.FicheAffichee == vu, f.Nom + " par l'écran : « " + reperes.FicheAffichee + " »");
-                if (f.Nom == MOREE) Assert.AreEqual(FICHE_MOREE, vu); if (f.Siege.Nom == "Biskra") zab = vu;
+                if (f.Nom == MOREE) Assert.AreEqual(moree, vu); if (f.Siege.Nom == "Biskra") (zab, terreDuZab) = (vu, f.Nom);
             }
-            Assert.IsTrue(zab != null && zab != FICHE_MOREE && zab.Contains("\nSuzerain : Hafsides\n") && zab.Contains("\n  cellule 10087, aucune puissance nommée, 5509 habitants\n")
+            Assert.IsTrue(zab != null && zab != moree && zab.Contains("\nSuzerain : Hafsides\n") && zab.Contains("\n  cellule 10087, aucune puissance nommée, " + Habitants(terreDuZab, 10087) + " habitants\n")
                 && zab.Split('\n').Count(l => l.StartsWith("  cellule ")) == 7, "Zab : « " + zab + " »");
         }
         [Test] public void La_fiche_compte_les_lieux_servis() {

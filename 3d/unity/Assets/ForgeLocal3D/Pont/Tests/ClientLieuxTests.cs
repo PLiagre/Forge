@@ -64,19 +64,22 @@ namespace Forge.Pont.Tests
             Assert.IsTrue(lecture.Presente && lecture.Absence == null, lecture.Absence);
             int lieux = Egales(lus, texte);
             Assert.IsTrue(lus.Tick == 3 && lus.Date.Annee == 1400 && lus.Date.JourDeLAnnee == 4 && lus.CellCount == 596 && lus.Cellules.Count == 596);
-            Assert.AreEqual(6619, lieux); int somme = 0; var reserves = 0;
+            Assert.Greater(lieux, lus.Cellules.Count, "aucune cellule n'a plusieurs lieux"); int somme = 0; var reserves = 0;
             foreach (CelluleServie c in lus.Cellules) { somme += c.Lieux.Count; foreach (LieuServi l in c.Lieux) if (l.ReserveJours.HasValue && l.ReserveJours.Value != 0) reserves++; }
-            Assert.AreEqual(6619, somme); Assert.Greater(reserves, 0, "au moins une réserve non nulle");
+            Assert.AreEqual(lieux, somme); Assert.Greater(reserves, 0, "au moins une réserve non nulle");
             CelluleServie premiere = lus.Cellules[0]; LieuServi p = premiere.Lieux[0];
-            Assert.IsTrue(premiere.CellId == 1175 && premiere.Lieux.Count == 1 && p.Rang == 0 && p.Population == 327 && p.SurfaceKm2 == 42.491425 && p.ReserveJours == 0.0);
+            Assert.IsTrue(premiere.CellId == 1175 && premiere.Lieux.Count == 1 && p.Rang == 0 && p.SurfaceKm2 == 42.491425 && p.Population > 0 && p.ReserveJours.HasValue);
             Assert.IsTrue(lus.Cellules[85].Lieux.Count == 3 && lus.Cellules[85].Lieux[2].Rang == 2);
             Assert.Throws<NotSupportedException>(() => ((IList<CelluleServie>)lus.Cellules).Add(null)); Assert.Throws<NotSupportedException>(() => ((IList<LieuServi>)premiere.Lieux).Add(null));
+            // Contre-épreuve : un habitant de plus dans la réponse se lit, et l'écart à la réponse d'avant se voit.
+            string change = Muter(texte, "cells[0].lieux[0].population", (p.Population + 1).ToString(CultureInfo.InvariantCulture)); Fermer();
+            LieuxLus relus = Lire(change).Donnees; Egales(relus, change); Assert.AreEqual(p.Population + 1, relus.Cellules[0].Lieux[0].Population);
         }
         [Test] public void UneCelluleSeRetrouveParSonIdentifiantEtUneInconnueRendNull()
         {
-            LieuxLus lus = Lire(Texte()).Donnees;
+            string texte = Texte(); LieuxLus lus = Lire(texte).Donnees;
             foreach (CelluleServie c in lus.Cellules) Assert.IsTrue(ReferenceEquals(lus.Cellule(c.CellId), c), "cellule " + c.CellId);
-            Assert.IsTrue(lus.Cellule(1175).Lieux.Count == 1 && lus.Cellule(1176).Lieux[0].Population == 911);
+            Assert.IsTrue(lus.Cellule(1175).Lieux.Count == 1 && lus.Cellules[1].CellId == 1176 && lus.Cellule(1176).Lieux[0].Population == N(Aller(LecteurJson.LireObjet(texte), "cells[1].lieux[0].population")));
             foreach (long inconnue in new[] { -1L, 0L, 1174L, 99999999L }) Assert.IsNull(lus.Cellule(inconnue), "cellule " + inconnue);
         }
         [Test] public void UneReserveNulleSeLitNullEtUneDetteSeLitTelle()
