@@ -546,7 +546,14 @@ Dans cet ordre, dès qu'une place se libère. Leur clé leur reste.
 - **V13 — Une deuxième ville de Savoie** : son plan se calcule d'après le relief, l'eau, les
   routes et les habitants, et l'on passe d'une ville à l'autre sans revenir par la carte.
   C'est la preuve que « toutes mes villes » se tient.
-- **V8 — Une ville d'Occident**, avec le pays qui suivra la Savoie.
+- **V8 — Une ville d'Occident**, avec le pays qui suivra la Savoie. V9 en a déjà
+  fait une bonne part, à reprendre et non à refaire. Le moteur lit tout site posé
+  dans `jeu/data/sites/` (`site1400.py`) et y bâtit par les mêmes gestes
+  (`cite.py`, `cite.toml`) ; les maisons à colombages, les murs, la rivière, les
+  champs, les bois et les saisons sont dans
+  `3d/unity/Assets/ForgeLocal3D/Montagne/`, leurs pièces et le dessin du site dans
+  `3d/local3d/montagne/`. Reste le site de Bar-le-Duc, et ce qui est encore propre
+  à Chambéry : l'altitude du sol et l'image des montagnes au loin.
 - **V3 — Biskra en entier** : la ville du désert reste jouable et juste (V1), et n'avance
   plus d'ici là.
 
