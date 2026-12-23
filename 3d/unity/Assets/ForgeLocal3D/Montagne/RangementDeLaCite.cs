@@ -42,11 +42,15 @@ namespace Forge.Montagne
             foreach (var c in site.Communs) if (c.Sorte == "puits" || c.Sorte == "fontaine" || c.Sorte == "croix") Occuper(P(c.Milieu), 1.9f);
         }
 
-        public RangementDeLaCite Ranger(int etapeDeLaForteresse, int etapeDeLEnceinte)
+        // Cette place est prise : ce qui se range ensuite s'en écarte.
+        public void Reserver(float2 p, float r) => Occuper(p, r);
+
+        // `aTerre` : cet ouvrage du château est démonté, un autre monte à sa place.
+        public RangementDeLaCite Ranger(int etapeDeLaForteresse, int etapeDeLEnceinte, Func<OuvrageDuSite, bool> aTerre = null)
         {
             Marche(); Reserves();
             if (etapeDeLEnceinte > 0) Portes(site.Enceintes[etapeDeLEnceinte - 1]);
-            if (etapeDeLaForteresse > 0) Chateau(etapeDeLaForteresse);
+            if (etapeDeLaForteresse > 0) Chateau(o => o.Tient(etapeDeLaForteresse) && (aTerre == null || !aTerre(o)));
             foreach (var l in batis) { var m = maison(l); Facade(l, m); Cote(l, m); Cour(l, m); }
             Champs();
             return this;
@@ -81,7 +85,7 @@ namespace Forge.Montagne
             }
             if (lots.TryGetValue(Case(p), out var ici)) foreach (var l in ici)
             {
-                bool bati = pris.Contains(l.Rang); if (l == a || bati && adosse) continue;
+                bool bati = pris.Contains(l.Rang); if (a != null && l.Rang == a.Rang || bati && adosse) continue;
                 // Une parcelle libre reste nue, et le devant de sa façade aussi ; une voisine bâtie garde sa maison et sa cour.
                 if (Enfoncement(l, p, bati ? 0 : -MARGE_DE_LOT, l.Fond) > -(adosse ? 0.3f : r) - (bati ? 0 : MARGE_DE_LOT)) return false;
             }
@@ -301,11 +305,11 @@ namespace Forge.Montagne
             }
         }
 
-        void Chateau(int etape)
+        void Chateau(Func<OuvrageDuSite, bool> debout)
         {
             for (int i = 0; i < site.Ouvrages.Count; i++)
             {
-                var o = site.Ouvrages[i]; if (!o.Tient(etape) || o.Points != null) continue;
+                var o = site.Ouvrages[i]; if (!debout(o) || o.Points != null) continue;
                 var m = CiteDeMontagne.Ouvrage(kit, o, 1, out float2? centre); float2 k = centre ?? (m.emprise.xy + m.emprise.zw) / 2, p = P(o.Milieu); math.sincos(math.radians(o.Cap), out float s, out float c); float2 x = new float2(c, -s), z = new float2(s, c); float y = site.NiveauDeLaForteresse;
                 float2 Local(float a, float b) => p + x * (a - k.x) + z * (b - k.y); // un point du repère de l'ouvrage
                 switch (o.Sorte)

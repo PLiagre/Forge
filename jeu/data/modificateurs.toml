@@ -71,6 +71,11 @@ nom = "Levée"
 dit = "la part des habitants d'un lieu qu'une maison peut lever sous les armes"
 lue = true
 
+[grandeurs.siege]
+nom = "Tenue d'un siège"
+dit = "les jours de faim qu'une place assiégée endure avant de tomber, lus à son bourg"
+lue = true
+
 # Les définitions. `portee` : la sorte de cible qui la reçoit (pays, cellule
 # — la province, à l'échelle d'EU4 — ou lieu). `duree_jours` : 0 tant que sa
 # source tient, sinon le nombre de jours après lequel la pose expire.

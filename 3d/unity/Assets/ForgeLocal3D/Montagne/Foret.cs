@@ -54,6 +54,8 @@ namespace Forge.Montagne
         readonly Plane[] plans = new Plane[6];
 
         public int Nombre => tous.IsCreated ? tous.Length : 0;
+        public int Tombes { get { int n = 0; foreach (int k in entames.Values) n += k; return n; } } // ceux qu'on a coupés
+        float[] pleines; readonly Dictionary<int, int> entames = new Dictionary<int, int>();         // leur taille d'avant la hache ; combien manquent, par carreau entamé
 
         public void Preparer(ReglagesDeMontagne reglages)
         {
@@ -142,9 +144,27 @@ namespace Forge.Montagne
             }
             carreaux.Add(c0);
             new Serrer { arbres = tous }.Run();
+            pleines = new float[tous.Length]; for (int i = 0; i < pleines.Length; i++) pleines[i] = tous[i].taille; entames.Clear();
             tampon = new GraphicsBuffer(GraphicsBuffer.Target.Structured, tous.Length, 32); tampon.SetData(tous);
             tries = new NativeList<ArbrePlante>(4096, Allocator.Persistent); candidats = new NativeList<int>(64, Allocator.Persistent);
             comptes = new NativeArray<int>(modeles.essences.Length * 3 + 1, Allocator.Persistent);
+        }
+
+        // Fait tomber les arbres que `coupe` désigne, d'après leur pied et leur tirage de 0 à 1, et relève les autres. `touche` : dans ce
+        // rectangle de sol, un arbre peut tomber ; ailleurs, on ne regarde que là où il en manque.
+        public void Couper(Func<float2, float2, bool> touche, Func<float2, float, bool> coupe)
+        {
+            if (!tous.IsCreated) return;
+            for (int k = 0; k < carreaux.Count; k++)
+            {
+                var c = carreaux[k]; if (!touche(c.bas.xz, c.haut.xz) && !entames.ContainsKey(k)) continue; bool change = false; int tombes = 0;
+                for (int i = c.debut; i < c.debut + c.nombre; i++)
+                {
+                    var a = tous[i]; bool tombe = coupe(a.ou.xz, math.frac(a.hasard)); if (tombe) tombes++;
+                    float taille = tombe ? 0 : pleines[i]; if (a.taille == taille) continue; a.taille = taille; tous[i] = a; change = true;
+                }
+                if (tombes > 0) entames[k] = tombes; else entames.Remove(k); if (change) tampon.SetData(tous, c.debut, c.debut, c.nombre);
+            }
         }
 
         // Combien de voisins chaque arbre a dans un rayon de quatorze mètres : un arbre de plein bois ne reçoit la lumière que d'en
@@ -250,7 +270,7 @@ namespace Forge.Montagne
                 for (int b = 0; b < bornes.Length; b++)
                     for (int i = bornes[b].x; i < bornes[b].x + bornes[b].y; i++)
                     {
-                        var a = tous[i]; int e = (int)a.marque; float h = hauteurs[e] * a.taille;
+                        var a = tous[i]; if (a.taille <= 0) continue; int e = (int)a.marque; float h = hauteurs[e] * a.taille;
                         float3 milieu = a.ou + new float3(0, h / 2, 0);
                         float d = math.distance(milieu, oeil), k = 0.6f + 0.4f * a.taille;
                         if (d < OMBRE) Ranger(a, e * 3 + 2, 1, ecrire);

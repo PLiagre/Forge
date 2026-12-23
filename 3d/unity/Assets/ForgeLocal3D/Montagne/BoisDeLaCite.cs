@@ -44,7 +44,7 @@ namespace Forge.Montagne
             return i < 0 || j < 0 || i >= n || j >= n ? 0 : (Site.Couvert[j][i] - '0') / 9f;
         }
 
-        void Boiser(List<LotDuSite> batis)
+        void Boiser(IEnumerable<LotDuSite> premiers)
         {
             var kit = ville.reglages.arbres; var plants = new List<Plant>(); var r = new Random(1400);
             int[] sapins = kit.Variantes("sapin"), melezes = kit.Variantes("meleze"), hetres = kit.Variantes("hetre"), frenes = kit.Variantes("frene"), fruitiers = kit.Variantes("fruitier"), buissons = kit.Variantes("buisson");
@@ -89,8 +89,8 @@ namespace Forge.Montagne
                         Mettre(p, Sol(p), r.NextFloat() < 0.88f ? Un(buissons) : Un(frenes), r.NextFloat(0.55f, 0.95f));
                     }
                 }
-            // Un fruitier ou deux dans les cours assez grandes.
-            foreach (var l in batis)
+            // Un fruitier ou deux dans les cours assez grandes ; il leur faut des années : une maison bâtie depuis n'en a pas.
+            foreach (var l in premiers)
             {
                 float reste = l.Fond - l.Profondeur; if (reste < 6) continue;
                 for (int k = r.NextInt(0, 3); k > 0; k--)
@@ -127,6 +127,8 @@ namespace Forge.Montagne
             }
             // La traversée : le bourg à hauteur de toit, cinquante mètres par seconde. Les maillages fins se font et se défont au passage.
             vues.Add(new VueDEssai("traversee", Saison.Hiver, S(-120, 26, 10), S(320, 6, -10), 55) { trajet = new Vector3(330, 0, -8) });
+            // Et la ville telle que le monde la bâtit pendant qu'on la regarde.
+            vues.Add(new VueDEssai("chantiers", Saison.Automne, S(210, 62, 20), S(-60, 0, -110), 48) { vivante = true });
             return vues;
         }
     }

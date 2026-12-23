@@ -160,6 +160,19 @@ def test_une_route_neuve_part_du_bord_de_la_ville(monde, site, foyers):
     assert depart_hors_du_bourg(monde, BISKRA, 0.0, 4) is None
 
 
+def test_le_chateau_est_clos_des_son_enceinte(site):
+    """À partir de la deuxième étape, chaque bout de mur touche un autre mur ou le flanc d'une porte."""
+    ouvrages = site.document["forteresse"]["ouvrages"]
+    for etape in range(2, len(site.document["forteresse"]["etapes"]) + 1):
+        tenus = [o for o in ouvrages if o["etape"] <= etape <= o.get("jusqu_a", etape)]
+        bouts = [tuple(p) for o in tenus if o["sorte"] == "courtine" for p in (o["points"][0], o["points"][-1])]
+        portes = [(o["x"], o["y"]) for o in tenus if o["sorte"] == "porte"]
+        assert len(bouts) >= 4 and portes
+        for bout in bouts:
+            aux_portes = [abs(abs(bout[0] - x) - 3.75) < 0.5 and abs(bout[1] - y) < 3 for x, y in portes]
+            assert bouts.count(bout) > 1 or any(aux_portes), f"étape {etape} : un mur s'arrête dans le vide en {bout}"
+
+
 def test_la_forteresse_commence_par_une_tour_un_logis_un_mur_et_grandit(site):
     forteresse = site.document["forteresse"]
     etapes = range(1, len(forteresse["etapes"]) + 1)

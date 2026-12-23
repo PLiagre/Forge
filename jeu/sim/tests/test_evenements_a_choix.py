@@ -727,6 +727,10 @@ def _reserve_lue(monde, maison):
         maitre = monde.cells[bourgs[0]].lieux[0].maitre
         salaires += sum(j * salaire_journee_kg(monde, cid)
                         for cid, j in batiments.journees_restantes(monde, maitre).items())
+    if monde.cites and bourgs:
+        from sim import cite
+        maitre = monde.cells[bourgs[0]].lieux[0].maitre
+        salaires += sum(j * salaire_journee_kg(monde, cid) for cid, j in cite.journees_restantes(monde, maitre).items())
     return (c.consommation_kg_par_habitant_par_tick(NOURRITURE) * (c.RESERVE_VOULUE_JOURS / c.TICK_DURATION_DAYS)
             * habitants * c.RESERVE_VOULUE_PART_DES_HABITANTS) + salaires
 

@@ -30,6 +30,7 @@ from sim.raisons import (GuerreInvalide, Raison, chaine, en_conflit, index_des_m
 
 _CHEMIN = Path(__file__).parents[1] / "data" / "guerre.toml"
 GRANDEUR_LEVEE = "levee"
+GRANDEUR_SIEGE = "siege"
 _SECTIONS = {
     "levee": {"part_maximale", "batiment", "part_du_pays", "hommes_maximum"},
     "marche": {"km_par_jour"},
@@ -673,6 +674,11 @@ def _siege_tient(monde, armee):
             and en_guerre(monde, armee.maison, maitre))
 
 
+def jours_de_faim_avant_la_chute(monde, cell_id, regles) -> int:
+    """Les jours de faim que la place endure avant de tomber : ceux des données, plus ce que ses murs y ajoutent."""
+    return math.ceil(regles.jours_de_faim_avant_la_chute * _modificateurs.facteur(monde, GRANDEUR_SIEGE, cell_id, 0))
+
+
 def tomber(monde, armee):
     """La place tombe : les lieux de la cellule que tenait le maître du bourg passent à l'assiégeant."""
     from sim.convois import changer_de_maitre
@@ -686,6 +692,8 @@ def tomber(monde, armee):
     # Les bâtiments et chantiers de province de l'ancien maître dans la cellule passent au nouveau.
     monde.batiments_de_province = [replace(b, maison=armee.maison) if b.cell_id == cid and b.maison == defenseur
                                    else b for b in monde.batiments_de_province]
+    from sim.cite import changer_de_maitre as remettre_la_cite
+    remettre_la_cite(monde, cid, defenseur, armee.maison)
     monde.prises = [*monde.prises, {"tick": monde.ticks_ecoules, "cell_id": cid, "de": defenseur,
                                     "a": armee.maison, "armee": armee.identifiant, "rangs": rangs}]
     monde.armees = [replace(a, siege=None) if a.siege == cid else a for a in monde.armees]
@@ -694,8 +702,8 @@ def tomber(monde, armee):
 def avancer(monde, regles=None) -> None:
     """Un jour de guerre, armée par armée, par identifiant : la chute, la marche, la ration et les morts.
 
-    Une place assiégée qui a faim depuis `jours_de_faim_avant_la_chute` jours, ou dont le bourg
-    est vide, tombe. Sans armée, rien n'est lu ni écrit.
+    Une place assiégée qui a faim depuis `jours_de_faim_avant_la_chute` jours (murs compris), ou dont
+    le bourg est vide, tombe. Sans armée, rien n'est lu ni écrit.
     """
     if not getattr(monde, "armees", None):
         return
@@ -709,7 +717,7 @@ def avancer(monde, regles=None) -> None:
             _remplacer(monde, armee)
         if armee.siege is not None:
             bourg = _bourg(monde.cells[armee.siege])
-            if bourg.population == 0 or bourg.duree_faim_ticks >= regles.jours_de_faim_avant_la_chute:
+            if bourg.population == 0 or bourg.duree_faim_ticks >= jours_de_faim_avant_la_chute(monde, armee.siege, regles):
                 tomber(monde, armee)
                 armee = next(a for a in monde.armees if a.identifiant == identifiant)
         armee = _manger(monde, _marcher_un_jour(monde, armee, regles), regles)

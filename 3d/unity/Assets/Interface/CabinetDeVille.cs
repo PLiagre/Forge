@@ -32,17 +32,18 @@ namespace Forge.Interface
 
         Text texteBourg, texteOutils;
         PanneauLieu panneauLieu;
-        Func<string> outils;
+        Func<string> outils, bourg;
         LectureLieu bourgEcrit;
         bool bourgDejaEcrit;
 
         // La caméra qui rend la toile ; le panneau du lieu et le texte des outils peuvent manquer (la scène de l'oued n'a pas de panneau).
-        public void Initialiser(Camera camera, PanneauLieu lieu, Func<string> texteDesOutils)
+        // `texteDuBourg` : une ville qui se dit elle-même ; nul tant qu'elle n'a rien lu.
+        public void Initialiser(Camera camera, PanneauLieu lieu, Func<string> texteDesOutils, Func<string> texteDuBourg = null)
         {
             if (camera == null) throw new ArgumentNullException(nameof(camera));
             if (Toile != null) return;
             panneauLieu = lieu;
-            outils = texteDesOutils;
+            outils = texteDesOutils; bourg = texteDuBourg;
 
             var racine = new GameObject("Cabinet de la ville", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
             racine.transform.SetParent(transform, false);
@@ -73,8 +74,9 @@ namespace Forge.Interface
         void LateUpdate()
         {
             if (Toile == null) return;
-            LectureLieu lecture = panneauLieu != null ? panneauLieu.DerniereLecture : null;
-            if (!bourgDejaEcrit || !ReferenceEquals(lecture, bourgEcrit)) EcrireLeBourg(lecture);
+            LectureLieu lecture = panneauLieu != null ? panneauLieu.DerniereLecture : null; string dit = bourg?.Invoke();
+            if (dit != null) { if (texteBourg.text != dit) { texteBourg.text = dit; texteBourg.color = SocleInterface.Couleur("encre"); Ajuster(FeuilletDuBourg, texteBourg); } }
+            else if (!bourgDejaEcrit || !ReferenceEquals(lecture, bourgEcrit)) EcrireLeBourg(lecture);
             EcrireLesOutils(outils?.Invoke());
         }
 

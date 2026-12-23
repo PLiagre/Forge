@@ -94,6 +94,7 @@ jeu) écoute sur `127.0.0.1`. Tout ce qu'Unity sait du monde vient de lui.
 | `GET /monde` | lit | le monde léger du tick : date, cellules, maison du joueur | `ClientMonde` |
 | `GET /carte`, `GET /departs` | lit | la carte figée et les terres de départ | `ClientCarte`, `ClientDeparts` |
 | `GET /lieu?cell=`, `GET /plan?cell=`, `GET /occupation?cell=` | lit | les lieux d'une cellule, le plan de sa ville, qui loge où | `ClientLieu`, `ClientPlan`, `ClientVieDuBourg` |
+| `GET /site?cell=`, `GET /cite?cell=`, `GET /cite/devis?cell=&maison=&ouvrage=` | lit | le site d'une ville dessinée ; ce qui y a changé, ses chantiers et ses réserves ; ce que coûterait un chantier, son effet, et le refus que rendrait le dépôt | `ClientSite`, `ClientCite` |
 | `GET /maison?id=` | lit | une maison | `ClientMaison` |
 | `GET /pays?maison=` | lit | le pays et ses jauges | `ClientPays` |
 | `GET /maisons`, `GET /ia`, `GET /modificateurs` | lit | toutes les maisons, le relevé des décisions de l'IA, les modificateurs et leur détail | lus par les écrans de `Forge.Interface` (dossiers du pays et des voisins, infobulle) |
@@ -116,7 +117,8 @@ Ce que les deux côtés se promettent :
   `intentions.py` (choisir son départ, fixer la part, ouvrir le grenier,
   tracer une route, découper une parcelle, poser un bâtiment, tracer une
   enceinte, dépenser une jauge, bâtir ou améliorer dans une province,
-  répondre à un événement). L'IA dépose les mêmes.
+  bâtir, améliorer et agrandir une ville dessinée, répondre à un événement).
+  L'IA dépose les mêmes.
 - **Une absence se dit.** Une cellule sans ville, une maison sans pays, un
   service qui ne répond pas : la réponse le dit, et l'écran l'affiche ; le
   client ne devine rien.

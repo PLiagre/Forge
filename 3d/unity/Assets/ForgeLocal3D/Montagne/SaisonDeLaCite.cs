@@ -18,6 +18,7 @@ namespace Forge.Montagne
         public DateDuMonde? Date { get; private set; }    // la dernière date lue ; nulle avant la première
         public float Jour { get; private set; } = -1;     // le jour de l'année que montre le décor, avec sa fraction ; −1 avant la première
         public string Absence { get; private set; }
+        public double Vitesse => vitesse;                 // les jours que le monde joue par seconde ; 0, le temps est suspendu
 
         int port; Ambiance ambiance; Task<Lecture<HorlogeLue>> lecture; float prochaine, lueA; double servi, vitesse, montre, pose = double.NaN;
 

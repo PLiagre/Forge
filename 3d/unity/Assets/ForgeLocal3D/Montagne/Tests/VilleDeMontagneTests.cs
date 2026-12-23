@@ -194,11 +194,12 @@ namespace Forge.Montagne.Tests
         [TestCaseSource(nameof(Shaders))]
         public void Un_shader_compile_dans_toutes_ses_passes(string nom)
         {
-            var shader = Lire<Shader>("Shaders/" + nom); var materiau = new Material(shader);
+            var shader = Lire<Shader>("Shaders/" + nom); var materiau = new Material(shader); string[] siens = shader.keywordSpace.keywords.Where(k => !k.isOverridable).Select(k => k.name).ToArray(); if (nom == "Bati.shader") CollectionAssert.Contains(siens, "_CHANTIER");
             try
             {
                 Assert.Greater(materiau.passCount, 0);
-                for (int passe = 0; passe < materiau.passCount; passe++) ShaderUtil.CompilePass(materiau, passe, true);
+                // Tel quel, puis avec chacun de ses propres mots : une variante cassée ne se verrait qu'au premier dessin.
+                foreach (string mot in siens.Prepend(null)) { materiau.shaderKeywords = mot == null ? new string[0] : new[] { mot }; for (int passe = 0; passe < materiau.passCount; passe++) ShaderUtil.CompilePass(materiau, passe, true); }
                 var erreurs = ShaderUtil.GetShaderMessages(shader).Where(m => m.severity == UnityEditor.Rendering.ShaderCompilerMessageSeverity.Error).Select(m => m.message + " (ligne " + m.line + ")").ToArray();
                 Assert.IsTrue(erreurs.Length == 0 && !ShaderUtil.ShaderHasError(shader), nom + " : " + string.Join(" ; ", erreurs));
             }

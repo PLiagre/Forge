@@ -9,6 +9,9 @@ Shader "Forge/Montagne/Bati"
         _RangDuVerre("Rang du verre", Float) = 13
         _RangDesCouleurs("Rang des étoffes et des denrées", Float) = 16
         _RangDuChaume("Rang du chaume", Float) = 11
+        _RangDuRemplage("Rang des moellons", Float) = 5
+        _Montee("En chantier, hauteur des murs, du bois, de la couverture ; 1 si les murs sont pleins", Vector) = (100000, 100000, 100000, 0)
+        [HideInInspector] _Faces("Faces cachées", Float) = 2
     }
     SubShader
     {
@@ -22,8 +25,18 @@ Shader "Forge/Montagne/Bati"
         TEXTURE2D_ARRAY(_Relief); SAMPLER(sampler_Relief);
         float4 _BatiCouches[32]; // un sur la taille du carreau ; gain de la couleur ; neige retenue ; part du second tirage, ou 2 pour un mur de pierres
         CBUFFER_START(UnityPerMaterial)
-        float _RangDuVerre, _RangDesCouleurs, _RangDuChaume;
+        float _RangDuVerre, _RangDesCouleurs, _RangDuChaume, _RangDuRemplage, _Faces;
+        float4 _Montee;
         CBUFFER_END
+        float _BatiGroupes[32];  // d'une matière : 0, elle fait les murs ; 1, le bois et les ferrures ; 2, la couverture
+
+        // Un bâtiment en chantier ne se voit que jusqu'à la hauteur où ses murs, son bois et sa couverture sont montés.
+        void Decouvrir(float3 p, half couche)
+        {
+            #if defined(_CHANTIER)
+            clip(_Montee[(uint)_BatiGroupes[(uint)(couche * 255 + 0.5)]] - p.y);
+            #endif
+        }
 
         struct Entree
         {
@@ -72,7 +85,9 @@ Shader "Forge/Montagne/Bati"
         {
             Name "ForwardLit"
             Tags { "LightMode" = "UniversalForward" }
+            Cull [_Faces]
             HLSLPROGRAM
+            #pragma multi_compile_local _ _CHANTIER
             #pragma vertex Sommet
             #pragma fragment Pixel
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS_CASCADE
@@ -97,11 +112,22 @@ Shader "Forge/Montagne/Bati"
                 return o;
             }
 
-            half4 Pixel(Passage i) : SV_Target
+            half4 Pixel(Passage i, bool devant : SV_IsFrontFace) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
-                FondreLeNiveau(i.clip);
+                FondreLeNiveau(i.clip); Decouvrir(i.monde, i.etat.x);
                 uint c = (uint)(i.etat.x * 255 + 0.5);
+                #if defined(_CHANTIER)
+                i.etat.w = 0; // personne n'y a encore allumé de feu
+                // L'envers d'un mur plein se voit par le haut de l'arase : on y montre son remplage, sur le plan où il s'arrête. Celui d'un
+                // mur creux est sa face de dedans.
+                if (!devant && _Montee.w > 0.5 && _BatiGroupes[c] < 0.5)
+                {
+                    float3 o = _WorldSpaceCameraPos; float dessus = o.y - _Montee.x; if (dessus > 0) i.monde = o + (i.monde - o) * saturate(dessus / max(1e-3, o.y - i.monde.y));
+                    c = (uint)_RangDuRemplage; i.uv.xy = i.monde.xz; i.normale = half3(0, 1, 0); i.teinte = half4(0.5, 0.48, 0.44, 0.8);
+                }
+                else if (!devant) i.normale = -i.normale;
+                #endif
                 float4 r = _BatiCouches[c];
                 float2 uv = i.uv.xy * r.x;
                 half4 image = SAMPLE_TEXTURE2D_ARRAY(_Couleur, sampler_Couleur, uv, c);
@@ -166,6 +192,7 @@ Shader "Forge/Montagne/Bati"
             Tags { "LightMode" = "ShadowCaster" }
             ZWrite On ZTest LEqual ColorMask 0 Cull Off
             HLSLPROGRAM
+            #pragma multi_compile_local _ _CHANTIER
             #pragma vertex SommetOmbre
             #pragma fragment Rien
             #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
@@ -179,6 +206,7 @@ Shader "Forge/Montagne/Bati"
                 UNITY_TRANSFER_INSTANCE_ID(e, o);
                 half3 n; float3 p = Placer(e, n);
                 // L'ombre d'un chaume vient de sa forme moyenne, plus lisse que celle qu'on voit de près : portée dessous, elle ne tache pas ses creux.
+                o.monde = p; o.etat = e.etat;
                 if (abs(e.etat.x * 255 - _RangDuChaume) < 0.5) p -= n * 0.12;
                 o.clip = ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(p, n, _LightDirection)));
                 return o;
@@ -186,7 +214,7 @@ Shader "Forge/Montagne/Bati"
             half4 Rien(Passage i) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
-                FondreLeNiveau(i.clip);
+                FondreLeNiveau(i.clip); Decouvrir(i.monde, i.etat.x);
                 return 0;
             }
             ENDHLSL
@@ -196,8 +224,9 @@ Shader "Forge/Montagne/Bati"
         {
             Name "DepthOnly"
             Tags { "LightMode" = "DepthOnly" }
-            ZWrite On ColorMask R
+            ZWrite On ColorMask R Cull [_Faces]
             HLSLPROGRAM
+            #pragma multi_compile_local _ _CHANTIER
             #pragma vertex SommetProfond
             #pragma fragment Profondeur
             #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
@@ -207,13 +236,13 @@ Shader "Forge/Montagne/Bati"
                 Passage o = (Passage)0;
                 UNITY_SETUP_INSTANCE_ID(e);
                 UNITY_TRANSFER_INSTANCE_ID(e, o);
-                half3 n; o.clip = TransformWorldToHClip(Placer(e, n));
+                half3 n; o.monde = Placer(e, n); o.etat = e.etat; o.clip = TransformWorldToHClip(o.monde);
                 return o;
             }
             half Profondeur(Passage i) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
-                FondreLeNiveau(i.clip);
+                FondreLeNiveau(i.clip); Decouvrir(i.monde, i.etat.x);
                 return i.clip.z;
             }
             ENDHLSL
@@ -223,8 +252,9 @@ Shader "Forge/Montagne/Bati"
         {
             Name "DepthNormals"
             Tags { "LightMode" = "DepthNormals" }
-            ZWrite On
+            ZWrite On Cull [_Faces]
             HLSLPROGRAM
+            #pragma multi_compile_local _ _CHANTIER
             #pragma vertex SommetNormal
             #pragma fragment Normale
             #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
@@ -234,14 +264,14 @@ Shader "Forge/Montagne/Bati"
                 Passage o = (Passage)0;
                 UNITY_SETUP_INSTANCE_ID(e);
                 UNITY_TRANSFER_INSTANCE_ID(e, o);
-                o.clip = TransformWorldToHClip(Placer(e, o.normale));
+                o.monde = Placer(e, o.normale); o.etat = e.etat; o.clip = TransformWorldToHClip(o.monde);
                 return o;
             }
-            half4 Normale(Passage i) : SV_Target
+            half4 Normale(Passage i, bool devant : SV_IsFrontFace) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
-                FondreLeNiveau(i.clip);
-                return half4(normalize(i.normale), 0);
+                FondreLeNiveau(i.clip); Decouvrir(i.monde, i.etat.x);
+                return half4(devant ? normalize(i.normale) : _Montee.w > 0.5 ? half3(0, 1, 0) : -normalize(i.normale), 0);
             }
             ENDHLSL
         }
