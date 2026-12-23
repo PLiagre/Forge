@@ -15,11 +15,13 @@ import math
 import random
 import re
 import tomllib
+import zlib
+from dataclasses import replace
 
 import pytest
 
 import sim.constants as c
-from sim import batiments as B, engine, guerre as G, modificateurs as M
+from sim import batiments as B, engine, guerre as G, modificateurs as M, raisons as R
 from sim.intentions import IntentionRefusee, grain_libre, recevoir_intention
 from sim.model import lire_habitants_par_metier
 from sim.tests.disette import perdre_la_recolte
@@ -27,6 +29,14 @@ from sim.world import World
 
 NOURRITURE = c.MARCHANDISE_NOURRITURE
 BAR = "seigneurie-1"
+# La terre de départ qui a une raison de guerre contre le maître d'une place voisine : elle partage une terre
+# avec Venise, qui tient le bourg d'à côté. Bar n'a de rival que sans place voisine à prendre.
+MOREE = "seigneurie-3"
+VENISE = "institution-13"
+# La campagne a besoin d'un grand pays : deux mille hommes dépassent ce qu'une terre de départ peut tenir.
+MILAN = "grande-10"
+PORTUGAL = "grande-4"
+POMERANIE = "grande-51"
 
 
 @pytest.fixture(scope="module")
@@ -70,6 +80,20 @@ def _voisine(monde, cid):
     return voisines[0], monde.cells[voisines[0]].lieux[0].maitre
 
 
+def _cible_permise(monde, maison=MOREE):
+    """La première voisine terrestre, par cell_id, dont le maître du bourg peut recevoir la guerre de `maison`,
+    et ce maître."""
+    cid = _capitale(monde, maison)
+    voisines = sorted({e["b"] if e["a"] == cid else e["a"] for e in monde.adjacency
+                       if e["kind"] == "land-land" and cid in (e["a"], e["b"])
+                       and e["a"] in monde.cells and e["b"] in monde.cells})
+    for voisine in voisines:
+        maitre = monde.cells[voisine].lieux[0].maitre
+        if G.verifier_declaration(monde, maison, maitre) is None:
+            return voisine, maitre
+    raise AssertionError(f"aucune voisine de {maison} à qui déclarer la guerre : échantillon vide")
+
+
 def _appliquer(monde):
     engine._appliquer_intentions(monde)
 
@@ -94,7 +118,9 @@ def test_les_regles_viennent_des_donnees(regles):
     assert regles == G.Regles(brut["levee"]["part_maximale"], brut["levee"]["batiment"], brut["marche"]["km_par_jour"],
                               brut["vivres"]["ration_kg_par_homme_par_jour"], brut["vivres"]["part_prise_par_jour"],
                               brut["siege"]["jours_de_faim_avant_la_chute"], brut["ia"]["jours_de_marche_max"],
-                              brut["ia"]["jours_de_siege_voulus"], brut["ia"]["hommes_minimum"])
+                              brut["ia"]["jours_de_siege_voulus"], brut["ia"]["hommes_minimum"],
+                              brut["levee"]["part_du_pays"], brut["levee"]["hommes_maximum"],
+                              brut["ia"]["annees_de_paix"])
     caserne = B.charger_types()[regles.batiment_de_levee]
     assert caserne.modificateurs == () and caserne.pieces == 0 and caserne.un_par_cellule
     assert M.charger_donnees().grandeurs[G.GRANDEUR_LEVEE].lue
@@ -111,6 +137,10 @@ def test_les_regles_viennent_des_donnees(regles):
     (("siege", "jours_de_faim_avant_la_chute"), 2.5, "entier au moins égal à 1"),
     (("ia", "jours_de_marche_max"), 0, "entier au moins égal à 1"),
     (("ia", "hommes_minimum"), True, "entier au moins égal à 1"),
+    (("ia", "annees_de_paix"), 0, "entier au moins égal à 1"),
+    (("levee", "part_du_pays"), 0, "part_du_pays"),
+    (("levee", "part_du_pays"), 1.5, "part_du_pays"),
+    (("levee", "hommes_maximum"), 0.5, "entier au moins égal à 1"),
     (("vivres", "kg"), 100, "champs"),
     (("solde", "pieces"), 3, "section inconnue"),
 ])
@@ -158,19 +188,22 @@ def test_une_capitale_qui_n_est_plus_tenue_ferme_la_levee(depart):
 # --- La part et les autres refus ----------------------------------------------------
 
 def test_un_lieu_ne_donne_que_sa_part(depart, regles):
-    monde = _avec_caserne(depart)
-    cid = _capitale(monde)
+    # Le Portugal : son pays tient plus d'hommes que la part d'un de ses lieux, qui refuse donc le premier.
+    monde = _avec_caserne(depart, PORTUGAL)
+    cid = _capitale(monde, PORTUGAL)
     lieu = monde.cells[cid].lieux[1]
+    assert lieu.maitre == PORTUGAL
     maximum = math.floor(regles.part_maximale_levee * lieu.population)
+    assert G.hommes_du_pays_maximum(monde, PORTUGAL, regles) > maximum + 1
     assert maximum > 0 and G.levee_maximale(monde, cid, 1, regles) == maximum
     with pytest.raises(IntentionRefusee, match=f"peut en donner {G.ecrire_nombre(maximum)} hommes, "
                                                f"{G.ecrire_nombre(maximum + 1)} hommes demandés \\(au plus 10 %"):
-        recevoir_intention(monde, _levee(cid, {1: maximum + 1}))
-    recevoir_intention(monde, _levee(cid, {1: maximum - 3}, vivres=0))
+        recevoir_intention(monde, _levee(cid, {1: maximum + 1}, maison=PORTUGAL))
+    recevoir_intention(monde, _levee(cid, {1: maximum - 3}, maison=PORTUGAL, vivres=0))
     # Une levée déjà déposée compte : il ne reste que trois hommes à ce lieu.
     with pytest.raises(IntentionRefusee, match="peut en donner 3 hommes, 4 hommes demandés"):
-        recevoir_intention(monde, _levee(cid, {1: 4}, vivres=0))
-    recevoir_intention(monde, _levee(cid, {1: 3}, vivres=0))
+        recevoir_intention(monde, _levee(cid, {1: 4}, maison=PORTUGAL, vivres=0))
+    recevoir_intention(monde, _levee(cid, {1: 3}, maison=PORTUGAL, vivres=0))
     _appliquer(monde)
     # Levés, ils comptent encore dans la part : le lieu ne donne plus rien.
     assert G.levee_maximale(monde, cid, 1, regles) == 0
@@ -224,47 +257,52 @@ def test_les_refus_des_gestes_de_guerre(depart):
 
 
 def test_la_guerre_se_declare_puis_l_armee_marche_et_assiege(depart):
-    monde = _avec_caserne(depart)
-    cid = _capitale(monde)
-    voisine, cible = _voisine(monde, cid)
-    recevoir_intention(monde, _levee(cid))
+    monde = _avec_caserne(depart, MOREE)
+    cid = _capitale(monde, MOREE)
+    voisine, cible = _cible_permise(monde)
+    assert cible != VENISE and R.tete_du_pays(R.index_des_maisons(monde), cible) == VENISE
+    recevoir_intention(monde, _levee(cid, maison=MOREE))
     _appliquer(monde)
     armee = monde.armees[0]
-    assert (armee.identifiant, armee.maison, armee.cell_id, armee.rang) == (0, BAR, cid, 0)
+    assert (armee.identifiant, armee.maison, armee.cell_id, armee.rang) == (0, MOREE, cid, 0)
     # L'armée n'assiège pas sa propre place, ni une place d'une maison avec qui elle n'est pas en guerre.
     with pytest.raises(IntentionRefusee, match="^cette place est à vous$"):
-        recevoir_intention(monde, {"type": "assieger", "maison": BAR, "armee": 0})
-    # Une autre maison ne commande pas l'armée de Bar.
+        recevoir_intention(monde, {"type": "assieger", "maison": MOREE, "armee": 0})
+    # Une autre maison ne commande pas l'armée de la Morée.
     with pytest.raises(IntentionRefusee, match="^cette armée n'est pas à vous$"):
         recevoir_intention(monde, {"type": "renvoyer_armee", "maison": cible, "armee": 0})
     # Un seul geste par armée et par jour.
-    recevoir_intention(monde, {"type": "marcher", "maison": BAR, "armee": 0, "cell": voisine, "rang": 0})
+    recevoir_intention(monde, {"type": "marcher", "maison": MOREE, "armee": 0, "cell": voisine, "rang": 0})
     with pytest.raises(IntentionRefusee, match="^un ordre est déjà donné à cette armée aujourd'hui$"):
-        recevoir_intention(monde, {"type": "renvoyer_armee", "maison": BAR, "armee": 0})
+        recevoir_intention(monde, {"type": "renvoyer_armee", "maison": MOREE, "armee": 0})
     _appliquer(monde)
     armee = monde.armees[0]
     assert armee.destination == (voisine, 0) and armee.route == (voisine,)
     with pytest.raises(IntentionRefusee, match="^l'armée marche encore : elle assiège une fois arrivée$"):
-        recevoir_intention(monde, {"type": "assieger", "maison": BAR, "armee": 0})
+        recevoir_intention(monde, {"type": "assieger", "maison": MOREE, "armee": 0})
     # Arrivée (le maillon de la marche la pose là) : pas encore en guerre avec le maître.
     G._remplacer(monde, G.replace(armee, cell_id=voisine, rang=0, destination=None, route=()))
     with pytest.raises(IntentionRefusee, match="^vous n'êtes pas en guerre avec le maître de cette place$"):
-        recevoir_intention(monde, {"type": "assieger", "maison": BAR, "armee": 0})
-    recevoir_intention(monde, {"type": "declarer_guerre", "maison": BAR, "cible": cible})
+        recevoir_intention(monde, {"type": "assieger", "maison": MOREE, "armee": 0})
+    recevoir_intention(monde, {"type": "declarer_guerre", "maison": MOREE, "cible": cible})
     with pytest.raises(IntentionRefusee, match="^vous êtes déjà en guerre avec cette maison$"):
-        recevoir_intention(monde, {"type": "declarer_guerre", "maison": cible, "cible": BAR})
+        recevoir_intention(monde, {"type": "declarer_guerre", "maison": VENISE, "cible": MOREE})
     # La déclaration déposée vaut pour le siège déposé après elle.
-    recevoir_intention(monde, {"type": "assieger", "maison": BAR, "armee": 0})
+    recevoir_intention(monde, {"type": "assieger", "maison": MOREE, "armee": 0})
     _appliquer(monde)
-    assert [g.en_document() for g in monde.guerres] == [
-        {"identifiant": 0, "agresseur": BAR, "defenseur": cible, "debut": monde.ticks_ecoules}]
+    # La guerre s'ouvre contre le pays du maître visé, après celles de 1400, avec la raison lue.
+    nouvelles = [g.en_document() for g in monde.guerres[len(depart.guerres):]]
+    assert nouvelles == [
+        {"identifiant": len(depart.guerres), "agresseur": MOREE, "defenseur": VENISE, "debut": monde.ticks_ecoules,
+         "raison": R.raison_de_guerre(depart, MOREE, cible).en_document()}]
+    assert nouvelles[0]["raison"]["regle"] == "terre_disputee"
     assert monde.armees[0].siege == voisine
     with pytest.raises(IntentionRefusee, match="^l'armée assiège déjà cette place$"):
-        recevoir_intention(monde, {"type": "assieger", "maison": BAR, "armee": 0})
+        recevoir_intention(monde, {"type": "assieger", "maison": MOREE, "armee": 0})
     # Un lieu qui n'est pas un bourg n'est pas une place.
     G._remplacer(monde, G.replace(monde.armees[0], rang=1, siege=None))
     with pytest.raises(IntentionRefusee, match="^ce lieu n'est pas une place : l'armée n'est pas dans un bourg$"):
-        recevoir_intention(monde, {"type": "assieger", "maison": BAR, "armee": 0})
+        recevoir_intention(monde, {"type": "assieger", "maison": MOREE, "armee": 0})
 
 
 def test_sans_chemin_terrestre_l_armee_ne_marche_pas(depart):
@@ -390,12 +428,16 @@ def _lever_sans_retirer(lever):
     return faux
 
 
-def test_sans_guerre_le_monde_garde_ses_octets(depart):
+def test_sans_armee_le_monde_ne_porte_que_les_guerres_et_les_treves_de_1400(depart):
     monde = copy.deepcopy(depart)
     document = monde.to_dict()
-    assert not {"guerres", "armees", "armees_levees", "prises", "morts_des_armees"} & set(document)
+    assert not {"armees", "armees_levees", "prises", "morts_des_armees"} & set(document)
+    assert document["guerres"] == [g.en_document() for g in depart.guerres] != []
+    assert document["treves"] == [t.en_document() for t in depart.treves] != []
     engine.tick(monde, random.Random(0), 0)
-    assert not {"guerres", "armees", "armees_levees", "prises", "morts_des_armees"} & set(monde.to_dict())
+    apres = monde.to_dict()
+    assert not {"armees", "armees_levees", "prises", "morts_des_armees"} & set(apres)
+    assert (apres["guerres"], apres["treves"]) == (document["guerres"], document["treves"])
 
 
 # --- Le maillon : la marche, le siège, la chute ------------------------------------
@@ -403,6 +445,7 @@ def test_sans_guerre_le_monde_garde_ses_octets(depart):
 JOURS_DE_CAMPAGNE = 100  # la place sans réserve tombe vers le quarantième jour : l'horizon garde de la marge
 JOURS_DE_RESERVE = 10  # ce qui reste au bourg de la place quand l'armée part : dix jours de ration
 JOUR_DU_SECOURS = 15  # l'armée arrive devant la place vers le dixième jour : la maison visée la secourt après
+VIVRES_DE_CAMPAGNE_KG = 150000.0  # avec la récolte de la place, l'armée tient jusqu'à la chute ; sans elle, non
 SECOURS_KG = 5000.0
 
 
@@ -422,7 +465,8 @@ def _recu_du_jour(monde, cid, tick):
 
 
 def _campagne(depart, assieger=True, ravitailler=False, renvoyer=True, jours=JOURS_DE_CAMPAGNE, disette=True):
-    """Bar lève deux mille hommes, déclare la guerre au maître de sa première voisine, y marche et l'assiège.
+    """Milan lève deux mille hommes, déclare la guerre au maître de la voisine qu'il peut viser, y marche
+    et l'assiège.
 
     La place n'a que dix jours de ration ; sous la `disette`, le bourg de la place perd aussi sa récolte
     toute la campagne (sim/tests/disette.py) : la faim y gagne et des soldats meurent sous les armes. Au jour
@@ -431,9 +475,9 @@ def _campagne(depart, assieger=True, ravitailler=False, renvoyer=True, jours=JOU
     des maillons du moteur), qui doit rendre les habitants d'avant. `ravitailler` : chaque jour, la place reçoit
     exactement ce que ses habitants mangent. `renvoyer` : la place prise, l'armée rentre.
     """
-    monde = _avec_caserne(depart, grain=200000.0)
-    cid = _capitale(monde)
-    voisine, cible = _voisine(monde, cid)
+    monde = _avec_caserne(depart, MILAN, grain=400000.0)
+    cid = _capitale(monde, MILAN)
+    voisine, cible = _cible_permise(monde, MILAN)
     _place_sans_reserve(monde, voisine)
     monde.greniers[cible][NOURRITURE] = 4 * SECOURS_KG
     ordinaires = {"morts": 0, "naissances": 0}
@@ -468,17 +512,17 @@ def _campagne(depart, assieger=True, ravitailler=False, renvoyer=True, jours=JOU
             return livrer(m, charges)
 
         patch.setattr(engine.prelevement, "_livrer_secours", relever_les_secours)
-        recevoir_intention(monde, _levee(cid, {r: 500 for r in range(4)}, vivres=20000.0))
+        recevoir_intention(monde, _levee(cid, {r: 500 for r in range(4)}, maison=MILAN, vivres=VIVRES_DE_CAMPAGNE_KG))
         for numero in range(jours):
             if numero == 1:
-                recevoir_intention(monde, {"type": "declarer_guerre", "maison": BAR, "cible": cible})
-                recevoir_intention(monde, {"type": "marcher", "maison": BAR, "armee": 0, "cell": voisine, "rang": 0})
+                recevoir_intention(monde, {"type": "declarer_guerre", "maison": MILAN, "cible": cible})
+                recevoir_intention(monde, {"type": "marcher", "maison": MILAN, "armee": 0, "cell": voisine, "rang": 0})
             armee = monde.armees[0] if monde.armees else None
             if (assieger and armee is not None and armee.destination is None and armee.siege is None
                     and armee.cell_id == voisine and releve["prise"] is None):
-                recevoir_intention(monde, {"type": "assieger", "maison": BAR, "armee": 0})
+                recevoir_intention(monde, {"type": "assieger", "maison": MILAN, "armee": 0})
             if renvoyer and releve["prise"] is not None and monde.armees and releve["renvoi"] is None:
-                recevoir_intention(monde, {"type": "renvoyer_armee", "maison": BAR, "armee": 0})
+                recevoir_intention(monde, {"type": "renvoyer_armee", "maison": MILAN, "armee": 0})
                 releve["renvoi"] = numero
             if numero == JOUR_DU_SECOURS:
                 recevoir_intention(monde, {"type": "ouvrir_grenier", "maison": cible, "kg": SECOURS_KG})
@@ -545,15 +589,15 @@ def test_la_place_assiegee_ne_recoit_rien_et_tombe(campagne, depart):
     touchees = [cle for cle in engine._aretes_par_cellule(assiegee)[voisine] if cle in capacites]
     assert touchees and all(capacites[cle] == 0.0 for cle in touchees) and any(ouvertes[cle] > 0 for cle in touchees)
     assert all(capacites[cle] == ouvertes[cle] for cle in capacites if cle not in touchees)
-    # Elle est tombée : ses lieux tenus par la maison visée sont à Bar, la prise est notée.
+    # Elle est tombée : ses lieux tenus par la maison visée sont à Milan, la prise est notée.
     prise = monde.prises[0]
-    assert (prise["cell_id"], prise["de"], prise["a"], prise["rangs"]) == (voisine, cible, BAR,
+    assert (prise["cell_id"], prise["de"], prise["a"], prise["rangs"]) == (voisine, cible, MILAN,
                                                                            campagne["rangs_de_la_cible"])
-    assert all(monde.cells[voisine].lieux[r].maitre == BAR for r in prise["rangs"])
-    assert all(monde.routes_des_lieux[voisine, r].maitre == BAR for r in prise["rangs"])
-    # Le prélèvement de ces lieux part désormais vers le grenier de Bar.
+    assert all(monde.cells[voisine].lieux[r].maitre == MILAN for r in prise["rangs"])
+    assert all(monde.routes_des_lieux[voisine, r].maitre == MILAN for r in prise["rangs"])
+    # Le prélèvement de ces lieux part désormais vers le grenier de Milan.
     indices = monde.routes_des_lieux.par_cellule[voisine][0]
-    assert {indices[r] for r in prise["rangs"]} == {monde.routes_des_lieux.noms.index(BAR)}
+    assert {indices[r] for r in prise["rangs"]} == {monde.routes_des_lieux.noms.index(MILAN)}
 
 
 def test_la_place_ravitaillee_ne_tombe_pas(campagne, depart):
@@ -585,6 +629,8 @@ def _lieu_aux_bras_justes(monde, juillet, regles):
                 continue
             besoin = surfaces[lieu.rang] * besoin_par_km2
             leves = G.levee_maximale(monde, cid, lieu.rang, regles)
+            if leves > G.hommes_du_pays_maximum(monde, lieu.maitre, regles):
+                continue
             if lieu.population >= besoin > lieu.population - leves:
                 return cid, lieu.rang, lieu.maitre, leves
     return None
@@ -623,7 +669,13 @@ def test_un_lieu_leve_en_juillet_recolte_moins_que_son_temoin(depart, regles, mo
 def test_photographie_porte_les_armees_levees_et_se_tait_sans_guerre(depart):
     from sim.snapshot_export import build_snapshot_document, serialize_snapshot
     sans = build_snapshot_document(depart, 0, depart.ticks_ecoules)
-    assert not {"guerres", "armees", "prises"} & set(sans)
+    assert not {"armees", "prises"} & set(sans)
+    # Les guerres et les trêves de 1400 y sont dès l'ouverture ; un monde sans elles en tait les clés.
+    assert sans["guerres"] and sans["treves"]
+    assert [g["raison"]["regle"] for g in sans["guerres"]] == ["guerre_de_1400"] * len(depart.guerres)
+    paix = copy.deepcopy(depart)
+    paix.guerres, paix.treves = [], []
+    assert not {"guerres", "treves"} & set(build_snapshot_document(paix, 0, paix.ticks_ecoules))
     assert serialize_snapshot(sans) == serialize_snapshot(
         build_snapshot_document(copy.deepcopy(depart), 0, depart.ticks_ecoules))
 
@@ -635,7 +687,7 @@ def test_photographie_porte_les_armees_levees_et_se_tait_sans_guerre(depart):
     assert photographie["armees"] == G.document_de_la_guerre(monde)["armees"]
     (armee,) = photographie["armees"]
     assert armee["effectifs"] == [[cid, 0, 10], [cid, 1, 5]] and armee["hommes"] == 15
-    assert "guerres" not in photographie and "prises" not in photographie
+    assert photographie["guerres"] == sans["guerres"] and "prises" not in photographie
 
 
 def test_service_sert_les_guerres_et_refuse_les_gestes_d_une_autre_maison():
@@ -647,10 +699,13 @@ def test_service_sert_les_guerres_et_refuse_les_gestes_d_une_autre_maison():
 
     with _service_epreuve() as (serveur, port):
         statut, document, _ = requete_service(port, "/guerres")
-        assert statut == 200 and document == {
-            "tick": 0, "date": c.date_de_tick(0), "guerres": [], "armees": [], "prises": [], "morts_des_armees": 0}
+        de_1400 = [g.en_document() for g in serveur.world.guerres]
+        assert statut == 200 and de_1400 and document == {
+            "tick": 0, "date": c.date_de_tick(0), "guerres": de_1400,
+            "treves": [t.en_document() for t in serveur.world.treves], "armees": [], "prises": [],
+            "morts_des_armees": 0}
 
-        cible = "seigneurie-2"
+        cible = next(iter(R.rivaux(serveur.world, BAR)))
         declaration = {"type": "declarer_guerre", "maison": BAR, "cible": cible}
         statut, refus, _ = poster(port, declaration)
         assert statut == 400 and refus == {
@@ -664,13 +719,15 @@ def test_service_sert_les_guerres_et_refuse_les_gestes_d_une_autre_maison():
         statut, refus, _ = poster(port, {"type": "declarer_guerre", "maison": cible, "cible": BAR})
         assert statut == 400 and refus == {
             "acceptee": False, "erreur": "maison interdite : seule la maison du joueur fait ses guerres"}
-        assert serveur.world.intentions_en_attente == [] and serveur.world.guerres == []
+        assert serveur.world.intentions_en_attente == []
+        assert [g.en_document() for g in serveur.world.guerres] == de_1400
 
         statut, recu, _ = poster(port, declaration)
         assert statut == 200 and recu["acceptee"] is True
         assert requete_service(port, "/tick?n=1", "POST")[0] == 200
         document = requete_service(port, "/guerres")[1]
-        assert [(g["agresseur"], g["defenseur"]) for g in document["guerres"]] == [(BAR, cible)]
+        assert [(g["agresseur"], g["defenseur"]) for g in document["guerres"][len(de_1400):]] == [(BAR, cible)]
+        assert document["guerres"][-1]["raison"]["regle"] == "terre_disputee"
 
 
 # --- Ce que l'écran lit : les refus, le devis, les terres --------------------------------
@@ -712,35 +769,52 @@ def _refus(monde, intention):
 
 
 def test_les_refus_de_guerre_se_lisent_au_joueur(depart):
-    monde = _avec_caserne(depart, grain=1000.0)
-    cid = _capitale(monde)
-    voisine, cible = _voisine(monde, cid)
-    autre = next(l for l in monde.cells[cid].lieux if l.maitre != BAR)
+    monde = _avec_caserne(depart, MOREE, grain=1000.0)
+    cid = _capitale(monde, MOREE)
+    voisine, cible = _cible_permise(monde)
+    autre = next(l for l in monde.cells[cid].lieux if l.maitre != MOREE)
     sans_caserne = copy.deepcopy(depart)
     refus = [
-        _refus(sans_caserne, _levee(cid)),
-        _refus(monde, _levee(cid, vivres=1000.5)),
-        _refus(monde, _levee(cid, {1: 10 ** 6})),
-        _refus(monde, {"type": "lever_armee", "maison": BAR, "lieux": [[cid, autre.rang, 1]], "vivres_kg": 0}),
-        _refus(monde, {"type": "lever_armee", "maison": BAR, "lieux": [[cid, 99, 1]], "vivres_kg": 0}),
-        _refus(monde, {"type": "marcher", "maison": BAR, "armee": 0, "cell": voisine, "rang": 0}),
+        _refus(sans_caserne, _levee(cid, maison=MOREE)),
+        _refus(monde, _levee(cid, maison=MOREE, vivres=1000.5)),
+        _refus(monde, _levee(cid, {1: 10 ** 6}, maison=MOREE)),
+        _refus(monde, {"type": "lever_armee", "maison": MOREE, "lieux": [[cid, autre.rang, 1]], "vivres_kg": 0}),
+        _refus(monde, {"type": "lever_armee", "maison": MOREE, "lieux": [[cid, 99, 1]], "vivres_kg": 0}),
+        _refus(monde, {"type": "marcher", "maison": MOREE, "armee": 0, "cell": voisine, "rang": 0}),
     ]
-    recevoir_intention(monde, _levee(cid, vivres=0))
+    recevoir_intention(monde, _levee(cid, maison=MOREE, vivres=0))
     _appliquer(monde)
     refus += [
-        _refus(monde, {"type": "assieger", "maison": BAR, "armee": 0}),
+        _refus(monde, {"type": "assieger", "maison": MOREE, "armee": 0}),
         _refus(monde, {"type": "renvoyer_armee", "maison": cible, "armee": 0}),
-        _refus(monde, {"type": "marcher", "maison": BAR, "armee": 0, "cell": cid, "rang": 0}),
+        _refus(monde, {"type": "marcher", "maison": MOREE, "armee": 0, "cell": cid, "rang": 0}),
     ]
     G._remplacer(monde, G.replace(monde.armees[0], cell_id=voisine, rang=0))
-    refus.append(_refus(monde, {"type": "assieger", "maison": BAR, "armee": 0}))
-    recevoir_intention(monde, {"type": "declarer_guerre", "maison": BAR, "cible": cible})
-    refus += [_refus(monde, {"type": "declarer_guerre", "maison": BAR, "cible": cible}),
-              _refus(monde, {"type": "renvoyer_armee", "maison": BAR, "armee": 0}) or "accepté"]
-    recevoir_intention(monde, {"type": "renvoyer_armee", "maison": BAR, "armee": 0})
-    refus.append(_refus(monde, {"type": "assieger", "maison": BAR, "armee": 0}))
+    refus.append(_refus(monde, {"type": "assieger", "maison": MOREE, "armee": 0}))
+    recevoir_intention(monde, {"type": "declarer_guerre", "maison": MOREE, "cible": cible})
+    refus += [_refus(monde, {"type": "declarer_guerre", "maison": MOREE, "cible": cible}),
+              _refus(monde, {"type": "renvoyer_armee", "maison": MOREE, "armee": 0}) or "accepté"]
+    recevoir_intention(monde, {"type": "renvoyer_armee", "maison": MOREE, "armee": 0})
+    refus.append(_refus(monde, {"type": "assieger", "maison": MOREE, "armee": 0}))
     assert refus.pop(-2) == "accepté" and all(refus) and len(set(refus)) == len(refus), refus
-    identifiants = (BAR, cible, autre.maitre, str(cid), str(voisine))
+    # Les refus de la règle : le seigneur sans son suzerain, le suzerain, le vassal, le même suzerain, le même
+    # ensemble et l'absence de raison.
+    for maison, vise in ((cible, MOREE), (BAR, "grande-3"), ("grande-3", BAR), ("seigneurie-4", "seigneurie-5"),
+                         ("seigneurie-2", "grande-38"), (BAR, "grande-45")):
+        refus.append(_refus(depart, {"type": "declarer_guerre", "maison": maison, "cible": vise}))
+    # La trêve, qui nomme le jour où elle finit, et la borne du pays, avant puis après une levée.
+    refus.append(_refus(depart, {"type": "declarer_guerre", "maison": "grande-3", "cible": "grande-1"}))
+    assert refus[-1] == "une trêve vous lie à cette maison jusqu'au jour 271 de 1426"
+    pays = _avec_caserne(depart, MOREE)
+    tenus = G.hommes_du_pays_maximum(pays, MOREE, G.charger_regles())
+    refus.append(_refus(pays, _levee(cid, {0: tenus + 1}, maison=MOREE, vivres=0)))
+    recevoir_intention(pays, _levee(cid, {0: tenus - 1}, maison=MOREE, vivres=0))
+    _appliquer(pays)
+    refus.append(_refus(pays, _levee(cid, {1: 2}, maison=MOREE, vivres=0)))
+    assert refus[-2].startswith("trop d'hommes : votre pays peut tenir ")
+    assert refus[-1] == "trop d'hommes : votre pays peut encore lever 1 hommes, 2 hommes demandés"
+    assert all(refus) and len(set(refus)) == len(refus), refus
+    identifiants = (MOREE, BAR, VENISE, cible, autre.maitre, str(cid), str(voisine))
     assert [(r, _illisible(r, *identifiants)) for r in refus if _illisible(r, *identifiants)] == []
     # Contre-épreuve : les textes d'avant montraient la cellule, la maison ou un nombre nu ; le juge les voit.
     anciens = [f"la levée est fermée : aucune caserne achevée dans la capitale (cellule {cid})",
@@ -752,48 +826,63 @@ def test_les_refus_de_guerre_se_lisent_au_joueur(depart):
 
 def test_le_devis_dit_le_refus_du_depot(depart, regles):
     sans_caserne = copy.deepcopy(depart)
-    cid = _capitale(sans_caserne)
-    voisine, cible = _voisine(sans_caserne, cid)
-    devis = G.devis_des_ordres(sans_caserne, BAR)
+    cid = _capitale(sans_caserne, MOREE)
+    voisine, cible = _cible_permise(sans_caserne)
+    devis = G.devis_des_ordres(sans_caserne, MOREE)
     # Sans armée ni terre visée : la levée seule, fermée avec la raison du dépôt.
     assert devis["cible"] is None and devis["armees"] == []
-    assert devis["levee"]["refus"] == _refus(sans_caserne, _levee(cid)) is not None
+    assert devis["levee"]["refus"] == _refus(sans_caserne, _levee(cid, maison=MOREE)) is not None
 
-    monde = _avec_caserne(depart)
+    monde = _avec_caserne(depart, MOREE)
     avant, attente = monde.to_dict(), list(monde.intentions_en_attente)
-    devis = G.devis_des_ordres(monde, BAR, voisine)
+    devis = G.devis_des_ordres(monde, MOREE, voisine)
     assert monde.to_dict() == avant and monde.intentions_en_attente == attente, "le devis a écrit au monde"
     levee = devis["levee"]
-    assert levee["refus"] is None and levee["grain_libre_kg"] == grain_libre(monde, BAR) == 20000.0
+    assert levee["refus"] is None and levee["grain_libre_kg"] == grain_libre(monde, MOREE) == 20000.0
     assert levee["ration_kg_par_homme_par_jour"] == regles.ration_kg_par_homme_par_jour
     assert [(l["cell_id"], l["rang"]) for l in levee["lieux"]] == [
-        (cid, l.rang) for l in monde.cells[cid].lieux if l.maitre == BAR] and levee["lieux"]
+        (cid, l.rang) for l in monde.cells[cid].lieux if l.maitre == MOREE] and levee["lieux"]
     # Le maximum servi de chaque lieu passe au dépôt, un homme de plus non.
+    reste = G.hommes_du_pays_maximum(monde, MOREE, regles)
+    assert levee["hommes_max_du_pays"] == reste > 0
+    offerts = {}
     for lieu in levee["lieux"]:
         n = lieu["hommes_max"]
-        assert n == min(levee["paysans"], G.levee_maximale(monde, cid, lieu["rang"], regles)) > 0
-        assert _refus(monde, _levee(cid, {lieu["rang"]: n}, vivres=0)) is None
-        assert _refus(monde, _levee(cid, {lieu["rang"]: n + 1}, vivres=0)) is not None
+        assert n == min(levee["paysans"], G.levee_maximale(monde, cid, lieu["rang"], regles), reste)
+        reste -= n
+        if n:
+            offerts[lieu["rang"]] = n
+            assert _refus(monde, _levee(cid, {lieu["rang"]: n}, maison=MOREE, vivres=0)) is None
+    # Tous les maximums servis passent ensemble au dépôt, un homme de plus dans un lieu non.
+    assert offerts and _refus(monde, _levee(cid, offerts, maison=MOREE, vivres=0)) is None
+    for lieu in levee["lieux"]:
+        de_trop = offerts | {lieu["rang"]: offerts.get(lieu["rang"], 0) + 1}
+        assert _refus(monde, _levee(cid, de_trop, maison=MOREE, vivres=0)) is not None
     # Une levée déposée compte dans le devis comme au dépôt.
     rang = levee["lieux"][0]["rang"]
-    recevoir_intention(monde, _levee(cid, {rang: levee["lieux"][0]["hommes_max"]}, vivres=500.0))
-    suivant = G.devis_des_ordres(monde, BAR)["levee"]
+    recevoir_intention(monde, _levee(cid, {rang: levee["lieux"][0]["hommes_max"]}, maison=MOREE, vivres=500.0))
+    suivant = G.devis_des_ordres(monde, MOREE)["levee"]
     assert suivant["lieux"][0]["hommes_max"] == 0 and suivant["grain_libre_kg"] == 19500.0
+    assert suivant["hommes_max_du_pays"] == levee["hommes_max_du_pays"] - levee["lieux"][0]["hommes_max"]
     # La déclaration vise le maître du bourg de la terre ; déposée, la seconde est refusée par les deux.
-    assert devis["cible"] == {"cell_id": voisine, "maitre": cible, "declaration": {"refus": None}}
-    declaration = {"type": "declarer_guerre", "maison": BAR, "cible": cible}
+    raison = R.raison_de_guerre(monde, MOREE, cible).en_document()
+    assert devis["cible"] == {"cell_id": voisine, "maitre": cible, "declaration": {"refus": None},
+                              "defenseur": VENISE, "raison": raison}
+    declaration = {"type": "declarer_guerre", "maison": MOREE, "cible": cible}
     assert _refus(monde, declaration) is None
     recevoir_intention(monde, declaration)
-    assert G.devis_des_ordres(monde, BAR, voisine)["cible"]["declaration"]["refus"] == _refus(monde, declaration)
-    assert G.devis_des_ordres(monde, BAR, cid)["cible"]["declaration"]["refus"] == _refus(
-        monde, {"type": "declarer_guerre", "maison": BAR, "cible": BAR}) is not None
+    deposee = G.devis_des_ordres(monde, MOREE, voisine)["cible"]
+    assert deposee["declaration"]["refus"] == _refus(monde, declaration)
+    assert (deposee["defenseur"], deposee["raison"]) == (VENISE, None)
+    assert G.devis_des_ordres(monde, MOREE, cid)["cible"]["declaration"]["refus"] == _refus(
+        monde, {"type": "declarer_guerre", "maison": MOREE, "cible": MOREE}) is not None
     _appliquer(monde)
 
     # Une armée : sa marche, son siège et son renvoi, chacun avec le refus du dépôt.
-    (armee,) = G.devis_des_ordres(monde, BAR, voisine)["armees"]
-    gestes = {"assieger": {"type": "assieger", "maison": BAR, "armee": armee["identifiant"]},
-              "renvoyer": {"type": "renvoyer_armee", "maison": BAR, "armee": armee["identifiant"]}}
-    marcher = {"type": "marcher", "maison": BAR, "armee": armee["identifiant"], "cell": voisine, "rang": 0}
+    (armee,) = G.devis_des_ordres(monde, MOREE, voisine)["armees"]
+    gestes = {"assieger": {"type": "assieger", "maison": MOREE, "armee": armee["identifiant"]},
+              "renvoyer": {"type": "renvoyer_armee", "maison": MOREE, "armee": armee["identifiant"]}}
+    marcher = {"type": "marcher", "maison": MOREE, "armee": armee["identifiant"], "cell": voisine, "rang": 0}
     assert armee["marche"]["refus"] is None and _refus(monde, marcher) is None
     assert armee["marche"]["route"] == list(G.chemin(monde, cid, voisine)) == [voisine]
     from sim.convois import _longueur_arete
@@ -803,11 +892,11 @@ def test_le_devis_dit_le_refus_du_depot(depart, regles):
         assert armee[nom]["refus"] == _refus(monde, geste), nom
     assert armee["assieger"]["refus"] is not None and armee["renvoyer"]["refus"] is None
     assert (armee["renvoyer"]["hommes"], armee["renvoyer"]["vivres_kg"]) == (monde.armees[0].hommes, 500.0)
-    vers_soi = G.devis_des_ordres(monde, BAR, cid)["armees"][0]["marche"]
+    vers_soi = G.devis_des_ordres(monde, MOREE, cid)["armees"][0]["marche"]
     assert vers_soi["refus"] == _refus(monde, marcher | {"cell": cid}) is not None and vers_soi["route"] == []
     # Un ordre donné : les trois autres se refusent, au devis comme au dépôt.
     recevoir_intention(monde, marcher)
-    (armee,) = G.devis_des_ordres(monde, BAR, voisine)["armees"]
+    (armee,) = G.devis_des_ordres(monde, MOREE, voisine)["armees"]
     for nom, geste in gestes.items():
         assert armee[nom]["refus"] == _refus(monde, geste) is not None, nom
     assert armee["marche"]["refus"] == _refus(monde, marcher) is not None
@@ -897,13 +986,14 @@ def test_le_pays_d_une_terre_change_a_la_chute_et_pas_sans_elle(campagne, depart
     apres, _ = pays(monde)
     assert monde.cells[vassale].lieux[0].maitre == roi != depart.cells[vassale].lieux[0].maitre
     assert apres == avant
-    # Prise par Bar à un seigneur du même royaume, la voisine passe au duché de Bar ; sa maison reste celle du roi.
+    # La campagne : prise par Milan à un autre seigneur, la voisine passe au pays de sa capitale et à sa maison.
     voisine, cible = campagne["voisine"], campagne["cible"]
-    assert G.racine(par_id, cible) == roi, "la voisine de Bar a changé de royaume : échantillon à revoir"
+    milanais = avant[_capitale(depart, MILAN)]
+    assert G.racine(par_id, cible) != MILAN, "la voisine de Milan a changé de maître : échantillon à revoir"
     document = terres_et_pays(campagne["monde"], noms, sources)
     terre = next(t for t in document["terres"] if t["cell_id"] == voisine)
-    assert (terre["maitre"], terre["maison"], terre["pays"]) == (BAR, roi, BAR)
-    assert avant[voisine] != BAR and depart.cells[voisine].lieux[0].maitre == cible
+    assert (terre["maitre"], terre["maison"], terre["pays"]) == (MILAN, MILAN, milanais)
+    assert avant[voisine] != milanais and depart.cells[voisine].lieux[0].maitre == cible
 
 
 def test_le_service_sert_les_terres_les_armees_dessinees_et_le_devis():
@@ -925,26 +1015,27 @@ def test_le_service_sert_les_terres_les_armees_dessinees_et_le_devis():
         assert tenus > 0 and sum(terres["habitants_des_pays"].values()) == tenus
         assert requete_service(port, "/guerres/ordres")[0] == 400
         assert requete_service(port, "/guerres/ordres?maison=maison-inventee")[0] == 404
-        assert requete_service(port, f"/guerres/ordres?maison={BAR}&cell=sept")[0] == 400
-        assert requete_service(port, f"/guerres/ordres?maison={BAR}&cell=999999")[0] == 404
+        assert requete_service(port, f"/guerres/ordres?maison={MOREE}&cell=sept")[0] == 400
+        assert requete_service(port, f"/guerres/ordres?maison={MOREE}&cell=999999")[0] == 404
 
         assert requete_service(port, "/intention", "POST",
-                               json.dumps({"type": "choisir_depart", "seigneurie": 1}).encode())[0] == 200
+                               json.dumps({"type": "choisir_depart", "seigneurie": 3}).encode())[0] == 200
         assert requete_service(port, "/tick?n=1", "POST")[0] == 200
         with serveur.verrou_tick:
-            prepare = _avec_caserne(serveur.world)
+            prepare = _avec_caserne(serveur.world, MOREE)
             serveur.world.batiments_de_province = prepare.batiments_de_province
-            serveur.world.greniers[BAR][NOURRITURE] = 20000.0
-        cid = _capitale(serveur.world)
-        voisine, cible = _voisine(serveur.world, cid)
-        statut, devis, _ = requete_service(port, f"/guerres/ordres?maison={BAR}&cell={voisine}")
+            serveur.world.greniers[MOREE][NOURRITURE] = 20000.0
+        cid = _capitale(serveur.world, MOREE)
         with serveur.verrou_tick:
-            attendu = json.loads(_serialiser(G.devis_des_ordres(serveur.world, BAR, voisine)))
+            voisine, cible = _cible_permise(serveur.world)
+        statut, devis, _ = requete_service(port, f"/guerres/ordres?maison={MOREE}&cell={voisine}")
+        with serveur.verrou_tick:
+            attendu = json.loads(_serialiser(G.devis_des_ordres(serveur.world, MOREE, voisine)))
         assert statut == 200 and devis == attendu and devis["levee"]["refus"] is None
-        for corps in (_levee(cid), {"type": "declarer_guerre", "maison": BAR, "cible": cible}):
+        for corps in (_levee(cid, maison=MOREE), {"type": "declarer_guerre", "maison": MOREE, "cible": cible}):
             assert requete_service(port, "/intention", "POST", json.dumps(corps).encode())[0] == 200
         assert requete_service(port, "/tick?n=1", "POST")[0] == 200
-        marche = {"type": "marcher", "maison": BAR, "armee": 0, "cell": voisine, "rang": 0}
+        marche = {"type": "marcher", "maison": MOREE, "armee": 0, "cell": voisine, "rang": 0}
         assert requete_service(port, "/intention", "POST", json.dumps(marche).encode())[0] == 200
         assert requete_service(port, "/tick?n=1", "POST")[0] == 200
 
@@ -973,80 +1064,267 @@ def test_le_service_sert_les_terres_les_armees_dessinees_et_le_devis():
         assert "point" not in G.document_de_la_guerre(serveur.world)["armees"][0]
 
 
+# --- La borne du pays ------------------------------------------------------------
+
+def _borne_lue(monde, cle, regles):
+    """Les hommes que le pays de `cle` peut tenir, lus sur le monde sans `guerre.hommes_du_pays_maximum`."""
+    par_id = {m.id: m for m in monde.maisons}
+
+    def sous(maison):
+        while maison is not None:
+            if maison == cle:
+                return True
+            maison = par_id[maison].suzerain if maison in par_id else None
+        return False
+
+    siens = {(cid, l.rang): l.population for cid, cellule in monde.cells.items() for l in cellule.lieux
+             if l.maitre is not None and sous(l.maitre)}
+    leves = sum(h for armee in monde.armees for cid, rang, h in armee.effectifs if (cid, rang) in siens)
+    return min(regles.hommes_maximum, math.floor(regles.part_du_pays * (sum(siens.values()) + leves)))
+
+
+def test_une_maison_ne_tient_pas_plus_d_hommes_que_son_pays_n_en_porte(depart, regles):
+    monde = _avec_caserne(depart)
+    cid = _capitale(monde)
+    borne = G.hommes_du_pays_maximum(monde, BAR, regles)
+    offerts = [G.levee_maximale(monde, cid, l.rang, regles) for l in monde.cells[cid].lieux if l.maitre == BAR]
+    assert borne == _borne_lue(monde, BAR, regles) and 100 < borne < offerts[0] < sum(offerts)
+    # Au plafond la levée passe, un homme de plus non, quel que soit le nombre de lieux.
+    assert _refus(monde, _levee(cid, {0: borne}, vivres=0)) is None
+    assert _refus(monde, _levee(cid, {0: borne, 1: 1}, vivres=0)) == (
+        f"trop d'hommes : votre pays peut tenir {G.ecrire_nombre(borne)} hommes sous les armes, "
+        f"{G.ecrire_nombre(borne + 1)} hommes demandés")
+    # Une levée déposée, puis levée, compte : il reste cent hommes.
+    recevoir_intention(monde, _levee(cid, {0: borne - 100}, vivres=0))
+    reste = "trop d'hommes : votre pays peut encore lever 100 hommes, 101 hommes demandés"
+    assert _refus(monde, _levee(cid, {1: 101}, vivres=0)) == reste
+    assert _refus(monde, _levee(cid, {1: 100}, vivres=0)) is None
+    # Une levée de Bar ne compte pour aucune autre maison.
+    en_attente = [(cid, 0, borne - 100)]
+    assert G.hommes_de_la_maison_sous_les_armes(monde, BAR, en_attente) == borne - 100
+    assert G.hommes_de_la_maison_sous_les_armes(monde, PORTUGAL, en_attente) == 0
+    _appliquer(monde)
+    assert G.hommes_du_pays_maximum(monde, BAR, regles) == borne == _borne_lue(monde, BAR, regles)
+    assert _refus(monde, _levee(cid, {1: 101}, vivres=0)) == reste
+    # Le devis dit ce qui reste, et les maximums de ses lieux ne le dépassent pas ensemble.
+    levee = G.devis_des_ordres(monde, BAR)["levee"]
+    assert levee["hommes_max_du_pays"] == 100 == sum(l["hommes_max"] for l in levee["lieux"])
+    assert [l["hommes_max"] for l in levee["lieux"]][0] == 100 and len(levee["lieux"]) > 1
+    # Contre-épreuve : avec une part plus grande, la même levée passe et le devis s'élargit.
+    large = replace(regles, part_du_pays=2 * regles.part_du_pays)
+    assert G.verifier_levee(monde, BAR, ((cid, 1, 101),), 0, large, 0) is None
+    assert G.devis_des_ordres(monde, BAR, regles=large)["levee"]["hommes_max_du_pays"] > 100
+    # Le plafond vaut pour tous : la France, ses vassaux compris, s'y heurte.
+    assert G.hommes_du_pays_maximum(depart, "grande-3", regles) == regles.hommes_maximum
+    assert G.hommes_du_pays_maximum(depart, BAR, replace(regles, hommes_maximum=7)) == 7
+
+
+# --- Quand l'IA prend les armes ----------------------------------------------------
+
+def _maison_ia(monde, cle):
+    from sim.capitales import cle_du_registre, toutes_les_maisons_de_l_ia
+    return next(m for m in toutes_les_maisons_de_l_ia(monde) if cle_du_registre(m) == cle)
+
+
+def _prete(depart, *cles, tick=0):
+    """Le monde de départ au jour `tick`, chaque maison de `cles` avec sa caserne achevée et un grenier plein."""
+    monde = copy.deepcopy(depart)
+    monde.ticks_ecoules = tick
+    journees = B.charger_types()["caserne"].journees
+    casernes = []
+    for numero, cle in enumerate(cles):
+        casernes.append(B.BatimentDeProvince(numero, "caserne", _capitale(monde, cle), cle, journees, journees,
+                                             False, 0, 0))
+        monde.greniers[cle][NOURRITURE] = 1e7
+    monde.batiments_de_province = casernes
+    return monde
+
+
+def _guerre_proposee(monde, cle, regles):
+    from sim import ia
+    return ia._propositions_de_guerre(monde, _maison_ia(monde, cle), cle, regles, R.index_des_maisons(monde))
+
+
+def _types(propositions):
+    return [p["intention"]["type"] for p in propositions]
+
+
+def _jour_de_paix(cle, regles):
+    return zlib.crc32(cle.encode("utf-8")) % (regles.ia_annees_de_paix * c.CALENDAR_DAYS_PER_YEAR)
+
+
+def test_l_ia_sans_raison_ne_propose_ni_declaration_ni_levee(depart, regles):
+    from sim import ia
+    tard = regles.ia_annees_de_paix * c.CALENDAR_DAYS_PER_YEAR
+    for tick in (0, tard):
+        monde = _prete(depart, BAR, tick=tick)
+        assert G.raison_levee_fermee(monde, BAR, regles) is None and _guerre_proposee(monde, BAR, regles) == []
+        # Sans place de guerre, pas de caserne non plus.
+        monde.batiments_de_province = []
+        types = {"caserne": B.charger_types()["caserne"]}
+        assert ia._proposition_de_batiment(monde, _maison_ia(monde, BAR), BAR, types,
+                                           (regles, R.index_des_maisons(monde))) is None
+    # Contre-épreuve : une revendication contre le maître d'une voisine, et Bar déclare, lève et bâtirait.
+    monde = _prete(depart, BAR)
+    monde.revendications = (*monde.revendications, R.Revendication(BAR, "grande-45", depart.revendications[0].raison))
+    assert _types(_guerre_proposee(monde, BAR, regles)) == ["declarer_guerre", "lever_armee"]
+    monde.batiments_de_province = []
+    caserne = ia._proposition_de_batiment(monde, _maison_ia(monde, BAR), BAR, types,
+                                          (regles, R.index_des_maisons(monde)))
+    assert (caserne["raison"]["regle"], caserne["raison"]["cible"]) == ("caserne_pour_la_guerre", "grande-45")
+
+
+def test_l_ia_en_guerre_leve_sans_declarer_pour_la_raison_de_sa_campagne(depart, regles):
+    monde = _prete(depart, PORTUGAL)
+    (levee,) = _guerre_proposee(monde, PORTUGAL, regles)
+    assert levee["intention"]["type"] == "lever_armee" and levee["raison"] == _lire_guerre(monde, PORTUGAL, regles)
+    assert levee["raison"]["regle"] == "campagne_contre_l_ennemi"
+    assert G.en_guerre(monde, PORTUGAL, levee["raison"]["maitre_de_la_place"])
+    assert levee["raison"]["hommes"] <= _borne_lue(monde, PORTUGAL, regles)
+    recevoir_intention(monde, levee["intention"])
+    # Contre-épreuve : sans la guerre de 1400, sa paix n'est pas mûre et elle se tait.
+    paix = _prete(depart, PORTUGAL)
+    paix.guerres = []
+    assert _jour_de_paix(PORTUGAL, regles) > 0 and _guerre_proposee(paix, PORTUGAL, regles) == []
+
+
+def test_l_ia_ne_prend_jamais_les_armes_contre_son_suzerain_quelle_que_soit_sa_raison(depart, regles):
+    from sim.capitales import cle_du_registre, toutes_les_maisons_de_l_ia
+    par_id = R.index_des_maisons(depart)
+    cles = [cle_du_registre(m) for m in toutes_les_maisons_de_l_ia(depart) if m.cell_id in depart.cells]
+    cles = [cle for cle in cles if depart.cells[par_id[cle].cell_id].lieux[0].maitre == cle]
+    monde = _prete(depart, *cles, tick=regles.ia_annees_de_paix * c.CALENDAR_DAYS_PER_YEAR)
+    vassales = []
+    for cle in cles:
+        propositions = _guerre_proposee(monde, cle, regles)
+        for proposition in propositions:
+            raison = proposition["raison"]
+            chaine = R.chaine(monde, par_id, cle)
+            assert raison["cible"] not in chaine and raison["maitre_de_la_place"] not in chaine
+            assert R.verifier_paix_interieure(monde, cle, raison["cible"]) is None
+            assert R.verifier_paix_interieure(monde, cle, raison["maitre_de_la_place"]) is None
+        if propositions and len(R.chaine(monde, par_id, cle)) > 1:
+            vassales.append(cle)
+    assert vassales, "aucune maison vassale en armes : échantillon vide"
+    # Contre-épreuve : la place la plus proche de Bar est à son suzerain, et la règle seule la lui refuse.
+    plus_proche = G.place_a_prendre(monde, BAR, _capitale(monde), regles, lambda maitre: maitre != BAR)
+    assert "grande-3" in R.chaine(monde, par_id, plus_proche[2]) and _guerre_proposee(monde, BAR, regles) == []
+
+
+def test_l_ia_dont_la_paix_n_est_pas_mure_se_tait_puis_donne_sa_raison(depart, regles):
+    jour = _jour_de_paix(POMERANIE, regles)
+    assert jour > 0
+    assert _guerre_proposee(_prete(depart, POMERANIE, tick=jour - 1), POMERANIE, regles) == []
+    monde = _prete(depart, POMERANIE, tick=jour)
+    propositions = _guerre_proposee(monde, POMERANIE, regles)
+    assert _types(propositions) == ["declarer_guerre", "lever_armee"]
+    raison = propositions[0]["raison"]
+    assert raison == propositions[1]["raison"] == _lire_guerre(monde, POMERANIE, regles)
+    assert raison["regle"] == "guerre_pour_une_raison" and raison["raison_de_la_guerre"]["texte"]
+    assert propositions[0]["intention"]["cible"] == raison["cible"]
+    for proposition in propositions:
+        recevoir_intention(monde, proposition["intention"])
+    # La donnée règle le délai : avec une paix d'un an, une maison sans guerre est prête la première année.
+    court = replace(regles, ia_annees_de_paix=1)
+    tot = _jour_de_paix(PORTUGAL, court)
+    assert tot < c.CALENDAR_DAYS_PER_YEAR < _jour_de_paix(PORTUGAL, regles)
+    sans_guerre = _prete(depart, PORTUGAL, tick=tot)
+    sans_guerre.guerres = []
+    assert _guerre_proposee(sans_guerre, PORTUGAL, regles) == []
+    assert _types(_guerre_proposee(sans_guerre, PORTUGAL, court)) == ["declarer_guerre", "lever_armee"]
+    # Une revendication n'attend pas.
+    tot = _prete(depart, POMERANIE)
+    tot.revendications = (R.Revendication(POMERANIE, raison["cible"], depart.revendications[0].raison),)
+    declaration = _guerre_proposee(tot, POMERANIE, regles)[0]
+    assert declaration["raison"]["raison_de_la_guerre"] == depart.revendications[0].raison.en_document()
+
+
 # --- L'IA fait la guerre par les gestes du joueur ----------------------------------------
 
-JOURS_DE_L_IA = 60  # Bar règle sa part dans le mois, puis marche huit jours : l'horizon garde de la marge
+JOURS_DE_L_IA = 90  # un mois peut aller à un autre chantier, puis la marche : l'horizon garde de la marge
 GESTES_DE_GUERRE = ("declarer_guerre", "lever_armee", "marcher", "assieger", "renvoyer_armee")
 
 
-@pytest.fixture(scope="module")
-def guerre_de_l_ia(depart):
-    """Trente jours du monde, puis Bar avec une caserne achevée et 300 t de grain ; l'IA joue jusqu'au siège de Bar.
+@pytest.fixture(scope="module", params=[(PORTUGAL, "campagne_contre_l_ennemi"), (POMERANIE, "guerre_pour_une_raison")],
+                ids=["campagne", "guerre_neuve"])
+def guerre_de_l_ia(depart, request):
+    """Un mois du monde, puis une maison avec sa caserne achevée et 300 t de grain de plus ; l'IA joue jusqu'à
+    son siège. Le Portugal est en guerre en 1400 ; la Poméranie déclare la sienne, le mois finissant le jour
+    où sa paix est mûre.
 
-    Rend le monde préparé et son aléa (avant l'IA), le relevé, le monde au jour du siège, et le monde
-    que l'IA a lu chaque jour de la part de Bar.
+    Rend la maison et sa règle, le monde préparé et son aléa (avant l'IA), le relevé, le monde au jour du
+    siège, et le monde que l'IA a lu chaque jour de la part de la maison.
     """
     from sim import ia
     from sim.capitales import toutes_les_maisons_de_l_ia
+    cle, regle = request.param
     monde, rng = copy.deepcopy(depart), random.Random(0)
-    for numero in range(c.FENETRE_FLUX_TICKS):
-        engine.tick(monde, rng, numero)
-    cid = _capitale(monde)
+    if regle == "guerre_pour_une_raison":
+        monde.ticks_ecoules = max(0, _jour_de_paix(cle, G.charger_regles()) - c.FENETRE_FLUX_TICKS)
+    for _ in range(c.FENETRE_FLUX_TICKS):
+        engine.tick(monde, rng, monde.ticks_ecoules)
+    cid = _capitale(monde, cle)
     journees = B.charger_types()["caserne"].journees
     identifiant = max((b.identifiant for b in monde.batiments_de_province), default=-1) + 1
     monde.batiments_de_province = [*monde.batiments_de_province, B.BatimentDeProvince(
-        identifiant, "caserne", cid, BAR, journees, journees, False, 0, 0)]
-    monde.greniers[BAR][NOURRITURE] = monde.greniers[BAR].get(NOURRITURE, 0.0) + 300000.0
+        identifiant, "caserne", cid, cle, journees, journees, False, 0, 0)]
+    monde.greniers[cle][NOURRITURE] = monde.greniers[cle].get(NOURRITURE, 0.0) + 300000.0
     prepare, alea = copy.deepcopy(monde), copy.deepcopy(rng)
     maisons, releve, lectures = toutes_les_maisons_de_l_ia(monde), [], {}
     for _ in range(JOURS_DE_L_IA):
         deja = len(releve)
-        if ia._jour_de_la_part(BAR, monde.ticks_ecoules):
+        if ia._jour_de_la_part(cle, monde.ticks_ecoules):
             lectures[monde.ticks_ecoules] = copy.deepcopy(monde)
         ia.jouer_ia(monde, releve, maisons)
         engine.tick(monde, rng, monde.ticks_ecoules)
-        if any(e["intention"]["type"] == "assieger" and e["intention"]["maison"] == BAR for e in releve[deja:]):
+        if any(e["intention"]["type"] == "assieger" and e["intention"]["maison"] == cle for e in releve[deja:]):
             break
-    return prepare, alea, releve, monde, lectures
+    return cle, regle, prepare, alea, releve, monde, lectures
 
 
-def _de_bar(releve):
-    return [e for e in releve if e["intention"]["type"] in GESTES_DE_GUERRE and e["intention"]["maison"] == BAR]
+def _de(cle, releve):
+    return [e for e in releve if e["intention"]["type"] in GESTES_DE_GUERRE and e["intention"]["maison"] == cle]
 
 
-def test_l_ia_declare_leve_marche_et_assiege_par_les_gestes_du_joueur(guerre_de_l_ia, regles):
-    prepare, alea, releve, monde, lectures = guerre_de_l_ia
-    gestes = _de_bar(releve)
-    assert [e["intention"]["type"] for e in gestes] == ["declarer_guerre", "lever_armee", "marcher", "assieger"]
-    assert all("refus" not in e for e in releve if e["intention"]["type"] in GESTES_DE_GUERRE)
-    declaration, levee, marche, siege = gestes
+def test_l_ia_declare_leve_marche_et_assiege_par_les_gestes_du_joueur(guerre_de_l_ia, regles, depart):
+    cle, regle, prepare, alea, releve, monde, lectures = guerre_de_l_ia
+    gestes = _de(cle, releve)
+    declare = ["declarer_guerre"] if regle == "guerre_pour_une_raison" else []
+    assert _types(gestes) == [*declare, "lever_armee", "marcher", "assieger"]
+    assert all("refus" not in e for e in gestes)
+    levee, marche, siege = gestes[-3:]
     # La raison de la guerre se lit sur le monde du jour, avant tout dépôt.
     raison, avant = levee["raison"], lectures[levee["tick"]]
-    assert declaration["tick"] == levee["tick"] and declaration["raison"] == raison
-    assert raison["regle"] == "guerre_a_la_place_voisine" and declaration["intention"]["cible"] == raison["cible"]
-    assert avant.cells[raison["place"]].lieux[0].maitre == raison["cible"]
-    par_id = {m.id: m for m in avant.maisons}
-    assert G.racine(par_id, raison["cible"]) != G.racine(par_id, BAR)
-    assert G.place_a_prendre(avant, BAR, _capitale(avant), regles,
-                             lambda m: G.racine(par_id, m) != G.racine(par_id, BAR)) == (
-        raison["place"], raison["jours_de_marche"], raison["cible"])
+    assert raison == _lire_guerre(avant, cle, regles) and raison["regle"] == regle
+    assert avant.cells[raison["place"]].lieux[0].maitre == raison["maitre_de_la_place"]
+    nouvelles = [g for g in monde.guerres[len(depart.guerres):] if g.agresseur == cle]
+    if declare:
+        declaration = gestes[0]
+        assert declaration["tick"] == levee["tick"] and declaration["raison"] == raison
+        assert declaration["intention"]["cible"] == raison["cible"]
+        assert [(g.defenseur, g.raison.en_document()) for g in nouvelles] == [
+            (raison["cible"], raison["raison_de_la_guerre"])]
+    else:
+        assert nouvelles == [] and G.en_guerre(avant, cle, raison["maitre_de_la_place"])
     assert raison["hommes"] == sum(n for _c, _r, n in levee["intention"]["lieux"]) >= regles.ia_hommes_minimum
+    assert raison["hommes"] <= _borne_lue(avant, cle, regles)
     par_homme = regles.ration_kg_par_homme_par_jour * (raison["jours_de_marche"] + regles.ia_jours_de_siege_voulus)
     assert levee["intention"]["vivres_kg"] == raison["vivres_kg"] == raison["hommes"] * par_homme
-    assert raison["grenier_nourriture_kg"] == avant.greniers[BAR][NOURRITURE]
+    assert raison["grenier_nourriture_kg"] == avant.greniers[cle][NOURRITURE]
     assert raison["grenier_nourriture_kg"] - raison["reserve_voulue_kg"] >= raison["vivres_kg"]
-    assert all(c_ == _capitale(avant) and n <= G.levee_maximale(avant, c_, r, regles)
+    assert all(c_ == _capitale(avant, cle) and n <= G.levee_maximale(avant, c_, r, regles)
                for c_, r, n in levee["intention"]["lieux"])
     # Elle marche vers la place, puis l'assiège à son arrivée.
     assert (marche["intention"]["cell"], marche["intention"]["rang"]) == (raison["place"], 0)
     assert marche["tick"] == levee["tick"] + 1 and marche["raison"]["regle"] == "marche_vers_la_place"
     assert siege["raison"]["regle"] == "place_ennemie" and siege["raison"]["cell_id"] == raison["place"]
-    armee = next(a for a in monde.armees if a.maison == BAR)
-    assert armee.siege == raison["place"] and [g.agresseur for g in monde.guerres if g.defenseur == raison["cible"]] == [BAR]
+    armee = next(a for a in monde.armees if a.maison == cle)
+    assert armee.siege == raison["place"]
 
 
 def test_le_joueur_qui_rejoue_les_gestes_de_l_ia_obtient_le_meme_monde(guerre_de_l_ia):
-    prepare, alea, releve, monde, _lectures = guerre_de_l_ia
+    _cle, _regle, prepare, alea, releve, monde, _lectures = guerre_de_l_ia
+    alea = copy.deepcopy(alea)
     par_tick = {}
     for entree in releve:
         if "refus" not in entree:
@@ -1062,44 +1340,76 @@ def test_le_joueur_qui_rejoue_les_gestes_de_l_ia_obtient_le_meme_monde(guerre_de
 
 def test_l_ia_rentre_quand_la_place_est_prise_ou_l_armee_affamee(guerre_de_l_ia, regles):
     from sim import ia
-    monde = guerre_de_l_ia[3]
-    maison = next(m for m in ia.maisons_de_l_ia(monde) if m.sorte == "seigneurie" and m.id == 1)
-    armee = next(a for a in monde.armees if a.maison == BAR)
+    cle, _regle, _prepare, _alea, _releve, monde, _lectures = guerre_de_l_ia
+    maison = _maison_ia(monde, cle)
+    armee = next(a for a in monde.armees if a.maison == cle)
     # Devant la place, elle tient le siège : aucun geste.
-    assert ia._propositions_des_armees(monde, maison, BAR, regles) == []
+    assert ia._propositions_des_armees(monde, maison, cle, regles) == []
     affamee = copy.deepcopy(monde)
     G._remplacer(affamee, G.replace(armee, vivres_kg=0.0, dette_kg=10.0))
-    (renvoi,) = ia._propositions_des_armees(affamee, maison, BAR, regles)
+    (renvoi,) = ia._propositions_des_armees(affamee, maison, cle, regles)
     assert renvoi["raison"]["regle"] == "armee_affamee" and renvoi["intention"]["type"] == "renvoyer_armee"
     recevoir_intention(affamee, renvoi["intention"])
     prise = copy.deepcopy(monde)
-    G.tomber(prise, next(a for a in prise.armees if a.maison == BAR))
-    (renvoi,) = ia._propositions_des_armees(prise, maison, BAR, regles)
+    G.tomber(prise, next(a for a in prise.armees if a.maison == cle))
+    (renvoi,) = ia._propositions_des_armees(prise, maison, cle, regles)
     assert (renvoi["raison"]["regle"], renvoi["raison"]["place"]) == ("place_prise", armee.siege)
     recevoir_intention(prise, renvoi["intention"])
     # Contre-épreuve : le siège levé, sans prise ni faim, devant la place ennemie, elle l'assiège de nouveau.
     levee = copy.deepcopy(monde)
     G._remplacer(levee, G.replace(armee, siege=None))
-    (geste,) = ia._propositions_des_armees(levee, maison, BAR, regles)
+    (geste,) = ia._propositions_des_armees(levee, maison, cle, regles)
     assert geste["raison"]["regle"] == "place_ennemie"
 
 
 # --- La preuve de l'IA sur un an -----------------------------------------------------------
+
+def _place_de_guerre_lue(monde, cle, regles):
+    """La place que la maison a à prendre et pourquoi, lue sur le monde au tick, sans sim/ia.py ; ou None.
+
+    En guerre (elle ou un suzerain), la plus proche place d'un ennemi ; sinon la plus proche d'un de ses
+    rivaux, une fois sa paix mûre ou pour une revendication.
+    """
+    par_id = {m.id: m for m in monde.maisons}
+    chaine = R.chaine(monde, par_id, cle)
+    rivaux = None
+    if any(g.agresseur in chaine or g.defenseur in chaine for g in monde.guerres):
+        def vise(maitre):
+            return G.en_guerre(monde, cle, maitre, par_id=par_id)
+    else:
+        mure = monde.ticks_ecoules * c.TICK_DURATION_DAYS >= _jour_de_paix(cle, regles)
+        reclame = any(r.maison == cle for r in monde.revendications)
+        rivaux = {} if not mure and not reclame else {
+            t: r for t, r in R.rivaux(monde, cle).items() if mure or r.regle == "revendication"}
+
+        def vise(maitre):
+            return R.tete_du_pays(par_id, maitre) in rivaux
+    place = G.place_a_prendre(monde, cle, par_id[cle].cell_id, regles, vise)
+    if place is None:
+        return None
+    cid, jours, maitre = place
+    cible = R.tete_du_pays(par_id, maitre)
+    lue = {"regle": "campagne_contre_l_ennemi" if rivaux is None else "guerre_pour_une_raison",
+           "cible": cible, "maitre_de_la_place": maitre, "place": cid, "jours_de_marche": jours}
+    if rivaux is not None:
+        lue["raison_de_la_guerre"] = rivaux[cible].en_document()
+    return lue
+
 
 def _lire_guerre(monde, cle, regles):
     """La raison de la guerre, lue sur le monde au tick, sans sim/ia.py."""
     from sim.tests.test_monde import _reserve_lue
     par_id = {m.id: m for m in monde.maisons}
     capitale = par_id[cle].cell_id
-    sienne = G.racine(par_id, cle)
-    cid, jours, maitre = G.place_a_prendre(monde, cle, capitale, regles, lambda m: G.racine(par_id, m) != sienne)
+    place = _place_de_guerre_lue(monde, cle, regles)
+    jours = place["jours_de_marche"]
     parts = [G.levee_maximale(monde, capitale, l.rang, regles) for l in monde.cells[capitale].lieux if l.maitre == cle]
     grenier, reserve = monde.greniers[cle].get(NOURRITURE, 0), _reserve_lue(monde, cle)
     par_homme = regles.ration_kg_par_homme_par_jour * c.TICK_DURATION_DAYS * (jours + regles.ia_jours_de_siege_voulus)
-    hommes = min(sum(parts), G._paysans(monde.cells[capitale]), int((grenier - reserve) // par_homme))
-    return {"regle": "guerre_a_la_place_voisine", "cible": maitre, "place": cid, "jours_de_marche": jours,
-            "habitants_de_la_place": monde.cells[cid].lieux[0].population, "hommes": hommes,
-            "grenier_nourriture_kg": grenier, "reserve_voulue_kg": reserve, "vivres_kg": hommes * par_homme}
+    hommes = min(sum(parts), G._paysans(monde.cells[capitale]), int((grenier - reserve) // par_homme),
+                 _borne_lue(monde, cle, regles))
+    return place | {"habitants_de_la_place": monde.cells[place["place"]].lieux[0].population, "hommes": hommes,
+                    "grenier_nourriture_kg": grenier, "reserve_voulue_kg": reserve, "vivres_kg": hommes * par_homme}
 
 
 def _lire_armee(monde, cle, identifiant, regles):
@@ -1125,8 +1435,9 @@ def _lire_armee(monde, cle, identifiant, regles):
 
 @pytest.mark.longue
 def test_un_an_l_ia_mene_ses_guerres_par_les_gestes_du_joueur(monkeypatch, regles):
-    """Un an de la graine 0 avec l'IA : au moins une maison déclare, lève, marche et assiège, chaque raison égale
-    au monde de son tick ; le relevé rejoué comme gestes du joueur donne le même monde."""
+    """Un an de la graine 0 avec l'IA : des maisons lèvent, marchent et assiègent, au moins une déclare sa
+    guerre, chaque raison égale au monde de son tick ; le relevé rejoué comme gestes du joueur donne le même
+    monde."""
     from sim import __main__ as cli
     reel, lectures = cli.jouer_ia, {}
 
@@ -1153,11 +1464,11 @@ def test_un_an_l_ia_mene_ses_guerres_par_les_gestes_du_joueur(monkeypatch, regle
     menees = {}
     for _r, entree in guerre:
         menees.setdefault(entree["intention"]["maison"], set()).add(entree["intention"]["type"])
-    completes = sorted(m for m, types in menees.items()
-                       if {"declarer_guerre", "lever_armee", "marcher", "assieger"} <= types)
-    print(f"{len(completes)} maisons de l'IA mènent une guerre : {completes} ; prises : {len(monde.prises)}, "
-          f"morts sous les armes : {monde.morts_des_armees}", flush=True)
-    assert completes
+    completes = sorted(m for m, types in menees.items() if {"lever_armee", "marcher", "assieger"} <= types)
+    declarantes = sorted(m for m, types in menees.items() if "declarer_guerre" in types)
+    print(f"{len(completes)} maisons de l'IA mènent une guerre : {completes} ; déclarent : {declarantes} ; "
+          f"prises : {len(monde.prises)}, morts sous les armes : {monde.morts_des_armees}", flush=True)
+    assert completes and declarantes
     # Le même relevé, rejoué comme gestes du joueur, donne le même monde.
     par_tick = {}
     for entree in releve:
@@ -1172,3 +1483,65 @@ def test_un_an_l_ia_mene_ses_guerres_par_les_gestes_du_joueur(monkeypatch, regle
     _, rejoue = cli._simulate(c.CALENDAR_DAYS_PER_YEAR, 0, ia=True)
     egaux = json.dumps(rejoue.to_dict(), sort_keys=True) == json.dumps(monde.to_dict(), sort_keys=True)
     assert egaux
+
+
+# --- L'Europe de 1400 au jour 243 -----------------------------------------------------------
+
+JOUR_DE_L_EUROPE = 243
+GUERRES_AU_PLUS = 10
+
+
+def _controler_l_europe(document, monde, de_1400):
+    """Les guerres servies au jour jugé : celles de 1400 et une née du jeu au moins, dix au plus, chacune avec
+    sa raison ; aucune entre maisons liées ni sous une trêve."""
+    par_id = R.index_des_maisons(monde)
+    couples = [(g["agresseur"], g["defenseur"]) for g in document["guerres"]]
+    assert set(de_1400) < set(couples) and len(couples) == len(set(couples)) <= GUERRES_AU_PLUS
+    assert document["treves"]
+    for guerre in document["guerres"]:
+        raison = guerre["raison"]
+        assert raison["regle"] and raison["texte"] and _illisible(raison["texte"], *par_id) is None
+        assert R.verifier_paix_interieure(monde, guerre["agresseur"], guerre["defenseur"], par_id) is None
+        assert R.treve_entre(monde, guerre["agresseur"], guerre["defenseur"], par_id) is None
+
+
+@pytest.mark.longue
+def test_au_jour_243_l_europe_n_est_pas_toute_en_guerre(monkeypatch, regles):
+    """Graine 0, IA active, sans joueur : au jour 243, `/guerres` sert au plus une dizaine de guerres, chacune
+    avec sa raison, et aucune armée n'a passé la borne de son pays."""
+    from sim import service
+    from sim.tests.test_monde import _service_ia_en_processus, requete_service
+    reel, levees = service.jouer_ia, []
+
+    def enveloppe(monde, releve, maisons=None):
+        deja = len(releve)
+        reel(monde, releve, maisons)
+        # Le dépôt ne change pas le monde : la borne se lit sur celui où la levée a été décidée.
+        for entree in releve[deja:]:
+            if entree["intention"]["type"] == "lever_armee":
+                maison = entree["intention"]["maison"]
+                levees.append((entree["tick"], maison, sum(h for _c, _r, h in entree["intention"]["lieux"]),
+                               _borne_lue(monde, maison, regles)))
+
+    monkeypatch.setattr(service, "jouer_ia", enveloppe)
+    with _service_ia_en_processus() as (serveur, port):
+        monde = serveur.world
+        de_1400 = [(g.agresseur, g.defenseur) for g in monde.guerres]
+        for _ in range(JOUR_DE_L_EUROPE):
+            serveur.jouer_un_tick()
+            assert all(armee.hommes <= regles.hommes_maximum for armee in monde.armees)
+        document = requete_service(port, "/guerres")[1]
+    print(f"guerres au jour {document['tick']} : "
+          f"{[(g['agresseur'], g['defenseur'], g['debut'], g['raison']['regle']) for g in document['guerres']]} ; "
+          f"levées (jour, maison, hommes, borne) : {levees}", flush=True)
+    assert document["tick"] == JOUR_DE_L_EUROPE and levees
+    assert len(levees) == monde.armees_levees and all(hommes <= borne for _j, _m, hommes, borne in levees)
+    _controler_l_europe(document, monde, de_1400)
+    # Contre-épreuves : une guerre muette, et une Europe toute en guerre, ne passent pas.
+    muette = copy.deepcopy(document)
+    muette["guerres"][-1]["raison"]["texte"] = ""
+    embrasee = copy.deepcopy(document)
+    embrasee["guerres"] += [dict(document["guerres"][0], agresseur=f"grande-{n}") for n in range(GUERRES_AU_PLUS)]
+    for faux in (muette, embrasee):
+        with pytest.raises(AssertionError):
+            _controler_l_europe(faux, monde, de_1400)

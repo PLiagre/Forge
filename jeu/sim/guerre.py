@@ -3,7 +3,11 @@
 Chaque geste est une intention (`sim/intentions.py`) que le joueur et l'IA
 déposent par le même chemin ; ce module dit pourquoi elle se refuse et ce
 qu'elle écrit au monde quand elle s'applique. Les chiffres vivent dans
-`data/guerre.toml` (niveau 2).
+`data/guerre.toml` (niveau 2) ; les raisons de guerre, la paix entre maisons
+liées et la table de 1400 sont dans `sim/raisons.py`.
+
+Une guerre oppose deux pays, et les vassaux suivent leur suzerain. Ce qu'une maison
+tient sous les armes se borne à une part des habitants de son pays.
 
 Les soldats sont des habitants : la levée les retire de leurs lieux et des
 paysans de leur cellule, le renvoi les rend à leur lieu d'origine, comme
@@ -21,15 +25,17 @@ import sim.constants as _constantes
 from sim import modificateurs as _modificateurs
 from sim.model import (_NoBadSpatialField, ecrire_habitants_par_metier, ecrire_maitre, ecrire_stock_marchandise,
                        lire_habitants_par_metier, lire_stock_marchandise)
+from sim.raisons import (GuerreInvalide, Raison, chaine, en_conflit, index_des_maisons, lignee_du_registre,
+                         lire_le_dossier, tete_du_pays, treve_entre, verifier_paix_interieure)
 
 _CHEMIN = Path(__file__).parents[1] / "data" / "guerre.toml"
 GRANDEUR_LEVEE = "levee"
 _SECTIONS = {
-    "levee": {"part_maximale", "batiment"},
+    "levee": {"part_maximale", "batiment", "part_du_pays", "hommes_maximum"},
     "marche": {"km_par_jour"},
     "vivres": {"ration_kg_par_homme_par_jour", "part_prise_par_jour"},
     "siege": {"jours_de_faim_avant_la_chute"},
-    "ia": {"jours_de_marche_max", "jours_de_siege_voulus", "hommes_minimum"},
+    "ia": {"jours_de_marche_max", "jours_de_siege_voulus", "hommes_minimum", "annees_de_paix"},
 }
 _CHAMPS_D_UNE_LEVEE = ("cell", "rang", "hommes")
 # Le séparateur des milliers des textes du monde, celui de l'écran (`TexteDuMonde` côté Unity).
@@ -52,10 +58,6 @@ def ecrire_nombre(valeur, decimales=DECIMALES_DES_TEXTES) -> str:
     return entier + ("," + fraction if fraction else "")
 
 
-class GuerreInvalide(ValueError):
-    """Une donnée de la guerre que le monde refuse, avec sa raison."""
-
-
 @dataclass(frozen=True)
 class Regles:
     part_maximale_levee: float
@@ -67,20 +69,25 @@ class Regles:
     ia_jours_de_marche_max: int
     ia_jours_de_siege_voulus: int
     ia_hommes_minimum: int
+    part_du_pays: float
+    hommes_maximum: int
+    ia_annees_de_paix: int
 
 
 @dataclass(frozen=True)
 class Guerre(_NoBadSpatialField):
-    """Une guerre déclarée : la maison qui l'a déclarée, celle qu'elle vise, son tick."""
+    """Une guerre : la maison qui l'a déclarée, celle qu'elle vise, son tick et sa raison."""
 
     identifiant: int
     agresseur: str
     defenseur: str
     debut: int
+    raison: Raison | None = None
 
     def en_document(self) -> dict:
         return {"identifiant": self.identifiant, "agresseur": self.agresseur,
-                "defenseur": self.defenseur, "debut": self.debut}
+                "defenseur": self.defenseur, "debut": self.debut,
+                "raison": None if self.raison is None else self.raison.en_document()}
 
 
 @dataclass(frozen=True)
@@ -152,7 +159,8 @@ def lire_regles(document, types=None) -> Regles:
         raise GuerreInvalide(f"levee.batiment : {batiment!r} absent des bâtiments de province")
     entiers = {}
     for section, champ in (("siege", "jours_de_faim_avant_la_chute"), ("ia", "jours_de_marche_max"),
-                           ("ia", "jours_de_siege_voulus"), ("ia", "hommes_minimum")):
+                           ("ia", "jours_de_siege_voulus"), ("ia", "hommes_minimum"),
+                           ("levee", "hommes_maximum"), ("ia", "annees_de_paix")):
         valeur = document[section][champ]
         if isinstance(valeur, bool) or not isinstance(valeur, int) or valeur < 1:
             raise GuerreInvalide(f"{section}.{champ} : entier au moins égal à 1 attendu")
@@ -164,7 +172,9 @@ def lire_regles(document, types=None) -> Regles:
         _nombre(document["vivres"]["ration_kg_par_homme_par_jour"], "vivres.ration_kg_par_homme_par_jour", 0),
         _nombre(document["vivres"]["part_prise_par_jour"], "vivres.part_prise_par_jour", 0, 1, strict=False),
         entiers["siege", "jours_de_faim_avant_la_chute"], entiers["ia", "jours_de_marche_max"],
-        entiers["ia", "jours_de_siege_voulus"], entiers["ia", "hommes_minimum"])
+        entiers["ia", "jours_de_siege_voulus"], entiers["ia", "hommes_minimum"],
+        _nombre(document["levee"]["part_du_pays"], "levee.part_du_pays", 0, 1), entiers["levee", "hommes_maximum"],
+        entiers["ia", "annees_de_paix"])
 
 
 def charger_regles(chemin=None) -> Regles:
@@ -189,10 +199,17 @@ def _paysans(cellule) -> int:
     return cellule.population if metiers == -1 else metiers.get(_constantes.METIER_PAYSANS, 0)
 
 
-def en_guerre(monde, a, b, declarees=()) -> bool:
-    """Vrai si une guerre oppose les deux maisons, déclarée ou déposée (`declarees` : couples en attente)."""
-    paires = [(g.agresseur, g.defenseur) for g in monde.guerres] + list(declarees)
-    return any({x, y} == {a, b} for x, y in paires)
+def en_guerre(monde, a, b, declarees=(), par_id=None) -> bool:
+    """Vrai si une guerre, déclarée ou déposée (`declarees` : couples en attente), oppose une maison de
+    la chaîne de `a` à une maison de la chaîne de `b` : les vassaux suivent leur suzerain, et la guerre
+    d'un vassal n'engage pas son suzerain. `par_id` (id → fiche) se donne quand on appelle en boucle."""
+    paires = [(g.agresseur, g.defenseur) for g in monde.guerres]
+    if not paires and not declarees:
+        return False
+    par_id = index_des_maisons(monde) if par_id is None else par_id
+    # Une déclaration déposée vise un maître : la guerre s'ouvrira contre son pays.
+    paires += [(agresseur, tete_du_pays(par_id, cible)) for agresseur, cible in declarees]
+    return en_conflit(paires, set(chaine(monde, par_id, a)), set(chaine(monde, par_id, b)))
 
 
 def hommes_sous_les_armes(monde, cell_id, rang, en_attente=()) -> int:
@@ -211,6 +228,33 @@ def levee_maximale(monde, cell_id, rang, regles, en_attente=()) -> int:
     promis = hommes_sous_les_armes(monde, cell_id, rang, en_attente) - leves
     part = regles.part_maximale_levee * _modificateurs.facteur(monde, GRANDEUR_LEVEE, cell_id, rang)
     return max(0, math.floor(part * (lieu.population + leves)) - leves - promis)
+
+
+def hommes_du_pays_maximum(monde, maison, regles, par_id=None) -> int:
+    """Les hommes que la maison peut tenir sous les armes : la part des habitants de ses lieux et de ceux
+    de ses vassaux du registre, à tous les degrés, leurs hommes déjà levés compris, sans dépasser
+    `hommes_maximum`. Une passe des cellules."""
+    par_id = index_des_maisons(monde) if par_id is None else par_id
+    lus, siens, habitants = {}, set(), 0
+    for cid, cellule in monde.cells.items():
+        for lieu in cellule.lieux:
+            maitre = lieu.maitre
+            if maitre is None:
+                continue
+            du_pays = lus.get(maitre)
+            if du_pays is None:
+                du_pays = lus[maitre] = maison in lignee_du_registre(par_id, maitre)
+            if du_pays:
+                siens.add((cid, lieu.rang))
+                habitants += lieu.population
+    habitants += sum(h for armee in monde.armees for c, r, h in armee.effectifs if (c, r) in siens)
+    return min(regles.hommes_maximum, math.floor(regles.part_du_pays * habitants))
+
+
+def hommes_de_la_maison_sous_les_armes(monde, maison, en_attente=()) -> int:
+    """Les hommes des armées de la maison et de ses levées déposées : un lieu n'est levé que par son maître."""
+    return (sum(armee.hommes for armee in monde.armees if armee.maison == maison)
+            + sum(h for c, r, h in en_attente if monde.cells[c].lieux[r].maitre == maison))
 
 
 def raison_levee_fermee(monde, maison, regles) -> str | None:
@@ -278,19 +322,41 @@ def _armee(monde, maison, identifiant):
 # maison par son identifiant, et chaque nombre porte son unité. Un refus de forme (champ, type)
 # garde ce qu'il a reçu : seul un client mal écrit le voit.
 
+def lire_declaration(monde, maison, cible, declarees=(), par_id=None) -> tuple:
+    """`(refus, raison)` d'une déclaration : le texte du refus et None, ou None et la `Raison` de la
+    guerre, qui s'ouvrirait contre le pays de `cible`. `declarees` : couples déjà déposés."""
+    if _maison(monde, maison) is None:
+        return f"maison inconnue ou mal formée : {maison!r}", None
+    if _maison(monde, cible) is None:
+        return f"cible inconnue : {cible!r}", None
+    par_id = index_des_maisons(monde) if par_id is None else par_id
+    if tete_du_pays(par_id, maison) != maison:
+        return "un seigneur ne déclare pas la guerre sans son suzerain", None
+    adversaire = tete_du_pays(par_id, cible)
+    if adversaire == maison:
+        return "on ne se déclare pas la guerre à soi-même", None
+    if en_guerre(monde, maison, adversaire, declarees, par_id):
+        return "vous êtes déjà en guerre avec cette maison", None
+    paix = verifier_paix_interieure(monde, maison, adversaire, par_id)
+    if paix is not None:
+        return paix, None
+    treve = treve_entre(monde, maison, adversaire, par_id)
+    if treve is not None:
+        fin = _constantes.date_de_tick(treve.fin)
+        return (f"une trêve vous lie à cette maison jusqu'au jour {fin['jour_de_l_annee']} de {fin['annee']}",
+                None)
+    tient, raison = lire_le_dossier(monde, maison, adversaire, par_id)
+    if not tient:
+        return "cette maison ne tient aucun lieu : rien à prendre", None
+    if raison is None:
+        return ("vous n'avez aucune raison de guerre contre cette maison : ni revendication, ni place perdue, "
+                "ni terre disputée"), None
+    return None, raison
+
+
 def verifier_declaration(monde, maison, cible, declarees=()) -> str | None:
     """La raison du refus d'une déclaration, ou None. `declarees` : couples déjà déposés."""
-    if _maison(monde, maison) is None:
-        return f"maison inconnue ou mal formée : {maison!r}"
-    if _maison(monde, cible) is None:
-        return f"cible inconnue : {cible!r}"
-    if cible == maison:
-        return "on ne se déclare pas la guerre à soi-même"
-    if en_guerre(monde, maison, cible, declarees):
-        return "vous êtes déjà en guerre avec cette maison"
-    if not any(lieu.maitre == cible for cid in sorted(monde.cells) for lieu in monde.cells[cid].lieux):
-        return "cette maison ne tient aucun lieu : rien à prendre"
-    return None
+    return lire_declaration(monde, maison, cible, declarees)[0]
 
 
 def lire_lieux_de_levee(brute):
@@ -347,6 +413,13 @@ def verifier_levee(monde, maison, lieux, vivres_kg, regles, grain_libre, en_atte
         if hommes > paysans:
             return (f"pas assez de paysans : {ecrire_nombre(hommes)} hommes demandés sur cette terre, "
                     f"{ecrire_nombre(paysans)} paysans")
+    deja = hommes_de_la_maison_sous_les_armes(monde, maison, en_attente)
+    demandes = sum(hommes for _cid, _rang, hommes in lieux)
+    maximum = hommes_du_pays_maximum(monde, maison, regles)
+    if deja + demandes > maximum:
+        ouverture = (f"votre pays peut encore lever {ecrire_nombre(max(0, maximum - deja))} hommes" if deja
+                     else f"votre pays peut tenir {ecrire_nombre(maximum)} hommes sous les armes")
+        return f"trop d'hommes : {ouverture}, {ecrire_nombre(demandes)} hommes demandés"
     return None
 
 
@@ -395,9 +468,17 @@ def verifier_renvoi(monde, maison, identifiant) -> str | None:
 
 # --- Les gestes appliqués -----------------------------------------------------------
 
-def declarer(monde, maison, cible) -> Guerre:
-    guerre = Guerre(max((g.identifiant for g in monde.guerres), default=-1) + 1, maison, cible,
-                    monde.ticks_ecoules)
+def declarer(monde, maison, cible) -> Guerre | None:
+    """Ouvre la guerre contre le pays de `cible`, avec la raison lue à l'application.
+
+    Le dépôt a vérifié la déclaration, mais elle s'applique au tick suivant, après les gestes déposés
+    avant elle : si elle ne tient plus (la même guerre vient de s'ouvrir), rien ne s'ouvre, et None."""
+    par_id = index_des_maisons(monde)
+    refus, raison = lire_declaration(monde, maison, cible, par_id=par_id)
+    if refus is not None:
+        return None
+    guerre = Guerre(max((g.identifiant for g in monde.guerres), default=-1) + 1, maison,
+                    tete_du_pays(par_id, cible), monde.ticks_ecoules, raison)
     monde.guerres = [*monde.guerres, guerre]
     return guerre
 
@@ -675,7 +756,8 @@ def retenir_les_secours(monde, charges) -> dict:
 
 
 def document_de_la_guerre(monde) -> dict:
-    """Les guerres, les armées et les prises du monde, pour le service et la photographie, sans arrondi.
+    """Les guerres, les trêves qui courent, les armées et les prises du monde, pour le service et la
+    photographie, sans arrondi.
 
     Chaque armée porte son lieu (`cell_id`, `rang`), ses effectifs par lieu d'origine
     `[[cell_id, rang, hommes]]`, son effectif total, ses vivres, sa route en cellules, sa
@@ -685,6 +767,7 @@ def document_de_la_guerre(monde) -> dict:
         "tick": monde.ticks_ecoules,
         "date": _constantes.date_de_tick(monde.ticks_ecoules),
         "guerres": [g.en_document() for g in getattr(monde, "guerres", ())],
+        "treves": [t.en_document() for t in getattr(monde, "treves", ()) if t.fin > monde.ticks_ecoules],
         "armees": [a.en_document() for a in sorted(getattr(monde, "armees", ()), key=lambda a: a.identifiant)],
         "prises": [dict(p, rangs=list(p["rangs"])) for p in getattr(monde, "prises", ())],
         "morts_des_armees": getattr(monde, "morts_des_armees", 0),
@@ -752,6 +835,9 @@ def devis_des_ordres(monde, maison, cell_id=None, regles=None) -> dict:
     Chaque refus est celui que le dépôt rendrait au même instant, par les mêmes fonctions et les mêmes
     intentions déjà déposées ; le dépôt garde ses propres vérifications. `cell_id` : la terre visée par la
     déclaration (son bourg) et par la marche de chaque armée, ou None. Rien n'est écrit au monde.
+    La déclaration visée porte le pays qu'elle attaquerait (`defenseur`) et, quand elle passe, sa raison.
+    `levee.hommes_max_du_pays` est ce que le pays peut encore lever ; les `hommes_max` des lieux s'y
+    tiennent ensemble, servis dans l'ordre.
     """
     from sim import batiments as _batiments, intentions as _intentions
     regles = charger_regles() if regles is None else regles
@@ -761,13 +847,20 @@ def devis_des_ordres(monde, maison, cell_id=None, regles=None) -> dict:
     en_attente = _intentions.levees_en_attente(monde)
     declarees = _intentions.declarations_en_attente(monde)
     lieux, paysans = [], 0
+    reste = max(0, hommes_du_pays_maximum(monde, maison, regles)
+                - hommes_de_la_maison_sous_les_armes(monde, maison, en_attente))
     if fiche.cell_id is not None and fiche.cell_id in monde.cells:
         capitale = monde.cells[fiche.cell_id]
         paysans = max(0, _paysans(capitale) - sum(h for c, _r, h in en_attente if c == fiche.cell_id))
-        lieux = [{"cell_id": fiche.cell_id, "rang": lieu.rang,
-                  "hommes_max": min(paysans, levee_maximale(monde, fiche.cell_id, lieu.rang, regles, en_attente))}
-                 for lieu in sorted(capitale.lieux, key=lambda l: l.rang) if lieu.maitre == maison]
+        offerts = reste
+        for lieu in sorted(capitale.lieux, key=lambda l: l.rang):
+            if lieu.maitre != maison:
+                continue
+            hommes = min(paysans, offerts, levee_maximale(monde, fiche.cell_id, lieu.rang, regles, en_attente))
+            offerts -= hommes
+            lieux.append({"cell_id": fiche.cell_id, "rang": lieu.rang, "hommes_max": hommes})
     levee = {"refus": raison_levee_fermee(monde, maison, regles), "lieux": lieux, "paysans": paysans,
+             "hommes_max_du_pays": reste,
              "grain_libre_kg": _intentions.grain_libre_de(monde, maison),
              "ration_kg_par_homme_par_jour": regles.ration_kg_par_homme_par_jour,
              # Le bâtiment qui ouvre la levée, dans la capitale : son prix et le refus de son dépôt aujourd'hui.
@@ -776,9 +869,12 @@ def devis_des_ordres(monde, maison, cell_id=None, regles=None) -> dict:
     cible = None
     if cell_id is not None:
         maitre = getattr(_bourg(monde.cells[cell_id]), "maitre", None)
-        refus = ("personne ne tient le bourg de cette terre" if maitre is None
-                 else verifier_declaration(monde, maison, maitre, declarees))
-        cible = {"cell_id": cell_id, "maitre": maitre, "declaration": {"refus": refus}}
+        par_id = index_des_maisons(monde)
+        refus, raison = (("personne ne tient le bourg de cette terre", None) if maitre is None
+                         else lire_declaration(monde, maison, maitre, declarees, par_id))
+        cible = {"cell_id": cell_id, "maitre": maitre, "declaration": {"refus": refus},
+                 "defenseur": None if maitre is None else tete_du_pays(par_id, maitre),
+                 "raison": None if raison is None else raison.en_document()}
     armees = []
     for armee in sorted((a for a in monde.armees if a.maison == maison), key=lambda a: a.identifiant):
         deja = _intentions.ordre_deja_donne(monde, armee.identifiant)

@@ -4061,16 +4061,14 @@ def _lire_marche(monde, cle, intention):
 
 
 def _lire_caserne(monde, cle, intention):
-    """Raison de la caserne, lue sur le monde au tick, sans sim/ia.py : la place la plus proche d'une autre racine."""
+    """Raison de la caserne, lue sur le monde au tick, sans sim/ia.py : la place de guerre de la maison."""
     from sim import batiments, constants as k, guerre
-    types, regles = batiments.charger_types(), guerre.charger_regles()
-    par_id = {m.id: m for m in monde.maisons}
-    sienne = guerre.racine(par_id, cle)
-    place = guerre.place_a_prendre(monde, cle, intention['cell'], regles,
-                                   lambda maitre: guerre.racine(par_id, maitre) != sienne)
+    from sim.tests.test_guerre import _place_de_guerre_lue
+    types = batiments.charger_types()
+    place = _place_de_guerre_lue(monde, cle, guerre.charger_regles())
     assert place is not None, "une caserne sans place à prendre"
-    return {'regle': 'caserne_pour_la_guerre', 'place': place[0], 'jours_de_marche': place[1],
-            'maitre_de_la_place': place[2],
+    return {'regle': 'caserne_pour_la_guerre', 'place': place['place'], 'jours_de_marche': place['jours_de_marche'],
+            'maitre_de_la_place': place['maitre_de_la_place'], 'cible': place['cible'],
             'grenier_nourriture_kg': monde.greniers[cle].get(k.MARCHANDISE_NOURRITURE, 0),
             'reserve_voulue_kg': _reserve_lue(monde, cle),
             'cout_kg': batiments.cout_kg(monde, types[intention['nature']], intention['cell'])}
