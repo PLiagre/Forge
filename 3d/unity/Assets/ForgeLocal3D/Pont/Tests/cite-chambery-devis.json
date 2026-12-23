@@ -16,6 +16,7 @@
     "valeur": 0.002288
    }
   ],
+  "geste": "batir",
   "grain_kg": 393,
   "journees": 131,
   "jours": 11,
@@ -28,13 +29,86 @@
   "usage": "logis",
   "vers": 1
  },
+ "amenagement": {
+  "atelier": {
+   "bras": 2,
+   "dans_les_murs": true,
+   "foyers": 1,
+   "frein": "farine",
+   "halle_m": 126.306013,
+   "kg_par_jour": 277.932668,
+   "manque_kg_par_jour": 3641.417496,
+   "matieres": [
+    {
+     "dit": "attend le four",
+     "kg_par_jour": 208.449501,
+     "matiere": "farine",
+     "nom": "Farine",
+     "reste_kg_par_jour": 0.0
+    },
+    {
+     "dit": "les taillis du bourg, à deux lieues",
+     "kg_par_jour": 166.759601,
+     "matiere": "fagots",
+     "nom": "Fagots",
+     "reste_kg_par_jour": 35799.688529
+    }
+   ],
+   "part_a_l_eau": 0.028522,
+   "part_a_l_etabli": 0.555865,
+   "part_a_la_matiere": 0.393719,
+   "part_en_chemin": 0.021893,
+   "porte_m": 97.484557,
+   "produit": "pain",
+   "produit_dit": "Pain",
+   "riviere_m": 153.679639,
+   "utile_kg_par_jour": 0.0
+  },
+  "avance_kg": 99,
+  "bois_kg": 2273.0,
+  "bras_par_jour": 12,
+  "cell_id": 10433,
+  "de": 1,
+  "dit": "cuit le pain de la ville : moins de morts",
+  "effets": [],
+  "geste": "amenager",
+  "grain_kg": 99,
+  "journees": 33,
+  "jours": 3,
+  "lot": 120,
+  "nom": "Maison de bois et de chaume",
+  "ouvrage": "maison",
+  "pierre_kg": 1137.0,
+  "planches_kg": 0.0,
+  "refus": null,
+  "usage": "four",
+  "vers": 1
+ },
  "atelier": {
   "atelier": {
    "bras": 2,
    "dans_les_murs": true,
    "foyers": 1,
+   "frein": null,
    "halle_m": 150.00632,
    "kg_par_jour": 1.386735,
+   "manque_kg_par_jour": 72.255722,
+   "matieres": [
+    {
+     "dit": "les mines des Hurtières, en Maurienne, où le minerai est fondu",
+     "kg_par_jour": 1.733419,
+     "matiere": "fer",
+     "nom": "Fer",
+     "reste_kg_par_jour": null
+    },
+    {
+     "dit": "les charbonniers des Bauges",
+     "kg_par_jour": 4.160206,
+     "matiere": "charbon",
+     "nom": "Charbon de bois",
+     "reste_kg_par_jour": 1925.466849
+    }
+   ],
    "part_a_l_eau": 0.000169,
    "part_a_l_etabli": 0.693368,
    "part_a_la_matiere": 0.280462,
@@ -42,7 +116,8 @@
    "porte_m": 127.921328,
    "produit": "outils",
    "produit_dit": "Outils",
-   "riviere_m": 388.275072
+   "riviere_m": 388.275072,
+   "utile_kg_par_jour": 1.386735
   },
   "avance_kg": 393,
   "bois_kg": 12055.0,
@@ -51,6 +126,7 @@
   "de": 0,
   "dit": "fait les socs, les faux et les clous : plus de grain récolté",
   "effets": [],
+  "geste": "batir",
   "grain_kg": 393,
   "journees": 131,
   "jours": 11,
@@ -87,6 +163,7 @@
     "valeur": 0.6
    }
   ],
+  "geste": "ameliorer",
   "grain_kg": 136545,
   "journees": 45515,
   "jours": 380,
@@ -116,6 +193,7 @@
     "valeur": 0.002288
    }
   ],
+  "geste": "batir",
   "grain_kg": 393,
   "journees": 131,
   "jours": 11,
@@ -130,6 +208,7 @@
  },
  "sans_place": {
   "cell_id": 10433,
+  "geste": "ameliorer",
   "lot": 546,
   "ouvrage": "maison",
   "refus": "un chantier y est déjà ouvert"

@@ -23,8 +23,8 @@ part. À chaque tick, dans cet ordre :
 2. **Intentions** (`_appliquer_intentions`) — les intentions en attente
    s'appliquent dans l'ordre du dépôt : un choix de départ devient la maison
    du joueur, une route, une parcelle ou un bâtiment entre au plan en chantier,
-   une guerre se déclare, une armée se lève, reçoit sa route, assiège ou rentre ;
-   sans cellule ni aléa.
+   une guerre se déclare, une armée se lève, reçoit sa route, assiège ou rentre ; une ville
+   reçoit sa consigne ; sans cellule ni aléa.
 3. **Greniers** (`_appliquer_pertes_greniers`) — chaque réserve de maison
    perd une part de sa nourriture ; les habitants n'y mangent pas.
 4. **Chantiers** (`_avancer_chantiers`) — les ouvriers reviennent aux champs,
@@ -35,7 +35,8 @@ part. À chaque tick, dans cet ordre :
    **Cité** (`cite.avancer`) — les chantiers des villes dessinées abattent leur bois, tirent leur
    pierre et montent, lot par lot (« La cité »).
    **Métiers** (`metiers.avancer`) — les ateliers d'une ville dessinée prennent leurs gens aux champs et leur
-   matière au pays ; la halle et les marchands écoulent leurs biens (« Les métiers »).
+   matière au pays, le métier que leur maître veut d'abord en premier ; la halle et les marchands écoulent leurs
+   biens (« Les métiers », « Les consignes »).
    **Guerre** (`guerre.avancer`) — la place assiégée et affamée tombe, les armées
    marchent, mangent et meurent de faim (« La guerre »).
    **Reprise des écritures extérieures** (`repartir_sur_les_lieux`) — avant le
@@ -3647,7 +3648,7 @@ les métiers suivent une seule fois le solde au prorata, sans partage général 
 
 ## Les décisions et les gestes de l'IA
 
-`sim/ia.py` décide sans écrire ni aléa, dans l'ordre de `maisons_de_l_ia`. Hors carte ou départ choisi (même en attente) : aucun geste. Les contrôles passent avant tout : cellule, plan, bourg (rang 0) ou faim (`duree_faim_ticks`) absent ou non calculé lève `ValueError` avant tout dépôt.
+`sim/ia.py` décide sans écrire ni aléa, dans l'ordre de `maisons_de_l_ia`. Hors carte ou départ choisi (même en attente) : aucun geste, sauf ceux que le joueur confie aux syndics d'une ville dessinée (« Les consignes »). Les contrôles passent avant tout : cellule, plan, bourg (rang 0) ou faim (`duree_faim_ticks`) absent ou non calculé lève `ValueError` avant tout dépôt.
 La route vient du programme, `sim.programme_ia.proposer_route_vers_le_champ(monde, maison, releve)`, appelé par `decider_intentions`. Le JSON porte la maison qui décide (`grande-<id>` ou `identifiant_de_seigneurie`). Elle doit tenir le bourg (`maitre_du_bourg`) : un bourg tenu par une autre maison connue ne produit aucune proposition et ne consomme aucun budget ; maître absent ou inconnu : refus nommé avant tout dépôt.
 Budget mensuel, lu au relevé : une `tracer_route` de cette maison, acceptée ou refusée, de moins de `FENETRE_FLUX_TICKS` jours suffit à la faire taire. La fenêtre des flux doit être pleine. La faim est le nombre de jours, de t − 30 à t − 1, où le bourg est noté dans `flux.jours[…].affames` ; s'il est nul, rien. Le champ visé est le lieu de rang ≥ 1 qui porte le plus de nourriture, s'il en porte (le plus petit rang à égalité).
 Le tracé fait `IA_LONGUEUR_ROUTE_M` (40 m), en `IA_LARGEUR_ROUTE_M` (4 m), avec `IA_FOYERS_ROUTE` foyer. Il part du bord de la place carrée (`DEMI_COTE_PLACE_1400_M`) vers la place du champ, avec un écart de 0, ± `IA_PAS_ECART_ROUTE_DEGRES`, ± 2 pas… strictement sous `ANGLE_ROUTE_INTERIEURE_DEGRES` ; on garde le premier écart dont `lieu_de_la_route` vise ce champ et que `verifier_base` accepte. Son coût est `travail_requis_de_route` × `SALAIRE_JOURNEE_KG` : le grenier doit dépasser strictement la réserve voulue (celle de la part et du secours) plus ce coût.
@@ -3655,7 +3656,7 @@ Toutes les propositions sont décidées avant le premier dépôt, route, puis se
 L'exclusion compare l'identifiant du registre : le numéro d'un `ChoixDepart` en attente est converti par `identifiant_de_seigneurie`, comme celui des lignes de seigneurie.
 Paramètres relus dans `constants.py`. `jouer_ia` décide tout avant le premier dépôt et n'utilise que `recevoir_intention`, JSON du joueur intact. Chaque proposition porte une `raison` lue avant tout dépôt : `regle` (`route_vers_le_champ` pour une route) ; celle d'une route porte `grenier_nourriture_kg`, `reserve_voulue_kg`, `journees`, `cout_kg`, `faim_du_bourg_ticks`, `champs_nourriture_kg`, `champ_vise` et `ecart_degres`, sans arrondi. Une acceptation ajoute `{tick, maison, intention, raison}` ; `IntentionRefusee` ajoute la même entrée avec `refus` (le message), rien n'est déposé, la maison suivante joue. Une donnée absente reste levée avant tout dépôt. `python3 -m sim --ia` joue après les gestes scriptés,
 avant chaque tick. Le relevé reste hors du monde ; seul ce mode ajoute `ia` : `releve` et `maisons_actives_30j`, couples distincts
-déposés pendant les trente derniers jours, refus ignorés, dérivés des ticks et de `TICK_DURATION_DAYS` : après `T` ticks, la fenêtre couvre les ticks `T − 30` à `T − 1`
+déposés pendant les trente derniers jours, refus et gestes de syndics ignorés, dérivés des ticks et de `TICK_DURATION_DAYS` : après `T` ticks, la fenêtre couvre les ticks `T − 30` à `T − 1`
 (les gestes sont notés avant le tick, avec le tick écoulé). Avant trente jours, −1, même à zéro tick. À 30 ticks, la fenêtre égale l'ancienne (ticks 0 à 29).
 Niveau 1 : maisons et capitales inchangées. Niveau 2 : faim du mois, budget mensuel, géométrie, coût en grain et bras retirés aux champs sans compensation.
 Niveau 3 : efficacité alimentaire, richesse, autres gestes et personnes. La route ne lit pas les départs ; la part, elle, les compte. Tick économique inchangé ; sans option, aucune décision ni sortie IA, y compris dans le service.
@@ -3766,7 +3767,8 @@ maisons)` ; le service la refait seulement si le monde servi change d'objet.
 `decider_intentions` écarte à chaque tick la maison du joueur, ou celle qu'il
 vient de choisir (`maison_choisie`), seigneurie ou grande maison : au tick du
 choix, l'IA ne propose déjà plus rien pour elle (route, secours, part, jauge,
-bâtiment, amélioration), et ne dépense plus ses jauges ni ses points. Les petits
+bâtiment, amélioration), et ne dépense plus ses jauges ni ses points. Restent les syndics
+de ses villes dessinées, une fois son choix appliqué. Les petits
 seigneurs (`plausible`) ne sont pas joués par l'IA. Sans liste, `jouer_ia` refait la vue, comme avant. Rien ne
 se garde dans le monde ni dans un module. Même graine, mêmes gestes, même
 monde octet pour octet (le test de la liste calculée une fois). Sur le
@@ -4674,18 +4676,19 @@ dessinée ») se bâtit lot par lot, depuis la ville elle-même. Chambéry est l
 autre cellule refuse ces gestes. Le château et la ville existent en 1400 (**niveau 1**) ;
 les coûts, les durées, les effets et la carrière sont plausibles (**niveau 2**).
 
-**Trois gestes**, du joueur ou de l'IA, par le même chemin :
+**Quatre gestes**, du joueur ou de l'IA, par le même chemin :
 
 | intention | champs | ce qu'elle fait |
 |---|---|---|
 | `batir_sur_un_lot` | `maison`, `cell`, `lot`, `usage` | une maison de niveau 1 sur un lot nu ; `usage` : `logis`, `echoppe`, `etable`, ou un atelier (`moulin`, `four`, `scierie`, `forge`, `tannerie`, `tissage`) |
 | `ameliorer_une_maison` | `maison`, `cell`, `lot` | un niveau de plus, sur le même lot, au même usage |
+| `amenager_une_maison` | `maison`, `cell`, `lot`, `usage` | un autre usage pour une maison debout, au même niveau |
 | `agrandir_la_ville` | `maison`, `cell`, `ouvrage` | l'étape suivante de la `forteresse` ou de l'`enceinte` |
 
 `cite.juger` dit pourquoi un geste se refuse, dans cet ordre : maison inconnue, cellule sans
 ville dessinée, bourg tenu par une autre maison, ouvrage, lot ou usage inconnu, chantier
-déjà déposé ou ouvert à cet endroit, lot bâti (ou nu, pour améliorer), place que l'atelier ne
-peut pas prendre (un moulin loin de la rivière), rue ou parcelle
+déjà déposé ou ouvert à cet endroit, lot bâti (ou nu, pour améliorer ou aménager), usage que la
+maison a déjà, place que l'atelier ne peut pas prendre (un moulin loin de la rivière), rue ou parcelle
 tracée à la main sur le lot, dernier niveau ou dernière étape atteints, bois ou pierre qui
 manquent, grenier qui ne paie pas l'avance, bras qui manquent. Le dépôt, le devis et l'IA
 appellent la même fonction. En retour, une route ou une parcelle qui touche une maison
@@ -4732,6 +4735,13 @@ droite × `detour` : jusqu'à la lisière qu'on coupe ce jour-là, jusqu'à la h
 suivent les journées au prorata ; une étape prend les siens à mesure qu'elle monte. Rien ne se
 monte avec un kilo qui n'est pas arrivé.
 
+**Aménager.** Une maison debout change d'usage sans perdre son toit : un foyer de forge, une roue, des
+cuves, des métiers à tisser. On y vit pendant les travaux, qui se font en une seule étape, et son niveau
+ne bouge pas. Tout se compte en parts d'une maison neuve de ce niveau (`[amenager]` : 20 % du bois, 15 %
+de la pierre, 30 % de la pose). L'atelier ouvre le lendemain, avec les foyers que la maison loge. À la
+graine 0, une boutique de pierre devient une forge de trois foyers en 11 jours, pour 0,4 t de grain ; une
+boutique de bois, une forge d'un foyer en 2 jours, pour 66 kg.
+
 **D'où viennent les matières.** Le bois sort de la futaie du site, la plus proche de la place
 d'abord : la lisière recule, le charroi s'allonge ; la scierie coupe à la même lisière. Ce qu'on a
 coupé repousse de 2 % par an.
@@ -4742,12 +4752,14 @@ Chaume, clous, chaux et ardoise fine restent de **niveau 3**.
 **Le jour.** Après les bâtiments de province, chaque chantier, par identifiant, embauche au plus
 12 paysans (une maison) ou 120 (un ouvrage) par `batiments.embaucher` : ils deviennent ouvriers
 pour la journée, leur grain quitte le grenier du maître et entre au panier du bourg. Sinon il
-attend, et dit pourquoi (`sans_grain`, `sans_bras`, `place_assiegee`, `payeur_absent`). Une place
-qui tombe passe ses chantiers à son nouveau maître.
+attend, et dit pourquoi : `sans_grain`, `reserve` (le grenier n'a plus que le grain que la consigne met à
+part), `sans_bras`, `place_assiegee`, `payeur_absent`. Une place qui tombe passe ses chantiers à son
+nouveau maître.
 
 **L'avance.** Un chantier s'ouvre quand le grenier paie soixante jours de tous ses bras, ou tout le
 chantier s'il est plus court. Les avances des chantiers ouverts et déposés sont déjà promises :
-le grenier ne promet pas deux fois le même grain. Le reste se paie au jour le jour.
+le grenier ne promet pas deux fois le même grain, et la réserve que le maître a demandée est mise à part
+(« Les consignes »). Le reste se paie au jour le jour.
 
 À la graine 0, au premier jour, la halle ayant 1,2 t de planches :
 
@@ -4779,23 +4791,26 @@ Un atelier n'a pas d'effet à lui : ce sont ses biens qui en ont (« Les métier
 Une place qui tombait après trente jours de faim en tient quarante-deux derrière le premier mur
 du château.
 
-**L'IA.** Le jour du mois où elle règle sa part, une maison dont la capitale est dessinée ouvre au
+**L'IA.** Le jour du mois où elle règle sa part, une maison qui tient une ville dessinée y ouvre au
 plus un chantier, si elle ne trace pas de route, n'ouvre pas son grenier et ne bâtit rien dans
-la province. Elle prend le premier vœu que son grenier paie au-delà de sa réserve voulue : l'atelier
-d'un bien qui manque beaucoup (« Les métiers ») ; la
+la province. Elle prend le premier vœu que son grenier paie au-delà de sa réserve voulue, et de celle de
+la consigne : l'atelier d'un bien qui manque beaucoup (« Les métiers ») ; la
 forteresse puis l'enceinte, si le grain couvre une fois et demie tout l'ouvrage ; l'atelier d'un bien
 qui manque un peu ; une maison
 neuve sur le premier lot nu, à l'usage que dit le site, si plus de gens arrivent qu'il n'en
-part ; sinon la plus pauvre maison de la ville. Sa réserve compte les salaires qui restent.
+part ; sinon la plus pauvre maison de la ville. Sa réserve compte les salaires qui restent. Dans la ville du
+joueur, ses syndics suivent les mêmes règles, pour ce qu'il leur a confié (« Les consignes »).
 
 **Le service.** `GET /cite?cell=X` sert la ville d'aujourd'hui : maître, maison du joueur (ou
 `null`), noms des niveaux et des usages, habitants du bourg,
 maisons que le dessin du site ne montre plus telles qu'elles sont (neuves, améliorées, ou tenues par un atelier
 de 1400) et leurs étages, étapes, chantiers (étape en cours, part faite de chacune, bras, raison d'un
-arrêt, kilos livrés et sur place, jours et grain qui restent), chantiers déposés, grenier du
+arrêt, kilos livrés et sur place, jours et grain qui restent ; `amenagement`, et de chaque étape si elle est
+`prevue`), chantiers déposés, grenier du
 maître et ce qui en est promis, bois et pierre qui restent, effets. `GET /cite/devis?cell=X&maison=M&ouvrage=O[&lot=L][&usage=U]` dit ce que
-coûterait un chantier, ce qu'il changerait et le refus que rendrait le dépôt, ou `null` ; pour un
-atelier, `atelier` dit ce qu'il ferait à cette place (« Les métiers »). Une
+coûterait un chantier, ce qu'il changerait et le refus que rendrait le dépôt, ou `null`. `geste` dit
+lequel c'est : `batir` sur un lot nu ; sur un lot bâti, `amenager` si l'usage demandé n'est pas le sien,
+`ameliorer` sinon. Pour un atelier, `atelier` dit ce qu'il ferait à cette place (« Les métiers »). Une
 cellule sans ville dessinée reçoit 404. Les deux se lisent sous le verrou du tick.
 
 ## Les métiers
@@ -4858,7 +4873,8 @@ kg par jour  = foyers × 2 × utile / (façon + Σ kilos de m × chercher(m))
    outils 1 825, planches 5 475).
 2. **Les ateliers ouvrent**, dans l'ordre des chaînes, le mieux placé d'abord, tant que la halle manque de leur
    bien, que la matière suit et que le bourg a des gens libres : les chantiers se servent avant eux. La halle garde
-   au plus trente jours de ce que la ville et les villages usent, cinq de farine. Un atelier façonne d'abord la
+   au plus trente jours de ce que la ville et les villages usent, cinq de farine. La chaîne du métier que le maître
+   veut d'abord passe devant, et la ville lui prête des bras (« Les consignes »). Un atelier façonne d'abord la
    matière de la halle, puis va en chercher avec le temps qui lui reste, jusqu'à sa réserve (`garde_jours`).
 3. **Les boutiques ouvrent** avec les gens qui restent.
 4. **Les étals** : un dixième de ce qui attend sort chaque jour, tout le pain ; 35 % est offert d'abord aux
@@ -4902,16 +4918,27 @@ maître (`test_metiers.py`).
 **Avant de bâtir.** `prevoir(monde, cellule, lot, usage)` dit ce que l'atelier ferait là aujourd'hui : kilos par
 jour, foyers, bras, part de la journée en chemin, à la matière, à l'eau et à l'établi, mètres à la halle, à la
 porte et à la rivière. L'atelier bâti fait exactement cela, tant qu'il a de quoi. Un moulin se refuse à plus de
-50 m de la rivière.
+50 m de la rivière. La prévision dit aussi ce que la ville en tirerait, ses autres ateliers travaillant à plein :
+
+```
+manque = besoin de la ville et des villages − ce que font les autres ateliers du même bien
+reste  = ce que le pays, ou l'atelier d'amont, donne par jour − ce que les autres en prennent      par matière
+utile  = min(kilos par jour, manque, reste / kilos de matière par kilo, pour chaque matière)
+```
+
+`frein` nomme ce qui le retient : `halle_pleine`, ou la matière qui ne suit pas. À la graine 0, un moulin de plus
+sert en entier, une forge aussi ; un four n'ajoute rien tant que la farine manque, une scierie n'ajoute rien du tout.
+Une matière que rien ne compte au jour (le grain, le bois du site, la mine) suffit tant qu'il y en a.
 
 **L'IA** (`atelier_voulu`) cherche le bien dont les ateliers, tous ouverts, couvriraient la plus petite part du
-besoin de la ville, sous 90 %, et le bâtit au lot nu où il ferait le plus. Un four n'est pas plus fort que ses
-moulins : elle bâtit le maillon le plus faible. Elle passe un bien dont la halle est pleine, dont le pays ne donne
+besoin de la ville, sous 90 %. Elle l'installe dans la meilleure des boutiques qui n'ont pas de chalands, qu'elle
+aménage pour moins de grain qu'une maison neuve ; faute de boutique qui convienne, au lot nu où il ferait le plus. Un
+four n'est pas plus fort que ses moulins : elle bâtit le maillon le plus faible. Elle passe un bien dont la halle est pleine, dont le pays ne donne
 plus la matière ou qui manque de bras. Sous 50 %, l'atelier passe avant la forteresse ; au-dessus, après l'enceinte.
 
 **Le service.** `GET /cite/metiers?cell=X` rend, au soir du dernier jour, `metiers` (gens, bras, ateliers ouverts,
-raison d'un arrêt), `ateliers` (chacun à son lot ou à son commun, ses foyers, ce qu'il a fait et ce qu'il ferait à
-plein), `boutiques`, `logis` (lot → foyers qui y vivent), `biens` (halle, besoin, part des habitants pourvue, effets),
+raison d'un arrêt), `ateliers` (chacun à son lot ou à son commun, ses foyers, dont ceux que la ville lui prête,
+`renfort`, ce qu'il a fait et ce qu'il ferait à plein), `boutiques`, `logis` (lot → foyers qui y vivent), `biens` (halle, besoin, part des habitants pourvue, effets),
 `matieres`, `vivres` (la ration d'un habitant du bourg, les jours que couvre sa réserve, ceux qu'on lui doit, depuis
 combien il n'a pas sa part ; rien à dire d'un bourg vide) et `flux_30j` : poste → bien → kilos des trente derniers jours
 (`apporte`, `fait`, `employe`, `au_chantier`, `a_la_ville`, `vendu`, `use`, `droits`, `paye`). Une cellule sans ville dessinée reçoit 404. Ces kilos
@@ -4921,6 +4948,84 @@ un kilo.
 **Ce qui n'est pas simulé** (niveau 3) : la place dans la halle, l'apprentissage, la qualité d'un ouvrage, l'usure
 d'un moulin, les saisons de la laine et des peaux, un prix qui bouge. Les paniers des autres cellules gardent leur
 `objet`, sans usage.
+
+## Les consignes
+
+`sim/consignes.py` et `data/consignes.toml`. Le maître d'une ville dessinée lui dit une fois ce qu'il veut quand il
+n'y est pas. Le geste est `donner_une_consigne` (`maison`, `cell`, `consigne`, `valeur`), du joueur ou de l'IA, par
+`recevoir_intention` : une consigne vaut au tick suivant et tient jusqu'à la suivante ; redonnée avant le tick, elle
+remplace celle qui attend. Elle ne bâtit, ne paie ni ne nourrit personne. Tout est de **niveau 2**.
+
+| consigne | valeur | ce qu'elle change | sans consigne |
+|---|---|---|---|
+| `d_abord` | un atelier, ou vide | sa chaîne est servie en bras avant les autres, et la ville lui en prête | vide |
+| `reserve` | 0, 10, 30, 60, 90 ou 180 | tant de jours de la ration du bourg, au grenier du maître, qu'aucun chantier de la ville ne touche | 0 |
+| `syndics` | parmi `ateliers`, `maisons`, `ouvrages`, `secours` | ce que les syndics font sans demander | tout, sauf les ouvrages |
+
+**Le métier d'abord.** La chaîne est l'atelier et ceux dont il attend sa matière : le moulin et le four pour le pain.
+Quand tous les ateliers d'un de ses maillons sont ouverts et n'y suffisent pas, chacun reçoit un foyer de plus
+(`foyers_de_renfort`), le mieux placé d'abord, tant que le bourg a des gens libres. Ces bras quittent les champs, comme
+les autres. Un maillon qui suffit, ou qui attend sa matière, n'en reçoit pas. À la graine 0, servir d'abord les
+boulangers met un foyer de plus au moulin, et le pain passe de 32 à 47 % du bourg ; servir les forgerons ajoute onze
+foyers aux forges.
+
+**La réserve** se compare au grain du grenier, au dépôt d'un chantier (`cite.juger`) et chaque jour à la paie
+(`batiments.embaucher`, arrêt `reserve`). Elle ne lie que les chantiers de la ville dessinée : ni le secours, ni la
+guerre, ni la part, ni les bâtiments de province.
+
+**Les syndics** gèrent la ville du joueur en son absence, par les règles que l'IA suit pour elle-même
+(`ia._propositions_des_syndics`), dans ce qu'il leur a confié. Chaque jour, ils ouvrent le grenier si la faim dure ;
+une fois par mois, ils ouvrent au plus un chantier. Leurs gestes sont ceux du maître : mêmes intentions, même juge, même
+grenier. Au relevé de l'IA, chacun porte `syndics`, la cellule de la ville ; il ne compte pas dans
+`maisons_actives_30j`. Un joueur qui ne leur confie rien décide de tout.
+
+**L'état.** `World.consignes` (cellule → `Consignes`) ne garde que les villes dont un maître a parlé, avec le tick de
+chaque consigne ; vide, il n'entre pas dans `to_dict()`. Une place qui tombe oublie celles de son ancien maître
+(`guerre.tomber`) : le tick n'a jamais à relire à qui est la ville.
+
+**L'IA** donne à ses villes le métier d'abord, une fois par mois et seulement quand il change (`metier_a_servir`) :
+celui dont le bien manque le plus aux habitants, sous 90 %, si sa chaîne a un maillon où tous travaillent déjà, et aucun
+que sa matière, la place ou les bras retiennent.
+
+## Le livre d'une ville
+
+`sim/livre.py`. `GET /cite/livre?cell=X` rend, au soir du dernier jour, tout ce qu'il faut pour gérer une ville
+dessinée ; il lit, et ne change rien au monde. Chaque ligne porte `lieux`, les endroits dont elle parle : un lot, un
+commun, une porte, un champ, le château. Seuls les bras des champs n'en ont pas.
+
+- `bras` : une ligne par métier, puis les chantiers, puis les champs. Leur somme est la population du bourg. `renfort` :
+  les foyers que la ville prête à ses ateliers.
+- `biens` et `matieres` : ce qui attend à la halle, ce qui y est entré (`apporte`, `fait`) et en est sorti (`employe`,
+  `a_la_ville`, `vendu`, `au_chantier`) en trente jours, la part du bourg pourvue, et la **cause** d'un manque.
+- `grain` : le panier du bourg et le grenier du maître, chacun avec ses mouvements de trente jours.
+- `consignes` : celles d'aujourd'hui, ce qu'on peut demander, et `demain`, celle qui attend le tick suivant.
+- `gestes` : les huit derniers que l'IA ou les syndics ont faits pour cette ville, avec leur règle, refus compris.
+
+`jours` dit combien de jours couvrent les comptes : moins de trente au début du monde.
+
+**La cause d'un manque** (`_cause`). Le livre remonte de l'atelier à celui dont il attend la matière, jusqu'au maillon qui
+retient tout. `arret` dit pourquoi : la raison qui ferme ses ateliers, `trop_peu` quand tous travaillent, `en_route`
+quand ils sont assez et que leur bien se répand encore. `foyers_de_plus` compte les foyers qu'il faudrait y loger, au
+rendement de ceux qui y sont, pour que le bourg entier soit pourvu. À la graine 0, le pain manque par les moulins, qui
+demandent cinq foyers de plus ; en loger autant suffit, à un foyer près (`test_livre.py`).
+
+**Le grain se pèse** (`Pesee`). Entre deux temps du tick, on pèse le panier du bourg et le grenier de son maître : la
+différence est le poste de ce temps. Rien n'en change dans le monde. La somme des postes est donc exactement ce que
+le stock a gagné ou perdu, et `test_livre.py` casse pour un kilo.
+
+| poste | au panier du bourg | au grenier du maître |
+|---|---|---|
+| `recolte` | la récolte du jour | |
+| `levee`, `levees` | la part de la récolte qui en part | celle qui arrive, de toutes ses terres |
+| `secours` | ce que le grenier ouvert lui envoie | |
+| `droits` | mouture, fournage et leyde | les mêmes, reçus |
+| `ventes` | ce que paient les villages | |
+| `moulins` | le grain pris, moins celui du pain rendu | |
+| `salaires` | la paie des chantiers | la même, sortie |
+| `repas` | la ration mangée, dette rendue comprise | |
+| `villages` | ce que les champs des villages ajoutent au repas, ou lui prennent | |
+| `commerce`, `departs`, `guerre` | ce que ces temps changent | la guerre seule |
+| `gestes`, `pertes` | | le grenier ouvert, ce qui se gâte |
 
 ## La guerre
 

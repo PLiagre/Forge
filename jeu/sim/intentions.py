@@ -35,7 +35,9 @@ TYPE_RENVOYER_ARMEE = "renvoyer_armee"
 TYPE_BATIR_SUR_UN_LOT = "batir_sur_un_lot"
 TYPE_AMELIORER_UNE_MAISON = "ameliorer_une_maison"
 TYPE_AGRANDIR_LA_VILLE = "agrandir_la_ville"
-TYPES_DE_LA_CITE = (TYPE_BATIR_SUR_UN_LOT, TYPE_AMELIORER_UNE_MAISON, TYPE_AGRANDIR_LA_VILLE)
+TYPE_AMENAGER_UNE_MAISON = "amenager_une_maison"
+TYPE_DONNER_UNE_CONSIGNE = "donner_une_consigne"
+TYPES_DE_LA_CITE = (TYPE_BATIR_SUR_UN_LOT, TYPE_AMELIORER_UNE_MAISON, TYPE_AMENAGER_UNE_MAISON, TYPE_AGRANDIR_LA_VILLE)
 NATURES_BATIMENT = ("maison", "scierie", "four")
 
 CHAMPS_OBLIGATOIRES = {
@@ -56,7 +58,9 @@ CHAMPS_OBLIGATOIRES = {
     TYPE_RENVOYER_ARMEE: ("type", "maison", "armee"),
     TYPE_BATIR_SUR_UN_LOT: ("type", "maison", "cell", "lot", "usage"),
     TYPE_AMELIORER_UNE_MAISON: ("type", "maison", "cell", "lot"),
+    TYPE_AMENAGER_UNE_MAISON: ("type", "maison", "cell", "lot", "usage"),
     TYPE_AGRANDIR_LA_VILLE: ("type", "maison", "cell", "ouvrage"),
+    TYPE_DONNER_UNE_CONSIGNE: ("type", "maison", "cell", "consigne", "valeur"),
 }
 
 
@@ -361,19 +365,20 @@ def _batir_dans_une_province(monde, intention):
 
 @dataclass(frozen=True)
 class OuvrirUnChantier:
-    """Un chantier de la ville dessinée : une maison neuve ou améliorée, la forteresse ou l'enceinte agrandie."""
+    """Un chantier de la ville dessinée : une maison neuve, améliorée ou aménagée, la forteresse ou l'enceinte agrandie."""
     maison: str
     cell_id: int
     ouvrage: str
     lot: int | None
     usage: str | None
+    geste: str  # ce qu'on fait du lot : `sim.cite.BATIR`, `AMELIORER` ou `AMENAGER`
     avance_kg: float  # le grain d'avance compté au dépôt, que les dépôts suivants ne comptent plus
     planches_kg: float  # les planches de la halle comptées au dépôt, de même
 
     def appliquer(self, monde):
         """Ouvre le chantier (sim.cite), au tick suivant le dépôt."""
         from sim import cite
-        cite.ouvrir(monde, self.maison, self.cell_id, self.ouvrage, self.lot, self.usage)
+        cite.ouvrir(monde, self.maison, self.cell_id, self.ouvrage, self.lot, self.usage, self.geste)
 
 
 def chantiers_deposes(monde) -> tuple:
@@ -397,21 +402,50 @@ def le_plan_touche(monde, cell_id, emprise) -> bool:
 
 
 def _ouvrir_un_chantier(monde, intention):
-    """Bâtir sur un lot, améliorer une maison, agrandir la forteresse ou l'enceinte : refusé avec sa raison, sans rien écrire."""
+    """Bâtir sur un lot, améliorer ou aménager une maison, agrandir la forteresse ou l'enceinte : refusé avec sa raison, sans rien écrire."""
     from sim import cite
     type_intention, maison, cell_id = intention["type"], intention["maison"], intention["cell"]
     ouvrage, lot, usage = cite.MAISON, intention.get("lot"), intention.get("usage")
+    geste = {TYPE_BATIR_SUR_UN_LOT: cite.BATIR, TYPE_AMENAGER_UNE_MAISON: cite.AMENAGER}.get(type_intention, cite.AMELIORER)
     if type_intention == TYPE_AGRANDIR_LA_VILLE:
         ouvrage = intention["ouvrage"]
         if ouvrage not in cite.OUVRAGES:
             raise IntentionRefusee(f"ouvrage inconnu : {ouvrage!r} ({', '.join(cite.OUVRAGES)})")
-    refus, projet = cite.juger(monde, maison, cell_id, ouvrage, lot, usage, type_intention == TYPE_BATIR_SUR_UN_LOT,
-                               chantiers_deposes(monde))
+    refus, projet = cite.juger(monde, maison, cell_id, ouvrage, lot, usage, geste, chantiers_deposes(monde))
     if refus is not None:
         raise IntentionRefusee(refus)
-    chantier = OuvrirUnChantier(maison, cell_id, ouvrage, lot, usage, cite.avance_kg(monde, cell_id, projet), projet.kg[cite.PLANCHES])
+    chantier = OuvrirUnChantier(maison, cell_id, ouvrage, lot, usage, geste, cite.avance_kg(monde, cell_id, projet), projet.kg[cite.PLANCHES])
     monde.intentions_en_attente.append(chantier)
     return chantier
+
+
+@dataclass(frozen=True)
+class DonnerUneConsigne:
+    """Ce qu'un maître demande à sa ville pour les jours où il n'y est pas (`sim.consignes`)."""
+    maison: str
+    cell_id: int
+    consigne: str
+    valeur: object  # un usage d'atelier, des jours, ou ce que font les syndics
+
+    def appliquer(self, monde):
+        from sim import consignes
+        consignes.donner(monde, self.cell_id, self.consigne, self.valeur)
+
+
+def _donner_une_consigne(monde, intention):
+    """Une consigne à la fois ; redonnée avant le tick, elle remplace celle qui attend."""
+    from sim import consignes
+    maison, cell_id, consigne, valeur = (intention[cle] for cle in ("maison", "cell", "consigne", "valeur"))
+    raison = consignes.verifier(monde, maison, cell_id, consigne, valeur)
+    if raison is not None:
+        raise IntentionRefusee(raison)
+    geste = DonnerUneConsigne(maison, cell_id, consigne, tuple(valeur) if isinstance(valeur, list) else valeur)
+    for rang, precedent in enumerate(monde.intentions_en_attente):
+        if isinstance(precedent, DonnerUneConsigne) and (precedent.cell_id, precedent.consigne) == (cell_id, consigne):
+            monde.intentions_en_attente[rang] = geste
+            return geste
+    monde.intentions_en_attente.append(geste)
+    return geste
 
 
 @dataclass(frozen=True)
@@ -839,6 +873,8 @@ def recevoir_intention(monde, intention):
         return _geste_de_guerre(monde, intention)
     if type_intention in TYPES_DE_LA_CITE:
         return _ouvrir_un_chantier(monde, intention)
+    if type_intention == TYPE_DONNER_UNE_CONSIGNE:
+        return _donner_une_consigne(monde, intention)
     if type_intention == TYPE_POSER_BATIMENT:
         pose = _pose_batiment(monde, intention)
         contour = next(p.contour for p in monde.plans[pose.cell_id].parcelles if p.identifiant == pose.parcelle)

@@ -266,6 +266,7 @@ class World:
         self.batiments_de_province = []
         self.cites = {}
         self.metiers = {}
+        self.consignes = {}
         self.evenements = {}
         self.guerres = []
         self.treves = []
@@ -505,6 +506,8 @@ class World:
             document["cites"] = {str(cid): cite.en_document() for cid, cite in sorted(self.cites.items())}
         if self.metiers:
             document["metiers"] = {str(cid): etat.en_document() for cid, etat in sorted(self.metiers.items())}
+        if self.consignes:
+            document["consignes"] = {str(cid): c.en_document() for cid, c in sorted(self.consignes.items())}
         if self.evenements:
             document["evenements"] = {maison: copy.deepcopy(evenement)
                                       for maison, evenement in sorted(self.evenements.items())}

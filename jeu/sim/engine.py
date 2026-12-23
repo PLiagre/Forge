@@ -34,6 +34,7 @@ from sim import modificateurs as _modificateurs
 from sim import evenements as _evenements
 from sim import batiments as _batiments
 from sim import cite as _cite
+from sim import livre as _livre
 from sim import metiers as _metiers
 from sim import guerre as _guerre
 import sim.lieux as _lieux
@@ -2272,8 +2273,12 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
     """
     _valider_numero_tick(world, numero_tick)
     _modificateurs.expirer(world)
+    # Le grain des villes dessinées se pèse entre les temps du tick, pour leur livre : des mesures, sans effet.
+    pesee = _livre.Pesee(world)
     _appliquer_intentions(world)
+    pesee.noter(_livre.GESTES)
     _appliquer_pertes_greniers(world)
+    pesee.noter(_livre.PERTES)
     _avancer_chantiers(world)
     _affecter_artisans(world)
     # Les bâtiments de province, après les chantiers du plan : un bâtiment achevé
@@ -2281,10 +2286,13 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
     _batiments.avancer(world)
     # La cité, de même : ses chantiers, puis les modificateurs de ce qui s'achève.
     _cite.avancer(world)
+    pesee.noter(_livre.SALAIRES)
     # Les métiers, avec les bras que les chantiers laissent ; leurs effets valent dès la récolte du jour.
     _metiers.avancer(world)
+    pesee.noter(_livre.METIERS)
     # La guerre, avant la production : la place affamée tombe, les armées marchent et mangent.
     _guerre.avancer(world)
+    pesee.noter(_livre.GUERRE)
     facteurs_du_tick = _modificateurs.facteurs_du_monde(world)
     # Un monde d'épreuve sans registre ne reçoit pas d'attribut qu'il n'a pas.
     if facteurs_du_tick or getattr(world, "facteurs_du_tick", None):
@@ -2316,7 +2324,9 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
 
     # Devant une place, la récolte du jour de son bourg va à l'assiégeant, avant le prélèvement.
     _guerre.prendre_la_recolte(world, recoltes)
+    pesee.noter(_livre.RECOLTE)
     prelevement.prelever(world, recoltes)
+    pesee.noter(_livre.LEVEES)
     assiegees = _guerre.places_assiegees(world)
     facteurs_routes = routes.facteurs_des_routes(world)
     if facteurs_routes:
@@ -2325,6 +2335,7 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
         _apply_commerce(world, total_transported, chemins=chemins, facteurs=facteurs_routes)
     else:
         _apply_commerce(world, total_transported)
+    pesee.noter(_livre.COMMERCE)
 
     penuries: dict[int, float] = {}
     affames = set()
@@ -2377,11 +2388,14 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
                     _apply_natalite(cell, penurie_kg)
                 recueillir_affames(cell, penurie_kg)
 
+    pesee.noter(_livre.REPAS)
+
     # La famine se pose après la faim du tick, avant que le flux la note.
     _evenements.poser_les_famines(world, affames)
     _flux.noter_affames(world, affames)
     _apply_migration(world, penuries)
 
     departs.appliquer_departs(world)
+    pesee.noter(_livre.DEPARTS)
     _avancer_compteur_ticks(world)
     return total_transported[0]
