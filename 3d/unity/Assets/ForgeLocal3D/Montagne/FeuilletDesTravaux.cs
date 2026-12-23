@@ -144,8 +144,9 @@ namespace Forge.Montagne
             var l = cite.MaisonSur(lot); string ici = Quartier(s.Lots[lot].Quartier), foyers = s.Lots[lot].Foyers > 1 ? TexteDuMonde.Nombre(s.Lots[lot].Foyers) + " foyers" : "1 foyer";
             return l == null ? "Parcelle libre, " + ici + "\nPlace pour " + foyers : Nommer(l.Niveau, l.Usage) + ", " + ici + "\nLogement de " + foyers;
         }
-        static string Quartier(string q) => q == "terrasse" ? "sous le château" : q == "faubourg" ? "au faubourg" : q == "village" ? "au village" : "dans le bourg";
-        string Nommer(int niveau, string usage) => cite.Etat.Niveaux[niveau - 1] + ", " + cite.Etat.Usages[usage].ToLowerInvariant();
+        public static string Quartier(string q) => q == "terrasse" ? "sous le château" : q == "faubourg" ? "au faubourg" : q == "village" ? "au village" : "dans le bourg";
+        public static string Nommer(CiteLue c, int niveau, string usage) => c.Niveaux[niveau - 1] + ", " + c.Usages[usage].ToLowerInvariant();
+        string Nommer(int niveau, string usage) => Nommer(cite.Etat, niveau, usage);
         string Nommer(ChantierLu c) => c.Ouvrage == ClientCite.FORTERESSE ? cite.Site.EtapesDeLaForteresse[c.Vers - 1] : c.Ouvrage == ClientCite.ENCEINTE ? cite.Site.Enceintes[c.Vers - 1].Nom : Nommer(c.Vers, c.Usage);
 
         // Un devis pour le joueur : ce qu'on bâtirait, ce que ça change, ce que ça coûte, et le refus s'il y en a un.

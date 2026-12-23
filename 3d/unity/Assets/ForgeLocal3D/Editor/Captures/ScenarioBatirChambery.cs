@@ -184,7 +184,7 @@ namespace ForgeLocal3D.Captures
         static Mouse Souris() => Mouse.current ?? InputSystem.AddDevice<Mouse>();
 
         // La souris va là, presse, relâche. Rien n'appelle le bouton ni la ville : ils voient passer la souris.
-        static IEnumerator Cliquer(Vector2 ecran)
+        internal static IEnumerator Cliquer(Vector2 ecran)
         {
             if (ecran.x < 0 || ecran.y < 0 || ecran.x > Screen.width || ecran.y > Screen.height) throw Faux("la souris sortirait de l'écran : " + ecran + " sur " + Screen.width + " × " + Screen.height);
             var souris = Souris(); void Etat(bool presse) { var e = new MouseState { position = ecran }; InputSystem.QueueStateEvent(souris, presse ? e.WithButton(MouseButton.Left) : e); }
@@ -205,19 +205,19 @@ namespace ForgeLocal3D.Captures
             for (var a = AttentesDeCapture.Jusqua(() => cite.Promis(cible.ouvrage, cible.lot), () => "l'ordre ne part pas : « " + poste.Travaux.Texte + " »"); a.MoveNext();) yield return null;
         }
 
-        static IEnumerator Jouer(int port, int jours)
+        internal static IEnumerator Jouer(int port, int jours)
         {
             var tick = AttentesDeCapture.PousserTick(port, jours); for (var a = AttentesDeCapture.Attendre(tick, "le monde n'avance pas"); a.MoveNext();) yield return null;
             if (tick.Result.statut != 200) throw Faux("le monde n'avance pas : " + tick.Result.corps);
         }
 
-        static CiteLue Lue(CiteDeMontagne cite)
+        internal static CiteLue Lue(CiteDeMontagne cite)
         {
             int port = cite.port; var l = Task.Run(() => { using (var c = new ClientCite(port, TimeSpan.FromSeconds(20))) return c.Lire(CHAMBERY); }).GetAwaiter().GetResult(); return l.Presente ? l.Donnees : throw Faux(l.Absence);
         }
 
         // Attend que le décor montre le jour servi, jusqu'à la dernière poutre.
-        static IEnumerator Suivre(CiteDeMontagne cite)
+        internal static IEnumerator Suivre(CiteDeMontagne cite)
         {
             long tick = Lue(cite).Tick; cite.Relire(); for (var a = AttentesDeCapture.Jusqua(() => { if (cite.Absence != null) throw Faux(cite.Absence); return cite.Etat.Tick >= tick && cite.Accordee; }, () => "le décor est au jour " + cite.Etat.Tick + ", le monde au jour " + tick); a.MoveNext();) yield return null;
         }
@@ -226,12 +226,12 @@ namespace ForgeLocal3D.Captures
         static Vector3 Sol(CiteDeMontagne cite, Vector2 p) => new Vector3(p.x, cite.Sol(p.x, p.y) + 0.1f, p.y);
 
         // La caméra devant le lot, un peu de côté, assez haut pour voir sa cour.
-        static void Viser(CiteDeMontagne cite, VilleDeMontagne ville, LotDuSite l)
+        internal static void Viser(CiteDeMontagne cite, VilleDeMontagne ville, LotDuSite l)
         {
             var m = l.A + l.Vers * (l.Largeur / 2) + l.VersLeFond * (l.Profondeur / 2); float cap = Mathf.Atan2(l.VersLeFond.x, l.VersLeFond.y) * Mathf.Rad2Deg; ville.vue.GetComponent<CameraDeLaCite>().Aller(new Vector3(m.x, 0, m.y), cap + 32, 34, 46, true);
         }
 
         // La photo avait posé les feuillets devant la caméra : la souris les retrouve sur l'écran.
-        static void Revenir(VilleDeMontagne ville) { ville.GetComponent<PosteDeLaCite>().Toile.renderMode = RenderMode.ScreenSpaceOverlay; ville.vue.ResetAspect(); }
+        internal static void Revenir(VilleDeMontagne ville) { ville.GetComponent<PosteDeLaCite>().Toile.renderMode = RenderMode.ScreenSpaceOverlay; ville.vue.ResetAspect(); }
     }
 }

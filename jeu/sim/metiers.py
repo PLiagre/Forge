@@ -882,6 +882,7 @@ def document_des_metiers(monde, cell_id):
 
     `ateliers` : chacun à sa place, ouvert ou non, ce qu'il a fait et pourquoi il n'a pas ouvert. `biens` et
     `matieres` : ce qui attend à la halle, ce qu'il en faudrait, et la part des habitants du bourg qui en est pourvue.
+    `vivres` : ce que mange un habitant du bourg, et ce qui lui en manque.
     """
     from sim.cite import lire_cite
     etat, ville = getattr(monde, "metiers", {}).get(cell_id), lire_cite(monde, cell_id)
@@ -923,8 +924,18 @@ def document_des_metiers(monde, cell_id):
         "metiers": metiers, "ateliers": ateliers,
         "boutiques": [{"lot": lot, "foyers": f, "ouverte": lot in comptoirs} for lot, f in echoppes.items()],
         "logis": [{"lot": lot, "foyers": f, "usage": ville.maisons[lot].usage, "niveau": ville.maisons[lot].niveau} for lot, f in travail.loges.items()],
-        "biens": biens, "matieres": matieres, "flux_30j": flux_du_mois(monde, cell_id),
+        "biens": biens, "matieres": matieres, "vivres": _vivres(min(cellule.lieux, key=lambda l: l.rang)), "flux_30j": flux_du_mois(monde, cell_id),
         "tick": monde.ticks_ecoules, "date": monde.date_simulation}
+
+
+def _vivres(bourg) -> dict:
+    """La table d'un habitant du bourg : sa ration d'un jour, les jours que la réserve en couvre, dette comprise, les jours
+    passés sans sa part, et ce qu'on lui doit, en jours de ration. Sans habitants, il n'y a ni réserve ni dette à dire."""
+    from sim.departs import ration_journaliere, reserve_en_jours
+    ration, gens, (stock,) = ration_journaliere(), bourg.population, contenus_des_paniers([bourg], _constantes.MARCHANDISE_NOURRITURE)
+    return {"ration_kg": ration, "faim_jours": bourg.duree_faim_ticks,
+            "reserve_jours": None if gens <= 0 else reserve_en_jours(gens, stock, bourg.dette_alimentaire_kg, ration),
+            "dette_jours": None if gens <= 0 else bourg.dette_alimentaire_kg / (gens * ration)}
 
 
 def _metier_servi(regles, gens, metier, dit, usage, atelier, ateliers, foyers):

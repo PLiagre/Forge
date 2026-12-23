@@ -115,7 +115,7 @@ namespace Forge.Montagne
         // Les dix vues qui jugent la cité, en hiver et en automne.
         public IReadOnlyList<VueDEssai> Vues()
         {
-            if (!Batie) return null;
+            if (!Batie || Rues != null && !Rues.Prete && Rues.Absence == null) return null; // la ville, et ses gens
             Vector3 S(float x, float haut, float z) => new Vector3(x, Sol(x, z) + haut, z); var vues = new List<VueDEssai>();
             foreach (var (nom, s) in new[] { ("hiver", Saison.Hiver), ("automne", Saison.Automne) })
             {

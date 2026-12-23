@@ -16,6 +16,11 @@ MonoBehaviour:
   sol: {fileID: -1193484705281951969, guid: 1959004a4dfdc96499d7bfdea3fb0244, type: 3}
   arbres: {fileID: 11400000, guid: 724fe918bcd4d8d4c93bb3b413a67150, type: 2}
   roches: {fileID: 11400000, guid: e6542ec2974d24644abf0b3de13a5354, type: 2}
+  corps:
+  - {fileID: 8895872568447394199, guid: 14eef7309cadcfc41bf77349ce1e3f66, type: 3}
+  - {fileID: 8895872568447394199, guid: 44d037a9316881849b3c7307bfb11601, type: 3}
+  - {fileID: 8895872568447394199, guid: fecbf3f4fbbefd246806cc7029af22bf, type: 3}
+  - {fileID: 8895872568447394199, guid: b5ac0bc186903cb46b01138d577b3d48, type: 3}
   shaderBati: {fileID: 4800000, guid: 13af67bcdb090594bbb8b93567c6789f, type: 3}
   shaderSol: {fileID: 4800000, guid: 4bbaa2fe3442b5b45bcc4dfc80a3ab67, type: 3}
   shaderCiel: {fileID: 4800000, guid: 225d2f9ec42618444a942dfefcab9f7e, type: 3}
@@ -31,6 +36,8 @@ MonoBehaviour:
   shaderTrait: {fileID: 4800000, guid: 451b84e370103b84ebc759413f8311e4, type: 3}
   shaderFumee: {fileID: 4800000, guid: 6ad33f23612be7b429dfb9d5cd71461d, type: 3}
   shaderFlamme: {fileID: 4800000, guid: b945682874cde7446ba4535694a561fb, type: 3}
+  shaderGens: {fileID: 4800000, guid: 4ddbbc699e4ceaa498baadbcd96003d5, type: 3}
+  shaderAccessoires: {fileID: 4800000, guid: 943c16590df0fc84384fe16ec50ff83c, type: 3}
   cielHiver: {fileID: 2800000, guid: 0a388284910906d47b43302f86cc0247, type: 3}
   cielAutomne: {fileID: 2800000, guid: d3312b7fd7545e047a60f21e09c2ac3e, type: 3}
   lointain: {fileID: 2800000, guid: 555d6a6657fd6b44aab514f0b0dd5173, type: 3}

@@ -14,16 +14,18 @@ namespace Forge.Montagne
         public bool Suspendu => saison != null && saison.Date != null && saison.Vitesse == 0; // le temps du monde ne court pas
 
         // Ce que montre un rayon : le premier bâtiment qu'il touche, une maison, un chantier, le château, les murs ; sinon le lot, ou la
-        // cour du château, où il touche le sol. Nul si rien ne s'y bâtit.
-        public (string ouvrage, int lot)? Viser(Ray rayon, Vector3? sol)
+        // cour du château, où il touche le sol. Nul si rien ne s'y bâtit. `mur` : à combien de mètres le regard s'arrête, qui passe entre les
+        // bois d'un chantier.
+        public (string ouvrage, int lot)? Viser(Ray rayon, Vector3? sol) => Viser(rayon, sol, out _);
+        public (string ouvrage, int lot)? Viser(Ray rayon, Vector3? sol, out float mur)
         {
-            float pres = sol.HasValue ? Vector3.Distance(rayon.origin, sol.Value) : float.MaxValue; (string, int)? vise = null;
+            mur = sol.HasValue ? Vector3.Distance(rayon.origin, sol.Value) : float.MaxValue; float pres = mur; (string, int)? vise = null;
             foreach (var b in ville.Batiments)
             {
                 if (b.ouvrage == null || b.objet == null || !b.objet.activeSelf) continue;
                 var t = b.objet.transform; float3 o = t.InverseTransformPoint(rayon.origin), d = t.InverseTransformVector(rayon.direction); var e = b.maison.emprise;
                 float3 un = (new float3(e.x, -3, e.y) - o) / d, deux = (new float3(e.z, b.maison.hauteurDuFaite, e.w) - o) / d; float entree = math.cmax(math.min(un, deux)), sortie = math.cmin(math.max(un, deux));
-                if (entree < sortie && sortie > 0 && entree < pres) { pres = entree; vise = (b.ouvrage, b.lot); }
+                if (entree >= sortie || sortie <= 0) continue; if (!b.aJour) mur = math.min(mur, entree); if (entree < pres) { pres = entree; vise = (b.ouvrage, b.lot); }
             }
             if (vise != null || !sol.HasValue) return vise;
             var p = new Vector2(sol.Value.x, sol.Value.z);

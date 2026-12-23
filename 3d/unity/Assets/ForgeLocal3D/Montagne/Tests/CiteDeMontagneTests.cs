@@ -26,12 +26,17 @@ namespace Forge.Montagne.Tests
             return texte.Substring(0, texte.Length - 1) + ",\"terrain\":{\"coin\":[-1000,-1000],\"pas\":5,\"lignes\":[" + rangees + "]},\"premier_jour\":" + jour + "}";
         }
         static SiteLu site; static ReliefDuSite.Sol relief; static DateTime ecritLe; // relus dès que le fichier du dépôt change
-        static SiteLu Site() { var date = File.GetLastWriteTimeUtc(Fichier); if (site != null && date == ecritLe) return site; ecritLe = date; relief = default; var l = ClientSite.Relire(Servi()); Assert.IsTrue(l.Presente, l.Absence); return site = l.Donnees; }
+        internal static SiteLu Site() { var date = File.GetLastWriteTimeUtc(Fichier); if (site != null && date == ecritLe) return site; ecritLe = date; relief = default; var l = ClientSite.Relire(Servi()); Assert.IsTrue(l.Presente, l.Absence); return site = l.Donnees; }
         // Les maisons du premier jour : les premiers lots, jusqu'au dernier foyer, comme le moteur les range.
-        static List<LotDuSite> Batis() { int reste = 2185; return Site().Lots.TakeWhile(l => { bool oui = reste > 0; reste -= l.Foyers; return oui; }).ToList(); }
-        static float Sol(float x, float z)
+        internal static List<LotDuSite> Batis() { int reste = 2185; return Site().Lots.TakeWhile(l => { bool oui = reste > 0; reste -= l.Foyers; return oui; }).ToList(); }
+        internal static float Sol(float x, float z)
         {
-            var s = Site(); if (relief.hauteurs == null) relief = ReliefDuSite.Faire(s, Batis());
+            var s = Site(); if (relief.hauteurs == null) relief = ReliefDuSite.Faire(s, Batis()); return Lire(relief, x, z);
+        }
+        // Le même terrain, sans revoir à chaque point si le fichier a changé : pour qui en lit des millions.
+        internal static Func<float, float, float> Terrain() { Sol(0, 0); var r = relief; return (x, z) => Lire(r, x, z); }
+        static float Lire(ReliefDuSite.Sol relief, float x, float z)
+        {
             const int n = ReliefDuSite.COTE; float u = Mathf.Clamp((x - relief.coin.x) / relief.largeur * n - 0.5f, 0, n - 1.001f), v = Mathf.Clamp((z - relief.coin.y) / relief.largeur * n - 0.5f, 0, n - 1.001f); int i = (int)u, j = (int)v;
             return Mathf.Lerp(Mathf.Lerp(relief.hauteurs[j * n + i], relief.hauteurs[j * n + i + 1], u - i), Mathf.Lerp(relief.hauteurs[(j + 1) * n + i], relief.hauteurs[(j + 1) * n + i + 1], u - i), v - j);
         }

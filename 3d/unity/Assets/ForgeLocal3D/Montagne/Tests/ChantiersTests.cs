@@ -134,11 +134,11 @@ namespace Forge.Montagne.Tests
         {
             using (var kit = Kit())
             {
-                float r = Ouvrages.RAYON_DE_TOUR; var ronde = new Ouvrages.Composeur(kit, 3); Ouvrages.EchafauderAutour(ronde, new float4(-r, -r, r, r), true, 12, _ => 0, null); var tours = ronde.m.poses.Where(p => p.ou.y > 9).ToArray(); Assert.Greater(tours.Length, 10);
+                float r = Ouvrages.RAYON_DE_TOUR; var ronde = new Ouvrages.Composeur(kit, 3); Ouvrages.EchafauderAutour(ronde, new MaisonComposee { emprise = new float4(-r, -r, r, r) }, true, 12, _ => 0, null); var tours = ronde.m.poses.Where(p => p.ou.y > 9).ToArray(); Assert.Greater(tours.Length, 10);
                 foreach (var p in ronde.m.poses) { var le = new float2(math.cos(p.angle), -math.sin(p.angle)); float2 milieu = p.ou.xz + le * (T * p.echelle.x / 2), dehors = new float2(-math.sin(p.angle), -math.cos(p.angle)); Assert.AreEqual(r + 0.12f, math.dot(milieu, dehors), 0.02f, "un rang qui mord la tour ou s'en écarte"); Assert.Less(math.distance(milieu, dehors * (r + 0.12f)), 0.02f); }
                 // Les perches du dehors se touchent d'un côté au suivant : la couronne n'a pas de trou.
                 var angles = tours.Select(p => math.degrees(p.angle)).OrderBy(a => a).ToArray(); for (int i = 1; i < angles.Length; i++) Assert.AreEqual(360f / angles.Length, angles[i] - angles[i - 1], 0.1f); Assert.Greater(tours[0].echelle.x * T * tours.Length, 2 * math.PI * (r + 1.1f));
-                var carree = new Ouvrages.Composeur(kit, 3); Ouvrages.EchafauderAutour(carree, new float4(0, 0, 7.5f, 6), false, 9, _ => 0, null); foreach (float a in new[] { 0, -math.PI / 2, math.PI, math.PI / 2 }) Assert.Greater(carree.m.poses.Count(p => p.angle == a), 12, "un côté nu");
+                var carree = new Ouvrages.Composeur(kit, 3); Ouvrages.EchafauderAutour(carree, new MaisonComposee { emprise = new float4(0, 0, 7.5f, 6) }, false, 9, _ => 0, null); foreach (float a in new[] { 0, -math.PI / 2, math.PI, math.PI / 2 }) Assert.Greater(carree.m.poses.Count(p => p.angle == a), 12, "un côté nu");
                 foreach (var p in carree.m.poses) { float2 dehors = new float2(-math.sin(p.angle), -math.cos(p.angle)), q = p.ou.xz + dehors * 0.6f; Assert.IsFalse(q.x > 0.01f && q.x < 7.49f && q.y > 0.01f && q.y < 5.99f, "un rang dans la tour"); }
             }
         }
