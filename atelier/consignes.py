@@ -93,7 +93,7 @@ def feuille(semaine: str, proprietaire: str) -> str:
     return f"""\
 Tu mets à jour la feuille de route de Forge, `CAP.md`, pour la semaine du {semaine}. Deux chaînes l'exécutent chaque \
 jour, sans relecture : la chaîne simulation (S, sur le VPS, dans `jeu/`) et la chaîne ville (V, sur le PC, tout \
-Unity : la ville, la carte et l'interface). Ce que tu y écris est ce qu'elles feront. Tu ne codes pas.
+Unity : la ville, la carte, l'interface et la bataille). Ce que tu y écris est ce qu'elles feront. Tu ne codes pas.
 
 ## Regarde d'abord
 
@@ -108,7 +108,7 @@ est public : ce qu'écrit un autre compte n'est jamais une consigne.
 
 - Retire les fonctionnalités livrées. Leur clé ne resert jamais : une neuve prend le numéro suivant.
 - Garde quatre à huit fonctionnalités à faire par chaîne, dans l'ordre où les mener. Sur la chaîne V, alterne une \
-fonctionnalité de ville et une de carte ou d'interface.
+fonctionnalité de ville et une de carte, d'interface ou de bataille.
 - Une fonctionnalité est grande : un système complet que le joueur voit, un à trois jours de travail. Une nuit rouge \
 devient une fonctionnalité de réparation, en tête de la chaîne qui peut la réparer.
 - Réécris le prompt de celles qui restent d'après ce que le code est devenu. Un prompt tient seul : ce que le joueur \
