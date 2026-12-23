@@ -10,7 +10,7 @@ relit.
 | **où** | le VPS | le PC | le VPS |
 | **modèle** | Opus 5.6 pilote ; Sonnet 5.6 code, en sous-agent | Opus 5.6 seul | Opus 5.6 |
 | **quand** | tous les jours, dès 6 h | tous les jours, dès 6 h, PC allumé | le dimanche |
-| **quoi** | les fonctionnalités S : le monde (`jeu/`) | les fonctionnalités V : tout Unity (`3d/`), une de ville puis une de carte ou d'interface | relit ce qui est livré, réécrit la suite et ses prompts |
+| **quoi** | les fonctionnalités S : le monde (`jeu/`) | les fonctionnalités V : tout Unity (`3d/`), une de ville puis une de carte, d'interface ou de bataille | relit ce qui est livré, réécrit la suite et ses prompts |
 
 Les modèles, l'heure et le rythme : [`atelier.toml`](../atelier.toml).
 

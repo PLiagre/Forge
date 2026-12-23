@@ -3,17 +3,23 @@
 **Un jeu de grande stratégie sur l'Europe réelle, de 1400 à 1900, bâti sur une
 seule simulation.**
 
-On joue comme dans Europa Universalis IV : le monde de 1400 tourne seul, et on
-prend la tête d'un pays réel — du royaume au petit seigneur — qu'on fait
-évoluer depuis la carte, le temps filant ou en pause. La terre se gagne et se
-perd par la guerre, l'héritage, le mariage, l'argent et la révolte, contre des
-dynasties que joue une IA qui a exactement les mêmes outils. Sa capitale peut
-s'ouvrir en 3D, pour la voir vivre et la bâtir à la main. On perd quand le
-pays n'a plus de terre. Ce qui n'existe nulle part ailleurs, c'est un Europa
-Universalis dont le monde est simulé : des modificateurs partout, comme dans
-EU4, et des jauges du pays à nos noms, mais sous eux des gens, des kilos et
-des causes — un moulin à +10 % récolte vraiment 10 % de grain en plus, qui se
-transporte et se mange —, dans **un seul monde**.
+On joue une dynastie réelle de 1400, du roi au petit seigneur, de génération en
+génération. On mène son pays sur la carte comme dans Europa Universalis IV, on
+trace et on bâtit ses villes à la main comme dans Manor Lords, on conduit ses
+batailles en 3D comme dans Total War, et la famille aime, se marie et complote
+comme dans Crusader Kings. La terre se gagne et se perd par la guerre,
+l'héritage, le mariage, l'argent et la révolte, contre des dynasties que joue une
+IA qui a exactement les mêmes outils. On perd quand la dynastie n'a plus de terre.
+
+Ce qui n'existe nulle part ailleurs, c'est que tout cela tient dans **un seul
+monde simulé**, qui tourne sans le joueur : le mur qu'on bâtit est celui que
+l'ennemi attaque, le soldat qui tombe manque à la moisson, et sous les
+modificateurs il y a des gens, des kilos et des causes — un moulin à +10 % récolte
+vraiment 10 % de grain en plus, qui se transporte et se mange.
+
+**C'est le jeu visé, et tout n'y est pas encore.** La première version est un seul
+pays où tout y est, la Savoie ; [CAP.md](CAP.md) dit ce qui existe et ce qui
+manque.
 
 | pour savoir | lire |
 |---|---|
@@ -46,7 +52,7 @@ les tests du jeu et vérifie les lanceurs.
 | dossier | ce qu'il contient |
 |---|---|
 | `jeu/` | le jeu en Python : `sim/` (le moteur, un tick = un jour), `vues/` (tableau, chronique, relief), `forge/` (la commande de bout en bout), `ville/` (le contrat avec Unity), `data/` (la carte figée de 596 cellules) |
-| `3d/` | `unity/` (le projet Unity unique, kit du désert), `local3d/` (le pilotage de Blender), `archives/` (les prototypes qui dorment, intacts) |
+| `3d/` | `unity/` (le projet Unity unique : la carte, l'interface, Chambéry et la ville du désert), `local3d/` (le pilotage de Blender), `archives/` (les prototypes qui dorment, intacts) |
 | `atelier/` | les deux chaînes d'agents, une sur le VPS, une sur le PC |
 | `pc/` | les lanceurs Windows |
 | `docs/` | la vision, le workflow, la direction artistique |

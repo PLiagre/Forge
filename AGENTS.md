@@ -1,18 +1,19 @@
 # AGENTS.md — les règles, en une page
 
-Forge est un jeu de grande stratégie sur l'Europe de 1400 : une carte à la
-manière d'Europa Universalis, une ville bâtie à la main à la manière de Manor
-Lords, et plus tard la bataille à la manière de Total War, dans **une seule
-simulation** ([docs/VISION.md](docs/VISION.md)). Deux chaînes la font avancer
-chaque jour d'après la feuille de route ([CAP.md](CAP.md)). Tout s'écrit en
-**français clair**.
+Forge est un jeu de grande stratégie sur l'Europe de 1400 : on y joue une
+dynastie à la manière de Crusader Kings, sur une carte à la manière d'Europa
+Universalis, avec des villes bâties à la main à la manière de Manor Lords et des
+batailles menées en 3D à la manière de Total War, dans **une seule simulation**
+([docs/VISION.md](docs/VISION.md)). La première version est un seul pays où tout
+y est, **la Savoie**. Deux chaînes font avancer le jeu chaque jour d'après la
+feuille de route ([CAP.md](CAP.md)). Tout s'écrit en **français clair**.
 
 ## 1. Les deux chaînes
 
 | chaîne | où | qui | quoi |
 |---|---|---|---|
 | **simulation** (S) | le VPS | Opus 5.6 pilote, Sonnet 5.6 code en sous-agent | le monde : `jeu/` |
-| **ville** (V) | le PC | Opus 5.6 seul | tout Unity : `3d/`, la ville, la carte et l'interface en alternance |
+| **ville** (V) | le PC | Opus 5.6 seul | tout Unity : `3d/`, la ville en alternance avec la carte, l'interface et la bataille |
 
 - **Une fonctionnalité = une session = plusieurs petites PR.** La session prend
   la première fonctionnalité « à faire » de sa lettre et la mène jusqu'à son
@@ -97,7 +98,7 @@ lieu) ne se stocke pas comme une seconde clé ([jeu/sim/MODELE.md](jeu/sim/MODEL
 | chemin | quoi | ses règles |
 |---|---|---|
 | `jeu/` | le jeu en Python : `sim/` (le moteur), `data/` (la carte figée et les chiffres), `vues/`, `forge/` (la commande de bout en bout), `ville/` (le contrat avec Unity) | [jeu/sim/CLAUDE.md](jeu/sim/CLAUDE.md) |
-| `3d/` | `unity/` (le projet unique : la carte, l'interface, la ville du désert), `local3d/` (Blender), `archives/` (les prototypes qui dorment) | [3d/unity/CLAUDE.md](3d/unity/CLAUDE.md) |
+| `3d/` | `unity/` (le projet unique : la carte, l'interface, Chambéry et la ville du désert), `local3d/` (Blender), `archives/` (les prototypes qui dorment) | [3d/unity/CLAUDE.md](3d/unity/CLAUDE.md) |
 | `atelier/` | les deux chaînes : le passage, les consignes, le réveil du VPS | [atelier/CLAUDE.md](atelier/CLAUDE.md) |
 | `pc/` | les lanceurs Windows | |
 | `docs/` | la vision, le workflow, l'architecture, la direction artistique | |

@@ -2,9 +2,13 @@
 
 Batailles tactiques de 5 000 à 10 000 hommes autour d'une citadelle alpine
 vers 1400. C'est un projet Unity à part, rangé dans le dépôt Forge le
-27 septembre 2026 et **archivé** sous `3d/archives/citadelle-guerre/` : il
-attend le jalon 6 de [CAP.md](../../../CAP.md) (la colonne), dont il sera la
-base. Il ne lit pas `jeu/sim/`, et Forge ne le lit pas.
+27 septembre 2026 et **archivé** sous `3d/archives/citadelle-guerre/`. Il ne lit
+pas `jeu/sim/`, et Forge ne le lit pas.
+
+La bataille en 3D de Forge (V10 dans [CAP.md](../../../CAP.md)) en reprendra les
+soldats, les animations, la foule et les commandes. Elle n'en reprendra ni la mêlée
+ni le moral : dans Forge, une bataille se calcule dans `jeu/sim/`, et la 3D la montre
+([VISION de Forge, « La guerre »](../../../docs/VISION.md#la-guerre)).
 
 - **Pourquoi et quoi :** [VISION.md](VISION.md)
 - **Où on en est :** [ROADMAP.md](ROADMAP.md)
