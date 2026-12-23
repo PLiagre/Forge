@@ -26,8 +26,8 @@ guerre, une bataille et un siège en 3D
 
 | ce qu'il faut pour une soirée de Savoie | où on en est | qui l'apporte |
 |---|---|---|
-| Chambéry se visite et se bâtit | la ville se dresse, se bâtit maison par maison et agrandit son château ; on n'y voit personne, et ses rues sont données d'avance | V7, V5 |
-| le plan de la ville compte | ses murs et ses maisons ont quelques effets ; l'eau, le feu et la foule n'en ont pas | S12 |
+| Chambéry se visite et se bâtit | la ville se dresse, se bâtit maison par maison et agrandit son château ; on n'y voit personne, et ses rues sont données d'avance | V14, V5 |
+| le plan de la ville compte | ses murs et ses maisons ont quelques effets ; l'eau, le feu et la foule n'en ont pas | V14 |
 | la carte se comprend | une province n'a pas de vrai panneau | V2 |
 | des voisins à sa taille | plusieurs manquent au monde, et la Savoie n'a de raison de guerre que contre la France | S8 |
 | une guerre qui commence et finit | elle se déclare, on assiège, on prend ; il n'y a ni paix ni bataille | S3, S9, V4 |
@@ -237,39 +237,6 @@ l'issue dans une preuve ; qu'une brèche et des maisons brûlées restent dans l
 le lendemain et se réparent ; que le service sert l'assaut comme une bataille, avec
 une réponse figée de Chambéry ; et que `jeu/sim/MODELE.md` le décrit.
 
-### S12 — La façon de tracer la ville compte
-
-État : à faire
-
-Bâtir à Chambéry change un peu les naissances et le commerce, quel que soit
-l'endroit. Le propriétaire veut que le plan lui-même compte : l'économie, le rang de
-la dynastie et la vie des gens.
-
-Ce que le joueur a de plus : il éloigne la tannerie du puits, élargit une ruelle de
-bois, place le marché près de la porte, et le monde lui répond.
-
-À faire, sur le plan que le monde tient (`jeu/sim/site1400.py`, `jeu/sim/cite.py`),
-un domaine par PR :
-
-- **la vie des gens** : l'eau (un puits, une rivière, et ce qu'on y jette), la foule
-  par maison, le feu qui passe d'un toit de chaume au voisin, la maladie qui suit
-  l'eau sale et la foule ;
-- **l'économie** : un marché, des ateliers et des greniers dont la place change ce
-  qu'ils rendent (la distance à la porte, à la rivière, aux maisons) ;
-- **le rang** : une église, un palais, une place qui font le Renom de la dynastie.
-
-Chaque effet est un modificateur nommé, avec sa cause et l'endroit d'où il vient
-(`jeu/data/modificateurs.toml`), ou un fait du monde (un incendie, une maladie) dont
-la cause se lit. Rien ne tombe au hasard sur un bon plan aussi souvent que sur un
-mauvais. Une ville dont personne ne s'occupe grandit seule, passablement, par les
-gestes de l'IA. Niveau 2.
-
-**Fini quand** deux plans de Chambéry avec les mêmes maisons, l'un bon et l'autre
-mauvais, donnent en dix ans des morts, des incendies et des récoltes de marché
-nettement différents, dans une preuve ; que le service dit, pour un endroit, ce qu'il
-gagne et ce qu'il risque ; qu'une ville laissée seule dix ans ne se vide pas ; et que
-`jeu/sim/MODELE.md` le décrit.
-
 ### S13 — La cour aime, jalouse et complote
 
 État : à faire
@@ -352,34 +319,6 @@ service avec l'IA pour la Savoie, Byzance et un pays du Maghreb ; que les tests 
 sont verts ; et que tes captures de la barre et du panneau, en 1920 × 1080, tiennent
 la comparaison avec Europa : tout se lit d'un regard, rien ne se chevauche, aucun
 panneau n'est une page de texte.
-
-### V7 — Chambéry vit
-
-État : à faire
-
-Chambéry a ses maisons, ses rues, sa forêt et ses saisons, et l'on peut y bâtir. On n'y
-voit personne : les chantiers montent seuls.
-
-Ce que le joueur a de plus : des habitants qui vont de leur maison à leur travail,
-portent, abattent, bâtissent, tiennent le marché ; des bêtes, des fumées, des étals
-pleins ou vides selon le grenier, la nuit, le son d'une ville qui change avec la
-distance ; un clic sur une maison dit qui y vit, son métier et ce qu'il mange.
-
-Pars de `3d/unity/Assets/ForgeLocal3D/Montagne/` (`CiteDeMontagne`,
-`ChantiersDeLaCite`, `CibleDeLaCite`) et de ce que Biskra sait déjà faire
-(`PassantsDeLaVille`, `TrajetsDesMetiers`, `EtalDuBourg`, le civil animé de
-`Desert/Civils/`). Les habits sont ceux de la montagne, et changent avec la saison.
-Ce qu'on voit est une lecture du monde : une famine, un siège ou un chantier se voient
-dans les rues sans règle ajoutée dans Unity. Le nombre de passants suit les habitants,
-borné par les images par seconde. Sons et modèles libres de droits seulement, leur
-licence notée dans `docs/NOTICE.md` ; rien à acheter.
-
-**Fini quand** des captures à deux heures du jour et en deux saisons montrent des gens
-à des activités différentes et plausibles ; qu'un chantier a ses ouvriers ; qu'une ville
-affamée se distingue d'une ville nourrie ; que personne ne traverse un mur ni ne marche
-sur la rivière ; que le clic sur une maison dit ses habitants ; que la ville tient 60
-images par seconde au banc (`BancDuTempsDImage`) avec ses passants ; et que les tests
-Unity sont verts.
 
 ### V10 — La bataille se mène en 3D
 
@@ -533,6 +472,32 @@ jamais plus d'un mois de jeu.
 sauve, quitte, reprend et retrouve le même jour, la même ville et la même vue ; que rien ne
 s'empile après un an de jeu ; et que captures et tests Unity sont bons.
 
+## Menées en direct
+
+Ce que le propriétaire a confié à une session qu'il ouvre lui-même : aucune chaîne ne le
+prend. Rien ici ne porte donc de titre « ### », le seul que la feuille lise.
+
+**V14 — Chambéry travaille et vit** (branches `direct/v14-…`) : la gestion, la
+construction et l'économie de la ville, avec ses habitants à l'écran. Six étapes, une PR
+chacune :
+
+1. les métiers : des foyers d'artisans dans leurs échoppes, des chaînes complètes, de la
+   matière à l'usage ; le moulin, le four et la halle servent ;
+2. les gens dans les rues, qui vont vraiment à ce travail-là ;
+3. gérer : le livre de la ville, les consignes, ce qu'un atelier rendra avant de le bâtir ;
+4. les corps des habitants ;
+5. le plan compte : l'eau, le feu, la foule, la maladie, les distances ;
+6. la ville seule dix ans, la nuit, les bêtes, les étals, les sons.
+
+Elle reprend V7 (« Chambéry vit ») et S12 (« La façon de tracer la ville compte »), sorties
+des deux files ; leurs prompts se relisent par `git show a998e073:CAP.md`. Leur fin reste
+due : une ville affamée se distingue d'une ville nourrie, un chantier a ses ouvriers,
+personne ne traverse un mur ni ne marche sur la rivière, le clic sur une maison dit ses
+habitants, et la ville tient 60 images par seconde avec ses passants (V7) ; deux plans aux
+mêmes maisons, l'un bon et l'autre mauvais, donnent en dix ans des morts, des incendies et
+des récoltes de marché nettement différents, le service dit ce qu'un endroit gagne et
+risque, et une ville laissée seule dix ans ne se vide pas (S12).
+
 ## Ce qui attend
 
 Dans cet ordre, dès qu'une place se libère. Leur clé leur reste.
@@ -562,4 +527,5 @@ Les prompts déjà écrits de S4, S5, S7, V3 et V8 se relisent par
 
 Livrées, clés à ne plus prendre : S1 (la nuit de 1400), S2 (l'Europe n'est pas toute en
 guerre), et V9, le nom donné hors de cette feuille à la cité de Chambéry (PR #1250 à
-#1254 et #1256). Une fonctionnalité neuve prend S14 ou V14, puis la suite.
+#1254 et #1256). V7 et S12 sont reprises par V14, menée en direct. Une fonctionnalité neuve
+prend S14 ou V15, puis la suite.
