@@ -12,62 +12,85 @@
 
 ## En un paragraphe
 
-Le monde de 1400 **tourne seul** : chaque maison, chaque république et
-l'Église y prélèvent, nourrissent, bâtissent, se marient et se font la guerre,
-et on peut le regarder vivre un siècle sans y toucher. On y entre en prenant
-la tête d'un **pays réel de 1400** — un royaume, un duché, un émirat ou un
-petit comté, catholique, orthodoxe ou musulman, n'importe où entre l'Irlande
-et l'Égypte —, et on le **fait évoluer depuis la carte**, à la manière
-d'Europa Universalis IV : le temps file, on le met en pause, on décide.
-Impôts et greniers, bâtiments dans ses provinces, armées et guerres, alliances
-et mariages, lois, monnaie et dette : chaque geste est une intention que le
-monde applique, et ce sont les gestes mêmes de l'IA. Ses bâtiments, ses lois,
-ses conseillers et ce qui arrive au monde posent des **modificateurs** — « Moulin :
-+10 % de grain récolté dans la province » —, que l'infobulle détaille ; ses
-quatre **jauges** (la Concorde, le Renom, le Droit, et les points de la Plume,
-du Sceau et de l'Épée) montent et baissent par les causes du monde et se
-dépensent en gestes. Tous ces chiffres se règlent dans des fichiers de
-données, comme les scripts d'EU4. La dynastie qui règne sur
-le pays a ses héritiers, leurs personnalités et sa loi de succession, qui peut
-coûter des terres. Sa capitale peut s'ouvrir en 3D, pour la voir vivre et la
-bâtir à la main. L'histoire allume ses étincelles à leur date — l'imprimerie,
-la Réforme, les Grandes Découvertes, la vapeur —, mais qui en profite, qui a
-faim et qui règne se décide dans une économie physique où chaque kilo et
-chaque pièce d'argent ont une origine. On perd quand le pays n'a plus de
-terre. La partie va de 1400 à 1900.
+On joue **une dynastie réelle de 1400**, de génération en génération, jusqu'en
+1900. On partage son temps à égalité entre **la carte**, où l'on mène son pays
+à la manière d'Europa Universalis IV, et **ses villes**, qu'on trace et qu'on
+bâtit à la main à la manière de Manor Lords. Quand la guerre vient, on mène
+soi-même **ses batailles en 3D**, à la manière de Total War, et l'ennemi
+attaque les murs qu'on a dressés. La famille est faite de personnes, comme
+dans Crusader Kings : des visages, des traits, des amours, des rivaux, des
+enfants à élever et à marier, une succession qui peut tout défaire. Tout se
+passe dans **un seul monde simulé**, qui tourne sans le joueur : chaque kilo
+et chaque pièce ont une origine, chaque soldat est un habitant, et l'IA a
+exactement les gestes du joueur. L'histoire allume ses étincelles à leur date
+— l'imprimerie, la Réforme, les Grandes Découvertes, la vapeur —, mais qui en
+profite, qui a faim et qui règne se décide dans le monde. On perd quand la
+dynastie n'a plus de terre.
+
+## Ce qu'on vient y chercher
+
+Quatre plaisirs, et aucun n'est imposé (décision 68) :
+
+- **conquérir** : sa couleur s'étend, on devient la puissance de sa région,
+  puis de l'Europe ;
+- **bâtir quelque chose de beau** : le bourg devient une cité, et on est fier
+  de la regarder ;
+- **survivre** : les famines, les sièges, les hivers et des voisins plus forts
+  font de chaque année tenue une victoire ;
+- **vivre une histoire** : des personnes, des retournements, qu'on raconte
+  ensuite.
+
+Une fonctionnalité vaut par ce qu'elle apporte à l'un des quatre. Les
+meilleures en servent plusieurs : un rempart se dessine, se regarde, tient un
+siège, et l'héritier y meurt.
+
+## La première version : la Savoie complète
+
+Un seul pays, mais tout y est (décision 74). C'est la première version qui se
+joue une soirée entière :
+
+- on prend la maison de Savoie en 1400 : un comte de seize ans, marié, sans
+  enfant, entre la France, la Bourgogne et Milan ;
+- on bâtit Chambéry, sous la neige comme à la moisson, et sa façon d'être
+  tracée compte ;
+- on mène le pays sur la carte, avec ses vrais voisins ;
+- la famille naît, grandit, se marie, intrigue et meurt ;
+- on fait une guerre qui a une raison, et qui finit par une paix ;
+- on livre une bataille et un siège en 3D, devant ses propres murs ;
+- on sauve, on quitte, on reprend le lendemain.
+
+Le reste de l'Europe tourne autour, joué par l'IA. **On élargit ensuite** :
+les autres villes de la Savoie, puis un autre pays, puis les siècles suivants.
+Une idée qui ne sert pas la Savoie complète attend. La Savoie n'est complète
+que si le propriétaire y a joué une soirée et veut recommencer : c'est lui qui
+le dit.
 
 ## Ce qui n'existe nulle part ailleurs
 
-On joue comme dans Europa Universalis IV : la carte, le temps qui file, un pays
-qu'on fait grandir, des modificateurs qu'on empile et des jauges qu'on
-dépense. Ce qui n'existe pas, c'est **un Europa Universalis dont le monde est
-simulé**, et qui tourne sans le joueur :
+Une carte, une ville et une bataille existent chacune dans un très bon jeu.
+Aucun ne les fait tenir dans **un seul monde simulé** :
 
+- le mur qu'on trace dans sa ville est celui que l'ennemi attaque ; le quartier
+  brûlé pendant l'assaut est à rebâtir le lendemain ;
+- l'homme qui tombe à la bataille a un foyer, et manque à la moisson ;
+- le mariage d'une fille amène un allié, une dot, et peut-être un prétendant
+  trente ans plus tard ;
+- sous la carte, des gens : une famine vide une vallée parce que ses gens ont
+  faim et partent ;
 - sous les modificateurs, des kilos : un moulin à +10 % récolte vraiment 10 %
-  de grain en plus, qui se transporte, se stocke et se mange ; un modificateur
-  change un taux du moteur, il ne crée jamais un kilo ni une pièce ;
-- sous la carte, des gens : une famine pose ses modificateurs, et elle vide
-  aussi une vallée parce que ses gens ont faim et partent ;
-- l'armée est faite des hommes de ses foyers ; ses morts manquent ensuite aux
-  champs ;
-- sa dette, sa monnaie et ses routes pèsent sur les prix du voisin, et
+  de grain en plus, qui se transporte, se stocke et se mange ;
+- la dette, la monnaie et les routes pèsent sur les prix du voisin, et
   inversement ;
-- l'IA n'a aucun privilège : elle joue avec les mêmes gestes, les mêmes
-  modificateurs et les mêmes jauges que le joueur, sans bonus caché, et le
-  monde vit tout aussi bien quand personne ne joue ;
-- les jauges du pays naissent de personnes : les points d'un souverain
-  viennent de ses compétences et de celles de son conseil, pas d'une note
-  fixe ;
-- la capitale qu'on ouvre en 3D est un lieu du monde que la carte gouverne :
-  on peut y descendre et la bâtir à la main.
+- l'IA n'a aucun privilège : mêmes gestes, mêmes modificateurs, mêmes jauges,
+  et le monde vit tout aussi bien quand personne ne joue.
 
 | repère | ce qu'on lui prend | ce qu'on refuse |
 |---|---|---|
-| **Europa Universalis IV** — le modèle de jeu | la carte comme écran principal, le temps continu avec pause et vitesses, un pays qu'on fait évoluer, la diplomatie, la guerre sur la carte, le mode observateur ; les modificateurs partout et leur infobulle détaillée ; la stabilité, le prestige, la légitimité et les points de monarque, sous nos noms (Concorde, Renom, Droit, Plume, Sceau, Épée) ; les bâtiments de province ; les événements à choix ; les chiffres dans des fichiers de données | un modificateur qui crée un kilo ou une pièce hors du moteur ; des points tirés d'une note fixe plutôt que des personnes ; un événement qui impose une issue ; un bonus caché de l'IA |
-| Crusader Kings | la dynastie, les personnalités, la succession | les mille petites actions sans portée, surtout en fin de partie |
+| **Europa Universalis IV** — la carte | la carte plein écran, le temps continu avec pause et vitesses, la diplomatie, la guerre qui se conduit de lieu en lieu, le mode observateur ; les modificateurs et leur infobulle détaillée ; la stabilité, le prestige, la légitimité et les points de monarque, sous nos noms (Concorde, Renom, Droit, Plume, Sceau, Épée) ; les événements à choix ; les chiffres dans des fichiers de données | un modificateur qui crée un kilo ou une pièce ; des points tirés d'une note fixe plutôt que des personnes ; un événement qui impose une issue ; un bonus caché de l'IA |
+| **Manor Lords** — la ville | tracer ses rues et voir les parcelles se découper, bâtir maison par maison, une ville dense qui vit à hauteur d'homme, les saisons | un geste de jeu qui n'existerait qu'en 3D ; l'obligation de tout bâtir à la main |
+| **Crusader Kings** — la dynastie | des personnes avec un visage et des traits, les mariages, les amours, les rivaux, les complots, l'éducation des enfants, la succession | les mille petites actions sans portée, surtout en fin de partie |
+| **Total War** — la bataille | mener ses troupes en 3D, le terrain, les charges, l'assaut d'une ville | une bataille calculée à part du monde ; la même bataille rejouée tour après tour |
 | Victoria | l'économie, les prix, l'industrie | des mécaniques codées comme des règles de jeu |
-| Manor Lords | la ville qu'on bâtit à la main, dense et vivante : l'une des trois pistes du jeu, d'abord sur le kit du désert (décisions 42 et 48) | bâtir toutes ses villes à la main ; un geste de jeu qui n'existerait qu'en 3D |
-| Total War | plus tard : la bataille regardée et menée en 3D, sur le même moteur (décision 42) | une bataille calculée à part du monde ; la même bataille rejouée tour après tour |
 
 ## Le monde tourne seul
 
@@ -75,7 +98,7 @@ simulé**, et qui tourne sans le joueur :
   république et l'Église décident avec des raisons de monde — la faim de
   leurs gens, leur grenier, leurs chantiers, leurs voisins —, par les gestes
   du joueur. Le monde qu'on regarde est le même qu'on joue.
-- **Le mode observateur.** On peut lancer la partie sans prendre de pays et
+- **Le mode observateur.** On peut lancer la partie sans prendre de maison et
   laisser filer les années. C'est la preuve que le monde vit, et la meilleure
   façon de choisir où entrer.
 - **Ce qui dit qu'il vit.** Un siècle sans joueur garde une Europe
@@ -85,79 +108,126 @@ simulé**, et qui tourne sans le joueur :
   leurs causes. Ce n'est pas encore tenu : la soudure tient la première
   année, mais les grandes villes se vident ensuite, tant que l'arrière-pays
   ne les nourrit pas.
-- **Le joueur entre dans ce monde-là.** Prendre la tête d'un pays ne change
-  aucune règle : seule change la main qui décide.
+- **Le joueur entre dans ce monde-là.** Prendre une maison ne change aucune
+  règle : seule change la main qui décide.
 
-## Le joueur : un pays et sa dynastie
+## Le joueur : une dynastie
 
-- **Le départ.** N'importe quel pays réel de 1400 qui tient de la terre, du
-  royaume au petit seigneur, choisi sur la carte. La Savoie est le premier
-  départ conseillé : sa capitale, Chambéry, se bâtit à la main. Les six terres
-  de départ la suivent, petites, pour vivre l'ascension depuis le bas. Les
-  républiques et l'Église restent jouées par l'IA.
-- **Faire évoluer le pays.** Le joueur gouverne depuis la carte : il fixe ce
-  qu'il prend, ouvre ses greniers, bâtit dans ses provinces, lève et mène ses
-  armées, s'allie, marie, déclare la guerre et fait la paix, frappe monnaie,
-  emprunte, passe des lois. Ses gestes sont en petit nombre et de grande
-  portée (principe 6) ; « Les gestes d'un pays », plus bas, les range.
-- **Des personnalités.** Chaque membre de la dynastie a des traits, des
-  compétences, une éducation, une santé, des ambitions. Un cadet peut
-  comploter, un frère se révolter, un fils mal éduqué gouverner mal. Ses
-  compétences font les points du pays (« Les modificateurs et les jauges »,
-  plus bas) ; ses décisions lisent le monde : un complot naît d'une ambition
-  et d'une occasion.
-- **En personne.** Le chef de la dynastie mène ses troupes et peut mourir au
-  combat ; quand on ouvre sa capitale en 3D, il marche dans ses rues.
-- **La succession.** À sa mort, on joue l'héritier que désigne la loi de
-  succession (l'aîné, le partage entre les fils…). Un partage peut coûter
-  des terres ; changer la loi est un geste de jeu.
-- **La défaite** : le pays n'a plus de terre.
+- **Le départ.** N'importe quelle maison réelle de 1400 qui tient de la terre,
+  du roi au petit seigneur, catholique, orthodoxe ou musulmane, choisie sur la
+  carte. La Savoie est le premier départ conseillé, et le premier qui sera
+  complet ; les six terres de départ la suivent, petites, pour vivre
+  l'ascension depuis le bas. Les républiques et l'Église restent jouées par l'IA.
+- **On joue une famille, et le pays qu'elle tient.** Le pays grandit, se
+  divise ou se perd ; la famille est ce qui dure.
+- **Des personnes.** Chaque membre de la dynastie a un visage, un âge, des
+  traits, des compétences, une santé, des ambitions, et une opinion des
+  autres. Il aime, jalouse, se fait des amis et des rivaux. Un cadet complote,
+  un frère se révolte, un fils mal élevé gouverne mal. Tout cela a des causes
+  dans le monde : un complot naît d'une ambition, d'une rancune et d'une
+  occasion.
+- **Leurs compétences font le pays.** Les points du pays viennent du
+  souverain et de son conseil (« Les modificateurs et les jauges », plus bas) ;
+  un bon capitaine tient mieux ses troupes ; un mauvais intendant laisse
+  pourrir le grain.
+- **Élever, marier, transmettre.** On choisit qui élève un enfant, avec qui on
+  le marie et ce que coûte la dot, qui siège au conseil. À la mort du chef, on
+  joue l'héritier que désigne la loi de succession (l'aîné, le partage entre
+  les fils…). Un partage peut coûter des terres ; changer la loi est un geste
+  de jeu.
+- **En personne.** Le chef de la dynastie mène ses troupes et peut mourir à la
+  bataille ; dans sa ville, on le croise dans ses rues.
+- **Peu de gestes, tous lourds.** Les personnages sont une grande part du jeu
+  sans devenir une liste de clics : un mariage, un tuteur, un pardon ou une
+  arrestation engagent des années (principe 6).
+- **La défaite** : la dynastie n'a plus de terre.
 - **Le but.** Rien n'est imposé. Chaque héritier porte ses ambitions
-  (devenir duc, roi, unifier un royaume), et les accomplir s'écrit dans la
-  chronique de la dynastie ; un score de dynastie (prestige, terres,
-  richesse, sur cinq siècles) permet de comparer deux parties. Qui veut
-  jouer sans but le peut.
+  (devenir duc, roi, finir la cathédrale), et les accomplir s'écrit dans la
+  chronique de la dynastie ; un score de dynastie (renom, terres, richesse, sur
+  cinq siècles) permet de comparer deux parties. Qui veut jouer sans but le
+  peut.
 
-## La carte, la ville et la bataille
+## Les trois piliers : la carte, la ville, la bataille
 
-Trois façons de jouer le même monde, que le jeu met au niveau peu à peu
-([CAP.md](../CAP.md), décision 65) : la carte à la manière d'Europa
-Universalis, la ville bâtie à la main à la manière de Manor Lords, et, plus
-tard, la bataille à la manière de Total War (décision 42).
+Trois façons de jouer **le même monde**. La carte et la ville se partagent le
+temps du joueur à égalité (décision 66) ; la bataille en est le sommet
+(décision 69). Chacune agit sur les deux autres, et c'est ce va-et-vient qui
+fait le jeu : une ville nourrit une armée, une armée prend une terre, une terre
+amène des bras et de la pierre à la ville.
 
-- **La carte est le jeu.** Comme dans Europa Universalis IV, on joue sur la
-  carte : les pays, leurs provinces, leurs lieux, les armées, les flux. Tout
-  geste de pays se fait depuis elle, et le panneau du pays y dit ce qu'il
-  possède, ce qu'il récolte, ce qu'il doit et ce qui menace.
-- **La ville se bâtit à la main.** On entre dans sa capitale depuis la
-  carte, on la voit vivre — fumées, étals, passants — et on y trace rues,
-  parcelles et murs, on y pose ses bâtiments. Ce qu'on y bâtit est une
-  intention du monde, comme tout geste (principe 4) : l'IA bâtit par le même
-  chemin, sans 3D, et un bâtiment peut aussi se poser depuis la carte, où le
-  plan du monde lui trouve sa parcelle. Les autres domaines grandissent par
-  leurs habitants, sous les lois, les impôts et les consignes du joueur.
-  Toute ville doit pouvoir se dessiner à partir de ce que le monde contient —
-  son plan est une donnée du moteur, pas d'Unity.
-- **La bataille se suit sur la carte.** Elle se calcule dans le monde (« La
-  guerre », plus bas) ; la regarder et la mener en 3D vient plus tard.
-- **Une seule horloge, que le joueur règle.** Un tick est un jour. Sur la
-  carte, le joueur met en pause ou choisit l'une des cinq vitesses ; la plus
-  rapide est bornée par le budget du tick, 100 ms au plus avec l'IA.
-  En ville le temps ralentit tout seul.
-  Le monde ne s'arrête que quand le joueur le met en pause.
-- **Le monde dit ce qui arrive.** Un fil de nouvelles et des alertes — une
-  famine, un grenier vide, un voisin qui bâtit, une guerre déclarée — mènent
-  au lieu où cela se passe ; ce sont des lectures du monde. Ce qui arrive
-  pose aussi ses modificateurs (une famine, une révolte, une épidémie, une
-  guerre), visibles dans l'infobulle de chaque lieu touché. Et certaines
-  causes du monde — une famine, une révolte, une succession contestée —
-  ouvrent un **événement à choix** : deux ou trois réponses, chacune pose des
-  modificateurs ou dépense une jauge, aucune n'impose une issue ; l'IA y
-  répond par le même chemin (décision 41).
+### La carte
 
-## Les gestes d'un pays
+- On y mène le pays : les provinces et leurs lieux, les armées, les voisins,
+  les flux. Le panneau du pays dit ce qu'il possède, ce qu'il récolte, ce
+  qu'il doit et ce qui le menace.
+- Tout geste de pays se fait depuis elle, et un bâtiment peut aussi s'y
+  commander : le plan de la ville lui trouve sa parcelle.
 
-Le joueur ne clique pas sur chaque lieu : il décide pour son pays, et le monde
+### La ville
+
+- **On la trace et on la bâtit.** Les rues, les parcelles, les murs, les
+  maisons, le château. On la voit vivre : fumées, étals, passants, saisons. Ce
+  qu'on y bâtit est une intention du monde, comme tout geste (principe 4).
+- **Sa façon d'être tracée compte** (décision 73) :
+
+  | ce que le plan change | comment |
+  |---|---|
+  | la défense | ses murs, ses portes, son château et ses rues sont le terrain du siège et de l'assaut |
+  | l'économie | le marché, les ateliers, les greniers et les routes disent ce que la ville produit, garde et vend |
+  | le rang de la dynastie | un palais, une cathédrale, une belle place attirent la cour, les alliances et les mariages |
+  | la vie des gens | l'eau, le feu, la foule et la saleté : un mauvais plan amène l'épidémie, l'incendie et la révolte |
+
+- **Toutes ses villes s'ouvrent** (décision 70). Une ville conquise, héritée
+  ou reçue en dot se visite et se bâtit comme la première. Celle dont on ne
+  s'occupe pas grandit seule, par ses habitants et sous les consignes du
+  joueur : on bâtit parce qu'on en a envie, jamais parce qu'il le faut.
+- **On passe vite de l'une à l'autre**, par la liste de ses villes ou depuis la
+  carte. Une seule est dessinée à la fois ; les autres continuent de vivre dans
+  la simulation.
+- **Une très grande ville se montre à échelle réduite** (décision 71) : 2 000 à
+  3 000 maisons au plus, où chacune compte pour plus de foyers. Paris garde la
+  Seine, Notre-Dame, ses murs et ses 275 000 habitants ; ses chiffres restent
+  vrais, et elle reste assez petite pour être bâtie à la main.
+- **Son plan est une donnée du monde**, jamais d'Unity. Celui de Chambéry est
+  dessiné à la main et donne l'exemple ; les autres naissent du relief, de
+  l'eau, des routes et des habitants. Chaque région a sa façon de bâtir.
+
+### La bataille
+
+- **On la mène en 3D** : on range ses troupes, on tient un pont, on lance la
+  charge, on voit une ligne céder. On peut aussi la confier à son capitaine ;
+  elle se calcule alors de la même façon.
+- **Le siège se joue dans la ville qu'on a bâtie** : ses murs, ses portes et
+  ses rues sont le champ de bataille, en défense comme à l'assaut.
+- **Elle se calcule dans le monde** (« La guerre », plus bas) : la 3D la
+  montre et porte les ordres.
+
+### Le temps
+
+- **Une seule horloge.** Un tick est un jour. Sur la carte, le joueur met en
+  pause ou choisit l'une des cinq vitesses ; la plus rapide est bornée par le budget du
+  tick, 100 ms au plus avec l'IA. Les années y filent.
+- **En ville, le temps ralentit** tout seul : un jour dure plusieurs secondes,
+  et le monde continue.
+- **Une bataille tient dans un jour** : ce jour finit quand elle finit.
+- Hors de là, le monde ne s'arrête que quand le joueur le met en pause.
+- **Cinq siècles ne se jouent pas en une soirée** : une partie se sauve et se
+  reprend.
+
+### Le monde dit ce qui arrive
+
+Un fil de nouvelles et des alertes — une famine, un grenier vide, un voisin qui
+arme, un fils qui complote — mènent au lieu ou à la personne ; ce sont des
+lectures du monde. Ce qui arrive pose aussi ses modificateurs, visibles dans
+l'infobulle de chaque lieu touché. Et certaines causes du monde — une famine,
+une révolte, une succession contestée, une querelle de famille — ouvrent un
+**événement à choix** : deux ou trois réponses, chacune pose des modificateurs
+ou dépense une jauge, aucune n'impose une issue ; l'IA y répond par le même
+chemin (décision 41).
+
+## Les gestes du joueur
+
+Le joueur ne clique pas sur chaque lieu : il décide pour sa maison, et le monde
 fait le reste. Un geste coûte **ce que le monde porte** — du grain, des
 pièces, des hommes, du temps, la fidélité de ses vassaux — et, selon le
 geste, des points de ses jauges : la Plume pour administrer, le Sceau pour
@@ -167,24 +237,23 @@ modificateurs.
 
 | domaine | gestes |
 |---|---|
-| la terre et ses gens | fixer la part qu'on prend (l'impôt), ouvrir un grenier |
-| bâtir | poser un bâtiment dans une province, qui coûte du grain, des pièces, des bras et du temps et pose ses modificateurs ; tracer une route ; dans la ville, la parcelle à la main |
-| les jauges | dépenser la Plume, le Sceau ou l'Épée pour un geste ; répondre à un événement à choix |
-| la cour | marier, éduquer, changer la loi de succession, nommer son conseil |
+| la ville | tracer une rue, une parcelle, un mur ; bâtir et améliorer une maison ; agrandir le château ; donner une consigne à une ville qu'on ne bâtit pas soi-même |
+| la famille | marier, élever, nommer au conseil, pardonner, éloigner, arrêter ; changer la loi de succession |
+| la terre et ses gens | fixer la part qu'on prend (l'impôt), ouvrir un grenier, poser un bâtiment dans une province, tracer une route |
 | la guerre et les alliés | revendiquer, lever, marcher, assiéger, livrer bataille, faire la paix ; s'allier, appeler ses alliés |
+| la bataille | ranger ses troupes, les envoyer, charger, tirer, tenir, se replier |
+| les jauges | dépenser la Plume, le Sceau ou l'Épée pour un geste ; répondre à un événement à choix |
 | l'argent | frapper, emprunter, mettre en gage, dévaluer, acheter une terre |
 | le gouvernement | inféoder, nommer des intendants, passer une loi, choisir une idée |
 
-L'ordre dans lequel ils arrivent est celui de
-[CAP.md](../CAP.md).
-
-Chaque geste existe aussi pour l'IA, par le même chemin, avec les mêmes
-modificateurs et les mêmes jauges (principe 4).
+L'ordre dans lequel ils arrivent est celui de [CAP.md](../CAP.md). Chaque geste
+existe aussi pour l'IA, par le même chemin, avec les mêmes modificateurs et les
+mêmes jauges (principe 4).
 
 ## Les modificateurs et les jauges
 
-Ce qui fait de Forge un jeu, et pas seulement une simulation qu'on regarde
-(décisions 34 à 38).
+Ce qui rend la simulation lisible et réglable, pour le joueur comme pour qui
+écrit ses chiffres (décisions 34 à 38).
 
 - **Un modificateur** a un nom, une source, une cible, une grandeur du moteur,
   une valeur et une durée : « Moulin de Saint-Denis : +10 % de grain récolté
@@ -221,9 +290,9 @@ Ce qui fait de Forge un jeu, et pas seulement une simulation qu'on regarde
 - **L'IA a les mêmes**, et rien de plus : aucun modificateur réservé, aucune
   jauge qui se remplisse plus vite pour elle.
 
-## La terre, cœur du jeu
+## La terre
 
-Tout tourne autour d'une question : **qui tient quel lieu**.
+Sur la carte, tout tourne autour d'une question : **qui tient quel lieu**.
 
 - **Le lieu** est l'unité de la terre. Une cellule du continent couvre
   environ 15 000 km² : elle se découpe en lieux (villages, bourgs, villes,
@@ -261,25 +330,31 @@ Tout tourne autour d'une question : **qui tient quel lieu**.
 
 - **Les soldats sont des habitants.** Ils quittent leur foyer, mangent en
   marchant, meurent ou reviennent ; leurs morts manquent ensuite aux champs.
-- **La guerre se joue sur la carte**, comme dans Europa Universalis IV : les
-  armées marchent de lieu en lieu, mangent, se rencontrent. Le joueur choisit
-  où marcher, quand livrer bataille et quand traiter ; ses généraux
-  commandent sur le terrain.
-- **Un seul moteur de bataille, dans `sim/`.** Une bataille dure des jours ;
-  elle se calcule avec les hommes, leurs vivres, leur chef et le terrain du
-  lieu, et rend au monde ses morts, ses blessés et ses fuyards. Les batailles
-  entre IA passent par le même. Il n'y a pas de second calcul à côté.
-- **Une bataille a un enjeu** : une grande bataille peut trancher une guerre
-  et ouvrir une conquête.
-- **Le siège affame la place** : ses murs et son grenier décident de combien
-  de temps elle tient.
-- **Plus tard, la bataille en 3D.** La regarder et la mener soi-même, le
-  siège grandeur nature dans la ville qu'on a bâtie, autant d'hommes que
-  possible sur un PC de jeu courant :
-  [Citadelle-Guerre](../3d/archives/citadelle-guerre/README.md) (5 000 à
-  10 000 hommes, sièges, combats de rue) en reste la base. Ce jour-là, la 3D
-  rejoue le moteur de `sim/` et ses ordres sont des intentions : elle n'ajoute
-  pas un second moteur.
+- **Elle a une raison, et une fin.** Une revendication, une place perdue, une
+  terre disputée, un héritage ; puis une paix, avec ses termes.
+- **Elle se conduit sur la carte.** Les armées marchent de lieu en lieu,
+  mangent, se rencontrent. Le joueur choisit où marcher, quand livrer bataille
+  et quand traiter.
+- **Elle se tranche en 3D.** Deux armées qui se rencontrent se battent, et le
+  joueur mène la sienne : le terrain est celui du lieu, les hommes sont ceux
+  qu'il a levés, le chef est une personne de sa famille ou de son conseil.
+- **Un seul moteur de bataille, dans `sim/`.** Il compte par troupes, par pas
+  de quelques secondes, avec les hommes, leurs vivres, leur peur, leur chef et
+  le terrain, et rend au monde ses morts, ses blessés et ses fuyards. Une
+  bataille du joueur, une bataille confiée à son capitaine et une bataille
+  entre deux maisons de l'IA passent par lui, avec les mêmes ordres. Unity
+  montre chaque homme et porte les ordres du joueur ; il ne décide ni qui
+  tombe, ni qui gagne. Il n'y a pas de second calcul à côté.
+- **Ce qu'on voit à l'écran part de
+  [Citadelle-Guerre](../3d/archives/citadelle-guerre/README.md)** : 10 000
+  hommes animés, leurs formations, leurs tirs et leurs charges y tiennent déjà
+  60 images par seconde.
+- **Une bataille a un enjeu.** Elle est rare, et une grande bataille peut
+  trancher une guerre et ouvrir une conquête. Le monde ne demande pas au
+  joueur de rejouer la même dix fois.
+- **Le siège affame, puis il donne l'assaut.** Les murs et le grenier décident
+  du temps que la place tient ; l'assaillant pressé monte aux murs. Le siège
+  de la ville qu'on a bâtie se joue dans ses rues.
 
 ## Le monde réel
 
@@ -318,7 +393,7 @@ chacun, dans le même ordre ; ici, leur raison.
    l'affichage ». La bataille n'est pas une vue : c'est une couche de cette
    simulation, dans `sim/`, qui reçoit du monde ses hommes et son terrain,
    lui rend ses morts, ses blessés et ses fuyards, et ne garde rien pour
-   elle ; une bataille en 3D, le jour où elle existera, la regarde.
+   elle ; la 3D la montre et porte les ordres du joueur.
 2. **Des modificateurs partout, sur un monde qui reste physique.** Comme
    dans EU4, les bâtiments, les lois, les idées, les conseillers, les
    événements du monde et les jauges du pays posent des modificateurs : un
@@ -350,7 +425,9 @@ chacun, dans le même ordre ; ici, leur raison.
    une année de jeu ne grandit pas avec son royaume : c'est leur portée qui
    grandit. Ce qui se répète se délègue (intendants, généraux, lois) ; ce qui
    reste au joueur change quelque chose de visible dans le monde. Un empereur
-   ne clique pas plus qu'un seigneur : il fait d'autres gestes.
+   ne clique pas plus qu'un seigneur : il fait d'autres gestes. Il en va de
+   même de ses villes : il bâtit celles qu'il veut, les autres poussent seules
+   sous ses consignes, et aucune ne se perd parce qu'il l'a laissée.
 7. **Réel quand on sait, plausible sinon.**
    - Niveau 1, réel : ce que l'histoire dit clairement — côtes, relief,
      gisements, grandes maisons, frontières, villes, ordres de grandeur des
@@ -384,40 +461,44 @@ chefs de guerre — sont les seules personnes suivies une à une.
 
 ## La mesure du succès
 
-Pas le nombre de fonctionnalités : ce que le monde fait naître seul. Les
-moments qu'on veut vivre :
+Pas le nombre de fonctionnalités : l'envie de relancer la partie. D'abord une
+soirée de Savoie dont on sort en voulant recommencer. Ensuite, les moments
+qu'on veut vivre :
 
-- laisser tourner le monde de 1400 un siècle sans joueur, et y lire une
-  histoire plausible qui n'était écrite nulle part ;
+- voir le bourg de ses débuts devenir une cité, et s'arrêter pour la regarder ;
+- défendre sur ses propres murs la ville qu'on a mis trente ans à bâtir ;
+- une grande bataille qui tranche une guerre et ouvre une conquête ;
+- un héritier qu'on aimait et qui meurt, un cadet qu'on avait négligé et qui
+  prend sa place ;
 - prendre un petit pays et le voir devenir grand — ou disparaître — par ses
   propres décisions ;
-- une grande bataille qui tranche une guerre et ouvre une conquête ;
-- le siège de sa capitale, que ses murs et son grenier tiennent ou non ;
 - un plan économique sur des décennies — inflation, dette à rembourser,
   commerce ou industrie — qui fait la fortune de la dynastie, ou sa ruine ;
 - une famine qui vide une vallée, une route qui enrichit un col, une guerre
-  qui dépeuple un comté et fait monter les salaires ailleurs.
+  qui dépeuple un comté et fait monter les salaires ailleurs ;
+- laisser tourner le monde un siècle sans joueur, et y lire une histoire
+  plausible qui n'était écrite nulle part.
 
 Et ce qu'on ne veut jamais vivre : **une fin de partie répétitive**, faite de
-mille petites actions sans portée, ou de la même bataille rejouée tour après
-tour.
+mille petites actions sans portée, de dix villes à entretenir par devoir, ou de
+la même bataille rejouée tour après tour.
 
 ## Ce qui reste à trancher
 
 | question | ce qu'on sait déjà |
 |---|---|
-| la machine de référence (« un PC de jeu courant ») | Citadelle-Guerre mesure sur un i7-13700K et une RTX 3070 Ti, en 1920 × 1080 |
+| la ville au fil des siècles | cinq siècles changent les maisons, les murs et les métiers ; la Savoie complète montre 1400 ; quand et comment une ville change d'époque reste à écrire |
+| les visages | des portraits propres à chaque personne, libres de droits, rien à acheter ; leur façon (peints, modelés, composés) se choisit avec le premier écran de la famille |
+| ce que l'ennemi peut détruire dans la ville | un mur, une porte et des maisons, au moins ; la destruction pierre à pierre de Citadelle-Guerre n'est pas prouvée |
+| les styles de bâtiments | la montagne (Chambéry) d'abord ; le désert (Biskra) existe et attend ; les suivants avec le pays suivant |
+| la machine de référence (« un PC de jeu courant ») | Citadelle-Guerre et Chambéry se mesurent sur un i7-13700K et une RTX 3070 Ti, en 1920 × 1080 |
 | les batailles navales | la Méditerranée, la Manche et la Baltique en appellent ; rien n'est décidé |
 | la religion et la technique | les rails en allument les étincelles ; leur diffusion reste à écrire |
-| combien de lieux dans une cellule | un lieu pour 1 000 km² aujourd'hui (6 619 lieux) ; une terre de départ en tient quatre, un seigneur plausible trois (niveau 2) ; à revoir contre le budget du tick |
-| la capitale peut-elle changer de ville | rien n'est décidé |
-| quels pays sont jouables | tous ceux qui tiennent de la terre, vassaux compris (décision 26) ; reste à dire si un vassal joué peut refuser l'hommage dès le départ |
-| quand la bataille et le siège en 3D reviennent | plus tard (décision 42) ; Citadelle-Guerre attend dans les archives |
-| le décor d'Occident de la ville | le kit du désert d'abord (décision 48) ; il se décide à la fin de l'étape de l'interface (décision 54) |
-| un bâtiment de la ville reste-t-il commandable depuis la carte | oui aujourd'hui (décision 27) ; la caserne du palier 1 le dira |
-| quels événements à choix, et lesquels d'abord | ils naissent d'une cause du monde et posent des modificateurs ou dépensent une jauge (décision 41) ; leur liste et leurs choix restent à écrire, dans les fichiers de données |
+| combien de lieux dans une cellule | un lieu pour 1 000 km² aujourd'hui (6 619 lieux) ; à revoir contre le budget du tick |
+| la capitale peut-elle changer de ville | rien n'est décidé ; toutes ses villes s'ouvrent, elle n'est plus la seule à compter |
+| un vassal joué peut-il refuser l'hommage dès le départ | tous ceux qui tiennent de la terre sont jouables, vassaux compris (décision 26) |
+| quels événements à choix, et lesquels d'abord | ils naissent d'une cause du monde et posent des modificateurs ou dépensent une jauge (décision 41) ; seule la famine en ouvre un aujourd'hui ; ceux de la famille viennent avec elle |
 | les valeurs des modificateurs et des bâtiments | niveau 2, dans `jeu/data/` ; un réel sourcé (un moulin de 1400, ce qu'il rendait) les remplace quand on le sait |
-| le conseil du souverain | ses points naissent du souverain et de son conseil (décision 36) ; en 1400, le conseil n'existe pas encore dans le monde : les conseillers sont des personnes à venir, et des sources de modificateurs |
 | les idées et les lois | des sources de modificateurs (décision 34) ; leur liste et leur prix restent à écrire |
 
 ## Les décisions du 29 septembre 2026
@@ -427,13 +508,13 @@ change.
 
 | # | décision | ce qu'elle a écarté |
 |---|---|---|
-| 1 | on joue une dynastie : plusieurs personnes au fil de la partie | un seul personnage ; un État sans visage |
+| 1 | on joue une dynastie : plusieurs personnes au fil de la partie (**précisée** par la décision 67) | un seul personnage ; un État sans visage |
 | 2 | on commence petit seigneur réel, n'importe où sur la carte, catholique, orthodoxe ou musulman | n'importe quel seigneur, du baron au roi ; une maison inventée ; les seuls Latins |
 | 3 | l'héritier est celui que désigne la loi de succession | l'héritier choisi librement |
-| 4 | les membres de la dynastie ont des personnalités | une simple lignée |
-| 5 | le joueur bâtit sa capitale et gouverne le reste | tout bâtir à la main ; ne rien bâtir |
+| 4 | les membres de la dynastie ont des personnalités (**précisée** par la décision 67) | une simple lignée |
+| 5 | le joueur bâtit sa capitale et gouverne le reste (**remplacée** par la décision 70) | tout bâtir à la main ; ne rien bâtir |
 | 6 | trois vues reliées (carte, ville, bataille), dont la vitesse suit la vue | un zoom continu ; une vitesse que le joueur règle seul |
-| 7 | la 3D montre les terres du joueur | toute ville d'Europe ; la seule capitale |
+| 7 | la 3D montre les terres du joueur (**remplacée** par la décision 70) | toute ville d'Europe ; la seule capitale |
 | 8 | la terre change de main par la guerre, l'héritage, le mariage, l'argent et la révolte | — |
 | 9 | une pyramide féodale qui évolue, d'où l'État émerge | une pyramide fixe ; des souverains à plat |
 | 10 | républiques et Église : des acteurs de l'IA, avec leurs règles | les jouer ; les traiter en dynasties |
@@ -441,9 +522,9 @@ change.
 | 12 | l'Europe réelle : réel quand on sait, plausible sinon | une Europe plausible aux puissances inventées |
 | 13 | les rails posent des étincelles, jamais une issue | une histoire sans rails ; des issues imposées |
 | 14 | la monnaie est physique et les prix émergent | une monnaie de compte ; pas de monnaie |
-| 15 | batailles tactiques obligatoires, jouées ou déléguées au même moteur | une résolution abstraite à part |
+| 15 | batailles tactiques obligatoires, jouées ou déléguées au même moteur (**reprise** par les décisions 69 et 75) | une résolution abstraite à part |
 | 16 | le chef de la dynastie est en personne : en ville, à la guerre, et il peut y mourir | — |
-| 17 | défaite : plus de terre ; pas de victoire imposée, des ambitions et un score de dynastie | une condition de victoire unique |
+| 17 | défaite : plus de terre ; pas de victoire imposée, des ambitions et un score de dynastie (**précisée** par la décision 68) | une condition de victoire unique |
 | 18 | le reste du monde sera jouable un jour | un jeu borné à l'Europe |
 | 19 | pas de multijoueur pour l'instant | — |
 | 20 | un projet personnel, sans date | une sortie à date |
@@ -468,15 +549,15 @@ antérieures qu'elles nomment.
 
 | # | décision | ce qu'elle a écarté |
 |---|---|---|
-| 24 | Europa Universalis IV est le modèle de jeu : la carte, le temps continu avec pause et vitesses, un pays qu'on fait évoluer, la diplomatie et la guerre sur la carte | un jeu centré sur la capitale bâtie à la main |
+| 24 | Europa Universalis IV est le modèle de jeu : la carte, le temps continu avec pause et vitesses, un pays qu'on fait évoluer, la diplomatie et la guerre sur la carte (**révisée** par la décision 66 : la ville pèse autant que la carte) | un jeu centré sur la capitale bâtie à la main |
 | 25 | le monde tourne seul, et un mode observateur le montre : un siècle sans joueur reste vivant et vraisemblable, et sa preuve peut échouer | un monde qui attend le joueur ; un monde qui ne vit que là où il regarde |
 | 26 | on prend la tête de n'importe quel pays réel de 1400 qui tient de la terre, du royaume au petit seigneur ; les six terres de départ restent les départs conseillés (remplace la décision 2 sur ce point) | le seul petit seigneur |
-| 27 | la carte est le jeu ; la capitale en 3D est une vue où l'on peut bâtir à la main, jamais un passage obligé : tout geste de la 3D se commande aussi depuis la carte (précise la décision 5 ; **révisée** par la décision 42 : la ville bâtie à la main est l'une des trois pistes) | la capitale comme cœur du jeu ; un geste qu'on ne ferait qu'en 3D |
+| 27 | la carte est le jeu ; la capitale en 3D est une vue où l'on peut bâtir à la main, jamais un passage obligé : tout geste de la 3D se commande aussi depuis la carte (précise la décision 5 ; **remplacée** par la décision 66 : la ville pèse autant que la carte) | la capitale comme cœur du jeu ; un geste qu'on ne ferait qu'en 3D |
 | 28 | le joueur règle l'horloge sur la carte : pause et cinq vitesses ; la ville ralentit (remplace la décision 6 sur la vitesse) | une vitesse imposée par la vue |
-| 29 | les batailles se calculent dans `sim/`, par un seul moteur, et se suivent sur la carte ; les mener en 3D et le siège grandeur nature passent à l'horizon (remplace la décision 15 ; « plus tard », décision 42) | une bataille tactique obligatoire avant le premier siècle ; deux moteurs de bataille |
+| 29 | les batailles se calculent dans `sim/`, par un seul moteur, et se suivent sur la carte ; les mener en 3D et le siège grandeur nature passent à l'horizon (remplace la décision 15 ; « plus tard », décision 42 ; **révisée** par la décision 69 : la bataille en 3D n'attend plus ; le moteur unique reste) | une bataille tactique obligatoire avant le premier siècle ; deux moteurs de bataille |
 | 30 | un geste coûte ce que le monde porte : grain, pièces, hommes, temps, fidélité (**remplacée** par les décisions 34 et 36) | les points de monarque ; les idées nationales en « +10 % » |
 | 31 | le monde parle par un fil de nouvelles et des alertes qui mènent au lieu (**révisée** par les décisions 34 et 41 : le monde pose aussi des modificateurs, et certaines causes ouvrent un événement à choix) | les événements scriptés à choix, qui posent une issue ou un modificateur |
-| 32 | les kits 3D des autres terres et la ville conquise en 3D passent à l'horizon (précise la décision 7 ; **révisée** par la décision 48) | toutes les terres de départ en 3D au premier siècle |
+| 32 | les kits 3D des autres terres et la ville conquise en 3D passent à l'horizon (précise la décision 7 ; **révisée** par la décision 48 ; **remplacée** par les décisions 70 et 74) | toutes les terres de départ en 3D au premier siècle |
 | 33 | les jalons gardent leurs numéros et changent de contenu : J5 le monde vivant, J6 le pays et sa dynastie, J7 la guerre sur la carte ; J8 et J9 restent (remplace la décision 23 pour la suite ; **remplacée** par la décision 43) | renuméroter les jalons et déplacer leurs issues |
 
 ## Les décisions du 6 novembre 2026
@@ -507,13 +588,13 @@ et sur tout autre fichier du dépôt.
 
 | # | décision | ce qu'elle a écarté |
 |---|---|---|
-| 42 | la vision à long terme reste : la carte à la manière d'Europa Universalis, la ville bâtie à la main à la manière de Manor Lords, la bataille à la manière de Total War plus tard (révise la décision 27 ; précise les décisions 24 et 29) | une ville qui ne serait qu'une vue ; un jeu de carte seul |
+| 42 | la vision à long terme reste : la carte à la manière d'Europa Universalis, la ville bâtie à la main à la manière de Manor Lords, la bataille à la manière de Total War plus tard (révise la décision 27 ; précise les décisions 24 et 29 ; **révisée** par les décisions 66 et 69) | une ville qui ne serait qu'une vue ; un jeu de carte seul |
 | 43 | on avance par paliers jouables d'une semaine ; chaque palier fait une avancée majeure sur trois pistes : le monde (carte et simulation), la ville 3D, l'interface ; chaque samedi le propriétaire joue la démo et réoriente ; un palier est atteint quand il l'a joué et qu'il dit oui (remplace les jalons : décisions 23 et 33 ; **révisée** par les décisions 51 et 52) | neuf jalons longs ; un jalon atteint par une preuve seule |
 | 44 | la chaîne d'agents reste : c'est elle qui fait le travail pendant la semaine ; le mode direct ne sert qu'à la refonte, puis aux réparations quand le propriétaire est là (**révisée** par la décision 58) | tout faire en mode direct ; une chaîne que le mode direct double |
 | 45 | la chaîne se répartit par niveau de jugement, pas par étape, et celui qui conçoit un lot le construit : le CTO (Fable) tire les lots, tranche, débloque et répond de la démo ; le chef de lot (Opus) conçoit, code le difficile et tient la PR ; le développeur (Sonnet) fait les tâches bornées ; le relecteur (Opus, autre session) rend un verdict ; le lecteur (Haiku) résume et ne juge jamais ; changer un rôle de modèle reste une ligne de `atelier.toml` | un rôle par étape ; un brief écrit à froid par un agent pour un autre |
 | 46 | plus de plafond de taille : un lot est l'avancée d'une piste pour un palier | les petits lots ; un lot qui code et un lot qui prouve |
 | 47 | un changement du monde met à jour les tests qu'il touche, dans la même PR, en disant pourquoi ; les longues preuves (un an, dix ans) tournent la nuit et ne bloquent plus une fusion (réécrit le principe 8) | « un test existant ne s'assouplit jamais », qui faisait de chaque test touché une question au propriétaire |
-| 48 | la ville avance d'abord sur le kit du désert ; le décor d'Occident se décidera plus tard (révise les décisions 32 et 40 ; **précisée** par la décision 54) | attendre un kit d'Occident pour faire avancer la ville |
+| 48 | la ville avance d'abord sur le kit du désert ; le décor d'Occident se décidera plus tard (révise les décisions 32 et 40 ; **précisée** par la décision 54 ; **remplacée** par la décision 74) | attendre un kit d'Occident pour faire avancer la ville |
 | 49 | plus aucun reliquat des anciens lots dans le dépôt : ni brief, ni rapport, ni commentaire qui raconte un lot ; les tests sont gardés comme filet | un dépôt qui porte son histoire dans ses fichiers |
 | 50 | le quota de l'abonnement n'est plus le premier frein, mais il se mesure : chaque appel relève ce qu'il coûte, par rôle et par lot | une organisation dont on ne sait pas ce qu'elle consomme |
 
@@ -530,7 +611,7 @@ qu'elles contredisent.
 | 51 | la qualité avant l'étendue, un front à la fois : la carte et son interface d'abord, puis une guerre crédible, puis la ville, entière ; aucune règle neuve (paix, argent, dynastie) tant que la carte et son interface ne sont pas au niveau (révise la décision 43) | une avancée sur trois pistes chaque semaine ; un geste de plus sur un écran qui n'est pas au niveau |
 | 52 | une étape dure le temps qu'il faut et se juge à l'œil, une image du jeu à côté de la même vue d'Europa Universalis IV ou de Manor Lords ; elle n'est finie que si le propriétaire a joué seul, sans guide ni touche à connaître, et qu'il dit oui ; le samedi reste le jour où il joue et corrige la route (révise la décision 43 ; **révisée** par la décision 55 : plus de samedi, des jours) | un palier d'une semaine fait quand un parcours réussit par script |
 | 53 | la carte dessine et nomme les pays réels de 1400, la maison en second, avec des frontières au grain du lieu ; `cell_id` reste la seule clé | une carte des dynasties ; des frontières au grain de la cellule |
-| 54 | le décor de la ville (le désert, ou un village d'Occident) se décide à la fin de l'étape de l'interface (précise la décision 48) | — |
+| 54 | le décor de la ville (le désert, ou un village d'Occident) se décide à la fin de l'étape de l'interface (précise la décision 48 ; **remplacée** par la décision 74) | — |
 
 ## Les décisions du 22 novembre 2026, sur le rythme
 
@@ -574,4 +655,28 @@ modèle d'Europa Universalis et de Manor Lords restent.
 | 62 | deux chaînes en parallèle : la simulation sur le VPS (Opus 5.6 pilote, Sonnet 5.6 code), tout Unity sur le PC (Opus 5.6 seul) | une chaîne unique à sept rôles, qui partage ses lots entre les machines |
 | 63 | une session mène une fonctionnalité au bout, en mode direct ; les tests de ce qu'elle touche et la CI rapide sont le seul contrôle | la relecture, la correction en allers-retours, le testeur, les étapes et leur verdict |
 | 64 | la feuille de route décrit de grandes fonctionnalités, chacune avec le prompt qui la réalise ; une session la met à jour chaque semaine et l'applique sans attendre | des étapes proposées, ouvertes par un « oui » |
-| 65 | la chaîne d'Unity alterne une fonctionnalité de ville et une de carte ou d'interface | la carte et l'interface d'abord, la ville ensuite (décision 51) |
+| 65 | la chaîne d'Unity alterne une fonctionnalité de ville et une de carte ou d'interface (**révisée** par la décision 78) | la carte et l'interface d'abord, la ville ensuite (décision 51) |
+
+## Les décisions du 23 décembre 2026
+
+Le propriétaire a relu ce qu'on construisait : « je pense que ce qu'on a fait
+diffère de ce que j'avais en tête, sur l'objectif de jeu final ». Les
+décisions 66 à 74 sont ses réponses, données en entretien ; elles priment sur
+toutes celles qu'elles contredisent. Les décisions 75 à 78 sont la manière de
+les tenir, et il les corrige s'il le veut.
+
+| # | décision | ce qu'elle a écarté |
+|---|---|---|
+| 66 | la ville et la carte se partagent le temps du joueur à égalité, et chacune agit sur l'autre (remplace la décision 24 sur ce point et la décision 27) | la carte comme cœur du jeu ; la ville comme une vue où l'on descend de temps en temps |
+| 67 | on joue une dynastie comme dans Crusader Kings : portraits, traits, amours, complots, rivaux, éducation des enfants ; les personnages sont une grande part du jeu (précise les décisions 1 et 4) | un pays dont les souverains passent ; une lignée réduite aux mariages et à la succession |
+| 68 | quatre plaisirs à la fois : conquérir et grandir, bâtir quelque chose de beau, survivre et tenir, vivre une histoire (précise la décision 17) | un but unique |
+| 69 | la bataille en 3D est un troisième pilier : on mène ses troupes comme dans Total War (remplace « plus tard » des décisions 29 et 42) | la guerre sur la carte seule ; une bataille qu'on ne fait que regarder |
+| 70 | toutes les villes qu'on possède s'ouvrent et se bâtissent en 3D ; celles dont on ne s'occupe pas grandissent seules ; on passe vite de l'une à l'autre (remplace les décisions 5, 7 et 32) | la seule capitale ; quelques villes désignées |
+| 71 | une très grande ville se montre à échelle réduite, 2 000 à 3 000 maisons au plus, avec ses vrais chiffres | les 13 700 maisons de Paris ; une ville jouée quartier par quartier |
+| 72 | une partie va de 1400 à 1900 ; en ville le temps ralentit et le monde continue (confirme la décision 28) | un siècle ; une ou deux vies ; un monde en pause pendant qu'on bâtit |
+| 73 | la façon dont la ville est tracée change la défense, l'économie, le rang de la dynastie et la vie des gens | une ville bâtie pour le seul plaisir des yeux |
+| 74 | la première version est la Savoie complète : un seul pays où tout y est — Chambéry à bâtir, la carte, la famille, une guerre, un siège en 3D —, et l'on élargit ensuite (remplace les décisions 48 et 54) | toute l'Europe jouable d'abord ; la ville seule d'abord ; tous les fronts qui avancent ensemble |
+| 75 | un seul moteur de bataille, dans `sim/`, au grain de la troupe ; Unity montre chaque homme et porte les ordres ; la même bataille se mène, se confie à un capitaine ou se joue entre IA, par les mêmes ordres, et tient dans un jour du monde (tient le principe 1 et la décision 29) | la mêlée physique de Citadelle-Guerre comme juge des batailles du joueur, à côté d'un autre calcul pour l'IA ; une bataille qui dure des jours |
+| 76 | le plan d'une ville est une donnée du monde : dessiné à la main pour Chambéry, calculé pour les autres d'après le relief, l'eau, les routes et les habitants, avec une façon de bâtir par région | une ville dessinée à la main pour chaque nom de la carte |
+| 77 | Biskra et le kit du désert restent jouables et justes, sans plus avancer jusqu'à la Savoie complète ; Bar-le-Duc attend le pays suivant | trois villes menées de front |
+| 78 | la chaîne d'Unity alterne une fonctionnalité de ville et une de carte, d'interface ou de bataille (révise la décision 65) | un pilier qui n'avance plus pendant des semaines |
