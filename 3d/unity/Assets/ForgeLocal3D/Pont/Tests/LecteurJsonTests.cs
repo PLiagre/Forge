@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
@@ -20,6 +21,18 @@ namespace Forge.Pont.Tests
             return texte;
         }
 
+        // Le nombre écrit après `cle`, cherchée depuis la position `depuis` : la référence vient du texte brut, puisque LecteurJson est l'objet du test.
+        private static string Ecrit(string texte, string cle, int depuis)
+        {
+            Assert.GreaterOrEqual(depuis, 0, "repère absent du texte figé, avant " + cle);
+            int debut = texte.IndexOf("\"" + cle + "\":", depuis, StringComparison.Ordinal); Assert.GreaterOrEqual(debut, 0, "clé absente du texte figé : " + cle);
+            debut += cle.Length + 3;
+            return texte.Substring(debut, texte.IndexOfAny(new[] { ',', '}', ']' }, debut) - debut);
+        }
+        private static double Nombre(string ecrit) => double.Parse(ecrit, NumberStyles.Float, CultureInfo.InvariantCulture);
+        // La population et le panier de la cellule suivent ses lieux : ce sont les derniers du texte.
+        private static int Dernier(string texte, string repere) => texte.LastIndexOf(repere, StringComparison.Ordinal);
+
         private static ErreurJson Refus(Func<object> lecture)
         {
             object rendu = null;
@@ -32,7 +45,8 @@ namespace Forge.Pont.Tests
         [Test]
         public void LaReponseFigeeEstRelueEnEntierSansListeFermee()
         {
-            var lieu = LecteurJson.LireObjet(TexteFige());
+            string texte = TexteFige();
+            var lieu = LecteurJson.LireObjet(texte);
 
             CollectionAssert.AreEqual(
                 new[] { "cell_id", "date", "food_deficit_kg", "foyers", "hunger_ticks", "lieux", "noms", "population", "stocks", "tick" },
@@ -43,7 +57,7 @@ namespace Forge.Pont.Tests
             Assert.IsTrue((double)date["jour_de_l_annee"] == 4.0);
 
             Assert.IsTrue((double)lieu["cell_id"] == 9922.0);
-            Assert.IsTrue((double)lieu["population"] == 109741.0);
+            Assert.IsTrue((double)lieu["population"] == Nombre(Ecrit(texte, "population", Dernier(texte, "\"population\":"))) && (double)lieu["population"] > 0);
             Assert.IsTrue((double)lieu["tick"] == 3.0);
             Assert.IsTrue((double)lieu["hunger_ticks"] == 0.0);
             Assert.IsTrue((double)lieu["food_deficit_kg"] == 0.0, "0.0 est une mesure, lue comme un nombre");
@@ -53,9 +67,8 @@ namespace Forge.Pont.Tests
             Assert.IsTrue(stocks.ContainsKey("nourriture"));
             Assert.IsTrue(stocks.Keys.Any(cle => cle != "nourriture"));
             CollectionAssert.AreEqual(new[] { "fer", "nourriture", "objet" }, stocks.Keys.ToArray());
-            Assert.IsTrue((double)stocks["fer"] == 625.868635);
-            Assert.IsTrue((double)stocks["nourriture"] == 1092551.560271);
-            Assert.IsTrue((double)stocks["objet"] == 19.415619);
+            foreach (string marchandise in stocks.Keys)
+                Assert.IsTrue((double)stocks[marchandise] == Nombre(Ecrit(texte, marchandise, Dernier(texte, "\"stocks\":{"))) && (double)stocks[marchandise] > 0, marchandise);
 
             // Les foyers par métier, lus dans la même photographie.
             var foyers = (Dictionary<string, object>)lieu["foyers"];
@@ -64,10 +77,11 @@ namespace Forge.Pont.Tests
             var paysans = (Dictionary<string, object>)foyers["paysans"];
             CollectionAssert.AreEqual(new[] { "foyers", "personnes" }, mineurs.Keys.ToArray());
             CollectionAssert.AreEqual(new[] { "foyers", "personnes" }, paysans.Keys.ToArray());
-            Assert.IsTrue((double)mineurs["personnes"] == 10974.0);
-            Assert.IsTrue((double)mineurs["foyers"] == 2195.0, "le dernier foyer incomplet compte");
-            Assert.IsTrue((double)paysans["personnes"] == 98767.0);
-            Assert.IsTrue((double)paysans["foyers"] == 19754.0);
+            foreach (string metier in foyers.Keys)
+            {
+                var lus = (Dictionary<string, object>)foyers[metier]; int ici = texte.IndexOf("\"" + metier + "\":{", StringComparison.Ordinal);
+                Assert.IsTrue((double)lus["personnes"] == Nombre(Ecrit(texte, "personnes", ici)) && (double)lus["foyers"] == Nombre(Ecrit(texte, "foyers", ici)) && (double)lus["foyers"] > 0, metier);
+            }
             Assert.IsTrue(
                 (double)mineurs["personnes"] + (double)paysans["personnes"] == (double)lieu["population"],
                 "les personnes des métiers font la population");
@@ -110,7 +124,7 @@ namespace Forge.Pont.Tests
                 sommePopulation += (double)unLieu["population"];
             }
             var bourg = (Dictionary<string, object>)lieux[0];
-            Assert.IsTrue((double)bourg["population"] == 17637.0);
+            Assert.IsTrue((double)bourg["population"] == Nombre(Ecrit(texte, "population", texte.IndexOf("\"lieux\":[", StringComparison.Ordinal))));
             foreach (Dictionary<string, object> autre in lieux)
                 Assert.GreaterOrEqual((double)bourg["surface_km2"], (double)autre["surface_km2"]);
             Assert.IsTrue(sommePopulation == (double)lieu["population"], "les habitants des lieux font la population");
@@ -120,12 +134,14 @@ namespace Forge.Pont.Tests
         public void UnSeulChiffreChangeSeVoitALaRelecture()
         {
             string texte = TexteFige();
-            StringAssert.Contains("1092551.560271", texte);
-            string altere = texte.Replace("1092551.560271", "1092551.560272");
+            int panier = Dernier(texte, "\"stocks\":{");
+            string servi = Ecrit(texte, "nourriture", panier), change = servi.Substring(0, servi.Length - 1) + (servi[servi.Length - 1] == '9' ? '8' : (char)(servi[servi.Length - 1] + 1));
+            StringAssert.Contains(".", servi, "le dernier chiffre changé est une décimale");
+            string altere = texte.Substring(0, panier) + texte.Substring(panier).Replace("\"nourriture\":" + servi, "\"nourriture\":" + change);
 
             var stocks = (Dictionary<string, object>)LecteurJson.LireObjet(altere)["stocks"];
-            Assert.AreNotEqual(1092551.560271, (double)stocks["nourriture"]);
-            Assert.IsTrue((double)stocks["nourriture"] == 1092551.560272);
+            Assert.AreNotEqual(Nombre(servi), (double)stocks["nourriture"]);
+            Assert.IsTrue((double)stocks["nourriture"] == Nombre(change));
         }
 
         [Test]
@@ -137,7 +153,7 @@ namespace Forge.Pont.Tests
 
             var stocks = (Dictionary<string, object>)LecteurJson.LireObjet(enrichi)["stocks"];
             Assert.IsTrue((double)stocks["zinc_du_test"] == 1.5);
-            Assert.IsTrue((double)stocks["nourriture"] == 1092551.560271);
+            Assert.IsTrue((double)stocks["nourriture"] == Nombre(Ecrit(texte, "nourriture", Dernier(texte, "\"stocks\":{"))));
         }
 
         [Test]

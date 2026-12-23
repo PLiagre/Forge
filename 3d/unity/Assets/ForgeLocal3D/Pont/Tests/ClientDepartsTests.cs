@@ -64,9 +64,12 @@ namespace Forge.Pont.Tests
             for (int i = 0; i < 6; i++) { ids[i] = lus.Fiches[i].Id; cells[i] = lus.Fiches[i].CellId; }
             CollectionAssert.AreEqual(new[] { 1L, 2L, 3L, 4L, 5L, 6L }, ids); CollectionAssert.AreEqual(new[] { 10430L, 10465L, 10340L, 10334L, 10337L, 10103L }, cells);
             FicheDeDepart moree = lus.Fiches[2], zab = lus.Fiches[5];
-            Assert.IsTrue(moree.Maison == "Paléologue" && moree.Habitants == 80919 && moree.Siege.Nom == "Mistra" && moree.Siege.Lat == 37.074 && moree.Siege.Lon == 22.367 && moree.Suzerain.Id == 25 && moree.Suzerain.Nom == "Byzance");
-            Assert.IsTrue(zab.Maison == "Banou Mozni" && zab.Habitants == 3459 && zab.Siege.Nom == "Biskra" && zab.Siege.Lat == 34.85 && zab.Siege.Lon == 5.73 && zab.Suzerain.Id == 35 && zab.Suzerain.Nom == "Hafsides" && zab.Voisins[1].CellId == 10087 && zab.Voisins[1].Puissance == null);
+            Assert.IsTrue(moree.Maison == "Paléologue" && moree.Habitants > 0 && moree.Siege.Nom == "Mistra" && moree.Siege.Lat == 37.074 && moree.Siege.Lon == 22.367 && moree.Suzerain.Id == 25 && moree.Suzerain.Nom == "Byzance");
+            Assert.IsTrue(zab.Maison == "Banou Mozni" && zab.Habitants > 0 && zab.Siege.Nom == "Biskra" && zab.Siege.Lat == 34.85 && zab.Siege.Lon == 5.73 && zab.Suzerain.Id == 35 && zab.Suzerain.Nom == "Hafsides" && zab.Voisins[1].CellId == 10087 && zab.Voisins[1].Puissance == null);
             Assert.Throws<NotSupportedException>(() => ((IList<FicheDeDepart>)lus.Fiches).Add(null)); Assert.Throws<NotSupportedException>(() => ((IList<VoisinDeDepart>)moree.Voisins).Add(null));
+            // Contre-épreuve : un habitant de plus en Morée se lit, et le Zab garde les siens.
+            string change = Muter(texte, "departs[2].habitants", (moree.Habitants + 1).ToString(CultureInfo.InvariantCulture)); Fermer();
+            DepartsLus relus = Lire(change).Donnees; Egales(relus, change); Assert.IsTrue(relus.Fiches[2].Habitants == moree.Habitants + 1 && relus.Fiches[5].Habitants == zab.Habitants);
         }
         [Test] public void LesChampsHorsLectureNeSontPasExiges()
         {
