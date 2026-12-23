@@ -314,6 +314,8 @@ def test_forge_ia_sans(tmp_path, monkeypatch, ticks, empreinte):
     # Les habitants de 1400 (la part cultivée de chaque région, le rendement et la ration recalés, la mort
     # ordinaire, la coutume à 0,05) changent toutes les couches qui comptent : population, foyers, soudure,
     # récoltes, flux et prélèvements de chaque cellule. Les frontières, les maîtres et les noms ne bougent pas.
+    # Les guerres et les trêves de 1400 ajoutent leurs deux clés à la photographie, et rien d'autre : sans elles,
+    # au jour 0 comme au 30e, elle est celle d'avant.
     from sim.tests.amorcage_d_avant import amorcer_comme_avant_la_soudure
     amorcer_comme_avant_la_soudure(monkeypatch)
     import hashlib
@@ -330,8 +332,9 @@ def test_forge_ia_sans(tmp_path, monkeypatch, ticks, empreinte):
         chemin, mesures = _simuler(ticks, 0, tmp_path / 'sans.json')
     assert 'ia' not in mesures and 'ia' not in json.loads(chemin.read_bytes())
     # Chaque lieu porte son point ; sans lui, c'est exactement la photographie d'avant.
-    assert hashlib.sha256(chemin.read_bytes()).hexdigest() == {0: 'ae40efdcd265e368bed3724eee2263372ba79d96dbb316e4d5c129779de831d9', 30: '6a556121d1de62136ea720f05d76b016b6190249684fd8a7302e693148963af1'}[ticks]
+    assert hashlib.sha256(chemin.read_bytes()).hexdigest() == {0: '6c9ee8c88314614730cdb05915a30708f0175e4f38a0fd7b749f5414e0444acb', 30: 'bae2c1232309efe750751b04a9795cfcacb97dabecd5fb08443ba1c474a3c26e'}[ticks]
     photo_noms = json.loads(chemin.read_bytes())
+    assert photo_noms.pop('guerres') and photo_noms.pop('treves')
     faux_flux = json.loads(chemin.read_bytes()); faux_flux['cells'][0]['lieux'][0]['flux_30j']['preleve_kg'] += 1
     with pytest.raises(AssertionError): assert hashlib.sha256(serialize_snapshot(faux_flux)).hexdigest() == hashlib.sha256(chemin.read_bytes()).hexdigest()
     for cellule in photo_noms['cells']:

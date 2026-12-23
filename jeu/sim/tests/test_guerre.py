@@ -1483,3 +1483,65 @@ def test_un_an_l_ia_mene_ses_guerres_par_les_gestes_du_joueur(monkeypatch, regle
     _, rejoue = cli._simulate(c.CALENDAR_DAYS_PER_YEAR, 0, ia=True)
     egaux = json.dumps(rejoue.to_dict(), sort_keys=True) == json.dumps(monde.to_dict(), sort_keys=True)
     assert egaux
+
+
+# --- L'Europe de 1400 au jour 243 -----------------------------------------------------------
+
+JOUR_DE_L_EUROPE = 243
+GUERRES_AU_PLUS = 10
+
+
+def _controler_l_europe(document, monde, de_1400):
+    """Les guerres servies au jour jugé : celles de 1400 et une née du jeu au moins, dix au plus, chacune avec
+    sa raison ; aucune entre maisons liées ni sous une trêve."""
+    par_id = R.index_des_maisons(monde)
+    couples = [(g["agresseur"], g["defenseur"]) for g in document["guerres"]]
+    assert set(de_1400) < set(couples) and len(couples) == len(set(couples)) <= GUERRES_AU_PLUS
+    assert document["treves"]
+    for guerre in document["guerres"]:
+        raison = guerre["raison"]
+        assert raison["regle"] and raison["texte"] and _illisible(raison["texte"], *par_id) is None
+        assert R.verifier_paix_interieure(monde, guerre["agresseur"], guerre["defenseur"], par_id) is None
+        assert R.treve_entre(monde, guerre["agresseur"], guerre["defenseur"], par_id) is None
+
+
+@pytest.mark.longue
+def test_au_jour_243_l_europe_n_est_pas_toute_en_guerre(monkeypatch, regles):
+    """Graine 0, IA active, sans joueur : au jour 243, `/guerres` sert au plus une dizaine de guerres, chacune
+    avec sa raison, et aucune armée n'a passé la borne de son pays."""
+    from sim import service
+    from sim.tests.test_monde import _service_ia_en_processus, requete_service
+    reel, levees = service.jouer_ia, []
+
+    def enveloppe(monde, releve, maisons=None):
+        deja = len(releve)
+        reel(monde, releve, maisons)
+        # Le dépôt ne change pas le monde : la borne se lit sur celui où la levée a été décidée.
+        for entree in releve[deja:]:
+            if entree["intention"]["type"] == "lever_armee":
+                maison = entree["intention"]["maison"]
+                levees.append((entree["tick"], maison, sum(h for _c, _r, h in entree["intention"]["lieux"]),
+                               _borne_lue(monde, maison, regles)))
+
+    monkeypatch.setattr(service, "jouer_ia", enveloppe)
+    with _service_ia_en_processus() as (serveur, port):
+        monde = serveur.world
+        de_1400 = [(g.agresseur, g.defenseur) for g in monde.guerres]
+        for _ in range(JOUR_DE_L_EUROPE):
+            serveur.jouer_un_tick()
+            assert all(armee.hommes <= regles.hommes_maximum for armee in monde.armees)
+        document = requete_service(port, "/guerres")[1]
+    print(f"guerres au jour {document['tick']} : "
+          f"{[(g['agresseur'], g['defenseur'], g['debut'], g['raison']['regle']) for g in document['guerres']]} ; "
+          f"levées (jour, maison, hommes, borne) : {levees}", flush=True)
+    assert document["tick"] == JOUR_DE_L_EUROPE and levees
+    assert len(levees) == monde.armees_levees and all(hommes <= borne for _j, _m, hommes, borne in levees)
+    _controler_l_europe(document, monde, de_1400)
+    # Contre-épreuves : une guerre muette, et une Europe toute en guerre, ne passent pas.
+    muette = copy.deepcopy(document)
+    muette["guerres"][-1]["raison"]["texte"] = ""
+    embrasee = copy.deepcopy(document)
+    embrasee["guerres"] += [dict(document["guerres"][0], agresseur=f"grande-{n}") for n in range(GUERRES_AU_PLUS)]
+    for faux in (muette, embrasee):
+        with pytest.raises(AssertionError):
+            _controler_l_europe(faux, monde, de_1400)
