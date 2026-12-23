@@ -203,8 +203,14 @@ class World:
                      (`sim.evenements`) : {"identifiant", "ouvert", "lieux"}. Au plus
                      un par maison ; les entrées se remplacent, jamais ne se mutent.
                      Dans to_dict sous `evenements`, triés par maison, s'il en reste un.
-        guerres    : les guerres déclarées (`sim.guerre.Guerre`), par identifiant ; dans
-                     to_dict s'il y en a une.
+        guerres    : les guerres (`sim.guerre.Guerre`), par identifiant : celles de 1400 posées
+                     au chargement, puis les déclarées ; dans to_dict s'il y en a une.
+        treves     : les trêves (`sim.raisons.Treve`), posées au chargement ; une trêve échue
+                     reste dans la liste et ne lie plus ; dans to_dict s'il y en a une.
+        revendications : les revendications de 1400 (`sim.raisons.Revendication`), dérivées
+                     de la table au chargement, hors de to_dict ; () pour un monde construit à la main.
+        liens_des_maisons : id de maison → `sim.raisons.Lien` (suzerain et ensembles que disent
+                     ses puissances), dérivé au chargement, hors de to_dict ; {} à la main.
         armees     : les armées en campagne (`sim.guerre.Armee`), par identifiant ; dans
                      to_dict s'il y en a une.
         armees_levees : le nombre d'armées levées depuis le départ, qui numérote la
@@ -257,6 +263,9 @@ class World:
         self.batiments_de_province = []
         self.evenements = {}
         self.guerres = []
+        self.treves = []
+        self.revendications = ()
+        self.liens_des_maisons = {}
         self.armees = []
         self.armees_levees = 0
         self.prises = []
@@ -411,6 +420,9 @@ class World:
                     f"registre chargé : vassal {maison.id}, "
                     f"suzerain {maison.suzerain!r} inconnu"
                 )
+        # Les guerres, les trêves et les revendications de 1400 nomment des maisons du registre.
+        from sim.raisons import poser_la_table_de_1400
+        poser_la_table_de_1400(monde)
         # Une fois, après les maîtres : les noms des personnes et le prélèvement lisent ces places sans recalcul.
         from sim.convois import routes_des_lieux, dus_des_vassaux
         from sim.places import places_du_monde
@@ -485,6 +497,8 @@ class World:
                                       for maison, evenement in sorted(self.evenements.items())}
         if self.guerres:
             document["guerres"] = [g.en_document() for g in self.guerres]
+        if self.treves:
+            document["treves"] = [t.en_document() for t in self.treves]
         if self.armees:
             document["armees"] = [a.en_document() for a in self.armees]
         if self.armees_levees:

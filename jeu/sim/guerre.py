@@ -3,7 +3,10 @@
 Chaque geste est une intention (`sim/intentions.py`) que le joueur et l'IA
 déposent par le même chemin ; ce module dit pourquoi elle se refuse et ce
 qu'elle écrit au monde quand elle s'applique. Les chiffres vivent dans
-`data/guerre.toml` (niveau 2).
+`data/guerre.toml` (niveau 2) ; les raisons de guerre, la paix entre maisons
+liées et la table de 1400 sont dans `sim/raisons.py`.
+
+Une guerre oppose deux pays, et les vassaux suivent leur suzerain.
 
 Les soldats sont des habitants : la levée les retire de leurs lieux et des
 paysans de leur cellule, le renvoi les rend à leur lieu d'origine, comme
@@ -21,6 +24,8 @@ import sim.constants as _constantes
 from sim import modificateurs as _modificateurs
 from sim.model import (_NoBadSpatialField, ecrire_habitants_par_metier, ecrire_maitre, ecrire_stock_marchandise,
                        lire_habitants_par_metier, lire_stock_marchandise)
+from sim.raisons import (GuerreInvalide, Raison, chaine, en_conflit, index_des_maisons, lire_le_dossier,
+                         tete_du_pays, treve_entre, verifier_paix_interieure)
 
 _CHEMIN = Path(__file__).parents[1] / "data" / "guerre.toml"
 GRANDEUR_LEVEE = "levee"
@@ -52,10 +57,6 @@ def ecrire_nombre(valeur, decimales=DECIMALES_DES_TEXTES) -> str:
     return entier + ("," + fraction if fraction else "")
 
 
-class GuerreInvalide(ValueError):
-    """Une donnée de la guerre que le monde refuse, avec sa raison."""
-
-
 @dataclass(frozen=True)
 class Regles:
     part_maximale_levee: float
@@ -71,16 +72,18 @@ class Regles:
 
 @dataclass(frozen=True)
 class Guerre(_NoBadSpatialField):
-    """Une guerre déclarée : la maison qui l'a déclarée, celle qu'elle vise, son tick."""
+    """Une guerre : la maison qui l'a déclarée, celle qu'elle vise, son tick et sa raison."""
 
     identifiant: int
     agresseur: str
     defenseur: str
     debut: int
+    raison: Raison | None = None
 
     def en_document(self) -> dict:
         return {"identifiant": self.identifiant, "agresseur": self.agresseur,
-                "defenseur": self.defenseur, "debut": self.debut}
+                "defenseur": self.defenseur, "debut": self.debut,
+                "raison": None if self.raison is None else self.raison.en_document()}
 
 
 @dataclass(frozen=True)
@@ -189,10 +192,17 @@ def _paysans(cellule) -> int:
     return cellule.population if metiers == -1 else metiers.get(_constantes.METIER_PAYSANS, 0)
 
 
-def en_guerre(monde, a, b, declarees=()) -> bool:
-    """Vrai si une guerre oppose les deux maisons, déclarée ou déposée (`declarees` : couples en attente)."""
-    paires = [(g.agresseur, g.defenseur) for g in monde.guerres] + list(declarees)
-    return any({x, y} == {a, b} for x, y in paires)
+def en_guerre(monde, a, b, declarees=(), par_id=None) -> bool:
+    """Vrai si une guerre, déclarée ou déposée (`declarees` : couples en attente), oppose une maison de
+    la chaîne de `a` à une maison de la chaîne de `b` : les vassaux suivent leur suzerain, et la guerre
+    d'un vassal n'engage pas son suzerain. `par_id` (id → fiche) se donne quand on appelle en boucle."""
+    paires = [(g.agresseur, g.defenseur) for g in monde.guerres]
+    if not paires and not declarees:
+        return False
+    par_id = index_des_maisons(monde) if par_id is None else par_id
+    # Une déclaration déposée vise un maître : la guerre s'ouvrira contre son pays.
+    paires += [(agresseur, tete_du_pays(par_id, cible)) for agresseur, cible in declarees]
+    return en_conflit(paires, set(chaine(monde, par_id, a)), set(chaine(monde, par_id, b)))
 
 
 def hommes_sous_les_armes(monde, cell_id, rang, en_attente=()) -> int:
@@ -278,19 +288,40 @@ def _armee(monde, maison, identifiant):
 # maison par son identifiant, et chaque nombre porte son unité. Un refus de forme (champ, type)
 # garde ce qu'il a reçu : seul un client mal écrit le voit.
 
+def lire_declaration(monde, maison, cible, declarees=(), par_id=None) -> tuple:
+    """`(refus, raison)` d'une déclaration : le texte du refus et None, ou None et la `Raison` de la
+    guerre, qui s'ouvrirait contre le pays de `cible`. `declarees` : couples déjà déposés."""
+    if _maison(monde, maison) is None:
+        return f"maison inconnue ou mal formée : {maison!r}", None
+    if _maison(monde, cible) is None:
+        return f"cible inconnue : {cible!r}", None
+    par_id = index_des_maisons(monde) if par_id is None else par_id
+    if tete_du_pays(par_id, maison) != maison:
+        return "un seigneur ne déclare pas la guerre sans son suzerain", None
+    adversaire = tete_du_pays(par_id, cible)
+    if adversaire == maison:
+        return "on ne se déclare pas la guerre à soi-même", None
+    if en_guerre(monde, maison, adversaire, declarees, par_id):
+        return "vous êtes déjà en guerre avec cette maison", None
+    paix = verifier_paix_interieure(monde, maison, adversaire, par_id)
+    if paix is not None:
+        return paix, None
+    treve = treve_entre(monde, maison, adversaire, par_id)
+    if treve is not None:
+        annee = _constantes.date_de_tick(treve.fin)["annee"]
+        return f"une trêve vous lie à cette maison jusqu'en {annee}", None
+    tient, raison = lire_le_dossier(monde, maison, adversaire, par_id)
+    if not tient:
+        return "cette maison ne tient aucun lieu : rien à prendre", None
+    if raison is None:
+        return ("vous n'avez aucune raison de guerre contre cette maison : ni revendication, ni place perdue, "
+                "ni terre disputée"), None
+    return None, raison
+
+
 def verifier_declaration(monde, maison, cible, declarees=()) -> str | None:
     """La raison du refus d'une déclaration, ou None. `declarees` : couples déjà déposés."""
-    if _maison(monde, maison) is None:
-        return f"maison inconnue ou mal formée : {maison!r}"
-    if _maison(monde, cible) is None:
-        return f"cible inconnue : {cible!r}"
-    if cible == maison:
-        return "on ne se déclare pas la guerre à soi-même"
-    if en_guerre(monde, maison, cible, declarees):
-        return "vous êtes déjà en guerre avec cette maison"
-    if not any(lieu.maitre == cible for cid in sorted(monde.cells) for lieu in monde.cells[cid].lieux):
-        return "cette maison ne tient aucun lieu : rien à prendre"
-    return None
+    return lire_declaration(monde, maison, cible, declarees)[0]
 
 
 def lire_lieux_de_levee(brute):
@@ -395,9 +426,17 @@ def verifier_renvoi(monde, maison, identifiant) -> str | None:
 
 # --- Les gestes appliqués -----------------------------------------------------------
 
-def declarer(monde, maison, cible) -> Guerre:
-    guerre = Guerre(max((g.identifiant for g in monde.guerres), default=-1) + 1, maison, cible,
-                    monde.ticks_ecoules)
+def declarer(monde, maison, cible) -> Guerre | None:
+    """Ouvre la guerre contre le pays de `cible`, avec la raison lue à l'application.
+
+    Le dépôt a vérifié la déclaration, mais elle s'applique au tick suivant, après les gestes déposés
+    avant elle : si elle ne tient plus (la même guerre vient de s'ouvrir), rien ne s'ouvre, et None."""
+    par_id = index_des_maisons(monde)
+    refus, raison = lire_declaration(monde, maison, cible, par_id=par_id)
+    if refus is not None:
+        return None
+    guerre = Guerre(max((g.identifiant for g in monde.guerres), default=-1) + 1, maison,
+                    tete_du_pays(par_id, cible), monde.ticks_ecoules, raison)
     monde.guerres = [*monde.guerres, guerre]
     return guerre
 
@@ -675,7 +714,8 @@ def retenir_les_secours(monde, charges) -> dict:
 
 
 def document_de_la_guerre(monde) -> dict:
-    """Les guerres, les armées et les prises du monde, pour le service et la photographie, sans arrondi.
+    """Les guerres, les trêves qui courent, les armées et les prises du monde, pour le service et la
+    photographie, sans arrondi.
 
     Chaque armée porte son lieu (`cell_id`, `rang`), ses effectifs par lieu d'origine
     `[[cell_id, rang, hommes]]`, son effectif total, ses vivres, sa route en cellules, sa
@@ -685,6 +725,7 @@ def document_de_la_guerre(monde) -> dict:
         "tick": monde.ticks_ecoules,
         "date": _constantes.date_de_tick(monde.ticks_ecoules),
         "guerres": [g.en_document() for g in getattr(monde, "guerres", ())],
+        "treves": [t.en_document() for t in getattr(monde, "treves", ()) if t.fin > monde.ticks_ecoules],
         "armees": [a.en_document() for a in sorted(getattr(monde, "armees", ()), key=lambda a: a.identifiant)],
         "prises": [dict(p, rangs=list(p["rangs"])) for p in getattr(monde, "prises", ())],
         "morts_des_armees": getattr(monde, "morts_des_armees", 0),
@@ -752,6 +793,7 @@ def devis_des_ordres(monde, maison, cell_id=None, regles=None) -> dict:
     Chaque refus est celui que le dépôt rendrait au même instant, par les mêmes fonctions et les mêmes
     intentions déjà déposées ; le dépôt garde ses propres vérifications. `cell_id` : la terre visée par la
     déclaration (son bourg) et par la marche de chaque armée, ou None. Rien n'est écrit au monde.
+    La déclaration visée porte le pays qu'elle attaquerait (`defenseur`) et, quand elle passe, sa raison.
     """
     from sim import batiments as _batiments, intentions as _intentions
     regles = charger_regles() if regles is None else regles
@@ -776,9 +818,12 @@ def devis_des_ordres(monde, maison, cell_id=None, regles=None) -> dict:
     cible = None
     if cell_id is not None:
         maitre = getattr(_bourg(monde.cells[cell_id]), "maitre", None)
-        refus = ("personne ne tient le bourg de cette terre" if maitre is None
-                 else verifier_declaration(monde, maison, maitre, declarees))
-        cible = {"cell_id": cell_id, "maitre": maitre, "declaration": {"refus": refus}}
+        par_id = index_des_maisons(monde)
+        refus, raison = (("personne ne tient le bourg de cette terre", None) if maitre is None
+                         else lire_declaration(monde, maison, maitre, declarees, par_id))
+        cible = {"cell_id": cell_id, "maitre": maitre, "declaration": {"refus": refus},
+                 "defenseur": None if maitre is None else tete_du_pays(par_id, maitre),
+                 "raison": None if raison is None else raison.en_document()}
     armees = []
     for armee in sorted((a for a in monde.armees if a.maison == maison), key=lambda a: a.identifiant):
         deja = _intentions.ordre_deja_donne(monde, armee.identifiant)

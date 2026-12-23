@@ -969,13 +969,14 @@ def _verifier_grenier_serialise(document, monde):
 
 
 def test_grenier_serialisation():
-    """À vide, aucune clé nouvelle ; après perte, paniers pleins et cumul exact."""
+    """À vide, aucune clé de grenier ; après perte, paniers pleins et cumul exact."""
     import random
     import sim.constants as constantes
     monde = World.charger(0)
     assert all(p == {} for p in monde.greniers.values()) and monde.pertes_kg == 0.0
     _verifier_grenier_serialise(monde.to_dict(), monde)
-    assert set(monde.to_dict()) == {"cells", "plans", "ticks_ecoules", "maisons", "personnages", "chefs"}
+    assert set(monde.to_dict()) == {"cells", "plans", "ticks_ecoules", "maisons", "personnages", "chefs",
+                                    "guerres", "treves"}
     nourriture = constantes.MARCHANDISE_NOURRITURE
     choisis = [m for m in monde.maisons if m.cell_id in monde.cells][:2]
     assert len(choisis) == 2
