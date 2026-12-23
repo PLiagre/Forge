@@ -12,8 +12,9 @@ from __future__ import annotations
 import math
 import random
 
+import details
 import geometrie as g
-from details import boule, etoffe, panier, rouleau
+from details import boule, etoffe, panier
 from geometrie import v3
 
 
@@ -253,22 +254,48 @@ def fagot(F, n, graine):
         g.tube(F, [(0, 0, z), (0, 0, z + 0.024)], [0.163, 0.163], 11 if n == 0 else 7, "toile", graine=graine, bouts=(False, False))
 
 
-def _rouleau_debout(F, n, couleur, demi, r, graine):
-    """`rouleau` n'a de sens que couché : on le fait le long de x, puis on le dresse."""
-    S = g.Forme()
-    rouleau(S, n, couleur, (-demi, 0, 0), (demi, 0, 0), r, graine)
-    F.ajouter(S.tourner(-math.pi / 2, "y"))
+def _roule(F, n, couleur, demi, r, graine, liens):
+    """Une étoffe ou un cuir roulé, debout : son bord libre dépasse, ses liens le serrent, ses bouts montrent ses tours."""
+    k, tirage = (18, 9, 5)[n], random.Random(graine)
+    a, b = tirage.uniform(0, 6), tirage.uniform(0, 6)
+    z = [-demi, demi] if n == 2 else sorted({-demi, demi, 0.0} | ({q + e for q in liens for e in (-0.05, 0.0, 0.05)} if n == 0 else set()))
+    ombres = [0.66 + 0.20 * math.sin(5 * 2 * math.pi * i / k + b) + tirage.uniform(-0.10, 0.12) for i in range(k)]
+
+    def rayon(i, q, part=1.0):
+        t = 2 * math.pi * i / k
+        serre = max([0.0] + [1 - abs(q - lien) / 0.05 for lien in liens]) if n == 0 else 0.0
+        return part * r * (0.95 + 0.10 * i / k) * (1 + 0.055 * math.sin(2 * t + a + 2 * q) + 0.030 * math.sin(5 * t + b - 5 * q)) * (1 - 0.10 * serre)
+
+    def point(i, q, part=1.0):
+        t = 2 * math.pi * i / k
+        return v3(rayon(i, q, part) * math.cos(t), rayon(i, q, part) * math.sin(t), q)
+
+    tours = [[F.sommet(point(i, q)) for i in range(k + 1)] for q in z]
+    for bas, haut, q0, q1 in zip(tours, tours[1:], z, z[1:]):
+        v0, v1 = (q0 + demi) / (2 * demi), (q1 + demi) / (2 * demi)
+        for i in range(k):
+            F.face((bas[i + 1], bas[i], haut[i], haut[i + 1]), "couleurs", (details.case(couleur, (i + 1) / k, v0), details.case(couleur, i / k, v0), details.case(couleur, i / k, v1), details.case(couleur, (i + 1) / k, v1)), ombres[i], 0.0, True)
+        F.plaque([point(0, q0), point(k, q0), point(k, q1), point(0, q1)], "couleurs", [details.case(couleur, 0, v0), details.case(couleur, 0.04, v0), details.case(couleur, 0.04, v1), details.case(couleur, 0, v1)], 0.35, 0.0)
+    parts = (1.0, 0.8, 0.6, 0.4, 0.2) if n == 0 else (1.0,)
+    for q, sens in ((z[0], 1), (z[-1], -1)):
+        for m, part in enumerate(parts):
+            dedans = parts[m + 1] if m + 1 < len(parts) else 0.0
+            for i in range(k):
+                coins = [point(i, q, part), point(i + 1, q, part)] + ([point(i + 1, q, dedans), point(i, q, dedans)] if dedans else [v3(0, 0, q)])
+                F.plaque(coins[::sens], "couleurs", [details.case(couleur, 0.5 + c[0] / (2.4 * r), 0.5 + c[1] / (2.4 * r)) for c in coins][::sens], 0.18 if m % 2 else 0.85, 0.0)
+    for q in liens if n < 2 else ():  # un lien épouse ce qu'il serre
+        bas, haut = [[F.sommet(point(i % k, q, 1.12) + v3(0, 0, e)) for i in range(k + 1)] for e in (-0.014, 0.014)]
+        for i in range(k):
+            F.face((bas[i + 1], bas[i], haut[i], haut[i + 1]), "toile", ((0.05 * i + 0.05, 0), (0.05 * i, 0), (0.05 * i, 0.028), (0.05 * i + 0.05, 0.028)), 0.8, 0.0, True)
 
 
 def drap_porte(F, n, graine, couleur="guede"):
-    _rouleau_debout(F, n, couleur, 0.56, 0.105, graine)
+    _roule(F, n, couleur, 0.52, 0.112, graine, (-0.28, 0.25))
 
 
 def cuirs_portes(F, n, graine):
     """Des cuirs roulés, tenus d'une corde."""
-    _rouleau_debout(F, n, "cuir", 0.42, 0.12, graine)
-    if n == 0:
-        g.tube(F, [(0, 0, -0.012), (0, 0, 0.012)], [0.125, 0.125], 12, "toile", graine=graine, bouts=(False, False))
+    _roule(F, n, "cuir", 0.42, 0.12, graine, (0.02,))
 
 
 def inscrire(inscrire_une):

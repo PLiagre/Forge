@@ -339,8 +339,8 @@ MonoBehaviour:
     - {fileID: 3228632502562529227, guid: b39bef856e053c14f9478262ff962d9a, type: 3}
     - {fileID: -4035823066717266170, guid: b39bef856e053c14f9478262ff962d9a, type: 3}
     - {fileID: 678799621163765654, guid: b39bef856e053c14f9478262ff962d9a, type: 3}
-    bas: {x: -0.125, y: -0.42, z: -0.125}
-    haut: {x: 0.125, y: 0.42, z: 0.125}
+    bas: {x: -0.118, y: -0.42, z: -0.131}
+    haut: {x: 0.124, y: 0.42, z: 0.123}
   - nom: dalle_0
     travees: 1
     maillages:
@@ -363,24 +363,24 @@ MonoBehaviour:
     - {fileID: 8937811217936288416, guid: b39bef856e053c14f9478262ff962d9a, type: 3}
     - {fileID: 5215965194437118517, guid: b39bef856e053c14f9478262ff962d9a, type: 3}
     - {fileID: -8271128376976524961, guid: b39bef856e053c14f9478262ff962d9a, type: 3}
-    bas: {x: -0.105, y: -0.56, z: -0.105}
-    haut: {x: 0.105, y: 0.56, z: 0.105}
+    bas: {x: -0.117, y: -0.52, z: -0.123}
+    haut: {x: 0.125, y: 0.52, z: 0.113}
   - nom: drap_porte_1
     travees: 0
     maillages:
     - {fileID: -2723732516456148573, guid: b39bef856e053c14f9478262ff962d9a, type: 3}
     - {fileID: 3533768162239999350, guid: b39bef856e053c14f9478262ff962d9a, type: 3}
     - {fileID: -8374449804478692442, guid: b39bef856e053c14f9478262ff962d9a, type: 3}
-    bas: {x: -0.105, y: -0.56, z: -0.105}
-    haut: {x: 0.105, y: 0.56, z: 0.105}
+    bas: {x: -0.119, y: -0.52, z: -0.12}
+    haut: {x: 0.126, y: 0.52, z: 0.113}
   - nom: drap_porte_2
     travees: 0
     maillages:
     - {fileID: -8027066486938097570, guid: b39bef856e053c14f9478262ff962d9a, type: 3}
     - {fileID: 3110064281556296443, guid: b39bef856e053c14f9478262ff962d9a, type: 3}
     - {fileID: -8930360197565354059, guid: b39bef856e053c14f9478262ff962d9a, type: 3}
-    bas: {x: -0.105, y: -0.56, z: -0.105}
-    haut: {x: 0.105, y: 0.56, z: 0.105}
+    bas: {x: -0.121, y: -0.52, z: -0.116}
+    haut: {x: 0.124, y: 0.52, z: 0.116}
   - nom: drapeau
     travees: 0
     maillages:

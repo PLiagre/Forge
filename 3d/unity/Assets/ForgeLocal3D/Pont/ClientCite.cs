@@ -12,7 +12,7 @@ namespace Forge.Pont
         public long CellId, Habitants, Foyers, Tick; public string Nom, Maitre, Joueur; public DateDuMonde Date; // `Joueur` : la maison que tient le joueur ; nul s'il n'a pas encore choisi
         public List<string> Niveaux = new List<string>(); public Dictionary<string, string> Usages = new Dictionary<string, string>(); // le nom d'une maison de chaque niveau, et de ce qu'on y fait
         public int Forteresse, Enceinte;                                        // l'étape debout de chacune ; 0, il n'y en a pas
-        public List<MaisonDeLot> Maisons = new List<MaisonDeLot>();             // les maisons neuves ou améliorées depuis 1400
+        public List<MaisonDeLot> Maisons = new List<MaisonDeLot>();             // celles que le site ne dessine pas telles qu'elles sont : neuves, améliorées, ou tenues par un atelier
         public List<ChantierLu> Chantiers = new List<ChantierLu>();
         public List<(string ouvrage, int lot)> Promis = new List<(string, int)>(); // déposés, ils s'ouvrent au jour suivant
         public double GrenierKg, PromisKg, BoisSurPiedKg, CoupeM2, PierreEnPlaceKg;

@@ -147,6 +147,391 @@
  "maisons": [
   {
    "etages": 1,
+   "foyers": 3,
+   "lot": 12,
+   "niveau": 2,
+   "usage": "four"
+  },
+  {
+   "etages": 1,
+   "foyers": 4,
+   "lot": 31,
+   "niveau": 2,
+   "usage": "four"
+  },
+  {
+   "etages": 2,
+   "foyers": 6,
+   "lot": 46,
+   "niveau": 3,
+   "usage": "forge"
+  },
+  {
+   "etages": 2,
+   "foyers": 6,
+   "lot": 58,
+   "niveau": 3,
+   "usage": "four"
+  },
+  {
+   "etages": 1,
+   "foyers": 4,
+   "lot": 63,
+   "niveau": 3,
+   "usage": "scierie"
+  },
+  {
+   "etages": 1,
+   "foyers": 4,
+   "lot": 83,
+   "niveau": 1,
+   "usage": "four"
+  },
+  {
+   "etages": 2,
+   "foyers": 6,
+   "lot": 94,
+   "niveau": 2,
+   "usage": "forge"
+  },
+  {
+   "etages": 1,
+   "foyers": 5,
+   "lot": 97,
+   "niveau": 2,
+   "usage": "tannerie"
+  },
+  {
+   "etages": 0,
+   "foyers": 2,
+   "lot": 114,
+   "niveau": 1,
+   "usage": "forge"
+  },
+  {
+   "etages": 1,
+   "foyers": 5,
+   "lot": 115,
+   "niveau": 2,
+   "usage": "four"
+  },
+  {
+   "etages": 2,
+   "foyers": 5,
+   "lot": 125,
+   "niveau": 2,
+   "usage": "tannerie"
+  },
+  {
+   "etages": 1,
+   "foyers": 4,
+   "lot": 141,
+   "niveau": 2,
+   "usage": "four"
+  },
+  {
+   "etages": 2,
+   "foyers": 4,
+   "lot": 153,
+   "niveau": 2,
+   "usage": "tissage"
+  },
+  {
+   "etages": 2,
+   "foyers": 5,
+   "lot": 164,
+   "niveau": 2,
+   "usage": "tissage"
+  },
+  {
+   "etages": 1,
+   "foyers": 6,
+   "lot": 166,
+   "niveau": 1,
+   "usage": "forge"
+  },
+  {
+   "etages": 1,
+   "foyers": 3,
+   "lot": 172,
+   "niveau": 1,
+   "usage": "tannerie"
+  },
+  {
+   "etages": 1,
+   "foyers": 4,
+   "lot": 173,
+   "niveau": 1,
+   "usage": "tannerie"
+  },
+  {
+   "etages": 1,
+   "foyers": 3,
+   "lot": 176,
+   "niveau": 1,
+   "usage": "tissage"
+  },
+  {
+   "etages": 1,
+   "foyers": 3,
+   "lot": 192,
+   "niveau": 1,
+   "usage": "tissage"
+  },
+  {
+   "etages": 1,
+   "foyers": 4,
+   "lot": 194,
+   "niveau": 1,
+   "usage": "four"
+  },
+  {
+   "etages": 1,
+   "foyers": 4,
+   "lot": 200,
+   "niveau": 1,
+   "usage": "tissage"
+  },
+  {
+   "etages": 1,
+   "foyers": 3,
+   "lot": 207,
+   "niveau": 2,
+   "usage": "forge"
+  },
+  {
+   "etages": 2,
+   "foyers": 4,
+   "lot": 209,
+   "niveau": 2,
+   "usage": "tissage"
+  },
+  {
+   "etages": 1,
+   "foyers": 4,
+   "lot": 214,
+   "niveau": 1,
+   "usage": "tissage"
+  },
+  {
+   "etages": 1,
+   "foyers": 4,
+   "lot": 221,
+   "niveau": 2,
+   "usage": "tissage"
+  },
+  {
+   "etages": 1,
+   "foyers": 3,
+   "lot": 231,
+   "niveau": 1,
+   "usage": "four"
+  },
+  {
+   "etages": 1,
+   "foyers": 3,
+   "lot": 250,
+   "niveau": 1,
+   "usage": "forge"
+  },
+  {
+   "etages": 1,
+   "foyers": 3,
+   "lot": 257,
+   "niveau": 2,
+   "usage": "forge"
+  },
+  {
+   "etages": 1,
+   "foyers": 3,
+   "lot": 263,
+   "niveau": 1,
+   "usage": "forge"
+  },
+  {
+   "etages": 1,
+   "foyers": 3,
+   "lot": 266,
+   "niveau": 2,
+   "usage": "tissage"
+  },
+  {
+   "etages": 1,
+   "foyers": 4,
+   "lot": 272,
+   "niveau": 1,
+   "usage": "tissage"
+  },
+  {
+   "etages": 1,
+   "foyers": 4,
+   "lot": 288,
+   "niveau": 1,
+   "usage": "four"
+  },
+  {
+   "etages": 1,
+   "foyers": 4,
+   "lot": 295,
+   "niveau": 1,
+   "usage": "tannerie"
+  },
+  {
+   "etages": 1,
+   "foyers": 4,
+   "lot": 300,
+   "niveau": 2,
+   "usage": "tannerie"
+  },
+  {
+   "etages": 1,
+   "foyers": 4,
+   "lot": 303,
+   "niveau": 1,
+   "usage": "tissage"
+  },
+  {
+   "etages": 2,
+   "foyers": 5,
+   "lot": 311,
+   "niveau": 3,
+   "usage": "forge"
+  },
+  {
+   "etages": 1,
+   "foyers": 4,
+   "lot": 328,
+   "niveau": 2,
+   "usage": "forge"
+  },
+  {
+   "etages": 1,
+   "foyers": 3,
+   "lot": 337,
+   "niveau": 1,
+   "usage": "tissage"
+  },
+  {
+   "etages": 1,
+   "foyers": 4,
+   "lot": 353,
+   "niveau": 1,
+   "usage": "four"
+  },
+  {
+   "etages": 1,
+   "foyers": 4,
+   "lot": 364,
+   "niveau": 2,
+   "usage": "forge"
+  },
+  {
+   "etages": 1,
+   "foyers": 3,
+   "lot": 372,
+   "niveau": 1,
+   "usage": "tissage"
+  },
+  {
+   "etages": 1,
+   "foyers": 3,
+   "lot": 382,
+   "niveau": 1,
+   "usage": "tannerie"
+  },
+  {
+   "etages": 1,
+   "foyers": 3,
+   "lot": 393,
+   "niveau": 1,
+   "usage": "tannerie"
+  },
+  {
+   "etages": 1,
+   "foyers": 3,
+   "lot": 395,
+   "niveau": 1,
+   "usage": "tissage"
+  },
+  {
+   "etages": 2,
+   "foyers": 5,
+   "lot": 399,
+   "niveau": 3,
+   "usage": "four"
+  },
+  {
+   "etages": 2,
+   "foyers": 6,
+   "lot": 428,
+   "niveau": 2,
+   "usage": "tannerie"
+  },
+  {
+   "etages": 2,
+   "foyers": 5,
+   "lot": 465,
+   "niveau": 2,
+   "usage": "four"
+  },
+  {
+   "etages": 1,
+   "foyers": 3,
+   "lot": 468,
+   "niveau": 1,
+   "usage": "tissage"
+  },
+  {
+   "etages": 1,
+   "foyers": 3,
+   "lot": 480,
+   "niveau": 2,
+   "usage": "tissage"
+  },
+  {
+   "etages": 2,
+   "foyers": 5,
+   "lot": 485,
+   "niveau": 2,
+   "usage": "tannerie"
+  },
+  {
+   "etages": 1,
+   "foyers": 4,
+   "lot": 508,
+   "niveau": 1,
+   "usage": "four"
+  },
+  {
+   "etages": 1,
+   "foyers": 4,
+   "lot": 520,
+   "niveau": 2,
+   "usage": "tissage"
+  },
+  {
+   "etages": 1,
+   "foyers": 4,
+   "lot": 521,
+   "niveau": 2,
+   "usage": "scierie"
+  },
+  {
+   "etages": 0,
+   "foyers": 2,
+   "lot": 524,
+   "niveau": 1,
+   "usage": "tissage"
+  },
+  {
+   "etages": 1,
+   "foyers": 3,
+   "lot": 538,
+   "niveau": 1,
+   "usage": "tissage"
+  },
+  {
+   "etages": 1,
    "foyers": 6,
    "lot": 546,
    "niveau": 1,

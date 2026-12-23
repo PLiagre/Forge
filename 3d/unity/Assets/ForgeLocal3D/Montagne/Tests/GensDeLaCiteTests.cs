@@ -43,7 +43,7 @@ namespace Forge.Montagne.Tests
             var montre = System.Diagnostics.Stopwatch.StartNew(); lieux = new LieuxDeLaCite(s, kit, poses, rangement.Details, rangement.Postes, new ChantierVu[0], sol); double places = montre.Elapsed.TotalMilliseconds; chemins = new Itineraires(lieux); double champs = montre.Elapsed.TotalMilliseconds;
             vitesses = PeupleDeLaCite.CORPS.Select(id => (IReadOnlyDictionary<string, float>)AssetDatabase.LoadAssetAtPath<CorpsDeMontagne>(RACINE + "Corps/" + id + ".corps").liste.ToDictionary(g => g.nom, g => g.vitesse)).ToList();
             double avant = montre.Elapsed.TotalMilliseconds; peuple = new PeupleDeLaCite(chemins, metiers, vitesses); double premiere = montre.Elapsed.TotalMilliseconds; new PeupleDeLaCite(chemins, metiers, vitesses);
-            Debug.Log("CALCULS : " + chemins.Nombre + " chemins, " + lieux.Etablis.Count + " établis ; lieux " + places.ToString("0") + " ms, champs " + (champs - places).ToString("0") + " ms, première journée " + (premiere - avant).ToString("0") + " ms, la suivante " + (montre.Elapsed.TotalMilliseconds - premiere).ToString("0") + " ms");
+            Debug.Log("CALCULS : " + chemins.Nombre + " chemins, " + lieux.Etablis.Count + " établis (" + string.Join(", ", metiers.Ateliers.Where(a => a.Commun == null).GroupBy(a => a.Usage).Select(g => g.Key + " " + g.Count(a => lieux.Etablis.ContainsKey(a.Lot)) + " sur " + g.Count())) + ") ; lieux " + places.ToString("0") + " ms, champs " + (champs - places).ToString("0") + " ms, première journée " + (premiere - avant).ToString("0") + " ms, la suivante " + (montre.Elapsed.TotalMilliseconds - premiere).ToString("0") + " ms");
         }
         [OneTimeTearDown] public void Rendre() { kit?.Dispose(); kit = null; }
 
@@ -68,6 +68,16 @@ namespace Forge.Montagne.Tests
             // Quand on y bâtit, la cour s'ouvre d'un mur à l'autre : un donjon posé sur l'allée ne coupe pas ceux qui travaillent derrière lui.
             ici = new LieuxDeLaCite(s, kit, batis, new List<Detail>(), new List<Poste>(), new[] { new ChantierVu { ouvrage = ClientCite.FORTERESSE, etape = "murs", lot = -1 } }, sol); var coins = s.Cour.Select(p => (float2)p).ToArray(); float2 milieu = coins.Aggregate((a, b) => a + b) / coins.Length; Assert.Greater(coins.Length, 6);
             foreach (var p in coins) { float2 q = p + math.normalize(milieu - p) * 11; Assert.IsTrue(ici.Voies.Approcher(q, 5, out _), "étape " + etape + " : la cour est coupée, on n'arrive pas à " + q); }
+        }
+
+        // Le regard s'arrête au mur du rez-de-chaussée, et à l'étage qui s'avance : la souris atteint celui qui passe dessous.
+        [Test]
+        public void On_voit_qui_passe_sous_un_etage_en_encorbellement()
+        {
+            var m = poses.Where(p => p.lot >= 0 && p.maison.pleins != null).Select(p => p.maison).First(); float avance = -m.emprise.y, x = m.emprise.z / 2; Assert.Greater(avance, 0.3f); float Vers(float3 oeil, float3 but) => CiteDeMontagne.Arret(m, oeil, math.normalize(but - oeil));
+            var oeil = new float3(x, 6, -9); var dessous = new float3(x, 1.2f, -avance / 2); Assert.Greater(Vers(oeil, dessous), math.distance(oeil, dessous), "l'étage cache celui qui passe dessous");
+            var mur = new float3(x, 1.2f, 0); Assert.AreEqual(math.distance(oeil, mur), Vers(oeil, mur), 0.01f, "le regard traverse le mur"); var etage = new float3(x, KitDeMontagne.RDC + 1, -avance); Assert.AreEqual(math.distance(oeil, etage), Vers(oeil, etage), 0.01f, "le regard traverse l'étage");
+            var derriere = new float3(x, 1.2f, m.emprise.w + 2); Assert.Less(Vers(oeil, derriere), math.distance(oeil, derriere), "on voit à travers la maison"); Assert.AreEqual(float.MaxValue, Vers(oeil, new float3(-20, 1.2f, 4)), "le regard passe à côté");
         }
 
         // Pendant que la porte du château monte, on passe dessous : sans quoi personne n'irait bâtir l'enceinte derrière elle.

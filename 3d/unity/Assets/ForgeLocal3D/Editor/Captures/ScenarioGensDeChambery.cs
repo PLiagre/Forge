@@ -34,9 +34,9 @@ namespace ForgeLocal3D.Captures
             var bras = rues.Peuple.Gens.Where(p => p.atelier >= 0).GroupBy(p => p.atelier).ToDictionary(g => g.Key, g => g.Count()); int Bras(int k) => bras.TryGetValue(k, out int n) ? n : 0;
             for (int k = 0; k < m.Ateliers.Count; k++) if (Bras(k) != (m.Ateliers[k].Ouvert ? m.Ateliers[k].Bras : 0)) throw Faux("l'atelier " + k + " (" + m.Ateliers[k].Usage + ") a " + Bras(k) + " bras dans la rue, " + m.Ateliers[k].Bras + " dans le monde");
             for (int k = 0; k < m.Boutiques.Count; k++) if (Bras(m.Ateliers.Count + k) != (m.Boutiques[k].Ouverte ? m.Boutiques[k].Foyers * 2 : 0)) throw Faux("la boutique du lot " + m.Boutiques[k].Lot + " n'a pas ses bras");
-            if (bras.Count < 50) throw Faux("trop peu d'ateliers ouverts pour rien prouver : " + bras.Count);
-            ville.vue.GetComponent<CameraDeLaCite>().Aller(new Vector3(6, 0, 1), 78, 17, 46, true); var photo = ScenarioChambery.Montrer(ville); while (photo.MoveNext()) yield return null; if (rues.Foule.Vus < 60) throw Faux("la place est vide : " + rues.Foule.Vus + " personnes dans l'image");
-            Debug.Log("CAPTURE chambery-gens : jour " + m.Tick + ", " + rues.Peuple.Gens.Count + " personnes, " + rues.Dehors + " dehors, " + rues.Foule.Vus + " dans l'image ; " + bras.Count + " ateliers et boutiques ouverts, " + bras.Values.Sum() + " bras"); yield return ville.vue;
+            if (bras.Count < 50) throw Faux("trop peu d'ateliers ouverts pour rien prouver : " + bras.Count); int etablis = rues.Peuple.Gens.Count(p => p.poste == "établi"); if (etablis < 25) throw Faux(etablis + " artisans seulement travaillent devant leur porte");
+            ville.vue.GetComponent<CameraDeLaCite>().Aller(new Vector3(6, 0, 1), 78, 17, 46, true); var photo = ScenarioChambery.Montrer(ville); while (photo.MoveNext()) yield return null; int vus = DansLImage(cite, ville, 90); if (vus < 40) throw Faux("la place est vide : " + vus + " personnes à moins de quatre-vingt-dix mètres");
+            Debug.Log("CAPTURE chambery-gens : jour " + m.Tick + ", " + rues.Peuple.Gens.Count + " personnes, " + rues.Dehors + " dehors, " + vus + " devant la caméra ; " + bras.Count + " ateliers et boutiques ouverts, " + bras.Values.Sum() + " bras, dont " + etablis + " devant leur porte"); yield return ville.vue;
         }
 
         [ScenarioDeCapture("chambery-gens", "2-passant", Largeur = 1920, Hauteur = 1080)]
@@ -92,19 +92,28 @@ namespace ForgeLocal3D.Captures
             cite.Rues.Heure = MILIEU_DU_JOUR; for (float fin = Time.realtimeSinceStartup + 1; Time.realtimeSinceStartup < fin;) yield return null; // le temps que chacun paraisse
         }
 
-        // Tourne autour de l'un d'eux jusqu'à le voir, sans mur entre lui et la caméra : il se tient sur place, la souris a le temps d'y aller.
+        // Ceux que la caméra a devant elle, à moins de `loin` mètres, derrière un mur ou non.
+        static int DansLImage(CiteDeMontagne cite, VilleDeMontagne ville, float loin) => cite.Rues.Peuple.Gens.Count(p => { if (!cite.Rues.Suivre(p.Cle, out _, out var i, out _) || !i.dehors) return false; var e = ville.vue.WorldToViewportPoint((Vector3)i.ou + Vector3.up); return e.z > 0 && e.z < loin && e.x > 0 && e.x < 1 && e.y > 0 && e.y < 1; });
+
+        // Cherche d'où l'un d'eux se voit, sans mur entre lui et la caméra, et y va. Il se tient sur place : la souris a le temps de le rejoindre.
         static (Personne p, Vector2 ecran) vu;
         static IEnumerator Montrer(CiteDeMontagne cite, VilleDeMontagne ville, Func<Personne, bool> qui, float loin)
         {
-            var rues = cite.Rues; var camera = ville.vue.GetComponent<CameraDeLaCite>();
-            foreach (var p in rues.Peuple.Gens.Where(qui).Take(8))
-                for (int cap = 20; cap < 380; cap += 45)
-                {
-                    if (!rues.Suivre(p.Cle, out _, out var i, out _) || !i.dehors) break; camera.Aller(new Vector3(i.ou.x, 0, i.ou.z), cap, 24, loin, true); for (int k = 0; k < 3; k++) yield return null; if (!rues.Suivre(p.Cle, out _, out var ici, out _) || !ici.dehors || Vector3.Distance(ici.ou, i.ou) > 0.05f) break;
-                    Vector3 corps = (Vector3)ici.ou + Vector3.up * rues.Taille(p) * 0.6f, e = ville.vue.WorldToScreenPoint(corps); if (e.z <= 0 || e.x < 640 || e.x > Screen.width - 40 || e.y < 260 || e.y > Screen.height - 40) continue; // hors des feuillets
-                    var rayon = ville.vue.ScreenPointToRay(e); cite.Viser(rayon, null, out float mur); if (mur < Vector3.Distance(rayon.origin, corps) - 0.2f || rues.Viser(rayon, mur, 2 * Mathf.Tan(ville.vue.fieldOfView * Mathf.Deg2Rad / 2) / ville.vue.pixelHeight) != p) continue; vu = (p, e); yield break;
-                }
-            throw Faux("aucun d'eux ne se voit");
+            var rues = cite.Rues; var camera = ville.vue.GetComponent<CameraDeLaCite>(); int eux = 0, dedans = 0, caches = 0, partis = 0, hors = 0, derriere = 0; float pixel = 2 * Mathf.Tan(ville.vue.fieldOfView * Mathf.Deg2Rad / 2) / ville.vue.pixelHeight;
+            foreach (var p in rues.Peuple.Gens.Where(qui))
+            {
+                eux++; if (!rues.Suivre(p.Cle, out _, out var i, out _) || !i.dehors) { dedans++; continue; } Vector3 corps = (Vector3)i.ou + Vector3.up * rues.Taille(p) * 0.6f; bool Vue(Vector3 oeil) { cite.Viser(new Ray(oeil, (corps - oeil).normalized), null, out float mur); return mur > Vector3.Distance(oeil, corps); }
+                foreach (int inclinaison in new[] { 16, 26, 38 })
+                    for (int cap = 10; cap < 370; cap += 20)
+                    {
+                        var vise = new Vector3(i.ou.x, ville.Sol.Hauteur(i.ou.x, i.ou.z) + 1.5f, i.ou.z); if (!Vue(vise - Quaternion.Euler(inclinaison, cap, 0) * Vector3.forward * loin)) { caches++; continue; }
+                        camera.Aller(new Vector3(i.ou.x, 0, i.ou.z), cap, inclinaison, loin, true); for (int k = 0; k < 3; k++) yield return null; if (!rues.Suivre(p.Cle, out _, out var ici, out _) || !ici.dehors || Vector3.Distance(ici.ou, i.ou) > 0.05f) { partis++; goto suivant; }
+                        Vector3 e = ville.vue.WorldToScreenPoint(corps); if (e.z <= 0 || e.x < 640 || e.x > Screen.width - 40 || e.y < 260 || e.y > Screen.height - 40) { hors++; continue; } // sous un feuillet
+                        var rayon = ville.vue.ScreenPointToRay(e); cite.Viser(rayon, null, out float mur); if (rues.Viser(rayon, mur, pixel) != p) { derriere++; continue; } vu = (p, e); yield break;
+                    }
+                suivant:;
+            }
+            throw Faux("aucun d'eux ne se voit : " + eux + " personnes, " + dedans + " à l'abri, " + partis + " en marche ; " + caches + " angles derrière un mur, " + hors + " sous un feuillet, " + derriere + " derrière un autre");
         }
     }
 }

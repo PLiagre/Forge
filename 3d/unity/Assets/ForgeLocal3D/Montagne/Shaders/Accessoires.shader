@@ -78,6 +78,7 @@ Shader "Forge/Montagne/Accessoires"
                 half4 image = SAMPLE_TEXTURE2D_ARRAY(_Couleur, sampler_Couleur, uv, c), relief = SAMPLE_TEXTURE2D_ARRAY(_Relief, sampler_Relief, uv, c); half3 nGrand = normalize(i.normale);
 
                 Matiere m = (Matiere)0; m.plancher = c == (uint)_RangDesCouleurs ? 0.62 : 0.2; m.couleur = image.rgb * r.y * i.teinte.rgb * lerp(0.8, 1.2, frac(i.etat.y + hasard * 5.3));
+                if (c == (uint)_RangDesCouleurs) m.couleur = lerp(m.couleur, dot(m.couleur, half3(0.2126, 0.7152, 0.0722)), 0.34); // une teinture de 1400 a passé au soleil et à l'eau
                 m.normale = NormaleDeTexture(relief.xy, nGrand, i.monde, uv, 1.0); m.rugosite = 0.4 + 0.6 * relief.z; m.occlusion = relief.w * (0.3 + 0.7 * i.teinte.a);
                 // Les mains l'ont usé, la boue le tache ; son bruit suit l'objet, pas le lieu où il passe.
                 half4 grain = Bruit(i.uv + hasard * 9, 1.3); m.couleur *= lerp(0.80, 1.12, grain.r); m.couleur = lerp(m.couleur, m.couleur * 1.35 + 0.008, i.etat.z * smoothstep(0.35, 0.75, grain.g) * 0.7);
