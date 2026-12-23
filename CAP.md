@@ -56,7 +56,7 @@ de rouge hors de `ville/` et des `test_service_…` de `test_monde.py`.
 
 ### S2 — L'Europe de 1400 n'est pas toute en guerre
 
-État : à faire
+État : livrée
 
 Aujourd'hui, dès l'été 1400, presque toute l'Europe est en guerre : dans
 `jeu/sim/ia.py`, `_propositions_de_guerre` n'a qu'une règle, attaquer la place

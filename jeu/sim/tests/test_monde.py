@@ -51,6 +51,8 @@ _ROOT_KEYS = {
     "jour_de_tick",
     "terre_choisie",
     "villes_hors_carte",
+    "guerres",
+    "treves",
 }
 _CELL_KEYS = {
     "noms",

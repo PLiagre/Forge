@@ -18,6 +18,7 @@ import pytest
 import random
 import time
 from sim import engine
+from sim.raisons import charger_table_de_1400
 from sim.world import World
 N_TICKS_DETERMINISME = 200
 def _run_n_ticks_digest(world_seed: int, rng_seed: int) -> str:
@@ -507,7 +508,7 @@ def test_depart_deterministe_sans_effet_sur_les_cellules(monkeypatch):
         assert copie["cells"] == etats[0]["cells"]
     assert etats[0] == etats[1] and empreintes[0] == empreintes[1]
     assert all(alea.getstate() == aleas[0].getstate() for alea in aleas)
-    assert set(etats[-1]) == {"cells", "plans", "ticks_ecoules", "maisons", "personnages", "chefs"}
+    assert set(etats[-1]) == {"cells", "plans", "ticks_ecoules", "maisons", "personnages", "chefs", "guerres", "treves"}
     assert etats[-1]["maisons"]
     for etat in etats:
         assert etat["maisons"] == etats[-1]["maisons"]
@@ -568,7 +569,8 @@ def test_gestes_routes_deterministes_seule_la_cellule_du_chantier(monkeypatch):
     for etat in (etats[0], etats[1], etats[3]):
         assert [rue["travail_fourni"] for rue in etat["plans"][str(route["cell"])]["rues"]] == [10 * k.TAILLE_FOYER, 7 * k.TAILLE_FOYER]
     assert all(alea.getstate() == aleas[0].getstate() for alea in aleas)
-    assert set(etats[2]) == {"cells", "plans", "ticks_ecoules", "maisons", "greniers", "pertes_kg", "personnages", "chefs"}
+    assert set(etats[2]) == {"cells", "plans", "ticks_ecoules", "maisons", "greniers", "pertes_kg", "personnages", "chefs",
+                             "guerres", "treves"}
     stock, pertes = 1_000_000, 0
     for jours in [k.TAILLE_FOYER] * 3 + [2 * k.TAILLE_FOYER] * 7:
         perte = stock * (k.PERTE_GRENIER_PAR_AN * k.TICK_DURATION_DAYS / k.CALENDAR_DAYS_PER_YEAR)
@@ -783,7 +785,7 @@ def test_tick_bit_pres_sur_une_annee(monkeypatch):
 
 
 def _point_registre_bit_pres(monde, alea, retour):
-    document = _sans_personnes(monde)
+    document = _sans_personnes_ni_guerres(monde)
     document.pop("maisons")
     for cellule in document["cells"].values():
         for lieu in cellule["lieux"]:
@@ -819,6 +821,8 @@ def test_registre_bit_pres(monkeypatch, graine_monde, graine_tick):
         contexte.setattr(etat_monde, "charger_registre_maisons", lambda carte: ())
         contexte.setattr(etat_monde, 'construire_personnages', lambda monde, places=None: ((), {}))
         contexte.setattr(maitres, "attribuer_maitres", lambda monde: ({}, ()))
+        # Sans registre, aucune maison ne mène les guerres de 1400.
+        contexte.setattr("sim.raisons.poser_la_table_de_1400", lambda monde: None)
         temoin = World.charger(graine_monde, copy.deepcopy(carte))
     assert normal is not temoin and normal.maisons and temoin.maisons == ()
     assert normal.cells and normal.carte
@@ -1045,7 +1049,7 @@ def test_part_bit_pres(monkeypatch):
     def empreintes(monde, rng, retours):
         assert monde.cells and all(c.lieux for c in monde.cells.values())
         return tuple(hashlib.sha256(b).hexdigest() for b in (
-            json.dumps(_sans_personnes(monde), sort_keys=True).encode(),
+            json.dumps(_sans_personnes_ni_guerres(monde), sort_keys=True).encode(),
             pickle.dumps(([dataclasses.asdict(c) for c in monde.cells.values()], monde.stocks_mer, rng.getstate(), retours))))
     mesures = {}
     for seed in (0, 42):
@@ -1103,7 +1107,7 @@ def _empreintes_prelevement(monde, rng, retours):
                 monde.stocks_mer, rng.getstate(), retours, greniers, convois,
                 monde.mange_convois_kg, monde.pertes_kg)
     return tuple(hashlib.sha256(octets).hexdigest() for octets in (
-        json.dumps(_sans_personnes(monde), sort_keys=True).encode(), pickle.dumps(physique)))
+        json.dumps(_sans_personnes_ni_guerres(monde), sort_keys=True).encode(), pickle.dumps(physique)))
 
 
 def _verifier_prelevement(observe):
@@ -1202,10 +1206,20 @@ def test_du_au_suzerain_bit_pres():
     print(f'points figés avec dû={len(_DU_BASE)}, points inchangés={len(reference) - len(_DU_BASE)}')
 
 
-def _sans_personnes(monde):
+def _sans_personnes_ni_guerres(monde):
+    """Le document du monde sans ses personnes, ni les guerres et les trêves de 1400 que son registre porte :
+    sans joueur ni IA, aucun tick ne les change (jugé ici) ; un monde sans registre n'en a pas."""
     document = monde.to_dict()
     for cle in ('personnages', 'chefs'):
         document.pop(cle)
+    guerres, treves = document.pop('guerres', []), document.pop('treves', [])
+    if monde.maisons:
+        table = charger_table_de_1400()
+        assert [g['raison'] for g in guerres] == [ligne.raison.en_document() for ligne in table.guerres]
+        assert [(t['raison'], t['fin']) for t in treves] == [(ligne.raison.en_document(), ligne.fin)
+                                                             for ligne in table.treves]
+    else:
+        assert guerres == treves == []
     return document
 
 
