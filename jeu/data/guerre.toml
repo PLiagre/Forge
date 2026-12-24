@@ -38,6 +38,14 @@ part_prise_par_jour = 0.05
 [siege]
 # Une place assiégée qui a faim depuis tant de jours tombe.
 jours_de_faim_avant_la_chute = 30
+# La place se rationne et mange ce que le monde ne compte pas (bêtes, chevaux,
+# herbes) : sa dette de faim ne monte pas au-delà de tant de rations d'un jour par
+# habitant.
+dette_maximale_rations = 0.5
+# La part des habitants du bourg qui fuit quand le siège se pose.
+fuite_a_l_arrivee = 0.10
+# La part qui fuit chaque jour où le bourg assiégé a faim.
+fuite_par_jour_de_faim = 0.005
 
 [ia]
 # Les règles de l'IA (sim/ia.py), qui fait la guerre par les gestes du joueur.
