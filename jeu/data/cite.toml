@@ -73,6 +73,16 @@ bois = 0.2
 pierre = 0.15
 pose = 0.3
 
+# Un puits se creuse sur un lot nu, en une seule étape : on y vient boire (data/quartiers.toml), personne n'y loge.
+# Les kilos et les journées d'un puits entier, margelle comprise.
+[puits]
+nom = "Puits"
+dit = "les maisons autour y prennent leur eau"
+etape = "Creusement"
+bois_kg = 600.0
+pierre_kg = 9000.0
+pose_journees = 90.0
+
 # Les trois niveaux d'une maison, du plus pauvre au plus riche. Les matières et la pose se
 # comptent par mètre carré de plancher : l'emprise du lot, au rez-de-chaussée et à chaque étage.
 # Une maison monte aussi haut que son lot le permet, et d'au plus `etages_au_plus` étages.
@@ -112,13 +122,15 @@ poids = 2.4
 
 # Ce qu'on fait d'une maison, et le taux du moteur qu'elle change au bourg
 # (data/modificateurs.toml). `par_part_des_foyers` : ce que vaudrait l'effet si tous les
-# foyers du bourg de 1400 logeaient dans des maisons neuves de ce genre, de poids 1.
+# foyers du bourg de 1400 logeaient dans des maisons neuves de ce genre, de poids 1. `effet_perdu` : le nom de l'effet
+# quand la ville en a perdu, une maison brûlée ne valant plus rien.
 [usages.logis]
 nom = "Logis"
 dit = "de jeunes ménages s'y établissent : plus de naissances au bourg"
 grandeur = "natalite"
 par_part_des_foyers = 1.0
 effet = "Logis neufs"
+effet_perdu = "Logis perdus"
 
 [usages.echoppe]
 nom = "Échoppe"
@@ -126,6 +138,7 @@ dit = "un artisan y ouvre boutique : plus de grain passe par la province"
 grandeur = "commerce"
 par_part_des_foyers = 1.0
 effet = "Échoppes neuves"
+effet_perdu = "Échoppes perdues"
 
 [usages.etable]
 nom = "Étable"
@@ -133,6 +146,7 @@ dit = "des bœufs pour les labours, du fumier pour les champs : plus de grain r�
 grandeur = "recolte"
 par_part_des_foyers = 0.5
 effet = "Étables neuves"
+effet_perdu = "Étables perdues"
 
 # Les ouvrages de la forteresse et de l'enceinte. `mesure` dit ce qu'on compte : des mètres
 # de mur, des niveaux, des travées, ou des travées à chaque niveau ; les kilos et les
@@ -221,3 +235,5 @@ commerce = 0.05
 [ia]
 # Elle n'agrandit la forteresse ou l'enceinte que si le grenier paie tout l'ouvrage au-delà de sa réserve, tant de fois.
 marge_d_un_ouvrage = 1.5
+# Elle relève ses maisons brûlées sans attendre, tant à la fois.
+ruines_a_la_fois = 4

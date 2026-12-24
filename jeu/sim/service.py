@@ -35,6 +35,7 @@ from sim.batiments import document_des_batiments, documents_des_plans
 from sim.cite import devis as devis_de_la_cite, document_de_la_cite
 from sim.livre import document_du_livre
 from sim.metiers import document_des_metiers
+from sim.quartiers import document_des_quartiers
 from sim.capitales import toutes_les_maisons_de_l_ia
 from sim.jouables import maisons_jouables
 from sim.pays_servis import sources_des_pays
@@ -746,6 +747,12 @@ class ServeurMonde(ThreadingHTTPServer):
             document = document_du_livre(self.world, cell_id, self.releve)
         return None if document is None else _serialiser(document)
 
+    def octets_des_quartiers(self, cell_id):
+        """`/cite/quartiers` : l'eau, la foule, la fièvre, le feu et les chemins de chaque maison ; None sans ville dessinée."""
+        with self.verrou_tick:
+            document = document_des_quartiers(self.world, cell_id)
+        return None if document is None else _serialiser(document)
+
     def octets_du_devis(self, maison_id, cell_id, ouvrage, lot, usage):
         """`/cite/devis` : ce que coûterait ce chantier aujourd'hui et pourquoi il serait refusé, sous le verrou du tick."""
         with self.verrou_tick:
@@ -1069,8 +1076,8 @@ class RequetesMonde(BaseHTTPRequestHandler):
             else:
                 self._repondre_octets(HTTPStatus.OK, corps)
             return
-        if cible.path in ("/cite", "/cite/metiers", "/cite/livre", "/cite/devis"):
-            # La ville dessinée d'aujourd'hui, ses métiers, son livre, ou le devis d'un de ses chantiers, au tick du monde.
+        if cible.path in ("/cite", "/cite/metiers", "/cite/livre", "/cite/quartiers", "/cite/devis"):
+            # La ville dessinée d'aujourd'hui, ses métiers, son livre, ce que vaut son plan, ou le devis d'un de ses chantiers.
             requete = parse_qs(cible.query, keep_blank_values=True)
             seule = {cle: valeurs[0] for cle, valeurs in requete.items() if len(valeurs) == 1}
             try:
@@ -1081,7 +1088,7 @@ class RequetesMonde(BaseHTTPRequestHandler):
                 return
             if cible.path != "/cite/devis":
                 corps = {"/cite": self.server.octets_de_la_cite, "/cite/metiers": self.server.octets_des_metiers,
-                         "/cite/livre": self.server.octets_du_livre}[cible.path](cell_id)
+                         "/cite/livre": self.server.octets_du_livre, "/cite/quartiers": self.server.octets_des_quartiers}[cible.path](cell_id)
                 if corps is None:
                     self._refuser(HTTPStatus.NOT_FOUND, f"cellule sans site dessiné : reçu {cell_id!r}")
                     return

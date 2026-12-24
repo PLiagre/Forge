@@ -18,12 +18,13 @@ import threading
 import pytest
 
 import sim.constants as c
-from sim import cite as C, consignes as K, engine, ia, livre as L, metiers as T
+from sim import cite as C, consignes as K, engine, ia, livre as L, metiers as T, quartiers as Q
 from sim.capitales import toutes_les_maisons_de_l_ia
 from sim.intentions import recevoir_intention
 from sim.model import contenus_des_paniers, ecrire_stock_marchandise
 from sim.service import ServeurMonde
 from sim.site1400 import site_de
+from sim.tests import plans_de_ville
 from sim.tests.test_cite import _arrondi
 from sim.tests.test_metiers import _assieger
 from sim.tests.test_monde import requete_service
@@ -174,7 +175,7 @@ def test_tous_les_bras_du_bourg_sont_au_livre(vecu):
     monde.greniers[SAVOIE][NOURRITURE] = 1e6
     engine.tick(monde, random.Random(0), numero_tick=monde.ticks_ecoules)
     livre, regles = L.document_du_livre(monde, CHAMBERY), T.charger_regles()
-    assert [b["metier"] for b in livre["bras"]] == [*(a["metier"] for a in regles.ateliers.values()), "marchands", c.METIER_OUVRIERS, c.METIER_PAYSANS]
+    assert [b["metier"] for b in livre["bras"]] == [*(a["metier"] for a in regles.ateliers.values()), "marchands", c.METIER_OUVRIERS, L.AU_LIT, c.METIER_PAYSANS]
     assert sum(b["personnes"] for b in livre["bras"]) == livre["habitants"] and all(b["personnes"] >= 0 for b in livre["bras"])
     lignes = {b["metier"]: b for b in livre["bras"]}
     assert lignes[c.METIER_OUVRIERS]["bras"] == 120 and lignes["boulangers"]["arret_matiere"] == "farine" and lignes["meuniers"]["renfort"] == 1
@@ -260,8 +261,9 @@ def test_chaque_ligne_mene_la_ou_est_la_chose(vecu):
     comptes = livre["grain"]
     lignes = [*livre["bras"], *livre["biens"], *livre["matieres"], *(b["cause"] for b in livre["biens"] if b["cause"]), *livre["gestes"],
               comptes["panier"], comptes["grenier"], *comptes["panier"]["postes"], *comptes["grenier"]["postes"]]
-    # Seuls les bras des champs et ceux des chantiers, quand il n'y en a pas, n'ont pas d'endroit à eux.
-    assert [ligne.get("metier") for ligne in lignes if not ligne["lieux"]] == [m for m in (c.METIER_OUVRIERS, c.METIER_PAYSANS) if m == c.METIER_PAYSANS or not monde.cites[CHAMBERY].chantiers]
+    # Seuls les bras des champs, et ceux des chantiers et les malades quand il n'y en a pas, n'ont pas d'endroit à eux.
+    aucun = {c.METIER_OUVRIERS: not monde.cites[CHAMBERY].chantiers, L.AU_LIT: not Q.malades(monde, CHAMBERY), c.METIER_PAYSANS: True}
+    assert [ligne.get("metier") for ligne in lignes if not ligne["lieux"]] == [metier for metier, sans in aucun.items() if sans]
     lieux = [lieu for ligne in lignes for lieu in ligne["lieux"]]
     assert len(lieux) > 150
     for lieu in lieux:
@@ -355,12 +357,14 @@ FIGEES = Path(__file__).resolve().parents[3] / "3d/unity/Assets/ForgeLocal3D/Pon
 
 
 def reponse_figee():
-    """Trente-trois jours de la ville du joueur : ses syndics y bâtissent, une consigne est donnée, une autre attend."""
+    """Trente-trois jours de la ville du joueur : ses syndics y bâtissent, un feu et une fièvre la frappent, une consigne est donnée, une autre attend."""
     monde, releve = World.charger(rng_seed=0), []
     monde.greniers[SAVOIE][NOURRITURE] = 3e5
     recevoir_intention(monde, {"type": "choisir_depart", "maison": SAVOIE})
     recevoir_intention(monde, {"type": "donner_une_consigne", "maison": SAVOIE, "cell": CHAMBERY, "consigne": "d_abord", "valeur": "four"})
-    _vivre(monde, 33, releve)
+    for jours, frappe in ((29, {"feu": True, "vent": 0.1}), (2, {"fievre": True}), (2, {})):
+        _vivre(monde, jours, releve)
+        monde.graine_des_villes = plans_de_ville.ciel(Q.relever(C.lire_cite(monde, CHAMBERY), 2185), monde.ticks_ecoules, **frappe)
     recevoir_intention(monde, {"type": "donner_une_consigne", "maison": SAVOIE, "cell": CHAMBERY, "consigne": "reserve", "valeur": 30})
     return _arrondi(L.document_du_livre(monde, CHAMBERY, releve))
 
@@ -369,9 +373,10 @@ def test_la_reponse_figee_des_tests_d_unity_est_celle_du_service():
     """Elle se refait par `py -c "from sim.tests.test_livre import figer; figer()"`, depuis `jeu/`."""
     livre = reponse_figee()
     assert livre["gestes"] and livre["gestes"][0]["syndics"] and any(b["cause"] for b in livre["biens"]) and livre["consignes"]["reserve"]["demain"] == 30
-    assert next(b for b in livre["bras"] if b["metier"] == c.METIER_OUVRIERS)["bras"] > 0
+    assert all(next(b for b in livre["bras"] if b["metier"] == metier)["personnes"] > 0 for metier in (c.METIER_OUVRIERS, L.AU_LIT))
+    assert livre["plan"]["incendies"][0]["morts"] >= 0 < len(livre["plan"]["incendies"][0]["lieux"]) and livre["plan"]["fievres"][0]["en_cours"]
     assert json.loads((FIGEES / "livre-chambery.json").read_text(encoding="utf-8")) == livre
 
 
 def figer():
-    (FIGEES / "livre-chambery.json").write_text(json.dumps(reponse_figee(), ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+    (FIGEES / "livre-chambery.json").write_text(json.dumps(reponse_figee(), ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")

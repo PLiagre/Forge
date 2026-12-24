@@ -15,7 +15,7 @@ import tomllib
 import pytest
 
 import sim.constants as c
-from sim import cite as C, consignes as K, engine, guerre, ia, metiers as T
+from sim import cite as C, consignes as K, engine, guerre, ia, metiers as T, quartiers as Q
 from sim.capitales import toutes_les_maisons_de_l_ia
 from sim.flux import JourDeFlux
 from sim.intentions import DonnerUneConsigne, IntentionRefusee, recevoir_intention
@@ -319,14 +319,31 @@ def test_les_syndics_ne_font_que_ce_qu_on_leur_confie(joue):
     # Le grenier déborde : tout leur serait permis. Chacun ne fait que sa part, et sans rien de confié, rien.
     assert faits[()] == []
     assert faits["ateliers",] == [("batir_sur_un_lot", "atelier_du_bien_qui_manque", CHAMBERY)]
-    assert faits["maisons",] == [("ameliorer_une_maison", "la_plus_pauvre_maison_s_ameliore", CHAMBERY)]
+    assert faits["maisons",] == [("batir_sur_un_lot", "puits_ou_l_eau_est_loin", CHAMBERY)]
     assert faits["ouvrages",] == [("agrandir_la_ville", "forteresse_quand_le_grenier_deborde", CHAMBERY)]
     assert faits[K.CONFIES] == faits["ateliers",]  # le pain manque : c'est urgent, et un seul chantier à la fois
+    # Quand personne n'a plus l'eau trop loin, ceux des maisons améliorent la plus pauvre.
+    _donner(joue, "syndics", ["maisons"])
+    sans_puits = joue.cites
+    while (voulu := Q.puits_voulu(C.lire_cite(joue, CHAMBERY), 2185)) is not None:
+        cite = joue.cites.get(CHAMBERY, C.Cite())
+        joue.cites = {CHAMBERY: C.replace(cite, maisons=tuple(sorted((*cite.maisons, C.MaisonDeLot(voulu[0], C.PUITS, 1)), key=lambda m: m.lot)))}
+    assert [(p["intention"]["type"], p["raison"]["regle"]) for p in _decider(joue, jour)] == [("ameliorer_une_maison", "la_plus_pauvre_maison_s_ameliore")]
+    joue.cites = sans_puits
     # Un autre jour du mois, ils ne bâtissent pas ; et tant que le joueur n'a pas sa maison, ils n'existent pas.
     assert _decider(joue, jour + 1) == []
     joue.maison_du_joueur = None
     recevoir_intention(joue, {"type": "choisir_depart", "maison": SAVOIE})
     assert _decider(joue, jour) == []
+
+
+def test_les_syndics_relevent_les_maisons_brulees_sans_attendre_leur_jour(joue):
+    jour, ville = _jour_des_syndics(joue), C.lire_cite(joue, CHAMBERY)
+    brules = sorted(lot for lot, m in ville.maisons.items() if m.usage == "logis")[:2]
+    joue.cites = {CHAMBERY: C.bruler(ville, brules, jour)}
+    for confie, faits in ((["ateliers", "ouvrages", "secours"], []), (["maisons"], [("maison_brulee_se_releve", brules[0], "logis", CHAMBERY)])):
+        _donner(joue, "syndics", confie)
+        assert [(p["raison"]["regle"], p["intention"]["lot"], p["intention"]["usage"], p["syndics"]) for p in _decider(joue, jour + 1)] == faits
 
 
 def test_les_syndics_gardent_la_reserve_de_leur_maitre(joue):

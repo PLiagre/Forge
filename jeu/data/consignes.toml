@@ -27,7 +27,7 @@ nom = "Les ateliers"
 dit = "ouvrent celui du bien qui manque le plus"
 [syndics.maisons]
 nom = "Les maisons"
-dit = "logent ceux qui arrivent, puis améliorent la plus pauvre"
+dit = "relèvent les maisons brûlées, creusent des puits, logent ceux qui arrivent, améliorent la plus pauvre"
 [syndics.ouvrages]
 nom = "Les murs et le château"
 dit = "les agrandissent quand le grenier déborde"
@@ -35,9 +35,10 @@ dit = "les agrandissent quand le grenier déborde"
 nom = "Le secours"
 dit = "ouvre le grenier quand la ville a faim"
 
-# Le livre de la ville (sim/livre.py) : tant de gestes de ses syndics, les derniers.
+# Le livre de la ville (sim/livre.py) : tant de gestes de ses syndics, tant de feux et tant de fièvres, les derniers.
 [livre]
 gestes = 8
+malheurs = 5
 
 # Ce que suit une ville dont le maître n'a rien dit. Il décide seul de ses murs et de son château.
 [defaut]

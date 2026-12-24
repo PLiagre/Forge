@@ -4113,8 +4113,20 @@ def _part_du_besoin_lue(monde, cell, usage):
     return plein * (1 - aux_villages) / besoin(produit)
 
 
+def _foyers_rapproches(monde, cell, lot):
+    """Les foyers qui ont l'eau trop loin, et l'auraient assez près d'un puits creusé sur ce lot."""
+    import math
+    from sim import cite, metiers, quartiers
+    from sim.foyers import ranger_en_foyers
+    ville, trop_loin = cite.lire_cite(monde, cell), quartiers.charger_regles().ia['loin_m']
+    releve = quartiers.relever(ville, ranger_en_foyers(monde.cells[cell].lieux[0].population).nombre)
+    ou = {rang: metiers.facade(ville.site.lots[rang]) for rang in (lot, *releve.boit)}
+    return sum(releve.loges[maison] for maison, (_point, metres) in releve.boit.items() if metres > trop_loin and math.dist(ou[maison], ou[lot]) < trop_loin)
+
+
 def _lire_cite(monde, cle, intention):
     """Raison d'un chantier de la ville dessinée, lue sur le monde au tick, sans sim/ia.py."""
+    import zlib
     from sim import chantiers, cite, constants as k, flux, metiers
     cell, usage = intention['cell'], intention.get('usage')
     ouvrage = intention.get('ouvrage', cite.MAISON)
@@ -4130,6 +4142,14 @@ def _lire_cite(monde, cle, intention):
         return {'regle': f'{ouvrage}_quand_le_grenier_deborde', **lue}
     if intention['type'] == 'ameliorer_une_maison':
         return {'regle': 'la_plus_pauvre_maison_s_ameliore', **lue}
+    if usage == cite.PUITS:
+        return {'regle': 'puits_ou_l_eau_est_loin', 'foyers_loin_de_l_eau': _foyers_rapproches(monde, cell, intention['lot']), **lue}
+    # Une ruine se relève n'importe quel jour, sauf celui où la maison choisit son chantier du mois.
+    du_mois = monde.ticks_ecoules % k.FENETRE_FLUX_TICKS == zlib.crc32(cle.encode('utf-8')) % k.FENETRE_FLUX_TICKS
+    brulee = None if du_mois or cell not in monde.cites else next((r for r in monde.cites[cell].ruines if r.lot == intention['lot']), None)
+    if brulee is not None:
+        assert usage == brulee.usage
+        return {'regle': 'maison_brulee_se_releve', 'brulee_au_tick': brulee.tick, **lue}
     if usage not in metiers.charger_regles().ateliers:
         return {'regle': 'maison_neuve_quand_les_gens_arrivent', **lue}
     return {'regle': 'atelier_du_bien_qui_manque', 'part_du_besoin_couverte': _part_du_besoin_lue(monde, cell, usage), **lue}
@@ -4171,7 +4191,7 @@ def _lire_jauge(monde, cle, intention):
 
 def _controler_raisons_du_pays(releve, lectures):
     """Chaque bâtiment de province, chaque chantier de ville et chaque geste de jauge de l'IA porte la raison que le monde donne à son tick, et la tient."""
-    from sim import cite, metiers
+    from sim import cite, metiers, quartiers
     for entree in releve:
         if entree['intention']['type'] not in ('batir_dans_une_province', 'depenser_jauge', 'donner_une_consigne', *_GESTES_DE_CITE):
             continue
@@ -4202,6 +4222,8 @@ def _controler_raisons_du_pays(releve, lectures):
                 assert raison['part_du_besoin_couverte'] < metiers.charger_regles().ia['pourvue_a']
             if raison['regle'] == 'maison_neuve_quand_les_gens_arrivent':
                 assert raison['arrives_30j'] > raison['partis_30j']
+            if raison['regle'] == 'puits_ou_l_eau_est_loin':
+                assert raison['foyers_loin_de_l_eau'] >= quartiers.charger_regles().ia['puits_pour_foyers']
         else:
             raise AssertionError(f"règle inconnue : {raison['regle']!r}")
 

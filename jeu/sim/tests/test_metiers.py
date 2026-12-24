@@ -21,13 +21,14 @@ import tomllib
 import pytest
 
 import sim.constants as c
-from sim import cite as C, consignes as K, engine, guerre, ia, jauges, metiers as T, modificateurs as M
+from sim import cite as C, consignes as K, engine, guerre, ia, jauges, metiers as T, modificateurs as M, quartiers as Q
 from sim.capitales import toutes_les_maisons_de_l_ia
 from sim.foyers import ranger_en_foyers
 from sim.intentions import IntentionRefusee, recevoir_intention
 from sim.model import contenus_des_paniers, ecrire_stock_marchandise, lire_habitants_par_metier
 from sim.service import ServeurMonde
 from sim.site1400 import site_de
+from sim.tests import plans_de_ville
 from sim.tests.test_cite import _arrondi
 from sim.tests.test_monde import requete_service
 from sim.world import World
@@ -105,8 +106,8 @@ def test_les_donnees_des_metiers():
     regles = T.charger_regles()
     assert list(regles.ateliers) == ["moulin", "four", "scierie", "forge", "tannerie", "tissage"]
     assert tuple(b for b, d in regles.biens.items() if d.get("par_habitant_kg")) == SERVIS
-    # Ce qu'on bâtit en ville : les trois usages de la cité, puis les ateliers, chacun avec ses mots.
-    assert list(C.usages()) == [*C.charger_regles().usages, *regles.ateliers]
+    # Ce qu'on bâtit en ville : les trois usages de la cité, les ateliers, puis un puits, chacun avec ses mots.
+    assert list(C.usages()) == [*C.charger_regles().usages, *regles.ateliers, C.PUITS]
     assert all(d["nom"] and d["dit"] for d in C.usages().values())
     # Un bien qui demande plus de travail vaut plus de grain, et le pain ne coûte guère plus que son grain.
     prix = {b: T.juste_prix_kg(b) for b in SERVIS}
@@ -222,12 +223,12 @@ def _photo(monde):
 def _verifier_le_jour(monde, avant, apres, emporte):
     """Chaque kilo du jour a une source et une suite, d'après le registre des flux : rien ne se crée, rien ne se perd.
 
-    `avant` et `apres` : les photos prises autour des métiers. `emporte` : ce que les chantiers avaient déjà pris ce jour.
+    `avant` et `apres` : les photos prises autour des métiers. `emporte` : ce que les chantiers et le feu avaient déjà pris ce jour.
     """
     regles, flux = T.charger_regles(), monde.flux.jours[monde.ticks_ecoules].metiers[CHAMBERY]
     kg = lambda poste, bien: flux.get(poste, {}).get(bien, 0.0)
     presque = lambda valeur: pytest.approx(valeur, abs=1e-6)
-    assert flux.get("au_chantier", {}) == emporte
+    assert _emporte(monde) == emporte
     for bien in {**regles.biens, **regles.matieres}:
         entre, sort = kg("apporte", bien) + kg("fait", bien), kg("employe", bien) + kg("a_la_ville", bien) + kg("vendu", bien)
         assert apres["stocks"][bien] - avant["stocks"][bien] == presque(entre - sort), bien
@@ -248,15 +249,16 @@ def _verifier_le_jour(monde, avant, apres, emporte):
 
 
 def _emporte(monde):
-    """Les kilos que les chantiers ont déjà pris aujourd'hui à la halle, avant que les métiers travaillent."""
+    """Les kilos que la ville a déjà perdus aujourd'hui avant que ses métiers travaillent : à la halle, les planches des chantiers ; chez les gens, ce qui a brûlé."""
     jour = monde.flux.jours.get(monde.ticks_ecoules)
-    return {} if jour is None else dict(jour.metiers.get(CHAMBERY, {}).get("au_chantier", {}))
+    postes = {} if jour is None else jour.metiers.get(CHAMBERY, {})
+    return {poste: dict(postes[poste]) for poste in ("au_chantier", "brule") if poste in postes}
 
 
 def _vivre(monde, jours, monkeypatch, gestes=()):
     """Tant de jours du vrai moteur, l'IA jouant tous les pays, chaque journée de métiers vérifiée.
 
-    Rend `(photo d'avant, photo d'après, ce que les chantiers ont pris)` pour chaque jour.
+    Rend `(photo d'avant, photo d'après, ce que les chantiers et le feu ont pris)` pour chaque jour.
     """
     maisons, vecus, rng, vrai = toutes_les_maisons_de_l_ia(monde), [], random.Random(0), T.avancer
 
@@ -278,32 +280,45 @@ def _vivre(monde, jours, monkeypatch, gestes=()):
 
 
 def _verifier_la_duree(vecus):
-    """D'un soir au matin suivant, la halle ne perd que les planches des chantiers ; et chaque matière est vraiment venue."""
+    """D'un soir au matin suivant, la halle ne perd que les planches des chantiers, et les gens que ce qui a brûlé ; et chaque matière est vraiment venue."""
     regles = T.charger_regles()
-    for bien in {**regles.biens, **regles.matieres}:
-        for (_a, soir, _e), (matin, _s, emporte) in zip(vecus, vecus[1:]):
-            assert soir["stocks"][bien] - matin["stocks"][bien] == pytest.approx(emporte.get(bien, 0.0), abs=1e-9), bien
+    for (_a, soir, _e), (matin, _s, emporte) in zip(vecus, vecus[1:]):
+        for ou, poste in (("stocks", "au_chantier"), ("service", "brule")):
+            for bien, kg in soir[ou].items():
+                assert kg - matin[ou][bien] == pytest.approx(emporte.get(poste, {}).get(bien, 0.0), abs=1e-9), (ou, bien)
     for matiere in regles.matieres:
         assert vecus[-1][1]["tires"][matiere] > vecus[0][0]["tires"].get(matiere, 0.0), f"{matiere} : rien n'est venu"
 
 
+def _jours_de_feu(monde, vecus):
+    """Les jours où un feu a pris aux gens de leurs biens et de leur grain : ceux des incendies que la ville a connus."""
+    brules = {jour: emporte["brule"] for jour, (*_photos, emporte) in enumerate(vecus) if "brule" in emporte}
+    incendies = {i.tick: i.grain_kg for i in monde.quartiers[CHAMBERY].incendies}
+    assert {jour: brule["grain"] for jour, brule in brules.items()} == incendies
+    assert all(kg > 0 for brule in brules.values() for kg in brule.values()) and all(set(SERVIS) - set(brule) == {"pain"} for brule in brules.values())
+    return sorted(incendies)
+
+
 def test_chaque_bien_garde_ses_kilos(riche, monkeypatch):
-    """Vingt jours du vrai moteur, avec l'IA et un chantier qui emporte des planches."""
+    """Vingt jours du vrai moteur, avec l'IA, un chantier qui emporte des planches et un feu qui en brûle."""
+    riche.graine_des_villes = plans_de_ville.ciel(Q.relever(C.lire_cite(riche, CHAMBERY), 2185), 5, feu=True)
     lot, au_depart = _nus(riche)[0], riche.metiers[CHAMBERY].halle["planches"]
     planches = C.devis(riche, SAVOIE, CHAMBERY, "maison", lot, "forge")["planches_kg"]
     vecus = _vivre(riche, 20, monkeypatch, [_batir(lot, "forge")])
     # Le chantier s'ouvre avant la première journée des métiers.
-    assert vecus[0][2] == {"planches": planches} and planches > 0
+    assert vecus[0][2] == {"au_chantier": {"planches": planches}} and planches > 0
     assert vecus[0][0]["stocks"]["planches"] == pytest.approx(au_depart - planches)
+    assert 5 in _jours_de_feu(riche, vecus)
     _verifier_la_duree(vecus)
 
 
 @pytest.mark.longue
 def test_chaque_bien_garde_ses_kilos_pendant_un_an(riche, monkeypatch):
-    """Une année du monde avec l'IA, qui bâtit des ateliers et emporte des planches."""
+    """Une année du monde avec l'IA, qui bâtit des ateliers et emporte des planches, et avec les feux de son ciel."""
     vecus = _vivre(riche, c.CALENDAR_DAYS_PER_YEAR, monkeypatch)
     assert {m.usage for m in riche.cites[CHAMBERY].maisons} & set(T.charger_regles().ateliers), "l'IA n'a bâti aucun atelier"
-    assert sum(bool(emporte) for *_x, emporte in vecus) > 1, "aucun chantier n'a pris de planches"
+    assert sum("au_chantier" in emporte for *_x, emporte in vecus) > 1, "aucun chantier n'a pris de planches"
+    assert _jours_de_feu(riche, vecus), "aucun feu dans l'année"
     _verifier_la_duree(vecus)
 
 
@@ -651,8 +666,9 @@ FIGEES = Path(__file__).resolve().parents[3] / "3d/unity/Assets/ForgeLocal3D/Pon
 
 
 def reponses_figees():
-    """nom → réponse : les métiers de la ville au soir de son deuxième jour, quand ses ateliers ont ouvert."""
+    """nom → réponse : les métiers de la ville au soir de son deuxième jour, quand ses ateliers ont ouvert et qu'une fièvre commence."""
     monde, hasard = World.charger(rng_seed=0), random.Random(0)
+    monde.graine_des_villes = plans_de_ville.ciel(Q.relever(C.lire_cite(monde, CHAMBERY), 2185), 1, fievre=True)
     for _ in range(2):
         jauges.avant_le_tick(monde)
         engine.tick(monde, hasard, numero_tick=monde.ticks_ecoules)
@@ -663,6 +679,7 @@ def test_la_reponse_figee_des_tests_d_unity_est_celle_du_service():
     """Elle se refait par `py -c "from sim.tests.test_metiers import figer; figer()"`, depuis `jeu/`."""
     for nom, reponse in reponses_figees().items():
         assert any(a["ouvert"] for a in reponse["ateliers"]) and any(b["ouverte"] for b in reponse["boutiques"]) and sum(l["foyers"] for l in reponse["logis"]) == reponse["foyers"]
+        assert 0 < sum(l["malades"] > 0 for l in reponse["logis"]) < len(reponse["logis"])
         assert json.loads((FIGEES / nom).read_text(encoding="utf-8")) == reponse, nom
 
 
