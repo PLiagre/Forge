@@ -362,7 +362,7 @@ def reponse_figee():
     monde.greniers[SAVOIE][NOURRITURE] = 3e5
     recevoir_intention(monde, {"type": "choisir_depart", "maison": SAVOIE})
     recevoir_intention(monde, {"type": "donner_une_consigne", "maison": SAVOIE, "cell": CHAMBERY, "consigne": "d_abord", "valeur": "four"})
-    for jours, frappe in ((29, {"feu": True, "vent": 0.1}), (2, {"fievre": True}), (2, {})):
+    for jours, frappe in ((29, {"feu": True, "maisons": 4}), (2, {"fievre": True}), (2, {})):
         _vivre(monde, jours, releve)
         monde.graine_des_villes = plans_de_ville.ciel(Q.relever(C.lire_cite(monde, CHAMBERY), 2185), monde.ticks_ecoules, **frappe)
     recevoir_intention(monde, {"type": "donner_une_consigne", "maison": SAVOIE, "cell": CHAMBERY, "consigne": "reserve", "valeur": 30})
@@ -374,7 +374,7 @@ def test_la_reponse_figee_des_tests_d_unity_est_celle_du_service():
     livre = reponse_figee()
     assert livre["gestes"] and livre["gestes"][0]["syndics"] and any(b["cause"] for b in livre["biens"]) and livre["consignes"]["reserve"]["demain"] == 30
     assert all(next(b for b in livre["bras"] if b["metier"] == metier)["personnes"] > 0 for metier in (c.METIER_OUVRIERS, L.AU_LIT))
-    assert livre["plan"]["incendies"][0]["morts"] >= 0 < len(livre["plan"]["incendies"][0]["lieux"]) and livre["plan"]["fievres"][0]["en_cours"]
+    assert len(livre["plan"]["incendies"][0]["lieux"]) >= 4 and livre["plan"]["fievres"][0]["en_cours"]
     assert json.loads((FIGEES / "livre-chambery.json").read_text(encoding="utf-8")) == livre
 
 

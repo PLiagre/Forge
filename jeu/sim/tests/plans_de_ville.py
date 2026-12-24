@@ -1,7 +1,7 @@
 """Des plans et des ciels d'épreuve pour Chambéry : ce que le plan seul fait à la ville, et les jours où elle est frappée.
 
-`deux_plans` : deux villes aux mêmes maisons que 1400. Chaque maison garde son usage et son niveau : autant de forges, autant d'étables, autant de toits de chaume. Seules leurs
-places s'échangent, entre les lots bâtis en 1400.
+`deux_plans` : deux villes aux mêmes maisons que 1400. Chaque maison garde son usage et son niveau : autant de forges,
+autant d'étables, autant de toits de chaume. Seules leurs places s'échangent, entre les lots bâtis en 1400.
 
 - `bon` : les tanneries à la rivière et loin des puits, les forges et les fours à l'écart, les étables hors de portée de
   l'eau, le chaume coupé d'ardoise.
@@ -84,14 +84,16 @@ def dresser(monde, maisons):
     return monde
 
 
-def ciel(releve, jour, feu=False, fievre=False, vent=1.0):
-    """La première graine qui donne ce jour-là à cette ville un feu, sous un vent d'au plus `vent`, ou une fièvre, et rien d'autre.
+def ciel(releve, jour, feu=False, fievre=False, maisons=1):
+    """La première graine qui donne ce jour-là à cette ville un feu d'au moins tant de maisons, ou une fièvre, et rien d'autre.
 
     `releve` : la ville de ce jour, telle que `sim.quartiers.relever` la lit.
     """
     an, malades = c.CALENDAR_DAYS_PER_YEAR, math.fsum(releve.fievres)
     for graine in itertools.count():
-        hasard = random.Random(f"{graine}:{CHAMBERY}:{jour}")
-        au_feu, a_la_fievre, souffle = (hasard.random() for _ in range(3))
-        if (au_feu * an < releve.feux_par_an, a_la_fievre * an < malades) == (feu, fievre) and (not feu or souffle < vent):
+        du_jour = f"{graine}:{CHAMBERY}:{jour}"
+        hasard = random.Random(du_jour)
+        au_feu, a_la_fievre, vent = (hasard.random() for _ in range(3))
+        if (au_feu * an < releve.feux_par_an, a_la_fievre * an < malades) == (feu, fievre) and (
+                not feu or len(quartiers._courir(releve, quartiers._designer(releve.departs, du_jour), vent)) >= maisons):
             return graine
