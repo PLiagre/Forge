@@ -33,12 +33,13 @@ from sim.jauges import avant_le_tick, document_des_jauges
 from sim.evenements import document_de_l_evenement
 from sim.batiments import document_des_batiments, documents_des_plans
 from sim.cite import devis as devis_de_la_cite, document_de_la_cite
+from sim.livre import document_du_livre
 from sim.metiers import document_des_metiers
 from sim.capitales import toutes_les_maisons_de_l_ia
 from sim.jouables import maisons_jouables
 from sim.pays_servis import sources_des_pays
 from sim.villes_3d import charger_villes_3d
-from sim.intentions import IntentionRefusee, TYPE_TRACER_ROUTE, TYPE_DECOUPER_PARCELLE, TYPE_POSER_BATIMENT, TYPE_TRACER_ENCEINTE, TYPE_BATIR_DANS_UNE_PROVINCE, TYPE_FIXER_PART, TYPE_OUVRIR_GRENIER, TYPE_REPONDRE_EVENEMENT, TYPE_DECLARER_GUERRE, TYPE_LEVER_ARMEE, TYPE_MARCHER, TYPE_ASSIEGER, TYPE_RENVOYER_ARMEE, TYPES_DE_LA_CITE, recevoir_intention
+from sim.intentions import IntentionRefusee, TYPE_TRACER_ROUTE, TYPE_DECOUPER_PARCELLE, TYPE_POSER_BATIMENT, TYPE_TRACER_ENCEINTE, TYPE_BATIR_DANS_UNE_PROVINCE, TYPE_FIXER_PART, TYPE_OUVRIR_GRENIER, TYPE_REPONDRE_EVENEMENT, TYPE_DECLARER_GUERRE, TYPE_LEVER_ARMEE, TYPE_MARCHER, TYPE_ASSIEGER, TYPE_RENVOYER_ARMEE, TYPE_DONNER_UNE_CONSIGNE, TYPES_DE_LA_CITE, recevoir_intention
 from sim.maisons import charger_maisons
 from sim.maisons_servies import (
     MaisonInconnue, MatiereMaisons, document_de_maison, liste_des_maisons, matiere_des_maisons,
@@ -739,6 +740,12 @@ class ServeurMonde(ThreadingHTTPServer):
             document = document_des_metiers(self.world, cell_id)
         return None if document is None else _serialiser(document)
 
+    def octets_du_livre(self, cell_id):
+        """`/cite/livre` : les bras, la halle, le grain, les consignes et les derniers gestes des syndics ; None sans ville dessinée."""
+        with self.verrou_tick:
+            document = document_du_livre(self.world, cell_id, self.releve)
+        return None if document is None else _serialiser(document)
+
     def octets_du_devis(self, maison_id, cell_id, ouvrage, lot, usage):
         """`/cite/devis` : ce que coûterait ce chantier aujourd'hui et pourquoi il serait refusé, sous le verrou du tick."""
         with self.verrou_tick:
@@ -1062,8 +1069,8 @@ class RequetesMonde(BaseHTTPRequestHandler):
             else:
                 self._repondre_octets(HTTPStatus.OK, corps)
             return
-        if cible.path in ("/cite", "/cite/metiers", "/cite/devis"):
-            # La ville dessinée d'aujourd'hui, ses métiers, ou le devis d'un de ses chantiers, au tick du monde.
+        if cible.path in ("/cite", "/cite/metiers", "/cite/livre", "/cite/devis"):
+            # La ville dessinée d'aujourd'hui, ses métiers, son livre, ou le devis d'un de ses chantiers, au tick du monde.
             requete = parse_qs(cible.query, keep_blank_values=True)
             seule = {cle: valeurs[0] for cle, valeurs in requete.items() if len(valeurs) == 1}
             try:
@@ -1073,7 +1080,8 @@ class RequetesMonde(BaseHTTPRequestHandler):
                 self._refuser(HTTPStatus.BAD_REQUEST, str(exc))
                 return
             if cible.path != "/cite/devis":
-                corps = (self.server.octets_de_la_cite if cible.path == "/cite" else self.server.octets_des_metiers)(cell_id)
+                corps = {"/cite": self.server.octets_de_la_cite, "/cite/metiers": self.server.octets_des_metiers,
+                         "/cite/livre": self.server.octets_du_livre}[cible.path](cell_id)
                 if corps is None:
                     self._refuser(HTTPStatus.NOT_FOUND, f"cellule sans site dessiné : reçu {cell_id!r}")
                     return
@@ -1316,6 +1324,12 @@ class RequetesMonde(BaseHTTPRequestHandler):
                             raise IntentionRefusee("départ non appliqué : choisir une terre avant de bâtir")
                         if intention.get("maison") != joueur:
                             raise IntentionRefusee("maison interdite : seule la maison du joueur bâtit dans ses provinces")
+                    if intention.get("type") == TYPE_DONNER_UNE_CONSIGNE:
+                        joueur = self.server.world.maison_du_joueur
+                        if joueur is None:
+                            raise IntentionRefusee("départ non appliqué : choisir une terre avant de donner une consigne")
+                        if intention.get("maison") != joueur:
+                            raise IntentionRefusee("maison interdite : seule la maison du joueur donne des consignes à ses villes")
                     if intention.get("type") in (TYPE_TRACER_ROUTE, TYPE_DECOUPER_PARCELLE, TYPE_POSER_BATIMENT, TYPE_TRACER_ENCEINTE):
                         joueur = self.server.world.maison_du_joueur
                         if joueur is None:

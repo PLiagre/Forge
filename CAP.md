@@ -26,7 +26,7 @@ guerre, une bataille et un siège en 3D
 
 | ce qu'il faut pour une soirée de Savoie | où on en est | qui l'apporte |
 |---|---|---|
-| Chambéry se visite et se bâtit | la ville se dresse, se bâtit maison par maison, agrandit son château et vit de ses métiers, du grain au pain et du fer aux outils ; ses habitants vont au travail que le monde leur donne ; on n'y règle rien, et ses rues sont données d'avance | V14, V5 |
+| Chambéry se visite et se bâtit | la ville se dresse, se bâtit maison par maison, agrandit son château et vit de ses métiers, du grain au pain et du fer aux outils ; ses habitants vont au travail que le monde leur donne ; un livre dit ce qui y manque et pourquoi, et trois consignes la font tourner sans nous ; ses rues sont données d'avance | V14, V5 |
 | le plan de la ville compte | ses murs et ses maisons ont quelques effets ; l'eau, le feu et la foule n'en ont pas | V14 |
 | la carte se comprend | une province n'a pas de vrai panneau | V2 |
 | des voisins à sa taille | plusieurs manquent au monde, et la Savoie n'a de raison de guerre que contre la France | S8 |
@@ -484,7 +484,8 @@ chacune :
 1. les métiers : des foyers d'artisans dans leurs échoppes, des chaînes complètes, de la
    matière à l'usage ; le moulin, le four et la halle servent (**livrée**) ;
 2. les gens dans les rues, qui vont vraiment à ce travail-là (**livrée**) ;
-3. gérer : le livre de la ville, les consignes, ce qu'un atelier rendra avant de le bâtir ;
+3. gérer : le livre de la ville, les consignes, ce qu'un atelier rendra avant de le bâtir
+   (**livrée**) ;
 4. les corps des habitants ;
 5. le plan compte : l'eau, le feu, la foule, la maladie, les distances ;
 6. la ville seule dix ans, la nuit, les bêtes, les étals, les sons.

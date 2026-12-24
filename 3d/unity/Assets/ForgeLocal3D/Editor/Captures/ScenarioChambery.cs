@@ -5,6 +5,8 @@ using System.Linq;
 using Forge.Montagne;
 using Forge.Pont;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -132,11 +134,12 @@ namespace ForgeLocal3D.Captures
         // Pose les feuillets devant la caméra de la cité, au format de la photo : celle d'une caméra ne voit pas une toile posée sur
         // l'écran. Attend que le voile se lève et que la caméra se pose. Sans anticrénelage temporel : il mêlerait les lettres à la vue
         // d'avant.
-        // Les feuillets se mesurent à l'écran : jusqu'à la photo, la caméra a celui du joueur, pas la fenêtre d'un Unity sans écran.
+        // Les feuillets se mesurent à l'écran : jusqu'à la photo, la caméra a celui du joueur, pas la fenêtre d'un Unity sans écran. La souris
+        // d'une épreuve attend au bord : là où elle a cliqué, un autre écran montrerait un autre bouton.
         static RenderTexture ecran;
         internal static IEnumerator Montrer(VilleDeMontagne ville)
         {
-            if (ecran == null) ecran = new RenderTexture(1920, 1080, 24) { name = "L'écran du joueur" }; ville.vue.targetTexture = ecran;
+            if (ecran == null) ecran = new RenderTexture(1920, 1080, 24) { name = "L'écran du joueur" }; ville.vue.targetTexture = ecran; if (Mouse.current != null) InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = new Vector2(1, 1) });
             var poste = ville.GetComponent<PosteDeLaCite>(); var toile = poste.Toile; ville.vue.aspect = 1920f / 1080f; ville.vue.GetUniversalAdditionalCameraData().antialiasing = AntialiasingMode.None;
             toile.renderMode = RenderMode.ScreenSpaceCamera; toile.worldCamera = ville.vue; toile.planeDistance = ville.vue.nearClipPlane + ScenarioAccueil.ECART_DE_PLAN;
             for (var a = AttentesDeCapture.Jusqua(() => !poste.Voilee, () => "le voile ne se lève pas"); a.MoveNext();) yield return null;
@@ -145,13 +148,14 @@ namespace ForgeLocal3D.Captures
             Lisibles(toile); ville.DetaillerIci(ville.vue.transform.position, ville.vue.fieldOfView);
         }
 
-        // Aucun feuillet n'en couvre un autre ni ne sort de l'écran : tout ce que le joueur a sous les yeux se lit en entier.
+        // Aucun feuillet n'en couvre un autre, ni la barre des commandes, ni ne sort de l'écran : tout ce que le joueur a sous les yeux se lit
+        // en entier.
         static void Lisibles(Canvas toile)
         {
             var ecran = ((RectTransform)toile.transform).rect; var coins = new Vector3[4]; var vus = new List<(string nom, Rect ou)>();
             foreach (RectTransform f in toile.transform)
             {
-                if (!f.gameObject.activeInHierarchy || f.Find("Filet") == null) continue; f.GetWorldCorners(coins); Vector2 bas = toile.transform.InverseTransformPoint(coins[0]), haut = toile.transform.InverseTransformPoint(coins[2]); var ou = Rect.MinMaxRect(bas.x, bas.y, haut.x, haut.y);
+                if (!f.gameObject.activeInHierarchy || f.GetComponent<Shadow>() == null) continue; f.GetWorldCorners(coins); Vector2 bas = toile.transform.InverseTransformPoint(coins[0]), haut = toile.transform.InverseTransformPoint(coins[2]); var ou = Rect.MinMaxRect(bas.x, bas.y, haut.x, haut.y);
                 if (ou.xMin < ecran.xMin || ou.xMax > ecran.xMax || ou.yMin < ecran.yMin || ou.yMax > ecran.yMax) throw Faux("« " + f.name + " » sort de l'écran : " + ou + " dans " + ecran); foreach (var (nom, la) in vus) if (la.Overlaps(ou)) throw Faux("« " + f.name + " » couvre « " + nom + " » : " + ou + " et " + la); vus.Add((f.name, ou));
             }
             if (vus.Count < 2) throw Faux("aucun feuillet à lire : " + vus.Count);

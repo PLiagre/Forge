@@ -65,6 +65,14 @@ tranche_jours = 5
 # Un chantier s'ouvre quand le grenier paie tant de jours de tous ses bras, ou tout le chantier s'il est plus court.
 avance_jours = 60
 
+# Aménager une maison debout pour un autre usage : un foyer de forge, une roue, des cuves, des métiers à tisser. On y
+# vit pendant les travaux, qui se font en une seule étape. Tout s'y compte en parts d'une maison neuve de son niveau.
+[amenager]
+nom = "Aménagement"
+bois = 0.2
+pierre = 0.15
+pose = 0.3
+
 # Les trois niveaux d'une maison, du plus pauvre au plus riche. Les matières et la pose se
 # comptent par mètre carré de plancher : l'emprise du lot, au rez-de-chaussée et à chaque étage.
 # Une maison monte aussi haut que son lot le permet, et d'au plus `etages_au_plus` étages.

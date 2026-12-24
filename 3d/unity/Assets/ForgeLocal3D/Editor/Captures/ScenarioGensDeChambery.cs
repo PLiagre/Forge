@@ -80,13 +80,13 @@ namespace ForgeLocal3D.Captures
 
         // ---------- La rue, le monde ----------
 
-        static MetiersLus Lus(CiteDeMontagne cite)
+        internal static MetiersLus Lus(CiteDeMontagne cite)
         {
             int port = cite.port; var l = Task.Run(() => { using (var c = new ClientMetiers(port, TimeSpan.FromSeconds(20))) return c.Lire(CHAMBERY); }).GetAwaiter().GetResult(); return l.Presente ? l.Donnees : throw Faux(l.Absence);
         }
 
         // Attend que la rue montre les métiers et les chantiers du jour servi, puis la met au milieu du jour.
-        static IEnumerator Peuplee(CiteDeMontagne cite)
+        internal static IEnumerator Peuplee(CiteDeMontagne cite)
         {
             long tick = Lus(cite).Tick; cite.Rues.Relire(); for (var a = AttentesDeCapture.Jusqua(() => { if (cite.Rues.Absence != null) throw Faux(cite.Rues.Absence); return cite.Rues.Metiers != null && cite.Rues.Metiers.Tick >= tick && cite.Rues.Prete; }, () => "la rue ne montre pas le jour " + tick); a.MoveNext();) yield return null;
             cite.Rues.Heure = MILIEU_DU_JOUR; for (float fin = Time.realtimeSinceStartup + 1; Time.realtimeSinceStartup < fin;) yield return null; // le temps que chacun paraisse

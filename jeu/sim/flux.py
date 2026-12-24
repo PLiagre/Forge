@@ -26,6 +26,8 @@ class JourDeFlux:
     commerce: dict = field(default_factory=dict)
     # cell_id d'une ville dessinée → poste → bien → kilos du jour (`sim.metiers`).
     metiers: dict = field(default_factory=dict)
+    # cell_id d'une ville dessinée → panier du bourg ou grenier du maître → poste → kilos gagnés ou perdus (`sim.livre`).
+    grain: dict = field(default_factory=dict)
 
 
 @dataclass

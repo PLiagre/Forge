@@ -201,7 +201,7 @@ namespace Forge.Montagne.Tests
 
         static DevisDeChantier Devis(string nom)
         {
-            string tout = File.ReadAllText(PONT + "cite-chambery-devis.json"); int de = tout.IndexOf("\"" + nom + "\": {", StringComparison.Ordinal); Assert.GreaterOrEqual(de, 0, nom); de = tout.IndexOf('{', de); int fin = de, profondeur = 0; do { if (tout[fin] == '{') profondeur++; else if (tout[fin] == '}') profondeur--; fin++; } while (profondeur > 0);
+            string tout = File.ReadAllText(PONT + "cite-chambery-devis.json"); int de = tout.IndexOf("\n \"" + nom + "\": {", StringComparison.Ordinal); Assert.GreaterOrEqual(de, 0, nom); de = tout.IndexOf('{', de); int fin = de, profondeur = 0; do { if (tout[fin] == '{') profondeur++; else if (tout[fin] == '}') profondeur--; fin++; } while (profondeur > 0);
             var l = ClientCite.RelireUnDevis(tout.Substring(de, fin - de)); Assert.IsTrue(l.Presente, l.Absence); return l.Donnees;
         }
         static void Propre(string texte) { Assert.IsNull(TexteDuMonde.Interdit(texte), texte); Assert.IsNull(TexteDuMonde.SansUnite(texte.Replace("Les murs de 1400", "")), texte); }
@@ -211,10 +211,13 @@ namespace Forge.Montagne.Tests
         {
             // Chaque nombre attendu est celui de la réponse, écrit comme le monde écrit les siens.
             string M(double kg) => TexteDuMonde.Masse(kg); void Dit(string texte, params string[] mots) { Propre(texte); foreach (string mot in mots) StringAssert.Contains(mot, texte); }
-            var d = Devis("accepte"); string dit = FeuilletDesTravaux.DireLeDevis(d); Dit(dit, d.Nom + " : " + d.Dit + ".", "Natalité : " + TexteDuMonde.Pourcentage(d.Effets[0].Valeur), "Durée : " + d.Jours + " jours, " + d.BrasParJour + " bras par jour", "Grain des journées : " + M(d.GrainKg), "Bois à abattre : " + M(d.BoisKg), "Pierre à tirer : " + M(d.PierreKg)); StringAssert.DoesNotContain("pour commencer", dit); StringAssert.DoesNotContain("Impossible", dit);
+            var d = Devis("accepte"); string dit = FeuilletDesTravaux.DireLeDevis(d); Dit(dit, d.Nom + ".\n" + char.ToUpperInvariant(d.Dit[0]) + d.Dit.Substring(1) + ".", "Natalité : " + TexteDuMonde.Pourcentage(d.Effets[0].Valeur), "Durée : " + d.Jours + " jours, " + d.BrasParJour + " bras par jour", "Grain des journées : " + M(d.GrainKg), "Bois à abattre : " + M(d.BoisKg), "Pierre à tirer : " + M(d.PierreKg)); StringAssert.DoesNotContain("pour commencer", dit); StringAssert.DoesNotContain("Impossible", dit);
             StringAssert.DoesNotContain("Atelier", dit); StringAssert.DoesNotContain("Planches", dit); // la halle n'en a plus
-            d = Devis("atelier"); var a = d.Atelier; dit = FeuilletDesTravaux.DireLeDevis(d); Dit(dit, "Atelier : " + a.Bras + " bras, " + M(a.KgParJour) + " par jour (outils)", Mathf.RoundToInt((float)a.ALEtabli * 100) + "\u00A0% à l'établi", Mathf.RoundToInt((float)a.ALaMatiere * 100) + "\u00A0% à chercher la matière", "Halle à " + Mathf.RoundToInt((float)a.HalleM) + " m, rivière à " + Mathf.RoundToInt((float)a.RiviereM) + " m");
+            d = Devis("atelier"); var a = d.Atelier; dit = FeuilletDesTravaux.DireLeDevis(d); Dit(dit, "Atelier : " + a.Bras + " bras, " + MotsDuLivre.Peser(a.KgParJour) + " d'outils par jour.", "La ville en manque de " + MotsDuLivre.Peser(a.ManqueKgParJour) + " par jour : tout servira.", "Il lui faut chaque jour 1,7 kg de fer et 4,2 kg de charbon de bois.", Mathf.RoundToInt((float)a.ALEtabli * 100) + "\u00A0% à l'établi", Mathf.RoundToInt((float)a.ALaMatiere * 100) + "\u00A0% à chercher la matière", "Halle à " + Mathf.RoundToInt((float)a.HalleM) + " m, rivière à " + Mathf.RoundToInt((float)a.RiviereM) + " m");
             StringAssert.DoesNotContain("à porter l'eau", dit, "une forge ne porte pas d'eau"); StringAssert.DoesNotContain("hors les murs", dit); a.DansLesMurs = false; StringAssert.Contains("hors les murs", FeuilletDesTravaux.DireLeDevis(d)); d.PlanchesKg = 420; StringAssert.Contains("Planches de la halle : 420 kg", FeuilletDesTravaux.DireLeDevis(d));
+            // Changer le métier d'une maison la laisse debout. Ce que la ville en tirerait se dit en toutes lettres : rien si la farine manque, une part s'il en reste, rien encore si la halle est pleine.
+            d = Devis("amenagement"); a = d.Atelier; dit = FeuilletDesTravaux.DireLeDevis(d); string manque = "La ville en manque de " + M(a.ManqueKgParJour) + " par jour"; Dit(dit, d.Nom + " : elle reste debout, on n'en refait que le dedans.", manque + ", mais faute de farine, il n'y changerait rien.", "208 kg de farine et 167 kg de fagots", "278 kg de pain par jour", Mathf.RoundToInt((float)a.ALaHalle * 100) + "\u00A0% à porter leur ouvrage à la halle"); StringAssert.DoesNotContain("à porter l'eau", dit, "un four n'en porte pas");
+            a.UtileKgParJour = 120; Dit(FeuilletDesTravaux.DireLeDevis(d), manque + ", mais faute de farine, il n'en ferait que 120 kg."); a.Frein = AtelierPrevu.HALLE_PLEINE; Dit(FeuilletDesTravaux.DireLeDevis(d), manque + " : le reste attendrait à la halle."); a.UtileKgParJour = a.ManqueKgParJour = 0; Dit(FeuilletDesTravaux.DireLeDevis(d), "La ville n'en manque pas : son ouvrage resterait à la halle.");
             d = Devis("ouvrage"); Dit(FeuilletDesTravaux.DireLeDevis(d), "Tenue d'un siège : +60 %", "Commerce : +5 %", M(d.GrainKg) + ", dont " + M(d.AvanceKg) + " au grenier pour commencer");
             d = Devis("sans_grain"); Dit(FeuilletDesTravaux.DireLeDevis(d), "Impossible : " + d.Refus + ".", "Durée : " + d.Jours + " jours"); Assert.AreEqual("Impossible : un chantier y est déjà ouvert.", FeuilletDesTravaux.DireLeDevis(Devis("sans_place")));
 
@@ -222,19 +225,19 @@ namespace Forge.Montagne.Tests
             foreach (var c in lue.Chantiers)
             {
                 dit = FeuilletDesTravaux.DireLeChantier(c); Dit(dit, "Reste : " + TexteDuMonde.Jours(c.JoursRestants) + ", " + M(c.GrainRestantKg) + " de grain", "Bois livré : " + M(c.BoisLivreKg) + " sur " + M(c.BoisKg), "Pierre livrée : " + M(c.PierreLivreeKg) + " sur " + M(c.PierreKg), "Au travail hier : " + c.Bras + " bras");
-                foreach (var e in c.Etapes) StringAssert.Contains(e.Dite + " : " + (e.Part == 0 ? "à venir" : Mathf.FloorToInt((float)e.Part * 100) + " %"), dit);
+                foreach (var e in c.Etapes) if (e.Prevue) StringAssert.Contains(e.Dite + " : " + (e.Part == 0 ? "à venir" : Mathf.FloorToInt((float)e.Part * 100) + " %"), dit); else StringAssert.DoesNotContain(e.Dite, dit, "une étape qu'il saute");
             }
             Assert.Greater(lue.Chantiers[0].PlanchesKg, 0); StringAssert.Contains("Planches livrées : " + M(lue.Chantiers[0].PlanchesLivreesKg) + " sur " + M(lue.Chantiers[0].PlanchesKg), FeuilletDesTravaux.DireLeChantier(lue.Chantiers[0])); StringAssert.DoesNotContain("Planches", FeuilletDesTravaux.DireLeChantier(lue.Chantiers[1]));
             StringAssert.Contains("Fondations : 100 %", FeuilletDesTravaux.DireLeChantier(lue.Chantiers[0])); StringAssert.Contains("Toit : à venir", FeuilletDesTravaux.DireLeChantier(lue.Chantiers[1]));
             var site = Site(); var gain = lue.Effets.Single(); Dit(FeuilletDesTravaux.DireLeBourg(lue, site), "Chambéry · " + TexteDuMonde.Date(lue.Date), TexteDuMonde.Nombre(lue.Habitants) + " habitants, " + TexteDuMonde.Nombre(lue.Foyers) + " foyers", "Château : La tour et le logis", "Murs : Les murs de 1400", "Grain au grenier : " + M(lue.GrenierKg) + ", dont " + M(lue.PromisKg) + " promis aux chantiers", gain.Nom + ", commerce : " + TexteDuMonde.Pourcentage(gain.Valeur));
-            Assert.AreEqual("\n\nEn chantier : 1 maison, le château.", FeuilletDesTravaux.DireLesChantiers(lue.Chantiers)); Assert.AreEqual("", FeuilletDesTravaux.DireLesChantiers(new ChantierLu[0]));
+            Assert.AreEqual("\n\nEn chantier : 2 maisons, le château.", FeuilletDesTravaux.DireLesChantiers(lue.Chantiers)); Assert.AreEqual("", FeuilletDesTravaux.DireLesChantiers(new ChantierLu[0]));
         }
 
         // Chaque arrêt que le moteur sait dire a ses mots ; un chantier arrêté ne dit pas qu'on y travaille.
         [Test]
         public void Un_chantier_arrete_dit_pourquoi()
         {
-            var mots = new[] { "sans_grain", "sans_bras", "place_assiegee", "payeur_absent", "metiers_non_calcules" }.Select(FeuilletDesTravaux.Arret).ToArray(); CollectionAssert.AllItemsAreUnique(mots); foreach (string m in mots) { Propre(m); StringAssert.StartsWith("À l'arrêt : ", m); }
+            var mots = new[] { "sans_grain", "sans_bras", "place_assiegee", "payeur_absent", "reserve", "metiers_non_calcules" }.Select(FeuilletDesTravaux.Arret).ToArray(); CollectionAssert.AllItemsAreUnique(mots); foreach (string m in mots) { Propre(m); StringAssert.StartsWith("À l'arrêt : ", m); }
             var c = ClientCite.Relire(File.ReadAllText(PONT + "cite-chambery.json")).Donnees.Chantiers[0]; c.Arret = "sans_grain"; c.Bras = 0; string dit = FeuilletDesTravaux.DireLeChantier(c); StringAssert.Contains(mots[0], dit); StringAssert.DoesNotContain("Au travail", dit); c.Arret = null; StringAssert.Contains("Les premiers bras arrivent", FeuilletDesTravaux.DireLeChantier(c));
         }
     }

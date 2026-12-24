@@ -31,6 +31,7 @@ namespace Forge.Montagne
     public sealed class ChantierVu
     {
         public string ouvrage, etape; public int lot, bras; public long identifiant = -1; public float part; // où en est l'étape, de 0 à 1
+        public bool debout, amenagement; // la maison qu'on y change est encore debout ; on n'en refait que le dedans
         public readonly List<Emprise> aires = new List<Emprise>(), barres = new List<Emprise>(); public readonly List<Halte> postes = new List<Halte>(), tas = new List<Halte>();
         public readonly List<Halte> libres = new List<Halte>(); // par terre, où se tiennent ceux qui n'ont pas trouvé de place à l'ouvrage
     }
@@ -43,7 +44,7 @@ namespace Forge.Montagne
         public const float BOUT_DU_MONDE = 600; // au-delà, une route sort de la vue : on n'y suit plus personne
 
         public readonly VoiesDeLaCite Voies;
-        public readonly Dictionary<int, Seuil> Seuils = new Dictionary<int, Seuil>();
+        public readonly Dictionary<int, Seuil> Seuils = new Dictionary<int, Seuil>(); public readonly Dictionary<int, Halte> Portes = new Dictionary<int, Halte>(); // par lot : d'où l'on sort de chez soi ; la même porte, pour qui vient d'ailleurs
         public readonly Dictionary<int, Halte> Comptoirs = new Dictionary<int, Halte>(), Devantures = new Dictionary<int, Halte>(), Etablis = new Dictionary<int, Halte>(); // par lot : derrière l'étal d'une échoppe ; devant lui, le chaland ; à l'ouvrage devant un atelier
         public readonly List<Halte> Puits = new List<Halte>(), Etals = new List<Halte>(), Chalands = new List<Halte>(), Halle = new List<Halte>(), Eglises = new List<Halte>(), Sorties = new List<Halte>(), Champs = new List<Halte>(), Bancs = new List<Halte>(), Causettes = new List<Halte>(), Jeux = new List<Halte>(), Aumones = new List<Halte>();
         public readonly Dictionary<string, List<Halte>> Communs = new Dictionary<string, List<Halte>>(); // par nom : où l'on travaille au moulin, au four, au grenier
@@ -105,7 +106,7 @@ namespace Forge.Montagne
                 foreach (var p in b.maison.poses) { string nom = kit.Piece(p.piece).nom; if (nom.StartsWith("perron_", StringComparison.Ordinal)) marches = int.Parse(nom.Substring(7)); }
                 float bord = marches > 0 ? -VoiesDeLaCite.PROFONDEUR_DU_SEUIL : 0, bas = bord - VoiesDeLaCite.MARCHE * marches - 0.3f; float2 pied = r.Ou(x, bas), dedans = r.Ou(x, 0.35f), palier = r.Ou(x, bord);
                 var sortie = new[] { new float3(dedans.x, r.y, dedans.y), new float3(palier.x, r.y, palier.y) }; var s = new Seuil { pied = pied, sortie = sortie, entree = sortie.Reverse().ToArray() }; portes.Add((r.Ou(x, -0.05f), -r.z));
-                if (b.lot >= 0) Seuils[b.lot] = s;
+                if (b.lot >= 0) { Seuils[b.lot] = s; Portes[b.lot] = new Halte { sorte = "porte", abord = pied, ou = sortie[0], cap = Cap(r.z), dedans = true, entree = s.entree, lot = b.lot }; }
                 else if (b.nom.StartsWith("Saint", StringComparison.Ordinal)) Eglises.Add(new Halte { sorte = "église", nom = b.nom, abord = pied, ou = sortie[0], cap = Cap(r.z), dedans = true, entree = s.entree });
                 else Commun(b.nom).Add(new Halte { sorte = "porte", nom = b.nom, abord = pied, ou = sortie[0], cap = Cap(r.z), dedans = true, entree = s.entree });
             }
@@ -127,6 +128,7 @@ namespace Forge.Montagne
             foreach (var d in objets) LObjet(d, kit);
             LesRoutes(); SurLaPlace(); DansLesRues();
             foreach (var l in new[] { Puits, Etals, Chalands, Halle, Eglises, Sorties, Champs, Bancs, Causettes, Jeux, Aumones }.Concat(Communs.Values)) l.RemoveAll(h => !Joindre(h, 1.2f));
+            foreach (var c in Chantiers) if (c.debout && Portes.TryGetValue(c.lot, out var porte)) AutourDeLaMaison(c, porte);
             foreach (var c in Chantiers) { c.postes.RemoveAll(h => !Joindre(h, h.echelle || h.dedans ? 2.5f : 1.6f) || !h.echelle && !h.dedans && Barre(h)); c.tas.RemoveAll(h => !Joindre(h, 1.6f) || Barre(h)); AuSol(c); }
         }
 
@@ -134,6 +136,14 @@ namespace Forge.Montagne
         bool Joindre(Halte h, float rayon)
         {
             if (!Voies.Approcher(h.abord, rayon, out h.abord)) return false; if (h.entree == null && !h.dedans && !h.echelle && math.distance(h.abord, h.ou.xz) > 0.05f) h.entree = new[] { h.ou }; return true;
+        }
+
+        // Une maison encore debout : ceux qui l'habitent gardent leur porte, et ceux qui en refont le dedans y entrent.
+        const float DEVANT_LA_PORTE = 1.1f; const int DEDANS = 8;
+        static void AutourDeLaMaison(ChantierVu c, Halte porte)
+        {
+            foreach (var l in new[] { c.postes, c.tas, c.libres }) l.RemoveAll(h => math.distance(h.ou.xz, porte.abord) < DEVANT_LA_PORTE); if (!c.amenagement) return;
+            for (int k = 0; k < DEDANS; k++) c.postes.Add(new Halte { sorte = "dedans", abord = porte.abord, ou = porte.ou, cap = porte.cap, dedans = true, entree = porte.entree, lot = c.lot });
         }
 
         // Par terre, on ne retient que les places où l'on va : un échafaudage ferme la maison qu'il entoure. Elles passent avant celles du

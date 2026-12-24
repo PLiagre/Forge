@@ -693,7 +693,9 @@ def tomber(monde, armee):
     monde.batiments_de_province = [replace(b, maison=armee.maison) if b.cell_id == cid and b.maison == defenseur
                                    else b for b in monde.batiments_de_province]
     from sim.cite import changer_de_maitre as remettre_la_cite
+    from sim.consignes import oublier
     remettre_la_cite(monde, cid, defenseur, armee.maison)
+    oublier(monde, cid)
     monde.prises = [*monde.prises, {"tick": monde.ticks_ecoules, "cell_id": cid, "de": defenseur,
                                     "a": armee.maison, "armee": armee.identifiant, "rangs": rangs}]
     monde.armees = [replace(a, siege=None) if a.siege == cid else a for a in monde.armees]

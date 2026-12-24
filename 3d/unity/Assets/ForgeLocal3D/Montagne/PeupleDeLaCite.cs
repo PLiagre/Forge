@@ -94,7 +94,8 @@ namespace Forge.Montagne
         public readonly float Faim;                              // de 0, chacun a sa part, à 1
 
         // Un foyer du monde : cinq personnes. 0 l'homme, 1 la femme, 2 le grand fils ou la grande fille, 3 l'enfant, 4 l'ancien ou le nourrisson.
-        sealed class Foyer { public int lot, rang, niveau, atelier = -1; public string metier = PAYSANS, arret; public float2 porte; public readonly bool[] pris = new bool[MEMBRES]; }
+        // `prete` : des paysans que la ville envoie à un atelier qui n'est pas le leur.
+        sealed class Foyer { public int lot, rang, niveau, atelier = -1; public bool prete; public string metier = PAYSANS, arret; public float2 porte; public readonly bool[] pris = new bool[MEMBRES]; }
 
         readonly Itineraires chemins; readonly LieuxDeLaCite lieux; readonly MetiersLus monde; readonly IReadOnlyList<IReadOnlyDictionary<string, float>> vitesses; readonly bool froid;
         readonly List<Foyer> foyers = new List<Foyer>(); readonly Dictionary<int, List<Foyer>> maisons = new Dictionary<int, List<Foyer>>(); readonly Dictionary<Halte, List<float2>> pris = new Dictionary<Halte, List<float2>>(); readonly Dictionary<int, float2> tenus = new Dictionary<int, float2>();
@@ -166,14 +167,14 @@ namespace Forge.Montagne
         }
 
         // De sa porte à une place, ce qu'on y fait, et retour. Si la place est prise, il part un peu plus tard. Faux si rien n'y mène, ou si le
-        // jour n'y suffit pas.
-        bool Aller(Journal j, float depart, Halte h, float duree, Acte aller, Acte la, Acte retour)
+        // jour n'y suffit pas. `lot` : la porte d'où il part, s'il n'est pas chez lui, et `rentre` ce qu'il y fait ; `fin` : l'heure où il doit y être.
+        bool Aller(Journal j, float depart, Halte h, float duree, Acte aller, Acte la, Acte retour, int lot = -1, string rentre = "Au logis", float fin = JOUR - 5)
         {
-            var c = chemins.Depuis(j.p.lot, h); if (c == null) return false; depart = math.max(depart, j.t); float va = j.Duree(c, aller.geste), revient = j.Duree(c, retour.geste);
+            var c = chemins.Depuis(lot < 0 ? j.p.lot : lot, h); if (c == null) return false; depart = math.max(depart, j.t); float va = j.Duree(c, aller.geste), revient = j.Duree(c, retour.geste);
             for (int essai = 0; essai < 5; essai++, depart += 34)
             {
-                float arrive = depart + va; if (arrive + duree + revient > JOUR - 5) return false; if (!Prendre(h, arrive, arrive + duree)) continue;
-                j.Attendre(depart); j.Marcher(c, false, aller, true, h.dedans); if (h.dedans) j.Rentrer(la.dit); else j.Tenir(h, 0, la); j.Attendre(arrive + duree); j.Marcher(c, true, retour, h.dedans, true); j.Rentrer(); return true;
+                float arrive = depart + va; if (arrive + duree + revient > fin) return false; if (!Prendre(h, arrive, arrive + duree)) continue;
+                j.Attendre(depart); j.Marcher(c, false, aller, true, h.dedans); if (h.dedans) j.Rentrer(la.dit); else j.Tenir(h, 0, la); j.Attendre(arrive + duree); j.Marcher(c, true, retour, h.dedans, true); j.Rentrer(rentre); return true;
             }
             return false;
         }
@@ -198,9 +199,17 @@ namespace Forge.Montagne
             {
                 var a = monde.Ateliers[k]; IEnumerable<Foyer> eux; if (a.Commun == null) { if (!maisons.TryGetValue(a.Lot, out var ici)) continue; eux = ici; }
                 else { if (!lieux.Communs.TryGetValue(a.Commun, out var places) || places.Count == 0) continue; float2 ou = places[0].abord; var ateliers = new HashSet<int>(monde.Ateliers.Select(x => x.Lot).Concat(monde.Boutiques.Select(b => b.Lot))); eux = foyers.Where(f => f.atelier < 0 && !ateliers.Contains(f.lot)).OrderBy(f => math.distance(f.porte, ou)).ThenBy(f => f.lot).ThenBy(f => f.rang); }
-                foreach (var f in eux.Take((int)a.Foyers).ToList()) { f.metier = a.Metier; f.atelier = k; f.arret = a.Ouvert ? null : a.Arret ?? "ferme"; }
+                foreach (var f in eux.Take((int)(a.Foyers - a.Renfort)).ToList()) { f.metier = a.Metier; f.atelier = k; f.arret = a.Ouvert ? null : a.Arret ?? "ferme"; }
             }
             for (int k = 0; k < monde.Boutiques.Count; k++) if (maisons.TryGetValue(monde.Boutiques[k].Lot, out var ici)) foreach (var f in ici.Take((int)monde.Boutiques[k].Foyers)) { f.metier = MARCHANDS; f.atelier = monde.Ateliers.Count + k; f.arret = monde.Boutiques[k].Ouverte ? null : "sans_chalands"; }
+            // Puis ceux que la ville prête : les paysans qui ont le moins de chemin à faire. Ils gardent leur logis et leur métier.
+            for (int k = 0; k < monde.Ateliers.Count; k++) if (monde.Ateliers[k].Renfort > 0 && Entree(monde.Ateliers[k]) is Halte ou)
+                foreach (var f in foyers.Where(f => f.atelier < 0).OrderBy(f => math.distance(f.porte, ou.abord)).ThenBy(f => f.lot).ThenBy(f => f.rang).Where(f => f.lot == ou.lot || chemins.Depuis(f.lot, ou) != null).Take((int)monde.Ateliers[k].Renfort).ToList()) { f.atelier = k; f.prete = true; }
+        }
+        // Par où l'on entre dans un atelier quand on n'y loge pas : sa porte, ou la place d'un four banal ; nulle si le décor ne le montre pas encore.
+        Halte Entree(AtelierLu a)
+        {
+            if (a.Commun == null) return lieux.Portes.TryGetValue(a.Lot, out var h) ? h : null; return lieux.Communs.TryGetValue(a.Commun, out var places) ? places.Find(p => p.sorte == "porte") ?? places.Find(p => p.sorte == "fournée") : null;
         }
 
         static readonly HashSet<string> EN_TABLIER = new HashSet<string> { "forgerons", "tanneurs", "boulangers", "scieurs", "meuniers" };
@@ -250,15 +259,22 @@ namespace Forge.Montagne
         {
             for (int k = 0; k < monde.Ateliers.Count; k++)
             {
-                var a = monde.Ateliers[k]; if (!a.Ouvert || a.Bras == 0) continue; var eux = foyers.Where(f => f.atelier == k).ToList(); if (eux.Count == 0) continue; var o = OUVRAGES[a.Usage];
-                var ordre = Bras(a.Metier); var bras = Enumerable.Range(0, (int)a.Bras).Select(i => { var p = Naitre(eux[i % eux.Count], ordre[math.min(i / eux.Count, MEMBRES - 1)]); p.atelier = k; p.poste = "dedans"; return new Journal(this, p, o.dedans); }).ToList();
-                if (a.Usage == "tissage") o.livre.charge = DRAPS[k % DRAPS.Length];
-                if (a.Commun != null) EnCommun(a, o, bras); else ChezLui(a, o, bras); foreach (var j in bras) j.Clore();
+                var a = monde.Ateliers[k]; if (!a.Ouvert || a.Bras == 0) continue; var o = OUVRAGES[a.Usage]; int pretes = (int)(a.Renfort * a.Bras / a.Foyers); if (a.Usage == "tissage") o.livre.charge = DRAPS[k % DRAPS.Length];
+                List<Journal> Venir(bool prete, int n, int[] ordre)
+                {
+                    var eux = foyers.Where(f => f.atelier == k && f.prete == prete).ToList(); if (eux.Count == 0) return new List<Journal>();
+                    return Enumerable.Range(0, n).Select(i => { var p = Naitre(eux[i % eux.Count], ordre[math.min(i / eux.Count, MEMBRES - 1)]); p.atelier = k; p.poste = prete ? "renfort" : "dedans"; return new Journal(this, p, prete ? "Au logis" : o.dedans); }).ToList();
+                }
+                var bras = Venir(false, (int)a.Bras - pretes, Bras(a.Metier)); var aides = Venir(true, pretes, Bras(PAYSANS));
+                if (a.Commun != null) { if (bras.Count + aides.Count > 0) EnCommun(a, o, bras.Concat(aides).ToList()); }
+                else { if (bras.Count > 0) ChezLui(a, o, bras, aides.Count); if (aides.Count > 0) Preter(a, o, aides, math.min(2, bras.Count)); }
+                foreach (var j in bras.Concat(aides)) j.Clore();
             }
         }
 
-        // Un atelier dans sa maison : un bras à l'ouvrage devant la porte, un au comptoir, les autres dedans ou en route vers la halle.
-        void ChezLui(AtelierLu a, Ouvrage o, List<Journal> bras)
+        // Un atelier dans sa maison : un bras à l'ouvrage devant la porte, un au comptoir s'il vend, les autres dedans ou en route vers la halle.
+        // `aides` : ceux qui viennent d'ailleurs y porter aussi.
+        void ChezLui(AtelierLu a, Ouvrage o, List<Journal> bras, int aides)
         {
             var libres = new Queue<Journal>(bras); var r = new Random(Hash(a.Lot, 0, 20));
             if (lieux.Etablis.TryGetValue(a.Lot, out var h) && chemins.Depuis(a.Lot, h) is Chemin c)
@@ -271,23 +287,37 @@ namespace Forge.Montagne
                     j.Marcher(c, true, RENTRE, false, true); j.Rentrer(o.dedans);
                 }
             }
-            Journal vend = null; if (libres.Count > 0 && lieux.Comptoirs.TryGetValue(a.Lot, out var comptoir)) { vend = libres.Dequeue(); vend.p.poste = "comptoir"; }
+            Journal vend = null; Halte comptoir = null; if (o.comptoir != null && libres.Count > 0 && lieux.Comptoirs.TryGetValue(a.Lot, out comptoir)) { vend = libres.Dequeue(); vend.p.poste = "comptoir"; }
             // Ses kilos du jour, une charge à la fois : deux porteurs au plus ; à défaut, celui du comptoir s'absente.
-            var porteurs = libres.Take(2).ToList(); if (porteurs.Count == 0 && vend != null) porteurs.Add(vend); if (vend != null) lieux.Comptoirs.TryGetValue(a.Lot, out comptoir); else comptoir = null;
+            var porteurs = libres.Take(2).ToList(); if (porteurs.Count == 0 && vend != null) porteurs.Add(vend);
             foreach (var j in porteurs)
             {
-                if (j != vend) j.p.poste = "halle"; int voyages = math.clamp((int)math.ceil((float)a.FaitKg / CHARGE_KG / porteurs.Count), a.FaitKg > 0 ? 1 : 0, j == vend ? 2 : 7);
+                if (j != vend) j.p.poste = "halle"; int voyages = Voyages(a, porteurs.Count + aides, j == vend ? 2 : 7);
                 if (j == vend) Tenir(j, comptoir, 7.1f + r.NextFloat(0, 0.3f), 9.4f, o); for (int v = 0; v < voyages; v++) Livrer(j, A(j == vend ? 9.5f + v * 5.5f : 7.2f + (v + r.NextFloat(0, 0.6f)) * 10 / voyages), o, ref r, () => { if (j == vend) Tenir(j, comptoir, 0, v == 0 ? 14.8f : 18, o); });
                 if (j == vend && voyages < 2) Tenir(j, comptoir, 13, 18, o);
             }
             if (vend != null && !porteurs.Contains(vend)) { Tenir(vend, comptoir, 7.1f + r.NextFloat(0, 0.3f), 12.1f, o); Tenir(vend, comptoir, 13, 18 + r.NextFloat(0, 0.3f), o); }
         }
+        // Combien de fois l'un des `porteurs` va à la halle, pour que tout l'ouvrage du jour y passe : `au_plus` fois.
+        static int Voyages(AtelierLu a, int porteurs, int au_plus) => math.clamp((int)math.ceil((float)a.FaitKg / CHARGE_KG / porteurs), a.FaitKg > 0 ? 1 : 0, au_plus);
+
+        // Ceux que la ville prête à un atelier : ils y viennent le matin, y portent ce qui entre et ce qui sort, et rentrent chez eux le soir.
+        void Preter(AtelierLu a, Ouvrage o, List<Journal> aides, int porteurs)
+        {
+            var porte = lieux.Portes[a.Lot]; int voyages = Voyages(a, porteurs + aides.Count, 4);
+            foreach (var j in aides)
+            {
+                var r = new Random(Hash(j.p.lot, j.p.foyer * MEMBRES + j.p.membre, 39)); var c = j.p.lot == a.Lot ? null : chemins.Depuis(j.p.lot, porte); float route = c == null ? 0 : j.Duree(c, "marche"), soir = math.min(A(17.4f) + r.NextFloat(0, 130), JOUR - 12 - route);
+                j.Attendre(A(6.2f) + r.NextFloat(0, 120)); if (c != null) j.Marcher(c, false, new Acte("marche", null, "Va prêter la main"), true, true); j.Rentrer(o.dedans);
+                for (int v = 0; v < voyages; v++) Livrer(j, A(7.4f + (v + r.NextFloat(0, 0.6f)) * 9 / voyages), o, ref r, null, a.Lot, soir); j.Attendre(soir); if (c != null) j.Marcher(c, true, RENTRE, true, true); j.Rentrer();
+            }
+        }
         static void Tenir(Journal j, Halte comptoir, float de, float a, Ouvrage o) { j.Attendre(math.max(A(de), j.Sorti ? j.t + 4 : 0)); if (j.t > A(a) - 20) return; j.Tenir(comptoir, A(a) - j.t, new Acte("vendre", null, o.comptoir), true, true); j.Rentrer(o.dedans); }
 
-        // De sa porte à la halle avec ce qu'on y dépose, et retour avec de quoi travailler.
-        void Livrer(Journal j, float depart, Ouvrage o, ref Random r, Action apres = null)
+        // De la porte d'un atelier à la halle avec ce qu'on y dépose, et retour avec de quoi travailler.
+        void Livrer(Journal j, float depart, Ouvrage o, ref Random r, Action apres = null, int lot = -1, float fin = JOUR - 5)
         {
-            int de = r.NextInt(math.max(1, lieux.Halle.Count)); for (int k = 0; k < lieux.Halle.Count; k++) if (Aller(j, depart, lieux.Halle[(de + k) % lieux.Halle.Count], r.NextFloat(9, 17), o.livre, new Acte("debout", null, "À la halle, à la pesée"), o.rapporte)) break; apres?.Invoke();
+            int de = r.NextInt(math.max(1, lieux.Halle.Count)); for (int k = 0; k < lieux.Halle.Count; k++) if (Aller(j, depart, lieux.Halle[(de + k) % lieux.Halle.Count], r.NextFloat(9, 17), o.livre, new Acte("debout", null, "À la halle, à la pesée"), o.rapporte, lot, o.dedans, fin)) break; apres?.Invoke();
         }
 
         // Le four banal et le moulin : on y vient le matin, on en repart le soir ; des porteurs vont et viennent jusqu'à la halle.
@@ -376,7 +406,7 @@ namespace Forge.Montagne
                 var h = Place(tour); float fin = math.min(soir, math.lerp(A(7), A(17.6f), (tour + 1f) / TOURS)); // tous partent à la même cloche : une place est vide avant que le suivant n'y vienne
                 var va = ici == null ? chemins.Depuis(p.lot, h) : chemins.Entre(ici, h); if (va == null) continue; if (haut) j.Quitter("Descend de l'échafaudage", 4); haut = false;
                 if (ici == null) { j.Attendre(matin); j.Marcher(va, false, new Acte("marche", null, "Va au chantier"), true, h.echelle || h.dedans); } else if (!ReferenceEquals(ici, h)) j.Marcher(va, false, new Acte("marche", null, "Change de place au chantier"), cache, h.echelle || h.dedans);
-                ici = h; cache = h.echelle || h.dedans; if (h.dedans) { j.Rentrer("Travaille dans la maison qui monte"); j.Attendre(fin); continue; }
+                ici = h; cache = h.echelle || h.dedans; if (h.dedans) { j.Rentrer(c.amenagement ? "Refait le dedans d'une maison" : "Travaille dans la maison qui monte"); j.Attendre(fin); continue; }
                 if (h.echelle) { j.Rentrer("Monte à l'échafaudage"); j.t += 4; }
                 if (h.sorte == "tas") { Charrier(j, c, postes, h, fin, ref r); continue; }
                 for (bool monte = haut = h.echelle; j.t < fin; monte = false) { j.Tenir(h, math.min(r.NextFloat(30, 80), fin - j.t), new Acte(h.geste, h.charge, "Au chantier"), monte); if (j.t < fin) j.Tenir(h, math.min(r.NextFloat(4, 10), fin - j.t), POSE); }
@@ -478,10 +508,11 @@ namespace Forge.Montagne
             var h = lieux.Eglises.OrderBy(e => math.distance(e.abord, porte)).FirstOrDefault(); if (h == null || math.distance(h.abord, porte) > 420) return; var c = chemins.Depuis(j.p.lot, h); if (c == null) return; var va = Pas(ref r, "Va à la messe"); float cloche = depart + 170; // on part à l'avance, chacun selon sa route
             Aller(j, math.max(A(6.03f) + r.NextFloat(0, 25), cloche - j.Duree(c, va.geste) - r.NextFloat(0, 40)), h, 150 + r.NextFloat(0, 45), va, new Acte(null, null, "À la messe"), Pas(ref r, "Revient de la messe"));
         }
+        // À côté de sa porte ; nul ne balaie au milieu d'un chantier.
         void Balayer(Journal j, float depart, ref Random r)
         {
             var s = lieux.Seuils[j.p.lot]; float2 dehors = math.normalizesafe(s.pied - s.sortie[0].xz), cote = new float2(-dehors.y, dehors.x) * (r.NextBool() ? 1 : -1);
-            foreach (float d in new[] { 1.5f, -1.5f, 2.1f, -2.1f }) { float2 p = s.pied + cote * d + dehors * 0.25f; if (!lieux.Voies.Libre(p)) continue; if (!pas.TryGetValue(j.p.lot, out var h)) pas[j.p.lot] = h = new Halte { sorte = "pas", abord = p, ou = new float3(p.x, lieux.Altitude(p), p.y), cap = LieuxDeLaCite.Cap(cote) }; var acte = new Acte("balayer", "balai", "Balaie devant sa porte"); Aller(j, depart, h, r.NextFloat(45, 110), new Acte("marche", null, "Sort de chez soi"), acte, RENTRE); return; }
+            foreach (float d in new[] { 1.5f, -1.5f, 2.1f, -2.1f }) { float2 p = s.pied + cote * d + dehors * 0.25f; if (!lieux.Voies.Libre(p) || lieux.Chantiers.Any(c => c.aires.Any(a => a.Distance(p) < 0.5f))) continue; if (!pas.TryGetValue(j.p.lot, out var h)) pas[j.p.lot] = h = new Halte { sorte = "pas", abord = p, ou = new float3(p.x, lieux.Altitude(p), p.y), cap = LieuxDeLaCite.Cap(cote) }; var acte = new Acte("balayer", "balai", "Balaie devant sa porte"); Aller(j, depart, h, r.NextFloat(45, 110), new Acte("marche", null, "Sort de chez soi"), acte, RENTRE); return; }
         }
         readonly Dictionary<int, Halte> pas = new Dictionary<int, Halte>();
 

@@ -4,6 +4,7 @@
   "references": [
     "Forge.Pont",
     "Forge.Montagne",
+    "Forge.Interface",
     "Unity.Mathematics",
     "Unity.Collections"
   ],

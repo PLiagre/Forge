@@ -1,8 +1,8 @@
-"""La cité : bâtir sur un lot, améliorer une maison, agrandir la forteresse et l'enceinte.
+"""La cité : bâtir sur un lot, améliorer ou aménager une maison, agrandir la forteresse et l'enceinte.
 
 Une ville dessinée en entier (`sim.site1400`) se bâtit lot par lot, par les intentions
-`batir_sur_un_lot`, `ameliorer_une_maison` et `agrandir_la_ville`, du joueur ou de l'IA, par le
-même chemin. `World.cites` ne garde que ce qui a changé depuis 1400 : les maisons neuves ou
+`batir_sur_un_lot`, `ameliorer_une_maison`, `amenager_une_maison` et `agrandir_la_ville`, du joueur
+ou de l'IA, par le même chemin. `World.cites` ne garde que ce qui a changé depuis 1400 : les maisons neuves ou
 améliorées, l'étape des deux ouvrages, les chantiers, le bois coupé et la pierre tirée. Le reste
 se relit sur le site et sur la ville du premier jour ; `cell_id` reste la seule clé spatiale.
 
@@ -12,7 +12,8 @@ Une tâche compte ses journées ; les kilos la suivent au prorata. Le bois vient
 repousse. La pierre vient de sa carrière. Les planches que la halle garde remplacent une part du bois et le
 sciage qu'il demande. Rien n'entre au panier de la cellule, où la fabrication la façonnerait : les matières
 attendent sur le chantier. Chaque jour, des paysans du bourg y travaillent,
-payés en grain au grenier du maître (`batiments.embaucher`). Achevé, le chantier change la maison ou
+payés en grain au grenier du maître (`batiments.embaucher`), sans toucher à la réserve qu'il a demandée
+(`sim.consignes`). Achevé, le chantier change la maison ou
 l'étape, et pose ses modificateurs.
 """
 from dataclasses import dataclass, replace
@@ -23,6 +24,7 @@ import tomllib
 from types import MappingProxyType, SimpleNamespace
 
 import sim.constants as _constantes
+from sim import consignes as _consignes
 from sim import metiers as _metiers
 from sim import modificateurs as _modificateurs
 from sim.chantiers import salaire_journee_kg
@@ -35,6 +37,8 @@ from sim.site1400 import site_de
 _CHEMIN = Path(__file__).parents[1] / "data" / "cite.toml"
 MAISON, FORTERESSE, ENCEINTE = "maison", "forteresse", "enceinte"
 OUVRAGES = (FORTERESSE, ENCEINTE)
+# Ce qu'on fait d'un lot : une maison neuve, son niveau suivant, ou un autre usage.
+BATIR, AMELIORER, AMENAGER = "batir", "ameliorer", "amenager"
 MATIERES = ("bois", "planches", "pierre")
 PLANCHES = "planches"
 POSE = "pose"
@@ -79,7 +83,7 @@ def lire_regles(document, grandeurs=None):
     """Valide un document déjà lu ; chaque effet nomme une grandeur que le moteur lit."""
     grandeurs = _modificateurs.charger_donnees().grandeurs if grandeurs is None else grandeurs
     for cle in ("etapes", "mots_des_etapes", "bois", "planches", "pierre", "charroi", "chantiers", "niveaux", "usages",
-                "ouvrages", "parts_d_un_ouvrage", "agrandir", "ia"):
+                "ouvrages", "parts_d_un_ouvrage", "agrandir", "amenager", "ia"):
         if cle not in document:
             raise CiteInvalide(f"cite.toml : table {cle} absente")
     etapes = document["etapes"]
@@ -91,6 +95,8 @@ def lire_regles(document, grandeurs=None):
     for rang, niveau in enumerate(document["niveaux"]):
         _positifs(niveau, f"niveaux[{rang}]")
         _parts(niveau, etapes, f"niveaux[{rang}]")
+    if any(not 0 < document["amenager"].get(cle, 0) <= 1 for cle in ("bois", "pierre", POSE)):
+        raise CiteInvalide(f"amenager : une part d'une maison neuve par matière et pour la pose attendue, reçu {document['amenager']!r}")
     poids = [n["poids"] for n in document["niveaux"]]
     if not poids or poids != sorted(set(poids)):
         raise CiteInvalide(f"niveaux.poids : des poids croissants attendus, reçu {poids}")
@@ -364,9 +370,9 @@ def _part_de_l_etape(kg, parts, rang):
 
 def _taches(monde, regles, cell_id, besoin, parts, km, bras):
     """Les tâches de chaque étape, dans l'ordre : ses matières puis sa pose, en autant de tranches qu'il faut pour qu'aucune
-    ne dépasse `tranche_jours` de tous les bras. Chaque étape se monte, même sans matière."""
+    ne dépasse `tranche_jours` de tous les bras. Chaque étape des `parts` se monte, même sans matière."""
     taches, poses = [], _poses(regles, besoin, parts)
-    for rang, etape in enumerate(regles.etapes):
+    for rang, etape in enumerate(regles.etapes[:len(poses)]):
         travaux = []
         for matiere in MATIERES:
             kg = _part_de_l_etape(besoin[matiere], parts["bois" if matiere == PLANCHES else matiere], rang)
@@ -382,7 +388,7 @@ def _taches(monde, regles, cell_id, besoin, parts, km, bras):
     return tuple(taches)
 
 
-def projeter(monde, ville, cell_id, ouvrage, lot=None, usage=None, planches_promises_kg=0):
+def projeter(monde, ville, cell_id, ouvrage, lot=None, usage=None, planches_promises_kg=0, geste=AMELIORER):
     """Ce que serait le chantier ouvert aujourd'hui : d'où il part, où il mène, ses tâches et ses bras.
 
     La place est vérifiée avant (`_refus_de_la_place`) : ici le lot est ouvert, et l'étape suivante existe.
@@ -392,12 +398,19 @@ def projeter(monde, ville, cell_id, ouvrage, lot=None, usage=None, planches_prom
     if ouvrage == MAISON:
         terrain, debout = ville.lots[lot], ville.maisons.get(lot)
         de = 0 if debout is None else debout.niveau
-        besoin = _net(regles, _besoin_d_une_maison(regles, ville.site, terrain, de + 1), _besoin_d_une_maison(regles, ville.site, terrain, de))
-        parts, nom = regles.niveaux[de], regles.niveaux[de]["nom"]
-        usage = usage if debout is None else debout.usage
+        actuelle = _besoin_d_une_maison(regles, ville.site, terrain, de)
+        if geste == AMENAGER:
+            # La maison reste debout : elle garde son niveau, et tout tient dans la première étape.
+            vers, besoin = de, {m: regles.amenager[m] * actuelle[m] for m in actuelle}
+            parts = dict.fromkeys(actuelle, [1.0])
+        else:
+            vers, besoin = de + 1, _net(regles, _besoin_d_une_maison(regles, ville.site, terrain, de + 1), actuelle)
+            parts, usage = regles.niveaux[de], usage if debout is None else debout.usage
+        nom = regles.niveaux[vers - 1]["nom"]
         lieu, bras = (terrain.ax, terrain.ay), regles.chantiers["bras_d_une_maison"]
     else:
         de = ville.etapes[ouvrage]
+        vers = de + 1
         neufs, otes = _neufs_et_otes(ville.site, regles, ouvrage, de + 1)
         besoin = _net(regles, _besoin_des_ouvrages(regles, neufs), _besoin_des_ouvrages(regles, otes))
         parts, nom, bras = regles.parts_d_un_ouvrage, _nom_de_l_etape(ville.site, ouvrage, de + 1), regles.chantiers["bras_d_un_ouvrage"]
@@ -406,17 +419,17 @@ def projeter(monde, ville, cell_id, ouvrage, lot=None, usage=None, planches_prom
         lot = usage = None
     besoin = _avec_les_planches(regles, besoin, max(0.0, _metiers.en_stock_kg(monde, cell_id, PLANCHES) - planches_promises_kg))
     taches = _taches(monde, regles, cell_id, besoin, parts, distances_km(regles, ville, lieu), bras)
-    return SimpleNamespace(ouvrage=ouvrage, lot=lot, usage=usage, de=de, vers=de + 1, nom=nom, bras=bras, taches=taches,
+    return SimpleNamespace(ouvrage=ouvrage, lot=lot, usage=usage, de=de, vers=vers, nom=nom, bras=bras, taches=taches,
                            journees=sum(t.journees for t in taches),
                            kg={m: math.fsum(t.kg for t in taches if t.travail == m) for m in MATIERES})
 
 
 # ---------- Le dépôt ----------
 
-def _refus_de_la_place(monde, regles, ville, cell_id, ouvrage, lot, usage, promis, nouvelle):
+def _refus_de_la_place(monde, regles, ville, cell_id, ouvrage, lot, usage, promis, geste):
     """Pourquoi ce lot ou cet ouvrage ne peut pas s'ouvrir, avant tout compte ; None s'il le peut.
 
-    `promis` : les (ouvrage, lot) déposés pour le tick suivant. `nouvelle` : vrai pour bâtir, faux pour améliorer.
+    `promis` : les (ouvrage, lot) déposés pour le tick suivant. `geste` : ce qu'on veut faire d'un lot.
     """
     if ouvrage not in (MAISON, *OUVRAGES):
         return f"ouvrage inconnu : {ouvrage!r} ({', '.join((MAISON, *OUVRAGES))})"
@@ -431,19 +444,23 @@ def _refus_de_la_place(monde, regles, ville, cell_id, ouvrage, lot, usage, promi
             return f"{regles.agrandir[ouvrage]['nom']} est achevée : elle ne s'agrandit plus"
         return None
     debout = ville.maisons.get(lot)
-    if nouvelle:
-        if usage not in usages():
-            return f"usage inconnu : {usage!r} ({', '.join(sorted(usages()))})"
-        if debout is not None:
-            return "ce lot porte déjà une maison"
-        refus = _metiers.refus_de_la_place(cell_id, ville.lots[lot], usage)
-        if refus is not None:
-            return refus
-        from sim.intentions import le_plan_touche
-        return "une rue ou une parcelle tracée passe sur ce lot" if le_plan_touche(monde, cell_id, ville.site.emprise(ville.lots[lot])) else None
-    if debout is None:
-        return "aucune maison à améliorer sur ce lot"
-    return None if debout.niveau < len(regles.niveaux) else "cette maison est déjà au plus haut niveau"
+    if geste == AMELIORER:
+        if debout is None:
+            return "aucune maison à améliorer sur ce lot"
+        return None if debout.niveau < len(regles.niveaux) else "cette maison est déjà au plus haut niveau"
+    if usage not in usages():
+        return f"usage inconnu : {usage!r} ({', '.join(sorted(usages()))})"
+    if geste == BATIR and debout is not None:
+        return "ce lot porte déjà une maison"
+    if geste == AMENAGER and debout is None:
+        return "aucune maison à aménager sur ce lot"
+    if geste == AMENAGER and debout.usage == usage:
+        return "cette maison sert déjà à cela"
+    refus = _metiers.refus_de_la_place(cell_id, ville.lots[lot], usage)
+    if refus is not None or geste == AMENAGER:
+        return refus
+    from sim.intentions import le_plan_touche
+    return "une rue ou une parcelle tracée passe sur ce lot" if le_plan_touche(monde, cell_id, ville.site.emprise(ville.lots[lot])) else None
 
 
 def salaires_promis_kg(monde, maison, engages=()):
@@ -466,7 +483,7 @@ def avance_kg(monde, cell_id, projet):
     return min(projet.journees, jours * projet.bras) * salaire_journee_kg(monde, cell_id)
 
 
-def juger(monde, maison, cell_id, ouvrage, lot=None, usage=None, nouvelle=True, deposes=()):
+def juger(monde, maison, cell_id, ouvrage, lot=None, usage=None, geste=BATIR, deposes=()):
     """`(refus, projet)` : la raison du refus, ou None, et le chantier projeté dès que la place le permet.
 
     `deposes` : les chantiers déjà déposés pour le tick suivant ; ni leur grain ni leurs planches ne se promettent deux fois.
@@ -483,18 +500,19 @@ def juger(monde, maison, cell_id, ouvrage, lot=None, usage=None, nouvelle=True, 
     if bourg is None or bourg.maitre != maison:
         return f"pas sur vos terres : le bourg de la cellule {cell_id} est à {getattr(bourg, 'maitre', None)!r}", None
     ici = [d for d in deposes if d.cell_id == cell_id]
-    refus = _refus_de_la_place(monde, regles, ville, cell_id, ouvrage, lot, usage, {(d.ouvrage, d.lot) for d in ici}, nouvelle)
+    refus = _refus_de_la_place(monde, regles, ville, cell_id, ouvrage, lot, usage, {(d.ouvrage, d.lot) for d in ici}, geste)
     if refus is not None:
         return refus, None
-    projet = projeter(monde, ville, cell_id, ouvrage, lot, usage, math.fsum(d.planches_kg for d in ici))
+    projet = projeter(monde, ville, cell_id, ouvrage, lot, usage, math.fsum(d.planches_kg for d in ici), geste)
     restes = {"bois": bois_sur_pied_kg(regles, ville), "pierre": pierre_en_place_kg(ville)}
     for matiere in restes:
         if projet.kg[matiere] > restes[matiere]:
             return f"pas assez de {matiere} : {_kg(projet.kg[matiere])} demandés, {_kg(restes[matiere])} à portée", projet
-    avance = avance_kg(monde, cell_id, projet)
-    libre = grain_du_grenier_kg(monde, maison) - salaires_promis_kg(monde, maison, [d.avance_kg for d in deposes if d.maison == maison])
+    avance, garde = avance_kg(monde, cell_id, projet), _consignes.reserve_kg(monde, cell_id)
+    libre = grain_du_grenier_kg(monde, maison) - salaires_promis_kg(monde, maison, [d.avance_kg for d in deposes if d.maison == maison]) - garde
     if libre < avance:
-        return f"grenier insuffisant : {_kg(avance)} de grain d'avance demandés, {_kg(max(0.0, libre))} disponibles", projet
+        reserve = f", la réserve de {_consignes.lire(monde, cell_id).reserve} jours mise à part" if garde else ""
+        return f"grenier insuffisant : {_kg(avance)} de grain d'avance demandés, {_kg(max(0.0, libre))} disponibles{reserve}", projet
     metiers = lire_habitants_par_metier(monde.cells[cell_id])
     paysans = monde.cells[cell_id].population if metiers == -1 else metiers.get(_constantes.METIER_PAYSANS, 0)
     if paysans < projet.bras:
@@ -507,10 +525,10 @@ def _kg(kilos):
     return f"{ecrire_nombre(kilos, 0)} kg"
 
 
-def ouvrir(monde, maison, cell_id, ouvrage, lot, usage):
+def ouvrir(monde, maison, cell_id, ouvrage, lot, usage, geste=BATIR):
     """Ouvre le chantier jugé au dépôt : ses tâches se comptent aujourd'hui, durée modifiée comprise ; ses planches quittent la halle."""
     ville = lire_cite(monde, cell_id)
-    projet = projeter(monde, ville, cell_id, ouvrage, lot, usage)
+    projet = projeter(monde, ville, cell_id, ouvrage, lot, usage, geste=geste)
     _metiers.prendre_a_la_halle(monde, cell_id, PLANCHES, projet.kg[PLANCHES])
     chantier = Chantier(ville.cite.ouverts, ouvrage, projet.lot, projet.usage, projet.vers, maison, monde.ticks_ecoules, projet.taches)
     monde.cites = {**monde.cites, cell_id: replace(ville.cite, chantiers=(*ville.cite.chantiers, chantier),
@@ -555,7 +573,7 @@ def _travailler(monde, cell_id, chantier, assiegee):
     if assiegee:
         return replace(chantier, bras=0, arret="place_assiegee")
     voulus = min(_bras_de(chantier.ouvrage), chantier.journees - chantier.fourni)
-    personnes, arret = embaucher(monde, cell_id, chantier.maison, voulus)
+    personnes, arret = embaucher(monde, cell_id, chantier.maison, voulus, _consignes.reserve_kg(monde, cell_id))
     jour = jour_courant(monde)
     if personnes and jour is not None:
         jour.salaires[chantier.maison] = jour.salaires.get(chantier.maison, 0) + personnes * salaire_journee_kg(monde, cell_id)
@@ -622,14 +640,17 @@ def poser_les_effets(monde, cell_id):
 # ---------- Ce que le service donne ----------
 
 def _chantier_servi(regles, site, chantier):
+    """Le chantier et ses étapes, toutes nommées. `amenagement` : la maison reste debout, et seule la première étape est prévue."""
     etat = avancement(chantier)
-    reste = chantier.journees - chantier.fourni
+    reste, amenagement = chantier.journees - chantier.fourni, len(etat.par_etape) < len(regles.etapes)
+    mots = {**regles.mots_des_etapes, **({etat.etape: regles.amenager["nom"]} if amenagement else {})}
     return {
         "identifiant": chantier.identifiant, "ouvrage": chantier.ouvrage, "lot": chantier.lot, "usage": chantier.usage,
         "vers": chantier.vers, "etages": None if chantier.lot is None else etages_de(site.lots[chantier.lot], chantier.vers),
-        "maison": chantier.maison, "etape": etat.etape, "etape_dite": regles.mots_des_etapes[etat.etape],
-        "travail": etat.travail, "part": etat.part,
-        "etapes": [{"etape": e, "dite": regles.mots_des_etapes[e], "part": part, "monte": monte} for e, (part, monte) in etat.par_etape.items()],
+        "maison": chantier.maison, "etape": etat.etape, "etape_dite": mots[etat.etape],
+        "travail": etat.travail, "part": etat.part, "amenagement": amenagement,
+        "etapes": [{"etape": e, "dite": mots[e], "prevue": e in etat.par_etape, "part": part, "monte": monte}
+                   for e in regles.etapes for part, monte in [etat.par_etape.get(e, (0.0, 0.0))]],
         "journees": chantier.journees, "journees_faites": chantier.fourni,
         "jours_restants": math.ceil(reste / _bras_de(chantier.ouvrage)), "bras": chantier.bras, "arret": chantier.arret,
         **{f"{m}_kg": math.fsum(t.kg for t in chantier.taches if t.travail == m) for m in MATIERES},
@@ -675,14 +696,16 @@ def document_de_la_cite(monde, cell_id):
 def devis(monde, maison, cell_id, ouvrage, lot=None, usage=None):
     """Ce que coûterait ce chantier aujourd'hui, ce qu'il changerait, et pourquoi le dépôt le refuserait (ou None).
 
-    Sur un lot nu, `usage` dit ce qu'on y bâtit ; sur un lot bâti, c'est une amélioration. `atelier` : ce qu'il ferait
-    à cette place, pour un usage de métier. Rien n'est écrit.
+    Sur un lot nu, `usage` dit ce qu'on y bâtit ; sur un lot bâti, un autre usage que le sien l'aménage, et sans usage,
+    ou avec le sien, elle s'améliore. `geste` dit lequel des trois. `atelier` : ce qu'il ferait à cette place, pour un
+    usage de métier. Rien n'est écrit.
     """
     from sim.intentions import chantiers_deposes
     regles, ville = charger_regles(), lire_cite(monde, cell_id)
-    nouvelle = ouvrage == MAISON and ville is not None and lot not in ville.maisons
-    refus, projet = juger(monde, maison, cell_id, ouvrage, lot, usage, nouvelle, chantiers_deposes(monde))
-    document = {"cell_id": cell_id, "ouvrage": ouvrage, "lot": lot, "refus": refus}
+    debout = None if ouvrage != MAISON or ville is None else ville.maisons.get(lot)
+    geste = AMELIORER if ouvrage != MAISON else BATIR if debout is None else AMELIORER if usage in (None, debout.usage) else AMENAGER
+    refus, projet = juger(monde, maison, cell_id, ouvrage, lot, usage, geste, chantiers_deposes(monde))
+    document = {"cell_id": cell_id, "ouvrage": ouvrage, "lot": lot, "geste": geste, "refus": refus}
     if projet is None:
         return document
     chiffres = usages()[projet.usage] if ouvrage == MAISON else regles.agrandir[ouvrage]

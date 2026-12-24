@@ -67,7 +67,7 @@ namespace Forge.Montagne
         {
             var t = new StringBuilder(); var l = m.Logis.Find(q => q.Lot == p.lot); if (l != null) t.Append("Vit ").Append(FeuilletDesTravaux.Quartier(s.Lots[p.lot].Quartier)).Append(" : ").Append(EnMinuscules(FeuilletDesTravaux.Nommer(c, l.Niveau, l.Usage))).Append(".\n");
             if (p.chantier != null) t.Append("Payé en grain au chantier ").Append(p.chantier.ouvrage == ClientCite.FORTERESSE ? "du château" : p.chantier.ouvrage == ClientCite.ENCEINTE ? "des murs" : "d'une maison").Append(".\n");
-            else if (p.ouvrage >= 0) t.Append(DireLOuvrage(p.ouvrage, m, c)); else if (p.poste == "champ" || p.poste == "route") t.Append("Travaille la terre du bourg.\n");
+            else if (p.ouvrage >= 0) t.Append(p.metier != PeupleDeLaCite.PAYSANS ? "" : (p.atelier >= 0 ? "Prête" : "Son foyer prête") + " ses bras à un métier que la ville sert d'abord.\n").Append(DireLOuvrage(p.ouvrage, m, c)); else if (p.poste == "champ" || p.poste == "route") t.Append("Travaille la terre du bourg.\n");
             return (Nommer(p, m) + "\n" + (fait ?? "Au logis"), t.Append('\n').Append(DireLaTable(m)).ToString().Trim('\n'));
         }
 
@@ -76,9 +76,9 @@ namespace Forge.Montagne
         {
             if (l == null) return ("Une maison qui monte", "Personne n'y loge encore."); int tous = foyers.Sum(f => f.foyers); string ici = FeuilletDesTravaux.Nommer(c, l.Niveau, l.Usage) + ", " + FeuilletDesTravaux.Quartier(l.Quartier);
             if (tous == 0) return (ici, "Personne n'y loge encore."); var t = new StringBuilder();
-            foreach (var (metier, ouvrage, n) in foyers) t.Append(DesMetiers(metier, m)).Append(" : ").Append(Compter(n, "foyer", "foyers")).Append('.').Append(ouvrage < 0 ? "\n" : " " + DireLOuvrage(ouvrage, m, c));
-            if (combien > 0) { t.Append("\nDehors à cette heure :\n"); foreach (var (p, dit) in dehors.Take(combien)) t.Append(Nommer(p, m)).Append(" : ").Append(EnMinuscules(dit)).Append(".\n"); if (dehors.Count > combien) t.Append("Et ").Append(Compter(dehors.Count - combien, "personne de plus", "personnes de plus")).Append(".\n"); }
-            return (ici + "\n" + Compter(tous, "foyer", "foyers") + ", " + Compter((long)Math.Round(tous * (double)m.Habitants / Math.Max(1, m.Foyers)), "habitant", "habitants"), t.Append('\n').Append(DireLaTable(m)).ToString().Trim('\n'));
+            foreach (var (metier, ouvrage, n) in foyers) t.Append(DesMetiers(metier, m)).Append(" : ").Append(MotsDuLivre.Compter(n, "foyer", "foyers")).Append(ouvrage < 0 || metier != PeupleDeLaCite.PAYSANS ? "." : n > 1 ? ", prêtés à un atelier." : ", prêté à un atelier.").Append(ouvrage < 0 ? "\n" : " " + DireLOuvrage(ouvrage, m, c));
+            if (combien > 0) { t.Append("\nDehors à cette heure :\n"); foreach (var (p, dit) in dehors.Take(combien)) t.Append(Nommer(p, m)).Append(" : ").Append(EnMinuscules(dit)).Append(".\n"); if (dehors.Count > combien) t.Append("Et ").Append(MotsDuLivre.Compter(dehors.Count - combien, "personne de plus", "personnes de plus")).Append(".\n"); }
+            return (ici + "\n" + MotsDuLivre.Compter(tous, "foyer", "foyers") + ", " + MotsDuLivre.Compter((long)Math.Round(tous * (double)m.Habitants / Math.Max(1, m.Foyers)), "habitant", "habitants"), t.Append('\n').Append(DireLaTable(m)).ToString().Trim('\n'));
         }
 
         // L'atelier ou la boutique où un foyer travaille, par son rang dans la liste du monde, les boutiques après les ateliers : ce qu'il a fait
@@ -87,19 +87,8 @@ namespace Forge.Montagne
         {
             if (rang >= m.Ateliers.Count) return m.Boutiques[rang - m.Ateliers.Count].Ouverte ? "La boutique était ouverte hier.\n" : "La boutique n'a pas ouvert hier : trop peu de chalands.\n";
             var a = m.Ateliers[rang]; var du = m.Metiers.Find(q => q.Metier == a.Metier); string ou = a.Commun ?? c.Usages[a.Usage], bien = m.Biens.Find(b => b.Bien == du.Produit)?.Nom.ToLowerInvariant();
-            if (a.Ouvert) return ou + " : " + TexteDuMonde.Nombre(a.Bras) + " bras au travail hier, " + TexteDuMonde.Masse(Math.Round(a.FaitKg, a.FaitKg < 10 ? 1 : 0)) + " " + De(bien) + ".\n"; // un tisserand fait moins d'un kilo de drap par jour
-            return ou + " : pas d'ouvrage hier, " + Faute(a.Arret, du.ArretMatiere, bien, m) + ".\n";
-        }
-        static string Faute(string arret, string matiere, string bien, MetiersLus m)
-        {
-            switch (arret)
-            {
-                case "halle_pleine": return "la halle a déjà assez " + De(bien);
-                case "sans_matiere": { string nom = m.Biens.Find(b => b.Bien == matiere)?.Nom ?? m.Matieres.Find(q => q.Matiere == matiere)?.Nom; return nom == null ? "faute de matière" : "faute " + De(nom.ToLowerInvariant()); }
-                case "sans_bras": return "faute de bras";
-                case "hors_les_murs": return "la place est assiégée";
-                default: return "l'atelier est resté fermé";
-            }
+            if (a.Ouvert) return ou + " : " + TexteDuMonde.Nombre(a.Bras) + " bras au travail hier, " + MotsDuLivre.Peser(a.FaitKg) + " " + MotsDuLivre.De(bien) + ".\n"; // un tisserand fait moins d'un kilo de drap par jour
+            string matiere = m.Biens.Find(b => b.Bien == du.ArretMatiere)?.Nom ?? m.Matieres.Find(q => q.Matiere == du.ArretMatiere)?.Nom; return ou + " : pas d'ouvrage hier, " + MotsDuLivre.Faute(a.Arret, matiere?.ToLowerInvariant(), bien) + ".\n";
         }
 
         // Ce que mange chaque habitant du bourg, et ce qui lui en manque : la même part pour tous, le monde ne sert pas une maison avant une autre.
@@ -107,7 +96,7 @@ namespace Forge.Montagne
         {
             var v = m.Vivres; if (!v.Habite) return ""; long dus = (long)Math.Ceiling(v.DetteJours - 0.05);
             if (v.FaimJours > 0 || dus > 0) return "Tout le bourg a faim" + (v.FaimJours > 0 ? " depuis " + TexteDuMonde.Jours(v.FaimJours) : "") + (dus > 0 ? " : il manque à chacun " + TexteDuMonde.Jours(dus) + " de grain." : ".");
-            var pain = m.Biens.Find(b => b.Bien == PeupleDeLaCite.PAIN); string part = pain == null || pain.Couverture < 0.005 ? "Point de pain au four : on mange de la bouillie." : pain.Couverture > 0.995 ? "Tous ont du pain." : "Du pain pour " + Math.Round(pain.Couverture * 100).ToString("0") + "\u00A0% des habitants, de la bouillie pour les autres.";
+            var pain = m.Biens.Find(b => b.Bien == PeupleDeLaCite.PAIN); string part = pain == null || pain.Couverture < 0.01 ? "Point de pain au four : on mange de la bouillie." : pain.Couverture >= 1 ? "Tous ont du pain." : "Du pain pour " + MotsDuLivre.Centieme(pain.Couverture) + " des habitants, de la bouillie pour les autres.";
             return "On mange à sa faim : " + TexteDuMonde.Masse(v.RationKg) + " de grain par tête et par jour. " + part;
         }
 
@@ -118,13 +107,11 @@ namespace Forge.Montagne
             switch (p.role)
             {
                 case "homme": return char.ToUpperInvariant(metier[0]) + metier.Substring(1);
-                case "femme": return "Femme " + De(metier); case "grand fils": return "Fils " + De(metier); case "grande fille": return "Fille " + De(metier); case "enfant": return "Enfant " + De(metier);
-                default: return (p.role == "ancienne" ? "Vieille femme" : "Vieil homme") + " d'un foyer " + De(un);
+                case "femme": return "Femme " + MotsDuLivre.De(metier); case "grand fils": return "Fils " + MotsDuLivre.De(metier); case "grande fille": return "Fille " + MotsDuLivre.De(metier); case "enfant": return "Enfant " + MotsDuLivre.De(metier);
+                default: return (p.role == "ancienne" ? "Vieille femme" : "Vieil homme") + " d'un foyer " + MotsDuLivre.De(un);
             }
         }
         static string DesMetiers(string metier, MetiersLus m) => m.Metiers.Find(q => q.Metier == metier)?.Nom ?? "Paysans";
-        static string De(string mot) => string.IsNullOrEmpty(mot) ? "" : ("aeiouyéèêh".IndexOf(mot[0]) >= 0 ? "d'" : "de ") + mot;
         static string EnMinuscules(string dit) => string.IsNullOrEmpty(dit) ? "" : char.ToLowerInvariant(dit[0]) + dit.Substring(1);
-        static string Compter(long n, string un, string plusieurs) => TexteDuMonde.Nombre(n) + " " + (n > 1 ? plusieurs : un);
     }
 }

@@ -10,7 +10,7 @@ namespace Forge.Montagne
     [RequireComponent(typeof(Camera))]
     public sealed class CameraDeLaCite : MonoBehaviour
     {
-        public const float PRES = 9, LOIN = 900, BAS = 6, HAUT = 82, MARGE = 1.4f, PORTEE = 780;
+        public const float PRES = 9, LOIN = 900, BAS = 6, HAUT = 82, MARGE = 1.4f, PORTEE = 780, CHAMP = 48;
         public VilleDeMontagne ville;
         public bool automatique; // pilotée par une capture : ni clavier ni souris
         public Vector3 Vise { get; private set; }
@@ -21,7 +21,7 @@ namespace Forge.Montagne
 
         // Où l'on arrive : la ville entière, son château et la vallée, depuis le sud-est.
         static readonly (Vector3 vise, float cap, float inclinaison, float distance) ENSEMBLE = (new Vector3(20, 0, 20), 316, 27, 430);
-        const float CHAMP = 48, SOUPLESSE = 11;
+        const float SOUPLESSE = 11;
         PromeneurDeMontagne promeneur; Camera vue; Vector3 viseVoulu; float capVoulu, inclinaisonVoulue, distanceVoulue; bool placee;
 
         void Awake()

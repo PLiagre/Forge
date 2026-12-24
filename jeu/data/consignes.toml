@@ -1,0 +1,46 @@
+# Les consignes d'une ville dessinée : ce que son maître veut quand il n'y est pas
+# (sim/consignes.py, MODELE.md « Les consignes »).
+#
+# Une consigne se donne une fois et tient jusqu'à la suivante. L'IA les donne par le même geste.
+# `nom` et `dit` : les mots du joueur.
+#
+# Ce fichier se modifie sans toucher au code. Valeurs de niveau 2 : plausibles, jamais sourcées.
+
+# Le métier servi d'abord : quand ses gens n'y suffisent pas, la ville prête la main à ses ateliers, et à ceux qui
+# lui fournissent sa matière. Ces bras-là quittent les champs.
+[d_abord]
+nom = "Le métier d'abord"
+dit = "des paysans du bourg y prêtent la main quand ses gens n'y suffisent pas"
+# Tant de foyers de plus par atelier, au plus.
+foyers_de_renfort = 1
+
+# Le grain auquel aucun chantier de la ville ne touche.
+[reserve]
+nom = "La réserve de grain"
+dit = "les chantiers s'arrêtent plutôt que d'y toucher"
+# Ce qu'on peut demander : de quoi nourrir le bourg tant de jours.
+jours = [0, 10, 30, 60, 90, 180]
+
+# Ce que les syndics de la ville peuvent faire seuls, par les gestes du maître et sur son grenier.
+[syndics.ateliers]
+nom = "Les ateliers"
+dit = "ouvrent celui du bien qui manque le plus"
+[syndics.maisons]
+nom = "Les maisons"
+dit = "logent ceux qui arrivent, puis améliorent la plus pauvre"
+[syndics.ouvrages]
+nom = "Les murs et le château"
+dit = "les agrandissent quand le grenier déborde"
+[syndics.secours]
+nom = "Le secours"
+dit = "ouvre le grenier quand la ville a faim"
+
+# Le livre de la ville (sim/livre.py) : tant de gestes de ses syndics, les derniers.
+[livre]
+gestes = 8
+
+# Ce que suit une ville dont le maître n'a rien dit. Il décide seul de ses murs et de son château.
+[defaut]
+d_abord = ""
+reserve = 0
+syndics = ["ateliers", "maisons", "secours"]

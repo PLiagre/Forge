@@ -24,6 +24,18 @@ namespace Forge.Interface.Tests
             Assert.Throws<ArgumentException>(() => DossierVoisins.Decrire(Document(Geste.Replace("25", "61")), noms, Bourg));
             Assert.Throws<ArgumentException>(() => DossierVoisins.Decrire(Document(Geste.Replace("\"raison\"", "\"autre\"")), noms, Bourg));
         }
+        // Ce que les syndics du joueur font chez lui se lit dans le livre de sa ville : ce n'est pas l'ordre d'une autre maison.
+        [Test] public void Les_gestes_des_syndics_du_joueur_ne_sont_pas_ceux_des_autres()
+        {
+            const string Syndics = "{\"tick\":60,\"syndics\":10433,\"intention\":{\"type\":\"batir_sur_un_lot\",\"maison\":\"grande-10\",\"cell\":10433,\"lot\":636,\"usage\":\"moulin\"},\"raison\":{\"regle\":\"atelier_du_bien_qui_manque\"}}"; var noms = new DocumentDuMonde(Maisons);
+            Assert.AreEqual(DossierVoisins.Decrire(Document(Geste), noms, Bourg), DossierVoisins.Decrire(Document(Geste + "," + Syndics), noms, Bourg)); StringAssert.Contains("Aucun ordre transmis", DossierVoisins.Decrire(Document(Syndics), noms, Bourg));
+        }
+        // Le même jour, une maison peut donner le même ordre à deux de ses villes.
+        [Test] public void Un_ordre_a_deux_villes_n_est_pas_un_doublon()
+        {
+            string Consigne(int terre) => "{\"tick\":60,\"intention\":{\"type\":\"donner_une_consigne\",\"maison\":\"grande-10\",\"cell\":" + terre + ",\"consigne\":\"d_abord\",\"valeur\":\"four\"},\"raison\":{\"regle\":\"metier_du_bien_qui_manque\"}}"; var noms = new DocumentDuMonde(Maisons);
+            Assert.DoesNotThrow(() => DossierVoisins.Decrire(Document(Consigne(10433) + "," + Consigne(10466)), noms, Bourg)); Assert.Throws<ArgumentException>(() => DossierVoisins.Decrire(Document(Consigne(10433) + "," + Consigne(10433)), noms, Bourg));
+        }
         [Test] public void Un_releve_vide_et_une_mesure_inachevee_restent_explicites()
         {
             string texte = DossierVoisins.Decrire(Document("", -1), new DocumentDuMonde(Maisons), Bourg);
