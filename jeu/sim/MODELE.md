@@ -4931,7 +4931,7 @@ sert en entier, une forge aussi ; un four n'ajoute rien tant que la farine manqu
 Une matière que rien ne compte au jour (le grain, le bois du site, la mine) suffit tant qu'il y en a.
 
 **L'IA** (`atelier_voulu`) cherche le bien dont les ateliers, tous ouverts, couvriraient la plus petite part du
-besoin de la ville, sous 90 %. Elle l'installe dans la meilleure des boutiques qui n'ont pas de chalands, qu'elle
+besoin de la ville, sous 90 % ; les bras que la ville prête n'y comptent pas, car ils ne tiennent pas lieu d'atelier. Elle l'installe dans la meilleure des boutiques qui n'ont pas de chalands, qu'elle
 aménage pour moins de grain qu'une maison neuve ; faute de boutique qui convienne, au lot nu où il ferait le plus. Un
 four n'est pas plus fort que ses moulins : elle bâtit le maillon le plus faible. Elle passe un bien dont la halle est pleine, dont le pays ne donne
 plus la matière ou qui manque de bras. Sous 50 %, l'atelier passe avant la forteresse ; au-dessus, après l'enceinte.

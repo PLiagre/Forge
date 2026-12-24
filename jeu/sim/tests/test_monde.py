@@ -4093,7 +4093,8 @@ _GESTES_DE_CITE = ('batir_sur_un_lot', 'ameliorer_une_maison', 'amenager_une_mai
 
 
 def _part_du_besoin_lue(monde, cell, usage):
-    """La part du besoin du bourg que couvriraient les ateliers de cet usage, tous ouverts, d'après le livre que sert la ville."""
+    """La part du besoin du bourg que couvriraient les ateliers de cet usage, tous ouverts, d'après les métiers que sert la
+    ville. Les bras qu'elle leur prête n'y comptent pas : ils ne tiennent pas lieu d'atelier."""
     import math
     from sim import metiers
     regles, livre = metiers.charger_regles(), metiers.document_des_metiers(monde, cell)
@@ -4106,7 +4107,7 @@ def _part_du_besoin_lue(monde, cell, usage):
 
     produit = regles.ateliers[usage]['produit']
     aux_villages = regles.halle['part_a_vendre'] if regles.biens[produit].get('villages') else 0
-    plein = math.fsum(a['plein_kg'] for a in livre['ateliers'] if a['usage'] == usage)
+    plein = math.fsum(a['plein_kg'] * (a['foyers'] - a['renfort']) / a['foyers'] for a in livre['ateliers'] if a['usage'] == usage)
     return plein * (1 - aux_villages) / besoin(produit)
 
 
