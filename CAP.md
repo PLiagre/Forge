@@ -53,7 +53,7 @@ recommencer.** Aucun test ne le dit à sa place.
 
 ### S3 — Une guerre se gagne, se perd et se termine
 
-État : à faire
+État : livrée
 
 Une guerre déclarée ne finit aujourd'hui que par la prise des places : la paix
 n'existe pas dans le moteur, et un siège peut vider un bourg de ses gens.
