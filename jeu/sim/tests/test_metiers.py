@@ -411,8 +411,10 @@ def test_la_place_change_ce_qu_un_atelier_fait(monde):
         assert mieux["kg_par_jour"] > 1.05 * pire["kg_par_jour"] > 0, usage
         assert mieux["halle_m"] < pire["halle_m"] or usage == "tannerie" and mieux["riviere_m"] < pire["riviere_m"]
         for p in lots.values():
-            parts = [p[f"part_{quoi}"] for quoi in ("en_chemin", "a_la_matiere", "a_l_eau", "a_l_etabli")]
+            parts = [p[f"part_{quoi}"] for quoi in ("en_chemin", "a_la_matiere", "a_la_halle", "a_l_eau", "a_l_etabli")]
             assert all(0 <= part <= 1 for part in parts) and math.fsum(parts) == pytest.approx(1)
+            # Tous portent leur ouvrage à la halle ; seul le tanneur, de ces trois, porte aussi son eau.
+            assert p["part_a_la_halle"] > 0 and (p["part_a_l_eau"] > 0) == (usage == "tannerie")
     # Un second foyer double les bras, un logis n'est pas un atelier.
     lot = next(l for l in _nus(monde) if C.lire_cite(monde, CHAMBERY).lots[l].foyers > 1)
     assert T.prevoir(monde, CHAMBERY, lot, "forge", 2)["kg_par_jour"] == pytest.approx(2 * T.prevoir(monde, CHAMBERY, lot, "forge")["kg_par_jour"])

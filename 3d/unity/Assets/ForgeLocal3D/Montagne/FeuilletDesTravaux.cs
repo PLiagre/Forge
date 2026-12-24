@@ -168,7 +168,7 @@ namespace Forge.Montagne
         {
             var s = new StringBuilder("Atelier : ").Append(TexteDuMonde.Nombre(a.Bras)).Append(" bras, ").Append(MotsDuLivre.Peser(a.KgParJour)).Append(" ").Append(MotsDuLivre.De(a.ProduitDit.ToLowerInvariant())).Append(" par jour.\n").Append(Servir(a));
             if (a.Matieres.Count > 0) s.Append("\nIl lui faut chaque jour ").Append(string.Join(" et ", a.Matieres.Select(m => MotsDuLivre.Peser(m.KgParJour) + " " + MotsDuLivre.De(m.Nom.ToLowerInvariant())))).Append(".");
-            s.Append("\nLeur journée : ").Append(EnParts(("à l'établi", a.ALEtabli), ("à chercher la matière", a.ALaMatiere), ("à porter l'eau", a.ALEau), ("en chemin", a.EnChemin)));
+            s.Append("\nLeur journée : ").Append(EnParts(("à l'établi", a.ALEtabli), ("à chercher la matière", a.ALaMatiere), ("à porter leur ouvrage à la halle", a.ALaHalle), ("à porter l'eau", a.ALEau), ("en chemin", a.EnChemin)));
             return s.Append("\nHalle à ").Append(TexteDuMonde.Nombre((long)Math.Round(a.HalleM))).Append(" m, rivière à ").Append(TexteDuMonde.Nombre((long)Math.Round(a.RiviereM))).Append(" m").Append(a.DansLesMurs ? "" : ", hors les murs").ToString();
         }
         // À quoi servirait son ouvrage, les autres ateliers de la ville travaillant : tout, une part, ou rien, et ce qui l'en empêche.

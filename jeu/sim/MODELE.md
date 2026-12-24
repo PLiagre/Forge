@@ -4916,8 +4916,9 @@ sans IA, la même ville sans ses métiers enterre plus de monde, récolte moins 
 maître (`test_metiers.py`).
 
 **Avant de bâtir.** `prevoir(monde, cellule, lot, usage)` dit ce que l'atelier ferait là aujourd'hui : kilos par
-jour, foyers, bras, part de la journée en chemin, à la matière, à l'eau et à l'établi, mètres à la halle, à la
-porte et à la rivière. L'atelier bâti fait exactement cela, tant qu'il a de quoi. Un moulin se refuse à plus de
+jour, foyers, bras, part de la journée en chemin, à chercher la matière, à porter l'ouvrage à la halle, à porter
+l'eau et à l'établi, mètres à la halle, à la porte et à la rivière. L'atelier bâti fait exactement cela, tant qu'il
+a de quoi. Un moulin se refuse à plus de
 50 m de la rivière. La prévision dit aussi ce que la ville en tirerait, ses autres ateliers travaillant à plein :
 
 ```

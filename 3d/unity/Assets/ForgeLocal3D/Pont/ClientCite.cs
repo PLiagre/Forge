@@ -41,7 +41,7 @@ namespace Forge.Pont
     public sealed class AtelierPrevu
     {
         public const string HALLE_PLEINE = "halle_pleine";
-        public string Produit, ProduitDit, Frein; public long Foyers, Bras; public double KgParJour, EnChemin, ALaMatiere, ALEau, ALEtabli, HalleM, PorteM, RiviereM, ManqueKgParJour, UtileKgParJour; public bool DansLesMurs;
+        public string Produit, ProduitDit, Frein; public long Foyers, Bras; public double KgParJour, EnChemin, ALaMatiere, ALaHalle, ALEau, ALEtabli, HalleM, PorteM, RiviereM, ManqueKgParJour, UtileKgParJour; public bool DansLesMurs;
         public List<MatierePrevue> Matieres = new List<MatierePrevue>();
     }
     // Ce qu'il lui faudrait d'une matière par jour, et ce que les autres en laissent ; -1 si rien ne la compte au jour.
@@ -133,7 +133,7 @@ namespace Forge.Pont
             var a = new AtelierPrevu
             {
                 Produit = Texte(o, p + ".produit"), ProduitDit = Texte(o, p + ".produit_dit"), Foyers = ServiceLocal.Entier(o, p + ".foyers", 1), Bras = ServiceLocal.Entier(o, p + ".bras", 1), KgParJour = Kilos(o, p + ".kg_par_jour"),
-                EnChemin = Part(o, p + ".part_en_chemin"), ALaMatiere = Part(o, p + ".part_a_la_matiere"), ALEau = Part(o, p + ".part_a_l_eau"), ALEtabli = Part(o, p + ".part_a_l_etabli"),
+                EnChemin = Part(o, p + ".part_en_chemin"), ALaMatiere = Part(o, p + ".part_a_la_matiere"), ALaHalle = Part(o, p + ".part_a_la_halle"), ALEau = Part(o, p + ".part_a_l_eau"), ALEtabli = Part(o, p + ".part_a_l_etabli"),
                 HalleM = Kilos(o, p + ".halle_m"), PorteM = Kilos(o, p + ".porte_m"), RiviereM = Kilos(o, p + ".riviere_m"), DansLesMurs = Vrai(o, p + ".dans_les_murs"),
                 ManqueKgParJour = Kilos(o, p + ".manque_kg_par_jour"), UtileKgParJour = Kilos(o, p + ".utile_kg_par_jour"), Frein = TexteOuNul(o, p + ".frein"),
             };

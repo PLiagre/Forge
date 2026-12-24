@@ -257,8 +257,8 @@ def _poste(cell_id, enceinte, usage, ou, lisiere):
 
     portage, charroi = regles.journee["portage_kg_km"], cite.charroi["kg_km_par_journee"]
     utile = max(0.0, 1 - regles.journee["allers_a_la_halle"] * (km(metres.halle) + km(metres.halle)) / regles.journee["km_a_pied_par_jour"])
-    facon = (atelier["facon_journees_par_kg"] + km(metres.halle) / portage
-             + atelier.get("eau_kg_par_kg", 0) * km(metres.riviere) / portage)
+    porter, eau = km(metres.halle) / portage, atelier.get("eau_kg_par_kg", 0) * km(metres.riviere) / portage
+    facon = atelier["facon_journees_par_kg"] + porter + eau
     chercher = []
     for nom in atelier["matieres"]:
         matiere = regles.matieres.get(nom)
@@ -269,7 +269,7 @@ def _poste(cell_id, enceinte, usage, ou, lisiere):
         else:
             chercher.append((nom, 1 / matiere["kg_par_journee"] + (matiere["km"] + km(metres.porte)) / charroi))
     par_kg = facon + math.fsum(atelier["matieres"][nom] * journees for nom, journees in chercher)
-    return SimpleNamespace(utile=utile, facon=facon, chercher=tuple(chercher), par_kg=par_kg, dans_les_murs=metres.dans_les_murs)
+    return SimpleNamespace(utile=utile, facon=facon, porter=porter, eau=eau, chercher=tuple(chercher), par_kg=par_kg, dans_les_murs=metres.dans_les_murs)
 
 
 def lisiere_du_jour(ville):
@@ -823,8 +823,8 @@ def prendre_a_la_halle(monde, cell_id, bien, kg):
 def prevoir(monde, cell_id, lot, usage, niveau=1):
     """Ce qu'un atelier de cet usage ferait sur ce lot aujourd'hui, ou None pour une maison sans atelier.
 
-    `kg_par_jour` : ce que ses bras font d'une journée entière. Les parts disent où passe la journée : aux allers à la
-    halle, à l'eau, à chercher la matière, à façonner. `utile_kg_par_jour` : ce que la ville en tirerait de plus, ses
+    `kg_par_jour` : ce que ses bras font d'une journée entière. Les parts disent où passe la journée : en chemin, à chercher
+    la matière, à porter l'ouvrage à la halle, à porter l'eau, à façonner. `utile_kg_par_jour` : ce que la ville en tirerait de plus, ses
     autres ateliers à plein : pas plus qu'il ne lui manque du bien, ni que la matière ne permet ; `frein` : la matière
     qui le retient, ou `halle_pleine` si rien ne manque, ou None. Rien n'est écrit.
     """
@@ -833,8 +833,9 @@ def prevoir(monde, cell_id, lot, usage, niveau=1):
     if usage not in regles.ateliers:
         return None
     ville, atelier = lire_cite(monde, cell_id), regles.ateliers[usage]
-    terrain = ville.site.lots[lot]
-    ici = _a_sa_place(cell_id, ville.etapes["enceinte"], lisiere_du_jour(ville), usage, facade(terrain), lot, min(niveau, terrain.foyers))
+    terrain, lisiere = ville.site.lots[lot], lisiere_du_jour(ville)
+    ici = _a_sa_place(cell_id, ville.etapes["enceinte"], lisiere, usage, facade(terrain), lot, min(niveau, terrain.foyers))
+    poste = _poste(cell_id, ville.etapes["enceinte"], usage, facade(terrain), lisiere)
     metres = _metres(cell_id, ville.etapes["enceinte"], facade(terrain))
     bras = ici.foyers * regles.journee["bras_par_foyer"]
     utile, matiere = ici.journees / bras, math.fsum(kg * dict(ici.chercher)[m] for m, kg in atelier["matieres"].items())
@@ -847,7 +848,7 @@ def prevoir(monde, cell_id, lot, usage, niveau=1):
         "produit": atelier["produit"], "produit_dit": regles.biens[atelier["produit"]]["nom"], "foyers": ici.foyers, "bras": bras,
         "kg_par_jour": ici.kg_par_jour if utile > 0 else 0.0, "part_en_chemin": 1 - utile,
         "part_a_la_matiere": utile * matiere / ici.par_kg,
-        "part_a_l_eau": utile * (ici.facon - atelier["facon_journees_par_kg"]) / ici.par_kg,
+        "part_a_la_halle": utile * poste.porter / ici.par_kg, "part_a_l_eau": utile * poste.eau / ici.par_kg,
         "part_a_l_etabli": utile * atelier["facon_journees_par_kg"] / ici.par_kg,
         "halle_m": metres.halle, "porte_m": metres.porte, "riviere_m": metres.riviere, "dans_les_murs": metres.dans_les_murs,
         "manque_kg_par_jour": manque, "utile_kg_par_jour": fait, "frein": frein,

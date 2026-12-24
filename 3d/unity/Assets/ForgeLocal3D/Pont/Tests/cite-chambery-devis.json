@@ -54,8 +54,9 @@
      "reste_kg_par_jour": 35799.688529
     }
    ],
-   "part_a_l_eau": 0.028522,
+   "part_a_l_eau": 0.0,
    "part_a_l_etabli": 0.555865,
+   "part_a_la_halle": 0.028522,
    "part_a_la_matiere": 0.393719,
    "part_en_chemin": 0.021893,
    "porte_m": 97.484557,
@@ -109,8 +110,9 @@
      "reste_kg_par_jour": 1925.466849
     }
    ],
-   "part_a_l_eau": 0.000169,
+   "part_a_l_eau": 0.0,
    "part_a_l_etabli": 0.693368,
+   "part_a_la_halle": 0.000169,
    "part_a_la_matiere": 0.280462,
    "part_en_chemin": 0.026001,
    "porte_m": 127.921328,
