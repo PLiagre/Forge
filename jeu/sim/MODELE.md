@@ -176,8 +176,7 @@ Ce que le monde ne sait toujours pas faire, et qu'aucun lot n'a encore ouvert :
   rang du jour dans cette année : elle ne porte ni mois, ni semaine, ni fête.
 - **livrer bataille.** Une maison lève, déclare, marche, assiège, prend une
   place et traite (« La guerre ») ; deux armées au même lieu ne se battent
-  pas, et nul allié n'entre dans une guerre. L'IA ne propose ni ne répond encore
-  à une paix.
+  pas, et nul allié n'entre dans une guerre.
 
 ## Le mur qui sépare la couche 1 de la couche 2
 
@@ -3736,9 +3735,10 @@ maison de l'IA n'a une place à prendre que dans deux cas (`ia._place_de_guerre`
 - **en paix depuis assez longtemps** : le bourg le plus proche que tient le pays
   d'un de ses rivaux (`raisons.rivaux`, ceux à qui le dépôt laisserait déclarer
   la guerre, avec leur raison), sous la raison `guerre_pour_une_raison`. Sa paix
-  est mûre `ia.annees_de_paix` années après sa dernière guerre. Le monde de 1400
-  ne dit pas quand finit la dernière guerre d'une maison en paix à l'ouverture :
-  le jour où sa paix est mûre est `crc32` de sa clé modulo ces années, compté du
+  est mûre `ia.annees_de_paix` années après sa dernière guerre : la dernière
+  guerre finie de `World.paix` qui l'engageait, elle ou un de ses suzerains. Le
+  monde de 1400 ne dit pas quand finit la dernière guerre d'une maison en paix à
+  l'ouverture : sans guerre finie, le jour où sa paix est mûre est `crc32` de sa clé modulo ces années, compté du
   1er janvier 1400, sans tirage, et les maisons ne se réveillent pas toutes la
   même année. Une revendication de la table de 1400 n'attend pas ce jour.
 
@@ -3760,10 +3760,12 @@ pays, jamais moins que `ia.hommes_minimum`. Pour une guerre neuve elle dépose
 guerre neuve, `raison_de_la_guerre`. Chaque jour ensuite, chaque armée fait au
 plus un geste, la première règle qui tient : elle rentre si elle a pris une
 place (`place_prise`) ou si, sans vivres, elle a une dette (`armee_affamee`) ;
-elle ne fait rien quand elle assiège ou marche ; à un bourg ennemi, elle
+elle ne fait rien quand elle assiège ou marche, tant qu'une guerre l'engage ; à
+un bourg ennemi, elle
 l'assiège (`place_ennemie`) ; sinon elle marche vers la plus proche place
 d'un ennemi (`marche_vers_la_place`), ou rentre
-s'il n'y en a plus à portée (`sans_place_a_prendre`). Chaque raison porte
+s'il n'y en a plus à portée (`sans_place_a_prendre`), sa guerre finie comprise.
+Chaque raison porte
 l'armée, son lieu, ses hommes, ses vivres et sa dette. Les vérifications sont
 celles du dépôt (`verifier_levee`, `lire_declaration`, `verifier_siege`,
 `verifier_marche`) : l'IA ne dépose pas un geste refusé. Mesuré sur la graine
@@ -3771,6 +3773,13 @@ celles du dépôt (`verifier_levee`, `lire_declaration`, `verifier_siege`,
 contre l'Écosse (jour 138, l'hommage réclamé) et la Poméranie contre l'Ordre
 teutonique (jour 196, une terre disputée) ; huit armées levées, de 2 400 hommes
 (la Valachie) à 17 500 (les Ottomans) ; huit guerres au jour 330.
+
+**La paix** se fait par les trois gestes du joueur (« La paix », décision de
+`sim/paix_ia.py`). Mesuré sur la graine 0, sans joueur, sur 1 200 jours : le
+premier traité se signe au jour 365 (l'Ordre teutonique et la Poméranie, paix
+blanche), au jour 407 l'Angleterre rend à l'Écosse la terre qu'elle venait de
+lui prendre, et onze traités s'étalent jusqu'au jour 1131 ; une seule guerre
+court au jour 1200.
 
 `python3 -m sim.service --ia` (ou `ServeurMonde(…, ia=True)`) active un relevé
 neuf hors de `World`. Sous `verrou_tick`, `jouer_ia` précède chaque tick,
@@ -5452,17 +5461,65 @@ de termes qu'on veut.
 | `traite.treve_annees_minimum`, `traite.treve_annees_maximum` | 1 et 20 |
 | `traite.proposition_jours` | 30 |
 | `epuisement.jours_sans_avancer`, `epuisement.treve_annees` | 730 et 3 |
-| `poids.guerre_en_cours` | −30 |
+| `poids.guerre_en_cours` | −40 |
 | `poids.sans_avancer_par_an` | 25 |
 | `poids.place`, `poids.places_maximum` | 20 et 3 |
-| `poids.hommes`, `poids.grenier` | 20 et 15 |
-| `poids.terre`, `poids.part_du_pays` | 15 et 200 |
+| `poids.hommes`, `poids.grenier` | 10 et 15 |
+| `poids.terre`, `poids.part_du_pays` | 5 et 200 |
 | `poids.grain`, `poids.grain_maximum` | 30 et 40 |
 | `poids.hommage` | 50 |
+| `ia.treve_annees` | 5 |
+| `ia.jours_entre_propositions` | 90 |
+| `ia.parts_du_grenier` | 0,5, 0,25 et 0,1 |
+| `ia.hommage_rapport_des_hommes` | 4 |
 
 `paix.lire_regles` refuse une section ou un champ inconnu, une année, un jour ou
 un nombre de places qui n'est pas un entier positif, un poids négatif (et un
-`guerre_en_cours` positif), une trêve minimale au-delà de la maximale.
+`guerre_en_cours` positif), une trêve minimale au-delà de la maximale, une trêve
+de l'IA hors de ces bornes, des parts du grenier vides, hors de ]0, 1] ou non
+décroissantes, et un rapport des hommes sous 1.
+
+**La décision de l'IA** (`sim/paix_ia.py`, niveau 2), pure et sans aléa, appelée
+par `ia.decider_intentions` après les maisons ; sans guerre, elle ne lit rien.
+Elle parcourt les guerres par identifiant, et non les maisons de l'IA : une
+institution ou une maison hors carte traite aussi, sans quoi ses guerres ne
+finiraient jamais par un traité. La maison du joueur, même en attente, n'y
+décide rien. Au relevé, `maison` a la forme des autres gestes de la maison de
+l'IA, et pour une institution la `sorte` et l'`id` de sa fiche du registre. Une
+maison ne dépose qu'un geste de paix de chaque sorte par jour ; le reste attend
+le lendemain.
+
+- **Répondre.** Dès le lendemain de son entrée, une proposition en attente reçoit
+  `accepter_paix` si elle pèse au moins 0 (`paix.peser`) et que le dépôt
+  l'accepterait, le grain engagé ce jour par les autres gestes compté, sinon
+  `refuser_paix`. La raison : `{regle, cible, guerre, proposition, total,
+  raisons}`, `regle` valant `la_paix_pese_assez`, `la_paix_ne_pese_pas_assez` ou
+  `les_termes_ne_tiennent_plus`.
+- **Proposer.** Au jour du mois de sa part, l'agresseur puis le défenseur d'une
+  guerre sans proposition en attente ni déposée, et pas moins de
+  `jours_entre_propositions` jours après sa dernière proposition refusée ou
+  caduque de cette guerre. Elle essaie une liste fermée de termes, tous avec la
+  trêve `ia.treve_annees`, dans cet ordre : la paix blanche ; ce qu'elle demande :
+  une terre, l'hommage, du grain (chaque part de `parts_du_grenier` du grenier de
+  l'autre), la terre et chaque part de grain, la terre et l'hommage ; ce qu'elle
+  offre : chaque part de son grain libre, la dernière terre qu'elle a prise à
+  l'adversaire dans cette guerre, l'hommage. La terre demandée est celle qu'une de
+  ses armées assiège si l'adversaire y tient un lieu, sinon la terre en cause de
+  la raison de guerre, sinon la place adverse la plus proche de sa capitale à
+  `jours_de_marche_max` ; jamais celle de la capitale adverse. L'hommage ne se
+  demande ni ne s'offre que si les hommes que peut tenir le suzerain valent au
+  moins `hommage_rapport_des_hommes` fois ceux du vassal.
+- Elle garde les termes que le dépôt accepterait et qui pèsent au moins 0 **pour
+  les deux** (`lire_la_balance` une fois par côté), et propose ceux qui pèsent le
+  plus pour elle, les premiers de la liste à égalité ; sans aucun, elle se tait.
+  Contre le joueur, le même calcul estime ce qu'il accepterait, et c'est lui qui
+  répond. La raison : `{regle, cible, guerre, total, raisons, avis: {total,
+  raisons}}` ; `regle` vient de sa raison positive la plus lourde hors des
+  termes : `places_perdues` donne `des_places_perdues`, `places_prises`
+  `un_gain_a_garder`, toute autre `la_guerre_n_avance_plus`.
+
+Mesuré sur le VPS, graine 0 : une proposition coûte environ 25 ms (85 au plus) à
+la maison qui la cherche, une réponse 10 ms, un jour sans décision moins d'1 ms.
 
 **Le service.** `GET /guerres` porte `propositions` (triées par identifiant),
 `paix` et `hommages`, et chaque guerre `derniere_avancee` (tick) et
@@ -5480,7 +5537,8 @@ avec la trêve la plus courte. Une maison inconnue rend 404, un JSON illisible 4
 **L'IA**, par les mêmes gestes (« Les décisions et les gestes de l'IA ») :
 le jour de sa part, une maison dont la caserne est achevée lève contre un ennemi
 ou, après des années de paix, déclare la guerre à un pays contre qui elle a une
-raison ; chaque jour, ses armées marchent, assiègent ou rentrent.
+raison ; chaque jour, ses armées marchent, assiègent ou rentrent ; en guerre,
+elle propose la paix et y répond (« La paix »).
 
 **Niveau 3, pas simulé** : le chemin du rassemblement à la levée et du retour
 au renvoi (le jour même), le retour des réfugiés après le siège, le butin autre

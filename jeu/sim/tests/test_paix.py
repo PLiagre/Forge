@@ -5,6 +5,8 @@
   la trêve se pose et les sièges se lèvent.
 - Les fins sans traité : la conquête le jour d'une chute, l'épuisement au jour dit.
 - La pesée : chaque raison contre une lecture du monde faite ici.
+- L'IA : elle répond et propose par les gestes du joueur, jamais à sa place, ses termes contre une
+  énumération faite ici ; la paix mûre, les armées qui rentrent, et la preuve qu'une guerre finit seule.
 - Le service : le joueur traite pour sa maison, `/guerres` et `/guerres/paix`.
 
 La guerre de 1400 entre le Portugal et la Castille sert de terrain : deux maisons sans suzerain, des terres
@@ -15,16 +17,20 @@ import json
 import math
 import random
 import tomllib
+import zlib
 from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
 
 import sim.constants as c
-from sim import batiments as B, engine, guerre as G, ia, paix as P, prelevement, raisons as R
+from sim import batiments as B, engine, guerre as G, ia, paix as P, paix_ia, prelevement, raisons as R
+from sim.capitales import toutes_les_maisons_de_l_ia
 from sim.intentions import IntentionRefusee, grain_libre, recevoir_intention
 from sim.model import ecrire_maitre
-from sim.tests.test_guerre import _borne_lue, _illisible, _refus
+from sim.tests.test_guerre import (
+    POMERANIE, _borne_lue, _guerre_proposee, _illisible, _jour_de_paix, _maison_ia, _prete, _refus, _types,
+)
 from sim.world import World
 
 NOURRITURE = c.MARCHANDISE_NOURRITURE
@@ -125,6 +131,8 @@ def test_les_regles_viennent_des_donnees():
         brut["traite"].values())
     assert (regles.epuisement_jours_sans_avancer, regles.epuisement_treve_annees) == tuple(brut["epuisement"].values())
     assert {nom: getattr(regles, nom) for nom in brut["poids"]} == brut["poids"]
+    assert {nom: getattr(regles, f"ia_{nom}") for nom in brut["ia"]} == brut["ia"] | {
+        "parts_du_grenier": tuple(brut["ia"]["parts_du_grenier"])}
 
 
 @pytest.mark.parametrize("chemin, valeur, motif", [
@@ -141,6 +149,15 @@ def test_les_regles_viennent_des_donnees():
     (("poids", "places_maximum"), 0, "entier au moins égal à 1"),
     (("poids", "gloire"), 3, "champs"),
     (("butin", "kg"), 3, "section inconnue"),
+    (("ia", "treve_annees"), 0, "entier au moins égal à 1"),
+    (("ia", "treve_annees"), 21, "ia.treve_annees : entre"),
+    (("ia", "jours_entre_propositions"), 2.5, "entier au moins égal à 1"),
+    (("ia", "parts_du_grenier"), [], "liste de parts"),
+    (("ia", "parts_du_grenier"), 0.5, "liste de parts"),
+    (("ia", "parts_du_grenier"), [1.5], "nombre dans"),
+    (("ia", "parts_du_grenier"), [0.5, 0], "nombre dans"),
+    (("ia", "parts_du_grenier"), [0.1, 0.5], "parts décroissantes"),
+    (("ia", "hommage_rapport_des_hommes"), 0.5, "nombre dans"),
 ])
 def test_une_donnee_qui_ne_tient_pas_est_refusee(chemin, valeur, motif):
     with open(P._CHEMIN, "rb") as fichier:
@@ -724,3 +741,395 @@ def test_la_photographie_porte_la_paix_et_se_tait_sans_elle(depart, monkeypatch)
     photographie = build_snapshot_document(monde, 0, 0)
     assert cles & set(photographie) == {"paix", "hommages"}
     assert "derniere_avancee" not in photographie["guerres"][0]
+
+
+# --- L'IA fait la paix par les gestes du joueur --------------------------------------
+
+# Un jour où la guerre de 1400 entre le Portugal et la Castille, sans place prise, pèse assez pour les deux.
+VIEILLE = 600
+GESTES_DE_PAIX = ("proposer_paix", "accepter_paix", "refuser_paix")
+BLANCHE = _termes()
+
+
+def _jour(maison, depuis):
+    """Le premier jour à partir de `depuis` qui est celui de la part de la maison."""
+    periode = c.FENETRE_FLUX_TICKS
+    return next(t for t in range(depuis, depuis + periode) if t % periode == zlib.crc32(maison.encode()) % periode)
+
+
+def _vieillie(depart, tick, couple=(PORTUGAL, CASTILLE), joueur=None):
+    """Le monde au jour `tick`, avec la seule guerre de ce couple, née au jour 0."""
+    monde = copy.deepcopy(depart)
+    monde.ticks_ecoules, monde.maison_du_joueur = tick, joueur
+    monde.guerres = [g for g in monde.guerres if (g.agresseur, g.defenseur) == couple]
+    assert len(monde.guerres) == 1
+    return monde
+
+
+def _decider(monde, du_jour=()):
+    from sim.intentions import maison_choisie
+    return paix_ia.decider(monde, toutes_les_maisons_de_l_ia(monde), maison_choisie(monde), du_jour)
+
+
+def _gestes(propositions):
+    return [(p["intention"]["type"], p["intention"]["maison"]) for p in propositions]
+
+
+def _jouer_les_jours(monde, jours):
+    """Le vrai `jouer_ia` et le vrai tick ; rend les gestes de paix du relevé."""
+    maisons, releve, rng = toutes_les_maisons_de_l_ia(monde), [], random.Random(0)
+    for _ in range(jours):
+        ia.jouer_ia(monde, releve, maisons)
+        engine.tick(monde, rng, monde.ticks_ecoules)
+    return [e for e in releve if e["intention"]["type"] in GESTES_DE_PAIX]
+
+
+def test_deux_maisons_de_l_ia_finissent_seules_une_vieille_guerre(depart):
+    tick = min(_jour(PORTUGAL, VIEILLE), _jour(CASTILLE, VIEILLE))
+    monde = _vieillie(depart, tick)
+    guerre = monde.guerres[0]
+    temoin = copy.deepcopy(monde)
+    gestes = _jouer_les_jours(monde, 2)
+    assert [e["intention"]["type"] for e in gestes] == ["proposer_paix", "accepter_paix"]
+    proposee, acceptee = gestes
+    assert all("refus" not in e for e in gestes) and (proposee["tick"], acceptee["tick"]) == (tick, tick + 1)
+    auteur, autre = proposee["intention"]["maison"], proposee["intention"]["cible"]
+    assert {auteur, autre} == {PORTUGAL, CASTILLE} and acceptee["intention"]["maison"] == autre
+    # La forme des autres gestes de la maison : la mesure des maisons actives ne la compte qu'une fois.
+    for entree, maison in ((proposee, auteur), (acceptee, autre)):
+        fiche = _maison_ia(monde, maison)
+        assert entree["maison"] == {"sorte": fiche.sorte, "id": fiche.id}
+    # Chaque avis est celui que la pesée rend sur le monde lu ce jour-là.
+    termes = P.lire_termes(proposee["intention"]["termes"])[1]
+    raison = proposee["raison"]
+    assert (raison["cible"], raison["guerre"]) == (autre, guerre.identifiant)
+    pesee = P.peser(temoin, guerre, auteur, termes)
+    avis = P.peser(temoin, guerre, autre, termes.inverses())
+    assert (raison["total"], raison["raisons"]) == (pesee["total"], pesee["raisons"]) and pesee["total"] >= 0
+    assert raison["avis"] == {"total": avis["total"], "raisons": avis["raisons"]} and avis["total"] >= 0
+    assert raison["regle"] == "la_guerre_n_avance_plus"
+    assert (acceptee["raison"]["regle"], acceptee["raison"]["proposition"]) == ("la_paix_pese_assez", 0)
+    assert acceptee["raison"]["total"] >= 0 and acceptee["raison"]["raisons"]
+    (paix,) = monde.paix
+    assert (paix["issue"], paix["proposition"]["de"], paix["tick"]) == ("traite", auteur, tick + 1)
+    assert paix["proposition"]["reponse"]["raisons"] == acceptee["raison"]["raisons"] and monde.guerres == []
+    # Les mêmes gestes, rejoués comme ceux d'un joueur, donnent le même monde.
+    rng = random.Random(0)
+    for entree in gestes:
+        recevoir_intention(temoin, copy.deepcopy(entree["intention"]))
+        engine.tick(temoin, rng, temoin.ticks_ecoules)
+    assert temoin.paix == monde.paix
+
+
+def test_une_guerre_jeune_l_ia_se_tait(depart):
+    for maison in (PORTUGAL, CASTILLE):
+        monde = _vieillie(depart, _jour(maison, 0))
+        assert _decider(monde) == []
+        # Contre-épreuve : le même jour du mois, la guerre vieillie, elle parle.
+        monde.ticks_ecoules = _jour(maison, VIEILLE)
+        assert ("proposer_paix", maison) in _gestes(_decider(monde))
+    # Hors de son jour du mois, personne ne propose.
+    jours = {_jour(m, VIEILLE) for m in (PORTUGAL, CASTILLE)}
+    assert _decider(_vieillie(depart, next(t for t in range(VIEILLE, VIEILLE + 30) if t not in jours))) == []
+
+
+def test_l_ia_refuse_au_joueur_une_paix_trop_chere_et_accepte_celle_qui_pese_assez(depart):
+    # La Castille exige l'hommage et une terre : trop cher. Une paix blanche pèse assez.
+    cas = (_termes(recoit=_part([TERRE], hommage=True)), "refuser_paix", "la_paix_ne_pese_pas_assez", "refusee"), (
+        BLANCHE, "accepter_paix", "la_paix_pese_assez", "acceptee")
+    for termes, geste, regle, etat in cas:
+        monde = _vieillie(depart, VIEILLE, joueur=PORTUGAL)
+        _jouer(monde, _proposition(termes))
+        # Le jour même de son entrée, pas encore de réponse.
+        assert _decider(monde) == []
+        monde.ticks_ecoules += 1
+        temoin = copy.deepcopy(monde)
+        (reponse,) = _jouer_les_jours(monde, 1)
+        assert (reponse["intention"]["type"], reponse["intention"]["maison"]) == (geste, CASTILLE)
+        assert "refus" not in reponse and reponse["raison"]["regle"] == regle
+        attendu = P.peser(temoin, temoin.guerres[0], CASTILLE, P.lire_termes(termes)[1].inverses())
+        assert (reponse["raison"]["total"], reponse["raison"]["raisons"]) == (attendu["total"], attendu["raisons"])
+        assert attendu["accepte"] is (etat == "acceptee")
+        servie = monde.paix[0]["proposition"] if etat == "acceptee" else monde.propositions[0].en_document()
+        assert servie["etat"] == etat and servie["reponse"]["raisons"] == attendu["raisons"]
+
+
+def test_l_ia_refuse_des_termes_qui_ne_tiennent_plus_grain_du_jour_compte(depart):
+    monde = _vieillie(depart, VIEILLE, joueur=PORTUGAL)
+    monde.greniers[CASTILLE][NOURRITURE] = 1000.0
+    _jouer(monde, _proposition(_termes(recoit=_part(grain=600))))
+    monde.ticks_ecoules += 1
+    monde.greniers[PORTUGAL][NOURRITURE] = 0.0
+
+    def regle(du_jour=()):
+        (reponse,) = _decider(monde, du_jour)
+        return reponse["intention"]["type"], reponse["raison"]["regle"]
+
+    # La rançon pèse trop pour elle tant que la guerre presse peu ; la guerre assez vieille, elle l'accepte.
+    monde.ticks_ecoules = 729
+    assert regle() == ("accepter_paix", "la_paix_pese_assez")
+    # Le même jour, ses vivres de campagne ont déjà engagé ce grain : le dépôt refuserait.
+    levee = {"intention": {"type": "lever_armee", "maison": CASTILLE, "lieux": [], "vivres_kg": 500.0}, "raison": {}}
+    assert regle([levee]) == ("refuser_paix", "les_termes_ne_tiennent_plus")
+    monde.greniers[CASTILLE][NOURRITURE] = 500.0
+    assert regle() == ("refuser_paix", "les_termes_ne_tiennent_plus")
+
+
+def test_l_ia_propose_au_joueur_et_n_agit_jamais_a_sa_place(depart):
+    tick = _jour(PORTUGAL, VIEILLE)
+    monde = _vieillie(depart, tick, joueur=CASTILLE)
+    gestes = _jouer_les_jours(monde, 35)
+    assert gestes and {(e["intention"]["type"], e["intention"]["maison"]) for e in gestes} == {("proposer_paix", PORTUGAL)}
+    assert monde.guerres and monde.paix == [] and [p.de for p in monde.propositions] == [PORTUGAL]
+    # Contre-épreuve : sans joueur, la Castille répond.
+    libre = _jouer_les_jours(_vieillie(depart, tick), 2)
+    assert ("accepter_paix", CASTILLE) in {(e["intention"]["type"], e["intention"]["maison"]) for e in libre}
+    # Au jour de la Castille, elle ne propose rien, que son choix soit appliqué ou seulement déposé.
+    leur_jour = _jour(CASTILLE, VIEILLE)
+    assert ("proposer_paix", CASTILLE) in _gestes(_decider(_vieillie(depart, leur_jour)))
+    applique = _vieillie(depart, leur_jour, joueur=CASTILLE)
+    depose = _vieillie(depart, leur_jour)
+    recevoir_intention(depose, {"type": "choisir_depart", "maison": CASTILLE})
+    for choisie in (applique, depose):
+        assert ("proposer_paix", CASTILLE) not in _gestes(_decider(choisie))
+    # Déposée par le joueur, sa proposition du jour arrête aussi l'autre camp.
+    attente = _vieillie(depart, tick, joueur=CASTILLE)
+    recevoir_intention(attente, _proposition(de=CASTILLE, a=PORTUGAL))
+    assert _decider(attente) == []
+
+
+def test_l_ia_attend_apres_un_refus_ou_un_silence(depart):
+    delai = P.charger_regles().ia_jours_entre_propositions
+    tick = _jour(PORTUGAL, VIEILLE - 200)
+    for refuser in (True, False):
+        monde = _vieillie(depart, tick, joueur=CASTILLE)
+        monde.ticks_ecoules = _jour(PORTUGAL, VIEILLE - 100)
+        debut = monde.ticks_ecoules
+        (proposee,) = _decider(monde)
+        _jouer(monde, proposee["intention"])
+        if refuser:
+            _jouer(monde, _refuser())
+        else:
+            monde.ticks_ecoules += P.charger_regles().proposition_jours
+            P.avancer(monde)
+        assert monde.propositions[0].etat == ("refusee" if refuser else "caduque")
+        for jour in range(debut + 30, debut + delai, 30):
+            monde.ticks_ecoules = jour
+            assert _decider(monde) == [], (refuser, jour)
+        monde.ticks_ecoules = debut + delai
+        assert _gestes(_decider(monde)) == [("proposer_paix", PORTUGAL)]
+
+
+def test_une_institution_traite_et_une_maison_ne_repond_qu_une_fois_par_jour(depart):
+    couple = (MILAN, FLORENCE)
+    tick = _jour(FLORENCE, VIEILLE)
+    monde = _vieillie(depart, tick, couple)
+    proposees = [p for p in _decider(monde) if p["intention"]["maison"] == FLORENCE]
+    assert _gestes(proposees) == [("proposer_paix", FLORENCE)]
+    assert proposees[0]["maison"] == {"sorte": "institution", "id": FLORENCE}
+    repond = _vieillie(depart, tick, couple, joueur=MILAN)
+    _jouer(repond, _proposition(de=MILAN, a=FLORENCE))
+    repond.ticks_ecoules += 1
+    (reponse,) = _decider(repond)
+    assert reponse["maison"] == {"sorte": "institution", "id": FLORENCE}
+    assert reponse["intention"]["type"] in ("accepter_paix", "refuser_paix")
+    # Deux propositions le même jour à la même maison : le relevé n'en porte qu'une réponse de chaque sorte.
+    deux = _vieillie(depart, VIEILLE, joueur=None)
+    deux.guerres = [*deux.guerres, G.Guerre(9, MILAN, CASTILLE, 0)]
+    chere = _termes(recoit=_part(hommage=True))
+    _jouer(deux, _proposition(chere), _proposition(chere, MILAN, CASTILLE))
+    deux.ticks_ecoules += 1
+    refus = [p for p in _decider(deux) if p["intention"]["type"] == "refuser_paix"]
+    assert [(p["intention"]["maison"], p["intention"]["proposition"]) for p in refus] == [(CASTILLE, 0)]
+
+
+def _choix_lu(monde, maison, autre):
+    """Les termes que la maison doit proposer, lus sur le monde sans `sim/paix_ia.py`, ou None."""
+    regles = P.charger_regles()
+    regles_de_guerre = G.charger_regles()
+    par_id = R.index_des_maisons(monde)
+    guerre = P.guerre_directe(monde, maison, autre)
+    pays = {l.maitre: R.tete_du_pays(par_id, l.maitre) for cel in monde.cells.values() for l in cel.lieux if l.maitre}
+    terres = {m: {cid for cid, cel in monde.cells.items() if any(pays.get(l.maitre) == m for l in cel.lieux)}
+              - {par_id[m].cell_id} for m in (maison, autre)}
+    assiegees = [a.siege for a in monde.armees if a.maison == maison and a.siege in terres[autre]]
+    if assiegees:
+        terre = assiegees[0]
+    elif guerre.raison is not None and guerre.raison.cell_id in terres[autre]:
+        terre = guerre.raison.cell_id
+    else:
+        jours = G.jours_de_marche(monde, par_id[maison].cell_id, regles_de_guerre)
+        portee = sorted((jours[cid], monde.cells[cid].lieux[0].population, cid) for cid in terres[autre]
+                        if cid in jours and pays.get(monde.cells[cid].lieux[0].maitre) == autre)
+        terre = portee[0][2] if portee else None
+    miens, siens = (_borne_lue(monde, m, regles_de_guerre) for m in (maison, autre))
+    grenier = {m: monde.greniers[m].get(NOURRITURE, 0.0) for m in (maison, autre)}
+    leur_grain, mon_grain = ([p * grenier[m] for p in regles.ia_parts_du_grenier if grenier[m] > 0]
+                             for m in (autre, maison))
+    suzerain = miens >= regles.ia_hommage_rapport_des_hommes * siens
+    a_terre = [] if terre is None else [terre]
+    demandes = ([_part(a_terre)] if a_terre else []) + ([_part(hommage=True)] if suzerain else [])
+    demandes += [_part(grain=kg) for kg in leur_grain]
+    demandes += [_part(a_terre, kg) for kg in leur_grain if a_terre]
+    demandes += [_part(a_terre, hommage=True)] if a_terre and suzerain else []
+    offres = [_part(grain=kg) for kg in mon_grain]
+    prises = [p["cell_id"] for p in monde.prises
+              if (R.tete_du_pays(par_id, p["de"]), R.tete_du_pays(par_id, p["a"])) == (autre, maison)
+              and p["cell_id"] in terres[maison]]
+    offres += [_part([prises[-1]])] if prises else []
+    offres += [_part(hommage=True)] if siens >= regles.ia_hommage_rapport_des_hommes * miens else []
+    choix = None
+    for termes in [_termes(annees=regles.ia_treve_annees), *(_termes(recoit=p) for p in demandes),
+                   *(_termes(donne=p) for p in offres)]:
+        lus = P.lire_termes(termes)[1]
+        mien = P.peser(monde, guerre, maison, lus)
+        sien = P.peser(monde, guerre, autre, lus.inverses())
+        if (mien["accepte"] and sien["accepte"] and _refus(monde, _proposition(termes, maison, autre)) is None
+                and (choix is None or mien["total"] > choix[0])):
+            choix = mien["total"], termes
+    return None if choix is None else choix[1]
+
+
+def _prend(monde, maison, cid):
+    """La maison prend la place de `cid` à son maître."""
+    monde.armees = [G.Armee(0, maison, cid, 0, ((_maison_ia(monde, maison).cell_id or 10231, 0, 10),), 0.0, 0, siege=cid)]
+    G.tomber(monde, monde.armees[0])
+    monde.armees = []
+
+
+def test_les_termes_choisis_sont_ceux_d_une_enumeration_independante(depart):
+    sortes = set()
+    for greniers, places, tick in (
+            ({}, (), VIEILLE),
+            ({CASTILLE: 2e6}, (), VIEILLE),
+            ({PORTUGAL: 3e7, CASTILLE: 1e5}, (), 450),
+            ({}, ((PORTUGAL, PLACE),), 700),
+            ({}, ((PORTUGAL, PLACE),), 450),
+            ({PORTUGAL: 5e6, CASTILLE: 5e6}, ((CASTILLE, PORTUGAISE),), 500),
+            ({PORTUGAL: 1e6, CASTILLE: 1e6}, (), VIEILLE)):
+        monde = _vieillie(depart, 10)
+        for maison, cid in places:
+            _prend(monde, maison, cid)
+        for maison, kg in greniers.items():
+            monde.greniers[maison][NOURRITURE] = kg
+        for maison, autre in ((PORTUGAL, CASTILLE), (CASTILLE, PORTUGAL)):
+            monde.ticks_ecoules = _jour(maison, tick)
+            attendu = _choix_lu(monde, maison, autre)
+            proposees = [p for p in _decider(monde) if p["intention"]["maison"] == maison]
+            assert [p["intention"]["termes"] for p in proposees] == ([] if attendu is None else [attendu]), (
+                greniers, places, tick, maison)
+            if attendu is not None:
+                sortes |= {(cote, champ) for cote in ("donne", "recoit") for champ, v in attendu[cote].items() if v}
+                sortes |= {()} if attendu["donne"] == attendu["recoit"] else set()
+    # L'échantillon couvre la paix blanche, ce qu'elle demande et ce qu'elle offre.
+    assert {(), ("recoit", "grain_kg")} < sortes and any(s and s[0] == "donne" for s in sortes), sortes
+
+
+def test_la_paix_est_mure_des_annees_apres_la_derniere_guerre_finie(depart):
+    regles = G.charger_regles()
+    delai = regles.ia_annees_de_paix * c.CALENDAR_DAYS_PER_YEAR
+    fin = _jour_de_paix(POMERANIE, regles) + 100
+
+    def finie(tick, agresseur):
+        return {"tick": tick, "issue": "traite", "guerre": G.Guerre(90, agresseur, MILAN, 0).en_document()}
+
+    avant, apres = (_prete(depart, POMERANIE, tick=fin + delai + ecart) for ecart in (-1, 0))
+    # Sans guerre finie, le jour dérivé de son identifiant est passé depuis longtemps.
+    assert _guerre_proposee(avant, POMERANIE, regles)
+    for monde in (avant, apres):
+        monde.paix = [finie(fin - 50, POMERANIE), finie(fin, POMERANIE), finie(fin + 1, PORTUGAL)]
+    assert _guerre_proposee(avant, POMERANIE, regles) == []
+    assert _types(_guerre_proposee(apres, POMERANIE, regles)) == ["declarer_guerre", "lever_armee"]
+    # La guerre finie d'un suzerain engageait aussi ses vassaux.
+    monde = copy.deepcopy(depart)
+    monde.ticks_ecoules = delai - 1
+    par_id = R.index_des_maisons(monde)
+    assert R.chaine(monde, par_id, BAR)[-1] == "grande-3"
+    court = replace(regles, ia_annees_de_paix=1)
+    assert ia._paix_assez_longue(monde, BAR, court, par_id)
+    monde.paix = [finie(delai - 2, "grande-3")]
+    assert not ia._paix_assez_longue(monde, BAR, court, par_id)
+
+
+def test_l_armee_rentre_quand_la_paix_la_laisse_sans_guerre(depart):
+    monde = _vieillie(depart, VIEILLE)
+    regles = G.charger_regles()
+    maison = _maison_ia(monde, PORTUGAL)
+    _assiegeant(monde, PLACE)
+    origine = maison.cell_id
+    marche = copy.deepcopy(monde)
+    marche.armees = [replace(marche.armees[0], cell_id=origine, siege=None, destination=(PLACE, 0))]
+    for armee in (monde, marche):
+        # En guerre, elle tient son siège ou poursuit sa marche.
+        assert ia._propositions_des_armees(armee, maison, PORTUGAL, regles) == []
+        armee.guerres = []
+        (renvoi,) = ia._propositions_des_armees(armee, maison, PORTUGAL, regles)
+        assert (renvoi["intention"]["type"], renvoi["raison"]["regle"]) == ("renvoyer_armee", "sans_place_a_prendre")
+        _jouer(armee, renvoi["intention"])
+        assert armee.armees == []
+
+
+def _controler_la_paix(paix, prises, releve, monde):
+    """Un traité entre deux maisons de l'IA, proposé et accepté au relevé avec leurs raisons ; une terre
+    changée de main par traité ; chaque bourg pris rend compte de ses habitants."""
+    traites = [p for p in paix if p["issue"] == "traite"]
+    assert traites
+    for traite in traites:
+        proposition = traite["proposition"]
+        (proposee,) = [e for e in releve if e["intention"]["type"] == "proposer_paix" and "refus" not in e
+                       and (e["intention"]["maison"], e["tick"]) == (proposition["de"], proposition["tick"])]
+        (acceptee,) = [e for e in releve if e["intention"]["type"] == "accepter_paix" and "refus" not in e
+                       and e["intention"]["proposition"] == proposition["identifiant"]]
+        assert proposee["intention"]["cible"] == proposition["a"] == acceptee["intention"]["maison"]
+        assert proposee["raison"]["total"] >= 0 and proposee["raison"]["raisons"]
+        assert acceptee["raison"]["total"] >= 0 and acceptee["raison"]["raisons"] == proposition["reponse"]["raisons"]
+    cedees = [(t, terre) for t in traites for terre in t["terres"]]
+    assert cedees
+    par_id = R.index_des_maisons(monde)
+    for traite, terre in cedees:
+        assert terre["rangs"]
+        for rang in terre["rangs"]:
+            if not any(p["cell_id"] == terre["cell_id"] and p["tick"] > traite["tick"] for p in prises):
+                assert R.tete_du_pays(par_id, monde.cells[terre["cell_id"]].lieux[rang].maitre) == terre["a"]
+    assert prises
+    for prise in prises:
+        siege = prise["siege"]
+        fuyards = sum(n for _cid, _rang, n in siege["refuges"])
+        assert fuyards == siege["fuyards"]
+        assert (siege["habitants"] + siege["naissances"] - siege["morts"] - siege["leves"] - fuyards
+                == siege["restent"])
+        assert 2 * siege["restent"] > siege["habitants"]
+
+
+JOURS_DE_LA_PAIX = 500
+
+
+@pytest.mark.longue
+def test_une_guerre_entre_deux_pays_de_l_ia_finit_seule_par_un_traite(monkeypatch):
+    """Graine 0, IA active, sans joueur : des guerres finissent par un traité que l'IA propose et accepte par
+    les gestes du joueur, une terre change de main, et le relevé rejoué donne le même monde."""
+    from sim import __main__ as cli
+    resume, monde = cli._simulate(JOURS_DE_LA_PAIX, 0, ia=True)
+    releve = resume["ia"]["releve"]
+    print([(p["tick"], p["issue"], p["guerre"]["agresseur"], p["guerre"]["defenseur"], p["terres"])
+           for p in monde.paix], flush=True)
+    _controler_la_paix(monde.paix, monde.prises, releve, monde)
+    # Contre-épreuves : un monde sans paix, et une prise au compte faussé, ne passent pas.
+    faussees = copy.deepcopy(monde.prises)
+    faussees[0]["siege"]["morts"] += 1
+    for paix, prises in (([], monde.prises), (monde.paix, faussees)):
+        with pytest.raises(AssertionError):
+            _controler_la_paix(paix, prises, releve, monde)
+    par_tick = {}
+    for entree in releve:
+        if "refus" not in entree:
+            par_tick.setdefault(entree["tick"], []).append(entree["intention"])
+
+    def joueur(m, _releve, maisons=None):
+        for intention in par_tick.get(m.ticks_ecoules, ()):
+            recevoir_intention(m, copy.deepcopy(intention))
+
+    monkeypatch.setattr(cli, "jouer_ia", joueur)
+    _, rejoue = cli._simulate(JOURS_DE_LA_PAIX, 0, ia=True)
+    egaux = json.dumps(rejoue.to_dict(), sort_keys=True) == json.dumps(monde.to_dict(), sort_keys=True)
+    assert egaux

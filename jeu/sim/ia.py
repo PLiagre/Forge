@@ -299,10 +299,19 @@ def _en_campagne(monde, cle, par_id):
     return any(g.agresseur in chaine or g.defenseur in chaine for g in monde.guerres)
 
 
-def _paix_assez_longue(monde, cle, regles):
-    """La paix d'une maison sans guerre depuis l'ouverture a assez duré à un jour dérivé de son
-    identifiant, sans tirage : les maisons ne se réveillent pas toutes la même année."""
+def _paix_assez_longue(monde, cle, regles, par_id):
+    """La paix a assez duré `annees_de_paix` années après la dernière guerre finie qui engageait la maison
+    ou un de ses suzerains. Sans guerre finie au monde, à un jour dérivé de son identifiant, sans
+    tirage : les maisons ne se réveillent pas toutes la même année."""
     delai = regles.ia_annees_de_paix * _constantes.CALENDAR_DAYS_PER_YEAR
+    finies = []
+    if getattr(monde, 'paix', None):
+        from sim import raisons
+        chaine = set(raisons.chaine(monde, par_id, cle))
+        finies = [p['tick'] for p in monde.paix
+                  if chaine & {p['guerre']['agresseur'], p['guerre']['defenseur']}]
+    if finies:
+        return (monde.ticks_ecoules - max(finies)) * _constantes.TICK_DURATION_DAYS >= delai
     jour = zlib.crc32(cle.encode('utf-8')) % delai
     return monde.ticks_ecoules * _constantes.TICK_DURATION_DAYS >= jour
 
@@ -323,7 +332,7 @@ def _place_de_guerre(monde, maison, cle, regles, par_id):
         def vise(maitre):
             return guerre.en_guerre(monde, cle, maitre, par_id=par_id)
     else:
-        mure = _paix_assez_longue(monde, cle, regles)
+        mure = _paix_assez_longue(monde, cle, regles, par_id)
         if not mure and not any(r.maison == cle for r in monde.revendications):
             return None
         rivaux = raisons.rivaux(monde, cle, par_id)
@@ -562,10 +571,10 @@ def _propositions_des_armees(monde, maison, cle, regles, par_id=None):
 
     1. la place qu'elle a prise : elle rentre (`place_prise`) ;
     2. sans vivres et endettée : elle rentre (`armee_affamee`) ;
-    3. devant une place, ou en marche : elle continue ;
+    3. devant une place, ou en marche, tant qu'une guerre l'engage : elle continue ;
     4. au bourg d'un maître avec qui la maison est en guerre : elle l'assiège (`place_ennemie`) ;
     5. sinon elle marche vers la plus proche place d'un ennemi (`marche_vers_la_place`), ou rentre
-       s'il n'y en a plus à portée (`sans_place_a_prendre`).
+       s'il n'y en a plus à portée (`sans_place_a_prendre`), sa guerre finie comprise.
     """
     from sim import guerre, raisons
     par_id = raisons.index_des_maisons(monde) if par_id is None else par_id
@@ -582,7 +591,7 @@ def _propositions_des_armees(monde, maison, cle, regles, par_id=None):
         if armee.vivres_kg <= 0 and armee.dette_kg > 0:
             propositions.append(_proposition(maison, renvoi, {'regle': 'armee_affamee', **base}))
             continue
-        if armee.siege is not None or armee.destination is not None:
+        if (armee.siege is not None or armee.destination is not None) and _en_campagne(monde, cle, par_id):
             continue
         if guerre.verifier_siege(monde, cle, armee.identifiant) is None:
             maitre = monde.cells[armee.cell_id].lieux[0].maitre
@@ -617,7 +626,8 @@ def decider_intentions(monde, releve, maisons=None):
     t = monde.ticks_ecoules
     propositions = []
     regles = types = guerre_ = None
-    for maison in (maisons_de_l_ia(monde) if maisons is None else maisons):
+    maisons = maisons_de_l_ia(monde) if maisons is None else maisons
+    for maison in maisons:
         if maison.hors_carte is not None:
             continue
         if choix is not None and _cle_du_grenier(maison) == choix:
@@ -685,6 +695,10 @@ def decider_intentions(monde, releve, maisons=None):
                 from sim import guerre
                 guerre_ = (guerre.charger_regles(), {m.id: m for m in monde.maisons})
             propositions.extend(_propositions_des_armees(monde, maison, cle, *guerre_))
+    # La paix, guerre par guerre : les institutions et les maisons hors carte traitent aussi.
+    if getattr(monde, 'guerres', None):
+        from sim import paix_ia
+        propositions.extend(paix_ia.decider(monde, maisons, choix, propositions))
     return propositions
 
 

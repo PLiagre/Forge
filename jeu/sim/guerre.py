@@ -1113,16 +1113,17 @@ def jours_de_marche(monde, depart, regles) -> dict:
     return jours
 
 
-def place_a_prendre(monde, maison, depart, regles, vise) -> tuple | None:
+def place_a_prendre(monde, maison, depart, regles, vise, sauf=None) -> tuple | None:
     """`(cell_id, jours, maître)` du bourg le plus proche en jours de marche dont le maître est visé.
 
     `vise(maître)` dit si ce maître se prend. À égalité de jours, le bourg le moins peuplé, puis la
-    plus petite cellule. Les bourgs de la maison et ceux sans maître ne se prennent pas.
+    plus petite cellule. Les bourgs de la maison et ceux sans maître ne se prennent pas, ni celui de la
+    cellule `sauf`.
     """
     retenue = None
     for cid, jours in jours_de_marche(monde, depart, regles).items():
         bourg = _bourg(monde.cells[cid])
-        if bourg is None or bourg.maitre is None or bourg.maitre == maison or not vise(bourg.maitre):
+        if cid == sauf or bourg is None or bourg.maitre is None or bourg.maitre == maison or not vise(bourg.maitre):
             continue
         cle = (jours, bourg.population, cid)
         if retenue is None or cle < retenue[0]:

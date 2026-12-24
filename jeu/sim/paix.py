@@ -26,13 +26,17 @@ _CHEMIN = Path(__file__).parents[1] / "data" / "paix.toml"
 _SECTIONS = {
     "traite": ("treve_annees_minimum", "treve_annees_maximum", "proposition_jours"),
     "epuisement": ("jours_sans_avancer", "treve_annees"),
-    "poids": ("guerre_en_cours", "sans_avancer_par_an", "place", "places_maximum", "hommes", "grenier", "terre",
+    "poids": ("guerre_en_cours", "sans_avancer_par_an", "place_perdue", "place_prise", "places_maximum", "hommes", "grenier", "terre",
               "part_du_pays", "grain", "grain_maximum", "hommage"),
+    "ia": ("treve_annees", "jours_entre_propositions", "parts_du_grenier", "hommage_rapport_des_hommes"),
 }
 _ENTIERS = (("traite", "treve_annees_minimum"), ("traite", "treve_annees_maximum"), ("traite", "proposition_jours"),
-            ("epuisement", "jours_sans_avancer"), ("epuisement", "treve_annees"), ("poids", "places_maximum"))
+            ("epuisement", "jours_sans_avancer"), ("epuisement", "treve_annees"), ("poids", "places_maximum"),
+            ("ia", "treve_annees"), ("ia", "jours_entre_propositions"))
 # Le seul poids qui coûte : il est négatif ou nul, les autres positifs ou nuls.
 _POIDS_QUI_COUTE = "guerre_en_cours"
+# La seule donnée qui est une liste.
+_PARTS = "parts_du_grenier"
 _CHAMPS_DES_TERMES = ("donne", "recoit", "treve_annees")
 _CHAMPS_D_UNE_PART = ("terres", "grain_kg", "hommage")
 
@@ -54,7 +58,8 @@ class Regles:
     epuisement_treve_annees: int
     guerre_en_cours: float
     sans_avancer_par_an: float
-    place: float
+    place_perdue: float
+    place_prise: float
     places_maximum: int
     hommes: float
     grenier: float
@@ -63,6 +68,10 @@ class Regles:
     grain: float
     grain_maximum: float
     hommage: float
+    ia_treve_annees: int
+    ia_jours_entre_propositions: int
+    ia_parts_du_grenier: tuple
+    ia_hommage_rapport_des_hommes: float
 
 
 @dataclass(frozen=True)
@@ -117,7 +126,8 @@ class Balance(_NoBadSpatialField):
     """Ce que pèse une paix pour `maison` avant ses termes, lu une fois sur le monde.
 
     `raisons` : celles que les termes ne changent pas. `terres` : maison → {cell_id → habitants des
-    lieux de son pays}, pour les deux côtés.
+    lieux de son pays}, pour les deux côtés. `places_prises` : les cellules qu'elle a prises à l'autre
+    dans cette guerre et qu'elle tient encore.
     """
 
     maison: str
@@ -127,9 +137,20 @@ class Balance(_NoBadSpatialField):
     habitants_du_pays: int
     reserve_kg: float
     terres: dict
+    places_prises: frozenset = frozenset()
 
 
 # --- Les données ------------------------------------------------------------------
+
+def _lire_les_parts(valeur, ou) -> tuple:
+    """Des parts dans ]0, 1], de la plus grande à la plus petite."""
+    if not isinstance(valeur, list) or not valeur:
+        raise GuerreInvalide(f"{ou} : liste de parts attendue")
+    parts = tuple(_guerre._nombre(part, ou, 0, 1) for part in valeur)
+    if any(avant <= apres for avant, apres in zip(parts, parts[1:])):
+        raise GuerreInvalide(f"{ou} : parts décroissantes attendues")
+    return parts
+
 
 def lire_regles(document) -> Regles:
     """Valide un document déjà lu : sections et champs exacts, années et jours entiers, poids bornés."""
@@ -150,6 +171,11 @@ def lire_regles(document) -> Regles:
             if (section, champ) in _ENTIERS:
                 if isinstance(valeur, bool) or not isinstance(valeur, int) or valeur < 1:
                     raise GuerreInvalide(f"{ou} : entier au moins égal à 1 attendu")
+            elif champ == _PARTS:
+                valeur = _lire_les_parts(valeur, ou)
+            elif section == "ia":
+                # Le seul nombre de l'IA qui ne soit ni entier ni liste : un rapport de forces.
+                valeur = _guerre._nombre(valeur, ou, 1, strict=False)
             elif champ == _POIDS_QUI_COUTE:
                 valeur = _guerre._nombre(valeur, ou, -math.inf, 0, strict=False)
             else:
@@ -158,6 +184,8 @@ def lire_regles(document) -> Regles:
     regles = Regles(*valeurs)
     if regles.treve_annees_minimum > regles.treve_annees_maximum:
         raise GuerreInvalide("traite.treve_annees_minimum : au plus traite.treve_annees_maximum")
+    if not regles.treve_annees_minimum <= regles.ia_treve_annees <= regles.treve_annees_maximum:
+        raise GuerreInvalide("ia.treve_annees : entre traite.treve_annees_minimum et traite.treve_annees_maximum")
     return regles
 
 
@@ -607,9 +635,9 @@ def _raison(regle, texte, valeur, points) -> dict:
     return {"regle": regle, "texte": texte, "valeur": valeur, "points": points}
 
 
-def _raisons_de_la_guerre(monde, par_id, guerre, maison, autre, regles, reserve_kg) -> list:
-    """Ce qui pèse quels que soient les termes : la guerre, son immobilité, les forces, le grenier et les
-    places passées d'un camp à l'autre."""
+def _raisons_de_la_guerre(monde, par_id, guerre, maison, autre, regles, reserve_kg) -> tuple:
+    """`(raisons, places prises)` : ce qui pèse quels que soient les termes (la guerre, son immobilité, les
+    forces, le grenier et les places passées d'un camp à l'autre), et les cellules que `maison` a prises."""
     ecrire = _guerre.ecrire_nombre
     camp = _camps(monde, par_id, guerre)
     ouverte = (monde.ticks_ecoules - guerre.debut) * _constantes.TICK_DURATION_DAYS
@@ -629,16 +657,16 @@ def _raisons_de_la_guerre(monde, par_id, guerre, maison, autre, regles, reserve_
                 {"grenier_kg": grenier, "reserve_voulue_kg": reserve_kg}, regles.grenier * manque),
     ]
     passees = list(_prises_de_la_guerre(monde, guerre, camp))
-    for regle, texte, perdant, preneur in (
-            ("places_perdues", "Des places perdues dans cette guerre pressent de traiter.", maison, autre),
-            ("places_prises", "Des places prises dans cette guerre contentent.", autre, maison)):
+    for regle, texte, perdant, preneur, poids in (
+            ("places_perdues", "Des places perdues dans cette guerre pressent de traiter.", maison, autre,
+             regles.place_perdue),
+            ("places_prises", "Des places prises dans cette guerre contentent.", autre, maison, regles.place_prise)):
         cellules = {prise["cell_id"] for prise, de, a in passees
                     if (de, a) == (perdant, preneur)
                     and camp(_guerre._bourg(monde.cells[prise["cell_id"]]).maitre) == preneur}
         if cellules:
-            raisons.append(_raison(regle, texte, len(cellules),
-                                   regles.place * min(len(cellules), regles.places_maximum)))
-    return raisons
+            raisons.append(_raison(regle, texte, len(cellules), poids * min(len(cellules), regles.places_maximum)))
+    return tuple(raisons), frozenset(cellules)
 
 
 def lire_la_balance(monde, guerre, maison, regles=None) -> Balance:
@@ -654,9 +682,8 @@ def lire_la_balance(monde, guerre, maison, regles=None) -> Balance:
     reserve_kg = _reserve_voulue(monde, lieux)["reserve_voulue_kg"]
     terres = {pays: {cid: habitants for cid, (_rangs, habitants) in siennes.items()}
               for pays, siennes in terres_des_pays(monde, par_id, (maison, autre)).items()}
-    return Balance(maison, autre, regles,
-                   tuple(_raisons_de_la_guerre(monde, par_id, guerre, maison, autre, regles, reserve_kg)),
-                   sum(terres[maison].values()), reserve_kg, terres)
+    raisons, prises = _raisons_de_la_guerre(monde, par_id, guerre, maison, autre, regles, reserve_kg)
+    return Balance(maison, autre, regles, raisons, sum(terres[maison].values()), reserve_kg, terres, prises)
 
 
 def _raisons_des_termes(balance, termes) -> list:
@@ -672,6 +699,11 @@ def _raisons_des_termes(balance, termes) -> list:
             poids += regles.part_du_pays * habitants / balance.habitants_du_pays
         raisons.append(_raison(regle, f"Des terres {verbe}, où vivent {ecrire(habitants)} habitants.",
                                {"terres": len(part.terres), "habitants": habitants}, signe * poids))
+    # Une place rendue ne contente plus : le poids qu'elle avait parmi les places prises s'en va.
+    tenues = len(balance.places_prises)
+    gardees = tenues - len(balance.places_prises.intersection(termes.donne.terres))
+    raisons.append(_raison("places_rendues", "Des places prises dans cette guerre seraient rendues.", tenues - gardees,
+                           regles.place_prise * (min(gardees, regles.places_maximum) - min(tenues, regles.places_maximum))))
     for regle, verbe, part, signe in (("grain_recu", "reçus", termes.recoit, 1),
                                       ("grain_verse", "versés", termes.donne, -1)):
         kg, poids = part.grain_kg, 0.0
