@@ -15,7 +15,7 @@ namespace Forge.Pont
         public long CellId, Habitants, Foyers, Tick, Jours; public string Nom; public DateDuMonde Date;
         public List<BrasDuLivre> Bras = new List<BrasDuLivre>(); public List<BienDuLivre> Biens = new List<BienDuLivre>(); public List<MatiereDuLivre> Matieres = new List<MatiereDuLivre>();
         public PanierDuLivre Panier; public GrenierDuLivre Grenier; public double PainParKg; // les kilos de grain dans un kilo de pain
-        public DAbordLu DAbord; public ReserveLue Reserve; public SyndicsLus Syndics; public List<GesteDuLivre> Gestes = new List<GesteDuLivre>();
+        public DAbordLu DAbord; public ReserveLue Reserve; public SyndicsLus Syndics; public List<GesteDuLivre> Gestes = new List<GesteDuLivre>(); public PlanDuLivre Plan;
     }
 
     // Ce que montre une ligne du livre : un lot par son rang, un commun, une porte ou le château par son nom, ou un simple point du site.
@@ -40,6 +40,11 @@ namespace Forge.Pont
     // chantiers n'y prennent pas.
     public sealed class PanierDuLivre : LigneDuLivre { public double StockKg, RationKg, ReserveJours, DetteJours; public long FaimJours; public bool Habite; public List<MouvementDuLivre> Postes; }
     public sealed class GrenierDuLivre : LigneDuLivre { public double StockKg, ReserveKg; public string Maison; public List<MouvementDuLivre> Postes; }
+
+    // Ce que le plan de la ville lui vaut : ses eaux de la plus sale à la plus claire, ses fièvres et ses feux récents, combien de maisons et de
+    // foyers sont sous chaque mot, et ce qu'elle peut attendre en `Ans` années. `Pire` : le rang du pire mot qu'une de ses maisons porte.
+    public sealed class PlanDuLivre { public long Ans; public AttenduLu Attendu; public List<PointDEau> Eaux = new List<PointDEau>(); public List<FievreLue> Fievres = new List<FievreLue>(); public List<IncendieLu> Incendies = new List<IncendieLu>(); public List<VueDuLivre> Vues = new List<VueDuLivre>(); }
+    public sealed class VueDuLivre : LigneDuLivre { public string Vue, Nom, Dit; public int Pire; public List<(string mot, long maisons, long foyers)> Mots; }
 
     // Les trois consignes. `Demain` : celle qui est déposée et vaudra au jour suivant, nulle ou -1 s'il n'y en a pas ; `Voulu` : la dernière dite.
     public sealed class DAbordLu { public string Nom, Dit, Valeur, Demain; public List<(string valeur, string nom)> Choix = new List<(string, string)>(); public string Voulu => Demain ?? Valeur; }
@@ -91,7 +96,17 @@ namespace Forge.Pont
             var grain = Objet(r, "grain"); l.PainParKg = Kilos(grain, "grain.pain_par_kg"); var pa = Objet(grain, "grain.panier"); var gr = Objet(grain, "grain.grenier"); bool habite = !Nul(pa, "grain.panier.reserve_jours");
             l.Panier = new PanierDuLivre { StockKg = Kilos(pa, "grain.panier.stock_kg"), RationKg = Kilos(pa, "grain.panier.ration_kg"), FaimJours = Compte(pa, "grain.panier.faim_jours"), Habite = habite, ReserveJours = habite ? Nombre(pa, "grain.panier.reserve_jours") : 0, DetteJours = habite ? Kilos(pa, "grain.panier.dette_jours") : 0, Postes = Mouvements(pa, "grain.panier", true), Lieux = Lieux(pa, "grain.panier") };
             l.Grenier = new GrenierDuLivre { StockKg = Kilos(gr, "grain.grenier.stock_kg"), ReserveKg = Kilos(gr, "grain.grenier.reserve_kg"), Maison = TexteOuNul(gr, "grain.grenier.maison"), Postes = Mouvements(gr, "grain.grenier", true), Lieux = Lieux(gr, "grain.grenier") };
-            Consignes(Objet(r, "consignes"), l); foreach (var (o, p) in Objets(r, "gestes")) l.Gestes.Add(Geste(o, p)); return l;
+            Consignes(Objet(r, "consignes"), l); foreach (var (o, p) in Objets(r, "gestes")) l.Gestes.Add(Geste(o, p)); l.Plan = Plan(Objet(r, "plan"), "plan"); return l;
+        }
+
+        static PlanDuLivre Plan(Dictionary<string, object> r, string racine)
+        {
+            var l = new PlanDuLivre { Ans = ServiceLocal.Entier(r, racine + ".ans", 1), Attendu = ClientQuartiers.Attendu(Objet(r, racine + ".attendu"), racine + ".attendu") };
+            foreach (var (o, p) in Objets(r, racine + ".eaux")) { var e = ClientQuartiers.Point(o, p); e.Lieux = Lieux(o, p); foreach (var (s, q, rejet) in ClientQuartiers.Rejets(o, p, e)) { rejet.Maisons = Compte(s, q + ".maisons"); rejet.Lieux = Lieux(s, q); } l.Eaux.Add(e); }
+            foreach (var (o, p) in Objets(r, racine + ".fievres")) { var f = ClientQuartiers.Fievre(o, p); f.Lieux = Lieux(o, p); l.Fievres.Add(f); }
+            foreach (var (o, p) in Objets(r, racine + ".incendies")) { var i = ClientQuartiers.Incendie(o, p); i.Lieux = Lieux(o, p); l.Incendies.Add(i); }
+            foreach (var (o, p) in Objets(r, racine + ".vues")) l.Vues.Add(new VueDuLivre { Vue = Texte(o, p + ".vue"), Nom = Texte(o, p + ".nom"), Dit = Texte(o, p + ".dit"), Pire = ClientQuartiers.Classe(o, p + ".pire"), Mots = Objets(o, p + ".mots").Select(m => (Texte(m.objet, m.chemin + ".mot"), Compte(m.objet, m.chemin + ".maisons"), Compte(m.objet, m.chemin + ".foyers"))).ToList(), Lieux = Lieux(o, p) });
+            return l;
         }
 
         static void Consignes(Dictionary<string, object> r, LivreLu l)

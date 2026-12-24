@@ -33,8 +33,29 @@ namespace Forge.Pont.Tests
                 l.Biens.Select(o => o.Cause == null ? null : o.Cause.Usage + " " + o.Cause.Arret + " " + o.Cause.Matiere + " " + o.Cause.FoyersDePlus + " " + Lieux(o.Cause)));
             CollectionAssert.AreEqual(Objets(b["matieres"]).Select(o => (o["matiere"], o["nom"], o["dit"], N(o, "stock_kg"), N(o, "entre_kg"), N(o, "sort_kg"), o["donne_kg_par_jour"] ?? -1.0, o["epuisee"], o["manque"], string.Join(" ", (List<object>)o["pour"]), Postes(o["postes"]), Lieux(o["lieux"]))),
                 l.Matieres.Select(o => ((object)o.Matiere, (object)o.Nom, (object)o.Dit, o.StockKg, o.EntreKg, o.SortKg, (object)o.DonneKgParJour, (object)o.Epuisee, (object)o.Manque, string.Join(" ", o.Pour), Postes(o.Postes, false), Lieux(o))));
-            // Un échantillon vide ne prouverait rien : des métiers à l'arrêt et prêtés, un bien qui manque et un autre qui ne manque pas, des kilos qui passent.
-            Assert.IsTrue(l.Bras.Any(m => m.Arret != null) && l.Bras.Any(m => m.Renfort > 0) && l.Biens.Any(x => x.Cause != null) && l.Biens.Any(x => x.Cause == null) && l.Biens.Any(x => x.Couverture < 0) && l.Matieres.Any(m => m.EntreKg > 0 && m.DonneKgParJour < 0) && l.Bras.Any(m => m.Lieux.Any(q => q.Lot >= 0)) && l.Bras.Any(m => m.Lieux.Any(q => q.Nom != null)));
+            // Un échantillon vide ne prouverait rien : des métiers à l'arrêt et prêtés, des biens qui manquent, des kilos qui passent.
+            Assert.IsTrue(l.Bras.Any(m => m.Arret != null) && l.Bras.Any(m => m.Renfort > 0) && l.Biens.Any(x => x.Cause != null) && l.Biens.Any(x => x.Couverture < 0) && l.Matieres.Any(m => m.EntreKg > 0 && m.DonneKgParJour < 0) && l.Bras.Any(m => m.Lieux.Any(q => q.Lot >= 0)) && l.Bras.Any(m => m.Lieux.Any(q => q.Nom != null)));
+        }
+
+        // Un bien qui ne manque pas n'a pas de cause. Le feu a pris des planches à cette ville-là : tous ses biens y manquent.
+        [Test]
+        public void Un_bien_qui_ne_manque_pas_se_lit()
+        {
+            string r = Reponse; int n = 0; for (int i; (i = r.IndexOf("\"cause\":{", System.StringComparison.Ordinal)) >= 0; n++) { int j = r.IndexOf('{', i) + 1; for (int dedans = 1; dedans > 0; j++) dedans += r[j] == '{' ? 1 : r[j] == '}' ? -1 : 0; r = r.Substring(0, i) + "\"cause\":null" + r.Substring(j); }
+            Assert.Greater(n, 0); var l = ClientLivre.Relire(r); Assert.IsTrue(l.Presente, l.Absence); Assert.IsTrue(l.Donnees.Biens.All(b => b.Cause == null)); Assert.AreEqual(ClientLivre.Relire(Reponse).Donnees.Biens.Count, l.Donnees.Biens.Count);
+        }
+
+        // Ce que le plan lui vaut : ses eaux, ses fièvres, ses feux, et combien de maisons sous chaque mot, chaque ligne menant à ses lieux.
+        [Test]
+        public void Le_plan_du_livre_se_lit()
+        {
+            var p = ClientLivre.Relire(Reponse).Donnees.Plan; var b = O(Brute["plan"]); var a = O(b["attendu"]); Assert.AreEqual((N(b, "ans"), N(a, "fievres"), N(a, "incendies"), N(a, "maisons"), N(a, "morts")), ((double)p.Ans, p.Attendu.Fievres, p.Attendu.Incendies, p.Attendu.Maisons, p.Attendu.Morts));
+            CollectionAssert.AreEqual(Objets(b["eaux"]).Select(e => (e["nom"], e["sorte"], e["mot"], N(e, "classe"), N(e, "habitants"), N(e, "fievres"), N(e, "souillure"), Lieux(e["lieux"]), string.Join(" | ", Objets(e["souillent"]).Select(s => s["usage"] + " " + s["nom"] + " " + N(s, "part").ToString("R") + " " + N(s, "maisons").ToString("R") + " " + Lieux(s["lieux"]))))),
+                p.Eaux.Select(e => ((object)e.Nom, (object)e.Sorte, (object)e.Mot, (double)e.Classe, (double)e.Habitants, e.Fievres, e.Souillure, Lieux(e), string.Join(" | ", e.Souillent.Select(s => s.Usage + " " + s.Nom + " " + s.Part.ToString("R") + " " + ((double)s.Maisons).ToString("R") + " " + Lieux(s))))));
+            CollectionAssert.AreEqual(Objets(b["fievres"]).Select(f => (f["nom"], f["lot"] ?? -1.0, f["en_cours"], N(f, "il_y_a_jours"), N(f, "malades"), N(f, "morts"), Lieux(f["lieux"]))), p.Fievres.Select(f => ((object)f.Nom, (object)(double)f.Lot, (object)f.EnCours, (double)f.IlYAJours, (double)f.Malades, (double)f.Morts, Lieux(f))));
+            CollectionAssert.AreEqual(Objets(b["incendies"]).Select(i => (i["rue"], N(i, "lot"), ((List<object>)i["lots"]).Count, N(i, "il_y_a_jours"), N(i, "en_ruine"), N(i, "morts"), N(i, "grain_kg"), Lieux(i["lieux"]))), p.Incendies.Select(i => ((object)i.Rue, (double)i.Lot, i.Lots.Count, (double)i.IlYAJours, (double)i.EnRuine, (double)i.Morts, i.GrainKg, Lieux(i))));
+            CollectionAssert.AreEqual(Objets(b["vues"]).Select(v => (v["vue"], v["nom"], v["dit"], N(v, "pire"), string.Join(" ", Objets(v["mots"]).Select(m => m["mot"] + " " + N(m, "maisons") + " " + N(m, "foyers"))), Lieux(v["lieux"]))), p.Vues.Select(v => ((object)v.Vue, (object)v.Nom, (object)v.Dit, (double)v.Pire, string.Join(" ", v.Mots.Select(m => m.mot + " " + (double)m.maisons + " " + (double)m.foyers)), Lieux(v))));
+            Assert.IsTrue(p.Eaux.Any(e => e.Souillent.Count > 1) && p.Fievres.Count > 0 && p.Incendies.Any(i => i.Lots.Count > 1) && p.Vues.Count == 5 && p.Vues.All(v => v.Lieux.Count > 0)); Assert.IsTrue(ClientLivre.Relire(Reponse).Donnees.Bras.Any(m => m.Metier == "malades" && m.Personnes > 0));
         }
 
         [Test]
@@ -56,7 +77,7 @@ namespace Forge.Pont.Tests
         [Test]
         public void Une_consigne_donnee_se_lit_dans_ses_gestes()
         {
-            string Avec(string consigne, string valeur) { const string A = "\"consigne\": null"; Assert.IsTrue(Reponse.Contains(A)); return Reponse.Replace(A, "\"consigne\":\"" + consigne + "\"").Replace("\"valeur\": null", "\"valeur\": " + valeur); }
+            string Avec(string consigne, string valeur) { const string A = "\"consigne\":null"; Assert.IsTrue(Reponse.Contains(A)); return Reponse.Replace(A, "\"consigne\":\"" + consigne + "\"").Replace("\"valeur\":null", "\"valeur\":" + valeur); }
             GesteDuLivre Lire(string json) { var l = ClientLivre.Relire(json); Assert.IsTrue(l.Presente, l.Absence); return l.Donnees.Gestes[0]; }
             Assert.AreEqual("forge", Lire(Avec("d_abord", "\"forge\"")).DAbord); Assert.AreEqual("", Lire(Avec("d_abord", "\"\"")).DAbord); Assert.AreEqual(60, Lire(Avec("reserve", "60")).Reserve); CollectionAssert.AreEqual(new[] { "ateliers", "secours" }, Lire(Avec("syndics", "[\"ateliers\",\"secours\"]")).Confies);
             var sans = Lire(Reponse); Assert.IsNull(sans.DAbord); Assert.IsNull(sans.Confies); Assert.AreEqual(-1, sans.Reserve); StringAssert.Contains("valeur", ClientLivre.Relire(Avec("reserve", "\"beaucoup\"")).Absence);
@@ -66,7 +87,7 @@ namespace Forge.Pont.Tests
         public void Une_cle_qui_manque_est_nommee()
         {
             foreach (string cle in Brute.Keys) { var l = ClientLivre.Relire(Reponse.Replace("\"" + cle + "\":", "\"" + cle + "_\":")); Assert.IsFalse(l.Presente, cle); StringAssert.Contains(cle, l.Absence); }
-            foreach (string cle in new[] { "metier", "renfort", "ouverts", "arret_matiere", "lieux", "x", "couverture", "entre_kg", "sort_kg", "postes", "poste", "cause", "foyers_de_plus", "donne_kg_par_jour", "epuisee", "manque", "pour", "pain_par_kg", "panier", "grenier", "reserve_jours", "reserve_kg", "d_abord", "reserve", "syndics", "choix", "demain", "valeur", "il_y_a_jours", "regle", "consigne", "refus" })
+            foreach (string cle in new[] { "metier", "renfort", "ouverts", "arret_matiere", "lieux", "x", "couverture", "entre_kg", "sort_kg", "postes", "poste", "cause", "foyers_de_plus", "donne_kg_par_jour", "epuisee", "manque", "pour", "pain_par_kg", "panier", "grenier", "reserve_jours", "reserve_kg", "d_abord", "reserve", "syndics", "choix", "demain", "valeur", "il_y_a_jours", "regle", "consigne", "refus", "ans", "attendu", "eaux", "souillent", "maisons", "fievres", "incendies", "en_ruine", "vues", "pire", "mots" })
             {
                 Assert.IsTrue(Reponse.Contains("\"" + cle + "\":"), cle + " n'est pas dans la réponse : rien n'est prouvé"); var l = ClientLivre.Relire(Reponse.Replace("\"" + cle + "\":", "\"" + cle + "_\":")); Assert.IsFalse(l.Presente, cle); StringAssert.Contains(cle, l.Absence);
             }
