@@ -23,7 +23,7 @@ from dataclasses import replace
 import pytest
 
 import sim.constants as c
-from sim import batiments as B, engine, guerre as G, modificateurs as M, raisons as R
+from sim import batiments as B, engine, guerre as G, modificateurs as M, paix as P, raisons as R
 from sim.intentions import IntentionRefusee, grain_libre, recevoir_intention
 from sim.model import lire_habitants_par_metier
 from sim.tests.disette import perdre_la_recolte
@@ -887,10 +887,13 @@ def test_service_sert_les_guerres_et_refuse_les_gestes_d_une_autre_maison():
     with _service_epreuve() as (serveur, port):
         statut, document, _ = requete_service(port, "/guerres")
         de_1400 = [g.en_document() for g in serveur.world.guerres]
+        # Servie, chaque guerre dit sa dernière avancée et le jour où elle s'épuiserait.
+        epuisement = c.date_de_tick(P.charger_regles().epuisement_jours_sans_avancer)
         assert statut == 200 and de_1400 and document == {
-            "tick": 0, "date": c.date_de_tick(0), "guerres": de_1400,
+            "tick": 0, "date": c.date_de_tick(0),
+            "guerres": [g | {"derniere_avancee": 0, "s_epuise_le": epuisement} for g in de_1400],
             "treves": [t.en_document() for t in serveur.world.treves], "armees": [], "prises": [],
-            "morts_des_armees": 0, "sieges": []}
+            "morts_des_armees": 0, "sieges": [], "propositions": [], "paix": [], "hommages": []}
 
         cible = next(iter(R.rivaux(serveur.world, BAR)))
         declaration = {"type": "declarer_guerre", "maison": BAR, "cible": cible}

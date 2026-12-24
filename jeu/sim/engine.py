@@ -37,6 +37,7 @@ from sim import cite as _cite
 from sim import livre as _livre
 from sim import metiers as _metiers
 from sim import guerre as _guerre
+from sim import paix as _paix
 import sim.lieux as _lieux
 from sim.lieux import lieux_de_cellule
 import sim.foyers as foyers
@@ -2297,6 +2298,7 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
            Cité        (cite.avancer) — les chantiers des villes dessinées, lot par lot
            Métiers     (metiers.avancer) — leurs ateliers, leur halle et leurs marchands
            Guerre      (guerre.avancer) — chute des places, marche, ration et morts des armées
+           Paix        (paix.avancer) — propositions caduques, guerres finies par conquête ou épuisement
            Reprise     (repartir_sur_les_lieux) — seules écritures extérieures
         5. Fabrication (_apply_fabrication)  — pour chaque cellule
         6. Extraction  (_apply_extraction)   — pour chaque cellule (si carte)
@@ -2343,6 +2345,8 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
     pesee.noter(_livre.METIERS)
     # La guerre, avant la production : la place affamée tombe, les armées marchent et mangent.
     _guerre.avancer(world)
+    # La paix après la guerre : la place tombée du jour peut finir une guerre.
+    _paix.avancer(world)
     pesee.noter(_livre.GUERRE)
     facteurs_du_tick = _modificateurs.facteurs_du_monde(world)
     # Un monde d'épreuve sans registre ne reçoit pas d'attribut qu'il n'a pas.

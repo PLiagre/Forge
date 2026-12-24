@@ -23,7 +23,8 @@ part. À chaque tick, dans cet ordre :
 2. **Intentions** (`_appliquer_intentions`) — les intentions en attente
    s'appliquent dans l'ordre du dépôt : un choix de départ devient la maison
    du joueur, une route, une parcelle ou un bâtiment entre au plan en chantier,
-   une guerre se déclare, une armée se lève, reçoit sa route, assiège ou rentre ; une ville
+   une guerre se déclare, une armée se lève, reçoit sa route, assiège ou rentre, une paix se
+   propose, s'accepte ou se refuse ; une ville
    reçoit sa consigne ; sans cellule ni aléa.
 3. **Greniers** (`_appliquer_pertes_greniers`) — chaque réserve de maison
    perd une part de sa nourriture ; les habitants n'y mangent pas.
@@ -39,6 +40,8 @@ part. À chaque tick, dans cet ordre :
    biens (« Les métiers », « Les consignes »).
    **Guerre** (`guerre.avancer`) — la place assiégée et affamée tombe, les armées
    marchent, mangent et meurent de faim (« La guerre »).
+   **Paix** (`paix.avancer`) — les propositions sans réponse deviennent caduques, les
+   guerres finies par conquête ou épuisement sortent du monde (« La paix »).
    **Reprise des écritures extérieures** (`repartir_sur_les_lieux`) — avant le
    premier maillon qui lit les lieux, aligne leurs totaux à proportion de leur
    contenu ; aucun partage général après migration.
@@ -171,9 +174,9 @@ Ce que le monde ne sait toujours pas faire, et qu'aucun lot n'a encore ouvert :
   ne font rien une fois achevés ; un bâtiment posé se bâtit à la journée.
 - **décrire un calendrier complet.** La date dérivée ne dit que l'année et le
   rang du jour dans cette année : elle ne porte ni mois, ni semaine, ni fête.
-- **livrer bataille, faire la paix.** Une maison lève, déclare, marche, assiège
-  et prend une place (« La guerre ») ; deux armées au même lieu ne se battent
-  pas, une guerre ne finit pas, et nul allié n'y entre.
+- **livrer bataille.** Une maison lève, déclare, marche, assiège, prend une
+  place et traite (« La guerre ») ; deux armées au même lieu ne se battent
+  pas, et nul allié n'entre dans une guerre.
 
 ## Le mur qui sépare la couche 1 de la couche 2
 
@@ -2597,10 +2600,11 @@ de `to_dict` et ne se sauvegarde pas. Le registre n'ajoute aucune étape au tick
 
 Chaque jour porte cinq vecteurs par maison, alignés sur les noms de la table
 des routes : le prélevé des lieux, le reçu au grenier après dû, le dû envoyé
-au suzerain, le mangé en route (convois et secours), et le rendu quand la
-maison ouvre son grenier. `en_route` garde la charge courante vers chaque
-grenier : elle perd la consommation des charretiers et les arrivées, reçoit
-les récoltes et le dû réexpédié. Le dû reçu par le suzerain est une arrivée
+au suzerain, le mangé en route (convois et secours), et le rendu : le grain
+sorti du grenier quand la maison l'ouvre ou verse la rançon d'une paix. `en_route`
+garde la charge courante vers chaque grenier : elle perd la consommation des
+charretiers et les arrivées, reçoit les récoltes, le dû réexpédié et les
+rançons. Le dû reçu par le suzerain est une arrivée
 ordinaire, soumise à son propre dû s'il en a un. Les droits d'une ville
 (« Les métiers ») entrent au grenier le jour même, sans voyager ni payer de dû :
 `noter_droits` les compte ce jour-là au prélevé et au reçu de la maison, et le
@@ -2667,7 +2671,8 @@ Une autre maison connue reçoit exactement « ce lieu n'est pas à toi : <maîtr
 Sous `verrou_tick`, HTTP exige un départ appliqué, copie le JSON et impose `maison_du_joueur` avant le dépôt journalisé ; refus 400 sans tick ni publication.
 Le dépôt commun et `--gestes` exigent une maison explicite, même sans départ. Le tick ne revérifie pas le droit ; le plan ne stocke aucune propriété.
 
-Les cinq gestes de la guerre (`declarer_guerre`, `lever_armee`, `marcher`, `assieger`, `renvoyer_armee`)
+Les trois gestes de la paix (`proposer_paix`, `accepter_paix`, `refuser_paix`, « La paix ») et les cinq
+gestes de la guerre (`declarer_guerre`, `lever_armee`, `marcher`, `assieger`, `renvoyer_armee`)
 sont décrits dans « La guerre » ; HTTP ne les accepte que pour `maison_du_joueur`, après un départ appliqué.
 Le grain libre d'une maison (`intentions.grain_libre`) retire de son grenier les ouvertures, les réponses
 et les vivres des levées déjà déposés pour le tick : le grenier ne paie jamais deux fois.
@@ -3037,7 +3042,10 @@ puissance dont elle relève ; une puissance a celui que la table déclare (la
 Bourgogne, la Bretagne et les grands fiefs relèvent de la France, la Guyenne de
 l'Angleterre, Naples de l'Église, la Lituanie et la Mazovie de la Pologne, Gênes de la
 France), sans entrer dans le registre. La fiche du suzerain est servie avec celle
-du vassal. Une puissance qui déclare un `ensemble` (avec sa `source_ensemble`)
+du vassal. Le pays dont la maison a prêté hommage par traité (« La paix ») a
+pour suzerain le pays de la maison qui l'a reçu, à la place de celui que la
+table déclare ; il garde ses lieux et son nom. Une puissance qui déclare un
+`ensemble` (avec sa `source_ensemble`)
 le porte dans sa fiche : un prince d'Empire dit « Saint-Empire » sans relever
 d'aucun suzerain ; sans déclaration, et pour une terre de départ ou une terre
 sans État, `ensemble` vaut `null`. L'ensemble n'a aucun effet dans le moteur : ni
@@ -3057,7 +3065,7 @@ Les tables des puissances et des maisons, les seigneuries, la vue des
 puissances, la puissance des lieux partagés et la terre sans État de chaque lieu sans
 pays, avec les noms des terres, sont lues une fois par monde servi (`SourcesDesPays`),
 sans jamais lire un maître. La publication copie le document des terres et des pays et ne le
-refait que si le maître d'un bourg, un suzerain ou les noms changent, avec la
+refait que si le maître d'un bourg, un suzerain, un hommage ou les noms changent, avec la
 date et le tick du jour : une prise ne refait que les pays, sous la même clé de
 recalcul qu'avant. La table du pays de chaque lieu se garde avec ce document,
 sous la même clé ; les habitants des pays, eux, sont du jour : ils se comptent
@@ -3072,7 +3080,7 @@ simplification à 1 km, approximation de dessin, tracé à l'intérieur d'une ce
 partagée, et la terre sans État d'une cellule ou d'un lieu sans pays, une région
 nommée par sa raison, où les maîtres que l'histoire ne nomme pas (ceux du désert, des
 Champs sauvages, des îles de l'Égée) restent des seigneurs plausibles sans être servis
-comme des pays. **Niveau 3, pas simulé :** l'hommage et ses effets, et
+comme des pays. **Niveau 3, pas simulé :** les effets de l'hommage hors de la guerre, et
 les seigneurs plus petits que deux lieux, que la vue ne découpe pas, comme dans la
 photographie.
 Le dessin plus fin des cellules et de leurs lieux est servi à part : voir « La forme
@@ -3727,9 +3735,10 @@ maison de l'IA n'a une place à prendre que dans deux cas (`ia._place_de_guerre`
 - **en paix depuis assez longtemps** : le bourg le plus proche que tient le pays
   d'un de ses rivaux (`raisons.rivaux`, ceux à qui le dépôt laisserait déclarer
   la guerre, avec leur raison), sous la raison `guerre_pour_une_raison`. Sa paix
-  est mûre `ia.annees_de_paix` années après sa dernière guerre. Le monde de 1400
-  ne dit pas quand finit la dernière guerre d'une maison en paix à l'ouverture :
-  le jour où sa paix est mûre est `crc32` de sa clé modulo ces années, compté du
+  est mûre `ia.annees_de_paix` années après sa dernière guerre : la dernière
+  guerre finie de `World.paix` qui l'engageait, elle ou un de ses suzerains. Le
+  monde de 1400 ne dit pas quand finit la dernière guerre d'une maison en paix à
+  l'ouverture : sans guerre finie, le jour où sa paix est mûre est `crc32` de sa clé modulo ces années, compté du
   1er janvier 1400, sans tirage, et les maisons ne se réveillent pas toutes la
   même année. Une revendication de la table de 1400 n'attend pas ce jour.
 
@@ -3751,10 +3760,12 @@ pays, jamais moins que `ia.hommes_minimum`. Pour une guerre neuve elle dépose
 guerre neuve, `raison_de_la_guerre`. Chaque jour ensuite, chaque armée fait au
 plus un geste, la première règle qui tient : elle rentre si elle a pris une
 place (`place_prise`) ou si, sans vivres, elle a une dette (`armee_affamee`) ;
-elle ne fait rien quand elle assiège ou marche ; à un bourg ennemi, elle
+elle ne fait rien quand elle assiège ou marche, tant qu'une guerre l'engage ; à
+un bourg ennemi, elle
 l'assiège (`place_ennemie`) ; sinon elle marche vers la plus proche place
 d'un ennemi (`marche_vers_la_place`), ou rentre
-s'il n'y en a plus à portée (`sans_place_a_prendre`). Chaque raison porte
+s'il n'y en a plus à portée (`sans_place_a_prendre`), sa guerre finie comprise.
+Chaque raison porte
 l'armée, son lieu, ses hommes, ses vivres et sa dette. Les vérifications sont
 celles du dépôt (`verifier_levee`, `lire_declaration`, `verifier_siege`,
 `verifier_marche`) : l'IA ne dépose pas un geste refusé. Mesuré sur la graine
@@ -3762,6 +3773,13 @@ celles du dépôt (`verifier_levee`, `lire_declaration`, `verifier_siege`,
 contre l'Écosse (jour 138, l'hommage réclamé) et la Poméranie contre l'Ordre
 teutonique (jour 196, une terre disputée) ; huit armées levées, de 2 400 hommes
 (la Valachie) à 17 500 (les Ottomans) ; huit guerres au jour 330.
+
+**La paix** se fait par les trois gestes du joueur (« La paix », décision de
+`sim/paix_ia.py`). Mesuré sur la graine 0, sans joueur, sur 900 jours : le
+premier jour de paix est le jour 407 : l'Écosse et l'Angleterre signent une paix
+blanche, et la Poméranie, qui a pris trois places à l'Ordre teutonique, en obtient
+par traité la terre disputée qui avait ouvert leur guerre. Sept traités s'étalent
+jusqu'au jour 866 ; quatre guerres courent au jour 900.
 
 `python3 -m sim.service --ia` (ou `ServeurMonde(…, ia=True)`) active un relevé
 neuf hors de `World`. Sous `verrou_tick`, `jouer_ia` précède chaque tick,
@@ -5147,7 +5165,8 @@ milliers séparés, virgule décimale, deux décimales au plus). Un refus de for
   qui court une trêve, dont le refus dit le terme ; un pays qui ne tient aucun
   lieu, vassaux compris ; et sans raison de guerre. Une guerre (`World.guerres`)
   porte son agresseur, son défenseur (la tête du pays visé), son tick et sa
-  raison ; elle ne finit pas. Une déclaration qui ne tient plus quand elle
+  raison ; elle finit comme le dit « La paix », et le numéro d'une guerre finie
+  ne se reprend pas. Une déclaration qui ne tient plus quand elle
   s'applique (l'autre vient de la déclarer) n'ouvre rien.
 - `lever_armee` (`maison`, `lieux` : `[[cell, rang, hommes], …]`, `vivres_kg`) :
   **la levée est fermée** sans caserne achevée dans la cellule de la capitale
@@ -5266,7 +5285,7 @@ mange, ne tombe pas. Avec la soudure de 1400, une place assiégée en hiver gard
 ses vivres jusqu'à la moisson.
 
 **La chute** (`guerre.tomber`) : les lieux de la cellule que tenait le maître
-du bourg passent à l'assiégeant (`ecrire_maitre`) ; leurs routes de
+du bourg passent à l'assiégeant (`guerre.transmettre`, `ecrire_maitre`) ; leurs routes de
 prélèvement vont désormais au grenier du nouveau maître
 (`convois.changer_de_maitre`, qui réécrit seulement ces entrées) ; ses
 bâtiments et chantiers de province de l'ancien maître dans la cellule passent
@@ -5278,7 +5297,8 @@ capitale prise garde son siège au registre : la levée de son ancienne maison
 se ferme.
 
 **Le service et la photographie.** `GET /guerres` sert, au tick publié,
-`{tick, date, guerres, treves, armees, prises, morts_des_armees, sieges}`
+`{tick, date, guerres, treves, armees, prises, morts_des_armees, sieges,
+propositions, paix, hommages}`
 (`guerre.document_de_la_guerre`, sans arrondi ; `sieges` triés par `cell_id`,
 chacun `{cell_id, assiegeant, defenseur, debut, habitants, morts, naissances,
 leves, fuyards, refuges, reste_fuite, restent}`, `refuges` en
@@ -5294,6 +5314,7 @@ seul ajoute à chaque armée `etapes`, les places qu'elle doit encore atteindre
 dans l'ordre du maillon (avec une route : son bourg si elle part d'un autre
 lieu, le bourg de chaque cellule de sa route, puis le lieu visé s'il n'est pas
 un bourg ; sans route, le lieu visé dans sa cellule ; vide sans destination),
+à chaque guerre `derniere_avancee` et `s_epuise_le` (« La paix »),
 et `point` : la place de son lieu, avancée vers la première étape de la part
 du tronçon déjà faite (`avance_km` sur la longueur de `_troncon_km`, au plus
 toute). La carte la dessine où elle marche sans rien recalculer
@@ -5327,20 +5348,203 @@ inconnue rend 404, une cellule inconnue 404, une cellule mal écrite 400.
 **Niveau 2** : les jours de marche sont une estimation qui part du lieu de
 l'armée, sans le chemin déjà fait vers sa prochaine étape.
 
-La photographie porte `guerres`, `treves`, `armees`, `prises` et `sieges` seulement
-s'ils sont non vides ; `to_dict()` porte de même `guerres`, `treves`, `armees`,
-`armees_levees`, `prises`, `morts_des_armees`, `mange_par_les_armees_kg` et `sieges`
-(sans `restent`). Un monde chargé porte
+La photographie porte `guerres`, `treves`, `armees`, `prises`, `sieges`,
+`propositions`, `paix` et `hommages` seulement s'ils sont non vides ; `to_dict()`
+porte de même `guerres`, `treves`, `armees`, `armees_levees`, `prises`,
+`morts_des_armees`, `mange_par_les_armees_kg`, `sieges` (sans `restent`),
+`propositions`, `propositions_deposees`, `paix` et `hommages`. Un monde chargé porte
 dès le tick 0 les guerres et les trêves de 1400.
+
+### La paix
+
+`sim/paix.py` et `data/paix.toml`. Seules les deux maisons qu'une guerre oppose
+directement, son agresseur et son défenseur, traitent ; chacune pour son pays.
+
+**Les termes**, vus de la maison qui les dépose :
+`{"donne": {"terres": [cell_id, …], "grain_kg": x, "hommage": bool}, "recoit": {…},
+"treve_annees": n}`, tous les champs obligatoires. Une **terre** est faite des
+lieux d'une cellule que tient le pays du cédant (`raisons.tete_du_pays(maître)`) ;
+`cell_id` reste la seule clé. Ne rien donner ni recevoir est une paix blanche.
+
+**Les trois gestes**, par `recevoir_intention`, appliqués au tick suivant ; le
+service n'accepte ceux du joueur que pour sa maison. Une proposition
+(`World.propositions`) porte `identifiant`, `guerre`, `de`, `a`, `termes`, `tick`,
+`etat` (`en_attente`, `acceptee`, `refusee`, `caduque`) et `reponse` (`null` ou
+`{tick, total, raisons}`). Les identifiants viennent d'un compteur du monde,
+jamais réutilisés ; une proposition neuve remplace la précédente du même auteur
+pour la même guerre. Sans réponse après `proposition_jours`, elle est caduque.
+
+- `proposer_paix` (`maison`, `cible`, `termes`) : refusée, dans cet ordre, pour
+  une maison ou une cible inconnue ; une maison qui n'est pas la tête de son
+  pays ; aucune guerre entre elle et la cible ; une proposition déjà déposée ce
+  jour pour cette guerre ; des termes mal formés ; une terre où le cédant ne
+  tient rien ; la terre de la capitale du cédant (la cellule de son siège) ; une
+  terre nommée deux fois ; une terre vers une maison sans siège sur la carte ;
+  du grain dans les deux sens ; plus de grain que le payeur n'en a (le
+  proposant : son grain libre ; l'autre : son grenier) ; une rançon d'une maison
+  ou vers une maison sans siège sur la carte ; l'hommage dans les deux sens ;
+  l'hommage d'une maison qui a déjà un suzerain, ou à une maison qui dépend
+  d'elle ; une trêve hors des bornes.
+- `accepter_paix` et `refuser_paix` (`maison`, `proposition`) : refusées pour une
+  proposition inconnue, adressée à une autre maison, qui n'attend plus de
+  réponse, ou à qui une réponse est déjà déposée ce jour. `accepter_paix` se
+  refuse encore quand les termes ne tiennent plus ; le payeur de la rançon y
+  compte son grain libre, et le grain d'une acceptation déposée est engagé comme
+  celui d'une levée.
+
+À l'application, tout se revérifie : une proposition dont la guerre a fini
+n'entre pas ; une acceptation dont les termes ne tiennent plus n'écrit rien et la
+proposition reste en attente. La réponse garde le `total` et les `raisons` de la
+maison qui répond, lus avant tout changement ; pour la maison du joueur, `total`
+et `raisons` valent `null`. Un siège ordonné le jour où la paix se signe ne se
+pose pas.
+
+**La signature** (`paix.signer`) :
+
+1. chaque terre cédée passe à la maison qui traite, comme à la chute d'une place
+   (`guerre.transmettre`) : chaque maître du pays cédant dans la cellule transmet
+   ses lieux, leurs routes et ses bâtiments de province ; la ville et ses
+   consignes ne se remettent que si le bourg change de main. Rien ne s'ajoute à
+   `World.prises` : un traité ne laisse pas de place perdue ;
+2. la rançon quitte le grenier du payeur en convoi vers le siège de l'autre
+   (`World.convois`, les jours de `convois._avec_jours`), perd en route comme
+   tout convoi dès le jour même, et entre au grenier à l'arrivée, qui paie le dû
+   au suzerain comme toute arrivée. Les flux la comptent au `rendu` du payeur et
+   à la charge en route du bénéficiaire ;
+3. l'hommage entre à `World.hommages` (`{vassal, suzerain, tick}`) et
+   `World.liens_des_maisons[vassal]` prend ce suzerain, ensembles gardés. Le
+   registre ne change pas : comme la Bourgogne envers la France, le vassal garde
+   son pays, ne déclare plus la guerre à son suzerain et le suit dans les
+   siennes ;
+4. une trêve (`raisons.Treve`, règle `traite_de_paix`) lie les deux maisons
+   jusqu'à `tick + treve_annees × 365` jours ;
+5. la guerre sort de `World.guerres` et ses propositions de `World.propositions` ;
+   `World.paix` reçoit `{tick, issue: "traite", guerre, proposition, terres:
+   [{cell_id, rangs, de, a}], treve}`. Les sièges entre les deux se lèvent au
+   maillon de la guerre du même tick.
+
+**Le maillon** (`paix.avancer`), juste après `guerre.avancer` ; sans guerre ni
+proposition, il ne lit ni n'écrit rien :
+
+- **la caducité** des propositions sans réponse ;
+- **la conquête** : les jours où une place est tombée, une guerre dont un des deux
+  côtés, vassaux compris (`raisons.chaine`), ne tient plus aucun lieu finit,
+  issue `conquete`, sans trêve ni proposition ;
+- **l'épuisement** : la dernière avancée d'une guerre est le plus tardif de son
+  début, de la dernière place prise entre les deux camps et du début d'un siège en
+  cours entre eux. Un camp rassemble les maisons dont la chaîne contient
+  l'agresseur, ou le défenseur. Après `jours_sans_avancer` jours, la guerre finit,
+  issue `epuisement` : chacun garde ce qu'il tient, et une trêve de
+  `epuisement.treve_annees` ans suit (règle `guerre_epuisee`).
+
+**Ce que pèse une paix** (`paix.peser`, `{accepte, total, raisons: [{regle, texte,
+valeur, points}]}`), vu de la maison : elle accepte à partir de 0 point. Les
+quatre premières raisons sont toujours dites, les autres quand elles pèsent.
+`lire_la_balance` lit le monde une fois, `peser_les_termes` essaie ensuite autant
+de termes qu'on veut.
+
+| raison | points |
+|---|---|
+| `guerre_en_cours` | `guerre_en_cours` |
+| `sans_avancer` | `sans_avancer_par_an` × jours depuis la dernière place prise de cette guerre ou son début (les sièges ne comptent pas) / 365 |
+| `hommes` | `hommes` × (les leurs − les miens) / leur somme, sur ce que chaque pays peut tenir sous les armes |
+| `grenier` | `grenier` × max(0, 1 − grenier / réserve voulue), la réserve que l'IA garde |
+| `places_perdues`, `places_prises` | `place_perdue` ou `place_prise` × min(places, `places_maximum`) : une place perdue presse, une place prise contente, moins, car le vainqueur en veut plus. Elle compte si une prise de cette guerre l'a fait changer de camp et que son bourg y est encore |
+| `terres_recues` (+), `terres_cedees` (−) | `terre` × terres + `part_du_pays` × habitants de leurs lieux / habitants du pays de la maison |
+| `places_rendues` (−) | ce que `places_prises` perd quand les termes rendent des places que la maison a prises dans cette guerre |
+| `grain_recu` (+), `grain_verse` (−) | min(`grain` × kg / réserve voulue de la maison, `grain_maximum`) |
+| `hommage_recu` (+), `hommage_rendu` (−) | `hommage` |
+
+**Les données** (niveau 2, plausibles, jamais sourcées) :
+
+| donnée | valeur |
+|---|---|
+| `traite.treve_annees_minimum`, `traite.treve_annees_maximum` | 1 et 20 |
+| `traite.proposition_jours` | 30 |
+| `epuisement.jours_sans_avancer`, `epuisement.treve_annees` | 730 et 3 |
+| `poids.guerre_en_cours` | −40 |
+| `poids.sans_avancer_par_an` | 25 |
+| `poids.place_perdue`, `poids.place_prise`, `poids.places_maximum` | 25, 10 et 3 |
+| `poids.hommes`, `poids.grenier` | 10 et 15 |
+| `poids.terre`, `poids.part_du_pays` | 5 et 200 |
+| `poids.grain`, `poids.grain_maximum` | 30 et 40 |
+| `poids.hommage` | 50 |
+| `ia.treve_annees` | 5 |
+| `ia.jours_entre_propositions` | 90 |
+| `ia.parts_du_grenier` | 0,5, 0,25 et 0,1 |
+| `ia.hommage_rapport_des_hommes` | 4 |
+
+`paix.lire_regles` refuse une section ou un champ inconnu, une année, un jour ou
+un nombre de places qui n'est pas un entier positif, un poids négatif (et un
+`guerre_en_cours` positif), une trêve minimale au-delà de la maximale, une trêve
+de l'IA hors de ces bornes, des parts du grenier vides, hors de ]0, 1] ou non
+décroissantes, et un rapport des hommes sous 1.
+
+**La décision de l'IA** (`sim/paix_ia.py`, niveau 2), pure et sans aléa, appelée
+par `ia.decider_intentions` après les maisons ; sans guerre, elle ne lit rien.
+Elle parcourt les guerres par identifiant, et non les maisons de l'IA : une
+institution ou une maison hors carte traite aussi, sans quoi ses guerres ne
+finiraient jamais par un traité. La maison du joueur, même en attente, n'y
+décide rien. Au relevé, `maison` a la forme des autres gestes de la maison de
+l'IA, et pour une institution la `sorte` et l'`id` de sa fiche du registre. Une
+maison ne dépose qu'un geste de paix de chaque sorte par jour ; le reste attend
+le lendemain.
+
+- **Répondre.** Dès le lendemain de son entrée, une proposition en attente reçoit
+  `accepter_paix` si elle pèse au moins 0 (`paix.peser`) et que le dépôt
+  l'accepterait, le grain engagé ce jour par les autres gestes compté, sinon
+  `refuser_paix`. La raison : `{regle, cible, guerre, proposition, total,
+  raisons}`, `regle` valant `la_paix_pese_assez`, `la_paix_ne_pese_pas_assez` ou
+  `les_termes_ne_tiennent_plus`.
+- **Proposer.** Au jour du mois de sa part, l'agresseur puis le défenseur d'une
+  guerre sans proposition en attente ni déposée, et pas moins de
+  `jours_entre_propositions` jours après sa dernière proposition refusée ou
+  caduque de cette guerre. Elle essaie une liste fermée de termes, tous avec la
+  trêve `ia.treve_annees`, dans cet ordre : la paix blanche ; ce qu'elle demande :
+  une terre, l'hommage, du grain (chaque part de `parts_du_grenier` du grenier de
+  l'autre), la terre et chaque part de grain, la terre et l'hommage ; ce qu'elle
+  offre : chaque part de son grain libre, la dernière terre qu'elle a prise à
+  l'adversaire dans cette guerre, l'hommage. La terre demandée est celle qu'une de
+  ses armées assiège si l'adversaire y tient un lieu, sinon la terre en cause de
+  la raison de guerre, sinon la place adverse la plus proche de sa capitale à
+  `jours_de_marche_max` ; jamais celle de la capitale adverse. L'hommage ne se
+  demande ni ne s'offre que si les hommes que peut tenir le suzerain valent au
+  moins `hommage_rapport_des_hommes` fois ceux du vassal.
+- Elle garde les termes que le dépôt accepterait et qui pèsent au moins 0 **pour
+  les deux** (`lire_la_balance` une fois par côté), et propose ceux qui pèsent le
+  plus pour elle, les premiers de la liste à égalité ; sans aucun, elle se tait.
+  Contre le joueur, le même calcul estime ce qu'il accepterait, et c'est lui qui
+  répond. La raison : `{regle, cible, guerre, total, raisons, avis: {total,
+  raisons}}` ; `regle` vient de sa raison positive la plus lourde hors des
+  termes : `places_perdues` donne `des_places_perdues`, `places_prises`
+  `un_gain_a_garder`, toute autre `la_guerre_n_avance_plus`.
+
+Mesuré sur le VPS, graine 0 : une proposition coûte environ 25 ms (85 au plus) à
+la maison qui la cherche, une réponse 10 ms, un jour sans décision moins d'1 ms.
+
+**Le service.** `GET /guerres` porte `propositions` (triées par identifiant),
+`paix` et `hommages`, et chaque guerre `derniere_avancee` (tick) et
+`s_epuise_le` (date). `GET /guerres/paix?maison=X&cible=Y[&termes=<JSON>]`, sous
+le verrou du tick, n'écrit rien et sert `{tick, date, maison, cible, guerre,
+termes, refus, avis, le_mien, terres_cedables, grain_libre_kg}` : `guerre` est
+la guerre directe ou `null` ; `refus`, celui du dépôt au même instant ; `avis`,
+la pesée pour la cible, et `le_mien`, pour la maison, `null` avec un refus ;
+`terres_cedables: {maison, cible}`, chacune `[{cell_id, rangs, habitants}]` sans
+la capitale ; `grain_libre_kg: {maison, cible}`. Sans `termes`, une paix blanche
+avec la trêve la plus courte. Une maison inconnue rend 404, un JSON illisible 400.
+
+### L'IA et la guerre
 
 **L'IA**, par les mêmes gestes (« Les décisions et les gestes de l'IA ») :
 le jour de sa part, une maison dont la caserne est achevée lève contre un ennemi
 ou, après des années de paix, déclare la guerre à un pays contre qui elle a une
-raison ; chaque jour, ses armées marchent, assiègent ou rentrent.
+raison ; chaque jour, ses armées marchent, assiègent ou rentrent ; en guerre,
+elle propose la paix et y répond (« La paix »).
 
 **Niveau 3, pas simulé** : le chemin du rassemblement à la levée et du retour
 au renvoi (le jour même), le retour des réfugiés après le siège, le butin autre
-que la récolte du bourg, la bataille, la paix, les alliés, la solde en pièces.
+que la récolte du bourg, la bataille, les alliés, la solde en pièces, les
+conditions d'un traité autres que les terres, le grain, l'hommage et la trêve.
 
 ## Le moteur sans état caché
 
