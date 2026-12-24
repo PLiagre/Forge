@@ -13,6 +13,7 @@ from sim import consignes as _consignes
 from sim import metiers as _metiers
 from sim.batiments import grain_du_grenier_kg
 from sim.flux import _jours_de_fenetre, flux_de_lieu, jour_courant
+from sim.guerre import places_assiegees
 from sim.model import contenus_des_paniers
 
 # Les temps du tick entre lesquels le grain se pèse.
@@ -64,6 +65,9 @@ class Pesee:
                 # Le bourg mange sa ration, et creuse sa dette ou la rend ; le reste est venu des champs de ses villages.
                 ration = _constantes.consommation_kg_par_habitant_par_tick(_constantes.MARCHANDISE_NOURRITURE)
                 mange = avant.gens * ration - (apres.dette - avant.dette)
+                if cell_id in places_assiegees(self.monde):
+                    # Les chemins des champs sont fermés et la dette bornée : il n'a mangé que ce que son panier a perdu.
+                    mange = avant.panier - apres.panier
                 postes = {REPAS: -mange, VILLAGES: apres.panier - avant.panier + mange}
             for ou, par_poste in ((PANIER, postes), (GRENIER, {temps: self._au_grenier(avant.maitre) - avant.grenier})):
                 for poste, kg in par_poste.items():

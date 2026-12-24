@@ -5047,7 +5047,7 @@ le stock a gagné ou perdu, et `test_livre.py` casse pour un kilo.
 | `ventes` | ce que paient les villages | |
 | `moulins` | le grain pris, moins celui du pain rendu | |
 | `salaires` | la paie des chantiers | la même, sortie |
-| `repas` | la ration mangée, dette rendue comprise | |
+| `repas` | la ration mangée, dette rendue comprise ; sous un siège, ce que le panier a perdu, ses chemins étant fermés et sa dette bornée | |
 | `villages` | ce que les champs des villages ajoutent au repas, ou lui prennent | |
 | `commerce`, `departs`, `guerre` | ce que ces temps changent | la guerre seule |
 | `gestes`, `pertes` | | le grenier ouvert, ce qui se gâte |
