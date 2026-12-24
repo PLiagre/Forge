@@ -20,7 +20,7 @@ namespace Forge.Pont
         public List<RueDuSite> Rues = new List<RueDuSite>();
         public List<PontDuSite> Ponts = new List<PontDuSite>();
         public List<EnceinteDuSite> Enceintes = new List<EnceinteDuSite>();
-        public string NomDeLaForteresse; public float NiveauDeLaForteresse; public string[] EtapesDeLaForteresse;
+        public string NomDeLaForteresse; public float NiveauDeLaForteresse; public string[] EtapesDeLaForteresse; public Vector2[] Cour; // celle du château
         public List<OuvrageDuSite> Ouvrages = new List<OuvrageDuSite>();
         public List<TerrasseDuSite> Terrasses = new List<TerrasseDuSite>();
         public List<OuvrageDuSite> Communs = new List<OuvrageDuSite>();
@@ -100,7 +100,7 @@ namespace Forge.Pont
                 foreach (var (p, q) in Objets(o, c + ".portes")) e.Portes.Add((Texte(p, q + ".nom"), new Vector2(Reel(p, q + ".x"), Reel(p, q + ".y"))));
                 s.Enceintes.Add(e);
             }
-            var forteresse = Objet(r, "forteresse"); s.NomDeLaForteresse = Texte(forteresse, "forteresse.nom"); s.NiveauDeLaForteresse = Reel(forteresse, "forteresse.niveau"); s.EtapesDeLaForteresse = Rangees(forteresse, "forteresse.etapes");
+            var forteresse = Objet(r, "forteresse"); s.NomDeLaForteresse = Texte(forteresse, "forteresse.nom"); s.NiveauDeLaForteresse = Reel(forteresse, "forteresse.niveau"); s.EtapesDeLaForteresse = Rangees(forteresse, "forteresse.etapes"); s.Cour = Points(forteresse, "forteresse.cour");
             foreach (var (o, c) in Objets(forteresse, "forteresse.ouvrages")) s.Ouvrages.Add(Ouvrage(o, c));
             foreach (var (o, c) in Objets(r, "terrasses")) s.Terrasses.Add(new TerrasseDuSite { Nom = Texte(o, c + ".nom"), Niveau = Reel(o, c + ".niveau"), Contour = Points(o, c + ".contour") });
             foreach (var (o, c) in Objets(r, "communs")) s.Communs.Add(Ouvrage(o, c));

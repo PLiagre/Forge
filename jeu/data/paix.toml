@@ -1,0 +1,57 @@
+# La paix (sim/paix.py, MODELE.md « La paix »).
+#
+# Les deux maisons qu'une guerre oppose directement se proposent des termes :
+# des terres, du grain, un hommage et une trêve. La guerre finit par un traité,
+# par la conquête, ou s'éteint quand personne n'y avance.
+#
+# Ce fichier se modifie sans toucher au code. Valeurs de niveau 2 : plausibles,
+# jamais sourcées.
+
+[traite]
+# La trêve qu'un traité peut poser, en années.
+treve_annees_minimum = 1
+treve_annees_maximum = 20
+# Une proposition sans réponse après tant de jours est caduque.
+proposition_jours = 30
+
+[epuisement]
+# Une guerre où personne n'avance (ni place prise, ni siège posé) depuis tant de
+# jours s'éteint seule, et une trêve de tant d'années la suit.
+jours_sans_avancer = 730
+treve_annees = 3
+
+[poids]
+# En points : une maison accepte une paix qui pèse au moins 0.
+# Ce que coûte de renoncer à une guerre ouverte.
+guerre_en_cours = -40
+# Par année sans place prise dans cette guerre.
+sans_avancer_par_an = 25
+# Par place perdue dans cette guerre, qui presse de traiter, et par place prise, qui
+# contente moins : le vainqueur en veut plus. `places_maximum` au plus de chaque.
+place_perdue = 25
+place_prise = 10
+places_maximum = 3
+# Fois l'écart des hommes que chaque pays peut tenir, sur leur somme.
+hommes = 10
+# Fois la part de la réserve voulue qui manque au grenier.
+grenier = 15
+# Par terre cédée ou reçue, plus `part_du_pays` fois la part des habitants du
+# pays qui y vivent.
+terre = 5
+part_du_pays = 200
+# Fois les réserves voulues que le grain vaut, `grain_maximum` points au plus.
+grain = 30
+grain_maximum = 40
+# Un hommage reçu ou prêté.
+hommage = 50
+
+[ia]
+# La trêve que propose l'IA, dans les bornes d'un traité.
+treve_annees = 5
+# Après une proposition refusée ou caduque, les jours avant d'en refaire une.
+jours_entre_propositions = 90
+# Les parts d'un grenier qu'elle demande ou offre en grain, décroissantes.
+parts_du_grenier = [0.5, 0.25, 0.1]
+# L'hommage ne se demande ni ne s'offre qu'à un suzerain qui peut tenir tant de
+# fois les hommes du vassal.
+hommage_rapport_des_hommes = 4

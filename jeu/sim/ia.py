@@ -7,8 +7,8 @@ from sim.capitales import cle_du_registre, maisons_de_l_ia
 from sim.chantiers import salaire_journee_kg
 from sim.intentions import (
     BatirDansUneProvince, IntentionRefusee, LeverArmee, RepondreEvenement, TYPE_AGRANDIR_LA_VILLE,
-    TYPE_AMELIORER_UNE_MAISON, TYPE_ASSIEGER, TYPE_BATIR_SUR_UN_LOT,
-    TYPE_BATIR_DANS_UNE_PROVINCE, TYPE_DECLARER_GUERRE, TYPE_DEPENSER_JAUGE, TYPE_FIXER_PART, TYPE_LEVER_ARMEE,
+    TYPE_AMELIORER_UNE_MAISON, TYPE_AMENAGER_UNE_MAISON, TYPE_ASSIEGER, TYPE_BATIR_SUR_UN_LOT,
+    TYPE_BATIR_DANS_UNE_PROVINCE, TYPE_DECLARER_GUERRE, TYPE_DEPENSER_JAUGE, TYPE_DONNER_UNE_CONSIGNE, TYPE_FIXER_PART, TYPE_LEVER_ARMEE,
     TYPE_MARCHER, TYPE_OUVRIR_GRENIER, TYPE_RENVOYER_ARMEE, TYPE_REPONDRE_EVENEMENT,
     _lieux_de_la_maison, chantiers_deposes, grain_libre, maison_choisie, recevoir_intention,
 )
@@ -299,10 +299,19 @@ def _en_campagne(monde, cle, par_id):
     return any(g.agresseur in chaine or g.defenseur in chaine for g in monde.guerres)
 
 
-def _paix_assez_longue(monde, cle, regles):
-    """La paix d'une maison sans guerre depuis l'ouverture a assez duré à un jour dérivé de son
-    identifiant, sans tirage : les maisons ne se réveillent pas toutes la même année."""
+def _paix_assez_longue(monde, cle, regles, par_id):
+    """La paix a assez duré `annees_de_paix` années après la dernière guerre finie qui engageait la maison
+    ou un de ses suzerains. Sans guerre finie au monde, à un jour dérivé de son identifiant, sans
+    tirage : les maisons ne se réveillent pas toutes la même année."""
     delai = regles.ia_annees_de_paix * _constantes.CALENDAR_DAYS_PER_YEAR
+    finies = []
+    if getattr(monde, 'paix', None):
+        from sim import raisons
+        chaine = set(raisons.chaine(monde, par_id, cle))
+        finies = [p['tick'] for p in monde.paix
+                  if chaine & {p['guerre']['agresseur'], p['guerre']['defenseur']}]
+    if finies:
+        return (monde.ticks_ecoules - max(finies)) * _constantes.TICK_DURATION_DAYS >= delai
     jour = zlib.crc32(cle.encode('utf-8')) % delai
     return monde.ticks_ecoules * _constantes.TICK_DURATION_DAYS >= jour
 
@@ -323,7 +332,7 @@ def _place_de_guerre(monde, maison, cle, regles, par_id):
         def vise(maitre):
             return guerre.en_guerre(monde, cle, maitre, par_id=par_id)
     else:
-        mure = _paix_assez_longue(monde, cle, regles)
+        mure = _paix_assez_longue(monde, cle, regles, par_id)
         if not mure and not any(r.maison == cle for r in monde.revendications):
             return None
         rivaux = raisons.rivaux(monde, cle, par_id)
@@ -401,48 +410,68 @@ def _proposition_de_batiment(monde, maison, cle, types, guerre_=None):
     return None
 
 
-def _proposition_de_cite(monde, maison, cle):
-    """Un chantier dans la ville dessinée de sa capitale : un atelier, la forteresse, l'enceinte, une maison neuve ou améliorée.
+def _villes_tenues(monde, cle):
+    """Les villes dessinées dont cette maison tient le bourg, par cellule."""
+    from sim.site1400 import villes_dessinees
+    return [cid for cid in sorted(villes_dessinees()) if cid in monde.cells
+            and any(l.rang == 0 and l.maitre == cle for l in monde.cells[cid].lieux)]
 
-    Un à la fois, et payé au-delà de la réserve voulue ; un grand ouvrage l'est `marge_d_un_ouvrage` fois. Un
-    atelier se bâtit à sa meilleure place quand ceux de son bien, tous ouverts, ne suffiraient pas à la ville ;
-    il passe avant les grands ouvrages quand il est urgent (`urgente_a`, data/metiers.toml), après eux sinon. Une
-    maison neuve se bâtit sur le premier lot nu du site, à l'usage qu'il dit, quand plus de gens arrivent
-    qu'il n'en part ; sinon la plus pauvre maison de la ville s'améliore.
+
+def _proposition_de_consigne(monde, maison, cle, cell_id):
+    """Le métier que la ville sert d'abord : celui dont le bien manque le plus et à qui des bras suffisent."""
+    from sim import consignes, metiers
+    voulu, avant = metiers.metier_a_servir(monde, cell_id), consignes.lire(monde, cell_id).d_abord
+    if voulu == avant:
+        return None
+    return _proposition(maison, {'type': TYPE_DONNER_UNE_CONSIGNE, 'maison': cle, 'cell': cell_id, 'consigne': consignes.D_ABORD,
+                                 'valeur': voulu}, {'regle': 'metier_du_bien_qui_manque', 'avant': avant})
+
+
+def _proposition_de_cite(monde, maison, cle, cell_id, confie):
+    """Un chantier dans une ville dessinée qu'elle tient : un atelier, la forteresse, l'enceinte, une maison neuve ou améliorée.
+
+    `confie` : ce qu'on peut y faire, au sens de `sim.consignes`. Un chantier à la fois, et payé au-delà de la réserve
+    voulue et de celle de la consigne ; un grand ouvrage l'est `marge_d_un_ouvrage` fois. Un atelier s'ouvre à sa
+    meilleure place quand ceux de son bien, tous ouverts, ne suffiraient pas à la ville ; il passe avant les grands
+    ouvrages quand il est urgent (`urgente_a`, data/metiers.toml), après eux sinon. Une maison neuve se bâtit sur le
+    premier lot nu du site, à l'usage qu'il dit, quand plus de gens arrivent qu'il n'en part ; sinon la plus pauvre
+    maison de la ville s'améliore.
     """
-    from sim import cite, metiers
-    ville = None if maison.cell_id is None else cite.lire_cite(monde, maison.cell_id)
+    from sim import cite, consignes, metiers
+    ville = cite.lire_cite(monde, cell_id)
     deposes = chantiers_deposes(monde)
     if ville is None or any(c.maison == cle for c in ville.cite.chantiers) or any(d.maison == cle for d in deposes):
         return None
     grenier = monde.greniers[cle].get(_constantes.MARCHANDISE_NOURRITURE, 0)
-    reserve = _reserve_voulue(monde, _lieux_de_la_maison(monde, cle))['reserve_voulue_kg']
+    reserve = max(_reserve_voulue(monde, _lieux_de_la_maison(monde, cle))['reserve_voulue_kg'], consignes.reserve_kg(monde, cell_id))
     if not grenier > reserve:
         return None
-    regles, cell_id = cite.charger_regles(), maison.cell_id
+    regles = cite.charger_regles()
     base = {'maison': cle, 'cell': cell_id}
     voeux = [(ouvrage, None, None, regles.ia['marge_d_un_ouvrage'], f'{ouvrage}_quand_le_grenier_deborde',
-              {'type': TYPE_AGRANDIR_LA_VILLE, **base, 'ouvrage': ouvrage}, {}) for ouvrage in cite.OUVRAGES]
-    voulu = metiers.atelier_voulu(monde, cell_id)
+              {'type': TYPE_AGRANDIR_LA_VILLE, **base, 'ouvrage': ouvrage}, {}) for ouvrage in cite.OUVRAGES if consignes.OUVRAGES in confie]
+    voulu = metiers.atelier_voulu(monde, cell_id) if consignes.ATELIERS in confie else None
     if voulu is not None:
-        usage, lot, part = voulu
+        usage, lot, part, amenager = voulu
         urgent = part < metiers.charger_regles().ia['urgente_a']
         voeux.insert(0 if urgent else len(voeux), (
             cite.MAISON, lot, usage, 1, 'atelier_du_bien_qui_manque',
-            {'type': TYPE_BATIR_SUR_UN_LOT, **base, 'lot': lot, 'usage': usage}, {'part_du_besoin_couverte': part}))
+            {'type': TYPE_AMENAGER_UNE_MAISON if amenager else TYPE_BATIR_SUR_UN_LOT, **base, 'lot': lot, 'usage': usage}, {'part_du_besoin_couverte': part}))
     partis, arrives = _partis_et_arrives_30j(monde, cell_id)
+    logent = consignes.MAISONS in confie
     nu = next((lot for lot in ville.lots if lot not in ville.maisons), None)
-    if nu is not None and arrives > partis:
+    if logent and nu is not None and arrives > partis:
         usage = ville.lots[nu].usage
         voeux.append((cite.MAISON, nu, usage, 1, 'maison_neuve_quand_les_gens_arrivent',
                       {'type': TYPE_BATIR_SUR_UN_LOT, **base, 'lot': nu, 'usage': usage}, {}))
     pauvre = min((m for m in ville.maisons.values() if m.niveau < len(regles.niveaux)),
                  key=lambda m: (m.niveau, m.lot), default=None)
-    if pauvre is not None:
+    if logent and pauvre is not None:
         voeux.append((cite.MAISON, pauvre.lot, None, 1, 'la_plus_pauvre_maison_s_ameliore',
                       {'type': TYPE_AMELIORER_UNE_MAISON, **base, 'lot': pauvre.lot}, {}))
+    gestes = {TYPE_BATIR_SUR_UN_LOT: cite.BATIR, TYPE_AMENAGER_UNE_MAISON: cite.AMENAGER}
     for ouvrage, lot, usage, marge, regle, intention, lu in voeux:
-        refus, projet = cite.juger(monde, cle, cell_id, ouvrage, lot, usage, usage is not None, deposes)
+        refus, projet = cite.juger(monde, cle, cell_id, ouvrage, lot, usage, gestes.get(intention['type'], cite.AMELIORER), deposes)
         cout = 0 if projet is None else projet.journees * salaire_journee_kg(monde, cell_id)
         if refus is not None or not grenier > reserve + marge * cout:
             continue
@@ -450,6 +479,29 @@ def _proposition_de_cite(monde, maison, cle):
             'regle': regle, **lu, 'partis_30j': partis, 'arrives_30j': arrives, 'grenier_nourriture_kg': grenier,
             'reserve_voulue_kg': reserve, 'cout_kg': cout})
     return None
+
+
+def _propositions_des_syndics(monde, maison, cle, jour_du_mois):
+    """Ce que les syndics font pour le maître absent, dans ses villes dessinées : ce qu'il leur a confié, et rien d'autre.
+
+    Ils ouvrent le grenier le jour où la faim dure, et un chantier par mois au plus, par les règles que l'IA suit pour
+    elle-même. Chaque geste porte sa ville, pour que le maître le retrouve (`syndics`).
+    """
+    from sim import consignes
+    propositions = []
+    for cell_id in _villes_tenues(monde, cle):
+        confie, secours, chantier = consignes.lire(monde, cell_id).syndics, None, None
+        if consignes.SECOURS in confie:
+            secours = _proposition_de_secours(monde, maison, cle)
+        if secours is not None and any(ligne['cell_id'] == cell_id for ligne in secours['raison']['lieux']):
+            propositions.append({**secours, 'syndics': cell_id})
+            break  # le grenier ne paie pas deux projets le même jour
+        if jour_du_mois:
+            chantier = _proposition_de_cite(monde, maison, cle, cell_id, confie)
+        if chantier is not None:
+            propositions.append({**chantier, 'syndics': cell_id})
+            break
+    return propositions
 
 
 def _proposition(maison, intention, raison):
@@ -519,10 +571,10 @@ def _propositions_des_armees(monde, maison, cle, regles, par_id=None):
 
     1. la place qu'elle a prise : elle rentre (`place_prise`) ;
     2. sans vivres et endettée : elle rentre (`armee_affamee`) ;
-    3. devant une place, ou en marche : elle continue ;
+    3. devant une place, ou en marche, tant qu'une guerre l'engage : elle continue ;
     4. au bourg d'un maître avec qui la maison est en guerre : elle l'assiège (`place_ennemie`) ;
     5. sinon elle marche vers la plus proche place d'un ennemi (`marche_vers_la_place`), ou rentre
-       s'il n'y en a plus à portée (`sans_place_a_prendre`).
+       s'il n'y en a plus à portée (`sans_place_a_prendre`), sa guerre finie comprise.
     """
     from sim import guerre, raisons
     par_id = raisons.index_des_maisons(monde) if par_id is None else par_id
@@ -539,7 +591,7 @@ def _propositions_des_armees(monde, maison, cle, regles, par_id=None):
         if armee.vivres_kg <= 0 and armee.dette_kg > 0:
             propositions.append(_proposition(maison, renvoi, {'regle': 'armee_affamee', **base}))
             continue
-        if armee.siege is not None or armee.destination is not None:
+        if (armee.siege is not None or armee.destination is not None) and _en_campagne(monde, cle, par_id):
             continue
         if guerre.verifier_siege(monde, cle, armee.identifiant) is None:
             maitre = monde.cells[armee.cell_id].lieux[0].maitre
@@ -565,16 +617,22 @@ def decider_intentions(monde, releve, maisons=None):
 
     `maisons` : la liste que la boucle de jeu a calculée une fois
     (`capitales.toutes_les_maisons_de_l_ia`) ; sans elle, la vue est refaite.
-    La maison du joueur, ou celle qu'il vient de choisir, est écartée ici : seigneurie ou grande maison.
+    La maison du joueur, ou celle qu'il vient de choisir, est écartée ici : seigneurie ou grande maison. Seuls ses
+    syndics y agissent, là où il le leur a confié (`_propositions_des_syndics`).
     """
-    from sim import programme_ia
+    from sim import consignes, programme_ia
     choix = maison_choisie(monde)
     pleine = _fenetre_pleine(monde)
     t = monde.ticks_ecoules
     propositions = []
     regles = types = guerre_ = None
-    for maison in (maisons_de_l_ia(monde) if maisons is None else maisons):
-        if maison.hors_carte is not None or (choix is not None and _cle_du_grenier(maison) == choix):
+    maisons = maisons_de_l_ia(monde) if maisons is None else maisons
+    for maison in maisons:
+        if maison.hors_carte is not None:
+            continue
+        if choix is not None and _cle_du_grenier(maison) == choix:
+            if isinstance(choix, str) and monde.maison_du_joueur is not None:
+                propositions.extend(_propositions_des_syndics(monde, maison, choix, pleine and _jour_de_la_part(choix, t)))
             continue
         cellule, plan = monde.cells.get(maison.cell_id), monde.plans.get(maison.cell_id)
         bourg = next((l for l in cellule.lieux if l.rang == 0), None) if cellule is not None else None
@@ -618,9 +676,14 @@ def decider_intentions(monde, releve, maisons=None):
                 monde, maison, cle, types, guerre_)
             if batiment is not None:
                 propositions.append(batiment)
-            # Sa ville, si elle est dessinée, quand la province ne lui coûte rien ce jour.
-            cite = None if route is not None or secours is not None or batiment is not None else _proposition_de_cite(
-                monde, maison, cle)
+            # Ses villes dessinées : le métier à servir d'abord, puis un chantier, quand la province ne lui coûte rien ce jour.
+            cite = None
+            for cell_id in _villes_tenues(monde, cle):
+                consigne = _proposition_de_consigne(monde, maison, cle, cell_id)
+                if consigne is not None:
+                    propositions.append(consigne)
+                if cite is None and route is None and secours is None and batiment is None:
+                    cite = _proposition_de_cite(monde, maison, cle, cell_id, consignes.CONFIES)
             if cite is not None:
                 propositions.append(cite)
             # La guerre, par les gestes du joueur, un jour où le grenier ne paie rien d'autre.
@@ -632,6 +695,10 @@ def decider_intentions(monde, releve, maisons=None):
                 from sim import guerre
                 guerre_ = (guerre.charger_regles(), {m.id: m for m in monde.maisons})
             propositions.extend(_propositions_des_armees(monde, maison, cle, *guerre_))
+    # La paix, guerre par guerre : les institutions et les maisons hors carte traitent aussi.
+    if getattr(monde, 'guerres', None):
+        from sim import paix_ia
+        propositions.extend(paix_ia.decider(monde, maisons, choix, propositions))
     return propositions
 
 
@@ -647,7 +714,7 @@ def jouer_ia(monde, releve, maisons=None):
 
 
 def maisons_actives_30j(ticks_ecoules, releve):
-    """Compte les couples distincts déposés, refus exclus, pendant les trente derniers jours.
+    """Compte les couples distincts déposés, refus et gestes de syndics exclus, pendant les trente derniers jours.
 
     Les gestes sont notés avant le tick, avec le tick écoulé : après T jours, la fenêtre
     couvre les ticks T − D à T − 1. À D jours, elle égale la première fenêtre."""
@@ -656,5 +723,5 @@ def maisons_actives_30j(ticks_ecoules, releve):
     if fin < duree:
         return -1
     return len({(e['maison']['sorte'], e['maison']['id']) for e in releve
-                if 'refus' not in e
+                if 'refus' not in e and 'syndics' not in e
                 and fin - duree <= e['tick'] * _constantes.TICK_DURATION_DAYS < fin})

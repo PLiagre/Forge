@@ -26,7 +26,8 @@ que le jeu lit :
 `kit.py` décrit les pièces d'une maison, `communs.py` ce qui la complète et les
 bâtiments communs, `forteresse.py` l'enceinte, les tours, la chapelle, le pont et
 les terrasses, `details.py` les étals, les outils, le linge, les torches et les
-étendards, `chantier.py` l'échafaudage, les fermes, les tas et la grue ; `geometrie.py` porte les gestes de base (une poutre, une pierre, un pan
+étendards, `chantier.py` l'échafaudage, les fermes, les tas et la grue, `ateliers.py` les établis et ce qu'on porte
+à la main ou sur l'épaule ; `geometrie.py` porte les gestes de base (une poutre, une pierre, un pan
 de mur). `couleurs.py` peint la planche des étoffes, des denrées et des enseignes.
 
 Une pièce se dessine face à la rue : x va vers la droite, y vers l'intérieur, z vers
@@ -71,6 +72,10 @@ sur la place, une meule dans la cour d'une étable, des torches aux portes de la
 Il refuse une parcelle libre, le milieu d'une rue, une maison ou un autre objet ; ses
 règles sont tenues par `CiteDeMontagneTests`.
 
+## Peupler la cité
+
+Les habitants ont leur dossier : [gens/](../gens/README.md).
+
 ## Bâtir
 
 Le joueur choisit à la souris une parcelle libre, une maison, le château ou les murs ; le
@@ -91,13 +96,26 @@ Une maison en chantier est la maison finie, démontée en quatre maillages
 (`CompositionDeMaison.Demonter`) que le shader découvre jusqu'à la hauteur servie. Un étage de
 pierre se monte autour d'un portique de bois : aucune ferme ne flotte en attendant ses murs. Un
 ouvrage du château ou des murs monte plein, dans l'échafaudage qui l'entoure, avec sa grue.
-Les tas disent les kilos sur place ; le bois manque à la lisière d'où il vient.
+Les tas disent les kilos sur place ; le bois manque à la lisière d'où il vient. Une maison qu'on
+aménage pour un métier reste debout : ses ouvriers travaillent autour d'elle.
 
 Le chemin du joueur se rejoue à la souris, contre le vrai service. Trois sauts le finissent :
 le monde avance sans que la ville le relise, et elle doit le rejoindre d'un coup.
 
 ```powershell
 py -m atelier unity capture --scenario chambery-batir --sortie C:\temp\batir
+```
+
+## Gérer
+
+Le livre de la ville (`Montagne/LivreDeLaCite.cs`) relit `GET /cite/livre` chaque jour du monde :
+les bras de chaque métier, les stocks, ce qui entre et sort en trente jours, ce qui manque et
+pourquoi. `Montagne/MotsDuLivre.cs` en fait des phrases, et chaque ligne mène la vue au lieu que le
+monde lui donne. Une consigne part par `POST /intention` ; le livre ne la montre donnée que quand
+le monde l'a prise. Ce qu'un atelier fera à un endroit vient du devis (`GET /cite/devis`).
+
+```powershell
+py -m atelier unity capture --scenario chambery-gerer --sortie C:\temp\gerer
 ```
 
 ## Les saisons

@@ -126,7 +126,7 @@ def terres_pays_et_lieux(monde, matiere, sources=None) -> tuple:
     déjà lues.
     """
     from sim.guerre import racine
-    from sim.pays_servis import fiches_des_pays, pays_des_lieux, pays_des_terres, sources_des_pays
+    from sim.pays_servis import fiches_des_pays, pays_des_lieux, pays_des_maisons, pays_des_terres, sources_des_pays
     sources = sources_des_pays(monde) if sources is None else sources
     par_id = {m.id: m for m in monde.maisons}
     terres_sans_etat = sources.terres
@@ -144,8 +144,13 @@ def terres_pays_et_lieux(monde, matiere, sources=None) -> tuple:
                        "maison": None if maitre is None else racine(par_id, maitre), "pays": pays[cid],
                        "autres_pays": autres})
     presents = set(pays.values()) | set(des_lieux.values())
+    hommages = {}
+    if getattr(monde, "hommages", None):
+        suzerains = pays_des_maisons(monde, sources.vue, sources.maisons, [h["suzerain"] for h in monde.hommages],
+                                     sources.lieux, terres_sans_etat)
+        hommages = {h["vassal"]: suzerains[h["suzerain"]] for h in monde.hommages}
     fiches = fiches_des_pays({p for p in presents if p is not None}, monde, sources.table,
-                             sources.maisons, sources.seigneuries, matiere, sources.noms_des_terres)
+                             sources.maisons, sources.seigneuries, matiere, sources.noms_des_terres, hommages)
     return {"terres": terres, "pays": fiches}, {cle: p for cle, p in des_lieux.items() if p is not None}
 
 

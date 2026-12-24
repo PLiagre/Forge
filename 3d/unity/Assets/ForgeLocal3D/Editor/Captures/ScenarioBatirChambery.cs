@@ -75,7 +75,7 @@ namespace ForgeLocal3D.Captures
             if (!cite.Maisons.TryGetValue(lot, out var b) || !b.objet.activeInHierarchy || Compter(ville, "Chantier ") > 0) throw Faux("la maison achevée ne se voit pas, ou son chantier reste");
             var poste = cite.GetComponent<PosteDeLaCite>(); for (var a = AttentesDeCapture.Jusqua(() => poste.Travaux.Texte.StartsWith(cite.Etat.Niveaux[niveau - 1], StringComparison.Ordinal), () => "le feuillet dit « " + poste.Travaux.Texte + " »"); a.MoveNext();) yield return null;
             Debug.Log("CAPTURE chambery-batir : maison " + lot + " de niveau " + niveau + ", " + debout.Etages + " étages, au jour " + cite.Etat.Tick + " ; grenier " + cite.Etat.GrenierKg.ToString("0") + " kg");
-            var m = ScenarioChambery.Montrer(ville); while (m.MoveNext()) yield return null; yield return ville.vue;
+            var m = ScenarioChambery.Montrer(ville); while (m.MoveNext()) yield return null; Descendus(cite); yield return ville.vue;
         }
 
         // Clique la maison, presse « Améliorer », et suit le chantier jusqu'au bout.
@@ -114,7 +114,7 @@ namespace ForgeLocal3D.Captures
             int pieces = Compter(ville, "Château "), voulues = cite.Site.Ouvrages.Count(g => g.Tient(2)); if (pieces < voulues) throw Faux(pieces + " pièces pour " + voulues + " ouvrages");
             if (!servie.Effets.Any(e => e.Source == ClientCite.FORTERESSE && e.Valeur > 0)) throw Faux("le château agrandi ne change rien au monde");
             Debug.Log("CAPTURE chambery-batir : château à l'étape 2, " + pieces + " pièces, au jour " + servie.Tick + " ; " + string.Join(", ", servie.Effets.Select(e => e.Nom + " " + e.GrandeurDite + " " + e.Valeur.ToString("P1"))));
-            var m = ScenarioChambery.Montrer(ville); while (m.MoveNext()) yield return null; yield return ville.vue;
+            var m = ScenarioChambery.Montrer(ville); while (m.MoveNext()) yield return null; Descendus(cite); yield return ville.vue;
         }
 
         // Le château gagne une étape entre deux lectures. Rien d'autre ne change : c'est l'étape seule qui doit le faire se dresser.
@@ -184,54 +184,66 @@ namespace ForgeLocal3D.Captures
         static Mouse Souris() => Mouse.current ?? InputSystem.AddDevice<Mouse>();
 
         // La souris va là, presse, relâche. Rien n'appelle le bouton ni la ville : ils voient passer la souris.
-        static IEnumerator Cliquer(Vector2 ecran)
+        internal static IEnumerator Cliquer(Vector2 ecran) => Cliquer(() => ecran);
+        // La même, sur ce qui bouge : elle le suit d'image en image.
+        internal static IEnumerator Cliquer(Func<Vector2> cible)
         {
-            if (ecran.x < 0 || ecran.y < 0 || ecran.x > Screen.width || ecran.y > Screen.height) throw Faux("la souris sortirait de l'écran : " + ecran + " sur " + Screen.width + " × " + Screen.height);
-            var souris = Souris(); void Etat(bool presse) { var e = new MouseState { position = ecran }; InputSystem.QueueStateEvent(souris, presse ? e.WithButton(MouseButton.Left) : e); }
-            Etat(false); for (int i = 0; i < 3; i++) yield return null; Etat(true); for (int i = 0; i < 3; i++) yield return null; Etat(false); for (int i = 0; i < 3; i++) yield return null;
+            var souris = Souris(); void Etat(bool presse)
+            {
+                var ecran = cible(); if (ecran.x < 0 || ecran.y < 0 || ecran.x > Screen.width || ecran.y > Screen.height) throw Faux("la souris sortirait de l'écran : " + ecran + " sur " + Screen.width + " × " + Screen.height);
+                var e = new MouseState { position = ecran }; InputSystem.QueueStateEvent(souris, presse ? e.WithButton(MouseButton.Left) : e);
+            }
+            foreach (bool presse in new[] { false, true, false }) for (int i = 0; i < 3; i++) { Etat(presse); yield return null; }
         }
 
-        static IEnumerator Presser(PosteDeLaCite poste, string nom)
+        internal static IEnumerator Presser(PosteDeLaCite poste, string nom)
         {
             var bouton = poste.Toile.GetComponentsInChildren<Button>().SingleOrDefault(b => b.name == nom) ?? throw Faux("bouton « " + nom + " » absent de l'écran"); if (!bouton.interactable) throw Faux("« " + nom + " » est inactif");
             Canvas.ForceUpdateCanvases(); var coins = new Vector3[4]; ((RectTransform)bouton.transform).GetWorldCorners(coins); var clic = Cliquer((coins[0] + coins[2]) / 2); while (clic.MoveNext()) yield return null;
         }
 
         // Presse la commande du feuillet quand le devis la permet, et attend que le monde ait reçu l'ordre.
-        static IEnumerator Commander(CiteDeMontagne cite, PosteDeLaCite poste, string mot)
+        internal static IEnumerator Commander(CiteDeMontagne cite, PosteDeLaCite poste, string mot)
         {
             for (var a = AttentesDeCapture.Jusqua(() => poste.Travaux.Pret && poste.Travaux.Ordonner.GetComponentInChildren<Text>().text == mot, () => "« " + mot + " » ne s'offre pas : « " + poste.Travaux.Texte + " »"); a.MoveNext();) yield return null;
             var cible = poste.Travaux.Cible.Value; var clic = Presser(poste, poste.Travaux.Ordonner.name); while (clic.MoveNext()) yield return null;
             for (var a = AttentesDeCapture.Jusqua(() => cite.Promis(cible.ouvrage, cible.lot), () => "l'ordre ne part pas : « " + poste.Travaux.Texte + " »"); a.MoveNext();) yield return null;
         }
 
-        static IEnumerator Jouer(int port, int jours)
+        internal static IEnumerator Jouer(int port, int jours)
         {
             var tick = AttentesDeCapture.PousserTick(port, jours); for (var a = AttentesDeCapture.Attendre(tick, "le monde n'avance pas"); a.MoveNext();) yield return null;
             if (tick.Result.statut != 200) throw Faux("le monde n'avance pas : " + tick.Result.corps);
         }
 
-        static CiteLue Lue(CiteDeMontagne cite)
+        internal static CiteLue Lue(CiteDeMontagne cite)
         {
             int port = cite.port; var l = Task.Run(() => { using (var c = new ClientCite(port, TimeSpan.FromSeconds(20))) return c.Lire(CHAMBERY); }).GetAwaiter().GetResult(); return l.Presente ? l.Donnees : throw Faux(l.Absence);
         }
 
         // Attend que le décor montre le jour servi, jusqu'à la dernière poutre.
-        static IEnumerator Suivre(CiteDeMontagne cite)
+        internal static IEnumerator Suivre(CiteDeMontagne cite)
         {
-            long tick = Lue(cite).Tick; cite.Relire(); for (var a = AttentesDeCapture.Jusqua(() => { if (cite.Absence != null) throw Faux(cite.Absence); return cite.Etat.Tick >= tick && cite.Accordee; }, () => "le décor est au jour " + cite.Etat.Tick + ", le monde au jour " + tick); a.MoveNext();) yield return null;
+            long tick = Lue(cite).Tick; cite.Relire(); for (var a = AttentesDeCapture.Jusqua(() => { if (cite.Absence != null) throw Faux(cite.Absence); return cite.Etat.Tick >= tick && cite.Accordee; }, () => "le décor est au jour " + cite.Etat.Tick + ", le monde au jour " + tick); a.MoveNext();) yield return null; Descendus(cite);
+        }
+
+        // Un échafaudage tombe avec son chantier : personne ne reste en l'air, là où étaient ses planchers.
+        static void Descendus(CiteDeMontagne cite)
+        {
+            var rues = cite.Rues; if (rues == null || rues.Peuple == null) return; var ouverts = cite.Chantiers.Select(c => (c.Ouvrage, c.Lot)).ToList();
+            var enLAir = rues.Peuple.Gens.Where(p => p.chantier != null && !ouverts.Contains((p.chantier.ouvrage, p.chantier.lot)) && rues.Suivre(p.Cle, out _, out var i, out _) && i.dehors && i.ou.y > cite.Sol(i.ou.x, i.ou.z) + 0.6f).ToList(); if (enLAir.Count > 0) throw Faux(enLAir.Count + " ouvriers en l'air au jour " + cite.Etat.Tick + ", leur chantier est fini : " + enLAir[0].chantier.ouvrage + " " + enLAir[0].chantier.lot);
         }
 
         static int Compter(VilleDeMontagne ville, string mot, bool dedans = false, bool exact = false) => ville.Batiments.Count(b => b.objet != null && b.objet.activeSelf && (exact ? b.objet.name == mot : dedans ? b.objet.name.Contains(mot) : b.objet.name.StartsWith(mot, StringComparison.Ordinal)));
-        static Vector3 Sol(CiteDeMontagne cite, Vector2 p) => new Vector3(p.x, cite.Sol(p.x, p.y) + 0.1f, p.y);
+        internal static Vector3 Sol(CiteDeMontagne cite, Vector2 p) => new Vector3(p.x, cite.Sol(p.x, p.y) + 0.1f, p.y);
 
         // La caméra devant le lot, un peu de côté, assez haut pour voir sa cour.
-        static void Viser(CiteDeMontagne cite, VilleDeMontagne ville, LotDuSite l)
+        internal static void Viser(CiteDeMontagne cite, VilleDeMontagne ville, LotDuSite l)
         {
             var m = l.A + l.Vers * (l.Largeur / 2) + l.VersLeFond * (l.Profondeur / 2); float cap = Mathf.Atan2(l.VersLeFond.x, l.VersLeFond.y) * Mathf.Rad2Deg; ville.vue.GetComponent<CameraDeLaCite>().Aller(new Vector3(m.x, 0, m.y), cap + 32, 34, 46, true);
         }
 
         // La photo avait posé les feuillets devant la caméra : la souris les retrouve sur l'écran.
-        static void Revenir(VilleDeMontagne ville) { ville.GetComponent<PosteDeLaCite>().Toile.renderMode = RenderMode.ScreenSpaceOverlay; ville.vue.ResetAspect(); }
+        internal static void Revenir(VilleDeMontagne ville) { ville.GetComponent<PosteDeLaCite>().Toile.renderMode = RenderMode.ScreenSpaceOverlay; ville.vue.targetTexture = null; ville.vue.ResetAspect(); }
     }
 }

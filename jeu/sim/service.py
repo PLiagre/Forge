@@ -28,17 +28,19 @@ from sim.logement import logement_de
 from sim.ia import jouer_ia, maisons_actives_30j
 from sim.modificateurs import document_des_modificateurs
 from sim.guerre import GuerreInvalide, devis_des_ordres, document_servi_de_la_guerre
+from sim.paix import devis_de_la_paix
 from sim.pays import PaysInconnu, pays
 from sim.jauges import avant_le_tick, document_des_jauges
 from sim.evenements import document_de_l_evenement
 from sim.batiments import document_des_batiments, documents_des_plans
 from sim.cite import devis as devis_de_la_cite, document_de_la_cite
+from sim.livre import document_du_livre
 from sim.metiers import document_des_metiers
 from sim.capitales import toutes_les_maisons_de_l_ia
 from sim.jouables import maisons_jouables
 from sim.pays_servis import sources_des_pays
 from sim.villes_3d import charger_villes_3d
-from sim.intentions import IntentionRefusee, TYPE_TRACER_ROUTE, TYPE_DECOUPER_PARCELLE, TYPE_POSER_BATIMENT, TYPE_TRACER_ENCEINTE, TYPE_BATIR_DANS_UNE_PROVINCE, TYPE_FIXER_PART, TYPE_OUVRIR_GRENIER, TYPE_REPONDRE_EVENEMENT, TYPE_DECLARER_GUERRE, TYPE_LEVER_ARMEE, TYPE_MARCHER, TYPE_ASSIEGER, TYPE_RENVOYER_ARMEE, TYPES_DE_LA_CITE, recevoir_intention
+from sim.intentions import IntentionRefusee, TYPE_TRACER_ROUTE, TYPE_DECOUPER_PARCELLE, TYPE_POSER_BATIMENT, TYPE_TRACER_ENCEINTE, TYPE_BATIR_DANS_UNE_PROVINCE, TYPE_FIXER_PART, TYPE_OUVRIR_GRENIER, TYPE_REPONDRE_EVENEMENT, TYPE_DECLARER_GUERRE, TYPE_LEVER_ARMEE, TYPE_MARCHER, TYPE_ASSIEGER, TYPE_RENVOYER_ARMEE, TYPE_PROPOSER_PAIX, TYPE_ACCEPTER_PAIX, TYPE_REFUSER_PAIX, TYPE_DONNER_UNE_CONSIGNE, TYPES_DE_LA_CITE, recevoir_intention
 from sim.maisons import charger_maisons
 from sim.maisons_servies import (
     MaisonInconnue, MatiereMaisons, document_de_maison, liste_des_maisons, matiere_des_maisons,
@@ -371,7 +373,8 @@ class EtatPublie:
     duree_dernier_jour_ms: float = -1
 
 
-_TYPES_DE_GUERRE = (TYPE_DECLARER_GUERRE, TYPE_LEVER_ARMEE, TYPE_MARCHER, TYPE_ASSIEGER, TYPE_RENVOYER_ARMEE)
+_TYPES_DE_GUERRE = (TYPE_DECLARER_GUERRE, TYPE_LEVER_ARMEE, TYPE_MARCHER, TYPE_ASSIEGER, TYPE_RENVOYER_ARMEE,
+                    TYPE_PROPOSER_PAIX, TYPE_ACCEPTER_PAIX, TYPE_REFUSER_PAIX)
 
 
 def prochaine_echeance(echeance: float, intervalle: float, maintenant: float) -> float:
@@ -584,7 +587,8 @@ class ServeurMonde(ThreadingHTTPServer):
         lieu ne se refont que si le maître d'un bourg, un suzerain ou les noms changent ; sinon leur
         document, et ses octets s'ils ont déjà été lus, passent au jour suivant. La date, le tick et les
         lieux copiés du jour (`cellules`, dont se comptent les habitants des pays) sont propres au jour."""
-        cle = (bourgs_et_maitres(self.world), tuple((m.id, m.suzerain) for m in self.world.maisons))
+        cle = (bourgs_et_maitres(self.world), tuple((m.id, m.suzerain) for m in self.world.maisons),
+               tuple((h["vassal"], h["suzerain"]) for h in self.world.hommages))
         gardees = self._terres
         if gardees is None or gardees[0] != cle or gardees[1] is not noms:
             document, des_lieux = terres_pays_et_lieux(self.world, matiere, self._sources_des_pays())
@@ -727,6 +731,15 @@ class ServeurMonde(ThreadingHTTPServer):
                 raise KeyError(cell_id)
             return _serialiser(devis_des_ordres(self.world, maison_id, cell_id))
 
+    def octets_de_la_paix(self, maison_id, cible_id, termes=None):
+        """`/guerres/paix` : ce que vaudrait cette paix et pourquoi elle serait refusée, sous le verrou du tick."""
+        with self.verrou_tick:
+            connues = {m.id for m in self.world.maisons}
+            for identifiant in (maison_id, cible_id):
+                if identifiant not in connues:
+                    raise MaisonInconnue(identifiant)
+            return _serialiser(devis_de_la_paix(self.world, maison_id, cible_id, termes))
+
     def octets_de_la_cite(self, cell_id):
         """`/cite` : la ville dessinée de la cellule au tick publié, chantiers déposés compris ; None sans ville dessinée."""
         with self.verrou_tick:
@@ -737,6 +750,12 @@ class ServeurMonde(ThreadingHTTPServer):
         """`/cite/metiers` : les ateliers, la halle et les gens de métier de la ville au tick publié ; None sans ville dessinée."""
         with self.verrou_tick:
             document = document_des_metiers(self.world, cell_id)
+        return None if document is None else _serialiser(document)
+
+    def octets_du_livre(self, cell_id):
+        """`/cite/livre` : les bras, la halle, le grain, les consignes et les derniers gestes des syndics ; None sans ville dessinée."""
+        with self.verrou_tick:
+            document = document_du_livre(self.world, cell_id, self.releve)
         return None if document is None else _serialiser(document)
 
     def octets_du_devis(self, maison_id, cell_id, ouvrage, lot, usage):
@@ -1041,6 +1060,40 @@ class RequetesMonde(BaseHTTPRequestHandler):
                 return
             self._repondre_octets(HTTPStatus.OK, corps)
             return
+        if cible.path == "/guerres/paix":
+            # Une paix à l'essai : son refus et ce qu'elle pèse pour chacun, au tick du monde.
+            requete = parse_qs(cible.query, keep_blank_values=True)
+            recues = {}
+            for nom in ("maison", "cible"):
+                valeurs = requete.get(nom)
+                recue = None if valeurs is None else valeurs if len(valeurs) != 1 else valeurs[0]
+                if not isinstance(recue, str) or not recue:
+                    self._refuser(HTTPStatus.BAD_REQUEST,
+                                  f"paramètre {nom} invalide : reçu {recue!r}, attendu un identifiant de maison")
+                    return
+                recues[nom] = recue
+            termes = None
+            if "termes" in requete:
+                try:
+                    # Deux fois `termes` ne fait pas un JSON : la liste reçue se refuse comme lui.
+                    (brut,) = requete["termes"]
+                    termes = json.loads(brut)
+                    if termes is None:
+                        raise ValueError("termes nuls")
+                except ValueError:
+                    self._refuser(HTTPStatus.BAD_REQUEST,
+                                  f"paramètre termes invalide : reçu {requete['termes']!r}, attendu un JSON")
+                    return
+            try:
+                corps = self.server.octets_de_la_paix(recues["maison"], recues["cible"], termes)
+            except MaisonInconnue as exc:
+                self._refuser(HTTPStatus.NOT_FOUND, f"maison inconnue : reçu {exc.args[0]!r}")
+                return
+            except GuerreInvalide as exc:
+                self._refuser(HTTPStatus.INTERNAL_SERVER_ERROR, str(exc))
+                return
+            self._repondre_octets(HTTPStatus.OK, corps)
+            return
         if cible.path == "/ia":
             if etat.ia is None:
                 self._refuser(HTTPStatus.NOT_FOUND, "ia désactivée : lancer le service avec --ia")
@@ -1062,8 +1115,8 @@ class RequetesMonde(BaseHTTPRequestHandler):
             else:
                 self._repondre_octets(HTTPStatus.OK, corps)
             return
-        if cible.path in ("/cite", "/cite/metiers", "/cite/devis"):
-            # La ville dessinée d'aujourd'hui, ses métiers, ou le devis d'un de ses chantiers, au tick du monde.
+        if cible.path in ("/cite", "/cite/metiers", "/cite/livre", "/cite/devis"):
+            # La ville dessinée d'aujourd'hui, ses métiers, son livre, ou le devis d'un de ses chantiers, au tick du monde.
             requete = parse_qs(cible.query, keep_blank_values=True)
             seule = {cle: valeurs[0] for cle, valeurs in requete.items() if len(valeurs) == 1}
             try:
@@ -1073,7 +1126,8 @@ class RequetesMonde(BaseHTTPRequestHandler):
                 self._refuser(HTTPStatus.BAD_REQUEST, str(exc))
                 return
             if cible.path != "/cite/devis":
-                corps = (self.server.octets_de_la_cite if cible.path == "/cite" else self.server.octets_des_metiers)(cell_id)
+                corps = {"/cite": self.server.octets_de_la_cite, "/cite/metiers": self.server.octets_des_metiers,
+                         "/cite/livre": self.server.octets_du_livre}[cible.path](cell_id)
                 if corps is None:
                     self._refuser(HTTPStatus.NOT_FOUND, f"cellule sans site dessiné : reçu {cell_id!r}")
                     return
@@ -1316,6 +1370,12 @@ class RequetesMonde(BaseHTTPRequestHandler):
                             raise IntentionRefusee("départ non appliqué : choisir une terre avant de bâtir")
                         if intention.get("maison") != joueur:
                             raise IntentionRefusee("maison interdite : seule la maison du joueur bâtit dans ses provinces")
+                    if intention.get("type") == TYPE_DONNER_UNE_CONSIGNE:
+                        joueur = self.server.world.maison_du_joueur
+                        if joueur is None:
+                            raise IntentionRefusee("départ non appliqué : choisir une terre avant de donner une consigne")
+                        if intention.get("maison") != joueur:
+                            raise IntentionRefusee("maison interdite : seule la maison du joueur donne des consignes à ses villes")
                     if intention.get("type") in (TYPE_TRACER_ROUTE, TYPE_DECOUPER_PARCELLE, TYPE_POSER_BATIMENT, TYPE_TRACER_ENCEINTE):
                         joueur = self.server.world.maison_du_joueur
                         if joueur is None:

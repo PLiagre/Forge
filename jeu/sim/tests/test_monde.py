@@ -3794,10 +3794,12 @@ def test_tick_sous_le_budget_du_service(monkeypatch):
     mesurer()
     commerce, appels = engine._apply_commerce, []
 
-    def commerce_lent(*args, **kwargs):
-        appels.append(1)
-        time.sleep(BUDGET_TICK_MS / 1000)
-        return commerce(*args, **kwargs)
+    def commerce_lent(world, total, marchandise=None, *args, **kwargs):
+        # Un budget entier de retard par jour : le commerce s'appelle ensuite lui-même pour chaque marchandise.
+        if marchandise is None:
+            appels.append(1)
+            time.sleep(BUDGET_TICK_MS / 1000)
+        return commerce(world, total, marchandise, *args, **kwargs)
 
     with monkeypatch.context() as ctx:
         ctx.setattr(engine, "_apply_commerce", commerce_lent)
@@ -4089,11 +4091,12 @@ def _lire_batiment(monde, cle, intention):
     return lire(monde, cle, intention)
 
 
-_GESTES_DE_CITE = ('batir_sur_un_lot', 'ameliorer_une_maison', 'agrandir_la_ville')
+_GESTES_DE_CITE = ('batir_sur_un_lot', 'ameliorer_une_maison', 'amenager_une_maison', 'agrandir_la_ville')
 
 
 def _part_du_besoin_lue(monde, cell, usage):
-    """La part du besoin du bourg que couvriraient les ateliers de cet usage, tous ouverts, d'après le livre que sert la ville."""
+    """La part du besoin du bourg que couvriraient les ateliers de cet usage, tous ouverts, d'après les métiers que sert la
+    ville. Les bras qu'elle leur prête n'y comptent pas : ils ne tiennent pas lieu d'atelier."""
     import math
     from sim import metiers
     regles, livre = metiers.charger_regles(), metiers.document_des_metiers(monde, cell)
@@ -4106,7 +4109,7 @@ def _part_du_besoin_lue(monde, cell, usage):
 
     produit = regles.ateliers[usage]['produit']
     aux_villages = regles.halle['part_a_vendre'] if regles.biens[produit].get('villages') else 0
-    plein = math.fsum(a['plein_kg'] for a in livre['ateliers'] if a['usage'] == usage)
+    plein = math.fsum(a['plein_kg'] * (a['foyers'] - a['renfort']) / a['foyers'] for a in livre['ateliers'] if a['usage'] == usage)
     return plein * (1 - aux_villages) / besoin(produit)
 
 
@@ -4115,7 +4118,8 @@ def _lire_cite(monde, cle, intention):
     from sim import chantiers, cite, constants as k, flux, metiers
     cell, usage = intention['cell'], intention.get('usage')
     ouvrage = intention.get('ouvrage', cite.MAISON)
-    _refus, projet = cite.juger(monde, cle, cell, ouvrage, intention.get('lot'), usage, usage is not None)
+    geste = {'batir_sur_un_lot': cite.BATIR, 'amenager_une_maison': cite.AMENAGER}.get(intention['type'], cite.AMELIORER)
+    _refus, projet = cite.juger(monde, cle, cell, ouvrage, intention.get('lot'), usage, geste)
     mesures = [flux.flux_de_lieu(monde, cell, lieu.rang) for lieu in sorted(monde.cells[cell].lieux, key=lambda l: l.rang)]
     lue = {'partis_30j': sum(m['partis'] for m in mesures),
            'arrives_30j': sum(m['arrives'] for m in mesures),
@@ -4129,6 +4133,27 @@ def _lire_cite(monde, cle, intention):
     if usage not in metiers.charger_regles().ateliers:
         return {'regle': 'maison_neuve_quand_les_gens_arrivent', **lue}
     return {'regle': 'atelier_du_bien_qui_manque', 'part_du_besoin_couverte': _part_du_besoin_lue(monde, cell, usage), **lue}
+
+
+def _lire_consigne(monde, cle, intention):
+    """Raison de la consigne d'une ville dessinée, lue sur les métiers qu'elle sert, sans sim/ia.py : ce que la ville suivait
+    jusque-là. Le métier voulu est celui du bien dont les habitants manquent le plus, parmi ceux que des bras feraient monter."""
+    from sim import metiers
+    regles, livre = metiers.charger_regles(), metiers.document_des_metiers(monde, intention['cell'])
+    etats, parts = {m['usage']: m for m in livre['metiers']}, {}
+    for bien in livre['biens']:
+        if bien['couverture'] is None:
+            continue
+        usage = next(u for u, a in regles.ateliers.items() if a['produit'] == bien['bien'])
+        maillons = [etats[u] for u in metiers.chaine(regles, usage)]
+        fermes = [m['arret_matiere'] for m in maillons if m['arret'] == 'sans_matiere'] + [m['arret'] for m in maillons if m['arret'] not in (None, 'sans_matiere', 'halle_pleine')]
+        au_plus = any(m['arret'] is None and m['ateliers'] for m in maillons)
+        if bien['couverture'] < regles.ia['pourvue_a'] and au_plus and all(m in regles.biens for m in fermes):
+            parts[usage] = bien['couverture']
+    voulu = min(parts, key=lambda u: (parts[u], u)) if parts else ''
+    assert intention == {'type': 'donner_une_consigne', 'maison': cle, 'cell': intention['cell'], 'consigne': 'd_abord', 'valeur': voulu}
+    donnees = monde.consignes.get(intention['cell'])
+    return {'regle': 'metier_du_bien_qui_manque', 'avant': '' if donnees is None else donnees.d_abord}
 
 
 def _lire_jauge(monde, cle, intention):
@@ -4148,7 +4173,7 @@ def _controler_raisons_du_pays(releve, lectures):
     """Chaque bâtiment de province, chaque chantier de ville et chaque geste de jauge de l'IA porte la raison que le monde donne à son tick, et la tient."""
     from sim import cite, metiers
     for entree in releve:
-        if entree['intention']['type'] not in ('batir_dans_une_province', 'depenser_jauge', *_GESTES_DE_CITE):
+        if entree['intention']['type'] not in ('batir_dans_une_province', 'depenser_jauge', 'donner_une_consigne', *_GESTES_DE_CITE):
             continue
         assert 'refus' not in entree and entree['raison'] == lectures[(entree['tick'], entree['intention']['maison'])]
         raison = entree['raison']
@@ -4168,6 +4193,8 @@ def _controler_raisons_du_pays(releve, lectures):
             assert raison['droit'] < raison['seuil'] and raison['sceau'] >= raison['cout']['sceau']
         elif raison['regle'] == 'concorde_sous_son_neutre':
             assert raison['concorde'] < raison['neutre'] and raison['plume'] >= raison['cout']['plume']
+        elif raison['regle'] == 'metier_du_bien_qui_manque':
+            assert entree['intention']['valeur'] != raison['avant']
         elif entree['intention']['type'] in _GESTES_DE_CITE:
             marge = cite.charger_regles().ia['marge_d_un_ouvrage'] if raison['regle'].endswith('_quand_le_grenier_deborde') else 1
             assert raison['grenier_nourriture_kg'] > raison['reserve_voulue_kg'] + marge * raison['cout_kg']
@@ -4305,7 +4332,7 @@ def _verifier_raisons(ticks):
         reel_ia(monde, releve, maisons)
         for entree in releve[deja:]:
             # Le dépôt ne touche ni au grenier ni aux jauges : le monde est celui que l'IA a lu.
-            lire = {'batir_dans_une_province': _lire_batiment, 'depenser_jauge': _lire_jauge,
+            lire = {'batir_dans_une_province': _lire_batiment, 'depenser_jauge': _lire_jauge, 'donner_une_consigne': _lire_consigne,
                     **dict.fromkeys(_GESTES_DE_CITE, _lire_cite)}.get(entree['intention']['type'])
             if lire is not None:
                 lectures_pays[(entree['tick'], entree['intention']['maison'])] = lire(
@@ -4334,7 +4361,7 @@ def _verifier_raisons(ticks):
     releve = resume['ia']['releve']
     assert releve and all(
         entree['intention']['type'] in ('tracer_route', 'fixer_part', 'ouvrir_grenier',
-                                        'batir_dans_une_province', 'depenser_jauge', *_GESTES_DE_CITE,
+                                        'batir_dans_une_province', 'depenser_jauge', 'donner_une_consigne', *_GESTES_DE_CITE,
                                         'declarer_guerre', 'lever_armee', 'marcher', 'assieger',
                                         'renvoyer_armee') for entree in releve)
     _controler_raisons(releve, lectures_champ)
@@ -5304,7 +5331,7 @@ def test_service_ia_raison():
         lu = requete_service(port, '/ia')[1]
 
         regle_du_geste = {'tracer_route': 'route_vers_le_champ', 'fixer_part': 'part_sur_projets_et_gens',
-                          'ouvrir_grenier': 'secours_apres_faim'}
+                          'ouvrir_grenier': 'secours_apres_faim', 'donner_une_consigne': 'metier_du_bien_qui_manque'}
 
         def verifier(document):
             assert document['releve'] and all('raison' in entree for entree in document['releve'])

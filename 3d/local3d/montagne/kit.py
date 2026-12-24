@@ -1198,6 +1198,7 @@ _inscrire("seau", "abords", 0, lambda F, n, graine: seau(F, (0, 0, 0), n, graine
 
 
 # La forteresse et ce qui complète un quartier vivent dans leurs propres fichiers, et entrent au même catalogue.
+import ateliers  # noqa: E402
 import chantier  # noqa: E402
 import communs  # noqa: E402
 import details  # noqa: E402
@@ -1207,6 +1208,7 @@ communs.inscrire(_inscrire)
 chantier.inscrire(_inscrire)
 details.inscrire(_inscrire)
 forteresse.inscrire(_inscrire)
+ateliers.inscrire(_inscrire)
 
 
 def dessiner(nom: str, n: int) -> Forme:

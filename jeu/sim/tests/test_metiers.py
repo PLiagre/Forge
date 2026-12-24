@@ -13,6 +13,7 @@ import copy
 from http import HTTPStatus
 import json
 import math
+from pathlib import Path
 import random
 import threading
 import tomllib
@@ -20,13 +21,14 @@ import tomllib
 import pytest
 
 import sim.constants as c
-from sim import cite as C, engine, guerre, ia, jauges, metiers as T, modificateurs as M
+from sim import cite as C, consignes as K, engine, guerre, ia, jauges, metiers as T, modificateurs as M
 from sim.capitales import toutes_les_maisons_de_l_ia
 from sim.foyers import ranger_en_foyers
 from sim.intentions import IntentionRefusee, recevoir_intention
-from sim.model import contenus_des_paniers, lire_habitants_par_metier
+from sim.model import contenus_des_paniers, ecrire_stock_marchandise, lire_habitants_par_metier
 from sim.service import ServeurMonde
 from sim.site1400 import site_de
+from sim.tests.test_cite import _arrondi
 from sim.tests.test_monde import requete_service
 from sim.world import World
 
@@ -409,8 +411,10 @@ def test_la_place_change_ce_qu_un_atelier_fait(monde):
         assert mieux["kg_par_jour"] > 1.05 * pire["kg_par_jour"] > 0, usage
         assert mieux["halle_m"] < pire["halle_m"] or usage == "tannerie" and mieux["riviere_m"] < pire["riviere_m"]
         for p in lots.values():
-            parts = [p[f"part_{quoi}"] for quoi in ("en_chemin", "a_la_matiere", "a_l_eau", "a_l_etabli")]
+            parts = [p[f"part_{quoi}"] for quoi in ("en_chemin", "a_la_matiere", "a_la_halle", "a_l_eau", "a_l_etabli")]
             assert all(0 <= part <= 1 for part in parts) and math.fsum(parts) == pytest.approx(1)
+            # Tous portent leur ouvrage à la halle ; seul le tanneur, de ces trois, porte aussi son eau.
+            assert p["part_a_la_halle"] > 0 and (p["part_a_l_eau"] > 0) == (usage == "tannerie")
     # Un second foyer double les bras, un logis n'est pas un atelier.
     lot = next(l for l in _nus(monde) if C.lire_cite(monde, CHAMBERY).lots[l].foyers > 1)
     assert T.prevoir(monde, CHAMBERY, lot, "forge", 2)["kg_par_jour"] == pytest.approx(2 * T.prevoir(monde, CHAMBERY, lot, "forge")["kg_par_jour"])
@@ -446,6 +450,48 @@ def test_un_atelier_neuf_fait_ce_que_sa_prevision_annonce(riche):
     assert ici[3] == pytest.approx(prevu["kg_par_jour"], rel=1e-6)
     assert math.fsum(kg for u, _p, _f, kg in riche.metiers[CHAMBERY].ouverts if u == "forge") > faits
     assert lire_habitants_par_metier(riche.cells[CHAMBERY])["forgerons"] == avant + c.TAILLE_FOYER
+
+
+def _fait(monde, usage):
+    """Ce que tous les ateliers de cet usage font en un jour, une fois la ville à son nouveau rythme."""
+    _metiers_seuls(monde, 45)
+    return math.fsum(kg for u, _p, _f, kg in monde.metiers[CHAMBERY].ouverts if u == usage)
+
+
+@pytest.mark.parametrize("usage, frein", [("moulin", None), ("four", "farine"), ("scierie", "halle_pleine"), ("forge", None), ("tannerie", None)])
+def test_la_prevision_dit_ce_que_la_ville_en_tirera_vraiment(monde, usage, frein):
+    """Un four de plus ne cuit rien tant que la farine manque, et l'on n'a pas besoin d'une troisième scierie : cela se lit avant de bâtir."""
+    ville, temoin = C.lire_cite(monde, CHAMBERY), copy.deepcopy(monde)
+    lot = next(l for l in _nus(monde) if T.refus_de_la_place(CHAMBERY, ville.lots[l], usage) is None)
+    prevu = T.prevoir(monde, CHAMBERY, lot, usage)
+    assert prevu["frein"] == frein and prevu["kg_par_jour"] > 0
+    assert prevu["utile_kg_par_jour"] == (0 if frein else prevu["kg_par_jour"]) <= max(prevu["manque_kg_par_jour"], 0)
+    _ajouter(monde, (lot, usage, 1))
+    gagne = _fait(monde, usage) - _fait(temoin, usage)
+    assert gagne == pytest.approx(prevu["utile_kg_par_jour"], rel=0.02, abs=2 if usage == "scierie" else 1e-6)
+
+
+def test_la_prevision_compte_ce_qui_reste_de_chaque_matiere(monde):
+    regles, lot = T.charger_regles(), _nus(monde)[0]
+    # Le pays donne tant de peaux par jour, les tanneries en prennent leur part à plein : le reste est à prendre.
+    (peaux,) = T.prevoir(monde, CHAMBERY, lot, "tannerie")["matieres"]
+    plein = math.fsum(a.kg_par_jour for a in _travail(monde).ateliers["tannerie"])
+    recette, ville = regles.ateliers["tannerie"]["matieres"]["peaux"], C.lire_cite(monde, CHAMBERY)
+    donne = T.limite_du_jour(monde, CHAMBERY, regles, ville, _travail(monde).etables, {}, "peaux")
+    assert (peaux["matiere"], peaux["nom"]) == ("peaux", "Peaux") and peaux["reste_kg_par_jour"] > 0
+    assert peaux["reste_kg_par_jour"] == pytest.approx(donne - recette * plein)
+    assert peaux["kg_par_jour"] == pytest.approx(recette * T.prevoir(monde, CHAMBERY, lot, "tannerie")["kg_par_jour"])
+    # Le grain n'est compté nulle part au jour : il y en a tant qu'il y en a. La farine, elle, est toute aux fours.
+    bord = next(l for l in _nus(monde) if T.refus_de_la_place(CHAMBERY, ville.lots[l], "moulin") is None)
+    assert [(m["matiere"], m["reste_kg_par_jour"]) for m in T.prevoir(monde, CHAMBERY, bord, "moulin")["matieres"]] == [("grain", None)]
+    assert {m["matiere"]: m["reste_kg_par_jour"] for m in T.prevoir(monde, CHAMBERY, lot, "four")["matieres"]}["farine"] == 0
+    # Une mine vide retient une forge de plus ; et sur un lot qui en porte déjà une, on ne se compte pas deux fois.
+    assert T.prevoir(monde, CHAMBERY, lot, "forge")["frein"] is None
+    monde.metiers = {CHAMBERY: T.replace(monde.metiers[CHAMBERY], tires={"fer": regles.matieres["fer"]["gisement_kg"]})}
+    assert (T.prevoir(monde, CHAMBERY, lot, "forge")["frein"], T.prevoir(monde, CHAMBERY, lot, "forge")["utile_kg_par_jour"]) == ("fer", 0)
+    tannee = next(a.place for a in _travail(monde).ateliers["tannerie"])
+    sur_place = T.prevoir(monde, CHAMBERY, tannee, "tannerie", ville.maisons[tannee].niveau)
+    assert sur_place["matieres"][0]["reste_kg_par_jour"] > peaux["reste_kg_par_jour"]
 
 
 def test_deux_moulins_de_plus_donnent_du_pain_a_plus_de_monde(monde):
@@ -512,29 +558,36 @@ def test_les_chantiers_prennent_leurs_bras_avant_les_ateliers(monde):
 
 def test_l_ia_ouvre_l_atelier_qui_manque_a_sa_meilleure_place(riche):
     (fiche,) = [m for m in ia.maisons_de_l_ia(riche) if ia._cle_du_grenier(m) == SAVOIE]
-    proposition = ia._proposition_de_cite(riche, fiche, SAVOIE)
+    proposition = ia._proposition_de_cite(riche, fiche, SAVOIE, CHAMBERY, K.CONFIES)
     # Le pain manque, mais les fours attendent la farine : c'est un moulin qu'il faut, et le meilleur bord de l'eau.
-    usage, lot, part = T.atelier_voulu(riche, CHAMBERY)
-    assert usage == "moulin" and part == pytest.approx(_couverture(riche, "pain"), abs=1e-6)
+    usage, lot, part, amenager = T.atelier_voulu(riche, CHAMBERY)
+    assert usage == "moulin" and not amenager and part == pytest.approx(_couverture(riche, "pain"), abs=1e-6)
     bords = [l for l in _nus(riche) if T.refus_de_la_place(CHAMBERY, C.lire_cite(riche, CHAMBERY).lots[l], "moulin") is None]
     assert lot == max(bords, key=lambda l: T.prevoir(riche, CHAMBERY, l, "moulin")["kg_par_jour"])
     assert proposition["intention"] == _batir(lot, "moulin")
     assert proposition["raison"]["regle"] == "atelier_du_bien_qui_manque" and proposition["raison"]["part_du_besoin_couverte"] == part
     # Sans grain au-delà de sa réserve, elle n'ouvre rien : aucun passe-droit.
     riche.greniers[SAVOIE][NOURRITURE] = 0.0
-    assert ia._proposition_de_cite(riche, fiche, SAVOIE) is None
+    assert ia._proposition_de_cite(riche, fiche, SAVOIE, CHAMBERY, K.CONFIES) is None
 
 
 def test_l_ia_s_arrete_quand_la_ville_est_pourvue(monde):
-    """Atelier après atelier, le bien le moins couvert monte, et l'IA finit par ne plus rien vouloir."""
-    parts, usages = [], []
+    """Atelier après atelier, le bien le moins couvert monte, et l'IA finit par ne plus rien vouloir.
+
+    Une boutique sans chalands change d'usage avant qu'on bâtisse sur un lot nu ; un moulin, lui, veut le bord de l'eau.
+    """
+    parts, usages, amenages = [], [], []
     while (voulu := T.atelier_voulu(monde, CHAMBERY)) is not None:
-        usage, lot, part = voulu
+        usage, lot, part, amenager = voulu
+        ville = C.lire_cite(monde, CHAMBERY)
+        assert amenager == (lot in ville.maisons) and (not amenager or ville.maisons[lot].usage == "echoppe")
         parts.append(part)
         usages.append(usage)
+        amenages.append(amenager)
         _ajouter(monde, (lot, usage, 3))
         assert len(parts) < 100, "l'IA bâtit sans fin"
     assert parts[0] < 0.5 and parts[-1] < T.charger_regles().ia["pourvue_a"] and set(usages) == {"moulin", "four", "forge", "tannerie", "tissage"}
+    assert not any(a for a, usage in zip(amenages, usages) if usage == "moulin") and all(a for a, usage in zip(amenages, usages) if usage != "moulin")
     regles, ateliers = T.charger_regles(), _travail(monde).ateliers
     for usage in ("four", "forge", "tannerie", "tissage", "scierie"):
         assert T.part_du_besoin(regles, usage, ateliers, _populations(monde))[0] >= regles.ia["pourvue_a"], usage
@@ -575,6 +628,47 @@ def test_le_service_dit_les_metiers(depart):
     assert {b["bien"] for b in document["biens"] if b["couverture"] is not None} == set(SERVIS)
     assert [m["matiere"] for m in document["matieres"]] == list(regles.matieres)
     assert {"apporte", "fait", "employe", "a_la_ville", "vendu", "use", "droits", "paye"} <= set(document["flux_30j"])
+
+
+def test_les_vivres_servis_disent_la_faim(monde):
+    """Ce que mange un habitant du bourg : sa ration et sa réserve quand il en a, les jours sans et ce qui lui manque ensuite."""
+    bourg = min(monde.cells[CHAMBERY].lieux, key=lambda l: l.rang)
+    repus = T.document_des_metiers(monde, CHAMBERY)["vivres"]
+    assert repus["ration_kg"] == c.FOOD_CONSUMPTION_KG_PER_PERSON_PER_TICK and (repus["faim_jours"], repus["dette_jours"]) == (0, 0)
+    assert repus["reserve_jours"] == pytest.approx(contenus_des_paniers([bourg], NOURRITURE)[0] / (bourg.population * repus["ration_kg"])) and repus["reserve_jours"] > 1
+    ecrire_stock_marchandise(monde.cells[CHAMBERY], NOURRITURE, 0.0)
+    for lieu in monde.cells[CHAMBERY].lieux:
+        ecrire_stock_marchandise(lieu, NOURRITURE, 0.0)
+    engine._apply_consumption(monde.cells[CHAMBERY], monde.carte)
+    engine._apply_consumption(monde.cells[CHAMBERY], monde.carte)
+    affames = T.document_des_metiers(monde, CHAMBERY)["vivres"]
+    # Deux jours sans rien : deux jours de faim, deux rations dues à chacun et celles des premiers morts, et une réserve qui ne couvre rien.
+    assert affames["faim_jours"] == 2 and 2 <= affames["dette_jours"] < 2.01 and affames["reserve_jours"] == -affames["dette_jours"]
+    assert affames["ration_kg"] == repus["ration_kg"]
+
+
+FIGEES = Path(__file__).resolve().parents[3] / "3d/unity/Assets/ForgeLocal3D/Pont/Tests"
+
+
+def reponses_figees():
+    """nom → réponse : les métiers de la ville au soir de son deuxième jour, quand ses ateliers ont ouvert."""
+    monde, hasard = World.charger(rng_seed=0), random.Random(0)
+    for _ in range(2):
+        jauges.avant_le_tick(monde)
+        engine.tick(monde, hasard, numero_tick=monde.ticks_ecoules)
+    return {"metiers-chambery.json": _arrondi(T.document_des_metiers(monde, CHAMBERY))}
+
+
+def test_la_reponse_figee_des_tests_d_unity_est_celle_du_service():
+    """Elle se refait par `py -c "from sim.tests.test_metiers import figer; figer()"`, depuis `jeu/`."""
+    for nom, reponse in reponses_figees().items():
+        assert any(a["ouvert"] for a in reponse["ateliers"]) and any(b["ouverte"] for b in reponse["boutiques"]) and sum(l["foyers"] for l in reponse["logis"]) == reponse["foyers"]
+        assert json.loads((FIGEES / nom).read_text(encoding="utf-8")) == reponse, nom
+
+
+def figer():
+    for nom, reponse in reponses_figees().items():
+        (FIGEES / nom).write_text(json.dumps(reponse, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
 
 
 def test_les_metiers_servis_ne_changent_pas_le_monde(monde):

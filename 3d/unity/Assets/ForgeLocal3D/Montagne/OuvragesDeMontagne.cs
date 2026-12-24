@@ -82,7 +82,7 @@ namespace Forge.Montagne
             return ou.y + etages * N + (toit ? 2.1f + 2.3f * (grosse ? RAYON_DE_GROSSE_TOUR : RAYON_DE_TOUR) : 2.2f);
         }
 
-        public const float LEVEE = 1.9f; // d'un plancher d'échafaudage au suivant, comme `chantier.py`
+        public const float LEVEE = 1.9f, DU_MUR = 0.7f; // d'un plancher d'échafaudage au suivant, comme `chantier.py` ; du mur au milieu d'un plancher
 
         // Un rang d'échafaudage devant un mur : `o` en est le pied gauche vu du dehors, `angle` celui d'une façade de ce côté. `haut` : la
         // hauteur du mur à cette distance de `o` ; `sol` : celle du terrain sous un point. Les planchers se comptent depuis le haut, et
@@ -95,18 +95,20 @@ namespace Forge.Montagne
             {
                 float3 a = o + le * (k * T * s), b = o + le * ((k + 1) * T * s); float ici = haut((k + 0.5f) * T * s); int levees = gene != null && gene((a + b) / 2 + dehors * 0.7f) ? 0 : math.max(1, (int)math.ceil((ici - math.min(sol(a + dehors), sol(b + dehors)) - 0.3f) / LEVEE));
                 if (levees < avant || faite != ici) Fermer(a);
-                for (int e = 0; e < levees; e++) p.Poser("echafaudage_" + ((k + e) & 1), new float3(a.x, ici - (levees - e) * LEVEE, a.z), angle, new float3(s, 1, 1), new float2(k * 0.7f, e * 1.3f));
+                for (int e = 0; e < levees; e++) { p.Poser("echafaudage_" + ((k + e) & 1), new float3(a.x, ici - (levees - e) * LEVEE, a.z), angle, new float3(s, 1, 1), new float2(k * 0.7f, e * 1.3f)); float3 ou = (a + b) / 2 + dehors * DU_MUR; p.m.planchers.Add((new float3(ou.x, ici - (levees - 1 - e) * LEVEE, ou.z), -dehors.xz)); }
                 avant = levees; faite = ici;
             }
             Fermer(o + le * longueur);
         }
 
-        // L'échafaudage d'un ouvrage, sur ses quatre côtés, ou en couronne s'il est rond.
-        public static void EchafauderAutour(Composeur p, float4 emprise, bool rond, float haut, Func<float3, float> sol, Func<float3, bool> gene)
+        // L'échafaudage d'un ouvrage, sur ses quatre côtés, ou en couronne s'il est rond. Devant et derrière une porte il s'interrompt : on
+        // y passe pendant qu'elle monte.
+        public static void EchafauderAutour(Composeur p, MaisonComposee m, bool rond, float haut, Func<float3, float> sol, Func<float3, bool> gene)
         {
+            float4 emprise = m.emprise;
             if (!rond)
             {
-                float w = emprise.z - emprise.x, d = emprise.w - emprise.y;
+                float w = emprise.z - emprise.x, d = emprise.w - emprise.y; var ailleurs = gene; if (m.pleins != null) gene = q => q.x > m.pleins[0].z && q.x < m.pleins[1].x || ailleurs != null && ailleurs(q);
                 for (int f = 0; f < 4; f++)
                     Echafauder(p, f == 0 ? new float3(emprise.x, 0, emprise.y) : f == 1 ? new float3(emprise.z, 0, emprise.y) : f == 2 ? new float3(emprise.z, 0, emprise.w) : new float3(emprise.x, 0, emprise.w), f == 0 ? 0 : f == 1 ? -math.PI / 2 : f == 2 ? math.PI : math.PI / 2, f % 2 == 0 ? w : d, _ => haut, sol, gene);
                 return;
@@ -192,8 +194,8 @@ namespace Forge.Montagne
             if (toit) p.Poser("pavillon_5", new float3(w / 2, y, d / 2), 0, new float3(1, 0.85f, (nz * T - 0.7f) / (nx * T - 0.7f)));
             float faite = y + (toit ? 1.5f + 1.0f * w : 2.2f);
             if (flanquee) foreach (float x in new[] { -1.6f, w + 1.6f }) faite = math.max(faite, EleverTourRonde(p, new float3(x, 0, 1.0f), 0, etages, false, true));
-            float r = flanquee ? 1.6f + RAYON_DE_TOUR : 0;
-            return p.Finir(new float4(-r, flanquee ? 1 - RAYON_DE_TOUR : 0, w + r, d), y, faite);
+            float r = flanquee ? 1.6f + RAYON_DE_TOUR : 0; float z0 = flanquee ? 1 - RAYON_DE_TOUR : 0; p.m.pleins = new[] { new float4(-r, z0, T, d), new float4(w - T, z0, w + r, d) }; // on passe entre ses deux murs
+            return p.Finir(new float4(-r, z0, w + r, d), y, faite);
         }
 
         // Le logis du seigneur : une longue salle de pierre à croisées, son toit d'ardoise entre deux pignons, ses souches, et une
@@ -243,6 +245,7 @@ namespace Forge.Montagne
         {
             var p = new Composeur(kit, graine);
             for (int k = 0; k < arches; k++) p.Poser("pont_arche", new float3(k * ARCHE, 0, 0));
+            p.m.pleins = new[] { new float4(0, -2.4f, arches * ARCHE, -2.05f), new float4(0, 2.05f, arches * ARCHE, 2.4f) }; // ses parapets
             return p.Finir(new float4(0, -2.4f, arches * ARCHE, 2.4f), 0, 1.1f);
         }
 
@@ -284,15 +287,16 @@ namespace Forge.Montagne
         // La halle : quatre files de poteaux, un grand toit de bardeaux de neuf mètres de portée, `fermes` travées de trois mètres.
         public static MaisonComposee Halle(KitCharge kit, uint graine, int fermes)
         {
-            const int portee = 6; var p = new Composeur(kit, graine, 2); float w = portee * T, d = fermes * 3, y = 3.72f;
+            const int portee = 6; var p = new Composeur(kit, graine, 2); float w = portee * T, d = fermes * 3, y = 3.72f; var poteaux = new List<float4>();
             for (int k = 0; k <= fermes; k++)
             {
+                foreach (float x in new[] { 0.25f, w / 3, w * 2 / 3, w - 0.25f }) poteaux.Add(new float4(x - 0.16f, k * 3 - 0.16f, x + 0.16f, k * 3 + 0.16f));
                 foreach (float x in new[] { 0.25f, w / 3, w * 2 / 3, w - 0.25f }) p.Poser("halle_poteau", new float3(x, 0, k * 3), 0, null, default, x > 1 && x < w - 1 ? 1 : 0);
                 p.Poser("halle_ferme", new float3(0, 0, k * 3), 0, null, default, k == 0 || k == fermes ? 0 : 1);
                 if (k < fermes) foreach (float x in new[] { 0.25f, w - 0.25f }) p.Poser("halle_sabliere", new float3(x, 0, k * 3));
             }
             for (int k = 0; k < fermes * 2; k++) p.Poser("toit_bardeaux_6_courant", new float3(0, y, k * T));
-            p.Poser("toit_bardeaux_6_avant", new float3(0, y, 0)); p.Poser("toit_bardeaux_6_avant", new float3(w, y, d), math.PI);
+            p.Poser("toit_bardeaux_6_avant", new float3(0, y, 0)); p.Poser("toit_bardeaux_6_avant", new float3(w, y, d), math.PI); p.m.pleins = poteaux.ToArray(); // ouverte de tous côtés
             return p.Finir(new float4(0, 0, w, d), y, y + CompositionDeMaison.HauteurDuToit(w, w / 2));
         }
     }

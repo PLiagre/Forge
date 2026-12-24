@@ -18,6 +18,7 @@ namespace Forge.Montagne
         public static readonly string[] ETAPES = { "fondations", "charpente", "echafaudage", "murs", "toit" };
         const int FONDATIONS = 0, CHARPENTE = 1, ECHAFAUDAGE = 2, MURS = 3, TOIT = 4;
         const float RELECTURE = 0.6f, RIEN = -1e5f;
+        public const float SOL_D_UN_PAN = 10, RECUL_DES_TAS = 7.5f; // au pied d'un mur neuf : ce que les ouvriers foulent, et où attendent ses matières, qu'on passe entre elles et l'échafaudage
         const float BOIS_PAR_TAS = 1500, PIERRE_PAR_TAS = 3000; // les kilos d'un tas de `chantier.py`
 
         // Un chantier dans le décor : ce que le monde en dit, et ce qu'on en a dressé.
@@ -26,8 +27,11 @@ namespace Forge.Montagne
             public ChantierLu lu; public bool acheve, tombe; // tombé : ce qu'il remplace est à terre
             public (string, int, int, bool, int, bool)? cle;
             public readonly float[] monte = new float[ETAPES.Length]; public bool aMonter = true; // la part montée de chaque étape, telle qu'on la voit
+            public (string etape, int tas) vu; // l'étape et les tas que connaissent ses ouvriers
             public readonly List<(Batiment b, Func<float[], Vector4> hauteurs)> montants = new List<(Batiment, Func<float[], Vector4>)>();
             public List<(float2 ou, float cap, bool pierre)> places; public readonly List<(Batiment b, bool pierre)> tas = new List<(Batiment, bool)>(); public readonly List<Batiment> outils = new List<Batiment>();
+            public readonly List<(Batiment b, float2 mur, float2 bois)> echafaudages = new List<(Batiment, float2, float2)>(); public readonly List<Batiment> murs = new List<Batiment>(); // les siens, d'où à où monte le mur que chacun sert, d'où à où il monte lui-même ; les pièces d'un ouvrage de pierre
+            public readonly List<Batiment> pleins = new List<Batiment>(); // ceux que le regard ne traverse plus une fois montés
             public readonly List<ReliefDuSite.Aire> aires = new List<ReliefDuSite.Aire>(); public readonly List<Transform> tetes = new List<Transform>(); public float tour;
             public (string, int) Cle => (lu.Ouvrage, lu.Lot);
             public bool Maison => lu.Ouvrage == ClientCite.MAISON;
@@ -68,6 +72,8 @@ namespace Forge.Montagne
             while (ouverts.Values.Any(o => o.acheve && !o.Rejoint)) yield return null;
 
             var finis = ouverts.Values.Where(o => o.acheve).ToList(); foreach (var o in finis) { ouverts.Remove(o.Cle); if (o.Maison) leves.Remove(o.lu.Lot); }
+            // Ceux qui y travaillaient s'en vont avant que l'échafaudage ne tombe sous eux.
+            if (finis.Count > 0 && Rues != null) { Rues.Debaucher(finis.Select(o => o.lu.Identifiant)); for (float partis = Time.realtimeSinceStartup + RuesDeLaCite.FONDU; Time.realtimeSinceStartup < partis;) yield return null; }
             bool neufs = false; var zones = new List<Rect>(); foreach (var o in finis) foreach (var a in o.aires) zones.Add(Autour(a));
             foreach (var m in neuve.Maisons)
             {
@@ -119,12 +125,12 @@ namespace Forge.Montagne
                 for (var m = Meubler(); m.MoveNext();) yield return null;
                 if (!dAvance) ville.RefaireLeCiel(COIN_DU_CIEL, COTE_DU_CIEL, 4096);
             }
-            foreach (var o in ouverts.Values) Approvisionner(o);
+            bool autrement = change; foreach (var o in ouverts.Values) { Approvisionner(o); autrement |= Bouge(o); } if (autrement) Version++;
             accordee = true; if (change || promis) Change?.Invoke();
         }
 
         void Oter(int rang) { if (!Maisons.TryGetValue(rang, out var b)) return; ville.Retirer(b); Maisons.Remove(rang); cles.Remove(rang); }
-        void Fermer(Ouvert o) { foreach (var (b, _) in o.montants) ville.Retirer(b); foreach (var (b, _) in o.tas) ville.Retirer(b); foreach (var b in o.outils) ville.Retirer(b); o.montants.Clear(); o.tas.Clear(); o.outils.Clear(); o.tetes.Clear(); }
+        void Fermer(Ouvert o) { foreach (var (b, _) in o.montants) ville.Retirer(b); foreach (var (b, _) in o.tas) ville.Retirer(b); foreach (var b in o.outils) ville.Retirer(b); o.montants.Clear(); o.pleins.Clear(); o.tas.Clear(); o.outils.Clear(); o.tetes.Clear(); o.echafaudages.Clear(); o.murs.Clear(); }
 
         // ---------- Ce qui monte ----------
 
@@ -135,12 +141,12 @@ namespace Forge.Montagne
             {
                 bool bouge = o.aMonter; o.aMonter = false;
                 for (int e = 0; e < o.monte.Length; e++) { float v = o.Voulu(e), ecart = math.abs(v - o.monte[e]); if (ecart == 0) continue; o.monte[e] = Mathf.MoveTowards(o.monte[e], v, duree * math.max(0.3f, ecart * 2.2f)); bouge = true; }
-                if (bouge) foreach (var (b, hauteurs) in o.montants) ville.Monter(b, hauteurs(o.monte));
+                if (bouge) foreach (var (b, hauteurs) in o.montants) { var h = hauteurs(o.monte); ville.Monter(b, h); if (o.pleins.Contains(b)) b.aJour = h.x < b.objet.transform.position.y + 1.7f; }
                 if (o.lu.Bras > 0 && !o.acheve) o.tour += duree; for (int k = 0; k < o.tetes.Count; k++) o.tetes[k].localRotation = Quaternion.Euler(0, 75 * math.sin(o.tour * 0.16f + k * 2.1f), 0);
             }
         }
 
-        Batiment Montant(Ouvert o, Batiment b, Func<float[], Vector4> hauteurs) { b.ouvrage = o.lu.Ouvrage; b.lot = o.lu.Lot; ville.MettreEnChantier(b); o.montants.Add((b, hauteurs)); o.aMonter = true; return b; }
+        Batiment Montant(Ouvert o, Batiment b, Func<float[], Vector4> hauteurs) { b.ouvrage = o.lu.Ouvrage; b.lot = o.lu.Lot; b.aJour = true; ville.MettreEnChantier(b); o.montants.Add((b, hauteurs)); o.aMonter = true; return b; }
 
         // Une maison qui monte : ses fondations, ses bois, l'échafaudage, ses murs, son toit. Elle est déjà celle qu'elle sera.
         void LeverUneMaison(Ouvert o, LotDuSite l)
@@ -151,15 +157,20 @@ namespace Forge.Montagne
             float Toit(float[] p) => p[TOIT] > 0 ? math.lerp(mur - 1.1f, faite + 1.6f, p[TOIT]) : RIEN;
             string nom = "Chantier " + l.Rang; Batiment Part(MaisonComposee q, string quoi) => ville.Elever(q, f.sol, ou, lacet, nom + " " + quoi, true);
             Montant(o, Part(parts.ossature, "ossature"), p => Egale(Bois(p)));
-            if (parts.pans.poses.Count > 0) Montant(o, Part(parts.pans, "pans"), p => new Vector4(Murs(p), Bois(p), Murs(p), 0));
-            if (parts.murs.poses.Count > 0) Montant(o, Part(parts.murs, "murs"), p => Egale(Murs(p)));
+            if (parts.pans.poses.Count > 0) o.pleins.Add(Montant(o, Part(parts.pans, "pans"), p => new Vector4(Murs(p), Bois(p), Murs(p), 0)));
+            if (parts.murs.poses.Count > 0) o.pleins.Add(Montant(o, Part(parts.murs, "murs"), p => Egale(Murs(p))));
             Montant(o, Part(parts.couverture, "couverture"), p => Egale(Toit(p)));
 
-            // L'échafaudage, devant la façade la plus avancée, et côté cour si rien ne s'y adosse.
-            var c = new Ouvrages.Composeur(ville.Kit, Graine(l.Rang, 51), 2); var tour = Quaternion.Euler(0, lacet, 0); float avance = m.emprise.y - 0.06f; float Terrain(float3 q) { Vector3 p = ou + tour * (Vector3)q; return Sol(p.x, p.z) - y; }
+            var c = Echafaudage(ville.Kit, l.Rang, f, m, ou, lacet, Sol); var bois = ville.Elever(c, f.sol, ou, lacet, nom + " échafaudage", true); o.echafaudages.Clear(); o.echafaudages.Add((bois, new float2(y + 0.35f, faite), new float2(pied, mur + 0.3f)));
+            Montant(o, bois, p => Egale(p[ECHAFAUDAGE] > 0 ? math.lerp(pied, mur + 0.3f, p[ECHAFAUDAGE]) : RIEN));
+        }
+        // L'échafaudage d'une maison, devant sa façade la plus avancée, et côté cour si rien ne s'y adosse.
+        public static MaisonComposee Echafaudage(KitCharge kit, int rang, FicheDeMaison f, MaisonComposee m, Vector3 ou, float lacet, Func<float, float, float> sol)
+        {
+            var c = new Ouvrages.Composeur(kit, Graine(rang, 51), 2); var tour = Quaternion.Euler(0, lacet, 0); float avance = m.emprise.y - 0.06f; float Terrain(float3 q) { Vector3 p = ou + tour * (Vector3)q; return sol(p.x, p.z) - ou.y; }
             Ouvrages.Echafauder(c, new float3(0, 0, avance), 0, f.largeur, _ => m.hauteurDuMur - 0.25f, Terrain);
-            if (!m.poses.Any(p => { string n = ville.Kit.Piece(p.piece).nom; return n.StartsWith("appentis", StringComparison.Ordinal) || n.StartsWith("galerie", StringComparison.Ordinal) || n == "escalier_bois" && p.ou.z > f.profondeur; })) Ouvrages.Echafauder(c, new float3(f.largeur, 0, f.profondeur + 0.06f), math.PI, f.largeur, _ => m.hauteurDuMur - 0.25f, Terrain);
-            Montant(o, ville.Elever(c.Finir(new float4(0, avance - 1.3f, f.largeur, f.profondeur + 1.3f), m.hauteurDuMur, m.hauteurDuMur + 0.2f), f.sol, ou, lacet, nom + " échafaudage", true), p => Egale(p[ECHAFAUDAGE] > 0 ? math.lerp(pied, mur + 0.3f, p[ECHAFAUDAGE]) : RIEN));
+            if (!m.poses.Any(p => { string n = kit.Piece(p.piece).nom; return n.StartsWith("appentis", StringComparison.Ordinal) || n.StartsWith("galerie", StringComparison.Ordinal) || n == "escalier_bois" && p.ou.z > f.profondeur; })) Ouvrages.Echafauder(c, new float3(f.largeur, 0, f.profondeur + 0.06f), math.PI, f.largeur, _ => m.hauteurDuMur - 0.25f, Terrain);
+            return c.Finir(new float4(0, avance - 1.3f, f.largeur, f.profondeur + 1.3f), m.hauteurDuMur, m.hauteurDuMur + 0.2f);
         }
         static Vector4 Egale(float h) => new Vector4(h, h, h, 0);
 
@@ -176,7 +187,7 @@ namespace Forge.Montagne
                 float assise = (bas + haut) / 2 + 0.7f, mur = pan ? bornes.max.y : y + m.hauteurDuMur + 2.6f, faite = math.max(mur, bornes.max.y) + 0.3f; bas -= 0.6f;
                 float Murs(float[] p) => p[MURS] > 0 ? math.lerp(assise, mur, p[MURS]) : p[FONDATIONS] > 0 ? math.lerp(bas, assise, p[FONDATIONS]) : RIEN;
                 float Toit(float[] p) => p[TOIT] > 0 ? math.lerp(assise, faite, p[TOIT]) : RIEN;
-                Montant(o, b, p => new Vector4(Murs(p), Toit(p), Toit(p), 1));
+                Montant(o, b, p => new Vector4(Murs(p), Toit(p), Toit(p), 1)); o.murs.Add(b); o.pleins.Add(b);
 
                 var c = new Ouvrages.Composeur(ville.Kit, Graine(rang, 52), 2); float Terrain(float3 q) { Vector3 p = t.position + t.rotation * (Vector3)q; return Sol(p.x, p.z) - y; }
                 bool Gene(float3 q)
@@ -186,8 +197,8 @@ namespace Forge.Montagne
                 }
                 // Contre un pan de mur, l'échafaudage est dedans, à hauteur du chemin de ronde.
                 if (pan) { var hauts = new float[(int)math.round(m.emprise.z / Ouvrages.COURTINE)]; foreach (var p in m.poses) hauts[math.clamp((int)math.round(p.ou.x / Ouvrages.COURTINE), 0, hauts.Length - 1)] = p.ou.y; Ouvrages.Echafauder(c, new float3(longueur, 0, Ouvrages.EPAISSEUR + 0.06f), math.PI, longueur, d => hauts[math.clamp((int)((longueur - d) / longueur * hauts.Length), 0, hauts.Length - 1)] + Ouvrages.CHEMIN + 0.1f, Terrain, Gene); }
-                else Ouvrages.EchafauderAutour(c, m.emprise, rond, m.hauteurDuMur + 0.1f, Terrain, Gene);
-                if (c.m.poses.Count > 0) { float pied = bas; Montant(o, ville.Elever(c.Finir(m.emprise + new float4(-1.3f, -1.3f, 1.3f, 1.3f), m.hauteurDuMur, m.hauteurDuMur + 0.2f), new float4(-1), t.position, t.eulerAngles.y, b.objet.name + " échafaudage", true), p => Egale(p[ECHAFAUDAGE] > 0 ? math.lerp(pied, mur + 0.4f, p[ECHAFAUDAGE]) : RIEN)); }
+                else Ouvrages.EchafauderAutour(c, m, rond, m.hauteurDuMur + 0.1f, Terrain, Gene);
+                if (c.m.poses.Count > 0) { float pied = bas; var bois = ville.Elever(c.Finir(m.emprise + new float4(-1.3f, -1.3f, 1.3f, 1.3f), m.hauteurDuMur, m.hauteurDuMur + 0.2f), new float4(-1), t.position, t.eulerAngles.y, b.objet.name + " échafaudage", true); o.echafaudages.Add((bois, new float2(assise, mur), new float2(pied, mur + 0.4f))); Montant(o, bois, p => Egale(p[ECHAFAUDAGE] > 0 ? math.lerp(pied, mur + 0.4f, p[ECHAFAUDAGE]) : RIEN)); }
                 yield return null;
             }
         }
@@ -202,12 +213,15 @@ namespace Forge.Montagne
         {
             void Aire(float2 coin, float2 sens, float largeur, float fond) => o.aires.Add(new ReliefDuSite.Aire { coin = coin, sens = sens, largeur = largeur, fond = fond, passage = 0.8f });
             o.aires.Clear();
-            if (o.Maison) { var l = Site.Lots[o.lu.Lot]; float2 u = P(l.Vers), v = P(l.VersLeFond); Aire(P(l.A) - u * 0.6f - v * 2.6f, u, l.Largeur + 1.2f, 2.6f + math.min(l.Fond, l.Profondeur + 6)); return; }
-            if (o.lu.Ouvrage == ClientCite.ENCEINTE) { foreach (var (a, b) in PansNeufs(Site, o.lu.Vers)) Aire(a, math.normalize(b - a), math.distance(a, b), 7); return; }
+            if (o.Maison) { o.aires.Add(AireDUneMaison(Site.Lots[o.lu.Lot])); return; }
+            if (o.lu.Ouvrage == ClientCite.ENCEINTE) { foreach (var (a, b) in PansNeufs(Site, o.lu.Vers)) Aire(a, math.normalize(b - a), math.distance(a, b), SOL_D_UN_PAN); return; }
             foreach (var g in Site.Ouvrages.Where(g => g.Etape == o.lu.Vers))
                 if (g.Points != null) for (int k = 0; k + 1 < g.Points.Length; k++) Aire(P(g.Points[k]), math.normalize(P(g.Points[k + 1]) - P(g.Points[k])), Vector2.Distance(g.Points[k], g.Points[k + 1]), 6);
                 else { math.sincos(math.radians(g.Cap), out float s, out float c); float2 x = new float2(c, -s), z = new float2(s, c); float w = math.max(9, g.Travees * KitDeMontagne.TRAVEE + 6), d = g.Sorte == "logis" ? 13.5f : g.Sorte == "chapelle" ? g.Travees * 3 + 6 : w; Aire(P(g.Milieu) - x * (w / 2) - z * (d / 2), x, w, d); }
         }
+
+        // Le tour d'une maison qui monte : sa rue, son sol et sa cour.
+        public static ReliefDuSite.Aire AireDUneMaison(LotDuSite l) { float2 u = P(l.Vers), v = P(l.VersLeFond); return new ReliefDuSite.Aire { coin = P(l.A) - u * 0.6f - v * 2.6f, sens = u, largeur = l.Largeur + 1.2f, fond = 2.6f + math.min(l.Fond, l.Profondeur + 6), passage = 0.8f }; }
 
         // Les pans de l'enceinte que cette étape ajoute.
         public static IEnumerable<(float2 a, float2 b)> PansNeufs(SiteLu site, int etape)
@@ -250,7 +264,7 @@ namespace Forge.Montagne
             }
             var lieux = new List<(float2 ou, float cap)>();
             void Le(float2 a, float2 b, float loin) { float2 d = math.normalize(b - a), dedans = new float2(-d.y, d.x); float long_ = math.distance(a, b); for (float s = 6; s < long_ - 4; s += 6) lieux.Add((a + d * s + dedans * loin, Lacet(d))); }
-            if (o.lu.Ouvrage == ClientCite.ENCEINTE) foreach (var (a, b) in PansNeufs(Site, o.lu.Vers)) Le(a, b, 6.5f);
+            if (o.lu.Ouvrage == ClientCite.ENCEINTE) foreach (var (a, b) in PansNeufs(Site, o.lu.Vers)) Le(a, b, RECUL_DES_TAS);
             else
                 foreach (var g in Site.Ouvrages.Where(g => g.Etape == o.lu.Vers))
                     if (g.Points != null) for (int k = 0; k + 1 < g.Points.Length; k++) Le(P(g.Points[k]), P(g.Points[k + 1]), 6);

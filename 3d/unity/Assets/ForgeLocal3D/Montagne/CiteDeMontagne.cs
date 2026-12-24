@@ -55,6 +55,7 @@ namespace Forge.Montagne
             long? remise = PassageALaCapitale.PrendreCelluleRemise(gameObject.scene.name); if (remise != null) cellule = remise.Value;
             else if (Array.IndexOf(Environment.GetCommandLineArgs(), PanneauLieu.ARGUMENT_CELLULE) >= 0) { cellule = PanneauLieu.LireCellule(Environment.GetCommandLineArgs(), cellule, out string erreur); if (erreur != null) { Manquer(erreur); return; } }
             if (!SaisonDeLaCite.Suspendues) { saison = gameObject.AddComponent<SaisonDeLaCite>(); saison.Suivre(port, ville.Ambiance); }
+            Rues = gameObject.AddComponent<RuesDeLaCite>(); Rues.Suivre(this, ville);
             int p = port; long c = cellule;
             lecture = Task.Run(() => { using (var sites = new ClientSite(p, DELAI)) using (var plans = new ClientPlan(p, DELAI)) using (var cites = new ClientCite(p, DELAI)) return (sites.Lire(c), plans.Lire(c), cites.Lire(c)); });
         }
@@ -83,7 +84,7 @@ namespace Forge.Montagne
         }
         void Manquer(string cause) { Absence = cause; Debug.LogError("CITÉ : " + cause, this); }
 
-        static uint Graine(int rang, uint sel = 1) => math.max(1u, math.hash(new uint2((uint)rang + 1, sel)));
+        public static uint Graine(int rang, uint sel = 1) => math.max(1u, math.hash(new uint2((uint)rang + 1, sel)));
         public float Sol(float x, float z) => ville.Sol.Hauteur(x, z);
         float Sol(float2 p) => ville.Sol.Hauteur(p.x, p.y);
         static float2 P(Vector2 v) => new float2(v.x, v.y);
@@ -192,7 +193,7 @@ namespace Forge.Montagne
             return choix;
         }
 
-        static float Lacet(float2 d) => math.degrees(math.atan2(-d.y, d.x));
+        public static float Lacet(float2 d) => math.degrees(math.atan2(-d.y, d.x));
         Batiment Maison(LotDuSite l) { var b = ville.Elever(Fiche(l, l.Niveau, voisins, Sol, ATerre, enseignes), new Vector3(l.A.x, Seuil(l, Sol), l.A.y), Lacet(P(l.Vers)), "Maison " + l.Rang, true); b.ouvrage = ClientCite.MAISON; b.lot = l.Rang; return b; }
 
         // Tout ce dont dépend l'allure d'une maison : tant que rien n'en change, elle reste comme elle est.
@@ -201,11 +202,14 @@ namespace Forge.Montagne
 
         // ---------- Les ouvrages ----------
 
+        // L'origine d'un ouvrage, quand on le pose par le milieu de son emprise, ou par `centre`.
+        public static float2 Origine(MaisonComposee m, float2 milieu, float cap, float2? centre = null) { float2 c = centre ?? (m.emprise.xy + m.emprise.zw) / 2; math.sincos(math.radians(cap), out float s, out float co); return milieu - new float2(co, -s) * c.x - new float2(s, co) * c.y; }
+
         // Pose un ouvrage par le milieu de son emprise. Son sol est le plus bas de ses coins, à un pas près : il s'enterre un peu
         // plutôt que de flotter.
         Batiment Poser(MaisonComposee m, float2 milieu, float cap, string nom, float? niveau = null, float2? centre = null)
         {
-            float2 c = centre ?? (m.emprise.xy + m.emprise.zw) / 2; var q = Quaternion.Euler(0, cap, 0); Vector3 o = new Vector3(milieu.x, 0, milieu.y) - q * new Vector3(c.x, 0, c.y);
+            float2 ici = Origine(m, milieu, cap, centre); var q = Quaternion.Euler(0, cap, 0); var o = new Vector3(ici.x, 0, ici.y);
             float4 sols = default; float4 e = m.emprise; float2[] coins = { e.xy, e.zy, e.xw, e.zw };
             for (int k = 0; k < 4; k++) { Vector3 p = o + q * new Vector3(coins[k].x, 0, coins[k].y); sols[k] = Sol(p.x, p.z); }
             float y = niveau ?? math.min(math.cmax(sols), math.csum(sols) / 4 + 0.4f);
@@ -365,13 +369,17 @@ namespace Forge.Montagne
         }
 
         // Le moulin : une maison de pierre au bord de l'eau, sa roue contre le mur du fond.
+        const float FACADE_DU_MOULIN = 9, FOND_DU_MOULIN = 7.5f;
+        public static FicheDeMaison FicheDuMoulin(OuvrageDuSite o, uint graine, Func<float, float, float> sol, out Vector3 coin)
+        {
+            var q = Quaternion.Euler(0, o.Cap, 0); coin = new Vector3(o.Milieu.x, 0, o.Milieu.y) - q * new Vector3(FACADE_DU_MOULIN / 2, 0, FOND_DU_MOULIN / 2); coin.y = sol(o.Milieu.x, o.Milieu.y) + 0.3f; float4 s = default;
+            for (int k = 0; k < 4; k++) { Vector3 p = coin + q * new Vector3((k & 1) * FACADE_DU_MOULIN, 0, (k >> 1) * FOND_DU_MOULIN); s[k] = sol(p.x, p.z) - coin.y; }
+            return new FicheDeMaison { graine = graine, niveau = 2, largeur = FACADE_DU_MOULIN, profondeur = FOND_DU_MOULIN, etages = 1, usage = UsageDeMaison.Logis, dosVisible = true, sol = s };
+        }
         void Moulin(OuvrageDuSite o, uint graine)
         {
-            var q = Quaternion.Euler(0, o.Cap, 0); const float W = 9, D = 7.5f; Vector3 coin = new Vector3(o.Milieu.x, 0, o.Milieu.y) - q * new Vector3(W / 2, 0, D / 2); float seuil = Sol(o.Milieu.x, o.Milieu.y) + 0.3f; float4 s = default;
-            for (int k = 0; k < 4; k++) { Vector3 p = coin + q * new Vector3((k & 1) * W, 0, (k >> 1) * D); s[k] = Sol(p.x, p.z) - seuil; }
-            var f = new FicheDeMaison { graine = graine, niveau = 2, largeur = W, profondeur = D, etages = 1, usage = UsageDeMaison.Logis, dosVisible = true, sol = s };
-            ville.Elever(f, new Vector3(coin.x, seuil, coin.z), o.Cap, o.Nom, true);
-            Vector3 roue = coin + q * new Vector3(W * 0.5f, 0, D + 0.75f); ville.Disposer("roue_de_moulin", new Vector3(roue.x, NiveauDeLEau(P(new Vector2(roue.x, roue.z))) + 1.55f, roue.z), o.Cap + 180, graine % 7);
+            var f = FicheDuMoulin(o, graine, Sol, out Vector3 coin); ville.Elever(f, coin, o.Cap, o.Nom, true);
+            Vector3 roue = coin + Quaternion.Euler(0, o.Cap, 0) * new Vector3(FACADE_DU_MOULIN * 0.5f, 0, FOND_DU_MOULIN + 0.75f); ville.Disposer("roue_de_moulin", new Vector3(roue.x, NiveauDeLEau(P(new Vector2(roue.x, roue.z))) + 1.55f, roue.z), o.Cap + 180, graine % 7);
         }
 
         // ---------- Les rochers ----------

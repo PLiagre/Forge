@@ -14,6 +14,7 @@ namespace Forge.Montagne
         public MaisonComposee maison;
         public readonly List<Renderer> rendus = new List<Renderer>(3);
         public bool passager; // il n'est pas là pour durer : rien ne s'abrite dessous
+        public bool aJour;    // une charpente, un échafaudage, un mur qui ne monte pas encore à hauteur d'homme : le regard passe
         public string ouvrage; public int lot = -1; // ce qu'il est pour le monde : une maison et son lot, la forteresse, l'enceinte ; nul pour le reste
         internal Renderer ombre;
         internal readonly List<Mesh> maillages = new List<Mesh>(3); // les siens, à rendre quand il disparaît
@@ -168,20 +169,19 @@ namespace Forge.Montagne
             }
         }
 
-        // Un objet du kit posé seul : un puits, une charrette, un tonneau. Deux objets de même pièce et de même teinte
-        // partagent leurs maillages.
+        // Les maillages d'une pièce du kit prise seule. Deux objets de même pièce et de même teinte les partagent.
+        public Mesh[] MaillagesDUnObjet(string piece, uint graine = 1)
+        {
+            int rang = Kit.Rang(piece); uint teinte = graine % 7; if (maillagesDesObjets.TryGetValue((rang, teinte), out var mailles)) return mailles;
+            var poses = new List<Pose> { new Pose { piece = rang, echelle = new float3(1) } }; var teintes = CompositionDeMaison.TeinterUnObjet(Kit.Matieres, teinte + 11); mailles = new Mesh[KitDeMontagne.NIVEAUX];
+            for (int k = 0; k < mailles.Length; k++) mailles[k] = Assemblage.Fondre(Kit, poses, k, teintes, new Gauchissement { faite = new float2(0, 1), sommet = 1 }, float4.zero, new float4(-1, -1, 1, 1), (byte)(teinte * 31), piece + " " + k);
+            maillagesDesObjets.Add((rang, teinte), mailles); aDetruire.AddRange(mailles); return mailles;
+        }
+
+        // Un objet du kit posé seul : un puits, une charrette, un tonneau.
         public Batiment Disposer(string piece, Vector3 ou, float lacet, uint graine = 1, float echelle = 1)
         {
-            int rang = Kit.Rang(piece); uint teinte = graine % 7;
-            if (!maillagesDesObjets.TryGetValue((rang, teinte), out var mailles))
-            {
-                var poses = new List<Pose> { new Pose { piece = rang, echelle = new float3(1) } };
-                var teintes = CompositionDeMaison.TeinterUnObjet(Kit.Matieres, teinte + 11);
-                mailles = new Mesh[KitDeMontagne.NIVEAUX];
-                for (int k = 0; k < mailles.Length; k++)
-                    mailles[k] = Assemblage.Fondre(Kit, poses, k, teintes, new Gauchissement { faite = new float2(0, 1), sommet = 1 }, float4.zero, new float4(-1, -1, 1, 1), (byte)(teinte * 31), piece + " " + k);
-                maillagesDesObjets.Add((rang, teinte), mailles); aDetruire.AddRange(mailles);
-            }
+            var mailles = MaillagesDUnObjet(piece, graine);
             var b = new Batiment();
             b.objet = Dresser(piece, racineDesObjets, ou, lacet, b, k => mailles[k], new[] { 0.09f, 0.022f, 0.005f }, false);
             b.objet.transform.localScale = Vector3.one * echelle;

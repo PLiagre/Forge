@@ -204,12 +204,12 @@ def poser(monde, maison, cell_id, nature, types=None, parcelle=None) -> Batiment
     return batiment
 
 
-def embaucher(monde, cell_id, maison, voulus):
+def embaucher(monde, cell_id, maison, voulus, garde_kg=0.0):
     """Au plus `voulus` paysans de la cellule deviennent ouvriers pour la journée, payés au grenier de `maison`.
 
-    Leur grain quitte le grenier et entre au panier du bourg, où ils le mangent. Rend leur nombre, et pourquoi
-    personne n'est venu quand il est nul. Le maître a été vérifié au dépôt ; le tick ne relit jamais les
-    maîtres (MODELE.md, « Les personnes »).
+    Leur grain quitte le grenier et entre au panier du bourg, où ils le mangent. `garde_kg` : le grain auquel leur
+    paie ne touche pas. Rend leur nombre, et pourquoi personne n'est venu quand il est nul. Le maître a été vérifié
+    au dépôt ; le tick ne relit jamais les maîtres (MODELE.md, « Les personnes »).
     """
     nourriture = _constantes.MARCHANDISE_NOURRITURE
     paysans_nom, ouvriers_nom = _constantes.METIER_PAYSANS, _constantes.METIER_OUVRIERS
@@ -222,10 +222,12 @@ def embaucher(monde, cell_id, maison, voulus):
     if panier is None:
         return 0, "payeur_absent"
     salaire = salaire_journee_kg(monde, cell_id)
-    payables = math.floor(panier.get(nourriture, 0.0) / salaire)
+    payables = math.floor(max(0.0, panier.get(nourriture, 0.0) - garde_kg) / salaire)
     personnes = min(voulus, payables, metiers.get(paysans_nom, 0))
     if personnes <= 0:
-        return 0, "sans_grain" if payables <= 0 else "sans_bras"
+        if payables > 0:
+            return 0, "sans_bras"
+        return 0, "sans_grain" if panier.get(nourriture, 0.0) < salaire else "reserve"
     metiers = dict(metiers)
     metiers[paysans_nom] -= personnes
     if not metiers[paysans_nom]:

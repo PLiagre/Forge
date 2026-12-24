@@ -34,8 +34,10 @@ from sim import modificateurs as _modificateurs
 from sim import evenements as _evenements
 from sim import batiments as _batiments
 from sim import cite as _cite
+from sim import livre as _livre
 from sim import metiers as _metiers
 from sim import guerre as _guerre
+from sim import paix as _paix
 import sim.lieux as _lieux
 from sim.lieux import lieux_de_cellule
 import sim.foyers as foyers
@@ -564,8 +566,13 @@ def _repartir_la_perte(ecart, prises):
     return {cle: part for cle, part in zip(cles, parts) if part > 0}
 
 
-def _facteurs_de_recolte(monde, cell):
-    """Le facteur de récolte de chaque lieu (registre des modificateurs), ou None s'ils valent tous 1."""
+def _facteurs_de_recolte(monde, cell, touchees=None):
+    """Le facteur de récolte de chaque lieu (registre des modificateurs), ou None s'ils valent tous 1.
+
+    `touchees` : les cellules qu'un tel modificateur touche, si l'appelant les a déjà lues.
+    """
+    if touchees is not None and cell.cell_id not in touchees:
+        return None
     par_lieu = getattr(monde, "facteurs_du_tick", None) if monde is not None else None
     par_lieu = par_lieu.get("recolte") if par_lieu else None
     if not par_lieu or not cell.lieux:
@@ -660,6 +667,7 @@ def _apply_production(
     jour: int | None = None,
     recoltes=None,
     monde=None,
+    touchees=None,
 ) -> None:
     """
     Maillon 1 — Production.
@@ -676,7 +684,7 @@ def _apply_production(
         food_produced = production_du_tick_kg(cell, yield_factor, carte, facteurs_carte=facteurs_carte) * saison
     else:
         food_produced = production_kg(cell, yield_factor)
-    _verser_recolte(cell, food_produced, carte, saison, recoltes, _facteurs_de_recolte(monde, cell),
+    _verser_recolte(cell, food_produced, carte, saison, recoltes, _facteurs_de_recolte(monde, cell, touchees),
                     facteurs_carte)
     _noter_recolte_perdue(monde, cell, food_produced, carte, saison)
 
@@ -856,6 +864,7 @@ def _capacites_aretes(world, index=None) -> dict[tuple[int, int], float]:
     carte = getattr(world, "carte", None)
     plans = getattr(world, "plans", {})
     avec_rues = {cid for cid, plan in plans.items() if plan.rues}
+    marches = _modificateurs.cellules_touchees((getattr(world, "facteurs_du_tick", None) or {}).get("commerce"))
     for a_id, b_id, cle in _topologie(world)["terrestres"]:
         if index is None:
             capacite[cle] = _capacite_transport_arete_kg(world, a_id, b_id)
@@ -877,7 +886,7 @@ def _capacites_aretes(world, index=None) -> dict[tuple[int, int], float]:
             except ReliefInvalideError as e:
                 raise ReliefInvalideError(f"arête ({a_id},{b_id}) : {e}") from e
             base *= min(facteurs[a_id], facteurs[b_id])
-        capacite[cle] = _capacite_modifiee(world, a_id, b_id, base)
+        capacite[cle] = _capacite_modifiee(world, a_id, b_id, base) if a_id in marches or b_id in marches else base
     return capacite
 
 
@@ -1931,20 +1940,22 @@ def _apply_mortality(cell: Cell, facteurs=None, ordinaires=None) -> None:
     if cell.lieux:
         retires = 0
         for lieu in cell.lieux:
-            if lieu.population > 0:
-                faim = 0.0
-                if lieu.dette_alimentaire_kg > 0:
-                    faim = lieu.dette_alimentaire_kg / lieu.population * _constantes.HUNGER_DEATH_SCALE
+            population = lieu.population
+            if population > 0:
+                taux = ordinaire if ordinaires is None else ordinaire * ordinaires.get((cell.cell_id, lieu.rang), 1.0)
+                dette = lieu.dette_alimentaire_kg
+                if dette > 0:
+                    faim = dette / population * _constantes.HUNGER_DEATH_SCALE
                     if facteurs is not None:
                         faim *= facteurs.get((cell.cell_id, lieu.rang), 1.0)
-                    faim = min(faim, _constantes.MAX_DEATH_RATE_PER_TICK)
-                du_lieu = ordinaire if ordinaires is None else ordinaire * ordinaires.get((cell.cell_id, lieu.rang), 1.0)
-                brut = lieu.population * (du_lieu + faim) + lieu.mortality_remainder
+                    taux += min(faim, _constantes.MAX_DEATH_RATE_PER_TICK)
+                brut = population * taux + lieu.mortality_remainder
                 morts = int(brut)
                 lieu.mortality_remainder = brut - morts
-                retrait = min(lieu.population, morts)
-                lieu.population -= retrait
-                retires += retrait
+                if morts:
+                    retrait = min(population, morts)
+                    lieu.population = population - retrait
+                    retires += retrait
         # Transmettre aussi le zéro calculé, même si les fractions locales
         # n'ont pas encore produit de décès entier.
         _retirer_par_les_foyers(cell, retires)
@@ -1973,14 +1984,15 @@ def _apply_natalite(cell: Cell, penurie_kg: float, facteurs=None) -> None:
         naissances = 0
         taux = _constantes.naissances_par_habitant_par_tick()
         for lieu in cell.lieux:
-            if (lieu.population > 0 and lieu.duree_faim_ticks == 0
-                    and lieu.dette_alimentaire_kg == 0):
+            population = lieu.population
+            if population > 0 and lieu.duree_faim_ticks == 0 and lieu.dette_alimentaire_kg == 0:
                 taux_du_lieu = taux if facteurs is None else taux * facteurs.get((cell.cell_id, lieu.rang), 1.0)
-                brut = lieu.population * taux_du_lieu + lieu.natalite_remainder
+                brut = population * taux_du_lieu + lieu.natalite_remainder
                 enfants = int(brut)
                 lieu.natalite_remainder = brut - enfants
-                lieu.population += enfants
-                naissances += enfants
+                if enfants:
+                    lieu.population = population + enfants
+                    naissances += enfants
         if naissances:
             _ajouter_par_les_foyers(cell, naissances)
         return
@@ -2084,6 +2096,9 @@ def _apply_migration(world, penuries: dict[int, float]) -> None:
     cotieres = {cid for cid, _, _ in _aretes_maritimes_gardees(world)}
     voisines = _voisines_terrestres(world)
 
+    # Le bourg d'une place assiégée ne part ni ne reçoit : les autres lieux de sa cellule restent ouverts.
+    fermees = _guerre.places_assiegees(world)
+
     snapshot_pop = {cid: cell.population for cid, cell in world.cells.items()}
     snapshot_stock = {
         cid: lire_stock_marchandise(cell, _constantes.MARCHANDISE_NOURRITURE)
@@ -2093,11 +2108,16 @@ def _apply_migration(world, penuries: dict[int, float]) -> None:
         cid: _surplus_nourriture_tick(snapshot_pop[cid], snapshot_stock[cid])
         for cid in world.cells
     }
+    for cid in fermees:
+        # Seul ce qui est hors du bourg assiégé attire.
+        surplus_par_cellule[cid] = sum(max(0.0, lire_stock_marchandise(lieu, _constantes.MARCHANDISE_NOURRITURE))
+                                       for lieu in world.cells[cid].lieux if lieu.rang)
 
     transfers: list[tuple[int, int, int]] = []
 
     for cid, cell in world.cells.items():
-        population_source = (sum([lieu.population for lieu in cell.lieux
+        lieux = cell.lieux if cid not in fermees else [lieu for lieu in cell.lieux if lieu.rang]
+        population_source = (sum([lieu.population for lieu in lieux
                                   if lieu.population > 0 and lieu.duree_faim_ticks > 0])
                              if cell.lieux else snapshot_pop[cid] if penuries.get(cid, 0.0) > 0 else 0)
         if population_source <= 0:
@@ -2141,13 +2161,22 @@ def _apply_migration(world, penuries: dict[int, float]) -> None:
     for cid, cell in world.cells.items():
         delta = entrees.get(cid, 0) - sorties.get(cid, 0)
         if cell.lieux:
-            if delta > 0:
+            if delta > 0 and cid in fermees:
+                ouverts = [lieu for lieu in sorted(cell.lieux, key=_lieux.par_rang) if lieu.rang]
+                parts = _lieux.partager(delta, [
+                    max(0.0, lire_stock_marchandise(lieu, _constantes.MARCHANDISE_NOURRITURE)) for lieu in ouverts])
+                for lieu, part in zip(ouverts, parts):
+                    if part:
+                        lieu.population += part
+                        arrives[(cid, lieu.rang)] = part
+            elif delta > 0:
                 next(lieu for lieu in cell.lieux if lieu.rang == 0).population += delta
                 arrives[(cid, 0)] = delta
             elif delta < 0:
                 affames = {lieu.rang: lieu.population
                            for lieu in sorted(cell.lieux, key=_lieux.par_rang)
-                           if lieu.population > 0 and lieu.duree_faim_ticks > 0}
+                           if lieu.population > 0 and lieu.duree_faim_ticks > 0
+                           and (lieu.rang or cid not in fermees)}
                 retraits = dict(zip(affames, _lieux.partager(-delta, affames.values())))
                 for lieu in cell.lieux:
                     retrait = retraits.get(lieu.rang, 0)
@@ -2232,6 +2261,29 @@ def _avancer_compteur_ticks(world) -> None:
         world.ticks_ecoules += 1
 
 
+def _jour_assiege(world, cell, carte, mortalite, mort_ordinaire, natalite, regles) -> float:
+    """Le repas, la faim, la mort et la naissance d'une cellule au bourg assiégé : les chemins des champs
+    fermés dans les deux sens, la dette du bourg bornée, ses morts et ses naissances comptées au siège."""
+    bourg = next((lieu for lieu in cell.lieux if lieu.rang == 0), None)
+    dette_avant = 0.0 if bourg is None else bourg.dette_alimentaire_kg
+    facteurs = {rang: 0.0 for rang in range(1, len(cell.lieux))}
+    if facteurs:
+        penurie_kg = _apply_consumption(cell, carte, facteurs)
+    else:
+        penurie_kg = _apply_consumption(cell, carte)
+    # Sans carte, les lieux ne portent pas de dette : rien à borner.
+    if carte is not None and bourg is not None:
+        _guerre.borner_la_dette(cell, dette_avant, regles)
+    _update_hunger(cell, penurie_kg)
+    avant = 0 if bourg is None else bourg.population
+    _apply_mortality(cell, mortalite, mort_ordinaire)
+    survivants = 0 if bourg is None else bourg.population
+    _apply_natalite(cell, penurie_kg, natalite)
+    if bourg is not None:
+        _guerre.compter_les_vies(world, cell.cell_id, avant - survivants, bourg.population - survivants)
+    return penurie_kg
+
+
 def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
     """
     Avance le monde d'un pas de temps.
@@ -2246,6 +2298,7 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
            Cité        (cite.avancer) — les chantiers des villes dessinées, lot par lot
            Métiers     (metiers.avancer) — leurs ateliers, leur halle et leurs marchands
            Guerre      (guerre.avancer) — chute des places, marche, ration et morts des armées
+           Paix        (paix.avancer) — propositions caduques, guerres finies par conquête ou épuisement
            Reprise     (repartir_sur_les_lieux) — seules écritures extérieures
         5. Fabrication (_apply_fabrication)  — pour chaque cellule
         6. Extraction  (_apply_extraction)   — pour chaque cellule (si carte)
@@ -2259,6 +2312,7 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
         11. Faim        (_update_hunger)      — pour chaque cellule
         12. Mortalité   (_apply_mortality)    — pour chaque cellule
         13. Natalité   (_apply_natalite)     — pour chaque cellule
+            Fuite       (guerre.fuir_la_faim) — des habitants quittent les bourgs assiégés qui ont faim
             Famine      (evenements.poser_les_famines) — pose ou prolonge, sur les lieux qui ont faim
         14. Migration  (_apply_migration)    — sur le monde entier (snapshot)
         15. Départs    (departs.appliquer_departs) — mieux-vivre sur une nouvelle photo
@@ -2272,8 +2326,12 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
     """
     _valider_numero_tick(world, numero_tick)
     _modificateurs.expirer(world)
+    # Le grain des villes dessinées se pèse entre les temps du tick, pour leur livre : des mesures, sans effet.
+    pesee = _livre.Pesee(world)
     _appliquer_intentions(world)
+    pesee.noter(_livre.GESTES)
     _appliquer_pertes_greniers(world)
+    pesee.noter(_livre.PERTES)
     _avancer_chantiers(world)
     _affecter_artisans(world)
     # Les bâtiments de province, après les chantiers du plan : un bâtiment achevé
@@ -2281,10 +2339,15 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
     _batiments.avancer(world)
     # La cité, de même : ses chantiers, puis les modificateurs de ce qui s'achève.
     _cite.avancer(world)
+    pesee.noter(_livre.SALAIRES)
     # Les métiers, avec les bras que les chantiers laissent ; leurs effets valent dès la récolte du jour.
     _metiers.avancer(world)
+    pesee.noter(_livre.METIERS)
     # La guerre, avant la production : la place affamée tombe, les armées marchent et mangent.
     _guerre.avancer(world)
+    # La paix après la guerre : la place tombée du jour peut finir une guerre.
+    _paix.avancer(world)
+    pesee.noter(_livre.GUERRE)
     facteurs_du_tick = _modificateurs.facteurs_du_monde(world)
     # Un monde d'épreuve sans registre ne reçoit pas d'attribut qu'il n'a pas.
     if facteurs_du_tick or getattr(world, "facteurs_du_tick", None):
@@ -2292,6 +2355,10 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
     mortalite = facteurs_du_tick.get("mortalite")
     mort_ordinaire = facteurs_du_tick.get("mort_ordinaire")
     natalite = facteurs_du_tick.get("natalite")
+    # Un modificateur ne coûte qu'aux cellules qu'il touche : les autres suivent le chemin sans facteur.
+    moissons = _modificateurs.cellules_touchees(facteurs_du_tick.get("recolte"))
+    deuils = _modificateurs.cellules_touchees(mortalite) | _modificateurs.cellules_touchees(mort_ordinaire)
+    berceaux = _modificateurs.cellules_touchees(natalite)
     for cell in world.cells.values():
         _lieux.repartir_sur_les_lieux(cell)
     total_transported = [0.0]
@@ -2312,11 +2379,13 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
     else:
         jour = _constantes.jour_de_tick(numero_tick)
         for cell in world.cells.values():
-            _apply_production(cell, rng, carte, jour=jour, recoltes=recoltes, monde=world)
+            _apply_production(cell, rng, carte, jour=jour, recoltes=recoltes, monde=world, touchees=moissons)
 
     # Devant une place, la récolte du jour de son bourg va à l'assiégeant, avant le prélèvement.
     _guerre.prendre_la_recolte(world, recoltes)
+    pesee.noter(_livre.RECOLTE)
     prelevement.prelever(world, recoltes)
+    pesee.noter(_livre.LEVEES)
     assiegees = _guerre.places_assiegees(world)
     facteurs_routes = routes.facteurs_des_routes(world)
     if facteurs_routes:
@@ -2325,6 +2394,7 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
         _apply_commerce(world, total_transported, chemins=chemins, facteurs=facteurs_routes)
     else:
         _apply_commerce(world, total_transported)
+    pesee.noter(_livre.COMMERCE)
 
     penuries: dict[int, float] = {}
     affames = set()
@@ -2342,22 +2412,26 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
         chemins_affames = _chemins_des_villes_affamees(world)
         facteurs_consommation = _facteurs_de_la_consommation(facteurs_routes, chemins_affames)
         if facteurs_consommation or assiegees:
+            regles_du_siege = _guerre.charger_regles() if assiegees else None
             for cell in world.cells.values():
-                facteurs = facteurs_consommation.get(cell.cell_id)
                 if cell.cell_id in assiegees:
-                    # Les chemins des champs vers le bourg assiégé sont fermés, dans les deux sens.
-                    facteurs = {rang: 0.0 for rang in range(1, len(cell.lieux))}
+                    penurie_kg = _jour_assiege(world, cell, carte, mortalite, mort_ordinaire, natalite,
+                                               regles_du_siege)
+                    penuries[cell.cell_id] = penurie_kg
+                    recueillir_affames(cell, penurie_kg)
+                    continue
+                facteurs = facteurs_consommation.get(cell.cell_id)
                 if facteurs:
                     penurie_kg = _apply_consumption(cell, carte, facteurs)
                 else:
                     penurie_kg = _apply_consumption(cell, carte)
                 penuries[cell.cell_id] = penurie_kg
                 _update_hunger(cell, penurie_kg)
-                if mortalite or mort_ordinaire:
+                if cell.cell_id in deuils:
                     _apply_mortality(cell, mortalite, mort_ordinaire)
                 else:
                     _apply_mortality(cell)
-                if natalite:
+                if cell.cell_id in berceaux:
                     _apply_natalite(cell, penurie_kg, natalite)
                 else:
                     _apply_natalite(cell, penurie_kg)
@@ -2367,15 +2441,21 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
                 penurie_kg = _apply_consumption(cell, carte)
                 penuries[cell.cell_id] = penurie_kg
                 _update_hunger(cell, penurie_kg)
-                if mortalite or mort_ordinaire:
+                if cell.cell_id in deuils:
                     _apply_mortality(cell, mortalite, mort_ordinaire)
                 else:
                     _apply_mortality(cell)
-                if natalite:
+                if cell.cell_id in berceaux:
                     _apply_natalite(cell, penurie_kg, natalite)
                 else:
                     _apply_natalite(cell, penurie_kg)
                 recueillir_affames(cell, penurie_kg)
+
+    pesee.noter(_livre.REPAS)
+
+    # La fuite des bourgs assiégés qui ont faim, une fois tous les repas pris.
+    if assiegees:
+        _guerre.fuir_la_faim(world, regles_du_siege)
 
     # La famine se pose après la faim du tick, avant que le flux la note.
     _evenements.poser_les_famines(world, affames)
@@ -2383,5 +2463,6 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
     _apply_migration(world, penuries)
 
     departs.appliquer_departs(world)
+    pesee.noter(_livre.DEPARTS)
     _avancer_compteur_ticks(world)
     return total_transported[0]

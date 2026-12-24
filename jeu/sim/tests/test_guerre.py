@@ -8,6 +8,8 @@
   armes, levées déjà déposées comprises ; le modificateur « levee » la change.
 - La conservation : la levée retire les hommes des lieux et des paysans et les
   vivres du grenier, le renvoi les rend ; personne ni aucun kilo ne se crée.
+- Le siège : le bourg se rationne, des habitants fuient, et le compte du siège
+  rend chaque jour sa population ; la place est fermée aux personnes.
 """
 import copy
 import json
@@ -21,7 +23,7 @@ from dataclasses import replace
 import pytest
 
 import sim.constants as c
-from sim import batiments as B, engine, guerre as G, modificateurs as M, raisons as R
+from sim import batiments as B, engine, guerre as G, modificateurs as M, paix as P, raisons as R
 from sim.intentions import IntentionRefusee, grain_libre, recevoir_intention
 from sim.model import lire_habitants_par_metier
 from sim.tests.disette import perdre_la_recolte
@@ -37,6 +39,7 @@ VENISE = "institution-13"
 MILAN = "grande-10"
 PORTUGAL = "grande-4"
 POMERANIE = "grande-51"
+LORRAINE = "grande-45"
 
 
 @pytest.fixture(scope="module")
@@ -120,7 +123,8 @@ def test_les_regles_viennent_des_donnees(regles):
                               brut["siege"]["jours_de_faim_avant_la_chute"], brut["ia"]["jours_de_marche_max"],
                               brut["ia"]["jours_de_siege_voulus"], brut["ia"]["hommes_minimum"],
                               brut["levee"]["part_du_pays"], brut["levee"]["hommes_maximum"],
-                              brut["ia"]["annees_de_paix"])
+                              brut["ia"]["annees_de_paix"], brut["siege"]["dette_maximale_rations"],
+                              brut["siege"]["fuite_a_l_arrivee"], brut["siege"]["fuite_par_jour_de_faim"])
     caserne = B.charger_types()[regles.batiment_de_levee]
     assert caserne.modificateurs == () and caserne.pieces == 0 and caserne.un_par_cellule
     assert M.charger_donnees().grandeurs[G.GRANDEUR_LEVEE].lue
@@ -135,6 +139,11 @@ def test_les_regles_viennent_des_donnees(regles):
     (("vivres", "part_prise_par_jour"), 2, "part_prise_par_jour"),
     (("siege", "jours_de_faim_avant_la_chute"), 0, "entier au moins égal à 1"),
     (("siege", "jours_de_faim_avant_la_chute"), 2.5, "entier au moins égal à 1"),
+    (("siege", "dette_maximale_rations"), 0, "dette_maximale_rations"),
+    (("siege", "dette_maximale_rations"), True, "nombre fini"),
+    (("siege", "fuite_a_l_arrivee"), 1.5, "fuite_a_l_arrivee"),
+    (("siege", "fuite_a_l_arrivee"), -0.1, "fuite_a_l_arrivee"),
+    (("siege", "fuite_par_jour_de_faim"), 2, "fuite_par_jour_de_faim"),
     (("ia", "jours_de_marche_max"), 0, "entier au moins égal à 1"),
     (("ia", "hommes_minimum"), True, "entier au moins égal à 1"),
     (("ia", "annees_de_paix"), 0, "entier au moins égal à 1"),
@@ -497,7 +506,7 @@ def _campagne(depart, assieger=True, ravitailler=False, renvoyer=True, jours=JOU
                 + ordinaires["morts"] - ordinaires["naissances"])
 
     releve = {"identites": [], "recus": [], "secourus": [], "assiegee": [], "prise": None, "renvoi": None, "voisine": voisine,
-              "cible": cible, "rangs_de_la_cible": [l.rang for l in monde.cells[voisine].lieux if l.maitre == cible]}
+              "comptes": [], "arrives": [], "cible": cible, "rangs_de_la_cible": [l.rang for l in monde.cells[voisine].lieux if l.maitre == cible]}
     avant = total(monde)
     rng = random.Random(0)
     with pytest.MonkeyPatch.context() as patch:
@@ -536,6 +545,12 @@ def _campagne(depart, assieger=True, ravitailler=False, renvoyer=True, jours=JOU
             releve["recus"].append(_recu_du_jour(monde, voisine, numero))
             releve["secourus"].append(livres.get(numero, 0.0))
             releve["assiegee"].append(voisine in G.places_assiegees(monde))
+            # Le compte du siège du jour, le bourg et les arrivées de ce jour-là.
+            if voisine in monde.sieges:
+                bourg, jour = monde.cells[voisine].lieux[0], monde.flux.jours.get(numero)
+                releve["comptes"].append((numero, monde.sieges[voisine], bourg.population, bourg.duree_faim_ticks,
+                                          bourg.dette_alimentaire_kg))
+                releve["arrives"].append({} if jour is None else dict(jour.arrives))
             if monde.prises and releve["prise"] is None:
                 releve["prise"] = numero
             if releve["renvoi"] is not None and numero > releve["renvoi"]:
@@ -609,6 +624,178 @@ def test_la_place_ravitaillee_ne_tombe_pas(campagne, depart):
 
 def _regles_du_depot():
     return G.charger_regles()
+
+
+# --- Le siège : la dette bornée, la fuite, le compte ------------------------------------
+
+def _compte_tient(siege, population):
+    """L'identité d'un siège : ses habitants d'avant, les naissances, moins les morts, les levés et les fuyards."""
+    return siege.habitants + siege.naissances - siege.morts - siege.leves - siege.fuyards == population
+
+
+def _voisines_terrestres_de(monde, cid):
+    return {e["b"] if e["a"] == cid else e["a"] for e in monde.adjacency
+            if e["kind"] == "land-land" and cid in (e["a"], e["b"])}
+
+
+def test_le_bourg_assiege_se_rationne_laisse_fuir_et_reste_peuple(campagne, regles):
+    monde, voisine, comptes = campagne["monde"], campagne["voisine"], campagne["comptes"]
+    assert comptes, "aucun jour de compte : échantillon vide"
+    assert all(_compte_tient(siege, population) for _n, siege, population, _f, _d in comptes)
+    # Chaque jour de faim, la part des données fuit, la fraction au compte ; la dette du bourg ne passe ni son
+    # plafond ni celle de la veille.
+    ration = c.FOOD_CONSUMPTION_KG_PER_PERSON_PER_TICK
+    jours_de_fuite = 0
+    for (_n, veille, avant, _f, dette_avant), (_m, siege, population, faim, dette) in zip(comptes, comptes[1:]):
+        assert dette <= max(regles.dette_maximale_rations * ration * avant, dette_avant) * (1 + 1e-9)
+        partis = siege.fuyards - veille.fuyards
+        assert faim > 0 and partis == int((population + partis) * regles.fuite_par_jour_de_faim + veille.reste_fuite)
+        jours_de_fuite += 1
+    assert jours_de_fuite > 0
+    # À la chute, le compte est dans la prise et le bourg reste peuplé.
+    siege = monde.prises[0]["siege"]
+    assert (siege["cell_id"], siege["assiegeant"], siege["defenseur"]) == (voisine, MILAN, campagne["cible"])
+    assert siege["habitants"] + siege["naissances"] - siege["morts"] - siege["leves"] - siege["fuyards"] == (
+        siege["restent"])
+    assert siege["restent"] > siege["habitants"] / 2
+    assert 0 < siege["morts"] < siege["habitants"] / 5
+    assert siege["fuyards"] == sum(n for _c, _r, n in siege["refuges"]) > int(
+        siege["habitants"] * regles.fuite_a_l_arrivee) > 0
+    # Chaque refuge est un lieu ouvert, et ses arrivées pendant le siège couvrent ses fuyards.
+    recus = {}
+    for jour in campagne["arrives"]:
+        for cle, personnes in jour.items():
+            recus[cle] = recus.get(cle, 0) + personnes
+    assert (voisine, 0) not in recus, "des habitants sont arrivés au bourg assiégé"
+    voisines = _voisines_terrestres_de(monde, voisine)
+    for cid, rang, personnes in siege["refuges"]:
+        assert (cid == voisine and rang > 0) or (cid in voisines and rang == 0)
+        assert 0 < personnes <= recus.get((cid, rang), 0)
+    assert {cid == voisine for cid, _r, _n in siege["refuges"]} == {True, False}
+    # Tombée, la place n'a plus de compte.
+    assert monde.sieges == {} and "sieges" not in monde.to_dict()
+
+
+def test_sans_dette_bornee_le_bourg_assiege_se_vide(depart, regles, monkeypatch):
+    monkeypatch.setattr(G, "charger_regles", lambda chemin=None: replace(regles, dette_maximale_rations=1e9))
+    siege = _campagne(depart)["monde"].prises[0]["siege"]
+    assert siege["restent"] < siege["habitants"] / 2
+
+
+@pytest.fixture(scope="module")
+def assiegee(depart):
+    """La campagne arrêtée devant la place, quelques jours après la pose du siège."""
+    releve = _campagne(depart, jours=13)
+    assert releve["prise"] is None and releve["comptes"]
+    return releve
+
+
+@pytest.mark.parametrize("geste", ["marcher", "renvoyer_armee"])
+def test_le_siege_leve_sans_chute_efface_le_compte(assiegee, geste):
+    from sim.snapshot_export import build_snapshot_document
+    monde, voisine = copy.deepcopy(assiegee["monde"]), assiegee["voisine"]
+    siege = monde.sieges[voisine]
+    (servi,) = G.document_de_la_guerre(monde)["sieges"]
+    assert set(servi) == {"cell_id", "assiegeant", "defenseur", "debut", "habitants", "morts", "naissances", "leves",
+                          "fuyards", "refuges", "reste_fuite", "restent"}
+    assert servi["restent"] == monde.cells[voisine].lieux[0].population
+    assert monde.to_dict()["sieges"] == [siege.en_document()] == [{k: v for k, v in servi.items() if k != "restent"}]
+    assert build_snapshot_document(monde, 0, monde.ticks_ecoules)["sieges"] == [servi]
+    # Le témoin : sans geste, le compte court toujours le lendemain.
+    temoin = copy.deepcopy(monde)
+    engine.tick(temoin, random.Random(0), temoin.ticks_ecoules)
+    assert temoin.sieges[voisine].debut == siege.debut
+    ordre = {"type": geste, "maison": MILAN, "armee": 0}
+    if geste == "marcher":
+        ordre |= {"cell": _capitale(monde, MILAN), "rang": 0}
+    recevoir_intention(monde, ordre)
+    engine.tick(monde, random.Random(0), monde.ticks_ecoules)
+    assert monde.sieges == {} and monde.prises == [] and "sieges" not in monde.to_dict()
+    assert G.document_de_la_guerre(monde)["sieges"] == []
+    assert "sieges" not in build_snapshot_document(monde, 0, monde.ticks_ecoules)
+
+
+def _capitale_de_bar_assiegee(depart):
+    """Une armée lorraine posée au bourg de la capitale de Bar, qui l'assiège ; Bar lève le même jour."""
+    monde = _avec_caserne(depart)
+    cid = _capitale(monde)
+    monde.guerres = [*monde.guerres, G.Guerre(len(monde.guerres), LORRAINE, BAR, 0)]
+    monde.armees = [G.Armee(0, LORRAINE, cid, 0, ((_capitale(monde, LORRAINE), 0, 100),), 10000.0, 0)]
+    monde.armees_levees = 1
+    habitants = monde.cells[cid].lieux[0].population
+    recevoir_intention(monde, {"type": "assieger", "maison": LORRAINE, "armee": 0})
+    recevoir_intention(monde, _levee(cid))
+    _appliquer(monde)
+    return monde, cid, habitants
+
+
+def test_une_levee_dans_la_capitale_assiegee_entre_au_compte(depart, regles, monkeypatch):
+    monde, cid, habitants = _capitale_de_bar_assiegee(depart)
+    siege = monde.sieges[cid]
+    assert (siege.habitants, siege.leves, siege.debut) == (habitants, 10, monde.ticks_ecoules)
+    assert siege.fuyards == int(habitants * regles.fuite_a_l_arrivee) > 0
+    assert _compte_tient(siege, monde.cells[cid].lieux[0].population)
+    engine.tick(monde, random.Random(0), monde.ticks_ecoules)
+    siege = monde.sieges[cid]
+    assert siege.morts > 0 and siege.naissances > 0
+    assert _compte_tient(siege, monde.cells[cid].lieux[0].population)
+    # Renvoyés pendant le siège, les hommes rentrent au bourg et sortent des levés.
+    recevoir_intention(monde, {"type": "renvoyer_armee", "maison": BAR, "armee": 1})
+    _appliquer(monde)
+    siege = monde.sieges[cid]
+    assert siege.leves == 0 and _compte_tient(siege, monde.cells[cid].lieux[0].population)
+    # Contre-épreuve : une levée qui n'entre pas au compte fausse l'identité.
+    monkeypatch.setattr(G, "_compter_les_leves", lambda *a: None)
+    faux, cid, _habitants = _capitale_de_bar_assiegee(depart)
+    assert not _compte_tient(faux.sieges[cid], faux.cells[cid].lieux[0].population)
+
+
+def _poser_un_siege(monde, cid):
+    monde.armees = [G.Armee(0, LORRAINE, cid, 0, (), 0.0, 0, siege=cid)]
+
+
+def test_la_migration_de_famine_ne_part_pas_du_bourg_assiege_et_n_y_arrive_pas():
+    from sim.tests.test_commerce import _cellule_bourg
+
+    def migrer(assiegee=None):
+        source = _cellule_bourg(1, [1000, 1000, 500], [0., 20., 0.], (0, 1))
+        cible = _cellule_bourg(2, [10, 20], [100., 50.])
+        monde = World({1: source, 2: cible}, [{"a": 1, "b": 2}])
+        if assiegee is not None:
+            _poser_un_siege(monde, assiegee)
+        engine._apply_migration(monde, {1: 1.})
+        return [l.population for l in source.lieux], [l.population for l in cible.lieux]
+
+    # Sans siège : le bourg et le champ affamés partent, tous vers le bourg voisin.
+    assert migrer() == ([990, 990, 500], [30, 20])
+    # La place assiégée garde son bourg ; son champ part.
+    assert migrer(assiegee=1) == ([1000, 990, 500], [20, 20])
+    # La voisine assiégée reçoit hors de son bourg.
+    assert migrer(assiegee=2) == ([990, 990, 500], [10, 40])
+
+
+@pytest.mark.parametrize("assiegee, pauvre", [(1, 0), (1, 1), (2, 0)])
+def test_le_mieux_vivre_ne_part_pas_du_bourg_assiege_et_n_y_arrive_pas(assiegee, pauvre):
+    from sim.departs import appliquer_departs
+    from sim.tests.test_commerce import _POPULATION_DEPARTS, _cellule_bourg, _kilos_de_reserve
+
+    def partir(siege):
+        # Un lieu nombreux sans vivres, un petit lieu bien garni : dans la même cellule, ou chez la voisine.
+        populations, stocks = [_POPULATION_DEPARTS, 1000], [0., _kilos_de_reserve(61, 1000)]
+        if pauvre:
+            populations, stocks = populations[::-1], stocks[::-1]
+        if assiegee == 1:
+            monde = World({1: _cellule_bourg(1, populations, stocks)}, [])
+        else:
+            monde = World({n + 1: _cellule_bourg(n + 1, [p], [s]) for n, (p, s) in enumerate(zip(populations, stocks))},
+                          [{"a": 1, "b": 2}])
+        if siege:
+            _poser_un_siege(monde, assiegee)
+        return appliquer_departs(monde)
+
+    # Sans siège, des foyers partent : vers le bourg ou depuis lui ; assiégé, il ne part ni ne reçoit.
+    assert partir(False) > 0
+    assert partir(True) == 0
 
 
 def _lieu_aux_bras_justes(monde, juillet, regles):
@@ -700,10 +887,13 @@ def test_service_sert_les_guerres_et_refuse_les_gestes_d_une_autre_maison():
     with _service_epreuve() as (serveur, port):
         statut, document, _ = requete_service(port, "/guerres")
         de_1400 = [g.en_document() for g in serveur.world.guerres]
+        # Servie, chaque guerre dit sa dernière avancée et le jour où elle s'épuiserait.
+        epuisement = c.date_de_tick(P.charger_regles().epuisement_jours_sans_avancer)
         assert statut == 200 and de_1400 and document == {
-            "tick": 0, "date": c.date_de_tick(0), "guerres": de_1400,
+            "tick": 0, "date": c.date_de_tick(0),
+            "guerres": [g | {"derniere_avancee": 0, "s_epuise_le": epuisement} for g in de_1400],
             "treves": [t.en_document() for t in serveur.world.treves], "armees": [], "prises": [],
-            "morts_des_armees": 0}
+            "morts_des_armees": 0, "sieges": [], "propositions": [], "paix": [], "hommages": []}
 
         cible = next(iter(R.rivaux(serveur.world, BAR)))
         declaration = {"type": "declarer_guerre", "maison": BAR, "cible": cible}
