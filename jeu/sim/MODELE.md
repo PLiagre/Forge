@@ -5004,9 +5004,9 @@ commun, une porte, un champ, le château. Seuls les bras des champs n'en ont pas
 `jours` dit combien de jours couvrent les comptes : moins de trente au début du monde.
 
 **La cause d'un manque** (`_cause`). Le livre remonte de l'atelier à celui dont il attend la matière, jusqu'au maillon qui
-retient tout. `arret` dit pourquoi : la raison qui ferme ses ateliers, `trop_peu` quand tous travaillent, `en_route`
-quand ils sont assez et que leur bien se répand encore. `foyers_de_plus` compte les foyers qu'il faudrait y loger, au
-rendement de ceux qui y sont, pour que le bourg entier soit pourvu. À la graine 0, le pain manque par les moulins, qui
+retient tout. `arret` dit pourquoi : la raison qui ferme ses ateliers, `sans_atelier` quand la ville n'en a pas,
+`trop_peu` quand tous travaillent, `en_route` quand ils sont assez et que leur bien se répand encore. `foyers_de_plus`
+compte les foyers qu'il faudrait y loger, au rendement de ceux qui y sont, pour que le bourg entier soit pourvu. À la graine 0, le pain manque par les moulins, qui
 demandent cinq foyers de plus ; en loger autant suffit, à un foyer près (`test_livre.py`).
 
 **Le grain se pèse** (`Pesee`). Entre deux temps du tick, on pèse le panier du bourg et le grenier de son maître : la

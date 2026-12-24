@@ -119,12 +119,12 @@ namespace Forge.Montagne.Tests
         // Toute la journée, chacun est dehors : ni dans un mur, sauf à sa porte et à son comptoir, ni dans la rivière, sauf sur un pont.
         static List<string> Traverses(PeupleDeLaCite ville, LieuxDeLaCite lieux, IEnumerable<BatiPose> batis, out int positions)
         {
-            var murs = Murs(batis); var site = CiteDeMontagneTests.Site(); var fautes = new List<string>(); positions = 0; var eau = site.Eau.Select(p => new float2(p.x, p.y)).ToArray(); var communes = lieux.Communs.Values.SelectMany(l => l).Concat(lieux.Eglises).Where(h => h.dedans).ToList();
+            var murs = Murs(batis); var site = CiteDeMontagneTests.Site(); var fautes = new List<string>(); positions = 0; var ateliers = Metiers().Ateliers; var eau = site.Eau.Select(p => new float2(p.x, p.y)).ToArray(); var communes = lieux.Communs.Values.SelectMany(l => l).Concat(lieux.Eglises).Where(h => h.dedans).ToList();
             var ponts = site.Ponts.Select(p => Emprise.De(new float2(p.Milieu.x, p.Milieu.y), p.Cap, new float2(-p.Arches * Ouvrages.ARCHE / 2 - 1, -2.4f), new float2(p.Arches * Ouvrages.ARCHE / 2 + 1, 2.4f))).ToList(); bool Seuil(float2[] c, float2 ou) { float2 e = c[1] - c[0]; return math.distance(ou, c[0] + e * math.saturate(math.dot(ou - c[0], e) / math.lengthsq(e))) < 0.08f; }
             foreach (var p in ville.Gens.Where(Juge))
             {
-                // Les seules places qu'il ait dans un mur : le pas de sa porte, celui d'un bâtiment où l'on entre, et l'autre côté de son comptoir.
-                var passages = communes.Select(h => new[] { h.ou.xz, h.abord }).ToList(); if (lieux.Seuils.TryGetValue(p.lot, out var s)) passages.Add(new[] { s.sortie[0].xz, s.pied }); lieux.Comptoirs.TryGetValue(p.lot, out var comptoir);
+                // Les seules places qu'il ait dans un mur : le pas de sa porte, celui d'un bâtiment où il va travailler, et l'autre côté de son comptoir.
+                var passages = communes.Select(h => new[] { h.ou.xz, h.abord }).ToList(); foreach (int lot in new[] { p.lot, p.poste == "renfort" ? ateliers[p.atelier].Lot : -1, p.chantier?.lot ?? -1 }) if (lieux.Seuils.TryGetValue(lot, out var s)) passages.Add(new[] { s.sortie[0].xz, s.pied }); lieux.Comptoirs.TryGetValue(p.lot, out var comptoir);
                 foreach (var (t, i) in Pas(p))
                 {
                     float2 ou = i.ou.xz; positions++; string mur = null;
@@ -142,11 +142,12 @@ namespace Forge.Montagne.Tests
             var fautes = Traverses(peuple, lieux, poses, out int positions); Debug.Log("PAS : " + positions + " positions, " + fautes.Count + " fautes"); Assert.Greater(positions, 200000); Assert.IsEmpty(fautes.Take(12), fautes.Count + " positions fautives");
         }
 
-        // Le jour se joue en boucle : à ses deux bouts, la rue est vide. Personne ne disparaît en chemin.
+        // Le jour se joue en boucle : à ses deux bouts, la rue est vide. Personne ne disparaît en chemin, et chacun dit ce qu'il fait dehors.
         [Test]
         public void Chacun_est_chez_soi_aux_deux_bouts_du_jour()
         {
             Assert.IsEmpty(Dehors(Eux, 0.01f).Select(v => v.i.dit)); Assert.IsEmpty(Dehors(Eux, PeupleDeLaCite.JOUR - 0.5f).Select(v => v.p.poste + " " + v.i.dit)); foreach (var p in Eux.Gens) for (int k = 1; k < p.journee.Length; k++) Assert.GreaterOrEqual(p.journee[k].debut, p.journee[k - 1].debut, "une étape commence avant la précédente");
+            Assert.IsEmpty(Eux.Gens.Where(p => p.journee.Any(e => e.dehors && string.IsNullOrWhiteSpace(e.dit))).Select(p => p.metier + " au " + p.poste).Distinct(), "dehors sans rien dire");
         }
 
         // Une marche mène là où commence l'étape d'après : personne ne saute d'un endroit à un autre.
@@ -158,7 +159,7 @@ namespace Forge.Montagne.Tests
             {
                 int k = 0; float3? avant = null; for (float t = 0; t < PeupleDeLaCite.JOUR; t += 0.5f) { var i = PeupleDeLaCite.Voir(p, t, ref k); if (!i.dehors || i.presence < 0.05f) { avant = null; if (k + 1 < p.journee.Length) t = math.max(t, p.journee[k + 1].debut - 0.5f); else break; continue; } if (avant.HasValue) { pas++; if (math.distance(avant.Value, i.ou) > 1.9f) sauts.Add(p.role + " " + p.poste + " " + i.dit + " : " + math.distance(avant.Value, i.ou).ToString("0.0") + " m à " + t.ToString("0") + " s, de " + avant.Value + " à " + i.ou); } avant = i.ou; }
             }
-            Assert.Greater(pas, peuples == null ? 500000 : 50000); Assert.IsEmpty(sauts.Take(12), sauts.Count + " sauts");
+            Assert.Greater(pas, Eux.Gens.Count(Juge) * 250); Assert.IsEmpty(sauts.Take(12), sauts.Count + " sauts");
         }
 
         // Deux personnes ne se tiennent jamais à la même place.
@@ -174,11 +175,12 @@ namespace Forge.Montagne.Tests
             Assert.Greater(vus, 3000); Assert.IsEmpty(fautes.Take(12), fautes.Count + " places prises deux fois");
         }
 
-        // Chaque atelier ouvert a les bras que le monde lui donne, un atelier fermé n'en a aucun ; de même pour les boutiques.
+        // Chaque atelier ouvert a les bras que le monde lui donne, un atelier fermé n'en a aucun ; de même pour les boutiques. Ses artisans y
+        // logent ; ceux que la ville lui prête sont des paysans.
         static void Compter(PeupleDeLaCite ville, MetiersLus m)
         {
             var bras = ville.Gens.Where(p => p.atelier >= 0).GroupBy(p => p.atelier).ToDictionary(g => g.Key, g => g.ToList()); int comptes = 0;
-            for (int k = 0; k < m.Ateliers.Count; k++) { var a = m.Ateliers[k]; bras.TryGetValue(k, out var eux); Assert.AreEqual(a.Ouvert ? a.Bras : 0, eux?.Count ?? 0, a.Usage + " " + (a.Commun ?? a.Lot.ToString())); if (eux != null) { comptes += eux.Count; Assert.IsTrue(eux.All(p => p.metier == a.Metier)); if (a.Commun == null) Assert.IsTrue(eux.All(p => p.lot == a.Lot), "un artisan loge ailleurs qu'à son atelier"); } }
+            for (int k = 0; k < m.Ateliers.Count; k++) { var a = m.Ateliers[k]; bras.TryGetValue(k, out var eux); Assert.AreEqual(a.Ouvert ? a.Bras : 0, eux?.Count ?? 0, a.Usage + " " + (a.Commun ?? a.Lot.ToString())); if (eux == null) continue; comptes += eux.Count; var prets = eux.Where(p => p.metier != a.Metier).ToList(); Assert.AreEqual(a.Renfort * 2, prets.Count, a.Usage + " : les bras que la ville lui prête"); Assert.IsTrue(prets.All(p => p.metier == PeupleDeLaCite.PAYSANS)); if (a.Commun == null) Assert.IsTrue(eux.Except(prets).All(p => p.lot == a.Lot), "un artisan loge ailleurs qu'à son atelier"); }
             for (int k = 0; k < m.Boutiques.Count; k++) { var b = m.Boutiques[k]; bras.TryGetValue(m.Ateliers.Count + k, out var eux); Assert.AreEqual(b.Ouverte ? b.Foyers * 2 : 0, eux?.Count ?? 0, "boutique " + b.Lot); comptes += eux?.Count ?? 0; }
             Assert.AreEqual(m.Metiers.Sum(x => x.Bras), comptes, "les bras de tous les métiers"); Assert.Greater(comptes, 200);
         }
@@ -200,6 +202,44 @@ namespace Forge.Montagne.Tests
             var m = Metiers(); int k = m.Ateliers.FindIndex(a => a.Usage == "forge" && a.Ouvert && lieux.Etablis.ContainsKey(a.Lot)); Assert.GreaterOrEqual(k, 0); var forge = m.Ateliers[k]; m.Metiers.Find(x => x.Usage == "forge").Bras -= forge.Bras; forge.Ouvert = false; forge.Arret = "sans_matiere";
             var apres = new PeupleDeLaCite(chemins, m, vitesses); Compter(apres, m); Assert.IsFalse(apres.Gens.Any(p => p.lot == forge.Lot && p.poste == "établi")); Assert.IsTrue(peuple.Gens.Any(p => p.lot == forge.Lot && p.poste == "établi"));
             var avant = peuple.Gens.ToDictionary(p => p.Cle, p => p.empreinte); int memes = apres.Gens.Count(p => avant.TryGetValue(p.Cle, out uint e) && e == p.empreinte); Debug.Log("STABLES : " + memes + " journées sur " + apres.Gens.Count); Assert.Greater(memes, apres.Gens.Count * 0.9f, "un atelier qui ferme bouleverse la rue");
+        }
+
+        // Un moulin bâti dans une maison : ses gens ne tiennent pas boutique, ils vont et viennent de ses meules à la halle, le meunier comme les autres.
+        [Test]
+        public void Le_meunier_d_une_maison_porte_sa_farine()
+        {
+            var m = Metiers(); var close = m.Boutiques.First(b => !b.Ouverte && b.Foyers > 0 && lieux.Comptoirs.ContainsKey(b.Lot)); m.Boutiques.Remove(close); m.Ateliers.Add(new AtelierLu { Usage = "moulin", Metier = "meuniers", Lot = close.Lot, Foyers = 1, Bras = 2, Ouvert = true, FaitKg = 1347, PleinKg = 1347 }); m.Metiers.Find(x => x.Usage == "moulin").Bras += 2;
+            var ville = new PeupleDeLaCite(chemins, m, vitesses); Compter(ville, m); var eux = ville.Gens.Where(p => p.atelier == m.Ateliers.Count - 1).ToList(); Assert.AreEqual("homme", eux[0].role);
+            foreach (var p in eux) { Assert.AreEqual("halle", p.poste, p.role); var dits = p.journee.Where(e => e.dehors).Select(e => e.dit).ToList(); CollectionAssert.AreEqual(new[] { "Porte la farine à la halle", "À la halle, à la pesée", "Apporte du grain au moulin" }, dits.Take(3)); Assert.IsTrue(p.journee.Any(e => !e.dehors && e.dit == "Au moulin")); }
+            peuples = new[] { ville }; try { Chacun_est_chez_soi_aux_deux_bouts_du_jour(); } finally { peuples = null; }
+        }
+
+        // La ville sert un métier d'abord : des paysans d'à côté viennent le matin chez ses artisans, y portent jusqu'au soir, et rentrent.
+        static MetiersLus Servis(out AtelierLu forge, out AtelierLu moulin)
+        {
+            var m = Metiers(); forge = m.Ateliers.Where(a => a.Usage == "forge" && a.Ouvert).OrderByDescending(a => a.Foyers).First(); moulin = m.Ateliers.Find(a => a.Usage == "moulin");
+            foreach (var (a, n) in new[] { (forge, 2), (moulin, 3) }) { Assert.AreEqual(0, a.Renfort); a.Foyers += n; a.Renfort = n; a.Bras += 2 * n; m.Metiers.Find(x => x.Metier == a.Metier).Bras += 2 * n; } return m;
+        }
+        [Test]
+        public void Les_bras_que_la_ville_prete_viennent_des_maisons_voisines()
+        {
+            var m = Servis(out var forge, out var moulin); var ville = new PeupleDeLaCite(chemins, m, vitesses); Compter(ville, m); var porte = lieux.Portes[(int)forge.Lot]; int k = m.Ateliers.IndexOf(forge), portees = 0;
+            var eux = ville.Gens.Where(p => p.atelier == k && p.metier == PeupleDeLaCite.PAYSANS).ToList(); Assert.AreEqual(4, eux.Count); Assert.AreEqual(2, eux.Select(p => (p.lot, p.foyer)).Distinct().Count()); Assert.AreEqual(forge.Foyers - forge.Renfort, ville.Foyers((int)forge.Lot).Where(f => f.metier == "forgerons").Sum(f => f.foyers), "ceux qu'on prête à la forge n'y logent pas"); Assert.IsTrue(eux.All(p => p.poste == "renfort"));
+            foreach (var p in eux)
+            {
+                Assert.Less(math.distance(lieux.Seuils[p.lot].pied, porte.abord), 90, "la ville les fait venir de loin"); var sorties = p.journee.Where(e => e.dehors).ToList();
+                if (p.lot != forge.Lot) { Assert.Less(math.distance(sorties.First().chemin.Fin, porte.ou.xz), 0.1f, "son premier chemin ne mène pas à l'atelier"); Assert.AreEqual("Rentre chez soi", sorties.Last().dit); Assert.AreSame(sorties.First().chemin, sorties.Last().chemin); }
+                Assert.IsTrue(p.journee.Any(e => !e.dehors && e.dit == "À la forge, au soufflet"), "il n'y entre pas"); if (p.journee.Any(e => e.dit == "Porte des outils à la halle")) portees++; Assert.IsFalse(p.journee.Any(e => e.geste == "piocher"));
+            }
+            Assert.Greater(portees, 1, "aucun ne porte"); Assert.IsTrue(ville.Gens.Where(p => p.atelier == m.Ateliers.IndexOf(moulin)).All(p => p.journee.Any(e => e.dehors)), "le moulin n'a pas de logis : chacun y vient");
+            peuples = new[] { ville }; try { var fautes = Traverses(ville, lieux, poses, out int positions); Assert.Greater(positions, 300); Assert.IsEmpty(fautes.Take(12), fautes.Count + " positions fautives"); Chacun_est_chez_soi_aux_deux_bouts_du_jour(); } finally { peuples = null; }
+            // Le reste de la ville garde sa journée.
+            var avant = peuple.Gens.ToDictionary(p => p.Cle, p => p.empreinte); int memes = ville.Gens.Count(p => avant.TryGetValue(p.Cle, out uint e) && e == p.empreinte); Assert.Greater(memes, ville.Gens.Count * 0.9f);
+            // Il le dit, et sa maison aussi ; sa femme, restée au logis, dit que c'est son foyer.
+            var s = CiteDeMontagneTests.Site(); var c = Cite(); string Dire(Personne p) => Propre(FeuilletDesGens.DireUnPassant(p, null, m, s, c)); string ouvrage = "Forge : " + forge.Bras + " bras au travail hier, "; StringAssert.Contains("\nPrête ses bras à un métier que la ville sert d'abord.\n" + ouvrage, Dire(eux[0]));
+            var femme = new Personne { lot = eux[0].lot, foyer = eux[0].foyer, membre = 1, metier = eux[0].metier, role = "femme", ouvrage = k }; StringAssert.Contains("\nSon foyer prête ses bras à un métier que la ville sert d'abord.\n" + ouvrage, Dire(femme));
+            var logis = m.Logis.Find(l => l.Lot == eux[0].lot); int n = ville.Foyers(eux[0].lot).Where(f => f.metier == PeupleDeLaCite.PAYSANS && f.ouvrage == k).Sum(f => f.foyers); string maison = Propre(FeuilletDesGens.DireUneMaison(s.Lots[eux[0].lot].Avec(logis.Usage, logis.Niveau, 2), ville.Foyers(eux[0].lot), new List<(Personne, string)>(), 0, m, c));
+            StringAssert.Contains("\nPaysans : " + (n > 1 ? n + " foyers, prêtés" : "1 foyer, prêté") + " à un atelier. " + ouvrage, maison);
         }
 
         // ---------- Ceux qui bâtissent ----------
@@ -250,8 +290,28 @@ namespace Forge.Montagne.Tests
             // Sans grain pour les payer, le chantier est désert.
             foreach (var c in chantiers) c.bras = 0; Assert.IsFalse(new PeupleDeLaCite(new Itineraires(places), Metiers(), vitesses).Gens.Any(p => p.poste == "chantier"));
         }
-        // La ville que jugent les épreuves de marche, et ceux dont elles suivent les pas : tous, ou les seuls ouvriers d'une ville en chantier.
-        static PeupleDeLaCite[] peuples; static PeupleDeLaCite Eux => peuples == null ? peuple : peuples[0]; static bool Juge(Personne p) => peuples == null || p.poste == "chantier";
+        // Tant qu'une maison est debout, on n'y monte rien et l'on n'y creuse pas : ceux qui l'agrandiront ouvrent ses fondations du dehors, et
+        // ceux qui l'aménagent préparent les pièces devant elle, puis entrent par sa porte. On y vit toujours. `seule` : rien ne la touche ;
+        // sinon, elle tient à ses voisines.
+        [TestCase(true, true)] [TestCase(true, false)] [TestCase(false, true)]
+        public void On_travaille_autour_d_une_maison_encore_debout(bool amenagement, bool seule)
+        {
+            var s = CiteDeMontagneTests.Site(); float2 P(Vector2 v) => new float2(v.x, v.y); var m = Metiers();
+            // Combien de places libres à un mètre de ses murs.
+            int Autour(LotDuSite l) => Enumerable.Range(0, 40).Count(k => { float t = k % 10 / 9f, x = k < 20 ? t * l.Largeur : k < 30 ? -1 : l.Largeur + 1, z = k < 10 ? -1 : k < 20 ? l.Profondeur + 1 : t * l.Profondeur; return lieux.Voies.Libre(P(l.A) + P(l.Vers) * x + P(l.VersLeFond) * z); });
+            var chez = m.Logis.Where(q => lieux.Portes.ContainsKey(q.Lot) && s.Lots[q.Lot].Largeur > 6 && (seule || q.Usage == "echoppe" && lieux.Voies.Libre(P(s.Lots[q.Lot].A + s.Lots[q.Lot].B) / 2 - P(s.Lots[q.Lot].VersLeFond) * 3))).OrderByDescending(q => seule ? Autour(s.Lots[q.Lot]) : s.Lots[q.Lot].Largeur).First(); var l = s.Lots[chez.Lot].Avec("forge", chez.Niveau, s.Lots[chez.Lot].Etages);
+            var d = UneMaison(l, "fondations"); d.planchers.Clear(); d.debout = true; d.amenagement = amenagement; var chantier = OuvriersDeLaCite.Placer(d, kit, p => sol(p.x, p.y)); chantier.bras = 12; chantier.part = 0.5f;
+            var places = new LieuxDeLaCite(s, kit, poses, rangement.Details, rangement.Postes, new[] { chantier }, sol); var ville = new PeupleDeLaCite(new Itineraires(places), m, vitesses); var eux = ville.Gens.Where(p => p.poste == "chantier").ToList(); Assert.AreEqual(12, eux.Count);
+            var vus = new List<Instant>(); int dedans = 0; foreach (var p in eux) { int k = 0; var i = PeupleDeLaCite.Voir(p, PeupleDeLaCite.A(10), ref k); if (i.dehors) vus.Add(i); else if (p.journee[k].dit == "Refait le dedans d'une maison") dedans++; }
+            Debug.Log("DEBOUT : lot " + l.Rang + ", " + Autour(l) + " places libres autour, " + chantier.postes.Count + " places, " + chantier.tas.Count + " tas ; à dix heures " + dedans + " dedans, " + vus.Count + " dehors : " + string.Join(", ", vus.GroupBy(i => i.geste + (i.charge == null ? "" : " " + i.charge)).Select(g => g.Key + " " + g.Count())));
+            Assert.IsTrue(vus.All(i => i.ou.y < sol(i.ou.x, i.ou.z) + 0.6f), "quelqu'un est en l'air"); Assert.IsTrue(vus.All(i => d.murs[0].Distance(i.ou.xz) > -0.02f || math.distance(i.ou.xz, places.Portes[l.Rang].ou.xz) < 1.2f), "quelqu'un travaille dans les murs"); Assert.AreEqual(!amenagement, eux.Any(p => p.journee.Any(e => e.geste == "piocher"))); int pics = chantier.postes.Count(h => h.geste == "piocher" && d.murs[0].Distance(h.ou.xz) > 0 && d.murs[0].Distance(h.ou.xz + new float2(math.sin(h.cap), math.cos(h.cap))) < 0); if (!amenagement) Assert.Greater(pics, 2, "nul n'ouvre ses fondations du dehors");
+            Assert.Greater(vus.Count, amenagement ? 2 : 7); if (amenagement) Assert.Greater(dedans, 2, "personne n'y entre"); else Assert.AreEqual(0, dedans); Assert.IsNotEmpty(ville.Foyers(l.Rang), "ceux qui l'habitent sont partis"); Assert.IsTrue(chantier.postes.Where(h => !h.dedans).Concat(chantier.tas).All(h => math.distance(h.ou.xz, places.Portes[l.Rang].abord) > 1), "la porte est encombrée");
+            peuples = new[] { ville }; try { var fautes = Traverses(ville, places, poses, out int positions); Assert.Greater(positions, 1000); Assert.IsEmpty(fautes.Take(12), fautes.Count + " positions fautives"); Personne_ne_saute(); Nul_ne_prend_la_place_d_un_autre(); Chacun_est_chez_soi_aux_deux_bouts_du_jour(); } finally { peuples = null; }
+        }
+
+        // La ville que jugent les épreuves de marche, et ceux dont elles suivent les pas : tous, ou les seuls ouvriers d'une ville en chantier et
+        // les seuls bras qu'elle prête.
+        static PeupleDeLaCite[] peuples; static PeupleDeLaCite Eux => peuples == null ? peuple : peuples[0]; static bool Juge(Personne p) => peuples == null || p.poste == "chantier" || p.poste == "renfort";
 
         [Test]
         public void La_meme_ville_a_la_meme_journee()
@@ -326,7 +386,7 @@ namespace Forge.Montagne.Tests
         public void La_table_dit_la_ration_le_pain_et_la_faim()
         {
             var m = Metiers(); var pain = m.Biens.Find(b => b.Bien == PeupleDeLaCite.PAIN); string Dire() => Propre(("Paysan", FeuilletDesGens.DireLaTable(m)));
-            foreach (var (part, mots) in new[] { (0.315, "Du pain pour 32\u00A0% des habitants, de la bouillie pour les autres."), (1.0, "Tous ont du pain."), (0.0, "Point de pain au four : on mange de la bouillie."), (-1.0, "Point de pain au four : on mange de la bouillie.") }) { pain.Couverture = part; StringAssert.EndsWith(TABLE + mots, Dire()); }
+            foreach (var (part, mots) in new[] { (0.315, "Du pain pour 31\u00A0% des habitants, de la bouillie pour les autres."), (0.997, "Du pain pour 99\u00A0% des habitants, de la bouillie pour les autres."), (1.0, "Tous ont du pain."), (0.0, "Point de pain au four : on mange de la bouillie."), (-1.0, "Point de pain au four : on mange de la bouillie.") }) { pain.Couverture = part; StringAssert.EndsWith(TABLE + mots, Dire()); }
             foreach (var (faim, dette, mots) in new[] { (20, 9.0, "Tout le bourg a faim depuis 20 jours : il manque à chacun 9 jours de grain."), (1, 0.2, "Tout le bourg a faim depuis 1 jour : il manque à chacun 1 jour de grain."), (0, 2.6, "Tout le bourg a faim : il manque à chacun 3 jours de grain."), (3, 0.0, "Tout le bourg a faim depuis 3 jours.") }) { m.Vivres.FaimJours = faim; m.Vivres.DetteJours = dette; StringAssert.EndsWith("\n" + mots, Dire()); }
             m.Vivres.Habite = false; Assert.AreEqual("", FeuilletDesGens.DireLaTable(m));
         }

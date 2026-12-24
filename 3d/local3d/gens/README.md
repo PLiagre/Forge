@@ -41,8 +41,9 @@ dans une texture, sa teinte et sa maigreur sont les siennes (`FouleDeMontagne.cs
 ## Ce qu'ils font
 
 Le monde dit combien de foyers vivent dans chaque maison, leur métier, les ateliers ouverts
-hier, les bras d'un chantier et la faim du bourg (`GET /cite/metiers`, `GET /cite`). L'heure et
-les pas sont de l'affichage : un jour du monde n'a pas d'heures.
+hier, les paysans que la ville leur prête, les bras d'un chantier et la faim du bourg
+(`GET /cite/metiers`, `GET /cite`). L'heure et les pas sont de l'affichage : un jour du monde n'a
+pas d'heures.
 
 | fichier de `Montagne/` | ce qu'il fait |
 |---|---|

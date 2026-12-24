@@ -233,6 +233,14 @@ def test_ce_qui_ne_manque_pas_n_a_pas_de_cause(monde):
     assert planches["couverture"] == 1 and planches["cause"] is None and not any(m["manque"] or m["epuisee"] for m in livre["matieres"])
 
 
+def test_un_bien_que_nul_ne_fait_n_a_pas_d_atelier(monde):
+    """Toutes les tanneries changées en boutiques : le cuir manque parce que personne n'en fait, et non parce qu'il tarde."""
+    _ajouter(monde, *((lot, "echoppe", m.niveau) for lot, m in C.lire_cite(monde, CHAMBERY).maisons.items() if m.usage == "tannerie"))
+    T.avancer(monde)
+    cause = _cause(monde, "cuir")
+    assert (cause["usage"], cause["arret"], cause["matiere"], cause["foyers_de_plus"], cause["lieux"]) == ("tannerie", "sans_atelier", None, 0, [])
+
+
 def test_une_mine_vide_se_lit_au_livre(monde):
     regles, etat = T.charger_regles(), monde.metiers[CHAMBERY]
     monde.metiers = {CHAMBERY: T.replace(etat, tires={**etat.tires, "fer": regles.matieres["fer"]["gisement_kg"]}, halle={**etat.halle, "fer": 0.0})}

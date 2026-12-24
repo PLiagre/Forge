@@ -96,13 +96,26 @@ Une maison en chantier est la maison finie, démontée en quatre maillages
 (`CompositionDeMaison.Demonter`) que le shader découvre jusqu'à la hauteur servie. Un étage de
 pierre se monte autour d'un portique de bois : aucune ferme ne flotte en attendant ses murs. Un
 ouvrage du château ou des murs monte plein, dans l'échafaudage qui l'entoure, avec sa grue.
-Les tas disent les kilos sur place ; le bois manque à la lisière d'où il vient.
+Les tas disent les kilos sur place ; le bois manque à la lisière d'où il vient. Une maison qu'on
+aménage pour un métier reste debout : ses ouvriers travaillent autour d'elle.
 
 Le chemin du joueur se rejoue à la souris, contre le vrai service. Trois sauts le finissent :
 le monde avance sans que la ville le relise, et elle doit le rejoindre d'un coup.
 
 ```powershell
 py -m atelier unity capture --scenario chambery-batir --sortie C:\temp\batir
+```
+
+## Gérer
+
+Le livre de la ville (`Montagne/LivreDeLaCite.cs`) relit `GET /cite/livre` chaque jour du monde :
+les bras de chaque métier, les stocks, ce qui entre et sort en trente jours, ce qui manque et
+pourquoi. `Montagne/MotsDuLivre.cs` en fait des phrases, et chaque ligne mène la vue au lieu que le
+monde lui donne. Une consigne part par `POST /intention` ; le livre ne la montre donnée que quand
+le monde l'a prise. Ce qu'un atelier fera à un endroit vient du devis (`GET /cite/devis`).
+
+```powershell
+py -m atelier unity capture --scenario chambery-gerer --sortie C:\temp\gerer
 ```
 
 ## Les saisons

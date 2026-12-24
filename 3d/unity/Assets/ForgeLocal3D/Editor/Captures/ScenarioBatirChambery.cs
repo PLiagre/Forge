@@ -184,21 +184,26 @@ namespace ForgeLocal3D.Captures
         static Mouse Souris() => Mouse.current ?? InputSystem.AddDevice<Mouse>();
 
         // La souris va là, presse, relâche. Rien n'appelle le bouton ni la ville : ils voient passer la souris.
-        internal static IEnumerator Cliquer(Vector2 ecran)
+        internal static IEnumerator Cliquer(Vector2 ecran) => Cliquer(() => ecran);
+        // La même, sur ce qui bouge : elle le suit d'image en image.
+        internal static IEnumerator Cliquer(Func<Vector2> cible)
         {
-            if (ecran.x < 0 || ecran.y < 0 || ecran.x > Screen.width || ecran.y > Screen.height) throw Faux("la souris sortirait de l'écran : " + ecran + " sur " + Screen.width + " × " + Screen.height);
-            var souris = Souris(); void Etat(bool presse) { var e = new MouseState { position = ecran }; InputSystem.QueueStateEvent(souris, presse ? e.WithButton(MouseButton.Left) : e); }
-            Etat(false); for (int i = 0; i < 3; i++) yield return null; Etat(true); for (int i = 0; i < 3; i++) yield return null; Etat(false); for (int i = 0; i < 3; i++) yield return null;
+            var souris = Souris(); void Etat(bool presse)
+            {
+                var ecran = cible(); if (ecran.x < 0 || ecran.y < 0 || ecran.x > Screen.width || ecran.y > Screen.height) throw Faux("la souris sortirait de l'écran : " + ecran + " sur " + Screen.width + " × " + Screen.height);
+                var e = new MouseState { position = ecran }; InputSystem.QueueStateEvent(souris, presse ? e.WithButton(MouseButton.Left) : e);
+            }
+            foreach (bool presse in new[] { false, true, false }) for (int i = 0; i < 3; i++) { Etat(presse); yield return null; }
         }
 
-        static IEnumerator Presser(PosteDeLaCite poste, string nom)
+        internal static IEnumerator Presser(PosteDeLaCite poste, string nom)
         {
             var bouton = poste.Toile.GetComponentsInChildren<Button>().SingleOrDefault(b => b.name == nom) ?? throw Faux("bouton « " + nom + " » absent de l'écran"); if (!bouton.interactable) throw Faux("« " + nom + " » est inactif");
             Canvas.ForceUpdateCanvases(); var coins = new Vector3[4]; ((RectTransform)bouton.transform).GetWorldCorners(coins); var clic = Cliquer((coins[0] + coins[2]) / 2); while (clic.MoveNext()) yield return null;
         }
 
         // Presse la commande du feuillet quand le devis la permet, et attend que le monde ait reçu l'ordre.
-        static IEnumerator Commander(CiteDeMontagne cite, PosteDeLaCite poste, string mot)
+        internal static IEnumerator Commander(CiteDeMontagne cite, PosteDeLaCite poste, string mot)
         {
             for (var a = AttentesDeCapture.Jusqua(() => poste.Travaux.Pret && poste.Travaux.Ordonner.GetComponentInChildren<Text>().text == mot, () => "« " + mot + " » ne s'offre pas : « " + poste.Travaux.Texte + " »"); a.MoveNext();) yield return null;
             var cible = poste.Travaux.Cible.Value; var clic = Presser(poste, poste.Travaux.Ordonner.name); while (clic.MoveNext()) yield return null;
@@ -230,7 +235,7 @@ namespace ForgeLocal3D.Captures
         }
 
         static int Compter(VilleDeMontagne ville, string mot, bool dedans = false, bool exact = false) => ville.Batiments.Count(b => b.objet != null && b.objet.activeSelf && (exact ? b.objet.name == mot : dedans ? b.objet.name.Contains(mot) : b.objet.name.StartsWith(mot, StringComparison.Ordinal)));
-        static Vector3 Sol(CiteDeMontagne cite, Vector2 p) => new Vector3(p.x, cite.Sol(p.x, p.y) + 0.1f, p.y);
+        internal static Vector3 Sol(CiteDeMontagne cite, Vector2 p) => new Vector3(p.x, cite.Sol(p.x, p.y) + 0.1f, p.y);
 
         // La caméra devant le lot, un peu de côté, assez haut pour voir sa cour.
         internal static void Viser(CiteDeMontagne cite, VilleDeMontagne ville, LotDuSite l)

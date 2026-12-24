@@ -15,7 +15,7 @@ namespace Forge.Montagne
     // sa façade du côté de z = 0 ; un grand ouvrage, un par pièce.
     public sealed class ChantierDresse
     {
-        public string ouvrage, etape; public int lot = -1; public long identifiant = -1;
+        public string ouvrage, etape; public int lot = -1; public long identifiant = -1; public bool debout, amenagement; // la maison qu'il change est encore debout ; il n'en refait que le dedans
         public readonly List<Emprise> aires = new List<Emprise>(), murs = new List<Emprise>(); public readonly List<Plancher> planchers = new List<Plancher>();
         public readonly List<(string piece, float2 ou, float cap, float taille)> objets = new List<(string, float2, float, float)>(); // les tas qui ont de la matière, les chevalets, les grues
 
@@ -41,7 +41,8 @@ namespace Forge.Montagne
     }
 
     // Où se tiennent les ouvriers d'un chantier, d'après l'étape où le monde le dit : ils creusent et maçonnent les fondations, équarrissent
-    // et scient la charpente, montent l'échafaudage, puis les murs de plancher en plancher, puis couvrent. Combien ils sont vient du monde.
+    // et scient la charpente, montent l'échafaudage, puis les murs de plancher en plancher, puis couvrent. Autour d'une maison encore debout,
+    // ils creusent dehors ; quand on n'en refait que le dedans, ils préparent les pièces devant et y entrent. Combien ils sont vient du monde.
     public static class OuvriersDeLaCite
     {
         const int FONDATIONS = 0, CHARPENTE = 1, ECHAFAUDAGE = 2, MURS = 3, TOIT = 4;
@@ -52,7 +53,7 @@ namespace Forge.Montagne
         public static ChantierVu Placer(ChantierDresse d, KitCharge kit, Func<float2, float> sol)
         {
             int etape = Array.IndexOf(CiteDeMontagne.ETAPES, d.etape); if (etape < 0) throw new ArgumentException("étape inconnue du décor : " + d.etape); bool maison = d.ouvrage == ClientCite.MAISON;
-            var v = new ChantierVu { ouvrage = d.ouvrage, etape = d.etape, lot = d.lot, identifiant = d.identifiant }; v.aires.AddRange(d.aires); var groupes = new List<List<Halte>>();
+            var v = new ChantierVu { ouvrage = d.ouvrage, etape = d.etape, lot = d.lot, identifiant = d.identifiant, debout = d.debout, amenagement = d.amenagement }; v.aires.AddRange(d.aires); var groupes = new List<List<Halte>>();
             Halte A(float2 ou, float2 vers, string geste, string charge) => new Halte { sorte = "chantier", abord = ou, ou = new float3(ou.x, sol(ou), ou.y), cap = LieuxDeLaCite.Cap(vers), geste = geste, charge = charge, lot = d.lot };
             List<Halte> Groupe() { var l = new List<Halte>(); groupes.Add(l); return l; }
             Emprise Au(string piece, float2 ou, float cap, float taille) { var p = kit.Piece(kit.Rang(piece)); return Emprise.De(ou, cap, new float2(p.bas.x, p.bas.z) * taille, new float2(p.haut.x, p.haut.z) * taille); }
@@ -79,9 +80,9 @@ namespace Forge.Montagne
             switch (etape)
             {
                 case FONDATIONS:
-                    taille.RemoveRange(math.min(2, taille.Count), math.max(0, taille.Count - 2)); fendre.Clear(); scier.Clear(); var pics = Groupe(); var truelles = Groupe(); int rang = 0;
-                    // Tout autour des murs à venir, un pic, une truelle : d'une maison, le pic est dedans ; d'un mur de pierre, tous sont dehors.
-                    foreach (var m in d.murs) foreach (var (p, dehors) in Autour(m, 1.8f)) { bool pic = rang++ % 2 == 0; if (pic && maison) pics.Add(A(p - dehors * PIC, dehors, "piocher", "houe")); else if (pic) pics.Add(A(p + dehors * (PIC - 0.5f), -dehors, "piocher", "houe")); else truelles.Add(A(p + dehors * (TRUELLE - 0.05f), -dehors, "maconner", "pierre")); }
+                    taille.RemoveRange(math.min(2, taille.Count), math.max(0, taille.Count - 2)); if (d.amenagement) break; fendre.Clear(); scier.Clear(); var pics = Groupe(); var truelles = Groupe(); int rang = 0;
+                    // Tout autour des murs à venir, un pic, une truelle : d'une maison, le pic est dedans ; d'un mur de pierre, ou d'une maison encore debout, tous sont dehors.
+                    foreach (var m in d.murs) foreach (var (p, dehors) in Autour(m, 1.8f)) { bool pic = rang++ % 2 == 0; if (pic && maison && !d.debout) pics.Add(A(p - dehors * PIC, dehors, "piocher", "houe")); else if (pic) pics.Add(A(p + dehors * (PIC - 0.5f), -dehors, "piocher", "houe")); else truelles.Add(A(p + dehors * (TRUELLE - 0.05f), -dehors, "maconner", "pierre")); }
                     break;
                 case CHARPENTE:
                     if (!maison) break; var bati = d.murs[0]; var debout = Groupe(); float large = bati.bornes.z, fond = bati.bornes.w; // il frappe un poteau de la façade, ou assemble un bois au milieu de la maison
@@ -113,9 +114,9 @@ namespace Forge.Montagne
             while (files.Values.Any(f => f.Count > 0)) foreach (var g in groupes) if (files.TryGetValue(g, out var f) && f.Count > 0) v.postes.Add(f.Dequeue());
             // Où se tiennent ceux qui n'y trouvent pas de place : par terre, dans l'espace libre, à préparer les pièces ; devant une maison, ils
             // débordent sur la rue.
-            var au_sol = new List<Halte>(); foreach (var a in d.aires) for (float z = maison ? -1.9f : 0.9f; z < a.bornes.w; z += 1.9f) for (float x = 0.9f; x < a.bornes.z; x += 1.9f)
+            var au_sol = new List<Halte>(); if (!d.amenagement) foreach (var a in d.aires) for (float z = maison ? -1.9f : 0.9f; z < a.bornes.w; z += 1.9f) for (float x = 0.9f; x < a.bornes.z; x += 1.9f)
             {
-                float2 p = a.Ou(x, z); if (v.barres.Any(m => m.Distance(p) < 0.5f) || v.postes.Any(h => math.distance(h.ou.xz, p) < 1) || v.tas.Any(h => math.distance(h.ou.xz, p) < 1)) continue; float2 vers = a.sens * (((int)(x / 1.9f) + (int)(z / 1.9f)) % 2 == 0 ? 1 : -1); au_sol.Add(etape == FONDATIONS && maison ? A(p, vers, "piocher", "houe") : A(p, vers, "maconner", null));
+                float2 p = a.Ou(x, z); if (v.barres.Any(m => m.Distance(p) < 0.5f) || d.debout && d.murs.Any(m => m.Distance(p) < 0.5f) || v.postes.Any(h => math.distance(h.ou.xz, p) < 1) || v.tas.Any(h => math.distance(h.ou.xz, p) < 1)) continue; float2 vers = a.sens * (((int)(x / 1.9f) + (int)(z / 1.9f)) % 2 == 0 ? 1 : -1); au_sol.Add(etape == FONDATIONS && maison ? A(p, vers, "piocher", "houe") : A(p, vers, "maconner", null));
             }
             // Deux places se touchent : la seconde s'en va.
             var tenues = new Dictionary<int3, List<float3>>(); bool Serre(Halte h)

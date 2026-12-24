@@ -17,8 +17,8 @@ Le service avance par défaut d'un jour par seconde. L'option
 le tick, la date, la vitesse, la durée du dernier tick, celle du dernier jour
 publié et son budget. Les vues
 `GET /monde`, `GET /lieu?cell=...`, `GET /plan?cell=...` et `GET /site?cell=...` restent lisibles
-pendant qu'un tick est calculé. `GET /cite?cell=...` (la ville dessinée d'aujourd'hui, chantiers déposés compris) et
-`GET /cite/devis` attendent sa fin. Le plan du bourg porte ses rues, parcelles et
+pendant qu'un tick est calculé. `GET /cite?cell=...` (la ville dessinée d'aujourd'hui, chantiers déposés compris),
+`GET /cite/devis`, `GET /cite/metiers` et `GET /cite/livre` attendent sa fin. Le plan du bourg porte ses rues, parcelles et
 bâtiments en mètres locaux ; il part vide, puis ses chantiers prennent des bras aux champs.
 `/plan` ajoute `chantiers_du_jour` uniquement si la cellule a des observations du dernier jour joué : liste triée rue/parcelle/bâtiment puis identifiant, avec `nature`, `identifiant`, `bras` (personnes affectées ce jour), `grain_paye_kg` (kilogrammes effectivement payés, sans arrondi), `motif_arret` (`null` si travail).
 `/plan` ajoute `recolte_perdue_par_chantier` seulement si un coût est strictement positif : liste triée rue/parcelle/bâtiment puis identifiant, avec `nature`, `identifiant` et `recolte_perdue_kg` (kilogrammes, sans arrondi). Le champ est absent pour une autoconstruction, un chantier sans bras ou un coût nul. Le partage se fait par lieu, au prorata des bras pris ; la somme égale l'écart mesuré. Le relevé est figé avec le tick et la date et ne se recalcule pas à la lecture.
@@ -95,6 +95,9 @@ constantes, limites — dans [`MODELE.md`](MODELE.md).
 | `sim/ville1400.py` | Ville de 1400 dérivée des foyers du bourg : place, rues, ruelles, maisons individuelles jusqu'à 500 foyers puis îlots, sans effet sur le tick ; `/plan` sert la base |
 | `sim/site1400.py` | Site d'une ville dessinée (Chambéry) : relief, lots, murs, forteresse, sol à bâtir ; en tire la base des foyers servis ; `/site` le sert |
 | `sim/cite.py` | Bâtir dans une ville dessinée : maisons, forteresse, enceinte ; chantiers par étapes, bois et pierre du site, effets ; `/cite` et `/cite/devis` la servent (chiffres dans `data/cite.toml`) |
+| `sim/metiers.py` | Les métiers d'une ville dessinée : foyers logés dans leur atelier, chaînes de la matière à l'usage, halle ; `/cite/metiers` les sert (chiffres dans `data/metiers.toml`) |
+| `sim/consignes.py` | Ce que le maître d'une ville règle une fois : métier servi d'abord, réserve de grain, ce que ses syndics font sans lui (choix dans `data/consignes.toml`) |
+| `sim/livre.py` | Le livre de la ville : bras, stocks, ce qui entre et sort en trente jours, ce qui manque et pourquoi, où mène chaque ligne ; sans effet sur le tick ; `/cite/livre` le sert |
 | `sim/ateliers.py` | Emploi des artisans par surface des scieries et fours achevés, pris aux champs |
 | `sim/chantiers.py` | Journées de route, parcelle et bâtiment payées en grain du grenier au bourg, paysans devenus ouvriers puis retour aux champs |
 | `sim/intentions.py` | Dépôt commun des choix de départ, routes, parcelles, bâtiments, parts et `ouvrir_grenier` ; refuse un geste sur une maison de 1400 avant mise en attente du tick |

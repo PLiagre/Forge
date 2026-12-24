@@ -62,7 +62,7 @@ namespace Forge.Interface
             SocleInterface.Aplat(SocleInterface.Cadre(plaque, nom, x, y, largeur, hauteur), couleur);
 
         // Quatre barres d'épaisseur e, à `dedans` px du bord : le haut et le bas, puis les deux côtés entre elles.
-        static void Cadre(RectTransform plaque, float dedans, float e, float largeur, float hauteur, Color couleur)
+        internal static void Cadre(RectTransform plaque, float dedans, float e, float largeur, float hauteur, Color couleur)
         {
             float cote = hauteur - 2 * (dedans + e);
             Barre(plaque, "Trait", dedans, dedans, largeur - 2 * dedans, e, couleur);

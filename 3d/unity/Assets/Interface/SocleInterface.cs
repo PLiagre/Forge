@@ -148,6 +148,14 @@ namespace Forge.Interface
             return texte;
         }
 
+        // Le titre d'une partie de page : la fonte et l'encre d'une rubrique, à la taille du corps, sur un seul filet. Rend la hauteur prise.
+        public static float Intertitre(Transform parent, string titre, float x, float y, float largeur)
+        {
+            Exiger(titre, nameof(titre));
+            var texte = Texte(parent, titre, x, y, largeur); texte.name = "Intertitre"; texte.font = Police(true); texte.color = Couleur("sang"); Ajuster(texte); float haut = texte.rectTransform.rect.height;
+            Aplat(Cadre(parent, "Filet", x, y + haut, largeur, 1), Couleur("metal")); return haut + 1;
+        }
+
         public static RectTransform LigneDeCompte(Transform parent, string libelle, decimal? valeur, string unite, float x, float y, float largeur)
         {
             Exiger(libelle, nameof(libelle)); Exiger(unite, nameof(unite));
@@ -216,13 +224,20 @@ namespace Forge.Interface
             return texte;
         }
 
-        public static RectTransform Panneau(Transform parent, string nom, float x, float y, float largeur, float hauteur, bool sombre = false)
+        // Un feuillet nu, sans titre ni filet : une barre de commandes.
+        public static RectTransform Bandeau(Transform parent, string nom, float x, float y, float largeur, float hauteur, bool sombre = false)
         {
             var cadre = Cadre(parent, nom, x, y, largeur, hauteur);
             MatieresCabinet.Habiller(cadre.gameObject.AddComponent<Image>(), sombre);
             var ombre = cadre.gameObject.AddComponent<Shadow>();
             ombre.effectDistance = new Vector2(4, -6);
             ombre.effectColor = new Color(0, 0, 0, .35f);
+            return cadre;
+        }
+
+        public static RectTransform Panneau(Transform parent, string nom, float x, float y, float largeur, float hauteur, bool sombre = false)
+        {
+            var cadre = Bandeau(parent, nom, x, y, largeur, hauteur, sombre);
             Cadre(cadre, "Filet", Espacement, 70, largeur - 2 * Espacement, 1).gameObject.AddComponent<Image>().color = Couleur("or");
             var titre = Texte(cadre, nom, Espacement, Espacement, largeur - 2 * Espacement, Titre);
             if (sombre) titre.color = Couleur("papier");
@@ -265,6 +280,22 @@ namespace Forge.Interface
             EmblemeCommande.Poser(bouton, nom);
             if (phrase != null) cadre.gameObject.AddComponent<Infobulle>().phrase = phrase; // la commande dit ce qu'elle fait au survol
             return bouton;
+        }
+
+        // Une commande à cette largeur, son texte et son filet avec elle.
+        public static Button Commande(Transform parent, string nom, float x, float y, float largeur, Action action, string phrase = null)
+        {
+            var bouton = Commande(parent, nom, x, y, action, phrase: phrase); var cadre = (RectTransform)bouton.transform; cadre.sizeDelta = new Vector2(largeur, HauteurCommande);
+            var texte = bouton.GetComponentInChildren<Text>(true); texte.rectTransform.sizeDelta = cadre.sizeDelta; texte.supportRichText = false; return bouton;
+        }
+
+        // Une commande qui reste enfoncée : le choix en vigueur, le mode où l'on est. Le trait épais de la sélection le dit sans sa couleur. Celle
+        // qu'un clic vient d'enfoncer ou de lever perd le focus : sa teinte se lirait comme un état.
+        public static void Enfoncer(Button bouton, bool enfonce)
+        {
+            var choisi = bouton.transform.Find("Choisi"); if (choisi == null ? !enfonce : choisi.gameObject.activeSelf == enfonce) return;
+            if (choisi == null) { var taille = ((RectTransform)bouton.transform).sizeDelta; var cadre = Cadre(bouton.transform, "Choisi", 0, 0, taille.x, taille.y); var d = EtatsDuCabinet.De(EtatDuCabinet.Selection); EtatsDuCabinet.Cadre(cadre, 0, d.Epaisseur, taille.x, taille.y, Couleur(d.Trait)); choisi = cadre; }
+            choisi.gameObject.SetActive(enfonce); if (EventSystem.current != null && EventSystem.current.currentSelectedGameObject == bouton.gameObject) EventSystem.current.SetSelectedGameObject(null); var c = bouton.colors; c.normalColor = c.highlightedColor = c.selectedColor = Couleur("fond"); if (!enfonce) { c.normalColor = Couleur("secondaire"); c.highlightedColor = c.selectedColor = Couleur("accent"); } bouton.colors = c;
         }
 
         // La croix d'un panneau : une commande carrée dans son coin haut droit, au même endroit et au même dessin partout ; elle n'écrit aucun texte, sa phrase le dit au survol.

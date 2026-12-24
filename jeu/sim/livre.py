@@ -22,8 +22,9 @@ VILLAGES, SECOURS, LEVEE, DROITS, VENTES, MOULINS = "villages", "secours", "leve
 PANIER, GRENIER = "panier", "grenier"
 # Ce que la halle reçoit et ce qui en sort, aux noms du registre du jour (`sim.metiers`).
 ENTREES, SORTIES = ("apporte", "fait"), ("employe", "a_la_ville", "vendu", "au_chantier")
-# Pourquoi un bien manque quand rien n'arrête ses ateliers : ils sont trop peu, ou ce qu'ils ont fait est encore à la halle.
-TROP_PEU, EN_ROUTE = "trop_peu", "en_route"
+# Pourquoi un bien manque quand rien n'arrête ses ateliers : la ville n'en a pas, ils sont trop peu, ou ce qu'ils ont
+# fait est encore à la halle.
+SANS_ATELIER, TROP_PEU, EN_ROUTE = "sans_atelier", "trop_peu", "en_route"
 # Le reste d'une soustraction de flottants, qui n'est pas du grain.
 _POUSSIERE_KG = 1e-6
 
@@ -164,9 +165,10 @@ def _d_ou_elle_vient(ville, matiere) -> dict:
 def _cause(regles, etat, travail, populations, bien):
     """Le maillon qui retient ce bien, en remontant de l'atelier à celui dont il attend la matière.
 
-    `arret` : ce qui ferme ses ateliers, ou `trop_peu` quand tous travaillent, ou `en_route` quand la halle en est
-    pleine. `foyers_de_plus` : combien de foyers il faudrait y loger encore, dans des ateliers neufs ou agrandis, au rendement
-    de ceux qui y sont, pour que personne n'en manque au bourg.
+    `arret` : ce qui ferme ses ateliers, ou `sans_atelier` quand la ville n'en a pas, ou `trop_peu` quand tous
+    travaillent, ou `en_route` quand la halle en est pleine. `foyers_de_plus` : combien de foyers il faudrait y loger
+    encore, dans des ateliers neufs ou agrandis, au rendement de ceux qui y sont, pour que personne n'en manque au bourg ;
+    0 sans atelier où lire ce rendement.
     """
     faiseurs = {a["produit"]: usage for usage, a in regles.ateliers.items()}
     usage = faiseurs[bien]
@@ -175,6 +177,8 @@ def _cause(regles, etat, travail, populations, bien):
         if arret != _metiers.SANS_MATIERE or matiere not in faiseurs:
             break
         usage = faiseurs[matiere]
+    if not travail.ateliers[usage]:
+        return {"usage": usage, "arret": SANS_ATELIER, "matiere": None, "foyers_de_plus": 0}
     part = _metiers.part_couverte(regles, usage, travail.ateliers, populations)
     foyers = sum(a.foyers for a in travail.ateliers[usage])
     de_plus = math.ceil(foyers * (1 - part) / part) if 0 < part < 1 else 0

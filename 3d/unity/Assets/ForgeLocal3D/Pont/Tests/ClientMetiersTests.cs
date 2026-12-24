@@ -21,8 +21,8 @@ namespace Forge.Pont.Tests
             Assert.AreEqual((N(b, "cell_id"), N(b, "habitants"), N(b, "foyers"), N(b, "tick")), ((double)m.CellId, (double)m.Habitants, (double)m.Foyers, (double)m.Tick)); Assert.AreEqual(("Chambéry", 1400L), (m.Nom, m.Date.Annee));
             CollectionAssert.AreEqual(Objets(b["metiers"]).Select(o => (o["metier"], o["nom"], o["usage"], o["atelier"], o["arret"], o["arret_matiere"], o["produit"], N(o, "ateliers"), N(o, "foyers"), N(o, "personnes"), N(o, "bras"), N(o, "ouverts"))),
                 m.Metiers.Select(o => ((object)o.Metier, (object)o.Nom, (object)o.Usage, (object)o.Atelier, (object)o.Arret, (object)o.ArretMatiere, (object)o.Produit, (double)o.Ateliers, (double)o.Foyers, (double)o.Personnes, (double)o.Bras, (double)o.Ouverts)));
-            CollectionAssert.AreEqual(Objets(b["ateliers"]).Select(o => (o["usage"], o["metier"], o["commun"], o["arret"], o["lot"] ?? -1.0, N(o, "foyers"), N(o, "bras"), o["ouvert"], N(o, "fait_kg"), N(o, "plein_kg"))),
-                m.Ateliers.Select(o => ((object)o.Usage, (object)o.Metier, (object)o.Commun, (object)o.Arret, (object)(double)o.Lot, (double)o.Foyers, (double)o.Bras, (object)o.Ouvert, o.FaitKg, o.PleinKg)));
+            CollectionAssert.AreEqual(Objets(b["ateliers"]).Select(o => (o["usage"], o["metier"], o["commun"], o["arret"], o["lot"] ?? -1.0, N(o, "foyers"), N(o, "renfort"), N(o, "bras"), o["ouvert"], N(o, "fait_kg"), N(o, "plein_kg"))),
+                m.Ateliers.Select(o => ((object)o.Usage, (object)o.Metier, (object)o.Commun, (object)o.Arret, (object)(double)o.Lot, (double)o.Foyers, (double)o.Renfort, (double)o.Bras, (object)o.Ouvert, o.FaitKg, o.PleinKg)));
             CollectionAssert.AreEqual(Objets(b["boutiques"]).Select(o => (N(o, "lot"), N(o, "foyers"), o["ouverte"])), m.Boutiques.Select(o => ((double)o.Lot, (double)o.Foyers, (object)o.Ouverte)));
             CollectionAssert.AreEqual(Objets(b["logis"]).Select(o => (N(o, "lot"), N(o, "foyers"), o["usage"], N(o, "niveau"))), m.Logis.Select(o => ((double)o.Lot, (double)o.Foyers, (object)o.Usage, (double)o.Niveau)));
             CollectionAssert.AreEqual(Objets(b["biens"]).Select(o => (o["bien"], o["nom"], o["dit"], N(o, "stock_kg"), N(o, "garde_kg"), N(o, "besoin_kg_par_jour"), o["couverture"] ?? -1.0, ((List<object>)o["effets"]).Count)), m.Biens.Select(o => ((object)o.Bien, (object)o.Nom, (object)o.Dit, o.StockKg, o.GardeKg, o.BesoinKgParJour, (object)o.Couverture, o.Effets.Count)));
@@ -44,8 +44,9 @@ namespace Forge.Pont.Tests
         public void Une_cle_qui_manque_est_nommee()
         {
             foreach (string cle in Brute.Keys) { var l = ClientMetiers.Relire(Reponse.Replace("\"" + cle + "\":", "\"" + cle + "_\":")); Assert.IsFalse(l.Presente, cle); StringAssert.Contains(cle, l.Absence); }
-            foreach (string cle in new[] { "ouvert", "fait_kg", "ouverte", "niveau", "couverture", "tire_kg", "ration_kg", "reserve_jours", "faim_jours" }) StringAssert.Contains(cle, ClientMetiers.Relire(Reponse.Replace("\"" + cle + "\":", "\"" + cle + "_\":")).Absence ?? "", cle);
-            // Un atelier est à un lot ou dans un commun : jamais nulle part, jamais aux deux.
+            foreach (string cle in new[] { "ouvert", "fait_kg", "ouverte", "niveau", "couverture", "tire_kg", "ration_kg", "reserve_jours", "faim_jours", "renfort" }) StringAssert.Contains(cle, ClientMetiers.Relire(Reponse.Replace("\"" + cle + "\":", "\"" + cle + "_\":")).Absence ?? "", cle);
+            // Les foyers prêtés sont de ceux qui y travaillent ; un atelier est à un lot ou dans un commun : jamais nulle part, jamais aux deux.
+            StringAssert.Contains("renfort", ClientMetiers.Relire(Reponse.Replace("\"renfort\":0", "\"renfort\":99")).Absence);
             StringAssert.Contains("un lot ou un commun", ClientMetiers.Relire(Reponse.Replace("\"commun\":\"Moulin de la Leysse\"", "\"commun\":null")).Absence); StringAssert.Contains("métiers", ClientMetiers.Relire("[1").Absence);
         }
 
