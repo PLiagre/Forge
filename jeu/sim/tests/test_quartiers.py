@@ -464,8 +464,7 @@ def test_le_meme_ciel_frappe_moins_fort_la_ville_bien_tracee(depart, releve):
 def test_les_tirages_tiennent_la_promesse_du_plan(depart, nom):
     """Vingt ciels de dix ans, la ville ne faisant que brûler et tomber malade : la moyenne est ce que le livre promet.
 
-    Rien n'y relève les ruines, et ce qui a brûlé ne brûle plus : le mauvais plan, qui perd ses pires quartiers, tient un peu
-    moins que sa promesse.
+    La promesse vaut pour la ville debout : ce qui brûle y est relevé le lendemain, tel qu'il était.
     """
     ville = copy.deepcopy(depart) if nom == "1400" else dresser(copy.deepcopy(depart), deux_plans(FOYERS)[nom])
     promis, vus = Q._attendu(Q.relever(C.lire_cite(ville, CHAMBERY), FOYERS)), []
@@ -473,14 +472,14 @@ def test_les_tirages_tiennent_la_promesse_du_plan(depart, nom):
         monde = copy.deepcopy(ville)
         monde.graine_des_villes = graine
         for tick in range(10 * c.CALENDAR_DAYS_PER_YEAR):
-            monde.ticks_ecoules = tick
+            monde.ticks_ecoules, monde.cites = tick, dict(ville.cites)
             Q.avancer(monde)
         etat = monde.quartiers[CHAMBERY]
         vus.append((len(etat.incendies), sum(len(i.lots) for i in etat.incendies), len(etat.fievres)))
     incendies, maisons, fievres = (statistics.mean(v[k] for v in vus) for k in range(3))
     print(f"{nom} : promis {promis}, vu {incendies} incendies, {maisons} maisons, {fievres} fièvres")
-    assert incendies == pytest.approx(promis["incendies"], rel=0.3) and fievres == pytest.approx(promis["fievres"], rel=0.2)
-    assert 0.4 * promis["maisons"] < maisons < 1.6 * promis["maisons"]
+    assert incendies == pytest.approx(promis["incendies"], rel=0.25) and fievres == pytest.approx(promis["fievres"], rel=0.2)
+    assert 0.6 * promis["maisons"] < maisons < 1.5 * promis["maisons"]
 
 
 # --- Avant de bâtir ------------------------------------------------------------------------------
