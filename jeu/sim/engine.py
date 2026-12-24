@@ -565,8 +565,13 @@ def _repartir_la_perte(ecart, prises):
     return {cle: part for cle, part in zip(cles, parts) if part > 0}
 
 
-def _facteurs_de_recolte(monde, cell):
-    """Le facteur de récolte de chaque lieu (registre des modificateurs), ou None s'ils valent tous 1."""
+def _facteurs_de_recolte(monde, cell, touchees=None):
+    """Le facteur de récolte de chaque lieu (registre des modificateurs), ou None s'ils valent tous 1.
+
+    `touchees` : les cellules qu'un tel modificateur touche, si l'appelant les a déjà lues.
+    """
+    if touchees is not None and cell.cell_id not in touchees:
+        return None
     par_lieu = getattr(monde, "facteurs_du_tick", None) if monde is not None else None
     par_lieu = par_lieu.get("recolte") if par_lieu else None
     if not par_lieu or not cell.lieux:
@@ -661,6 +666,7 @@ def _apply_production(
     jour: int | None = None,
     recoltes=None,
     monde=None,
+    touchees=None,
 ) -> None:
     """
     Maillon 1 — Production.
@@ -677,7 +683,7 @@ def _apply_production(
         food_produced = production_du_tick_kg(cell, yield_factor, carte, facteurs_carte=facteurs_carte) * saison
     else:
         food_produced = production_kg(cell, yield_factor)
-    _verser_recolte(cell, food_produced, carte, saison, recoltes, _facteurs_de_recolte(monde, cell),
+    _verser_recolte(cell, food_produced, carte, saison, recoltes, _facteurs_de_recolte(monde, cell, touchees),
                     facteurs_carte)
     _noter_recolte_perdue(monde, cell, food_produced, carte, saison)
 
@@ -857,6 +863,7 @@ def _capacites_aretes(world, index=None) -> dict[tuple[int, int], float]:
     carte = getattr(world, "carte", None)
     plans = getattr(world, "plans", {})
     avec_rues = {cid for cid, plan in plans.items() if plan.rues}
+    marches = _modificateurs.cellules_touchees((getattr(world, "facteurs_du_tick", None) or {}).get("commerce"))
     for a_id, b_id, cle in _topologie(world)["terrestres"]:
         if index is None:
             capacite[cle] = _capacite_transport_arete_kg(world, a_id, b_id)
@@ -878,7 +885,7 @@ def _capacites_aretes(world, index=None) -> dict[tuple[int, int], float]:
             except ReliefInvalideError as e:
                 raise ReliefInvalideError(f"arête ({a_id},{b_id}) : {e}") from e
             base *= min(facteurs[a_id], facteurs[b_id])
-        capacite[cle] = _capacite_modifiee(world, a_id, b_id, base)
+        capacite[cle] = _capacite_modifiee(world, a_id, b_id, base) if a_id in marches or b_id in marches else base
     return capacite
 
 
@@ -1932,20 +1939,22 @@ def _apply_mortality(cell: Cell, facteurs=None, ordinaires=None) -> None:
     if cell.lieux:
         retires = 0
         for lieu in cell.lieux:
-            if lieu.population > 0:
-                faim = 0.0
-                if lieu.dette_alimentaire_kg > 0:
-                    faim = lieu.dette_alimentaire_kg / lieu.population * _constantes.HUNGER_DEATH_SCALE
+            population = lieu.population
+            if population > 0:
+                taux = ordinaire if ordinaires is None else ordinaire * ordinaires.get((cell.cell_id, lieu.rang), 1.0)
+                dette = lieu.dette_alimentaire_kg
+                if dette > 0:
+                    faim = dette / population * _constantes.HUNGER_DEATH_SCALE
                     if facteurs is not None:
                         faim *= facteurs.get((cell.cell_id, lieu.rang), 1.0)
-                    faim = min(faim, _constantes.MAX_DEATH_RATE_PER_TICK)
-                du_lieu = ordinaire if ordinaires is None else ordinaire * ordinaires.get((cell.cell_id, lieu.rang), 1.0)
-                brut = lieu.population * (du_lieu + faim) + lieu.mortality_remainder
+                    taux += min(faim, _constantes.MAX_DEATH_RATE_PER_TICK)
+                brut = population * taux + lieu.mortality_remainder
                 morts = int(brut)
                 lieu.mortality_remainder = brut - morts
-                retrait = min(lieu.population, morts)
-                lieu.population -= retrait
-                retires += retrait
+                if morts:
+                    retrait = min(population, morts)
+                    lieu.population = population - retrait
+                    retires += retrait
         # Transmettre aussi le zéro calculé, même si les fractions locales
         # n'ont pas encore produit de décès entier.
         _retirer_par_les_foyers(cell, retires)
@@ -1974,14 +1983,15 @@ def _apply_natalite(cell: Cell, penurie_kg: float, facteurs=None) -> None:
         naissances = 0
         taux = _constantes.naissances_par_habitant_par_tick()
         for lieu in cell.lieux:
-            if (lieu.population > 0 and lieu.duree_faim_ticks == 0
-                    and lieu.dette_alimentaire_kg == 0):
+            population = lieu.population
+            if population > 0 and lieu.duree_faim_ticks == 0 and lieu.dette_alimentaire_kg == 0:
                 taux_du_lieu = taux if facteurs is None else taux * facteurs.get((cell.cell_id, lieu.rang), 1.0)
-                brut = lieu.population * taux_du_lieu + lieu.natalite_remainder
+                brut = population * taux_du_lieu + lieu.natalite_remainder
                 enfants = int(brut)
                 lieu.natalite_remainder = brut - enfants
-                lieu.population += enfants
-                naissances += enfants
+                if enfants:
+                    lieu.population = population + enfants
+                    naissances += enfants
         if naissances:
             _ajouter_par_les_foyers(cell, naissances)
         return
@@ -2300,6 +2310,10 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
     mortalite = facteurs_du_tick.get("mortalite")
     mort_ordinaire = facteurs_du_tick.get("mort_ordinaire")
     natalite = facteurs_du_tick.get("natalite")
+    # Un modificateur ne coûte qu'aux cellules qu'il touche : les autres suivent le chemin sans facteur.
+    moissons = _modificateurs.cellules_touchees(facteurs_du_tick.get("recolte"))
+    deuils = _modificateurs.cellules_touchees(mortalite) | _modificateurs.cellules_touchees(mort_ordinaire)
+    berceaux = _modificateurs.cellules_touchees(natalite)
     for cell in world.cells.values():
         _lieux.repartir_sur_les_lieux(cell)
     total_transported = [0.0]
@@ -2320,7 +2334,7 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
     else:
         jour = _constantes.jour_de_tick(numero_tick)
         for cell in world.cells.values():
-            _apply_production(cell, rng, carte, jour=jour, recoltes=recoltes, monde=world)
+            _apply_production(cell, rng, carte, jour=jour, recoltes=recoltes, monde=world, touchees=moissons)
 
     # Devant une place, la récolte du jour de son bourg va à l'assiégeant, avant le prélèvement.
     _guerre.prendre_la_recolte(world, recoltes)
@@ -2364,11 +2378,11 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
                     penurie_kg = _apply_consumption(cell, carte)
                 penuries[cell.cell_id] = penurie_kg
                 _update_hunger(cell, penurie_kg)
-                if mortalite or mort_ordinaire:
+                if cell.cell_id in deuils:
                     _apply_mortality(cell, mortalite, mort_ordinaire)
                 else:
                     _apply_mortality(cell)
-                if natalite:
+                if cell.cell_id in berceaux:
                     _apply_natalite(cell, penurie_kg, natalite)
                 else:
                     _apply_natalite(cell, penurie_kg)
@@ -2378,11 +2392,11 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
                 penurie_kg = _apply_consumption(cell, carte)
                 penuries[cell.cell_id] = penurie_kg
                 _update_hunger(cell, penurie_kg)
-                if mortalite or mort_ordinaire:
+                if cell.cell_id in deuils:
                     _apply_mortality(cell, mortalite, mort_ordinaire)
                 else:
                     _apply_mortality(cell)
-                if natalite:
+                if cell.cell_id in berceaux:
                     _apply_natalite(cell, penurie_kg, natalite)
                 else:
                     _apply_natalite(cell, penurie_kg)

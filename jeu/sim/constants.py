@@ -632,11 +632,19 @@ def une_lecture_de_la_population():
         _population_de_l_appel = None
 
 
-def _taux_annuel_de_population(cle, chemin):
-    """Le taux annuel de `cle` dans `population.toml`, dans [0, 1]."""
+def _taux_de_population_par_tick(cle, chemin):
+    """Le taux annuel de `cle` dans `population.toml`, dans [0, 1], ramené au tick.
+
+    Dans `une_lecture_de_la_population`, il se calcule une fois : le tick le demande pour chaque cellule.
+    """
     lecture = _population_de_l_appel if chemin is None else None
-    chemin = Path(chemin) if chemin is not None else _CHEMIN_POPULATION
-    return _part_du_fichier(cle, chemin, lecture)
+    if lecture is not None and cle in lecture:
+        return lecture[cle]
+    annuel = _part_du_fichier(cle, Path(chemin) if chemin is not None else _CHEMIN_POPULATION, lecture)
+    taux = annuel / CALENDAR_DAYS_PER_YEAR * TICK_DURATION_DAYS
+    if lecture is not None:
+        lecture[cle] = taux
+    return taux
 
 
 def naissances_par_habitant_par_tick(chemin=None) -> float:
@@ -648,8 +656,7 @@ def naissances_par_habitant_par_tick(chemin=None) -> float:
     Refuse, en nommant la clé et le fichier, un fichier ou une clé absents, un booléen,
     une chaîne et un nombre hors de [0, 1].
     """
-    annuel = _taux_annuel_de_population(_CLE_NATALITE_ANNUELLE, chemin)
-    return annuel / CALENDAR_DAYS_PER_YEAR * TICK_DURATION_DAYS
+    return _taux_de_population_par_tick(_CLE_NATALITE_ANNUELLE, chemin)
 
 
 def morts_ordinaires_par_habitant_par_tick(chemin=None) -> float:
@@ -658,8 +665,7 @@ def morts_ordinaires_par_habitant_par_tick(chemin=None) -> float:
     `jeu/data/population.toml`, ramenée au tick. Mêmes lectures et mêmes refus que
     `naissances_par_habitant_par_tick` ; 0 coupe la mort ordinaire.
     """
-    annuel = _taux_annuel_de_population(_CLE_MORT_ORDINAIRE_ANNUELLE, chemin)
-    return annuel / CALENDAR_DAYS_PER_YEAR * TICK_DURATION_DAYS
+    return _taux_de_population_par_tick(_CLE_MORT_ORDINAIRE_ANNUELLE, chemin)
 
 # --- Amorçage initial ---
 

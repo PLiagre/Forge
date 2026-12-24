@@ -300,9 +300,12 @@ def _mesurer():
 def test_budget_flux_et_contre_epreuve(monkeypatch):
     from sim.service import BUDGET_TICK_MS
     _mesurer()
-    ancien = flux.jour_courant
+    ancien, ralentis = flux.jour_courant, set()
     def lent(m):
-        time.sleep(BUDGET_TICK_MS / 1000)
+        # Un jour en retard d'un budget entier, une seule fois : le tick lit le jour courant des dizaines de fois.
+        if m.ticks_ecoules not in ralentis:
+            ralentis.add(m.ticks_ecoules)
+            time.sleep(BUDGET_TICK_MS / 1000)
         return ancien(m)
     with monkeypatch.context() as ctx:
         ctx.setattr(flux, 'jour_courant', lent)

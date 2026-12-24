@@ -3794,10 +3794,12 @@ def test_tick_sous_le_budget_du_service(monkeypatch):
     mesurer()
     commerce, appels = engine._apply_commerce, []
 
-    def commerce_lent(*args, **kwargs):
-        appels.append(1)
-        time.sleep(BUDGET_TICK_MS / 1000)
-        return commerce(*args, **kwargs)
+    def commerce_lent(world, total, marchandise=None, *args, **kwargs):
+        # Un budget entier de retard par jour : le commerce s'appelle ensuite lui-même pour chaque marchandise.
+        if marchandise is None:
+            appels.append(1)
+            time.sleep(BUDGET_TICK_MS / 1000)
+        return commerce(world, total, marchandise, *args, **kwargs)
 
     with monkeypatch.context() as ctx:
         ctx.setattr(engine, "_apply_commerce", commerce_lent)

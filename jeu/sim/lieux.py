@@ -4,7 +4,7 @@ import dataclasses
 import math
 import sys
 from itertools import repeat
-from operator import attrgetter, itemgetter
+from operator import attrgetter, itemgetter, sub
 
 import sim.constants as _constantes
 from sim.model import (
@@ -117,6 +117,45 @@ def lieux_depuis_monde(world) -> dict:
 _EXPOSANT_D_ECHELLE_MAX = sys.float_info.max_exp - sys.float_info.mant_dig
 
 
+# Combien de fois l'écart entre un total et la somme de ses poids tient entre deux fractions de poids,
+# pour que leur ordre soit celui des restes exacts : chaque part se déplace au plus d'un écart, il en faut deux.
+_MARGE_D_ECART = 4.0
+
+
+def _parts_voisines(total, poids):
+    """Les parts du plus fort reste d'un total qui est, à un arrondi près, la somme de ses poids ; None s'il faut les calculer.
+
+    C'est le partage de chaque jour : ce qui reste d'un panier après le repas se range sur les restes de ses lieux.
+    L'écart entre le total et la somme exacte des poids (`math.fsum` en rend le signe et la grandeur) déplace la part
+    exacte de chaque poids d'au plus cet écart. Quand les fractions des poids sont séparées entre elles, et de 0 et
+    de 1, par plus que cela, la part entière et l'ordre des restes se lisent sur les poids eux-mêmes. À fraction
+    égale, le plus lourd a le plus grand reste si le total dépasse la somme, le plus léger s'il lui manque, et le
+    rang départage deux poids égaux. Un poids entier passe alors juste sous son entier : son reste est voisin de 1.
+    """
+    if not any(poids):
+        return None
+    ecart = -math.fsum([*poids, -total])
+    parts = list(map(int, poids))
+    fractions = list(map(sub, poids, parts))
+    if ecart:
+        bornes = sorted({0.0, 1.0, *fractions})
+        if not min(map(sub, bornes[1:], bornes)) > _MARGE_D_ECART * abs(ecart):
+            return None
+        if ecart < 0:
+            for rang, fraction in enumerate(fractions):
+                if not fraction and parts[rang]:
+                    parts[rang] -= 1
+                    fractions[rang] = 1.0
+    unités = max(0, min(len(parts), int(total) - sum(parts)))
+    if unités:
+        ordre = range(len(parts))
+        if ecart:
+            ordre = sorted(ordre, key=poids.__getitem__, reverse=ecart > 0)
+        for rang in sorted(ordre, key=fractions.__getitem__, reverse=True)[:unités]:
+            parts[rang] += 1
+    return parts
+
+
 def _poids_exacts_flottants(poids):
     """Les poids flottants en entiers sur un dénominateur commun ; None s'il déborde.
 
@@ -186,19 +225,24 @@ def partager(total, poids, *, raccourci=True) -> list:
     """Plus fort reste ; les fractions de kilogramme restent au rang zéro.
 
     Un total et des poids tous flottants (le type exact) se jugent et se portent sur un
-    dénominateur commun sans boucle Python (`_poids_exacts_flottants`) : les parts sont
-    celles du chemin général, au bit près.
+    dénominateur commun sans boucle Python (`_poids_exacts_flottants`), ou se lisent sur les
+    poids quand leur somme est déjà le total (`_parts_voisines`) : les parts sont celles du
+    chemin général, au bit près. `raccourci=False` ne prend que le chemin général.
     """
     poids = list(poids)
-    exacts = None
+    exacts = parts = None
     if type(total) is float and set(map(type, poids)) <= _FLOTTANT_SEUL:
         if (not 0.0 <= total < math.inf or not all(map(math.isfinite, poids))
                 or (poids and min(poids) < 0.0)):
             raise LieuxInvalides("total ou poids absent, négatif, booléen ou non fini")
-        exacts = _poids_exacts_flottants(poids)
+        if raccourci:
+            parts = _parts_voisines(total, poids)
+            if parts is None:
+                exacts = _poids_exacts_flottants(poids)
     else:
         _refuser_les_poids(total, poids)
-    parts = _parts_exactes(total, poids, raccourci, exacts)
+    if parts is None:
+        parts = _parts_exactes(total, poids, raccourci, exacts)
     parts[0] = total - sum(parts[1:])
     if parts[0] < 0:
         raise LieuxInvalides("reste négatif au rang zéro")

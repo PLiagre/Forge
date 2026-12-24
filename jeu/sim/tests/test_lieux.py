@@ -1,5 +1,6 @@
 """Preuves du découpage dérivé des cellules en lieux."""
 
+import collections
 import copy
 import dataclasses
 from fractions import Fraction
@@ -1922,9 +1923,12 @@ def test_partager_flottants_rend_les_parts_du_chemin_general(monkeypatch):
     r = random.Random(0)
 
     def poids_au_hasard():
-        n, famille = r.randint(1, 30), r.randrange(5)
+        n, famille = r.randint(1, 30), r.randrange(6)
         if famille == 0:
             return [r.uniform(0, 10.0 ** r.randint(0, 8)) for _ in range(n)]
+        if famille == 5:
+            # Des paniers entiers, moins des rations de trois quarts : des poids au quart près, le bourg à part.
+            return [r.uniform(0, 1e6)] + [r.randint(0, 40000) / 4 for _ in range(n)]
         if famille == 1:
             valeur = r.uniform(0, 1000)
             return [valeur if r.random() < 0.8 else 0.0 for _ in range(n)]
@@ -1936,9 +1940,15 @@ def test_partager_flottants_rend_les_parts_du_chemin_general(monkeypatch):
         return [r.uniform(0, 1) * 10.0 ** r.randint(-320, 300) for _ in range(n)]
 
     def total_au_hasard(poids):
-        famille = r.randrange(5)
+        famille = r.randrange(6)
         if famille == 0:
             return math.fsum(poids)
+        if famille == 5:
+            # La somme des poids, manquée de quelques derniers bits d'un côté ou de l'autre.
+            total = math.fsum(poids)
+            for _ in range(r.randint(1, 3)):
+                total = math.nextafter(total, r.choice([0.0, math.inf]))
+            return total
         if famille == 1:
             return float(r.randint(0, 10 ** 9))
         if famille == 2:
@@ -1964,8 +1974,25 @@ def test_partager_flottants_rend_les_parts_du_chemin_general(monkeypatch):
     flottantes = issues()
     with monkeypatch.context() as m:
         m.setattr(lieux, '_poids_exacts_flottants', lambda poids: None)
+        m.setattr(lieux, '_parts_voisines', lambda total, poids: None)
         generales = issues()
     assert flottantes == generales and flottantes
+
+    # Les parts lues sur les poids : assez de cas de chaque sorte (l'écart nul, le total au-dessus, au-dessous, le refus).
+    sortes = collections.Counter()
+    for total, poids in cas:
+        if any(poids) and math.isfinite(total):
+            ecart = sum(map(Fraction, poids)) - Fraction(total)
+            lues = lieux._parts_voisines(total, poids) is not None
+            sortes[(lues, (ecart > 0) - (ecart < 0))] += 1
+    assert min(sortes[(True, 0)], sortes[(True, 1)], sortes[(True, -1)]) >= 50 and sortes[(False, 1)] + sortes[(False, -1)] >= 50, sortes
+    # Contre-épreuve : sans regarder le signe de l'écart, ou sans la marge, les parts ne sont plus celles du chemin général.
+    ordinaire = math.fsum
+    for faute in ({'_MARGE_D_ECART': 0.0}, {'math': SimpleNamespace(**{**vars(math), 'fsum': lambda valeurs: abs(ordinaire(valeurs))})}):
+        with monkeypatch.context() as m:
+            for nom, valeur in faute.items():
+                m.setattr(lieux, nom, valeur)
+            assert issues() != generales, faute
 
     # Un échantillon qui ne prend jamais l'un des deux chemins ne prouverait rien.
     candidats = [poids for _, poids in cas if poids and all(type(p) is float for p in poids)]
@@ -1976,10 +2003,11 @@ def test_partager_flottants_rend_les_parts_du_chemin_general(monkeypatch):
     # Contre-épreuve : des poids tronqués, sans échelle, ne rendent plus les parts du chemin général.
     with monkeypatch.context() as m:
         m.setattr(lieux, '_poids_exacts_flottants', lambda poids: [int(p) for p in poids])
+        m.setattr(lieux, '_parts_voisines', lambda total, poids: None)
         fausses = issues()
     with pytest.raises(AssertionError):
         assert fausses == generales
-    print(f'cas={len(cas)}, servis par le chemin flottant={servis}, replis={replis}')
+    print(f'cas={len(cas)}, servis par le chemin flottant={servis}, replis={replis}, lus sur les poids={dict(sortes)}')
 
 
 def test_raccourci_lecture_stock():
