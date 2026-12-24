@@ -143,7 +143,7 @@ def test_les_regles_viennent_des_donnees():
     (("epuisement", "jours_sans_avancer"), 0, "entier au moins égal à 1"),
     (("epuisement", "treve_annees"), 0, "entier au moins égal à 1"),
     (("poids", "guerre_en_cours"), 30, "guerre_en_cours"),
-    (("poids", "place"), -1, "poids.place"),
+    (("poids", "place_prise"), -1, "poids.place_prise"),
     (("poids", "grain"), math.inf, "nombre fini"),
     (("poids", "hommage"), True, "nombre fini"),
     (("poids", "places_maximum"), 0, "entier au moins égal à 1"),
@@ -604,17 +604,19 @@ def test_peser_lit_chaque_raison_sur_le_monde(depart):
     habitants = _habitants(monde, PORTUGAL)
     assert reserve > 1000 and miens != siens
 
-    def attendu(recues=(), cedees=(), grain_recu=0, grain_verse=0, hommage_recu=False, hommage_rendu=False):
+    def attendu(recues=(), cedees=(), grain_recu=0, grain_verse=0, hommage_recu=False, hommage_rendu=False, rendues=0):
         points = {"guerre_en_cours": poids["guerre_en_cours"],
                   "sans_avancer": poids["sans_avancer_par_an"] * 200 / c.CALENDAR_DAYS_PER_YEAR,
                   "hommes": poids["hommes"] * (siens - miens) / (siens + miens),
                   "grenier": poids["grenier"] * (1 - 1000 / reserve),
-                  "places_perdues": poids["place"], "places_prises": poids["place"]}
+                  "places_perdues": poids["place_perdue"], "places_prises": poids["place_prise"]}
         for regle, cellules, pays, signe in (("terres_recues", recues, CASTILLE, 1),
                                              ("terres_cedees", cedees, PORTUGAL, -1)):
             if cellules:
                 points[regle] = signe * (poids["terre"] * len(cellules)
                                          + poids["part_du_pays"] * _habitants(monde, pays, cellules) / habitants)
+        if rendues:
+            points["places_rendues"] = -poids["place_prise"] * rendues
         for regle, kg, signe in (("grain_recu", grain_recu, 1), ("grain_verse", grain_verse, -1)):
             if kg:
                 points[regle] = signe * min(poids["grain"] * kg / reserve, poids["grain_maximum"])
@@ -642,6 +644,8 @@ def test_peser_lit_chaque_raison_sur_le_monde(depart):
     assert mauvais[1] == pytest.approx(attendu(cedees=(10229,), grain_verse=1e12, hommage_rendu=True))
     assert bons[0]["accepte"] and not mauvais[0]["accepte"]
     assert mauvais[1]["grain_verse"] == -poids["grain_maximum"]
+    # Une place prise qu'elle rend ne la contente plus.
+    assert lu(_lus(donne=_part([PLACE])))[1] == pytest.approx(attendu(cedees=(PLACE,), rendues=1))
     # La balance se lit une fois : le monde peut changer, elle pèse de même.
     balance = P.lire_la_balance(monde, guerre, PORTUGAL)
     monde.greniers[PORTUGAL][NOURRITURE] = 10 * reserve
@@ -654,7 +658,7 @@ def test_peser_lit_chaque_raison_sur_le_monde(depart):
                                      for cid in (10216, 10217, 10220, 10221))]
     for cid in (10216, 10217, 10220, 10221):
         ecrire_maitre(monde.cells[cid].lieux[0], CASTILLE)
-    assert lu(_lus())[1]["places_perdues"] == poids["places_maximum"] * poids["place"]
+    assert lu(_lus())[1]["places_perdues"] == poids["places_maximum"] * poids["place_perdue"]
 
 
 # --- Le service -------------------------------------------------------------------
@@ -1085,6 +1089,8 @@ def _controler_la_paix(paix, prises, releve, monde):
         assert acceptee["raison"]["total"] >= 0 and acceptee["raison"]["raisons"] == proposition["reponse"]["raisons"]
     cedees = [(t, terre) for t in traites for terre in t["terres"]]
     assert cedees
+    # Une au moins n'est pas une place rendue : le traité donne une terre que les armes n'avaient pas prise.
+    assert any((terre["cell_id"], terre["de"]) not in {(p["cell_id"], p["a"]) for p in prises} for _t, terre in cedees)
     par_id = R.index_des_maisons(monde)
     for traite, terre in cedees:
         assert terre["rangs"]

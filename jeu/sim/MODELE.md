@@ -3775,11 +3775,11 @@ teutonique (jour 196, une terre disputée) ; huit armées levées, de 2 400 homm
 (la Valachie) à 17 500 (les Ottomans) ; huit guerres au jour 330.
 
 **La paix** se fait par les trois gestes du joueur (« La paix », décision de
-`sim/paix_ia.py`). Mesuré sur la graine 0, sans joueur, sur 1 200 jours : le
-premier traité se signe au jour 365 (l'Ordre teutonique et la Poméranie, paix
-blanche), au jour 407 l'Angleterre rend à l'Écosse la terre qu'elle venait de
-lui prendre, et onze traités s'étalent jusqu'au jour 1131 ; une seule guerre
-court au jour 1200.
+`sim/paix_ia.py`). Mesuré sur la graine 0, sans joueur, sur 900 jours : le
+premier jour de paix est le jour 407 : l'Écosse et l'Angleterre signent une paix
+blanche, et la Poméranie, qui a pris trois places à l'Ordre teutonique, en obtient
+par traité la terre disputée qui avait ouvert leur guerre. Sept traités s'étalent
+jusqu'au jour 866 ; quatre guerres courent au jour 900.
 
 `python3 -m sim.service --ia` (ou `ServeurMonde(…, ia=True)`) active un relevé
 neuf hors de `World`. Sous `verrou_tick`, `jouer_ia` précède chaque tick,
@@ -5449,8 +5449,9 @@ de termes qu'on veut.
 | `sans_avancer` | `sans_avancer_par_an` × jours depuis la dernière place prise de cette guerre ou son début (les sièges ne comptent pas) / 365 |
 | `hommes` | `hommes` × (les leurs − les miens) / leur somme, sur ce que chaque pays peut tenir sous les armes |
 | `grenier` | `grenier` × max(0, 1 − grenier / réserve voulue), la réserve que l'IA garde |
-| `places_perdues`, `places_prises` | `place` × min(places, `places_maximum`) chacune : une place perdue presse, une place prise contente. Elle compte si une prise de cette guerre l'a fait changer de camp et que son bourg y est encore |
+| `places_perdues`, `places_prises` | `place_perdue` ou `place_prise` × min(places, `places_maximum`) : une place perdue presse, une place prise contente, moins, car le vainqueur en veut plus. Elle compte si une prise de cette guerre l'a fait changer de camp et que son bourg y est encore |
 | `terres_recues` (+), `terres_cedees` (−) | `terre` × terres + `part_du_pays` × habitants de leurs lieux / habitants du pays de la maison |
+| `places_rendues` (−) | ce que `places_prises` perd quand les termes rendent des places que la maison a prises dans cette guerre |
 | `grain_recu` (+), `grain_verse` (−) | min(`grain` × kg / réserve voulue de la maison, `grain_maximum`) |
 | `hommage_recu` (+), `hommage_rendu` (−) | `hommage` |
 
@@ -5463,7 +5464,7 @@ de termes qu'on veut.
 | `epuisement.jours_sans_avancer`, `epuisement.treve_annees` | 730 et 3 |
 | `poids.guerre_en_cours` | −40 |
 | `poids.sans_avancer_par_an` | 25 |
-| `poids.place`, `poids.places_maximum` | 20 et 3 |
+| `poids.place_perdue`, `poids.place_prise`, `poids.places_maximum` | 25, 10 et 3 |
 | `poids.hommes`, `poids.grenier` | 10 et 15 |
 | `poids.terre`, `poids.part_du_pays` | 5 et 200 |
 | `poids.grain`, `poids.grain_maximum` | 30 et 40 |
