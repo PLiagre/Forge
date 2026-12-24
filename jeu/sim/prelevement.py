@@ -3,7 +3,7 @@
 from array import array
 
 import sim.constants as constantes
-from sim import flux
+from sim import flux, modificateurs
 from sim.model import ecrire_stock_marchandise, lire_stock_marchandise, retirer_des_paniers
 
 
@@ -121,6 +121,7 @@ def prelever(monde, recoltes) -> None:
     # Le prélèvement de chaque lieu (registre des modificateurs) : la part de son
     # maître multipliée par son facteur, jamais plus que sa récolte.
     modifies = (getattr(monde, 'facteurs_du_tick', None) or {}).get('prelevement')
+    touchees = modificateurs.cellules_touchees(modifies)
     groupes = [None] * (routes.jours_max + 1)
     charges = [None] * len(groupes)
     facteurs = [1.0] * len(groupes)
@@ -134,18 +135,18 @@ def prelever(monde, recoltes) -> None:
         retire = 0.0
         # Les kilos retirés de chaque lieu, ôtés de leurs paniers en un appel après la boucle.
         retraits = [0.0] * len(lieux)
-        for rang, indice in enumerate(indices):
+        ici = cid in touchees
+        for rang, (indice, produit, jours) in enumerate(zip(indices, recolte, durees)):
             if indice < 0:
                 continue
-            kg = taux[indice] * recolte[rang]
-            if modifies:
-                kg = min(recolte[rang], kg * modifies.get((cid, rang), 1.0))
+            kg = taux[indice] * produit
+            if ici:
+                kg = min(produit, kg * modifies.get((cid, rang), 1.0))
             if not kg:
                 continue
             retraits[rang] = kg
             retire += kg
             preleve[indice] += kg
-            jours = durees[rang]
             groupe = groupes[jours]
             if groupe is None:
                 arrivee = tick + jours

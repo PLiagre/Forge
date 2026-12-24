@@ -293,6 +293,11 @@ def facteurs_du_monde(monde, tenus=None) -> dict:
             for grandeur, par_lieu in sorted(valeurs.items())}
 
 
+def cellules_touchees(facteurs) -> frozenset:
+    """Les cellules que touchent ces facteurs, `(cell_id, rang)` → facteur : les autres n'ont rien à y chercher."""
+    return frozenset(cell_id for cell_id, _rang in facteurs or ())
+
+
 def facteur(monde, grandeur, cell_id, rang) -> float:
     """Le facteur d'un lieu pour une grandeur, lu hors du tick (l'IA, une intention) : 1.0 sans pose."""
     poses = [p for p in getattr(monde, "modificateurs", ()) if p.grandeur == grandeur]
