@@ -54,18 +54,14 @@ def _photographier(world, ration):
     lire = lire_stocks_des_paniers
     lieux_par_cellule, premiers, bourgs = {}, {}, {}
     for cid, cell in world.cells.items():
-        entrees = []
         lieux = cell.lieux
-        for lieu, stock in zip(lieux, lire(lieux, nourriture)):
-            population = lieu.population
-            if population <= 0:
-                if lieu.depart_remainder:
+        entrees = [(lieu.rang, lieu, population,
+                    ((0 if stock < 0 else stock) - lieu.dette_alimentaire_kg) / (population * ration))
+                   for lieu, stock in zip(lieux, lire(lieux, nourriture)) if (population := lieu.population) > 0]
+        if len(entrees) < len(lieux):
+            for lieu in lieux:
+                if lieu.population <= 0 and lieu.depart_remainder:
                     ecrire_report_de_depart(lieu, 0.0)
-                continue
-            if stock < 0:
-                stock = 0
-            entrees.append((lieu.rang, lieu, population,
-                            (stock - lieu.dette_alimentaire_kg) / (population * ration)))
         if entrees:
             lieux_par_cellule[cid] = entrees
             premiers[cid] = _le_meilleur(entrees)

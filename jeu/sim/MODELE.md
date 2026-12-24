@@ -3378,6 +3378,11 @@ zéro gardent des entiers ; le bourg reçoit `total − somme(des autres parts)`
 Cette soustraction conserve la fraction de kilogramme, et la somme retrouve
 le total de la cellule **au bit près**. Les totaux et poids négatifs, booléens
 ou non finis et une somme de poids nulle sont refusés par `LieuxInvalides`.
+Chaque jour, le grain qui reste après le repas se range sur les restes des lieux :
+le total est alors, à un arrondi près, la somme de ses poids. Les parts se lisent
+dans ce cas sur les poids eux-mêmes (`_parts_voisines`), tant que cet arrondi ne
+peut pas changer l'ordre des restes ; sinon elles se calculent en entiers. Les
+deux chemins rendent les mêmes parts.
 
 À l'amorçage seulement, `amorcer_lieux`, appelée par `World.charger`, lit une
 fois les métiers par `lire_habitants_par_metier` de `sim.model`. Le compte
@@ -4204,7 +4209,9 @@ son facteur vaut `1 + fsum(valeurs)`, dans l'ordre fixé grandeur, portée
 et avant la production, le tick calcule une fois `World.facteurs_du_tick`
 (grandeur → (cell_id, rang) → facteur), hors de `to_dict()`. Un lieu sans pose
 n'y est pas : son facteur vaut 1, et il calcule exactement comme si le registre
-n'existait pas. Le monde de 1400 porte dès le premier jour les biens des ateliers de
+n'existait pas. Le tick lit une fois les cellules que chaque grandeur touche
+(`cellules_touchees`) et n'y cherche de facteur que là : un modificateur posé sur une
+ville ne coûte rien aux autres. Le monde de 1400 porte dès le premier jour les biens des ateliers de
 Chambéry (« Les métiers »), posés sur ses seuls lieux : ses voisines ne changent que par ce
 qui passe d'une cellule à l'autre, quelques départs et un peu de grain vendu
 (`sim/tests/test_modificateurs.py`). Hors du tick (l'IA, une

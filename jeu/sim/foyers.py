@@ -103,9 +103,12 @@ def au_prorata(n, habitants_par_metier):
     _entier(n, "Nombre de personnes")
     if n == 0:
         return {}
-    if not habitants_par_metier or sum(habitants_par_metier.values()) <= 0:
+    somme = sum(habitants_par_metier.values()) if habitants_par_metier else 0
+    if somme <= 0:
         raise FoyersInvalides("Aucun métier pour répartir des personnes")
-    somme = sum(habitants_par_metier.values())
+    if len(habitants_par_metier) == 1:
+        # Un seul métier prend tout : ni division ni reste.
+        return dict.fromkeys(habitants_par_metier, n)
     parts = {}
     for metier, compte in habitants_par_metier.items():
         quotient = n * compte // somme
