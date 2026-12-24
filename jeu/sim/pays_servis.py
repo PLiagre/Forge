@@ -203,7 +203,8 @@ def _pays_selon(chaine, puissance, par_id, maisons, origines) -> str:
     return origines.get(racine, racine)
 
 
-def fiches_des_pays(identifiants, monde, table, maisons, seigneuries, matiere, noms_des_terres=None) -> list:
+def fiches_des_pays(identifiants, monde, table, maisons, seigneuries, matiere, noms_des_terres=None,
+                    hommages=None) -> list:
     """`{id, nom, maison: {id, nom}, suzerain, ensemble}` de chaque pays donné et de chaque suzerain
     cité, triés par identifiant. Le nom d'une puissance vient de la table, celui d'une terre de
     départ de sa seigneurie, celui d'une terre sans État de la table des frontières
@@ -211,7 +212,9 @@ def fiches_des_pays(identifiants, monde, table, maisons, seigneuries, matiere, n
     Le suzerain d'une terre de départ est la puissance dont elle relève ; celui d'une puissance, le
     suzerain que la table déclare. Une terre sans État n'a ni maison (`maison` vaut `None`) ni
     suzerain. `ensemble` est celui que la table déclare pour une puissance (« Saint-Empire »),
-    `None` pour une autre puissance, une terre de départ ou une terre sans État."""
+    `None` pour une autre puissance, une terre de départ ou une terre sans État.
+    `hommages` : maison vassale par traité → pays de son suzerain, qui devient le suzerain de
+    chaque pays dont elle est la maison."""
     par_id = {m.id: m for m in monde.maisons}
     if noms_des_terres is None and any(i.startswith(_PREFIXE_TERRE) for i in identifiants):
         from sim.frontieres import charger_frontieres
@@ -237,17 +240,19 @@ def fiches_des_pays(identifiants, monde, table, maisons, seigneuries, matiere, n
             ensemble = puissance.ensemble
             if puissance.suzerain is not None:
                 suzerain = identifiant_de_puissance(puissance.suzerain)
-                a_faire.append(suzerain)
         elif identifiant.startswith(_PREFIXE_TERRE):
             nom, maison = noms_des_terres.get(identifiant.removeprefix(_PREFIXE_TERRE)), None
         elif identifiant in par_id and par_id[identifiant].sorte == _SORTE_DEPART:
             seigneurie = par_numero[numero_de_seigneurie(identifiant)]
             nom, suzerain = seigneurie.nom, identifiant_de_puissance(seigneurie.suzerain)
             maison = {"id": identifiant, "nom": nom_de_maison(identifiant)}
-            a_faire.append(suzerain)
         else:
             nom = nom_de_maison(identifiant)
             maison = {"id": identifiant, "nom": nom}
+        if hommages and maison is not None and hommages.get(maison["id"], identifiant) != identifiant:
+            suzerain = hommages[maison["id"]]
+        if suzerain is not None:
+            a_faire.append(suzerain)
         fiches[identifiant] = {"id": identifiant, "nom": nom, "maison": maison, "suzerain": suzerain,
                                "ensemble": ensemble}
     return [fiches[i] for i in sorted(fiches)]

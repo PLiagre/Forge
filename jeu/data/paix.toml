@@ -1,0 +1,44 @@
+# La paix (sim/paix.py, MODELE.md « La paix »).
+#
+# Les deux maisons qu'une guerre oppose directement se proposent des termes :
+# des terres, du grain, un hommage et une trêve. La guerre finit par un traité,
+# par la conquête, ou s'éteint quand personne n'y avance.
+#
+# Ce fichier se modifie sans toucher au code. Valeurs de niveau 2 : plausibles,
+# jamais sourcées.
+
+[traite]
+# La trêve qu'un traité peut poser, en années.
+treve_annees_minimum = 1
+treve_annees_maximum = 20
+# Une proposition sans réponse après tant de jours est caduque.
+proposition_jours = 30
+
+[epuisement]
+# Une guerre où personne n'avance (ni place prise, ni siège posé) depuis tant de
+# jours s'éteint seule, et une trêve de tant d'années la suit.
+jours_sans_avancer = 730
+treve_annees = 3
+
+[poids]
+# En points : une maison accepte une paix qui pèse au moins 0.
+# Ce que coûte de renoncer à une guerre ouverte.
+guerre_en_cours = -30
+# Par année sans place prise dans cette guerre.
+sans_avancer_par_an = 25
+# Par place perdue ou prise dans cette guerre, `places_maximum` au plus de chaque.
+place = 20
+places_maximum = 3
+# Fois l'écart des hommes que chaque pays peut tenir, sur leur somme.
+hommes = 20
+# Fois la part de la réserve voulue qui manque au grenier.
+grenier = 15
+# Par terre cédée ou reçue, plus `part_du_pays` fois la part des habitants du
+# pays qui y vivent.
+terre = 15
+part_du_pays = 200
+# Fois les réserves voulues que le grain vaut, `grain_maximum` points au plus.
+grain = 30
+grain_maximum = 40
+# Un hommage reçu ou prêté.
+hommage = 50

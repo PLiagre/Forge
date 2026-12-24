@@ -213,7 +213,16 @@ class World:
         revendications : les revendications de 1400 (`sim.raisons.Revendication`), dérivées
                      de la table au chargement, hors de to_dict ; () pour un monde construit à la main.
         liens_des_maisons : id de maison → `sim.raisons.Lien` (suzerain et ensembles que disent
-                     ses puissances), dérivé au chargement, hors de to_dict ; {} à la main.
+                     ses puissances), dérivé au chargement, hors de to_dict ; {} à la main. Un
+                     hommage y ajoute son suzerain.
+        propositions : les paix proposées des guerres ouvertes (`sim.paix.Proposition`), par
+                     identifiant ; dans to_dict s'il y en a une.
+        propositions_deposees : le nombre de propositions entrées depuis le départ, qui numérote
+                     la suivante ; dans to_dict s'il n'est pas nul.
+        paix       : les guerres finies, dans l'ordre : le document de chacune, son issue, sa
+                     proposition, ses terres et sa trêve ; dans to_dict s'il y en a une.
+        hommages   : les hommages prêtés par traité, `{vassal, suzerain, tick}` ; dans to_dict
+                     s'il y en a un.
         armees     : les armées en campagne (`sim.guerre.Armee`), par identifiant ; dans
                      to_dict s'il y en a une.
         armees_levees : le nombre d'armées levées depuis le départ, qui numérote la
@@ -278,6 +287,10 @@ class World:
         self.morts_des_armees = 0
         self.mange_par_les_armees_kg = 0.0
         self.sieges = {}
+        self.propositions = []
+        self.propositions_deposees = 0
+        self.paix = []
+        self.hommages = []
 
     @property
     def date_simulation(self) -> dict[str, int]:
@@ -528,4 +541,12 @@ class World:
             document["mange_par_les_armees_kg"] = self.mange_par_les_armees_kg
         if self.sieges:
             document["sieges"] = [siege.en_document() for _cid, siege in sorted(self.sieges.items())]
+        if self.propositions:
+            document["propositions"] = [p.en_document() for p in self.propositions]
+        if self.propositions_deposees:
+            document["propositions_deposees"] = self.propositions_deposees
+        if self.paix:
+            document["paix"] = copy.deepcopy(self.paix)
+        if self.hommages:
+            document["hommages"] = copy.deepcopy(self.hommages)
         return document
