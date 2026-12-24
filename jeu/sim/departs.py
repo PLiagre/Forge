@@ -7,6 +7,7 @@ from operator import itemgetter
 import sim.constants as _constantes
 from sim import engine as _engine
 from sim import flux as _flux
+from sim import guerre as _guerre
 from sim.model import ecrire_report_de_depart, lire_stocks_des_paniers
 
 # Une entrée de la photo : (rang, lieu, population, réserve en jours).
@@ -75,6 +76,20 @@ def _photographier(world, ration):
     return lieux_par_cellule, premiers, bourgs
 
 
+def _fermer_le_bourg(cid, lieux_par_cellule, premiers, bourgs):
+    """Retire de la photo le bourg d'une place assiégée : il ne part ni ne reçoit, et aucun départ n'y attend."""
+    bourg = bourgs.pop(cid, None)
+    if bourg is None:
+        return
+    if bourg[1].depart_remainder:
+        ecrire_report_de_depart(bourg[1], 0.0)
+    ouverts = [entree for entree in lieux_par_cellule[cid] if entree is not bourg]
+    if ouverts:
+        lieux_par_cellule[cid], premiers[cid] = ouverts, _le_meilleur(ouverts)
+    else:
+        del lieux_par_cellule[cid], premiers[cid]
+
+
 def appliquer_departs(world) -> int:
     """Déplace des foyers entiers ; ni nourriture, ni dette, ni faim ne suivent.
 
@@ -89,6 +104,8 @@ def appliquer_departs(world) -> int:
     annee_en_ticks = _constantes.CALENDAR_DAYS_PER_YEAR / _constantes.TICK_DURATION_DAYS
     foyer = _constantes.TAILLE_FOYER
     lieux_par_cellule, premiers, bourgs = _photographier(world, ration)
+    for cid in _guerre.places_assiegees(world):
+        _fermer_le_bourg(cid, lieux_par_cellule, premiers, bourgs)
 
     # Le bourg voisin le mieux nourri, puis le plus petit cell_id.
     voisins = {}

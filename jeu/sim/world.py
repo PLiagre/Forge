@@ -277,6 +277,7 @@ class World:
         self.prises = []
         self.morts_des_armees = 0
         self.mange_par_les_armees_kg = 0.0
+        self.sieges = {}
 
     @property
     def date_simulation(self) -> dict[str, int]:
@@ -525,4 +526,6 @@ class World:
             document["morts_des_armees"] = self.morts_des_armees
         if self.mange_par_les_armees_kg:
             document["mange_par_les_armees_kg"] = self.mange_par_les_armees_kg
+        if self.sieges:
+            document["sieges"] = [siege.en_document() for _cid, siege in sorted(self.sieges.items())]
         return document

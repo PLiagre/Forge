@@ -73,7 +73,9 @@ part. À chaque tick, dans cet ordre :
    partagé entre destinataires et marchandises, de niveau 2.
 10. **Consommation** — le bourg d'une ville affamée tire d'abord ses champs par des
    chemins élargis du rayon (`_chemins_des_villes_affamees`), multiplié aux
-   facteurs des routes (`_facteurs_de_la_consommation`). Puis
+   facteurs des routes (`_facteurs_de_la_consommation`). Une cellule au bourg
+   assiégé a son propre jour (`_jour_assiege`) : repas aux chemins fermés, dette
+   bornée, faim, mort et naissance comptées au siège (« La guerre »). Puis
    (`_apply_consumption`) le bourg ne mange que ce qu'il
    atteint, par sa part locale du panier et les chemins venus des champs.
    Ce qui manque devient une **dette** (`food_deficit_kg`), pas un oubli. Si le
@@ -88,13 +90,17 @@ part. À chaque tick, dans cet ordre :
     sans lieux, le calcul reste cellulaire.
 13. **Natalité** (`_apply_natalite`) — chaque lieu rassasié et sans dette gagne
     des habitants, avec son report local ; sans lieux, le calcul reste cellulaire.
+    **Fuite** (`guerre.fuir_la_faim`) — des habitants quittent les bourgs assiégés
+    qui ont faim.
 14. **Migration** (`_apply_migration`) — seuls les habitants des lieux affamés
     partent vers les voisines dont il reste de la nourriture après consommation.
     Accueil au rang 0, report migratoire cellulaire, métiers au prorata : niveau 2.
+    Le bourg d'une place assiégée ne part ni ne reçoit.
     Personne n'emporte de kilogrammes ni d'états locaux (niveau 3).
 15. **Départs** (`departs.appliquer_departs`) — mieux-vivre sur une photo après
     la migration de famine, au taux annuel ramené au jour ; foyers entiers, la
-    fraction au report du lieu, soldes simultanés, aucun bagage.
+    fraction au report du lieu, soldes simultanés, aucun bagage. Le bourg d'une
+    place assiégée ne part ni ne reçoit.
 16. **Avance du compteur** (`_avancer_compteur_ticks`) — une fois tous les
     maillons réussis, `ticks_ecoules` augmente de un et fait ainsi passer la
     date dérivée au jour suivant.
@@ -987,7 +993,8 @@ et `mort_ordinaire`) : le premier, comme le plafond, ne porte que sur la faim ; 
 second, que sur la mort ordinaire. Un lieu vide
 ne meurt pas et son report reste intact. Un décès ne rembourse aucune dette.
 Les morts des lieux sont totalisés : une seule application cellulaire retire les
-personnes des métiers au prorata, plus forts restes compris. La population
+personnes des métiers au prorata, plus forts restes compris. La dette du bourg
+d'une place assiégée est bornée avant ce maillon (« La guerre »). La population
 cellulaire égale alors exactement la somme des lieux. Un métier tombé à zéro
 disparaît ; les métiers ne décident pas des morts.
 
@@ -1080,8 +1087,8 @@ monde passe de 65 217 511 à 65 232 997 habitants.
 et `Cell.natalite_remainder`, sentinelle `-1.0` lue comme zéro. Avec lieux,
 ce report cellulaire ne commande plus les naissances et reste intact.
 Le report empêche la stérilité des petits lieux par arrondi.
-La migration qui suit prélève les seuls lieux affamés et accueille au bourg,
-sans déplacer leurs reports locaux ; seuls son report et le prorata des métiers
+La migration qui suit prélève les seuls lieux affamés et accueille au bourg
+(hors du bourg d'une place assiégée), sans déplacer leurs reports locaux ; seuls son report et le prorata des métiers
 restent cellulaires.
 
 ---
@@ -1118,7 +1125,8 @@ ne perd plus que sa population. Le report migratoire reste cellulaire.
 
 #### Où l'on va
 
-Tous les arrivants rejoignent le bourg, au rang 0. Vers les cellules voisines d'adjacence **dont il reste de la nourriture après
+Tous les arrivants rejoignent le bourg, au rang 0, sauf dans une cellule assiégée
+(plus bas). Vers les cellules voisines d'adjacence **dont il reste de la nourriture après
 consommation**, pondérées par ce reste.
 
 Le poids d'une destination est son **stock de nourriture post-consommation**,
@@ -1135,6 +1143,14 @@ attire est ce qu'il y a à manger, pas le nombre de bouches déjà présentes.
 La répartition entre destinations est proportionnelle aux poids, en parts
 entières, le reliquat allant aux plus fortes fractions, les égalités départagées
 par `cell_id` croissant. Personne ne se perd dans l'arrondi.
+
+#### La place assiégée
+
+Le bourg d'une place assiégée (`guerre.places_assiegees`) ne fournit aucun
+partant et ne reçoit personne. Les autres lieux de sa cellule restent ouverts :
+leurs affamés partent, et la cellule attire du poids de leur seule nourriture,
+le panier du bourg ne comptant pas ; ses arrivants se partagent entre eux à
+proportion de leur nourriture (`partager`).
 
 #### L'atomicité de la famine
 
@@ -1198,7 +1214,8 @@ vont plus au grain : c'est le grain des champs qui monte vers eux, par les chemi
 intérieurs qu'élargit le rayon d'une ville affamée (« La distribution à l'intérieur de la
 cellule »). Ni le taux ni le plafond n'en dépendent.
 Destination : meilleur autre lieu habité de la cellule, sinon meilleur bourg habité
-voisin ; égalités par `(cell_id, rang)`. Les soldes s'appliquent simultanément,
+voisin ; égalités par `(cell_id, rang)`. Le bourg d'une place assiégée sort de la photo :
+il ne part ni ne reçoit, et son report de départ retombe à zéro. Les soldes s'appliquent simultanément,
 avec métiers au prorata entre cellules. Un lieu peut envoyer et recevoir sur sa photo :
 les interdictions de renvoi et de double traversée ci-dessus concernent seulement la famine.
 Ni kilo, dette, faim ni report ne voyage ; aucun maître ni taux de prélèvement n'est lu.
@@ -5050,13 +5067,17 @@ au même lieu ne se battent pas, le siège décide.
 | `vivres.ration_kg_par_homme_par_jour` | 2,5 | ce qu'un homme sous les armes mange par jour |
 | `vivres.part_prise_par_jour` | 0,05 | au plus cette part du stock du lieu, prise pour ce qui manque à la ration |
 | `siege.jours_de_faim_avant_la_chute` | 30 | les jours de faim du bourg assiégé avant qu'il tombe |
+| `siege.dette_maximale_rations` | 0,5 | la dette de faim du bourg assiégé au plus, en rations d'un jour par habitant : 0,5 % de morts par jour |
+| `siege.fuite_a_l_arrivee` | 0,10 | la part des habitants du bourg qui fuit quand le siège se pose |
+| `siege.fuite_par_jour_de_faim` | 0,005 | la part qui fuit chaque jour où le bourg assiégé a faim |
 | `ia.jours_de_marche_max` | 25 | la portée de l'IA, en jours de marche depuis sa capitale |
 | `ia.jours_de_siege_voulus` | 30 | les jours de siège dont l'IA emporte les vivres, en plus de la marche |
 | `ia.hommes_minimum` | 200 | l'IA ne part pas avec moins d'hommes |
 | `ia.annees_de_paix` | 8 | les années de paix de l'IA avant qu'elle cherche une guerre neuve |
 
 `lire_regles` refuse une section ou un champ inconnu, un taux hors de ses
-bornes, un nombre de jours ou d'hommes qui n'est pas un entier positif, et un
+bornes (les deux parts de fuite dans [0, 1], la dette maximale strictement
+positive), un nombre de jours ou d'hommes qui n'est pas un entier positif, et un
 bâtiment absent de `data/batiments.toml`.
 
 **La table de 1400** (`data/guerres-1400.json`, niveau 1). Elle pose des faits,
@@ -5161,7 +5182,9 @@ n'écrit rien :
    `jours_de_faim_avant_la_chute` jours (`duree_faim_ticks` de la veille ; ses
    murs et sa forteresse agrandis en ajoutent, grandeur `siege`), ou
    s'est vidé, tombe (voir plus bas) ; le siège se lève de lui-même si l'armée
-   a quitté la place ou n'est plus en guerre avec son maître ;
+   a quitté la place ou n'est plus en guerre avec son maître, et le compte d'une
+   place qu'aucune armée n'assiège plus s'efface en fin de maillon, même sans
+   armée au monde ;
 2. **la marche** — l'armée fait `km_par_jour`, tronçon par tronçon : de son
    lieu au bourg de sa cellule (distance des places), d'une cellule à la
    suivante (`convois._longueur_arete`, le plus court chemin terrestre posé par
@@ -5193,11 +5216,47 @@ cellule assiégée (`guerre.places_assiegees`) :
 - ses chantiers du plan (motif `payeur_absent`) et de province attendent : le
   grain du payeur n'y entre pas.
 
-Le bourg mange ce qu'il garde, puis a faim. Mesuré sur la graine 0, sur une
-place voisine de Bar réduite à dix jours de ration : elle tombe au
-quarantième jour ; la même place, ravitaillée chaque jour de ce qu'elle mange,
-ne tombe pas. Avec la soudure de 1400, une place assiégée en hiver garde ses
-vivres jusqu'à la moisson.
+**La place est fermée aux personnes** comme au grain : ni la migration de famine
+ni le mieux-vivre ne prennent son bourg pour départ ou pour destination (« Les
+départs »). Les autres lieux de sa cellule restent ouverts.
+
+**La place se rationne** (niveau 2) : elle mange ce que le monde ne compte pas,
+bêtes, chevaux, herbes. Après le repas du jour, la dette du bourg assiégé vaut
+`min(dette, max(plafond, dette avant le repas))`, où `plafond =
+dette_maximale_rations × ration d'un jour × habitants du bourg`
+(`guerre.borner_la_dette`), et `food_deficit_kg` de la cellule est la somme des
+dettes de ses lieux. Une dette plus vieille que le siège ne s'efface pas. La
+dette ne monte plus, mais ne redescend pas quand le bourg perd des habitants :
+par tête, elle passe alors un peu le plafond. La durée de faim n'est pas
+touchée. Bornée, la dette tue peu, pendant le siège comme après la chute, le
+temps que le grain revienne.
+
+**Des habitants fuient** (niveau 2). Quand le siège se pose (`assieger`, premier
+assiégeant de la place), `fuite_a_l_arrivee` des habitants du bourg part ; puis,
+chaque jour où le bourg assiégé a faim, après tous les repas,
+`fuite_par_jour_de_faim` (`guerre.fuir_la_faim`). La fraction d'habitant attend
+au compte du siège. Les refuges sont les autres lieux de la cellule et les
+bourgs des cellules voisines terrestres que personne n'assiège ; les fuyards s'y
+partagent à proportion de leur nourriture (`partager`, refuges triés par
+`(cell_id, rang)`). Sans nourriture dans aucun refuge, personne ne fuit. Qui
+change de cellule quitte les métiers de l'une et rejoint ceux de l'autre ; le
+flux du jour note le mouvement ; aucun kilo ne bouge.
+
+**Le compte du siège** (`World.sieges`, `cell_id` → `guerre.Siege`) porte
+`assiegeant` (le premier), `defenseur`, `debut`, `habitants` (ceux du bourg
+avant la première fuite), `morts` et `naissances` du bourg, `leves` (ses hommes
+partis sous les armes moins ceux rentrés pendant le siège), `refuges`
+(`(cell_id, rang, personnes)`, cumulés) et `reste_fuite`. Chaque jour de siège,
+exactement : `habitants + naissances − morts − leves − fuyards` = population du
+bourg, `fuyards` étant la somme des refuges. Il s'efface quand plus aucune armée
+n'assiège la place, et à la chute.
+
+Le bourg mange ce qu'il garde, puis a faim. Mesuré sur la graine 0, sur la
+voisine que Milan assiège, réduite à dix jours de ration : elle tombe vingt et un
+jours après la pose du siège ; de ses 30 631 habitants, 5 660 ont fui, 2 950 sont
+morts et 22 021 restent. La même place, ravitaillée chaque jour de ce qu'elle
+mange, ne tombe pas. Avec la soudure de 1400, une place assiégée en hiver garde
+ses vivres jusqu'à la moisson.
 
 **La chute** (`guerre.tomber`) : les lieux de la cellule que tenait le maître
 du bourg passent à l'assiégeant (`ecrire_maitre`) ; leurs routes de
@@ -5205,13 +5264,18 @@ prélèvement vont désormais au grenier du nouveau maître
 (`convois.changer_de_maitre`, qui réécrit seulement ces entrées) ; ses
 bâtiments et chantiers de province de l'ancien maître dans la cellule passent
 au nouveau ; la prise est notée dans `World.prises` (`tick`, `cell_id`, `de`,
-`a`, `armee`, `rangs`) et tous les sièges de la cellule s'achèvent. Une
+`a`, `armee`, `rangs`, `siege`) et tous les sièges de la cellule s'achèvent.
+`siege` est le document du compte, fermé, avec `restent`, les habitants du bourg
+à la chute ; `null` si la place tombe sans compte. Une
 capitale prise garde son siège au registre : la levée de son ancienne maison
 se ferme.
 
 **Le service et la photographie.** `GET /guerres` sert, au tick publié,
-`{tick, date, guerres, treves, armees, prises, morts_des_armees}`
-(`guerre.document_de_la_guerre`, sans arrondi) : chaque guerre porte
+`{tick, date, guerres, treves, armees, prises, morts_des_armees, sieges}`
+(`guerre.document_de_la_guerre`, sans arrondi ; `sieges` triés par `cell_id`,
+chacun `{cell_id, assiegeant, defenseur, debut, habitants, morts, naissances,
+leves, fuyards, refuges, reste_fuite, restent}`, `refuges` en
+`[cell_id, rang, personnes]`) : chaque guerre porte
 `{identifiant, agresseur, defenseur, debut, raison}`, sa raison étant
 `{regle, texte, nom, depuis, source, cell_id}` ; chaque trêve qui court,
 `{identifiant, maisons, fin, date_de_fin, raison}` ; chaque armée porte son lieu,
@@ -5256,9 +5320,10 @@ inconnue rend 404, une cellule inconnue 404, une cellule mal écrite 400.
 **Niveau 2** : les jours de marche sont une estimation qui part du lieu de
 l'armée, sans le chemin déjà fait vers sa prochaine étape.
 
-La photographie porte `guerres`, `treves`, `armees` et `prises` seulement s'ils sont
-non vides ; `to_dict()` porte de même `guerres`, `treves`, `armees`, `armees_levees`,
-`prises`, `morts_des_armees` et `mange_par_les_armees_kg`. Un monde chargé porte
+La photographie porte `guerres`, `treves`, `armees`, `prises` et `sieges` seulement
+s'ils sont non vides ; `to_dict()` porte de même `guerres`, `treves`, `armees`,
+`armees_levees`, `prises`, `morts_des_armees`, `mange_par_les_armees_kg` et `sieges`
+(sans `restent`). Un monde chargé porte
 dès le tick 0 les guerres et les trêves de 1400.
 
 **L'IA**, par les mêmes gestes (« Les décisions et les gestes de l'IA ») :
@@ -5267,9 +5332,8 @@ ou, après des années de paix, déclare la guerre à un pays contre qui elle a 
 raison ; chaque jour, ses armées marchent, assiègent ou rentrent.
 
 **Niveau 3, pas simulé** : le chemin du rassemblement à la levée et du retour
-au renvoi (le jour même), la migration et les départs sous le siège (les gens
-fuient la place, pas son grain), le butin autre que la récolte du bourg, la
-bataille, la paix, les alliés, la solde en pièces.
+au renvoi (le jour même), le retour des réfugiés après le siège, le butin autre
+que la récolte du bourg, la bataille, la paix, les alliés, la solde en pièces.
 
 ## Le moteur sans état caché
 
