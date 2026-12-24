@@ -89,6 +89,20 @@ namespace ForgeLocal3D.Captures
             return (a.X + s * ux - h * uy, a.Y + s * uy + h * ux);
         }
 
+        // Deux polygones convexes du plan se recoupent-ils ? Séparation d'axes ; un bord commun n'est pas un recoupement.
+        internal static bool SeRecoupent(IReadOnlyList<(double x, double y)> a, IReadOnlyList<(double x, double y)> b)
+        {
+            foreach (var q in new[] { a, b })
+                for (int i = 0; i < q.Count; i++)
+                {
+                    var p = q[i]; var s = q[(i + 1) % q.Count]; double nx = s.y - p.y, ny = p.x - s.x;
+                    if (a.Max(v => v.x * nx + v.y * ny) <= b.Min(v => v.x * nx + v.y * ny) || b.Max(v => v.x * nx + v.y * ny) <= a.Min(v => v.x * nx + v.y * ny)) return false;
+                }
+            return true;
+        }
+
+        internal static (double x, double y)[] Emprise(MaisonDeBase m) => m.Emprise.Select(p => (p.X, p.Y)).ToArray();
+
         internal static Vector3 Milieu(Terrain t, RueDuPlan rue, int i) =>
             Monde(t, (rue.Points[i].X + rue.Points[i + 1].X) / 2, (rue.Points[i].Y + rue.Points[i + 1].Y) / 2);
 

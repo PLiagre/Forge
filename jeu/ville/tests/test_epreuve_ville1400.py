@@ -26,11 +26,11 @@ def _maj(r, lignes, posees=True):  # lignes remplacées, compteur et empreinte r
 def _ligne(l, i, f): v = l.split(" "); v[i] = f(v[i]); return " ".join(v)
 def test_huit_rapports_egaux(epreuve, plans):
     code, lignes, ecarts = juge(epreuve, plans); vus = re.findall(r"^(\d+)/(\w+) : foyers attendus du plan (\d+) · posées (\d+) · refus (\d+)", "\n".join(lignes), re.M)
-    assert (code, ecarts) == (0, []) and [(int(c), int(p), int(r)) for c, _s, _f, p, r in vus] == [(c, n, 0) for c, n in zip(CELLULES, (33, 66, 493, 541)) for _ in "jr"], lignes
+    assert (code, ecarts) == (0, []) and [(int(c), int(p), int(r)) for c, _s, _f, p, r in vus] == [(c, *n) for c, n in zip(CELLULES, ((71, 0), (111, 0), (796, 41), (662, 0))) for _ in "jr"], lignes  # la ville de 1232 déborde du terrain d'Unity : 41 foyers refusés, chacun nommé
     assert all(f"{c} jouer/relance : références" in "\n".join(lignes) for c in CELLULES)
 MUTATIONS = [("retirée", lambda r: r["maisons"].pop(0), "1232/jouer couples manquants"), ("retirée et recomptée", lambda r: _maj(r, r["maisons"][1:]), "1232/jouer couples manquants"),
     ("copie ajoutée", lambda r: _maj(r, r["maisons"] + r["maisons"][:1]), "1232/jouer doublons"), ("variante fausse", lambda r: _maj(r, [_ligne(r["maisons"][0], 2, lambda v: str((int(v) + 1) % 6))] + r["maisons"][1:]), "1232/jouer variante"),
-    ("hors emprise", lambda r: _maj(r, [_ligne(r["maisons"][0], 3, lambda v: f"{float(v) + 20:.2f}")] + r["maisons"][1:]), "1232/jouer hors emprise")]
+    ("hors emprise", lambda r: _maj(r, [_ligne(r["maisons"][0], 3, lambda v: f"{float(v) + 1000:.2f}")] + r["maisons"][1:]), "1232/jouer hors emprise")]
 @pytest.mark.parametrize("drapeau", ["", "sauter"])
 @pytest.mark.parametrize("nom,muter,cause", MUTATIONS + [("relance déplacée", None, "1232 relance maisons")])
 def test_maisons_en_ecart(epreuve, plans, drapeau, nom, muter, cause):

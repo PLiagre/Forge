@@ -458,7 +458,7 @@ def ecrire_gestes(ident, seed):
     if fautes:
         raise RuntimeError(ident + ' : ' + ' ; '.join(fautes))
     dossier(ident).mkdir(parents=True, exist_ok=True)
-    (dossier(ident) / 'gestes.json').write_text(json.dumps(donnees, ensure_ascii=False, indent=1), encoding='utf-8')
+    (dossier(ident) / 'gestes.json').write_text(json.dumps(donnees, ensure_ascii=False, indent=1), encoding='utf-8', newline='\n')
     return donnees
 
 
