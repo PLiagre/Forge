@@ -269,7 +269,7 @@ quatre fois par an en moyenne ; et que `jeu/sim/MODELE.md` le décrit.
 
 ### V1 — Unity lit le monde de 1400, et Biskra est juste
 
-État : à faire
+État : livrée
 
 Depuis « Les gens de 1400 » (PR #1229), Biskra a 352 habitants au bourg et 71
 maisons au lieu de 33. Les tests C# et les épreuves de la ville jugent encore
