@@ -98,6 +98,7 @@ jeu) écoute sur `127.0.0.1`. Tout ce qu'Unity sait du monde vient de lui.
 | `GET /cite/metiers?cell=`, `GET /cite/livre?cell=` | lit | qui travaille à quoi, atelier par atelier, et ce que mange le bourg ; le livre de la ville : bras, stocks, ce qui entre et sort en trente jours, ce qui manque et pourquoi, ses consignes | `ClientMetiers`, `ClientLivre` |
 | `GET /maison?id=` | lit | une maison | `ClientMaison` |
 | `GET /pays?maison=` | lit | le pays et ses jauges | `ClientPays` |
+| `GET /province?cell=&maison=` | lit | une province d'un seul tenant : qui la tient, son grain par jour, ses bâtiments, ce qui la modifie, et les gestes que la maison peut y faire, chacun avec son prix et son refus | `ClientProvince` |
 | `GET /maisons`, `GET /ia`, `GET /modificateurs` | lit | toutes les maisons, le relevé des décisions de l'IA, les modificateurs et leur détail | lus par les écrans de `Forge.Interface` (dossiers du pays et des voisins, infobulle) |
 | `GET /jouables`, `GET /evenement` | lit | les pays jouables, chacun avec son pays, ses règnes, son siège, son suzerain et sa ville en 3D ; l'événement en attente | pas encore de client |
 | `GET /horloge` | lit | la vitesse, la pause, la durée du dernier tick | `ClientHorloge` |
