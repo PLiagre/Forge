@@ -81,13 +81,15 @@ namespace Forge.Montagne
             return h;
         }
 
-        // `batis` : tout ce qui se dresse. `details` : les objets de la rue. `etablis` : les places des artisans devant leur porte.
-        public LieuxDeLaCite(SiteLu site, KitCharge kit, IEnumerable<BatiPose> batis, IEnumerable<Detail> details, IEnumerable<Poste> etablis, IEnumerable<ChantierVu> chantiers, Func<float, float, float> terrain)
+        // `batis` : tout ce qui se dresse. `details` : les objets de la rue. `etablis` : les places des artisans devant leur porte. `puits` :
+        // ceux qu'on a creusés depuis que le site est levé ; on y va comme aux autres.
+        public LieuxDeLaCite(SiteLu site, KitCharge kit, IEnumerable<BatiPose> batis, IEnumerable<Detail> details, IEnumerable<Poste> etablis, IEnumerable<ChantierVu> chantiers, Func<float, float, float> terrain, IEnumerable<OuvrageDuSite> puits = null)
         {
+            var communs = puits == null ? site.Communs : site.Communs.Concat(puits).ToList();
             this.site = site; this.terrain = terrain; ponts = Ponts(site).ToList(); var poses = batis.ToList(); var objets = details.Where(d => !d.mural).ToList(); Chantiers.AddRange(chantiers);
             foreach (var b in poses) if (b.maison != null) murs.AddRange(VoiesDeLaCite.Arrets(kit, b.maison, b.ou.xz, b.lacet, b.etire));
             foreach (var d in objets) { var p = kit.Piece(kit.Rang(d.piece)); murs.Add(Emprise.De(d.ou.xz, d.cap, new float2(p.bas.x, p.bas.z), new float2(p.haut.x, p.haut.z))); }
-            foreach (var c in site.Communs) if (CiteDeMontagne.OBJETS.Contains(c.Sorte)) { var p = kit.Piece(kit.Rang(c.Sorte)); murs.Add(Emprise.De(P(c.Milieu), c.Cap, new float2(p.bas.x, p.bas.z), new float2(p.haut.x, p.haut.z))); }
+            foreach (var c in communs) if (CiteDeMontagne.OBJETS.Contains(c.Sorte)) { var p = kit.Piece(kit.Rang(c.Sorte)); murs.Add(Emprise.De(P(c.Milieu), c.Cap, new float2(p.bas.x, p.bas.z), new float2(p.haut.x, p.haut.z))); }
             foreach (var e in etablis) murs.Add(new Emprise { origine = e.ou, sens = new float2(1, 0), bornes = new float4(-0.2f, -0.2f, 0.2f, 0.2f) }); // on contourne aussi celui qui y travaille
             foreach (var c in Chantiers) murs.AddRange(c.barres);
 
@@ -124,7 +126,7 @@ namespace Forge.Montagne
                 }
             }
             foreach (var e in etablis) if (Voies.Approcher(e.ou, 1.9f, out var abord)) Etablis[e.lot] = new Halte { sorte = "établi", abord = abord, ou = Au(e.ou), cap = e.cap, lot = e.lot, entree = new[] { Au(e.ou) } };
-            foreach (var c in site.Communs) LeCommun(c, kit, poses.FirstOrDefault(b => b.nom == c.Nom));
+            foreach (var c in communs) LeCommun(c, kit, poses.FirstOrDefault(b => b.nom == c.Nom));
             foreach (var d in objets) LObjet(d, kit);
             LesRoutes(); SurLaPlace(); DansLesRues();
             foreach (var l in new[] { Puits, Etals, Chalands, Halle, Eglises, Sorties, Champs, Bancs, Causettes, Jeux, Aumones }.Concat(Communs.Values)) l.RemoveAll(h => !Joindre(h, 1.2f));

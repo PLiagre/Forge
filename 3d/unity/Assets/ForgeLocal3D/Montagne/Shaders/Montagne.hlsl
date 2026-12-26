@@ -10,6 +10,7 @@ float4 _MontNeige;          // couverture 0..1 ; épaisseur au sol, en mètres ;
 float4 _MontSaison;         // humidité ; feuilles tombées ; verdeur de l'herbe ; lumière derrière les fenêtres
 float4 _MontVent;           // direction xz ; force ; phase en secondes
 float _MontImage;           // le numéro de l'image, sur soixante-quatre
+float _MontMaquette;        // 1 quand une vue du plan est ouverte : la ville pâlit, et seules parlent les teintes de la vue
 float4 _CarteDuCielCadre;   // coin x, coin z, un sur la largeur, 1 si la carte est faite
 TEXTURE2D(_CarteDuCiel);    // la hauteur de la plus haute surface vue du ciel
 TEXTURE2D(_CarteOuverte);   // ce qu'on voit de ciel depuis le sol ; hauteur moyenne alentour ; hauteur du sol
@@ -19,6 +20,9 @@ SAMPLER(sampler_MontBruit);
 // Un tirage par point de l'écran et par image. Il avance par le nombre d'or : quelques images de suite couvrent tout l'intervalle, et
 // l'anticrénelage temporel en fait une moyenne, sans trame visible.
 float Tamis(float4 ecran) { return frac(InterleavedGradientNoise(ecran.xy, 0) + _MontImage * 0.61803399); }
+
+// Une couleur de maquette : sa seule clarté, resserrée autour d'un gris d'argile. La neige même y reste plus sombre que la plus claire des teintes d'une vue.
+half3 Palir(half3 c) { return lerp(c, lerp(dot(c, half3(0.3, 0.59, 0.11)), 0.1, 0.78) * half3(1.04, 1.0, 0.93), _MontMaquette); }
 
 // Deux niveaux de détail se fondent par ce tamis : l'un garde les points que l'autre laisse.
 void FondreLeNiveau(float4 ecran)
@@ -91,6 +95,7 @@ struct Matiere
     half3 couleur, normale, emission;
     half rugosite, occlusion, metal;
     half plancher; // ce qui reste de lumière au fond d'un contact ; 0, comme partout
+    half peinte;   // 1 si une vue du plan l'a peinte : la maquette ne la pâlit pas
 };
 
 // La neige sur une matière : elle blanchit, arrondit, et rend mate. La fonte noircit ce qui l'entoure. Mince, elle laisse
@@ -129,6 +134,7 @@ half3 Eclairer(Matiere m, float3 p, float4 clip, half ouverture)
     // Au fond d'une rue, la lumière du ciel vient d'en haut, et les murs se renvoient celle du soleil.
     half3 ciel = SampleSH(m.normale), zenith = SampleSH(half3(0, 1, 0));
     d.bakedGI = lerp(zenith * 0.65, ciel, 0.35 + 0.65 * ouverture) * lerp(0.42, 1, ouverture) + _MainLightColor.rgb * (0.17 * (1 - ouverture) * (0.75 - 0.25 * m.normale.y));
+    m.couleur = lerp(Palir(m.couleur), m.couleur, m.peinte); m.emission *= 1 - _MontMaquette;
     SurfaceData s = (SurfaceData)0;
     s.albedo = m.couleur;
     s.metallic = m.metal;

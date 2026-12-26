@@ -15,7 +15,7 @@ namespace Forge.Montagne
     // sa façade du côté de z = 0 ; un grand ouvrage, un par pièce.
     public sealed class ChantierDresse
     {
-        public string ouvrage, etape; public int lot = -1; public long identifiant = -1; public bool debout, amenagement; // la maison qu'il change est encore debout ; il n'en refait que le dedans
+        public string ouvrage, etape; public int lot = -1; public long identifiant = -1; public bool debout, amenagement, puits; // la maison qu'il change est encore debout ; il n'en refait que le dedans ; il creuse un puits
         public readonly List<Emprise> aires = new List<Emprise>(), murs = new List<Emprise>(); public readonly List<Plancher> planchers = new List<Plancher>();
         public readonly List<(string piece, float2 ou, float cap, float taille)> objets = new List<(string, float2, float, float)>(); // les tas qui ont de la matière, les chevalets, les grues
 
@@ -52,7 +52,7 @@ namespace Forge.Montagne
 
         public static ChantierVu Placer(ChantierDresse d, KitCharge kit, Func<float2, float> sol)
         {
-            int etape = Array.IndexOf(CiteDeMontagne.ETAPES, d.etape); if (etape < 0) throw new ArgumentException("étape inconnue du décor : " + d.etape); bool maison = d.ouvrage == ClientCite.MAISON;
+            int etape = Array.IndexOf(CiteDeMontagne.ETAPES, d.etape); if (etape < 0) throw new ArgumentException("étape inconnue du décor : " + d.etape); bool maison = d.ouvrage == ClientCite.MAISON && !d.puits;
             var v = new ChantierVu { ouvrage = d.ouvrage, etape = d.etape, lot = d.lot, identifiant = d.identifiant, debout = d.debout, amenagement = d.amenagement }; v.aires.AddRange(d.aires); var groupes = new List<List<Halte>>();
             Halte A(float2 ou, float2 vers, string geste, string charge) => new Halte { sorte = "chantier", abord = ou, ou = new float3(ou.x, sol(ou), ou.y), cap = LieuxDeLaCite.Cap(vers), geste = geste, charge = charge, lot = d.lot };
             List<Halte> Groupe() { var l = new List<Halte>(); groupes.Add(l); return l; }

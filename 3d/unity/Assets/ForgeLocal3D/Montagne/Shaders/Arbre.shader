@@ -96,7 +96,7 @@ Shader "Forge/Montagne/Arbre"
                 bool bois = i.etat.a < 0.1;
                 Blanchir(couleur, bois ? normalize(i.normale) - half3(0, 0.25, 0) : n, i.monde, i.arbre.x, i.etat.r * i.jour, (bois ? 0.25 : 1) * i.jour);
                 half ombre = MainLightRealtimeShadow(TransformWorldToShadowCoord(i.monde));
-                return half4(EclairerFeuillage(couleur * lerp(0.4, 1, i.jour), n, i.monde, i.etat.r * i.jour, ombre), 1);
+                return half4(EclairerFeuillage(Palir(couleur) * lerp(0.4, 1, i.jour), n, i.monde, i.etat.r * i.jour, ombre), 1);
             }
             ENDHLSL
         }

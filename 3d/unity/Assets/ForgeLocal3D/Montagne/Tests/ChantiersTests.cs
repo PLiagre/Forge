@@ -199,7 +199,7 @@ namespace Forge.Montagne.Tests
 
         // ---------- Ce que dit le feuillet ----------
 
-        static DevisDeChantier Devis(string nom)
+        internal static DevisDeChantier Devis(string nom)
         {
             string tout = File.ReadAllText(PONT + "cite-chambery-devis.json"); int de = tout.IndexOf("\n \"" + nom + "\": {", StringComparison.Ordinal); Assert.GreaterOrEqual(de, 0, nom); de = tout.IndexOf('{', de); int fin = de, profondeur = 0; do { if (tout[fin] == '{') profondeur++; else if (tout[fin] == '}') profondeur--; fin++; } while (profondeur > 0);
             var l = ClientCite.RelireUnDevis(tout.Substring(de, fin - de)); Assert.IsTrue(l.Presente, l.Absence); return l.Donnees;
@@ -229,8 +229,12 @@ namespace Forge.Montagne.Tests
             }
             Assert.Greater(lue.Chantiers[0].PlanchesKg, 0); StringAssert.Contains("Planches livrées : " + M(lue.Chantiers[0].PlanchesLivreesKg) + " sur " + M(lue.Chantiers[0].PlanchesKg), FeuilletDesTravaux.DireLeChantier(lue.Chantiers[0])); StringAssert.DoesNotContain("Planches", FeuilletDesTravaux.DireLeChantier(lue.Chantiers[1]));
             StringAssert.Contains("Fondations : 100 %", FeuilletDesTravaux.DireLeChantier(lue.Chantiers[0])); StringAssert.Contains("Toit : à venir", FeuilletDesTravaux.DireLeChantier(lue.Chantiers[1]));
-            var site = Site(); var gain = lue.Effets.Single(); Dit(FeuilletDesTravaux.DireLeBourg(lue, site), "Chambéry · " + TexteDuMonde.Date(lue.Date), TexteDuMonde.Nombre(lue.Habitants) + " habitants, " + TexteDuMonde.Nombre(lue.Foyers) + " foyers", "Château : La tour et le logis", "Murs : Les murs de 1400", "Grain au grenier : " + M(lue.GrenierKg) + ", dont " + M(lue.PromisKg) + " promis aux chantiers", gain.Nom + ", commerce : " + TexteDuMonde.Pourcentage(gain.Valeur));
+            var site = Site(); Dit(FeuilletDesTravaux.DireLeBourg(lue, site), "Chambéry · " + TexteDuMonde.Date(lue.Date), TexteDuMonde.Nombre(lue.Habitants) + " habitants, " + TexteDuMonde.Nombre(lue.Foyers) + " foyers", "Château : La tour et le logis", "Murs : Les murs de 1400", "Grain au grenier : " + M(lue.GrenierKg) + ", dont " + M(lue.PromisKg) + " promis aux chantiers");
+            // Ce que les travaux et les feux ont changé, ligne à ligne ; ses ruines ; ses malades, que dit la réponse des métiers.
+            CollectionAssert.AreEquivalent(new[] { "commerce", "natalite" }, lue.Effets.Select(x => x.Grandeur)); dit = FeuilletDesTravaux.DireLeBourg(lue, site, 1081); foreach (var x in lue.Effets) StringAssert.Contains("\n" + x.Nom + ", " + x.GrandeurDite.ToLowerInvariant() + " : " + TexteDuMonde.Pourcentage(x.Valeur), dit);
+            var ruine = lue.Ruines.Single(); Dit(dit, "\nBrûlées : 1 maison en ruine, la dernière il y a " + ruine.IlYAJours + " jours\n", "\nFièvre : " + TexteDuMonde.Nombre(1081) + " malades au lit\n"); lue.Ruines.Clear(); dit = FeuilletDesTravaux.DireLeBourg(lue, site); StringAssert.DoesNotContain("Brûlées", dit); StringAssert.DoesNotContain("Fièvre", dit);
             Assert.AreEqual("\n\nEn chantier : 2 maisons, le château.", FeuilletDesTravaux.DireLesChantiers(lue.Chantiers)); Assert.AreEqual("", FeuilletDesTravaux.DireLesChantiers(new ChantierLu[0]));
+            lue.Chantiers[0].Usage = ClientCite.PUITS; Assert.AreEqual("\n\nEn chantier : 1 maison, 1 puits, le château.", FeuilletDesTravaux.DireLesChantiers(lue.Chantiers));
         }
 
         // Chaque arrêt que le moteur sait dire a ses mots ; un chantier arrêté ne dit pas qu'on y travaille.

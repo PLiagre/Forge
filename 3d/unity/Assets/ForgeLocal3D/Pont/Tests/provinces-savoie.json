@@ -97,11 +97,11 @@
    "envoye_par_jour_kg": 0.0,
    "jours": 30,
    "mange_par_jour_kg": 73207.5,
-   "preleve_par_jour_kg": 4613.643573,
+   "preleve_par_jour_kg": 4613.611323,
    "recolte_par_jour_kg": 86638.966534,
    "recu_par_jour_kg": 0.0,
-   "reserve_jours": 217.086503,
-   "reserve_kg": 15892360.161185
+   "reserve_jours": 217.064282,
+   "reserve_kg": 15890733.412985
   },
   "habitants": 97610,
   "lieux": [
@@ -110,49 +110,49 @@
     "maitre": "grande-12",
     "nom": "Chambéry",
     "rang": 0,
-    "reserve_jours": 220.249097
+    "reserve_jours": 220.047987
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-1",
     "nom": "Grenoble",
     "rang": 1,
-    "reserve_jours": 216.687894
+    "reserve_jours": 216.688263
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-1",
     "nom": "campagne de Chambéry, à 69 km au sud-ouest",
     "rang": 2,
-    "reserve_jours": 216.687402
+    "reserve_jours": 216.687894
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-1",
     "nom": "campagne de Chambéry, à 66 km au sud",
     "rang": 3,
-    "reserve_jours": 216.687402
+    "reserve_jours": 216.687771
    },
    {
     "habitants": 10835,
     "maitre": "grande-12",
     "nom": "campagne de Chambéry, à l'est",
     "rang": 4,
-    "reserve_jours": 216.687279
+    "reserve_jours": 216.687771
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-5",
     "nom": "campagne de Chambéry, à 48 km au sud",
     "rang": 5,
-    "reserve_jours": 216.687156
+    "reserve_jours": 216.687648
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-5",
     "nom": "campagne de Chambéry, à 34 km au sud",
     "rang": 6,
-    "reserve_jours": 216.68691
+    "reserve_jours": 216.687279
    },
    {
     "habitants": 10835,
@@ -166,7 +166,7 @@
     "maitre": "plausible-10433-8",
     "nom": "campagne de Chambéry, à 79 km au sud-ouest",
     "rang": 8,
-    "reserve_jours": 216.691281
+    "reserve_jours": 216.691404
    }
   ],
   "maison": "grande-12",
@@ -543,11 +543,11 @@
    "envoye_par_jour_kg": 0.0,
    "jours": 30,
    "mange_par_jour_kg": 73207.5,
-   "preleve_par_jour_kg": 4613.643573,
+   "preleve_par_jour_kg": 4613.611323,
    "recolte_par_jour_kg": 86638.966534,
    "recu_par_jour_kg": 0.0,
-   "reserve_jours": 217.086503,
-   "reserve_kg": 15892360.161185
+   "reserve_jours": 217.064282,
+   "reserve_kg": 15890733.412985
   },
   "habitants": 97610,
   "lieux": [
@@ -556,49 +556,49 @@
     "maitre": "grande-12",
     "nom": "Chambéry",
     "rang": 0,
-    "reserve_jours": 220.249097
+    "reserve_jours": 220.047987
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-1",
     "nom": "Grenoble",
     "rang": 1,
-    "reserve_jours": 216.687894
+    "reserve_jours": 216.688263
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-1",
     "nom": "campagne de Chambéry, à 69 km au sud-ouest",
     "rang": 2,
-    "reserve_jours": 216.687402
+    "reserve_jours": 216.687894
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-1",
     "nom": "campagne de Chambéry, à 66 km au sud",
     "rang": 3,
-    "reserve_jours": 216.687402
+    "reserve_jours": 216.687771
    },
    {
     "habitants": 10835,
     "maitre": "grande-12",
     "nom": "campagne de Chambéry, à l'est",
     "rang": 4,
-    "reserve_jours": 216.687279
+    "reserve_jours": 216.687771
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-5",
     "nom": "campagne de Chambéry, à 48 km au sud",
     "rang": 5,
-    "reserve_jours": 216.687156
+    "reserve_jours": 216.687648
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-5",
     "nom": "campagne de Chambéry, à 34 km au sud",
     "rang": 6,
-    "reserve_jours": 216.68691
+    "reserve_jours": 216.687279
    },
    {
     "habitants": 10835,
@@ -612,7 +612,7 @@
     "maitre": "plausible-10433-8",
     "nom": "campagne de Chambéry, à 79 km au sud-ouest",
     "rang": 8,
-    "reserve_jours": 216.691281
+    "reserve_jours": 216.691404
    }
   ],
   "maison": null,

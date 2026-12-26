@@ -30,6 +30,8 @@ namespace Forge.Pont
         internal static Dictionary<string, object> Objet(Dictionary<string, object> o, string chemin) { object v = ServiceLocal.Valeur(o, chemin); return v as Dictionary<string, object> ?? throw ServiceLocal.Refus(chemin, "un objet", v); }
 
         internal static List<object> Liste(Dictionary<string, object> o, string chemin) { object v = ServiceLocal.Valeur(o, chemin); return v as List<object> ?? throw ServiceLocal.Refus(chemin, "un tableau", v); }
+        internal static List<double> Nombres(Dictionary<string, object> o, string chemin) => Liste(o, chemin).ConvertAll(v => v is double d ? d : throw ServiceLocal.Refus(chemin, "des nombres", v));
+        internal static List<int> Lots(Dictionary<string, object> o, string chemin) => Liste(o, chemin).ConvertAll(v => v is double d && d >= 0 && d == Math.Floor(d) ? (int)d : throw ServiceLocal.Refus(chemin, "des rangs de lots", v));
         internal static List<string> Textes(Dictionary<string, object> o, string chemin) => Liste(o, chemin).ConvertAll(v => v as string ?? throw ServiceLocal.Refus(chemin, "des textes", v));
         internal static IEnumerable<(Dictionary<string, object> objet, string chemin)> Objets(Dictionary<string, object> o, string chemin)
         {

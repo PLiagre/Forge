@@ -278,10 +278,13 @@ def lisiere_du_jour(ville):
     return ville.site.lisiere(ville.cite.bois_coupe_kg / regles_de_la_cite().bois["kg_par_m2"])
 
 
-def _a_sa_place(cell_id, enceinte, lisiere, usage, ou, place, foyers):
-    """L'atelier de cet usage à ce point de la ville, derrière cette enceinte et loin de cette lisière, avec tant de foyers."""
+def _a_sa_place(cell_id, enceinte, lisiere, usage, ou, place, foyers, valides=1):
+    """L'atelier de cet usage à ce point de la ville, derrière cette enceinte et loin de cette lisière, avec tant de foyers.
+
+    `valides` : la part de ses gens que la fièvre laisse travailler.
+    """
     poste = _poste(cell_id, enceinte, usage, ou, lisiere)
-    return Atelier(usage, place, foyers, foyers * charger_regles().journee["bras_par_foyer"] * poste.utile, poste.facon,
+    return Atelier(usage, place, foyers, foyers * charger_regles().journee["bras_par_foyer"] * poste.utile * valides, poste.facon,
                    poste.chercher, poste.par_kg, poste.dans_les_murs)
 
 
@@ -354,22 +357,23 @@ def loger(places, n_foyers) -> dict:
     return loges
 
 
-def au_travail(ville, n_foyers):
-    """La ville d'aujourd'hui vue de ses métiers, pour tant de foyers.
+def au_travail(ville, n_foyers, malades=()):
+    """La ville d'aujourd'hui vue de ses métiers, pour tant de foyers, et tant de `malades` : `(lot, personnes)`.
 
     `loges` : lot → foyers qui y vivent. `ateliers` : usage → ses ateliers habités, le mieux placé d'abord, car ils
     ouvrent dans cet ordre. `boutiques` : lot → foyers de marchands, la plus proche de la halle d'abord. `etables` :
     les foyers que leurs étables peuvent loger.
     """
-    return _au_travail(ville.site.document["cell_id"], ville.foyers, ville.cite.maisons, ville.etapes["enceinte"], lisiere_du_jour(ville), n_foyers)
+    return _au_travail(ville.site.document["cell_id"], ville.foyers, ville.cite.maisons, ville.cite.ruines, ville.etapes["enceinte"],
+                       lisiere_du_jour(ville), n_foyers, malades)
 
 
 @functools.lru_cache(maxsize=_VILLES_GARDEES)
-def _au_travail(cell_id, premiers, neuves, enceinte, lisiere, n_foyers):
+def _au_travail(cell_id, premiers, neuves, ruines, enceinte, lisiere, n_foyers, malades):
     # Gardé en mémoire : d'un jour à l'autre, ni les maisons, ni les murs, ni la case du bois ne changent guère.
-    from sim.cite import ville_de_1400
-    regles, site = charger_regles(), site_de(cell_id)
-    maisons = {**ville_de_1400(cell_id, premiers).maisons, **{m.lot: m for m in neuves}}
+    from sim.cite import sur_les_lots
+    regles, site, couches = charger_regles(), site_de(cell_id), dict(malades)
+    maisons = sur_les_lots(cell_id, premiers, neuves, ruines).maisons
     loges = loger({lot: site.lots[lot].foyers for lot in maisons}, n_foyers)
     ateliers, boutiques, loin = {usage: [] for usage in regles.ateliers}, {}, {}
     for usage, table in regles.depart["communs"].items():
@@ -379,7 +383,8 @@ def _au_travail(cell_id, premiers, neuves, enceinte, lisiere, n_foyers):
     for lot, maison in sorted(maisons.items()):
         foyers, ou = min(maison.niveau, loges[lot]), facade(site.lots[lot])
         if foyers and maison.usage in ateliers:
-            ateliers[maison.usage].append(_a_sa_place(cell_id, enceinte, lisiere, maison.usage, ou, lot, foyers))
+            valides = 1 - min(1, couches.get(lot, 0) / (loges[lot] * _constantes.TAILLE_FOYER))
+            ateliers[maison.usage].append(_a_sa_place(cell_id, enceinte, lisiere, maison.usage, ou, lot, foyers, valides))
         elif foyers and maison.usage == regles.marchands["usage"]:
             boutiques[lot], loin[lot] = foyers, round(_metres(cell_id, enceinte, ou).halle, _DECIMALES)
     return SimpleNamespace(
@@ -568,6 +573,7 @@ class _Registre:
 def _une_journee(monde, cell_id, etat, assiegee):
     """La journée des métiers d'une ville : l'usure, le travail, les étals, puis les gens et les effets."""
     from sim.cite import Cite, lire_cite
+    from sim.quartiers import malades
     regles, ville, cellule = charger_regles(), lire_cite(monde, cell_id), monde.cells[cell_id]
     bourg = next((l for l in cellule.lieux if l.rang == 0), None)
     gens = lire_habitants_par_metier(cellule)
@@ -575,12 +581,12 @@ def _une_journee(monde, cell_id, etat, assiegee):
         return etat
     nourriture = _constantes.MARCHANDISE_NOURRITURE
     populations = [l.population for l in sorted(cellule.lieux, key=lambda l: l.rang)]
-    foyers = ranger_en_foyers(bourg.population).nombre
-    travail, registre, maitre = au_travail(ville, foyers), _Registre(monde, cell_id), maitre_du_bourg(monde, cell_id)
+    foyers, couches = ranger_en_foyers(bourg.population).nombre, malades(monde, cell_id)
+    travail, registre, maitre = au_travail(ville, foyers, couches), _Registre(monde, cell_id), maitre_du_bourg(monde, cell_id)
     halle, tires = dict(etat.halle), dict(etat.tires)
     en_service = {b: list(kg) for b, kg in etat.en_service.items()}
     autres = {m: n for m, n in gens.items() if m not in metiers_de_la_ville() and m != _constantes.METIER_PAYSANS}
-    libres = max(0, bourg.population - sum(autres.values()))
+    libres = max(0, bourg.population - sum(autres.values()) - sum(malades_du_lot for _lot, malades_du_lot in couches))
 
     # Ce qui sert s'use, avant que rien de neuf n'arrive.
     for nom, bien in regles.biens.items():
@@ -818,6 +824,29 @@ def prendre_a_la_halle(monde, cell_id, bien, kg):
     _Registre(monde, cell_id).noter("au_chantier", bien, kg)
 
 
+# ---------- Le feu ----------
+
+def bruler(monde, cell_id, part):
+    """Des maisons brûlent : cette part des biens du bourg et du grain de ses huches part en fumée, et le registre du jour la suit.
+
+    Le pain de la veille est mangé, il n'en brûle pas. Rend les kilos de grain perdus.
+    """
+    etat, cellule, registre = getattr(monde, "metiers", {}).get(cell_id), monde.cells[cell_id], _Registre(monde, cell_id)
+    bourg = next(l for l in cellule.lieux if l.rang == 0)
+    grain = max(0.0, contenus_des_paniers((bourg,), _constantes.MARCHANDISE_NOURRITURE)[0]) * part
+    _verser((bourg, cellule), -grain)
+    registre.noter("brule", GRAIN, grain)
+    if etat is None:
+        return grain
+    en_service, biens = {}, charger_regles().biens
+    for nom, (du_bourg, *des_villages) in etat.en_service.items():
+        perdu = 0.0 if biens[nom].get("grain_par_kg") else du_bourg * part
+        registre.noter("brule", nom, perdu)
+        en_service[nom] = (du_bourg - perdu, *des_villages)
+    monde.metiers = {**monde.metiers, cell_id: replace(etat, en_service=en_service)}
+    return grain
+
+
 # ---------- Avant de bâtir ----------
 
 def prevoir(monde, cell_id, lot, usage, niveau=1):
@@ -908,8 +937,10 @@ def atelier_voulu(monde, cell_id):
     Un bien manque quand ses ateliers, tous ouverts, couvriraient moins de `pourvue_a` du besoin de la ville. Bâtir
     n'y change rien s'ils manquent de bras ou d'une matière du pays, ou si la halle a déjà de quoi. La meilleure des
     boutiques qui n'ont pas de chalands s'aménage pour moins de grain qu'une maison neuve : elle passe avant un lot nu.
+    Un atelier qui salit l'eau ou qui met le feu se tient à l'écart, tant qu'il y trouve une place (`sim.quartiers`).
     """
-    from sim.cite import lire_cite
+    from sim.cite import lire_cite, lots_nus
+    from sim.quartiers import a_l_ecart
     regles, etat, ville = charger_regles(), getattr(monde, "metiers", {}).get(cell_id), lire_cite(monde, cell_id)
     if etat is None or ville is None:
         return None
@@ -928,12 +959,13 @@ def atelier_voulu(monde, cell_id):
         if part < regles.ia["pourvue_a"]:
             manques.append((part, maillon))
     enceinte, lisiere = ville.etapes["enceinte"], lisiere_du_jour(ville)
-    nus = [lot for rang, lot in sorted(ville.lots.items()) if rang not in ville.maisons]
+    nus = [ville.lots[rang] for rang in sorted(lots_nus(ville))]
     fermees = [ville.site.lots[rang] for rang in sorted(travail.boutiques) if rang not in comptoirs]
     for part, usage in sorted(manques):
-        for lots, amenager in ((fermees, True), (nus, False)):
-            places = [_a_sa_place(cell_id, enceinte, lisiere, usage, facade(lot), lot.rang, travail.boutiques.get(lot.rang, 1))
-                      for lot in lots if refus_de_la_place(cell_id, lot, usage) is None]
+        permis = [([lot for lot in lots if refus_de_la_place(cell_id, lot, usage) is None], amenager) for lots, amenager in ((fermees, True), (nus, False))]
+        ecartes = [(a_l_ecart(ville, lots, usage), amenager) for lots, amenager in permis]
+        for lots, amenager in (*ecartes, *permis):
+            places = [_a_sa_place(cell_id, enceinte, lisiere, usage, facade(lot), lot.rang, travail.boutiques.get(lot.rang, 1)) for lot in lots]
             if places:
                 return usage, max(places, key=lambda a: (a.kg_par_jour, -a.place)).place, part, amenager
     return None
@@ -967,16 +999,18 @@ def document_des_metiers(monde, cell_id):
     `ateliers` : chacun à sa place, ouvert ou non, ce qu'il a fait et pourquoi il n'a pas ouvert ; `renfort` : les foyers
     que la ville lui a prêtés, compris dans ses foyers et ses bras. `biens` et
     `matieres` : ce qui attend à la halle, ce qu'il en faudrait, et la part des habitants du bourg qui en est pourvue.
+    `logis` : qui vit dans chaque maison, et combien la fièvre en couche.
     `vivres` : ce que mange un habitant du bourg, et ce qui lui en manque.
     """
     from sim.cite import lire_cite
+    from sim.quartiers import malades
     etat, ville = getattr(monde, "metiers", {}).get(cell_id), lire_cite(monde, cell_id)
     if etat is None or ville is None:
         return None
     regles, cellule = charger_regles(), monde.cells[cell_id]
     populations = [l.population for l in sorted(cellule.lieux, key=lambda l: l.rang)]
-    foyers = ranger_en_foyers(populations[0]).nombre
-    travail = au_travail(ville, foyers)
+    foyers, couches = ranger_en_foyers(populations[0]).nombre, malades(monde, cell_id)
+    travail, au_lit = au_travail(ville, foyers, couches), dict(couches)
     gens, faits = lire_habitants_par_metier(cellule), {(u, p): (f, kg) for u, p, f, kg in etat.ouverts}
     ateliers, metiers = [], []
     for usage, atelier in regles.ateliers.items():
@@ -1009,7 +1043,8 @@ def document_des_metiers(monde, cell_id):
         "cell_id": cell_id, "nom": ville.site.document["nom"], "habitants": populations[0], "foyers": foyers,
         "metiers": metiers, "ateliers": ateliers,
         "boutiques": [{"lot": lot, "foyers": f, "ouverte": lot in comptoirs} for lot, f in echoppes.items()],
-        "logis": [{"lot": lot, "foyers": f, "usage": ville.maisons[lot].usage, "niveau": ville.maisons[lot].niveau} for lot, f in travail.loges.items()],
+        "logis": [{"lot": lot, "foyers": f, "usage": ville.maisons[lot].usage, "niveau": ville.maisons[lot].niveau,
+                   "malades": au_lit.get(lot, 0)} for lot, f in travail.loges.items()],
         "biens": biens, "matieres": matieres, "vivres": vivres(min(cellule.lieux, key=lambda l: l.rang)), "flux_30j": flux_du_mois(monde, cell_id),
         "tick": monde.ticks_ecoules, "date": monde.date_simulation}
 

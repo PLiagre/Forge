@@ -94,8 +94,9 @@ jeu) écoute sur `127.0.0.1`. Tout ce qu'Unity sait du monde vient de lui.
 | `GET /monde` | lit | le monde léger du tick : date, cellules, maison du joueur | `ClientMonde` |
 | `GET /carte`, `GET /departs` | lit | la carte figée et les terres de départ | `ClientCarte`, `ClientDeparts` |
 | `GET /lieu?cell=`, `GET /plan?cell=`, `GET /occupation?cell=` | lit | les lieux d'une cellule, le plan de sa ville, qui loge où | `ClientLieu`, `ClientPlan`, `ClientVieDuBourg` |
-| `GET /site?cell=`, `GET /cite?cell=`, `GET /cite/devis?cell=&maison=&ouvrage=` | lit | le site d'une ville dessinée ; ce qui y a changé, ses chantiers et ses réserves ; ce que coûterait un chantier, son effet, ce qu'un atelier produirait là, et le refus que rendrait le dépôt | `ClientSite`, `ClientCite` |
+| `GET /site?cell=`, `GET /cite?cell=`, `GET /cite/devis?cell=&maison=&ouvrage=` | lit | le site d'une ville dessinée ; ce qui y a changé, ses chantiers et ses réserves ; ce que coûterait un chantier, son effet, ce qu'un atelier produirait là, ce que la place vaudrait, et le refus que rendrait le dépôt | `ClientSite`, `ClientCite` |
 | `GET /cite/metiers?cell=`, `GET /cite/livre?cell=` | lit | qui travaille à quoi, atelier par atelier, et ce que mange le bourg ; le livre de la ville : bras, stocks, ce qui entre et sort en trente jours, ce qui manque et pourquoi, ses consignes | `ClientMetiers`, `ClientLivre` |
+| `GET /cite/quartiers?cell=` | lit | ce que le plan fait à chaque maison : l'eau, la foule, la fièvre, le feu, les chemins ; les points d'eau, les incendies et les fièvres, et ce que ce plan promet en dix ans | `ClientQuartiers` |
 | `GET /maison?id=` | lit | une maison | `ClientMaison` |
 | `GET /pays?maison=` | lit | le pays et ses jauges | `ClientPays` |
 | `GET /province?cell=&maison=` | lit | une province d'un seul tenant : qui la tient, son grain par jour, ses bâtiments, ce qui la modifie, et les gestes que la maison peut y faire, chacun avec son prix et son refus | `ClientProvince` |

@@ -1051,13 +1051,15 @@ def test_noms_purete_et_tick(monkeypatch):
 # de métier, avec l'état de sa halle et les biens qu'elle emploie (`metiers`, `modificateurs`) ; aux points 1 et 3,
 # avec eux, le grain et les reports de ses lieux, le bois que ses scieurs coupent (`cites`), et les droits au
 # grenier de son maître, avec ce qui s'y perd. Les autres cellules, le bassin, les tirages et les retours sont égaux.
+# La graine du monde se publie quand elle n'est pas nulle : pour la graine 42, à chaque point, le document public a ce
+# champ (`graine`) en plus ; l'état physique est le même.
 _PART_BASE = {
     (0, 0): ('b22eb0b0a6096678fcc89776a31b32f6514932de371954f7e9ae3f03a26c5bf8', 'fc44408b2f9d36f648f57aa22eb726ef81ab5054ff18780d9d78575f17d7fee1'),
     (0, 1): ('8332633f42256aeb52786f4cb98d88b10d235e61d76060d3496155cd209f661c', '5a5b2b8d0e3acebac7aa07185a9288aea9a274fc72757904021e158784481244'),
     (0, 3): ('ca85ab736b99e893ad60003ed19e5372f0e9ace61b36192482773d8421fd27e6', '3c35c83489b10761786c9e866f956bce746a5a24d8d5edfe8ac0501fa779871f'),
-    (42, 0): ('7f40901753e0752304c80be0f852124e5e8abeca6c28834db3b5e9cd71d72b29', '324c47788e5e5e730b6fc5fcb1cdfcfa5198d4fde416d3afb0062e7e7c8daff2'),
-    (42, 1): ('28d2b852414947686ad6c7d5c1257c45f9ba8afda91b505d6f3fa88de1932831', '6447750417750a4204565ff49e4fb3276bff4817447dee0484be405ce66c03f5'),
-    (42, 3): ('258f0ce0119328f37b6e719210dd01ff3355fce48cd5ab0b3836c60a2ff95f75', '30fd96363179201a0888e7eeb65e1a0d774836cda54233f6817ad0ce1026637d'),
+    (42, 0): ('80efdb6b703135355e562cdded8bbcab83331b9acd6f1b241baf220e5b92ce79', '324c47788e5e5e730b6fc5fcb1cdfcfa5198d4fde416d3afb0062e7e7c8daff2'),
+    (42, 1): ('65d63e77fc6bec8c214b648841b5de52d8d0625d100a2924a9882bd11e119296', '6447750417750a4204565ff49e4fb3276bff4817447dee0484be405ce66c03f5'),
+    (42, 3): ('650739f8ac34b615c83ad7b976a6f8aa94176b8c1ea51dfca85f3dc015625af5', '30fd96363179201a0888e7eeb65e1a0d774836cda54233f6817ad0ce1026637d'),
 }
 
 def test_part_bit_pres(monkeypatch):
@@ -1109,13 +1111,17 @@ def test_part_bit_pres(monkeypatch):
 # part coutumière, ce que ses outils font récolter en plus : sept charges en route, et aux points 3 et 20 le grenier
 # de trois de ses seigneurs et le cumul mangé ; au point 20, ses naissances et ses morts, et le report de départ
 # d'un lieu voisin ou deux. Les autres cellules, le bassin, les tirages et les retours sont égaux.
+# La graine publiée ajoute au document de la graine 42, à chaque point, le champ dit pour `_PART_BASE`.
+# Le plan de Chambéry change, au point 20 de la graine 0, sa cellule : une maison y brûle au jour 18, avec le grain de
+# ses greniers. Son lot est en ruine, ses foyers sont relogés, son atelier est fermé, et ce que ses gens récoltent,
+# mangent et envoient suit. Aucun feu ne prend dans les vingt jours de la graine 42.
 _PRELEVEMENT_BASE = {
     (0, 1): ('649cba9fcbe302988a3540dd2dac7c142095859fc4b71a4474045538a48f5547', '43e4bab14e138886dc11c61eca8ffe49009d43fb9a8ca509b1f6852b013805f3'),
     (0, 3): ('af07a230b84b5725c911376e5fc77c1f421edbf2cd4d79846af9efb78c08f6fb', '48beab717148ed62d3bc247006cf7e4f5d3638d9b2ca84bf3063c2dc9763a377'),
-    (0, 20): ('d5066ccb078b6fee0a970c3081dc38132ef16db9655c22a8a252063c47a712e0', 'f5277d219c52f9c9701f1d4956a9363128d389c5430ef73120b135758fb76f6c'),
-    (42, 1): ('6e5740c3414f71a8a66d0f223cf2c9a29d9b8d6b1d472f8501cc6ef6d5bc8148', '4b723c53c7c86e4eff6436d6d1d0d4b781e48335df7aa2b2450cd1a36a4dcbc1'),
-    (42, 3): ('ea8be05f49ede6d87a6408c81c36c772739b3b5b689330491732e35c4443bdc9', 'ba8c2e6bd967e62bd94a9dcbe058be4f1196d64b843fff99e7193b071e955e74'),
-    (42, 20): ('e2b80237a59acf7c434fa28b09b64bc977b18507afdb4c2d76ac3c36fb35ab2a', '0e2c0ddead5a702a47f3c7b02463aae60ea106c70cf6b172baf16f3bf57a3686'),
+    (0, 20): ('80274f3f28121d9f337122e805b24a24c87fede9918baa196368674951888aa2', '52c292ad47c0f45e85f5d9434560d1ae5039337303e75a8d1fe16c20eb7137d2'),
+    (42, 1): ('cfcd606c0c75728efbd8320f64114702ec95fcfe1b2acb5e54d2d33022029340', '4b723c53c7c86e4eff6436d6d1d0d4b781e48335df7aa2b2450cd1a36a4dcbc1'),
+    (42, 3): ('a15b39a5a21911d212a987fc106c262445b7e994affed085a9b7f32506daebc3', 'ba8c2e6bd967e62bd94a9dcbe058be4f1196d64b843fff99e7193b071e955e74'),
+    (42, 20): ('56e3fe108503e4a689662edc8c2356ee66ae7d963813d9327d4d9937b349b0bf', '0e2c0ddead5a702a47f3c7b02463aae60ea106c70cf6b172baf16f3bf57a3686'),
 }
 
 
@@ -1192,11 +1198,12 @@ def test_prelevement_bit_pres(monkeypatch):
 # les convois (111 groupes, tous de total différent), 2 257 greniers sur 2 259 et les cellules.
 # Les métiers de Chambéry y changent les mêmes couches qu'au monde avec prélèvement, aux mêmes points : les charges
 # en route y comptent aussi le dû de ses seigneurs (neuf au point 3, vingt-six au point 20).
+# La graine publiée et le plan de Chambéry y changent les mêmes couches qu'au monde avec prélèvement, aux mêmes points.
 _DU_BASE = {
     (0, 3): ('122a211f626a7a164454dec346817ae6930d4209357ffae19961688d9c051000', 'da40d2e2e2492141b2ad2cee35de9a1a35d75e8ab0c912a93246a8b3ee0a54d5'),
-    (0, 20): ('718aaac141abe6c80d267a3898d7014cb09e70c2b6b07d6ebe3a413186e09101', '0b5e609bbaba5c41dc931301f8fbd69760f93ee9f1ba147a50ab1fe586dc805e'),
-    (42, 3): ('f0dbcf0dbd56ea59bcfc78dab2ae0f143f3dcfa46e9f7e72300952bcf0b33eff', 'd1bcc29246412af0bf152af92c597470b0d20bf3c6d71ee706afdc39550a0f1d'),
-    (42, 20): ('d426e4b32981949ec56e218498d9ef36e88804aadee068bdba8b379dd788935d', 'cd5855a846d87529bb4ff70b85334bc7ce7bbb96ea5be081e787dded6e615171'),
+    (0, 20): ('98e400f35d9ee72e56cc6c79a555074852943f7920092aed5accd3fb3236bd46', '41548f74cad8e7de0114262a746a5fcdeb513e760df9acafde187a58b6f32571'),
+    (42, 3): ('3df0bbfe774f1901e90989bff1a32eeb4039712e0f4511b7a2ea30ef11e40c0c', 'd1bcc29246412af0bf152af92c597470b0d20bf3c6d71ee706afdc39550a0f1d'),
+    (42, 20): ('031b72ea7cd43572362dd5d9108cf5ca8c6173321026e0f54398aec609701321', 'cd5855a846d87529bb4ff70b85334bc7ce7bbb96ea5be081e787dded6e615171'),
 }
 
 

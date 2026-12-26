@@ -334,9 +334,14 @@ def _perte(part, habitants):
     return 1 - habitants[part] / habitants[0]
 
 
+def _verifier_la_coutume(part, habitants):
+    """La coutume coûte au plus 1 % des habitants."""
+    assert _perte(part, habitants) <= 0.01
+
+
 def _verifier_calibration(part, habitants):
     """La coutume tient le seuil, le centième suivant le dépasse."""
-    assert _perte(part, habitants) <= 0.01
+    _verifier_la_coutume(part, habitants)
     assert _perte(round(part + 0.01, 2), habitants) > 0.01
 
 
@@ -353,11 +358,11 @@ def test_calibration_de_la_part_coutumiere(monkeypatch):
     habitants = {p: _habitants_apres_un_an(p) for p in parts}
     for p in parts:
         print(f'part={p:.2f}, habitants={habitants[p]}, perte={_perte(p, habitants):.6%}')
-    _verifier_calibration(part, habitants)
+    # Sans départs, ce n'est pas le monde complet : la coutume y tient son seuil et prendre plus coûte davantage ; que le
+    # centième suivant le dépasse se juge sur le monde complet (test_calibration_active_et_contre_epreuves).
+    _verifier_la_coutume(part, habitants)
     with pytest.raises(AssertionError):
-        _verifier_calibration(parts[-1], habitants)
-    with pytest.raises(AssertionError):
-        _verifier_calibration(part, habitants | {dessus: habitants[part]})
+        _verifier_la_coutume(parts[-1], habitants)
     populations = [habitants[p] for p in parts]
     print(f'écarts entre parts successives={[a - b for a, b in zip(populations, populations[1:])]}')
     _verifier_direction(populations)
@@ -366,7 +371,7 @@ def test_calibration_de_la_part_coutumiere(monkeypatch):
     with pytest.raises(AssertionError):
         _verifier_direction([])
     with pytest.raises(AssertionError):
-        _verifier_calibration(part, {})
+        _verifier_la_coutume(part, {})
 
 
 def _verifier_modele_calibration(section, habitants):
@@ -396,12 +401,10 @@ def test_modele_calibration_de_la_part_coutumiere(monkeypatch, bras):
     historique, calibree = section.split(marqueur, 1)
     section = historique if bras == 0.1 else marqueur + calibree.split('**Mesures avec départs actifs.**', 1)[0]
     _verifier_modele_calibration(section, habitants)
-    if bras == _BRAS_CALIBRES:
-        _verifier_calibration(part, habitants)
-    else:
-        # La référence à bras 0,1 ne mesure pas le monde complet : elle ne juge plus la borne
-        # de 1 %, que tiennent les bras calibrés ; elle garde la direction (plus de part, moins d'habitants).
-        _verifier_direction([habitants[p] for p in (0, part, round(part + 0.01, 2))])
+    # Aucune des deux références ne mesure le monde complet, qui juge seul la borne haute : elles gardent le seuil de la
+    # coutume et la direction (plus de part, moins d'habitants).
+    _verifier_la_coutume(part, habitants)
+    _verifier_direction([habitants[p] for p in (0, part, round(part + 0.01, 2))])
     if bras == _BRAS_CALIBRES:
         for population in habitants.values():
             assert str(population) in section

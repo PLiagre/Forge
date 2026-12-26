@@ -24,10 +24,20 @@ namespace Forge.Pont.Tests
             var l = ClientCite.Relire(Cite); Assert.IsTrue(l.Presente, l.Absence); var c = l.Donnees; var brute = Brute; double N(string cle) => (double)brute[cle];
             Assert.AreEqual((N("cell_id"), N("habitants"), N("foyers"), N("tick")), ((double)c.CellId, (double)c.Habitants, (double)c.Foyers, (double)c.Tick)); Assert.AreEqual(("Chambéry", "grande-12", "grande-12"), (c.Nom, c.Maitre, c.Joueur));
             Assert.AreEqual((N("grenier_kg"), N("promis_kg"), N("bois_sur_pied_kg"), N("coupe_m2"), N("pierre_en_place_kg")), (c.GrenierKg, c.PromisKg, c.BoisSurPiedKg, c.CoupeM2, c.PierreEnPlaceKg)); Assert.AreEqual((1, 1), (c.Forteresse, c.Enceinte));
-            CollectionAssert.AreEqual(new[] { "Maison de bois et de chaume", "Maison à colombages", "Maison de pierre et d'ardoise" }, c.Niveaux); CollectionAssert.AreEquivalent(new[] { "logis", "echoppe", "etable", "moulin", "four", "scierie", "forge", "tannerie", "tissage" }, c.Usages.Keys); Assert.AreEqual(("Échoppe", "Tannerie"), (c.Usages["echoppe"], c.Usages["tannerie"]));
+            CollectionAssert.AreEqual(new[] { "Maison de bois et de chaume", "Maison à colombages", "Maison de pierre et d'ardoise" }, c.Niveaux); CollectionAssert.AreEquivalent(new[] { "logis", "echoppe", "etable", "moulin", "four", "scierie", "forge", "tannerie", "tissage", "puits" }, c.Usages.Keys); Assert.AreEqual(("Échoppe", "Tannerie"), (c.Usages["echoppe"], c.Usages["tannerie"]));
             var brutales = ((List<object>)brute["maisons"]).Cast<Dictionary<string, object>>().ToList(); CollectionAssert.AreEqual(brutales.Select(b => (b["lot"], b["usage"], b["niveau"])), c.Maisons.Select(m => ((object)(double)m.Lot, (object)m.Usage, (object)(double)m.Niveau))); Assert.Greater(c.Maisons.Count(m => m.Usage == "forge"), 5); // les ateliers de 1400 en sont
             var maison = c.Maisons.Single(m => m.Lot == c.Chantiers[0].Lot); var brutale = brutales.Single(b => (double)b["lot"] == maison.Lot); Assert.AreEqual((1, "echoppe"), (maison.Niveau, maison.Usage)); Assert.AreEqual((brutale["etages"], brutale["foyers"], brutale["lot"]), ((object)(double)maison.Etages, (object)(double)maison.Foyers, (object)(double)maison.Lot)); Assert.Greater(maison.Etages, 0); Assert.Greater(maison.Foyers, 0); Assert.AreEqual(1, c.Date.Annee - 1399);
-            var promis = c.Promis.Single(); Assert.AreEqual(ClientCite.MAISON, promis.ouvrage); Assert.AreNotEqual(maison.Lot, promis.lot); var effet = c.Effets.Single(); Assert.AreEqual(("commerce", "echoppe", "Commerce"), (effet.Grandeur, effet.Source, effet.GrandeurDite)); Assert.Greater(effet.Valeur, 0);
+            var promis = c.Promis.Single(); Assert.AreEqual(ClientCite.MAISON, promis.ouvrage); Assert.AreNotEqual(maison.Lot, promis.lot); CollectionAssert.AreEqual(((List<object>)brute["effets"]).Cast<Dictionary<string, object>>().Select(e => (e["nom"], e["source"], e["grandeur"], e["grandeur_dite"], e["valeur"])), c.Effets.Select(e => ((object)e.Nom, (object)e.Source, (object)e.Grandeur, (object)e.GrandeurDite, (object)e.Valeur)));
+            CollectionAssert.AreEqual(new[] { ("commerce", "echoppe", 1), ("natalite", "logis", -1) }, c.Effets.Select(e => (e.Grandeur, e.Source, Math.Sign(e.Valeur)))); // une échoppe neuve, et un logis brûlé
+        }
+
+        // Ce que le feu a pris et les puits qu'on a creusés : le site ne les montre pas.
+        [Test]
+        public void Une_maison_brulee_et_un_puits_creuse_se_lisent()
+        {
+            var c = ClientCite.Relire(Cite).Donnees; var brutes = ((List<object>)Brute["ruines"]).Cast<Dictionary<string, object>>().ToArray(); Assert.IsNotEmpty(brutes);
+            CollectionAssert.AreEqual(brutes.Select(r => (r["lot"], r["usage"], r["niveau"], r["etages"], r["tick"], r["il_y_a_jours"])), c.Ruines.Select(r => ((object)(double)r.Lot, (object)r.Usage, (object)(double)r.Niveau, (object)(double)r.Etages, (object)(double)r.Tick, (object)(double)r.IlYAJours)));
+            Assert.IsFalse(c.Maisons.Any(m => m.Lot == c.Ruines[0].Lot)); CollectionAssert.AreEqual(((List<object>)Brute["puits"]).Select(p => (int)(double)p), c.Puits); Assert.IsNotEmpty(c.Puits); Assert.AreEqual("Puits", c.Usages[ClientCite.PUITS]);
         }
 
         [Test]
@@ -51,7 +61,7 @@ namespace Forge.Pont.Tests
         }
 
         [Test]
-        public void Les_six_devis_se_lisent()
+        public void Les_huit_devis_se_lisent()
         {
             DevisDeChantier Lire(string nom) { var l = ClientCite.RelireUnDevis(Devis(nom)); Assert.IsTrue(l.Presente, nom + " : " + l.Absence); return l.Donnees; }
             var d = Lire("accepte"); Assert.IsNull(d.Refus); Assert.IsTrue(d.Chiffre); Assert.AreEqual(("maison", 0, 1, "logis", "Maison de bois et de chaume"), (d.Ouvrage, d.De, d.Vers, d.Usage, d.Nom)); Assert.GreaterOrEqual(d.Lot, 0); Assert.AreEqual(d.GrainKg, d.AvanceKg); Assert.Greater(d.BoisKg, 1000); Assert.Greater(d.PierreKg, 1000);
@@ -73,10 +83,31 @@ namespace Forge.Pont.Tests
             Assert.AreEqual(a.KgParJour, a.UtileKgParJour); Assert.IsNull(a.Frein); Assert.IsTrue(a.Matieres.Any(x => x.ResteKgParJour < 0)); var four = r.Atelier; Assert.AreEqual((0.0, "farine"), (four.UtileKgParJour, four.Frein)); Assert.Greater(four.ManqueKgParJour, four.KgParJour);
         }
 
+        // Ce que vaut la place : l'eau qu'on y boirait, les mots des cinq questions, les points d'eau que le chantier change, et la ville entière.
+        [Test]
+        public void L_endroit_d_un_devis_se_lit()
+        {
+            Dictionary<string, object> O(object v) => (Dictionary<string, object>)v; IEnumerable<Dictionary<string, object>> Liste(object v) => ((List<object>)v).Cast<Dictionary<string, object>>(); string Lots(IEnumerable<double> v) => string.Join(" ", v);
+            EndroitLu Lire(string nom) { var l = ClientCite.RelireUnDevis(Devis(nom)); Assert.IsTrue(l.Presente, nom + " : " + l.Absence); return l.Donnees.Endroit; }
+            Assert.IsNull(Lire("ouvrage"), "un ouvrage ne loge personne"); Assert.IsNull(Lire("sans_place"));
+            foreach (string nom in new[] { "accepte", "amenagement", "atelier", "puits", "ruine", "sans_grain" })
+            {
+                var b = O(LecteurJson.LireObjet(Devis(nom))["endroit"]); var e = Lire(nom); Assert.AreEqual(b["ans"], (double)e.Ans, nom);
+                foreach (var (cle, lu) in new[] { ("avant", e.Avant), ("apres", e.Apres) }) { var a = O(b[cle]); Assert.AreEqual((a["fievres"], a["incendies"], a["maisons"], a["morts"]), ((object)lu.Fievres, (object)lu.Incendies, (object)lu.Maisons, (object)lu.Morts), nom + " " + cle); }
+                if (b["eau"] == null) Assert.IsNull(e.Eau, nom); else { var x = O(b["eau"]); Assert.AreEqual((x["nom"], x["sorte"], x["m"]), ((object)e.Eau.Nom, (object)e.Eau.Sorte, (object)e.Eau.M), nom); }
+                CollectionAssert.AreEqual(Liste(b["vues"]).Select(v => (v["vue"], v["nom"], v["mot"], v["valeur"], v["classe"], v["classe_avant"] ?? -1.0)), e.Vues.Select(v => ((object)v.Vue, (object)v.Nom, (object)v.Mot, (object)v.Valeur, (object)(double)v.Classe, (object)(double)v.ClasseAvant)), nom);
+                CollectionAssert.AreEqual(Liste(b["points"]).Select(p => (p["nom"], p["sorte"], p["mot"], p["lot"] ?? -1.0, p["classe"], p["habitants"], p["habitants_avant"] ?? -1.0, p["souillure"], p["souillure_avant"] ?? -1.0, string.Join(" ; ", Liste(p["souillent"]).Select(s => s["usage"] + " " + s["nom"] + " " + s["part"] + " " + Lots(((List<object>)s["lots"]).Cast<double>()))))),
+                    e.Points.Select(p => ((object)p.Nom, (object)p.Sorte, (object)p.Mot, (object)(double)p.Lot, (object)(double)p.Classe, (object)(double)p.Habitants, (object)(double)p.HabitantsAvant, (object)p.Souillure, (object)p.SouillureAvant, string.Join(" ; ", p.Souillent.Select(s => s.Usage + " " + s.Nom + " " + s.Part + " " + Lots(s.Lots.Select(x => (double)x)))))), nom);
+            }
+            // Un lot nu n'a pas de mot aujourd'hui, une maison qu'on aménage en a un ; un puits ne loge personne, mais on y boira.
+            Assert.IsTrue(Lire("accepte").Vues.Count == 5 && Lire("accepte").Vues.All(v => v.ClasseAvant < 0)); Assert.IsTrue(Lire("amenagement").Vues.All(v => v.ClasseAvant >= 0) && Lire("amenagement").Vues.Any(v => v.Classe > v.ClasseAvant)); var puits = Lire("puits"); Assert.IsNull(puits.Eau); Assert.IsEmpty(puits.Vues);
+            var neuf = puits.Points.Single(p => p.SouillureAvant < 0); Assert.AreEqual((ClientCite.PUITS, 553, -1L), (neuf.Sorte, neuf.Lot, neuf.HabitantsAvant)); Assert.Greater(neuf.Habitants, 0); Assert.Less(puits.Apres.Morts, puits.Avant.Morts); Assert.IsTrue(Lire("accepte").Points.Any(p => p.SouillureAvant >= 0));
+        }
+
         [Test]
         public void Une_cle_qui_manque_ou_se_trompe_refuse_la_reponse_en_la_nommant()
         {
-            foreach (string cle in new[] { "maitre", "maison_du_joueur", "habitants", "forteresse", "enceinte", "tick", "date", "grenier_kg", "promis_kg", "bois_sur_pied_kg", "coupe_m2", "pierre_en_place_kg", "niveaux", "usages", "maisons", "chantiers", "promis", "effets", "etages", "monte", "bras", "arret", "jours_restants", "pierre_sur_place_kg", "planches_kg", "planches_livre_kg", "planches_sur_place_kg", "grandeur_dite", "amenagement", "prevue" })
+            foreach (string cle in new[] { "maitre", "maison_du_joueur", "habitants", "forteresse", "enceinte", "tick", "date", "grenier_kg", "promis_kg", "bois_sur_pied_kg", "coupe_m2", "pierre_en_place_kg", "niveaux", "usages", "maisons", "chantiers", "promis", "effets", "etages", "monte", "bras", "arret", "jours_restants", "pierre_sur_place_kg", "planches_kg", "planches_livre_kg", "planches_sur_place_kg", "grandeur_dite", "amenagement", "prevue", "ruines", "puits", "il_y_a_jours" })
             {
                 Assert.IsTrue(Cite.Contains("\"" + cle + "\""), cle + " n'est pas dans la réponse : rien n'est prouvé"); var l = ClientCite.Relire(Cite.Replace("\"" + cle + "\"", "\"autre\"")); Assert.IsFalse(l.Presente, "sans " + cle); StringAssert.Contains(cle, l.Absence);
             }
@@ -84,7 +115,7 @@ namespace Forge.Pont.Tests
             {
                 Assert.IsTrue(Cite.Contains(vrai), vrai); var l = ClientCite.Relire(Cite.Replace(vrai, faux)); Assert.IsFalse(l.Presente, faux); StringAssert.Contains(dit, l.Absence);
             }
-            foreach (string cle in new[] { "grain_kg", "avance_kg", "bois_kg", "planches_kg", "atelier", "pierre_kg", "jours", "bras_par_jour", "nom", "dit", "vers", "de", "effets", "refus", "geste" }) { string sans = Devis("accepte").Replace("\"" + cle + "\":", "\"autre\":"); Assert.AreNotEqual(Devis("accepte"), sans, cle); var l = ClientCite.RelireUnDevis(sans); Assert.IsFalse(l.Presente, "sans " + cle); StringAssert.Contains(cle, l.Absence); }
+            foreach (string cle in new[] { "grain_kg", "avance_kg", "bois_kg", "planches_kg", "atelier", "endroit", "ans", "avant", "apres", "morts", "eau", "m", "vues", "classe", "classe_avant", "points", "souillure_avant", "habitants_avant", "souillent", "pierre_kg", "jours", "bras_par_jour", "nom", "dit", "vers", "de", "effets", "refus", "geste" }) { string sans = Devis("accepte").Replace("\"" + cle + "\":", "\"autre\":"); Assert.AreNotEqual(Devis("accepte"), sans, cle); var l = ClientCite.RelireUnDevis(sans); Assert.IsFalse(l.Presente, "sans " + cle); StringAssert.Contains(cle, l.Absence); }
             foreach (string cle in new[] { "produit", "produit_dit", "foyers", "bras", "kg_par_jour", "part_en_chemin", "part_a_la_matiere", "part_a_la_halle", "part_a_l_eau", "part_a_l_etabli", "halle_m", "porte_m", "riviere_m", "dans_les_murs", "manque_kg_par_jour", "utile_kg_par_jour", "frein", "matieres", "matiere", "reste_kg_par_jour" }) { string sans = Devis("atelier").Replace("\"" + cle + "\":", "\"autre\":"); Assert.AreNotEqual(Devis("atelier"), sans, cle); var l = ClientCite.RelireUnDevis(sans); Assert.IsFalse(l.Presente, "sans " + cle); StringAssert.Contains("atelier.", l.Absence); StringAssert.Contains(cle, l.Absence); }
             // Ce qui retient un atelier est l'une de ses matières, ou la halle pleine ; un chantier passe au moins une étape.
             StringAssert.Contains("atelier.frein", ClientCite.RelireUnDevis(Devis("amenagement").Replace("\"frein\":\"farine\"", "\"frein\":\"laine\"")).Absence); Assert.IsTrue(ClientCite.RelireUnDevis(Devis("amenagement").Replace("\"frein\":\"farine\"", "\"frein\":\"halle_pleine\"")).Presente); StringAssert.Contains("étape prévue", ClientCite.Relire(Cite.Replace("\"prevue\": true", "\"prevue\": false")).Absence);

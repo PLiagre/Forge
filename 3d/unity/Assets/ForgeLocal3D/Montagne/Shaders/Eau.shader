@@ -63,7 +63,7 @@ Shader "Forge/Montagne/Eau"
                 c = lerp(c, gel * lumiere * 0.92, smoothstep(0.35, 0.6, glace));
 
                 half4 b = Embrumer(_WorldSpaceCameraPos, -vers * loin, false);
-                return half4(c * b.a + b.rgb, smoothstep(0, 0.07, fond));
+                return half4(Palir(c) * b.a + b.rgb, smoothstep(0, 0.07, fond));
             }
             ENDHLSL
         }

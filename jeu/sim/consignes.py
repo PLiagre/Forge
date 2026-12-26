@@ -48,8 +48,9 @@ def lire_regles(document):
                 raise ConsignesInvalides(f"{ou}.{mot} : des mots attendus, reçu {table.get(mot)!r}")
     if not _entier(document[D_ABORD].get("foyers_de_renfort")):
         raise ConsignesInvalides(f"d_abord.foyers_de_renfort : un nombre de foyers attendu, reçu {document[D_ABORD].get('foyers_de_renfort')!r}")
-    if not _entier(document["livre"].get("gestes")):
-        raise ConsignesInvalides(f"livre.gestes : un nombre de lignes attendu, reçu {document['livre'].get('gestes')!r}")
+    for cle in ("gestes", "malheurs"):
+        if not _entier(document["livre"].get(cle)):
+            raise ConsignesInvalides(f"livre.{cle} : un nombre de lignes attendu, reçu {document['livre'].get(cle)!r}")
     jours = document[RESERVE].get("jours")
     if not isinstance(jours, list) or not jours or jours[0] != 0 or not all(_entier(j, nul=True) for j in jours) or jours != sorted(set(jours)):
         raise ConsignesInvalides(f"reserve.jours : des jours croissants à partir de 0 attendus, reçu {jours!r}")

@@ -27,7 +27,7 @@ guerre, une bataille et un siège en 3D
 | ce qu'il faut pour une soirée de Savoie | où on en est | qui l'apporte |
 |---|---|---|
 | Chambéry se visite et se bâtit | la ville se dresse, se bâtit maison par maison, agrandit son château et vit de ses métiers, du grain au pain et du fer aux outils ; ses habitants vont au travail que le monde leur donne ; un livre dit ce qui y manque et pourquoi, et trois consignes la font tourner sans nous ; ses rues sont données d'avance | V14, V5 |
-| le plan de la ville compte | ses murs et ses maisons ont quelques effets ; l'eau, le feu et la foule n'en ont pas | V14 |
+| le plan de la ville compte | l'eau, la foule, la fièvre, le feu et les chemins suivent le plan : en dix ans, un mauvais plan voit brûler des centaines de maisons et finit avec près de deux mille habitants de moins qu'un bon ; cinq vues le montrent, et chaque place dit ce qu'elle vaut avant qu'on y bâtisse ; ses rues sont données d'avance | V5 |
 | la carte se comprend | une province n'a pas de vrai panneau | V2 |
 | des voisins à sa taille | plusieurs manquent au monde, et la Savoie n'a de raison de guerre que contre la France | S8 |
 | une guerre qui commence et finit | elle se déclare, on assiège, on prend ; il n'y a ni paix ni bataille | S3, S9, V4 |
@@ -486,18 +486,22 @@ chacune :
 2. les gens dans les rues, qui vont vraiment à ce travail-là (**livrée**) ;
 3. gérer : le livre de la ville, les consignes, ce qu'un atelier rendra avant de le bâtir
    (**livrée**) ;
-4. les corps des habitants ;
-5. le plan compte : l'eau, le feu, la foule, la maladie, les distances ;
-6. la ville seule dix ans, la nuit, les bêtes, les étals, les sons.
+4. les corps des habitants ; le premier, hors de git, attend l'avis du propriétaire ;
+5. le plan compte : l'eau, le feu, la foule, la maladie, les distances (**livrée**) ;
+6. la finition, en petites parties, une PR chacune : a) les retouches du plan ; b) la nuit, et les
+   étals selon les stocks ; c) les bêtes, et la roue d'un moulin bâti dans une maison ; d) les
+   sons ; e) les captures de fin et la mesure des 60 images par seconde. La ville laissée seule
+   dix ans est prouvée par l'étape 5.
 
 Elle reprend V7 (« Chambéry vit ») et S12 (« La façon de tracer la ville compte »), sorties
 des deux files ; leurs prompts se relisent par `git show a998e073:CAP.md`. Leur fin reste
 due : une ville affamée se distingue d'une ville nourrie, un chantier a ses ouvriers,
 personne ne traverse un mur ni ne marche sur la rivière, le clic sur une maison dit ses
-habitants, et la ville tient 60 images par seconde avec ses passants (V7) ; deux plans aux
-mêmes maisons, l'un bon et l'autre mauvais, donnent en dix ans des morts, des incendies et
-des récoltes de marché nettement différents, le service dit ce qu'un endroit gagne et
-risque, et une ville laissée seule dix ans ne se vide pas (S12).
+habitants, et la ville tient 60 images par seconde avec ses passants (V7). De S12, tenu et
+prouvé : deux plans aux mêmes maisons, l'un bon et l'autre mauvais, donnent en dix ans des
+morts et des incendies nettement différents, le service dit ce qu'un endroit gagne et
+risque, et une ville laissée seule dix ans ne se vide pas ; restent la place des greniers et
+le rang d'une rue, que rien ne simule encore.
 
 ## Ce qui attend
 

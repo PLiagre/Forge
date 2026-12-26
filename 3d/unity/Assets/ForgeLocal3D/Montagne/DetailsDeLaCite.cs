@@ -29,6 +29,7 @@ namespace Forge.Montagne
         {
             var batis = Batis(); var eux = voisins; int forteresse = EtapeDeLaForteresse, murailles = EtapeDeLEnceinte; bool demonte = ouverts.TryGetValue((ClientCite.FORTERESSE, -1), out var travaux) && travaux.tombe;
             var plan = Task.Run(() => new RangementDeLaCite(Site, ville.Kit, batis, eux, l => Maisons[l.Rang].maison, Sol, arbresDesCours)); while (!plan.IsCompleted) yield return null; if (plan.IsFaulted) throw plan.Exception.GetBaseException(); var rangement = plan.Result;
+            foreach (var c in Creuses()) rangement.Reserver(P(c.Milieu), 1.9f);
             foreach (var o in ouverts.Values) Installer(o, rangement); // les tas et les grues d'abord : le reste s'en écarte
             var calcul = Task.Run(() => { rangement.Ranger(forteresse, murailles, demonte ? o => o.JusquA == forteresse : (System.Func<OuvrageDuSite, bool>)null); var objets = Semis(rangement); var clotures = Clotures(batis, eux); foreach (var q in objets.Values.Concat(clotures.Values)) q.Signer(); return (objets, clotures); });
             while (!calcul.IsCompleted) yield return null;

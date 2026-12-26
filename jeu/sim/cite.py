@@ -3,8 +3,9 @@
 Une ville dessinée en entier (`sim.site1400`) se bâtit lot par lot, par les intentions
 `batir_sur_un_lot`, `ameliorer_une_maison`, `amenager_une_maison` et `agrandir_la_ville`, du joueur
 ou de l'IA, par le même chemin. `World.cites` ne garde que ce qui a changé depuis 1400 : les maisons neuves ou
-améliorées, l'étape des deux ouvrages, les chantiers, le bois coupé et la pierre tirée. Le reste
-se relit sur le site et sur la ville du premier jour ; `cell_id` reste la seule clé spatiale.
+améliorées, les puits creusés, les ruines qu'un feu a laissées (`sim.quartiers`), l'étape des deux ouvrages, les chantiers,
+le bois coupé et la pierre tirée. Le reste se relit sur le site et sur la ville du premier jour ; `cell_id` reste la seule
+clé spatiale.
 
 Un chantier est une suite de tâches fixée à son ouverture : pour chaque étape, par tranches de
 quelques jours, abattre et charrier son bois, tirer et charrier sa pierre, puis monter ce qui est là.
@@ -42,11 +43,15 @@ BATIR, AMELIORER, AMENAGER = "batir", "ameliorer", "amenager"
 MATIERES = ("bois", "planches", "pierre")
 PLANCHES = "planches"
 POSE = "pose"
+# Ce qu'on creuse sur un lot nu, par le geste qui y bâtirait une maison.
+PUITS = "puits"
 SOURCE = "batiment"
 # Un compte de journées ou de kilos s'arrondit avant son plafond : la trigonométrie du site ne rend pas
 # le même dernier bit sur toutes les machines.
 _DECIMALES = 6
 _TOLERANCE_DES_PARTS = 1e-9
+# Combien de villes on garde en mémoire : celle du jour, et celles qu'un devis ou l'IA essaient.
+_VILLES_GARDEES = 1 << 6
 _MESURES = {
     "metres": lambda o: sum(math.dist(a, b) for a, b in zip(o["points"], o["points"][1:])),
     "niveaux": lambda o: o["niveaux"] * (1 + bool(o.get("flanquee"))),
@@ -83,7 +88,7 @@ def lire_regles(document, grandeurs=None):
     """Valide un document déjà lu ; chaque effet nomme une grandeur que le moteur lit."""
     grandeurs = _modificateurs.charger_donnees().grandeurs if grandeurs is None else grandeurs
     for cle in ("etapes", "mots_des_etapes", "bois", "planches", "pierre", "charroi", "chantiers", "niveaux", "usages",
-                "ouvrages", "parts_d_un_ouvrage", "agrandir", "amenager", "ia"):
+                "ouvrages", "parts_d_un_ouvrage", "agrandir", "amenager", "puits", "ia"):
         if cle not in document:
             raise CiteInvalide(f"cite.toml : table {cle} absente")
     etapes = document["etapes"]
@@ -104,6 +109,11 @@ def lire_regles(document, grandeurs=None):
     for sorte, ouvrage in document["ouvrages"].items():
         if ouvrage.get("mesure") not in _MESURES:
             raise CiteInvalide(f"ouvrages.{sorte}.mesure : {ouvrage.get('mesure')!r} inconnue ({', '.join(sorted(_MESURES))})")
+    if any(not document["puits"].get(cle) for cle in ("nom", "dit", "etape", "bois_kg", "pierre_kg", "pose_journees")):
+        raise CiteInvalide(f"puits : ses mots, ses kilos et ses journées attendus, reçu {document['puits']!r}")
+    for usage, table in document["usages"].items():
+        if any(not isinstance(table.get(mot), str) or not table[mot] for mot in ("nom", "dit", "effet", "effet_perdu")):
+            raise CiteInvalide(f"usages.{usage} : un nom, des mots, et l'effet gagné ou perdu attendus")
     if set(document["agrandir"]) != set(OUVRAGES):
         raise CiteInvalide(f"agrandir : {', '.join(OUVRAGES)} attendus")
     lues = [(f"usages.{u}", d["grandeur"]) for u, d in document["usages"].items()]
@@ -122,8 +132,10 @@ def charger_regles():
 
 
 def usages() -> dict:
-    """usage → ses mots (`nom`, `dit`) : ce qu'on fait d'une maison de la ville, métiers compris, dans l'ordre des données."""
-    return {**{u: {"nom": d["nom"], "dit": d["dit"]} for u, d in charger_regles().usages.items()}, **_metiers.usages()}
+    """usage → ses mots (`nom`, `dit`) : ce qu'on fait d'un lot de la ville, métiers et puits compris, dans l'ordre des données."""
+    regles = charger_regles()
+    return {**{u: {"nom": d["nom"], "dit": d["dit"]} for u, d in regles.usages.items()}, **_metiers.usages(),
+            PUITS: {"nom": regles.puits["nom"], "dit": regles.puits["dit"]}}
 
 
 # ---------- L'état ----------
@@ -138,6 +150,19 @@ class MaisonDeLot(_NoBadSpatialField):
 
     def en_document(self) -> dict:
         return {"lot": self.lot, "usage": self.usage, "niveau": self.niveau}
+
+
+@dataclass(frozen=True)
+class Ruine(_NoBadSpatialField):
+    """Ce qu'un feu a laissé sur un lot : la maison qui s'y tenait, et le jour où elle a brûlé."""
+
+    lot: int
+    usage: str
+    niveau: int
+    tick: int
+
+    def en_document(self) -> dict:
+        return {"lot": self.lot, "usage": self.usage, "niveau": self.niveau, "tick": self.tick}
 
 
 @dataclass(frozen=True)
@@ -183,7 +208,11 @@ class Chantier(_NoBadSpatialField):
 
 @dataclass(frozen=True)
 class Cite(_NoBadSpatialField):
-    """Ce qui a changé dans une ville dessinée depuis son premier jour. `forteresse`, `enceinte` : None, comme en 1400."""
+    """Ce qui a changé dans une ville dessinée depuis son premier jour. `forteresse`, `enceinte` : None, comme en 1400.
+
+    `maisons` : les lots bâtis ou changés depuis, puits compris. `ruines` : les maisons brûlées qu'on n'a pas rebâties,
+    celles de 1400 et les autres.
+    """
 
     maisons: tuple = ()
     forteresse: int | None = None
@@ -192,11 +221,13 @@ class Cite(_NoBadSpatialField):
     ouverts: int = 0
     bois_coupe_kg: float = 0.0
     pierre_tiree_kg: float = 0.0
+    ruines: tuple = ()
 
     def en_document(self) -> dict:
-        return {"maisons": [m.en_document() for m in self.maisons], "forteresse": self.forteresse,
-                "enceinte": self.enceinte, "chantiers": [c.en_document() for c in self.chantiers],
-                "ouverts": self.ouverts, "bois_coupe_kg": self.bois_coupe_kg, "pierre_tiree_kg": self.pierre_tiree_kg}
+        document = {"maisons": [m.en_document() for m in self.maisons], "forteresse": self.forteresse,
+                    "enceinte": self.enceinte, "chantiers": [c.en_document() for c in self.chantiers],
+                    "ouverts": self.ouverts, "bois_coupe_kg": self.bois_coupe_kg, "pierre_tiree_kg": self.pierre_tiree_kg}
+        return document | ({"ruines": [r.en_document() for r in self.ruines]} if self.ruines else {})
 
 
 def avancement(chantier):
@@ -243,6 +274,15 @@ def ville_de_1400(cell_id, foyers):
         lots=MappingProxyType({lot.rang: lot for lot in site.lots_ouverts(foyers)}))
 
 
+@functools.lru_cache(maxsize=_VILLES_GARDEES)
+def sur_les_lots(cell_id, foyers, neuves, ruines):
+    """Ce qui se tient sur les lots : `maisons`, lot → maison, et `puits`, les lots où l'on en a creusé un. À lire, jamais à écrire."""
+    brules = {r.lot for r in ruines}
+    toutes = {**{lot: m for lot, m in ville_de_1400(cell_id, foyers).maisons.items() if lot not in brules}, **{m.lot: m for m in neuves}}
+    return SimpleNamespace(maisons=MappingProxyType({lot: m for lot, m in toutes.items() if m.usage != PUITS}),
+                           puits=tuple(sorted(lot for lot, m in toutes.items() if m.usage == PUITS)))
+
+
 def lire_cite(monde, cell_id):
     """La ville dessinée de la cellule telle qu'elle est aujourd'hui, ou None : le premier jour, et ce qui a changé."""
     populations = getattr(monde, "populations_bourg_amorcage", None)
@@ -253,9 +293,22 @@ def lire_cite(monde, cell_id):
     cite, parties, premiere = monde.cites.get(cell_id, Cite()), site.parties(foyers), ville_de_1400(cell_id, foyers)
     etapes = {o: 1 if o in parties else 0 for o in OUVRAGES}
     return SimpleNamespace(
-        site=site, cite=cite, foyers=foyers, maisons={**premiere.maisons, **{m.lot: m for m in cite.maisons}},
+        site=site, cite=cite, foyers=foyers, **vars(sur_les_lots(cell_id, foyers, cite.maisons, cite.ruines)),
         premieres=premiere.maisons, premieres_etapes=etapes, lots=premiere.lots,
         etapes={o: etapes[o] if getattr(cite, o) is None else getattr(cite, o) for o in OUVRAGES})
+
+
+def lots_nus(ville) -> list:
+    """Les lots sans maison ni puits, brûlés compris, dans l'ordre où la ville se bâtit."""
+    return [lot for lot in ville.lots if lot not in ville.maisons and lot not in ville.puits]
+
+
+def bruler(ville, lots, tick):
+    """La cité quand ces maisons ont brûlé : chacune laisse sa ruine, et le chantier qui s'y tenait brûle avec elle."""
+    cite, pris = ville.cite, set(lots)
+    ruines = [r for r in cite.ruines if r.lot not in pris] + [Ruine(lot, ville.maisons[lot].usage, ville.maisons[lot].niveau, tick) for lot in pris]
+    return replace(cite, maisons=tuple(m for m in cite.maisons if m.lot not in pris), ruines=tuple(sorted(ruines, key=lambda r: (r.tick, r.lot))),
+                   chantiers=tuple(c for c in cite.chantiers if c.ouvrage != MAISON or c.lot not in pris))
 
 
 def _derniere_etape(site, ouvrage):
@@ -399,14 +452,21 @@ def projeter(monde, ville, cell_id, ouvrage, lot=None, usage=None, planches_prom
         terrain, debout = ville.lots[lot], ville.maisons.get(lot)
         de = 0 if debout is None else debout.niveau
         actuelle = _besoin_d_une_maison(regles, ville.site, terrain, de)
-        if geste == AMENAGER:
+        if usage == PUITS and debout is None:
+            vers, besoin = 1, {"bois": regles.puits["bois_kg"], "pierre": regles.puits["pierre_kg"], POSE: regles.puits["pose_journees"]}
+            parts = dict.fromkeys(besoin, [1.0])
+        elif geste == AMENAGER:
             # La maison reste debout : elle garde son niveau, et tout tient dans la première étape.
             vers, besoin = de, {m: regles.amenager[m] * actuelle[m] for m in actuelle}
             parts = dict.fromkeys(actuelle, [1.0])
         else:
+            ruine = next((r for r in ville.cite.ruines if r.lot == lot), None)
+            if ruine is not None:
+                # D'une maison brûlée, seule la pierre ressert.
+                actuelle = _besoin_d_une_maison(regles, ville.site, terrain, ruine.niveau) | {"bois": 0.0}
             vers, besoin = de + 1, _net(regles, _besoin_d_une_maison(regles, ville.site, terrain, de + 1), actuelle)
             parts, usage = regles.niveaux[de], usage if debout is None else debout.usage
-        nom = regles.niveaux[vers - 1]["nom"]
+        nom = regles.puits["nom"] if usage == PUITS else regles.niveaux[vers - 1]["nom"]
         lieu, bras = (terrain.ax, terrain.ay), regles.chantiers["bras_d_une_maison"]
     else:
         de = ville.etapes[ouvrage]
@@ -443,6 +503,8 @@ def _refus_de_la_place(monde, regles, ville, cell_id, ouvrage, lot, usage, promi
         if ville.etapes[ouvrage] >= _derniere_etape(ville.site, ouvrage):
             return f"{regles.agrandir[ouvrage]['nom']} est achevée : elle ne s'agrandit plus"
         return None
+    if lot in ville.puits:
+        return "ce lot porte un puits"
     debout = ville.maisons.get(lot)
     if geste == AMELIORER:
         if debout is None:
@@ -456,6 +518,8 @@ def _refus_de_la_place(monde, regles, ville, cell_id, ouvrage, lot, usage, promi
         return "aucune maison à aménager sur ce lot"
     if geste == AMENAGER and debout.usage == usage:
         return "cette maison sert déjà à cela"
+    if geste == AMENAGER and usage == PUITS:
+        return "un puits se creuse sur un lot nu"
     refus = _metiers.refus_de_la_place(cell_id, ville.lots[lot], usage)
     if refus is not None or geste == AMENAGER:
         return refus
@@ -586,7 +650,8 @@ def _achever(cite, chantier):
         return replace(cite, chantiers=restants, **{chantier.ouvrage: chantier.vers})
     maisons = {m.lot: m for m in cite.maisons}
     maisons[chantier.lot] = MaisonDeLot(chantier.lot, chantier.usage, chantier.vers)
-    return replace(cite, chantiers=restants, maisons=tuple(maisons[lot] for lot in sorted(maisons)))
+    return replace(cite, chantiers=restants, maisons=tuple(maisons[lot] for lot in sorted(maisons)),
+                   ruines=tuple(r for r in cite.ruines if r.lot != chantier.lot))
 
 
 def changer_de_maitre(monde, cell_id, de, vers):
@@ -603,19 +668,26 @@ def effets(ville):
     """`(nom, source, grandeur, valeur)` de tout ce qui a changé depuis 1400, dans un ordre fixé.
 
     Une maison pèse par la part des foyers du bourg de 1400 qu'elle loge et par le poids de son niveau, moins
-    celui qu'elle avait au premier jour. Un ouvrage pèse par étape gagnée.
+    celui qu'elle avait au premier jour ; une ruine ne pèse plus rien. Un ouvrage pèse par étape gagnée.
     """
     regles, sommes = charger_regles(), {}
+
+    def peser(usage, lot, niveau):
+        avant = ville.premieres.get(lot)
+        poids = (regles.niveaux[niveau - 1]["poids"] if niveau else 0) - (0 if avant is None else regles.niveaux[avant.niveau - 1]["poids"])
+        sommes.setdefault(usage, []).append(poids * ville.site.lots[lot].foyers / ville.foyers)
+
     for maison in ville.cite.maisons:
-        avant = ville.premieres.get(maison.lot)
-        poids = regles.niveaux[maison.niveau - 1]["poids"] - (0 if avant is None else regles.niveaux[avant.niveau - 1]["poids"])
-        sommes.setdefault(maison.usage, []).append(poids * ville.site.lots[maison.lot].foyers / ville.foyers)
+        peser(maison.usage, maison.lot, maison.niveau)
+    for ruine in ville.cite.ruines:
+        if ruine.lot in ville.premieres:
+            peser(ville.premieres[ruine.lot].usage, ruine.lot, 0)
     lignes = []
     for usage, parts in sorted(sommes.items()):
         if usage not in regles.usages:
-            continue  # un atelier n'a pas d'effet à lui : ce sont ses biens qui en ont (`sim.metiers`)
-        chiffres = regles.usages[usage]
-        lignes.append((chiffres["effet"], usage, chiffres["grandeur"], chiffres["par_part_des_foyers"] * math.fsum(parts)))
+            continue  # un atelier n'a pas d'effet à lui : ce sont ses biens qui en ont (`sim.metiers`) ; un puits non plus
+        chiffres, part = regles.usages[usage], math.fsum(parts)
+        lignes.append((chiffres["effet" if part > 0 else "effet_perdu"], usage, chiffres["grandeur"], chiffres["par_part_des_foyers"] * part))
     for ouvrage in OUVRAGES:
         gagnees, chiffres = ville.etapes[ouvrage] - ville.premieres_etapes[ouvrage], regles.agrandir[ouvrage]
         lignes += [(chiffres["effet"], ouvrage, grandeur, gagnees * valeur)
@@ -641,12 +713,13 @@ def poser_les_effets(monde, cell_id):
 
 def _chantier_servi(regles, site, chantier):
     """Le chantier et ses étapes, toutes nommées. `amenagement` : la maison reste debout, et seule la première étape est prévue."""
-    etat = avancement(chantier)
-    reste, amenagement = chantier.journees - chantier.fourni, len(etat.par_etape) < len(regles.etapes)
-    mots = {**regles.mots_des_etapes, **({etat.etape: regles.amenager["nom"]} if amenagement else {})}
+    etat, puits = avancement(chantier), chantier.usage == PUITS
+    reste, d_un_coup = chantier.journees - chantier.fourni, len(etat.par_etape) < len(regles.etapes)
+    amenagement = d_un_coup and not puits
+    mots = {**regles.mots_des_etapes, **({etat.etape: regles.puits["etape"] if puits else regles.amenager["nom"]} if d_un_coup else {})}
     return {
         "identifiant": chantier.identifiant, "ouvrage": chantier.ouvrage, "lot": chantier.lot, "usage": chantier.usage,
-        "vers": chantier.vers, "etages": None if chantier.lot is None else etages_de(site.lots[chantier.lot], chantier.vers),
+        "vers": chantier.vers, "etages": None if chantier.lot is None else 0 if puits else etages_de(site.lots[chantier.lot], chantier.vers),
         "maison": chantier.maison, "etape": etat.etape, "etape_dite": mots[etat.etape],
         "travail": etat.travail, "part": etat.part, "amenagement": amenagement,
         "etapes": [{"etape": e, "dite": mots[e], "prevue": e in etat.par_etape, "part": part, "monte": monte}
@@ -661,7 +734,8 @@ def document_de_la_cite(monde, cell_id):
     """La ville dessinée de la cellule telle que Unity la dresse par-dessus son premier jour ; None sans ville dessinée.
 
     `maisons` : celles que le dessin du site ne montre plus telles qu'elles sont : neuves, améliorées, ou tenues par un
-    atelier de 1400. `promis` : les chantiers déposés, qui s'ouvrent au tick suivant.
+    atelier de 1400. `ruines` : celles qui ont brûlé, telles qu'elles étaient ; le dessin ne les montre plus. `puits` : les
+    lots où l'on en a creusé un. `promis` : les chantiers déposés, qui s'ouvrent au tick suivant.
     `niveaux` et `usages` : comment une maison se nomme, du plus pauvre niveau au plus riche.
     """
     from sim.batiments import grain_du_grenier_kg
@@ -679,6 +753,9 @@ def document_de_la_cite(monde, cell_id):
         "foyers": ranger_en_foyers(bourg.population).nombre,
         "maisons": [m.en_document() | {"foyers": ville.site.lots[m.lot].foyers, "etages": etages_de(ville.site.lots[m.lot], m.niveau)}
                     for lot, m in sorted(ville.maisons.items()) if lot in changees or m.usage != ville.site.lots[lot].usage],
+        "ruines": [r.en_document() | {"etages": etages_de(ville.site.lots[r.lot], r.niveau),
+                                      "il_y_a_jours": (monde.ticks_ecoules - r.tick) * _constantes.TICK_DURATION_DAYS} for r in ville.cite.ruines],
+        "puits": list(ville.puits),
         **{o: ville.etapes[o] for o in OUVRAGES},
         "chantiers": [_chantier_servi(regles, ville.site, c) | {"grain_restant_kg": salaire * (c.journees - c.fourni)} for c in ville.cite.chantiers],
         "promis": [{"ouvrage": d.ouvrage, "lot": d.lot} for d in deposes if d.cell_id == cell_id],
@@ -698,8 +775,9 @@ def devis(monde, maison, cell_id, ouvrage, lot=None, usage=None):
 
     Sur un lot nu, `usage` dit ce qu'on y bâtit ; sur un lot bâti, un autre usage que le sien l'aménage, et sans usage,
     ou avec le sien, elle s'améliore. `geste` dit lequel des trois. `atelier` : ce qu'il ferait à cette place, pour un
-    usage de métier. Rien n'est écrit.
+    usage de métier. `endroit` : ce que la place y gagne et y risque, et ce qu'elle change autour (`sim.quartiers`). Rien n'est écrit.
     """
+    from sim import quartiers
     from sim.intentions import chantiers_deposes
     regles, ville = charger_regles(), lire_cite(monde, cell_id)
     debout = None if ouvrage != MAISON or ville is None else ville.maisons.get(lot)
@@ -712,15 +790,16 @@ def devis(monde, maison, cell_id, ouvrage, lot=None, usage=None):
     apres = _achever(ville.cite, Chantier(-1, ouvrage, projet.lot, projet.usage, projet.vers, maison, 0, projet.taches))
     etapes = {o: ville.etapes[o] if getattr(apres, o) is None else getattr(apres, o) for o in OUVRAGES}
     deja = {(quoi, grandeur): valeur for _n, quoi, grandeur, valeur in effets(ville)}
-    noms = _modificateurs.charger_donnees().grandeurs
+    noms, future = _modificateurs.charger_donnees().grandeurs, SimpleNamespace(**{**vars(ville), "cite": apres, "etapes": etapes})
     gains = [{"nom": nom, "source": q, "grandeur": g, "grandeur_dite": noms[g].nom, "valeur": v - deja.get((q, g), 0)}
-             for nom, q, g, v in effets(SimpleNamespace(**{**vars(ville), "cite": apres, "etapes": etapes})) if v != deja.get((q, g), 0)]
+             for nom, q, g, v in effets(future) if v != deja.get((q, g), 0)]
     return document | {
         "usage": projet.usage, "de": projet.de, "vers": projet.vers, "nom": projet.nom, "dit": chiffres["dit"],
         "journees": projet.journees, "bras_par_jour": projet.bras, "jours": math.ceil(projet.journees / projet.bras),
         "grain_kg": projet.journees * salaire_journee_kg(monde, cell_id), "avance_kg": avance_kg(monde, cell_id, projet),
         **{f"{m}_kg": projet.kg[m] for m in MATIERES}, "effets": gains,
-        "atelier": None if ouvrage != MAISON else _metiers.prevoir(monde, cell_id, lot, projet.usage, projet.vers)}
+        "atelier": None if ouvrage != MAISON else _metiers.prevoir(monde, cell_id, lot, projet.usage, projet.vers),
+        "endroit": None if ouvrage != MAISON else quartiers.endroit(monde, cell_id, ville, future, lot)}
 
 
 def journees_restantes(monde, maison) -> dict:
@@ -734,8 +813,8 @@ def journees_restantes(monde, maison) -> dict:
 
 
 def lots_pris(monde, cell_id, deposes=()) -> dict:
-    """lot → emprise de sa maison, pour celles qui sont bâties, en chantier ou déposées depuis 1400."""
+    """lot → emprise de sa maison, pour celles qui sont bâties, en ruine, en chantier ou déposées depuis 1400."""
     cite, site = getattr(monde, "cites", {}).get(cell_id, Cite()), site_de(cell_id)
-    lots = {m.lot for m in cite.maisons} | {c.lot for c in cite.chantiers if c.ouvrage == MAISON}
+    lots = {m.lot for m in (*cite.maisons, *cite.ruines)} | {c.lot for c in cite.chantiers if c.ouvrage == MAISON}
     lots |= {d.lot for d in deposes if (d.cell_id, d.ouvrage) == (cell_id, MAISON)}
     return {lot: site.emprise(site.lots[lot]) for lot in sorted(lots)}

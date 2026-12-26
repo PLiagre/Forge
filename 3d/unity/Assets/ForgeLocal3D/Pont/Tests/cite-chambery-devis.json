@@ -11,11 +11,184 @@
    {
     "grandeur": "natalite",
     "grandeur_dite": "Natalité",
-    "nom": "Logis neufs",
+    "nom": "Logis perdus",
     "source": "logis",
     "valeur": 0.002288
    }
   ],
+  "endroit": {
+   "ans": 10,
+   "apres": {
+    "fievres": 13.090274,
+    "incendies": 7.875173,
+    "maisons": 16.862163,
+    "morts": 447.498835
+   },
+   "avant": {
+    "fievres": 13.112521,
+    "incendies": 7.863752,
+    "maisons": 16.812263,
+    "morts": 448.149138
+   },
+   "eau": {
+    "m": 83.795621,
+    "nom": "Puits des Prêcheurs",
+    "sorte": "puits"
+   },
+   "points": [
+    {
+     "classe": 2,
+     "fievres": 3.504231,
+     "habitants": 2360,
+     "habitants_avant": 2345,
+     "lot": null,
+     "mot": "Sale",
+     "nom": "Puits des Prêcheurs",
+     "sorte": "puits",
+     "souillent": [
+      {
+       "lots": [
+        396,
+        319,
+        195,
+        474,
+        374,
+        9,
+        354,
+        268,
+        253,
+        342,
+        154,
+        333,
+        11,
+        461,
+        458,
+        119,
+        330,
+        259,
+        143,
+        511,
+        28,
+        103,
+        150,
+        54,
+        76,
+        51,
+        85,
+        265,
+        89,
+        108,
+        33,
+        151,
+        86,
+        37,
+        419
+       ],
+       "nom": "Logis",
+       "part": 0.545553,
+       "usage": "logis"
+      },
+      {
+       "lots": [
+        286,
+        284,
+        371,
+        77,
+        78,
+        26,
+        105,
+        418,
+        18,
+        14,
+        205,
+        104,
+        134,
+        8,
+        174
+       ],
+       "nom": "Échoppe",
+       "part": 0.32199,
+       "usage": "echoppe"
+      },
+      {
+       "lots": [
+        252,
+        61,
+        92,
+        278,
+        98
+       ],
+       "nom": "Étable",
+       "part": 0.058352,
+       "usage": "etable"
+      },
+      {
+       "lots": [
+        94,
+        328,
+        166,
+        207
+       ],
+       "nom": "Forge",
+       "part": 0.054365,
+       "usage": "forge"
+      },
+      {
+       "lots": [
+        521
+       ],
+       "nom": "Scierie",
+       "part": 0.01974,
+       "usage": "scierie"
+      }
+     ],
+     "souillure": 0.533468,
+     "souillure_avant": 0.535142
+    }
+   ],
+   "vues": [
+    {
+     "classe": 2,
+     "classe_avant": null,
+     "mot": "Sale",
+     "nom": "L'eau",
+     "valeur": 0.533468,
+     "vue": "eau"
+    },
+    {
+     "classe": 3,
+     "classe_avant": null,
+     "mot": "Les uns sur les autres",
+     "nom": "La foule",
+     "valeur": 18.664071,
+     "vue": "foule"
+    },
+    {
+     "classe": 3,
+     "classe_avant": null,
+     "mot": "Meurtrière",
+     "nom": "La fièvre",
+     "valeur": 1.657233,
+     "vue": "fievre"
+    },
+    {
+     "classe": 1,
+     "classe_avant": null,
+     "mot": "Exposée",
+     "nom": "Le feu",
+     "valeur": 0.021488,
+     "vue": "feu"
+    },
+    {
+     "classe": 1,
+     "classe_avant": null,
+     "mot": "Moyens",
+     "nom": "Les chemins",
+     "valeur": 0.015172,
+     "vue": "chemins"
+    }
+   ]
+  },
   "geste": "batir",
   "grain_kg": 393,
   "journees": 131,
@@ -72,6 +245,69 @@
   "de": 1,
   "dit": "cuit le pain de la ville : moins de morts",
   "effets": [],
+  "endroit": {
+   "ans": 10,
+   "apres": {
+    "fievres": 13.112521,
+    "incendies": 8.055013,
+    "maisons": 17.500452,
+    "morts": 448.45383
+   },
+   "avant": {
+    "fievres": 13.112521,
+    "incendies": 7.863752,
+    "maisons": 16.812263,
+    "morts": 448.149138
+   },
+   "eau": {
+    "m": 112.238446,
+    "nom": "Fontaine de la place",
+    "sorte": "fontaine"
+   },
+   "points": [],
+   "vues": [
+    {
+     "classe": 0,
+     "classe_avant": 0,
+     "mot": "Claire",
+     "nom": "L'eau",
+     "valeur": 0.151121,
+     "vue": "eau"
+    },
+    {
+     "classe": 2,
+     "classe_avant": 2,
+     "mot": "Entassés",
+     "nom": "La foule",
+     "valeur": 15.834964,
+     "vue": "foule"
+    },
+    {
+     "classe": 0,
+     "classe_avant": 0,
+     "mot": "Rare",
+     "nom": "La fièvre",
+     "valeur": 0.056757,
+     "vue": "fievre"
+    },
+    {
+     "classe": 2,
+     "classe_avant": 1,
+     "mot": "En danger",
+     "nom": "Le feu",
+     "valeur": 0.200831,
+     "vue": "feu"
+    },
+    {
+     "classe": 1,
+     "classe_avant": 1,
+     "mot": "Moyens",
+     "nom": "Les chemins",
+     "valeur": 0.01392,
+     "vue": "chemins"
+    }
+   ]
+  },
   "geste": "amenager",
   "grain_kg": 99,
   "journees": 33,
@@ -128,6 +364,179 @@
   "de": 0,
   "dit": "fait les socs, les faux et les clous : plus de grain récolté",
   "effets": [],
+  "endroit": {
+   "ans": 10,
+   "apres": {
+    "fievres": 13.090274,
+    "incendies": 8.009474,
+    "maisons": 17.071567,
+    "morts": 447.595346
+   },
+   "avant": {
+    "fievres": 13.112521,
+    "incendies": 7.863752,
+    "maisons": 16.812263,
+    "morts": 448.149138
+   },
+   "eau": {
+    "m": 83.795621,
+    "nom": "Puits des Prêcheurs",
+    "sorte": "puits"
+   },
+   "points": [
+    {
+     "classe": 2,
+     "fievres": 3.504231,
+     "habitants": 2360,
+     "habitants_avant": 2345,
+     "lot": null,
+     "mot": "Sale",
+     "nom": "Puits des Prêcheurs",
+     "sorte": "puits",
+     "souillent": [
+      {
+       "lots": [
+        396,
+        319,
+        195,
+        474,
+        374,
+        9,
+        354,
+        268,
+        253,
+        342,
+        154,
+        333,
+        11,
+        461,
+        458,
+        119,
+        330,
+        259,
+        143,
+        511,
+        28,
+        103,
+        150,
+        54,
+        76,
+        51,
+        85,
+        265,
+        89,
+        108,
+        33,
+        151,
+        86,
+        37,
+        419
+       ],
+       "nom": "Logis",
+       "part": 0.545553,
+       "usage": "logis"
+      },
+      {
+       "lots": [
+        286,
+        284,
+        371,
+        77,
+        78,
+        26,
+        105,
+        418,
+        18,
+        14,
+        205,
+        104,
+        134,
+        8,
+        174
+       ],
+       "nom": "Échoppe",
+       "part": 0.32199,
+       "usage": "echoppe"
+      },
+      {
+       "lots": [
+        252,
+        61,
+        92,
+        278,
+        98
+       ],
+       "nom": "Étable",
+       "part": 0.058352,
+       "usage": "etable"
+      },
+      {
+       "lots": [
+        94,
+        328,
+        166,
+        207
+       ],
+       "nom": "Forge",
+       "part": 0.054365,
+       "usage": "forge"
+      },
+      {
+       "lots": [
+        521
+       ],
+       "nom": "Scierie",
+       "part": 0.01974,
+       "usage": "scierie"
+      }
+     ],
+     "souillure": 0.533468,
+     "souillure_avant": 0.535142
+    }
+   ],
+   "vues": [
+    {
+     "classe": 2,
+     "classe_avant": null,
+     "mot": "Sale",
+     "nom": "L'eau",
+     "valeur": 0.533468,
+     "vue": "eau"
+    },
+    {
+     "classe": 3,
+     "classe_avant": null,
+     "mot": "Les uns sur les autres",
+     "nom": "La foule",
+     "valeur": 18.664071,
+     "vue": "foule"
+    },
+    {
+     "classe": 3,
+     "classe_avant": null,
+     "mot": "Meurtrière",
+     "nom": "La fièvre",
+     "valeur": 1.657233,
+     "vue": "fievre"
+    },
+    {
+     "classe": 2,
+     "classe_avant": null,
+     "mot": "En danger",
+     "nom": "Le feu",
+     "valeur": 0.145491,
+     "vue": "feu"
+    },
+    {
+     "classe": 1,
+     "classe_avant": null,
+     "mot": "Moyens",
+     "nom": "Les chemins",
+     "valeur": 0.015172,
+     "vue": "chemins"
+    }
+   ]
+  },
   "geste": "batir",
   "grain_kg": 393,
   "journees": 131,
@@ -165,6 +574,7 @@
     "valeur": 0.6
    }
   ],
+  "endroit": null,
   "geste": "ameliorer",
   "grain_kg": 136545,
   "journees": 45515,
@@ -178,6 +588,207 @@
   "usage": null,
   "vers": 2
  },
+ "puits": {
+  "atelier": null,
+  "avance_kg": 312,
+  "bois_kg": 600.0,
+  "bras_par_jour": 12,
+  "cell_id": 10433,
+  "de": 0,
+  "dit": "les maisons autour y prennent leur eau",
+  "effets": [],
+  "endroit": {
+   "ans": 10,
+   "apres": {
+    "fievres": 14.808501,
+    "incendies": 7.863752,
+    "maisons": 16.50719,
+    "morts": 420.364491
+   },
+   "avant": {
+    "fievres": 13.112521,
+    "incendies": 7.863752,
+    "maisons": 16.812263,
+    "morts": 448.149138
+   },
+   "eau": null,
+   "points": [
+    {
+     "classe": 1,
+     "fievres": 1.69598,
+     "habitants": 800,
+     "habitants_avant": null,
+     "lot": 553,
+     "mot": "Trouble",
+     "nom": "Puits neuf, Rue des Prêcheurs",
+     "sorte": "puits",
+     "souillent": [
+      {
+       "lots": [
+        356,
+        89,
+        37,
+        506,
+        111,
+        325,
+        33,
+        85,
+        171,
+        119,
+        143,
+        91,
+        478,
+        289
+       ],
+       "nom": "Logis",
+       "part": 0.46047,
+       "usage": "logis"
+      },
+      {
+       "lots": [
+        495,
+        98
+       ],
+       "nom": "Étable",
+       "part": 0.26805,
+       "usage": "etable"
+      },
+      {
+       "lots": [
+        473,
+        123,
+        365,
+        174,
+        472,
+        71,
+        105,
+        418
+       ],
+       "nom": "Échoppe",
+       "part": 0.218487,
+       "usage": "echoppe"
+      },
+      {
+       "lots": [
+        194
+       ],
+       "nom": "Four",
+       "part": 0.052992,
+       "usage": "four"
+      }
+     ],
+     "souillure": 0.345403,
+     "souillure_avant": null
+    }
+   ],
+   "vues": []
+  },
+  "geste": "batir",
+  "grain_kg": 312,
+  "journees": 104,
+  "jours": 9,
+  "lot": 553,
+  "nom": "Puits",
+  "ouvrage": "maison",
+  "pierre_kg": 9000.0,
+  "planches_kg": 0.0,
+  "refus": null,
+  "usage": "puits",
+  "vers": 1
+ },
+ "ruine": {
+  "atelier": null,
+  "avance_kg": 447,
+  "bois_kg": 15346.0,
+  "bras_par_jour": 12,
+  "cell_id": 10433,
+  "de": 0,
+  "dit": "de jeunes ménages s'y établissent : plus de naissances au bourg",
+  "effets": [
+   {
+    "grandeur": "natalite",
+    "grandeur_dite": "Natalité",
+    "nom": "Logis perdus",
+    "source": "logis",
+    "valeur": 0.002746
+   }
+  ],
+  "endroit": {
+   "ans": 10,
+   "apres": {
+    "fievres": 13.108518,
+    "incendies": 7.878382,
+    "maisons": 16.830179,
+    "morts": 449.093212
+   },
+   "avant": {
+    "fievres": 13.112521,
+    "incendies": 7.863752,
+    "maisons": 16.812263,
+    "morts": 448.149138
+   },
+   "eau": {
+    "m": 51.392518,
+    "nom": "Puits des Prêcheurs",
+    "sorte": "puits"
+   },
+   "points": [],
+   "vues": [
+    {
+     "classe": 2,
+     "classe_avant": null,
+     "mot": "Sale",
+     "nom": "L'eau",
+     "valeur": 0.535798,
+     "vue": "eau"
+    },
+    {
+     "classe": 3,
+     "classe_avant": null,
+     "mot": "Les uns sur les autres",
+     "nom": "La foule",
+     "valeur": 17.594239,
+     "vue": "foule"
+    },
+    {
+     "classe": 3,
+     "classe_avant": null,
+     "mot": "Meurtrière",
+     "nom": "La fièvre",
+     "valeur": 1.578529,
+     "vue": "fievre"
+    },
+    {
+     "classe": 0,
+     "classe_avant": null,
+     "mot": "Sûre",
+     "nom": "Le feu",
+     "valeur": 0.00684,
+     "vue": "feu"
+    },
+    {
+     "classe": 1,
+     "classe_avant": null,
+     "mot": "Moyens",
+     "nom": "Les chemins",
+     "valeur": 0.013008,
+     "vue": "chemins"
+    }
+   ]
+  },
+  "geste": "batir",
+  "grain_kg": 447,
+  "journees": 149,
+  "jours": 13,
+  "lot": 5,
+  "nom": "Maison de bois et de chaume",
+  "ouvrage": "maison",
+  "pierre_kg": 0.0,
+  "planches_kg": 0.0,
+  "refus": null,
+  "usage": "logis",
+  "vers": 1
+ },
  "sans_grain": {
   "atelier": null,
   "avance_kg": 393,
@@ -190,11 +801,184 @@
    {
     "grandeur": "natalite",
     "grandeur_dite": "Natalité",
-    "nom": "Logis neufs",
+    "nom": "Logis perdus",
     "source": "logis",
     "valeur": 0.002288
    }
   ],
+  "endroit": {
+   "ans": 10,
+   "apres": {
+    "fievres": 13.090274,
+    "incendies": 7.875173,
+    "maisons": 16.862163,
+    "morts": 447.498835
+   },
+   "avant": {
+    "fievres": 13.112521,
+    "incendies": 7.863752,
+    "maisons": 16.812263,
+    "morts": 448.149138
+   },
+   "eau": {
+    "m": 83.795621,
+    "nom": "Puits des Prêcheurs",
+    "sorte": "puits"
+   },
+   "points": [
+    {
+     "classe": 2,
+     "fievres": 3.504231,
+     "habitants": 2360,
+     "habitants_avant": 2345,
+     "lot": null,
+     "mot": "Sale",
+     "nom": "Puits des Prêcheurs",
+     "sorte": "puits",
+     "souillent": [
+      {
+       "lots": [
+        396,
+        319,
+        195,
+        474,
+        374,
+        9,
+        354,
+        268,
+        253,
+        342,
+        154,
+        333,
+        11,
+        461,
+        458,
+        119,
+        330,
+        259,
+        143,
+        511,
+        28,
+        103,
+        150,
+        54,
+        76,
+        51,
+        85,
+        265,
+        89,
+        108,
+        33,
+        151,
+        86,
+        37,
+        419
+       ],
+       "nom": "Logis",
+       "part": 0.545553,
+       "usage": "logis"
+      },
+      {
+       "lots": [
+        286,
+        284,
+        371,
+        77,
+        78,
+        26,
+        105,
+        418,
+        18,
+        14,
+        205,
+        104,
+        134,
+        8,
+        174
+       ],
+       "nom": "Échoppe",
+       "part": 0.32199,
+       "usage": "echoppe"
+      },
+      {
+       "lots": [
+        252,
+        61,
+        92,
+        278,
+        98
+       ],
+       "nom": "Étable",
+       "part": 0.058352,
+       "usage": "etable"
+      },
+      {
+       "lots": [
+        94,
+        328,
+        166,
+        207
+       ],
+       "nom": "Forge",
+       "part": 0.054365,
+       "usage": "forge"
+      },
+      {
+       "lots": [
+        521
+       ],
+       "nom": "Scierie",
+       "part": 0.01974,
+       "usage": "scierie"
+      }
+     ],
+     "souillure": 0.533468,
+     "souillure_avant": 0.535142
+    }
+   ],
+   "vues": [
+    {
+     "classe": 2,
+     "classe_avant": null,
+     "mot": "Sale",
+     "nom": "L'eau",
+     "valeur": 0.533468,
+     "vue": "eau"
+    },
+    {
+     "classe": 3,
+     "classe_avant": null,
+     "mot": "Les uns sur les autres",
+     "nom": "La foule",
+     "valeur": 18.664071,
+     "vue": "foule"
+    },
+    {
+     "classe": 3,
+     "classe_avant": null,
+     "mot": "Meurtrière",
+     "nom": "La fièvre",
+     "valeur": 1.657233,
+     "vue": "fievre"
+    },
+    {
+     "classe": 1,
+     "classe_avant": null,
+     "mot": "Exposée",
+     "nom": "Le feu",
+     "valeur": 0.021488,
+     "vue": "feu"
+    },
+    {
+     "classe": 1,
+     "classe_avant": null,
+     "mot": "Moyens",
+     "nom": "Les chemins",
+     "valeur": 0.015172,
+     "vue": "chemins"
+    }
+   ]
+  },
   "geste": "batir",
   "grain_kg": 393,
   "journees": 131,

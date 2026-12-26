@@ -11,14 +11,15 @@ import sim.constants as _constantes
 from sim import cite as _cite
 from sim import consignes as _consignes
 from sim import metiers as _metiers
+from sim import quartiers as _quartiers
 from sim.batiments import grain_du_grenier_kg
 from sim.flux import _jours_de_fenetre, flux_de_lieu, jour_courant
 from sim.guerre import places_assiegees
 from sim.model import contenus_des_paniers
 
 # Les temps du tick entre lesquels le grain se pèse.
-GESTES, PERTES, SALAIRES, METIERS, GUERRE, RECOLTE, LEVEES, COMMERCE, REPAS, DEPARTS = (
-    "gestes", "pertes", "salaires", "metiers", "guerre", "recolte", "levees", "commerce", "repas", "departs")
+GESTES, PERTES, SALAIRES, FEUX, METIERS, GUERRE, RECOLTE, LEVEES, COMMERCE, REPAS, DEPARTS = (
+    "gestes", "pertes", "salaires", "feux", "metiers", "guerre", "recolte", "levees", "commerce", "repas", "departs")
 VILLAGES, SECOURS, LEVEE, DROITS, VENTES, MOULINS = "villages", "secours", "levee", "droits", "ventes", "moulins"
 PANIER, GRENIER = "panier", "grenier"
 # Ce que la halle reçoit et ce qui en sort, aux noms du registre du jour (`sim.metiers`).
@@ -26,6 +27,8 @@ ENTREES, SORTIES = ("apporte", "fait"), ("employe", "a_la_ville", "vendu", "au_c
 # Pourquoi un bien manque quand rien n'arrête ses ateliers : la ville n'en a pas, ils sont trop peu, ou ce qu'ils ont
 # fait est encore à la halle.
 SANS_ATELIER, TROP_PEU, EN_ROUTE = "sans_atelier", "trop_peu", "en_route"
+# La ligne de ceux que la fièvre couche, parmi les bras.
+AU_LIT = "malades"
 # Le reste d'une soustraction de flottants, qui n'est pas du grain.
 _POUSSIERE_KG = 1e-6
 
@@ -116,7 +119,8 @@ def _grain(monde, cell_id, du_mois, ville, ateliers) -> dict:
     chantiers = [_lieu(ville, c.lot if c.ouvrage == _cite.MAISON else c.ouvrage) for c in ville.cite.chantiers] or chateau
     des_habitants = [_lieu(ville, c["nom"]) for c in document["communs"] if c["sorte"] == "grenier"] or [_au_milieu(document["place"])]
     au_panier = {RECOLTE: [_le_champ(ville)], MOULINS: [_lieu(ville, place) for place in ateliers.get("moulin", ())], SALAIRES: chantiers,
-                 REPAS: [_au_milieu(document["place"])], **dict.fromkeys((LEVEE, DROITS, SECOURS), chateau),
+                 REPAS: [_au_milieu(document["place"])], FEUX: [_lieu(ville, r.lot) for r in reversed(ville.cite.ruines)] or des_habitants,
+                 **dict.fromkeys((LEVEE, DROITS, SECOURS), chateau),
                  **dict.fromkeys((VILLAGES, VENTES, COMMERCE, DEPARTS, GUERRE), porte)}
     return {PANIER: _compte(stock, panier, des_habitants, au_panier) | _metiers.vivres(bourg),
             GRENIER: _compte(grain_du_grenier_kg(monde, maitre), grenier, chateau, {SALAIRES: chantiers, GUERRE: porte})
@@ -159,6 +163,16 @@ def _le_champ(ville) -> dict:
     return min(champs, key=lambda c: (math.dist((c["x"], c["y"]), (halle["x"], halle["y"])), c["x"], c["y"]))
 
 
+def _au_point_d_eau(ville, point) -> dict:
+    """Un puits creusé, par son lot ; un puits ou une fontaine du site, par son nom ; la rivière, là où elle passe le plus près de la halle."""
+    eau = ville.site.document["eau"]
+    if point["nom"] != eau["nom"]:
+        return _lieu(ville, point["nom"] if point["lot"] is None else point["lot"])
+    halle = _metiers.commun(ville.site, "halle")
+    x, y, _z = min(eau["axe"], key=lambda p: (math.dist(p[:-1], (halle["x"], halle["y"])), p))
+    return _au_milieu([(x, y)], nom=eau["nom"])
+
+
 def _d_ou_elle_vient(ville, matiere) -> dict:
     """La lisière qu'on coupe pour le bois du site ; la porte de la ville pour le reste."""
     return _au_milieu([_metiers.lisiere_du_jour(ville)]) if matiere["source"] == _metiers.FUTAIE else _la_porte(ville)
@@ -194,7 +208,7 @@ def _cause(regles, etat, travail, populations, bien):
 # ---------- Le livre ----------
 
 def _bras(monde, cell_id, regles, servis, ville):
-    """Une ligne par métier du bourg, puis ceux des chantiers et des champs."""
+    """Une ligne par métier du bourg, puis ceux des chantiers, ceux que la fièvre couche, et ceux des champs, qui sont tous les autres."""
     lieux = {}
     for a in servis["ateliers"]:
         lieux.setdefault(a["usage"], []).append((a["ouvert"], a["lot"] if a["commun"] is None else a["commun"]))
@@ -207,10 +221,13 @@ def _bras(monde, cell_id, regles, servis, ville):
                # Les fermés d'abord : c'est là qu'il y a quelque chose à voir.
                "lieux": [_lieu(ville, place) for _ouvert, place in sorted(lieux.get(m["usage"], ()), key=lambda l: l[0])]} for m in servis["metiers"]]
     vides = dict.fromkeys(("usage", "atelier", "arret", "arret_matiere")) | dict.fromkeys(("foyers", "ateliers", "ouverts", "renfort"), 0)
-    chantiers = ville.cite.chantiers
+    chantiers, couches = ville.cite.chantiers, sorted((-l["malades"], l["lot"]) for l in servis["logis"] if l["malades"])
     ouvriers = sum(c.bras for c in chantiers)
     lignes.append(vides | {"metier": _constantes.METIER_OUVRIERS, "nom": "Aux chantiers", "personnes": ouvriers, "bras": ouvriers,
                            "lieux": [_lieu(ville, c.lot if c.ouvrage == _cite.MAISON else c.ouvrage) for c in chantiers]})
+    # Les maisons où la fièvre couche le plus de monde d'abord.
+    lignes.append(vides | {"metier": AU_LIT, "nom": "Au lit, malades", "personnes": -sum(gens for gens, _lot in couches), "bras": 0,
+                           "lieux": [_lieu(ville, lot) for _gens, lot in couches]})
     aux_champs = max(0, servis["habitants"] - sum(ligne["personnes"] for ligne in lignes))
     lignes.append(vides | {"metier": _constantes.METIER_PAYSANS, "nom": "Aux champs", "personnes": aux_champs,
                            "foyers": aux_champs // _constantes.TAILLE_FOYER, "bras": 0, "lieux": []})
@@ -248,12 +265,36 @@ def _gestes(monde, cell_id, ville, releve, ateliers):
     return lignes
 
 
+def _plan(monde, cell_id, ville, servis) -> dict:
+    """Ce que le plan de la ville lui vaut (`sim.quartiers`), chaque ligne menant au lieu.
+
+    `attendu` : ce qu'il promet en `ans` années. `eaux` : où l'on boit, du plus sale au plus clair, et ce qui y salit
+    l'eau. `vues` : combien de maisons et de foyers sous chaque mot, et où sont celles du pire. `incendies`, `fievres` : les
+    derniers, du plus récent au plus ancien ; un feu mène à ses maisons, une fièvre à l'eau d'où elle est partie.
+    """
+    lu, au_plus = _quartiers.document_des_quartiers(monde, cell_id), _consignes.charger_regles().livre["malheurs"]
+    foyers, vues = {l["lot"]: l["foyers"] for l in servis["logis"]}, []
+    for rang, vue in enumerate(lu["vues"]):
+        par_mot = [[m["lot"] for m in lu["maisons"] if m["classes"][rang] == classe] for classe in range(len(vue["mots"]))]
+        pire = max((classe for classe, lots in enumerate(par_mot) if lots), default=0)
+        vues.append({"vue": vue["vue"], "nom": vue["nom"], "dit": vue["dit"], "pire": pire, "lieux": [_lieu(ville, lot) for lot in par_mot[pire]],
+                     "mots": [{"mot": mot, "maisons": len(lots), "foyers": sum(foyers.get(lot, 0) for lot in lots)} for mot, lots in zip(vue["mots"], par_mot)]})
+    eaux = [{**{cle: p[cle] for cle in ("nom", "sorte", "habitants", "souillure", "classe", "mot", "fievres")}, "lieux": [_au_point_d_eau(ville, p)],
+             "souillent": [{"usage": s["usage"], "nom": s["nom"], "maisons": len(s["lots"]), "part": s["part"], "lieux": [_lieu(ville, lot) for lot in s["lots"]]}
+                           for s in p["souillent"]]}
+            for p in sorted(lu["points"], key=lambda p: (-p["souillure"], p["nom"])) if p["habitants"]]
+    return {"ans": lu["ans"], "attendu": lu["attendu"], "eaux": eaux, "vues": vues,
+            "incendies": [i | {"lieux": [_lieu(ville, lot) for lot in i["lots"]]} for i in lu["incendies"][:au_plus]],
+            "fievres": [f | {"lieux": [_au_point_d_eau(ville, f)]} for f in lu["fievres"][:au_plus]]}
+
+
 def document_du_livre(monde, cell_id, releve=()):
     """Le livre de la ville au soir du dernier jour, ou None sans ville dessinée. `releve` : le journal des gestes de l'IA.
 
     `bras` : qui travaille où. `biens` et `matieres` : ce qui attend à la halle, ce qui y est entré et en est sorti depuis
     trente jours, ce qui en manque au bourg et pourquoi. `grain` : le panier du bourg et le grenier du maître, poste par poste.
-    `jours` : les jours que couvrent ces comptes, moins de trente au début du monde.
+    `plan` : l'eau, la foule, le feu, la fièvre et les chemins. `jours` : les jours que couvrent ces comptes, moins de trente
+    au début du monde.
     """
     etat, ville, servis = getattr(monde, "metiers", {}).get(cell_id), _cite.lire_cite(monde, cell_id), _metiers.document_des_metiers(monde, cell_id)
     if servis is None:
@@ -286,5 +327,6 @@ def document_du_livre(monde, cell_id, releve=()):
     return {"cell_id": cell_id, "nom": servis["nom"], "habitants": servis["habitants"], "foyers": servis["foyers"], "tick": servis["tick"],
             "date": servis["date"], "jours": min(monde.ticks_ecoules, _constantes.FENETRE_FLUX_TICKS) * _constantes.TICK_DURATION_DAYS,
             "bras": _bras(monde, cell_id, regles, servis, ville), "biens": biens, "matieres": matieres,
-            "grain": _grain(monde, cell_id, du_mois, ville, ateliers), "consignes": _consignes.document_des_consignes(monde, cell_id),
+            "grain": _grain(monde, cell_id, du_mois, ville, ateliers), "plan": _plan(monde, cell_id, ville, servis),
+            "consignes": _consignes.document_des_consignes(monde, cell_id),
             "gestes": _gestes(monde, cell_id, ville, releve, ateliers)}

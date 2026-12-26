@@ -24,7 +24,7 @@ namespace Forge.Montagne
         public ArbresDeMontagne arbres;
         public RochesDeMontagne roches;
         public CorpsDeMontagne[] corps; // dans l'ordre de `PeupleDeLaCite.CORPS`
-        public Shader shaderBati, shaderSol, shaderCiel, shaderHauteur, shaderOuverture, shaderArbre, shaderArbreLoin, shaderHerbe, shaderLointain, shaderEau, shaderRoche, shaderHerbeHaute, shaderTrait, shaderFumee, shaderFlamme, shaderGens, shaderAccessoires;
+        public Shader shaderBati, shaderSol, shaderCiel, shaderHauteur, shaderOuverture, shaderArbre, shaderArbreLoin, shaderHerbe, shaderLointain, shaderEau, shaderRoche, shaderHerbeHaute, shaderTrait, shaderFumee, shaderFlamme, shaderBrasier, shaderGens, shaderAccessoires;
         public Texture2D cielHiver, cielAutomne, lointain;
         public TextAsset ciels;
         public UniversalRenderPipelineAsset pipeline;

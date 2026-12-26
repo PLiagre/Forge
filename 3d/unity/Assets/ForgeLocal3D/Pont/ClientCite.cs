@@ -14,6 +14,7 @@ namespace Forge.Pont
         public List<string> Niveaux = new List<string>(); public Dictionary<string, string> Usages = new Dictionary<string, string>(); // le nom d'une maison de chaque niveau, et de ce qu'on y fait
         public int Forteresse, Enceinte;                                        // l'étape debout de chacune ; 0, il n'y en a pas
         public List<MaisonDeLot> Maisons = new List<MaisonDeLot>();             // celles que le site ne dessine pas telles qu'elles sont : neuves, améliorées, ou tenues par un atelier
+        public List<RuineLue> Ruines = new List<RuineLue>(); public List<int> Puits = new List<int>(); // les maisons brûlées qu'on n'a pas relevées, et les lots où l'on a creusé un puits : le site les dessine encore debout, ou nus
         public List<ChantierLu> Chantiers = new List<ChantierLu>();
         public List<(string ouvrage, int lot)> Promis = new List<(string, int)>(); // déposés, ils s'ouvrent au jour suivant
         public double GrenierKg, PromisKg, BoisSurPiedKg, CoupeM2, PierreEnPlaceKg;
@@ -21,6 +22,7 @@ namespace Forge.Pont
     }
 
     public sealed class MaisonDeLot { public int Lot, Niveau, Etages, Foyers; public string Usage; } // ses étages se comptent au-dessus du rez-de-chaussée
+    public sealed class RuineLue { public int Lot, Niveau, Etages; public string Usage; public long Tick, IlYAJours; } // ce qu'était la maison, et depuis quand elle a brûlé
     public sealed class EffetDeLaCite { public string Nom, Source, Grandeur, GrandeurDite; public double Valeur; }
 
     // L'étape d'un chantier : la part de ses journées déjà faite, et la part qui s'en voit. `Prevue` est faux d'une étape qu'il saute.
@@ -47,6 +49,13 @@ namespace Forge.Pont
     // Ce qu'il lui faudrait d'une matière par jour, et ce que les autres en laissent ; -1 si rien ne la compte au jour.
     public sealed class MatierePrevue { public string Matiere, Nom, Dit; public double KgParJour, ResteKgParJour; }
 
+    // Ce que vaut une place pour qui y vivra, et ce que son chantier change autour. `Eau` : où l'on y boirait, à combien de mètres ; `Vues` : les
+    // mots de chaque question, et le rang de celui d'aujourd'hui, -1 d'un lot nu ; un puits n'a ni l'un ni l'autre. `Points` : ceux que le
+    // chantier salit, soulage ou creuse. `Avant`, `Apres` : ce que toute la ville peut attendre en `Ans` années.
+    public sealed class EndroitLu { public long Ans; public AttenduLu Avant, Apres; public EauDeLEndroit Eau; public List<VueDeLEndroit> Vues = new List<VueDeLEndroit>(); public List<PointDEau> Points = new List<PointDEau>(); }
+    public sealed class EauDeLEndroit { public string Nom, Sorte; public double M; }
+    public sealed class VueDeLEndroit { public string Vue, Nom, Mot; public double Valeur; public int Classe, ClasseAvant; }
+
     // Ce que coûterait un chantier aujourd'hui, et ce qu'il changerait. `Refus` : ce que le dépôt répondrait ; nul s'il l'accepterait.
     // `Chiffre` est faux quand la place elle-même est refusée : il n'y a alors rien à compter. `Geste` : bâtir, améliorer ou aménager.
     public sealed class DevisDeChantier
@@ -54,12 +63,13 @@ namespace Forge.Pont
         public string Geste, Ouvrage, Refus, Nom, Dit, Usage; public int Lot, De, Vers; public bool Chiffre;
         public long Journees, BrasParJour, Jours; public double GrainKg, AvanceKg, BoisKg, PlanchesKg, PierreKg; public List<EffetDeLaCite> Effets = new List<EffetDeLaCite>();
         public AtelierPrevu Atelier; // nul si ce n'est pas un atelier
+        public EndroitLu Endroit;    // nul d'un ouvrage : il ne loge personne
     }
 
     // Lit GET /cite et GET /cite/devis. Une clé absente ou mal formée refuse la réponse en la nommant.
     public sealed class ClientCite : IDisposable
     {
-        public const string MAISON = "maison", FORTERESSE = "forteresse", ENCEINTE = "enceinte", BATIR = "batir", AMELIORER = "ameliorer", AMENAGER = "amenager";
+        public const string MAISON = "maison", FORTERESSE = "forteresse", ENCEINTE = "enceinte", PUITS = "puits", BATIR = "batir", AMELIORER = "ameliorer", AMENAGER = "amenager";
         readonly ServiceLocal service;
         public ClientCite(int port, TimeSpan delai) { service = new ServiceLocal(port, delai, "cité : "); }
         public void Dispose() => service.Dispose();
@@ -97,7 +107,8 @@ namespace Forge.Pont
             };
             c.Niveaux.AddRange(Textes(r, "niveaux")); var usages = Objet(r, "usages"); foreach (string u in usages.Keys) c.Usages.Add(u, Texte(usages, "usages." + u));
             foreach (var (o, p) in Objets(r, "maisons")) c.Maisons.Add(new MaisonDeLot { Lot = (int)ServiceLocal.Entier(o, p + ".lot", 0), Usage = Texte(o, p + ".usage"), Niveau = (int)ServiceLocal.Entier(o, p + ".niveau", 1), Etages = (int)ServiceLocal.Entier(o, p + ".etages", 0), Foyers = (int)ServiceLocal.Entier(o, p + ".foyers", 1) });
-            foreach (var (o, p) in Objets(r, "chantiers")) c.Chantiers.Add(Chantier(o, p));
+            foreach (var (o, p) in Objets(r, "ruines")) c.Ruines.Add(new RuineLue { Lot = (int)ServiceLocal.Entier(o, p + ".lot", 0), Usage = Texte(o, p + ".usage"), Niveau = (int)ServiceLocal.Entier(o, p + ".niveau", 1), Etages = (int)ServiceLocal.Entier(o, p + ".etages", 0), Tick = ServiceLocal.Entier(o, p + ".tick", 0), IlYAJours = ServiceLocal.Entier(o, p + ".il_y_a_jours", 0) });
+            c.Puits = Lots(r, "puits"); foreach (var (o, p) in Objets(r, "chantiers")) c.Chantiers.Add(Chantier(o, p));
             foreach (var (o, p) in Objets(r, "promis")) c.Promis.Add((Texte(o, p + ".ouvrage"), LotOuRien(o, p + ".lot")));
             Effets(r, c.Effets); return c;
         }
@@ -125,7 +136,20 @@ namespace Forge.Pont
             d.Usage = TexteOuNul(r, "usage"); d.De = (int)ServiceLocal.Entier(r, "de", 0); d.Vers = (int)ServiceLocal.Entier(r, "vers", 1); d.Nom = Texte(r, "nom"); d.Dit = Texte(r, "dit");
             d.Journees = ServiceLocal.Entier(r, "journees", 1); d.BrasParJour = ServiceLocal.Entier(r, "bras_par_jour", 1); d.Jours = ServiceLocal.Entier(r, "jours", 1);
             d.GrainKg = Kilos(r, "grain_kg"); d.AvanceKg = Kilos(r, "avance_kg"); d.BoisKg = Kilos(r, "bois_kg"); d.PlanchesKg = Kilos(r, "planches_kg"); d.PierreKg = Kilos(r, "pierre_kg"); Effets(r, d.Effets);
-            if (!Nul(r, "atelier")) d.Atelier = Atelier(Objet(r, "atelier"), "atelier"); return d;
+            if (!Nul(r, "atelier")) d.Atelier = Atelier(Objet(r, "atelier"), "atelier"); if (!Nul(r, "endroit")) d.Endroit = Endroit(Objet(r, "endroit"), "endroit"); return d;
+        }
+
+        static EndroitLu Endroit(Dictionary<string, object> o, string p)
+        {
+            var e = new EndroitLu { Ans = ServiceLocal.Entier(o, p + ".ans", 1), Avant = ClientQuartiers.Attendu(Objet(o, p + ".avant"), p + ".avant"), Apres = ClientQuartiers.Attendu(Objet(o, p + ".apres"), p + ".apres") };
+            if (!Nul(o, p + ".eau")) { string q = p + ".eau"; var eau = Objet(o, q); e.Eau = new EauDeLEndroit { Nom = Texte(eau, q + ".nom"), Sorte = Texte(eau, q + ".sorte"), M = Kilos(eau, q + ".m") }; }
+            foreach (var (v, q) in Objets(o, p + ".vues")) e.Vues.Add(new VueDeLEndroit { Vue = Texte(v, q + ".vue"), Nom = Texte(v, q + ".nom"), Mot = Texte(v, q + ".mot"), Valeur = Kilos(v, q + ".valeur"), Classe = ClientQuartiers.Classe(v, q + ".classe"), ClasseAvant = Nul(v, q + ".classe_avant") ? -1 : ClientQuartiers.Classe(v, q + ".classe_avant") });
+            foreach (var (x, q) in Objets(o, p + ".points"))
+            {
+                var point = ClientQuartiers.Point(x, q); point.Lot = LotOuRien(x, q + ".lot"); if (!Nul(x, q + ".souillure_avant")) { point.SouillureAvant = Part(x, q + ".souillure_avant"); point.HabitantsAvant = ServiceLocal.Entier(x, q + ".habitants_avant", 0); }
+                foreach (var (s, k, rejet) in ClientQuartiers.Rejets(x, q, point)) rejet.Maisons = (rejet.Lots = Lots(s, k + ".lots")).Count; e.Points.Add(point);
+            }
+            return e;
         }
 
         static AtelierPrevu Atelier(Dictionary<string, object> o, string p)

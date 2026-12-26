@@ -24,7 +24,7 @@ namespace Forge.Montagne
         // Un chantier dans le décor : ce que le monde en dit, et ce qu'on en a dressé.
         sealed class Ouvert
         {
-            public ChantierLu lu; public bool acheve, tombe; // tombé : ce qu'il remplace est à terre
+            public ChantierLu lu; public bool acheve, tombe, brule; // tombé : ce qu'il remplace est à terre ; brûlé : il a péri avec la maison qu'il changeait
             public (string, int, int, bool, int, bool)? cle;
             public readonly float[] monte = new float[ETAPES.Length]; public bool aMonter = true; // la part montée de chaque étape, telle qu'on la voit
             public (string etape, int tas) vu; // l'étape et les tas que connaissent ses ouvriers
@@ -34,9 +34,10 @@ namespace Forge.Montagne
             public readonly List<Batiment> pleins = new List<Batiment>(); // ceux que le regard ne traverse plus une fois montés
             public readonly List<ReliefDuSite.Aire> aires = new List<ReliefDuSite.Aire>(); public readonly List<Transform> tetes = new List<Transform>(); public float tour;
             public (string, int) Cle => (lu.Ouvrage, lu.Lot);
-            public bool Maison => lu.Ouvrage == ClientCite.MAISON;
+            public bool SurUnLot => lu.Ouvrage == ClientCite.MAISON; // une maison, ou un puits
+            public bool Maison => SurUnLot && lu.Usage != ClientCite.PUITS;
             public float Voulu(int etape) => acheve ? 1 : (float)lu.Etapes[etape].Monte;
-            public bool Rejoint { get { for (int e = 0; e < monte.Length; e++) if (math.abs(monte[e] - Voulu(e)) > 1e-3f) return false; return true; } }
+            public bool Rejoint { get { if (brule) return true; for (int e = 0; e < monte.Length; e++) if (math.abs(monte[e] - Voulu(e)) > 1e-3f) return false; return true; } }
         }
         readonly SortedDictionary<(string, int), Ouvert> ouverts = new SortedDictionary<(string, int), Ouvert>();
         readonly Dictionary<int, Batiment> piquets = new Dictionary<int, Batiment>(); // le tracé d'une maison à venir, par lot
@@ -44,6 +45,8 @@ namespace Forge.Montagne
         Task<Lecture<CiteLue>> relecture; float prochaine; bool accordee = true;
         public bool Accordee => Batie && accordee && relecture == null && ouverts.Values.All(o => o.Rejoint); // le décor montre la dernière cité lue
         public IEnumerable<ChantierLu> Chantiers => ouverts.Values.Select(o => o.lu);
+        // Peint les maisons du mot qu'une vue du plan dit de chacune : son rang, par lot, ou −1. Nul : elles reprennent leurs matières.
+        public void Peindre(Func<int, int> mots) { foreach (var m in Maisons) ville.Peindre(m.Value, mots == null ? -1 : mots(m.Key)); }
         public event Action Change; // un lot s'est pris, une maison s'est élevée, une étape s'est achevée
 
         // Relit la cité sans attendre : un geste vient d'être déposé.
@@ -67,14 +70,15 @@ namespace Forge.Montagne
         {
             foreach (var c in neuve.Chantiers) if (c.Etapes.Count != ETAPES.Length || c.Etapes.Where((e, k) => e.Nom != ETAPES[k]).Any()) throw new InvalidOperationException("chantier " + c.Identifiant + " : étapes inconnues du décor : " + string.Join(", ", c.Etapes.Select(e => e.Nom)));
             var derniere = Etat; Etat = neuve; bool promis = dAvance || !derniere.Promis.SequenceEqual(neuve.Promis);
-            foreach (var o in ouverts.Values) { var c = neuve.Chantiers.Find(x => x.Identifiant == o.lu.Identifiant); if (c != null) o.lu = c; else o.acheve = true; }
+            foreach (var o in ouverts.Values) { var c = neuve.Chantiers.Find(x => x.Identifiant == o.lu.Identifiant); if (c != null) o.lu = c; else { o.acheve = true; o.brule = o.SurUnLot && neuve.Ruines.Exists(r => r.Lot == o.lu.Lot); } }
             // Ce qui est achevé monte jusqu'au faîte avant de céder sa place.
             while (ouverts.Values.Any(o => o.acheve && !o.Rejoint)) yield return null;
 
             var finis = ouverts.Values.Where(o => o.acheve).ToList(); foreach (var o in finis) { ouverts.Remove(o.Cle); if (o.Maison) leves.Remove(o.lu.Lot); }
             // Ceux qui y travaillaient s'en vont avant que l'échafaudage ne tombe sous eux.
             if (finis.Count > 0 && Rues != null) { Rues.Debaucher(finis.Select(o => o.lu.Identifiant)); for (float partis = Time.realtimeSinceStartup + RuesDeLaCite.FONDU; Time.realtimeSinceStartup < partis;) yield return null; }
-            bool neufs = false; var zones = new List<Rect>(); foreach (var o in finis) foreach (var a in o.aires) zones.Add(Autour(a));
+            var zones = new List<Rect>(); foreach (var o in finis) foreach (var a in o.aires) zones.Add(Autour(a));
+            bool neufs = AccorderLesRuines(neuve, zones);
             foreach (var m in neuve.Maisons)
             {
                 if (ouverts.TryGetValue((ClientCite.MAISON, m.Lot), out var o) && o.tombe || debout.TryGetValue(m.Lot, out var d) && d.Usage == m.Usage && d.Niveau == m.Niveau) continue;
@@ -95,6 +99,7 @@ namespace Forge.Montagne
             if (change)
             {
                 Recenser();
+                foreach (var q in brulees.Values.Where(q => q.restes == null).ToList()) { Incendier(q, dAvance); Oter(q.lot.Rang); yield return null; }
                 foreach (var o in ouverts.Values.Where(o => o.places == null)) { Fouler(o); foreach (var a in o.aires) zones.Add(Autour(a)); }
                 foreach (var z in zones) { var q = ReliefDuSite.Zone(releve, z.min, z.max); ReliefDuSite.Retoucher(ref releve, Site, Batis(), Travailles(), q); ville.Sol.Retoucher(releve, q); yield return null; }
                 // Une maison se relève si son état a changé, ou celui d'une voisine. La nouvelle est là avant que l'ancienne ne parte.
@@ -115,7 +120,9 @@ namespace Forge.Montagne
                     foreach (var (_, b) in pieces) ville.Retirer(b); pieces.Clear(); foreach (var (_, b) in releves) b.objet.SetActive(true); pieces.AddRange(releves); if (fort) EtapeDeLaForteresse = etape; else EtapeDeLEnceinte = etape;
                     foreach (var o in finis) if (o.lu.Ouvrage == ouvrage) Fermer(o);
                 }
-                foreach (var o in ouverts.Values.Where(o => !o.Maison && o.montants.Count == 0).ToList()) for (var l = LeverUnOuvrage(o); l.MoveNext();) yield return null;
+                foreach (var o in ouverts.Values.Where(o => !o.SurUnLot && o.montants.Count == 0).ToList()) for (var l = LeverUnOuvrage(o); l.MoveNext();) yield return null;
+                foreach (var o in ouverts.Values.Where(o => o.SurUnLot && !o.Maison && o.montants.Count == 0)) LeverUnPuits(o);
+                PoserLesPuits();
                 if (tombes.Any(o => o.lu.Ouvrage == ClientCite.FORTERESSE)) foreach (var p in chateau.Where(p => Site.Ouvrages[p.rang].JusquA == EtapeDeLaForteresse).ToList()) { ville.Retirer(p.b); chateau.Remove(p); }
             }
             foreach (var o in finis) Fermer(o); Defricher();
@@ -206,7 +213,8 @@ namespace Forge.Montagne
         // ---------- Autour d'un chantier ----------
 
         // Les sols que des hommes travaillent : le carreau de la carrière, et le tour de chaque chantier.
-        List<ReliefDuSite.Aire> Travailles() { var c = Site.Carriere; math.sincos(math.radians(c.Cap), out float s, out float co); float2 x = new float2(co, -s), z = new float2(s, co); var l = new List<ReliefDuSite.Aire> { new ReliefDuSite.Aire { coin = P(c.Milieu) - x * (c.Largeur / 2) - z * (c.Profondeur / 2), sens = x, largeur = c.Largeur, fond = c.Profondeur, passage = 0.75f, niveau = c.Niveau, entaille = true } }; foreach (var o in ouverts.Values) l.AddRange(o.aires); return l; }
+        // Et ce qu'un feu a brûlé, jusqu'à ce qu'une maison s'y relève.
+        List<ReliefDuSite.Aire> Travailles() { var c = Site.Carriere; math.sincos(math.radians(c.Cap), out float s, out float co); float2 x = new float2(co, -s), z = new float2(s, co); var l = new List<ReliefDuSite.Aire> { new ReliefDuSite.Aire { coin = P(c.Milieu) - x * (c.Largeur / 2) - z * (c.Profondeur / 2), sens = x, largeur = c.Largeur, fond = c.Profondeur, passage = 0.75f, niveau = c.Niveau, entaille = true } }; foreach (var o in ouverts.Values) l.AddRange(o.aires); foreach (var q in brulees.Values) l.Add(q.aire); return l; }
         static Rect Autour(ReliefDuSite.Aire a) { float2 v = new float2(-a.sens.y, a.sens.x), p = a.coin + a.sens * a.largeur, q = a.coin + v * a.fond, r = p + v * a.fond, bas = math.min(math.min(a.coin, p), math.min(q, r)) - 7, haut = math.max(math.max(a.coin, p), math.max(q, r)) + 7; return Rect.MinMaxRect(bas.x, bas.y, haut.x, haut.y); }
 
         void Fouler(Ouvert o)
@@ -214,6 +222,7 @@ namespace Forge.Montagne
             void Aire(float2 coin, float2 sens, float largeur, float fond) => o.aires.Add(new ReliefDuSite.Aire { coin = coin, sens = sens, largeur = largeur, fond = fond, passage = 0.8f });
             o.aires.Clear();
             if (o.Maison) { o.aires.Add(AireDUneMaison(Site.Lots[o.lu.Lot])); return; }
+            if (o.SurUnLot) { o.aires.Add(AireDUnPuits(Site.Lots[o.lu.Lot])); return; }
             if (o.lu.Ouvrage == ClientCite.ENCEINTE) { foreach (var (a, b) in PansNeufs(Site, o.lu.Vers)) Aire(a, math.normalize(b - a), math.distance(a, b), SOL_D_UN_PAN); return; }
             foreach (var g in Site.Ouvrages.Where(g => g.Etape == o.lu.Vers))
                 if (g.Points != null) for (int k = 0; k + 1 < g.Points.Length; k++) Aire(P(g.Points[k]), math.normalize(P(g.Points[k + 1]) - P(g.Points[k])), Vector2.Distance(g.Points[k], g.Points[k + 1]), 6);
@@ -235,29 +244,30 @@ namespace Forge.Montagne
         {
             if (o.places == null)
             {
-                o.places = new List<(float2, float, bool)>(); var l = o.Maison ? Site.Lots[o.lu.Lot] : null; float echelle = o.Maison ? 1 : 1.6f; uint g = Graine(o.lu.Lot, 53); int objets = 0;
+                o.places = new List<(float2, float, bool)>(); var l = o.SurUnLot ? Site.Lots[o.lu.Lot] : null; float echelle = o.SurUnLot ? 1 : 1.6f; uint g = Graine(o.lu.Lot, 53); int objets = 0;
                 bool Prendre(float2 ou, float r) { if (!rangement.Tient(ou, r, l, true)) return false; rangement.Reserver(ou, r); return true; }
                 Batiment Outil(string piece, float2 ou, float cap, float taille) { var b = ville.Disposer(piece, new Vector3(ou.x, Sol(ou), ou.y), cap, g + (uint)objets++, taille); b.passager = true; b.ouvrage = o.lu.Ouvrage; b.lot = o.lu.Lot; o.outils.Add(b); return b; }
                 void Grue(float2 ou, float cap, float taille) { Outil("grue_pied", ou, cap, taille); o.tetes.Add(Outil("grue_tete", ou, cap, taille).objet.transform); }
                 foreach (var (ou, cap) in Places(o, l))
                 {
-                    if (o.places.Count >= (o.Maison ? 5 : 18)) break;
-                    if (!o.Maison && o.tetes.Count < (o.lu.Ouvrage == ClientCite.ENCEINTE ? 3 : 2) && o.places.Count == o.tetes.Count * 7) { if (Prendre(ou, 3.4f)) Grue(ou, cap, 1.55f); continue; }
-                    if (o.outils.Count(b => b.objet.name == "chevalets") < (o.Maison ? 1 : 3) && o.places.Count % 6 == 1 && Prendre(ou, 1.3f)) { Outil("chevalets", ou, cap, 1); continue; }
+                    if (o.places.Count >= (o.Maison ? 5 : o.SurUnLot ? 3 : 18)) break;
+                    if (!o.SurUnLot && o.tetes.Count < (o.lu.Ouvrage == ClientCite.ENCEINTE ? 3 : 2) && o.places.Count == o.tetes.Count * 7) { if (Prendre(ou, 3.4f)) Grue(ou, cap, 1.55f); continue; }
+                    if (o.outils.Count(b => b.objet.name == "chevalets") < (o.SurUnLot ? 1 : 3) && o.places.Count % 6 == 1 && Prendre(ou, 1.3f)) { Outil("chevalets", ou, cap, 1); continue; }
                     if (Prendre(ou, 1.25f * echelle)) o.places.Add((ou, cap, o.places.Count % 2 == 1));
                 }
                 int n = 0; foreach (var (ou, cap, pierre) in o.places) { var b = ville.Disposer(pierre ? "blocs" : n % 4 == 0 ? "grumes" : "equarris", new Vector3(ou.x, Sol(ou) - 0.03f, ou.y), cap, g + (uint)n++, echelle); b.passager = true; b.ouvrage = o.lu.Ouvrage; b.lot = o.lu.Lot; b.objet.SetActive(false); o.tas.Add((b, pierre)); }
                 return;
             }
-            foreach (var (ou, _, _) in o.places) rangement.Reserver(ou, 1.25f * (o.Maison ? 1 : 1.6f)); foreach (var b in o.outils) rangement.Reserver(P(new Vector2(b.objet.transform.position.x, b.objet.transform.position.z)), b.objet.name == "chevalets" ? 1.3f : 3.4f);
+            foreach (var (ou, _, _) in o.places) rangement.Reserver(ou, 1.25f * (o.SurUnLot ? 1 : 1.6f)); foreach (var b in o.outils) rangement.Reserver(P(new Vector2(b.objet.transform.position.x, b.objet.transform.position.z)), b.objet.name == "chevalets" ? 1.3f : 3.4f);
         }
 
         // Où peuvent attendre les matières : dans la cour d'une maison, puis dans sa rue ; au pied des murs neufs, du côté de la ville.
         IEnumerable<(float2 ou, float cap)> Places(Ouvert o, LotDuSite l)
         {
-            if (o.Maison)
+            if (o.SurUnLot)
             {
                 float2 a = P(l.A), u = P(l.Vers), v = P(l.VersLeFond); float cap = Lacet(u);
+                if (!o.Maison) { var puits = P(PuitsDuLot(l).Milieu); foreach (var q in new[] { new float2(-3.4f, 1.2f), new float2(3.4f, 1.2f), new float2(0, 4), new float2(-3.2f, 4.2f), new float2(3.2f, 4.2f) }) yield return (puits + u * q.x + v * q.y, cap); yield break; }
                 for (float x = math.min(1.9f, l.Largeur / 2); x <= math.max(l.Largeur - 1.8f, l.Largeur / 2); x += 3.7f) yield return (a + u * x - v * 2.35f, cap);
                 for (float z = l.Profondeur + 2.7f; z < l.Fond - 0.9f && z < l.Profondeur + 12; z += 2.3f) for (float x = math.min(1.9f, l.Largeur / 2); x <= math.max(l.Largeur - 1.8f, l.Largeur / 2); x += 3.7f) yield return (a + u * x + v * z, cap);
                 yield break;
@@ -286,14 +296,15 @@ namespace Forge.Montagne
         // Autant de tas que le monde a de matières sur place.
         void Approvisionner(Ouvert o)
         {
-            float parTas = o.Maison ? 1 : 4; int bois = Mathf.CeilToInt((float)o.lu.BoisSurPlaceKg / (BOIS_PAR_TAS * parTas) - 0.05f), pierre = Mathf.CeilToInt((float)o.lu.PierreSurPlaceKg / (PIERRE_PAR_TAS * parTas) - 0.05f);
+            float parTas = o.SurUnLot ? 1 : 4; int bois = Mathf.CeilToInt((float)o.lu.BoisSurPlaceKg / (BOIS_PAR_TAS * parTas) - 0.05f), pierre = Mathf.CeilToInt((float)o.lu.PierreSurPlaceKg / (PIERRE_PAR_TAS * parTas) - 0.05f);
             foreach (var (b, dePierre) in o.tas) { bool la = dePierre ? pierre-- > 0 : bois-- > 0; if (b.objet.activeSelf != la) b.objet.SetActive(la); }
         }
 
-        // Des piquets et une corde tracent la maison promise à un lot nu, jusqu'à ce que ses bois se lèvent.
+        // Des piquets et une corde tracent la maison promise à un lot nu, jusqu'à ce que ses bois se lèvent. Une ruine garde la place tant
+        // qu'on ne l'a pas déblayée ; un puits n'a pas de tracé.
         void Jalonner()
         {
-            var voulus = new HashSet<int>(Etat.Promis.Where(p => p.ouvrage == ClientCite.MAISON && !debout.ContainsKey(p.lot)).Select(p => p.lot)); foreach (var o in ouverts.Values) if (o.Maison && o.tombe && o.lu.Etapes[CHARPENTE].Part <= 0) voulus.Add(o.lu.Lot);
+            var voulus = new HashSet<int>(Etat.Promis.Where(p => p.ouvrage == ClientCite.MAISON && !debout.ContainsKey(p.lot)).Select(p => p.lot)); foreach (var o in ouverts.Values) if (o.Maison && o.tombe && o.lu.Etapes[CHARPENTE].Part <= 0) voulus.Add(o.lu.Lot); voulus.ExceptWith(brulees.Keys);
             foreach (int r in piquets.Keys.Where(r => !voulus.Contains(r)).ToList()) { ville.Retirer(piquets[r]); piquets.Remove(r); }
             foreach (int r in voulus)
             {
@@ -326,7 +337,7 @@ namespace Forge.Montagne
         {
             int n = Site.Couvert.Length; float pas = Site.PasDuCouvert; futaie ??= Futaie(Site);
             const double DEGRES = 6; int rang = futaie.FindIndex(c => c.cumul > Etat.CoupeM2); if (rang < 0) rang = futaie.Count; double avant = rang > 0 ? futaie[rang - 1].cumul : 0, part = rang < futaie.Count ? math.floor((Etat.CoupeM2 - avant) / (futaie[rang].cumul - avant) * DEGRES) / DEGRES : 0;
-            var lots = debout.Values.Concat(leves.Values).Select(l => l.Rang).Where(r => !premiers.Contains(r)).Distinct().OrderBy(r => r).ToList(); int fort = Vers(ClientCite.FORTERESSE, EtapeDeLaForteresse), autour = Vers(ClientCite.ENCEINTE, EtapeDeLEnceinte);
+            var lots = debout.Values.Concat(leves.Values).Concat(brulees.Values.Select(q => q.lot)).Concat(creuses.Keys.Concat(ouverts.Values.Where(o => o.SurUnLot).Select(o => o.lu.Lot)).Select(r => Site.Lots[r])).Select(l => l.Rang).Where(r => !premiers.Contains(r)).Distinct().OrderBy(r => r).ToList(); int fort = Vers(ClientCite.FORTERESSE, EtapeDeLaForteresse), autour = Vers(ClientCite.ENCEINTE, EtapeDeLEnceinte);
             string etat = rang + " " + part.ToString("0.00") + " " + string.Join(",", lots) + " " + fort + " " + autour; if (etat == coupes) return; coupes = etat;
             var coupees = new Dictionary<int2, double>(); for (int k = 0; k < rang; k++) coupees[new int2(futaie[k].i, futaie[k].j)] = 1; if (part > 0) coupees[new int2(futaie[rang].i, futaie[rang].j)] = part;
             var rectangles = lots.Select(r => { var l = Site.Lots[r]; return (o: P(l.A), u: P(l.Vers), v: P(l.VersLeFond), bas: new float2(-1.6f, -3), haut: new float2(l.Largeur + 1.6f, l.Profondeur + 3.4f)); }).ToList();
