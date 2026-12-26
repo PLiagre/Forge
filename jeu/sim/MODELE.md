@@ -4757,6 +4757,35 @@ le monde.
 les porte sous `batiments_de_province` dès qu'il y en a un. `GET /plan?cell=X`
 sert ceux de sa cellule (« Le plan du bourg »).
 
+## La province servie, vue dérivée
+
+`GET /province?cell=N[&maison=M]` sert en un document ce que lit le panneau
+d'une province (`sim/province_servie.py`), au tick courant et sous le verrou du
+tick. Rien ne s'y stocke ni ne s'y décide : c'est une lecture du monde.
+
+- `nom`, `seigneur`, `habitants`, `surface_km2` et `lieux` (rang, nom,
+  habitants, maître, réserve en jours). `tenue` dit à qui est le bourg pour la
+  maison `M` : `vous`, `vassal` (à n'importe quel degré), `autre` ou `personne`.
+- `grain` : la réserve, et ce que la province récolte, donne à ses maîtres,
+  reçoit et envoie **par jour**, en moyenne des `jours` observés de la fenêtre
+  des flux (« Les flux sur trente jours »). `mange_par_jour_kg` est le besoin de
+  ses habitants d'aujourd'hui. Avant le premier jour joué, les moyennes valent
+  `null`, jamais zéro.
+- `modificateurs` : les poses qui touchent la province, regroupées par nom,
+  source et durée ; chaque effet dit sa valeur au bourg et autour.
+- `batiments` : les natures de `data/batiments.toml`, chacune `absent`,
+  `commande` (déposé pour le jour suivant), `chantier` ou `bati`. Une nature
+  absente porte son prix en grain, ses `jours` au mieux et son refus.
+- `amelioration` : le niveau, celles déjà commandées, le prix de la suivante,
+  son effet, son refus.
+- `declaration` : la guerre au pays qui tient le bourg, son refus ou sa raison ;
+  `null` dans le pays de `M`.
+
+Un refus est `null` exactement quand le dépôt accepterait le geste au même
+instant : la vue appelle les vérifications du dépôt et ne fait que récrire leur
+raison dans les mots du joueur, sans identifiant et avec les unités. Sans
+`maison`, aucun geste n'a de prix ; une maison ou une cellule inconnue répond 404.
+
 ## La cité
 
 `sim/cite.py` et `data/cite.toml`. Une ville dessinée en entier (« Le site d'une ville
