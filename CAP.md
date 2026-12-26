@@ -78,7 +78,7 @@ sont, et que `jeu/sim/MODELE.md` le décrit.
 
 ### S9 — Une bataille se livre
 
-État : à faire
+État : livrée
 
 Deux armées ennemies au même lieu ne se battent pas : seul le siège décide. La
 bataille est pourtant un des trois piliers du jeu, et la chaîne ville la montrera
