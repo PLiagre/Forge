@@ -75,7 +75,7 @@ namespace Forge.Interface.Tests
             // Les deux barres sont à la même échelle : la plus longue remplit son rail.
             float recolte = ((RectTransform)Trouver("Barre du récolté")).sizeDelta.x, mange = ((RectTransform)Trouver("Barre du mangé")).sizeDelta.x;
             Assert.That(Mathf.Max(recolte, mange), Is.EqualTo(350).Within(.01)); Assert.That(recolte / mange, Is.EqualTo(p.Grain.RecolteKg.Value / p.Grain.MangeKg).Within(1e-3));
-            Assert.That(new[] { "Grange", "Moulin", "Marché", "Caserne" }.Select(Etat), Is.EqualTo(new[] { "Bâti", "En chantier", "Commandé", "2,40 t" }));
+            Assert.That(new[] { "Grange", "Moulin", "Marché", "Caserne" }.Select(Etat), Is.EqualTo(new[] { PanneauDeProvince.EN_PLACE, "En chantier", PanneauDeProvince.ORDRE_DONNE, "2,40 t" }));
             Assert.That(Trouver("Modificateur 1").gameObject.activeSelf, Is.True); Assert.That(Trouver(PanneauDeProvince.SANS_MODIFICATEUR).gameObject.activeSelf, Is.False);
             // Aucun identifiant ni nombre nu dans une phrase, et aucune phrase dans le panneau : rien de plus long qu'un nom ou un titre.
             var bulles = panneau.Panneau.GetComponentsInChildren<Infobulle>().Select(i => i.Phrase).ToArray(); Assert.That(bulles.Length, Is.GreaterThan(12));
@@ -105,7 +105,7 @@ namespace Forge.Interface.Tests
             using var porte = new ManualResetEventSlim(false); recu = _ => { porte.Wait(5000); caserne.Etat = EtatDuBatiment.Commande; return RecuIntention.AccepteeAu(35); };
             Assert.That(Bouton("Bâtir : Caserne").interactable, Is.True); Bouton("Bâtir : Caserne").onClick.Invoke(); Bouton("Bâtir : Caserne").onClick.Invoke();
             Assert.That(Bouton("Bâtir : Caserne").interactable || Bouton(PanneauDeProvince.AMELIORER).interactable, Is.False, "un geste en route laisse les autres actifs"); int avant = lectures.Count; porte.Set(); Lire(); Lire();
-            Assert.That(deposes, Is.EqualTo(new[] { ClientProvince.Batir(SAVOIE, CHAMBERY, "caserne") })); Assert.That(lectures.Count, Is.GreaterThan(avant), "le geste reçu ne relit pas la province"); Assert.That(Etat("Caserne"), Is.EqualTo("Commandé"));
+            Assert.That(deposes, Is.EqualTo(new[] { ClientProvince.Batir(SAVOIE, CHAMBERY, "caserne") })); Assert.That(lectures.Count, Is.GreaterThan(avant), "le geste reçu ne relit pas la province"); Assert.That(Etat("Caserne"), Is.EqualTo(PanneauDeProvince.ORDRE_DONNE));
             recu = _ => RecuIntention.Refusee(400, "pas assez de points de Plume : 6 points demandés, 5 points disponibles"); Bouton(PanneauDeProvince.AMELIORER).onClick.Invoke(); Lire();
             Assert.That(deposes.Last(), Is.EqualTo(ClientProvince.Ameliorer(SAVOIE, CHAMBERY))); Assert.That(panneau.MessageAffiche, Is.EqualTo("Refusé : pas assez de points de Plume : 6 points demandés, 5 points disponibles"));
             Garder(7); Assert.That(panneau.MessageAffiche, Is.Empty, "le refus suit une autre province");
@@ -115,7 +115,7 @@ namespace Forge.Interface.Tests
         {
             var chargees = new List<string>(); var passage = racine.AddComponent<PassageALaCapitale>(); passage.ChargerScene = nom => chargees.Add(nom);
             Jouer("grande-15", batie: false); Garder(); Assert.That(Trouver(PanneauDeProvince.VILLE).gameObject.activeSelf, Is.True); Assert.That(Bouton(PanneauDeProvince.VILLE).interactable, Is.False);
-            Assert.That(Phrase(PanneauDeProvince.VILLE), Does.StartWith("La ville de Constantinople n'est pas encore bâtie en 3D."));
+            Assert.That(Phrase(PanneauDeProvince.VILLE), Is.EqualTo("La ville de Constantinople n'est pas encore bâtie en 3D."));
             Jouer(SAVOIE); Lire(); Assert.That(Bouton(PanneauDeProvince.VILLE).interactable, Is.True); Bouton(PanneauDeProvince.VILLE).onClick.Invoke(); Assert.That(chargees, Is.EqualTo(new[] { "Ville témoin" }));
         }
 

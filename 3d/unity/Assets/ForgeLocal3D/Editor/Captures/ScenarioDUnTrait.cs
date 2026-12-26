@@ -378,7 +378,7 @@ namespace ForgeLocal3D.Captures
         static void GriseEtDit(Button bouton)
         {
             if (bouton.interactable) throw Faux("« " + bouton.name + " » n'est pas grisé"); string phrase = bouton.GetComponent<Infobulle>().Phrase;
-            if (string.IsNullOrWhiteSpace(phrase) || TexteDuMonde.Interdit(phrase, enCours.Maison) != null || TexteDuMonde.SansUnite(phrase) != null) throw Faux("« " + bouton.name + " » grisé ne dit pas pourquoi : « " + phrase + " »");
+            if (string.IsNullOrWhiteSpace(phrase) || TexteDuMonde.Interdit(phrase, enCours.Maison) != null || TexteDuMonde.SansUnite(phrase.Replace("3D", "")) != null) throw Faux("« " + bouton.name + " » grisé ne dit pas pourquoi : « " + phrase + " »");
         }
 
         // La province du siège, cliquée : elle est au joueur, son panneau porte ses quatre bâtiments, et le premier que son grenier paie se

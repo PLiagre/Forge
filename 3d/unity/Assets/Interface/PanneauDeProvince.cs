@@ -11,11 +11,11 @@ namespace Forge.Interface
     // Le panneau de la province gardée sur la carte : son écu et son nom ; ses habitants, sa réserve, son relief ; ce qu'elle récolte
     // face à ce qu'elle mange ; ses bâtiments ; ce qui la modifie ; et les gestes que le joueur peut y faire. Un clic sur un bâtiment
     // absent le commande, un clic sur « Améliorer » paie l'amélioration : le monde les applique au jour suivant, et la carte du bâtiment
-    // le dit commandé dès qu'elle est relue. Un geste impossible est grisé et dit pourquoi au survol. Tout vient de `/province`
+    // le dit dès qu'elle est relue. Un geste impossible est grisé et dit pourquoi au survol. Tout vient de `/province`
     // (`ClientProvince`) et du pays que `/terres` donne au bourg ; le panneau ne décide aucun nombre.
     public sealed class PanneauDeProvince : MonoBehaviour
     {
-        public const string PROVINCE = "Nom de la province", PAYS = "Pays et seigneur", RELIEF_NON_SERVI = "Relief inconnu", SANS_MODIFICATEUR = "Aucun";
+        public const string PROVINCE = "Nom de la province", PAYS = "Pays et seigneur", RELIEF_NON_SERVI = "Relief inconnu", SANS_MODIFICATEUR = "Aucun", EN_PLACE = "En place", ORDRE_DONNE = "Ordre donné";
         public const string AMELIORER = "Améliorer la province", LEVER = "Lever une armée", DECLARER = "Déclarer la guerre à ce pays", VILLE = "Entrer dans la ville de la province", MESSAGE = "Message de la province";
         public const string EN_LECTURE = "Lecture de la province…", SANS_SEIGNEUR = "Sans seigneur", SEIGNEUR_LOCAL = "Seigneur local", PAYS_EN_LECTURE = "Pays en lecture…", LA_CAPITALE_SEULE = "Vos hommes se lèvent dans votre capitale.";
         public const string CHOIX_EN_ATTENTE = "Votre pays commence quand vous lancez le temps.";
@@ -209,6 +209,8 @@ namespace Forge.Interface
         // Un seigneur plausible n'est pas une maison de l'histoire : il ne se nomme pas comme elle.
         public static string Seigneur(SeigneurLu s) => s == null ? SANS_SEIGNEUR : s.Sorte == DossierTerritoire.SORTE_PLAUSIBLE || s.Nom == null ? SEIGNEUR_LOCAL
             : s.Sorte == DossierTerritoire.SORTE_GRANDE_MAISON || s.Sorte == DossierTerritoire.SORTE_SEIGNEURIE ? "Maison " + DossierTerritoire.De(s.Nom) : s.Nom;
+        // Une masse au kilo près : le centième d'un kilo ne se lit pas sur le grain d'une province.
+        public static string Masse(double kg) => TexteDuMonde.Masse(Math.Round(kg, MidpointRounding.AwayFromZero));
         static string Gens(long n) => TexteDuMonde.Nombre(n) + (n > 1 ? " habitants" : " habitant");
 
         void AfficherLesMesures(ProvinceLue p, CelluleDeCarte choisie)
@@ -218,7 +220,7 @@ namespace Forge.Interface
             if (p == null) { Ecrire(0, BarreDuPays.ABSENTE, "habitants", EN_LECTURE); Ecrire(1, BarreDuPays.ABSENTE, "de réserve", EN_LECTURE); Ecrire(2, releve, "", releve + "."); return; }
             Ecrire(0, TexteDuMonde.Nombre(p.Habitants), p.Habitants > 1 ? "habitants" : "habitant", Gens(p.Habitants) + "\nBourg de " + p.Nom + " : " + Gens(p.Lieux.First(l => l.Rang == 0).Habitants) + "\n" + p.Lieux.Count + (p.Lieux.Count > 1 ? " lieux" : " lieu"));
             var jours = p.Grain.ReserveJours;
-            Ecrire(1, jours == null ? BarreDuPays.ABSENTE : Duree(jours.Value), "de réserve", TexteDuMonde.Masse(p.Grain.ReserveKg) + " de grain chez les habitants" + (jours == null ? "" : "\nDe quoi manger " + (jours.Value <= 0 ? "moins d'un jour" : TexteDuMonde.Jours((long)Math.Floor(jours.Value)))));
+            Ecrire(1, jours == null ? BarreDuPays.ABSENTE : Duree(jours.Value), "de réserve", Masse(p.Grain.ReserveKg) + " de grain chez les habitants" + (jours == null ? "" : "\nDe quoi manger " + (jours.Value <= 0 ? "moins d'un jour" : TexteDuMonde.Jours((long)Math.Floor(jours.Value)))));
             Ecrire(2, releve, TexteDuMonde.Nombre((long)Math.Round(p.SurfaceKm2)) + " km²", releve + ", " + TexteDuMonde.Nombre((long)Math.Round(p.SurfaceKm2)) + " km².");
         }
         // Une réserve comme on la lit : en jours sous deux mois, en mois au-delà ; une dette ne laisse rien.
@@ -232,12 +234,12 @@ namespace Forge.Interface
         {
             double recolte = p?.Grain.RecolteKg ?? 0, mange = p?.Grain.MangeKg ?? 0, max = Math.Max(recolte, mange); bool mesure = p != null && p.Grain.RecolteKg != null;
             void Barre(int i, double kg) => grain[i].barre.rectTransform.sizeDelta = new Vector2(max <= 0 ? 0 : (float)(350 * kg / max), 16);
-            Barre(0, recolte); Barre(1, mange); grain[0].valeur.text = mesure ? TexteDuMonde.Masse(recolte) : BarreDuPays.ABSENTE; grain[1].valeur.text = p != null ? TexteDuMonde.Masse(mange) : BarreDuPays.ABSENTE;
-            double reste = recolte - mange; bilan.text = !mesure ? "" : (reste >= 0 ? "+" : "") + TexteDuMonde.Masse(reste); bilan.color = SocleInterface.Couleur(reste >= 0 ? "accord" : "sang");
+            Barre(0, recolte); Barre(1, mange); grain[0].valeur.text = mesure ? Masse(recolte) : BarreDuPays.ABSENTE; grain[1].valeur.text = p != null ? Masse(mange) : BarreDuPays.ABSENTE;
+            double reste = recolte - mange; bilan.text = !mesure ? "" : (reste >= 0 ? "+" : "") + Masse(reste); bilan.color = SocleInterface.Couleur(reste >= 0 ? "accord" : "sang");
             if (p == null) { bulleDuGrain.phrase = EN_LECTURE; return; }
             if (!mesure) { bulleDuGrain.phrase = "Rien n'est encore récolté : le temps n'a pas commencé."; return; }
-            var g = p.Grain; bulleDuGrain.phrase = "Par jour, en moyenne sur " + TexteDuMonde.Jours(g.Jours) + "\nRécolté : " + TexteDuMonde.Masse(recolte) + "\nMangé : " + TexteDuMonde.Masse(mange) + "\nPris par ses seigneurs : " + TexteDuMonde.Masse(g.PreleveKg ?? 0)
-                + "\nReçu des voisines : " + TexteDuMonde.Masse(g.RecuKg ?? 0) + "\nEnvoyé aux voisines : " + TexteDuMonde.Masse(g.EnvoyeKg ?? 0);
+            var g = p.Grain; bulleDuGrain.phrase = "Par jour, en moyenne sur " + TexteDuMonde.Jours(g.Jours) + "\nRécolté : " + Masse(recolte) + "\nMangé : " + Masse(mange) + "\nPris par ses seigneurs : " + Masse(g.PreleveKg ?? 0)
+                + "\nReçu des voisines : " + Masse(g.RecuKg ?? 0) + "\nEnvoyé aux voisines : " + Masse(g.EnvoyeKg ?? 0);
         }
 
         // Une carte par bâtiment que le monde connaît, dans l'ordre servi.
@@ -253,7 +255,7 @@ namespace Forge.Interface
                 // Bâti, commandé ou en chantier, il ne se clique plus, mais il n'est pas grisé : seul l'impossible l'est.
                 var teintes = c.Bouton.colors; teintes.disabledColor = b.Etat == EtatDuBatiment.Absent && !libre ? ETEINT : SocleInterface.Couleur("fond"); c.Bouton.colors = teintes;
                 c.Icone.color = new Color(1, 1, 1, raison == null ? 1 : GRISE); c.Nom.color = raison == null ? SocleInterface.Couleur("papier") : SocleInterface.Attenue;
-                c.Etat.text = b.Etat == EtatDuBatiment.Bati ? "Bâti" : b.Etat == EtatDuBatiment.Commande ? "Commandé" : b.Etat == EtatDuBatiment.Chantier ? "En chantier" : b.CoutKg is double kg ? TexteDuMonde.Masse(kg) : "";
+                c.Etat.text = b.Etat == EtatDuBatiment.Bati ? EN_PLACE : b.Etat == EtatDuBatiment.Commande ? ORDRE_DONNE : b.Etat == EtatDuBatiment.Chantier ? "En chantier" : b.CoutKg is double kg ? Masse(kg) : "";
                 c.Etat.color = b.Etat == EtatDuBatiment.Absent ? c.Nom.color : SocleInterface.Couleur("or");
                 bool chantier = b.Etat == EtatDuBatiment.Chantier && b.TravailRequis > 0; c.Avance.transform.parent.gameObject.SetActive(chantier); if (chantier) c.Avance.rectTransform.sizeDelta = new Vector2(112f * b.TravailFourni.Value / b.TravailRequis.Value, 6);
                 SocleInterface.Enfoncer(c.Bouton, b.Etat == EtatDuBatiment.Bati);
@@ -264,7 +266,7 @@ namespace Forge.Interface
         {
             string effets = b.Effets.Count == 0 ? Phrase(b.Dit) : string.Join("\n", b.Effets.Select(e => e.Grandeur + " : " + TexteDuMonde.Pourcentage(e.Valeur)));
             string suite = b.Etat == EtatDuBatiment.Chantier ? "\n\nEn chantier : " + TexteDuMonde.Nombre(b.TravailFourni.Value * 100 / Math.Max(1, b.TravailRequis.Value)) + " % du travail fait."
-                : b.Etat == EtatDuBatiment.Commande ? "\n\nLe chantier s'ouvre au prochain jour." : b.CoutKg is double kg ? "\n\nCoûte " + TexteDuMonde.Masse(kg) + " de grain, en " + TexteDuMonde.Jours(b.Jours ?? 0) + "." : "";
+                : b.Etat == EtatDuBatiment.Commande ? "\n\nLe chantier s'ouvre au prochain jour." : b.CoutKg is double kg ? "\n\nCoûte " + Masse(kg) + " de grain, en " + TexteDuMonde.Jours(b.Jours ?? 0) + "." : "";
             return b.Nom + "\n" + effets + suite + (raison == null ? "" : "\n" + Phrase(raison));
         }
         Carte Batir(BatimentServi b, int rang)
@@ -317,7 +319,7 @@ namespace Forge.Interface
             bool dehors = p?.Declaration != null; var levee = lue?.Ordres != null && lue.Ordres.Presente ? lue.Ordres.Donnees.Levee : null;
             Regler(lever, !dehors, maison() == null ? attente : !capitale ? LA_CAPITALE_SEULE : levee == null ? EN_LECTURE : levee.Refus == null ? null : GestesDesJauges.Raison(levee.Refus, maison()), levee == null || !capitale ? null : TexteDuMonde.Nombre(levee.Lieux.Sum(l => l.HommesMax)) + " hommes peuvent partir.");
             Regler(declarer, dehors, p?.Declaration?.Refus == null ? null : GestesDesJauges.Raison(p.Declaration.Refus, maison()), p?.Declaration == null ? EN_LECTURE : p.Declaration.Raison);
-            Regler(entrer, capitale, ville.Actif ? null : ville.Phrase ?? EN_LECTURE, ville.Phrase);
+            Regler(entrer, capitale, ville.Actif ? null : ville.Phrase ?? EN_LECTURE, ville.Actif ? ville.Phrase : null);
             return capitale;
         }
     }
