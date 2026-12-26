@@ -427,7 +427,11 @@ def etable(F, n, graine, matiere="planches"):
     if n == 2:
         vantail(F, x0, x1, 0, z1, -0.02, 2, graine)
         return
-    F.plaque([(x0, 0.7, 0), (x1, 0.7, 0), (x1, 0.7, z1), (x0, 0.7, z1)], "planches", [(0, 0), (1, 0), (1, 1), (0, 1)], 0.0)
+    f, bas = 0.7, 0.02  # la profondeur de ce qu'on voit derrière le vantail : fermée de tous côtés, on ne voit pas dehors au travers
+    for coins in ([(x0, f, bas), (x1, f, bas), (x1, f, z1), (x0, f, z1)], [(x0, 0, bas), (x0, f, bas), (x0, f, z1), (x0, 0, z1)],
+                  [(x1, f, bas), (x1, 0, bas), (x1, 0, z1), (x1, f, z1)], [(x0, f, z1), (x1, f, z1), (x1, 0, z1), (x0, 0, z1)],
+                  [(x0, 0, bas), (x1, 0, bas), (x1, f, bas), (x0, f, bas)]):
+        F.plaque(coins, "planches", [(c[0] + c[1], c[2] + c[1] * (c[2] in (bas, z1))) for c in coins], 0.0)
     vantail(F, x0 + 0.08, (x0 + x1) / 2, 0.03, z1, 0.05, n, graine + 80, planches=5)
     V = Forme()
     vantail(V, 0, (x1 - x0) / 2 - 0.08, 0.03, z1, 0.0, n, graine + 90, planches=5)

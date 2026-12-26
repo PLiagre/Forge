@@ -98,6 +98,7 @@ def _document():
     (("feu", "prise"), [0.1, 0.35, 0.08], "un toit plus riche prend moins"),
     (("ia", "puits_pour_foyers"), -1, "ia.puits_pour_foyers"),
     (("chemins", "nom"), "", "chemins.nom : un nom attendu"),
+    (("avis", "jours"), 0, "avis.jours"),
     (("vues", "feu", "seuils"), [0.3, 0.1, 0.5], "vues.feu : .*seuils croissants"),
     (("vues", "eau", "mots"), ["Claire", "Sale"], "vues.eau.mots : un de plus que les seuils"),
 ])
@@ -114,7 +115,7 @@ def test_une_donnee_qui_ne_tient_pas_est_refusee(chemin, valeur, motif):
 
 
 def test_une_table_absente_est_refusee():
-    for cle in ("eau", "fievre", "feu", "chemins", "ia", "vues"):
+    for cle in ("eau", "fievre", "feu", "chemins", "avis", "ia", "vues"):
         document = _document()
         del document[cle]
         with pytest.raises(Q.QuartiersInvalides, match=f"table {cle} absente"):
@@ -522,6 +523,57 @@ def test_ameliorer_une_maison_dit_le_feu_qu_elle_craint_de_moins(riche, ville, r
     feu = next(v for v in endroit["vues"] if v["vue"] == "feu")
     assert feu["valeur"] < 0.7 * aujourd_hui["mesures"][Q.VUES.index("feu")] and endroit["apres"]["maisons"] < endroit["avant"]["maisons"]
     assert C.devis(riche, SAVOIE, CHAMBERY, "forteresse")["endroit"] is None
+
+
+@pytest.mark.parametrize("usage", ["logis", "etable", "tannerie", C.PUITS])
+def test_le_devis_ne_cite_que_l_eau_qui_change_a_vue(riche, ville, usage):
+    """Un point d'eau se cite quand sa souillure change d'un centième, celui que le joueur lit ; les autres restent tus.
+
+    Un logis de plus n'en salit aucun à ce point ; une tannerie, si."""
+    cites, tus = 0, 0
+    for lot in C.lots_nus(ville)[::24]:
+        avant, apres = {p["nom"]: p["souillure"] for p in Q.document_des_quartiers(riche, CHAMBERY)["points"]}, _changee(ville, (lot, usage, 1))
+        points = {p["nom"]: p for p in C.devis(riche, SAVOIE, CHAMBERY, "maison", lot, usage)["endroit"]["points"]}
+        for point, sale in zip(apres.points, apres.souillures):
+            if point.nom not in avant:
+                assert points[point.nom]["souillure_avant"] is None
+                continue
+            assert (point.nom in points) == (abs(round(sale - avant[point.nom], 6)) >= 0.01), (lot, point.nom, sale, avant[point.nom])
+            cites, tus = cites + (point.nom in points), tus + (point.nom not in points)
+    assert tus > 0 and (cites > 0 or usage != "tannerie") and (cites == 0 or usage != "logis")
+
+
+# --- L'avis --------------------------------------------------------------------------------------
+
+def test_la_ville_dit_le_feu_et_la_fievre_qui_viennent_d_arriver(monde, ville):
+    """`/cite` les porte le jour même, avec la rue ou le puits, et les tait une fois passé `avis.jours`."""
+    avis = lambda: C.document_de_la_cite(monde, CHAMBERY)["avis"]
+    assert avis() == []
+    for jour, frappe in ((0, {"feu": True, "maisons": 4}), (3, {"fievre": True})):
+        monde.ticks_ecoules, monde.graine_des_villes = jour, ciel(Q.relever(C.lire_cite(monde, CHAMBERY), FOYERS), jour, **frappe)
+        Q.avancer(monde)
+        assert avis()[0]["il_y_a_jours"] == 0 and avis()[0]["tick"] == jour
+    (feu,), (fievre,) = monde.quartiers[CHAMBERY].incendies, monde.quartiers[CHAMBERY].fievres
+    monde.ticks_ecoules = 5
+    # Le plus récent d'abord : la fièvre et son point d'eau, puis le feu, sa rue et ses maisons.
+    assert avis() == [
+        {"sorte": "fievre", "tick": 3, "il_y_a_jours": 2, "nom": fievre.place, "lots": [], "nombre": fievre.malades},
+        {"sorte": "feu", "tick": 0, "il_y_a_jours": 5, "nom": Q.rue_de(ville.site, feu.lot), "lots": list(feu.lots), "nombre": len(feu.lots)}]
+    jours = Q.charger_regles().avis["jours"]
+    monde.ticks_ecoules = jours - 1
+    assert [a["sorte"] for a in avis()] == ["fievre", "feu"]
+    monde.ticks_ecoules = jours
+    assert [a["sorte"] for a in avis()] == ["fievre"]
+    monde.ticks_ecoules = 3 + jours
+    assert avis() == []
+
+
+def test_une_fievre_dit_le_puits_qu_on_a_creuse_ou_la_riviere(monde, ville):
+    lot, _foyers = Q.puits_voulu(ville, FOYERS)
+    _poser(monde, lot, C.PUITS, 1)
+    monde.quartiers = {CHAMBERY: Q.Quartiers(fievres=(Q.Fievre(0, 40, lot, (), 7, 0), Q.Fievre(0, 40, Q.RIVIERE, (), 9, 0)))}
+    noms = {p["lot"]: p["nom"] for p in Q.document_des_quartiers(monde, CHAMBERY)["points"]}
+    assert [(a["nom"], a["lots"], a["nombre"]) for a in Q.avis(monde, CHAMBERY)] == [("La Leysse", [], 9), (noms[lot], [lot], 7)]
 
 
 # --- L'IA --------------------------------------------------------------------------------------

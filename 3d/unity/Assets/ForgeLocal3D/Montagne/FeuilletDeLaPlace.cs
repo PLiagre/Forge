@@ -13,6 +13,7 @@ namespace Forge.Montagne
     {
         public const string TITRE = "Cette place"; public const float LARGEUR = 380; const float MARGE = 24, HAUT = 88, PLACE = LARGEUR - 2 * MARGE;
         readonly RectTransform cadre; readonly List<LigneDeLegende> lignes = new List<LigneDeLegende>(); readonly Text texte; EndroitLu ecrit;
+        public RectTransform Feuillet => cadre;
         public bool Montre => cadre.gameObject.activeSelf;
         public string Texte => Montre ? string.Join("\n", cadre.GetComponentsInChildren<Text>().Select(t => t.text)) : "";
 

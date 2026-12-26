@@ -8,12 +8,12 @@ using UnityEngine;
 namespace Forge.Montagne
 {
     // Le feu dans la cité. La maison que le monde dit brûlée du jour flambe : son toit se perce, ses ouvertures rougeoient, sa fumée monte.
-    // Le lendemain elle s'effondre, et il en reste une ruine noire, qui fume et refroidit, puis pâlit avec les mois, jusqu'à ce qu'un
+    // Le lendemain elle s'effondre, et il en reste une ruine noire, qui fume et refroidit, puis grisonne et verdit avec les mois, jusqu'à ce qu'un
     // chantier la déblaie. Quelle maison, et depuis combien de jours : le monde le dit ; ici, seulement le temps de le voir.
     public sealed partial class CiteDeMontagne
     {
         const float FLAMBE = 8, CHUTE = 3.4f, DEBLAIE = 2;  // en secondes : ce qu'une maison brûle au moins sous nos yeux, ce qu'elle met à tomber, ce qu'une ruine met à partir
-        const float BRAISE = 4, FUME = 9, PALIT = 600;      // en jours : ce que durent la braise, la fumée, le plus noir de la suie
+        const float BRAISE = 4, FUME = 9, PALIT = 600, VERDIT = 60, ENVAHIE = 540; // en jours : ce que durent la braise, la fumée, le plus noir de la suie ; quand l'herbe y vient, quand elle a tout pris
         const long DU_JOUR = 1;                             // le monde sert un feu dès le lendemain matin
 
         sealed class Brulee
@@ -84,6 +84,8 @@ namespace Forge.Montagne
         }
 
         static float Fumante(Brulee q) => q.chute < 1 ? 1 : 0.85f * math.saturate(1 - (q.lue.IlYAJours - DU_JOUR) / FUME);
+        // De 0, noire comme au lendemain du feu, à 1, grise et prise par l'herbe.
+        public static float Age(double jours) => math.smoothstep(VERDIT, ENVAHIE, (float)jours);
         static float Noire(Brulee q) => q.chute < 1 ? 1 : 0.5f * math.saturate(1 - (q.lue.IlYAJours - DU_JOUR) / 3f);
 
         // Le temps de voir ce que le monde a dit : le feu prend, dure tant que dure son jour, puis la maison tombe.
@@ -96,13 +98,13 @@ namespace Forge.Montagne
                 q.force = Mathf.MoveTowards(q.force, debout ? 1 : q.lue.IlYAJours <= DU_JOUR + 1 ? 0.3f : 0, duree * (debout ? 0.45f : 0.3f)); q.epais = Mathf.MoveTowards(q.epais, Fumante(q), duree * 0.5f); q.noire = Mathf.MoveTowards(q.noire, Noire(q), duree * 0.25f);
                 float brule = q.seconde / FLAMBE, jours = q.lue.IlYAJours, braise = math.max(debout ? q.chute : 0, math.saturate(1 - (jours - DU_JOUR) / BRAISE));
                 foreach (var (b, allure) in q.maison) { var (montee, feu) = allure(brule, q.chute, q.force); ville.Monter(b, montee, feu); }
-                ville.Monter(q.restes, Egale(debout ? math.lerp(q.pied - 3, q.pied + 6, math.saturate(q.chute * 1.5f - 0.35f)) : -RIEN), new Vector4(0, math.lerp(0.97f, 0.62f, math.saturate(jours / PALIT)), braise, 0));
+                ville.Monter(q.restes, Egale(debout ? math.lerp(q.pied - 3, q.pied + 6, math.saturate(q.chute * 1.5f - 0.35f)) : -RIEN), new Vector4(0, math.lerp(0.97f, 0.62f, math.saturate(jours / PALIT)), braise, -Age(q.lue.IlYAJours)));
                 if (debout && q.chute >= 1) { foreach (var (b, _) in q.maison) ville.Retirer(b); q.maison.Clear(); }
                 Enfumer(q);
             }
             for (int i = deblais.Count - 1; i >= 0; i--)
             {
-                var q = deblais[i]; q.part += duree / DEBLAIE; q.force = q.epais = math.max(0, q.epais - duree); Enfumer(q); if (q.restes != null) ville.Monter(q.restes, Egale(math.lerp(q.pied + 4.5f, q.pied - 1.5f, q.part)), new Vector4(0, 0.7f, 0, 0));
+                var q = deblais[i]; q.part += duree / DEBLAIE; q.force = q.epais = math.max(0, q.epais - duree); Enfumer(q); if (q.restes != null) ville.Monter(q.restes, Egale(math.lerp(q.pied + 4.5f, q.pied - 1.5f, q.part)), new Vector4(0, 0.7f, 0, -Age(q.lue.IlYAJours)));
                 if (q.part < 1) continue; foreach (var (b, _) in q.maison) ville.Retirer(b); if (q.restes != null) ville.Retirer(q.restes); q.brasier?.Dispose(); deblais.RemoveAt(i);
             }
         }

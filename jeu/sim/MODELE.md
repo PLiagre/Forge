@@ -4939,7 +4939,8 @@ de 1400) et leurs étages, étapes, chantiers (étape en cours, part faite de ch
 arrêt, kilos livrés et sur place, jours et grain qui restent ; `amenagement`, et de chaque étape si elle est
 `prevue`), chantiers déposés, grenier du
 maître et ce qui en est promis, bois et pierre qui restent, effets, `puits` creusés et `ruines` (l'usage, les étages
-qu'elles avaient, depuis combien de jours). `GET /cite/devis?cell=X&maison=M&ouvrage=O[&lot=L][&usage=U]` dit ce que
+qu'elles avaient, depuis combien de jours), `avis` (le feu et la fièvre qui viennent d'arriver, « Le plan compte »).
+`GET /cite/devis?cell=X&maison=M&ouvrage=O[&lot=L][&usage=U]` dit ce que
 coûterait un chantier, ce qu'il changerait et le refus que rendrait le dépôt, ou `null`. `geste` dit
 lequel c'est : `batir` sur un lot nu ; sur un lot bâti, `amenager` si l'usage demandé n'est pas le sien,
 `ameliorer` sinon. Pour un atelier, `atelier` dit ce qu'il ferait à cette place (« Les métiers ») ; pour une
@@ -5168,8 +5169,13 @@ En 1400, le puits de la rue Basse est le plus sale : cinq tanneries lui jettent 
 et 3 295 habitants y boivent.
 
 **Avant de bâtir.** `endroit`, dans le devis, dit ce que vaudra la place une fois le chantier fini : où l'on y boira et à
-combien de mètres ; ses cinq mesures et leurs mots, avec ceux d'aujourd'hui ; les points d'eau qu'il salit, soulage ou
-creuse ; et ce que toute la ville peut attendre en dix ans, avant et après.
+combien de mètres ; ses cinq mesures et leurs mots, avec ceux d'aujourd'hui ; les points d'eau qu'il creuse, ou dont il
+change la souillure d'un centième au moins, le plus petit écart qui se lise ; et ce que toute la ville peut attendre en dix
+ans, avant et après.
+
+**Les avis.** `/cite` sert dans `avis` les feux et les fièvres des trente derniers jours (`[avis] jours`), le plus récent
+d'abord : la sorte, la rue d'où le feu est parti ou le point d'eau de la fièvre, les lots, et combien de maisons ou de
+malades. La ville les lit dans `World.quartiers`, qui n'en garde rien de plus.
 
 **L'IA** creuse un puits là où il mettrait à moins de 120 m de l'eau le plus de foyers qui l'ont plus loin, tant qu'ils
 sont quarante au moins (`puits_voulu`) : trois à la graine 0. Elle met tanneries, forges et fours à l'écart, relève ses

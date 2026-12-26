@@ -12,7 +12,7 @@ using UnityEngine.UI;
 namespace Forge.Montagne
 {
     // Ce que le joueur a en main dans la cité : à gauche le bourg, ses habitants, son livre ou son plan, à droite les travaux, en bas les
-    // commandes de la ville et leur ligne d'aide. Chaque bouton porte sa touche. Un clic choisit un passant, une maison, le château ou les
+    // commandes de la ville et leur ligne d'aide, et au-dessus d'elles l'avis d'un feu ou d'une fièvre. Chaque bouton porte sa touche. Un clic choisit un passant, une maison, le château ou les
     // murs, et une parcelle libre en mode construction ; B entre dans ce mode ; L ouvre le livre, V le plan ; C revient à la carte ; Espace
     // suspend le temps ou le reprend. Tant que la cité ne s'est pas dressée, un voile dit où l'on va.
     [RequireComponent(typeof(CiteDeMontagne))]
@@ -28,9 +28,10 @@ namespace Forge.Montagne
         public FeuilletDesGens Habitants { get; private set; }  // de même
         public LivreDeLaCite Livre { get; private set; }        // de même
         public FeuilletDuPlan Vues { get; private set; }        // de même
+        public AvisDeLaCite Avis { get; private set; }          // de même
         public bool Construit => Plan != null && Plan.Montre;
         public bool Voilee => voile != null; // la cité se dresse encore, ou son voile se lève
-        CiteDeMontagne cite; VilleDeMontagne ville; CameraDeLaCite camera; CommandesDeVille commandes; Image voile; Text annonce; Button construire, feuilleter, regarder, marcher; RectTransform bourgAffiche, barre; bool retour;
+        CiteDeMontagne cite; VilleDeMontagne ville; CameraDeLaCite camera; CommandesDeVille commandes; Image voile; Text annonce; Button construire, feuilleter, regarder, marcher; RectTransform bourgAffiche, socle, barre; bool retour;
 
         void Start()
         {
@@ -38,7 +39,8 @@ namespace Forge.Montagne
             var cabinet = gameObject.AddComponent<CabinetDeVille>(); cabinet.Initialiser(ville.vue, null, null, DireLeBourg); Toile = cabinet.Toile; bourgAffiche = cabinet.FeuilletDuBourg; Toile.gameObject.AddComponent<GraphicRaycaster>();
             Toile.renderMode = RenderMode.ScreenSpaceOverlay; // sur l'écran : l'anticrénelage temporel de la ville brouillerait les lettres
             if (FindFirstObjectByType<EventSystem>() == null) new GameObject("Événements de la cité", typeof(EventSystem), typeof(InputSystemUIInputModule));
-            barre = SocleInterface.Bandeau(Toile.transform, "Les commandes de la cité", 0, 0, LARGEUR, HAUTEUR); barre.anchorMin = barre.anchorMax = barre.pivot = new Vector2(0.5f, 0); barre.anchoredPosition = new Vector2(0, MARGE);
+            socle = new GameObject("Le bas de l'écran", typeof(RectTransform)).GetComponent<RectTransform>(); socle.SetParent(Toile.transform, false); socle.anchorMin = socle.anchorMax = socle.pivot = new Vector2(0.5f, 0); socle.anchoredPosition = new Vector2(0, MARGE); socle.sizeDelta = new Vector2(LARGEUR, HAUTEUR);
+            barre = SocleInterface.Bandeau(socle, "Les commandes de la cité", 0, 0, LARGEUR, HAUTEUR); barre.anchorMin = barre.anchorMax = barre.pivot = Vector2.zero; barre.anchoredPosition = Vector2.zero;
             Button Commande(string nom, int rang, Action action, string phrase) => SocleInterface.Commande(barre, nom, MARGE + rang * (BOUTON + ENTRE), MARGE, BOUTON, action, phrase);
             construire = Commande("Construire (B)", 0, Construire, "Montre les parcelles, le sol libre et celui que la pente refuse.");
             feuilleter = Commande("Le livre (L)", 1, Feuilleter, "Les métiers de la ville, sa halle, son grain, et vos consignes.");
@@ -70,10 +72,13 @@ namespace Forge.Montagne
         void Ouvrir()
         {
             Plan = new GameObject("Plan de construction").AddComponent<PlanDeConstruction>(); Plan.transform.SetParent(transform, false); Plan.Preparer(ville.reglages, cite.Site, cite.Sol);
-            Travaux = gameObject.AddComponent<FeuilletDesTravaux>(); Travaux.Preparer(cite, this); Habitants = gameObject.AddComponent<FeuilletDesGens>(); Habitants.Preparer(cite, ville, Toile, bourgAffiche, barre);
-            Vues = gameObject.AddComponent<FeuilletDuPlan>(); Vues.Preparer(cite, this, ville.vue, bourgAffiche); Livre = gameObject.AddComponent<LivreDeLaCite>(); Livre.Preparer(cite, this, bourgAffiche, barre); if (voile != null) voile.transform.SetAsLastSibling();
+            Travaux = gameObject.AddComponent<FeuilletDesTravaux>(); Travaux.Preparer(cite, this); Habitants = gameObject.AddComponent<FeuilletDesGens>(); Habitants.Preparer(cite, ville, Toile, bourgAffiche, socle);
+            Vues = gameObject.AddComponent<FeuilletDuPlan>(); Vues.Preparer(cite, this, ville.vue, bourgAffiche); Livre = gameObject.AddComponent<LivreDeLaCite>(); Livre.Preparer(cite, this, bourgAffiche, socle); Avis = gameObject.AddComponent<AvisDeLaCite>(); Avis.Preparer(cite, this, socle); if (voile != null) voile.transform.SetAsLastSibling();
             cite.Change += () => { if (trace) Plan.Refaire(cite.Libre); };
         }
+
+        // Ce qui couvre la ville en ce moment.
+        public IEnumerable<RectTransform> Feuillets => new[] { bourgAffiche, barre, Avis.Bande, Vues.Feuillet, Habitants.Feuillet, Travaux.Feuillet, Travaux.Place.Feuillet }.Where(r => r.gameObject.activeInHierarchy);
 
         (CiteLue, MetiersLus) ditDe; string bourg;
         string DireLeBourg()
@@ -94,16 +99,17 @@ namespace Forge.Montagne
             Travaux.Viser(camera.Marche ? null : cible);
         }
 
-        // Mène à ce lieu et l'entoure : ce que demande une ligne du livre.
-        public void Montrer(List<Vector2[]> traits) { Travaux.Viser(null); Plan.Choisir(traits); if (camera.Marche) camera.Basculer(); Cadrer(traits); }
+        // Mène à ce lieu et l'entoure : ce que demande une ligne du livre ou un avis. `face` : d'où le regarder ; sinon, la vue garde son cap.
+        public void Montrer(List<Vector2[]> traits, float? face = null) { Travaux.Viser(null); Plan.Choisir(traits); if (camera.Marche) camera.Basculer(); Cadrer(traits, face); }
 
-        // Tourne la vue vers ces traits et recule assez pour les voir tous, au milieu de ce que les feuillets laissent de l'écran.
-        public void Cadrer(List<Vector2[]> traits)
+        // Tourne la vue vers ces traits et recule assez pour les voir tous, au milieu de ce que les feuillets laissent de l'écran. Ce qui se
+        // regarde de face se regarde aussi de plus haut, par-dessus les toits de l'autre côté de la rue.
+        public void Cadrer(List<Vector2[]> traits, float? face = null)
         {
             Vector2 bas = traits[0][0], haut = bas; foreach (var trait in traits) foreach (var p in trait) { bas = Vector2.Min(bas, p); haut = Vector2.Max(haut, p); }
             float loin = (haut - bas).magnitude * 1.05f + 40, gauche = Livre.Ouvert ? LivreDeLaCite.LARGEUR : bourgAffiche.rect.width, droite = Travaux.Montre ? FeuilletDesTravaux.LARGEUR : -MARGE;
             float ecart = (gauche - droite) / ((RectTransform)Toile.transform).rect.width * loin * Mathf.Tan(CameraDeLaCite.CHAMP * Mathf.Deg2Rad / 2) * ville.vue.aspect; Vector2 m = (bas + haut) / 2;
-            camera.Aller(new Vector3(m.x, 0, m.y) + Quaternion.Euler(0, camera.Cap, 0) * Vector3.left * ecart, camera.Cap, 38, loin);
+            float cap = face ?? camera.Cap; camera.Aller(new Vector3(m.x, 0, m.y) + Quaternion.Euler(0, cap, 0) * Vector3.left * ecart, cap, face.HasValue ? 54 : 38, loin);
         }
 
         void Revenir() { retour = true; commandes.Retour(); }

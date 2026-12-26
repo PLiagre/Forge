@@ -1,4 +1,34 @@
 {
+ "avis": [
+  {
+   "il_y_a_jours": 20,
+   "lots": [
+    5
+   ],
+   "nom": "Rue de la Reine",
+   "nombre": 1,
+   "sorte": "feu",
+   "tick": 9
+  },
+  {
+   "il_y_a_jours": 20,
+   "lots": [],
+   "nom": "Puits de la place",
+   "nombre": 1,
+   "sorte": "fievre",
+   "tick": 9
+  },
+  {
+   "il_y_a_jours": 20,
+   "lots": [
+    747
+   ],
+   "nom": "Puits neuf, Grande rue du levant",
+   "nombre": 12,
+   "sorte": "fievre",
+   "tick": 9
+  }
+ ],
  "bois_coupe_kg": 27415.893751,
  "bois_sur_pied_kg": 34232139.661804,
  "cell_id": 10433,

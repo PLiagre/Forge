@@ -150,14 +150,14 @@ namespace ForgeLocal3D.Captures
             Lisibles(toile); ville.DetaillerIci(ville.vue.transform.position, ville.vue.fieldOfView);
         }
 
-        // Aucun feuillet n'en couvre un autre, ni la barre des commandes, ni ne sort de l'écran : tout ce que le joueur a sous les yeux se lit
+        // Aucun feuillet n'en couvre un autre, ni la barre des commandes, ni l'étiquette d'un puits, ni ne sort de l'écran : tout ce que le joueur a sous les yeux se lit
         // en entier.
         static void Lisibles(Canvas toile)
         {
             var ecran = ((RectTransform)toile.transform).rect; var coins = new Vector3[4]; var vus = new List<(string nom, Rect ou)>();
-            foreach (RectTransform f in toile.transform)
+            foreach (var f in toile.GetComponentsInChildren<Shadow>().Where(o => !(o is Outline) && o.transform.parent.GetComponentInParent<Shadow>() == null).Select(o => (RectTransform)o.transform))
             {
-                if (!f.gameObject.activeInHierarchy || f.GetComponent<Shadow>() == null) continue; f.GetWorldCorners(coins); Vector2 bas = toile.transform.InverseTransformPoint(coins[0]), haut = toile.transform.InverseTransformPoint(coins[2]); var ou = Rect.MinMaxRect(bas.x, bas.y, haut.x, haut.y);
+                f.GetWorldCorners(coins); Vector2 bas = toile.transform.InverseTransformPoint(coins[0]), haut = toile.transform.InverseTransformPoint(coins[2]); var ou = Rect.MinMaxRect(bas.x, bas.y, haut.x, haut.y);
                 if (ou.xMin < ecran.xMin || ou.xMax > ecran.xMax || ou.yMin < ecran.yMin || ou.yMax > ecran.yMax) throw Faux("« " + f.name + " » sort de l'écran : " + ou + " dans " + ecran); foreach (var (nom, la) in vus) if (la.Overlaps(ou)) throw Faux("« " + f.name + " » couvre « " + nom + " » : " + ou + " et " + la); vus.Add((f.name, ou));
             }
             if (vus.Count < 2) throw Faux("aucun feuillet à lire : " + vus.Count);

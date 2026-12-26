@@ -15,10 +15,11 @@ namespace Forge.Montagne
     public sealed class FeuilletDuPlan : MonoBehaviour
     {
         public const string TITRE = "Le plan de la ville", INVITE = "Cliquez une maison : son mot, et ce qu'il mesure.";
-        public const float LARGEUR = 560; const float MARGE = 24, HAUT = 88, ECART = 10, PLACE = LARGEUR - 2 * MARGE;
-        const float PALIT = 3.5f, AU_DESSUS = 5, FIL = 14; // par seconde ; de combien de mètres le pied d'une étiquette passe le sol, et ce que son fil prend au moins d'écran
+        public const float LARGEUR = 560; const float MARGE = 24, HAUT = 88, ECART = 10, BORD = 8, PLACE = LARGEUR - 2 * MARGE;
+        const float PALIT = 3.5f, AU_DESSUS = 5; // par seconde ; de combien de mètres le pied d'une étiquette passe le sol
         static readonly TimeSpan DELAI = TimeSpan.FromSeconds(10);
 
+        public RectTransform Feuillet => feuillet;
         public bool Ouvert => feuillet != null && feuillet.gameObject.activeSelf;
         public string Vue { get; private set; } = ClientQuartiers.EAU;
         public int? Maison { get; private set; }       // le lot dont on dit le mot
@@ -107,25 +108,22 @@ namespace Forge.Montagne
         {
             string Mots(PointDEau p) => p.Nom + "\n" + p.Mot + ", " + MotsDuLivre.Compter(p.Habitants, "habitant", "habitants"); string voulu = string.Join("\n", Lus.Points.Select(Mots)); if (voulu == etiquete) return;
             etiquete = voulu; foreach (var e in etiquettes) e.papier.Oter(); etiquettes.Clear();
-            foreach (var p in Lus.Points) { var ou = OuEst(p); etiquettes.Add((new EtiquetteDeLieu(racine, Mots(p), SocleInterface.TeintesDuPlan[p.Classe]), new Vector3(ou.x, cite.Sol(ou.x, ou.y) + AU_DESSUS, ou.y))); }
+            foreach (var p in Lus.Points) { var ou = cite.PointDEau(p.Nom, p.Lot); etiquettes.Add((new EtiquetteDeLieu(racine, Mots(p), SocleInterface.TeintesDuPlan[p.Classe]), new Vector3(ou.x, cite.Sol(ou.x, ou.y) + AU_DESSUS, ou.y))); }
         }
 
-        // Un puits qu'on a creusé est sur son lot, un commun à sa place ; la rivière se dit là où elle passe au plus près du bourg.
-        Vector2 OuEst(PointDEau p)
-        {
-            var s = cite.Site; if (p.Lot >= 0) return CiteDeMontagne.PuitsDuLot(s.Lots[p.Lot]).Milieu; var commun = s.Communs.Find(c => c.Nom == p.Nom); return commun != null ? commun.Milieu : s.Eau.Select(e => new Vector2(e.x, e.y)).OrderBy(e => e.sqrMagnitude).First();
-        }
-
-        // Chacune se tient au-dessus de son puits ; deux qui se couvriraient s'étagent.
+        // Chaque point d'eau à l'écran garde son étiquette tout entière à la vue : aucun feuillet ne la couvre, aucune n'en couvre une autre.
         void LateUpdate()
         {
-            bool la = Ouvert && Vue == ClientQuartiers.EAU && Lus != null; if (racine != null && racine.gameObject.activeSelf != la) racine.gameObject.SetActive(la); if (!la) return; var poses = new List<Rect>();
+            bool la = Ouvert && Vue == ClientQuartiers.EAU && Lus != null; if (racine != null && racine.gameObject.activeSelf != la) racine.gameObject.SetActive(la); if (!la) return; var ecran = new Rect(-toile.rect.width / 2 + BORD, -toile.rect.height / 2 + BORD, toile.rect.width - 2 * BORD, toile.rect.height - 2 * BORD); var pris = poste.Feuillets.Select(Place).ToList();
             foreach (var (papier, q) in etiquettes.Select(e => (e.papier, q: oeil.WorldToViewportPoint(e.ou))).OrderBy(x => x.q.y))
             {
-                papier.Visible = q.z > 0 && q.x > -0.1f && q.x < 1.1f && q.y > -0.1f && q.y < 1.1f; if (!papier.Visible) continue;
-                var pied = new Vector2((q.x - 0.5f) * toile.rect.width, (q.y - 0.5f) * toile.rect.height); var r = new Rect(pied.x - papier.Taille.x / 2, pied.y + FIL, papier.Taille.x, papier.Taille.y);
-                for (int essai = 0; essai < poses.Count; essai++) foreach (var autre in poses) if (r.Overlaps(autre)) r.y = autre.yMax + FIL / 2; poses.Add(r); papier.Placer(pied, r.y);
+                papier.Visible = q.z > 0 && q.x > 0 && q.x < 1 && q.y > 0 && q.y < 1; if (!papier.Visible) continue;
+                var pied = new Vector2((q.x - 0.5f) * toile.rect.width, (q.y - 0.5f) * toile.rect.height); var r = PlaceDesEtiquettes.Trouver(pied, papier.Taille, ecran, pris); pris.Add(r); papier.Placer(pied, r);
             }
         }
+
+        // La place d'un feuillet, depuis le milieu de la toile.
+        Rect Place(RectTransform r) { r.GetWorldCorners(coins); Vector2 bas = toile.InverseTransformPoint(coins[0]), haut = toile.InverseTransformPoint(coins[2]); return new Rect(bas, haut - bas); }
+        readonly Vector3[] coins = new Vector3[4];
     }
 }

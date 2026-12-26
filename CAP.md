@@ -488,10 +488,10 @@ chacune :
    (**livrée**) ;
 4. les corps des habitants ; le premier, hors de git, attend l'avis du propriétaire ;
 5. le plan compte : l'eau, le feu, la foule, la maladie, les distances (**livrée**) ;
-6. la finition, en petites parties, une PR chacune : a) les retouches du plan ; b) la nuit, et les
-   étals selon les stocks ; c) les bêtes, et la roue d'un moulin bâti dans une maison ; d) les
-   sons ; e) les captures de fin et la mesure des 60 images par seconde. La ville laissée seule
-   dix ans est prouvée par l'étape 5.
+6. la finition, en petites parties, une PR chacune : a) les retouches du plan (**livrée**) ; b) la
+   nuit, et les étals selon les stocks ; c) les bêtes, et la roue d'un moulin bâti dans une
+   maison ; d) les sons ; e) les captures de fin et la mesure des 60 images par seconde. La
+   ville laissée seule dix ans est prouvée par l'étape 5.
 
 Elle reprend V7 (« Chambéry vit ») et S12 (« La façon de tracer la ville compte »), sorties
 des deux files ; leurs prompts se relisent par `git show a998e073:CAP.md`. Leur fin reste
