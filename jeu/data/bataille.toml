@@ -65,7 +65,7 @@ haute_montagne = 0.02
 
 [troupes]
 hommes_par_troupe = [120, 80, 50]
-troupes_maximum = 24
+troupes_maximum = 32
 # Le front d'un homme et la distance entre deux rangs, par arme.
 espacement_m = [0.9, 1.2, 1.6]
 ecart_des_rangs_m = [1.0, 1.5, 3.0]
@@ -77,7 +77,9 @@ seconde_ligne_m = 70
 tireurs_devant_m = 30
 ailes_m = 60
 courage = [1.0, 0.8, 1.1]
-courage_alea = 0.15
+courage_alea = 0.2
+# Ce que l'humeur du jour ajoute ou retire à toutes les troupes d'un camp.
+courage_du_camp_alea = 0.2
 courage_par_competence = 0.05
 competence_moyenne = 5
 courage_perdu_par_faim = 0.35
@@ -148,7 +150,7 @@ poids_des_pertes_au_tir = 0.25
 de_flanc_par_s = 0.003
 de_dos_par_s = 0.006
 melee_par_s = 0.0004
-par_ami_en_deroute = 0.18
+par_ami_en_deroute = 0.12
 # Ce que pèse sur les siens la déroute d'une troupe, selon son arme : des cavaliers qui fuient ébranlent peu.
 poids_de_la_deroute = [1.0, 0.6, 0.3]
 rayon_des_amis_m = 150
@@ -186,6 +188,8 @@ toutes_les_s = 30
 avantage_pour_attaquer = 1.1
 ligne_de_charge_m = 60
 tireurs_reculent_a_m = 50
+# La part de leur portée où les tireurs de qui attaque s'arrêtent pour tirer.
+tireurs_attaquent_a = 0.7
 tireurs_derriere_m = 60
 charge_des_cavaliers_m = 350
 cavaliers_attendent_a_m = 260

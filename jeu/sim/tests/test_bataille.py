@@ -180,14 +180,18 @@ def test_le_document_sert_les_pas_demandes():
 
 # --- Le calibrage ----------------------------------------------------------------
 
+TAILLES = (300, 600, 1000, 1500, 2500)
+
+
 def _forces_egales(graines):
-    """Autant de batailles 1000 contre 1000 sur des champs de vrais lieux, à tous les jours de l'année."""
+    """Autant de batailles, de 300 à 2500 hommes par camp, sur des champs de vrais lieux, à tous les jours de l'année."""
     cellules = sorted(monde().cells)
     gagnees = Counter()
     for graine in range(graines):
         cell = cellules[graine * 3 % len(cellules)]
         champ = C.champ_du_lieu(monde().carte[cell], cell, 0, graine * 37 % 365 + 1)
-        gagnees[B.jouer(monter(graine, champ)).issue["vainqueur"]] += 1
+        hommes = TAILLES[graine % len(TAILLES)]
+        gagnees[B.jouer(monter(graine, champ, (hommes, hommes))).issue["vainqueur"]] += 1
     return gagnees
 
 
@@ -382,7 +386,7 @@ def test_les_pertes_et_la_duree_sont_plausibles():
         minutes.append(bataille.pas * bataille.regles.temps["pas_s"] / 60)
     assert 0.05 <= sum(du_vainqueur) / 40 <= 0.15, sum(du_vainqueur) / 40
     assert 0.15 <= sum(du_vaincu) / 40 <= 0.35, sum(du_vaincu) / 40
-    assert 20 <= sorted(minutes)[20] <= 80 and max(minutes) <= 90, sorted(minutes)
+    assert 12 <= sorted(minutes)[20] <= 60 and max(minutes) <= 90, sorted(minutes)
 
 
 def test_le_capitaine_ne_redonne_pas_un_ordre_en_cours():

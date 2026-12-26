@@ -147,8 +147,12 @@ def _tireurs(plan, t, proche, distance, front, attaque):
     # On vise d'abord qui n'est pas couvert par des pavois : les piétons et les cavaliers à portée.
     proies = [(_distance(t, e), e.identifiant) for e in plan.ennemis if e.arme != TIREURS]
     proie = min(proies, default=None)
-    if proie is not None and proie[0] <= portee:
+    if proie is not None and proie[0] <= portee * (r["tireurs_attaquent_a"] if attaque else 1.0):
         plan.donner(t, TIRER, cible=proie[1])
+    elif proie is not None and attaque and proie[0] <= portee:
+        # Qui attaque s'approche avec sa ligne : de loin, ses traits ne valent pas ceux qu'il reçoit.
+        visee = plan.bataille.troupes[proie[1]]
+        plan.donner(t, AVANCER, visee.x, visee.y)
     elif attaque or distance <= portee * _PART_DE_PORTEE:
         plan.donner(t, TIRER)
     else:

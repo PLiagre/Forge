@@ -79,7 +79,7 @@ _FORMES = {
     "troupes": {"hommes_par_troupe": "3i", "troupes_maximum": "i", "espacement_m": "3p", "ecart_des_rangs_m": "3p",
                 "rangs": "3i", "rangs_qui_frappent": "3i", "lignes_a_m": "p", "intervalle_m": "z",
                 "seconde_ligne_m": "p", "tireurs_devant_m": "p", "ailes_m": "z", "courage": "3p",
-                "courage_alea": "u", "courage_par_competence": "z", "competence_moyenne": "z",
+                "courage_alea": "u", "courage_du_camp_alea": "u", "courage_par_competence": "z", "competence_moyenne": "z",
                 "courage_perdu_par_faim": "u"},
     "melee": {"contact_m": "p", "coups": "m", "facteur_flanc": "p", "facteur_dos": "p", "riposte_de_cote": "u",
               "pente_par_m": "z", "pente_maximale": "u", "perte_de_vigueur_par_fatigue": "u",
@@ -104,7 +104,7 @@ _FORMES = {
                "pente_par_m": "z", "vitesse_minimale_en_montee": "u", "dans_les_bois": "3u", "dans_l_eau": "3u",
                "dans_la_boue": "3u", "dans_la_neige": "3u", "rotation_par_s": "p"},
     "capitaine": {"toutes_les_s": "i", "avantage_pour_attaquer": "p", "ligne_de_charge_m": "p",
-                  "tireurs_reculent_a_m": "z", "tireurs_derriere_m": "p", "charge_des_cavaliers_m": "p",
+                  "tireurs_reculent_a_m": "z", "tireurs_attaquent_a": "u", "tireurs_derriere_m": "p", "charge_des_cavaliers_m": "p",
                   "cavaliers_attendent_a_m": "p", "abri_des_tireurs_m": "z", "rattrapage_de_la_ligne_m": "p", "repli_sous_la_part": "u", "repli_si_pertes_depuis": "u",
                   "reserve_a_m": "p"},
 }
@@ -356,6 +356,8 @@ def _lever_les_troupes(camps, regles, rng) -> list:
         hommes_par_arme = [(armee, arme, armee.effectifs_par_arme[nom]) for armee in camp.armees
                            for arme, nom in enumerate(ARMES) if armee.effectifs_par_arme[nom]]
         competence = 1.0 + r["courage_par_competence"] * (camp.competence - r["competence_moyenne"])
+        # L'humeur du camp ce jour-là, la même pour toutes ses troupes.
+        du_jour = rng.uniform(-r["courage_du_camp_alea"], r["courage_du_camp_alea"])
         for (armee, arme, hommes), compte in zip(hommes_par_arme, _nombre_de_troupes(hommes_par_arme, regles)):
             base, reste = divmod(hommes, compte)
             for i in range(compte):
@@ -366,7 +368,7 @@ def _lever_les_troupes(camps, regles, rng) -> list:
                 t.files = t.files_au_depart = -(-t.hommes // rangs)
                 t.espacement, t.ecart_rangs = r["espacement_m"][arme], r["ecart_des_rangs_m"][arme]
                 t.courage = (r["courage"][arme] * competence
-                             * (1.0 + rng.uniform(-r["courage_alea"], r["courage_alea"]))
+                             * (1.0 + rng.uniform(-r["courage_alea"], r["courage_alea"]) + du_jour)
                              * (1.0 - r["courage_perdu_par_faim"] * armee.faim))
                 t.fatigue = float(armee.fatigue)
                 t.traits = float(regles.tir["traits"]) if arme == TIREURS else 0.0
@@ -1056,9 +1058,7 @@ def _sortir(bataille, t, demi_l, demi_p, faits):
         faits.append(("sortie", t.identifiant, None, t.hommes))
         _fuir(t)
     elif not t.en_deroute and t.ordre == SE_REPLIER and au_bord:
-        faits.append(("retrait", t.identifiant, None, t.hommes))
-        t.en_champ, t.attitude = False, RETIREE
-        bataille.dernier_depart[t.camp] = "repli"
+        _retirer(bataille, t)
 
 
 def _fuir(t):
@@ -1067,8 +1067,26 @@ def _fuir(t):
     t.en_champ, t.attitude = False, PARTIE
 
 
+def _retirer_qui_n_est_plus_suivi(bataille):
+    """Un camp dont toutes les troupes en ordre se replient hors de portée de l'ennemi a quitté le combat : on
+    n'attend pas qu'il atteigne son bord."""
+    portee = bataille.regles.tir["portee_m"]
+    for camp in range(len(ROLES)):
+        en_ordre = [t for t in bataille.troupes if t.camp == camp and t.en_ordre]
+        if en_ordre and all(t.ordre == SE_REPLIER and not t.melee and t.distance > portee * portee for t in en_ordre):
+            for t in en_ordre:
+                _retirer(bataille, t)
+
+
+def _retirer(bataille, t):
+    bataille.faits.append(("retrait", t.identifiant, None, t.hommes))
+    t.en_champ, t.attitude = False, RETIREE
+    bataille.dernier_depart[t.camp] = "repli"
+
+
 def _juger(bataille):
     """La fin : un camp sans troupe en ordre, ou la nuit. Il y a toujours un vainqueur."""
+    _retirer_qui_n_est_plus_suivi(bataille)
     ordonnes = [0, 0]
     debout = [False, False]
     for t in bataille.troupes:
@@ -1106,7 +1124,7 @@ def _un_pas(bataille):
     if not bataille.pas % _PAS_DU_VOISINAGE:
         _voisinage(bataille)
     bataille.pas += 1
-    faits = []
+    faits = bataille.faits = []
     for t in bataille.troupes:
         t.ennemi, t.adversaire, t.distance = None, None, _HORS_ATTEINTE
         t.perte = t.perte_au_tir = t.dpeur = t.effroi = t.px = t.py = 0.0
@@ -1138,7 +1156,6 @@ def _un_pas(bataille):
         else:
             t.attitude, t.cible = IMMOBILE, None
     _juger(bataille)
-    bataille.faits = faits
     if bataille.suivie:
         bataille.deroulement.append(_photo(bataille))
 

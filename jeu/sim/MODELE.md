@@ -5583,12 +5583,13 @@ grille fine de 50 m (bois, eau, altitude) ; le document sert l'altitude tous les
 `repartir_les_armes` partage les hommes de chaque lieu d'origine entre piétons,
 tireurs et cavaliers d'après le relief de sa cellule (`sim.lieux.partager` :
 comptes entiers, somme exacte). Chaque armée se découpe par arme en troupes
-d'environ 120 piétons, 80 tireurs ou 50 cavaliers, au plus 24 par camp (au-delà
+d'environ 120 piétons, 80 tireurs ou 50 cavaliers, au plus 32 par camp (au-delà
 elles grossissent). L'assaillant (camp 0) se déploie au sud, le défenseur au
 nord, à 400 m : piétons au centre sur 7 rangs, un sur quatre en seconde ligne,
 tireurs 30 m devant sur 3 rangs, cavaliers aux ailes sur 2 rangs ; une ligne
 trop large pour le champ s'approfondit. Le courage d'une troupe est celui de son
-arme × la valeur du chef × un tirage de ±15 % × la faim de l'armée. À tout pas,
+arme × la valeur du chef × la faim de l'armée × un tirage de ±20 % par troupe et
+± 20 % pour tout le camp, son humeur ce jour-là. À tout pas,
 `hommes + morts + blesses + fuyards == hommes_au_depart`.
 
 ### Le pas (5 s)
@@ -5633,8 +5634,10 @@ arme × la valeur du chef × un tirage de ±15 % × la faim de l'armée. À tout
 **La fin**, toujours avec un vainqueur : `deroute` ou `repli` quand un camp n'a
 plus de troupe en ordre (la façon dont la dernière est partie), `nuit` à
 5 400 s (la plus grande part d'hommes en ordre ; égalité, le défenseur). Les
-troupes du vaincu encore en déroute deviennent des fuyards. Une troupe retirée
-en ordre garde ses hommes.
+troupes du vaincu encore en déroute deviennent des fuyards. Un camp dont toutes
+les troupes en ordre se replient hors de portée de l'ennemi a quitté le combat :
+elles sont retirées sans attendre leur bord. Une troupe retirée en ordre garde
+ses hommes.
 
 ### Les ordres et le capitaine
 
@@ -5648,7 +5651,7 @@ capitaine.
 Le capitaine ne lit que ce qui est servi, ne tire aucun hasard et ne mène que
 les troupes auxquelles le joueur n'a rien ordonné, dans les deux camps. Le camp
 plus fort d'au moins 10 %, sinon l'assaillant, attaque ; l'autre tient et tire.
-Les tireurs avancent à portée, visent les piétons et les cavaliers avant les
+Les tireurs avancent à portée (à 70 % de leur portée pour qui attaque), visent les piétons et les cavaliers avant les
 tireurs et leurs pavois, et se retirent derrière la ligne à 50 m ; les
 piétons avancent en ligne et chargent à 60 m ; la seconde ligne suit la
 première, prend de flanc le bout de la ligne engagée et charge ce qui perce
@@ -5684,6 +5687,24 @@ pas suivie ne sert que le premier et le dernier pas. `bilan(bataille)` détaille
 les comptes par armée et par arme. La réponse figée
 `3d/unity/Assets/ForgeLocal3D/Pont/Tests/bataille-graine0.json` est une bataille
 entière à Chambéry.
+
+### Ce que le service en fera
+
+Le contrat des gestes et des routes, pour l'écran de la bataille. Il est fixé ici
+et branché au service par la suite de S9 ; d'ici là, la réponse figée suffit.
+
+| route | ce qu'elle rend |
+|---|---|
+| `GET /guerres` | en plus, `batailles` : le résumé de chaque bataille, ouverte ou finie |
+| `GET /bataille?id=N[&depuis=K]` | le document ci-dessus |
+| `POST /bataille/avancer?id=N&pas=K` | joue K pas au plus et rend le document depuis le pas d'avant : le rythme est celui de l'écran, la pause aussi |
+
+| intention (`POST /intention`) | ce qu'elle fait |
+|---|---|
+| `commander_ses_batailles` (`maison`, `valeur`) | vrai : les batailles de la maison retiennent le jour et l'attendent ; faux, au départ : son capitaine les livre dans le tick |
+| `livrer_bataille`, `se_derober` (`maison`, `bataille`) | la réponse à une rencontre |
+| `ordonner_aux_troupes` (`maison`, `bataille`, `ordres`) | `ordres` : `[{troupe, ordre, x_m, y_m, face, front_m, cible}]`, appliqués au pas suivant |
+| `confier_bataille` (`maison`, `bataille`, `confiee`) | vrai : le capitaine reprend toutes les troupes ; faux : le joueur les reprend |
 
 **Niveau 3, pas simulé** : l'homme seul et son arme, les chefs sur le champ et
 leur mort, les renforts, la poursuite au-delà du champ, les prisonniers, le
