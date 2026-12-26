@@ -38,6 +38,8 @@ part. À chaque tick, dans cet ordre :
    **Bâtiments de province** (`batiments.avancer`) — leurs chantiers prennent bras et grain.
    **Cité** (`cite.avancer`) — les chantiers des villes dessinées abattent leur bois, tirent leur
    pierre et montent, lot par lot (« La cité »).
+   **Quartiers** (`quartiers.avancer`) — un feu ou une fièvre prend dans une ville dessinée, à la chance que son plan
+   lui donne ; ce que ses chemins coûtent passe à la récolte (« Le plan compte »).
    **Métiers** (`metiers.avancer`) — les ateliers d'une ville dessinée prennent leurs gens aux champs et leur
    matière au pays, le métier que leur maître veut d'abord en premier ; la halle et les marchands écoulent leurs
    biens (« Les métiers », « Les consignes »).
@@ -2506,23 +2508,24 @@ maisons ont la même part `p`, par `monde.parts = dict.fromkeys(monde.parts, p)`
 `habitants(p)` est la somme des populations des cellules après cette année.
 La perte `1 − habitants(p) / habitants(0)` se mesure contre le même monde
 sans prélèvement au même jour, car le monde grandit pendant l'année.
-Convois compris, la part nulle laisse 65056832 habitants ; la part 0,05
-en laisse 64620336 (perte 0,67 %), la part 0,06 en laisse 64438271 (perte
-0,95 %). Prendre plus coûte davantage. `PART_COUTUMIERE` est la plus haute part au centième qui coûte au
+Convois compris, la part nulle laisse 65058759 habitants ; la part 0,05
+en laisse 64621483 (perte 0,67 %), la part 0,06 en laisse 64437133 (perte
+0,96 %). Prendre plus coûte davantage. `PART_COUTUMIERE` est la plus haute part au centième qui coûte au
 plus 1 % : sa perte reste sous ce seuil et celle de
-`round(PART_COUTUMIERE + 0.01, 2)` le dépasse. Ce seuil se juge sur les bras
-calibrés, aux deux paragraphes suivants : à bras 0,1, la part 0,06 reste
-sous 1 %, et cette référence ne garde que la direction.
+`round(PART_COUTUMIERE + 0.01, 2)` le dépasse. Ce seuil se juge sur le monde
+complet, bras calibrés et départs actifs, au second des deux paragraphes suivants :
+à bras 0,1, la part 0,06 reste sous 1 %, et cette référence ne garde que la direction.
 C'est une règle plausible de niveau 2, jamais sourcée : la coutume ne vide
 pas les lieux ; aucune part historique d'un seigneur de 1400 n'est mesurée.
 Tout changement de production, de faim ou de départs exige de remesurer.
 
 **Calibration de la part coutumière à 95, sans départs.** Le même protocole
 (graine 0, 365 ticks numérotés, `random.Random(0)`, taux du mieux-vivre à 0)
-garde les bras à 95. À part nulle, il reste 65062637 habitants ;
-la part 0,05 en laisse 64600898 (perte 0,71 %), la part 0,06 en laisse
-64409524 (perte 1,00 %, exactement 1,003822 %). La borne de 1 % reste tenue
-pour 0,05 et dépassée pour 0,06.
+garde les bras à 95. À part nulle, il reste 65060949 habitants ;
+la part 0,05 en laisse 64599512 (perte 0,71 %), la part 0,06 en laisse
+64411250 (perte 1,00 %, exactement 0,998601 %). La part 0,05 tient la borne de
+1 %, et prendre plus coûte davantage ; sans départs, 0,06 tombe juste sous elle :
+c'est le monde complet, ci-dessous, qui dit que 0,06 la dépasse.
 Ces mesures sont de niveau 2, plausibles, jamais sourcées.
 
 **Mesures avec départs actifs.** Le même protocole, graine 0, 365 ticks
@@ -2532,11 +2535,12 @@ et toutes les constantes livrées. Naissances,
 morts, commerce, famine et convois restent actifs ; toutes les maisons ont
 la même part. La référence est cette année active à part nulle, avec un cache
 séparé de la référence historique. Mesures de niveau 2, plausibles, jamais sourcées :
-- part 0,00 : 65063732 habitants ; perte 0,000000 % ; 7676 foyers déplacés.
-- part 0,05 : 64601460 habitants ; perte 0,710491 % ; 5080 foyers déplacés.
-- part 0,06 : 64409972 habitants ; perte 1,004799 % ; 4502 foyers déplacés.
-- part 0,10 : 63275791 habitants ; perte 2,747984 % ; 3152 foyers déplacés.
-Calibration tenue : perte(0,05) = 0,710491 % ≤ 1 % < perte(0,06) = 1,004799 %.
+- part 0,00 : 65062046 habitants ; perte 0,000000 % ; 7669 foyers déplacés.
+- part 0,05 : 64600922 habitants ; perte 0,708745 % ; 5047 foyers déplacés.
+- part 0,06 : 64411185 habitants ; perte 1,000370 % ; 4485 foyers déplacés.
+- part 0,10 : 63284345 habitants ; perte 2,732316 % ; 3165 foyers déplacés.
+Calibration tenue : perte(0,05) = 0,708745 % ≤ 1 % < perte(0,06) = 1,000370 %.
+La borne haute ne tient qu'à 241 habitants : un monde à peine plus sain la porterait à 0,06.
 Les quatre populations décroissent
 strictement ; 0,10 est trop coûteux. C'est ce protocole, celui du monde
 complet, qui fixe `PART_COUTUMIERE`.
@@ -4797,7 +4801,7 @@ les coûts, les durées, les effets et la carrière sont plausibles (**niveau 2*
 
 | intention | champs | ce qu'elle fait |
 |---|---|---|
-| `batir_sur_un_lot` | `maison`, `cell`, `lot`, `usage` | une maison de niveau 1 sur un lot nu ; `usage` : `logis`, `echoppe`, `etable`, ou un atelier (`moulin`, `four`, `scierie`, `forge`, `tannerie`, `tissage`) |
+| `batir_sur_un_lot` | `maison`, `cell`, `lot`, `usage` | une maison de niveau 1 sur un lot nu ou brûlé ; `usage` : `logis`, `echoppe`, `etable`, ou un atelier (`moulin`, `four`, `scierie`, `forge`, `tannerie`, `tissage`) ; ou un `puits`, sur un lot nu |
 | `ameliorer_une_maison` | `maison`, `cell`, `lot` | un niveau de plus, sur le même lot, au même usage |
 | `amenager_une_maison` | `maison`, `cell`, `lot`, `usage` | un autre usage pour une maison debout, au même niveau |
 | `agrandir_la_ville` | `maison`, `cell`, `ouvrage` | l'étape suivante de la `forteresse` ou de l'`enceinte` |
@@ -4812,9 +4816,16 @@ appellent la même fonction. En retour, une route ou une parcelle qui touche une
 neuve, en chantier ou déposée, se refuse (`verifier_base`).
 
 **L'état.** `World.cites` (cellule → `Cite`) ne garde que ce qui a changé depuis le premier
-jour : maisons neuves ou améliorées, étapes, chantiers, bois coupé, pierre tirée. Le reste se
-relit sur le site et la ville de base. Vide, il n'entre pas dans `to_dict()` : une ville qui ne
-bâtit rien n'y a que le bois que sa scierie a coupé.
+jour : maisons neuves ou améliorées, puits creusés, maisons brûlées, étapes, chantiers, bois coupé, pierre
+tirée. Le reste se relit sur le site et la ville de base. Vide, il n'entre pas dans `to_dict()` : une ville qui
+ne bâtit ni ne brûle n'y a que le bois que sa scierie a coupé.
+
+**Une maison brûlée** (`Ruine`) garde son lot, l'usage et le niveau qu'elle avait, et le jour. Personne n'y vit ;
+son effet s'en va avec elle. Son lot se rebâtit comme un lot nu : le bois est à apporter en entier, une part de la
+pierre ressert.
+
+**Un puits** se creuse et se maçonne en un seul chantier (`[puits]`). On n'y loge pas et rien ne s'y bâtit plus. Ce
+qu'il change se lit dans « Le plan compte ».
 
 **Ce qu'un chantier demande.** Une maison se compte au mètre carré de plancher : l'emprise du lot,
 au rez-de-chaussée et à chaque étage. Elle a les étages que son lot permet, dans la limite de son
@@ -4911,11 +4922,14 @@ du château.
 **L'IA.** Le jour du mois où elle règle sa part, une maison qui tient une ville dessinée y ouvre au
 plus un chantier, si elle ne trace pas de route, n'ouvre pas son grenier et ne bâtit rien dans
 la province. Elle prend le premier vœu que son grenier paie au-delà de sa réserve voulue, et de celle de
-la consigne : l'atelier d'un bien qui manque beaucoup (« Les métiers ») ; la
+la consigne : l'atelier d'un bien qui manque beaucoup (« Les métiers ») ; un puits, là où il rapprocherait l'eau
+d'assez de foyers (« Le plan compte ») ; la
 forteresse puis l'enceinte, si le grain couvre une fois et demie tout l'ouvrage ; l'atelier d'un bien
 qui manque un peu ; une maison
-neuve sur le premier lot nu, à l'usage que dit le site, si plus de gens arrivent qu'il n'en
-part ; sinon la plus pauvre maison de la ville. Sa réserve compte les salaires qui restent. Dans la ville du
+neuve sur le premier lot nu qui n'a pas brûlé, à l'usage que dit le site, si plus de gens arrivent qu'il n'en
+part ; sinon la plus pauvre maison de la ville, et parmi elles la plus exposée au feu. Les autres jours, elle relève
+ses maisons brûlées à l'usage qu'elles avaient, une par jour et quatre à la fois au plus (`[ia] ruines_a_la_fois`) :
+ces chantiers-là ne comptent pas pour celui du mois. Sa réserve compte les salaires qui restent. Dans la ville du
 joueur, ses syndics suivent les mêmes règles, pour ce qu'il leur a confié (« Les consignes »).
 
 **Le service.** `GET /cite?cell=X` sert la ville d'aujourd'hui : maître, maison du joueur (ou
@@ -4924,11 +4938,13 @@ maisons que le dessin du site ne montre plus telles qu'elles sont (neuves, amél
 de 1400) et leurs étages, étapes, chantiers (étape en cours, part faite de chacune, bras, raison d'un
 arrêt, kilos livrés et sur place, jours et grain qui restent ; `amenagement`, et de chaque étape si elle est
 `prevue`), chantiers déposés, grenier du
-maître et ce qui en est promis, bois et pierre qui restent, effets. `GET /cite/devis?cell=X&maison=M&ouvrage=O[&lot=L][&usage=U]` dit ce que
+maître et ce qui en est promis, bois et pierre qui restent, effets, `puits` creusés et `ruines` (l'usage, les étages
+qu'elles avaient, depuis combien de jours). `GET /cite/devis?cell=X&maison=M&ouvrage=O[&lot=L][&usage=U]` dit ce que
 coûterait un chantier, ce qu'il changerait et le refus que rendrait le dépôt, ou `null`. `geste` dit
 lequel c'est : `batir` sur un lot nu ; sur un lot bâti, `amenager` si l'usage demandé n'est pas le sien,
-`ameliorer` sinon. Pour un atelier, `atelier` dit ce qu'il ferait à cette place (« Les métiers »). Une
-cellule sans ville dessinée reçoit 404. Les deux se lisent sous le verrou du tick.
+`ameliorer` sinon. Pour un atelier, `atelier` dit ce qu'il ferait à cette place (« Les métiers ») ; pour une
+maison ou un puits, `endroit` dit ce que cette place vaut et ce que le chantier change autour de lui (« Le plan
+compte »). Une cellule sans ville dessinée reçoit 404. Les deux se lisent sous le verrou du tick.
 
 ## Les métiers
 
@@ -4969,7 +4985,7 @@ Tanneurs garde ses tanneurs, et de même celles des forges, des tisserands et du
 scierie cherchent la porte, la tannerie la rivière, le tissage les ruelles loin de la halle, et les fours se
 sèment partout. Les communs travaillent aussi : le moulin (2 foyers) et le four banal (4). Chaque maison loge
 un foyer, puis un deuxième, jusqu'à ses places (`loger`) ; un atelier emploie les foyers qu'il loge, dans la
-limite de son niveau. Une boutique ouvre par quinze foyers en ville, la plus proche de la halle d'abord.
+limite de son niveau, moins la part des siens que la fièvre tient au lit (« Le plan compte »). Une boutique ouvre par quinze foyers en ville, la plus proche de la halle d'abord.
 
 **La journée d'un atelier** (`_poste`). Un foyer met deux personnes à l'établi. Chacune va deux fois par jour
 à la halle, à 30 km de marche par jour ; le reste de sa journée se partage entre chercher la matière, façonner
@@ -5050,22 +5066,122 @@ Une matière que rien ne compte au jour (le grain, le bois du site, la mine) suf
 
 **L'IA** (`atelier_voulu`) cherche le bien dont les ateliers, tous ouverts, couvriraient la plus petite part du
 besoin de la ville, sous 90 % ; les bras que la ville prête n'y comptent pas, car ils ne tiennent pas lieu d'atelier. Elle l'installe dans la meilleure des boutiques qui n'ont pas de chalands, qu'elle
-aménage pour moins de grain qu'une maison neuve ; faute de boutique qui convienne, au lot nu où il ferait le plus. Un
+aménage pour moins de grain qu'une maison neuve ; faute de boutique qui convienne, au lot nu où il ferait le plus. Elle
+essaie d'abord les places d'où il ne salirait aucun puits et ne menacerait guère ses voisins (`quartiers.a_l_ecart`). Un
 four n'est pas plus fort que ses moulins : elle bâtit le maillon le plus faible. Elle passe un bien dont la halle est pleine, dont le pays ne donne
 plus la matière ou qui manque de bras. Sous 50 %, l'atelier passe avant la forteresse ; au-dessus, après l'enceinte.
 
 **Le service.** `GET /cite/metiers?cell=X` rend, au soir du dernier jour, `metiers` (gens, bras, ateliers ouverts,
 raison d'un arrêt), `ateliers` (chacun à son lot ou à son commun, ses foyers, dont ceux que la ville lui prête,
-`renfort`, ce qu'il a fait et ce qu'il ferait à plein), `boutiques`, `logis` (lot → foyers qui y vivent), `biens` (halle, besoin, part des habitants pourvue, effets),
+`renfort`, ce qu'il a fait et ce qu'il ferait à plein), `boutiques`, `logis` (lot → foyers qui y vivent, et
+combien de leurs gens la fièvre tient au lit), `biens` (halle, besoin, part des habitants pourvue, effets),
 `matieres`, `vivres` (la ration d'un habitant du bourg, les jours que couvre sa réserve, ceux qu'on lui doit, depuis
 combien il n'a pas sa part ; rien à dire d'un bourg vide) et `flux_30j` : poste → bien → kilos des trente derniers jours
-(`apporte`, `fait`, `employe`, `au_chantier`, `a_la_ville`, `vendu`, `use`, `droits`, `paye`). Une cellule sans ville dessinée reçoit 404. Ces kilos
+(`apporte`, `fait`, `employe`, `au_chantier`, `a_la_ville`, `vendu`, `use`, `brule`, `droits`, `paye`). Une cellule sans ville dessinée reçoit 404. Ces kilos
 se retrouvent un par un, l'IA jouant : `test_metiers.py` refait le compte de chaque bien chaque jour, et casse pour
 un kilo.
 
 **Ce qui n'est pas simulé** (niveau 3) : la place dans la halle, l'apprentissage, la qualité d'un ouvrage, l'usure
 d'un moulin, les saisons de la laine et des peaux, un prix qui bouge. Les paniers des autres cellules gardent leur
 `objet`, sans usage.
+
+## Le plan compte
+
+`sim/quartiers.py` et `data/quartiers.toml`. Dans une ville dessinée, la place d'une maison fait à ses gens l'eau
+qu'ils boivent, la place qu'ils ont, le feu qu'ils craignent et le chemin qu'ils font. Rien de cela ne se garde :
+`relever` le relit sur le site et sur la cité, telle qu'elle est ou telle qu'un chantier la ferait. Il en sort deux
+faits du monde, l'incendie et la fièvre. Une ville de bois, serrée autour de ses puits, brûlait et tombait malade
+ainsi (**niveau 1**) ; les distances, les chances et les parts sont plausibles (**niveau 2**). Chambéry est la seule ;
+partout ailleurs, rien ne change.
+
+**L'eau.** Chaque maison boit au plus près : un puits, une fontaine ou la rivière. Ce qu'elle jette va à tous les
+points d'eau à sa portée, 60 m pour un puits ou une fontaine, 40 m pour la rivière, et d'autant plus qu'elle est près :
+
+```
+jette      = foyers + foyers à l'établi × ce que l'usage jette de plus        étable 3, tissage 3, tannerie 29
+reçu       = part que la sorte en reçoit × Σ jette × (1 − mètres / portée)     puits 1, fontaine 0,25, rivière 0,15
+souillure  = reçu / (reçu + 80)
+```
+
+Quatre-vingts foyers qui jetteraient tout contre un puits le saliraient à moitié. À la rivière, chacun boit ce qu'on a
+jeté en amont de chez lui.
+
+**La foule et la fièvre.** Une fièvre part d'un point d'eau et ne touche que ceux qui y boivent ; elle en couche
+d'autant plus qu'ils vivent serrés :
+
+```
+fièvre     = 1,6 × souillure²                                        par an, à chaque point d'eau où l'on boit
+plancher   = sol de la maison × (1 + étages) / habitants
+malades    = min(0,9 ; (0,05 + 0,5 × souillure) × 8 m² / plancher)   la part des gens de chaque maison
+```
+
+Elle dure quarante jours, et son point d'eau n'en donne pas d'autre pendant les deux cents suivants. Un malade sur
+vingt en meurt.
+
+**Le feu** part d'un toit, et prend de l'un à l'autre :
+
+```
+départ     = 0,0003 × étincelles × (prise + Σ prise des voisins × proximité)          par an
+prompt     = prise × (1 − 0,5 × max(0 ; 1 − mètres à l'eau / 100))
+passage    = max(0 ; (proximité × prompt de l'un × prompt de l'autre − 0,1) / 0,9)
+```
+
+`prise` est celle du toit : 1 pour le chaume, 0,35 pour les colombages, 0,08 pour l'ardoise. `proximité` va de 1,
+quand deux maisons se touchent, à 0 à dix mètres. Une forge et un four font trente fois les étincelles d'un logis, une
+scierie trois, une étable une et demie. L'ardoise arrête donc le feu, une cour et un puits le ralentissent. Un feu a son
+vent, tiré entre 0 et 1 : il gagne de proche en proche tout voisin dont le passage est au-dessus. Il va donc d'une maison
+à une autre aussi souvent qu'il franchit le passage le plus dur du meilleur chemin, et la chance qu'une maison brûle dans
+l'année se calcule exactement, sans tirage (`_chances_de_bruler`) : le devis ne promet que ce qui arrive.
+
+**Les chemins.** Les gens vont aux champs par leur porte, en reviennent, et portent leur eau, 12 kg par personne :
+
+```
+part de la journée = 2 × km à la porte / 30 + 60 kg × km à l'eau / 800 / 2
+```
+
+**Le jour** (`avancer`), entre la cité et les métiers. Trois tirages, toujours les mêmes : le feu, la fièvre, le vent. Ils
+viennent de `World.graine_des_villes`, que le monde tire en dernier à son chargement, de la cellule et du jour : bâtir ne
+change pas le ciel. Le jour où une ville bien tracée brûle, la même, mal tracée, brûle aussi. Un monde monté à la main n'a
+pas cette graine, ni feu ni fièvre.
+
+- **Un feu** (`Incendie`) fait de chaque maison qu'il prend une ruine (« La cité »), avec le chantier qui s'y tenait.
+  Ses gens se serrent ailleurs. La part des biens et du grain du bourg que logeaient ces maisons part en fumée : le poste
+  `brule` des flux, le poste `feux` du livre. La halle ne brûle pas. Deux habitants sur cent y restent.
+- **Une fièvre** (`Fievre`) couche ses malades quarante jours : ils ne travaillent ni aux champs ni à l'atelier.
+- **Leurs morts** passent par `mort_ordinaire`, un jour pour le feu, quarante pour la fièvre ; les champs que les malades
+  laissent, et les chemins gagnés ou perdus depuis 1400, par `recolte`. Les sources sont `incendie:<cellule>-<tick>`,
+  `maladie:<cellule>-<tick>` et `plan:<cellule>-chemins`.
+
+`World.quartiers` (cellule → `Quartiers`) garde ces feux et ces fièvres, et rien d'autre.
+
+**Deux plans.** Les mêmes maisons, aux mêmes usages et aux mêmes niveaux, placées autrement (`tests/plans_de_ville.py`).
+Le bon met les tanneries à la rivière et loin des puits, les étables hors de portée de l'eau, les forges et les fours à
+l'écart, et coupe le chaume d'ardoise ; le mauvais fait l'inverse. Ce que `attendu` promet pour dix ans, à 2 185 foyers :
+
+| | incendies | maisons brûlées | fièvres | morts |
+|---|---|---|---|---|
+| le bon plan | 4,8 | 7,7 | 7,3 | 305 |
+| Chambéry en 1400 | 7,9 | 20,6 | 10,7 | 530 |
+| le mauvais plan | 12,8 | 166 | 16,9 | 1 016 |
+
+En 1400, le puits de la rue Basse est le plus sale : cinq tanneries lui jettent les quatre cinquièmes de ce qu'il reçoit,
+et 3 295 habitants y boivent.
+
+**Avant de bâtir.** `endroit`, dans le devis, dit ce que vaudra la place une fois le chantier fini : où l'on y boira et à
+combien de mètres ; ses cinq mesures et leurs mots, avec ceux d'aujourd'hui ; les points d'eau qu'il salit, soulage ou
+creuse ; et ce que toute la ville peut attendre en dix ans, avant et après.
+
+**L'IA** creuse un puits là où il mettrait à moins de 120 m de l'eau le plus de foyers qui l'ont plus loin, tant qu'ils
+sont quarante au moins (`puits_voulu`) : trois à la graine 0. Elle met tanneries, forges et fours à l'écart, relève ses
+ruines, et couvre d'abord la maison la plus exposée (« La cité »).
+
+**Le service.** `GET /cite/quartiers?cell=X` sert `vues` (l'eau, la foule, la fièvre, le feu, les chemins : ce que chacune
+mesure, ses seuils, ses quatre mots), `maisons` (lot → la classe et la mesure de chaque vue), `points` (chaque point d'eau,
+ses buveurs, sa souillure, ce qui le salit, usage par usage, et de quelles maisons), `attendu` (ce que ce plan promet en dix
+ans), `incendies` et `fievres`, du plus récent au plus ancien. Une cellule sans ville dessinée reçoit 404.
+
+**Ce qui n'est pas simulé** (niveau 3) : la peste, qui vient d'ailleurs ; le guet et les seaux ; la nappe sous les puits ;
+le rang d'une rue et ce qu'on y paie ; où l'on range le grain ; démolir une maison debout.
 
 ## Les consignes
 
@@ -5092,8 +5208,9 @@ foyers aux forges.
 guerre, ni la part, ni les bâtiments de province.
 
 **Les syndics** gèrent la ville du joueur en son absence, par les règles que l'IA suit pour elle-même
-(`ia._propositions_des_syndics`), dans ce qu'il leur a confié. Chaque jour, ils ouvrent le grenier si la faim dure ;
-une fois par mois, ils ouvrent au plus un chantier. Leurs gestes sont ceux du maître : mêmes intentions, même juge, même
+(`ia._propositions_des_syndics`), dans ce qu'il leur a confié. Chaque jour, ils ouvrent le grenier si la faim dure, et
+relèvent les maisons brûlées si on leur confie les maisons ; une fois par mois, ils ouvrent au plus un chantier. Les
+puits vont avec les maisons. Leurs gestes sont ceux du maître : mêmes intentions, même juge, même
 grenier. Au relevé de l'IA, chacun porte `syndics`, la cellule de la ville ; il ne compte pas dans
 `maisons_actives_30j`. Un joueur qui ne leur confie rien décide de tout.
 
@@ -5111,12 +5228,15 @@ que sa matière, la place ou les bras retiennent.
 dessinée ; il lit, et ne change rien au monde. Chaque ligne porte `lieux`, les endroits dont elle parle : un lot, un
 commun, une porte, un champ, le château. Seuls les bras des champs n'en ont pas.
 
-- `bras` : une ligne par métier, puis les chantiers, puis les champs. Leur somme est la population du bourg. `renfort` :
-  les foyers que la ville prête à ses ateliers.
+- `bras` : une ligne par métier, puis les chantiers, les malades au lit, et les champs. Leur somme est la population du
+  bourg. `renfort` : les foyers que la ville prête à ses ateliers.
 - `biens` et `matieres` : ce qui attend à la halle, ce qui y est entré (`apporte`, `fait`) et en est sorti (`employe`,
   `a_la_ville`, `vendu`, `au_chantier`) en trente jours, la part du bourg pourvue, et la **cause** d'un manque.
 - `grain` : le panier du bourg et le grenier du maître, chacun avec ses mouvements de trente jours.
 - `consignes` : celles d'aujourd'hui, ce qu'on peut demander, et `demain`, celle qui attend le tick suivant.
+- `plan` : ce que la place des maisons promet en dix ans ; les points d'eau, du plus sale au plus clair, et ce qui les
+  salit ; les cinq vues, chacune menant aux maisons de son pire mot ; les cinq derniers feux et les cinq dernières fièvres
+  (« Le plan compte »).
 - `gestes` : les huit derniers que l'IA ou les syndics ont faits pour cette ville, avec leur règle, refus compris.
 
 `jours` dit combien de jours couvrent les comptes : moins de trente au début du monde.
@@ -5140,6 +5260,7 @@ le stock a gagné ou perdu, et `test_livre.py` casse pour un kilo.
 | `ventes` | ce que paient les villages | |
 | `moulins` | le grain pris, moins celui du pain rendu | |
 | `salaires` | la paie des chantiers | la même, sortie |
+| `feux` | le grain brûlé dans les maisons | |
 | `repas` | la ration mangée, dette rendue comprise ; sous un siège, ce que le panier a perdu, ses chemins étant fermés et sa dette bornée | |
 | `villages` | ce que les champs des villages ajoutent au repas, ou lui prennent | |
 | `commerce`, `departs`, `guerre` | ce que ces temps changent | la guerre seule |

@@ -45,8 +45,8 @@ namespace Forge.Montagne
             if (Array.IndexOf(Environment.GetCommandLineArgs(), ARGUMENT) >= 0 && SceneManager.GetActiveScene().name != SCENE) SceneManager.LoadScene(SCENE);
         }
 
-        // Un lot de cette ville qui attend sa maison : rien n'y est bâti, rien n'y monte, rien n'y est promis.
-        public bool Libre(LotDuSite l) => !debout.ContainsKey(l.Rang) && !leves.ContainsKey(l.Rang) && !Promis(ClientCite.MAISON, l.Rang) && (l.Quartier != "village" || Site.Parties.Contains("village"));
+        // Un lot de cette ville qui attend sa maison : rien n'y est bâti ni creusé, rien n'y monte, rien n'y est promis. Une ruine n'y change rien.
+        public bool Libre(LotDuSite l) => !debout.ContainsKey(l.Rang) && !ouverts.ContainsKey((ClientCite.MAISON, l.Rang)) && !Etat.Puits.Contains(l.Rang) && !Promis(ClientCite.MAISON, l.Rang) && (l.Quartier != "village" || Site.Parties.Contains("village"));
         public bool Promis(string ouvrage, int lot = -1) => Etat.Promis.Contains((ouvrage, lot));
 
         void Start()
@@ -64,7 +64,7 @@ namespace Forge.Montagne
         {
             if (Rangement != null) Entasser(ville.Ambiance.Actuelle.meules);
             if (fumees != null) { fumees.Fument = ville.Ambiance.Actuelle.feux; fumees.Brulent = Mathf.InverseLerp(0.08f, 0.45f, ville.Ambiance.Actuelle.fenetres); }
-            Monter(Time.unscaledDeltaTime); if (Batie) Suivre();
+            Monter(Time.unscaledDeltaTime); Bruler(Time.unscaledDeltaTime); if (Batie) Suivre();
             if (lecture == null || !lecture.IsCompleted) return;
             var fini = lecture; lecture = null;
             if (fini.IsFaulted) { Manquer("cité : " + fini.Exception.GetBaseException().Message); return; }
@@ -82,6 +82,7 @@ namespace Forge.Montagne
                 yield return pas;
             }
         }
+        void OnDestroy() => EteindreTout();
         void Manquer(string cause) { Absence = cause; Debug.LogError("CITÉ : " + cause, this); }
 
         public static uint Graine(int rang, uint sel = 1) => math.max(1u, math.hash(new uint2((uint)rang + 1, sel)));
@@ -106,7 +107,7 @@ namespace Forge.Montagne
                 if (m.Lot == null || m.Lot < 0 || m.Lot >= Site.Lots.Count) { Manquer("plan : maison sans lot du site"); yield break; }
                 var l = Site.Lots[(int)m.Lot]; premiers.Add(l.Rang); debout[l.Rang] = l;
             }
-            foreach (var m in Etat.Maisons) debout[m.Lot] = Bati(m.Lot, m.Usage, m.Niveau, m.Etages);
+            foreach (var m in Etat.Maisons) debout[m.Lot] = Bati(m.Lot, m.Usage, m.Niveau, m.Etages); foreach (var r in Etat.Ruines) debout.Remove(r.Lot);
             enseignes = Enseignes(Site.Lots); EtapeDeLaForteresse = Etat.Forteresse; EtapeDeLEnceinte = Etat.Enceinte; Recenser(); var batis = Batis();
             releve = ReliefDuSite.Faire(Site, batis, Travailles()); ville.Sol.Poser(releve.coin, releve.largeur, releve.hauteurs, ReliefDuSite.COTE, releve.masques, ReliefDuSite.COTE, releve.cultures);
             lointain = Enfant("Lointain").AddComponent<Lointain>(); lointain.Preparer(ville.reglages); lointain.Poser(releve.largeur / 2, Sol, Couvert);

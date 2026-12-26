@@ -25,6 +25,7 @@ namespace Forge.Montagne
 
         CiteDeMontagne cite; VilleDeMontagne ville; RectTransform feuillet, dessus, dessous, toile; Text tete, texte; Image sceau; float prochaine;
 
+        public RectTransform Dessus { set => dessus = value; } // celui qui tient le haut de l'écran : le bourg, ou le plan
         // `dessus` : le feuillet sous lequel celui-ci se range ; `dessous` : la barre qu'il ne couvre pas.
         public void Preparer(CiteDeMontagne cite, VilleDeMontagne ville, Canvas toile, RectTransform dessus, RectTransform dessous)
         {
@@ -77,6 +78,7 @@ namespace Forge.Montagne
             if (l == null) return ("Une maison qui monte", "Personne n'y loge encore."); int tous = foyers.Sum(f => f.foyers); string ici = FeuilletDesTravaux.Nommer(c, l.Niveau, l.Usage) + ", " + FeuilletDesTravaux.Quartier(l.Quartier);
             if (tous == 0) return (ici, "Personne n'y loge encore."); var t = new StringBuilder();
             foreach (var (metier, ouvrage, n) in foyers) t.Append(DesMetiers(metier, m)).Append(" : ").Append(MotsDuLivre.Compter(n, "foyer", "foyers")).Append(ouvrage < 0 || metier != PeupleDeLaCite.PAYSANS ? "." : n > 1 ? ", prêtés à un atelier." : ", prêté à un atelier.").Append(ouvrage < 0 ? "\n" : " " + DireLOuvrage(ouvrage, m, c));
+            long malades = m.Logis.Find(q => q.Lot == l.Rang)?.Malades ?? 0; if (malades > 0) t.Append("La fièvre en tient ").Append(MotsDuLivre.Compter(malades, "personne", "personnes")).Append(" au lit.\n");
             if (combien > 0) { t.Append("\nDehors à cette heure :\n"); foreach (var (p, dit) in dehors.Take(combien)) t.Append(Nommer(p, m)).Append(" : ").Append(EnMinuscules(dit)).Append(".\n"); if (dehors.Count > combien) t.Append("Et ").Append(MotsDuLivre.Compter(dehors.Count - combien, "personne de plus", "personnes de plus")).Append(".\n"); }
             return (ici + "\n" + MotsDuLivre.Compter(tous, "foyer", "foyers") + ", " + MotsDuLivre.Compter((long)Math.Round(tous * (double)m.Habitants / Math.Max(1, m.Foyers)), "habitant", "habitants"), t.Append('\n').Append(DireLaTable(m)).ToString().Trim('\n'));
         }

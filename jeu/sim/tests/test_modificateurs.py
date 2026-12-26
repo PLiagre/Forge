@@ -72,9 +72,14 @@ NOURRITURE = c.MARCHANDISE_NOURRITURE
 # et le grain vendu, huit voisines, d'une quarantaine d'habitants au plus ; avec elles, huit greniers, des convois et
 # les cumuls mangé et perdu ; s'y ajoutent l'état de sa halle, son bois coupé et les biens posés (`metiers`, `cites`,
 # `modificateurs`). Les 587 autres cellules, le registre et les personnes sont inchangés : la population finit à 65 270 769.
+# Le plan de Chambéry change, au 365e tick, sa cellule (97 876 habitants au lieu de 97 964 : deux incendies, huit
+# maisons brûlées, deux fièvres) et, par les départs et le grain vendu, six voisines, de onze habitants au plus ; avec
+# elles, le grenier de son maître, un convoi et les cumuls mangé et perdu ; s'y ajoutent l'état de ses quartiers, ses
+# ruines et ce qu'il pose (`quartiers`, `cites`, `modificateurs`). Les 589 autres cellules sont inchangées : la
+# population finit à 65 270 697.
 EMPREINTES_365 = {
-    "linux": ("6c381a8fa78426b1f0afd7c89cb3b7523d38395429c088a273961b6e74ae58df",
-              "db2888329dc5e044f2fd5cc2a9ff1bd2c18abe188030ab9e8cdbb308cf5763e0"),
+    "linux": ("2d8e25b886e8ddeb01261ac2e48c9ca62feed994cd57c75d45fd58181e9e5812",
+              "eec059faf3eb8d779590ecd17c8534bc40f7b452dc97fc93e602c6c32b3c354c"),
 }
 
 
@@ -143,7 +148,7 @@ def test_les_donnees_disent_les_grandeurs_du_moteur(donnees):
                                       "cout_chantier", "duree_chantier", "levee", "commerce", "siege"}
     # La levée et la tenue d'un siège sont lues depuis la guerre (sim/guerre.py) : le moteur lit toutes les grandeurs déclarées.
     assert {g for g, grandeur in donnees.grandeurs.items() if not grandeur.lue} == set()
-    assert set(donnees.sources) == {"batiment", "loi", "idee", "conseiller", "evenement", "jauge", "atelier"}
+    assert set(donnees.sources) == {"batiment", "loi", "idee", "conseiller", "evenement", "jauge", "atelier", "incendie", "maladie", "plan"}
     moulin = donnees.definitions["moulin"]
     assert (moulin.grandeur, moulin.valeur, moulin.portee, moulin.duree_jours) == ("recolte", 0.10, "cellule", 0)
 
@@ -262,7 +267,7 @@ def test_une_pose_datee_expire_et_une_source_se_retire(depart, donnees):
 
 # --- La preuve : hors des poses, rien ne change ; avec, de vrais kilos ---------------
 
-def test_une_annee_ne_porte_que_les_biens_d_une_ville_dessinee(monkeypatch):
+def test_une_annee_ne_porte_que_ce_qui_arrive_a_une_ville_dessinee(monkeypatch):
     # La famine pose un modificateur au lieu affamé, et une ville affamée garde sa réserve :
     # cette année se joue sans l'une ni l'autre, pour ne voir que ce que le monde pose de lui-même.
     couper_la_famine(monkeypatch)
@@ -271,7 +276,10 @@ def test_une_annee_ne_porte_que_les_biens_d_une_ville_dessinee(monkeypatch):
     for numero in range(c.CALENDAR_DAYS_PER_YEAR):
         engine.tick(monde, rng, numero)
         assert {cid for facteurs in monde.facteurs_du_tick.values() for cid, _ in facteurs} == set(monde.metiers)
-    assert monde.modificateurs and _hors_ateliers(monde) == []
+    # Ses biens, ses maisons brûlées, ses feux, ses fièvres et ses chemins : rien ailleurs, et rien d'autre.
+    assert monde.modificateurs and all(p.cible[0] == "lieu" and p.cible[1] in monde.metiers for p in monde.modificateurs)
+    assert {p.source.split(":")[0] for p in monde.modificateurs} <= {"atelier", "batiment", "incendie", "maladie", "plan"}
+    assert [cid for cid, etat in monde.quartiers.items() if etat.incendies] == list(monde.metiers)
     if sys.platform not in EMPREINTES_365:
         # Les flottants de la trigonométrie diffèrent d'un système à l'autre, et seule la CI (Linux) tient
         # la référence à jour : ailleurs, l'année a tourné, mais rien ne compare ses octets.

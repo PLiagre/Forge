@@ -45,6 +45,8 @@ _REPO_ROOT = pathlib.Path(__file__).parent.parent
 
 # La carte figée est la seule entrée géographique du jeu.
 CARTE_RELATIVE = "data/world-1400.json"
+# De quoi donner à chaque monde un ciel à lui.
+BITS_DE_LA_GRAINE_DES_VILLES = 64
 CARTE_PATH = _REPO_ROOT / "data" / "world-1400.json"
 
 
@@ -199,6 +201,10 @@ class World:
         cites      : cell_id → ce qui a changé dans sa ville dessinée depuis 1400 (sim.cite).
         metiers    : cell_id → les stocks de sa halle, les biens en service et les ateliers
                      ouverts de sa ville dessinée (sim.metiers) ; posé au chargement.
+        quartiers  : cell_id → les incendies et les fièvres de sa ville dessinée (sim.quartiers) ;
+                     dans to_dict dès le premier.
+        graine_des_villes : d'où sort le tirage de chaque jour de sim.quartiers, tirée au
+                     chargement ; None pour un monde construit à la main, qui n'en connaît pas.
         batiments_de_province : chantiers et bâtiments de province
                      (`sim.batiments.BatimentDeProvince`), par identifiant ; dans
                      to_dict s'il y en a un.
@@ -281,6 +287,8 @@ class World:
         self.batiments_de_province = []
         self.cites = {}
         self.metiers = {}
+        self.quartiers = {}
+        self.graine_des_villes = None  # Tirée au chargement : elle se refait de la graine du monde, hors sauvegarde.
         self.consignes = {}
         self.evenements = {}
         self.guerres = []
@@ -470,6 +478,8 @@ class World:
         from sim import metiers
 
         metiers.installer(monde)
+        # Le dernier tirage du chargement : le feu et la fièvre des villes dessinées (sim.quartiers) ne décalent rien d'autre.
+        monde.graine_des_villes = rng.getrandbits(BITS_DE_LA_GRAINE_DES_VILLES)
         return monde
 
     def to_dict(self) -> dict:
@@ -530,6 +540,8 @@ class World:
             document["cites"] = {str(cid): cite.en_document() for cid, cite in sorted(self.cites.items())}
         if self.metiers:
             document["metiers"] = {str(cid): etat.en_document() for cid, etat in sorted(self.metiers.items())}
+        if self.quartiers:
+            document["quartiers"] = {str(cid): etat.en_document() for cid, etat in sorted(self.quartiers.items())}
         if self.consignes:
             document["consignes"] = {str(cid): c.en_document() for cid, c in sorted(self.consignes.items())}
         if self.evenements:

@@ -99,7 +99,7 @@ Shader "Forge/Montagne/Arbre lointain"
                 half ombre = MainLightRealtimeShadow(TransformWorldToShadowCoord(i.monde + _MainLightPosition.xyz * (devant + epais * tirage * 0.5)));
                 ombre = (ombre + MainLightRealtimeShadow(TransformWorldToShadowCoord(i.monde + _MainLightPosition.xyz * (devant + epais * (tirage + 1) * 0.5)))) * 0.5;
                 ombre = lerp(ombre, 1, GetMainLightShadowFade(i.monde));
-                return half4(EclairerFeuillage(couleur * lerp(0.4, 1, i.jour), n, i.monde, g.a * i.jour, ombre), 1);
+                return half4(EclairerFeuillage(Palir(couleur) * lerp(0.4, 1, i.jour), n, i.monde, g.a * i.jour, ombre), 1);
             }
             ENDHLSL
         }

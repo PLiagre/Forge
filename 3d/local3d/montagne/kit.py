@@ -1202,6 +1202,7 @@ import ateliers  # noqa: E402
 import chantier  # noqa: E402
 import communs  # noqa: E402
 import details  # noqa: E402
+import feu  # noqa: E402
 import forteresse  # noqa: E402
 
 communs.inscrire(_inscrire)
@@ -1209,6 +1210,7 @@ chantier.inscrire(_inscrire)
 details.inscrire(_inscrire)
 forteresse.inscrire(_inscrire)
 ateliers.inscrire(_inscrire)
+feu.inscrire(_inscrire)
 
 
 def dessiner(nom: str, n: int) -> Forme:

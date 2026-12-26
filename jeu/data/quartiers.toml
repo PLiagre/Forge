@@ -1,0 +1,122 @@
+# Ce que le plan d'une ville dessinée fait à ses habitants : l'eau, la foule, le feu, la fièvre et les chemins
+# (sim/quartiers.py, MODELE.md « Le plan compte »).
+#
+# Rien ici ne donne de points. Chaque maison boit au point d'eau le plus proche, jette autour d'elle, loge ses gens
+# plus ou moins au large, porte un toit plus ou moins prompt à brûler, et a ses voisins et ses chemins. Le feu et la
+# fièvre sont des faits du monde : ce plan donne leur chance d'un jour, puis le jour les tire.
+#
+# Ce fichier se modifie sans toucher au code. Valeurs de niveau 2 : plausibles, jamais sourcées.
+
+# L'eau : ce qu'on jette près d'un puits finit dedans. Un foyer jette 1 ; tout contre le puits il y va en entier, et
+# plus rien à `portee_m`. Le long de la rivière, ce qu'on jette à moins de `berge_m` part au courant : l'aval le boit.
+[eau]
+portee_m = 60.0
+berge_m = 40.0
+# La souillure va de 0 à 1 : r / (r + demi), r étant tout ce que le point d'eau reçoit.
+demi = 80.0
+# Ce qu'un habitant boit et lave en un jour, porté à bras depuis le point d'eau.
+kg_par_habitant = 12.0
+
+# La part de ce qu'on jette autour qui entre dans l'eau : un puits est un trou, une fontaine coule, la rivière emporte.
+[eau.recoit]
+puits = 1.0
+fontaine = 0.25
+riviere = 0.15
+
+# Ce que jette de plus un foyer à ce métier : le fumier, le sang et le tan, le suint.
+[eau.jette_de_plus]
+etable = 3.0
+tannerie = 29.0
+tissage = 3.0
+
+# La fièvre part d'un point d'eau et prend chez ceux qui y boivent.
+[fievre]
+nom = "Fièvre"
+# Tant de fièvres par an à un point d'eau tout à fait souillé ; à demi souillé, quatre fois moins.
+par_an = 1.6
+# La part des gens d'une maison qui tombent malades, à `aise_m2` de plancher par personne : un fond, et tant de plus
+# selon la souillure. Deux fois plus serrés, deux fois plus de malades, jusqu'à `prend_au_plus`.
+prend = 0.05
+prend_par_souillure = 0.5
+aise_m2 = 8.0
+prend_au_plus = 0.9
+# Elle dure tant de jours, et tue tant de malades ; puis ce point d'eau n'en donne plus d'un moment.
+jours = 40
+tue = 0.05
+repit_jours = 200
+
+# Le feu part d'un foyer, prend au toit de la maison ou à celui d'un voisin, et court tant qu'il trouve du chaume.
+[feu]
+nom = "Incendie"
+# La chance, par an, qu'une maison ordinaire en chaume, sans voisins, mette le feu.
+depart_par_an = 0.0003
+# Un toit prend, par niveau de maison : le chaume, les bardeaux d'une maison à colombages, l'ardoise.
+prise = [1.0, 0.35, 0.08]
+# Le feu saute d'une maison à l'autre à moins de `portee_m` : la chance est le produit de leur proximité, de 0 à 1 quand
+# elles se touchent, et de leurs deux prises. Sous `arrete_sous`, une cour ou un pan d'ardoise l'arrête toujours.
+portee_m = 10.0
+arrete_sous = 0.1
+# L'eau aide à l'éteindre : tout près d'elle, un toit prend moitié moins ; au-delà de `eau_m`, personne n'arrive à temps.
+eau_arrete = 0.5
+eau_m = 100.0
+# La part des gens d'une maison brûlée qui y laissent la vie.
+tue = 0.02
+
+# Ce que risque le foyer d'un métier, comparé à celui d'un logis.
+[feu.etincelles]
+etable = 1.5
+forge = 30.0
+four = 30.0
+scierie = 3.0
+
+# Le temps des gens : aller aux champs par la porte la plus proche et en revenir, porter l'eau. Ce qu'ils y perdent de
+# plus ou de moins qu'en 1400 change la récolte du bourg.
+[chemins]
+nom = "Chemin des champs et de l'eau"
+
+# Les règles de l'IA et des syndics (sim/ia.py).
+[ia]
+# Un puits se creuse sur un lot nu quand il met l'eau à moins de `loin_m` de tant de foyers qui l'avaient plus loin.
+loin_m = 120.0
+puits_pour_foyers = 40
+# Un atelier dont chaque foyer jette tant de plus qu'un logis se met hors de portée des puits. Celui dont le foyer risque
+# tant de fois plus le feu se met là où ses voisins ne font pas plus de `toits_autour` toits de chaume mitoyens. Faute
+# d'une telle place, il prend la meilleure pour lui.
+jette_a_l_ecart = 10.0
+brule_a_l_ecart = 10.0
+toits_autour = 1.0
+
+# Les vues du plan : ce que chaque maison en dit, du meilleur au pire. `seuils` : où commence chaque mot après le premier.
+# Un risque se dit sur tant d'années.
+[vues]
+ans = 10
+
+[vues.eau]
+nom = "L'eau"
+dit = "ce qu'on jette autour du puits où elle boit"
+seuils = [0.2, 0.4, 0.55]
+mots = ["Claire", "Trouble", "Sale", "Infecte"]
+
+[vues.foule]
+nom = "La foule"
+dit = "combien ils sont pour cent mètres carrés de plancher"
+seuils = [11.0, 13.0, 16.0]
+mots = ["Au large", "Serrés", "Entassés", "Les uns sur les autres"]
+
+[vues.fievre]
+nom = "La fièvre"
+dit = "combien de fois chacun y tombera malade en dix ans"
+seuils = [0.5, 1.0, 1.5]
+mots = ["Rare", "Fréquente", "Forte", "Meurtrière"]
+
+[vues.feu]
+nom = "Le feu"
+dit = "la chance qu'elle brûle en dix ans"
+seuils = [0.02, 0.1, 0.25]
+mots = ["Sûre", "Exposée", "En danger", "Une torche"]
+
+[vues.chemins]
+nom = "Les chemins"
+dit = "ce que ses gens passent de la journée à marcher et à porter l'eau"
+seuils = [0.01, 0.02, 0.03]
+mots = ["Courts", "Moyens", "Longs", "Très longs"]

@@ -284,6 +284,36 @@ namespace Forge.Montagne
             var p = new Composeur(kit, graine, 1); p.Poser(piece, float3.zero); return p.Finir(emprise, haut * 0.6f, haut);
         }
 
+        // Ce qu'un incendie laisse de cette maison : de pierre, de hauts pans rompus ; de pans de bois, son rez-de-chaussée et des poteaux
+        // rongés ; de bois et de chaume, son pied et quelques poteaux. Au milieu, la charpente tombée, et la souche de ses cheminées.
+        public static MaisonComposee Ruine(KitCharge kit, uint graine, FicheDeMaison f, MaisonComposee m)
+        {
+            var p = new Composeur(kit, graine, f.niveau); float w = f.largeur, d = f.profondeur;
+            float Terrain(float x, float z) => math.lerp(math.lerp(f.sol.x, f.sol.y, math.saturate(x / w)), math.lerp(f.sol.z, f.sol.w, math.saturate(x / w)), math.saturate(z / d));
+            void Pan(float3 a, float angle, float long_, bool rue)
+            {
+                int n = math.max(2, (int)math.round(long_ / T)); float e = long_ / (n * T); math.sincos(angle, out float s, out float c); var le = new float3(c, 0, -s);
+                for (int k = 0; k < n; k++)
+                {
+                    float3 q = a + le * (k * T * e), milieu = q + le * (T * e / 2); bool coin = k == 0 || k == n - 1; int t = p.r.NextInt(0, 100); var glisse = new float2(k * T + angle * 3.1f, 0.4f * t);
+                    if (Terrain(milieu.x, milieu.z) < -0.3f) p.Poser("soubassement_" + (k & 1), q, angle, new float3(e, 1, 1), glisse);
+                    if (rue && math.abs(milieu.x - m.porte.x) < T * e * 0.55f) continue; // la porte reste ouverte
+                    string mur = f.niveau >= 3 ? (coin ? "pan_rompu_0" : t < 32 ? "pan_rompu_1" : t < 72 ? "mur_rompu_1" : "mur_rompu_0") : f.niveau == 2 ? (coin && t < 60 || t < 14 ? "mur_rompu_" + (t & 1) : "muret_rompu_" + (t & 1)) : t < 62 ? "muret_rompu_0" : null;
+                    if (mur != null) p.Poser(mur, q, angle, new float3(e, 1, 1), glisse);
+                    if (f.niveau < 3 && p.r.NextInt(0, 100) < (coin ? 80 : 42)) p.Poser("poteau_brule_" + (t < 45 ? 1 : 0), q, angle + p.r.NextFloat(-0.5f, 0.5f), new float3(1, p.r.NextFloat(0.75f, 1.2f), 1), glisse);
+                }
+            }
+            Pan(float3.zero, 0, w, true); Pan(new float3(w, 0, 0), -math.PI / 2, d, false); Pan(new float3(w, 0, d), math.PI, w, false); Pan(new float3(0, 0, d), math.PI / 2, d, false);
+            int nx = math.max(1, (int)math.round(w / 3.1f)), nz = math.max(1, (int)math.round(d / 3.1f));
+            for (int i = 0; i < nx; i++) for (int j = 0; j < nz; j++)
+            {
+                float x = (i + 0.5f + p.r.NextFloat(-0.16f, 0.16f)) * w / nx, z = (j + 0.5f + p.r.NextFloat(-0.16f, 0.16f)) * d / nz; float2 large = new float2(w / nx, d / nz) / 3.5f;
+                p.Poser("decombres_" + (i + j * 2 + (int)(graine % 3)) % 3, new float3(x, math.max(Terrain(x, z), -0.7f) - 0.03f, z), p.r.NextInt(0, 4) * math.PI / 2, new float3(math.cmin(large) * 1.12f, f.niveau >= 2 ? 1.35f : 0.95f, math.cmin(large) * 1.12f), new float2(x, z) * 0.37f);
+            }
+            foreach (var q in m.conduits) { float x = math.clamp(q.x, 1.1f, math.max(1.1f, w - 1.1f)), z = math.clamp(q.z, 1.1f, math.max(1.1f, d - 1.1f)); p.Poser("souche", new float3(x, math.max(Terrain(x, z), -0.7f), z), p.r.NextInt(0, 4) * math.PI / 2, new float3(1, f.niveau >= 3 ? 1.3f : 1, 1)); }
+            float haut = f.niveau >= 3 ? 3.4f : f.niveau == 2 ? 1.8f : 1.1f; return p.Finir(new float4(0, 0, w, d), haut, haut + 0.9f);
+        }
+
         // La halle : quatre files de poteaux, un grand toit de bardeaux de neuf mètres de portée, `fermes` travées de trois mètres.
         public static MaisonComposee Halle(KitCharge kit, uint graine, int fermes)
         {

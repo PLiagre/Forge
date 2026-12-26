@@ -36,6 +36,7 @@ from sim import batiments as _batiments
 from sim import cite as _cite
 from sim import livre as _livre
 from sim import metiers as _metiers
+from sim import quartiers as _quartiers
 from sim import guerre as _guerre
 from sim import paix as _paix
 import sim.lieux as _lieux
@@ -2298,6 +2299,7 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
            Ateliers    (_affecter_artisans) — emploi dans les scieries et fours achevés
            Bâtiments   (batiments.avancer) — les chantiers de province
            Cité        (cite.avancer) — les chantiers des villes dessinées, lot par lot
+           Quartiers   (quartiers.avancer) — le feu et la fièvre que leur plan leur vaut
            Métiers     (metiers.avancer) — leurs ateliers, leur halle et leurs marchands
            Guerre      (guerre.avancer) — chute des places, marche, ration et morts des armées, rencontres
            Paix        (paix.avancer) — propositions caduques, guerres finies par conquête ou épuisement
@@ -2346,6 +2348,9 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
     # La cité, de même : ses chantiers, puis les modificateurs de ce qui s'achève.
     _cite.avancer(world)
     pesee.noter(_livre.SALAIRES)
+    # Le feu et la fièvre des villes dessinées, avant les métiers : une maison brûlée n'ouvre pas, un malade ne travaille pas.
+    _quartiers.avancer(world)
+    pesee.noter(_livre.FEUX)
     # Les métiers, avec les bras que les chantiers laissent ; leurs effets valent dès la récolte du jour.
     _metiers.avancer(world)
     pesee.noter(_livre.METIERS)

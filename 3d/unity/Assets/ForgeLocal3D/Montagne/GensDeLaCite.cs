@@ -13,9 +13,9 @@ namespace Forge.Montagne
     {
         public int version; // celle du décor qu'il décrit
         public SiteLu site; public KitCharge kit; public Func<float, float, float> sol;
-        public readonly List<BatiPose> batis = new List<BatiPose>(); public readonly List<Detail> details = new List<Detail>(); public readonly List<Poste> etablis = new List<Poste>(); public readonly List<ChantierDresse> chantiers = new List<ChantierDresse>();
+        public readonly List<BatiPose> batis = new List<BatiPose>(); public readonly List<Detail> details = new List<Detail>(); public readonly List<Poste> etablis = new List<Poste>(); public readonly List<ChantierDresse> chantiers = new List<ChantierDresse>(); public readonly List<OuvrageDuSite> puits = new List<OuvrageDuSite>(); // ceux qu'on a creusés depuis 1400
 
-        public LieuxDeLaCite Lieux() => new LieuxDeLaCite(site, kit, batis, details, etablis, chantiers.Select(c => OuvriersDeLaCite.Placer(c, kit, p => sol(p.x, p.y))), sol);
+        public LieuxDeLaCite Lieux() => new LieuxDeLaCite(site, kit, batis, details, etablis, chantiers.Select(c => OuvriersDeLaCite.Placer(c, kit, p => sol(p.x, p.y))), sol, puits);
     }
 
     public sealed partial class CiteDeMontagne
@@ -44,12 +44,12 @@ namespace Forge.Montagne
                 if (b.ouvrage == null && !commun && nom.IndexOf("errasse", StringComparison.Ordinal) < 0) continue;
                 var t = b.objet.transform; r.batis.Add(new BatiPose { maison = b.maison, ou = t.position, lacet = t.eulerAngles.y, etire = t.localScale.x, lot = maison ? b.lot : -1, nom = commun ? nom : null });
             }
-            r.details.AddRange(Rangement.Details); r.etablis.AddRange(Rangement.Postes); foreach (var o in ouverts.Values) if (!o.acheve && o.places != null) r.chantiers.Add(Relever(o)); return r;
+            r.puits.AddRange(Creuses()); r.details.AddRange(Rangement.Details); r.etablis.AddRange(Rangement.Postes); foreach (var o in ouverts.Values) if (!o.acheve && o.places != null) r.chantiers.Add(Relever(o)); return r;
         }
 
         ChantierDresse Relever(Ouvert o)
         {
-            var d = new ChantierDresse { ouvrage = o.lu.Ouvrage, etape = o.lu.Etape, lot = o.lu.Lot, identifiant = o.lu.Identifiant, debout = o.Maison && !o.tombe, amenagement = o.lu.Amenagement }; float2 Au(Batiment b) { var p = b.objet.transform.position; return new float2(p.x, p.z); }
+            var d = new ChantierDresse { ouvrage = o.lu.Ouvrage, puits = o.SurUnLot && !o.Maison, etape = o.lu.Etape, lot = o.lu.Lot, identifiant = o.lu.Identifiant, debout = o.Maison && !o.tombe, amenagement = o.lu.Amenagement }; float2 Au(Batiment b) { var p = b.objet.transform.position; return new float2(p.x, p.z); }
             foreach (var a in o.aires) d.aires.Add(new Emprise { origine = a.coin, sens = a.sens, bornes = new float4(0, 0, a.largeur, a.fond) });
             if (o.Maison) { var l = Site.Lots[o.lu.Lot]; d.murs.Add(new Emprise { origine = P(l.A), sens = P(l.Vers), bornes = new float4(0, 0, l.Largeur, l.Profondeur) }); }
             else foreach (var b in o.murs) { var t = b.objet.transform; float k = t.localScale.x; foreach (var e in b.maison.pleins ?? new[] { b.maison.emprise }) d.murs.Add(Emprise.De(Au(b), t.eulerAngles.y, new float2(e.x * k, e.y), new float2(e.z * k, e.w))); } // d'une porte, ses deux côtés : on passe entre eux

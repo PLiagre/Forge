@@ -1,6 +1,6 @@
 {
- "bois_coupe_kg": 26816.497665,
- "bois_sur_pied_kg": 34232739.05789,
+ "bois_coupe_kg": 27415.893751,
+ "bois_sur_pied_kg": 34232139.661804,
  "cell_id": 10433,
  "chantiers": [
   {
@@ -51,7 +51,7 @@
     }
    ],
    "grain_restant_kg": 591,
-   "identifiant": 1,
+   "identifiant": 2,
    "journees": 305,
    "journees_faites": 108,
    "jours_restants": 17,
@@ -117,7 +117,7 @@
     }
    ],
    "grain_restant_kg": 45864,
-   "identifiant": 2,
+   "identifiant": 3,
    "journees": 16368,
    "journees_faites": 1080,
    "jours_restants": 128,
@@ -183,7 +183,7 @@
     }
    ],
    "grain_restant_kg": 378,
-   "identifiant": 3,
+   "identifiant": 4,
    "journees": 150,
    "journees_faites": 24,
    "jours_restants": 11,
@@ -202,10 +202,10 @@
    "vers": 3
   }
  ],
- "coupe_m2": 1340.824883,
+ "coupe_m2": 1370.794688,
  "date": {
   "annee": 1400,
-  "jour_de_l_annee": 21
+  "jour_de_l_annee": 30
  },
  "effets": [
   {
@@ -214,12 +214,19 @@
    "nom": "Échoppes neuves",
    "source": "echoppe",
    "valeur": 0.002746
+  },
+  {
+   "grandeur": "natalite",
+   "grandeur_dite": "Natalité",
+   "nom": "Logis perdus",
+   "source": "logis",
+   "valeur": -0.004394
   }
  ],
  "enceinte": 1,
  "forteresse": 1,
  "foyers": 2185,
- "grenier_kg": 998802.772853,
+ "grenier_kg": 998478.772853,
  "habitants": 10925,
  "maison_du_joueur": "grande-12",
  "maisons": [
@@ -623,7 +630,7 @@
   "Maison de pierre et d'ardoise"
  ],
  "nom": "Chambéry",
- "pierre_en_place_kg": 379457602.333333,
+ "pierre_en_place_kg": 379448602.333333,
  "promis": [
   {
    "lot": 552,
@@ -631,7 +638,20 @@
   }
  ],
  "promis_kg": 22974.0,
- "tick": 20,
+ "puits": [
+  747
+ ],
+ "ruines": [
+  {
+   "etages": 2,
+   "il_y_a_jours": 20,
+   "lot": 5,
+   "niveau": 2,
+   "tick": 9,
+   "usage": "logis"
+  }
+ ],
+ "tick": 29,
  "usages": {
   "echoppe": "Échoppe",
   "etable": "Étable",
@@ -639,6 +659,7 @@
   "four": "Four",
   "logis": "Logis",
   "moulin": "Moulin",
+  "puits": "Puits",
   "scierie": "Scierie",
   "tannerie": "Tannerie",
   "tissage": "Tissage"

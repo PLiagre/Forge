@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Forge.Interface;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -43,7 +44,7 @@ namespace Forge.Montagne
         const float APPROCHE = 1.5f, ELOIGNEMENT = 2.1f; const int EN_MEME_TEMPS = 4;
         static readonly float[] SEUILS = { 0.32f, 0.085f, 0.006f }, SEUILS_DU_SEMIS = { 0.62f, 0.17f, 0.045f };
         static readonly string[] BOIS = { "poutre", "rondins", "bois_clair", "fer", "toile", "couleurs" }, COUVERTURES = { "ardoise", "bardeaux", "chaume" };
-        static readonly int MONTEE = Shader.PropertyToID("_Montee");
+        static readonly int MONTEE = Shader.PropertyToID("_Montee"), FEU = Shader.PropertyToID("_Feu");
         readonly List<Batiment> auFil = new List<Batiment>(), enFusion = new List<Batiment>(); int tour;
 
         CarteDuCiel carte; Transform racineDesMaisons, racineDesObjets; RenderPipelineAsset precedent; UniversalRenderPipelineAsset rendu; float biais; bool pret;
@@ -69,7 +70,9 @@ namespace Forge.Montagne
             Bati.SetFloat("_RangDuRemplage", Kit.Matieres.Indice("moellons")); aDetruire.Add(Bati);
             var groupes = new float[32]; for (int i = 0; i < Kit.Matieres.couches.Length; i++) { string id = Kit.Matieres.couches[i].id; groupes[i] = Array.IndexOf(COUVERTURES, id) >= 0 ? 2 : Array.IndexOf(BOIS, id) >= 0 ? 1 : 0; }
             Shader.SetGlobalFloatArray("_BatiGroupes", groupes);
-            BatiEnChantier = new Material(Bati) { name = "Bâti en chantier" }; Kit.Matieres.Remplir(BatiEnChantier, "_BatiCouches"); BatiEnChantier.EnableKeyword("_CHANTIER"); BatiEnChantier.SetFloat("_Faces", (float)CullMode.Off); aDetruire.Add(BatiEnChantier);
+            // Chacun de ses bâtiments a ses hauteurs à lui et se dessine seul : par lots d'instances, le fondu d'un niveau de détail servirait aussi au
+            // suivant, et l'on verrait à travers les deux.
+            BatiEnChantier = new Material(Bati) { name = "Bâti en chantier", enableInstancing = false }; Kit.Matieres.Remplir(BatiEnChantier, "_BatiCouches"); BatiEnChantier.EnableKeyword("_CHANTIER"); BatiEnChantier.SetFloat("_Faces", (float)CullMode.Off); aDetruire.Add(BatiEnChantier);
             racineDesMaisons = Racine("Maisons"); racineDesObjets = Racine("Objets");
             Ambiance = Racine("Lumière").gameObject.AddComponent<Ambiance>(); Ambiance.Preparer(reglages);
             Sol = Racine("Sol").gameObject.AddComponent<SolDeMontagne>(); Sol.Preparer(reglages, anneauxDuSol);
@@ -113,11 +116,24 @@ namespace Forge.Montagne
             b.passager = true; foreach (var r in b.rendus) r.sharedMaterial = BatiEnChantier; b.ombre.sharedMaterial = BatiEnChantier; Monter(b, new Vector4(-1e5f, -1e5f, -1e5f, 0));
         }
 
-        // Les altitudes où s'arrêtent ses murs, son bois et sa couverture ; w vaut 1 si ses murs sont pleins.
-        MaterialPropertyBlock hauteurs;
-        public void Monter(Batiment b, Vector4 montee)
+        // Peint un bâtiment de la teinte d'une vue du plan, par le rang de son mot ; −1 lui rend ses matières. Ce qui monte ou brûle garde les siennes.
+        public void Peindre(Batiment b, int mot)
         {
-            hauteurs ??= new MaterialPropertyBlock(); hauteurs.SetVector(MONTEE, montee); foreach (var r in b.rendus) r.SetPropertyBlock(hauteurs); b.ombre.SetPropertyBlock(hauteurs);
+            if (b.passager || b.rendus[0].sharedMaterial == BatiEnChantier) return; if (mot >= 0 && peints.Count == 0) foreach (var teinte in SocleInterface.TeintesDuPlan)
+                { var m = new Material(Bati) { name = "Bâti peint" }; Kit.Matieres.Remplir(m, "_BatiCouches"); Color c = teinte.linear; m.SetVector("_Vue", new Vector4(c.r, c.g, c.b, 1)); peints.Add(m); aDetruire.Add(m); }
+            var voulu = mot < 0 ? Bati : peints[mot]; if (b.rendus[0].sharedMaterial != voulu) foreach (var r in b.rendus) r.sharedMaterial = voulu;
+        }
+        readonly List<Material> peints = new List<Material>();
+        // La ville en maquette, de 0 à 1.
+        public static float Maquette { set => Shader.SetGlobalFloat(MAQUETTE, value); }
+        static readonly int MAQUETTE = Shader.PropertyToID("_MontMaquette");
+
+        // Les altitudes où s'arrêtent ses murs, son bois et sa couverture ; w vaut 1 si ses murs sont pleins. `feu`, de ce qui brûle ou a
+        // brûlé : de combien ce haut est rompu, la suie, la braise, les flammes qu'on voit au-dedans.
+        MaterialPropertyBlock hauteurs;
+        public void Monter(Batiment b, Vector4 montee, Vector4 feu = default)
+        {
+            hauteurs ??= new MaterialPropertyBlock(); hauteurs.SetVector(MONTEE, montee); hauteurs.SetVector(FEU, feu); foreach (var r in b.rendus) r.SetPropertyBlock(hauteurs); b.ombre.SetPropertyBlock(hauteurs);
         }
 
         // Un morceau de clôtures : rien de haut ni de large, il disparaît tôt et ne compte pas parmi les bâtiments.

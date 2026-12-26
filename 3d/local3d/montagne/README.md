@@ -27,7 +27,7 @@ que le jeu lit :
 bâtiments communs, `forteresse.py` l'enceinte, les tours, la chapelle, le pont et
 les terrasses, `details.py` les étals, les outils, le linge, les torches et les
 étendards, `chantier.py` l'échafaudage, les fermes, les tas et la grue, `ateliers.py` les établis et ce qu'on porte
-à la main ou sur l'épaule ; `geometrie.py` porte les gestes de base (une poutre, une pierre, un pan
+à la main ou sur l'épaule, `feu.py` ce qu'un incendie laisse d'une maison ; `geometrie.py` porte les gestes de base (une poutre, une pierre, un pan
 de mur). `couleurs.py` peint la planche des étoffes, des denrées et des enseignes.
 
 Une pièce se dessine face à la rue : x va vers la droite, y vers l'intérieur, z vers
@@ -116,6 +116,24 @@ le monde l'a prise. Ce qu'un atelier fera à un endroit vient du devis (`GET /ci
 
 ```powershell
 py -m atelier unity capture --scenario chambery-gerer --sortie C:\temp\gerer
+```
+
+## Le plan
+
+L'eau, la foule, la fièvre, le feu et les chemins se jugent dans le monde, maison par maison
+([`jeu/data/quartiers.toml`](../../../jeu/data/quartiers.toml)) ; Unity relit `GET /cite/quartiers` et les
+montre.
+
+- `Montagne/FeuilletDuPlan.cs` : cinq vues. La ville pâlit comme une maquette et chaque maison prend la
+  teinte de son mot ; la légende les compte, et dit ce que ce plan promet en dix ans. Sur l'eau, une
+  étiquette tient à chaque puits.
+- `Montagne/FeuilletDeLaPlace.cs` : à côté du devis, ce que l'endroit vaudrait une fois le chantier fini.
+- `Montagne/FeuDansLaCite.cs` : la maison que le monde dit brûlée du jour flambe, s'effondre le lendemain,
+  et sa ruine reste jusqu'à ce qu'un chantier la déblaie. Quelle maison, et depuis quand : le monde le dit.
+- `Montagne/PuitsDeLaCite.cs` : les puits creusés depuis 1400.
+
+```powershell
+py -m atelier unity capture --scenario chambery-plan --sortie C:\temp\plan
 ```
 
 ## Les saisons
