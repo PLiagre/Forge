@@ -25,8 +25,9 @@ namespace Forge.Interface
         {
             this.selection = selection; lecture = LectureDossier.Locale(port); noms = NomsDesTerres.Local(port);
             cadre = SocleInterface.Panneau(toile, "Plan du bourg", 24, SocleInterface.HAUT_DES_PANNEAUX, 1238, 732);
-            ouvrir = Bouton(territoire, "Plan du bourg", 316, 20, 188, () =>
-            { cadre.SetAsLastSibling(); cadre.gameObject.SetActive(true); }, "Ouvre le plan du bourg de la terre conservée.");
+            // Dans l'en-tête du panneau de la province, à gauche de sa croix.
+            ouvrir = SocleInterface.Commande(territoire, "Plan du bourg", 456, 20, () => { cadre.SetAsLastSibling(); cadre.gameObject.SetActive(true); }, phrase: "Ouvre le plan du bourg.");
+            EmblemeCommande.Reduire(ouvrir, EmblemeCommande.Motif("Plan du bourg"), new Vector2(52, SocleInterface.HauteurCommande));
             SocleInterface.Croix(cadre, () => cadre.gameObject.SetActive(false), "Ferme le plan du bourg et revient à la carte.");
             etat = SocleInterface.Texte(cadre, "Sélectionnez un territoire sur la carte.", 24, 88, 1190);
             var surface = new GameObject("Tracé du bourg", typeof(RectTransform), typeof(DessinBourg));
@@ -38,13 +39,6 @@ namespace Forge.Interface
             gameObject.AddComponent<DossierChantiers>().Initialiser(toile, cadre, port, selection, Bourg);
             cadre.gameObject.AddComponent<OutilRue>().Initialiser(this, dessin, legende, port);
             cadre.gameObject.SetActive(false);
-        }
-        static Button Bouton(Transform parent, string nom, float x, float y, float largeur, Action action, string phrase)
-        {
-            var bouton = SocleInterface.Commande(parent, nom, x, y, action, phrase: phrase);
-            bouton.GetComponent<RectTransform>().sizeDelta = new Vector2(largeur, 44);
-            bouton.GetComponentInChildren<Text>().rectTransform.sizeDelta = new Vector2(largeur, 44);
-            return bouton;
         }
         void LateUpdate()
         {

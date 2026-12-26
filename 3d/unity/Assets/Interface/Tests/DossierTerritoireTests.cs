@@ -4,7 +4,6 @@ using Forge.Pont;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
-using UnityEngine.UI;
 
 namespace Forge.Interface.Tests
 {
@@ -46,17 +45,13 @@ namespace Forge.Interface.Tests
         // Le dossier commence par la ligne du pays du lieu, puis le lieu, la province et le seigneur ; il parle en noms, en dates et en unités.
         [Test] public void Le_dossier_dit_le_pays_du_lieu_puis_le_lieu_sa_province_et_son_seigneur()
         {
-            string texte = DossierTerritoire.Decrire(Lieu(TOURNAI, "Tournai"), Terres(), TOURNAI, 0); var lignes = texte.Split('\n');
-            Assert.That(lignes.Take(5), Is.EqualTo(new[] { "Hainaut · Saint-Empire · " + Habitants(250000),
+            string texte = InfobulleDeTerre.Decrire(null, Lieu(TOURNAI, "Tournai"), Terres(), TOURNAI, 0); var lignes = texte.Split('\n');
+            Assert.That(lignes, Is.EqualTo(new[] { "Hainaut · Saint-Empire · " + Habitants(250000),
                 "Tournai : " + Habitants(12000) + " dans ce lieu", "Province de Tournai · " + Habitants(12345),
-                "Seigneur : maison Wittelsbach-Straubing", "9 janvier 1400" }), texte);
-            foreach (var attendu in new[] { "nourriture : 1,23 t", "nourriture : 9 kg", "Sur 30 jours : 2,50 t prélevés", "3 personnes parties · 1 personne arrivée", "Hameau témoin", "Flux non transmis", "Seigneur local, que l'histoire ne nomme pas" }) StringAssert.Contains(attendu, texte);
+                "Seigneur : maison Wittelsbach-Straubing" }), texte);
             foreach (var interdit in new[] { "rang", "tick", "1234", "Molette", "dans le territoire", "Maison", "Suzerain :", "Ensemble :", "partagée" }) StringAssert.DoesNotContain(interdit, texte);
             Assert.IsNull(TexteDuMonde.Interdit(texte, "10340", "puissance-60", "grande-60", "plausible-1"), texte); Assert.IsNull(TexteDuMonde.SansUnite(texte), texte);
-            Assert.AreEqual("Province de Tournai", DossierTerritoire.Titre(Lieu(TOURNAI, "Tournai"), TOURNAI));
-            Assert.AreEqual("Province d'Avignon", DossierTerritoire.Titre(Lieu(AVIGNON, "Avignon"), AVIGNON));
-            StringAssert.Contains("\nProvince d'Avignon · ", DossierTerritoire.Decrire(Lieu(AVIGNON, "Avignon"), Terres(), AVIGNON, 0));
-            Assert.AreEqual(DossierTerritoire.PROVINCE_EN_LECTURE, DossierTerritoire.Titre(null, TOURNAI)); Assert.AreEqual(DossierTerritoire.PROVINCE_EN_LECTURE, DossierTerritoire.Titre(Lieu(TOURNAI, "Tournai"), AVIGNON));
+            StringAssert.Contains("\nProvince d'Avignon · ", InfobulleDeTerre.Decrire(null, Lieu(AVIGNON, "Avignon"), Terres(), AVIGNON, 0));
         }
 
         // Sur Bar-le-Duc, le duché et la province ne se contredisent plus : la ligne du pays compte les seuls habitants du duché, et la province,
@@ -65,28 +60,27 @@ namespace Forge.Interface.Tests
         {
             var terres = Terres(); var bar = Lieu(BAR, "Bar-le-Duc", population: 49868, maitreDuBourg: "seigneurie-1");
             string province = "Province de Bar-le-Duc · partagée : Duché de Bar et France · " + Habitants(49868);
-            Assert.That(DossierTerritoire.Decrire(bar, terres, BAR, 0).Split('\n').Take(4), Is.EqualTo(new[] { "Duché de Bar · vassal de France · " + Habitants(24947),
+            Assert.That(InfobulleDeTerre.Decrire(null, bar, terres, BAR, 0).Split('\n').Take(4), Is.EqualTo(new[] { "Duché de Bar · vassal de France · " + Habitants(24947),
                 "Bar-le-Duc : " + Habitants(12000) + " dans ce lieu", province, "Seigneur : maison Bar" }));
-            Assert.That(DossierTerritoire.Decrire(bar, terres, BAR, 2).Split('\n').Take(4), Is.EqualTo(new[] { "France · " + Habitants(9100000),
+            Assert.That(InfobulleDeTerre.Decrire(null, bar, terres, BAR, 2).Split('\n').Take(4), Is.EqualTo(new[] { "France · " + Habitants(9100000),
                 "Hameau témoin : " + Habitants(345) + " dans ce lieu", province, "Seigneur local, que l'histoire ne nomme pas" }));
-            Assert.That(InfobulleDeTerre.Decrire(null, bar, terres, BAR, 0).Split('\n'), Does.Contain(province), "l'infobulle ne dit pas la même province que la fiche");
             // Une terre dont tous les lieux sont de son pays ne se dit pas partagée ; sans terres lues, la province ne nomme aucun pays.
             Assert.That(DossierTerritoire.PaysDeLaProvince(terres, BAR), Is.EqualTo(new[] { "Duché de Bar", "France" }));
             Assert.That(DossierTerritoire.PaysDeLaProvince(terres, TOURNAI), Is.EqualTo(new[] { "Hainaut" }));
             Assert.That(DossierTerritoire.PaysDeLaProvince(null, BAR), Is.Empty);
-            StringAssert.DoesNotContain("partagée", DossierTerritoire.Texte(null, bar, null, BAR, 0));
+            StringAssert.DoesNotContain("partagée", InfobulleDeTerre.Decrire(null, bar, null, BAR, 0));
         }
 
         // Un seigneur plausible n'est pas une maison de l'histoire : il ne s'écrit jamais « Maison … », ni par le nom que le monde lui sert.
         // Une grande maison et une seigneurie se disent « maison » ; une sorte que le dossier ne sert pas se dit.
         [Test] public void Une_maison_de_sorte_plausible_ne_s_ecrit_jamais_maison()
         {
-            string tenu = DossierTerritoire.Decrire(Lieu(TOURNAI, "Tournai", maitreDuBourg: "plausible-1"), Terres(), TOURNAI, 0);
-            Assert.That(tenu.Split('\n'), Has.Exactly(3).EqualTo("Seigneur local, que l'histoire ne nomme pas"), tenu);
+            string tenu = InfobulleDeTerre.Decrire(null, Lieu(TOURNAI, "Tournai", maitreDuBourg: "plausible-1"), Terres(), TOURNAI, 0);
+            Assert.That(tenu.Split('\n'), Has.Exactly(1).EqualTo("Seigneur local, que l'histoire ne nomme pas"), tenu);
             StringAssert.DoesNotContain("Maison", tenu); StringAssert.DoesNotContain("maison", tenu); StringAssert.DoesNotContain(PLAUSIBLE, tenu);
-            string sansSorte = DossierTerritoire.Decrire(new DocumentDuMonde(LieuServi(TOURNAI, "Tournai").Replace(",\"sorte\":\"grande maison\"", "")), Terres(), TOURNAI, 0);
-            StringAssert.Contains("\nSeigneur : Wittelsbach-Straubing, sorte non transmise\n", sansSorte);
-            StringAssert.Contains("\nSeigneur : maison Bar\n", DossierTerritoire.Decrire(Lieu(BAR, "Bar-le-Duc", maitreDuBourg: "seigneurie-1"), Terres(), BAR, 0));
+            string sansSorte = InfobulleDeTerre.Decrire(null, new DocumentDuMonde(LieuServi(TOURNAI, "Tournai").Replace(",\"sorte\":\"grande maison\"", "")), Terres(), TOURNAI, 0);
+            StringAssert.Contains("\nSeigneur : Wittelsbach-Straubing, sorte non transmise", sansSorte);
+            StringAssert.Contains("\nSeigneur : maison Bar", InfobulleDeTerre.Decrire(null, Lieu(BAR, "Bar-le-Duc", maitreDuBourg: "seigneurie-1"), Terres(), BAR, 0));
         }
 
         // « de » s'élide devant une voyelle, et ne se double pas devant un nom qui porte déjà sa particule.
@@ -103,14 +97,14 @@ namespace Forge.Interface.Tests
         [Test] public void Chaque_nombre_d_habitants_dit_ce_qu_il_compte()
         {
             var terres = Terres(); int vues = 0;
-            bool Dit(string ligne, string pays) => ligne.EndsWith(" dans ce lieu") || ligne.Contains(" dans ce lieu · ") || ligne.StartsWith("Province d") || ligne.StartsWith(pays + " · ");
+            bool Dit(string ligne, string pays) => ligne.EndsWith(" dans ce lieu") || ligne.StartsWith("Province d") || ligne.StartsWith(pays + " · ");
             foreach (var (cell, bourg, rang, pays) in new[] { (TOURNAI, "Tournai", 0L, "Hainaut"), (AVIGNON, "Avignon", 0L, "États de l'Église"), (BORDEAUX, "Bordeaux", 2L, "Guyenne"), (PAMPELUNE, "Pampelune", 2L, "Castille"), (BAR, "Bar-le-Duc", 0L, "Duché de Bar") })
-                foreach (string ligne in DossierTerritoire.Decrire(Lieu(cell, bourg), terres, cell, rang).Split('\n').Where(l => l.Contains("habitant")))
+                foreach (string ligne in InfobulleDeTerre.Decrire(null, Lieu(cell, bourg), terres, cell, rang).Split('\n').Where(l => l.Contains("habitant")))
                 {
                     vues++;
                     Assert.That(Dit(ligne, pays), Is.True, "« " + ligne + " » ne dit pas ce qu'il compte");
                 }
-            Assert.That(vues, Is.GreaterThanOrEqualTo(20), "échantillon vide");
+            Assert.That(vues, Is.GreaterThanOrEqualTo(15), "échantillon vide");
             // Contre-épreuve : les lignes d'hier, un total de la terre, un nombre nu par lieu et le pays suivi de deux-points, ne passent pas.
             Assert.That(Dit(TexteDuMonde.Nombre(12345) + " habitants dans le territoire", "Hainaut") || Dit(TexteDuMonde.Nombre(345) + " habitants · 15 km²", "Hainaut")
                 || Dit("Hainaut : " + Habitants(250000), "Hainaut"), Is.False);
@@ -130,61 +124,40 @@ namespace Forge.Interface.Tests
             Assert.That(DossierTerritoire.LignesDuPays(sansHabitants, 5, 0), Is.EqualTo(new[] { "Pays témoin · habitants non servis" }));
         }
 
-        // Dans la terre partagée de Pampelune, le lieu castillan dit la Castille, et le bourg la Navarre ; la liste des lieux nomme le pays du lieu qui n'est pas celui du bourg.
+        // Dans la terre partagée de Pampelune, le lieu castillan dit la Castille, et le bourg la Navarre.
         [Test] public void Le_lieu_castillan_de_la_terre_de_Pampelune_dit_la_Castille()
         {
             var terres = Terres(); var lieu = Lieu(PAMPELUNE, "Pampelune");
-            var castillan = DossierTerritoire.Decrire(lieu, terres, PAMPELUNE, 2).Split('\n');
+            var castillan = InfobulleDeTerre.Decrire(null, lieu, terres, PAMPELUNE, 2).Split('\n');
             Assert.That(castillan.Take(4), Is.EqualTo(new[] { "Castille · " + Habitants(3400000), "Hameau témoin : " + Habitants(345) + " dans ce lieu",
                 "Province de Pampelune · partagée : Navarre et Castille · " + Habitants(12345), "Seigneur local, que l'histoire ne nomme pas" }));
-            Assert.That(castillan, Does.Contain("Hameau témoin · Castille")); Assert.That(castillan, Does.Contain("Pampelune"), "le bourg navarrais se nomme seul");
-            Assert.That(DossierTerritoire.Decrire(lieu, terres, PAMPELUNE, 0).Split('\n')[0], Is.EqualTo("Navarre · " + Habitants(98000)));
-            StringAssert.Contains("Dossier incomplet", DossierTerritoire.Texte(null, lieu, terres, PAMPELUNE, 1));
+            Assert.That(InfobulleDeTerre.Decrire(null, lieu, terres, PAMPELUNE, 0).Split('\n')[0], Is.EqualTo("Navarre · " + Habitants(98000)));
+            StringAssert.Contains("Dossier incomplet", InfobulleDeTerre.Decrire(null, lieu, terres, PAMPELUNE, 1));
         }
 
         // Le monde sert les Tribus du désert comme un pays sans maison : leur terre se dit sans État, sous son nom, et qu'on ne la joue pas,
         // sans habitants ni seigneur présenté comme une maison. Un lieu sans pays le dit aussi. Avant la lecture des terres, le pays attend.
         [Test] public void Une_terre_sans_etat_le_dit_et_l_attente_ne_montre_rien()
         {
-            string desert = DossierTerritoire.Decrire(Lieu(DESERT, "Le Souf", maitreDuBourg: "plausible-1"), Terres(), DESERT, 0);
+            string desert = InfobulleDeTerre.Decrire(null, Lieu(DESERT, "Le Souf", maitreDuBourg: "plausible-1"), Terres(), DESERT, 0);
             Assert.That(desert.Split('\n').Take(4), Is.EqualTo(new[] { "Terre sans État · Tribus du désert · on ne la joue pas", "Le Souf : " + Habitants(12000) + " dans ce lieu",
                 "Province du Souf · " + Habitants(12345), "Seigneur local, que l'histoire ne nomme pas" }), desert);
             StringAssert.DoesNotContain("aison", desert); StringAssert.DoesNotContain(TexteDuMonde.Nombre(51234), desert);
-            Assert.That(DossierTerritoire.Decrire(Lieu(SANS_PAYS, "Bourg libre"), Terres(), SANS_PAYS, 0).Split('\n')[0], Is.EqualTo("Terre sans État · aucun pays ne la tient · on ne la joue pas"));
+            Assert.That(InfobulleDeTerre.Decrire(null, Lieu(SANS_PAYS, "Bourg libre"), Terres(), SANS_PAYS, 0).Split('\n')[0], Is.EqualTo("Terre sans État · aucun pays ne la tient · on ne la joue pas"));
             Assert.That(InfobulleDeTerre.Decrire(null, Lieu(DESERT, "Le Souf"), Terres(), DESERT, 0), Does.StartWith("Terre sans État · Tribus du désert · on ne la joue pas\n"));
-            Assert.That(DossierTerritoire.Texte(null, null, null, 10340, 0), Is.EqualTo(DossierTerritoire.PAYS_EN_LECTURE + "\n" + DossierTerritoire.ATTENTE));
+            Assert.That(InfobulleDeTerre.Decrire(null, null, null, 10340, 0), Is.EqualTo(DossierTerritoire.PAYS_EN_LECTURE + "\n" + DossierTerritoire.ATTENTE));
             Assert.IsNull(TexteDuMonde.Interdit(DossierTerritoire.ATTENTE, "10340"));
         }
 
-        [Test] public void Cellule_incorrecte_rang_duplique_et_echantillon_vide_echouent()
+        // Un dossier d'une autre terre, sans lieu, sans bourg ou au rang répété ne se lit pas à moitié : il se dit incomplet.
+        [Test] public void Un_dossier_faux_se_dit_incomplet_et_une_panne_se_dit()
         {
-            Assert.Throws<ArgumentException>(() => DossierTerritoire.Decrire(new DocumentDuMonde(Debut + Premier + "]}"), null, 9, 0));
-            Assert.Throws<ArgumentException>(() => DossierTerritoire.Decrire(new DocumentDuMonde(Debut + Premier + "," + Premier + "]}"), null, 7, 0));
-            Assert.Throws<ArgumentException>(() => DossierTerritoire.Decrire(new DocumentDuMonde(Debut + "]}"), null, 7, 0));
-        }
-        [Test] public void Bourg_et_date_absents_echouent_et_les_fautes_se_disent()
-        {
-            StringAssert.Contains("Bourg", Assert.Throws<ArgumentException>(() => DossierTerritoire.Decrire(new DocumentDuMonde(Debut + Second + "]}"), null, 7, 2)).Message);
-            StringAssert.Contains("Date", Assert.Throws<ArgumentException>(() => DossierTerritoire.Decrire(new DocumentDuMonde(Debut.Replace(Date, "") + Premier + "]}"), null, 7, 0)).Message);
+            string Dire(string lieux, long cell, long rang = 0) => InfobulleDeTerre.Decrire(null, new DocumentDuMonde(Debut + lieux + "]}"), null, cell, rang);
+            StringAssert.DoesNotContain("incomplet", Dire(Premier, 7));
+            foreach (var (lieux, cell, rang) in new[] { (Premier, 9L, 0L), (Premier + "," + Premier, 7L, 0L), ("", 7L, 0L), (Second, 7L, 2L), (Premier, 7L, 2L) })
+                StringAssert.StartsWith(DossierTerritoire.PAYS_EN_LECTURE + "\nDossier incomplet : ", Dire(lieux, cell, rang));
             const string raison = "Lecture refusée (404) : cell inconnu : reçu 10340"; LogAssert.Expect(LogType.Log, "TexteDuMonde : absence déclarée par le monde : " + raison);
-            Assert.AreEqual(DossierTerritoire.PAYS_EN_LECTURE + "\nLecture indisponible : déclaré absent par le monde", DossierTerritoire.Texte(raison, null, null, 10340, 0));
-            Assert.AreEqual(DossierTerritoire.PAYS_EN_LECTURE + "\nDossier incomplet : déclaré absent par le monde", DossierTerritoire.Texte(null, new DocumentDuMonde(Debut + Premier + "," + Premier + "]}"), null, 7, 0));
-        }
-        [Test] public void Le_contenu_long_defile_dans_un_cadre_qui_arrete_les_clics()
-        {
-            var racine = new GameObject("Dossier témoin");
-            try
-            {
-                var texte = SocleInterface.Texte(racine.transform, "Test", 0, 0, 400);
-                racine.AddComponent<DossierTerritoire>().Initialiser(texte, 18080, () => null);
-                var scroll = texte.GetComponentInParent<ScrollRect>();
-                Assert.NotNull(scroll);
-                Assert.IsFalse(scroll.horizontal);
-                Assert.NotNull(scroll.viewport.GetComponent<RectMask2D>());
-                Assert.IsTrue(scroll.viewport.GetComponent<Image>().raycastTarget);
-                Assert.IsFalse(texte.supportRichText);
-            }
-            finally { UnityEngine.Object.DestroyImmediate(racine); }
+            Assert.AreEqual(DossierTerritoire.PAYS_EN_LECTURE + "\nLecture indisponible : déclaré absent par le monde", InfobulleDeTerre.Decrire(raison, null, null, 10340, 0));
         }
     }
 }

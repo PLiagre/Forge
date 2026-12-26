@@ -13,11 +13,12 @@ namespace ForgeLocal3D.Captures
 {
     // L'étape 1 jouée d'un trait contre le vrai service (avec l'IA : -forgeServiceIa), en 1920 × 1080, une image à chaque pas :
     //   00 à 04   les cinq planches de la carte politique à côté de l'atlas (`ScenarioCarteEtAtlas.Planche`), sur le monde frais ;
-    //   10, 20, 30   le parcours du joueur pour la Savoie, Byzance et l'Émirat du Zab tour à tour, en treize pas chacun :
+    //   10, 20, 30   le parcours du joueur pour la Savoie, Byzance et l'Émirat du Zab tour à tour, en quinze pas chacun :
     //             01 l'accueil, sur un service relancé (un choix ne se défait pas) ; 02 la fiche du pays, cliqué sur la carte après l'avoir
     //             amené sous la souris d'un glisser et rapproché à la molette ; 03 « Commencer » ; 04 « Reprendre », la date avance ;
     //             05 la pause ; 06 un glisser ; 07 la molette jusqu'à la province du siège, ses lieux peints ; 08 à 12 les cinq modes de carte,
-    //             la vue reculée sur le pays ; 13 « Ma capitale » ;
+    //             la vue reculée sur le pays ; 13 « Ma capitale » ; 14 la province du siège cliquée, son panneau ouvert, et un bâtiment commandé
+    //             d'un clic ; 15 une province d'un autre pays, où rien ne se bâtit et tout refus se dit ;
     //   40        un lieu qui change de pays, lui seul, sur un service relancé : la veille de la chute de la place, puis le jour de la prise
     //             (`PasDeLaPrise`), le chemin que le joueur ne joue pas encore à la souris faute d'armée à l'écran.
     // Tout passe par la souris : les boutons par un clic de pointeur (`GestesDeCapture.CliquerAuPointeur`), la terre par le chemin du clic
@@ -37,7 +38,7 @@ namespace ForgeLocal3D.Captures
         // Les traits essayés pour le glisser, la carte tirée vers le bas d'abord : la vue posée sur un siège du sud est déjà au bord de la carte.
         static readonly Vector2[] GLISSERS = { new Vector2(420, -180), new Vector2(-420, -180), new Vector2(420, 180), new Vector2(-420, 180) };
 
-        enum Etape { Accueil, Fiche, Commencer, Reprendre, Pause, Glisser, Province, Politique, Relief, Population, Vivres, Guerres, MaCapitale }
+        enum Etape { Accueil, Fiche, Commencer, Reprendre, Pause, Glisser, Province, Politique, Relief, Population, Vivres, Guerres, MaCapitale, Panneau, Voisine }
 
         // La partie d'un pays, de son accueil à sa capitale : ce qu'un pas laisse au suivant.
         sealed class Partie { public string Nom, Pays, Maison, NomDeLAccueil; public long TickOuvert = -1; public long? Siege; public Etape Faite; public readonly ParcoursDeVue Geste = new ParcoursDeVue(); }
@@ -63,6 +64,8 @@ namespace ForgeLocal3D.Captures
         [ScenarioDeCapture(GROUPE, "10-savoie-11-vivres", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator S11(Camera c) => Pas(SAVOIE, Etape.Vivres);
         [ScenarioDeCapture(GROUPE, "10-savoie-12-guerres", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator S12(Camera c) => Pas(SAVOIE, Etape.Guerres);
         [ScenarioDeCapture(GROUPE, "10-savoie-13-ma-capitale", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator S13(Camera c) => Pas(SAVOIE, Etape.MaCapitale);
+        [ScenarioDeCapture(GROUPE, "10-savoie-14-panneau", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator S14(Camera c) => Pas(SAVOIE, Etape.Panneau);
+        [ScenarioDeCapture(GROUPE, "10-savoie-15-voisine", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator S15(Camera c) => Pas(SAVOIE, Etape.Voisine);
         [ScenarioDeCapture(GROUPE, "20-byzance-01-accueil", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator B01(Camera c) => Pas(BYZANCE, Etape.Accueil);
         [ScenarioDeCapture(GROUPE, "20-byzance-02-fiche", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator B02(Camera c) => Pas(BYZANCE, Etape.Fiche);
         [ScenarioDeCapture(GROUPE, "20-byzance-03-commencer", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator B03(Camera c) => Pas(BYZANCE, Etape.Commencer);
@@ -76,6 +79,8 @@ namespace ForgeLocal3D.Captures
         [ScenarioDeCapture(GROUPE, "20-byzance-11-vivres", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator B11(Camera c) => Pas(BYZANCE, Etape.Vivres);
         [ScenarioDeCapture(GROUPE, "20-byzance-12-guerres", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator B12(Camera c) => Pas(BYZANCE, Etape.Guerres);
         [ScenarioDeCapture(GROUPE, "20-byzance-13-ma-capitale", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator B13(Camera c) => Pas(BYZANCE, Etape.MaCapitale);
+        [ScenarioDeCapture(GROUPE, "20-byzance-14-panneau", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator B14(Camera c) => Pas(BYZANCE, Etape.Panneau);
+        [ScenarioDeCapture(GROUPE, "20-byzance-15-voisine", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator B15(Camera c) => Pas(BYZANCE, Etape.Voisine);
         [ScenarioDeCapture(GROUPE, "30-zab-01-accueil", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator Z01(Camera c) => Pas(ZAB, Etape.Accueil);
         [ScenarioDeCapture(GROUPE, "30-zab-02-fiche", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator Z02(Camera c) => Pas(ZAB, Etape.Fiche);
         [ScenarioDeCapture(GROUPE, "30-zab-03-commencer", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator Z03(Camera c) => Pas(ZAB, Etape.Commencer);
@@ -89,6 +94,8 @@ namespace ForgeLocal3D.Captures
         [ScenarioDeCapture(GROUPE, "30-zab-11-vivres", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator Z11(Camera c) => Pas(ZAB, Etape.Vivres);
         [ScenarioDeCapture(GROUPE, "30-zab-12-guerres", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator Z12(Camera c) => Pas(ZAB, Etape.Guerres);
         [ScenarioDeCapture(GROUPE, "30-zab-13-ma-capitale", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator Z13(Camera c) => Pas(ZAB, Etape.MaCapitale);
+        [ScenarioDeCapture(GROUPE, "30-zab-14-panneau", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator Z14(Camera c) => Pas(ZAB, Etape.Panneau);
+        [ScenarioDeCapture(GROUPE, "30-zab-15-voisine", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator Z15(Camera c) => Pas(ZAB, Etape.Voisine);
         [ScenarioDeCapture(GROUPE, "40-prise-1-depart", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator L1(Camera c) => PasDeLaPrise(1);
         [ScenarioDeCapture(GROUPE, "40-prise-2-caserne", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator L2(Camera c) => PasDeLaPrise(2);
         [ScenarioDeCapture(GROUPE, "40-prise-3-siege", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator L3(Camera c) => PasDeLaPrise(3);
@@ -130,7 +137,9 @@ namespace ForgeLocal3D.Captures
                 case Etape.Population: geste = Mode(ModeDeCarte.Population, false); break;
                 case Etape.Vivres: geste = Mode(ModeDeCarte.Vivres, false); break;
                 case Etape.Guerres: geste = Mode(ModeDeCarte.Guerres, false); break;
-                default: geste = MaCapitale(); break;
+                case Etape.MaCapitale: geste = MaCapitale(); break;
+                case Etape.Panneau: geste = Panneau(); break;
+                default: geste = Voisine(); break;
             }
             while (geste.MoveNext()) yield return geste.Current;
             var (carte, cabinet, guerre) = ScenarioAccueil.Lire();
@@ -347,6 +356,64 @@ namespace ForgeLocal3D.Captures
             if (Mathf.Abs(carte.Vue.Centre.x - ici.x) > TOLERANCE_DU_CENTRE_KM || vu.z <= 0f || Mathf.Abs(vu.x - 0.5f) > 0.1f || Mathf.Abs(vu.y - 0.5f) > 0.25f)
                 throw Faux("« Ma capitale » ne pose pas la vue sur " + siege.Nom + " : centre " + carte.Vue.Centre + " pour " + new Vector2(ici.x, ici.z) + ", à l'image " + vu);
             NomsDAccord(cabinet, guerre);
+            var s = ScenarioAccueil.Stabiliser(cabinet); while (s.MoveNext()) yield return null;
+        }
+
+        // Un clic du joueur sur un point de la carte libre de l'interface : la terre de sous la souris est gardée, et son panneau lu.
+        static IEnumerator Cliquer(Vector2 ici, Func<CelluleDeCarte, bool> attendue)
+        {
+            var (carte, cabinet, _) = ScenarioAccueil.Lire(); var fiche = carte.GetComponent<FicheDeCellule>(); Vector2? clic = null; int n = Mathf.RoundToInt(RAYON_DE_RECHERCHE_PX / PAS_DE_RECHERCHE_PX);
+            foreach (Vector2 ecart in Enumerable.Range(-n, 2 * n + 1).SelectMany(i => Enumerable.Range(-n, 2 * n + 1).Select(j => new Vector2(i, j) * PAS_DE_RECHERCHE_PX)).OrderBy(v => v.sqrMagnitude).ThenBy(v => v.x).ThenBy(v => v.y))
+            {
+                var pt = ici + ecart; if (!Dedans(pt) || cabinet.HorsCarte(pt)) continue;
+                fiche.Survoler(pt); if (fiche.Survolee != null && attendue(fiche.Survolee)) { clic = pt; break; }
+            }
+            var sous = clic != null ? fiche.Survolee : throw Faux(enCours.Nom + " : aucune terre attendue sous la souris autour de " + ici);
+            cabinet.Noter(clic.Value, true, false, false, sous); if (!cabinet.Noter(clic.Value, false, true, false, sous)) throw Faux("le clic en " + clic.Value + " ne garde pas la terre " + sous.CellId);
+            var panneau = cabinet.GetComponent<PanneauDeProvince>();
+            for (var a = AttentesDeCapture.Jusqua(() => panneau.Panneau.gameObject.activeInHierarchy && panneau.Montree?.CellId == sous.CellId && panneau.Montree.Maison == enCours.Maison, () => "le panneau de la province " + sous.CellId + " n'est pas lu : « " + panneau.MessageAffiche + " »"); a.MoveNext();) yield return null;
+        }
+        static Button DuPanneau(CabinetDeCarte cabinet, string nom) => cabinet.GetComponent<PanneauDeProvince>().Panneau.GetComponentsInChildren<Button>(true).SingleOrDefault(b => b.name == nom) ?? throw Faux("« " + nom + " » absent du panneau de la province");
+        // Un bouton grisé dit pourquoi au survol : sa phrase commence par la raison, sans identifiant ni nombre nu.
+        static void GriseEtDit(Button bouton)
+        {
+            if (bouton.interactable) throw Faux("« " + bouton.name + " » n'est pas grisé"); string phrase = bouton.GetComponent<Infobulle>().Phrase;
+            if (string.IsNullOrWhiteSpace(phrase) || TexteDuMonde.Interdit(phrase, enCours.Maison) != null || TexteDuMonde.SansUnite(phrase) != null) throw Faux("« " + bouton.name + " » grisé ne dit pas pourquoi : « " + phrase + " »");
+        }
+
+        // La province du siège, cliquée : elle est au joueur, son panneau porte ses quatre bâtiments, et le premier que son grenier paie se
+        // commande d'un clic ; le monde le dit commandé, sans jour passé. Seule une capitale bâtie montre le bouton actif de sa ville.
+        static IEnumerator Panneau()
+        {
+            var (carte, cabinet, _) = ScenarioAccueil.Lire(); long siege = cabinet.Partie.Maison.Donnees.Siege.CellId.Value;
+            var c = Cliquer(Ecran(carte, Siege(carte, cabinet)), t => t.CellId == siege); while (c.MoveNext()) yield return null;
+            var panneau = cabinet.GetComponent<PanneauDeProvince>(); var p = panneau.Montree;
+            if (p.Tenue != TenueDuBourg.Vous || p.Batiments.Count < 4 || p.Habitants <= 0 || p.Grain.RecolteKg == null) throw Faux("la province du siège est servie « " + p.Tenue + " », " + p.Batiments.Count + " bâtiments, " + p.Habitants + " habitants");
+            var bati = p.Batiments.FirstOrDefault(b => b.Etat == EtatDuBatiment.Absent && b.Refus == null);
+            foreach (var b in p.Batiments.Where(b => b.Etat == EtatDuBatiment.Absent && b.Refus != null)) GriseEtDit(DuPanneau(cabinet, "Bâtir : " + b.Nom));
+            if (bati != null)
+            {
+                yield return null; GestesDeCapture.CliquerAuPointeur(carte.camera, DuPanneau(cabinet, "Bâtir : " + bati.Nom));
+                for (var a = AttentesDeCapture.Jusqua(() => panneau.Montree?.Batiments.First(b => b.Nature == bati.Nature).Etat == EtatDuBatiment.Commande, () => bati.Nom + " n'est pas commandé après son clic : « " + panneau.MessageAffiche + " »"); a.MoveNext();) yield return null;
+            }
+            var ville = DuPanneau(cabinet, PanneauDeProvince.VILLE); bool batie = cabinet.Partie.Jouable.Ville.Batie; if (!ville.gameObject.activeInHierarchy || ville.interactable != batie) throw Faux("le bouton de la ville est " + (ville.interactable ? "actif" : "inactif") + " pour une ville " + (batie ? "bâtie" : "à venir"));
+            if (!batie) GriseEtDit(ville);
+            Debug.Log("CAPTURE d'un trait : " + enCours.Nom + ", panneau de " + p.Nom + " : " + p.Habitants + " habitants, " + p.Modificateurs.Count + " modificateurs, commandé : " + (bati?.Nom ?? "rien, le grenier ne paie aucun bâtiment"));
+            var s = ScenarioAccueil.Stabiliser(cabinet); while (s.MoveNext()) yield return null;
+        }
+
+        // Une province d'un autre pays, la plus proche du siège : aucun bâtiment ne s'y commande, et chaque refus se dit ; la guerre s'y propose.
+        static IEnumerator Voisine()
+        {
+            var (carte, cabinet, guerre) = ScenarioAccueil.Lire(); Vector3 siege = Siege(carte, cabinet); string pays = guerre.PaysDeLaMaison(enCours.Maison);
+            var c = Cliquer(new Vector2(LARGEUR / 3f, HAUTEUR / 2f), t => guerre.Terres.PaysDe(t.CellId) is string autre && autre != pays && guerre.Terres.MaisonDuPays(autre) is IdentiteDeMaison m && m.Id != enCours.Maison); while (c.MoveNext()) yield return null;
+            var p = cabinet.GetComponent<PanneauDeProvince>().Montree; yield return null;
+            if (p.Tenue != TenueDuBourg.Autre || p.Declaration == null) throw Faux("la province voisine " + p.Nom + " est servie « " + p.Tenue + " »");
+            foreach (var b in p.Batiments.Where(b => b.Etat == EtatDuBatiment.Absent)) GriseEtDit(DuPanneau(cabinet, "Bâtir : " + b.Nom));
+            GriseEtDit(DuPanneau(cabinet, PanneauDeProvince.AMELIORER)); var guerreAuPays = DuPanneau(cabinet, PanneauDeProvince.DECLARER);
+            if (!guerreAuPays.gameObject.activeInHierarchy || guerreAuPays.interactable != (p.Declaration.Refus == null)) throw Faux("la guerre à " + p.Nom + " ne suit pas le monde : « " + p.Declaration.Refus + " »");
+            if (p.Declaration.Refus != null) GriseEtDit(guerreAuPays);
+            Debug.Log("CAPTURE d'un trait : " + enCours.Nom + ", panneau de la voisine " + p.Nom + " ; guerre : « " + (p.Declaration.Refus ?? p.Declaration.Raison) + " »");
             var s = ScenarioAccueil.Stabiliser(cabinet); while (s.MoveNext()) yield return null;
         }
 

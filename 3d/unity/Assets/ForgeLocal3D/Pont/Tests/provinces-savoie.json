@@ -1,0 +1,913 @@
+{
+ "chambery": {
+  "amelioration": {
+   "commandees": 0,
+   "cout": 9.0,
+   "dit": "faire récolter plus à la province, à un prix qui monte à chaque niveau",
+   "effet": {
+    "grandeur": "recolte",
+    "grandeur_nom": "Récolte",
+    "nom": "Province améliorée",
+    "valeur": 0.02
+   },
+   "niveau": 1,
+   "nom": "Améliorer une province",
+   "refus": null,
+   "reserve": "plume",
+   "reserve_nom": "Plume"
+  },
+  "batiments": [
+   {
+    "cout_kg": 2400,
+    "dit": "loge et exerce les hommes levés : achevée dans la capitale, elle ouvre la levée",
+    "effets": [],
+    "etat": "absent",
+    "jours": 32,
+    "nature": "caserne",
+    "nom": "Caserne",
+    "refus": "il manque 2,1 t de grain à votre grenier",
+    "travail_fourni": null,
+    "travail_requis": null
+   },
+   {
+    "cout_kg": null,
+    "dit": "garde les gens au pays : un quart de foyers en moins qui partent de ses lieux",
+    "effets": [
+     {
+      "grandeur": "departs",
+      "grandeur_nom": "Départs",
+      "nom": "Grange",
+      "valeur": -0.25
+     }
+    ],
+    "etat": "bati",
+    "jours": null,
+    "nature": "grange",
+    "nom": "Grange",
+    "refus": null,
+    "travail_fourni": 400,
+    "travail_requis": 400
+   },
+   {
+    "cout_kg": null,
+    "dit": "ouvre la province au commerce : ses frontières terrestres portent un cinquième de grain en plus",
+    "effets": [
+     {
+      "grandeur": "commerce",
+      "grandeur_nom": "Commerce",
+      "nom": "Marché",
+      "valeur": 0.2
+     }
+    ],
+    "etat": "commande",
+    "jours": null,
+    "nature": "marche",
+    "nom": "Marché",
+    "refus": null,
+    "travail_fourni": null,
+    "travail_requis": null
+   },
+   {
+    "cout_kg": null,
+    "dit": "moud le grain de la province : plus de grain récolté sur chacun de ses lieux",
+    "effets": [
+     {
+      "grandeur": "recolte",
+      "grandeur_nom": "Récolte",
+      "nom": "Moulin",
+      "valeur": 0.1
+     }
+    ],
+    "etat": "chantier",
+    "jours": null,
+    "nature": "moulin",
+    "nom": "Moulin",
+    "refus": null,
+    "travail_fourni": 140,
+    "travail_requis": 600
+   }
+  ],
+  "cell_id": 10433,
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 36
+  },
+  "declaration": null,
+  "grain": {
+   "envoye_par_jour_kg": 0.0,
+   "jours": 30,
+   "mange_par_jour_kg": 73207.5,
+   "preleve_par_jour_kg": 4613.643573,
+   "recolte_par_jour_kg": 86638.966534,
+   "recu_par_jour_kg": 0.0,
+   "reserve_jours": 217.086503,
+   "reserve_kg": 15892360.161185
+  },
+  "habitants": 97610,
+  "lieux": [
+   {
+    "habitants": 10931,
+    "maitre": "grande-12",
+    "nom": "Chambéry",
+    "rang": 0,
+    "reserve_jours": 220.249097
+   },
+   {
+    "habitants": 10835,
+    "maitre": "plausible-10433-1",
+    "nom": "Grenoble",
+    "rang": 1,
+    "reserve_jours": 216.687894
+   },
+   {
+    "habitants": 10835,
+    "maitre": "plausible-10433-1",
+    "nom": "campagne de Chambéry, à 69 km au sud-ouest",
+    "rang": 2,
+    "reserve_jours": 216.687402
+   },
+   {
+    "habitants": 10835,
+    "maitre": "plausible-10433-1",
+    "nom": "campagne de Chambéry, à 66 km au sud",
+    "rang": 3,
+    "reserve_jours": 216.687402
+   },
+   {
+    "habitants": 10835,
+    "maitre": "grande-12",
+    "nom": "campagne de Chambéry, à l'est",
+    "rang": 4,
+    "reserve_jours": 216.687279
+   },
+   {
+    "habitants": 10835,
+    "maitre": "plausible-10433-5",
+    "nom": "campagne de Chambéry, à 48 km au sud",
+    "rang": 5,
+    "reserve_jours": 216.687156
+   },
+   {
+    "habitants": 10835,
+    "maitre": "plausible-10433-5",
+    "nom": "campagne de Chambéry, à 34 km au sud",
+    "rang": 6,
+    "reserve_jours": 216.68691
+   },
+   {
+    "habitants": 10835,
+    "maitre": "plausible-10433-5",
+    "nom": "campagne de Chambéry, au sud-est",
+    "rang": 7,
+    "reserve_jours": 216.686048
+   },
+   {
+    "habitants": 10834,
+    "maitre": "plausible-10433-8",
+    "nom": "campagne de Chambéry, à 79 km au sud-ouest",
+    "rang": 8,
+    "reserve_jours": 216.691281
+   }
+  ],
+  "maison": "grande-12",
+  "modificateurs": [
+   {
+    "effets": [
+     {
+      "ailleurs_max": -0.25,
+      "ailleurs_min": -0.25,
+      "bourg": -0.25,
+      "grandeur": "departs",
+      "grandeur_nom": "Départs"
+     }
+    ],
+    "nom": "Grange",
+    "reste_jours": null,
+    "source_dite": "bâtiment"
+   },
+   {
+    "effets": [
+     {
+      "ailleurs_max": -0.006,
+      "ailleurs_min": -0.006,
+      "bourg": -0.078,
+      "grandeur": "mort_ordinaire",
+      "grandeur_nom": "Mort ordinaire"
+     }
+    ],
+    "nom": "Habits de drap",
+    "reste_jours": null,
+    "source_dite": "atelier"
+   },
+   {
+    "effets": [
+     {
+      "ailleurs_max": null,
+      "ailleurs_min": null,
+      "bourg": -0.3,
+      "grandeur": "departs",
+      "grandeur_nom": "Départs"
+     }
+    ],
+    "nom": "Maisons en bon état",
+    "reste_jours": null,
+    "source_dite": "atelier"
+   },
+   {
+    "effets": [
+     {
+      "ailleurs_max": 0.0075,
+      "ailleurs_min": 0.0075,
+      "bourg": 0.1125,
+      "grandeur": "recolte",
+      "grandeur_nom": "Récolte"
+     }
+    ],
+    "nom": "Outils de fer",
+    "reste_jours": null,
+    "source_dite": "atelier"
+   },
+   {
+    "effets": [
+     {
+      "ailleurs_max": null,
+      "ailleurs_min": null,
+      "bourg": -0.048,
+      "grandeur": "mort_ordinaire",
+      "grandeur_nom": "Mort ordinaire"
+     }
+    ],
+    "nom": "Pain cuit au four",
+    "reste_jours": null,
+    "source_dite": "atelier"
+   },
+   {
+    "effets": [
+     {
+      "ailleurs_max": 0.02,
+      "ailleurs_min": 0.02,
+      "bourg": 0.02,
+      "grandeur": "recolte",
+      "grandeur_nom": "Récolte"
+     }
+    ],
+    "nom": "Province améliorée",
+    "reste_jours": null,
+    "source_dite": "jauge du pays"
+   },
+   {
+    "effets": [
+     {
+      "ailleurs_max": null,
+      "ailleurs_min": null,
+      "bourg": 0.0735,
+      "grandeur": "commerce",
+      "grandeur_nom": "Commerce"
+     },
+     {
+      "ailleurs_max": 0.0045,
+      "ailleurs_min": 0.0045,
+      "bourg": 0.0735,
+      "grandeur": "levee",
+      "grandeur_nom": "Levée"
+     }
+    ],
+    "nom": "Souliers et harnais",
+    "reste_jours": null,
+    "source_dite": "atelier"
+   }
+  ],
+  "nom": "Chambéry",
+  "seigneur": {
+   "id": "grande-12",
+   "nom": "Savoie",
+   "prenom_chef": null,
+   "sorte": "grande maison"
+  },
+  "surface_km2": 9422.873317,
+  "tenue": "vous",
+  "tick": 35
+ },
+ "france": {
+  "amelioration": {
+   "commandees": 0,
+   "cout": 6.0,
+   "dit": "faire récolter plus à la province, à un prix qui monte à chaque niveau",
+   "effet": {
+    "grandeur": "recolte",
+    "grandeur_nom": "Récolte",
+    "nom": "Province améliorée",
+    "valeur": 0.02
+   },
+   "niveau": 0,
+   "nom": "Améliorer une province",
+   "refus": "ce bourg n'est pas à vous",
+   "reserve": "plume",
+   "reserve_nom": "Plume"
+  },
+  "batiments": [
+   {
+    "cout_kg": 2400,
+    "dit": "loge et exerce les hommes levés : achevée dans la capitale, elle ouvre la levée",
+    "effets": [],
+    "etat": "absent",
+    "jours": 32,
+    "nature": "caserne",
+    "nom": "Caserne",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null
+   },
+   {
+    "cout_kg": 1200,
+    "dit": "garde les gens au pays : un quart de foyers en moins qui partent de ses lieux",
+    "effets": [
+     {
+      "grandeur": "departs",
+      "grandeur_nom": "Départs",
+      "nom": "Grange",
+      "valeur": -0.25
+     }
+    ],
+    "etat": "absent",
+    "jours": 20,
+    "nature": "grange",
+    "nom": "Grange",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null
+   },
+   {
+    "cout_kg": 2700,
+    "dit": "ouvre la province au commerce : ses frontières terrestres portent un cinquième de grain en plus",
+    "effets": [
+     {
+      "grandeur": "commerce",
+      "grandeur_nom": "Commerce",
+      "nom": "Marché",
+      "valeur": 0.2
+     }
+    ],
+    "etat": "absent",
+    "jours": 30,
+    "nature": "marche",
+    "nom": "Marché",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null
+   },
+   {
+    "cout_kg": 1800,
+    "dit": "moud le grain de la province : plus de grain récolté sur chacun de ses lieux",
+    "effets": [
+     {
+      "grandeur": "recolte",
+      "grandeur_nom": "Récolte",
+      "nom": "Moulin",
+      "valeur": 0.1
+     }
+    ],
+    "etat": "absent",
+    "jours": 30,
+    "nature": "moulin",
+    "nom": "Moulin",
+    "refus": "ce bourg n'est pas à vous",
+    "travail_fourni": null,
+    "travail_requis": null
+   }
+  ],
+  "cell_id": 10322,
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 36
+  },
+  "declaration": {
+   "raison": "Des lieux de la même terre obéissent aux deux pays.",
+   "refus": null
+  },
+  "grain": {
+   "envoye_par_jour_kg": 0.0,
+   "jours": 30,
+   "mange_par_jour_kg": 206274.0,
+   "preleve_par_jour_kg": 6994.407482,
+   "recolte_par_jour_kg": 139888.149636,
+   "recu_par_jour_kg": 37491.07197,
+   "reserve_jours": 206.963466,
+   "reserve_kg": 42691181.985785
+  },
+  "habitants": 275032,
+  "lieux": [
+   {
+    "habitants": 39368,
+    "maitre": "grande-3",
+    "nom": "Paris",
+    "rang": 0,
+    "reserve_jours": 244.871299
+   },
+   {
+    "habitants": 39278,
+    "maitre": "grande-3",
+    "nom": "campagne de Paris, à 56 km à l'est",
+    "rang": 1,
+    "reserve_jours": 200.630752
+   },
+   {
+    "habitants": 39278,
+    "maitre": "grande-3",
+    "nom": "campagne de Paris, à 59 km au sud-est",
+    "rang": 2,
+    "reserve_jours": 200.630684
+   },
+   {
+    "habitants": 39277,
+    "maitre": "grande-3",
+    "nom": "campagne de Paris, à 31 km au sud",
+    "rang": 3,
+    "reserve_jours": 200.631209
+   },
+   {
+    "habitants": 39277,
+    "maitre": "grande-3",
+    "nom": "campagne de Paris, à 36 km à l'est",
+    "rang": 4,
+    "reserve_jours": 200.631039
+   },
+   {
+    "habitants": 39277,
+    "maitre": "grande-3",
+    "nom": "campagne de Paris, à 67 km au sud-est",
+    "rang": 5,
+    "reserve_jours": 200.630938
+   },
+   {
+    "habitants": 39277,
+    "maitre": "grande-3",
+    "nom": "campagne de Paris, à 49 km au sud",
+    "rang": 6,
+    "reserve_jours": 200.630836
+   }
+  ],
+  "maison": "grande-12",
+  "modificateurs": [],
+  "nom": "Paris",
+  "seigneur": {
+   "id": "grande-3",
+   "nom": "Valois",
+   "prenom_chef": null,
+   "sorte": "grande maison"
+  },
+  "surface_km2": 7358.384197,
+  "tenue": "autre",
+  "tick": 35
+ },
+ "sans_maison": {
+  "amelioration": null,
+  "batiments": [
+   {
+    "cout_kg": null,
+    "dit": "loge et exerce les hommes levés : achevée dans la capitale, elle ouvre la levée",
+    "effets": [],
+    "etat": "absent",
+    "jours": null,
+    "nature": "caserne",
+    "nom": "Caserne",
+    "refus": null,
+    "travail_fourni": null,
+    "travail_requis": null
+   },
+   {
+    "cout_kg": null,
+    "dit": "garde les gens au pays : un quart de foyers en moins qui partent de ses lieux",
+    "effets": [
+     {
+      "grandeur": "departs",
+      "grandeur_nom": "Départs",
+      "nom": "Grange",
+      "valeur": -0.25
+     }
+    ],
+    "etat": "bati",
+    "jours": null,
+    "nature": "grange",
+    "nom": "Grange",
+    "refus": null,
+    "travail_fourni": 400,
+    "travail_requis": 400
+   },
+   {
+    "cout_kg": null,
+    "dit": "ouvre la province au commerce : ses frontières terrestres portent un cinquième de grain en plus",
+    "effets": [
+     {
+      "grandeur": "commerce",
+      "grandeur_nom": "Commerce",
+      "nom": "Marché",
+      "valeur": 0.2
+     }
+    ],
+    "etat": "absent",
+    "jours": null,
+    "nature": "marche",
+    "nom": "Marché",
+    "refus": null,
+    "travail_fourni": null,
+    "travail_requis": null
+   },
+   {
+    "cout_kg": null,
+    "dit": "moud le grain de la province : plus de grain récolté sur chacun de ses lieux",
+    "effets": [
+     {
+      "grandeur": "recolte",
+      "grandeur_nom": "Récolte",
+      "nom": "Moulin",
+      "valeur": 0.1
+     }
+    ],
+    "etat": "chantier",
+    "jours": null,
+    "nature": "moulin",
+    "nom": "Moulin",
+    "refus": null,
+    "travail_fourni": 140,
+    "travail_requis": 600
+   }
+  ],
+  "cell_id": 10433,
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 36
+  },
+  "declaration": null,
+  "grain": {
+   "envoye_par_jour_kg": 0.0,
+   "jours": 30,
+   "mange_par_jour_kg": 73207.5,
+   "preleve_par_jour_kg": 4613.643573,
+   "recolte_par_jour_kg": 86638.966534,
+   "recu_par_jour_kg": 0.0,
+   "reserve_jours": 217.086503,
+   "reserve_kg": 15892360.161185
+  },
+  "habitants": 97610,
+  "lieux": [
+   {
+    "habitants": 10931,
+    "maitre": "grande-12",
+    "nom": "Chambéry",
+    "rang": 0,
+    "reserve_jours": 220.249097
+   },
+   {
+    "habitants": 10835,
+    "maitre": "plausible-10433-1",
+    "nom": "Grenoble",
+    "rang": 1,
+    "reserve_jours": 216.687894
+   },
+   {
+    "habitants": 10835,
+    "maitre": "plausible-10433-1",
+    "nom": "campagne de Chambéry, à 69 km au sud-ouest",
+    "rang": 2,
+    "reserve_jours": 216.687402
+   },
+   {
+    "habitants": 10835,
+    "maitre": "plausible-10433-1",
+    "nom": "campagne de Chambéry, à 66 km au sud",
+    "rang": 3,
+    "reserve_jours": 216.687402
+   },
+   {
+    "habitants": 10835,
+    "maitre": "grande-12",
+    "nom": "campagne de Chambéry, à l'est",
+    "rang": 4,
+    "reserve_jours": 216.687279
+   },
+   {
+    "habitants": 10835,
+    "maitre": "plausible-10433-5",
+    "nom": "campagne de Chambéry, à 48 km au sud",
+    "rang": 5,
+    "reserve_jours": 216.687156
+   },
+   {
+    "habitants": 10835,
+    "maitre": "plausible-10433-5",
+    "nom": "campagne de Chambéry, à 34 km au sud",
+    "rang": 6,
+    "reserve_jours": 216.68691
+   },
+   {
+    "habitants": 10835,
+    "maitre": "plausible-10433-5",
+    "nom": "campagne de Chambéry, au sud-est",
+    "rang": 7,
+    "reserve_jours": 216.686048
+   },
+   {
+    "habitants": 10834,
+    "maitre": "plausible-10433-8",
+    "nom": "campagne de Chambéry, à 79 km au sud-ouest",
+    "rang": 8,
+    "reserve_jours": 216.691281
+   }
+  ],
+  "maison": null,
+  "modificateurs": [
+   {
+    "effets": [
+     {
+      "ailleurs_max": -0.25,
+      "ailleurs_min": -0.25,
+      "bourg": -0.25,
+      "grandeur": "departs",
+      "grandeur_nom": "Départs"
+     }
+    ],
+    "nom": "Grange",
+    "reste_jours": null,
+    "source_dite": "bâtiment"
+   },
+   {
+    "effets": [
+     {
+      "ailleurs_max": -0.006,
+      "ailleurs_min": -0.006,
+      "bourg": -0.078,
+      "grandeur": "mort_ordinaire",
+      "grandeur_nom": "Mort ordinaire"
+     }
+    ],
+    "nom": "Habits de drap",
+    "reste_jours": null,
+    "source_dite": "atelier"
+   },
+   {
+    "effets": [
+     {
+      "ailleurs_max": null,
+      "ailleurs_min": null,
+      "bourg": -0.3,
+      "grandeur": "departs",
+      "grandeur_nom": "Départs"
+     }
+    ],
+    "nom": "Maisons en bon état",
+    "reste_jours": null,
+    "source_dite": "atelier"
+   },
+   {
+    "effets": [
+     {
+      "ailleurs_max": 0.0075,
+      "ailleurs_min": 0.0075,
+      "bourg": 0.1125,
+      "grandeur": "recolte",
+      "grandeur_nom": "Récolte"
+     }
+    ],
+    "nom": "Outils de fer",
+    "reste_jours": null,
+    "source_dite": "atelier"
+   },
+   {
+    "effets": [
+     {
+      "ailleurs_max": null,
+      "ailleurs_min": null,
+      "bourg": -0.048,
+      "grandeur": "mort_ordinaire",
+      "grandeur_nom": "Mort ordinaire"
+     }
+    ],
+    "nom": "Pain cuit au four",
+    "reste_jours": null,
+    "source_dite": "atelier"
+   },
+   {
+    "effets": [
+     {
+      "ailleurs_max": 0.02,
+      "ailleurs_min": 0.02,
+      "bourg": 0.02,
+      "grandeur": "recolte",
+      "grandeur_nom": "Récolte"
+     }
+    ],
+    "nom": "Province améliorée",
+    "reste_jours": null,
+    "source_dite": "jauge du pays"
+   },
+   {
+    "effets": [
+     {
+      "ailleurs_max": null,
+      "ailleurs_min": null,
+      "bourg": 0.0735,
+      "grandeur": "commerce",
+      "grandeur_nom": "Commerce"
+     },
+     {
+      "ailleurs_max": 0.0045,
+      "ailleurs_min": 0.0045,
+      "bourg": 0.0735,
+      "grandeur": "levee",
+      "grandeur_nom": "Levée"
+     }
+    ],
+    "nom": "Souliers et harnais",
+    "reste_jours": null,
+    "source_dite": "atelier"
+   }
+  ],
+  "nom": "Chambéry",
+  "seigneur": {
+   "id": "grande-12",
+   "nom": "Savoie",
+   "prenom_chef": null,
+   "sorte": "grande maison"
+  },
+  "surface_km2": 9422.873317,
+  "tenue": "autre",
+  "tick": 35
+ },
+ "vassal": {
+  "amelioration": {
+   "commandees": 0,
+   "cout": 6.0,
+   "dit": "faire récolter plus à la province, à un prix qui monte à chaque niveau",
+   "effet": {
+    "grandeur": "recolte",
+    "grandeur_nom": "Récolte",
+    "nom": "Province améliorée",
+    "valeur": 0.02
+   },
+   "niveau": 0,
+   "nom": "Améliorer une province",
+   "refus": "ce bourg est à votre vassal : lui seul y commande",
+   "reserve": "plume",
+   "reserve_nom": "Plume"
+  },
+  "batiments": [
+   {
+    "cout_kg": 2400,
+    "dit": "loge et exerce les hommes levés : achevée dans la capitale, elle ouvre la levée",
+    "effets": [],
+    "etat": "absent",
+    "jours": 32,
+    "nature": "caserne",
+    "nom": "Caserne",
+    "refus": "ce bourg est à votre vassal : lui seul y commande",
+    "travail_fourni": null,
+    "travail_requis": null
+   },
+   {
+    "cout_kg": 1200,
+    "dit": "garde les gens au pays : un quart de foyers en moins qui partent de ses lieux",
+    "effets": [
+     {
+      "grandeur": "departs",
+      "grandeur_nom": "Départs",
+      "nom": "Grange",
+      "valeur": -0.25
+     }
+    ],
+    "etat": "absent",
+    "jours": 20,
+    "nature": "grange",
+    "nom": "Grange",
+    "refus": "ce bourg est à votre vassal : lui seul y commande",
+    "travail_fourni": null,
+    "travail_requis": null
+   },
+   {
+    "cout_kg": 2700,
+    "dit": "ouvre la province au commerce : ses frontières terrestres portent un cinquième de grain en plus",
+    "effets": [
+     {
+      "grandeur": "commerce",
+      "grandeur_nom": "Commerce",
+      "nom": "Marché",
+      "valeur": 0.2
+     }
+    ],
+    "etat": "absent",
+    "jours": 30,
+    "nature": "marche",
+    "nom": "Marché",
+    "refus": "ce bourg est à votre vassal : lui seul y commande",
+    "travail_fourni": null,
+    "travail_requis": null
+   },
+   {
+    "cout_kg": 1800,
+    "dit": "moud le grain de la province : plus de grain récolté sur chacun de ses lieux",
+    "effets": [
+     {
+      "grandeur": "recolte",
+      "grandeur_nom": "Récolte",
+      "nom": "Moulin",
+      "valeur": 0.1
+     }
+    ],
+    "etat": "absent",
+    "jours": 30,
+    "nature": "moulin",
+    "nom": "Moulin",
+    "refus": "ce bourg est à votre vassal : lui seul y commande",
+    "travail_fourni": null,
+    "travail_requis": null
+   }
+  ],
+  "cell_id": 10434,
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 36
+  },
+  "declaration": null,
+  "grain": {
+   "envoye_par_jour_kg": 0.0,
+   "jours": 30,
+   "mange_par_jour_kg": 69024.0,
+   "preleve_par_jour_kg": 4254.835697,
+   "recolte_par_jour_kg": 85096.713949,
+   "recu_par_jour_kg": 0.0,
+   "reserve_jours": 189.187503,
+   "reserve_kg": 13058478.241054
+  },
+  "habitants": 92032,
+  "lieux": [
+   {
+    "habitants": 11550,
+    "maitre": "plausible-10434-0",
+    "nom": "Genève",
+    "rang": 0,
+    "reserve_jours": 2.8e-05
+   },
+   {
+    "habitants": 11496,
+    "maitre": "plausible-10434-0",
+    "nom": "campagne de Genève, à 18 km à l'ouest",
+    "rang": 1,
+    "reserve_jours": 216.346903
+   },
+   {
+    "habitants": 11496,
+    "maitre": "plausible-10434-0",
+    "nom": "campagne de Genève, à 47 km à l'ouest",
+    "rang": 2,
+    "reserve_jours": 216.346555
+   },
+   {
+    "habitants": 11500,
+    "maitre": "plausible-10434-3",
+    "nom": "campagne de Genève, au nord-est",
+    "rang": 3,
+    "reserve_jours": 216.248464
+   },
+   {
+    "habitants": 11500,
+    "maitre": "plausible-10434-3",
+    "nom": "campagne de Genève, à l'est",
+    "rang": 4,
+    "reserve_jours": 216.251362
+   },
+   {
+    "habitants": 11500,
+    "maitre": "plausible-10434-3",
+    "nom": "campagne de Genève, au sud",
+    "rang": 5,
+    "reserve_jours": 216.298783
+   },
+   {
+    "habitants": 11495,
+    "maitre": "plausible-10434-6",
+    "nom": "campagne de Genève, au sud-est",
+    "rang": 6,
+    "reserve_jours": 216.436712
+   },
+   {
+    "habitants": 11495,
+    "maitre": "plausible-10434-6",
+    "nom": "campagne de Genève, à 33 km à l'ouest",
+    "rang": 7,
+    "reserve_jours": 216.436364
+   }
+  ],
+  "maison": "grande-12",
+  "modificateurs": [],
+  "nom": "Genève",
+  "seigneur": {
+   "id": "plausible-10434-0",
+   "nom": "Seigneur de Genève",
+   "prenom_chef": "Hugues",
+   "sorte": "plausible"
+  },
+  "surface_km2": 8718.490298,
+  "tenue": "vassal",
+  "tick": 35
+ }
+}
