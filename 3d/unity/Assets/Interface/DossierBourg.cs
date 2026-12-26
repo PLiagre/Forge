@@ -24,7 +24,7 @@ namespace Forge.Interface
         public void Initialiser(Transform toile, Transform territoire, int port, Func<CelluleDeCarte> selection)
         {
             this.selection = selection; lecture = LectureDossier.Locale(port); noms = NomsDesTerres.Local(port);
-            cadre = SocleInterface.Panneau(toile, "Plan du bourg", 24, 124, 1238, 732);
+            cadre = SocleInterface.Panneau(toile, "Plan du bourg", 24, SocleInterface.HAUT_DES_PANNEAUX, 1238, 732);
             ouvrir = Bouton(territoire, "Plan du bourg", 316, 20, 188, () =>
             { cadre.SetAsLastSibling(); cadre.gameObject.SetActive(true); }, "Ouvre le plan du bourg de la terre conservée.");
             SocleInterface.Croix(cadre, () => cadre.gameObject.SetActive(false), "Ferme le plan du bourg et revient à la carte.");

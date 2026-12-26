@@ -36,7 +36,7 @@ namespace Forge.Interface.Tests
         {
             string texte = CabinetDeVille.Decrire(Servi());
             Juge(texte);
-            Assert.That(texte, Does.StartWith("Biskra · jour 31 de 1400\n"));
+            Assert.That(texte, Does.StartWith("Biskra · 31 janvier 1400\n"));
             Assert.That(texte, Does.Contain("Habitants : " + TexteDuMonde.Nombre(1234) + " habitants"));
             Assert.That(texte, Does.Contain("Nourriture : 123 t\n"));
             Assert.That(texte, Does.Contain("bois : 4,32 t\n"));
@@ -77,7 +77,7 @@ namespace Forge.Interface.Tests
         [Test] public void UnLieuSansBourgNommeNeDevinePasSonNom()
         {
             string sans = CabinetDeVille.Decrire(Servi(lieux: new[] { new LieuPlace(1, null, "zab", nom: "Un hameau") }));
-            Assert.That(sans, Does.StartWith("Bourg sans nom · jour 31 de 1400\n").And.Not.Contain("hameau"));
+            Assert.That(sans, Does.StartWith("Bourg sans nom · 31 janvier 1400\n").And.Not.Contain("hameau"));
             Juge(sans);
             Assert.That(CabinetDeVille.Decrire(Servi(lieux: new LieuPlace[0])), Does.StartWith("Bourg sans nom"));
             Juge(CabinetDeVille.Decrire(new Lieu(CELLULE, 30, 1400, 31, 1, new Dictionary<string, double>(), 0, 0)));

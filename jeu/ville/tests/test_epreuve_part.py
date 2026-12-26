@@ -23,7 +23,7 @@ def _rapport(p, corps):
     return dict(terre=3, part_demandee_pct=p, curseur_pct=p, maison=m["id"], tick_avant=0, tick_apres_choix=1, tick_apres=31, ticks_part=30,
                 choix=dict(statut=200, tick=0, raison=""), ordre=dict(statut=200, tick=1, raison=""),
                 intention_json=json.dumps(dict(type="fixer_part", maison=m["id"], part=p / 100)), message_ordre="", defaut="",
-                panneau=f"Prélèvement : {100 * m['part']:g}".replace(".", ",") + f" % · relevé au jour {m['date']['jour_de_l_annee']} de {m['date']['annee']}\nGrenier : {panier or 'vide'}",
+                panneau=f"Prélèvement : {100 * m['part']:g}".replace(".", ",") + f" % · relevé au {_juge().CARTE.date(m['date'])}\nGrenier : {panier or 'vide'}",
                 maison_statut=200, maison_json=corps)
 
 
@@ -64,8 +64,8 @@ def test_corps_mesures(base):
 
 
 def test_rapports_et_contre_epreuve(epreuve, base):
-    assert base[0]["panneau"] == "Prélèvement : 50 % · relevé au jour 32 de 1400\nGrenier : nourriture : 571 t"
-    assert base[1]["panneau"] == "Prélèvement : 10 % · relevé au jour 32 de 1400\nGrenier : nourriture : 115 t"
+    assert base[0]["panneau"] == "Prélèvement : 50 % · relevé au 1er février 1400\nGrenier : nourriture : 571 t"
+    assert base[1]["panneau"] == "Prélèvement : 10 % · relevé au 1er février 1400\nGrenier : nourriture : 115 t"
     lignes = _verifier(epreuve, base)
     assert "570982.18" in lignes[-1] and "115486.44" in lignes[-1]
     base[0], base[3], base[5] = copy.deepcopy(base[1]), base[4], 10
@@ -74,8 +74,8 @@ def test_rapports_et_contre_epreuve(epreuve, base):
 
 @pytest.mark.parametrize("champ,valeur,nom", [
     ("panneau", "51 %", "panneau part"), ("panneau", "572 t", "panneau grenier"),
-    ("panneau", "570 t", "panneau grenier"), ("panneau", "570982,18 kg", "panneau grenier"), ("panneau", "jour 33 de 1400", "panneau part"),
-    ("panneau", "jour 32 de 1401", "panneau part"),
+    ("panneau", "570 t", "panneau grenier"), ("panneau", "570982,18 kg", "panneau grenier"), ("panneau", "2 février 1400", "panneau part"),
+    ("panneau", "1er février 1401", "panneau part"),
     ("corps", " ", "corps"), ("ordre", 2, "ordre"), ("ticks_part", 29, "ticks"), ("intention_json", "{}", "intention"),
     ("intention_json", '{"type":"fixer_part","maison":"seigneurie-3","part":0.4}', "intention"),
     ("intention_json", "illisible", "intention"), ("curseur_pct", 40, "demande"), ("choix", 409, "choix"),
@@ -84,7 +84,7 @@ def test_rapports_et_contre_epreuve(epreuve, base):
 def test_ecart(epreuve, base, champ, valeur, nom):
     r = base[0]
     if champ == "panneau":
-        r[champ] = r[champ].replace("50 %", valeur) if "%" in valeur else r[champ].replace("571 t", valeur) if valeur[0].isdigit() else r[champ].replace("jour 32 de 1400", valeur) if valeur.startswith("jour") else valeur
+        r[champ] = r[champ].replace("50 %", valeur) if "%" in valeur else r[champ].replace("1er février 1400", valeur) if "février" in valeur else r[champ].replace("571 t", valeur) if valeur[0].isdigit() else valeur
     elif champ == "part":
         base[3] = json.dumps(json.loads(base[3]) | {"part": valeur}); r["maison_json"] = base[3]; r["panneau"] = r["panneau"].replace("50 %", "49 %")
     elif champ == "corps": r["maison_json"] += valeur
@@ -133,7 +133,7 @@ def test_references(epreuve, base, paniers):
         base[i + 3] = json.dumps(m); base[i] = _rapport(base[i + 5], base[i + 3]); base[i]["terre"] = 913
     _verifier(epreuve, base, ("grenier",))
     for texte in ("Grenier : bois : 2 kg", "Grenier : bois : 2 kg · bois : 2 kg"):
-        base[0]["panneau"] = "Prélèvement : 50 % · relevé au jour 32 de 1400\n" + texte
+        base[0]["panneau"] = "Prélèvement : 50 % · relevé au 1er février 1400\n" + texte
         _verifier(epreuve, base, ("forte · panneau grenier", "grenier"))
 
 @pytest.mark.parametrize("cle", "terre part_demandee_pct curseur_pct maison tick_avant tick_apres_choix tick_apres ticks_part choix ordre intention_json message_ordre panneau maison_statut maison_json defaut".split())

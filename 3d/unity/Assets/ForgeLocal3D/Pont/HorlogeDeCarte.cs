@@ -80,7 +80,7 @@ namespace Forge.Pont {
         }
 
         public static string Decrire(HorlogeLue h) =>
-            "Jour " + Entier(h.Date.JourDeLAnnee) + " de " + Entier(h.Date.Annee) + " · "
+            TexteDuMonde.Date(h.Date) + " · "
             + (h.JoursParSeconde == 0 ? "En pause" : Nombre(h.JoursParSeconde) + (h.JoursParSeconde >= 2 ? " jours" : " jour") + " par seconde");
 
         private void Demander(double joursParSeconde) => vitesseDemandee = joursParSeconde;
@@ -94,7 +94,6 @@ namespace Forge.Pont {
 
         private void Dire(string message) { if (texte != null) texte.text = message; }
 
-        private static string Entier(long v) => v.ToString(CultureInfo.InvariantCulture);
         private static string Nombre(double v) => v.ToString("R", CultureInfo.InvariantCulture);
 
         // En haut à droite de l'écran, sur la caméra : la date et la vitesse, puis trois boutons.

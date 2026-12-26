@@ -21,16 +21,23 @@ namespace Forge.Pont
         private static readonly Regex NombreEcrit = new Regex(@"(?<![\p{L}\p{Nd}])(?:[0-9]{1,3}(?:[   ][0-9]{3})+(?![0-9])|[0-9]+)(?:,[0-9]+)?");
         private static readonly Regex Unite = new Regex(@"\G[  ]?(?:kg|t|%|jours?|mois|ans?|hab\./km²|habitants?|foyers?|personnes?|bras|lieux?|terres?|maisons?|chantiers?|km|m|points?|hommes?|paysans?|coins?)(?!\p{L})",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-        private static readonly Regex DateEcrite = new Regex(@"(?<![\p{L}\p{Nd}])jour[  ]([0-9]+)[  ]de[  ]([0-9]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        // Les mois du calendrier du monde : 365 jours, sans année bissextile (`CALENDAR_DAYS_PER_YEAR`, `jeu/sim/constants.py`).
+        private static readonly (string Nom, int Jours)[] Mois = { ("janvier", 31), ("février", 28), ("mars", 31), ("avril", 30), ("mai", 31), ("juin", 30),
+            ("juillet", 31), ("août", 31), ("septembre", 30), ("octobre", 31), ("novembre", 30), ("décembre", 31) };
+        private const int JOURS_PAR_AN = 365;
+        // Une date telle que `Date` l'écrit (« 1er mars 1400 »), ou telle que le service la dit dans une phrase (« jour 60 de 1400 »).
+        private static readonly Regex DateEcrite = new Regex(@"(?<![\p{L}\p{Nd}])(?:jour[ \u00A0]([0-9]+)[ \u00A0]de[ \u00A0]([0-9]+)|([0-9]+)(?:er)?[ \u00A0](?:" + string.Join("|", Mois.Select(m => m.Nom)) + @")[ \u00A0]([0-9]+))", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         public static string Nombre(long n) => n.ToString("#,0", Fr);
 
         // La date que le service sert (`ServiceLocal.Date`), jamais calculée ici depuis un tick. L'année s'écrit sans séparateur.
         public static string Date(DateDuMonde d)
         {
-            if (d.JourDeLAnnee < 1 || d.JourDeLAnnee > 366) throw new ArgumentOutOfRangeException(nameof(d), "jour de l'année hors de 1…366 : " + d.JourDeLAnnee);
+            if (d.JourDeLAnnee < 1 || d.JourDeLAnnee > JOURS_PAR_AN) throw new ArgumentOutOfRangeException(nameof(d), "jour de l'année hors de 1…" + JOURS_PAR_AN + " : " + d.JourDeLAnnee);
             if (d.Annee < 1) throw new ArgumentOutOfRangeException(nameof(d), "année avant 1 : " + d.Annee);
-            return "jour " + d.JourDeLAnnee.ToString(CultureInfo.InvariantCulture) + " de " + d.Annee.ToString(CultureInfo.InvariantCulture);
+            long jour = d.JourDeLAnnee; int mois = 0;
+            while (jour > Mois[mois].Jours) jour -= Mois[mois++].Jours;
+            return jour.ToString(CultureInfo.InvariantCulture) + (jour == 1 ? "er " : " ") + Mois[mois].Nom + " " + d.Annee.ToString(CultureInfo.InvariantCulture);
         }
 
         public static string Jours(long n) => n < 0 ? throw new ArgumentOutOfRangeException(nameof(n), "durée négative : " + n) : Nombre(n) + (n > 1 ? " jours" : " jour");
@@ -76,12 +83,12 @@ namespace Forge.Pont
             return trouves.Where(m => m.Success).OrderBy(m => m.Index).FirstOrDefault()?.Value;
         }
 
-        // Le premier nombre, tel qu'écrit, qui n'a ni unité ni place dans « jour N de AAAA » ; `null` s'il n'y en a pas.
+        // Le premier nombre, tel qu'écrit, qui n'a ni unité ni place dans une date ; `null` s'il n'y en a pas.
         public static string SansUnite(string texte)
         {
             if (texte == null) throw new ArgumentNullException(nameof(texte));
             var places = new HashSet<(int, int)>(DateEcrite.Matches(texte).Cast<Match>()
-                .SelectMany(m => new[] { (m.Groups[1].Index, m.Groups[1].Length), (m.Groups[2].Index, m.Groups[2].Length) }));
+                .SelectMany(m => Enumerable.Range(1, 4).Where(g => m.Groups[g].Success).Select(g => (m.Groups[g].Index, m.Groups[g].Length))));
             return NombreEcrit.Matches(texte).Cast<Match>()
                 .FirstOrDefault(n => !places.Contains((n.Index, n.Length)) && !Unite.Match(texte, n.Index + n.Length).Success)?.Value;
         }

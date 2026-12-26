@@ -137,14 +137,14 @@ namespace ForgeLocal3D.Captures
             var lue = horloge.Lue;
             if (!horloge.EnPause) throw Faux("le temps ne reste pas en pause après le choix : " + horloge.Lue.JoursParSeconde.ToString("R", CultureInfo.InvariantCulture) + " jours par seconde");
             if (!cabinet.TempsMisEnAvant) throw Faux("« Pause / Reprendre » ne porte pas l'engagement après le choix reçu");
-            Text guide = cabinet.transform.Find("Cabinet").GetComponentsInChildren<Text>(true).FirstOrDefault(t => t.name == CabinetDeCarte.GUIDE) ?? throw Faux("le guide « " + CabinetDeCarte.GUIDE + " » est absent du cabinet");
-            if (!guide.gameObject.activeInHierarchy || guide.text != CabinetDeCarte.CHOIX_RECU) throw Faux("le guide ne dit pas « " + CabinetDeCarte.CHOIX_RECU + " » : « " + guide.text + " », " + (guide.gameObject.activeInHierarchy ? "visible" : "caché"));
+            Text allure = cabinet.transform.Find("Cabinet").GetComponentsInChildren<Text>(true).FirstOrDefault(t => t.name == CabinetDeCarte.ALLURE) ?? throw Faux("« " + CabinetDeCarte.ALLURE + " » est absente du bandeau");
+            if (!allure.gameObject.activeInHierarchy || allure.text != CabinetDeCarte.EN_PAUSE) throw Faux("le bandeau ne dit pas « " + CabinetDeCarte.EN_PAUSE + " » : « " + allure.text + " »");
             if (!cabinet.Gestes.Visible || cabinet.Gestes.TexteDesGestes != PremiersGestes.GESTES) throw Faux("l'encart des gestes n'écrit pas « " + PremiersGestes.GESTES + " » : « " + cabinet.Gestes.TexteDesGestes + " », " + (cabinet.Gestes.Visible ? "visible" : "caché"));
             string dateApres = HorlogeDeCarte.Decrire(lue);
             if (dateApres != dateAvant || lue.Tick != tickAvant) throw Faux("la date a bougé entre le clic et la lecture : « " + EnUneLigne(dateAvant) + " » tick " + tickAvant + " devient « " + EnUneLigne(dateApres) + " » tick " + lue.Tick);
             dateNotee = lue.Date; tickNote = lue.Tick; texteNote = dateApres;
             Debug.Log("CAPTURE survol-et-depart : la Navarre choisie, le temps en pause au tick " + tickNote + ", date servie jour " + lue.Date.JourDeLAnnee + " de " + lue.Date.Annee + ", bandeau « " + EnUneLigne(texteNote)
-                + " » ; guide « " + guide.text + " » ; encart « " + cabinet.Gestes.TexteDesGestes + " »");
+                + " » ; encart « " + cabinet.Gestes.TexteDesGestes + " »");
             yield return carte.camera;
         }
 

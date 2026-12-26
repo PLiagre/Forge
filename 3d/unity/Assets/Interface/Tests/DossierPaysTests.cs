@@ -18,7 +18,7 @@ namespace Forge.Interface.Tests
         const string Maisons = "{\"tick\":31,\"nombre\":4,\"maisons\":[{\"id\":\"grande-3\",\"nom\":\"Valois\"},{\"id\":\"seigneurie-1\",\"nom\":\"Bar\"},{\"id\":\"plausible-7-0\",\"nom\":\"Mauléon\"},{\"id\":\"plausible-8-1\",\"nom\":null}]}";
         // Le texte du pays témoin : grande-3 au tick 31, date (1400, 32).
         const string TexteTemoin =
-            "Valois · relevé au jour 32 de 1400\nSuzerain : aucun\nVassaux : 2 maisons\n\n"
+            "Valois · relevé au 1er février 1400\nSuzerain : aucun\nVassaux : 2 maisons\n\n"
             + "GENS ET GRAIN\nLieux : 7 lieux, dont 4 lieux tenus en propre\nHabitants : 2 450 344 habitants, dont 271 528 habitants sur ses propres lieux\n"
             + "Récolte des trente derniers jours : 141 440 t de grain\nGrenier : 754 t de vivres\nGreniers des vassaux : 6 863 t de vivres\nChantiers des bourgs : 2 chantiers en cours\n\n"
             + "BÂTIMENTS\nMoulin à Paris : achevé\nMoulin à Bar-le-Duc, de Bar : en chantier, 20 jours de travail sur 600 jours\n\n"

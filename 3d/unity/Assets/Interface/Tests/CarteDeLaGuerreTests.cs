@@ -95,17 +95,17 @@ namespace Forge.Interface.Tests
             Servir(Terres(A, A, B)); Peindre();
             Assert.That((Teinte(10), Teinte(20), Teinte(30)), Is.EqualTo((DuPays(A), DuPays(A), DuPays(B))));
             Assert.That(DuPays(A), Is.Not.EqualTo(DuPays(B)), "deux pays de même teinte : échantillon vide");
-            Assert.That(calques.Legende.text, Is.EqualTo("pays · " + CalquesCarte.ALERTE + " · " + CalquesCarte.TERRE_OUVERTE)); Assert.That(Bulle(), Does.StartWith(calques.Legende.text + "\nPays au jour 6 de 1400."));
+            Assert.That(calques.Legende.text, Is.EqualTo("pays · " + CalquesCarte.ALERTE + " · " + CalquesCarte.TERRE_OUVERTE)); Assert.That(Bulle(), Does.StartWith(calques.Legende.text + "\nPays au 6 janvier 1400."));
             Assert.That(TexteDuMonde.Interdit(calques.Legende.text) ?? TexteDuMonde.SansUnite(calques.Legende.text), Is.Null);
             // La terre 30 est prise par le pays A : elle seule change de teinte.
             int version = guerre.Version; Servir(Terres(A, A, A, 7)); Assert.That(guerre.Version, Is.EqualTo(version + 1)); Peindre();
             Assert.That((Teinte(10), Teinte(20), Teinte(30)), Is.EqualTo((DuPays(A), DuPays(A), DuPays(A))));
             Assert.That(terrain.sharedMaterial, Is.SameAs(matiere), "une terre prise ne change pas le matériau du terrain"); Assert.That(racine.GetComponentsInChildren<MeshFilter>(true).Count(f => f.name == CarteDessinee.TERRAIN), Is.EqualTo(1));
-            Assert.That(Bulle(), Does.StartWith(calques.Legende.text + "\nPays au jour 7 de 1400."));
+            Assert.That(Bulle(), Does.StartWith(calques.Legende.text + "\nPays au 7 janvier 1400."));
             // Contre-épreuve : les mêmes pays relus ne recolorent rien.
             Servir(Terres(A, A, A, 8)); Assert.That(guerre.Version, Is.EqualTo(version + 1), "mêmes pays : pas de nouvelle version");
             // Mais leur date passe dans l'infobulle de la légende, sans repeindre.
-            Peindre(); Assert.That(Bulle(), Does.Contain("\nPays au jour 8 de 1400."), "les terres relues aux mêmes pays laissent la légende au jour d'avant");
+            Peindre(); Assert.That(Bulle(), Does.Contain("\nPays au 8 janvier 1400."), "les terres relues aux mêmes pays laissent la légende au jour d'avant");
         }
 
         // Un lieu qui change seul de pays change la clé des terres : la version monte, et le terrain se retrace.
@@ -177,7 +177,7 @@ namespace Forge.Interface.Tests
             Choisir(ModeDeCarte.Politique);
             Assert.That((Teinte(10), Teinte(30), ForceDesPays, carte.PaysMontres, guerre.NomsMontres, guerre.Ecriture.Racine.gameObject.activeSelf), Is.EqualTo((DuPays(A), DuPays(B), 1f, true, true, true)));
             Assert.That((carte.LiseresMontres, LiseresDuTerrain), Is.EqualTo((true, 1f)), "la carte politique n'a pas retrouvé le liseré des pays");
-            Assert.That(carte.DistanceALaFrontiere(5.5f, .5f), Is.EqualTo(.5f).Within(.1f)); Assert.That(carte.MesuresDesFrontieres, Is.EqualTo(mesures)); Assert.That(calques.Legende.text, Is.EqualTo("pays · " + CalquesCarte.ALERTE + " · " + CalquesCarte.TERRE_OUVERTE)); Assert.That(Bulle(), Does.StartWith(calques.Legende.text + "\nPays au jour 6 de 1400."));
+            Assert.That(carte.DistanceALaFrontiere(5.5f, .5f), Is.EqualTo(.5f).Within(.1f)); Assert.That(carte.MesuresDesFrontieres, Is.EqualTo(mesures)); Assert.That(calques.Legende.text, Is.EqualTo("pays · " + CalquesCarte.ALERTE + " · " + CalquesCarte.TERRE_OUVERTE)); Assert.That(Bulle(), Does.StartWith(calques.Legende.text + "\nPays au 6 janvier 1400."));
         }
 
         // Le mode Guerres ne marque que les pays que les guerres servies nomment, et la terre qu'une armée assiège ; il suit chaque lecture des guerres.
@@ -186,7 +186,7 @@ namespace Forge.Interface.Tests
             // Avalon (m10) attaque une maison sans terre : Brume reste en paix.
             Servir(() => Lecture<TerresDeLaCarte>.De(Terres(A, A, B)), () => Lecture<GuerresLues>.De(EnGuerre("m10", "maison-sans-terre"))); Choisir(ModeDeCarte.Guerres);
             Assert.That((Teinte(10), Teinte(20), Teinte(30)), Is.EqualTo((DuPays(A), DuPays(A), (Color32)BelligerantsDesPays.EN_PAIX)), "Brume, en paix, est marquée");
-            Assert.That(calques.Legende.text, Is.EqualTo("en guerre · en paix · assiégée")); Assert.That(Bulle(), Does.Contain("\nGuerres au jour 6 de 1400."));
+            Assert.That(calques.Legende.text, Is.EqualTo("en guerre · en paix · assiégée")); Assert.That(Bulle(), Does.Contain("\nGuerres au 6 janvier 1400."));
             // Contre-épreuve : Brume (m30) attaque Avalon ; les pays n'ont pas changé, la nouvelle guerre lue suffit à repeindre.
             int version = guerre.Version; Servir(() => Lecture<TerresDeLaCarte>.De(Terres(A, A, B)), () => Lecture<GuerresLues>.De(EnGuerre("m30", "m10"))); Peindre();
             Assert.That(guerre.Version, Is.EqualTo(version), "échantillon faussé : les pays ont changé"); Assert.That(Teinte(30), Is.EqualTo(DuPays(B)), "la guerre servie de plus ne marque pas Brume");
@@ -278,7 +278,7 @@ namespace Forge.Interface.Tests
             Assert.That(boheme.Maison?.Texte, Is.EqualTo("Luxembourg")); Assert.That(brume.Maison, Is.Null, "un pays qui est sa propre maison l'écrit deux fois");
             Assert.That(boheme.Maison.Corps, Is.LessThan(boheme.Corps)); Assert.That(boheme.Maison.Compose.Lettres.Max(l => l.Point.y), Is.LessThan(boheme.Compose.Lettres.Min(l => l.Point.y)), "la maison n'est pas au sud du nom");
             Assert.That((Teinte(10), Teinte(30)), Is.EqualTo((DuPays(A), DuPays(B))), "la maison change la teinte du pays");
-            Assert.That(calques.Legende.text, Is.EqualTo("pays · " + CalquesCarte.ALERTE + " · " + CalquesCarte.TERRE_OUVERTE)); Assert.That(Bulle(), Does.StartWith(calques.Legende.text + "\nPays au jour 6 de 1400."));
+            Assert.That(calques.Legende.text, Is.EqualTo("pays · " + CalquesCarte.ALERTE + " · " + CalquesCarte.TERRE_OUVERTE)); Assert.That(Bulle(), Does.StartWith(calques.Legende.text + "\nPays au 6 janvier 1400."));
             // Une autre maison pour le même pays récrit sa seconde ligne.
             int version = guerre.Version;
             Servir(new TerresDeLaCarte(6, new DateDuMonde(1400, 7), new[] { new PaysDeLaCarte(A, "Bohême", new IdentiteDeMaison("grande-29", "Wittelsbach")), new PaysDeLaCarte(B, "Brume", new IdentiteDeMaison(B, "Brume")) }, terres.Terres));

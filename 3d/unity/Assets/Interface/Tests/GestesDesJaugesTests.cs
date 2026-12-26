@@ -65,7 +65,7 @@ namespace Forge.Interface.Tests
             Assert.That(GestesDesJauges.Raison(REFUS_SCEAU, Bar), Is.EqualTo(REFUS_SCEAU));
             Assert.That(GestesDesJauges.Intention(Bar, ASSEOIR), Is.EqualTo(LITTERAL));
             Assert.That(panneau.TexteDuGeste(ASSEOIR), Is.EqualTo(droit)); Assert.That(panneau.TexteDuGeste(AFFERMIR), Is.EqualTo(concorde));
-            Assert.That(panneau.EtatAffiche, Is.EqualTo("Bar · relevé au jour 212 de 1400"));
+            Assert.That(panneau.EtatAffiche, Is.EqualTo("Bar · relevé au 31 juillet 1400"));
             foreach (var t in racine.GetComponentsInChildren<Text>(true)) Assert.That(t.supportRichText, Is.False, t.name);
         }
 
@@ -81,11 +81,11 @@ namespace Forge.Interface.Tests
             Assert.That(panneau.BoutonDuGeste(ASSEOIR).interactable, Is.False, "un brouillon éteint les gestes"); Assert.That(panneau.BoutonConfirmer.interactable, Is.True);
             panneau.BoutonConfirmer.onClick.Invoke(); panneau.Pas();
             Assert.That(envoyes, Is.EqualTo(new[] { LITTERAL })); Assert.That(GestesDesJauges.Intention(Bar, ASSEOIR), Is.EqualTo(LITTERAL));
-            Assert.That(panneau.MessageAffiche, Is.EqualTo("Asseoir le droit : geste reçu au jour 212 de 1400. Le monde le paie au jour suivant."));
+            Assert.That(panneau.MessageAffiche, Is.EqualTo("Asseoir le droit : geste reçu au 31 juillet 1400. Le monde le paie au jour suivant."));
             Assert.That(panneau.BoutonDuGeste(ASSEOIR).interactable || panneau.BoutonDuGeste(AFFERMIR).interactable, Is.False, "les gestes attendent « Retour aux gestes »");
             Assert.That(panneau.BoutonConfirmer.gameObject.activeSelf, Is.False); Assert.That(panneau.BoutonRetour.interactable, Is.True);
             monde = Monde(212); panneau.Pas(); // l'horloge qui avance ne redate pas le reçu
-            Assert.That(panneau.MessageAffiche, Is.EqualTo("Asseoir le droit : geste reçu au jour 212 de 1400. Le monde le paie au jour suivant."));
+            Assert.That(panneau.MessageAffiche, Is.EqualTo("Asseoir le droit : geste reçu au 31 juillet 1400. Le monde le paie au jour suivant."));
             panneau.BoutonRetour.onClick.Invoke(); monde = Monde(211); panneau.Pas();
             Assert.That(panneau.BoutonDuGeste(ASSEOIR).interactable, Is.True);
         }
@@ -133,7 +133,7 @@ namespace Forge.Interface.Tests
             gestes = Lecture<GestesDuPays>.De(Gestes("grande-3")); Muet("Gestes en attente du monde");
             gestes = Lecture<GestesDuPays>.Absent("service coupé"); Muet("Gestes indisponibles : service coupé");
             gestes = Lecture<GestesDuPays>.De(Gestes()); panneau.Pas();
-            Assert.That(panneau.EtatAffiche, Is.EqualTo("Bar · relevé au jour 212 de 1400")); Assert.That(panneau.BoutonDuGeste(ASSEOIR).interactable, Is.True);
+            Assert.That(panneau.EtatAffiche, Is.EqualTo("Bar · relevé au 31 juillet 1400")); Assert.That(panneau.BoutonDuGeste(ASSEOIR).interactable, Is.True);
         }
     }
 }
