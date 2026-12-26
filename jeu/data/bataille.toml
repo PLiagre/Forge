@@ -1,0 +1,215 @@
+# La bataille (sim/bataille.py, sim/champ.py, sim/capitaine.py). Niveau 2 : plausible, jamais sourcé.
+# Longueurs en mètres, temps en secondes, les tables d'arme dans l'ordre pietons, tireurs, cavaliers.
+
+[temps]
+pas_s = 5
+duree_maximale_s = 5400
+
+[champ]
+largeur_m = 2000
+profondeur_m = 1200
+pas_m = 100
+pas_fin_m = 50
+pluie_boue_mm_par_an = 700
+chance_de_boue_hiver = 0.6
+chance_de_boue_printemps = 0.5
+chance_de_boue_ete = 0.1
+chance_de_boue_automne = 0.45
+latitude_neige_h = 14.5
+chance_de_neige = 0.5
+crue_du_ruisseau_mm = 100
+pluie_du_ruisseau_mm = 450
+chance_de_ruisseau_sec = 0.2
+chance_de_ruisseau_mouille = 0.55
+ruisseau_largeur_m = [6, 14]
+ruisseau_ecart_du_milieu_m = [120, 420]
+ruisseau_biais_m = 250
+colline_rayon_m = [150, 420]
+bois_rayon_m = [60, 190]
+part_cultivee_sans_bois = 0.45
+
+[champ.collines]
+plaine = [0, 2]
+colline = [3, 5]
+montagne = [3, 6]
+marais = [0, 1]
+haute_montagne = [4, 7]
+
+[champ.hauteur_m]
+plaine = [3, 10]
+colline = [15, 45]
+montagne = [30, 90]
+marais = [1, 4]
+haute_montagne = [50, 130]
+
+[champ.bois]
+plaine = [1, 3]
+colline = [2, 5]
+montagne = [3, 6]
+marais = [1, 4]
+haute_montagne = [1, 4]
+
+[armes.tireurs]
+plaine = 0.25
+colline = 0.30
+montagne = 0.35
+marais = 0.30
+haute_montagne = 0.35
+
+[armes.cavaliers]
+plaine = 0.12
+colline = 0.08
+montagne = 0.04
+marais = 0.03
+haute_montagne = 0.02
+
+[troupes]
+hommes_par_troupe = [120, 80, 50]
+troupes_maximum = 32
+# Le front d'un homme et la distance entre deux rangs, par arme.
+espacement_m = [0.9, 1.2, 1.6]
+ecart_des_rangs_m = [1.0, 1.5, 3.0]
+rangs = [7, 3, 2]
+rangs_qui_frappent = [2, 1, 1]
+lignes_a_m = 400
+intervalle_m = 12
+seconde_ligne_m = 70
+tireurs_devant_m = 30
+ailes_m = 60
+courage = [1.0, 0.8, 1.1]
+courage_alea = 0.2
+# Ce que l'humeur du jour ajoute ou retire à toutes les troupes d'un camp.
+courage_du_camp_alea = 0.2
+courage_par_competence = 0.05
+competence_moyenne = 5
+courage_perdu_par_faim = 0.35
+
+[melee]
+contact_m = 2.0
+# Coups par homme au contact et par seconde : la ligne est l'arme qui frappe, la colonne celle qui reçoit.
+coups = [[0.0016, 0.0027, 0.0015], [0.0009, 0.0013, 0.0008], [0.0020, 0.0037, 0.0021]]
+facteur_flanc = 2.0
+facteur_dos = 3.0
+# Ce que rend une troupe prise de flanc ou de dos.
+riposte_de_cote = 0.35
+pente_par_m = 0.04
+pente_maximale = 0.25
+perte_de_vigueur_par_fatigue = 0.5
+# Ce que la charge, encore fraîche, ajoute aux coups d'une troupe à pied.
+bonus_de_charge_a_pied = 0.25
+duree_de_l_elan_s = 15
+
+[poussee]
+rangs_maximum = 12
+masse = [1.0, 0.8, 1.5]
+recul_m_par_s = 0.12
+ecart_minimal = 0.12
+peur_par_m_de_recul = 0.004
+
+[charge]
+elan_minimal_m = 60
+galop_sur_les_derniers_m = 150
+course_sur_les_derniers_m = 40
+vitesse_de_galop_m_par_s = 7.0
+vitesse_de_course_m_par_s = 2.6
+# Part des hommes perdus au choc, par cavalier au contact de la troupe chargée.
+pertes_au_choc = 0.35
+facteur_flanc = 1.6
+facteur_dos = 2.0
+peur_de_choc = 0.45
+peur_de_flanc = 0.75
+# Contre les piques baissées : la part des cavaliers au contact qui tombent, et leur peur.
+pertes_sur_les_piques = 0.3
+peur_sur_les_piques = 1.0
+peur_de_charge_a_pied = 0.08
+
+[tir]
+portee_m = 200
+traits = 24
+cadence_par_s = 0.09
+precision_a_bout_portant = 0.014
+precision_a_portee = 0.004
+couverture_des_pavois = 0.45
+couverture_du_bois = 0.55
+bonus_par_m_de_hauteur = 0.006
+hauteur_maximale = 0.3
+gene_des_amis = 0.6
+reception = [0.6, 1.0, 1.3]
+
+[pertes]
+part_des_morts = 0.3
+part_des_morts_des_fuyards = 0.55
+# La part des hommes d'une troupe qui tombent quand elle rompt au contact.
+part_prise_a_la_deroute = 0.2
+alea = [0.5, 1.5]
+
+[peur]
+par_part_perdue = 5.5
+# Ce que pèse, pour la peur, un homme tombé sous les traits plutôt qu'au contact.
+poids_des_pertes_au_tir = 0.25
+de_flanc_par_s = 0.003
+de_dos_par_s = 0.006
+melee_par_s = 0.0004
+par_ami_en_deroute = 0.12
+# Ce que pèse sur les siens la déroute d'une troupe, selon son arme : des cavaliers qui fuient ébranlent peu.
+poids_de_la_deroute = [1.0, 0.6, 0.3]
+rayon_des_amis_m = 150
+amplification_de_fatigue = 0.6
+repos_par_s = 0.004
+loin_m = 120
+ralliement_peur = 0.45
+ralliements_maximum = 2
+peur_apres_ralliement = 0.55
+fuyards_par_s = 0.0015
+poursuite_par_s = 0.005
+
+[fatigue]
+marche_par_s = 0.00002
+course_par_s = 0.0012
+montee_par_m = 0.0012
+melee_par_s = 0.0009
+repos_par_s = 0.0005
+
+[marche]
+vitesse_m_par_s = [1.0, 1.2, 2.5]
+vitesse_de_fuite_m_par_s = [2.2, 2.4, 6.0]
+perte_par_fatigue = 0.4
+pente_par_m = 2.0
+vitesse_minimale_en_montee = 0.5
+dans_les_bois = [0.7, 0.8, 0.45]
+dans_l_eau = [0.45, 0.5, 0.4]
+dans_la_boue = [0.85, 0.85, 0.7]
+dans_la_neige = [0.8, 0.8, 0.7]
+# La part du chemin vers la nouvelle face qu'une troupe qui pivote fait par seconde.
+rotation_par_s = 0.12
+
+[capitaine]
+toutes_les_s = 30
+avantage_pour_attaquer = 1.1
+ligne_de_charge_m = 60
+tireurs_reculent_a_m = 50
+# La part de leur portée où les tireurs de qui attaque s'arrêtent pour tirer.
+tireurs_attaquent_a = 0.7
+tireurs_derriere_m = 60
+charge_des_cavaliers_m = 350
+cavaliers_attendent_a_m = 260
+abri_des_tireurs_m = 60
+rattrapage_de_la_ligne_m = 80
+repli_sous_la_part = 0.7
+repli_si_pertes_depuis = 0.12
+reserve_a_m = 250
+
+# Les armées du monde qui se rencontrent (sim/rencontres.py).
+[rencontre]
+# Les jours de rations manquées d'une armée affamée au plus.
+jours_de_faim_pleine = 10
+fatigue_de_la_marche = 0.15
+# Ce que le capitaine compte de la force d'un camp.
+force_perdue_par_faim = 0.35
+force_perdue_par_fatigue = 0.3
+force_par_competence = 0.05
+# Sous cette part de la force adverse, un camp qui a un refuge se dérobe.
+rapport_pour_livrer = 0.7
+# La part de ses vivres qu'un camp laisse en se dérobant, et celle que le vaincu perd.
+vivres_laisses = 0.25
+vivres_perdus = 0.5

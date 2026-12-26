@@ -17,7 +17,8 @@ from sim.intentions import (
 from sim.raisons import index_des_maisons, tete_du_pays
 
 # La raison d'une proposition : ce qui presse le plus la maison de traiter, hors des termes.
-_REGLES_DE_PROPOSITION = {"places_perdues": "des_places_perdues", "places_prises": "un_gain_a_garder"}
+_REGLES_DE_PROPOSITION = {"places_perdues": "des_places_perdues", "places_prises": "un_gain_a_garder",
+                          "batailles_perdues": "d_une_bataille_perdue", "batailles_gagnees": "d_un_gain"}
 
 
 def _grain_engage(du_jour) -> dict:

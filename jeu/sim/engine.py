@@ -2290,6 +2290,8 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
 
     Ordre du tick :
         1. Validation  (_valider_numero_tick) — avant toute mutation
+           Batailles   (rencontres.conclure) — au moteur nu seulement : le capitaine tranche et finit une
+                       bataille restée ouverte ; le service, lui, ne joue pas le jour tant qu'elle l'est
         2. Intentions  (_appliquer_intentions) — intentions en attente, dans l'ordre du dépôt
         3. Greniers    (_appliquer_pertes_greniers) — perte alimentaire des réserves de maison
         4. Chantiers   (_avancer_chantiers) — retour aux champs puis journées de route puis de parcelle puis de bâtiment
@@ -2297,7 +2299,7 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
            Bâtiments   (batiments.avancer) — les chantiers de province
            Cité        (cite.avancer) — les chantiers des villes dessinées, lot par lot
            Métiers     (metiers.avancer) — leurs ateliers, leur halle et leurs marchands
-           Guerre      (guerre.avancer) — chute des places, marche, ration et morts des armées
+           Guerre      (guerre.avancer) — chute des places, marche, ration et morts des armées, rencontres
            Paix        (paix.avancer) — propositions caduques, guerres finies par conquête ou épuisement
            Reprise     (repartir_sur_les_lieux) — seules écritures extérieures
         5. Fabrication (_apply_fabrication)  — pour chaque cellule
@@ -2325,6 +2327,10 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
     pendant ce tick (kg).
     """
     _valider_numero_tick(world, numero_tick)
+    # Une bataille ouverte se finit avant les intentions : un tick n'échoue jamais pour l'avoir attendue.
+    if getattr(world, "batailles", None):
+        from sim import rencontres
+        rencontres.conclure(world)
     _modificateurs.expirer(world)
     # Le grain des villes dessinées se pèse entre les temps du tick, pour leur livre : des mesures, sans effet.
     pesee = _livre.Pesee(world)

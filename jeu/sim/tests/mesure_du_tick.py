@@ -14,6 +14,7 @@ Le réglage est défait (`gc.unfreeze()`) à la fin de la mesure, même quand el
 """
 import gc
 import random
+import statistics
 import time
 
 from sim import engine, service
@@ -22,6 +23,10 @@ from sim.world import World
 RODAGE = 5
 MESURES = 20
 MS = 1000
+# La médiane du jour nu (sans IA, sans publication) sur le PC, la plus haute de celles que ses tests de budget y
+# donnent. Le budget est celui du PC, la machine où l'on joue ; un runner de la CI va du simple au double d'un
+# passage à l'autre. Le jour nu a son propre budget, absolu (`test_tick_sous_le_budget_du_service`).
+JOUR_NU_SUR_LE_PC_MS = 37
 
 
 def _jouer_un_tick(monde, rng, numero):
@@ -45,3 +50,9 @@ def chronometrer_les_jours(preparer=None, *, charger=None, jouer=None):
     finally:
         gc.unfreeze()
     return monde, durees
+
+
+def rapport_au_pc():
+    """Combien de fois cette machine, à cet instant, est plus lente que le PC : la médiane du jour nu sur la sienne."""
+    _, durees = chronometrer_les_jours()
+    return statistics.median(durees) / JOUR_NU_SUR_LE_PC_MS

@@ -223,6 +223,12 @@ class World:
                      proposition, ses terres et sa trêve ; dans to_dict s'il y en a une.
         hommages   : les hommages prêtés par traité, `{vassal, suzerain, tick}` ; dans to_dict
                      s'il y en a un.
+        batailles  : les engagements (`sim.rencontres.Engagement`), ouverts et finis, par
+                     identifiant ; dans to_dict s'il y en a un.
+        commande_ses_batailles : la maison du joueur mène ses batailles, qui retiennent alors
+                     le jour ; faux au départ, dans to_dict s'il est vrai.
+        graine     : la graine du chargement, dont se tire le hasard des batailles ; 0 pour un
+                     monde construit à la main, dans to_dict s'il n'est pas nul.
         armees     : les armées en campagne (`sim.guerre.Armee`), par identifiant ; dans
                      to_dict s'il y en a une.
         armees_levees : le nombre d'armées levées depuis le départ, qui numérote la
@@ -291,6 +297,9 @@ class World:
         self.propositions_deposees = 0
         self.paix = []
         self.hommages = []
+        self.batailles = []
+        self.commande_ses_batailles = False
+        self.graine = 0
 
     @property
     def date_simulation(self) -> dict[str, int]:
@@ -419,6 +428,7 @@ class World:
         monde = cls(cells=cells, adjacency=raw_adjacency,
                    carte=carte, carte_meta=carte_meta,
                    attribution_villes=attribution)
+        monde.graine = rng_seed
         monde.populations_bourg_amorcage = populations_bourg_amorcage
         monde.populations_soutenables = populations_soutenables
         monde.parts_cultivees = {cid: carte[cid][constantes.CLE_PART_CULTIVEE] for cid in sorted(carte)}
@@ -549,4 +559,10 @@ class World:
             document["paix"] = copy.deepcopy(self.paix)
         if self.hommages:
             document["hommages"] = copy.deepcopy(self.hommages)
+        if self.batailles:
+            document["batailles"] = [e.en_document() for e in self.batailles]
+        if self.commande_ses_batailles:
+            document["commande_ses_batailles"] = True
+        if self.graine:
+            document["graine"] = self.graine
         return document

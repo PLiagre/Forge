@@ -267,8 +267,9 @@ def _distance_dans_la_cellule(places, cid, rang, rang_siege) -> float:
         raise RouteInvalide(f"lieu ({cid}, {rang}) : place absente") from erreur
 
 
-def _plus_court(monde, origine) -> dict[int, float]:
-    """Kilomètres freinés depuis la cellule du siège, arêtes terrestres seulement."""
+def _plus_court(monde, origine, precedents=None) -> dict[int, float]:
+    """Kilomètres freinés depuis la cellule du siège, arêtes terrestres seulement. `precedents`, un dictionnaire
+    de l'appelant, reçoit pour chaque cellule atteinte celle d'où on y arrive."""
     voisins = _voisins_terrestres(monde)
     dist = {origine: 0.0}
     file = [(0.0, origine)]
@@ -280,6 +281,8 @@ def _plus_court(monde, origine) -> dict[int, float]:
             nouveau = cout + _longueur_arete(monde, noeud, voisin)
             if nouveau < dist.get(voisin, math.inf):
                 dist[voisin] = nouveau
+                if precedents is not None:
+                    precedents[voisin] = noeud
                 heapq.heappush(file, (nouveau, voisin))
     return dist
 

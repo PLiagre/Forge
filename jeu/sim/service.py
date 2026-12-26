@@ -29,6 +29,7 @@ from sim.ia import jouer_ia, maisons_actives_30j
 from sim.modificateurs import document_des_modificateurs
 from sim.guerre import GuerreInvalide, devis_des_ordres, document_servi_de_la_guerre
 from sim.paix import devis_de_la_paix
+from sim import rencontres
 from sim.pays import PaysInconnu, pays
 from sim.province_servie import document_de_la_province
 from sim.jauges import avant_le_tick, document_des_jauges
@@ -41,7 +42,7 @@ from sim.capitales import toutes_les_maisons_de_l_ia
 from sim.jouables import maisons_jouables
 from sim.pays_servis import sources_des_pays
 from sim.villes_3d import charger_villes_3d
-from sim.intentions import IntentionRefusee, TYPE_TRACER_ROUTE, TYPE_DECOUPER_PARCELLE, TYPE_POSER_BATIMENT, TYPE_TRACER_ENCEINTE, TYPE_BATIR_DANS_UNE_PROVINCE, TYPE_FIXER_PART, TYPE_OUVRIR_GRENIER, TYPE_REPONDRE_EVENEMENT, TYPE_DECLARER_GUERRE, TYPE_LEVER_ARMEE, TYPE_MARCHER, TYPE_ASSIEGER, TYPE_RENVOYER_ARMEE, TYPE_PROPOSER_PAIX, TYPE_ACCEPTER_PAIX, TYPE_REFUSER_PAIX, TYPE_DONNER_UNE_CONSIGNE, TYPES_DE_LA_CITE, recevoir_intention
+from sim.intentions import IntentionRefusee, TYPE_TRACER_ROUTE, TYPE_DECOUPER_PARCELLE, TYPE_POSER_BATIMENT, TYPE_TRACER_ENCEINTE, TYPE_BATIR_DANS_UNE_PROVINCE, TYPE_FIXER_PART, TYPE_OUVRIR_GRENIER, TYPE_REPONDRE_EVENEMENT, TYPE_DECLARER_GUERRE, TYPE_LEVER_ARMEE, TYPE_MARCHER, TYPE_ASSIEGER, TYPE_RENVOYER_ARMEE, TYPE_PROPOSER_PAIX, TYPE_ACCEPTER_PAIX, TYPE_REFUSER_PAIX, TYPE_DONNER_UNE_CONSIGNE, TYPES_DE_BATAILLE, TYPES_DE_LA_CITE, recevoir_intention
 from sim.maisons import charger_maisons
 from sim.maisons_servies import (
     MaisonInconnue, MatiereMaisons, document_de_maison, liste_des_maisons, matiere_des_maisons,
@@ -372,6 +373,8 @@ class EtatPublie:
     lieux_du_monde: DocumentDiffere | None = None
     # `jouer_un_tick` en entier, publication comprise ; -1 tant qu'aucun jour n'a été joué.
     duree_dernier_jour_ms: float = -1
+    # La bataille qui retient le jour, ou None.
+    bataille: int | None = None
 
 
 _TYPES_DE_GUERRE = (TYPE_DECLARER_GUERRE, TYPE_LEVER_ARMEE, TYPE_MARCHER, TYPE_ASSIEGER, TYPE_RENVOYER_ARMEE,
@@ -421,6 +424,7 @@ class ServeurMonde(ThreadingHTTPServer):
         self._sources_pays = None
         self._villes_3d = None  # la donnée des villes bâties en 3D, lue à la première lecture de `/jouables`
         self._pays_du_tick = (None, {})
+        self._rejouees = {}  # les dernières batailles finies rejouées, sous le verrou du tick
         self.verrou_tick = threading.Lock()
         self.verrou_carte = threading.Lock()
         self.verrou_formes = threading.Lock()
@@ -698,7 +702,9 @@ class ServeurMonde(ThreadingHTTPServer):
                 batiments=batiments, logement=logement)
         occupations = OctetsDifferes(documents_occupations)
         matiere = matiere_des_maisons(self.world, noms, places)
+        retiennent = rencontres.batailles_qui_retiennent(self.world)
         return EtatPublie(
+            bataille=retiennent[0].identifiant if retiennent else None,
             monde=monde,
             lieux=lieux,
             lieux_avec_bourg=lieux_avec_bourg,
@@ -722,6 +728,48 @@ class ServeurMonde(ThreadingHTTPServer):
                 ({cid: document[1] for cid, document in documents_lieux.items()}, numero_tick, date),
                 _document_des_lieux),
         )
+
+    def publier_la_bataille(self, avant) -> None:
+        """Après un geste ou un pas de bataille, sous le verrou du tick ; `avant` : les engagements d'avant, qu'un
+        changement remplace. `/guerres` seul est republié ; quand un engagement se ferme, les habitants et les
+        armées ont changé, et l'état entier se reconstruit au même tick, à la même vitesse."""
+        if self.world.batailles is avant:
+            return
+        retiennent = rencontres.batailles_qui_retiennent(self.world)
+        fermee = len(retiennent) < sum(e.bataille is not None for e in avant)
+        with self.condition_vitesse:
+            etat = self.etat_publie
+            if fermee:
+                self._pays_du_tick = (None, {})
+                nouvel_etat = replace(self._construire_etat(etat.jours_par_seconde, etat.duree_dernier_tick_ms),
+                                      duree_dernier_jour_ms=etat.duree_dernier_jour_ms)
+            else:
+                guerres = document_servi_de_la_guerre(self.world, self._places_des_lieux())
+                nouvel_etat = replace(etat, guerres=DocumentDiffere(guerres),
+                                      bataille=retiennent[0].identifiant if retiennent else None)
+            self.etat_publie = nouvel_etat
+            # L'horloge attendait peut-être la fin de la bataille.
+            self.condition_vitesse.notify_all()
+
+    def octets_de_la_bataille(self, identifiant, depuis=0):
+        """`/bataille` : le document de la bataille, rejouée si elle est finie, sous le verrou du tick ; None sans
+        bataille de ce numéro."""
+        with self.verrou_tick:
+            document = rencontres.document_de(self.world, identifiant, depuis, self._rejouees)
+        return None if document is None else _serialiser(document)
+
+    def avancer_la_bataille(self, identifiant, pas):
+        """`/bataille/avancer` : `(statut, octets ou refus)` après au plus `pas` pas de la bataille en cours."""
+        with self.verrou_tick:
+            ouvert = rencontres.engagement(self.world, identifiant)
+            if ouvert is None:
+                return HTTPStatus.NOT_FOUND, f"bataille inconnue : reçu {identifiant!r}"
+            if ouvert.etat != rencontres.EN_COURS:
+                return HTTPStatus.CONFLICT, "cette bataille n'est pas en cours"
+            avant = self.world.batailles
+            document = rencontres.avancer(self.world, identifiant, pas)
+            self.publier_la_bataille(avant)
+        return HTTPStatus.OK, _serialiser(document)
 
     def octets_des_ordres(self, maison_id, cell_id=None):
         """`/guerres/ordres` : le devis des ordres de guerre de la maison, sous le verrou du tick, au tick publié."""
@@ -808,7 +856,8 @@ class ServeurMonde(ThreadingHTTPServer):
         self,
         generation_attendue: int | None = None,
     ) -> EtatPublie | None:
-        """Joue puis publie un tick, sans jamais bloquer les lecteurs."""
+        """Joue puis publie un tick, sans jamais bloquer les lecteurs. Tant qu'une bataille retient le jour, ne
+        joue rien et rend l'état publié."""
         with self.verrou_tick:
             with self.condition_vitesse:
                 if (
@@ -816,6 +865,8 @@ class ServeurMonde(ThreadingHTTPServer):
                     and generation_attendue != self._generation_vitesse
                 ):
                     return None
+                if rencontres.batailles_qui_retiennent(self.world):
+                    return self.etat_publie
                 self._tick_en_cours = True
             debut = time.perf_counter()
             try:
@@ -882,7 +933,8 @@ class ServeurMonde(ThreadingHTTPServer):
                     if generation != self._generation_vitesse:
                         generation = self._generation_vitesse
                         echeance = time.monotonic()
-                    if vitesse == 0:
+                    # Une bataille qui retient le jour : `publier_la_bataille` réveille à sa fin.
+                    if vitesse == 0 or self.etat_publie.bataille is not None:
                         self.condition_vitesse.wait()
                         continue
                     attente = echeance - time.monotonic()
@@ -942,6 +994,7 @@ class RequetesMonde(BaseHTTPRequestHandler):
             "duree_dernier_tick_ms": etat.duree_dernier_tick_ms,
             "duree_dernier_jour_ms": etat.duree_dernier_jour_ms,
             "budget_tick_ms": BUDGET_TICK_MS,
+            "bataille": etat.bataille,
         }
 
     def do_GET(self) -> None:
@@ -1055,6 +1108,21 @@ class RequetesMonde(BaseHTTPRequestHandler):
         if cible.path == "/guerres":
             # Les guerres, les armées et les prises du tick publié ; leurs octets naissent à la première lecture.
             self._repondre_octets(HTTPStatus.OK, etat.guerres.octets())
+            return
+        if cible.path == "/bataille":
+            # Le champ, les camps, les troupes et les pas d'une bataille ; `depuis=K` : les pas après K.
+            try:
+                identifiant = _parametre_entier(cible.query, "id", minimum=0)
+                depuis = (_parametre_entier(cible.query, "depuis", minimum=0)
+                          if "depuis" in parse_qs(cible.query, keep_blank_values=True) else 0)
+            except ValueError as exc:
+                self._refuser(HTTPStatus.BAD_REQUEST, str(exc))
+                return
+            corps = self.server.octets_de_la_bataille(identifiant, depuis)
+            if corps is None:
+                self._refuser(HTTPStatus.NOT_FOUND, f"aucune bataille livrée de ce numéro : reçu {identifiant!r}")
+            else:
+                self._repondre_octets(HTTPStatus.OK, corps)
             return
         if cible.path == "/terres":
             # Le maître du bourg de chaque terre et son pays, au tick publié ; leurs octets naissent à la première lecture.
@@ -1327,13 +1395,28 @@ class RequetesMonde(BaseHTTPRequestHandler):
             try:
                 for _ in range(nombre):
                     etat = self.server.jouer_un_tick()
+                    if etat.bataille is not None:
+                        break
             except ErreurIA as exc:
                 self._refuser(HTTPStatus.INTERNAL_SERVER_ERROR, str(exc))
                 return
             self._repondre(
                 HTTPStatus.OK,
-                {"tick": etat.tick, "date": etat.date},
+                {"tick": etat.tick, "date": etat.date, "bataille": etat.bataille},
             )
+            return
+        if cible.path == "/bataille/avancer":
+            try:
+                identifiant = _parametre_entier(cible.query, "id", minimum=0)
+                pas = _parametre_entier(cible.query, "pas", minimum=1)
+            except ValueError as exc:
+                self._refuser(HTTPStatus.BAD_REQUEST, str(exc))
+                return
+            statut, corps = self.server.avancer_la_bataille(identifiant, pas)
+            if statut == HTTPStatus.OK:
+                self._repondre_octets(statut, corps)
+            else:
+                self._refuser(statut, corps)
             return
         if cible.path == "/vitesse":
             valeurs = parse_qs(cible.query, keep_blank_values=True).get(
@@ -1397,6 +1480,12 @@ class RequetesMonde(BaseHTTPRequestHandler):
                             raise IntentionRefusee("départ non appliqué : choisir une terre avant de faire la guerre")
                         if intention.get("maison") != joueur:
                             raise IntentionRefusee("maison interdite : seule la maison du joueur fait ses guerres")
+                    if intention.get("type") in TYPES_DE_BATAILLE:
+                        joueur = self.server.world.maison_du_joueur
+                        if joueur is None:
+                            raise IntentionRefusee("départ non appliqué : choisir une terre avant de livrer bataille")
+                        if intention.get("maison") != joueur:
+                            raise IntentionRefusee("maison interdite : seule la maison du joueur commande ses batailles")
                     if intention.get("type") in (TYPE_BATIR_DANS_UNE_PROVINCE, *TYPES_DE_LA_CITE):
                         joueur = self.server.world.maison_du_joueur
                         if joueur is None:
@@ -1414,7 +1503,9 @@ class RequetesMonde(BaseHTTPRequestHandler):
                         if joueur is None:
                             raise IntentionRefusee("départ non appliqué : choisir une terre avant de bâtir")
                         intention = dict(intention, maison=joueur)
+                    avant = self.server.world.batailles
                     recevoir_intention(self.server.world, intention)
+                    self.server.publier_la_bataille(avant)
                     etat = self.server.etat_publie
             except IntentionRefusee as exc:
                 statut = (HTTPStatus.CONFLICT

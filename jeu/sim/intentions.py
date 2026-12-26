@@ -1,4 +1,4 @@
-"""Dépôt des intentions du joueur, appliquées seulement au tick suivant."""
+"""Dépôt des intentions du joueur, appliquées au tick suivant ; les gestes d'une bataille, au dépôt."""
 
 from dataclasses import dataclass
 import math
@@ -40,6 +40,13 @@ TYPE_AMELIORER_UNE_MAISON = "ameliorer_une_maison"
 TYPE_AGRANDIR_LA_VILLE = "agrandir_la_ville"
 TYPE_AMENAGER_UNE_MAISON = "amenager_une_maison"
 TYPE_DONNER_UNE_CONSIGNE = "donner_une_consigne"
+TYPE_COMMANDER_SES_BATAILLES = "commander_ses_batailles"
+TYPE_LIVRER_BATAILLE = "livrer_bataille"
+TYPE_SE_DEROBER = "se_derober"
+TYPE_ORDONNER_AUX_TROUPES = "ordonner_aux_troupes"
+TYPE_CONFIER_BATAILLE = "confier_bataille"
+TYPES_DE_BATAILLE = (TYPE_COMMANDER_SES_BATAILLES, TYPE_LIVRER_BATAILLE, TYPE_SE_DEROBER, TYPE_ORDONNER_AUX_TROUPES,
+                     TYPE_CONFIER_BATAILLE)
 TYPES_DE_LA_CITE = (TYPE_BATIR_SUR_UN_LOT, TYPE_AMELIORER_UNE_MAISON, TYPE_AMENAGER_UNE_MAISON, TYPE_AGRANDIR_LA_VILLE)
 NATURES_BATIMENT = ("maison", "scierie", "four")
 
@@ -67,6 +74,11 @@ CHAMPS_OBLIGATOIRES = {
     TYPE_AMENAGER_UNE_MAISON: ("type", "maison", "cell", "lot", "usage"),
     TYPE_AGRANDIR_LA_VILLE: ("type", "maison", "cell", "ouvrage"),
     TYPE_DONNER_UNE_CONSIGNE: ("type", "maison", "cell", "consigne", "valeur"),
+    TYPE_COMMANDER_SES_BATAILLES: ("type", "maison", "valeur"),
+    TYPE_LIVRER_BATAILLE: ("type", "maison", "bataille"),
+    TYPE_SE_DEROBER: ("type", "maison", "bataille"),
+    TYPE_ORDONNER_AUX_TROUPES: ("type", "maison", "bataille", "ordres"),
+    TYPE_CONFIER_BATAILLE: ("type", "maison", "bataille", "confiee"),
 }
 
 
@@ -652,6 +664,74 @@ _TYPES_DE_GUERRE = (TYPE_DECLARER_GUERRE, TYPE_LEVER_ARMEE, TYPE_MARCHER, TYPE_A
                     *_TYPES_DE_PAIX)
 
 
+# Les gestes d'une bataille s'appliquent au dépôt et n'entrent pas dans la file du tick : la bataille retient le
+# jour, et le tick qui les jouerait ne viendrait qu'après elle. Seule la maison du joueur commande les siennes.
+
+def _bataille_du_joueur(monde, maison, identifiant):
+    """`(engagement, camp)` de la bataille ouverte que la maison commande, ou le refus."""
+    from sim import rencontres
+    ouvert = rencontres.engagement(monde, identifiant)
+    if ouvert is None:
+        raise IntentionRefusee("cette bataille n'existe pas")
+    if ouvert.bataille is None:
+        raise IntentionRefusee("la bataille est finie")
+    camp = next((n for n, c in enumerate(ouvert.camps) if c.maison == maison), None)
+    if camp is None or maison != monde.maison_du_joueur:
+        raise IntentionRefusee("cette bataille n'est pas la vôtre")
+    return ouvert, camp
+
+
+def _booleen(intention, champ):
+    valeur = intention[champ]
+    if not isinstance(valeur, bool):
+        raise IntentionRefusee(f"{champ} : vrai ou faux attendu, reçu {valeur!r}")
+    return valeur
+
+
+def _ordres_aux_troupes(monde, ouvert, camp, ordres):
+    """Tout ou rien : un ordre refusé et aucun ne passe."""
+    from sim import bataille, rencontres
+    if ouvert.etat != rencontres.EN_COURS:
+        raise IntentionRefusee("livrez d'abord la bataille")
+    if ouvert.camps[camp].commande != bataille.JOUEUR:
+        raise IntentionRefusee("votre capitaine mène la bataille : reprenez-la pour donner des ordres")
+    if not isinstance(ordres, list) or not ordres:
+        raise IntentionRefusee("ordres : liste non vide attendue")
+    for rang, ordre in enumerate(ordres, 1):
+        refus, _ordre = bataille.verifier_ordre(ouvert.bataille, camp, ordre)
+        if refus is not None:
+            raise IntentionRefusee(f"ordre {rang} : {refus}")
+    bataille.ordonner(ouvert.bataille, camp, ordres, bataille.JOUEUR)
+
+
+def _geste_de_bataille(monde, intention):
+    """Les gestes de la bataille : refusés avec leur raison, sans rien écrire, ou appliqués aussitôt."""
+    from sim import rencontres
+    type_intention, maison = intention["type"], intention["maison"]
+    if type_intention == TYPE_COMMANDER_SES_BATAILLES:
+        valeur = _booleen(intention, "valeur")
+        if maison is None or maison != monde.maison_du_joueur:
+            raise IntentionRefusee("maison interdite : seule la maison du joueur commande ses batailles")
+        monde.commande_ses_batailles = valeur
+        return intention
+    ouvert, camp = _bataille_du_joueur(monde, maison, intention["bataille"])
+    if type_intention == TYPE_LIVRER_BATAILLE:
+        if ouvert.etat != rencontres.RENCONTRE:
+            raise IntentionRefusee("la bataille est déjà engagée")
+        rencontres.livrer(monde, ouvert)
+    elif type_intention == TYPE_SE_DEROBER:
+        if ouvert.etat != rencontres.RENCONTRE:
+            raise IntentionRefusee("la bataille est engagée : on ne se dérobe plus")
+        refus = rencontres.se_derober(monde, ouvert, camp)
+        if refus is not None:
+            raise IntentionRefusee(refus)
+    elif type_intention == TYPE_ORDONNER_AUX_TROUPES:
+        _ordres_aux_troupes(monde, ouvert, camp, intention["ordres"])
+    else:
+        rencontres.confier(monde, ouvert, camp, _booleen(intention, "confiee"))
+    return intention
+
+
 def _fixer_part(monde, intention):
     maison, part = intention["maison"], intention["part"]
     if not isinstance(maison, str) or not any(m.id == maison for m in monde.maisons):
@@ -960,6 +1040,8 @@ def recevoir_intention(monde, intention):
         return _ouvrir_un_chantier(monde, intention)
     if type_intention == TYPE_DONNER_UNE_CONSIGNE:
         return _donner_une_consigne(monde, intention)
+    if type_intention in TYPES_DE_BATAILLE:
+        return _geste_de_bataille(monde, intention)
     if type_intention == TYPE_POSER_BATIMENT:
         pose = _pose_batiment(monde, intention)
         contour = next(p.contour for p in monde.plans[pose.cell_id].parcelles if p.identifiant == pose.parcelle)
