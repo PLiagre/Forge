@@ -5546,6 +5546,171 @@ au renvoi (le jour même), le retour des réfugiés après le siège, le butin a
 que la récolte du bourg, la bataille, les alliés, la solde en pièces, les
 conditions d'un traité autres que les terres, le grain, l'hommage et la trêve.
 
+## La bataille
+
+`sim/bataille.py`, `sim/champ.py` (le terrain), `sim/capitaine.py` (les ordres de
+l'IA) et `data/bataille.toml`. Des modules purs : ils reçoivent deux camps, un
+champ, une graine et les règles, et ne lisent ni n'écrivent le monde. La
+bataille n'est pas encore branchée à la guerre : aucune armée du monde ne s'y
+engage et aucune perte n'en revient.
+
+**Niveau 2** (plausible, jamais sourcé) : toutes les valeurs de
+`data/bataille.toml`. Le fichier les donne ; ce qui suit dit ce qu'elles règlent.
+`lire_regles` refuse une section ou un champ inconnu ou absent, une valeur hors
+de ses bornes, une liste qui n'a pas une valeur par arme, plus de tireurs et de
+cavaliers que d'hommes, et une durée qui n'est pas un multiple du pas.
+
+**Même résultat partout.** Le moteur n'emploie que les quatre opérations et
+`math.sqrt`, son hasard est un `random.Random` propre à la bataille, lu dans
+l'ordre des troupes, et aucun parcours ne suit un `set`. Chaque pas se calcule
+sur l'état de son début puis s'applique d'un coup : aucun camp n'agit le
+premier.
+
+### Le champ
+
+`champ_du_lieu(fiche_de_carte, cell_id, rang, jour)` : 2 000 m d'ouest en est,
+1 200 m du sud au nord, (0, 0) au centre. Le relief, les bois et le ruisseau
+sont tirés de la graine `champ:{cell_id}:{rang}` : le même lieu les garde ; la
+saison et le sol (sec, boue, neige) suivent le jour. Le relief de la cellule
+règle le nombre et la hauteur des collines et le nombre des bois, sa pluie et sa
+crue le ruisseau et la boue, sa latitude la neige, sa part cultivée ôte un bois.
+L'altitude est la somme des `hauteur / (1 + (d / rayon)²)`. Le moteur lit une
+grille fine de 50 m (bois, eau, altitude) ; le document sert l'altitude tous les
+100 m.
+
+### Les troupes
+
+`repartir_les_armes` partage les hommes de chaque lieu d'origine entre piétons,
+tireurs et cavaliers d'après le relief de sa cellule (`sim.lieux.partager` :
+comptes entiers, somme exacte). Chaque armée se découpe par arme en troupes
+d'environ 120 piétons, 80 tireurs ou 50 cavaliers, au plus 32 par camp (au-delà
+elles grossissent). L'assaillant (camp 0) se déploie au sud, le défenseur au
+nord, à 400 m : piétons au centre sur 7 rangs, un sur quatre en seconde ligne,
+tireurs 30 m devant sur 3 rangs, cavaliers aux ailes sur 2 rangs ; une ligne
+trop large pour le champ s'approfondit. Le courage d'une troupe est celui de son
+arme × la valeur du chef × la faim de l'armée × un tirage de ±20 % par troupe et
+± 20 % pour tout le camp, son humeur ce jour-là. À tout pas,
+`hommes + morts + blesses + fuyards == hommes_au_depart`.
+
+### Le pas (5 s)
+
+1. **Les ordres** du pas ; toutes les 30 s, ceux des capitaines.
+2. **Le contact** : deux rectangles orientés à 2 m près ; chacun note de quel
+   côté il est pris (front, flanc, dos) et sur quelle longueur.
+3. **La mêlée** : hommes qui frappent = longueur / espacement × rangs (piques
+   2). Pertes = hommes × coups (table 3 × 3) × (1 − 0,5 × fatigue) × côté de
+   celui qui reçoit (1, 2 ou 3) × pente (± 25 % au plus) × durée ; une troupe
+   prise de flanc ou de dos ne rend que 0,35.
+4. **La poussée**, de front à front : rangs (12 au plus) × masse × vigueur ; la
+   plus faible, au-delà de 12 % d'écart, recule et prend peur, l'autre suit.
+5. **La charge** : au premier contact, des cavaliers qui ont 60 m d'élan font un
+   choc. Sur des piétons arrêtés et pris de front, ce sont eux qui tombent (0,3
+   par cavalier au contact) et rompent. Sinon la troupe chargée perd 0,35 homme
+   par cavalier, × 1,6 de flanc et × 2 de dos (tout le premier rang enveloppe
+   alors), et prend grand peur. Les bois, l'eau et la boue cassent l'élan. Une
+   charge à pied donne 25 % de coups en plus pendant 15 s.
+6. **Le tir** : un tireur arrêté, hors du contact, face à sa cible à moins de
+   200 m ; 0,09 trait par homme et par seconde, 24 traits. Précision de 0,014 à
+   bout portant à 0,004 à portée, × pavois (0,55 sur des tireurs arrêtés pris
+   de front), bois (0,45), hauteur (± 30 %), amis sur la ligne (0,6) et taille
+   de la cible. Sans cible ordonnée, il vise la plus proche.
+7. **Les touchés** : l'espérance × un tirage de 0,5 à 1,5 par troupe, les
+   fractions gardées ; 30 % de morts (55 % chez des fuyards rattrapés), le
+   reste blessés.
+8. **La peur** monte avec la part des hommes perdus (un homme tombé sous les
+   traits pèse le quart), le flanc et le dos pris, le recul, la mêlée qui dure
+   et la déroute des amis proches ; la fatigue l'amplifie, le courage la divise ;
+   loin de l'ennemi elle retombe. À 1, la **déroute** : la troupe fuit vers son
+   bord, ne frappe plus, perd des fuyards chaque seconde et, rompue au contact,
+   20 % de ses hommes d'un coup. Loin et calmée, elle se rallie, deux fois au
+   plus. Au bord du champ, ceux qui restent sont des fuyards.
+9. **La fatigue** monte en marchant, en courant, en montant et au contact,
+   retombe au repos.
+10. **La marche** : vitesse de l'arme × fatigue × bois, eau, boue ou neige ×
+    montée. On pivote à vitesse finie, pas du tout pris de front ; on s'arrête au
+    contact de l'ennemi ; deux amies qui se recouvrent s'écartent, sauf des
+    tireurs qui traversent une ligne.
+
+**La fin**, toujours avec un vainqueur : `deroute` ou `repli` quand un camp n'a
+plus de troupe en ordre (la façon dont la dernière est partie), `nuit` à
+5 400 s (la plus grande part d'hommes en ordre ; égalité, le défenseur). Les
+troupes du vaincu encore en déroute deviennent des fuyards. Un camp dont toutes
+les troupes en ordre se replient hors de portée de l'ennemi a quitté le combat :
+elles sont retirées sans attendre leur bord. Une troupe retirée en ordre garde
+ses hommes.
+
+### Les ordres et le capitaine
+
+`tenir`, `avancer` (un point, et à l'arrivée une face et un front), `charger`
+une troupe ennemie, `tirer` (tireurs seuls), `se_replier`. `verifier_ordre` rend
+le refus que le joueur lit ; `ordonner` met les ordres au prochain pas et les
+inscrit au journal `{pas, camp, de, troupe, ordre, x_m, y_m, face, front_m,
+cible}`. `rejouer` refait la bataille de son entrée et de son journal, sans
+capitaine.
+
+Le capitaine ne lit que ce qui est servi, ne tire aucun hasard et ne mène que
+les troupes auxquelles le joueur n'a rien ordonné, dans les deux camps. Le camp
+plus fort d'au moins 10 %, sinon l'assaillant, attaque ; l'autre tient et tire.
+Les tireurs avancent à portée (à 70 % de leur portée pour qui attaque), visent les piétons et les cavaliers avant les
+tireurs et leurs pavois, et se retirent derrière la ligne à 50 m ; les
+piétons avancent en ligne et chargent à 60 m ; la seconde ligne suit la
+première, prend de flanc le bout de la ligne engagée et charge ce qui perce
+jusqu'à elle ; les cavaliers vont à la
+cavalerie adverse, puis aux tireurs sans abri, aux flancs et aux fuyards, jamais
+de front sur des piétons libres, et dans la boue seulement aux ennemis engagés.
+Sous 70 % de la force adverse et 12 % de pertes, tout le camp se replie, et ne
+revient pas sur ce repli.
+
+### Le contrat servi
+
+`document_de_la_bataille(bataille, depuis=0)`. Le `contexte` de l'appelant donne
+`identifiant, tick, date, cell_id, rang, guerre`, et au besoin `etat` et `chef`
+(le personnage de chaque camp).
+
+| champ | contenu |
+|---|---|
+| `etat` | `rencontre`, `en_cours` ou `finie` |
+| `pas_s`, `pas`, `duree_maximale_s` | le temps de la bataille |
+| `champ` | `largeur_m, profondeur_m, saison, sol, relief, pas_m, colonnes, lignes, altitudes_m` (ligne par ligne depuis le sud-ouest), `collines, bois, eau` |
+| `camps` | `camp, role, maison, commande, chef {personnage, guerre}, armees, hommes, pietons, tireurs, cavaliers, bilan {morts, blesses, fuyards, restent}` |
+| `troupes` | `identifiant, camp, armee, arme, hommes_au_depart, files, espacement_m, ecart_des_rangs_m` |
+| `deroulement` | par pas : `troupes` (`troupe, x_m, y_m, face, front_m, profondeur_m, hommes, morts, blesses, fuyards, peur, fatigue, attitude, cible`) et `faits` (`genre, troupe, cible, hommes`) |
+| `ordres` | le journal entier |
+| `issue` | `null`, ou `{vainqueur, regle, pas}` |
+
+`attitude` : `immobile, marche, charge, tir, melee, deroute, partie` (sortie en
+fuite), `retiree` (sortie par ordre). `genre` : `choc, piques, deroute,
+ralliement, sortie, retrait`. Les mètres sont au décimètre, la peur et la fatigue
+au centième, la face au millième ; l'état, lui, ne s'arrondit pas. Le pas 0 est
+le déploiement ; `depuis=K` ne sert que les pas après K. Une bataille qui n'est
+pas suivie ne sert que le premier et le dernier pas. `bilan(bataille)` détaille
+les comptes par armée et par arme. La réponse figée
+`3d/unity/Assets/ForgeLocal3D/Pont/Tests/bataille-graine0.json` est une bataille
+entière à Chambéry.
+
+### Ce que le service en fera
+
+Le contrat des gestes et des routes, pour l'écran de la bataille. Il est fixé ici
+et branché au service par la suite de S9 ; d'ici là, la réponse figée suffit.
+
+| route | ce qu'elle rend |
+|---|---|
+| `GET /guerres` | en plus, `batailles` : le résumé de chaque bataille, ouverte ou finie |
+| `GET /bataille?id=N[&depuis=K]` | le document ci-dessus |
+| `POST /bataille/avancer?id=N&pas=K` | joue K pas au plus et rend le document depuis le pas d'avant : le rythme est celui de l'écran, la pause aussi |
+
+| intention (`POST /intention`) | ce qu'elle fait |
+|---|---|
+| `commander_ses_batailles` (`maison`, `valeur`) | vrai : les batailles de la maison retiennent le jour et l'attendent ; faux, au départ : son capitaine les livre dans le tick |
+| `livrer_bataille`, `se_derober` (`maison`, `bataille`) | la réponse à une rencontre |
+| `ordonner_aux_troupes` (`maison`, `bataille`, `ordres`) | `ordres` : `[{troupe, ordre, x_m, y_m, face, front_m, cible}]`, appliqués au pas suivant |
+| `confier_bataille` (`maison`, `bataille`, `confiee`) | vrai : le capitaine reprend toutes les troupes ; faux : le joueur les reprend |
+
+**Niveau 3, pas simulé** : l'homme seul et son arme, les chefs sur le champ et
+leur mort, les renforts, la poursuite au-delà du champ, les prisonniers, le
+camp et les bagages, la météo qui change pendant la bataille, les munitions
+qu'on va chercher, les villes et les fortifications.
+
 ## Le moteur sans état caché
 
 Les parts vivent dans `World.parts` : défaut relu par le module des constantes au chargement, plafond relu au dépôt ; l'application n'écrit que la part validée.
