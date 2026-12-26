@@ -5,18 +5,19 @@ using UnityEngine.UI;
 
 namespace Forge.Interface
 {
-    // « Entrer dans la ville », dans le bandeau entre la date et les dossiers. Visible dès qu'une maison du joueur est servie,
+    // « Entrer dans la ville », l'icône de la ville dans le bandeau, après les dossiers. Visible dès qu'une maison du joueur est servie,
     // actif seulement quand sa fiche jouable dit sa capitale bâtie : un clic ouvre la scène servie sur la cellule du siège servi.
     // Grisé, son infobulle dit la raison servie. Une classe simple : le cabinet l'appelle à chaque image.
     public sealed class BoutonDeLaVille
     {
         public const string NOM = "Entrer dans la ville";
         public const string LECTURE = "Lecture de votre capitale…", HORS_CARTE = "Le siège de votre capitale n'est pas sur la carte.";
-        public const float X = 888, Y = 20, LARGEUR = 216;
+        public const float X = 1326, Y = 18, LARGEUR = 56;
+        const float GRISE = .4f; // l'opacité de l'icône quand la ville ne s'ouvre pas
 
         readonly Button bouton;
         readonly Infobulle bulle;
-        readonly Text texte;
+        readonly RawImage icone;
         readonly Func<LecturePartie> partie;
         readonly Func<string, long, bool> entrer;
         bool maisonVue, descendu; // descendu : la ville est demandée, une seule fois
@@ -31,8 +32,7 @@ namespace Forge.Interface
         {
             this.partie = partie; this.entrer = entrer;
             bouton = SocleInterface.Commande(bandeau, NOM, X, Y, Entrer, false, LECTURE);
-            bouton.GetComponent<RectTransform>().sizeDelta = new Vector2(LARGEUR, SocleInterface.HauteurCommande);
-            texte = bouton.GetComponentInChildren<Text>(); texte.rectTransform.sizeDelta = new Vector2(LARGEUR, SocleInterface.HauteurCommande); texte.supportRichText = false;
+            EmblemeCommande.Reduire(bouton, EmblemeCommande.Motif(NOM), new Vector2(LARGEUR, SocleInterface.HauteurCommande)); icone = bouton.GetComponentInChildren<RawImage>();
             bulle = bouton.GetComponent<Infobulle>();
             bouton.gameObject.SetActive(false);
         }
@@ -52,7 +52,7 @@ namespace Forge.Interface
             if (!maisonVue) return;
             var fiche = lue?.Jouable;
             bouton.interactable = Ouvrable(fiche) && !descendu;
-            texte.color = bouton.interactable ? SocleInterface.Couleur("papier") : SocleInterface.Attenue; // grisé se lit aussi sur le bandeau sombre
+            icone.color = new Color(1, 1, 1, bouton.interactable ? 1 : GRISE);
             bulle.phrase = fiche == null ? LECTURE : !fiche.Ville.Batie ? AccueilDuPays.PhraseDeRaison(fiche.Ville.Raison)
                 : fiche.Siege.CellId == null ? HORS_CARTE : "Ouvre " + (fiche.Siege.Nom ?? "votre siège") + ", votre capitale.";
         }

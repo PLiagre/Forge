@@ -13,7 +13,7 @@ namespace ForgeLocal3D.Captures
 {
     // L'étape 1 jouée d'un trait contre le vrai service (avec l'IA : -forgeServiceIa), en 1920 × 1080, une image à chaque pas :
     //   00 à 04   les cinq planches de la carte politique à côté de l'atlas (`ScenarioCarteEtAtlas.Planche`), sur le monde frais ;
-    //   10, 20, 30   le parcours du joueur pour la Navarre, la Guyenne et l'Émirat du Zab tour à tour, en treize pas chacun :
+    //   10, 20, 30   le parcours du joueur pour la Savoie, Byzance et l'Émirat du Zab tour à tour, en treize pas chacun :
     //             01 l'accueil, sur un service relancé (un choix ne se défait pas) ; 02 la fiche du pays, cliqué sur la carte après l'avoir
     //             amené sous la souris d'un glisser et rapproché à la molette ; 03 « Commencer » ; 04 « Reprendre », la date avance ;
     //             05 la pause ; 06 un glisser ; 07 la molette jusqu'à la province du siège, ses lieux peints ; 08 à 12 les cinq modes de carte,
@@ -49,33 +49,33 @@ namespace ForgeLocal3D.Captures
         [ScenarioDeCapture(GROUPE, "03-planche-italie", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P3(Camera c) => Planche("italie", false);
         [ScenarioDeCapture(GROUPE, "04-planche-balkans", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P4(Camera c) => Planche("balkans-et-orient", false);
 
-        const string NAVARRE = "Navarre", GUYENNE = "Guyenne", ZAB = "Émirat du Zab";
-        [ScenarioDeCapture(GROUPE, "10-navarre-01-accueil", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator N01(Camera c) => Pas(NAVARRE, Etape.Accueil);
-        [ScenarioDeCapture(GROUPE, "10-navarre-02-fiche", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator N02(Camera c) => Pas(NAVARRE, Etape.Fiche);
-        [ScenarioDeCapture(GROUPE, "10-navarre-03-commencer", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator N03(Camera c) => Pas(NAVARRE, Etape.Commencer);
-        [ScenarioDeCapture(GROUPE, "10-navarre-04-reprendre", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator N04(Camera c) => Pas(NAVARRE, Etape.Reprendre);
-        [ScenarioDeCapture(GROUPE, "10-navarre-05-pause", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator N05(Camera c) => Pas(NAVARRE, Etape.Pause);
-        [ScenarioDeCapture(GROUPE, "10-navarre-06-glisser", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator N06(Camera c) => Pas(NAVARRE, Etape.Glisser);
-        [ScenarioDeCapture(GROUPE, "10-navarre-07-province", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator N07(Camera c) => Pas(NAVARRE, Etape.Province);
-        [ScenarioDeCapture(GROUPE, "10-navarre-08-politique", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator N08(Camera c) => Pas(NAVARRE, Etape.Politique);
-        [ScenarioDeCapture(GROUPE, "10-navarre-09-relief", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator N09(Camera c) => Pas(NAVARRE, Etape.Relief);
-        [ScenarioDeCapture(GROUPE, "10-navarre-10-population", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator N10(Camera c) => Pas(NAVARRE, Etape.Population);
-        [ScenarioDeCapture(GROUPE, "10-navarre-11-vivres", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator N11(Camera c) => Pas(NAVARRE, Etape.Vivres);
-        [ScenarioDeCapture(GROUPE, "10-navarre-12-guerres", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator N12(Camera c) => Pas(NAVARRE, Etape.Guerres);
-        [ScenarioDeCapture(GROUPE, "10-navarre-13-ma-capitale", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator N13(Camera c) => Pas(NAVARRE, Etape.MaCapitale);
-        [ScenarioDeCapture(GROUPE, "20-guyenne-01-accueil", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator G01(Camera c) => Pas(GUYENNE, Etape.Accueil);
-        [ScenarioDeCapture(GROUPE, "20-guyenne-02-fiche", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator G02(Camera c) => Pas(GUYENNE, Etape.Fiche);
-        [ScenarioDeCapture(GROUPE, "20-guyenne-03-commencer", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator G03(Camera c) => Pas(GUYENNE, Etape.Commencer);
-        [ScenarioDeCapture(GROUPE, "20-guyenne-04-reprendre", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator G04(Camera c) => Pas(GUYENNE, Etape.Reprendre);
-        [ScenarioDeCapture(GROUPE, "20-guyenne-05-pause", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator G05(Camera c) => Pas(GUYENNE, Etape.Pause);
-        [ScenarioDeCapture(GROUPE, "20-guyenne-06-glisser", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator G06(Camera c) => Pas(GUYENNE, Etape.Glisser);
-        [ScenarioDeCapture(GROUPE, "20-guyenne-07-province", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator G07(Camera c) => Pas(GUYENNE, Etape.Province);
-        [ScenarioDeCapture(GROUPE, "20-guyenne-08-politique", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator G08(Camera c) => Pas(GUYENNE, Etape.Politique);
-        [ScenarioDeCapture(GROUPE, "20-guyenne-09-relief", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator G09(Camera c) => Pas(GUYENNE, Etape.Relief);
-        [ScenarioDeCapture(GROUPE, "20-guyenne-10-population", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator G10(Camera c) => Pas(GUYENNE, Etape.Population);
-        [ScenarioDeCapture(GROUPE, "20-guyenne-11-vivres", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator G11(Camera c) => Pas(GUYENNE, Etape.Vivres);
-        [ScenarioDeCapture(GROUPE, "20-guyenne-12-guerres", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator G12(Camera c) => Pas(GUYENNE, Etape.Guerres);
-        [ScenarioDeCapture(GROUPE, "20-guyenne-13-ma-capitale", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator G13(Camera c) => Pas(GUYENNE, Etape.MaCapitale);
+        const string SAVOIE = "Savoie", BYZANCE = "Byzance", ZAB = "Émirat du Zab";
+        [ScenarioDeCapture(GROUPE, "10-savoie-01-accueil", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator S01(Camera c) => Pas(SAVOIE, Etape.Accueil);
+        [ScenarioDeCapture(GROUPE, "10-savoie-02-fiche", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator S02(Camera c) => Pas(SAVOIE, Etape.Fiche);
+        [ScenarioDeCapture(GROUPE, "10-savoie-03-commencer", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator S03(Camera c) => Pas(SAVOIE, Etape.Commencer);
+        [ScenarioDeCapture(GROUPE, "10-savoie-04-reprendre", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator S04(Camera c) => Pas(SAVOIE, Etape.Reprendre);
+        [ScenarioDeCapture(GROUPE, "10-savoie-05-pause", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator S05(Camera c) => Pas(SAVOIE, Etape.Pause);
+        [ScenarioDeCapture(GROUPE, "10-savoie-06-glisser", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator S06(Camera c) => Pas(SAVOIE, Etape.Glisser);
+        [ScenarioDeCapture(GROUPE, "10-savoie-07-province", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator S07(Camera c) => Pas(SAVOIE, Etape.Province);
+        [ScenarioDeCapture(GROUPE, "10-savoie-08-politique", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator S08(Camera c) => Pas(SAVOIE, Etape.Politique);
+        [ScenarioDeCapture(GROUPE, "10-savoie-09-relief", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator S09(Camera c) => Pas(SAVOIE, Etape.Relief);
+        [ScenarioDeCapture(GROUPE, "10-savoie-10-population", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator S10(Camera c) => Pas(SAVOIE, Etape.Population);
+        [ScenarioDeCapture(GROUPE, "10-savoie-11-vivres", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator S11(Camera c) => Pas(SAVOIE, Etape.Vivres);
+        [ScenarioDeCapture(GROUPE, "10-savoie-12-guerres", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator S12(Camera c) => Pas(SAVOIE, Etape.Guerres);
+        [ScenarioDeCapture(GROUPE, "10-savoie-13-ma-capitale", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator S13(Camera c) => Pas(SAVOIE, Etape.MaCapitale);
+        [ScenarioDeCapture(GROUPE, "20-byzance-01-accueil", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator B01(Camera c) => Pas(BYZANCE, Etape.Accueil);
+        [ScenarioDeCapture(GROUPE, "20-byzance-02-fiche", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator B02(Camera c) => Pas(BYZANCE, Etape.Fiche);
+        [ScenarioDeCapture(GROUPE, "20-byzance-03-commencer", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator B03(Camera c) => Pas(BYZANCE, Etape.Commencer);
+        [ScenarioDeCapture(GROUPE, "20-byzance-04-reprendre", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator B04(Camera c) => Pas(BYZANCE, Etape.Reprendre);
+        [ScenarioDeCapture(GROUPE, "20-byzance-05-pause", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator B05(Camera c) => Pas(BYZANCE, Etape.Pause);
+        [ScenarioDeCapture(GROUPE, "20-byzance-06-glisser", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator B06(Camera c) => Pas(BYZANCE, Etape.Glisser);
+        [ScenarioDeCapture(GROUPE, "20-byzance-07-province", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator B07(Camera c) => Pas(BYZANCE, Etape.Province);
+        [ScenarioDeCapture(GROUPE, "20-byzance-08-politique", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator B08(Camera c) => Pas(BYZANCE, Etape.Politique);
+        [ScenarioDeCapture(GROUPE, "20-byzance-09-relief", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator B09(Camera c) => Pas(BYZANCE, Etape.Relief);
+        [ScenarioDeCapture(GROUPE, "20-byzance-10-population", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator B10(Camera c) => Pas(BYZANCE, Etape.Population);
+        [ScenarioDeCapture(GROUPE, "20-byzance-11-vivres", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator B11(Camera c) => Pas(BYZANCE, Etape.Vivres);
+        [ScenarioDeCapture(GROUPE, "20-byzance-12-guerres", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator B12(Camera c) => Pas(BYZANCE, Etape.Guerres);
+        [ScenarioDeCapture(GROUPE, "20-byzance-13-ma-capitale", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator B13(Camera c) => Pas(BYZANCE, Etape.MaCapitale);
         [ScenarioDeCapture(GROUPE, "30-zab-01-accueil", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator Z01(Camera c) => Pas(ZAB, Etape.Accueil);
         [ScenarioDeCapture(GROUPE, "30-zab-02-fiche", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator Z02(Camera c) => Pas(ZAB, Etape.Fiche);
         [ScenarioDeCapture(GROUPE, "30-zab-03-commencer", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator Z03(Camera c) => Pas(ZAB, Etape.Commencer);
@@ -135,8 +135,9 @@ namespace ForgeLocal3D.Captures
             while (geste.MoveNext()) yield return geste.Current;
             var (carte, cabinet, guerre) = ScenarioAccueil.Lire();
             TextesDeCapture.Verifier(guerre, cabinet, nom + ", " + etape); ScenarioAccueil.VerifierLesNoms(guerre);
+            // La toile se tient devant le plan proche de la caméra, qui bouge avec la vue : le cabinet peut encore la poser à l'image suivante.
+            for (int i = 0; i < IMAGES_DE_POSE; i++) { Poser(carte, cabinet, guerre); yield return null; }
             Poser(carte, cabinet, guerre);
-            for (int i = 0; i < IMAGES_DE_POSE; i++) yield return null;
             enCours.Faite = etape;
             var horloge = Horloge(carte);
             Debug.Log("CAPTURE d'un trait : " + nom + ", " + etape + " au tick " + horloge.Lue?.Tick + (horloge.EnPause ? " (en pause)" : "") + ", centre " + carte.Vue.Centre + ", demi " + carte.Vue.Demi.ToString("0.#", CultureInfo.InvariantCulture) + " km");

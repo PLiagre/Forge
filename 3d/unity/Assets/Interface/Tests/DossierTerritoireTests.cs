@@ -49,7 +49,7 @@ namespace Forge.Interface.Tests
             string texte = DossierTerritoire.Decrire(Lieu(TOURNAI, "Tournai"), Terres(), TOURNAI, 0); var lignes = texte.Split('\n');
             Assert.That(lignes.Take(5), Is.EqualTo(new[] { "Hainaut · Saint-Empire · " + Habitants(250000),
                 "Tournai : " + Habitants(12000) + " dans ce lieu", "Province de Tournai · " + Habitants(12345),
-                "Seigneur : maison Wittelsbach-Straubing", "jour 9 de 1400" }), texte);
+                "Seigneur : maison Wittelsbach-Straubing", "9 janvier 1400" }), texte);
             foreach (var attendu in new[] { "nourriture : 1,23 t", "nourriture : 9 kg", "Sur 30 jours : 2,50 t prélevés", "3 personnes parties · 1 personne arrivée", "Hameau témoin", "Flux non transmis", "Seigneur local, que l'histoire ne nomme pas" }) StringAssert.Contains(attendu, texte);
             foreach (var interdit in new[] { "rang", "tick", "1234", "Molette", "dans le territoire", "Maison", "Suzerain :", "Ensemble :", "partagée" }) StringAssert.DoesNotContain(interdit, texte);
             Assert.IsNull(TexteDuMonde.Interdit(texte, "10340", "puissance-60", "grande-60", "plausible-1"), texte); Assert.IsNull(TexteDuMonde.SansUnite(texte), texte);

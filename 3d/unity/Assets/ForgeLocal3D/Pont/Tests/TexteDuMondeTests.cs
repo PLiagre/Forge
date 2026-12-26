@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Globalization;
 using System.Threading;
 using NUnit.Framework;
@@ -17,10 +18,12 @@ namespace Forge.Pont.Tests {
 
         private static void Juge(string attendu, string trouve, string texte) => Assert.AreEqual(attendu, trouve, "« " + texte + " »");
 
-        [Test] public void LaDateServieSEcritEnJourDeLAnnee() {
-            Assert.AreEqual("jour 8 de 1400", TexteDuMonde.Date(new DateDuMonde(1400, 8)));
-            Assert.AreEqual("jour 1 de 1401", TexteDuMonde.Date(new DateDuMonde(1401, 1)));
-            Assert.AreEqual("jour 366 de 1400", TexteDuMonde.Date(new DateDuMonde(1400, 366)));
+        [Test] public void LaDateServieSEcritEnJourEtMois() {
+            // Le calendrier du monde compte 365 jours, sans année bissextile : le jour 60 est toujours le 1er mars.
+            foreach (var (jour, attendue) in new[] { (1, "1er janvier 1400"), (8, "8 janvier 1400"), (31, "31 janvier 1400"), (32, "1er février 1400"), (59, "28 février 1400"), (60, "1er mars 1400"), (365, "31 décembre 1400") })
+                Assert.AreEqual(attendue, TexteDuMonde.Date(new DateDuMonde(1400, jour)));
+            Assert.AreEqual(365, System.Linq.Enumerable.Range(1, 365).Select(j => TexteDuMonde.Date(new DateDuMonde(1401, j))).Distinct().Count());
+            Assert.Throws<ArgumentOutOfRangeException>(() => TexteDuMonde.Date(new DateDuMonde(1400, 366)));
             Assert.Throws<ArgumentOutOfRangeException>(() => TexteDuMonde.Date(new DateDuMonde(1400, 0)));
             Assert.Throws<ArgumentOutOfRangeException>(() => TexteDuMonde.Date(new DateDuMonde(1400, 367)));
             Assert.Throws<ArgumentOutOfRangeException>(() => TexteDuMonde.Date(new DateDuMonde(0, 8)));
@@ -77,11 +80,11 @@ namespace Forge.Pont.Tests {
         }
 
         [Test] public void SansUniteTrouveLeNombreNu() {
-            foreach (string texte in new[] { "41,7 t", "5" + NBSP + "631 habitants", "50 %", "50%", "12 jours", "jour 8 de 1400", "Jour 8 de 1400", "Mistra, J4",
+            foreach (string texte in new[] { "41,7 t", "5" + NBSP + "631 habitants", "50 %", "50%", "12 jours", "jour 8 de 1400", "Jour 8 de 1400", "8 janvier 1400", "relevé au 1er mars 1400.", "Mistra, J4",
                     "8 incendies", "1 incendie", "3 fièvres", "1" + NBSP + "081 malades", "54 morts", "1 mort", "2 puits" })
                 Juge(null, TexteDuMonde.SansUnite(texte), texte);
             foreach (var (texte, nombre) in new[] { ("5 631", "5 631"), ("5 631 Paris", "5 631"), ("Ville 7", "7"), ("3 fièvreux", "3"), ("12 kgx", "12"), ("12,5", "12,5"), ("de 1400", "1400"),
-                    ("5 631", "5 631"), ("jour 8 de 1 400", "1 400") })
+                    ("5 631", "5 631"), ("jour 8 de 1 400", "1 400"), ("8 janvier", "8") })
                 Juge(nombre, TexteDuMonde.SansUnite(texte), texte);
             // Ce que le Pont écrit avec son unité passe les deux juges ; `Nombre` seul n'en a pas, l'écran la pose.
             foreach (string ecrit in new[] { TexteDuMonde.Date(new DateDuMonde(1400, 8)), TexteDuMonde.Date(new DateDuMonde(1401, 1)),

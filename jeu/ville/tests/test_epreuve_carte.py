@@ -111,7 +111,7 @@ def test_un_bourg_et_une_ville_se_lisent_ensemble(epreuve, carte, monde, lieu):
 def test_un_jour_de_decalage_est_refuse(epreuve, carte, monde, lieu_metz):
     egal, lignes = epreuve.juger(rapport(carte, fiche(epreuve, carte, monde, METZ, "Metz", jour=TICK + 2)), carte, monde, lieu_metz, METZ)
     assert not egal
-    assert any(l.startswith("date : fiche 'jour 32 de 1400' · service 'jour 31 de 1400' · ÉCART") for l in lignes), lignes
+    assert any(l.startswith("date : fiche '1er février 1400' · service '31 janvier 1400' · ÉCART") for l in lignes), lignes
 
 
 LIGNE_DU_CHAMP = {"population": "habitants", "hunger_ticks": "faim", "food_deficit_kg": "dette"}
@@ -236,7 +236,7 @@ TEXTE_CS = PONT / "Tests" / "TexteDuMondeTests.cs"
 LIEU = PONT / "Tests" / "lieu-graine0-tick3.json"
 NOMBRES = [(5631, f"5{NBSP}631"), (-5631, f"-5{NBSP}631"), (1234567, f"1{NBSP}234{NBSP}567"), (12, "12")]
 JOURS = [(0, "0 jour"), (1, "1 jour"), (12, "12 jours"), (1234, f"1{NBSP}234 jours")]
-DATES = [((1400, 8), "jour 8 de 1400"), ((1401, 1), "jour 1 de 1401"), ((1400, 366), "jour 366 de 1400")]
+DATES = [((1400, 1), "1er janvier 1400"), ((1400, 31), "31 janvier 1400"), ((1400, 59), "28 février 1400"), ((1400, 60), "1er mars 1400"), ((1400, 365), "31 décembre 1400")]
 MASSES = [(0, "0 kg"), (12.5, "12,5 kg"), (999.5, "999,5 kg"), (999.996, "1,00 t"), (1000, "1,00 t"), (1234.5, "1,23 t"),
           (9996, "10,0 t"), (41712, "41,7 t"), (99960, "100 t"), (123456, "123 t"), (5631000, f"5{NBSP}631 t"), (-1234.5, "-1,23 t")]
 
@@ -316,7 +316,7 @@ def test_les_tables_du_juge_sont_celles_de_texte_du_monde_tests():
     for n, ecrit in JOURS:
         manquants += [c for c in [f'Assert.AreEqual("{_ecrit_cs(ecrit)}", TexteDuMonde.Jours({n}))'] if c not in source]
     for (annee, jour), ecrit in DATES:
-        manquants += [c for c in [f'Assert.AreEqual("{ecrit}", TexteDuMonde.Date(new DateDuMonde({annee}, {jour})))'] if c not in source]
+        manquants += [c for c in [f'({jour}, "{ecrit}")'] if c not in source]
     assert not manquants, f"cas absents de TexteDuMondeTests.cs : {manquants}"
 
 

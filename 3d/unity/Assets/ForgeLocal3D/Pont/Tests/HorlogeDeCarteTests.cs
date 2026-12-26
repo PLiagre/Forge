@@ -77,14 +77,14 @@ namespace Forge.Pont.Tests {
 
         [Test] public void Le_panneau_dit_l_horloge_servie_et_rien_d_autre() {
             Servir(); Poser(); double t = 1; Pas(ref t);
-            Assert.AreEqual("Jour 6 de 1400 · 2.5 jours par seconde", horloge.TexteAffiche);
+            Assert.AreEqual("6 janvier 1400 · 2.5 jours par seconde", horloge.TexteAffiche);
             Assert.AreEqual(5L, horloge.Lue.Tick); Assert.IsNull(TexteDuMonde.Interdit(horloge.TexteAffiche), horloge.TexteAffiche);
             // Un service qui saute des jours et des ticks : le panneau recopie, il ne compte pas.
             lock (recues) { tick = 7; jour = 100; vitesse = 1; } Pas(ref t);
-            Assert.AreEqual("Jour 100 de 1400 · 1 jour par seconde", horloge.TexteAffiche);
+            Assert.AreEqual("10 avril 1400 · 1 jour par seconde", horloge.TexteAffiche);
             Assert.AreEqual(7L, horloge.Lue.Tick); Assert.IsNull(TexteDuMonde.Interdit(horloge.TexteAffiche), horloge.TexteAffiche);
             lock (recues) vitesse = 0; Pas(ref t);
-            Assert.AreEqual("Jour 100 de 1400 · En pause", horloge.TexteAffiche);
+            Assert.AreEqual("10 avril 1400 · En pause", horloge.TexteAffiche);
             Assert.AreEqual(7L, horloge.Lue.Tick); Assert.IsNull(TexteDuMonde.Interdit(horloge.TexteAffiche), horloge.TexteAffiche);
             Assert.IsTrue(Array.TrueForAll(Recues(), r => r == "GET /horloge"), "le panneau a réglé l'horloge sans qu'on le lui demande : " + string.Join(", ", Recues()));
         }
@@ -133,7 +133,7 @@ namespace Forge.Pont.Tests {
             Assert.IsTrue(Array.Exists(Recues(), r => r == "GET /horloge"), "le service en panne n'a pas été lu");
             Assert.IsFalse(Array.Exists(Recues(), r => r.StartsWith("POST", StringComparison.Ordinal)), "un réglage est parti sans horloge connue : " + string.Join(", ", Recues()));
             lock (recues) panne = false; Pas(ref t);
-            Assert.AreEqual("Jour 6 de 1400 · 2.5 jours par seconde", horloge.TexteAffiche, "le service revenu n'est pas relu");
+            Assert.AreEqual("6 janvier 1400 · 2.5 jours par seconde", horloge.TexteAffiche, "le service revenu n'est pas relu");
             Assert.AreEqual(5L, horloge.Lue.Tick); Assert.IsNull(TexteDuMonde.Interdit(horloge.TexteAffiche), horloge.TexteAffiche);
         }
 
@@ -142,11 +142,11 @@ namespace Forge.Pont.Tests {
             string a = HorlogeDeCarte.Decrire(new HorlogeLue(5, new DateDuMonde(1400, 6), 2.5));
             string b = HorlogeDeCarte.Decrire(new HorlogeLue(9999, new DateDuMonde(1400, 6), 2.5));
             string c = HorlogeDeCarte.Decrire(new HorlogeLue(30, new DateDuMonde(1401, 365), 0));
-            Assert.AreEqual("Jour 6 de 1400 · 2.5 jours par seconde", a);
-            Assert.AreEqual("Jour 6 de 1400 · 2.5 jours par seconde", b);
-            Assert.AreEqual("Jour 365 de 1401 · En pause", c);
+            Assert.AreEqual("6 janvier 1400 · 2.5 jours par seconde", a);
+            Assert.AreEqual("6 janvier 1400 · 2.5 jours par seconde", b);
+            Assert.AreEqual("31 décembre 1401 · En pause", c);
             foreach (string texte in new[] { a, b, c }) { Assert.IsNull(TexteDuMonde.Interdit(texte), texte); StringAssert.DoesNotContain("9999", texte); }
-            Assert.AreEqual("tick", TexteDuMonde.Interdit("Jour 6 de 1400 · tick 5 · 2.5 jours par seconde"), "le juge ne mord pas");
+            Assert.AreEqual("tick", TexteDuMonde.Interdit("6 janvier 1400 · tick 5 · 2.5 jours par seconde"), "le juge ne mord pas");
         }
 
         // La date et la vitesse tiennent sur une seule ligne, séparées par « · » : en pause, elle finit par « En pause » ; en marche, par « jour(s) par seconde ».
@@ -154,8 +154,8 @@ namespace Forge.Pont.Tests {
             string pause = HorlogeDeCarte.Decrire(new HorlogeLue(3, new DateDuMonde(1400, 12), 0));
             string un = HorlogeDeCarte.Decrire(new HorlogeLue(3, new DateDuMonde(1400, 12), 1));
             string vingt = HorlogeDeCarte.Decrire(new HorlogeLue(3, new DateDuMonde(1400, 365), 20));
-            Assert.AreEqual("Jour 12 de 1400 · En pause", pause); Assert.AreEqual("Jour 12 de 1400 · 1 jour par seconde", un); Assert.AreEqual("Jour 365 de 1400 · 20 jours par seconde", vingt);
-            foreach (string texte in new[] { pause, un, vingt }) { StringAssert.DoesNotContain("\n", texte); StringAssert.StartsWith("Jour ", texte); StringAssert.Contains(" de 1400 · ", texte); }
+            Assert.AreEqual("12 janvier 1400 · En pause", pause); Assert.AreEqual("12 janvier 1400 · 1 jour par seconde", un); Assert.AreEqual("31 décembre 1400 · 20 jours par seconde", vingt);
+            foreach (string texte in new[] { pause, un, vingt }) { StringAssert.DoesNotContain("\n", texte); StringAssert.Contains(" 1400 · ", texte); }
             StringAssert.EndsWith("En pause", pause); StringAssert.EndsWith("jour par seconde", un); StringAssert.EndsWith("jours par seconde", vingt);
         }
 

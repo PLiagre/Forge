@@ -143,12 +143,12 @@ namespace Forge.Pont.Tests {
 
             Nommee(DansLaCellule(maillee, METZ));
             Assert.AreEqual(METZ, fiche.Survolee?.CellId);
-            Assert.AreEqual("Örebro · Metz\nPuissance : " + metz.Puissance.Nom + "\nMaison : aucune, le monde n'en nomme pas\nHabitants : 1 234 habitants · jour 31 de 1400\nFaim : 2 jours de manque\nDette de nourriture : 12,5 kg", fiche.TexteAffiche);
+            Assert.AreEqual("Örebro · Metz\nPuissance : " + metz.Puissance.Nom + "\nMaison : aucune, le monde n'en nomme pas\nHabitants : 1 234 habitants · 31 janvier 1400\nFaim : 2 jours de manque\nDette de nourriture : 12,5 kg", fiche.TexteAffiche);
             Assert.IsNull(TexteDuMonde.Interdit(fiche.TexteAffiche, "10437"), fiche.TexteAffiche); Assert.IsNull(TexteDuMonde.SansUnite(fiche.TexteAffiche), fiche.TexteAffiche);
 
             Nommee(DansLaCellule(maillee, autre));
             StringAssert.StartsWith(BOURG, fiche.TexteAffiche);
-            StringAssert.Contains("\nPuissance : " + deux.Puissance.Nom + "\nMaison : " + deux.Maison.Nom + "\nHabitants : 0 habitant · jour 31 de 1400\nFaim : non calculée\nDette de nourriture : non calculée", fiche.TexteAffiche);
+            StringAssert.Contains("\nPuissance : " + deux.Puissance.Nom + "\nMaison : " + deux.Maison.Nom + "\nHabitants : 0 habitant · 31 janvier 1400\nFaim : non calculée\nDette de nourriture : non calculée", fiche.TexteAffiche);
             Nommee(DansLaCellule(maillee, absente));
             StringAssert.EndsWith("\nHabitants et faim : absente du monde servi", fiche.TexteAffiche);
             StringAssert.DoesNotContain(absente.ToString(System.Globalization.CultureInfo.InvariantCulture), fiche.TexteAffiche);

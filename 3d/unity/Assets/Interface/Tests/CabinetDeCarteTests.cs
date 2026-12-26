@@ -83,7 +83,7 @@ namespace Forge.Interface.Tests
         [Test] public void LesLieuxDesCellulesTenuesSontLusSansRienPoser()
         {
             Preparer(); Publier(JOUEUR, new LieuTenu(10, 0), new LieuTenu(10, 1), new LieuTenu(20, 0)); var vus = new List<long>();
-            Servir(cell => { vus.Add(cell); return Reponse(cell, 4, false, 3); }); Assert.That(vus, Is.EquivalentTo(new[] { 10L, 20L }), lieux.TexteLegende); Assert.That(lieux.TexteLegende, Does.Contain("\nAlba · relevé au jour 5 de 1400").And.Contain("\nDara · relevé au jour 5 de 1400").And.Contain(LieuxDeCarte.ENTETE));
+            Servir(cell => { vus.Add(cell); return Reponse(cell, 4, false, 3); }); Assert.That(vus, Is.EquivalentTo(new[] { 10L, 20L }), lieux.TexteLegende); Assert.That(lieux.TexteLegende, Does.Contain("\nAlba · relevé au 5 janvier 1400").And.Contain("\nDara · relevé au 5 janvier 1400").And.Contain(LieuxDeCarte.ENTETE));
             // Les lieux du joueur (10-0 et 20-1) voient partir plus de gens qu'il n'en arrive : eux seuls sont en alerte, pas ceux de B ni de C ; et rien n'est posé sur la carte.
             Assert.That(Alertes(), Is.EqualTo("10-0,20-1")); Assert.That(lieux.VersionDesAlertes, Is.EqualTo(1)); Assert.That(Posees(), Is.Empty, "la lecture des lieux a posé quelque chose sur la carte");
             // Chaque lieu en alerte porte une marque, une seule, à sa place servie ; elle se cache hors de la carte politique.
@@ -91,9 +91,9 @@ namespace Forge.Interface.Tests
             foreach (var paire in lieux.Marques) Assert.That(paire.Value.GetComponent<MeshFilter>().sharedMesh.name, Is.EqualTo("Marque des départs"));
             lieux.MontrerLesMarques(false); Assert.That(lieux.Marques.Values.All(m => !m.gameObject.activeInHierarchy), Is.True, "une marque se montre hors de la carte politique"); lieux.MontrerLesMarques(true);
             // Servie renversée, la même réponse donne le même ensemble trié et la même version.
-            Servir(cell => Reponse(cell, 11, true, 3)); Assert.That(lieux.TexteLegende, Does.Contain("relevé au jour 12 de 1400")); Assert.That(Alertes(), Is.EqualTo("10-0,20-1")); Assert.That(lieux.VersionDesAlertes, Is.EqualTo(1), "une relecture identique change la version"); Assert.That(Posees(), Is.Empty);
+            Servir(cell => Reponse(cell, 11, true, 3)); Assert.That(lieux.TexteLegende, Does.Contain("relevé au 12 janvier 1400")); Assert.That(Alertes(), Is.EqualTo("10-0,20-1")); Assert.That(lieux.VersionDesAlertes, Is.EqualTo(1), "une relecture identique change la version"); Assert.That(Posees(), Is.Empty);
             Assert.That(Marques(), Is.EqualTo("10-0,20-1"), "une relecture identique change les marques");
-            Servir(cell => Reponse(cell, 12, false, 1)); Assert.That(lieux.TexteLegende, Does.Contain("relevé au jour 13 de 1400")); Assert.That(Alertes(), Is.Empty); Assert.That(lieux.VersionDesAlertes, Is.EqualTo(2)); Assert.That(Posees(), Is.Empty);
+            Servir(cell => Reponse(cell, 12, false, 1)); Assert.That(lieux.TexteLegende, Does.Contain("relevé au 13 janvier 1400")); Assert.That(Alertes(), Is.Empty); Assert.That(lieux.VersionDesAlertes, Is.EqualTo(2)); Assert.That(Posees(), Is.Empty);
             Assert.That(Marques(), Is.Empty, "une marque reste sur un lieu qui n'est plus en alerte");
         }
         string Marques() => string.Join(",", lieux.Marques.Keys.OrderBy(k => k).Select(k => k.cell + "-" + k.rang));
@@ -109,10 +109,10 @@ namespace Forge.Interface.Tests
             void Lire() => Servir(_ => LectureLieu.De(Cellule(10, tick, new LieuPlace(0, new PointCarte(1000, 2000), JOUEUR, flux, cause, nom: NomDe(10, 0)))));
             void Passer() { lieux.Pas(horloge); var fin = DateTime.UtcNow.AddSeconds(5); while (lieux.LectureEnVol && DateTime.UtcNow < fin) System.Threading.Thread.Sleep(5); lieux.Pas(horloge); horloge += LieuxDeCarte.PERIODE_S; }
             Lire(); Assert.That(Alertes(), Is.EqualTo("10-0")); Assert.That(lieux.VersionDesAlertes, Is.EqualTo(1));
-            tick = 5; Lire(); Assert.That(lieux.TexteLegende, Does.Contain("relevé au jour 6 de 1400")); Assert.That(Alertes(), Is.EqualTo("10-0")); Assert.That(lieux.VersionDesAlertes, Is.EqualTo(1), "une relecture identique change la version");
+            tick = 5; Lire(); Assert.That(lieux.TexteLegende, Does.Contain("relevé au 6 janvier 1400")); Assert.That(Alertes(), Is.EqualTo("10-0")); Assert.That(lieux.VersionDesAlertes, Is.EqualTo(1), "une relecture identique change la version");
             flux = new FluxDeLieu(0, 7, 7); tick = 6; Lire(); Assert.That(Alertes(), Is.Empty); Assert.That(lieux.VersionDesAlertes, Is.EqualTo(2));
-            flux = null; cause = "flux non fournis"; tick = 7; Lire(); Assert.That(lieux.TexteLegende, Does.Contain("\nAlba : flux non fournis").And.Contain("relevé au jour 8 de 1400")); Assert.That(Alertes(), Is.Empty, "un lieu sans flux servi est en alerte"); Assert.That(lieux.VersionDesAlertes, Is.EqualTo(2));
-            flux = new FluxDeLieu(0, 7, 2); cause = null; tick = 8; Lire(); Assert.That(lieux.TexteLegende, Does.Not.Contain("flux non fournis").And.Contain("relevé au jour 9 de 1400")); Assert.That(Alertes(), Is.EqualTo("10-0")); Assert.That(lieux.VersionDesAlertes, Is.EqualTo(3));
+            flux = null; cause = "flux non fournis"; tick = 7; Lire(); Assert.That(lieux.TexteLegende, Does.Contain("\nAlba : flux non fournis").And.Contain("relevé au 8 janvier 1400")); Assert.That(Alertes(), Is.Empty, "un lieu sans flux servi est en alerte"); Assert.That(lieux.VersionDesAlertes, Is.EqualTo(2));
+            flux = new FluxDeLieu(0, 7, 2); cause = null; tick = 8; Lire(); Assert.That(lieux.TexteLegende, Does.Not.Contain("flux non fournis").And.Contain("relevé au 9 janvier 1400")); Assert.That(Alertes(), Is.EqualTo("10-0")); Assert.That(lieux.VersionDesAlertes, Is.EqualTo(3));
             // La maison change : l'alerte de l'ancienne ne reste pas.
             Publier(C, new LieuTenu(10, 0)); Passer(); Assert.That(Alertes(), Is.Empty); Assert.That(lieux.VersionDesAlertes, Is.EqualTo(4)); Assert.That(lieux.Peint, Is.True);
             Publier(JOUEUR, new LieuTenu(10, 0)); Passer(); tick = 9; Lire(); Assert.That(Alertes(), Is.EqualTo("10-0")); Assert.That(lieux.VersionDesAlertes, Is.EqualTo(5));
@@ -176,7 +176,7 @@ namespace Forge.Interface.Tests
             Servir(cell => cell == 30 ? LectureLieu.Absent("lieu 30 : délai dépassé") : LectureLieu.De(cell == 20 ? Cellule(20, 4, Place(20, 0, 8000, 3000, B, 1, 1))
                 : Cellule(10, 4, new LieuPlace(0, new PointCarte(1000, 2000), JOUEUR, new FluxDeLieu(0, 1, 1), absenceDuNom: "nom absent pour 10-0"), new LieuPlace(1, new PointCarte(4000, 2000), JOUEUR, null, "flux absents au tick 4", nom: "Brivas"), new LieuPlace(2, null, JOUEUR, new FluxDeLieu(0, 1, 1)))));
             string t = lieux.TexteLegende; const string SANS = "\nBourg sans nom (déclaré absent par le monde)";
-            Assert.That(t, Does.Contain(SANS + " · relevé au jour 5 de 1400").And.Contain(SANS + " · Brivas : déclaré absent par le monde").And.Contain(SANS + " · lieu sans nom (nom non fourni) : point absent").And.Contain("\nDara · relevé au jour 5 de 1400").And.Contain("\nTerre sans lieux lus : déclaré absent par le monde"));
+            Assert.That(t, Does.Contain(SANS + " · relevé au 5 janvier 1400").And.Contain(SANS + " · Brivas : déclaré absent par le monde").And.Contain(SANS + " · lieu sans nom (nom non fourni) : point absent").And.Contain("\nDara · relevé au 5 janvier 1400").And.Contain("\nTerre sans lieux lus : déclaré absent par le monde"));
             Assert.That(TexteDuMonde.Interdit(t, JOUEUR, B, C) ?? TexteDuMonde.SansUnite(t), Is.Null, t); Assert.That(Posees(), Is.Empty, "le relevé est dit, mais rien n'est posé");
         }
         [Test] public void La_legende_des_fleches_nomme_et_pese()
@@ -199,7 +199,7 @@ namespace Forge.Interface.Tests
             Preparer(); fleches = racine.GetComponent<FlechesDeCarte>(); var calques = racine.GetComponent<CalquesCarte>(); Publier(JOUEUR, new LieuTenu(10, 0), new LieuTenu(10, 1), new LieuTenu(20, 0)); Servir(cell => Reponse(cell, 4, false)); Assert.That(Flottante(), Is.Null); Assert.That(lieux.Peint, Is.True);
             var politique = new LectureDuMode(ModeDeCarte.Politique, null, null, null, null, lieux.EnAlerte);
             string legende = politique.Legende, detail = CalquesCarte.DetailDuMode(politique, lieux, fleches, null); Assert.That(legende, Is.EqualTo("puissance · " + CalquesCarte.ALERTE + " · " + CalquesCarte.TERRE_OUVERTE));
-            Assert.That(detail, Is.EqualTo(CalquesCarte.DetailDuMode(ModeDeCarte.Politique) + lieux.TexteLegende.Substring(LieuxDeCarte.ENTETE.Length)).And.Contain("\nAlba · relevé au jour 5 de 1400").And.Contain("\nDara · relevé au jour 5 de 1400"));
+            Assert.That(detail, Is.EqualTo(CalquesCarte.DetailDuMode(ModeDeCarte.Politique) + lieux.TexteLegende.Substring(LieuxDeCarte.ENTETE.Length)).And.Contain("\nAlba · relevé au 5 janvier 1400").And.Contain("\nDara · relevé au 5 janvier 1400"));
             Assert.DoesNotThrow(() => calques.Legender(politique.Echelle, detail)); string bulle = racine.transform.Find("Cabinet/" + CalquesCarte.LEGENDE).GetComponent<Infobulle>().Phrase;
             Assert.That(bulle, Is.EqualTo(legende + "\n" + detail)); Assert.That(TexteDuMonde.Interdit(bulle, JOUEUR, B, C) ?? TexteDuMonde.SansUnite(bulle), Is.Null, bulle);
             Assert.That(bulle.Split(new[] { LieuxDeCarte.ENTETE }, StringSplitOptions.None).Length, Is.EqualTo(2), "l'en-tête des lieux une seule fois, dans l'infobulle : " + bulle);
@@ -367,7 +367,7 @@ namespace Forge.Interface.Tests
             Assert.That(phrase, Does.StartWith("Ouvre ou ferme le menu").And.EndWith("\n" + CabinetDeCarte.AIDE));
             var coins = new Vector3[4]; bouton.GetWorldCorners(coins); RectTransform feuillet = Infobulle.Montrer(toile, phrase, RectTransformUtility.WorldToScreenPoint(null, (coins[0] + coins[2]) / 2)); Text ecrit = feuillet.GetComponentInChildren<Text>();
             Assert.That(ecrit.text, Is.EqualTo(phrase)); Assert.That(ecrit.preferredHeight, Is.LessThanOrEqualTo(ecrit.rectTransform.rect.height + .5f), "la phrase du Menu déborde de son infobulle");
-            Vector2 p = new Vector2(260, 692); Rect rendu = Infobulle.Placer(p, feuillet.sizeDelta * 2f / 3f, new Vector2(1280, 720)); // le centre du Menu en 1280 × 720
+            Vector2 p = new Vector2(943, 693); Rect rendu = Infobulle.Placer(p, feuillet.sizeDelta * 2f / 3f, new Vector2(1280, 720)); // le centre du Menu en 1280 × 720
             Assert.That(rendu.xMin >= 0 && rendu.yMin >= 0 && rendu.xMax <= 1280 && rendu.yMax <= 720 && !rendu.Contains(p), Is.True, "infobulle du Menu " + rendu + " en 1280 × 720");
             var menu = racine.GetComponentsInChildren<Text>(true).Single(t => t.transform.parent.name == "Menu du cabinet" && t.rectTransform.sizeDelta.y == 410f);
             Assert.That(menu.text, Does.Contain("Clic gauche").And.Contain("Double-clic").And.Contain("Échap").And.Not.Contain("Clic droit"));
@@ -381,8 +381,8 @@ namespace Forge.Interface.Tests
         string Propre(string nom) { string t = Nomme(nom).text; Assert.That(TexteDuMonde.Interdit(t, "10340") ?? TexteDuMonde.SansUnite(t), Is.Null, t); return t; }
         [Test] public void LaMaisonDuJoueurDitSonNomSonSiegeSesLieuxEtLaDate()
         {
-            Publier(JOUEUR, new LieuTenu(10, 0), new LieuTenu(10, 1), new LieuTenu(20, 0)); cabinet.Afficher(); Assert.That(Propre("Lecture de la partie…"), Is.EqualTo("Maison\nSiège : Siège\n3 lieux tenus · relevé au jour 1 de 1400"));
-            Publier(JOUEUR, new LieuTenu(10, 0)); cabinet.Afficher(); Assert.That(Propre("Lecture de la partie…"), Does.EndWith("\n1 lieu tenu · relevé au jour 1 de 1400"));
+            Publier(JOUEUR, new LieuTenu(10, 0), new LieuTenu(10, 1), new LieuTenu(20, 0)); cabinet.Afficher(); Assert.That(Propre("Lecture de la partie…"), Is.EqualTo("Maison\nSiège : Siège\n3 lieux tenus · relevé au 1er janvier 1400"));
+            Publier(JOUEUR, new LieuTenu(10, 0)); cabinet.Afficher(); Assert.That(Propre("Lecture de la partie…"), Does.EndWith("\n1 lieu tenu · relevé au 1er janvier 1400"));
         }
         // Une fiche servie par `/jouables`, de pays « Despotat témoin » ; sa ville est bâtie ou non.
         static FicheJouable Jouable(string id, long cell, bool batie = false) => new FicheJouable(id, "Maison témoin", "seigneurie", 3, new IdentiteDePays(id, "Despotat témoin"),
@@ -399,7 +399,7 @@ namespace Forge.Interface.Tests
         }
         static HorlogeLue Horloge(double joursParSeconde) => new HorlogeLue(7, new DateDuMonde(1400, 8), joursParSeconde);
         // Le choix accepté ne lance pas le temps : l'horloge reste en pause, rien ne lui est demandé, et « Pause / Reprendre » porte
-        // l'engagement du socle (comme « Commencer ») tant que le monde attend ; la date dit « En pause » et le guide dit quoi faire.
+        // l'engagement du socle (comme « Commencer ») tant que le monde attend ; le bandeau dit « En pause ».
         [Test] public async System.Threading.Tasks.Task Apres_le_choix_le_temps_reste_en_pause_et_sa_commande_est_mise_en_avant()
         {
             partie = new LecturePartie(() => null, _ => null, () => null, _ => RecuIntention.AccepteeAu(7)); cabinet.Partie = partie; Poser(partie, "Monde", MondeDe(null));
@@ -412,14 +412,12 @@ namespace Forge.Interface.Tests
             Assert.That(partie.Recu?.Acceptee, Is.True, "le choix n'est pas reçu : échantillon vide");
             // Le monde en pause n'a pas encore joué le jour qui applique le choix : l'accueil est déjà fermé et la barre nomme le pays choisi.
             Assert.That(cabinet.Accueil.Ouvert, Is.False, "l'accueil reste ouvert après le reçu"); Assert.That(cabinet.Accueil.Panneau.gameObject.activeSelf, Is.False);
-            Assert.That(Propre(BARRE), Is.EqualTo("Despotat témoin · choix reçu, le monde l'applique à son premier jour"));
+            Assert.That(Propre(BarreDuPays.NOM_DU_PAYS), Is.EqualTo("Despotat témoin")); Assert.That(Propre(BarreDuPays.SOUS_TITRE), Is.EqualTo(BarreDuPays.CHOIX_RECU));
             var demandee = typeof(HorlogeDeCarte).GetField("vitesseDemandee", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             Assert.That(demandee.GetValue(horloge), Is.Null, "le choix a demandé une vitesse à l'horloge"); Assert.That(horloge.EnPause, Is.True);
             Assert.That(cabinet.TempsMisEnAvant, Is.True, "« Pause / Reprendre » n'est pas mis en avant après le choix");
             Assert.That(bouton.colors.normalColor, Is.EqualTo(SocleInterface.Couleur("alerte")), "la matière d'engagement n'est pas posée");
-            Assert.That(bouton.GetComponentInChildren<Text>().text, Is.EqualTo("Reprendre"));
-            Assert.That(Nomme(CabinetDeCarte.GUIDE).text, Is.EqualTo(CabinetDeCarte.CHOIX_RECU));
-            Assert.That(racine.GetComponentsInChildren<Text>().Any(t => t.text == HorlogeDeCarte.Decrire(Horloge(0)) && t.text.EndsWith("En pause")), Is.True, "la date ne dit pas « En pause »");
+            Assert.That(Nomme(CabinetDeCarte.ALLURE).text, Is.EqualTo(CabinetDeCarte.EN_PAUSE), "le bandeau ne dit pas la pause");
             // Le temps lancé, la commande redevient ordinaire ; la maison servie et le monde remis en pause, elle revient.
             Poser(horloge, "Lue", Horloge(6)); cabinet.Afficher();
             Assert.That(cabinet.TempsMisEnAvant || bouton.colors.normalColor != ordinaire, Is.False, "la commande reste mise en avant quand le temps file");
@@ -427,45 +425,6 @@ namespace Forge.Interface.Tests
             // Contre-épreuve : basculer l'horloge, ce que faisait le choix, lui demande bien une vitesse.
             horloge.Basculer(); Assert.That(demandee.GetValue(horloge), Is.Not.Null);
         }
-        [Test] public void La_ligne_du_prochain_geste_suit_la_partie()
-        {
-            Assert.That(CabinetDeCarte.CHOISIR, Is.EqualTo("Choisissez votre pays, puis « Commencer »"));
-            Assert.That(CabinetDeCarte.CHOIX_RECU, Is.EqualTo("Choix reçu · En pause : « Reprendre » lance le temps"));
-            Assert.That(CabinetDeCarte.LANCER, Is.EqualTo("En pause : « Reprendre » lance le temps"));
-            string Guide(Lecture<MondeAvecMaisonLu> monde, Lecture<JouablesLus> jouables, RecuIntention recu, HorlogeLue h, bool ville = false) => CabinetDeCarte.Guide(monde, jouables, recu, h, ville);
-            var jouables = JouablesDe(Jouable("seigneurie-42", 10340)); var sans = MondeDe(null); var avec = MondeDe(JOUEUR); var recu = RecuIntention.AccepteeAu(7);
-            Assert.That(Guide(null, jouables, null, Horloge(0)), Is.Null); Assert.That(Guide(Lecture<MondeAvecMaisonLu>.Absent("panne"), jouables, null, Horloge(0)), Is.Null);
-            Assert.That(Guide(sans, jouables, null, null), Is.EqualTo(CabinetDeCarte.CHOISIR)); Assert.That(Guide(sans, jouables, null, Horloge(6)), Is.EqualTo(CabinetDeCarte.CHOISIR), "même si le temps file");
-            Assert.That(Guide(sans, null, null, Horloge(0)), Is.Null); Assert.That(Guide(sans, Lecture<JouablesLus>.Absent("panne"), null, Horloge(0)), Is.Null);
-            Assert.That(Guide(sans, jouables, recu, Horloge(0)), Is.EqualTo(CabinetDeCarte.CHOIX_RECU));
-            Assert.That(Guide(sans, jouables, recu, null), Is.Null); Assert.That(Guide(sans, jouables, recu, Horloge(6)), Is.Null);
-            Assert.That(Guide(sans, jouables, RecuIntention.Refusee(409, "refus"), Horloge(0)), Is.EqualTo(CabinetDeCarte.CHOISIR));
-            Assert.That(Guide(avec, null, null, Horloge(0)), Is.EqualTo(CabinetDeCarte.LANCER));
-            Assert.That(Guide(avec, null, null, Horloge(0), true), Is.EqualTo(CabinetDeCarte.LANCER + CabinetDeCarte.ENTRER));
-            Assert.That(Guide(avec, null, null, null), Is.Null); Assert.That(Guide(avec, null, null, Horloge(6), true), Is.Null);
-            foreach (var phrase in new[] { CabinetDeCarte.CHOISIR, CabinetDeCarte.CHOIX_RECU, CabinetDeCarte.LANCER, CabinetDeCarte.LANCER + CabinetDeCarte.ENTRER })
-            {
-                Assert.That(TexteDuMonde.Interdit(phrase, "10340", "42") ?? TexteDuMonde.SansUnite(phrase), Is.Null, phrase);
-                Assert.That(phrase, Does.Not.Contain("Espace").And.Not.Contain("double-clic").And.Not.Contain("Échap"), "la ligne nomme une touche : " + phrase);
-            }
-
-            var texte = Nomme(CabinetDeCarte.GUIDE); var rect = texte.rectTransform;
-            Assert.That(texte.transform.parent.name, Is.EqualTo("FORGE · Le cabinet")); Assert.That(rect.anchoredPosition, Is.EqualTo(new Vector2(1104, -72))); Assert.That(rect.sizeDelta, Is.EqualTo(new Vector2(792, 26)));
-            Assert.That(texte.alignment, Is.EqualTo(TextAnchor.MiddleRight)); Assert.That(texte.raycastTarget, Is.False);
-            texte.text = CabinetDeCarte.LANCER + CabinetDeCarte.ENTRER; Assert.That(texte.preferredWidth, Is.LessThanOrEqualTo(792f), "la plus longue phrase déborde de sa ligne");
-            var horloge = racine.GetComponent<HorlogeDeCarte>();
-            Proposer(); Assert.That(texte.gameObject.activeSelf, Is.True); Assert.That(texte.text, Is.EqualTo(CabinetDeCarte.CHOISIR));
-            Poser(partie, "Recu", RecuIntention.AccepteeAu(7));
-            Poser(horloge, "Lue", new HorlogeLue(7, new DateDuMonde(1400, 8), 0)); cabinet.Afficher(); Assert.That(texte.gameObject.activeSelf && texte.text == CabinetDeCarte.CHOIX_RECU, Is.True, texte.text);
-            // La maison servie : la ligne dit d'entrer dans la ville seulement si sa fiche jouable la dit bâtie.
-            Publier(JOUEUR, new LieuTenu(10, 0)); cabinet.Afficher(); Assert.That(texte.gameObject.activeSelf && texte.text == CabinetDeCarte.LANCER, Is.True, texte.text);
-            Poser(partie, "Jouables", JouablesDe(Jouable(JOUEUR, 10, true))); cabinet.Afficher(); Assert.That(texte.text, Is.EqualTo(CabinetDeCarte.LANCER + CabinetDeCarte.ENTRER), "la capitale servie est bâtie");
-            Poser(partie, "Jouables", JouablesDe(Jouable(JOUEUR, 10))); cabinet.Afficher(); Assert.That(texte.text, Is.EqualTo(CabinetDeCarte.LANCER));
-            Poser(horloge, "Lue", new HorlogeLue(7, new DateDuMonde(1400, 8), 6)); cabinet.Afficher(); Assert.That(texte.gameObject.activeSelf, Is.False, "le temps file : la ligne se tait");
-            Poser(partie, "Monde", null); cabinet.Afficher(); Assert.That(texte.gameObject.activeSelf, Is.False, "sans monde, la ligne se tait");
-            foreach (var enfant in racine.GetComponentsInChildren<Button>().Where(b => b.transform.parent.name == "FORGE · Le cabinet")) Assert.That(enfant.name, Is.Not.EqualTo(CabinetDeCarte.GUIDE));
-        }
-
         [Test] public void Les_terres_conseillees_s_eclairent_et_un_clic_montre_leur_pays()
         {
             // La carte dessine les terres 10340 et 77 ; la fiche 43 conseille une terre (9999) qu'elle ne dessine pas.
@@ -528,9 +487,9 @@ namespace Forge.Interface.Tests
             try
             {
                 Proposer(); Assert.That(cabinet.Accueil.Ouvert, Is.True, "échantillon vide : l'accueil n'est pas ouvert");
-                Egal(new Rect(0, 0, 1312f / 1920f, 956f / 1080f), carte.Vue.Libre, "l'accueil ouvert, la vue ne connaît pas sa partie libre");
+                Egal(new Rect(0, 0, 1312f / 1920f, 1000f / 1080f), carte.Vue.Libre, "l'accueil ouvert, la vue ne connaît pas sa partie libre");
                 Publier(JOUEUR, new LieuTenu(10, 0)); cabinet.Afficher(); Assert.That(cabinet.Accueil.Ouvert, Is.False);
-                Egal(new Rect(0, 0, 1, 956f / 1080f), carte.Vue.Libre, "l'accueil fermé, la vue ne reprend pas la largeur");
+                Egal(new Rect(0, 0, 1, 1000f / 1080f), carte.Vue.Libre, "l'accueil fermé, la vue ne reprend pas la largeur");
                 Assert.That(camera.transform.position, Is.EqualTo(carte.Vue.Position), "la caméra n'est pas posée sur la vue");
             }
             finally { camera.targetTexture = null; Object.DestroyImmediate(texture); }
@@ -540,7 +499,7 @@ namespace Forge.Interface.Tests
         {
             Proposer(); Transform toile = racine.transform.Find("Cabinet");
             var accueil = (RectTransform)toile.Find(AccueilDuPays.TITRE); Assert.That(accueil, Is.Not.Null); Assert.That(accueil.gameObject.activeSelf, Is.True);
-            Assert.That(accueil.anchoredPosition, Is.EqualTo(new Vector2(1312, -124))); Assert.That(accueil.sizeDelta, Is.EqualTo(new Vector2(584, 932)));
+            Assert.That(accueil.anchoredPosition, Is.EqualTo(new Vector2(1312, -SocleInterface.HAUT_DES_PANNEAUX))); Assert.That(accueil.sizeDelta, Is.EqualTo(new Vector2(584, 960)));
             foreach (var nom in new[] { "Votre maison", "Territoire conservé" }) Assert.That(toile.Find(nom).gameObject.activeSelf, Is.False, nom + " reste visible sous l'accueil");
             foreach (var ancien in new[] { "Choisir cette maison", "Maison témoin", "Maisons proposées", "Consultez une maison avant de vous engager." })
                 Assert.That(toile.GetComponentsInChildren<Transform>(true).Where(t => t.name == ancien), Is.Empty, "l'ancien choix reste : " + ancien);
@@ -806,54 +765,6 @@ namespace Forge.Interface.Tests
             Assert.That(appels == 0 && !partie.Occupee && ReferenceEquals(partie.Monde, monde) && !horlogeDeCarte.RequeteEnVol && ReferenceEquals(horlogeDeCarte.Lue, lue), Is.True, appels + " lecture(s), occupée " + partie.Occupee);
             _ = partie.Actualiser(); Assert.That(partie.Occupee, Is.True, "contre-épreuve : une lecture lancée occupe la partie"); porte.Set();
         }
-        // La barre du haut dit la maison, sa part et son grenier, lus aux comptes servis au tick du monde lu.
-        const string BARRE = "Lecture de la maison…", ATTENTE = "Comptes en attente du monde", LIGNE_DE_LA_BARRE = "Maison témoin · Prélèvement : 25 % · Grenier : bois : 0 kg · nourriture : 1,23 t";
-        static Lecture<ComptesDeMaison> ComptesBarre(string id, long? tick, double? part = 0.25, Dictionary<string, double> grenier = null) => Lecture<ComptesDeMaison>.De(new ComptesDeMaison(
-            new MaisonLue(id, "Maison témoin", new SiegeDeMaison(10, 0, "Siège", new PointCarte(1, 2)), new[] { new LieuTenu(10, 0) }, new Dictionary<string, string>()),
-            null, part, grenier ?? new Dictionary<string, double> { ["nourriture"] = 1234.5, ["bois"] = 0 }, new FluxDeMaison(0, 0, 0, 0, 0, 0, 0, null), tick));
-        string LaBarre(Lecture<ComptesDeMaison> comptes) { Poser(partie, "Comptes", comptes); cabinet.Afficher(); string t = Propre(BARRE); Assert.That(TexteDuMonde.Interdit(t, JOUEUR, B), Is.Null, t); return t; }
-        [Test] public void La_barre_egale_les_comptes_servis_au_meme_tick()
-        {
-            Publier(JOUEUR, new LieuTenu(10, 0)); Assert.That(LaBarre(ComptesBarre(JOUEUR, 1)), Is.EqualTo(LIGNE_DE_LA_BARRE));
-            Text barre = Nomme(BARRE); RectTransform cadre = barre.rectTransform; Assert.That(barre.transform.parent.name, Is.EqualTo("FORGE · Le cabinet"));
-            Assert.That(barre.preferredWidth, Is.LessThanOrEqualTo(1872f)); Assert.That(barre.preferredHeight, Is.LessThanOrEqualTo(26f)); Assert.That(cadre.sizeDelta, Is.EqualTo(new Vector2(1872, 26)));
-            float bas = -cadre.anchoredPosition.y + cadre.sizeDelta.y; Assert.That(bas, Is.EqualTo(98f)); Assert.That(bas, Is.LessThanOrEqualTo(((RectTransform)barre.transform.parent).sizeDelta.y));
-            Assert.That(LaBarre(ComptesBarre(JOUEUR, 1, null, new Dictionary<string, double>())), Is.EqualTo("Maison témoin · Prélèvement : absent · Grenier : vide"));
-        }
-        [Test] public void Une_barre_lue_un_tick_plus_tot_echoue()
-        {
-            Publier(JOUEUR, new LieuTenu(10, 0));
-            foreach (var (comptes, etape) in new[] { (ComptesBarre(JOUEUR, 0), "tick 0"), (ComptesBarre(JOUEUR, null), "tick non servi"), (ComptesBarre(B, 1), "autre maison"), ((Lecture<ComptesDeMaison>)null, "sans comptes") })
-            { string t = LaBarre(comptes); Assert.That(t, Is.EqualTo(ATTENTE), etape); Assert.That(t, Does.Not.Contain("25 %").And.Not.Contain("1,23 t"), etape); }
-            Assert.That(LaBarre(ComptesBarre(JOUEUR, 1)), Is.EqualTo(LIGNE_DE_LA_BARRE), "remis au tick du monde");
-            Assert.That(LaBarre(Lecture<ComptesDeMaison>.Absent("refus témoin")), Is.EqualTo("Comptes indisponibles : refus témoin"));
-        }
-        [Test] public void Sans_maison_la_barre_le_dit()
-        {
-            Proposer(); Assert.That(Propre(BARRE), Is.EqualTo("Aucune maison choisie"));
-            Poser(partie, "Comptes", ComptesBarre(JOUEUR, 1)); cabinet.Afficher(); Assert.That(Propre(BARRE), Is.EqualTo("Aucune maison choisie"), "des comptes sans maison du joueur ne s'affichent pas");
-            Poser(partie, "Monde", Lecture<MondeAvecMaisonLu>.Absent("service coupé")); cabinet.Afficher(); Assert.That(Propre(BARRE), Is.EqualTo("Maison indisponible : service coupé"));
-            Poser(partie, "Monde", null); cabinet.Afficher(); Assert.That(Propre(BARRE), Is.EqualTo(BARRE));
-            Assert.That(racine.GetComponentsInChildren<Button>().Count(b => b.transform.parent.name == "FORGE · Le cabinet" && b.name != BoutonDeLaVille.NOM), Is.EqualTo(3), "la barre n'est pas une commande");
-        }
-        // Le choix reçu, la maison pas encore servie : la barre nomme le pays choisi. La maison servie : chaque ligne s'ouvre sur le pays du joueur, quand on le connaît.
-        [Test] public void La_barre_nomme_le_pays_choisi_puis_le_pays_du_joueur()
-        {
-            var sans = MondeDe(null); var avec = MondeDe(JOUEUR); var recu = RecuIntention.AccepteeAu(7);
-            Assert.That(CabinetDeCarte.Barre(sans, null, recu, "France"), Is.EqualTo("France · choix reçu, le monde l'applique à son premier jour"));
-            Assert.That(CabinetDeCarte.Barre(sans, null, recu), Is.EqualTo("Choix reçu, le monde l'applique à son premier jour"));
-            Assert.That(CabinetDeCarte.Barre(sans, null, RecuIntention.Refusee(409, "refus"), "France"), Is.EqualTo("Aucune maison choisie"), "un refus n'est pas un choix");
-            Assert.That(CabinetDeCarte.Barre(sans, null, null, "France"), Is.EqualTo("Aucune maison choisie"), "rien n'est parti");
-            Assert.That(CabinetDeCarte.Barre(sans, ComptesBarre(JOUEUR, 1)), Is.EqualTo("Aucune maison choisie"));
-            var comptes = ComptesBarre(JOUEUR, 1);
-            Assert.That(CabinetDeCarte.Barre(avec, comptes, recu, "Bohême", "France"), Is.EqualTo("France · " + LIGNE_DE_LA_BARRE), "la maison servie passe devant le choix reçu");
-            Assert.That(CabinetDeCarte.Barre(avec, comptes), Is.EqualTo(LIGNE_DE_LA_BARRE), "sans pays du joueur, la ligne ne change pas");
-            Assert.That(CabinetDeCarte.Barre(avec, null, null, null, "France"), Is.EqualTo("France · " + ATTENTE));
-            Assert.That(CabinetDeCarte.Barre(avec, null), Is.EqualTo(ATTENTE));
-            var absent = Lecture<ComptesDeMaison>.Absent("refus témoin");
-            Assert.That(CabinetDeCarte.Barre(avec, absent, null, null, "France"), Is.EqualTo("France · Comptes indisponibles : refus témoin"));
-            Assert.That(CabinetDeCarte.Barre(avec, absent), Is.EqualTo("Comptes indisponibles : refus témoin"));
-        }
         // « Terres et comptes » et « Autres maisons » sont deux icônes de la barre du haut, chacune avec son motif et sa phrase ; leurs feuillets ne recouvrent jamais la barre.
         static Rect Monde(RectTransform t) { var c = new Vector3[4]; t.GetWorldCorners(c); return Rect.MinMaxRect(c.Min(v => v.x), c.Min(v => v.y), c.Max(v => v.x), c.Max(v => v.y)); }
         [Test] public void Chaque_icone_de_la_barre_a_sa_phrase_et_son_motif()
@@ -894,15 +805,9 @@ namespace Forge.Interface.Tests
             foreach (var p in panneaux) Assert.That(Monde(p).Overlaps(reduite), Is.False, "« " + p.name + " » recouvre la barre : " + Monde(p) + " sur " + barre);
             Rect icones = Monde(conteneur); var c = new Vector3[4]; conteneur.GetWorldCorners(c); var cadre = (RectTransform)toile;
             float bas = c.Max(v => cadre.rect.yMax - cadre.InverseTransformPoint(v).y);
-            Assert.That(barre.Contains(icones.min) && barre.Contains(icones.max) && bas <= 70, Is.True, "les icônes " + icones + " (bas " + bas + ") sortent du bandeau " + barre + " ou passent sous le filet");
-            foreach (var voisin in new[] { Nomme("Lecture de la date…").rectTransform, Nomme(BARRE).rectTransform }.Concat(new[] { "Menu", "Ralentir", "Pause / Reprendre", "Accélérer" }.Select(n => (RectTransform)Commande(n).transform)))
-                Assert.That(icones.Overlaps(Monde(voisin)), Is.False, "les icônes " + icones + " recouvrent « " + voisin.name + " » " + Monde(voisin));
-            // La date raccourcie laisse sa place à « Entrer dans la ville », de x 888 à 1104, avant les dossiers.
-            Text date = Nomme("Lecture de la date…"); Assert.That(date.rectTransform.sizeDelta.x, Is.EqualTo(400f));
-            // La ligne la plus longue de l'horloge (le dernier jour, le dernier palier) tient aussi, sur sa seule ligne.
-            var lignes = new[] { "Date indisponible : le monde ne répond pas" }.Concat(new[] { 0.5, 1.5, 20 }.Select(v => HorlogeDeCarte.Decrire(new HorlogeLue(364, new DateDuMonde(1400, 365), v))));
-            foreach (string texte in lignes) { date.text = texte; TestContext.WriteLine("largeur de la date « " + texte + " » : " + date.preferredWidth + " sur 400"); Assert.That(date.preferredWidth, Is.LessThanOrEqualTo(400f), texte); }
-            Assert.That(icones.Overlaps(Monde((RectTransform)Commande(BoutonDeLaVille.NOM).transform)), Is.False, "les icônes recouvrent « Entrer dans la ville »");
+            Assert.That(barre.Contains(icones.min) && barre.Contains(icones.max), Is.True, "les icônes " + icones + " (bas " + bas + ") sortent du bandeau " + barre);
+            foreach (string nom in new[] { "Menu", BoutonDeLaVille.NOM, "Ralentir", CabinetDeCarte.TEMPS, "Accélérer" })
+                Assert.That(icones.Overlaps(Monde((RectTransform)Commande(nom).transform)), Is.False, "les icônes " + icones + " recouvrent « " + nom + " »");
         }
         // Le panneau « Parcourir le monde » quitte le bas de la carte ; ses commandes restent à leur place, son aide passe au Menu, l'état de la carte au centre de sa vue.
         [Test] public void Aucun_panneau_Parcourir_le_monde_ne_reste()
@@ -932,117 +837,6 @@ namespace Forge.Interface.Tests
             Poser(dessinee, "CellulesServies", 12); cabinet.Afficher(); Assert.That(etat.gameObject.activeSelf, Is.False, "carte servie : l'état reste affiché");
             Poser(dessinee, "CellulesServies", -1); cabinet.Afficher(); Assert.That(etat.gameObject.activeSelf, Is.True, "remise à −1 : l'état ne revient pas");
         }
-        // La barre des jauges, sous la barre des comptes, lit le pays servi au tick du monde lu.
-        const string EN_ATTENTE = "Jauges en attente du monde";
-        static readonly string[] NOMS_JAUGES = { "Concorde", "Renom", "Droit", "Plume", "Sceau", "Épée" };
-        static Lecture<PaysLu> PaysTemoin(string id, long tick, double concorde = 0, double renom = 12.34, double droit = 50, double plume = 5, double sceau = 0, double epee = 3.5, bool chef = true, long diplomatie = 0, params PoseLue[] poses)
-        {
-            var comp = chef ? new Dictionary<string, long> { ["gestion"] = 10, ["diplomatie"] = diplomatie, ["guerre"] = 7 } : null;
-            JaugeLue J(string nom, string dit, double v, double min, double max, double neutre) => new JaugeLue(nom, dit, v, min, max, neutre);
-            PointsLus P(string nom, string dit, double v, string domaine) => new PointsLus(nom, dit, v, 999, domaine, comp == null ? (double?)null : comp[domaine] * 0.5);
-            return Lecture<PaysLu>.De(new PaysLu(id, "Maison témoin", tick, new DateDuMonde(1400, tick + 1),
-                new Dictionary<string, JaugeLue> { ["concorde"] = J("Concorde", "si le pays tient ensemble : la stabilité", concorde, -3, 3, 0), ["renom"] = J("Renom", "ce qu'on dit du pays et de sa dynastie : le prestige", renom, 0, 100, 0),
-                    ["droit"] = J("Droit", "ce qui fonde le souverain : la légitimité", droit, 0, 100, 50) },
-                new Dictionary<string, PointsLus> { ["plume"] = P("Plume", "administrer", plume, "gestion"), ["sceau"] = P("Sceau", "traiter", sceau, "diplomatie"), ["epee"] = P("Épée", "combattre", epee, "guerre") },
-                comp, chef ? null : "chef de la maison non connu : aucun point", poses));
-        }
-        static PoseLue Pose(string jauge, string grandeur, string nom, double valeur) => new PoseLue(grandeur, nom, valeur, jauge);
-        Transform Jauges => racine.transform.Find("Cabinet/FORGE · Le cabinet/" + BarreDuPays.NOM);
-        Text Cellule(string nom) => Jauges.Find(nom).GetComponent<Text>();
-        string Phrase(string nom) => Cellule(nom).GetComponent<Infobulle>().Phrase;
-        string[] Cellules() => NOMS_JAUGES.Select(n => Cellule(n).text).ToArray();
-        string EtatDesJauges() => Jauges.GetComponentsInChildren<Text>(true).Single(t => !NOMS_JAUGES.Contains(t.name)).text;
-        void LesJauges(Lecture<PaysLu> pays, long tick = 1)
-        {
-            Poser(partie, "Monde", Lecture<MondeAvecMaisonLu>.De(new MondeAvecMaisonLu(new MondeLu(tick, new DateDuMonde(1400, tick + 1), 0, new CelluleDuMonde[0]), JOUEUR)));
-            Poser(partie, "Pays", pays); cabinet.Afficher();
-        }
-        void SansCellule() => Assert.That(Jauges.GetComponentsInChildren<Text>().Any(t => NOMS_JAUGES.Contains(t.name)), Is.False, "une cellule reste active");
-        void AucunSens() => Assert.That(Cellules().Any(t => t.Contains("en baisse") || t.Contains("en hausse")), Is.False);
-
-        [Test] public void Les_jauges_de_la_barre_egalent_le_pays_servi_au_meme_tick()
-        {
-            Publier(JOUEUR, new LieuTenu(10, 0)); LesJauges(PaysTemoin(JOUEUR, 1));
-            Assert.That(Cellules(), Is.EqualTo(new[] { "Concorde 0 point", "Renom 12,3 points", "Droit 50 points", "Plume 5 points, +5 points/mois", "Sceau 0 point, +0 point/mois", "Épée 3,5 points, +3,5 points/mois" }));
-            Assert.That(NOMS_JAUGES.All(n => Cellule(n).isActiveAndEnabled), Is.True); Assert.That(Jauges.GetComponentsInChildren<Text>().Count(t => !NOMS_JAUGES.Contains(t.name)), Is.Zero, "l'état reste actif");
-            foreach (var (pays, tick, etape) in new[] { (PaysTemoin(JOUEUR, 0), 1L, "tick 0"), (PaysTemoin(JOUEUR, 2), 1L, "tick 2"), (PaysTemoin(B, 1), 1L, "autre maison"), ((Lecture<PaysLu>)null, 1L, "sans pays") })
-            {
-                LesJauges(pays, tick); Assert.That(EtatDesJauges(), Is.EqualTo(EN_ATTENTE), etape); SansCellule();
-                Assert.That(racine.transform.Find("Cabinet/FORGE · Le cabinet").GetComponentsInChildren<Text>(true).Any(t => t.text.Contains("12,3")), Is.False, etape);
-            }
-            LesJauges(PaysTemoin(JOUEUR, 1)); Assert.That(Cellule("Renom").text, Is.EqualTo("Renom 12,3 points"), "remis au tick du monde");
-            LesJauges(Lecture<PaysLu>.Absent("refus témoin")); Assert.That(EtatDesJauges(), Is.EqualTo("Jauges indisponibles : refus témoin")); SansCellule();
-            Poser(partie, "Monde", Lecture<MondeAvecMaisonLu>.Absent("service coupé")); cabinet.Afficher(); Assert.That(EtatDesJauges(), Is.EqualTo("Pays indisponible : service coupé"));
-            Poser(partie, "Monde", null); cabinet.Afficher(); Assert.That(EtatDesJauges(), Is.EqualTo("Lecture du pays…"));
-            Poser(partie, "Monde", MondeDe(null)); cabinet.Afficher(); Assert.That(Jauges.GetComponentsInChildren<Text>().Any(t => t.gameObject.activeInHierarchy), Is.False);
-            Assert.That(racine.GetComponentsInChildren<Button>().Count(b => b.transform.parent.name == "FORGE · Le cabinet" && b.name != BoutonDeLaVille.NOM), Is.EqualTo(3), "la barre n'est pas une commande");
-        }
-        [Test] public void Une_jauge_que_le_service_ne_sert_pas_est_nommee()
-        {
-            Publier(JOUEUR, new LieuTenu(10, 0)); var p = PaysTemoin(JOUEUR, 1).Donnees; var sans = p.Jauges.Where(e => e.Key != "droit").ToDictionary(e => e.Key, e => e.Value);
-            LesJauges(Lecture<PaysLu>.De(new PaysLu(p.MaisonId, p.Nom, p.Tick, p.Date, sans, p.Points.ToDictionary(e => e.Key, e => e.Value), p.Competences.ToDictionary(e => e.Key, e => e.Value), null, p.Poses)));
-            Assert.That(EtatDesJauges(), Is.EqualTo("Jauges indisponibles : Droit non servie par le monde")); Assert.That(Jauges.GetComponentsInChildren<Text>().Any(t => t.gameObject.activeInHierarchy && NOMS_JAUGES.Contains(t.name)), Is.False);
-        }
-        [Test] public void Sans_chef_connu_la_barre_dit_l_absence()
-        {
-            Publier(JOUEUR, new LieuTenu(10, 0)); LesJauges(PaysTemoin(JOUEUR, 1, chef: false));
-            Assert.That(Cellules().Skip(3), Is.EqualTo(new[] { "Plume 5 points, chef non connu", "Sceau 0 point, chef non connu", "Épée 3,5 points, chef non connu" }));
-            foreach (var n in NOMS_JAUGES.Skip(3)) { Assert.That(Cellule(n).text, Does.Not.Contain("+0").And.Not.Contain("/mois"), n); Assert.That(Phrase(n), Does.Contain("absent, pas nul"), n); Assert.That(TexteDuMonde.Interdit(Phrase(n), JOUEUR, B) ?? TexteDuMonde.SansUnite(Phrase(n)), Is.Null, Phrase(n)); }
-            string sans = Cellule("Sceau").text;
-            var zero = PaysTemoin(JOUEUR, 1, sceau: 0).Donnees; // les compétences et les gains à 0 : un vrai zéro, mesuré
-            LesJauges(Lecture<PaysLu>.De(new PaysLu(JOUEUR, zero.Nom, zero.Tick, zero.Date, zero.Jauges.ToDictionary(e => e.Key, e => e.Value),
-                zero.Points.ToDictionary(e => e.Key, e => new PointsLus(e.Value.Nom, e.Value.Dit, 0, e.Value.Plafond, e.Value.Domaine, 0d)), new Dictionary<string, long> { ["gestion"] = 0, ["diplomatie"] = 0, ["guerre"] = 0 }, null, zero.Poses)));
-            Assert.That(Cellule("Plume").text, Is.EqualTo("Plume 0 point, +0 point/mois")); Assert.That(Cellule("Sceau").text, Is.Not.EqualTo(sans));
-            Assert.That(Phrase("Plume"), Does.Contain("Gagne 0 point par mois : la gestion du chef, 0 point.").And.Not.Contain("absent, pas nul"));
-        }
-        [Test] public void Une_jauge_qui_baisse_se_voit()
-        {
-            Publier(JOUEUR, new LieuTenu(10, 0)); var departs = Pose("concorde", "departs", "Départs", 0.05); var droit = Pose("droit", "prelevement", "Prélèvement", 0.02);
-            LesJauges(PaysTemoin(JOUEUR, 1, 0, 12.34, 50, 5, 31.5, 3.5), 1); AucunSens();
-            LesJauges(PaysTemoin(JOUEUR, 2, -1, 12.34, 60, 5, 1.5, 3.5, true, 9, departs, droit), 2);
-            Assert.That(Cellules(), Is.EqualTo(new[] { "Concorde -1 point, en baisse", "Renom 12,3 points", "Droit 60 points, en hausse", "Plume 5 points, +5 points/mois", "Sceau 1,5 point, +4,5 points/mois, en baisse", "Épée 3,5 points, +3,5 points/mois" }));
-            Assert.That(Phrase("Concorde"), Does.Contain("En baisse depuis le jour 3 de 1400 : de 0 point à -1 point.").And.Contain("Pose au pays : Départs +5 %."));
-            Assert.That(Phrase("Droit"), Does.Contain("En hausse depuis le jour 3 de 1400 : de 50 points à 60 points.").And.Contain("Pose au pays : Prélèvement +2 %.").And.EndWith("Relevé au jour 3 de 1400."));
-            foreach (var n in NOMS_JAUGES) Assert.That(TexteDuMonde.Interdit(Phrase(n), JOUEUR, B) ?? TexteDuMonde.SansUnite(Phrase(n)), Is.Null, Phrase(n));
-            LesJauges(PaysTemoin(JOUEUR, 3, -1, 12.34, 60, 5, 1.5, 3.5, true, 9, departs, droit), 3);
-            Assert.That(Cellule("Concorde").text, Is.EqualTo("Concorde -1 point, en baisse")); Assert.That(Cellule("Droit").text, Is.EqualTo("Droit 60 points, en hausse")); Assert.That(Phrase("Concorde"), Does.Contain("depuis le jour 3 de 1400").And.EndWith("Relevé au jour 4 de 1400."));
-            LesJauges(PaysTemoin(B, 3), 3); LesJauges(PaysTemoin(JOUEUR, 3, -1, 12.34, 60, 5, 1.5, 3.5, true, 9, departs, droit), 3); AucunSens();
-            LesJauges(PaysTemoin(JOUEUR, 1, 0), 1); AucunSens();
-        }
-        [Test] public void Un_tick_plus_petit_efface_le_sens()
-        {
-            Publier(JOUEUR, new LieuTenu(10, 0)); LesJauges(PaysTemoin(JOUEUR, 1, 0), 1); LesJauges(PaysTemoin(JOUEUR, 2, -1), 2); Assert.That(Cellule("Concorde").text, Does.EndWith(", en baisse"));
-            LesJauges(PaysTemoin(JOUEUR, 3, 0), 3); Assert.That(Cellule("Concorde").text, Is.EqualTo("Concorde 0 point, en hausse")); LesJauges(PaysTemoin(JOUEUR, 1, 0), 1); AucunSens();
-        }
-        [Test] public void Chaque_jauge_dit_d_ou_vient_sa_valeur()
-        {
-            Publier(JOUEUR, new LieuTenu(10, 0)); LesJauges(PaysTemoin(JOUEUR, 1));
-            string[] dits = { "si le pays tient ensemble : la stabilité", "ce qu'on dit du pays et de sa dynastie : le prestige", "ce qui fonde le souverain : la légitimité", "administrer", "traiter", "combattre" };
-            for (int i = 0; i < 6; i++)
-            {
-                string n = NOMS_JAUGES[i], phrase = Phrase(n); Assert.That(Cellule(n).GetComponent<Infobulle>(), Is.Not.Null, n);
-                Assert.That(phrase, Does.StartWith(n + " : " + dits[i] + ".").And.EndWith("Relevé au jour 2 de 1400."), n);
-                Assert.That(TexteDuMonde.Interdit(phrase, JOUEUR, B) ?? TexteDuMonde.SansUnite(phrase), Is.Null, phrase);
-            }
-            Assert.That(Phrase("Plume"), Does.Contain("la gestion du chef, 10 points")); Assert.That(Phrase("Concorde"), Does.Contain("À son neutre, elle ne pose rien."));
-            Assert.That(Phrase("Droit"), Does.Contain("50 points, de 0 point à 100 points, neutre à 50 points.")); Assert.That(Phrase("Sceau"), Does.Contain("Gagne 0 point par mois : la diplomatie du chef, 0 point."));
-            Assert.That(Phrase("Épée"), Does.Contain("3,5 points, au plus 999 points.").And.Contain("Gagne 3,5 points par mois : la guerre du chef, 7 points."));
-        }
-        [Test] public void Les_jauges_tiennent_dans_le_bandeau()
-        {
-            var bandeau = (RectTransform)racine.transform.Find("Cabinet/FORGE · Le cabinet"); var conteneur = (RectTransform)bandeau.Find(BarreDuPays.NOM);
-            Assert.That(bandeau.sizeDelta, Is.EqualTo(new Vector2(1920, 124))); Assert.That(conteneur.parent, Is.SameAs(bandeau)); Assert.That(conteneur.anchoredPosition, Is.EqualTo(new Vector2(24, -98))); Assert.That(conteneur.sizeDelta, Is.EqualTo(new Vector2(1872, 26)));
-            var cadres = NOMS_JAUGES.Select(n => (RectTransform)conteneur.Find(n)).ToArray(); Assert.That(cadres.Select(c => c.anchoredPosition.x), Is.EqualTo(new[] { 0f, 240, 480, 720, 1104, 1488 }));
-            for (int i = 0; i < 6; i++)
-            {
-                Rect r = new Rect(cadres[i].anchoredPosition.x, -cadres[i].anchoredPosition.y, cadres[i].sizeDelta.x, cadres[i].sizeDelta.y);
-                Assert.That(r.xMin >= 0 && r.xMax <= 1872 && r.yMax <= 26, Is.True, NOMS_JAUGES[i]); Assert.That(98 + r.yMax, Is.LessThanOrEqualTo(124f), NOMS_JAUGES[i]);
-                for (int j = i + 1; j < 6; j++) Assert.That(r.Overlaps(new Rect(cadres[j].anchoredPosition.x, -cadres[j].anchoredPosition.y, cadres[j].sizeDelta.x, cadres[j].sizeDelta.y)), Is.False, NOMS_JAUGES[i] + " / " + NOMS_JAUGES[j]);
-            }
-            string[] longs = { "Concorde -3 points, en baisse", "Renom 100 points, en baisse", "Droit 100 points, en hausse", "Plume 999 points, +5 points/mois, en baisse", "Sceau 999 points, +5 points/mois, en hausse", "Épée 999 points, +5 points/mois, en baisse" };
-            for (int i = 0; i < 6; i++) { var t = Cellule(NOMS_JAUGES[i]); t.text = longs[i]; Assert.That(t.preferredWidth, Is.LessThanOrEqualTo(cadres[i].sizeDelta.x), longs[i]); Assert.That(t.preferredHeight, Is.LessThanOrEqualTo(26f), longs[i]); }
-        }
-
         // Le feuillet « Le pays » lit la partie du cabinet, et son icône est dans le bandeau, hors des dossiers de la barre.
         [Test] public void Le_feuillet_du_cabinet_lit_la_partie()
         {
@@ -1056,12 +850,12 @@ namespace Forge.Interface.Tests
             Proposer(); Transform toile = racine.transform.Find("Cabinet"); var bandeau = (RectTransform)toile.Find("FORGE · Le cabinet");
             var conteneur = (RectTransform)bandeau.Find(CabinetDeCarte.PAYS); Assert.That(conteneur, Is.Not.Null, "conteneur du pays introuvable dans le bandeau");
             Assert.That(CabinetDeCarte.PAYS, Is.Not.EqualTo(CabinetDeCarte.DOSSIERS)); Assert.That(conteneur.parent, Is.SameAs(bandeau));
-            Assert.That(conteneur.anchoredPosition, Is.EqualTo(new Vector2(408, -20))); Assert.That(conteneur.sizeDelta, Is.EqualTo(new Vector2(56, 44)));
+            Assert.That(conteneur.anchoredPosition, Is.EqualTo(new Vector2(12, -8))); Assert.That(conteneur.sizeDelta, Is.EqualTo(new Vector2(56, 64)));
             Button[] boutons = conteneur.GetComponentsInChildren<Button>(true); Assert.That(boutons.Select(b => b.name), Is.EqualTo(new[] { "Le pays" }));
             Button icone = boutons[0]; string phrase = icone.GetComponent<Infobulle>()?.Phrase;
-            Assert.That(((RectTransform)icone.transform).sizeDelta, Is.EqualTo(new Vector2(56, 44)));
+            Assert.That(((RectTransform)icone.transform).sizeDelta, Is.EqualTo(conteneur.sizeDelta), "le bouton du pays n'est pas l'écu entier");
             Assert.That(icone.GetComponentsInChildren<Text>().Select(t => t.text), Is.Empty, "l'icône écrit encore son nom");
-            Assert.That(icone.transform.Find("Repère couronne") != null && icone.transform.Find("Repère livre") == null, Is.True, "motif absent, ou livre du Menu");
+            Assert.That(icone.GetComponentsInChildren<RawImage>().Select(i => i.name), Is.EqualTo(new[] { BarreDuPays.ECU }), "le bouton du pays montre autre chose que son écu");
             Assert.That(!string.IsNullOrWhiteSpace(phrase) && phrase != icone.name && phrase.StartsWith("Le pays : ", StringComparison.Ordinal), Is.True, "« " + phrase + " »");
             Assert.That(toile.GetComponentsInChildren<Button>(true).Count(b => b.name == "Le pays"), Is.EqualTo(1), "un seul bouton « Le pays » dans la toile");
             var feuillet = toile.Cast<Transform>().Single(t => t.name == DossierPays.TITRE && t.GetComponentInChildren<ScrollRect>(true) != null).gameObject;
@@ -1069,10 +863,6 @@ namespace Forge.Interface.Tests
             Canvas.ForceUpdateCanvases(); Rect cadre = Monde(conteneur), barre = Monde(bandeau), reduite = Rect.MinMaxRect(barre.xMin + .5f, barre.yMin + .5f, barre.xMax - .5f, barre.yMax - .5f);
             Assert.That(Monde((RectTransform)feuillet.transform).Overlaps(reduite), Is.False, "le feuillet ouvert recouvre la barre");
             icone.onClick.Invoke(); Assert.That(feuillet.activeSelf, Is.False, "ouvert au second clic");
-            Text titre = bandeau.Find("FORGE · Le cabinet").GetComponent<Text>(); Assert.That(24 + titre.preferredWidth, Is.LessThan(408f), "les glyphes du titre arrivent sous l'icône");
-            var menu = (RectTransform)toile.Find("Menu"); Assert.That(menu.anchoredPosition.x + menu.sizeDelta.x, Is.LessThanOrEqualTo(408f), "le Menu recouvre l'icône du pays"); Assert.That(menu.anchoredPosition.x, Is.GreaterThan(24 + titre.preferredWidth), "le Menu recouvre les glyphes du titre");
-            foreach (var voisin in new[] { Nomme("Lecture de la date…").rectTransform, Nomme(BARRE).rectTransform, (RectTransform)bandeau.Find(BarreDuPays.NOM), menu })
-                Assert.That(cadre.Overlaps(Monde(voisin)), Is.False, "l'icône " + cadre + " recouvre « " + voisin.name + " » " + Monde(voisin));
         }
 
         // Le panneau des gestes est un enfant du cadre du feuillet « Le pays » ; il s'ouvre et se ferme avec lui, à sa droite, sans toucher un autre panneau.
@@ -1092,9 +882,9 @@ namespace Forge.Interface.Tests
             icone.onClick.Invoke(); Canvas.ForceUpdateCanvases(); Assert.That(gestes.Panneau.gameObject.activeInHierarchy, Is.True, "fermé au premier clic");
             icone.onClick.Invoke(); Assert.That(gestes.Panneau.gameObject.activeInHierarchy, Is.False, "ouvert au second clic");
             icone.onClick.Invoke(); Canvas.ForceUpdateCanvases();
-            // Rapporté à la toile de 1920 × 1080 : le feuillet est posé en (24, 124), le panneau à 764 de lui.
+            // Rapporté à la toile de 1920 × 1080 : le feuillet est posé en (24, 96), le panneau à 764 de lui.
             Rect page = Locale(gestes.Panneau); page.x += Locale(feuillet).x; page.y += Locale(feuillet).y;
-            Assert.That(page.xMin >= 788 && page.xMax <= 1288 && page.yMin >= 124 && page.yMax <= 764, Is.True, "le panneau " + page + " sort de x 788-1288, y 124-764");
+            Assert.That(page.xMin >= 788 && page.xMax <= 1288 && page.yMin >= SocleInterface.HAUT_DES_PANNEAUX && page.yMax <= 736, Is.True, "le panneau " + page + " sort de x 788-1288, y 96-736");
             foreach (string nom in new[] { "Votre maison", "Territoire conservé", "FORGE · Le cabinet" })
                 Assert.That(page.Overlaps(Locale((RectTransform)toile.Find(nom))), Is.False, "le panneau recouvre « " + nom + " »");
             var lecture = feuillet.Find("Lecture défilante"); Assert.That(page.Overlaps(new Rect(Locale(feuillet).x + Locale((RectTransform)lecture).x, Locale(feuillet).y + Locale((RectTransform)lecture).y, 692, 620)), Is.False, "le panneau recouvre la lecture du feuillet");

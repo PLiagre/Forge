@@ -49,7 +49,7 @@ namespace Forge.Interface.Tests
             var noms = new DocumentDuMonde(Maisons);
             string texte = null;
             Assert.DoesNotThrow(() => texte = DossierVoisins.Decrire(Document(Geste + "," + Grenier + "," + Part), noms, Bourg));
-            Assert.AreEqual("Journal du jour 61 de 1400", texte.Split('\n')[0]);
+            Assert.AreEqual("Journal du 2 mars 1400", texte.Split('\n')[0]);
             foreach (string attendu in new[] { "Maison témoin · ce jour", "Maison témoin · il y a 1 jour", "Maison témoin · il y a 35 jours",
                 "Tracer une route à Milan", "Bourg affamé : 21 habitants, 1 jour de faim." }) StringAssert.Contains(attendu, texte);
             Assert.AreEqual(3, texte.Split(new[] { "Ordre non interprété par cette vue" }, StringSplitOptions.None).Length);

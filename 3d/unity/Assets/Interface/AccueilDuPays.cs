@@ -22,7 +22,8 @@ namespace Forge.Interface
         public const string NON_JOUABLE = "Le monde ne propose pas ce pays au joueur : choisissez-en un autre.";
         public const string AUCUN = "Aucun pays choisi", INVITATION = "Cliquez un pays sur la carte : sa fiche s'ouvre ici.";
         const string SANS_NOM = "Pays sans nom", MAISON_SANS_NOM = "maison non nommée par le monde";
-        const float X = 1312, Y = 124, LARGEUR = 584, HAUTEUR = 932, INTERIEUR = 536, HAUTEUR_COMMENCER = 72;
+        const float X = 1312, Y = SocleInterface.HAUT_DES_PANNEAUX, LARGEUR = 584, HAUTEUR = 960, INTERIEUR = 536, HAUTEUR_COMMENCER = 72;
+        const int RANGS_DE_LA_LISTE = 4, PAS_DE_LA_LISTE = 52; // deux départs par rang
 
         readonly RectTransform panneau, liste;
         readonly Text nom, fiche, etat;
@@ -56,13 +57,13 @@ namespace Forge.Interface
             panneau = SocleInterface.Panneau(toile, TITRE, X, Y, LARGEUR, HAUTEUR);
             var phrase = SocleInterface.Texte(panneau, PHRASE, SocleInterface.Espacement, 86, INTERIEUR); phrase.rectTransform.sizeDelta = new Vector2(INTERIEUR, 52);
             SocleInterface.Rubrique(panneau, CONSEILLES, SocleInterface.Espacement, 150, INTERIEUR);
-            liste = SocleInterface.Cadre(panneau, LISTE, SocleInterface.Espacement, 210, INTERIEUR, 148);
-            SocleInterface.Separateur(panneau, SocleInterface.Espacement, 376, INTERIEUR);
-            nom = SocleInterface.Texte(panneau, AUCUN, SocleInterface.Espacement, 396, INTERIEUR, SocleInterface.Titre); nom.name = NOM;
+            liste = SocleInterface.Cadre(panneau, LISTE, SocleInterface.Espacement, 210, INTERIEUR, RANGS_DE_LA_LISTE * PAS_DE_LA_LISTE);
+            SocleInterface.Separateur(panneau, SocleInterface.Espacement, 428, INTERIEUR);
+            nom = SocleInterface.Texte(panneau, AUCUN, SocleInterface.Espacement, 446, INTERIEUR, SocleInterface.Titre); nom.name = NOM;
             nom.rectTransform.sizeDelta = new Vector2(INTERIEUR, 40); nom.color = SocleInterface.Couleur("sang");
-            fiche = SocleInterface.Texte(panneau, INVITATION, SocleInterface.Espacement, 444, INTERIEUR); fiche.name = FICHE;
-            fiche.rectTransform.sizeDelta = new Vector2(INTERIEUR, 300);
-            etat = SocleInterface.Texte(panneau, "", SocleInterface.Espacement, 756, INTERIEUR); etat.name = ETAT;
+            fiche = SocleInterface.Texte(panneau, INVITATION, SocleInterface.Espacement, 494, INTERIEUR); fiche.name = FICHE;
+            fiche.rectTransform.sizeDelta = new Vector2(INTERIEUR, 280);
+            etat = SocleInterface.Texte(panneau, "", SocleInterface.Espacement, 784, INTERIEUR); etat.name = ETAT;
             etat.rectTransform.sizeDelta = new Vector2(INTERIEUR, 64); etat.color = SocleInterface.Couleur("secondaire");
             commencer = SocleInterface.Commande(panneau, COMMENCER, SocleInterface.Espacement, HAUTEUR - SocleInterface.Espacement - HAUTEUR_COMMENCER,
                 () => _ = Lancer(), false, SANS_PAYS);
@@ -162,7 +163,7 @@ namespace Forge.Interface
                 for (int i = 0; i < conseilles.Count; i++)
                 {
                     var f = conseilles[i];
-                    var bouton = SocleInterface.Commande(liste, f.Pays.Nom ?? SANS_NOM, i % 2 * 276, i / 2 * 52, () => Prendre(f),
+                    var bouton = SocleInterface.Commande(liste, f.Pays.Nom ?? SANS_NOM, i % 2 * 276, i / 2 * PAS_DE_LA_LISTE, () => Prendre(f),
                         phrase: "Montre la fiche de ce pays, sans rien envoyer au monde.");
                     bouton.GetComponent<RectTransform>().sizeDelta = new Vector2(260, SocleInterface.HauteurCommande);
                     var ecrit = bouton.GetComponentInChildren<Text>(); ecrit.rectTransform.sizeDelta = new Vector2(260, SocleInterface.HauteurCommande); ecrit.supportRichText = false;

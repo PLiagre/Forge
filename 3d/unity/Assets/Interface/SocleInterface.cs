@@ -14,6 +14,8 @@ namespace Forge.Interface
         void Start() => Creer().transform.SetParent(transform, false);
 
         public const int Corps = 18, Titre = 28, Espacement = 24, HauteurCommande = 44;
+        // Le bandeau du haut, et le haut de chaque panneau posé dessous, sur la toile de 1920 × 1080.
+        public const float HAUTEUR_DU_BANDEAU = 80, HAUT_DES_PANNEAUX = 96;
         static readonly Dictionary<string, string> Palette = new Dictionary<string, string>
         {
             { "fond", "#211E1A" }, { "papier", "#E8DDC9" }, { "encre", "#302820" },
@@ -226,6 +228,16 @@ namespace Forge.Interface
             texte.color = Couleur("encre");
             texte.raycastTarget = false;
             return texte;
+        }
+
+        // Une icône gravée des planches (`assets/manifeste.json`), carrée, prise sous `Resources/Forge/Icones/` : « BarreDuPays/grain ».
+        public const string ICONES = "Forge/Icones/";
+        public static RawImage Icone(Transform parent, string chemin, float x, float y, float cote)
+        {
+            var texture = Resources.Load<Texture2D>(ICONES + chemin) ?? throw new ArgumentException("icône absente des planches : " + chemin);
+            var image = Cadre(parent, "Icône " + chemin.Substring(chemin.LastIndexOf('/') + 1), x, y, cote, cote).gameObject.AddComponent<RawImage>();
+            image.texture = texture; image.raycastTarget = false;
+            return image;
         }
 
         // Un feuillet nu, sans titre ni filet : une barre de commandes.

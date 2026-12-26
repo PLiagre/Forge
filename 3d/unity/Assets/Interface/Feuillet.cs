@@ -12,7 +12,7 @@ namespace Forge.Interface
         public void Initialiser(Transform parent, string titre)
         {
             if (cadre != null) return;
-            cadre = SocleInterface.Panneau(parent, titre, 24, 124, 740, 732);
+            cadre = SocleInterface.Panneau(parent, titre, 24, SocleInterface.HAUT_DES_PANNEAUX, 740, 732);
             SocleInterface.Croix(cadre, Fermer, "Ferme ce feuillet : " + titre + ".");
             var fenetre = new GameObject("Lecture défilante", typeof(RectTransform), typeof(Image), typeof(RectMask2D), typeof(ScrollRect));
             var rect = fenetre.GetComponent<RectTransform>();

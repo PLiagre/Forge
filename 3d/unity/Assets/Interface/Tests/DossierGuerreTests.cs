@@ -41,7 +41,7 @@ namespace Forge.Interface.Tests
             if (!dossier.Feuillet.Ouvert) Bouton(panneau, DossierGuerre.COMMANDE).onClick.Invoke();
             dossier.Pas(horloge); var fin = DateTime.UtcNow.AddSeconds(5); while (dossier.LectureEnVol && DateTime.UtcNow < fin) System.Threading.Thread.Sleep(5);
             Assert.That(dossier.LectureEnVol, Is.False, "lecture encore en vol"); dossier.Pas(horloge); horloge += DossierGuerre.PERIODE_S;
-            Assert.That(dossier.EtatAffiche, Is.EqualTo("Ordres de votre maison · relevé au jour 6 de 1400"));
+            Assert.That(dossier.EtatAffiche, Is.EqualTo("Ordres de votre maison · relevé au 6 janvier 1400"));
         }
         static Button Bouton(Transform parent, string nom) => parent.GetComponentsInChildren<Button>(true).Single(b => b.name == nom);
         void Cliquer(string nom) { dossier.Afficher(horloge); dossier.Commande(nom).onClick.Invoke(); dossier.Afficher(horloge); }
@@ -135,7 +135,7 @@ namespace Forge.Interface.Tests
             Servir(Devis()); string recit = dossier.TexteAffiche;
             Assert.That(recit, Does.Contain("VOS GUERRES\nContre Seigneurs du Zab, déclarée par vous, depuis 10 jours")
                 .And.Contain("VOS ARMÉES\n1 200 hommes à un lieu sans nom lu · en marche vers un lieu sans nom lu · vivres 5,00 t")
-                .And.Contain("TERRES PRISES ET PERDUES\nun lieu sans nom lu prise à Seigneurs du Zab").And.Contain("Relevé au jour 13 de 1400."));
+                .And.Contain("TERRES PRISES ET PERDUES\nun lieu sans nom lu prise à Seigneurs du Zab").And.Contain("Relevé au 13 janvier 1400."));
             Assert.That(Illisible(recit), Is.Null, recit);
             Servir(Devis(), new GuerresLues(3, new DateDuMonde(1400, 4), new GuerreLue[0], new ArmeeLue[0], new PriseLue[0], 0));
             Assert.That(dossier.TexteAffiche, Does.Contain("VOS GUERRES\nAucune guerre.").And.Contain("VOS ARMÉES\nAucune armée.").And.Not.Contain("PRISES"));
