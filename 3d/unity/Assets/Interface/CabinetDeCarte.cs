@@ -337,21 +337,25 @@ namespace Forge.Interface
         }
 
         // La partie de l'écran que l'interface laisse à la carte, en parts de la fenêtre depuis le bas à gauche : sous le
-        // bandeau, et à gauche de l'accueil tant qu'il est ouvert. Les positions sont celles de la toile, en points de
+        // bandeau, au-dessus de la légende et des modes de carte, et à gauche du panneau ouvert à droite. Les positions sont celles de la toile, en points de
         // `REFERENCE`, qui s'échelonne sur la largeur de l'écran ; un écran trop bas garde un dixième de sa hauteur à la carte.
         public static readonly Vector2 REFERENCE = new Vector2(1920, 1080);
-        public static Rect PartieLibre(Vector2 ecranPx, float hauteurDuBandeau, float? gaucheDeLAccueil)
+        // Ce que la légende et les modes de carte prennent en bas de l'écran.
+        public const float HAUTEUR_DU_BAS = 132f;
+        public static Rect PartieLibre(Vector2 ecranPx, float hauteurDuBandeau, float? gaucheDuPanneau, float hauteurDuBas = 0f)
         {
             float points = ecranPx.x / REFERENCE.x;
-            float haut = Mathf.Clamp(1f - hauteurDuBandeau * points / ecranPx.y, 0.1f, 1f), droite = gaucheDeLAccueil is float g ? Mathf.Clamp(g / REFERENCE.x, 0.1f, 1f) : 1f;
-            return new Rect(0f, 0f, droite, haut);
+            float haut = Mathf.Clamp(1f - hauteurDuBandeau * points / ecranPx.y, 0.2f, 1f), droite = gaucheDuPanneau is float g ? Mathf.Clamp(g / REFERENCE.x, 0.1f, 1f) : 1f;
+            float bas = Mathf.Clamp(hauteurDuBas * points / ecranPx.y, 0f, haut - 0.1f);
+            return Rect.MinMaxRect(0f, bas, droite, haut);
         }
 
         // La vue de la carte connaît sa partie libre ; posée de nouveau quand elle change, pour que la caméra la suive à cette image.
         void Liberer()
         {
             if (carte.Vue == null || carte.camera == null || carte.camera.pixelWidth <= 0 || carte.camera.pixelHeight <= 0) return;
-            var libre = PartieLibre(new Vector2(carte.camera.pixelWidth, carte.camera.pixelHeight), bandeau.sizeDelta.y, accueil.Ouvert ? accueil.Panneau.anchoredPosition.x : (float?)null);
+            var libre = PartieLibre(new Vector2(carte.camera.pixelWidth, carte.camera.pixelHeight), bandeau.sizeDelta.y,
+                accueil.Ouvert || maisonOuverte || retenue != null ? PanneauDeProvince.X : (float?)null, HAUTEUR_DU_BAS);
             if (carte.Vue.Liberer(libre)) carte.Vue.Poser(carte.camera, carte.transform);
         }
 

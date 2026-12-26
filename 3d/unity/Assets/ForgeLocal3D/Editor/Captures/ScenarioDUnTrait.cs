@@ -13,12 +13,14 @@ namespace ForgeLocal3D.Captures
 {
     // L'étape 1 jouée d'un trait contre le vrai service (avec l'IA : -forgeServiceIa), en 1920 × 1080, une image à chaque pas :
     //   00 à 04   les cinq planches de la carte politique à côté de l'atlas (`ScenarioCarteEtAtlas.Planche`), sur le monde frais ;
-    //   10, 20, 30   le parcours du joueur pour la Savoie, Byzance et l'Émirat du Zab tour à tour, en quinze pas chacun :
+    //   10, 20, 30   le parcours du joueur pour la Savoie, Byzance et l'Émirat du Zab tour à tour, en dix-sept pas chacun :
     //             01 l'accueil, sur un service relancé (un choix ne se défait pas) ; 02 la fiche du pays, cliqué sur la carte après l'avoir
     //             amené sous la souris d'un glisser et rapproché à la molette ; 03 « Commencer » ; 04 « Reprendre », la date avance ;
     //             05 la pause ; 06 un glisser ; 07 la molette jusqu'à la province du siège, ses lieux peints ; 08 à 12 les cinq modes de carte,
     //             la vue reculée sur le pays ; 13 « Ma capitale » ; 14 la province du siège cliquée, son panneau ouvert, et un bâtiment commandé
     //             d'un clic ; 15 une province d'un autre pays, où rien ne se bâtit et tout refus se dit ;
+    //             16 et 17 la carte glissée jusqu'en Irlande, puis de l'Irlande au Caire, le panneau ouvert : ni noir ni terre cachée ;
+    //             pour la Savoie, 18 « Ma capitale », sa province, et le bouton du panneau qui mène à Chambéry ;
     //   40        un lieu qui change de pays, lui seul, sur un service relancé : la veille de la chute de la place, puis le jour de la prise
     //             (`PasDeLaPrise`), le chemin que le joueur ne joue pas encore à la souris faute d'armée à l'écran.
     // Tout passe par la souris : les boutons par un clic de pointeur (`GestesDeCapture.CliquerAuPointeur`), la terre par le chemin du clic
@@ -38,7 +40,7 @@ namespace ForgeLocal3D.Captures
         // Les traits essayés pour le glisser, la carte tirée vers le bas d'abord : la vue posée sur un siège du sud est déjà au bord de la carte.
         static readonly Vector2[] GLISSERS = { new Vector2(420, -180), new Vector2(-420, -180), new Vector2(420, 180), new Vector2(-420, 180) };
 
-        enum Etape { Accueil, Fiche, Commencer, Reprendre, Pause, Glisser, Province, Politique, Relief, Population, Vivres, Guerres, MaCapitale, Panneau, Voisine }
+        enum Etape { Accueil, Fiche, Commencer, Reprendre, Pause, Glisser, Province, Politique, Relief, Population, Vivres, Guerres, MaCapitale, Panneau, Voisine, Irlande, LeCaire }
 
         // La partie d'un pays, de son accueil à sa capitale : ce qu'un pas laisse au suivant.
         sealed class Partie { public string Nom, Pays, Maison, NomDeLAccueil; public long TickOuvert = -1; public long? Siege; public Etape Faite; public readonly ParcoursDeVue Geste = new ParcoursDeVue(); }
@@ -66,6 +68,9 @@ namespace ForgeLocal3D.Captures
         [ScenarioDeCapture(GROUPE, "10-savoie-13-ma-capitale", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator S13(Camera c) => Pas(SAVOIE, Etape.MaCapitale);
         [ScenarioDeCapture(GROUPE, "10-savoie-14-panneau", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator S14(Camera c) => Pas(SAVOIE, Etape.Panneau);
         [ScenarioDeCapture(GROUPE, "10-savoie-15-voisine", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator S15(Camera c) => Pas(SAVOIE, Etape.Voisine);
+        [ScenarioDeCapture(GROUPE, "10-savoie-16-irlande", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator S16(Camera c) => Pas(SAVOIE, Etape.Irlande);
+        [ScenarioDeCapture(GROUPE, "10-savoie-17-le-caire", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator S17(Camera c) => Pas(SAVOIE, Etape.LeCaire);
+        [ScenarioDeCapture(GROUPE, "10-savoie-18-la-ville", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator S18(Camera c) => LaVille(SAVOIE);
         [ScenarioDeCapture(GROUPE, "20-byzance-01-accueil", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator B01(Camera c) => Pas(BYZANCE, Etape.Accueil);
         [ScenarioDeCapture(GROUPE, "20-byzance-02-fiche", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator B02(Camera c) => Pas(BYZANCE, Etape.Fiche);
         [ScenarioDeCapture(GROUPE, "20-byzance-03-commencer", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator B03(Camera c) => Pas(BYZANCE, Etape.Commencer);
@@ -81,6 +86,8 @@ namespace ForgeLocal3D.Captures
         [ScenarioDeCapture(GROUPE, "20-byzance-13-ma-capitale", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator B13(Camera c) => Pas(BYZANCE, Etape.MaCapitale);
         [ScenarioDeCapture(GROUPE, "20-byzance-14-panneau", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator B14(Camera c) => Pas(BYZANCE, Etape.Panneau);
         [ScenarioDeCapture(GROUPE, "20-byzance-15-voisine", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator B15(Camera c) => Pas(BYZANCE, Etape.Voisine);
+        [ScenarioDeCapture(GROUPE, "20-byzance-16-irlande", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator B16(Camera c) => Pas(BYZANCE, Etape.Irlande);
+        [ScenarioDeCapture(GROUPE, "20-byzance-17-le-caire", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator B17(Camera c) => Pas(BYZANCE, Etape.LeCaire);
         [ScenarioDeCapture(GROUPE, "30-zab-01-accueil", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator Z01(Camera c) => Pas(ZAB, Etape.Accueil);
         [ScenarioDeCapture(GROUPE, "30-zab-02-fiche", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator Z02(Camera c) => Pas(ZAB, Etape.Fiche);
         [ScenarioDeCapture(GROUPE, "30-zab-03-commencer", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator Z03(Camera c) => Pas(ZAB, Etape.Commencer);
@@ -96,6 +103,8 @@ namespace ForgeLocal3D.Captures
         [ScenarioDeCapture(GROUPE, "30-zab-13-ma-capitale", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator Z13(Camera c) => Pas(ZAB, Etape.MaCapitale);
         [ScenarioDeCapture(GROUPE, "30-zab-14-panneau", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator Z14(Camera c) => Pas(ZAB, Etape.Panneau);
         [ScenarioDeCapture(GROUPE, "30-zab-15-voisine", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator Z15(Camera c) => Pas(ZAB, Etape.Voisine);
+        [ScenarioDeCapture(GROUPE, "30-zab-16-irlande", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator Z16(Camera c) => Pas(ZAB, Etape.Irlande);
+        [ScenarioDeCapture(GROUPE, "30-zab-17-le-caire", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator Z17(Camera c) => Pas(ZAB, Etape.LeCaire);
         [ScenarioDeCapture(GROUPE, "40-prise-1-depart", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator L1(Camera c) => PasDeLaPrise(1);
         [ScenarioDeCapture(GROUPE, "40-prise-2-caserne", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator L2(Camera c) => PasDeLaPrise(2);
         [ScenarioDeCapture(GROUPE, "40-prise-3-siege", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator L3(Camera c) => PasDeLaPrise(3);
@@ -139,7 +148,9 @@ namespace ForgeLocal3D.Captures
                 case Etape.Guerres: geste = Mode(ModeDeCarte.Guerres, false); break;
                 case Etape.MaCapitale: geste = MaCapitale(); break;
                 case Etape.Panneau: geste = Panneau(); break;
-                default: geste = Voisine(); break;
+                case Etape.Voisine: geste = Voisine(); break;
+                case Etape.Irlande: geste = Traverser(DONEGAL, true); break;
+                default: geste = Traverser(LE_CAIRE, false); break;
             }
             while (geste.MoveNext()) yield return geste.Current;
             var (carte, cabinet, guerre) = ScenarioAccueil.Lire();
@@ -415,6 +426,32 @@ namespace ForgeLocal3D.Captures
             if (p.Declaration.Refus != null) GriseEtDit(guerreAuPays);
             Debug.Log("CAPTURE d'un trait : " + enCours.Nom + ", panneau de la voisine " + p.Nom + " ; guerre : « " + (p.Declaration.Refus ?? p.Declaration.Raison) + " »");
             var s = ScenarioAccueil.Stabiliser(cabinet); while (s.MoveNext()) yield return null;
+        }
+
+        // La carte glissée à la souris jusqu'à cette ville, le panneau de la province ouvert : ce qu'il cache ne compte pas, la ville vient au
+        // milieu de ce qui reste. Rien n'y est noir, et la terre garde sa couleur jusqu'au bord. Avant la première, la molette recule.
+        const string DONEGAL = "Donegal", LE_CAIRE = "Le Caire"; const float DEMI_DE_LA_TRAVERSEE_KM = 600f, AU_NORD_KM = 25f;
+        static IEnumerator Traverser(string ville, bool reculer)
+        {
+            var (carte, cabinet, guerre) = ScenarioAccueil.Lire(); if (carte.Vue.Libre.width >= 1f) throw Faux("la vue ne compte pas le panneau de la province ouvert : " + carte.Vue.Libre);
+            for (int crans = 0; reculer && carte.Vue.Demi < DEMI_DE_LA_TRAVERSEE_KM; crans++) { if (crans >= CRANS_MAX) throw Faux("la molette ne recule pas : demi " + carte.Vue.Demi + " km"); Molette(carte, cabinet, guerre, carte.camera.ViewportToScreenPoint(carte.Vue.Libre.center), -1f); yield return null; }
+            var a = ScenarioCarteParcourue.Amener(carte, cabinet, ville); while (a.MoveNext()) yield return null;
+            ScenarioCarteParcourue.VerifierLesPixels(carte, cabinet, enCours.Nom + ", " + ville); ScenarioCarteParcourue.VerifierLaTerre(carte, ville, AU_NORD_KM);
+        }
+
+        // Du Caire à la ville : « Ma capitale », la province du siège cliquée, puis le bouton de son panneau, chacun d'un clic de pointeur.
+        static IEnumerator LaVille(string nom)
+        {
+            if (enCours == null || enCours.Nom != nom || enCours.Faite != Etape.LeCaire) throw Faux(nom + ", la ville : le pas d'avant n'a pas réussi");
+            var (carte, cabinet, guerre) = ScenarioAccueil.Lire(); long siege = cabinet.Partie.Maison.Donnees.Siege.CellId.Value;
+            GestesDeCapture.CliquerAuPointeur(carte.camera, Bouton(cabinet, CabinetDeCarte.CAPITALE)); for (int i = 0; i < IMAGES_DE_POSE; i++) { Poser(carte, cabinet, guerre); yield return null; }
+            var c = Cliquer(Ecran(carte, Siege(carte, cabinet)), t => t.CellId == siege); while (c.MoveNext()) yield return null;
+            Poser(carte, cabinet, guerre); GestesDeCapture.CliquerAuPointeur(carte.camera, DuPanneau(cabinet, PanneauDeProvince.VILLE));
+            var d = ScenarioChambery.Dressee(); while (d.MoveNext()) yield return null;
+            var cite = ScenarioChambery.Cite(); if (cite.cellule != siege) throw Faux("le bouton de la province " + siege + " ouvre la ville de " + cite.cellule);
+            var ville = cite.GetComponent<Forge.Montagne.VilleDeMontagne>(); var m = ScenarioChambery.Montrer(ville); while (m.MoveNext()) yield return null;
+            Debug.Log("CAPTURE d'un trait : " + nom + ", entrée dans la ville de sa capitale par le panneau de sa province, " + cite.Maisons.Count + " maisons");
+            yield return ville.vue;
         }
 
         // Le geste de la souris qui glisse de `de` à `a` (pixels), bouton tenu, en `IMAGES_DU_GLISSER` images. Avec `exiger`, le sol saisi

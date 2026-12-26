@@ -15,13 +15,13 @@ namespace ForgeLocal3D.Captures
     // La guerre du joueur, jouée par ses gestes (`POST /intention`, puis `/tick`) et photographiée sur la carte : la caserne
     // bâtie, puis l'armée levée qui marche, le siège, et la terre prise qui passe au pays du preneur. Les quatre scénarios
     // se suivent dans l'ordre de leur nom et partagent la partie ; chacun lit le tick servi, jamais un tick écrit en dur.
-    // Mesuré sur la graine 0, service sans IA, depuis le tick 30 : seigneurie-2 achève sa caserne en 32 jours, et la place
-    // 10461, sans réserve de grain, à 18 jours de marche de sa capitale, tombe 31 jours après le début du siège.
+    // Mesuré sur la graine 0, service sans IA, depuis le tick 30 : la Morée (seigneurie-3) achève sa caserne en 32 jours, et
+    // Athènes (10347), voisine de Mistra et disputée à Venise, à 12 jours de marche, tombe 30 jours après le début du siège, IA ou non.
     static class ScenarioGuerre
     {
         // La partie mesurée, que `ScenarioDUnTrait` rejoue aussi pour montrer un lieu qui change de pays.
-        internal const int PORT = PanneauLieu.DEFAULT_SERVICE_PORT, SEIGNEURIE = 2, PAQUET = 4;
-        internal const long PLACE = 10461;
+        internal const int PORT = PanneauLieu.DEFAULT_SERVICE_PORT, SEIGNEURIE = 3, PAQUET = 4;
+        internal const long PLACE = 10347;
         internal const int JOURS_MAX_CASERNE = 60, JOURS_MAX_MARCHE = 40, JOURS_MAX_SIEGE = 60; const int JOURS_DE_MARCHE_AVANT_PHOTO = 7, JOURS_DE_SIEGE_AVANT_PHOTO = 3;
         // Les vivres d'une levée : de quoi marcher et tenir un long siège, au plus une part du grain libre servi.
         internal const double JOURS_DE_VIVRES = 140, PART_DU_GRAIN = 0.8;

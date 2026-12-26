@@ -8,12 +8,12 @@
     { "cadre": "europe", "titre": "l'Europe entière", "x": 30, "y": 20, "largeur": 1760, "hauteur": 1090,
       "pays": ["France", "Angleterre", "Castille", "Aragon", "Portugal", "Pologne", "Lituanie", "Hongrie", "Union de Kalmar", "Ottomans"] },
     { "cadre": "france-et-iles", "titre": "la France et les Îles", "x": 160, "y": 40, "largeur": 600, "hauteur": 620,
-      "pays": ["France", "Angleterre", "Écosse", "Irlande", "Bretagne", "Bourgogne", "Navarre"] },
+      "pays": ["France", "Angleterre", "Écosse", "Bretagne", "Bourgogne", "Navarre"] },
     { "cadre": "empire", "titre": "le Saint-Empire", "x": 470, "y": 170, "largeur": 530, "hauteur": 490,
       "pays": ["Bohême", "Autriche", "Bavière", "Brandebourg", "Saxe"] },
     { "cadre": "italie", "titre": "l'Italie et la Méditerranée centrale", "x": 470, "y": 330, "largeur": 730, "hauteur": 670,
       "pays": ["Milan", "Venise", "Gênes", "États de l'Église", "Naples", "Sicile", "Savoie"] },
     { "cadre": "balkans-et-orient", "titre": "les Balkans et l'Orient", "x": 780, "y": 360, "largeur": 680, "hauteur": 620,
-      "pays": ["Ottomans", "Byzance", "Hongrie", "Serbie", "Bosnie", "Valachie", "Moldavie"] }
+      "pays": ["Ottomans", "Hongrie", "Serbie", "Bosnie", "Valachie", "Moldavie"] }
   ]
 }

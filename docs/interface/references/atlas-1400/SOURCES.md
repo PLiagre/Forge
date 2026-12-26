@@ -12,7 +12,10 @@ la zone de l'atlas la suit, pour que les deux images montrent la même étendue.
 Chaque zone nomme aussi ses grands pays (`pays`), tirés des repères de 1400
 et écrits comme le service les sert : la planche échoue si l'un d'eux n'est
 pas servi sous ce nom, ou si son nom ne se lit pas en entier sur la carte du
-cadre. Une zone sans grand pays échoue aussi.
+cadre. Une zone sans grand pays échoue aussi. L'Irlande et
+Byzance n'en sont pas : en 1400, le roi d'Angleterre ne tient que les environs
+de Dublin, et l'empereur que Constantinople et quelques îles, trop peu pour que
+leur nom se lise à cette échelle.
 
 ## La planche rangée
 

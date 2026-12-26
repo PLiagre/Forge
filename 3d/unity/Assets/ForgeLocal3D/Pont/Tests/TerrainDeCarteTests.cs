@@ -608,10 +608,11 @@ namespace Forge.Pont.Tests {
             foreach (Vector4 c in t.Coupes.Where(c => Dans(EnMetres(t, (c.x + c.z) / 2f, (c.y + c.w) / 2f), COUPES[0].x0, COUPES[0].x1, COUPES[0].y0, COUPES[0].y1))) {
                 Vector2 a = new Vector2(c.x, c.y), b = new Vector2(c.z, c.w), milieu = (a + b) / 2f, normale = new Vector2(b.y - a.y, a.x - b.x).normalized;
                 if (t.CelluleEn(milieu.x + 5f * normale.x, milieu.y + 5f * normale.y) == 0) normale = -normale; // vers la terre
-                Vector2 contre = milieu + 2f * normale, mi = milieu + 40f * normale, dehors = milieu - 20f * normale;
-                if ((a - b).magnitude < 20f || t.CelluleEn(contre.x, contre.y) == 0 || t.CelluleEn(mi.x, mi.y) == 0) continue;
-                Assert.Greater(t.EstompeEn(contre.x, contre.y), .95f, "à 2 km de la coupe " + c + ", la terre ne s'estompe pas");
-                Assert.That(t.EstompeEn(mi.x, mi.y), Is.InRange(.3f, .75f), "à 40 km de la coupe " + c + ", l'estompe ne décroît pas avec la distance");
+                Vector2 contre = milieu + 2f * normale, mi = milieu + 12f * normale, plusLoin = milieu + 30f * normale, dehors = milieu - 20f * normale;
+                if ((a - b).magnitude < 20f || t.CelluleEn(contre.x, contre.y) == 0 || t.CelluleEn(mi.x, mi.y) == 0 || t.CelluleEn(plusLoin.x, plusLoin.y) == 0) continue;
+                Assert.Greater(t.EstompeEn(contre.x, contre.y), .85f, "à 2 km de la coupe " + c + ", la terre ne s'estompe pas");
+                Assert.That(t.EstompeEn(mi.x, mi.y), Is.InRange(.3f, .75f), "à 12 km de la coupe " + c + ", l'estompe ne décroît pas avec la distance");
+                Assert.AreEqual(0f, t.EstompeEn(plusLoin.x, plusLoin.y), "à 30 km de la coupe " + c + ", la terre est encore cachée par le papier");
                 Assert.AreEqual(1f, t.EstompeEn(dehors.x, dehors.y), "à 20 km au-delà de la coupe " + c + ", la mer hors de la carte n'est pas papier");
                 jugees++;
             }
@@ -634,7 +635,7 @@ namespace Forge.Pont.Tests {
             Assert.Greater(terres, 100, "échantillon vide"); Assert.AreEqual(0, estompees, "une carte sans coupe s'estompe");
             // Contre-épreuve : un carré, dont chaque côté couvre son arête d'enveloppe, est coupé de partout, et s'estompe.
             TerrainDeCarte carre = LeveDe(Carre(1, 0, 0, 200000));
-            Assert.IsNotEmpty(carre.Coupes); Assert.Greater(carre.EstompeEn((float)((5000 - carre.Origine.X) / 1000), (float)((100000 - carre.Origine.Y) / 1000)), .9f, "le bord coupé du carré ne s'estompe pas");
+            Assert.IsNotEmpty(carre.Coupes); Assert.Greater(carre.EstompeEn((float)((2000 - carre.Origine.X) / 1000), (float)((100000 - carre.Origine.Y) / 1000)), .85f, "le bord coupé du carré ne s'estompe pas");
         }
 
         // Chaque tronçon de la carte d'Europe coupée se nomme là où la carte s'arrête : son milieu est sur l'enveloppe des
