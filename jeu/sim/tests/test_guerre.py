@@ -893,7 +893,7 @@ def test_service_sert_les_guerres_et_refuse_les_gestes_d_une_autre_maison():
             "tick": 0, "date": c.date_de_tick(0),
             "guerres": [g | {"derniere_avancee": 0, "s_epuise_le": epuisement} for g in de_1400],
             "treves": [t.en_document() for t in serveur.world.treves], "armees": [], "prises": [],
-            "morts_des_armees": 0, "sieges": [], "propositions": [], "paix": [], "hommages": []}
+            "morts_des_armees": 0, "sieges": [], "propositions": [], "paix": [], "hommages": [], "batailles": []}
 
         cible = next(iter(R.rivaux(serveur.world, BAR)))
         declaration = {"type": "declarer_guerre", "maison": BAR, "cible": cible}

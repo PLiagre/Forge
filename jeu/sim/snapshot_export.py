@@ -413,9 +413,11 @@ def build_snapshot_document(world: World, seed: int, tick: int, releve_ia=None) 
     # La guerre et la paix, sans arrondi : une liste vide n'a pas de clé.
     from sim.guerre import document_de_la_guerre
     guerre = document_de_la_guerre(world)
-    for cle in ('guerres', 'treves', 'armees', 'prises', 'sieges', 'propositions', 'paix', 'hommages'):
+    for cle in ('guerres', 'treves', 'armees', 'prises', 'sieges', 'propositions', 'paix', 'hommages', 'batailles'):
         if guerre[cle]:
             photographie[cle] = guerre[cle]
+    if world.commande_ses_batailles:
+        photographie['commande_ses_batailles'] = True
     return photographie
 
 
