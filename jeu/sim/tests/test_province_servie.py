@@ -7,6 +7,7 @@
 """
 import copy
 import json
+from pathlib import Path
 import random
 import re
 
@@ -22,6 +23,8 @@ from sim.world import World
 
 NOURRITURE = c.MARCHANDISE_NOURRITURE
 SAVOIE, CHAMBERY = "grande-12", 10433
+FIGEES = Path(__file__).parents[3] / "3d/unity/Assets/ForgeLocal3D/Pont/Tests"
+FIGEE = "provinces-savoie.json"
 JOURS = 12
 
 
@@ -200,3 +203,50 @@ def test_lire_ne_change_pas_le_monde_et_le_service_sert_la_province(joue, noms):
                 ("/province?cell=1", 404, "cell"), (f"/province?cell={CHAMBERY}&maison=x", 404, "maison")):
             statut, refus, _ = requete_service(port, chemin)
             assert statut == attendu and mot in refus["erreur"]
+
+
+def _arrondi(valeur):
+    """La même valeur, ses nombres au millionième : les derniers bits changent d'une machine à l'autre."""
+    if isinstance(valeur, dict):
+        return {cle: _arrondi(v) for cle, v in sorted(valeur.items())}
+    if isinstance(valeur, list):
+        return [_arrondi(v) for v in valeur]
+    return round(valeur, 6) if isinstance(valeur, float) else valeur
+
+
+def reponse_figee():
+    """La Savoie où tout arrive à la fois : une grange bâtie, un moulin en chantier, un marché commandé, une caserne qui
+    manque de grain, une amélioration payée et une autre à payer ; puis Genève, à un vassal, Paris, et Chambéry sans maison."""
+    monde, rng = _riche(World.charger(rng_seed=0), plume=20.0), random.Random(0)
+    monde.greniers[SAVOIE][NOURRITURE] = 40000.0
+    recevoir_intention(monde, _batir(CHAMBERY, "grange"))
+    recevoir_intention(monde, _ameliorer(CHAMBERY))
+    for numero in range(35):
+        if numero == 28:
+            recevoir_intention(monde, _batir(CHAMBERY, "moulin"))
+        J.avant_le_tick(monde)
+        engine.tick(monde, rng, numero)
+    monde.greniers[SAVOIE][NOURRITURE] = 3000.0
+    recevoir_intention(monde, _batir(CHAMBERY, "marche"))
+    noms = noms_depuis_monde(monde)
+    france = next(m.cell_id for m in monde.maisons if m.id == "grande-3")
+    geneve = next(cid for cid in sorted(monde.cells) if P.tenue_du_bourg(monde, SAVOIE, cid) == P.A_UN_VASSAL)
+    return _arrondi({"chambery": _lire(monde, noms, CHAMBERY), "vassal": _lire(monde, noms, geneve),
+                     "france": _lire(monde, noms, france), "sans_maison": _lire(monde, noms, CHAMBERY, None)})
+
+
+def test_la_reponse_figee_des_tests_d_unity_est_celle_du_service():
+    """Elle se refait par `py -c "from sim.tests.test_province_servie import figer; figer()"`, depuis `jeu/`."""
+    reponse = reponse_figee()
+    batiments = {b["nature"]: b for b in reponse["chambery"]["batiments"]}
+    assert {n: b["etat"] for n, b in batiments.items()} == {
+        "grange": P.BATI, "moulin": P.EN_CHANTIER, "marche": P.COMMANDE, "caserne": P.ABSENT}
+    assert batiments["caserne"]["refus"].startswith("il manque") and reponse["chambery"]["amelioration"]["niveau"] == 1
+    assert (reponse["vassal"]["tenue"], reponse["france"]["tenue"]) == (P.A_UN_VASSAL, P.A_UN_AUTRE)
+    assert reponse["france"]["declaration"]["raison"]
+    assert json.loads((FIGEES / FIGEE).read_text(encoding="utf-8")) == reponse
+
+
+def figer():
+    (FIGEES / FIGEE).write_text(json.dumps(reponse_figee(), ensure_ascii=False, indent=1, sort_keys=True) + "\n",
+                                encoding="utf-8", newline="\n")

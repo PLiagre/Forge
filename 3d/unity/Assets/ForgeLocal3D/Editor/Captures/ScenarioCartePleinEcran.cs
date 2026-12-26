@@ -23,7 +23,7 @@ namespace ForgeLocal3D.Captures
     // l'ancienne échelle passerait derrière le sol quand la vue change de distance.
     static class ScenarioCartePleinEcran
     {
-        const string GROUPE = "carte-plein-ecran", FRANCE = "France", CROIX = "Fermer", MAISON = "Votre maison", FICHE = "Territoire conservé", LECTURE = "Lecture du territoire";
+        const string GROUPE = "carte-plein-ecran", FRANCE = "France", CROIX = "Fermer", MAISON = "Votre maison", FICHE = "Territoire conservé";
         const float TOLERANCE_DU_CENTRE_KM = 5f, TOLERANCE_DE_L_ECHELLE_KM = 0.01f, TOLERANCE_DE_L_ANGLE = 0.01f; const int IMAGES_DE_POSE = 4, CRANS_POUR_LIRE_LE_PAYS = 12;
         const double STABLE_S = 2.5; // le texte de la fiche est récrit une image après la lecture
         static readonly Rect TOUT_L_ECRAN = new Rect(0, 0, 1, 1);
@@ -129,20 +129,19 @@ namespace ForgeLocal3D.Captures
             Transform croix = panneau.Find(CROIX);
             if (croix == null || !croix.gameObject.activeInHierarchy || croix.GetComponent<Button>() == null) throw Faux("la croix de « " + FICHE + " » est absente, cachée ou sans bouton");
             if (carte.Marquee != cabinet.Retenue.CellId) throw Faux("la terre gardée n'est pas marquée sur la carte : marque " + carte.Marquee + " pour " + cabinet.Retenue.CellId);
-            // Le texte est lu au service : il quitte l'attente et l'échec, puis ne bouge plus.
-            var dossier = carte.GetComponent<DossierTerritoire>() ?? throw Faux("pas de dossier du territoire");
-            Text texte = panneau.Find(LECTURE)?.GetComponentInChildren<Text>(true) ?? throw Faux("« " + LECTURE + " » est absent de la fiche");
-            bool Lu() => dossier.Document != null && !texte.text.Contains(DossierTerritoire.ATTENTE) && !texte.text.Contains(DossierTerritoire.PAYS_EN_LECTURE)
-                && !texte.text.Contains("Lecture indisponible");
-            for (var a = AttentesDeCapture.Jusqua(Lu, () => "texte de la fiche : « " + texte.text + " », document lu " + (dossier.Document != null)); a.MoveNext();) yield return null;
-            string avant = texte.text; double depuis = Time.realtimeSinceStartupAsDouble, fin = depuis + 20;
+            // La province est lue au service, puis ses textes ne bougent plus.
+            var province = carte.GetComponent<PanneauDeProvince>() ?? throw Faux("pas de panneau de province");
+            bool Lu() => province.Montree?.CellId == cabinet.Retenue.CellId && province.MessageAffiche == "" && province.PaysAffiches != "";
+            for (var a = AttentesDeCapture.Jusqua(Lu, () => "province non lue : « " + province.MessageAffiche + " »"); a.MoveNext();) yield return null;
+            string Ecrits() => string.Join("|", panneau.GetComponentsInChildren<Text>().Select(t => t.text));
+            string avant = Ecrits(); double depuis = Time.realtimeSinceStartupAsDouble, fin = depuis + 20;
             while (Time.realtimeSinceStartupAsDouble - depuis < STABLE_S && Time.realtimeSinceStartupAsDouble < fin)
             {
-                yield return null;
-                if (texte.text != avant) { avant = texte.text; depuis = Time.realtimeSinceStartupAsDouble; }
+                yield return null; string maintenant = Ecrits();
+                if (maintenant != avant) { avant = maintenant; depuis = Time.realtimeSinceStartupAsDouble; }
             }
-            if (!Lu() || Time.realtimeSinceStartupAsDouble - depuis < STABLE_S) throw Faux("le texte de la fiche ne se fixe pas : « " + texte.text + " »");
-            Debug.Log("CAPTURE carte plein écran : la terre " + cabinet.Retenue.CellId + " gardée au tick " + cabinet.Partie.Monde.Donnees.Monde.Tick + " ; fiche de " + texte.text.Length + " signes : « " + texte.text.Split('\n')[0] + " »");
+            if (!Lu() || Time.realtimeSinceStartupAsDouble - depuis < STABLE_S) throw Faux("le panneau de la province ne se fixe pas : « " + avant + " »");
+            Debug.Log("CAPTURE carte plein écran : la terre " + cabinet.Retenue.CellId + " gardée au tick " + cabinet.Partie.Monde.Donnees.Monde.Tick + " ; province de " + province.Montree.Nom + ", « " + province.PaysAffiches + " »");
             yield return carte.camera;
         }
 

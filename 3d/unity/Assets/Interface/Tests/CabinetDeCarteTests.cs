@@ -46,9 +46,10 @@ namespace Forge.Interface.Tests
         // Une fois la maison servie, l'accueil se ferme ; « Votre maison », ouvert de son icône, et la fiche d'une terre gardée arrêtent les clics.
         [Test] public void Les_dossiers_ouverts_arretent_les_clics()
         {
-            Publier(JOUEUR, new LieuTenu(10, 0)); cabinet.Afficher(); IconeDeLaMaison().onClick.Invoke(); cabinet.Garder(Terre(7, "Ville test")); cabinet.Afficher();
+            Publier(JOUEUR, new LieuTenu(10, 0)); cabinet.Afficher();
             foreach (var nom in new[] { "Votre maison", "Territoire conservé" })
             {
+                if (nom == "Votre maison") IconeDeLaMaison().onClick.Invoke(); else cabinet.Garder(Terre(7, "Ville test")); cabinet.Afficher();
                 var panneau = racine.transform.Find("Cabinet/" + nom).GetComponent<Image>(); // le panneau, enfant de la toile ; l'icône « Votre maison » est dans la barre
                 Assert.That(panneau.gameObject.activeInHierarchy, Is.True, nom + " fermé après son clic");
                 Assert.That(panneau.raycastTarget, Is.True);
@@ -72,9 +73,9 @@ namespace Forge.Interface.Tests
             cabinet.Garder(new CelluleDeCarte(7, new PolygoneDeCarte[0], new IdentiteDeCarte(1, "Puissance test"),
                 null, new[] { new VilleDeCarte("Ville test", 12, new PointCarte(0, 0)) }));
             racine.GetComponent<FicheDeCellule>().Quitter();
-            cabinet.Afficher(); racine.GetComponent<DossierTerritoire>().Pas(0);
+            cabinet.Afficher(); 
             Assert.That(cabinet.Retenue?.CellId == 7 && racine.transform.Find("Cabinet/" + CabinetDeCarte.TERRITOIRE).gameObject.activeSelf, Is.True, "la terre gardée tombe avec le survol");
-            Assert.That(Territoire(), Does.StartWith(DossierTerritoire.PAYS_EN_LECTURE + "\n"), "la fiche de la terre gardée ne s'écrit plus");
+            Assert.That(Province(), Is.EqualTo(PanneauDeProvince.EN_LECTURE), "le panneau de la terre gardée ne s'écrit plus");
         }
 
         const string JOUEUR = "maison-joueur", B = "maison-b", C = "maison-c";
@@ -320,15 +321,12 @@ namespace Forge.Interface.Tests
             return new CelluleDeCarte(id, new[] { new PolygoneDeCarte(anneau, new IEnumerable<PointCarte>[0]) }, null, null, new VilleDeCarte[0]);
         }
         bool Geste(CelluleDeCarte sous, params Vector2[] chemin) { bool garde = cabinet.Noter(chemin[0], true, false, false, sous); for (int i = 1; i < chemin.Length; i++) garde |= cabinet.Noter(chemin[i], false, i == chemin.Length - 1, false, sous); return garde; }
-        string Territoire() => racine.GetComponentsInChildren<Text>(true).Single(t => t.transform.parent.name == "Lecture du territoire").text;
+        string Province() => racine.transform.Find("Cabinet/" + CabinetDeCarte.TERRITOIRE + "/" + PanneauDeProvince.PROVINCE).GetComponent<Text>().text;
         [Test] public void UnClicSansMouvementGardeLaTerre()
         {
             Dessiner(7, 8); var sept = Terre(7, "Ville test"); Color teinte = carte.TeinteDe(7).Value; Assert.That(carte.Marquee, Is.Null);
-            Assert.That(Geste(sept, O, O), Is.True); Assert.That(cabinet.Retenue, Is.SameAs(sept)); cabinet.Afficher(); racine.GetComponent<DossierTerritoire>().Pas(0);
-            Assert.That(Territoire(), Does.StartWith(DossierTerritoire.PAYS_EN_LECTURE).And.Not.Contain("Clic gauche sur une terre"), "la fiche de la terre gardée ne s'écrit pas");
-            Assert.That(racine.transform.Find("Cabinet/" + CabinetDeCarte.TERRITOIRE + "/" + CabinetDeCarte.TERRITOIRE).GetComponent<Text>().text, Is.EqualTo(DossierTerritoire.PROVINCE_EN_LECTURE), "le titre de la fiche ne nomme pas la province");
-            // Le rang du lieu cliqué suit la terre gardée.
-            cabinet.Relacher(); Assert.That(cabinet.Noter(O, true, true, false, sept, 3) && cabinet.Retenue == sept && cabinet.RangRetenu == 3, Is.True, "le lieu cliqué n'est pas gardé");
+            Assert.That(Geste(sept, O, O), Is.True); Assert.That(cabinet.Retenue, Is.SameAs(sept)); cabinet.Afficher();
+            Assert.That(Province(), Is.EqualTo(PanneauDeProvince.EN_LECTURE), "le panneau de la terre gardée ne s'écrit pas");
             Assert.That(carte.Marquee, Is.EqualTo(7), "la terre gardée n'est pas marquée");
             cabinet.Relacher(); Assert.That(carte.Marquee, Is.Null, "la terre relâchée reste marquée"); Assert.That(cabinet.Noter(O, true, true, false, sept) && cabinet.Retenue == sept, Is.True, "appui et relâché dans la même image");
             cabinet.Relacher(); Assert.That(Geste(sept, O, O + new Vector2(6, 0)) && cabinet.Retenue == sept, Is.True, "relâché à 6 px");
@@ -355,7 +353,7 @@ namespace Forge.Interface.Tests
             Dessiner(7); var menu = racine.GetComponent<MenuCabinet>(); Assert.That(Geste(Terre(7, "Ville test"), O, O) && !menu.Ouvert && carte.Marquee == 7, Is.True); cabinet.Afficher();
             menu.Echap(); cabinet.Afficher();
             Assert.That(cabinet.Retenue == null && !menu.Ouvert && carte.Marquee == null, Is.True, "le premier Échap ferme le dossier, pas plus");
-            Assert.That(Territoire(), Does.Contain("Clic gauche sur une terre pour ouvrir son dossier.").And.Not.Contain("Ville test"));
+            Assert.That(racine.transform.Find("Cabinet/" + CabinetDeCarte.TERRITOIRE).gameObject.activeSelf, Is.False, "le panneau reste ouvert sans terre");
             menu.Echap(); Assert.That(menu.Ouvert, Is.True); menu.Echap(); Assert.That(menu.Ouvert, Is.False);
             menu.Echap(); Assert.That(menu.Ouvert, Is.True, "sans terre gardée, Échap ouvre le menu"); menu.Fermer();
         }
@@ -609,60 +607,6 @@ namespace Forge.Interface.Tests
             Assert.That(toile.GetComponentsInChildren<RectTransform>().Any(t => t.name == "Infobulle"), Is.False);
             bulle.Pas(O, terre, 1); Assert.That(bulle.TexteAffiche, Does.StartWith("Hainaut · ")); bulle.Pas(O, null, 1);
             Assert.That(toile.GetComponentsInChildren<RectTransform>().Any(t => t.name == "Infobulle"), Is.False); Assert.That(racine.GetComponentsInChildren<Canvas>().Length, Is.EqualTo(1));
-        }
-        // L'infobulle d'une terre ajoute, au même tick, les lignes de `/modificateurs` pour son bourg ; elle les lit, elle ne les calcule pas.
-        const string POSE_MOULIN = "{\"nom\":\"Moulin\",\"source\":\"batiment:moulin-paris\",\"valeur\":0.1,\"source_dite\":\"bâtiment\",\"reste_jours\":null}";
-        const string POSE_IDEE = "{\"nom\":\"Assolement triennal\",\"source\":\"idee:assolement\",\"valeur\":0.0196,\"source_dite\":\"idée\",\"reste_jours\":null}";
-        const string POSE_EPREUVE = "{\"nom\":\"Épreuve de l'infobulle\",\"source\":\"evenement:epreuve-de-l-infobulle\",\"valeur\":-0.05,\"source_dite\":\"événement\",\"reste_jours\":90}";
-        static string Lieu(long cell, int rang, string grandeurs) => "{\"cell_id\":" + cell + ",\"rang\":" + rang + ",\"grandeurs\":{" + grandeurs + "}}";
-        static string Grandeur(string id, string nom, double total, params string[] poses) => "\"" + id + "\":{\"nom\":\"" + nom + "\",\"total\":" + total.ToString(System.Globalization.CultureInfo.InvariantCulture) + ",\"facteur\":1,\"lignes\":[" + string.Join(",", poses) + "]}";
-        static DocumentDuMonde DocModificateurs(int tick, params string[] lieux) => new DocumentDuMonde("{\"tick\":" + tick + ",\"date\":{\"annee\":1400,\"jour_de_l_annee\":9},\"poses\":[],\"lieux\":[" + string.Join(",", lieux) + "]}");
-        // Trois poses sur deux grandeurs au bourg de 20 ; un champ (rang 1) de 20 et le bourg de 30 portent aussi des poses, qui ne doivent pas se lire.
-        static DocumentDuMonde TroisPoses(int tick = 8) => DocModificateurs(tick,
-            Lieu(30, 0, Grandeur("departs", "Départs", 0.1, POSE_MOULIN)), Lieu(20, 1, Grandeur("commerce", "Commerce", 0.1, POSE_MOULIN)),
-            Lieu(20, 0, Grandeur("natalite", "Natalité", -0.05, POSE_EPREUVE) + "," + Grandeur("recolte", "Récolte", 0.1196, POSE_MOULIN, POSE_IDEE)));
-        static readonly string[] LIGNES_ATTENDUES = { "Natalité : -5 % Épreuve de l'infobulle · événement · encore 90 jours", "Natalité, total : -5 %",
-            "Récolte : +10 % Moulin · bâtiment · tant que sa source tient", "Récolte : +1,96 % Assolement triennal · idée · tant que sa source tient", "Récolte, total : +11,96 %" };
-        async System.Threading.Tasks.Task<(InfobulleDeTerre bulle, CelluleDeCarte terre, List<string> lieux, List<string> registres)> MontrerAvecRegistre(DocumentDuMonde registre, bool refuse = false)
-        {
-            var bulle = racine.GetComponent<InfobulleDeTerre>(); bulle.automatique = true; var terre = Terre(20, "Bourg témoin"); var lieux = new List<string>(); var registres = new List<string>();
-            bulle.Lecture = new LectureDossier(c => { lieux.Add(c); return System.Threading.Tasks.Task.FromResult(DocTerre(20, "Bourg témoin")); });
-            bulle.LectureModificateurs = new LectureDossier(c => { registres.Add(c); return refuse ? System.Threading.Tasks.Task.FromException<DocumentDuMonde>(new ArgumentException("refus témoin")) : System.Threading.Tasks.Task.FromResult(registre); });
-            bulle.Pas(O, terre, 0); await Fin(bulle.Lecture); await Fin(bulle.LectureModificateurs); bulle.Pas(O, terre, 0.5); return (bulle, terre, lieux, registres);
-        }
-        [Test] public async System.Threading.Tasks.Task LInfobulleDUneTerreSansPoseResteCelleDAvant()
-        {
-            string avant = InfobulleDeTerre.Decrire(null, DocTerre(20, "Bourg témoin"), null, 20, 0);
-            var (bulle, _, _, registres) = await MontrerAvecRegistre(DocModificateurs(8, Lieu(30, 0, Grandeur("departs", "Départs", 0.1, POSE_MOULIN)), Lieu(20, 1, Grandeur("commerce", "Commerce", 0.1, POSE_MOULIN))));
-            Assert.That(registres, Is.Not.Empty); Assert.That(bulle.TexteAffiche, Is.EqualTo(avant)); Assert.That(bulle.TexteAffiche.Split('\n'), Has.Length.EqualTo(avant.Split('\n').Length));
-            (bulle, _, _, _) = await MontrerAvecRegistre(DocModificateurs(8)); Assert.That(bulle.TexteAffiche, Is.EqualTo(avant));
-        }
-        [Test] public async System.Threading.Tasks.Task LInfobulleDUneTerreDitLesPosesDeSonBourgPuisLeTotalDeChaqueGrandeur()
-        {
-            var (bulle, terre, lieux, registres) = await MontrerAvecRegistre(TroisPoses());
-            string trois = InfobulleDeTerre.Decrire(null, DocTerre(20, "Bourg témoin"), null, 20, 0);
-            Assert.That(bulle.TexteAffiche, Is.EqualTo(trois + "\n" + string.Join("\n", LIGNES_ATTENDUES)));
-            Assert.That(InfobulleDeTerre.DecrireModificateurs(TroisPoses(), 20), Is.EqualTo(LIGNES_ATTENDUES)); Assert.That(InfobulleDeTerre.DecrireModificateurs(TroisPoses(), 7), Is.Empty);
-            Assert.That(lieux, Is.EqualTo(new[] { "/lieu?cell=20" })); Assert.That(registres, Is.EqualTo(new[] { "/modificateurs" }));
-            Assert.That(TexteDuMonde.Interdit(bulle.TexteAffiche, "batiment:moulin-paris", "idee:assolement", "evenement:epreuve-de-l-infobulle", "m-1", "grande-3"), Is.Null, bulle.TexteAffiche);
-            Canvas.ForceUpdateCanvases(); var feuillet = racine.transform.Find("Cabinet").GetComponentsInChildren<RectTransform>().Single(r => r.name == "Infobulle"); Assert.That(feuillet.GetComponentInChildren<Text>().text, Is.EqualTo(bulle.TexteAffiche));
-            // Les relectures n'allongent que le même chemin, à la même période que /lieu.
-            bulle.Pas(O, terre, 1); Assert.That(registres, Has.Count.EqualTo(1)); bulle.Pas(O, terre, 2.5); Assert.That(registres, Is.EqualTo(new[] { "/modificateurs", "/modificateurs" })); Assert.That(lieux, Is.EqualTo(new[] { "/lieu?cell=20", "/lieu?cell=20" }));
-        }
-        [Test] public async System.Threading.Tasks.Task LInfobulleNeMontreRienDePlusSiLesModificateursSontAUnAutreTickOuEnEchec()
-        {
-            string avant = InfobulleDeTerre.Decrire(null, DocTerre(20, "Bourg témoin"), null, 20, 0);
-            var (bulle, _, _, _) = await MontrerAvecRegistre(TroisPoses(9)); Assert.That(bulle.TexteAffiche, Is.EqualTo(avant));
-            (bulle, _, _, _) = await MontrerAvecRegistre(TroisPoses(7)); Assert.That(bulle.TexteAffiche, Is.EqualTo(avant));
-            var refusee = await MontrerAvecRegistre(null, true); bulle = refusee.bulle; Assert.That(refusee.registres, Is.Not.Empty); Assert.That(bulle.LectureModificateurs.Erreur, Is.EqualTo("refus témoin")); Assert.That(bulle.TexteAffiche, Is.EqualTo(avant));
-            // Contre-épreuve : au même tick, les lignes viennent.
-            (bulle, _, _, _) = await MontrerAvecRegistre(TroisPoses(8)); Assert.That(bulle.TexteAffiche, Is.Not.EqualTo(avant).And.StartWith(avant));
-        }
-        [Test] public void UneDureeEnJoursSAccordeEtLaFinAbsenteDitLaSource()
-        {
-            string un = POSE_EPREUVE.Replace("90", "1"); var lignes = InfobulleDeTerre.DecrireModificateurs(DocModificateurs(8, Lieu(20, 0, Grandeur("natalite", "Natalité", -0.05, un, POSE_MOULIN))), 20);
-            Assert.That(lignes[0], Does.EndWith(" · encore 1 jour")); Assert.That(lignes[1], Does.EndWith(" · tant que sa source tient"));
-            Assert.Throws<ArgumentException>(() => InfobulleDeTerre.DecrireModificateurs(DocModificateurs(8, Lieu(20, 0, Grandeur("natalite", "Natalité", -0.05, POSE_EPREUVE.Replace(",\"source_dite\":\"événement\"", ""))) ), 20));
         }
         [Test] public void LaVieilleBoiteDeSurvolSEteintSousLeCabinet()
         {
@@ -931,7 +875,7 @@ namespace Forge.Interface.Tests
             cabinet.Garder(Terre(7, "Ville test")); cabinet.Afficher();
             Assert.That(Ouverts(toile).Where(n => n != PremiersGestes.TITRE), Is.EqualTo(new[] { "Territoire conservé" }), "une terre gardée n'ouvre pas sa seule fiche");
             IconeDeLaMaison().onClick.Invoke(); cabinet.Afficher();
-            Assert.That(Ouverts(toile).Where(n => n != PremiersGestes.TITRE), Is.EqualTo(new[] { "Territoire conservé", "Votre maison" }), "l'icône à écu n'ouvre pas « Votre maison »");
+            Assert.That(Ouverts(toile).Where(n => n != PremiersGestes.TITRE), Is.EqualTo(new[] { "Votre maison" }), "l'icône n'ouvre pas « Votre maison » à la place de la province");
             IconeDeLaMaison().onClick.Invoke(); cabinet.Afficher(); Assert.That(toile.Find("Votre maison").gameObject.activeSelf, Is.False, "le second clic sur l'icône ne ferme pas « Votre maison »");
             cabinet.Relacher(); cabinet.Afficher(); Assert.That(Ouverts(toile).Where(n => n != PremiersGestes.TITRE), Is.Empty, "la fiche reste ouverte sans terre gardée");
         }

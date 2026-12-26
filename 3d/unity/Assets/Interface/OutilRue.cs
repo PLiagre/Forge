@@ -22,11 +22,8 @@ namespace Forge.Interface
         string maisonCible, erreur;
         string Maison => dossier.GetComponent<CabinetDeCarte>().Partie.Maison?.Presente == true
             ? dossier.GetComponent<CabinetDeCarte>().Partie.Maison.Donnees.Id : null;
-        bool Permis()
-        {
-            try { return dossier.Document != null && OrdreRue.Permis(dossier.GetComponent<DossierTerritoire>().Document, dossier.Cellule, Maison); }
-            catch (Exception) { return false; }
-        }
+        // Le droit de tracer : la province montrée est celle du plan, et le monde dit son bourg au joueur.
+        bool Permis() { var p = dossier.GetComponent<PanneauDeProvince>().Montree; return p != null && p.CellId == dossier.Cellule && p.Tenue == TenueDuBourg.Vous && p.Maison == Maison; }
         bool MemeContexte() => Permis() && cible == dossier.Cellule && maisonCible == Maison;
         public void Initialiser(DossierBourg dossier, DessinBourg dessin, Text legende, int port)
         {

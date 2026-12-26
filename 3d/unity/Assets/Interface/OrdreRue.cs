@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using UnityEngine;
@@ -9,13 +8,6 @@ namespace Forge.Interface
     public static class OrdreRue
     {
         [Serializable] sealed class Parametres { public string type = "tracer_route", maison; public long cell; public double largeur_m; public int foyers; }
-        public static bool Permis(DocumentDuMonde lieu, long cellule, string maison)
-        {
-            if (lieu == null || string.IsNullOrEmpty(maison) || DocumentDuMonde.Entier(lieu.Champs, "cell_id") != cellule) return false;
-            var bourgs = DocumentDuMonde.Tableau(lieu.Champs, "lieux").Cast<Dictionary<string, object>>()
-                .Where(l => DocumentDuMonde.Entier(l, "rang") == 0).ToArray();
-            return bourgs.Length == 1 && DocumentDuMonde.Valeur(bourgs[0], "maitre") as string == maison;
-        }
         public static string Creer(string maison, long cellule, Vector2[] points, string largeur, string foyers)
         {
             if (string.IsNullOrWhiteSpace(maison) || cellule < 0) throw new ArgumentException("Maison ou territoire absent");

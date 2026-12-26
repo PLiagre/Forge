@@ -48,7 +48,7 @@ un_par_cellule = true
 
 [batiments.caserne]
 nom = "Caserne"
-dit = "loge et exerce les hommes levés : achevée dans la capitale, elle ouvre la levée (data/guerre.toml)"
+dit = "loge et exerce les hommes levés : achevée dans la capitale, elle ouvre la levée"
 genre = "f"
 journees = 800
 bras_par_jour = 25

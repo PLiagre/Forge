@@ -20,11 +20,9 @@ namespace Forge.Interface
         // Le nom du bandeau, sa date, la ligne qui dit la pause ou la vitesse, et la commande qui arrête et relance le temps.
         public const string BANDEAU = "FORGE · Le cabinet", DATE = "Date du monde", ALLURE = "Allure du temps", TEMPS = "Pause / Reprendre", CRANS = "Crans de la vitesse";
         public const string EN_PAUSE = "En pause", DATE_ABSENTE = "Date non servie";
-        const string INVITATION = "Clic gauche sur une terre pour ouvrir son dossier.";
         public LecturePartie Partie { get; set; }
         public CelluleDeCarte Retenue => retenue;
-        public long RangRetenu => rangRetenu;
-        // Le nom de l'objet de la fiche de la terre gardée ; son titre écrit est celui de la province.
+        // Le nom de l'objet du panneau de la province gardée ; son titre écrit est celui de la province.
         public const string TERRITOIRE = "Territoire conservé";
         public AccueilDuPays Accueil => accueil;
         public BoutonDeLaVille Ville => ville;
@@ -41,7 +39,7 @@ namespace Forge.Interface
         HorlogeDeCarte horloge;
         FicheDeCellule fiche;
         GameObject toile;
-        Text date, allure, maison, territoire, etat;
+        Text date, allure, maison, etat;
         RawImage pause, reprise; // les deux icônes de « Pause / Reprendre » : une seule se montre
         Image[] crans; // un cran par palier de vitesse, allumés jusqu'à celui que l'horloge sert
         RectTransform bandeau, dossier, lieu;
@@ -50,11 +48,12 @@ namespace Forge.Interface
         PremiersGestes premiersGestes;
         string centreSur; // la maison sur le siège de laquelle la vue s'est posée, une fois
         BarreDuPays jauges;
+        PanneauDeProvince province;
         readonly HashSet<long> terresEclairees = new HashSet<long>(); // les terres de départ que la carte dessine
         string ensembleDesTerres;
         Button[] temps;
         ColorBlock tempsOrdinaire, tempsEngage; // « Pause / Reprendre » sans et avec la matière d'engagement
-        CelluleDeCarte retenue; long rangRetenu; // la terre gardée, et le rang du lieu cliqué dans cette terre
+        CelluleDeCarte retenue; // la terre gardée
         CarteDeLaGuerre laGuerre;
         double prochaineLecture;
         Vector2? depart; bool eloigne;
@@ -71,7 +70,7 @@ namespace Forge.Interface
             var souris = Mouse.current; Vector2 ici = souris?.position.ReadValue() ?? Vector2.zero;
             bool appui = souris?.leftButton.wasPressedThisFrame == true, relache = souris?.leftButton.wasReleasedThisFrame == true, hors = (appui || relache) && HorsCarte(ici);
             if (relache && !hors) fiche.Survoler(ici);
-            Noter(ici, appui, relache, hors, relache && !hors ? fiche.Survolee : null, relache && !hors ? RangSous(ici, fiche.Survolee) : 0);
+            Noter(ici, appui, relache, hors, relache && !hors ? fiche.Survolee : null);
             Afficher();
         }
 
@@ -100,14 +99,12 @@ namespace Forge.Interface
             gameObject.AddComponent<CommandesMaison>().Initialiser(dossier,
                 () => Partie.Monde?.Presente == true ? Partie.Monde.Donnees.MaisonDuJoueur : null,
                 LectureDossier.Locale(carte.port), OrdreConfirme.Local(carte.port));
-            // La fiche de la terre gardée, sous « Votre maison » ; elle laisse libre le coin d'en bas, où se tient « Ma capitale ».
-            // Sa croix relâche la terre, comme Échap.
-            // L'objet garde son nom ; son titre écrit prend celui de la province ouverte.
-            lieu = SocleInterface.Panneau(toile.transform, TERRITOIRE, 1312, 656, 584, 336);
-            SocleInterface.Croix(lieu, () => { Relacher(); lieu.gameObject.SetActive(false); }, "Ferme la fiche de la terre et la relâche sur la carte.");
-            territoire = SocleInterface.Texte(lieu, INVITATION, 24, 88, 536);
-            territoire.rectTransform.sizeDelta = new Vector2(536, 224);
-            gameObject.AddComponent<DossierTerritoire>().Initialiser(territoire, carte.port, () => retenue, () => rangRetenu, TerresLues, lieu.Find(TERRITOIRE).GetComponent<Text>());
+            // Le panneau de la province gardée, à la place de « Votre maison » : les deux ne s'ouvrent pas ensemble. Il laisse libre le coin
+            // d'en bas, où se tient « Ma capitale ». Sa croix relâche la terre, comme Échap.
+            province = gameObject.AddComponent<PanneauDeProvince>();
+            province.Initialiser(toile.transform, TERRITOIRE, carte.port, () => retenue, MaisonDuJoueur, () => Partie, TerresLues, id => laGuerre != null ? laGuerre.CouleurDuPays(id) : CouleursDesPays.Repli(id),
+                ville, OuvrirLaGuerre, () => { Relacher(); lieu.gameObject.SetActive(false); });
+            lieu = province.Panneau;
             gameObject.AddComponent<DossierBourg>().Initialiser(toile.transform, lieu, carte.port, () => retenue);
             // L'état de la carte s'écrit au centre de l'écran, que la carte couvre tout (960, 540).
             etat = SocleInterface.Texte(toile.transform, "La carte se prépare…", 660, 492, 600); etat.name = ETAT;
@@ -150,15 +147,18 @@ namespace Forge.Interface
                 id => { using (var c = new ClientPays(port, System.TimeSpan.FromSeconds(10))) return c.LireTerres(id); });
             foreach (var texte in accueil.Panneau.GetComponentsInChildren<Text>(true)) texte.supportRichText = false;
             // Les trois premiers gestes, en bas à gauche sous les feuillets ; « Lever une armée » ouvre le feuillet de la guerre comme sa commande de « Votre maison ».
-            var dossierDeLaGuerre = GetComponent<DossierGuerre>();
             premiersGestes = new PremiersGestes(toile.transform, () => Partie, () => horloge.Lue, horloge.Basculer, ville,
-                () => { if (!dossierDeLaGuerre.Feuillet.Ouvert) dossier.GetComponentsInChildren<Button>(true).First(b => b.name == DossierGuerre.COMMANDE).onClick.Invoke(); },
+                OuvrirLaGuerre,
                 () => guerre.Guerres);
             foreach (var texte in premiersGestes.Panneau.GetComponentsInChildren<Text>(true)) texte.supportRichText = false;
-            gameObject.AddComponent<InfobulleDeTerre>().Initialiser(toile.GetComponent<Canvas>(), LectureDossier.Locale(carte.port), () => fiche.Survolee, LectureDossier.Locale(carte.port), // la seconde lecture, sur /modificateurs
+            gameObject.AddComponent<InfobulleDeTerre>().Initialiser(toile.GetComponent<Canvas>(), LectureDossier.Locale(carte.port), () => fiche.Survolee,
                 () => Mouse.current == null ? 0 : RangSous(Mouse.current.position.ReadValue(), fiche.Survolee), TerresLues);
             Afficher();
         }
+
+        string MaisonDuJoueur() => Partie?.Monde?.Presente == true ? Partie.Monde.Donnees.MaisonDuJoueur : null;
+        // Le feuillet de la guerre, ouvert comme par sa commande de « Votre maison » ; déjà ouvert, il le reste.
+        void OuvrirLaGuerre() { if (!GetComponent<DossierGuerre>().Feuillet.Ouvert) dossier.GetComponentsInChildren<Button>(true).First(b => b.name == DossierGuerre.COMMANDE).onClick.Invoke(); }
 
         // Le bandeau, de gauche à droite : l'écu du pays et ce qu'il possède (`BarreDuPays`), les icônes qui ouvrent les dossiers, la ville
         // et le menu, puis la date et les commandes du temps.
@@ -224,14 +224,13 @@ namespace Forge.Interface
         }
 
         // Un clic gauche court garde la terre ; s'écarter de plus de SEUIL_CLIC_PX (celui du survol, pour que ce clic compte aussi au double-clic) en fait un glisser.
-        // `rang` : celui du lieu de `sous` sous le relâché.
-        public bool Noter(Vector2 ici, bool appui, bool relache, bool horsCarte, CelluleDeCarte sous, long rang = 0)
+        public bool Noter(Vector2 ici, bool appui, bool relache, bool horsCarte, CelluleDeCarte sous)
         {
             if (appui) { depart = horsCarte ? (Vector2?)null : ici; eloigne = false; }
             if (depart is Vector2 d && (ici - d).magnitude > SEUIL_CLIC_PX) eloigne = true;
             bool clic = relache && depart != null && !eloigne && !horsCarte && sous != null;
             if (relache) depart = null;
-            if (clic) Garder(sous, rang);
+            if (clic) Garder(sous);
             return clic;
         }
         public bool HorsCarte(Vector2 ecran) // hors de la vue de la carte, ou sur un graphique de l'interface, au point donné
@@ -247,11 +246,11 @@ namespace Forge.Interface
             carte.Demarquer(); retenue = null; return true;
         }
 
-        // Garde la terre et le lieu de ce rang : la fiche dit son pays et ses gens (0 : le bourg).
-        public void Garder(CelluleDeCarte cellule, long rang = 0)
+        // Garde la terre : son panneau s'ouvre, et la carte la marque.
+        public void Garder(CelluleDeCarte cellule)
         {
             if (cellule == null) return;
-            retenue = cellule; rangRetenu = rang;
+            retenue = cellule; maisonOuverte = false;
             // Une terre que la carte ne dessine pas se garde sans marque, et l'ancienne marque tombe.
             if (!carte.Marquer(cellule.CellId, SocleInterface.Couleur("alerte"))) carte.Demarquer();
             // Pendant l'accueil, la terre cliquée montre la fiche de son pays ; seul « Commencer » envoie le choix.
@@ -311,11 +310,10 @@ namespace Forge.Interface
             jauges.Afficher(Partie, accueil.Choisi, Partie.Jouable?.Pays.Nom, duJoueur != null && laGuerre.Terres != null ? laGuerre.CouleurDuPays(duJoueur) : (Color?)null);
             etat.gameObject.SetActive(carte.CellulesServies < 0);
             if (carte.CellulesServies < 0) etat.text = carte.TexteAffiche ?? "La carte se prépare…";
-            if (retenue == null) territoire.text = INVITATION; // une terre gardée, `DossierTerritoire` écrit sa fiche
             accueil.Afficher();
             Liberer();
-            // Rien ne s'ouvre sans un clic : « Votre maison » par son icône, la fiche par une terre gardée ; l'accueil passe devant.
-            dossier.gameObject.SetActive(maisonOuverte && !accueil.Ouvert); lieu.gameObject.SetActive(retenue != null && !accueil.Ouvert);
+            // Rien ne s'ouvre sans un clic : « Votre maison » par son icône, la province par une terre gardée ; le dernier clic l'emporte, et l'accueil passe devant.
+            dossier.gameObject.SetActive(maisonOuverte && !accueil.Ouvert); lieu.gameObject.SetActive(retenue != null && !maisonOuverte && !accueil.Ouvert);
             capitale.gameObject.SetActive(carte.Vue != null && carte.camera != null && SiegePlace() != null);
             ville.Afficher();
             premiersGestes.Afficher();
