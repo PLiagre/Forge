@@ -35,117 +35,7 @@
     "nom": "Puits des Prêcheurs",
     "sorte": "puits"
    },
-   "points": [
-    {
-     "classe": 2,
-     "fievres": 3.504231,
-     "habitants": 2360,
-     "habitants_avant": 2345,
-     "lot": null,
-     "mot": "Sale",
-     "nom": "Puits des Prêcheurs",
-     "sorte": "puits",
-     "souillent": [
-      {
-       "lots": [
-        396,
-        319,
-        195,
-        474,
-        374,
-        9,
-        354,
-        268,
-        253,
-        342,
-        154,
-        333,
-        11,
-        461,
-        458,
-        119,
-        330,
-        259,
-        143,
-        511,
-        28,
-        103,
-        150,
-        54,
-        76,
-        51,
-        85,
-        265,
-        89,
-        108,
-        33,
-        151,
-        86,
-        37,
-        419
-       ],
-       "nom": "Logis",
-       "part": 0.545553,
-       "usage": "logis"
-      },
-      {
-       "lots": [
-        286,
-        284,
-        371,
-        77,
-        78,
-        26,
-        105,
-        418,
-        18,
-        14,
-        205,
-        104,
-        134,
-        8,
-        174
-       ],
-       "nom": "Échoppe",
-       "part": 0.32199,
-       "usage": "echoppe"
-      },
-      {
-       "lots": [
-        252,
-        61,
-        92,
-        278,
-        98
-       ],
-       "nom": "Étable",
-       "part": 0.058352,
-       "usage": "etable"
-      },
-      {
-       "lots": [
-        94,
-        328,
-        166,
-        207
-       ],
-       "nom": "Forge",
-       "part": 0.054365,
-       "usage": "forge"
-      },
-      {
-       "lots": [
-        521
-       ],
-       "nom": "Scierie",
-       "part": 0.01974,
-       "usage": "scierie"
-      }
-     ],
-     "souillure": 0.533468,
-     "souillure_avant": 0.535142
-    }
-   ],
+   "points": [],
    "vues": [
     {
      "classe": 2,
@@ -383,117 +273,7 @@
     "nom": "Puits des Prêcheurs",
     "sorte": "puits"
    },
-   "points": [
-    {
-     "classe": 2,
-     "fievres": 3.504231,
-     "habitants": 2360,
-     "habitants_avant": 2345,
-     "lot": null,
-     "mot": "Sale",
-     "nom": "Puits des Prêcheurs",
-     "sorte": "puits",
-     "souillent": [
-      {
-       "lots": [
-        396,
-        319,
-        195,
-        474,
-        374,
-        9,
-        354,
-        268,
-        253,
-        342,
-        154,
-        333,
-        11,
-        461,
-        458,
-        119,
-        330,
-        259,
-        143,
-        511,
-        28,
-        103,
-        150,
-        54,
-        76,
-        51,
-        85,
-        265,
-        89,
-        108,
-        33,
-        151,
-        86,
-        37,
-        419
-       ],
-       "nom": "Logis",
-       "part": 0.545553,
-       "usage": "logis"
-      },
-      {
-       "lots": [
-        286,
-        284,
-        371,
-        77,
-        78,
-        26,
-        105,
-        418,
-        18,
-        14,
-        205,
-        104,
-        134,
-        8,
-        174
-       ],
-       "nom": "Échoppe",
-       "part": 0.32199,
-       "usage": "echoppe"
-      },
-      {
-       "lots": [
-        252,
-        61,
-        92,
-        278,
-        98
-       ],
-       "nom": "Étable",
-       "part": 0.058352,
-       "usage": "etable"
-      },
-      {
-       "lots": [
-        94,
-        328,
-        166,
-        207
-       ],
-       "nom": "Forge",
-       "part": 0.054365,
-       "usage": "forge"
-      },
-      {
-       "lots": [
-        521
-       ],
-       "nom": "Scierie",
-       "part": 0.01974,
-       "usage": "scierie"
-      }
-     ],
-     "souillure": 0.533468,
-     "souillure_avant": 0.535142
-    }
-   ],
+   "points": [],
    "vues": [
     {
      "classe": 2,
@@ -789,6 +569,275 @@
   "usage": "logis",
   "vers": 1
  },
+ "salissant": {
+  "atelier": {
+   "bras": 2,
+   "dans_les_murs": true,
+   "foyers": 1,
+   "frein": null,
+   "halle_m": 100.255507,
+   "kg_par_jour": 1.451512,
+   "manque_kg_par_jour": 78.557354,
+   "matieres": [
+    {
+     "dit": "les troupeaux de la province et les étables de la ville",
+     "kg_par_jour": 2.903024,
+     "matiere": "peaux",
+     "nom": "Peaux",
+     "reste_kg_par_jour": 103.966095
+    }
+   ],
+   "part_a_l_eau": 0.082504,
+   "part_a_l_etabli": 0.870907,
+   "part_a_la_halle": 0.000118,
+   "part_a_la_matiere": 0.029093,
+   "part_en_chemin": 0.017378,
+   "porte_m": 200.61841,
+   "produit": "cuir",
+   "produit_dit": "Cuir",
+   "riviere_m": 279.826511,
+   "utile_kg_par_jour": 1.451512
+  },
+  "avance_kg": 399,
+  "bois_kg": 12208.0,
+  "bras_par_jour": 12,
+  "cell_id": 10433,
+  "de": 0,
+  "dit": "fait les souliers et les harnais : charrois et levées plus forts",
+  "effets": [],
+  "endroit": {
+   "ans": 10,
+   "apres": {
+    "fievres": 13.42056,
+    "incendies": 7.870923,
+    "maisons": 16.819433,
+    "morts": 454.101342
+   },
+   "avant": {
+    "fievres": 13.112521,
+    "incendies": 7.863752,
+    "maisons": 16.812263,
+    "morts": 448.149138
+   },
+   "eau": {
+    "m": 33.857445,
+    "nom": "Fontaine de la place",
+    "sorte": "fontaine"
+   },
+   "points": [
+    {
+     "classe": 2,
+     "fievres": 2.698915,
+     "habitants": 1625,
+     "habitants_avant": 1630,
+     "lot": null,
+     "mot": "Sale",
+     "nom": "Puits de la place",
+     "sorte": "puits",
+     "souillent": [
+      {
+       "lots": [
+        34,
+        6,
+        4,
+        22,
+        375,
+        27,
+        55,
+        30,
+        1,
+        53,
+        412,
+        13,
+        102,
+        408,
+        2,
+        116,
+        21,
+        36,
+        17,
+        3,
+        80,
+        157,
+        72
+       ],
+       "nom": "Échoppe",
+       "part": 0.582628,
+       "usage": "echoppe"
+      },
+      {
+       "lots": [
+        10,
+        7,
+        19,
+        225,
+        101,
+        145,
+        23,
+        24,
+        29,
+        15
+       ],
+       "nom": "Logis",
+       "part": 0.247681,
+       "usage": "logis"
+      },
+      {
+       "lots": [
+        0,
+        107
+       ],
+       "nom": "Étable",
+       "part": 0.091155,
+       "usage": "etable"
+      },
+      {
+       "lots": [
+        672
+       ],
+       "nom": "Tannerie",
+       "part": 0.067633,
+       "usage": "tannerie"
+      },
+      {
+       "lots": [
+        12
+       ],
+       "nom": "Four",
+       "part": 0.010903,
+       "usage": "four"
+      }
+     ],
+     "souillure": 0.452853,
+     "souillure_avant": 0.435938
+    },
+    {
+     "classe": 0,
+     "fievres": 0.516913,
+     "habitants": 1590,
+     "habitants_avant": 1575,
+     "lot": null,
+     "mot": "Claire",
+     "nom": "Fontaine de la place",
+     "sorte": "fontaine",
+     "souillent": [
+      {
+       "lots": [
+        34,
+        375,
+        408,
+        27,
+        412,
+        22,
+        102,
+        30,
+        55,
+        53,
+        6,
+        4,
+        13,
+        116,
+        157,
+        273
+       ],
+       "nom": "Échoppe",
+       "part": 0.524849,
+       "usage": "echoppe"
+      },
+      {
+       "lots": [
+        225,
+        101,
+        10,
+        19,
+        7,
+        145,
+        483,
+        430,
+        243
+       ],
+       "nom": "Logis",
+       "part": 0.209401,
+       "usage": "logis"
+      },
+      {
+       "lots": [
+        672
+       ],
+       "nom": "Tannerie",
+       "part": 0.20685,
+       "usage": "tannerie"
+      },
+      {
+       "lots": [
+        107,
+        463
+       ],
+       "nom": "Étable",
+       "part": 0.0589,
+       "usage": "etable"
+      }
+     ],
+     "souillure": 0.182876,
+     "souillure_avant": 0.151121
+    }
+   ],
+   "vues": [
+    {
+     "classe": 0,
+     "classe_avant": null,
+     "mot": "Claire",
+     "nom": "L'eau",
+     "valeur": 0.182876,
+     "vue": "eau"
+    },
+    {
+     "classe": 3,
+     "classe_avant": null,
+     "mot": "Les uns sur les autres",
+     "nom": "La foule",
+     "valeur": 18.430384,
+     "vue": "foule"
+    },
+    {
+     "classe": 0,
+     "classe_avant": null,
+     "mot": "Rare",
+     "nom": "La fièvre",
+     "valeur": 0.107798,
+     "vue": "fievre"
+    },
+    {
+     "classe": 0,
+     "classe_avant": null,
+     "mot": "Sûre",
+     "nom": "Le feu",
+     "valeur": 0.003521,
+     "vue": "feu"
+    },
+    {
+     "classe": 1,
+     "classe_avant": null,
+     "mot": "Moyens",
+     "nom": "Les chemins",
+     "valeur": 0.019037,
+     "vue": "chemins"
+    }
+   ]
+  },
+  "geste": "batir",
+  "grain_kg": 399,
+  "journees": 133,
+  "jours": 12,
+  "lot": 672,
+  "nom": "Maison de bois et de chaume",
+  "ouvrage": "maison",
+  "pierre_kg": 8139.0,
+  "planches_kg": 0.0,
+  "refus": null,
+  "usage": "tannerie",
+  "vers": 1
+ },
  "sans_grain": {
   "atelier": null,
   "avance_kg": 393,
@@ -825,117 +874,7 @@
     "nom": "Puits des Prêcheurs",
     "sorte": "puits"
    },
-   "points": [
-    {
-     "classe": 2,
-     "fievres": 3.504231,
-     "habitants": 2360,
-     "habitants_avant": 2345,
-     "lot": null,
-     "mot": "Sale",
-     "nom": "Puits des Prêcheurs",
-     "sorte": "puits",
-     "souillent": [
-      {
-       "lots": [
-        396,
-        319,
-        195,
-        474,
-        374,
-        9,
-        354,
-        268,
-        253,
-        342,
-        154,
-        333,
-        11,
-        461,
-        458,
-        119,
-        330,
-        259,
-        143,
-        511,
-        28,
-        103,
-        150,
-        54,
-        76,
-        51,
-        85,
-        265,
-        89,
-        108,
-        33,
-        151,
-        86,
-        37,
-        419
-       ],
-       "nom": "Logis",
-       "part": 0.545553,
-       "usage": "logis"
-      },
-      {
-       "lots": [
-        286,
-        284,
-        371,
-        77,
-        78,
-        26,
-        105,
-        418,
-        18,
-        14,
-        205,
-        104,
-        134,
-        8,
-        174
-       ],
-       "nom": "Échoppe",
-       "part": 0.32199,
-       "usage": "echoppe"
-      },
-      {
-       "lots": [
-        252,
-        61,
-        92,
-        278,
-        98
-       ],
-       "nom": "Étable",
-       "part": 0.058352,
-       "usage": "etable"
-      },
-      {
-       "lots": [
-        94,
-        328,
-        166,
-        207
-       ],
-       "nom": "Forge",
-       "part": 0.054365,
-       "usage": "forge"
-      },
-      {
-       "lots": [
-        521
-       ],
-       "nom": "Scierie",
-       "part": 0.01974,
-       "usage": "scierie"
-      }
-     ],
-     "souillure": 0.533468,
-     "souillure_avant": 0.535142
-    }
-   ],
+   "points": [],
    "vues": [
     {
      "classe": 2,

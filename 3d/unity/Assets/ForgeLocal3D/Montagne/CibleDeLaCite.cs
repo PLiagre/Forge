@@ -68,6 +68,25 @@ namespace Forge.Montagne
             return traits;
         }
 
+        // Où se tient un point d'eau : un puits qu'on a creusé, sur son lot ; un commun, à sa place ; la rivière, là où elle passe au plus près du bourg.
+        public Vector2 PointDEau(string nom, int lot)
+        {
+            if (lot >= 0) return PuitsDuLot(Site.Lots[lot]).Milieu; var commun = Site.Communs.Find(c => c.Nom == nom); return commun != null ? commun.Milieu : Site.Eau.Select(e => new Vector2(e.x, e.y)).OrderBy(e => e.sqrMagnitude).First();
+        }
+
+        // Le trait qui montre un lieu sans murs à lui.
+        public static Vector2[] Cerne(Vector2 ou)
+        {
+            const int COTES = 32; const float AUTOUR = 9; return Enumerable.Range(0, COTES + 1).Select(k => ou + new Vector2(Mathf.Cos(k * 2 * Mathf.PI / COTES), Mathf.Sin(k * 2 * Mathf.PI / COTES)) * AUTOUR).ToArray();
+        }
+
+        // Les traits qui montrent ce que dit un avis : les maisons que le feu a prises, ou le point d'eau d'où la fièvre est partie.
+        public List<Vector2[]> Contours(AvisLu a) => a.Sorte == ClientQuartiers.FEU ? a.Lots.SelectMany(lot => Contours(ClientCite.MAISON, lot)).ToList() : new List<Vector2[]> { Cerne(PointDEau(a.Nom, a.Lots.Count > 0 ? a.Lots[0] : -1)) };
+
+        // Le cap d'où voir ce que dit un avis : la première maison que le feu a prise, depuis sa rue, sans que ses voisines la cachent. Un
+        // point d'eau se voit de partout.
+        public float? Face(AvisLu a) { if (a.Sorte != ClientQuartiers.FEU || a.Lots.Count == 0) return null; var v = Site.Lots[a.Lots[0]].VersLeFond; return Mathf.Atan2(v.x, v.y) * Mathf.Rad2Deg; }
+
         // La demi-largeur et la demi-profondeur d'un ouvrage du château, d'après sa sorte et ses mesures.
         static float2 Demi(OuvrageDuSite g)
         {

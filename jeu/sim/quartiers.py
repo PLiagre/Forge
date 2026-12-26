@@ -36,7 +36,9 @@ SOURCE_DU_FEU, SOURCE_DE_LA_FIEVRE, SOURCE_DU_PLAN = "incendie", "maladie", "pla
 MORT, RECOLTE = "mort_ordinaire", "recolte"
 # La trigonométrie d'une distance ne rend pas le même dernier bit partout ; une chance d'un jour est bien plus petite.
 _DECIMALES, _DECIMALES_D_UNE_CHANCE = 6, 12
-_DECIMALES_D_UN_EFFET, _DECIMALES_D_UN_CHEMIN, _DECIMALES_D_UNE_PART = 4, 3, 2
+_DECIMALES_D_UN_EFFET, _DECIMALES_D_UN_CHEMIN = 4, 3
+# Le plus petit écart de souillure que le joueur lise : elle se dit en centièmes.
+_UN_CENTIEME = 0.01
 _CENT_M2 = 100
 # Combien de plans on garde en mémoire : celui du jour, et ceux qu'un devis ou l'IA essaient.
 _PLANS_GARDES = 1 << 6
@@ -58,7 +60,7 @@ def _nombre(table, cle, ou, au_plus=math.inf):
 
 def lire_regles(document):
     """Valide un document déjà lu : des chiffres positifs, des parts entre 0 et 1, des usages que la cité connaît."""
-    for cle in ("eau", "fievre", "feu", "chemins", "ia", "vues"):
+    for cle in ("eau", "fievre", "feu", "chemins", "avis", "ia", "vues"):
         if not isinstance(document.get(cle), dict):
             raise QuartiersInvalides(f"quartiers.toml : table {cle} absente")
     eau, fievre, feu = document["eau"], document["fievre"], document["feu"]
@@ -66,6 +68,7 @@ def lire_regles(document):
             (eau, "eau", ("portee_m", "berge_m", "demi", "kg_par_habitant"), ()),
             (fievre, "fievre", ("par_an", "aise_m2", "jours", "repit_jours"), ("prend", "prend_par_souillure", "prend_au_plus", "tue")),
             (feu, "feu", ("depart_par_an", "portee_m", "eau_m"), ("arrete_sous", "eau_arrete", "tue")),
+            (document["avis"], "avis", ("jours",), ()),
             (document["ia"], "ia", ("loin_m", "puits_pour_foyers", "jette_a_l_ecart", "brule_a_l_ecart", "toits_autour"), ()),
             (document["vues"], "vues", ("ans",), ())):
         for cle in mesures:
@@ -212,6 +215,11 @@ def rue_de(site, lot):
 
 def _puits_bati(site, lot):
     return SimpleNamespace(place=lot, nom=f"{_cite.charger_regles().puits['nom']} neuf, {rue_de(site, lot)}", sorte=PUITS, ou=_metiers.facade(site.lots[lot]))
+
+
+def _nom_du_point(site, place):
+    """Le nom d'un point d'eau d'après ce que garde une fièvre : le nom d'un commun, le lot d'un puits bâti ou la rivière."""
+    return _puits_bati(site, place).nom if isinstance(place, int) else site.document["eau"]["nom"] if place == RIVIERE else place
 
 
 # ---------- Le relevé ----------
@@ -589,8 +597,8 @@ def endroit(monde, cell_id, ville, future, lot):
 
     `future` : la ville avec ce chantier fait. `eau` : où l'on y boirait et à combien de mètres ; `vues` : chaque mesure
     et son mot, avec la classe qu'elle a aujourd'hui, ou None sur un lot nu. Un puits n'a ni l'un ni l'autre. `points` : les
-    points d'eau que le chantier salit, soulage ou creuse, avec leur souillure et leurs buveurs d'aujourd'hui, None pour un
-    puits neuf. `avant`, `apres` : ce que toute la ville peut attendre en `ans` années. Rien n'est écrit.
+    points d'eau que le chantier creuse, ou dont il change la souillure d'un centième au moins, avec leur souillure et leurs
+    buveurs d'aujourd'hui, None pour un puits neuf. `avant`, `apres` : ce que toute la ville peut attendre en `ans` années. Rien n'est écrit.
     """
     foyers, regles = _foyers_du_bourg(monde, cell_id), charger_regles()
     avant, apres = relever(ville, foyers), relever(future, foyers)
@@ -606,9 +614,23 @@ def endroit(monde, cell_id, ville, future, lot):
     for rang, point in enumerate(apres.points):
         deja = rangs.get(point.place)
         sale = None if deja is None else round(avant.souillures[deja], _DECIMALES)
-        if sale is None or round(sale, _DECIMALES_D_UNE_PART) != round(apres.souillures[rang], _DECIMALES_D_UNE_PART):
+        if sale is None or round(abs(apres.souillures[rang] - sale), _DECIMALES) >= _UN_CENTIEME:
             points.append(_point_servi(apres, rang) | {"souillure_avant": sale, "habitants_avant": None if deja is None else avant.buveurs[deja]})
     return {"ans": regles.vues["ans"], "eau": eau, "vues": vues, "points": points, "avant": _attendu(avant), "apres": _attendu(apres)}
+
+
+def avis(monde, cell_id) -> list:
+    """Les feux et les fièvres des `avis.jours` derniers jours, le plus récent d'abord : ce que la ville dit à qui la regarde.
+
+    `nom` : la rue d'où le feu est parti, ou le point d'eau de la fièvre. `lots` : les maisons que le feu a prises, ou le lot
+    du puits bâti. `nombre` : ces maisons, ou les malades.
+    """
+    etat, site, tick = getattr(monde, "quartiers", {}).get(cell_id, Quartiers()), site_de(cell_id), monde.ticks_ecoules
+    dits = [(i.tick, FEU, rue_de(site, i.lot), list(i.lots), len(i.lots)) for i in reversed(etat.incendies)]
+    dits += [(f.tick, FIEVRE, _nom_du_point(site, f.place), [f.place] if isinstance(f.place, int) else [], f.malades) for f in reversed(etat.fievres)]
+    return [{"sorte": sorte, "tick": jour, "il_y_a_jours": age, "nom": nom, "lots": lots, "nombre": nombre}
+            for jour, sorte, nom, lots, nombre in sorted(dits, key=lambda dit: -dit[0])
+            for age in [(tick - jour) * _constantes.TICK_DURATION_DAYS] if age < charger_regles().avis["jours"]]
 
 
 def document_des_quartiers(monde, cell_id):
@@ -623,7 +645,7 @@ def document_des_quartiers(monde, cell_id):
         return None
     regles, releve, etat = charger_regles(), relever(ville, _foyers_du_bourg(monde, cell_id)), getattr(monde, "quartiers", {}).get(cell_id, Quartiers())
     tick, jours = monde.ticks_ecoules, _constantes.TICK_DURATION_DAYS
-    noms, ruines, maisons = {point.place: point.nom for point in releve.points}, {r.lot: r.tick for r in ville.cite.ruines}, []
+    ruines, maisons = {r.lot: r.tick for r in ville.cite.ruines}, []
     for lot in sorted(releve.maisons):
         mesures = _mesures(releve, lot)
         maisons.append({"lot": lot, "classes": [_classe(vue, mesures[vue]) for vue in VUES], "mesures": [mesures[vue] for vue in VUES]})
@@ -633,7 +655,7 @@ def document_des_quartiers(monde, cell_id):
         "maisons": maisons, "points": [_point_servi(releve, rang) for rang in range(len(releve.points))], "attendu": _attendu(releve),
         "incendies": [{"tick": i.tick, "il_y_a_jours": (tick - i.tick) * jours, "lot": i.lot, "rue": rue_de(ville.site, i.lot), "lots": list(i.lots),
                        "en_ruine": sum(ruines.get(lot) == i.tick for lot in i.lots), "morts": i.morts, "grain_kg": i.grain_kg} for i in reversed(etat.incendies)],
-        "fievres": [{"tick": f.tick, "il_y_a_jours": (tick - f.tick) * jours, "nom": noms.get(f.place, str(f.place)),
+        "fievres": [{"tick": f.tick, "il_y_a_jours": (tick - f.tick) * jours, "nom": _nom_du_point(ville.site, f.place),
                      "lot": f.place if isinstance(f.place, int) else None, "en_cours": tick < f.fin, "malades": f.malades, "morts": f.morts}
                     for f in reversed(etat.fievres)],
         "tick": tick, "date": monde.date_simulation}

@@ -126,10 +126,13 @@ montre.
 
 - `Montagne/FeuilletDuPlan.cs` : cinq vues. La ville pâlit comme une maquette et chaque maison prend la
   teinte de son mot ; la légende les compte, et dit ce que ce plan promet en dix ans. Sur l'eau, une
-  étiquette tient à chaque puits.
+  étiquette tient à chaque puits, et s'écarte des feuillets et des autres étiquettes.
+- `Montagne/AvisDeLaCite.cs` : au-dessus des commandes, une ligne dit le feu qui vient de prendre ou la fièvre
+  qui vient de partir ; « Voir » y mène, la croix la range.
 - `Montagne/FeuilletDeLaPlace.cs` : à côté du devis, ce que l'endroit vaudrait une fois le chantier fini.
 - `Montagne/FeuDansLaCite.cs` : la maison que le monde dit brûlée du jour flambe, s'effondre le lendemain,
-  et sa ruine reste jusqu'à ce qu'un chantier la déblaie. Quelle maison, et depuis quand : le monde le dit.
+  et sa ruine reste, grisonne et verdit jusqu'à ce qu'un chantier la déblaie. Quelle maison, et depuis
+  quand : le monde le dit.
 - `Montagne/PuitsDeLaCite.cs` : les puits creusés depuis 1400.
 
 ```powershell

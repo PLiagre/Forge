@@ -736,8 +736,10 @@ def document_de_la_cite(monde, cell_id):
     `maisons` : celles que le dessin du site ne montre plus telles qu'elles sont : neuves, améliorées, ou tenues par un
     atelier de 1400. `ruines` : celles qui ont brûlé, telles qu'elles étaient ; le dessin ne les montre plus. `puits` : les
     lots où l'on en a creusé un. `promis` : les chantiers déposés, qui s'ouvrent au tick suivant.
-    `niveaux` et `usages` : comment une maison se nomme, du plus pauvre niveau au plus riche.
+    `niveaux` et `usages` : comment une maison se nomme, du plus pauvre niveau au plus riche. `avis` : le feu et la fièvre
+    qui viennent d'arriver (`sim.quartiers`).
     """
+    from sim import quartiers
     from sim.batiments import grain_du_grenier_kg
     from sim.intentions import chantiers_deposes
     regles, ville, deposes = charger_regles(), lire_cite(monde, cell_id), chantiers_deposes(monde)
@@ -766,6 +768,7 @@ def document_de_la_cite(monde, cell_id):
         "coupe_m2": ville.cite.bois_coupe_kg / regles.bois["kg_par_m2"], "pierre_en_place_kg": pierre_en_place_kg(ville),
         "effets": [{"nom": nom, "source": quoi, "grandeur": grandeur, "grandeur_dite": noms[grandeur].nom, "valeur": valeur}
                    for nom, quoi, grandeur, valeur in effets(ville)],
+        "avis": quartiers.avis(monde, cell_id),
         "tick": monde.ticks_ecoules, "date": monde.date_simulation,
     }
 

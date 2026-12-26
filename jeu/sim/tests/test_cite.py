@@ -745,7 +745,7 @@ def _arrondi(valeur):
 
 
 def reponses_figees():
-    """nom → réponse : une cité où tout arrive à la fois, un puits creusé et une maison brûlée comprises, et les huit sortes de devis."""
+    """nom → réponse : une cité où tout arrive à la fois, un puits creusé, une maison brûlée et deux fièvres comprises, et les neuf sortes de devis."""
     monde = World.charger(rng_seed=0)
     monde.greniers[SAVOIE][NOURRITURE] = 1e6
     monde.maison_du_joueur = SAVOIE
@@ -756,6 +756,8 @@ def reponses_figees():
     _finir(monde)
     monde.cites = {CHAMBERY: C.bruler(C.lire_cite(monde, CHAMBERY), [brulee], monde.ticks_ecoules)}
     C.poser_les_effets(monde, CHAMBERY)
+    feu = Q.Incendie(monde.ticks_ecoules, brulee, (brulee,), 0, 0.0)
+    monde.quartiers = {CHAMBERY: Q.Quartiers((feu,), tuple(Q.Fievre(feu.tick, feu.tick + 1, place, (), malades, 0) for place, malades in ((puits, 12), ("Puits de la place", 1))))}
     recevoir_intention(monde, _batir(premier, "echoppe"))
     _finir(monde)
     _a_la_halle(monde)
@@ -769,11 +771,14 @@ def reponses_figees():
         _jour(monde)
     recevoir_intention(monde, _batir(deuxieme, "etable"))
     fermee = next(b["lot"] for b in T.document_des_metiers(monde, CHAMBERY)["boutiques"] if not b["ouverte"] and b["lot"] != fermee)
+    place = next(p for p in site_de(CHAMBERY).document["communs"] if p["nom"] == "Puits de la place")
+    pres_du_puits = min(_nus(monde), key=lambda lot: math.dist(T.facade(lots[lot]), (place["x"], place["y"])))
     cite = C.document_de_la_cite(monde, CHAMBERY)
     maison, murs = ("maison", troisieme, "logis"), ("enceinte",)
     devis = {"accepte": C.devis(monde, SAVOIE, CHAMBERY, *maison), "ouvrage": C.devis(monde, SAVOIE, CHAMBERY, *murs),
              "sans_place": C.devis(monde, SAVOIE, CHAMBERY, "maison", premier),
              "atelier": C.devis(monde, SAVOIE, CHAMBERY, "maison", troisieme, "forge"),
+             "salissant": C.devis(monde, SAVOIE, CHAMBERY, "maison", pres_du_puits, "tannerie"),
              "puits": C.devis(monde, SAVOIE, CHAMBERY, "maison", troisieme, C.PUITS),
              "ruine": C.devis(monde, SAVOIE, CHAMBERY, "maison", brulee, "logis"),
              "amenagement": C.devis(monde, SAVOIE, CHAMBERY, "maison", fermee, "four")}
@@ -787,11 +792,13 @@ def test_les_reponses_figees_des_tests_d_unity_sont_celles_du_service():
     reponses = reponses_figees()
     cite, devis = reponses["cite-chambery.json"], reponses["cite-chambery-devis.json"]
     assert [(c["ouvrage"], c["amenagement"]) for c in cite["chantiers"]] == [("maison", False), ("forteresse", False), ("maison", True)] and cite["promis"] and cite["effets"]
-    assert {nom: d["geste"] for nom, d in devis.items()} == {"accepte": "batir", "atelier": "batir", "puits": "batir", "ruine": "batir", "sans_grain": "batir",
+    assert {nom: d["geste"] for nom, d in devis.items()} == {"accepte": "batir", "atelier": "batir", "salissant": "batir", "puits": "batir", "ruine": "batir", "sans_grain": "batir",
                                                              "ouvrage": "ameliorer", "sans_place": "ameliorer", "amenagement": "amenager"}
     (ruine,), (puits,) = cite["ruines"], cite["puits"]
     assert ruine["etages"] > 0 < ruine["il_y_a_jours"] and puits not in {m["lot"] for m in cite["maisons"]} and ruine["lot"] == devis["ruine"]["lot"]
+    assert [(a["sorte"], a["lots"], a["nombre"]) for a in cite["avis"]] == [("feu", [ruine["lot"]], 1), ("fievre", [], 1), ("fievre", [puits], 12)]
     assert devis["ruine"]["bois_kg"] > 0 and devis["puits"]["endroit"]["eau"] is None and devis["puits"]["endroit"]["points"] and devis["atelier"]["endroit"]["vues"]
+    assert any(p["souillure"] >= p["souillure_avant"] + 0.01 for p in devis["salissant"]["endroit"]["points"])
     assert (_servie(cite, cite["chantiers"][0]["lot"])["etages"], cite["chantiers"][0]["etages"]) == (1, 2)
     assert cite["chantiers"][0]["planches_kg"] > 0 and devis["atelier"]["atelier"]["produit"] == "outils" and devis["accepte"]["atelier"] is None
     assert devis["accepte"]["refus"] is None and "journees" not in devis["sans_place"] and devis["sans_grain"]["refus"].startswith("grenier insuffisant")

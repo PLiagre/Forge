@@ -71,7 +71,7 @@ namespace Forge.Interface
         };
         // Les quatre mots d'une vue du plan d'une ville, du meilleur au pire : une seule teinte de brique, de plus en plus sombre. L'ordre se
         // lit à la clarté, sans les couleurs ; la légende porte les mots.
-        public static IReadOnlyList<Color> TeintesDuPlan { get; } = new[] { "#F2CDB4", "#E2946A", "#B4472C", "#5E1512" }
+        public static IReadOnlyList<Color> TeintesDuPlan { get; } = new[] { "#F2CDB4", "#E2946A", "#9E5443", "#5E1512" }
             .Select(hex => { ColorUtility.TryParseHtmlString(hex, out var teinte); return teinte; }).ToList();
         // Un pigment éclairci de `part` : sa teinte gardée, sa saturation baissée et sa valeur montée de la même part.
         public static Color Eclaircir(Color pigment, float part)

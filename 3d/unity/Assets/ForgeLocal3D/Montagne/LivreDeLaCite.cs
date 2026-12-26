@@ -16,7 +16,6 @@ namespace Forge.Montagne
         public const string TITRE = "Le livre de la ville", METIERS = "Les métiers", HALLE = "La halle", GRAIN = "Le grain", PLAN = "Le plan", CONSIGNES = "Les consignes";
         public const float LARGEUR = 760;
         const float MARGE = 24, HAUT = 88, ECART = 10, PLACE = LARGEUR - 2 * MARGE; const int NOTE = 16, METIERS_PAR_RANGEE = 4;
-        const float AUTOUR = 9; // le rayon du trait qui montre un lieu sans murs à lui, en mètres
         static readonly TimeSpan DELAI = TimeSpan.FromSeconds(10);
 
         public bool Ouvert => feuillet != null && feuillet.gameObject.activeSelf;
@@ -146,7 +145,7 @@ namespace Forge.Montagne
         {
             if (l.Lot >= 0) return cite.Contours(ClientCite.MAISON, l.Lot);
             if (l.Nom == cite.Site.NomDeLaForteresse) { var cour = cite.Site.Terrasses.Find(t => t.Niveau == cite.Site.NiveauDeLaForteresse); if (cour != null) return new List<Vector2[]> { cour.Contour.Append(cour.Contour[0]).ToArray() }; }
-            const int COTES = 32; return new List<Vector2[]> { Enumerable.Range(0, COTES + 1).Select(k => l.Ou + new Vector2(Mathf.Cos(k * 2 * Mathf.PI / COTES), Mathf.Sin(k * 2 * Mathf.PI / COTES)) * AUTOUR).ToArray() };
+            return new List<Vector2[]> { CiteDeMontagne.Cerne(l.Ou) };
         }
     }
 }

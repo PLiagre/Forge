@@ -74,6 +74,10 @@ scierie = 3.0
 [chemins]
 nom = "Chemin des champs et de l'eau"
 
+# Ce que la ville dit à qui la regarde : le feu et la fièvre qui viennent d'arriver, pendant tant de jours.
+[avis]
+jours = 30
+
 # Les règles de l'IA et des syndics (sim/ia.py).
 [ia]
 # Un puits se creuse sur un lot nu quand il met l'eau à moins de `loin_m` de tant de foyers qui l'avaient plus loin.

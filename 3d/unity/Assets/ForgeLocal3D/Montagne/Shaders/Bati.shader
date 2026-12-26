@@ -11,7 +11,7 @@ Shader "Forge/Montagne/Bati"
         _RangDuChaume("Rang du chaume", Float) = 11
         _RangDuRemplage("Rang des moellons", Float) = 5
         _Montee("En chantier, hauteur des murs, du bois, de la couverture ; 1 si les murs sont pleins", Vector) = (100000, 100000, 100000, 0)
-        _Feu("Brûlé, de combien son haut est rompu, la suie, la braise, les flammes du dedans", Vector) = (0, 0, 0, 0)
+        _Feu("Brûlé, de combien son haut est rompu, la suie, la braise, les flammes du dedans ou, négatif, son âge", Vector) = (0, 0, 0, 0)
         _Vue("Peinte par une vue du plan, sa teinte ; 1 si elle l'est", Vector) = (0, 0, 0, 0)
         [HideInInspector] _Faces("Faces cachées", Float) = 2
     }
@@ -192,11 +192,15 @@ Shader "Forge/Montagne/Bati"
                 [branch] if (_Feu.y > 0.001)
                 {
                     // La suie prend le bois jusqu'au cœur et la pierre par nappes ; la braise reste dans les fentes du bois, et au bord de ce
-                    // qui brûle ; par les ouvertures on voit les flammes du dedans.
-                    bool pierre = _BatiGroupes[c] < 0.5; half4 nappe = Bruit(plan, 3.7), fente = Bruit(plan.yx, 0.61); half vit = 0.72 + 0.28 * sin(_MontVent.w * 1.9 + nappe.g * 23);
+                    // qui brûle ; par les ouvertures on voit les flammes du dedans. Avec l'âge, la pluie lave la pierre et argente le bois, puis
+                    // l'herbe et la mousse prennent ce qui regarde le ciel, vertes ou jaunes comme la saison.
+                    bool pierre = _BatiGroupes[c] < 0.5; half4 nappe = Bruit(plan, 3.7), fente = Bruit(plan.yx, 0.61); half age = saturate(-_Feu.w), vit = 0.72 + 0.28 * sin(_MontVent.w * 1.9 + nappe.g * 23);
                     half noir = saturate(_Feu.y * (pierre ? 0.42 + 0.95 * nappe.r + 0.5 * (grain.g - 0.5) : 1.3)), gris = dot(m.couleur, half3(0.3, 0.5, 0.2));
-                    m.couleur = lerp(m.couleur, gris * half3(0.17, 0.158, 0.15) * (0.55 + 0.9 * grain.r), noir); m.rugosite = lerp(m.rugosite, 0.93, noir);
-                    m.emission = m.emission * (1 - noir) + dedans * _Feu.w * vit * (0.35 + 1.3 * fente.r) * half3(6.0, 1.9, 0.32);
+                    half3 suie = pierre ? gris * half3(0.17, 0.158, 0.15) : lerp(gris * half3(0.17, 0.158, 0.15), half3(0.105, 0.1, 0.092) * (0.6 + 0.8 * image.a), age * saturate(0.35 + 1.1 * fente.g));
+                    m.couleur = lerp(m.couleur, suie * (0.55 + 0.9 * grain.r), noir); m.rugosite = lerp(m.rugosite, 0.93, noir);
+                    half pousse = age * smoothstep(0.42, 0.62, nGrand.y * 0.8 + (nappe.g - 0.5) * 0.8 + (grain.b - 0.5) * 0.5 + 0.3 * age - (pierre ? 0.3 : 0.62)) * saturate(1.25 - hauteur * 0.16);
+                    m.couleur = lerp(m.couleur, lerp(half3(0.17, 0.135, 0.06), half3(0.085, 0.125, 0.03), saturate(_MontSaison.z * 1.4 + nappe.r - 0.5)) * (0.55 + 0.9 * fente.r), pousse); m.rugosite = lerp(m.rugosite, 0.95, pousse);
+                    m.emission = m.emission * (1 - noir) + dedans * max(0, _Feu.w) * vit * (0.35 + 1.3 * fente.r) * half3(6.0, 1.9, 0.32);
                     if (!pierre) m.emission += _Feu.z * vit * smoothstep(0.56, 0.74, fente.b) * half3(3.6, 0.72, 0.07);
                     m.emission += _Feu.z * vit * saturate(1 - Reste(i.monde, i.etat.x) / 0.34) * saturate(_Feu.x) * half3(4.4, 1.15, 0.12);
                     neige *= saturate(1 - 1.6 * _Feu.z);

@@ -19,10 +19,14 @@ namespace Forge.Pont
         public List<(string ouvrage, int lot)> Promis = new List<(string, int)>(); // déposés, ils s'ouvrent au jour suivant
         public double GrenierKg, PromisKg, BoisSurPiedKg, CoupeM2, PierreEnPlaceKg;
         public List<EffetDeLaCite> Effets = new List<EffetDeLaCite>();
+        public List<AvisLu> Avis = new List<AvisLu>();                          // le feu et la fièvre qui viennent d'arriver, le plus récent d'abord
     }
 
     public sealed class MaisonDeLot { public int Lot, Niveau, Etages, Foyers; public string Usage; } // ses étages se comptent au-dessus du rez-de-chaussée
     public sealed class RuineLue { public int Lot, Niveau, Etages; public string Usage; public long Tick, IlYAJours; } // ce qu'était la maison, et depuis quand elle a brûlé
+    // Un feu ou une fièvre, `ClientQuartiers.FEU` ou `FIEVRE`. `Nom` : la rue où il a pris, ou le point d'eau d'où elle est partie. `Lots` : les
+    // maisons brûlées, ou le lot du puits qu'on avait creusé. `Nombre` : ces maisons, ou les malades.
+    public sealed class AvisLu { public string Sorte, Nom; public long Tick, IlYAJours, Nombre; public List<int> Lots; }
     public sealed class EffetDeLaCite { public string Nom, Source, Grandeur, GrandeurDite; public double Valeur; }
 
     // L'étape d'un chantier : la part de ses journées déjà faite, et la part qui s'en voit. `Prevue` est faux d'une étape qu'il saute.
@@ -110,6 +114,11 @@ namespace Forge.Pont
             foreach (var (o, p) in Objets(r, "ruines")) c.Ruines.Add(new RuineLue { Lot = (int)ServiceLocal.Entier(o, p + ".lot", 0), Usage = Texte(o, p + ".usage"), Niveau = (int)ServiceLocal.Entier(o, p + ".niveau", 1), Etages = (int)ServiceLocal.Entier(o, p + ".etages", 0), Tick = ServiceLocal.Entier(o, p + ".tick", 0), IlYAJours = ServiceLocal.Entier(o, p + ".il_y_a_jours", 0) });
             c.Puits = Lots(r, "puits"); foreach (var (o, p) in Objets(r, "chantiers")) c.Chantiers.Add(Chantier(o, p));
             foreach (var (o, p) in Objets(r, "promis")) c.Promis.Add((Texte(o, p + ".ouvrage"), LotOuRien(o, p + ".lot")));
+            foreach (var (o, p) in Objets(r, "avis"))
+            {
+                var a = new AvisLu { Sorte = Texte(o, p + ".sorte"), Nom = Texte(o, p + ".nom"), Tick = ServiceLocal.Entier(o, p + ".tick", 0), IlYAJours = ServiceLocal.Entier(o, p + ".il_y_a_jours", 0), Nombre = ServiceLocal.Entier(o, p + ".nombre", 0), Lots = Lots(o, p + ".lots") };
+                if (a.Sorte != ClientQuartiers.FEU && a.Sorte != ClientQuartiers.FIEVRE) throw new ServiceLocal.Refusee("clé " + p + ".sorte : un feu ou une fièvre attendu"); c.Avis.Add(a);
+            }
             Effets(r, c.Effets); return c;
         }
 

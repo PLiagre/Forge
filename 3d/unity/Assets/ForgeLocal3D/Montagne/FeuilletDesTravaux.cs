@@ -28,6 +28,7 @@ namespace Forge.Montagne
         public string Usage { get; private set; }         // ce qu'on ferait de cette maison ; le sien, on l'améliore telle qu'elle est
         public bool Montre => Cible != null || poste.Construit;
         public DevisDeChantier Devis { get; private set; } // nul tant que le monde n'a pas répondu pour cette cible
+        public RectTransform Feuillet => feuillet;
         public FeuilletDeLaPlace Place { get; private set; } // à côté du devis : ce que l'endroit vaudrait
         public string Texte => tete.text + "\n" + texte.text + (Place.Montre ? "\n" + Place.Texte : "");
         public Button Ordonner { get; private set; }

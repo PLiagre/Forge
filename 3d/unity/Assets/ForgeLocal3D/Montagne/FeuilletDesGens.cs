@@ -25,6 +25,7 @@ namespace Forge.Montagne
 
         CiteDeMontagne cite; VilleDeMontagne ville; RectTransform feuillet, dessus, dessous, toile; Text tete, texte; Image sceau; float prochaine;
 
+        public RectTransform Feuillet => feuillet;
         public RectTransform Dessus { set => dessus = value; } // celui qui tient le haut de l'écran : le bourg, ou le plan
         // `dessus` : le feuillet sous lequel celui-ci se range ; `dessous` : la barre qu'il ne couvre pas.
         public void Preparer(CiteDeMontagne cite, VilleDeMontagne ville, Canvas toile, RectTransform dessus, RectTransform dessous)

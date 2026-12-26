@@ -129,7 +129,7 @@ namespace Forge.Montagne
         static readonly int MAQUETTE = Shader.PropertyToID("_MontMaquette");
 
         // Les altitudes où s'arrêtent ses murs, son bois et sa couverture ; w vaut 1 si ses murs sont pleins. `feu`, de ce qui brûle ou a
-        // brûlé : de combien ce haut est rompu, la suie, la braise, les flammes qu'on voit au-dedans.
+        // brûlé : de combien ce haut est rompu, la suie, la braise, les flammes qu'on voit au-dedans, ou l'âge, en négatif.
         MaterialPropertyBlock hauteurs;
         public void Monter(Batiment b, Vector4 montee, Vector4 feu = default)
         {
