@@ -18,8 +18,9 @@ def _butte(F, n, tirage, rayon, haut):
     """Un tas de cendre et de gravois : haut au milieu, mort au bord, et qui s'enfonce un peu dans le sol. Rend sa hauteur en un point."""
     cotes, anneaux = (18, 11, 7)[n], ((0.3, 1.0), (0.56, 0.72), (0.8, 0.36), (0.98, 0.1), (1.14, -0.16)) if n < 2 else ((0.6, 0.7), (1.1, -0.12))
     phases = [tirage.uniform(0, 2 * math.pi) for _ in range(3)]
+    grain = random.Random(tirage.random())  # à part : seul le niveau le plus proche a ce grain, et ce qu'on tire ensuite doit y tomber au même endroit
     bord = lambda t: 1 + 0.13 * math.sin(2 * t + phases[0]) + 0.08 * math.sin(5 * t + phases[1])
-    haute = lambda t, part: haut * part * (1 + 0.3 * math.sin(3 * t + phases[2])) + (tirage.uniform(-0.035, 0.035) if n == 0 and part > 0 else 0)
+    haute = lambda t, part: haut * part * (1 + 0.3 * math.sin(3 * t + phases[2])) + (grain.uniform(-0.035, 0.035) if n == 0 and part > 0 else 0)
     centre, rangs = F.sommet((0, 0, haut * 1.05)), []
     for r, part in anneaux:
         rangs.append([F.sommet((rayon * r * bord(t) * math.cos(t), rayon * r * bord(t) * math.sin(t), haute(t, part))) for t in (2 * math.pi * k / cotes for k in range(cotes))])

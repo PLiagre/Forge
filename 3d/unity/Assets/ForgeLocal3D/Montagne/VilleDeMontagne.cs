@@ -70,7 +70,9 @@ namespace Forge.Montagne
             Bati.SetFloat("_RangDuRemplage", Kit.Matieres.Indice("moellons")); aDetruire.Add(Bati);
             var groupes = new float[32]; for (int i = 0; i < Kit.Matieres.couches.Length; i++) { string id = Kit.Matieres.couches[i].id; groupes[i] = Array.IndexOf(COUVERTURES, id) >= 0 ? 2 : Array.IndexOf(BOIS, id) >= 0 ? 1 : 0; }
             Shader.SetGlobalFloatArray("_BatiGroupes", groupes);
-            BatiEnChantier = new Material(Bati) { name = "Bâti en chantier" }; Kit.Matieres.Remplir(BatiEnChantier, "_BatiCouches"); BatiEnChantier.EnableKeyword("_CHANTIER"); BatiEnChantier.SetFloat("_Faces", (float)CullMode.Off); aDetruire.Add(BatiEnChantier);
+            // Chacun de ses bâtiments a ses hauteurs à lui et se dessine seul : par lots d'instances, le fondu d'un niveau de détail servirait aussi au
+            // suivant, et l'on verrait à travers les deux.
+            BatiEnChantier = new Material(Bati) { name = "Bâti en chantier", enableInstancing = false }; Kit.Matieres.Remplir(BatiEnChantier, "_BatiCouches"); BatiEnChantier.EnableKeyword("_CHANTIER"); BatiEnChantier.SetFloat("_Faces", (float)CullMode.Off); aDetruire.Add(BatiEnChantier);
             racineDesMaisons = Racine("Maisons"); racineDesObjets = Racine("Objets");
             Ambiance = Racine("Lumière").gameObject.AddComponent<Ambiance>(); Ambiance.Preparer(reglages);
             Sol = Racine("Sol").gameObject.AddComponent<SolDeMontagne>(); Sol.Preparer(reglages, anneauxDuSol);

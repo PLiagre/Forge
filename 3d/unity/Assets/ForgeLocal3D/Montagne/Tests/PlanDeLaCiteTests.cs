@@ -72,6 +72,19 @@ namespace Forge.Montagne.Tests
             Assert.Greater(vues, 80); Assert.IsEmpty(fautes, string.Join("\n", fautes.Take(6)));
         }
 
+        // Les bois tombés sont à la même place à chaque niveau de détail : ils ne sautent pas quand on s'approche.
+        [Test]
+        public void Les_bois_d_une_ruine_restent_en_place_a_chaque_niveau()
+        {
+            var pieces = AssetDatabase.LoadAssetAtPath<KitDeMontagne>(KIT).pieces.Where(p => p.nom.StartsWith("decombres_", StringComparison.Ordinal)).ToList(); Assert.AreEqual(3, pieces.Count); var fautes = new List<string>();
+            foreach (var p in pieces)
+            {
+                var fin = p.maillages[0].vertices;
+                for (int n = 1; n < KitDeMontagne.NIVEAUX; n++) { var hauts = p.maillages[n].vertices.Where(v => v.y > 0.4f).ToList(); Assert.Greater(hauts.Count, 8, p.nom); float loin = hauts.Max(v => fin.Min(w => Vector3.Distance(v, w))); if (loin > 0.15f) fautes.Add(p.nom + ", niveau " + n + " : un bois à " + loin.ToString("0.00") + " m de sa place"); }
+            }
+            Assert.IsEmpty(fautes, string.Join("\n", fautes));
+        }
+
         // Un puits se creuse au bord de la rue, dans la largeur de son lot, sur chaque parcelle libre.
         [Test]
         public void Un_puits_creuse_tient_dans_son_lot()

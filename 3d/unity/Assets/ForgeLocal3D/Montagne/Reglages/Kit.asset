@@ -363,24 +363,24 @@ MonoBehaviour:
     - {fileID: 4370306515598676305, guid: 6c8a81609e59e7f4c89a4f4b3b9838d6, type: 3}
     - {fileID: -7296387543754385488, guid: 6c8a81609e59e7f4c89a4f4b3b9838d6, type: 3}
     - {fileID: -4301589142583487548, guid: 6c8a81609e59e7f4c89a4f4b3b9838d6, type: 3}
-    bas: {x: -2.388, y: -0.096, z: -1.869}
-    haut: {x: 2.213, y: 1.193, z: 2.018}
+    bas: {x: -2.356, y: -0.119, z: -1.869}
+    haut: {x: 2.213, y: 1.297, z: 2.201}
   - nom: decombres_1
     travees: 0
     maillages:
     - {fileID: 5349603523420342060, guid: 6c8a81609e59e7f4c89a4f4b3b9838d6, type: 3}
     - {fileID: 4964217458894271175, guid: 6c8a81609e59e7f4c89a4f4b3b9838d6, type: 3}
     - {fileID: -4416215533849698995, guid: 6c8a81609e59e7f4c89a4f4b3b9838d6, type: 3}
-    bas: {x: -2.203, y: -0.069, z: -1.743}
-    haut: {x: 2.307, y: 1.399, z: 1.864}
+    bas: {x: -2.22, y: -0.088, z: -1.743}
+    haut: {x: 2.307, y: 1.177, z: 1.864}
   - nom: decombres_2
     travees: 0
     maillages:
     - {fileID: 5480956351773864579, guid: 6c8a81609e59e7f4c89a4f4b3b9838d6, type: 3}
     - {fileID: 9041608957444017370, guid: 6c8a81609e59e7f4c89a4f4b3b9838d6, type: 3}
     - {fileID: 8617365074402219331, guid: 6c8a81609e59e7f4c89a4f4b3b9838d6, type: 3}
-    bas: {x: -2.162, y: -0.085, z: -2.164}
-    haut: {x: 2.224, y: 1.051, z: 2.057}
+    bas: {x: -2.162, y: -0.14, z: -2.164}
+    haut: {x: 1.985, y: 0.962, z: 2.057}
   - nom: drap_porte_0
     travees: 0
     maillages:
