@@ -50,12 +50,14 @@ namespace ForgeLocal3D.Captures
             var e = Dressee(); while (e.MoveNext()) yield return null;
             var cite = Cite(); var plan = GestesDeCapture.Lire(cite.port, CHAMBERY);
             if (cite.cellule != CHAMBERY) throw Faux("la cité ouverte est celle de " + cite.cellule);
-            if (cite.Maisons.Count != plan.Base.Maisons.Count || plan.Base.Maisons.Any(m => !cite.Maisons.ContainsKey((int)m.Lot.Value))) throw Faux(cite.Maisons.Count + " maisons dressées pour " + plan.Base.Maisons.Count + " servies");
+            // Chaque maison du dessin est debout, ou en ruine depuis que le feu l'a prise.
+            int ruines = plan.Base.Maisons.Count(m => cite.RuineSur((int)m.Lot.Value) != null);
+            if (cite.Maisons.Count + ruines != plan.Base.Maisons.Count || plan.Base.Maisons.Any(m => !cite.Maisons.ContainsKey((int)m.Lot.Value) && cite.RuineSur((int)m.Lot.Value) == null)) throw Faux(cite.Maisons.Count + " maisons dressées et " + ruines + " en ruine pour " + plan.Base.Maisons.Count + " servies");
             if (cite.Maisons.Values.Any(b => b.objet == null || !b.objet.activeInHierarchy || b.rendus.Count != KitDeMontagne.NIVEAUX)) throw Faux("une maison comptée ne se voit pas");
             var ville = cite.GetComponent<VilleDeMontagne>(); int Compter(string debut) => ville.Batiments.Count(b => b.objet.name.StartsWith(debut, StringComparison.Ordinal));
             if (cite.EtapeDeLaForteresse < 1 || Compter("Château ") < 4 || Compter("Mur ") < 15 || Compter("Porte ") != 3) throw Faux("la forteresse ou les murs manquent : " + Compter("Château ") + " ouvrages, " + Compter("Mur ") + " pans, " + Compter("Porte ") + " portes");
             int village = cite.Maisons.Keys.Count(r => cite.Site.Lots[r].Quartier == "village"); if (village < 40) throw Faux("le village n'a que " + village + " maisons");
-            Debug.Log("CAPTURE chambery : " + cite.Maisons.Count + " maisons servies et dressées, dont " + village + " au village, " + plan.Base.Maisons.Sum(m => m.Foyers) + " foyers, " + ville.Foret.Nombre + " arbres");
+            Debug.Log("CAPTURE chambery : " + cite.Maisons.Count + " maisons servies et dressées, " + ruines + " en ruine, dont " + village + " au village, " + plan.Base.Maisons.Sum(m => m.Foyers) + " foyers, " + ville.Foret.Nombre + " arbres");
             var m = Montrer(ville); while (m.MoveNext()) yield return null;
             yield return ville.vue;
         }
