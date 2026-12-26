@@ -59,7 +59,11 @@ EGALITE, ECART, IMPOSSIBLE = 0, 1, 2
 AUCUNE = "aucune, le monde n'en nomme pas"
 NON_CALCULEE = "non calculée"
 EN_LECTURE = "Bourg en lecture"
-_HABITANTS = re.compile(r"Habitants : (-?\d{1,3}(?:\u00a0\d{3})*) (habitants?) · (jour \d+ de \d+)")
+# Les mois du calendrier du monde, 365 jours, comme `TexteDuMonde.Mois`.
+MOIS = (("janvier", 31), ("février", 28), ("mars", 31), ("avril", 30), ("mai", 31), ("juin", 30), ("juillet", 31),
+        ("août", 31), ("septembre", 30), ("octobre", 31), ("novembre", 30), ("décembre", 31))
+JOURS_PAR_AN = 365
+_HABITANTS = re.compile(r"Habitants : (-?\d{1,3}(?:\u00a0\d{3})*) (habitants?) · (\d+(?:er)? \w+ \d+)")
 
 
 def _illisible(texte: str, raison: str) -> ValueError:
@@ -119,18 +123,21 @@ def jours(n: int) -> str:
 
 
 def date(d: dict) -> str:
-    """`TexteDuMonde.Date`, pour la date telle que le service la sert : « jour J de A », l'année sans séparateur."""
+    """`TexteDuMonde.Date`, pour la date telle que le service la sert : « 1er mars 1400 », l'année sans séparateur."""
     try:
         annee, jour = d["annee"], d["jour_de_l_annee"]
     except (KeyError, TypeError):
         raise ValueError(f"date illisible : {d!r}") from None
     if any(isinstance(v, bool) or not isinstance(v, int) for v in (annee, jour)):
         raise ValueError(f"date illisible : {d!r}")
-    if not 1 <= jour <= 366:
-        raise ValueError(f"jour de l'année hors de 1…366 : {jour}")
+    if not 1 <= jour <= JOURS_PAR_AN:
+        raise ValueError(f"jour de l'année hors de 1…{JOURS_PAR_AN} : {jour}")
     if annee < 1:
         raise ValueError(f"année avant 1 : {annee}")
-    return f"jour {jour} de {annee}"
+    for mois, duree in MOIS:
+        if jour <= duree:
+            return f"{jour}{'er' if jour == 1 else ''} {mois} {annee}"
+        jour -= duree
 
 
 def _arrondi(x: Decimal, chiffres: int) -> Decimal:

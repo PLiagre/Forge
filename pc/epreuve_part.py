@@ -64,8 +64,8 @@ def _masse(kg):
 
 
 def _panneau(texte, m):
-    tete = re.match(r"Prélèvement : (" + NOMBRE + r") % · relevé au jour ([0-9]+) de ([0-9]+)(?:\n|$)", texte)
-    part = bool(tete and (tete[2], tete[3]) == (str(m["date"]["jour_de_l_annee"]), str(m["date"]["annee"])) and _proche(float(tete[1].replace(",", ".")), 100 * m["part"], .005))
+    tete = re.match(r"Prélèvement : (" + NOMBRE + r") % · relevé au ([^\n]+)(?:\n|$)", texte)
+    part = bool(tete and tete[2] == CAPITALE.CARTE.date(m["date"]) and _proche(float(tete[1].replace(",", ".")), 100 * m["part"], .005))
     lignes = re.findall(r"(?m)^Grenier : (.*)$", texte)
     if len(lignes) != 1: return part, False
     if not m["grenier"]: return part, lignes[0] == "vide"
@@ -106,7 +106,7 @@ def juger(forte, faible, departs, relu_forte, relu_faible, part_forte, part_faib
         ligne("part relue", m["part"], p / 100, _proche(m["part"], p / 100, 1e-9))
         ligne("corps", f"statut {r['maison_statut']}, longueurs {len(r['maison_json'])}/{len(corps)}", "statut 200, corps identiques", r["maison_statut"] == 200 and r["maison_json"] == corps)
         part, grenier = _panneau(r["panneau"], m)
-        ligne("panneau part", r["panneau"].split("\n")[0], f"{100 * m['part']} % · relevé au jour {m['date']['jour_de_l_annee']} de {m['date']['annee']}", part)
+        ligne("panneau part", r["panneau"].split("\n")[0], f"{100 * m['part']} % · relevé au {CAPITALE.CARTE.date(m['date'])}", part)
         ligne("panneau grenier", r["panneau"].split("\n")[1:], m["grenier"], grenier)
     a, b = (sum(m["grenier"].values()) for m in maisons)
     ajouter("grenier", f"forte {a:.2f} kg · faible {b:.2f} kg", "forte > faible", a > b)
