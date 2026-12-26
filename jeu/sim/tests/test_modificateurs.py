@@ -72,9 +72,14 @@ NOURRITURE = c.MARCHANDISE_NOURRITURE
 # et le grain vendu, huit voisines, d'une quarantaine d'habitants au plus ; avec elles, huit greniers, des convois et
 # les cumuls mangé et perdu ; s'y ajoutent l'état de sa halle, son bois coupé et les biens posés (`metiers`, `cites`,
 # `modificateurs`). Les 587 autres cellules, le registre et les personnes sont inchangés : la population finit à 65 270 769.
+# Le plan de Chambéry change, au 365e tick, sa cellule (97 876 habitants au lieu de 97 964 : deux incendies, huit
+# maisons brûlées, deux fièvres) et, par les départs et le grain vendu, six voisines, de onze habitants au plus ; avec
+# elles, le grenier de son maître, un convoi et les cumuls mangé et perdu ; s'y ajoutent l'état de ses quartiers, ses
+# ruines et ce qu'il pose (`quartiers`, `cites`, `modificateurs`). Les 589 autres cellules sont inchangées : la
+# population finit à 65 270 697.
 EMPREINTES_365 = {
-    "linux": ("6c381a8fa78426b1f0afd7c89cb3b7523d38395429c088a273961b6e74ae58df",
-              "db2888329dc5e044f2fd5cc2a9ff1bd2c18abe188030ab9e8cdbb308cf5763e0"),
+    "linux": ("2d8e25b886e8ddeb01261ac2e48c9ca62feed994cd57c75d45fd58181e9e5812",
+              "eec059faf3eb8d779590ecd17c8534bc40f7b452dc97fc93e602c6c32b3c354c"),
 }
 
 

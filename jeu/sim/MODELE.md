@@ -2508,23 +2508,24 @@ maisons ont la même part `p`, par `monde.parts = dict.fromkeys(monde.parts, p)`
 `habitants(p)` est la somme des populations des cellules après cette année.
 La perte `1 − habitants(p) / habitants(0)` se mesure contre le même monde
 sans prélèvement au même jour, car le monde grandit pendant l'année.
-Convois compris, la part nulle laisse 65056832 habitants ; la part 0,05
-en laisse 64620336 (perte 0,67 %), la part 0,06 en laisse 64438271 (perte
-0,95 %). Prendre plus coûte davantage. `PART_COUTUMIERE` est la plus haute part au centième qui coûte au
+Convois compris, la part nulle laisse 65058759 habitants ; la part 0,05
+en laisse 64621483 (perte 0,67 %), la part 0,06 en laisse 64437133 (perte
+0,96 %). Prendre plus coûte davantage. `PART_COUTUMIERE` est la plus haute part au centième qui coûte au
 plus 1 % : sa perte reste sous ce seuil et celle de
-`round(PART_COUTUMIERE + 0.01, 2)` le dépasse. Ce seuil se juge sur les bras
-calibrés, aux deux paragraphes suivants : à bras 0,1, la part 0,06 reste
-sous 1 %, et cette référence ne garde que la direction.
+`round(PART_COUTUMIERE + 0.01, 2)` le dépasse. Ce seuil se juge sur le monde
+complet, bras calibrés et départs actifs, au second des deux paragraphes suivants :
+à bras 0,1, la part 0,06 reste sous 1 %, et cette référence ne garde que la direction.
 C'est une règle plausible de niveau 2, jamais sourcée : la coutume ne vide
 pas les lieux ; aucune part historique d'un seigneur de 1400 n'est mesurée.
 Tout changement de production, de faim ou de départs exige de remesurer.
 
 **Calibration de la part coutumière à 95, sans départs.** Le même protocole
 (graine 0, 365 ticks numérotés, `random.Random(0)`, taux du mieux-vivre à 0)
-garde les bras à 95. À part nulle, il reste 65062637 habitants ;
-la part 0,05 en laisse 64600898 (perte 0,71 %), la part 0,06 en laisse
-64409524 (perte 1,00 %, exactement 1,003822 %). La borne de 1 % reste tenue
-pour 0,05 et dépassée pour 0,06.
+garde les bras à 95. À part nulle, il reste 65060949 habitants ;
+la part 0,05 en laisse 64599512 (perte 0,71 %), la part 0,06 en laisse
+64411250 (perte 1,00 %, exactement 0,998601 %). La part 0,05 tient la borne de
+1 %, et prendre plus coûte davantage ; sans départs, 0,06 tombe juste sous elle :
+c'est le monde complet, ci-dessous, qui dit que 0,06 la dépasse.
 Ces mesures sont de niveau 2, plausibles, jamais sourcées.
 
 **Mesures avec départs actifs.** Le même protocole, graine 0, 365 ticks
@@ -2534,11 +2535,12 @@ et toutes les constantes livrées. Naissances,
 morts, commerce, famine et convois restent actifs ; toutes les maisons ont
 la même part. La référence est cette année active à part nulle, avec un cache
 séparé de la référence historique. Mesures de niveau 2, plausibles, jamais sourcées :
-- part 0,00 : 65063732 habitants ; perte 0,000000 % ; 7676 foyers déplacés.
-- part 0,05 : 64601460 habitants ; perte 0,710491 % ; 5080 foyers déplacés.
-- part 0,06 : 64409972 habitants ; perte 1,004799 % ; 4502 foyers déplacés.
-- part 0,10 : 63275791 habitants ; perte 2,747984 % ; 3152 foyers déplacés.
-Calibration tenue : perte(0,05) = 0,710491 % ≤ 1 % < perte(0,06) = 1,004799 %.
+- part 0,00 : 65062046 habitants ; perte 0,000000 % ; 7669 foyers déplacés.
+- part 0,05 : 64600922 habitants ; perte 0,708745 % ; 5047 foyers déplacés.
+- part 0,06 : 64411185 habitants ; perte 1,000370 % ; 4485 foyers déplacés.
+- part 0,10 : 63284345 habitants ; perte 2,732316 % ; 3165 foyers déplacés.
+Calibration tenue : perte(0,05) = 0,708745 % ≤ 1 % < perte(0,06) = 1,000370 %.
+La borne haute ne tient qu'à 241 habitants : un monde à peine plus sain la porterait à 0,06.
 Les quatre populations décroissent
 strictement ; 0,10 est trop coûteux. C'est ce protocole, celui du monde
 complet, qui fixe `PART_COUTUMIERE`.
