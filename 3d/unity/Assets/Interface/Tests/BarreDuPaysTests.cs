@@ -53,7 +53,9 @@ namespace Forge.Interface.Tests
         string Phrase(string nom) => Cellule(nom).GetComponent<Infobulle>().Phrase;
         string[] Valeurs() => BarreDuPays.CELLULES.Select(Valeur).ToArray();
         bool Cellules => Bandeau.Find(BarreDuPays.NOM).gameObject.activeSelf;
-        string Ecrit(string nom) => Bandeau.Find(nom).GetComponent<Text>().text;
+        // Un enfant direct, par son nom : « Pause / Reprendre » porte une barre, que `Transform.Find` lirait comme un chemin.
+        Transform Enfant(string nom) => Bandeau.Cast<Transform>().Single(t => t.name == nom);
+        string Ecrit(string nom) => Enfant(nom).GetComponent<Text>().text;
         bool Sens(string nom) => Cellule(nom).Find("Signe").gameObject.activeSelf;
 
         [Test] public void Chaque_cellule_ecrit_le_nombre_servi_arrondi()
@@ -61,14 +63,14 @@ namespace Forge.Interface.Tests
             Servir();
             Assert.That(Ecrit(BarreDuPays.NOM_DU_PAYS), Is.EqualTo("Comté de Savoie")); Assert.That(Ecrit(BarreDuPays.SOUS_TITRE), Is.EqualTo("Maison de Savoie"));
             // 3,9 points ne s'arrondissent pas à quatre : ils n'en paieraient pas quatre.
-            Assert.That(Cellules, Is.True); Assert.That(Valeurs(), Is.EqualTo(new[] { "41,8 t", "2 261", "0", "12", "50", "5", "0", "3" }));
+            Assert.That(Cellules, Is.True); Assert.That(Valeurs(), Is.EqualTo(new[] { "41,8 t", "2\u00A0261", "0", "12", "50", "5", "0", "3" }));
             foreach (var nom in BarreDuPays.CELLULES)
             {
                 Assert.That(Cellule(nom).GetComponentInChildren<RawImage>().texture, Is.Not.Null, nom + " : pas d'icône");
                 Assert.That(TexteDuMonde.Interdit(Phrase(nom), JOUEUR) ?? TexteDuMonde.SansUnite(Phrase(nom)), Is.Null, Phrase(nom));
             }
             Assert.That(Phrase("Grain"), Does.StartWith("Votre grenier : 41,8 t de grain").And.Contain("Prélèvement : 5 % de la récolte"));
-            Assert.That(Phrase("Hommes"), Does.StartWith("Hommes à lever : 2 261 hommes\nSous les armes : 0 homme"));
+            Assert.That(Phrase("Hommes"), Does.StartWith("Hommes à lever : 2\u00A0261 hommes\nSous les armes : 0 homme"));
             Assert.That(Phrase("Droit"), Does.StartWith("Droit : 50 points, de 0 point à 100 points\nCe qui fonde le souverain : la légitimité."));
             Assert.That(Phrase("Plume"), Does.StartWith("Plume : 5 points, au plus 999 points\nAdministrer.\n+5 points par mois : gestion du chef, 10 points."));
         }
@@ -118,7 +120,7 @@ namespace Forge.Interface.Tests
         {
             var horloge = racine.GetComponent<HorlogeDeCarte>(); Servir(); Assert.That(Ecrit(CabinetDeCarte.ALLURE), Is.Empty);
             Image[] Crans() => Bandeau.Find(CabinetDeCarte.CRANS).GetComponentsInChildren<Image>(true); int Allumes() => Crans().Count(c => c.enabled && c.color == SocleInterface.Couleur("or"));
-            var bouton = Bandeau.Find(CabinetDeCarte.TEMPS); bool Montre(string icone) => bouton.Find("Icône " + icone).gameObject.activeSelf;
+            var bouton = Enfant(CabinetDeCarte.TEMPS); bool Montre(string icone) => bouton.Find("Icône " + icone).gameObject.activeSelf;
             Poser(horloge, "Lue", new HorlogeLue(59, new DateDuMonde(1400, 60), 0)); cabinet.Afficher();
             Assert.That(Ecrit(CabinetDeCarte.DATE), Is.EqualTo("1er mars 1400")); Assert.That(Ecrit(CabinetDeCarte.ALLURE), Is.EqualTo(CabinetDeCarte.EN_PAUSE)); Assert.That(Crans().Any(c => c.enabled), Is.False); Assert.That(Montre("vitesse") && !Montre("pause"), Is.True);
             for (int i = 0; i < HorlogeDeCarte.PALIERS.Length; i++)
@@ -135,7 +137,7 @@ namespace Forge.Interface.Tests
         {
             Servir(); Poser(racine.GetComponent<HorlogeDeCarte>(), "Lue", new HorlogeLue(59, new DateDuMonde(1400, 60), 0)); cabinet.Afficher(); Canvas.ForceUpdateCanvases();
             var pieces = Bandeau.Find(BarreDuPays.NOM).Cast<RectTransform>().Where(t => t.name != "Filet")
-                .Concat(new[] { CabinetDeCarte.PAYS, BarreDuPays.NOM_DU_PAYS, BarreDuPays.SOUS_TITRE, BoutonDeLaVille.NOM, CabinetDeCarte.DATE, CabinetDeCarte.ALLURE, "Ralentir", CabinetDeCarte.TEMPS, "Accélérer" }.Select(n => (RectTransform)Bandeau.Find(n)))
+                .Concat(new[] { CabinetDeCarte.PAYS, BarreDuPays.NOM_DU_PAYS, BarreDuPays.SOUS_TITRE, BoutonDeLaVille.NOM, CabinetDeCarte.DATE, CabinetDeCarte.ALLURE, "Ralentir", CabinetDeCarte.TEMPS, "Accélérer" }.Select(n => (RectTransform)Enfant(n)))
                 .Concat(Bandeau.Find(CabinetDeCarte.DOSSIERS).Cast<RectTransform>()).Append((RectTransform)Bandeau.parent.Find("Menu")).ToArray();
             Assert.That(pieces.Length, Is.EqualTo(8 + 9 + 3 + 1)); Rect barre = Zone(Bandeau);
             for (int i = 0; i < pieces.Length; i++)
@@ -143,7 +145,7 @@ namespace Forge.Interface.Tests
                 Rect a = Zone(pieces[i]); Assert.That(a.width > 0 && a.xMin >= barre.xMin && a.xMax <= barre.xMax && a.yMin >= barre.yMin && a.yMax <= barre.yMax, Is.True, pieces[i].name + " sort du bandeau");
                 for (int j = i + 1; j < pieces.Length; j++) Assert.That(Rect.MinMaxRect(a.xMin + .1f, a.yMin + .1f, a.xMax - .1f, a.yMax - .1f).Overlaps(Zone(pieces[j])), Is.False, pieces[i].name + " recouvre " + pieces[j].name);
             }
-            var longs = new Dictionary<string, string> { ["Grain"] = "12 345 t", ["Hommes"] = "20 153", ["Concorde"] = "-3", ["Renom"] = "100", ["Droit"] = "100", ["Plume"] = "999", ["Sceau"] = "999", ["Épée"] = "999" };
+            var longs = new Dictionary<string, string> { ["Grain"] = "12\u00A0345 t", ["Hommes"] = "20\u00A0153", ["Concorde"] = "-3", ["Renom"] = "100", ["Droit"] = "100", ["Plume"] = "999", ["Sceau"] = "999", ["Épée"] = "999" };
             foreach (var l in longs) { var t = Cellule(l.Key).Find(BarreDuPays.VALEUR).GetComponent<Text>(); t.text = l.Value; Assert.That(t.preferredWidth, Is.LessThanOrEqualTo(t.rectTransform.sizeDelta.x), l.Key + " « " + l.Value + " »"); }
             var date = Bandeau.Find(CabinetDeCarte.DATE).GetComponent<Text>();
             for (int jour = 1; jour <= 365; jour++) { date.text = TexteDuMonde.Date(new DateDuMonde(1400, jour)); Assert.That(date.preferredWidth, Is.LessThanOrEqualTo(date.rectTransform.sizeDelta.x), date.text); }

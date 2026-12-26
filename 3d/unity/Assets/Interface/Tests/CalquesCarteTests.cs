@@ -158,7 +158,7 @@ namespace Forge.Interface.Tests
                 // Hors du dessin, chaque borne des paliers porte son unité : la légende lue ne montre aucun nombre nu.
                 string unite = lecture.Echelle.Paliers ? " " + lecture.Echelle.Unite : "";
                 Assert.That(lecture.Legende, Is.EqualTo(string.Join(" · ", paire.Value.Select(e => unite.Length > 0 && !e.EndsWith(unite) ? e + unite : e)))); Assert.That(TexteDuMonde.SansUnite(lecture.Legende), Is.Null, lecture.Legende);
-                Assert.That(lecture.Detail, Does.Contain("de 1400").Or.Contain("ne change pas"), paire.Key + " : l'infobulle ne date pas le mode");
+                Assert.That(lecture.Detail, Does.Contain(" 1400").Or.Contain("ne change pas"), paire.Key + " : l'infobulle ne date pas le mode");
                 Assert.IsNull(TexteDuMonde.Interdit(lecture.Detail, A, B, C) ?? TexteDuMonde.SansUnite(lecture.Detail), lecture.Detail);
             }
             Assert.That(Mode(ModeDeCarte.Relief).Echelle.Degrade, Is.True, "une grandeur continue sans dégradé");

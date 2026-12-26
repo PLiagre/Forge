@@ -15,10 +15,10 @@ namespace Forge.Interface
     // file ; une valeur que le monde refuse ou ne sert pas s'écrit « — ». Une classe simple : le cabinet l'appelle à chaque image.
     public sealed class BarreDuPays
     {
-        public const string NOM = "Ressources du pays", NOM_DU_PAYS = "Nom du pays", SOUS_TITRE = "Maison du pays", ECU = "Écu du pays", VALEUR = "Valeur", ABSENTE = "—";
+        public const string NOM = "Ressources du pays", NOM_DU_PAYS = "Pays du joueur", SOUS_TITRE = "Maison du pays", ECU = "Écu du pays", VALEUR = "Valeur", ABSENTE = "—";
         public const string SANS_PAYS = "Aucun pays choisi", LECTURE = "Lecture du monde…", PANNE = "Le monde ne répond pas", CHOIX_RECU = "Choix reçu", EN_LECTURE = "En attente du monde.";
         public const float X_DU_NOM = 78, LARGEUR_DU_NOM = 256, X_DES_CELLULES = 344, FIN = 1130;
-        const float HAUTEUR = SocleInterface.HAUTEUR_DU_BANDEAU, COTE = 34, ECART = 6;
+        const float HAUTEUR = SocleInterface.HAUTEUR_DU_BANDEAU, COTE = 38, ECART = 6;
         // Les clés servies par `/pays`, les noms des cellules, leur icône et leur largeur ; un filet sépare les trois groupes.
         static readonly string[] CLES = { "concorde", "renom", "droit", "plume", "sceau", "epee" };
         public static readonly IReadOnlyList<string> CELLULES = new[] { "Grain", "Hommes", "Concorde", "Renom", "Droit", "Plume", "Sceau", "Épée" };

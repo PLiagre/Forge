@@ -850,7 +850,7 @@ namespace Forge.Interface.Tests
             Proposer(); Transform toile = racine.transform.Find("Cabinet"); var bandeau = (RectTransform)toile.Find("FORGE · Le cabinet");
             var conteneur = (RectTransform)bandeau.Find(CabinetDeCarte.PAYS); Assert.That(conteneur, Is.Not.Null, "conteneur du pays introuvable dans le bandeau");
             Assert.That(CabinetDeCarte.PAYS, Is.Not.EqualTo(CabinetDeCarte.DOSSIERS)); Assert.That(conteneur.parent, Is.SameAs(bandeau));
-            Assert.That(conteneur.anchoredPosition, Is.EqualTo(new Vector2(408, -20))); Assert.That(conteneur.sizeDelta, Is.EqualTo(new Vector2(56, 44)));
+            Assert.That(conteneur.anchoredPosition, Is.EqualTo(new Vector2(12, -8))); Assert.That(conteneur.sizeDelta, Is.EqualTo(new Vector2(56, 64)));
             Button[] boutons = conteneur.GetComponentsInChildren<Button>(true); Assert.That(boutons.Select(b => b.name), Is.EqualTo(new[] { "Le pays" }));
             Button icone = boutons[0]; string phrase = icone.GetComponent<Infobulle>()?.Phrase;
             Assert.That(((RectTransform)icone.transform).sizeDelta, Is.EqualTo(conteneur.sizeDelta), "le bouton du pays n'est pas l'écu entier");

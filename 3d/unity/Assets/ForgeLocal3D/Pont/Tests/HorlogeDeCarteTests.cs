@@ -155,7 +155,7 @@ namespace Forge.Pont.Tests {
             string un = HorlogeDeCarte.Decrire(new HorlogeLue(3, new DateDuMonde(1400, 12), 1));
             string vingt = HorlogeDeCarte.Decrire(new HorlogeLue(3, new DateDuMonde(1400, 365), 20));
             Assert.AreEqual("12 janvier 1400 · En pause", pause); Assert.AreEqual("12 janvier 1400 · 1 jour par seconde", un); Assert.AreEqual("31 décembre 1400 · 20 jours par seconde", vingt);
-            foreach (string texte in new[] { pause, un, vingt }) { StringAssert.DoesNotContain("\n", texte); StringAssert.StartsWith("Jour ", texte); StringAssert.Contains(" de 1400 · ", texte); }
+            foreach (string texte in new[] { pause, un, vingt }) { StringAssert.DoesNotContain("\n", texte); StringAssert.Contains(" 1400 · ", texte); }
             StringAssert.EndsWith("En pause", pause); StringAssert.EndsWith("jour par seconde", un); StringAssert.EndsWith("jours par seconde", vingt);
         }
 

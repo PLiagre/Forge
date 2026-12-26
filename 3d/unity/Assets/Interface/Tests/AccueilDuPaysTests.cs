@@ -282,11 +282,11 @@ namespace Forge.Interface.Tests
 
         [Test] public void Les_textes_de_l_accueil_tiennent_dans_leur_cadre()
         {
-            var panneau = accueil.Panneau; Assert.That(panneau.sizeDelta, Is.EqualTo(new Vector2(584, 932)));
+            var panneau = accueil.Panneau; Assert.That(panneau.sizeDelta, Is.EqualTo(new Vector2(584, 960)));
             var cadres = panneau.Cast<Transform>().Where(t => t.name != "Filet").Cast<RectTransform>().ToArray();
             foreach (var c in cadres)
             {
-                Assert.That(c.anchoredPosition.x >= 0 && c.anchoredPosition.x + c.sizeDelta.x <= 584 && -c.anchoredPosition.y + c.sizeDelta.y <= 932, Is.True, c.name + " sort du panneau");
+                Assert.That(c.anchoredPosition.x >= 0 && c.anchoredPosition.x + c.sizeDelta.x <= 584 && -c.anchoredPosition.y + c.sizeDelta.y <= 960, Is.True, c.name + " sort du panneau");
             }
             var commencer = (RectTransform)accueil.Commencer.transform; var fiche = toile.GetComponentsInChildren<Text>(true).Single(t => t.name == AccueilDuPays.FICHE).rectTransform;
             Assert.That(-commencer.anchoredPosition.y, Is.GreaterThanOrEqualTo(-fiche.anchoredPosition.y + fiche.sizeDelta.y), "la fiche descend sur « Commencer »");
