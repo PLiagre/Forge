@@ -175,7 +175,7 @@ namespace Forge.Interface.Tests
             Assert.That(croixDuPlan, Is.Not.Null, "le plan du bourg n'a pas sa croix"); Assert.That(plan.GetComponentsInChildren<Button>(true).Count(b => b.name == "Revenir à la carte"), Is.Zero);
             plan.gameObject.SetActive(true); croixDuPlan.onClick.Invoke(); Assert.That(plan.gameObject.activeSelf, Is.False, "la croix ne ferme pas le plan du bourg");
             var ouvrir = toile.Find("Territoire conservé").GetComponentsInChildren<Button>(true).Single(b => b.name == "Plan du bourg");
-            Assert.That(((RectTransform)ouvrir.transform).anchoredPosition.x, Is.EqualTo(316), "le bouton du plan n'a pas laissé la place de la croix de la fiche");
+            Assert.That(((RectTransform)ouvrir.transform).anchoredPosition.x, Is.EqualTo(456), "le bouton du plan n'a pas laissé la place de la croix de la fiche");
         }
 
         static Rect Monde(RectTransform t) { var c = new Vector3[4]; t.GetWorldCorners(c); return Rect.MinMaxRect(c.Min(v => v.x), c.Min(v => v.y), c.Max(v => v.x), c.Max(v => v.y)); }

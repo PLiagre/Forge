@@ -176,16 +176,15 @@ namespace ForgeLocal3D.Captures
             var fiche = carte.GetComponent<FicheDeCellule>() ?? throw Faux("pas de fiche de cellule sur la carte");
             fiche.Survoler(point);
             if (fiche.Survolee == null || fiche.Survolee.CellId != cell) throw Faux("le point " + point + " tombe sur la terre " + fiche.Survolee?.CellId + ", pas sur " + cell);
-            cabinet.Noter(point, true, false, false, fiche.Survolee, rang);
-            if (!cabinet.Noter(point, false, true, false, fiche.Survolee, rang)) throw Faux("le clic en " + point + " sur " + quoi + " ne garde pas la terre");
-            var dossier = carte.GetComponent<DossierTerritoire>() ?? throw Faux("pas de dossier du territoire sur la carte");
-            for (var a = AttentesDeCapture.Jusqua(() => Lue(dossier.TexteAffiche) && dossier.TexteAffiche.Split('\n')[0] == infobulle.Split('\n')[0],
-                () => "la fiche de " + quoi + " ne dit pas la première ligne de l'infobulle « " + EnUneLigne(infobulle.Split('\n')[0]) + " » : « " + EnUneLigne(dossier.TexteAffiche) + " »"); a.MoveNext();) yield return null;
-            f = Fixer(() => { Survoler(); return dossier.TexteAffiche + "|" + bulle.TexteAffiche; }, "la fiche de " + quoi); while (f.MoveNext()) yield return null;
-            string fichee = dossier.TexteAffiche; infobulle = bulle.TexteAffiche;
-            // Le même pays dit par l'infobulle, par la fiche, par le pays servi du lieu et par chaque nom de pays écrit sur ce lieu.
-            string ligne = infobulle.Split('\n')[0], ligneDeLaFiche = fichee.Split('\n')[0];
-            if (ligne != ligneDeLaFiche) throw Faux("l'infobulle dit « " + ligne + " » et la fiche « " + ligneDeLaFiche + " » pour " + quoi);
+            cabinet.Noter(point, true, false, false, fiche.Survolee);
+            if (!cabinet.Noter(point, false, true, false, fiche.Survolee)) throw Faux("le clic en " + point + " sur " + quoi + " ne garde pas la terre");
+            var panneau = carte.GetComponent<PanneauDeProvince>() ?? throw Faux("pas de panneau de province sur la carte");
+            for (var a = AttentesDeCapture.Jusqua(() => panneau.Montree?.CellId == cell && panneau.PaysAffiches != "", () => "le panneau de " + quoi + " n'est pas lu : « " + panneau.MessageAffiche + " »"); a.MoveNext();) yield return null;
+            f = Fixer(() => { Survoler(); return panneau.PaysAffiches + "|" + bulle.TexteAffiche; }, "le panneau de " + quoi); while (f.MoveNext()) yield return null;
+            string fichee = panneau.PaysAffiches; infobulle = bulle.TexteAffiche;
+            // Le même pays dit par l'infobulle, par le panneau de la province, par le pays servi du lieu et par chaque nom de pays écrit sur ce lieu.
+            string ligne = infobulle.Split('\n')[0];
+            if (nomDuPays != null && !fichee.Contains(nomDuPays)) throw Faux("le panneau dit « " + fichee + " » pour " + quoi + ", qui est du pays « " + nomDuPays + " »");
             string[] mots = ligne.Split(new[] { " · " }, StringSplitOptions.None);
             string premier = sansMaison ? DossierTerritoire.SANS_ETAT : nomDuPays;
             if (mots[0] != premier) throw Faux("la première ligne de " + quoi + " commence par « " + mots[0] + " », attendu « " + premier + " » : « " + ligne + " »");
@@ -203,7 +202,7 @@ namespace ForgeLocal3D.Captures
             if (ecrits.Count == 0)
                 Debug.Log("CAPTURE survol et légendes : aucune lettre d'un nom de pays montré ne tombe sur " + quoi + " ; noms non montrés qui y tombent : "
                     + string.Join(", ", NomsSur(carte, guerre, cell, rang, seulementMontres: false).Select(n => n.Texte + " (" + (n.Masque ? "masqué" : "opacité " + n.Opacite.ToString("0.##", CultureInfo.InvariantCulture)) + ")")));
-            Debug.Log("CAPTURE survol et légendes : " + quoi + " au point " + point + ", pays « " + nomDuPays + " » ; infobulle « " + EnUneLigne(infobulle) + " » ; fiche « " + EnUneLigne(fichee) + " » ; noms écrits dessus : " + (ecrits.Count == 0 ? "aucun" : string.Join(", ", ecrits.Select(n => n.Texte))));
+            Debug.Log("CAPTURE survol et légendes : " + quoi + " au point " + point + ", pays « " + nomDuPays + " » ; infobulle « " + EnUneLigne(infobulle) + " » ; panneau « " + EnUneLigne(fichee) + " » ; noms écrits dessus : " + (ecrits.Count == 0 ? "aucun" : string.Join(", ", ecrits.Select(n => n.Texte))));
         }
 
         // Les noms de pays dont une lettre tombe sur ce lieu ; sans `seulementMontres`, les noms masqués ou transparents comptent aussi.

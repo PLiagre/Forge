@@ -58,7 +58,8 @@ namespace Forge.Interface.Tests
             for (int i = 0; i < 400; i++) { panneau.Pas(maintenant += 0.001); if (!panneau.LectureEnVol && !panneau.DepotEnVol) break; Thread.Sleep(5); }
             panneau.Pas(maintenant += 0.001); Assert.That(panneau.LectureEnVol || panneau.DepotEnVol, Is.False, "la lecture ne rend pas");
         }
-        Transform Trouver(string nom) => panneau.Panneau.GetComponentsInChildren<Transform>(true).Single(t => t.name == nom);
+        // Une commande porte un texte de son nom : c'est elle qui se trouve.
+        Transform Trouver(string nom) { var t = panneau.Panneau.GetComponentsInChildren<Transform>(true).Where(x => x.name == nom).ToArray(); return t.SingleOrDefault(x => x.GetComponent<Button>() != null) ?? t.Single(); }
         string Ecrit(string nom) => Trouver(nom).GetComponent<Text>().text;
         Button Bouton(string nom) => Trouver(nom).GetComponent<Button>();
         string Phrase(string nom) => Trouver(nom).GetComponent<Infobulle>().Phrase;
@@ -131,6 +132,9 @@ namespace Forge.Interface.Tests
 
         [TestCase(0.4, "Rien")] [TestCase(-12, "Rien")] [TestCase(1, "1 jour")] [TestCase(59.9, "59 jours")] [TestCase(60, "2 mois")] [TestCase(216.3, "7 mois")]
         public void Une_reserve_se_dit_en_jours_puis_en_mois(double jours, string dite) => Assert.That(PanneauDeProvince.Duree(jours), Is.EqualTo(dite));
+
+        [TestCase(0.1125, "+11 %")] [TestCase(-0.078, "-8 %")] [TestCase(0.0045, "+0,5 %")] [TestCase(-0.3, "-30 %")]
+        public void Un_effet_s_arrondit_sur_sa_plaque(double fraction, string ecrit) => Assert.That(PanneauDeProvince.PourCent(fraction).Replace(' ', ' '), Is.EqualTo(ecrit));
 
         static Rect Zone(Transform t) { var c = new Vector3[4]; ((RectTransform)t).GetWorldCorners(c); return Rect.MinMaxRect(c.Min(v => v.x), c.Min(v => v.y), c.Max(v => v.x), c.Max(v => v.y)); }
         // Chaque pièce qui se lit ou se clique, à toute province figée : dans le panneau, le panneau dans l'écran au-dessus de « Ma capitale », et aucune sur une autre.

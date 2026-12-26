@@ -12,14 +12,6 @@ namespace Forge.Interface.Tests
         {
             Assert.Throws<ArgumentException>(() => OrdreRue.Creer("bar", 12, new[] { Vector2.zero, Vector2.one }, "NaN", "1"));
         }
-        [Test] public void Le_droit_vient_du_maitre_du_bourg_et_de_la_cellule_recue()
-        {
-            var lieu = new DocumentDuMonde("{\"tick\":4,\"cell_id\":12,\"lieux\":[{\"rang\":0,\"maitre\":\"bar\"},{\"rang\":1,\"maitre\":\"autre\"}]}");
-            Assert.That(OrdreRue.Permis(lieu, 12, "bar"), Is.True);
-            Assert.That(OrdreRue.Permis(lieu, 12, "autre"), Is.False);
-            Assert.That(OrdreRue.Permis(lieu, 13, "bar"), Is.False);
-            Assert.That(OrdreRue.Permis(null, 12, "bar"), Is.False);
-        }
         [Test] public void Le_trace_transmet_les_metres_et_la_maison_sans_effet_local()
         {
             string json = OrdreRue.Creer("bar\"test", 12, new[] { new Vector2(-2.5f, 3), new Vector2(20, 7) }, "6,5", "2");

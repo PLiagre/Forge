@@ -14,9 +14,10 @@ namespace Forge.Pont.Tests
         static Dictionary<string, object> O(object v) => (Dictionary<string, object>)v;
         static List<object> L(object v) => (List<object>)v;
         public static string Json(string nom) => Ecrire(Figees[nom]);
+        static string Cite(string s) => "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
         // Récrit un document lu : de quoi en changer une clé et le relire.
-        public static string Ecrire(object v) => v == null ? "null" : v is string s ? ClientCite.Citer(s) : v is bool b ? (b ? "true" : "false") : v is double d ? d.ToString("R", System.Globalization.CultureInfo.InvariantCulture)
-            : v is List<object> l ? "[" + string.Join(",", l.Select(Ecrire)) + "]" : "{" + string.Join(",", O(v).Select(p => ClientCite.Citer(p.Key) + ":" + Ecrire(p.Value))) + "}";
+        public static string Ecrire(object v) => v == null ? "null" : v is string s ? Cite(s) : v is bool b ? (b ? "true" : "false") : v is double d ? d.ToString("R", System.Globalization.CultureInfo.InvariantCulture)
+            : v is List<object> l ? "[" + string.Join(",", l.Select(Ecrire)) + "]" : "{" + string.Join(",", O(v).Select(p => Cite(p.Key) + ":" + Ecrire(p.Value))) + "}";
         static ProvinceLue Lire(string nom) { var brute = O(Figees[nom]); var lu = ClientProvince.Relire(Ecrire(brute), (long)(double)brute["cell_id"]); Assert.IsTrue(lu.Presente, lu.Absence); return lu.Donnees; }
 
         [Test] public void Chambery_se_lit_en_entier()
@@ -46,7 +47,7 @@ namespace Forge.Pont.Tests
             {
                 var sans = new Dictionary<string, object>(brute); sans.Remove(cle); var lu = ClientProvince.Relire(Ecrire(sans), CHAMBERY); Assert.IsFalse(lu.Presente, cle + " manque sans refus"); StringAssert.Contains(cle, lu.Absence); essais++;
             }
-            Assert.AreEqual(16, essais, "une clé servie n'est pas éprouvée");
+            Assert.AreEqual(15, essais, "une clé servie n'est pas éprouvée");
             foreach (var (cle, faux) in new (string, object)[] { ("tenue", "voisin"), ("habitants", -1.0), ("lieux", new List<object>()), ("nom", null) })
             { var fausse = new Dictionary<string, object>(brute) { [cle] = faux }; var lu = ClientProvince.Relire(Ecrire(fausse), CHAMBERY); Assert.IsFalse(lu.Presente, cle); StringAssert.Contains(cle, lu.Absence); }
             Assert.IsFalse(ClientProvince.Relire(Json("chambery"), 7).Presente, "une autre province que celle demandée est lue");

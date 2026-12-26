@@ -21,7 +21,9 @@ namespace Forge.Interface
         public const string CHOIX_EN_ATTENTE = "Votre pays commence quand vous lancez le temps.";
         public const float X = 1312, LARGEUR = 584;
         public const double PERIODE_S = 1;
-        const float BORD = 24, DEDANS = LARGEUR - 2 * BORD, ENTETE = 84, GRISE = .4f;
+        const float BORD = 24, DEDANS = LARGEUR - 2 * BORD, ENTETE = 84, GRISE = .5f, HAUTEUR_D_UNE_PLAQUE = 44, PAS_DES_PLAQUES = 50;
+        // Le bois éteint d'un geste impossible, opaque : son texte reste lisible sur le papier du panneau.
+        static readonly Color ETEINT = new Color(.36f, .34f, .31f, 1f);
         const int MODIFICATEURS_MAX = 8;
         static readonly TimeSpan DELAI = TimeSpan.FromSeconds(10);
         // L'icône de chaque nature de bâtiment, prise dans les planches ; une nature neuve prend celle du chantier.
@@ -34,6 +36,7 @@ namespace Forge.Interface
         public RectTransform Panneau { get; private set; }
         public bool LectureEnVol => vol != null && !vol.IsCompleted;
         public bool DepotEnVol => depot != null && !depot.IsCompleted;
+        public string PaysAffiches => pays.text;
         public string MessageAffiche => message.gameObject.activeSelf ? message.text : "";
 
         sealed class Carte { public Button Bouton; public RawImage Icone; public Text Nom, Etat; public Image Avance; public Infobulle Bulle; public string Nature; }
@@ -69,7 +72,11 @@ namespace Forge.Interface
         }
         // Une surface qui porte une infobulle, sans rien dessiner d'elle-même.
         static Infobulle Survol(RectTransform cadre) { var fond = cadre.GetComponent<Image>(); if (fond == null) fond = cadre.gameObject.AddComponent<Image>(); if (fond.sprite == null) fond.color = Color.clear; fond.raycastTarget = true; return cadre.gameObject.AddComponent<Infobulle>(); }
-        static void Section(Transform parent, string titre, float y) => SocleInterface.Intertitre(parent, titre, BORD, y, DEDANS);
+        // Le titre d'une partie ne prend que la gauche de sa ligne : le bilan du grain s'écrit à sa droite.
+        static void Section(Transform parent, string titre, float y)
+        {
+            SocleInterface.Intertitre(parent, titre, BORD, y, DEDANS); var ecrit = parent.GetComponentsInChildren<Text>().Last(t => t.name == "Intertitre").rectTransform; ecrit.sizeDelta = new Vector2(230, ecrit.sizeDelta.y);
+        }
 
         void Construire(Action fermer)
         {
@@ -85,7 +92,7 @@ namespace Forge.Interface
             {
                 var cadre = SocleInterface.Cadre(Panneau, noms[i], BORD + i * 182, 102, 172, 48);
                 Pastille(cadre, icones[i], 0, 0, 48);
-                mesures[i] = (Ecrit(cadre, "Valeur", 56, 0, 116, 28, 20, "encre"), Ecrit(cadre, "Légende", 56, 26, 116, 20, 14, "secondaire"), Survol(cadre));
+                mesures[i] = (Ecrit(cadre, "Valeur", 56, 0, 116, 28, 20, "encre"), Ecrit(cadre, "Légende", 56, 28, 116, 20, 14, "secondaire"), Survol(cadre));
             }
             Section(Panneau, "Grain, par jour", 166); bilan = Ecrit(Panneau, "Bilan du grain", BORD + 240, 164, DEDANS - 240, 26, SocleInterface.Corps, "encre", TextAnchor.MiddleRight);
             bulleDuGrain = Survol(SocleInterface.Cadre(Panneau, "Grain de la province", BORD, 164, DEDANS, 90));
@@ -100,14 +107,15 @@ namespace Forge.Interface
             Section(Panneau, "Modificateurs", 446); sansModificateur = Ecrit(Panneau, SANS_MODIFICATEUR, BORD, 480, DEDANS, 30, 16, "secondaire"); sansModificateur.text = SANS_MODIFICATEUR;
             for (int i = 0; i < MODIFICATEURS_MAX; i++)
             {
-                var cadre = SocleInterface.Cadre(Panneau, "Modificateur " + (i + 1), BORD + i % 2 * 272, 480 + i / 2 * 36, 264, 30); var fond = cadre.gameObject.AddComponent<Image>(); fond.color = SocleInterface.Couleur("bois-brule");
+                var cadre = SocleInterface.Cadre(Panneau, "Modificateur " + (i + 1), BORD + i % 2 * 272, 480 + i / 2 * PAS_DES_PLAQUES, 264, HAUTEUR_D_UNE_PLAQUE); var fond = cadre.gameObject.AddComponent<Image>(); fond.color = SocleInterface.Couleur("bois-brule");
                 var bulle = cadre.gameObject.AddComponent<Infobulle>();
-                modificateurs[i] = (cadre, Ecrit(cadre, "Nom", 10, 0, 164, 30, 15, "papier"), Ecrit(cadre, "Effet", 176, 0, 80, 30, 15, "or", TextAnchor.MiddleRight), bulle);
+                modificateurs[i] = (cadre, Ecrit(cadre, "Nom", 10, 2, 244, 22, 15, "papier"), Ecrit(cadre, "Effet", 10, 23, 244, 18, 13, "or"), bulle);
             }
             bas = SocleInterface.Cadre(Panneau, "Gestes de la province", BORD, 640, DEDANS, 200);
             SocleInterface.Aplat(SocleInterface.Cadre(bas, "Filet", 0, 0, DEDANS, 1), SocleInterface.Couleur("metal"));
             ameliorer = Poser(AMELIORER, "Améliorer", 0, 14, 264, 52, "AlertesEtOrdres/chantier", () => Envoyer(ClientProvince.Ameliorer(maison(), cellule.Value)));
             prix = Ecrit(ameliorer.Bouton.transform, "Prix en points", 184, 0, 34, 52, SocleInterface.Corps, "papier", TextAnchor.MiddleRight); var plume = SocleInterface.Icone(ameliorer.Bouton.transform, "BarreDuPays/plume", 222, 11, 30);
+            ameliorer.Textes[0].rectTransform.sizeDelta = new Vector2(126, 52); // le prix s'écrit à sa droite
             ameliorer.Icones = ameliorer.Icones.Append(plume).ToArray(); ameliorer.Textes = ameliorer.Textes.Append(prix).ToArray();
             lever = Poser(LEVER, "Lever une armée", 272, 14, 264, 52, "BarreDuPays/hommes", () => ouvrirLaGuerre());
             declarer = Poser(DECLARER, "Déclarer la guerre", 272, 14, 264, 52, "ModesDeCarte/guerres", () => ouvrirLaGuerre());
@@ -125,6 +133,7 @@ namespace Forge.Interface
         {
             var bouton = SocleInterface.Commande(bas, nom, x, y, action, phrase: libelle + "."); ((RectTransform)bouton.transform).sizeDelta = new Vector2(largeur, hauteur);
             var texte = bouton.GetComponentInChildren<Text>(); texte.text = libelle; texte.alignment = TextAnchor.MiddleLeft; texte.rectTransform.anchoredPosition = new Vector2(hauteur + 4, 0); texte.rectTransform.sizeDelta = new Vector2(largeur - hauteur - 8, hauteur);
+            var teintes = bouton.colors; teintes.disabledColor = ETEINT; bouton.colors = teintes;
             return new Geste { Bouton = bouton, Textes = new[] { texte }, Icones = new[] { SocleInterface.Icone(bouton.transform, icone, 8, 5, hauteur - 10) }, Bulle = bouton.GetComponent<Infobulle>() };
         }
 
@@ -177,7 +186,7 @@ namespace Forge.Interface
             var p = Montree; var choisie = selection();
             AfficherLEntete(p, choisie);
             AfficherLesMesures(p, choisie); AfficherLeGrain(p); AfficherLesBatiments(p);
-            int rangs = AfficherLesModificateurs(p); float y = 480 + rangs * 36 + 10;
+            int rangs = AfficherLesModificateurs(p); float y = 480 + rangs * PAS_DES_PLAQUES + 6;
             bas.anchoredPosition = new Vector2(BORD, -y); bool avecVille = AfficherLesGestes(p); y += avecVille ? 152 : 76;
             string dit = refus ?? (absence == null ? null : "Province non lue : " + TexteDuMonde.Absence(absence, cellule?.ToString() ?? "?"));
             message.gameObject.SetActive(dit != null); if (dit != null) { message.text = dit; message.rectTransform.anchoredPosition = new Vector2(BORD, -y); y += 48; }
@@ -242,7 +251,7 @@ namespace Forge.Interface
                 var b = servis[i]; string raison = b.Etat != EtatDuBatiment.Absent ? null : b.Refus ?? (b.CoutKg == null ? CHOIX_EN_ATTENTE : null); bool libre = b.Etat == EtatDuBatiment.Absent && raison == null;
                 c.Bouton.interactable = libre && !DepotEnVol;
                 // Bâti, commandé ou en chantier, il ne se clique plus, mais il n'est pas grisé : seul l'impossible l'est.
-                var teintes = c.Bouton.colors; teintes.disabledColor = b.Etat == EtatDuBatiment.Absent && !libre ? new Color(.40f, .38f, .34f, .65f) : SocleInterface.Couleur("fond"); c.Bouton.colors = teintes;
+                var teintes = c.Bouton.colors; teintes.disabledColor = b.Etat == EtatDuBatiment.Absent && !libre ? ETEINT : SocleInterface.Couleur("fond"); c.Bouton.colors = teintes;
                 c.Icone.color = new Color(1, 1, 1, raison == null ? 1 : GRISE); c.Nom.color = raison == null ? SocleInterface.Couleur("papier") : SocleInterface.Attenue;
                 c.Etat.text = b.Etat == EtatDuBatiment.Bati ? "Bâti" : b.Etat == EtatDuBatiment.Commande ? "Commandé" : b.Etat == EtatDuBatiment.Chantier ? "En chantier" : b.CoutKg is double kg ? TexteDuMonde.Masse(kg) : "";
                 c.Etat.color = b.Etat == EtatDuBatiment.Absent ? c.Nom.color : SocleInterface.Couleur("or");
@@ -270,7 +279,7 @@ namespace Forge.Interface
             c.Nom.text = b.Nom; c.Nom.supportRichText = c.Etat.supportRichText = false; return c;
         }
 
-        // Une plaque par modificateur : son nom et son premier effet au bourg, ou autour de lui ; le détail est au survol. Rend les rangs occupés.
+        // Une plaque par modificateur : son nom, et dessous ce qu'il change au bourg, ou autour de lui, arrondi ; le détail est au survol. Rend les rangs occupés.
         int AfficherLesModificateurs(ProvinceLue p)
         {
             var servis = p?.Modificateurs ?? new List<ModificateurDeProvince>(); sansModificateur.gameObject.SetActive(servis.Count == 0);
@@ -279,10 +288,12 @@ namespace Forge.Interface
             {
                 var m = modificateurs[i]; m.cadre.gameObject.SetActive(i < montres); if (i >= montres) continue;
                 if (trop && i == MODIFICATEURS_MAX - 1) { var reste = servis.Skip(i).ToList(); m.nom.text = "Et " + reste.Count + " autres"; m.effet.text = ""; m.bulle.phrase = string.Join("\n\n", reste.Select(Decrire)); continue; }
-                var s = servis[i]; var e = s.Effets.FirstOrDefault(); m.nom.text = s.Nom; m.effet.text = e == null ? "" : TexteDuMonde.Pourcentage(e.Bourg ?? e.AilleursMax ?? 0); m.bulle.phrase = Decrire(s);
+                var s = servis[i]; m.nom.text = s.Nom; m.effet.text = string.Join(", ", s.Effets.Select(e => e.Grandeur + " " + PourCent(e.Bourg ?? e.AilleursMax ?? 0))); m.bulle.phrase = Decrire(s);
             }
             return Math.Max(1, (montres + 1) / 2);
         }
+        // Un effet arrondi à l'entier, ou au dixième quand il n'atteint pas un pour cent.
+        public static string PourCent(double fraction) => TexteDuMonde.Pourcentage(Math.Round(fraction, Math.Abs(fraction) < .01 ? 3 : 2, MidpointRounding.AwayFromZero));
         public static string Decrire(ModificateurDeProvince m)
         {
             string Effet(EffetDeProvince e)
@@ -305,7 +316,7 @@ namespace Forge.Interface
             var lue = partie(); long? siege = lue?.Maison != null && lue.Maison.Presente ? lue.Maison.Donnees.Siege.CellId : (long?)null; bool capitale = p != null && maison() != null && siege == p.CellId;
             bool dehors = p?.Declaration != null; var levee = lue?.Ordres != null && lue.Ordres.Presente ? lue.Ordres.Donnees.Levee : null;
             Regler(lever, !dehors, maison() == null ? attente : !capitale ? LA_CAPITALE_SEULE : levee == null ? EN_LECTURE : levee.Refus == null ? null : GestesDesJauges.Raison(levee.Refus, maison()), levee == null || !capitale ? null : TexteDuMonde.Nombre(levee.Lieux.Sum(l => l.HommesMax)) + " hommes peuvent partir.");
-            Regler(declarer, dehors, p?.Declaration?.Refus == null ? null : GestesDesJauges.Raison(p.Declaration.Refus, maison()), p?.Declaration?.Raison);
+            Regler(declarer, dehors, p?.Declaration?.Refus == null ? null : GestesDesJauges.Raison(p.Declaration.Refus, maison()), p?.Declaration == null ? EN_LECTURE : p.Declaration.Raison);
             Regler(entrer, capitale, ville.Actif ? null : ville.Phrase ?? EN_LECTURE, ville.Phrase);
             return capitale;
         }
