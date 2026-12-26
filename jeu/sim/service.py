@@ -31,6 +31,7 @@ from sim.guerre import GuerreInvalide, devis_des_ordres, document_servi_de_la_gu
 from sim.paix import devis_de_la_paix
 from sim import rencontres
 from sim.pays import PaysInconnu, pays
+from sim.province_servie import document_de_la_province
 from sim.jauges import avant_le_tick, document_des_jauges
 from sim.evenements import document_de_l_evenement
 from sim.batiments import document_des_batiments, documents_des_plans
@@ -836,6 +837,15 @@ class ServeurMonde(ThreadingHTTPServer):
                 garde[maison_id] = _serialiser(document)
             return garde[maison_id]
 
+    def octets_de_la_province(self, cell_id, maison_id=None):
+        """`/province` : la province, son grain, ses bâtiments et les gestes de la maison, sous le verrou du tick."""
+        with self.verrou_tick:
+            if maison_id is not None and not any(m.id == maison_id for m in self.world.maisons):
+                raise MaisonInconnue(maison_id)
+            if cell_id not in self.world.cells:
+                raise KeyError(cell_id)
+            return _serialiser(document_de_la_province(self.world, cell_id, self._noms[cell_id], maison_id))
+
     def octets_de_l_evenement(self, maison_id):
         """`/evenement` : l'événement en attente de la maison, lu sous le verrou du tick, au tick publié."""
         with self.verrou_tick:
@@ -1057,6 +1067,29 @@ class RequetesMonde(BaseHTTPRequestHandler):
                 corps = self.server.octets_du_pays(recue)
             except PaysInconnu:
                 self._refuser(HTTPStatus.NOT_FOUND, f"maison inconnue : reçu {recue!r}")
+                return
+            self._repondre_octets(HTTPStatus.OK, corps)
+            return
+        if cible.path == "/province":
+            # La province d'un seul tenant, et ce que la maison peut y faire, au tick du monde.
+            valeurs = parse_qs(cible.query, keep_blank_values=True).get("maison")
+            recue = None if valeurs is None else valeurs if len(valeurs) != 1 else valeurs[0]
+            if recue is not None and (not isinstance(recue, str) or not recue):
+                self._refuser(HTTPStatus.BAD_REQUEST,
+                              f"paramètre maison invalide : reçu {recue!r}, attendu un identifiant de maison")
+                return
+            try:
+                cell_id = _parametre_entier(cible.query, "cell")
+            except ValueError as exc:
+                self._refuser(HTTPStatus.BAD_REQUEST, str(exc))
+                return
+            try:
+                corps = self.server.octets_de_la_province(cell_id, recue)
+            except MaisonInconnue:
+                self._refuser(HTTPStatus.NOT_FOUND, f"maison inconnue : reçu {recue!r}")
+                return
+            except KeyError:
+                self._refuser(HTTPStatus.NOT_FOUND, f"cell inconnu : reçu {cell_id!r}")
                 return
             self._repondre_octets(HTTPStatus.OK, corps)
             return

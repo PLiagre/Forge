@@ -1,0 +1,217 @@
+"""La province d'un seul tenant, pour son panneau : qui la tient, son grain, ses bâtiments, ce qui la modifie, et les gestes.
+
+Une vue dérivée (MODELE.md, « La province servie ») : rien ne se stocke, rien ne s'écrit. Chaque prix et chaque
+refus sont ceux que le dépôt rendrait au même instant, par les mêmes fonctions que lui ; seuls les mots du refus
+changent, dits au joueur sans identifiant et avec leurs unités.
+"""
+import sim.constants as _constantes
+from sim import batiments as _batiments, guerre as _guerre, jauges as _jauges, modificateurs as _modificateurs
+from sim.departs import ration_journaliere, reserve_en_jours
+from sim.flux import _jours_de_fenetre, flux_de_lieu
+from sim.model import lire_stock_marchandise
+
+# Qui tient le bourg, pour la maison qui lit : elle-même, un vassal à n'importe quel degré, une autre maison, personne.
+A_VOUS, A_UN_VASSAL, A_UN_AUTRE, A_PERSONNE = "vous", "vassal", "autre", "personne"
+# Où en est un bâtiment dans la province.
+ABSENT, COMMANDE, EN_CHANTIER, BATI = "absent", "commande", "chantier", "bati"
+KG_PAR_TONNE = 1000
+
+_REFUS_DE_LA_TENUE = {
+    A_UN_VASSAL: "ce bourg est à votre vassal : lui seul y commande",
+    A_UN_AUTRE: "ce bourg n'est pas à vous",
+    A_PERSONNE: "personne ne tient ce bourg",
+}
+
+
+def ecrire_masse(kg) -> str:
+    """Une masse comme on la lit : en kilos sous la tonne, en tonnes à une décimale au-delà."""
+    if kg < KG_PAR_TONNE:
+        return f"{_guerre.ecrire_nombre(kg, 0)} kg"
+    return f"{_guerre.ecrire_nombre(kg / KG_PAR_TONNE, 1)} t"
+
+
+def _bourg(cellule):
+    return next((lieu for lieu in cellule.lieux if lieu.rang == 0), None)
+
+
+def tenue_du_bourg(monde, maison, cell_id, par_id=None) -> str:
+    """À qui est le bourg de la province, pour `maison` (`None` : personne ne lit, il est à un autre)."""
+    maitre = getattr(_bourg(monde.cells[cell_id]), "maitre", None)
+    if maitre is None:
+        return A_PERSONNE
+    par_id = _guerre.index_des_maisons(monde) if par_id is None else par_id
+    vues, montee = set(), maitre
+    while maison is not None and montee is not None and montee not in vues:
+        if montee == maison:
+            return A_VOUS if montee == maitre else A_UN_VASSAL
+        vues.add(montee)
+        montee = par_id[montee].suzerain if montee in par_id else None
+    return A_UN_AUTRE
+
+
+def _grain(monde, cellule) -> dict:
+    """Ce que la province récolte, mange, donne et échange par jour, en moyenne des jours observés, et sa réserve.
+
+    `mange_par_jour_kg` est le besoin de ses habitants d'aujourd'hui. Avant le premier jour joué, rien n'est
+    mesuré : les moyennes valent `None`, jamais zéro."""
+    jours = list(_jours_de_fenetre(monde))
+    ration = ration_journaliere()
+    stock = max(0.0, lire_stock_marchandise(cellule, _constantes.MARCHANDISE_NOURRITURE))
+    grain = {
+        "jours": len(jours), "recolte_par_jour_kg": None, "preleve_par_jour_kg": None,
+        "recu_par_jour_kg": None, "envoye_par_jour_kg": None,
+        "mange_par_jour_kg": cellule.population * ration, "reserve_kg": stock,
+        "reserve_jours": (None if cellule.population <= 0
+                          else reserve_en_jours(cellule.population, stock, max(0.0, cellule.food_deficit_kg), ration)),
+    }
+    if jours:
+        cid, observes = cellule.cell_id, len(jours) * _constantes.TICK_DURATION_DAYS
+        grain["recolte_par_jour_kg"] = sum(sum((jour.recoltes or {}).get(cid, ())) for jour in jours) / observes
+        grain["preleve_par_jour_kg"] = sum(flux_de_lieu(monde, cid, lieu.rang)["preleve_kg"]
+                                           for lieu in cellule.lieux) / observes
+        grain["recu_par_jour_kg"] = sum(kg for jour in jours for (_de, a), kg in jour.commerce.items()
+                                        if a == cid) / observes
+        grain["envoye_par_jour_kg"] = sum(kg for jour in jours for (de, _a), kg in jour.commerce.items()
+                                          if de == cid) / observes
+    return grain
+
+
+def _effet(donnees, definition) -> dict:
+    return {"nom": definition.nom, "grandeur": definition.grandeur,
+            "grandeur_nom": donnees.grandeurs[definition.grandeur].nom, "valeur": definition.valeur}
+
+
+def _refus_du_batiment(tenue, devis) -> str | None:
+    """Le refus du dépôt dans les mots du joueur ; `None` quand le dépôt l'accepterait."""
+    if devis["refus"] is None:
+        return None
+    if tenue != A_VOUS:
+        return _REFUS_DE_LA_TENUE[tenue]
+    if devis["manque_kg"] > 0:
+        return f"il manque {ecrire_masse(devis['manque_kg'])} de grain à votre grenier"
+    return "il n'y a pas assez de paysans pour ce chantier"
+
+
+def _document_des_batiments(monde, maison, cell_id, tenue, donnees) -> list:
+    """Chaque bâtiment que le monde connaît, par nature : son état ici, et, s'il manque, son prix et son refus du jour.
+
+    Sans `maison`, l'état et les effets seuls."""
+    from sim.intentions import batiments_engages
+    types = _batiments.charger_types()
+    ici = {b.nature: b for b in getattr(monde, "batiments_de_province", ()) if b.cell_id == cell_id}
+    commandes = {nature for cid, nature in batiments_engages(monde, maison) if cid == cell_id}
+    documents = []
+    for nature, type_ in types.items():
+        bati = ici.get(nature)
+        if bati is not None:
+            etat = EN_CHANTIER if bati.en_chantier else BATI
+        else:
+            etat = COMMANDE if nature in commandes else ABSENT
+        document = {
+            "nature": nature, "nom": type_.nom, "dit": type_.dit, "etat": etat,
+            "effets": [_effet(donnees, donnees.definitions[nom]) for nom in type_.modificateurs],
+            "travail_requis": None if bati is None else bati.travail_requis,
+            "travail_fourni": None if bati is None else bati.travail_fourni,
+            "cout_kg": None, "jours": None, "refus": None,
+        }
+        if etat == ABSENT and maison is not None:
+            devis = _batiments.devis(monde, maison, cell_id, nature, types)
+            # Au mieux : tous ses bras chaque jour, sans jour d'attente.
+            document |= {"cout_kg": devis["cout_kg"], "jours": -(-devis["journees"] // devis["bras_par_jour"]),
+                         "refus": _refus_du_batiment(tenue, devis)}
+        documents.append(document)
+    return documents
+
+
+def _amelioration(monde, maison, cell_id, tenue, donnees) -> dict:
+    """L'amélioration de la province : son niveau, celles déjà commandées, le prix de la suivante et son refus."""
+    from sim.intentions import AmeliorerUneProvince, DepenserJauge
+    regles = _jauges.charger_regles()
+    table = regles.amelioration
+    gestes = [i.geste for i in monde.intentions_en_attente if isinstance(i, DepenserJauge) and i.maison == maison]
+    cellules = [i.cell_id for i in monde.intentions_en_attente
+                if isinstance(i, AmeliorerUneProvince) and i.maison == maison]
+    commandees = cellules.count(cell_id)
+    refus = _jauges.verifier_amelioration(monde, maison, cell_id, regles, gestes, cellules)
+    return {"nom": table["nom"], "dit": table["dit"], "niveau": _jauges.niveau_de_province(monde, cell_id),
+            "commandees": commandees, "reserve": table["reserve"],
+            "reserve_nom": regles.points[table["reserve"]]["nom"],
+            "cout": _jauges.cout_du_niveau_suivant(monde, cell_id, regles, commandees),
+            "effet": _effet(donnees, donnees.definitions[table["modificateur"]]),
+            "refus": refus if refus is None or tenue == A_VOUS else _REFUS_DE_LA_TENUE[tenue]}
+
+
+def _modificateurs_de_la_province(monde, cellule, donnees) -> list:
+    """Ce qui modifie la province, regroupé par nom, source et durée, dans l'ordre alphabétique des noms.
+
+    Un même modificateur touche souvent chaque lieu, plus au bourg qu'autour : chaque effet dit la grandeur, ce
+    qu'elle gagne au `bourg` et ce qu'elle gagne autour, de `ailleurs_min` à `ailleurs_max` ; `None` là où aucune
+    pose ne touche. Deux poses du même nom sur un même lieu s'additionnent, comme le moteur les additionne."""
+    mots = _modificateurs.charger_mots_des_sources()
+    groupes = {}
+    for pose in sorted(getattr(monde, "modificateurs", ()), key=_modificateurs._ordre):
+        sorte, *cle = pose.cible
+        if sorte == "pays":
+            rangs = [lieu.rang for lieu in cellule.lieux if lieu.maitre == cle[0]]
+        elif cle[0] != cellule.cell_id:
+            rangs = []
+        else:
+            rangs = [cle[1]] if sorte == "lieu" else [lieu.rang for lieu in cellule.lieux]
+        reste = None if pose.fin is None else (pose.fin - monde.ticks_ecoules) * _constantes.TICK_DURATION_DAYS
+        for rang in rangs:
+            effets = groupes.setdefault((pose.nom, mots[pose.source.partition(":")[0]], reste), {})
+            par_rang = effets.setdefault(pose.grandeur, {})
+            par_rang[rang] = par_rang.get(rang, 0) + pose.valeur
+    documents = []
+    for (nom, source_dite, reste), effets in groupes.items():
+        lignes = []
+        for grandeur, par_rang in effets.items():
+            ailleurs = [valeur for rang, valeur in par_rang.items() if rang != 0]
+            lignes.append({"grandeur": grandeur, "grandeur_nom": donnees.grandeurs[grandeur].nom,
+                           "bourg": par_rang.get(0), "ailleurs_min": min(ailleurs, default=None),
+                           "ailleurs_max": max(ailleurs, default=None)})
+        documents.append({"nom": nom, "source_dite": source_dite, "reste_jours": reste, "effets": lignes})
+    return sorted(documents, key=lambda d: (d["nom"], d["source_dite"], d["reste_jours"] or 0))
+
+
+def _declaration(monde, maison, cell_id, tenue, par_id) -> dict | None:
+    """La guerre à déclarer au pays qui tient le bourg : son refus, ou sa raison ; `None` dans le pays de `maison`."""
+    from sim.intentions import declarations_en_attente
+    if tenue in (A_VOUS, A_UN_VASSAL):
+        return None
+    if tenue == A_PERSONNE:
+        return {"refus": _REFUS_DE_LA_TENUE[tenue], "raison": None}
+    refus, raison = _guerre.lire_declaration(monde, maison, _bourg(monde.cells[cell_id]).maitre,
+                                             declarations_en_attente(monde), par_id)
+    return {"refus": refus, "raison": None if raison is None else raison.texte}
+
+
+def document_de_la_province(monde, cell_id, noms, maison=None) -> dict:
+    """`/province` : la province `cell_id` telle que `maison` la voit au tick courant.
+
+    `noms` : les noms servis de ses lieux et de ses maisons (`sim.noms`). Sans `maison`, la province se lit sans
+    aucun geste : `amelioration` et `declaration` valent `None`, et aucun bâtiment n'a de prix."""
+    cellule, donnees = monde.cells[cell_id], _modificateurs.charger_donnees()
+    par_id = _guerre.index_des_maisons(monde)
+    tenue = tenue_du_bourg(monde, maison, cell_id, par_id)
+    des_lieux = {entree["rang"]: entree["nom"] for entree in noms["lieux"]}
+    maitre = getattr(_bourg(cellule), "maitre", None)
+    ration = ration_journaliere()
+    lieux = []
+    for lieu in sorted(cellule.lieux, key=lambda l: l.rang):
+        stock = lire_stock_marchandise(lieu, _constantes.MARCHANDISE_NOURRITURE)
+        lieux.append({"rang": lieu.rang, "nom": des_lieux[lieu.rang], "habitants": lieu.population,
+                      "maitre": lieu.maitre,
+                      "reserve_jours": (None if lieu.population <= 0 else reserve_en_jours(
+                          lieu.population, stock, lieu.dette_alimentaire_kg, ration))})
+    return {
+        "cell_id": cell_id, "tick": monde.ticks_ecoules, "date": monde.date_simulation, "maison": maison,
+        "nom": des_lieux.get(0), "tenue": tenue,
+        "seigneur": None if maitre is None else {"id": maitre, **noms["maisons"][maitre]},
+        "habitants": cellule.population, "surface_km2": cellule.area_km2, "lieux": lieux,
+        "grain": _grain(monde, cellule),
+        "modificateurs": _modificateurs_de_la_province(monde, cellule, donnees),
+        "batiments": _document_des_batiments(monde, maison, cell_id, tenue, donnees),
+        "amelioration": None if maison is None else _amelioration(monde, maison, cell_id, tenue, donnees),
+        "declaration": None if maison is None else _declaration(monde, maison, cell_id, tenue, par_id),
+    }
