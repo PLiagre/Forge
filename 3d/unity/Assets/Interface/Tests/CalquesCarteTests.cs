@@ -215,14 +215,14 @@ namespace Forge.Interface.Tests
             var guerre = new[] { new GuerreLue(1, "m10", "m20", 2) };
             var lecture = new LectureDuMode(ModeDeCarte.Guerres, null, null, Terres(), Guerres(guerre));
             Assert.That(Peintes(lecture), Is.EqualTo(new[] { PA, PB, BelligerantsDesPays.EN_PAIX }), "Cendre, en paix, est marquée");
-            Assert.That(lecture.Guerres.PaysEnGuerre, Is.EquivalentTo(new[] { A, B })); Assert.That(lecture.Detail, Does.Contain("Guerres au jour 6 de 1400.").And.Contain("\nAvalon contre Brume.").And.Contain("Aucune terre assiégée."));
+            Assert.That(lecture.Guerres.PaysEnGuerre, Is.EquivalentTo(new[] { A, B })); Assert.That(lecture.Detail, Does.Contain("Guerres au 6 janvier 1400.").And.Contain("\nAvalon contre Brume.").And.Contain("Aucune terre assiégée."));
             var deux = new LectureDuMode(ModeDeCarte.Guerres, null, null, Terres(), Guerres(guerre.Concat(new[] { new GuerreLue(2, "m30", "m20", 3) }).ToArray()));
             Assert.That(Peintes(deux), Is.EqualTo(new[] { PA, PB, PC }));
             var siege = new LectureDuMode(ModeDeCarte.Guerres, null, null, Terres(), Guerres(guerre, 20));
             Assert.That(Peintes(siege), Is.EqualTo(new[] { PA, BelligerantsDesPays.ASSIEGEE, BelligerantsDesPays.EN_PAIX })); Assert.That(siege.Detail, Does.Contain("1 terre assiégée."));
             var paix = new LectureDuMode(ModeDeCarte.Guerres, null, null, Terres(), Guerres(new GuerreLue[0]));
             Assert.That(Peintes(paix), Is.All.EqualTo(BelligerantsDesPays.EN_PAIX)); Assert.That((paix.Echelle, paix.Legende), Is.EqualTo(((EchelleDuMode)null, "Aucune armée en campagne")));
-            Assert.That(paix.Detail, Does.Contain("Aucune guerre ni armée servie au jour 6 de 1400."));
+            Assert.That(paix.Detail, Does.Contain("Aucune guerre ni armée servie au 6 janvier 1400."));
             // Contre-épreuve : une armée en campagne sans guerre servie rend l'échelle.
             Assert.That(new LectureDuMode(ModeDeCarte.Guerres, null, null, Terres(), Guerres(new GuerreLue[0], 30)).Echelle, Is.Not.Null);
         }

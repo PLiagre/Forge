@@ -22,6 +22,7 @@ namespace ForgeLocal3D
     //   Unity -batchmode -quit -projectPath 3d/unity -executeMethod ForgeLocal3D.Capture.Photographier -forgeCaptures <dossier>
     //         [-forgeSeed S] [-forgeTicks N] [-forgeCell C] [-forgeScenario G] [-forgeServiceEpreuve] [-forgeServiceIa]
     //         [-forgeServiceProgramme] [-forgeServiceModificateurs] [-forgeTravailEnceinte J] [-forgeRangerLaPlanche]
+    //         [-forgeSeulement P]
     // Avant le Play, on lance le service de `sim/` (graine S, poussé au tick N ; `--epreuve` avec
     // -forgeServiceEpreuve, suivi de `--travail-enceinte J` avec -forgeTravailEnceinte, un nombre fini > 0
     // qui exige -forgeServiceEpreuve ; `--ia` avec -forgeServiceIa ; avec -forgeServiceProgramme, le service
@@ -34,6 +35,7 @@ namespace ForgeLocal3D
     // on entre en Play, on laisse passer quelques images, on attend que le panneau ait lu le service,
     // on photographie la caméra de la scène (le plan fixe), on écrit le texte du panneau, puis on
     // joue les scénarios du groupe G (`ScenarioDeCaptureAttribute`), une photo chacun, et on rend la main.
+    // Avec -forgeSeulement, seuls ceux dont le nom commence par P : un long parcours se regarde par morceaux.
     [InitializeOnLoad]
     public static class Capture
     {
@@ -73,6 +75,7 @@ namespace ForgeLocal3D
         public const string TRAVAIL_ENCEINTE = "-forgeTravailEnceinte";
         // La planche de l'atlas se range aussi dans le dépôt (`ScenarioCarteEtAtlas`) : sans ce drapeau, aucune capture ne récrit un fichier versionné.
         public const string RANGER_LA_PLANCHE = "-forgeRangerLaPlanche";
+        const string SEULEMENT = "-forgeSeulement";
         // Le dossier de -forgeCaptures, où un scénario écrit aussi son rapport.
         public static string DossierDesCaptures => SessionState.GetString(Dossier, ".");
         // Ce dont le service a été lancé : sa graine, les jours poussés avant le Play, et les drapeaux qui changent son monde.
@@ -338,9 +341,10 @@ namespace ForgeLocal3D
         static MethodInfo[] ScenariosDuGroupe(string groupe)
         {
             if (string.IsNullOrEmpty(groupe)) return new MethodInfo[0];
+            string prefixe = Argument(SEULEMENT) ?? "";
             var trouves = TypeCache.GetMethodsWithAttribute<ScenarioDeCaptureAttribute>()
                 .Select(m => (m, a: m.GetCustomAttribute<ScenarioDeCaptureAttribute>()))
-                .Where(x => x.a.Groupe == groupe).OrderBy(x => x.a.Nom, StringComparer.Ordinal).ToArray();
+                .Where(x => x.a.Groupe == groupe && x.a.Nom.StartsWith(prefixe, StringComparison.Ordinal)).OrderBy(x => x.a.Nom, StringComparer.Ordinal).ToArray();
             foreach (var (m, a) in trouves)
             {
                 string defaut = a.Defaut();

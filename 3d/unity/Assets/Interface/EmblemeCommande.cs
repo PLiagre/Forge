@@ -11,7 +11,8 @@ namespace Forge.Interface
         public static string Motif(string nom) => nom == "Terres et comptes" ? "coffre" : nom == "Autres maisons" ? "maisons" : nom == "Menu" ? "livre"
             : nom == "Plan du bourg" ? "bourg" : nom == "Politique" ? "banniere"
             : nom == "Population" ? "foule" : nom == "Relief" ? "montagne" : nom == "Vivres" ? "gerbe" : nom == "Guerres" ? "epees"
-            : nom == "Le pays" ? "couronne" : nom == "Fermer" ? "croix" : nom == "Votre maison" ? "ecu" : null;
+            : nom == "Le pays" ? "couronne" : nom == "Fermer" ? "croix" : nom == "Votre maison" ? "ecu"
+            : nom == BoutonDeLaVille.NOM ? "ville" : null;
         public static void Poser(Button bouton, string nom)
         {
             string motif = Motif(nom);
@@ -31,7 +32,15 @@ namespace Forge.Interface
             Reduire(bouton, motif, new Vector2(56, SocleInterface.HauteurCommande));
             return bouton;
         }
-        // Une commande réduite à son motif : la taille donnée, aucun texte, le signe centré et agrandi.
+        // Un signe seul, hors de toute commande.
+        public static EmblemeCommande Signe(Transform parent, string motif, float x, float y, float cote, Color couleur)
+        {
+            var signe = SocleInterface.Cadre(parent, "Signe", x, y, cote, cote).gameObject.AddComponent<EmblemeCommande>();
+            signe.motif = motif; signe.color = couleur; signe.raycastTarget = false;
+            return signe;
+        }
+        public void Changer(string nouveau, Color couleur) { if (motif == nouveau && color == couleur) return; motif = nouveau; color = couleur; SetVerticesDirty(); }
+        // Une commande réduite à son motif : la taille donnée, aucun texte, l'icône des planches au centre, ou le signe gravé, agrandi, si aucune ne le dessine.
         internal static void Reduire(Button bouton, string motif, Vector2 taille)
         {
             bouton.GetComponent<RectTransform>().sizeDelta = taille;
@@ -39,7 +48,13 @@ namespace Forge.Interface
             var repere = (RectTransform)bouton.transform.Find("Repère " + motif);
             repere.anchorMin = repere.anchorMax = repere.pivot = new Vector2(.5f, .5f);
             repere.anchoredPosition = Vector2.zero; repere.localScale = Vector3.one * 1.5f;
+            if (Resources.Load<Texture2D>(SocleInterface.ICONES + PLANCHE + motif) == null) return;
+            repere.gameObject.SetActive(false);
+            var icone = SocleInterface.Icone(bouton.transform, PLANCHE + motif, 0, 0, COTE_DE_L_ICONE).rectTransform;
+            icone.anchorMin = icone.anchorMax = icone.pivot = new Vector2(.5f, .5f); icone.anchoredPosition = Vector2.zero;
         }
+        const string PLANCHE = "Cabinet/";
+        const float COTE_DE_L_ICONE = 34;
         protected override void OnPopulateMesh(VertexHelper dessin)
         {
             dessin.Clear();
@@ -102,6 +117,22 @@ namespace Forge.Interface
                 Trait(dessin, -7, -4, 14, 3);
                 Trait(dessin, -7, -1, 2, 5); Trait(dessin, -1, -1, 2, 5); Trait(dessin, 5, -1, 2, 5);
                 Trait(dessin, -1, -3, 2, 2);
+            }
+            else if (motif == "hausse" || motif == "baisse") // un triangle qui monte ou qui descend
+            {
+                float bout = motif == "hausse" ? 4 : -4; int i = dessin.currentVertCount; var milieu = rectTransform.rect.center;
+                foreach (var p in new[] { new Vector2(-5, -bout), new Vector2(5, -bout), new Vector2(0, bout) }) dessin.AddVert(milieu + p, color, Vector2.zero);
+                dessin.AddTriangle(i, i + 1, i + 2);
+            }
+            else if (motif == "ralentir" || motif == "accelerer") // deux pointes qui se suivent, vers la gauche ou la droite
+            {
+                var milieu = rectTransform.rect.center; float vers = motif == "accelerer" ? 1 : -1;
+                foreach (float x in new[] { -8f, 1f })
+                {
+                    int i = dessin.currentVertCount; float dos = vers > 0 ? x : x + 7, bout = vers > 0 ? x + 7 : x;
+                    foreach (var p in new[] { new Vector2(dos, -8), new Vector2(dos, 8), new Vector2(bout, 0) }) dessin.AddVert(milieu + p, color, Vector2.zero);
+                    dessin.AddTriangle(i, i + 1, i + 2);
+                }
             }
             else if (motif == "croix") // deux diagonales épaisses qui se croisent au centre
             {

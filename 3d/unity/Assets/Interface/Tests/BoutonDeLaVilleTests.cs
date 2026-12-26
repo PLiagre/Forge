@@ -85,14 +85,12 @@ namespace Forge.Interface.Tests
             Transform toile = racine.transform.Find("Cabinet"); var bandeau = (RectTransform)toile.Find("FORGE · Le cabinet");
             Rect zone = Monde((RectTransform)Bouton.transform), barre = Monde(bandeau);
             Assert.That(barre.Contains(zone.min) && barre.Contains(zone.max), Is.True, "le bouton sort du bandeau");
-            var date = bandeau.GetComponentsInChildren<Text>(true).Single(t => t.name == "Lecture de la date…");
+            var date = bandeau.GetComponentsInChildren<Text>(true).Single(t => t.name == CabinetDeCarte.DATE);
             var voisins = new List<RectTransform> { date.rectTransform, (RectTransform)bandeau.Find(CabinetDeCarte.DOSSIERS), (RectTransform)bandeau.Find(CabinetDeCarte.PAYS), (RectTransform)toile.Find("Menu") };
             voisins.AddRange(bandeau.GetComponentsInChildren<Button>(true).Where(b => b != Bouton && b.transform.parent == bandeau).Select(b => (RectTransform)b.transform));
             Assert.That(voisins.Count, Is.GreaterThanOrEqualTo(7), "les voisins du bouton ne sont pas tous lus");
             foreach (var voisin in voisins) Assert.That(zone.Overlaps(Monde(voisin)), Is.False, "le bouton recouvre « " + voisin.name + " »");
-            var texte = Bouton.GetComponentInChildren<Text>(); Assert.That(texte.preferredWidth, Is.LessThanOrEqualTo(BoutonDeLaVille.LARGEUR), "son nom déborde");
-            foreach (string ecrit in new[] { "Date indisponible : le monde ne répond pas", HorlogeDeCarte.Decrire(new HorlogeLue(364, new DateDuMonde(1400, 365), 1.5)) })
-            { date.text = ecrit; Assert.That(date.preferredWidth, Is.LessThanOrEqualTo(date.rectTransform.sizeDelta.x), "la date raccourcie déborde : " + ecrit); }
+            Assert.That(Bouton.GetComponentsInChildren<Text>(), Is.Empty, "l'icône de la ville écrit encore son nom"); Assert.That(Bouton.GetComponentInChildren<RawImage>().texture, Is.Not.Null);
         }
     }
 }

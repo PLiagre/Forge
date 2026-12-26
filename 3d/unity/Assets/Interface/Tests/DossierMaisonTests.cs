@@ -16,7 +16,7 @@ namespace Forge.Interface.Tests
         [Test] public void Les_flux_gardent_periode_unites_et_zero_mesure()
         {
             string texte = DossierMaison.Decrire(new DocumentDuMonde(Document), null, Temoin).Replace("\r", "");
-            foreach (string attendu in new[] { "jour 8 de 1400", "30 jours", "12,5 kg", "0 kg", "5 personnes", "6 personnes", "Bar-le-Duc", "aucun", "TERRES TENUES\nBar-le-Duc" })
+            foreach (string attendu in new[] { "8 janvier 1400", "30 jours", "12,5 kg", "0 kg", "5 personnes", "6 personnes", "Bar-le-Duc", "aucun", "TERRES TENUES\nBar-le-Duc" })
                 StringAssert.Contains(attendu, texte);
             StringAssert.Contains("Salaires : non transmis", texte);
         }
@@ -45,7 +45,7 @@ namespace Forge.Interface.Tests
         [Test] public void La_part_et_le_grenier_sont_lus_exactement()
         {
             string texte = D(Complet);
-            foreach (string attendu in new[] { "Prélèvement : 25 %", "Grenier : bois : 0 kg · nourriture : 1,23 t", "ABSENCES DÉCLARÉES\naucune", "jour 8 de 1400", "12,5 kg", "Salaires : non transmis" })
+            foreach (string attendu in new[] { "Prélèvement : 25 %", "Grenier : bois : 0 kg · nourriture : 1,23 t", "ABSENCES DÉCLARÉES\naucune", "8 janvier 1400", "12,5 kg", "Salaires : non transmis" })
                 StringAssert.Contains(attendu, texte.Replace("\r", ""));
             StringAssert.Contains("Suzerain : aucun\nPrélèvement", texte.Replace("\r", ""));
             StringAssert.Contains("Prélèvement : non transmis", D(Document)); StringAssert.Contains("Grenier : non transmis", D(Document));
@@ -83,9 +83,9 @@ namespace Forge.Interface.Tests
                 dossier.Initialiser(parent.transform, () => "bar", lecture, suzerain, () => publie, new NomsDesTerres(_ => LectureLieu.Absent("hors du témoin")));
                 dossier.Pas(0); Assert.AreEqual(0, appels, "feuillet fermé");
                 parent.GetComponentsInChildren<UnityEngine.UI.Button>(true).Single(b => b.name == "Terres et comptes").onClick.Invoke();
-                dossier.Pas(0); Assert.AreEqual(1, appels); StringAssert.Contains("jour 8 de 1400", dossier.TexteAffiche);
+                dossier.Pas(0); Assert.AreEqual(1, appels); StringAssert.Contains("8 janvier 1400", dossier.TexteAffiche);
                 dossier.Pas(0); dossier.Pas(10); Assert.AreEqual(1, appels, "même tick");
-                publie = 8; servi = 8; dossier.Pas(10); Assert.AreEqual(2, appels); StringAssert.Contains("jour 9 de 1400", dossier.TexteAffiche);
+                publie = 8; servi = 8; dossier.Pas(10); Assert.AreEqual(2, appels); StringAssert.Contains("9 janvier 1400", dossier.TexteAffiche);
                 publie = 9; panne = true;
                 dossier.Pas(20); Assert.AreEqual(3, appels); StringAssert.Contains("service en panne", dossier.TexteAffiche);
                 dossier.Pas(21); Assert.AreEqual(3, appels, "après un échec");
@@ -94,7 +94,7 @@ namespace Forge.Interface.Tests
                 dossier.Pas(24.2); Assert.AreEqual(5, appels);
                 Assert.IsNull(lecture.Erreur, "horloge inconnue");
                 Assert.IsNotNull(lecture.Document); Assert.AreEqual(9L, lecture.Document.Tick);
-                StringAssert.Contains("jour 10 de 1400", dossier.TexteAffiche);
+                StringAssert.Contains("10 janvier 1400", dossier.TexteAffiche);
                 dossier.Pas(25); Assert.AreEqual(5, appels, "tick inconnu");
                 dossier.Pas(26.3); Assert.AreEqual(6, appels);
             }
@@ -109,7 +109,7 @@ namespace Forge.Interface.Tests
             string json = R(R(R(R(Complet, "[{\"cell_id\":10430,\"rang\":0}]", "[{\"cell_id\":10430,\"rang\":0},{\"cell_id\":10430,\"rang\":2},{\"cell_id\":10437,\"rang\":1}]"),
                 "\"preleve_kg\":12.5", "\"preleve_kg\":41712"), "\"partis_personnes\":5", "\"partis_personnes\":1"), "\"arrives_personnes\":6", "\"arrives_personnes\":6,\"salaires_payes_kg\":1500");
             string texte = DossierMaison.Decrire(new DocumentDuMonde(json), null, (c, r) => noms[(c, r)]).Replace("\r", "");
-            Assert.AreEqual("Bar · seigneurie · jour 8 de 1400", texte.Split('\n')[0]);
+            Assert.AreEqual("Bar · seigneurie · 8 janvier 1400", texte.Split('\n')[0]);
             foreach (string attendu in new[] { "TERRES TENUES\nBar-le-Duc\nBar-le-Duc · Longeville\nMetz · Scy\n", "Prélevé : 41,7 t", "Salaires : 1,50 t", "Grenier : bois : 0 kg · nourriture : 1,23 t", "Départs : 1 personne\n", "Arrivées : 6 personnes" })
                 StringAssert.Contains(attendu, texte);
             foreach (string refuse in new[] { "Territoire", "lieu 0", "1234" }) StringAssert.DoesNotContain(refuse, texte);
