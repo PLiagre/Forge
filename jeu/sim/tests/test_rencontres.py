@@ -908,21 +908,28 @@ def _jours_de_bataille(rencontres_chaque_jour=True):
 
 @pytest.mark.chronometre
 def test_un_jour_de_bataille_tient_le_budget(monkeypatch):
+    """Le jour entier du service, IA et publication comprises, avec une bataille de mille contre mille, rapporté à
+    la vitesse du PC : le jour nu se mesure avant et après, sur la même machine."""
     from sim.service import BUDGET_TICK_MS
+    from sim.tests.mesure_du_tick import rapport_au_pc
+
+    avant = rapport_au_pc()
+    durees, sans = _jours_de_bataille(), _jours_de_bataille(False)
+    lenteur = (avant + rapport_au_pc()) / 2
 
     def controler(durees):
-        assert statistics.median(durees) < BUDGET_TICK_MS
+        assert statistics.median(durees) / lenteur < BUDGET_TICK_MS
 
-    durees, sans = _jours_de_bataille(), _jours_de_bataille(False)
     for nom, valeurs in (("avec bataille", durees), ("sans bataille", sans)):
-        print(f"jour {nom} : médiane={statistics.median(valeurs):.2f} ms maximum={max(valeurs):.2f} ms "
-              f"budget={BUDGET_TICK_MS} ms", flush=True)
+        mediane = statistics.median(valeurs)
+        print(f"jour {nom} : médiane={mediane:.2f} ms, {mediane / lenteur:.2f} ms sur le PC "
+              f"(machine {lenteur:.2f} fois plus lente), budget={BUDGET_TICK_MS} ms", flush=True)
     controler(durees)
-    # Contre-épreuve : un budget entier de retard dans les rencontres ne passe pas.
+    # Contre-épreuve : un budget entier de retard dans les rencontres, à la vitesse de la machine, ne passe pas.
     vrai = R.chercher
 
     def lente(*args):
-        time.sleep(BUDGET_TICK_MS / 1000)
+        time.sleep(BUDGET_TICK_MS * lenteur / 1000)
         return vrai(*args)
 
     monkeypatch.setattr(R, "chercher", lente)

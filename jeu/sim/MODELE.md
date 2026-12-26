@@ -2586,6 +2586,10 @@ par `World.charger(0)`, jamais une copie, figé hors du ramasse-miettes comme
 `main()` le fait au lancement du service (`regler_le_ramasse_miettes`) : 5
 jours de rodage, 20 chronométrés, puis le réglage est défait. Médiane du tick
 du test du flux sur srv1914711 : 89 à 91 ms, sous 100 ms.
+Un cinquième mesure le jour entier du service, IA et publication comprises, avec
+une bataille de mille contre mille chaque jour, et le rapporte à la vitesse du PC
+par le jour nu joué à côté (`rapport_au_pc`) : 68 à 75 ms, dont une dizaine pour
+la bataille.
 Les départs ajoutent leur total une seule fois
 par groupe. La production et le prélèvement lisent et écrivent les paniers
 par les fonctions de `model.py` ;
