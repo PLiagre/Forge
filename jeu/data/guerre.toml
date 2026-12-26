@@ -58,3 +58,7 @@ hommes_minimum = 200
 # Hors de toute guerre, elle n'en cherche une neuve qu'après tant d'années de paix ;
 # une revendication de 1400 est mûre dès l'ouverture.
 annees_de_paix = 8
+# Une place de son pays assiégée à portée se secourt avant toute place à prendre
+# quand la force qu'elle y mènerait vaut au moins tant de fois celle des
+# assiégeants, comptée comme le capitaine la compte (data/bataille.toml).
+rapport_pour_secourir = 0.8

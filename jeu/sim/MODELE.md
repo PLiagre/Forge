@@ -3750,41 +3750,78 @@ maison de l'IA n'a une place à prendre que dans deux cas (`ia._place_de_guerre`
 Le plus proche se compte en jours de marche (`guerre.jours_de_marche`, au plus
 `ia.jours_de_marche_max`) ; à égalité, le moins peuplé, puis le plus petit
 `cell_id`. Une place à prendre fait bâtir la caserne après le moulin (« Les
-bâtiments de province ») ; sans elle, ni caserne, ni levée, ni déclaration. Le
+bâtiments de province ») ; sans elle, ni caserne, ni levée, ni déclaration.
+
+**L'IA lit les armées ennemies** (`ia._Ennemies`, niveau 2), et rien que ce
+que le joueur voit (`/guerres` les sert) : les armées en guerre avec la maison
+qui se tiennent à un bourg (`rang` 0, `avance_km` nulle, sans destination),
+assiégeantes comprises. Celle qui marche, s'en va ou fuit ne s'y tient pas.
+Elle compte une force comme le capitaine (« La rencontre » :
+`rencontres.force_des_armees` pour une armée, `force_d_une_levee` pour des
+hommes à lever), la fatigue de la marche comprise pour qui doit marcher.
+
+- **Une route barrée.** Une place n'est pas à prendre, pour la levée comme pour
+  la marche, quand la route qui y mène (`guerre.chemin`, départ et arrivée
+  compris) passe par une de ces armées contre qui la maison ne livrerait pas
+  bataille (sa force sous `rapport_pour_livrer` fois la leur). La suivante est
+  à prendre, sinon rien. La route ne se lit que s'il y a une telle armée, d'un
+  seul parcours des distances (`convois._plus_court`, `guerre.route_depuis`).
+- **Secourir** (`secours_d_une_place`). Une place de son pays (à elle, à une
+  maison de sa chaîne ou à un de ses vassaux) assiégée par une armée ennemie, à
+  `ia.jours_de_marche_max` au plus de la capitale comme de là d'où l'on part (une
+  armée en campagne ne court pas secourir au bout du monde), passe avant toute place
+  à prendre quand la force de la maison vaut au moins `ia.rapport_pour_secourir`
+  fois celle des armées ennemies qui s'y tiennent, et que la route est libre ; la
+  plus proche d'abord (jours, habitants, `cell_id`). La levée part de la
+  capitale ; une armée en campagne s'y détourne, sauf si elle y va ou y est
+  déjà. Une armée qui assiège ne lâche son siège que pour sa capitale.
+- **La capitale assiégée.** La levée y naît et sort contre l'assiégeant, avec la
+  même exigence ; trop faible, la maison ne lève pas, les murs valent mieux.
+
+Le
 jour de sa part, si elle ne trace pas de route, n'ouvre pas son grenier, ne
 répond pas à un événement et ne bâtit pas, une maison dont la caserne est
-achevée dans sa capitale tenue, sans armée en campagne ni levée déposée, lève
-sur ses lieux de la cellule de sa capitale, chacun à sa part maximale, autant
+achevée dans sa capitale tenue, sans armée en campagne ni levée déposée, lève,
+pour secourir ou pour prendre, sur ses lieux de la cellule de sa capitale, chacun à sa part maximale, autant
 d'hommes que son grenier en nourrit au-delà de sa réserve voulue pour la marche
 et `ia.jours_de_siege_voulus` jours de siège, jamais plus que la borne de son
-pays, jamais moins que `ia.hommes_minimum`. Pour une guerre neuve elle dépose
+pays, jamais moins que `ia.hommes_minimum`. Une maison qui bâtit, répond ou
+ouvre son grenier ce jour-là ne lève pas, fût-ce pour secourir. Pour une guerre neuve elle dépose
 `declarer_guerre` à la tête du pays, puis `lever_armee` ; en guerre,
 `lever_armee` seul. La raison des deux porte `cible` (la tête du pays ennemi),
 `maitre_de_la_place`, `place`, `jours_de_marche`, `habitants_de_la_place`,
 `hommes`, `grenier_nourriture_kg`, `reserve_voulue_kg`, `vivres_kg` et, pour une
 guerre neuve, `raison_de_la_guerre`. Chaque jour ensuite, chaque armée fait au
 plus un geste, la première règle qui tient : elle rentre si elle a pris une
-place (`place_prise`) ou si, sans vivres, elle a une dette (`armee_affamee`) ;
-elle ne fait rien quand elle assiège ou marche, tant qu'une guerre l'engage ; à
+place (`place_prise`), si, sans vivres, elle a une dette (`armee_affamee`), ou
+si elle a été vaincue ou s'est dérobée à son dernier engagement
+(`armee_battue`, `rencontres.battue`) : renvoyée dès le lendemain, elle ne se
+relève pas tant que la même armée, plus forte, barre la route. Elle marche au
+secours d'une place (`secours_d_une_place`) ; elle ne fait rien quand elle
+assiège, ou qu'elle marche par une route libre, tant qu'une guerre l'engage ; à
 un bourg ennemi, elle
 l'assiège (`place_ennemie`) ; sinon elle marche vers la plus proche place
-d'un ennemi (`marche_vers_la_place`), ou rentre
+d'un ennemi au bout d'une route libre (`marche_vers_la_place`), ou rentre
 s'il n'y en a plus à portée (`sans_place_a_prendre`), sa guerre finie comprise.
+Une armée victorieuse continue ce qu'elle faisait. Les vivres ne comptent pas
+dans le choix : une armée détournée loin peut finir affamée.
 Chaque raison porte
 l'armée, son lieu, ses hommes, ses vivres et sa dette. Les vérifications sont
 celles du dépôt (`verifier_levee`, `lire_declaration`, `verifier_siege`,
-`verifier_marche`) : l'IA ne dépose pas un geste refusé. Mesuré sur la graine
+`verifier_marche`) : l'IA ne dépose pas un geste refusé. Un jour sans armée au
+monde ne lit rien de plus. Mesuré sur la graine
 0, sans joueur : au jour 243, sept guerres, les cinq de 1400, l'Angleterre
 contre l'Écosse (jour 138, l'hommage réclamé) et la Poméranie contre l'Ordre
-teutonique (jour 196, une terre disputée) ; huit armées levées, de 2 400 hommes
+teutonique (jour 196, une terre disputée) ; sept armées levées, de 2 400 hommes
 (la Valachie) à 17 500 (les Ottomans) ; huit guerres au jour 330.
 
 **La paix** se fait par les trois gestes du joueur (« La paix », décision de
 `sim/paix_ia.py`). Mesuré sur la graine 0, sans joueur, sur 900 jours : le
-premier jour de paix est le jour 407 : l'Écosse et l'Angleterre signent une paix
-blanche, et la Poméranie, qui a pris trois places à l'Ordre teutonique, en obtient
-par traité la terre disputée qui avait ouvert leur guerre. Sept traités s'étalent
-jusqu'au jour 866 ; quatre guerres courent au jour 900.
+premier traité est du jour 407 : la Poméranie, qui a pris des places à l'Ordre
+teutonique, en obtient la terre disputée qui avait ouvert leur guerre.
+L'Angleterre bat l'Écosse au jour 573, la seule bataille livrée, et les deux
+traitent au jour 587, contre du grain. Sept traités s'étalent jusqu'au jour 866 ;
+quatre guerres courent au jour 900.
 
 `python3 -m sim.service --ia` (ou `ServeurMonde(…, ia=True)`) active un relevé
 neuf hors de `World`. Sous `verrou_tick`, `jouer_ia` précède chaque tick,
@@ -5104,6 +5141,7 @@ rencontrent se battent, sauf si l'une se dérobe (« La rencontre »).
 | `ia.jours_de_siege_voulus` | 30 | les jours de siège dont l'IA emporte les vivres, en plus de la marche |
 | `ia.hommes_minimum` | 200 | l'IA ne part pas avec moins d'hommes |
 | `ia.annees_de_paix` | 8 | les années de paix de l'IA avant qu'elle cherche une guerre neuve |
+| `ia.rapport_pour_secourir` | 0,8 | la part de la force des assiégeants que l'IA veut réunir pour secourir une place |
 
 `lire_regles` refuse une section ou un champ inconnu, un taux hors de ses
 bornes (les deux parts de fuite dans [0, 1], la dette maximale strictement
@@ -5454,6 +5492,16 @@ pertes au monde. Une armée en bataille ouverte refuse `marcher`, `assieger` et
 avec une bataille ouverte), le capitaine tranche et la finit au tout début du
 tick : un tick n'échoue jamais pour cela.
 
+**Les preuves** (`sim/tests/test_rencontres.py`). Une preuve longue : deux
+maisons de l'IA en guerre, chacune avec sa caserne et du grain, sans aucun geste
+écrit ; l'une assiège la place d'un vassal de l'autre, qui lève, marche à son
+secours et gagne la bataille ; le vaincu rentre, la guerre finit par un traité où
+ses batailles perdues pèsent, et les hommes se conservent à chaque geste. Sans
+les rencontres, la place tombe et la guerre dure. Une preuve `chronometre` :
+`jouer_un_tick()` entier avec l'IA, une bataille de mille contre mille chaque
+jour mesuré, sous `BUDGET_TICK_MS`. Sur le VPS, une bataille de cette taille
+coûte environ 45 ms, dont 38 au pas de la bataille.
+
 ### La paix
 
 `sim/paix.py` et `data/paix.toml`. Seules les deux maisons qu'une guerre oppose
@@ -5530,8 +5578,9 @@ proposition, il ne lit ni n'écrit rien :
   côtés, vassaux compris (`raisons.chaine`), ne tient plus aucun lieu finit,
   issue `conquete`, sans trêve ni proposition ;
 - **l'épuisement** : la dernière avancée d'une guerre est le plus tardif de son
-  début, de la dernière place prise entre les deux camps et du début d'un siège en
-  cours entre eux. Un camp rassemble les maisons dont la chaîne contient
+  début, de la dernière place prise entre les deux camps, du début d'un siège en
+  cours entre eux et de leur dernière bataille livrée (une dérobade n'en est pas
+  une). Un camp rassemble les maisons dont la chaîne contient
   l'agresseur, ou le défenseur. Après `jours_sans_avancer` jours, la guerre finit,
   issue `epuisement` : chacun garde ce qu'il tient, et une trêve de
   `epuisement.treve_annees` ans suit (règle `guerre_epuisee`).
@@ -5550,6 +5599,7 @@ de termes qu'on veut.
 | `grenier` | `grenier` × max(0, 1 − grenier / réserve voulue), la réserve que l'IA garde |
 | `places_perdues`, `places_prises` | `place_perdue` ou `place_prise` × min(places, `places_maximum`) : une place perdue presse, une place prise contente, moins, car le vainqueur en veut plus. Elle compte si une prise de cette guerre l'a fait changer de camp et que son bourg y est encore |
 | `terres_recues` (+), `terres_cedees` (−) | `terre` × terres + `part_du_pays` × habitants de leurs lieux / habitants du pays de la maison |
+| `batailles_perdues`, `batailles_gagnees` | `bataille_perdue` ou `bataille_gagnee` × min(batailles, `batailles_maximum`) : une bataille perdue presse, une gagnée contente un peu. Comptent les batailles livrées (`finie`) entre les deux camps depuis le début de la guerre, jamais les dérobades ; elles ne remettent pas `sans_avancer` à zéro, qui parle de places |
 | `places_rendues` (−) | ce que `places_prises` perd quand les termes rendent des places que la maison a prises dans cette guerre |
 | `grain_recu` (+), `grain_verse` (−) | min(`grain` × kg / réserve voulue de la maison, `grain_maximum`) |
 | `hommage_recu` (+), `hommage_rendu` (−) | `hommage` |
@@ -5564,6 +5614,7 @@ de termes qu'on veut.
 | `poids.guerre_en_cours` | −40 |
 | `poids.sans_avancer_par_an` | 25 |
 | `poids.place_perdue`, `poids.place_prise`, `poids.places_maximum` | 25, 10 et 3 |
+| `poids.bataille_perdue`, `poids.bataille_gagnee`, `poids.batailles_maximum` | 20, 5 et 3 |
 | `poids.hommes`, `poids.grenier` | 10 et 15 |
 | `poids.terre`, `poids.part_du_pays` | 5 et 200 |
 | `poids.grain`, `poids.grain_maximum` | 30 et 40 |
@@ -5616,7 +5667,8 @@ le lendemain.
   répond. La raison : `{regle, cible, guerre, total, raisons, avis: {total,
   raisons}}` ; `regle` vient de sa raison positive la plus lourde hors des
   termes : `places_perdues` donne `des_places_perdues`, `places_prises`
-  `un_gain_a_garder`, toute autre `la_guerre_n_avance_plus`.
+  `un_gain_a_garder`, `batailles_perdues` `d_une_bataille_perdue`,
+  `batailles_gagnees` `d_un_gain`, toute autre `la_guerre_n_avance_plus`.
 
 Mesuré sur le VPS, graine 0 : une proposition coûte environ 25 ms (85 au plus) à
 la maison qui la cherche, une réponse 10 ms, un jour sans décision moins d'1 ms.
@@ -5635,10 +5687,11 @@ avec la trêve la plus courte. Une maison inconnue rend 404, un JSON illisible 4
 ### L'IA et la guerre
 
 **L'IA**, par les mêmes gestes (« Les décisions et les gestes de l'IA ») :
-le jour de sa part, une maison dont la caserne est achevée lève contre un ennemi
-ou, après des années de paix, déclare la guerre à un pays contre qui elle a une
-raison ; chaque jour, ses armées marchent, assiègent ou rentrent ; en guerre,
-elle propose la paix et y répond (« La paix »).
+le jour de sa part, une maison dont la caserne est achevée lève pour secourir une
+place de son pays ou contre un ennemi, ou, après des années de paix, déclare la
+guerre à un pays contre qui elle a une raison ; chaque jour, ses armées
+secourent, marchent, assiègent ou rentrent, sans buter sur une armée plus forte ;
+en guerre, elle propose la paix et y répond (« La paix »).
 
 **Niveau 3, pas simulé** : le chemin du rassemblement à la levée et du retour
 au renvoi (le jour même), le retour des réfugiés après le siège, le butin autre

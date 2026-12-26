@@ -21,18 +21,20 @@ from sim import flux as _flux
 from sim import guerre as _guerre
 from sim.model import _NoBadSpatialField
 from sim.raisons import GuerreInvalide, Lien, Raison, Treve, chaine, index_des_maisons, tete_du_pays
+from sim.rencontres import FINIE
 
 _CHEMIN = Path(__file__).parents[1] / "data" / "paix.toml"
 _SECTIONS = {
     "traite": ("treve_annees_minimum", "treve_annees_maximum", "proposition_jours"),
     "epuisement": ("jours_sans_avancer", "treve_annees"),
-    "poids": ("guerre_en_cours", "sans_avancer_par_an", "place_perdue", "place_prise", "places_maximum", "hommes", "grenier", "terre",
+    "poids": ("guerre_en_cours", "sans_avancer_par_an", "place_perdue", "place_prise", "places_maximum",
+              "bataille_perdue", "bataille_gagnee", "batailles_maximum", "hommes", "grenier", "terre",
               "part_du_pays", "grain", "grain_maximum", "hommage"),
     "ia": ("treve_annees", "jours_entre_propositions", "parts_du_grenier", "hommage_rapport_des_hommes"),
 }
 _ENTIERS = (("traite", "treve_annees_minimum"), ("traite", "treve_annees_maximum"), ("traite", "proposition_jours"),
             ("epuisement", "jours_sans_avancer"), ("epuisement", "treve_annees"), ("poids", "places_maximum"),
-            ("ia", "treve_annees"), ("ia", "jours_entre_propositions"))
+            ("poids", "batailles_maximum"), ("ia", "treve_annees"), ("ia", "jours_entre_propositions"))
 # Le seul poids qui coûte : il est négatif ou nul, les autres positifs ou nuls.
 _POIDS_QUI_COUTE = "guerre_en_cours"
 # La seule donnée qui est une liste.
@@ -61,6 +63,9 @@ class Regles:
     place_perdue: float
     place_prise: float
     places_maximum: int
+    bataille_perdue: float
+    bataille_gagnee: float
+    batailles_maximum: int
     hommes: float
     grenier: float
     terre: float
@@ -266,15 +271,28 @@ def _derniere_prise(monde, guerre, camp) -> int:
     return max([guerre.debut, *(prise["tick"] for prise, _de, _a in _prises_de_la_guerre(monde, guerre, camp))])
 
 
+def _batailles_de_la_guerre(monde, guerre, camp):
+    """`(bataille, camp qui gagne, camp qui perd)` des batailles livrées entre les deux camps depuis le début ;
+    une dérobade n'en est pas une."""
+    for bataille in monde.batailles:
+        if bataille.etat != FINIE or bataille.tick < guerre.debut:
+            continue
+        lus = [camp(engage.maison) for engage in bataille.camps]
+        if None not in lus and lus[0] != lus[1]:
+            vainqueur = bataille.issue["vainqueur"]
+            yield bataille, lus[vainqueur], lus[1 - vainqueur]
+
+
 def derniere_avancee(monde, par_id, guerre) -> int:
-    """Le plus tardif du début de la guerre, de la dernière place prise entre les deux camps et du début
-    d'un siège en cours entre eux."""
-    if not monde.prises and not monde.sieges:
+    """Le plus tardif du début de la guerre, de la dernière place prise entre les deux camps, du début
+    d'un siège en cours entre eux et de leur dernière bataille livrée."""
+    if not monde.prises and not monde.sieges and not monde.batailles:
         return guerre.debut
     camp = _camps(monde, par_id, guerre)
     sieges = (s.debut for _cid, s in sorted(monde.sieges.items())
               if {camp(s.assiegeant), camp(s.defenseur)} == {guerre.agresseur, guerre.defenseur})
-    return max([_derniere_prise(monde, guerre, camp), *sieges])
+    batailles = (b.tick for b, _gagne, _perd in _batailles_de_la_guerre(monde, guerre, camp))
+    return max([_derniere_prise(monde, guerre, camp), *sieges, *batailles])
 
 
 def avancees_des_guerres(monde) -> dict:
@@ -282,7 +300,7 @@ def avancees_des_guerres(monde) -> dict:
     if not monde.guerres:
         return {}
     jours = _ticks(charger_regles().epuisement_jours_sans_avancer)
-    par_id = index_des_maisons(monde) if monde.prises or monde.sieges else None
+    par_id = index_des_maisons(monde) if monde.prises or monde.sieges or monde.batailles else None
     avancees = {}
     for guerre in monde.guerres:
         tick = derniere_avancee(monde, par_id, guerre)
@@ -637,7 +655,8 @@ def _raison(regle, texte, valeur, points) -> dict:
 
 def _raisons_de_la_guerre(monde, par_id, guerre, maison, autre, regles, reserve_kg) -> tuple:
     """`(raisons, places prises)` : ce qui pèse quels que soient les termes (la guerre, son immobilité, les
-    forces, le grenier et les places passées d'un camp à l'autre), et les cellules que `maison` a prises."""
+    forces, le grenier, les places passées d'un camp à l'autre et les batailles livrées), et les cellules que
+    `maison` a prises."""
     ecrire = _guerre.ecrire_nombre
     camp = _camps(monde, par_id, guerre)
     ouverte = (monde.ticks_ecoules - guerre.debut) * _constantes.TICK_DURATION_DAYS
@@ -666,6 +685,14 @@ def _raisons_de_la_guerre(monde, par_id, guerre, maison, autre, regles, reserve_
                     and camp(_guerre._bourg(monde.cells[prise["cell_id"]]).maitre) == preneur}
         if cellules:
             raisons.append(_raison(regle, texte, len(cellules), poids * min(len(cellules), regles.places_maximum)))
+    livrees = list(_batailles_de_la_guerre(monde, guerre, camp))
+    for regle, texte, compte, poids in (
+            ("batailles_perdues", "Des batailles perdues dans cette guerre pressent de traiter.",
+             sum(perd == maison for _b, _gagne, perd in livrees), regles.bataille_perdue),
+            ("batailles_gagnees", "Des batailles gagnées dans cette guerre contentent.",
+             sum(gagne == maison for _b, gagne, _perd in livrees), regles.bataille_gagnee)):
+        if compte:
+            raisons.append(_raison(regle, texte, compte, poids * min(compte, regles.batailles_maximum)))
     return tuple(raisons), frozenset(cellules)
 
 
