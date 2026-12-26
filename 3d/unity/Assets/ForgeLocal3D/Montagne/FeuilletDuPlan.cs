@@ -95,7 +95,7 @@ namespace Forge.Montagne
                 var v = Lus.Vues[k]; y += SocleInterface.HauteurCommande + ECART + 2; Placer(dit, MotsDuLivre.Phrase(v.Dit) + (Absence == null ? "" : " Ce plan ne suit plus le monde."));
                 for (int mot = 0; mot < legende.Count; mot++) { legende[mot].Ecrire(y, v.Mots[mot], MotsDuLivre.Compter(Lus.Maisons.Values.Count(m => m.Classes[k] == mot), "maison", "maisons")); y += LigneDeLegende.HAUTEUR; }
                 y += ECART; MaisonJugee ici = null; if (Maison != null) Lus.Maisons.TryGetValue(Maison.Value, out ici); string mesure = ici == null ? null : MotsDuPlan.Mesurer(v.Vue, ici.Mesures[k], Lus.Ans);
-                choisie.color = SocleInterface.Couleur(ici == null ? "secondaire" : "encre"); Placer(choisie, ici == null ? INVITE : "Cette maison : " + v.Mots[ici.Classes[k]].ToLowerInvariant() + (mesure == null ? "." : ", " + mesure + ".")); filet.anchoredPosition = new Vector2(MARGE, -y); y += ECART + 4; Placer(promesse, MotsDuPlan.Promettre(Lus.Attendu, Lus.Ans));
+                choisie.color = SocleInterface.Couleur(ici == null ? "secondaire" : "encre"); Placer(choisie, ici == null ? INVITE : v.Nom + ", pour cette maison : " + v.Mots[ici.Classes[k]].ToLowerInvariant() + (mesure == null ? "." : ", " + mesure + ".")); filet.anchoredPosition = new Vector2(MARGE, -y); y += ECART + 4; Placer(promesse, MotsDuPlan.Promettre(Lus.Attendu, Lus.Ans));
             }
             foreach (var o in onglets) SocleInterface.Enfoncer(o.Value, o.Key == Vue); feuillet.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, y + MARGE - ECART);
         }

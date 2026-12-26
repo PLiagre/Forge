@@ -36,6 +36,7 @@ MonoBehaviour:
   shaderTrait: {fileID: 4800000, guid: 451b84e370103b84ebc759413f8311e4, type: 3}
   shaderFumee: {fileID: 4800000, guid: 6ad33f23612be7b429dfb9d5cd71461d, type: 3}
   shaderFlamme: {fileID: 4800000, guid: b945682874cde7446ba4535694a561fb, type: 3}
+  shaderBrasier: {fileID: 4800000, guid: a0624e0d5530f7a41a99d27dc7dfc5b0, type: 3}
   shaderGens: {fileID: 4800000, guid: 4ddbbc699e4ceaa498baadbcd96003d5, type: 3}
   shaderAccessoires: {fileID: 4800000, guid: 943c16590df0fc84384fe16ec50ff83c, type: 3}
   cielHiver: {fileID: 2800000, guid: 0a388284910906d47b43302f86cc0247, type: 3}

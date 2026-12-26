@@ -41,7 +41,7 @@ namespace Forge.Interface
         public EtiquetteDeLieu(Transform parent, string mots, Color teinte)
         {
             Mots = mots; fil = SocleInterface.Cadre(parent, "Fil", 0, 0, 2, 0); SocleInterface.Aplat(fil, SocleInterface.Couleur("encre")); cadre = SocleInterface.Bandeau(parent, "Étiquette", 0, 0, 0, 0); cadre.GetComponent<Image>().raycastTarget = false;
-            var texte = SocleInterface.Texte(cadre, mots, 2 * BORD + LigneDeLegende.PASTILLE, BORD, 600, NOTE); texte.supportRichText = false; float large = Mathf.Ceil(texte.preferredWidth) + 2, haut = Mathf.Ceil(texte.preferredHeight);
+            var texte = SocleInterface.Texte(cadre, mots, 2 * BORD + LigneDeLegende.PASTILLE, BORD, 600, NOTE); texte.supportRichText = false; texte.horizontalOverflow = HorizontalWrapMode.Overflow; float large = Mathf.Ceil(texte.preferredWidth * 1.12f) + 2, haut = Mathf.Ceil(texte.preferredHeight * 1.1f);
             texte.rectTransform.sizeDelta = new Vector2(large, haut + 2); cadre.sizeDelta = new Vector2(large + LigneDeLegende.PASTILLE + 3 * BORD, haut + 2 * BORD); LigneDeLegende.Pastille(cadre, BORD, BORD + (haut - LigneDeLegende.PASTILLE) / 2, teinte);
             foreach (var r in new[] { cadre, fil }) { r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f); r.pivot = new Vector2(0.5f, 0); }
         }
