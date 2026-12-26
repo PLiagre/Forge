@@ -145,7 +145,7 @@ namespace Forge.Montagne
             r.kit = AssetDatabase.LoadAssetAtPath<KitDeMontagne>(KIT);
             r.sol = Lire<MatieresDeMontagne>("Matieres/Sol.matieres");
             r.arbres = AssetDatabase.LoadAssetAtPath<ArbresDeMontagne>(ARBRES); r.roches = AssetDatabase.LoadAssetAtPath<RochesDeMontagne>(ROCHES); r.shaderRoche = Lire<Shader>("Shaders/Roche.shader"); r.shaderHerbeHaute = Lire<Shader>("Shaders/HerbeHaute.shader"); r.shaderTrait = Lire<Shader>("Shaders/Trait.shader");
-            r.shaderFumee = Lire<Shader>("Shaders/Fumee.shader"); r.shaderFlamme = Lire<Shader>("Shaders/Flamme.shader"); r.shaderGens = Lire<Shader>("Shaders/Gens.shader"); r.shaderAccessoires = Lire<Shader>("Shaders/Accessoires.shader");
+            r.shaderFumee = Lire<Shader>("Shaders/Fumee.shader"); r.shaderFlamme = Lire<Shader>("Shaders/Flamme.shader"); r.shaderBrasier = Lire<Shader>("Shaders/Brasier.shader"); r.shaderGens = Lire<Shader>("Shaders/Gens.shader"); r.shaderAccessoires = Lire<Shader>("Shaders/Accessoires.shader");
             r.corps = PeupleDeLaCite.CORPS.Select(id => Lire<CorpsDeMontagne>("Corps/" + id + ".corps")).ToArray();
             r.shaderArbre = Lire<Shader>("Shaders/Arbre.shader"); r.shaderArbreLoin = Lire<Shader>("Shaders/ArbreLoin.shader"); r.shaderHerbe = Lire<Shader>("Shaders/Herbe.shader");
             r.shaderBati = Lire<Shader>("Shaders/Bati.shader"); r.shaderSol = Lire<Shader>("Shaders/Sol.shader"); r.shaderCiel = Lire<Shader>("Shaders/Ciel.shader");

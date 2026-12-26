@@ -83,7 +83,7 @@ Shader "Forge/Montagne/Lointain"
                 half3 n = normalize(half3(-g.x + (cime - 0.5) * 0.9 * bois * detail + (fin.r - 0.5) * 0.7 * rude * (1 - bois), 1, -g.y + (Bruit(p.xz, 27).g - 0.5) * 0.9 * bois * detail + (fin.a - 0.5) * 0.7 * rude * (1 - bois)));
                 Light soleil = GetMainLight();
                 half creux = saturate(1 - 0.35 * roche * (1 - bancs) - 0.3 * bois * (1 - cime));
-                return half4(couleur * (SampleSH(n) * creux + soleil.color * saturate(dot(n, soleil.direction))), 1);
+                return half4(Palir(couleur) * (SampleSH(n) * creux + soleil.color * saturate(dot(n, soleil.direction))), 1);
             }
             ENDHLSL
         }

@@ -11,6 +11,8 @@ Shader "Forge/Montagne/Bati"
         _RangDuChaume("Rang du chaume", Float) = 11
         _RangDuRemplage("Rang des moellons", Float) = 5
         _Montee("En chantier, hauteur des murs, du bois, de la couverture ; 1 si les murs sont pleins", Vector) = (100000, 100000, 100000, 0)
+        _Feu("Brûlé, de combien son haut est rompu, la suie, la braise, les flammes du dedans", Vector) = (0, 0, 0, 0)
+        _Vue("Peinte par une vue du plan, sa teinte ; 1 si elle l'est", Vector) = (0, 0, 0, 0)
         [HideInInspector] _Faces("Faces cachées", Float) = 2
     }
     SubShader
@@ -26,15 +28,22 @@ Shader "Forge/Montagne/Bati"
         float4 _BatiCouches[32]; // un sur la taille du carreau ; gain de la couleur ; neige retenue ; part du second tirage, ou 2 pour un mur de pierres
         CBUFFER_START(UnityPerMaterial)
         float _RangDuVerre, _RangDesCouleurs, _RangDuChaume, _RangDuRemplage, _Faces;
-        float4 _Montee;
+        float4 _Montee, _Feu, _Vue;
         CBUFFER_END
         float _BatiGroupes[32];  // d'une matière : 0, elle fait les murs ; 1, le bois et les ferrures ; 2, la couverture
 
-        // Un bâtiment en chantier ne se voit que jusqu'à la hauteur où ses murs, son bois et sa couverture sont montés.
+        // Ce qui reste au-dessus d'un point avant le haut de ce qui se voit : un bâtiment en chantier s'arrête à la hauteur où ses murs, son
+        // bois et sa couverture sont montés ; le feu rompt ce haut, chaque aplomb du sol à une hauteur à lui.
+        float Reste(float3 p, half couche)
+        {
+            float haut = _Montee[(uint)_BatiGroupes[(uint)(couche * 255 + 0.5)]];
+            if (_Feu.x > 0) haut += _Feu.x * (BruitNiveau(p.xz, 4.3, 0).r * 2.6 + BruitNiveau(p.xz + 7, 1.1, 0).g * 1.2 - 1.9);
+            return haut - p.y;
+        }
         void Decouvrir(float3 p, half couche)
         {
             #if defined(_CHANTIER)
-            clip(_Montee[(uint)_BatiGroupes[(uint)(couche * 255 + 0.5)]] - p.y);
+            clip(Reste(p, couche));
             #endif
         }
 
@@ -118,7 +127,7 @@ Shader "Forge/Montagne/Bati"
                 FondreLeNiveau(i.clip); Decouvrir(i.monde, i.etat.x);
                 uint c = (uint)(i.etat.x * 255 + 0.5);
                 #if defined(_CHANTIER)
-                i.etat.w = 0; // personne n'y a encore allumé de feu
+                half dedans = i.etat.w; i.etat.w = 0; // personne n'y a encore allumé de feu
                 // L'envers d'un mur plein se voit par le haut de l'arase : on y montre son remplage, sur le plan où il s'arrête. Celui d'un
                 // mur creux est sa face de dedans.
                 if (!devant && _Montee.w > 0.5 && _BatiGroupes[c] < 0.5)
@@ -179,6 +188,22 @@ Shader "Forge/Montagne/Bati"
                 half allume = verre ? smoothstep(0.42, 0.6, feu) * image.a * (0.35 + 0.9 * feu) * lueur : i.teinte.a * i.teinte.a * lueur;
                 m.emission = interieur * _MontSaison.w * allume * (verre ? lerp(half3(3.0, 1.15, 0.28), half3(3.0, 1.55, 0.6), variation) : m.couleur * half3(1.7, 1.05, 0.6));
                 if (verre) m.rugosite = relief.z;
+                #if defined(_CHANTIER)
+                [branch] if (_Feu.y > 0.001)
+                {
+                    // La suie prend le bois jusqu'au cœur et la pierre par nappes ; la braise reste dans les fentes du bois, et au bord de ce
+                    // qui brûle ; par les ouvertures on voit les flammes du dedans.
+                    bool pierre = _BatiGroupes[c] < 0.5; half4 nappe = Bruit(plan, 3.7), fente = Bruit(plan.yx, 0.61); half vit = 0.72 + 0.28 * sin(_MontVent.w * 1.9 + nappe.g * 23);
+                    half noir = saturate(_Feu.y * (pierre ? 0.42 + 0.95 * nappe.r + 0.5 * (grain.g - 0.5) : 1.3)), gris = dot(m.couleur, half3(0.3, 0.5, 0.2));
+                    m.couleur = lerp(m.couleur, gris * half3(0.17, 0.158, 0.15) * (0.55 + 0.9 * grain.r), noir); m.rugosite = lerp(m.rugosite, 0.93, noir);
+                    m.emission = m.emission * (1 - noir) + dedans * _Feu.w * vit * (0.35 + 1.3 * fente.r) * half3(6.0, 1.9, 0.32);
+                    if (!pierre) m.emission += _Feu.z * vit * smoothstep(0.56, 0.74, fente.b) * half3(3.6, 0.72, 0.07);
+                    m.emission += _Feu.z * vit * saturate(1 - Reste(i.monde, i.etat.x) / 0.34) * saturate(_Feu.x) * half3(4.4, 1.15, 0.12);
+                    neige *= saturate(1 - 1.6 * _Feu.z);
+                }
+                #endif
+                // Une vue du plan peint la maison entière de la teinte de son mot : son relief et ses bois la dessinent encore, aucune neige ne la cache.
+                [branch] if (_Vue.w > 0.5) { bool bois = _BatiGroupes[c] > 0.5 && _BatiGroupes[c] < 1.5; m.couleur = _Vue.rgb * (0.48 + 0.22 * image.a) * (bois ? 0.7 : 1) * lerp(0.9, 1.08, nuage.r); m.rugosite = 0.9; neige = 0; m.peinte = 1; }
                 Enneiger(m, i.monde, nGrand, neige, exposition, relief.w * lerp(0.86, 1, variation));
                 half ouverture = Ouverture(i.monde, nGrand) * (1 - 0.75 * interieur * !verre);
                 return half4(Eclairer(m, i.monde, i.clip, ouverture), 1);

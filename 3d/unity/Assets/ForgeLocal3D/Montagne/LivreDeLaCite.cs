@@ -9,11 +9,11 @@ using UnityEngine.UI;
 
 namespace Forge.Montagne
 {
-    // Le livre de la ville, en quatre pages : ses métiers, sa halle, son grain, ses consignes. Une ligne suivie mène la vue à son lieu, et
+    // Le livre de la ville, en cinq pages : ses métiers, sa halle, son grain, son plan, ses consignes. Une ligne suivie mène la vue à son lieu, et
     // chaque clic de plus au suivant. Une consigne part au monde ; le livre ne la montre donnée que quand le monde l'a prise.
     public sealed class LivreDeLaCite : MonoBehaviour
     {
-        public const string TITRE = "Le livre de la ville", METIERS = "Les métiers", HALLE = "La halle", GRAIN = "Le grain", CONSIGNES = "Les consignes";
+        public const string TITRE = "Le livre de la ville", METIERS = "Les métiers", HALLE = "La halle", GRAIN = "Le grain", PLAN = "Le plan", CONSIGNES = "Les consignes";
         public const float LARGEUR = 760;
         const float MARGE = 24, HAUT = 88, ECART = 10, PLACE = LARGEUR - 2 * MARGE; const int NOTE = 16, METIERS_PAR_RANGEE = 4;
         const float AUTOUR = 9; // le rayon du trait qui montre un lieu sans murs à lui, en mètres
@@ -37,10 +37,10 @@ namespace Forge.Montagne
         {
             this.cite = cite; this.poste = poste; this.bourg = bourg; this.barre = barre; toile = (RectTransform)poste.Toile.transform; feuillet = SocleInterface.Panneau(toile, TITRE, MARGE, MARGE, LARGEUR, 600);
             date = SocleInterface.Texte(feuillet, "", LARGEUR / 2, 38, LARGEUR / 2 - 2 * MARGE - SocleInterface.HauteurCommande, NOTE); date.name = "Date du livre"; date.alignment = TextAnchor.UpperRight; date.color = SocleInterface.Couleur("secondaire"); SocleInterface.Croix(feuillet, Fermer, "Ferme le livre.");
-            var phrases = new[] { (METIERS, "Qui travaille à quoi, et ce qui les arrête."), (HALLE, "Ce qui attend, ce qui entre et ce qui sort ; ce qui manque, et pourquoi."), (GRAIN, "Le grain des habitants et celui du maître."), (CONSIGNES, "Ce que vous voulez quand vous n'y êtes pas.") };
+            var phrases = new[] { (METIERS, "Qui travaille à quoi, et ce qui les arrête."), (HALLE, "Ce qui attend, ce qui entre et ce qui sort ; ce qui manque, et pourquoi."), (GRAIN, "Le grain des habitants et celui du maître."), (PLAN, "Ce que valent ses eaux et ses places ; ce que le feu et la fièvre lui ont pris."), (CONSIGNES, "Ce que vous voulez quand vous n'y êtes pas.") };
             float large = (PLACE - (phrases.Length - 1) * ECART) / phrases.Length; for (int k = 0; k < phrases.Length; k++) { string page = phrases[k].Item1; onglets[page] = SocleInterface.Commande(feuillet, page, MARGE + k * (large + ECART), HAUT, large, () => Montrer(page), phrases[k].Item2); }
             PageDeRegistre Page_(string nom, float[] colonnes) => pages[nom] = PageDeRegistre.Poser(feuillet, "Page " + nom, MARGE, Sous, PLACE, 100, colonnes, cle => Suivre(nom, cle));
-            Page_(METIERS, MotsDuLivre.COLONNES_DES_METIERS); Page_(HALLE, MotsDuLivre.COLONNES_DE_LA_HALLE); Page_(GRAIN, MotsDuLivre.COLONNES_DU_GRAIN); Page_(CONSIGNES, MotsDuLivre.COLONNES_DES_GESTES);
+            Page_(METIERS, MotsDuLivre.COLONNES_DES_METIERS); Page_(HALLE, MotsDuLivre.COLONNES_DE_LA_HALLE); Page_(GRAIN, MotsDuLivre.COLONNES_DU_GRAIN); Page_(PLAN, MotsDuLivre.COLONNES_DU_PLAN); Page_(CONSIGNES, MotsDuLivre.COLONNES_DES_GESTES);
             avis = SocleInterface.Texte(feuillet, "", MARGE, Sous, PLACE, NOTE); avis.name = "Avis"; avis.color = SocleInterface.Couleur("secondaire");
             foreach (var t in feuillet.GetComponentsInChildren<Text>(true)) t.supportRichText = false; feuillet.gameObject.SetActive(false);
         }
@@ -49,7 +49,7 @@ namespace Forge.Montagne
         // ---------- Ouvrir et fermer ----------
 
         public void Basculer() { if (Ouvert) Fermer(); else Ouvrir(); }
-        public void Ouvrir(string page = null) { if (feuillet == null) return; feuillet.gameObject.SetActive(true); bourg.gameObject.SetActive(false); poste.Habitants.Fermer(); prochaine = 0; Etendre(); Montrer(page ?? Page); }
+        public void Ouvrir(string page = null) { if (feuillet == null) return; poste.Vues.Fermer(); feuillet.gameObject.SetActive(true); bourg.gameObject.SetActive(false); poste.Habitants.Fermer(); prochaine = 0; Etendre(); Montrer(page ?? Page); }
         public void Fermer() { if (!Ouvert) return; feuillet.gameObject.SetActive(false); bourg.gameObject.SetActive(true); foreach (var p in pages.Values) p.Oublier(); suivie = null; if (poste.Travaux.Cible == null) poste.Plan.Choisir(null); }
 
         public void Montrer(string page)
@@ -82,7 +82,7 @@ namespace Forge.Montagne
 
         void Ecrire()
         {
-            if (commandes == null) Monter(); date.text = Lu.Nom + ", " + TexteDuMonde.Date(Lu.Date); Remplir(METIERS, MotsDuLivre.DesMetiers(Lu)); Remplir(HALLE, MotsDuLivre.DeLaHalle(Lu)); Remplir(GRAIN, MotsDuLivre.DuGrain(Lu)); Remplir(CONSIGNES, MotsDuLivre.DesGestes(Lu, cite.Etat));
+            if (commandes == null) Monter(); date.text = Lu.Nom + ", " + TexteDuMonde.Date(Lu.Date); Remplir(METIERS, MotsDuLivre.DesMetiers(Lu)); Remplir(HALLE, MotsDuLivre.DeLaHalle(Lu)); Remplir(GRAIN, MotsDuLivre.DuGrain(Lu)); Remplir(PLAN, MotsDuLivre.DuPlan(Lu)); Remplir(CONSIGNES, MotsDuLivre.DesGestes(Lu, cite.Etat));
             foreach (var p in pages) p.Value.gameObject.SetActive(p.Key == Page);
             foreach (var b in premiers) SocleInterface.Enfoncer(b.Value, b.Key == Lu.DAbord.Voulu); foreach (var b in reserves) SocleInterface.Enfoncer(b.Value, b.Key == Lu.Reserve.Voulu); foreach (var b in confies) SocleInterface.Enfoncer(b.Value, Lu.Syndics.Voulu.Contains(b.Key));
             foreach (var b in premiers.Values.Concat(reserves.Values).Concat(confies.Values)) b.interactable = Maitre;

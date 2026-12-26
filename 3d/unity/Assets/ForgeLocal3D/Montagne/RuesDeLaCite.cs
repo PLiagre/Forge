@@ -71,7 +71,7 @@ namespace Forge.Montagne
         uint Signature()
         {
             var m = Metiers; uint h = (uint)m.Logis.Count; void Et(int a, int b, int c, int d) => h = math.hash(new uint4(h, (uint)(a * 31 + b), (uint)c, (uint)d)); int Du(double v, double pas) => (int)Math.Round(v / pas);
-            foreach (var a in m.Ateliers) Et(a.Lot, a.Ouvert ? 1 : 0, (int)((a.Renfort * 100 + a.Foyers) * 100 + a.Bras), (int)Math.Ceiling(a.FaitKg / PeupleDeLaCite.CHARGE_KG)); foreach (var b in m.Boutiques) Et(b.Lot, b.Ouverte ? 1 : 0, (int)b.Foyers, 0); foreach (var l in m.Logis) Et(l.Lot, l.Niveau, (int)l.Foyers, 0);
+            foreach (var a in m.Ateliers) Et(a.Lot, a.Ouvert ? 1 : 0, (int)((a.Renfort * 100 + a.Foyers) * 100 + a.Bras), (int)Math.Ceiling(a.FaitKg / PeupleDeLaCite.CHARGE_KG)); foreach (var b in m.Boutiques) Et(b.Lot, b.Ouverte ? 1 : 0, (int)b.Foyers, 0); foreach (var l in m.Logis) Et(l.Lot, l.Niveau, (int)l.Foyers, (int)l.Malades);
             foreach (var b in m.Biens) if (b.Bien == PeupleDeLaCite.PAIN) Et(Du(b.Couverture, 0.05), 0, 0, 0); Et(Du(m.Vivres.DetteJours, 0.25), m.Vivres.FaimJours > 0 ? 1 : 0, PeupleDeLaCite.Froid(m.Date) ? 1 : 0, 0);
             foreach (var (ouvrage, lot, bras, part) in cite.AuTravail()) Et(lot, ouvrage.Length, bras, Du(part, 0.05)); return h;
         }

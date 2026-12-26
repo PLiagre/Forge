@@ -78,7 +78,7 @@ Shader "Forge/Montagne/Herbe haute"
                 half ombre = MainLightRealtimeShadow(TransformWorldToShadowCoord(i.monde));
                 half face = saturate(dot(n, l) * 0.8 + 0.2), travers = pow(saturate(dot(-v, l) * 0.5 + 0.5), 4) * 0.8;
                 half3 c = i.couleur.rgb * lerp(0.7, 1.45, saturate(dot(t.rgb, half3(1.6, 1.9, 0.6))));
-                return half4(c * (_MainLightColor.rgb * ombre * (face + travers) + SampleSH(n)) * i.couleur.a, 1);
+                return half4(Palir(c) * (_MainLightColor.rgb * ombre * (face + travers) + SampleSH(n)) * i.couleur.a, 1);
             }
             ENDHLSL
         }

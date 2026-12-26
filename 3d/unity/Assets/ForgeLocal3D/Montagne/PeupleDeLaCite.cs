@@ -105,7 +105,7 @@ namespace Forge.Montagne
         {
             this.chemins = chemins; lieux = chemins.Lieux; this.monde = monde; this.vitesses = vitesses; froid = Froid(monde.Date);
             Faim = math.max(math.saturate((float)monde.Vivres.DetteJours / 10), monde.Vivres.FaimJours > 0 ? 0.15f : 0);
-            Loger(); Ateliers(); Boutiques(); Chantiers(); Paysans(); Menages(); Enfants(); Anciens(); Causeurs(); Mendiants();
+            Loger(); Ateliers(); Boutiques(); Chantiers(); Malades(); Paysans(); Menages(); Enfants(); Anciens(); Causeurs(); Mendiants();
             foreach (var p in Gens) p.empreinte = Signer(p); chemins.Alleger();
         }
 
@@ -224,6 +224,14 @@ namespace Forge.Montagne
         }
         // Le grand fils ou la grande fille, la femme, l'homme : dans l'ordre où un atelier prend ses bras.
         static int[] Bras(string metier) => metier == "tisserands" ? new[] { 1, 0, 2, 4, 3 } : metier == "boulangers" || metier == MARCHANDS ? new[] { 0, 1, 2, 4, 3 } : new[] { 0, 2, 1, 4, 3 };
+
+        // Ceux que la fièvre tient au lit : la rue ne les voit pas. Le monde a déjà ôté leurs bras aux ateliers et aux chantiers ; ce sont donc
+        // d'autres que ceux qu'on y voit.
+        void Malades()
+        {
+            foreach (var l in monde.Logis)
+                if (l.Malades > 0 && maisons.TryGetValue(l.Lot, out var eux)) foreach (var (f, m) in eux.SelectMany(f => Enumerable.Range(0, MEMBRES).Select(m => (f, m))).Where(x => !x.f.pris[x.m]).OrderBy(x => Hash(x.f.lot, x.f.rang * MEMBRES + x.m, 60)).Take((int)l.Malades).ToList()) f.pris[m] = true;
+        }
 
         // ---------- Les habits ----------
 

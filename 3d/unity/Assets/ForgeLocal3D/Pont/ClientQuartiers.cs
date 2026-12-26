@@ -41,6 +41,7 @@ namespace Forge.Pont
     public sealed class ClientQuartiers : IDisposable
     {
         public const string EAU = "eau", FOULE = "foule", FIEVRE = "fievre", FEU = "feu", CHEMINS = "chemins", RIVIERE = "riviere", FONTAINE = "fontaine";
+        public const int VUES = 5; // autant que l'écran en montre d'une place
         public const int MOTS = 4; // ceux d'une vue, du meilleur au pire : l'écran leur donne quatre teintes
         readonly ServiceLocal service;
         public ClientQuartiers(int port, TimeSpan delai) { service = new ServiceLocal(port, delai, "plan : "); }
