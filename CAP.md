@@ -294,7 +294,7 @@ une, la porte est sur la rue.
 
 ### V2 — La carte se joue d'un trait, et chaque province a son panneau
 
-État : à faire
+État : livrée
 
 Le dernier joueur qui a découvert le jeu ne savait pas quoi faire d'une terre :
 un clic redit l'infobulle, et des panneaux sont des pages de texte.
