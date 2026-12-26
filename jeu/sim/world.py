@@ -219,7 +219,22 @@ class World:
         revendications : les revendications de 1400 (`sim.raisons.Revendication`), dérivées
                      de la table au chargement, hors de to_dict ; () pour un monde construit à la main.
         liens_des_maisons : id de maison → `sim.raisons.Lien` (suzerain et ensembles que disent
-                     ses puissances), dérivé au chargement, hors de to_dict ; {} à la main.
+                     ses puissances), dérivé au chargement, hors de to_dict ; {} à la main. Un
+                     hommage y ajoute son suzerain.
+        propositions : les paix proposées des guerres ouvertes (`sim.paix.Proposition`), par
+                     identifiant ; dans to_dict s'il y en a une.
+        propositions_deposees : le nombre de propositions entrées depuis le départ, qui numérote
+                     la suivante ; dans to_dict s'il n'est pas nul.
+        paix       : les guerres finies, dans l'ordre : le document de chacune, son issue, sa
+                     proposition, ses terres et sa trêve ; dans to_dict s'il y en a une.
+        hommages   : les hommages prêtés par traité, `{vassal, suzerain, tick}` ; dans to_dict
+                     s'il y en a un.
+        batailles  : les engagements (`sim.rencontres.Engagement`), ouverts et finis, par
+                     identifiant ; dans to_dict s'il y en a un.
+        commande_ses_batailles : la maison du joueur mène ses batailles, qui retiennent alors
+                     le jour ; faux au départ, dans to_dict s'il est vrai.
+        graine     : la graine du chargement, dont se tire le hasard des batailles ; 0 pour un
+                     monde construit à la main, dans to_dict s'il n'est pas nul.
         armees     : les armées en campagne (`sim.guerre.Armee`), par identifiant ; dans
                      to_dict s'il y en a une.
         armees_levees : le nombre d'armées levées depuis le départ, qui numérote la
@@ -285,6 +300,14 @@ class World:
         self.prises = []
         self.morts_des_armees = 0
         self.mange_par_les_armees_kg = 0.0
+        self.sieges = {}
+        self.propositions = []
+        self.propositions_deposees = 0
+        self.paix = []
+        self.hommages = []
+        self.batailles = []
+        self.commande_ses_batailles = False
+        self.graine = 0
 
     @property
     def date_simulation(self) -> dict[str, int]:
@@ -413,6 +436,7 @@ class World:
         monde = cls(cells=cells, adjacency=raw_adjacency,
                    carte=carte, carte_meta=carte_meta,
                    attribution_villes=attribution)
+        monde.graine = rng_seed
         monde.populations_bourg_amorcage = populations_bourg_amorcage
         monde.populations_soutenables = populations_soutenables
         monde.parts_cultivees = {cid: carte[cid][constantes.CLE_PART_CULTIVEE] for cid in sorted(carte)}
@@ -537,4 +561,20 @@ class World:
             document["morts_des_armees"] = self.morts_des_armees
         if self.mange_par_les_armees_kg:
             document["mange_par_les_armees_kg"] = self.mange_par_les_armees_kg
+        if self.sieges:
+            document["sieges"] = [siege.en_document() for _cid, siege in sorted(self.sieges.items())]
+        if self.propositions:
+            document["propositions"] = [p.en_document() for p in self.propositions]
+        if self.propositions_deposees:
+            document["propositions_deposees"] = self.propositions_deposees
+        if self.paix:
+            document["paix"] = copy.deepcopy(self.paix)
+        if self.hommages:
+            document["hommages"] = copy.deepcopy(self.hommages)
+        if self.batailles:
+            document["batailles"] = [e.en_document() for e in self.batailles]
+        if self.commande_ses_batailles:
+            document["commande_ses_batailles"] = True
+        if self.graine:
+            document["graine"] = self.graine
         return document

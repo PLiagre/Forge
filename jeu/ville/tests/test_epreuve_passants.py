@@ -21,9 +21,9 @@ def test_passants_attendus(epreuve, bourg, metiers, parts):
     lieu = {"population": 1000, "bourg": {"population": bourg}, "foyers": {m: {"personnes": p} for m, p in metiers.items()}}
     assert {m: n for m, n in epreuve.passants_attendus(lieu).items() if n} == parts and sum(epreuve.passants_attendus(lieu).values()) == bourg // 10
 def test_reference_mesuree(epreuve, refs):
-    assert epreuve.passants_attendus(refs["chantier"]["lieu"]) == {"ouvriers": 1, "paysans": 15} and epreuve.passants_attendus(refs["vide"]["lieu"]) == {}
+    assert epreuve.passants_attendus(refs["chantier"]["lieu"]) == {"ouvriers": 1, "paysans": 34} and epreuve.passants_attendus(refs["vide"]["lieu"]) == {}
 def test_normal_egal(epreuve, refs):
-    code, lignes, ecarts = juge(epreuve, refs); assert (code, ecarts) == (0, []) and "16 passants vus {ouvriers 1, paysans 15}" in lignes[1] and "ouvriers sur un chantier 1/1" in lignes[1], lignes
+    code, lignes, ecarts = juge(epreuve, refs); assert (code, ecarts) == (0, []) and "35 passants vus {ouvriers 1, paysans 34}" in lignes[1] and "ouvriers sur un chantier 1/1" in lignes[1], lignes
 @pytest.mark.parametrize("nom,attendus", [("en-trop", ["chantier nombre"]), ("ailleurs", ["chantier ouvrier hors chantier"]), ("anciens", ["vide nombre", "vide anciens objets maintenus"])])
 def test_contre_epreuves(epreuve, refs, nom, attendus):
     code, lignes, ecarts = juge(epreuve, refs, nom); assert code == 1 and ecarts == attendus and lu(nom)["contre_epreuve"], lignes

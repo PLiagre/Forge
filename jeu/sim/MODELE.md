@@ -20,11 +20,15 @@ part. À chaque tick, dans cet ordre :
 1. **Validation du numéro de tick** (`_valider_numero_tick`) — lorsqu'un
    `numero_tick` est fourni, il doit être égal à `world.ticks_ecoules` ; le
    tick refuse tout écart avant la première mutation.
+   **Batailles** (`rencontres.conclure`) — au moteur nu seulement : une bataille restée ouverte est tranchée
+   et finie par le capitaine avant les intentions (« La rencontre »).
 2. **Intentions** (`_appliquer_intentions`) — les intentions en attente
    s'appliquent dans l'ordre du dépôt : un choix de départ devient la maison
    du joueur, une route, une parcelle ou un bâtiment entre au plan en chantier,
-   une guerre se déclare, une armée se lève, reçoit sa route, assiège ou rentre ; une ville
-   reçoit sa consigne ; sans cellule ni aléa.
+   une guerre se déclare, une armée se lève, reçoit sa route, assiège ou rentre, une paix se
+   propose, s'accepte ou se refuse ; une ville
+   reçoit sa consigne ; sans cellule ni aléa. Les gestes d'une bataille n'attendent pas le tick : ils
+   s'appliquent au dépôt.
 3. **Greniers** (`_appliquer_pertes_greniers`) — chaque réserve de maison
    perd une part de sa nourriture ; les habitants n'y mangent pas.
 4. **Chantiers** (`_avancer_chantiers`) — les ouvriers reviennent aux champs,
@@ -40,7 +44,10 @@ part. À chaque tick, dans cet ordre :
    matière au pays, le métier que leur maître veut d'abord en premier ; la halle et les marchands écoulent leurs
    biens (« Les métiers », « Les consignes »).
    **Guerre** (`guerre.avancer`) — la place assiégée et affamée tombe, les armées
-   marchent, mangent et meurent de faim (« La guerre »).
+   marchent, mangent et meurent de faim (« La guerre »), puis les armées ennemies qui se rencontrent se
+   battent ou se dérobent (« La rencontre »).
+   **Paix** (`paix.avancer`) — les propositions sans réponse deviennent caduques, les
+   guerres finies par conquête ou épuisement sortent du monde (« La paix »).
    **Reprise des écritures extérieures** (`repartir_sur_les_lieux`) — avant le
    premier maillon qui lit les lieux, aligne leurs totaux à proportion de leur
    contenu ; aucun partage général après migration.
@@ -75,7 +82,9 @@ part. À chaque tick, dans cet ordre :
    partagé entre destinataires et marchandises, de niveau 2.
 10. **Consommation** — le bourg d'une ville affamée tire d'abord ses champs par des
    chemins élargis du rayon (`_chemins_des_villes_affamees`), multiplié aux
-   facteurs des routes (`_facteurs_de_la_consommation`). Puis
+   facteurs des routes (`_facteurs_de_la_consommation`). Une cellule au bourg
+   assiégé a son propre jour (`_jour_assiege`) : repas aux chemins fermés, dette
+   bornée, faim, mort et naissance comptées au siège (« La guerre »). Puis
    (`_apply_consumption`) le bourg ne mange que ce qu'il
    atteint, par sa part locale du panier et les chemins venus des champs.
    Ce qui manque devient une **dette** (`food_deficit_kg`), pas un oubli. Si le
@@ -90,13 +99,17 @@ part. À chaque tick, dans cet ordre :
     sans lieux, le calcul reste cellulaire.
 13. **Natalité** (`_apply_natalite`) — chaque lieu rassasié et sans dette gagne
     des habitants, avec son report local ; sans lieux, le calcul reste cellulaire.
+    **Fuite** (`guerre.fuir_la_faim`) — des habitants quittent les bourgs assiégés
+    qui ont faim.
 14. **Migration** (`_apply_migration`) — seuls les habitants des lieux affamés
     partent vers les voisines dont il reste de la nourriture après consommation.
     Accueil au rang 0, report migratoire cellulaire, métiers au prorata : niveau 2.
+    Le bourg d'une place assiégée ne part ni ne reçoit.
     Personne n'emporte de kilogrammes ni d'états locaux (niveau 3).
 15. **Départs** (`departs.appliquer_departs`) — mieux-vivre sur une photo après
     la migration de famine, au taux annuel ramené au jour ; foyers entiers, la
-    fraction au report du lieu, soldes simultanés, aucun bagage.
+    fraction au report du lieu, soldes simultanés, aucun bagage. Le bourg d'une
+    place assiégée ne part ni ne reçoit.
 16. **Avance du compteur** (`_avancer_compteur_ticks`) — une fois tous les
     maillons réussis, `ticks_ecoules` augmente de un et fait ainsi passer la
     date dérivée au jour suivant.
@@ -167,9 +180,8 @@ Ce que le monde ne sait toujours pas faire, et qu'aucun lot n'a encore ouvert :
   ne font rien une fois achevés ; un bâtiment posé se bâtit à la journée.
 - **décrire un calendrier complet.** La date dérivée ne dit que l'année et le
   rang du jour dans cette année : elle ne porte ni mois, ni semaine, ni fête.
-- **livrer bataille, faire la paix.** Une maison lève, déclare, marche, assiège
-  et prend une place (« La guerre ») ; deux armées au même lieu ne se battent
-  pas, une guerre ne finit pas, et nul allié n'y entre.
+- **s'allier.** Une maison lève, déclare, marche, assiège, se bat, prend une
+  place et traite (« La guerre »), mais nul allié n'entre dans une guerre.
 
 ## Le mur qui sépare la couche 1 de la couche 2
 
@@ -989,7 +1001,8 @@ et `mort_ordinaire`) : le premier, comme le plafond, ne porte que sur la faim ; 
 second, que sur la mort ordinaire. Un lieu vide
 ne meurt pas et son report reste intact. Un décès ne rembourse aucune dette.
 Les morts des lieux sont totalisés : une seule application cellulaire retire les
-personnes des métiers au prorata, plus forts restes compris. La population
+personnes des métiers au prorata, plus forts restes compris. La dette du bourg
+d'une place assiégée est bornée avant ce maillon (« La guerre »). La population
 cellulaire égale alors exactement la somme des lieux. Un métier tombé à zéro
 disparaît ; les métiers ne décident pas des morts.
 
@@ -1082,8 +1095,8 @@ monde passe de 65 217 511 à 65 232 997 habitants.
 et `Cell.natalite_remainder`, sentinelle `-1.0` lue comme zéro. Avec lieux,
 ce report cellulaire ne commande plus les naissances et reste intact.
 Le report empêche la stérilité des petits lieux par arrondi.
-La migration qui suit prélève les seuls lieux affamés et accueille au bourg,
-sans déplacer leurs reports locaux ; seuls son report et le prorata des métiers
+La migration qui suit prélève les seuls lieux affamés et accueille au bourg
+(hors du bourg d'une place assiégée), sans déplacer leurs reports locaux ; seuls son report et le prorata des métiers
 restent cellulaires.
 
 ---
@@ -1120,7 +1133,8 @@ ne perd plus que sa population. Le report migratoire reste cellulaire.
 
 #### Où l'on va
 
-Tous les arrivants rejoignent le bourg, au rang 0. Vers les cellules voisines d'adjacence **dont il reste de la nourriture après
+Tous les arrivants rejoignent le bourg, au rang 0, sauf dans une cellule assiégée
+(plus bas). Vers les cellules voisines d'adjacence **dont il reste de la nourriture après
 consommation**, pondérées par ce reste.
 
 Le poids d'une destination est son **stock de nourriture post-consommation**,
@@ -1137,6 +1151,14 @@ attire est ce qu'il y a à manger, pas le nombre de bouches déjà présentes.
 La répartition entre destinations est proportionnelle aux poids, en parts
 entières, le reliquat allant aux plus fortes fractions, les égalités départagées
 par `cell_id` croissant. Personne ne se perd dans l'arrondi.
+
+#### La place assiégée
+
+Le bourg d'une place assiégée (`guerre.places_assiegees`) ne fournit aucun
+partant et ne reçoit personne. Les autres lieux de sa cellule restent ouverts :
+leurs affamés partent, et la cellule attire du poids de leur seule nourriture,
+le panier du bourg ne comptant pas ; ses arrivants se partagent entre eux à
+proportion de leur nourriture (`partager`).
 
 #### L'atomicité de la famine
 
@@ -1200,7 +1222,8 @@ vont plus au grain : c'est le grain des champs qui monte vers eux, par les chemi
 intérieurs qu'élargit le rayon d'une ville affamée (« La distribution à l'intérieur de la
 cellule »). Ni le taux ni le plafond n'en dépendent.
 Destination : meilleur autre lieu habité de la cellule, sinon meilleur bourg habité
-voisin ; égalités par `(cell_id, rang)`. Les soldes s'appliquent simultanément,
+voisin ; égalités par `(cell_id, rang)`. Le bourg d'une place assiégée sort de la photo :
+il ne part ni ne reçoit, et son report de départ retombe à zéro. Les soldes s'appliquent simultanément,
 avec métiers au prorata entre cellules. Un lieu peut envoyer et recevoir sur sa photo :
 les interdictions de renvoi et de double traversée ci-dessus concernent seulement la famine.
 Ni kilo, dette, faim ni report ne voyage ; aucun maître ni taux de prélèvement n'est lu.
@@ -2565,6 +2588,10 @@ par `World.charger(0)`, jamais une copie, figé hors du ramasse-miettes comme
 `main()` le fait au lancement du service (`regler_le_ramasse_miettes`) : 5
 jours de rodage, 20 chronométrés, puis le réglage est défait. Médiane du tick
 du test du flux sur srv1914711 : 89 à 91 ms, sous 100 ms.
+Un cinquième mesure le jour entier du service, IA et publication comprises, avec
+une bataille de mille contre mille chaque jour, et le rapporte à la vitesse du PC
+par le jour nu joué à côté (`rapport_au_pc`) : 68 à 75 ms, dont une dizaine pour
+la bataille.
 Les départs ajoutent leur total une seule fois
 par groupe. La production et le prélèvement lisent et écrivent les paniers
 par les fonctions de `model.py` ;
@@ -2582,10 +2609,11 @@ de `to_dict` et ne se sauvegarde pas. Le registre n'ajoute aucune étape au tick
 
 Chaque jour porte cinq vecteurs par maison, alignés sur les noms de la table
 des routes : le prélevé des lieux, le reçu au grenier après dû, le dû envoyé
-au suzerain, le mangé en route (convois et secours), et le rendu quand la
-maison ouvre son grenier. `en_route` garde la charge courante vers chaque
-grenier : elle perd la consommation des charretiers et les arrivées, reçoit
-les récoltes et le dû réexpédié. Le dû reçu par le suzerain est une arrivée
+au suzerain, le mangé en route (convois et secours), et le rendu : le grain
+sorti du grenier quand la maison l'ouvre ou verse la rançon d'une paix. `en_route`
+garde la charge courante vers chaque grenier : elle perd la consommation des
+charretiers et les arrivées, reçoit les récoltes, le dû réexpédié et les
+rançons. Le dû reçu par le suzerain est une arrivée
 ordinaire, soumise à son propre dû s'il en a un. Les droits d'une ville
 (« Les métiers ») entrent au grenier le jour même, sans voyager ni payer de dû :
 `noter_droits` les compte ce jour-là au prélevé et au reçu de la maison, et le
@@ -2652,8 +2680,11 @@ Une autre maison connue reçoit exactement « ce lieu n'est pas à toi : <maîtr
 Sous `verrou_tick`, HTTP exige un départ appliqué, copie le JSON et impose `maison_du_joueur` avant le dépôt journalisé ; refus 400 sans tick ni publication.
 Le dépôt commun et `--gestes` exigent une maison explicite, même sans départ. Le tick ne revérifie pas le droit ; le plan ne stocke aucune propriété.
 
-Les cinq gestes de la guerre (`declarer_guerre`, `lever_armee`, `marcher`, `assieger`, `renvoyer_armee`)
-sont décrits dans « La guerre » ; HTTP ne les accepte que pour `maison_du_joueur`, après un départ appliqué.
+Les trois gestes de la paix (`proposer_paix`, `accepter_paix`, `refuser_paix`, « La paix ») et les cinq
+gestes de la guerre (`declarer_guerre`, `lever_armee`, `marcher`, `assieger`, `renvoyer_armee`)
+sont décrits dans « La guerre » ; HTTP ne les accepte que pour `maison_du_joueur`, après un départ appliqué. Les
+cinq gestes d'une bataille (« La bataille ») suivent la même règle, mais s'appliquent au dépôt, sans entrer dans la
+file du tick : le jour est arrêté.
 Le grain libre d'une maison (`intentions.grain_libre`) retire de son grenier les ouvertures, les réponses
 et les vivres des levées déjà déposés pour le tick : le grenier ne paie jamais deux fois.
 
@@ -3022,7 +3053,10 @@ puissance dont elle relève ; une puissance a celui que la table déclare (la
 Bourgogne, la Bretagne et les grands fiefs relèvent de la France, la Guyenne de
 l'Angleterre, Naples de l'Église, la Lituanie et la Mazovie de la Pologne, Gênes de la
 France), sans entrer dans le registre. La fiche du suzerain est servie avec celle
-du vassal. Une puissance qui déclare un `ensemble` (avec sa `source_ensemble`)
+du vassal. Le pays dont la maison a prêté hommage par traité (« La paix ») a
+pour suzerain le pays de la maison qui l'a reçu, à la place de celui que la
+table déclare ; il garde ses lieux et son nom. Une puissance qui déclare un
+`ensemble` (avec sa `source_ensemble`)
 le porte dans sa fiche : un prince d'Empire dit « Saint-Empire » sans relever
 d'aucun suzerain ; sans déclaration, et pour une terre de départ ou une terre
 sans État, `ensemble` vaut `null`. L'ensemble n'a aucun effet dans le moteur : ni
@@ -3042,7 +3076,7 @@ Les tables des puissances et des maisons, les seigneuries, la vue des
 puissances, la puissance des lieux partagés et la terre sans État de chaque lieu sans
 pays, avec les noms des terres, sont lues une fois par monde servi (`SourcesDesPays`),
 sans jamais lire un maître. La publication copie le document des terres et des pays et ne le
-refait que si le maître d'un bourg, un suzerain ou les noms changent, avec la
+refait que si le maître d'un bourg, un suzerain, un hommage ou les noms changent, avec la
 date et le tick du jour : une prise ne refait que les pays, sous la même clé de
 recalcul qu'avant. La table du pays de chaque lieu se garde avec ce document,
 sous la même clé ; les habitants des pays, eux, sont du jour : ils se comptent
@@ -3057,7 +3091,7 @@ simplification à 1 km, approximation de dessin, tracé à l'intérieur d'une ce
 partagée, et la terre sans État d'une cellule ou d'un lieu sans pays, une région
 nommée par sa raison, où les maîtres que l'histoire ne nomme pas (ceux du désert, des
 Champs sauvages, des îles de l'Égée) restent des seigneurs plausibles sans être servis
-comme des pays. **Niveau 3, pas simulé :** l'hommage et ses effets, et
+comme des pays. **Niveau 3, pas simulé :** les effets de l'hommage hors de la guerre, et
 les seigneurs plus petits que deux lieux, que la vue ne découpe pas, comme dans la
 photographie.
 Le dessin plus fin des cellules et de leurs lieux est servi à part : voir « La forme
@@ -3465,7 +3499,7 @@ Les habitants du rang 0 se partagent entre les rangs 1 à n−1 par `partager` s
 Rien d'autre ne bouge : population et métiers de la cellule, paniers, dettes, faims, greniers, plans, intentions, aléa et tick. Ce n'est pas une migration : les flux sur 30 jours ne comptent ni départ ni arrivée.
 `EtatPublie` est republié, le tick désigne cet état préparé. Ce geste n'est jamais une intention ; il éprouve que les passants de la capitale suivent le monde.
 Le mode accepte aussi `--travail-enceinte J`, qui remplace `TRAVAIL_ENCEINTE_JOURNEES_PAR_M` pour ce seul processus ; il est refusé sans `--epreuve`, ou si J n'est pas un nombre fini plus grand que 0.
-Aucune règle ne change, ni salaires, ni bras, ni ordre de service : le carré de ±80 de Biskra demande 7 journées à J = 0,01 au lieu de 19 200, et s'achève au tick 5.
+Aucune règle ne change, ni salaires, ni bras, ni ordre de service : le carré de ±86 de Biskra demande 7 journées à J = 0,01 au lieu de 20 640, et s'achève au tick 4.
 
 ### L'identité d'un lieu, et ce qui la change
 
@@ -3712,41 +3746,88 @@ maison de l'IA n'a une place à prendre que dans deux cas (`ia._place_de_guerre`
 - **en paix depuis assez longtemps** : le bourg le plus proche que tient le pays
   d'un de ses rivaux (`raisons.rivaux`, ceux à qui le dépôt laisserait déclarer
   la guerre, avec leur raison), sous la raison `guerre_pour_une_raison`. Sa paix
-  est mûre `ia.annees_de_paix` années après sa dernière guerre. Le monde de 1400
-  ne dit pas quand finit la dernière guerre d'une maison en paix à l'ouverture :
-  le jour où sa paix est mûre est `crc32` de sa clé modulo ces années, compté du
+  est mûre `ia.annees_de_paix` années après sa dernière guerre : la dernière
+  guerre finie de `World.paix` qui l'engageait, elle ou un de ses suzerains. Le
+  monde de 1400 ne dit pas quand finit la dernière guerre d'une maison en paix à
+  l'ouverture : sans guerre finie, le jour où sa paix est mûre est `crc32` de sa clé modulo ces années, compté du
   1er janvier 1400, sans tirage, et les maisons ne se réveillent pas toutes la
   même année. Une revendication de la table de 1400 n'attend pas ce jour.
 
 Le plus proche se compte en jours de marche (`guerre.jours_de_marche`, au plus
 `ia.jours_de_marche_max`) ; à égalité, le moins peuplé, puis le plus petit
 `cell_id`. Une place à prendre fait bâtir la caserne après le moulin (« Les
-bâtiments de province ») ; sans elle, ni caserne, ni levée, ni déclaration. Le
+bâtiments de province ») ; sans elle, ni caserne, ni levée, ni déclaration.
+
+**L'IA lit les armées ennemies** (`ia._Ennemies`, niveau 2), et rien que ce
+que le joueur voit (`/guerres` les sert) : les armées en guerre avec la maison
+qui se tiennent à un bourg (`rang` 0, `avance_km` nulle, sans destination),
+assiégeantes comprises. Celle qui marche, s'en va ou fuit ne s'y tient pas.
+Elle compte une force comme le capitaine (« La rencontre » :
+`rencontres.force_des_armees` pour une armée, `force_d_une_levee` pour des
+hommes à lever), la fatigue de la marche comprise pour qui doit marcher.
+
+- **Une route barrée.** Une place n'est pas à prendre, pour la levée comme pour
+  la marche, quand la route qui y mène (`guerre.chemin`, départ et arrivée
+  compris) passe par une de ces armées contre qui la maison ne livrerait pas
+  bataille (sa force sous `rapport_pour_livrer` fois la leur). La suivante est
+  à prendre, sinon rien. La route ne se lit que s'il y a une telle armée, d'un
+  seul parcours des distances (`convois._plus_court`, `guerre.route_depuis`).
+- **Secourir** (`secours_d_une_place`). Une place de son pays (à elle, à une
+  maison de sa chaîne ou à un de ses vassaux) assiégée par une armée ennemie, à
+  `ia.jours_de_marche_max` au plus de la capitale comme de là d'où l'on part (une
+  armée en campagne ne court pas secourir au bout du monde), passe avant toute place
+  à prendre quand la force de la maison vaut au moins `ia.rapport_pour_secourir`
+  fois celle des armées ennemies qui s'y tiennent, et que la route est libre ; la
+  plus proche d'abord (jours, habitants, `cell_id`). La levée part de la
+  capitale ; une armée en campagne s'y détourne, sauf si elle y va ou y est
+  déjà. Une armée qui assiège ne lâche son siège que pour sa capitale.
+- **La capitale assiégée.** La levée y naît et sort contre l'assiégeant, avec la
+  même exigence ; trop faible, la maison ne lève pas, les murs valent mieux.
+
+Le
 jour de sa part, si elle ne trace pas de route, n'ouvre pas son grenier, ne
 répond pas à un événement et ne bâtit pas, une maison dont la caserne est
-achevée dans sa capitale tenue, sans armée en campagne ni levée déposée, lève
-sur ses lieux de la cellule de sa capitale, chacun à sa part maximale, autant
+achevée dans sa capitale tenue, sans armée en campagne ni levée déposée, lève,
+pour secourir ou pour prendre, sur ses lieux de la cellule de sa capitale, chacun à sa part maximale, autant
 d'hommes que son grenier en nourrit au-delà de sa réserve voulue pour la marche
 et `ia.jours_de_siege_voulus` jours de siège, jamais plus que la borne de son
-pays, jamais moins que `ia.hommes_minimum`. Pour une guerre neuve elle dépose
+pays, jamais moins que `ia.hommes_minimum`. Une maison qui bâtit, répond ou
+ouvre son grenier ce jour-là ne lève pas, fût-ce pour secourir. Pour une guerre neuve elle dépose
 `declarer_guerre` à la tête du pays, puis `lever_armee` ; en guerre,
 `lever_armee` seul. La raison des deux porte `cible` (la tête du pays ennemi),
 `maitre_de_la_place`, `place`, `jours_de_marche`, `habitants_de_la_place`,
 `hommes`, `grenier_nourriture_kg`, `reserve_voulue_kg`, `vivres_kg` et, pour une
 guerre neuve, `raison_de_la_guerre`. Chaque jour ensuite, chaque armée fait au
 plus un geste, la première règle qui tient : elle rentre si elle a pris une
-place (`place_prise`) ou si, sans vivres, elle a une dette (`armee_affamee`) ;
-elle ne fait rien quand elle assiège ou marche ; à un bourg ennemi, elle
+place (`place_prise`), si, sans vivres, elle a une dette (`armee_affamee`), ou
+si elle a été vaincue ou s'est dérobée à son dernier engagement
+(`armee_battue`, `rencontres.battue`) : renvoyée dès le lendemain, elle ne se
+relève pas tant que la même armée, plus forte, barre la route. Elle marche au
+secours d'une place (`secours_d_une_place`) ; elle ne fait rien quand elle
+assiège, ou qu'elle marche par une route libre, tant qu'une guerre l'engage ; à
+un bourg ennemi, elle
 l'assiège (`place_ennemie`) ; sinon elle marche vers la plus proche place
-d'un ennemi (`marche_vers_la_place`), ou rentre
-s'il n'y en a plus à portée (`sans_place_a_prendre`). Chaque raison porte
+d'un ennemi au bout d'une route libre (`marche_vers_la_place`), ou rentre
+s'il n'y en a plus à portée (`sans_place_a_prendre`), sa guerre finie comprise.
+Une armée victorieuse continue ce qu'elle faisait. Les vivres ne comptent pas
+dans le choix : une armée détournée loin peut finir affamée.
+Chaque raison porte
 l'armée, son lieu, ses hommes, ses vivres et sa dette. Les vérifications sont
 celles du dépôt (`verifier_levee`, `lire_declaration`, `verifier_siege`,
-`verifier_marche`) : l'IA ne dépose pas un geste refusé. Mesuré sur la graine
+`verifier_marche`) : l'IA ne dépose pas un geste refusé. Un jour sans armée au
+monde ne lit rien de plus. Mesuré sur la graine
 0, sans joueur : au jour 243, sept guerres, les cinq de 1400, l'Angleterre
 contre l'Écosse (jour 138, l'hommage réclamé) et la Poméranie contre l'Ordre
-teutonique (jour 196, une terre disputée) ; huit armées levées, de 2 400 hommes
+teutonique (jour 196, une terre disputée) ; sept armées levées, de 2 400 hommes
 (la Valachie) à 17 500 (les Ottomans) ; huit guerres au jour 330.
+
+**La paix** se fait par les trois gestes du joueur (« La paix », décision de
+`sim/paix_ia.py`). Mesuré sur la graine 0, sans joueur, sur 900 jours : le
+premier traité est du jour 407 : la Poméranie, qui a pris des places à l'Ordre
+teutonique, en obtient la terre disputée qui avait ouvert leur guerre.
+L'Angleterre bat l'Écosse au jour 573, la seule bataille livrée, et les deux
+traitent au jour 587, contre du grain. Sept traités s'étalent jusqu'au jour 866 ;
+quatre guerres courent au jour 900.
 
 `python3 -m sim.service --ia` (ou `ServeurMonde(…, ia=True)`) active un relevé
 neuf hors de `World`. Sous `verrou_tick`, `jouer_ia` précède chaque tick,
@@ -5149,7 +5230,7 @@ le stock a gagné ou perdu, et `test_livre.py` casse pour un kilo.
 | `moulins` | le grain pris, moins celui du pain rendu | |
 | `salaires` | la paie des chantiers | la même, sortie |
 | `feux` | le grain brûlé dans les maisons | |
-| `repas` | la ration mangée, dette rendue comprise | |
+| `repas` | la ration mangée, dette rendue comprise ; sous un siège, ce que le panier a perdu, ses chemins étant fermés et sa dette bornée | |
 | `villages` | ce que les champs des villages ajoutent au repas, ou lui prennent | |
 | `commerce`, `departs`, `guerre` | ce que ces temps changent | la guerre seule |
 | `gestes`, `pertes` | | le grenier ouvert, ce qui se gâte |
@@ -5161,8 +5242,8 @@ lieux, déclare la guerre à une maison, fait marcher son armée de lieu en lieu
 assiège une place et la prend quand elle tombe. Chaque geste est une
 intention, du joueur ou de l'IA, par `recevoir_intention` ; le service n'accepte
 les gestes du joueur que pour sa maison. Une guerre oppose deux pays, pour une
-raison que le monde sert (`sim/raisons.py`). La bataille n'existe pas : deux armées
-au même lieu ne se battent pas, le siège décide.
+raison que le monde sert (`sim/raisons.py`). Deux armées ennemies qui se
+rencontrent se battent, sauf si l'une se dérobe (« La rencontre »).
 
 **Les données** (niveau 2, plausibles, jamais sourcées) :
 
@@ -5176,13 +5257,18 @@ au même lieu ne se battent pas, le siège décide.
 | `vivres.ration_kg_par_homme_par_jour` | 2,5 | ce qu'un homme sous les armes mange par jour |
 | `vivres.part_prise_par_jour` | 0,05 | au plus cette part du stock du lieu, prise pour ce qui manque à la ration |
 | `siege.jours_de_faim_avant_la_chute` | 30 | les jours de faim du bourg assiégé avant qu'il tombe |
+| `siege.dette_maximale_rations` | 0,5 | la dette de faim du bourg assiégé au plus, en rations d'un jour par habitant : 0,5 % de morts par jour |
+| `siege.fuite_a_l_arrivee` | 0,10 | la part des habitants du bourg qui fuit quand le siège se pose |
+| `siege.fuite_par_jour_de_faim` | 0,005 | la part qui fuit chaque jour où le bourg assiégé a faim |
 | `ia.jours_de_marche_max` | 25 | la portée de l'IA, en jours de marche depuis sa capitale |
 | `ia.jours_de_siege_voulus` | 30 | les jours de siège dont l'IA emporte les vivres, en plus de la marche |
 | `ia.hommes_minimum` | 200 | l'IA ne part pas avec moins d'hommes |
 | `ia.annees_de_paix` | 8 | les années de paix de l'IA avant qu'elle cherche une guerre neuve |
+| `ia.rapport_pour_secourir` | 0,8 | la part de la force des assiégeants que l'IA veut réunir pour secourir une place |
 
 `lire_regles` refuse une section ou un champ inconnu, un taux hors de ses
-bornes, un nombre de jours ou d'hommes qui n'est pas un entier positif, et un
+bornes (les deux parts de fuite dans [0, 1], la dette maximale strictement
+positive), un nombre de jours ou d'hommes qui n'est pas un entier positif, et un
 bâtiment absent de `data/batiments.toml`.
 
 **La table de 1400** (`data/guerres-1400.json`, niveau 1). Elle pose des faits,
@@ -5245,7 +5331,8 @@ milliers séparés, virgule décimale, deux décimales au plus). Un refus de for
   qui court une trêve, dont le refus dit le terme ; un pays qui ne tient aucun
   lieu, vassaux compris ; et sans raison de guerre. Une guerre (`World.guerres`)
   porte son agresseur, son défenseur (la tête du pays visé), son tick et sa
-  raison ; elle ne finit pas. Une déclaration qui ne tient plus quand elle
+  raison ; elle finit comme le dit « La paix », et le numéro d'une guerre finie
+  ne se reprend pas. Une déclaration qui ne tient plus quand elle
   s'applique (l'autre vient de la déclarer) n'ouvre rien.
 - `lever_armee` (`maison`, `lieux` : `[[cell, rang, hommes], …]`, `vivres_kg`) :
   **la levée est fermée** sans caserne achevée dans la cellule de la capitale
@@ -5287,7 +5374,9 @@ n'écrit rien :
    `jours_de_faim_avant_la_chute` jours (`duree_faim_ticks` de la veille ; ses
    murs et sa forteresse agrandis en ajoutent, grandeur `siege`), ou
    s'est vidé, tombe (voir plus bas) ; le siège se lève de lui-même si l'armée
-   a quitté la place ou n'est plus en guerre avec son maître ;
+   a quitté la place ou n'est plus en guerre avec son maître, et le compte d'une
+   place qu'aucune armée n'assiège plus s'efface en fin de maillon, même sans
+   armée au monde ;
 2. **la marche** — l'armée fait `km_par_jour`, tronçon par tronçon : de son
    lieu au bourg de sa cellule (distance des places), d'une cellule à la
    suivante (`convois._longueur_arete`, le plus court chemin terrestre posé par
@@ -5306,6 +5395,9 @@ n'écrit rien :
    d'origine par `partager` et s'ajoutent à `morts_des_armees`. Les morts ne
    rentrent pas.
 
+Après la dernière armée, s'il en reste au moins deux, viennent les rencontres
+(« La rencontre »), puis les comptes des sièges levés s'effacent.
+
 **Le siège ferme la place.** Tant qu'il tient, aucun grain n'entre dans la
 cellule assiégée (`guerre.places_assiegees`) :
 
@@ -5319,25 +5411,67 @@ cellule assiégée (`guerre.places_assiegees`) :
 - ses chantiers du plan (motif `payeur_absent`) et de province attendent : le
   grain du payeur n'y entre pas.
 
-Le bourg mange ce qu'il garde, puis a faim. Mesuré sur la graine 0, sur une
-place voisine de Bar réduite à dix jours de ration : elle tombe au
-quarantième jour ; la même place, ravitaillée chaque jour de ce qu'elle mange,
-ne tombe pas. Avec la soudure de 1400, une place assiégée en hiver garde ses
-vivres jusqu'à la moisson.
+**La place est fermée aux personnes** comme au grain : ni la migration de famine
+ni le mieux-vivre ne prennent son bourg pour départ ou pour destination (« Les
+départs »). Les autres lieux de sa cellule restent ouverts.
+
+**La place se rationne** (niveau 2) : elle mange ce que le monde ne compte pas,
+bêtes, chevaux, herbes. Après le repas du jour, la dette du bourg assiégé vaut
+`min(dette, max(plafond, dette avant le repas))`, où `plafond =
+dette_maximale_rations × ration d'un jour × habitants du bourg`
+(`guerre.borner_la_dette`), et `food_deficit_kg` de la cellule est la somme des
+dettes de ses lieux. Une dette plus vieille que le siège ne s'efface pas. La
+dette ne monte plus, mais ne redescend pas quand le bourg perd des habitants :
+par tête, elle passe alors un peu le plafond. La durée de faim n'est pas
+touchée. Bornée, la dette tue peu, pendant le siège comme après la chute, le
+temps que le grain revienne.
+
+**Des habitants fuient** (niveau 2). Quand le siège se pose (`assieger`, premier
+assiégeant de la place), `fuite_a_l_arrivee` des habitants du bourg part ; puis,
+chaque jour où le bourg assiégé a faim, après tous les repas,
+`fuite_par_jour_de_faim` (`guerre.fuir_la_faim`). La fraction d'habitant attend
+au compte du siège. Les refuges sont les autres lieux de la cellule et les
+bourgs des cellules voisines terrestres que personne n'assiège ; les fuyards s'y
+partagent à proportion de leur nourriture (`partager`, refuges triés par
+`(cell_id, rang)`). Sans nourriture dans aucun refuge, personne ne fuit. Qui
+change de cellule quitte les métiers de l'une et rejoint ceux de l'autre ; le
+flux du jour note le mouvement ; aucun kilo ne bouge.
+
+**Le compte du siège** (`World.sieges`, `cell_id` → `guerre.Siege`) porte
+`assiegeant` (le premier), `defenseur`, `debut`, `habitants` (ceux du bourg
+avant la première fuite), `morts` et `naissances` du bourg, `leves` (ses hommes
+partis sous les armes moins ceux rentrés pendant le siège), `refuges`
+(`(cell_id, rang, personnes)`, cumulés) et `reste_fuite`. Chaque jour de siège,
+exactement : `habitants + naissances − morts − leves − fuyards` = population du
+bourg, `fuyards` étant la somme des refuges. Il s'efface quand plus aucune armée
+n'assiège la place, et à la chute.
+
+Le bourg mange ce qu'il garde, puis a faim. Mesuré sur la graine 0, sur la
+voisine que Milan assiège, réduite à dix jours de ration : elle tombe vingt et un
+jours après la pose du siège ; de ses 30 631 habitants, 5 660 ont fui, 2 950 sont
+morts et 22 021 restent. La même place, ravitaillée chaque jour de ce qu'elle
+mange, ne tombe pas. Avec la soudure de 1400, une place assiégée en hiver garde
+ses vivres jusqu'à la moisson.
 
 **La chute** (`guerre.tomber`) : les lieux de la cellule que tenait le maître
-du bourg passent à l'assiégeant (`ecrire_maitre`) ; leurs routes de
+du bourg passent à l'assiégeant (`guerre.transmettre`, `ecrire_maitre`) ; leurs routes de
 prélèvement vont désormais au grenier du nouveau maître
 (`convois.changer_de_maitre`, qui réécrit seulement ces entrées) ; ses
 bâtiments et chantiers de province de l'ancien maître dans la cellule passent
 au nouveau ; la prise est notée dans `World.prises` (`tick`, `cell_id`, `de`,
-`a`, `armee`, `rangs`) et tous les sièges de la cellule s'achèvent. Une
+`a`, `armee`, `rangs`, `siege`) et tous les sièges de la cellule s'achèvent.
+`siege` est le document du compte, fermé, avec `restent`, les habitants du bourg
+à la chute ; `null` si la place tombe sans compte. Une
 capitale prise garde son siège au registre : la levée de son ancienne maison
 se ferme.
 
 **Le service et la photographie.** `GET /guerres` sert, au tick publié,
-`{tick, date, guerres, treves, armees, prises, morts_des_armees}`
-(`guerre.document_de_la_guerre`, sans arrondi) : chaque guerre porte
+`{tick, date, guerres, treves, armees, prises, morts_des_armees, sieges,
+propositions, paix, hommages, batailles}`
+(`guerre.document_de_la_guerre`, sans arrondi ; `sieges` triés par `cell_id`,
+chacun `{cell_id, assiegeant, defenseur, debut, habitants, morts, naissances,
+leves, fuyards, refuges, reste_fuite, restent}`, `refuges` en
+`[cell_id, rang, personnes]`) : chaque guerre porte
 `{identifiant, agresseur, defenseur, debut, raison}`, sa raison étant
 `{regle, texte, nom, depuis, source, cell_id}` ; chaque trêve qui court,
 `{identifiant, maisons, fin, date_de_fin, raison}` ; chaque armée porte son lieu,
@@ -5349,6 +5483,8 @@ seul ajoute à chaque armée `etapes`, les places qu'elle doit encore atteindre
 dans l'ordre du maillon (avec une route : son bourg si elle part d'un autre
 lieu, le bourg de chaque cellule de sa route, puis le lieu visé s'il n'est pas
 un bourg ; sans route, le lieu visé dans sa cellule ; vide sans destination),
+à chaque guerre `derniere_avancee` et `s_epuise_le` (« La paix »),
+à chaque bataille le `point` de son lieu,
 et `point` : la place de son lieu, avancée vers la première étape de la part
 du tronçon déjà faite (`avance_km` sur la longueur de `_troncon_km`, au plus
 toute). La carte la dessine où elle marche sans rien recalculer
@@ -5382,20 +5518,486 @@ inconnue rend 404, une cellule inconnue 404, une cellule mal écrite 400.
 **Niveau 2** : les jours de marche sont une estimation qui part du lieu de
 l'armée, sans le chemin déjà fait vers sa prochaine étape.
 
-La photographie porte `guerres`, `treves`, `armees` et `prises` seulement s'ils sont
-non vides ; `to_dict()` porte de même `guerres`, `treves`, `armees`, `armees_levees`,
-`prises`, `morts_des_armees` et `mange_par_les_armees_kg`. Un monde chargé porte
-dès le tick 0 les guerres et les trêves de 1400.
+La photographie porte `guerres`, `treves`, `armees`, `prises`, `sieges`,
+`propositions`, `paix`, `hommages` et `batailles` seulement s'ils sont non vides,
+et `commande_ses_batailles` seulement s'il est vrai ; `to_dict()`
+porte de même `guerres`, `treves`, `armees`, `armees_levees`, `prises`,
+`morts_des_armees`, `mange_par_les_armees_kg`, `sieges` (sans `restent`),
+`propositions`, `propositions_deposees`, `paix`, `hommages`, `batailles` (chaque
+résumé avec sa composition, son journal et, ouverte, son pas et ses ordres),
+`commande_ses_batailles` s'il est vrai et `graine`, celle du chargement, si elle
+n'est pas nulle. Un monde chargé porte dès le tick 0 les guerres et les trêves de 1400.
+
+### La rencontre
+
+`sim/rencontres.py` et la section `[rencontre]` de `data/bataille.toml`
+(**niveau 2**). Elle vient à la fin du maillon de la guerre ; avec moins de deux
+armées, ou dans un monde sans carte, rien n'est lu ni écrit.
+
+**Qui se rencontre.** Deux armées en guerre (`guerre.en_guerre`), chacune avec
+des hommes :
+
+- au même lieu : même `cell_id`, même `rang`, `avance_km` nulle ;
+- sur la même arête en sens contraire, entre deux bourgs, quand leurs avances
+  font ensemble la longueur de l'arête. Le champ est au bourg le plus proche du
+  point de rencontre.
+
+Nul ne passe à travers : dans la marche, une armée qui arrive à un lieu où se
+tient une ennemie s'y arrête pour ce jour en gardant sa destination ; sur une
+arête, elle s'arrête au point où elle croise celle qui vient en face, et elle ne
+part pas sur une arête par où une ennemie vient d'arriver. Qui ne fait que
+quitter le lieu d'une ennemie n'est pas arrêté.
+
+Une seule rencontre par lieu et par jour (les lieux d'abord, puis les arêtes),
+et une armée n'est que dans une. Les camps sont le couple en guerre de plus
+petits identifiants, puis toute autre armée en guerre avec l'un et pas avec
+l'autre, qui rejoint cet autre. **L'assaillant** est le camp dont une armée est
+arrivée ou a été levée ce jour quand aucune de l'autre ne l'a été ; sinon celui
+dont le pays ne tient pas le bourg ; sinon le premier. La maison qui parle pour
+un camp est celle de sa plus grosse armée (égalité : plus petit identifiant), ou
+celle du joueur si elle y est ; son chef mène avec sa compétence de guerre
+(`jauges.competences`), sinon `troupes.competence_moyenne`.
+
+Chaque armée entre avec ses hommes par arme (`repartir_les_armes`, d'après le
+relief de leurs lieux), sa **faim**
+`min(1, dette_kg / (hommes × ration × jours_de_faim_pleine))` et sa **fatigue**,
+`fatigue_de_la_marche` si elle a marché ce jour, sinon 0. La graine de la
+bataille est `{graine du monde}:{tick}:{identifiant}` : rien n'est tiré au
+générateur du monde, et les récoltes d'un monde ne changent pas parce qu'on s'y
+bat.
+
+| réglage | valeur | ce qu'il règle |
+|---|---|---|
+| `jours_de_faim_pleine` | 10 | les jours de rations manquées d'une armée affamée au plus |
+| `fatigue_de_la_marche` | 0,15 | la fatigue d'une armée qui a marché |
+| `force_perdue_par_faim`, `force_perdue_par_fatigue` | 0,35 et 0,3 | ce que le capitaine retire à la force d'une armée |
+| `force_par_competence` | 0,05 | ce que vaut chaque point du chef au-dessus de la moyenne |
+| `rapport_pour_livrer` | 0,7 | la part de la force adverse sous laquelle un capitaine se dérobe |
+| `vivres_laisses` | 0,25 | la part de ses vivres qu'un camp laisse en se dérobant |
+| `vivres_perdus` | 0,5 | la part de ses vivres que le vaincu perd |
+
+**Livrer ou se dérober.** Un capitaine (l'IA, ou le joueur qui ne commande pas)
+livre bataille si la force de son camp — `Σ hommes × (1 − 0,35 × faim) ×
+(1 − 0,3 × fatigue)`, fois `1 + 0,05 × (compétence − 5)` — vaut au moins
+`rapport_pour_livrer` fois l'adverse, ou si une de ses armées n'a pas de refuge.
+Sinon il se dérobe ; si les deux le font, l'assaillant seul s'en va. Le camp qui
+se dérobe lève ses sièges, laisse `vivres_laisses` de ses vivres à la plus grosse
+armée d'en face et marche vers son refuge dès le lendemain. L'engagement finit
+`derobee`, sans combat.
+
+**Le refuge** d'une armée est le bourg le plus proche par les routes terrestres
+(égalités par `cell_id`), hors du lieu de la rencontre, tenu par une maison de sa
+chaîne ou de son pays avec qui elle n'est pas en guerre, que personne n'assiège
+et où ne se tient aucune ennemie.
+
+**Après la bataille**, pour chaque armée, par arme et à proportion de ce que
+chaque lieu a donné (`partager`) : les morts quittent le monde
+(`morts_des_armees`), les blessés et les fuyards rentrent dans leur lieu comme
+paysans, les restants restent. Habitants, hommes sous les armes et
+`morts_des_armees` font une somme constante à l'homme près. Le vaincu lève ses
+sièges ; `vivres_perdus` de ses vivres (tous, pour une armée sans hommes) passent
+à la plus grosse armée du vainqueur ; il marche vers son refuge, ou se disperse
+s'il n'en a pas (ses hommes chez eux, ses vivres au grenier). Le vainqueur garde
+sa route, son siège et sa place sur une arête.
+
+**L'engagement** (`World.batailles`, jamais retiré) porte `identifiant`, `tick`,
+`cell_id`, `rang`, `guerre` (la plus petite qui les oppose), `etat`, les deux
+camps, `derobade`, `issue`, le bilan et les vivres passés. Menée par des
+capitaines, une bataille finie ne garde que son entrée : la rejouer la rend
+pareille. Celle du joueur garde aussi son journal d'ordres.
+
+**La bataille du joueur.** Avec `commande_ses_batailles` (faux au départ), si une
+armée de sa maison est d'un camp et que l'autre ne se dérobe pas, l'engagement
+s'ouvre en `rencontre` et **retient le jour** ; plusieurs peuvent l'être. Le
+joueur livre (`en_cours`) ou se dérobe ; la bataille finie rend aussitôt ses
+pertes au monde. Une armée en bataille ouverte refuse `marcher`, `assieger` et
+`renvoyer_armee`, au dépôt comme au devis. Au moteur nu (`engine.tick` appelé
+avec une bataille ouverte), le capitaine tranche et la finit au tout début du
+tick : un tick n'échoue jamais pour cela.
+
+**Les preuves** (`sim/tests/test_rencontres.py`). Une preuve longue : deux
+maisons de l'IA en guerre, chacune avec sa caserne et du grain, sans aucun geste
+écrit ; l'une assiège la place d'un vassal de l'autre, qui lève, marche à son
+secours et gagne la bataille ; le vaincu rentre, la guerre finit par un traité où
+ses batailles perdues pèsent, et les hommes se conservent à chaque geste. Sans
+les rencontres, la place tombe et la guerre dure. Une preuve `chronometre` :
+`jouer_un_tick()` entier avec l'IA, une bataille de mille contre mille chaque
+jour mesuré, sous `BUDGET_TICK_MS`. Sur le VPS, une bataille de cette taille
+coûte environ 45 ms, dont 38 au pas de la bataille.
+
+### La paix
+
+`sim/paix.py` et `data/paix.toml`. Seules les deux maisons qu'une guerre oppose
+directement, son agresseur et son défenseur, traitent ; chacune pour son pays.
+
+**Les termes**, vus de la maison qui les dépose :
+`{"donne": {"terres": [cell_id, …], "grain_kg": x, "hommage": bool}, "recoit": {…},
+"treve_annees": n}`, tous les champs obligatoires. Une **terre** est faite des
+lieux d'une cellule que tient le pays du cédant (`raisons.tete_du_pays(maître)`) ;
+`cell_id` reste la seule clé. Ne rien donner ni recevoir est une paix blanche.
+
+**Les trois gestes**, par `recevoir_intention`, appliqués au tick suivant ; le
+service n'accepte ceux du joueur que pour sa maison. Une proposition
+(`World.propositions`) porte `identifiant`, `guerre`, `de`, `a`, `termes`, `tick`,
+`etat` (`en_attente`, `acceptee`, `refusee`, `caduque`) et `reponse` (`null` ou
+`{tick, total, raisons}`). Les identifiants viennent d'un compteur du monde,
+jamais réutilisés ; une proposition neuve remplace la précédente du même auteur
+pour la même guerre. Sans réponse après `proposition_jours`, elle est caduque.
+
+- `proposer_paix` (`maison`, `cible`, `termes`) : refusée, dans cet ordre, pour
+  une maison ou une cible inconnue ; une maison qui n'est pas la tête de son
+  pays ; aucune guerre entre elle et la cible ; une proposition déjà déposée ce
+  jour pour cette guerre ; des termes mal formés ; une terre où le cédant ne
+  tient rien ; la terre de la capitale du cédant (la cellule de son siège) ; une
+  terre nommée deux fois ; une terre vers une maison sans siège sur la carte ;
+  du grain dans les deux sens ; plus de grain que le payeur n'en a (le
+  proposant : son grain libre ; l'autre : son grenier) ; une rançon d'une maison
+  ou vers une maison sans siège sur la carte ; l'hommage dans les deux sens ;
+  l'hommage d'une maison qui a déjà un suzerain, ou à une maison qui dépend
+  d'elle ; une trêve hors des bornes.
+- `accepter_paix` et `refuser_paix` (`maison`, `proposition`) : refusées pour une
+  proposition inconnue, adressée à une autre maison, qui n'attend plus de
+  réponse, ou à qui une réponse est déjà déposée ce jour. `accepter_paix` se
+  refuse encore quand les termes ne tiennent plus ; le payeur de la rançon y
+  compte son grain libre, et le grain d'une acceptation déposée est engagé comme
+  celui d'une levée.
+
+À l'application, tout se revérifie : une proposition dont la guerre a fini
+n'entre pas ; une acceptation dont les termes ne tiennent plus n'écrit rien et la
+proposition reste en attente. La réponse garde le `total` et les `raisons` de la
+maison qui répond, lus avant tout changement ; pour la maison du joueur, `total`
+et `raisons` valent `null`. Un siège ordonné le jour où la paix se signe ne se
+pose pas.
+
+**La signature** (`paix.signer`) :
+
+1. chaque terre cédée passe à la maison qui traite, comme à la chute d'une place
+   (`guerre.transmettre`) : chaque maître du pays cédant dans la cellule transmet
+   ses lieux, leurs routes et ses bâtiments de province ; la ville et ses
+   consignes ne se remettent que si le bourg change de main. Rien ne s'ajoute à
+   `World.prises` : un traité ne laisse pas de place perdue ;
+2. la rançon quitte le grenier du payeur en convoi vers le siège de l'autre
+   (`World.convois`, les jours de `convois._avec_jours`), perd en route comme
+   tout convoi dès le jour même, et entre au grenier à l'arrivée, qui paie le dû
+   au suzerain comme toute arrivée. Les flux la comptent au `rendu` du payeur et
+   à la charge en route du bénéficiaire ;
+3. l'hommage entre à `World.hommages` (`{vassal, suzerain, tick}`) et
+   `World.liens_des_maisons[vassal]` prend ce suzerain, ensembles gardés. Le
+   registre ne change pas : comme la Bourgogne envers la France, le vassal garde
+   son pays, ne déclare plus la guerre à son suzerain et le suit dans les
+   siennes ;
+4. une trêve (`raisons.Treve`, règle `traite_de_paix`) lie les deux maisons
+   jusqu'à `tick + treve_annees × 365` jours ;
+5. la guerre sort de `World.guerres` et ses propositions de `World.propositions` ;
+   `World.paix` reçoit `{tick, issue: "traite", guerre, proposition, terres:
+   [{cell_id, rangs, de, a}], treve}`. Les sièges entre les deux se lèvent au
+   maillon de la guerre du même tick.
+
+**Le maillon** (`paix.avancer`), juste après `guerre.avancer` ; sans guerre ni
+proposition, il ne lit ni n'écrit rien :
+
+- **la caducité** des propositions sans réponse ;
+- **la conquête** : les jours où une place est tombée, une guerre dont un des deux
+  côtés, vassaux compris (`raisons.chaine`), ne tient plus aucun lieu finit,
+  issue `conquete`, sans trêve ni proposition ;
+- **l'épuisement** : la dernière avancée d'une guerre est le plus tardif de son
+  début, de la dernière place prise entre les deux camps, du début d'un siège en
+  cours entre eux et de leur dernière bataille livrée (une dérobade n'en est pas
+  une). Un camp rassemble les maisons dont la chaîne contient
+  l'agresseur, ou le défenseur. Après `jours_sans_avancer` jours, la guerre finit,
+  issue `epuisement` : chacun garde ce qu'il tient, et une trêve de
+  `epuisement.treve_annees` ans suit (règle `guerre_epuisee`).
+
+**Ce que pèse une paix** (`paix.peser`, `{accepte, total, raisons: [{regle, texte,
+valeur, points}]}`), vu de la maison : elle accepte à partir de 0 point. Les
+quatre premières raisons sont toujours dites, les autres quand elles pèsent.
+`lire_la_balance` lit le monde une fois, `peser_les_termes` essaie ensuite autant
+de termes qu'on veut.
+
+| raison | points |
+|---|---|
+| `guerre_en_cours` | `guerre_en_cours` |
+| `sans_avancer` | `sans_avancer_par_an` × jours depuis la dernière place prise de cette guerre ou son début (les sièges ne comptent pas) / 365 |
+| `hommes` | `hommes` × (les leurs − les miens) / leur somme, sur ce que chaque pays peut tenir sous les armes |
+| `grenier` | `grenier` × max(0, 1 − grenier / réserve voulue), la réserve que l'IA garde |
+| `places_perdues`, `places_prises` | `place_perdue` ou `place_prise` × min(places, `places_maximum`) : une place perdue presse, une place prise contente, moins, car le vainqueur en veut plus. Elle compte si une prise de cette guerre l'a fait changer de camp et que son bourg y est encore |
+| `terres_recues` (+), `terres_cedees` (−) | `terre` × terres + `part_du_pays` × habitants de leurs lieux / habitants du pays de la maison |
+| `batailles_perdues`, `batailles_gagnees` | `bataille_perdue` ou `bataille_gagnee` × min(batailles, `batailles_maximum`) : une bataille perdue presse, une gagnée contente un peu. Comptent les batailles livrées (`finie`) entre les deux camps depuis le début de la guerre, jamais les dérobades ; elles ne remettent pas `sans_avancer` à zéro, qui parle de places |
+| `places_rendues` (−) | ce que `places_prises` perd quand les termes rendent des places que la maison a prises dans cette guerre |
+| `grain_recu` (+), `grain_verse` (−) | min(`grain` × kg / réserve voulue de la maison, `grain_maximum`) |
+| `hommage_recu` (+), `hommage_rendu` (−) | `hommage` |
+
+**Les données** (niveau 2, plausibles, jamais sourcées) :
+
+| donnée | valeur |
+|---|---|
+| `traite.treve_annees_minimum`, `traite.treve_annees_maximum` | 1 et 20 |
+| `traite.proposition_jours` | 30 |
+| `epuisement.jours_sans_avancer`, `epuisement.treve_annees` | 730 et 3 |
+| `poids.guerre_en_cours` | −40 |
+| `poids.sans_avancer_par_an` | 25 |
+| `poids.place_perdue`, `poids.place_prise`, `poids.places_maximum` | 25, 10 et 3 |
+| `poids.bataille_perdue`, `poids.bataille_gagnee`, `poids.batailles_maximum` | 20, 5 et 3 |
+| `poids.hommes`, `poids.grenier` | 10 et 15 |
+| `poids.terre`, `poids.part_du_pays` | 5 et 200 |
+| `poids.grain`, `poids.grain_maximum` | 30 et 40 |
+| `poids.hommage` | 50 |
+| `ia.treve_annees` | 5 |
+| `ia.jours_entre_propositions` | 90 |
+| `ia.parts_du_grenier` | 0,5, 0,25 et 0,1 |
+| `ia.hommage_rapport_des_hommes` | 4 |
+
+`paix.lire_regles` refuse une section ou un champ inconnu, une année, un jour ou
+un nombre de places qui n'est pas un entier positif, un poids négatif (et un
+`guerre_en_cours` positif), une trêve minimale au-delà de la maximale, une trêve
+de l'IA hors de ces bornes, des parts du grenier vides, hors de ]0, 1] ou non
+décroissantes, et un rapport des hommes sous 1.
+
+**La décision de l'IA** (`sim/paix_ia.py`, niveau 2), pure et sans aléa, appelée
+par `ia.decider_intentions` après les maisons ; sans guerre, elle ne lit rien.
+Elle parcourt les guerres par identifiant, et non les maisons de l'IA : une
+institution ou une maison hors carte traite aussi, sans quoi ses guerres ne
+finiraient jamais par un traité. La maison du joueur, même en attente, n'y
+décide rien. Au relevé, `maison` a la forme des autres gestes de la maison de
+l'IA, et pour une institution la `sorte` et l'`id` de sa fiche du registre. Une
+maison ne dépose qu'un geste de paix de chaque sorte par jour ; le reste attend
+le lendemain.
+
+- **Répondre.** Dès le lendemain de son entrée, une proposition en attente reçoit
+  `accepter_paix` si elle pèse au moins 0 (`paix.peser`) et que le dépôt
+  l'accepterait, le grain engagé ce jour par les autres gestes compté, sinon
+  `refuser_paix`. La raison : `{regle, cible, guerre, proposition, total,
+  raisons}`, `regle` valant `la_paix_pese_assez`, `la_paix_ne_pese_pas_assez` ou
+  `les_termes_ne_tiennent_plus`.
+- **Proposer.** Au jour du mois de sa part, l'agresseur puis le défenseur d'une
+  guerre sans proposition en attente ni déposée, et pas moins de
+  `jours_entre_propositions` jours après sa dernière proposition refusée ou
+  caduque de cette guerre. Elle essaie une liste fermée de termes, tous avec la
+  trêve `ia.treve_annees`, dans cet ordre : la paix blanche ; ce qu'elle demande :
+  une terre, l'hommage, du grain (chaque part de `parts_du_grenier` du grenier de
+  l'autre), la terre et chaque part de grain, la terre et l'hommage ; ce qu'elle
+  offre : chaque part de son grain libre, la dernière terre qu'elle a prise à
+  l'adversaire dans cette guerre, l'hommage. La terre demandée est celle qu'une de
+  ses armées assiège si l'adversaire y tient un lieu, sinon la terre en cause de
+  la raison de guerre, sinon la place adverse la plus proche de sa capitale à
+  `jours_de_marche_max` ; jamais celle de la capitale adverse. L'hommage ne se
+  demande ni ne s'offre que si les hommes que peut tenir le suzerain valent au
+  moins `hommage_rapport_des_hommes` fois ceux du vassal.
+- Elle garde les termes que le dépôt accepterait et qui pèsent au moins 0 **pour
+  les deux** (`lire_la_balance` une fois par côté), et propose ceux qui pèsent le
+  plus pour elle, les premiers de la liste à égalité ; sans aucun, elle se tait.
+  Contre le joueur, le même calcul estime ce qu'il accepterait, et c'est lui qui
+  répond. La raison : `{regle, cible, guerre, total, raisons, avis: {total,
+  raisons}}` ; `regle` vient de sa raison positive la plus lourde hors des
+  termes : `places_perdues` donne `des_places_perdues`, `places_prises`
+  `un_gain_a_garder`, `batailles_perdues` `d_une_bataille_perdue`,
+  `batailles_gagnees` `d_un_gain`, toute autre `la_guerre_n_avance_plus`.
+
+Mesuré sur le VPS, graine 0 : une proposition coûte environ 25 ms (85 au plus) à
+la maison qui la cherche, une réponse 10 ms, un jour sans décision moins d'1 ms.
+
+**Le service.** `GET /guerres` porte `propositions` (triées par identifiant),
+`paix` et `hommages`, et chaque guerre `derniere_avancee` (tick) et
+`s_epuise_le` (date). `GET /guerres/paix?maison=X&cible=Y[&termes=<JSON>]`, sous
+le verrou du tick, n'écrit rien et sert `{tick, date, maison, cible, guerre,
+termes, refus, avis, le_mien, terres_cedables, grain_libre_kg}` : `guerre` est
+la guerre directe ou `null` ; `refus`, celui du dépôt au même instant ; `avis`,
+la pesée pour la cible, et `le_mien`, pour la maison, `null` avec un refus ;
+`terres_cedables: {maison, cible}`, chacune `[{cell_id, rangs, habitants}]` sans
+la capitale ; `grain_libre_kg: {maison, cible}`. Sans `termes`, une paix blanche
+avec la trêve la plus courte. Une maison inconnue rend 404, un JSON illisible 400.
+
+### L'IA et la guerre
 
 **L'IA**, par les mêmes gestes (« Les décisions et les gestes de l'IA ») :
-le jour de sa part, une maison dont la caserne est achevée lève contre un ennemi
-ou, après des années de paix, déclare la guerre à un pays contre qui elle a une
-raison ; chaque jour, ses armées marchent, assiègent ou rentrent.
+le jour de sa part, une maison dont la caserne est achevée lève pour secourir une
+place de son pays ou contre un ennemi, ou, après des années de paix, déclare la
+guerre à un pays contre qui elle a une raison ; chaque jour, ses armées
+secourent, marchent, assiègent ou rentrent, sans buter sur une armée plus forte ;
+en guerre, elle propose la paix et y répond (« La paix »).
 
 **Niveau 3, pas simulé** : le chemin du rassemblement à la levée et du retour
-au renvoi (le jour même), la migration et les départs sous le siège (les gens
-fuient la place, pas son grain), le butin autre que la récolte du bourg, la
-bataille, la paix, les alliés, la solde en pièces.
+au renvoi (le jour même), le retour des réfugiés après le siège, le butin autre
+que la récolte du bourg, les alliés, la solde en pièces, les
+conditions d'un traité autres que les terres, le grain, l'hommage et la trêve.
+
+## La bataille
+
+`sim/bataille.py`, `sim/champ.py` (le terrain), `sim/capitaine.py` (les ordres de
+l'IA) et `data/bataille.toml`. Des modules purs : ils reçoivent deux camps, un
+champ, une graine et les règles, et ne lisent ni n'écrivent le monde. Les armées
+du monde s'y engagent et les pertes en reviennent par `sim/rencontres.py`
+(« La rencontre »).
+
+**Niveau 2** (plausible, jamais sourcé) : toutes les valeurs de
+`data/bataille.toml`. Le fichier les donne ; ce qui suit dit ce qu'elles règlent.
+`lire_regles` refuse une section ou un champ inconnu ou absent, une valeur hors
+de ses bornes, une liste qui n'a pas une valeur par arme, plus de tireurs et de
+cavaliers que d'hommes, et une durée qui n'est pas un multiple du pas.
+
+**Même résultat partout.** Le moteur n'emploie que les quatre opérations et
+`math.sqrt`, son hasard est un `random.Random` propre à la bataille, lu dans
+l'ordre des troupes, et aucun parcours ne suit un `set`. Chaque pas se calcule
+sur l'état de son début puis s'applique d'un coup : aucun camp n'agit le
+premier.
+
+### Le champ
+
+`champ_du_lieu(fiche_de_carte, cell_id, rang, jour)` : 2 000 m d'ouest en est,
+1 200 m du sud au nord, (0, 0) au centre. Le relief, les bois et le ruisseau
+sont tirés de la graine `champ:{cell_id}:{rang}` : le même lieu les garde ; la
+saison et le sol (sec, boue, neige) suivent le jour. Le relief de la cellule
+règle le nombre et la hauteur des collines et le nombre des bois, sa pluie et sa
+crue le ruisseau et la boue, sa latitude la neige, sa part cultivée ôte un bois.
+L'altitude est la somme des `hauteur / (1 + (d / rayon)²)`. Le moteur lit une
+grille fine de 50 m (bois, eau, altitude) ; le document sert l'altitude tous les
+100 m.
+
+### Les troupes
+
+`repartir_les_armes` partage les hommes de chaque lieu d'origine entre piétons,
+tireurs et cavaliers d'après le relief de sa cellule (`sim.lieux.partager` :
+comptes entiers, somme exacte). Chaque armée se découpe par arme en troupes
+d'environ 120 piétons, 80 tireurs ou 50 cavaliers, au plus 32 par camp (au-delà
+elles grossissent). L'assaillant (camp 0) se déploie au sud, le défenseur au
+nord, à 400 m : piétons au centre sur 7 rangs, un sur quatre en seconde ligne,
+tireurs 30 m devant sur 3 rangs, cavaliers aux ailes sur 2 rangs ; une ligne
+trop large pour le champ s'approfondit. Le courage d'une troupe est celui de son
+arme × la valeur du chef × la faim de l'armée × un tirage de ±20 % par troupe et
+± 20 % pour tout le camp, son humeur ce jour-là. À tout pas,
+`hommes + morts + blesses + fuyards == hommes_au_depart`.
+
+### Le pas (5 s)
+
+1. **Les ordres** du pas ; toutes les 30 s, ceux des capitaines.
+2. **Le contact** : deux rectangles orientés à 2 m près ; chacun note de quel
+   côté il est pris (front, flanc, dos) et sur quelle longueur.
+3. **La mêlée** : hommes qui frappent = longueur / espacement × rangs (piques
+   2). Pertes = hommes × coups (table 3 × 3) × (1 − 0,5 × fatigue) × côté de
+   celui qui reçoit (1, 2 ou 3) × pente (± 25 % au plus) × durée ; une troupe
+   prise de flanc ou de dos ne rend que 0,35.
+4. **La poussée**, de front à front : rangs (12 au plus) × masse × vigueur ; la
+   plus faible, au-delà de 12 % d'écart, recule et prend peur, l'autre suit.
+5. **La charge** : au premier contact, des cavaliers qui ont 60 m d'élan font un
+   choc. Sur des piétons arrêtés et pris de front, ce sont eux qui tombent (0,3
+   par cavalier au contact) et rompent. Sinon la troupe chargée perd 0,35 homme
+   par cavalier, × 1,6 de flanc et × 2 de dos (tout le premier rang enveloppe
+   alors), et prend grand peur. Les bois, l'eau et la boue cassent l'élan. Une
+   charge à pied donne 25 % de coups en plus pendant 15 s.
+6. **Le tir** : un tireur arrêté, hors du contact, face à sa cible à moins de
+   200 m ; 0,09 trait par homme et par seconde, 24 traits. Précision de 0,014 à
+   bout portant à 0,004 à portée, × pavois (0,55 sur des tireurs arrêtés pris
+   de front), bois (0,45), hauteur (± 30 %), amis sur la ligne (0,6) et taille
+   de la cible. Sans cible ordonnée, il vise la plus proche.
+7. **Les touchés** : l'espérance × un tirage de 0,5 à 1,5 par troupe, les
+   fractions gardées ; 30 % de morts (55 % chez des fuyards rattrapés), le
+   reste blessés.
+8. **La peur** monte avec la part des hommes perdus (un homme tombé sous les
+   traits pèse le quart), le flanc et le dos pris, le recul, la mêlée qui dure
+   et la déroute des amis proches ; la fatigue l'amplifie, le courage la divise ;
+   loin de l'ennemi elle retombe. À 1, la **déroute** : la troupe fuit vers son
+   bord, ne frappe plus, perd des fuyards chaque seconde et, rompue au contact,
+   20 % de ses hommes d'un coup. Loin et calmée, elle se rallie, deux fois au
+   plus. Au bord du champ, ceux qui restent sont des fuyards.
+9. **La fatigue** monte en marchant, en courant, en montant et au contact,
+   retombe au repos.
+10. **La marche** : vitesse de l'arme × fatigue × bois, eau, boue ou neige ×
+    montée. On pivote à vitesse finie, pas du tout pris de front ; on s'arrête au
+    contact de l'ennemi ; deux amies qui se recouvrent s'écartent, sauf des
+    tireurs qui traversent une ligne.
+
+**La fin**, toujours avec un vainqueur : `deroute` ou `repli` quand un camp n'a
+plus de troupe en ordre (la façon dont la dernière est partie), `nuit` à
+5 400 s (la plus grande part d'hommes en ordre ; égalité, le défenseur). Les
+troupes du vaincu encore en déroute deviennent des fuyards. Un camp dont toutes
+les troupes en ordre se replient hors de portée de l'ennemi a quitté le combat :
+elles sont retirées sans attendre leur bord. Une troupe retirée en ordre garde
+ses hommes.
+
+### Les ordres et le capitaine
+
+`tenir`, `avancer` (un point, et à l'arrivée une face et un front), `charger`
+une troupe ennemie, `tirer` (tireurs seuls), `se_replier`. `verifier_ordre` rend
+le refus que le joueur lit ; `ordonner` met les ordres au prochain pas et les
+inscrit au journal `{pas, camp, de, troupe, ordre, x_m, y_m, face, front_m,
+cible}`. `rejouer` refait la bataille de son entrée et de son journal, sans
+capitaine.
+
+Le capitaine ne lit que ce qui est servi, ne tire aucun hasard et ne mène que
+les troupes auxquelles le joueur n'a rien ordonné, dans les deux camps. Le camp
+plus fort d'au moins 10 %, sinon l'assaillant, attaque ; l'autre tient et tire.
+Les tireurs avancent à portée (à 70 % de leur portée pour qui attaque), visent les piétons et les cavaliers avant les
+tireurs et leurs pavois, et se retirent derrière la ligne à 50 m ; les
+piétons avancent en ligne et chargent à 60 m ; la seconde ligne suit la
+première, prend de flanc le bout de la ligne engagée et charge ce qui perce
+jusqu'à elle ; les cavaliers vont à la
+cavalerie adverse, puis aux tireurs sans abri, aux flancs et aux fuyards, jamais
+de front sur des piétons libres, et dans la boue seulement aux ennemis engagés.
+Sous 70 % de la force adverse et 12 % de pertes, tout le camp se replie, et ne
+revient pas sur ce repli.
+
+### Le contrat servi
+
+`document_de_la_bataille(bataille, depuis=0)`. Le `contexte` de l'appelant donne
+`identifiant, tick, date, cell_id, rang, guerre`, et au besoin `etat` et `chef`
+(le personnage de chaque camp).
+
+| champ | contenu |
+|---|---|
+| `etat` | `rencontre`, `en_cours` ou `finie` |
+| `pas_s`, `pas`, `duree_maximale_s` | le temps de la bataille |
+| `champ` | `largeur_m, profondeur_m, saison, sol, relief, pas_m, colonnes, lignes, altitudes_m` (ligne par ligne depuis le sud-ouest), `collines, bois, eau` |
+| `camps` | `camp, role, maison, commande, chef {personnage, guerre}, armees, hommes, pietons, tireurs, cavaliers, bilan {morts, blesses, fuyards, restent}` |
+| `troupes` | `identifiant, camp, armee, arme, hommes_au_depart, files, espacement_m, ecart_des_rangs_m` |
+| `deroulement` | par pas : `troupes` (`troupe, x_m, y_m, face, front_m, profondeur_m, hommes, morts, blesses, fuyards, peur, fatigue, attitude, cible`) et `faits` (`genre, troupe, cible, hommes`) |
+| `ordres` | le journal entier |
+| `issue` | `null`, ou `{vainqueur, regle, pas}` |
+
+`attitude` : `immobile, marche, charge, tir, melee, deroute, partie` (sortie en
+fuite), `retiree` (sortie par ordre). `genre` : `choc, piques, deroute,
+ralliement, sortie, retrait`. Les mètres sont au décimètre, la peur et la fatigue
+au centième, la face au millième ; l'état, lui, ne s'arrondit pas. Le pas 0 est
+le déploiement ; `depuis=K` ne sert que les pas après K. Une bataille qui n'est
+pas suivie ne sert que le premier et le dernier pas. `bilan(bataille)` détaille
+les comptes par armée et par arme. La réponse figée
+`3d/unity/Assets/ForgeLocal3D/Pont/Tests/bataille-graine0.json` est une bataille
+entière à Chambéry.
+
+### Ce que le service en fait
+
+Le contrat des gestes et des routes, pour l'écran de la bataille.
+
+| route | ce qu'elle rend |
+|---|---|
+| `GET /guerres` | en plus, `batailles` : le résumé de chaque bataille, ouverte ou finie |
+| `GET /bataille?id=N[&depuis=K]` | le document ci-dessus ; 404 pour un numéro inconnu ou une dérobade |
+| `POST /bataille/avancer?id=N&pas=K` | joue K pas au plus (K ≥ 1) et rend le document depuis le pas d'avant : le rythme est celui de l'écran, la pause aussi ; 409 hors d'une bataille en cours |
+
+Un résumé (`rencontres.resume`) porte `identifiant, tick, date, cell_id, rang,
+guerre, etat` (`rencontre`, `en_cours`, `finie` ou `derobee`), `retient`, `camps`
+(`camp, role, maison, armees, commande, chef, hommes, pietons, tireurs,
+cavaliers, bilan` ou `null`), `derobade` (le camp parti, ou `null`), `issue`,
+`vivres_kg` (les vivres passés d'un camp à l'autre) et, pour une `rencontre`,
+`se_derober: {refus}`. Une bataille finie se rejoue à la demande, hors du tick.
+
+Tant qu'une bataille retient le jour, aucun jour ne se joue : l'horloge attend,
+`POST /tick?n=` s'arrête et répond 200 avec le tick atteint, et `/horloge` et
+`/tick` portent `bataille`, son numéro, sinon `null`. Après un geste ou un pas
+qui change un engagement, `/guerres` est republié ; quand un engagement se ferme,
+l'état entier se reconstruit, au même tick et à la même vitesse. Le résumé ne
+change pas d'un pas à l'autre : seul `/bataille` suit les pas.
+
+| intention (`POST /intention`) | ce qu'elle fait |
+|---|---|
+| `commander_ses_batailles` (`maison`, `valeur`) | vrai : les batailles de la maison retiennent le jour et l'attendent ; faux, au départ : son capitaine les livre dans le tick |
+| `livrer_bataille`, `se_derober` (`maison`, `bataille`) | la réponse à une rencontre |
+| `ordonner_aux_troupes` (`maison`, `bataille`, `ordres`) | `ordres` : `[{troupe, ordre, x_m, y_m, face, front_m, cible}]`, appliqués au pas suivant ; tout ou rien, le refus dit lequel (« ordre 2 : … ») ; refusé tant que la bataille est confiée |
+| `confier_bataille` (`maison`, `bataille`, `confiee`) | vrai : le capitaine reprend toutes les troupes, et les ordres qu'aucun pas n'a joués s'oublient ; faux : le joueur les reprend |
+
+**Niveau 3, pas simulé** : l'homme seul et son arme, les chefs sur le champ et
+leur mort, les renforts, la poursuite au-delà du champ, les prisonniers, le
+camp et les bagages, la météo qui change pendant la bataille, les munitions
+qu'on va chercher, les villes et les fortifications.
 
 ## Le moteur sans état caché
 

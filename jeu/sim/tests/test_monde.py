@@ -6267,7 +6267,7 @@ def _service_avec(monkeypatch, *arguments):
 
 
 def _carre_de_biskra(port, ticks=5):
-    """Joue le carré de ±80 m autour de Biskra et rend /plan et /lieu octets après chaque tick de 3 à `ticks`."""
+    """Joue le carré de ±86 m autour des maisons de Biskra et rend /plan et /lieu octets après chaque tick de 3 à `ticks`."""
     biskra = next(d for d in requete_service(port, '/departs')[1]['departs'] if d['siege']['nom'] == 'Biskra')
     cid = biskra['cell_id']
 
@@ -6278,7 +6278,7 @@ def _carre_de_biskra(port, ticks=5):
     assert requete_service(port, '/tick?n=1', 'POST')[1]['tick'] == 1
     deposer(dict(type='tracer_route', cell=cid, points=[[-66, 2.2], [-120, 2.2]], largeur_m=4), 1)
     assert requete_service(port, '/tick?n=1', 'POST')[1]['tick'] == 2
-    deposer(dict(type='tracer_enceinte', cell=cid, points=[[-80, -80], [80, -80], [80, 80], [-80, 80]]), 2)
+    deposer(dict(type='tracer_enceinte', cell=cid, points=[[-86, -86], [86, -86], [86, 86], [-86, 86]]), 2)
     suite = []
     for tick in range(3, ticks + 1):
         assert requete_service(port, '/tick?n=1', 'POST')[1]['tick'] == tick
@@ -6309,11 +6309,11 @@ def test_service_travail_enceinte_carre(monkeypatch):
     with _service_avec(monkeypatch, '--epreuve', '--travail-enceinte', '0.01') as port:
         suite = _carre_de_biskra(port)
     assert [(e['travail_requis'], e['travail_fourni'], e['foyers'], e['en_chantier']) for e, _, _ in suite] == [
-        (7, 1, 1, True), (7, 3, 1, True), (7, 7, 1, False)]
+        (7, 4, 1, True), (7, 7, 1, False), (7, 7, 1, False)]
     with _service_avec(monkeypatch, '--epreuve') as port:
         enceinte = _carre_de_biskra(port)[-1][0]
-    assert enceinte['travail_requis'] == 19200 and enceinte['en_chantier'] is True
-    assert enceinte['travail_fourni'] < 19200
+    assert enceinte['travail_requis'] == 20640 and enceinte['en_chantier'] is True
+    assert enceinte['travail_fourni'] < 20640
     assert k.TRAVAIL_ENCEINTE_JOURNEES_PAR_M == 30
 
 
@@ -6564,7 +6564,7 @@ def test_service_vider_bourg_montage(autre):
         assert bourg.population == 0 and sum(l.population for l in cellule.lieux) == population == sum(avant)
         gains = [l.population - a for l, a in zip(sorted(cellule.lieux, key=lambda l: l.rang), avant)][1:]
         assert sum(gains) == habitants and max(gains) - min(gains) <= 1
-        if not autre: assert habitants == 165 and population == 3459 and set(gains) == {8, 9}
+        if not autre: assert habitants == 352 and population == 7360 and set(gains) == {17, 18}
         nouveaux = [requete_service(port, f'/lieu?cell={cid}' + s)[1] for s in ('', '&bourg=1')]
         for ancien, nouveau in zip(anciens, nouveaux):
             assert _lieu_sans_populations(ancien) == _lieu_sans_populations(nouveau) and nouveau['tick'] == tick

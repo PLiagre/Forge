@@ -1,4 +1,4 @@
-"""Dépôt des intentions du joueur, appliquées seulement au tick suivant."""
+"""Dépôt des intentions du joueur, appliquées au tick suivant ; les gestes d'une bataille, au dépôt."""
 
 from dataclasses import dataclass
 import math
@@ -32,11 +32,21 @@ TYPE_LEVER_ARMEE = "lever_armee"
 TYPE_MARCHER = "marcher"
 TYPE_ASSIEGER = "assieger"
 TYPE_RENVOYER_ARMEE = "renvoyer_armee"
+TYPE_PROPOSER_PAIX = "proposer_paix"
+TYPE_ACCEPTER_PAIX = "accepter_paix"
+TYPE_REFUSER_PAIX = "refuser_paix"
 TYPE_BATIR_SUR_UN_LOT = "batir_sur_un_lot"
 TYPE_AMELIORER_UNE_MAISON = "ameliorer_une_maison"
 TYPE_AGRANDIR_LA_VILLE = "agrandir_la_ville"
 TYPE_AMENAGER_UNE_MAISON = "amenager_une_maison"
 TYPE_DONNER_UNE_CONSIGNE = "donner_une_consigne"
+TYPE_COMMANDER_SES_BATAILLES = "commander_ses_batailles"
+TYPE_LIVRER_BATAILLE = "livrer_bataille"
+TYPE_SE_DEROBER = "se_derober"
+TYPE_ORDONNER_AUX_TROUPES = "ordonner_aux_troupes"
+TYPE_CONFIER_BATAILLE = "confier_bataille"
+TYPES_DE_BATAILLE = (TYPE_COMMANDER_SES_BATAILLES, TYPE_LIVRER_BATAILLE, TYPE_SE_DEROBER, TYPE_ORDONNER_AUX_TROUPES,
+                     TYPE_CONFIER_BATAILLE)
 TYPES_DE_LA_CITE = (TYPE_BATIR_SUR_UN_LOT, TYPE_AMELIORER_UNE_MAISON, TYPE_AMENAGER_UNE_MAISON, TYPE_AGRANDIR_LA_VILLE)
 NATURES_BATIMENT = ("maison", "scierie", "four")
 
@@ -56,11 +66,19 @@ CHAMPS_OBLIGATOIRES = {
     TYPE_MARCHER: ("type", "maison", "armee", "cell", "rang"),
     TYPE_ASSIEGER: ("type", "maison", "armee"),
     TYPE_RENVOYER_ARMEE: ("type", "maison", "armee"),
+    TYPE_PROPOSER_PAIX: ("type", "maison", "cible", "termes"),
+    TYPE_ACCEPTER_PAIX: ("type", "maison", "proposition"),
+    TYPE_REFUSER_PAIX: ("type", "maison", "proposition"),
     TYPE_BATIR_SUR_UN_LOT: ("type", "maison", "cell", "lot", "usage"),
     TYPE_AMELIORER_UNE_MAISON: ("type", "maison", "cell", "lot"),
     TYPE_AMENAGER_UNE_MAISON: ("type", "maison", "cell", "lot", "usage"),
     TYPE_AGRANDIR_LA_VILLE: ("type", "maison", "cell", "ouvrage"),
     TYPE_DONNER_UNE_CONSIGNE: ("type", "maison", "cell", "consigne", "valeur"),
+    TYPE_COMMANDER_SES_BATAILLES: ("type", "maison", "valeur"),
+    TYPE_LIVRER_BATAILLE: ("type", "maison", "bataille"),
+    TYPE_SE_DEROBER: ("type", "maison", "bataille"),
+    TYPE_ORDONNER_AUX_TROUPES: ("type", "maison", "bataille", "ordres"),
+    TYPE_CONFIER_BATAILLE: ("type", "maison", "bataille", "confiee"),
 }
 
 
@@ -134,8 +152,8 @@ class OuvrirGrenier:
 def grain_libre(monde, maison):
     """Le grain du grenier de la maison, moins celui que ses ouvertures déjà déposées pour le tick ont engagé.
 
-    Les `OuvrirGrenier`, les `RepondreEvenement` et les vivres des `LeverArmee` en attente comptent :
-    le grenier ne paie jamais deux fois.
+    Les `OuvrirGrenier`, les `RepondreEvenement`, les vivres des `LeverArmee` et les rançons que les
+    `AccepterPaix` en attente font verser à la maison comptent : le grenier ne paie jamais deux fois.
     """
     reste = monde.greniers[maison].get(_constantes.MARCHANDISE_NOURRITURE, 0.0)
     for precedent in monde.intentions_en_attente:
@@ -143,6 +161,8 @@ def grain_libre(monde, maison):
             reste -= precedent.kg
         elif isinstance(precedent, LeverArmee) and precedent.maison == maison:
             reste -= precedent.vivres_kg
+        elif isinstance(precedent, AccepterPaix) and precedent.payeur == maison:
+            reste -= precedent.kg
     return reste
 
 
@@ -490,8 +510,11 @@ class Assieger:
     armee: int
 
     def appliquer(self, monde):
+        """Pose le siège, sauf si une paix signée plus tôt dans le jour a fini la guerre : le bourg ne fuit pas."""
         from sim import guerre
-        guerre.assieger(monde, self.armee)
+        armee = next(a for a in monde.armees if a.identifiant == self.armee)
+        if guerre.en_guerre(monde, self.maison, monde.cells[armee.cell_id].lieux[0].maitre):
+            guerre.assieger(monde, self.armee)
 
 
 @dataclass(frozen=True)
@@ -505,7 +528,52 @@ class RenvoyerArmee:
         guerre.renvoyer(monde, self.armee)
 
 
+@dataclass(frozen=True)
+class ProposerPaix:
+    maison: str
+    cible: str
+    termes: object  # `sim.paix.Termes`, vus de `maison`
+
+    def appliquer(self, monde):
+        """La proposition entre au monde si elle tient encore (sim.paix), au tick suivant le dépôt."""
+        from sim import paix
+        paix.deposer(monde, self.maison, self.cible, self.termes)
+
+
+@dataclass(frozen=True)
+class AccepterPaix:
+    maison: str
+    proposition: int
+    payeur: str | None  # qui versera la rançon, et combien, lus au dépôt ; None et 0 sans rançon
+    kg: int | float
+
+    def appliquer(self, monde):
+        """Signe la paix si ses termes tiennent encore (sim.paix)."""
+        from sim import paix
+        paix.accepter(monde, self.maison, self.proposition)
+
+
+@dataclass(frozen=True)
+class RefuserPaix:
+    maison: str
+    proposition: int
+
+    def appliquer(self, monde):
+        from sim import paix
+        paix.refuser(monde, self.maison, self.proposition)
+
+
 _GESTES_D_UNE_ARMEE = (Marcher, Assieger, RenvoyerArmee)
+
+
+def propositions_en_attente(monde):
+    """Les couples (maison, cible) des propositions de paix déposées pour le tick."""
+    return [(i.maison, i.cible) for i in monde.intentions_en_attente if isinstance(i, ProposerPaix)]
+
+
+def reponses_en_attente(monde):
+    """Les identifiants des propositions de paix auxquelles une réponse est déposée pour le tick."""
+    return [i.proposition for i in monde.intentions_en_attente if isinstance(i, (AccepterPaix, RefuserPaix))]
 
 
 def declarations_en_attente(monde):
@@ -531,10 +599,37 @@ def ordre_deja_donne(monde, identifiant) -> str | None:
     return None
 
 
+def _geste_de_paix(monde, intention):
+    """Proposer, accepter, refuser une paix : refusés avec leur raison, sans rien écrire, ou mis en attente."""
+    from sim import paix
+    type_intention, maison = intention["type"], intention["maison"]
+    if type_intention == TYPE_PROPOSER_PAIX:
+        raison, _guerre, termes = paix.verifier_proposition(
+            monde, maison, intention["cible"], intention["termes"], paix.au_depot(monde, maison),
+            propositions_en_attente(monde))
+        geste = None if raison is not None else ProposerPaix(maison, intention["cible"], termes)
+    else:
+        identifiant = intention["proposition"]
+        raison, proposition = paix.verifier_reponse(monde, maison, identifiant, reponses_en_attente(monde))
+        if type_intention == TYPE_REFUSER_PAIX:
+            geste = None if raison is not None else RefuserPaix(maison, identifiant)
+        else:
+            if raison is None:
+                # Le grain que le payeur a déjà engagé pour le tick ne paie pas la rançon.
+                raison = paix.verifier_acceptation(monde, proposition, lambda m: grain_libre_de(monde, m))
+            geste = None if raison is not None else AccepterPaix(maison, identifiant, *paix.paiement(proposition))
+    if raison is not None:
+        raise IntentionRefusee(raison)
+    monde.intentions_en_attente.append(geste)
+    return geste
+
+
 def _geste_de_guerre(monde, intention):
-    """Les cinq gestes de la guerre : refusés avec leur raison, sans rien écrire, ou mis en attente."""
+    """Les gestes de la guerre et de la paix : refusés avec leur raison, sans rien écrire, ou mis en attente."""
     from sim import guerre
     type_intention, maison = intention["type"], intention["maison"]
+    if type_intention in _TYPES_DE_PAIX:
+        return _geste_de_paix(monde, intention)
     if type_intention == TYPE_DECLARER_GUERRE:
         raison = guerre.verifier_declaration(monde, maison, intention["cible"], declarations_en_attente(monde))
         geste = None if raison is not None else DeclarerGuerre(maison, intention["cible"])
@@ -564,7 +659,77 @@ def _geste_de_guerre(monde, intention):
     return geste
 
 
-_TYPES_DE_GUERRE = (TYPE_DECLARER_GUERRE, TYPE_LEVER_ARMEE, TYPE_MARCHER, TYPE_ASSIEGER, TYPE_RENVOYER_ARMEE)
+_TYPES_DE_PAIX = (TYPE_PROPOSER_PAIX, TYPE_ACCEPTER_PAIX, TYPE_REFUSER_PAIX)
+_TYPES_DE_GUERRE = (TYPE_DECLARER_GUERRE, TYPE_LEVER_ARMEE, TYPE_MARCHER, TYPE_ASSIEGER, TYPE_RENVOYER_ARMEE,
+                    *_TYPES_DE_PAIX)
+
+
+# Les gestes d'une bataille s'appliquent au dépôt et n'entrent pas dans la file du tick : la bataille retient le
+# jour, et le tick qui les jouerait ne viendrait qu'après elle. Seule la maison du joueur commande les siennes.
+
+def _bataille_du_joueur(monde, maison, identifiant):
+    """`(engagement, camp)` de la bataille ouverte que la maison commande, ou le refus."""
+    from sim import rencontres
+    ouvert = rencontres.engagement(monde, identifiant)
+    if ouvert is None:
+        raise IntentionRefusee("cette bataille n'existe pas")
+    if ouvert.bataille is None:
+        raise IntentionRefusee("la bataille est finie")
+    camp = next((n for n, c in enumerate(ouvert.camps) if c.maison == maison), None)
+    if camp is None or maison != monde.maison_du_joueur:
+        raise IntentionRefusee("cette bataille n'est pas la vôtre")
+    return ouvert, camp
+
+
+def _booleen(intention, champ):
+    valeur = intention[champ]
+    if not isinstance(valeur, bool):
+        raise IntentionRefusee(f"{champ} : vrai ou faux attendu, reçu {valeur!r}")
+    return valeur
+
+
+def _ordres_aux_troupes(monde, ouvert, camp, ordres):
+    """Tout ou rien : un ordre refusé et aucun ne passe."""
+    from sim import bataille, rencontres
+    if ouvert.etat != rencontres.EN_COURS:
+        raise IntentionRefusee("livrez d'abord la bataille")
+    if ouvert.camps[camp].commande != bataille.JOUEUR:
+        raise IntentionRefusee("votre capitaine mène la bataille : reprenez-la pour donner des ordres")
+    if not isinstance(ordres, list) or not ordres:
+        raise IntentionRefusee("ordres : liste non vide attendue")
+    for rang, ordre in enumerate(ordres, 1):
+        refus, _ordre = bataille.verifier_ordre(ouvert.bataille, camp, ordre)
+        if refus is not None:
+            raise IntentionRefusee(f"ordre {rang} : {refus}")
+    bataille.ordonner(ouvert.bataille, camp, ordres, bataille.JOUEUR)
+
+
+def _geste_de_bataille(monde, intention):
+    """Les gestes de la bataille : refusés avec leur raison, sans rien écrire, ou appliqués aussitôt."""
+    from sim import rencontres
+    type_intention, maison = intention["type"], intention["maison"]
+    if type_intention == TYPE_COMMANDER_SES_BATAILLES:
+        valeur = _booleen(intention, "valeur")
+        if maison is None or maison != monde.maison_du_joueur:
+            raise IntentionRefusee("maison interdite : seule la maison du joueur commande ses batailles")
+        monde.commande_ses_batailles = valeur
+        return intention
+    ouvert, camp = _bataille_du_joueur(monde, maison, intention["bataille"])
+    if type_intention == TYPE_LIVRER_BATAILLE:
+        if ouvert.etat != rencontres.RENCONTRE:
+            raise IntentionRefusee("la bataille est déjà engagée")
+        rencontres.livrer(monde, ouvert)
+    elif type_intention == TYPE_SE_DEROBER:
+        if ouvert.etat != rencontres.RENCONTRE:
+            raise IntentionRefusee("la bataille est engagée : on ne se dérobe plus")
+        refus = rencontres.se_derober(monde, ouvert, camp)
+        if refus is not None:
+            raise IntentionRefusee(refus)
+    elif type_intention == TYPE_ORDONNER_AUX_TROUPES:
+        _ordres_aux_troupes(monde, ouvert, camp, intention["ordres"])
+    else:
+        rencontres.confier(monde, ouvert, camp, _booleen(intention, "confiee"))
+    return intention
 
 
 def _fixer_part(monde, intention):
@@ -875,6 +1040,8 @@ def recevoir_intention(monde, intention):
         return _ouvrir_un_chantier(monde, intention)
     if type_intention == TYPE_DONNER_UNE_CONSIGNE:
         return _donner_une_consigne(monde, intention)
+    if type_intention in TYPES_DE_BATAILLE:
+        return _geste_de_bataille(monde, intention)
     if type_intention == TYPE_POSER_BATIMENT:
         pose = _pose_batiment(monde, intention)
         contour = next(p.contour for p in monde.plans[pose.cell_id].parcelles if p.identifiant == pose.parcelle)

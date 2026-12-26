@@ -24,10 +24,10 @@ namespace ForgeLocal3D.Captures
         const string Rapport = "caserne.json", Siege = "Biskra", Nature = "caserne", Piece = "Caserne ", RacineDesPieces = "Bâtiments du plan";
         const double PartDuGrain = 0.6;
         const int TicksParcelle = 12, TicksGrenier = 15, TicksChantier = 40, Images = 10;
-        // La route de l'est, en mètres du bourg, et la parcelle qu'on y découpe, à sa gauche : à 2 m du départ, 10 m de façade, 20 m de fond.
-        // Le tracé tient à l'est des maisons de 1400 (x ≤ 69) et sur un relief où la pente reste sous la limite des routes.
-        static readonly (double x, double y)[] Route = { (72, -40), (94, -40) };
-        const double DebutM = 2, FacadeM = 10, ProfondeurM = 20, LargeurRoute = 4, Tolerance = 0.5;
+        // La route de l'est, en mètres du bourg, et la parcelle qu'on y découpe, à sa gauche : à 16 m du départ, 10 m de façade, 20 m de fond.
+        // C'est ROUTE_EST de `test_batiments.py` : le tracé passe entre les maisons de 1400 et la parcelle tient au-delà d'elles.
+        static readonly (double x, double y)[] Route = { (66, -8), (120, -8) };
+        const double DebutM = 16, FacadeM = 10, ProfondeurM = 20, LargeurRoute = 4, Tolerance = 0.5;
         const string Cote = "gauche";
         // La parcelle que le service dessine : au nord de la route (y croissant), à une demi-largeur de chaussée de son axe. Le point cliqué est son centre.
         static readonly double X0 = Route[0].x + DebutM, X1 = X0 + FacadeM, Y0 = Route[0].y + LargeurRoute / 2, Y1 = Y0 + ProfondeurM, CentreX = (X0 + X1) / 2, CentreY = (Y0 + Y1) / 2;
@@ -119,6 +119,19 @@ namespace ForgeLocal3D.Captures
             bool Pres(double a, double b) => Math.Abs(a - b) < Tolerance;
             if (!(Pres(contour.Min(q => q.X), X0) && Pres(contour.Max(q => q.X), X1) && Pres(contour.Min(q => q.Y), Y0) && Pres(contour.Max(q => q.Y), Y1)))
                 throw Faux("la parcelle " + L(parcelle) + " n'est pas à (" + N(X0) + " ; " + N(Y0) + ")–(" + N(X1) + " ; " + N(Y1) + ") : " + contourParcelle);
+
+            // Ni la chaussée ni la parcelle ne passent sur une maison de 1400.
+            var (a0, a1) = (Route[0], Route[1]); double longueur = Math.Sqrt((a1.x - a0.x) * (a1.x - a0.x) + (a1.y - a0.y) * (a1.y - a0.y));
+            double nx = -(a1.y - a0.y) / longueur * LargeurRoute / 2, ny = (a1.x - a0.x) / longueur * LargeurRoute / 2;
+            var chaussee = new[] { (a0.x - nx, a0.y - ny), (a1.x - nx, a1.y - ny), (a1.x + nx, a1.y + ny), (a0.x + nx, a0.y + ny) };
+            var terrain = contour.Select(q => (q.X, q.Y)).ToArray();
+            if (plan.Base == null || plan.Base.Maisons.Count == 0) throw Faux("aucune maison de 1400 au plan");
+            for (int i = 0; i < plan.Base.Maisons.Count; i++)
+            {
+                var emprise = GestesDeCapture.Emprise(plan.Base.Maisons[i]);
+                if (GestesDeCapture.SeRecoupent(emprise, chaussee)) throw Faux("la route de l'est passe sur la maison " + i);
+                if (GestesDeCapture.SeRecoupent(emprise, terrain)) throw Faux("la parcelle de la caserne recouvre la maison " + i);
+            }
 
             // Le grenier : le devis du monde, un tick à la fois, jusqu'à ce qu'il paie la caserne.
             etape = "grenier";

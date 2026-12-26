@@ -18,7 +18,7 @@ import threading
 import pytest
 
 import sim.constants as c
-from sim import cite as C, consignes as K, engine, ia, livre as L, metiers as T, quartiers as Q
+from sim import cite as C, consignes as K, engine, guerre, ia, livre as L, metiers as T, quartiers as Q
 from sim.capitales import toutes_les_maisons_de_l_ia
 from sim.intentions import recevoir_intention
 from sim.model import contenus_des_paniers, ecrire_stock_marchandise
@@ -162,7 +162,10 @@ def test_une_ville_affamee_se_lit_au_livre(monde):
     _verifier_les_comptes(livre, soirs[0], soirs[-1])
     panier = {p["poste"]: p["kg"] for p in livre["grain"]["panier"]["postes"]}
     du = 3 * c.consommation_kg_par_habitant_par_tick(NOURRITURE) * gens
-    assert -panier["repas"] < 0.2 * du and livre["grain"]["panier"]["dette_jours"] > 2
+    assert 0 < -panier["repas"] < 0.2 * du and "villages" not in panier
+    # La place se rationne : ce qu'on lui doit s'arrête à la dette maximale d'un siège, à ses morts près.
+    maximum = guerre.charger_regles().dette_maximale_rations
+    assert maximum <= livre["grain"]["panier"]["dette_jours"] < maximum * 1.1
     assert livre["grain"]["panier"]["faim_jours"] == 3 and livre["grain"]["panier"]["reserve_jours"] < 0
     assert "recolte" not in panier and "ventes" not in panier
 
