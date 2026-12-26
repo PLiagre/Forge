@@ -198,3 +198,18 @@ rattrapage_de_la_ligne_m = 80
 repli_sous_la_part = 0.7
 repli_si_pertes_depuis = 0.12
 reserve_a_m = 250
+
+# Les armées du monde qui se rencontrent (sim/rencontres.py).
+[rencontre]
+# Les jours de rations manquées d'une armée affamée au plus.
+jours_de_faim_pleine = 10
+fatigue_de_la_marche = 0.15
+# Ce que le capitaine compte de la force d'un camp.
+force_perdue_par_faim = 0.35
+force_perdue_par_fatigue = 0.3
+force_par_competence = 0.05
+# Sous cette part de la force adverse, un camp qui a un refuge se dérobe.
+rapport_pour_livrer = 0.7
+# La part de ses vivres qu'un camp laisse en se dérobant, et celle que le vaincu perd.
+vivres_laisses = 0.25
+vivres_perdus = 0.5
