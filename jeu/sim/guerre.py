@@ -42,7 +42,8 @@ _SECTIONS = {
     "vivres": {"ration_kg_par_homme_par_jour", "part_prise_par_jour"},
     "siege": {"jours_de_faim_avant_la_chute", "dette_maximale_rations", "fuite_a_l_arrivee",
               "fuite_par_jour_de_faim"},
-    "ia": {"jours_de_marche_max", "jours_de_siege_voulus", "hommes_minimum", "annees_de_paix"},
+    "ia": {"jours_de_marche_max", "jours_de_siege_voulus", "hommes_minimum", "annees_de_paix",
+           "rapport_pour_secourir"},
 }
 _CHAMPS_D_UNE_LEVEE = ("cell", "rang", "hommes")
 # Le séparateur des milliers des textes du monde, celui de l'écran (`TexteDuMonde` côté Unity).
@@ -82,6 +83,7 @@ class Regles:
     dette_maximale_rations: float
     fuite_a_l_arrivee: float
     fuite_par_jour_de_faim: float
+    ia_rapport_pour_secourir: float
 
 
 @dataclass(frozen=True)
@@ -220,7 +222,8 @@ def lire_regles(document, types=None) -> Regles:
         entiers["ia", "annees_de_paix"],
         _nombre(document["siege"]["dette_maximale_rations"], "siege.dette_maximale_rations", 0),
         _nombre(document["siege"]["fuite_a_l_arrivee"], "siege.fuite_a_l_arrivee", 0, 1, strict=False),
-        _nombre(document["siege"]["fuite_par_jour_de_faim"], "siege.fuite_par_jour_de_faim", 0, 1, strict=False))
+        _nombre(document["siege"]["fuite_par_jour_de_faim"], "siege.fuite_par_jour_de_faim", 0, 1, strict=False),
+        _nombre(document["ia"]["rapport_pour_secourir"], "ia.rapport_pour_secourir", 0))
 
 
 def charger_regles(chemin=None) -> Regles:
@@ -1137,34 +1140,45 @@ def racine(par_id, maison) -> str | None:
     return maison
 
 
-def jours_de_marche(monde, depart, regles) -> dict:
+def jours_de_marche(monde, depart, regles, precedents=None) -> dict:
     """cell_id → jours de marche depuis la cellule `depart`, par le plus court chemin terrestre freiné par le relief.
 
     Au moins un jour hors de sa cellule ; seules les cellules à au plus `ia_jours_de_marche_max` jours.
+    `precedents` reçoit les routes (`convois._plus_court`, lues par `route_depuis`).
     """
     from sim.convois import _plus_court
     jours = {}
-    for cid, km in _plus_court(monde, depart).items():
+    for cid, km in _plus_court(monde, depart, precedents).items():
         n = 0 if cid == depart else max(1, math.ceil(km / regles.vitesse_marche_km_par_jour))
         if n <= regles.ia_jours_de_marche_max:
             jours[cid] = n
     return jours
 
 
-def place_a_prendre(monde, maison, depart, regles, vise, sauf=None) -> tuple | None:
+def route_depuis(precedents, depart, arrivee) -> list:
+    """Les cellules de `depart` à `arrivee`, toutes deux comprises : la route que `chemin` ferait prendre."""
+    route = [arrivee]
+    while route[-1] != depart:
+        route.append(precedents[route[-1]])
+    return route[::-1]
+
+
+def place_a_prendre(monde, maison, depart, regles, vise, sauf=None, barree=None) -> tuple | None:
     """`(cell_id, jours, maître)` du bourg le plus proche en jours de marche dont le maître est visé.
 
     `vise(maître)` dit si ce maître se prend. À égalité de jours, le bourg le moins peuplé, puis la
     plus petite cellule. Les bourgs de la maison et ceux sans maître ne se prennent pas, ni celui de la
-    cellule `sauf`.
+    cellule `sauf`, ni celui dont la route est barrée (`barree(route, jours)`).
     """
-    retenue = None
-    for cid, jours in jours_de_marche(monde, depart, regles).items():
+    retenue, precedents = None, None if barree is None else {}
+    for cid, jours in jours_de_marche(monde, depart, regles, precedents).items():
         bourg = _bourg(monde.cells[cid])
         if cid == sauf or bourg is None or bourg.maitre is None or bourg.maitre == maison or not vise(bourg.maitre):
             continue
         cle = (jours, bourg.population, cid)
-        if retenue is None or cle < retenue[0]:
+        # La route ne se lit que pour une place qui passerait devant.
+        if (retenue is None or cle < retenue[0]) and not (
+                barree is not None and barree(route_depuis(precedents, depart, cid), jours)):
             retenue = (cle, bourg.maitre)
     if retenue is None:
         return None

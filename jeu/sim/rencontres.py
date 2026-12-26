@@ -9,6 +9,7 @@ Les batailles de capitaines se jouent dans le tick. Celle que le joueur commande
 retient le jour : ses gestes s'appliquent aussitôt, et la bataille finie rend ses pertes au monde.
 """
 from dataclasses import dataclass, replace
+import functools
 import heapq
 
 from sim import bataille as _bataille
@@ -253,23 +254,39 @@ def _assaillant(monde, camps, cell_id, par_id, arrivees) -> int:
     return 1 if tient[0] and not tient[1] else 0
 
 
+def _faim(armee, regles, regles_guerre) -> float:
+    """La part de ses rations de `jours_de_faim_pleine` jours que sa dette fait manquer à l'armée, 1 au plus."""
+    pleine = (armee.hommes * regles_guerre.ration_kg_par_homme_par_jour
+              * regles.rencontre["jours_de_faim_pleine"])
+    return min(1.0, max(0.0, armee.dette_kg) / pleine)
+
+
+@functools.lru_cache(maxsize=None)
+def _regles_des_competences():
+    """Les bornes des compétences (data/jauges.toml), lues une fois : les relire coûte plus que le reste d'une
+    rencontre hors la bataille."""
+    return _jauges.charger_regles()
+
+
+def _competence(monde, maison, regles) -> float:
+    """La compétence de guerre du chef de la maison, ou la moyenne s'il n'est pas connu."""
+    competences = _jauges.competences(monde, maison, _regles_des_competences())
+    return regles.troupes["competence_moyenne"] if competences is None else competences[_DOMAINE]
+
+
 def _engager(monde, armee, regles, regles_guerre, marcheuses):
     """`(ArmeeEngagee, composition)` de l'armée : ses hommes par arme d'après le relief de leurs lieux, sa faim
     et la fatigue de la marche du jour."""
     par_arme, lieux = _bataille.repartir_les_armes(armee.effectifs, lambda cid: monde.carte[cid]["relief"], regles)
-    pleine = (armee.hommes * regles_guerre.ration_kg_par_homme_par_jour
-              * regles.rencontre["jours_de_faim_pleine"])
     fatigue = regles.rencontre["fatigue_de_la_marche"] if armee.identifiant in marcheuses else 0.0
-    engagee = _bataille.ArmeeEngagee(armee.identifiant, par_arme, min(1.0, max(0.0, armee.dette_kg) / pleine),
-                                     fatigue)
+    engagee = _bataille.ArmeeEngagee(armee.identifiant, par_arme, _faim(armee, regles, regles_guerre), fatigue)
     return engagee, tuple(lieux[nom] for nom in _bataille.ARMES)
 
 
 def _camp_engage(monde, camp, role, commande, regles, regles_guerre, marcheuses) -> CampEngage:
     maison = _qui_parle(monde, camp)
     lien = monde.chefs.get(maison)
-    competences = _jauges.competences(monde, maison, _jauges.charger_regles())
-    competence = regles.troupes["competence_moyenne"] if competences is None else competences[_DOMAINE]
+    competence = _competence(monde, maison, regles)
     engagees, composition = zip(*(_engager(monde, a, regles, regles_guerre, marcheuses) for a in camp))
     return CampEngage(role, maison, tuple(a.identifiant for a in camp),
                       lien.get("personnage") if isinstance(lien, dict) else None, competence, commande,
@@ -314,12 +331,42 @@ def chercher(monde, regles_guerre, par_id, arrivees, marcheuses) -> None:
 
 # --- Livrer ou se dérober ---------------------------------------------------------------
 
+def _compter(troupes, competence, regles) -> float:
+    """La force de `troupes`, des `(hommes, faim, fatigue)`, sous un chef de cette compétence."""
+    r = regles.rencontre
+    hommes = sum(n * (1.0 - r["force_perdue_par_faim"] * faim) * (1.0 - r["force_perdue_par_fatigue"] * fatigue)
+                 for n, faim, fatigue in troupes)
+    return hommes * (1.0 + r["force_par_competence"] * (competence - regles.troupes["competence_moyenne"]))
+
+
 def _force(camp, regles) -> float:
     """Ce que le capitaine compte d'un camp : ses hommes, moins la faim et la fatigue, plus ou moins son chef."""
-    r = regles.rencontre
-    hommes = sum(sum(e.effectifs_par_arme.values()) * (1.0 - r["force_perdue_par_faim"] * e.faim)
-                 * (1.0 - r["force_perdue_par_fatigue"] * e.fatigue) for e in camp.engagees)
-    return hommes * (1.0 + r["force_par_competence"] * (camp.competence - regles.troupes["competence_moyenne"]))
+    return _compter(((sum(e.effectifs_par_arme.values()), e.faim, e.fatigue) for e in camp.engagees),
+                    camp.competence, regles)
+
+
+def force_des_armees(monde, armees, regles, regles_guerre, marche=False) -> float:
+    """La force que le capitaine compterait à ces armées réunies en un camp, telles qu'on les voit : leurs hommes
+    et leur faim, la fatigue si elles ont marché (`marche`), le chef de la maison qui parle pour elles."""
+    fatigue = regles.rencontre["fatigue_de_la_marche"] if marche else 0.0
+    return _compter(((a.hommes, _faim(a, regles, regles_guerre), fatigue) for a in armees),
+                    _competence(monde, _qui_parle(monde, armees), regles), regles)
+
+
+def force_d_une_levee(monde, maison, hommes, regles, marche=False) -> float:
+    """La même force pour les `hommes` que `maison` lèverait : sans faim, sous son chef."""
+    fatigue = regles.rencontre["fatigue_de_la_marche"] if marche else 0.0
+    return _compter(((hommes, 0.0, fatigue),), _competence(monde, maison, regles), regles)
+
+
+def battue(monde, identifiant) -> bool:
+    """Vrai si l'armée a perdu son dernier engagement clos : vaincue, ou dérobée."""
+    for engagement in reversed(getattr(monde, "batailles", ())):
+        camp = next((n for n, c in enumerate(engagement.camps) if identifiant in c.armees), None)
+        if camp is None or engagement.etat not in (FINIE, DEROBEE):
+            continue
+        return camp == (engagement.derobade if engagement.etat == DEROBEE else 1 - engagement.issue["vainqueur"])
+    return False
 
 
 def _livre(monde, engagement, numero, regles, par_id) -> bool:

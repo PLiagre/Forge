@@ -9,19 +9,25 @@ import hashlib
 import json
 import math
 import random
+import statistics
 import time
+import zlib
 from dataclasses import replace
 
 import pytest
 
 import sim.constants as c
-from sim import bataille as B, engine, guerre as G, rencontres as R
+from sim import bataille as B, batiments, engine, guerre as G, ia, jauges, rencontres as R
+from sim.capitales import toutes_les_maisons_de_l_ia
 from sim.intentions import IntentionRefusee, recevoir_intention
-from sim.model import lire_habitants_par_metier
+from sim.model import ecrire_maitre, lire_habitants_par_metier
+from sim.tests.test_guerre import _guerre_proposee, _maison_ia, _prete, _types
 from sim.world import World
 
 NOURRITURE = c.MARCHANDISE_NOURRITURE
 MILAN, FLORENCE, PORTUGAL = "grande-10", "institution-15", "grande-4"
+# Deux institutions que l'IA ne mène pas et qu'aucune guerre de 1400 n'oppose.
+BELLIGERANTS = ("institution-72", "institution-73")
 # Une maison sans suzerain dont le pays ne tient qu'un bourg : sur lui, elle n'a pas de refuge.
 ENCLAVEE, SON_BOURG = "grande-65", (9835, 0)
 CAPITALE_DE_MILAN, ENTRE_LES_DEUX, CAPITALE_DE_FLORENCE = 10466, 10256, 10260
@@ -585,3 +591,340 @@ def test_le_service_retient_le_jour_et_sert_la_bataille(monkeypatch):
             c_["bilan"] for c_ in document["camps"]]
         assert lire("/bataille?id=0")[1]["issue"] == document["issue"]
         assert poster("/bataille/avancer?id=0&pas=1")[0] == 409
+
+
+# --- L'IA lit les armées ennemies ---------------------------------------------------------
+
+# Lancastre-Aquitaine (`ASSAILLANT`) et le pays de Valois-Orléans (`SECOURANT`) : ses vassaux tiennent `PLACE_SECOURUE` et
+# `AUTRE_PLACE`, et la route de sa capitale à celle de l'assaillant passe par `PLACE_SECOURUE` puis `SUR_LA_ROUTE`.
+ASSAILLANT, SECOURANT = "grande-31", "grande-32"
+SA_CAPITALE, CAPITALE_ENNEMIE, PLACE_SECOURUE, SUR_LA_ROUTE, AUTRE_PLACE = 10316, 10176, 10250, 10248, 10247
+# À portée de marche de la capitale ennemie, pas de la sienne.
+LOIN_DE_CHEZ_ELLE = 10251
+
+
+def _poser(monde, maison, hommes, cell_id, **champs):
+    """Une armée de ces hommes posée là, sans levée : l'IA la lit, rien ne se conserve."""
+    fiche = next(m for m in monde.maisons if m.id == maison)
+    champs = {"debut": -1, "vivres_kg": VIVRES, "rang": 0} | champs
+    armee = G.Armee(monde.armees_levees, maison, cell_id, champs.pop("rang"), ((fiche.cell_id, 0, hommes),),
+                    champs.pop("vivres_kg"), champs.pop("debut"), **champs)
+    monde.armees_levees += 1
+    monde.armees = [*monde.armees, armee]
+    return armee.identifiant
+
+
+@pytest.fixture(scope="module")
+def pret(depart):
+    """`SECOURANT`, sa caserne achevée et son grenier plein, en guerre avec `ASSAILLANT` seul."""
+    monde = _prete(depart, SECOURANT)
+    monde.guerres = [G.Guerre(90, ASSAILLANT, SECOURANT, 0)]
+    assert G.chemin(monde, SA_CAPITALE, CAPITALE_ENNEMIE) == (PLACE_SECOURUE, SUR_LA_ROUTE, 10242, CAPITALE_ENNEMIE)
+    return monde
+
+
+def _levee(monde):
+    """La règle, la place et les hommes de la levée que l'IA propose, ou None."""
+    propositions = _guerre_proposee(monde, SECOURANT, G.charger_regles())
+    if not propositions:
+        return None
+    (levee,) = propositions
+    raison = levee["raison"]
+    return raison["regle"], raison["place"], raison["hommes"]
+
+
+def _avec(pret, *armees):
+    """Le monde prêt avec ces `(maison, hommes, cellule, assiège)`."""
+    monde = copy.deepcopy(pret)
+    for maison, hommes, cell_id, assiege in armees:
+        _poser(monde, maison, hommes, cell_id, siege=cell_id if assiege else None)
+    return monde
+
+
+def _ennemis_au_rapport(pret, rapport):
+    """Les hommes d'une armée ennemie contre qui la levée de `SECOURANT`, sans marche, vaut `rapport` fois."""
+    regles, rg = B.charger_regles(), G.charger_regles()
+    hommes = _levee(pret)[2]
+    nous = R.force_d_une_levee(pret, SECOURANT, hommes, regles)
+    eux = R.force_des_armees(_avec(pret, (ASSAILLANT, 1000, SA_CAPITALE, False)),
+                             [G.Armee(0, ASSAILLANT, SA_CAPITALE, 0, ((0, 0, 1000),), 0.0, 0)], regles, rg) / 1000
+    return round(nous / eux / rapport)
+
+
+def test_l_ia_leve_pour_secourir_avant_de_prendre(pret):
+    campagne = _levee(pret)
+    assert campagne[:2] == ("campagne_contre_l_ennemi", CAPITALE_ENNEMIE)
+    assiegee = _avec(pret, (ASSAILLANT, 500, PLACE_SECOURUE, True))
+    regle, place, hommes = _levee(assiegee)
+    assert (regle, place) == ("secours_d_une_place", PLACE_SECOURUE) and hommes >= campagne[2]
+    assert _types(_guerre_proposee(assiegee, SECOURANT, G.charger_regles())) == ["lever_armee"]
+    assert assiegee.cells[PLACE_SECOURUE].lieux[0].maitre != SECOURANT
+    # Contre-épreuves : trop d'assiégeants, elle ne secourt pas ; une armée qui n'assiège pas ne se secourt pas.
+    assert _levee(_avec(pret, (ASSAILLANT, 20000, PLACE_SECOURUE, True))) is None
+    assert _levee(_avec(pret, (ASSAILLANT, 500, PLACE_SECOURUE, False))) == campagne
+
+
+def test_la_capitale_assiegee_sort_une_levee_assez_forte_ou_aucune(pret):
+    hommes = _ennemis_au_rapport(pret, 1.0)
+    forte = _avec(pret, (ASSAILLANT, hommes, SA_CAPITALE, True))
+    assert _levee(forte)[:2] == ("secours_d_une_place", SA_CAPITALE)
+    for geste in _guerre_proposee(forte, SECOURANT, G.charger_regles()):
+        recevoir_intention(forte, geste["intention"])
+    engine.tick(forte, random.Random(0), forte.ticks_ecoules)
+    (engagement,) = forte.batailles
+    assert engagement.etat == "finie" and engagement.cell_id == SA_CAPITALE
+    assert {camp.maison for camp in engagement.camps} == {ASSAILLANT, SECOURANT}
+    # Entre `rapport_pour_livrer` et `rapport_pour_secourir`, elle se battrait mais les murs valent mieux.
+    juste = _ennemis_au_rapport(pret, 0.75)
+    assert _levee(_avec(pret, (ASSAILLANT, juste, SA_CAPITALE, True))) is None
+    # Contre-épreuve : la même armée qui n'assiège pas n'arrête pas la levée.
+    assert _levee(_avec(pret, (ASSAILLANT, juste, SA_CAPITALE, False)))[1] == CAPITALE_ENNEMIE
+
+
+def test_une_place_au_bout_d_une_route_barree_n_est_pas_a_prendre(pret):
+    campagne = _levee(pret)
+    assert _levee(_avec(pret, (ASSAILLANT, 20000, SUR_LA_ROUTE, False))) is None
+    assert _levee(_avec(pret, (ASSAILLANT, 500, SUR_LA_ROUTE, False))) == campagne
+    # Une armée qui s'en va ne barre rien.
+    partante = _avec(pret, (ASSAILLANT, 20000, SUR_LA_ROUTE, False))
+    partante.armees = [replace(partante.armees[0], destination=(CAPITALE_ENNEMIE, 0), route=(10242, CAPITALE_ENNEMIE))]
+    assert _levee(partante) == campagne
+    # La suivante : une place ennemie plus proche, gardée par une armée trop forte, puis sans elle.
+    deux = copy.deepcopy(pret)
+    ecrire_maitre(deux.cells[AUTRE_PLACE].lieux[0], ASSAILLANT)
+    assert _levee(deux)[1] == AUTRE_PLACE
+    _poser(deux, ASSAILLANT, 20000, AUTRE_PLACE)
+    assert _levee(deux)[1] == CAPITALE_ENNEMIE
+
+
+def _gestes_des_armees(monde, maison=SECOURANT):
+    return [(p["raison"]["regle"], p["intention"]["type"], p["intention"].get("cell"))
+            for p in ia._propositions_des_armees(monde, _maison_ia(monde, maison), maison, G.charger_regles())]
+
+
+def test_une_armee_en_campagne_se_detourne_pour_secourir(pret):
+    monde = copy.deepcopy(pret)
+    numero = _poser(monde, SECOURANT, 2000, SA_CAPITALE)
+    G.marcher(monde, numero, CAPITALE_ENNEMIE, 0)
+    assert _gestes_des_armees(monde) == []
+    secours = [("secours_d_une_place", "marcher", PLACE_SECOURUE)]
+    assiegee = copy.deepcopy(monde)
+    _poser(assiegee, ASSAILLANT, 500, PLACE_SECOURUE, siege=PLACE_SECOURUE)
+    assert _gestes_des_armees(assiegee) == secours
+    # En route vers elle, ou assiégeant ailleurs, elle continue.
+    G.marcher(assiegee, numero, PLACE_SECOURUE, 0)
+    assert _gestes_des_armees(assiegee) == []
+    G._remplacer(assiegee, replace(_armee(assiegee, numero), cell_id=CAPITALE_ENNEMIE, destination=None, route=(),
+                                   siege=CAPITALE_ENNEMIE))
+    assert _gestes_des_armees(assiegee) == []
+    # Pour sa capitale seule elle lâche son siège.
+    _poser(assiegee, ASSAILLANT, 500, SA_CAPITALE, siege=SA_CAPITALE)
+    assert _gestes_des_armees(assiegee) == [("secours_d_une_place", "marcher", SA_CAPITALE)]
+    # Contre-épreuve : trop faible pour les assiégeants, elle ne se détourne pas vers eux.
+    faible = copy.deepcopy(monde)
+    _poser(faible, ASSAILLANT, 20000, AUTRE_PLACE, siege=AUTRE_PLACE)
+    assert _gestes_des_armees(faible) == []
+
+
+def test_une_armee_en_campagne_ne_court_pas_secourir_hors_de_portee_de_sa_capitale(pret):
+    regles = G.charger_regles()
+    monde = copy.deepcopy(pret)
+    _poser(monde, SECOURANT, 2000, CAPITALE_ENNEMIE)
+    ecrire_maitre(monde.cells[LOIN_DE_CHEZ_ELLE].lieux[0], SECOURANT)
+    _poser(monde, ASSAILLANT, 500, LOIN_DE_CHEZ_ELLE, siege=LOIN_DE_CHEZ_ELLE)
+    assert LOIN_DE_CHEZ_ELLE in G.jours_de_marche(monde, CAPITALE_ENNEMIE, regles)
+    assert LOIN_DE_CHEZ_ELLE not in G.jours_de_marche(monde, SA_CAPITALE, regles)
+    assert _gestes_des_armees(monde) == [("place_ennemie", "assieger", None)]
+    # Contre-épreuve : la même place à portée de sa capitale la détourne.
+    proche = copy.deepcopy(pret)
+    _poser(proche, SECOURANT, 2000, CAPITALE_ENNEMIE)
+    _poser(proche, ASSAILLANT, 500, PLACE_SECOURUE, siege=PLACE_SECOURUE)
+    assert _gestes_des_armees(proche) == [("secours_d_une_place", "marcher", PLACE_SECOURUE)]
+
+
+def test_une_armee_en_marche_dont_la_route_se_barre_rebrousse(pret):
+    monde = copy.deepcopy(pret)
+    numero = _poser(monde, SECOURANT, 2000, SA_CAPITALE)
+    G.marcher(monde, numero, CAPITALE_ENNEMIE, 0)
+    barree, libre = (copy.deepcopy(monde) for _ in range(2))
+    _poser(barree, ASSAILLANT, 20000, SUR_LA_ROUTE)
+    _poser(libre, ASSAILLANT, 500, SUR_LA_ROUTE)
+    assert _gestes_des_armees(barree) == [("sans_place_a_prendre", "renvoyer_armee", None)]
+    assert _gestes_des_armees(libre) == []
+
+
+@pytest.mark.parametrize("hommes, etat", [((1000, 700), "finie"), ((100, 1000), "derobee")])
+def test_l_armee_vaincue_ou_derobee_rentre_des_le_lendemain(pret, hommes, etat):
+    monde = _avec(pret, (SECOURANT, hommes[0], PLACE_SECOURUE, False), (ASSAILLANT, hommes[1], PLACE_SECOURUE, False))
+    G.avancer(monde)
+    (engagement,) = monde.batailles
+    assert engagement.etat == etat
+    perd = engagement.derobade if etat == "derobee" else 1 - engagement.issue["vainqueur"]
+    perdant, gagnant = engagement.camps[perd].maison, engagement.camps[1 - perd].maison
+    monde.ticks_ecoules += 1
+    assert _gestes_des_armees(monde, perdant) == [("armee_battue", "renvoyer_armee", None)]
+    assert "armee_battue" not in [regle for regle, _type, _cell in _gestes_des_armees(monde, gagnant)]
+    # Contre-épreuve : sans l'engagement, elle ne rentre pas pour cela.
+    monde.batailles = []
+    assert "armee_battue" not in [regle for regle, _type, _cell in _gestes_des_armees(monde, perdant)]
+
+
+# --- La preuve : une guerre de l'IA se tranche par une bataille -------------------------------
+
+GRENIERS_DE_LA_PREUVE = 1e7
+JOURS_DE_LA_GUERRE = 400
+LA_GUERRE = 90
+
+
+def _gens(monde):
+    return (sum(l.population for cel in monde.cells.values() for l in cel.lieux)
+            + sum(a.hommes for a in monde.armees) + monde.morts_des_armees)
+
+
+def _monter_la_guerre(depart):
+    """Un mois du monde, puis la veille du jour de la part de `ASSAILLANT` : sa guerre avec `SECOURANT`, à chacun
+    sa caserne et du grain. Aucun geste n'est écrit."""
+    monde, rng = copy.deepcopy(depart), random.Random(0)
+    for _ in range(c.FENETRE_FLUX_TICKS + zlib.crc32(ASSAILLANT.encode()) % c.FENETRE_FLUX_TICKS):
+        engine.tick(monde, rng, monde.ticks_ecoules)
+    journees = batiments.charger_types()["caserne"].journees
+    numero = max((b.identifiant for b in monde.batiments_de_province), default=-1) + 1
+    for rang, maison in enumerate((ASSAILLANT, SECOURANT)):
+        cid = next(m for m in monde.maisons if m.id == maison).cell_id
+        monde.batiments_de_province = [*monde.batiments_de_province, batiments.BatimentDeProvince(
+            numero + rang, "caserne", cid, maison, journees, journees, False, 0, 0)]
+        monde.greniers[maison][NOURRITURE] = GRENIERS_DE_LA_PREUVE
+    monde.guerres = [*monde.guerres, G.Guerre(LA_GUERRE, ASSAILLANT, SECOURANT, monde.ticks_ecoules)]
+    return monde, rng
+
+
+def _jouer_la_guerre(monde, rng, jours):
+    """L'IA et le tick, au plus `jours` jours ou jusqu'à la fin de la guerre ; le relevé et les jours joués."""
+    maisons, releve = toutes_les_maisons_de_l_ia(monde), []
+    for joues in range(1, jours + 1):
+        jauges.avant_le_tick(monde)
+        ia.jouer_ia(monde, releve, maisons)
+        engine.tick(monde, rng, monde.ticks_ecoules)
+        if all(g.identifiant != LA_GUERRE for g in monde.guerres):
+            break
+    return releve, joues
+
+
+@pytest.mark.longue
+def test_une_guerre_de_l_ia_se_tranche_par_une_bataille(depart, monkeypatch):
+    """Graine 0, IA seule : `ASSAILLANT` lève et assiège la place d'un vassal de `SECOURANT`, qui lève, marche à
+    son secours et livre bataille ; la place est sauvée, le vaincu rentre, et un traité finit la guerre, ses
+    batailles perdues au compte du vaincu. Sans les rencontres, la place tombe et la guerre dure."""
+    monde, rng = _monter_la_guerre(depart)
+    temoin, alea = copy.deepcopy(monde), copy.deepcopy(rng)
+    controles = []
+
+    def conserver(nom):
+        vrai = getattr(G, nom)
+
+        def controle(monde, *args, **kw):
+            avant = _gens(monde)
+            resultat = vrai(monde, *args, **kw)
+            assert _gens(monde) == avant, (nom, monde.ticks_ecoules)
+            controles.append(nom)
+            return resultat
+        monkeypatch.setattr(G, nom, controle)
+
+    for nom in ("lever", "renvoyer", "avancer"):
+        conserver(nom)
+    releve, jours = _jouer_la_guerre(monde, rng, JOURS_DE_LA_GUERRE)
+    monkeypatch.undo()
+    assert {"lever", "renvoyer", "avancer"} <= set(controles)
+    camps = {ASSAILLANT, SECOURANT}
+    gestes = [(e["tick"], e["intention"]["maison"], e["intention"]["type"], e["raison"]["regle"],
+               e["raison"].get("place")) for e in releve if e["intention"]["maison"] in camps and "refus" not in e
+              and e["intention"]["type"] != "refuser_paix"]
+    livrees = [e for e in monde.batailles if {camp.maison for camp in e.camps} == camps]
+    (paix,) = [p for p in monde.paix if p["guerre"]["identifiant"] == LA_GUERRE]
+    print(f"{jours} jours ; gestes : {gestes} ; batailles : "
+          f"{[(e.tick, e.cell_id, e.etat, [c_.maison for c_ in e.camps], e.issue) for e in livrees]} ; "
+          f"paix : {paix['tick']} {paix['issue']}", flush=True)
+    premiere = livrees[0]
+    assert (premiere.etat, premiere.cell_id) == ("finie", PLACE_SECOURUE)
+    assert [camp.commande for camp in premiere.camps] == ["capitaine", "capitaine"]
+    vainqueur = premiere.camps[premiere.issue["vainqueur"]].maison
+    assert vainqueur == SECOURANT and premiere.tick < paix["tick"]
+    # L'une assiège, l'autre vient au secours, le vaincu rentre le lendemain.
+    assert (ASSAILLANT, "assieger", "place_ennemie") in {g[1:4] for g in gestes if g[0] < premiere.tick}
+    assert {(SECOURANT, "lever_armee", "secours_d_une_place", PLACE_SECOURUE),
+            (SECOURANT, "marcher", "secours_d_une_place", PLACE_SECOURUE)} <= {
+                g[1:] for g in gestes if g[0] < premiere.tick}
+    assert (premiere.tick + 1, ASSAILLANT, "renvoyer_armee", "armee_battue", None) in gestes
+    # La place est sauvée, puis la paix.
+    assert not [p for p in monde.prises if p["cell_id"] == PLACE_SECOURUE and p["tick"] <= paix["tick"]]
+    assert paix["issue"] == "traite"
+    (dernier,) = [e for e in releve if e["intention"]["maison"] == ASSAILLANT and "refus" not in e
+                  and e["intention"]["type"] in ("proposer_paix", "accepter_paix") and e["tick"] >= paix["tick"] - 1]
+    pesees = {r["regle"]: r["points"] for r in dernier["raison"]["raisons"]}
+    assert pesees["batailles_perdues"] > 0
+    # Contre-épreuve : la même guerre où nul ne se rencontre.
+    monkeypatch.setattr(R, "chercher", lambda *args: None)
+    _jouer_la_guerre(temoin, alea, jours)
+    assert temoin.batailles == []
+    assert any(g.identifiant == LA_GUERRE for g in temoin.guerres)
+    assert [(p["de"] != ASSAILLANT, p["a"]) for p in temoin.prises if p["cell_id"] == PLACE_SECOURUE] == [
+        (True, ASSAILLANT)]
+
+
+# --- La preuve chronométrée -------------------------------------------------------------------
+
+def _jours_de_bataille(rencontres_chaque_jour=True):
+    """Les durées des jours entiers du service avec l'IA, après le rodage ; `rencontres_chaque_jour` : deux armées
+    de mille hommes, de deux institutions que l'IA ne mène pas, posées face à face avant chaque jour."""
+    import gc
+    from sim import service
+    from sim.tests.mesure_du_tick import MESURES, RODAGE
+    durees = []
+    serveur = service.ServeurMonde(("127.0.0.1", 0), 0, 0, ia=True)
+    service.regler_le_ramasse_miettes()
+    try:
+        monde = serveur.world
+        posees = []
+        for numero in range(RODAGE + MESURES):
+            jour = monde.ticks_ecoules
+            if rencontres_chaque_jour:
+                for identifiant in posees:
+                    if _armee(monde, identifiant) is not None:
+                        G._dissoudre(monde, _armee(monde, identifiant))
+                if all(g.identifiant != LA_GUERRE for g in monde.guerres):
+                    monde.guerres = [*monde.guerres, G.Guerre(LA_GUERRE, *BELLIGERANTS, jour)]
+                posees = [_lever(monde, maison, 1000, CHEZ_FLORENCE) for maison in BELLIGERANTS]
+            serveur.jouer_un_tick()
+            if rencontres_chaque_jour:
+                assert any(e.tick == jour and e.etat == "finie" and e.cell_id == CHEZ_FLORENCE[0]
+                           for e in monde.batailles), f"aucune bataille au jour {jour}"
+            if numero >= RODAGE:
+                durees.append(serveur.etat_publie.duree_dernier_jour_ms)
+    finally:
+        serveur.server_close()
+        gc.unfreeze()
+    return durees
+
+
+@pytest.mark.chronometre
+def test_un_jour_de_bataille_tient_le_budget(monkeypatch):
+    from sim.service import BUDGET_TICK_MS
+
+    def controler(durees):
+        assert statistics.median(durees) < BUDGET_TICK_MS
+
+    durees, sans = _jours_de_bataille(), _jours_de_bataille(False)
+    for nom, valeurs in (("avec bataille", durees), ("sans bataille", sans)):
+        print(f"jour {nom} : médiane={statistics.median(valeurs):.2f} ms maximum={max(valeurs):.2f} ms "
+              f"budget={BUDGET_TICK_MS} ms", flush=True)
+    controler(durees)
+    # Contre-épreuve : un budget entier de retard dans les rencontres ne passe pas.
+    vrai = R.chercher
+
+    def lente(*args):
+        time.sleep(BUDGET_TICK_MS / 1000)
+        return vrai(*args)
+
+    monkeypatch.setattr(R, "chercher", lente)
+    with pytest.raises(AssertionError):
+        controler(_jours_de_bataille())
