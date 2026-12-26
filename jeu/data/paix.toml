@@ -15,8 +15,8 @@ treve_annees_maximum = 20
 proposition_jours = 30
 
 [epuisement]
-# Une guerre où personne n'avance (ni place prise, ni siège posé) depuis tant de
-# jours s'éteint seule, et une trêve de tant d'années la suit.
+# Une guerre où personne n'avance (ni place prise, ni siège posé, ni bataille
+# livrée) depuis tant de jours s'éteint seule, et une trêve de tant d'années la suit.
 jours_sans_avancer = 730
 treve_annees = 3
 
@@ -31,6 +31,11 @@ sans_avancer_par_an = 25
 place_perdue = 25
 place_prise = 10
 places_maximum = 3
+# Par bataille livrée dans cette guerre : perdue, elle presse de traiter ; gagnée,
+# elle contente un peu. `batailles_maximum` au plus de chaque.
+bataille_perdue = 20
+bataille_gagnee = 5
+batailles_maximum = 3
 # Fois l'écart des hommes que chaque pays peut tenir, sur leur somme.
 hommes = 10
 # Fois la part de la réserve voulue qui manque au grenier.

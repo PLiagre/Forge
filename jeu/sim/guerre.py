@@ -42,7 +42,8 @@ _SECTIONS = {
     "vivres": {"ration_kg_par_homme_par_jour", "part_prise_par_jour"},
     "siege": {"jours_de_faim_avant_la_chute", "dette_maximale_rations", "fuite_a_l_arrivee",
               "fuite_par_jour_de_faim"},
-    "ia": {"jours_de_marche_max", "jours_de_siege_voulus", "hommes_minimum", "annees_de_paix"},
+    "ia": {"jours_de_marche_max", "jours_de_siege_voulus", "hommes_minimum", "annees_de_paix",
+           "rapport_pour_secourir"},
 }
 _CHAMPS_D_UNE_LEVEE = ("cell", "rang", "hommes")
 # Le séparateur des milliers des textes du monde, celui de l'écran (`TexteDuMonde` côté Unity).
@@ -82,6 +83,7 @@ class Regles:
     dette_maximale_rations: float
     fuite_a_l_arrivee: float
     fuite_par_jour_de_faim: float
+    ia_rapport_pour_secourir: float
 
 
 @dataclass(frozen=True)
@@ -220,7 +222,8 @@ def lire_regles(document, types=None) -> Regles:
         entiers["ia", "annees_de_paix"],
         _nombre(document["siege"]["dette_maximale_rations"], "siege.dette_maximale_rations", 0),
         _nombre(document["siege"]["fuite_a_l_arrivee"], "siege.fuite_a_l_arrivee", 0, 1, strict=False),
-        _nombre(document["siege"]["fuite_par_jour_de_faim"], "siege.fuite_par_jour_de_faim", 0, 1, strict=False))
+        _nombre(document["siege"]["fuite_par_jour_de_faim"], "siege.fuite_par_jour_de_faim", 0, 1, strict=False),
+        _nombre(document["ia"]["rapport_pour_secourir"], "ia.rapport_pour_secourir", 0))
 
 
 def charger_regles(chemin=None) -> Regles:
@@ -359,6 +362,9 @@ def _armee(monde, maison, identifiant):
         return None, "cette armée n'existe plus"
     if armee.maison != maison:
         return None, "cette armée n'est pas à vous"
+    from sim.rencontres import en_bataille
+    if en_bataille(monde, identifiant):
+        return None, "cette armée est aux prises avec l'ennemi : réglez d'abord la bataille"
     return armee, None
 
 
@@ -748,20 +754,35 @@ def _troncon_km(monde, armee):
     return distance_km(places[armee.rang], places[rang]), (armee.cell_id, rang, ())
 
 
-def _marcher_un_jour(monde, armee, regles):
-    """Avance de `vitesse_marche_km_par_jour`, tronçon par tronçon ; arrivée, la destination s'efface."""
+def _marcher_un_jour(monde, armee, regles, ennemies=(), arrivees=None):
+    """Avance de `vitesse_marche_km_par_jour`, tronçon par tronçon ; arrivée, la destination s'efface.
+
+    Nul ne passe à travers une armée ennemie (`ennemies`) : arrivée à un lieu où l'une se tient, ou là où
+    elle en croise une sur une arête (`rencontres.arret_sur_l_arete`), l'armée s'arrête pour ce jour et garde
+    sa destination. `arrivees` reçoit, pour une armée arrivée à un lieu, la cellule d'où elle vient.
+    """
+    if ennemies:
+        from sim.rencontres import arret_sur_l_arete
     budget = regles.vitesse_marche_km_par_jour
     while armee.destination is not None and budget > 0:
         if (armee.cell_id, armee.rang) == tuple(armee.destination) and not armee.route:
             break
         longueur, (cid, rang, route) = _troncon_km(monde, armee)
         reste = longueur - armee.avance_km
+        arret = arret_sur_l_arete(armee, cid, longueur, ennemies, arrivees) if ennemies else None
+        if arret is not None and arret - armee.avance_km <= budget:
+            armee = replace(armee, avance_km=arret)
+            break
         if budget < reste:
             armee = replace(armee, avance_km=armee.avance_km + budget)
             budget = 0
         else:
             budget -= reste
+            if arrivees is not None:
+                arrivees[armee.identifiant] = armee.cell_id
             armee = replace(armee, cell_id=cid, rang=rang, route=route, avance_km=0.0)
+            if any((e.cell_id, e.rang) == (cid, rang) and not e.avance_km for e in ennemies):
+                break
     if armee.destination is not None and (armee.cell_id, armee.rang) == tuple(armee.destination) and not armee.route:
         armee = replace(armee, destination=None, avance_km=0.0)
     return armee
@@ -868,7 +889,8 @@ def tomber(monde, armee):
 
 
 def avancer(monde, regles=None) -> None:
-    """Un jour de guerre, armée par armée, par identifiant : la chute, la marche, la ration et les morts.
+    """Un jour de guerre, armée par armée, par identifiant : la chute, la marche, la ration et les morts ; puis
+    les rencontres des armées ennemies (`sim.rencontres.chercher`).
 
     Une place assiégée qui a faim depuis `jours_de_faim_avant_la_chute` jours (murs compris), ou dont
     le bourg est vide, tombe. Le compte d'un siège levé s'efface ; sans armée, rien d'autre n'est lu ni écrit.
@@ -877,6 +899,12 @@ def avancer(monde, regles=None) -> None:
         _clore_les_sieges_leves(monde)
         return
     regles = charger_regles() if regles is None else regles
+    # Seule une seconde armée peut en arrêter une ou la combattre.
+    par_id = None
+    if len(monde.armees) > 1 and monde.carte:
+        from sim import rencontres
+        par_id = index_des_maisons(monde)
+    arrivees, marcheuses = {}, set()
     for identifiant in sorted(a.identifiant for a in monde.armees):
         armee = next((a for a in monde.armees if a.identifiant == identifiant), None)
         if armee is None:
@@ -889,10 +917,19 @@ def avancer(monde, regles=None) -> None:
             if bourg.population == 0 or bourg.duree_faim_ticks >= jours_de_faim_avant_la_chute(monde, armee.siege, regles):
                 tomber(monde, armee)
                 armee = next(a for a in monde.armees if a.identifiant == identifiant)
-        armee = _manger(monde, _marcher_un_jour(monde, armee, regles), regles)
+        ennemies = ()
+        if par_id is not None and armee.destination is not None:
+            ennemies = rencontres.ennemies(monde, armee, par_id)
+        avant = (armee.cell_id, armee.rang, armee.avance_km)
+        armee = _marcher_un_jour(monde, armee, regles, ennemies, arrivees)
+        if (armee.cell_id, armee.rang, armee.avance_km) != avant:
+            marcheuses.add(identifiant)
+        armee = _manger(monde, armee, regles)
         _remplacer(monde, armee)
         if not armee.hommes:
             _dissoudre(monde, armee)
+    if par_id is not None and len(monde.armees) > 1:
+        rencontres.chercher(monde, regles, par_id, arrivees, marcheuses)
     _clore_les_sieges_leves(monde)
 
 
@@ -935,16 +972,18 @@ def retenir_les_secours(monde, charges) -> dict:
 
 def document_de_la_guerre(monde) -> dict:
     """Les guerres, les trêves qui courent, les armées, les prises et les sièges du monde, les propositions de
-    paix, les guerres finies (`paix`) et les hommages, pour le service et la photographie, sans arrondi. Chaque
-    siège porte en plus `restent`, les habitants de son bourg.
+    paix, les guerres finies (`paix`), les hommages et les batailles (`rencontres.resume`), pour le service et la
+    photographie, sans arrondi. Chaque siège porte en plus `restent`, les habitants de son bourg.
 
     Chaque armée porte son lieu (`cell_id`, `rang`), ses effectifs par lieu d'origine
     `[[cell_id, rang, hommes]]`, son effectif total, ses vivres, sa route en cellules, sa
     destination et la cellule dont elle assiège le bourg, ou None.
     """
+    from sim.rencontres import resume
     return {
         "tick": monde.ticks_ecoules,
         "date": _constantes.date_de_tick(monde.ticks_ecoules),
+        "batailles": [resume(e) for e in getattr(monde, "batailles", ())],
         "guerres": [g.en_document() for g in getattr(monde, "guerres", ())],
         "treves": [t.en_document() for t in getattr(monde, "treves", ()) if t.fin > monde.ticks_ecoules],
         "armees": [a.en_document() for a in sorted(getattr(monde, "armees", ()), key=lambda a: a.identifiant)],
@@ -977,7 +1016,7 @@ def _etapes(armee, places) -> list:
 
 def document_servi_de_la_guerre(monde, places) -> dict:
     """`document_de_la_guerre`, où chaque armée porte en plus sa place (`point`) et celles de sa route (`etapes`),
-    et chaque guerre sa dernière avancée (`derniere_avancee`) et le jour où elle s'épuiserait (`s_epuise_le`).
+    chaque bataille la place de son lieu (`point`), et chaque guerre sa dernière avancée (`derniere_avancee`) et le jour où elle s'épuiserait (`s_epuise_le`).
 
     `point` est la place de son lieu, avancée sur le tronçon en cours de la part qu'elle en a faite
     (`avance_km` sur la longueur de `_troncon_km`) : la carte la dessine où elle marche, sans rien recalculer.
@@ -988,6 +1027,8 @@ def document_servi_de_la_guerre(monde, places) -> dict:
     avancees = avancees_des_guerres(monde)
     for servie in document["guerres"]:
         servie.update(avancees[servie["identifiant"]])
+    for servie in document["batailles"]:
+        servie["point"] = places[servie["cell_id"]][servie["rang"]].en_document()
     par_id = {a.identifiant: a for a in getattr(monde, "armees", ())}
     for servie in document["armees"]:
         armee = par_id[servie["identifiant"]]
@@ -1099,34 +1140,45 @@ def racine(par_id, maison) -> str | None:
     return maison
 
 
-def jours_de_marche(monde, depart, regles) -> dict:
+def jours_de_marche(monde, depart, regles, precedents=None) -> dict:
     """cell_id → jours de marche depuis la cellule `depart`, par le plus court chemin terrestre freiné par le relief.
 
     Au moins un jour hors de sa cellule ; seules les cellules à au plus `ia_jours_de_marche_max` jours.
+    `precedents` reçoit les routes (`convois._plus_court`, lues par `route_depuis`).
     """
     from sim.convois import _plus_court
     jours = {}
-    for cid, km in _plus_court(monde, depart).items():
+    for cid, km in _plus_court(monde, depart, precedents).items():
         n = 0 if cid == depart else max(1, math.ceil(km / regles.vitesse_marche_km_par_jour))
         if n <= regles.ia_jours_de_marche_max:
             jours[cid] = n
     return jours
 
 
-def place_a_prendre(monde, maison, depart, regles, vise, sauf=None) -> tuple | None:
+def route_depuis(precedents, depart, arrivee) -> list:
+    """Les cellules de `depart` à `arrivee`, toutes deux comprises : la route que `chemin` ferait prendre."""
+    route = [arrivee]
+    while route[-1] != depart:
+        route.append(precedents[route[-1]])
+    return route[::-1]
+
+
+def place_a_prendre(monde, maison, depart, regles, vise, sauf=None, barree=None) -> tuple | None:
     """`(cell_id, jours, maître)` du bourg le plus proche en jours de marche dont le maître est visé.
 
     `vise(maître)` dit si ce maître se prend. À égalité de jours, le bourg le moins peuplé, puis la
     plus petite cellule. Les bourgs de la maison et ceux sans maître ne se prennent pas, ni celui de la
-    cellule `sauf`.
+    cellule `sauf`, ni celui dont la route est barrée (`barree(route, jours)`).
     """
-    retenue = None
-    for cid, jours in jours_de_marche(monde, depart, regles).items():
+    retenue, precedents = None, None if barree is None else {}
+    for cid, jours in jours_de_marche(monde, depart, regles, precedents).items():
         bourg = _bourg(monde.cells[cid])
         if cid == sauf or bourg is None or bourg.maitre is None or bourg.maitre == maison or not vise(bourg.maitre):
             continue
         cle = (jours, bourg.population, cid)
-        if retenue is None or cle < retenue[0]:
+        # La route ne se lit que pour une place qui passerait devant.
+        if (retenue is None or cle < retenue[0]) and not (
+                barree is not None and barree(route_depuis(precedents, depart, cid), jours)):
             retenue = (cle, bourg.maitre)
     if retenue is None:
         return None

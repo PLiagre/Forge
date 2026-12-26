@@ -147,6 +147,9 @@ def test_les_regles_viennent_des_donnees():
     (("poids", "grain"), math.inf, "nombre fini"),
     (("poids", "hommage"), True, "nombre fini"),
     (("poids", "places_maximum"), 0, "entier au moins égal à 1"),
+    (("poids", "bataille_perdue"), -1, "poids.bataille_perdue"),
+    (("poids", "bataille_gagnee"), -1, "poids.bataille_gagnee"),
+    (("poids", "batailles_maximum"), 0, "entier au moins égal à 1"),
     (("poids", "gloire"), 3, "champs"),
     (("butin", "kg"), 3, "section inconnue"),
     (("ia", "treve_annees"), 0, "entier au moins égal à 1"),
@@ -659,6 +662,85 @@ def test_peser_lit_chaque_raison_sur_le_monde(depart):
     for cid in (10216, 10217, 10220, 10221):
         ecrire_maitre(monde.cells[cid].lieux[0], CASTILLE)
     assert lu(_lus())[1]["places_perdues"] == poids["places_maximum"] * poids["place_perdue"]
+
+
+# --- Les batailles livrées ---------------------------------------------------------
+
+def _apres_une_bataille(depart, hommes=(1000, 700), tick=100):
+    """Le Portugal et la Castille seuls en guerre, leurs armées réunies à une place, au jour `tick` : le plus fort
+    d'abord."""
+    monde = _vieillie(depart, tick)
+    monde.armees = [G.Armee(n, maison, PLACE, 0, ((_maison_ia(monde, maison).cell_id, 0, combien),), 1e5, -1)
+                    for n, (maison, combien) in enumerate(zip((PORTUGAL, CASTILLE), hommes))]
+    monde.armees_levees = len(monde.armees)
+    G.avancer(monde)
+    return monde
+
+
+def _des_batailles(monde, maison):
+    balance = P.lire_la_balance(monde, monde.guerres[0], maison)
+    return {r["regle"]: (r["valeur"], r["points"]) for r in balance.raisons if r["regle"].startswith("batailles_")}
+
+
+def test_une_bataille_livree_presse_le_vaincu_et_contente_le_vainqueur(depart):
+    with open(P._CHEMIN, "rb") as fichier:
+        poids = tomllib.load(fichier)["poids"]
+    monde = _apres_une_bataille(depart)
+    (bataille,) = monde.batailles
+    assert bataille.etat == "finie"
+    gagne = bataille.camps[bataille.issue["vainqueur"]].maison
+    perd = {PORTUGAL: CASTILLE, CASTILLE: PORTUGAL}[gagne]
+    assert _des_batailles(monde, perd) == {"batailles_perdues": (1, poids["bataille_perdue"])}
+    assert _des_batailles(monde, gagne) == {"batailles_gagnees": (1, poids["bataille_gagnee"])}
+    pesee = P.peser(monde, monde.guerres[0], perd, P.lire_termes(BLANCHE)[1])
+    assert not [r["texte"] for r in pesee["raisons"] if _illisible(r["texte"], PORTUGAL, CASTILLE)]
+    # Au plus `batailles_maximum` comptent.
+    plusieurs = copy.deepcopy(monde)
+    plusieurs.batailles = [replace(bataille, identifiant=n) for n in range(poids["batailles_maximum"] + 2)]
+    assert _des_batailles(plusieurs, perd) == {"batailles_perdues": (
+        poids["batailles_maximum"] + 2, poids["batailles_maximum"] * poids["bataille_perdue"])}
+    # Contre-épreuves : une bataille d'avant la guerre et une dérobade ne pèsent pas.
+    avant = copy.deepcopy(monde)
+    avant.guerres = [replace(avant.guerres[0], debut=bataille.tick + 1)]
+    derobee = _apres_une_bataille(depart, hommes=(1000, 100))
+    assert derobee.batailles[0].etat == "derobee"
+    for sans in (avant, derobee):
+        assert _des_batailles(sans, PORTUGAL) == _des_batailles(sans, CASTILLE) == {}
+
+
+def test_une_bataille_livree_est_une_avancee_et_pas_une_derobade(depart):
+    jours = P.charger_regles().epuisement_jours_sans_avancer
+    for hommes, avancee in (((1000, 700), 500), ((1000, 100), 0)):
+        monde = _apres_une_bataille(depart, hommes, tick=500)
+        numero = monde.guerres[0].identifiant
+        assert P.avancees_des_guerres(monde)[numero]["derniere_avancee"] == avancee
+        # Elle repousse l'épuisement, sans compter comme une place prise.
+        monde.armees = []
+        assert bool(_au_jour(monde, jours)) is bool(avancee)
+    monde = _apres_une_bataille(depart, tick=500)
+    immobile = next(r for r in P.lire_la_balance(monde, monde.guerres[0], PORTUGAL).raisons
+                    if r["regle"] == "sans_avancer")
+    assert immobile["valeur"] == 500
+
+
+@pytest.mark.parametrize("gagnant, regle", [(False, "d_une_bataille_perdue"), (True, "d_un_gain")])
+def test_la_paix_proposee_dit_la_bataille_qui_pese_le_plus(depart, gagnant, regle):
+    monde = _apres_une_bataille(depart, hommes=(1000, 700))
+    bataille = monde.batailles[0]
+    assert bataille.camps[bataille.issue["vainqueur"]].maison == PORTUGAL
+    monde.armees = []
+    monde.batailles = [replace(bataille, identifiant=n) for n in range(P.charger_regles().batailles_maximum)]
+    maison = PORTUGAL if gagnant else CASTILLE
+    # Six mois sans place : trois batailles pèsent encore plus que l'immobilité, et le grain de la Castille
+    # suffit à faire accepter les deux côtés.
+    monde.ticks_ecoules = _jour(maison, 180)
+    monde.greniers[PORTUGAL][NOURRITURE] = _reserve_lue(monde, PORTUGAL)
+    monde.greniers[CASTILLE][NOURRITURE] = 1.9 * _reserve_lue(monde, CASTILLE)
+    (proposee,) = [p for p in _decider(monde) if p["intention"]["maison"] == maison]
+    assert proposee["raison"]["regle"] == regle
+    # Contre-épreuve : sans bataille, ce n'est pas elle qu'on dit.
+    monde.batailles = []
+    assert all(p["raison"]["regle"] != regle for p in _decider(monde))
 
 
 # --- Le service -------------------------------------------------------------------
