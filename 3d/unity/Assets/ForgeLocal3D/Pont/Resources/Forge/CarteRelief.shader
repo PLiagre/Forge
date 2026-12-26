@@ -103,7 +103,7 @@ Shader "Forge/CarteRelief"
 
             // Le trait de la marque : sa demi-largeur en km, jamais moins qu'en pixels. Le papier hors de la carte : la part de
             // la mer du large qu'il a pris au plus loin de la coupe.
-            static const float MARQUE_KM = 0.6, MARQUE_PX = 1.6, PAPIER_AU_LARGE = 0.55;
+            static const float MARQUE_KM = 0.6, MARQUE_PX = 1.6, PAPIER_AU_LARGE = 0.1;
             // La lumière des versants éclairés et celle de l'ombre.
             static const float3 CHAUDE = float3(1.05, 1.0, 0.93), FROIDE = float3(0.9, 0.95, 1.05);
 
@@ -212,12 +212,12 @@ Shader "Forge/CarteRelief"
                 float3 ombre = eclat * lerp(FROIDE, CHAUDE, saturate((eclat - 0.45) / 0.85));
                 float cime = smoothstep(0.5 * _Plafond, 0.9 * _Plafond, h);
                 float3 mer = lerp(_Rivage.rgb, _Mer.rgb, saturate(-h / _Fond));
-                // Hors de la carte, le papier : plein contre la coupe, il prend peu à peu la mer du large en s'en éloignant.
-                // La grille dit 1 au-delà de la coupe et 0 en deçà : à mi-chemin, sur la coupe, c'est déjà du papier.
+                // Hors de la carte, le papier : la grille dit de 0 à 1 où l'on est autour de la coupe, à mi-chemin sur elle, et la mer
+                // s'y fond sans marche ; plus loin, le papier fonce à peine.
                 // L'estompe vaut 1 de part et d'autre de la coupe : un pixel que la grille des lieux, plus fine, donne à la mer
                 // contre la coupe y prend aussi le papier, au lieu d'y tirer un pointillé de rivage.
                 float estompe = smoothstep(0.0, 1.0, SAMPLE_TEXTURE2D(_Estompe, sampler_Relief, i.uv).r);
-                float2 auDela = SAMPLE_TEXTURE2D(_HorsCarte, sampler_Relief, i.uv).rg; float hors = max(saturate(2.0 * auDela.r), estompe);
+                float2 auDela = SAMPLE_TEXTURE2D(_HorsCarte, sampler_Relief, i.uv).rg; float hors = max(smoothstep(0.0, 1.0, auDela.r), estompe);
                 mer = lerp(mer, lerp(_Papier.rgb, _Mer.rgb, PAPIER_AU_LARGE * (1.0 - auDela.g)), hors);
 
                 // La teinte du lieu, fondue sur un pixel dans celle d'en face ; un lieu sans teinte rend la mer.

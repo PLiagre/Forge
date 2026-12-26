@@ -481,13 +481,16 @@ namespace Forge.Interface.Tests
             Egal(new Rect(0, 0, 1312f / 1920f, 956f / 1080f), CabinetDeCarte.PartieLibre(new Vector2(1920, 1080), 124, 1312), "en 1920 × 1080, l'accueil ouvert");
             Egal(new Rect(0, 0, 1, 956f / 1080f), CabinetDeCarte.PartieLibre(new Vector2(3840, 2160), 124, null), "en 3840 × 2160, l'accueil fermé");
             Egal(new Rect(0, 0, 1312f / 1920f, 1f - 124f * (1280f / 1920f) / 1024f), CabinetDeCarte.PartieLibre(new Vector2(1280, 1024), 124, 1312), "en 1280 × 1024, le bandeau garde sa part de la largeur");
+            Egal(new Rect(0, 132f / 1080f, 1, 868f / 1080f), CabinetDeCarte.PartieLibre(new Vector2(1920, 1080), 80, null, 132), "la légende et les modes de carte gardent le bas");
             Preparer(); var texture = new RenderTexture(1920, 1080, 16); camera.targetTexture = texture;
             try
             {
                 Proposer(); Assert.That(cabinet.Accueil.Ouvert, Is.True, "échantillon vide : l'accueil n'est pas ouvert");
-                Egal(new Rect(0, 0, 1312f / 1920f, 1000f / 1080f), carte.Vue.Libre, "l'accueil ouvert, la vue ne connaît pas sa partie libre");
+                Egal(new Rect(0, 132f / 1080f, 1312f / 1920f, 868f / 1080f), carte.Vue.Libre, "l'accueil ouvert, la vue ne connaît pas sa partie libre");
                 Publier(JOUEUR, new LieuTenu(10, 0)); cabinet.Afficher(); Assert.That(cabinet.Accueil.Ouvert, Is.False);
-                Egal(new Rect(0, 0, 1, 1000f / 1080f), carte.Vue.Libre, "l'accueil fermé, la vue ne reprend pas la largeur");
+                Egal(new Rect(0, 132f / 1080f, 1, 868f / 1080f), carte.Vue.Libre, "l'accueil fermé, la vue ne reprend pas la largeur");
+                cabinet.Garder(Terre(7, "Ville test")); cabinet.Afficher(); Egal(new Rect(0, 132f / 1080f, 1312f / 1920f, 868f / 1080f), carte.Vue.Libre, "le panneau de la province ouvert, la vue compte la carte qu'il cache");
+                cabinet.Relacher(); cabinet.Afficher(); Egal(new Rect(0, 132f / 1080f, 1, 868f / 1080f), carte.Vue.Libre, "le panneau refermé, la vue ne reprend pas la largeur");
                 Assert.That(camera.transform.position, Is.EqualTo(carte.Vue.Position), "la caméra n'est pas posée sur la vue");
             }
             finally { camera.targetTexture = null; Object.DestroyImmediate(texture); }

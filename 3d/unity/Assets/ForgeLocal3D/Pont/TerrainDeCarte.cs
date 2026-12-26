@@ -63,10 +63,14 @@ namespace Forge.Pont {
         public const double ARETE_MIN_KM = 30, COUVERTURE_MIN = 0.5, ECART_DE_COUPE_KM = 1;
         // Les arêtes non couvertes, entre deux coupes, sur moins de COMBLE_MAX_KM : au-delà de la carte comme elles.
         public const double COMBLE_MAX_KM = 800;
-        // Sur cette distance d'une coupe, la terre s'estompe vers le papier d'au-delà : plus la terre en est proche, plus elle s'efface.
-        public const float PORTEE_DE_L_ESTOMPE_KM = 90f;
+        // Sur cette distance d'une coupe, la terre s'estompe vers le papier d'au-delà : plus la terre en est proche, plus elle s'efface. Assez
+        // courte pour qu'une province du bord, comme celle du Caire, garde sa couleur et ses frontières.
+        public const float PORTEE_DE_L_ESTOMPE_KM = 25f;
+        // De part et d'autre d'une coupe, la mer et le papier se fondent sur cette distance.
+        public const float FONDU_DU_PAPIER_KM = 12f;
         // « Hors de la carte » se dit une fois par tronçon de la carte coupée, d'au plus cette longueur.
         public const double LONGUEUR_PAR_NOM_KM = 1500;
+        private const byte SUR_LA_COUPE = 128;
         public const byte AU_LOIN = 255; // l'octet d'une distance au moins égale à la portée
         private const int BANDE = 64; // les lignes de texels qu'une même tâche mesure
 
@@ -84,7 +88,8 @@ namespace Forge.Pont {
         private readonly ushort[] cellulesDesNumeros; private readonly int[] premiers, rangs; private readonly RectInt[] zonesDesCellules;
         private readonly Vector3[] sommets; private readonly Vector2[] uv; private readonly int[] triangles;
         private readonly double minX, minZ, pas;
-        // Deux octets par altitude : 255 si la mer y est hors de la carte, 0 sinon ; puis sa proximité à la coupe, de 255
+        // Deux octets par altitude : où la mer se tient par rapport à une coupe, `SUR_LA_COUPE` sur elle, 255 à `FONDU_DU_PAPIER_KM` au-delà,
+        // hors de la carte, et 0 à autant en deçà, comme partout ailleurs ; puis sa proximité à la coupe, de 255
         // sur elle à 0 à la marge de mer, et 255 en deçà d'elle, là où la terre s'estompe. Et les côtés qui coupent la carte, en km locaux : (ax, az, bx, bz).
         private readonly byte[] horsCarte; private readonly Vector4[] coupes;
         // Un octet par altitude : à terre, sa proximité à la plus proche coupe, de 255 sur elle à 0 à `PORTEE_DE_L_ESTOMPE_KM` ;
@@ -157,7 +162,7 @@ namespace Forge.Pont {
         // La mer sous un point en km locaux est-elle hors de la carte, au-delà d'une coupe ? Faux à terre et hors du rectangle.
         public bool HorsCarteEn(float x, float z) {
             int i = (int)Math.Floor((x - minX) / (pas * TEXELS_PAR_RELIEF)), j = (int)Math.Floor((z - minZ) / (pas * TEXELS_PAR_RELIEF));
-            return i >= 0 && j >= 0 && i < LargeurDuRelief && j < HauteurDuRelief && horsCarte[2 * (j * LargeurDuRelief + i)] != 0;
+            return i >= 0 && j >= 0 && i < LargeurDuRelief && j < HauteurDuRelief && horsCarte[2 * (j * LargeurDuRelief + i)] >= SUR_LA_COUPE;
         }
 
         private TerrainDeCarte(PointCarte origine, Bounds boite, int largeur, int hauteur, double pas, double minX, double minZ, ushort[] lieux, int[] texels, float[] altitudes, byte[] bords, Morceau[] morceaux, RectInt[] zones,
@@ -496,8 +501,10 @@ namespace Forge.Pont {
                         double t = l2 > 0 ? Math.Min(Math.Max(((x - ax) * ux + (z - az) * uz) / l2, 0), 1) : 0, dx = x - ax - t * ux, dz = z - az - t * uz, d = dx * dx + dz * dz;
                         if (d < plusPres) { plusPres = d; arete = e; }
                     }
-                    if (!dehors || !env.Coupee[arete]) continue;
-                    hors[k] = true; sortie[2 * k] = 255;
+                    if (!env.Coupee[arete]) continue;
+                    double fondu = Math.Min(Math.Sqrt(plusPres) / FONDU_DU_PAPIER_KM, 1);
+                    if (!dehors) { if (fondu < 1) { sortie[2 * k] = (byte)((SUR_LA_COUPE - 1) * (1 - fondu)); sortie[2 * k + 1] = 255; } continue; }
+                    hors[k] = true; sortie[2 * k] = (byte)(SUR_LA_COUPE + (255 - SUR_LA_COUPE) * fondu);
                     sortie[2 * k + 1] = (byte)Math.Round(255 * (1 - Math.Min(Math.Sqrt(plusPres), MARGE_DE_MER_KM) / MARGE_DE_MER_KM));
                 }
             });

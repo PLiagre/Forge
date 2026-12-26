@@ -263,18 +263,19 @@ namespace Forge.Pont.Tests {
                 int vert = Compter(Vert);
                 Assert.Greater(vert, L * H / 20, "teinte par l'altitude, la terre n'a pas la teinte des paliers : " + vert + " pixels");
                 Assert.Less(vertAvant, vert / 10, "contre-épreuve : la terre avait déjà la teinte des paliers avant d'être teinte par l'altitude");
-                // La terre ne s'arrête pas sur un trait droit : à 15 km de la coupe, elle a presque pris le papier ; à 150 km, elle a sa teinte.
+                // La terre ne s'arrête pas sur un trait droit : à 3 km de la coupe, elle a presque pris le papier ; à 30 km, elle a sa teinte, pour
+                // que les provinces du bord se lisent.
                 Vector2 a = new Vector2(coupe.x, coupe.y), b = new Vector2(coupe.z, coupe.w), milieu = (a + b) / 2f, versLaTerre = new Vector2(b.y - a.y, a.x - b.x).normalized;
                 if (t.CelluleEn(milieu.x + 5f * versLaTerre.x, milieu.y + 5f * versLaTerre.y) == 0) versLaTerre = -versLaTerre;
-                Vector2 pres = milieu + 15f * versLaTerre, loin = milieu + 150f * versLaTerre;
+                Vector2 pres = milieu + 3f * versLaTerre, loin = milieu + 30f * versLaTerre;
                 Assert.IsTrue(t.CelluleEn(pres.x, pres.y) != 0 && t.CelluleEn(loin.x, loin.y) != 0, "échantillon faussé : les points de l'estompe ne sont pas à terre");
                 // Ni liseré ni frontière des pays, et des cimes vertes elles aussi : seule l'estompe peut changer la teinte de la terre.
                 carte.MontrerLesPays(false); carte.Habiller(mer, mer, new Color(0f, .9f, 0f, 1f));
                 Color[] image = Rendre(); Color[] presDeLaCoupe = Autour(image, pres), auLoin = Autour(image, loin);
                 // Presque le papier : au moins les quatre cinquièmes de sa couleur sur la terre verte.
                 bool PresquePapier(Color c) => c.r > .8f && c.b > .8f;
-                Assert.GreaterOrEqual(presDeLaCoupe.Count(PresquePapier), 20, "à 15 km de la coupe, la terre garde sa teinte au lieu de s'estomper dans le papier : " + presDeLaCoupe[12]);
-                Assert.GreaterOrEqual(auLoin.Count(Vert), 20, "à 150 km de la coupe, la terre s'estompe encore : " + auLoin[12]);
+                Assert.GreaterOrEqual(presDeLaCoupe.Count(PresquePapier), 20, "à 3 km de la coupe, la terre garde sa teinte au lieu de s'estomper dans le papier : " + presDeLaCoupe[12]);
+                Assert.GreaterOrEqual(auLoin.Count(Vert), 20, "à 30 km de la coupe, la terre s'estompe encore : " + auLoin[12]);
                 // Contre-épreuve : au large de Lisbonne, la mer et le rivage, sans papier.
                 Vector2 lisbonne = new Vector2((float)((2670000 - o.X) / 1000), (float)((1940000 - o.Y) / 1000)); carte.Vue.Centrer(lisbonne, 200f);
                 Assert.AreEqual(0, Compter(Papier), "au large de Lisbonne, la mer se peint en papier");
