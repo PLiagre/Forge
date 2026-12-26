@@ -107,6 +107,9 @@ _FORMES = {
                   "tireurs_reculent_a_m": "z", "tireurs_attaquent_a": "u", "tireurs_derriere_m": "p", "charge_des_cavaliers_m": "p",
                   "cavaliers_attendent_a_m": "p", "abri_des_tireurs_m": "z", "rattrapage_de_la_ligne_m": "p", "repli_sous_la_part": "u", "repli_si_pertes_depuis": "u",
                   "reserve_a_m": "p"},
+    "rencontre": {"jours_de_faim_pleine": "i", "fatigue_de_la_marche": "u", "force_perdue_par_faim": "u",
+                  "force_perdue_par_fatigue": "u", "force_par_competence": "z", "rapport_pour_livrer": "z",
+                  "vivres_laisses": "u", "vivres_perdus": "u"},
 }
 
 
@@ -125,6 +128,7 @@ class Regles:
     fatigue: dict
     marche: dict
     capitaine: dict
+    rencontre: dict
 
 
 def _valeur(forme, brute, ou):

@@ -20,12 +20,15 @@ part. À chaque tick, dans cet ordre :
 1. **Validation du numéro de tick** (`_valider_numero_tick`) — lorsqu'un
    `numero_tick` est fourni, il doit être égal à `world.ticks_ecoules` ; le
    tick refuse tout écart avant la première mutation.
+   **Batailles** (`rencontres.conclure`) — au moteur nu seulement : une bataille restée ouverte est tranchée
+   et finie par le capitaine avant les intentions (« La rencontre »).
 2. **Intentions** (`_appliquer_intentions`) — les intentions en attente
    s'appliquent dans l'ordre du dépôt : un choix de départ devient la maison
    du joueur, une route, une parcelle ou un bâtiment entre au plan en chantier,
    une guerre se déclare, une armée se lève, reçoit sa route, assiège ou rentre, une paix se
    propose, s'accepte ou se refuse ; une ville
-   reçoit sa consigne ; sans cellule ni aléa.
+   reçoit sa consigne ; sans cellule ni aléa. Les gestes d'une bataille n'attendent pas le tick : ils
+   s'appliquent au dépôt.
 3. **Greniers** (`_appliquer_pertes_greniers`) — chaque réserve de maison
    perd une part de sa nourriture ; les habitants n'y mangent pas.
 4. **Chantiers** (`_avancer_chantiers`) — les ouvriers reviennent aux champs,
@@ -39,7 +42,8 @@ part. À chaque tick, dans cet ordre :
    matière au pays, le métier que leur maître veut d'abord en premier ; la halle et les marchands écoulent leurs
    biens (« Les métiers », « Les consignes »).
    **Guerre** (`guerre.avancer`) — la place assiégée et affamée tombe, les armées
-   marchent, mangent et meurent de faim (« La guerre »).
+   marchent, mangent et meurent de faim (« La guerre »), puis les armées ennemies qui se rencontrent se
+   battent ou se dérobent (« La rencontre »).
    **Paix** (`paix.avancer`) — les propositions sans réponse deviennent caduques, les
    guerres finies par conquête ou épuisement sortent du monde (« La paix »).
    **Reprise des écritures extérieures** (`repartir_sur_les_lieux`) — avant le
@@ -174,9 +178,8 @@ Ce que le monde ne sait toujours pas faire, et qu'aucun lot n'a encore ouvert :
   ne font rien une fois achevés ; un bâtiment posé se bâtit à la journée.
 - **décrire un calendrier complet.** La date dérivée ne dit que l'année et le
   rang du jour dans cette année : elle ne porte ni mois, ni semaine, ni fête.
-- **livrer bataille.** Une maison lève, déclare, marche, assiège, prend une
-  place et traite (« La guerre ») ; deux armées au même lieu ne se battent
-  pas, et nul allié n'entre dans une guerre.
+- **s'allier.** Une maison lève, déclare, marche, assiège, se bat, prend une
+  place et traite (« La guerre »), mais nul allié n'entre dans une guerre.
 
 ## Le mur qui sépare la couche 1 de la couche 2
 
@@ -2673,7 +2676,9 @@ Le dépôt commun et `--gestes` exigent une maison explicite, même sans départ
 
 Les trois gestes de la paix (`proposer_paix`, `accepter_paix`, `refuser_paix`, « La paix ») et les cinq
 gestes de la guerre (`declarer_guerre`, `lever_armee`, `marcher`, `assieger`, `renvoyer_armee`)
-sont décrits dans « La guerre » ; HTTP ne les accepte que pour `maison_du_joueur`, après un départ appliqué.
+sont décrits dans « La guerre » ; HTTP ne les accepte que pour `maison_du_joueur`, après un départ appliqué. Les
+cinq gestes d'une bataille (« La bataille ») suivent la même règle, mais s'appliquent au dépôt, sans entrer dans la
+file du tick : le jour est arrêté.
 Le grain libre d'une maison (`intentions.grain_libre`) retire de son grenier les ouvertures, les réponses
 et les vivres des levées déjà déposés pour le tick : le grenier ne paie jamais deux fois.
 
@@ -5077,8 +5082,8 @@ lieux, déclare la guerre à une maison, fait marcher son armée de lieu en lieu
 assiège une place et la prend quand elle tombe. Chaque geste est une
 intention, du joueur ou de l'IA, par `recevoir_intention` ; le service n'accepte
 les gestes du joueur que pour sa maison. Une guerre oppose deux pays, pour une
-raison que le monde sert (`sim/raisons.py`). La bataille n'existe pas : deux armées
-au même lieu ne se battent pas, le siège décide.
+raison que le monde sert (`sim/raisons.py`). Deux armées ennemies qui se
+rencontrent se battent, sauf si l'une se dérobe (« La rencontre »).
 
 **Les données** (niveau 2, plausibles, jamais sourcées) :
 
@@ -5229,6 +5234,9 @@ n'écrit rien :
    d'origine par `partager` et s'ajoutent à `morts_des_armees`. Les morts ne
    rentrent pas.
 
+Après la dernière armée, s'il en reste au moins deux, viennent les rencontres
+(« La rencontre »), puis les comptes des sièges levés s'effacent.
+
 **Le siège ferme la place.** Tant qu'il tient, aucun grain n'entre dans la
 cellule assiégée (`guerre.places_assiegees`) :
 
@@ -5298,7 +5306,7 @@ se ferme.
 
 **Le service et la photographie.** `GET /guerres` sert, au tick publié,
 `{tick, date, guerres, treves, armees, prises, morts_des_armees, sieges,
-propositions, paix, hommages}`
+propositions, paix, hommages, batailles}`
 (`guerre.document_de_la_guerre`, sans arrondi ; `sieges` triés par `cell_id`,
 chacun `{cell_id, assiegeant, defenseur, debut, habitants, morts, naissances,
 leves, fuyards, refuges, reste_fuite, restent}`, `refuges` en
@@ -5315,6 +5323,7 @@ dans l'ordre du maillon (avec une route : son bourg si elle part d'un autre
 lieu, le bourg de chaque cellule de sa route, puis le lieu visé s'il n'est pas
 un bourg ; sans route, le lieu visé dans sa cellule ; vide sans destination),
 à chaque guerre `derniere_avancee` et `s_epuise_le` (« La paix »),
+à chaque bataille le `point` de son lieu,
 et `point` : la place de son lieu, avancée vers la première étape de la part
 du tronçon déjà faite (`avance_km` sur la longueur de `_troncon_km`, au plus
 toute). La carte la dessine où elle marche sans rien recalculer
@@ -5349,11 +5358,101 @@ inconnue rend 404, une cellule inconnue 404, une cellule mal écrite 400.
 l'armée, sans le chemin déjà fait vers sa prochaine étape.
 
 La photographie porte `guerres`, `treves`, `armees`, `prises`, `sieges`,
-`propositions`, `paix` et `hommages` seulement s'ils sont non vides ; `to_dict()`
+`propositions`, `paix`, `hommages` et `batailles` seulement s'ils sont non vides,
+et `commande_ses_batailles` seulement s'il est vrai ; `to_dict()`
 porte de même `guerres`, `treves`, `armees`, `armees_levees`, `prises`,
 `morts_des_armees`, `mange_par_les_armees_kg`, `sieges` (sans `restent`),
-`propositions`, `propositions_deposees`, `paix` et `hommages`. Un monde chargé porte
-dès le tick 0 les guerres et les trêves de 1400.
+`propositions`, `propositions_deposees`, `paix`, `hommages`, `batailles` (chaque
+résumé avec sa composition, son journal et, ouverte, son pas et ses ordres),
+`commande_ses_batailles` s'il est vrai et `graine`, celle du chargement, si elle
+n'est pas nulle. Un monde chargé porte dès le tick 0 les guerres et les trêves de 1400.
+
+### La rencontre
+
+`sim/rencontres.py` et la section `[rencontre]` de `data/bataille.toml`
+(**niveau 2**). Elle vient à la fin du maillon de la guerre ; avec moins de deux
+armées, ou dans un monde sans carte, rien n'est lu ni écrit.
+
+**Qui se rencontre.** Deux armées en guerre (`guerre.en_guerre`), chacune avec
+des hommes :
+
+- au même lieu : même `cell_id`, même `rang`, `avance_km` nulle ;
+- sur la même arête en sens contraire, entre deux bourgs, quand leurs avances
+  font ensemble la longueur de l'arête. Le champ est au bourg le plus proche du
+  point de rencontre.
+
+Nul ne passe à travers : dans la marche, une armée qui arrive à un lieu où se
+tient une ennemie s'y arrête pour ce jour en gardant sa destination ; sur une
+arête, elle s'arrête au point où elle croise celle qui vient en face, et elle ne
+part pas sur une arête par où une ennemie vient d'arriver. Qui ne fait que
+quitter le lieu d'une ennemie n'est pas arrêté.
+
+Une seule rencontre par lieu et par jour (les lieux d'abord, puis les arêtes),
+et une armée n'est que dans une. Les camps sont le couple en guerre de plus
+petits identifiants, puis toute autre armée en guerre avec l'un et pas avec
+l'autre, qui rejoint cet autre. **L'assaillant** est le camp dont une armée est
+arrivée ou a été levée ce jour quand aucune de l'autre ne l'a été ; sinon celui
+dont le pays ne tient pas le bourg ; sinon le premier. La maison qui parle pour
+un camp est celle de sa plus grosse armée (égalité : plus petit identifiant), ou
+celle du joueur si elle y est ; son chef mène avec sa compétence de guerre
+(`jauges.competences`), sinon `troupes.competence_moyenne`.
+
+Chaque armée entre avec ses hommes par arme (`repartir_les_armes`, d'après le
+relief de leurs lieux), sa **faim**
+`min(1, dette_kg / (hommes × ration × jours_de_faim_pleine))` et sa **fatigue**,
+`fatigue_de_la_marche` si elle a marché ce jour, sinon 0. La graine de la
+bataille est `{graine du monde}:{tick}:{identifiant}` : rien n'est tiré au
+générateur du monde, et les récoltes d'un monde ne changent pas parce qu'on s'y
+bat.
+
+| réglage | valeur | ce qu'il règle |
+|---|---|---|
+| `jours_de_faim_pleine` | 10 | les jours de rations manquées d'une armée affamée au plus |
+| `fatigue_de_la_marche` | 0,15 | la fatigue d'une armée qui a marché |
+| `force_perdue_par_faim`, `force_perdue_par_fatigue` | 0,35 et 0,3 | ce que le capitaine retire à la force d'une armée |
+| `force_par_competence` | 0,05 | ce que vaut chaque point du chef au-dessus de la moyenne |
+| `rapport_pour_livrer` | 0,7 | la part de la force adverse sous laquelle un capitaine se dérobe |
+| `vivres_laisses` | 0,25 | la part de ses vivres qu'un camp laisse en se dérobant |
+| `vivres_perdus` | 0,5 | la part de ses vivres que le vaincu perd |
+
+**Livrer ou se dérober.** Un capitaine (l'IA, ou le joueur qui ne commande pas)
+livre bataille si la force de son camp — `Σ hommes × (1 − 0,35 × faim) ×
+(1 − 0,3 × fatigue)`, fois `1 + 0,05 × (compétence − 5)` — vaut au moins
+`rapport_pour_livrer` fois l'adverse, ou si une de ses armées n'a pas de refuge.
+Sinon il se dérobe ; si les deux le font, l'assaillant seul s'en va. Le camp qui
+se dérobe lève ses sièges, laisse `vivres_laisses` de ses vivres à la plus grosse
+armée d'en face et marche vers son refuge dès le lendemain. L'engagement finit
+`derobee`, sans combat.
+
+**Le refuge** d'une armée est le bourg le plus proche par les routes terrestres
+(égalités par `cell_id`), hors du lieu de la rencontre, tenu par une maison de sa
+chaîne ou de son pays avec qui elle n'est pas en guerre, que personne n'assiège
+et où ne se tient aucune ennemie.
+
+**Après la bataille**, pour chaque armée, par arme et à proportion de ce que
+chaque lieu a donné (`partager`) : les morts quittent le monde
+(`morts_des_armees`), les blessés et les fuyards rentrent dans leur lieu comme
+paysans, les restants restent. Habitants, hommes sous les armes et
+`morts_des_armees` font une somme constante à l'homme près. Le vaincu lève ses
+sièges ; `vivres_perdus` de ses vivres (tous, pour une armée sans hommes) passent
+à la plus grosse armée du vainqueur ; il marche vers son refuge, ou se disperse
+s'il n'en a pas (ses hommes chez eux, ses vivres au grenier). Le vainqueur garde
+sa route, son siège et sa place sur une arête.
+
+**L'engagement** (`World.batailles`, jamais retiré) porte `identifiant`, `tick`,
+`cell_id`, `rang`, `guerre` (la plus petite qui les oppose), `etat`, les deux
+camps, `derobade`, `issue`, le bilan et les vivres passés. Menée par des
+capitaines, une bataille finie ne garde que son entrée : la rejouer la rend
+pareille. Celle du joueur garde aussi son journal d'ordres.
+
+**La bataille du joueur.** Avec `commande_ses_batailles` (faux au départ), si une
+armée de sa maison est d'un camp et que l'autre ne se dérobe pas, l'engagement
+s'ouvre en `rencontre` et **retient le jour** ; plusieurs peuvent l'être. Le
+joueur livre (`en_cours`) ou se dérobe ; la bataille finie rend aussitôt ses
+pertes au monde. Une armée en bataille ouverte refuse `marcher`, `assieger` et
+`renvoyer_armee`, au dépôt comme au devis. Au moteur nu (`engine.tick` appelé
+avec une bataille ouverte), le capitaine tranche et la finit au tout début du
+tick : un tick n'échoue jamais pour cela.
 
 ### La paix
 
@@ -5543,16 +5642,16 @@ elle propose la paix et y répond (« La paix »).
 
 **Niveau 3, pas simulé** : le chemin du rassemblement à la levée et du retour
 au renvoi (le jour même), le retour des réfugiés après le siège, le butin autre
-que la récolte du bourg, la bataille, les alliés, la solde en pièces, les
+que la récolte du bourg, les alliés, la solde en pièces, les
 conditions d'un traité autres que les terres, le grain, l'hommage et la trêve.
 
 ## La bataille
 
 `sim/bataille.py`, `sim/champ.py` (le terrain), `sim/capitaine.py` (les ordres de
 l'IA) et `data/bataille.toml`. Des modules purs : ils reçoivent deux camps, un
-champ, une graine et les règles, et ne lisent ni n'écrivent le monde. La
-bataille n'est pas encore branchée à la guerre : aucune armée du monde ne s'y
-engage et aucune perte n'en revient.
+champ, une graine et les règles, et ne lisent ni n'écrivent le monde. Les armées
+du monde s'y engagent et les pertes en reviennent par `sim/rencontres.py`
+(« La rencontre »).
 
 **Niveau 2** (plausible, jamais sourcé) : toutes les valeurs de
 `data/bataille.toml`. Le fichier les donne ; ce qui suit dit ce qu'elles règlent.
@@ -5688,23 +5787,36 @@ les comptes par armée et par arme. La réponse figée
 `3d/unity/Assets/ForgeLocal3D/Pont/Tests/bataille-graine0.json` est une bataille
 entière à Chambéry.
 
-### Ce que le service en fera
+### Ce que le service en fait
 
-Le contrat des gestes et des routes, pour l'écran de la bataille. Il est fixé ici
-et branché au service par la suite de S9 ; d'ici là, la réponse figée suffit.
+Le contrat des gestes et des routes, pour l'écran de la bataille.
 
 | route | ce qu'elle rend |
 |---|---|
 | `GET /guerres` | en plus, `batailles` : le résumé de chaque bataille, ouverte ou finie |
-| `GET /bataille?id=N[&depuis=K]` | le document ci-dessus |
-| `POST /bataille/avancer?id=N&pas=K` | joue K pas au plus et rend le document depuis le pas d'avant : le rythme est celui de l'écran, la pause aussi |
+| `GET /bataille?id=N[&depuis=K]` | le document ci-dessus ; 404 pour un numéro inconnu ou une dérobade |
+| `POST /bataille/avancer?id=N&pas=K` | joue K pas au plus (K ≥ 1) et rend le document depuis le pas d'avant : le rythme est celui de l'écran, la pause aussi ; 409 hors d'une bataille en cours |
+
+Un résumé (`rencontres.resume`) porte `identifiant, tick, date, cell_id, rang,
+guerre, etat` (`rencontre`, `en_cours`, `finie` ou `derobee`), `retient`, `camps`
+(`camp, role, maison, armees, commande, chef, hommes, pietons, tireurs,
+cavaliers, bilan` ou `null`), `derobade` (le camp parti, ou `null`), `issue`,
+`vivres_kg` (les vivres passés d'un camp à l'autre) et, pour une `rencontre`,
+`se_derober: {refus}`. Une bataille finie se rejoue à la demande, hors du tick.
+
+Tant qu'une bataille retient le jour, aucun jour ne se joue : l'horloge attend,
+`POST /tick?n=` s'arrête et répond 200 avec le tick atteint, et `/horloge` et
+`/tick` portent `bataille`, son numéro, sinon `null`. Après un geste ou un pas
+qui change un engagement, `/guerres` est republié ; quand un engagement se ferme,
+l'état entier se reconstruit, au même tick et à la même vitesse. Le résumé ne
+change pas d'un pas à l'autre : seul `/bataille` suit les pas.
 
 | intention (`POST /intention`) | ce qu'elle fait |
 |---|---|
 | `commander_ses_batailles` (`maison`, `valeur`) | vrai : les batailles de la maison retiennent le jour et l'attendent ; faux, au départ : son capitaine les livre dans le tick |
 | `livrer_bataille`, `se_derober` (`maison`, `bataille`) | la réponse à une rencontre |
-| `ordonner_aux_troupes` (`maison`, `bataille`, `ordres`) | `ordres` : `[{troupe, ordre, x_m, y_m, face, front_m, cible}]`, appliqués au pas suivant |
-| `confier_bataille` (`maison`, `bataille`, `confiee`) | vrai : le capitaine reprend toutes les troupes ; faux : le joueur les reprend |
+| `ordonner_aux_troupes` (`maison`, `bataille`, `ordres`) | `ordres` : `[{troupe, ordre, x_m, y_m, face, front_m, cible}]`, appliqués au pas suivant ; tout ou rien, le refus dit lequel (« ordre 2 : … ») ; refusé tant que la bataille est confiée |
+| `confier_bataille` (`maison`, `bataille`, `confiee`) | vrai : le capitaine reprend toutes les troupes, et les ordres qu'aucun pas n'a joués s'oublient ; faux : le joueur les reprend |
 
 **Niveau 3, pas simulé** : l'homme seul et son arme, les chefs sur le champ et
 leur mort, les renforts, la poursuite au-delà du champ, les prisonniers, le
