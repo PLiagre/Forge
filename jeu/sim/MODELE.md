@@ -4844,6 +4844,11 @@ pressant d'abord : la phrase entière (`dit`), la même chose en deux mots
 la cause dure. La guerre et la famine se signalent aussi chez les vassaux
 (`tenue`) ; le grain, les chantiers et les armées, chez la maison seule.
 
+Une phrase donne à un pays son article (« la France déclare la guerre au
+Portugal ») : celui de son premier mot dans `data/articles.toml`
+(`sim/phrases.py`), où tous les pays de 1400 sont déclarés, même ceux qui n'en
+prennent pas.
+
 **Une nouvelle** est un fait daté que le monde garde déjà : une guerre déclarée,
 une place prise, une bataille, une paix, un hommage, où que ce soit ; un feu, une
 fièvre, une famine, un chantier achevé, chez la maison. `chez_vous` dit si elle
@@ -5627,8 +5632,10 @@ caserne avant de la poser. `cible` (avec
 qu'aurait la guerre.
 `armees` : pour chaque armée de la maison, son lieu, ses hommes, ses vivres,
 son siège et sa destination ; `marche` vers le bourg de C (avec `cell` : son
-refus, sa route, ses `km` freinés de son lieu au bourg de sa cellule puis
-d'arête en arête, et `jours = max(1, ⌈km / km_par_jour⌉)`) ; `assieger` (son
+refus, sa route, ses `etapes` (les places des bourgs qu'elle traverserait, celles
+que `/guerres` sert une fois l'ordre donné ; vides avec un refus), ses `km` freinés
+de son lieu au bourg de sa cellule puis d'arête en arête, et
+`jours = max(1, ⌈km / km_par_jour⌉)`) ; `assieger` (son
 refus) ; `renvoyer` (son refus, les hommes et les vivres rendus). Une maison
 inconnue rend 404, une cellule inconnue 404, une cellule mal écrite 400.
 **Niveau 2** : les jours de marche sont une estimation qui part du lieu de

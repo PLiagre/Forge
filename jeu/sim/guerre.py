@@ -1007,11 +1007,15 @@ def _etapes(armee, places) -> list:
     cid, rang = armee.destination
     if not armee.route:
         return [places[cid][rang]] if (armee.cell_id, armee.rang) != (cid, rang) else []
-    etapes = [places[armee.cell_id][0]] if armee.rang != 0 else []
-    etapes.extend(places[c][0] for c in armee.route)
+    etapes = _bourgs_de_la_route(armee, armee.route, places)
     if rang != 0:
         etapes.append(places[cid][rang])
     return etapes
+
+
+def _bourgs_de_la_route(armee, route, places) -> list:
+    """Les places des bourgs que l'armée atteint par `route`, le sien d'abord si elle part d'un autre lieu."""
+    return ([places[armee.cell_id][0]] if armee.rang != 0 else []) + [places[c][0] for c in route]
 
 
 def document_servi_de_la_guerre(monde, places) -> dict:
@@ -1114,7 +1118,9 @@ def devis_des_ordres(monde, maison, cell_id=None, regles=None) -> dict:
             refus = deja or verifier_marche(monde, maison, armee.identifiant, cell_id, 0)
             route = [] if refus is not None else list(chemin(monde, armee.cell_id, cell_id))
             km = 0.0 if refus is not None else km_de_marche(monde, armee, route)
+            places = {c: _places_de_la_cellule(monde, c) for c in ((armee.cell_id, *route) if route else ())}
             marche = {"refus": refus, "route": route, "km": km,
+                      "etapes": [p.en_document() for p in _bourgs_de_la_route(armee, route, places)] if route else [],
                       "jours": 0 if refus is not None else max(1, math.ceil(km / regles.vitesse_marche_km_par_jour))}
         armees.append({
             "identifiant": armee.identifiant, "cell_id": armee.cell_id, "rang": armee.rang, "hommes": armee.hommes,

@@ -198,7 +198,7 @@ namespace Forge.Interface
         {
             if (Absente(f, e.Alertes)) return; var nouvelles = e.Alertes.Nouvelles.Where(n => n.ChezVous == chezVous).ToList(); int annee = -1; foreach (var n in nouvelles)
             {
-                if ((int)n.Date.Annee != annee) { annee = (int)n.Date.Annee; f.Section(annee.ToString(System.Globalization.CultureInfo.InvariantCulture)); } var ou = n.CellId; f.Rangee(n.Cle, new Bulle(n.Nom, n.Dit + "."), ou == null ? (Action)null : () => m.Voir(ou.Value), Case.Icone(MotsDuPays.IconeDAlerte(n.Sorte)), Case.Libelle(n.Dit, Ton.Normal, 13), Case.Valeur(MotsDuPays.Date(n.Date), Ton.Sourd, -1, Pieces.PETIT));
+                if ((int)n.Date.Annee != annee) { annee = (int)n.Date.Annee; f.Section(annee.ToString(System.Globalization.CultureInfo.InvariantCulture)); } var ou = n.CellId; f.Nouvelle(n.Cle, MotsDuPays.IconeDAlerte(n.Sorte), n.Dit, MotsDuPays.Date(n.Date), new Bulle(n.Nom, n.Dit + "."), ou == null ? (Action)null : () => m.Voir(ou.Value));
             }
             if (nouvelles.Count == 0) f.Note("Rien à signaler.");
         }

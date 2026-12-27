@@ -358,16 +358,17 @@ namespace Forge.Interface.Tests
             Assert.That((Milieu(0) - avant).magnitude, Is.GreaterThan(1e-4f), "échantillon vide : la première lettre n'a pas changé de place dans l'atlas");
         }
 
-        // Un nom de ville ou le nombre d'une armée ne se lit pas sur un texte couché sur la carte, à une taille en km : sous
-        // une caméra en perspective il se lit sur une étiquette d'écran, au même corps quelle que soit la distance.
+        // Un nom de ville ne se lit pas sur un texte couché sur la carte, à une taille en km : sous une caméra en perspective
+        // il se lit sur une étiquette d'écran, au même corps quelle que soit la distance.
         [Test] public void Une_etiquette_se_lit_a_l_ecran_au_meme_corps_a_toute_distance()
         {
             Camera camera = carte.camera; ecran = new RenderTexture(1600, ECRAN_PX, 16); camera.targetTexture = ecran; camera.orthographic = false; camera.fieldOfView = 30f; camera.nearClipPlane = 1f; camera.farClipPlane = 5000f;
             camera.transform.position = new Vector3(0, 100, -60); camera.transform.LookAt(Vector3.zero, Vector3.forward);
-            Servir(Terres(A, A, B), Armee(null, new PointCarte(25000, 5000))); Peindre(); Peindre();
-            TextMesh nombre = guerre.NombresDesArmees.Single(); MeshRenderer pose = nombre.GetComponent<MeshRenderer>(); UnityEngine.UI.Text lue = calques.EtiquetteDe(nombre);
-            Assert.That(lue, Is.Not.Null, "le nombre de l'armée n'a pas d'étiquette"); int points = Mathf.RoundToInt(CalquesCarte.CORPS_DE_NOMBRE_PX * ECRAN_PX / CalquesCarte.ECRAN_DE_REFERENCE_PX);
-            Assert.That((lue.text, lue.enabled, lue.fontSize, lue.font), Is.EqualTo((nombre.text, true, points, SocleInterface.Police(titre: true)))); Assert.That(nombre.text, Does.EndWith("hommes"));
+            // Le premier passage rend leurs noms aux pays : on les cache ensuite, ils réserveraient la place de la ville.
+            Servir(Terres(A, A, B)); TextMesh nom = Ville("Avalonne", new Vector3(0f, CarteDessinee.HAUTEUR_NOM, 0f)); Peindre(); guerre.MontrerLesNoms(false); Peindre();
+            MeshRenderer pose = nom.GetComponent<MeshRenderer>(); UnityEngine.UI.Text lue = calques.EtiquetteDe(nom);
+            Assert.That(lue, Is.Not.Null, "la ville n'a pas d'étiquette"); int points = Mathf.RoundToInt(CalquesCarte.CORPS_DE_VILLE_PX * ECRAN_PX / CalquesCarte.ECRAN_DE_REFERENCE_PX);
+            Assert.That((lue.text, lue.enabled, lue.fontSize, lue.font), Is.EqualTo((nom.text, true, points, SocleInterface.Police(titre: true))));
             Assert.That((Color32)lue.color, Is.EqualTo((Color32)SocleInterface.Couleur("encre"))); Color papier = SocleInterface.Couleur("papier"); papier.a = CalquesCarte.FORCE_DU_PAPIER;
             Assert.That((Color32)lue.GetComponent<UnityEngine.UI.Outline>().effectColor, Is.EqualTo((Color32)papier), "l'étiquette n'a pas son liseré au papier du socle");
             Assert.That((pose.forceRenderingOff, pose.enabled), Is.EqualTo((true, true)), "le texte posé se dessine encore, ou ne dit plus qu'il est montré");
@@ -377,17 +378,55 @@ namespace Forge.Interface.Tests
             foreach (var (place, vise) in new[] { (new Vector3(0, 100, -60), Vector3.zero), (new Vector3(40, 400, -300), new Vector3(10, 0, 20)), (new Vector3(-5, 30, -25), new Vector3(3, 1, -2)) })
             {
                 camera.transform.position = place; camera.transform.LookAt(vise, Vector3.forward); Peindre();
-                Vector2 attendu = camera.WorldToScreenPoint(nombre.transform.position);
+                Vector2 attendu = camera.WorldToScreenPoint(nom.transform.position);
                 Assert.That((lue.rectTransform.anchoredPosition - attendu).magnitude, Is.LessThan(0.5f), "l'étiquette n'est pas sur son texte, depuis " + place);
                 Assert.That((lue.fontSize, lue.enabled), Is.EqualTo((points, true)), "le corps de l'étiquette change avec la distance, depuis " + place);
             }
-            // Derrière la caméra, rien ne se montre, même le nombre d'une armée.
+            // Derrière la caméra, rien ne se montre.
             camera.transform.position = new Vector3(0f, -50f, 0f); camera.transform.rotation = Quaternion.Euler(90, 0, 0); Peindre();
             Assert.That((lue.enabled, pose.enabled), Is.EqualTo((false, false)), "une étiquette derrière la caméra se montre");
-            // L'armée qui n'est plus servie emporte son étiquette.
+            // Une ville retirée emporte son étiquette.
             camera.transform.position = new Vector3(0, 100, -60); camera.transform.LookAt(Vector3.zero, Vector3.forward);
-            Servir(Terres(A, A, B)); Peindre(); Assert.That(toile.GetComponentsInChildren<UnityEngine.UI.Text>(true), Is.Empty, "l'étiquette d'une armée retirée reste à l'écran");
+            Object.DestroyImmediate(nom.gameObject); Peindre(); Assert.That(toile.GetComponentsInChildren<UnityEngine.UI.Text>(true), Is.Empty, "l'étiquette d'une ville retirée reste à l'écran");
         }
+
+        // Une armée se lit à sa plaque : la couleur de son pays, le signe de ce qu'elle fait et le nombre de ses hommes, à la même taille à toute distance.
+        [Test] public void La_plaque_d_une_armee_dit_son_pays_ce_qu_elle_fait_et_son_nombre()
+        {
+            Camera camera = carte.camera; ecran = new RenderTexture(1600, ECRAN_PX, 16); camera.targetTexture = ecran; camera.orthographic = false; camera.fieldOfView = 30f; camera.nearClipPlane = 1f; camera.farClipPlane = 5000f;
+            Servir(Terres(A, A, B), Armee(null, new PointCarte(25000, 5000))); PlaqueDArmee plaque = null; var signes = new List<Texture>();
+            int points = Mathf.RoundToInt(CalquesCarte.CORPS_DE_NOMBRE_PX * ECRAN_PX / CalquesCarte.ECRAN_DE_REFERENCE_PX); float haut = PlaqueDArmee.HAUTEUR * ECRAN_PX / CalquesCarte.ECRAN_DE_REFERENCE_PX;
+            foreach (float loin in new[] { 100f, 400f, 900f })
+            {
+                camera.transform.position = new Vector3(0, loin, -loin * .6f); camera.transform.LookAt(Vector3.zero, Vector3.forward); Peindre(); Peindre(); plaque = calques.PlaqueDe(0); Assert.That(plaque, Is.Not.Null, "l'armée n'a pas de plaque, de " + loin + " km");
+                Assert.That((plaque.Nombre.text, plaque.Nombre.fontSize), Is.EqualTo(("1 200", points))); Assert.That(plaque.Cadre.sizeDelta.y, Is.EqualTo(haut).Within(.01f), "la plaque change de taille avec la distance"); Assert.That(plaque.Cadre.sizeDelta.x, Is.GreaterThan(plaque.Nombre.preferredWidth + PlaqueDArmee.SIGNE));
+                Vector2 point = camera.WorldToScreenPoint(guerre.NombresDesArmees.Single().transform.position), pied = camera.WorldToScreenPoint(racine.transform.Find(CarteDeLaGuerre.ARMEES + "/Armée 0").position); Assert.That((plaque.Cadre.anchoredPosition - point).magnitude, Is.LessThan(.5f), "la plaque n'est pas sur son point");
+                Assert.That(point.y, Is.GreaterThan(pied.y), "la plaque n'est pas au nord de l'armée : elle cache le nom du bourg"); Assert.That(guerre.Plaques[0].Contains(point), Is.True); Assert.That(guerre.ArmeeSous(camera, point), Is.EqualTo(0L), "un clic sur la plaque ne prend pas l'armée");
+            }
+            Assert.That((Color32)plaque.Cadre.Find("Pays").GetComponent<UnityEngine.UI.Image>().color, Is.EqualTo((Color32)guerre.CouleurDuPays(A)), "la plaque n'a pas la couleur de son pays"); Texture Signe() => plaque.Cadre.GetComponentInChildren<UnityEngine.UI.RawImage>().texture; signes.Add(Signe());
+            // L'armée tenue est cerclée ; les autres non.
+            Sprite Fond() => plaque.Cadre.GetComponent<UnityEngine.UI.Image>().sprite; Sprite ordinaire = Fond(); guerre.Tenue = 0; Peindre(); Assert.That(Fond(), Is.Not.SameAs(ordinaire), "l'armée tenue ne se distingue pas"); guerre.Tenue = 1; Peindre(); Assert.That(Fond(), Is.SameAs(ordinaire));
+            // Au siège puis au camp, un autre signe.
+            Servir(Terres(A, A, B), Armee(30)); Peindre(); signes.Add(Signe()); Servir(Terres(A, A, B), new ArmeeLue(0, "m10", 20, 0, 1200, 500, null, null, new long[0], new PointCarte(15000, 5000), new PointCarte[0])); Peindre(); signes.Add(Signe()); Assert.That(signes.Distinct().Count(), Is.EqualTo(3), "le même signe en marche, au siège et au camp");
+            // Deux armées au même endroit : deux plaques, l'une au-dessus de l'autre.
+            ArmeeLue Autre(long id) => new ArmeeLue(id, "m10", 20, 0, 1200 + id, 500, null, null, new long[0], new PointCarte(15000, 5000), new PointCarte[0]); Servir(Terres(A, A, B), Autre(0), Autre(1)); Peindre(); Assert.That(guerre.Plaques, Has.Count.EqualTo(2)); Assert.That(guerre.Plaques[0].Overlaps(guerre.Plaques[1]), Is.False, "deux plaques se recouvrent");
+            // Derrière la caméra, aucune plaque ; l'armée partie emporte la sienne.
+            camera.transform.SetPositionAndRotation(new Vector3(0f, -50f, 0f), Quaternion.Euler(90, 0, 0)); Peindre(); Assert.That(calques.PlaqueDe(0), Is.Null); Assert.That(guerre.Plaques, Is.Empty); camera.transform.position = new Vector3(0, 100, -60); camera.transform.LookAt(Vector3.zero, Vector3.forward);
+            Peindre(); Assert.That(calques.PlaqueDe(1), Is.Not.Null, "échantillon vide : la plaque ne revient pas"); Servir(Terres(A, A, B)); Peindre(); Assert.That(racine.GetComponentsInChildren<UnityEngine.UI.Text>(false), Is.Empty, "la plaque d'une armée partie reste à l'écran");
+        }
+
+        // La marche visée se voit avant de partir : de l'armée aux étapes que le monde en dit, sur le sol, à l'or ; refusée, ou sans armée, elle ne se dessine pas.
+        [Test] public void La_marche_visee_se_dessine_avant_de_partir()
+        {
+            var au20 = new PointCarte(15000, 5000); var au30 = new PointCarte(25000, 5000); Servir(Terres(A, A, B), new ArmeeLue(0, "m10", 20, 0, 1200, 500, null, null, new long[0], au20, new PointCarte[0]));
+            LineRenderer Trait() => racine.transform.Find(CarteDeLaGuerre.VISEE)?.GetComponent<LineRenderer>(); guerre.Viser(0, new MarcheLue("la mer coupe la route", new long[0], new PointCarte[0], 0, 0)); Assert.That(guerre.EnVisee, Is.False, "une marche refusée se dessine");
+            guerre.Viser(0, new MarcheLue(null, new[] { 30L }, new[] { au30 }, 10, 1)); LineRenderer trait = Trait(); Assert.That(guerre.EnVisee, Is.True, "la marche visée ne se dessine pas"); Assert.That((Color32)trait.sharedMaterial.color, Is.EqualTo((Color32)SocleInterface.Couleur("or")));
+            Vector3 depart = trait.GetPosition(0), bout = trait.GetPosition(trait.positionCount - 1); Assert.That((depart - carte.PositionSurLaCarte(au20, CarteDeLaGuerre.HAUTEUR_VISEE).Value).magnitude, Is.LessThan(1e-3f), "elle ne part pas de l'armée"); Assert.That((bout - carte.PositionSurLaCarte(au30, CarteDeLaGuerre.HAUTEUR_VISEE).Value).magnitude, Is.LessThan(1e-3f), "elle n'arrive pas à la dernière étape");
+            for (int i = 0; i < trait.positionCount; i++) Assert.That(trait.GetPosition(i).y, Is.EqualTo(carte.SurLeSol(trait.GetPosition(i).x, trait.GetPosition(i).z, CarteDeLaGuerre.HAUTEUR_VISEE).y).Within(1e-3f), "le point " + i + " n'est pas sur le sol");
+            Assert.That(trait.widthMultiplier, Is.EqualTo(CarteDeLaGuerre.LARGEUR_VISEE_PX * FormesDeCarte.KmParPixel(carte.camera, depart)).Within(1e-3f), "sa largeur ne suit pas l'écran");
+            guerre.Viser(0, null); Assert.That(guerre.EnVisee, Is.False, "la marche reste dessinée une fois renoncée"); guerre.Viser(7, new MarcheLue(null, new[] { 30L }, new[] { au30 }, 10, 1)); Assert.That(guerre.EnVisee, Is.False, "une armée absente a une marche");
+        }
+        TextMesh Ville(string nom, Vector3 ici) { var t = new GameObject(nom).AddComponent<TextMesh>(); t.text = nom; t.transform.SetParent(racine.transform, false); t.transform.localPosition = ici; return t; }
 
         // Un nom de pays ne passe plus par l'espacement des étiquettes : chacune de ses lettres y réserve sa place.
         [Test] public void Un_nom_de_ville_ne_s_ecrit_pas_sur_les_lettres_d_un_pays()
@@ -395,8 +434,7 @@ namespace Forge.Interface.Tests
             Servir(Terres(A, A, B)); NomCourbe avalon = guerre.NomsDesPays.Single(n => n.Texte == "Avalon"); Voir(30f);
             // Une ville sur la deuxième lettre d'Avalon, une autre au nord de la terre, loin de toute lettre.
             Vector2 lettre = avalon.Compose.Lettres[1].Point;
-            MeshRenderer Ville(string nom, Vector3 ici) { var t = new GameObject(nom).AddComponent<TextMesh>(); t.text = nom; t.transform.SetParent(racine.transform, false); t.transform.localPosition = ici; return t.GetComponent<MeshRenderer>(); }
-            MeshRenderer dessus = Ville("Ville sur la lettre", new Vector3(lettre.x, CarteDessinee.HAUTEUR_NOM, lettre.y)), ailleurs = Ville("Ville au nord", new Vector3(lettre.x, CarteDessinee.HAUTEUR_NOM, 4.5f));
+            MeshRenderer dessus = Ville("Ville sur la lettre", new Vector3(lettre.x, CarteDessinee.HAUTEUR_NOM, lettre.y)).GetComponent<MeshRenderer>(), ailleurs = Ville("Ville au nord", new Vector3(lettre.x, CarteDessinee.HAUTEUR_NOM, 4.5f)).GetComponent<MeshRenderer>();
             var places = new List<Rect>(); guerre.Ecriture.Reserver(carte.camera, places);
             Assert.That(places, Has.Count.EqualTo(6 + 5), "une place par lettre des deux noms lisibles");
             Vector2 ecranDeLaLettre = carte.camera.WorldToScreenPoint(racine.transform.TransformPoint(new Vector3(lettre.x, NomsCourbes.HAUTEUR, lettre.y)));
@@ -415,15 +453,15 @@ namespace Forge.Interface.Tests
             Servir(Terres(A, A, B), Armee(null, new PointCarte(25000, 5000)));
             var objet = racine.transform.Find(CarteDeLaGuerre.ARMEES + "/Armée 0"); Assert.That(objet, Is.Not.Null, "l'armée n'est pas dessinée");
             Assert.That((objet.localPosition - carte.SurLeSol(0f, 0f, CarteDeLaGuerre.HAUTEUR_ARMEE)).magnitude, Is.LessThan(1e-3f), "l'armée n'est pas posée sur le sol");
-            Assert.That(objet.Find("Nombre").GetComponent<TextMesh>().text, Is.EqualTo("1 200 hommes"));
+            Assert.That(objet.Find("Nombre").GetComponent<TextMesh>().text, Is.EqualTo("1 200"));
             // L'armée n'est plus un disque : c'est une figurine sur le sol, sa bannière à la couleur de son pays, des piquiers tant qu'elle marche.
             Transform figurine = objet.Find(CarteDeLaGuerre.FIGURINE); Assert.That(figurine, Is.Not.Null, "l'armée n'a pas de figurine"); Assert.That(objet.Find("Disque"), Is.Null);
             Assert.That((Color32)figurine.GetComponent<MeshRenderer>().sharedMaterial.color, Is.EqualTo((Color32)guerre.CouleurDuPays(A)), "l'armée n'a pas la couleur de son pays");
             Assert.That((figurine.GetComponent<MeshFilter>().sharedMesh.name, figurine.GetComponent<MeshRenderer>().sharedMaterial.shader.name), Is.EqualTo(("Armée en marche", FormesDeCarte.SHADER)));
-            // Elle ne descend jamais sous sa taille à l'écran, et son nombre se range au sud de son socle.
+            // Elle ne descend jamais sous sa taille à l'écran, et son nombre se range au nord de son socle : au sud, le nom du bourg reste lisible.
             float echelle = FormesDeCarte.EchellePourLEcran(carte.camera, objet.position, FormesDeCarte.RAYON_DE_L_ARMEE_KM, CarteDeLaGuerre.MIN_PX);
             Assert.That(figurine.localScale.x, Is.EqualTo(echelle).Within(1e-4f), "la figurine de l'armée n'est pas réglée sur la vue");
-            Assert.That(objet.Find("Nombre").localPosition.z, Is.EqualTo(-(FormesDeCarte.RAYON_DE_L_ARMEE_KM * echelle + CarteDeLaGuerre.MARGE_DU_NOMBRE_PX * FormesDeCarte.KmParPixel(carte.camera, objet.position))).Within(1e-3f), "le nombre n'est pas au sud du socle");
+            Assert.That(objet.Find("Nombre").localPosition.z, Is.EqualTo(FormesDeCarte.RAYON_DE_L_ARMEE_KM * echelle + CarteDeLaGuerre.MARGE_DU_NOMBRE_PX * FormesDeCarte.KmParPixel(carte.camera, objet.position)).Within(1e-3f), "le nombre n'est pas au nord du socle");
             float orthographique = carte.camera.orthographicSize; carte.camera.orthographicSize = 2000f; guerre.SuivreLaVue();
             Assert.That(figurine.localScale.x, Is.GreaterThan(5f * echelle), "de loin, l'armée n'est pas grossie"); carte.camera.orthographicSize = orthographique; guerre.SuivreLaVue();
             // La route est drapée sur le sol : de l'armée à l'étape, à 10 km, un point tous les 6 km au plus, chacun à sa hauteur au-dessus du sol.
@@ -440,7 +478,7 @@ namespace Forge.Interface.Tests
             Peindre(); objet.Find("Nombre").GetComponent<MeshRenderer>().enabled = false; Peindre(); Assert.That(objet.Find("Nombre").GetComponent<MeshRenderer>().enabled, Is.True);
             Servir(Terres(A, A, B), Armee(30)); objet = racine.transform.Find(CarteDeLaGuerre.ARMEES + "/Armée 0");
             Assert.That(objet.Find(CarteDeLaGuerre.FIGURINE).GetComponent<MeshFilter>().sharedMesh.name, Is.EqualTo("Armée au siège"), "au siège, l'armée garde ses piquiers");
-            Assert.That(objet.Find("Nombre").GetComponent<TextMesh>().text, Is.EqualTo("1 200 hommes · siège")); Assert.That(objet.Find("Route").GetComponent<LineRenderer>().positionCount, Is.Zero);
+            Assert.That((objet.Find("Nombre").GetComponent<TextMesh>().text, guerre.ArmeesPosees.Single().Signe), Is.EqualTo(("1 200", "AlertesEtOrdres/siege"))); Assert.That(objet.Find("Route").GetComponent<LineRenderer>().positionCount, Is.Zero);
             Assert.That(guerre.NombresDesArmees, Has.Count.EqualTo(1));
             Servir(Terres(A, A, B)); Assert.That(racine.transform.Find(CarteDeLaGuerre.ARMEES).childCount, Is.Zero, "l'armée qui n'est plus servie reste dessinée"); Assert.That(guerre.NombresDesArmees, Is.Empty);
         }

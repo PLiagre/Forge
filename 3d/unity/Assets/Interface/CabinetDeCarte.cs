@@ -87,7 +87,7 @@ namespace Forge.Interface
             Accueil.Afficher(); bool accueil = Accueil.Ouvert; if (avecLAccueil && !accueil && Retenue == null) carte.Demarquer(); avecLAccueil = accueil;
             string pays = Partie?.Jouable?.Pays.Id; Ecran.Afficher(laGuerre.Terres, laGuerre.Guerres, pays != null && laGuerre.Terres != null ? laGuerre.CouleurDuPays(pays) : (Color?)null, Accueil.Choisi);
             bool prete = carte.CellulesServies >= 0; if (etat.gameObject.activeSelf == prete) etat.gameObject.SetActive(!prete); if (!prete) etat.text = carte.TexteAffiche ?? "La carte se prépare…"; if (Volet.Rail.gameObject.activeSelf == accueil) Volet.Rail.gameObject.SetActive(!accueil);
-            if (version != Ecran.Etat.Version) { version = Ecran.Etat.Version; Volet.Recrire(); } Volet.Afficher(); Affaires.Afficher(Armee.Choisie); Armee.Afficher(); Bourg.Afficher(Time.realtimeSinceStartupAsDouble); Ville.Afficher();
+            if (version != Ecran.Etat.Version) { version = Ecran.Etat.Version; Volet.Recrire(); } Volet.Afficher(); Affaires.Afficher(Armee.Choisie); Armee.Afficher(); laGuerre.Tenue = Armee.Choisie; laGuerre.Viser(Armee.Choisie, Armee.Marche); Bourg.Afficher(Time.realtimeSinceStartupAsDouble); Ville.Afficher();
             Ecran.Vue.Montrer(!accueil && carte.Vue != null && carte.camera != null && SiegePlace() != null); Liberer(); CentrerSurLeSiege(false); Eclairer();
         }
 
@@ -192,10 +192,10 @@ namespace Forge.Interface
             if (Ecran.Etat.Alertes != null) foreach (var a in Ecran.Etat.Alertes.Alertes) foreach (var c in a.Cas.Where(c => c.CellId == cellule && (c.Rang ?? rang) == rang)) b.Ligne(a.Nom, c.Mesure, MotsDuPays.TonDe(a.Gravite));
         }
 
-        // Les terres éclairées à l'or : à l'accueil, les sièges des départs conseillés ; pendant une paix, celles qui changeraient de main.
+        // Les terres éclairées à l'or : à l'accueil, les sièges des départs conseillés ; la terre où l'armée tenue irait ; pendant une paix, celles qui changeraient de main.
         IEnumerable<long> AEclairer()
         {
-            if (!Accueil.Ouvert) return Volet.Montree == Paix.Page ? Paix.Terres : Enumerable.Empty<long>();
+            if (!Accueil.Ouvert) return Armee.Visee is long but ? new[] { but } : Volet.Montree == Paix.Page ? Paix.Terres : Enumerable.Empty<long>();
             return Partie?.Monde != null && Partie.Monde.Presente ? Accueil.Conseilles().Where(f => f.Siege.CellId != null).Select(f => f.Siege.CellId.Value) : Enumerable.Empty<long>();
         }
         // La surbrillance est une teinte du terrain lui-même : le relief et les frontières s'y lisent toujours. Reposée seulement si l'ensemble, ou la carte, change ; une terre

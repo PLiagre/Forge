@@ -123,9 +123,10 @@ namespace ForgeLocal3D.Captures
         [ScenarioDeCapture(GROUPE, "24-marche", Largeur = LARGEUR, Hauteur = HAUTEUR)]
         static IEnumerator Marche(Camera camera)
         {
-            var (_, cabinet, _) = ScenarioAccueil.Lire(); var armee = cabinet.Armee; cabinet.Volet.Fermer(); yield return null; Cliquer(Bouton(armee.Cadre, FicheDArmee.MARCHER)); yield return null; if (!armee.EnVisee) throw Faux("« " + FicheDArmee.MARCHER + " » n'attend pas de terre");
+            var (_, cabinet, guerre) = ScenarioAccueil.Lire(); var armee = cabinet.Armee; cabinet.Volet.Fermer(); yield return null; Cliquer(Bouton(armee.Cadre, FicheDArmee.MARCHER)); yield return null; if (!armee.EnVisee) throw Faux("« " + FicheDArmee.MARCHER + " » n'attend pas de terre");
             for (var t = Viser(voisin); t.MoveNext();) yield return t.Current;
             for (var a = AttentesDeCapture.Jusqua(() => armee.Marche != null, () => "le monde ne dit rien de la marche vers " + voisin); a.MoveNext();) yield return null; if (armee.Marche.Refus != null) throw Faux("la marche est refusée : " + armee.Marche.Refus);
+            yield return null; if (!guerre.EnVisee) throw Faux("la marche visée ne se dessine pas sur la carte");
             for (var f = Finir("la marche visée"); f.MoveNext();) yield return f.Current;
         }
 
@@ -142,7 +143,7 @@ namespace ForgeLocal3D.Captures
         [ScenarioDeCapture(GROUPE, "26-paix", Largeur = LARGEUR, Hauteur = HAUTEUR)]
         static IEnumerator Paix(Camera camera)
         {
-            var (_, cabinet, _) = ScenarioAccueil.Lire(); cabinet.Armee.Choisir(null); for (var t = Terre(voisin); t.MoveNext();) yield return t.Current;
+            var (_, cabinet, _) = ScenarioAccueil.Lire(); cabinet.Armee.Choisir(null); for (var p = Page(PagesDuPays.DIPLOMATIE, "Vos affaires"); p.MoveNext();) yield return p.Current;
             Cliquer(Bouton(cabinet.Volet.Cadre, PageDeProvince.PAIX)); for (var a = AttentesDeCapture.Jusqua(() => cabinet.Volet.Montree == cabinet.Paix.Page && cabinet.Paix.Devis != null, () => "la paix ne s'ouvre pas au volet, sur « " + cabinet.Volet.Montree?.Nom + " »"); a.MoveNext();) yield return null;
             for (var f = Finir("la paix"); f.MoveNext();) yield return f.Current;
         }

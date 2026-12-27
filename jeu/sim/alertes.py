@@ -22,6 +22,7 @@ from sim.departs import ration_journaliere, reserve_en_jours
 from sim.maisons import charger_maisons
 from sim.model import lire_stock_marchandise
 from sim.pays_servis import noms_des_pays_tenus
+from sim.phrases import a, accorde, de, le, sujet
 from sim.province_servie import ecrire_masse
 from sim.puissances import charger_table
 from sim.raisons import en_conflit
@@ -92,9 +93,9 @@ class _Releve(Releve):
         self.regles = charger_regles()
 
     def prend(self, prise) -> str:
-        """« Osman prend Constantinople à Paléologue » ; une ville qui portait le nom de son maître ne se dit pas deux fois."""
-        lieu, de = self.lieu(prise["cell_id"]), self.nom(prise["de"])
-        return f"{self.nom(prise['a'])} prend {lieu}" + ("" if de == lieu else f" à {de}")
+        """« Les Ottomans prennent Constantinople à Byzance » ; une ville qui portait le nom de son maître ne se dit pas deux fois."""
+        lieu, perd, prend = self.lieu(prise["cell_id"]), self.nom(prise["de"]), self.nom(prise["a"])
+        return f"{sujet(prend)} {accorde(prend, 'prend', 'prennent')} {lieu}" + ("" if perd == lieu else f" {a(perd)}")
 
     def recent(self, sorte, tick) -> bool:
         return self.il_y_a(tick) < self.regles.jours[sorte]
@@ -114,7 +115,7 @@ def _sieges(r):
         if (cid, 0) in r.lieux:
             hommes, jours = sum(a.hommes for a in r.monde.armees if a.siege == cid), r.il_y_a(siege.debut)
             yield SIEGE, _cas(f"{SIEGE}:{cid}:{siege.debut}",
-                              f"Siège de {r.lieu(cid)} par {r.nom(siege.assiegeant)} : {_hommes(hommes)}, depuis {_jours(jours)}",
+                              f"Siège {de(r.lieu(cid))} par {le(r.nom(siege.assiegeant))} : {_hommes(hommes)}, depuis {_jours(jours)}",
                               r.lieu(cid), _hommes(hommes), cid, 0, siege.debut, -jours, tenue=r.tenue(r.lieux[cid, 0]))
 
 
@@ -132,7 +133,7 @@ def _attaques(r):
         if marche:
             vitesse = _guerre.charger_regles().vitesse_marche_km_par_jour if vitesse is None else vitesse
             jours = max(1, math.ceil((_guerre.km_de_marche(r.monde, armee, armee.route) - armee.avance_km) / vitesse))
-        dit = f"{combien} de {qui} marchent sur {lieu} : {_jours(jours)}" if marche else f"{combien} de {qui} campent à {lieu}"
+        dit = f"{combien} {de(qui)} marchent sur {lieu} : {_jours(jours)}" if marche else f"{combien} {de(qui)} campent à {lieu}"
         yield ATTAQUE, _cas(f"{ATTAQUE}:{armee.identifiant}:{ou[0]}", dit, lieu, _jours(jours) if marche else "sur place",
                             *ou, None, jours, tenue=r.tenue(r.lieux[ou]), armee=armee.identifiant)
 
@@ -146,13 +147,13 @@ def _batailles(r):
         nous, eux = (sum(engagement.camps[n].hommes_par_arme().values()) for n in (notre, 1 - notre))
         ou = (engagement.cell_id, engagement.rang, engagement.tick)
         if engagement.bataille is not None:
-            yield BATAILLE, _cas(f"{BATAILLE}:{engagement.identifiant}", f"Bataille à {lieu} contre {rivale} : {_hommes(nous)} contre {_hommes(eux)}",
-                                 lieu, f"contre {rivale}", *ou, bataille=engagement.identifiant)
+            yield BATAILLE, _cas(f"{BATAILLE}:{engagement.identifiant}", f"Bataille à {lieu} contre {le(rivale)} : {_hommes(nous)} contre {_hommes(eux)}",
+                                 lieu, f"contre {le(rivale)}", *ou, bataille=engagement.identifiant)
         elif engagement.etat == _rencontres.FINIE:
             sorte = VICTOIRE if engagement.issue["vainqueur"] == notre else DEFAITE
             if r.recent(sorte, engagement.tick):
-                yield sorte, _cas(f"{sorte}:{engagement.identifiant}", f"{r.regles.sortes[sorte]['nom']} à {lieu} contre {rivale}",
-                                  lieu, f"contre {rivale}", *ou, r.il_y_a(engagement.tick), bataille=engagement.identifiant)
+                yield sorte, _cas(f"{sorte}:{engagement.identifiant}", f"{r.regles.sortes[sorte]['nom']} à {lieu} contre {le(rivale)}",
+                                  lieu, f"contre {le(rivale)}", *ou, r.il_y_a(engagement.tick), bataille=engagement.identifiant)
 
 
 def _famines(r):
@@ -192,6 +193,10 @@ def _malheurs_des_villes(r):
                                    nom, f"{fievre.malades} malades", cid, 0, fievre.tick, -fievre.malades, tenue=tenue)
 
 
+def _declare(agresseur, defenseur) -> str:
+    return f"{sujet(agresseur)} {accorde(agresseur, 'déclare', 'déclarent')} la guerre {a(defenseur)}"
+
+
 def _guerres(r):
     for guerre in getattr(r.monde, "guerres", ()):
         # Le jour du départ, les guerres de 1400 durent déjà : elles ne se déclarent pas.
@@ -199,7 +204,7 @@ def _guerres(r):
                 and en_conflit([(guerre.agresseur, guerre.defenseur)], r.chaine, {guerre.agresseur}):
             nom = r.nom(guerre.agresseur)
             siege = r.par_id[guerre.agresseur] if guerre.agresseur in r.par_id else None
-            yield GUERRE, _cas(f"{GUERRE}:{guerre.identifiant}", f"{nom} déclare la guerre à {r.nom(guerre.defenseur)}", nom,
+            yield GUERRE, _cas(f"{GUERRE}:{guerre.identifiant}", _declare(nom, r.nom(guerre.defenseur)), nom,
                                f"il y a {_jours(r.il_y_a(guerre.debut))}", getattr(siege, "cell_id", None), getattr(siege, "rang", None),
                                guerre.debut, r.il_y_a(guerre.debut), guerre=guerre.identifiant)
 
@@ -266,7 +271,7 @@ def _offres(r):
         if p.a == r.maison and p.etat == _paix.EN_ATTENTE:
             jours = _paix.charger_regles().proposition_jours - r.il_y_a(p.tick)
             fiche = r.par_id.get(p.de)
-            yield OFFRE, _cas(f"{OFFRE}:{p.identifiant}", f"{r.nom(p.de)} propose la paix : {_jours(jours)} pour répondre", r.nom(p.de), _jours(jours),
+            yield OFFRE, _cas(f"{OFFRE}:{p.identifiant}", f"{sujet(r.nom(p.de))} {accorde(r.nom(p.de), 'propose', 'proposent')} la paix : {_jours(jours)} pour répondre", r.nom(p.de), _jours(jours),
                               getattr(fiche, "cell_id", None), getattr(fiche, "rang", None), p.tick, jours, proposition=p.identifiant)
 
 
@@ -310,20 +315,20 @@ def _faits(r):
     def declaration(guerre):
         agresseur, defenseur = guerre["agresseur"], guerre["defenseur"]
         fiche = r.par_id.get(agresseur)
-        return _Fait(guerre["debut"], GUERRE, f"{GUERRE}:{guerre['identifiant']}", f"{r.nom(agresseur)} déclare la guerre à {r.nom(defenseur)}",
+        return _Fait(guerre["debut"], GUERRE, f"{GUERRE}:{guerre['identifiant']}", _declare(r.nom(agresseur), r.nom(defenseur)),
                      getattr(fiche, "cell_id", None), getattr(fiche, "rang", None), des_miens(agresseur) or des_miens(defenseur) or defenseur in r.chaine)
 
     for guerre in (*(g.en_document() for g in getattr(monde, "guerres", ())), *(p["guerre"] for p in getattr(monde, "paix", ()))):
         if guerre["debut"] > 0:
             yield declaration(guerre)
     for paix in getattr(monde, "paix", ()):
-        a, b = paix["guerre"]["agresseur"], paix["guerre"]["defenseur"]
-        fiche = r.par_id.get(b)
-        yield _Fait(paix["tick"], PAIX, f"{PAIX}:{paix['guerre']['identifiant']}", f"{r.nom(a)} et {r.nom(b)} font la paix",
-                    getattr(fiche, "cell_id", None), getattr(fiche, "rang", None), des_miens(a) or des_miens(b))
+        agresseur, defenseur = paix["guerre"]["agresseur"], paix["guerre"]["defenseur"]
+        fiche = r.par_id.get(defenseur)
+        yield _Fait(paix["tick"], PAIX, f"{PAIX}:{paix['guerre']['identifiant']}", f"{sujet(r.nom(agresseur))} et {le(r.nom(defenseur))} font la paix",
+                    getattr(fiche, "cell_id", None), getattr(fiche, "rang", None), des_miens(agresseur) or des_miens(defenseur))
     for h in getattr(monde, "hommages", ()):
-        fiche = r.par_id.get(h["vassal"])
-        yield _Fait(h["tick"], HOMMAGE, f"{HOMMAGE}:{h['vassal']}:{h['tick']}", f"{r.nom(h['vassal'])} prête hommage à {r.nom(h['suzerain'])}",
+        fiche, vassal = r.par_id.get(h["vassal"]), r.nom(h["vassal"])
+        yield _Fait(h["tick"], HOMMAGE, f"{HOMMAGE}:{h['vassal']}:{h['tick']}", f"{sujet(vassal)} {accorde(vassal, 'prête', 'prêtent')} hommage {a(r.nom(h['suzerain']))}",
                     getattr(fiche, "cell_id", None), getattr(fiche, "rang", None), des_miens(h["vassal"]) or des_miens(h["suzerain"]))
     for p in getattr(monde, "prises", ()):
         sorte = PERTE if des_miens(p["de"]) else PRISE
@@ -332,7 +337,7 @@ def _faits(r):
         if e.etat == _rencontres.FINIE:
             gagne, perd = (e.camps[n].maison for n in (e.issue["vainqueur"], 1 - e.issue["vainqueur"]))
             sorte = DEFAITE if des_miens(perd) else VICTOIRE if des_miens(gagne) else BATAILLE
-            yield _Fait(e.tick, sorte, f"{BATAILLE}:{e.identifiant}", f"{r.nom(gagne)} bat {r.nom(perd)} à {r.lieu(e.cell_id, e.rang)}",
+            yield _Fait(e.tick, sorte, f"{BATAILLE}:{e.identifiant}", f"{sujet(r.nom(gagne))} {accorde(r.nom(gagne), 'bat', 'battent')} {le(r.nom(perd))} à {r.lieu(e.cell_id, e.rang)}",
                         e.cell_id, e.rang, sorte != BATAILLE)
     for cid in villes_dessinees():
         if (cid, 0) not in r.lieux:
@@ -340,10 +345,10 @@ def _faits(r):
         etat, site = getattr(monde, "quartiers", {}).get(cid, _quartiers.Quartiers()), _quartiers.site_de(cid)
         for feu in etat.incendies:
             yield _Fait(feu.tick, INCENDIE, f"{INCENDIE}:{cid}:{feu.tick}",
-                        f"Incendie à {r.lieu(cid)}, {_quartiers.rue_de(site, feu.lot)} : {len(feu.lots)} maison{'' if len(feu.lots) <= 1 else 's'}, {feu.morts} mort{'' if feu.morts <= 1 else 's'}",
+                        f"Incendie à {r.lieu(cid)} · {_quartiers.rue_de(site, feu.lot)} · {len(feu.lots)} maison{'' if len(feu.lots) <= 1 else 's'}{_morts(feu.morts)}",
                         cid, 0, True)
         for f in etat.fievres:
-            yield _Fait(f.tick, FIEVRE, f"{FIEVRE}:{cid}:{f.tick}", f"Fièvre à {r.lieu(cid)}, {_quartiers._nom_du_point(site, f.place)} : {f.malades} malades, {f.morts} morts",
+            yield _Fait(f.tick, FIEVRE, f"{FIEVRE}:{cid}:{f.tick}", f"Fièvre à {r.lieu(cid)} · {_quartiers._nom_du_point(site, f.place)} · {f.malades} malades{_morts(f.morts)}",
                         cid, 0, True)
     for pose in getattr(monde, "modificateurs", ()):
         if pose.identifiant == _evenements.IDENTIFIANT_FAMINE and pose.cible[0] == "lieu" and pose.cible[1:] in r.lieux:
@@ -353,6 +358,11 @@ def _faits(r):
     types = _batiments.charger_types() if achevees else {}
     for b in achevees:
         yield _Fait(b.fin, ACHEVE, f"{ACHEVE}:{b.identifiant}", f"{types[b.nature].nom} : chantier achevé à {r.lieu(b.cell_id)}", b.cell_id, 0, True)
+
+
+def _morts(n) -> str:
+    """Les morts d'un feu ou d'une fièvre, à la suite de ses maisons ou de ses malades ; rien quand il n'y en a pas."""
+    return "" if n == 0 else f", {n} mort{'' if n <= 1 else 's'}"
 
 
 def _nouvelles(r) -> list:

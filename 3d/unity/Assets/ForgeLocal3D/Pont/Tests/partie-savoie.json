@@ -7,7 +7,7 @@
       "cell_id": 10434,
       "cle": "siege:10434:48",
       "depuis": 48,
-      "dit": "Siège de Genève par France : 1 200 hommes, depuis 12 jours",
+      "dit": "Siège de Genève par la France : 1 200 hommes, depuis 12 jours",
       "lieu": "Genève",
       "mesure": "1 200 hommes",
       "rang": 0,
@@ -26,7 +26,7 @@
       "cell_id": 10433,
       "cle": "attaque:8:10433",
       "depuis": null,
-      "dit": "2 500 hommes de France marchent sur Chambéry : 43 jours",
+      "dit": "2 500 hommes de la France marchent sur Chambéry : 43 jours",
       "lieu": "Chambéry",
       "mesure": "43 jours",
       "rang": 0,
@@ -80,7 +80,7 @@
       "cell_id": 10322,
       "cle": "guerre:90",
       "depuis": 55,
-      "dit": "France déclare la guerre à Savoie",
+      "dit": "La France déclare la guerre à la Savoie",
       "guerre": 90,
       "lieu": "France",
       "mesure": "il y a 5 jours",
@@ -133,7 +133,7 @@
       "cell_id": 10322,
       "cle": "offre:0",
       "depuis": 57,
-      "dit": "France propose la paix : 27 jours pour répondre",
+      "dit": "La France propose la paix : 27 jours pour répondre",
       "lieu": "France",
       "mesure": "27 jours",
       "proposition": 0,
@@ -160,7 +160,7 @@
      "annee": 1400,
      "jour_de_l_annee": 56
     },
-    "dit": "France déclare la guerre à Savoie",
+    "dit": "La France déclare la guerre à la Savoie",
     "gravite": "danger",
     "nom": "Guerre déclarée",
     "rang": 0,
@@ -190,7 +190,7 @@
      "annee": 1400,
      "jour_de_l_annee": 41
     },
-    "dit": "Fièvre à Chambéry, La Leysse : 863 malades, 43 morts",
+    "dit": "Fièvre à Chambéry · La Leysse · 863 malades, 43 morts",
     "gravite": "danger",
     "nom": "Fièvre",
     "rang": 0,
@@ -666,6 +666,38 @@
     "hommes": 1400,
     "identifiant": 9,
     "marche": {
+     "etapes": [
+      {
+       "latitude": 45.764,
+       "longitude": 4.8357,
+       "x_m": 3919078.92,
+       "y_m": 2530754.34
+      },
+      {
+       "latitude": 46.4754765,
+       "longitude": 4.3939155,
+       "x_m": 3890480.842,
+       "y_m": 2612054.171
+      },
+      {
+       "latitude": 47.32,
+       "longitude": 5.04,
+       "x_m": 3946061.895,
+       "y_m": 2702159.729
+      },
+      {
+       "latitude": 48.3162683,
+       "longitude": 4.0392741,
+       "x_m": 3879258.038,
+       "y_m": 2818156.066
+      },
+      {
+       "latitude": 48.86,
+       "longitude": 2.35,
+       "x_m": 3760649.78,
+       "y_m": 2889877.876
+      }
+     ],
      "jours": 43,
      "km": 844.6929388649395,
      "refus": null,

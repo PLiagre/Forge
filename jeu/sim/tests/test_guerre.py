@@ -1081,12 +1081,23 @@ def test_le_devis_dit_le_refus_du_depot(depart, regles):
     from sim.convois import _longueur_arete
     assert armee["marche"]["km"] == _longueur_arete(monde, cid, voisine) > 0
     assert armee["marche"]["jours"] == max(1, math.ceil(armee["marche"]["km"] / regles.vitesse_marche_km_par_jour))
+    # La route visée passe par les places que l'armée suivra une fois l'ordre donné : son bourg d'abord si elle part d'un autre lieu.
+    from sim.places import places_du_monde
+    places = places_du_monde(monde)
+    assert armee["marche"]["etapes"] == [places[voisine][0].en_document()]
+    au_bourg = monde.armees[0]
+    G._remplacer(monde, replace(au_bourg, rang=1))
+    d_ailleurs = G.devis_des_ordres(monde, MOREE, voisine)["armees"][0]["marche"]
+    assert d_ailleurs["refus"] is None
+    assert d_ailleurs["etapes"] == [places[cid][0].en_document(), places[voisine][0].en_document()]
+    G._remplacer(monde, au_bourg)
     for nom, geste in gestes.items():
         assert armee[nom]["refus"] == _refus(monde, geste), nom
     assert armee["assieger"]["refus"] is not None and armee["renvoyer"]["refus"] is None
     assert (armee["renvoyer"]["hommes"], armee["renvoyer"]["vivres_kg"]) == (monde.armees[0].hommes, 500.0)
     vers_soi = G.devis_des_ordres(monde, MOREE, cid)["armees"][0]["marche"]
-    assert vers_soi["refus"] == _refus(monde, marcher | {"cell": cid}) is not None and vers_soi["route"] == []
+    assert vers_soi["refus"] == _refus(monde, marcher | {"cell": cid}) is not None
+    assert vers_soi["route"] == vers_soi["etapes"] == []
     # Un ordre donné : les trois autres se refusent, au devis comme au dépôt.
     recevoir_intention(monde, marcher)
     (armee,) = G.devis_des_ordres(monde, MOREE, voisine)["armees"]

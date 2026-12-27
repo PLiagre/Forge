@@ -155,14 +155,15 @@ namespace Forge.Pont
         public long CellId { get; } public string Maitre { get; } public string RefusDeDeclaration { get; }
         public CibleLue(long cellId, string maitre, string refusDeDeclaration) { CellId = cellId; Maitre = maitre; RefusDeDeclaration = refusDeDeclaration; }
     }
-    // La marche d'une armée vers sa destination : la route, sa longueur en km, sa durée en jours, et le refus de la marche (nul : permise).
+    // La marche d'une armée vers sa destination : la route, ses points sur la carte, sa longueur en km, sa durée en jours, et le refus de la marche (nul : permise).
     public sealed class MarcheLue
     {
-        public string Refus { get; } public IReadOnlyList<long> Route { get; } public double Km { get; } public long Jours { get; }
-        public MarcheLue(string refus, IEnumerable<long> route, double km, long jours)
+        public string Refus { get; } public IReadOnlyList<long> Route { get; } public IReadOnlyList<PointCarte> Etapes { get; } public double Km { get; } public long Jours { get; }
+        public MarcheLue(string refus, IEnumerable<long> route, IEnumerable<PointCarte> etapes, double km, long jours)
         {
             Refus = refus; Km = km; Jours = jours;
             Route = new ReadOnlyCollection<long>(new List<long>(route ?? throw new ArgumentNullException(nameof(route))));
+            Etapes = new ReadOnlyCollection<PointCarte>(new List<PointCarte>(etapes ?? throw new ArgumentNullException(nameof(etapes))));
         }
     }
     // Ce que le monde permet à une armée de la maison. Marche nulle : pas de terre visée ; chaque refus nul : le geste est permis.
@@ -320,7 +321,7 @@ namespace Forge.Pont
                 if (m != null)
                 {
                     var objet = m as Dictionary<string, object> ?? throw ServiceLocal.Refus(chemin + ".marche", "un objet ou null", m);
-                    marche = new MarcheLue(TexteOuNul(objet, chemin + ".marche.refus"), Entiers(objet, chemin + ".marche.route"), Masse(objet, chemin + ".marche.km"), ServiceLocal.Entier(objet, chemin + ".marche.jours", 0));
+                    marche = new MarcheLue(TexteOuNul(objet, chemin + ".marche.refus"), Entiers(objet, chemin + ".marche.route"), Etapes(objet, chemin + ".marche.etapes"), Masse(objet, chemin + ".marche.km"), ServiceLocal.Entier(objet, chemin + ".marche.jours", 0));
                 }
                 armees.Add(new OrdresDUneArmee(ServiceLocal.Entier(a, chemin + ".identifiant", 0), ServiceLocal.Entier(a, chemin + ".cell_id", 0), ServiceLocal.Entier(a, chemin + ".rang", 0),
                     ServiceLocal.Entier(a, chemin + ".hommes", 0), Masse(a, chemin + ".vivres_kg"), EntierOuNul(a, chemin + ".siege", 0), Destination(a, chemin + ".destination"), marche,

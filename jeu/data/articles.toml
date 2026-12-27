@@ -1,0 +1,17 @@
+# L'article que prend le nom d'un pays ou d'un seigneur dans une phrase, d'après son premier mot : « la France »,
+# « l'Archevêché de Trèves », « les Îles de l'Égée ». `aucun` : les noms qui n'en prennent pas (« Milan », « Chypre »).
+# Un premier mot absent d'ici n'en prend pas non plus ; tous les pays de 1400 doivent y être.
+
+la = ["Bavière", "Bohême", "Bosnie", "Bourgogne", "Bretagne", "Castille", "Confédération", "France", "Frise", "Gueldre",
+      "Guyenne", "Hesse", "Hollande", "Hongrie", "Horde", "Lituanie", "Lorraine", "Mazovie", "Misnie", "Moldavie",
+      "Navarre", "Pologne", "Poméranie", "Principauté", "Savoie", "Saxe", "Serbie", "Sicile", "Terre", "Thuringe",
+      "Tripolitaine", "Valachie", "Zeta"]
+le = ["Berry", "Bourbonnais", "Brabant", "Brandebourg", "Brunswick", "Burgraviat", "Comté", "Despotat", "Duché", "Hainaut",
+      "Holstein", "Mecklembourg", "Palatinat", "Patriarcat", "Portugal", "Saint-Empire", "Seigneur"]
+"l'" = ["Angleterre", "Anjou", "Aragon", "Arborée", "Archevêché", "Armagnac", "Autriche", "Écosse", "Émirat", "Épire",
+        "Évêché", "Irlande", "Ordre", "Uç", "Union"]
+les = ["Bédouins", "Champs", "États", "Évêchés", "Hafsides", "Hospitaliers", "Îles", "Mamelouks", "Mérinides", "Ottomans",
+       "Seigneuries", "Tribus", "Zayyanides"]
+aucun = ["Bologne", "Byzance", "Céphalonie", "Chypre", "Clèves", "Desmond", "Florence", "Foix", "Gênes", "Grenade", "Íochtar",
+         "Milan", "Naples", "Novgorod", "Orléans", "Ormond", "Padoue", "Pskov", "Raguse", "Rimini", "Thomond", "Tír",
+         "Venise"]

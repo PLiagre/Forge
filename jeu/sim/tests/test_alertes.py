@@ -15,7 +15,7 @@ import tomllib
 import pytest
 
 import sim.constants as c
-from sim import alertes as A, batiments as B, cite as C, evenements as E, guerre as G, paix as P, quartiers as Q, rencontres as R
+from sim import alertes as A, batiments as B, cite as C, evenements as E, guerre as G, paix as P, phrases as F, quartiers as Q, rencontres as R
 from sim.model import ecrire_stock_marchandise
 from sim.noms import noms_depuis_monde
 from sim.tests.test_carte_servie import _service_local
@@ -186,7 +186,7 @@ def test_ce_qu_une_alerte_mesure(calme, noms):
     _chantier(calme)
     lues = _alertes(calme, noms)
     jours = max(1, -(-G.km_de_marche(calme, calme.armees[0], calme.armees[0].route) // G.charger_regles().vitesse_marche_km_par_jour))
-    assert lues["attaque"]["cas"][0]["mesure"] == f"{jours:.0f} jours" and "1 200 hommes de France" in lues["attaque"]["cas"][0]["dit"].replace("\u202f", " ").replace("\xa0", " ")
+    assert lues["attaque"]["cas"][0]["mesure"] == f"{jours:.0f} jours" and "1 200 hommes de la France" in lues["attaque"]["cas"][0]["dit"].replace("\u202f", " ").replace("\xa0", " ")
     assert (lues["famine"]["cas"][0]["mesure"], lues["famine"]["cas"][0]["depuis"]) == ("23 jours", JOUR - 23)
     assert (lues["chantier"]["cas"][0]["lieu"], lues["chantier"]["cas"][0]["mesure"]) == ("Forge, Chambéry", "sans grain")
     # Un lieu qui meurt de faim n'est pas signalé une seconde fois pour sa réserve.
@@ -255,12 +255,21 @@ def test_les_nouvelles_sont_les_faits_de_l_annee(calme, noms):
         (300, "perte", True), (200, "guerre", False)]
     assert [n["date"] for n in nouvelles] == [c.date_de_tick(n["tick"]) for n in nouvelles]
     dits = [n["dit"] for n in nouvelles]
-    assert dits[1:] == ["Grange : chantier achevé à Chambéry", "France déclare la guerre à Savoie", "France et Florence font la paix",
-                        "Milan prête hommage à France", f"Milan prend {noms[cid]['lieux'][0]['nom']} à {noms[cid]['maisons'][vassal]['nom']}",
-                        "France déclare la guerre à Florence"]
+    assert dits[1:] == ["Grange : chantier achevé à Chambéry", "La France déclare la guerre à la Savoie", "La France et Florence font la paix",
+                        "Milan prête hommage à la France", f"Milan prend {noms[cid]['lieux'][0]['nom']} {F.a(noms[cid]['maisons'][vassal]['nom'])}",
+                        "La France déclare la guerre à Florence"]
     # Un seigneur qui n'a plus rien garde le nom de son siège.
     orphelins = {cid: {**bloc, "maisons": {}} for cid, bloc in noms.items()}
     assert A.document_des_alertes(calme, SAVOIE, orphelins)["nouvelles"][5]["dit"] == dits[5]
+
+
+def test_un_feu_sans_mort_ne_compte_pas_ses_morts(calme, noms):
+    def dit():
+        return next(n["dit"] for n in A.document_des_alertes(calme, SAVOIE, noms)["nouvelles"] if n["sorte"] == "incendie")
+    _en_feu(calme)
+    assert dit().endswith(" · 3 maisons, 2 morts")
+    calme.quartiers = {CHAMBERY: Q.Quartiers(incendies=(replace(calme.quartiers[CHAMBERY].incendies[0], morts=0),))}
+    assert dit().endswith(" · 3 maisons")
 
 
 def test_lire_ne_change_pas_le_monde_et_le_service_sert_les_alertes(calme, noms):

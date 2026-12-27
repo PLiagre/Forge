@@ -162,7 +162,7 @@ namespace ForgeLocal3D.Captures
         static bool Dessinee(CarteDeLaGuerre guerre, Func<ArmeeLue, bool> etat)
         {
             var a = guerre.Guerres.Armees.FirstOrDefault(x => x.Identifiant == armee);
-            return a != null && etat(a) && guerre.NombresDesArmees.Any(n => n != null && n.text == CarteDeLaGuerre.Nombre(a));
+            return a != null && etat(a) && guerre.NombresDesArmees.Any(n => n != null && n.text == CarteDeLaGuerre.Compte(a));
         }
         // Toute la largeur de la photo pour la carte, la vue posée sur `ici` (km locaux) avec `demi` km de demi-hauteur.
         static void Cadrer(CarteDessinee carte, Vector3 ici, float demi)

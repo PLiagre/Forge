@@ -172,6 +172,15 @@ namespace Forge.Interface.Tests
             etat.Lire(Muette()); b.Afficher(null); Assert.That(b.NomEcrit, Is.EqualTo(BandeauDuMonde.PANNE)); Assert.That(DefautsDeLEcran.Textes(toile).Select(t => t.text), Is.EqualTo(new[] { BandeauDuMonde.PANNE }), "un nombre d'avant reste à l'écran");
         }
 
+        // Une nouvelle trop longue pour une ligne en prend une seconde : elle se lit entière, sa date aussi.
+        [Test] public void Une_nouvelle_ne_se_coupe_pas()
+        {
+            const string COURTE = "La famine prend Chambéry", LONGUE = "Fièvre à Chambéry · Puits neuf, rue de la Croix-d'Or · 1 863 malades, 143 morts"; var feuille = new Feuille(SocleInterface.Cadre(toile, "Page", 0, 0, 400, 0), 400); feuille.Commencer(); feuille.Nouvelle("courte", "AlertesEtOrdres/famine", COURTE, "2 mars", new Bulle("Famine", COURTE + "."), null); float une = feuille.Hauteur;
+            feuille.Nouvelle("longue", "AlertesEtOrdres/fievre", LONGUE, "30 septembre", new Bulle("Fièvre", LONGUE + "."), null); Assert.That(feuille.Hauteur - une, Is.GreaterThan(une), "la nouvelle longue ne prend pas plus de place"); feuille.Finir(); var ecrits = DefautsDeLEcran.Textes(toile).Select(t => t.text).ToArray(); Assert.That(ecrits, Does.Contain(COURTE).And.Contain(LONGUE).And.Contain("30 septembre")); Assert.That(DefautsDeLEcran.Debordent(toile), Is.Empty);
+            // La même rangée reprise pour une nouvelle courte revient à une ligne.
+            feuille.Commencer(); feuille.Nouvelle("courte", "AlertesEtOrdres/famine", COURTE, "2 mars", new Bulle("Famine", COURTE + "."), null); feuille.Nouvelle("autre", "AlertesEtOrdres/famine", COURTE, "2 mars", new Bulle("Famine", COURTE + "."), null); Assert.That(feuille.Hauteur, Is.EqualTo(2 * une)); feuille.Finir(); Assert.That(DefautsDeLEcran.Debordent(toile), Is.Empty);
+        }
+
         // --- Le temps ------------------------------------------------------------------------------------------------------------------------------
 
         (BlocDuTemps bloc, List<double> reglees, ReglageDuTemps temps, int[] bascules) Horloge(EtatDuPays etat) { var reglees = new List<double>(); var bascules = new int[1]; var temps = new ReglageDuTemps { Date = () => etat.Date, JoursParSeconde = () => 0, Regler = reglees.Add, Basculer = () => bascules[0]++ }; return (new BlocDuTemps(toile, etat, temps), reglees, temps, bascules); }
@@ -180,6 +189,13 @@ namespace Forge.Interface.Tests
         {
             var etat = PartieFigee.Etat(); var (bloc, _, _, _) = Horloge(etat); bloc.Afficher(); JugesDeLEcran.Juger(toile, IDENTIFIANTS); var t = etat.Temps; Assert.That(bloc.DateEcrite, Is.EqualTo(TexteDuMonde.Date(etat.Date.Value))); Assert.That(Bulle("Saison"), Does.StartWith(t.NomDeLaSaison)); Assert.That(Bulle("Temps qu'il fait"), Does.StartWith(t.NomDuCiel));
             Assert.That(DefautsDeLEcran.Textes(toile).Single(x => x.name == "Température").text, Is.EqualTo(t.TemperatureC.ToString("0").Replace('-', '−') + " °C")); Assert.That(bloc.Cadre.Find("Saison").GetComponent<RawImage>().texture, Is.SameAs(SocleInterface.Planche("Temps/" + t.Saison))); Assert.That(bloc.Cadre.Find("Temps qu'il fait").GetComponent<RawImage>().texture, Is.SameAs(SocleInterface.Planche("Temps/" + t.Ciel)));
+        }
+        // Chaque jour de l'année s'écrit sans toucher le signe du ciel.
+        [Test] public void Toute_date_tient_a_sa_place()
+        {
+            var etat = PartieFigee.Etat(); var jour = etat.Date.Value; var temps = new ReglageDuTemps { Date = () => jour, JoursParSeconde = () => 0, Regler = _ => { }, Basculer = () => { } }; var bloc = new BlocDuTemps(toile, etat, temps); var date = bloc.Cadre.Find(BlocDuTemps.DATE).GetComponent<Text>(); float large = 0;
+            for (int j = 1; j <= 365; j++) { jour = new DateDuMonde(1400, j); bloc.Afficher(); Assert.That(date.text, Is.EqualTo(TexteDuMonde.Date(jour))); large = Mathf.Max(large, date.preferredWidth); Assert.That(date.preferredWidth, Is.LessThanOrEqualTo(date.rectTransform.rect.width), "« " + date.text + " » déborde"); }
+            var ciel = (RectTransform)bloc.Cadre.Find("Temps qu'il fait"); Assert.That(date.rectTransform.anchoredPosition.x + large, Is.LessThan(ciel.anchoredPosition.x), "une date touche le signe du ciel");
         }
         // La frise : douze mois à la longueur que le monde leur donne, à la teinte de leur saison, le passé jusqu'au jour courant.
         [Test] public void La_frise_place_les_mois_et_le_jour()

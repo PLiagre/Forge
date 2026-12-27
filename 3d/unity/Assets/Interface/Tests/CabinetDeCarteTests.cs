@@ -365,6 +365,7 @@ namespace Forge.Interface.Tests
         {
             Dessiner(7); JouerLaSavoie(); var sept = Terre(7, "Ville test"); cabinet.Diriger(sept); Assert.That(cabinet.Armee.Visee, Is.Null); Assert.That(cabinet.Retenue, Is.Null, "un clic droit choisit une terre");
             cabinet.Armee.Choisir(9); cabinet.Diriger(null); Assert.That(cabinet.Armee.Visee, Is.Null); cabinet.Diriger(sept); Assert.That(cabinet.Armee.Visee, Is.EqualTo(7)); Assert.That(cabinet.Retenue, Is.Null);
+            Assert.That(carte.EclatDe(7), Is.Null); cabinet.Afficher(); Assert.That(carte.EclatDe(7), Is.Not.Null, "la terre visée ne s'éclaire pas"); cabinet.Armee.Renoncer(); cabinet.Afficher(); Assert.That(carte.EclatDe(7), Is.Null, "elle reste éclairée une fois la marche renoncée");
         }
         // Échap ferme une chose à la fois, celle qui est devant ; quand il ne reste rien, il ouvre le menu.
         [Test] public void Echap_ferme_ce_qui_est_devant_une_chose_a_la_fois()

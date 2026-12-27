@@ -10,7 +10,7 @@ namespace Forge.Interface
     public sealed class Case
     {
         internal enum Matiere { Icone, Texte, Jauge, Bouton, Avance }
-        internal Matiere De; internal string Contenu; internal float Largeur; internal Ton Ton; internal TextAnchor Place = TextAnchor.MiddleLeft; internal int Taille = Pieces.CORPS; internal float Part; internal Geste Geste; internal bool Serif; internal Color? Teinte; internal float Cote;
+        internal Matiere De; internal string Contenu; internal float Largeur; internal Ton Ton; internal TextAnchor Place = TextAnchor.MiddleLeft; internal int Taille = Pieces.CORPS; internal float Part; internal Geste Geste; internal bool Serif, Plie; internal Color? Teinte; internal float Cote;
         public static Case Icone(string chemin, float cote = Pieces.ICONE, Color? teinte = null) => new Case { De = Matiere.Icone, Contenu = chemin, Largeur = cote, Teinte = teinte };
         public static Case Libelle(string texte, Ton ton = Ton.Normal, int taille = Pieces.CORPS, bool serif = false) => new Case { De = Matiere.Texte, Contenu = texte, Ton = ton, Taille = taille, Serif = serif, Largeur = 0 };
         // Sans largeur donnée, la case prend celle de son texte.
@@ -63,6 +63,15 @@ namespace Forge.Interface
         {
             var r = rangs.Prendre(); Poser(r.Cadre, 0); r.Ecrire(nom, Largeur, hauteur, bulle, clic, choisie, zebre++ % 2 == 1, cases); y += hauteur;
         }
+
+        // Une nouvelle : son icône, ce qui s'est passé, sa date. Un texte trop long pour une ligne en prend une seconde : une nouvelle se lit entière.
+        public void Nouvelle(string nom, string icone, string dit, string date, Bulle bulle, Action clic)
+        {
+            const int corps = 13; float jour = Mesurer(date, Pieces.PETIT); bool plie = Mesurer(dit, corps) > Largeur - 2 * RETRAIT - 2 * ENTRE - Pieces.ICONE - jour; var libelle = Case.Libelle(dit, Ton.Normal, corps); libelle.Plie = plie;
+            Rangee(nom, plie ? 38 : Pieces.LIGNE, bulle, clic, false, Case.Icone(icone), libelle, Case.Valeur(date, Ton.Sourd, jour, Pieces.PETIT));
+        }
+
+        float Mesurer(string texte, int corps) { mesure.font = SocleInterface.Police(false); mesure.fontSize = corps; mesure.text = texte; return Mathf.Ceil(mesure.preferredWidth); }
 
         // Une ligne : son icône, ce qu'elle nomme, sa valeur.
         public void Ligne(string icone, string libelle, string valeur, Ton ton = Ton.Normal, Bulle bulle = null, Action clic = null)
@@ -179,7 +188,7 @@ namespace Forge.Interface
                 for (int k = 0; k < n; k++)
                 {
                     var c = cases[k]; float l = c.De == Case.Matiere.Texte && c.Largeur == 0 ? reste : larges[k];
-                    if (c.De == Case.Matiere.Texte) { var x = textes[t++]; if (c.Contenu.Length > 0) Pieces.Couper(x, c.Contenu, l + .5f); x.rectTransform.anchoredPosition = new Vector2(ici, 0); x.rectTransform.sizeDelta = new Vector2(l, hauteur); }
+                    if (c.De == Case.Matiere.Texte) { var x = textes[t++]; x.horizontalOverflow = c.Plie ? HorizontalWrapMode.Wrap : HorizontalWrapMode.Overflow; if (c.Contenu.Length > 0 && !c.Plie) Pieces.Couper(x, c.Contenu, l + .5f); x.rectTransform.anchoredPosition = new Vector2(ici, 0); x.rectTransform.sizeDelta = new Vector2(l, hauteur); }
                     else if (c.De == Case.Matiere.Icone) { var x = Icone(i); if (chemins[i] != c.Contenu) { chemins[i] = c.Contenu; x.texture = SocleInterface.Planche(c.Contenu); } x.color = c.Teinte ?? Color.white; i++; x.rectTransform.anchoredPosition = new Vector2(ici, -(hauteur - l) / 2); x.rectTransform.sizeDelta = new Vector2(l, l); }
                     else if (c.De == Case.Matiere.Jauge) { var (rail, plein) = Rail(j++); rail.rectTransform.anchoredPosition = new Vector2(ici, -(hauteur - 7) / 2); rail.rectTransform.sizeDelta = new Vector2(l, 7); Remplir(plein, l, c.Part, c.Ton); }
                     else { var x = Bouton(b++); x.Cote = c.Cote; x.Cadre.sizeDelta = new Vector2(l, Mathf.Min(c.Cote + 10, hauteur - 2)); x.Placer(ici, (hauteur - x.Cadre.sizeDelta.y) / 2).Regler(c.Geste); }

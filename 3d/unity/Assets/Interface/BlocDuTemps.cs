@@ -25,8 +25,8 @@ namespace Forge.Interface
     public sealed class BlocDuTemps
     {
         public const string NOM = "Temps du monde", DATE = "Date du monde", PAUSE = "Pause / Reprendre", FRISE = "Frise de l'année";
-        public const float LARGEUR = 496, HAUTEUR = 80;
-        const float X = 10, LARGEUR_DE_LA_FRISE = 476, Y_DE_LA_FRISE = 46, HAUTEUR_DE_LA_FRISE = 14, REPERE = 16; const int JOURS = 365;
+        public const float LARGEUR = 536, HAUTEUR = 80;
+        const float X = 10, LARGEUR_DE_LA_FRISE = 516, Y_DE_LA_FRISE = 46, HAUTEUR_DE_LA_FRISE = 14, REPERE = 16; const int JOURS = 365;
         static readonly string[] INITIALES = { "J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D" };
 
         public readonly RectTransform Cadre; public readonly BoutonIcone Pause; public readonly RectTransform Droite;
@@ -40,15 +40,15 @@ namespace Forge.Interface
         public BlocDuTemps(Transform toile, EtatDuPays etat, ReglageDuTemps temps)
         {
             this.etat = etat; this.temps = temps; Cadre = Pieces.Panneau(toile, NOM, Pieces.HAUT_DROITE, 0, 0, LARGEUR, HAUTEUR, Plaque.Entete);
-            saison = Signe("Saison", X, 9, 26, DeLaSaison); date = Pieces.Ecrire(Cadre, DATE, "", 42, 9, 134, 26, Pieces.TITRE, Ton.Titre, serif: true); ciel = Signe("Temps qu'il fait", 180, 9, 26, DuCiel); degres = Pieces.Ecrire(Cadre, "Température", "", 210, 9, 52, 26, Pieces.CORPS, Ton.Sourd);
-            Pause = new BoutonIcone(Cadre, 34, 32, 20).Placer(266, 6);
+            saison = Signe("Saison", X, 9, 26, DeLaSaison); date = Pieces.Ecrire(Cadre, DATE, "", 42, 9, 174, 26, Pieces.TITRE, Ton.Titre, serif: true); ciel = Signe("Temps qu'il fait", 224, 9, 26, DuCiel); degres = Pieces.Ecrire(Cadre, "Température", "", 254, 9, 50, 26, Pieces.CORPS, Ton.Sourd);
+            Pause = new BoutonIcone(Cadre, 34, 32, 20).Placer(308, 6);
             for (int i = 0; i < pointes.Length; i++)
             {
-                double palier = HorlogeDeCarte.PALIERS[i + 1]; var cadre = SocleInterface.Cadre(Cadre, "Vitesse " + (i + 1), 307 + 17 * i, 6, 17, 32); var surface = cadre.gameObject.AddComponent<Image>(); surface.color = Color.clear; var b = cadre.gameObject.AddComponent<Button>(); b.transition = Selectable.Transition.None; b.navigation = new Navigation { mode = Navigation.Mode.None }; b.onClick.AddListener(() => { if (temps.Refus() == null) temps.Regler(palier); });
+                double palier = HorlogeDeCarte.PALIERS[i + 1]; var cadre = SocleInterface.Cadre(Cadre, "Vitesse " + (i + 1), 349 + 17 * i, 6, 17, 32); var surface = cadre.gameObject.AddComponent<Image>(); surface.color = Color.clear; var b = cadre.gameObject.AddComponent<Button>(); b.transition = Selectable.Transition.None; b.navigation = new Navigation { mode = Navigation.Mode.None }; b.onClick.AddListener(() => { if (temps.Refus() == null) temps.Regler(palier); });
                 pointes[i] = Pieces.Habiller(SocleInterface.Cadre(cadre, "Pointe", 1, 6, 14, 20), Plaque.Pointe); pointes[i].type = Image.Type.Simple;
                 cadre.gameObject.AddComponent<Infobulle>().lire = () => new Bulle("Vitesse " + VITESSES[Array.IndexOf(HorlogeDeCarte.PALIERS, palier) - 1], JoursParSeconde(palier) + ".", "+ et −").Non(temps.Refus());
             }
-            Droite = SocleInterface.Cadre(Cadre, "Réglages", 412, 6, 76, 32);
+            Droite = SocleInterface.Cadre(Cadre, "Réglages", 452, 6, 76, 32);
             frise = SocleInterface.Cadre(Cadre, FRISE, X, Y_DE_LA_FRISE, LARGEUR_DE_LA_FRISE, HAUTEUR_DE_LA_FRISE);
             for (int m = 0; m < 12; m++)
             {
