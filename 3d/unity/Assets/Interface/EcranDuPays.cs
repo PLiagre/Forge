@@ -74,7 +74,7 @@ namespace Forge.Interface
         {
             if (Etat.Registre != null) foreach (var c in Etat.Registre.Chantiers.Where(c => c.Arret == null)) { long cellule = c.CellId; yield return new Echeance { Icone = PagesDuPays.IconeDeChantier(c), Dit = c.Nom, Jours = c.Jours, Clic = () => Main.Garder(cellule), Ton = Ton.Bon }; }
             if (Etat.Evenement is EvenementOuvert x) yield return new Echeance { Icone = "AlertesEtOrdres/evenement", Dit = x.Nom, Jours = x.FermeAuTick - Etat.Tick, Clic = () => Fenetre.Trancher(x), Ton = Ton.Attention };
-            if (Etat.Date is DateDuMonde ici) foreach (var t in Etat.Treves) yield return new Echeance { Icone = "AlertesEtOrdres/paix", Dit = "Fin de la trêve avec " + Etat.NomDe(t.Avec(Etat.Maison)), Jours = BlocDuTemps.Entre(ici, t.Fin), Clic = () => Main.Ouvrir(PagesDuPays.DIPLOMATIE) };
+            if (Etat.Date is DateDuMonde ici) foreach (var t in Etat.Treves) yield return new Echeance { Icone = "AlertesEtOrdres/paix", Dit = "Fin de la trêve : " + Etat.NomDe(t.Avec(Etat.Maison)), Jours = BlocDuTemps.Entre(ici, t.Fin), Clic = () => Main.Ouvrir(PagesDuPays.DIPLOMATIE) };
         }
 
         // Un événement neuf s'ouvre dès que la petite fenêtre est libre, et le temps s'arrête : il se tranche, ou se remet à plus tard.

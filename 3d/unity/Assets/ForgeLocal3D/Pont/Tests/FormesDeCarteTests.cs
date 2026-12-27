@@ -30,7 +30,7 @@ namespace Forge.Pont.Tests {
         private static bool Est(Color32 c, Color couleur) { Color32 v = couleur; return c.a == 0 && c.r == v.r && c.g == v.g && c.b == v.b; }
 
         [Test] public void Un_bourg_grandit_avec_sa_taille_et_tient_sur_son_socle() {
-            int sommetsDAvant = 0;
+            float rayonDAvant = 0f;
             for (int taille = 0; taille <= FormesDeCarte.TAILLE_MAX; taille++) {
                 // Une ville de la carte : le dessus du socle d'une couleur donnée, les toits teintés.
                 Mesh m = Garde(FormesDeCarte.Bourg(taille, PIERRE, BOIS, null, TOILE)); string nom = "bourg de taille " + taille; Vector3[] p = m.vertices; Color32[] c = m.colors32; Vector3[] n = m.normals;
@@ -46,7 +46,7 @@ namespace Forge.Pont.Tests {
                 Assert.IsTrue(teintes > 0 && propres > 0 && teintes + propres == c.Length, nom + " : " + teintes + " sommets teintés, " + propres + " à leur couleur");
                 Assert.IsTrue(Enumerable.Range(0, p.Length).Where(k => c[k].a == 255).All(k => n[k].y > 0.1f && p[k].y > FormesDeCarte.HAUTEUR_DU_SOCLE_KM + 0.5f), nom + " : une part teintée n'est pas un toit");
                 Assert.IsTrue(c.Any(x => Est(x, PIERRE)), nom + " : aucun mur à la couleur de la pierre");
-                Assert.Greater(p.Length, sommetsDAvant, nom + " : pas plus de sommets que la taille d'avant"); sommetsDAvant = p.Length;
+                Assert.Greater(Rayon(m), rayonDAvant, nom + " : pas plus grand que la taille d'avant"); rayonDAvant = Rayon(m);
                 Assert.Greater(m.bounds.max.y, 1.5f, nom + " : rien ne s'élève au-dessus du socle");
                 // La même figurine demandée deux fois est la même.
                 Mesh bis = Garde(FormesDeCarte.Bourg(taille, PIERRE, BOIS, null, TOILE)); Assert.IsTrue(p.SequenceEqual(bis.vertices) && m.triangles.SequenceEqual(bis.triangles), nom + " : deux figurines différentes");
@@ -58,7 +58,20 @@ namespace Forge.Pont.Tests {
                 Assert.AreEqual(teintes, d.Count(x => Est(x, ACIER)), nom + " : les toits d'un lieu n'ont pas la couleur donnée");
             }
             Assert.Greater(FormesDeCarte.RayonDuBourg(FormesDeCarte.TAILLE_MAX), 2f * FormesDeCarte.RayonDuBourg(0), "la cité n'est pas plus de deux fois le hameau");
-            Assert.AreEqual(Garde(FormesDeCarte.Bourg(99, PIERRE, BOIS, null, TOILE)).vertexCount, sommetsDAvant, "une taille trop grande n'est pas ramenée à la plus grande");
+            Assert.IsTrue(Garde(FormesDeCarte.Bourg(99, PIERRE, BOIS, null, TOILE)).vertices.SequenceEqual(Garde(FormesDeCarte.Bourg(FormesDeCarte.TAILLE_MAX, PIERRE, BOIS, null, TOILE)).vertices), "une taille trop grande n'est pas ramenée à la plus grande");
+        }
+
+        // La silhouette se lit d'en haut : debout, sa base à plat au sud, plus étroite en haut qu'en bas, et pas la même d'une taille à l'autre.
+        [Test] public void La_silhouette_d_un_bourg_tient_debout_et_dit_sa_taille() {
+            var vues = new HashSet<string>();
+            for (int taille = 0; taille <= FormesDeCarte.TAILLE_MAX; taille++) {
+                Mesh m = Garde(FormesDeCarte.Bourg(taille, PIERRE, BOIS, null, TOILE)); float rayon = FormesDeCarte.RayonDuBourg(taille); Color32[] c = m.colors32;
+                var dessus = m.vertices.Where((p, k) => c[k].a == 255).Select(p => new Vector2(p.x, p.z) / rayon).ToList(); Assert.Greater(dessus.Count, 6, "taille " + taille);
+                float bas = dessus.Min(p => p.y), haut = dessus.Max(p => p.y); var pied = dessus.Where(p => p.y < bas + 1e-3f).ToList(); var tete = dessus.Where(p => p.y > haut - 1e-3f).ToList();
+                Assert.Greater(pied.Count, 1, "taille " + taille + " : pas de base à plat"); Assert.Greater(haut - bas, 0.9f, "taille " + taille + " : la silhouette ne remplit pas son socle");
+                Assert.Greater(pied.Max(p => p.x) - pied.Min(p => p.x), 0.7f, "taille " + taille + " : la base est trop étroite"); Assert.LessOrEqual(tete.Max(p => p.x) - tete.Min(p => p.x), pied.Max(p => p.x) - pied.Min(p => p.x), "taille " + taille + " : plus large en haut qu'en bas");
+                Assert.IsTrue(vues.Add(string.Join(" ", dessus.Select(p => p.ToString("F2")))), "taille " + taille + " : la silhouette d'une autre taille");
+            }
         }
 
         [Test] public void Une_armee_porte_sa_banniere_et_change_de_forme_au_siege() {

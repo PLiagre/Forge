@@ -128,7 +128,7 @@ namespace Forge.Interface.Editor
         {
             Fond(toile); var etat = PartieFigee.Etat(); var main = new MainDuJoueur(); RectTransform Coin(string nom, float x, float y) => SocleInterface.Cadre(toile, nom, x, y, 480, 420);
             new FenetreAChoix(Coin("Événement", 40, 60), etat, main).Trancher(etat.Evenement); new FenetreAChoix(Coin("Paix reçue", 540, 60), etat, main).Repondre(etat.Offres.First());
-            var guerre = new FenetreAChoix(Coin("Guerre", 40, 480), etat, main); main.Demander = guerre.Demander; main.Confirmer("g", PageDeProvince.DECLARER + " à Milan", "AlertesEtOrdres/defi", null, "{}", "Guerre", null, new Bulle("Milan").Ligne("Habitants", "1 210 400").Ligne("Hommes à lever", "9 800"));
+            var guerre = new FenetreAChoix(Coin("Guerre", 40, 480), etat, main); main.Demander = guerre.Demander; main.Confirmer("g", PageDeProvince.DECLARER, "AlertesEtOrdres/defi", null, "{}", "Guerre", null, new Bulle("Milan").Ligne("Habitants", "1 210 400").Ligne("Hommes à lever", "9 800"));
             var menu = new MenuDuJeu(toile, _ => { }, () => { }); menu.Ouvrir();
         }
 

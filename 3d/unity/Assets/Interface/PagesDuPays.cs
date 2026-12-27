@@ -34,8 +34,12 @@ namespace Forge.Interface
 
         // Ce que dit une ligne qui ouvre une autre page.
         public static Bulle Vers(string page) => new Bulle(page, "Ouvre cette page.");
-        // Une page dont rien n'est encore lu le dit d'un mot.
-        bool Absente(Feuille f, object lue) { if (lue != null) return false; f.Note(e.Panne != null ? BandeauDuMonde.PANNE + "." : e.Maison == null ? AccueilDuPays.SANS_PAYS + "." : MotsDuPays.EN_LECTURE); return true; }
+        // Une page dont rien n'est encore lu le dit d'un mot, et dit pourquoi quand le monde n'a pas su répondre.
+        bool Absente<T>(Feuille f, T lue) where T : class
+        {
+            if (lue != null) return false; string manque = e.Panne == null && e.Maison != null ? e.Manque<T>() : null;
+            f.Note(e.Panne != null ? BandeauDuMonde.PANNE + "." : e.Maison == null ? AccueilDuPays.SANS_PAYS + "." : manque != null ? TexteDuMonde.Absence(manque) : MotsDuPays.EN_LECTURE, manque != null ? Ton.Mauvais : Ton.Sourd); return true;
+        }
 
         // --- Le pays -------------------------------------------------------------------------------------------------------------------------------
 
@@ -92,7 +96,7 @@ namespace Forge.Interface
         void Reserve(Feuille f, TerreDuRegistre t, bool habitants)
         {
             var faim = e.Cas("famine", t.CellId); var courte = e.Cas("reserve", t.CellId); var ton = faim != null ? Ton.Mauvais : courte != null ? Ton.Attention : Ton.Normal; string qui = t.Seigneur == null ? null : e.NomDe(t.Seigneur);
-            var b = new Bulle(t.Nom, t.Tenue == "vous" ? "Chez vous" : t.Tenue == "vassal" ? "Bourg de " + qui : t.Tenue == "personne" ? "Bourg sans seigneur" : "Bourg d'un autre pays").Ligne("Habitants", TexteDuMonde.Nombre(t.Habitants)).Ligne("Lieux du pays", TexteDuMonde.Nombre(t.Lieux)).Ligne("Réserve", MotsDuPays.Masse(t.ReserveKg)).Ligne("À manger pour", MotsDuPays.Duree(t.ReserveJours), ton).Ligne("Récolte en trente jours", MotsDuPays.Masse(t.Recolte30jKg));
+            var b = new Bulle(t.Nom, t.Tenue == "vous" ? "Chez vous" : t.Tenue == "vassal" ? "Bourg d'un de vos vassaux" : t.Tenue == "personne" ? "Bourg sans seigneur" : "Bourg d'un autre pays").Ligne("Seigneur", qui ?? "aucun").Ligne("Habitants", TexteDuMonde.Nombre(t.Habitants)).Ligne("Lieux du pays", TexteDuMonde.Nombre(t.Lieux)).Ligne("Réserve", MotsDuPays.Masse(t.ReserveKg)).Ligne("À manger pour", MotsDuPays.Duree(t.ReserveJours), ton).Ligne("Récolte en trente jours", MotsDuPays.Masse(t.Recolte30jKg));
             if (faim != null) b.Ligne("Famine", faim.Mesure, Ton.Mauvais); string icone = faim != null ? "AlertesEtOrdres/famine" : t.CellId == e.Siege ? "Cabinet/capitale" : t.Tenue == "vous" ? "Cabinet/bourg" : t.Tenue == "vassal" ? "Cabinet/ecu" : "Cabinet/maisons"; float pleine = t.ReserveJours is double jours ? (float)(jours / ANNEE) : 0; void Clic() => m.Garder(t.CellId);
             if (habitants) f.Rangee(t.Nom, b, Clic, Case.Icone(icone), Case.Libelle(t.Nom), Case.Valeur(TexteDuMonde.Nombre(t.Habitants), Ton.Sourd, 66), Case.Jauge(pleine, 66, ton), Case.Valeur(MotsDuPays.Duree(t.ReserveJours), ton, 62)); else f.Jauge(icone, t.Nom, pleine, MotsDuPays.Duree(t.ReserveJours), ton, b, Clic, 62);
         }
@@ -140,7 +144,7 @@ namespace Forge.Interface
         public static double? JoursDeVivres(EtatDuPays e, OrdresDUneArmee a) { double jour = a.Hommes * (e.Ordres?.Levee.RationKgParHommeParJour ?? 0); return jour > 0 ? a.VivresKg / jour : (double?)null; }
         static string Vivres(EtatDuPays e, OrdresDUneArmee a) => MotsDuPays.Duree(JoursDeVivres(e, a));
         public static Bulle DArmee(EtatDuPays e, OrdresDUneArmee a) => new Bulle(NomDArmee(e, a)).Ligne("Hommes", TexteDuMonde.Nombre(a.Hommes)).Ligne("Vivres", MotsDuPays.Masse(a.VivresKg)).Ligne("Pour", Vivres(e, a)).Ligne("Près de", e.NomDuLieu(a.CellId, a.Rang));
-        public static Bulle DuSiege(EtatDuPays e, SiegeLu s) => new Bulle("Siège de " + e.NomDuLieu(s.CellId)).Ligne("Assiégeant", e.NomDe(s.Assiegeant)).Ligne("Défenseur", s.Defenseur == null ? "aucun" : e.NomDe(s.Defenseur)).Ligne("Depuis", TexteDuMonde.Jours(Math.Max(0, e.Tick - s.Debut))).Ligne("Habitants restés", TexteDuMonde.Nombre(s.Restent) + " sur " + TexteDuMonde.Nombre(s.Habitants));
+        public static Bulle DuSiege(EtatDuPays e, SiegeLu s) => new Bulle("Siège " + DossierTerritoire.De(e.NomDuLieu(s.CellId))).Ligne("Assiégeant", e.NomDe(s.Assiegeant)).Ligne("Défenseur", s.Defenseur == null ? "aucun" : e.NomDe(s.Defenseur)).Ligne("Depuis", TexteDuMonde.Jours(Math.Max(0, e.Tick - s.Debut))).Ligne("Habitants restés", TexteDuMonde.Nombre(s.Restent) + " sur " + TexteDuMonde.Nombre(s.Habitants));
 
         // --- La diplomatie -------------------------------------------------------------------------------------------------------------------------
 
@@ -172,13 +176,13 @@ namespace Forge.Interface
         void Guerre(Feuille f, GuerreEnCours g)
         {
             string adverse = g.Adversaire(e.Maison), nom = e.NomDe(adverse); var b = DeLaGuerre(e, g);
-            f.Rangee(nom, b, null, Case.Icone("ModesDeCarte/guerres"), Case.Libelle(nom), Case.Valeur(TexteDuMonde.Jours(Math.Max(0, e.Tick - g.Debut)), Ton.Sourd), Case.Bouton(new Geste("Proposer la paix", "AlertesEtOrdres/paix", () => m.Paix(adverse), "Montre ce que " + nom + " en pense.")));
+            f.Rangee(nom, b, null, Case.Icone("ModesDeCarte/guerres"), Case.Libelle(nom), Case.Valeur(TexteDuMonde.Jours(Math.Max(0, e.Tick - g.Debut)), Ton.Sourd), Case.Bouton(new Geste("Proposer la paix", "AlertesEtOrdres/paix", () => m.Paix(adverse), "Compose une paix et montre ce que l'autre en pense.")));
         }
         public static Bulle DeLaGuerre(EtatDuPays e, GuerreEnCours g)
         {
-            string nom = e.NomDe(g.Adversaire(e.Maison)); var b = new Bulle("Guerre avec " + nom).Ligne(g.Agresseur == e.Maison ? "Déclarée par vous" : "Déclarée par " + nom, "il y a " + TexteDuMonde.Jours(Math.Max(0, e.Tick - g.Debut))).Ligne("S'épuise le", MotsDuPays.Date(g.Epuisement, true)); if (g.Cause != null) b.Ligne("Cause", g.Cause); return b;
+            string nom = e.NomDe(g.Adversaire(e.Maison)); return new Bulle("Guerre : " + nom, g.Texte == null ? null : MotsDuPays.Phrase(g.Texte)).Ligne("Déclarée par", g.Agresseur == e.Maison ? "vous" : nom).Ligne("Depuis", TexteDuMonde.Jours(Math.Max(0, e.Tick - g.Debut))).Ligne("S'épuise le", MotsDuPays.Date(g.Epuisement, true));
         }
-        public static Bulle DeLOffre(EtatDuPays e, PropositionLue o) { bool recue = o.A == e.Maison; string nom = e.NomDe(recue ? o.De : o.A); return new Bulle(recue ? "Paix proposée par " + nom : "Paix proposée à " + nom).Ligne("Vous recevez", MotsDuPays.Cede(e, recue ? o.Donne : o.Recoit, recue ? o.De : o.A), Ton.Bon).Ligne("Vous cédez", MotsDuPays.Cede(e, recue ? o.Recoit : o.Donne, e.Maison), Ton.Mauvais).Ligne("Trêve", o.TreveAnnees + (o.TreveAnnees > 1 ? " ans" : " an")); }
+        public static Bulle DeLOffre(EtatDuPays e, PropositionLue o) { bool recue = o.A == e.Maison; string nom = e.NomDe(recue ? o.De : o.A); return new Bulle("Paix proposée").Ligne(recue ? "Par" : "À", nom).Ligne("Vous recevez", MotsDuPays.Cede(e, recue ? o.Donne : o.Recoit, recue ? o.De : o.A), Ton.Bon).Ligne("Vous cédez", MotsDuPays.Cede(e, recue ? o.Recoit : o.Donne, e.Maison), Ton.Mauvais).Ligne("Trêve", o.TreveAnnees + (o.TreveAnnees > 1 ? " ans" : " an")); }
 
         // --- Les chantiers et la chronique ---------------------------------------------------------------------------------------------------------
 

@@ -85,13 +85,13 @@ namespace Forge.Interface
         Geste[] Gestes(ProvinceLue p, string pays)
         {
             var gestes = new List<Geste>(); long cellule = p.CellId; bool capitale = e.Maison != null && cellule == e.Siege; string tete = e.TeteDuPays(pays), adverse = e.MaisonDuPays(tete), nom = e.Carte?.NomDuPays(tete) ?? p.Nom;
-            if (p.Amelioration != null) { var a = p.Amelioration; gestes.Add(new Geste(AMELIORER, "Cabinet/ameliorer", () => m.Ordonner(ClientProvince.Ameliorer(e.Maison, cellule), "Amélioration de " + p.Nom), DeLAmelioration(a)).Si(MotsDuPays.Raison(a.Refus, e.Maison))); }
+            if (p.Amelioration != null) { var a = p.Amelioration; gestes.Add(new Geste(AMELIORER, "Cabinet/ameliorer", () => m.Ordonner(ClientProvince.Ameliorer(e.Maison, cellule), "Amélioration " + DossierTerritoire.De(p.Nom)), DeLAmelioration(a)).Si(MotsDuPays.Raison(a.Refus, e.Maison))); }
             if (capitale) { gestes.Add(new Geste(VILLE, "Cabinet/ville", () => m.Ville(), new Bulle(VILLE)).Si(m.RefusDeLaVille())); gestes.Add(new Geste(LEVER, "AlertesEtOrdres/camp", () => m.Ouvrir(PagesDuPays.ARMEES), new Bulle(LEVER, null, "F4"))); }
-            if (e.GuerreAvec(adverse) != null) gestes.Add(new Geste(PAIX, "AlertesEtOrdres/paix", () => m.Paix(adverse), new Bulle(PAIX, "Avec " + nom + ".")));
+            if (e.GuerreAvec(adverse) != null) gestes.Add(new Geste(PAIX, "AlertesEtOrdres/paix", () => m.Paix(adverse), new Bulle(PAIX).Ligne("À", nom)));
             else if (p.Declaration != null && p.Seigneur != null)
             {
-                var d = p.Declaration; var b = new Bulle(DECLARER + " à " + nom, d.Raison == null ? null : MotsDuPays.Phrase(d.Raison)); if (e.Carte?.HabitantsDu(tete) is long n) b.Ligne("Habitants", TexteDuMonde.Nombre(n)); string seigneur = p.Seigneur.Id;
-                gestes.Add(new Geste(DECLARER, "AlertesEtOrdres/defi", () => m.Confirmer("guerre " + adverse, DECLARER + " à " + nom, "AlertesEtOrdres/defi", d.Raison == null ? null : MotsDuPays.Phrase(d.Raison), IntentionsDeGuerre.Declarer(e.Maison, seigneur), "Guerre à " + nom), b).Si(MotsDuPays.Raison(d.Refus, e.Maison)).Grave());
+                var d = p.Declaration; string raison = d.Raison == null ? null : MotsDuPays.Phrase(d.Raison); var b = new Bulle(DECLARER, raison).Ligne("À", nom); if (e.Carte?.HabitantsDu(tete) is long n) b.Ligne("Ses habitants", TexteDuMonde.Nombre(n)); if (e.Terres != null) b.Ligne("Les vôtres", TexteDuMonde.Nombre(e.Terres.Habitants)); string seigneur = p.Seigneur.Id;
+                gestes.Add(new Geste(DECLARER, "AlertesEtOrdres/defi", () => m.Confirmer("guerre " + adverse, DECLARER, "AlertesEtOrdres/defi", raison, IntentionsDeGuerre.Declarer(e.Maison, seigneur), "Guerre déclarée", null, b), b).Si(MotsDuPays.Raison(d.Refus, e.Maison)).Grave());
             }
             gestes.Add(new Geste(PLAN, "Cabinet/plan", () => m.Bourg(cellule), PLAN + ".")); gestes.Add(new Geste(CENTRER, "Cabinet/centrer", () => m.Voir(cellule), "Ramène la vue sur cette terre.")); return gestes.ToArray();
         }

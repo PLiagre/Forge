@@ -94,11 +94,11 @@ namespace Forge.Interface.Tests
                 foreach (var (page, onglet) in new PagesDuPays(ecran.Etat, ecran.Main).Pages.SelectMany(p => p.Onglets.Select(o => (p.Nom, o.Nom))))
                 {
                     cabinet.Volet.Ouvrir(page, onglet); cabinet.Afficher(); Canvas.ForceUpdateCanvases(); cabinet.Afficher(); Canvas.ForceUpdateCanvases(); foreach (var p in pieces) Assert.That(p.gameObject.activeInHierarchy, Is.True, "échantillon vide : « " + p.name + " » ne se montre pas");
-                    Assert.That(JugesDeLEcran.Recouvrements(pieces), Is.Empty, page + " / " + onglet); Rect tout = JugesDeLEcran.Place(Toile); float jeu = tout.width * 1e-4f; foreach (var p in pieces) { Rect r = JugesDeLEcran.Place(p); Assert.That(r.xMin >= tout.xMin - jeu && r.xMax <= tout.xMax + jeu && r.yMin >= tout.yMin - jeu && r.yMax <= tout.yMax + jeu, Is.True, "« " + p.name + " » " + r + " sort de l'écran " + tout); } jugees++;
+                    Assert.That(DefautsDeLEcran.Recouvrements(pieces), Is.Empty, page + " / " + onglet); Rect tout = DefautsDeLEcran.Place(Toile); float jeu = tout.width * 1e-4f; foreach (var p in pieces) { Rect r = DefautsDeLEcran.Place(p); Assert.That(r.xMin >= tout.xMin - jeu && r.xMax <= tout.xMax + jeu && r.yMin >= tout.yMin - jeu && r.yMax <= tout.yMax + jeu, Is.True, "« " + p.name + " » " + r + " sort de l'écran " + tout); } jugees++;
                     // La page la plus longue que le volet puisse porter.
-                    cabinet.Volet.Cadre.sizeDelta = new Vector2(Volet.LARGEUR, Toile.rect.height - Volet.Y - Volet.BAS); Assert.That(JugesDeLEcran.Recouvrements(pieces), Is.Empty, page + " / " + onglet + ", volet plein");
+                    cabinet.Volet.Cadre.sizeDelta = new Vector2(Volet.LARGEUR, Toile.rect.height - Volet.Y - Volet.BAS); Assert.That(DefautsDeLEcran.Recouvrements(pieces), Is.Empty, page + " / " + onglet + ", volet plein");
                 }
-                Assert.That(jugees, Is.GreaterThanOrEqualTo(7)); cabinet.Armee.Cadre.position += (Vector3)(JugesDeLEcran.Place(cabinet.Volet.Cadre).center - JugesDeLEcran.Place(cabinet.Armee.Cadre).center); Assert.That(JugesDeLEcran.Recouvrements(pieces), Is.Not.Empty, "contre-épreuve : l'armée posée sur le volet ne se voit pas");
+                Assert.That(jugees, Is.GreaterThanOrEqualTo(7)); cabinet.Armee.Cadre.position += (Vector3)(DefautsDeLEcran.Place(cabinet.Volet.Cadre).center - DefautsDeLEcran.Place(cabinet.Armee.Cadre).center); Assert.That(DefautsDeLEcran.Recouvrements(pieces), Is.Not.Empty, "contre-épreuve : l'armée posée sur le volet ne se voit pas");
             }
             finally { ecran.Toile.worldCamera = null; ecran.Toile.renderMode = RenderMode.ScreenSpaceOverlay; vue.targetTexture = null; Object.DestroyImmediate(texture); Object.DestroyImmediate(vue.gameObject); }
         }
@@ -224,7 +224,7 @@ namespace Forge.Interface.Tests
             Assert.That(calques.Legende.Cadre.gameObject.activeSelf, Is.True, "les pays non lus ne se disent pas"); Assert.That(calques.Legende.Message.text, Is.EqualTo(CalquesCarte.PAYS_NON_LUS));
             Armees(guerre, calques); Peindre(calques); Assert.That(calques.Legende.Cadre.gameObject.activeSelf, Is.False, "les pays lus, la légende reste");
             string phrase = calques.Legende.BoutonDu(ModeDeCarte.Politique).Bulle.Phrase; Assert.That(phrase, Does.StartWith("Politique\n").And.Contain("Flèche : plus de départs que d'arrivées")); Assert.That(TexteDuMonde.Interdit(phrase, JOUEUR, B, C), Is.Null, phrase);
-            Assert.That(JugesDeLEcran.Textes(Toile), Is.Not.Empty); foreach (string entete in new[] { LieuxDeCarte.ENTETE, FlechesDeCarte.ENTETE }) Assert.That(JugesDeLEcran.Textes(Toile).Where(t => t.text.Contains(entete)).Select(t => t.name), Is.Empty, "un relevé s'écrit à l'écran");
+            Assert.That(DefautsDeLEcran.Textes(Toile), Is.Not.Empty); foreach (string entete in new[] { LieuxDeCarte.ENTETE, FlechesDeCarte.ENTETE }) Assert.That(DefautsDeLEcran.Textes(Toile).Where(t => t.text.Contains(entete)).Select(t => t.name), Is.Empty, "un relevé s'écrit à l'écran");
         }
         // Le survol d'un bouton de mode : son infobulle ne recouvre pas la légende, qu'elle masquerait sans la zone à éviter.
         [Test] public void L_infobulle_d_un_mode_ne_recouvre_pas_la_legende()
@@ -232,9 +232,9 @@ namespace Forge.Interface.Tests
             var legende = racine.GetComponent<CalquesCarte>().Legende; legende.Ecrire(ModeDeCarte.Relief, new EchelleDuMode(true, ReliefDesTerres.Paliers, "Bas", "Moyen", "Haut"), null); Canvas.ForceUpdateCanvases(); int jugees = 0;
             foreach (ModeDeCarte mode in Enum.GetValues(typeof(ModeDeCarte)))
             {
-                var bouton = legende.BoutonDu(mode); Vector2 point = JugesDeLEcran.Place(bouton.Cadre).center; Rect zone = JugesDeLEcran.Place(legende.Cadre); Assert.That(bouton.Bulle.eviter, Is.SameAs(legende.Cadre), mode + " : la légende n'est pas la zone à éviter");
-                Survoler(bouton.Clic, point); Rect avec = JugesDeLEcran.Place(Feuillets().Single()); Assert.That(avec.Overlaps(zone), Is.False, mode + " : l'infobulle " + avec + " recouvre la légende " + zone); Quitter(bouton.Clic, point);
-                bouton.Bulle.eviter = null; Survoler(bouton.Clic, point); Rect sans = JugesDeLEcran.Place(Feuillets().Single()); Assert.That(sans.Overlaps(zone), Is.True, mode + " : contre-épreuve, sans zone l'infobulle " + sans + " ne recouvre pas la légende " + zone); Quitter(bouton.Clic, point); bouton.Bulle.eviter = legende.Cadre; jugees++;
+                var bouton = legende.BoutonDu(mode); Vector2 point = DefautsDeLEcran.Place(bouton.Cadre).center; Rect zone = DefautsDeLEcran.Place(legende.Cadre); Assert.That(bouton.Bulle.eviter, Is.SameAs(legende.Cadre), mode + " : la légende n'est pas la zone à éviter");
+                Survoler(bouton.Clic, point); Rect avec = DefautsDeLEcran.Place(Feuillets().Single()); Assert.That(avec.Overlaps(zone), Is.False, mode + " : l'infobulle " + avec + " recouvre la légende " + zone); Quitter(bouton.Clic, point);
+                bouton.Bulle.eviter = null; Survoler(bouton.Clic, point); Rect sans = DefautsDeLEcran.Place(Feuillets().Single()); Assert.That(sans.Overlaps(zone), Is.True, mode + " : contre-épreuve, sans zone l'infobulle " + sans + " ne recouvre pas la légende " + zone); Quitter(bouton.Clic, point); bouton.Bulle.eviter = legende.Cadre; jugees++;
             }
             Assert.That(jugees, Is.EqualTo(5), "boutons jugés");
         }
@@ -338,7 +338,7 @@ namespace Forge.Interface.Tests
         {
             Dessiner(7, 8); Jouer(); var sept = Terre(7, "Ville test"); Color teinte = carte.TeinteDe(7).Value; Assert.That(carte.Marquee, Is.Null);
             Assert.That(Geste(sept, O, O), Is.True); Assert.That(cabinet.Retenue, Is.SameAs(sept)); cabinet.Afficher();
-            Assert.That(cabinet.Volet.Montree, Is.SameAs(cabinet.Province.Page), "la province de la terre gardée ne s'ouvre pas"); Assert.That(JugesDeLEcran.Textes(cabinet.Volet.Cadre), Is.Not.Empty);
+            Assert.That(cabinet.Volet.Montree, Is.SameAs(cabinet.Province.Page), "la province de la terre gardée ne s'ouvre pas"); Assert.That(DefautsDeLEcran.Textes(cabinet.Volet.Cadre), Is.Not.Empty);
             Assert.That(carte.Marquee, Is.EqualTo(7), "la terre gardée n'est pas marquée");
             cabinet.Relacher(); Assert.That(carte.Marquee, Is.Null, "la terre relâchée reste marquée"); Assert.That(cabinet.Volet.Montree, Is.Null, "la province reste ouverte sans sa terre"); Assert.That(cabinet.Noter(O, true, true, false, sept) && cabinet.Retenue == sept, Is.True, "appui et relâché dans la même image");
             cabinet.Relacher(); Assert.That(Geste(sept, O, O + new Vector2(6, 0)) && cabinet.Retenue == sept, Is.True, "relâché à 6 px");
@@ -501,8 +501,8 @@ namespace Forge.Interface.Tests
             Button[] actifs = Toile.GetComponentsInChildren<Button>().Where(b => b.TryGetComponent<Infobulle>(out var i) && i.Contenu != null).ToArray(); Assert.That(actifs.Length, Is.GreaterThan(enPartie ? 30 : 5), "échantillon vide");
             foreach (var bouton in actifs)
             {
-                Vector2 point = JugesDeLEcran.Place((RectTransform)bouton.transform).center; Survoler(bouton, point); var feuillets = Feuillets(); Assert.That(feuillets.Length, Is.EqualTo(1), bouton.name + " ne montre pas un seul feuillet"); Assert.That(JugesDeLEcran.Textes(feuillets[0]), Is.Not.Empty, bouton.name + " montre un feuillet vide");
-                Rect r = JugesDeLEcran.Place(feuillets[0]); Assert.That(r.xMin >= ecran.xMin - .5f && r.xMax <= ecran.xMax + .5f && r.yMin >= ecran.yMin - .5f && r.yMax <= ecran.yMax + .5f, Is.True, bouton.name + " : l'infobulle " + r + " sort de " + ecran); Assert.That(JugesDeLEcran.Debordent(feuillets[0]), Is.Empty);
+                Vector2 point = DefautsDeLEcran.Place((RectTransform)bouton.transform).center; Survoler(bouton, point); var feuillets = Feuillets(); Assert.That(feuillets.Length, Is.EqualTo(1), bouton.name + " ne montre pas un seul feuillet"); Assert.That(DefautsDeLEcran.Textes(feuillets[0]), Is.Not.Empty, bouton.name + " montre un feuillet vide");
+                Rect r = DefautsDeLEcran.Place(feuillets[0]); Assert.That(r.xMin >= ecran.xMin - .5f && r.xMax <= ecran.xMax + .5f && r.yMin >= ecran.yMin - .5f && r.yMax <= ecran.yMax + .5f, Is.True, bouton.name + " : l'infobulle " + r + " sort de " + ecran); Assert.That(DefautsDeLEcran.Debordent(feuillets[0]), Is.Empty);
                 Assert.That(feuillets[0].GetComponentsInChildren<Graphic>(true).Where(g => g.raycastTarget).Select(g => g.name), Is.Empty, "l'infobulle vole le survol"); Quitter(bouton, point); Assert.That(Feuillets(), Is.Empty, bouton.name + " : le feuillet reste après la sortie");
             }
             Assert.That(racine.GetComponentsInChildren<Canvas>(true).Length, Is.EqualTo(1));
@@ -554,7 +554,7 @@ namespace Forge.Interface.Tests
         }
         [Test] public async System.Threading.Tasks.Task LInfobulleDeLaTerreLaisseCelleDUnBouton()
         {
-            var (bulle, terre) = await Montrer20(); Canvas.ForceUpdateCanvases(); Button bouton = cabinet.Ecran.Temps.Pause.Clic; Vector2 centre = JugesDeLEcran.Place((RectTransform)bouton.transform).center; string titre = cabinet.Ecran.Temps.Pause.Geste.Bulle.Titre;
+            var (bulle, terre) = await Montrer20(); Canvas.ForceUpdateCanvases(); Button bouton = cabinet.Ecran.Temps.Pause.Clic; Vector2 centre = DefautsDeLEcran.Place((RectTransform)bouton.transform).center; string titre = cabinet.Ecran.Temps.Pause.Geste.Bulle.Titre;
             Survoler(bouton, centre); bulle.Pas(centre, null, 1); Assert.That(bulle.TexteAffiche, Is.Null); Assert.That(JugesDeLEcran.Montre(Feuillets().Single(), titre), Is.True, "la terre quittée ferme l'infobulle du bouton");
             Quitter(bouton, centre); Assert.That(Feuillets(), Is.Empty); bulle.Pas(O, terre, 1); Assert.That(bulle.TexteAffiche, Does.StartWith("Hainaut\n")); Assert.That(Feuillets().Length, Is.EqualTo(1)); bulle.Pas(O, null, 1);
             Assert.That(Feuillets(), Is.Empty); Assert.That(racine.GetComponentsInChildren<Canvas>().Length, Is.EqualTo(1));
@@ -589,7 +589,7 @@ namespace Forge.Interface.Tests
             {
                 var lecture = new LectureDuMode(mode, servis, carteLue, terres, guerres); var echelle = lecture.Echelle; legende.Ecrire(mode, echelle, lecture.Message); if (mode == ModeDeCarte.Politique) { Assert.That(legende.Cadre.gameObject.activeSelf, Is.False, "la carte politique garde une légende"); continue; }
                 Assert.That(legende.Cadre.gameObject.activeSelf, Is.True, mode + " sans légende"); Assert.That(legende.Titre.text, Is.EqualTo(mode.ToString())); Assert.That(legende.EchelleMontree, Is.Not.Null.And.SameAs(echelle)); Assert.That(legende.Etiquettes, Is.Not.Empty); Assert.That(legende.Tient(), Is.True, mode + " : " + string.Join(" | ", legende.Etiquettes.Select(e => e.text)));
-                Rect cadre = JugesDeLEcran.Place(legende.Cadre), bande = JugesDeLEcran.Place(legende.Bande); Assert.That(cadre.Overlaps(bande), Is.False, mode + " : la légende couvre les modes"); foreach (var r in new[] { cadre, bande }) Assert.That(r.xMin >= ecran.xMin && r.yMin >= ecran.yMin && r.xMax <= ecran.xMax && r.yMax <= ecran.yMax, Is.True, mode + " : " + r + " sort de " + ecran); jugees++;
+                Rect cadre = DefautsDeLEcran.Place(legende.Cadre), bande = DefautsDeLEcran.Place(legende.Bande); Assert.That(cadre.Overlaps(bande), Is.False, mode + " : la légende couvre les modes"); foreach (var r in new[] { cadre, bande }) Assert.That(r.xMin >= ecran.xMin && r.yMin >= ecran.yMin && r.xMax <= ecran.xMax && r.yMax <= ecran.yMax, Is.True, mode + " : " + r + " sort de " + ecran); jugees++;
             }
             Assert.That(jugees, Is.EqualTo(4)); legende.Ecrire(ModeDeCarte.Relief, new EchelleDuMode(true, ReliefDesTerres.Paliers, "Une étiquette beaucoup trop longue", "Moyen", "Haut"), null); Assert.That(legende.Tient(), Is.False, "contre-épreuve : une étiquette trop longue passe");
         }
@@ -625,7 +625,7 @@ namespace Forge.Interface.Tests
         {
             var dessinee = racine.GetComponent<CarteDessinee>(); Text etat = Toile.Find(CabinetDeCarte.ETAT).GetComponent<Text>(); Canvas.ForceUpdateCanvases();
             Poser(dessinee, "CellulesServies", -1); cabinet.Afficher(); Assert.That(etat.gameObject.activeSelf && etat.text == "La carte se prépare…", Is.True, "carte non servie : « " + etat.text + " »");
-            Assert.That(Vector2.Distance(JugesDeLEcran.Place(etat.rectTransform).center, JugesDeLEcran.Place(Toile).center), Is.LessThan(1f), "l'état hors du centre de l'écran"); Assert.That(etat.raycastTarget, Is.False); Assert.That(etat.alignment, Is.EqualTo(TextAnchor.MiddleCenter));
+            Assert.That(Vector2.Distance(DefautsDeLEcran.Place(etat.rectTransform).center, DefautsDeLEcran.Place(Toile).center), Is.LessThan(1f), "l'état hors du centre de l'écran"); Assert.That(etat.raycastTarget, Is.False); Assert.That(etat.alignment, Is.EqualTo(TextAnchor.MiddleCenter));
             Poser(dessinee, "CellulesServies", 12); cabinet.Afficher(); Assert.That(etat.gameObject.activeSelf, Is.False, "carte servie : l'état reste affiché");
             Poser(dessinee, "CellulesServies", -1); cabinet.Afficher(); Assert.That(etat.gameObject.activeSelf, Is.True, "remise à −1 : l'état ne revient pas");
         }

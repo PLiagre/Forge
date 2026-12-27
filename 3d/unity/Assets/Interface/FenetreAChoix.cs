@@ -62,11 +62,11 @@ namespace Forge.Interface
         // Une paix proposée : ce qu'on y gagne, ce qu'on y perd, la trêve. Celle que le joueur a envoyée se lit seulement.
         public void Repondre(PropositionLue offre)
         {
-            long id = offre.Identifiant; bool recue = offre.A == e.Maison; string nom = e.NomDe(recue ? offre.De : offre.A); Montrer("paix " + id, recue ? "Paix proposée par " + nom : "Paix proposée à " + nom, "AlertesEtOrdres/paix", f =>
+            long id = offre.Identifiant; bool recue = offre.A == e.Maison; string nom = e.NomDe(recue ? offre.De : offre.A); Montrer("paix " + id, "Paix proposée", "AlertesEtOrdres/paix", f =>
             {
                 var o = e.Offres.FirstOrDefault(p => p.Identifiant == id); if (o == null) return false; var gain = recue ? o.Donne : o.Recoit; var perte = recue ? o.Recoit : o.Donne;
-                f.Ligne("Cabinet/recevoir", "Vous recevez", MotsDuPays.Cede(e, gain, recue ? o.De : o.A), gain.Vide ? Ton.Sourd : Ton.Bon); f.Ligne("Cabinet/ceder", "Vous cédez", MotsDuPays.Cede(e, perte, e.Maison), perte.Vide ? Ton.Sourd : Ton.Mauvais); f.Ligne("AlertesEtOrdres/sablier", "Trêve", o.TreveAnnees + (o.TreveAnnees > 1 ? " ans" : " an")); if (!recue) return true;
-                f.Gestes(new Geste(ACCEPTER, "AlertesEtOrdres/coche", () => { Fermer(); m.Ordonner(IntentionsDuPays.AccepterLaPaix(e.Maison, id), "Paix avec " + nom); }, "La guerre avec " + nom + " finit demain.").Avec("Accepter").Grave(), new Geste(REFUSER, "Cabinet/croix", () => { Fermer(); m.Ordonner(IntentionsDuPays.RefuserLaPaix(e.Maison, id), "Paix refusée"); }, "La guerre continue.").Avec("Refuser"), new Geste(PLUS_TARD, "AlertesEtOrdres/sablier", Fermer, "L'offre reste ouverte, à la page Diplomatie.").Avec("Plus tard")); return true;
+                f.Ligne("Cabinet/ecu", recue ? "Par" : "À", nom); f.Ligne("Cabinet/recevoir", "Vous recevez", MotsDuPays.Cede(e, gain, recue ? o.De : o.A), gain.Vide ? Ton.Sourd : Ton.Bon); f.Ligne("Cabinet/ceder", "Vous cédez", MotsDuPays.Cede(e, perte, e.Maison), perte.Vide ? Ton.Sourd : Ton.Mauvais); f.Ligne("AlertesEtOrdres/sablier", "Trêve", o.TreveAnnees + (o.TreveAnnees > 1 ? " ans" : " an")); if (!recue) return true;
+                f.Gestes(new Geste(ACCEPTER, "AlertesEtOrdres/coche", () => { Fermer(); m.Ordonner(IntentionsDuPays.AccepterLaPaix(e.Maison, id), "Paix acceptée"); }, "La guerre finit demain.").Avec("Accepter").Grave(), new Geste(REFUSER, "Cabinet/croix", () => { Fermer(); m.Ordonner(IntentionsDuPays.RefuserLaPaix(e.Maison, id), "Paix refusée"); }, "La guerre continue.").Avec("Refuser"), new Geste(PLUS_TARD, "AlertesEtOrdres/sablier", Fermer, "L'offre reste ouverte, à la page Diplomatie.").Avec("Plus tard")); return true;
             });
         }
     }

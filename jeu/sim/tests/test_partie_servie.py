@@ -3,10 +3,11 @@
 Chaque route a ses preuves ailleurs. Ici, leurs réponses sont figées ensemble : elles remplissent les écrans d'Unity, dans ses
 tests et dans sa galerie.
 """
+from dataclasses import replace
 import json
 from pathlib import Path
 
-from sim import batiments as B, guerre as G, jauges as J, paix as P
+from sim import batiments as B, guerre as G, jauges as J, paix as P, raisons as R
 from sim.tests.test_alertes import CHAMBERY, FRANCE, JOUR, NOURRITURE, PARIS, SAVOIE, _affamee, _assiegee, _calme, _chantier, _evenement, _malade
 from sim.tests.test_carte_servie import _service_local
 from sim.tests.test_monde import requete_service
@@ -27,8 +28,8 @@ CIBLES = {
 
 
 def _partie(depart):
-    """Une caserne debout, une armée levée, des points à dépenser ; la France assiège un vassal, marche sur Chambéry et offre la
-    paix ; Chambéry a faim et la fièvre court ; le mur du château monte, une forge attend des bras."""
+    """Une caserne debout, une armée levée, des points à dépenser ; la France, en guerre pour une terre disputée, assiège un vassal,
+    marche sur Chambéry et offre la paix ; Chambéry a faim et la fièvre court ; le mur du château monte, une forge attend des bras."""
     monde = _calme(depart)
     monde.maison_du_joueur = SAVOIE
     regles = J.charger_regles()
@@ -36,6 +37,7 @@ def _partie(depart):
     J.poser_les_modificateurs(monde, regles)
     monde.batiments_de_province = [B.BatimentDeProvince(0, "caserne", CHAMBERY, SAVOIE, 800, 800, False, 10, JOUR - 10)]
     _assiegee(monde)
+    monde.guerres = [replace(g, raison=R.raison_de_guerre(monde, FRANCE, SAVOIE)) if g.defenseur == SAVOIE else g for g in monde.guerres]
     monde.armees = [*monde.armees, G.Armee(8, FRANCE, PARIS, 0, ((PARIS, 0, 2500),), 1e5, 50, (CHAMBERY, 0), G.chemin(monde, PARIS, CHAMBERY)),
                     G.Armee(9, SAVOIE, CHAMBERY, 0, ((CHAMBERY, 0, 1400),), 1400 * 2.5 * 18, 50)]
     monde.propositions = [P.Proposition(0, 90, FRANCE, SAVOIE, P.Termes(P.Part(grain_kg=30000.0), P.Part(), 5), JOUR - 3)]
@@ -65,6 +67,8 @@ def test_les_reponses_figees_des_tests_d_unity_sont_celles_du_service():
     guerres, ordres = lues["guerres"], lues["ordres"]
     assert [(s["assiegeant"], s["defenseur"]) for s in guerres["sieges"]] == [(FRANCE, "plausible-10434-0")]
     assert [(p["de"], p["a"], p["etat"]) for p in guerres["propositions"]] == [(FRANCE, SAVOIE, P.EN_ATTENTE)]
+    # Une guerre déclarée en jeu n'a pas de nom, seulement une raison : la table de 1400 nomme les siennes.
+    assert [(g["raison"]["nom"], g["raison"]["regle"]) for g in guerres["guerres"] if g["defenseur"] == SAVOIE] == [(None, R.REGLE_TERRE_DISPUTEE)]
     assert guerres["treves"] and lues["evenement"]["evenement"]["choix"] and lues["paix"]["avis"]["raisons"]
     assert ordres["levee"]["refus"] is None and ordres["armees"][0]["marche"]["refus"] is None
     assert {x["arret"] for x in lues["registre"]["chantiers"]} == {None, "sans bras"}

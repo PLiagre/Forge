@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Forge.Interface.Editor;
 using Forge.Pont;
 using NUnit.Framework;
 using UnityEngine;
@@ -273,7 +274,7 @@ namespace Forge.Interface.Tests
                 new SiegeJouable("Saint-Jean-de-Maurienne", "Saint-Jean-de-Maurienne", 10500), new SuzerainJouable("grande-5", "Hafsides", new IdentiteDePays("puissance-5", "Terre des Brankovic et des Lazarevic")), new VilleJouable(false, null, RAISON_PARIS));
             Rebatir(() => Terres, Habitants, longue, Zab, Bar); await Lu(); accueil.Prendre(longue); Afficher(); JugesDeLEcran.Juger(toile.transform, "grande-9");
             Assert.That(accueil.Panneau.sizeDelta.x, Is.EqualTo(AccueilDuPays.LARGEUR)); var commencer = (RectTransform)accueil.Commencer.transform; var page = (RectTransform)accueil.Panneau.Find("Page");
-            Assert.That(JugesDeLEcran.Recouvrements(page, commencer), Is.Empty); Rect cadre = JugesDeLEcran.Place(accueil.Panneau), bas = JugesDeLEcran.Place(commencer); Assert.That(cadre.yMin <= bas.yMin && cadre.xMax >= bas.xMax, Is.True, "« Commencer » sort du panneau");
+            Assert.That(DefautsDeLEcran.Recouvrements(page, commencer), Is.Empty); Rect cadre = DefautsDeLEcran.Place(accueil.Panneau), bas = DefautsDeLEcran.Place(commencer); Assert.That(cadre.yMin <= bas.yMin && cadre.xMax >= bas.xMax, Is.True, "« Commencer » sort du panneau");
             Assert.That(commencer.sizeDelta.y, Is.GreaterThan(Pieces.BOUTON), "« Commencer » est un gros bouton");
         }
     }

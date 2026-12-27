@@ -507,7 +507,14 @@
     "defenseur": "grande-12",
     "derniere_avancee": 55,
     "identifiant": 90,
-    "raison": null,
+    "raison": {
+     "cell_id": 10433,
+     "depuis": null,
+     "nom": null,
+     "regle": "terre_disputee",
+     "source": null,
+     "texte": "Des lieux de la même terre obéissent aux deux pays."
+    },
     "s_epuise_le": {
      "annee": 1402,
      "jour_de_l_annee": 56
@@ -776,7 +783,14 @@
    "debut": 55,
    "defenseur": "grande-12",
    "identifiant": 90,
-   "raison": null
+   "raison": {
+    "cell_id": 10433,
+    "depuis": null,
+    "nom": null,
+    "regle": "terre_disputee",
+    "source": null,
+    "texte": "Des lieux de la même terre obéissent aux deux pays."
+   }
   },
   "le_mien": {
    "accepte": false,

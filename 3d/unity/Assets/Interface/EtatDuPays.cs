@@ -30,6 +30,10 @@ namespace Forge.Interface
         public RegistreLu Registre { get; private set; }
         public EvenementOuvert Evenement { get; private set; }
         public AffairesDeGuerre Affaires { get; private set; }
+        // Ce que le monde n'a pas su dire à la dernière lecture, et pourquoi : une page qui en dépend l'écrit, au lieu d'attendre toujours.
+        public IEnumerable<string> Manques => manques.Values;
+        public string Manque<T>() => manques.TryGetValue(typeof(T), out string raison) ? raison : null;
+        readonly Dictionary<Type, string> manques = new Dictionary<Type, string>();
         // Les pays et les armées de la carte, qu'elle lit de son côté.
         public TerresDeLaCarte Carte { get; private set; }
         public GuerresLues Armees { get; private set; }
@@ -56,11 +60,11 @@ namespace Forge.Interface
             Armees = armees; Version++; var monde = partie.Monde; Panne = monde == null || monde.Presente ? null : monde.Absence; if (monde == null || !monde.Presente) return true;
             if (partie.Jouables != null && partie.Jouables.Presente && !ReferenceEquals(jouables, partie.Jouables.Donnees)) { jouables = partie.Jouables.Donnees; sieges.Clear(); foreach (var f in jouables.Fiches) if (f.Siege.CellId is long c) sieges[f.Id] = c; }
             Date = monde.Donnees.Monde.Date; Tick = monde.Donnees.Monde.Tick; string id = monde.Donnees.MaisonDuJoueur;
-            if (id != Maison) { Maison = id; Fiche = null; Comptes = null; Pays = null; Terres = null; Gestes = null; Ordres = null; Alertes = null; Temps = null; Registre = null; Evenement = null; Affaires = null; }
+            if (id != Maison) { Maison = id; Fiche = null; Comptes = null; Pays = null; Terres = null; Gestes = null; Ordres = null; Alertes = null; Temps = null; Registre = null; Evenement = null; Affaires = null; manques.Clear(); }
             if (id == null) return true;
             Fiche = Reprendre(partie.Maison, Fiche, m => m.Id == id); Comptes = Reprendre(partie.Comptes, Comptes, c => c.Maison.Id == id); Pays = Reprendre(partie.Pays, Pays, p => p.MaisonId == id); Terres = Reprendre(partie.Terres, Terres, t => t.MaisonId == id);
             Gestes = Reprendre(partie.Gestes, Gestes, g => g.MaisonId == id); Ordres = Reprendre(partie.Ordres, Ordres, o => o.MaisonId == id); Alertes = Reprendre(partie.Alertes, Alertes, a => a.Maison == id); Temps = Reprendre(partie.Temps, Temps, t => true);
-            Registre = Reprendre(partie.Registre, Registre, r => r.Maison == id); Affaires = Reprendre(partie.Affaires, Affaires, a => true); if (partie.Evenement != null) Evenement = partie.Evenement.Presente && partie.Evenement.Donnees.Maison == id ? partie.Evenement.Donnees.Ouvert : null;
+            Registre = Reprendre(partie.Registre, Registre, r => r.Maison == id); Affaires = Reprendre(partie.Affaires, Affaires, a => true); if (partie.Evenement != null) Evenement = Reprendre(partie.Evenement, null, x => x.Maison == id)?.Ouvert;
             Nommer(); return true;
         }
 
@@ -68,7 +72,10 @@ namespace Forge.Interface
         public void Renommer() => Version++;
 
         // Une lecture d'une autre maison ne se montre pas ; une absence efface la valeur d'avant, une lecture en cours non.
-        static T Reprendre<T>(Lecture<T> lue, T avant, Func<T, bool> sienne) where T : class => lue == null ? avant : !lue.Presente ? null : sienne(lue.Donnees) ? lue.Donnees : avant;
+        T Reprendre<T>(Lecture<T> lue, T avant, Func<T, bool> sienne) where T : class
+        {
+            if (lue == null) return avant; if (!lue.Presente) { manques[typeof(T)] = lue.Absence; return null; } manques.Remove(typeof(T)); return sienne(lue.Donnees) ? lue.Donnees : avant;
+        }
 
         // Une maison se nomme par le pays qu'elle tient sur la carte ; un vassal, par sa terre, telle que le registre la dit.
         void Nommer()

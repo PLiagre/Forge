@@ -20,7 +20,7 @@ namespace Forge.Pont.Tests
         {
             var a = Lire(); var b = O(Figees["guerres"]);
             Assert.AreEqual((L(b["guerres"]).Count, L(b["treves"]).Count, L(b["sieges"]).Count, L(b["propositions"]).Count), (a.Guerres.Count, a.Treves.Count, a.Sieges.Count, a.Propositions.Count));
-            var mienne = a.Guerres.Single(g => g.Adversaire(SAVOIE) != null); Assert.AreEqual((FRANCE, SAVOIE), (mienne.Adversaire(SAVOIE), mienne.Adversaire(FRANCE))); Assert.IsNull(mienne.Cause); Assert.AreEqual(1402L, mienne.Epuisement.Annee);
+            var mienne = a.Guerres.Single(g => g.Adversaire(SAVOIE) != null); Assert.AreEqual((FRANCE, SAVOIE), (mienne.Adversaire(SAVOIE), mienne.Adversaire(FRANCE))); Assert.IsNull(mienne.Cause, "une guerre déclarée en jeu n'a pas de nom"); Assert.IsNotEmpty(mienne.Texte); Assert.AreEqual(1402L, mienne.Epuisement.Annee);
             Assert.IsTrue(a.Guerres.Where(g => g != mienne).All(g => g.Cause != null && g.Texte != null));
             Assert.AreEqual((10434L, FRANCE, "plausible-10434-0"), (a.Sieges[0].CellId, a.Sieges[0].Assiegeant, a.Sieges[0].Defenseur));
             var offre = a.Propositions[0]; Assert.IsTrue(offre.EnAttente); Assert.AreEqual((FRANCE, SAVOIE, 30000d, 5L), (offre.De, offre.A, offre.Donne.GrainKg, offre.TreveAnnees)); Assert.IsTrue(offre.Recoit.Vide); Assert.IsFalse(offre.Donne.Vide);

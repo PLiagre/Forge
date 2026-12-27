@@ -98,7 +98,7 @@ namespace Forge.Pont
         }
 
         static List<TerreACeder> ACeder(Dictionary<string, object> r, string chemin) => Objets(r, chemin).Select(t => new TerreACeder { CellId = ServiceLocal.Entier(t.objet, t.chemin + ".cell_id", 0), Habitants = ServiceLocal.Entier(t.objet, t.chemin + ".habitants", 0) }).ToList();
-        static (string cause, string texte) Raison(Dictionary<string, object> o, string chemin) { if (Nul(o, chemin)) return (null, null); var r = Objet(o, chemin); return (Texte(r, chemin + ".nom"), Texte(r, chemin + ".texte")); }
+        static (string cause, string texte) Raison(Dictionary<string, object> o, string chemin) { if (Nul(o, chemin)) return (null, null); var r = Objet(o, chemin); return (TexteOuNul(r, chemin + ".nom"), Texte(r, chemin + ".texte")); }
         static DateDuMonde Jour(Dictionary<string, object> o, string chemin) { var d = Objet(o, chemin); return new DateDuMonde(ServiceLocal.Entier(d, chemin + ".annee", 1), ServiceLocal.Entier(d, chemin + ".jour_de_l_annee", 1)); }
         static PartDePaix Cede(Dictionary<string, object> o, string chemin) { var p = Objet(o, chemin); return new PartDePaix { Terres = Lots(p, chemin + ".terres"), GrainKg = Kilos(p, chemin + ".grain_kg"), Hommage = Vrai(p, chemin + ".hommage") }; }
     }
