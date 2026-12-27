@@ -21,9 +21,9 @@ namespace Forge.Interface
         public const float PERIODE_S = 2f;
         // Au-dessus du sol, là où chaque chose se pose : les routes au-dessus des flèches (0,56), la marche visée au-dessus d'elles ; les armées sur le sol ;
         // leurs nombres au-dessus des villes (1). Une armée ne descend jamais sous `MIN_PX` pixels de large à l'écran, et son nombre se range au nord d'elle, à
-        // `MARGE_DU_NOMBRE_PX` pixels de son socle : au sud, le nom du bourg où elle se tient reste lisible. Une route garde sa largeur à l'écran.
+        // `MARGE_DU_NOMBRE_PX` pixels de son socle : au sud, le nom du bourg où elle se tient reste lisible. Une route garde sa largeur à l'écran, et s'arrête à `RETRAIT_PX` pixels de son but.
         public const float HAUTEUR_ROUTE = 0.58f, HAUTEUR_VISEE = 0.62f, HAUTEUR_ARMEE = 0f, HAUTEUR_NOM = 1.1f;
-        public const float LARGEUR_ROUTE_PX = 5f, LARGEUR_VISEE_PX = 8f, MIN_PX = 34f, MARGE_DU_NOMBRE_PX = 20f;
+        public const float LARGEUR_ROUTE_PX = 5f, LARGEUR_VISEE_PX = 8f, MIN_PX = 34f, MARGE_DU_NOMBRE_PX = 20f, RETRAIT_PX = 12f;
         // Le corps du texte posé d'un nombre ; l'écran en montre la plaque (`PlaqueDArmee`).
         const float TAILLE_NOMBRE = 3.5f; const int POLICE = 64;
         static readonly NomCourbe[] AUCUN_NOM = new NomCourbe[0];
@@ -53,16 +53,16 @@ namespace Forge.Interface
         CarteDessinee carte; VillesDeCarte villes; CabinetDeCarte cabinet; VoisinageDeCarte voisinage; List<(long, long, long, long)> lieuxQuiSeTouchent; string echecDuVoisinage;
         Task<(VoisinageDeCarte voisinage, List<(long, long, long, long)> lieux)> calcul;
         Task<(Lecture<TerresDeLaCarte> terres, Lecture<GuerresLues> guerres)> vol; double prochaine;
-        string cleDesTerres; bool aRetracer; NomsCourbes ecriture; Transform racineDesArmees; readonly Dictionary<Color, Material> chemins = new Dictionary<Color, Material>(); Mesh enMarche, auSiege;
+        string cleDesTerres; bool aRetracer; NomsCourbes ecriture; Transform racineDesArmees; readonly Dictionary<long, RouteDeCarte> routes = new Dictionary<long, RouteDeCarte>(); Mesh enMarche, auSiege;
         readonly Dictionary<Color, Material> mats = new Dictionary<Color, Material>();
         readonly List<TextMesh> nombres = new List<TextMesh>(); readonly List<ArmeePosee> posees = new List<ArmeePosee>(); readonly Dictionary<long, Rect> plaques = new Dictionary<long, Rect>();
-        LineRenderer visee; long? armeeVisee; MarcheLue marcheVisee; Vector3? departVise; int carteVisee = -1;
+        RouteDeCarte visee; long? armeeVisee; MarcheLue marcheVisee; Vector3? departVise; int carteVisee = -1;
         readonly List<UnityEngine.Object> crees = new List<UnityEngine.Object>();
 
         public void Installer() { carte = GetComponent<CarteDessinee>(); }
         void Update() => Pas(Time.realtimeSinceStartupAsDouble);
         void LateUpdate() => SuivreLaVue();
-        void OnDestroy() { ecriture?.Dispose(); ecriture = null; foreach (var o in crees) Detruire(o); crees.Clear(); mats.Clear(); chemins.Clear(); }
+        void OnDestroy() { ecriture?.Dispose(); ecriture = null; foreach (var route in routes.Values) Detruire(route.Maillage); routes.Clear(); foreach (var o in crees) Detruire(o); crees.Clear(); mats.Clear(); }
         // Où chaque armée se dessine à l'écran : x et y en pixels, z le rayon de sa figurine en pixels, à la taille que la
         // vue lui donne. Ce qui se cache sous une armée le lit ici.
         public void PlacesDesArmees(Camera camera, List<Vector3> places)
@@ -97,29 +97,30 @@ namespace Forge.Interface
             if (villes == null) villes = GetComponent<VillesDeCarte>();
             if (NomsMontres) ecriture?.Eviter(carte.camera, villes != null ? villes.EmprisesDesCapitales : null);
             if (ecriture != null) ecriture.PaysDuJoueur = PaysDuJoueur;
-            ecriture?.Suivre(carte.camera); Elargir(visee, LARGEUR_VISEE_PX);
+            ecriture?.Suivre(carte.camera); visee?.Suivre(carte.camera); foreach (var route in routes.Values) route.Suivre(carte.camera);
             if (racineDesArmees == null || carte.camera == null) return;
             foreach (Transform armee in racineDesArmees)
             {
                 float echelle = FormesDeCarte.EchellePourLEcran(carte.camera, armee.position, FormesDeCarte.RAYON_DE_L_ARMEE_KM, MIN_PX);
                 armee.Find(FIGURINE).localScale = Vector3.one * echelle;
-                armee.Find("Nombre").localPosition = new Vector3(0f, HAUTEUR_NOM, FormesDeCarte.RAYON_DE_L_ARMEE_KM * echelle + MARGE_DU_NOMBRE_PX * FormesDeCarte.KmParPixel(carte.camera, armee.position)); Elargir(armee.Find("Route").GetComponent<LineRenderer>(), LARGEUR_ROUTE_PX);
+                armee.Find("Nombre").localPosition = new Vector3(0f, HAUTEUR_NOM, FormesDeCarte.RAYON_DE_L_ARMEE_KM * echelle + MARGE_DU_NOMBRE_PX * FormesDeCarte.KmParPixel(carte.camera, armee.position));
             }
         }
-        // Une route garde ce nombre de pixels de large, mesuré à son départ.
-        void Elargir(LineRenderer route, float px) { if (route == null || route.positionCount == 0 || carte.camera == null) return; float kmParPixel = FormesDeCarte.KmParPixel(carte.camera, route.transform.TransformPoint(route.GetPosition(0))); if (kmParPixel > 0f) route.widthMultiplier = px * kmParPixel; }
 
         // La marche que le joueur vise, dessinée avant qu'il la confirme : de l'armée aux étapes que le monde en dit. Sans armée, ou refusée, rien ne se dessine. Refaite seulement
         // quand la marche, la place de l'armée ou la carte change.
         public void Viser(long? armee, MarcheLue marche)
         {
             Vector3? depart = armee is long id && marche != null && marche.Refus == null && Guerres?.Armees.FirstOrDefault(a => a.Identifiant == id) is ArmeeLue la ? carte.PositionSurLaCarte(la.Point, HAUTEUR_VISEE) : null;
-            if (depart == null) { armeeVisee = null; marcheVisee = null; departVise = null; if (visee != null) visee.positionCount = 0; return; }
+            if (depart == null) { armeeVisee = null; marcheVisee = null; departVise = null; visee?.Retirer(); return; }
             if (armeeVisee == armee && ReferenceEquals(marcheVisee, marche) && departVise == depart && carteVisee == carte.CellulesServies) return; armeeVisee = armee; marcheVisee = marche; departVise = depart; carteVisee = carte.CellulesServies;
-            if (visee == null) { visee = Route(transform, VISEE, SocleInterface.Couleur("or")); crees.Add(visee.gameObject); }
-            Tracer(visee, Vector3.zero, depart.Value, marche.Etapes, HAUTEUR_VISEE); SuivreLaVue();
+            if (visee == null) { visee = new RouteDeCarte(carte, transform, VISEE, HAUTEUR_VISEE, LARGEUR_VISEE_PX, MIN_PX / 2f, RETRAIT_PX, SocleInterface.Couleur("encre")); crees.Add(visee.Objet.gameObject); crees.Add(visee.Maillage); }
+            visee.Poser(Vector3.zero, Chemin(depart.Value, marche.Etapes), Mat(SocleInterface.Couleur("or"))); SuivreLaVue();
         }
-        public bool EnVisee => visee != null && visee.positionCount > 0;
+        public bool EnVisee => visee != null && visee.Montree;
+        public RouteDeCarte RouteVisee => visee;
+        // La route dessinée de cette armée ; nulle si elle n'est pas dessinée, vide si elle ne marche pas.
+        public RouteDeCarte RouteDe(long armee) => routes.TryGetValue(armee, out var route) ? route : null;
 
         // Les couleurs des pays lus (`CouleursDesPays`), refaites quand les pays des terres ou leur voisinage changent ; nulles tant que les terres ne sont pas lues.
         public CouleursDesPays Couleurs { get; private set; }
@@ -150,7 +151,7 @@ namespace Forge.Interface
         public void MontrerLesNoms(bool montres) { NomsMontres = montres; if (ecriture != null) ecriture.Racine.gameObject.SetActive(montres); }
         // La place des lettres des noms de pays lisibles, quand ils se montrent : un nom de ville ou de l'atlas ne s'écrit pas dessus.
         public void ReserverLesNoms(Camera camera, List<Rect> places) { if (NomsMontres) ecriture?.Reserver(camera, places); }
-        public bool Possede(Transform t) => (ecriture != null && t.IsChildOf(ecriture.Racine)) || (racineDesArmees != null && t.IsChildOf(racineDesArmees)) || (visee != null && t == visee.transform);
+        public bool Possede(Transform t) => (ecriture != null && t.IsChildOf(ecriture.Racine)) || (racineDesArmees != null && t.IsChildOf(racineDesArmees)) || (visee != null && t == visee.Objet);
         public static string Nombre(ArmeeLue armee) => TexteDuMonde.Nombre(armee.Hommes) + (armee.Hommes > 1 ? " hommes" : " homme") + (armee.Siege != null ? " · siège" : "");
         // Ce que sa plaque écrit : le nombre seul, à côté du signe de ce qu'elle fait.
         public static string Compte(ArmeeLue armee) => TexteDuMonde.Nombre(armee.Hommes);
@@ -265,7 +266,7 @@ namespace Forge.Interface
         }
 
         // Une armée par figurine, posée sur le sol à sa place : sa bannière à la couleur de son pays, un carré de piquiers quand
-        // elle marche ou des tentes quand elle assiège, son nombre au nord et sa route servie, drapée sur le sol d'étape en étape.
+        // elle marche ou des tentes quand elle assiège, son nombre au nord et sa route servie, d'étape en étape, à la même couleur.
         void DessinerLesArmees()
         {
             var garder = new HashSet<string>(); posees.Clear();
@@ -275,33 +276,23 @@ namespace Forge.Interface
                     if (!(carte.PositionSurLaCarte(armee.Point, HAUTEUR_ARMEE) is Vector3 ici)) continue;
                     if (racineDesArmees == null) { racineDesArmees = new GameObject(ARMEES).transform; racineDesArmees.SetParent(transform, false); crees.Add(racineDesArmees.gameObject); }
                     string nom = PREFIXE_D_ARMEE + armee.Identifiant.ToString(CultureInfo.InvariantCulture); garder.Add(nom);
-                    var objet = racineDesArmees.Find(nom) ?? Poser(nom);
+                    var objet = racineDesArmees.Find(nom) ?? Poser(nom); if (!routes.TryGetValue(armee.Identifiant, out var route)) routes.Add(armee.Identifiant, route = new RouteDeCarte(carte, objet, "Route", HAUTEUR_ROUTE, LARGEUR_ROUTE_PX, MIN_PX / 2f, RETRAIT_PX, SocleInterface.Couleur("encre")));
                     objet.localPosition = ici;
                     var figurine = objet.Find(FIGURINE); figurine.GetComponent<MeshFilter>().sharedMesh = Forme(armee.Siege != null);
                     Color pays = CouleurDuPays(PaysDeLaMaison(armee.Maison)); figurine.GetComponent<MeshRenderer>().sharedMaterial = Mat(pays);
                     var nombre = objet.Find("Nombre").GetComponent<TextMesh>(); nombre.text = Compte(armee); posees.Add(new ArmeePosee(armee.Identifiant, nombre, pays, Signe(armee)));
-                    Tracer(objet.Find("Route").GetComponent<LineRenderer>(), ici, carte.SurLeSol(ici.x, ici.z, HAUTEUR_ROUTE), armee.Etapes, HAUTEUR_ROUTE);
+                    route.Poser(ici, Chemin(ici, armee.Etapes), Mat(pays));
                 }
             nombres.Clear(); foreach (long partie in plaques.Keys.Where(id => posees.All(p => p.Id != id)).ToList()) plaques.Remove(partie);
+            foreach (long partie in routes.Keys.Where(id => posees.All(p => p.Id != id)).ToList()) { Detruire(routes[partie].Maillage); routes.Remove(partie); }
             if (racineDesArmees == null) return;
             for (int i = racineDesArmees.childCount - 1; i >= 0; i--) { var e = racineDesArmees.GetChild(i); if (!garder.Contains(e.name)) Detruire(e.gameObject); }
             foreach (Transform e in racineDesArmees) if (garder.Contains(e.name)) nombres.Add(e.Find("Nombre").GetComponent<TextMesh>());
             SuivreLaVue();
         }
 
-        // La ligne de `depuis` d'étape en étape, drapée sur le sol à cette hauteur, en points comptés depuis `racine` (local dans la carte) ; vide sans étape.
-        void Tracer(LineRenderer ligne, Vector3 racine, Vector3 depuis, IReadOnlyList<PointCarte> etapes, float hauteur)
-        {
-            var points = new List<Vector3> { depuis - racine };
-            foreach (var etape in etapes) if (carte.PositionSurLaCarte(etape, hauteur) is Vector3 p) { List<Vector3> troncon = carte.Draper(depuis, p, hauteur); for (int k = 1; k < troncon.Count; k++) points.Add(troncon[k] - racine); depuis = p; }
-            ligne.positionCount = points.Count > 1 ? points.Count : 0; if (points.Count > 1) ligne.SetPositions(points.ToArray());
-        }
-        LineRenderer Route(Transform parent, string nom, Color couleur)
-        {
-            var route = new GameObject(nom).AddComponent<LineRenderer>(); route.transform.SetParent(parent, false); route.useWorldSpace = false; route.positionCount = 0; route.shadowCastingMode = ShadowCastingMode.Off; route.numCornerVertices = 3; route.numCapVertices = 3;
-            route.sharedMaterial = Chemin(couleur); return route;
-        }
-        Material Chemin(Color couleur) { if (!chemins.TryGetValue(couleur, out var chemin)) { chemin = new Material(MateriauDeBase.Prendre()) { name = "Route des armées", color = couleur }; chemins.Add(couleur, chemin); crees.Add(chemin); } return chemin; }
+        // Les points d'une route, de l'armée à sa dernière étape ; une étape hors de la carte se saute.
+        IEnumerable<Vector3> Chemin(Vector3 depuis, IEnumerable<PointCarte> etapes) { yield return depuis; foreach (var etape in etapes) if (carte.PositionSurLaCarte(etape, 0f) is Vector3 p) yield return p; }
 
         Transform Poser(string nom)
         {
@@ -311,8 +302,7 @@ namespace Forge.Interface
             var police = SocleInterface.Police(titre: true); var texte = new GameObject("Nombre").AddComponent<TextMesh>(); texte.transform.SetParent(objet, false);
             texte.transform.SetLocalPositionAndRotation(new Vector3(0f, HAUTEUR_NOM, FormesDeCarte.RAYON_DE_L_ARMEE_KM), VERS_LE_BAS);
             texte.font = police; texte.GetComponent<MeshRenderer>().sharedMaterial = police.material; texte.fontSize = POLICE; texte.characterSize = TAILLE_NOMBRE;
-            texte.anchor = TextAnchor.MiddleCenter; texte.color = SocleInterface.Couleur("encre");
-            Route(objet, "Route", SocleInterface.Couleur("cuivre")); return objet;
+            texte.anchor = TextAnchor.MiddleCenter; texte.color = SocleInterface.Couleur("encre"); return objet;
         }
         Mesh Forme(bool siege)
         {

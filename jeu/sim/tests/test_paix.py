@@ -133,6 +133,7 @@ def test_les_regles_viennent_des_donnees():
     assert {nom: getattr(regles, nom) for nom in brut["poids"]} == brut["poids"]
     assert {nom: getattr(regles, f"ia_{nom}") for nom in brut["ia"]} == brut["ia"] | {
         "parts_du_grenier": tuple(brut["ia"]["parts_du_grenier"])}
+    assert regles.noms == brut["noms"]
 
 
 @pytest.mark.parametrize("chemin, valeur, motif", [
@@ -161,6 +162,8 @@ def test_les_regles_viennent_des_donnees():
     (("ia", "parts_du_grenier"), [0.5, 0], "nombre dans"),
     (("ia", "parts_du_grenier"), [0.1, 0.5], "parts décroissantes"),
     (("ia", "hommage_rapport_des_hommes"), 0.5, "nombre dans"),
+    (("noms", "hommes"), " ", "noms.hommes : un nom attendu"),
+    (("noms", "gloire"), "Gloire", "champs"),
 ])
 def test_une_donnee_qui_ne_tient_pas_est_refusee(chemin, valeur, motif):
     with open(P._CHEMIN, "rb") as fichier:
@@ -592,7 +595,8 @@ def _reserve_lue(monde, maison):
 
 def test_peser_lit_chaque_raison_sur_le_monde(depart):
     with open(P._CHEMIN, "rb") as fichier:
-        poids = tomllib.load(fichier)["poids"]
+        donnees = tomllib.load(fichier)
+    poids, noms = donnees["poids"], donnees["noms"]
     monde = copy.deepcopy(depart)
     for tick, cid, maison in ((100, PLACE, PORTUGAL), (200, PORTUGAISE, CASTILLE)):
         monde.ticks_ecoules = tick
@@ -633,6 +637,7 @@ def test_peser_lit_chaque_raison_sur_le_monde(depart):
         assert pesee["total"] == pytest.approx(sum(r["points"] for r in pesee["raisons"]))
         assert pesee["accepte"] is (pesee["total"] >= 0)
         assert not [r["texte"] for r in pesee["raisons"] if _illisible(r["texte"], PORTUGAL, CASTILLE)]
+        assert not [r["regle"] for r in pesee["raisons"] if r["regle"] not in noms], "une raison sans nom"
         return pesee, {r["regle"]: r["points"] for r in pesee["raisons"]}
 
     blanche, points = lu(_lus())
@@ -777,7 +782,9 @@ def test_le_service_traite_pour_le_joueur_et_sert_la_paix():
                               and any(_pays(serveur.world, l.maitre) == CASTILLE for l in cel.lieux))
         assert statut == 200 and devis == attendu and devis["refus"] is None
         assert devis["guerre"] == guerre.en_document() and devis["termes"] == _termes(annees=1)
-        assert devis["avis"]["raisons"] and devis["le_mien"]["raisons"]
+        noms = P.charger_regles().noms
+        for pesee in (devis["avis"], devis["le_mien"]):
+            assert pesee["raisons"] and [r["nom"] for r in pesee["raisons"]] == [noms[r["regle"]] for r in pesee["raisons"]]
         assert [t["cell_id"] for t in devis["terres_cedables"]["cible"]] == cedables
         assert 10231 not in [t["cell_id"] for t in devis["terres_cedables"]["maison"]]
         assert devis["grain_libre_kg"].keys() == {"maison", "cible"}

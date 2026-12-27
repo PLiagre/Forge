@@ -128,8 +128,10 @@ namespace Forge.Interface
         static void Modificateur(Feuille f, ProvinceLue p, ModificateurDeProvince s)
         {
             var b = new Bulle(s.Nom, MotsDuPays.Phrase(s.Source)); foreach (var x in s.Effets) { if (x.Bourg is double v) b.Ligne(x.Grandeur + " au bourg", MotsDuPays.PourCent(v), MotsDuPays.TonDuModificateur(x.Cle, v)); if (x.AilleursMin is double bas && x.AilleursMax is double haut) b.Ligne(x.Grandeur + " autour", bas == haut ? MotsDuPays.PourCent(bas) : MotsDuPays.PourCent(bas) + " à " + MotsDuPays.PourCent(haut), MotsDuPays.TonDuModificateur(x.Cle, haut)); }
-            if (s.ResteJours is long reste) b.Ligne("Encore", TexteDuMonde.Jours(reste)); var bati = p.Batiments.FirstOrDefault(x => x.Nom == s.Nom); var premier = s.Effets.FirstOrDefault(); double valeur = premier?.Bourg ?? premier?.AilleursMax ?? 0;
-            f.Ligne(bati == null ? MotsDuPays.IconeDuModificateur(premier?.Cle) : MotsDuPays.IconeDuBatiment(bati.Nature), s.Nom, premier == null ? "" : premier.Grandeur + " " + MotsDuPays.PourCent(valeur) + (s.Effets.Count > 1 ? " …" : ""), premier == null ? Ton.Sourd : MotsDuPays.TonDuModificateur(premier.Cle, valeur), b);
+            if (s.ResteJours is long reste) b.Ligne("Encore", TexteDuMonde.Jours(reste)); var bati = p.Batiments.FirstOrDefault(x => x.Nom == s.Nom); var premier = s.Effets.FirstOrDefault(); double Valeur(EffetDeProvince x) => x?.Bourg ?? x?.AilleursMax ?? 0;
+            // Deux effets se lisent sur la ligne ; au-delà, leur nombre, et l'infobulle les dit tous.
+            string dit = string.Join(", ", s.Effets.Take(2).Select(x => x.Grandeur + " " + MotsDuPays.PourCent(Valeur(x)))) + (s.Effets.Count > 2 ? " et " + (s.Effets.Count - 2) + " de plus" : "");
+            f.Ligne(bati == null ? MotsDuPays.IconeDuModificateur(premier?.Cle) : MotsDuPays.IconeDuBatiment(bati.Nature), s.Nom, dit, premier == null ? Ton.Sourd : MotsDuPays.TonDuModificateur(premier.Cle, Valeur(premier)), b);
         }
 
         // Le nom d'une campagne répète celui de son bourg, que la page porte déjà en titre.

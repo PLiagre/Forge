@@ -5832,7 +5832,8 @@ proposition, il ne lit ni n'écrit rien :
   `epuisement.treve_annees` ans suit (règle `guerre_epuisee`).
 
 **Ce que pèse une paix** (`paix.peser`, `{accepte, total, raisons: [{regle, texte,
-valeur, points}]}`), vu de la maison : elle accepte à partir de 0 point. Les
+valeur, points}]}` ; `/guerres/paix` y joint le `nom` de chaque raison, de
+`data/paix.toml`), vu de la maison : elle accepte à partir de 0 point. Les
 quatre premières raisons sont toujours dites, les autres quand elles pèsent.
 `lire_la_balance` lit le monde une fois, `peser_les_termes` essaie ensuite autant
 de termes qu'on veut.

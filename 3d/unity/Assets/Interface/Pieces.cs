@@ -55,6 +55,8 @@ namespace Forge.Interface
             return t;
         }
 
+        // La largeur d'un texte à cette taille, prise sur un texte qui ne se montre pas ; sa police et sa taille d'avant n'y comptent pas.
+        public static float Mesurer(Text regle, string contenu, int taille = CORPS) { regle.font = SocleInterface.Police(false); regle.fontSize = taille; regle.text = contenu; return Mathf.Ceil(regle.preferredWidth); }
         // Le texte, coupé d'un « … » quand sa boîte ne le contient pas : jamais une ligne sur sa voisine.
         public static void Couper(Text texte, string contenu, float largeur)
         {
@@ -171,6 +173,6 @@ namespace Forge.Interface
             i.anchoredPosition = new Vector2(debut + cote / 2 - largeur / 2, 0); Libelle.rectTransform.anchoredPosition = new Vector2(debut + cote + 7, 0); Libelle.rectTransform.sizeDelta = new Vector2(ecrit, Cadre.sizeDelta.y);
         }
         // La largeur que demande un bouton à libellé.
-        public static float Largeur(Geste geste, float cote, Text mesure) { if (string.IsNullOrEmpty(geste.Libelle)) return Pieces.BOUTON + 6; string avant = mesure.text; mesure.text = geste.Libelle; float l = Mathf.Ceil(mesure.preferredWidth) + cote + 26; mesure.text = avant; return l; }
+        public static float Largeur(Geste geste, float cote, Text mesure) => string.IsNullOrEmpty(geste.Libelle) ? Pieces.BOUTON + 6 : Pieces.Mesurer(mesure, geste.Libelle) + cote + 26;
     }
 }

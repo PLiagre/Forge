@@ -67,11 +67,9 @@ namespace Forge.Interface
         // Une nouvelle : son icône, ce qui s'est passé, sa date. Un texte trop long pour une ligne en prend une seconde : une nouvelle se lit entière.
         public void Nouvelle(string nom, string icone, string dit, string date, Bulle bulle, Action clic)
         {
-            const int corps = 13; float jour = Mesurer(date, Pieces.PETIT); bool plie = Mesurer(dit, corps) > Largeur - 2 * RETRAIT - 2 * ENTRE - Pieces.ICONE - jour; var libelle = Case.Libelle(dit, Ton.Normal, corps); libelle.Plie = plie;
+            const int corps = 13; float jour = Pieces.Mesurer(mesure, date, Pieces.PETIT); bool plie = Pieces.Mesurer(mesure, dit, corps) > Largeur - 2 * RETRAIT - 2 * ENTRE - Pieces.ICONE - jour; var libelle = Case.Libelle(dit, Ton.Normal, corps); libelle.Plie = plie;
             Rangee(nom, plie ? 38 : Pieces.LIGNE, bulle, clic, false, Case.Icone(icone), libelle, Case.Valeur(date, Ton.Sourd, jour, Pieces.PETIT));
         }
-
-        float Mesurer(string texte, int corps) { mesure.font = SocleInterface.Police(false); mesure.fontSize = corps; mesure.text = texte; return Mathf.Ceil(mesure.preferredWidth); }
 
         // Une ligne : son icône, ce qu'elle nomme, sa valeur.
         public void Ligne(string icone, string libelle, string valeur, Ton ton = Ton.Normal, Bulle bulle = null, Action clic = null)

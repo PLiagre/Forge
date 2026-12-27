@@ -19,6 +19,10 @@ namespace Forge.Interface.Editor
             return t.horizontalOverflow == HorizontalWrapMode.Wrap ? boite.height > 0 && t.preferredHeight > boite.height + 2 : t.preferredWidth > boite.width + 1.5f;
         }).Select(t => t.transform.parent.name + "/" + t.name + " : " + t.text).ToArray();
 
+        // Les textes montrés que leur boîte coupe d'un « … », et parmi eux les libellés de commandes, qui doivent se lire entiers.
+        public static string[] Coupes(Transform racine) => Textes(racine).Where(t => t.text.EndsWith("…")).Select(t => t.transform.parent.name + " : " + t.text).ToArray();
+        public static string[] LibellesCoupes(Transform racine) => Textes(racine).Where(t => t.name == "Libellé" && t.text.EndsWith("…") && t.transform.parent.TryGetComponent<Button>(out _)).Select(t => t.transform.parent.name + " : " + t.text).ToArray();
+
         // Les boutons à icône, montrés, dont l'icône manque.
         public static string[] SansIcone(Transform racine) => racine.GetComponentsInChildren<Button>(false).Where(b => b.transform.Find("Icône") != null && (!b.transform.Find("Icône").TryGetComponent<RawImage>(out var i) || i.texture == null)).Select(b => b.name).ToArray();
 
@@ -37,7 +41,7 @@ namespace Forge.Interface.Editor
         public static string[] Tous(Transform racine, params string[] identifiants)
         {
             Canvas.ForceUpdateCanvases(); if (!Textes(racine).Any()) return new[] { "aucun texte à l'écran" };
-            return EcranDuPays.CommandesMuettes(racine).Select(n => "commande muette : " + n).Concat(SansIcone(racine).Select(n => "commande sans icône : " + n)).Concat(Debordent(racine).Select(d => "texte hors de sa boîte : " + d)).Concat(Fuites(racine, identifiants).Select(d => "identifiant : " + d)).ToArray();
+            return EcranDuPays.CommandesMuettes(racine).Select(n => "commande muette : " + n).Concat(SansIcone(racine).Select(n => "commande sans icône : " + n)).Concat(Debordent(racine).Select(d => "texte hors de sa boîte : " + d)).Concat(LibellesCoupes(racine).Select(d => "libellé coupé : " + d)).Concat(Fuites(racine, identifiants).Select(d => "identifiant : " + d)).ToArray();
         }
     }
 }

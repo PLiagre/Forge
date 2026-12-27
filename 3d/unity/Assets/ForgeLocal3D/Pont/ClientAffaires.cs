@@ -31,7 +31,7 @@ namespace Forge.Pont
     }
 
     // Une raison d'accepter ou de refuser une paix, et ce qu'elle pèse.
-    public sealed class RaisonDePaix { public string Texte; public double Points; }
+    public sealed class RaisonDePaix { public string Nom, Texte; public double Points; }
     // Une terre qu'un pays peut céder, et ceux de ses habitants qui y vivent.
     public sealed class TerreACeder { public long CellId, Habitants; }
     // Les termes d'une paix, vus de son auteur.
@@ -93,7 +93,7 @@ namespace Forge.Pont
             var grain = Objet(r, "grain_libre_kg"); d.MonGrainKg = Kilos(grain, "grain_libre_kg.maison"); d.SonGrainKg = Kilos(grain, "grain_libre_kg.cible"); var terres = Objet(r, "terres_cedables"); d.MesTerres = ACeder(terres, "terres_cedables.maison"); d.SesTerres = ACeder(terres, "terres_cedables.cible");
             if (Nul(r, "avis")) return d;
             var a = Objet(r, "avis"); d.Accepte = Vrai(a, "avis.accepte"); d.Total = Nombre(a, "avis.total");
-            foreach (var (o, c) in Objets(a, "avis.raisons")) d.Raisons.Add(new RaisonDePaix { Texte = Texte(o, c + ".texte"), Points = Nombre(o, c + ".points") });
+            foreach (var (o, c) in Objets(a, "avis.raisons")) d.Raisons.Add(new RaisonDePaix { Nom = Texte(o, c + ".nom"), Texte = Texte(o, c + ".texte"), Points = Nombre(o, c + ".points") });
             return d;
         }
 

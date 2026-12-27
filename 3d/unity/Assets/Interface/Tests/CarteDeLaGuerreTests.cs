@@ -415,15 +415,33 @@ namespace Forge.Interface.Tests
             Peindre(); Assert.That(calques.PlaqueDe(1), Is.Not.Null, "échantillon vide : la plaque ne revient pas"); Servir(Terres(A, A, B)); Peindre(); Assert.That(racine.GetComponentsInChildren<UnityEngine.UI.Text>(false), Is.Empty, "la plaque d'une armée partie reste à l'écran");
         }
 
+        // Une route part du bord de l'armée, s'arrête au bord du signe de son but, garde sa largeur à l'écran et suit le sol ; son trait est de la couleur donnée, son bord à l'encre, sa pointe au bout.
+        void JugerLaRoute(RouteDeCarte route, PointCarte[] par, Color teinte, float largeurPx, float hauteur)
+        {
+            float km = FormesDeCarte.KmParPixel(carte.camera, carte.PositionSurLaCarte(par[0], 0f).Value); Vector2 Sol(PointCarte p) { var ici = carte.PositionSurLaCarte(p, 0f).Value; return new Vector2(ici.x, ici.z); } var points = par.Select(Sol).ToArray();
+            Assert.That(route.Longueur, Is.EqualTo(points.Zip(points.Skip(1), Vector2.Distance).Sum()).Within(1e-3f), "la route ne passe pas par ses étapes"); Assert.That((route.Point(0f) - points[0]).magnitude + (route.Point(route.Longueur) - points[points.Length - 1]).magnitude, Is.LessThan(1e-3f), "elle ne va pas de l'armée à son but");
+            Assert.That(route.Debut, Is.EqualTo(CarteDeLaGuerre.MIN_PX / 2f * km).Within(1e-3f), "elle ne part pas du bord de l'armée"); Assert.That(route.Fin, Is.EqualTo(route.Longueur - CarteDeLaGuerre.RETRAIT_PX * km).Within(1e-3f), "elle ne s'arrête pas au bord du signe de son but"); Assert.That(route.Largeur, Is.EqualTo(largeurPx * km).Within(1e-3f), "sa largeur ne suit pas l'écran");
+            var rendu = route.Objet.GetComponent<MeshRenderer>(); Assert.That((rendu.enabled, (Color32)rendu.sharedMaterial.color, rendu.sharedMaterial.shader.name), Is.EqualTo((true, (Color32)teinte, FormesDeCarte.SHADER)));
+            Vector3[] sommets = route.Maillage.vertices; Color32[] couleurs = route.Maillage.colors32; Assert.That(sommets, Is.Not.Empty); int dedans = 0, bords = 0; float pointe = RouteDeCarte.DEMI_POINTE * route.Largeur;
+            Vector2 but = route.Point(route.Fin), avant = (route.Point(route.Longueur) - route.Point(route.Longueur - .5f)).normalized; float bout = float.NegativeInfinity;
+            for (int i = 0; i < sommets.Length; i++)
+            {
+                Vector3 p = sommets[i] + route.Objet.parent.localPosition; Assert.That(p.y, Is.EqualTo(carte.SurLeSol(p.x, p.z, hauteur).y).Within(1e-3f), "le coin " + i + " n'est pas sur le sol"); if (couleurs[i].a < 128) { bords++; Assert.That((couleurs[i].r, couleurs[i].g, couleurs[i].b), Is.EqualTo((((Color32)SocleInterface.Couleur("encre")).r, ((Color32)SocleInterface.Couleur("encre")).g, ((Color32)SocleInterface.Couleur("encre")).b))); continue; }
+                dedans++; var ici = new Vector2(p.x, p.z); float ecart = Enumerable.Range(1, points.Length - 1).Min(k => AuTroncon(ici, points[k - 1], points[k])); Assert.That(ecart, Is.LessThanOrEqualTo(pointe + 1e-3f), "la couleur sort de la route"); if (Vector2.Distance(ici, but) < 2f * RouteDeCarte.LONGUEUR_DE_POINTE * route.Largeur) bout = Mathf.Max(bout, Vector2.Dot(ici - but, avant));
+            }
+            Assert.That((dedans > 0, bords > 0), Is.EqualTo((true, true)), "échantillon vide : ni trait ni bord"); Assert.That(bout, Is.EqualTo(0f).Within(1e-3f), "la pointe ne finit pas là où elle le dit");
+        }
+        static float AuTroncon(Vector2 p, Vector2 a, Vector2 b) => Vector2.Distance(p, Vector2.Lerp(a, b, Vector2.Dot(p - a, b - a) / (b - a).sqrMagnitude));
+
         // La marche visée se voit avant de partir : de l'armée aux étapes que le monde en dit, sur le sol, à l'or ; refusée, ou sans armée, elle ne se dessine pas.
         [Test] public void La_marche_visee_se_dessine_avant_de_partir()
         {
             var au20 = new PointCarte(15000, 5000); var au30 = new PointCarte(25000, 5000); Servir(Terres(A, A, B), new ArmeeLue(0, "m10", 20, 0, 1200, 500, null, null, new long[0], au20, new PointCarte[0]));
-            LineRenderer Trait() => racine.transform.Find(CarteDeLaGuerre.VISEE)?.GetComponent<LineRenderer>(); guerre.Viser(0, new MarcheLue("la mer coupe la route", new long[0], new PointCarte[0], 0, 0)); Assert.That(guerre.EnVisee, Is.False, "une marche refusée se dessine");
-            guerre.Viser(0, new MarcheLue(null, new[] { 30L }, new[] { au30 }, 10, 1)); LineRenderer trait = Trait(); Assert.That(guerre.EnVisee, Is.True, "la marche visée ne se dessine pas"); Assert.That((Color32)trait.sharedMaterial.color, Is.EqualTo((Color32)SocleInterface.Couleur("or")));
-            Vector3 depart = trait.GetPosition(0), bout = trait.GetPosition(trait.positionCount - 1); Assert.That((depart - carte.PositionSurLaCarte(au20, CarteDeLaGuerre.HAUTEUR_VISEE).Value).magnitude, Is.LessThan(1e-3f), "elle ne part pas de l'armée"); Assert.That((bout - carte.PositionSurLaCarte(au30, CarteDeLaGuerre.HAUTEUR_VISEE).Value).magnitude, Is.LessThan(1e-3f), "elle n'arrive pas à la dernière étape");
-            for (int i = 0; i < trait.positionCount; i++) Assert.That(trait.GetPosition(i).y, Is.EqualTo(carte.SurLeSol(trait.GetPosition(i).x, trait.GetPosition(i).z, CarteDeLaGuerre.HAUTEUR_VISEE).y).Within(1e-3f), "le point " + i + " n'est pas sur le sol");
-            Assert.That(trait.widthMultiplier, Is.EqualTo(CarteDeLaGuerre.LARGEUR_VISEE_PX * FormesDeCarte.KmParPixel(carte.camera, depart)).Within(1e-3f), "sa largeur ne suit pas l'écran");
+            Voir(8f); guerre.Viser(0, new MarcheLue("la mer coupe la route", new long[0], new PointCarte[0], 0, 0)); Assert.That(guerre.EnVisee, Is.False, "une marche refusée se dessine");
+            guerre.Viser(0, new MarcheLue(null, new[] { 30L }, new[] { au30 }, 10, 1)); Assert.That(guerre.EnVisee, Is.True, "la marche visée ne se dessine pas"); JugerLaRoute(guerre.RouteVisee, new[] { au20, au30 }, SocleInterface.Couleur("or"), CarteDeLaGuerre.LARGEUR_VISEE_PX, CarteDeLaGuerre.HAUTEUR_VISEE);
+            // De plus loin, la même route garde sa largeur à l'écran ; trop courte pour se dessiner entière, il en reste la pointe.
+            float large = guerre.RouteVisee.Largeur; Voir(12f); JugerLaRoute(guerre.RouteVisee, new[] { au20, au30 }, SocleInterface.Couleur("or"), CarteDeLaGuerre.LARGEUR_VISEE_PX, CarteDeLaGuerre.HAUTEUR_VISEE); Assert.That(guerre.RouteVisee.Largeur, Is.EqualTo(1.5f * large).Within(1e-3f));
+            Voir(150f); var courte = guerre.RouteVisee; Assert.That(courte.Fin - courte.Debut, Is.EqualTo(RouteDeCarte.LONGUEUR_DE_POINTE * courte.Largeur).Within(1e-3f), "vue de loin, la marche n'est pas sa pointe"); Assert.That((courte.Debut >= 0f, courte.Fin <= courte.Longueur, courte.Maillage.vertexCount > 0), Is.EqualTo((true, true, true))); Voir(8f);
             guerre.Viser(0, null); Assert.That(guerre.EnVisee, Is.False, "la marche reste dessinée une fois renoncée"); guerre.Viser(7, new MarcheLue(null, new[] { 30L }, new[] { au30 }, 10, 1)); Assert.That(guerre.EnVisee, Is.False, "une armée absente a une marche");
         }
         TextMesh Ville(string nom, Vector3 ici) { var t = new GameObject(nom).AddComponent<TextMesh>(); t.text = nom; t.transform.SetParent(racine.transform, false); t.transform.localPosition = ici; return t; }
@@ -464,13 +482,10 @@ namespace Forge.Interface.Tests
             Assert.That(objet.Find("Nombre").localPosition.z, Is.EqualTo(FormesDeCarte.RAYON_DE_L_ARMEE_KM * echelle + CarteDeLaGuerre.MARGE_DU_NOMBRE_PX * FormesDeCarte.KmParPixel(carte.camera, objet.position)).Within(1e-3f), "le nombre n'est pas au nord du socle");
             float orthographique = carte.camera.orthographicSize; carte.camera.orthographicSize = 2000f; guerre.SuivreLaVue();
             Assert.That(figurine.localScale.x, Is.GreaterThan(5f * echelle), "de loin, l'armée n'est pas grossie"); carte.camera.orthographicSize = orthographique; guerre.SuivreLaVue();
-            // La route est drapée sur le sol : de l'armée à l'étape, à 10 km, un point tous les 6 km au plus, chacun à sa hauteur au-dessus du sol.
-            var route = objet.Find("Route").GetComponent<LineRenderer>(); Assert.That(route.positionCount, Is.EqualTo(3));
-            for (int k = 0; k < route.positionCount; k++)
-            {
-                Vector3 p = objet.localPosition + route.GetPosition(k);
-                Assert.That((p - carte.SurLeSol(5f * k, 0f, CarteDeLaGuerre.HAUTEUR_ROUTE)).magnitude, Is.LessThan(1e-3f), "le point " + k + " de la route n'est pas sur le sol, de l'armée à l'étape servie");
-            }
+            // Sa route, à la couleur de son pays, de l'armée à l'étape servie, à 10 km ; puis par un tournant.
+            var ici20 = new PointCarte(15000, 5000); var au30 = new PointCarte(25000, 5000); Voir(8f); JugerLaRoute(guerre.RouteDe(0), new[] { ici20, au30 }, guerre.CouleurDuPays(A), CarteDeLaGuerre.LARGEUR_ROUTE_PX, CarteDeLaGuerre.HAUTEUR_ROUTE);
+            Assert.That(guerre.RouteDe(0).Objet.parent, Is.SameAs(objet)); var angle = new PointCarte(25000, 1000); Servir(Terres(A, A, B), Armee(null, angle, au30)); JugerLaRoute(guerre.RouteDe(0), new[] { ici20, angle, au30 }, guerre.CouleurDuPays(A), CarteDeLaGuerre.LARGEUR_ROUTE_PX, CarteDeLaGuerre.HAUTEUR_ROUTE);
+            carte.camera.orthographicSize = orthographique; guerre.SuivreLaVue();
             Assert.That(guerre.TexteLegende, Does.Contain("\nAvalon : 1 200 hommes, en marche"));
             Assert.That(TexteDuMonde.Interdit(guerre.TexteLegende, A, B, "m20") ?? TexteDuMonde.SansUnite(guerre.TexteLegende), Is.Null, guerre.TexteLegende);
             Assert.That(objet.GetComponentsInChildren<Collider>(true), Is.Empty);
@@ -478,9 +493,9 @@ namespace Forge.Interface.Tests
             Peindre(); objet.Find("Nombre").GetComponent<MeshRenderer>().enabled = false; Peindre(); Assert.That(objet.Find("Nombre").GetComponent<MeshRenderer>().enabled, Is.True);
             Servir(Terres(A, A, B), Armee(30)); objet = racine.transform.Find(CarteDeLaGuerre.ARMEES + "/Armée 0");
             Assert.That(objet.Find(CarteDeLaGuerre.FIGURINE).GetComponent<MeshFilter>().sharedMesh.name, Is.EqualTo("Armée au siège"), "au siège, l'armée garde ses piquiers");
-            Assert.That((objet.Find("Nombre").GetComponent<TextMesh>().text, guerre.ArmeesPosees.Single().Signe), Is.EqualTo(("1 200", "AlertesEtOrdres/siege"))); Assert.That(objet.Find("Route").GetComponent<LineRenderer>().positionCount, Is.Zero);
+            Assert.That((objet.Find("Nombre").GetComponent<TextMesh>().text, guerre.ArmeesPosees.Single().Signe), Is.EqualTo(("1 200", "AlertesEtOrdres/siege"))); Assert.That((guerre.RouteDe(0).Montree, guerre.RouteDe(0).Objet.GetComponent<MeshRenderer>().enabled), Is.EqualTo((false, false)), "au siège, l'armée garde sa route");
             Assert.That(guerre.NombresDesArmees, Has.Count.EqualTo(1));
-            Servir(Terres(A, A, B)); Assert.That(racine.transform.Find(CarteDeLaGuerre.ARMEES).childCount, Is.Zero, "l'armée qui n'est plus servie reste dessinée"); Assert.That(guerre.NombresDesArmees, Is.Empty);
+            Servir(Terres(A, A, B)); Assert.That(racine.transform.Find(CarteDeLaGuerre.ARMEES).childCount, Is.Zero, "l'armée qui n'est plus servie reste dessinée"); Assert.That(guerre.NombresDesArmees, Is.Empty); Assert.That(guerre.RouteDe(0), Is.Null);
         }
 
         [Test] public void Une_lecture_absente_se_dit_et_rend_les_couleurs_du_depart()

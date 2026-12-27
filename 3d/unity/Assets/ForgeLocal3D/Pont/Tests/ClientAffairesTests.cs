@@ -30,7 +30,7 @@ namespace Forge.Pont.Tests
         [Test] public void Une_paix_blanche_se_lit_avec_l_avis_de_l_autre()
         {
             var p = LireLaPaix(); var avis = O(O(Figees["paix"])["avis"]);
-            Assert.AreEqual((SAVOIE, FRANCE, 1L), (p.Maison, p.Cible, p.TreveAnnees)); Assert.IsNull(p.Refus); Assert.AreEqual((avis["accepte"], avis["total"], L(avis["raisons"]).Count), ((object)p.Accepte.Value, (object)p.Total, p.Raisons.Count)); Assert.IsTrue(p.Raisons.All(r => r.Texte.Length > 0));
+            Assert.AreEqual((SAVOIE, FRANCE, 1L), (p.Maison, p.Cible, p.TreveAnnees)); Assert.IsNull(p.Refus); Assert.AreEqual((avis["accepte"], avis["total"], L(avis["raisons"]).Count), ((object)p.Accepte.Value, (object)p.Total, p.Raisons.Count)); Assert.IsTrue(p.Raisons.All(r => r.Texte.Length > 0)); CollectionAssert.AreEqual(L(avis["raisons"]).Select(r => O(r)["nom"]), p.Raisons.Select(r => r.Nom));
             var brute = O(Figees["paix"]); Assert.AreEqual((O(brute["treve_permise"])["minimum"], O(brute["treve_permise"])["maximum"]), ((object)(double)p.TreveMinimum, (object)(double)p.TreveMaximum)); Assert.AreEqual((O(brute["grain_libre_kg"])["maison"], O(brute["grain_libre_kg"])["cible"]), ((object)p.MonGrainKg, (object)p.SonGrainKg));
             Assert.Greater(p.MesTerres.Count, 0); Assert.AreEqual((L(O(brute["terres_cedables"])["maison"]).Count, L(O(brute["terres_cedables"])["cible"]).Count), (p.MesTerres.Count, p.SesTerres.Count)); Assert.IsTrue(p.SesTerres.All(t => t.Habitants > 0)); Assert.IsFalse(p.MesTerres.Any(t => t.CellId == 10433), "la capitale ne se cède pas");
         }

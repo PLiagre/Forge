@@ -769,18 +769,21 @@
    "accepte": false,
    "raisons": [
     {
+     "nom": "Guerre ouverte",
      "points": -40.0,
      "regle": "guerre_en_cours",
      "texte": "La guerre est ouverte : y renoncer coûte.",
      "valeur": 5
     },
     {
+     "nom": "Aucune place prise",
      "points": 0.3424657534246575,
      "regle": "sans_avancer",
      "texte": "Aucune place prise depuis 5 jours.",
      "valeur": 5
     },
     {
+     "nom": "Rapport des forces",
      "points": -7.768301350390903,
      "regle": "hommes",
      "texte": "Sous les armes, ce pays peut tenir 20 000 hommes, l'adversaire 2 512 hommes.",
@@ -790,9 +793,10 @@
      }
     },
     {
+     "nom": "Réserve de grain",
      "points": 15.0,
      "regle": "grenier",
-     "texte": "Au grenier 0 kg, pour une réserve voulue de 618 750 kg.",
+     "texte": "Au grenier 0 kg, pour une réserve voulue de 618,8 t.",
      "valeur": {
       "grenier_kg": 0.0,
       "reserve_voulue_kg": 618750.0
@@ -828,18 +832,21 @@
    "accepte": false,
    "raisons": [
     {
+     "nom": "Guerre ouverte",
      "points": -40.0,
      "regle": "guerre_en_cours",
      "texte": "La guerre est ouverte : y renoncer coûte.",
      "valeur": 5
     },
     {
+     "nom": "Aucune place prise",
      "points": 0.3424657534246575,
      "regle": "sans_avancer",
      "texte": "Aucune place prise depuis 5 jours.",
      "valeur": 5
     },
     {
+     "nom": "Rapport des forces",
      "points": 7.768301350390903,
      "regle": "hommes",
      "texte": "Sous les armes, ce pays peut tenir 2 512 hommes, l'adversaire 20 000 hommes.",
@@ -849,9 +856,10 @@
      }
     },
     {
+     "nom": "Réserve de grain",
      "points": 0.0,
      "regle": "grenier",
-     "texte": "Au grenier 1 000 000 kg, pour une réserve voulue de 85 980,75 kg.",
+     "texte": "Au grenier 1 000 t, pour une réserve voulue de 86 t.",
      "valeur": {
       "grenier_kg": 1000000.0,
       "reserve_voulue_kg": 85980.75
