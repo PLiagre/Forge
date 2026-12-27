@@ -34,6 +34,8 @@ from sim.pays import PaysInconnu, pays
 from sim.province_servie import document_de_la_province
 from sim.jauges import avant_le_tick, document_des_jauges
 from sim.evenements import document_de_l_evenement
+from sim.alertes import document_des_alertes
+from sim.temps import document_du_temps
 from sim.batiments import document_des_batiments, documents_des_plans
 from sim.cite import devis as devis_de_la_cite, document_de_la_cite
 from sim.livre import document_du_livre
@@ -41,7 +43,7 @@ from sim.metiers import document_des_metiers
 from sim.quartiers import document_des_quartiers
 from sim.capitales import toutes_les_maisons_de_l_ia
 from sim.jouables import maisons_jouables
-from sim.pays_servis import sources_des_pays
+from sim.pays_servis import noms_des_pays_tenus, sources_des_pays
 from sim.villes_3d import charger_villes_3d
 from sim.intentions import IntentionRefusee, TYPE_TRACER_ROUTE, TYPE_DECOUPER_PARCELLE, TYPE_POSER_BATIMENT, TYPE_TRACER_ENCEINTE, TYPE_BATIR_DANS_UNE_PROVINCE, TYPE_FIXER_PART, TYPE_OUVRIR_GRENIER, TYPE_REPONDRE_EVENEMENT, TYPE_DECLARER_GUERRE, TYPE_LEVER_ARMEE, TYPE_MARCHER, TYPE_ASSIEGER, TYPE_RENVOYER_ARMEE, TYPE_PROPOSER_PAIX, TYPE_ACCEPTER_PAIX, TYPE_REFUSER_PAIX, TYPE_DONNER_UNE_CONSIGNE, TYPES_DE_BATAILLE, TYPES_DE_LA_CITE, recevoir_intention
 from sim.maisons import charger_maisons
@@ -853,6 +855,22 @@ class ServeurMonde(ThreadingHTTPServer):
                 raise MaisonInconnue(maison_id)
             return _serialiser(document_de_l_evenement(self.world, maison_id))
 
+    def octets_des_alertes(self, maison_id):
+        """`/alertes` : ce qui réclame l'œil de la maison et les nouvelles de son année, sous le verrou du tick."""
+        with self.verrou_tick:
+            if not any(m.id == maison_id for m in self.world.maisons):
+                raise MaisonInconnue(maison_id)
+            sources = self._sources_des_pays()
+            return _serialiser(document_des_alertes(self.world, maison_id, self._noms,
+                                                    noms_des_pays_tenus(sources.table, sources.maisons)))
+
+    def octets_du_temps(self, cell_id):
+        """`/temps` : la saison et le temps qu'il fait dans une terre, sous le verrou du tick."""
+        with self.verrou_tick:
+            if cell_id not in self.world.cells:
+                raise KeyError(cell_id)
+            return _serialiser(document_du_temps(self.world, cell_id))
+
     def maisons_de_l_ia(self):
         """La liste des maisons de l'IA du monde servi, calculée une fois."""
         if self._maisons_ia is None or self._maisons_ia[0] is not self.world:
@@ -1105,6 +1123,35 @@ class RequetesMonde(BaseHTTPRequestHandler):
                 corps = self.server.octets_de_l_evenement(recue)
             except MaisonInconnue:
                 self._refuser(HTTPStatus.NOT_FOUND, f"maison inconnue : reçu {recue!r}")
+                return
+            self._repondre_octets(HTTPStatus.OK, corps)
+            return
+        if cible.path == "/alertes":
+            # Ce qui réclame l'œil de la maison, et les nouvelles de son année, au tick du monde.
+            valeurs = parse_qs(cible.query, keep_blank_values=True).get("maison")
+            recue = None if valeurs is None else valeurs if len(valeurs) != 1 else valeurs[0]
+            if not isinstance(recue, str) or not recue:
+                self._refuser(HTTPStatus.BAD_REQUEST,
+                              f"paramètre maison invalide : reçu {recue!r}, attendu un identifiant de maison")
+                return
+            try:
+                corps = self.server.octets_des_alertes(recue)
+            except MaisonInconnue:
+                self._refuser(HTTPStatus.NOT_FOUND, f"maison inconnue : reçu {recue!r}")
+                return
+            self._repondre_octets(HTTPStatus.OK, corps)
+            return
+        if cible.path == "/temps":
+            # La saison, le temps du jour et les mois d'une terre, au tick du monde.
+            try:
+                cell_id = _parametre_entier(cible.query, "cell")
+            except ValueError as exc:
+                self._refuser(HTTPStatus.BAD_REQUEST, str(exc))
+                return
+            try:
+                corps = self.server.octets_du_temps(cell_id)
+            except KeyError:
+                self._refuser(HTTPStatus.NOT_FOUND, f"cell inconnu : reçu {cell_id!r}")
                 return
             self._repondre_octets(HTTPStatus.OK, corps)
             return

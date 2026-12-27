@@ -182,6 +182,11 @@ Ce que le monde ne sait toujours pas faire, et qu'aucun lot n'a encore ouvert :
   rang du jour dans cette année : elle ne porte ni mois, ni semaine, ni fête.
 - **s'allier.** Une maison lève, déclare, marche, assiège, se bat, prend une
   place et traite (« La guerre »), mais nul allié n'entre dans une guerre.
+- **vivre le temps qu'il fait.** Le service dit la neige et l'orage (« La saison
+  et le temps qu'il fait »), mais ils ne gâtent ni une récolte ni une marche, et
+  le sol d'un champ de bataille se tire à part.
+- **porter une peste.** La fièvre d'une ville part de son eau et y reste (« Le
+  plan compte ») ; aucune maladie ne passe d'une terre à l'autre.
 
 ## Le mur qui sépare la couche 1 de la couche 2
 
@@ -4789,6 +4794,63 @@ Un refus est `null` exactement quand le dépôt accepterait le geste au même
 instant : la vue appelle les vérifications du dépôt et ne fait que récrire leur
 raison dans les mots du joueur, sans identifiant et avec les unités. Sans
 `maison`, aucun geste n'a de prix ; une maison ou une cellule inconnue répond 404.
+
+## La saison et le temps qu'il fait, vue dérivée
+
+`GET /temps?cell=N` sert la saison d'une terre, le temps du jour et ses douze
+mois (`sim/temps.py`, chiffres de `data/temps.toml`, **niveau 2**). **Le temps se
+lit et n'agit sur rien** : ni la récolte, ni la marche, ni le sol d'un champ de
+bataille ne le relisent. Il a son propre hasard, tiré de la graine du monde, de
+la cellule et de l'épisode : le lire ne décale aucun tirage, et le même jour
+rend toujours le même ciel.
+
+- **La saison** est celle du calendrier (`champ.saison_du_jour`). `recolte` est
+  le facteur de saison du moteur pour ce jour (« Le rendement agricole et sa
+  variabilité ») : cela, oui, le monde le vit.
+- **La température** suit la durée du jour de la terre avec trente jours de
+  retard. Sa moyenne annuelle vient du plus long jour (du Caire à la Laponie),
+  moins ce que le relief ôte ; son amplitude grandit loin de la mer.
+- **Le ciel** se tire par épisodes de deux à six jours : mouillé avec la chance
+  que donne la pluie annuelle de la terre et la saison, sec sinon. Il neige sous
+  1 °C, il tonne parfois au-dessus de 17 °C ; un ciel clair est de gel ou de
+  chaleur à ses extrêmes. Il se décide une fois, à la température du milieu de
+  l'épisode.
+- **`mois`** : premier et dernier jour, saison, température ordinaire et récolte
+  de chaque mois, lus à son milieu.
+
+La durée du jour passe par un cosinus : elle est arrondie avant tout ce qui en
+dépend, pour que chaque machine serve le même degré.
+
+## Les alertes et les nouvelles, vue dérivée
+
+`GET /alertes?maison=M` sert ce qui réclame l'œil d'une maison et les faits de
+son année (`sim/alertes.py`, seuils et noms de `data/alertes.toml`). Rien ne s'y
+stocke : tout se lit sur l'état du monde au tick courant.
+
+**Une alerte** dure tant que sa cause dure et se tait avec elle ; un fait d'un
+jour (un feu, une place prise, une victoire) reste signalé quelques jours. Les
+sortes vont de la plus grave à la moins grave :
+
+| gravité | sortes |
+|---|---|
+| `danger` | `siege`, `attaque` (une armée ennemie marche sur un lieu ou s'y tient), `bataille`, `famine`, `fievre`, `incendie`, `guerre`, `perte`, `defaite` |
+| `attention` | `evenement`, `vivres`, `grenier` (vide, ou trop bas pour les chantiers ouverts), `reserve`, `chantier` |
+| `information` | `offre` (une paix proposée) |
+| `bonne` | `victoire`, `prise`, `acheve` |
+
+Chaque sorte présente porte son nombre de cas et les cas eux-mêmes, le plus
+pressant d'abord : la phrase entière (`dit`), la même chose en deux mots
+(`lieu`, `mesure`), le lieu où elle mène et une `cle` qui ne change pas tant que
+la cause dure. La guerre et la famine se signalent aussi chez les vassaux
+(`tenue`) ; le grain, les chantiers et les armées, chez la maison seule.
+
+**Une nouvelle** est un fait daté que le monde garde déjà : une guerre déclarée,
+une place prise, une bataille, une paix, un hommage, où que ce soit ; un feu, une
+fièvre, une famine, un chantier achevé, chez la maison. `chez_vous` dit si elle
+ou un de ses vassaux y est mêlé. Elles tiennent un an.
+
+La fièvre est la seule maladie du monde, et une ville dessinée la seule à
+brûler : **la peste n'existe pas**, et aucune alerte ne la nomme.
 
 ## La cité
 

@@ -1,0 +1,328 @@
+"""Les alertes et les nouvelles d'une maison (`sim/alertes.py`, `GET /alertes`).
+
+- Une alerte naît avec sa cause, la nomme et mène à son lieu ; elle se tait dès que la cause cesse.
+- La guerre et la famine se signalent aussi chez les vassaux ; le grain et les chantiers, chez la maison seule.
+- Une nouvelle est un fait daté que le monde garde ; aucun texte ne montre un identifiant.
+- Lire ne change pas le monde.
+"""
+import copy
+from dataclasses import replace
+import json
+from pathlib import Path
+import re
+import tomllib
+
+import pytest
+
+import sim.constants as c
+from sim import alertes as A, batiments as B, cite as C, evenements as E, guerre as G, paix as P, quartiers as Q, rencontres as R
+from sim.model import ecrire_stock_marchandise
+from sim.noms import noms_depuis_monde
+from sim.tests.test_carte_servie import _service_local
+from sim.tests.test_monde import requete_service
+from sim.tests.test_rencontres import FLORENCE, MILAN, _face_a_face
+from sim.world import World
+
+NOURRITURE = c.MARCHANDISE_NOURRITURE
+SAVOIE, FRANCE, CHAMBERY, PARIS = "grande-12", "grande-3", 10433, 10322
+JOUR = 60
+FIGEE = Path(__file__).parents[3] / "3d/unity/Assets/ForgeLocal3D/Pont/Tests/alertes-savoie.json"
+
+
+@pytest.fixture(scope="module")
+def depart():
+    return World.charger(rng_seed=0)
+
+
+@pytest.fixture(scope="module")
+def noms(depart):
+    return noms_depuis_monde(depart)
+
+
+def _calme(depart):
+    """La Savoie au soixantième jour, le grenier et les lieux pleins : rien ne réclame personne."""
+    monde = copy.deepcopy(depart)
+    monde.ticks_ecoules = JOUR
+    monde.greniers[SAVOIE][NOURRITURE] = 1e6
+    for _cle, lieu in A._Releve(monde, SAVOIE, None, {}).a_moi():
+        ecrire_stock_marchandise(lieu, NOURRITURE, lieu.population * 200.0)
+    return monde
+
+
+@pytest.fixture
+def calme(depart):
+    return _calme(depart)
+
+
+def _alertes(monde, noms, maison=SAVOIE):
+    return {alerte["sorte"]: alerte for alerte in A.document_des_alertes(monde, maison, noms)["alertes"]}
+
+
+def _lieu_d_un_vassal(monde):
+    """La première terre dont le bourg est à un vassal de la Savoie, et ce vassal."""
+    releve = A._Releve(monde, SAVOIE, None, {})
+    return next((cid, lieu.maitre) for (cid, rang), lieu in sorted(releve.lieux.items()) if rang == 0 and lieu.maitre != SAVOIE)
+
+
+# ---------- Une cause, son alerte, et la fin de la cause ----------
+
+def _guerre(monde, debut=JOUR - 5):
+    monde.guerres = [*monde.guerres, G.Guerre(90, FRANCE, SAVOIE, debut)]
+
+
+def _armee(monde, **champs):
+    ici = {"identifiant": 7, "maison": FRANCE, "cell_id": PARIS, "rang": 0, "effectifs": ((PARIS, 0, 1200),), "vivres_kg": 1e5, "debut": 50}
+    monde.armees = [*monde.armees, G.Armee(**ici | champs)]
+
+
+def _en_marche(monde):
+    _guerre(monde)
+    route = G.chemin(monde, PARIS, CHAMBERY)
+    _armee(monde, destination=(CHAMBERY, 0), route=route)
+
+
+def _assiegee(monde):
+    _guerre(monde)
+    cid, vassal = _lieu_d_un_vassal(monde)
+    _armee(monde, cell_id=cid, siege=cid)
+    monde.sieges = {cid: G.Siege(cid, FRANCE, vassal, JOUR - 12, 900)}
+
+
+def _affamee(monde, jours=23):
+    monde.cells[CHAMBERY].lieux[0].duree_faim_ticks = jours
+
+
+def _a_court(monde):
+    lieu = monde.cells[CHAMBERY].lieux[0]
+    ecrire_stock_marchandise(lieu, NOURRITURE, lieu.population * c.FOOD_CONSUMPTION_KG_PER_PERSON_PER_TICK * 12.5)
+
+
+def _en_feu(monde):
+    lots = sorted(C.lire_cite(monde, CHAMBERY).maisons)[:3]
+    monde.quartiers = {CHAMBERY: Q.Quartiers(incendies=(Q.Incendie(JOUR - 2, lots[0], tuple(lots), 2, 100.0),))}
+
+
+def _malade(monde, fin=JOUR + 20):
+    place = Q.site_de(CHAMBERY).document["eau"]["nom"]
+    monde.quartiers = {CHAMBERY: Q.Quartiers(fievres=(Q.Fievre(JOUR - 20, fin, place, (), 863, 43),))}
+
+
+def _chantier(monde, arret="sans_grain", usage="forge"):
+    ouverts = {x.lot for x in C.lire_cite(monde, CHAMBERY).cite.chantiers}
+    lot = next(l for l in C.lots_nus(C.lire_cite(monde, CHAMBERY)) if l not in ouverts)
+    C.ouvrir(monde, SAVOIE, CHAMBERY, C.MAISON, lot, usage)
+    cite = monde.cites[CHAMBERY]
+    monde.cites = {**monde.cites, CHAMBERY: replace(cite, chantiers=(*cite.chantiers[:-1], replace(cite.chantiers[-1], arret=arret)))}
+
+
+def _grenier_a_sec(monde):
+    monde.greniers[SAVOIE][NOURRITURE] = 0.0
+
+
+def _evenement(monde):
+    monde.evenements = {SAVOIE: {"identifiant": "famine", "ouvert": JOUR, "lieux": [[CHAMBERY, 0]]}}
+
+
+def _offre(monde):
+    _guerre(monde, debut=1)
+    termes = P.Termes(P.Part(), P.Part(), 5)
+    monde.propositions = [P.Proposition(0, 90, FRANCE, SAVOIE, termes, JOUR - 3)]
+
+
+def _prise(monde, de, a):
+    monde.prises = [{"tick": JOUR - 4, "cell_id": CHAMBERY, "de": de, "a": a, "armee": 7, "rangs": [0], "siege": None}]
+
+
+def _grange(monde, fin=JOUR - 1):
+    monde.batiments_de_province = [B.BatimentDeProvince(0, "grange", CHAMBERY, SAVOIE, 400, 400, False, 20, fin)]
+
+
+def _sans(champ, vide):
+    return lambda monde: setattr(monde, champ, vide)
+
+
+CAUSES = [
+    ("siege", _assiegee, _sans("sieges", {})),
+    ("attaque", _en_marche, _sans("armees", [])),
+    ("famine", _affamee, lambda monde: _affamee(monde, 0)),
+    ("reserve", _a_court, lambda monde: ecrire_stock_marchandise(monde.cells[CHAMBERY].lieux[0], NOURRITURE, 1e8)),
+    ("incendie", _en_feu, lambda monde: setattr(monde, "ticks_ecoules", JOUR + 9)),
+    ("fievre", _malade, lambda monde: _malade(monde, JOUR)),
+    ("guerre", _guerre, lambda monde: setattr(monde, "ticks_ecoules", JOUR + 26)),
+    ("perte", lambda monde: _prise(monde, SAVOIE, FRANCE), _sans("prises", [])),
+    ("prise", lambda monde: _prise(monde, FRANCE, SAVOIE), lambda monde: setattr(monde, "ticks_ecoules", JOUR + 7)),
+    ("evenement", _evenement, _sans("evenements", {})),
+    ("vivres", lambda monde: _armee(monde, maison=SAVOIE, cell_id=CHAMBERY, vivres_kg=1200 * 2.5 * 3), _sans("armees", [])),
+    ("grenier", _grenier_a_sec, lambda monde: monde.greniers[SAVOIE].update({NOURRITURE: 1e6})),
+    ("chantier", _chantier, lambda monde: monde.cites.update({CHAMBERY: replace(monde.cites[CHAMBERY], chantiers=())})),
+    ("offre", _offre, _sans("propositions", [])),
+    ("acheve", _grange, lambda monde: _grange(monde, JOUR - 10)),
+]
+
+
+@pytest.mark.parametrize("sorte, poser, lever", CAUSES, ids=[cause[0] for cause in CAUSES])
+def test_une_alerte_nait_avec_sa_cause_et_se_tait_avec_elle(calme, noms, sorte, poser, lever):
+    assert _alertes(calme, noms) == {}
+    poser(calme)
+    alerte = _alertes(calme, noms)[sorte]
+    assert alerte["nombre"] == len(alerte["cas"]) == 1 and alerte["gravite"] == A.charger_regles().sortes[sorte]["gravite"]
+    (cas,) = alerte["cas"]
+    # Le lieu mène quelque part : la cellule et le rang existent.
+    assert cas["cell_id"] in calme.cells and any(l.rang == cas["rang"] for l in calme.cells[cas["cell_id"]].lieux)
+    assert cas["dit"] and cas["lieu"] and cas["mesure"]
+    assert not re.search(r"grande-|plausible-|institution-|_|None|\{", cas["dit"] + cas["lieu"] + cas["mesure"]), cas
+    lever(calme)
+    assert sorte not in _alertes(calme, noms)
+
+
+def test_les_alertes_couvrent_toutes_les_sortes_du_fichier():
+    """La bataille, la victoire et la défaite se jouent dans une vraie rencontre ; la paix et l'hommage ne sont que des nouvelles."""
+    assert {cause[0] for cause in CAUSES} | {"bataille", "victoire", "defaite", "paix", "hommage"} == set(A.SORTES)
+
+
+def test_ce_qu_une_alerte_mesure(calme, noms):
+    _en_marche(calme)
+    _affamee(calme)
+    _chantier(calme)
+    lues = _alertes(calme, noms)
+    jours = max(1, -(-G.km_de_marche(calme, calme.armees[0], calme.armees[0].route) // G.charger_regles().vitesse_marche_km_par_jour))
+    assert lues["attaque"]["cas"][0]["mesure"] == f"{jours:.0f} jours" and "1 200 hommes de France" in lues["attaque"]["cas"][0]["dit"].replace("\u202f", " ").replace("\xa0", " ")
+    assert (lues["famine"]["cas"][0]["mesure"], lues["famine"]["cas"][0]["depuis"]) == ("23 jours", JOUR - 23)
+    assert (lues["chantier"]["cas"][0]["lieu"], lues["chantier"]["cas"][0]["mesure"]) == ("Forge, Chambéry", "sans grain")
+    # Un lieu qui meurt de faim n'est pas signalé une seconde fois pour sa réserve.
+    ecrire_stock_marchandise(calme.cells[CHAMBERY].lieux[0], NOURRITURE, 0.0)
+    assert "reserve" not in _alertes(calme, noms)
+    # De la plus grave à la moins grave.
+    gravites = [A.GRAVITES.index(a["gravite"]) for a in A.document_des_alertes(calme, SAVOIE, noms)["alertes"]]
+    assert gravites == sorted(gravites) and len(set(gravites)) > 1
+
+
+def test_un_vassal_compte_pour_la_guerre_et_la_famine_pas_pour_le_grain(calme, noms):
+    cid, vassal = _lieu_d_un_vassal(calme)
+    lieu = calme.cells[cid].lieux[0]
+    ecrire_stock_marchandise(lieu, NOURRITURE, 0.0)
+    assert _alertes(calme, noms) == {}
+    lieu.duree_faim_ticks = 12
+    assert _alertes(calme, noms)["famine"]["cas"][0]["tenue"] == "vassal"
+    # Le même jour, le vassal lit la sienne, et la France ne lit rien.
+    assert _alertes(calme, noms, vassal)["famine"]["cas"][0]["tenue"] == "vous"
+    assert "famine" not in _alertes(calme, noms, FRANCE)
+
+
+def test_les_cas_du_plus_au_moins_pressant_et_leur_nombre_entier(calme, noms, monkeypatch):
+    releve = A._Releve(calme, FRANCE, None, {})
+    lieux = [cle for cle, lieu in releve.a_moi() if lieu.population > 0][:6]
+    assert len(lieux) == 6
+    for rang, (cid, r) in enumerate(lieux):
+        calme.cells[cid].lieux[r].duree_faim_ticks = 10 + rang
+    famine = _alertes(calme, noms, FRANCE)["famine"]
+    assert famine["nombre"] == 6 and [cas["mesure"] for cas in famine["cas"]] == [f"{jours} jours" for jours in range(15, 9, -1)]
+    regles = A.charger_regles()
+    monkeypatch.setattr(regles, "cas", {"au_plus": 2})
+    famine = _alertes(calme, noms, FRANCE)["famine"]
+    assert (famine["nombre"], len(famine["cas"])) == (6, 2)
+
+
+def test_une_bataille_attend_puis_se_gagne_et_se_perd(depart, noms):
+    monde = _face_a_face(depart, hommes=(3000, 400), joueur=MILAN)
+    G.avancer(monde)
+    assert R.batailles_qui_retiennent(monde)
+    assert _alertes(monde, noms, MILAN)["bataille"]["cas"][0]["bataille"] == monde.batailles[0].identifiant
+    monde = _face_a_face(depart, hommes=(3000, 400))
+    G.avancer(monde)
+    assert monde.batailles[0].etat == R.FINIE
+    gagne, perd = _alertes(monde, noms, MILAN), _alertes(monde, noms, FLORENCE)
+    assert "victoire" in gagne and "defaite" not in gagne and "defaite" in perd and "victoire" not in perd
+    (nouvelle,) = [n for n in A.document_des_alertes(monde, SAVOIE, noms)["nouvelles"] if n["sorte"] == "bataille"]
+    assert nouvelle["dit"].startswith("Milan bat Florence à ") and not nouvelle["chez_vous"]
+
+
+def test_les_nouvelles_sont_les_faits_de_l_annee(calme, noms):
+    calme.ticks_ecoules = 500
+    calme.guerres = [G.Guerre(90, FRANCE, SAVOIE, 450), G.Guerre(91, MILAN, FRANCE, 100)]
+    cid, vassal = _lieu_d_un_vassal(calme)
+    _prise(calme, vassal, MILAN)
+    calme.prises = [dict(calme.prises[0], tick=300, cell_id=cid)]
+    _grange(calme, 460)
+    E.poser_les_famines(calme, [(CHAMBERY, 0)])
+    _affamee(calme)
+    E.poser_les_famines(calme, [(CHAMBERY, 0)])
+    calme.hommages = [{"vassal": MILAN, "suzerain": FRANCE, "tick": 320}]
+    calme.paix = [{"tick": 400, "issue": "traite", "guerre": G.Guerre(80, FRANCE, FLORENCE, 200).en_document(), "proposition": None, "terres": [], "treve": None}]
+    nouvelles = A.document_des_alertes(calme, SAVOIE, noms)["nouvelles"]
+    assert [(n["tick"], n["sorte"], n["chez_vous"]) for n in nouvelles] == [
+        (500, "famine", True), (460, "acheve", True), (450, "guerre", True), (400, "paix", False), (320, "hommage", False),
+        (300, "perte", True), (200, "guerre", False)]
+    assert [n["date"] for n in nouvelles] == [c.date_de_tick(n["tick"]) for n in nouvelles]
+    dits = [n["dit"] for n in nouvelles]
+    assert dits[1:] == ["Grange : chantier achevé à Chambéry", "France déclare la guerre à Savoie", "France et Florence font la paix",
+                        "Milan prête hommage à France", f"Milan prend {noms[cid]['lieux'][0]['nom']} à {noms[cid]['maisons'][vassal]['nom']}",
+                        "France déclare la guerre à Florence"]
+    # Un seigneur qui n'a plus rien garde le nom de son siège.
+    orphelins = {cid: {**bloc, "maisons": {}} for cid, bloc in noms.items()}
+    assert A.document_des_alertes(calme, SAVOIE, orphelins)["nouvelles"][5]["dit"] == dits[5]
+
+
+def test_lire_ne_change_pas_le_monde_et_le_service_sert_les_alertes(calme, noms):
+    _en_marche(calme)
+    _malade(calme)
+    avant = json.dumps(calme.to_dict(), sort_keys=True)
+    A.document_des_alertes(calme, SAVOIE, noms)
+    assert json.dumps(calme.to_dict(), sort_keys=True) == avant
+    with _service_local() as (serveur, port):
+        statut, lue, _ = requete_service(port, f"/alertes?maison={SAVOIE}")
+        assert statut == 200 and lue == json.loads(json.dumps(A.document_des_alertes(serveur.world, SAVOIE, serveur._noms)))
+        for chemin, attendu in (("/alertes", 400), ("/alertes?maison=", 400), ("/alertes?maison=x", 404)):
+            statut, refus, _ = requete_service(port, chemin)
+            assert statut == attendu and "maison" in refus["erreur"]
+
+
+@pytest.mark.parametrize("chemin, valeur, mot", [
+    (("seuils", "reserve_jours"), 0, "seuils.reserve_jours"), (("jours", "perte"), 2.5, "jours.perte"),
+    (("sortes", "siege", "gravite"), "grave", "sortes.siege.gravite"), (("sortes", "siege", "gravite"), "bonne", "sortes"),
+    (("sortes", "peste"), {"nom": "Peste", "gravite": "danger"}, "sortes"), (("sortes", "offre", "nom"), " ", "sortes.offre.nom"),
+])
+def test_une_donnee_fausse_est_refusee_en_la_nommant(chemin, valeur, mot):
+    with open(A._CHEMIN, "rb") as fichier:
+        document = tomllib.load(fichier)
+    A.lire_regles(copy.deepcopy(document))
+    table = document
+    for cle in chemin[:-1]:
+        table = table[cle]
+    table[chemin[-1]] = valeur
+    with pytest.raises(A.AlertesInvalides, match=mot.replace(".", r"\.")):
+        A.lire_regles(document)
+
+
+def reponse_figee():
+    """Une Savoie où tout arrive à la fois, et la même un jour calme."""
+    depart = World.charger(rng_seed=0)
+    noms, calme, monde = noms_depuis_monde(depart), _calme(depart), _calme(depart)
+    _assiegee(monde)
+    monde.armees = [*monde.armees, G.Armee(8, FRANCE, PARIS, 0, ((PARIS, 0, 2500),), 1e5, 50, (CHAMBERY, 0), G.chemin(monde, PARIS, CHAMBERY)),
+                    G.Armee(9, SAVOIE, CHAMBERY, 0, ((CHAMBERY, 0, 400),), 400 * 2.5 * 3, 50)]
+    _affamee(monde)
+    E.poser_les_famines(monde, [(CHAMBERY, 0)])
+    _en_feu(monde)
+    feu = monde.quartiers[CHAMBERY].incendies
+    _malade(monde)
+    monde.quartiers = {CHAMBERY: replace(monde.quartiers[CHAMBERY], incendies=feu)}
+    _chantier(monde)
+    _chantier(monde, "sans_bras", "logis")
+    monde.greniers[SAVOIE][NOURRITURE] = 10.0
+    _evenement(monde)
+    monde.propositions = [P.Proposition(0, 90, FRANCE, SAVOIE, P.Termes(P.Part(), P.Part(), 5), JOUR - 3)]
+    _grange(monde)
+    return json.loads(json.dumps({"tout": A.document_des_alertes(monde, SAVOIE, noms), "calme": A.document_des_alertes(calme, SAVOIE, noms)}))
+
+
+def test_la_reponse_figee_des_tests_d_unity_est_celle_du_service():
+    """Elle se refait par `py -c "from sim.tests.test_alertes import figer; figer()"`, depuis `jeu/`."""
+    reponse = reponse_figee()
+    assert {"siege", "attaque", "famine", "incendie", "fievre", "chantier", "offre", "acheve"} <= {a["sorte"] for a in reponse["tout"]["alertes"]}
+    assert reponse["calme"]["alertes"] == []
+    assert json.loads(FIGEE.read_text(encoding="utf-8")) == reponse
+
+
+def figer():
+    FIGEE.write_text(json.dumps(reponse_figee(), ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n")

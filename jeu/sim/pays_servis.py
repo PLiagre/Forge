@@ -96,6 +96,12 @@ def _dirigees(maisons) -> dict:
     return dirigees
 
 
+def noms_des_pays_tenus(table, maisons) -> dict:
+    """Maison qui règne → le nom du pays que la carte écrit pour elle : la première puissance qu'elle tient."""
+    noms = {p.id: p.nom for p in table.puissances}
+    return {maison: noms[puissances[0]] for maison, puissances in _dirigees(maisons).items()}
+
+
 def pays_d_origine(maison, vue, maisons, lieux=None, terres=None) -> str:
     """Le pays d'une maison hors de toute terre : une terre de départ est son propre pays ; une
     autre maison prend la puissance du lieu de son siège, sinon la puissance sur laquelle elle
