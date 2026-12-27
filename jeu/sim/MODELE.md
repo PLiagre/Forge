@@ -3284,7 +3284,7 @@ hors de la carte y est nommée par un lieu qui s'y trouve.
 **Un siège** est servi `{nom, maison, x_m, y_m}` : le nom du siège de chaque
 maison du registre (`charger_registre_maisons`) placée sur la carte, quand ce
 nom n'est pas celui d'une ville de `villes-1400.json` ; la ville est déjà
-nommée par la carte. Sur la graine 0, 75 sièges, dont Biskra, Bar-le-Duc,
+nommée par la carte. Sur la graine 0, 78 sièges, dont Biskra, Bar-le-Duc,
 Mistra, les capitales de quatre pays neufs de l'Ouest (Bourges, Moulins, Foix,
 Lectoure ; Orléans, Angers et Bordeaux sont déjà des villes), et les capitales et
 sièges des princes d'Empire, du Nord et de l'Est (Munich, Wittenberg, Meissen, La

@@ -400,7 +400,8 @@ def test_un_siege_hors_du_bourg_prend_son_rang_par_identifiant(tmp_path):
 
     livre = registre()
     assert [(m.id, m.cell_id, m.rang) for m in livre.values() if m.rang] == [
-        ("grande-71", 10434, 1), ("institution-101", 10444, 1)]
+        ("grande-71", 10434, 1), ("institution-101", 10444, 1),
+        ("vassal-1", 10446, 1), ("vassal-2", 10444, 2), ("vassal-3", 10445, 1)]
     # Deux maisons hors du bourg d'une même cellule : les rangs 1 et 2, par identifiant.
     document = json.loads(CAPITALES.read_text(encoding="utf-8"))
     saluces = next(c for c in document["capitales"] if c["maison"] == 72)
@@ -1418,7 +1419,8 @@ def _personnages_couverture(document, references, vue):
     puissances, capitales, seigneuries = references
     categories = [{f"grande-{c['maison']}" for c in capitales["capitales"]},
                   {f"institution-{p['id']}" for p in puissances["puissances"] if "maison" not in p},
-                  {f"seigneurie-{s['id']}" for s in seigneuries["seigneuries"]}]
+                  {f"seigneurie-{s['id']}" for s in seigneuries["seigneuries"]},
+                  {f"vassal-{v['id']}" for v in json.loads(CAPITALES.with_name("vassaux-1400.json").read_text(encoding="utf-8"))["vassaux"]}]
     assert all(categories)
     attendus = set.union(*categories)
     lignes = [c["maison"] for c in document["chefs"]]
@@ -1436,7 +1438,7 @@ def test_personnages_couverture(registre, tmp_path):
     with pytest.raises(FileNotFoundError):
         _personnages(tmp_path / "absent.json")
     retraits = [next(m.id for m in vue if m.sorte == s) for s in
-                ("grande maison", "institution", "seigneurie")]
+                ("grande maison", "institution", "seigneurie", "vassal")]
     retraits += [m.id for m in vue if m.cell_id is None] + ["seigneurie-3"]
     listes = [[], document["chefs"] * 2, list(reversed(document["chefs"]))]
     listes += [[c for c in document["chefs"] if c["maison"] != i] for i in retraits]
@@ -3815,7 +3817,7 @@ ENFANTS_PALATINAT = ('marguerite-palatinat', 'frederic-palatinat', 'louis-palati
 PARENTS_PAL = 'de Robert III et d’Élisabeth de Nuremberg'
 MAISONS_AVEC_ETAT = {f'grande-{n}' for n in range(1, 31)} - {'grande-21', 'grande-24'} | {f'seigneurie-{n}' for n in range(1, 7)}
 
-MAISONS_SANS_ETAT = {f'grande-{n}' for n in range(31, 74)}
+MAISONS_SANS_ETAT = {f'grande-{n}' for n in range(31, 74)} | {f'vassal-{n}' for n in range(1, 4)}
 
 
 def _enfant_pal(nom, naissance, qualite, identite, fait_naissance, fait_presence, reperes, url_naissance=ROBERT, url_presence=ROBERT):
@@ -5028,11 +5030,11 @@ def test_familles_historiques_zab(tmp_path):
 
 def _achevement(etats, chefs, maisons):
     voulues = {c['maison'] for c in chefs if not c['maison'].startswith('institution-')} - {HORDE, TLEMCEN}
-    # Les chefs des grandes maisons 31 à 73 sont posés sans famille : quarante-trois chefs, pas encore d'état (le Thomond, 68, en lacune d'identité).
-    assert len(voulues) == 77 and MAISONS_SANS_ETAT <= voulues
+    # Les chefs des grandes maisons 31 à 73 sont posés sans famille : quarante-trois chefs, pas encore d'état (le Thomond, 68, en lacune d'identité) ; ceux des trois vassaux nommés aussi.
+    assert len(voulues) == 80 and MAISONS_SANS_ETAT <= voulues
     avec = voulues - MAISONS_SANS_ETAT
     assert len(etats) == len({e['maison'] for e in etats}) == len(avec) == 34
-    assert {e['maison'] for e in etats} == avec == {m.id for m in maisons if m.sorte in ('grande maison', 'seigneurie')} - {HORDE, TLEMCEN} - MAISONS_SANS_ETAT == MAISONS_AVEC_ETAT
+    assert {e['maison'] for e in etats} == avec == {m.id for m in maisons if m.sorte in ('grande maison', 'seigneurie', 'vassal')} - {HORDE, TLEMCEN} - MAISONS_SANS_ETAT == MAISONS_AVEC_ETAT
 
 
 def _achevement_monde(personnes):
