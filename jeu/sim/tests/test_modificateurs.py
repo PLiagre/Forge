@@ -82,9 +82,13 @@ NOURRITURE = c.MARCHANDISE_NOURRITURE
 # 13 changés), les convois et les cumuls mangé et perdu ; dans la photographie, les noms, le maître et la place des
 # lieux de ces cellules, la puissance et la maison de deux d'entre elles. Aucune cellule ne change hors du maître de
 # ses lieux : la population reste 65 270 697.
+# Les trois vassaux nommés de la Savoie changent, au 365e tick, le registre et les personnes (10 maisons neuves, 10
+# retirées), le maître de 27 lieux de quatre cellules, les greniers (10 neufs, 10 retirés, 7 changés), les convois et
+# les cumuls mangé et perdu ; dans la photographie, les noms, le maître et la place des lieux de ces cellules. Aucune
+# cellule ne change hors du maître de ses lieux : la population reste 65 270 697.
 EMPREINTES_365 = {
-    "linux": ("886d721bd1f9b9d22a5c8da319cbd580a473c7757e539007bb4c5fa406840aa5",
-              "df819469afc1d46c0892e05b16aaeb920c521a91448c41cbafddce37fec1724d"),
+    "linux": ("9f60b1ecb3e8b45bf0c4ab0e1dbfbad8774595da2afc01de81eecc0a26b0997f",
+              "38f0ac95aa86b98a00266394eae529eda6f74b6ccb80d55a5c94b17d1c6b3bb6"),
 }
 
 
