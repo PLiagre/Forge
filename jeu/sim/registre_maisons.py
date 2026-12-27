@@ -1,12 +1,16 @@
-"""Registre pur des maisons du monde, dérivé des trois tables de 1400."""
-from dataclasses import dataclass
+"""Registre pur des maisons du monde, dérivé des trois tables de 1400.
+
+Le siège d'une maison est le bourg (rang 0) de sa cellule. Une grande maison ou une institution déclarée
+`hors_bourg` siège à un lieu de rang 1 ou plus : 1 plus son indice, par id, parmi les maisons hors du bourg de la
+cellule."""
+from dataclasses import dataclass, replace
 import json
 from pathlib import Path
 
-from sim.capitales import Capitale, charger_capitales, cellule_de_capitale
+from sim.capitales import Capitale, charger_capitales, cellule_de_capitale, lire_les_raisons_du_siege
 from sim.maisons import charger_maisons
 from sim.model import _NoBadSpatialField
-from sim.puissances import _CHEMIN_TABLE, _texte, PuissanceInvalide, charger_table
+from sim.puissances import _CHEMIN_TABLE, PuissanceInvalide, charger_table
 from sim.seigneuries import charger_seigneuries, cellule_du_siege, identifiant_de_seigneurie
 
 @dataclass(frozen=True)
@@ -48,23 +52,33 @@ def charger_registre_maisons(carte, puissances_path=None, capitales_path=None, s
             raise PuissanceInvalide(f"cellule {cid}, champ geometry : géométrie absente")
     racines = {p: f"grande-{m}" if m is not None else f"institution-{p}" for p, m in maisons.par_puissance.items()}
     noms = {m.id: m.nom for m in maisons.maisons}
-    registre = []
+    registre, hors_bourg = [], set()
     def ajouter(identifiant, nom, sorte, suzerain, siege, cid, raison=None):
         registre.append(MaisonDuMonde(identifiant, nom, sorte, suzerain, siege, cid, 0 if cid is not None else None, raison))
     for c in capitales:
         ajouter(f"grande-{c.maison}", noms[c.maison], "grande maison", None,
                 c.nom, cellule_de_capitale(c, carte), c.hors_carte)
+        if c.hors_bourg is not None:
+            hors_bourg.add(f"grande-{c.maison}")
     for p in table.puissances:
         if maisons.par_puissance[p.id] is None:
             ancre = min((a for a in table.ancres if a.puissance == p.id), key=lambda a: a.id)
-            brute = ancres_brutes[ancre.id]
-            raison = _texte(brute["hors_carte"], "institution", p.id, "hors_carte") if "hors_carte" in brute else None
-            c = Capitale(p.id, ancre.nom, ancre.lat, ancre.lon, ancre.source, raison)
+            raisons = lire_les_raisons_du_siege(ancres_brutes[ancre.id], "institution", p.id)
+            c = Capitale(p.id, ancre.nom, ancre.lat, ancre.lon, ancre.source, **raisons)
             ajouter(racines[p.id], p.nom, "institution", None,
-                    c.nom, cellule_de_capitale(c, carte), raison)
+                    c.nom, cellule_de_capitale(c, carte), c.hors_carte)
+            if c.hors_bourg is not None:
+                hors_bourg.add(racines[p.id])
     for s in seigneuries:
         ajouter(identifiant_de_seigneurie(s.id), s.maison, "seigneurie", racines[s.suzerain],
                 s.siege.nom, cellule_du_siege(s, carte))
-    resultat = tuple(sorted(registre, key=lambda m: m.id))
+    rangs = {}
+    resultat = []
+    for maison in sorted(registre, key=lambda m: m.id):
+        if maison.id in hors_bourg:
+            rangs[maison.cell_id] = rang = rangs.get(maison.cell_id, 0) + 1
+            maison = replace(maison, rang=rang)
+        resultat.append(maison)
+    resultat = tuple(resultat)
     valider_registre_maisons(resultat)
     return resultat

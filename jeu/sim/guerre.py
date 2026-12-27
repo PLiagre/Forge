@@ -315,6 +315,8 @@ def raison_levee_fermee(monde, maison, regles) -> str | None:
         return "la levée est fermée : votre capitale est hors de la carte"
     bourg = _bourg(monde.cells[fiche.cell_id])
     if bourg is None or bourg.maitre != maison:
+        if fiche.rang:
+            return "la levée est fermée : votre siège n'est pas le bourg de sa terre"
         return "la levée est fermée : le bourg de votre capitale n'est plus à vous"
     if not any(b.cell_id == fiche.cell_id and b.nature == regles.batiment_de_levee and not b.en_chantier
                for b in monde.batiments_de_province):

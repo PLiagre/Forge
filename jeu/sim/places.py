@@ -6,6 +6,8 @@ reçoit un point du polygone de sa cellule, en mètres EPSG:3035 et en degrés :
 - le bourg (rang 0) au siège sourcé de la maison qui le tient (Bar-le-Duc sur
   l'Ornain), sinon à la plus grande ville de la cellule, sinon au centroïde, et si le
   centroïde tombe hors du polygone, à un point intérieur déterministe ;
+- le siège d'une maison hors du bourg (rang 1 et plus, `MaisonDuMonde.rang`) au point
+  sourcé de sa ville, posé avant tout tirage ;
 - les autres rangs par un tirage déterministe dérivé de `cell_id` (jamais l'aléa du
   monde), qui garde entre deux lieux au moins `ECART_MIN_ENTRE_LIEUX` × √(surface d'un
   lieu).
@@ -81,6 +83,24 @@ def sieges_des_maisons(table=None, maisons=None) -> dict[str, tuple[float, float
     return sieges
 
 
+def _hors_du_bourg(monde) -> tuple:
+    """Les maisons du registre qui siègent hors du bourg de leur cellule, par cellule puis par rang. Un seigneur
+    plausible n'a pas de siège sourcé : son rang est celui du premier de ses lieux."""
+    return tuple(sorted((m for m in getattr(monde, "maisons", ()) if m.sorte != "plausible" and m.rang),
+                        key=lambda m: (m.cell_id, m.rang)))
+
+
+def sieges_poses(monde, sieges) -> dict[int, tuple]:
+    """cell_id → les points des sièges hors du bourg, dans l'ordre des rangs 1, 2…, lus dans `sieges`
+    (`sieges_des_maisons`). Une cellule sans siège hors du bourg n'y est pas."""
+    poses = {}
+    for maison in _hors_du_bourg(monde):
+        if maison.id not in sieges:
+            raise LieuxInvalides(f"cell_id {maison.cell_id} : siège hors du bourg de {maison.id} sans point sourcé")
+        poses[maison.cell_id] = poses.get(maison.cell_id, ()) + (sieges[maison.id],)
+    return poses
+
+
 def _intervalles(geometrie, y) -> list[tuple[float, float]]:
     """Les segments de la ligne horizontale d'ordonnée y qui sont dans la géométrie (pair-impair, trous compris)."""
     polygones = [geometrie["coordinates"]] if geometrie["type"] == "Polygon" else geometrie["coordinates"]
@@ -116,17 +136,22 @@ def point_interieur(cell_id, geometrie, y_prefere) -> tuple[float, float]:
     raise LieuxInvalides(f"cell_id {cell_id} : aucun point intérieur trouvé dans sa géométrie")
 
 
-def places_de_cellule(cell_id, enregistrement, surfaces, siege=None, ville=None) -> tuple[Place, ...]:
+def places_de_cellule(cell_id, enregistrement, surfaces, siege=None, ville=None, poses=()) -> tuple[Place, ...]:
     """Les places des lieux d'une cellule, dans l'ordre des rangs.
 
     `enregistrement` est celui de la carte figée (géométrie et centroïde) ; `surfaces` les
     surfaces des lieux (`lieux_de_cellule`) ; `siege` et `ville`, des points (x, y) en
-    mètres, ou None. Un point qui n'est pas dans la géométrie n'est pas retenu.
+    mètres, ou None. Un point du bourg qui n'est pas dans la géométrie n'est pas retenu.
+    `poses` : les points des sièges hors du bourg (`sieges_poses`), aux rangs 1, 2… ; un
+    point posé hors de la géométrie, ou à moins de l'écart minimal du bourg ou d'un autre
+    siège, est refusé.
     """
     geometrie = (enregistrement or {}).get("geometry")
     if not geometrie or not geometrie.get("coordinates"):
         raise LieuxInvalides(f"cell_id {cell_id} : géométrie absente, aucune place n'est devinée")
     centre = (enregistrement.get("centroid") or {})
+    if poses and len(poses) >= len(surfaces):
+        raise LieuxInvalides(f"cell_id {cell_id} : {len(poses)} sièges hors du bourg pour {len(surfaces)} lieux")
     if not surfaces:
         return ()
     if siege is not None and point_dans_geometrie(*siege, geometrie):
@@ -143,8 +168,16 @@ def places_de_cellule(cell_id, enregistrement, surfaces, siege=None, ville=None)
     if len(surfaces) > 1:
         ecart = _constantes.ECART_MIN_ENTRE_LIEUX * math.sqrt(surfaces[-1]) * _constantes.metres_par_km()
         x_min, y_min, x_max, y_max = _boite(geometrie)
+        for rang, point in enumerate(poses, 1):
+            if not point_dans_geometrie(*point, geometrie):
+                raise LieuxInvalides(f"cell_id {cell_id} : siège posé au rang {rang} hors de sa géométrie")
+            place = _place(*point, SIEGE)
+            if any(math.hypot(place.x_m - p.x_m, place.y_m - p.y_m) < ecart for p in places):
+                raise LieuxInvalides(f"cell_id {cell_id} : siège posé au rang {rang} à moins de {ecart:.0f} m "
+                                     f"du bourg ou d'un autre siège")
+            places.append(place)
         tirage = random.Random(f"places-des-lieux-{cell_id}")
-        for rang in range(1, len(surfaces)):
+        for rang in range(len(places), len(surfaces)):
             for _ in range(_constantes.TIRAGES_MAX_PAR_LIEU):
                 x, y = tirage.uniform(x_min, x_max), tirage.uniform(y_min, y_max)
                 if (point_dans_geometrie(x, y, geometrie)
@@ -185,18 +218,19 @@ def _villes_placees(monde) -> dict:
 
 
 def ancres_des_bourgs(monde, sieges=None) -> dict[int, tuple]:
-    """Siège du maître du bourg et ville placée, par cellule.
+    """Siège du maître du bourg, ville placée et sièges hors du bourg, par cellule.
 
-    Ce sont les deux arguments que `places_de_cellule` reçoit après la carte.
-    `World.charger` les garde ; le tick les relit et ne relit pas le maître.
+    Ce sont les trois arguments que `places_de_cellule` reçoit après la carte.
+    `World.charger` les garde ; le tick les relit et ne relit pas le maître. Le point d'une
+    maison hors du bourg ne place jamais un bourg, même pris par elle.
     """
     sieges = sieges_des_maisons() if sieges is None else sieges
     villes = _villes_placees(monde)
-    ancres = {}
-    for cid, cellule in sorted(monde.cells.items()):
-        maitre = cellule.lieux[0].maitre if cellule.lieux else None
-        ancres[cid] = (sieges.get(maitre), villes.get(cid))
-    return ancres
+    maitres = bourgs_et_maitres(monde)
+    poses = sieges_poses(monde, sieges)
+    hors = {m.id for m in _hors_du_bourg(monde)}
+    return {cid: (None if maitre in hors else sieges.get(maitre), villes.get(cid), poses.get(cid, ()))
+            for cid, maitre in maitres}
 
 
 def places_du_monde(monde, sieges=None) -> dict[int, tuple[Place, ...]]:

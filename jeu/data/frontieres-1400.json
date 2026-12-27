@@ -2,8 +2,8 @@
   "date": "1400-01-01",
   "fidelite": "Niveau 1 : le pays de chaque cellule déclarée, au 1er janvier 1400, d'après une source publique par pays, et le pays de chaque ville témoin. Niveau 2 : le tracé à l'intérieur d'une cellule partagée, chaque lieu allant au pays de la ville de partage la plus proche de sa place. Niveau 2 déclaré : les terres sans État, une région nommée par sa raison, où les seigneurs plausibles restent maîtres de leurs lieux sans être servis comme des pays. Niveau 3 : l'hommage et ses effets.",
   "regions": {
-    "ouest": [1, 2, 3, 4, 5, 6, 7, 8, 13, 14, 15, 16, 17, 18, 19, 20, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 85, 86, 87, 94, 95, 96, 97, 98, 99],
-    "empire": [10, 11, 12, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 81],
+    "ouest": [1, 2, 3, 4, 5, 6, 7, 8, 13, 14, 15, 16, 17, 18, 19, 20, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 85, 86, 87, 94, 95, 96, 97, 98, 99, 102, 103],
+    "empire": [10, 11, 12, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 81, 100, 101],
     "nord": [21],
     "est": [22, 23, 24, 31, 32, 82, 83],
     "balkans": [25, 26, 27, 28, 29, 30, 88, 89, 90, 91],
@@ -24,8 +24,7 @@
     {"pays": 44, "source": "Wikipédia en anglais, article Louis II of Anjou : Jean II donne l'Anjou et le Maine en apanage héréditaire à Louis Ier en 1360 ; Louis II est duc d'Anjou et comte de Provence de 1384 à 1417 (https://en.wikipedia.org/wiki/Louis_II_of_Anjou); Wikipédia en anglais, article Aix-en-Provence : au Moyen Âge, Aix est la capitale de la Provence, sous les maisons de Barcelone puis d'Anjou (https://en.wikipedia.org/wiki/Aix-en-Provence)", "cellules": [10170, 10174, 10436]},
     {"pays": 45, "source": "Wikipédia en anglais, article John, Duke of Berry : comte de Poitou en 1356, Jean reçoit de son père en 1360 les duchés nouvellement créés de Berry et d'Auvergne (https://en.wikipedia.org/wiki/John,_Duke_of_Berry)", "cellules": [10318, 10315, 10235, 10248, 10324, 10321, 1197]},
     {"pays": 46, "source": "Wikipédia en anglais, article Moulins, Allier : en 1327, Charles IV érige le Bourbonnais en duché ; Moulins est la capitale du Bourbonnais (https://en.wikipedia.org/wiki/Moulins,_Allier); Wikipédia en anglais, article Louis II, Duke of Bourbon : le 19 août 1371, Louis épouse Anne d'Auvergne, comtesse de Forez (https://en.wikipedia.org/wiki/Louis_II,_Duke_of_Bourbon)", "cellules": [10388, 10393]},
-    {"pays": 20, "source": "Wikipédia en anglais, article Piedmont : Othon de Savoie ajoute le Piémont au comté de Savoie en 1046 (https://en.wikipedia.org/wiki/Piedmont); Wikipédia en anglais, article County of Nice : Nice entre dans les domaines de la maison de Savoie le 28 septembre 1388 (https://en.wikipedia.org/wiki/County_of_Nice); Wikipédia en anglais, article Aosta Valley : Humbert Ier de Savoie reçoit le titre de comte d'Aoste en 1031-1032 (https://en.wikipedia.org/wiki/Aosta_Valley)", "cellules": [10434, 10444, 10446, 10447]},
-    {"pays": 14, "source": "Wikipédia en anglais, article Duchy of Milan : Jean Galéas Visconti étend ses domaines à Vérone et Vicence (1387), Feltre et Belluno (1388), Pise et Sienne (1399) (https://en.wikipedia.org/wiki/Duchy_of_Milan)", "cellules": [10466, 10454, 10255, 10265]},
+    {"pays": 14, "source": "Wikipédia en anglais, article Duchy of Milan : Jean Galéas Visconti étend ses domaines à Vérone et Vicence (1387), Feltre et Belluno (1388), Pise et Sienne (1399) (https://en.wikipedia.org/wiki/Duchy_of_Milan)", "cellules": [10466, 10255, 10265]},
     {"pays": 17, "source": "Wikipédia en anglais, article Papal States : au plus fort, les États de l'Église couvrent le Latium, les Marches, l'Ombrie et la Romagne ; des seigneurs locaux n'y reconnaissent le pape que de nom (https://en.wikipedia.org/wiki/Papal_States)", "cellules": [10277, 10271, 10276]},
     {"pays": 18, "source": "Wikipédia en anglais, article Abruzzo : à la paix de Caltabellotta (1302), la Sicile va à la couronne d'Aragon et le Sud continental au royaume de Naples (https://en.wikipedia.org/wiki/Abruzzo)", "cellules": [10278, 10288, 10283, 1311, 10298, 10287, 10302, 10296, 10292]},
     {"pays": 19, "source": "Wikipédia en anglais, article Kingdom of Sicily : le royaume insulaire (Trinacrie, 1282-1442) est gouverné par des parents de la maison d'Aragon (https://en.wikipedia.org/wiki/Kingdom_of_Sicily) ; Wikipédia en anglais, article Pantelleria : l'île est prise pour la couronne de Sicile en 1311 (https://en.wikipedia.org/wiki/Pantelleria)", "cellules": [9905, 9914, 9921, 1313, 1318, 1296]},
@@ -124,11 +123,57 @@
       {"nom": "Chambéry", "lat": 45.57, "lon": 5.92, "pays": 20, "source": "Wikipédia en anglais, article Chambéry : capitale savoyarde de 1295 à 1563 (https://en.wikipedia.org/wiki/Chamb%C3%A9ry)"},
       {"nom": "Grenoble", "lat": 45.19, "lon": 5.72, "pays": 3, "source": "Wikipédia en anglais, article Grenoble : capitale du Dauphiné, cédé en 1349 au futur Charles V (article Dauphiné) (https://en.wikipedia.org/wiki/Grenoble)"}
     ] },
+    { "cell_id": 10434, "villes": [
+      {"nom": "Annecy", "lat": 45.9, "lon": 6.13, "pays": 100, "source": "Wikipédia, article Comté de Genève : capitale du comte ; Humbert de Villars est investi du comté en 1395, et la Savoie ne l'achète qu'en 1401 (https://fr.wikipedia.org/wiki/Comt%C3%A9_de_Gen%C3%A8ve)"},
+      {"nom": "Genève", "lat": 46.2, "lon": 6.15, "pays": 100, "source": "Wikipédia, article Comté de Genève : la cité est à son évêque, trop petite pour un lieu ; le comte tient à ses portes les bailliages de Gaillard et de Ternier (https://fr.wikipedia.org/wiki/Comt%C3%A9_de_Gen%C3%A8ve)"},
+      {"nom": "La Roche", "lat": 46.07, "lon": 6.31, "pays": 100, "source": "Wikipédia, article La Roche-sur-Foron : place et résidence des comtes de Genève jusqu'à la vente de 1401 (https://fr.wikipedia.org/wiki/La_Roche-sur-Foron)"},
+      {"nom": "Rumilly", "lat": 45.87, "lon": 5.94, "pays": 100, "source": "Wikipédia, article Rumilly : point d'appui des comtes de Genève face au comté de Savoie (https://fr.wikipedia.org/wiki/Rumilly_(Haute-Savoie))"},
+      {"nom": "Bourg-en-Bresse", "lat": 46.2, "lon": 5.23, "pays": 20, "source": "Wikipédia, article Bourg-en-Bresse : à la maison de Savoie depuis l'héritage de Bâgé, siège du bailliage de Bresse depuis 1321 (https://fr.wikipedia.org/wiki/Bourg-en-Bresse)"},
+      {"nom": "Belley", "lat": 45.76, "lon": 5.69, "pays": 20, "source": "Wikipédia, article Belley : capitale du Bugey, sous la dépendance des comtes de Savoie depuis le XIe siècle (https://fr.wikipedia.org/wiki/Belley)"},
+      {"nom": "Gex", "lat": 46.33, "lon": 6.06, "pays": 20, "source": "Wikipédia, article Pays de Gex : pris par Amédée VI de Savoie en 1353, annexion entérinée par le traité de Paris en 1355 (https://fr.wikipedia.org/wiki/Pays_de_Gex)"},
+      {"nom": "Bonneville", "lat": 46.08, "lon": 6.4, "pays": 20, "source": "Wikipédia, article Bonneville : siège de la baronnie de Faucigny (https://fr.wikipedia.org/wiki/Bonneville_(Haute-Savoie)), cédée à la Savoie par le traité de Paris de 1355 (https://fr.wikipedia.org/wiki/Trait%C3%A9_de_Paris_(1355))"}
+    ] },
+    { "cell_id": 10444, "villes": [
+      {"nom": "Sion", "lat": 46.23, "lon": 7.36, "pays": 101, "source": "Wikipédia, article Principauté épiscopale de Sion : capitale de l'évêque ; les traités de 1384 et de 1392 lui laissent le Valais supérieur, à l'est de la Morge de Conthey (https://fr.wikipedia.org/wiki/Principaut%C3%A9_%C3%A9piscopale_de_Sion)"},
+      {"nom": "Loèche", "lat": 46.32, "lon": 7.63, "pays": 101, "source": "Wikipédia, article Loèche : à l'évêque de Sion depuis 1142 ; il y a sa résidence d'été (https://fr.wikipedia.org/wiki/Lo%C3%A8che)"},
+      {"nom": "Aoste", "lat": 45.74, "lon": 7.32, "pays": 20, "source": "Wikipédia en anglais, article Aosta Valley : Humbert Ier de Savoie reçoit le titre de comte d'Aoste en 1031-1032 (https://en.wikipedia.org/wiki/Aosta_Valley)"},
+      {"nom": "Martigny", "lat": 46.1, "lon": 7.07, "pays": 20, "source": "Wikipédia, article Histoire du Valais : la châtellenie de Martigny passe à la Savoie en 1384 (https://fr.wikipedia.org/wiki/Histoire_du_Valais)"},
+      {"nom": "Saint-Maurice", "lat": 46.22, "lon": 7.0, "pays": 20, "source": "Wikipédia, article Principauté épiscopale de Sion : les traités de 1384 et de 1392 donnent à la Savoie le Valais inférieur, à l'ouest de la Morge de Conthey (https://fr.wikipedia.org/wiki/Principaut%C3%A9_%C3%A9piscopale_de_Sion)"},
+      {"nom": "Verrès", "lat": 45.67, "lon": 7.69, "pays": 20, "source": "Wikipédia, article Yblet de Challant : investi du fief de Verrès par Amédée VI de Savoie en 1372 (https://fr.wikipedia.org/wiki/Yblet_de_Challant)"}
+    ] },
+    { "cell_id": 10446, "villes": [
+      {"nom": "Chivasso", "lat": 45.19, "lon": 7.89, "pays": 103, "source": "Wikipédia en italien, article Chivasso : capitale du marquisat de Montferrat sous Théodore II ; la Savoie ne l'annexe qu'au XVe siècle (https://it.wikipedia.org/wiki/Chivasso)"},
+      {"nom": "Turin", "lat": 45.07, "lon": 7.69, "pays": 20, "source": "Wikipédia en italien, article Torino : à la maison de Savoie depuis 1280, dans l'apanage de sa branche d'Achaïe (https://it.wikipedia.org/wiki/Torino)"},
+      {"nom": "Pignerol", "lat": 44.88, "lon": 7.33, "pays": 20, "source": "Wikipédia, article Pinerolo : capitale des possessions piémontaises de la branche de Savoie-Achaïe de 1295 à 1418 (https://fr.wikipedia.org/wiki/Pinerolo)"},
+      {"nom": "Carmagnole", "lat": 44.85, "lon": 7.72, "pays": 102, "source": "Wikipédia en italien, article Carmagnola : aux marquis de Saluces depuis le XIIIe siècle ; la Savoie ne la tient que de 1486 à 1490 (https://it.wikipedia.org/wiki/Carmagnola)"},
+      {"nom": "Raconis", "lat": 44.77, "lon": 7.68, "pays": 20, "source": "Wikipédia en italien, article Savoia-Acaia : territoire dont Louis de Savoie-Achaïe investit son fils naturel (https://it.wikipedia.org/wiki/Savoia-Acaia)"},
+      {"nom": "Ivrée", "lat": 45.47, "lon": 7.87, "pays": 20, "source": "Wikipédia en italien, article Ivrea : sous la domination du comte Amédée VI de Savoie depuis 1356 (https://it.wikipedia.org/wiki/Ivrea)"},
+      {"nom": "Suse", "lat": 45.14, "lon": 7.05, "pays": 20, "source": "Wikipédia en anglais, article Piedmont : Othon de Savoie ajoute le Piémont au comté de Savoie en 1046 (https://en.wikipedia.org/wiki/Piedmont)"},
+      {"nom": "Revel", "lat": 44.68, "lon": 7.4, "pays": 102, "source": "Wikipédia en italien, article Revello : ville de l'ancien marquisat de Saluces (https://it.wikipedia.org/wiki/Revello)"}
+    ] },
+    { "cell_id": 10447, "villes": [
+      {"nom": "Saluces", "lat": 44.64, "lon": 7.49, "pays": 102, "source": "Wikipédia en italien, article Tommaso III di Saluzzo : siège du marquis Thomas III, de 1396 à 1416 (https://it.wikipedia.org/wiki/Tommaso_III_di_Saluzzo)"},
+      {"nom": "Dronero", "lat": 44.47, "lon": 7.36, "pays": 102, "source": "Wikipédia en italien, article Dronero : sous les marquis de Saluces depuis le milieu du XIIIe siècle, pour quatre siècles (https://it.wikipedia.org/wiki/Dronero)"},
+      {"nom": "Nice", "lat": 43.7, "lon": 7.27, "pays": 20, "source": "Wikipédia en anglais, article County of Nice : Nice entre dans les domaines de la maison de Savoie le 28 septembre 1388 (https://en.wikipedia.org/wiki/County_of_Nice)"},
+      {"nom": "Puget-Théniers", "lat": 43.96, "lon": 6.9, "pays": 20, "source": "Wikipédia, article Puget-Théniers : passé au comte de Savoie par la dédition de 1388 (https://fr.wikipedia.org/wiki/Puget-Th%C3%A9niers)"},
+      {"nom": "Coni", "lat": 44.39, "lon": 7.55, "pays": 20, "source": "Wikipédia en italien, article Cuneo : soumise à la Savoie en 1382 (https://it.wikipedia.org/wiki/Cuneo)"},
+      {"nom": "Mondovì", "lat": 44.39, "lon": 7.82, "pays": 20, "source": "Wikipédia en italien, article Amedeo di Savoia-Acaia : prise au marquis de Montferrat en 1396 par le prince d'Achaïe, qui tient le Piémont pour la Savoie (https://it.wikipedia.org/wiki/Amedeo_di_Savoia-Acaia)"},
+      {"nom": "Savillan", "lat": 44.65, "lon": 7.66, "pays": 20, "source": "Wikipédia en italien, article Savigliano : à la maison de Savoie depuis 1349 (https://it.wikipedia.org/wiki/Savigliano)"},
+      {"nom": "Albenga", "lat": 44.05, "lon": 8.21, "pays": 16, "source": "Wikipédia en italien, article Albenga : sous la domination de Gênes par la convention de 1251, puis comme elle sous la protection du roi de France de 1396 à 1413 (https://it.wikipedia.org/wiki/Albenga)"}
+    ] },
+    { "cell_id": 10454, "villes": [
+      {"nom": "Côme", "lat": 45.81, "lon": 9.08, "pays": 14, "source": "Wikipédia en anglais, article Como : soumise aux Visconti de Milan (https://en.wikipedia.org/wiki/Como)"},
+      {"nom": "Domodossola", "lat": 46.11, "lon": 8.29, "pays": 14, "source": "Wikipédia en italien, article Domodossola : l'Ossola se donne à Jean Galéas Visconti le 19 mars 1381 (https://it.wikipedia.org/wiki/Domodossola)"},
+      {"nom": "Brigue", "lat": 46.32, "lon": 7.99, "pays": 101, "source": "Wikipédia, article Histoire du Valais : dizain du Haut-Valais, terre de l'évêque de Sion (https://fr.wikipedia.org/wiki/Histoire_du_Valais)"},
+      {"nom": "Viège", "lat": 46.29, "lon": 7.88, "pays": 101, "source": "Wikipédia, article Viège : ses seigneurs la tenaient au nom de l'évêque de Sion, avec Stalden et Saas (https://fr.wikipedia.org/wiki/Vi%C3%A8ge)"}
+    ] },
     { "cell_id": 10456, "villes": [
       {"nom": "Gênes", "lat": 44.41, "lon": 8.93, "pays": 16, "source": "Wikipédia en anglais, article Republic of Genoa : Gênes demeure le siège de la république ; Charles VI en est le défenseur depuis 1396 (https://en.wikipedia.org/wiki/Republic_of_Genoa)"},
       {"nom": "Alexandrie", "lat": 44.91, "lon": 8.61, "pays": 14, "source": "Wikipédia en anglais, article Duchy of Milan : Luchino et Giovanni Visconti ajoutent Tortone et Alexandrie en 1347 (https://en.wikipedia.org/wiki/Duchy_of_Milan)"},
       {"nom": "Casale", "lat": 45.13, "lon": 8.45, "pays": 14, "source": "Wikipédia en anglais, article Casale Monferrato : conquise par les Visconti en 1370, elle leur reste jusqu'en 1404 (https://en.wikipedia.org/wiki/Casale_Monferrato)"},
-      {"nom": "Asti", "lat": 44.9, "lon": 8.21, "pays": 43, "source": "Wikipédia en anglais, article Asti : Asti entre dans la dot de Valentine Visconti à son mariage avec Louis d'Orléans en 1389 (https://en.wikipedia.org/wiki/Asti)"}
+      {"nom": "Asti", "lat": 44.9, "lon": 8.21, "pays": 43, "source": "Wikipédia en anglais, article Asti : Asti entre dans la dot de Valentine Visconti à son mariage avec Louis d'Orléans en 1389 (https://en.wikipedia.org/wiki/Asti)"},
+      {"nom": "Moncalvo", "lat": 45.05, "lon": 8.26, "pays": 103, "source": "Wikipédia en italien, article Moncalvo : première capitale du marquisat, revenue aux Paléologues de Montferrat en 1309 (https://it.wikipedia.org/wiki/Moncalvo)"},
+      {"nom": "Acqui", "lat": 44.68, "lon": 8.47, "pays": 103, "source": "Wikipédia en italien, article Acqui Terme : donnée au marquis de Montferrat en 1278, elle lui reste, sauf de 1322 à 1345, jusqu'à l'occupation milanaise de 1431 (https://it.wikipedia.org/wiki/Acqui_Terme)"}
     ] },
     { "cell_id": 10256, "villes": [
       {"nom": "Parme", "lat": 44.8, "lon": 10.33, "pays": 14, "source": "Wikipédia en anglais, article Parma : Parme passe sous le contrôle de Milan en 1341 (https://en.wikipedia.org/wiki/Parma)"},
@@ -409,7 +454,9 @@
       {"nom": "Thoune", "lat": 46.76, "lon": 7.63, "pays": 12, "source": "Wikipédia en anglais, article Thun : Thoune passe à Berne en 1384 (https://en.wikipedia.org/wiki/Thun)"},
       {"nom": "Berthoud", "lat": 47.06, "lon": 7.62, "pays": 12, "source": "Wikipédia en anglais, article Burgdorf : Berthoud passe à Berne en 1384 (https://en.wikipedia.org/wiki/Burgdorf)"},
       {"nom": "Fribourg", "lat": 46.8, "lon": 7.15, "pays": 50, "source": "Wikipédia en anglais, article Fribourg : Fribourg est sous la seigneurie des Habsbourg de 1277 à 1452 (https://en.wikipedia.org/wiki/Fribourg)"},
-      {"nom": "Moudon", "lat": 46.67, "lon": 6.8, "pays": 20, "source": "Wikipédia en anglais, article Moudon : Moudon est le siège du bailli de Vaud pour les comtes de Savoie (https://en.wikipedia.org/wiki/Moudon)"}
+      {"nom": "Moudon", "lat": 46.67, "lon": 6.8, "pays": 20, "source": "Wikipédia en anglais, article Moudon : Moudon est le siège du bailli de Vaud pour les comtes de Savoie (https://en.wikipedia.org/wiki/Moudon)"},
+      {"nom": "Gruyères", "lat": 46.58, "lon": 7.08, "pays": 20, "source": "Wikipédia, article Comté de Gruyère : le comté est sous la suzeraineté des comtes de Savoie depuis 1244 ; Rodolphe IV en est comte de 1366 à 1403 (https://fr.wikipedia.org/wiki/Comt%C3%A9_de_Gruy%C3%A8re)"},
+      {"nom": "Loèche-les-Bains", "lat": 46.38, "lon": 7.63, "pays": 101, "source": "Wikipédia, article Loèche : Loèche, dont dépendent ses bains, est à l'évêque de Sion depuis 1142 (https://fr.wikipedia.org/wiki/Lo%C3%A8che)"}
     ] },
     { "cell_id": 10272, "villes": [
       {"nom": "Wittenberg", "lat": 51.87, "lon": 12.65, "pays": 53, "source": "Wikipédia en anglais, article Wittenberg : Wittenberg est la résidence des ducs ascaniens de Saxe-Wittenberg (https://en.wikipedia.org/wiki/Wittenberg)"},
@@ -728,6 +775,7 @@
     {"nom": "Strasbourg", "raison": "Ville libre d'Empire, non simulée : plus petite qu'un lieu, son lieu va aux terres sans pays de Bade, puissance absente de la table (https://en.wikipedia.org/wiki/Strasbourg)."},
     {"nom": "Bâle", "raison": "Ville libre d'Empire, non simulée : plus petite qu'un lieu, son lieu va à l'Autriche antérieure ; la principauté épiscopale de Bâle est plus petite qu'un lieu (https://en.wikipedia.org/wiki/Basel)."},
     {"nom": "Besançon", "raison": "Ville libre d'Empire, non simulée : plus petite qu'un lieu, son lieu va au comté de Bourgogne, que Philippe le Hardi tient depuis 1384 (https://en.wikipedia.org/wiki/Besan%C3%A7on)."},
+    {"nom": "Genève", "raison": "Cité de son évêque, prince d'Empire, plus petite qu'un lieu : son lieu va au comte de Genève, qui tient les bailliages de Gaillard et de Ternier à ses portes (https://fr.wikipedia.org/wiki/Comt%C3%A9_de_Gen%C3%A8ve)."},
     {"nom": "Tournai", "raison": "Ville du roi de France enclavée dans le Hainaut, plus petite qu'un lieu : son lieu va au Hainaut (https://en.wikipedia.org/wiki/Tournai)."},
     {"nom": "Péra", "raison": "Colonie génoise de Galata, face à Constantinople, plus petite qu'un lieu : son lieu va à Byzance (https://en.wikipedia.org/wiki/Galata)."},
     {"nom": "Théodoro", "raison": "Principauté de Gothie, autour de Mangup, à 17 km de Qırq Yer : le seul lieu qu'elle pourrait tenir est celui de la capitale tatare de la Horde, où il va (https://en.wikipedia.org/wiki/Principality_of_Theodoro)."},
@@ -886,6 +934,12 @@
     {"nom": "Tralee", "lat": 52.27, "lon": -9.7, "pays": 99, "source": "Wikipédia en anglais, article Tralee : la ville anglo-normande devient une place forte des comtes de Desmond, qui y bâtissent le château de Tralee (https://en.wikipedia.org/wiki/Tralee)"},
     {"nom": "Cork", "lat": 51.9, "lon": -8.47, "pays": 49, "source": "Wikipédia en anglais, article Lordship of Ireland : la domination anglaise se réduit au Pale, autour de Dublin, et à quelques villes de province, dont Cork, Limerick, Waterford et Wexford (https://en.wikipedia.org/wiki/Lordship_of_Ireland)"},
     {"nom": "Limerick", "lat": 52.66, "lon": -8.63, "pays": 49, "source": "Wikipédia en anglais, article Lordship of Ireland : la domination anglaise se réduit au Pale, autour de Dublin, et à quelques villes de province, dont Cork, Limerick, Waterford et Wexford (https://en.wikipedia.org/wiki/Lordship_of_Ireland)"},
-    {"nom": "Waterford", "lat": 52.26, "lon": -7.11, "pays": 49, "source": "Wikipédia en anglais, article Lordship of Ireland : la domination anglaise se réduit au Pale, autour de Dublin, et à quelques villes de province, dont Cork, Limerick, Waterford et Wexford (https://en.wikipedia.org/wiki/Lordship_of_Ireland)"}
+    {"nom": "Waterford", "lat": 52.26, "lon": -7.11, "pays": 49, "source": "Wikipédia en anglais, article Lordship of Ireland : la domination anglaise se réduit au Pale, autour de Dublin, et à quelques villes de province, dont Cork, Limerick, Waterford et Wexford (https://en.wikipedia.org/wiki/Lordship_of_Ireland)"},
+    {"nom": "Annecy", "lat": 45.9, "lon": 6.13, "pays": 100, "source": "Wikipédia, article Comté de Genève : capitale du comte (https://fr.wikipedia.org/wiki/Comt%C3%A9_de_Gen%C3%A8ve)"},
+    {"nom": "Sion", "lat": 46.23, "lon": 7.36, "pays": 101, "source": "Wikipédia, article Principauté épiscopale de Sion : capitale de l'évêque, comte du Valais (https://fr.wikipedia.org/wiki/Principaut%C3%A9_%C3%A9piscopale_de_Sion)"},
+    {"nom": "Saluces", "lat": 44.64, "lon": 7.49, "pays": 102, "source": "Wikipédia en italien, article Tommaso III di Saluzzo : Thomas III, marquis de 1396 à 1416 (https://it.wikipedia.org/wiki/Tommaso_III_di_Saluzzo)"},
+    {"nom": "Chivasso", "lat": 45.19, "lon": 7.89, "pays": 103, "source": "Wikipédia en italien, article Chivasso : capitale du marquisat de Montferrat sous Théodore II (https://it.wikipedia.org/wiki/Chivasso)"},
+    {"nom": "Chambéry", "lat": 45.57, "lon": 5.92, "pays": 20, "source": "Wikipédia en anglais, article Chambéry : capitale savoyarde de 1295 à 1563 (https://en.wikipedia.org/wiki/Chamb%C3%A9ry)"},
+    {"nom": "Aoste", "lat": 45.74, "lon": 7.32, "pays": 20, "source": "Wikipédia en anglais, article Aosta Valley : Humbert Ier de Savoie reçoit le titre de comte d'Aoste en 1031-1032 (https://en.wikipedia.org/wiki/Aosta_Valley)"}
   ]
 }

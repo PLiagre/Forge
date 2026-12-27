@@ -480,7 +480,7 @@ def test_le_refus_garde_la_proposition_et_l_avis_de_qui_repond(depart):
         attendu = P.peser(monde, guerre, CASTILLE, P.lire_termes(termes)[1].inverses())
         _jouer(monde, _refuser())
         (proposition,) = monde.propositions
-        assert proposition.etat == "refusee" and (PORTUGAL, CASTILLE) in _guerres(monde) and not monde.treves[2:]
+        assert proposition.etat == "refusee" and (PORTUGAL, CASTILLE) in _guerres(monde) and monde.treves == depart.treves
         assert proposition.reponse == ({"tick": 0, "total": None, "raisons": None} if joueur == CASTILLE else
                                        {"tick": 0, "total": attendu["total"], "raisons": attendu["raisons"]})
         assert attendu["raisons"] and monde.to_dict()["propositions"] == [proposition.en_document()]

@@ -6,10 +6,12 @@ que la France. Le lieu va à sa région par son pays de 1400 (la table des front
 cellule que la région nomme. La table elle-même : elle se lit et dérive ses cibles de ses sources ;
 elle refuse en les nommant une cible sans source ou non positive, une part hors de ]0, 1], un pays
 inconnu, un pays dans deux régions ou dans aucune ; une région sans pays sur la carte échoue, et une
-cellule de la carte hors de toute région n'a pas de part.
+cellule de la carte hors de toute région n'a pas de part. Une cellule de mélange garde sa part quel
+que soit le nombre de ses villes de partage, et les habitants de chaque cellule sont épinglés.
 """
 import copy
 import dataclasses
+import hashlib
 import json
 import re
 from fractions import Fraction
@@ -31,6 +33,10 @@ _REGIONS = [brute["id"] for brute in _DOCUMENT["regions"]]
 # sans laquelle l'Union de Kalmar n'aurait pas de région.
 _ATTENDUES = {"france", "iles", "italie", "iberie", "empire", "pologne-lituanie", "hongrie", "balkans",
               "russie", "anatolie", "maghreb", "egypte", "scandinavie"}
+# L'empreinte des habitants de chaque cellule sur le monde frais, graine 0 : le sha256 du JSON
+# {cell_id: population}, clés triées. Elle juge le total de chaque cellule, pas ses lieux, leurs pays
+# ni leurs régions : le nombre de maîtres d'une cellule ne la change pas.
+_HABITANTS_PAR_CELLULE = "7a334cb0eceeabec80bece7ebe4b2a782c7cf86ef75191cfe9428ebe53b8919a"
 
 
 @pytest.fixture(scope="module")
@@ -94,6 +100,28 @@ def test_chaque_cellule_de_la_carte_a_sa_region_et_sa_part(livre):
     parts = parts_cultivees(livre.monde.carte, table, livre.frontieres, livre.table)
     assert parts[ljubljana] == pytest.approx((0.2 + 0.2 + 0.6) / 3)
     assert avignon in table.region_de_cellule and parts[avignon] == par_id["france"].part_cultivee
+
+
+@pytest.mark.parametrize("ville", ["Berne", "Gênes"])
+def test_une_ville_de_partage_de_plus_ne_change_pas_la_part_d_un_melange(livre, ville):
+    cell_id = next(cid for cid, villes in livre.frontieres.partages.items() if ville in [v.nom for v in villes])
+    melange = livre.regions.regions_de_melange[cell_id]
+    par_id = livre.regions.par_id()
+    attendue = sum(par_id[region].part_cultivee for region in melange) / len(melange)
+    # La ville ajoutée est d'un pays dont la région ne figure pas au mélange.
+    villes = livre.frontieres.partages[cell_id]
+    ottomans = _puissance(livre.table, "Ottomans")
+    assert livre.regions.region_de_puissance[ottomans] not in melange
+    ajoutee = dataclasses.replace(villes[0], nom="Une ville de plus", pays=ottomans, terre=None)
+    plus = dataclasses.replace(livre.frontieres,
+                               partages={**livre.frontieres.partages, cell_id: (*villes, ajoutee)})
+    for frontieres in (livre.frontieres, plus):
+        assert parts_cultivees(livre.monde.carte, livre.regions, frontieres, livre.table)[cell_id] == attendue
+    # Contre-épreuve : sans le mélange, la part suit les villes, et la ville ajoutée la déplace.
+    sans = dataclasses.replace(livre.regions, regions_de_melange={})
+    avant = parts_cultivees(livre.monde.carte, sans, livre.frontieres, livre.table)[cell_id]
+    apres = parts_cultivees(livre.monde.carte, sans, plus, livre.table)[cell_id]
+    assert apres != pytest.approx(avant)
 
 
 def test_une_cellule_hors_de_toute_region_n_a_pas_de_part(livre):
@@ -176,7 +204,56 @@ def _source_inconnue(document):
     _region(document, "france")["habitants_1400"][0]["source"] = "ouï-dire"
 
 
+def _melange(document):
+    return document["melanges"][0]
+
+
+def _melanges_sans_liste(document):
+    document["melanges"] = {}
+
+
+def _melange_a_cle_en_trop(document):
+    _melange(document)["part"] = 0.2
+
+
+def _melange_sans_raison_ecrite(document):
+    del _melange(document)["raison"]
+
+
+def _melange_cellule_en_texte(document):
+    _melange(document)["cell_id"] = "10445"
+
+
+def _melange_deux_fois(document):
+    document["melanges"].append(copy.deepcopy(_melange(document)))
+
+
+def _melange_d_une_cellule_nommee(document):
+    _melange(document)["cell_id"] = 2943
+
+
+def _melange_vide(document):
+    _melange(document)["regions"] = []
+
+
+def _melange_region_inconnue(document):
+    _melange(document)["regions"].append("atlantide")
+
+
+def _melange_raison_vide(document):
+    _melange(document)["raison"] = " "
+
+
 @pytest.mark.parametrize("retouche,message", [
+    (_melanges_sans_liste, "'table', champ melanges : liste attendue"),
+    (_melange_a_cle_en_trop, "'table', champ melanges : ligne"),
+    (_melange_sans_raison_ecrite, "'table', champ melanges : ligne"),
+    (_melange_cellule_en_texte, "'table', champ melanges.cell_id : entier attendu"),
+    (_melange_deux_fois, "'table', champ melanges.10445 : cellule mélangée deux fois"),
+    (_melange_d_une_cellule_nommee, "'france', champ melanges.2943 : cellule déjà nommée par cette région"),
+    (_melange_vide, "'table', champ melanges.10445.regions : liste vide"),
+    (_melange_region_inconnue, "'table', champ melanges.10445.regions : région inconnue 'atlantide'"),
+    (_melange_raison_vide, "'table', champ melanges.10445.raison : texte absent ou vide"),
     (_retirer_la_premiere_source, "'france', champ habitants_1400 : liste vide"),
     (_habitants_nuls, "'france', champ habitants_1400.France.habitants : nombre positif attendu"),
     (_cible_qui_ment, "'france', champ cible : 10930935 déclarés"),
@@ -211,6 +288,16 @@ def test_une_cellule_nommee_hors_de_la_carte_est_refusee(livre, tmp_path):
     charger_regions(chemin, table=livre.table, frontieres=livre.frontieres, carte=livre.monde.carte, partielle=True)
 
 
+def test_une_cellule_melangee_hors_de_la_carte_est_refusee(livre, tmp_path):
+    document = copy.deepcopy(_DOCUMENT)
+    _melange(document)["cell_id"] = max(livre.monde.carte) + 1
+    chemin = _ecrire(tmp_path, document)
+    with pytest.raises(RegionInvalide, match="champ melanges : cellule [0-9]+ absente de la carte"):
+        charger_regions(chemin, table=livre.table, frontieres=livre.frontieres, carte=livre.monde.carte)
+    # Sur une part de la carte (un monde d'épreuve), la cellule absente ne se juge pas.
+    charger_regions(chemin, table=livre.table, frontieres=livre.frontieres, carte=livre.monde.carte, partielle=True)
+
+
 def test_une_region_sans_pays_sur_la_carte_echoue(livre, tmp_path):
     """Le Saint-Empire ne tient aucune cellule : une région qui n'aurait que lui n'est pas sur la carte."""
     empire = _puissance(livre.table, "Saint-Empire")
@@ -237,6 +324,13 @@ def test_les_habitants_de_chaque_region_tombent_dans_leur_fourchette(livre, iden
     assert bas <= habitants <= haut, (
         f"{region.nom} : {habitants} habitants, hors de [{float(bas):.0f}, {float(haut):.0f}] "
         f"(cible {region.cible})")
+
+
+def test_un_partage_entre_maitres_ne_change_les_habitants_d_aucune_cellule(livre):
+    habitants = {cid: cellule.population for cid, cellule in livre.monde.cells.items()}
+    assert habitants and all(cid in habitants for cid in livre.frontieres.partages), "échantillon vide"
+    empreinte = hashlib.sha256(json.dumps(habitants, sort_keys=True).encode()).hexdigest()
+    assert empreinte == _HABITANTS_PAR_CELLULE
 
 
 def test_la_lituanie_est_moins_de_moitie_aussi_dense_que_la_france(livre):

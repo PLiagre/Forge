@@ -26,7 +26,9 @@ def attribuer_maitres(monde, vue=None, maisons=None, puissances_lieux=None):
 
     Dans une cellule partagée (`puissances_lieux`, celle de `frontieres.puissances_des_lieux`), une
     grande maison ou une institution ne prend que les lieux du pays sur lequel elle règne, et les
-    seigneurs plausibles se groupent par pays, chacun relevant de la racine de son pays."""
+    seigneurs plausibles se groupent par pays, chacun relevant de la racine de son pays. Une maison
+    hors du bourg (rang 1 ou plus) ne prend que ces lieux-là, jamais le bourg ; son siège doit lui
+    revenir, et le bourg être d'un autre pays que le sien."""
     depart = _constantes.LIEUX_DE_LA_SEIGNEURIE
     groupe = _constantes.LIEUX_PAR_SEIGNEUR_PLAUSIBLE
     for nom, valeur in (("LIEUX_DE_LA_SEIGNEURIE", depart),
@@ -49,11 +51,22 @@ def attribuer_maitres(monde, vue=None, maisons=None, puissances_lieux=None):
                     continue
                 if maison.sorte == "seigneurie":
                     prend = lieu.rang < depart
+                elif maison.rang:
+                    prend = (lieu.rang != 0 and couple in puissances_lieux
+                             and _tete(puissances_lieux[couple], maisons) == maison.id)
                 else:
                     prend = (couple not in puissances_lieux
                              or _tete(puissances_lieux[couple], maisons) == maison.id)
                 if prend:
                     maitres[couple] = maison.id
+    for maison in registre:
+        if maison.sorte == "plausible" or not maison.rang or maison.cell_id is None:
+            continue
+        cid = maison.cell_id
+        if _tete(puissances_lieux.get((cid, 0), vue[cid]), maisons) == maison.id:
+            raise AttributionInvalide(f"{(cid, 0)} : {maison.id} siège hors du bourg, mais le bourg est de son pays")
+        if maitres.get((cid, maison.rang)) != maison.id:
+            raise AttributionInvalide(f"{(cid, maison.rang)} : le siège hors du bourg de {maison.id} n'est pas à elle")
     for cid, rang in sorted(puissances_lieux):
         attendue = maison_du_bourg(monde, cid) if rang == 0 and cid in lieux else None
         if attendue is not None and maitres[cid, rang] != attendue:
