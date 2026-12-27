@@ -30,6 +30,7 @@ from sim.aggregation import (
     repartition_bourg_de_cellule_consultation,
 )
 from sim import constants as _constants
+from sim.capitales import cle_du_registre
 from sim.constants import SNAPSHOT_FLOAT_DECIMALS, SNAPSHOT_SCHEMA_VERSION
 from sim.model import cellule_vers_dict, copier_panier
 from sim.noms import noms_depuis_monde
@@ -232,17 +233,19 @@ def _fiche_document(fiche) -> dict:
 
 
 def _photographie_ia(world: World, releve) -> dict:
-    """Habitants actuels du bourg de capitale et dépôts dans leur ordre."""
+    """Habitants actuels du lieu de capitale (le bourg, sauf siège hors du bourg) et dépôts dans leur ordre."""
     maisons = []
+    rangs = {m.id: m.rang for m in world.maisons if m.sorte != "plausible" and m.rang}
     for maison in maisons_de_l_ia(world):
         population, gestes = None, []
         if maison.hors_carte is None:
             cellule = world.cells.get(maison.cell_id)
-            bourg = next((l for l in cellule.lieux if l.rang == 0), None) if cellule is not None else None
-            if cellule is None or bourg is None:
+            rang = rangs.get(cle_du_registre(maison), 0)
+            siege = next((l for l in cellule.lieux if l.rang == rang), None) if cellule is not None else None
+            if cellule is None or siege is None:
                 donnee = 'cellule' if cellule is None else 'bourg'
                 raise SnapshotExportError(f'maison {maison.sorte} {maison.id} ({maison.nom}) : donnée absente : {donnee}')
-            population = bourg.population
+            population = siege.population
             gestes = [copy.deepcopy(e) for e in releve
                       if (e['maison']['sorte'], e['maison']['id']) == (maison.sorte, maison.id)]
         maisons.append(dict(asdict(maison), population=population, gestes=gestes))

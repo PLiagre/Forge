@@ -1179,12 +1179,14 @@ def test_les_maitres_d_une_cellule_partagee_suivent_le_pays_de_chaque_lieu(parta
 def test_une_attribution_faite_sans_les_lieux_du_partage_est_refusee(partage):
     s, c = partage, partage.cellules
     maitres, plausibles = attribuer_maitres(s.base, s.vue, s.maisons, s.lieux)
-    # Contre-épreuve : sans la puissance des lieux, la Navarre prend toute la cellule.
-    sans_partage, _ = attribuer_maitres(s.base, s.vue, s.maisons, {})
+    # Contre-épreuve : sans la puissance des lieux de la cellule, la Navarre la prend toute. Les autres
+    # partages restent : un siège hors du bourg ne tient que par le sien.
+    sans = {k: v for k, v in s.lieux.items() if k[0] != c.partagee}
+    sans_partage, _ = attribuer_maitres(s.base, s.vue, s.maisons, sans)
     assert sans_partage != maitres
     assert {sans_partage[c.partagee, rang] for rang in range(len(s.monde.cells[c.partagee].lieux))} == {"grande-7"}
     with pytest.raises(AttributionInvalide, match="maître différent de la règle"):
-        valider_attribution(s.base, maitres, plausibles, s.vue, s.maisons, {})
+        valider_attribution(s.base, maitres, plausibles, s.vue, s.maisons, sans)
     # Un partage faussé (chaque lieu de la cellule de Pampelune hors du bourg passe à l'autre pays) change
     # les maîtres.
     echange = {c.navarre: c.castille, c.castille: c.navarre}
@@ -1198,7 +1200,7 @@ def test_une_attribution_faite_sans_les_lieux_du_partage_est_refusee(partage):
 def test_un_lieu_sans_pays_se_groupe_a_part_et_ne_releve_de_personne(partage):
     s, cid = partage, partage.cellules.partagee
     nombre = len(s.monde.cells[cid].lieux)
-    sans_pays = {k: (v if k[1] == 0 else None) for k, v in s.lieux.items()}
+    sans_pays = {k: (None if k[0] == cid and k[1] != 0 else v) for k, v in s.lieux.items()}
     maitres, plausibles = attribuer_maitres(s.base, s.vue, s.maisons, sans_pays)
     assert [rang for rang in range(nombre) if maitres[cid, rang] == "grande-7"] == [0]
     groupes = [p for p in plausibles if p.cell_id == cid]
@@ -1219,7 +1221,7 @@ def test_une_seigneurie_de_depart_garde_ses_lieux_meme_dans_une_cellule_partagee
     cid = seigneurie.cell_id
     nombre = len(s.monde.cells[cid].lieux)
     # Tous les lieux de la cellule vont au pays de la Castille, que la seigneurie ne tient pas.
-    partages = {(cid, rang): s.cellules.castille for rang in range(nombre)}
+    partages = s.lieux | {(cid, rang): s.cellules.castille for rang in range(nombre)}
     maitres, _ = attribuer_maitres(s.base, s.vue, s.maisons, partages)
     assert [maitres[cid, rang] for rang in range(depart)] == [seigneurie.id] * depart
     assert all(maitres[cid, rang] != seigneurie.id for rang in range(depart, nombre))

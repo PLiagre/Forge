@@ -4839,10 +4839,14 @@ def test_snapshot_ia_maisons(tmp_path, monkeypatch):
     deposer_intention(monde, {'type': 'choisir_depart', 'seigneurie': charger_seigneuries()[0].id})
     tick(monde, random.Random(0))
     maisons = maisons_de_l_ia(monde)
-    attendues = [dict(asdict(m), population=None if m.hors_carte else next(l.population for l in monde.cells[m.cell_id].lieux if l.rang == 0), gestes=[]) for m in maisons]
+    # Les habitants du lieu de capitale : le bourg, sauf siège hors du bourg (Annecy, rang 1).
+    from sim.capitales import cle_du_registre
+    rangs = {m.id: m.rang for m in monde.maisons}
+    assert [m.id for m in maisons if m.cell_id is not None and rangs[cle_du_registre(m)]] == [71]
+    attendues = [dict(asdict(m), population=None if m.hors_carte else next(l.population for l in monde.cells[m.cell_id].lieux if l.rang == rangs[cle_du_registre(m)]), gestes=[]) for m in maisons]
     lignes = build_snapshot_document(monde, 0, 1, releve_ia=[])['ia']['maisons']
     assert lignes == attendues and lignes
-    assert len([m for m in lignes if 'Paléologue' in m['nom']]) == 2
+    assert sorted(m['nom'] for m in lignes if 'Paléologue' in m['nom']) == ['Paléologue', 'Paléologue', 'Paléologue de Montferrat']
     assert all(m['sorte'] != 'seigneurie' or identifiant_de_seigneurie(m['id']) != monde.maison_du_joueur for m in lignes)
     assert any(m['hors_carte'] and m['cell_id'] is None and m['population'] is None and m['gestes'] == [] for m in lignes)
     for faux in (lignes + [dict(asdict(choisie), population=0, gestes=[])], [dict(m, id=lignes[0]['id'], sorte=lignes[0]['sorte']) for m in lignes]):
@@ -4873,7 +4877,7 @@ def test_snapshot_ia_gestes():
     from sim.ia import maisons_actives_30j
     monde = World.charger(0)
     monde.ticks_ecoules = 30
-    a, b = [m for m in maisons_de_l_ia(monde) if 'Paléologue' in m.nom]
+    a, b = [m for m in maisons_de_l_ia(monde) if m.nom == 'Paléologue']
     releve = [dict(tick=t, maison={'sorte': m.sorte, 'id': m.id}, intention={'points': [[x, 0]]}) for m, t, x in ((a, 2, 0.123456789), (b, 2, 3), (a, 2, 1), (a, 3, 4))]
     releve.append(copy.deepcopy(releve[0]))
     avant, original = copy.deepcopy(monde.to_dict()), copy.deepcopy(releve)

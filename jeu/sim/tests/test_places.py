@@ -5,9 +5,14 @@ de départ est à moins d'un kilomètre de son siège ; deux lieux d'une cellule
 distance minimale ; mêmes carte et cellule, mêmes points. Contre-épreuve : une géométrie
 absente est refusée en nommant la cellule, jamais remplacée par un centroïde. Le centroïde
 d'une cellule en croissant tombe dehors : le bourg prend alors un point intérieur.
+
+Un siège hors du bourg est posé au point de sa ville, au rang 1 ou plus : hors de la cellule ou
+trop près d'un autre, il est refusé ; sans siège posé, les places ne changent pas d'un bit.
 """
 
+import hashlib
 import itertools
+import json
 import math
 import random
 from collections import Counter
@@ -17,8 +22,9 @@ import pytest
 import sim.constants as _constantes
 from sim.engine import tick
 from sim.lieux import LieuxInvalides, lieux_de_cellule
-from sim.places import (CENTROIDE, INTERIEUR, SIEGE, TIRAGE, VILLE, distance_km, places_de_cellule,
-                        places_du_monde)
+from sim.model import ecrire_maitre
+from sim.places import (CENTROIDE, INTERIEUR, SIEGE, TIRAGE, VILLE, ancres_des_bourgs, distance_km,
+                        places_de_cellule, places_du_monde, sieges_des_maisons)
 from sim.projection import deprojeter_epsg3035, projeter_epsg3035
 from sim.seigneuries import cellule_du_siege, charger_seigneuries, identifiant_de_seigneurie
 from sim.villes import point_dans_geometrie
@@ -27,6 +33,11 @@ from sim.world import World
 UN_KM_M = 1000.0
 TOLERANCE_M = 0.01
 TICKS = 5
+# Les sièges hors du bourg du monde livré : maison → cellule, rang, point sourcé de sa ville.
+HORS_DU_BOURG = {"grande-71": (10434, 1, (45.9, 6.13)), "institution-101": (10444, 1, (46.23, 7.36))}
+# L'empreinte (x, y, origine) des trois carrés de `_places_sans_siege_pose`, relevée avec `places_de_cellule`
+# avant qu'elle sache poser un siège : le tirage est reproductible d'une machine à l'autre.
+PLACES_SANS_SIEGE_POSE = "e17719d23caaadbf0eb95b0212317a7152e82f8753c0822fd6d43a548b9d8cf4"
 
 
 @pytest.fixture(scope="module")
@@ -53,7 +64,8 @@ def test_chaque_lieu_a_sa_place_dans_sa_cellule(monde, places):
     origines = Counter(place.origine for v in places.values() for place in v)
     # Chaque règle sert au moins une fois : sinon sa preuve serait vide.
     assert all(origines[o] > 0 for o in (SIEGE, VILLE, CENTROIDE, INTERIEUR, TIRAGE)), origines
-    assert origines[TIRAGE] == lieux - len(places), "seul le bourg ne vient pas du tirage"
+    assert origines[TIRAGE] == lieux - len(places) - len(HORS_DU_BOURG), (
+        "seuls le bourg et les sièges hors du bourg ne viennent pas du tirage")
 
 
 def test_le_bourg_d_une_seigneurie_de_depart_est_a_son_siege(monde, places):
@@ -91,6 +103,76 @@ def test_memes_carte_et_cellule_memes_points(monde, places):
     seule = places_de_cellule(cid, monde.carte[cid], [l.surface_km2 for l in lieux_de_cellule(cid, monde.cells[cid].area_km2)],
                               siege=(places[cid][0].x_m, places[cid][0].y_m))
     assert seule[1:] == places[cid][1:]
+
+
+# --- Les sièges hors du bourg -----------------------------------------------------
+
+def test_les_maisons_hors_du_bourg_siegent_au_point_de_leur_ville(monde, places):
+    registre = {m.id: m for m in monde.maisons}
+    assert {m.id for m in monde.maisons if m.sorte != "plausible" and m.rang} == set(HORS_DU_BOURG)
+    for maison, (cid, rang, ville) in HORS_DU_BOURG.items():
+        assert (registre[maison].cell_id, registre[maison].rang) == (cid, rang)
+        place = places[cid][rang]
+        ecart = math.hypot(*(a - b for a, b in zip(projeter_epsg3035(*ville), (place.x_m, place.y_m))))
+        assert place.origine == SIEGE and ecart < UN_KM_M, f"{maison} : à {ecart:.0f} m de sa ville"
+        assert places[cid][0].origine != SIEGE, "le bourg de sa cellule n'est au siège de personne"
+        assert monde.cells[cid].lieux[rang].maitre == maison != monde.cells[cid].lieux[0].maitre
+    # Contre-épreuve : sans son siège posé, le rang 1 est tiré ailleurs.
+    cid, rang, _ville = HORS_DU_BOURG["grande-71"]
+    surfaces = [l.surface_km2 for l in lieux_de_cellule(cid, monde.cells[cid].area_km2)]
+    siege, ville, poses = monde.ancres_des_bourgs[cid]
+    tiree = places_de_cellule(cid, monde.carte[cid], surfaces, siege, ville)[rang]
+    assert poses and tiree.origine == TIRAGE and tiree != places[cid][rang]
+
+
+def test_le_point_d_une_maison_hors_du_bourg_ne_place_jamais_le_bourg(monde):
+    cid, rang, _ville = HORS_DU_BOURG["grande-71"]
+    pris = World.charger(rng_seed=0)
+    ecrire_maitre(pris.cells[cid].lieux[0], "grande-71")
+    sieges = sieges_des_maisons()
+    siege, _ville_placee, poses = ancres_des_bourgs(pris, sieges)[cid]
+    assert siege is None and poses == (sieges["grande-71"],)
+    pris.ancres_des_bourgs = None
+    assert places_du_monde(pris)[cid] == places_du_monde(monde)[cid]
+
+
+def _carre(cote):
+    return {"geometry": {"type": "Polygon", "coordinates": [[[0, 0], [cote, 0], [cote, cote], [0, cote], [0, 0]]]},
+            "centroid": {"x_m": cote / 2, "y_m": cote / 2}}
+
+
+def test_un_siege_pose_prend_le_rang_un_et_les_autres_se_tirent():
+    carre, poses = _carre(120_000.0), ((20_000.0, 20_000.0), (100_000.0, 30_000.0))
+    places = places_de_cellule(1, carre, [1000.0] * 6, poses=poses)
+    assert [(p.x_m, p.y_m, p.origine) for p in places[1:3]] == [(*point, SIEGE) for point in poses]
+    assert places[0].origine == CENTROIDE and [p.origine for p in places[3:]] == [TIRAGE] * 3
+    ecart_km = _constantes.ECART_MIN_ENTRE_LIEUX * math.sqrt(1000.0)
+    assert all(distance_km(a, b) >= ecart_km for a, b in itertools.combinations(places, 2))
+
+
+@pytest.mark.parametrize("poses,surfaces,motif", [
+    (((130_000.0, 20_000.0),), 4, "cell_id 9 : siège posé au rang 1 hors de sa géométrie"),
+    (((61_000.0, 60_000.0),), 4, "cell_id 9 : siège posé au rang 1 à moins de"),
+    (((20_000.0, 20_000.0), (21_000.0, 20_000.0)), 4, "cell_id 9 : siège posé au rang 2 à moins de"),
+    (((20_000.0, 20_000.0),), 1, "cell_id 9 : 1 sièges hors du bourg pour 1 lieux"),
+    (((20_000.0, 20_000.0),), 0, "cell_id 9 : 1 sièges hors du bourg pour 0 lieux"),
+])
+def test_un_siege_pose_qui_ne_tient_pas_est_refuse(poses, surfaces, motif):
+    with pytest.raises(LieuxInvalides, match=motif):
+        places_de_cellule(9, _carre(120_000.0), [1000.0] * surfaces, poses=poses)
+
+
+def _places_sans_siege_pose(**options):
+    cas = ((1, None, None), (2, (10_000.0, 12_000.0), None), (10434, None, (40_000.0, 45_000.0)))
+    lus = [[cid, [[p.x_m, p.y_m, p.origine] for p in places_de_cellule(
+        cid, _carre(120_000.0), [1000.0] * 8, siege, ville, **options)]] for cid, siege, ville in cas]
+    return hashlib.sha256(json.dumps(lus).encode()).hexdigest()
+
+
+def test_sans_siege_pose_les_places_ne_changent_pas_d_un_bit():
+    assert _places_sans_siege_pose() == _places_sans_siege_pose(poses=()) == PLACES_SANS_SIEGE_POSE
+    # Contre-épreuve : un seul siège posé change l'empreinte.
+    assert _places_sans_siege_pose(poses=((100_000.0, 100_000.0),)) != PLACES_SANS_SIEGE_POSE
 
 
 @pytest.mark.parametrize("enregistrement", [None, {}, {"geometry": None, "centroid": {"x_m": 0.0, "y_m": 0.0}},

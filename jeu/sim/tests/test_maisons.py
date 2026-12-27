@@ -90,9 +90,11 @@ def test_lecture(tmp_path):
     sans = [p for p in table.puissances if maisons.par_puissance[p.id] is None]
     print(f"maisons_lues={len(maisons.maisons)}, puissances_lues={len(maisons.par_puissance)}, "
           f"avec_maison={len(table.puissances) - len(sans)}, sans_maison={len(sans)}")
-    # Les six maisons d'Irlande (Ó Néill, Ó Domhnaill, Ó Conchobhair Sligigh, Ó Briain, Butler, FitzGerald de Desmond).
-    assert len(maisons.maisons) == 70
-    assert len(maisons.par_puissance) == 97 and len(sans) == 22
+    # Les six maisons d'Irlande (Ó Néill, Ó Domhnaill, Ó Conchobhair Sligigh, Ó Briain, Butler, FitzGerald de Desmond)
+    # et les trois voisines de la Savoie (Thoire-Villars, Saluces, Paléologue de Montferrat) ; l'évêché de Sion, une
+    # Église, est sans maison.
+    assert len(maisons.maisons) == 73
+    assert len(maisons.par_puissance) == 101 and len(sans) == 23
     assert all(p.nature in NATURES_SANS_MAISON for p in sans)
     assert list(m.id for m in maisons.maisons) == sorted(m.id for m in maisons.maisons)
     document = _document()
@@ -236,8 +238,12 @@ def _compter(monde, table, maisons, vue):
 def _chaque_maison(vue, maisons):
     assert vue and maisons.maisons
     comptes = Counter(vue.values())
+    # Une maison qui siège hors du bourg ne tient aucune terre : le bourg de sa cellule est à un autre pays.
+    hors_bourg = {c.maison for c in charger_capitales() if c.hors_bourg is not None}
+    assert hors_bourg
     for maison in maisons.maisons:
-        assert comptes[maison.id] > 0, f"maison {maison.nom} : aucune cellule"
+        attendu = maison.id not in hors_bourg
+        assert (comptes[maison.id] > 0) == attendu, f"maison {maison.nom} : {'aucune' if attendu else 'une'} cellule"
 
 
 def test_compte(carte):
@@ -344,12 +350,14 @@ CELLULES_CAPITALES = (
     10331, 1370, 1422, 9902,
     # Les capitales d'Irlande : Dungannon, Donegal, Sligo, Ennis, Gowran, Tralee.
     9835, 10228, 10227, 10232, 10226, 10234,
+    # Les capitales des voisines de la Savoie : Annecy, Saluces, Chivasso.
+    10434, 10447, 10446,
 )
 
 
 def test_capitale_lecture():
     capitales = charger_capitales()
-    assert len(capitales) == 70
+    assert len(capitales) == 73
     assert {c.maison for c in capitales} == {m.id for m in charger_maisons().maisons}
     assert tuple(c.maison for c in capitales) == tuple(sorted(c.maison for c in capitales))
     assert all(isinstance(c, _NoBadSpatialField) for c in capitales)
@@ -363,6 +371,7 @@ def test_capitale_lecture():
     ("maison", None), ("maison", 999), ("maison", True), ("maison", 1.5),
     ("maison", 2), ("nom", None), ("nom", "  "),
     ("source", None), ("source", "  "), ("hors_carte", None), ("hors_carte", "  "),
+    ("hors_bourg", None), ("hors_bourg", "  "),
 ] + [(champ, valeur) for champ in ("lat", "lon")
      for valeur in (None, True, "48", float("nan"), float("inf"), -float("inf"))])
 def test_capitale_refus(tmp_path, champ, valeur):
@@ -382,6 +391,41 @@ def test_capitale_refus(tmp_path, champ, valeur):
     assert f"maison {maison}, champ {champ}" in str(erreur.value)
 
 
+def test_un_siege_hors_du_bourg_prend_son_rang_par_identifiant(tmp_path):
+    from sim.registre_maisons import charger_registre_maisons
+    carte = World.charger(0).carte
+
+    def registre(chemin_des_capitales=None):
+        return {m.id: m for m in charger_registre_maisons(carte, capitales_path=chemin_des_capitales)}
+
+    livre = registre()
+    assert [(m.id, m.cell_id, m.rang) for m in livre.values() if m.rang] == [
+        ("grande-71", 10434, 1), ("institution-101", 10444, 1)]
+    # Deux maisons hors du bourg d'une même cellule : les rangs 1 et 2, par identifiant.
+    document = json.loads(CAPITALES.read_text(encoding="utf-8"))
+    saluces = next(c for c in document["capitales"] if c["maison"] == 72)
+    saluces.update(lat=45.87, lon=5.94, hors_bourg="Posé à Rumilly pour l'épreuve.")
+    a_deux = registre(_ecrire(tmp_path, document))
+    assert [(i, a_deux[i].cell_id, a_deux[i].rang) for i in ("grande-71", "grande-72")] == [
+        ("grande-71", 10434, 1), ("grande-72", 10434, 2)]
+    # Contre-épreuve : sans la déclaration, la maison siège au bourg.
+    del saluces["hors_bourg"]
+    assert registre(_ecrire(tmp_path, document))["grande-72"].rang == 0
+
+
+def test_un_siege_ne_peut_etre_hors_carte_et_hors_du_bourg(tmp_path):
+    from sim.registre_maisons import charger_registre_maisons
+    document = json.loads(CAPITALES.read_text(encoding="utf-8"))
+    document["capitales"][0].update(hors_carte="Hors de la carte.", hors_bourg="Hors du bourg.")
+    with pytest.raises(PuissanceInvalide, match="maison 1, champ hors_bourg : exclut hors_carte"):
+        charger_capitales(_ecrire(tmp_path, document))
+    # La même règle pour l'ancre d'une institution.
+    puissances = json.loads(TABLE.read_text(encoding="utf-8"))
+    next(a for a in puissances["ancres"] if a["puissance"] == 101).update(hors_carte="Hors de la carte.")
+    with pytest.raises(PuissanceInvalide, match="institution 101, champ hors_bourg : exclut hors_carte"):
+        charger_registre_maisons(World.charger(0).carte, puissances_path=_ecrire(tmp_path, puissances))
+
+
 def test_capitale_manquante_et_ligne_invalide(tmp_path):
     document = json.loads(CAPITALES.read_text(encoding="utf-8"))
     document["capitales"] = [c for c in document["capitales"] if c["maison"] != 26]
@@ -393,7 +437,9 @@ def test_capitale_manquante_et_ligne_invalide(tmp_path):
 
 
 def _preuve_coherence_capitales(vue, tenantes):
-    placees = [m for m in vue if m.sorte == "grande maison" and m.cell_id is not None]
+    """Chaque grande maison placée tient la cellule de sa capitale, sauf celle qui siège hors du bourg."""
+    hors_bourg = {c.maison for c in charger_capitales() if c.hors_bourg is not None}
+    placees = [m for m in vue if m.sorte == "grande maison" and m.cell_id is not None and m.id not in hors_bourg]
     assert placees
     incoherentes = sum(tenantes[m.cell_id] != m.id for m in placees)
     assert incoherentes == 0, f"capitales incohérentes : {incoherentes}"
@@ -403,13 +449,16 @@ def test_capitale_polygones_et_coherence(carte, tmp_path):
     monde = carte[0]
     capitales = charger_capitales()
     vue = maisons_de_l_ia(monde)
-    assert tuple(m.cell_id for m in vue[:70]) == CELLULES_CAPITALES
-    assert sum(m.cell_id is not None for m in vue[:70]) == 69
-    hors = [m for m in vue[:70] if m.cell_id is None]
+    assert tuple(m.cell_id for m in vue[:73]) == CELLULES_CAPITALES
+    assert sum(m.cell_id is not None for m in vue[:73]) == 72
+    hors = [m for m in vue[:73] if m.cell_id is None]
     assert len(hors) == 1 and hors[0].id == 21
     assert hors[0].nom == "Djötchides" and hors[0].capitale == "Saraï" and hors[0].hors_carte
     tenantes = maisons_depuis_monde(monde)
     _preuve_coherence_capitales(vue, tenantes)
+    # Le comte de Genève siège seul hors du bourg : la terre de sa capitale est à la Savoie.
+    assert [(c.maison, c.nom) for c in capitales if c.hors_bourg is not None] == [(71, "Annecy")]
+    assert tenantes[next(m.cell_id for m in vue if m.id == 71 and m.sorte == "grande maison")] == 12
     sarai = next(c for c in capitales if c.maison == 21)
     with pytest.raises(PuissanceInvalide, match="maison 21.*hors carte"):
         cellule_de_capitale(dataclasses.replace(sarai, hors_carte=None), monde.carte)
@@ -419,7 +468,7 @@ def test_capitale_polygones_et_coherence(carte, tmp_path):
     document = json.loads(CAPITALES.read_text(encoding="utf-8"))
     document["capitales"][0].update(lat=paris.lat, lon=paris.lon)
     fausse = maisons_de_l_ia(monde, capitales=charger_capitales(_ecrire(tmp_path, document)))
-    assert sum(tenantes[m.cell_id] != m.id for m in fausse[:70] if m.cell_id is not None) == 1
+    assert sum(tenantes[m.cell_id] != m.id for m in fausse[:73] if m.cell_id is not None and m.id != 71) == 1
     with pytest.raises(AssertionError, match="incohérentes : 1"):
         _preuve_coherence_capitales(fausse, tenantes)
 
@@ -553,13 +602,19 @@ def _preuve_registre(vue, documents, carte):
             attendus[racines[p["id"]]] = (p["nom"], "institution", None, ancre)
     attendus.update({f"seigneurie-{s['id']}": (s["maison"], "seigneurie", racines[s["suzerain"]], s["siege"]) for s in departs["seigneuries"]})
     assert len(vue) == len(attendus) and {m.id for m in vue} == set(attendus)
-    for m in vue:
+    # Le siège est au bourg (rang 0), sauf déclaration `hors_bourg` : 1 plus l'indice, par id, parmi les maisons
+    # hors du bourg de la cellule.
+    rangs_hors_du_bourg = {}
+    for m in sorted(vue, key=lambda m: m.id):
         nom, sorte, suzerain, point = attendus[m.id]
         xy = (point["x_m"], point["y_m"]) if sorte == "seigneurie" else projeter_epsg3035(point["lat"], point["lon"])
         cellules = [cid for cid, c in carte.items() if point_dans_geometrie(*xy, c["geometry"])]
         cid = min(cellules) if cellules else None
+        rang = 0 if cid is not None else None
+        if "hors_bourg" in point:
+            rang = rangs_hors_du_bourg[cid] = rangs_hors_du_bourg.get(cid, 0) + 1
         assert (m.nom, m.sorte, m.suzerain, m.siege, m.cell_id, m.rang, m.hors_carte) == (
-            nom, sorte, suzerain, point["nom"], cid, 0 if cid is not None else None, point.get("hors_carte"))
+            nom, sorte, suzerain, point["nom"], cid, rang, point.get("hors_carte"))
         assert cid is not None or m.hors_carte.strip()
 
 def test_registre_chargement(registre):
@@ -1031,9 +1086,12 @@ def _attente_maitres(monde, vue, maisons, puissances_lieux, depart=4, groupe=3, 
             pays = puissances_lieux.get((cid, lieu.rang), vue[cid])
             departs = sorted((m.id for m in monde.maisons if m.cell_id == cid
                               and m.sorte == "seigneurie" and lieu.rang < depart))
+            # Hors du bourg (rang 1 ou plus) : les seuls lieux de son pays dans sa cellule partagée, jamais le bourg.
             sieges = sorted(m.id for m in monde.maisons if m.cell_id == cid
                             and m.sorte in ("grande maison", "institution")
-                            and ((cid, lieu.rang) not in puissances_lieux or tete(pays) == m.id))
+                            and (lieu.rang != 0 and (cid, lieu.rang) in puissances_lieux and tete(pays) == m.id
+                                 if m.rang else
+                                 (cid, lieu.rang) not in puissances_lieux or tete(pays) == m.id))
             candidats = departs + sieges if priorite else sieges + departs
             if candidats:
                 attendus[cid, lieu.rang] = candidats[0]
@@ -1113,7 +1171,9 @@ def test_maitre_monde(monde_maitres):
     assert sum(effectifs.values()) == len(couples) == sum(len(c.lieux) for c in monde.cells.values())
     for m in monde.maisons:
         if m.cell_id is not None:
-            assert maitres[m.cell_id, 0] == m.id
+            assert maitres[m.cell_id, m.rang] == m.id
+            # Hors du bourg (rang 1 ou plus), le bourg de la cellule est à un autre.
+            assert not m.rang or maitres[m.cell_id, 0] != m.id
             if m.sorte == "seigneurie":
                 assert all(maitres[cid, rang] == m.id for cid, rang in couples
                            if cid == m.cell_id and rang < 4)
@@ -3755,7 +3815,7 @@ ENFANTS_PALATINAT = ('marguerite-palatinat', 'frederic-palatinat', 'louis-palati
 PARENTS_PAL = 'de Robert III et d’Élisabeth de Nuremberg'
 MAISONS_AVEC_ETAT = {f'grande-{n}' for n in range(1, 31)} - {'grande-21', 'grande-24'} | {f'seigneurie-{n}' for n in range(1, 7)}
 
-MAISONS_SANS_ETAT = {f'grande-{n}' for n in range(31, 71)}
+MAISONS_SANS_ETAT = {f'grande-{n}' for n in range(31, 74)}
 
 
 def _enfant_pal(nom, naissance, qualite, identite, fait_naissance, fait_presence, reperes, url_naissance=ROBERT, url_presence=ROBERT):
@@ -3924,7 +3984,7 @@ def test_familles_historiques_palatinat():
     _palatinat({f['id']: f for f in d['familles'] + d['liens']}); _palatinat(etat=next(e for e in d['etats'] if e['maison'] == PALATINAT))
     assert len(d['familles']) == 104 and len(d['liens']) == 32 and len(d['etats']) == 34 and len(PALATINAT_EXCLUSIONS) == 7 and len(FICHES_PALATINAT) == 9 and len(ENFANTS_PALATINAT) == 8
     assert {e['maison'] for e in d['etats']} == {f['etat_familial']['maison'] for f in monde.personnages if 'etat_familial' in f} == MAISONS_AVEC_ETAT
-    assert len(monde.personnages) == 2353  # les seigneurs plausibles, et leurs personnes, suivent les frontières et les pays de la table ; l'Irlande de 1400 en retire quatre, et le roi de Thomond est en lacune
+    assert len(monde.personnages) == 2356  # les seigneurs plausibles, et leurs personnes, suivent les frontières et les pays de la table ; l'Irlande de 1400 en retire quatre, et le roi de Thomond est en lacune ; les voisines de la Savoie ajoutent quatre chefs et retirent un seigneur plausible
     _preuve_monde_palatinat(list(monde.personnages))
     # Chaque repère se lit quelque part dans les feuilles de la famille : un repère introuvable ne prouverait rien.
     feuilles = []
@@ -4197,7 +4257,7 @@ def test_familles_historiques_bar():
     assert len(d['familles']) == 104 and len(d['liens']) == 32 and len(d['etats']) == 34 and len(BAR_EXCLUSIONS) == 6 and len(FICHES_BAR) == 7 and len(ENFANTS_BAR) == 6
     assert {e['maison'] for e in d['etats']} == {f['etat_familial']['maison'] for f in monde.personnages if 'etat_familial' in f} == MAISONS_AVEC_ETAT
     assert {e['maison'] for e in d['etats'] if e['maison'].startswith('seigneurie-')} == {f['etat_familial']['maison'] for f in monde.personnages if 'etat_familial' in f and f['maison'].startswith('seigneurie-')} == {BAR, 'seigneurie-2', 'seigneurie-3', 'seigneurie-4', 'seigneurie-5', 'seigneurie-6'}
-    assert len(monde.personnages) == 2353  # les seigneurs plausibles, et leurs personnes, suivent les frontières et les pays de la table ; l'Irlande de 1400 en retire quatre, et le roi de Thomond est en lacune
+    assert len(monde.personnages) == 2356  # les seigneurs plausibles, et leurs personnes, suivent les frontières et les pays de la table ; l'Irlande de 1400 en retire quatre, et le roi de Thomond est en lacune ; les voisines de la Savoie ajoutent quatre chefs et retirent un seigneur plausible
     _preuve_monde_bar(list(monde.personnages))
     # Chaque repère se lit quelque part dans les feuilles de la famille : un repère introuvable ne prouverait rien.
     ids = {'personne-' + i for i in FICHES_BAR} | {CHEF_BAR, BAR}
@@ -4515,7 +4575,7 @@ def test_familles_historiques_wurtemberg():
     _chef_wurtemberg_moree(chef); _chef_wurtemberg_moree(next(c for c in d['chefs'] if c['maison'] == MOREE))
     _wurtemberg({f['id']: f for f in d['familles'] + d['liens']}); _wurtemberg(etat=next(e for e in d['etats'] if e['maison'] == WURTEMBERG))
     assert len(d['familles']) == 104 and len(d['liens']) == 32 and len(d['etats']) == 34 and len(WURTEMBERG_EXCLUSIONS) == 5 and len(FICHES_WURTEMBERG) == 2
-    assert len(monde.personnages) == 2353  # les seigneurs plausibles, et leurs personnes, suivent les frontières et les pays de la table ; l'Irlande de 1400 en retire quatre, et le roi de Thomond est en lacune
+    assert len(monde.personnages) == 2356  # les seigneurs plausibles, et leurs personnes, suivent les frontières et les pays de la table ; l'Irlande de 1400 en retire quatre, et le roi de Thomond est en lacune ; les voisines de la Savoie ajoutent quatre chefs et retirent un seigneur plausible
     _preuve_monde_wurtemberg(list(monde.personnages))
     ids = {'personne-' + i for i in FICHES_WURTEMBERG} | {CHEF_WURTEMBERG, WURTEMBERG}
     # Chaque repère se lit quelque part dans les feuilles de la famille : un repère introuvable ne prouverait rien.
@@ -4876,7 +4936,7 @@ def test_familles_historiques_brankovic():
         if c['maison'] in CHEFS_TROIS: _chef_trois(c)
     _brankovic({f['id']: f for f in d['familles'] + d['liens']}); _brankovic(etat=next(e for e in d['etats'] if e['maison'] == BRANKOVIC))
     assert len(d['familles']) == 104 and len(d['liens']) == 32 and len(d['etats']) == 34 and len(BRANKOVIC_EXCLUSIONS) == 8
-    assert len(monde.personnages) == 2353  # les seigneurs plausibles, et leurs personnes, suivent les frontières et les pays de la table ; l'Irlande de 1400 en retire quatre, et le roi de Thomond est en lacune
+    assert len(monde.personnages) == 2356  # les seigneurs plausibles, et leurs personnes, suivent les frontières et les pays de la table ; l'Irlande de 1400 en retire quatre, et le roi de Thomond est en lacune ; les voisines de la Savoie ajoutent quatre chefs et retirent un seigneur plausible
     _preuve_monde_brankovic(list(monde.personnages))
     ids = {CHEF_BRANKOVIC, BRANKOVIC}
     _reperes_lisibles(d, ids, BRANKOVIC_DIVERGENCES)
@@ -4968,8 +5028,8 @@ def test_familles_historiques_zab(tmp_path):
 
 def _achevement(etats, chefs, maisons):
     voulues = {c['maison'] for c in chefs if not c['maison'].startswith('institution-')} - {HORDE, TLEMCEN}
-    # Les chefs des grandes maisons 31 à 70 sont posés sans famille : quarante chefs, pas encore d'état (le Thomond, 68, en lacune d'identité).
-    assert len(voulues) == 74 and MAISONS_SANS_ETAT <= voulues
+    # Les chefs des grandes maisons 31 à 73 sont posés sans famille : quarante-trois chefs, pas encore d'état (le Thomond, 68, en lacune d'identité).
+    assert len(voulues) == 77 and MAISONS_SANS_ETAT <= voulues
     avec = voulues - MAISONS_SANS_ETAT
     assert len(etats) == len({e['maison'] for e in etats}) == len(avec) == 34
     assert {e['maison'] for e in etats} == avec == {m.id for m in maisons if m.sorte in ('grande maison', 'seigneurie')} - {HORDE, TLEMCEN} - MAISONS_SANS_ETAT == MAISONS_AVEC_ETAT

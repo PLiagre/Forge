@@ -48,9 +48,10 @@ def test_lecture_de_toutes_les_lignes(tmp_path):
     puissances_sans_ancre = sum(p.id not in visees for p in table.puissances)
     print(f"puissances_lues={puissances_lues}, ancres_lues={ancres_lues}")
     print(f"puissances_sans_ancre={puissances_sans_ancre}")
-    # Les six pays d'Irlande (Tír Eoghain, Tír Chonaill, Íochtar Connacht, Thomond, Ormond, Desmond) et leurs ancres.
-    assert 97 <= puissances_lues == len(brut["puissances"]) <= 98
-    assert 131 <= ancres_lues == len(brut["ancres"]) <= 136
+    # Les six pays d'Irlande (Tír Eoghain, Tír Chonaill, Íochtar Connacht, Thomond, Ormond, Desmond) et les quatre
+    # voisins de la Savoie (comté de Genève, évêché de Sion, Saluces, Montferrat), avec leurs ancres.
+    assert 101 <= puissances_lues == len(brut["puissances"]) <= 102
+    assert 135 <= ancres_lues == len(brut["ancres"]) <= 140
     assert puissances_sans_ancre == 0
     assert charger_table(_ecrire(tmp_path, brut)) == table
 def _alterer(document, cas, id_navarre):
@@ -235,7 +236,8 @@ def test_compte_de_toutes_les_cellules_et_de_toutes_les_puissances():
     empire = next(p.id for p in table.puissances if p.nom == "Saint-Empire")
     assert empire not in vue.values() and empire not in lieux.values()
     print(f"puissances_sans_cellule={sans_cellule}")
-    assert sans_cellule == ["Saint-Empire"]
+    # Le comté de Genève et l'évêché de Sion siègent hors du bourg : des lieux, aucune cellule entière ni bourg.
+    assert sans_cellule == ["Saint-Empire", "Comté de Genève", "Évêché de Sion"]
 
     # La puissance de chaque cellule est celle que la table des frontières décide.
     assert vue == decisions_des_frontieres(monde, table, frontieres_du_monde(monde, table))
@@ -268,8 +270,8 @@ def test_lecture_des_douze_ajouts(tmp_path):
         return sum(p.nom in attendues and p.id in visees for p in table.puissances)
 
     def verifier_bornes(table, document):
-        assert 97 <= len(table.puissances) == len(document["puissances"]) <= 98
-        assert 131 <= len(table.ancres) == len(document["ancres"]) <= 136
+        assert 101 <= len(table.puissances) == len(document["puissances"]) <= 102
+        assert 135 <= len(table.ancres) == len(document["ancres"]) <= 140
 
     table = charger_table()
     verifier_bornes(table, _document())
@@ -399,18 +401,26 @@ def test_ancrage_sans_piege():
         "Candie": (35.34, 25.14), "Corfou": (39.62, 19.92),
     }
 
-    def compter(ancres):
-        return sum(any(abs(a.lat - lat) < .2 and abs(a.lon - lon) < .2
-                       for lat, lon in pieges.values()) for a in ancres)
+    # Chivasso, siège des Paléologues de Montferrat, est à 0,12° de latitude et 0,2° de longitude de Turin : la seule
+    # ancre admise près d'un piège, et à son point à elle.
+    admise = ("Chivasso", "Turin", 45.19, 7.89)
 
-    ancres_sur_piege = compter(table.ancres)
+    def proches(ancres):
+        return sorted((a.nom, ville, a.lat, a.lon) for a in ancres for ville, (lat, lon) in pieges.items()
+                      if abs(a.lat - lat) < .2 and abs(a.lon - lon) < .2)
+
+    sur_piege = proches(table.ancres)
     florence = next(a for a in table.ancres if a.nom == "Florence")
     lat, lon = pieges["Pise"]
     pise = dataclasses.replace(florence, id=max(a.id for a in table.ancres) + 1,
                                nom="Pise", lat=lat, lon=lon)
-    contre_epreuve = compter(table.ancres + (pise,))
-    print(f"ancres_sur_piege={ancres_sur_piege}, avec_Pise={contre_epreuve}")
-    assert ancres_sur_piege == 0 and contre_epreuve == 1
+    lat, lon = pieges["Turin"]
+    turin = dataclasses.replace(pise, nom="Chivasso", lat=lat, lon=lon)
+    print(f"ancres_près_d_un_piège={sur_piege}")
+    assert sur_piege == [admise]
+    assert proches(table.ancres + (pise,)) == sorted([admise, ("Pise", "Pise", *pieges["Pise"])])
+    # Une ancre posée sur Turin même ne passe pas sous le nom de Chivasso.
+    assert proches(table.ancres + (turin,)) == sorted([admise, ("Chivasso", "Turin", lat, lon)])
 
 
 ORIENT_CONNU = {

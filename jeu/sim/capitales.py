@@ -24,6 +24,8 @@ class Capitale(_NoBadSpatialField):
     lon: float
     source: str
     hors_carte: str | None = None
+    # Pourquoi la maison siège hors du bourg de sa cellule ; `None` : son siège est le bourg.
+    hors_bourg: str | None = None
 
 
 @dataclass(frozen=True)
@@ -64,12 +66,21 @@ def charger_capitales(path=None, maisons=None) -> tuple[Capitale, ...]:
                   for champ in ("nom", "source")}
         coordonnees = {champ: _nombre(brute.get(champ), identifiant, champ, "maison")
                        for champ in ("lat", "lon")}
-        raison = (_texte(brute["hors_carte"], "maison", identifiant, "hors_carte")
-                  if "hors_carte" in brute else None)
-        capitales.append(Capitale(identifiant, **textes, **coordonnees, hors_carte=raison))
+        raisons = lire_les_raisons_du_siege(brute, "maison", identifiant)
+        capitales.append(Capitale(identifiant, **textes, **coordonnees, **raisons))
     for identifiant in sorted(connues - vues):
         raise PuissanceInvalide(f"maison {identifiant}, champ maison : capitale absente")
     return tuple(sorted(capitales, key=lambda c: c.maison))
+
+
+def lire_les_raisons_du_siege(brute, sorte, identifiant) -> dict:
+    """`hors_carte` et `hors_bourg` d'un siège, chacun une raison écrite ou `None`. Un siège hors carte n'a pas
+    de cellule, donc pas de bourg : les deux ensemble sont refusés."""
+    raisons = {champ: _texte(brute[champ], sorte, identifiant, champ) if champ in brute else None
+               for champ in ("hors_carte", "hors_bourg")}
+    if None not in raisons.values():
+        raise PuissanceInvalide(f"{sorte} {identifiant}, champ hors_bourg : exclut hors_carte")
+    return raisons
 
 
 def cellule_de_capitale(capitale, carte) -> int | None:
