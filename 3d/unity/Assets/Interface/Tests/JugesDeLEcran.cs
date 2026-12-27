@@ -33,11 +33,11 @@ namespace Forge.Interface.Tests
             Assert.That(SansIcone(racine), Is.Empty, "des commandes sans icône"); Assert.That(Debordent(racine), Is.Empty, "des textes sortent de leur boîte"); Assert.That(Fuites(racine, identifiants), Is.Empty);
         }
 
-        // Le rectangle d'un cadre dans le monde, et ceux qui se recouvrent d'une même liste.
+        // Le rectangle d'un cadre dans le monde, et ceux qui se recouvrent d'une même liste, à un demi-point de toile près.
         public static Rect Place(RectTransform t) { var c = new Vector3[4]; t.GetWorldCorners(c); return Rect.MinMaxRect(c.Min(v => v.x), c.Min(v => v.y), c.Max(v => v.x), c.Max(v => v.y)); }
         public static string[] Recouvrements(params RectTransform[] cadres)
         {
-            var fautes = new List<string>(); for (int i = 0; i < cadres.Length; i++) for (int j = i + 1; j < cadres.Length; j++) { Rect a = Place(cadres[i]), b = Place(cadres[j]); a.min += Vector2.one * .5f; a.max -= Vector2.one * .5f; if (a.Overlaps(b)) fautes.Add(cadres[i].name + " sur " + cadres[j].name); } return fautes.ToArray();
+            var fautes = new List<string>(); Vector2 marge = Vector2.one * (.5f * cadres[0].lossyScale.x); for (int i = 0; i < cadres.Length; i++) for (int j = i + 1; j < cadres.Length; j++) { Rect a = Place(cadres[i]), b = Place(cadres[j]); a.min += marge; a.max -= marge; if (a.Overlaps(b)) fautes.Add(cadres[i].name + " sur " + cadres[j].name); } return fautes.ToArray();
         }
         // La commande montrée de ce nom.
         public static Button Commande(Transform racine, string nom) { var b = racine.GetComponentsInChildren<Button>(false).Where(x => x.name == nom).ToArray(); Assert.That(b.Length, Is.EqualTo(1), "« " + nom + " » : " + b.Length + " commandes parmi " + string.Join(", ", racine.GetComponentsInChildren<Button>(false).Select(x => x.name))); return b[0]; }

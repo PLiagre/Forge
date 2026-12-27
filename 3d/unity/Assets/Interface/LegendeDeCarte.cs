@@ -36,6 +36,8 @@ namespace Forge.Interface
             Echelle = SocleInterface.Cadre(Cadre, ECHELLE, MARGE, HAUT_DE_L_ECHELLE, PLEINE, HAUTEUR_D_ECHELLE).gameObject.AddComponent<RawImage>(); Echelle.raycastTarget = false;
             teintes = new Texture2D(256, 1, TextureFormat.RGBA32, false) { name = ECHELLE, wrapMode = TextureWrapMode.Clamp }; Echelle.texture = teintes; int i = 0;
             foreach (ModeDeCarte mode in Enum.GetValues(typeof(ModeDeCarte))) boutons[mode] = new BoutonIcone(Bande, PAS - 2, Pieces.BOUTON, 24).Placer(PAS * i++, 0);
+            // L'infobulle d'un mode se pose hors de la légende, qu'elle explique.
+            foreach (var bouton in boutons.Values) bouton.Bulle.eviter = Cadre;
             Tenir(default); Cadre.gameObject.SetActive(false);
         }
 

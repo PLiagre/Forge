@@ -46,13 +46,13 @@ namespace Forge.Interface
         public IEnumerable<SiegeLu> Sieges => Affaires == null || Maison == null ? Enumerable.Empty<SiegeLu>() : Affaires.Sieges.Where(s => EstDesSiens(s.Assiegeant) || EstDesSiens(s.Defenseur));
         public bool EstDesSiens(string maison) => maison != null && (maison == Maison || Terres != null && Terres.VassauxTous.Contains(maison));
 
-        int vue = -1; bool lu; readonly Dictionary<string, string> noms = new Dictionary<string, string>(); readonly Dictionary<string, long> sieges = new Dictionary<string, long>(); JouablesLus jouables;
+        int vue = -1; LecturePartie lue; readonly Dictionary<string, string> noms = new Dictionary<string, string>(); readonly Dictionary<string, long> sieges = new Dictionary<string, long>(); JouablesLus jouables;
 
         // Reprend ce qui vient d'être lu. Rend vrai si quelque chose a pu changer.
         public bool Lire(LecturePartie partie, TerresDeLaCarte carte = null, GuerresLues armees = null)
         {
-            if (partie == null || lu && partie.Version == vue && ReferenceEquals(carte, Carte) && ReferenceEquals(armees, Armees)) return false;
-            lu = true; vue = partie.Version; if (!ReferenceEquals(carte, Carte)) { Carte = carte; Nommer(); }
+            if (partie == null || ReferenceEquals(partie, lue) && partie.Version == vue && ReferenceEquals(carte, Carte) && ReferenceEquals(armees, Armees)) return false;
+            lue = partie; vue = partie.Version; if (!ReferenceEquals(carte, Carte)) { Carte = carte; Nommer(); }
             Armees = armees; Version++; var monde = partie.Monde; Panne = monde == null || monde.Presente ? null : monde.Absence; if (monde == null || !monde.Presente) return true;
             if (partie.Jouables != null && partie.Jouables.Presente && !ReferenceEquals(jouables, partie.Jouables.Donnees)) { jouables = partie.Jouables.Donnees; sieges.Clear(); foreach (var f in jouables.Fiches) if (f.Siege.CellId is long c) sieges[f.Id] = c; }
             Date = monde.Donnees.Monde.Date; Tick = monde.Donnees.Monde.Tick; string id = monde.Donnees.MaisonDuJoueur;
