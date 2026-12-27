@@ -29,14 +29,14 @@ from sim.tests.test_monde import lancer_service
 CHAMPS_KG = ('preleve_kg', 'recu_kg', 'du_envoye_kg', 'mange_en_route_kg', 'rendu_kg')
 CHAMPS_FICHE = {
     'id', 'nom', 'sorte', 'suzerain', 'siege', 'lieux', 'part', 'grenier',
-    'flux_30j', 'absents', 'tick', 'date', 'source', 'chef',
+    'flux_30j', 'absents', 'tick', 'date', 'source', 'chef', 'branche_de',
 }
 DONNEES = Path(__file__).parents[2] / 'data'
 
 
 def _sans_sources(fiche):
     """La fiche servie privée de ce que seul le service ajoute : les champs de la photographie."""
-    nue = {cle: v for cle, v in fiche.items() if cle not in ('source', 'chef')}
+    nue = {cle: v for cle, v in fiche.items() if cle not in ('source', 'chef', 'branche_de')}
     nue['lieux'] = [{cle: v for cle, v in lieu.items() if cle != 'source'} for lieu in fiche['lieux']]
     nue['absents'] = {cle: v for cle, v in fiche['absents'].items() if cle not in ('source', 'chef')}
     return nue
@@ -349,6 +349,8 @@ def _source_de_maison_attendue(identifiant, sorte):
     numero = int(identifiant.rsplit('-', 1)[1])
     if sorte == 'seigneurie':
         return next(s['source'] for s in _tables('seigneuries-1400.json')['seigneuries'] if s['id'] == numero)
+    if sorte == 'vassal':
+        return next(v['source'] for v in _tables('vassaux-1400.json')['vassaux'] if v['id'] == numero)
     puissances = _tables('puissances-1400.json')
     if sorte == 'grande maison':
         return next(m['source'] for m in puissances['maisons'] if m['id'] == numero)
@@ -417,7 +419,7 @@ def test_chaque_fiche_dit_sa_source_son_chef_et_la_source_de_ses_lieux(service, 
     for maison in monde.maisons:
         _verifier_sources(documents[1][maison.id], maison, noms, lieux)
     # Chaque sorte de maison et chaque origine de la source d'un lieu a été jugée ; des maisons sans chef aussi.
-    assert {m.sorte for m in monde.maisons} == {'grande maison', 'institution', 'seigneurie', 'plausible'}
+    assert {m.sorte for m in monde.maisons} == {'grande maison', 'institution', 'seigneurie', 'vassal', 'plausible'}
     servis = {(l['cell_id'], l['rang']) for f in documents[1].values() for l in f['lieux']}
     assert {lieux[couple][0] for couple in servis} == {'départ', 'partage', 'pays', 'sans État'}
     assert any(f['chef'] is None for f in documents[1].values())
@@ -427,7 +429,7 @@ def test_chaque_fiche_dit_sa_source_son_chef_et_la_source_de_ses_lieux(service, 
 
 @pytest.mark.parametrize('identifiant,chef', [
     ('grande-12', 'Amédée VIII de Savoie'), ('institution-101', 'Guillaume Ier de Rarogne'),
-    ('seigneurie-1', 'Robert Ier de Bar'), ('plausible', None),
+    ('seigneurie-1', 'Robert Ier de Bar'), ('vassal-1', 'Amédée de Savoie-Achaïe'), ('plausible', None),
 ])
 def test_une_maison_de_chaque_sorte(service, documents, attendus_des_sources, identifiant, chef):
     monde = service[0].world

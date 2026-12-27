@@ -34,7 +34,9 @@ UN_KM_M = 1000.0
 TOLERANCE_M = 0.01
 TICKS = 5
 # Les sièges hors du bourg du monde livré : maison → cellule, rang, point sourcé de sa ville.
-HORS_DU_BOURG = {"grande-71": (10434, 1, (45.9, 6.13)), "institution-101": (10444, 1, (46.23, 7.36))}
+HORS_DU_BOURG = {"grande-71": (10434, 1, (45.9, 6.13)), "institution-101": (10444, 1, (46.23, 7.36)),
+                 "vassal-1": (10446, 1, (44.88, 7.33)), "vassal-2": (10444, 2, (45.67, 7.69)),
+                 "vassal-3": (10445, 1, (46.58, 7.08))}
 # L'empreinte (x, y, origine) des trois carrés de `_places_sans_siege_pose`, relevée avec `places_de_cellule`
 # avant qu'elle sache poser un siège : le tirage est reproductible d'une machine à l'autre.
 PLACES_SANS_SIEGE_POSE = "e17719d23caaadbf0eb95b0212317a7152e82f8753c0822fd6d43a548b9d8cf4"
@@ -115,7 +117,8 @@ def test_les_maisons_hors_du_bourg_siegent_au_point_de_leur_ville(monde, places)
         place = places[cid][rang]
         ecart = math.hypot(*(a - b for a, b in zip(projeter_epsg3035(*ville), (place.x_m, place.y_m))))
         assert place.origine == SIEGE and ecart < UN_KM_M, f"{maison} : à {ecart:.0f} m de sa ville"
-        assert places[cid][0].origine != SIEGE, "le bourg de sa cellule n'est au siège de personne"
+        # Le bourg n'est au siège que de la maison qui l'a pour siège : le Montferrat à Chivasso, devant Pignerol.
+        assert (places[cid][0].origine == SIEGE) == (cid == 10446)
         assert monde.cells[cid].lieux[rang].maitre == maison != monde.cells[cid].lieux[0].maitre
     # Contre-épreuve : sans son siège posé, le rang 1 est tiré ailleurs.
     cid, rang, _ville = HORS_DU_BOURG["grande-71"]

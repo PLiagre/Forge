@@ -139,14 +139,14 @@
       {"nom": "Aoste", "lat": 45.74, "lon": 7.32, "pays": 20, "source": "Wikipédia en anglais, article Aosta Valley : Humbert Ier de Savoie reçoit le titre de comte d'Aoste en 1031-1032 (https://en.wikipedia.org/wiki/Aosta_Valley)"},
       {"nom": "Martigny", "lat": 46.1, "lon": 7.07, "pays": 20, "source": "Wikipédia, article Histoire du Valais : la châtellenie de Martigny passe à la Savoie en 1384 (https://fr.wikipedia.org/wiki/Histoire_du_Valais)"},
       {"nom": "Saint-Maurice", "lat": 46.22, "lon": 7.0, "pays": 20, "source": "Wikipédia, article Principauté épiscopale de Sion : les traités de 1384 et de 1392 donnent à la Savoie le Valais inférieur, à l'ouest de la Morge de Conthey (https://fr.wikipedia.org/wiki/Principaut%C3%A9_%C3%A9piscopale_de_Sion)"},
-      {"nom": "Verrès", "lat": 45.67, "lon": 7.69, "pays": 20, "source": "Wikipédia, article Yblet de Challant : investi du fief de Verrès par Amédée VI de Savoie en 1372 (https://fr.wikipedia.org/wiki/Yblet_de_Challant)"}
+      {"nom": "Verrès", "lat": 45.67, "lon": 7.69, "pays": 20, "vassal": 2, "source": "Wikipédia, article Yblet de Challant : investi du fief de Verrès par Amédée VI de Savoie en 1372 (https://fr.wikipedia.org/wiki/Yblet_de_Challant)"}
     ] },
     { "cell_id": 10446, "villes": [
       {"nom": "Chivasso", "lat": 45.19, "lon": 7.89, "pays": 103, "source": "Wikipédia en italien, article Chivasso : capitale du marquisat de Montferrat sous Théodore II ; la Savoie ne l'annexe qu'au XVe siècle (https://it.wikipedia.org/wiki/Chivasso)"},
-      {"nom": "Turin", "lat": 45.07, "lon": 7.69, "pays": 20, "source": "Wikipédia en italien, article Torino : à la maison de Savoie depuis 1280, dans l'apanage de sa branche d'Achaïe (https://it.wikipedia.org/wiki/Torino)"},
-      {"nom": "Pignerol", "lat": 44.88, "lon": 7.33, "pays": 20, "source": "Wikipédia, article Pinerolo : capitale des possessions piémontaises de la branche de Savoie-Achaïe de 1295 à 1418 (https://fr.wikipedia.org/wiki/Pinerolo)"},
+      {"nom": "Turin", "lat": 45.07, "lon": 7.69, "pays": 20, "vassal": 1, "source": "Wikipédia en italien, article Torino : à la maison de Savoie depuis 1280, dans l'apanage de sa branche d'Achaïe (https://it.wikipedia.org/wiki/Torino)"},
+      {"nom": "Pignerol", "lat": 44.88, "lon": 7.33, "pays": 20, "vassal": 1, "source": "Wikipédia, article Pinerolo : capitale des possessions piémontaises de la branche de Savoie-Achaïe de 1295 à 1418 (https://fr.wikipedia.org/wiki/Pinerolo)"},
       {"nom": "Carmagnole", "lat": 44.85, "lon": 7.72, "pays": 102, "source": "Wikipédia en italien, article Carmagnola : aux marquis de Saluces depuis le XIIIe siècle ; la Savoie ne la tient que de 1486 à 1490 (https://it.wikipedia.org/wiki/Carmagnola)"},
-      {"nom": "Raconis", "lat": 44.77, "lon": 7.68, "pays": 20, "source": "Wikipédia en italien, article Savoia-Acaia : territoire dont Louis de Savoie-Achaïe investit son fils naturel (https://it.wikipedia.org/wiki/Savoia-Acaia)"},
+      {"nom": "Raconis", "lat": 44.77, "lon": 7.68, "pays": 20, "vassal": 1, "source": "Wikipédia en italien, article Savoia-Acaia : territoire dont Louis de Savoie-Achaïe investit son fils naturel (https://it.wikipedia.org/wiki/Savoia-Acaia)"},
       {"nom": "Ivrée", "lat": 45.47, "lon": 7.87, "pays": 20, "source": "Wikipédia en italien, article Ivrea : sous la domination du comte Amédée VI de Savoie depuis 1356 (https://it.wikipedia.org/wiki/Ivrea)"},
       {"nom": "Suse", "lat": 45.14, "lon": 7.05, "pays": 20, "source": "Wikipédia en anglais, article Piedmont : Othon de Savoie ajoute le Piémont au comté de Savoie en 1046 (https://en.wikipedia.org/wiki/Piedmont)"},
       {"nom": "Revel", "lat": 44.68, "lon": 7.4, "pays": 102, "source": "Wikipédia en italien, article Revello : ville de l'ancien marquisat de Saluces (https://it.wikipedia.org/wiki/Revello)"}
@@ -157,8 +157,8 @@
       {"nom": "Nice", "lat": 43.7, "lon": 7.27, "pays": 20, "source": "Wikipédia en anglais, article County of Nice : Nice entre dans les domaines de la maison de Savoie le 28 septembre 1388 (https://en.wikipedia.org/wiki/County_of_Nice)"},
       {"nom": "Puget-Théniers", "lat": 43.96, "lon": 6.9, "pays": 20, "source": "Wikipédia, article Puget-Théniers : passé au comte de Savoie par la dédition de 1388 (https://fr.wikipedia.org/wiki/Puget-Th%C3%A9niers)"},
       {"nom": "Coni", "lat": 44.39, "lon": 7.55, "pays": 20, "source": "Wikipédia en italien, article Cuneo : soumise à la Savoie en 1382 (https://it.wikipedia.org/wiki/Cuneo)"},
-      {"nom": "Mondovì", "lat": 44.39, "lon": 7.82, "pays": 20, "source": "Wikipédia en italien, article Amedeo di Savoia-Acaia : prise au marquis de Montferrat en 1396 par le prince d'Achaïe, qui tient le Piémont pour la Savoie (https://it.wikipedia.org/wiki/Amedeo_di_Savoia-Acaia)"},
-      {"nom": "Savillan", "lat": 44.65, "lon": 7.66, "pays": 20, "source": "Wikipédia en italien, article Savigliano : à la maison de Savoie depuis 1349 (https://it.wikipedia.org/wiki/Savigliano)"},
+      {"nom": "Mondovì", "lat": 44.39, "lon": 7.82, "pays": 20, "vassal": 1, "source": "Wikipédia en italien, article Amedeo di Savoia-Acaia : prise au marquis de Montferrat en 1396 par le prince d'Achaïe, qui tient le Piémont pour la Savoie (https://it.wikipedia.org/wiki/Amedeo_di_Savoia-Acaia)"},
+      {"nom": "Savillan", "lat": 44.65, "lon": 7.66, "pays": 20, "vassal": 1, "source": "Wikipédia en italien, article Savigliano : à la maison de Savoie depuis 1349 (https://it.wikipedia.org/wiki/Savigliano)"},
       {"nom": "Albenga", "lat": 44.05, "lon": 8.21, "pays": 16, "source": "Wikipédia en italien, article Albenga : sous la domination de Gênes par la convention de 1251, puis comme elle sous la protection du roi de France de 1396 à 1413 (https://it.wikipedia.org/wiki/Albenga)"}
     ] },
     { "cell_id": 10454, "villes": [
@@ -455,7 +455,7 @@
       {"nom": "Berthoud", "lat": 47.06, "lon": 7.62, "pays": 12, "source": "Wikipédia en anglais, article Burgdorf : Berthoud passe à Berne en 1384 (https://en.wikipedia.org/wiki/Burgdorf)"},
       {"nom": "Fribourg", "lat": 46.8, "lon": 7.15, "pays": 50, "source": "Wikipédia en anglais, article Fribourg : Fribourg est sous la seigneurie des Habsbourg de 1277 à 1452 (https://en.wikipedia.org/wiki/Fribourg)"},
       {"nom": "Moudon", "lat": 46.67, "lon": 6.8, "pays": 20, "source": "Wikipédia en anglais, article Moudon : Moudon est le siège du bailli de Vaud pour les comtes de Savoie (https://en.wikipedia.org/wiki/Moudon)"},
-      {"nom": "Gruyères", "lat": 46.58, "lon": 7.08, "pays": 20, "source": "Wikipédia, article Comté de Gruyère : le comté est sous la suzeraineté des comtes de Savoie depuis 1244 ; Rodolphe IV en est comte de 1366 à 1403 (https://fr.wikipedia.org/wiki/Comt%C3%A9_de_Gruy%C3%A8re)"},
+      {"nom": "Gruyères", "lat": 46.58, "lon": 7.08, "pays": 20, "vassal": 3, "source": "Wikipédia, article Comté de Gruyère : le comté est sous la suzeraineté des comtes de Savoie depuis 1244 ; Rodolphe IV en est comte de 1366 à 1403 (https://fr.wikipedia.org/wiki/Comt%C3%A9_de_Gruy%C3%A8re)"},
       {"nom": "Loèche-les-Bains", "lat": 46.38, "lon": 7.63, "pays": 101, "source": "Wikipédia, article Loèche : Loèche, dont dépendent ses bains, est à l'évêque de Sion depuis 1142 (https://fr.wikipedia.org/wiki/Lo%C3%A8che)"}
     ] },
     { "cell_id": 10272, "villes": [

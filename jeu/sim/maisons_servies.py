@@ -6,6 +6,7 @@ from operator import add
 
 from sim import constants as constantes
 from sim.flux import _jours_de_fenetre
+from sim.vassaux import identifiant_de_vassal
 
 
 _CHAMPS_FLUX = ('preleve_kg', 'recu_kg', 'du_envoye_kg', 'mange_en_route_kg', 'rendu_kg')
@@ -164,6 +165,20 @@ def document_de_maison(matiere, identifiant) -> dict:
     }
 
 
+def _vassal_nomme(maison, sources):
+    """La ligne d'un vassal nommé dans sa table, ou `None`."""
+    return next((v for v in sources.vassaux if identifiant_de_vassal(v.id) == maison.id), None)
+
+
+def _branche_de(maison, matiere, sources):
+    """`{id, nom}` de la grande maison dont le vassal est une branche, ou `None`."""
+    vassal = _vassal_nomme(maison, sources)
+    if vassal is None or vassal.branche_de is None:
+        return None
+    tronc = next(m for m in matiere.registre if m.id == f'grande-{vassal.branche_de}')
+    return {'id': tronc.id, 'nom': tronc.nom}
+
+
 def _source_de_maison(maison, sources):
     """La source de la maison dans sa table ; `None` pour un seigneur plausible, qu'aucune ne porte.
 
@@ -173,6 +188,9 @@ def _source_de_maison(maison, sources):
         return next(s.source for s in sources.seigneuries if f'seigneurie-{s.id}' == maison.id)
     if maison.sorte == 'grande maison':
         return next(m.source for m in sources.maisons.maisons if f'grande-{m.id}' == maison.id)
+    vassal = _vassal_nomme(maison, sources)
+    if vassal is not None:
+        return vassal.source
     if maison.sorte == 'institution':
         return min((a for a in sources.table.ancres if f'institution-{a.puissance}' == maison.id),
                    key=lambda a: a.id).source
@@ -197,8 +215,9 @@ def _source_du_lieu(cell_id, rang, matiere, sources) -> str:
 
 
 def avec_les_sources(document, matiere, sources) -> dict:
-    """La fiche que le service sert : celle de `document_de_maison`, plus la source de la maison, son chef
-    et la source de chaque lieu. `sources` (`pays_servis.sources_des_pays`) ne se lit qu'une fois par monde."""
+    """La fiche que le service sert : celle de `document_de_maison`, plus la source de la maison, son chef,
+    la maison dont elle est une branche et la source de chaque lieu. `sources`
+    (`pays_servis.sources_des_pays`) ne se lit qu'une fois par monde."""
     identifiant = document['id']
     maison = next(m for m in matiere.registre if m.id == identifiant)
     absents = dict(document['absents'])
@@ -217,7 +236,8 @@ def avec_les_sources(document, matiere, sources) -> dict:
                 'source': None if identite is None else dict(identite)}
     lieux = [lieu | {'source': _source_du_lieu(lieu['cell_id'], lieu['rang'], matiere, sources)}
              for lieu in document['lieux']]
-    return document | {'source': source, 'chef': chef, 'lieux': lieux, 'absents': absents}
+    return document | {'source': source, 'chef': chef, 'branche_de': _branche_de(maison, matiere, sources),
+                       'lieux': lieux, 'absents': absents}
 
 
 def liste_des_maisons(matiere) -> dict:

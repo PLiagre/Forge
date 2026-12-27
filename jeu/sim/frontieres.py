@@ -19,6 +19,7 @@ from sim.model import _NoBadSpatialField
 from sim.places import _villes_placees, places_de_cellule, sieges_des_maisons, sieges_poses
 from sim.projection import projeter_epsg3035
 from sim.puissances import PuissanceInvalide, _nombre, _refuser_id, _texte, charger_table
+from sim.vassaux import charger_vassaux
 from sim.villes import point_dans_geometrie
 
 _CHEMIN = pathlib.Path(__file__).resolve().parents[1] / "data" / "frontieres-1400.json"
@@ -39,6 +40,8 @@ class VilleDePartage(_NoBadSpatialField):
     raison: str | None
     # La terre sans État d'une ville sans pays ; `None` pour une ville qui a son pays.
     terre: str | None = None
+    # Le vassal nommé qui tient les lieux de cette ville, par son numéro ; `None` sans vassal.
+    vassal: int | None = None
 
 
 @dataclasses.dataclass(frozen=True)
@@ -96,6 +99,17 @@ def _pays_connu(valeur, sorte, identifiant, connus):
     return valeur
 
 
+def _vassal_de_la_ville(ville, pays, puissances, cid, nom):
+    """Le numéro du vassal que nomme une ville de partage, de la puissance de la ville."""
+    vassal = ville["vassal"]
+    if isinstance(vassal, bool) or not isinstance(vassal, int) or vassal not in puissances:
+        raise PuissanceInvalide(f"partage {cid}, champ villes.{nom}.vassal : vassal inconnu {vassal!r}")
+    if puissances[vassal] != pays:
+        raise PuissanceInvalide(f"partage {cid}, champ villes.{nom}.vassal : la ville n'est pas de la puissance "
+                                f"du vassal {vassal}")
+    return vassal
+
+
 def _cellule(valeur, sorte, vues):
     if isinstance(valeur, bool) or not isinstance(valeur, int):
         raise PuissanceInvalide(f"{sorte} {valeur!r}, champ cell_id : entier attendu")
@@ -105,14 +119,17 @@ def _cellule(valeur, sorte, vues):
     return valeur
 
 
-def charger_frontieres(path=None, table=None, carte=None, partielle=False) -> TableDesFrontieres:
+def charger_frontieres(path=None, table=None, carte=None, partielle=False, vassaux=None) -> TableDesFrontieres:
     """Lit la table, la valide entièrement et rend ses lignes triées.
 
     `carte` (cell_id → enregistrement de la carte figée), quand elle est donnée, fait refuser une
     cellule inconnue, une ville de partage hors de sa cellule et une cellule de la carte que la table
     ne décide pas. `partielle` dit que la carte n'est qu'une part de la carte figée, celle d'un monde
     d'épreuve : une cellule déclarée qui n'y est pas est laissée de côté au lieu d'être refusée, et
-    chaque cellule de cette part doit être décidée."""
+    chaque cellule de cette part doit être décidée.
+
+    Une ville de partage qui nomme un vassal (`vassaux`, ceux de `vassaux-1400.json`) est de sa
+    puissance, et chaque vassal est nommé par une ville au moins."""
     chemin = pathlib.Path(path) if path is not None else _CHEMIN
     document = json.loads(chemin.read_text(encoding="utf-8"))
     table = charger_table() if table is None else table
@@ -147,6 +164,8 @@ def charger_frontieres(path=None, table=None, carte=None, partielle=False) -> Ta
         for cid in liste:
             cellules[_cellule(cid, "cellule", vues)] = pays
 
+    vassaux = charger_vassaux(table=table) if vassaux is None else vassaux
+    puissance_des_vassaux, nommes = {v.id: v.puissance for v in vassaux}, set()
     partages = {}
     for brute in _liste(document, "partages"):
         brute = _ligne(brute, "partage", None)
@@ -164,13 +183,19 @@ def charger_frontieres(path=None, table=None, carte=None, partielle=False) -> Ta
                 raise PuissanceInvalide(f"partage {cid}, champ villes.{nom}.terre : terre sur une ville qui a son pays")
             terre = (_texte(ville.get("terre"), "partage", cid, f"villes.{nom}.terre")
                      if pays is None else None)
+            vassal = _vassal_de_la_ville(ville, pays, puissance_des_vassaux, cid, nom) if "vassal" in ville else None
+            nommes.add(vassal)
             lieu = VilleDePartage(nom, _nombre(ville.get("lat"), cid, "lat", "partage"),
                                   _nombre(ville.get("lon"), cid, "lon", "partage"), pays,
-                                  _texte(ville.get("source"), "partage", cid, f"villes.{nom}.source"), raison, terre)
+                                  _texte(ville.get("source"), "partage", cid, f"villes.{nom}.source"), raison, terre,
+                                  vassal)
             villes.append(lieu)
         if len({v.pays for v in villes}) < PAYS_MIN_D_UN_PARTAGE:
             raise PuissanceInvalide(f"partage {cid}, champ villes : au moins deux pays attendus")
         partages[cid] = tuple(villes)
+    for vassal in sorted(puissance_des_vassaux):
+        if vassal not in nommes:
+            raise PuissanceInvalide(f"vassal {vassal}, champ villes : nommé par aucune ville de partage")
 
     lacunes, terres_des_lacunes = {}, {}
     for brute in _liste(document, "lacunes"):

@@ -31,6 +31,7 @@ from sim.model import _NoBadSpatialField
 from sim.projection import deprojeter_epsg3035, projeter_epsg3035
 from sim.puissances import charger_table
 from sim.seigneuries import charger_seigneuries, identifiant_de_seigneurie
+from sim.vassaux import charger_vassaux, identifiant_de_vassal
 from sim.villes import point_dans_geometrie
 
 # D'où vient la place d'un lieu : ce qu'on en sait, du plus sûr au plus plausible.
@@ -69,7 +70,7 @@ def sieges_des_maisons(table=None, maisons=None) -> dict[str, tuple[float, float
 
     Mêmes tables et mêmes identifiants que `charger_registre_maisons` : la capitale d'une
     grande maison, l'ancre de plus petit identifiant d'une institution, le siège d'une
-    seigneurie de départ. Une maison plausible n'a pas de siège sourcé.
+    seigneurie de départ ou d'un vassal nommé. Une maison plausible n'a pas de siège sourcé.
     """
     table = charger_table() if table is None else table
     maisons = charger_maisons() if maisons is None else maisons
@@ -80,6 +81,8 @@ def sieges_des_maisons(table=None, maisons=None) -> dict[str, tuple[float, float
             sieges[f"institution-{p.id}"] = projeter_epsg3035(ancre.lat, ancre.lon)
     for s in charger_seigneuries(table=table):
         sieges[identifiant_de_seigneurie(s.id)] = (s.siege.x_m, s.siege.y_m)
+    for v in charger_vassaux(table=table, maisons=maisons):
+        sieges[identifiant_de_vassal(v.id)] = projeter_epsg3035(v.lat, v.lon)
     return sieges
 
 

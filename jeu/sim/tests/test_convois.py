@@ -118,6 +118,7 @@ def test_distance_dans_la_cellule(monde, places_reelles, monkeypatch):
     table = monde.routes_des_lieux
     lieux = [(cid, lieu) for cid, cellule in monde.cells.items() for lieu in cellule.lieux]
     compares = plus = sieges = 0
+    ailleurs = set()
     vitesse = constantes.VITESSE_CONVOI_KM_PAR_JOUR
     for cid, lieu in lieux:
         route = table[cid, lieu.rang]
@@ -125,9 +126,14 @@ def test_distance_dans_la_cellule(monde, places_reelles, monkeypatch):
         assert route.maitre == lieu.maitre
         assert route.siege == (maison.cell_id, maison.rang)
         siege_cellule, siege_rang = route.siege
-        attendu = max(1, math.ceil(
-            distance_km(places_reelles[cid][lieu.rang], places_reelles[siege_cellule][siege_rang]) / vitesse
-        ))
+        if siege_cellule == cid:
+            attendu = max(1, math.ceil(
+                distance_km(places_reelles[cid][lieu.rang], places_reelles[cid][siege_rang]) / vitesse
+            ))
+        else:
+            # Seul un vassal nommé tient des lieux hors de la cellule de son siège : le chemin terrestre, freiné.
+            attendu = _jours_terre(monde.carte, cid, siege_cellule)
+            ailleurs.add((lieu.maitre, cid, siege_cellule))
         assert route.jours == attendu
         compares += 1
         if route.jours > 1:
@@ -136,6 +142,7 @@ def test_distance_dans_la_cellule(monde, places_reelles, monkeypatch):
             assert route.jours == 1
             sieges += 1
     assert compares == len(lieux) > 0 and plus > 0 and sieges > 0
+    assert ailleurs == {("vassal-1", 10447, 10446)}
     print(f"lieux comparés = {compares}, lieux à plus d'un jour = {plus}, sièges à 1 jour = {sieges}")
 
     bourgs = {cid: tuple(groupe[0] for _ in groupe) for cid, groupe in places_reelles.items()}
