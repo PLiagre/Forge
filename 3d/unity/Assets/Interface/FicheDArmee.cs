@@ -7,15 +7,15 @@ using UnityEngine.UI;
 
 namespace Forge.Interface
 {
-    // En bas au milieu, l'armée que le joueur tient : ses hommes, ses vivres, et ses ordres. Marcher demande une terre : un clic sur la carte la vise, le monde
+    // En bas au milieu, ou à côté du volet sur un écran étroit, l'armée que le joueur tient : ses hommes, ses vivres, et ses ordres. Marcher demande une terre : un clic sur la carte la vise, le monde
     // rend la route et ses jours, et rien ne part avant qu'on confirme. L'armée partie ou perdue, la fiche se ferme.
     public sealed class FicheDArmee
     {
         public const string NOM = "Armée choisie", MARCHER = "Marcher", ASSIEGER = "Assiéger", RENVOYER = "Renvoyer", CENTRER = "Centrer la carte", CONFIRMER = "Confirmer la marche", RENONCER = "Renoncer à la marche";
-        public const float LARGEUR = 560, BAS = 10; const float MARGE = 10, PAGE = LARGEUR - 2 * MARGE, TROIS_MOIS = 90;
+        public const float LARGEUR = 560, BAS = 10; const float MARGE = 10, PAGE = LARGEUR - 2 * MARGE, TROIS_MOIS = 90, ECART = 8;
 
         public readonly RectTransform Cadre; readonly Feuille feuille; readonly Text titre; readonly RawImage icone; readonly EtatDuPays e; readonly MainDuJoueur m; readonly Func<string, long, Lecture<OrdresDeGuerre>> lire;
-        Task<(long armee, long cellule, Lecture<OrdresDeGuerre> lue)> vol; int version = -1; bool aRecrire; string iconeMontree, absence;
+        readonly RectTransform toile; float large = -1; Task<(long armee, long cellule, Lecture<OrdresDeGuerre> lue)> vol; int version = -1; bool aRecrire; string iconeMontree, absence;
 
         // L'armée tenue, la terre visée et la marche que le monde en dit ; et si le prochain clic sur la carte vise une terre.
         public long? Choisie { get; private set; } public long? Visee { get; private set; } public MarcheLue Marche { get; private set; } public bool EnVisee { get; private set; }
@@ -24,7 +24,7 @@ namespace Forge.Interface
         // `lire` : le devis des ordres d'une maison, une terre visée.
         public FicheDArmee(Transform toile, EtatDuPays etat, MainDuJoueur main, Func<string, long, Lecture<OrdresDeGuerre>> lire)
         {
-            e = etat; m = main; this.lire = lire; Cadre = Pieces.Panneau(toile, NOM, Pieces.BAS_MILIEU, 0, BAS, LARGEUR, 100); var tete = Pieces.Entete(Cadre, "BarreDuPays/hommes", "", () => Choisir(null), "Lâche cette armée."); titre = tete.titre; icone = tete.icone;
+            e = etat; m = main; this.lire = lire; this.toile = (RectTransform)toile; Cadre = Pieces.Panneau(toile, NOM, Pieces.BAS_MILIEU, 0, BAS, LARGEUR, 100); var tete = Pieces.Entete(Cadre, "BarreDuPays/hommes", "", () => Choisir(null), "Lâche cette armée."); titre = tete.titre; icone = tete.icone;
             feuille = new Feuille(SocleInterface.Cadre(Cadre, "Page", MARGE, Pieces.ENTETE + 2, PAGE, 0), PAGE); Cadre.gameObject.SetActive(false);
         }
 
@@ -36,9 +36,13 @@ namespace Forge.Interface
         public void Viser(long cellule) { if (Tenue == null) return; Visee = cellule; Marche = null; EnVisee = false; absence = null; aRecrire = true; Demander(); }
         void Demander() { if (vol != null || Visee == null || Choisie == null || e.Maison == null || lire == null) return; long armee = Choisie.Value, cellule = Visee.Value; string maison = e.Maison; vol = Task.Run(() => (armee, cellule, lire(maison, cellule))); }
 
+        // Au milieu de l'écran, sauf s'il est trop étroit : la fiche se range alors à droite du volet, au-dessus de la rangée des modes.
+        void Placer() { large = toile.rect.width; float x = Volet.X + Volet.LARGEUR + ECART + (LARGEUR - large) / 2; Cadre.anchoredPosition = x > 0 ? new Vector2(x, 2 * LegendeDeCarte.BORD + Pieces.BOUTON) : new Vector2(0, BAS); }
+
         // À chaque image.
         public void Afficher()
         {
+            if (toile.rect.width != large) Placer();
             if (vol != null && vol.IsCompleted)
             {
                 var fini = vol; vol = null; if (fini.IsFaulted) absence = "Le monde ne dit rien de cette route."; else if (fini.Result.armee != Choisie || fini.Result.cellule != Visee) Demander();

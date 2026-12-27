@@ -95,6 +95,8 @@ namespace Forge.Interface.Tests
                 {
                     cabinet.Volet.Ouvrir(page, onglet); cabinet.Afficher(); Canvas.ForceUpdateCanvases(); cabinet.Afficher(); Canvas.ForceUpdateCanvases(); foreach (var p in pieces) Assert.That(p.gameObject.activeInHierarchy, Is.True, "échantillon vide : « " + p.name + " » ne se montre pas");
                     Assert.That(JugesDeLEcran.Recouvrements(pieces), Is.Empty, page + " / " + onglet); Rect tout = JugesDeLEcran.Place(Toile); float jeu = tout.width * 1e-4f; foreach (var p in pieces) { Rect r = JugesDeLEcran.Place(p); Assert.That(r.xMin >= tout.xMin - jeu && r.xMax <= tout.xMax + jeu && r.yMin >= tout.yMin - jeu && r.yMax <= tout.yMax + jeu, Is.True, "« " + p.name + " » " + r + " sort de l'écran " + tout); } jugees++;
+                    // La page la plus longue que le volet puisse porter.
+                    cabinet.Volet.Cadre.sizeDelta = new Vector2(Volet.LARGEUR, Toile.rect.height - Volet.Y - Volet.BAS); Assert.That(JugesDeLEcran.Recouvrements(pieces), Is.Empty, page + " / " + onglet + ", volet plein");
                 }
                 Assert.That(jugees, Is.GreaterThanOrEqualTo(7)); cabinet.Armee.Cadre.position += (Vector3)(JugesDeLEcran.Place(cabinet.Volet.Cadre).center - JugesDeLEcran.Place(cabinet.Armee.Cadre).center); Assert.That(JugesDeLEcran.Recouvrements(pieces), Is.Not.Empty, "contre-épreuve : l'armée posée sur le volet ne se voit pas");
             }
@@ -488,7 +490,7 @@ namespace Forge.Interface.Tests
         // Chaque commande de l'écran a son icône et dit ce qu'elle fait, celles qui sont cachées comprises ; aucun texte ne sort de sa boîte.
         [TestCase(false)] [TestCase(true)] public void Chaque_commande_a_son_icone_et_son_infobulle(bool enPartie)
         {
-            if (enPartie) JouerLaSavoie(); else Proposer(); JugesDeLEcran.Juger(Toile, PartieFigee.SAVOIE, "puissance-20", "10433", "10340", "seigneurie-42"); if (enPartie) foreach (var p in new PagesDuPays(cabinet.Ecran.Etat, cabinet.Ecran.Main).Pages) foreach (var o in p.Onglets) { cabinet.Volet.Ouvrir(p.Nom, o.Nom); cabinet.Afficher(); JugesDeLEcran.Juger(Toile, PartieFigee.SAVOIE, "puissance-20", "10433"); }
+            if (enPartie) JouerLaSavoie(); else Proposer(); Canvas.ForceUpdateCanvases(); cabinet.Afficher(); JugesDeLEcran.Juger(Toile, PartieFigee.SAVOIE, "puissance-20", "10433", "10340", "seigneurie-42"); if (enPartie) foreach (var p in new PagesDuPays(cabinet.Ecran.Etat, cabinet.Ecran.Main).Pages) foreach (var o in p.Onglets) { cabinet.Volet.Ouvrir(p.Nom, o.Nom); cabinet.Afficher(); JugesDeLEcran.Juger(Toile, PartieFigee.SAVOIE, "puissance-20", "10433"); }
             var muette = SocleInterface.Cadre(Toile, "Témoin muet", 0, 0, 40, 40).gameObject.AddComponent<Button>(); Assert.That(EcranDuPays.CommandesMuettes(Toile), Is.EqualTo(new[] { "Témoin muet" }), "contre-épreuve : une commande nue passe"); Object.DestroyImmediate(muette.gameObject);
             var vide = new GameObject("Toile vide"); try { Assert.Throws<ArgumentException>(() => EcranDuPays.CommandesMuettes(vide.transform)); } finally { Object.DestroyImmediate(vide); }
         }
@@ -585,8 +587,8 @@ namespace Forge.Interface.Tests
             var carteLue = new CarteLue(2, new[] { new CelluleDeCarte(10, new PolygoneDeCarte[0], null, null, new VilleDeCarte[0], "marais", 7400), new CelluleDeCarte(20, new PolygoneDeCarte[0], null, null, new VilleDeCarte[0], null, 28900) }); int jugees = 0;
             foreach (var mode in cinq)
             {
-                var lecture = new LectureDuMode(mode, servis, carteLue, terres, guerres); legende.Ecrire(mode, lecture.Echelle, lecture.Message); if (mode == ModeDeCarte.Politique) { Assert.That(legende.Cadre.gameObject.activeSelf, Is.False, "la carte politique garde une légende"); continue; }
-                Assert.That(legende.Cadre.gameObject.activeSelf, Is.True, mode + " sans légende"); Assert.That(legende.Titre.text, Is.EqualTo(mode.ToString())); Assert.That(legende.EchelleMontree, Is.Not.Null.And.SameAs(lecture.Echelle)); Assert.That(legende.Etiquettes, Is.Not.Empty); Assert.That(legende.Tient(), Is.True, mode + " : " + string.Join(" | ", legende.Etiquettes.Select(e => e.text)));
+                var lecture = new LectureDuMode(mode, servis, carteLue, terres, guerres); var echelle = lecture.Echelle; legende.Ecrire(mode, echelle, lecture.Message); if (mode == ModeDeCarte.Politique) { Assert.That(legende.Cadre.gameObject.activeSelf, Is.False, "la carte politique garde une légende"); continue; }
+                Assert.That(legende.Cadre.gameObject.activeSelf, Is.True, mode + " sans légende"); Assert.That(legende.Titre.text, Is.EqualTo(mode.ToString())); Assert.That(legende.EchelleMontree, Is.Not.Null.And.SameAs(echelle)); Assert.That(legende.Etiquettes, Is.Not.Empty); Assert.That(legende.Tient(), Is.True, mode + " : " + string.Join(" | ", legende.Etiquettes.Select(e => e.text)));
                 Rect cadre = JugesDeLEcran.Place(legende.Cadre), bande = JugesDeLEcran.Place(legende.Bande); Assert.That(cadre.Overlaps(bande), Is.False, mode + " : la légende couvre les modes"); foreach (var r in new[] { cadre, bande }) Assert.That(r.xMin >= ecran.xMin && r.yMin >= ecran.yMin && r.xMax <= ecran.xMax && r.yMax <= ecran.yMax, Is.True, mode + " : " + r + " sort de " + ecran); jugees++;
             }
             Assert.That(jugees, Is.EqualTo(4)); legende.Ecrire(ModeDeCarte.Relief, new EchelleDuMode(true, ReliefDesTerres.Paliers, "Une étiquette beaucoup trop longue", "Moyen", "Haut"), null); Assert.That(legende.Tient(), Is.False, "contre-épreuve : une étiquette trop longue passe");

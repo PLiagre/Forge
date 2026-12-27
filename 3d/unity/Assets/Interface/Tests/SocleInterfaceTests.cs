@@ -109,7 +109,8 @@ namespace Forge.Interface.Tests
             ("En attente du monde", "Indisponible : aucune partie chargée."), ("Parcourir au clavier", "Passe d'une commande à l'autre avec les flèches ; Entrée agit.") };
         const float ARRONDI = 1e-3f; // l'arrondi flottant, en pixels
         Canvas Toile => galerie.GetComponentsInChildren<Canvas>(true).Single(c => c.name == "Documents");
-        static Rect Carre(Vector2 p) => new Rect(p.x - 24, p.y - 24, 48, 48);
+        const float ECART = Infobulle.ECART_PX; // ce qu'un feuillet laisse libre autour du point survolé
+        static Rect Carre(Vector2 p) => new Rect(p.x - ECART, p.y - ECART, 2 * ECART, 2 * ECART);
         static bool Chevauche(Rect r, Vector2 p) => Rect.MinMaxRect(r.xMin + ARRONDI, r.yMin + ARRONDI, r.xMax - ARRONDI, r.yMax - ARRONDI).Overlaps(Carre(p));
         static bool Dedans(Rect r, Rect ecran) => r.xMin >= ecran.xMin - ARRONDI && r.yMin >= ecran.yMin - ARRONDI && r.xMax <= ecran.xMax + ARRONDI && r.yMax <= ecran.yMax + ARRONDI;
 
@@ -128,8 +129,8 @@ namespace Forge.Interface.Tests
                         var p = new Vector2(i * 20, j * 20); Rect r = Infobulle.Placer(p, taille, ecran);
                         if (!Dedans(r, new Rect(Vector2.zero, ecran)) || Chevauche(r, p)) Assert.Fail("écran " + ecran + ", point " + p + " : feuillet " + r);
                     }
-                Assert.Throws<ArgumentException>(() => Infobulle.Placer(ecran / 2, new Vector2(ecran.x / 2, taille.y), ecran));
-                Assert.Throws<ArgumentException>(() => Infobulle.Placer(ecran / 2, new Vector2(taille.x, ecran.y / 2), ecran));
+                // Trop grand pour tenir d'un côté du point, il se cale au bord : entier, quitte à passer sur le point.
+                foreach (var grand in new[] { new Vector2(ecran.x / 2, taille.y), new Vector2(taille.x, ecran.y / 2) }) { Rect r = Infobulle.Placer(ecran / 2, grand, ecran); Assert.That(r.size, Is.EqualTo(grand)); Assert.That(Dedans(r, new Rect(Vector2.zero, ecran)), Is.True, "écran " + ecran + " : grand feuillet " + r); }
             }
             Assert.That(juges, Is.EqualTo(97 * 55 + 65 * 37), "points jugés");
         }
@@ -141,12 +142,12 @@ namespace Forge.Interface.Tests
             var ecran = new Vector2(1920, 1080); var taille = new Vector2(400, 100); var point = new Vector2(900, 80); var toutl = new Rect(Vector2.zero, ecran);
             Rect sans = Infobulle.Placer(point, taille, ecran); Assert.That(Infobulle.Placer(point, taille, ecran, null), Is.EqualTo(sans));
             Assert.That(Infobulle.Placer(point, taille, ecran, new Rect(0, 600, 100, 100)), Is.EqualTo(sans), "une zone loin du feuillet le déplace");
-            // Sans place dessous, le feuillet est posé au-dessus du point, de 104 à 204 : la zone le recouvre.
+            // Sans place dessous, le feuillet est posé au-dessus du point, à `ECART` : la zone le recouvre.
             foreach (var (zone, attendu, cote) in new[] {
-                (new Rect(700, 120, 600, 200), new Rect(sans.x, 344, 400, 100), "au-dessus"),
-                (new Rect(700, 130, 600, 850), new Rect(sans.x, 6, 400, 100), "au-dessous"),
-                (new Rect(700, 120, 600, 900), new Rect(1324, sans.y, 400, 100), "à droite"),
-                (new Rect(700, 120, 1200, 900), new Rect(276, sans.y, 400, 100), "à gauche"),
+                (new Rect(700, 120, 600, 200), new Rect(sans.x, 320 + ECART, 400, 100), "au-dessus"),
+                (new Rect(700, 130, 600, 850), new Rect(sans.x, 130 - ECART - 100, 400, 100), "au-dessous"),
+                (new Rect(700, 110, 600, 900), new Rect(1300 + ECART, sans.y, 400, 100), "à droite"),
+                (new Rect(700, 110, 1200, 900), new Rect(700 - ECART - 400, sans.y, 400, 100), "à gauche"),
                 (new Rect(10, 0, 1900, 1080), sans, "nulle part") })
             {
                 Assert.That(sans.Overlaps(zone) || cote == "nulle part", Is.True, cote + " : échantillon faussé, la zone ne recouvre pas le feuillet " + sans);
@@ -281,11 +282,11 @@ namespace Forge.Interface.Tests
             Assert.That(toile.transform.Find("Infobulle").GetComponentsInChildren<Graphic>(true).Where(g => g.raycastTarget), Is.Empty);
         }
 
-        // La langue du cabinet — seize jetons, matières sans aléa, registre, neuf états, galerie du registre.
+        // La langue du cabinet : jetons, matières sans aléa, registre, neuf états, galerie du registre.
         static readonly CultureInfo Fr = CultureInfo.GetCultureInfo("fr-FR");
         static readonly string[] Matieres = { "pierre", "bois-brule", "metal" };
         static string DA() => File.ReadAllText(Path.GetFullPath(Path.Combine(Application.dataPath, "../../../docs/interface/DA.md")));
-        // Les lignes des deux tableaux de jetons de la DA : nom, hex, et la colonne « Contraste mesuré » du second.
+        // Les lignes des tableaux de jetons de la DA : nom, hex, et la colonne « Contraste mesuré » quand le tableau en a une.
         static List<(string nom, string hex, string contraste)> JetonsDeLaDA()
         {
             var lus = new List<(string, string, string)>();
@@ -299,10 +300,8 @@ namespace Forge.Interface.Tests
 
         [Test] public void LesJetonsSontCeuxDeLaRevision()
         {
-            var lus = JetonsDeLaDA(); Assert.That(lus.Count, Is.EqualTo(15), "lignes de jetons lues dans la DA");
-            var mer = Regex.Match(DA(), "`mer` \\(`(#[0-9A-Fa-f]{6})`"); Assert.That(mer.Success, Is.True, "le mer de la phrase du pigment");
-            lus.Add(("mer", mer.Groups[1].Value, ""));
-            Assert.That(SocleInterface.Jetons.Count, Is.EqualTo(16)); CollectionAssert.AreEquivalent(lus.Select(l => l.nom).ToArray(), SocleInterface.Jetons.ToArray());
+            var lus = JetonsDeLaDA(); Assert.That(lus, Is.Not.Empty, "échantillon vide : aucune ligne de jeton lue dans la DA");
+            CollectionAssert.AreEquivalent(lus.Select(l => l.nom).ToArray(), SocleInterface.Jetons.ToArray());
             foreach (var (nom, hex, _) in lus) { ColorUtility.TryParseHtmlString(hex, out var attendue); Assert.That(SocleInterface.Couleur(nom), Is.EqualTo(attendue), nom); }
         }
 
@@ -318,7 +317,7 @@ namespace Forge.Interface.Tests
                     double dit = double.Parse(dessus ? m.Groups[2].Value : m.Groups[4].Value, Fr), mesure = SocleInterface.Contraste(SocleInterface.Couleur(dessus ? autre : nom), SocleInterface.Couleur(dessus ? nom : autre));
                     Assert.That(Math.Round(mesure, 1, MidpointRounding.AwayFromZero), Is.EqualTo(dit).Within(1e-9), nom + " et " + autre); lus++;
                 }
-            Assert.That(lus, Is.EqualTo(8), "contrastes lus dans la DA");
+            Assert.That(lus, Is.EqualTo(Regex.Matches(DA(), "\\d,\\d:1 \\|").Count).And.GreaterThan(8), "contrastes lus dans la DA");
             string refus = SocleInterface.Refuse(SocleInterface.Paires.Concat(new[] { ("or-vieilli", "papier", SocleInterface.Usage.Texte) }));
             StringAssert.Contains("or-vieilli sur papier", refus); StringAssert.Contains("2,0:1", refus);
             Assert.Throws<ArgumentException>(() => SocleInterface.Refuse(new[] { ("inconnu", "papier", SocleInterface.Usage.Texte) }));
@@ -479,18 +478,18 @@ namespace Forge.Interface.Tests
                 Canvas toile = registre.GetComponentInChildren<Canvas>(true);
                 string longue = registre.GetComponentsInChildren<Infobulle>(true).Select(i => i.Phrase).OrderByDescending(p => p.Length).First();
                 var feuillet = Infobulle.Montrer(toile, longue, toile.pixelRect.position);
-                Assert.That(feuillet.GetComponent<Image>().sprite, Is.SameAs(MatieresCabinet.FeuilletDInfobulle));
+                Assert.That(feuillet.GetComponentsInChildren<Image>(true).Any(i => i.sprite == MatieresCabinet.De(Plaque.Infobulle)), Is.True, "le feuillet n'a pas sa matière");
                 Assert.That(feuillet.GetComponentsInChildren<Graphic>(true).Where(g => g.raycastTarget), Is.Empty);
                 Vector2 unites = feuillet.rect.size; int cas = 0;
                 foreach (var ecran in new[] { new Vector2(1920, 1080), new Vector2(1280, 720) })
                 {
-                    float echelle = ecran.x / 1920; Vector2 objet = new Vector2(340, 44) * echelle, taille = unites * echelle;
+                    float echelle = ecran.x / 1920; Vector2 objet = Vector2.one * (Pieces.BOUTON * echelle), taille = unites * echelle;
                     foreach (var coin in new[] { Vector2.zero, Vector2.right, Vector2.up, Vector2.one })
                     {
                         var carre = new Rect(Vector2.Scale(ecran - objet, coin), objet); Vector2 p = carre.center; Rect r = Infobulle.Placer(p, taille, ecran); cas++;
                         Assert.That(Dedans(r, new Rect(Vector2.zero, ecran)), Is.True, "écran " + ecran + " coin " + coin + " : feuillet " + r);
                         Assert.That(Rect.MinMaxRect(r.xMin + ARRONDI, r.yMin + ARRONDI, r.xMax - ARRONDI, r.yMax - ARRONDI).Overlaps(carre), Is.False, "écran " + ecran + " coin " + coin + " : feuillet " + r + " sur l'objet " + carre);
-                        Assert.That(new Rect(p, taille).Overlaps(carre), Is.True, "contre-épreuve : sans l'écart de 24 px, le feuillet chevauche l'objet");
+                        Assert.That(new Rect(p, taille).Overlaps(carre), Is.True, "contre-épreuve : sans l'écart, le feuillet chevauche l'objet");
                     }
                 }
                 Assert.That(cas, Is.EqualTo(8));

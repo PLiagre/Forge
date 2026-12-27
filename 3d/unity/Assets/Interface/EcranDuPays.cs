@@ -39,7 +39,8 @@ namespace Forge.Interface
             Vue = new BoutonIcone(Temps.Droite, 36, 32, 20); Vue.Montrer(false); duMenu = new BoutonIcone(Temps.Droite, 36, 32, 20).Placer(40, 0); DuMenu();
         }
 
-        void Tailler(int pourcent) => echelle.referenceResolution = REFERENCE * 100 / pourcent;
+        // L'échelle prend effet aussitôt : un texte se mesure à sa vraie taille dès sa première écriture.
+        void Tailler(int taille) { echelle.enabled = false; echelle.referenceResolution = REFERENCE * 100 / taille; echelle.enabled = true; }
         // Ces pixels de l'écran, en points de la toile.
         public Vector2 EnPoints(Vector2 pixels) => pixels / Mathf.Min(pixels.x / echelle.referenceResolution.x, pixels.y / echelle.referenceResolution.y);
         void DuMenu() { if (duMenu.Geste == null || duMenu.Geste.Choisi != Menu.Ouvert) duMenu.Regler(new Geste(MenuDuJeu.NOM, "Cabinet/rouage", Menu.Basculer, new Bulle(MenuDuJeu.NOM, null, "Échap")).Tenu(Menu.Ouvert)); }
