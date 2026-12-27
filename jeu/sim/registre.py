@@ -156,6 +156,7 @@ def _vassaux(releve) -> list:
             compte[0] += 1
             compte[1] += lieu.population
     return [{"maison": vassal, "nom": releve.nom(vassal), "cell_id": par_id[vassal].cell_id, "rang": par_id[vassal].rang,
+             "lieu": releve.lieu(par_id[vassal].cell_id, par_id[vassal].rang),
              "lieux": lieux, "habitants": habitants, "grenier_kg": monde.greniers.get(vassal, {}).get(_constantes.MARCHANDISE_NOURRITURE)}
             for vassal, (lieux, habitants) in sorted(directs.items())]
 

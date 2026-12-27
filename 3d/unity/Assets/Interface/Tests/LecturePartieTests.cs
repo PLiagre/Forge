@@ -161,6 +161,22 @@ namespace Forge.Interface.Tests
             coupe = true; await coupee.Actualiser(); Assert.That(coupee.Gestes, Is.Null);
         }
 
+        // Ce que le bandeau du monde montre (alertes, saison, registre, événement, guerres) se lit au même passage, jamais sans maison ; le temps
+        // est celui de la terre du siège.
+        [Test] public async Task Les_alertes_le_temps_et_le_registre_se_lisent_avec_la_maison()
+        {
+            var appels = new List<string>(); string retenue = null; bool coupe = false;
+            var lecture = new LecturePartie(() => coupe ? throw new Exception("service coupé") : Monde(retenue), Maison, Jouables, _ => RecuIntention.Absente("aucun envoi"),
+                alertes: id => { appels.Add("alertes " + id); return Lecture<AlertesLues>.De(new AlertesLues()); }, temps: cellule => { appels.Add("temps " + cellule); return Lecture<TempsLu>.De(new TempsLu()); },
+                registre: id => { appels.Add("registre " + id); return Lecture<RegistreLu>.De(new RegistreLu()); }, evenement: id => { appels.Add("evenement " + id); return Lecture<EvenementLu>.De(new EvenementLu()); },
+                affaires: () => { appels.Add("affaires"); return Lecture<AffairesDeGuerre>.De(new AffairesDeGuerre()); });
+            await lecture.Actualiser(); Assert.That(appels, Is.Empty, "rien ne se lit sans maison"); Assert.That(lecture.Alertes, Is.Null); Assert.That(lecture.Version, Is.EqualTo(1));
+            retenue = "identifiant-servi"; await lecture.Actualiser();
+            Assert.That(appels, Is.EqualTo(new[] { "alertes identifiant-servi", "temps 7", "registre identifiant-servi", "evenement identifiant-servi", "affaires" }));
+            Assert.That(lecture.Alertes.Presente && lecture.Temps.Presente && lecture.Registre.Presente && lecture.Evenement.Presente && lecture.Affaires.Presente, Is.True); Assert.That(lecture.Version, Is.EqualTo(2));
+            coupe = true; await lecture.Actualiser(); Assert.That(lecture.Alertes ?? (object)lecture.Temps ?? lecture.Registre ?? (object)lecture.Evenement ?? lecture.Affaires, Is.Null); Assert.That(lecture.Version, Is.EqualTo(3));
+        }
+
         // Sans maison, les jouables se relisent à chaque jour servi ; avec une maison, une seule fois pour elle, et sa fiche se lit.
         [Test] public async Task Les_jouables_se_relisent_chaque_jour_puis_une_fois_par_maison()
         {

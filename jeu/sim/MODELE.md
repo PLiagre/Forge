@@ -4863,7 +4863,8 @@ brûler : **la peste n'existe pas**, et aucune alerte ne la nomme.
   pays. `tenue` et `seigneur` disent à qui est le bourg. `reserve_jours` est nul
   d'une terre sans habitants, et 0 d'une terre plus endettée que garnie.
 - **`vassaux`** : une ligne par vassal direct. Ses lieux et ses habitants
-  comptent aussi ceux de ses propres vassaux ; `grenier_kg` est le sien seul.
+  comptent aussi ceux de ses propres vassaux ; `grenier_kg` est le sien seul,
+  et `lieu` nomme son siège.
 - **`chantiers`** : ceux qui sont ouverts, dans les villes dessinées puis dans
   les provinces : la part faite, les jours qui restent avec tous leurs bras, et
   ce qui les a arrêtés au dernier jour. Les alertes lisent la même liste.

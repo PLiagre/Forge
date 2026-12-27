@@ -1,0 +1,130 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Forge.Pont;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Forge.Interface
+{
+    // Le bandeau du haut : l'écu du pays à la couleur que la carte lui donne, son nom, puis ce qu'il possède, une icône et un nombre par cellule, en
+    // trois groupes : son grain, ses hommes et ses habitants ; ses trois jauges ; ses trois réserves de points. D'où vient chaque nombre se lit au survol, et un clic mène à
+    // la page qui le détaille. Une valeur que le monde ne sert pas s'écrit « — ». Le même bandeau sert la carte et la ville.
+    public sealed class BandeauDuMonde
+    {
+        public const string NOM = "Bandeau du monde", PAYS = "Pays du joueur", ECU = "Écu du pays", SANS_PAYS = "Choisissez un pays", LECTURE = "Lecture du monde…", PANNE = "Le monde ne répond pas";
+        public const float HAUTEUR = 44, X_DES_CELLULES = 196;
+        const float ICONE = 26, ENTRE_GROUPES = 14;
+        // Chaque cellule : son nom, son icône, sa largeur, la page qu'elle ouvre. Un filet sépare les groupes.
+        static readonly (string nom, string icone, float largeur, string page)[][] GROUPES =
+        {
+            new[] { ("Grain", "BarreDuPays/grain", 148f, PagesDuPays.ECONOMIE), ("Hommes", "BarreDuPays/hommes", 96f, PagesDuPays.ARMEES), ("Habitants", "ModesDeCarte/population", 108f, PagesDuPays.TERRES) },
+            new[] { ("Concorde", "BarreDuPays/concorde", 62f, PagesDuPays.PAYS), ("Renom", "BarreDuPays/renom", 62f, PagesDuPays.PAYS), ("Droit", "BarreDuPays/droit", 66f, PagesDuPays.PAYS) },
+            new[] { ("Plume", "BarreDuPays/plume", 80f, PagesDuPays.PAYS), ("Sceau", "BarreDuPays/sceau", 80f, PagesDuPays.PAYS), ("Épée", "BarreDuPays/epee", 84f, PagesDuPays.PAYS) },
+        };
+        public static IEnumerable<string> CELLULES => GROUPES.SelectMany(g => g.Select(c => c.nom));
+
+        sealed class Cellule { public Text Valeur, Tendance; public float Largeur; }
+
+        public readonly RectTransform Cadre; public readonly RawImage Ecu;
+        readonly EtatDuPays etat; readonly Text nom; readonly Dictionary<string, Cellule> cellules = new Dictionary<string, Cellule>(); readonly RectTransform groupes;
+        int version = -1;
+
+        // Ce qu'une cellule écrit, pour un test ou une capture.
+        public string Valeur(string cellule) => cellules[cellule].Valeur.text;
+        public string Tendance(string cellule) => cellules[cellule].Tendance.text;
+        public string NomEcrit => nom.text;
+
+        public BandeauDuMonde(Transform toile, EtatDuPays etat, MainDuJoueur main)
+        {
+            this.etat = etat; Cadre = SocleInterface.Cadre(toile, NOM, 0, 0, 0, HAUTEUR); Cadre.anchorMin = new Vector2(0, 1); Cadre.anchorMax = Vector2.one; Cadre.sizeDelta = new Vector2(0, HAUTEUR); Pieces.Habiller(Cadre, Plaque.Bandeau, true);
+            var pays = Bouton(SocleInterface.Cadre(Cadre, PAYS, 0, 0, X_DES_CELLULES - 8, HAUTEUR), () => main.Ouvrir(PagesDuPays.PAYS)); pays.lire = DuPays;
+            Ecu = SocleInterface.Icone(Cadre, "Cabinet/ecu", 8, 2, 58); Ecu.name = ECU; nom = Pieces.Ecrire(Cadre, "Nom", LECTURE, 74, 0, X_DES_CELLULES - 82, HAUTEUR, 20, Ton.Titre, serif: true);
+            groupes = Pieces.Couvrir(Cadre, "Ressources", X_DES_CELLULES); float x = 0;
+            for (int g = 0; g < GROUPES.Length; g++)
+            {
+                if (g > 0) { var filet = SocleInterface.Cadre(groupes, "Filet", x - 1, 10, 1, HAUTEUR - 20).gameObject.AddComponent<Image>(); filet.color = SocleInterface.Couleur("trait"); filet.raycastTarget = false; x += ENTRE_GROUPES; }
+                foreach (var (titre, icone, largeur, page) in GROUPES[g])
+                {
+                    string cle = titre; var cadre = SocleInterface.Cadre(groupes, titre, x, 0, largeur, HAUTEUR); Bouton(cadre, () => main.Ouvrir(page)).lire = () => Dire(cle);
+                    SocleInterface.Icone(cadre, icone, 2, (HAUTEUR - ICONE) / 2, ICONE);
+                    cellules[titre] = new Cellule { Largeur = largeur, Valeur = Pieces.Ecrire(cadre, "Valeur", "", ICONE + 8, 0, largeur - ICONE - 8, HAUTEUR, Pieces.VALEUR), Tendance = Pieces.Ecrire(cadre, "Tendance", "", 0, 1, 0, HAUTEUR, Pieces.PETIT, Ton.Sourd) }; x += largeur;
+                }
+            }
+            Afficher(null);
+        }
+
+        // Une surface claire au survol, qui porte une infobulle et mène à une page.
+        static Infobulle Bouton(RectTransform cadre, Action clic)
+        {
+            var fond = cadre.gameObject.AddComponent<Image>(); fond.color = Color.white; var b = cadre.gameObject.AddComponent<Button>(); b.targetGraphic = fond; b.navigation = new Navigation { mode = Navigation.Mode.None }; b.onClick.AddListener(() => clic());
+            var nu = new Color(1, 1, 1, 0); b.colors = new ColorBlock { normalColor = nu, selectedColor = nu, highlightedColor = SocleInterface.Voile(.12f), pressedColor = SocleInterface.Voile(.24f), disabledColor = nu, colorMultiplier = 1, fadeDuration = 0 }; return cadre.gameObject.AddComponent<Infobulle>();
+        }
+
+        // `choisi` : le pays que le joueur vient de prendre, nommé tant que le monde n'a pas servi sa maison.
+        public void Afficher(Color? couleur, string choisi = null)
+        {
+            Ecu.color = couleur ?? SocleInterface.Couleur("papier"); string titre = etat.Nom ?? choisi ?? (etat.Panne != null ? PANNE : etat.Date == null ? LECTURE : SANS_PAYS); if (nom.text != titre) Pieces.Couper(nom, titre, X_DES_CELLULES - 82);
+            bool maison = etat.Maison != null; if (groupes.gameObject.activeSelf != maison) groupes.gameObject.SetActive(maison); if (version == etat.Version) return; version = etat.Version; if (!maison) return;
+            var flux = etat.Comptes?.Flux; Ecrire("Grain", etat.Grenier is double kg ? MotsDuPays.Masse(kg) : null, flux == null ? null : Reste(flux) is double r && Math.Round(r) != 0 ? MotsDuPays.Flux(r) : null, flux == null ? Ton.Sourd : MotsDuPays.TonDuFlux(Reste(flux)));
+            Ecrire("Hommes", Levables is long h ? TexteDuMonde.Nombre(h) : null); Ecrire("Habitants", etat.Terres == null ? null : TexteDuMonde.Nombre(etat.Terres.Habitants));
+            for (int i = 0; i < MotsDuPays.JAUGES.Length; i++) { var j = Jauge(i); Ecrire(CELLULE_DES_JAUGES[i], j == null ? null : MotsDuPays.Entier(j.Valeur)); var p = Point(i); Ecrire(CELLULE_DES_POINTS[i], p == null ? null : MotsDuPays.Entier(p.Valeur), p?.ParMois is double m ? MotsDuPays.Signe(m) : null); }
+        }
+        static readonly string[] CELLULE_DES_JAUGES = GROUPES[1].Select(c => c.nom).ToArray(), CELLULE_DES_POINTS = GROUPES[2].Select(c => c.nom).ToArray();
+        JaugeLue Jauge(int i) => etat.Pays != null && etat.Pays.Jauges.TryGetValue(MotsDuPays.JAUGES[i], out var j) ? j : null;
+        PointsLus Point(int i) => etat.Pays != null && etat.Pays.Points.TryGetValue(MotsDuPays.POINTS[i], out var p) ? p : null;
+        long? Levables => etat.Ordres?.Levee.Lieux.Sum(l => l.HommesMax);
+        // Ce que trente jours ont changé au grenier : ce qui y est entré, moins ce qui en est parti.
+        internal static double Reste(FluxDeMaison f) => f.PreleveKg + f.RecuKg - f.DuEnvoyeKg - f.MangeEnRouteKg - f.RenduKg - (f.SalairesPayesKg ?? 0);
+
+        void Ecrire(string cellule, string valeur, string tendance = null, Ton ton = Ton.Sourd)
+        {
+            var c = cellules[cellule]; string texte = valeur ?? MotsDuPays.ABSENTE; if (c.Valeur.text != texte) c.Valeur.text = texte; if (c.Tendance.text != (tendance ?? "")) c.Tendance.text = tendance ?? ""; c.Tendance.color = Pieces.Couleur(ton);
+            // La tendance suit sa valeur, et se tait si la cellule ne la contient pas.
+            float debut = ICONE + 8 + Mathf.Ceil(c.Valeur.preferredWidth) + 5; c.Tendance.rectTransform.anchoredPosition = new Vector2(debut, -1); bool tient = tendance != null && debut + c.Tendance.preferredWidth <= c.Largeur + 6; if (c.Tendance.enabled != tient) c.Tendance.enabled = tient;
+        }
+
+        Bulle DuPays()
+        {
+            if (etat.Panne != null) return new Bulle(PANNE, "Les nombres datent de la dernière lecture."); if (etat.Maison == null) return new Bulle(etat.Date == null ? LECTURE : SANS_PAYS);
+            var b = new Bulle(etat.Nom, null, "F1"); var t = etat.Terres; if (t == null) return b;
+            b.Ligne("Suzerain", etat.Comptes?.Suzerain == null ? "aucun" : etat.NomDe(etat.Comptes.Suzerain)).Ligne("Vassaux", TexteDuMonde.Nombre(t.Vassaux.Count)).Ligne("Lieux", TexteDuMonde.Nombre(t.NombreDeLieux)).Ligne("Habitants", TexteDuMonde.Nombre(t.Habitants)); return b;
+        }
+
+        Bulle Dire(string cellule)
+        {
+            if (cellule == "Grain") return DuGrain(etat); if (cellule == "Hommes") return DesHommes(); if (cellule == "Habitants") return DesHabitants();
+            int j = Array.IndexOf(CELLULE_DES_JAUGES, cellule); return j >= 0 ? DeLaJauge(etat, MotsDuPays.JAUGES[j]) : DesPoints(etat, MotsDuPays.POINTS[Array.IndexOf(CELLULE_DES_POINTS, cellule)]);
+        }
+
+        public static Bulle DuGrain(EtatDuPays etat)
+        {
+            var b = new Bulle("Grain du pays", null, "F2"); if (etat.Comptes == null || etat.Grenier == null) return b.Ligne(MotsDuPays.EN_LECTURE, null, Ton.Sourd); var f = etat.Comptes.Flux;
+            b.Ligne("Au grenier", MotsDuPays.Masse(etat.Grenier.Value), Ton.Titre).Ligne("En trente jours"); void Flux(string libelle, double kg) { if (Math.Round(kg) != 0) b.Ligne(libelle, MotsDuPays.Flux(kg), MotsDuPays.TonDuFlux(kg)); }
+            Flux("Prélevé sur vos terres", f.PreleveKg); Flux("Reçu des vassaux", f.RecuKg); Flux("Dû au suzerain", -f.DuEnvoyeKg); Flux("Mangé en route", -f.MangeEnRouteKg); Flux("Rendu aux terres", -f.RenduKg); Flux("Salaires", -(f.SalairesPayesKg ?? 0));
+            if (b.Lignes.Count == 2) b.Ligne("Rien n'a bougé", null, Ton.Sourd); if (etat.Comptes.Part is double p) b.Ligne("Part prélevée", MotsDuPays.Part(p)); return b;
+        }
+        Bulle DesHommes()
+        {
+            var b = new Bulle("Hommes", null, "F4"); if (etat.Ordres == null) return b.Ligne(MotsDuPays.EN_LECTURE, null, Ton.Sourd);
+            b.Ligne("À lever", TexteDuMonde.Nombre(Levables.Value), Ton.Titre).Ligne("Sous les armes", TexteDuMonde.Nombre(etat.Ordres.Armees.Sum(a => a.Hommes))); return b.Non(MotsDuPays.Raison(etat.Ordres.Levee.Refus, etat.Maison));
+        }
+        Bulle DesHabitants()
+        {
+            var b = new Bulle("Habitants", null, "F3"); var t = etat.Terres; if (t == null) return b.Ligne(MotsDuPays.EN_LECTURE, null, Ton.Sourd);
+            b.Ligne("Chez vous", TexteDuMonde.Nombre(t.HabitantsPropres)).Ligne("Chez vos vassaux", TexteDuMonde.Nombre(t.Habitants - t.HabitantsPropres)); if (etat.Comptes != null && etat.Comptes.Flux.ArrivesPersonnes + etat.Comptes.Flux.PartisPersonnes > 0) b.Ligne("Arrivés en trente jours", "+" + TexteDuMonde.Nombre(etat.Comptes.Flux.ArrivesPersonnes), Ton.Bon).Ligne("Partis en trente jours", "−" + TexteDuMonde.Nombre(etat.Comptes.Flux.PartisPersonnes), Ton.Mauvais); return b;
+        }
+        public static Bulle DeLaJauge(EtatDuPays etat, string cle)
+        {
+            if (etat.Pays == null || !etat.Pays.Jauges.TryGetValue(cle, out var j)) return new Bulle(MotsDuPays.Phrase(cle).TrimEnd('.')).Ligne(MotsDuPays.EN_LECTURE, null, Ton.Sourd);
+            var b = new Bulle(j.Nom, MotsDuPays.Phrase(j.Dit)).Ligne("Aujourd'hui", MotsDuPays.Entier(j.Valeur), Ton.Titre).Ligne("Bornes", MotsDuPays.Entier(j.Minimum) + " à " + MotsDuPays.Entier(j.Maximum), Ton.Sourd);
+            foreach (var p in etat.Pays.Poses.Where(p => p.Jauge == cle)) b.Ligne(p.NomDeLaGrandeur, MotsDuPays.PourCent(p.Valeur), p.Valeur >= 0 ? Ton.Bon : Ton.Mauvais); return b;
+        }
+        public static Bulle DesPoints(EtatDuPays etat, string cle)
+        {
+            if (etat.Pays == null || !etat.Pays.Points.TryGetValue(cle, out var p)) return new Bulle(MotsDuPays.Phrase(cle).TrimEnd('.')).Ligne(MotsDuPays.EN_LECTURE, null, Ton.Sourd);
+            var b = new Bulle(p.Nom, "Points pour " + p.Dit + ".").Ligne("En réserve", MotsDuPays.Entier(p.Valeur), Ton.Titre).Ligne("Plafond", MotsDuPays.Entier(p.Plafond), Ton.Sourd);
+            if (p.ParMois is double m) b.Ligne("Par mois", MotsDuPays.Signe(m), Ton.Bon); if (etat.Pays.Competences != null && etat.Pays.Competences.TryGetValue(p.Domaine, out long n)) b.Ligne(MotsDuPays.Phrase(p.Domaine).TrimEnd('.') + " du chef", TexteDuMonde.Nombre(n)); else if (etat.Pays.SansChef != null) b.Ligne("Chef non connu", null, Ton.Sourd); return b;
+        }
+    }
+}

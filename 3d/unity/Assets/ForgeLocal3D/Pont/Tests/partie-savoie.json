@@ -1,0 +1,2069 @@
+{
+ "alertes": {
+  "alertes": [
+   {
+    "cas": [
+     {
+      "cell_id": 10434,
+      "cle": "siege:10434:48",
+      "depuis": 48,
+      "dit": "Siège de Genève par France : 1 200 hommes, depuis 12 jours",
+      "lieu": "Genève",
+      "mesure": "1 200 hommes",
+      "rang": 0,
+      "tenue": "vassal"
+     }
+    ],
+    "gravite": "danger",
+    "nom": "Siège",
+    "nombre": 1,
+    "sorte": "siege"
+   },
+   {
+    "cas": [
+     {
+      "armee": 8,
+      "cell_id": 10433,
+      "cle": "attaque:8:10433",
+      "depuis": null,
+      "dit": "2 500 hommes de France marchent sur Chambéry : 43 jours",
+      "lieu": "Chambéry",
+      "mesure": "43 jours",
+      "rang": 0,
+      "tenue": "vous"
+     }
+    ],
+    "gravite": "danger",
+    "nom": "Ennemi en marche",
+    "nombre": 1,
+    "sorte": "attaque"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10433,
+      "cle": "famine:10433:0",
+      "depuis": 51,
+      "dit": "On meurt de faim à Chambéry depuis 9 jours",
+      "lieu": "Chambéry",
+      "mesure": "9 jours",
+      "rang": 0,
+      "tenue": "vous"
+     }
+    ],
+    "gravite": "danger",
+    "nom": "Famine",
+    "nombre": 1,
+    "sorte": "famine"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10433,
+      "cle": "fievre:10433:40",
+      "depuis": 40,
+      "dit": "Fièvre à Chambéry : 863 malades, La Leysse",
+      "lieu": "Chambéry",
+      "mesure": "863 malades",
+      "rang": 0,
+      "tenue": "vous"
+     }
+    ],
+    "gravite": "danger",
+    "nom": "Fièvre",
+    "nombre": 1,
+    "sorte": "fievre"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10322,
+      "cle": "guerre:90",
+      "depuis": 55,
+      "dit": "France déclare la guerre à Savoie",
+      "guerre": 90,
+      "lieu": "France",
+      "mesure": "il y a 5 jours",
+      "rang": 0
+     }
+    ],
+    "gravite": "danger",
+    "nom": "Guerre déclarée",
+    "nombre": 1,
+    "sorte": "guerre"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10433,
+      "cle": "evenement:famine:60",
+      "depuis": 60,
+      "dit": "La famine dure : 30 jours pour décider",
+      "lieu": "La famine dure",
+      "mesure": "30 jours",
+      "rang": 0
+     }
+    ],
+    "gravite": "attention",
+    "nom": "Décision attendue",
+    "nombre": 1,
+    "sorte": "evenement"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10433,
+      "cle": "chantier:10433:1",
+      "depuis": null,
+      "dit": "Chantier arrêté à Chambéry : Forge, sans bras",
+      "lieu": "Forge, Chambéry",
+      "lot": 544,
+      "mesure": "sans bras",
+      "rang": 0
+     }
+    ],
+    "gravite": "attention",
+    "nom": "Chantier arrêté",
+    "nombre": 1,
+    "sorte": "chantier"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10322,
+      "cle": "offre:0",
+      "depuis": 57,
+      "dit": "France propose la paix : 27 jours pour répondre",
+      "lieu": "France",
+      "mesure": "27 jours",
+      "proposition": 0,
+      "rang": 0
+     }
+    ],
+    "gravite": "information",
+    "nom": "Offre de paix",
+    "nombre": 1,
+    "sorte": "offre"
+   }
+  ],
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 61
+  },
+  "maison": "grande-12",
+  "nouvelles": [
+   {
+    "cell_id": 10322,
+    "chez_vous": true,
+    "cle": "guerre:90",
+    "date": {
+     "annee": 1400,
+     "jour_de_l_annee": 56
+    },
+    "dit": "France déclare la guerre à Savoie",
+    "gravite": "danger",
+    "nom": "Guerre déclarée",
+    "rang": 0,
+    "sorte": "guerre",
+    "tick": 55
+   },
+   {
+    "cell_id": 10433,
+    "chez_vous": true,
+    "cle": "acheve:0",
+    "date": {
+     "annee": 1400,
+     "jour_de_l_annee": 51
+    },
+    "dit": "Caserne : chantier achevé à Chambéry",
+    "gravite": "bonne",
+    "nom": "Chantier achevé",
+    "rang": 0,
+    "sorte": "acheve",
+    "tick": 50
+   },
+   {
+    "cell_id": 10433,
+    "chez_vous": true,
+    "cle": "fievre:10433:40",
+    "date": {
+     "annee": 1400,
+     "jour_de_l_annee": 41
+    },
+    "dit": "Fièvre à Chambéry, La Leysse : 863 malades, 43 morts",
+    "gravite": "danger",
+    "nom": "Fièvre",
+    "rang": 0,
+    "sorte": "fievre",
+    "tick": 40
+   }
+  ],
+  "tick": 60
+ },
+ "evenement": {
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 61
+  },
+  "evenement": {
+   "choix": [
+    {
+     "dit": "le quart du grenier part vers les lieux affamés ; le pays tient bon",
+     "grenier_kg": 250000.0,
+     "id": "ouvrir_les_greniers",
+     "jauges": {
+      "concorde": 1
+     },
+     "modificateurs": [],
+     "nom": "Ouvrir les greniers du pays",
+     "refus": null
+    },
+    {
+     "dit": "le maître prend plus sur la récolte pendant trois mois ; le pays gronde",
+     "grenier_kg": null,
+     "id": "lever_une_taxe_de_disette",
+     "jauges": {
+      "concorde": -1
+     },
+     "modificateurs": [
+      {
+       "duree_jours": 90,
+       "grandeur": "prelevement",
+       "grandeur_nom": "Prélèvement",
+       "nom": "Taxe de disette",
+       "portee": "pays",
+       "valeur": 0.25
+      }
+     ],
+     "nom": "Lever une taxe de disette",
+     "refus": null
+    },
+    {
+     "dit": "rien n'est tenté ; le maître perd de sa légitimité",
+     "grenier_kg": null,
+     "id": "laisser_faire",
+     "jauges": {
+      "droit": -5
+     },
+     "modificateurs": [],
+     "nom": "Laisser faire",
+     "refus": null
+    }
+   ],
+   "dit": "des lieux du pays ont faim depuis plus d'une semaine",
+   "ferme_au_tick": 90,
+   "identifiant": "famine",
+   "lieux": [
+    [
+     10433,
+     0
+    ]
+   ],
+   "nom": "La famine dure",
+   "ouvert": 60,
+   "ouvert_date": {
+    "annee": 1400,
+    "jour_de_l_annee": 61
+   },
+   "par_defaut": "laisser_faire"
+  },
+  "maison": "grande-12",
+  "tick": 60
+ },
+ "guerres": {
+  "armees": [
+   {
+    "avance_km": 0.0,
+    "cell_id": 10434,
+    "debut": 50,
+    "destination": null,
+    "dette_kg": 0.0,
+    "effectifs": [
+     [
+      10322,
+      0,
+      1200
+     ]
+    ],
+    "etapes": [],
+    "hommes": 1200,
+    "identifiant": 7,
+    "maison": "grande-3",
+    "point": {
+     "latitude": 46.1997452,
+     "longitude": 5.8432971,
+     "x_m": 3999983.734,
+     "y_m": 2574159.048
+    },
+    "rang": 0,
+    "reste_mortalite": 0.0,
+    "route": [],
+    "siege": 10434,
+    "vivres_kg": 100000.0
+   },
+   {
+    "avance_km": 0.0,
+    "cell_id": 10322,
+    "debut": 50,
+    "destination": [
+     10433,
+     0
+    ],
+    "dette_kg": 0.0,
+    "effectifs": [
+     [
+      10322,
+      0,
+      2500
+     ]
+    ],
+    "etapes": [
+     {
+      "latitude": 48.3162683,
+      "longitude": 4.0392741,
+      "x_m": 3879258.038,
+      "y_m": 2818156.066
+     },
+     {
+      "latitude": 47.32,
+      "longitude": 5.04,
+      "x_m": 3946061.895,
+      "y_m": 2702159.729
+     },
+     {
+      "latitude": 46.4754765,
+      "longitude": 4.3939155,
+      "x_m": 3890480.842,
+      "y_m": 2612054.171
+     },
+     {
+      "latitude": 45.764,
+      "longitude": 4.8357,
+      "x_m": 3919078.92,
+      "y_m": 2530754.34
+     },
+     {
+      "latitude": 45.57,
+      "longitude": 5.92,
+      "x_m": 4002229.188,
+      "y_m": 2504008.383
+     }
+    ],
+    "hommes": 2500,
+    "identifiant": 8,
+    "maison": "grande-3",
+    "point": {
+     "latitude": 48.86,
+     "longitude": 2.35,
+     "x_m": 3760649.78,
+     "y_m": 2889877.876
+    },
+    "rang": 0,
+    "reste_mortalite": 0.0,
+    "route": [
+     10416,
+     10420,
+     10419,
+     10424,
+     10433
+    ],
+    "siege": null,
+    "vivres_kg": 100000.0
+   },
+   {
+    "avance_km": 0.0,
+    "cell_id": 10433,
+    "debut": 50,
+    "destination": null,
+    "dette_kg": 0.0,
+    "effectifs": [
+     [
+      10433,
+      0,
+      1400
+     ]
+    ],
+    "etapes": [],
+    "hommes": 1400,
+    "identifiant": 9,
+    "maison": "grande-12",
+    "point": {
+     "latitude": 45.57,
+     "longitude": 5.92,
+     "x_m": 4002229.188,
+     "y_m": 2504008.383
+    },
+    "rang": 0,
+    "reste_mortalite": 0.0,
+    "route": [],
+    "siege": null,
+    "vivres_kg": 63000.0
+   }
+  ],
+  "batailles": [],
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 61
+  },
+  "guerres": [
+   {
+    "agresseur": "grande-16",
+    "debut": 0,
+    "defenseur": "grande-15",
+    "derniere_avancee": 0,
+    "identifiant": 0,
+    "raison": {
+     "cell_id": null,
+     "depuis": 1394,
+     "nom": "Blocus de Constantinople",
+     "regle": "guerre_de_1400",
+     "source": "Wikipédia en anglais, article Siege of Constantinople (1394–1402) : blocus de 1394 à 1402, Manuel II quitte la ville en décembre 1399 (https://en.wikipedia.org/wiki/Siege_of_Constantinople_(1394%E2%80%931402))",
+     "texte": "Le sultan Bayezid bloque Constantinople et veut la ville ; l'empereur Manuel II est parti chercher du secours en Occident."
+    },
+    "s_epuise_le": {
+     "annee": 1402,
+     "jour_de_l_annee": 1
+    }
+   },
+   {
+    "agresseur": "grande-10",
+    "debut": 0,
+    "defenseur": "institution-15",
+    "derniere_avancee": 0,
+    "identifiant": 1,
+    "raison": {
+     "cell_id": null,
+     "depuis": 1390,
+     "nom": "Guerre de Milan contre Florence",
+     "regle": "guerre_de_1400",
+     "source": "Wikipédia en anglais, article Florentine–Milanese Wars : guerres de 1390–1392, 1397–1398 et 1400–1402, soumission de Pise, Sienne et Pérouse entre les deux dernières ; l'article ne date pas le mois où la guerre rouvre en 1400 (https://en.wikipedia.org/wiki/Florentine%E2%80%93Milanese_Wars)",
+     "texte": "Le duc de Milan veut la Toscane : malgré la trêve de Pavie, Pise, Sienne et Pérouse passent sous sa main et encerclent Florence."
+    },
+    "s_epuise_le": {
+     "annee": 1402,
+     "jour_de_l_annee": 1
+    }
+   },
+   {
+    "agresseur": "grande-58",
+    "debut": 0,
+    "defenseur": "grande-6",
+    "derniere_avancee": 0,
+    "identifiant": 2,
+    "raison": {
+     "cell_id": null,
+     "depuis": 1391,
+     "nom": "Guerre de Sardaigne",
+     "regle": "guerre_de_1400",
+     "source": "Wikipédia en anglais, article Sardinian–Aragonese war : la guerre reprend le 1er avril 1391, sans nouveau traité ; Brancaleone Doria reprend l'offensive en 1406 (https://en.wikipedia.org/wiki/Sardinian%E2%80%93Aragonese_war)",
+     "texte": "Le judicat d'Arborée a repris les armes pour chasser les Aragonais de Sardaigne ; aucune paix n'a suivi."
+    },
+    "s_epuise_le": {
+     "annee": 1402,
+     "jour_de_l_annee": 1
+    }
+   },
+   {
+    "agresseur": "grande-4",
+    "debut": 0,
+    "defenseur": "grande-5",
+    "derniere_avancee": 0,
+    "identifiant": 3,
+    "raison": {
+     "cell_id": null,
+     "depuis": 1396,
+     "nom": "Guerre de Castille et de Portugal",
+     "regle": "guerre_de_1400",
+     "source": "Wikipédia en anglais, article Henry III of Castile : guerre ouverte par la prise de Badajoz, paix signée le 15 août 1402 ; des études espagnoles y placent une trêve de quelques mois à la fin de 1399 (https://en.wikipedia.org/wiki/Henry_III_of_Castile)",
+     "texte": "Le roi de Portugal a pris Badajoz ; le roi de Castille ne reconnaît pas la maison d'Aviz."
+    },
+    "s_epuise_le": {
+     "annee": 1402,
+     "jour_de_l_annee": 1
+    }
+   },
+   {
+    "agresseur": "grande-16",
+    "debut": 0,
+    "defenseur": "grande-19",
+    "derniere_avancee": 0,
+    "identifiant": 4,
+    "raison": {
+     "cell_id": null,
+     "depuis": 1394,
+     "nom": "Guerre de Valachie",
+     "regle": "guerre_de_1400",
+     "source": "Wikipédia en anglais, article Mircea the Elder : passage du Danube en 1394, expédition arrêtée en 1397, une autre défaite en 1400 (https://en.wikipedia.org/wiki/Mircea_the_Elder)",
+     "texte": "Le sultan veut soumettre la Valachie ; revenu au pouvoir, le voïvode Mircea a arrêté son armée et tient tête sur le Danube."
+    },
+    "s_epuise_le": {
+     "annee": 1402,
+     "jour_de_l_annee": 1
+    }
+   },
+   {
+    "agresseur": "grande-3",
+    "debut": 55,
+    "defenseur": "grande-12",
+    "derniere_avancee": 55,
+    "identifiant": 90,
+    "raison": null,
+    "s_epuise_le": {
+     "annee": 1402,
+     "jour_de_l_annee": 56
+    }
+   }
+  ],
+  "hommages": [],
+  "morts_des_armees": 0,
+  "paix": [],
+  "prises": [],
+  "propositions": [
+   {
+    "a": "grande-12",
+    "de": "grande-3",
+    "etat": "en_attente",
+    "guerre": 90,
+    "identifiant": 0,
+    "reponse": null,
+    "termes": {
+     "donne": {
+      "grain_kg": 30000.0,
+      "hommage": false,
+      "terres": []
+     },
+     "recoit": {
+      "grain_kg": 0,
+      "hommage": false,
+      "terres": []
+     },
+     "treve_annees": 5
+    },
+    "tick": 57
+   }
+  ],
+  "sieges": [
+   {
+    "assiegeant": "grande-3",
+    "cell_id": 10434,
+    "debut": 48,
+    "defenseur": "plausible-10434-0",
+    "fuyards": 0,
+    "habitants": 900,
+    "leves": 0,
+    "morts": 0,
+    "naissances": 0,
+    "refuges": [],
+    "reste_fuite": 0.0,
+    "restent": 11562
+   }
+  ],
+  "tick": 60,
+  "treves": [
+   {
+    "date_de_fin": {
+     "annee": 1426,
+     "jour_de_l_annee": 271
+    },
+    "fin": 9760,
+    "identifiant": 0,
+    "maisons": [
+     "grande-1",
+     "grande-3"
+    ],
+    "raison": {
+     "cell_id": null,
+     "depuis": 1389,
+     "nom": "Trêve de Leulinghem",
+     "regle": "treve_de_1400",
+     "source": "Wikipédia, article Trêve de Leulinghem : prolongée le 9 mars 1396 pour 28 ans à partir de septembre 1398 (https://fr.wikipedia.org/wiki/Tr%C3%AAve_de_Leulinghem) ; l'article en anglais la fait expirer en juillet 1416 et dit que la France l'a confirmée avec Henri IV (https://en.wikipedia.org/wiki/Truce_of_Leulinghem)",
+     "texte": "Les rois de France et d'Angleterre ont prolongé leur trêve de vingt-huit ans quand Richard II a épousé Isabelle de France ; Henri IV l'a confirmée."
+    }
+   },
+   {
+    "date_de_fin": {
+     "annee": 1405,
+     "jour_de_l_annee": 365
+    },
+    "fin": 2189,
+    "identifiant": 1,
+    "maisons": [
+     "grande-5",
+     "grande-8"
+    ],
+    "raison": {
+     "cell_id": null,
+     "depuis": 1390,
+     "nom": "Trêve de Castille et de Grenade",
+     "regle": "treve_de_1400",
+     "source": "Wikipédia en anglais, article Muhammad VII of Granada : traité de 1390, prolongation demandée en novembre 1394, guerre rouverte en 1405–1406 (https://en.wikipedia.org/wiki/Muhammed_VII,_Sultan_of_Granada). Le terme n'est pas donné par la source : plausible, à la fin de 1405",
+     "texte": "Le traité entre la Castille et Grenade tient encore, malgré les coups de main sur la frontière."
+    }
+   }
+  ]
+ },
+ "maison": {
+  "absents": {},
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 61
+  },
+  "flux_30j": {
+   "arrives_personnes": 0,
+   "du_envoye_kg": 0.0,
+   "mange_en_route_kg": 0.0,
+   "partis_personnes": 0,
+   "preleve_kg": 0.0,
+   "recu_kg": 0.0,
+   "rendu_kg": 0.0
+  },
+  "grenier": {
+   "nourriture": 1000000.0
+  },
+  "id": "grande-12",
+  "lieux": [
+   {
+    "cell_id": 10433,
+    "rang": 0
+   },
+   {
+    "cell_id": 10433,
+    "rang": 4
+   }
+  ],
+  "nom": "Savoie",
+  "part": 0.05,
+  "siege": {
+   "cell_id": 10433,
+   "nom": "Chambéry",
+   "point": {
+    "latitude": 45.57,
+    "longitude": 5.92,
+    "x_m": 4002229.188,
+    "y_m": 2504008.383
+   },
+   "rang": 0
+  },
+  "sorte": "grande maison",
+  "suzerain": null,
+  "tick": 60
+ },
+ "ordres": {
+  "armees": [
+   {
+    "assieger": {
+     "refus": "cette place est à vous"
+    },
+    "cell_id": 10433,
+    "destination": null,
+    "hommes": 1400,
+    "identifiant": 9,
+    "marche": {
+     "jours": 43,
+     "km": 844.6929388649395,
+     "refus": null,
+     "route": [
+      10424,
+      10419,
+      10420,
+      10416,
+      10322
+     ]
+    },
+    "rang": 0,
+    "renvoyer": {
+     "hommes": 1400,
+     "refus": null,
+     "vivres_kg": 63000.0
+    },
+    "siege": null,
+    "vivres_kg": 63000.0
+   }
+  ],
+  "cible": {
+   "cell_id": 10322,
+   "declaration": {
+    "refus": "vous êtes déjà en guerre avec cette maison"
+   },
+   "defenseur": "grande-3",
+   "maitre": "grande-3",
+   "raison": null
+  },
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 61
+  },
+  "levee": {
+   "batiment": {
+    "bras_par_jour": 25,
+    "cell_id": 10433,
+    "cout_kg": 2400,
+    "journees": 800,
+    "manque_kg": 0.0,
+    "nature": "caserne",
+    "nom": "Caserne",
+    "refus": "une seule caserne par province : la cellule 10433 en a déjà une"
+   },
+   "grain_libre_kg": 1000000.0,
+   "hommes_max_du_pays": 1112,
+   "lieux": [
+    {
+     "cell_id": 10433,
+     "hommes_max": 0,
+     "rang": 0
+    },
+    {
+     "cell_id": 10433,
+     "hommes_max": 1088,
+     "rang": 4
+    }
+   ],
+   "paysans": 96471,
+   "ration_kg_par_homme_par_jour": 2.5,
+   "refus": null
+  },
+  "maison": "grande-12",
+  "tick": 60
+ },
+ "paix": {
+  "avis": {
+   "accepte": false,
+   "raisons": [
+    {
+     "points": -40.0,
+     "regle": "guerre_en_cours",
+     "texte": "La guerre est ouverte : y renoncer coûte.",
+     "valeur": 5
+    },
+    {
+     "points": 0.3424657534246575,
+     "regle": "sans_avancer",
+     "texte": "Aucune place prise depuis 5 jours.",
+     "valeur": 5
+    },
+    {
+     "points": -7.768301350390903,
+     "regle": "hommes",
+     "texte": "Sous les armes, ce pays peut tenir 20 000 hommes, l'adversaire 2 512 hommes.",
+     "valeur": {
+      "miens": 20000,
+      "siens": 2512
+     }
+    },
+    {
+     "points": 15.0,
+     "regle": "grenier",
+     "texte": "Au grenier 0 kg, pour une réserve voulue de 618 750 kg.",
+     "valeur": {
+      "grenier_kg": 0.0,
+      "reserve_voulue_kg": 618750.0
+     }
+    }
+   ],
+   "total": -32.425835596966245
+  },
+  "cible": "grande-3",
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 61
+  },
+  "grain_libre_kg": {
+   "cible": 0.0,
+   "maison": 1000000.0
+  },
+  "guerre": {
+   "agresseur": "grande-3",
+   "debut": 55,
+   "defenseur": "grande-12",
+   "identifiant": 90,
+   "raison": null
+  },
+  "le_mien": {
+   "accepte": false,
+   "raisons": [
+    {
+     "points": -40.0,
+     "regle": "guerre_en_cours",
+     "texte": "La guerre est ouverte : y renoncer coûte.",
+     "valeur": 5
+    },
+    {
+     "points": 0.3424657534246575,
+     "regle": "sans_avancer",
+     "texte": "Aucune place prise depuis 5 jours.",
+     "valeur": 5
+    },
+    {
+     "points": 7.768301350390903,
+     "regle": "hommes",
+     "texte": "Sous les armes, ce pays peut tenir 2 512 hommes, l'adversaire 20 000 hommes.",
+     "valeur": {
+      "miens": 2512,
+      "siens": 20000
+     }
+    },
+    {
+     "points": 0.0,
+     "regle": "grenier",
+     "texte": "Au grenier 1 000 000 kg, pour une réserve voulue de 85 980,75 kg.",
+     "valeur": {
+      "grenier_kg": 1000000.0,
+      "reserve_voulue_kg": 85980.75
+     }
+    }
+   ],
+   "total": -31.88923289618444
+  },
+  "maison": "grande-12",
+  "refus": null,
+  "termes": {
+   "donne": {
+    "grain_kg": 0,
+    "hommage": false,
+    "terres": []
+   },
+   "recoit": {
+    "grain_kg": 0,
+    "hommage": false,
+    "terres": []
+   },
+   "treve_annees": 1
+  },
+  "terres_cedables": {
+   "cible": [
+    {
+     "cell_id": 1181,
+     "habitants": 2126,
+     "rangs": [
+      0
+     ]
+    },
+    {
+     "cell_id": 1187,
+     "habitants": 948,
+     "rangs": [
+      0
+     ]
+    },
+    {
+     "cell_id": 10173,
+     "habitants": 174145,
+     "rangs": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "cell_id": 10175,
+     "habitants": 219363,
+     "rangs": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ]
+    },
+    {
+     "cell_id": 10183,
+     "habitants": 52406,
+     "rangs": [
+      3,
+      6
+     ]
+    },
+    {
+     "cell_id": 10186,
+     "habitants": 116101,
+     "rangs": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    {
+     "cell_id": 10236,
+     "habitants": 113644,
+     "rangs": [
+      0,
+      1,
+      2,
+      4,
+      5,
+      8,
+      9,
+      10,
+      11,
+      12
+     ]
+    },
+    {
+     "cell_id": 10239,
+     "habitants": 187502,
+     "rangs": [
+      1,
+      2,
+      4,
+      5,
+      7,
+      8,
+      9,
+      10
+     ]
+    },
+    {
+     "cell_id": 10241,
+     "habitants": 185964,
+     "rangs": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "cell_id": 10242,
+     "habitants": 221093,
+     "rangs": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+     ]
+    },
+    {
+     "cell_id": 10243,
+     "habitants": 146727,
+     "rangs": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "cell_id": 10244,
+     "habitants": 160873,
+     "rangs": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "cell_id": 10249,
+     "habitants": 185282,
+     "rangs": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ]
+    },
+    {
+     "cell_id": 10251,
+     "habitants": 281633,
+     "rangs": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ]
+    },
+    {
+     "cell_id": 10252,
+     "habitants": 175335,
+     "rangs": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ]
+    },
+    {
+     "cell_id": 10253,
+     "habitants": 176246,
+     "rangs": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "cell_id": 10254,
+     "habitants": 136817,
+     "rangs": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    {
+     "cell_id": 10314,
+     "habitants": 159987,
+     "rangs": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "cell_id": 10319,
+     "habitants": 58195,
+     "rangs": [
+      2,
+      3,
+      4,
+      7,
+      9
+     ]
+    },
+    {
+     "cell_id": 10320,
+     "habitants": 45543,
+     "rangs": [
+      3,
+      8
+     ]
+    },
+    {
+     "cell_id": 10387,
+     "habitants": 179360,
+     "rangs": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "cell_id": 10389,
+     "habitants": 127633,
+     "rangs": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "cell_id": 10390,
+     "habitants": 207687,
+     "rangs": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ]
+    },
+    {
+     "cell_id": 10392,
+     "habitants": 94632,
+     "rangs": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+     ]
+    },
+    {
+     "cell_id": 10416,
+     "habitants": 166063,
+     "rangs": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "cell_id": 10418,
+     "habitants": 156303,
+     "rangs": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    {
+     "cell_id": 10421,
+     "habitants": 138315,
+     "rangs": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ]
+    },
+    {
+     "cell_id": 10422,
+     "habitants": 184631,
+     "rangs": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+     ]
+    },
+    {
+     "cell_id": 10424,
+     "habitants": 148686,
+     "rangs": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ]
+    },
+    {
+     "cell_id": 10426,
+     "habitants": 24254,
+     "rangs": [
+      5
+     ]
+    },
+    {
+     "cell_id": 10429,
+     "habitants": 166070,
+     "rangs": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ]
+    },
+    {
+     "cell_id": 10430,
+     "habitants": 20171,
+     "rangs": [
+      7
+     ]
+    },
+    {
+     "cell_id": 10433,
+     "habitants": 75837,
+     "rangs": [
+      1,
+      2,
+      3,
+      5,
+      6,
+      7,
+      8
+     ]
+    },
+    {
+     "cell_id": 10435,
+     "habitants": 18334,
+     "rangs": [
+      0,
+      1,
+      2,
+      3,
+      5
+     ]
+    }
+   ],
+   "maison": [
+    {
+     "cell_id": 10434,
+     "habitants": 92015,
+     "rangs": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ]
+    },
+    {
+     "cell_id": 10444,
+     "habitants": 37743,
+     "rangs": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+     ]
+    },
+    {
+     "cell_id": 10445,
+     "habitants": 21628,
+     "rangs": [
+      3,
+      6
+     ]
+    },
+    {
+     "cell_id": 10446,
+     "habitants": 58125,
+     "rangs": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ]
+    },
+    {
+     "cell_id": 10447,
+     "habitants": 186057,
+     "rangs": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ]
+    }
+   ]
+  },
+  "tick": 60
+ },
+ "pays": {
+  "absents": {},
+  "batiments": [
+   {
+    "cell_id": 10433,
+    "debut": 10,
+    "en_chantier": false,
+    "fin": 50,
+    "identifiant": 0,
+    "maison": "grande-12",
+    "nature": "caserne",
+    "nom": "Caserne",
+    "travail_fourni": 800,
+    "travail_requis": 800
+   }
+  ],
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 61
+  },
+  "jauges": {
+   "absents": {},
+   "amelioration": {
+    "dit": "faire récolter plus à la province, à un prix qui monte à chaque niveau",
+    "modificateur": {
+     "grandeur": "recolte",
+     "grandeur_nom": "Récolte",
+     "nom": "Province améliorée",
+     "valeur": 0.02
+    },
+    "nom": "Améliorer une province",
+    "provinces": [
+     {
+      "cell_id": 10433,
+      "cout": 6.0,
+      "niveau": 0,
+      "refus": null
+     }
+    ],
+    "reserve": "plume"
+   },
+   "competences": {
+    "diplomatie": 4,
+    "gestion": 10,
+    "guerre": 7
+   },
+   "gestes": {
+    "affermir_la_concorde": {
+     "cout": {
+      "plume": 50
+     },
+     "effet": {
+      "concorde": 1
+     },
+     "nom": "Affermir la concorde",
+     "refus": null
+    },
+    "asseoir_le_droit": {
+     "cout": {
+      "sceau": 30
+     },
+     "effet": {
+      "droit": 10
+     },
+     "nom": "Asseoir le droit",
+     "refus": null
+    }
+   },
+   "grandeurs": {
+    "commerce": "Commerce",
+    "departs": "Départs",
+    "prelevement": "Prélèvement"
+   },
+   "jauges": {
+    "concorde": {
+     "dit": "si le pays tient ensemble : la stabilité",
+     "maximum": 3,
+     "minimum": -3,
+     "neutre": 0,
+     "nom": "Concorde",
+     "valeur": 1
+    },
+    "droit": {
+     "dit": "ce qui fonde le souverain : la légitimité",
+     "maximum": 100,
+     "minimum": 0,
+     "neutre": 50,
+     "nom": "Droit",
+     "valeur": 56
+    },
+    "renom": {
+     "dit": "ce qu'on dit du pays et de sa dynastie : le prestige",
+     "maximum": 100,
+     "minimum": 0,
+     "neutre": 0,
+     "nom": "Renom",
+     "valeur": 22
+    }
+   },
+   "modificateurs": [
+    {
+     "cible": {
+      "pays": "grande-12"
+     },
+     "debut": 60,
+     "fin": null,
+     "grandeur": "departs",
+     "identifiant": "jauge-concorde",
+     "nom": "Concorde (+1)",
+     "source": "jauge:concorde:grande-12",
+     "valeur": -0.05
+    },
+    {
+     "cible": {
+      "pays": "grande-12"
+     },
+     "debut": 60,
+     "fin": null,
+     "grandeur": "prelevement",
+     "identifiant": "jauge-droit",
+     "nom": "Droit (+56)",
+     "source": "jauge:droit:grande-12",
+     "valeur": 0.012
+    },
+    {
+     "cible": {
+      "pays": "grande-12"
+     },
+     "debut": 60,
+     "fin": null,
+     "grandeur": "commerce",
+     "identifiant": "jauge-renom",
+     "nom": "Renom (+22)",
+     "source": "jauge:renom:grande-12",
+     "valeur": 0.022
+    }
+   ],
+   "points": {
+    "epee": {
+     "dit": "combattre",
+     "domaine": "guerre",
+     "nom": "Épée",
+     "par_mois": 3.5,
+     "plafond": 999,
+     "valeur": 18.5
+    },
+    "plume": {
+     "dit": "administrer",
+     "domaine": "gestion",
+     "nom": "Plume",
+     "par_mois": 5.0,
+     "plafond": 999,
+     "valeur": 62.4
+    },
+    "sceau": {
+     "dit": "traiter",
+     "domaine": "diplomatie",
+     "nom": "Sceau",
+     "par_mois": 2.0,
+     "plafond": 999,
+     "valeur": 34
+    }
+   }
+  },
+  "lieux": [
+   {
+    "cell_id": 10433,
+    "rang": 0
+   },
+   {
+    "cell_id": 10433,
+    "rang": 4
+   }
+  ],
+  "lieux_des_vassaux": [
+   {
+    "cell_id": 10434,
+    "rang": 0
+   },
+   {
+    "cell_id": 10434,
+    "rang": 1
+   },
+   {
+    "cell_id": 10434,
+    "rang": 2
+   },
+   {
+    "cell_id": 10434,
+    "rang": 3
+   },
+   {
+    "cell_id": 10434,
+    "rang": 4
+   },
+   {
+    "cell_id": 10434,
+    "rang": 5
+   },
+   {
+    "cell_id": 10434,
+    "rang": 6
+   },
+   {
+    "cell_id": 10434,
+    "rang": 7
+   },
+   {
+    "cell_id": 10444,
+    "rang": 0
+   },
+   {
+    "cell_id": 10444,
+    "rang": 1
+   },
+   {
+    "cell_id": 10444,
+    "rang": 2
+   },
+   {
+    "cell_id": 10444,
+    "rang": 3
+   },
+   {
+    "cell_id": 10444,
+    "rang": 4
+   },
+   {
+    "cell_id": 10444,
+    "rang": 5
+   },
+   {
+    "cell_id": 10444,
+    "rang": 6
+   },
+   {
+    "cell_id": 10444,
+    "rang": 7
+   },
+   {
+    "cell_id": 10444,
+    "rang": 8
+   },
+   {
+    "cell_id": 10445,
+    "rang": 3
+   },
+   {
+    "cell_id": 10445,
+    "rang": 6
+   },
+   {
+    "cell_id": 10446,
+    "rang": 0
+   },
+   {
+    "cell_id": 10446,
+    "rang": 1
+   },
+   {
+    "cell_id": 10446,
+    "rang": 2
+   },
+   {
+    "cell_id": 10446,
+    "rang": 3
+   },
+   {
+    "cell_id": 10446,
+    "rang": 4
+   },
+   {
+    "cell_id": 10446,
+    "rang": 5
+   },
+   {
+    "cell_id": 10446,
+    "rang": 6
+   },
+   {
+    "cell_id": 10446,
+    "rang": 7
+   },
+   {
+    "cell_id": 10446,
+    "rang": 8
+   },
+   {
+    "cell_id": 10446,
+    "rang": 9
+   },
+   {
+    "cell_id": 10447,
+    "rang": 0
+   },
+   {
+    "cell_id": 10447,
+    "rang": 1
+   },
+   {
+    "cell_id": 10447,
+    "rang": 2
+   },
+   {
+    "cell_id": 10447,
+    "rang": 3
+   },
+   {
+    "cell_id": 10447,
+    "rang": 4
+   },
+   {
+    "cell_id": 10447,
+    "rang": 5
+   },
+   {
+    "cell_id": 10447,
+    "rang": 6
+   },
+   {
+    "cell_id": 10447,
+    "rang": 7
+   },
+   {
+    "cell_id": 10447,
+    "rang": 8
+   },
+   {
+    "cell_id": 10447,
+    "rang": 9
+   }
+  ],
+  "maison": {
+   "id": "grande-12",
+   "nom": "Savoie",
+   "sorte": "grande maison"
+  },
+  "suzerain": null,
+  "tick": 60,
+  "totaux": {
+   "chantiers": 0,
+   "grenier_nourriture_kg": 1000000.0,
+   "greniers_des_vassaux_kg": 0.0,
+   "habitants": 417327,
+   "habitants_propres": 21759,
+   "lieux": 41,
+   "recolte_30j_kg": 0.0
+  },
+  "vassaux": [
+   "plausible-10434-0",
+   "plausible-10434-3",
+   "plausible-10434-6",
+   "plausible-10444-0",
+   "plausible-10444-3",
+   "plausible-10444-6",
+   "plausible-10445-3",
+   "plausible-10446-0",
+   "plausible-10446-3",
+   "plausible-10446-6",
+   "plausible-10446-9",
+   "plausible-10447-0",
+   "plausible-10447-3",
+   "plausible-10447-6",
+   "plausible-10447-9"
+  ],
+  "vassaux_tous": [
+   "plausible-10434-0",
+   "plausible-10434-3",
+   "plausible-10434-6",
+   "plausible-10444-0",
+   "plausible-10444-3",
+   "plausible-10444-6",
+   "plausible-10445-3",
+   "plausible-10446-0",
+   "plausible-10446-3",
+   "plausible-10446-6",
+   "plausible-10446-9",
+   "plausible-10447-0",
+   "plausible-10447-3",
+   "plausible-10447-6",
+   "plausible-10447-9"
+  ]
+ },
+ "registre": {
+  "chantiers": [
+   {
+    "arret": null,
+    "cell_id": 10433,
+    "cle": "10433:0",
+    "jours": 103,
+    "lieu": "Chambéry",
+    "lot": null,
+    "nom": "Château des comtes : l'enceinte",
+    "part": 0.24996942644001469
+   },
+   {
+    "arret": "sans bras",
+    "cell_id": 10433,
+    "cle": "10433:1",
+    "jours": 7,
+    "lieu": "Chambéry",
+    "lot": 544,
+    "nom": "Forge",
+    "part": 0.0
+   }
+  ],
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 61
+  },
+  "maison": "grande-12",
+  "nom": "Savoie",
+  "terres": [
+   {
+    "cell_id": 10433,
+    "faim_jours": 9,
+    "habitants": 21759,
+    "lieux": 2,
+    "nom": "Chambéry",
+    "recolte_30j_kg": 0.0,
+    "reserve_jours": 266.6666666666667,
+    "reserve_kg": 4351800.0,
+    "seigneur": "Savoie",
+    "tenue": "vous"
+   },
+   {
+    "cell_id": 10434,
+    "faim_jours": 0,
+    "habitants": 92015,
+    "lieux": 8,
+    "nom": "Genève",
+    "recolte_30j_kg": 0.0,
+    "reserve_jours": 212.0,
+    "reserve_kg": 14630385.0,
+    "seigneur": "Seigneur de Genève",
+    "tenue": "vassal"
+   },
+   {
+    "cell_id": 10444,
+    "faim_jours": 0,
+    "habitants": 37743,
+    "lieux": 9,
+    "nom": "Aoste",
+    "recolte_30j_kg": 0.0,
+    "reserve_jours": 212.0,
+    "reserve_kg": 6001137.0,
+    "seigneur": "Seigneur d'Aoste",
+    "tenue": "vassal"
+   },
+   {
+    "cell_id": 10445,
+    "faim_jours": 0,
+    "habitants": 21628,
+    "lieux": 2,
+    "nom": "Berne",
+    "recolte_30j_kg": 0.0,
+    "reserve_jours": 212.0,
+    "reserve_kg": 3438852.0,
+    "seigneur": "Seigneur de Berne",
+    "tenue": "autre"
+   },
+   {
+    "cell_id": 10446,
+    "faim_jours": 0,
+    "habitants": 58125,
+    "lieux": 10,
+    "nom": "Turin",
+    "recolte_30j_kg": 0.0,
+    "reserve_jours": 212.0,
+    "reserve_kg": 9241875.0,
+    "seigneur": "Seigneur de Turin",
+    "tenue": "vassal"
+   },
+   {
+    "cell_id": 10447,
+    "faim_jours": 0,
+    "habitants": 186057,
+    "lieux": 10,
+    "nom": "Nice",
+    "recolte_30j_kg": 0.0,
+    "reserve_jours": 212.0,
+    "reserve_kg": 29583063.0,
+    "seigneur": "Seigneur de Nice",
+    "tenue": "vassal"
+   }
+  ],
+  "tick": 60,
+  "vassaux": [
+   {
+    "cell_id": 10434,
+    "grenier_kg": null,
+    "habitants": 34550,
+    "lieu": "Genève",
+    "lieux": 3,
+    "maison": "plausible-10434-0",
+    "nom": "Seigneur de Genève",
+    "rang": 0
+   },
+   {
+    "cell_id": 10434,
+    "grenier_kg": null,
+    "habitants": 34479,
+    "lieu": "campagne de Genève, au nord-est",
+    "lieux": 3,
+    "maison": "plausible-10434-3",
+    "nom": "Seigneur de la campagne de Genève, au nord-est",
+    "rang": 3
+   },
+   {
+    "cell_id": 10434,
+    "grenier_kg": null,
+    "habitants": 22986,
+    "lieu": "campagne de Genève, au sud-est",
+    "lieux": 2,
+    "maison": "plausible-10434-6",
+    "nom": "Seigneur de la campagne de Genève, au sud-est",
+    "rang": 6
+   },
+   {
+    "cell_id": 10444,
+    "grenier_kg": null,
+    "habitants": 12598,
+    "lieu": "Aoste",
+    "lieux": 3,
+    "maison": "plausible-10444-0",
+    "nom": "Seigneur d'Aoste",
+    "rang": 0
+   },
+   {
+    "cell_id": 10444,
+    "grenier_kg": null,
+    "habitants": 12573,
+    "lieu": "campagne d'Aoste, au sud",
+    "lieux": 3,
+    "maison": "plausible-10444-3",
+    "nom": "Seigneur de la campagne d'Aoste, au sud",
+    "rang": 3
+   },
+   {
+    "cell_id": 10444,
+    "grenier_kg": null,
+    "habitants": 12572,
+    "lieu": "campagne d'Aoste, à 48 km à l'est",
+    "lieux": 3,
+    "maison": "plausible-10444-6",
+    "nom": "Seigneur de la campagne d'Aoste, à 48 km à l'est",
+    "rang": 6
+   },
+   {
+    "cell_id": 10445,
+    "grenier_kg": null,
+    "habitants": 21628,
+    "lieu": "Moudon",
+    "lieux": 2,
+    "maison": "plausible-10445-3",
+    "nom": "Seigneur de Moudon",
+    "rang": 3
+   },
+   {
+    "cell_id": 10446,
+    "grenier_kg": null,
+    "habitants": 17443,
+    "lieu": "Turin",
+    "lieux": 3,
+    "maison": "plausible-10446-0",
+    "nom": "Seigneur de Turin",
+    "rang": 0
+   },
+   {
+    "cell_id": 10446,
+    "grenier_kg": null,
+    "habitants": 17436,
+    "lieu": "campagne de Turin, à 56 km au sud-ouest",
+    "lieux": 3,
+    "maison": "plausible-10446-3",
+    "nom": "Seigneur de la campagne de Turin, à 56 km au sud-ouest",
+    "rang": 3
+   },
+   {
+    "cell_id": 10446,
+    "grenier_kg": null,
+    "habitants": 17435,
+    "lieu": "campagne de Turin, à 24 km au sud-est",
+    "lieux": 3,
+    "maison": "plausible-10446-6",
+    "nom": "Seigneur de la campagne de Turin, à 24 km au sud-est",
+    "rang": 6
+   },
+   {
+    "cell_id": 10446,
+    "grenier_kg": null,
+    "habitants": 5811,
+    "lieu": "campagne de Turin, à 45 km au sud-ouest",
+    "lieux": 1,
+    "maison": "plausible-10446-9",
+    "nom": "Seigneur de la campagne de Turin, à 45 km au sud-ouest",
+    "rang": 9
+   },
+   {
+    "cell_id": 10447,
+    "grenier_kg": null,
+    "habitants": 55864,
+    "lieu": "Nice",
+    "lieux": 3,
+    "maison": "plausible-10447-0",
+    "nom": "Seigneur de Nice",
+    "rang": 0
+   },
+   {
+    "cell_id": 10447,
+    "grenier_kg": null,
+    "habitants": 55797,
+    "lieu": "campagne de Nice, à 31 km au nord-ouest",
+    "lieux": 3,
+    "maison": "plausible-10447-3",
+    "nom": "Seigneur de la campagne de Nice, à 31 km au nord-ouest",
+    "rang": 3
+   },
+   {
+    "cell_id": 10447,
+    "grenier_kg": null,
+    "habitants": 55797,
+    "lieu": "campagne de Nice, à 47 km au nord-est",
+    "lieux": 3,
+    "maison": "plausible-10447-6",
+    "nom": "Seigneur de la campagne de Nice, à 47 km au nord-est",
+    "rang": 6
+   },
+   {
+    "cell_id": 10447,
+    "grenier_kg": null,
+    "habitants": 18599,
+    "lieu": "campagne de Nice, à 49 km au nord-ouest",
+    "lieux": 1,
+    "maison": "plausible-10447-9",
+    "nom": "Seigneur de la campagne de Nice, à 49 km au nord-ouest",
+    "rang": 9
+   }
+  ]
+ },
+ "temps": {
+  "cell_id": 10433,
+  "ciel": "couvert",
+  "ciel_nom": "Ciel couvert",
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 61
+  },
+  "jour_h": 10.8,
+  "mois": [
+   {
+    "dernier_jour": 31,
+    "premier_jour": 1,
+    "recolte": 0.871,
+    "saison": "hiver",
+    "temperature_c": 2
+   },
+   {
+    "dernier_jour": 59,
+    "premier_jour": 32,
+    "recolte": 0.919,
+    "saison": "hiver",
+    "temperature_c": 3
+   },
+   {
+    "dernier_jour": 90,
+    "premier_jour": 60,
+    "recolte": 0.986,
+    "saison": "printemps",
+    "temperature_c": 6
+   },
+   {
+    "dernier_jour": 120,
+    "premier_jour": 91,
+    "recolte": 1.061,
+    "saison": "printemps",
+    "temperature_c": 10
+   },
+   {
+    "dernier_jour": 151,
+    "premier_jour": 121,
+    "recolte": 1.117,
+    "saison": "printemps",
+    "temperature_c": 14
+   },
+   {
+    "dernier_jour": 181,
+    "premier_jour": 152,
+    "recolte": 1.144,
+    "saison": "ete",
+    "temperature_c": 18
+   },
+   {
+    "dernier_jour": 212,
+    "premier_jour": 182,
+    "recolte": 1.131,
+    "saison": "ete",
+    "temperature_c": 19
+   },
+   {
+    "dernier_jour": 243,
+    "premier_jour": 213,
+    "recolte": 1.082,
+    "saison": "ete",
+    "temperature_c": 19
+   },
+   {
+    "dernier_jour": 273,
+    "premier_jour": 244,
+    "recolte": 1.011,
+    "saison": "automne",
+    "temperature_c": 16
+   },
+   {
+    "dernier_jour": 304,
+    "premier_jour": 274,
+    "recolte": 0.938,
+    "saison": "automne",
+    "temperature_c": 11
+   },
+   {
+    "dernier_jour": 334,
+    "premier_jour": 305,
+    "recolte": 0.88,
+    "saison": "automne",
+    "temperature_c": 7
+   },
+   {
+    "dernier_jour": 365,
+    "premier_jour": 335,
+    "recolte": 0.856,
+    "saison": "hiver",
+    "temperature_c": 4
+   }
+  ],
+  "recolte": 0.952,
+  "saison": "printemps",
+  "saison_nom": "Printemps",
+  "temperature_c": 2,
+  "tick": 60
+ }
+}

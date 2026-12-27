@@ -69,6 +69,8 @@ namespace Forge.Pont
             if (string.IsNullOrWhiteSpace(identifiant)) throw new ArgumentException("un identifiant de maison non vide attendu", nameof(identifiant));
             return service.Demander(HttpMethod.Get, "/maison?id=" + Uri.EscapeDataString(identifiant), racine => Comptes(racine, identifiant));
         }
+        // La même lecture, d'une réponse déjà en main.
+        public static Lecture<ComptesDeMaison> RelireComptes(string json, string identifiant) => Champs.Relire(json, "maison : ", racine => Comptes(racine, identifiant));
         static MaisonLue Fiche(Dictionary<string, object> racine, string demande)
         {
             string id = Texte(racine, "id");

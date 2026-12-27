@@ -208,6 +208,10 @@ namespace Forge.Pont
             string cible = "/guerres/ordres?maison=" + Uri.EscapeDataString(maison) + (cellId.HasValue ? "&cell=" + cellId.Value.ToString(CultureInfo.InvariantCulture) : "");
             return ordres.Demander(HttpMethod.Get, cible, racine => Ordres(racine, maison));
         }
+        // Les mêmes lectures, d'une réponse déjà en main.
+        public static Lecture<TerresDeLaCarte> RelireTerres(string json) => Champs.Relire(json, "terres : ", Terres);
+        public static Lecture<GuerresLues> RelireGuerres(string json) => Champs.Relire(json, "guerres : ", Guerres);
+        public static Lecture<OrdresDeGuerre> RelireOrdres(string json, string maison) => Champs.Relire(json, "ordres : ", racine => Ordres(racine, maison));
         static TerresDeLaCarte Terres(Dictionary<string, object> racine)
         {
             long tick = ServiceLocal.Entier(racine, "tick", 0); DateDuMonde date = ServiceLocal.Date(racine);

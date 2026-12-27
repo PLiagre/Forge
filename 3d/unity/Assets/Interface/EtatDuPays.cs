@@ -1,0 +1,82 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Forge.Pont;
+
+namespace Forge.Interface
+{
+    // Ce que les écrans du pays montrent : les dernières lectures servies pour la maison du joueur, gardées ensemble. Une lecture en cours ne vide rien,
+    // pour que rien ne clignote quand le temps file ; une lecture refusée s'efface ; une autre maison efface tout. Un écran lit cet état et se récrit
+    // quand `Version` change. Rien n'est calculé ici, seulement retrouvé et nommé.
+    public sealed class EtatDuPays
+    {
+        public const string SEIGNEUR_SANS_NOM = "Seigneur local", TERRE_SANS_NOM = "Terre";
+
+        // Change à chaque lecture neuve.
+        public int Version { get; private set; }
+        // Pourquoi le monde ne répond pas ; nul tant qu'il répond, ou qu'il n'a pas encore été demandé.
+        public string Panne { get; private set; }
+        public string Maison { get; private set; }
+        public DateDuMonde? Date { get; private set; }
+        public long Tick { get; private set; }
+        public MaisonLue Fiche { get; private set; }
+        public ComptesDeMaison Comptes { get; private set; }
+        public PaysLu Pays { get; private set; }
+        public TerresDuPays Terres { get; private set; }
+        public GestesDuPays Gestes { get; private set; }
+        public OrdresDeGuerre Ordres { get; private set; }
+        public AlertesLues Alertes { get; private set; }
+        public TempsLu Temps { get; private set; }
+        public RegistreLu Registre { get; private set; }
+        public EvenementOuvert Evenement { get; private set; }
+        public AffairesDeGuerre Affaires { get; private set; }
+        // Les pays et les armées de la carte, qu'elle lit de son côté.
+        public TerresDeLaCarte Carte { get; private set; }
+        public GuerresLues Armees { get; private set; }
+        // Le nom d'un lieu que le registre ne nomme pas ; nul tant qu'il n'est pas lu.
+        public Func<long, long, string> LireLeNom;
+
+        public string Nom => Registre?.Nom ?? NomDe(Maison) ?? Fiche?.Nom;
+        public long? Siege => Fiche?.Siege.CellId;
+        public double? Grenier => Comptes?.Grenier == null ? null : Comptes.Grenier.TryGetValue("nourriture", out double kg) ? kg : Comptes.Grenier.Count == 0 ? 0 : (double?)null;
+        public IEnumerable<GuerreEnCours> Guerres => Affaires == null || Maison == null ? Enumerable.Empty<GuerreEnCours>() : Affaires.Guerres.Where(g => g.Adversaire(Maison) != null);
+        public IEnumerable<TreveLue> Treves => Affaires == null || Maison == null ? Enumerable.Empty<TreveLue>() : Affaires.Treves.Where(t => t.Avec(Maison) != null);
+        public IEnumerable<PropositionLue> Offres => Affaires == null || Maison == null ? Enumerable.Empty<PropositionLue>() : Affaires.Propositions.Where(p => p.EnAttente && (p.A == Maison || p.De == Maison));
+        // Les sièges qui la regardent : elle ou un des siens assiège, ou est assiégé.
+        public IEnumerable<SiegeLu> Sieges => Affaires == null || Maison == null ? Enumerable.Empty<SiegeLu>() : Affaires.Sieges.Where(s => EstDesSiens(s.Assiegeant) || EstDesSiens(s.Defenseur));
+        public bool EstDesSiens(string maison) => maison != null && (maison == Maison || Terres != null && Terres.VassauxTous.Contains(maison));
+
+        int vue = -1; bool lu; readonly Dictionary<string, string> noms = new Dictionary<string, string>();
+
+        // Reprend ce qui vient d'être lu. Rend vrai si quelque chose a pu changer.
+        public bool Lire(LecturePartie partie, TerresDeLaCarte carte = null, GuerresLues armees = null)
+        {
+            if (partie == null || lu && partie.Version == vue && ReferenceEquals(carte, Carte) && ReferenceEquals(armees, Armees)) return false;
+            lu = true; vue = partie.Version; if (!ReferenceEquals(carte, Carte)) { Carte = carte; Nommer(); }
+            Armees = armees; Version++; var monde = partie.Monde; Panne = monde == null || monde.Presente ? null : monde.Absence; if (monde == null || !monde.Presente) return true;
+            Date = monde.Donnees.Monde.Date; Tick = monde.Donnees.Monde.Tick; string id = monde.Donnees.MaisonDuJoueur;
+            if (id != Maison) { Maison = id; Fiche = null; Comptes = null; Pays = null; Terres = null; Gestes = null; Ordres = null; Alertes = null; Temps = null; Registre = null; Evenement = null; Affaires = null; }
+            if (id == null) return true;
+            Fiche = Reprendre(partie.Maison, Fiche, m => m.Id == id); Comptes = Reprendre(partie.Comptes, Comptes, c => c.Maison.Id == id); Pays = Reprendre(partie.Pays, Pays, p => p.MaisonId == id); Terres = Reprendre(partie.Terres, Terres, t => t.MaisonId == id);
+            Gestes = Reprendre(partie.Gestes, Gestes, g => g.MaisonId == id); Ordres = Reprendre(partie.Ordres, Ordres, o => o.MaisonId == id); Alertes = Reprendre(partie.Alertes, Alertes, a => a.Maison == id); Temps = Reprendre(partie.Temps, Temps, t => true);
+            Registre = Reprendre(partie.Registre, Registre, r => r.Maison == id); Affaires = Reprendre(partie.Affaires, Affaires, a => true); if (partie.Evenement != null) Evenement = partie.Evenement.Presente && partie.Evenement.Donnees.Maison == id ? partie.Evenement.Donnees.Ouvert : null;
+            Nommer(); return true;
+        }
+
+        // Une lecture d'une autre maison ne se montre pas ; une absence efface la valeur d'avant, une lecture en cours non.
+        static T Reprendre<T>(Lecture<T> lue, T avant, Func<T, bool> sienne) where T : class => lue == null ? avant : !lue.Presente ? null : sienne(lue.Donnees) ? lue.Donnees : avant;
+
+        // Une maison se nomme par le pays qu'elle tient sur la carte ; un vassal, par sa terre, telle que le registre la dit.
+        void Nommer()
+        {
+            noms.Clear(); if (Registre != null) foreach (var v in Registre.Vassaux) noms[v.Maison] = v.Nom;
+            if (Carte != null) foreach (var p in Carte.Pays) if (p.Maison != null && p.Nom != null && !noms.ContainsKey(p.Maison.Id)) noms[p.Maison.Id] = p.Nom;
+            if (Registre != null) noms[Registre.Maison] = Registre.Nom;
+        }
+        public string NomDe(string maison) => maison == null ? null : noms.TryGetValue(maison, out var nom) ? nom : SEIGNEUR_SANS_NOM;
+        public string NomDuLieu(long cellule, long rang = 0) => (rang == 0 ? Registre?.Terre(cellule)?.Nom : null) ?? LireLeNom?.Invoke(cellule, rang) ?? TERRE_SANS_NOM;
+
+        // Les cas d'une alerte de cette sorte qui visent cette terre : c'est le monde qui dit ce qui est grave, pas l'écran.
+        public CasDAlerte Cas(string sorte, long cellule) => Alertes?.Alertes.Where(a => a.Sorte == sorte).SelectMany(a => a.Cas).FirstOrDefault(c => c.CellId == cellule);
+    }
+}

@@ -1,0 +1,53 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using Forge.Pont;
+
+namespace Forge.Interface.Editor
+{
+    // Une partie entière telle que le vrai service la rend (`jeu/sim/tests/test_partie_servie.py` prouve que ces réponses sont les siennes), relue par les
+    // clients et donnée aux écrans : la galerie les photographie, les tests les jugent, sans service. La Savoie y est en guerre, une place assiégée, une
+    // famine à trancher, deux chantiers ouverts dont un arrêté.
+    public static class PartieFigee
+    {
+        public const string SAVOIE = "grande-12", FRANCE = "grande-3"; public const long CHAMBERY = 10433;
+        const string DOSSIER = "Assets/ForgeLocal3D/Pont/Tests/";
+        public static Dictionary<string, object> Document(string fichier) => LecteurJson.LireObjet(File.ReadAllText(DOSSIER + fichier + ".json"));
+
+        // Récrit ce que le lecteur a lu : un test change une clé, et la redonne au client.
+        public static string Ecrire(object v) => v == null ? "null" : v is string s ? Citer(s) : v is bool b ? (b ? "true" : "false") : v is double d ? d.ToString("R", CultureInfo.InvariantCulture)
+            : v is List<object> l ? "[" + string.Join(",", l.Select(Ecrire)) + "]" : "{" + string.Join(",", ((Dictionary<string, object>)v).Select(p => Citer(p.Key) + ":" + Ecrire(p.Value))) + "}";
+        static string Citer(string s) => "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n") + "\"";
+        static T Lu<T>(Lecture<T> lecture) where T : class => lecture.Presente ? lecture.Donnees : throw new InvalidOperationException(lecture.Absence);
+
+        // La lecture de cette partie, prête à passer (`Lire`). `changer` retouche le document avant : une autre jauge, une alerte de moins.
+        public static LecturePartie Lecture(Action<Dictionary<string, object>> changer = null, Dictionary<string, object> alertes = null, FluxDeMaison flux = null, Func<string, RecuIntention> choisir = null)
+        {
+            var d = Document("partie-savoie"); changer?.Invoke(d); string J(string cle) => Ecrire(d[cle]); var pays = Lu(ClientPays.RelireTerres(J("pays"), SAVOIE)); var comptes = Lu(ClientMaison.RelireComptes(J("maison"), SAVOIE));
+            if (flux != null) comptes = new ComptesDeMaison(comptes.Maison, comptes.Suzerain, comptes.Part, comptes.Grenier.ToDictionary(p => p.Key, p => p.Value), flux, comptes.Tick);
+            return new LecturePartie(() => Forge.Pont.Lecture<MondeAvecMaisonLu>.De(new MondeAvecMaisonLu(new MondeLu(pays.Tick, pays.Date, 1, new[] { new CelluleDuMonde(CHAMBERY, 12, -1, -1) }), SAVOIE)), id => Forge.Pont.Lecture<MaisonLue>.De(comptes.Maison),
+                () => ClientJouables.Relire(File.ReadAllText(DOSSIER + "jouables-graine0-europe.json")), choisir ?? (id => RecuIntention.AccepteeAu(pays.Tick)), id => Forge.Pont.Lecture<ComptesDeMaison>.De(comptes), id => ClientPays.Relire(J("pays"), id), id => ClientPays.RelireTerres(J("pays"), id), id => ClientPays.RelireGestes(J("pays"), id),
+                id => ClientGuerre.RelireOrdres(J("ordres"), id), id => ClientAlertes.Relire(alertes == null ? J("alertes") : Ecrire(alertes), id), cellule => ClientTemps.Relire(J("temps")), id => ClientRegistre.Relire(J("registre"), id), id => ClientEvenement.Relire(J("evenement"), id), () => ClientAffaires.Relire(J("guerres")));
+        }
+
+        // Fait passer la lecture tout de suite : sans jouer, aucun fil principal ne ramasse la suite d'une attente.
+        public static LecturePartie Lire(LecturePartie partie)
+        {
+            var avant = SynchronizationContext.Current; SynchronizationContext.SetSynchronizationContext(null); try { partie.Actualiser().GetAwaiter().GetResult(); } finally { SynchronizationContext.SetSynchronizationContext(avant); } return partie;
+        }
+
+        public static TerresDeLaCarte Carte() => Lu(ClientGuerre.RelireTerres(File.ReadAllText(DOSSIER + "terres-graine0-europe.json")));
+        public static GuerresLues Armees() => Lu(ClientGuerre.RelireGuerres(Ecrire(Document("partie-savoie")["guerres"])));
+        public static DevisDePaix Paix() => Lu(ClientAffaires.RelireLaPaix(Ecrire(Document("partie-savoie")["paix"])));
+        // Des flux d'un mois de jeu : la partie figée, au jour où elle est prise, n'en a encore aucun.
+        public static FluxDeMaison Flux => new FluxDeMaison(129400, 3100, 0, 1200, 0, 214, 96, 14800);
+
+        public static EtatDuPays Etat(Action<Dictionary<string, object>> changer = null, Dictionary<string, object> alertes = null)
+        {
+            var etat = new EtatDuPays { LireLeNom = (cellule, rang) => cellule == 10322 ? "Paris" : cellule == 10434 ? "Genève" : cellule == CHAMBERY ? "Chambéry" : null }; etat.Lire(Lire(Lecture(changer, alertes, Flux)), Carte(), Armees()); return etat;
+        }
+    }
+}

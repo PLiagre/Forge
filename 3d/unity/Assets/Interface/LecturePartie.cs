@@ -19,6 +19,18 @@ namespace Forge.Interface
         public Lecture<GestesDuPays> Gestes { get; private set; }
         // Le devis des ordres de guerre de la maison du joueur : les hommes qu'elle peut lever et ses armées, lus au même passage.
         public Lecture<OrdresDeGuerre> Ordres { get; private set; }
+        // Ce qui réclame l'œil de la maison du joueur, et les nouvelles de son année.
+        public Lecture<AlertesLues> Alertes { get; private set; }
+        // La saison et le temps qu'il fait sur la terre de son siège ; nul sans maison, ou tant que son siège n'est pas lu.
+        public Lecture<TempsLu> Temps { get; private set; }
+        // Ses terres, ses vassaux et ses chantiers, une ligne chacun.
+        public Lecture<RegistreLu> Registre { get; private set; }
+        // L'événement qu'elle doit trancher, s'il y en a un.
+        public Lecture<EvenementLu> Evenement { get; private set; }
+        // Les guerres, les sièges, les trêves et les paix proposées du monde.
+        public Lecture<AffairesDeGuerre> Affaires { get; private set; }
+        // Un numéro de plus à chaque passage : un écran ne se récrit que s'il a changé.
+        public int Version { get; private set; }
         // Les maisons que le joueur peut prendre (`/jouables`). Sans maison du joueur, relues à chaque jour servi ; avec une maison,
         // lues une fois pour elle : sa fiche dit le pays pris et la ville de sa capitale. Une lecture manquée se relit au passage suivant.
         public Lecture<JouablesLus> Jouables { get; private set; }
@@ -42,6 +54,11 @@ namespace Forge.Interface
         readonly Func<string, Lecture<TerresDuPays>> lireTerres;
         readonly Func<string, Lecture<GestesDuPays>> lireGestes;
         readonly Func<string, Lecture<OrdresDeGuerre>> lireOrdres;
+        readonly Func<string, Lecture<AlertesLues>> lireAlertes;
+        readonly Func<long, Lecture<TempsLu>> lireTemps;
+        readonly Func<string, Lecture<RegistreLu>> lireRegistre;
+        readonly Func<string, Lecture<EvenementLu>> lireEvenement;
+        readonly Func<Lecture<AffairesDeGuerre>> lireAffaires;
         // Ce pour quoi les jouables gardés ont été lus : la maison du joueur, ou, sans maison, le tick du monde lu.
         string jouablesPour;
         public bool PeutChoisir => !Occupee && Monde != null && Monde.Presente
@@ -50,9 +67,11 @@ namespace Forge.Interface
         public LecturePartie(Func<Lecture<MondeAvecMaisonLu>> monde, Func<string, Lecture<MaisonLue>> maison,
             Func<Lecture<JouablesLus>> jouables, Func<string, RecuIntention> choisir, Func<string, Lecture<ComptesDeMaison>> comptes = null,
             Func<string, Lecture<PaysLu>> pays = null, Func<string, Lecture<TerresDuPays>> terres = null, Func<string, Lecture<GestesDuPays>> gestes = null,
-            Func<string, Lecture<OrdresDeGuerre>> ordres = null)
+            Func<string, Lecture<OrdresDeGuerre>> ordres = null, Func<string, Lecture<AlertesLues>> alertes = null, Func<long, Lecture<TempsLu>> temps = null,
+            Func<string, Lecture<RegistreLu>> registre = null, Func<string, Lecture<EvenementLu>> evenement = null, Func<Lecture<AffairesDeGuerre>> affaires = null)
         {
             lireMonde = monde; lireMaison = maison; lireJouables = jouables; this.choisir = choisir; lireComptes = comptes; lirePays = pays; lireTerres = terres; lireGestes = gestes; lireOrdres = ordres;
+            lireAlertes = alertes; lireTemps = temps; lireRegistre = registre; lireEvenement = evenement; lireAffaires = affaires;
         }
 
         // Le choix part par l'identifiant de la maison : le monde ramène lui-même une seigneurie de départ à son chemin.
@@ -68,7 +87,12 @@ namespace Forge.Interface
             id => { using var c = new ClientPays(port, TimeSpan.FromSeconds(10)); return c.Lire(id); },
             id => { using var c = new ClientPays(port, TimeSpan.FromSeconds(10)); return c.LireTerres(id); },
             id => { using var c = new ClientPays(port, TimeSpan.FromSeconds(10)); return c.LireGestes(id); },
-            id => { using var c = new ClientGuerre(port, TimeSpan.FromSeconds(10)); return c.LireOrdres(id, null); });
+            id => { using var c = new ClientGuerre(port, TimeSpan.FromSeconds(10)); return c.LireOrdres(id, null); },
+            id => { using var c = new ClientAlertes(port, TimeSpan.FromSeconds(10)); return c.Lire(id); },
+            cellule => { using var c = new ClientTemps(port, TimeSpan.FromSeconds(10)); return c.Lire(cellule); },
+            id => { using var c = new ClientRegistre(port, TimeSpan.FromSeconds(10)); return c.Lire(id); },
+            id => { using var c = new ClientEvenement(port, TimeSpan.FromSeconds(10)); return c.Lire(id); },
+            () => { using var c = new ClientAffaires(port, TimeSpan.FromSeconds(10)); return c.Lire(); });
 
         public async Task Actualiser()
         {
@@ -86,19 +110,27 @@ namespace Forge.Interface
                     var terres = id != null && lireTerres != null ? lireTerres(id) : null;
                     var gestes = id != null && lireGestes != null ? lireGestes(id) : null;
                     var ordres = id != null && lireOrdres != null ? lireOrdres(id) : null;
+                    var alertes = id != null && lireAlertes != null ? lireAlertes(id) : null;
+                    long? siege = maison != null && maison.Presente ? maison.Donnees.Siege.CellId : null;
+                    var temps = siege != null && lireTemps != null ? lireTemps(siege.Value) : null;
+                    var registre = id != null && lireRegistre != null ? lireRegistre(id) : null;
+                    var evenement = id != null && lireEvenement != null ? lireEvenement(id) : null;
+                    var affaires = id != null && lireAffaires != null ? lireAffaires() : null;
                     string cle = !monde.Presente ? null : id != null ? "maison " + id : "jour " + monde.Donnees.Monde.Tick;
                     var jouables = cle == null ? null : cle == pour && gardes != null && gardes.Presente ? gardes : lireJouables();
-                    return (monde, maison, comptes, pays, terres, gestes, ordres, jouables, cle);
+                    return (monde, maison, comptes, pays, terres, gestes, ordres, alertes, temps, registre, evenement, affaires, jouables, cle);
                 });
                 Monde = lu.monde; Maison = lu.maison; Comptes = lu.comptes; Pays = lu.pays; Terres = lu.terres; Gestes = lu.gestes; Ordres = lu.ordres;
+                Alertes = lu.alertes; Temps = lu.temps; Registre = lu.registre; Evenement = lu.evenement; Affaires = lu.affaires;
                 Jouables = lu.jouables; jouablesPour = lu.jouables != null && lu.jouables.Presente ? lu.cle : null;
             }
             catch (Exception e)
             {
                 Monde = Lecture<MondeAvecMaisonLu>.Absent("Lecture impossible : " + e.GetBaseException().Message);
                 Maison = null; Comptes = null; Pays = null; Terres = null; Gestes = null; Ordres = null; Jouables = null; jouablesPour = null;
+                Alertes = null; Temps = null; Registre = null; Evenement = null; Affaires = null;
             }
-            finally { Occupee = false; }
+            finally { Occupee = false; Version++; }
         }
 
         public async Task Choisir(string maison)
@@ -107,7 +139,7 @@ namespace Forge.Interface
             Occupee = true;
             try { Recu = await Task.Run(() => choisir(maison)); }
             catch (Exception e) { Recu = RecuIntention.Absente("Envoi impossible : " + e.GetBaseException().Message); }
-            finally { Occupee = false; }
+            finally { Occupee = false; Version++; }
         }
     }
 }

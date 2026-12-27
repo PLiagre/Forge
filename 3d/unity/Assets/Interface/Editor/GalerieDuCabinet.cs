@@ -11,11 +11,14 @@ namespace Forge.Interface.Editor
 {
     // La galerie du cabinet : chaque pièce, dans chacun de ses états, puis les écrans remplis des réponses figées du service. Elle se photographie
     // sans jouer et sans service, en quelques secondes : c'est là qu'une matière ou une mesure se juge avant les captures du vrai écran.
-    // Unity -batchmode -executeMethod Forge.Interface.Editor.GalerieDuCabinet.Photographier -forgeSortie <dossier absolu> [-forgeSeulement <nom>]
+    // Unity -batchmode -executeMethod Forge.Interface.Editor.GalerieDuCabinet.Photographier -forgeSortie <dossier absolu> [-forgeSeulement <nom>] [-forgeFond <image de carte>]
     public static class GalerieDuCabinet
     {
         const int LARGEUR = 1920, HAUTEUR = 1080;
-        static readonly Dictionary<string, Action<RectTransform>> Planches = new Dictionary<string, Action<RectTransform>> { { "pieces", LesPieces }, { "icones", LesIcones } };
+        static readonly Dictionary<string, Action<RectTransform>> Planches = new Dictionary<string, Action<RectTransform>> 
+        {
+            { "pieces", LesPieces }, { "icones", LesIcones }, { "carte", LaCarte }, { "alertes", LesAlertes }, { "pages-1", t => LesPages(t, 0) }, { "pages-2", t => LesPages(t, 4) },
+        };
 
         public static void Photographier()
         {
@@ -61,6 +64,36 @@ namespace Forge.Interface.Editor
             Infobulle.Montrer(toile.GetComponent<Canvas>(), bulle, new Vector2(960, 700)); 
         }
         static string TexteDe(float v) => Mathf.RoundToInt(v).ToString();
+
+        // Une image de carte derrière les écrans, si on en donne une : un contraste ne se juge pas sur un fond uni.
+        static void Fond(RectTransform toile)
+        {
+            string chemin = Argument("-forgeFond"); if (chemin == null || !File.Exists(chemin)) return; var image = new Texture2D(2, 2); image.LoadImage(File.ReadAllBytes(chemin)); Pieces.Couvrir(toile, "Fond").gameObject.AddComponent<RawImage>().texture = image;
+        }
+        static ReglageDuTemps Temps(double vitesse) => new ReglageDuTemps { JoursParSeconde = () => vitesse };
+
+        // La carte au jeu : le bandeau, le temps, les alertes, le rail et une page.
+        static void LaCarte(RectTransform toile)
+        {
+            Fond(toile); var etat = PartieFigee.Etat(); var main = new MainDuJoueur(); new BandeauDuMonde(toile, etat, main).Afficher(new Color(.56f, .53f, .72f)); var temps = new BlocDuTemps(toile, etat, Temps(2)); temps.Afficher();
+            temps.Marquer(new[] { new Echeance { Icone = "AlertesEtOrdres/chantier", Dit = "Château", Jours = 103 }, new Echeance { Icone = "AlertesEtOrdres/attaque", Dit = "2 500 hommes de France", Jours = 43 }, new Echeance { Icone = "ModesDeCarte/vivres", Dit = "Moisson", Jours = 130 } });
+            var alertes = new RangeeDAlertes(toile, etat, main, null); alertes.Afficher(0); alertes.Annoncer("AlertesEtOrdres/incendie", "Incendie", "Incendie à Chambéry : 3 maisons brûlées", Ton.Mauvais, null); alertes.Afficher(1); var volet = new Volet(toile, new PagesDuPays(etat, main).Pages); volet.Ouvrir(PagesDuPays.ECONOMIE);
+        }
+
+        // Toutes les sortes d'alertes à la fois, l'infobulle d'une d'elles, et celle d'un mois.
+        static void LesAlertes(RectTransform toile)
+        {
+            Fond(toile); var etat = PartieFigee.Etat(null, (Dictionary<string, object>)PartieFigee.Document("alertes-savoie")["tout"]); var rangee = new RangeeDAlertes(toile, etat, new MainDuJoueur(), null); rangee.Afficher(0); float y = 200; var canvas = toile.GetComponent<Canvas>();
+            foreach (var a in rangee.Montrees) { SocleInterface.Icone(toile, MotsDuPays.IconeDAlerte(a.Sorte), 40, y, 30); Pieces.Ecrire(toile, a.Sorte, a.Nom + " · " + a.Nombre + " · " + RangeeDAlertes.Dire(a).EnTexte.Replace("\n", " / "), 80, y, 1200, 30); y += 34; }
+            new BlocDuTemps(toile, etat, Temps(0)).Afficher(); Infobulle.Montrer(canvas, RangeeDAlertes.Dire(rangee.Montrees.OrderByDescending(a => a.Nombre).First()), new Vector2(1400, 700));
+        }
+
+        // Quatre pages côte à côte, chacune dans une toile de sa largeur.
+        static void LesPages(RectTransform toile, int premiere)
+        {
+            Fond(toile); var etat = PartieFigee.Etat(); var tout = new PagesDuPays(etat, new MainDuJoueur()).Pages.SelectMany(p => p.Onglets.Select(o => (p, o))).Skip(premiere).Take(premiere == 0 ? 4 : 5).ToList();
+            for (int i = 0; i < tout.Count; i++) { var (page, onglet) = tout[i]; var cadre = SocleInterface.Cadre(toile, page.Nom, i * (premiere == 0 ? 478 : 376) - (premiere == 0 ? 0 : 46 * i), 0, 470, HAUTEUR); new Volet(cadre, new[] { page }).Ouvrir(page.Nom, onglet.Nom); }
+        }
 
         static void LesIcones(RectTransform toile)
         {
