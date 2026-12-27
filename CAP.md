@@ -26,14 +26,15 @@ guerre, une bataille et un siège en 3D
 
 | ce qu'il faut pour une soirée de Savoie | où on en est | qui l'apporte |
 |---|---|---|
-| Chambéry se visite et se bâtit | la ville se dresse, se bâtit maison par maison, agrandit son château et vit de ses métiers, du grain au pain et du fer aux outils ; ses habitants vont au travail que le monde leur donne ; un livre dit ce qui y manque et pourquoi, et trois consignes la font tourner sans nous ; ses rues sont données d'avance | V14, V5 |
-| le plan de la ville compte | l'eau, la foule, la fièvre, le feu et les chemins suivent le plan : en dix ans, un mauvais plan voit brûler des centaines de maisons et finit avec près de deux mille habitants de moins qu'un bon ; cinq vues le montrent, et chaque place dit ce qu'elle vaut avant qu'on y bâtisse ; ses rues sont données d'avance | V5 |
-| la carte se comprend | une province n'a pas de vrai panneau | V2 |
+| Chambéry se visite et se bâtit | la ville se dresse, se bâtit maison par maison, agrandit son château et vit de ses métiers, du grain au pain et du fer aux outils ; ses habitants vont au travail que le monde leur donne ; un livre dit ce qui y manque et pourquoi, trois consignes la font tourner sans nous, et elle prévient du feu et de la fièvre ; ses rues sont données d'avance | V14, V5 |
+| le plan de la ville compte | l'eau, la foule, la fièvre, le feu et les chemins suivent le plan : en dix ans, un mauvais plan voit brûler des centaines de maisons et finit avec près de deux mille habitants de moins qu'un bon ; cinq vues le montrent, et chaque place dit ce qu'elle vaut avant qu'on y bâtisse ; une belle ville ne fait encore rien au rang de sa maison | V5, V15 |
+| la carte se comprend | un bandeau en icônes, un vrai panneau par province, la carte d'un bord à l'autre ; rien ne dit encore ce qui vient d'arriver, et le pays reste une page de texte | V4, V6 |
 | des voisins à sa taille | plusieurs manquent au monde, et la Savoie n'a de raison de guerre que contre la France | S8 |
-| une guerre qui commence et finit | elle se déclare, on assiège, on prend ; il n'y a ni paix ni bataille | S3, S9, V4 |
-| la bataille et le siège en 3D | rien dans le jeu ; un prototype à part, qui tient 10 000 hommes | S9, S11, V10, V12 |
-| une famille qui vit | des personnes et leurs liens en 1400, figés | S6, S13, V11 |
+| une guerre qui commence et finit | dans le monde, tout y est : la raison, la levée, la bataille, le siège, le traité, l'épuisement ; à l'écran, ni paix ni bataille | V4 |
+| la bataille et le siège en 3D | la bataille se calcule et se commande par le service ; rien à l'écran ; un prototype à part tient 10 000 hommes ; un siège ne sait qu'affamer | V10, S11, V12 |
+| une famille qui vit | des personnes et leurs liens en 1400, figés, et que le service ne montre pas | S6, S13, V11 |
 | une partie qui se garde | rien : quitter, c'est tout perdre | S10, V6 |
+| un monde qui tient la soirée | en quatre ans, les habitants se gardent et les grandes villes perdent de 3 à 19 % ; onze guerres finissent par un traité, dont deux cèdent une terre, et une seule bataille se livre | S4 |
 
 **Elle est complète quand le propriétaire y a joué une soirée et veut
 recommencer.** Aucun test ne le dit à sa place.
@@ -51,74 +52,48 @@ recommencer.** Aucun test ne le dit à sa place.
 
 ## La chaîne simulation
 
-### S3 — Une guerre se gagne, se perd et se termine
+### S14 — La nuit est verte, et le reste quand le monde change
 
-État : livrée
+État : à faire
 
-Une guerre déclarée ne finit aujourd'hui que par la prise des places : la paix
-n'existe pas dans le moteur, et un siège peut vider un bourg de ses gens.
+C'est une réparation, à faire en un jour au plus : elle passe devant parce que chaque
+fonctionnalité de cette feuille change le monde et que la nuit doit pouvoir la juger.
 
-Ce que le joueur a de plus : il propose une paix et en reçoit, cède ou gagne une
-terre, paie ou touche une rançon en grain, garde une trêve ; un bourg assiégé a
-faim, se rend, et reste peuplé.
+La nuit jouée sur master le 27 décembre (6fe4c290) est rouge de trois tests, tous dans
+`jeu/sim/tests/test_prelevement.py` : `test_modele_calibration_de_la_part_coutumiere`, ses
+deux cas, et `test_modele_calibration_active`. `MODELE.md` y cite des populations à l'habitant
+près : il attend 65 062 046 habitants après un an, le monde en rend 65 063 650. La mesure date
+sans doute d'avant que les batailles n'entrent. Les empreintes de la graine 42, rouges la nuit
+d'avant, sont réparées (#1280).
 
-À faire : l'intention de proposer, d'accepter et de refuser une paix, la même
-pour l'IA et le joueur ; ses termes (des lieux, du grain, l'hommage, une trêve
-en années) ; ce qui décide l'IA, lu dans le monde (places perdues, grenier,
-hommes, durée) et servi avec sa réponse ; une guerre qui s'épuise seule quand
-personne n'avance ; un siège qui tue par la faim à un rythme plausible et laisse
-fuir une partie des habitants, conservés dans les lieux voisins. Niveau 2.
-Serre les guerres, les propositions et les trêves dans le service, pour que la
-chaîne ville en fasse un écran.
+Aucune règle du jeu n'est cassée : c'est la preuve qui est mal faite. Elle recopie un relevé
+que tout changement du monde périme, deux de ses mondes ne se jouent plus
+(`BRAS_AUX_CHAMPS_PAR_KM2` à 0,1 ; aucun départ), et la règle qu'elle garde ne tient qu'à
+quelques centaines d'habitants.
 
-**Fini quand** une guerre entre deux pays de l'IA se termine seule par une paix
-dans une preuve `longue`, qu'une terre change de main par un traité, qu'aucun
-bourg pris ne perd plus de la moitié de ses habitants sans qu'on sache où ils
-sont, et que `jeu/sim/MODELE.md` le décrit.
+Ce que le joueur a de plus : rien à l'écran ; un monde dont les longues preuves disent vrai.
 
-### S9 — Une bataille se livre
+À faire :
 
-État : livrée
+- retirer la référence historique et celle sans départs, dans le test comme dans
+  `MODELE.md` ; la part coutumière se juge sur le monde livré, par une règle qui a de la
+  marge et que sa contre-épreuve fait échouer ;
+- relire les autres preuves qui rejouent les bras à 0,1 (`test_foyers.py`, `test_lieux.py`)
+  et les calibrages mesurés sur le monde de `jeu/sim/tests/amorcage_d_avant.py` : les ramener
+  au monde livré. Ce décor reste permis à qui a besoin d'une faim précoce, et aux réponses
+  figées du pont ;
+- un nombre mesuré que `MODELE.md` cite et qu'un test recherche au chiffre près devient une
+  borne ou une direction, sauf s'il est une donnée. Les empreintes du monde restent : elles
+  gardent le déterminisme.
 
-Deux armées ennemies au même lieu ne se battent pas : seul le siège décide. La
-bataille est pourtant un des trois piliers du jeu, et la chaîne ville la montrera
-en 3D (V10). Elle se calcule ici, et nulle part ailleurs.
+Rien ne change dans le moteur ni dans `jeu/data/`. Les tests changés sont dits dans la PR,
+aussi stricts qu'avant. La suite entière ne se joue pas sur le VPS : relance la nuit par
+`gh workflow run nuit.yml --ref master` après ta fusion, elle dure un peu plus d'une heure.
 
-Ce que le joueur a de plus : son armée rencontre l'ennemi, il livre bataille ou
-se dérobe, il commande ses troupes ou les confie à son capitaine, et il en lit les
-morts, les blessés et les fuyards.
-
-Livre d'abord le contrat, dans ta première PR, pour que l'autre chaîne puisse
-commencer : ce que le service sert d'une bataille (le terrain, les troupes avec
-leur place, leur front, leurs hommes, leur peur et leur fatigue, puis le
-déroulement pas à pas), les ordres qu'il reçoit, et une bataille entière en
-réponse figée, à côté des autres (`3d/unity/Assets/ForgeLocal3D/Pont/Tests/`).
-
-Puis le moteur, `jeu/sim/bataille.py`, et ses chiffres dans `jeu/data/` :
-
-- il compte par troupes d'une à quelques centaines d'hommes, par pas de quelques
-  secondes, avec la graine du monde pour seul hasard ;
-- les hommes sont ceux que l'armée a levés (`jeu/sim/guerre.py`), répartis entre
-  piétons, tireurs et cavaliers par une règle écrite ;
-- comptent le nombre, l'arme, le terrain du lieu, la fatigue, la faim, la peur, le
-  flanc et la compétence de guerre du chef ;
-- un ordre (tenir, avancer, charger, tirer, se replier) est une intention, du
-  joueur ou de l'IA. Une bataille du joueur retient le jour du monde jusqu'à sa
-  fin ; toutes les autres se jouent dans leur tick ;
-- ses morts quittent leurs foyers, ses blessés et ses fuyards y rentrent.
-
-Niveau 2. Les prototypes de `3d/archives/citadelle-guerre/` disent quels effets
-comptent (profondeur d'une ligne, flanc, charge sur des piques, pavois) : leurs
-essais sont de bons tests. Restent dehors l'assaut d'une ville (S11), la mort du
-chef (S6) et la mer.
-
-**Fini quand** une bataille rejouée avec la même graine et les mêmes ordres rend
-le même résultat ; que l'habitant perdu par le monde est exactement l'homme tombé ;
-que, preuves à l'appui, le nombre, le terrain et une charge de flanc changent
-l'issue ; que, sur deux cents batailles à forces égales, aucun camp n'en gagne
-plus de six sur dix ; qu'une guerre de l'IA se tranche par une bataille dans une
-preuve `longue` ; que le jour du monde avec l'IA reste sous 100 ms
-(`chronometre`) ; et que `jeu/sim/MODELE.md` le décrit.
+**Fini quand** une nuit entière est verte sur master, fusion comprise ; qu'aucun test ne
+remplace plus `BRAS_AUX_CHAMPS_PAR_KM2` pour rejouer un ancien monde ; et que la preuve de
+la part coutumière échoue avec une part de 0,10 et passe quand la population du monde bouge
+d'un millième.
 
 ### S8 — La Savoie de 1400 et ses voisins
 
@@ -160,10 +135,14 @@ siècles ne se joue pas en une fois.
 Ce que le joueur a de plus : il quitte quand il veut et retrouve le lendemain le
 même monde, au même jour, avec sa ville, ses guerres et sa famille.
 
-`World.to_dict()` (`jeu/sim/world.py`) écrit l'état mais rien ne le relit, et
-plusieurs morceaux en sont absents exprès (les intentions en attente, la mémoire des
-flux, les revendications, les liens des maisons…) : fais-en l'inventaire en premier. L'état du
-hasard et celui du service (`jeu/sim/service.py`) en font partie. À livrer :
+`World.to_dict()` (`jeu/sim/world.py`) écrit l'état mais rien ne le relit. Fais d'abord
+l'inventaire de ce qui en est absent : aujourd'hui les intentions en attente, les flux, la
+graine des villes, les revendications, les liens des maisons, les routes et les dus des
+lieux, les ancres des bourgs, les populations d'amorçage, les stocks de mer et les restes de
+chantier du jour. S'y ajoutent l'état du hasard (`rng`), le relevé que l'IA relit
+(`releve`) et la vitesse, tenus par `jeu/sim/service.py`. Ce qui se recalcule à l'identique
+depuis la carte ne se sauve pas, et tu le prouves. `to_dict()` nourrit les empreintes des
+tests : la sauvegarde est un document à part, qui ne change pas ses octets. À livrer :
 sauver, lister, reprendre et effacer par le service, une sauvegarde automatique
 régulière qui ne retient pas le jeu, l'écriture d'un fichier entier ou rien si la
 machine s'arrête, et des parties rangées dans le dossier du joueur, jamais dans le
@@ -171,10 +150,11 @@ dépôt. Un fichier porte sa version ; une version que le jeu ne sait plus lire 
 refusée par une phrase claire, jamais lue de travers. L'écran est dans V6.
 
 **Fini quand** un monde sauvé, relu et joué trente jours est identique, octet pour
-octet, au même monde joué sans arrêt, avec l'IA, un chantier, un siège et une armée
-en marche ; qu'un champ d'état ajouté et oublié dans la sauvegarde fait échouer un
-test ; qu'un fichier coupé en deux est refusé sans abîmer les autres ; et que
-sauver et relire prennent chacun moins de cinq secondes.
+octet, au même monde joué sans arrêt, avec l'IA, un chantier, un siège, une armée en
+marche, une proposition de paix sans réponse, une maison brûlée et une bataille du
+joueur ouverte ; qu'un champ d'état ajouté et oublié dans la sauvegarde fait échouer un
+test ; qu'un fichier coupé en deux est refusé sans abîmer les autres ; et que sauver et
+relire prennent chacun moins de cinq secondes.
 
 ### S6 — La dynastie vit
 
@@ -182,60 +162,86 @@ sauver et relire prennent chacun moins de cinq secondes.
 
 Les maisons ont des personnes et leurs liens de famille (`jeu/sim/personnages.py`,
 `jeu/data/personnages-1400.json`), mais personne ne naît, ne vieillit ni ne meurt :
-le comte Amédée VIII a seize ans pour toujours.
+le comte Amédée VIII a seize ans pour toujours. Le tick ne les lit pas, et le service ne
+les sert nulle part, sauf le chef d'un camp de bataille.
 
 Ce que le joueur a de plus : ses enfants naissent, grandissent et tombent malades,
 il les marie, choisit qui les élève, nomme son conseil ; quand le chef meurt, il
 joue l'héritier, et une succession mal préparée peut lui coûter des terres.
 
-Lis d'abord ce qui existe, et ne refais rien. Puis, un pas jouable par PR :
+Lis d'abord ce qui existe, et ne refais rien. Livre dans ta première PR le contrat de la
+famille : ce que le service sert d'une personne (nom, âge, sexe, parents, conjoint, enfants,
+traits, compétences, santé, charge), d'une maison entière et des partis à marier, avec la
+réponse figée de la Savoie à côté des autres
+(`3d/unity/Assets/ForgeLocal3D/Pont/Tests/`) : la chaîne ville en fera l'écran (V11).
+Puis, un pas jouable par PR :
 
 - l'âge, la santé, la naissance et la mort, avec leur cause ; les personnes ont des
-  traits et des compétences qui viennent de leurs parents et de leur éducation ;
-- le mariage, intention entre deux maisons, avec sa dot et le lien qu'il crée ;
+  traits et des compétences qui viennent de leurs parents et de leur éducation. Les
+  compétences d'un chef sont aujourd'hui tirées de son identifiant
+  (`jauges.competences`) : elles deviennent les siennes ;
+- le mariage, intention entre deux maisons, avec sa dot en grain ou en terre et le lien
+  qu'il crée ;
 - le conseil, trois places tenues par des personnes du monde, dont les compétences
   remplissent la Plume, le Sceau et l'Épée (`jeu/sim/jauges.py`) ;
 - la loi de succession, le partage, le prétendant qui devient une raison de guerre
-  (`jeu/sim/raisons.py`), le Droit qui bouge.
+  (`jeu/sim/raisons.py`), le Droit, que rien ne fait bouger de lui-même aujourd'hui. Une
+  succession contestée ouvre un événement à choix (`jeu/sim/evenements.py`, qui ne connaît
+  que la famine) ;
+- le chef mène son armée s'il y est (`jeu/sim/rencontres.py`) : il peut être blessé ou tué
+  à la bataille.
 
 L'IA marie, nomme, élève et hérite par les mêmes intentions. Les personnes de 1400
 et leurs dates sont de niveau 1 ; ce qui arrive après le premier jour naît du jeu,
-de niveau 2, et aucune mort ni naissance de l'histoire n'est programmée. Les amours,
-les rivaux et les complots sont dans S13.
+de niveau 2, et aucune mort ni naissance de l'histoire n'est programmée. Les hasards de la
+famille ont leur propre tirage, comme ceux des villes (`graine_des_villes`) : la récolte
+d'un monde ne change pas parce qu'un enfant y naît. Les amours, les rivaux et les complots
+sont dans S13.
 
-**Fini quand** une preuve `longue` de vingt ans voit, dans plusieurs maisons, des
-naissances, des mariages, des morts, des successions et au moins une terre passée
-par héritage, sans maison figée ni famille éteinte partout à la fois ; que chaque
-geste est servi, et refusé avec sa raison ; que le joueur qui perd son chef
-continue avec l'héritier ; et que `jeu/sim/MODELE.md` le décrit.
+**Fini quand** une preuve `longue` de vingt ans, jouée une seule fois pour toutes ses
+questions, voit dans plusieurs maisons des naissances, des mariages, des morts, des
+successions et au moins une terre passée par héritage, sans maison figée ni famille éteinte
+partout à la fois ; que chaque geste est servi, et refusé avec sa raison ; que le joueur qui
+perd son chef continue avec l'héritier ; que le jour du monde avec l'IA reste sous 100 ms
+(`chronometre`) ; et que `jeu/sim/MODELE.md` le décrit.
 
 ### S11 — Les murs qu'on a bâtis tiennent ou cèdent
 
 État : à faire
 
-Un siège ne sait qu'affamer. Les murs de Chambéry allongent le temps qu'il dure,
-mais personne n'y monte, et leur tracé n'y change rien.
+Un siège ne sait qu'affamer. Les murs et le château de Chambéry allongent le temps qu'il
+dure (grandeur `siege`), mais personne n'y monte, et leur tracé n'y change rien. Le moteur de
+bataille, lui, tourne (`jeu/sim/bataille.py`, #1274 à #1276) et ne connaît que le champ
+ouvert.
 
 Ce que le joueur a de plus : il voit sa ville attaquée là où elle est faible, et il
 regrette ou bénit la porte qu'il a percée ; assaillant, il choisit d'affamer, de
 percer ou d'escalader.
 
-Pars du moteur de bataille (S9), dont l'assaut est un terrain de plus, jamais un
-second calcul ; du siège de `jeu/sim/guerre.py` ; et du plan de la ville, que le
-monde tient déjà (`jeu/sim/site1400.py`, `jeu/sim/cite.py`, `jeu/sim/portes.py`,
-servis par `/site`, `/plan` et `/cite`). Comptent : la longueur de mur à garder par
-défenseur, les tours, les portes, la pente devant le mur, l'étape du château, les
-rues derrière la brèche. L'assaillant a des échelles, un bélier et des machines
-qu'il bâtit sur place avec du bois et des journées. Un assaut abîme ce qu'il touche :
-un mur percé, une porte brisée, des maisons brûlées, à réparer ensuite comme un
-chantier. Une ville sans plan dessiné prend un tracé simple, déduit de ses habitants
-et de son enceinte. L'IA assaille et défend par les mêmes ordres. Niveau 2.
+L'assaut est un terrain de plus pour ce moteur, jamais un second calcul : `champ.py` y pose
+les murs, les tours, les portes, la pente et les rues ; `capitaine.py` apprend à assaillir
+et à défendre ; `rencontres.py` l'ouvre, le retient pour un joueur qui commande ses
+batailles, et rend ses pertes au monde. Le contrat servi garde sa forme et ne reçoit que des
+champs de plus : l'écran de la bataille (V10) le lit déjà. Pars du siège de
+`jeu/sim/guerre.py`, et du plan que le monde tient (`site1400.py`, `cite.py`, `portes.py`,
+servis par `/site`, `/plan` et `/cite`).
+
+Comptent : la longueur de mur à garder par défenseur, les tours, les portes, la pente devant
+le mur, l'étape du château, les rues derrière la brèche. L'assaillant a des échelles, un
+bélier et des machines qu'il bâtit sur place avec du bois et des journées. Un assaut abîme ce
+qu'il touche : un mur percé, une porte brisée, à réparer comme un chantier de `cite.py` ; une
+maison brûlée est la ruine que l'incendie laisse déjà (`Ruine`), relevée par le même geste.
+Une ville sans plan dessiné prend un tracé simple, déduit de ses habitants et de son
+enceinte. Le joueur pourra bientôt tracer ses murs (V5) : lis le mur tel que le monde le
+tient, jamais les deux étapes dessinées de Chambéry. L'IA assaille et défend par les mêmes
+ordres, et n'assaille que si elle peut l'emporter. Niveau 2.
 
 **Fini quand** la même armée prend une ville sans murs et échoue contre la même ville
 murée ; qu'une porte de plus sans tour, ou un mur trop long pour sa garnison, change
 l'issue dans une preuve ; qu'une brèche et des maisons brûlées restent dans le monde
-le lendemain et se réparent ; que le service sert l'assaut comme une bataille, avec
-une réponse figée de Chambéry ; et que `jeu/sim/MODELE.md` le décrit.
+le lendemain et se réparent ; que l'habitant perdu est l'homme ou l'habitant tombé ; que le
+service sert l'assaut comme une bataille, avec une réponse figée de Chambéry ; que le jour du
+monde reste sous 100 ms (`chronometre`) ; et que `jeu/sim/MODELE.md` le décrit.
 
 ### S13 — La cour aime, jalouse et complote
 
@@ -255,70 +261,56 @@ ambition, une rancune, des complices et une occasion, qui se découvre à des si
 et qui échoue ou réussit par ce que le monde porte ; les réponses du joueur, comme
 intentions ou comme événements à choix (`jeu/sim/evenements.py`,
 `jeu/data/evenements.toml`), qu'aucune n'impose une issue. L'IA vit la même chose.
-Niveau 2. Les traits et leurs effets sont dans `jeu/data/`.
+Niveau 2. Les traits et leurs effets sont dans `jeu/data/`. Aujourd'hui, un événement n'a
+qu'une cause possible, la famine, et une maison n'en a qu'un en attente : ouvre-lui les
+causes de la cour sans changer ce que la famine fait. Le service sert ce que chacun pense de
+chacun, avec ses causes ligne par ligne, et une réponse figée pour l'écran (V11).
 
 La mesure à garder : une décision de famille engage des années. Au-delà de quatre
 sollicitations par an en moyenne, c'est du bruit.
 
-**Fini quand**, dans une preuve `longue` de vingt ans, des complots naissent,
+**Fini quand**, dans la preuve `longue` de vingt ans que S6 a posée, des complots naissent,
 échouent et réussissent, chacun avec ses causes servies ; qu'une cour bien traitée en
 voit nettement moins qu'une cour négligée ; que le joueur n'est pas sollicité plus de
 quatre fois par an en moyenne ; et que `jeu/sim/MODELE.md` le décrit.
 
+### S4 — Le monde tient dix ans sans joueur
+
+État : à faire
+
+Une soirée de Savoie traverse des années. Quatre ans joués le 27 décembre, graine 0, avec
+l'IA, disent où l'on en est. Tient : le monde garde ses habitants (+0,2 %), et les
+grandes villes ne s'effondrent plus. Ne tient pas encore :
+
+- onze des douze plus gros bourgs perdent de 3 à 19 % en quatre ans, sans s'arrêter, quand
+  un seul, la cellule 10322, se multiplie par 2,6 ;
+- vingt-quatre places tombent, mais une seule bataille se livre, contre quatre dérobades ; sur
+  onze traités, neuf ne cèdent aucune terre ; les guerres en cours passent de huit à deux, et
+  peu de neuves s'ouvrent ;
+- le grenier de la Savoie que l'IA mène grossit sans fin, de 600 t à 3 900 t : elle n'en
+  fait rien.
+
+Ce que le joueur a de plus : les années filent et ses voisins vivent. Des guerres
+s'ouvrent pour une raison, se tranchent, changent la carte ; les villes tiennent ; le grain
+amassé sert.
+
+Pars d'une mesure de dix ans, graines 0 et 1, avec l'IA, jouée sur GitHub, jamais sur le
+VPS : chaque année, la population par région, les vingt plus gros bourgs, les famines, les
+guerres et leur issue, les pays disparus, les maisons muettes, les greniers. Corrige les
+causes dans le moteur, l'IA (`ia.py`, `paix_ia.py`) ou `jeu/data/`, une par PR, de la plus
+visible depuis la Savoie à la moins visible. Ne pose jamais un plancher ni une guerre à
+date fixe qui cacherait la cause. Niveau 1 pour l'ordre de grandeur des populations, niveau
+2 pour le reste. L'argent et les alliances restent dehors (S5, S7).
+
+**Fini quand** une preuve `longue` de dix ans garde, pour les deux graines : la population de
+chaque grande région à moins de 15 % de son départ hors famine nommée, neuf des dix plus
+grandes villes encore parmi les vingt premières et aucune ville doublée sans cause nommée,
+aucune maison muette pendant un an, entre deux et vingt guerres en cours à tout moment, au
+moins une bataille livrée par an en moyenne, et un traité sur trois qui cède une terre ou
+prête un hommage ; que le jour du monde avec l'IA reste sous 100 ms (`chronometre`) ; et
+que `jeu/sim/MODELE.md` le dit.
+
 ## La chaîne ville
-
-### V1 — Unity lit le monde de 1400, et Biskra est juste
-
-État : livrée
-
-Depuis « Les gens de 1400 » (PR #1229), Biskra a 352 habitants au bourg et 71
-maisons au lieu de 33. Les tests C# et les épreuves de la ville jugent encore
-l'ancienne : c'est la moitié de la nuit rouge.
-
-Le travail est commencé : la PR #1241 (branche
-`lot/1228-unity-lit-le-monde-de-1400-ses-tests-et-la-capit`) porte un plan
-détaillé dont le premier pas est fait. Pars de cette branche, livre par tes
-propres PR, puis ferme #1241. L'analyse de la suite est dans l'issue #1243,
-familles 1 et « hors du rouge de la CI » : l'enceinte passe de ±80 à ±86 m, les
-rapports de session Unity se rejouent par les `pc/epreuve_*.py` (enceinte,
-passants, vie du bourg, ville 1400) et ne se retouchent jamais à la main, puis
-leurs attendus suivent. Un test C# qui ne juge que la lecture tire sa référence
-de la réponse figée, pour que le prochain changement du monde ne le casse plus.
-Tu modifies les tests Python de `jeu/ville/tests/` et les `test_service_…` de
-`jeu/sim/tests/test_monde.py` ; la chaîne simulation répare les autres.
-
-**Fini quand** `py -m atelier unity tests` n'a aucun échec, que les tests de
-`jeu/ville/tests/` et ces `test_service_…` sont verts, preuves longues comprises,
-et que tu as regardé Biskra murée : le mur entoure les 71 maisons sans en toucher
-une, la porte est sur la rue.
-
-### V2 — La carte se joue d'un trait, et chaque province a son panneau
-
-État : livrée
-
-Le dernier joueur qui a découvert le jeu ne savait pas quoi faire d'une terre :
-un clic redit l'infobulle, et des panneaux sont des pages de texte.
-
-Ce que le joueur a de plus : il ouvre le jeu, choisit la Savoie, clique une province
-et voit s'ouvrir un vrai panneau à la manière d'Europa Universalis IV : qui la tient,
-ses habitants, ce qu'elle produit et mange, ses bâtiments, ses modificateurs, et des
-boutons pour ce qu'il peut y faire. En haut, une barre : l'écu et le nom du pays,
-grain, hommes, les jauges en icônes, la date, la pause et les vitesses. La province de
-Chambéry a un bouton qui mène à la ville. Et la carte glisse de l'Irlande au Caire
-sans bord noir ni terre cachée.
-
-Pars de `3d/unity/Assets/Interface/` (`BarreDuPays`, `DossierTerritoire`,
-`InfobulleDeTerre`, `SocleInterface`), des icônes inscrites dans
-`assets/manifeste.json`, de `PassageALaCapitale` pour entrer en ville, et de
-`docs/interface/DA.md` pour la langue visuelle. Un bouton impossible est grisé et dit
-pourquoi au survol. Pas de texte qui explique les règles : le joueur découvre en
-jouant. Les nombres viennent du service, arrondis comme on les lit.
-
-**Fini quand** le parcours complet, joué par `ScenarioDUnTrait`, passe contre le vrai
-service avec l'IA pour la Savoie, Byzance et un pays du Maghreb ; que les tests Unity
-sont verts ; et que tes captures de la barre et du panneau, en 1920 × 1080, tiennent
-la comparaison avec Europa : tout se lit d'un regard, rien ne se chevauche, aucun
-panneau n'est une page de texte.
 
 ### V10 — La bataille se mène en 3D
 
@@ -332,18 +324,27 @@ Ce que le joueur a de plus : quand son armée rencontre l'ennemi, il entre sur l
 bataille, range ses troupes d'un trait de souris, avance, tire, charge, voit une ligne
 plier puis fuir, et retrouve sur la carte les hommes qui lui restent.
 
-Le calcul est dans `jeu/sim/bataille.py` (S9), jamais dans Unity : le service dit où sont
-les troupes, combien d'hommes elles ont, si elles ont peur, et reçoit les ordres. Unity
-place chaque homme dans sa troupe, l'anime et fait tomber ceux que le monde a perdus,
-sans saut entre deux lectures. Si S9 n'a livré que son contrat, travaille sur sa réponse
-figée, et branche le vrai service avant de finir.
+Le calcul est livré, dans `jeu/sim/bataille.py` et `rencontres.py` (S9, #1274 à #1278) ;
+aucun code d'Unity ne le lit encore. Le contrat est dans `MODELE.md`, « Le contrat servi » et
+« Ce que le service en fait » : `/guerres` porte les `batailles`, `/bataille` le champ, les
+troupes et le déroulement pas à pas, `POST /bataille/avancer` fait passer le temps au rythme de
+l'écran, et les ordres sont des intentions (`livrer_bataille`, `se_derober`,
+`ordonner_aux_troupes`, `confier_bataille`). `bataille-graine0.json`, dans `Pont/Tests/`, est
+une bataille entière. Tant que le jeu n'a pas déposé `commander_ses_batailles`, le capitaine
+livre tout seul celles du joueur : c'est à toi de l'envoyer, quand l'écran sait les recevoir.
 
-Reprends du prototype les soldats et le cavalier de Blender, leurs animations cuites, la
-foule, la sélection, les tracés et la caméra, pas sa mêlée ni son moral. Ses paquets
-Unity (`com.unity.entities`) ne sont pas dans `3d/unity` : ajoute-les, ou dessine la
-foule comme la forêt de Chambéry, et dis pourquoi dans la PR. Le terrain est celui du
-lieu : un relief, un bois, un cours d'eau, une saison. On entre et on sort par la carte,
-et « Confier à mon capitaine » reste possible à tout moment.
+Unity ne décide ni qui tombe ni qui gagne : il place chaque homme dans sa troupe, l'anime et
+fait tomber ceux que le monde a perdus, sans saut entre deux lectures. Reprends du prototype
+les soldats et le cavalier de Blender, leurs animations cuites, la foule, la sélection, les
+tracés et la caméra, pas sa mêlée ni son moral. Ses paquets Unity (`com.unity.entities`) ne
+sont pas dans `3d/unity` : ajoute-les, ou dessine la foule comme la forêt de Chambéry, et dis
+pourquoi dans la PR. Le terrain est celui que le monde sert : le relief, les bois, le
+ruisseau, le sol et la saison. On entre et on sort par la carte ; la rencontre dit les forces
+avant de choisir ; « Confier à mon capitaine » reste possible à tout moment.
+
+Les batailles sont rares dans une partie : donne au service, sous son drapeau d'épreuve, de quoi
+mettre deux armées face à face, pour le scénario et pour le propriétaire qui voudra essayer.
+L'assaut d'une ville est dans V12, la mort du chef dans S6.
 
 **Fini quand** un scénario mène une bataille à la souris, de la carte à la carte, contre
 le vrai service ; que les pertes affichées sont celles du monde ; que la même bataille
@@ -356,50 +357,68 @@ comparaison avec Total War ; et que les tests Unity sont verts.
 État : à faire
 
 À Chambéry, on choisit une parcelle parmi celles qui sont dessinées d'avance, et le tracé
-des murs est donné. Le plaisir de Manor Lords est de tracer soi-même.
+des murs est donné. Le plaisir de Manor Lords est de tracer soi-même. La ville a maintenant de
+quoi répondre : l'eau, le feu, la fièvre et les chemins suivent la place de chaque maison
+(#1280). Il ne manque que la main du joueur.
 
 Ce que le joueur a de plus : il tire une rue qui se courbe sous la souris et suit la pente,
 voit les parcelles se découper seules le long d'elle, y bâtit ses maisons, promène un
-bâtiment en fantôme, le tourne et le pose, tire un mur et y perce une porte ; le prix et le
-refus se disent sur place ; il annule un chantier qu'il regrette.
+bâtiment en fantôme, le tourne et le pose, tire un mur et y perce une porte ; le prix, ce que
+la place vaudra et le refus se disent sur place ; il annule un chantier qu'il regrette.
 
-Pars des outils de Chambéry (`PlanDeConstruction`, `FeuilletDesTravaux`,
-`CibleDeLaCite`), de ceux du désert (`DesertRoadTool`, `TraceDeParcelle`,
+Pars des outils de Chambéry (`PlanDeConstruction`, `FeuilletDesTravaux`, `FeuilletDeLaPlace`,
+`FeuilletDuPlan`, `CibleDeLaCite`), de ceux du désert (`DesertRoadTool`, `TraceDeParcelle`,
 `PoseDeBatiment`) et des intentions du monde : `tracer_route`, `decouper_parcelle`,
 `poser_batiment`, `tracer_enceinte`, `batir_sur_un_lot`, `agrandir_la_ville`
-(`jeu/sim/plan.py`, `jeu/sim/cite.py`). Une rue courbe, un lot né d'une rue et un mur libre
-sur un site en pente demandent des règles du monde : écris-les dans `jeu/sim/`, l'IA bâtit
-par le même chemin. Un mur tracé doit pouvoir servir de rempart à l'assaut (S11). Rien
-n'est dessiné comme bâti avant que le monde l'ait accepté. Tout se fait à la souris, sans
-touche à connaître.
+(`jeu/sim/plan.py`, `jeu/sim/cite.py`). Aucune n'annule un chantier. Une rue courbe, un lot né
+d'une rue, un mur libre sur un site en pente et l'annulation demandent des règles du monde :
+écris-les dans `jeu/sim/`, l'IA bâtit par le même chemin. Aujourd'hui les lots, les rues et les
+murs se lisent dans le dessin figé (`jeu/data/sites/chambery.json`, par `site1400.py`) : ceux
+du joueur s'y ajoutent dans l'état du monde, et tout ce qui lit la ville les voit, les métiers,
+le plan (`quartiers.py`), le livre, les passants et l'assaut (S11). Rien n'est dessiné comme
+bâti avant que le monde l'ait accepté. Tout se fait à la souris, sans touche à connaître.
+Niveau 2.
+
+V14 avance en direct dans le même dossier `Montagne/` : regarde `gh pr list` avant de commencer,
+et livre par petites PR. Si S10 est livrée, ce que le joueur trace entre dans la sauvegarde.
 
 **Fini quand** un scénario trace une rue courbe en pente, y découpe des parcelles, bâtit
 deux maisons, tire un mur avec une porte, annule un chantier, et voit le reste fini, contre
-le vrai service ; que chaque refus se voit à l'endroit du curseur ; que les kilos du chantier
-annulé ont tous une destination ; que les tests Python et Unity sont verts ; et que les
+le vrai service ; qu'une rue neuve change ce que le plan promet aux maisons voisines ; que des
+passants la prennent ; que chaque refus se voit à l'endroit du curseur ; que les kilos du
+chantier annulé ont tous une destination ; que les tests Python et Unity sont verts ; et que les
 captures tiennent la comparaison avec Manor Lords.
 
 ### V4 — Une guerre se mène depuis la carte, jusqu'à la paix
 
 État : à faire
 
+Le monde sait faire la guerre et la finir (S3, S9), l'écran non. Les ordres passent par un
+feuillet de boutons où l'on vise la terre gardée sur la carte, la paix n'existe pas à l'écran,
+et un geste de paix de l'IA s'y lit « Ordre non interprété par cette vue ».
+
 Ce que le joueur a de plus : un panneau du pays par onglets (la cour, l'économie, l'armée,
 la diplomatie) avec des chiffres mis en avant ; à droite, la liste de ses armées, sièges et
 chantiers, qui mène au lieu d'un clic ; ses armées sélectionnées d'un clic, un clic droit
 pour marcher, la route et les jours affichés avant de confirmer ; un siège qui montre son
-avancement ; un écran de paix où il compose et reçoit des termes, avec ce que l'autre en
-pense.
+avancement et ceux qui fuient ; un écran de paix où il compose et reçoit des termes, avec ce
+que l'autre en pense, raison par raison.
 
-Pars de `DossierPays`, `DossierMaison`, `DossierGuerre`, `CarteDeLaGuerre` et des gestes
-que le service accepte déjà ; ne refais pas ce qui marche. La raison des guerres est servie
-par `/guerres`, la paix par ce que S3 a livré, la rencontre de deux armées par S9 : elle
-ouvre la bataille (V10). Un onglet dont le monde ne sert encore rien ne s'affiche pas. Même
-langue visuelle et mêmes règles que V2.
+Pars de `DossierPays`, `DossierMaison`, `DossierGuerre`, `CarteDeLaGuerre`, et de ce que V2 a
+livré : le bandeau (`BarreDuPays`) et le panneau de province (`PanneauDeProvince`), dont tu
+gardes la langue, les icônes et les gestes grisés. Tout est déjà servi : `/guerres` (raisons,
+sièges, étapes des armées, propositions, traités, date où une guerre s'épuise),
+`/guerres/ordres` (le devis d'un ordre), `/guerres/paix` (le refus, ce que la paix pèse pour
+chacun, les terres cédables), et les intentions `proposer_paix`, `accepter_paix`,
+`refuser_paix`. La rencontre de deux armées ouvre la bataille (V10). Un onglet dont le monde ne
+sert encore rien ne s'affiche pas ; la cour attend S6. Le Saint-Empire et une trêve ferment
+beaucoup de guerres : le refus se dit sur la carte, avec sa raison.
 
 **Fini quand** un scénario joue la Savoie, déclare une guerre pour une raison servie, lève
-une armée, la fait marcher, assiège une place et signe une paix, à la souris seule et contre
-le vrai service ; que les captures tiennent la comparaison avec Europa ; et que les tests
-Unity sont verts.
+une armée, la fait marcher au clic droit, assiège une place, reçoit une offre, en compose une
+autre et signe une paix, à la souris seule et contre le vrai service ; que les anciens
+feuillets que ces écrans remplacent ont disparu ; que les captures tiennent la comparaison
+avec Europa ; et que les tests Unity sont verts.
 
 ### V12 — Le siège de Chambéry se joue dans ses murs
 
@@ -414,7 +433,10 @@ retrouve sa ville avec ses plaies et la répare. À l'inverse, il donne l'assaut
 ennemie.
 
 Pars de la ville (`CiteDeMontagne`, avec ce que le joueur y a bâti et tracé), de la bataille
-(V10) et du calcul de S11. Les hommes montent aux échelles, tiennent le chemin de ronde,
+(V10) et du calcul de S11, dont le service sert l'assaut comme une bataille. Si S11 n'est pas
+livrée, travaille sur sa réponse figée, et branche le vrai service avant de finir. Le feu et la
+ruine d'une maison existent déjà (`Brasier`, `FeuDansLaCite`), les chemins des passants aussi
+(`VoiesDeLaCite`). Les hommes montent aux échelles, tiennent le chemin de ronde,
 passent les portes et combattent dans les rues sans traverser une maison. Un mur percé, une
 porte brisée et une maison brûlée se voient, pendant l'assaut puis dans la ville, tant que le
 monde les dit abîmés. Le destin d'une pierre après l'autre reste dehors : un pan de mur tombe
@@ -426,35 +448,13 @@ ville du lendemain et dans `/cite` ; que l'assaut tient 60 images par seconde au
 2 500 hommes de chaque côté ; que tes captures sont regardées une à une ; et que les tests
 Unity sont verts.
 
-### V11 — La famille a des visages
-
-État : à faire
-
-Les personnes du monde n'existent à l'écran que par leur nom.
-
-Ce que le joueur a de plus : un écran de sa dynastie à la manière de Crusader Kings : le
-visage de chacun, son âge, ses traits, sa santé, ce qu'il pense du chef ; un arbre de famille
-qu'on parcourt ; un mariage qu'on compose en voyant le parti, la dot et ce qu'il change ; un
-conseil dont on change les places ; une succession annoncée avant qu'elle arrive ; et, à la
-mort du chef, un moment qui la raconte.
-
-Pars de ce que servent `/maison` et `/maisons` et de ce que S6 et S13 ont livré ; ce que le
-monde ne sert pas encore ne s'affiche pas. Le portrait se compose : un visage stable, propre
-à la personne, qui tient de ses parents, vieillit et porte l'habit de son rang et de son
-pays. Les références sont dans `docs/direction-artistique/03_personnages/`. Rien à acheter,
-rien sous droits, licences dans `docs/NOTICE.md`. Essaie deux façons de faire les visages sur
-la famille de Savoie, garde la meilleure et montre les deux dans la PR : le propriétaire
-juge à l'œil. Même langue visuelle que V2.
-
-**Fini quand** Amédée VIII, Marie de Bourgogne et trente autres personnes de 1400 ont un
-visage qu'on distingue et qu'on reconnaît d'un écran à l'autre, à vingt ans comme à soixante ;
-qu'un scénario marie un enfant, change un conseiller et passe une succession contre le vrai
-service ; que les captures tiennent la comparaison avec Crusader Kings ; et que les tests
-Unity sont verts.
-
 ### V6 — Le monde prévient, et la partie se garde
 
 État : à faire
+
+La ville prévient du feu et de la fièvre (#1284) ; la carte, elle, ne dit rien : une famine,
+une guerre déclarée ou un siège se découvrent en ouvrant le bon dossier. Et un événement à
+choix attend une réponse que l'écran ne propose pas.
 
 Ce que le joueur a de plus : des alertes en haut de l'écran (famine, grenier vide, siège,
 guerre déclarée, offre de paix, naissance, complot) et un fil de nouvelles, qui mènent d'un
@@ -462,15 +462,79 @@ clic au lieu ou à la personne ; un écran d'événement avec ses deux ou trois 
 effets ; un menu qui sauve, reprend et quitte, et un accueil qui propose d'abord de reprendre
 la dernière partie.
 
-Pars de ce que le service sert déjà (`/evenement`, `/guerres`, `/modificateurs`) et des
-sauvegardes de S10 ; écris toi-même dans `jeu/` les nouvelles qui manquent au service. Dix
-alertes ne couvrent pas la carte : elles se rangent par gravité et se taisent quand leur
-cause cesse. Elles se lisent aussi en ville et ne coupent pas une bataille. Quitter ne perd
-jamais plus d'un mois de jeu.
+Pars de ce que le service sert déjà (`/evenement` et son intention `repondre_evenement`,
+qu'aucun code d'Unity ne lit, `/guerres`, `/modificateurs`, les `avis` de `/cite`), des icônes
+d'`AlertesEtOrdres`, d'`AvisDeLaCite`, de `MenuCabinet`, d'`AccueilDuPays` et des sauvegardes de
+S10 ; écris toi-même dans `jeu/` les nouvelles qui manquent au service. Les nouvelles de la
+famille et de la cour entrent si S6 et S13 les servent. Dix alertes ne couvrent pas la carte :
+elles se rangent par gravité et se taisent quand leur cause cesse. Elles se lisent aussi en
+ville, au même endroit que ses avis, et ne coupent pas une bataille. Quitter ne perd jamais plus
+d'un mois de jeu.
 
 **Fini quand** un scénario ouvre une alerte et arrive au bon lieu, répond à un événement,
 sauve, quitte, reprend et retrouve le même jour, la même ville et la même vue ; que rien ne
 s'empile après un an de jeu ; et que captures et tests Unity sont bons.
+
+### V15 — Une belle ville élève sa maison
+
+État : à faire
+
+La façon de tracer la ville doit changer quatre choses : la défense, l'économie, la vie des
+gens et le rang de la dynastie (VISION, décision 73). Les trois premières ont leur place dans
+le jeu ou dans cette feuille ; la quatrième n'existe nulle part. Le Renom monte d'un
+point par ouvrage achevé, mais ne compte que ceux du vieux plan (`_ouvrages_acheves`, dans
+`jauges.py`) : agrandir le château de Chambéry n'en donne aucun, et une ville superbe ne vaut
+pas mieux qu'une ville laide.
+
+Ce que le joueur a de plus : il bâtit un palais, élève une grande église étape par étape, ouvre
+et pave une belle place, et sa maison y gagne : on le regarde, son Renom monte, un parti plus
+haut accepte ses mariages. Il voit avant de bâtir ce qu'un lieu donnerait à l'ouvrage.
+
+Pars de `agrandir_la_ville` et des ouvrages par étapes de `jeu/sim/cite.py` et
+`jeu/data/cite.toml` (la forteresse, l'enceinte, la chapelle), du Renom de `jeu/sim/jauges.py`,
+de la place, de l'église et du château que le site a déjà (`jeu/data/sites/chambery.json`), des
+vues du plan (`quartiers.py`, `FeuilletDuPlan`) et du kit de Blender (`3d/local3d/montagne/`).
+La place compte par des faits du monde, écrits et servis : ce qu'on voit d'une porte à
+l'ouvrage, le pavé, les façades de pierre autour, l'eau sale et les ruines qui le gâchent. Le
+prix est physique : de la pierre, du bois, des journées, des années. L'effet passe par une cause
+nommée du Renom et par ses modificateurs ; il ne crée rien. S'il y a des mariages (S6), le rang
+pèse dans la réponse de l'autre maison. L'IA bâtit de même, quand son grenier le permet.
+Niveau 1 pour ce qu'une ville de ce rang avait vers 1400, niveau 2 pour les effets.
+
+**Fini quand**, contre le vrai service, un scénario choisit la place d'un palais, en voit le
+prix et l'effet, le bâtit et regarde le Renom monter pour cette raison ; que le même ouvrage au
+fond d'une ruelle sale donne nettement moins, dans une preuve ; que chaque étape se voit en
+chantier puis finie, en hiver comme en été ; que les captures tiennent la comparaison avec Manor
+Lords ; et que les tests Python et Unity sont verts.
+
+### V11 — La famille a des visages
+
+État : à faire
+
+Les personnes du monde ne paraissent pas à l'écran.
+
+Ce que le joueur a de plus : un écran de sa dynastie à la manière de Crusader Kings : le
+visage de chacun, son âge, ses traits, sa santé, ce qu'il pense du chef ; un arbre de famille
+qu'on parcourt ; un mariage qu'on compose en voyant le parti, la dot et ce qu'il change ; un
+conseil dont on change les places ; une succession annoncée avant qu'elle arrive ; et, à la
+mort du chef, un moment qui la raconte.
+
+Pars de ce que S6 et S13 servent des personnes et de leurs réponses figées : avant elles, le
+service ne montre personne, et cette fonctionnalité n'a rien à lire. Ce que le monde ne sert pas
+encore ne s'affiche pas. L'écran prend la place de l'onglet de la cour (V4).
+
+Le portrait se compose : un visage stable, propre à la personne, qui tient de ses parents,
+vieillit et porte l'habit de son rang et de son pays. Les références sont dans
+`docs/direction-artistique/03_personnages/`. Rien à acheter, rien sous droits, licences dans
+`docs/NOTICE.md`. Essaie deux façons de faire les visages sur la famille de Savoie, garde la
+meilleure et montre les deux dans la PR : le propriétaire juge à l'œil. Même langue visuelle
+que V2.
+
+**Fini quand** Amédée VIII, Marie de Bourgogne et trente autres personnes de 1400 ont un
+visage qu'on distingue et qu'on reconnaît d'un écran à l'autre, à vingt ans comme à soixante ;
+qu'un scénario marie un enfant, change un conseiller et passe une succession contre le vrai
+service ; que les captures tiennent la comparaison avec Crusader Kings ; et que les tests
+Unity sont verts.
 
 ## Menées en direct
 
@@ -507,9 +571,6 @@ le rang d'une rue, que rien ne simule encore.
 
 Dans cet ordre, dès qu'une place se libère. Leur clé leur reste.
 
-- **S4 — Le monde tient dix ans sans joueur.** La première à reprendre : une soirée
-  de Savoie traverse des années, et les grandes villes se vident encore tant que leur
-  arrière-pays ne les nourrit pas.
 - **S5 — L'argent circule** : la monnaie, les prix, l'impôt, la solde, la dette.
 - **S7 — Les alliés et les voisins comptent** : l'opinion entre pays, l'alliance, l'appel
   aux armes.
@@ -527,10 +588,11 @@ Dans cet ordre, dès qu'une place se libère. Leur clé leur reste.
 - **V3 — Biskra en entier** : la ville du désert reste jouable et juste (V1), et n'avance
   plus d'ici là.
 
-Les prompts déjà écrits de S4, S5, S7, V3 et V8 se relisent par
+Les prompts déjà écrits de S5, S7, V3 et V8 se relisent par
 `git show c1a5e271:CAP.md`, à adapter à la vision d'aujourd'hui.
 
 Livrées, clés à ne plus prendre : S1 (la nuit de 1400), S2 (l'Europe n'est pas toute en
-guerre), et V9, le nom donné hors de cette feuille à la cité de Chambéry (PR #1250 à
-#1254 et #1256). V7 et S12 sont reprises par V14, menée en direct. Une fonctionnalité neuve
-prend S14 ou V15, puis la suite.
+guerre), S3 (la paix, #1269 à #1271), S9 (la bataille, #1274 à #1278), V1 (Biskra juste,
+#1263 et #1265), V2 (la carte et le panneau de province, #1273 à #1283), et V9, le nom donné
+hors de cette feuille à la cité de Chambéry (PR #1250 à #1254 et #1256). V7 et S12 sont
+reprises par V14, menée en direct. Une fonctionnalité neuve prend S15 ou V16, puis la suite.
