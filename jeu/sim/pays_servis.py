@@ -42,6 +42,9 @@ class SourcesDesPays(_NoBadSpatialField):
     terres: dict | None = None
     # id → nom de chaque terre sans État ; `None` : à lire dans la table des frontières.
     noms_des_terres: dict | None = None
+    # La table des frontières lue pour ce monde et (cell_id, rang) → ville de partage : les sources des lieux.
+    frontieres: object | None = None
+    villes: dict = field(default_factory=dict)
 
 
 def sources_des_pays(monde, table=None, vue=None) -> SourcesDesPays:
@@ -55,7 +58,8 @@ def sources_des_pays(monde, table=None, vue=None) -> SourcesDesPays:
     return SourcesDesPays(table, charger_maisons(), charger_seigneuries(table=table), vue,
                           puissances_des_lieux(monde, table, frontieres, villes),
                           terres_des_lieux(monde, table, frontieres, villes),
-                          {t.id: t.nom for t in frontieres.terres_sans_etat.values()})
+                          {t.id: t.nom for t in frontieres.terres_sans_etat.values()},
+                          frontieres, villes)
 
 
 def puissance_du_lieu(cell_id, rang, vue, lieux) -> int | None:

@@ -41,12 +41,12 @@ from sim.metiers import document_des_metiers
 from sim.quartiers import document_des_quartiers
 from sim.capitales import toutes_les_maisons_de_l_ia
 from sim.jouables import maisons_jouables
-from sim.pays_servis import sources_des_pays
+from sim.pays_servis import SourcesDesPays, sources_des_pays
 from sim.villes_3d import charger_villes_3d
 from sim.intentions import IntentionRefusee, TYPE_TRACER_ROUTE, TYPE_DECOUPER_PARCELLE, TYPE_POSER_BATIMENT, TYPE_TRACER_ENCEINTE, TYPE_BATIR_DANS_UNE_PROVINCE, TYPE_FIXER_PART, TYPE_OUVRIR_GRENIER, TYPE_REPONDRE_EVENEMENT, TYPE_DECLARER_GUERRE, TYPE_LEVER_ARMEE, TYPE_MARCHER, TYPE_ASSIEGER, TYPE_RENVOYER_ARMEE, TYPE_PROPOSER_PAIX, TYPE_ACCEPTER_PAIX, TYPE_REFUSER_PAIX, TYPE_DONNER_UNE_CONSIGNE, TYPES_DE_BATAILLE, TYPES_DE_LA_CITE, recevoir_intention
 from sim.maisons import charger_maisons
 from sim.maisons_servies import (
-    MaisonInconnue, MatiereMaisons, document_de_maison, liste_des_maisons, matiere_des_maisons,
+    MaisonInconnue, MatiereMaisons, avec_les_sources, document_de_maison, liste_des_maisons, matiere_des_maisons,
 )
 from sim.noms import noms_depuis_monde, sources_des_noms
 from sim.atlas import document_de_l_atlas
@@ -367,6 +367,8 @@ class EtatPublie:
     ia: bytes | None
     maisons: MatiereMaisons
     octets_maisons: dict[str | None, bytes]
+    # Les tables de 1400 du monde servi, lues une fois : les sources des fiches.
+    sources: SourcesDesPays
     modificateurs: bytes = b""
     guerres: DocumentDiffere | None = None
     terres: TerresDifferees | None = None
@@ -558,7 +560,8 @@ class ServeurMonde(ThreadingHTTPServer):
         with self.verrou_maisons:
             if identifiant not in etat.octets_maisons:
                 document = (liste_des_maisons(etat.maisons) if identifiant is None
-                            else document_de_maison(etat.maisons, identifiant))
+                            else avec_les_sources(document_de_maison(etat.maisons, identifiant),
+                                                  etat.maisons, etat.sources))
                 etat.octets_maisons[identifiant] = _serialiser(document)
             return etat.octets_maisons[identifiant]
 
@@ -713,6 +716,7 @@ class ServeurMonde(ThreadingHTTPServer):
             occupations=occupations,
             maisons=matiere,
             octets_maisons={},
+            sources=self._sources_des_pays(),
             tick=numero_tick,
             date=date,
             jours_par_seconde=jours_par_seconde,
