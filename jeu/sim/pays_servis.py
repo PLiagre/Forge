@@ -44,7 +44,7 @@ class SourcesDesPays(_NoBadSpatialField):
     noms_des_terres: dict | None = None
     # La table des frontières lue pour ce monde et (cell_id, rang) → ville de partage : les sources des lieux.
     frontieres: object | None = None
-    villes: dict = field(default_factory=dict)
+    partages: dict = field(default_factory=dict)
 
 
 def sources_des_pays(monde, table=None, vue=None) -> SourcesDesPays:

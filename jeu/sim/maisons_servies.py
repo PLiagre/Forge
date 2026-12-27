@@ -187,7 +187,7 @@ def _source_du_lieu(cell_id, rang, matiere, sources) -> str:
         depart = next((m for m in matiere.registre if m.sorte == 'seigneurie' and m.cell_id == cell_id), None)
         if depart is not None:
             return _source_de_maison(depart, sources)
-    ville = sources.villes.get((cell_id, rang))
+    ville = sources.partages.get((cell_id, rang))
     if ville is not None:
         return ville.source
     frontieres = sources.frontieres
