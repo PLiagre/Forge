@@ -58,6 +58,10 @@ namespace Forge.Interface
         public static string Gens(long n) => TexteDuMonde.Nombre(n) + (n > 1 ? " habitants" : " habitant");
         public static string Hommes(long n) => TexteDuMonde.Nombre(n) + (n > 1 ? " hommes" : " homme");
         public static string Lieux(long n) => TexteDuMonde.Nombre(n) + (n > 1 ? " lieux" : " lieu");
+        // Un lieu de campagne se nomme d'après son bourg : « campagne de Genève, au nord-est ». Dans une liste, son icône dit déjà la campagne.
+        static readonly string[] DE_LA_CAMPAGNE = { "campagne de ", "campagne d'", "campagne d’" };
+        public static bool EnCampagne(string lieu) => DE_LA_CAMPAGNE.Any(d => lieu.StartsWith(d, StringComparison.OrdinalIgnoreCase));
+        public static string LieuCourt(string lieu) { foreach (var d in DE_LA_CAMPAGNE) if (lieu.StartsWith(d, StringComparison.OrdinalIgnoreCase)) return lieu.Substring(d.Length); return Phrase(lieu).TrimEnd('.'); }
         // Un nombre entier, arrondi vers le bas : 5,9 points n'en paient pas six.
         public static string Entier(double v) => Math.Floor(v + 1e-9).ToString("0", Fr);
         public static string Signe(double v) => (v > 0 ? "+" : "") + v.ToString("0.#", Fr);
@@ -80,10 +84,10 @@ namespace Forge.Interface
         public static string Seigneur(SeigneurLu s) => s == null ? "Sans seigneur" : s.Sorte == DossierTerritoire.SORTE_PLAUSIBLE || s.Nom == null ? "Seigneur local"
             : s.Sorte == DossierTerritoire.SORTE_GRANDE_MAISON || s.Sorte == DossierTerritoire.SORTE_SEIGNEURIE ? "Maison " + DossierTerritoire.De(s.Nom) : s.Nom;
 
-        // Ce qu'un côté cède dans une paix, en quelques mots ; `nom` nomme une terre.
-        public static string Cede(PartDePaix part, Func<long, string> nom)
+        // Ce que `cedant` cède dans une paix, en quelques mots.
+        public static string Cede(EtatDuPays e, PartDePaix part, string cedant)
         {
-            var dits = new List<string>(); if (part.Terres.Count > 0) dits.Add(string.Join(", ", part.Terres.Select(c => nom(c)))); if (part.GrainKg > 0) dits.Add(Masse(part.GrainKg) + " de grain"); if (part.Hommage) dits.Add("son hommage");
+            var dits = new List<string>(); if (part.Terres.Count > 0) dits.Add(string.Join(", ", part.Terres.Select(c => e.NomDeLaPart(c, cedant)))); if (part.GrainKg > 0) dits.Add(Masse(part.GrainKg) + " de grain"); if (part.Hommage) dits.Add("son hommage");
             return dits.Count == 0 ? "rien" : string.Join(", ", dits);
         }
     }

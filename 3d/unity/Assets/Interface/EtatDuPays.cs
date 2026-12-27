@@ -64,6 +64,9 @@ namespace Forge.Interface
             Nommer(); return true;
         }
 
+        // Un nom que l'état attendait vient d'être lu : les écrans se récrivent.
+        public void Renommer() => Version++;
+
         // Une lecture d'une autre maison ne se montre pas ; une absence efface la valeur d'avant, une lecture en cours non.
         static T Reprendre<T>(Lecture<T> lue, T avant, Func<T, bool> sienne) where T : class => lue == null ? avant : !lue.Presente ? null : sienne(lue.Donnees) ? lue.Donnees : avant;
 
@@ -76,6 +79,9 @@ namespace Forge.Interface
         }
         public string NomDe(string maison) => maison == null ? null : noms.TryGetValue(maison, out var nom) ? nom : SEIGNEUR_SANS_NOM;
         public string NomDuLieu(long cellule, long rang = 0) => (rang == 0 ? Registre?.Terre(cellule)?.Nom : null) ?? LireLeNom?.Invoke(cellule, rang) ?? TERRE_SANS_NOM;
+
+        // Ce qu'une maison tient dans une terre, nommé : la terre elle-même si son bourg est de son pays, ses campagnes sinon.
+        public string NomDeLaPart(long cellule, string maison) { string nom = NomDuLieu(cellule); return Carte == null || MaisonDuPays(Carte.PaysDuLieu(cellule, 0)) == maison ? nom : "Campagnes " + DossierTerritoire.De(nom); }
 
         // Le pays qui répond pour un autre : son suzerain, celui de son suzerain, jusqu'à celui qui n'en a pas.
         public string TeteDuPays(string pays) { for (int i = 0; i < 16 && pays != null; i++) { string suzerain = Carte?.SuzerainDe(pays); if (suzerain == null || suzerain == pays) break; pays = suzerain; } return pays; }

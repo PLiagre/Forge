@@ -54,7 +54,8 @@ namespace Forge.Interface
         void Resume(Feuille f)
         {
             if (Absente(f)) return; var d = Devis; string nom = e.NomDe(Adverse), refus = MotsDuPays.Raison(d.Refus, e.Maison); bool oui = d.Accepte == true; f.Section("Termes");
-            f.Ligne("Cabinet/recevoir", "Vous recevez", Dire(Termes.Recoit), Termes.Recoit.Vide ? Ton.Sourd : Ton.Bon, null, () => m.Onglet(1)); f.Ligne("Cabinet/ceder", "Vous cédez", Dire(Termes.Donne), Termes.Donne.Vide ? Ton.Sourd : Ton.Mauvais, null, () => m.Onglet(2));
+            string recu = MotsDuPays.Cede(e, Termes.Recoit, Adverse), cede = MotsDuPays.Cede(e, Termes.Donne, e.Maison);
+            f.Ligne("Cabinet/recevoir", "Vous recevez", recu, Termes.Recoit.Vide ? Ton.Sourd : Ton.Bon, new Bulle("Vous recevez", MotsDuPays.Phrase(recu)), () => m.Onglet(1)); f.Ligne("Cabinet/ceder", "Vous cédez", cede, Termes.Donne.Vide ? Ton.Sourd : Ton.Mauvais, new Bulle("Vous cédez", MotsDuPays.Phrase(cede)), () => m.Onglet(2));
             f.Quantite("Trêve", "AlertesEtOrdres/sablier", Termes.TreveAnnees, d.TreveMaximum, v => Ans(Math.Max(d.TreveMinimum, (long)v)), v => { Termes.TreveAnnees = Math.Max(d.TreveMinimum, (long)v); Changer(); }, new Bulle("Trêve", "Aucune guerre entre vous pendant ces années."));
             f.Section("L'avis de " + nom, "poids"); if (d.Accepte == null) f.Note(refus ?? MotsDuPays.EN_LECTURE, refus == null ? Ton.Sourd : Ton.Mauvais);
             else { f.Mesure("Avis", oui ? "AlertesEtOrdres/coche" : "Cabinet/croix", oui ? "Accepterait" : "Refuserait", Points(d.Total), oui ? Ton.Bon : Ton.Mauvais); foreach (var r in d.Raisons.OrderByDescending(r => Math.Abs(r.Points))) f.Rangee(r.Texte, new Bulle(null, r.Texte), null, Case.Libelle(r.Texte.TrimEnd('.'), Ton.Normal, 13), Case.Valeur(Points(r.Points), Math.Round(r.Points) == 0 ? Ton.Sourd : r.Points > 0 ? Ton.Bon : Ton.Mauvais)); }
@@ -63,7 +64,6 @@ namespace Forge.Interface
         }
         static string Points(double p) => MotsDuPays.Signe(Math.Round(p, MidpointRounding.AwayFromZero));
         static string Ans(long n) => TexteDuMonde.Nombre(n) + (n > 1 ? " ans" : " an");
-        string Dire(PartDePaix p) => MotsDuPays.Cede(p, c => e.NomDuLieu(c));
 
         void Cote(Feuille f, bool recoit)
         {
@@ -71,7 +71,7 @@ namespace Forge.Interface
             // Le grain ne va que dans un sens, et l'hommage aussi : en mettre d'un côté l'ôte de l'autre.
             f.Section("Grain"); f.Quantite("Grain", "BarreDuPays/grain", (float)part.GrainKg, (float)Math.Floor(libre), v => MotsDuPays.Masse(v), v => { part.GrainKg = Feuille.Pas(v, (float)Math.Floor(libre)); if (part.GrainKg > 0) autre.GrainKg = 0; Changer(); }, new Bulle("Grain", recoit ? "Versé par " + nom + "." : "Versé à " + nom + ".").Ligne("Au grenier", MotsDuPays.Masse(libre)));
             f.Section(HOMMAGE); f.Rangee(HOMMAGE, new Bulle(HOMMAGE, recoit ? nom + " devient votre vassal." : "Vous devenez vassal de " + nom + "."), () => { part.Hommage = !part.Hommage; if (part.Hommage) autre.Hommage = false; Changer(); }, Case.Icone("Cabinet/couronne"), Case.Libelle(recoit ? "Son hommage" : "Votre hommage"), Coche(part.Hommage));
-            var terres = recoit ? Devis.SesTerres : Devis.MesTerres; f.Section("Terres", "habitants", new Bulle("Terres", "Un clic ici ou sur la carte ajoute une terre, ou la retire.")); foreach (var t in terres.OrderByDescending(t => t.Habitants)) { bool prise = part.Terres.Contains((int)t.CellId); string lieu = e.NomDuLieu(t.CellId); long cellule = t.CellId; f.Rangee(lieu, Pieces.LIGNE, new Bulle(lieu).Ligne("Habitants du pays", TexteDuMonde.Nombre(t.Habitants)), () => Basculer(cellule), prise, Case.Icone("Cabinet/bourg"), Case.Libelle(lieu), Case.Valeur(TexteDuMonde.Nombre(t.Habitants), Ton.Sourd), Coche(prise)); }
+            var terres = recoit ? Devis.SesTerres : Devis.MesTerres; f.Section("Terres", "habitants", new Bulle("Terres", "Un clic ici ou sur la carte ajoute une terre, ou la retire.")); foreach (var t in terres.OrderByDescending(t => t.Habitants)) { bool prise = part.Terres.Contains((int)t.CellId); string lieu = e.NomDeLaPart(t.CellId, recoit ? Adverse : e.Maison); long cellule = t.CellId; f.Rangee(lieu, Pieces.LIGNE, new Bulle(lieu).Ligne("Habitants du pays", TexteDuMonde.Nombre(t.Habitants)), () => Basculer(cellule), prise, Case.Icone("Cabinet/bourg"), Case.Libelle(lieu), Case.Valeur(TexteDuMonde.Nombre(t.Habitants), Ton.Sourd), Coche(prise)); }
             if (terres.Count == 0) f.Note("Aucune terre à céder.");
         }
         static Case Coche(bool prise) => prise ? Case.Icone("AlertesEtOrdres/coche", 16) : Case.Icone("Cabinet/plus", 16, SocleInterface.Couleur("sourd"));

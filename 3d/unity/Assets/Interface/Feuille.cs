@@ -163,7 +163,7 @@ namespace Forge.Interface
             }
             internal void Ecrire(string nom, float largeur, float hauteur, Bulle contenu, Action agir, bool choisie, bool paire, Case[] cases)
             {
-                Cadre.name = nom; Cadre.sizeDelta = new Vector2(largeur, hauteur); bulle.contenu = contenu; clic = agir; fond.raycastTarget = contenu != null || agir != null;
+                if (agir != null && contenu == null) throw new ArgumentException("rangée cliquable sans infobulle : " + nom); Cadre.name = nom; Cadre.sizeDelta = new Vector2(largeur, hauteur); bulle.contenu = contenu; clic = agir; fond.raycastTarget = contenu != null || agir != null;
                 var nu = choisie ? SocleInterface.Voile(.30f) : new Color(1, 1, 1, paire ? .010f : 0f); var survol = agir != null || contenu != null ? SocleInterface.Voile(agir != null ? .22f : .10f) : nu;
                 bouton.interactable = agir != null; bouton.colors = new ColorBlock { normalColor = nu, highlightedColor = survol, pressedColor = SocleInterface.Voile(.36f), selectedColor = survol, disabledColor = nu, colorMultiplier = 1, fadeDuration = 0 };
                 Avancer(largeur, hauteur, Array.Find(cases, c => c.De == Case.Matiere.Avance)); cases = Array.FindAll(cases, c => c.De != Case.Matiere.Avance);

@@ -17,7 +17,7 @@ namespace Forge.Interface.Editor
         const int LARGEUR = 1920, HAUTEUR = 1080;
         static readonly Dictionary<string, Action<RectTransform>> Planches = new Dictionary<string, Action<RectTransform>> 
         {
-            { "pieces", LesPieces }, { "icones", LesIcones }, { "carte", LaCarte }, { "alertes", LesAlertes }, { "pages-1", t => LesPages(t, 0) }, { "pages-2", t => LesPages(t, 4) }, { "pages-3", t => LesPages(t, 8) },
+            { "pieces", LesPieces }, { "icones", LesIcones }, { "accueil", LAccueil }, { "carte", t => LaCarte(t, 100) }, { "carte-140", t => LaCarte(t, 140) }, { "bourg", LeBourg }, { "alertes", LesAlertes }, { "pages-1", t => LesPages(t, 0) }, { "pages-2", t => LesPages(t, 4) }, { "pages-3", t => LesPages(t, 8) },
             { "province", LaProvince }, { "decisions", LesDecisions }, { "paix", LaPaix },
         };
 
@@ -73,12 +73,36 @@ namespace Forge.Interface.Editor
         }
         static ReglageDuTemps Temps(double vitesse) => new ReglageDuTemps { JoursParSeconde = () => vitesse };
 
-        // La carte au jeu : le bandeau, le temps, les alertes, le rail et une page.
-        static void LaCarte(RectTransform toile)
+        static readonly Color DU_PAYS = new Color(.56f, .53f, .72f);
+
+        // L'écran du pays sur sa propre toile, montrée par la caméra de la galerie, et ce que la carte y ajoute : le rail, les affaires, les modes et la ville.
+        static (EcranDuPays ecran, Volet volet) Ecran(RectTransform toile, LecturePartie partie, double vitesse, int taille = 100)
         {
-            Fond(toile); var etat = PartieFigee.Etat(); var main = new MainDuJoueur(); new BandeauDuMonde(toile, etat, main).Afficher(new Color(.56f, .53f, .72f)); var temps = new BlocDuTemps(toile, etat, Temps(2)); temps.Afficher();
-            temps.Marquer(new[] { new Echeance { Icone = "AlertesEtOrdres/chantier", Dit = "Château", Jours = 103 }, new Echeance { Icone = "AlertesEtOrdres/attaque", Dit = "2 500 hommes de France", Jours = 43 }, new Echeance { Icone = "ModesDeCarte/vivres", Dit = "Moisson", Jours = 130 } });
-            var alertes = new RangeeDAlertes(toile, etat, main, null); alertes.Afficher(0); alertes.Annoncer("AlertesEtOrdres/incendie", "Incendie", "Incendie à Chambéry : 3 maisons brûlées", Ton.Mauvais, null); alertes.Afficher(1); var volet = new Volet(toile, new PagesDuPays(etat, main).Pages); volet.Ouvrir(PagesDuPays.ECONOMIE);
+            Fond(toile); var ecran = new EcranDuPays(null, partie, Temps(vitesse)); var ici = toile.GetComponent<Canvas>(); ecran.Toile.renderMode = RenderMode.ScreenSpaceCamera; ecran.Toile.worldCamera = ici.worldCamera; ecran.Toile.planeDistance = ici.planeDistance / 2; var echelle = ecran.Objet.GetComponent<CanvasScaler>(); echelle.enabled = false; echelle.referenceResolution = EcranDuPays.REFERENCE * 100 / taille; echelle.enabled = true; Canvas.ForceUpdateCanvases();
+            ecran.Etat.LireLeNom = (c, r) => c == 10322 ? "Paris" : c == 10434 ? "Genève" : c == PartieFigee.CHAMBERY ? "Chambéry" : null; ecran.Vue.Regler(new Geste("Ma capitale", "Cabinet/centrer", () => { }, "x")); ecran.Vue.Montrer(true); return (ecran, new Volet(ecran.Cadre, new PagesDuPays(ecran.Etat, ecran.Main).Pages));
+        }
+
+        // Le choix du pays, avant toute partie.
+        static void LAccueil(RectTransform toile)
+        {
+            var partie = PartieFigee.Lire(PartieFigee.SansPays()); var (ecran, volet) = Ecran(toile, partie, 0); volet.Rail.gameObject.SetActive(false); ecran.Vue.Montrer(false); ecran.Afficher(PartieFigee.Carte());
+            var accueil = new AccueilDuPays(ecran.Cadre, () => partie, PartieFigee.Carte, PartieFigee.Terres, null, id => Color.HSVToRGB((id.GetHashCode() & 255) / 255f, .4f, .7f)); accueil.Afficher(); PartieFigee.Attendre(() => { accueil.Afficher(); return !accueil.LectureEnVol; });
+        }
+
+        // La carte au jeu : l'écran du pays et une page, les affaires en cours, l'armée tenue, la légende du mode et la ville ; à sa taille ordinaire, et à la plus grande du menu.
+        static void LaCarte(RectTransform toile, int taille)
+        {
+            var partie = PartieFigee.Lire(PartieFigee.Lecture(null, null, PartieFigee.Flux)); var (ecran, volet) = Ecran(toile, partie, 2, taille); ecran.Afficher(PartieFigee.Carte(), PartieFigee.Armees(), DU_PAYS); ecran.Fenetre.Fermer(); ecran.Afficher(PartieFigee.Carte(), PartieFigee.Armees(), DU_PAYS);
+            ecran.Alertes.Annoncer("AlertesEtOrdres/incendie", "Incendie", "Incendie à Chambéry : 3 maisons brûlées", Ton.Mauvais, null); ecran.Alertes.Afficher(1); volet.Ouvrir(PagesDuPays.PAYS); new ListeDesAffaires(ecran.Cadre, ecran.Etat, ecran.Main).Afficher();
+            var legende = new LegendeDeCarte(ecran.Cadre, _ => { }, m => new Bulle(m.ToString())); legende.Tenir(ModeDeCarte.Vivres); legende.Ecrire(ModeDeCarte.Vivres, new EchelleDuMode(true, new[] { SocleInterface.Couleur("braise"), SocleInterface.Couleur("ambre"), SocleInterface.Couleur("mousse") }, "0", "6 mois", "1 an"), null); new BoutonDeLaVille(ecran.Cadre, () => partie, (_, __) => true).Afficher();
+            if (taille > 100) { var fiche = new FicheDArmee(ecran.Cadre, ecran.Etat, ecran.Main, (maison, cellule) => PartieFigee.Ordres()); fiche.Choisir(9); fiche.Afficher(); }
+        }
+
+        // Le plan d'un bourg du pays, une rue en cours de tracé.
+        static void LeBourg(RectTransform toile)
+        {
+            Fond(toile); var etat = PartieFigee.Etat(); var plan = PartieFigee.Plan(PartieFigee.CHAMBERY); var bourg = new DossierBourg(toile, etat, new MainDuJoueur(), new LectureDossier(_ => System.Threading.Tasks.Task.FromResult(plan))); bourg.Ouvrir(PartieFigee.CHAMBERY); bourg.Afficher(0); Canvas.ForceUpdateCanvases(); bourg.Afficher(0);
+            bourg.Cadre.GetComponentsInChildren<Button>().First(b => b.name == DossierBourg.TRACER).onClick.Invoke(); foreach (var p in new[] { new Vector2(-90, 40), new Vector2(-20, 60), new Vector2(60, 30) }) bourg.Poser(p); bourg.Afficher(0);
         }
 
         // Toutes les sortes d'alertes à la fois, l'infobulle d'une d'elles, et celle d'un mois.

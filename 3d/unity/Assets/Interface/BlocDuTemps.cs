@@ -80,6 +80,8 @@ namespace Forge.Interface
                 var c = mois[m].rectTransform; c.anchoredPosition = new Vector2(Position(debut), 0); c.sizeDelta = new Vector2(Position(fin) - Position(debut) - 1, HAUTEUR_DE_LA_FRISE); initiales[m].rectTransform.sizeDelta = c.sizeDelta; mois[m].color = SocleInterface.Couleur(t == null ? "trait" : t.Mois[m].Saison);
             }
         }
+        // Les jours d'une date du monde à une autre : toutes ses années ont la même longueur.
+        public static long Entre(DateDuMonde de, DateDuMonde a) => (a.Annee - de.Annee) * JOURS + a.JourDeLAnnee - de.JourDeLAnnee;
         static string Degres(double c) => MotsDuPays.Signe(Math.Round(c)).TrimStart('+') + " °C";
         static float Position(double jours) => (float)(jours / JOURS * LARGEUR_DE_LA_FRISE);
 

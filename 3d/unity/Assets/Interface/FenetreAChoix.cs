@@ -46,7 +46,7 @@ namespace Forge.Interface
         {
             string cle = ouvert.Cle; Montrer(cle, ouvert.Nom, "AlertesEtOrdres/evenement", f =>
             {
-                var x = e.Evenement; if (x == null || x.Cle != cle) return false; f.Note(MotsDuPays.Phrase(x.Dit), Ton.Normal); foreach (var l in x.Lieux) { var ici = l; f.Ligne("Cabinet/bourg", e.NomDuLieu(l.CellId, l.Rang), "", Ton.Normal, null, () => m.Voir(ici.CellId)); }
+                var x = e.Evenement; if (x == null || x.Cle != cle) return false; f.Note(MotsDuPays.Phrase(x.Dit), Ton.Normal); foreach (var l in x.Lieux) { var ici = l; string lieu = e.NomDuLieu(l.CellId, l.Rang); f.Ligne("Cabinet/bourg", lieu, "", Ton.Normal, new Bulle(lieu, "Y mène la carte."), () => m.Voir(ici.CellId)); }
                 var defaut = x.Choix.FirstOrDefault(c => c.Id == x.ParDefaut); f.Ligne("AlertesEtOrdres/sablier", "Pour décider", TexteDuMonde.Jours(Math.Max(0, x.FermeAuTick - e.Tick)), Ton.Attention, defaut == null ? null : new Bulle("Passé ce délai", defaut.Nom + ".")); f.Section("Décider"); foreach (var c in x.Choix) Choix(f, x, c); return true;
             });
         }
@@ -64,8 +64,8 @@ namespace Forge.Interface
         {
             long id = offre.Identifiant; bool recue = offre.A == e.Maison; string nom = e.NomDe(recue ? offre.De : offre.A); Montrer("paix " + id, recue ? "Paix proposée par " + nom : "Paix proposée à " + nom, "AlertesEtOrdres/paix", f =>
             {
-                var o = e.Offres.FirstOrDefault(p => p.Identifiant == id); if (o == null) return false; var gain = recue ? o.Donne : o.Recoit; var perte = recue ? o.Recoit : o.Donne; string Dire(PartDePaix p) => MotsDuPays.Cede(p, c => e.NomDuLieu(c));
-                f.Ligne("Cabinet/recevoir", "Vous recevez", Dire(gain), gain.Vide ? Ton.Sourd : Ton.Bon); f.Ligne("Cabinet/ceder", "Vous cédez", Dire(perte), perte.Vide ? Ton.Sourd : Ton.Mauvais); f.Ligne("AlertesEtOrdres/sablier", "Trêve", o.TreveAnnees + (o.TreveAnnees > 1 ? " ans" : " an")); if (!recue) return true;
+                var o = e.Offres.FirstOrDefault(p => p.Identifiant == id); if (o == null) return false; var gain = recue ? o.Donne : o.Recoit; var perte = recue ? o.Recoit : o.Donne;
+                f.Ligne("Cabinet/recevoir", "Vous recevez", MotsDuPays.Cede(e, gain, recue ? o.De : o.A), gain.Vide ? Ton.Sourd : Ton.Bon); f.Ligne("Cabinet/ceder", "Vous cédez", MotsDuPays.Cede(e, perte, e.Maison), perte.Vide ? Ton.Sourd : Ton.Mauvais); f.Ligne("AlertesEtOrdres/sablier", "Trêve", o.TreveAnnees + (o.TreveAnnees > 1 ? " ans" : " an")); if (!recue) return true;
                 f.Gestes(new Geste(ACCEPTER, "AlertesEtOrdres/coche", () => { Fermer(); m.Ordonner(IntentionsDuPays.AccepterLaPaix(e.Maison, id), "Paix avec " + nom); }, "La guerre avec " + nom + " finit demain.").Avec("Accepter").Grave(), new Geste(REFUSER, "Cabinet/croix", () => { Fermer(); m.Ordonner(IntentionsDuPays.RefuserLaPaix(e.Maison, id), "Paix refusée"); }, "La guerre continue.").Avec("Refuser"), new Geste(PLUS_TARD, "AlertesEtOrdres/sablier", Fermer, "L'offre reste ouverte, à la page Diplomatie.").Avec("Plus tard")); return true;
             });
         }

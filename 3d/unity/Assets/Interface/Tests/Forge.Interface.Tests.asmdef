@@ -1,6 +1,6 @@
 {
     "name": "Forge.Interface.Tests",
-    "references": ["Forge.Interface", "UnityEngine.UI", "Forge.Pont", "Forge.Pont.Tests"],
+    "references": ["Forge.Interface", "UnityEngine.UI", "Forge.Pont", "Forge.Pont.Tests", "Forge.Interface.Editor"],
     "includePlatforms": ["Editor"],
     "optionalUnityReferences": ["TestAssemblies"]
 }

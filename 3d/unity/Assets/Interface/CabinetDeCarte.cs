@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Forge.Pont;
@@ -9,406 +10,210 @@ using UnityEngine.UI;
 
 namespace Forge.Interface
 {
+    // La carte et son écran. En haut, l'écran du pays (`EcranDuPays`) ; à gauche, le rail et son volet, où s'ouvrent aussi la province choisie et la paix ; à droite, les
+    // affaires en cours ; en bas, l'armée tenue, la ville et les modes de la carte. Cette classe pose ces pièces, leur dit où mènent une terre, une armée et une
+    // page, et reçoit la souris et le clavier : un clic choisit, un clic droit fait marcher l'armée tenue, Échap ferme ce qui est devant.
     [DefaultExecutionOrder(100)]
     public sealed class CabinetDeCarte : MonoBehaviour
     {
         public const float SEUIL_CLIC_PX = 6f;
-        public const string DOSSIERS = "Dossiers de la barre";
-        public const string AIDE ="Clic : choisir une terre · Glisser : déplacer · Molette : zoomer · Échap : fermer";
-        public const string PAYS = "Pays de la barre";
-        public const string ETAT = "État de la carte";
-        // Le nom du bandeau, sa date, la ligne qui dit la pause ou la vitesse, et la commande qui arrête et relance le temps.
-        public const string BANDEAU = "FORGE · Le cabinet", DATE = "Date du monde", ALLURE = "Allure du temps", TEMPS = "Pause / Reprendre", CRANS = "Crans de la vitesse";
-        public const string EN_PAUSE = "En pause", DATE_ABSENTE = "Date non servie";
-        public LecturePartie Partie { get; set; }
-        public CelluleDeCarte Retenue => retenue;
-        // Le nom de l'objet du panneau de la province gardée ; son titre écrit est celui de la province.
-        public const string TERRITOIRE = "Territoire conservé";
-        public AccueilDuPays Accueil => accueil;
-        public BoutonDeLaVille Ville => ville;
-        public PremiersGestes Gestes => premiersGestes;
         // La demi-hauteur, en km, de la vue posée sur le siège du joueur quand sa maison apparaît : son pays et ses voisins.
         public const float DEMI_SUR_LE_SIEGE_KM = 450f;
-        // Le bouton qui ramène la vue sur ce siège ; et le pas des icônes des dossiers de la barre (56 de large, 4 d'écart).
-        public const string CAPITALE = "Ma capitale";
-        public const float PAS_DES_ICONES = 60f;
-        static readonly Rect TOUT_L_ECRAN = new Rect(0, 0, 1, 1);
-        Button capitale;
-        bool maisonOuverte; // « Votre maison » ouvert par le joueur ; l'accueil le cache tant qu'il est ouvert
-        CarteDessinee carte;
-        HorlogeDeCarte horloge;
-        FicheDeCellule fiche;
-        GameObject toile;
-        Text date, allure, maison, etat;
-        RawImage pause, reprise; // les deux icônes de « Pause / Reprendre » : une seule se montre
-        Image[] crans; // un cran par palier de vitesse, allumés jusqu'à celui que l'horloge sert
-        RectTransform bandeau, dossier, lieu;
-        AccueilDuPays accueil;
-        BoutonDeLaVille ville;
-        PremiersGestes premiersGestes;
+        public const string ETAT = "État de la carte", CAPITALE = "Ma capitale", SANS_MONDE = "Le monde ne répond pas.";
+        static readonly Rect TOUT_L_ECRAN = new Rect(0, 0, 1, 1); static readonly TimeSpan DELAI = TimeSpan.FromSeconds(10);
+
+        LecturePartie partie;
+        public LecturePartie Partie { get => partie; set { partie = value; if (Ecran != null) Ecran.Partie = value; } }
+        public EcranDuPays Ecran { get; private set; } public Volet Volet { get; private set; } public PageDeProvince Province { get; private set; } public PageDePaix Paix { get; private set; }
+        public ListeDesAffaires Affaires { get; private set; } public FicheDArmee Armee { get; private set; } public DossierBourg Bourg { get; private set; } public BoutonDeLaVille Ville { get; private set; } public AccueilDuPays Accueil { get; private set; }
+        // La terre choisie, dont le volet montre la province ; nulle à l'accueil, où un clic choisit un pays.
+        public CelluleDeCarte Retenue { get; private set; }
+        public LectureDeProvince LectureDeLaProvince { get; private set; }
+
+        CarteDessinee carte; HorlogeDeCarte horloge; FicheDeCellule fiche; CalquesCarte calques; CarteDeLaGuerre laGuerre; Text etat; IReadOnlyList<Page> pages;
+        readonly Dictionary<long, CelluleDeCarte> cellules = new Dictionary<long, CelluleDeCarte>(); CarteLue indexee; readonly HashSet<long> eclairees = new HashSet<long>(); string ensembleEclaire;
         string centreSur; // la maison sur le siège de laquelle la vue s'est posée, une fois
-        BarreDuPays jauges;
-        PanneauDeProvince province;
-        readonly HashSet<long> terresEclairees = new HashSet<long>(); // les terres de départ que la carte dessine
-        string ensembleDesTerres;
-        Button[] temps;
-        ColorBlock tempsOrdinaire, tempsEngage; // « Pause / Reprendre » sans et avec la matière d'engagement
-        CelluleDeCarte retenue; // la terre gardée
-        CarteDeLaGuerre laGuerre;
-        double prochaineLecture;
-        Vector2? depart; bool eloigne;
+        int version = -1; bool avecLAccueil = true, eloigne; Vector2? depart;
 
         void Start() => Construire();
-        void Update()
-        {
-            if (toile == null) return;
-            if (!Partie.Occupee && Time.realtimeSinceStartupAsDouble >= prochaineLecture)
-            {
-                prochaineLecture = Time.realtimeSinceStartupAsDouble + 1;
-                _ = Partie.Actualiser();
-            }
-            var souris = Mouse.current; Vector2 ici = souris?.position.ReadValue() ?? Vector2.zero;
-            bool appui = souris?.leftButton.wasPressedThisFrame == true, relache = souris?.leftButton.wasReleasedThisFrame == true, hors = (appui || relache) && HorsCarte(ici);
-            if (relache && !hors) fiche.Survoler(ici);
-            Noter(ici, appui, relache, hors, relache && !hors ? fiche.Survolee : null);
-            Afficher();
-        }
 
         public void Construire()
         {
-            if (toile != null) return;
-            carte = GetComponent<CarteDessinee>(); horloge = GetComponent<HorlogeDeCarte>(); fiche = GetComponent<FicheDeCellule>();
-            var prototype = GetComponent<ReperesDeDepart>();
-            if (prototype != null) { prototype.enabled = false; prototype.Arreter(); }
-            Partie = Partie ?? LecturePartie.Locale(carte.port);
-            foreach (var ancien in GetComponentsInChildren<Canvas>()) ancien.gameObject.SetActive(false);
-            toile = new GameObject("Cabinet", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            toile.transform.SetParent(transform, false);
-            toile.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-            toile.GetComponent<Canvas>().sortingOrder = 10;
-            var echelle = toile.GetComponent<CanvasScaler>();
-            echelle.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            echelle.referenceResolution = REFERENCE;
-            ConstruireLeBandeau();
-            var pays = (RectTransform)bandeau.Find(PAYS); var dossiers = (RectTransform)bandeau.Find(DOSSIERS);
-            // « Votre maison » s'ouvre de la première icône des dossiers, et se ferme de sa croix ; l'accueil le cache.
-            dossier = SocleInterface.Panneau(toile.transform, "Votre maison", 1312, SocleInterface.HAUT_DES_PANNEAUX, 584, 536);
-            SocleInterface.Croix(dossier, () => OuvrirLaMaison(false), "Ferme le panneau de votre maison.");
-            EmblemeCommande.Icone(dossiers, "Votre maison", 0, () => OuvrirLaMaison(!maisonOuverte), "Votre maison : ouvre ou ferme le panneau de votre maison : son siège, ses lieux, ses ordres et ses guerres.");
-            maison = SocleInterface.Texte(dossier, "Lecture de la partie…", 24, 88, 536);
-            gameObject.AddComponent<CommandesMaison>().Initialiser(dossier,
-                () => Partie.Monde?.Presente == true ? Partie.Monde.Donnees.MaisonDuJoueur : null,
-                LectureDossier.Locale(carte.port), OrdreConfirme.Local(carte.port));
-            // Le panneau de la province gardée, à la place de « Votre maison » : les deux ne s'ouvrent pas ensemble. Il laisse libre le coin
-            // d'en bas, où se tient « Ma capitale ». Sa croix relâche la terre, comme Échap.
-            province = gameObject.AddComponent<PanneauDeProvince>();
-            province.Initialiser(toile.transform, TERRITOIRE, carte.port, () => retenue, MaisonDuJoueur, () => Partie, TerresLues, id => laGuerre != null ? laGuerre.CouleurDuPays(id) : CouleursDesPays.Repli(id),
-                ville, OuvrirLaGuerre, () => { Relacher(); lieu.gameObject.SetActive(false); });
-            lieu = province.Panneau;
-            gameObject.AddComponent<DossierBourg>().Initialiser(toile.transform, lieu, carte.port, () => retenue);
-            // L'état de la carte s'écrit au centre de l'écran, que la carte couvre tout (960, 540).
-            etat = SocleInterface.Texte(toile.transform, "La carte se prépare…", 660, 492, 600); etat.name = ETAT;
-            etat.rectTransform.sizeDelta = new Vector2(600, 96); etat.alignment = TextAnchor.MiddleCenter; etat.color = SocleInterface.Couleur("papier"); etat.raycastTarget = false;
-            gameObject.AddComponent<CalquesCarte>().Initialiser(carte, toile.transform,
-                () => Partie.Monde?.Presente == true ? Partie.Monde.Donnees.Monde : null, () => retenue);
-            var menu = gameObject.AddComponent<MenuCabinet>(); menu.Initialiser(toile.transform); menu.AvantDOuvrir = Relacher;
-            // Le Menu est la dernière icône du bandeau, après celle de la ville.
-            var duMenu = toile.transform.Find("Menu").GetComponent<Button>(); EmblemeCommande.Reduire(duMenu, EmblemeCommande.Motif("Menu"), new Vector2(BoutonDeLaVille.LARGEUR, SocleInterface.HauteurCommande));
-            ((RectTransform)duMenu.transform).anchoredPosition = new Vector2(BoutonDeLaVille.X + PAS_DES_ICONES, -BoutonDeLaVille.Y);
-            var bulle = toile.transform.Find("Menu").GetComponent<Infobulle>(); bulle.phrase = bulle.Phrase + "\n" + AIDE; // les gestes de la carte, au survol du Menu
-            gameObject.AddComponent<DossierVoisins>().Initialiser(toile.transform, dossiers, carte.port, 2 * PAS_DES_ICONES);
-            // En bas à droite de la carte, sous la fiche de la terre : la vue revient sur le siège servi.
-            capitale = Bouton(toile.transform, CAPITALE, 1696, 1012, 200, () => CentrerSurLeSiege(true), "Ma capitale : recentre la carte sur le siège de votre maison.");
-            foreach (var texte in toile.GetComponentsInChildren<Text>()) texte.supportRichText = false;
-            gameObject.AddComponent<DossierMaison>().Initialiser(toile.transform,
-                () => Partie.Monde?.Presente == true ? Partie.Monde.Donnees.MaisonDuJoueur : null, carte.port, dossiers, PAS_DES_ICONES);
-            var dossierPays = gameObject.AddComponent<DossierPays>();
-            dossierPays.Initialiser(toile.transform, pays, () => Partie.Monde, () => Partie.Terres, LectureDossier.Locale(carte.port), NomsDesTerres.Local(carte.port));
-            var duPays = pays.GetComponentInChildren<Button>(); ((RectTransform)duPays.transform).sizeDelta = pays.sizeDelta; pays.GetComponentInChildren<EmblemeCommande>(true)?.gameObject.SetActive(false);
-            duPays.targetGraphic.color = Color.clear; duPays.transition = Selectable.Transition.None; // l'écu est le bouton : aucune matière derrière lui
-            var ecu = SocleInterface.Icone(duPays.transform, "Cabinet/ecu", -4, 0, 64); ecu.name = BarreDuPays.ECU;
-            foreach (var autre in duPays.GetComponentsInChildren<RawImage>()) if (autre != ecu) autre.gameObject.SetActive(false);
-            jauges = new BarreDuPays(bandeau, ecu);
-            // À droite du feuillet du pays, ses gestes ; le panneau s'ouvre et se ferme avec lui.
-            gameObject.AddComponent<GestesDesJauges>().Initialiser(dossierPays.Cadre, () => Partie.Monde, () => Partie.Gestes, OrdreConfirme.Local(carte.port));
-            // Le feuillet de la guerre, ouvert depuis le panneau « Votre maison » ; ses ordres visent la terre gardée sur la carte.
-            gameObject.AddComponent<DossierGuerre>().Initialiser(toile.transform, dossier, () => Partie.Monde?.Presente == true ? Partie.Monde.Donnees.MaisonDuJoueur : null,
-                () => retenue, OrdreConfirme.Local(carte.port), NomsDesTerres.Local(carte.port), carte.port);
-            var villes = gameObject.AddComponent<VillesDeCarte>(); villes.Installer();
-            var lieux = gameObject.AddComponent<LieuxDeCarte>(); lieux.Installer();
-            var fleches = gameObject.AddComponent<FlechesDeCarte>(); fleches.Installer(lieux);
-            var guerre = laGuerre = gameObject.AddComponent<CarteDeLaGuerre>(); guerre.Installer(); var atlas = gameObject.AddComponent<AtlasDeCarte>(); atlas.Installer(guerre);
-            var calques = GetComponent<CalquesCarte>(); calques.Brancher(lieux, fleches, guerre, atlas, villes); atlas.Eviter(calques);
+            if (Ecran != null) return;
+            carte = GetComponent<CarteDessinee>(); horloge = GetComponent<HorlogeDeCarte>(); fiche = GetComponent<FicheDeCellule>(); int port = carte.port; var prototype = GetComponent<ReperesDeDepart>(); if (prototype != null) { prototype.enabled = false; prototype.Arreter(); }
+            partie = partie ?? LecturePartie.Locale(port); foreach (var ancien in GetComponentsInChildren<Canvas>()) ancien.gameObject.SetActive(false);
+            var temps = new ReglageDuTemps { Date = () => horloge.Absence == null ? horloge.Lue?.Date : null, JoursParSeconde = () => horloge.Absence == null ? horloge.Lue?.JoursParSeconde : null, Refus = RefusDuTemps, Basculer = horloge.Basculer, Regler = horloge.Regler }; horloge.Refus = RefusDuTemps;
+            Ecran = new EcranDuPays(transform, partie, temps, Depot.Local(port, () => Ecran?.Etat.Maison), NomsDesTerres.Local(port)); var toile = Ecran.Cadre; var pays = Ecran.Etat; var main = Ecran.Main;
+            // L'état de la carte s'écrit au centre de l'écran tant qu'elle n'est pas dessinée.
+            etat = Pieces.Ecrire(toile, ETAT, "La carte se prépare…", 0, 0, 600, 96, Pieces.TITRE, Ton.Titre, TextAnchor.MiddleCenter); etat.horizontalOverflow = HorizontalWrapMode.Wrap; Pieces.Ancrer(etat.rectTransform, Pieces.CENTRE, 0, 0);
+
+            calques = gameObject.AddComponent<CalquesCarte>(); calques.Initialiser(carte, toile); var villes = gameObject.AddComponent<VillesDeCarte>(); villes.Installer(); var lieux = gameObject.AddComponent<LieuxDeCarte>(); lieux.Installer(); var fleches = gameObject.AddComponent<FlechesDeCarte>(); fleches.Installer(lieux);
+            laGuerre = gameObject.AddComponent<CarteDeLaGuerre>(); laGuerre.Installer(); var atlas = gameObject.AddComponent<AtlasDeCarte>(); atlas.Installer(laGuerre); calques.Brancher(lieux, fleches, laGuerre, atlas, villes); atlas.Eviter(calques);
             // Les capitales se lisent dans les pays jouables que la partie lit déjà.
-            villes.Brancher(() => Partie?.Jouables != null && Partie.Jouables.Presente ? Partie.Jouables.Donnees : null, guerre, atlas); lieux.Eviter(guerre, calques);
-            // L'accueil se tient à droite de la carte tant que le monde n'a ni accepté le choix ni servi de maison ; il lit le pays des terres sur la carte de la guerre.
-            int port = carte.port;
-            accueil = new AccueilDuPays(toile.transform, () => Partie, () => guerre.Terres,
-                id => { using (var c = new ClientPays(port, System.TimeSpan.FromSeconds(10))) return c.LireTerres(id); });
-            foreach (var texte in accueil.Panneau.GetComponentsInChildren<Text>(true)) texte.supportRichText = false;
-            // Les trois premiers gestes, en bas à gauche sous les feuillets ; « Lever une armée » ouvre le feuillet de la guerre comme sa commande de « Votre maison ».
-            premiersGestes = new PremiersGestes(toile.transform, () => Partie, () => horloge.Lue, horloge.Basculer, ville,
-                OuvrirLaGuerre,
-                () => guerre.Guerres);
-            foreach (var texte in premiersGestes.Panneau.GetComponentsInChildren<Text>(true)) texte.supportRichText = false;
-            gameObject.AddComponent<InfobulleDeTerre>().Initialiser(toile.GetComponent<Canvas>(), LectureDossier.Locale(carte.port), () => fiche.Survolee,
-                () => Mouse.current == null ? 0 : RangSous(Mouse.current.position.ReadValue(), fiche.Survolee), TerresLues);
+            villes.Brancher(() => Partie?.Jouables != null && Partie.Jouables.Presente ? Partie.Jouables.Donnees : null, laGuerre, atlas); lieux.Eviter(laGuerre, calques);
+
+            pages = new PagesDuPays(pays, main, id => laGuerre.CouleurDuPays(id)).Pages; Volet = new Volet(toile, pages) { Change = Tourner }; LectureDeLaProvince = LectureDeProvince.Locale(port);
+            Province = new PageDeProvince(pays, main, LectureDeLaProvince, id => CelluleDe(id)?.Relief, id => laGuerre.CouleurDuPays(id)); Paix = new PageDePaix(pays, main, PageDePaix.Locale(port)); Affaires = new ListeDesAffaires(toile, pays, main);
+            Armee = new FicheDArmee(toile, pays, main, (maison, cellule) => { using (var c = new ClientGuerre(port, DELAI)) return c.LireOrdres(maison, cellule); }); Bourg = new DossierBourg(toile, pays, main, LectureDossier.Locale(port)); Ville = new BoutonDeLaVille(toile, () => Partie, BoutonDeLaVille.Par(gameObject));
+            // L'accueil lit le pays de chaque terre sur la carte de la guerre ; le jour qui applique le choix se joue sans lancer le temps.
+            Accueil = new AccueilDuPays(toile, () => Partie, () => laGuerre.Terres, id => { using (var c = new ClientPays(port, DELAI)) return c.LireTerres(id); }, () => { using (var c = new ClientHorloge(port, DELAI)) return c.Jouer(1); }, id => laGuerre.Terres == null ? (Color?)null : laGuerre.CouleurDuPays(id), c => Mener(c));
+
+            main.Voir = c => Mener(c); main.Garder = c => { Mener(c); Garder(CelluleDe(c)); }; main.Ouvrir = nom => Volet.Ouvrir(nom); main.Onglet = Volet.Choisir; main.Recrire = Volet.Recrire; main.Bourg = Bourg.Ouvrir; main.Ville = Ville.Entrer; main.RefusDeLaVille = () => Ville.Refus;
+            main.Armee = Tenir; main.Paix = adverse => { Paix.Ouvrir(adverse); Volet.Montrer(Paix.Page); }; Ecran.Vue.Regler(new Geste(CAPITALE, "Cabinet/centrer", () => CentrerSurLeSiege(true), new Bulle(CAPITALE, "Y ramène la carte.", "C")));
+            gameObject.AddComponent<InfobulleDeTerre>().Initialiser(Ecran.Toile, LectureDossier.Locale(port), () => fiche.Survolee, () => Mouse.current == null ? 0 : RangSous(Mouse.current.position.ReadValue(), fiche.Survolee), () => laGuerre.Terres, Completer, () => pays.Version + calques.Version);
             Afficher();
         }
 
-        string MaisonDuJoueur() => Partie?.Monde?.Presente == true ? Partie.Monde.Donnees.MaisonDuJoueur : null;
-        // Le feuillet de la guerre, ouvert comme par sa commande de « Votre maison » ; déjà ouvert, il le reste.
-        void OuvrirLaGuerre() { if (!GetComponent<DossierGuerre>().Feuillet.Ouvert) dossier.GetComponentsInChildren<Button>(true).First(b => b.name == DossierGuerre.COMMANDE).onClick.Invoke(); }
+        // Pourquoi le temps ne se règle pas : le monde manque, ou aucun pays n'est encore pris.
+        string RefusDuTemps() => horloge.Lue == null || horloge.Absence != null ? SANS_MONDE : Accueil != null && Accueil.Ouvert ? AccueilDuPays.SANS_PAYS : null;
 
-        // Le bandeau, de gauche à droite : l'écu du pays et ce qu'il possède (`BarreDuPays`), les icônes qui ouvrent les dossiers, la ville
-        // et le menu, puis la date et les commandes du temps.
-        void ConstruireLeBandeau()
+        // --- À chaque image ------------------------------------------------------------------------------------------------------------------------
+
+        void Update()
         {
-            bandeau = SocleInterface.Bandeau(toile.transform, BANDEAU, 0, 0, 1920, SocleInterface.HAUTEUR_DU_BANDEAU, true);
-            // L'écu : le bouton du pays. Son feuillet y pose son icône, que `BarreDuPays` teint de la couleur du pays.
-            SocleInterface.Cadre(bandeau, PAYS, 12, 8, 56, 64);
-            SocleInterface.Cadre(bandeau, DOSSIERS, BoutonDeLaVille.X - 3 * PAS_DES_ICONES, BoutonDeLaVille.Y, 2 * PAS_DES_ICONES + 56, SocleInterface.HauteurCommande);
-            ville = new BoutonDeLaVille(bandeau, () => Partie, BoutonDeLaVille.Par(gameObject));
-            const float x = 1462, largeur = 226;
-            date = SocleInterface.Texte(bandeau, "Lecture de la date…", x, 10, largeur, 22); date.name = DATE;
-            date.rectTransform.sizeDelta = new Vector2(largeur, 34); date.alignment = TextAnchor.MiddleCenter; date.color = SocleInterface.Couleur("papier");
-            allure = SocleInterface.Texte(bandeau, "", x, 44, largeur, 16); allure.name = ALLURE;
-            allure.rectTransform.sizeDelta = new Vector2(largeur, 24); allure.alignment = TextAnchor.MiddleCenter; allure.color = SocleInterface.Couleur("or");
-            const float cran = 22, entre = 6; int n = HorlogeDeCarte.PALIERS.Length; float debut = (largeur - n * cran - (n - 1) * entre) / 2;
-            var rang = SocleInterface.Cadre(bandeau, CRANS, x, 54, largeur, 6);
-            crans = Enumerable.Range(0, n).Select(i => SocleInterface.Aplat(SocleInterface.Cadre(rang, "Cran", debut + i * (cran + entre), 0, cran, 6), SocleInterface.Couleur("metal"))).ToArray();
-            temps = new[] { DuTemps("Ralentir", 1698, 52, "ralentir", horloge.Ralentir, "Ralentit le temps du monde."),
-                DuTemps(TEMPS, 1756, 88, null, horloge.Basculer, "Arrête le temps du monde, ou le relance."),
-                DuTemps("Accélérer", 1850, 52, "accelerer", horloge.Accelerer, "Accélère le temps du monde.") };
-            reprise = SocleInterface.Icone(temps[1].transform, "AlertesEtOrdres/vitesse", 28, 6, 32); pause = SocleInterface.Icone(temps[1].transform, "AlertesEtOrdres/pause", 28, 6, 32);
-            // La teinte d'engagement du socle : `Afficher` la montre sur « Pause / Reprendre » tant que le pays attend le temps.
-            tempsOrdinaire = tempsEngage = temps[1].colors; tempsEngage.normalColor = tempsEngage.selectedColor = SocleInterface.Couleur("alerte"); tempsEngage.highlightedColor = SocleInterface.Couleur("cuivre");
+            if (Ecran == null) return; double maintenant = Time.realtimeSinceStartupAsDouble; Ecran.Lire(maintenant); if (LectureDeLaProvince.Pas(Ecran.Etat.Maison, maintenant)) Volet.Recrire(); if (Volet.Montree == Paix.Page && Paix.Pas(maintenant)) Volet.Recrire();
+            var souris = Mouse.current; Vector2 ici = souris?.position.ReadValue() ?? Vector2.zero; bool appui = souris?.leftButton.wasPressedThisFrame == true, relache = souris?.leftButton.wasReleasedThisFrame == true, droit = souris?.rightButton.wasPressedThisFrame == true;
+            bool hors = (appui || relache || droit) && HorsCarte(ici); if ((relache || droit) && !hors) fiche.Survoler(ici); Noter(ici, appui, relache, hors, relache && !hors ? fiche.Survolee : null); if (droit && !hors) Diriger(fiche.Survolee);
+            Ecouter(Keyboard.current); Afficher();
         }
-        Button DuTemps(string nom, float x, float largeur, string signe, System.Action action, string phrase)
-        {
-            var bouton = SocleInterface.Commande(bandeau, nom, x, 18, action, phrase: phrase);
-            ((RectTransform)bouton.transform).sizeDelta = new Vector2(largeur, SocleInterface.HauteurCommande); bouton.GetComponentInChildren<Text>().gameObject.SetActive(false);
-            if (signe != null) EmblemeCommande.Signe(bouton.transform, signe, (largeur - 20) / 2, (SocleInterface.HauteurCommande - 20) / 2, 20, SocleInterface.Couleur("papier"));
-            return bouton;
-        }
-
-        void OnDestroy() => ViderTerres();
-
-        // Les terres de `/terres` que la carte de la guerre lit déjà ; nulles avant elle, ou tant qu'elles ne sont pas lues.
-        TerresDeLaCarte TerresLues() => laGuerre != null ? laGuerre.Terres : null;
-
-        // Le rang du lieu de `terre` sous ce point de l'écran, par le relief ; 0 (le bourg) hors de la terre, ou sur une carte sans lieux.
-        long RangSous(Vector2 ecran, CelluleDeCarte terre)
-        {
-            if (terre == null || !(carte.SolSous(ecran) is Vector3 sol)) return 0;
-            var lieu = carte.LieuSous(sol);
-            return lieu.HasValue && lieu.Value.cellule.CellId == terre.CellId ? lieu.Value.rang : 0;
-        }
-
-        static Button Bouton(Transform parent, string nom, float x, float y, float largeur, UnityEngine.Events.UnityAction action, string phrase)
-        {
-            var bouton = SocleInterface.Commande(parent, nom, x, y, () => action(), phrase: phrase);
-            bouton.GetComponent<RectTransform>().sizeDelta = new Vector2(largeur, SocleInterface.HauteurCommande);
-            bouton.GetComponentInChildren<Text>().rectTransform.sizeDelta = new Vector2(largeur, SocleInterface.HauteurCommande);
-            bouton.GetComponentInChildren<Text>().supportRichText = false;
-            return bouton;
-        }
-
-        // Les commandes de la toile, cachées comprises, qui ne disent pas ce qu'elles font ; une phrase qui répète le nom ne dit rien.
-        public static string[] CommandesSansPhrase(Transform toile)
-        {
-            var boutons = toile.GetComponentsInChildren<Button>(true);
-            if (boutons.Length == 0) throw new System.ArgumentException("aucune commande dans le cabinet");
-            return boutons.Where(b => { var i = b.GetComponent<Infobulle>(); return i == null || string.IsNullOrWhiteSpace(i.Phrase) || i.Phrase == b.name; }) // == d'Unity : pas de « is », qui voit le faux null de l'éditeur
-                .Select(b => b.name).ToArray();
-        }
-
-        // Un clic gauche court garde la terre ; s'écarter de plus de SEUIL_CLIC_PX (celui du survol, pour que ce clic compte aussi au double-clic) en fait un glisser.
-        public bool Noter(Vector2 ici, bool appui, bool relache, bool horsCarte, CelluleDeCarte sous)
-        {
-            if (appui) { depart = horsCarte ? (Vector2?)null : ici; eloigne = false; }
-            if (depart is Vector2 d && (ici - d).magnitude > SEUIL_CLIC_PX) eloigne = true;
-            bool clic = relache && depart != null && !eloigne && !horsCarte && sous != null;
-            if (relache) depart = null;
-            if (clic) Garder(sous);
-            return clic;
-        }
-        public bool HorsCarte(Vector2 ecran) // hors de la vue de la carte, ou sur un graphique de l'interface, au point donné
-        {
-            if (carte.camera == null || !carte.camera.pixelRect.Contains(ecran)) return true;
-            var touches = new List<RaycastResult>();
-            if (EventSystem.current != null) EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = ecran }, touches);
-            return touches.Count > 0;
-        }
-        public bool Relacher()
-        {
-            if (retenue == null) return false;
-            carte.Demarquer(); retenue = null; return true;
-        }
-
-        // Garde la terre : son panneau s'ouvre, et la carte la marque.
-        public void Garder(CelluleDeCarte cellule)
-        {
-            if (cellule == null) return;
-            retenue = cellule; maisonOuverte = false;
-            // Une terre que la carte ne dessine pas se garde sans marque, et l'ancienne marque tombe.
-            if (!carte.Marquer(cellule.CellId, SocleInterface.Couleur("alerte"))) carte.Demarquer();
-            // Pendant l'accueil, la terre cliquée montre la fiche de son pays ; seul « Commencer » envoie le choix.
-            accueil?.Designer(cellule.CellId);
-        }
-
-        // Les sièges des départs conseillés, tant que l'accueil est ouvert sur un monde présent sans maison du joueur ; sinon null.
-        IReadOnlyList<long> TerresConseillees()
-        {
-            var monde = Partie?.Monde;
-            if (accueil == null || !accueil.Ouvert || monde == null || !monde.Presente || monde.Donnees.MaisonDuJoueur != null) return null;
-            var conseilles = accueil.Conseilles();
-            return conseilles.Count == 0 ? null : conseilles.Where(f => f.Siege.CellId != null).Select(f => f.Siege.CellId.Value).ToArray();
-        }
-
-        // « Pause / Reprendre » porte l'engagement : le pays est choisi (reçu) ou servi, et le monde est en pause.
-        public bool TempsMisEnAvant { get; private set; }
-        public static bool TempsAttendu(Lecture<MondeAvecMaisonLu> monde, RecuIntention recu, HorlogeLue horloge)
-            => horloge != null && horloge.JoursParSeconde == 0 && (recu?.Acceptee == true || monde != null && monde.Presente && monde.Donnees.MaisonDuJoueur != null);
-
-        static void Detruire(Object o) { if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
-
-        void ViderTerres()
-        {
-            foreach (long terre in terresEclairees) carte.Eteindre(terre);
-            terresEclairees.Clear(); ensembleDesTerres = null;
-        }
-
-        // Une surbrillance par siège de départ conseillé ; recréées seulement si l'ensemble servi (ou la carte posée) change.
-        void AfficherTerres()
-        {
-            var sieges = TerresConseillees();
-            string cle = sieges == null ? null : string.Join(",", sieges.OrderBy(c => c)) + "|" + carte.CellulesServies;
-            if (cle != ensembleDesTerres)
-            {
-                ViderTerres(); ensembleDesTerres = cle;
-                if (sieges != null) PoserTerres(sieges);
-            }
-            // La terre gardée garde son rouge : la marque passe devant l'éclat, qui revient quand elle est relâchée.
-            foreach (long terre in terresEclairees) carte.Eclairer(terre, SocleInterface.Couleur("or"));
-        }
-
-        // La surbrillance d'une terre de départ est une teinte du terrain lui-même, à l'or du socle : le relief, les bords
-        // et les frontières s'y lisent toujours. Un siège dont la carte ne dessine pas la cellule n'en a pas.
-        void PoserTerres(IReadOnlyList<long> sieges)
-        {
-            foreach (long siege in sieges) if (carte.Eclairer(siege, SocleInterface.Couleur("or"))) terresEclairees.Add(siege);
-        }
+        void OnDestroy() { Eteindre(); if (horloge != null) horloge.Refus = null; Ecran?.Detruire(); }
 
         public void Afficher()
         {
-            foreach (Transform enfant in transform) if (enfant.name != "Cabinet" && enfant.gameObject.activeSelf && enfant.GetComponent<Canvas>() != null) enfant.gameObject.SetActive(false);
+            foreach (Transform enfant in transform) if (enfant.name != EcranDuPays.NOM && enfant.gameObject.activeSelf && enfant.GetComponent<Canvas>() != null) enfant.gameObject.SetActive(false);
             // La carte couvre tout l'écran, même sous une caméra donnée par la scène qui n'en montrait qu'une part.
             if (carte.camera != null && carte.camera.rect != TOUT_L_ECRAN) carte.camera.rect = TOUT_L_ECRAN;
-            AfficherLeTemps();
-            string duJoueur = Partie.Jouable?.Pays.Id;
-            jauges.Afficher(Partie, accueil.Choisi, Partie.Jouable?.Pays.Nom, duJoueur != null && laGuerre.Terres != null ? laGuerre.CouleurDuPays(duJoueur) : (Color?)null);
-            etat.gameObject.SetActive(carte.CellulesServies < 0);
-            if (carte.CellulesServies < 0) etat.text = carte.TexteAffiche ?? "La carte se prépare…";
-            accueil.Afficher();
-            Liberer();
-            // Rien ne s'ouvre sans un clic : « Votre maison » par son icône, la province par une terre gardée ; le dernier clic l'emporte, et l'accueil passe devant.
-            dossier.gameObject.SetActive(maisonOuverte && !accueil.Ouvert); lieu.gameObject.SetActive(retenue != null && !maisonOuverte && !accueil.Ouvert);
-            capitale.gameObject.SetActive(carte.Vue != null && carte.camera != null && SiegePlace() != null);
-            ville.Afficher();
-            premiersGestes.Afficher();
-            CentrerSurLeSiege(false);
-            AfficherTerres();
-            AfficherMaison();
+            // Une terre marquée à l'accueil disait un pays : elle ne se garde pas quand la partie s'ouvre.
+            Accueil.Afficher(); bool accueil = Accueil.Ouvert; if (avecLAccueil && !accueil && Retenue == null) carte.Demarquer(); avecLAccueil = accueil;
+            string pays = Partie?.Jouable?.Pays.Id; Ecran.Afficher(laGuerre.Terres, laGuerre.Guerres, pays != null && laGuerre.Terres != null ? laGuerre.CouleurDuPays(pays) : (Color?)null, Accueil.Choisi);
+            bool prete = carte.CellulesServies >= 0; if (etat.gameObject.activeSelf == prete) etat.gameObject.SetActive(!prete); if (!prete) etat.text = carte.TexteAffiche ?? "La carte se prépare…"; if (Volet.Rail.gameObject.activeSelf == accueil) Volet.Rail.gameObject.SetActive(!accueil);
+            if (version != Ecran.Etat.Version) { version = Ecran.Etat.Version; Volet.Recrire(); } Volet.Afficher(); Affaires.Afficher(Armee.Choisie); Armee.Afficher(); Bourg.Afficher(Time.realtimeSinceStartupAsDouble); Ville.Afficher();
+            Ecran.Vue.Montrer(!accueil && carte.Vue != null && carte.camera != null && SiegePlace() != null); Liberer(); CentrerSurLeSiege(false); Eclairer();
         }
 
-        // La date servie, sans calcul ; en pause, le mot ; en marche, un cran allumé par palier jusqu'à la vitesse servie.
-        void AfficherLeTemps()
+        // --- La souris -----------------------------------------------------------------------------------------------------------------------------
+
+        // Un clic gauche court choisit ce qui est sous lui ; s'écarter de plus de SEUIL_CLIC_PX (celui du survol, pour que ce clic compte aussi au double-clic) en fait un glisser.
+        public bool Noter(Vector2 ici, bool appui, bool relache, bool horsCarte, CelluleDeCarte sous)
         {
-            var lue = horloge.Absence == null ? horloge.Lue : null; bool arrete = lue != null && lue.JoursParSeconde == 0;
-            date.text = lue != null ? TexteDuMonde.Date(lue.Date) : horloge.Absence != null ? DATE_ABSENTE : "Lecture de la date…";
-            allure.text = arrete ? EN_PAUSE : "";
-            int allumes = lue == null ? 0 : HorlogeDeCarte.PALIERS.Count(p => p <= lue.JoursParSeconde);
-            for (int i = 0; i < crans.Length; i++) { crans[i].enabled = lue != null && !arrete; crans[i].color = SocleInterface.Couleur(i < allumes ? "or" : "metal"); }
-            foreach (var bouton in temps) bouton.interactable = lue != null;
-            pause.gameObject.SetActive(!arrete); reprise.gameObject.SetActive(arrete);
-            bool enAvant = TempsAttendu(Partie.Monde, Partie.Recu, lue);
-            if (enAvant != TempsMisEnAvant) { TempsMisEnAvant = enAvant; temps[1].colors = enAvant ? tempsEngage : tempsOrdinaire; }
+            if (appui) { depart = horsCarte ? (Vector2?)null : ici; eloigne = false; } if (depart is Vector2 d && (ici - d).magnitude > SEUIL_CLIC_PX) eloigne = true;
+            bool clic = relache && depart != null && !eloigne && !horsCarte && sous != null; if (relache) depart = null; if (clic) Choisir(sous, ici); return clic;
         }
-
-        // La partie de l'écran que l'interface laisse à la carte, en parts de la fenêtre depuis le bas à gauche : sous le
-        // bandeau, au-dessus de la légende et des modes de carte, et à gauche du panneau ouvert à droite. Les positions sont celles de la toile, en points de
-        // `REFERENCE`, qui s'échelonne sur la largeur de l'écran ; un écran trop bas garde un dixième de sa hauteur à la carte.
-        public static readonly Vector2 REFERENCE = new Vector2(1920, 1080);
-        // Ce que la légende et les modes de carte prennent en bas de l'écran.
-        public const float HAUTEUR_DU_BAS = 132f;
-        public static Rect PartieLibre(Vector2 ecranPx, float hauteurDuBandeau, float? gaucheDuPanneau, float hauteurDuBas = 0f)
+        // La terre où l'armée doit marcher passe d'abord ; puis une armée du joueur sous la souris, une terre à mettre dans la paix, et la province.
+        void Choisir(CelluleDeCarte sous, Vector2 ici)
         {
-            float points = ecranPx.x / REFERENCE.x;
-            float haut = Mathf.Clamp(1f - hauteurDuBandeau * points / ecranPx.y, 0.2f, 1f), droite = gaucheDuPanneau is float g ? Mathf.Clamp(g / REFERENCE.x, 0.1f, 1f) : 1f;
-            float bas = Mathf.Clamp(hauteurDuBas * points / ecranPx.y, 0f, haut - 0.1f);
-            return Rect.MinMaxRect(0f, bas, droite, haut);
+            if (Accueil.Ouvert) { Garder(sous); return; } if (Armee.EnVisee) { Armee.Viser(sous.CellId); return; }
+            if (laGuerre.ArmeeSous(carte.camera, ici) is long armee && Ecran.Etat.Ordres != null && Ecran.Etat.Ordres.Armees.Any(a => a.Identifiant == armee)) { Armee.Choisir(armee); return; }
+            if (Volet.Montree == Paix.Page && Paix.Basculer(sous.CellId)) return; Garder(sous);
         }
+        // Le clic droit : l'armée tenue vise cette terre. Sans armée, il ne fait rien.
+        public void Diriger(CelluleDeCarte sous) { if (sous != null && Armee.Choisie != null) Armee.Viser(sous.CellId); }
 
-        // La vue de la carte connaît sa partie libre ; posée de nouveau quand elle change, pour que la caméra la suive à cette image.
-        void Liberer()
+        public bool HorsCarte(Vector2 ecran) // hors de la vue de la carte, ou sur un graphique de l'interface, au point donné
         {
-            if (carte.Vue == null || carte.camera == null || carte.camera.pixelWidth <= 0 || carte.camera.pixelHeight <= 0) return;
-            var libre = PartieLibre(new Vector2(carte.camera.pixelWidth, carte.camera.pixelHeight), bandeau.sizeDelta.y,
-                accueil.Ouvert || maisonOuverte || retenue != null ? PanneauDeProvince.X : (float?)null, HAUTEUR_DU_BAS);
-            if (carte.Vue.Liberer(libre)) carte.Vue.Poser(carte.camera, carte.transform);
+            if (carte.camera == null || !carte.camera.pixelRect.Contains(ecran)) return true; var touches = new List<RaycastResult>();
+            if (EventSystem.current != null) EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = ecran }, touches); return touches.Count > 0;
         }
 
-        // Le siège servi de la maison du joueur, posé sur la carte ; null sans maison servie, sans position servie, ou hors de la carte.
-        Vector3? SiegePlace()
+        // Garde la terre : la carte la marque, et sa province s'ouvre au volet. À l'accueil, elle dit le pays à prendre.
+        public void Garder(CelluleDeCarte cellule)
         {
-            var lue = Partie.Maison;
-            if (lue == null || !lue.Presente || !(lue.Donnees.Siege.Position is PointCarte siege)) return null;
-            return carte.PositionSurLaCarte(siege, 0f);
+            if (cellule == null) return;
+            // Une terre que la carte ne dessine pas se garde sans marque, et l'ancienne marque tombe.
+            if (!carte.Marquer(cellule.CellId, SocleInterface.Couleur("alerte"))) carte.Demarquer(); if (Accueil.Ouvert) { Accueil.Designer(cellule.CellId); return; }
+            Retenue = cellule; LectureDeLaProvince.Choisir(cellule.CellId); Volet.Montrer(Province.Page);
+        }
+        public bool Relacher() { if (Retenue == null) return false; carte.Demarquer(); Retenue = null; LectureDeLaProvince.Choisir(null); if (Volet.Montree == Province.Page) Volet.Fermer(); return true; }
+        // Le volet a quitté la province : sa terre se relâche.
+        void Tourner(Page avant) { if (avant == Province.Page && Volet.Montree != Province.Page) Relacher(); }
+        void Tenir(long armee) { Armee.Choisir(armee); var tenue = Ecran.Etat.Ordres?.Armees.FirstOrDefault(a => a.Identifiant == armee); if (tenue != null) Mener(tenue.CellId); }
+
+        // --- Le clavier ----------------------------------------------------------------------------------------------------------------------------
+
+        void Ecouter(Keyboard k)
+        {
+            if (k == null || EcranDuPays.Saisie || k.altKey.isPressed) return; if (k.escapeKey.wasPressedThisFrame) { Reculer(); return; } if (k.tabKey.wasPressedThisFrame) Ecran.Parcourir(k.shiftKey.isPressed);
+            if ((k.enterKey.wasPressedThisFrame || k.numpadEnterKey.wasPressedThisFrame) && !EcranDuPays.CommandeChoisie) Valider(); if (Accueil.Ouvert) return;
+            for (int i = 0; i < pages.Count; i++) if (k[Key.F1 + i].wasPressedThisFrame) Volet.Basculer(pages[i].Nom); if (k.cKey.wasPressedThisFrame) CentrerSurLeSiege(true); if (k.vKey.wasPressedThisFrame) Ville.Entrer();
+        }
+        // Échap ferme ce qui est devant, une chose à la fois ; quand il ne reste rien, le menu s'ouvre.
+        public void Reculer()
+        {
+            if (Ecran.Reculer()) return; if (Bourg.EnTrace) { Bourg.Renoncer(); return; } if (Bourg.Ouvert) { Bourg.Fermer(); return; } if (Armee.EnVisee || Armee.Visee != null) { Armee.Renoncer(); return; }
+            if (Armee.Choisie != null) { Armee.Choisir(null); return; } if (Volet.Montree != null) { Volet.Fermer(); return; } Ecran.Menu.Ouvrir();
+        }
+        // Entrée confirme ce qui attend une réponse : la petite fenêtre, le pays à prendre, la marche visée.
+        public void Valider() { if (Ecran.Fenetre.Valider()) return; if (Accueil.Ouvert) { if (Accueil.Commencer.interactable) Accueil.Commencer.onClick.Invoke(); return; } Armee.Confirmer(); }
+
+        // --- La vue --------------------------------------------------------------------------------------------------------------------------------
+
+        // La terre de cet identifiant, telle que la carte la sert ; nulle si elle ne la dessine pas.
+        CelluleDeCarte CelluleDe(long id) { if (!ReferenceEquals(indexee, carte.Lue)) { indexee = carte.Lue; cellules.Clear(); if (indexee != null) foreach (var c in indexee.Cellules) cellules[c.CellId] = c; } return cellules.TryGetValue(id, out var terre) ? terre : null; }
+
+        // Mène la vue sur une terre, au milieu de ce que l'interface laisse libre, sans jamais reculer plus loin qu'autour d'une capitale. Faux si la carte ne la dessine pas.
+        public bool Mener(long cellule)
+        {
+            if (carte.Vue == null || carte.camera == null || !(CelluleDe(cellule) is CelluleDeCarte terre) || !(carte.PositionSurLaCarte(Milieu(terre), 0f) is Vector3 ici)) return false; Viser(ici, Mathf.Min(carte.Vue.Demi, DEMI_SUR_LE_SIEGE_KM)); return true;
+        }
+        void Viser(Vector3 ici, float demi) { var point = new Vector2(ici.x, ici.z); carte.Vue.Changer(carte.camera.aspect); carte.Vue.Centrer(point, demi); carte.Vue.Amener(point, carte.Vue.Libre.center); carte.Vue.Poser(carte.camera, carte.transform); }
+        // Sa ville ; sans ville, le milieu de son plus grand contour.
+        static PointCarte Milieu(CelluleDeCarte terre)
+        {
+            if (terre.Villes.Count > 0) return terre.Villes[0].Position; double large = -1; var milieu = new PointCarte(0, 0);
+            foreach (var p in terre.Contour) { double gauche = p.Exterieur.Min(q => q.X), droite = p.Exterieur.Max(q => q.X), bas = p.Exterieur.Min(q => q.Y), haut = p.Exterieur.Max(q => q.Y), aire = (droite - gauche) * (haut - bas); if (aire > large) { large = aire; milieu = new PointCarte((gauche + droite) / 2, (bas + haut) / 2); } } return milieu;
         }
 
-        // Quand la maison du joueur est servie, la vue se pose une fois sur son siège servi ; ensuite le joueur la mène, et
-        // « Ma capitale » (`forcer`) l'y ramène par le même chemin.
+        // Le siège servi de la maison du joueur, posé sur la carte ; nul sans maison servie, sans position servie, ou hors de la carte.
+        Vector3? SiegePlace() { var lue = Partie?.Maison; return lue == null || !lue.Presente || !(lue.Donnees.Siege.Position is PointCarte siege) ? null : carte.PositionSurLaCarte(siege, 0f); }
+        // Quand la maison du joueur est servie, la vue se pose une fois sur son siège ; ensuite le joueur la mène, et « Ma capitale » (`forcer`) l'y ramène.
         void CentrerSurLeSiege(bool forcer)
         {
-            var lue = Partie.Maison;
-            if (lue == null || !lue.Presente || !forcer && lue.Donnees.Id == centreSur || carte.Vue == null || carte.camera == null) return;
-            if (!(SiegePlace() is Vector3 ici)) return;
-            centreSur = lue.Donnees.Id;
-            carte.Vue.Changer(carte.camera.aspect); carte.Vue.Centrer(new Vector2(ici.x, ici.z), DEMI_SUR_LE_SIEGE_KM); carte.Vue.Poser(carte.camera, carte.transform);
+            var lue = Partie?.Maison; if (lue == null || !lue.Presente || !forcer && lue.Donnees.Id == centreSur || carte.Vue == null || carte.camera == null || !(SiegePlace() is Vector3 ici)) return; centreSur = lue.Donnees.Id; Viser(ici, DEMI_SUR_LE_SIEGE_KM);
         }
 
-        void OuvrirLaMaison(bool ouvrir) { maisonOuverte = ouvrir; dossier.gameObject.SetActive(ouvrir && accueil != null && !accueil.Ouvert); }
-
-        // « Votre maison » dit la maison servie : son nom, son siège, ses lieux et la date du relevé ; sans maison, elle se tait derrière l'accueil.
-        void AfficherMaison()
+        // La partie de l'écran que l'interface laisse à la carte, en parts de la fenêtre depuis le bas à gauche : sous le bandeau, et à droite du volet ouvert. `toile`,
+        // `gauche` et `haut` sont en points de la toile ; la carte garde toujours un dixième de la largeur et un cinquième de la hauteur.
+        public static Rect PartieLibre(Vector2 toile, float gauche, float haut) => Rect.MinMaxRect(Mathf.Clamp(gauche / toile.x, 0, .9f), 0, 1, Mathf.Clamp(1 - haut / toile.y, .2f, 1));
+        void Liberer()
         {
-            var monde = Partie.Monde;
-            if (monde == null) return;
-            if (!monde.Presente) { EtatsLecture.Afficher(maison, EtatLecture.Panne, monde.Absence); return; }
-            maison.color = SocleInterface.Couleur("encre");
-            maison.rectTransform.sizeDelta = new Vector2(536, 80);
-            if (monde.Donnees.MaisonDuJoueur == null) { maison.text = AccueilDuPays.AUCUN; return; }
-            var lue = Partie.Maison;
-            if (lue == null || !lue.Presente) { EtatsLecture.Afficher(maison, EtatLecture.Absence, lue?.Absence ?? "Maison en attente"); return; }
-            int tenus = lue.Donnees.Lieux.Count; maison.text = (lue.Donnees.Nom ?? TexteDuMonde.Absence(lue.Donnees.Absents["nom"])) + "\nSiège : " + lue.Donnees.Siege.Nom
-                + "\n" + TexteDuMonde.Nombre(tenus) + (tenus == 1 ? " lieu tenu" : " lieux tenus") + " · relevé au " + TexteDuMonde.Date(monde.Donnees.Monde.Date);
-            maison.rectTransform.sizeDelta = new Vector2(536, 180);
-            maison.color = SocleInterface.Couleur("encre");
+            if (carte.Vue == null || carte.camera == null || carte.camera.pixelWidth <= 0 || carte.camera.pixelHeight <= 0) return; float gauche = Accueil.Ouvert ? AccueilDuPays.X + AccueilDuPays.LARGEUR : Volet.Montree != null ? Volet.X + Volet.LARGEUR : 0;
+            if (carte.Vue.Liberer(PartieLibre(Ecran.EnPoints(new Vector2(carte.camera.pixelWidth, carte.camera.pixelHeight)), gauche, BandeauDuMonde.HAUTEUR))) carte.Vue.Poser(carte.camera, carte.transform);
         }
+
+        // --- Les terres ----------------------------------------------------------------------------------------------------------------------------
+
+        // Le rang du lieu de `terre` sous ce point de l'écran, par le relief ; 0 (le bourg) hors de la terre, ou sur une carte sans lieux.
+        long RangSous(Vector2 ecran, CelluleDeCarte terre) { if (terre == null || !(carte.SolSous(ecran) is Vector3 sol)) return 0; var lieu = carte.LieuSous(sol); return lieu.HasValue && lieu.Value.cellule.CellId == terre.CellId ? lieu.Value.rang : 0; }
+
+        // Ce que l'infobulle d'un lieu dit de plus que lui : ce que montre le mode de la carte, les armées qui s'y tiennent, et ce que le monde y signale.
+        void Completer(Bulle b, long cellule, long rang)
+        {
+            calques.Completer(b, cellule, rang); if (laGuerre.Guerres != null) foreach (var a in laGuerre.Guerres.Armees.Where(a => a.CellId == cellule && a.Rang == rang)) b.Ligne("Armée " + DossierTerritoire.De(Ecran.Etat.NomDe(a.Maison)), MotsDuPays.Hommes(a.Hommes));
+            if (Ecran.Etat.Alertes != null) foreach (var a in Ecran.Etat.Alertes.Alertes) foreach (var c in a.Cas.Where(c => c.CellId == cellule && (c.Rang ?? rang) == rang)) b.Ligne(a.Nom, c.Mesure, MotsDuPays.TonDe(a.Gravite));
+        }
+
+        // Les terres éclairées à l'or : à l'accueil, les sièges des départs conseillés ; pendant une paix, celles qui changeraient de main.
+        IEnumerable<long> AEclairer()
+        {
+            if (!Accueil.Ouvert) return Volet.Montree == Paix.Page ? Paix.Terres : Enumerable.Empty<long>();
+            return Partie?.Monde != null && Partie.Monde.Presente ? Accueil.Conseilles().Where(f => f.Siege.CellId != null).Select(f => f.Siege.CellId.Value) : Enumerable.Empty<long>();
+        }
+        // La surbrillance est une teinte du terrain lui-même : le relief et les frontières s'y lisent toujours. Reposée seulement si l'ensemble, ou la carte, change ; une terre
+        // que la carte ne dessine pas n'en a pas.
+        void Eclairer()
+        {
+            var terres = AEclairer().OrderBy(c => c).ToArray(); string cle = string.Join(",", terres) + "|" + carte.CellulesServies; if (cle == ensembleEclaire) return; Eteindre(); ensembleEclaire = cle; foreach (long terre in terres) if (carte.Eclairer(terre, SocleInterface.Couleur("or"))) eclairees.Add(terre);
+        }
+        void Eteindre() { if (carte != null) foreach (long terre in eclairees) carte.Eteindre(terre); eclairees.Clear(); ensembleEclaire = null; }
+
+        // --- L'ouverture ---------------------------------------------------------------------------------------------------------------------------
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Installer()
-        {
-            SceneManager.sceneLoaded -= Ouvrir;
-            SceneManager.sceneLoaded += Ouvrir;
-            Ouvrir(SceneManager.GetActiveScene(), LoadSceneMode.Single);
-        }
+        static void Installer() { SceneManager.sceneLoaded -= Ouvrir; SceneManager.sceneLoaded += Ouvrir; Ouvrir(SceneManager.GetActiveScene(), LoadSceneMode.Single); }
         static void Ouvrir(Scene scene, LoadSceneMode mode)
         {
             if (scene.name != OuvertureDeLaCarte.SCENE) return;
-            foreach (var carte in FindObjectsByType<CarteDessinee>(FindObjectsSortMode.None))
-                if (carte.gameObject.scene == scene && carte.GetComponent<CabinetDeCarte>() == null) carte.gameObject.AddComponent<CabinetDeCarte>();
+            foreach (var carte in FindObjectsByType<CarteDessinee>(FindObjectsSortMode.None)) if (carte.gameObject.scene == scene && carte.GetComponent<CabinetDeCarte>() == null) carte.gameObject.AddComponent<CabinetDeCarte>();
         }
 #if UNITY_EDITOR
         [UnityEditor.MenuItem("Forge/Interface/Jouer sur la carte")]

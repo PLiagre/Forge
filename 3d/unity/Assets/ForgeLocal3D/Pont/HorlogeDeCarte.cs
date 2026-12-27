@@ -37,6 +37,9 @@ namespace Forge.Pont {
         public string Absence { get; private set; } // la cause de la dernière lecture manquée ; null après une lecture servie
         public string TexteAffiche => texte != null ? texte.text : null;
         public bool RequeteEnVol => enCours != null && !enCours.IsCompleted;
+        // Pourquoi le joueur ne règle pas le temps ; nul : il le règle. Les boutons et les touches passent par cette seule règle.
+        public Func<string> Refus;
+        private bool Reglable => Lue != null && Refus?.Invoke() == null;
 
         private void Start() { var carte = GetComponent<CarteDessinee>(); Demarrer(camera != null ? camera : carte != null ? carte.camera : null); }
         private void Update() => Pas(Time.realtimeSinceStartupAsDouble);
@@ -65,12 +68,12 @@ namespace Forge.Pont {
 
         // Pause si le monde avance ; sinon, il repart à la vitesse qu'il avait, ou à la vitesse de départ s'il s'est ouvert en pause.
         public void Basculer() {
-            if (Lue == null) return;
-            if (Lue.JoursParSeconde > 0) { vitesseDeReprise = Lue.JoursParSeconde; Demander(0); }
-            else Demander(vitesseDeReprise ?? ReglagesDesVues.Charger().VitesseDepart);
+            if (!Reglable) return;
+            if (Lue.JoursParSeconde > 0) { vitesseDeReprise = Lue.JoursParSeconde; Regler(0); }
+            else Regler(vitesseDeReprise ?? ReglagesDesVues.Charger().VitesseDepart);
         }
-        public void Accelerer() { if (Lue != null) Demander(Suivante(Lue.JoursParSeconde, +1)); }
-        public void Ralentir() { if (Lue != null) Demander(Suivante(Lue.JoursParSeconde, -1)); }
+        public void Accelerer() { if (Reglable) Regler(Suivante(Lue.JoursParSeconde, +1)); }
+        public void Ralentir() { if (Reglable) Regler(Suivante(Lue.JoursParSeconde, -1)); }
 
         // Le palier au-dessus (sens > 0) ou au-dessous de la vitesse servie, borné aux paliers ; jamais la pause.
         public static double Suivante(double actuelle, int sens) {
@@ -83,7 +86,8 @@ namespace Forge.Pont {
             TexteDuMonde.Date(h.Date) + " · "
             + (h.JoursParSeconde == 0 ? "En pause" : Nombre(h.JoursParSeconde) + (h.JoursParSeconde >= 2 ? " jours" : " jour") + " par seconde");
 
-        private void Demander(double joursParSeconde) => vitesseDemandee = joursParSeconde;
+        // Demande cette vitesse au service, en jours par seconde ; 0 arrête le temps.
+        public void Regler(double joursParSeconde) => vitesseDemandee = joursParSeconde;
 
         private void Appliquer(Lecture<HorlogeLue> lecture) {
             if (!lecture.Presente) { Absence = lecture.Absence; Dire(CarteDessinee.MESSAGE_ABSENCE + "\n" + lecture.Absence); return; }

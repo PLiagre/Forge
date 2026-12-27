@@ -17,7 +17,7 @@ namespace Forge.Interface
     public sealed class CarteDeLaGuerre : MonoBehaviour
     {
         public const string NOMS = "Noms des pays", ARMEES = "Armées de la carte", FIGURINE = "Figurine";
-        public const string ENTETE = "Traits sombres bordés de la couleur de chaque pays : les frontières entre pays, chacun nommé sur sa terre. Bannières : les armées, à la couleur de leur pays, avec leurs hommes et, en cuivre, leur route ; des piquiers en marche, des tentes au siège.";
+        const string PREFIXE_D_ARMEE = "Armée ";
         public const float PERIODE_S = 2f;
         // Au-dessus du sol, là où chaque chose se pose : les routes au-dessus des flèches (0,56) ; les armées sur le sol ; leurs
         // nombres au-dessus des villes (1). Une armée ne descend jamais sous `MIN_PX` pixels de large à l'écran, et son nombre
@@ -38,7 +38,8 @@ namespace Forge.Interface
         // Change quand le pays ou le nom d'une terre change, ou quand les terres deviennent absentes : les calques recolorent alors.
         public int Version { get; private set; }
         public int CotesDeFrontiere { get; private set; }
-        public string TexteLegende { get; private set; } = ENTETE;
+        // Le relevé des armées et de ce qui n'a pas été lu, une ligne chacun ; vide tant que rien ne l'est.
+        public string TexteLegende { get; private set; } = "";
         public bool LectureEnVol => (vol != null && !vol.IsCompleted) || (calcul != null && !calcul.IsCompleted);
         public IReadOnlyList<NomCourbe> NomsDesPays => ecriture != null ? ecriture.Noms : AUCUN_NOM;
         public NomsCourbes Ecriture => ecriture;
@@ -67,6 +68,20 @@ namespace Forge.Interface
                 Vector3 ecran = camera.WorldToScreenPoint(armee.position);
                 places.Add(new Vector3(ecran.x, ecran.y, FormesDeCarte.RAYON_DE_L_ARMEE_KM * FormesDeCarte.EchellePourLEcran(camera, armee.position, FormesDeCarte.RAYON_DE_L_ARMEE_KM, MIN_PX) / kmParPixel));
             }
+        }
+        // L'armée dessinée sous ce point de l'écran, la plus proche s'il y en a deux ; nulle si aucune figurine ne l'atteint.
+        public long? ArmeeSous(Camera camera, Vector2 ecran)
+        {
+            if (racineDesArmees == null || camera == null) return null;
+            long? sous = null; float pres = float.PositiveInfinity;
+            foreach (Transform armee in racineDesArmees)
+            {
+                float kmParPixel = FormesDeCarte.KmParPixel(camera, armee.position); if (kmParPixel <= 0f) continue;
+                float rayon = FormesDeCarte.RAYON_DE_L_ARMEE_KM * FormesDeCarte.EchellePourLEcran(camera, armee.position, FormesDeCarte.RAYON_DE_L_ARMEE_KM, MIN_PX) / kmParPixel;
+                float loin = Vector2.Distance(camera.WorldToScreenPoint(armee.position), ecran); if (loin > rayon || loin >= pres) continue;
+                if (long.TryParse(armee.name.Substring(PREFIXE_D_ARMEE.Length), NumberStyles.None, CultureInfo.InvariantCulture, out long id)) { sous = id; pres = loin; }
+            }
+            return sous;
         }
         // Les noms des pays se règlent sur la vue du moment : une fois la caméra posée pour l'image. Ils évitent d'abord les capitales
         // montrées à l'image d'avant (`VillesDeCarte.EmprisesDesCapitales`) : une capitale passe devant le nom d'un pays.
@@ -236,7 +251,7 @@ namespace Forge.Interface
                 {
                     if (!(carte.PositionSurLaCarte(armee.Point, HAUTEUR_ARMEE) is Vector3 ici)) continue;
                     if (racineDesArmees == null) { racineDesArmees = new GameObject(ARMEES).transform; racineDesArmees.SetParent(transform, false); crees.Add(racineDesArmees.gameObject); }
-                    string nom = "Armée " + armee.Identifiant.ToString(CultureInfo.InvariantCulture); garder.Add(nom);
+                    string nom = PREFIXE_D_ARMEE + armee.Identifiant.ToString(CultureInfo.InvariantCulture); garder.Add(nom);
                     var objet = racineDesArmees.Find(nom) ?? Poser(nom);
                     objet.localPosition = ici;
                     var figurine = objet.Find(FIGURINE); figurine.GetComponent<MeshFilter>().sharedMesh = Forme(armee.Siege != null);
@@ -277,10 +292,10 @@ namespace Forge.Interface
         }
         Material Mat(Color couleur) { if (!mats.TryGetValue(couleur, out var mat)) { mat = FormesDeCarte.Matiere(couleur); mats.Add(couleur, mat); crees.Add(mat); } return mat; }
 
-        // Le détail de la légende : ce que montrent les traits et les disques, chaque armée nommée par son pays, et ce qui n'a pas été lu.
+        // Chaque armée nommée par son pays, et ce qui n'a pas été lu.
         void Ecrire()
         {
-            var sb = new StringBuilder(ENTETE);
+            var sb = new StringBuilder();
             if (AbsenceDesTerres != null) sb.Append("\nPays non lus : ").Append(TexteDuMonde.Absence(AbsenceDesTerres)).Append(". Couleurs des puissances du départ conservées.");
             if (echecDuVoisinage != null) sb.Append("\nFrontières non comptées : ").Append(TexteDuMonde.Absence(echecDuVoisinage));
             if (AbsenceDesGuerres != null) sb.Append("\nArmées non lues : ").Append(TexteDuMonde.Absence(AbsenceDesGuerres));

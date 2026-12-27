@@ -8,8 +8,8 @@ using Object = UnityEngine.Object;
 
 namespace Forge.Interface.Tests
 {
-    // « Entrer dans la ville », dans le bandeau du vrai cabinet : visible une fois la maison servie, actif seulement si le service
-    // dit sa capitale bâtie ; un clic passe par le passage à la capitale posé sur la carte, avec la scène et le siège servis.
+    // Le bouton de la ville, en bas à droite de la vraie carte : visible une fois la maison servie, actif seulement si le service dit sa capitale bâtie ; un clic
+    // passe par le passage à la capitale posé sur la carte, avec la scène et le siège servis.
     public sealed class BoutonDeLaVilleTests
     {
         const string SCENE_SERVIE = "3d/unity/Assets/ForgeLocal3D/Desert/Scenes/Forge_Desert_Ville_ksar_des_sept_puits.unity";
@@ -44,15 +44,15 @@ namespace Forge.Interface.Tests
         {
             Assert.That(Bouton.gameObject.activeSelf, Is.False, "visible avant toute lecture");
             Servir(null, Zab, Valois); Assert.That(Bouton.gameObject.activeSelf, Is.False, "visible sans maison du joueur");
-            Assert.That(Bouton.transform.parent.name, Is.EqualTo("FORGE · Le cabinet"), "le bouton n'est pas dans le bandeau");
+            Assert.That(Bouton.transform.parent.name, Is.EqualTo(EcranDuPays.NOM));
         }
 
         [Test] public void Pour_la_France_il_est_grise_et_son_infobulle_dit_la_raison_servie()
         {
             Servir("grande-3", Zab, Valois);
             Assert.That(Bouton.gameObject.activeSelf, Is.True); Assert.That(Bouton.interactable, Is.False);
-            Assert.That(cabinet.Ville.Phrase, Is.EqualTo("La ville de Paris n'est pas encore bâtie en 3D ; seule Biskra l'est."));
-            Assert.That(Bouton.GetComponent<Infobulle>().Phrase, Is.EqualTo(cabinet.Ville.Phrase));
+            Assert.That(cabinet.Ville.Refus, Is.EqualTo("La ville de Paris n'est pas encore bâtie en 3D ; seule Biskra l'est."));
+            Assert.That(Bouton.GetComponent<Infobulle>().Phrase, Is.EqualTo("Entrer dans la ville\nParis, votre capitale.\n" + cabinet.Ville.Refus + "\nTouche V")); Assert.That(cabinet.Ville.Phrase, Is.EqualTo(Bouton.GetComponent<Infobulle>().Phrase));
             Bouton.onClick.Invoke(); CollectionAssert.IsEmpty(chargees, "le bouton grisé a ouvert une ville"); Assert.That(passage.SceneDemandee, Is.Null);
             Assert.That(TexteDuMonde.Interdit(cabinet.Ville.Phrase, "grande-3", "puissance-2"), Is.Null);
         }
@@ -61,7 +61,7 @@ namespace Forge.Interface.Tests
         {
             Servir("seigneurie-6", Zab, Valois);
             Assert.That(Bouton.gameObject.activeSelf && Bouton.interactable, Is.True, "le bouton du Zab n'est pas actif");
-            Assert.That(cabinet.Ville.Phrase, Is.EqualTo("Ouvre Biskra, votre capitale."));
+            Assert.That(cabinet.Ville.Phrase, Is.EqualTo("Entrer dans la ville\nBiskra, votre capitale.\nTouche V")); Assert.That(JugesDeLEcran.Montre(Bouton.transform, "Entrer à Biskra"), Is.True, "le bouton ne dit pas où il mène");
             Bouton.onClick.Invoke();
             CollectionAssert.AreEqual(new[] { TerresAvecKit.Scenes["seigneurie-6"] }, chargees, "la scène servie n'est pas celle du ksar");
             Assert.That(PassageALaCapitale.PrendreCelluleRemise(TerresAvecKit.Scenes["seigneurie-6"]), Is.EqualTo(10103L), "la remise ne porte pas le siège servi");
@@ -72,25 +72,22 @@ namespace Forge.Interface.Tests
         [Test] public void Sans_fiche_lue_ou_sans_monde_il_reste_visible_et_grise()
         {
             Servir("seigneurie-6"); Assert.That(Bouton.gameObject.activeSelf, Is.True); Assert.That(Bouton.interactable, Is.False);
-            Assert.That(cabinet.Ville.Phrase, Is.EqualTo(BoutonDeLaVille.LECTURE));
+            Assert.That(cabinet.Ville.Refus, Is.EqualTo(BoutonDeLaVille.LECTURE));
             Servir("seigneurie-6", Zab); Assert.That(Bouton.interactable, Is.True);
             Poser(partie, "Monde", Lecture<MondeAvecMaisonLu>.Absent("service coupé")); cabinet.Afficher();
             Assert.That(Bouton.gameObject.activeSelf, Is.True, "une coupure cache le bouton"); Assert.That(Bouton.interactable, Is.False, "une coupure laisse le bouton actif");
         }
 
-        static Rect Monde(RectTransform t) { var c = new Vector3[4]; t.GetWorldCorners(c); return Rect.MinMaxRect(c.Min(v => v.x), c.Min(v => v.y), c.Max(v => v.x), c.Max(v => v.y)); }
-        [Test] public void Il_ne_recouvre_aucune_commande_voisine_du_bandeau()
+        // Les deux capitales, courte et longue : le bouton prend la largeur de son libellé et ne recouvre ni les modes de la carte ni leur légende.
+        [Test] public void Il_ne_recouvre_ni_les_modes_de_la_carte_ni_leur_legende()
         {
-            Servir("seigneurie-6", Zab); Canvas.ForceUpdateCanvases();
-            Transform toile = racine.transform.Find("Cabinet"); var bandeau = (RectTransform)toile.Find("FORGE · Le cabinet");
-            Rect zone = Monde((RectTransform)Bouton.transform), barre = Monde(bandeau);
-            Assert.That(barre.Contains(zone.min) && barre.Contains(zone.max), Is.True, "le bouton sort du bandeau");
-            var date = bandeau.GetComponentsInChildren<Text>(true).Single(t => t.name == CabinetDeCarte.DATE);
-            var voisins = new List<RectTransform> { date.rectTransform, (RectTransform)bandeau.Find(CabinetDeCarte.DOSSIERS), (RectTransform)bandeau.Find(CabinetDeCarte.PAYS), (RectTransform)toile.Find("Menu") };
-            voisins.AddRange(bandeau.GetComponentsInChildren<Button>(true).Where(b => b != Bouton && b.transform.parent == bandeau).Select(b => (RectTransform)b.transform));
-            Assert.That(voisins.Count, Is.GreaterThanOrEqualTo(7), "les voisins du bouton ne sont pas tous lus");
-            foreach (var voisin in voisins) Assert.That(zone.Overlaps(Monde(voisin)), Is.False, "le bouton recouvre « " + voisin.name + " »");
-            Assert.That(Bouton.GetComponentsInChildren<Text>(), Is.Empty, "l'icône de la ville écrit encore son nom"); Assert.That(Bouton.GetComponentInChildren<RawImage>().texture, Is.Not.Null);
+            var longue = new FicheJouable("grande-7", "Évreux", "grande maison", 9, new IdentiteDePays("puissance-7", "Navarre"), new[] { new IdentiteDePays("puissance-7", "Navarre") }, new SiegeJouable("Saint-Jean-Pied-de-Port", "Saint-Jean-Pied-de-Port", 10201), null, new VilleJouable(true, SCENE_SERVIE, null));
+            foreach (var (maison, fiche) in new[] { ("seigneurie-6", Zab), ("grande-7", longue) })
+            {
+                Servir(maison, fiche); Canvas.ForceUpdateCanvases(); var toile = racine.transform.Find(EcranDuPays.NOM); RectTransform modes = (RectTransform)toile.Find(LegendeDeCarte.BANDE), legende = (RectTransform)toile.Find(LegendeDeCarte.NOM);
+                Assert.That(modes.childCount, Is.EqualTo(5), "échantillon vide : aucun mode de carte"); Assert.That(JugesDeLEcran.Recouvrements(modes, (RectTransform)Bouton.transform, legende), Is.Empty, maison);
+                Assert.That(JugesDeLEcran.Debordent(Bouton.transform), Is.Empty); Assert.That(Bouton.transform.Find("Icône").GetComponent<RawImage>().texture, Is.Not.Null);
+            }
         }
     }
 }

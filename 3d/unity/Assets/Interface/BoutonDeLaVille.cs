@@ -5,66 +5,52 @@ using UnityEngine.UI;
 
 namespace Forge.Interface
 {
-    // « Entrer dans la ville », l'icône de la ville dans le bandeau, après les dossiers. Visible dès qu'une maison du joueur est servie,
-    // actif seulement quand sa fiche jouable dit sa capitale bâtie : un clic ouvre la scène servie sur la cellule du siège servi.
-    // Grisé, son infobulle dit la raison servie. Une classe simple : le cabinet l'appelle à chaque image.
+    // En bas à droite de la carte, le bouton de la ville : il porte son nom, et ouvre la capitale du joueur bâtie en 3D. Il paraît quand la maison du joueur est servie.
+    // Éteint, son infobulle dit ce que le monde répond : la ville n'est pas bâtie, ou son siège n'est pas sur la carte. La province de la capitale et la touche V
+    // passent par le même geste.
     public sealed class BoutonDeLaVille
     {
-        public const string NOM = "Entrer dans la ville";
-        public const string LECTURE = "Lecture de votre capitale…", HORS_CARTE = "Le siège de votre capitale n'est pas sur la carte.";
-        public const float X = 1326, Y = 18, LARGEUR = 56;
-        const float GRISE = .4f; // l'opacité de l'icône quand la ville ne s'ouvre pas
+        public const string NOM = "Entrer dans la ville", TOUCHE = "V", LECTURE = "Lecture de votre capitale…", HORS_CARTE = "Le siège de votre capitale n'est pas sur la carte.", DESCENTE = "La ville s'ouvre…";
+        const float ECART = 8, COTE = 24;
 
-        readonly Button bouton;
-        readonly Infobulle bulle;
-        readonly RawImage icone;
-        readonly Func<LecturePartie> partie;
-        readonly Func<string, long, bool> entrer;
-        bool maisonVue, descendu; // descendu : la ville est demandée, une seule fois
+        readonly BoutonIcone bouton; readonly Func<LecturePartie> partie; readonly Func<string, long, bool> entrer; bool maisonVue, descendu; string ecrit;
 
-        public Button Bouton => bouton;
-        public string Phrase => bulle.Phrase;
-        // Le bouton répond au clic : la ville est ouvrable et la descente n'est pas déjà partie.
-        public bool Actif => bouton.interactable;
+        public Button Bouton => bouton.Clic; public string Phrase => bouton.Bulle.Phrase;
+        // Le bouton répond au clic : la ville s'ouvre, et la descente n'est pas déjà partie.
+        public bool Actif => bouton.Clic.interactable;
 
         // `entrer` reçoit le nom de la scène et la cellule du siège, et dit si la descente part.
-        public BoutonDeLaVille(RectTransform bandeau, Func<LecturePartie> partie, Func<string, long, bool> entrer)
+        public BoutonDeLaVille(Transform toile, Func<LecturePartie> partie, Func<string, long, bool> entrer)
         {
-            this.partie = partie; this.entrer = entrer;
-            bouton = SocleInterface.Commande(bandeau, NOM, X, Y, Entrer, false, LECTURE);
-            EmblemeCommande.Reduire(bouton, EmblemeCommande.Motif(NOM), new Vector2(LARGEUR, SocleInterface.HauteurCommande)); icone = bouton.GetComponentInChildren<RawImage>();
-            bulle = bouton.GetComponent<Infobulle>();
-            bouton.gameObject.SetActive(false);
+            this.partie = partie; this.entrer = entrer; bouton = new BoutonIcone(toile, 120, Pieces.BOUTON, COTE); Pieces.Ancrer(bouton.Cadre, Pieces.BAS_DROITE, LegendeDeCarte.BORD + LegendeDeCarte.LARGEUR_DE_LA_BANDE + ECART, LegendeDeCarte.BORD); Regler(); bouton.Montrer(false);
         }
 
         // La descente par le passage à la capitale posé sur la carte ; sans passage, rien ne part.
-        public static Func<string, long, bool> Par(GameObject carte) => (scene, cellule) =>
-        {
-            var passage = carte.GetComponent<PassageALaCapitale>();
-            return passage != null && passage.Entrer(scene, cellule);
-        };
+        public static Func<string, long, bool> Par(GameObject carte) => (scene, cellule) => { var passage = carte.GetComponent<PassageALaCapitale>(); return passage != null && passage.Entrer(scene, cellule); };
 
+        // Pourquoi la ville ne s'ouvre pas ; nul : elle s'ouvre.
+        public string Refus
+        {
+            get
+            {
+                var fiche = partie()?.Jouable; if (fiche == null) return LECTURE; if (!fiche.Ville.Batie || fiche.Ville.NomDeScene == null) return fiche.Ville.Raison == null ? LECTURE : AccueilDuPays.PhraseDeRaison(fiche.Ville.Raison);
+                return fiche.Siege.CellId == null ? HORS_CARTE : descendu ? DESCENTE : null;
+            }
+        }
+
+        // À chaque image.
         public void Afficher()
         {
-            var lue = partie(); var monde = lue?.Monde;
-            if (monde != null && monde.Presente && monde.Donnees.MaisonDuJoueur != null) maisonVue = true;
-            bouton.gameObject.SetActive(maisonVue);
-            if (!maisonVue) return;
-            var fiche = lue?.Jouable;
-            bouton.interactable = Ouvrable(fiche) && !descendu;
-            icone.color = new Color(1, 1, 1, bouton.interactable ? 1 : GRISE);
-            bulle.phrase = fiche == null ? LECTURE : !fiche.Ville.Batie ? AccueilDuPays.PhraseDeRaison(fiche.Ville.Raison)
-                : fiche.Siege.CellId == null ? HORS_CARTE : "Ouvre " + (fiche.Siege.Nom ?? "votre siège") + ", votre capitale.";
+            var monde = partie()?.Monde; if (monde != null && monde.Presente && monde.Donnees.MaisonDuJoueur != null) maisonVue = true; bouton.Montrer(maisonVue); if (maisonVue) Regler();
         }
 
-        static bool Ouvrable(FicheJouable fiche) => fiche != null && fiche.Ville.Batie && fiche.Ville.NomDeScene != null && fiche.Siege.CellId != null;
-
-        // Le geste du bouton, que l'encart des premiers gestes reprend : sans fiche ouvrable, ou déjà descendu, rien ne part.
-        public void Entrer()
+        void Regler()
         {
-            var fiche = partie()?.Jouable;
-            if (!Ouvrable(fiche) || descendu) return;
-            if (entrer(fiche.Ville.NomDeScene, fiche.Siege.CellId.Value)) { descendu = true; bouton.interactable = false; }
+            string siege = partie()?.Jouable?.Siege.Nom, refus = Refus, cle = siege + "|" + refus; if (cle == ecrit) return; ecrit = cle; string libelle = siege == null ? "Votre ville" : refus == null ? "Entrer à " + siege : siege;
+            var geste = new Geste(NOM, "Cabinet/ville", Entrer, new Bulle(NOM, siege == null ? null : siege + ", votre capitale.", TOUCHE)).Avec(libelle).Si(refus); bouton.Cadre.sizeDelta = new Vector2(BoutonIcone.Largeur(geste, COTE, bouton.Libelle), Pieces.BOUTON); bouton.Regler(geste);
         }
+
+        // Une seule descente : la carte se ferme derrière elle.
+        public void Entrer() { if (Refus != null) return; var fiche = partie().Jouable; if (entrer(fiche.Ville.NomDeScene, fiche.Siege.CellId.Value)) { descendu = true; Regler(); } }
     }
 }

@@ -85,45 +85,49 @@ namespace Forge.Interface.Tests
             Assert.That(accueil.LectureEnVol, Is.False, "les habitants sont encore en lecture"); accueil.Afficher();
         }
         async Task Lu() { await partie.Actualiser(); Afficher(); }
-        Button Bouton(string nom) => toile.GetComponentsInChildren<Button>(true).Single(b => b.name == nom);
+        Button Bouton(string nom) => JugesDeLEcran.Commande(toile.transform, nom);
+        static string N(long n) => TexteDuMonde.Nombre(n);
+        static string Fiche(params string[] lignes) => string.Join("\n", lignes);
 
-        [Test] public async Task Sans_pays_choisi_Commencer_est_inactif_et_dit_pourquoi()
+        [Test] public async Task Sans_ville_batie_rien_n_est_choisi_d_avance_et_Commencer_dit_ce_qui_manque()
         {
-            await Lu();
-            Assert.That(accueil.Ouvert, Is.True); Assert.That(accueil.Panneau.gameObject.activeSelf, Is.True); Assert.That(accueil.Panneau.name, Is.EqualTo("Choisissez votre pays"));
-            Assert.That(toile.GetComponentsInChildren<Text>(true).Any(t => t.text == AccueilDuPays.PHRASE), Is.True, "la phrase de l'accueil manque");
-            Assert.That(accueil.Commencer.interactable, Is.False); Assert.That(accueil.PhraseDeCommencer, Is.EqualTo(AccueilDuPays.SANS_PAYS));
-            Assert.That(accueil.PhraseDeCommencer, Does.StartWith("Choisissez d'abord un pays"));
-            Assert.That(accueil.TexteDuNom, Is.EqualTo(AccueilDuPays.AUCUN)); Assert.That(accueil.TexteDeLEtat, Is.EqualTo(AccueilDuPays.SANS_PAYS));
-            Assert.That(toile.GetComponentsInChildren<Button>(true).Count(b => b.name == AccueilDuPays.COMMENCER), Is.EqualTo(1), "un seul bouton « Commencer »");
+            Rebatir(() => Terres, Habitants, Bar, Valois); await Lu();
+            Assert.That(accueil.Ouvert && accueil.Panneau.gameObject.activeSelf, Is.True); Assert.That(accueil.Panneau.name, Is.EqualTo("Choisissez votre pays"));
+            Assert.That((accueil.Montree, accueil.TexteDuNom, accueil.TexteDeLaFiche, accueil.TexteDeLEtat), Is.EqualTo(((FicheJouable)null, AccueilDuPays.AUCUN, "", "")));
+            Assert.That(accueil.Commencer.interactable, Is.False); Assert.That(accueil.PhraseDeCommencer, Does.StartWith(AccueilDuPays.COMMENCER + "\n" + AccueilDuPays.SANS_PAYS)); Assert.That(Bouton(AccueilDuPays.COMMENCER), Is.SameAs(accueil.Commencer));
             await accueil.Lancer(); Assert.That(choix, Is.Empty, "rien ne part sans pays");
         }
 
-        [Test] public async Task La_fiche_de_la_France_dit_son_nom_sa_maison_son_siege_ses_habitants_et_sa_ville()
+        // Un clic suffit pour jouer : le premier départ dont la ville est bâtie est pris d'avance ; le joueur en change d'un clic, et une relecture du monde ne le lui rend pas.
+        [Test] public async Task Le_premier_depart_a_la_ville_batie_est_pris_d_avance()
         {
-            await Lu(); accueil.Designer(200); Afficher();
-            Assert.That(accueil.TexteDuNom, Is.EqualTo("France")); Assert.That(accueil.Montree.Id, Is.EqualTo("grande-3"));
-            Assert.That(accueil.TexteDeLaFiche, Is.EqualTo("France : " + TexteDuMonde.Nombre(4800000) + " habitants\nMaison de Valois : " + TexteDuMonde.Nombre(9876543)
-                + " habitants\nSiège : Paris\nVille à bâtir : non, pas encore de ville\nLa ville de Paris n'est pas encore bâtie en 3D ; seule Biskra l'est."));
-            Assert.That(TexteDuMonde.Interdit(accueil.TexteDeLaFiche, "grande-3", "puissance-2"), Is.Null, "la fiche montre un identifiant");
+            Afficher(); Assert.That(accueil.Montree, Is.Null, "un pays pris avant toute lecture"); await Lu(); Assert.That(accueil.Montree.Id, Is.EqualTo("seigneurie-6")); Assert.That(accueil.Commencer.interactable, Is.True); Assert.That(choix, Is.Empty, "un pays pris d'avance est déjà envoyé");
+            Bouton("Duché de Bar").onClick.Invoke(); Afficher(); Assert.That(accueil.Montree.Id, Is.EqualTo("seigneurie-1")); await Lu(); Assert.That(accueil.Montree.Id, Is.EqualTo("seigneurie-1"));
+        }
+
+        [Test] public async Task La_fiche_de_la_France_dit_ses_habitants_son_siege_et_sa_ville()
+        {
+            await Lu(); lectures.Clear(); accueil.Designer(200); Afficher();
+            Assert.That(accueil.TexteDuNom, Is.EqualTo("France")); Assert.That(accueil.Montree.Id, Is.EqualTo("grande-3")); Assert.That(JugesDeLEcran.Montre(toile.transform, "Maison de Valois"), Is.True);
+            Assert.That(accueil.TexteDeLaFiche, Is.EqualTo(Fiche("Habitants du pays : " + N(4800000), "Siège : Paris", "Suzerain : aucun", "Ville : pas encore")));
+            Assert.That(toile.GetComponentsInChildren<Infobulle>().Select(i => i.Phrase), Has.Some.EqualTo("Ville\nLa ville de Paris n'est pas encore bâtie en 3D ; seule Biskra l'est."), "la raison servie ne se lit pas au survol");
+            JugesDeLEcran.Juger(toile.transform, "grande-3", "puissance-2");
             Assert.That(lectures, Is.EqualTo(new[] { "grande-3" }), "les habitants se lisent une fois, pour la maison du pays");
             Afficher(); Assert.That(lectures.Count, Is.EqualTo(1), "relus sans changer de pays");
-            Assert.That(accueil.Commencer.interactable, Is.True); Assert.That(accueil.PhraseDeCommencer, Does.Contain("France"));
-            accueil.Prendre(Zab); Afficher(); Assert.That(accueil.TexteDuNom, Is.EqualTo("Émirat du Zab")); Assert.That(accueil.TexteDeLaFiche, Does.EndWith("\nVille à bâtir : oui"));
+            Assert.That(accueil.Commencer.interactable, Is.True); Assert.That(accueil.PhraseDeCommencer, Is.EqualTo("Commencer\nVous jouez France.\nTouche Entrée"));
+            accueil.Prendre(Zab); Afficher(); Assert.That(accueil.TexteDuNom, Is.EqualTo("Émirat du Zab")); Assert.That(accueil.TexteDeLaFiche, Does.EndWith("\nVille : " + AccueilDuPays.BATIE));
         }
 
         [Test] public async Task Un_clic_sur_la_Boheme_ouvre_la_fiche_de_la_Boheme_maison_Luxembourg()
         {
             await Lu(); accueil.Designer(500); Afficher();
-            Assert.That(accueil.TexteDuNom, Is.EqualTo("Bohême")); Assert.That(accueil.Montree.Id, Is.EqualTo("grande-9"));
-            Assert.That(accueil.TexteDeLaFiche, Does.StartWith("Bohême : " + TexteDuMonde.Nombre(1500000) + " habitants\nMaison de Luxembourg, avec ses vassaux : "
-                + TexteDuMonde.Nombre(12345) + " habitants\nRègne aussi sur : Saint-Empire, Hongrie\nSiège : Prague"));
+            Assert.That(accueil.TexteDuNom, Is.EqualTo("Bohême")); Assert.That(accueil.Montree.Id, Is.EqualTo("grande-9")); Assert.That(JugesDeLEcran.Montre(toile.transform, "Maison de Luxembourg"), Is.True);
+            Assert.That(accueil.TexteDeLaFiche, Is.EqualTo(Fiche("Habitants du pays : " + N(1500000), "Avec ses vassaux : " + N(12345), "Règne aussi sur : Saint-Empire, Hongrie", "Siège : Prague", "Suzerain : aucun", "Ville : pas encore")));
             accueil.Designer(501); Afficher();
             Assert.That(accueil.TexteDuNom, Is.EqualTo("Saint-Empire"), "une terre d'un vassal se lit au pays où elle est"); Assert.That(accueil.Montree.Id, Is.EqualTo("grande-9"));
-            Assert.That(accueil.TexteDeLaFiche, Does.StartWith("Saint-Empire : " + TexteDuMonde.Nombre(2500000) + " habitants\nMaison de Luxembourg, avec ses vassaux : "
-                + TexteDuMonde.Nombre(12345) + " habitants\nRègne aussi sur : Bohême, Hongrie"));
+            Assert.That(accueil.TexteDeLaFiche, Does.StartWith(Fiche("Habitants du pays : " + N(2500000), "Avec ses vassaux : " + N(12345), "Règne aussi sur : Bohême, Hongrie")));
             accueil.Designer(900); Afficher(); Assert.That(accueil.TexteDuNom, Is.EqualTo("Saint-Empire"), "une terre sans pays ne change pas le pays montré");
-            Assert.That(TexteDuMonde.Interdit(accueil.TexteDeLaFiche, "grande-9", "puissance-9", "puissance-10"), Is.Null);
+            JugesDeLEcran.Juger(toile.transform, "grande-9", "puissance-9", "puissance-10");
         }
 
         // Une maison qui règne sur deux pays : chaque fiche dit les habitants de son pays seul, puis ceux de la maison avec ses vassaux.
@@ -131,49 +135,35 @@ namespace Forge.Interface.Tests
         {
             var terres = TerresDeWittelsbach(new Dictionary<string, long> { ["puissance-60"] = 250000, ["puissance-59"] = 300000 });
             Rebatir(() => terres, id => Maison(id, 900000, "plausible-1", "plausible-2"), Wittelsbach); await Lu();
-            accueil.Designer(300); Afficher();
-            Assert.That(accueil.TexteDuNom, Is.EqualTo("Hainaut"));
-            Assert.That(accueil.TexteDeLaFiche, Does.StartWith("Hainaut : " + TexteDuMonde.Nombre(250000) + " habitants\nMaison de Wittelsbach-Straubing, avec ses vassaux : "
-                + TexteDuMonde.Nombre(900000) + " habitants\nRègne aussi sur : Hollande\nSiège : Straubing"));
-            Assert.That(accueil.TexteDeLaFiche, Does.Not.Contain("Habitants : "), "l'ancienne ligne des habitants reste");
-            Assert.That(accueil.TexteDeLaFiche, Does.Not.Contain("Maison : "), "la ligne « Maison : » est redondante pour un pays jouable");
-            accueil.Designer(301); Afficher();
-            Assert.That(accueil.TexteDuNom, Is.EqualTo("Hollande"));
-            Assert.That(accueil.TexteDeLaFiche, Does.StartWith("Hollande : " + TexteDuMonde.Nombre(300000) + " habitants\nMaison de Wittelsbach-Straubing, avec ses vassaux : "
-                + TexteDuMonde.Nombre(900000) + " habitants\nRègne aussi sur : Hainaut"));
-            Assert.That(TexteDuMonde.Interdit(accueil.TexteDeLaFiche, "grande-44", "puissance-60", "puissance-59"), Is.Null, "la fiche montre un identifiant");
+            accueil.Designer(300); Afficher(); Assert.That(accueil.TexteDuNom, Is.EqualTo("Hainaut"));
+            Assert.That(accueil.TexteDeLaFiche, Does.StartWith(Fiche("Habitants du pays : " + N(250000), "Avec ses vassaux : " + N(900000), "Règne aussi sur : Hollande", "Siège : Straubing")));
+            accueil.Designer(301); Afficher(); Assert.That(accueil.TexteDuNom, Is.EqualTo("Hollande"));
+            Assert.That(accueil.TexteDeLaFiche, Does.StartWith(Fiche("Habitants du pays : " + N(300000), "Avec ses vassaux : " + N(900000), "Règne aussi sur : Hainaut")));
+            JugesDeLEcran.Juger(toile.transform, "grande-44", "puissance-60", "puissance-59");
         }
 
         [Test] public async Task Les_terres_non_lues_ou_un_pays_non_servi_disent_leur_etat_sans_chiffre()
         {
-            Rebatir(() => null, id => Maison(id, 900000, "plausible-1"), Wittelsbach); await Lu();
-            accueil.Prendre(Wittelsbach); Afficher();
-            Assert.That(accueil.TexteDeLaFiche, Does.StartWith("Hainaut : habitants en lecture…\nMaison de Wittelsbach-Straubing, avec ses vassaux : " + TexteDuMonde.Nombre(900000) + " habitants\n"));
-            var sansHabitants = TerresDeWittelsbach();
-            Rebatir(() => sansHabitants, id => Maison(id, 900000, "plausible-1"), Wittelsbach); await Lu();
-            accueil.Designer(300); Afficher();
-            Assert.That(accueil.TexteDeLaFiche, Does.StartWith("Hainaut : habitants non servis par le monde\nMaison de Wittelsbach-Straubing, avec ses vassaux : "));
+            Rebatir(() => null, id => Maison(id, 900000, "plausible-1"), Wittelsbach); await Lu(); accueil.Prendre(Wittelsbach); Afficher();
+            Assert.That(accueil.TexteDeLaFiche, Does.StartWith(Fiche("Habitants du pays : en lecture…", "Avec ses vassaux : " + N(900000))));
+            var sansHabitants = TerresDeWittelsbach(); Rebatir(() => sansHabitants, id => Maison(id, 900000, "plausible-1"), Wittelsbach); await Lu(); accueil.Designer(300); Afficher();
+            Assert.That(accueil.TexteDeLaFiche, Does.StartWith(Fiche("Habitants du pays : " + MotsDuPays.ABSENTE, "Avec ses vassaux : " + N(900000))));
             // Un pays que le monde ne propose pas porte la même ligne, d'après `/terres`, sans en passer par `/pays`.
-            var venise = new TerresDeLaCarte(0, Jour, new[] { new PaysDeLaCarte("puissance-20", "Venise", new IdentiteDeMaison("institution-15", "République de Venise")) },
-                new[] { new TerreLue(700, "institution-15", "puissance-20", "institution-15") });
-            Rebatir(() => venise, Habitants, Wittelsbach); accueil.Designer(700); Afficher();
-            Assert.That(accueil.TexteDeLaFiche, Is.EqualTo("Venise : habitants non servis par le monde\nMaison : République de Venise"));
+            var venise = new TerresDeLaCarte(0, Jour, new[] { new PaysDeLaCarte("puissance-20", "Venise", new IdentiteDeMaison("institution-15", "République de Venise")) }, new[] { new TerreLue(700, "institution-15", "puissance-20", "institution-15") });
+            Rebatir(() => venise, Habitants, Wittelsbach); accueil.Designer(700); Afficher(); Assert.That(accueil.TexteDeLaFiche, Is.EqualTo("Habitants du pays : " + MotsDuPays.ABSENTE));
         }
 
         [Test] public async Task La_maison_dit_son_etat_de_lecture_et_sans_vassal_ne_parle_pas_de_vassaux()
         {
             var terres = TerresDeWittelsbach(new Dictionary<string, long> { ["puissance-60"] = 1, ["puissance-59"] = 0 });
-            Rebatir(() => terres, id => Maison(id, 40000), Wittelsbach); await Lu();
-            accueil.Designer(300); accueil.Afficher();
-            Assert.That(accueil.TexteDeLaFiche, Does.StartWith("Hainaut : 1 habitant\nMaison de Wittelsbach-Straubing : habitants en lecture…\n"));
-            Afficher();
-            Assert.That(accueil.TexteDeLaFiche, Does.StartWith("Hainaut : 1 habitant\nMaison de Wittelsbach-Straubing : " + TexteDuMonde.Nombre(40000) + " habitants\n"));
-            Assert.That(accueil.TexteDeLaFiche, Does.Not.Contain("vassaux"), "sans vassal, la maison n'en annonce pas");
-            accueil.Designer(301); Afficher(); Assert.That(accueil.TexteDeLaFiche, Does.StartWith("Hollande : 0 habitant\n"));
-            Rebatir(() => terres, id => Maison(id, 1), Wittelsbach); await Lu(); accueil.Designer(300); Afficher();
-            Assert.That(accueil.TexteDeLaFiche, Does.Contain("\nMaison de Wittelsbach-Straubing : 1 habitant\n"));
+            Rebatir(() => terres, id => Maison(id, 40000), Wittelsbach); await partie.Actualiser(); accueil.Designer(300); accueil.Afficher();
+            Assert.That(accueil.TexteDeLaFiche, Does.StartWith(Fiche("Habitants du pays : 1", "Avec ses vassaux : en lecture…")));
+            Afficher(); Assert.That(accueil.TexteDeLaFiche, Does.StartWith(Fiche("Habitants du pays : 1", "Règne aussi sur : Hollande")), "sans vassal, la maison n'en annonce pas");
+            accueil.Designer(301); Afficher(); Assert.That(accueil.TexteDeLaFiche, Does.StartWith("Habitants du pays : 0\n"));
+            // Des vassaux qui sont tous du pays : son nombre les compte déjà, il ne se redit pas.
+            Rebatir(() => terres, id => Maison(id, 1, "plausible-1"), Wittelsbach); await Lu(); accueil.Designer(300); Afficher(); Assert.That(accueil.TexteDeLaFiche, Does.Not.Contain("vassaux"));
             Rebatir(() => terres, id => Lecture<TerresDuPays>.Absent("pays : service coupé"), Wittelsbach); await Lu(); accueil.Designer(300); Afficher();
-            Assert.That(accueil.TexteDeLaFiche, Does.Contain("\nMaison de Wittelsbach-Straubing : habitants non lus ("));
+            Assert.That(accueil.TexteDeLaFiche, Does.Contain("\nAvec ses vassaux : " + MotsDuPays.ABSENTE + "\n"));
         }
 
         [Test] public async Task Un_nom_de_maison_en_de_ne_double_pas_la_particule()
@@ -182,9 +172,7 @@ namespace Forge.Interface.Tests
             foreach (var (nomDeLaMaison, attendu) in new[] { ("de Basse Haie", "Maison de Basse Haie"), ("d'Avesnes", "Maison d'Avesnes"), ("Basse Haie", "Maison de Basse Haie"), ("Évreux", "Maison d'Évreux") })
             {
                 var fiche = Fiche("grande-44", nomDeLaMaison, "grande maison", "puissance-60", "Hainaut", "Straubing", 10600, new VilleJouable(true, "scene", null));
-                Rebatir(() => terres, id => Maison(id, 900000, "plausible-1"), fiche); await Lu();
-                accueil.Designer(300); Afficher();
-                Assert.That(accueil.TexteDeLaFiche.Split('\n')[1], Is.EqualTo(attendu + ", avec ses vassaux : " + TexteDuMonde.Nombre(900000) + " habitants"), nomDeLaMaison);
+                Rebatir(() => terres, id => Maison(id, 900000, "plausible-1"), fiche); await Lu(); accueil.Designer(300); Afficher(); Assert.That(JugesDeLEcran.Montre(toile.transform, attendu), Is.True, nomDeLaMaison);
             }
         }
 
@@ -236,26 +224,24 @@ namespace Forge.Interface.Tests
             Assert.That(Ligne(), Is.EqualTo("Suzerain : Ifriqiya"));
             fiche = AvecSuzerain(null); Rebatir(() => Terres, Habitants, fiche); await Lu(); accueil.Prendre(fiche); Afficher();
             Assert.That(Ligne(), Is.EqualTo("Suzerain : Hafsides"), "sans nom de pays, la maison du suzerain");
-            Rebatir(() => Terres, Habitants, Valois); await Lu(); accueil.Designer(200); Afficher();
-            Assert.That(accueil.TexteDeLaFiche, Does.Contain("Siège : Paris").And.Not.Contain("Suzerain"), "une fiche sans suzerain n'en écrit pas");
+            Rebatir(() => Terres, Habitants, Valois); await Lu(); accueil.Designer(200); Afficher(); Assert.That(Ligne(), Is.EqualTo("Suzerain : aucun"));
         }
 
-        [Test] public async Task Commencer_ne_promet_pas_de_lancer_le_temps_et_un_refus_se_dit()
+        // Le monde n'applique un choix qu'au jour suivant : un choix accepté joue ce jour-là, un seul, pour que le pays s'ouvre ; un refus n'en joue aucun, et se dit.
+        [Test] public async Task Un_choix_accepte_joue_un_seul_jour_et_un_refus_se_dit()
         {
-            await Lu(); accueil.Designer(200); Afficher();
-            Assert.That(accueil.PhraseDeCommencer, Does.StartWith("Prend France").And.Contain("en pause").And.Not.Contain("et lance le temps"));
-            await accueil.Lancer(); Assert.That(choix, Is.EqualTo(new[] { "grande-3" }));
-            Fermer(); Ouvrir(); reponse = RecuIntention.Refusee(409, "départ déjà choisi : seigneurie-1");
-            await Lu(); accueil.Prendre(Bar); Afficher(); await accueil.Lancer(); Afficher();
-            Assert.That(accueil.TexteDeLEtat, Does.StartWith("Demande refusée : "));
-            Assert.That(TexteDuMonde.Interdit(accueil.TexteDeLEtat, "seigneurie-1"), Is.Null, "le refus montre un identifiant");
+            int jours = 0; Lecture<JourJoue> Jouer() { jours++; return Lecture<JourJoue>.Absent("jour non joué"); }
+            void Neuf() { Object.DestroyImmediate(accueil.Panneau.gameObject); accueil = new AccueilDuPays(toile.transform, () => partie, () => Terres, Habitants, Jouer); }
+            Neuf(); await Lu(); accueil.Designer(200); Afficher(); UnityEngine.TestTools.LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("jour non joué")); await accueil.Lancer(); Assert.That((string.Join(",", choix), jours), Is.EqualTo(("grande-3", 1)));
+            Fermer(); Ouvrir(); reponse = RecuIntention.Refusee(409, "départ déjà choisi : seigneurie-1"); Neuf(); await Lu(); accueil.Prendre(Bar); Afficher(); await accueil.Lancer(); Afficher();
+            Assert.That(jours, Is.EqualTo(1), "un refus joue un jour"); Assert.That(accueil.TexteDeLEtat, Does.StartWith("Demande refusée : ")); Assert.That(JugesDeLEcran.Montre(toile.transform, accueil.TexteDeLEtat), Is.True, "le refus ne se lit pas à l'écran"); JugesDeLEcran.Juger(toile.transform, "seigneurie-1");
         }
 
         [Test] public async Task Un_pays_que_le_monde_ne_propose_pas_garde_Commencer_grise_avec_sa_raison()
         {
-            await Lu(); accueil.Designer(700); Afficher();
-            Assert.That(accueil.Montree, Is.Null); Assert.That(accueil.TexteDuNom, Is.EqualTo("Venise")); Assert.That(accueil.TexteDeLaFiche, Is.EqualTo("Venise : " + TexteDuMonde.Nombre(150000) + " habitants\nMaison : République de Venise"));
-            Assert.That(accueil.Commencer.interactable, Is.False); Assert.That(accueil.PhraseDeCommencer, Is.EqualTo(AccueilDuPays.NON_JOUABLE)); Assert.That(accueil.TexteDeLEtat, Is.EqualTo(AccueilDuPays.NON_JOUABLE));
+            await Lu(); lectures.Clear(); accueil.Designer(700); Afficher();
+            Assert.That(accueil.Montree, Is.Null); Assert.That(accueil.TexteDuNom, Is.EqualTo("Venise")); Assert.That(accueil.TexteDeLaFiche, Is.EqualTo("Habitants du pays : " + N(150000)));
+            Assert.That(accueil.Commencer.interactable, Is.False); Assert.That(accueil.PhraseDeCommencer, Does.Contain("\n" + AccueilDuPays.NON_JOUABLE));
             await accueil.Lancer(); Assert.That(choix, Is.Empty); Assert.That(lectures, Is.Empty, "aucun habitant lu pour un pays sans fiche");
         }
 
@@ -270,31 +256,25 @@ namespace Forge.Interface.Tests
         {
             Assert.That(accueil.Conseilles(), Is.Empty, "rien de conseillé avant la lecture");
             await Lu();
-            var liste = accueil.Panneau.Find(AccueilDuPays.LISTE).GetComponentsInChildren<Button>(true).Select(b => b.name).ToArray();
-            Assert.That(liste, Is.EqualTo(new[] { "Duché de Bar", "Émirat du Zab" }));
+            var liste = accueil.Panneau.GetComponentsInChildren<Button>().Select(b => b.name).Where(n => n != AccueilDuPays.SIEGE && n != AccueilDuPays.COMMENCER).ToArray();
+            Assert.That(liste.Take(2), Is.EqualTo(new[] { "Duché de Bar", "Émirat du Zab" })); Assert.That(liste, Has.None.EqualTo("France"), "un pays sans ville bâtie ni seigneurie est conseillé");
             Assert.That(accueil.Conseilles().Select(f => f.Siege.CellId), Is.EqualTo(new long?[] { 10340, 10103 }));
-            Assert.That(CabinetDeCarte.CommandesSansPhrase(toile.transform), Is.Empty);
+            JugesDeLEcran.Juger(toile.transform, "seigneurie-1", "seigneurie-6");
             // Avant que les terres soient lues, le siège d'un départ conseillé se reconnaît encore.
             accueil = new AccueilDuPays(toile.transform, () => partie, () => null, Habitants); Afficher();
             accueil.Designer(10103); Afficher(); Assert.That(accueil.Montree.Id, Is.EqualTo("seigneurie-6"));
             accueil.Designer(200); Afficher(); Assert.That(accueil.Montree.Id, Is.EqualTo("seigneurie-6"), "sans terres lues, une autre terre ne montre rien");
         }
 
-        [Test] public void Les_textes_de_l_accueil_tiennent_dans_leur_cadre()
+        // La plus longue fiche tient dans le panneau, et « Commencer » reste sous elle, plus haut que toute autre commande.
+        [Test] public async Task La_plus_longue_fiche_tient_dans_le_panneau_au_dessus_de_Commencer()
         {
-            var panneau = accueil.Panneau; Assert.That(panneau.sizeDelta, Is.EqualTo(new Vector2(584, 960)));
-            var cadres = panneau.Cast<Transform>().Where(t => t.name != "Filet").Cast<RectTransform>().ToArray();
-            foreach (var c in cadres)
-            {
-                Assert.That(c.anchoredPosition.x >= 0 && c.anchoredPosition.x + c.sizeDelta.x <= 584 && -c.anchoredPosition.y + c.sizeDelta.y <= 960, Is.True, c.name + " sort du panneau");
-            }
-            var commencer = (RectTransform)accueil.Commencer.transform; var fiche = toile.GetComponentsInChildren<Text>(true).Single(t => t.name == AccueilDuPays.FICHE).rectTransform;
-            Assert.That(-commencer.anchoredPosition.y, Is.GreaterThanOrEqualTo(-fiche.anchoredPosition.y + fiche.sizeDelta.y), "la fiche descend sur « Commencer »");
-            Assert.That(commencer.sizeDelta.y, Is.GreaterThan(SocleInterface.HauteurCommande), "« Commencer » est un gros bouton");
-            var texte = toile.GetComponentsInChildren<Text>(true).Single(t => t.name == AccueilDuPays.FICHE);
-            texte.text = "Bohême : " + TexteDuMonde.Nombre(12345678) + " habitants\nMaison de Luxembourg, avec ses vassaux : " + TexteDuMonde.Nombre(12345678)
-                + " habitants\nRègne aussi sur : Saint-Empire, Hongrie\nSiège : Prague\nSuzerain : Ifriqiya\nVille à bâtir : non, pas encore de ville\nLa ville de Prague n'est pas encore bâtie en 3D ; seule Biskra l'est.";
-            Assert.That(texte.preferredHeight, Is.LessThanOrEqualTo(texte.rectTransform.sizeDelta.y), "la plus longue fiche déborde");
+            var longue = new FicheJouable("grande-9", "Wittelsbach-Straubing-Hollande", "seigneurie", 4, new IdentiteDePays("puissance-10", "Archevêché de Trèves et comté de Vianden"), new[] { new IdentiteDePays("puissance-9", "Saint-Empire"), new IdentiteDePays("puissance-11", "Royaume de Hongrie et de Croatie"), new IdentiteDePays("puissance-12", "Moravie") },
+                new SiegeJouable("Saint-Jean-de-Maurienne", "Saint-Jean-de-Maurienne", 10500), new SuzerainJouable("grande-5", "Hafsides", new IdentiteDePays("puissance-5", "Terre des Brankovic et des Lazarevic")), new VilleJouable(false, null, RAISON_PARIS));
+            Rebatir(() => Terres, Habitants, longue, Zab, Bar); await Lu(); accueil.Prendre(longue); Afficher(); JugesDeLEcran.Juger(toile.transform, "grande-9");
+            Assert.That(accueil.Panneau.sizeDelta.x, Is.EqualTo(AccueilDuPays.LARGEUR)); var commencer = (RectTransform)accueil.Commencer.transform; var page = (RectTransform)accueil.Panneau.Find("Page");
+            Assert.That(JugesDeLEcran.Recouvrements(page, commencer), Is.Empty); Rect cadre = JugesDeLEcran.Place(accueil.Panneau), bas = JugesDeLEcran.Place(commencer); Assert.That(cadre.yMin <= bas.yMin && cadre.xMax >= bas.xMax, Is.True, "« Commencer » sort du panneau");
+            Assert.That(commencer.sizeDelta.y, Is.GreaterThan(Pieces.BOUTON), "« Commencer » est un gros bouton");
         }
     }
 }

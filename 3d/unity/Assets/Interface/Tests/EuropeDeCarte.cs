@@ -28,8 +28,8 @@ namespace Forge.Interface.Tests
             CarteLue lue = EuropeDeTest.CarteEurope;
             Carte.Montrer(lue, new FormesLues(null, lue.Cellules.Select(c => new FormeDeCellule(c.CellId, c.Contour, new[] { new FormeDeLieu(0, c.Contour) }))));
             Assert.That(Carte.CellulesPosees, Is.EqualTo(lue.Cellules.Count), "l'Europe témoin n'est pas posée");
-            toile = new GameObject("Toile témoin", typeof(Canvas));
-            Calques = Racine.AddComponent<CalquesCarte>(); Calques.Initialiser(Carte, toile.transform, () => null, () => null);
+            toile = new GameObject("Toile témoin", typeof(RectTransform), typeof(Canvas));
+            Calques = Racine.AddComponent<CalquesCarte>(); Calques.Initialiser(Carte, toile.transform);
             Guerre = Racine.AddComponent<CarteDeLaGuerre>(); Guerre.Installer();
             Guerre.LecteurTerres = () => Lecture<TerresDeLaCarte>.De(EuropeDeTest.TerresEurope);
             Guerre.LecteurGuerres = () => Lecture<GuerresLues>.De(new GuerresLues(EuropeDeTest.TerresEurope.Tick, EuropeDeTest.TerresEurope.Date, new GuerreLue[0], new ArmeeLue[0], new PriseLue[0], 0));

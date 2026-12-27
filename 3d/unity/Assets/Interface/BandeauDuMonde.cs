@@ -12,9 +12,9 @@ namespace Forge.Interface
     // la page qui le détaille. Une valeur que le monde ne sert pas s'écrit « — ». Le même bandeau sert la carte et la ville.
     public sealed class BandeauDuMonde
     {
-        public const string NOM = "Bandeau du monde", PAYS = "Pays du joueur", ECU = "Écu du pays", SANS_PAYS = "Choisissez un pays", LECTURE = "Lecture du monde…", PANNE = "Le monde ne répond pas";
+        public const string NOM = "Bandeau du monde", PAYS = "Pays du joueur", ECU = "Écu du pays", LECTURE = "Lecture du monde…", PANNE = "Le monde ne répond pas";
         public const float HAUTEUR = 44, X_DES_CELLULES = 196;
-        const float ICONE = 26, ENTRE_GROUPES = 14;
+        const float ICONE = 26, ENTRE_GROUPES = 14, X_DU_NOM = 74, NOM_AU_PLUS = 260;
         // Chaque cellule : son nom, son icône, sa largeur, la page qu'elle ouvre. Un filet sépare les groupes.
         static readonly (string nom, string icone, float largeur, string page)[][] GROUPES =
         {
@@ -27,8 +27,8 @@ namespace Forge.Interface
         sealed class Cellule { public Text Valeur, Tendance; public float Largeur; }
 
         public readonly RectTransform Cadre; public readonly RawImage Ecu;
-        readonly EtatDuPays etat; readonly Text nom; readonly Dictionary<string, Cellule> cellules = new Dictionary<string, Cellule>(); readonly RectTransform groupes;
-        int version = -1;
+        readonly EtatDuPays etat; readonly Text nom; readonly RectTransform pays; readonly List<(RectTransform cadre, float fin)> rangs = new List<(RectTransform, float)>(); (string nom, float large) range; readonly Dictionary<string, Cellule> cellules = new Dictionary<string, Cellule>(); readonly RectTransform groupes;
+        int version = -1; string dit;
 
         // Ce qu'une cellule écrit, pour un test ou une capture.
         public string Valeur(string cellule) => cellules[cellule].Valeur.text;
@@ -38,18 +38,19 @@ namespace Forge.Interface
         public BandeauDuMonde(Transform toile, EtatDuPays etat, MainDuJoueur main)
         {
             this.etat = etat; Cadre = SocleInterface.Cadre(toile, NOM, 0, 0, 0, HAUTEUR); Cadre.anchorMin = new Vector2(0, 1); Cadre.anchorMax = Vector2.one; Cadre.sizeDelta = new Vector2(0, HAUTEUR); Pieces.Habiller(Cadre, Plaque.Bandeau, true);
-            var pays = Bouton(SocleInterface.Cadre(Cadre, PAYS, 0, 0, X_DES_CELLULES - 8, HAUTEUR), () => main.Ouvrir(PagesDuPays.PAYS)); pays.lire = DuPays;
-            Ecu = SocleInterface.Icone(Cadre, "Cabinet/ecu", 8, 2, 58); Ecu.name = ECU; nom = Pieces.Ecrire(Cadre, "Nom", LECTURE, 74, 0, X_DES_CELLULES - 82, HAUTEUR, 20, Ton.Titre, serif: true);
+            pays = SocleInterface.Cadre(Cadre, PAYS, 0, 0, X_DES_CELLULES - 8, HAUTEUR); Bouton(pays, () => main.Ouvrir(PagesDuPays.PAYS)).lire = DuPays;
+            Ecu = SocleInterface.Icone(pays, "Cabinet/ecu", 8, 2, 58); Ecu.name = ECU; nom = Pieces.Ecrire(Cadre, "Nom", LECTURE, X_DU_NOM, 0, NOM_AU_PLUS, HAUTEUR, 20, Ton.Titre, serif: true);
             groupes = Pieces.Couvrir(Cadre, "Ressources", X_DES_CELLULES); float x = 0;
             for (int g = 0; g < GROUPES.Length; g++)
             {
-                if (g > 0) { var filet = SocleInterface.Cadre(groupes, "Filet", x - 1, 10, 1, HAUTEUR - 20).gameObject.AddComponent<Image>(); filet.color = SocleInterface.Couleur("trait"); filet.raycastTarget = false; x += ENTRE_GROUPES; }
+                var groupe = SocleInterface.Cadre(groupes, "Groupe " + (g + 1), 0, 0, 0, HAUTEUR); if (g > 0) { var filet = SocleInterface.Cadre(groupe, "Filet", x - 1, 10, 1, HAUTEUR - 20).gameObject.AddComponent<Image>(); filet.color = SocleInterface.Couleur("trait"); filet.raycastTarget = false; x += ENTRE_GROUPES; }
                 foreach (var (titre, icone, largeur, page) in GROUPES[g])
                 {
-                    string cle = titre; var cadre = SocleInterface.Cadre(groupes, titre, x, 0, largeur, HAUTEUR); Bouton(cadre, () => main.Ouvrir(page)).lire = () => Dire(cle);
+                    string cle = titre; var cadre = SocleInterface.Cadre(groupe, titre, x, 0, largeur, HAUTEUR); Bouton(cadre, () => main.Ouvrir(page)).lire = () => Dire(cle);
                     SocleInterface.Icone(cadre, icone, 2, (HAUTEUR - ICONE) / 2, ICONE);
                     cellules[titre] = new Cellule { Largeur = largeur, Valeur = Pieces.Ecrire(cadre, "Valeur", "", ICONE + 8, 0, largeur - ICONE - 8, HAUTEUR, Pieces.VALEUR), Tendance = Pieces.Ecrire(cadre, "Tendance", "", 0, 1, 0, HAUTEUR, Pieces.PETIT, Ton.Sourd) }; x += largeur;
                 }
+                rangs.Add((groupe, x));
             }
             Afficher(null);
         }
@@ -64,11 +65,18 @@ namespace Forge.Interface
         // `choisi` : le pays que le joueur vient de prendre, nommé tant que le monde n'a pas servi sa maison.
         public void Afficher(Color? couleur, string choisi = null)
         {
-            Ecu.color = couleur ?? SocleInterface.Couleur("papier"); string titre = etat.Nom ?? choisi ?? (etat.Panne != null ? PANNE : etat.Date == null ? LECTURE : SANS_PAYS); if (nom.text != titre) Pieces.Couper(nom, titre, X_DES_CELLULES - 82);
-            bool maison = etat.Maison != null; if (groupes.gameObject.activeSelf != maison) groupes.gameObject.SetActive(maison); if (version == etat.Version) return; version = etat.Version; if (!maison) return;
+            // Tant qu'aucun pays n'est pris, le bandeau ne dit que la lecture du monde. Un monde muet le dit à la place du pays : les nombres d'avant ne se montrent plus.
+            Ecu.color = couleur ?? SocleInterface.Couleur("papier"); bool panne = etat.Panne != null; string titre = panne ? PANNE : etat.Nom ?? choisi ?? (etat.Date == null ? LECTURE : ""); if (dit != titre) { dit = titre; Pieces.Couper(nom, titre, NOM_AU_PLUS); nom.color = Pieces.Couleur(panne ? Ton.Mauvais : Ton.Titre); } if (pays.gameObject.activeSelf != titre.Length > 0) pays.gameObject.SetActive(titre.Length > 0); Ranger();
+            bool maison = etat.Maison != null && !panne; if (groupes.gameObject.activeSelf != maison) groupes.gameObject.SetActive(maison); if (version == etat.Version) return; version = etat.Version; if (!maison) return;
             var flux = etat.Comptes?.Flux; Ecrire("Grain", etat.Grenier is double kg ? MotsDuPays.Masse(kg) : null, flux == null ? null : Reste(flux) is double r && Math.Round(r) != 0 ? MotsDuPays.Flux(r) : null, flux == null ? Ton.Sourd : MotsDuPays.TonDuFlux(Reste(flux)));
             Ecrire("Hommes", Levables is long h ? TexteDuMonde.Nombre(h) : null); Ecrire("Habitants", etat.Terres == null ? null : TexteDuMonde.Nombre(etat.Terres.Habitants));
             for (int i = 0; i < MotsDuPays.JAUGES.Length; i++) { var j = Jauge(i); Ecrire(CELLULE_DES_JAUGES[i], j == null ? null : MotsDuPays.Entier(j.Valeur)); var p = Point(i); Ecrire(CELLULE_DES_POINTS[i], p == null ? null : MotsDuPays.Entier(p.Valeur), p?.ParMois is double m ? MotsDuPays.Signe(m) : null); }
+        }
+        // Le nom prend la place qu'il lui faut, et les groupes se rangent après lui ; celui que le bloc du temps recouvrirait ne se montre pas.
+        void Ranger()
+        {
+            float large = Cadre.rect.width; if (range == (nom.text, large)) return; range = (nom.text, large); float x = Mathf.Max(X_DES_CELLULES, X_DU_NOM + Mathf.Ceil(nom.preferredWidth) + 18); pays.sizeDelta = new Vector2(x - 8, HAUTEUR); groupes.offsetMin = new Vector2(x, groupes.offsetMin.y);
+            foreach (var (cadre, fin) in rangs) cadre.gameObject.SetActive(large <= 0 || x + fin <= large - BlocDuTemps.LARGEUR);
         }
         static readonly string[] CELLULE_DES_JAUGES = GROUPES[1].Select(c => c.nom).ToArray(), CELLULE_DES_POINTS = GROUPES[2].Select(c => c.nom).ToArray();
         JaugeLue Jauge(int i) => etat.Pays != null && etat.Pays.Jauges.TryGetValue(MotsDuPays.JAUGES[i], out var j) ? j : null;
@@ -86,7 +94,7 @@ namespace Forge.Interface
 
         Bulle DuPays()
         {
-            if (etat.Panne != null) return new Bulle(PANNE, "Les nombres datent de la dernière lecture."); if (etat.Maison == null) return new Bulle(etat.Date == null ? LECTURE : SANS_PAYS);
+            if (etat.Panne != null) return new Bulle(PANNE, TexteDuMonde.Absence(etat.Panne)); if (etat.Maison == null) return new Bulle(etat.Nom ?? LECTURE);
             var b = new Bulle(etat.Nom, null, "F1"); var t = etat.Terres; if (t == null) return b;
             b.Ligne("Suzerain", etat.Comptes?.Suzerain == null ? "aucun" : etat.NomDe(etat.Comptes.Suzerain)).Ligne("Vassaux", TexteDuMonde.Nombre(t.Vassaux.Count)).Ligne("Lieux", TexteDuMonde.Nombre(t.NombreDeLieux)).Ligne("Habitants", TexteDuMonde.Nombre(t.Habitants)); return b;
         }

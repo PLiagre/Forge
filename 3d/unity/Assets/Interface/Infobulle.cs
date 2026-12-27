@@ -81,6 +81,8 @@ namespace Forge.Interface
         }
 
         public static void Cacher(Canvas toile) { var feuillet = toile.transform.Find(NOM); if (feuillet != null) feuillet.gameObject.SetActive(false); }
+        // Cache le feuillet s'il écrit ce contenu-là, montré sans pièce : la carte ferme le sien sans fermer celui d'un bouton.
+        public static void Cacher(Canvas toile, Bulle dit) { var feuillet = toile.transform.Find(NOM); if (feuillet == null) return; var page = feuillet.GetComponent<FeuilletDInfobulle>(); if (page.Tenue == null && ReferenceEquals(page.Ecrite, dit)) feuillet.gameObject.SetActive(false); }
         // Cache le feuillet s'il dit cette pièce, et seulement alors : une pièce qui se cache ne ferme pas l'infobulle d'une autre.
         static void Cacher(Canvas toile, Infobulle source) { var feuillet = toile.transform.Find(NOM); if (feuillet != null && feuillet.GetComponent<FeuilletDInfobulle>().Tenue == source) feuillet.gameObject.SetActive(false); }
     }
@@ -91,19 +93,21 @@ namespace Forge.Interface
         const float RELIRE_S = .25f, LIGNE = 18, ENTRE = 18;
         Text phrase, titre, refus, touche; Image filet; Vector2 point; float prochaine;
         readonly List<(Text libelle, Text valeur)> lignes = new List<(Text, Text)>();
-        internal Infobulle Tenue { get; private set; }
+        internal Infobulle Tenue { get; private set; } internal Bulle Ecrite { get; private set; } int lignesEcrites; string refusEcrit;
         internal void Tenir(Infobulle source, Vector2 ou) { Tenue = source; point = ou; prochaine = Time.realtimeSinceStartup + RELIRE_S; }
 
         internal void Batir()
         {
-            var cadre = (RectTransform)transform; const float debord = MatieresCabinet.DEBORD_DE_L_OMBRE; Pieces.Habiller(cadre, Plaque.Infobulle);
+            var cadre = (RectTransform)transform; Pieces.Habiller(cadre, Plaque.Infobulle);
             phrase = Ecrit("Phrase", 13, Ton.Sourd, false); titre = Ecrit("Titre", 15, Ton.Titre, true); refus = Ecrit("Refus", 13, Ton.Mauvais, false); touche = Ecrit("Touche", 12, Ton.Section, false); touche.alignment = TextAnchor.UpperRight; filet = Pieces.Filet(cadre, 0, 0, 0);
         }
         Text Ecrit(string nom, int taille, Ton ton, bool serif) { var t = Pieces.Ecrire(transform, nom, "", 0, 0, 0, 0, taille, ton, TextAnchor.UpperLeft, serif); t.horizontalOverflow = HorizontalWrapMode.Wrap; return t; }
 
         // Compose le feuillet et rend sa taille. La plus longue ligne en donne la largeur, jusqu'à la largeur permise ; au-delà, la phrase revient à la ligne.
+        // Le même contenu montré de nouveau, à chaque pas de la souris, ne se recompose pas.
         internal Vector2 Ecrire(Bulle dit)
         {
+            if (ReferenceEquals(dit, Ecrite) && dit.Lignes.Count == lignesEcrites && dit.Refus == refusEcrit) return ((RectTransform)transform).sizeDelta; Ecrite = dit; lignesEcrites = dit.Lignes.Count; refusEcrit = dit.Refus;
             const float MARGE = Infobulle.MARGE, PLEINE = Infobulle.LARGEUR_MAX - 2 * MARGE; phrase.text = dit.Texte ?? ""; titre.text = dit.Titre ?? ""; refus.text = dit.Refus ?? ""; touche.text = dit.Touche == null ? "" : "[" + dit.Touche + "]";
             float large = 0; foreach (var t in new[] { phrase, refus }) if (t.text.Length > 0) large = Mathf.Max(large, t.preferredWidth); if (titre.text.Length > 0) large = Mathf.Max(large, titre.preferredWidth + (dit.Touche == null ? 0 : touche.preferredWidth + 14));
             while (lignes.Count < dit.Lignes.Count) lignes.Add((Ecrit("Libellé", 13, Ton.Normal, false), Ecrit("Valeur", 13, Ton.Normal, false)));

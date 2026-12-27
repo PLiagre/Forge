@@ -22,14 +22,14 @@ namespace Forge.Interface
     {
         public const string NOM = "Alertes", ANNONCE = "Annonce";
         public const float Y = 50, PAS = 50, DUREE_S = 6;
-        const int AU_PLUS = 12;
+        const int AU_PLUS = 12; const float LARGEUR_DE_L_ANNONCE = 420, ECART = 8, TEXTE_DE_L_ANNONCE = 46;
 
         sealed class Fanion { public RectTransform Cadre; public Image Fond; public RawImage Icone; public Image Pastille; public Text Compte; public Infobulle Bulle; public ClicDeFanion Clic; }
 
-        public readonly RectTransform Cadre; readonly EtatDuPays etat; readonly MainDuJoueur main; readonly Action<AlerteLue, CasDAlerte> ouvrir; readonly List<Fanion> fanions = new List<Fanion>();
-        readonly RectTransform annonce; readonly RawImage iconeDeLAnnonce; readonly Text titreDeLAnnonce, detailDeLAnnonce; readonly Button clicDeLAnnonce;
+        public readonly RectTransform Cadre; readonly RectTransform toile; readonly EtatDuPays etat; readonly MainDuJoueur main; readonly Action<AlerteLue, CasDAlerte> ouvrir; readonly List<Fanion> fanions = new List<Fanion>();
+        readonly RectTransform annonce; readonly RawImage iconeDeLAnnonce; readonly Text titreDeLAnnonce, detailDeLAnnonce; readonly Button clicDeLAnnonce; readonly Infobulle bulleDeLAnnonce;
         readonly HashSet<string> vues = new HashSet<string>(), rangees = new HashSet<string>(); readonly Dictionary<string, int> prochain = new Dictionary<string, int>(); readonly Queue<(string icone, string titre, string detail, Ton ton, Action clic)> file = new Queue<(string, string, string, Ton, Action)>();
-        int version = -1, recu; double fin; string maison; bool premiere = true;
+        float large = -1, place = float.PositiveInfinity; int version = -1, recu; double fin; string maison; bool premiere = true;
 
         public IReadOnlyList<AlerteLue> Montrees { get; private set; } = new AlerteLue[0];
         public string AnnonceEcrite => annonce.gameObject.activeSelf ? titreDeLAnnonce.text : null;
@@ -37,8 +37,8 @@ namespace Forge.Interface
         // `ouvrir` : ce que fait un clic sur un cas (l'événement s'ouvre, le siège se montre) ; la terre du cas est déjà au centre de la carte.
         public RangeeDAlertes(Transform toile, EtatDuPays etat, MainDuJoueur main, Action<AlerteLue, CasDAlerte> ouvrir)
         {
-            this.etat = etat; this.main = main; this.ouvrir = ouvrir; Cadre = Pieces.Ancrer(SocleInterface.Cadre(toile, NOM, 0, 0, 0, 48), Pieces.HAUT_MILIEU, 0, Y);
-            annonce = Pieces.Panneau(toile, ANNONCE, Pieces.HAUT_MILIEU, 0, 106, 420, 46); var surface = annonce.gameObject.AddComponent<Image>(); surface.color = Color.clear; clicDeLAnnonce = annonce.gameObject.AddComponent<Button>(); clicDeLAnnonce.transition = Selectable.Transition.None; clicDeLAnnonce.navigation = new Navigation { mode = Navigation.Mode.None };
+            this.toile = (RectTransform)toile; this.etat = etat; this.main = main; this.ouvrir = ouvrir; Cadre = Pieces.Ancrer(SocleInterface.Cadre(toile, NOM, 0, 0, 0, 48), Pieces.HAUT_MILIEU, 0, Y);
+            annonce = Pieces.Panneau(toile, ANNONCE, Pieces.HAUT_MILIEU, 0, 106, 420, 46); var surface = annonce.gameObject.AddComponent<Image>(); surface.color = Color.clear; clicDeLAnnonce = annonce.gameObject.AddComponent<Button>(); clicDeLAnnonce.transition = Selectable.Transition.None; clicDeLAnnonce.navigation = new Navigation { mode = Navigation.Mode.None }; clicDeLAnnonce.interactable = false; bulleDeLAnnonce = annonce.gameObject.AddComponent<Infobulle>();
             iconeDeLAnnonce = SocleInterface.Cadre(annonce, "Icône", 10, 10, 26, 26).gameObject.AddComponent<RawImage>(); iconeDeLAnnonce.raycastTarget = false; titreDeLAnnonce = Pieces.Ecrire(annonce, "Titre", "", 46, 5, 364, 20, Pieces.CORPS, Ton.Titre); detailDeLAnnonce = Pieces.Ecrire(annonce, "Détail", "", 46, 24, 364, 17, Pieces.PETIT, Ton.Sourd);
             annonce.gameObject.SetActive(false);
         }
@@ -46,11 +46,11 @@ namespace Forge.Interface
         // À chaque image.
         public void Afficher(double maintenant)
         {
-            if (version != etat.Version) { version = etat.Version; Relire(); }
+            if (toile.rect.width != large) { Placer(); Montrer(Montrees); } if (version != etat.Version) { version = etat.Version; Relire(); }
             if (main.Depot != null && recu != main.Depot.Numero) { recu = main.Depot.Numero; file.Clear(); fin = 0; Annoncer(main.Depot.Ton == Ton.Mauvais ? "Cabinet/croix" : "AlertesEtOrdres/coche", main.Depot.Dit, null, main.Depot.Ton, null); }
             if (maintenant < fin) return; if (file.Count == 0) { if (annonce.gameObject.activeSelf) annonce.gameObject.SetActive(false); return; }
             var (icone, titre, detail, ton, clic) = file.Dequeue(); fin = maintenant + DUREE_S; iconeDeLAnnonce.texture = SocleInterface.Planche(icone); bool seul = string.IsNullOrEmpty(detail); titreDeLAnnonce.color = Pieces.Couleur(ton == Ton.Normal ? Ton.Titre : ton);
-            titreDeLAnnonce.rectTransform.anchoredPosition = new Vector2(46, seul ? -13 : -5); Pieces.Couper(titreDeLAnnonce, titre, 364); detailDeLAnnonce.text = ""; if (!seul) Pieces.Couper(detailDeLAnnonce, detail, 364); clicDeLAnnonce.onClick.RemoveAllListeners(); if (clic != null) clicDeLAnnonce.onClick.AddListener(() => clic()); annonce.gameObject.SetActive(true);
+            titreDeLAnnonce.rectTransform.anchoredPosition = new Vector2(46, seul ? -13 : -5); Pieces.Couper(titreDeLAnnonce, titre, annonce.sizeDelta.x - 56); detailDeLAnnonce.text = ""; if (!seul) Pieces.Couper(detailDeLAnnonce, detail, annonce.sizeDelta.x - 56); clicDeLAnnonce.onClick.RemoveAllListeners(); clicDeLAnnonce.interactable = clic != null; bulleDeLAnnonce.contenu = clic == null ? null : new Bulle(titre, detail); if (clic != null) clicDeLAnnonce.onClick.AddListener(() => clic()); annonce.gameObject.SetActive(true);
         }
 
         public void Annoncer(string icone, string titre, string detail, Ton ton, Action clic) => file.Enqueue((icone, titre, detail, ton, clic));
@@ -69,12 +69,20 @@ namespace Forge.Interface
             premiere = false; vues.IntersectWith(cles); vues.UnionWith(cles); rangees.IntersectWith(alertes.Alertes.Select(a => a.Sorte)); Montrer(alertes.Alertes.Where(a => !rangees.Contains(a.Sorte)).Take(AU_PLUS).ToList());
         }
 
-        void Montrer(List<AlerteLue> montrees)
+        // La rangée et l'annonce se centrent entre le volet et le bloc du temps.
+        void Placer()
         {
-            Montrees = montrees; Cadre.sizeDelta = new Vector2(montrees.Count * PAS - (PAS - MatieresCabinet.FANION.x), 48);
+            large = toile.rect.width; float gauche = Volet.X + Volet.LARGEUR + ECART, droite = large - BlocDuTemps.LARGEUR - ECART, milieu = (gauche + droite) / 2 - large / 2; place = Mathf.Max(LARGEUR_DE_L_ANNONCE / 2, droite - gauche);
+            Cadre.anchoredPosition = new Vector2(milieu, Cadre.anchoredPosition.y); annonce.anchoredPosition = new Vector2(milieu, annonce.anchoredPosition.y); annonce.sizeDelta = new Vector2(Mathf.Min(LARGEUR_DE_L_ANNONCE, place), annonce.sizeDelta.y);
+        }
+
+        // Les fanions se serrent s'ils ne tiennent pas dans leur place.
+        void Montrer(IReadOnlyList<AlerteLue> montrees)
+        {
+            Montrees = montrees; float fanion = MatieresCabinet.FANION.x, pas = montrees.Count < 2 ? PAS : Mathf.Min(PAS, (place - fanion) / (montrees.Count - 1)); Cadre.sizeDelta = new Vector2(Mathf.Max(0, (montrees.Count - 1) * pas + fanion), 48);
             for (int i = 0; i < montrees.Count; i++)
             {
-                var a = montrees[i]; var f = Prendre(i); f.Cadre.name = a.Nom; f.Cadre.anchoredPosition = new Vector2(i * PAS, 0); f.Fond.sprite = MatieresCabinet.De(MotsDuPays.Fanion(a.Gravite)); f.Icone.texture = SocleInterface.Planche(MotsDuPays.IconeDAlerte(a.Sorte));
+                var a = montrees[i]; var f = Prendre(i); f.Cadre.name = a.Nom; f.Cadre.anchoredPosition = new Vector2(i * pas, 0); f.Fond.sprite = MatieresCabinet.De(MotsDuPays.Fanion(a.Gravite)); f.Icone.texture = SocleInterface.Planche(MotsDuPays.IconeDAlerte(a.Sorte));
                 f.Pastille.gameObject.SetActive(a.Nombre > 1); f.Compte.text = a.Nombre > 99 ? "99" : TexteDuMonde.Nombre(a.Nombre); f.Bulle.contenu = Dire(a); f.Clic.gauche = () => Suivre(a); f.Clic.droit = () => { rangees.Add(a.Sorte); Montrer(Montrees.Where(x => x.Sorte != a.Sorte).ToList()); };
             }
             for (int i = montrees.Count; i < fanions.Count; i++) fanions[i].Cadre.gameObject.SetActive(false);

@@ -23,6 +23,17 @@ namespace Forge.Interface.Editor
         static string Citer(string s) => "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\n", "\\n") + "\"";
         static T Lu<T>(Lecture<T> lecture) where T : class => lecture.Presente ? lecture.Donnees : throw new InvalidOperationException(lecture.Absence);
 
+        // Une partie que personne n'a encore commencée : le monde est là, aucun pays n'est pris.
+        public static LecturePartie SansPays()
+        {
+            var jour = Lu(ClientGuerre.RelireTerres(File.ReadAllText(DOSSIER + "terres-graine0-europe.json"))); return new LecturePartie(() => Forge.Pont.Lecture<MondeAvecMaisonLu>.De(new MondeAvecMaisonLu(new MondeLu(jour.Tick, jour.Date, 1, new[] { new CelluleDuMonde(CHAMBERY, 12, -1, -1) }), null)),
+                id => throw new InvalidOperationException("aucune maison à lire"), () => ClientJouables.Relire(File.ReadAllText(DOSSIER + "jouables-graine0-europe.json")), id => RecuIntention.AccepteeAu(jour.Tick), id => throw new InvalidOperationException("aucuns comptes à lire"));
+        }
+        // Les terres d'une maison avec ses vassaux, telles que l'accueil les demande.
+        public static Lecture<TerresDuPays> Terres(string maison) => ClientPays.RelireTerres(Ecrire(Document("partie-savoie")["pays"]), maison);
+        // Le plan d'un bourg, rendu à cette cellule.
+        public static DocumentDuMonde Plan(long cellule) { var d = Document("plan-biskra-graine0-tick0"); d["cell_id"] = (double)cellule; ((Dictionary<string, object>)d["base"])["cell_id"] = (double)cellule; return new DocumentDuMonde(Ecrire(d)); }
+
         // La lecture de cette partie, prête à passer (`Lire`). `changer` retouche le document avant : une autre jauge, une alerte de moins.
         public static LecturePartie Lecture(Action<Dictionary<string, object>> changer = null, Dictionary<string, object> alertes = null, FluxDeMaison flux = null, Func<string, RecuIntention> choisir = null)
         {

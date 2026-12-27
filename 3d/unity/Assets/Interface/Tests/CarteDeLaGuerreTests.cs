@@ -32,7 +32,7 @@ namespace Forge.Interface.Tests
             Assert.That(carte.CellulesPosees, Is.EqualTo(3), "la carte témoin n'est pas posée");
             if (terre20Coupee) Assert.That((carte.TeinteDuLieu(20, 0).HasValue, carte.TeinteDuLieu(20, 1).HasValue, carte.TeinteDuLieu(20, 2).HasValue), Is.EqualTo((true, true, false)), "la terre 20 n'a pas deux lieux");
             toile = new GameObject("Toile témoin", typeof(Canvas));
-            calques = racine.AddComponent<CalquesCarte>(); calques.Initialiser(carte, toile.transform, () => null, () => null);
+            calques = racine.AddComponent<CalquesCarte>(); calques.Initialiser(carte, toile.transform);
             guerre = racine.AddComponent<CarteDeLaGuerre>(); guerre.Installer(); calques.Brancher(null, null, guerre);
             calques.LecteurDesLieux = () => Lecture<LieuxLus>.Absent("lieux : service coupé"); // sans lieux servis, sauf quand un cas en sert
         }
@@ -45,7 +45,7 @@ namespace Forge.Interface.Tests
         }
         // Le mode choisi d'un clic sur son bouton, puis la carte repeinte.
         // Population et Vivres attendent que leur lecture des lieux ait rendu.
-        void Choisir(ModeDeCarte mode) { toile.transform.Find(CalquesCarte.BANDE + "/" + mode).GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); Assert.That(calques.Mode, Is.EqualTo(mode)); Peindre(); var fin = DateTime.UtcNow.AddSeconds(10); while (calques.LieuxEnVol && DateTime.UtcNow < fin) System.Threading.Thread.Sleep(5); Peindre(); }
+        void Choisir(ModeDeCarte mode) { toile.transform.Find(LegendeDeCarte.BANDE + "/" + mode).GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); Assert.That(calques.Mode, Is.EqualTo(mode)); Peindre(); var fin = DateTime.UtcNow.AddSeconds(10); while (calques.LieuxEnVol && DateTime.UtcNow < fin) System.Threading.Thread.Sleep(5); Peindre(); }
         float ForceDesPays => racine.transform.Find(CarteDessinee.TERRAIN).GetComponent<MeshRenderer>().sharedMaterial.GetFloat("_ForceDesPays");
         float LiseresDuTerrain => racine.transform.Find(CarteDessinee.TERRAIN).GetComponent<MeshRenderer>().sharedMaterial.GetFloat("_ForceDesLiseres");
         static GuerresLues EnGuerre(string agresseur, string defenseur, long? siege = null) => new GuerresLues(5, new DateDuMonde(1400, 6), new[] { new GuerreLue(1, agresseur, defenseur, 2) },
@@ -80,8 +80,10 @@ namespace Forge.Interface.Tests
             if (ecran == null) { ecran = new RenderTexture(1600, ECRAN_PX, 16); carte.camera.targetTexture = ecran; }
             carte.camera.orthographicSize = demi; guerre.SuivreLaVue();
         }
-        // L'infobulle de la légende : son texte, puis la date et la règle du mode.
-        string Bulle() => calques.Legende.GetComponentInParent<Infobulle>().Phrase;
+        // Ce que la légende montre : ses étiquettes, sinon son message ; rien quand elle est cachée. Et ce que l'infobulle du mode montré en dit.
+        string Legende => !calques.Legende.Cadre.gameObject.activeSelf ? "" : calques.Legende.EchelleMontree != null ? string.Join(" · ", calques.Legende.Etiquettes.Select(e => e.text)) : calques.Legende.Message.text;
+        string Dit => calques.Legende.BoutonDu(calques.Mode).Bulle.Phrase;
+        const string A_LA_PLACE = ". La carte des pays se montre à la place.";
         void Peindre() => typeof(CalquesCarte).GetMethod("LateUpdate", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(calques, null);
         Color32 Teinte(long id) => carte.TeinteDe(id).Value;
         static Color32 Depart => SocleInterface.Pigment(MaillageDeCarte.CouleurSansPuissance);
@@ -89,23 +91,19 @@ namespace Forge.Interface.Tests
 
         [Test] public void La_terre_prend_la_teinte_de_son_pays_servi_et_la_change_avec_lui()
         {
-            Peindre();
+            Peindre(); Assert.That(Legende, Is.EqualTo(CalquesCarte.PAYS_NON_LUS), "les pays pas encore lus ne se disent pas");
             Assert.That(new[] { Teinte(10), Teinte(20), Teinte(30) }, Is.All.EqualTo(Depart), "sans terres lues : la puissance relevée au dessin");
             var terrain = racine.transform.Find(CarteDessinee.TERRAIN).GetComponent<MeshRenderer>(); Material matiere = terrain.sharedMaterial;
             Servir(Terres(A, A, B)); Peindre();
             Assert.That((Teinte(10), Teinte(20), Teinte(30)), Is.EqualTo((DuPays(A), DuPays(A), DuPays(B))));
             Assert.That(DuPays(A), Is.Not.EqualTo(DuPays(B)), "deux pays de même teinte : échantillon vide");
-            Assert.That(calques.Legende.text, Is.EqualTo("pays · " + CalquesCarte.ALERTE + " · " + CalquesCarte.TERRE_OUVERTE)); Assert.That(Bulle(), Does.StartWith(calques.Legende.text + "\nPays au 6 janvier 1400."));
-            Assert.That(TexteDuMonde.Interdit(calques.Legende.text) ?? TexteDuMonde.SansUnite(calques.Legende.text), Is.Null);
+            Assert.That(Legende, Is.Empty, "les pays se nomment sur la carte : aucune légende ne les répète"); Assert.That(Dit, Does.StartWith("Politique\nLe pays de chaque terre."));
             // La terre 30 est prise par le pays A : elle seule change de teinte.
             int version = guerre.Version; Servir(Terres(A, A, A, 7)); Assert.That(guerre.Version, Is.EqualTo(version + 1)); Peindre();
             Assert.That((Teinte(10), Teinte(20), Teinte(30)), Is.EqualTo((DuPays(A), DuPays(A), DuPays(A))));
             Assert.That(terrain.sharedMaterial, Is.SameAs(matiere), "une terre prise ne change pas le matériau du terrain"); Assert.That(racine.GetComponentsInChildren<MeshFilter>(true).Count(f => f.name == CarteDessinee.TERRAIN), Is.EqualTo(1));
-            Assert.That(Bulle(), Does.StartWith(calques.Legende.text + "\nPays au 7 janvier 1400."));
             // Contre-épreuve : les mêmes pays relus ne recolorent rien.
             Servir(Terres(A, A, A, 8)); Assert.That(guerre.Version, Is.EqualTo(version + 1), "mêmes pays : pas de nouvelle version");
-            // Mais leur date passe dans l'infobulle de la légende, sans repeindre.
-            Peindre(); Assert.That(Bulle(), Does.Contain("\nPays au 8 janvier 1400."), "les terres relues aux mêmes pays laissent la légende au jour d'avant");
         }
 
         // Un lieu qui change seul de pays change la clé des terres : la version monte, et le terrain se retrace.
@@ -134,9 +132,9 @@ namespace Forge.Interface.Tests
             var toileHabitants = new GameObject("Toile des habitants", typeof(Canvas));
             try
             {
-                var habitants = racine.AddComponent<CalquesCarte>(); habitants.Initialiser(carte, toileHabitants.transform, () => null, () => null); habitants.Brancher(null, null, guerre);
+                var habitants = racine.AddComponent<CalquesCarte>(); habitants.Initialiser(carte, toileHabitants.transform); habitants.Brancher(null, null, guerre);
                 habitants.LecteurDesLieux = () => Lecture<LieuxLus>.De(lieux);
-                toileHabitants.transform.Find(CalquesCarte.BANDE + "/" + ModeDeCarte.Population).GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                habitants.Legende.BoutonDu(ModeDeCarte.Population).Clic.onClick.Invoke();
                 Assert.That(habitants.Mode, Is.EqualTo(ModeDeCarte.Population));
                 var peindre = typeof(CalquesCarte).GetMethod("LateUpdate", BindingFlags.Instance | BindingFlags.NonPublic); peindre.Invoke(habitants, null);
                 var fin = DateTime.UtcNow.AddSeconds(10); while (habitants.LieuxEnVol && DateTime.UtcNow < fin) System.Threading.Thread.Sleep(5); peindre.Invoke(habitants, null);
@@ -158,7 +156,7 @@ namespace Forge.Interface.Tests
         {
             // Sans relief servi, le mode le dit, et la carte politique reste.
             Servir(Terres(A, A, B)); Peindre(); Choisir(ModeDeCarte.Relief);
-            Assert.That(calques.Legende.text, Is.EqualTo("Mode Relief indisponible : relief non servi par la carte. Carte politique montrée."));
+            Assert.That(Legende, Is.EqualTo("Indisponible : relief non servi par la carte" + A_LA_PLACE)); Assert.That(Dit, Does.EndWith(Legende));
             Assert.That((Teinte(10), Teinte(30), carte.PaysMontres), Is.EqualTo((DuPays(A), DuPays(B), true)), "sans relief servi, la carte n'est plus la carte politique");
             Fermer(); Monter(false, "plaine", "montagne", "marais"); Servir(Terres(A, A, B)); Peindre(); Voir(30f);
             var places = new List<Rect>(); guerre.Ecriture.Reserver(carte.camera, places); Assert.That(places, Is.Not.Empty, "échantillon vide : aucun nom de pays lisible");
@@ -172,12 +170,12 @@ namespace Forge.Interface.Tests
             places.Clear(); guerre.ReserverLesNoms(carte.camera, places); Assert.That(places, Is.Empty, "un nom de pays caché réserve encore ses lettres");
             Assert.That(carte.DistanceALaFrontiere(5.5f, .5f), Is.EqualTo(.5f).Within(.1f), "la frontière cachée a été effacée du champ");
             Assert.That((carte.PaysDe(30), carte.MesuresDesFrontieres), Is.EqualTo((B, mesures)), "le relief a changé le pays d'une terre ou remesuré les frontières");
-            Assert.That(calques.Legende.text, Is.EqualTo("marais · colline · haute montagne")); Assert.That(carte.ParAltitude, Is.True, "le relief ne teint pas la terre par son altitude");
+            Assert.That(Legende, Is.EqualTo("marais · colline · haute montagne")); Assert.That(carte.ParAltitude, Is.True, "le relief ne teint pas la terre par son altitude");
             // Retour à la carte politique : les pays, leurs frontières et leurs noms, sans rien remesurer.
             Choisir(ModeDeCarte.Politique);
             Assert.That((Teinte(10), Teinte(30), ForceDesPays, carte.PaysMontres, guerre.NomsMontres, guerre.Ecriture.Racine.gameObject.activeSelf), Is.EqualTo((DuPays(A), DuPays(B), 1f, true, true, true)));
             Assert.That((carte.LiseresMontres, LiseresDuTerrain), Is.EqualTo((true, 1f)), "la carte politique n'a pas retrouvé le liseré des pays");
-            Assert.That(carte.DistanceALaFrontiere(5.5f, .5f), Is.EqualTo(.5f).Within(.1f)); Assert.That(carte.MesuresDesFrontieres, Is.EqualTo(mesures)); Assert.That(calques.Legende.text, Is.EqualTo("pays · " + CalquesCarte.ALERTE + " · " + CalquesCarte.TERRE_OUVERTE)); Assert.That(Bulle(), Does.StartWith(calques.Legende.text + "\nPays au 6 janvier 1400."));
+            Assert.That(carte.DistanceALaFrontiere(5.5f, .5f), Is.EqualTo(.5f).Within(.1f)); Assert.That(carte.MesuresDesFrontieres, Is.EqualTo(mesures)); Assert.That(Legende, Is.Empty);
         }
 
         // Le mode Guerres ne marque que les pays que les guerres servies nomment, et la terre qu'une armée assiège ; il suit chaque lecture des guerres.
@@ -186,25 +184,25 @@ namespace Forge.Interface.Tests
             // Avalon (m10) attaque une maison sans terre : Brume reste en paix.
             Servir(() => Lecture<TerresDeLaCarte>.De(Terres(A, A, B)), () => Lecture<GuerresLues>.De(EnGuerre("m10", "maison-sans-terre"))); Choisir(ModeDeCarte.Guerres);
             Assert.That((Teinte(10), Teinte(20), Teinte(30)), Is.EqualTo((DuPays(A), DuPays(A), (Color32)BelligerantsDesPays.EN_PAIX)), "Brume, en paix, est marquée");
-            Assert.That(calques.Legende.text, Is.EqualTo("en guerre · en paix · assiégée")); Assert.That(Bulle(), Does.Contain("\nGuerres au 6 janvier 1400."));
+            Assert.That(Legende, Is.EqualTo("en guerre · en paix · assiégée")); Assert.That(Dit, Does.Contain("\nRelevé au : 6 janvier 1400"));
             // Contre-épreuve : Brume (m30) attaque Avalon ; les pays n'ont pas changé, la nouvelle guerre lue suffit à repeindre.
             int version = guerre.Version; Servir(() => Lecture<TerresDeLaCarte>.De(Terres(A, A, B)), () => Lecture<GuerresLues>.De(EnGuerre("m30", "m10"))); Peindre();
             Assert.That(guerre.Version, Is.EqualTo(version), "échantillon faussé : les pays ont changé"); Assert.That(Teinte(30), Is.EqualTo(DuPays(B)), "la guerre servie de plus ne marque pas Brume");
             // L'armée d'Avalon assiège la terre 30 : elle prend la teinte du siège, que la légende nomme.
             Servir(() => Lecture<TerresDeLaCarte>.De(Terres(A, A, B)), () => Lecture<GuerresLues>.De(EnGuerre("m10", "m30", 30))); Peindre();
-            Assert.That((Teinte(10), Teinte(30)), Is.EqualTo((DuPays(A), (Color32)BelligerantsDesPays.ASSIEGEE))); Assert.That(calques.EchelleMontree.Teintes[2], Is.EqualTo(BelligerantsDesPays.ASSIEGEE), "l'échelle ne montre pas la teinte du siège");
-            Assert.That(calques.Legende.GetComponentInParent<Infobulle>().Phrase, Does.Contain("\nAvalon contre Brume.").And.Contain("\n1 terre assiégée."));
+            Assert.That((Teinte(10), Teinte(30)), Is.EqualTo((DuPays(A), (Color32)BelligerantsDesPays.ASSIEGEE))); Assert.That(calques.Legende.EchelleMontree.Teintes[2], Is.EqualTo(BelligerantsDesPays.ASSIEGEE), "l'échelle ne montre pas la teinte du siège");
+            Assert.That(Dit, Does.Contain("\nAvalon : contre Brume\n").And.Contain("\nTerres assiégées : 1\n"));
         }
 
         // Un mode dont la donnée manque le dit dans sa légende, et la carte politique se montre à sa place.
         [Test] public void Un_mode_sans_sa_donnee_le_dit_et_montre_la_carte_politique()
         {
             Servir(Terres(A, A, B)); Choisir(ModeDeCarte.Vivres); // les lieux ne sont pas servis
-            Assert.That(calques.Legende.text, Is.EqualTo("Mode Vivres indisponible : lieux : service coupé. Carte politique montrée."));
+            Assert.That(Legende, Is.EqualTo("Indisponible : lieux : service coupé" + A_LA_PLACE));
             Assert.That((Teinte(10), Teinte(30)), Is.EqualTo((DuPays(A), DuPays(B))));
-            Choisir(ModeDeCarte.Population); Assert.That(calques.Legende.text, Is.EqualTo("Mode Population indisponible : lieux : service coupé. Carte politique montrée."));
+            Choisir(ModeDeCarte.Population); Assert.That(Legende, Is.EqualTo("Indisponible : lieux : service coupé" + A_LA_PLACE));
             Servir(() => Lecture<TerresDeLaCarte>.De(Terres(A, A, B)), () => Lecture<GuerresLues>.Absent("délai dépassé")); Choisir(ModeDeCarte.Guerres);
-            Assert.That(calques.Legende.text, Is.EqualTo("Mode Guerres indisponible : délai dépassé. Carte politique montrée."));
+            Assert.That(Legende, Is.EqualTo("Indisponible : délai dépassé" + A_LA_PLACE));
             Assert.That((Teinte(10), Teinte(30)), Is.EqualTo((DuPays(A), DuPays(B))), "sans guerres lues, la carte n'est plus la carte politique");
             // Contre-épreuve : les guerres lues, le mode se peint.
             Servir(() => Lecture<TerresDeLaCarte>.De(Terres(A, A, B)), () => Lecture<GuerresLues>.De(EnGuerre("m10", "maison-sans-terre"))); Peindre();
@@ -278,7 +276,7 @@ namespace Forge.Interface.Tests
             Assert.That(boheme.Maison?.Texte, Is.EqualTo("Luxembourg")); Assert.That(brume.Maison, Is.Null, "un pays qui est sa propre maison l'écrit deux fois");
             Assert.That(boheme.Maison.Corps, Is.LessThan(boheme.Corps)); Assert.That(boheme.Maison.Compose.Lettres.Max(l => l.Point.y), Is.LessThan(boheme.Compose.Lettres.Min(l => l.Point.y)), "la maison n'est pas au sud du nom");
             Assert.That((Teinte(10), Teinte(30)), Is.EqualTo((DuPays(A), DuPays(B))), "la maison change la teinte du pays");
-            Assert.That(calques.Legende.text, Is.EqualTo("pays · " + CalquesCarte.ALERTE + " · " + CalquesCarte.TERRE_OUVERTE)); Assert.That(Bulle(), Does.StartWith(calques.Legende.text + "\nPays au 6 janvier 1400."));
+            Assert.That(Legende, Is.Empty);
             // Une autre maison pour le même pays récrit sa seconde ligne.
             int version = guerre.Version;
             Servir(new TerresDeLaCarte(6, new DateDuMonde(1400, 7), new[] { new PaysDeLaCarte(A, "Bohême", new IdentiteDeMaison("grande-29", "Wittelsbach")), new PaysDeLaCarte(B, "Brume", new IdentiteDeMaison(B, "Brume")) }, terres.Terres));
@@ -297,7 +295,7 @@ namespace Forge.Interface.Tests
             Assert.That((Teinte(10), Teinte(30)), Is.EqualTo(((Color32)avalon, (Color32)brume)), "la carte ne peint pas les couleurs des pays");
             Color or = SocleInterface.LisereDeLEnsemble("Saint-Empire");
             Assert.That(((Color32)guerre.LisereDuPays(A), (Color32)guerre.LisereDuPays(B)), Is.EqualTo(((Color32)or, (Color32)or)), "les membres de l'ensemble n'en ont pas le liseré");
-            Assert.That(CalquesCarte.DetailDuMode(LectureDuMode.Lire(ModeDeCarte.Politique, null, null, guerre), null, null, guerre), Does.Contain("Un liseré d'or cerne les membres de l'ensemble « Saint-Empire »."));
+            Assert.That(Dit, Does.Contain("\nLiseré " + SocleInterface.MotDuLisere("Saint-Empire") + " : Saint-Empire"));
             // Contre-épreuve : sans suzerain ni ensemble, les deux pays voisins ont deux teintes et deux liserés à eux.
             Servir(new TerresDeLaCarte(6, new DateDuMonde(1400, 7), new[] { new PaysDeLaCarte(A, "Avalon"), new PaysDeLaCarte(B, "Brume") }, terres.Terres)); Peindre();
             Assert.That(CouleursDesPays.Ecart(guerre.CouleurDuPays(A), guerre.CouleurDuPays(B)), Is.GreaterThanOrEqualTo(CouleursDesPays.ECART_MIN));

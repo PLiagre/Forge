@@ -27,7 +27,7 @@ namespace Forge.Interface
             void Partie<T>(string titre, string page, IReadOnlyList<T> tous, Action<T> ligne)
             {
                 if (tous.Count == 0) return; vide = false; f.Section(titre, TexteDuMonde.Nombre(tous.Count)); foreach (var x in tous.Take(AU_PLUS)) ligne(x);
-                int reste = tous.Count - AU_PLUS; if (reste > 0) f.Rangee(titre + " : la suite", null, () => m.Ouvrir(page), Case.Libelle("et " + TexteDuMonde.Nombre(reste) + (reste > 1 ? " autres" : " autre"), Ton.Sourd));
+                int reste = tous.Count - AU_PLUS; if (reste > 0) f.Rangee(titre + " : la suite", PagesDuPays.Vers(page), () => m.Ouvrir(page), Case.Libelle("et " + TexteDuMonde.Nombre(reste) + (reste > 1 ? " autres" : " autre"), Ton.Sourd));
             }
             if (e.Ordres != null) Partie("Armées", PagesDuPays.ARMEES, e.Ordres.Armees, a => f.Rangee(PagesDuPays.NomDArmee(e, a), Pieces.LIGNE, PagesDuPays.DArmee(e, a), () => m.Armee(a.Identifiant), armee == a.Identifiant, Case.Icone(PagesDuPays.IconeDArmee(a)), Case.Libelle(PagesDuPays.NomDArmee(e, a)), Case.Valeur(TexteDuMonde.Nombre(a.Hommes), Ton.Sourd)));
             Partie("Sièges", PagesDuPays.ARMEES, e.Sieges.ToList(), s => f.Rangee(e.NomDuLieu(s.CellId), PagesDuPays.DuSiege(e, s), () => m.Garder(s.CellId), Case.Icone("AlertesEtOrdres/siege"), Case.Libelle(e.NomDuLieu(s.CellId)), Case.Valeur(TexteDuMonde.Nombre(s.Restent), e.EstDesSiens(s.Defenseur) ? Ton.Mauvais : Ton.Sourd), Case.Avance(s.Habitants > 0 ? (float)s.Restent / s.Habitants : 0, e.EstDesSiens(s.Defenseur) ? Ton.Mauvais : Ton.Normal)));
