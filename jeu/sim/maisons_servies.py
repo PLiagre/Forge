@@ -1,7 +1,7 @@
 """Maisons servies : matière du tick et documents dérivés, sans écriture du monde."""
 
 from dataclasses import dataclass
-from functools import cached_property, reduce
+from functools import cached_property, lru_cache, reduce
 from operator import add
 
 from sim.flux import _jours_de_fenetre
@@ -123,6 +123,20 @@ def _nom_de_maison(matiere, maison):
     return matiere.noms.get(maison.cell_id, {}).get('maisons', {}).get(maison.id, {}).get('nom')
 
 
+@lru_cache(maxsize=None)
+def _branches() -> dict:
+    """Identifiant d'un vassal nommé → celui de la grande maison dont il est une branche."""
+    # Importé ici : `sim.vassaux` passe par le moteur, qui importe ce module.
+    from sim.vassaux import charger_vassaux, identifiant_de_vassal
+    return {identifiant_de_vassal(v.id): f'grande-{v.branche_de}' for v in charger_vassaux() if v.branche_de is not None}
+
+
+def _branche_de(matiere, identifiant):
+    """`{id, nom}` de la maison dont celle-ci est une branche, ou None."""
+    tronc = next((m for m in matiere.registre if m.id == _branches().get(identifiant)), None)
+    return None if tronc is None else {'id': tronc.id, 'nom': _nom_de_maison(matiere, tronc)}
+
+
 def document_de_maison(matiere, identifiant) -> dict:
     """Assemble la fiche exacte d'une maison, en déclarant les champs absents."""
     maison = next((m for m in matiere.registre if m.id == identifiant), None)
@@ -146,6 +160,7 @@ def document_de_maison(matiere, identifiant) -> dict:
     grenier = matiere.greniers.get(identifiant)
     return {
         'id': identifiant, 'nom': nom, 'sorte': maison.sorte, 'suzerain': maison.suzerain,
+        'branche_de': _branche_de(matiere, identifiant),
         'siege': siege,
         'lieux': [{'cell_id': cid, 'rang': rang} for cid, rang in matiere.tenus[identifiant]],
         'part': matiere.parts.get(identifiant), 'grenier': None if grenier is None else dict(grenier),

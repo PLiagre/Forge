@@ -1,8 +1,8 @@
-"""Registre pur des maisons du monde, dérivé des trois tables de 1400.
+"""Registre pur des maisons du monde, dérivé des quatre tables de 1400.
 
 Le siège d'une maison est le bourg (rang 0) de sa cellule. Une grande maison ou une institution déclarée
-`hors_bourg` siège à un lieu de rang 1 ou plus : 1 plus son indice, par id, parmi les maisons hors du bourg de la
-cellule."""
+`hors_bourg`, et chaque vassal nommé, siègent à un lieu de rang 1 ou plus : 1 plus son indice, par id, parmi les
+maisons hors du bourg de la cellule."""
 from dataclasses import dataclass, replace
 import json
 from pathlib import Path
@@ -12,6 +12,7 @@ from sim.maisons import charger_maisons
 from sim.model import _NoBadSpatialField
 from sim.puissances import _CHEMIN_TABLE, PuissanceInvalide, charger_table
 from sim.seigneuries import charger_seigneuries, cellule_du_siege, identifiant_de_seigneurie
+from sim.vassaux import cellule_du_vassal, charger_vassaux, identifiant_de_vassal
 
 @dataclass(frozen=True)
 class MaisonDuMonde(_NoBadSpatialField):
@@ -35,7 +36,8 @@ def valider_registre_maisons(registre):
             vus.add(courant.id)
             courant = par_id[courant.suzerain]
 
-def charger_registre_maisons(carte, puissances_path=None, capitales_path=None, seigneuries_path=None):
+def charger_registre_maisons(carte, puissances_path=None, capitales_path=None, seigneuries_path=None,
+                             vassaux_path=None):
     """Charge aussi la maison du joueur ; les chemins permettent les contre-épreuves."""
     puissances_path = Path(puissances_path) if puissances_path is not None else _CHEMIN_TABLE
     capitales_path = Path(capitales_path) if capitales_path is not None else _CHEMIN_TABLE.with_name("capitales-1400.json")
@@ -44,6 +46,7 @@ def charger_registre_maisons(carte, puissances_path=None, capitales_path=None, s
         table, maisons = charger_table(puissances_path), charger_maisons(puissances_path)
         capitales = charger_capitales(capitales_path, maisons)
         seigneuries = charger_seigneuries(seigneuries_path, table)
+        vassaux = charger_vassaux(vassaux_path, table, maisons)
         ancres_brutes = {a["id"]: a for a in json.loads(puissances_path.read_text(encoding="utf-8"))["ancres"]}
     except (OSError, json.JSONDecodeError) as erreur:
         raise PuissanceInvalide(f"table source absente ou illisible : {erreur}") from erreur
@@ -72,6 +75,9 @@ def charger_registre_maisons(carte, puissances_path=None, capitales_path=None, s
     for s in seigneuries:
         ajouter(identifiant_de_seigneurie(s.id), s.maison, "seigneurie", racines[s.suzerain],
                 s.siege.nom, cellule_du_siege(s, carte))
+    for v in vassaux:
+        ajouter(identifiant_de_vassal(v.id), v.nom, "vassal", racines[v.puissance], v.siege, cellule_du_vassal(v, carte))
+        hors_bourg.add(identifiant_de_vassal(v.id))
     rangs = {}
     resultat = []
     for maison in sorted(registre, key=lambda m: m.id):

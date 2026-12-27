@@ -1,0 +1,9 @@
+{
+  "date": "1400-01-01",
+  "fidelite": "Niveau 1 : le nom de chaque vassal, sa suzeraineté, la maison dont il est une branche et la ville de son siège, d'après la source publique de sa ligne. Niveau 2 : les lieux qu'il tient, ceux dont la ville de partage la plus proche le nomme. Niveau 3 : ses fiefs que la carte ne porte pas, l'hommage qu'il prête et ses effets.",
+  "vassaux": [
+    {"id": 1, "nom": "Savoie-Achaïe", "puissance": 20, "branche_de": 12, "siege": {"nom": "Pignerol", "lat": 44.88, "lon": 7.33}, "source": "Wikipédia en italien, article Amedeo di Savoia-Acaia : seigneur de Piémont de 1367 à 1402, il a prêté serment au comte de Savoie et reçu de lui ses fiefs piémontais ; Pignerol est le siège de son pouvoir (https://it.wikipedia.org/wiki/Amedeo_di_Savoia-Acaia)"},
+    {"id": 2, "nom": "Challant", "puissance": 20, "branche_de": null, "siege": {"nom": "Verrès", "lat": 45.67, "lon": 7.69}, "source": "Wikipédia, article Yblet de Challant : investi de Verrès par Amédée VI de Savoie en 1372, il y bâtit sa résidence ; gouverneur du Piémont de 1379 à 1404 (https://fr.wikipedia.org/wiki/Yblet_de_Challant)"},
+    {"id": 3, "nom": "Gruyère", "puissance": 20, "branche_de": null, "siege": {"nom": "Gruyères", "lat": 46.58, "lon": 7.08}, "source": "Wikipédia, article Comté de Gruyère : sous la suzeraineté des comtes de Savoie depuis 1244 ; Rodolphe IV en est comte de 1366 à 1403 (https://fr.wikipedia.org/wiki/Comt%C3%A9_de_Gruy%C3%A8re)"}
+  ]
+}
