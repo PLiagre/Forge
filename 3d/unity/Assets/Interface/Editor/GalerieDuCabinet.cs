@@ -1,0 +1,73 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Forge.Interface.Editor
+{
+    // La galerie du cabinet : chaque pièce, dans chacun de ses états, puis les écrans remplis des réponses figées du service. Elle se photographie
+    // sans jouer et sans service, en quelques secondes : c'est là qu'une matière ou une mesure se juge avant les captures du vrai écran.
+    // Unity -batchmode -executeMethod Forge.Interface.Editor.GalerieDuCabinet.Photographier -forgeSortie <dossier absolu> [-forgeSeulement <nom>]
+    public static class GalerieDuCabinet
+    {
+        const int LARGEUR = 1920, HAUTEUR = 1080;
+        static readonly Dictionary<string, Action<RectTransform>> Planches = new Dictionary<string, Action<RectTransform>> { { "pieces", LesPieces }, { "icones", LesIcones } };
+
+        public static void Photographier()
+        {
+            string dossier = Argument("-forgeSortie") ?? throw new ArgumentException("-forgeSortie <dossier absolu> manque"), seul = Argument("-forgeSeulement"); Directory.CreateDirectory(dossier); int code = 0;
+            foreach (var planche in Planches.Where(p => seul == null || p.Key.StartsWith(seul, StringComparison.Ordinal)))
+                try { Photographier(planche.Value, Path.Combine(dossier, planche.Key + ".png")); Debug.Log("GALERIE : " + planche.Key); }
+                catch (Exception e) { code = 1; Debug.LogError("GALERIE : " + planche.Key + " a échoué : " + e); }
+            EditorApplication.Exit(code);
+        }
+        static string Argument(string nom) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, nom); return i >= 0 && i + 1 < a.Length ? a[i + 1] : null; }
+
+        static void Photographier(Action<RectTransform> dessiner, string chemin)
+        {
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene); var camera = new GameObject("Caméra").AddComponent<Camera>(); camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = new Color(.44f, .47f, .40f); camera.orthographic = true;
+            var cible = new RenderTexture(LARGEUR, HAUTEUR, 24, RenderTextureFormat.ARGB32); camera.targetTexture = cible;
+            var toile = new GameObject("Galerie", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster)); var canvas = toile.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = camera; canvas.planeDistance = 1;
+            var echelle = toile.GetComponent<CanvasScaler>(); echelle.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; echelle.referenceResolution = new Vector2(LARGEUR, HAUTEUR);
+            Canvas.ForceUpdateCanvases(); dessiner((RectTransform)toile.transform); for (int i = 0; i < 3; i++) Canvas.ForceUpdateCanvases();
+            camera.Render(); var avant = RenderTexture.active; RenderTexture.active = cible; var photo = new Texture2D(LARGEUR, HAUTEUR, TextureFormat.RGB24, false); photo.ReadPixels(new Rect(0, 0, LARGEUR, HAUTEUR), 0, 0); photo.Apply(); RenderTexture.active = avant;
+            File.WriteAllBytes(chemin, photo.EncodeToPNG()); camera.targetTexture = null; UnityEngine.Object.DestroyImmediate(cible); UnityEngine.Object.DestroyImmediate(photo);
+        }
+
+        static void LesPieces(RectTransform toile)
+        {
+            var bandeau = SocleInterface.Cadre(toile, "Bandeau", 0, 0, LARGEUR, 44); Pieces.Habiller(bandeau, Plaque.Bandeau, true);
+            var volet = Pieces.Panneau(toile, "Volet", Pieces.HAUT_GAUCHE, 50, 84, 420, 560); Pieces.Entete(volet, "BarreDuPays/tresor", "Économie", () => { }, "Ferme le volet.");
+            var page = new Feuille(SocleInterface.Cadre(volet, "Page", 10, 44, 400, 0), 400); page.Commencer();
+            page.Section("Grenier", "30 jours"); page.Mesure("Grenier", "AlertesEtOrdres/grenier", "44,6 t", "+42,4 t", Ton.Bon, .34f);
+            page.Ligne("BarreDuPays/grain", "Prélevé sur les terres", "+129,4 t", Ton.Bon, new Bulle("Prélevé", "x")); page.Ligne("Cabinet/charrette", "Reçu des vassaux", "+3,1 t", Ton.Bon); page.Ligne("AlertesEtOrdres/marche", "Mangé en route", "−1,2 t", Ton.Mauvais); page.Ligne("Cabinet/couronne", "Dû au suzerain", "0 kg", Ton.Sourd);
+            page.Section("Prélèvement"); page.Rangee("Part", null, null, Case.Icone("BarreDuPays/tresor"), Case.Libelle("Part de la récolte"), Case.Bouton(new Geste("Moins", "Cabinet/moins", () => { }, "x")), Case.Valeur("5 %", Ton.Normal, 44), Case.Bouton(new Geste("Plus", "Cabinet/plus", () => { }, "x")));
+            page.Section("Terres", "réserve"); page.Jauge(null, "Chambéry", .8f, "7 mois"); page.Jauge(null, "Montmélian", .14f, "23 j", Ton.Mauvais); page.Jauge("Cabinet/capitale", "Un nom beaucoup trop long pour tenir dans sa ligne", .5f, "4 mois", Ton.Attention);
+            page.Gestes(new Geste("Bâtir", "Cabinet/construire", () => { }, "x").Avec("Bâtir"), new Geste("Déclarer", "AlertesEtOrdres/defi", () => { }, "x").Avec("Déclarer la guerre").Grave(), new Geste("Centrer", "Cabinet/centrer", () => { }, "x"), new Geste("Assiéger", "AlertesEtOrdres/siege", () => { }, "x").Si("Aucune armée ici."), new Geste("Vivres", "ModesDeCarte/vivres", () => { }, "x").Tenu(true));
+            page.Quantite("Paysans", "Cabinet/terres", 120, 400, v => TexteDe(v) + " hommes", v => { }, null); page.Note("Aucune armée levée."); page.Finir(); volet.sizeDelta = new Vector2(420, 44 + page.Hauteur + 10);
+
+            var cartes = Pieces.Panneau(toile, "Bâtiments", Pieces.HAUT_GAUCHE, 500, 84, 420, 300); Pieces.Entete(cartes, "Cabinet/capitale", "Chambéry", () => { }, "Ferme."); var p2 = new Feuille(SocleInterface.Cadre(cartes, "Page", 10, 44, 400, 0), 400); p2.Commencer();
+            p2.Cartes(new[] { new Carte { Geste = new Geste("Moulin", "Cabinet/moulin", () => { }, "x"), Etat = "bâti", Ton = Ton.Bon }, new Carte { Geste = new Geste("Marché", "Cabinet/echoppe", () => { }, "x"), Etat = "24 t · 62 j" }, new Carte { Geste = new Geste("Grange", "AlertesEtOrdres/grenier", () => { }, "x"), Part = .62f }, new Carte { Geste = new Geste("Caserne", "BarreDuPays/hommes", () => { }, "x").Si("Le grenier manque de 12 t."), Etat = "manque 12 t", Ton = Ton.Mauvais } }); p2.Finir(); cartes.sizeDelta = new Vector2(420, 44 + p2.Hauteur + 10);
+
+            float x = 960; foreach (Plaque p in new[] { Plaque.FanionDanger, Plaque.FanionAttention, Plaque.FanionInformation, Plaque.FanionBonne }) { var f = Pieces.Habiller(SocleInterface.Cadre(toile, "Fanion", x, 50, 44, 48), p); f.type = Image.Type.Simple; SocleInterface.Icone(f.transform, "AlertesEtOrdres/incendie", 7, 5, 30); x += 50; }
+            for (int i = 0; i < 5; i++) { var f = Pieces.Habiller(SocleInterface.Cadre(toile, "Pointe", 1300 + 17 * i, 12, 14, 20), Plaque.Pointe); f.type = Image.Type.Simple; f.color = SocleInterface.Couleur(i < 2 ? "or-clair" : "trait"); }
+            x = 960; foreach (var g in new[] { new Geste("a", "Cabinet/rouage", null, "x"), new Geste("b", "Cabinet/rouage", null, "x").Tenu(true), new Geste("c", "Cabinet/rouage", null, "x").Grave(), new Geste("d", "Cabinet/rouage", null, "x").Si("Non.") }) { new BoutonIcone(toile, 46, 42, 28).Placer(x, 120).Regler(g); x += 52; }
+            x = 960; foreach (var p in new[] { Plaque.Bouton, Plaque.Survol, Plaque.Presse, Plaque.Choisi, Plaque.Eteint, Plaque.Engagement, Plaque.EngagementSurvol, Plaque.Foyer }) { Pieces.Habiller(SocleInterface.Cadre(toile, p.ToString(), x, 180, 60, 34), p); x += 66; }
+            var bulle = new Bulle("Prélevé sur les terres", "5 % de la récolte des trente derniers jours", "F2").Ligne("Chambéry", "+96,0 t", Ton.Bon).Ligne("Aix", "+21,7 t", Ton.Bon).Ligne("Montmélian", "−11,7 t", Ton.Mauvais).Ligne("Modificateurs").Ligne("Concorde tenue", "+5 %", Ton.Bon).Non("Le grenier manque de 12 t.");
+            Infobulle.Montrer(toile.GetComponent<Canvas>(), bulle, new Vector2(960, 700)); 
+        }
+        static string TexteDe(float v) => Mathf.RoundToInt(v).ToString();
+
+        static void LesIcones(RectTransform toile)
+        {
+            float x = 20, y = 20; string racine = "Assets/Interface/Resources/" + SocleInterface.ICONES; foreach (var chemin in AssetDatabase.FindAssets("t:Texture2D", new[] { racine.TrimEnd('/') }).Select(AssetDatabase.GUIDToAssetPath).OrderBy(c => c, StringComparer.Ordinal))
+            {
+                string nom = chemin.Substring(racine.Length).Replace(".png", ""); new BoutonIcone(toile, 38, 38, 26).Placer(x, y).Regler(new Geste(nom, nom, null, "x")); Pieces.Ecrire(toile, nom, nom, x + 46, y, 150, 38, 12); y += 44; if (y > HAUTEUR - 50) { y = 20; x += 225; }
+            }
+        }
+    }
+}

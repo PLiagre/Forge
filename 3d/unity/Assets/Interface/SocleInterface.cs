@@ -22,7 +22,13 @@ namespace Forge.Interface
             { "secondaire", "#625548" }, { "accent", "#345261" }, { "alerte", "#8B342E" },
             { "or", "#B49A61" }, { "accord", "#405444" }, { "mer", "#384A4D" },
             { "pierre", "#1C1B19" }, { "bois-brule", "#2B211B" }, { "metal", "#3E3B33" }, { "sang", "#7A1E19" },
-            { "cuivre", "#A8683C" }, { "or-vieilli", "#B49A61" }, { "vert-de-gris", "#5E8C7A" }
+            { "cuivre", "#A8683C" }, { "or-vieilli", "#B49A61" }, { "vert-de-gris", "#5E8C7A" },
+            // Les fonds du cabinet, du plus creux au plus en vue, puis ses traits, puis ses écritures.
+            { "creux", "#141210" }, { "panneau", "#25211C" }, { "entete", "#3A3025" }, { "bouton", "#40382D" }, { "choisi", "#63502A" }, { "engagement", "#8B3128" },
+            { "trait", "#4A4235" }, { "laiton", "#8D7848" }, { "or-clair", "#D2B062" },
+            { "titre", "#F1E6CF" }, { "section", "#D8BE82" }, { "sourd", "#A99C86" }, { "mousse", "#9DBF8B" }, { "braise", "#E58A6C" }, { "ambre", "#DDAE52" },
+            // Les saisons de la frise.
+            { "hiver", "#6E8794" }, { "printemps", "#7C9468" }, { "ete", "#C2A04C" }, { "automne", "#A8683C" }
         };
         public static IReadOnlyList<string> Jetons { get; } = new List<string>(Palette.Keys);
 
@@ -32,6 +38,9 @@ namespace Forge.Interface
             ColorUtility.TryParseHtmlString(hex, out var couleur);
             return couleur;
         }
+
+        // Un voile d'or, à cette part d'opacité : la ligne survolée ou choisie.
+        public static Color Voile(float part) { var or = Couleur("or-clair"); or.a = part; return or; }
 
         // Pigments d'atlas : la teinte politique reste celle reçue, seule sa présentation change.
         public static Color Pigment(Color couleur)
@@ -103,7 +112,12 @@ namespace Forge.Interface
             ("sang", "papier", Usage.Texte), ("encre", "papier", Usage.Texte), ("secondaire", "papier", Usage.Texte),
             ("or-vieilli", "pierre", Usage.Texte), ("vert-de-gris", "pierre", Usage.Texte), ("attenue", "metal", Usage.Texte),
             ("cuivre", "bois-brule", Usage.Trait), ("cuivre", "papier", Usage.Trait), ("or-vieilli", "bois-brule", Usage.Trait),
-            ("papier", "bois-brule", Usage.Trait), ("vert-de-gris", "pierre", Usage.Trait), ("sang", "papier", Usage.Trait)
+            ("papier", "bois-brule", Usage.Trait), ("vert-de-gris", "pierre", Usage.Trait), ("sang", "papier", Usage.Trait),
+            ("papier", "panneau", Usage.Texte), ("titre", "panneau", Usage.Texte), ("section", "panneau", Usage.Texte), ("sourd", "panneau", Usage.Texte),
+            ("mousse", "panneau", Usage.Texte), ("braise", "panneau", Usage.Texte), ("ambre", "panneau", Usage.Texte),
+            ("papier", "creux", Usage.Texte), ("titre", "creux", Usage.Texte), ("sourd", "creux", Usage.Texte), ("mousse", "creux", Usage.Texte), ("braise", "creux", Usage.Texte), ("ambre", "creux", Usage.Texte),
+            ("titre", "entete", Usage.Texte), ("sourd", "entete", Usage.Texte), ("titre", "bouton", Usage.Texte), ("titre", "choisi", Usage.Texte), ("titre", "engagement", Usage.Texte),
+            ("laiton", "panneau", Usage.Trait), ("or-clair", "bouton", Usage.Trait), ("or-clair", "choisi", Usage.Trait), ("cuivre", "creux", Usage.Trait), ("or-clair", "creux", Usage.Trait)
         };
 
         internal static Color Teinte(string nom) => nom == "attenue" ? Attenue : Couleur(nom);
@@ -206,10 +220,10 @@ namespace Forge.Interface
             return sceau;
         }
 
-        public static Font Police(bool titre) =>
-            Resources.Load<Font>(titre ? "Forge/Polices/NotoSerif-Regular" : "Forge/Polices/NotoSans-Regular");
+        static Font serif, sans;
+        public static Font Police(bool titre) => titre ? serif != null ? serif : serif = Resources.Load<Font>("Forge/Polices/NotoSerif-Regular") : sans != null ? sans : sans = Resources.Load<Font>("Forge/Polices/NotoSans-Regular");
 
-        internal static RectTransform Cadre(Transform parent, string nom, float x, float y, float largeur, float hauteur)
+        public static RectTransform Cadre(Transform parent, string nom, float x, float y, float largeur, float hauteur)
         {
             var rect = new GameObject(nom, typeof(RectTransform)).GetComponent<RectTransform>();
             rect.SetParent(parent, false);
@@ -232,9 +246,17 @@ namespace Forge.Interface
 
         // Une icône gravée des planches (`assets/manifeste.json`), carrée, prise sous `Resources/Forge/Icones/` : « BarreDuPays/grain ».
         public const string ICONES = "Forge/Icones/";
+        static readonly Dictionary<string, Texture2D> planches = new Dictionary<string, Texture2D>();
+        // L'image d'une icône, gardée après sa première lecture. Une icône absente est une faute, jamais un carré blanc.
+        public static Texture2D Planche(string chemin)
+        {
+            if (planches.TryGetValue(chemin, out var lue) && lue != null) return lue;
+            lue = Resources.Load<Texture2D>(ICONES + chemin); if (lue == null) throw new ArgumentException("icône absente des planches : " + chemin);
+            return planches[chemin] = lue;
+        }
         public static RawImage Icone(Transform parent, string chemin, float x, float y, float cote)
         {
-            var texture = Resources.Load<Texture2D>(ICONES + chemin) ?? throw new ArgumentException("icône absente des planches : " + chemin);
+            var texture = Planche(chemin);
             var image = Cadre(parent, "Icône " + chemin.Substring(chemin.LastIndexOf('/') + 1), x, y, cote, cote).gameObject.AddComponent<RawImage>();
             image.texture = texture; image.raycastTarget = false;
             return image;

@@ -1,0 +1,5 @@
+{
+    "name": "Forge.Interface.Editor",
+    "references": ["Forge.Interface", "Forge.Pont", "UnityEngine.UI"],
+    "includePlatforms": ["Editor"]
+}
