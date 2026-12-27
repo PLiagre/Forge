@@ -13,23 +13,22 @@ using Object = UnityEngine.Object;
 
 namespace ForgeLocal3D.Captures
 {
-    // La planche de l'étape : la carte politique du jeu à côté de l'atlas de Shepherd (« Europe about 1360 »), cadre par cadre,
-    // en 1920 × 1080 :
-    //   7-atlas-europe, 8-atlas-france, 9-atlas-empire, 10-atlas-italie, 11-atlas-balkans.
+    // La planche : la carte politique du jeu à côté de l'atlas de Shepherd (« Europe about 1360 »), cadre par cadre, en 1920 × 1080,
+    // sur le monde frais : la première ouvre la carte, et aucun pays n'est choisi.
+    //   1-europe, 2-france-et-iles, 3-empire, 4-italie, 5-balkans-et-orient.
     // À gauche, la carte servie, cadrée comme `ScenarioCartePolitique` le fait (même calcul, sur les terres servies des pays du
     // cadre), rendue dans une texture sans la toile du cabinet ; à droite, la zone de l'atlas que `cadres.json` fait répondre au
     // cadre, à la même hauteur ; sous chacune sa source, et en pied l'écart de date et ce que devient Europa Universalis IV.
     // Europa n'entre jamais dans une image jointe : une capture locale (`<checkout>/references/eu4/<cadre>.png`, hors du dépôt)
     // donne une planche complète écrite à côté d'elle, et la planche publiée dit seulement si elle a été lue.
-    // Chaque planche prend la carte dans l'état où elle la trouve et la rend tel quel : l'ordre des noms (« 10- » avant « 2- »)
-    // ne change rien aux autres photos du groupe ; un autre groupe l'appelle par `Planche`. Elle échoue sans l'atlas, sur une zone
+    // Chaque planche prend la carte dans l'état où elle la trouve et la rend tel quel. Elle échoue sans l'atlas, sur une zone
     // hors de l'image, si la zone ne nomme aucun grand pays, ou si l'un des grands pays que `cadres.json` donne à la zone (tirés des
     // repères de 1400) n'est pas servi sous ce nom ou ne se lit pas en entier sur la carte du cadre.
     // Avec -forgeRangerLaPlanche, et sur le monde frais seulement, la planche publiée s'écrit aussi dans le dépôt
     // (`atlas-1400/planche-du-jeu/<cadre>.png`), avec `planche.json` : le monde dont elle est la photo et son empreinte des terres.
     static class ScenarioCarteEtAtlas
     {
-        const string GROUPE = "modes-de-carte", PLANCHE = "Planche de l'atlas";
+        const string GROUPE = "planche-de-l-atlas", PLANCHE = "Planche de l'atlas";
         const int LARGEUR = 1920, HAUTEUR = 1080, IMAGES_DE_POSE = 12, CALQUE_DE_LA_PLANCHE = 5; // le calque « UI »
         // La planche en pixels de la photo : le titre, deux panneaux côte à côte, la source sous chacun, la note en pied.
         const float MARGE = 30, HAUT_DES_PANNEAUX = 92, LARGEUR_PANNEAU = 915, HAUTEUR_PANNEAU = 840;
@@ -42,11 +41,21 @@ namespace ForgeLocal3D.Captures
         [Serializable] internal sealed class PlancheRangee { public int graine = 0, jours = 0; public bool ia = false; public string date = null, empreinte = null; public Rangee[] cadres = null; }
         internal const string DOSSIER_RANGE = "planche-du-jeu", FICHE_RANGEE = "planche.json";
 
-        [ScenarioDeCapture(GROUPE, "7-atlas-europe", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator Europe(Camera camera) => Planche("europe");
-        [ScenarioDeCapture(GROUPE, "8-atlas-france", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator France(Camera camera) => Planche("france-et-iles");
-        [ScenarioDeCapture(GROUPE, "9-atlas-empire", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator Empire(Camera camera) => Planche("empire");
-        [ScenarioDeCapture(GROUPE, "10-atlas-italie", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator Italie(Camera camera) => Planche("italie");
-        [ScenarioDeCapture(GROUPE, "11-atlas-balkans", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator Balkans(Camera camera) => Planche("balkans-et-orient");
+        [ScenarioDeCapture(GROUPE, "1-europe", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator Europe(Camera camera) => PremierePlanche("europe");
+        [ScenarioDeCapture(GROUPE, "2-france-et-iles", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator France(Camera camera) => Planche("france-et-iles");
+        [ScenarioDeCapture(GROUPE, "3-empire", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator Empire(Camera camera) => Planche("empire");
+        [ScenarioDeCapture(GROUPE, "4-italie", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator Italie(Camera camera) => Planche("italie");
+        [ScenarioDeCapture(GROUPE, "5-balkans-et-orient", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator Balkans(Camera camera) => Planche("balkans-et-orient");
+
+        // La première planche ouvre la carte et attend ses couleurs et les noms de l'atlas.
+        static IEnumerator PremierePlanche(string cadre)
+        {
+            for (var o = ScenarioAccueil.OuvrirLaCarte(); o.MoveNext();) yield return o.Current;
+            var (carte, cabinet, guerre) = ScenarioAccueil.Lire();
+            for (var a = AttentesDeCapture.Jusqua(() => guerre.Couleurs != null && carte.GetComponent<AtlasDeCarte>()?.Ecriture != null, () => "couleurs des pays ou noms de l'atlas non prêts"); a.MoveNext();) yield return null;
+            TextesDeCapture.Verifier(guerre, cabinet, "planche " + cadre); ScenarioAccueil.VerifierLesNoms(guerre);
+            for (var p = Planche(cadre); p.MoveNext();) yield return p.Current;
+        }
 
         // `docs/interface/references/atlas-1400`, depuis le projet Unity.
         internal static string DossierDeLAtlas => Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", "..", "docs", "interface", "references", "atlas-1400"));
@@ -66,7 +75,7 @@ namespace ForgeLocal3D.Captures
             }
         }
 
-        internal static IEnumerator Planche(string cadre)
+        static IEnumerator Planche(string cadre)
         {
             var (carte, cabinet, guerre) = ScenarioAccueil.Lire();
             // Rangée, la planche est la photo d'un monde que le build sait relancer : le service tel que la capture l'a lancé, au jour
@@ -98,7 +107,7 @@ namespace ForgeLocal3D.Captures
             if (calques.Mode != ModeDeCarte.Politique) throw Faux("la planche se pose sur la carte politique, pas sur le mode " + calques.Mode);
 
             // La carte du cadre, rendue dans une texture de la taille du panneau, sans la toile du cabinet ; puis la carte rendue telle qu'elle était.
-            var toile = cabinet.transform.Find("Cabinet").GetComponent<Canvas>();
+            var toile = cabinet.Ecran.Toile;
             RenderTexture cible = carte.camera.targetTexture; float aspectAvant = carte.camera.aspect; Vector2 centreAvant = carte.Vue.Centre; float demiAvant = carte.Vue.Demi; RenderMode modeAvant = toile.renderMode;
             var rendu = new RenderTexture((int)LARGEUR_PANNEAU, (int)HAUTEUR_PANNEAU, 24) { name = "Carte du cadre " + cadre };
             float aspect = LARGEUR_PANNEAU / HAUTEUR_PANNEAU; var terres = ScenarioCartePolitique.TerresDuCadre(guerre, cadre);
@@ -167,7 +176,7 @@ namespace ForgeLocal3D.Captures
             }
             for (int i = 0; i < 3; i++) yield return null;
             if (ranger) Ranger(camera, cadre, zone.pays, guerre.Terres, jour);
-            Debug.Log("CAPTURE modes de carte : planche « " + cadre + " » au " + jour + ", " + terres.Count + " terres cadrées ; grands pays de l'atlas lus : " + string.Join(", ", zone.pays)
+            Debug.Log("CAPTURE planche de l'atlas : « " + cadre + " » au " + jour + ", " + terres.Count + " terres cadrées ; grands pays de l'atlas lus : " + string.Join(", ", zone.pays)
                 + " ; noms lisibles : " + string.Join(", ", lisibles) + " ; atlas " + zone.x + "," + zone.y + " " + zone.largeur + " × " + zone.hauteur + " ; Europa " + (europa ? "lue, planche complète hors du dépôt" : "absente")
                 + (ranger ? " ; rangée dans " + Path.Combine(DossierDeLAtlas, DOSSIER_RANGE) : ""));
             yield return camera;

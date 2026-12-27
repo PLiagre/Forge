@@ -13,17 +13,19 @@ namespace Forge.Interface
         public static Depot Local(int port, Func<string> maison) => new Depot(json => { using (var c = new ClientIntention(port, TimeSpan.FromSeconds(10))) return c.Deposer(json); }, maison);
 
         public string Dit { get; private set; } public Ton Ton { get; private set; } public int Numero { get; private set; }
+        // Le dernier ordre parti, tel qu'il est déposé au monde, et son reçu : nul tant qu'il n'est pas revenu.
+        public string Envoye { get; private set; } public RecuIntention Recu { get; private set; }
         public bool EnVol => vol != null;
         // Appelé quand un ordre est accepté : le monde se relit tout de suite.
         public Action Accepte;
 
         // `nom` : ce que l'ordre fait, tel que le reçu le redira. Rend faux si un ordre attend encore son reçu : le même clic répété n'en part pas deux.
-        public bool Envoyer(string json, string nom, Action reussi = null) { if (vol != null || json == null) return false; this.nom = nom; this.reussi = reussi; vol = Task.Run(() => deposer(json)); return true; }
+        public bool Envoyer(string json, string nom, Action reussi = null) { if (vol != null || json == null) return false; this.nom = nom; this.reussi = reussi; Envoye = json; Recu = null; vol = Task.Run(() => deposer(json)); return true; }
 
         // Ramasse le reçu, du fil principal.
         public void Pas()
         {
-            if (vol == null || !vol.IsCompleted) return; var fini = vol; vol = null; var recu = fini.IsFaulted ? RecuIntention.Absente(fini.Exception.GetBaseException().Message) : fini.Result;
+            if (vol == null || !vol.IsCompleted) return; var fini = vol; vol = null; var recu = Recu = fini.IsFaulted ? RecuIntention.Absente(fini.Exception.GetBaseException().Message) : fini.Result;
             if (recu.Acceptee) { Dire(nom + " : ordre donné.", Ton.Bon); var suite = reussi; reussi = null; suite?.Invoke(); Accepte?.Invoke(); }
             else if (recu.Presente) Dire(nom + " : " + MotsDuPays.Raison(recu.Erreur, maison()), Ton.Mauvais); else Dire(nom + " : le monde n'a pas reçu l'ordre.", Ton.Mauvais);
         }

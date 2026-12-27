@@ -19,7 +19,7 @@ namespace ForgeLocal3D.Captures
     // Athènes (10347), voisine de Mistra et disputée à Venise, à 12 jours de marche, tombe 30 jours après le début du siège, IA ou non.
     static class ScenarioGuerre
     {
-        // La partie mesurée, que `ScenarioDUnTrait` rejoue aussi pour montrer un lieu qui change de pays.
+        // La partie mesurée.
         internal const int PORT = PanneauLieu.DEFAULT_SERVICE_PORT, SEIGNEURIE = 3, PAQUET = 4;
         internal const long PLACE = 10347;
         internal const int JOURS_MAX_CASERNE = 60, JOURS_MAX_MARCHE = 40, JOURS_MAX_SIEGE = 60; const int JOURS_DE_MARCHE_AVANT_PHOTO = 7, JOURS_DE_SIEGE_AVANT_PHOTO = 3;

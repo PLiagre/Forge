@@ -32,7 +32,7 @@ frais (aucun pays choisi, aucun jour joué depuis le lancement du service) ;
 sans lui, aucune capture ne récrit un fichier du dépôt. Pour la refaire :
 
 ```powershell
-& $unity -batchmode -projectPath 3d\unity -executeMethod ForgeLocal3D.Capture.Photographier -forgeCaptures <dossier> -forgeScenario etape-1-d-un-trait -forgeServiceIa -forgeRangerLaPlanche -logFile <journal>
+& $unity -batchmode -projectPath 3d\unity -executeMethod ForgeLocal3D.Capture.Photographier -forgeCaptures <dossier> -forgeScenario planche-de-l-atlas -forgeServiceIa -forgeRangerLaPlanche -logFile <journal>
 ```
 
 ## L'atlas

@@ -15,7 +15,7 @@ using Object = UnityEngine.Object;
 namespace ForgeLocal3D.Captures
 {
     // Le premier départ conseillé, joué par ses boutons depuis la carte :
-    //   1-savoie       la Savoie en tête des départs conseillés, prise puis lancée ; « Entrer dans la ville » est actif ;
+    //   1-savoie       la Savoie en tête des départs conseillés, choisie d'avance, puis « Commencer » et le temps lancé ; « Entrer dans la ville » est actif ;
     //   2-entree       le bouton pressé : Chambéry s'ouvre, avec sa forteresse, ses murs, son village, et une maison pour chacune de
     //                  celles que le monde sert ;
     //   3-construire   le mode construction : les parcelles libres, le sol à bâtir, la pente refusée ;
@@ -32,10 +32,10 @@ namespace ForgeLocal3D.Captures
             var e = ScenarioAccueil.OuvrirLaCarte(); while (e.MoveNext()) yield return e.Current;
             var (carte, cabinet, _) = ScenarioAccueil.Lire();
             var conseilles = cabinet.Accueil.Conseilles(); if (conseilles.Count < 2 || conseilles[0].Id != SAVOIE) throw Faux("le premier départ conseillé est « " + (conseilles.Count > 0 ? conseilles[0].Id : "aucun") + " »");
-            var bouton = cabinet.Accueil.Panneau.Find(Forge.Interface.AccueilDuPays.LISTE).GetComponentsInChildren<Button>(true).First();
-            if (bouton.name != conseilles[0].Pays.Nom) throw Faux("le premier bouton est « " + bouton.name + " »");
-            bouton.onClick.Invoke();
-            for (var a = AttentesDeCapture.Jusqua(() => cabinet.Accueil.Montree?.Id == SAVOIE && cabinet.Accueil.Commencer.interactable && cabinet.Accueil.TexteDeLaFiche.EndsWith("Ville à bâtir : oui", StringComparison.Ordinal), () => "fiche de la Savoie : « " + cabinet.Accueil.TexteDeLaFiche + " »"); a.MoveNext();) yield return null;
+            var panneau = cabinet.Accueil.Panneau; var rangees = panneau.GetComponentsInChildren<Button>().Where(b => conseilles.Any(f => f.Pays.Nom == b.name)).OrderByDescending(b => panneau.InverseTransformPoint(b.transform.position).y).Select(b => b.name).ToList();
+            if (rangees.Count != conseilles.Count || rangees[0] != conseilles[0].Pays.Nom) throw Faux("les départs conseillés se lisent « " + string.Join(", ", rangees) + " »");
+            // Sa ville est bâtie : l'accueil la montre sans un clic.
+            for (var a = AttentesDeCapture.Jusqua(() => cabinet.Accueil.Montree?.Id == SAVOIE && cabinet.Accueil.Commencer.interactable && cabinet.Accueil.TexteDeLaFiche.EndsWith(ScenarioAccueil.VILLE_BATIE, StringComparison.Ordinal), () => "fiche de la Savoie : « " + cabinet.Accueil.TexteDeLaFiche + " »"); a.MoveNext();) yield return null;
             var commencer = ScenarioAccueil.CommencerPuisLancer(cabinet); while (commencer.MoveNext()) yield return commencer.Current;
             for (var a = AttentesDeCapture.Jusqua(() => ScenarioAccueil.Servie(cabinet) == SAVOIE && cabinet.Partie.Jouable != null && cabinet.Partie.Maison?.Presente == true && cabinet.Ville.Actif, () => "après « Commencer » : maison « " + ScenarioAccueil.Servie(cabinet) + " », bouton de la ville " + cabinet.Ville.Actif); a.MoveNext();) yield return null;
             if (cabinet.Partie.Maison.Donnees.Siege.CellId != CHAMBERY) throw Faux("le siège de la Savoie est " + cabinet.Partie.Maison.Donnees.Siege.CellId);

@@ -11,6 +11,7 @@ namespace Forge.Interface
     public sealed class PagesDuPays
     {
         public const string PAYS = "Pays", ECONOMIE = "Économie", TERRES = "Terres", ARMEES = "Armées", DIPLOMATIE = "Diplomatie", CHANTIERS = "Chantiers", CHRONIQUE = "Chronique";
+        public const string GRENIER = "Au grenier", PART = "Part prélevée", FIXER = "Fixer la part";
         // La plus forte part que le monde accepte (`PART_MAXIMALE`), en pour cent ; une réserve se jauge sur une année.
         const float PART_MAXIMALE = 60, ANNEE = 365;
 
@@ -72,13 +73,13 @@ namespace Forge.Interface
         void Economie(Feuille f)
         {
             if (Absente(f, e.Comptes)) return; var x = e.Comptes.Flux; f.Section("Grenier", "30 jours"); double reste = BandeauDuMonde.Reste(x);
-            f.Mesure("Au grenier", "AlertesEtOrdres/grenier", e.Grenier is double kg ? MotsDuPays.Masse(kg) : MotsDuPays.ABSENTE, Math.Round(reste) == 0 ? null : MotsDuPays.Flux(reste), MotsDuPays.TonDuFlux(reste), null, BandeauDuMonde.DuGrain(e));
+            f.Mesure(GRENIER, "AlertesEtOrdres/grenier", e.Grenier is double kg ? MotsDuPays.Masse(kg) : MotsDuPays.ABSENTE, Math.Round(reste) == 0 ? null : MotsDuPays.Flux(reste), MotsDuPays.TonDuFlux(reste), null, BandeauDuMonde.DuGrain(e));
             void Flux(string icone, string libelle, double masse) => f.Ligne(icone, libelle, MotsDuPays.Flux(masse), MotsDuPays.TonDuFlux(masse));
             Flux("BarreDuPays/grain", "Prélevé sur vos terres", x.PreleveKg); Flux("Cabinet/charrette", "Reçu des vassaux", x.RecuKg); Flux("Cabinet/couronne", "Dû au suzerain", -x.DuEnvoyeKg); Flux("Cabinet/chemins", "Mangé en route", -x.MangeEnRouteKg); Flux("Cabinet/maisons", "Rendu aux terres", -x.RenduKg); Flux("AlertesEtOrdres/chantier", "Salaires", -(x.SalairesPayesKg ?? 0));
 
             f.Section("Prélèvement", "part de la récolte"); float servie = e.Comptes.Part is double lue ? Mathf.Round((float)lue * 100) : 0, voulue = part ?? servie;
-            f.Quantite("Part prélevée", "BarreDuPays/tresor", voulue, PART_MAXIMALE, v => TexteDuMonde.Nombre((long)v) + " %", v => { part = v; m.Recrire(); }, new Bulle("Part prélevée", "Ce que le pays garde de chaque récolte.").Ligne("Aujourd'hui", e.Comptes.Part is double p ? MotsDuPays.Part(p) : MotsDuPays.ABSENTE), e.Comptes.Part != null);
-            if (Mathf.RoundToInt(voulue) != Mathf.RoundToInt(servie)) { int fixee = Mathf.RoundToInt(voulue); string pourcent = TexteDuMonde.Nombre(fixee); f.Gestes(new Geste("Fixer la part", "AlertesEtOrdres/coche", () => m.Ordonner(IntentionsDuPays.FixerLaPart(e.Maison, fixee), "Part de " + pourcent + " %", () => part = null), "Vos terres donnent cette part dès demain.").Avec("Fixer à " + pourcent + " %"), new Geste("Annuler", "Cabinet/croix", () => { part = null; m.Recrire(); }, "Revient à la part d'aujourd'hui.")); }
+            f.Quantite(PART, "BarreDuPays/tresor", voulue, PART_MAXIMALE, v => TexteDuMonde.Nombre((long)v) + " %", v => { part = v; m.Recrire(); }, new Bulle(PART, "Ce que le pays garde de chaque récolte.").Ligne("Aujourd'hui", e.Comptes.Part is double p ? MotsDuPays.Part(p) : MotsDuPays.ABSENTE), e.Comptes.Part != null);
+            if (Mathf.RoundToInt(voulue) != Mathf.RoundToInt(servie)) { int fixee = Mathf.RoundToInt(voulue); string pourcent = TexteDuMonde.Nombre(fixee); f.Gestes(new Geste(FIXER, "AlertesEtOrdres/coche", () => m.Ordonner(IntentionsDuPays.FixerLaPart(e.Maison, fixee), "Part de " + pourcent + " %", () => part = null), "Vos terres donnent cette part dès demain.").Avec("Fixer à " + pourcent + " %"), new Geste("Annuler", "Cabinet/croix", () => { part = null; m.Recrire(); }, "Revient à la part d'aujourd'hui.")); }
 
             f.Section("Ouvrir le grenier"); float libre = Mathf.Floor((float)Math.Max(0, e.Ordres?.Levee.GrainLibreKg ?? e.Grenier ?? 0)); ouvrir = Mathf.Min(ouvrir, libre);
             f.Quantite("Grain à rendre", "AlertesEtOrdres/grenier", ouvrir, libre, v => MotsDuPays.Masse(v), v => { ouvrir = Feuille.Pas(v, libre); m.Recrire(); }, new Bulle("Grain à rendre", "Partagé entre vos lieux, d'abord ceux qui ont faim.").Ligne("Libre", MotsDuPays.Masse(libre)));
