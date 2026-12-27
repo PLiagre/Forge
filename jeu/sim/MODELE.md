@@ -3376,6 +3376,26 @@ identique à `/lieu`, couples des lieux tenus triés, part, panier du grenier,
 `flux_30j`, `absents`, tick et date. Un identifiant inconnu reçoit `404` ;
 un paramètre absent, vide ou répété reçoit `400`, sans modifier le monde.
 La photographie réutilise `document_de_maison` pour le joueur et son suzerain.
+Elle n'a ni les sources ni le chef : `avec_les_sources` les ajoute à la seule
+réponse de `GET /maison`. `/maisons` ne les porte pas.
+
+`GET /maison` dit d'où l'on sait ce qu'il sert :
+
+- `source` : le texte de la maison dans sa table. Pour une grande maison, sa ligne
+  de `puissances-1400.json`. Pour une institution, la source de son ancre de siège.
+  Pour une seigneurie de départ, sa ligne de `seigneuries-1400.json`. Un seigneur
+  plausible a `null` et sa raison dans `absents["source"]`.
+- `chef` : `nom`, `naissance` (`valeur` et `precision`, ou `null`) et `source`
+  (`url` et `fait`, ou `null`), lus dans les personnes du monde publié. Un chef
+  plausible a un nom et pas de source. Sans chef connu, `chef` vaut `null` et
+  `absents["chef"]` dit la lacune du catalogue.
+- chaque entrée de `lieux` porte `source` : d'où l'on sait à qui est le lieu. Au
+  domaine d'une seigneurie de départ, sa source. Dans une cellule partagée, la source de sa ville de partage la plus proche. Ailleurs,
+  celle du pays de sa cellule. Sur une terre sans État, la raison de cette terre.
+
+La source d'un lieu est celle du 1er janvier 1400. Un lieu conquis depuis la garde :
+elle ne dit rien de son maître nouveau. Les sources se lisent une fois par monde
+servi, avec les tables des pays ; le tick ne les relit pas.
 
 `MatiereMaisons`, dataclass gelée de `sim/maisons_servies.py`, copie les parts,
 chaque panier et les sommes des flux à la publication dans `EtatPublie`.

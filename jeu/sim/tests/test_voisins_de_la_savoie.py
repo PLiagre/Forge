@@ -279,6 +279,29 @@ def test_chaque_voisin_a_un_chef_nomme_et_des_sources(depart, puissance):
             _juger_les_sources(*arguments)
 
 
+def _juger_la_fiche_sourcee(puissance, fiche):
+    """La fiche servie cite la source de sa maison, son chef nommé avec la sienne, et celle de chaque lieu."""
+    chef = VOISINS[puissance][2]
+    assert "https://" in (fiche["source"] or "")
+    assert fiche["chef"]["nom"] == chef
+    source = fiche["chef"]["source"]
+    assert source["url"].startswith("https://") and source["fait"].strip()
+    assert fiche["lieux"] and all("https://" in lieu["source"] for lieu in fiche["lieux"])
+
+
+@pytest.mark.parametrize("puissance", sorted(VOISINS))
+def test_le_service_sert_la_source_le_chef_et_les_lieux_de_chaque_voisin(service, puissance):
+    fiche = _lire(service, f"/maison?id={VOISINS[puissance][0]}")
+    _juger_la_fiche_sourcee(puissance, fiche)
+    premier, *reste = fiche["lieux"]
+    for faux in (fiche | {"source": None}, fiche | {"chef": None},
+                 fiche | {"chef": fiche["chef"] | {"nom": "Un autre"}},
+                 fiche | {"chef": fiche["chef"] | {"source": None}},
+                 fiche | {"lieux": []}, fiche | {"lieux": [premier | {"source": "sans adresse"}, *reste]}):
+        with pytest.raises((AssertionError, TypeError)):
+            _juger_la_fiche_sourcee(puissance, faux)
+
+
 # --- Un maître et un pays par lieu ------------------------------------------------
 
 def _juger_les_maitres(monde, villes, pays_servi):
