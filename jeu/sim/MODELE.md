@@ -1900,7 +1900,8 @@ azimutale équivalente ellipsoïdale GRS80, latitude authalique de Snyder, origi
 52° N et 10° E, fausse abscisse 4 321 000 m et fausse ordonnée 3 210 000 m ; vérifiée
 au centimètre sur les 58 villes et les 5 sièges). Une ancre place le siège d'une
 puissance sans maison (sa première) et sert de capitale à un pays dont le siège de
-la maison n'est pas dans ses lieux ; elle ne décide le pays d'**aucune** cellule. Le
+la maison n'est pas dans ses lieux ; elle ne décide le pays d'**aucune** cellule. L'ancre
+d'une institution peut se déclarer `hors_bourg` (voir « Le siège hors du bourg »). Le
 pays de chaque cellule est celui que la table des frontières décide (ci-dessous) :
 `puissances_depuis_monde` rend `frontieres.decisions_des_frontieres`, et refuse en la
 nommant une cellule du monde que la table ne décide pas. Échanger, déplacer, ajouter
@@ -2004,8 +2005,9 @@ en la nommant, une cellule de la carte qu'elle ne décide pas ; un monde d'épre
 ne porte qu'une part de la carte refuse de même une de ses cellules non décidée.
 
 **Un siège par cellule.** Le registre pose chaque maison au bourg de la cellule de
-sa capitale ou de son siège, et chaque maison posée tient ce bourg : deux sièges ne
-partagent jamais une cellule. Une principauté dont le siège partagerait la cellule
+sa capitale ou de son siège, et chaque maison posée tient ce bourg : deux sièges au
+bourg ne partagent jamais une cellule. Seule exception, déclarée, une maison qui siège
+hors du bourg (« Le siège hors du bourg ») : Genève et Sion. Une principauté dont le siège partagerait la cellule
 d'une autre capitale n'est pas une puissance de la table ; sa ville est sans pays,
 avec cette raison (Bade à Heidelberg, Bamberg à Cadolzbourg, Wurtzbourg à
 Aschaffenbourg), et elle entre dans la terre sans État de sa région. C'est le cas de
@@ -2067,8 +2069,8 @@ deux lieux d'une cellule partagée est de **niveau 2**.
 | Pays | Tête | Siège | Villes qu'il tient dans les cellules partagées |
 |---|---|---|---|
 | Savoie | Savoie | Chambéry | Chambéry, Bourg-en-Bresse, Belley, Gex, Bonneville, Aoste, Martigny, Saint-Maurice, Verrès, Moudon, Gruyères, Turin, Pignerol, Raconis, Ivrée, Suse, Nice, Puget-Théniers, Coni, Mondovì, Savillan |
-| Comté de Genève | Humbert de Villars (Thoire-Villars) | Annecy | Annecy, Genève, La Roche, Rumilly |
-| Évêché de Sion | Guillaume Ier de Rarogne | Sion | Sion, Loèche, Loèche-les-Bains, Brigue, Viège |
+| Comté de Genève | Humbert de Villars (Thoire-Villars) | Annecy, hors du bourg | Annecy, Genève, La Roche, Rumilly |
+| Évêché de Sion | Guillaume Ier de Rarogne | Sion, hors du bourg | Sion, Loèche, Loèche-les-Bains, Brigue, Viège |
 | Marquisat de Saluces, vassal de la France | Thomas III de Saluces | Saluces | Saluces, Dronero, Carmagnole, Revel |
 | Marquisat de Montferrat | Théodore II Paléologue | Chivasso | Chivasso, Moncalvo, Acqui |
 
@@ -2079,11 +2081,15 @@ et Sion) et 10456 (Gênes, Milan, Orléans et Montferrat). La population de chaq
 de ses maîtres (« La table des régions et la part cultivée »). Les lieux de ces
 cellules suffisaient : aucun n'est ajouté.
 
-La Savoie ne tient qu'un bourg, celui de Chambéry : ailleurs elle tient des
-lieux, le bourg est au voisin, et elle n'y commande pas la province.
+La Savoie tient trois bourgs : Chambéry, et, par ses seigneurs, Bourg-en-Bresse et
+Aoste. Le comte de Genève et l'évêque de Sion siègent hors du bourg, à Annecy et à
+Sion (« Le siège hors du bourg »). Saluces et le Montferrat tiennent leur bourg : ce
+sont eux qui se prennent.
 
 - Le comté de Genève, l'évêque de Sion et la Savoie sont du même ensemble, le
   Saint-Empire : ils ne se font pas la guerre.
+- Le comté de Genève et l'évêché de Sion n'ont le bourg d'aucune terre : la carte
+  ne sert aucune terre à leur pays, seulement des lieux (**niveau 3**).
 - Saluces et le Montferrat sont des fiefs du royaume d'Italie. Comme Florence ou
   Padoue dans la table, ils ne déclarent pas d'ensemble.
 - La Savoie revendique l'hommage de Saluces. Une trêve la lie au Montferrat
@@ -2151,10 +2157,10 @@ ancre ne change la maison d'aucune cellule. La cellule du point de Constantinopl
 formes servies) et les 14 autres ottomans (Çorlu, Kırk Kilise). Le lieu dont la place est la
 plus proche de la ville, au point de `villes-1400.json` comme à celui de la capitale, est son
 bourg, au siège des Paléologue, servi à Byzance, et sa forme servie contient la ville.
-Sur les 596 cellules figées, **477** sont tenues par une maison, **74** sont
+Sur les 596 cellules figées, **478** sont tenues par une maison, **73** sont
 sans maison par déclaration de nature, et **45** sont sans pays (lacunes, et partages
 dont le bourg est d'une ville sans pays), chacune d'une terre sans État.
-Chacune des 73 maisons tient au moins une cellule.
+Chacune des 73 maisons tient au moins une cellule, sauf Thoire-Villars, qui siège hors du bourg.
 
 Les attributions aux puissances sont de **niveau 1**, vérifiées contre des
 sources publiques. Leur étendue suit, sur toute la carte, la table des frontières,
@@ -2264,9 +2270,9 @@ celle-ci : `maison` (id), `nom`, `lat`, `lon` en EPSG:4326 et `source`
 publique du siège et de la tenure dynastique. Seul un point hors de tous
 les polygones porte `hors_carte`, sa raison textuelle. Sur la carte figée,
 **73** capitales sont déclarées : **72** placées, chacune dans une cellule
-que `maisons_depuis_monde` donne à sa propre maison, et **1** hors carte,
+que `maisons_depuis_monde` donne à sa propre maison, sauf celle d'Annecy, hors du bourg, et **1** hors carte,
 Saraï des Djötchides sur la basse Volga, avec `cell_id = None` et sa raison.
-Deux capitales ne partagent jamais une cellule, chacune y prenant le bourg : Josse
+Deux capitales au bourg ne partagent jamais une cellule, chacune y prenant le bourg : Josse
 a la sienne à Landsberg, ville principale de la Nouvelle-Marche, dans ses pays et non à Brno : la cellule de Berlin a pour bourg Wittenberg, capitale de la Saxe, et le Brandebourg prend ainsi la cellule de la Nouvelle-Marche ; Juliers représente la
 Gueldre, Nimègue partageant la cellule de Clèves ; Celle, le Brunswick de Bernard
 Ier, Wolfenbüttel partageant celle de Magdebourg. Les capitales des pays neufs sont Padoue,
@@ -2317,8 +2323,8 @@ hérite de `_NoBadSpatialField`, vit hors de `sim.model` et ne pose rien sur
 `Cell`. `engine.py`, `world.py` et `model.py` ne lisent pas `capitales`.
 **Le tick ne lit pas cette vue.**
 
-Avec l'IA, la photographie ajoute les habitants actuels du **bourg de capitale**,
-lieu de rang 0 : ni population historique de la ville, ni total des terres de la maison.
+Avec l'IA, la photographie ajoute les habitants actuels du **lieu de capitale**,
+le bourg (rang 0), sauf siège hors du bourg : ni population historique de la ville, ni total des terres de la maison.
 Une capitale hors carte conserve sa raison, `cell_id = null`, `population = null`
 et `gestes = []`. Sur carte, zéro habitant est une mesure ; cellule ou bourg
 attendu mais absent fait refuser l'export en nommant la maison et la donnée.
@@ -2333,6 +2339,27 @@ et Munich sont les capitales de deux pays, le Palatinat et la Bavière. **Niveau
 et gestes de l'IA, liens entre branches dynastiques, personnes, succession,
 capitales qui changent, autres seigneuries et vassaux sans ancre.
 Républiques, Église et ordres, sans maison, sont absents de cette vue.
+
+### Le siège hors du bourg
+
+Le siège d'une maison est le bourg (rang 0) de sa cellule. Une grande maison, par sa
+capitale, ou une institution, par son ancre, peut déclarer `hors_bourg` avec sa
+raison : le bourg de sa terre est à un autre pays. Ensemble avec `hors_carte`, le
+champ est refusé. En 1400, deux maisons le déclarent : le comte de Genève, à Annecy,
+et l'évêque de Sion. Les bourgs de leurs cellules, Bourg-en-Bresse et Aoste, restent
+à la Savoie.
+
+- Son rang vaut 1 plus son indice, par identifiant, parmi les maisons hors du bourg
+  de la cellule.
+- `places.places_de_cellule` pose son lieu au point sourcé de sa ville (origine
+  `siege`), avant tout tirage. Un point hors du polygone, ou à moins de l'écart
+  minimal du bourg ou d'un autre siège posé, est refusé en nommant la cellule. Sans
+  siège posé, chaque place est celle du tirage seul, au bit près.
+- Elle ne prend pas le bourg (`frontieres.maison_du_bourg` ne lit que les rangs 0).
+  Elle ne prend que les lieux de son pays dans sa cellule partagée. L'attribution est
+  refusée si son siège ne lui revient pas, ou si le bourg est de son pays.
+
+Limite (**niveau 3**) : un siège hors du bourg ne lève pas d'armée et ne s'assiège pas.
 
 ---
 
@@ -2350,9 +2377,9 @@ Une grande maison a l'id `grande-<id maison>`, son nom et sa capitale ; une puis
 La maison du joueur est cette fiche `seigneurie-<n>`, comme toute autre seigneurie du registre. `sim/seigneuries.py` définit seul le format par `identifiant_de_seigneurie(numero)` ; `numero_de_seigneurie` refuse toute valeur non canonique (préfixe exact, chiffres décimaux ASCII sans signe ni zéro de tête).
 Les grandes maisons et institutions sont des racines sans suzerain ; les départs relèvent de la grande maison de leur puissance suzeraine, ou de son institution. Aucun lien supplémentaire ne rattache les grands vassaux des ancres.
 La validation publique refuse une référence inconnue ou tout cycle, même sur soi, avec `PuissanceInvalide` nommant la maison ; elle accepte un registre altéré pour l'éprouver.
-Les ancres sont projetées par `projeter_epsg3035` ; les sièges suivent les polygones, frontière au plus petit `cell_id`, jamais le centroïde le plus proche. Sur carte, le siège est le couple (`cell_id`, `rang = 0`), sans seconde clé spatiale.
+Les ancres sont projetées par `projeter_epsg3035` ; les sièges suivent les polygones, frontière au plus petit `cell_id`, jamais le centroïde le plus proche. Sur carte, le siège est le couple (`cell_id`, `rang`), sans seconde clé spatiale : `rang = 0`, le bourg, sauf siège hors du bourg.
 Hors carte, `cell_id` et `rang` sont `None` : Saraï reprend la raison de sa capitale, Venise celle déclarée dans son ancre, sans déplacement ni bourg inventé. Toute raison absente ou vide hors carte, raison sur un point contenu ou géométrie absente est refusée.
-**Niveau 1** : identités, capitales et sièges déjà sourcés. **Niveau 2**, plausible, jamais sourcé : racines sans suzerain, siège institutionnel choisi par id, rattachement au bourg de rang 0. **Niveau 3**, pas simulé ici : hommage matériel, personnes et succession. Le grenier de chaque maison est conservé à part : voir « Le grenier d'une maison ».
+**Niveau 1** : identités, capitales et sièges déjà sourcés. **Niveau 2**, plausible, jamais sourcé : racines sans suzerain, siège institutionnel choisi par id, rattachement au bourg de rang 0 (ou au lieu posé d'un siège hors du bourg). **Niveau 3**, pas simulé ici : hommage matériel, personnes et succession. Le grenier de chaque maison est conservé à part : voir « Le grenier d'une maison ».
 
 **Le maître de chaque lieu.** `sim/maitres.py` dérive les couples de
 `lieux_depuis_monde` et lit le registre `monde.maisons`, sans le recharger.
@@ -2381,6 +2408,8 @@ premier rang libre), chaque seigneur plausible relevant de la racine de ce pays,
 de personne pour un lieu sans pays. Une seigneurie de départ garde ses quatre lieux.
 Le bourg y revient à la maison qui le place (`frontieres.maison_du_bourg`) ; s'il
 était d'un pays où elle ne règne pas, l'attribution est refusée en nommant le lieu.
+Une maison hors du bourg n'y prend que les lieux de son pays, jamais le bourg
+(« Le siège hors du bourg »).
 Dans le duché de Bar, les seigneurs plausibles se groupent ainsi entre la France et
 le Saint-Empire. Hors des cellules partagées, chaque lieu suit le pays de sa cellule.
 Les constantes sont relues à chaque appel et exigent des entiers positifs.
@@ -3421,9 +3450,10 @@ Les chemins limitent la distribution alimentaire intérieure décrite ci-dessous
 La place d'un lieu est une vue dérivée (`sim/places.py`), et sa forme une vue de
 dessin (`sim/formes.py`, voir « La forme des lieux, vue dérivée ») : ni l'une ni
 l'autre n'est une grandeur du monde. La surface d'un lieu reste celle de
-`lieux_de_cellule`, jamais celle de son contour.
-Les noms sont une vue pure `sim/noms.py` hors du tick. Le nom du bourg est celui de toute la terre, à l'infobulle comme à la fiche. **Niveau 1**, il est sourcé (`bourgs_historiques`) : le siège de la maison qui prend le bourg (`frontieres.maison_du_bourg` : la première seigneurie par identifiant, sinon la première grande maison ou institution) ; sinon la ville de `villes-1400.json` placée dans la cellule, de plus forte population historique, puis nom croissant, dont aucun siège ne nomme déjà une autre terre (Tolède, dont le siège et la ville tombent de part et d'autre d'un bord, ne nomme que la terre de son siège) ; sinon le chef-lieu de la cellule dans `data/chefs-lieux-1400.json` (voir « Les noms de l'atlas, vue dérivée »). La ville qui nomme une terre est toujours une ville de `villes-1400.json`, même dans un monde amorcé avec d'autres villes. Sur la graine 0 : 118 terres par un siège ou une ville, 428 par leur chef-lieu, 50 déclarées sans ville. Une terre déclarée sans ville porte sa région (`region` de `data/chefs-lieux-1400.json`), l'initiale en capitale : « Le Souf », « L'île de Jura ». Une région n'est pas un nom de ville : elle désigne la terre sans rien prétendre. Deux terres ne portent jamais le même nom, à la casse près.
-Les autres lieux (rang 1 et plus) suivent `noms.noms_des_lieux`. **Niveau 1** : chaque ville sourcée, dans cet ordre, les sièges du registre (par identifiant), les villes de `villes-1400.json` (population historique décroissante, puis nom), les villes de partage de la table des frontières (par cellule, dans l'ordre déclaré) et ses villes témoins (par nom), va au lieu de sa cellule dont la place est la plus proche, le plus petit rang à égalité (la règle de `frontieres.ville_de_la_place`). La cellule est celle du siège, celle où la ville est placée, celle que déclare le partage ou, pour un témoin, celle dont le polygone contient le point. Ce lieu prend le nom de la ville s'il n'est pas le bourg, s'il n'a pas déjà sa ville et si aucun lieu du monde ne porte ce nom, à la casse près. Les autres lieux se **désignent**, sans prendre de nom : « campagne de <province>, <position> ». La province est le nom de la terre, ou sa région, avec élision et contraction (« campagne d'Almería », « du Mans », « du Souf », « de l'île de Jura »). La position se voit depuis la place du bourg, et monte d'un degré pour les lieux qu'elle ne distingue pas encore : la direction en huit (« au nord-est ») ; puis la distance en kilomètres et la direction en huit (« à 14 km au nord-est ») ; puis en seize (« à 112 km au nord-nord-ouest ») ; puis la distance au dixième de kilomètre (« à 111,6 km au nord »). Deux lieux qu'aucun degré ne distingue sont refusés en nommant la cellule. Les directions se décident par comparaison de pentes, sur les tangentes des bornes des secteurs calculées par racines carrées, et la distance par une racine carrée : aucune trigonométrie, les mêmes octets sous Windows et sous Linux. Sur la graine 0, des 6 023 lieux hors des bourgs, 272 portent une ville, 837 se désignent par la direction, 4 904 par la distance et 10 au dixième de kilomètre. Aucun nom ne nomme deux lieux, à la casse près, et aucun n'est un nom des listes `lieux` de `data/noms-1400.json` : ces listes ne nomment plus aucun lieu, elles gardent les noms qu'on ne sert jamais (les captures d'Unity les guettent à l'écran) ; Altdorf, chef-lieu d'Uri et ville témoin, en est sortie.
+`lieux_de_cellule`, jamais celle de son contour. Le lieu où siège
+une maison hors du bourg est posé au point de sa ville (« Le siège hors du bourg »).
+Les noms sont une vue pure `sim/noms.py` hors du tick. Le nom du bourg est celui de toute la terre, à l'infobulle comme à la fiche. **Niveau 1**, il est sourcé (`bourgs_historiques`) : le siège de la maison qui prend le bourg (`frontieres.maison_du_bourg` : la première seigneurie par identifiant, sinon la première grande maison ou institution) ; sinon la ville de `villes-1400.json` placée dans la cellule, de plus forte population historique, puis nom croissant, dont aucun siège ne nomme déjà une autre terre (Tolède, dont le siège et la ville tombent de part et d'autre d'un bord, ne nomme que la terre de son siège) ; sinon le chef-lieu de la cellule dans `data/chefs-lieux-1400.json` (voir « Les noms de l'atlas, vue dérivée »). La ville qui nomme une terre est toujours une ville de `villes-1400.json`, même dans un monde amorcé avec d'autres villes. Sur la graine 0 : 116 terres par un siège ou une ville, 430 par leur chef-lieu, 50 déclarées sans ville. Une terre déclarée sans ville porte sa région (`region` de `data/chefs-lieux-1400.json`), l'initiale en capitale : « Le Souf », « L'île de Jura ». Une région n'est pas un nom de ville : elle désigne la terre sans rien prétendre. Deux terres ne portent jamais le même nom, à la casse près.
+Les autres lieux (rang 1 et plus) suivent `noms.noms_des_lieux`. **Niveau 1** : chaque ville sourcée, dans cet ordre, les sièges du registre (par identifiant), les villes de `villes-1400.json` (population historique décroissante, puis nom), les villes de partage de la table des frontières (par cellule, dans l'ordre déclaré) et ses villes témoins (par nom), va au lieu de sa cellule dont la place est la plus proche, le plus petit rang à égalité (la règle de `frontieres.ville_de_la_place`). La cellule est celle du siège, celle où la ville est placée, celle que déclare le partage ou, pour un témoin, celle dont le polygone contient le point. Ce lieu prend le nom de la ville s'il n'est pas le bourg, s'il n'a pas déjà sa ville et si aucun lieu du monde ne porte ce nom, à la casse près. Les autres lieux se **désignent**, sans prendre de nom : « campagne de <province>, <position> ». La province est le nom de la terre, ou sa région, avec élision et contraction (« campagne d'Almería », « du Mans », « du Souf », « de l'île de Jura »). La position se voit depuis la place du bourg, et monte d'un degré pour les lieux qu'elle ne distingue pas encore : la direction en huit (« au nord-est ») ; puis la distance en kilomètres et la direction en huit (« à 14 km au nord-est ») ; puis en seize (« à 112 km au nord-nord-ouest ») ; puis la distance au dixième de kilomètre (« à 111,6 km au nord »). Deux lieux qu'aucun degré ne distingue sont refusés en nommant la cellule. Les directions se décident par comparaison de pentes, sur les tangentes des bornes des secteurs calculées par racines carrées, et la distance par une racine carrée : aucune trigonométrie, les mêmes octets sous Windows et sous Linux. Sur la graine 0, des 6 023 lieux hors des bourgs, 271 portent une ville, 839 se désignent par la direction, 4 903 par la distance et 10 au dixième de kilomètre. Aucun nom ne nomme deux lieux, à la casse près, et aucun n'est un nom des listes `lieux` de `data/noms-1400.json` : ces listes ne nomment plus aucun lieu, elles gardent les noms qu'on ne sert jamais (les captures d'Unity les guettent à l'écran) ; Altdorf, chef-lieu d'Uri et ville témoin, en est sortie.
 Une maison plausible se nomme « Seigneur de <lieu de son siège> » (`noms.nom_de_seigneur`, « Seigneur » étant la constante `SEIGNEUR`), d'après le nom servi du lieu de sa cellule `cell_id` et de son rang `rang`, jamais d'après une liste : une ville passe par l'élision et la contraction de « de » (« Seigneur de Saint-Dizier », « d'Orléans », « du Mans »), une désignation prend « de la » (« Seigneur de la campagne de Bar-le-Duc, au nord-est »), et le bourg d'une terre déclarée sans ville prend sa région telle qu'écrite dans `data/chefs-lieux-1400.json`, article en minuscule (« Seigneur du Souf », « Seigneur de l'île de Jura »). Les listes `maisons` de `data/noms-1400.json` ne nomment donc plus rien : `charger_noms` les valide toujours, elles gardent les noms qu'on ne sert jamais. Seul le prénom du chef plausible vient encore de l'aire de langue de la cellule de son siège : la première règle applicable lit puissance, religion dans la table des puissances et position du centroïde ; sans puissance, les règles géographiques déclarent puissance et religion absentes. Une absence de règle est refusée.
 Le bloc frère `noms = {"lieux": [{"rang": R, "nom": N}], "maisons": {IDENTIFIANT: {"nom": N, "prenom_chef": P, "sorte": S}}}` est identique dans la photographie et `/lieu`. Les maisons suivent leur fiche et leur rang initial, jamais le lieu consulté ; `sorte` est celle du registre ; les historiques gardent leur nom et un prénom `null`, absence déclarée.
 Les noms des lieux ne lisent aucun maître : ils se gardent pour la partie (`noms._lieux_nommes`, jugés par identité de la carte, des villes, des places et des chefs-lieux, et par valeur des cellules et des sièges du registre), et une prise ne refait que les fiches des maisons ; `noms_depuis_monde` prend alors 10 ms sur srv1914711, 40 ms la première fois. Le chargement passe aux noms les places de ses lieux, et le service celles qu'il garde (`_places_des_lieux`). Seuls version des listes, règles ou chefs-lieux, données historiques, table des frontières, puissance/religion/position, places ou découpage changent les noms ; graine, tick, population, faim, maître consulté et ordre des dictionnaires sont sans effet à carte, tables et rangs identiques.
@@ -3699,7 +3729,8 @@ une telle route. Sans elle, aucune place n'est calculée et le tick reste
 identique au bit près. Le chemin sans lieux ne change pas.
 
 `World.charger` garde, après l'attribution des maîtres, `ancres_des_bourgs` :
-`cell_id → (siège du maître du bourg ou None, ville placée ou None)`. Cet
+`cell_id → (siège du maître du bourg ou None, ville placée ou None, sièges hors
+du bourg posés)`. Cet
 attribut est posé comme `populations_bourg_amorcage` : hors de `to_dict` et
 de l'empreinte. Un `World` construit à la main le porte à `None` : la route
 est alors « ancres des bourgs absentes », sans effet. Le tick appelle
@@ -5424,7 +5455,10 @@ milliers séparés, virgule décimale, deux décimales au plus). Un refus de for
 - `lever_armee` (`maison`, `lieux` : `[[cell, rang, hommes], …]`, `vivres_kg`) :
   **la levée est fermée** sans caserne achevée dans la cellule de la capitale
   de la maison (son siège au registre), ou quand le bourg de cette capitale
-  n'est plus à elle. Elle se refuse encore pour un lieu qui n'est pas à elle,
+  n'est plus à elle. Un siège hors du bourg la trouve fermée tant que la maison
+  n'a pas le bourg : « la levée est fermée : votre siège n'est pas le bourg de sa
+  terre », une caserne se bâtit au bourg. Un tel siège ne lève pas d'armée et ne
+  s'assiège pas. Elle se refuse encore pour un lieu qui n'est pas à elle,
   plus d'hommes que la part du lieu (`floor(part × facteur × (habitants +
   levés)) − levés − promis`, les levées déposées étant encore des habitants),
   plus d'hommes que les paysans de la cellule, plus d'hommes que la borne du
