@@ -2098,6 +2098,29 @@ sont eux qui se prennent.
   petites que ce que la carte porte.
 - La vente du comté de Genève à la Savoie, en 1401, n'est pas jouée (**niveau 3**).
 
+### Les vassaux nommés
+
+`data/vassaux-1400.json`, lue par `sim/vassaux.py`, donne un nom à trois vassaux de la
+Savoie. Les autres gardent un nom plausible.
+
+| Vassal | Chef | Siège | Ce qu'il tient |
+|---|---|---|---|
+| Savoie-Achaïe, branche cadette de la Savoie | Amédée de Savoie-Achaïe | Pignerol | le Piémont : Pignerol, Turin et leurs campagnes (10446), Mondovì et Savillan (10447) |
+| Challant | Iblet de Challant | Verrès | Verrès (10444) |
+| Gruyère | Rodolphe IV de Gruyère | Gruyères | Gruyères (10445) |
+
+- **Niveau 1**, sourcé : le nom, le chef, le siège, la suzeraineté, la branche.
+  **Niveau 2** : les lieux tenus.
+- C'est une maison du registre, sorte `vassal`, `vassal-<n>`, sous la tête de sa
+  puissance : même pays qu'elle, mêmes redevances, et ses hommes comptent dans les siens.
+- Il siège hors du bourg, à un lieu posé au point de sa ville.
+- Une ville de partage le nomme par son champ `vassal` : il tient les lieux dont elle est
+  la plus proche, dans toute cellule, s'ils sont encore libres après les grandes maisons,
+  les institutions et les seigneuries de départ. Une ville d'un autre pays que le sien,
+  un vassal inconnu ou qu'aucune ville ne nomme sont refusés.
+- `GET /maison` dit la maison dont il est une branche (`branche_de`). L'IA le mène comme
+  un seigneur plausible. Rien ne règle encore son humeur (**niveau 3**).
+
 ---
 
 ## Les maisons de 1400, vue dérivée
@@ -2359,6 +2382,8 @@ et l'évêque de Sion. Les bourgs de leurs cellules, Bourg-en-Bresse et Aoste, r
   Elle ne prend que les lieux de son pays dans sa cellule partagée. L'attribution est
   refusée si son siège ne lui revient pas, ou si le bourg est de son pays.
 
+Les vassaux nommés siègent de même hors du bourg, sans avoir à le déclarer.
+
 Limite (**niveau 3**) : un siège hors du bourg ne lève pas d'armée et ne s'assiège pas.
 
 ---
@@ -2372,10 +2397,10 @@ Les institutions conservent leur identifiant et leur nature : titulaire attesté
 
 `World.parts` conserve séparément la fraction commune aux lieux de chaque maison, institutions et plausibles comprises, sans changer les huit champs gelés. Après attribution, chaque identifiant reçoit la coutume ; sans registre, `{}`. `to_dict()` omet la coutume et publie les autres parts triées sans arrondi (zéro compris), dans un dictionnaire indépendant ; sans différence, il omet `parts`.
 
-`sim/registre_maisons.py` charge les trois tables `data/puissances-1400.json`, `data/capitales-1400.json` et `data/seigneuries-1400.json` avec la carte en argument ; des chemins alternatifs permettent les contre-épreuves. Le tuple stable de fiches gelées héritant de `_NoBadSpatialField` comprend toutes les maisons, y compris celle du joueur, sans fusionner les branches homonymes. Chaque fiche porte `id`, `nom`, `sorte`, `suzerain`, `siege` (nom), `cell_id`, `rang` et `hors_carte`.
-Une grande maison a l'id `grande-<id maison>`, son nom et sa capitale ; une puissance sans maison devient `institution-<id puissance>`, nommée comme la puissance, siégeant à son ancre de plus petit id ; chaque départ devient `seigneurie-<id>`, nommé par son champ `maison`, à son siège déclaré.
+`sim/registre_maisons.py` charge les quatre tables `data/puissances-1400.json`, `data/capitales-1400.json`, `data/seigneuries-1400.json` et `data/vassaux-1400.json` avec la carte en argument ; des chemins alternatifs permettent les contre-épreuves. Le tuple stable de fiches gelées héritant de `_NoBadSpatialField` comprend toutes les maisons, y compris celle du joueur, sans fusionner les branches homonymes. Chaque fiche porte `id`, `nom`, `sorte`, `suzerain`, `siege` (nom), `cell_id`, `rang` et `hors_carte`.
+Une grande maison a l'id `grande-<id maison>`, son nom et sa capitale ; une puissance sans maison devient `institution-<id puissance>`, nommée comme la puissance, siégeant à son ancre de plus petit id ; chaque départ devient `seigneurie-<id>`, nommé par son champ `maison`, à son siège déclaré ; chaque vassal nommé devient `vassal-<id>`.
 La maison du joueur est cette fiche `seigneurie-<n>`, comme toute autre seigneurie du registre. `sim/seigneuries.py` définit seul le format par `identifiant_de_seigneurie(numero)` ; `numero_de_seigneurie` refuse toute valeur non canonique (préfixe exact, chiffres décimaux ASCII sans signe ni zéro de tête).
-Les grandes maisons et institutions sont des racines sans suzerain ; les départs relèvent de la grande maison de leur puissance suzeraine, ou de son institution. Aucun lien supplémentaire ne rattache les grands vassaux des ancres.
+Les grandes maisons et institutions sont des racines sans suzerain ; les départs et les vassaux nommés relèvent de la grande maison de leur puissance, ou de son institution. Aucun lien supplémentaire ne rattache les grands vassaux des ancres.
 La validation publique refuse une référence inconnue ou tout cycle, même sur soi, avec `PuissanceInvalide` nommant la maison ; elle accepte un registre altéré pour l'éprouver.
 Les ancres sont projetées par `projeter_epsg3035` ; les sièges suivent les polygones, frontière au plus petit `cell_id`, jamais le centroïde le plus proche. Sur carte, le siège est le couple (`cell_id`, `rang`), sans seconde clé spatiale : `rang = 0`, le bourg, sauf siège hors du bourg.
 Hors carte, `cell_id` et `rang` sont `None` : Saraï reprend la raison de sa capitale, Venise celle déclarée dans son ancre, sans déplacement ni bourg inventé. Toute raison absente ou vide hors carte, raison sur un point contenu ou géométrie absente est refusée.
@@ -3333,8 +3358,8 @@ fleuves, le bassin versant.
 
 `GET /jouables` donne `{"tick", "date", "jouables": maisons_jouables(monde)}` sous
 `verrou_tick` : les maisons dont la ville est bâtie en 3D en tête, dans l'ordre de
-leur donnée, puis les seigneuries de départ par numéro, les grandes maisons et les
-petits seigneurs ; ni institution, ni maison sans lieu.
+leur donnée, puis les seigneuries de départ par numéro, les grandes maisons, les
+vassaux nommés et les petits seigneurs ; ni institution, ni maison sans lieu.
 
 Chaque entrée garde `id`, `nom`, `sorte` et `lieux`, et porte :
 
@@ -3389,6 +3414,8 @@ réponse de `GET /maison`. `/maisons` ne les porte pas.
   (`url` et `fait`, ou `null`), lus dans les personnes du monde publié. Un chef
   plausible a un nom et pas de source. Sans chef connu, `chef` vaut `null` et
   `absents["chef"]` dit la lacune du catalogue.
+- `branche_de` : `{id, nom}` de la grande maison dont un vassal nommé est une
+  branche, `null` pour toute autre maison.
 - chaque entrée de `lieux` porte `source` : d'où l'on sait à qui est le lieu. Au
   domaine d'une seigneurie de départ, sa source. Dans une cellule partagée, la source de sa ville de partage la plus proche. Ailleurs,
   celle du pays de sa cellule. Sur une terre sans État, la raison de cette terre.
@@ -5795,7 +5822,10 @@ pour la même guerre. Sans réponse après `proposition_jours`, elle est caduque
   proposant : son grain libre ; l'autre : son grenier) ; une rançon d'une maison
   ou vers une maison sans siège sur la carte ; l'hommage dans les deux sens ;
   l'hommage d'une maison qui a déjà un suzerain, ou à une maison qui dépend
-  d'elle ; une trêve hors des bornes.
+  d'elle ; une trêve hors des bornes. Une maison dont le suzerain vient de la table
+  des puissances peut pourtant le quitter pour le pays qui a contre elle une
+  revendication ouverte : le lien neuf remplace l'ancien. Ainsi la Savoie peut
+  obtenir l'hommage de Saluces, que la France tient.
 - `accepter_paix` et `refuser_paix` (`maison`, `proposition`) : refusées pour une
   proposition inconnue, adressée à une autre maison, qui n'attend plus de
   réponse, ou à qui une réponse est déjà déposée ce jour. `accepter_paix` se

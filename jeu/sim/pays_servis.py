@@ -19,6 +19,7 @@ from sim.maisons_servies import _nom_de_maison
 from sim.model import _NoBadSpatialField
 from sim.puissances import TableDesPuissances, charger_table, puissances_depuis_monde
 from sim.seigneuries import charger_seigneuries, numero_de_seigneurie
+from sim.vassaux import charger_vassaux
 
 _SORTE_DEPART = "seigneurie"
 _PREFIXE_TERRE = "sans-etat-"
@@ -45,6 +46,8 @@ class SourcesDesPays(_NoBadSpatialField):
     # La table des frontières lue pour ce monde et (cell_id, rang) → ville de partage : les sources des lieux.
     frontieres: object | None = None
     partages: dict = field(default_factory=dict)
+    # Les vassaux nommés de la table.
+    vassaux: tuple = ()
 
 
 def sources_des_pays(monde, table=None, vue=None) -> SourcesDesPays:
@@ -59,7 +62,7 @@ def sources_des_pays(monde, table=None, vue=None) -> SourcesDesPays:
                           puissances_des_lieux(monde, table, frontieres, villes),
                           terres_des_lieux(monde, table, frontieres, villes),
                           {t.id: t.nom for t in frontieres.terres_sans_etat.values()},
-                          frontieres, villes)
+                          frontieres, villes, charger_vassaux(table=table))
 
 
 def puissance_du_lieu(cell_id, rang, vue, lieux) -> int | None:
