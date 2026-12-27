@@ -35,6 +35,7 @@ from sim.province_servie import document_de_la_province
 from sim.jauges import avant_le_tick, document_des_jauges
 from sim.evenements import document_de_l_evenement
 from sim.alertes import document_des_alertes
+from sim.registre import document_du_registre
 from sim.temps import document_du_temps
 from sim.batiments import document_des_batiments, documents_des_plans
 from sim.cite import devis as devis_de_la_cite, document_de_la_cite
@@ -864,6 +865,15 @@ class ServeurMonde(ThreadingHTTPServer):
             return _serialiser(document_des_alertes(self.world, maison_id, self._noms,
                                                     noms_des_pays_tenus(sources.table, sources.maisons)))
 
+    def octets_du_registre(self, maison_id):
+        """`/registre` : les terres, les vassaux et les chantiers de la maison, sous le verrou du tick."""
+        with self.verrou_tick:
+            if not any(m.id == maison_id for m in self.world.maisons):
+                raise MaisonInconnue(maison_id)
+            sources = self._sources_des_pays()
+            return _serialiser(document_du_registre(self.world, maison_id, self._noms,
+                                                    noms_des_pays_tenus(sources.table, sources.maisons)))
+
     def octets_du_temps(self, cell_id):
         """`/temps` : la saison et le temps qu'il fait dans une terre, sous le verrou du tick."""
         with self.verrou_tick:
@@ -1126,8 +1136,8 @@ class RequetesMonde(BaseHTTPRequestHandler):
                 return
             self._repondre_octets(HTTPStatus.OK, corps)
             return
-        if cible.path == "/alertes":
-            # Ce qui réclame l'œil de la maison, et les nouvelles de son année, au tick du monde.
+        if cible.path in ("/alertes", "/registre"):
+            # Ce qui réclame l'œil de la maison et les nouvelles de son année ; ou ses terres, ses vassaux et ses chantiers. Au tick du monde.
             valeurs = parse_qs(cible.query, keep_blank_values=True).get("maison")
             recue = None if valeurs is None else valeurs if len(valeurs) != 1 else valeurs[0]
             if not isinstance(recue, str) or not recue:
@@ -1135,7 +1145,7 @@ class RequetesMonde(BaseHTTPRequestHandler):
                               f"paramètre maison invalide : reçu {recue!r}, attendu un identifiant de maison")
                 return
             try:
-                corps = self.server.octets_des_alertes(recue)
+                corps = self.server.octets_des_alertes(recue) if cible.path == "/alertes" else self.server.octets_du_registre(recue)
             except MaisonInconnue:
                 self._refuser(HTTPStatus.NOT_FOUND, f"maison inconnue : reçu {recue!r}")
                 return

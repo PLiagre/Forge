@@ -1,0 +1,242 @@
+{
+ "chantiers": [
+  {
+   "arret": null,
+   "cell_id": 10433,
+   "cle": "10433:0",
+   "jours": 103,
+   "lieu": "Chambéry",
+   "lot": null,
+   "nom": "Château des comtes : l'enceinte",
+   "part": 0.24996942644001469
+  },
+  {
+   "arret": "sans grain",
+   "cell_id": 10433,
+   "cle": "10433:p0",
+   "jours": 20,
+   "lieu": "Chambéry",
+   "lot": null,
+   "nom": "Grange",
+   "part": 0.0
+  }
+ ],
+ "date": {
+  "annee": 1400,
+  "jour_de_l_annee": 1
+ },
+ "maison": "grande-12",
+ "nom": "Savoie",
+ "terres": [
+  {
+   "cell_id": 10433,
+   "faim_jours": 0,
+   "habitants": 21759,
+   "lieux": 2,
+   "nom": "Chambéry",
+   "recolte_30j_kg": 0.0,
+   "reserve_jours": 212.0,
+   "reserve_kg": 3459681.0,
+   "seigneur": "Savoie",
+   "tenue": "vous"
+  },
+  {
+   "cell_id": 10434,
+   "faim_jours": 23,
+   "habitants": 92015,
+   "lieux": 8,
+   "nom": "Genève",
+   "recolte_30j_kg": 0.0,
+   "reserve_jours": 212.0,
+   "reserve_kg": 14630385.0,
+   "seigneur": "Seigneur de Genève",
+   "tenue": "vassal"
+  },
+  {
+   "cell_id": 10444,
+   "faim_jours": 0,
+   "habitants": 37743,
+   "lieux": 9,
+   "nom": "Aoste",
+   "recolte_30j_kg": 0.0,
+   "reserve_jours": 212.0,
+   "reserve_kg": 6001137.0,
+   "seigneur": "Seigneur d'Aoste",
+   "tenue": "vassal"
+  },
+  {
+   "cell_id": 10445,
+   "faim_jours": 0,
+   "habitants": 21628,
+   "lieux": 2,
+   "nom": "Berne",
+   "recolte_30j_kg": 0.0,
+   "reserve_jours": 212.0,
+   "reserve_kg": 3438852.0,
+   "seigneur": "Seigneur de Berne",
+   "tenue": "autre"
+  },
+  {
+   "cell_id": 10446,
+   "faim_jours": 0,
+   "habitants": 58125,
+   "lieux": 10,
+   "nom": "Turin",
+   "recolte_30j_kg": 0.0,
+   "reserve_jours": 212.0,
+   "reserve_kg": 9241875.0,
+   "seigneur": "Seigneur de Turin",
+   "tenue": "vassal"
+  },
+  {
+   "cell_id": 10447,
+   "faim_jours": 0,
+   "habitants": 186057,
+   "lieux": 10,
+   "nom": "Nice",
+   "recolte_30j_kg": 0.0,
+   "reserve_jours": 212.0,
+   "reserve_kg": 29583063.0,
+   "seigneur": "Seigneur de Nice",
+   "tenue": "vassal"
+  }
+ ],
+ "tick": 0,
+ "vassaux": [
+  {
+   "cell_id": 10434,
+   "grenier_kg": null,
+   "habitants": 34550,
+   "lieux": 3,
+   "maison": "plausible-10434-0",
+   "nom": "Seigneur de Genève",
+   "rang": 0
+  },
+  {
+   "cell_id": 10434,
+   "grenier_kg": null,
+   "habitants": 34479,
+   "lieux": 3,
+   "maison": "plausible-10434-3",
+   "nom": "Seigneur de la campagne de Genève, au nord-est",
+   "rang": 3
+  },
+  {
+   "cell_id": 10434,
+   "grenier_kg": null,
+   "habitants": 22986,
+   "lieux": 2,
+   "maison": "plausible-10434-6",
+   "nom": "Seigneur de la campagne de Genève, au sud-est",
+   "rang": 6
+  },
+  {
+   "cell_id": 10444,
+   "grenier_kg": null,
+   "habitants": 12598,
+   "lieux": 3,
+   "maison": "plausible-10444-0",
+   "nom": "Seigneur d'Aoste",
+   "rang": 0
+  },
+  {
+   "cell_id": 10444,
+   "grenier_kg": null,
+   "habitants": 12573,
+   "lieux": 3,
+   "maison": "plausible-10444-3",
+   "nom": "Seigneur de la campagne d'Aoste, au sud",
+   "rang": 3
+  },
+  {
+   "cell_id": 10444,
+   "grenier_kg": null,
+   "habitants": 12572,
+   "lieux": 3,
+   "maison": "plausible-10444-6",
+   "nom": "Seigneur de la campagne d'Aoste, à 48 km à l'est",
+   "rang": 6
+  },
+  {
+   "cell_id": 10445,
+   "grenier_kg": null,
+   "habitants": 21628,
+   "lieux": 2,
+   "maison": "plausible-10445-3",
+   "nom": "Seigneur de Moudon",
+   "rang": 3
+  },
+  {
+   "cell_id": 10446,
+   "grenier_kg": null,
+   "habitants": 17443,
+   "lieux": 3,
+   "maison": "plausible-10446-0",
+   "nom": "Seigneur de Turin",
+   "rang": 0
+  },
+  {
+   "cell_id": 10446,
+   "grenier_kg": null,
+   "habitants": 17436,
+   "lieux": 3,
+   "maison": "plausible-10446-3",
+   "nom": "Seigneur de la campagne de Turin, à 56 km au sud-ouest",
+   "rang": 3
+  },
+  {
+   "cell_id": 10446,
+   "grenier_kg": null,
+   "habitants": 17435,
+   "lieux": 3,
+   "maison": "plausible-10446-6",
+   "nom": "Seigneur de la campagne de Turin, à 24 km au sud-est",
+   "rang": 6
+  },
+  {
+   "cell_id": 10446,
+   "grenier_kg": null,
+   "habitants": 5811,
+   "lieux": 1,
+   "maison": "plausible-10446-9",
+   "nom": "Seigneur de la campagne de Turin, à 45 km au sud-ouest",
+   "rang": 9
+  },
+  {
+   "cell_id": 10447,
+   "grenier_kg": null,
+   "habitants": 55864,
+   "lieux": 3,
+   "maison": "plausible-10447-0",
+   "nom": "Seigneur de Nice",
+   "rang": 0
+  },
+  {
+   "cell_id": 10447,
+   "grenier_kg": null,
+   "habitants": 55797,
+   "lieux": 3,
+   "maison": "plausible-10447-3",
+   "nom": "Seigneur de la campagne de Nice, à 31 km au nord-ouest",
+   "rang": 3
+  },
+  {
+   "cell_id": 10447,
+   "grenier_kg": null,
+   "habitants": 55797,
+   "lieux": 3,
+   "maison": "plausible-10447-6",
+   "nom": "Seigneur de la campagne de Nice, à 47 km au nord-est",
+   "rang": 6
+  },
+  {
+   "cell_id": 10447,
+   "grenier_kg": null,
+   "habitants": 18599,
+   "lieux": 1,
+   "maison": "plausible-10447-9",
+   "nom": "Seigneur de la campagne de Nice, à 49 km au nord-ouest",
+   "rang": 9
+  }
+ ]
+}

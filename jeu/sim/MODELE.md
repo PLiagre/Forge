@@ -4852,6 +4852,22 @@ ou un de ses vassaux y est mêlé. Elles tiennent un an.
 La fièvre est la seule maladie du monde, et une ville dessinée la seule à
 brûler : **la peste n'existe pas**, et aucune alerte ne la nomme.
 
+## Le registre d'un pays, vue dérivée
+
+`GET /registre?maison=M` sert en une fois les listes que le joueur consulte
+(`sim/registre.py`). Rien ne s'y stocke non plus.
+
+- **`terres`** : une ligne par cellule où la maison ou un vassal tient un lieu.
+  Ses habitants, sa réserve (en kilos et en jours), sa plus longue faim et sa
+  récolte de trente jours ne comptent que ces lieux-là, jamais ceux d'un autre
+  pays. `tenue` et `seigneur` disent à qui est le bourg. `reserve_jours` est nul
+  d'une terre sans habitants, et 0 d'une terre plus endettée que garnie.
+- **`vassaux`** : une ligne par vassal direct. Ses lieux et ses habitants
+  comptent aussi ceux de ses propres vassaux ; `grenier_kg` est le sien seul.
+- **`chantiers`** : ceux qui sont ouverts, dans les villes dessinées puis dans
+  les provinces : la part faite, les jours qui restent avec tous leurs bras, et
+  ce qui les a arrêtés au dernier jour. Les alertes lisent la même liste.
+
 ## La cité
 
 `sim/cite.py` et `data/cite.toml`. Une ville dessinée en entier (« Le site d'une ville

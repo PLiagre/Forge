@@ -21,11 +21,11 @@ from sim.chantiers import salaire_journee_kg
 from sim.departs import ration_journaliere, reserve_en_jours
 from sim.maisons import charger_maisons
 from sim.model import lire_stock_marchandise
-from sim.noms import nom_de_seigneur
 from sim.pays_servis import noms_des_pays_tenus
-from sim.province_servie import A_UN_VASSAL, A_VOUS, ecrire_masse
+from sim.province_servie import ecrire_masse
 from sim.puissances import charger_table
-from sim.raisons import chaine, en_conflit, index_des_maisons, lignee_du_registre
+from sim.raisons import en_conflit
+from sim.registre import Releve, chantiers
 from sim.site1400 import villes_dessinees
 
 _CHEMIN = Path(__file__).parents[1] / "data" / "alertes.toml"
@@ -39,9 +39,6 @@ SORTES = (SIEGE, ATTAQUE, BATAILLE, FAMINE, FIEVRE, INCENDIE, GUERRE, PERTE, DEF
           RESERVE, CHANTIER, OFFRE, PAIX, HOMMAGE, VICTOIRE, PRISE, ACHEVE)
 _SEUILS = ("reserve_jours", "vivres_jours")
 _FAITS_D_UN_JOUR = (INCENDIE, GUERRE, PERTE, DEFAITE, VICTOIRE, PRISE, ACHEVE)
-# Pourquoi personne n'a travaillé à un chantier, dans les mots du joueur.
-_ARRETS = {"sans_grain": "sans grain", "sans_bras": "sans bras", "reserve": "grain gardé en réserve",
-           "place_assiegee": "place assiégée", "payeur_absent": "sans grenier", "metiers_non_calcules": "en attente"}
 
 
 class AlertesInvalides(ValueError):
@@ -87,50 +84,17 @@ def _hommes(nombre) -> str:
     return f"{_guerre.ecrire_nombre(nombre, 0)} homme" + ("" if nombre <= 1 else "s")
 
 
-class _Releve:
-    """Une lecture du monde pour une maison : ses lieux et ceux de ses vassaux, et comment chacun s'appelle."""
+class _Releve(Releve):
+    """Le relevé d'une maison (`sim.registre`), avec les seuils et les durées des alertes."""
 
     def __init__(self, monde, maison, noms, pays):
-        self.monde, self.maison, self.noms, self.pays, self.regles = monde, maison, noms, pays, charger_regles()
-        self.tick, self.par_id = monde.ticks_ecoules, index_des_maisons(monde)
-        self._des_miens = {}
-        self.chaine = set(chaine(monde, self.par_id, maison))
-        self.lieux = {(cid, lieu.rang): lieu for cid, cellule in monde.cells.items() for lieu in cellule.lieux
-                      if lieu.maitre is not None and self.est_des_miens(lieu.maitre)}
-
-    def est_des_miens(self, maison) -> bool:
-        """La maison elle-même, ou un de ses vassaux à n'importe quel degré."""
-        if maison not in self._des_miens:
-            self._des_miens[maison] = self.maison in lignee_du_registre(self.par_id, maison)
-        return self._des_miens[maison]
-
-    def tenue(self, lieu) -> str:
-        return A_VOUS if lieu.maitre == self.maison else A_UN_VASSAL
-
-    def a_moi(self) -> list:
-        return [(cle, lieu) for cle, lieu in sorted(self.lieux.items()) if lieu.maitre == self.maison]
-
-    def lieu(self, cell_id, rang=0) -> str:
-        return next(l["nom"] for l in self.noms[cell_id]["lieux"] if l["rang"] == rang)
-
-    def nom(self, maison) -> str:
-        """Le nom que la carte écrit pour une maison : celui de son pays si elle en tient un, celui de son siège si elle
-        est plausible. Les noms servis oublient un seigneur qui n'y tient plus rien : son siège le nomme encore."""
-        fiche = self.par_id.get(maison)
-        if maison in self.pays or fiche is None:
-            return self.pays.get(maison, maison)
-        if fiche.sorte != "plausible":
-            return fiche.nom
-        servie = self.noms[fiche.cell_id]["maisons"].get(maison)
-        return nom_de_seigneur(self.lieu(fiche.cell_id, fiche.rang)) if servie is None else servie["nom"]
+        super().__init__(monde, maison, noms, pays)
+        self.regles = charger_regles()
 
     def prend(self, prise) -> str:
         """« Osman prend Constantinople à Paléologue » ; une ville qui portait le nom de son maître ne se dit pas deux fois."""
         lieu, de = self.lieu(prise["cell_id"]), self.nom(prise["de"])
         return f"{self.nom(prise['a'])} prend {lieu}" + ("" if de == lieu else f" à {de}")
-
-    def il_y_a(self, tick) -> int:
-        return (self.tick - tick) * _constantes.TICK_DURATION_DAYS
 
     def recent(self, sorte, tick) -> bool:
         return self.il_y_a(tick) < self.regles.jours[sorte]
@@ -281,23 +245,10 @@ def _grenier_et_vivres(r):
 
 
 def _chantiers_arretes(r):
-    for cid, cite in sorted(getattr(r.monde, "cites", {}).items()):
-        arretes = [c for c in cite.chantiers if c.maison == r.maison and c.arret]
-        site = _quartiers.site_de(cid) if arretes else None
-        for c in arretes:
-            quoi = _cite.usages()[c.usage]["nom"] if c.ouvrage == _cite.MAISON else _cite._nom_de_l_etape(site, c.ouvrage, c.vers)
-            yield CHANTIER, _cas(f"{CHANTIER}:{cid}:{c.identifiant}", f"Chantier arrêté à {r.lieu(cid)} : {quoi}, {_ARRETS[c.arret]}",
-                                 f"{quoi}, {r.lieu(cid)}", _ARRETS[c.arret], cid, 0, None, c.identifiant, lot=c.lot)
-    ouverts = [b for b in getattr(r.monde, "batiments_de_province", ()) if b.en_chantier and b.maison == r.maison]
-    if not ouverts:
-        return
-    assiegees, types = _guerre.places_assiegees(r.monde), _batiments.charger_types()
-    kg = _batiments.grain_du_grenier_kg(r.monde, r.maison) or 0
-    for b in sorted(ouverts, key=lambda b: b.identifiant):
-        arret = "place_assiegee" if b.cell_id in assiegees else "sans_grain" if kg < salaire_journee_kg(r.monde, b.cell_id) else None
-        if arret is not None:
-            yield CHANTIER, _cas(f"{CHANTIER}:{b.cell_id}:p{b.identifiant}", f"Chantier arrêté à {r.lieu(b.cell_id)} : {types[b.nature].nom}, {_ARRETS[arret]}",
-                                 f"{types[b.nature].nom}, {r.lieu(b.cell_id)}", _ARRETS[arret], b.cell_id, 0, None, b.identifiant)
+    for c in chantiers(r):
+        if c.arret is not None:
+            yield CHANTIER, _cas(f"{CHANTIER}:{c.cle}", f"Chantier arrêté à {c.lieu} : {c.nom}, {c.arret}", f"{c.nom}, {c.lieu}", c.arret,
+                                 c.cell_id, 0, None, c.identifiant, lot=c.lot)
 
 
 def _acheves(r):
