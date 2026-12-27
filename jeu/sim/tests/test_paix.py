@@ -781,6 +781,9 @@ def test_le_service_traite_pour_le_joueur_et_sert_la_paix():
         assert [t["cell_id"] for t in devis["terres_cedables"]["cible"]] == cedables
         assert 10231 not in [t["cell_id"] for t in devis["terres_cedables"]["maison"]]
         assert devis["grain_libre_kg"].keys() == {"maison", "cible"}
+        # Les bornes servies sont celles que le dépôt juge.
+        assert [lire(termes=_termes(annees=devis["treve_permise"][borne] + pas))[1]["refus"] is None
+                for borne, pas in (("minimum", 0), ("maximum", 0), ("minimum", -1), ("maximum", 1))] == [True, True, False, False]
         refuse = lire(termes=_termes(annees=50))[1]
         assert refuse["refus"].startswith("une trêve de traité") and refuse["avis"] is refuse["le_mien"] is None
         sans = lire(cible=MILAN)[1]

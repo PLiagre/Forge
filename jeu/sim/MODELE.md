@@ -5916,11 +5916,12 @@ la maison qui la cherche, une réponse 10 ms, un jour sans décision moins d'1 m
 `paix` et `hommages`, et chaque guerre `derniere_avancee` (tick) et
 `s_epuise_le` (date). `GET /guerres/paix?maison=X&cible=Y[&termes=<JSON>]`, sous
 le verrou du tick, n'écrit rien et sert `{tick, date, maison, cible, guerre,
-termes, refus, avis, le_mien, terres_cedables, grain_libre_kg}` : `guerre` est
+termes, refus, avis, le_mien, terres_cedables, treve_permise, grain_libre_kg}` : `guerre` est
 la guerre directe ou `null` ; `refus`, celui du dépôt au même instant ; `avis`,
 la pesée pour la cible, et `le_mien`, pour la maison, `null` avec un refus ;
 `terres_cedables: {maison, cible}`, chacune `[{cell_id, rangs, habitants}]` sans
-la capitale ; `grain_libre_kg: {maison, cible}`. Sans `termes`, une paix blanche
+la capitale ; `treve_permise: {minimum, maximum}`, en années ;
+`grain_libre_kg: {maison, cible}`. Sans `termes`, une paix blanche
 avec la trêve la plus courte. Une maison inconnue rend 404, un JSON illisible 400.
 
 ### L'IA et la guerre

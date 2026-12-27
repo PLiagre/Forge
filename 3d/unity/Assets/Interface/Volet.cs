@@ -53,7 +53,7 @@ namespace Forge.Interface
         {
             var piste = SocleInterface.Cadre(defilement, "Barre", 0, 0, 6, 0); piste.anchorMin = new Vector2(1, 0); piste.anchorMax = Vector2.one; piste.pivot = new Vector2(1, .5f); piste.offsetMin = new Vector2(-8, 4); piste.offsetMax = new Vector2(-2, -4); Pieces.Habiller(piste, Plaque.Rail, true);
             var aire = Pieces.Couvrir(piste, "Aire"); var poignee = SocleInterface.Cadre(aire, "Poignée", 0, 0, 0, 0); poignee.anchorMin = Vector2.zero; poignee.anchorMax = Vector2.one; poignee.offsetMin = poignee.offsetMax = Vector2.zero; var image = Pieces.Habiller(poignee, Plaque.Survol, true);
-            var barre = piste.gameObject.AddComponent<Scrollbar>(); barre.direction = Scrollbar.Direction.BottomToTop; barre.handleRect = poignee; barre.targetGraphic = image; barre.navigation = new Navigation { mode = Navigation.Mode.None }; glisse.verticalScrollbar = barre; glisse.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
+            var barre = piste.gameObject.AddComponent<Scrollbar>(); barre.direction = Scrollbar.Direction.BottomToTop; barre.handleRect = poignee; barre.targetGraphic = image; barre.navigation = new Navigation { mode = Navigation.Mode.None }; barre.SetValueWithoutNotify(1); glisse.verticalScrollbar = barre; glisse.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
         }
 
         int Rang(Page page) => choisis.TryGetValue(page.Nom, out int i) && i < page.Onglets.Count ? i : 0;

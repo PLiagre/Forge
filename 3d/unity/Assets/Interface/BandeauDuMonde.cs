@@ -118,7 +118,7 @@ namespace Forge.Interface
         {
             if (etat.Pays == null || !etat.Pays.Jauges.TryGetValue(cle, out var j)) return new Bulle(MotsDuPays.Phrase(cle).TrimEnd('.')).Ligne(MotsDuPays.EN_LECTURE, null, Ton.Sourd);
             var b = new Bulle(j.Nom, MotsDuPays.Phrase(j.Dit)).Ligne("Aujourd'hui", MotsDuPays.Entier(j.Valeur), Ton.Titre).Ligne("Bornes", MotsDuPays.Entier(j.Minimum) + " à " + MotsDuPays.Entier(j.Maximum), Ton.Sourd);
-            foreach (var p in etat.Pays.Poses.Where(p => p.Jauge == cle)) b.Ligne(p.NomDeLaGrandeur, MotsDuPays.PourCent(p.Valeur), p.Valeur >= 0 ? Ton.Bon : Ton.Mauvais); return b;
+            foreach (var p in etat.Pays.Poses.Where(p => p.Jauge == cle)) b.Ligne(p.NomDeLaGrandeur, MotsDuPays.PourCent(p.Valeur), MotsDuPays.TonDuModificateur(p.Grandeur, p.Valeur)); return b;
         }
         public static Bulle DesPoints(EtatDuPays etat, string cle)
         {

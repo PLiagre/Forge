@@ -31,6 +31,15 @@ namespace Forge.Pont.Tests
         {
             var p = LireLaPaix(); var avis = O(O(Figees["paix"])["avis"]);
             Assert.AreEqual((SAVOIE, FRANCE, 1L), (p.Maison, p.Cible, p.TreveAnnees)); Assert.IsNull(p.Refus); Assert.AreEqual((avis["accepte"], avis["total"], L(avis["raisons"]).Count), ((object)p.Accepte.Value, (object)p.Total, p.Raisons.Count)); Assert.IsTrue(p.Raisons.All(r => r.Texte.Length > 0));
+            var brute = O(Figees["paix"]); Assert.AreEqual((O(brute["treve_permise"])["minimum"], O(brute["treve_permise"])["maximum"]), ((object)(double)p.TreveMinimum, (object)(double)p.TreveMaximum)); Assert.AreEqual((O(brute["grain_libre_kg"])["maison"], O(brute["grain_libre_kg"])["cible"]), ((object)p.MonGrainKg, (object)p.SonGrainKg));
+            Assert.Greater(p.MesTerres.Count, 0); Assert.AreEqual((L(O(brute["terres_cedables"])["maison"]).Count, L(O(brute["terres_cedables"])["cible"]).Count), (p.MesTerres.Count, p.SesTerres.Count)); Assert.IsTrue(p.SesTerres.All(t => t.Habitants > 0)); Assert.IsFalse(p.MesTerres.Any(t => t.CellId == 10433), "la capitale ne se cède pas");
+        }
+
+        [Test] public void Des_termes_s_ecrivent_comme_le_monde_les_attend()
+        {
+            var t = new TermesDePaix { TreveAnnees = 7 }; t.Donne.GrainKg = 12500.5; t.Recoit.Terres.Add(10322); t.Recoit.Terres.Add(10434); t.Recoit.Hommage = true; var lu = LecteurJson.LireObjet(t.EnJson); CollectionAssert.AreEquivalent(new[] { "donne", "recoit", "treve_annees" }, lu.Keys); Assert.AreEqual(7d, lu["treve_annees"]);
+            foreach (string cote in new[] { "donne", "recoit" }) CollectionAssert.AreEquivalent(O(O(Figees["paix"])["termes"])[cote] is Dictionary<string, object> servie ? servie.Keys : null, O(lu[cote]).Keys);
+            Assert.AreEqual((12500.5, false, 0), ((double)O(lu["donne"])["grain_kg"], (bool)O(lu["donne"])["hommage"], L(O(lu["donne"])["terres"]).Count)); CollectionAssert.AreEqual(new object[] { 10322d, 10434d }, L(O(lu["recoit"])["terres"])); Assert.AreEqual(true, O(lu["recoit"])["hommage"]);
         }
 
         [Test] public void Une_cle_absente_ou_fausse_refuse_la_reponse_en_la_nommant()
@@ -43,7 +52,7 @@ namespace Forge.Pont.Tests
             foreach (var (liste, cles) in new[] { ("guerres", new[] { "identifiant", "agresseur", "defenseur", "debut", "raison", "s_epuise_le" }), ("treves", new[] { "identifiant", "maisons", "raison", "date_de_fin" }), ("sieges", new[] { "cell_id", "assiegeant", "defenseur", "debut", "habitants", "restent" }), ("propositions", new[] { "identifiant", "guerre", "tick", "de", "a", "etat", "termes" }) })
                 foreach (string cle in cles) Refuse(Avec(brute, liste, new List<object> { Sans(O(L(brute[liste])[0]), cle) }), cle);
             Refuse(Avec(brute, "propositions", new List<object> { Avec(O(L(brute["propositions"])[0]), "etat", "perdue") }), "etat");
-            foreach (string cle in new[] { "maison", "cible", "refus", "termes", "avis" }) { var lu = ClientAffaires.RelireLaPaix(ClientProvinceTests.Ecrire(Sans(paix, cle))); Assert.IsFalse(lu.Presente, cle + " passe sans refus"); StringAssert.Contains(cle, lu.Absence); }
+            foreach (string cle in new[] { "maison", "cible", "refus", "termes", "avis", "treve_permise", "grain_libre_kg", "terres_cedables" }) { var lu = ClientAffaires.RelireLaPaix(ClientProvinceTests.Ecrire(Sans(paix, cle))); Assert.IsFalse(lu.Presente, cle + " passe sans refus"); StringAssert.Contains(cle, lu.Absence); }
             Assert.IsTrue(essais >= 28);
         }
     }

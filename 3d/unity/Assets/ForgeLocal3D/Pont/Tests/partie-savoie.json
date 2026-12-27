@@ -1323,7 +1323,11 @@
     }
    ]
   },
-  "tick": 60
+  "tick": 60,
+  "treve_permise": {
+   "maximum": 20,
+   "minimum": 1
+  }
  },
  "pays": {
   "absents": {},

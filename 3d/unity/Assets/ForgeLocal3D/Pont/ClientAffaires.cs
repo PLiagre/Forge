@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Net.Http;
 using static Forge.Pont.Champs;
@@ -17,7 +18,7 @@ namespace Forge.Pont
     // Un siège : la place, qui l'assiège, qui la tient, le tick où il s'est ouvert, ses habitants d'alors et ceux qui restent.
     public sealed class SiegeLu { public long CellId, Debut, Habitants, Restent; public string Assiegeant, Defenseur; }
     // Ce qu'un côté cède dans une paix : des terres, du grain, son hommage.
-    public sealed class PartDePaix { public List<int> Terres; public double GrainKg; public bool Hommage; public bool Vide => Terres.Count == 0 && GrainKg <= 0 && !Hommage; }
+    public sealed class PartDePaix { public List<int> Terres = new List<int>(); public double GrainKg; public bool Hommage; public bool Vide => Terres.Count == 0 && GrainKg <= 0 && !Hommage; }
     // Une paix proposée par `De` à `A`. `Donne` et `Recoit` sont vus de son auteur.
     public sealed class PropositionLue { public long Identifiant, Guerre, Tick, TreveAnnees; public string De, A, Etat; public PartDePaix Donne, Recoit; public bool EnAttente => Etat == "en_attente"; }
 
@@ -31,8 +32,23 @@ namespace Forge.Pont
 
     // Une raison d'accepter ou de refuser une paix, et ce qu'elle pèse.
     public sealed class RaisonDePaix { public string Texte; public double Points; }
-    // La paix blanche que `Maison` proposerait à `Cible` : pourquoi le monde refuserait le dépôt (nul : il passe), et ce que l'autre en penserait.
-    public sealed class DevisDePaix { public string Maison, Cible, Refus; public bool? Accepte; public double Total; public long TreveAnnees; public List<RaisonDePaix> Raisons = new List<RaisonDePaix>(); }
+    // Une terre qu'un pays peut céder, et ceux de ses habitants qui y vivent.
+    public sealed class TerreACeder { public long CellId, Habitants; }
+    // Les termes d'une paix, vus de son auteur.
+    public sealed class TermesDePaix
+    {
+        public PartDePaix Donne = new PartDePaix(), Recoit = new PartDePaix(); public long TreveAnnees;
+        static string N(double v) => v.ToString("R", CultureInfo.InvariantCulture);
+        static string Cote(PartDePaix p) => "{\"terres\":[" + string.Join(",", p.Terres) + "],\"grain_kg\":" + N(p.GrainKg) + ",\"hommage\":" + (p.Hommage ? "true" : "false") + "}";
+        public string EnJson => "{\"donne\":" + Cote(Donne) + ",\"recoit\":" + Cote(Recoit) + ",\"treve_annees\":" + N(TreveAnnees) + "}";
+    }
+    // La paix que `Maison` proposerait à `Cible` : pourquoi le monde refuserait le dépôt (nul : il passe), ce que l'autre en penserait, et ce que chacun
+    // peut mettre dans une paix, `Mes…` pour la maison, `Ses…` pour l'autre.
+    public sealed class DevisDePaix
+    {
+        public string Maison, Cible, Refus; public bool? Accepte; public double Total, MonGrainKg, SonGrainKg; public long TreveAnnees, TreveMinimum, TreveMaximum;
+        public List<RaisonDePaix> Raisons = new List<RaisonDePaix>(); public List<TerreACeder> MesTerres = new List<TerreACeder>(), SesTerres = new List<TerreACeder>();
+    }
 
     // Lit GET /guerres et GET /guerres/paix. Une clé absente ou mal formée refuse la réponse en la nommant.
     public sealed class ClientAffaires : IDisposable
@@ -42,7 +58,8 @@ namespace Forge.Pont
         public ClientAffaires(int port, TimeSpan delai) { guerres = new ServiceLocal(port, delai, "guerres : "); paix = new ServiceLocal(port, delai, "paix : "); }
         public void Dispose() { guerres.Dispose(); paix.Dispose(); }
         public Lecture<AffairesDeGuerre> Lire() => guerres.Demander(HttpMethod.Get, "/guerres", Affaires);
-        public Lecture<DevisDePaix> LireLaPaix(string maison, string cible) => paix.Demander(HttpMethod.Get, "/guerres/paix?maison=" + Uri.EscapeDataString(maison) + "&cible=" + Uri.EscapeDataString(cible), Devis);
+        // Sans termes, le monde rend la paix blanche, avec la trêve la plus courte.
+        public Lecture<DevisDePaix> LireLaPaix(string maison, string cible, TermesDePaix termes = null) => paix.Demander(HttpMethod.Get, "/guerres/paix?maison=" + Uri.EscapeDataString(maison) + "&cible=" + Uri.EscapeDataString(cible) + (termes == null ? "" : "&termes=" + Uri.EscapeDataString(termes.EnJson)), Devis);
         public static Lecture<AffairesDeGuerre> Relire(string json) => Champs.Relire(json, "guerres : ", Affaires);
         public static Lecture<DevisDePaix> RelireLaPaix(string json) => Champs.Relire(json, "paix : ", Devis);
 
@@ -72,12 +89,15 @@ namespace Forge.Pont
         static DevisDePaix Devis(Dictionary<string, object> r)
         {
             var d = new DevisDePaix { Maison = Texte(r, "maison"), Cible = Texte(r, "cible"), Refus = TexteOuNul(r, "refus"), TreveAnnees = Nul(r, "termes") ? 0 : ServiceLocal.Entier(Objet(r, "termes"), "termes.treve_annees", 0) };
+            var treve = Objet(r, "treve_permise"); d.TreveMinimum = ServiceLocal.Entier(treve, "treve_permise.minimum", 0); d.TreveMaximum = ServiceLocal.Entier(treve, "treve_permise.maximum", d.TreveMinimum);
+            var grain = Objet(r, "grain_libre_kg"); d.MonGrainKg = Kilos(grain, "grain_libre_kg.maison"); d.SonGrainKg = Kilos(grain, "grain_libre_kg.cible"); var terres = Objet(r, "terres_cedables"); d.MesTerres = ACeder(terres, "terres_cedables.maison"); d.SesTerres = ACeder(terres, "terres_cedables.cible");
             if (Nul(r, "avis")) return d;
             var a = Objet(r, "avis"); d.Accepte = Vrai(a, "avis.accepte"); d.Total = Nombre(a, "avis.total");
             foreach (var (o, c) in Objets(a, "avis.raisons")) d.Raisons.Add(new RaisonDePaix { Texte = Texte(o, c + ".texte"), Points = Nombre(o, c + ".points") });
             return d;
         }
 
+        static List<TerreACeder> ACeder(Dictionary<string, object> r, string chemin) => Objets(r, chemin).Select(t => new TerreACeder { CellId = ServiceLocal.Entier(t.objet, t.chemin + ".cell_id", 0), Habitants = ServiceLocal.Entier(t.objet, t.chemin + ".habitants", 0) }).ToList();
         static (string cause, string texte) Raison(Dictionary<string, object> o, string chemin) { if (Nul(o, chemin)) return (null, null); var r = Objet(o, chemin); return (Texte(r, chemin + ".nom"), Texte(r, chemin + ".texte")); }
         static DateDuMonde Jour(Dictionary<string, object> o, string chemin) { var d = Objet(o, chemin); return new DateDuMonde(ServiceLocal.Entier(d, chemin + ".annee", 1), ServiceLocal.Entier(d, chemin + ".jour_de_l_annee", 1)); }
         static PartDePaix Cede(Dictionary<string, object> o, string chemin) { var p = Objet(o, chemin); return new PartDePaix { Terres = Lots(p, chemin + ".terres"), GrainKg = Kilos(p, chemin + ".grain_kg"), Hommage = Vrai(p, chemin + ".hommage") }; }

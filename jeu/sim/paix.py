@@ -768,8 +768,9 @@ def devis_de_la_paix(monde, maison, cible, brute=None) -> dict:
     for identifiant in (maison, cible):
         if _guerre._maison(monde, identifiant) is None:
             raise GuerreInvalide(f"maison inconnue : {identifiant!r}")
+    regles = charger_regles()
     if brute is None:
-        brute = Termes(Part(), Part(), charger_regles().treve_annees_minimum).en_document()
+        brute = Termes(Part(), Part(), regles.treve_annees_minimum).en_document()
     refus, guerre, _lus = verifier_proposition(monde, maison, cible, brute, au_depot(monde, maison),
                                                intentions.propositions_en_attente(monde))
     termes = lire_termes(brute)[1]
@@ -786,5 +787,6 @@ def devis_de_la_paix(monde, maison, cible, brute=None) -> dict:
             "cible": cible, "guerre": None if guerre is None else guerre.en_document(),
             "termes": None if termes is None else termes.en_document(), "refus": refus, "avis": avis,
             "le_mien": le_mien, "terres_cedables": cedables,
+            "treve_permise": {"minimum": regles.treve_annees_minimum, "maximum": regles.treve_annees_maximum},
             "grain_libre_kg": {"maison": intentions.grain_libre_de(monde, maison),
                                "cible": intentions.grain_libre_de(monde, cible)}}

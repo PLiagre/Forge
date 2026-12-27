@@ -41,7 +41,12 @@ namespace Forge.Interface.Editor
 
         public static TerresDeLaCarte Carte() => Lu(ClientGuerre.RelireTerres(File.ReadAllText(DOSSIER + "terres-graine0-europe.json")));
         public static GuerresLues Armees() => Lu(ClientGuerre.RelireGuerres(Ecrire(Document("partie-savoie")["guerres"])));
-        public static DevisDePaix Paix() => Lu(ClientAffaires.RelireLaPaix(Ecrire(Document("partie-savoie")["paix"])));
+        public static Lecture<DevisDePaix> DevisDePaix() => ClientAffaires.RelireLaPaix(Ecrire(Document("partie-savoie")["paix"]));
+        public static Lecture<OrdresDeGuerre> Ordres() => ClientGuerre.RelireOrdres(Ecrire(Document("partie-savoie")["ordres"]), SAVOIE);
+        // Une province figée : « chambery », « france » (Paris), « vassal » (Genève) ou « sans_maison ».
+        public static Lecture<ProvinceLue> Province(string nom) { var d = (Dictionary<string, object>)Document("provinces-savoie")[nom]; return ClientProvince.Relire(Ecrire(d), (long)(double)d["cell_id"]); }
+        // Un écran lit hors du fil principal : attend qu'il ait ramassé sa lecture.
+        public static void Attendre(Func<bool> pret) { for (int i = 0; i < 400; i++) { if (pret()) return; Thread.Sleep(5); } throw new TimeoutException("la lecture n'arrive pas"); }
         // Des flux d'un mois de jeu : la partie figée, au jour où elle est prise, n'en a encore aucun.
         public static FluxDeMaison Flux => new FluxDeMaison(129400, 3100, 0, 1200, 0, 214, 96, 14800);
 

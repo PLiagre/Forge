@@ -128,8 +128,11 @@ namespace Forge.Interface
     {
         const float ETEINTE = .38f;
         public readonly RectTransform Cadre; public readonly Button Clic; public readonly Infobulle Bulle; public readonly RawImage Icone; public readonly Text Libelle;
-        readonly Image fond; readonly float cote; string chemin; Geste geste; int etat = -1;
+        readonly Image fond; float cote; string chemin; Geste geste; int etat = -1;
         public Geste Geste => geste;
+        public float Cote { get => cote; set { if (cote == value) return; cote = value; Icone.rectTransform.sizeDelta = new Vector2(value, value); } }
+        // Calé à gauche, l'icône et le libellé laissent à droite la place `Prise`.
+        public bool AGauche; public float Prise;
 
         public BoutonIcone(Transform parent, float largeur, float hauteur, float cote)
         {
@@ -164,7 +167,7 @@ namespace Forge.Interface
         {
             bool avec = !string.IsNullOrEmpty(texte); if (Libelle.gameObject.activeSelf != avec) Libelle.gameObject.SetActive(avec); var i = Icone.rectTransform; i.anchorMin = i.anchorMax = i.pivot = new Vector2(.5f, .5f);
             if (!avec) { i.anchoredPosition = Vector2.zero; return; }
-            float largeur = Cadre.sizeDelta.x, place = largeur - cote - 22; Pieces.Couper(Libelle, texte, place); float ecrit = Mathf.Min(place, Mathf.Ceil(Libelle.preferredWidth)), debut = (largeur - cote - 7 - ecrit) / 2;
+            float largeur = Cadre.sizeDelta.x, place = largeur - cote - 22 - (AGauche ? Prise : 0); Pieces.Couper(Libelle, texte, place); float ecrit = Mathf.Min(place, Mathf.Ceil(Libelle.preferredWidth)), debut = AGauche ? 9 : (largeur - cote - 7 - ecrit) / 2;
             i.anchoredPosition = new Vector2(debut + cote / 2 - largeur / 2, 0); Libelle.rectTransform.anchoredPosition = new Vector2(debut + cote + 7, 0); Libelle.rectTransform.sizeDelta = new Vector2(ecrit, Cadre.sizeDelta.y);
         }
         // La largeur que demande un bouton à libellé.

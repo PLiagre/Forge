@@ -26,13 +26,25 @@ namespace Forge.Interface
         static readonly Dictionary<string, string> BatimentsParNature = new Dictionary<string, string> { ["moulin"] = "Cabinet/moulin", ["marche"] = "Cabinet/echoppe", ["grange"] = "AlertesEtOrdres/grenier", ["caserne"] = "BarreDuPays/hommes" };
         static readonly Dictionary<string, string> Grandeurs = new Dictionary<string, string> { ["concorde"] = "BarreDuPays/concorde", ["renom"] = "BarreDuPays/renom", ["droit"] = "BarreDuPays/droit", ["plume"] = "BarreDuPays/plume", ["sceau"] = "BarreDuPays/sceau", ["epee"] = "BarreDuPays/epee" };
 
+        // Ce qu'un modificateur change, par la grandeur du moteur.
+        static readonly Dictionary<string, string> GrandeursDuMoteur = new Dictionary<string, string>
+        {
+            ["recolte"] = "BarreDuPays/grain", ["prelevement"] = "BarreDuPays/tresor", ["natalite"] = "Grandeurs/berceau", ["mortalite"] = "Grandeurs/tombe", ["mort_ordinaire"] = "Grandeurs/tombe", ["departs"] = "Grandeurs/baluchon",
+            ["cout_chantier"] = "AlertesEtOrdres/chantier", ["duree_chantier"] = "AlertesEtOrdres/sablier", ["commerce"] = "Cabinet/charrette", ["levee"] = "BarreDuPays/hommes", ["siege"] = "AlertesEtOrdres/siege",
+        };
+
         // Une sorte neuve que le monde servirait prend l'icône de l'alerte ; un bâtiment neuf, celle du chantier.
         public static string IconeDAlerte(string sorte) => AlertesParSorte.TryGetValue(sorte, out var i) ? i : "AlertesEtOrdres/alerte";
         public static string IconeDuBatiment(string nature) => BatimentsParNature.TryGetValue(nature, out var i) ? i : "AlertesEtOrdres/chantier";
         public static string IconeDeGrandeur(string cle) => Grandeurs.TryGetValue(cle, out var i) ? i : "Cabinet/sceau_cire";
+        public static string IconeDuModificateur(string grandeur) => grandeur != null && GrandeursDuMoteur.TryGetValue(grandeur, out var i) ? i : "Cabinet/sceau_cire";
         public static string IconeDuTemps(string cle) => "Temps/" + cle;
         public static Plaque Fanion(Gravite g) => g == Gravite.Danger ? Plaque.FanionDanger : g == Gravite.Attention ? Plaque.FanionAttention : g == Gravite.Bonne ? Plaque.FanionBonne : Plaque.FanionInformation;
         public static Ton TonDe(Gravite g) => g == Gravite.Danger ? Ton.Mauvais : g == Gravite.Attention ? Ton.Attention : g == Gravite.Bonne ? Ton.Bon : Ton.Normal;
+
+        // Les grandeurs du monde dont le pays gagne à ce qu'elles baissent.
+        static readonly HashSet<string> MIEUX_BASSES = new HashSet<string> { "departs", "mortalite", "mort_ordinaire", "cout_chantier", "duree_chantier" };
+        public static Ton TonDuModificateur(string grandeur, double valeur) => valeur == 0 ? Ton.Normal : valeur > 0 != MIEUX_BASSES.Contains(grandeur) ? Ton.Bon : Ton.Mauvais;
 
         // Une capitale devant, un point au bout.
         public static string Phrase(string s) => char.ToUpperInvariant(s[0]) + s.Substring(1) + (s.EndsWith(".") ? "" : ".");

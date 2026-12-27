@@ -48,7 +48,7 @@ namespace Forge.Interface
                 pointes[i] = Pieces.Habiller(SocleInterface.Cadre(cadre, "Pointe", 1, 6, 14, 20), Plaque.Pointe); pointes[i].type = Image.Type.Simple;
                 cadre.gameObject.AddComponent<Infobulle>().lire = () => new Bulle("Vitesse " + VITESSES[Array.IndexOf(HorlogeDeCarte.PALIERS, palier) - 1], JoursParSeconde(palier) + ".", "+ et −").Non(temps.Refus());
             }
-            Droite = SocleInterface.Cadre(Cadre, "Réglages", 398, 6, 92, 32);
+            Droite = SocleInterface.Cadre(Cadre, "Réglages", 412, 6, 76, 32);
             frise = SocleInterface.Cadre(Cadre, FRISE, X, Y_DE_LA_FRISE, LARGEUR_DE_LA_FRISE, HAUTEUR_DE_LA_FRISE);
             for (int m = 0; m < 12; m++)
             {

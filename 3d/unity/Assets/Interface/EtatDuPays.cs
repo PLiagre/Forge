@@ -46,7 +46,7 @@ namespace Forge.Interface
         public IEnumerable<SiegeLu> Sieges => Affaires == null || Maison == null ? Enumerable.Empty<SiegeLu>() : Affaires.Sieges.Where(s => EstDesSiens(s.Assiegeant) || EstDesSiens(s.Defenseur));
         public bool EstDesSiens(string maison) => maison != null && (maison == Maison || Terres != null && Terres.VassauxTous.Contains(maison));
 
-        int vue = -1; bool lu; readonly Dictionary<string, string> noms = new Dictionary<string, string>();
+        int vue = -1; bool lu; readonly Dictionary<string, string> noms = new Dictionary<string, string>(); readonly Dictionary<string, long> sieges = new Dictionary<string, long>(); JouablesLus jouables;
 
         // Reprend ce qui vient d'être lu. Rend vrai si quelque chose a pu changer.
         public bool Lire(LecturePartie partie, TerresDeLaCarte carte = null, GuerresLues armees = null)
@@ -54,6 +54,7 @@ namespace Forge.Interface
             if (partie == null || lu && partie.Version == vue && ReferenceEquals(carte, Carte) && ReferenceEquals(armees, Armees)) return false;
             lu = true; vue = partie.Version; if (!ReferenceEquals(carte, Carte)) { Carte = carte; Nommer(); }
             Armees = armees; Version++; var monde = partie.Monde; Panne = monde == null || monde.Presente ? null : monde.Absence; if (monde == null || !monde.Presente) return true;
+            if (partie.Jouables != null && partie.Jouables.Presente && !ReferenceEquals(jouables, partie.Jouables.Donnees)) { jouables = partie.Jouables.Donnees; sieges.Clear(); foreach (var f in jouables.Fiches) if (f.Siege.CellId is long c) sieges[f.Id] = c; }
             Date = monde.Donnees.Monde.Date; Tick = monde.Donnees.Monde.Tick; string id = monde.Donnees.MaisonDuJoueur;
             if (id != Maison) { Maison = id; Fiche = null; Comptes = null; Pays = null; Terres = null; Gestes = null; Ordres = null; Alertes = null; Temps = null; Registre = null; Evenement = null; Affaires = null; }
             if (id == null) return true;
@@ -75,6 +76,14 @@ namespace Forge.Interface
         }
         public string NomDe(string maison) => maison == null ? null : noms.TryGetValue(maison, out var nom) ? nom : SEIGNEUR_SANS_NOM;
         public string NomDuLieu(long cellule, long rang = 0) => (rang == 0 ? Registre?.Terre(cellule)?.Nom : null) ?? LireLeNom?.Invoke(cellule, rang) ?? TERRE_SANS_NOM;
+
+        // Le pays qui répond pour un autre : son suzerain, celui de son suzerain, jusqu'à celui qui n'en a pas.
+        public string TeteDuPays(string pays) { for (int i = 0; i < 16 && pays != null; i++) { string suzerain = Carte?.SuzerainDe(pays); if (suzerain == null || suzerain == pays) break; pays = suzerain; } return pays; }
+        // La maison qui tient ce pays, et la guerre qui l'oppose à celle du joueur.
+        public string MaisonDuPays(string pays) => pays == null ? null : Carte?.MaisonDuPays(pays)?.Id;
+        public GuerreEnCours GuerreAvec(string maison) => maison == null ? null : Guerres.FirstOrDefault(g => g.Adversaire(Maison) == maison);
+        // La terre du siège d'une maison que le joueur pourrait prendre ; nulle si le monde ne la sert pas.
+        public long? SiegeDe(string maison) => maison != null && sieges.TryGetValue(maison, out long c) ? c : (long?)null;
 
         // Les cas d'une alerte de cette sorte qui visent cette terre : c'est le monde qui dit ce qui est grave, pas l'écran.
         public CasDAlerte Cas(string sorte, long cellule) => Alertes?.Alertes.Where(a => a.Sorte == sorte).SelectMany(a => a.Cas).FirstOrDefault(c => c.CellId == cellule);

@@ -275,7 +275,12 @@
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/scierie.png",
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/tannerie.png",
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/terres.png",
-        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/tissage.png"
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/tissage.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/cadre.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/ceder.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/cloche.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/loupe.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/recevoir.png"
       ],
       "id": "icones-commandes-cabinet",
       "raccordable": false,

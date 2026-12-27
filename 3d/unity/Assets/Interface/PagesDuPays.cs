@@ -49,14 +49,12 @@ namespace Forge.Interface
                 var siens = e.Gestes?.Gestes.Where(g => g.Effet.ContainsKey(j.Key)).ToList(); if (siens == null || siens.Count == 0) cases.Add(Case.Valeur("", Ton.Normal, 26)); else foreach (var g in siens) cases.Add(Case.Bouton(Depenser(g))); f.Rangee(j.Value.Nom, BandeauDuMonde.DeLaJauge(e, j.Key), null, cases.ToArray());
             }
             f.Section("Réserves", "par mois"); foreach (var x in Rangees(p.Points, MotsDuPays.POINTS)) f.Rangee(x.Value.Nom, BandeauDuMonde.DesPoints(e, x.Key), null, Case.Icone(MotsDuPays.IconeDeGrandeur(x.Key)), Case.Libelle(x.Value.Nom), Case.Valeur(MotsDuPays.Entier(x.Value.Valeur), Ton.Titre, 34), Case.Valeur(x.Value.ParMois is double mois ? MotsDuPays.Signe(mois) : MotsDuPays.ABSENTE, Ton.Sourd, 34));
-            if (p.Poses.Count > 0) { f.Section("Modificateurs"); foreach (var pose in p.Poses) f.Ligne(MotsDuPays.IconeDeGrandeur(pose.Jauge), pose.NomDeLaGrandeur, MotsDuPays.PourCent(pose.Valeur), Bonne(pose) ? Ton.Bon : Ton.Mauvais, new Bulle(pose.NomDeLaGrandeur).Ligne(p.Jauges.TryGetValue(pose.Jauge, out var source) ? source.Nom : pose.Jauge, MotsDuPays.PourCent(pose.Valeur))); }
+            if (p.Poses.Count > 0) { f.Section("Modificateurs"); foreach (var pose in p.Poses) f.Ligne(MotsDuPays.IconeDuModificateur(pose.Grandeur), pose.NomDeLaGrandeur, MotsDuPays.PourCent(pose.Valeur), MotsDuPays.TonDuModificateur(pose.Grandeur, pose.Valeur), new Bulle(pose.NomDeLaGrandeur).Ligne(p.Jauges.TryGetValue(pose.Jauge, out var source) ? source.Nom : pose.Jauge, MotsDuPays.PourCent(pose.Valeur))); }
             if (e.Terres == null) return; var t = e.Terres; f.Section("Pays"); f.Ligne("ModesDeCarte/population", "Habitants", TexteDuMonde.Nombre(t.Habitants), Ton.Normal, null, () => m.Ouvrir(TERRES)); f.Ligne("Cabinet/maisons", "Lieux", TexteDuMonde.Nombre(t.NombreDeLieux), Ton.Normal, null, () => m.Ouvrir(TERRES));
             f.Ligne("Cabinet/ecu", "Vassaux", TexteDuMonde.Nombre(t.Vassaux.Count), Ton.Normal, null, () => m.Ouvrir(DIPLOMATIE)); f.Ligne("ModesDeCarte/vivres", "Récolte en trente jours", MotsDuPays.Masse(t.Recolte30jKg));
         }
         // Les clés que le monde sert, dans l'ordre du bandeau ; une clé neuve se range à la suite.
         static IEnumerable<KeyValuePair<string, T>> Rangees<T>(IReadOnlyDictionary<string, T> servies, string[] ordre) => servies.OrderBy(x => { int i = Array.IndexOf(ordre, x.Key); return i < 0 ? ordre.Length : i; });
-        // Moins de départs sert le pays ; pour toute autre grandeur, plus vaut mieux.
-        static bool Bonne(PoseLue p) => p.Grandeur == "departs" ? p.Valeur <= 0 : p.Valeur >= 0;
 
         Geste Depenser(GesteLu g)
         {
@@ -78,13 +76,11 @@ namespace Forge.Interface
             if (Mathf.RoundToInt(voulue) != Mathf.RoundToInt(servie)) { string pourcent = TexteDuMonde.Nombre((long)voulue); f.Gestes(new Geste("Fixer la part", "AlertesEtOrdres/coche", () => m.Ordonner(OrdresMaison.Part(e.Maison, pourcent), "Part de " + pourcent + " %", () => part = null), "Vos terres donnent cette part dès demain.").Avec("Fixer à " + pourcent + " %"), new Geste("Annuler", "Cabinet/croix", () => { part = null; m.Recrire(); }, "Revient à la part d'aujourd'hui.")); }
 
             f.Section("Ouvrir le grenier"); float libre = Mathf.Floor((float)Math.Max(0, e.Ordres?.Levee.GrainLibreKg ?? e.Grenier ?? 0)); ouvrir = Mathf.Min(ouvrir, libre);
-            f.Quantite("Grain à rendre", "AlertesEtOrdres/grenier", ouvrir, libre, v => MotsDuPays.Masse(v), v => { ouvrir = Pas(v, libre); m.Recrire(); }, new Bulle("Grain à rendre", "Partagé entre vos lieux, d'abord ceux qui ont faim.").Ligne("Libre", MotsDuPays.Masse(libre)));
+            f.Quantite("Grain à rendre", "AlertesEtOrdres/grenier", ouvrir, libre, v => MotsDuPays.Masse(v), v => { ouvrir = Feuille.Pas(v, libre); m.Recrire(); }, new Bulle("Grain à rendre", "Partagé entre vos lieux, d'abord ceux qui ont faim.").Ligne("Libre", MotsDuPays.Masse(libre)));
             if (ouvrir >= 1) { long k = (long)ouvrir; f.Gestes(new Geste("Ouvrir le grenier", "Cabinet/charrette", () => m.Ordonner(OrdresMaison.Grenier(e.Maison, k.ToString(System.Globalization.CultureInfo.InvariantCulture)), "Grenier ouvert", () => ouvrir = 0), "Rend ce grain à vos lieux dès demain.").Avec("Rendre " + MotsDuPays.Masse(k)), new Geste("Annuler", "Cabinet/croix", () => { ouvrir = 0; m.Recrire(); }, "Garde le grain.")); }
 
             if (e.Registre == null) return; f.Section("Réserves de vos terres", "à manger pour"); foreach (var t in e.Registre.Terres) Reserve(f, t, false);
         }
-        // Un pas rond, à la mesure de ce qu'on partage, pour qu'une glissière ne donne pas des kilos au hasard.
-        static float Pas(float v, float maximum) { if (v >= maximum) return maximum; float pas = Mathf.Pow(10, Mathf.Max(0, Mathf.Floor(Mathf.Log10(Mathf.Max(1, maximum))) - 2)); return Mathf.Round(v / pas) * pas; }
 
         // Une terre du pays : à qui est son bourg, ses habitants, et ce que ses gens ont à manger. Le monde dit laquelle est en danger.
         void Reserve(Feuille f, TerreDuRegistre t, bool habitants)
@@ -152,8 +148,12 @@ namespace Forge.Interface
         }
         void Guerre(Feuille f, GuerreEnCours g)
         {
-            string adverse = g.Adversaire(e.Maison), nom = e.NomDe(adverse); var b = new Bulle("Guerre avec " + nom).Ligne(g.Agresseur == e.Maison ? "Déclarée par vous" : "Déclarée par " + nom, "il y a " + TexteDuMonde.Jours(Math.Max(0, e.Tick - g.Debut))).Ligne("S'épuise le", MotsDuPays.Date(g.Epuisement, true)); if (g.Cause != null) b.Ligne("Cause", g.Cause);
+            string adverse = g.Adversaire(e.Maison), nom = e.NomDe(adverse); var b = DeLaGuerre(e, g);
             f.Rangee(nom, b, null, Case.Icone("ModesDeCarte/guerres"), Case.Libelle(nom), Case.Valeur(TexteDuMonde.Jours(Math.Max(0, e.Tick - g.Debut)), Ton.Sourd), Case.Bouton(new Geste("Proposer la paix", "AlertesEtOrdres/paix", () => m.Paix(adverse), "Montre ce que " + nom + " en pense.")));
+        }
+        public static Bulle DeLaGuerre(EtatDuPays e, GuerreEnCours g)
+        {
+            string nom = e.NomDe(g.Adversaire(e.Maison)); var b = new Bulle("Guerre avec " + nom).Ligne(g.Agresseur == e.Maison ? "Déclarée par vous" : "Déclarée par " + nom, "il y a " + TexteDuMonde.Jours(Math.Max(0, e.Tick - g.Debut))).Ligne("S'épuise le", MotsDuPays.Date(g.Epuisement, true)); if (g.Cause != null) b.Ligne("Cause", g.Cause); return b;
         }
         public static Bulle DeLOffre(EtatDuPays e, PropositionLue o) { bool recue = o.A == e.Maison; string nom = e.NomDe(recue ? o.De : o.A); return new Bulle(recue ? "Paix proposée par " + nom : "Paix proposée à " + nom).Ligne("Vous recevez", MotsDuPays.Cede(recue ? o.Donne : o.Recoit, c => e.NomDuLieu(c)), Ton.Bon).Ligne("Vous cédez", MotsDuPays.Cede(recue ? o.Recoit : o.Donne, c => e.NomDuLieu(c)), Ton.Mauvais).Ligne("Trêve", o.TreveAnnees + (o.TreveAnnees > 1 ? " ans" : " an")); }
 

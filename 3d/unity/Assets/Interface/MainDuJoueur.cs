@@ -53,6 +53,7 @@ namespace Forge.Interface
         public Action<long> Bourg = _ => { };         // ouvre le plan du bourg de cette terre
         public Action<string> Paix = _ => { };        // ouvre la paix qu'on peut proposer à cette maison
         public Action<PropositionLue> Offre = _ => { }; // ouvre une paix proposée
+        public Action<int> Onglet = _ => { };         // montre un autre onglet de la page ouverte
         public Action Recrire = () => { };            // le joueur vient de régler quelque chose : la page se récrit
 
         // Un ordre simple part au clic. Pendant qu'un ordre attend son reçu, aucun autre ne part.

@@ -5,8 +5,8 @@ using static Forge.Pont.Champs;
 
 namespace Forge.Pont
 {
-    // Ce qu'un choix pose au pays : la grandeur, telle que le monde la nomme, sa valeur (0,25 = +25 %) et sa durée en jours (nulle : elle dure).
-    public sealed class EffetDuChoix { public string Nom, Grandeur, Portee; public double Valeur; public long? Jours; }
+    // Ce qu'un choix pose au pays : la grandeur (`Cle`, celle du moteur) telle que le monde la nomme, sa valeur (0,25 = +25 %) et sa durée en jours (nulle : elle dure).
+    public sealed class EffetDuChoix { public string Cle, Nom, Grandeur, Portee; public double Valeur; public long? Jours; }
 
     // Un choix offert : ce qu'il coûte au grenier (nul : rien), ce qu'il fait à chaque jauge, ce qu'il pose, et pourquoi le monde le refuserait.
     public sealed class ChoixOffert { public string Id, Nom, Dit, Refus; public double? GrenierKg; public Dictionary<string, double> Jauges = new Dictionary<string, double>(); public List<EffetDuChoix> Effets = new List<EffetDuChoix>(); }
@@ -49,7 +49,7 @@ namespace Forge.Pont
                 var choix = new ChoixOffert { Id = Texte(x, c + ".id"), Nom = Texte(x, c + ".nom"), Dit = Texte(x, c + ".dit"), Refus = TexteOuNul(x, c + ".refus"), GrenierKg = Nul(x, c + ".grenier_kg") ? (double?)null : Kilos(x, c + ".grenier_kg") };
                 foreach (var jauge in Objet(x, c + ".jauges")) choix.Jauges.Add(jauge.Key, ServiceLocal.Nombre(jauge.Value, c + ".jauges." + jauge.Key));
                 foreach (var (m, p) in Objets(x, c + ".modificateurs"))
-                    choix.Effets.Add(new EffetDuChoix { Nom = Texte(m, p + ".nom"), Grandeur = Texte(m, p + ".grandeur_nom"), Portee = Texte(m, p + ".portee"), Valeur = Nombre(m, p + ".valeur"), Jours = Nul(m, p + ".duree_jours") ? (long?)null : ServiceLocal.Entier(m, p + ".duree_jours", 1) });
+                    choix.Effets.Add(new EffetDuChoix { Cle = Texte(m, p + ".grandeur"), Nom = Texte(m, p + ".nom"), Grandeur = Texte(m, p + ".grandeur_nom"), Portee = Texte(m, p + ".portee"), Valeur = Nombre(m, p + ".valeur"), Jours = Nul(m, p + ".duree_jours") ? (long?)null : ServiceLocal.Entier(m, p + ".duree_jours", 1) });
                 e.Choix.Add(choix);
             }
             if (e.Choix.Count == 0) throw ServiceLocal.Refus(E + ".choix", "au moins un choix", 0d);

@@ -17,7 +17,8 @@ namespace Forge.Interface.Editor
         const int LARGEUR = 1920, HAUTEUR = 1080;
         static readonly Dictionary<string, Action<RectTransform>> Planches = new Dictionary<string, Action<RectTransform>> 
         {
-            { "pieces", LesPieces }, { "icones", LesIcones }, { "carte", LaCarte }, { "alertes", LesAlertes }, { "pages-1", t => LesPages(t, 0) }, { "pages-2", t => LesPages(t, 4) },
+            { "pieces", LesPieces }, { "icones", LesIcones }, { "carte", LaCarte }, { "alertes", LesAlertes }, { "pages-1", t => LesPages(t, 0) }, { "pages-2", t => LesPages(t, 4) }, { "pages-3", t => LesPages(t, 8) },
+            { "province", LaProvince }, { "decisions", LesDecisions }, { "paix", LaPaix },
         };
 
         public static void Photographier()
@@ -88,11 +89,36 @@ namespace Forge.Interface.Editor
             new BlocDuTemps(toile, etat, Temps(0)).Afficher(); Infobulle.Montrer(canvas, RangeeDAlertes.Dire(rangee.Montrees.OrderByDescending(a => a.Nombre).First()), new Vector2(1400, 700));
         }
 
+        // La province de la capitale et une terre d'ailleurs, l'armée tenue et sa marche, les affaires en cours.
+        static void LaProvince(RectTransform toile)
+        {
+            Fond(toile); var etat = PartieFigee.Etat(); var main = new MainDuJoueur(); new BandeauDuMonde(toile, etat, main).Afficher(new Color(.56f, .53f, .72f)); new BlocDuTemps(toile, etat, Temps(0)).Afficher(); new ListeDesAffaires(toile, etat, main).Afficher(9);
+            Page Province(string nom) { var lecture = new LectureDeProvince((c, m) => PartieFigee.Province(nom)); lecture.Choisir(PartieFigee.Province(nom).Donnees.CellId); PartieFigee.Attendre(() => { lecture.Pas(PartieFigee.SAVOIE, 0); return lecture.Montree != null; }); return new PageDeProvince(etat, main, lecture, _ => "montagne", _ => new Color(.56f, .53f, .72f)).Page; }
+            new Volet(toile, new PagesDuPays(etat, main).Pages).Montrer(Province("chambery")); var autre = SocleInterface.Cadre(toile, "Ailleurs", 440, 0, 470, HAUTEUR); var seconde = Province("france"); new Volet(autre, new[] { seconde }).Montrer(seconde);
+            var troisieme = SocleInterface.Cadre(toile, "Ses lieux", 880, 0, 470, HAUTEUR); var lieux = Province("vassal"); var volet = new Volet(troisieme, new[] { lieux }); volet.Montrer(lieux); volet.Choisir(1);
+            var fiche = new FicheDArmee(toile, etat, main, (maison, cellule) => PartieFigee.Ordres()); fiche.Choisir(9); fiche.Viser(10322); PartieFigee.Attendre(() => { fiche.Afficher(); return fiche.Marche != null; });
+        }
+
+        // Ce qui se décide dans la petite fenêtre : un événement, une paix reçue, une guerre à confirmer ; et le menu.
+        static void LesDecisions(RectTransform toile)
+        {
+            Fond(toile); var etat = PartieFigee.Etat(); var main = new MainDuJoueur(); RectTransform Coin(string nom, float x, float y) => SocleInterface.Cadre(toile, nom, x, y, 480, 420);
+            new FenetreAChoix(Coin("Événement", 40, 60), etat, main).Trancher(etat.Evenement); new FenetreAChoix(Coin("Paix reçue", 540, 60), etat, main).Repondre(etat.Offres.First());
+            var guerre = new FenetreAChoix(Coin("Guerre", 40, 480), etat, main); main.Demander = guerre.Demander; main.Confirmer("g", PageDeProvince.DECLARER + " à Milan", "AlertesEtOrdres/defi", null, "{}", "Guerre", null, new Bulle("Milan").Ligne("Habitants", "1 210 400").Ligne("Hommes à lever", "9 800"));
+            var menu = new MenuDuJeu(toile, _ => { }, () => { }); menu.Ouvrir();
+        }
+
+        // La paix à composer : ses termes et l'avis de l'autre, ce qu'on en reçoit, ce qu'on cède.
+        static void LaPaix(RectTransform toile)
+        {
+            Fond(toile); var etat = PartieFigee.Etat(); for (int i = 0; i < 3; i++) { var main = new MainDuJoueur(); var paix = new PageDePaix(etat, main, (m, c, t) => PartieFigee.DevisDePaix()); paix.Ouvrir(PartieFigee.FRANCE); PartieFigee.Attendre(() => { paix.Pas(0); return paix.Devis != null; }); if (i == 2) paix.Basculer(paix.Devis.MesTerres[0].CellId); var volet = new Volet(SocleInterface.Cadre(toile, "Paix " + i, i * 480, 0, 470, HAUTEUR), new[] { paix.Page }); volet.Montrer(paix.Page); volet.Choisir(i); }
+        }
+
         // Quatre pages côte à côte, chacune dans une toile de sa largeur.
         static void LesPages(RectTransform toile, int premiere)
         {
-            Fond(toile); var etat = PartieFigee.Etat(); var tout = new PagesDuPays(etat, new MainDuJoueur()).Pages.SelectMany(p => p.Onglets.Select(o => (p, o))).Skip(premiere).Take(premiere == 0 ? 4 : 5).ToList();
-            for (int i = 0; i < tout.Count; i++) { var (page, onglet) = tout[i]; var cadre = SocleInterface.Cadre(toile, page.Nom, i * (premiere == 0 ? 478 : 376) - (premiere == 0 ? 0 : 46 * i), 0, 470, HAUTEUR); new Volet(cadre, new[] { page }).Ouvrir(page.Nom, onglet.Nom); }
+            Fond(toile); var etat = PartieFigee.Etat(); var tout = new PagesDuPays(etat, new MainDuJoueur()).Pages.SelectMany(p => p.Onglets.Select(o => (p, o))).Skip(premiere).Take(4).ToList();
+            for (int i = 0; i < tout.Count; i++) { var (page, onglet) = tout[i]; var cadre = SocleInterface.Cadre(toile, page.Nom, i * 478, 0, 470, HAUTEUR); new Volet(cadre, new[] { page }).Ouvrir(page.Nom, onglet.Nom); }
         }
 
         static void LesIcones(RectTransform toile)
