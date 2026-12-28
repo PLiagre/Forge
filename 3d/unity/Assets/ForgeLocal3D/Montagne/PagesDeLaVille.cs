@@ -100,7 +100,7 @@ namespace Forge.Montagne
 
         // ---------- Les métiers, la halle, le grain ----------
 
-        void LesMetiers(Feuille f) { if (!Absent(f, v.Livre, v.SansLivre)) Ecrire(f, MotsDuLivre.DesMetiers(v.Livre), 0, 80, 104); }
+        void LesMetiers(Feuille f) { if (!Absent(f, v.Livre, v.SansLivre)) Ecrire(f, MotsDuLivre.DesMetiers(v.Livre), 0, 92, 126); }
         void LaHalle(Feuille f) { if (!Absent(f, v.Livre, v.SansLivre)) Ecrire(f, MotsDuLivre.DeLaHalle(v.Livre), 70, 0, 0, 44); }
         void LesMatieres(Feuille f) { if (!Absent(f, v.Livre, v.SansLivre)) Ecrire(f, MotsDuLivre.DesMatieres(v.Livre), 64, 64, 64); }
         void LeGrain(Feuille f, List<LigneDite> lignes) { var t = lignes[0]; f.Mesure(t.Libelle, t.Icone, t.Mesures[0], t.Mesures[1], t.Faute != null ? Ton.Mauvais : Ton.Sourd, null, Dire(t)); if (t.Faute != null) f.Note(t.Faute, Ton.Mauvais); Ecrire(f, lignes.Skip(1), 90); }
@@ -117,7 +117,7 @@ namespace Forge.Montagne
                 string mot = dit.Mots[ici.Classes[k]], usage = v.MaisonSur(lot)?.Usage, nom = usage == null ? MAISON : v.Cite.Usages[usage]; f.Section("Cette maison"); f.Rangee(nom, new Bulle(nom, "Ouvre sa page."), () => m.Viser(ClientCite.MAISON, lot), Case.Icone(SignesDeLaVille.Usage(usage)), Case.Libelle(nom), Case.Icone(SignesDeLaVille.PASTILLE, teinte: SocleInterface.TeintesDuPlan[ici.Classes[k]]), Case.Valeur(mot));
                 if (MotsDuPlan.Mesurer(vue, ici.Mesures[k], q.Ans) is string mesure) f.Note(MotsDuLivre.Phrase(mesure));
             }
-            if (v.Livre != null) { if (vue == ClientQuartiers.EAU) { f.Section("Points d'eau", "habitants"); Ecrire(f, MotsDuLivre.DesEaux(v.Livre.Plan), 0, 104); } else { f.Section("Les plus mal placées"); Ecrire(f, MotsDuLivre.DesPires(v.Livre.Plan).Where(l => l.Cle == "vue:" + vue).Select(l => { l.Libelle = l.Mesures[0]; return l; }), 0, 104); } }
+            if (v.Livre != null) { if (vue == ClientQuartiers.EAU) { f.Section("Points d'eau"); Ecrire(f, MotsDuLivre.DesEaux(v.Livre.Plan), 0, 104); } else { f.Section("Les plus mal placées"); Ecrire(f, MotsDuLivre.DesPires(v.Livre.Plan).Where(l => l.Cle == "vue:" + vue).Select(l => { l.Libelle = l.Mesures[0]; return l; }), 0, 104); } }
             f.Section("Si rien ne change, en " + TexteDuMonde.Nombre(q.Ans) + " ans"); Ecrire(f, MotsDuLivre.DesPromesses(q.Attendu), -1);
         }
         void LesMalheurs(Feuille f)
@@ -191,12 +191,12 @@ namespace Forge.Montagne
             var debout = v.MaisonSur(v.Cible.Value.lot); f.Section(debout == null ? "Y bâtir" : "En faire"); // un puits se creuse, il ne remplace pas une maison debout
             f.Cartes(v.Cite.Usages.Keys.OrderBy(u => (uint)Array.IndexOf(D_ABORD, u)).Where(u => u != ClientCite.PUITS || debout == null).Select(u => Usage(u, debout)).ToList(), 5);
         }
-        // Un usage, et ce que la ville a déjà de ce qu'on y fait : la part des habitants pourvus.
+        // Un usage, et ce qu'on y fait ; si la ville en manque, la part des habitants pourvus.
         Carte Usage(string code, LotDuSite debout)
         {
-            string nom = v.Cite.Usages[code]; var metier = v.Metiers?.Metiers.Find(q => q.Usage == code && q.Produit != null); var bien = metier == null ? null : v.Metiers.Biens.Find(x => x.Bien == metier.Produit); bool pourvus = bien != null && bien.Couverture >= 0; var b = new Bulle(nom, bien == null ? null : MotsDuLivre.Phrase(bien.Nom + " : " + bien.Dit));
-            if (pourvus) b.Ligne("Habitants pourvus", MotsDuLivre.Centieme(bien.Couverture), bien.Couverture < PLEIN ? Ton.Mauvais : Ton.Bon); if (metier != null) b.Ligne("Ouverts hier", TexteDuMonde.Nombre(metier.Ouverts) + " sur " + TexteDuMonde.Nombre(metier.Ateliers));
-            return new Carte { Geste = new Geste(nom, SignesDeLaVille.Usage(code), () => m.Choisir(code), b).Tenu(code == v.Usage), Etat = debout?.Usage == code ? "actuel" : bien == null ? null : bien.Nom.ToLowerInvariant() + (pourvus ? " " + MotsDuLivre.Centieme(bien.Couverture) : ""), Ton = pourvus && bien.Couverture < PLEIN && debout?.Usage != code ? Ton.Mauvais : Ton.Sourd };
+            string nom = v.Cite.Usages[code]; var metier = v.Metiers?.Metiers.Find(q => q.Usage == code && q.Produit != null); var bien = metier == null ? null : v.Metiers.Biens.Find(x => x.Bien == metier.Produit); bool pourvus = bien != null && bien.Couverture >= 0, manque = pourvus && bien.Couverture < PLEIN; var b = new Bulle(nom, bien == null ? null : MotsDuLivre.Phrase(bien.Nom + " : " + bien.Dit));
+            if (pourvus) b.Ligne("Habitants pourvus", MotsDuLivre.Centieme(bien.Couverture), manque ? Ton.Mauvais : Ton.Bon); if (metier != null) b.Ligne("Ouverts hier", TexteDuMonde.Nombre(metier.Ouverts) + " sur " + TexteDuMonde.Nombre(metier.Ateliers));
+            return new Carte { Geste = new Geste(nom, SignesDeLaVille.Usage(code), () => m.Choisir(code), b).Tenu(code == v.Usage), Etat = debout?.Usage == code ? "actuel" : bien == null ? null : bien.Nom.ToLowerInvariant() + (manque ? " " + MotsDuLivre.Centieme(bien.Couverture) : ""), Court = manque ? MotsDuLivre.Centieme(bien.Couverture) : null, Ton = manque && debout?.Usage != code ? Ton.Mauvais : Ton.Sourd };
         }
         const double PLEIN = .995;
 
@@ -218,7 +218,7 @@ namespace Forge.Montagne
 
         void LeChantier(Feuille f, ChantierLu c)
         {
-            bool arrete = c.Arret != null; f.Mesure("Avancement", SignesDeLaVille.CHANTIER, MotsDuLivre.Centieme(c.Part), c.Amenagement ? "on en refait le dedans" : c.EtapeDite, Ton.Sourd, (float)c.Part); if (arrete) f.Note(MotsDesTravaux.Arret(c.Arret), Ton.Mauvais); Ecrire(f, MotsDesTravaux.DuReste(c), -1);
+            bool arrete = c.Arret != null; f.Espace(6); f.Mesure("Avancement", SignesDeLaVille.CHANTIER, MotsDuLivre.Centieme(c.Part), c.Amenagement ? "on en refait le dedans" : c.EtapeDite, Ton.Sourd, (float)c.Part); if (arrete) f.Note(MotsDesTravaux.Arret(c.Arret), Ton.Mauvais); Ecrire(f, MotsDesTravaux.DuReste(c), -1);
             f.Section("Étapes"); Ecrire(f, MotsDesTravaux.DesEtapes(c), 50); var livre = MotsDesTravaux.DesLivraisons(c); if (livre.Count > 0) { f.Section("Matériaux"); Ecrire(f, livre, 70); }
         }
 
@@ -235,13 +235,20 @@ namespace Forge.Montagne
             if (v.Metiers == null || v.Passant == null) { f.Note(ATTENTE); return; } var (p, dit) = v.Suivi(v.Passant.Value); if (p == null) { f.Note("On l'a perdu de vue."); return; } Ecrire(f, MotsDesGens.DUnPassant(p, dit, v.Metiers, v.Site, v.Cite), -1);
         }
 
-        // Ce que vaut l'endroit : tel qu'il est, d'après le plan ; et, quand le monde a chiffré des travaux, ce qu'il vaudrait après eux.
+        // Ce que vaut l'endroit : tel qu'il est, d'après le plan, et ce qu'il deviendrait quand le monde a chiffré des travaux, mot contre mot ; d'une parcelle, ce qu'il vaudrait une fois bâti.
         void Place(Feuille f)
         {
-            if (v.Cible == null) return; void Mot(string quoi, string icone, int classe, string mot, string mesure) => f.Rangee(quoi, mesure == null ? null : new Bulle(quoi, MotsDuLivre.Phrase(mesure)), null, Case.Icone(icone), Case.Libelle(quoi), Case.Icone(SignesDeLaVille.PASTILLE, teinte: SocleInterface.TeintesDuPlan[classe]), Case.Valeur(mot, Ton.Normal, 150)); bool rien = true;
-            if (v.Plan != null && v.Plan.Maisons.TryGetValue(v.Cible.Value.lot, out var ici)) { rien = false; f.Section("Aujourd'hui"); for (int k = 0; k < v.Plan.Vues.Count; k++) { var x = v.Plan.Vues[k]; Mot(x.Nom, SignesDeLaVille.Vue(x.Vue), ici.Classes[k], x.Mots[ici.Classes[k]], MotsDuPlan.Mesurer(x.Vue, ici.Mesures[k], v.Plan.Ans)); } }
-            var e = v.Devis?.Endroit; if (e != null) { rien = false; f.Section("Une fois les travaux finis"); foreach (var (classe, quoi, mot) in MotsDuPlan.DeLEndroit(e)) Mot(quoi, SignesDeLaVille.Vue(e.Vues.Find(x => x.Nom == quoi)?.Vue ?? ClientQuartiers.EAU), classe, mot, null); foreach (string dit in MotsDuPlan.DireLEndroit(e).Split('\n')) f.Note(dit, Ton.Normal); }
-            if (rien) f.Note(ATTENTE);
+            if (v.Cible == null) return; var q = v.Plan; MaisonJugee ici = null; bool debout = q != null && q.Maisons.TryGetValue(v.Cible.Value.lot, out ici); var e = v.Devis?.Endroit; if (!debout && e == null) { f.Note(ATTENTE); return; }
+            void Mot(string quoi, string vue, string mesure, params (int classe, string mot, Ton ton)[] mots) => f.Rangee(quoi, mesure == null ? null : new Bulle(quoi, MotsDuLivre.Phrase(mesure)), null, new[] { Case.Icone(SignesDeLaVille.Vue(vue)), Case.Libelle(quoi) }.Concat(mots.SelectMany(x => new[] { Case.Valeur(x.mot, x.ton, 104), Case.Icone(SignesDeLaVille.PASTILLE, teinte: SocleInterface.TeintesDuPlan[x.classe]) })).ToArray());
+            if (debout)
+            {
+                f.Section("Aujourd'hui", e == null ? null : "après les travaux"); for (int k = 0; k < q.Vues.Count; k++)
+                {
+                    var x = q.Vues[k]; int la = ici.Classes[k]; string mesure = MotsDuPlan.Mesurer(x.Vue, ici.Mesures[k], q.Ans); var apres = e?.Vues.Find(n => n.Vue == x.Vue); if (apres == null) Mot(x.Nom, x.Vue, mesure, (la, x.Mots[la], Ton.Normal)); else Mot(x.Nom, x.Vue, mesure, (la, x.Mots[la], Ton.Sourd), (apres.Classe, apres.Mot, apres.Classe > la ? Ton.Mauvais : apres.Classe < la ? Ton.Bon : Ton.Normal));
+                }
+            }
+            else { f.Section("Une fois les travaux finis"); foreach (var (classe, quoi, mot) in MotsDuPlan.DeLEndroit(e)) Mot(quoi, e.Vues.Find(x => x.Nom == quoi)?.Vue ?? ClientQuartiers.EAU, null, (classe, mot, Ton.Normal)); }
+            if (e != null) foreach (string dit in MotsDuPlan.DireLEndroit(e, !debout).Split('\n')) f.Note(dit, Ton.Normal);
         }
     }
 }

@@ -21,8 +21,8 @@ namespace Forge.Interface
         public static Case Avance(float part, Ton ton = Ton.Normal) => new Case { De = Matiere.Avance, Part = part, Ton = ton };
     }
 
-    // Une carte d'une grille : une icône, un nom, un état, et une jauge quand quelque chose avance.
-    public sealed class Carte { public Geste Geste; public string Etat; public Ton Ton = Ton.Sourd; public float? Part; }
+    // Une carte d'une grille : une icône, un nom, un état, et une jauge quand quelque chose avance. `Court` : ce qui s'écrit quand l'état ne tient pas sur la carte ; sans lui, l'état se coupe.
+    public sealed class Carte { public Geste Geste; public string Etat, Court; public Ton Ton = Ton.Sourd; public float? Part; }
 
     // Une page du cabinet. Ses pièces se posent de haut en bas, d'une ouverture (`Commencer`) à une fermeture (`Finir`) ; chacune reprend l'objet
     // qui tenait son rang au passage d'avant. Le survol et un clic en cours tiennent donc pendant que le monde change les valeurs, et une page
@@ -252,7 +252,7 @@ namespace Forge.Interface
             {
                 Bouton.Cadre.sizeDelta = new Vector2(largeur, hauteur); string titre = c.Geste.Libelle; c.Geste.Libelle = null; Bouton.Regler(c.Geste); c.Geste.Libelle = titre; Bouton.Icone.rectTransform.anchoredPosition = new Vector2(0, 16);
                 nom.rectTransform.sizeDelta = etat.rectTransform.sizeDelta = new Vector2(largeur - 6, 16); Pieces.Couper(nom, titre ?? c.Geste.Nom, largeur - 6); nom.color = Pieces.Couleur(c.Geste.Refus == null || c.Geste.Choisi ? Ton.Titre : Ton.Sourd);
-                etat.gameObject.SetActive(c.Part == null); Pieces.Couper(etat, c.Etat ?? "", largeur - 6); etat.color = Pieces.Couleur(c.Ton); rail.gameObject.SetActive(c.Part != null);
+                etat.gameObject.SetActive(c.Part == null); Pieces.Couper(etat, c.Etat ?? "", largeur - 6); if (c.Court != null && etat.text != c.Etat) Pieces.Couper(etat, c.Court, largeur - 6); etat.color = Pieces.Couleur(c.Ton); rail.gameObject.SetActive(c.Part != null);
                 if (c.Part is float p) { rail.rectTransform.anchoredPosition = new Vector2(8, -59); rail.rectTransform.sizeDelta = new Vector2(largeur - 16, 7); Remplir(plein, largeur - 16, p, Ton.Normal); }
             }
         }

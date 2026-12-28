@@ -10,7 +10,7 @@ namespace Forge.Interface
     // mène. Au-delà de quelques lignes, la suite se lit à la page qui la détaille. Sans rien en cours, la liste ne se montre pas.
     public sealed class ListeDesAffaires
     {
-        public const string NOM = "Affaires en cours"; public const float LARGEUR = 264, X = 4, Y = 88;
+        public const string NOM = "Affaires en cours"; public const float LARGEUR = 278, X = 4, Y = 88;
         const float MARGE = 8; const int AU_PLUS = 6;
 
         public readonly RectTransform Cadre; readonly Feuille feuille; readonly EtatDuPays e; readonly MainDuJoueur m; int version = -1; long? choisie;

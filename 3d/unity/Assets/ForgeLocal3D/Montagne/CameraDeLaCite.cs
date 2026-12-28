@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using Forge.Interface;
 
 namespace Forge.Montagne
 {
@@ -66,7 +67,8 @@ namespace Forge.Montagne
         void LateUpdate()
         {
             if (automatique || ville == null || ville.Sol == null || ville.Sol.Largeur <= 0) return;
-            var k = Keyboard.current; var souris = Mouse.current;
+            // Le clavier est à ce que le joueur écrit tant qu'il écrit, et à Windows quand Alt est tenue.
+            var k = Keyboard.current; if (k != null && (EcranDuPays.Saisie || k.altKey.isPressed)) k = null; var souris = Mouse.current;
             if (k != null && k.tabKey.wasPressedThisFrame) Basculer();
             if (k != null && k.fKey.wasPressedThisFrame) VueDEnsemble(false);
             if (Marche) return;

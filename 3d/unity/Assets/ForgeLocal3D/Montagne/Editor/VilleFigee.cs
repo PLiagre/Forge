@@ -26,10 +26,10 @@ namespace Forge.Montagne
             return Lu(ClientSite.Relire(donnee.Substring(0, donnee.Length - 1) + ",\"terrain\":{\"coin\":[-1000,-1000],\"pas\":5,\"lignes\":[" + rangees + "]},\"premier_jour\":{\"foyers\":2185,\"parties\":[\"village\",\"enceinte\",\"forteresse\"],\"forteresse\":1,\"enceinte\":1,\"a_batir_m2\":341200,\"libre_m2\":187400,\"libre_dans_les_murs_m2\":21600}}"));
         }
 
-        // L'état de l'écran, tout servi. Ce que le décor lui dirait vient des mêmes réponses : les maisons des logis, les foyers des ateliers ; dehors, un seul foyer.
+        // L'état de l'écran, tout servi. Ce que le décor lui dirait vient des mêmes réponses : les maisons des logis, moins celles qui ont brûlé, les foyers des ateliers ; dehors, un seul foyer.
         public static EtatDeLaVille Etat()
         {
-            var cite = Cite(); var metiers = Metiers(); var site = Site(); var debout = metiers.Logis.ToDictionary(l => l.Lot, l => site.Lots[l.Lot].Avec(l.Usage, l.Niveau, site.Lots[l.Lot].Etages)); var forge = metiers.Ateliers.FindIndex(a => a.Usage == "forge" && a.Ouvert && a.Lot >= 0);
+            var cite = Cite(); var metiers = Metiers(); var site = Site(); var debout = metiers.Logis.Where(l => !cite.Ruines.Exists(r => r.Lot == l.Lot)).ToDictionary(l => l.Lot, l => site.Lots[l.Lot].Avec(l.Usage, l.Niveau, site.Lots[l.Lot].Etages)); var forge = metiers.Ateliers.FindIndex(a => a.Usage == "forge" && a.Ouvert && a.Lot >= 0);
             var passant = new Personne { lot = metiers.Ateliers[forge].Lot, foyer = 0, membre = 0, metier = metiers.Ateliers[forge].Metier, role = "homme", atelier = forge, ouvrage = forge }; var femme = new Personne { lot = passant.lot, foyer = 0, membre = 1, metier = passant.metier, role = "femme", ouvrage = forge };
             return new EtatDeLaVille
             {
