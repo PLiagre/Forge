@@ -11,10 +11,10 @@ namespace Forge.Montagne
     public sealed class PlanDeConstruction : MonoBehaviour
     {
         const int N = 1000;                              // une case tous les deux mètres
-        static readonly Color32 LIBRE = new Color32(236, 214, 120, 235), PRISE = new Color32(230, 226, 214, 90), CHOISIE = new Color32(226, 92, 34, 255);
+        static readonly Color32 LIBRE = new Color32(236, 214, 120, 235), PRISE = new Color32(230, 226, 214, 90), CHOISIE = new Color32(226, 92, 34, 255), SURVOLEE = new Color32(255, 247, 222, 255);
         static readonly int SOL = Shader.PropertyToID("_SolABatir"), FORCE = Shader.PropertyToID("_SolConstruire");
 
-        Texture2D image; Color32[] cases, fond; Mesh traits, choisi; Material materiau, vif; MeshRenderer rendu, cible; SiteLu site; float force, voulue;
+        Texture2D image; Color32[] cases, fond; Mesh traits; Material materiau; MeshRenderer rendu; Contour choisi, survole; SiteLu site; float force, voulue;
         System.Func<float, float, float> sol;
         public bool Montre => voulue > 0;
 
@@ -23,8 +23,7 @@ namespace Forge.Montagne
             this.site = site; this.sol = sol; image = new Texture2D(N, N, TextureFormat.RGBA32, false, true) { name = "Sol à bâtir", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear }; cases = new Color32[N * N];
             materiau = new Material(reglages.shaderTrait) { name = "Contours des parcelles" }; materiau.SetFloat("_Large", 1); materiau.SetFloat("_Cache", 0.16f); traits = new Mesh { name = "Contours des parcelles", indexFormat = IndexFormat.UInt32 };
             gameObject.AddComponent<MeshFilter>().sharedMesh = traits; rendu = gameObject.AddComponent<MeshRenderer>(); rendu.sharedMaterial = materiau; rendu.shadowCastingMode = ShadowCastingMode.Off; rendu.enabled = false;
-            vif = new Material(materiau) { name = "Contour choisi" }; vif.SetFloat("_Force", 1); vif.SetFloat("_Large", 2); vif.SetFloat("_Cache", 0.5f); choisi = new Mesh { name = "Contour choisi" }; var go = new GameObject("Contour choisi"); go.transform.SetParent(transform, false);
-            go.AddComponent<MeshFilter>().sharedMesh = choisi; cible = go.AddComponent<MeshRenderer>(); cible.sharedMaterial = vif; cible.shadowCastingMode = ShadowCastingMode.Off; cible.enabled = false;
+            survole = new Contour(this, "Contour survolé", SURVOLEE, 1.5f, 0.35f); choisi = new Contour(this, "Contour choisi", CHOISIE, 2, 0.5f);
             Shader.SetGlobalTexture(SOL, image); Shader.SetGlobalFloat(FORCE, 0);
         }
 
@@ -84,6 +83,22 @@ namespace Forge.Montagne
             public void Finir(Mesh m) { m.Clear(); m.indexFormat = IndexFormat.UInt32; m.SetVertices(points); m.SetUVs(0, cotes); m.SetColors(teintes); m.SetTriangles(t, 0, true); }
         }
 
+        // Le contour d'une seule chose, d'une seule teinte : ce que le joueur a choisi, ou ce que montre sa souris. `large` : en fois le trait d'une parcelle ; `cache` : ce qui s'en devine derrière un mur.
+        sealed class Contour
+        {
+            readonly PlanDeConstruction plan; readonly Mesh mesh; readonly Material trait; readonly MeshRenderer rendu; readonly Color32 teinte;
+            public Contour(PlanDeConstruction plan, string nom, Color32 teinte, float large, float cache)
+            {
+                this.plan = plan; this.teinte = teinte; trait = new Material(plan.materiau) { name = nom }; trait.SetFloat("_Force", 1); trait.SetFloat("_Large", large); trait.SetFloat("_Cache", cache); mesh = new Mesh { name = nom }; var go = new GameObject(nom); go.transform.SetParent(plan.transform, false);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh; rendu = go.AddComponent<MeshRenderer>(); rendu.sharedMaterial = trait; rendu.shadowCastingMode = ShadowCastingMode.Off; rendu.enabled = false;
+            }
+            public void Montrer(List<Vector2[]> lignes)
+            {
+                rendu.enabled = lignes != null; if (lignes == null) return; var r = new Ruban(plan.sol); foreach (var ligne in lignes) for (int i = 0; i + 1 < ligne.Length; i++) r.Trait(ligne[i], ligne[i + 1], teinte); r.Finir(mesh);
+            }
+            public void Detruire() { Destroy(mesh); Destroy(trait); }
+        }
+
         void Tracer(System.Func<LotDuSite, bool> libre)
         {
             var r = new Ruban(sol);
@@ -100,14 +115,13 @@ namespace Forge.Montagne
         public void Montrer(bool oui) { voulue = oui ? 1 : 0; }
         public void MontrerTout() { voulue = force = 1; Poser(); }
         // Entoure ce que le joueur a choisi, en mode construction ou non ; nul, plus rien.
-        public void Choisir(List<Vector2[]> lignes)
-        {
-            cible.enabled = lignes != null; if (lignes == null) return; var r = new Ruban(sol); foreach (var ligne in lignes) for (int i = 0; i + 1 < ligne.Length; i++) r.Trait(ligne[i], ligne[i + 1], CHOISIE); r.Finir(choisi);
-        }
+        public void Choisir(List<Vector2[]> lignes) => choisi.Montrer(lignes);
+        // Entoure ce que montre la souris ; nul, plus rien.
+        public void Survoler(List<Vector2[]> lignes) => survole.Montrer(lignes);
 
         void Update() { if (Mathf.Approximately(force, voulue)) return; force = Mathf.MoveTowards(force, voulue, Time.unscaledDeltaTime * 3.5f); Poser(); }
         void Poser() { Shader.SetGlobalFloat(FORCE, Mathf.SmoothStep(0, 1, force)); materiau.SetFloat("_Force", force); rendu.enabled = force > 0; }
 
-        void OnDestroy() { Shader.SetGlobalFloat(FORCE, 0); foreach (var o in new Object[] { image, traits, materiau, choisi, vif }) if (o != null) Destroy(o); }
+        void OnDestroy() { Shader.SetGlobalFloat(FORCE, 0); choisi?.Detruire(); survole?.Detruire(); foreach (var o in new Object[] { image, traits, materiau }) if (o != null) Destroy(o); }
     }
 }

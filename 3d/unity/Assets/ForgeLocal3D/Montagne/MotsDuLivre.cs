@@ -12,6 +12,7 @@ namespace Forge.Montagne
     public sealed class LigneDite
     {
         public string Cle, Icone, Libelle, Note, Faute, Phrase; public string[] Mesures = new string[0]; public bool EnTete; public Ton Ton = Ton.Normal; public int Classe = -1; public float? Part; public List<LieuDuLivre> Lieux = new List<LieuDuLivre>();
+        public LigneDite Cause; // d'où vient ce qu'elle dit : un petit bouton de la même ligne, qui y mène
         // Tout ce qu'elle dit, pour qui la relit.
         public IEnumerable<string> Mots => new[] { Libelle, Note, Faute, Phrase }.Concat(Mesures).Where(m => m != null);
     }
@@ -142,17 +143,12 @@ namespace Forge.Montagne
         };
         static LigneDite Promettre(string icone, string quoi, double n, string un, string plusieurs) => new LigneDite { Icone = icone, Libelle = quoi, Mesures = new[] { Compter((long)Math.Round(n), un, plusieurs) } };
 
-        // Ses eaux, de la plus sale à la plus claire ; sous chaque eau sale, qui la salit d'abord.
-        public static List<LigneDite> DesEaux(PlanDuLivre p)
+        // Ses eaux, de la plus sale à la plus claire ; d'une eau sale, ce qui la salit d'abord.
+        public static List<LigneDite> DesEaux(PlanDuLivre p) => p.Eaux.ConvertAll(e =>
         {
-            var page = new List<LigneDite>();
-            foreach (var e in p.Eaux)
-            {
-                page.Add(Mener(new LigneDite { Cle = "eau:" + e.Nom, Icone = SignesDeLaVille.PASTILLE, Classe = e.Classe, Libelle = e.Nom, Mesures = new[] { e.Mot, Compter(e.Habitants, "habitant", "habitants") } }, e.Lieux));
-                if (e.Classe >= SALE && e.Souillent.Count > 0) { var s = e.Souillent[0]; page.Add(Mener(new LigneDite { Cle = "rejet:" + e.Nom, Icone = SignesDeLaVille.Usage(s.Usage), Libelle = "Salie d'abord par : " + s.Nom.ToLowerInvariant(), Note = Centieme(s.Part) + " de ses souillures.", Mesures = new[] { Centieme(s.Part), Compter(s.Maisons, "maison", "maisons") } }, s.Lieux)); }
-            }
-            return page;
-        }
+            var eau = Mener(new LigneDite { Cle = "eau:" + e.Nom, Icone = SignesDeLaVille.PASTILLE, Classe = e.Classe, Libelle = e.Nom, Mesures = new[] { e.Mot, Compter(e.Habitants, "habitant", "habitants") } }, e.Lieux); if (e.Classe < SALE || e.Souillent.Count == 0) return eau;
+            var s = e.Souillent[0]; eau.Cause = Mener(new LigneDite { Cle = "rejet:" + e.Nom, Icone = SignesDeLaVille.Usage(s.Usage), Libelle = s.Nom, Note = "Première à la salir : " + Centieme(s.Part) + " de ses souillures, " + Compter(s.Maisons, "maison", "maisons") + "." }, s.Lieux); return eau;
+        });
         const int SALE = 2; // le mot à partir duquel une eau vaut qu'on dise qui la salit
 
         // Les maisons les plus mal placées, vue par vue : le pire mot, et combien le portent.

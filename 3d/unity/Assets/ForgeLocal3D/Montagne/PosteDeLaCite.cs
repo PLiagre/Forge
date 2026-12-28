@@ -19,6 +19,7 @@ namespace Forge.Montagne
     {
         public const string ENSEMBLE = "Vue d'ensemble", VOILE = "Voile", DEPART = "La carte s'ouvre…";
         const float RYTHME = .25f, PALIT = 3.5f, LEVER = .8f, ENTRE_DEUX_TERRES = 5, ENTRE_DEUX_GUERRES = 2; // en secondes : ce qui se relit d'une page qui bouge, les pays, les guerres ; la ville pâlit en 1 / PALIT
+        const float REGARD = .06f, POSE = .25f; // en secondes : entre deux regards sous la souris ; ce qu'elle reste sur une chose avant que son infobulle ne s'ouvre
         static readonly TimeSpan DELAI = TimeSpan.FromSeconds(10);
 
         public EcranDuPays Ecran { get; private set; } public Volet Volet { get; private set; } public PageDePaix Paix { get; private set; } public ListeDesAffaires Affaires { get; private set; }
@@ -31,7 +32,7 @@ namespace Forge.Montagne
 
         readonly Relecture<LivreLu> livre = new Relecture<LivreLu>("livre"); readonly Relecture<QuartiersLus> plan = new Relecture<QuartiersLus>("plan"); readonly Relecture<DevisDeChantier> devis = new Relecture<DevisDeChantier>("devis");
         readonly Relecture<TerresDeLaCarte> terres = new Relecture<TerresDeLaCarte>("terres", ENTRE_DEUX_TERRES); readonly Relecture<GuerresLues> guerres = new Relecture<GuerresLues>("guerres", ENTRE_DEUX_GUERRES); readonly Queue<(string json, string nom)> consignes = new Queue<(string, string)>();
-        CiteDeMontagne cite; VilleDeMontagne decor; CameraDeLaCite camera; HorlogeDeCarte horloge; CommandesDeVille commandes; IReadOnlyList<Page> duPays; Image voile; Text annonce; BoutonIcone issue; int refaite, deLaVille = -1, duMonde = -1, rang; string suivie; float prochaine, pale; bool trace, retour, enVol; (string vue, QuartiersLus plan, int cite) peinte;
+        CiteDeMontagne cite; VilleDeMontagne decor; CameraDeLaCite camera; HorlogeDeCarte horloge; CommandesDeVille commandes; IReadOnlyList<Page> duPays; Image voile; Text annonce; BoutonIcone issue; int refaite, deLaVille = -1, duMonde = -1, rang; string suivie; Dessous survole; Bulle dite; float regard, pose, relue, prochaine, pale; bool trace, retour, enVol; (string vue, QuartiersLus plan, int cite) peinte;
 
         void Start()
         {
@@ -58,7 +59,7 @@ namespace Forge.Montagne
         // La cité est dressée : les pages connaissent ses maisons, ses rues et son sol.
         void Ouvrir()
         {
-            Plan = new GameObject("Plan de construction").AddComponent<PlanDeConstruction>(); Plan.transform.SetParent(transform, false); Plan.Preparer(decor.reglages, cite.Site, cite.Sol); Reperes = new ReperesDeLaVille(Ecran.Cadre, cite, decor.vue);
+            Plan = new GameObject("Plan de construction").AddComponent<PlanDeConstruction>(); Plan.transform.SetParent(transform, false); Plan.Preparer(decor.reglages, cite.Site, cite.Sol); Reperes = new ReperesDeLaVille(Ecran.Cadre, cite, decor.vue); if (camera != null) camera.Rue = (ou, cap) => CiteDeMontagne.DansLaRue(cite.Site, ou, cap);
             Etat.Site = cite.Site; Etat.MaisonSur = cite.MaisonSur; Etat.RuineSur = cite.RuineSur; Etat.Libre = cite.Libre; Etat.Foyers = lot => cite.Rues.Peuple?.Foyers(lot); Etat.Dehors = lot => cite.Rues.DehorsDe(lot).ToList();
             Etat.Suivi = cle => cite.Rues.Suivre(cle, out var p, out _, out string dit) ? (p, dit ?? "Au logis") : default; cite.Change += Refaire;
         }
@@ -78,7 +79,7 @@ namespace Forge.Montagne
             if (Ecran == null) return; Devoiler(); if (Plan == null && cite.Batie) Ouvrir(); double t = Time.realtimeSinceStartupAsDouble; Ecran.Lire(t); Lire((float)t); if (Volet.Montree == Paix.Page && Paix.Pas(t)) Volet.Recrire();
             // Une vitesse en chemin se pose avant que la carte ne prenne la sienne.
             if (retour && !horloge.ReglageEnVol) commandes.Retour();
-            if (camera == null || !camera.automatique) { var souris = Mouse.current; if (souris != null && souris.leftButton.wasPressedThisFrame && !(EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())) Cliquer(souris.position.ReadValue()); Ecouter(Keyboard.current); }
+            if (camera == null || !camera.automatique) { Ecouter(Mouse.current); Ecouter(Keyboard.current); }
             Afficher();
         }
 
@@ -136,15 +137,38 @@ namespace Forge.Montagne
 
         bool EstUnChoix(Page page) => page != null && (page == Pages.Maison || page == Pages.Parcelle || page == Pages.Ouvrage || page == Pages.Passant);
 
-        // Un clic dans la ville : le passant qu'il touche, ou celui des bâtiments. Le plan ouvert, il montre la maison dont on veut le mot. Hors des travaux, une parcelle libre ne se voit pas : elle ne se choisit pas
-        // non plus, sauf si une ruine y reste. Celui qui marche dans la rue regarde les gens et les maisons ; il ne bâtit pas.
+        // La souris sur la ville, et non sur un panneau : elle éclaire ce qu'elle montre, et choisit d'un clic. Un bouton tenu tourne ou tire la vue : elle ne montre alors rien.
+        void Ecouter(Mouse souris)
+        {
+            if (souris == null || Plan == null || Voilee) { Survoler(null); return; } Vector2 ou = souris.position.ReadValue(); bool dehors = ou.x < 0 || ou.y < 0 || ou.x > decor.vue.pixelWidth || ou.y > decor.vue.pixelHeight || EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+            if (!dehors && souris.leftButton.wasPressedThisFrame) Cliquer(ou); Survoler(dehors || souris.leftButton.isPressed || souris.rightButton.isPressed || souris.middleButton.isPressed ? (Vector2?)null : ou);
+        }
+
+        bool LePlan => Volet.Montree?.Nom == PagesDeLaVille.PLAN;
+        // Ce qu'il y a sous un point de l'écran : le passant qui s'y tient, sinon le premier bâtiment, sinon la parcelle. Le plan ouvert, seules les maisons ont un mot. Hors des travaux, une parcelle libre ne se voit pas : elle
+        // ne se montre pas non plus, sauf si une ruine y reste. Celui qui marche dans la rue regarde les gens et les maisons ; il ne bâtit pas.
+        Dessous Sous(Vector2 ecran)
+        {
+            var vue = decor.vue; var rayon = vue.ScreenPointToRay(ecran); bool sol = camera.SousLaSouris(ecran, out var p); var cible = cite.Viser(rayon, sol ? p : (Vector3?)null, out float loin, out string commun); int? maison = cible is (ClientCite.MAISON, int lot) ? lot : (int?)null; bool debout = maison is int m && cite.MaisonSur(m) != null;
+            if (LePlan) return new Dessous { Cible = debout ? cible : null };
+            var passant = cite.Rues.Peuple == null ? null : cite.Rues.Viser(rayon, loin, 2 * Mathf.Tan(vue.fieldOfView * Mathf.Deg2Rad / 2) / vue.pixelHeight); if (passant != null) return new Dessous { Passant = passant.Cle };
+            bool cachee = maison is int libre && !Construit && cite.RuineSur(libre) == null && cite.Libre(cite.Site.Lots[libre]) || camera.Marche && !debout; return new Dessous { Cible = cachee ? null : cible, Commun = commun };
+        }
+
+        // Un clic dans la ville choisit ce que la souris y montre ; le plan ouvert, la maison dont on veut le mot.
         public void Cliquer(Vector2 ecran)
         {
-            if (Plan == null) return; var vue = decor.vue; var rayon = vue.ScreenPointToRay(ecran); bool sol = camera.SousLaSouris(ecran, out var p); var cible = cite.Viser(rayon, sol ? p : (Vector3?)null, out float loin); int? maison = cible is (ClientCite.MAISON, int lot) ? lot : (int?)null;
-            if (Volet.Montree?.Nom == PagesDeLaVille.PLAN) { Juger(maison is int jugee && cite.MaisonSur(jugee) != null ? maison : null); return; }
-            var passant = cite.Rues.Peuple == null ? null : cite.Rues.Viser(rayon, loin, 2 * Mathf.Tan(vue.fieldOfView * Mathf.Deg2Rad / 2) / vue.pixelHeight); if (passant != null) { Suivre(passant.Cle); return; }
-            if (maison is int libre && !Construit && cite.RuineSur(libre) == null && cite.Libre(cite.Site.Lots[libre]) || camera.Marche && (maison == null || cite.MaisonSur(maison.Value) == null)) cible = null; Retenir(cible);
+            if (Plan == null) return; var la = Sous(ecran); if (LePlan) Juger(la.Cible?.lot); else if (la.Passant is long cle) Suivre(cle); else Retenir(la.Cible); if (!la.Rien) { Eclairer(la); pose = float.MaxValue; } // sa page dit tout : l'infobulle se tait jusqu'à ce que la souris montre autre chose
         }
+
+        // Ce qui est sous la souris s'entoure aussitôt, et se nomme dès qu'elle s'y arrête ; l'infobulle suit alors ce qu'il devient. Nul : elle ne montre rien de la ville.
+        void Survoler(Vector2? ecran)
+        {
+            float t = Time.realtimeSinceStartup; if (ecran == null) { if (!survole.Rien) Eclairer(default); return; } if (t >= regard) { regard = t + REGARD; var la = Sous(ecran.Value); if (!la.Equals(survole)) Eclairer(la); } if (survole.Rien || t - pose < POSE) return;
+            if (t >= relue) { relue = t + RYTHME; var neuve = Pages.SousLaSouris(survole, Vue); if (neuve?.EnTexte != dite?.EnTexte) { Taire(); dite = neuve; } } if (dite != null) Infobulle.Montrer(Toile, dite, ecran.Value);
+        }
+        void Eclairer(Dessous la) { survole = la; pose = Time.realtimeSinceStartup; relue = 0; Taire(); Plan.Survoler(la.Cible is (string ouvrage, int lot) && la.Cible != Etat.Cible && lot != Etat.Jugee ? cite.Contours(ouvrage, lot) : null); }
+        void Taire() { if (dite != null) Infobulle.Cacher(Toile, dite); dite = null; }
 
         // Retient une maison, une parcelle ou un ouvrage : il s'entoure, et sa page s'ouvre. Rien : ce qu'on avait choisi se relâche.
         public void Retenir((string ouvrage, int lot)? cible) { if (cible == null) { if (EstUnChoix(Volet.Montree)) Relacher(); return; } Etat.Viser(cible); Entourer(); Volet.Montrer(Pages.Choisie); }

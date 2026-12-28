@@ -170,6 +170,43 @@ namespace Forge.Montagne.Tests
             v = De("accepte"); v.Choisir("forge"); Assert.IsFalse(v.Rejoindre()); var avant = v.MaisonSur; v.MaisonSur = lot => lot == 553 ? v.Site.Lots[553].Avec("tannerie", 1, 1) : avant(lot); Assert.IsTrue(v.Rejoindre()); Assert.AreEqual(("tannerie", MotsDesTravaux.AMELIORER), (v.Usage, v.NomDeLOrdre)); Assert.IsFalse(v.Rejoindre()); Assert.AreSame(new PagesDeLaVille(v, main).Maison.Nom, new PagesDeLaVille(v, main).Choisie.Nom);
         }
 
+        // ---------- Sous la souris ----------
+
+        // Ce que montre la souris se nomme sans clic : ce que c'est, ce qui s'y passe, et en rouge ce qui n'y va pas. Chaque mot vient du monde.
+        [Test] public void Ce_que_montre_la_souris_se_nomme()
+        {
+            var v = VilleFigee.Etat(); var c = v.Cite; var s = v.Site; var m = v.Metiers; var p = new PagesDeLaVille(v, main);
+            Bulle Lire(Dessous d, string vue = null) { var b = p.SousLaSouris(d, vue); Assert.IsNotNull(b); Assert.IsFalse(string.IsNullOrWhiteSpace(b.Titre)); Assert.IsNull(TexteDuMonde.Interdit(b.EnTexte, IDENTIFIANTS), b.EnTexte); foreach (string faute in new[] { "  ", "..", "_" }) StringAssert.DoesNotContain(faute, b.EnTexte); return b; }
+            Bulle Maison(int lot, string vue = null) => Lire(new Dessous { Cible = (ClientCite.MAISON, lot) }, vue); string Valeur(Bulle b, string libelle) => b.Lignes.Single(l => l.libelle == libelle).valeur;
+
+            // Un atelier ouvert, un four fermé, une boutique sans chalands, une maison où l'on est au lit.
+            int forge = VilleFigee.Forge(v); var sienne = m.Ateliers.Find(a => a.Lot == forge); var dite = Maison(forge); StringAssert.EndsWith(", forge", dite.Titre); Assert.AreEqual(m.Logis.Find(l => l.Lot == forge).Foyers.ToString(), Valeur(dite, "Foyers")); Assert.AreEqual(sienne.Bras + " bras", Valeur(dite, "Au travail hier")); Assert.AreEqual(MotsDuLivre.Peser(sienne.FaitKg), Valeur(dite, "Outils")); Assert.IsNull(dite.Refus);
+            var four = m.Ateliers.Find(a => a.Usage == "four" && !a.Ouvert && a.Lot >= 0); Assert.AreEqual("Pas d'ouvrage hier, faute de farine.", Maison(four.Lot).Refus); var enTravaux = c.Chantiers.Select(x => x.Lot).ToList(); var boutique = m.Boutiques.Find(b => !b.Ouverte && !enTravaux.Contains(b.Lot) && !m.Ateliers.Exists(a => a.Lot == b.Lot)); Assert.AreEqual("Fermée hier : trop peu de chalands.", Maison(boutique.Lot).Refus);
+            var fievreux = m.Logis.Find(l => l.Malades > 0); Assert.AreEqual(fievreux.Malades.ToString(), Valeur(Maison(fievreux.Lot), "Au lit, de fièvre")); Assert.IsFalse(dite.Lignes.Any(l => l.libelle == "Au lit, de fièvre"));
+
+            // Une place à bâtir, une ruine, un ordre donné, un chantier, le château et les murs.
+            var libre = s.Lots.First(l => v.Libre(l) && v.RuineSur(l.Rang) == null); dite = Maison(libre.Rang); Assert.AreEqual("Parcelle libre", dite.Titre); Assert.AreEqual(MotsDuLivre.Compter(libre.Foyers, "foyer", "foyers"), Valeur(dite, "Place pour")); dite = Maison(c.Ruines[0].Lot); Assert.AreEqual(("Maison brûlée", "Brûlée il y a 20 jours."), (dite.Titre, dite.Texte)); Assert.AreEqual("au jour suivant", Valeur(Maison(c.Promis[0].lot), "Le chantier s'ouvre"));
+            var chantier = c.Chantiers.Find(x => x.Ouvrage == ClientCite.MAISON && !x.Amenagement); dite = Maison(chantier.Lot); Assert.AreEqual((MotsDesTravaux.Nommer(chantier, c, s), "Charpente."), (dite.Titre, dite.Texte)); Assert.AreEqual(MotsDuLivre.Centieme(chantier.Part), Valeur(dite, "Avancement")); Assert.AreEqual(TexteDuMonde.Jours(chantier.JoursRestants), Valeur(dite, "Reste")); chantier.Arret = "sans_grain"; Assert.AreEqual(MotsDesTravaux.Arret("sans_grain"), Maison(chantier.Lot).Refus); Assert.AreEqual("On en refait le dedans.", Maison(c.Chantiers.Find(x => x.Amenagement).Lot).Texte);
+            dite = Lire(new Dessous { Cible = (ClientCite.FORTERESSE, -1) }); Assert.AreEqual((s.NomDeLaForteresse, s.EtapesDeLaForteresse[0] + "."), (dite.Titre, dite.Texte)); Assert.IsNotNull(Valeur(dite, "Avancement")); dite = Lire(new Dessous { Cible = (ClientCite.ENCEINTE, -1) }); Assert.AreEqual(s.Enceintes[0].Nom, dite.Titre); Assert.IsEmpty(dite.Lignes);
+
+            // Un passant dit son métier et ce qu'il fait ; un bâtiment de tous, son nom, et l'ouvrage de son atelier s'il en a un.
+            dite = Lire(new Dessous { Passant = VilleFigee.Passant(v) }); Assert.AreEqual(("Forgeron", "Porte des outils à la halle"), (dite.Titre, dite.Texte)); dite = Lire(new Dessous { Commun = "Moulin de la Leysse" }); Assert.AreEqual("Moulin de la Leysse", dite.Titre); Assert.AreEqual(m.Ateliers.Find(a => a.Commun == dite.Titre).Bras + " bras", Valeur(dite, "Au travail hier")); dite = Lire(new Dessous { Commun = "Saint-Léger" }); Assert.AreEqual("Saint-Léger", dite.EnTexte);
+
+            // Le plan ouvert, le mot de cette vue pour cette maison, et sa mesure.
+            foreach (var x in v.Plan.Vues) { int k = v.Plan.Vues.IndexOf(x); dite = Maison(forge, x.Vue); Assert.AreEqual("Forge", dite.Titre); Assert.AreEqual(x.Mots[v.Plan.Maisons[forge].Classes[k]], Valeur(dite, x.Nom)); Assert.AreEqual(MotsDuLivre.Phrase(MotsDuPlan.Mesurer(x.Vue, v.Plan.Maisons[forge].Mesures[k], v.Plan.Ans)), dite.Texte); }
+
+            // Rien sous la souris, un passant perdu de vue, une ville que le monde n'a pas encore servie : rien à dire.
+            Assert.IsTrue(default(Dessous).Rien); Assert.IsNull(p.SousLaSouris(default)); Assert.IsNull(p.SousLaSouris(new Dessous { Passant = -5 })); Assert.IsNull(new PagesDeLaVille(new EtatDeLaVille(), main).SousLaSouris(new Dessous { Cible = (ClientCite.MAISON, forge) }));
+        }
+
+        // Un point d'eau tient sur une ligne : elle y mène, et le petit bouton de ce qui le salit d'abord mène chez ceux-là.
+        [Test] public void Une_eau_sale_mene_a_ce_qui_la_salit()
+        {
+            var v = VilleFigee.Etat(); var eaux = v.Livre.Plan.Eaux; Page(v, PagesDeLaVille.PLAN, "L'eau"); foreach (var e in eaux) Assert.AreEqual("suivre eau:" + e.Nom + " " + e.Lieux.Count, Cliquer(e.Nom));
+            var pire = eaux[0]; var sale = pire.Souillent[0]; var boutons = volet.Cadre.GetComponentsInChildren<Button>(false).Where(b => b.name == sale.Nom && b.transform.parent.name == pire.Nom).ToArray(); Assert.AreEqual(1, boutons.Length); gestes.Clear(); boutons[0].onClick.Invoke(); Assert.AreEqual("suivre rejet:" + pire.Nom + " " + sale.Lieux.Count, gestes.Single()); StringAssert.Contains("Première à la salir : 82\u00A0% de ses souillures, 5 maisons.", boutons[0].GetComponent<Infobulle>().Phrase);
+            var claire = eaux.Last(); Assert.IsFalse(volet.Cadre.GetComponentsInChildren<Button>(false).Any(b => b.transform.parent.name == claire.Nom && b.name != claire.Nom), "une eau claire n'accuse personne");
+        }
+
         // ---------- Les signes, la barre, les lectures ----------
 
         // Chaque code que le monde sert a son icône à lui, et elle existe.

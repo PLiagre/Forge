@@ -3,10 +3,12 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Forge.Interface.Editor;
 using Forge.Montagne;
 using Forge.Pont;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 
 namespace ForgeLocal3D.Captures
@@ -15,7 +17,8 @@ namespace ForgeLocal3D.Captures
     //   1-rue        la ville au milieu du jour : cinq cents personnes dehors, et à chaque atelier les bras que le monde lui donne ;
     //   2-passant    un clic sur un forgeron à son enclume : son métier, son logis, ce que sa forge a fait hier, ce qu'il mange ;
     //   3-maison     un clic sur sa maison : tous ses foyers, et ceux qu'on voit dehors ;
-    //   4-chantier   une maison qui monte a les ouvriers que le monde y paie, et un clic sur l'un d'eux le dit.
+    //   4-chantier   une maison qui monte a les ouvriers que le monde y paie, et un clic sur l'un d'eux le dit ;
+    //   5-survol     la souris s'arrête sur la maison du forgeron : elle s'entoure et se nomme, sans clic ; plus loin, l'infobulle la suit.
     // Chaque scénario compare ce qu'il photographie à une lecture neuve de `/cite/metiers` ou de `/cite`, et échoue sinon.
     static class ScenarioGensDeChambery
     {
@@ -82,6 +85,20 @@ namespace ForgeLocal3D.Captures
             Debug.Log("CAPTURE chambery-gens : jour " + cite.Etat.Tick + ", " + servi.EtapeDite + ", " + servi.Bras + " bras payés, " + dehors + " dehors ; « " + ScenarioChambery.Ecrit(poste) + " »");
             var photo = ScenarioChambery.Montrer(ville); while (photo.MoveNext()) yield return null; yield return ville.vue;
         }
+
+        [ScenarioDeCapture("chambery-gens", "5-survol", Largeur = 1920, Hauteur = 1080)]
+        static IEnumerator Survol(Camera camera)
+        {
+            var cite = ScenarioChambery.Cite(); var ville = cite.GetComponent<VilleDeMontagne>(); var poste = cite.GetComponent<PosteDeLaCite>(); ScenarioBatirChambery.Revenir(ville); if (maison < 0) throw Faux("aucun forgeron n'a été choisi"); poste.Volet.Fermer(); yield return null;
+            var b = cite.Maisons[maison]; var l = cite.Site.Lots[maison]; ScenarioBatirChambery.Viser(cite, ville, l); for (int i = 0; i < 4; i++) yield return null; var emprise = b.maison.emprise; var toit = b.objet.transform.TransformPoint(new Vector3((emprise.x + emprise.z) / 2, (b.maison.hauteurDuMur + b.maison.hauteurDuFaite) / 2, (emprise.y + emprise.w) / 2));
+            var photo = ScenarioChambery.Montrer(ville); while (photo.MoveNext()) yield return null; if (Bulle(poste) != null) throw Faux("la souris est au bord, et l'écran dit « " + Bulle(poste) + " »");
+            // Là où la souris s'arrête, sans presser : la maison se nomme avec ses foyers, et rien n'est choisi.
+            var m = Lus(cite); var servie = m.Logis.Single(q => q.Lot == maison); string nom = MotsDesTravaux.Nommer(cite.Etat, servie.Niveau, servie.Usage), foyers = "Foyers : " + servie.Foyers; InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = ville.vue.WorldToScreenPoint(toit) });
+            for (var a = AttentesDeCapture.Jusqua(() => Bulle(poste) is string dit && dit.StartsWith(nom, StringComparison.Ordinal) && dit.Contains(foyers), () => "la souris sur la maison " + maison + " dit « " + Bulle(poste) + " », pas « " + nom + ", " + foyers + " »"); a.MoveNext();) yield return null;
+            if (poste.Etat.Cible != null || poste.Volet.Montree != null) throw Faux("la souris choisit sans clic"); if (!GameObject.Find("Contour survolé").GetComponent<MeshRenderer>().enabled) throw Faux("la maison sous la souris ne s'entoure pas"); Debug.Log("CAPTURE chambery-gens : la souris dit « " + Bulle(poste).Replace("\n", " / ") + " »"); yield return ville.vue;
+        }
+        // Ce que dit l'infobulle, ligne à ligne ; nul si elle ne se montre pas.
+        static string Bulle(PosteDeLaCite poste) { var t = poste.Toile.transform.Find("Infobulle"); return t == null || !t.gameObject.activeSelf ? null : string.Join("\n", DefautsDeLEcran.Textes(t).Where(x => x.name != "Valeur").Select(x => { int k = x.transform.GetSiblingIndex(); var v = k + 1 < t.childCount ? t.GetChild(k + 1) : null; return x.name == "Libellé" && v != null && v.gameObject.activeSelf && v.name == "Valeur" && v.GetComponent<UnityEngine.UI.Text>().text.Length > 0 ? x.text + " : " + v.GetComponent<UnityEngine.UI.Text>().text : x.text; })); }
 
         // ---------- La rue, le monde ----------
 

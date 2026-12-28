@@ -61,6 +61,13 @@ namespace Forge.Montagne
         }
     }
 
+    // Ce qu'il y a sous la souris dans la ville, une seule chose à la fois : un passant, par sa clé ; ce qu'un clic choisirait ; ou un bâtiment de tous, qui n'a que son nom.
+    public struct Dessous
+    {
+        public long? Passant; public (string ouvrage, int lot)? Cible; public string Commun;
+        public bool Rien => Passant == null && Cible == null && Commun == null;
+    }
+
     // Ce que les pages de la ville peuvent faire pour le joueur. Une page ne connaît que ces gestes : elle ne tient ni la caméra, ni le service, et un test lui en donne de faux.
     public sealed class MainDansLaVille
     {

@@ -15,23 +15,26 @@ namespace Forge.Montagne
 
         // Ce que montre un rayon : le premier bâtiment qu'il touche, une maison, un chantier, le château, les murs ; sinon le lot, ou la
         // cour du château, où il touche le sol. Nul si rien ne s'y bâtit. `mur` : à combien de mètres le regard s'arrête, qui passe entre les
-        // bois d'un chantier et sous un étage en encorbellement.
-        public (string ouvrage, int lot)? Viser(Ray rayon, Vector3? sol) => Viser(rayon, sol, out _);
-        public (string ouvrage, int lot)? Viser(Ray rayon, Vector3? sol, out float mur)
+        // bois d'un chantier et sous un étage en encorbellement. `commun` : le nom du bâtiment de tous qu'il touche d'abord, église, halle
+        // ou puits : il ne se choisit pas, et cache ce qu'il a derrière lui.
+        public (string ouvrage, int lot)? Viser(Ray rayon, Vector3? sol) => Viser(rayon, sol, out _, out _);
+        public (string ouvrage, int lot)? Viser(Ray rayon, Vector3? sol, out float mur) => Viser(rayon, sol, out mur, out _);
+        public (string ouvrage, int lot)? Viser(Ray rayon, Vector3? sol, out float mur, out string commun)
         {
-            mur = sol.HasValue ? Vector3.Distance(rayon.origin, sol.Value) : float.MaxValue; float pres = mur; (string, int)? vise = null;
+            mur = sol.HasValue ? Vector3.Distance(rayon.origin, sol.Value) : float.MaxValue; float pres = mur; (string, int)? vise = null; commun = null;
             foreach (var b in ville.Batiments)
             {
-                if (b.ouvrage == null || b.objet == null || !b.objet.activeSelf) continue;
+                if (b.ouvrage == null && b.commun == null || b.objet == null || !b.objet.activeSelf) continue;
                 var t = b.objet.transform; float3 o = t.InverseTransformPoint(rayon.origin), d = t.InverseTransformVector(rayon.direction); float entree = Entree(b.maison.emprise, -3, b.maison.hauteurDuFaite, o, d);
-                if (entree < pres) { pres = entree; vise = (b.ouvrage, b.lot); } if (entree < mur && !b.aJour) mur = math.min(mur, Arret(b.maison, o, d));
+                if (entree < pres) { pres = entree; commun = b.commun; vise = commun != null ? ((string, int)?)null : (b.ouvrage, b.lot); } if (entree < mur && !b.aJour) mur = math.min(mur, Arret(b.maison, o, d));
             }
-            if (vise != null || !sol.HasValue) return vise;
-            var p = new Vector2(sol.Value.x, sol.Value.z);
+            if (vise != null || commun != null || !sol.HasValue) return vise;
+            var p = new Vector2(sol.Value.x, sol.Value.z); foreach (var c in Site.Communs) if (OBJETS.Contains(c.Sorte) && Vector2.Distance(c.Milieu, p) < AUTOUR_D_UN_OBJET) { commun = c.Nom; return null; }
             foreach (var l in Site.Lots) { Vector2 q = p - l.A; float x = Vector2.Dot(q, l.Vers), z = Vector2.Dot(q, l.VersLeFond); if (x >= 0 && x <= l.Largeur && z >= 0 && z <= l.Fond && (l.Quartier != "village" || Site.Parties.Contains("village"))) return (ClientCite.MAISON, l.Rang); }
             foreach (var t in Site.Terrasses) if (t.Niveau == Site.NiveauDeLaForteresse && Dedans(t.Contour, p)) return (ClientCite.FORTERESSE, -1);
             return null;
         }
+        const float AUTOUR_D_UN_OBJET = 2; // en mètres : à quoi se voit qu'on montre un puits, une fontaine ou une croix
         // Où un rayon entre dans une boîte posée au sol (x0, z0, x1, z1), dans son repère ; `MaxValue` s'il la manque.
         static float Entree(float4 e, float bas, float haut, float3 o, float3 d)
         {
@@ -72,6 +75,17 @@ namespace Forge.Montagne
         public Vector2 PointDEau(string nom, int lot)
         {
             if (lot >= 0) return PuitsDuLot(Site.Lots[lot]).Milieu; var commun = Site.Communs.Find(c => c.Nom == nom); return commun != null ? commun.Milieu : Site.Eau.Select(e => new Vector2(e.x, e.y)).OrderBy(e => e.sqrMagnitude).First();
+        }
+
+        // La rue la plus proche d'un point : où se tenir au milieu de sa chaussée, et le cap qui la regarde en long, dans le sens le plus proche de celui qu'on avait.
+        public static (Vector2 ou, float cap) DansLaRue(SiteLu site, Vector2 p, float cap)
+        {
+            float pres = float.MaxValue; Vector2 ou = p, vers = default;
+            foreach (var r in site.Rues) for (int i = 0; i + 1 < r.Axe.Length; i++)
+            {
+                Vector2 a = r.Axe[i], d = (Vector2)r.Axe[i + 1] - a; if (d == Vector2.zero) continue; var q = a + d * Mathf.Clamp01(Vector2.Dot(p - a, d) / d.sqrMagnitude); float loin = (q - p).sqrMagnitude; if (loin < pres) { pres = loin; ou = q; vers = d; }
+            }
+            if (vers == Vector2.zero) return (p, cap); float suit = Mathf.Atan2(vers.x, vers.y) * Mathf.Rad2Deg; return (ou, Mathf.Repeat(Mathf.Abs(Mathf.DeltaAngle(cap, suit)) <= 90 ? suit : suit + 180, 360));
         }
 
         // Le trait qui montre un lieu sans murs à lui.

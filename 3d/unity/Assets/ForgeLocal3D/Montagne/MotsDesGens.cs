@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Forge.Interface;
 using Forge.Pont;
 
 namespace Forge.Montagne
@@ -55,10 +56,24 @@ namespace Forge.Montagne
         static LigneDite DeLOuvrage(int rang, MetiersLus m, CiteLue c)
         {
             if (rang >= m.Ateliers.Count) { var b = m.Boutiques[rang - m.Ateliers.Count]; return Mener(new LigneDite { Cle = "travail", Icone = SignesDeLaVille.Usage("echoppe"), Libelle = "Travaille", Mesures = new[] { "à la boutique" }, Note = b.Ouverte ? "La boutique était ouverte hier." : null, Faute = b.Ouverte ? null : "La boutique n'a pas ouvert hier : trop peu de chalands." }, b.Lot); }
-            var a = m.Ateliers[rang]; var du = m.Metiers.Find(q => q.Metier == a.Metier); string ou = a.Commun ?? c.Usages[a.Usage], bien = m.Biens.Find(b => b.Bien == du.Produit)?.Nom.ToLowerInvariant(); var ligne = new LigneDite { Cle = "travail", Icone = SignesDeLaVille.Usage(a.Usage), Libelle = "Travaille", Mesures = new[] { ou } };
-            if (a.Ouvert) ligne.Note = ou + " : " + TexteDuMonde.Nombre(a.Bras) + " bras au travail hier, " + MotsDuLivre.Peser(a.FaitKg) + " " + MotsDuLivre.De(bien) + "."; // un tisserand fait moins d'un kilo de drap par jour
-            else { string matiere = m.Biens.Find(b => b.Bien == du.ArretMatiere)?.Nom ?? m.Matieres.Find(q => q.Matiere == du.ArretMatiere)?.Nom; ligne.Faute = ou + " : pas d'ouvrage hier, " + MotsDuLivre.Faute(a.Arret, matiere?.ToLowerInvariant(), bien) + "."; }
+            var a = m.Ateliers[rang]; string ou = a.Commun ?? c.Usages[a.Usage]; var ligne = new LigneDite { Cle = "travail", Icone = SignesDeLaVille.Usage(a.Usage), Libelle = "Travaille", Mesures = new[] { ou } };
+            if (a.Ouvert) ligne.Note = ou + " : " + TexteDuMonde.Nombre(a.Bras) + " bras au travail hier, " + MotsDuLivre.Peser(a.FaitKg) + " " + MotsDuLivre.De(Produit(a, m).ToLowerInvariant()) + "."; // un tisserand fait moins d'un kilo de drap par jour
+            else ligne.Faute = ou + " : " + Ferme(a, m);
             return Mener(ligne, a.Lot);
+        }
+        static MetierLu Du(AtelierLu a, MetiersLus m) => m.Metiers.Find(q => q.Metier == a.Metier);
+        static string Produit(AtelierLu a, MetiersLus m) => m.Biens.Find(b => b.Bien == Du(a, m).Produit)?.Nom;
+        // Pourquoi un atelier n'a rien fait hier.
+        static string Ferme(AtelierLu a, MetiersLus m)
+        {
+            string manque = Du(a, m).ArretMatiere, matiere = m.Biens.Find(b => b.Bien == manque)?.Nom ?? m.Matieres.Find(q => q.Matiere == manque)?.Nom; return "pas d'ouvrage hier, " + MotsDuLivre.Faute(a.Arret, matiere?.ToLowerInvariant(), Produit(a, m)?.ToLowerInvariant()) + ".";
+        }
+
+        // Ajoute à une infobulle ce qu'ont fait hier les ateliers d'une maison, par son lot, ou d'un bâtiment de tous, par son nom ; et ce qui a tenu l'un d'eux ou sa boutique fermés.
+        public static Bulle Hier(Bulle dit, int lot, string commun, MetiersLus m)
+        {
+            foreach (var a in m.Ateliers) if (commun != null ? a.Commun == commun : a.Commun == null && a.Lot == lot) { if (a.Ouvert) dit.Ligne("Au travail hier", TexteDuMonde.Nombre(a.Bras) + " bras").Ligne(Produit(a, m), MotsDuLivre.Peser(a.FaitKg)); else { string non = Ferme(a, m); dit.Non(char.ToUpperInvariant(non[0]) + non.Substring(1)); } }
+            if (commun == null && m.Boutiques.Exists(b => b.Lot == lot && !b.Ouverte)) dit.Non("Fermée hier : trop peu de chalands."); return dit;
         }
         static LigneDite Mener(LigneDite l, int lot) => lot < 0 ? l : MotsDuLivre.Mener(l, Lot(lot));
         static List<LieuDuLivre> Lot(int lot) => new List<LieuDuLivre> { new LieuDuLivre { Lot = lot } };

@@ -36,6 +36,19 @@ namespace Forge.Montagne.Tests
             fours.Ouverts = fours.Ateliers - 1; Assert.AreEqual("Hier, 1 lieu est resté fermé : faute de farine.", MotsDuLivre.DesMetiers(l).Trouver("metier:boulangers").Faute); var arrets = new[] { "halle_pleine", "sans_matiere", "sans_bras", "hors_les_murs", "sans_chalands", "autre" }.Select(a => MotsDuLivre.Faute(a, "farine", "pain")).ToArray(); CollectionAssert.AllItemsAreUnique(arrets);
         }
 
+        // Une ligne par point d'eau, de la plus sale à la plus claire ; une eau sale dit qui la salit d'abord, une eau claire non.
+        [Test]
+        public void Les_eaux_disent_ce_qui_les_salit()
+        {
+            var eaux = Livre.Plan.Eaux; var page = MotsDuLivre.DesEaux(Livre.Plan); CollectionAssert.AreEqual(eaux.Select(e => e.Nom), page.Select(l => l.Libelle)); int sales = 0;
+            for (int i = 0; i < eaux.Count; i++)
+            {
+                CollectionAssert.AreEqual(new[] { eaux[i].Mot, MotsDuLivre.Compter(eaux[i].Habitants, "habitant", "habitants") }, page[i].Mesures); Assert.AreEqual(eaux[i].Classe >= 2, page[i].Cause != null, eaux[i].Nom); if (page[i].Cause == null) continue; sales++;
+                var s = eaux[i].Souillent[0]; Assert.AreEqual((s.Nom, SignesDeLaVille.Usage(s.Usage), s.Lieux.Count), (page[i].Cause.Libelle, page[i].Cause.Icone, page[i].Cause.Lieux.Count)); StringAssert.Contains(MotsDuLivre.Centieme(s.Part), LignesLues.Lire(page[i].Cause));
+            }
+            Assert.Greater(sales, 1); Assert.Greater(eaux.Count, sales);
+        }
+
         [Test]
         public void La_halle_dit_ce_qui_passe_ce_qui_manque_et_pourquoi()
         {

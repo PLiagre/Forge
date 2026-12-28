@@ -48,7 +48,8 @@ namespace Forge.Montagne
 
         // ---------- Écrire des lignes ----------
 
-        // `largeurs` : celle de chaque mesure, de gauche à droite ; 0 : elle se lit dans l'infobulle, sous le nom que l'en-tête lui donne ; -1 : celle de son texte. Une jauge se pose devant la dernière.
+        // `largeurs` : celle de chaque mesure, de gauche à droite ; 0 : elle se lit dans l'infobulle, sous le nom que l'en-tête lui donne ; -1 : celle de son texte. Une jauge se pose devant la dernière, comme le petit bouton
+        // qui mène à ce qui en est la cause.
         void Ecrire(Feuille f, IEnumerable<LigneDite> lignes, params float[] largeurs)
         {
             string[] colonnes = null; int derniere = Array.FindLastIndex(largeurs, l => l != 0);
@@ -56,7 +57,7 @@ namespace Forge.Montagne
             {
                 if (l.EnTete) { colonnes = l.Mesures; f.Section(l.Libelle, string.Join(" · ", colonnes.Where((c, k) => k < largeurs.Length && largeurs[k] != 0).Select(c => c.ToLowerInvariant()))); continue; }
                 var ton = l.Faute != null ? Ton.Mauvais : Ton.Normal; var cases = new List<Case> { Case.Icone(l.Icone, teinte: l.Classe < 0 ? (Color?)null : SocleInterface.TeintesDuPlan[l.Classe]), Case.Libelle(l.Libelle, ton) };
-                for (int k = 0; k < largeurs.Length; k++) { if (largeurs[k] == 0) continue; if (k == derniere && l.Part is float part) cases.Add(Case.Jauge(part, JAUGE, ton)); cases.Add(Case.Valeur(k < l.Mesures.Length ? l.Mesures[k] : null, l.Ton == Ton.Normal ? ton : l.Ton, largeurs[k])); }
+                for (int k = 0; k < largeurs.Length; k++) { if (largeurs[k] == 0) continue; if (k == derniere && l.Part is float part) cases.Add(Case.Jauge(part, JAUGE, ton)); if (k == derniere && l.Cause is LigneDite de) cases.Add(Case.Bouton(new Geste(de.Libelle, de.Icone, () => m.Suivre(de.Cle, de.Lieux), Dire(de)))); cases.Add(Case.Valeur(k < l.Mesures.Length ? l.Mesures[k] : null, l.Ton == Ton.Normal ? ton : l.Ton, largeurs[k])); }
                 f.Rangee(l.Libelle, Dire(l, colonnes, largeurs), l.Lieux.Count > 0 ? () => m.Suivre(l.Cle, l.Lieux) : (Action)null, cases.ToArray());
             }
         }
@@ -252,5 +253,34 @@ namespace Forge.Montagne
             else { f.Section("Une fois les travaux finis"); foreach (var (classe, quoi, mot) in MotsDuPlan.DeLEndroit(e)) Mot(quoi, e.Vues.Find(x => x.Nom == quoi)?.Vue ?? ClientQuartiers.EAU, null, (classe, mot, Ton.Normal)); }
             if (e != null) foreach (string dit in MotsDuPlan.DireLEndroit(e, !debout).Split('\n')) f.Note(dit, Ton.Normal);
         }
+
+        // ---------- Sous la souris ----------
+
+        // Ce que montre la souris dans la ville, sans clic : qui passe et ce qu'il fait ; une maison, ses foyers et ce qui s'y est fait hier ; une place libre, une ruine, un chantier et ce qu'il lui reste ; le nom d'un
+        // bâtiment de tous. `vue` : celle du plan ouvert, qui dit alors son mot de cette maison. Nulle tant que le monde n'en a rien servi.
+        public Bulle SousLaSouris(Dessous vu, string vue = null)
+        {
+            var c = v.Cite; var s = v.Site; if (c == null || s == null) return null; if (vu.Passant is long cle) { var (p, fait) = v.Suivi(cle); return p == null || v.Metiers == null ? null : new Bulle(MotsDesGens.Nommer(p, v.Metiers), fait); }
+            if (vu.Commun != null) return v.Metiers == null ? new Bulle(vu.Commun) : MotsDesGens.Hier(new Bulle(vu.Commun), -1, vu.Commun, v.Metiers); if (vu.Cible == null) return null; var (ouvrage, lot) = vu.Cible.Value; if (vue != null) return DuPlan(lot, vue);
+            var chantier = c.Chantiers.FirstOrDefault(x => (x.Ouvrage, x.Lot) == (ouvrage, lot)); var maison = ouvrage == ClientCite.MAISON ? v.MaisonSur(lot) : null; var ruine = ouvrage == ClientCite.MAISON ? v.RuineSur(lot) : null; Bulle b;
+            if (ouvrage != ClientCite.MAISON)
+            {
+                bool fort = ouvrage == ClientCite.FORTERESSE; int debout = fort ? c.Forteresse : c.Enceinte; b = fort ? new Bulle(s.NomDeLaForteresse, debout > 0 ? s.EtapesDeLaForteresse[debout - 1] + "." : null) : new Bulle(debout > 0 ? s.Enceintes[debout - 1].Nom : MURS); if (chantier != null) b.Ligne(MotsDesTravaux.Nommer(chantier, c, s));
+            }
+            else if (chantier != null) b = new Bulle(MotsDesTravaux.Nommer(chantier, c, s), chantier.Amenagement ? "On en refait le dedans." : MotsDuLivre.Phrase(chantier.EtapeDite));
+            else if (maison != null)
+            {
+                b = new Bulle(MotsDesTravaux.Nommer(c, maison.Niveau, maison.Usage)); int foyers = v.Foyers(lot)?.Sum(x => x.foyers) ?? 0; long malades = v.Metiers?.Logis.Find(q => q.Lot == lot)?.Malades ?? 0; if (foyers > 0) b.Ligne("Foyers", TexteDuMonde.Nombre(foyers));
+                if (malades > 0) b.Ligne("Au lit, de fièvre", TexteDuMonde.Nombre(malades), Ton.Mauvais); if (v.Metiers != null) MotsDesGens.Hier(b, lot, null, v.Metiers);
+            }
+            else b = new Bulle(ruine != null ? "Maison brûlée" : "Parcelle libre", ruine != null ? "Brûlée " + MotsDesTravaux.IlYA(ruine.IlYAJours) + "." : null).Ligne("Place pour", MotsDuLivre.Compter(s.Lots[lot].Foyers, "foyer", "foyers"));
+            if (chantier != null) b.Ligne("Avancement", MotsDuLivre.Centieme(chantier.Part)).Ligne("Reste", TexteDuMonde.Jours(chantier.JoursRestants)).Non(chantier.Arret == null ? null : MotsDesTravaux.Arret(chantier.Arret)); else if (c.Promis.Contains((ouvrage, lot))) b.Ligne("Le chantier s'ouvre", "au jour suivant", Ton.Bon); return b;
+        }
+        Bulle DuPlan(int lot, string vue)
+        {
+            var q = v.Plan; int k = q == null ? -1 : q.Vues.FindIndex(x => x.Vue == vue); if (k < 0 || !q.Maisons.TryGetValue(lot, out var ici)) return null; int mot = ici.Classes[k]; var maison = v.MaisonSur(lot);
+            return new Bulle(maison == null ? MAISON : v.Cite.Usages[maison.Usage], MotsDuLivre.Phrase(MotsDuPlan.Mesurer(vue, ici.Mesures[k], q.Ans))).Ligne(q.Vues[k].Nom, q.Vues[k].Mots[mot], TONS_DU_PLAN[mot]);
+        }
+        static readonly Ton[] TONS_DU_PLAN = { Ton.Bon, Ton.Normal, Ton.Attention, Ton.Mauvais }; // du meilleur mot au pire
     }
 }

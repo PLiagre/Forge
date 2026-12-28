@@ -51,7 +51,7 @@ namespace Forge.Interface
         // Une masse au kilo près : le centième d'un kilo ne se lit pas sur le grain d'un pays.
         public static string Masse(double kg) => TexteDuMonde.Masse(Math.Round(kg, MidpointRounding.AwayFromZero));
         // Une entrée ou une sortie, avec son signe ; rien de bougé s'écrit « — ».
-        public static string Flux(double kg) { double k = Math.Round(kg, MidpointRounding.AwayFromZero); return k == 0 ? ABSENTE : (k > 0 ? "+" : "−") + TexteDuMonde.Masse(Math.Abs(k)); }
+        public static string Flux(double kg) { double k = Math.Round(kg, MidpointRounding.AwayFromZero); return k == 0 ? ABSENTE : (k > 0 ? "+" : "") + TexteDuMonde.Masse(k); }
         public static Ton TonDuFlux(double kg) => Math.Round(kg) > 0 ? Ton.Bon : Math.Round(kg) < 0 ? Ton.Mauvais : Ton.Sourd;
         // Une réserve comme on la lit : en jours sous deux mois, en mois au-delà ; une dette ne laisse rien.
         public static string Duree(double? jours) => jours == null ? ABSENTE : jours < 1 ? "rien" : jours < 60 ? TexteDuMonde.Jours((long)Math.Floor(jours.Value)) : TexteDuMonde.Nombre((long)Math.Floor(jours.Value / 30)) + " mois";
@@ -68,7 +68,7 @@ namespace Forge.Interface
         // Une part sans signe : ce qui est fait, ce qui est pris.
         public static string Part(double fraction) => Math.Round(fraction * 100, fraction < .1 ? 1 : 0, MidpointRounding.AwayFromZero).ToString("0.#", Fr) + " %";
         // Un effet arrondi à l'entier, ou au dixième quand il n'atteint pas un pour cent.
-        public static string PourCent(double fraction) => TexteDuMonde.Pourcentage(Math.Round(fraction, Math.Abs(fraction) < .01 ? 3 : 2, MidpointRounding.AwayFromZero)).Replace('-', '−');
+        public static string PourCent(double fraction) => TexteDuMonde.Pourcentage(Math.Round(fraction, Math.Abs(fraction) < .01 ? 3 : 2, MidpointRounding.AwayFromZero));
         // Le jour et le mois ; l'année ne s'écrit que si on la demande.
         public static string Date(DateDuMonde d, bool annee = false) { string s = TexteDuMonde.Date(d); return annee ? s : s.Substring(0, s.LastIndexOf(' ')); }
 

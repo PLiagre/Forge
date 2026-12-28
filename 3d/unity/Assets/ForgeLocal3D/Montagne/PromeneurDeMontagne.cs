@@ -43,15 +43,15 @@ namespace Forge.Montagne
             transform.rotation = Quaternion.Euler(tangage, cap, 0);
         }
 
-        // Contre l'emprise d'une maison, à une demi-épaule près.
+        // Contre un bâtiment, à une demi-épaule près ; d'un bâtiment qu'on traverse, une porte de ville ou une halle, seuls ses pleins arrêtent.
         bool Bute(Vector2 p)
         {
             foreach (var b in ville.Batiments)
             {
-                var l = b.objet.transform.InverseTransformPoint(new Vector3(p.x, b.objet.transform.position.y, p.y)); var e = b.maison.emprise;
-                if (l.x > e.x - 0.35f && l.x < e.z + 0.35f && l.z > -0.35f && l.z < e.w + 0.35f) return true;
+                var l = b.objet.transform.InverseTransformPoint(new Vector3(p.x, b.objet.transform.position.y, p.y)); if (b.maison.pleins == null) { if (Dans(b.maison.emprise, l)) return true; } else foreach (var plein in b.maison.pleins) if (Dans(plein, l)) return true;
             }
             return false;
         }
+        static bool Dans(Unity.Mathematics.float4 e, Vector3 l) => l.x > e.x - 0.35f && l.x < e.z + 0.35f && l.z > e.y - 0.35f && l.z < e.w + 0.35f;
     }
 }

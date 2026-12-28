@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Forge.Pont;
 using UnityEngine;
 using UnityEngine.UI;
@@ -26,8 +27,14 @@ namespace Forge.Interface.Editor
         // Les boutons à icône, montrés, dont l'icône manque.
         public static string[] SansIcone(Transform racine) => racine.GetComponentsInChildren<Button>(false).Where(b => b.transform.Find("Icône") != null && (!b.transform.Find("Icône").TryGetComponent<RawImage>(out var i) || i.texture == null)).Select(b => b.name).ToArray();
 
+        // Tout ce qui se lit sous cette racine : ses textes, et ce que disent ses infobulles.
+        static IEnumerable<string> Lus(Transform racine) => Textes(racine).Select(t => t.text).Concat(racine.GetComponentsInChildren<Infobulle>(false).Select(i => i.Phrase).Where(p => !string.IsNullOrEmpty(p)));
+        // Un nombre négatif porte le signe « − », pas un trait d'union.
+        static readonly Regex TraitDUnion = new Regex(@"(?<![\p{L}\p{Nd}])-[0-9]");
+        public static string[] SansSigneMoins(Transform racine) => Lus(racine).Where(t => TraitDUnion.IsMatch(t)).ToArray();
+
         // Ce que les textes et les infobulles montrés trahissent du monde : un identifiant, un numéro de tick.
-        public static string[] Fuites(Transform racine, params string[] identifiants) => Textes(racine).Select(t => t.text).Concat(racine.GetComponentsInChildren<Infobulle>(false).Select(i => i.Phrase).Where(p => !string.IsNullOrEmpty(p)))
+        public static string[] Fuites(Transform racine, params string[] identifiants) => Lus(racine)
             .Select(t => (t, faute: TexteDuMonde.Interdit(t, identifiants))).Where(x => x.faute != null).Select(x => x.faute + " dans « " + x.t + " »").ToArray();
 
         // Le rectangle d'un cadre dans le monde.
@@ -49,7 +56,7 @@ namespace Forge.Interface.Editor
         public static string[] Tous(Transform racine, params string[] identifiants)
         {
             Canvas.ForceUpdateCanvases(); if (!Textes(racine).Any()) return new[] { "aucun texte à l'écran" };
-            return EcranDuPays.CommandesMuettes(racine).Select(n => "commande muette : " + n).Concat(SansIcone(racine).Select(n => "commande sans icône : " + n)).Concat(Debordent(racine).Select(d => "texte hors de sa boîte : " + d)).Concat(LibellesCoupes(racine).Select(d => "libellé coupé : " + d)).Concat(Fuites(racine, identifiants).Select(d => "identifiant : " + d)).ToArray();
+            return EcranDuPays.CommandesMuettes(racine).Select(n => "commande muette : " + n).Concat(SansIcone(racine).Select(n => "commande sans icône : " + n)).Concat(Debordent(racine).Select(d => "texte hors de sa boîte : " + d)).Concat(LibellesCoupes(racine).Select(d => "libellé coupé : " + d)).Concat(Fuites(racine, identifiants).Select(d => "identifiant : " + d)).Concat(SansSigneMoins(racine).Select(d => "un trait d'union pour un signe moins : " + d)).ToArray();
         }
     }
 }

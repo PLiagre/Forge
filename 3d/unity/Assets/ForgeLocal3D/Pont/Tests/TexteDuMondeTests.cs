@@ -28,7 +28,7 @@ namespace Forge.Pont.Tests {
             Assert.Throws<ArgumentOutOfRangeException>(() => TexteDuMonde.Date(new DateDuMonde(1400, 367)));
             Assert.Throws<ArgumentOutOfRangeException>(() => TexteDuMonde.Date(new DateDuMonde(0, 8)));
             Assert.AreEqual("5" + NBSP + "631", TexteDuMonde.Nombre(5631));
-            Assert.AreEqual("-5" + NBSP + "631", TexteDuMonde.Nombre(-5631));
+            Assert.AreEqual("−5" + NBSP + "631", TexteDuMonde.Nombre(-5631));
             Assert.AreEqual("1" + NBSP + "234" + NBSP + "567", TexteDuMonde.Nombre(1234567));
             Assert.AreEqual("12", TexteDuMonde.Nombre(12));
         }
@@ -43,7 +43,7 @@ namespace Forge.Pont.Tests {
 
         private static readonly (double Kg, string Texte)[] Masses = {
             (0, "0 kg"), (12.5, "12,5 kg"), (999.5, "999,5 kg"), (999.996, "1,00 t"), (1000, "1,00 t"), (1234.5, "1,23 t"), (9996, "10,0 t"),
-            (41712, "41,7 t"), (99960, "100 t"), (123456, "123 t"), (5631000, "5" + NBSP + "631 t"), (-1234.5, "-1,23 t") };
+            (41712, "41,7 t"), (99960, "100 t"), (123456, "123 t"), (5631000, "5" + NBSP + "631 t"), (-1234.5, "−1,23 t") };
 
         [Test] public void LesKilosPassentEnTonnesATroisChiffres() {
             foreach (var (kg, texte) in Masses) {
@@ -57,7 +57,7 @@ namespace Forge.Pont.Tests {
 
         // Une fraction du monde s'écrit en pourcentage signé, au centième au plus.
         [Test] public void UneFractionSEcritEnPourcentage() {
-            foreach (var (fraction, texte) in new[] { (0.1, "+10 %"), (-0.02, "-2 %"), (0.0196, "+1,96 %"), (0.0, "0 %"), (-0.0, "0 %"), (0.00001, "0 %"), (-0.0525, "-5,25 %"), (1.5, "+150 %") })
+            foreach (var (fraction, texte) in new[] { (0.1, "+10 %"), (-0.02, "−2 %"), (0.0196, "+1,96 %"), (0.0, "0 %"), (-0.0, "0 %"), (0.00001, "0 %"), (-0.0525, "−5,25 %"), (1.5, "+150 %") })
                 Assert.AreEqual(texte, TexteDuMonde.Pourcentage(fraction), fraction.ToString("R", CultureInfo.InvariantCulture));
             Assert.Throws<ArgumentException>(() => TexteDuMonde.Pourcentage(double.NaN));
             Assert.Throws<ArgumentException>(() => TexteDuMonde.Pourcentage(double.PositiveInfinity));
@@ -121,7 +121,7 @@ namespace Forge.Pont.Tests {
 
         // Les points des jauges et des réserves s'écrivent avec leur unité, au dixième.
         [Test] public void Points_s_ecrivent_avec_leur_unite() {
-            foreach (var (valeur, attendu) in new[] { (0d, "0 point"), (1d, "1 point"), (1.5, "1,5 point"), (2d, "2 points"), (31.5, "31,5 points"), (-1d, "-1 point"), (-3d, "-3 points"), (999d, "999 points"),
+            foreach (var (valeur, attendu) in new[] { (0d, "0 point"), (1d, "1 point"), (1.5, "1,5 point"), (2d, "2 points"), (31.5, "31,5 points"), (-1d, "−1 point"), (-3d, "−3 points"), (999d, "999 points"),
                     (12.34, "12,3 points"), (0.05, "0,1 point"), (-0.04, "0 point"), (1.96, "2 points") }) {
                 string ecrit = TexteDuMonde.Points(valeur);
                 Juge(attendu, ecrit, valeur.ToString(CultureInfo.InvariantCulture));

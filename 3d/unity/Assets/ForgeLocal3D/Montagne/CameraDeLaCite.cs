@@ -14,6 +14,8 @@ namespace Forge.Montagne
         public const float PRES = 9, LOIN = 900, BAS = 6, HAUT = 82, MARGE = 1.4f, PORTEE = 780, CHAMP = 48;
         public VilleDeMontagne ville;
         public bool automatique; // pilotée par une capture : ni clavier ni souris
+        // Où poser le pied en descendant marcher, et de quel cap regarder, d'après le point visé et le cap de la vue. Nul : au point visé, tel qu'on le regardait.
+        public System.Func<Vector2, float, (Vector2 ou, float cap)> Rue;
         public Vector3 Vise { get; private set; }
         public float Cap { get; private set; }
         public float Inclinaison { get; private set; }
@@ -61,7 +63,10 @@ namespace Forge.Montagne
         }
 
         public void Basculer() { if (promeneur == null) return; if (Marche) Remonter(); else Descendre(); }
-        void Descendre() { promeneur.enabled = true; var o = new Vector3(Vise.x, Sol(Vise.x, Vise.z) + PromeneurDeMontagne.OEIL, Vise.z); promeneur.Placer(o, o + Quaternion.Euler(0, Cap, 0) * Vector3.forward); vue.fieldOfView = 58; }
+        void Descendre()
+        {
+            var vise = new Vector2(Vise.x, Vise.z); var (ou, cap) = Rue != null ? Rue(vise, Cap) : (vise, Cap); promeneur.enabled = true; var o = new Vector3(ou.x, Sol(ou.x, ou.y) + PromeneurDeMontagne.OEIL, ou.y); promeneur.Placer(o, o + Quaternion.Euler(0, cap, 0) * Vector3.forward); vue.fieldOfView = 58;
+        }
         void Remonter() { promeneur.enabled = false; var p = transform.position; Aller(p, transform.eulerAngles.y, inclinaisonVoulue, Mathf.Min(distanceVoulue, 90), true); }
 
         void LateUpdate()
