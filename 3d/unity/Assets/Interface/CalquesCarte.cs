@@ -268,8 +268,8 @@ namespace Forge.Interface
         // La pastille d'un pays dans une échelle : un pigment d'atlas, qu'aucun mode ne prend pour l'une de ses teintes.
         public static readonly Color PIGMENT_TEMOIN = SocleInterface.Pigment(new Color(.45f, .6f, .85f));
         public const string PAYS_NON_LUS = "Pays en lecture…"; public const float FORCE_DU_LISERE = .55f;
-        // Le jeton de ce que le joueur a choisi sur la carte : la terre gardée, le pays montré à l'accueil.
-        public const string MARQUE = "or-clair";
+        // Le jeton de ce que le joueur a choisi sur la carte : la terre gardée, le pays montré à l'accueil. L'or y dirait un liseré, celui du Saint-Empire.
+        public const string MARQUE = "titre";
         // Les lieux servis se relisent toutes les `PERIODE_DES_LIEUX_S` tant que Population ou Vivres est montré.
         public const float PERIODE_DES_LIEUX_S = 2f;
         // Le corps, en pixels sur un écran de 1080 de haut, d'un nom de ville et du nombre d'une armée : le même à toute
@@ -337,7 +337,7 @@ namespace Forge.Interface
         {
             if (Legende == null || carte.CellulesPosees == 0) return;
             EspacerLesNoms();
-            // La terre gardée est cernée d'or, quelle que soit la couleur demandée : le rouge ne dit qu'un danger.
+            // La terre gardée est cernée d'ivoire, quelle que soit la couleur demandée : le rouge ne dit qu'un danger.
             if (carte.Marquee is long marquee) carte.Marquer(marquee, SocleInterface.Couleur(MARQUE));
             LireLesLieux(Time.realtimeSinceStartupAsDouble);
             // Le mode Guerres repeint aussi quand de nouvelles guerres sont lues : elles changent sans que les pays changent. Population et Vivres

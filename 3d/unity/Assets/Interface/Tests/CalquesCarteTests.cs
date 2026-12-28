@@ -270,8 +270,14 @@ namespace Forge.Interface.Tests
             });
         }
 
+        // Le tour de ce qui est choisi se distingue de tous les liserés que la carte peut tirer le long d'une frontière.
+        [Test] public void La_marque_ne_se_confond_avec_aucun_lisere()
+        {
+            var servis = PartieFigee.Carte().Pays.Select(p => p.Ensemble).Where(e => e != null).Distinct().ToList(); Assert.That(servis, Is.Not.Empty); foreach (string e in servis.Append("un ensemble que la table ignore")) Assert.That(SocleInterface.Contraste(SocleInterface.Couleur(CalquesCarte.MARQUE), SocleInterface.LisereDeLEnsemble(e)), Is.GreaterThan(1.5), e);
+        }
+
         // Sur l'Europe figée (sa carte, ses terres, ses lieux servis), en Population et en Vivres, aucune terre ni aucun lieu n'a la teinte de
-        // son pays, et le liseré est éteint ; la terre gardée n'est rouge dans aucun mode, cernée d'or.
+        // son pays, et le liseré est éteint ; la terre gardée n'est rouge dans aucun mode, cernée d'ivoire.
         [Test] public void Sur_l_Europe_figee_aucun_mode_ne_garde_la_teinte_des_pays_ni_le_rouge_de_la_terre_gardee()
         {
             using (var europe = new EuropeDeCarte())
@@ -284,7 +290,7 @@ namespace Forge.Interface.Tests
                     Choisir(europe, mode);
                     Assert.That(calques.Legende.Message.text, Does.Not.Contain("Indisponible").And.Not.EqualTo(CalquesCarte.EN_LECTURE), mode.ToString()); Assert.That(calques.Legende.EchelleMontree != null || calques.Legende.Message.text == (mode == ModeDeCarte.Guerres ? BelligerantsDesPays.AUCUNE_ARMEE : ""), Is.True, mode + " : ni échelle ni raison");
                     Assert.That((Color32)carte.TeinteDe(gardee).Value, Is.Not.EqualTo((Color32)SocleInterface.Couleur("alerte")), mode + " : la terre gardée est rouge");
-                    Assert.That((Color32)matiere.GetColor("_CouleurDeLaMarque"), Is.EqualTo((Color32)SocleInterface.Couleur(CalquesCarte.MARQUE)), mode + " : la terre gardée n'est pas cernée d'or");
+                    Assert.That((Color32)matiere.GetColor("_CouleurDeLaMarque"), Is.EqualTo((Color32)SocleInterface.Couleur(CalquesCarte.MARQUE)), mode + " : la terre gardée n'est pas cernée d'ivoire");
                     Assert.That(carte.LiseresMontres, Is.EqualTo(mode == ModeDeCarte.Politique), mode + " : le liseré");
                     Assert.That(carte.ParAltitude, Is.EqualTo(mode == ModeDeCarte.Relief), mode + " : la teinte d'altitude");
                     if (mode != ModeDeCarte.Population && mode != ModeDeCarte.Vivres) continue;

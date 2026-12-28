@@ -18,7 +18,7 @@
 // liseré des pays sans effacer leurs frontières. La cellule marquée (`_LieuxMarques`, ses numéros de texel) est cernée
 // d'un trait tiré de `_Marque`, la distance à ses côtés, côte comprise, par-dessus tout le reste, et bordé de l'encre des côtes
 // pour se lire sur toute teinte. Elle s'éclaircit, comme la cellule sous la souris (`_LieuxSurvoles`) et le pays désigné
-// (`_PaysDesigne`, son numéro), que cerne aussi une bande le long de sa frontière. Le terrain se dessine
+// (`_PaysDesigne`, son numéro), que cerne aussi une bande le long de sa frontière, bordée de même. Le terrain se dessine
 // avant tout le reste de la carte : les noms des pays s'impriment sur lui, puis viennent les objets posés dessus.
 Shader "Forge/CarteRelief"
 {
@@ -108,7 +108,7 @@ Shader "Forge/CarteRelief"
 
             // Le trait de la marque : sa demi-largeur en km, tenue entre deux demi-largeurs en pixels, le bord d'encre qui l'entoure, et ce
             // que ce bord couvre. La bande du pays désigné, en pixels, en deçà de sa frontière.
-            static const float MARQUE_KM = 0.35, MARQUE_PX = 1.8, MARQUE_MAX_PX = 3.5, BORD_DE_LA_MARQUE_PX = 1.4, ENCRE_DE_LA_MARQUE = 0.75, BANDE_PX = 3.0;
+            static const float MARQUE_KM = 0.35, MARQUE_PX = 1.8, MARQUE_MAX_PX = 3.5, BORD_DE_LA_MARQUE_PX = 1.4, ENCRE_DE_LA_MARQUE = 0.75, BANDE_PX = 4.0;
             // La part de blanc que prend une cellule sous la souris, une cellule marquée, un pays désigné.
             static const float CLARTE_DU_SURVOL = 0.17, CLARTE_DE_LA_MARQUE = 0.12, CLARTE_DU_PAYS = 0.1;
             // Le papier hors de la carte : la part de la mer du large qu'il a pris au plus loin de la coupe.
@@ -264,6 +264,7 @@ Shader "Forge/CarteRelief"
                 float entreTerres = voisine && teinte[enFace].a > 0.5 ? surTerre : 0.0;
                 couleur = lerp(couleur, _EncreDesBords.rgb, entreTerres * BORD_PRES * (1.0 - smoothstep(BORD_PRES_KM, BORD_LOIN_KM, kmParPixel)) * Trait(auBord.px, BORD_PX));
                 float designe = _PaysDesigne > 0.5 && lePays == _PaysDesigne ? surTerre : 0.0, encre = max(FRONTIERE_PX, FRONTIERE_KM / kmParPixel);
+                couleur = lerp(couleur, _EncreDesCotes.rgb, designe * ENCRE_DE_LA_MARQUE * Trait(aLaFrontiere.px, encre + BANDE_PX + BORD_DE_LA_MARQUE_PX));
                 couleur = lerp(couleur, _CouleurDuPaysDesigne.rgb, designe * Trait(aLaFrontiere.px, encre + BANDE_PX));
                 couleur = lerp(couleur, _EncreDesFrontieres.rgb, surTerre * _EncreDesFrontieres.a * _ForceDesPays * Trait(aLaFrontiere.px, encre));
                 // Près d'une coupe, la terre, son liseré et ses frontières s'effacent dans le papier d'au-delà : sur la coupe, c'est déjà lui.

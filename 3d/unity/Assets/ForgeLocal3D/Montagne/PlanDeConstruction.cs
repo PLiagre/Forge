@@ -23,7 +23,7 @@ namespace Forge.Montagne
             this.site = site; this.sol = sol; image = new Texture2D(N, N, TextureFormat.RGBA32, false, true) { name = "Sol à bâtir", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear }; cases = new Color32[N * N];
             materiau = new Material(reglages.shaderTrait) { name = "Contours des parcelles" }; materiau.SetFloat("_Large", 1); materiau.SetFloat("_Cache", 0.16f); traits = new Mesh { name = "Contours des parcelles", indexFormat = IndexFormat.UInt32 };
             gameObject.AddComponent<MeshFilter>().sharedMesh = traits; rendu = gameObject.AddComponent<MeshRenderer>(); rendu.sharedMaterial = materiau; rendu.shadowCastingMode = ShadowCastingMode.Off; rendu.enabled = false;
-            survole = new Contour(this, "Contour survolé", SURVOLEE, 1.5f, 0.35f); choisi = new Contour(this, "Contour choisi", CHOISIE, 2, 0.5f);
+            survole = new Contour(this, "Contour survolé", SURVOLEE, 2.2f, 0.35f); choisi = new Contour(this, "Contour choisi", CHOISIE, 2.8f, 0.5f);
             Shader.SetGlobalTexture(SOL, image); Shader.SetGlobalFloat(FORCE, 0);
         }
 
@@ -89,7 +89,7 @@ namespace Forge.Montagne
             readonly PlanDeConstruction plan; readonly Mesh mesh; readonly Material trait; readonly MeshRenderer rendu; readonly Color32 teinte;
             public Contour(PlanDeConstruction plan, string nom, Color32 teinte, float large, float cache)
             {
-                this.plan = plan; this.teinte = teinte; trait = new Material(plan.materiau) { name = nom }; trait.SetFloat("_Force", 1); trait.SetFloat("_Large", large); trait.SetFloat("_Cache", cache); mesh = new Mesh { name = nom }; var go = new GameObject(nom); go.transform.SetParent(plan.transform, false);
+                this.plan = plan; this.teinte = teinte; trait = new Material(plan.materiau) { name = nom }; trait.SetFloat("_Force", 1); trait.SetFloat("_Large", large); trait.SetFloat("_Cache", cache); trait.SetFloat("_Encre", 1); mesh = new Mesh { name = nom }; var go = new GameObject(nom); go.transform.SetParent(plan.transform, false);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh; rendu = go.AddComponent<MeshRenderer>(); rendu.sharedMaterial = trait; rendu.shadowCastingMode = ShadowCastingMode.Off; rendu.enabled = false;
             }
             public void Montrer(List<Vector2[]> lignes)
