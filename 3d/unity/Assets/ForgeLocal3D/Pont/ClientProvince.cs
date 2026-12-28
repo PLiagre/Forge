@@ -27,7 +27,7 @@ namespace Forge.Pont
     // Un effet du monde sur une grandeur, tel qu'une donnée le déclare.
     public sealed class EffetServi { public string Nom, Grandeur; public double Valeur; }
     // Ce qu'un modificateur fait à une grandeur, au bourg et autour de lui ; nul là où il ne touche pas.
-    public sealed class EffetDeProvince { public string Grandeur; public double? Bourg, AilleursMin, AilleursMax; }
+    public sealed class EffetDeProvince { public string Cle, Grandeur; public double? Bourg, AilleursMin, AilleursMax; }
     public sealed class ModificateurDeProvince { public string Nom, Source; public long? ResteJours; public List<EffetDeProvince> Effets = new List<EffetDeProvince>(); }
     // `CoutKg` et `Jours` ne sont servis que d'un bâtiment absent, à la maison du joueur ; le travail, que d'un chantier ou d'un bâtiment bâti.
     public sealed class BatimentServi { public string Nature, Nom, Dit, Refus; public EtatDuBatiment Etat; public List<EffetServi> Effets = new List<EffetServi>(); public long? TravailRequis, TravailFourni, Jours; public double? CoutKg; }
@@ -70,7 +70,7 @@ namespace Forge.Pont
             };
             foreach (var (o, c) in Objets(r, "modificateurs"))
                 p.Modificateurs.Add(new ModificateurDeProvince { Nom = Texte(o, c + ".nom"), Source = Texte(o, c + ".source_dite"), ResteJours = CompteOuNul(o, c + ".reste_jours"), Effets = Objets(o, c + ".effets").Select(e => new EffetDeProvince
-                    { Grandeur = Texte(e.objet, e.chemin + ".grandeur_nom"), Bourg = NombreOuNul(e.objet, e.chemin + ".bourg"), AilleursMin = NombreOuNul(e.objet, e.chemin + ".ailleurs_min"), AilleursMax = NombreOuNul(e.objet, e.chemin + ".ailleurs_max") }).ToList() });
+                    { Cle = Texte(e.objet, e.chemin + ".grandeur"), Grandeur = Texte(e.objet, e.chemin + ".grandeur_nom"), Bourg = NombreOuNul(e.objet, e.chemin + ".bourg"), AilleursMin = NombreOuNul(e.objet, e.chemin + ".ailleurs_min"), AilleursMax = NombreOuNul(e.objet, e.chemin + ".ailleurs_max") }).ToList() });
             foreach (var (o, c) in Objets(r, "batiments"))
                 p.Batiments.Add(new BatimentServi
                 {

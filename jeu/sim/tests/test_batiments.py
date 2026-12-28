@@ -13,6 +13,7 @@
   le même monde.
 """
 import copy
+import dataclasses
 import json
 import math
 from pathlib import Path
@@ -103,8 +104,37 @@ def test_un_batiment_qu_on_ne_peut_pas_payer_est_refuse_avec_sa_raison(depart):
     # Payable : le second moulin de la province se refuse, déposé ou bâti.
     monde.greniers[maison][NOURRITURE] = 2000.0
     recevoir_intention(monde, _moulin(cid, maison))
-    with pytest.raises(IntentionRefusee, match="un seul moulin par province"):
+    with pytest.raises(IntentionRefusee, match="^un seul moulin par province : il est déjà commandé, le chantier s'ouvre demain$"):
         recevoir_intention(monde, _moulin(cid, maison))
+
+
+def test_un_batiment_seul_de_sa_province_dit_ou_il_en_est(depart):
+    """Commandé, en chantier, bâti : la même phrase que le joueur lit au devis, sans identifiant ni nombre."""
+    monde = copy.deepcopy(depart)
+    cid, maison = _paris(monde)
+    monde.greniers[maison][NOURRITURE] = 1e6
+    types = B.charger_types()
+    seuls = [n for n, t in types.items() if t.un_par_cellule]
+    assert {types[n].genre for n in seuls} == {"m", "f"}, "aucun bâtiment des deux genres : l'accord n'est pas jugé"
+
+    def dites():
+        return {n: B.devis(monde, maison, cid, n, types)["refus"] for n in seuls}
+
+    def attendues(etat):
+        return {n: (f"une seule {t.nom.lower()} par province : elle est déjà {etat[1]}" if t.genre == "f"
+                    else f"un seul {t.nom.lower()} par province : il est déjà {etat[0]}")
+                for n, t in types.items() if t.un_par_cellule}
+
+    assert not any(dites().values())
+    for nature in seuls:
+        recevoir_intention(monde, _batir(nature, cid, maison))
+    assert dites() == attendues(("commandé, le chantier s'ouvre demain", "commandée, le chantier s'ouvre demain"))
+    engine._appliquer_intentions(monde)
+    assert dites() == attendues(("en chantier", "en chantier"))
+    monde.batiments_de_province = [dataclasses.replace(b, en_chantier=False, travail_fourni=b.travail_requis, fin=1)
+                                   for b in monde.batiments_de_province]
+    assert dites() == attendues(("bâti", "bâtie"))
+    assert not any(ch.isdigit() for texte in dites().values() for ch in texte)
 
 
 def test_meme_graine_memes_gestes_meme_monde(depart):

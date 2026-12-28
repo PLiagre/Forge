@@ -1,0 +1,112 @@
+# Ce qui réclame l'œil d'une maison (sim/alertes.py, MODELE.md « Les alertes et les nouvelles »).
+#
+# Une alerte dit un état du monde que son maître voudrait savoir ; elle se tait quand cet état cesse. Rien ici ne
+# change le monde : ces chiffres disent seulement à partir de quand on le signale.
+#
+# Ce fichier se modifie sans toucher au code. Valeurs de niveau 2 : plausibles, jamais sourcées.
+
+[seuils]
+# Un lieu qui n'a plus que tant de jours de grain devant lui.
+reserve_jours = 30
+# Une armée qui n'a plus que tant de jours de vivres.
+vivres_jours = 7
+
+# Un fait d'un jour reste signalé tant de jours.
+[jours]
+incendie = 10
+guerre = 30
+perte = 30
+defaite = 10
+victoire = 10
+prise = 10
+acheve = 10
+
+# Au plus tant de cas servis par sorte, les pires d'abord ; leur nombre, lui, est entier.
+[cas]
+au_plus = 40
+
+# Les faits que l'on retient, et combien au plus.
+[nouvelles]
+jours = 365
+au_plus = 80
+
+# Les sortes, de la plus pressante à la moins pressante. `gravite` : danger, attention, information ou bonne.
+[sortes.siege]
+nom = "Siège"
+gravite = "danger"
+
+[sortes.attaque]
+nom = "Ennemi en marche"
+gravite = "danger"
+
+[sortes.bataille]
+nom = "Bataille"
+gravite = "danger"
+
+[sortes.famine]
+nom = "Famine"
+gravite = "danger"
+
+[sortes.fievre]
+nom = "Fièvre"
+gravite = "danger"
+
+[sortes.incendie]
+nom = "Incendie"
+gravite = "danger"
+
+[sortes.guerre]
+nom = "Guerre déclarée"
+gravite = "danger"
+
+[sortes.perte]
+nom = "Place perdue"
+gravite = "danger"
+
+[sortes.defaite]
+nom = "Défaite"
+gravite = "danger"
+
+[sortes.evenement]
+nom = "Décision attendue"
+gravite = "attention"
+
+[sortes.vivres]
+nom = "Armée sans vivres"
+gravite = "attention"
+
+[sortes.grenier]
+nom = "Grenier trop bas"
+gravite = "attention"
+
+[sortes.reserve]
+nom = "Réserve basse"
+gravite = "attention"
+
+[sortes.chantier]
+nom = "Chantier arrêté"
+gravite = "attention"
+
+[sortes.offre]
+nom = "Offre de paix"
+gravite = "information"
+
+[sortes.paix]
+nom = "Paix"
+gravite = "information"
+
+[sortes.hommage]
+nom = "Hommage"
+gravite = "information"
+
+[sortes.victoire]
+nom = "Victoire"
+gravite = "bonne"
+
+[sortes.prise]
+nom = "Place prise"
+gravite = "bonne"
+
+[sortes.acheve]
+nom = "Chantier achevé"
+gravite = "bonne"

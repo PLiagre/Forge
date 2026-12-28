@@ -30,7 +30,7 @@ namespace Forge.Interface.Tests
         static OrdresDeGuerre Devis(string refusLevee = null, string refusSiege = null, bool cible = true) => new OrdresDeGuerre(M, 5, new DateDuMonde(1400, 6),
             new LeveeLue(refusLevee, new[] { new LieuDeLevee(10465, 0, 320), new LieuDeLevee(10465, 1, 315), new LieuDeLevee(10465, 2, 0) }, 500, 17084.9, 2.5),
             cible ? new CibleLue(10461, CIBLE, null) : null,
-            new[] { new OrdresDUneArmee(0, 10465, 0, 1200, 5000, null, null, cible ? new MarcheLue(null, new long[] { 10461 }, 358.69, 18) : null, refusSiege, null, 1200, 5000) });
+            new[] { new OrdresDUneArmee(0, 10465, 0, 1200, 5000, null, null, cible ? new MarcheLue(null, new long[] { 10461 }, new PointCarte[0], 358.69, 18) : null, refusSiege, null, 1200, 5000) });
         static GuerresLues Guerres() => new GuerresLues(12, new DateDuMonde(1400, 13), new[] { new GuerreLue(0, M, CIBLE, 2) },
             new[] { new ArmeeLue(0, M, 10465, 0, 1200, 5000, null, new LieuDuPays(10461, 0), new long[] { 10461 }, new PointCarte(0, 0), new PointCarte[0]) },
             new[] { new PriseLue(0, 10461, CIBLE, M, new long[] { 0, 1 }, 11) }, 0);
@@ -101,7 +101,7 @@ namespace Forge.Interface.Tests
         {
             Servir(new OrdresDeGuerre(M, 5, new DateDuMonde(1400, 6),
                 new LeveeLue(FERMEE, new[] { new LieuDeLevee(10465, 0, 320) }, 500, 17084.9, 2.5), new CibleLue(10461, CIBLE, "vous êtes déjà en guerre avec cette maison"),
-                new[] { new OrdresDUneArmee(0, 10465, 0, 1200, 5000, null, null, new MarcheLue("l'armée est déjà à ce lieu", new long[0], 0, 0), "l'armée marche encore : elle assiège une fois arrivée", null, 1200, 5000) }));
+                new[] { new OrdresDUneArmee(0, 10465, 0, 1200, 5000, null, null, new MarcheLue("l'armée est déjà à ce lieu", new long[0], new PointCarte[0], 0, 0), "l'armée marche encore : elle assiège une fois arrivée", null, 1200, 5000) }));
             dossier.Afficher(horloge);
             var commandes = dossier.Panneau.GetComponentsInChildren<Selectable>(true).Select(s => s.GetComponent<RectTransform>()).Where(r => r.parent == dossier.Panneau).ToArray();
             Assert.That(commandes.Length, Is.GreaterThanOrEqualTo(10), "curseurs et boutons du panneau");

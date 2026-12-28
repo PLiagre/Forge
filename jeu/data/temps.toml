@@ -1,0 +1,102 @@
+# La saison et le temps qu'il fait (sim/temps.py, MODELE.md « La saison et le temps qu'il fait »).
+#
+# Le temps se lit, il n'agit sur rien : ni la récolte, ni la marche, ni le champ d'une bataille ne le relisent. La
+# température suit la durée du jour de la terre, avec le retard que mettent le sol et la mer à chauffer ; le ciel se
+# tire par épisodes de quelques jours, plus ou moins mouillés selon la pluie que la terre reçoit en un an.
+#
+# Ce fichier se modifie sans toucher au code. Valeurs de niveau 2 : plausibles, jamais sourcées.
+
+[saisons]
+hiver = "Hiver"
+printemps = "Printemps"
+ete = "Été"
+automne = "Automne"
+
+[ciels]
+soleil = "Grand soleil"
+eclaircies = "Éclaircies"
+couvert = "Ciel couvert"
+brouillard = "Brouillard"
+vent = "Grand vent"
+pluie = "Pluie"
+orage = "Orage"
+neige = "Neige"
+gel = "Gel"
+chaleur = "Forte chaleur"
+
+# Un ciel tient de `coupe_jours[0]` jours à `bloc_jours` moins ce minimum : chaque bloc de jours se coupe en deux.
+[episodes]
+bloc_jours = 8
+coupe_jours = [2, 6]
+
+[temperature]
+# Tant de jours entre le solstice et le jour le plus chaud ou le plus froid.
+retard_jours = 30
+# La moyenne d'une année en plaine, selon la durée du plus long jour, en heures : du Caire à la Laponie.
+moyenne = [[13.0, 24.0], [14.0, 21.5], [14.8, 17.0], [15.5, 12.5], [16.5, 10.0], [17.5, 7.0], [19.0, 4.0], [24.0, -4.0]]
+# De la moyenne au jour le plus chaud : au bord de la mer, puis ce que la terre y ajoute à `loin_de_la_mer_km`.
+amplitude_mer = 7.0
+amplitude_terre = 5.0
+loin_de_la_mer_km = 600.0
+# Un épisode est plus chaud ou plus froid que la saison, au plus de tant de degrés.
+ecart = 5.0
+
+# Ce que le relief ôte à la moyenne : une terre se lit où vivent ses gens, dans ses vallées.
+[temperature.relief]
+plaine = 0.0
+marais = 0.0
+colline = -1.0
+montagne = -2.0
+haute_montagne = -5.0
+
+[pluie]
+# La pluie d'un jour de pluie, en millimètres : une année en compte la pluie reçue divisée par ce chiffre, jamais plus
+# que cette part des jours.
+mm_par_jour = 7.0
+part_au_plus = 0.6
+# Sous ce degré, il neige ; au-dessus de l'autre, la pluie tourne à l'orage une fois sur deux.
+neige_sous = 1.0
+orage_des = 17.0
+chance_d_orage = 0.5
+
+[pluie.saisons]
+hiver = 1.1
+printemps = 1.0
+ete = 0.8
+automne = 1.1
+
+[sec]
+# Un ciel clair est de gel sous ce degré, de chaleur au-dessus de l'autre.
+gel_sous = -1.0
+chaleur_des = 27.0
+# Une terre qui reçoit moins de pluie par an a d'autant moins de ciels couverts et de brouillards.
+mm_d_un_ciel_couvert = 500.0
+
+# Les ciels d'un épisode sec, chacun à la mesure de son poids.
+[sec.hiver]
+soleil = 3.0
+eclaircies = 3.0
+couvert = 5.0
+brouillard = 2.0
+vent = 2.0
+
+[sec.printemps]
+soleil = 5.0
+eclaircies = 5.0
+couvert = 3.0
+brouillard = 0.5
+vent = 2.0
+
+[sec.ete]
+soleil = 9.0
+eclaircies = 4.0
+couvert = 1.0
+brouillard = 0.0
+vent = 1.0
+
+[sec.automne]
+soleil = 4.0
+eclaircies = 4.0
+couvert = 4.0
+brouillard = 3.0
+vent = 2.0

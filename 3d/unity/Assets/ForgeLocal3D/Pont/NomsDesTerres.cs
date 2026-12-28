@@ -28,6 +28,8 @@ namespace Forge.Pont
         }
 
         public bool LectureEnVol => enVol != null && !enVol.IsCompleted;
+        // Un de plus à chaque terre lue : un écran sait qu'un nom qu'il attendait est là.
+        public int Version { get; private set; }
 
         public string Nom(long cellId, long rang, double maintenant)
         {
@@ -67,7 +69,7 @@ namespace Forge.Pont
                 ? LectureLieu.Absent(prefixe + (enVol.Exception?.GetBaseException().Message ?? "lecture annulée"))
                 : enVol.Result ?? LectureLieu.Absent(prefixe + "aucune lecture rendue");
             enVol = null;
-            if (lecture.Presente) { lus[celluleEnVol] = lecture.Lieu; echecs.Remove(celluleEnVol); }
+            if (lecture.Presente) { lus[celluleEnVol] = lecture.Lieu; echecs.Remove(celluleEnVol); Version++; }
             else echecs[celluleEnVol] = (lecture.Absence, maintenant + ATTENTE_APRES_ECHEC_S);
         }
     }

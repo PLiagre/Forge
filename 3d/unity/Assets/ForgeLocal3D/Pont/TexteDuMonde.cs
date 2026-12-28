@@ -13,13 +13,14 @@ namespace Forge.Pont
     {
         // Posé à la main : la culture `fr-FR` du système sépare les milliers par U+202F ou U+00A0 selon le runtime.
         private static readonly NumberFormatInfo Fr = NumberFormatInfo.ReadOnly(new NumberFormatInfo {
-            NumberDecimalSeparator = ",", NumberGroupSeparator = " ", NumberGroupSizes = new[] { 3 }, NegativeSign = "-" });
+            NumberDecimalSeparator = ",", NumberGroupSeparator = " ", NumberGroupSizes = new[] { 3 }, NegativeSign = MOINS });
+        private const string MOINS = "−"; // le signe, de la largeur d'un « + » : un trait d'union se perd dans une colonne de nombres
         private const string Absent = "déclaré absent par le monde";
         private static readonly Regex MotInterdit = new Regex(@"(?<!\w)(?:cellule|rang|ticks?)(?!\w)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         private static readonly Regex IdentifiantDeLieu = new Regex(@"(?<![\p{L}\p{Nd}])[0-9]+-[0-9]+(?![\p{L}\p{Nd}])");
         // Un nombre : ses groupes de trois chiffres d'abord, pour qu'un « 5 631 » ne se coupe jamais en « 5 ».
         private static readonly Regex NombreEcrit = new Regex(@"(?<![\p{L}\p{Nd}])(?:[0-9]{1,3}(?:[   ][0-9]{3})+(?![0-9])|[0-9]+)(?:,[0-9]+)?");
-        private static readonly Regex Unite = new Regex(@"\G[  ]?(?:kg|t|%|jours?|mois|ans?|hab\./km²|habitants?|foyers?|personnes?|bras|lieux?|terres?|maisons?|chantiers?|km|m|points?|hommes?|paysans?|coins?|incendies?|fièvres?|malades?|morts?|puits|fois)(?!\p{L})",
+        private static readonly Regex Unite = new Regex(@"\G[  ]?(?:kg|t|%|jours?|mois|ans?|hab\./km²|habitants?|foyers?|personnes?|bras|lieux?|terres?|maisons?|chantiers?|km|m|points?|hommes?|paysans?|coins?|incendies?|ruines?|fièvres?|malades?|morts?|puits|fois)(?!\p{L})",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         // Les mois du calendrier du monde : 365 jours, sans année bissextile (`CALENDAR_DAYS_PER_YEAR`, `jeu/sim/constants.py`).
         private static readonly (string Nom, int Jours)[] Mois = { ("janvier", 31), ("février", 28), ("mars", 31), ("avril", 30), ("mai", 31), ("juin", 30),
@@ -42,12 +43,12 @@ namespace Forge.Pont
 
         public static string Jours(long n) => n < 0 ? throw new ArgumentOutOfRangeException(nameof(n), "durée négative : " + n) : Nombre(n) + (n > 1 ? " jours" : " jour");
 
-        // Une fraction en pourcentage, au centième au plus : 0,1 → « +10 % », -0,02 → « -2 % », 0,0196 → « +1,96 % ». Zéro n'a pas de signe.
+        // Une fraction en pourcentage, au centième au plus : 0,1 → « +10 % », −0,02 → « −2 % », 0,0196 → « +1,96 % ». Zéro n'a pas de signe.
         public static string Pourcentage(double fraction)
         {
             if (double.IsNaN(fraction) || double.IsInfinity(fraction)) throw new ArgumentException("fraction non finie : " + fraction, nameof(fraction));
             double p = Math.Round(fraction * 100, 2, MidpointRounding.AwayFromZero);
-            return p == 0 ? "0 %" : (p > 0 ? "+" : "-") + Math.Abs(p).ToString("0.##", Fr) + " %";
+            return p == 0 ? "0 %" : (p > 0 ? "+" : MOINS) + Math.Abs(p).ToString("0.##", Fr) + " %";
         }
 
         // Sous 1 000 kg (au centième), les kilos ; au-delà, des tonnes à trois chiffres utiles comptés après arrondi.
@@ -60,7 +61,7 @@ namespace Forge.Pont
             else if (Math.Round(t, 2, MidpointRounding.AwayFromZero) < 10) ecrit = Math.Round(t, 2, MidpointRounding.AwayFromZero).ToString("0.00", Fr) + " t";
             else if (Math.Round(t, 1, MidpointRounding.AwayFromZero) < 100) ecrit = Math.Round(t, 1, MidpointRounding.AwayFromZero).ToString("0.0", Fr) + " t";
             else ecrit = Math.Round(t, 0, MidpointRounding.AwayFromZero).ToString("#,0", Fr) + " t";
-            return kg < 0 && ecrit != "0 kg" ? "-" + ecrit : ecrit; // un reste négatif arrondi à zéro ne s'écrit pas « -0 kg »
+            return kg < 0 && ecrit != "0 kg" ? MOINS + ecrit : ecrit; // un reste négatif arrondi à zéro ne s'écrit pas « −0 kg »
         }
 
         // Les points des jauges et des réserves (`data/jauges.toml`) : au dixième, « 1,5 point », « 31,5 points ». Un point sous deux, des points au-delà.
@@ -68,7 +69,7 @@ namespace Forge.Pont
         {
             if (double.IsNaN(v) || double.IsInfinity(v)) throw new ArgumentException("points non finis : " + v, nameof(v));
             double arrondi = Math.Round(v, 1, MidpointRounding.AwayFromZero);
-            if (arrondi == 0) arrondi = 0; // un reste négatif arrondi à zéro ne s'écrit pas « -0 point »
+            if (arrondi == 0) arrondi = 0; // un reste négatif arrondi à zéro ne s'écrit pas « −0 point »
             return arrondi.ToString("0.#", Fr) + (Math.Abs(arrondi) < 2 ? " point" : " points");
         }
 

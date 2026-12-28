@@ -71,6 +71,8 @@ namespace Forge.Pont
         }
         public void Dispose() => service.Dispose();
         public Lecture<JouablesLus> Lire() => service.Demander(HttpMethod.Get, "/jouables", Racine);
+        // La même lecture, d'une réponse déjà en main.
+        public static Lecture<JouablesLus> Relire(string json) => Champs.Relire(json, "jouables : ", Racine);
         static JouablesLus Racine(Dictionary<string, object> racine)
         {
             object brutes = ServiceLocal.Valeur(racine, "jouables");

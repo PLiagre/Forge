@@ -756,6 +756,22 @@ def _troncon_km(monde, armee):
     return distance_km(places[armee.rang], places[rang]), (armee.cell_id, rang, ())
 
 
+def reste_a_marcher_km(monde, armee) -> float:
+    """Les kilomètres freinés d'une armée en marche jusqu'à sa destination : les tronçons que le maillon lui fera
+    faire, moins le chemin déjà fait sur le premier."""
+    reste, etape = -armee.avance_km, armee
+    while etape.route or (etape.cell_id, etape.rang) != tuple(armee.destination):
+        longueur, (cid, rang, route) = _troncon_km(monde, etape)
+        reste += longueur
+        etape = replace(etape, cell_id=cid, rang=rang, route=route)
+    return reste
+
+
+def _jours_de_route(km, regles) -> int:
+    """Les jours que prennent ces kilomètres freinés : au moins un."""
+    return max(1, math.ceil(km / regles.vitesse_marche_km_par_jour))
+
+
 def _marcher_un_jour(monde, armee, regles, ennemies=(), arrivees=None):
     """Avance de `vitesse_marche_km_par_jour`, tronçon par tronçon ; arrivée, la destination s'efface.
 
@@ -1009,11 +1025,15 @@ def _etapes(armee, places) -> list:
     cid, rang = armee.destination
     if not armee.route:
         return [places[cid][rang]] if (armee.cell_id, armee.rang) != (cid, rang) else []
-    etapes = [places[armee.cell_id][0]] if armee.rang != 0 else []
-    etapes.extend(places[c][0] for c in armee.route)
+    etapes = _bourgs_de_la_route(armee, armee.route, places)
     if rang != 0:
         etapes.append(places[cid][rang])
     return etapes
+
+
+def _bourgs_de_la_route(armee, route, places) -> list:
+    """Les places des bourgs que l'armée atteint par `route`, le sien d'abord si elle part d'un autre lieu."""
+    return ([places[armee.cell_id][0]] if armee.rang != 0 else []) + [places[c][0] for c in route]
 
 
 def document_servi_de_la_guerre(monde, places) -> dict:
@@ -1110,21 +1130,26 @@ def devis_des_ordres(monde, maison, cell_id=None, regles=None) -> dict:
                  "raison": None if raison is None else raison.en_document()}
     armees = []
     for armee in sorted((a for a in monde.armees if a.maison == maison), key=lambda a: a.identifiant):
-        deja = _intentions.ordre_deja_donne(monde, armee.identifiant)
         marche = None
         if cell_id is not None:
-            refus = deja or verifier_marche(monde, maison, armee.identifiant, cell_id, 0)
+            refus = verifier_marche(monde, maison, armee.identifiant, cell_id, 0)
             route = [] if refus is not None else list(chemin(monde, armee.cell_id, cell_id))
             km = 0.0 if refus is not None else km_de_marche(monde, armee, route)
+            places = {c: _places_de_la_cellule(monde, c) for c in ((armee.cell_id, *route) if route else ())}
             marche = {"refus": refus, "route": route, "km": km,
-                      "jours": 0 if refus is not None else max(1, math.ceil(km / regles.vitesse_marche_km_par_jour))}
+                      "etapes": [p.en_document() for p in _bourgs_de_la_route(armee, route, places)] if route else [],
+                      "jours": 0 if refus is not None else _jours_de_route(km, regles)}
+        # Ce qui reste à une armée en marche : elle arrive ce jour-là si aucune ennemie ne l'arrête.
+        reste = None if armee.destination is None else reste_a_marcher_km(monde, armee)
         armees.append({
             "identifiant": armee.identifiant, "cell_id": armee.cell_id, "rang": armee.rang, "hommes": armee.hommes,
             "vivres_kg": armee.vivres_kg, "siege": armee.siege,
             "destination": None if armee.destination is None else list(armee.destination),
+            "arrivee": None if reste is None else {"km": reste, "jours": _jours_de_route(reste, regles)},
+            "ordre": _intentions.document_de_l_ordre(monde, armee.identifiant),
             "marche": marche,
-            "assieger": {"refus": deja or verifier_siege(monde, maison, armee.identifiant, declarees)},
-            "renvoyer": {"refus": deja or verifier_renvoi(monde, maison, armee.identifiant),
+            "assieger": {"refus": verifier_siege(monde, maison, armee.identifiant, declarees)},
+            "renvoyer": {"refus": verifier_renvoi(monde, maison, armee.identifiant),
                          "hommes": armee.hommes, "vivres_kg": armee.vivres_kg},
         })
     return {"tick": monde.ticks_ecoules, "date": _constantes.date_de_tick(monde.ticks_ecoules), "maison": maison,
