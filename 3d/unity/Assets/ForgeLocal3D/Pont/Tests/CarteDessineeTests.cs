@@ -232,6 +232,9 @@ namespace Forge.Pont.Tests {
                 var vert = new Color(0f, .9f, 0f, 1f); Assert.IsTrue(carte.Marquer(7, vert)); Color[] marquee = Image(); var (o, e) = Verts(marquee); Assert.Greater(o, 4 * COTE / 4, "la terre choisie n'est pas cernée : " + o + " pixels"); Assert.Greater(En(marquee, -5), sept + .02f, "la terre choisie ne s'éclaircit pas"); Assert.AreEqual(huit, En(marquee, 5), .01f, "la terre d'à côté a changé");
                 carte.Demarquer(); Assert.AreEqual((0, 0), Verts(Image()), "la marque partie laisse son trait");
                 carte.Designer(7, vert); Assert.AreEqual("a", carte.PaysDesigne); Color[] designe = Image(); (o, e) = Verts(designe); Assert.IsTrue(o > COTE / 4 && e == 0, "le pays désigné n'est pas bordé de son côté de la frontière : " + o + " et " + e + " pixels"); Assert.Greater(En(designe, -5), sept + .02f, "le pays désigné ne s'éclaircit pas"); Assert.AreEqual(huit, En(designe, 5), .01f, "le pays d'à côté a changé");
+                // Le bord ne suit que la frontière : le long de l'eau, à plus de deux km d'elle, il n'en reste rien.
+                int aDeuxKm = Mathf.RoundToInt(cam.WorldToScreenPoint(new Vector3(-2, 0, 0)).x), surLaCote = Enumerable.Range(0, designe.Length).Count(k => k % COTE < aDeuxKm && designe[k].g > .45f && designe[k].r < .25f && designe[k].b < .25f);
+                Assert.AreEqual(0, surLaCote, "le bord du pays désigné déborde le long de la côte");
                 // Désigné par une terre, le pays est celui qui la tient à l'instant : la terre d'à côté le rejoint, elle s'éclaircit avec lui.
                 Assert.IsTrue(carte.Rattacher(8, "a", gris)); Assert.Greater(En(Image(), 5), huit + .02f, "une terre qui rejoint le pays désigné ne s'éclaircit pas");
                 carte.Designer(null, vert); Assert.IsNull(carte.PaysDesigne); Color[] rien = Image(); Assert.IsTrue(Verts(rien) == (0, 0) && Mathf.Abs(En(rien, -5) - sept) < .01f, "le pays reste désigné");

@@ -76,12 +76,19 @@ règles sont tenues par `CiteDeMontagneTests`.
 
 Les habitants ont leur dossier : [gens/](../gens/README.md).
 
+## L'écran
+
+La ville a l'écran de la carte (`Forge.Interface.EcranDuPays`) : le même bandeau, le même temps, les
+mêmes alertes, et un second groupe d'icônes au rail pour les pages de la ville
+(`Montagne/PagesDeLaVille.cs`). Ces pages s'écrivent d'après les dernières lectures servies et le choix du
+joueur (`Montagne/EtatDeLaVille.cs`) ; `Montagne/PosteDeLaCite.cs` relit le service et tient la souris.
+La langue de l'écran, ses mesures et ses icônes : [DA.md](../../../docs/interface/DA.md).
+
 ## Bâtir
 
-Le joueur choisit à la souris une parcelle libre, une maison, le château ou les murs ; le
-feuillet des travaux (`Montagne/FeuilletDesTravaux.cs`) lit au service le devis et le refus, et
-dépose l'ordre. La ville relit `/cite` et rejoint ce que le monde en dit
-(`Montagne/ChantiersDeLaCite.cs`). Unity ne décide d'aucun coût, d'aucune durée, d'aucune étape :
+Le joueur choisit à la souris une parcelle libre, une maison, le château ou les murs ; la page de ce qu'il
+a choisi lit au service le devis et le refus, et dépose l'ordre. La ville relit `/cite` et rejoint ce que
+le monde en dit (`Montagne/ChantiersDeLaCite.cs`). Unity ne décide d'aucun coût, d'aucune durée, d'aucune étape :
 tout est dans [`jeu/data/cite.toml`](../../../jeu/data/cite.toml).
 
 | étape servie | ce qu'on voit |
@@ -108,11 +115,11 @@ py -m atelier unity capture --scenario chambery-batir --sortie C:\temp\batir
 
 ## Gérer
 
-Le livre de la ville (`Montagne/LivreDeLaCite.cs`) relit `GET /cite/livre` chaque jour du monde :
-les bras de chaque métier, les stocks, ce qui entre et sort en trente jours, ce qui manque et
-pourquoi. `Montagne/MotsDuLivre.cs` en fait des phrases, et chaque ligne mène la vue au lieu que le
-monde lui donne. Une consigne part par `POST /intention` ; le livre ne la montre donnée que quand
-le monde l'a prise. Ce qu'un atelier fera à un endroit vient du devis (`GET /cite/devis`).
+Les pages Métiers, Grain et Consignes relisent `GET /cite/livre` chaque jour du monde : les bras de
+chaque métier, les stocks, ce qui entre et sort en trente jours, ce qui manque et pourquoi.
+`Montagne/MotsDuLivre.cs` en fait des lignes, dont la raison se lit en infobulle, et chaque ligne mène la
+vue au lieu que le monde lui donne. Une consigne part par `POST /intention` ; la page ne la montre donnée
+que quand le monde l'a prise. Ce qu'un atelier fera à un endroit vient du devis (`GET /cite/devis`).
 
 ```powershell
 py -m atelier unity capture --scenario chambery-gerer --sortie C:\temp\gerer
@@ -124,12 +131,13 @@ L'eau, la foule, la fièvre, le feu et les chemins se jugent dans le monde, mais
 ([`jeu/data/quartiers.toml`](../../../jeu/data/quartiers.toml)) ; Unity relit `GET /cite/quartiers` et les
 montre.
 
-- `Montagne/FeuilletDuPlan.cs` : cinq vues. La ville pâlit comme une maquette et chaque maison prend la
-  teinte de son mot ; la légende les compte, et dit ce que ce plan promet en dix ans. Sur l'eau, une
-  étiquette tient à chaque puits, et s'écarte des feuillets et des autres étiquettes.
-- `Montagne/AvisDeLaCite.cs` : au-dessus des commandes, une ligne dit le feu qui vient de prendre ou la fièvre
-  qui vient de partir ; « Voir » y mène, la croix la range.
-- `Montagne/FeuilletDeLaPlace.cs` : à côté du devis, ce que l'endroit vaudrait une fois le chantier fini.
+- La page Plan : cinq vues. La ville pâlit comme une maquette et chaque maison prend la teinte de son mot ;
+  la page les compte, et dit ce que ce plan promet en dix ans. Sur l'eau, une étiquette tient à chaque
+  puits (`Montagne/ReperesDeLaVille.cs`), et s'écarte des panneaux et des autres étiquettes.
+- Le feu qui prend et la fièvre qui part sont des alertes du monde (`GET /alertes`), en haut de l'écran comme
+  sur la carte ; un clic y mène, un clic droit les range.
+- La page d'une parcelle ou d'une maison dit, sous le devis, ce que l'endroit vaudrait une fois le chantier
+  fini.
 - `Montagne/FeuDansLaCite.cs` : la maison que le monde dit brûlée du jour flambe, s'effondre le lendemain,
   et sa ruine reste, grisonne et verdit jusqu'à ce qu'un chantier la déblaie. Quelle maison, et depuis
   quand : le monde le dit.

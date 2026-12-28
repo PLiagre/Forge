@@ -9,10 +9,10 @@ using UnityEngine.UI;
 
 namespace Forge.Interface
 {
-    // Les villes que la carte sert, chacune une figurine posée sur le sol à sa place : un bourg, une ville dans ses
-    // remparts ou une cité à tours, selon ses habitants servis, sur une échelle logarithmique entre la moins et la
+    // Les villes que la carte sert, chacune une figurine posée sur le sol à sa place : la silhouette d'une église, d'une
+    // porte de ville ou d'un château, selon ses habitants servis, sur une échelle logarithmique entre la moins et la
     // plus peuplée des villes servies. Son socle est clair, bordé d'encre, comme le rond d'une ville sur un atlas, et
-    // ses toits sont au cuivre du socle. Rien d'autre ne se lit dans la figurine : ni maître, ni richesse. De loin, une
+    // sa silhouette est au cuivre du socle. Rien d'autre ne se lit dans la figurine : ni maître, ni richesse. De loin, une
     // figurine ne descend jamais sous `MIN_PX` pixels de large ; et le nom de la ville, posé par la carte, se range
     // juste au sud d'elle, à `MARGE_DU_NOM_PX` pixels de son socle. Quand la vue recule et que deux figurines se
     // recouvriraient à l'écran de plus de `RECOUVREMENT`, la moins peuplée des deux se cache, avec son nom, et

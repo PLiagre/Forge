@@ -15,7 +15,7 @@ namespace Forge.Interface
     // jamais plus petite que `MIN_PX` pixels ; elle ne se montre que sur la carte politique (`MontrerLesMarques`). Aucune teinte ne dit l'alerte. Lecture seule.
     public sealed class LieuxDeCarte : MonoBehaviour
     {
-        public const string ENTETE = "Flèche d'encre : vos lieux d'où partent plus de gens qu'il n'en arrive, sur trente jours."; public const float PERIODE_S = 2f;
+        public const string ENTETE = "Flèche d'encre : plus de départs que d'arrivées."; public const float PERIODE_S = 2f;
         public const string MARQUES = "Marques des départs"; public const float MIN_PX = 18f, HAUTEUR_DE_LA_MARQUE = 0.9f, LONGUEUR_DE_LA_MARQUE_KM = 1f;
         // Les marques posées, une par lieu en alerte, en (cellule, rang) ; et si elles se montrent.
         public IReadOnlyDictionary<(long cell, long rang), Transform> Marques => marques;

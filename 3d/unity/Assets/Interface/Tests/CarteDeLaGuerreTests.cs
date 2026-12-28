@@ -32,7 +32,7 @@ namespace Forge.Interface.Tests
             Assert.That(carte.CellulesPosees, Is.EqualTo(3), "la carte témoin n'est pas posée");
             if (terre20Coupee) Assert.That((carte.TeinteDuLieu(20, 0).HasValue, carte.TeinteDuLieu(20, 1).HasValue, carte.TeinteDuLieu(20, 2).HasValue), Is.EqualTo((true, true, false)), "la terre 20 n'a pas deux lieux");
             toile = new GameObject("Toile témoin", typeof(Canvas));
-            calques = racine.AddComponent<CalquesCarte>(); calques.Initialiser(carte, toile.transform, () => null, () => null);
+            calques = racine.AddComponent<CalquesCarte>(); calques.Initialiser(carte, toile.transform);
             guerre = racine.AddComponent<CarteDeLaGuerre>(); guerre.Installer(); calques.Brancher(null, null, guerre);
             calques.LecteurDesLieux = () => Lecture<LieuxLus>.Absent("lieux : service coupé"); // sans lieux servis, sauf quand un cas en sert
         }
@@ -45,7 +45,7 @@ namespace Forge.Interface.Tests
         }
         // Le mode choisi d'un clic sur son bouton, puis la carte repeinte.
         // Population et Vivres attendent que leur lecture des lieux ait rendu.
-        void Choisir(ModeDeCarte mode) { toile.transform.Find(CalquesCarte.BANDE + "/" + mode).GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); Assert.That(calques.Mode, Is.EqualTo(mode)); Peindre(); var fin = DateTime.UtcNow.AddSeconds(10); while (calques.LieuxEnVol && DateTime.UtcNow < fin) System.Threading.Thread.Sleep(5); Peindre(); }
+        void Choisir(ModeDeCarte mode) { toile.transform.Find(LegendeDeCarte.BANDE + "/" + mode).GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); Assert.That(calques.Mode, Is.EqualTo(mode)); Peindre(); var fin = DateTime.UtcNow.AddSeconds(10); while (calques.LieuxEnVol && DateTime.UtcNow < fin) System.Threading.Thread.Sleep(5); Peindre(); }
         float ForceDesPays => racine.transform.Find(CarteDessinee.TERRAIN).GetComponent<MeshRenderer>().sharedMaterial.GetFloat("_ForceDesPays");
         float LiseresDuTerrain => racine.transform.Find(CarteDessinee.TERRAIN).GetComponent<MeshRenderer>().sharedMaterial.GetFloat("_ForceDesLiseres");
         static GuerresLues EnGuerre(string agresseur, string defenseur, long? siege = null) => new GuerresLues(5, new DateDuMonde(1400, 6), new[] { new GuerreLue(1, agresseur, defenseur, 2) },
@@ -80,8 +80,10 @@ namespace Forge.Interface.Tests
             if (ecran == null) { ecran = new RenderTexture(1600, ECRAN_PX, 16); carte.camera.targetTexture = ecran; }
             carte.camera.orthographicSize = demi; guerre.SuivreLaVue();
         }
-        // L'infobulle de la légende : son texte, puis la date et la règle du mode.
-        string Bulle() => calques.Legende.GetComponentInParent<Infobulle>().Phrase;
+        // Ce que la légende montre : ses étiquettes, sinon son message ; rien quand elle est cachée. Et ce que l'infobulle du mode montré en dit.
+        string Legende => !calques.Legende.Cadre.gameObject.activeSelf ? "" : calques.Legende.EchelleMontree != null ? string.Join(" · ", calques.Legende.Etiquettes.Select(e => e.text)) : calques.Legende.Message.text;
+        string Dit => calques.Legende.BoutonDu(calques.Mode).Bulle.Phrase;
+        const string A_LA_PLACE = ". La carte des pays se montre à la place.";
         void Peindre() => typeof(CalquesCarte).GetMethod("LateUpdate", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(calques, null);
         Color32 Teinte(long id) => carte.TeinteDe(id).Value;
         static Color32 Depart => SocleInterface.Pigment(MaillageDeCarte.CouleurSansPuissance);
@@ -89,23 +91,31 @@ namespace Forge.Interface.Tests
 
         [Test] public void La_terre_prend_la_teinte_de_son_pays_servi_et_la_change_avec_lui()
         {
-            Peindre();
+            Peindre(); Assert.That(Legende, Is.EqualTo(CalquesCarte.PAYS_NON_LUS), "les pays pas encore lus ne se disent pas");
             Assert.That(new[] { Teinte(10), Teinte(20), Teinte(30) }, Is.All.EqualTo(Depart), "sans terres lues : la puissance relevée au dessin");
             var terrain = racine.transform.Find(CarteDessinee.TERRAIN).GetComponent<MeshRenderer>(); Material matiere = terrain.sharedMaterial;
             Servir(Terres(A, A, B)); Peindre();
             Assert.That((Teinte(10), Teinte(20), Teinte(30)), Is.EqualTo((DuPays(A), DuPays(A), DuPays(B))));
             Assert.That(DuPays(A), Is.Not.EqualTo(DuPays(B)), "deux pays de même teinte : échantillon vide");
-            Assert.That(calques.Legende.text, Is.EqualTo("pays · " + CalquesCarte.ALERTE + " · " + CalquesCarte.TERRE_OUVERTE)); Assert.That(Bulle(), Does.StartWith(calques.Legende.text + "\nPays au 6 janvier 1400."));
-            Assert.That(TexteDuMonde.Interdit(calques.Legende.text) ?? TexteDuMonde.SansUnite(calques.Legende.text), Is.Null);
+            Assert.That(Legende, Is.Empty, "les pays se nomment sur la carte : aucune légende ne les répète"); Assert.That(Dit, Does.StartWith("Politique\nLe pays de chaque terre."));
             // La terre 30 est prise par le pays A : elle seule change de teinte.
             int version = guerre.Version; Servir(Terres(A, A, A, 7)); Assert.That(guerre.Version, Is.EqualTo(version + 1)); Peindre();
             Assert.That((Teinte(10), Teinte(20), Teinte(30)), Is.EqualTo((DuPays(A), DuPays(A), DuPays(A))));
             Assert.That(terrain.sharedMaterial, Is.SameAs(matiere), "une terre prise ne change pas le matériau du terrain"); Assert.That(racine.GetComponentsInChildren<MeshFilter>(true).Count(f => f.name == CarteDessinee.TERRAIN), Is.EqualTo(1));
-            Assert.That(Bulle(), Does.StartWith(calques.Legende.text + "\nPays au 7 janvier 1400."));
             // Contre-épreuve : les mêmes pays relus ne recolorent rien.
             Servir(Terres(A, A, A, 8)); Assert.That(guerre.Version, Is.EqualTo(version + 1), "mêmes pays : pas de nouvelle version");
-            // Mais leur date passe dans l'infobulle de la légende, sans repeindre.
-            Peindre(); Assert.That(Bulle(), Does.Contain("\nPays au 8 janvier 1400."), "les terres relues aux mêmes pays laissent la légende au jour d'avant");
+        }
+
+        // Un pays garde sa couleur quand la carte se ferme puis se rouvre sur un monde qui a changé, et quand les terres manquent entre deux lectures. Les deux pays d'essai ont le même
+        // pigment de départ : voisins, l'un d'eux en prend un autre ; séparés, une carte qui n'aurait rien gardé le lui rendrait.
+        [Test] public void Un_pays_garde_sa_couleur_d_une_carte_a_l_autre()
+        {
+            string jumeau = Enumerable.Range(0, 200).Select(k => "pays-" + k).First(id => CouleursDesPays.Repli(id) == CouleursDesPays.Repli(A)); Assert.That(jumeau, Is.Not.EqualTo(A)); var pays = new[] { new PaysDeLaCarte(A, "Avalon"), new PaysDeLaCarte(jumeau, "Jumeau") };
+            TerresDeLaCarte Monde(string p20, long jour) => new TerresDeLaCarte(jour - 1, new DateDuMonde(1400, jour), pays, new[] { new TerreLue(10, "m10", A), new TerreLue(20, "m20", p20), new TerreLue(30, "m30", jumeau) }); (Color32, Color32) Couleurs() => (guerre.CouleurDuPays(A), guerre.CouleurDuPays(jumeau));
+            Servir(Monde(jumeau, 6)); var avant = Couleurs(); Assert.That(avant.Item1, Is.Not.EqualTo(avant.Item2), "échantillon vide : deux voisins de même couleur"); var gardees = guerre.Dernieres; Assert.That(gardees, Is.Not.Null);
+            Servir(() => Lecture<TerresDeLaCarte>.Absent("muet")); Servir(Monde(null, 7)); Assert.That(Couleurs(), Is.EqualTo(avant), "les terres relues ont changé la couleur d'un pays");
+            Fermer(); Monter(false); guerre.Dernieres = gardees; Servir(Monde(null, 8)); Assert.That(Couleurs(), Is.EqualTo(avant), "la carte rouverte a changé la couleur d'un pays");
+            Fermer(); Monter(false); Servir(Monde(null, 8)); Assert.That(Couleurs(), Is.Not.EqualTo(avant), "contre-épreuve : sans les couleurs d'avant, rien ne change");
         }
 
         // Un lieu qui change seul de pays change la clé des terres : la version monte, et le terrain se retrace.
@@ -134,9 +144,9 @@ namespace Forge.Interface.Tests
             var toileHabitants = new GameObject("Toile des habitants", typeof(Canvas));
             try
             {
-                var habitants = racine.AddComponent<CalquesCarte>(); habitants.Initialiser(carte, toileHabitants.transform, () => null, () => null); habitants.Brancher(null, null, guerre);
+                var habitants = racine.AddComponent<CalquesCarte>(); habitants.Initialiser(carte, toileHabitants.transform); habitants.Brancher(null, null, guerre);
                 habitants.LecteurDesLieux = () => Lecture<LieuxLus>.De(lieux);
-                toileHabitants.transform.Find(CalquesCarte.BANDE + "/" + ModeDeCarte.Population).GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                habitants.Legende.BoutonDu(ModeDeCarte.Population).Clic.onClick.Invoke();
                 Assert.That(habitants.Mode, Is.EqualTo(ModeDeCarte.Population));
                 var peindre = typeof(CalquesCarte).GetMethod("LateUpdate", BindingFlags.Instance | BindingFlags.NonPublic); peindre.Invoke(habitants, null);
                 var fin = DateTime.UtcNow.AddSeconds(10); while (habitants.LieuxEnVol && DateTime.UtcNow < fin) System.Threading.Thread.Sleep(5); peindre.Invoke(habitants, null);
@@ -158,7 +168,7 @@ namespace Forge.Interface.Tests
         {
             // Sans relief servi, le mode le dit, et la carte politique reste.
             Servir(Terres(A, A, B)); Peindre(); Choisir(ModeDeCarte.Relief);
-            Assert.That(calques.Legende.text, Is.EqualTo("Mode Relief indisponible : relief non servi par la carte. Carte politique montrée."));
+            Assert.That(Legende, Is.EqualTo("Indisponible : relief non servi par la carte" + A_LA_PLACE)); Assert.That(Dit, Does.EndWith(Legende));
             Assert.That((Teinte(10), Teinte(30), carte.PaysMontres), Is.EqualTo((DuPays(A), DuPays(B), true)), "sans relief servi, la carte n'est plus la carte politique");
             Fermer(); Monter(false, "plaine", "montagne", "marais"); Servir(Terres(A, A, B)); Peindre(); Voir(30f);
             var places = new List<Rect>(); guerre.Ecriture.Reserver(carte.camera, places); Assert.That(places, Is.Not.Empty, "échantillon vide : aucun nom de pays lisible");
@@ -172,12 +182,12 @@ namespace Forge.Interface.Tests
             places.Clear(); guerre.ReserverLesNoms(carte.camera, places); Assert.That(places, Is.Empty, "un nom de pays caché réserve encore ses lettres");
             Assert.That(carte.DistanceALaFrontiere(5.5f, .5f), Is.EqualTo(.5f).Within(.1f), "la frontière cachée a été effacée du champ");
             Assert.That((carte.PaysDe(30), carte.MesuresDesFrontieres), Is.EqualTo((B, mesures)), "le relief a changé le pays d'une terre ou remesuré les frontières");
-            Assert.That(calques.Legende.text, Is.EqualTo("marais · colline · haute montagne")); Assert.That(carte.ParAltitude, Is.True, "le relief ne teint pas la terre par son altitude");
+            Assert.That(Legende, Is.EqualTo("marais · colline · haute montagne")); Assert.That(carte.ParAltitude, Is.True, "le relief ne teint pas la terre par son altitude");
             // Retour à la carte politique : les pays, leurs frontières et leurs noms, sans rien remesurer.
             Choisir(ModeDeCarte.Politique);
             Assert.That((Teinte(10), Teinte(30), ForceDesPays, carte.PaysMontres, guerre.NomsMontres, guerre.Ecriture.Racine.gameObject.activeSelf), Is.EqualTo((DuPays(A), DuPays(B), 1f, true, true, true)));
             Assert.That((carte.LiseresMontres, LiseresDuTerrain), Is.EqualTo((true, 1f)), "la carte politique n'a pas retrouvé le liseré des pays");
-            Assert.That(carte.DistanceALaFrontiere(5.5f, .5f), Is.EqualTo(.5f).Within(.1f)); Assert.That(carte.MesuresDesFrontieres, Is.EqualTo(mesures)); Assert.That(calques.Legende.text, Is.EqualTo("pays · " + CalquesCarte.ALERTE + " · " + CalquesCarte.TERRE_OUVERTE)); Assert.That(Bulle(), Does.StartWith(calques.Legende.text + "\nPays au 6 janvier 1400."));
+            Assert.That(carte.DistanceALaFrontiere(5.5f, .5f), Is.EqualTo(.5f).Within(.1f)); Assert.That(carte.MesuresDesFrontieres, Is.EqualTo(mesures)); Assert.That(Legende, Is.Empty);
         }
 
         // Le mode Guerres ne marque que les pays que les guerres servies nomment, et la terre qu'une armée assiège ; il suit chaque lecture des guerres.
@@ -186,25 +196,25 @@ namespace Forge.Interface.Tests
             // Avalon (m10) attaque une maison sans terre : Brume reste en paix.
             Servir(() => Lecture<TerresDeLaCarte>.De(Terres(A, A, B)), () => Lecture<GuerresLues>.De(EnGuerre("m10", "maison-sans-terre"))); Choisir(ModeDeCarte.Guerres);
             Assert.That((Teinte(10), Teinte(20), Teinte(30)), Is.EqualTo((DuPays(A), DuPays(A), (Color32)BelligerantsDesPays.EN_PAIX)), "Brume, en paix, est marquée");
-            Assert.That(calques.Legende.text, Is.EqualTo("en guerre · en paix · assiégée")); Assert.That(Bulle(), Does.Contain("\nGuerres au 6 janvier 1400."));
+            Assert.That(Legende, Is.EqualTo("en guerre · en paix · assiégée")); Assert.That(Dit, Does.Contain("\nRelevé au : 6 janvier 1400"));
             // Contre-épreuve : Brume (m30) attaque Avalon ; les pays n'ont pas changé, la nouvelle guerre lue suffit à repeindre.
             int version = guerre.Version; Servir(() => Lecture<TerresDeLaCarte>.De(Terres(A, A, B)), () => Lecture<GuerresLues>.De(EnGuerre("m30", "m10"))); Peindre();
             Assert.That(guerre.Version, Is.EqualTo(version), "échantillon faussé : les pays ont changé"); Assert.That(Teinte(30), Is.EqualTo(DuPays(B)), "la guerre servie de plus ne marque pas Brume");
             // L'armée d'Avalon assiège la terre 30 : elle prend la teinte du siège, que la légende nomme.
             Servir(() => Lecture<TerresDeLaCarte>.De(Terres(A, A, B)), () => Lecture<GuerresLues>.De(EnGuerre("m10", "m30", 30))); Peindre();
-            Assert.That((Teinte(10), Teinte(30)), Is.EqualTo((DuPays(A), (Color32)BelligerantsDesPays.ASSIEGEE))); Assert.That(calques.EchelleMontree.Teintes[2], Is.EqualTo(BelligerantsDesPays.ASSIEGEE), "l'échelle ne montre pas la teinte du siège");
-            Assert.That(calques.Legende.GetComponentInParent<Infobulle>().Phrase, Does.Contain("\nAvalon contre Brume.").And.Contain("\n1 terre assiégée."));
+            Assert.That((Teinte(10), Teinte(30)), Is.EqualTo((DuPays(A), (Color32)BelligerantsDesPays.ASSIEGEE))); Assert.That(calques.Legende.EchelleMontree.Teintes[2], Is.EqualTo(BelligerantsDesPays.ASSIEGEE), "l'échelle ne montre pas la teinte du siège");
+            Assert.That(Dit, Does.Contain("\nAvalon : contre Brume\n").And.Contain("\nTerres assiégées : 1\n"));
         }
 
         // Un mode dont la donnée manque le dit dans sa légende, et la carte politique se montre à sa place.
         [Test] public void Un_mode_sans_sa_donnee_le_dit_et_montre_la_carte_politique()
         {
             Servir(Terres(A, A, B)); Choisir(ModeDeCarte.Vivres); // les lieux ne sont pas servis
-            Assert.That(calques.Legende.text, Is.EqualTo("Mode Vivres indisponible : lieux : service coupé. Carte politique montrée."));
+            Assert.That(Legende, Is.EqualTo("Indisponible : lieux : service coupé" + A_LA_PLACE));
             Assert.That((Teinte(10), Teinte(30)), Is.EqualTo((DuPays(A), DuPays(B))));
-            Choisir(ModeDeCarte.Population); Assert.That(calques.Legende.text, Is.EqualTo("Mode Population indisponible : lieux : service coupé. Carte politique montrée."));
+            Choisir(ModeDeCarte.Population); Assert.That(Legende, Is.EqualTo("Indisponible : lieux : service coupé" + A_LA_PLACE));
             Servir(() => Lecture<TerresDeLaCarte>.De(Terres(A, A, B)), () => Lecture<GuerresLues>.Absent("délai dépassé")); Choisir(ModeDeCarte.Guerres);
-            Assert.That(calques.Legende.text, Is.EqualTo("Mode Guerres indisponible : délai dépassé. Carte politique montrée."));
+            Assert.That(Legende, Is.EqualTo("Indisponible : délai dépassé" + A_LA_PLACE));
             Assert.That((Teinte(10), Teinte(30)), Is.EqualTo((DuPays(A), DuPays(B))), "sans guerres lues, la carte n'est plus la carte politique");
             // Contre-épreuve : les guerres lues, le mode se peint.
             Servir(() => Lecture<TerresDeLaCarte>.De(Terres(A, A, B)), () => Lecture<GuerresLues>.De(EnGuerre("m10", "maison-sans-terre"))); Peindre();
@@ -278,7 +288,7 @@ namespace Forge.Interface.Tests
             Assert.That(boheme.Maison?.Texte, Is.EqualTo("Luxembourg")); Assert.That(brume.Maison, Is.Null, "un pays qui est sa propre maison l'écrit deux fois");
             Assert.That(boheme.Maison.Corps, Is.LessThan(boheme.Corps)); Assert.That(boheme.Maison.Compose.Lettres.Max(l => l.Point.y), Is.LessThan(boheme.Compose.Lettres.Min(l => l.Point.y)), "la maison n'est pas au sud du nom");
             Assert.That((Teinte(10), Teinte(30)), Is.EqualTo((DuPays(A), DuPays(B))), "la maison change la teinte du pays");
-            Assert.That(calques.Legende.text, Is.EqualTo("pays · " + CalquesCarte.ALERTE + " · " + CalquesCarte.TERRE_OUVERTE)); Assert.That(Bulle(), Does.StartWith(calques.Legende.text + "\nPays au 6 janvier 1400."));
+            Assert.That(Legende, Is.Empty);
             // Une autre maison pour le même pays récrit sa seconde ligne.
             int version = guerre.Version;
             Servir(new TerresDeLaCarte(6, new DateDuMonde(1400, 7), new[] { new PaysDeLaCarte(A, "Bohême", new IdentiteDeMaison("grande-29", "Wittelsbach")), new PaysDeLaCarte(B, "Brume", new IdentiteDeMaison(B, "Brume")) }, terres.Terres));
@@ -297,7 +307,7 @@ namespace Forge.Interface.Tests
             Assert.That((Teinte(10), Teinte(30)), Is.EqualTo(((Color32)avalon, (Color32)brume)), "la carte ne peint pas les couleurs des pays");
             Color or = SocleInterface.LisereDeLEnsemble("Saint-Empire");
             Assert.That(((Color32)guerre.LisereDuPays(A), (Color32)guerre.LisereDuPays(B)), Is.EqualTo(((Color32)or, (Color32)or)), "les membres de l'ensemble n'en ont pas le liseré");
-            Assert.That(CalquesCarte.DetailDuMode(LectureDuMode.Lire(ModeDeCarte.Politique, null, null, guerre), null, null, guerre), Does.Contain("Un liseré d'or cerne les membres de l'ensemble « Saint-Empire »."));
+            Assert.That(Dit, Does.Contain("\nLiseré " + SocleInterface.MotDuLisere("Saint-Empire") + " : Saint-Empire"));
             // Contre-épreuve : sans suzerain ni ensemble, les deux pays voisins ont deux teintes et deux liserés à eux.
             Servir(new TerresDeLaCarte(6, new DateDuMonde(1400, 7), new[] { new PaysDeLaCarte(A, "Avalon"), new PaysDeLaCarte(B, "Brume") }, terres.Terres)); Peindre();
             Assert.That(CouleursDesPays.Ecart(guerre.CouleurDuPays(A), guerre.CouleurDuPays(B)), Is.GreaterThanOrEqualTo(CouleursDesPays.ECART_MIN));
@@ -360,16 +370,17 @@ namespace Forge.Interface.Tests
             Assert.That((Milieu(0) - avant).magnitude, Is.GreaterThan(1e-4f), "échantillon vide : la première lettre n'a pas changé de place dans l'atlas");
         }
 
-        // Un nom de ville ou le nombre d'une armée ne se lit pas sur un texte couché sur la carte, à une taille en km : sous
-        // une caméra en perspective il se lit sur une étiquette d'écran, au même corps quelle que soit la distance.
+        // Un nom de ville ne se lit pas sur un texte couché sur la carte, à une taille en km : sous une caméra en perspective
+        // il se lit sur une étiquette d'écran, au même corps quelle que soit la distance.
         [Test] public void Une_etiquette_se_lit_a_l_ecran_au_meme_corps_a_toute_distance()
         {
             Camera camera = carte.camera; ecran = new RenderTexture(1600, ECRAN_PX, 16); camera.targetTexture = ecran; camera.orthographic = false; camera.fieldOfView = 30f; camera.nearClipPlane = 1f; camera.farClipPlane = 5000f;
             camera.transform.position = new Vector3(0, 100, -60); camera.transform.LookAt(Vector3.zero, Vector3.forward);
-            Servir(Terres(A, A, B), Armee(null, new PointCarte(25000, 5000))); Peindre(); Peindre();
-            TextMesh nombre = guerre.NombresDesArmees.Single(); MeshRenderer pose = nombre.GetComponent<MeshRenderer>(); UnityEngine.UI.Text lue = calques.EtiquetteDe(nombre);
-            Assert.That(lue, Is.Not.Null, "le nombre de l'armée n'a pas d'étiquette"); int points = Mathf.RoundToInt(CalquesCarte.CORPS_DE_NOMBRE_PX * ECRAN_PX / CalquesCarte.ECRAN_DE_REFERENCE_PX);
-            Assert.That((lue.text, lue.enabled, lue.fontSize, lue.font), Is.EqualTo((nombre.text, true, points, SocleInterface.Police(titre: true)))); Assert.That(nombre.text, Does.EndWith("hommes"));
+            // Le premier passage rend leurs noms aux pays : on les cache ensuite, ils réserveraient la place de la ville.
+            Servir(Terres(A, A, B)); TextMesh nom = Ville("Avalonne", new Vector3(0f, CarteDessinee.HAUTEUR_NOM, 0f)); Peindre(); guerre.MontrerLesNoms(false); Peindre();
+            MeshRenderer pose = nom.GetComponent<MeshRenderer>(); UnityEngine.UI.Text lue = calques.EtiquetteDe(nom);
+            Assert.That(lue, Is.Not.Null, "la ville n'a pas d'étiquette"); int points = Mathf.RoundToInt(CalquesCarte.CORPS_DE_VILLE_PX * ECRAN_PX / CalquesCarte.ECRAN_DE_REFERENCE_PX);
+            Assert.That((lue.text, lue.enabled, lue.fontSize, lue.font), Is.EqualTo((nom.text, true, points, SocleInterface.Police(titre: true))));
             Assert.That((Color32)lue.color, Is.EqualTo((Color32)SocleInterface.Couleur("encre"))); Color papier = SocleInterface.Couleur("papier"); papier.a = CalquesCarte.FORCE_DU_PAPIER;
             Assert.That((Color32)lue.GetComponent<UnityEngine.UI.Outline>().effectColor, Is.EqualTo((Color32)papier), "l'étiquette n'a pas son liseré au papier du socle");
             Assert.That((pose.forceRenderingOff, pose.enabled), Is.EqualTo((true, true)), "le texte posé se dessine encore, ou ne dit plus qu'il est montré");
@@ -379,17 +390,73 @@ namespace Forge.Interface.Tests
             foreach (var (place, vise) in new[] { (new Vector3(0, 100, -60), Vector3.zero), (new Vector3(40, 400, -300), new Vector3(10, 0, 20)), (new Vector3(-5, 30, -25), new Vector3(3, 1, -2)) })
             {
                 camera.transform.position = place; camera.transform.LookAt(vise, Vector3.forward); Peindre();
-                Vector2 attendu = camera.WorldToScreenPoint(nombre.transform.position);
+                Vector2 attendu = camera.WorldToScreenPoint(nom.transform.position);
                 Assert.That((lue.rectTransform.anchoredPosition - attendu).magnitude, Is.LessThan(0.5f), "l'étiquette n'est pas sur son texte, depuis " + place);
                 Assert.That((lue.fontSize, lue.enabled), Is.EqualTo((points, true)), "le corps de l'étiquette change avec la distance, depuis " + place);
             }
-            // Derrière la caméra, rien ne se montre, même le nombre d'une armée.
+            // Derrière la caméra, rien ne se montre.
             camera.transform.position = new Vector3(0f, -50f, 0f); camera.transform.rotation = Quaternion.Euler(90, 0, 0); Peindre();
             Assert.That((lue.enabled, pose.enabled), Is.EqualTo((false, false)), "une étiquette derrière la caméra se montre");
-            // L'armée qui n'est plus servie emporte son étiquette.
+            // Une ville retirée emporte son étiquette.
             camera.transform.position = new Vector3(0, 100, -60); camera.transform.LookAt(Vector3.zero, Vector3.forward);
-            Servir(Terres(A, A, B)); Peindre(); Assert.That(toile.GetComponentsInChildren<UnityEngine.UI.Text>(true), Is.Empty, "l'étiquette d'une armée retirée reste à l'écran");
+            Object.DestroyImmediate(nom.gameObject); Peindre(); Assert.That(toile.GetComponentsInChildren<UnityEngine.UI.Text>(true), Is.Empty, "l'étiquette d'une ville retirée reste à l'écran");
         }
+
+        // Une armée se lit à sa plaque : la couleur de son pays, le signe de ce qu'elle fait et le nombre de ses hommes, à la même taille à toute distance.
+        [Test] public void La_plaque_d_une_armee_dit_son_pays_ce_qu_elle_fait_et_son_nombre()
+        {
+            Camera camera = carte.camera; ecran = new RenderTexture(1600, ECRAN_PX, 16); camera.targetTexture = ecran; camera.orthographic = false; camera.fieldOfView = 30f; camera.nearClipPlane = 1f; camera.farClipPlane = 5000f;
+            Servir(Terres(A, A, B), Armee(null, new PointCarte(25000, 5000))); PlaqueDArmee plaque = null; var signes = new List<Texture>();
+            int points = Mathf.RoundToInt(CalquesCarte.CORPS_DE_NOMBRE_PX * ECRAN_PX / CalquesCarte.ECRAN_DE_REFERENCE_PX); float haut = PlaqueDArmee.HAUTEUR * ECRAN_PX / CalquesCarte.ECRAN_DE_REFERENCE_PX;
+            foreach (float loin in new[] { 100f, 400f, 900f })
+            {
+                camera.transform.position = new Vector3(0, loin, -loin * .6f); camera.transform.LookAt(Vector3.zero, Vector3.forward); Peindre(); Peindre(); plaque = calques.PlaqueDe(0); Assert.That(plaque, Is.Not.Null, "l'armée n'a pas de plaque, de " + loin + " km");
+                Assert.That((plaque.Nombre.text, plaque.Nombre.fontSize), Is.EqualTo(("1 200", points))); Assert.That(plaque.Cadre.sizeDelta.y, Is.EqualTo(haut).Within(.01f), "la plaque change de taille avec la distance"); Assert.That(plaque.Cadre.sizeDelta.x, Is.GreaterThan(plaque.Nombre.preferredWidth + PlaqueDArmee.SIGNE));
+                Vector2 point = camera.WorldToScreenPoint(guerre.NombresDesArmees.Single().transform.position), pied = camera.WorldToScreenPoint(racine.transform.Find(CarteDeLaGuerre.ARMEES + "/Armée 0").position); Assert.That((plaque.Cadre.anchoredPosition - point).magnitude, Is.LessThan(.5f), "la plaque n'est pas sur son point");
+                Assert.That(point.y, Is.GreaterThan(pied.y), "la plaque n'est pas au nord de l'armée : elle cache le nom du bourg"); Assert.That(guerre.Plaques[0].Contains(point), Is.True); Assert.That(guerre.ArmeeSous(camera, point), Is.EqualTo(0L), "un clic sur la plaque ne prend pas l'armée");
+            }
+            Assert.That((Color32)plaque.Cadre.Find("Pays").GetComponent<UnityEngine.UI.Image>().color, Is.EqualTo((Color32)guerre.CouleurDuPays(A)), "la plaque n'a pas la couleur de son pays"); Texture Signe() => plaque.Cadre.GetComponentInChildren<UnityEngine.UI.RawImage>().texture; signes.Add(Signe());
+            // L'armée tenue est cerclée, comme celle sous la souris ; les autres non.
+            Sprite Fond() => plaque.Cadre.GetComponent<UnityEngine.UI.Image>().sprite; Sprite ordinaire = Fond(); guerre.Tenue = 0; Peindre(); Assert.That(Fond(), Is.Not.SameAs(ordinaire), "l'armée tenue ne se distingue pas"); guerre.Tenue = 1; Peindre(); Assert.That(Fond(), Is.SameAs(ordinaire)); guerre.SousLaSouris = 0; Peindre(); Assert.That(Fond(), Is.Not.SameAs(ordinaire), "l'armée sous la souris ne se distingue pas"); guerre.SousLaSouris = null; Peindre(); Assert.That(Fond(), Is.SameAs(ordinaire));
+            // Au siège puis au camp, un autre signe.
+            Servir(Terres(A, A, B), Armee(30)); Peindre(); signes.Add(Signe()); Servir(Terres(A, A, B), new ArmeeLue(0, "m10", 20, 0, 1200, 500, null, null, new long[0], new PointCarte(15000, 5000), new PointCarte[0])); Peindre(); signes.Add(Signe()); Assert.That(signes.Distinct().Count(), Is.EqualTo(3), "le même signe en marche, au siège et au camp");
+            // Deux armées au même endroit : deux plaques, l'une au-dessus de l'autre.
+            ArmeeLue Autre(long id) => new ArmeeLue(id, "m10", 20, 0, 1200 + id, 500, null, null, new long[0], new PointCarte(15000, 5000), new PointCarte[0]); Servir(Terres(A, A, B), Autre(0), Autre(1)); Peindre(); Assert.That(guerre.Plaques, Has.Count.EqualTo(2)); Assert.That(guerre.Plaques[0].Overlaps(guerre.Plaques[1]), Is.False, "deux plaques se recouvrent");
+            // Derrière la caméra, aucune plaque ; l'armée partie emporte la sienne.
+            camera.transform.SetPositionAndRotation(new Vector3(0f, -50f, 0f), Quaternion.Euler(90, 0, 0)); Peindre(); Assert.That(calques.PlaqueDe(0), Is.Null); Assert.That(guerre.Plaques, Is.Empty); camera.transform.position = new Vector3(0, 100, -60); camera.transform.LookAt(Vector3.zero, Vector3.forward);
+            Peindre(); Assert.That(calques.PlaqueDe(1), Is.Not.Null, "échantillon vide : la plaque ne revient pas"); Servir(Terres(A, A, B)); Peindre(); Assert.That(racine.GetComponentsInChildren<UnityEngine.UI.Text>(false), Is.Empty, "la plaque d'une armée partie reste à l'écran");
+        }
+
+        // Une route part du bord de l'armée, s'arrête au bord du signe de son but, garde sa largeur à l'écran et suit le sol ; son trait est de la couleur donnée, son bord à l'encre, sa pointe au bout.
+        void JugerLaRoute(RouteDeCarte route, PointCarte[] par, Color teinte, float largeurPx, float hauteur)
+        {
+            float km = FormesDeCarte.KmParPixel(carte.camera, carte.PositionSurLaCarte(par[0], 0f).Value); Vector2 Sol(PointCarte p) { var ici = carte.PositionSurLaCarte(p, 0f).Value; return new Vector2(ici.x, ici.z); } var points = par.Select(Sol).ToArray();
+            Assert.That(route.Longueur, Is.EqualTo(points.Zip(points.Skip(1), Vector2.Distance).Sum()).Within(1e-3f), "la route ne passe pas par ses étapes"); Assert.That((route.Point(0f) - points[0]).magnitude + (route.Point(route.Longueur) - points[points.Length - 1]).magnitude, Is.LessThan(1e-3f), "elle ne va pas de l'armée à son but");
+            Assert.That(route.Debut, Is.EqualTo(CarteDeLaGuerre.MIN_PX / 2f * km).Within(1e-3f), "elle ne part pas du bord de l'armée"); Assert.That(route.Fin, Is.EqualTo(route.Longueur - CarteDeLaGuerre.RETRAIT_PX * km).Within(1e-3f), "elle ne s'arrête pas au bord du signe de son but"); Assert.That(route.Largeur, Is.EqualTo(largeurPx * km).Within(1e-3f), "sa largeur ne suit pas l'écran");
+            var rendu = route.Objet.GetComponent<MeshRenderer>(); Assert.That((rendu.enabled, (Color32)rendu.sharedMaterial.color, rendu.sharedMaterial.shader.name), Is.EqualTo((true, (Color32)teinte, FormesDeCarte.SHADER)));
+            Vector3[] sommets = route.Maillage.vertices; Color32[] couleurs = route.Maillage.colors32; Assert.That(sommets, Is.Not.Empty); int dedans = 0, bords = 0; float pointe = RouteDeCarte.DEMI_POINTE * route.Largeur;
+            Vector2 but = route.Point(route.Fin), avant = (route.Point(route.Longueur) - route.Point(route.Longueur - .5f)).normalized; float bout = float.NegativeInfinity;
+            for (int i = 0; i < sommets.Length; i++)
+            {
+                Vector3 p = sommets[i] + route.Objet.parent.localPosition; Assert.That(p.y, Is.EqualTo(carte.SurLeSol(p.x, p.z, hauteur).y).Within(1e-3f), "le coin " + i + " n'est pas sur le sol"); if (couleurs[i].a < 128) { bords++; Assert.That((couleurs[i].r, couleurs[i].g, couleurs[i].b), Is.EqualTo((((Color32)SocleInterface.Couleur("encre")).r, ((Color32)SocleInterface.Couleur("encre")).g, ((Color32)SocleInterface.Couleur("encre")).b))); continue; }
+                dedans++; var ici = new Vector2(p.x, p.z); float ecart = Enumerable.Range(1, points.Length - 1).Min(k => AuTroncon(ici, points[k - 1], points[k])); Assert.That(ecart, Is.LessThanOrEqualTo(pointe + 1e-3f), "la couleur sort de la route"); if (Vector2.Distance(ici, but) < 2f * RouteDeCarte.LONGUEUR_DE_POINTE * route.Largeur) bout = Mathf.Max(bout, Vector2.Dot(ici - but, avant));
+            }
+            Assert.That((dedans > 0, bords > 0), Is.EqualTo((true, true)), "échantillon vide : ni trait ni bord"); Assert.That(bout, Is.EqualTo(0f).Within(1e-3f), "la pointe ne finit pas là où elle le dit");
+        }
+        static float AuTroncon(Vector2 p, Vector2 a, Vector2 b) => Vector2.Distance(p, Vector2.Lerp(a, b, Vector2.Dot(p - a, b - a) / (b - a).sqrMagnitude));
+
+        // La marche visée se voit avant de partir : de l'armée aux étapes que le monde en dit, sur le sol, à l'or ; refusée, ou sans armée, elle ne se dessine pas.
+        [Test] public void La_marche_visee_se_dessine_avant_de_partir()
+        {
+            var au20 = new PointCarte(15000, 5000); var au30 = new PointCarte(25000, 5000); Servir(Terres(A, A, B), new ArmeeLue(0, "m10", 20, 0, 1200, 500, null, null, new long[0], au20, new PointCarte[0]));
+            Voir(8f); guerre.Viser(0, new MarcheLue("la mer coupe la route", new long[0], new PointCarte[0], 0, 0)); Assert.That(guerre.EnVisee, Is.False, "une marche refusée se dessine");
+            guerre.Viser(0, new MarcheLue(null, new[] { 30L }, new[] { au30 }, 10, 1)); Assert.That(guerre.EnVisee, Is.True, "la marche visée ne se dessine pas"); JugerLaRoute(guerre.RouteVisee, new[] { au20, au30 }, SocleInterface.Couleur("or"), CarteDeLaGuerre.LARGEUR_VISEE_PX, CarteDeLaGuerre.HAUTEUR_VISEE);
+            // De plus loin, la même route garde sa largeur à l'écran ; trop courte pour se dessiner entière, il en reste la pointe.
+            float large = guerre.RouteVisee.Largeur; Voir(12f); JugerLaRoute(guerre.RouteVisee, new[] { au20, au30 }, SocleInterface.Couleur("or"), CarteDeLaGuerre.LARGEUR_VISEE_PX, CarteDeLaGuerre.HAUTEUR_VISEE); Assert.That(guerre.RouteVisee.Largeur, Is.EqualTo(1.5f * large).Within(1e-3f));
+            Voir(150f); var courte = guerre.RouteVisee; Assert.That(courte.Fin - courte.Debut, Is.EqualTo(RouteDeCarte.LONGUEUR_DE_POINTE * courte.Largeur).Within(1e-3f), "vue de loin, la marche n'est pas sa pointe"); Assert.That((courte.Debut >= 0f, courte.Fin <= courte.Longueur, courte.Maillage.vertexCount > 0), Is.EqualTo((true, true, true))); Voir(8f);
+            guerre.Viser(0, null); Assert.That(guerre.EnVisee, Is.False, "la marche reste dessinée une fois renoncée"); guerre.Viser(7, new MarcheLue(null, new[] { 30L }, new[] { au30 }, 10, 1)); Assert.That(guerre.EnVisee, Is.False, "une armée absente a une marche");
+        }
+        TextMesh Ville(string nom, Vector3 ici) { var t = new GameObject(nom).AddComponent<TextMesh>(); t.text = nom; t.transform.SetParent(racine.transform, false); t.transform.localPosition = ici; return t; }
 
         // Un nom de pays ne passe plus par l'espacement des étiquettes : chacune de ses lettres y réserve sa place.
         [Test] public void Un_nom_de_ville_ne_s_ecrit_pas_sur_les_lettres_d_un_pays()
@@ -397,8 +464,7 @@ namespace Forge.Interface.Tests
             Servir(Terres(A, A, B)); NomCourbe avalon = guerre.NomsDesPays.Single(n => n.Texte == "Avalon"); Voir(30f);
             // Une ville sur la deuxième lettre d'Avalon, une autre au nord de la terre, loin de toute lettre.
             Vector2 lettre = avalon.Compose.Lettres[1].Point;
-            MeshRenderer Ville(string nom, Vector3 ici) { var t = new GameObject(nom).AddComponent<TextMesh>(); t.text = nom; t.transform.SetParent(racine.transform, false); t.transform.localPosition = ici; return t.GetComponent<MeshRenderer>(); }
-            MeshRenderer dessus = Ville("Ville sur la lettre", new Vector3(lettre.x, CarteDessinee.HAUTEUR_NOM, lettre.y)), ailleurs = Ville("Ville au nord", new Vector3(lettre.x, CarteDessinee.HAUTEUR_NOM, 4.5f));
+            MeshRenderer dessus = Ville("Ville sur la lettre", new Vector3(lettre.x, CarteDessinee.HAUTEUR_NOM, lettre.y)).GetComponent<MeshRenderer>(), ailleurs = Ville("Ville au nord", new Vector3(lettre.x, CarteDessinee.HAUTEUR_NOM, 4.5f)).GetComponent<MeshRenderer>();
             var places = new List<Rect>(); guerre.Ecriture.Reserver(carte.camera, places);
             Assert.That(places, Has.Count.EqualTo(6 + 5), "une place par lettre des deux noms lisibles");
             Vector2 ecranDeLaLettre = carte.camera.WorldToScreenPoint(racine.transform.TransformPoint(new Vector3(lettre.x, NomsCourbes.HAUTEUR, lettre.y)));
@@ -417,24 +483,21 @@ namespace Forge.Interface.Tests
             Servir(Terres(A, A, B), Armee(null, new PointCarte(25000, 5000)));
             var objet = racine.transform.Find(CarteDeLaGuerre.ARMEES + "/Armée 0"); Assert.That(objet, Is.Not.Null, "l'armée n'est pas dessinée");
             Assert.That((objet.localPosition - carte.SurLeSol(0f, 0f, CarteDeLaGuerre.HAUTEUR_ARMEE)).magnitude, Is.LessThan(1e-3f), "l'armée n'est pas posée sur le sol");
-            Assert.That(objet.Find("Nombre").GetComponent<TextMesh>().text, Is.EqualTo("1 200 hommes"));
+            Assert.That(objet.Find("Nombre").GetComponent<TextMesh>().text, Is.EqualTo("1 200"));
             // L'armée n'est plus un disque : c'est une figurine sur le sol, sa bannière à la couleur de son pays, des piquiers tant qu'elle marche.
             Transform figurine = objet.Find(CarteDeLaGuerre.FIGURINE); Assert.That(figurine, Is.Not.Null, "l'armée n'a pas de figurine"); Assert.That(objet.Find("Disque"), Is.Null);
             Assert.That((Color32)figurine.GetComponent<MeshRenderer>().sharedMaterial.color, Is.EqualTo((Color32)guerre.CouleurDuPays(A)), "l'armée n'a pas la couleur de son pays");
             Assert.That((figurine.GetComponent<MeshFilter>().sharedMesh.name, figurine.GetComponent<MeshRenderer>().sharedMaterial.shader.name), Is.EqualTo(("Armée en marche", FormesDeCarte.SHADER)));
-            // Elle ne descend jamais sous sa taille à l'écran, et son nombre se range au sud de son socle.
+            // Elle ne descend jamais sous sa taille à l'écran, et son nombre se range au nord de son socle : au sud, le nom du bourg reste lisible.
             float echelle = FormesDeCarte.EchellePourLEcran(carte.camera, objet.position, FormesDeCarte.RAYON_DE_L_ARMEE_KM, CarteDeLaGuerre.MIN_PX);
             Assert.That(figurine.localScale.x, Is.EqualTo(echelle).Within(1e-4f), "la figurine de l'armée n'est pas réglée sur la vue");
-            Assert.That(objet.Find("Nombre").localPosition.z, Is.EqualTo(-(FormesDeCarte.RAYON_DE_L_ARMEE_KM * echelle + CarteDeLaGuerre.MARGE_DU_NOMBRE_PX * FormesDeCarte.KmParPixel(carte.camera, objet.position))).Within(1e-3f), "le nombre n'est pas au sud du socle");
+            Assert.That(objet.Find("Nombre").localPosition.z, Is.EqualTo(FormesDeCarte.RAYON_DE_L_ARMEE_KM * echelle + CarteDeLaGuerre.MARGE_DU_NOMBRE_PX * FormesDeCarte.KmParPixel(carte.camera, objet.position)).Within(1e-3f), "le nombre n'est pas au nord du socle");
             float orthographique = carte.camera.orthographicSize; carte.camera.orthographicSize = 2000f; guerre.SuivreLaVue();
             Assert.That(figurine.localScale.x, Is.GreaterThan(5f * echelle), "de loin, l'armée n'est pas grossie"); carte.camera.orthographicSize = orthographique; guerre.SuivreLaVue();
-            // La route est drapée sur le sol : de l'armée à l'étape, à 10 km, un point tous les 6 km au plus, chacun à sa hauteur au-dessus du sol.
-            var route = objet.Find("Route").GetComponent<LineRenderer>(); Assert.That(route.positionCount, Is.EqualTo(3));
-            for (int k = 0; k < route.positionCount; k++)
-            {
-                Vector3 p = objet.localPosition + route.GetPosition(k);
-                Assert.That((p - carte.SurLeSol(5f * k, 0f, CarteDeLaGuerre.HAUTEUR_ROUTE)).magnitude, Is.LessThan(1e-3f), "le point " + k + " de la route n'est pas sur le sol, de l'armée à l'étape servie");
-            }
+            // Sa route, à la couleur de son pays, de l'armée à l'étape servie, à 10 km ; puis par un tournant.
+            var ici20 = new PointCarte(15000, 5000); var au30 = new PointCarte(25000, 5000); Voir(8f); JugerLaRoute(guerre.RouteDe(0), new[] { ici20, au30 }, guerre.CouleurDuPays(A), CarteDeLaGuerre.LARGEUR_ROUTE_PX, CarteDeLaGuerre.HAUTEUR_ROUTE);
+            Assert.That(guerre.RouteDe(0).Objet.parent, Is.SameAs(objet)); var angle = new PointCarte(25000, 1000); Servir(Terres(A, A, B), Armee(null, angle, au30)); JugerLaRoute(guerre.RouteDe(0), new[] { ici20, angle, au30 }, guerre.CouleurDuPays(A), CarteDeLaGuerre.LARGEUR_ROUTE_PX, CarteDeLaGuerre.HAUTEUR_ROUTE);
+            carte.camera.orthographicSize = orthographique; guerre.SuivreLaVue();
             Assert.That(guerre.TexteLegende, Does.Contain("\nAvalon : 1 200 hommes, en marche"));
             Assert.That(TexteDuMonde.Interdit(guerre.TexteLegende, A, B, "m20") ?? TexteDuMonde.SansUnite(guerre.TexteLegende), Is.Null, guerre.TexteLegende);
             Assert.That(objet.GetComponentsInChildren<Collider>(true), Is.Empty);
@@ -442,9 +505,9 @@ namespace Forge.Interface.Tests
             Peindre(); objet.Find("Nombre").GetComponent<MeshRenderer>().enabled = false; Peindre(); Assert.That(objet.Find("Nombre").GetComponent<MeshRenderer>().enabled, Is.True);
             Servir(Terres(A, A, B), Armee(30)); objet = racine.transform.Find(CarteDeLaGuerre.ARMEES + "/Armée 0");
             Assert.That(objet.Find(CarteDeLaGuerre.FIGURINE).GetComponent<MeshFilter>().sharedMesh.name, Is.EqualTo("Armée au siège"), "au siège, l'armée garde ses piquiers");
-            Assert.That(objet.Find("Nombre").GetComponent<TextMesh>().text, Is.EqualTo("1 200 hommes · siège")); Assert.That(objet.Find("Route").GetComponent<LineRenderer>().positionCount, Is.Zero);
+            Assert.That((objet.Find("Nombre").GetComponent<TextMesh>().text, guerre.ArmeesPosees.Single().Signe), Is.EqualTo(("1 200", "AlertesEtOrdres/siege"))); Assert.That((guerre.RouteDe(0).Montree, guerre.RouteDe(0).Objet.GetComponent<MeshRenderer>().enabled), Is.EqualTo((false, false)), "au siège, l'armée garde sa route");
             Assert.That(guerre.NombresDesArmees, Has.Count.EqualTo(1));
-            Servir(Terres(A, A, B)); Assert.That(racine.transform.Find(CarteDeLaGuerre.ARMEES).childCount, Is.Zero, "l'armée qui n'est plus servie reste dessinée"); Assert.That(guerre.NombresDesArmees, Is.Empty);
+            Servir(Terres(A, A, B)); Assert.That(racine.transform.Find(CarteDeLaGuerre.ARMEES).childCount, Is.Zero, "l'armée qui n'est plus servie reste dessinée"); Assert.That(guerre.NombresDesArmees, Is.Empty); Assert.That(guerre.RouteDe(0), Is.Null);
         }
 
         [Test] public void Une_lecture_absente_se_dit_et_rend_les_couleurs_du_depart()

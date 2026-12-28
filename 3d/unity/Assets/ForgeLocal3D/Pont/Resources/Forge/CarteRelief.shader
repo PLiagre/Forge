@@ -251,9 +251,15 @@ Shader "Forge/CarteRelief"
                 if (voisine) clarte = lerp(teinte[enFace].a > 0.5 ? Clarte(numero[enFace], pays[enFace]) : 0.0, clarte, saturate(0.5 + auBord.px));
                 couleur = lerp(couleur, float3(1.0, 1.0, 1.0), clarte);
 
-                // La frontière du pays qui tient le point : la mer et les lieux sans teinte ne lui en font pas.
+                // La frontière du pays qui tient le point : la mer et les lieux sans teinte ne lui en font pas. Un tel texel n'a pas de
+                // distance à lui, la grille y met sa portée : il prend celle du texel de terre voisin, sans quoi la pente qu'elle ferait au
+                // bord de l'eau y poserait un bout de frontière.
                 float lePays = pays[ici];
-                for (k = 0; k < 4; k++) s[k] = frontiere[k] * ((pays[k] == lePays || teinte[k].a < 0.5) ? 1.0 : -1.0);
+                for (k = 0; k < 4; k++)
+                {
+                    int d = teinte[k].a > 0.5 ? k : teinte[k ^ 1].a > 0.5 ? (k ^ 1) : teinte[k ^ 2].a > 0.5 ? (k ^ 2) : ici;
+                    s[k] = frontiere[d] * ((pays[d] == lePays || teinte[d].a < 0.5) ? 1.0 : -1.0);
+                }
                 Lecture aLaFrontiere = Lire(s, poids, f, dx, dy);
                 uint c = (uint)lePays;
                 float3 teinteDuPays = LOAD_TEXTURE2D(_TeintesDesPays, int2(c % largeurPalette, c / largeurPalette)).rgb;

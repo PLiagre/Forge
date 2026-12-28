@@ -26,8 +26,8 @@ namespace ForgeLocal3D
     public static class EpreuvePart
     {
         const string Flag = "Forge.Part.Epreuve", CleRapport = Flag + ".Rapport", CleTerre = Flag + ".Terre", ClePart = Flag + ".Part", CleSortie = Flag + ".Sortie";
-        const string RAPPORT = "-forgeEpreuve", TERRE = "-forgeTerre", PART = "-forgePart", SANS = "-forgePartSansConfirmation", CONFIRMER = "Confirmer l\u2019ordre";
-        const double ATTENTE_S = 30, VIDANGE_S = 12, PERIODE_COMPTES_S = 2; // la vidange : sans service, Unity pend sinon à « Cleanup mono »
+        const string RAPPORT = "-forgeEpreuve", TERRE = "-forgeTerre", PART = "-forgePart", SANS = "-forgePartSansConfirmation";
+        const double ATTENTE_S = 30, STABLE_S = 2.5, VIDANGE_S = 12; // la vidange : sans service, Unity pend sinon à « Cleanup mono »
         const int TICKS = 30, DEFAUT = 50, MAX = 60;
 
         [Serializable] public class Rapport
@@ -109,12 +109,12 @@ namespace ForgeLocal3D
         {
             CarteDessinee[] cartes = UnityEngine.Object.FindObjectsByType<CarteDessinee>(FindObjectsSortMode.None);
             if (cartes.Length != 1) throw new InvalidOperationException("CarteDessinee : attendu 1, observé " + cartes.Length);
-            CarteDessinee carte = cartes[0]; int port = carte.port; Transform toile = null, racine = null;
-            for (var e = AttentesDeCapture.Jusqua(() => { toile = carte.transform.Find("Cabinet"); racine = toile != null ? toile.Find("Votre maison/Commandes de maison") : null; return carte.GetComponents<PassageALaCapitale>().Length == 1 && carte.GetComponent<CabinetDeCarte>() != null && carte.GetComponent<CommandesMaison>() != null && racine != null; },
+            CarteDessinee carte = cartes[0]; int port = carte.port; CabinetDeCarte cabinet = null;
+            for (var e = AttentesDeCapture.Jusqua(() => (cabinet = carte.GetComponent<CabinetDeCarte>()) != null && cabinet.Ecran != null && cabinet.Volet != null && carte.GetComponents<PassageALaCapitale>().Length == 1,
                 () => "carte incomplète, scène " + SceneManager.GetActiveScene().name); e.MoveNext();) yield return null;
+            Transform toile = cabinet.Ecran.Toile.transform, volet = cabinet.Volet.Cadre;
             // Cette session seule reste sur la carte, même au Zab. Le passage livré au joueur n'est pas modifié.
             carte.GetComponent<PassageALaCapitale>().enabled = false;
-            CabinetDeCarte cabinet = carte.GetComponent<CabinetDeCarte>(); CommandesMaison commandes = carte.GetComponent<CommandesMaison>();
             for (var e = AttentesDeCapture.Jusqua(() => AttentesDeCapture.LecturePrete(cabinet.Partie), () => "cabinet : " + AttentesDeCapture.Dire(cabinet.Partie)); e.MoveNext();) yield return null;
             LecturePartie partie = cabinet.Partie; r.tick_avant = partie.Monde.Donnees.Monde.Tick;
             FicheJouable fiche = partie.Jouables.Donnees.Fiches.FirstOrDefault(f => f.Id == "seigneurie-" + N(r.terre)) ?? throw new InvalidOperationException("terre " + N(r.terre) + " absente des fiches servies");
@@ -129,29 +129,28 @@ namespace ForgeLocal3D
             Task<(int statut, string corps)> un = AttentesDeCapture.PousserTick(port);
             for (var e = AttentesDeCapture.Attendre(un, "POST /tick?n=1"); e.MoveNext();) yield return null;
             if (un.Result.statut != 200) throw new InvalidOperationException("POST /tick?n=1 a rendu " + un.Result.statut + " : " + un.Result.corps);
-            for (var e = AttentesDeCapture.Jusqua(() => Publiee(partie) && Actif(racine, "Prélèvement") && SceneManager.GetActiveScene().name == OuvertureDeLaCarte.SCENE,
-                () => "maison ou commandes indisponibles, scène " + SceneManager.GetActiveScene().name + " : " + (partie.Maison == null ? "maison non lue" : partie.Maison.Absence ?? partie.Monde?.Donnees.MaisonDuJoueur ?? "absente")); e.MoveNext();) yield return null;
+            for (var e = AttentesDeCapture.Jusqua(() => Publiee(partie) && cabinet.Ecran.Etat.Comptes != null && SceneManager.GetActiveScene().name == OuvertureDeLaCarte.SCENE,
+                () => "maison ou comptes indisponibles, scène " + SceneManager.GetActiveScene().name + " : " + (partie.Maison == null ? "maison non lue" : partie.Maison.Absence ?? partie.Monde?.Donnees.MaisonDuJoueur ?? "absente")); e.MoveNext();) yield return null;
             Task<Lecture<MondeAvecMaisonLu>> apresChoix = AttentesDeCapture.LireMonde(port);
             for (var e = AttentesDeCapture.Attendre(apresChoix, "lecture /monde après le choix"); e.MoveNext();) yield return null;
             if (apresChoix.Result == null || !apresChoix.Result.Presente || string.IsNullOrEmpty(apresChoix.Result.Donnees.MaisonDuJoueur))
                 throw new InvalidOperationException("maison non publiée : " + (apresChoix.Result == null ? "aucune lecture" : apresChoix.Result.Absence));
             r.tick_apres_choix = apresChoix.Result.Donnees.Monde.Tick; r.maison = apresChoix.Result.Donnees.MaisonDuJoueur;
-            Bouton(racine, "Prélèvement").onClick.Invoke(); yield return null;
-            Slider curseur = racine.GetComponentInChildren<Slider>();
-            if (curseur == null || !curseur.gameObject.activeInHierarchy) throw new InvalidOperationException("curseur de part inactif");
+            // La page de l'économie, son curseur, puis « Fixer la part », qui ne paraît que si la part voulue n'est pas la part servie.
+            cabinet.Volet.Ouvrir(PagesDuPays.ECONOMIE); yield return null;
+            Slider curseur = volet.GetComponentsInChildren<Slider>().FirstOrDefault(s => s.transform.parent.name == PagesDuPays.PART) ?? throw new InvalidOperationException("curseur de part absent de la page « " + PagesDuPays.ECONOMIE + " »");
             curseur.value = r.part_demandee_pct; yield return null; r.curseur_pct = Mathf.RoundToInt(curseur.value);
-            Bouton(racine, "Préparer").onClick.Invoke(); yield return null;
-            if (string.IsNullOrEmpty(commandes.Ordre.Brouillon)) throw new InvalidOperationException("brouillon absent : « " + commandes.MessageAffiche + " »");
-            r.intention_json = commandes.Ordre.Brouillon;
+            var depot = cabinet.Ecran.Main.Depot; r.intention_json = IntentionsDuPays.FixerLaPart(r.maison, r.curseur_pct);
             if (!Environment.GetCommandLineArgs().Contains(SANS))
             {
-                Bouton(racine, CONFIRMER).onClick.Invoke();
-                for (var e = AttentesDeCapture.Jusqua(() => commandes.Ordre.Recu != null && !commandes.Ordre.EnCours, () => "reçu de part absent : « " + commandes.MessageAffiche + " »"); e.MoveNext();) yield return null;
-                yield return null;
+                for (var e = AttentesDeCapture.Jusqua(() => Actif(volet, PagesDuPays.FIXER), () => "« " + PagesDuPays.FIXER + " » inactif pour " + r.curseur_pct + " %"); e.MoveNext();) yield return null;
+                Bouton(volet, PagesDuPays.FIXER).onClick.Invoke();
+                for (var e = AttentesDeCapture.Jusqua(() => depot.Recu != null && !depot.EnVol, () => "reçu de part absent : « " + depot.Dit + " »"); e.MoveNext();) yield return null;
+                r.intention_json = depot.Envoye; yield return null;
             }
-            r.ordre = EpreuveChoix.Relever(commandes.Ordre.Recu); r.message_ordre = commandes.MessageAffiche ?? "";
+            r.ordre = EpreuveChoix.Relever(depot.Recu); r.message_ordre = depot.Dit ?? "";
             // Une absence n'est pas un refus : 400 ou 409 poursuivent les trente ticks ; la réponse HTTP manquante se déclare.
-            if (commandes.Ordre.Recu != null && !commandes.Ordre.Recu.Presente) { r.defaut = commandes.Ordre.Recu.Absence; yield break; }
+            if (depot.Recu != null && !depot.Recu.Presente) { r.defaut = depot.Recu.Absence; yield break; }
             // Chaque confirmation publie le compteur. Le rapport n'est écrit qu'une fois les envois arrêtés.
             var stop = new System.Threading.CancellationTokenSource();
             r.ticks_part = 0; var boucle = Task.Run(() => Pousser(port, TICKS, r, stop.Token));
@@ -163,10 +162,11 @@ namespace ForgeLocal3D
             Task<Lecture<MondeAvecMaisonLu>> fini = AttentesDeCapture.LireMonde(port);
             for (var e = AttentesDeCapture.Attendre(fini, "lecture /monde après la part"); e.MoveNext();) yield return null;
             if (fini.Result == null || !fini.Result.Presente) throw new InvalidOperationException("/monde après la part : " + (fini.Result == null ? "aucune lecture" : fini.Result.Absence));
-            r.tick_apres = fini.Result.Donnees.Monde.Tick; string marque = "relevé au " + TexteDuMonde.Date(fini.Result.Donnees.Monde.Date) + "\n"; Text releve = null;
-            for (double fin = Time.realtimeSinceStartupAsDouble + 2 * PERIODE_COMPTES_S; Time.realtimeSinceStartupAsDouble < fin;)
-            { releve = Releve(racine); if (releve != null && releve.text != null && releve.text.Contains(marque)) break; yield return null; }
-            r.panneau = releve != null && releve.text != null ? releve.text : "";
+            r.tick_apres = fini.Result.Donnees.Monde.Tick; string jour = TexteDuMonde.Date(fini.Result.Donnees.Monde.Date);
+            // Ce que la page écrit au dernier jour, relevé dans la forme que le juge lit : la part, sa date, puis le grenier matière par matière.
+            for (double fin = Time.realtimeSinceStartupAsDouble + ATTENTE_S; Time.realtimeSinceStartupAsDouble < fin && cabinet.Ecran.Temps.DateEcrite != jour;) yield return null;
+            for (double fin = Time.realtimeSinceStartupAsDouble + STABLE_S; Time.realtimeSinceStartupAsDouble < fin;) yield return null;
+            r.panneau = Releve(cabinet, volet);
             Task<(int statut, string corps, string panne)> lu = Task.Run(() => CorpsMaison(port, r.maison));
             for (var e = AttentesDeCapture.Jusqua(() => lu.IsCompleted, () => "GET /maison?id=" + r.maison); e.MoveNext();) yield return null;
             if (lu.Result.panne != null) { r.defaut = lu.Result.panne; yield break; }
@@ -182,11 +182,9 @@ namespace ForgeLocal3D
             if (t.Length > 1) throw new InvalidOperationException(t.Length + " boutons « " + nom + " »");
             return t.Length == 1 ? t[0] : null;
         }
-        static Text Releve(Transform racine)
-        {
-            Text[] t = racine.GetComponentsInChildren<Text>(true);
-            return t.FirstOrDefault(x => x.name == "Lecture des réserves\u2026") ?? t.FirstOrDefault(x => x.text != null && x.text.StartsWith("Prélèvement :"));
-        }
+        // Ce que l'écran écrit au bout de cette rangée de la page ; vide s'il ne l'écrit pas.
+        static string Ecrit(Transform page, string rangee) => page.GetComponentsInChildren<Text>().Where(t => t.name == "Valeur" && t.transform.parent.name == rangee).Select(t => t.text).SingleOrDefault() ?? "";
+        static string Releve(CabinetDeCarte cabinet, Transform volet) => "Prélèvement : " + Ecrit(volet, PagesDuPays.PART) + " · relevé au " + cabinet.Ecran.Temps.DateEcrite + "\nGrenier : nourriture : " + Ecrit(volet, PagesDuPays.GRENIER);
         // Un 200 dont le corps nomme un tick confirme l'exécution et publie le compteur. L'arrêt empêche l'envoi suivant.
         static (int faits, string echec) Pousser(int port, int nombre, Rapport r, System.Threading.CancellationToken stop)
         {

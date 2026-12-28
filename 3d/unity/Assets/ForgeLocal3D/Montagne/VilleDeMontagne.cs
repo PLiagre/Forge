@@ -17,6 +17,7 @@ namespace Forge.Montagne
         public bool passager; // il n'est pas là pour durer : rien ne s'abrite dessous
         public bool aJour;    // une charpente, un échafaudage, un mur qui ne monte pas encore à hauteur d'homme : le regard passe
         public string ouvrage; public int lot = -1; // ce qu'il est pour le monde : une maison et son lot, la forteresse, l'enceinte ; nul pour le reste
+        public string commun; // son nom, s'il est à tous : une église, la halle, un moulin ; nul pour le reste
         internal Renderer ombre;
         internal readonly List<Mesh> maillages = new List<Mesh>(3); // les siens, à rendre quand il disparaît
         internal Func<Assemblage.Fusion> detailler; internal Mesh detail; internal Assemblage.Fusion enCours; internal float rayon, seuil; // son maillage le plus fin, fait à l'approche, et la part de l'écran où il paraît

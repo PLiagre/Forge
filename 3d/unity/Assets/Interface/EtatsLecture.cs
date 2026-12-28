@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -22,18 +21,6 @@ namespace Forge.Interface
             }
             Exiger(cause, nameof(cause));
             Ecrire(texte, titre + "\n" + cause, couleur);
-        }
-
-        public static void Mesure(Text texte, decimal? valeur, string unite)
-        {
-            Exiger(unite, nameof(unite));
-            if (!valeur.HasValue)
-            {
-                Afficher(texte, EtatLecture.Absence, "La source ne fournit pas cette quantité.");
-                return;
-            }
-            var nombre = valeur.Value.ToString("0.############################", CultureInfo.GetCultureInfo("fr-FR"));
-            Ecrire(texte, nombre + " " + unite, "encre");
         }
 
         static void Exiger(string contenu, string nom)

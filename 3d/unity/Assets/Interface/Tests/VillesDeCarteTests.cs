@@ -165,7 +165,7 @@ namespace Forge.Interface.Tests
             Transform Figurine(VilleDeCarte v) => europe.Racine.transform.Find(VillesDeCarte.RACINE + "/Figurine de " + v.Nom);
             try
             {
-                europe.Calques.BoutonDu(ModeDeCarte.Population).onClick.Invoke(); Assert.That(europe.Calques.Mode, Is.EqualTo(ModeDeCarte.Population));
+                europe.Calques.Legende.BoutonDu(ModeDeCarte.Population).Clic.onClick.Invoke(); Assert.That(europe.Calques.Mode, Is.EqualTo(ModeDeCarte.Population));
                 Vector3 pied = Figurine(grande).localPosition; europe.Voir(new Vector2(pied.x, pied.z), 60f); europe.Villes.Pas();
                 Assert.That(europe.Villes.EnDisques, Is.True, "les villes ne passent pas en disques sur la carte de la population");
                 foreach (var v in new[] { grande, petite }) Assert.That(Figurine(v).GetComponent<MeshFilter>().sharedMesh.name, Is.EqualTo("Disque d'une ville"), v.Nom);
@@ -173,7 +173,7 @@ namespace Forge.Interface.Tests
                 Assert.That(rapport, Is.EqualTo(attendu).Within(attendu * 0.01f), grande.Nom + " et " + petite.Nom + " : leurs disques ne suivent pas leurs habitants");
                 Assert.That(Figurine(grande).localScale.x, Is.EqualTo(VillesDeCarte.RayonDuDisque(grande.Population)).Within(1e-3f), "le disque de " + grande.Nom + " n'est pas à la mesure commune");
             }
-            finally { europe.Calques.BoutonDu(ModeDeCarte.Politique).onClick.Invoke(); europe.Peindre(); europe.Villes.Pas(); }
+            finally { europe.Calques.Legende.BoutonDu(ModeDeCarte.Politique).Clic.onClick.Invoke(); europe.Peindre(); europe.Villes.Pas(); }
             Assert.That(europe.Villes.EnDisques, Is.False); Assert.That(Figurine(grande).GetComponent<MeshFilter>().sharedMesh.name, Does.StartWith("Capitale de taille").Or.StartWith("Bourg"), "la figurine ne revient pas sur la carte politique");
         }
 
@@ -241,11 +241,9 @@ namespace Forge.Interface.Tests
             var autres = europe.Racine.transform.Find(VillesDeCarte.RACINE).Cast<Transform>().Where(f => !marquees.Contains(f)).ToList();
             Assert.That(autres, Is.Not.Empty, "échantillon vide : toutes les villes sont des capitales"); Assert.That(autres.All(f => f.GetComponent<MeshFilter>().sharedMesh.name.StartsWith("Bourg")), Is.True, "une ville qui n'est pas une capitale en porte la marque");
             Assert.That(europe.Villes.Capitales.Any(c => c.figurine.parent == europe.Racine.transform.Find(VillesDeCarte.RACINE) && c.texte.transform.parent.name == VillesDeCarte.NOMS), Is.True, "échantillon vide : aucune capitale n'est une ville de la carte");
-            // Un siège qui ne se place pas se déclare, avec sa raison, et la légende le dit.
+            // Un siège qui ne se place pas se déclare, avec sa raison.
             Assert.That(europe.Villes.Introuvables.Select(i => i.pays), Is.EquivalentTo(attendues.Where(a => a.Value == null).Select(a => a.Key)), "les sièges déclarés introuvables ne sont pas ceux qu'aucune réponse ne place");
             Assert.That(europe.Villes.Introuvables.All(i => !string.IsNullOrEmpty(i.raison)), Is.True);
-            europe.Peindre(); europe.Peindre();
-            Assert.That(europe.Calques.Legende.GetComponentInParent<Infobulle>().Phrase, Does.Contain("Capitales non placées, faute de siège servi sur la carte : " + europe.Villes.Introuvables.Count + " pays"));
         }
 
         // Le siège de la Castille est servi « Tolède » dans une cellule voisine de la ville : la ville de ce nom, seule sur la carte, est sa capitale.

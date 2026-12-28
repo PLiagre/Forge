@@ -192,7 +192,19 @@
         "3d/unity/Assets/Interface/Resources/Forge/Icones/AlertesEtOrdres/marche.png",
         "3d/unity/Assets/Interface/Resources/Forge/Icones/AlertesEtOrdres/paix.png",
         "3d/unity/Assets/Interface/Resources/Forge/Icones/AlertesEtOrdres/grenier.png",
-        "3d/unity/Assets/Interface/Resources/Forge/Icones/AlertesEtOrdres/alerte.png"
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/AlertesEtOrdres/alerte.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/AlertesEtOrdres/attaque.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/AlertesEtOrdres/bataille.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/AlertesEtOrdres/cadenas.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/AlertesEtOrdres/camp.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/AlertesEtOrdres/coche.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/AlertesEtOrdres/defi.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/AlertesEtOrdres/evenement.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/AlertesEtOrdres/fievre.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/AlertesEtOrdres/incendie.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/AlertesEtOrdres/renvoyer.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/AlertesEtOrdres/sablier.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/AlertesEtOrdres/sac_vide.png"
       ],
       "id": "icones-alertes-et-ordres",
       "raccordable": false,
@@ -236,9 +248,85 @@
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/livre.png",
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/croix.png",
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/ville.png",
-        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/diplomatie.png"
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/diplomatie.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/ameliorer.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/capitale.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/centrer.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/charrette.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/chemins.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/chevron.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/construire.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/eau.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/echoppe.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/etable.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/forge.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/four.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/logis.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/moins.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/moulin.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/murs.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/oeil.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/pas.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/plan.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/plus.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/puits.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/quitter.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/rouage.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/scierie.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/tannerie.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/terres.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/tissage.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/cadre.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/ceder.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/cloche.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/loupe.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/recevoir.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/chateau.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/pastille.png"
       ],
       "id": "icones-commandes-cabinet",
+      "raccordable": false,
+      "references_da": [
+        "docs/interface/DA.md",
+        "docs/interface/MATIERES.md"
+      ],
+      "transparent": true,
+      "type": "planche_icones"
+    },
+    {
+      "dimensions": "128x128",
+      "fichiers": [
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Grandeurs/baluchon.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Grandeurs/berceau.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Grandeurs/tombe.png"
+      ],
+      "id": "icones-grandeurs-de-la-cite",
+      "raccordable": false,
+      "references_da": [
+        "docs/interface/DA.md",
+        "docs/interface/MATIERES.md"
+      ],
+      "transparent": true,
+      "type": "planche_icones"
+    },
+    {
+      "dimensions": "128x128",
+      "fichiers": [
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Matieres/bois.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Matieres/charbon.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Matieres/cuir.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Matieres/drap.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Matieres/fagots.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Matieres/farine.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Matieres/fer.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Matieres/laine.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Matieres/outils.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Matieres/pain.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Matieres/peaux.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Matieres/pierre.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Matieres/planches.png"
+      ],
+      "id": "icones-matieres",
       "raccordable": false,
       "references_da": [
         "docs/interface/DA.md",
@@ -265,6 +353,33 @@
         "docs/interface/ATLAS.md",
         "docs/interface/references/09_armees.jpg",
         "docs/interface/references/12_drapeaux.jpg"
+      ],
+      "transparent": true,
+      "type": "planche_icones"
+    },
+    {
+      "dimensions": "128x128",
+      "fichiers": [
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Temps/automne.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Temps/brouillard.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Temps/chaleur.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Temps/couvert.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Temps/eclaircies.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Temps/ete.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Temps/gel.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Temps/hiver.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Temps/neige.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Temps/orage.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Temps/pluie.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Temps/printemps.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Temps/soleil.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Temps/vent.png"
+      ],
+      "id": "icones-saisons-et-ciel",
+      "raccordable": false,
+      "references_da": [
+        "docs/interface/DA.md",
+        "docs/interface/MATIERES.md"
       ],
       "transparent": true,
       "type": "planche_icones"
