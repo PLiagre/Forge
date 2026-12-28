@@ -124,7 +124,7 @@ namespace Forge.Interface.Tests
             await Lu(); accueil.Designer(500); Afficher();
             Assert.That(accueil.TexteDuNom, Is.EqualTo("Bohême")); Assert.That(accueil.Montree.Id, Is.EqualTo("grande-9")); Assert.That(JugesDeLEcran.Montre(toile.transform, "Maison de Luxembourg"), Is.True);
             Assert.That(accueil.TexteDeLaFiche, Is.EqualTo(Fiche("Habitants du pays : " + N(1500000), "Avec ses vassaux : " + N(12345), "Règne aussi sur : Saint-Empire, Hongrie", "Siège : Prague", "Suzerain : aucun", "Ville : pas encore")));
-            accueil.Designer(501); Afficher();
+            accueil.Designer(501); Assert.That(accueil.TexteDuNom, Is.EqualTo("Bohême"), "le nom se dit écrit avant de l'être"); Afficher();
             Assert.That(accueil.TexteDuNom, Is.EqualTo("Saint-Empire"), "une terre d'un vassal se lit au pays où elle est"); Assert.That(accueil.Montree.Id, Is.EqualTo("grande-9"));
             Assert.That(accueil.TexteDeLaFiche, Does.StartWith(Fiche("Habitants du pays : " + N(2500000), "Avec ses vassaux : " + N(12345), "Règne aussi sur : Bohême, Hongrie")));
             accueil.Designer(900); Afficher(); Assert.That(accueil.TexteDuNom, Is.EqualTo("Saint-Empire"), "une terre sans pays ne change pas le pays montré");

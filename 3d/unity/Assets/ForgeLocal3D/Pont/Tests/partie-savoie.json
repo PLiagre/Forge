@@ -1748,6 +1748,7 @@
     "lieu": "Chambéry",
     "lot": null,
     "nom": "Château des comtes : l'enceinte",
+    "ouvrage": "forteresse",
     "part": 0.24996942644001469
    },
    {
@@ -1758,6 +1759,7 @@
     "lieu": "Chambéry",
     "lot": 544,
     "nom": "Forge",
+    "ouvrage": "forge",
     "part": 0.0
    }
   ],

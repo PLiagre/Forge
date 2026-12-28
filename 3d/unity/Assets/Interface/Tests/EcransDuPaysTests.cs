@@ -398,6 +398,12 @@ namespace Forge.Interface.Tests
         }
 
         // Une rue se trace chez soi : deux points au moins, et rien ne part avant qu'on confirme.
+        [Test] public void Un_pays_garde_le_nom_que_l_accueil_lui_donne()
+        {
+            var etat = PartieFigee.Etat(); var tenus = PartieFigee.Lire(PartieFigee.Lecture()).Jouables.Donnees.Fiches.Where(f => etat.MaisonDuPays(f.Pays.Id) == f.Id).ToList(); Assert.That(tenus.Count(f => f.Regne.Count > 0), Is.GreaterThan(2), "échantillon vide : aucune maison ne tient deux pays");
+            foreach (var f in tenus) Assert.That(etat.NomDe(f.Id), Is.EqualTo(f.Pays.Nom), f.Nom);
+        }
+
         [Test] public void Une_rue_se_trace_chez_soi_puis_se_confirme()
         {
             var etat = PartieFigee.Etat(); DossierBourg Plan(long cellule) { var document = PartieFigee.Plan(cellule); var b = new DossierBourg(toile, etat, main, new LectureDossier(_ => Task.FromResult(document))); b.Ouvrir(cellule); b.Afficher(0); b.Afficher(0); Assert.That(b.Plan, Is.Not.Null, b.Absence); return b; }

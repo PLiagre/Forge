@@ -155,54 +155,6 @@ namespace Forge.Interface
         // Un texte à la hauteur de ses lignes, avec de la marge : la toile le recompose à son échelle (1280 × 720 : 2/3), et un cadre calé à l'échelle 1 couperait la dernière ligne.
         internal static void Ajuster(Text texte) => texte.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, Mathf.Ceil(texte.preferredHeight * 1.1f) + 2);
 
-        // Le registre : chaque garde passe avant la première création, pour ne laisser aucun enfant à un refus.
-        public static Text Rubrique(Transform parent, string titre, float x, float y, float largeur, bool sombre = false)
-        {
-            Exiger(titre, nameof(titre));
-            var texte = Texte(parent, string.Join(" ", titre.ToUpper(Fr).Select(c => c.ToString())), x, y, largeur, Titre);
-            texte.name = "Rubrique"; texte.color = Couleur(sombre ? "papier" : "sang");
-            Ajuster(texte); float bas = y + texte.rectTransform.rect.height + 6;
-            for (int i = 0; i < 2; i++) Aplat(Cadre(parent, "Filet", x, bas + 4 * i, largeur, 1), Couleur("metal"));
-            return texte;
-        }
-
-        public static RectTransform LigneDeCompte(Transform parent, string libelle, decimal? valeur, string unite, float x, float y, float largeur)
-        {
-            Exiger(libelle, nameof(libelle)); Exiger(unite, nameof(unite));
-            var ligne = Cadre(parent, "Ligne " + libelle, x, y, largeur, Corps);
-            var gauche = Texte(ligne, libelle, 0, 0, largeur * .4f); gauche.name = "Libellé";
-            var droite = Texte(ligne, "", largeur * .4f, 0, largeur * .6f); droite.name = "Valeur"; droite.alignment = TextAnchor.UpperRight;
-            EtatsLecture.Mesure(droite, valeur, unite);
-            Ajuster(gauche); Ajuster(droite);
-            ligne.sizeDelta = new Vector2(largeur, Mathf.Max(gauche.rectTransform.rect.height, droite.rectTransform.rect.height));
-            return ligne;
-        }
-
-        public static Text PiedDeFeuillet(Transform parent, string date, float x, float y, float largeur)
-        {
-            Exiger(date, nameof(date));
-            var pied = Texte(parent, date, x, y, largeur, 16); pied.name = "Pied de feuillet"; pied.color = Couleur("secondaire");
-            return pied;
-        }
-
-        public static Text NoteEnMarge(Transform parent, string texte, float x, float y, float largeur)
-        {
-            Exiger(texte, nameof(texte));
-            if (texte.Any(char.IsDigit)) throw new ArgumentException("une note en marge ne porte aucun nombre : « " + texte + " »", nameof(texte));
-            var note = Texte(parent, texte, x, y, largeur, 16); note.name = "Note en marge"; note.color = Couleur("secondaire");
-            return note;
-        }
-
-        public static RectTransform Separateur(Transform parent, float x, float y, float largeur)
-        {
-            var separateur = Cadre(parent, "Séparateur", x, y, largeur, 9);
-            Aplat(Cadre(separateur, "Filet", 0, 4, largeur, 1), Couleur("metal"));
-            var losange = Cadre(separateur, "Losange", 0, 0, 8, 8);
-            losange.pivot = new Vector2(.5f, .5f); losange.anchoredPosition = new Vector2(largeur / 2, -4.5f); losange.localRotation = Quaternion.Euler(0, 0, 45);
-            Aplat(losange, Couleur("metal"));
-            return separateur;
-        }
-
         public static Image Sceau(Transform parent, float x, float y)
         {
             var sceau = Cadre(parent, "Sceau", x, y, 28, 28).gameObject.AddComponent<Image>();
@@ -298,7 +250,6 @@ namespace Forge.Interface
             texte.rectTransform.sizeDelta = cadre.sizeDelta;
             texte.alignment = TextAnchor.MiddleCenter;
             texte.color = Couleur("papier");
-            EmblemeCommande.Poser(bouton, nom);
             if (phrase != null) cadre.gameObject.AddComponent<Infobulle>().phrase = phrase; // la commande dit ce qu'elle fait au survol
             return bouton;
         }
@@ -308,14 +259,6 @@ namespace Forge.Interface
         {
             var bouton = Commande(parent, nom, x, y, action, phrase: phrase); var cadre = (RectTransform)bouton.transform; cadre.sizeDelta = new Vector2(largeur, HauteurCommande);
             var texte = bouton.GetComponentInChildren<Text>(true); texte.rectTransform.sizeDelta = cadre.sizeDelta; texte.supportRichText = false; return bouton;
-        }
-
-        // La croix d'un panneau : une commande carrée dans son coin haut droit, au même endroit et au même dessin partout ; elle n'écrit aucun texte, sa phrase le dit au survol.
-        public static Button Croix(RectTransform panneau, Action fermer, string phrase)
-        {
-            var croix = Commande(panneau, "Fermer", panneau.sizeDelta.x - Espacement - HauteurCommande, 20, fermer, phrase: phrase);
-            EmblemeCommande.Reduire(croix, "croix", new Vector2(HauteurCommande, HauteurCommande));
-            return croix;
         }
 
         public static GameObject Creer()

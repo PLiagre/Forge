@@ -26,7 +26,7 @@ namespace Forge.Interface
         readonly Func<LecturePartie> partie; readonly Func<TerresDeLaCarte> terres; readonly Func<string, Lecture<TerresDuPays>> lireHabitants; readonly Func<Lecture<JourJoue>> jouerUnJour; readonly Func<string, Color?> couleur; readonly Action<long> voir;
         // Le pays montré : sa fiche jouable (nulle pour un pays que le monde ne propose pas), son identifiant, son nom et sa maison servis.
         FicheJouable montree; string paysMontre, nomMontre; IdentiteDeMaison maisonMontree; bool designe;
-        bool maisonVue, recuVu, envoi, aRecrire = true; int version = -1; TerresDeLaCarte terresEcrites; string etat = "";
+        bool maisonVue, recuVu, envoi, aRecrire = true; int version = -1; TerresDeLaCarte terresEcrites; string etat = "", nomEcrit = AUCUN;
         (string maison, Lecture<TerresDuPays> lu) habitants; Task<(string, Lecture<TerresDuPays>)> vol; readonly List<string> lignes = new List<string>();
 
         public RectTransform Panneau => panneau;
@@ -37,8 +37,9 @@ namespace Forge.Interface
         public string Choisi { get; private set; }
         public bool LectureEnVol => vol != null && !vol.IsCompleted;
         public FicheJouable Montree => montree;
-        public string TexteDuNom => designe ? Nom() : AUCUN;
-        // La fiche montrée, une ligne par chose dite ; ce qui empêche de commencer ; et ce que dit « Commencer » au survol.
+        // Ce qui est écrit à l'écran : le nom du pays montré ; sa fiche, une ligne par chose dite ; ce qui empêche de commencer ; et ce que dit « Commencer » au survol. Un pays
+        // désigné ne s'y lit qu'à l'image suivante.
+        public string TexteDuNom => nomEcrit;
         public string TexteDeLaFiche => string.Join("\n", lignes);
         public string TexteDeLEtat => etat;
         public string PhraseDeCommencer => commencer.Bulle.Phrase;
@@ -132,7 +133,7 @@ namespace Forge.Interface
 
         void Ecrire(LecturePartie lue)
         {
-            var f = feuille; f.Commencer(); lignes.Clear(); etat = Etat(lue); var conseilles = Conseilles();
+            var f = feuille; f.Commencer(); lignes.Clear(); etat = Etat(lue); nomEcrit = designe ? Nom() : AUCUN; var conseilles = Conseilles();
             if (conseilles.Count > 0) f.Section(CONSEILLES, "habitants"); foreach (var x in conseilles) Depart(f, x);
             if (designe) Fiche(f); if (etat.Length > 0) { f.Espace(4); f.Note(etat, lue?.Recu != null || lue?.Monde != null && !lue.Monde.Presente ? Ton.Mauvais : Ton.Sourd); }
             float bas = Pieces.ENTETE + 2 + f.Finir(8); commencer.Placer(MARGE, bas); panneau.sizeDelta = new Vector2(LARGEUR, bas + HAUTEUR_DE_COMMENCER + MARGE);

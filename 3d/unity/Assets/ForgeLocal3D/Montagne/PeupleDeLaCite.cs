@@ -373,7 +373,7 @@ namespace Forge.Montagne
         bool Etaler(Journal j, Halte h, ref Random r)
         {
             var c = chemins.Depuis(j.p.lot, h); if (c == null) return false; float depart = A(6.4f) + r.NextFloat(0, 90), soir = A(16.3f) + r.NextFloat(0, 130), va = j.Duree(c, "panier"); if (soir + va > JOUR - 10) soir = JOUR - 10 - va; if (depart + va > soir - 60) return false;
-            j.Attendre(depart); j.Marcher(c, false, new Acte("panier", "panier plein", "Porte sa marchandise au marché"), true); tenus[h.lot] = new float2(j.t, soir); j.Tenir(h, 0, new Acte("vendre", null, "Tient un étal au marché")); j.Attendre(soir); j.Marcher(c, true, new Acte("panier", "panier", "Rentre du marché"), false, true); j.Rentrer(); return true;
+            j.Attendre(depart); j.Marcher(c, false, new Acte("panier", "panier plein", "Porte sa marchandise"), true); tenus[h.lot] = new float2(j.t, soir); j.Tenir(h, 0, new Acte("vendre", null, "Tient un étal au marché")); j.Attendre(soir); j.Marcher(c, true, new Acte("panier", "panier", "Rentre du marché"), false, true); j.Rentrer(); return true;
         }
 
         // ---------- Ceux qui bâtissent ----------

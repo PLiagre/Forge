@@ -865,18 +865,16 @@ class ServeurMonde(ThreadingHTTPServer):
         with self.verrou_tick:
             if not any(m.id == maison_id for m in self.world.maisons):
                 raise MaisonInconnue(maison_id)
-            sources = self._sources_des_pays()
             return _serialiser(document_des_alertes(self.world, maison_id, self._noms,
-                                                    noms_des_pays_tenus(sources.table, sources.maisons)))
+                                                    noms_des_pays_tenus(self.world, self._sources_des_pays())))
 
     def octets_du_registre(self, maison_id):
         """`/registre` : les terres, les vassaux et les chantiers de la maison, sous le verrou du tick."""
         with self.verrou_tick:
             if not any(m.id == maison_id for m in self.world.maisons):
                 raise MaisonInconnue(maison_id)
-            sources = self._sources_des_pays()
             return _serialiser(document_du_registre(self.world, maison_id, self._noms,
-                                                    noms_des_pays_tenus(sources.table, sources.maisons)))
+                                                    noms_des_pays_tenus(self.world, self._sources_des_pays())))
 
     def octets_du_temps(self, cell_id):
         """`/temps` : la saison et le temps qu'il fait dans une terre, sous le verrou du tick."""

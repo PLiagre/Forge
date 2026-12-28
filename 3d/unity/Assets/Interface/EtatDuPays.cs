@@ -77,10 +77,11 @@ namespace Forge.Interface
             if (lue == null) return avant; if (!lue.Presente) { manques[typeof(T)] = lue.Absence; return null; } manques.Remove(typeof(T)); return sienne(lue.Donnees) ? lue.Donnees : avant;
         }
 
-        // Une maison se nomme par le pays qu'elle tient sur la carte ; un vassal, par sa terre, telle que le registre la dit.
+        // Une maison se nomme par le pays qu'elle tient sur la carte, celui où elle siège quand elle en tient plusieurs ; un vassal, par sa terre, telle que le registre la dit.
         void Nommer()
         {
             noms.Clear(); if (Registre != null) foreach (var v in Registre.Vassaux) noms[v.Maison] = v.Nom;
+            if (jouables != null) foreach (var f in jouables.Fiches) if (f.Pays.Nom != null && MaisonDuPays(f.Pays.Id) == f.Id && !noms.ContainsKey(f.Id)) noms[f.Id] = f.Pays.Nom;
             if (Carte != null) foreach (var p in Carte.Pays) if (p.Maison != null && p.Nom != null && !noms.ContainsKey(p.Maison.Id)) noms[p.Maison.Id] = p.Nom;
             if (Registre != null) noms[Registre.Maison] = Registre.Nom;
         }

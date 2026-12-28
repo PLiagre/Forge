@@ -11,13 +11,11 @@ import sim.constants as _constantes
 from sim import batiments as _batiments, cite as _cite, guerre as _guerre, quartiers as _quartiers
 from sim.chantiers import salaire_journee_kg
 from sim.departs import ration_journaliere, reserve_en_jours
-from sim.maisons import charger_maisons
 from sim.model import lire_stock_marchandise
 from sim.noms import nom_de_seigneur
 from sim.pays import _recoltes_30j
 from sim.pays_servis import noms_des_pays_tenus
 from sim.province_servie import A_UN_VASSAL, A_VOUS, tenue_du_bourg
-from sim.puissances import charger_table
 from sim.raisons import chaine, index_des_maisons, lignee_du_registre
 
 # Pourquoi personne n'a travaillé à un chantier, dans les mots du joueur.
@@ -169,6 +167,6 @@ def document_du_registre(monde, maison, noms, pays=None) -> dict:
 
     `noms` et `pays` : comme pour les alertes (`sim.alertes.document_des_alertes`).
     """
-    releve = Releve(monde, maison, noms, noms_des_pays_tenus(charger_table(), charger_maisons()) if pays is None else pays)
+    releve = Releve(monde, maison, noms, noms_des_pays_tenus(monde) if pays is None else pays)
     return {"maison": maison, "nom": releve.nom(maison), "tick": monde.ticks_ecoules, "date": monde.date_simulation,
             "terres": _terres(releve), "vassaux": _vassaux(releve), "chantiers": [c.en_document() for c in chantiers(releve)]}

@@ -204,7 +204,9 @@ namespace ForgeLocal3D.Captures
             for (int i = 0; i < IMAGES_DE_POSE; i++) yield return null;
             Vector3 vu = carte.camera.WorldToViewportPoint(mot.position);
             if (!mot.gameObject.activeInHierarchy || vu.z <= 0f || !libre.Contains(vu)) throw Faux("« hors de la carte » ne se lit pas près de " + ou + " : en " + vu + " de l'écran, partie libre " + libre);
-            Vector2 pres = milieu + ESTOMPE_KM * versLaTerre;
+            // Le point jugé longe la coupe, au plus loin des villes : un médaillon posé au bord couvre la terre sans qu'elle ait rien perdu de son estompe.
+            var pieds = Villes(carte).Figurines.Select(f => new Vector2(f.pied.x, f.pied.z)).ToArray();
+            Vector2 pres = Enumerable.Range(1, 19).Select(i => Vector2.Lerp(a, b, i / 20f) + ESTOMPE_KM * versLaTerre).Where(p => terrain.CelluleEn(p.x, p.y) != 0).DefaultIfEmpty(milieu + ESTOMPE_KM * versLaTerre).OrderByDescending(p => pieds.Min(q => Vector2.Distance(p, q))).First();
             if (terrain.CelluleEn(pres.x, pres.y) == 0) throw Faux("échantillon faussé : à " + ESTOMPE_KM + " km de la coupe de " + ou + ", la mer");
             if (terrain.EstompeEn(pres.x, pres.y) < ESTOMPE_MIN) throw Faux("à " + ESTOMPE_KM + " km de la coupe de " + ou + ", la terre ne s'estompe que de " + F(terrain.EstompeEn(pres.x, pres.y)));
             Color papier = Matiere(carte).GetColor("_Papier"); Color[] image = Rendre(carte); Vector2 ecran = Ecran(carte, carte.SurLeSol(pres.x, pres.y, 0f));

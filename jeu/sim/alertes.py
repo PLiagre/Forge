@@ -19,12 +19,10 @@ from sim import batiments as _batiments, cite as _cite, evenements as _evenement
 from sim import paix as _paix, quartiers as _quartiers, rencontres as _rencontres
 from sim.chantiers import salaire_journee_kg
 from sim.departs import ration_journaliere, reserve_en_jours
-from sim.maisons import charger_maisons
 from sim.model import lire_stock_marchandise
 from sim.pays_servis import noms_des_pays_tenus
 from sim.phrases import a, accorde, de, le, sujet
 from sim.province_servie import ecrire_masse
-from sim.puissances import charger_table
 from sim.raisons import en_conflit
 from sim.registre import Releve, chantiers
 from sim.site1400 import villes_dessinees
@@ -377,8 +375,8 @@ def document_des_alertes(monde, maison, noms, pays=None) -> dict:
     """`GET /alertes?maison=M` : ce qui réclame l'œil de la maison au tick courant, et les nouvelles de son année.
 
     `noms` : les noms servis des lieux, par cellule (`sim.noms.noms_depuis_monde`). `pays` : le nom du pays de chaque
-    maison qui règne (`pays_servis.noms_des_pays_tenus`), lu dans les tables quand il n'est pas donné.
+    maison qui règne (`pays_servis.noms_des_pays_tenus`), lu sur le monde quand il n'est pas donné.
     """
-    releve = _Releve(monde, maison, noms, noms_des_pays_tenus(charger_table(), charger_maisons()) if pays is None else pays)
+    releve = _Releve(monde, maison, noms, noms_des_pays_tenus(monde) if pays is None else pays)
     return {"maison": maison, "tick": monde.ticks_ecoules, "date": monde.date_simulation,
             "alertes": _alertes(releve), "nouvelles": _nouvelles(releve)}

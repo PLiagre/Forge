@@ -4989,6 +4989,9 @@ brûler : **la peste n'existe pas**, et aucune alerte ne la nomme.
 `GET /registre?maison=M` sert en une fois les listes que le joueur consulte
 (`sim/registre.py`). Rien ne s'y stocke non plus.
 
+- **`nom`** : le pays que la maison tient, tel que la carte l'écrit : sa terre de
+  départ, ou la puissance où elle siège quand elle règne sur plusieurs
+  (`pays_servis.noms_des_pays_tenus`). Les alertes nomment chacun de même.
 - **`terres`** : une ligne par cellule où la maison ou un vassal tient un lieu.
   Ses habitants, sa réserve (en kilos et en jours), sa plus longue faim et sa
   récolte de trente jours ne comptent que ces lieux-là, jamais ceux d'un autre

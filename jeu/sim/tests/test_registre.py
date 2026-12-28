@@ -17,8 +17,10 @@ import pytest
 import sim.constants as c
 from sim import alertes as A, batiments as B, cite as C, registre as R
 from sim.model import ecrire_stock_marchandise, lire_stock_marchandise
+from sim.jouables import maisons_jouables
 from sim.noms import noms_depuis_monde
 from sim.pays import pays
+from sim.pays_servis import noms_des_pays_tenus
 from sim.tests.test_carte_servie import _service_local
 from sim.tests.test_monde import requete_service
 from sim.world import World
@@ -104,6 +106,17 @@ def test_un_chantier_se_lit_tant_qu_il_dure_et_l_alerte_dit_la_meme_chose(monde,
     (alerte,) = [a for a in A.document_des_alertes(monde, SAVOIE, noms)["alertes"] if a["sorte"] == "chantier"]
     assert arretes["Grange"] == "sans grain" and {cas["mesure"] for cas in alerte["cas"]} == set(arretes.values())
     assert R.document_du_registre(monde, FRANCE, noms)["chantiers"] == []
+
+
+def test_un_pays_garde_le_nom_sous_lequel_on_l_a_choisi(depart, noms):
+    """L'accueil propose « Émirat du Zab » et « Bohême » : le registre ne les appelle ni « Banou Mozni », la maison qui y
+    règne, ni « Saint-Empire », l'autre pays du roi de Bohême."""
+    tenus = noms_des_pays_tenus(depart)
+    choix = {f["id"]: f["pays"]["nom"] for f in maisons_jouables(depart, noms=noms) if f["id"] in tenus}
+    assert {"Émirat du Zab", "Bohême", "Savoie"} <= set(choix.values()) and len(choix) > 50
+    assert {maison: tenus[maison] for maison in choix} == choix
+    for maison in (SAVOIE, "grande-9", *(m for m in choix if m.startswith("seigneurie-"))):
+        assert R.document_du_registre(depart, maison, noms, tenus)["nom"] == choix[maison]
 
 
 def test_la_lecture_ne_change_rien_et_le_service_la_sert(monde, noms):
