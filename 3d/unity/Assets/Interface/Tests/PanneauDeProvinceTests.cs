@@ -133,7 +133,7 @@ namespace Forge.Interface.Tests
         [TestCase(0.4, "Rien")] [TestCase(-12, "Rien")] [TestCase(1, "1 jour")] [TestCase(59.9, "59 jours")] [TestCase(60, "2 mois")] [TestCase(216.3, "7 mois")]
         public void Une_reserve_se_dit_en_jours_puis_en_mois(double jours, string dite) => Assert.That(PanneauDeProvince.Duree(jours), Is.EqualTo(dite));
 
-        [TestCase(0.1125, "+11 %")] [TestCase(-0.078, "-8 %")] [TestCase(0.0045, "+0,5 %")] [TestCase(-0.3, "-30 %")]
+        [TestCase(0.1125, "+11 %")] [TestCase(-0.078, "−8 %")] [TestCase(0.0045, "+0,5 %")] [TestCase(-0.3, "−30 %")]
         public void Un_effet_s_arrondit_sur_sa_plaque(double fraction, string ecrit) => Assert.That(PanneauDeProvince.PourCent(fraction).Replace(' ', ' '), Is.EqualTo(ecrit));
 
         static Rect Zone(Transform t) { var c = new Vector3[4]; ((RectTransform)t).GetWorldCorners(c); return Rect.MinMaxRect(c.Min(v => v.x), c.Min(v => v.y), c.Max(v => v.x), c.Max(v => v.y)); }

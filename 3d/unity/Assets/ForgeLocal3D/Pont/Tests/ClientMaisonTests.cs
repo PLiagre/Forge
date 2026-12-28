@@ -89,7 +89,7 @@ namespace Forge.Pont.Tests
                 Assert.IsTrue(e.Presente && e.Donnees.Nom == "Maison d'Épreuve" && e.Donnees.Lieux.Count == 2 && e.Donnees.Absents.Count == 0 && e.Donnees.Siege.Position.Value.X == 4276473.25, e.Absence);
             }
             var noms = new List<string>(); foreach (var p in typeof(MaisonLue).GetProperties()) noms.Add(p.Name);
-            CollectionAssert.AreEquivalent(new[] { "Id", "Nom", "Siege", "Lieux", "Absents" }, noms);
+            CollectionAssert.AreEquivalent(new[] { "Id", "Nom", "Siege", "Chef", "Lieux", "Absents" }, noms);
         }
         [TestCase("\"id\":\"seigneurie-temoin\",", "", "clé absente : id")] [TestCase("\"nom\":\"Maison d'Épreuve\",", "", "clé absente : nom")]
         [TestCase("\"siege\":{\"cell_id\":9922,\"rang\":1,\"nom\":\"Le Siège\",\"point\":{\"x_m\":4276473.25,\"y_m\":1135517.5}},", "", "clé absente : siege")] [TestCase(",\"lieux\":[{\"cell_id\":9922,\"rang\":1},{\"cell_id\":10417,\"rang\":0}]", "", "clé absente : lieux")]
@@ -182,6 +182,19 @@ namespace Forge.Pont.Tests
                 Assert.Throws<NotSupportedException>(() => ((IDictionary<string, double>)a.Donnees.Grenier).Add("sel", 1));
             }
             CollectionAssert.AreEqual(new[] { "GET /maison?id=seigneurie-temoin", "GET /maison?id=seigneurie-temoin", "GET /maison?id=seigneurie-temoin" }, Recues());
+        }
+        // Le nom du chef ; sans chef connu, la raison le dit ; une réponse qui n'en parle pas n'en invente pas.
+        [Test] public void LeChefSeLitOuDitSaRaison()
+        {
+            const string absent = "  aucun chef connu  "; string chef = Muter("\"absents\":{}", "\"absents\":{},\"chef\":{\"nom\":\"Jeanne d'Épreuve\",\"naissance\":null,\"source\":null}"), nul = Muter("\"absents\":{}", "\"absents\":{\"chef\":\"" + absent + "\"},\"chef\":null");
+            string sansRaison = Muter("\"absents\":{}", "\"absents\":{},\"chef\":null"), enTrop = chef.Replace("\"absents\":{}", "\"absents\":{\"chef\":\"en trop\"}"), sansNom = chef.Replace("\"nom\":\"Jeanne d'Épreuve\",", ""), texte = Muter("\"absents\":{}", "\"absents\":{},\"chef\":\"Jeanne\"");
+            Servir((200, chef), (200, nul), (200, Temoin), (200, sansRaison), (200, enTrop), (200, sansNom), (200, texte));
+            using (var c = new ClientMaison(port, TimeSpan.FromSeconds(5)))
+            {
+                var l = c.Lire(Id); Assert.AreEqual("Jeanne d'Épreuve", l.Donnees?.Chef, l.Absence); l = c.Lire(Id); Assert.IsTrue(l.Presente && l.Donnees.Chef == null && l.Donnees.Absents["chef"] == absent, l.Absence);
+                l = c.Lire(Id); Assert.IsTrue(l.Presente && l.Donnees.Chef == null && l.Donnees.Absents.Count == 0, l.Absence);
+                Absente(c.Lire(Id), "clé absents.chef"); Absente(c.Lire(Id), "clé absents.chef"); Absente(c.Lire(Id), "clé absente : chef.nom"); Absente(c.Lire(Id), "clé chef :");
+            }
         }
         [Test] public void UnSuzerainNulEstUneRacineSansRaison()
         {

@@ -100,6 +100,7 @@ def lire_fiche(texte: str) -> dict:
 # Les mots du monde, recopiés de `TexteDuMonde.cs` : le juge écrit à l'octet comme le Pont. Les milliers se
 # séparent par U+00A0 posé à la main, jamais par la culture du système.
 NBSP = "\u00a0"
+MOINS = "\u2212"  # le signe moins, de la largeur du plus ; le trait d'union se lit comme un tiret
 # Les arrondis se font sur la valeur exacte du flottant (`Decimal(x)`), moitié vers le haut : jamais `round()`, qui va au pair.
 _CONTEXTE = decimal.Context(prec=400, rounding=decimal.ROUND_HALF_UP)
 
@@ -111,8 +112,8 @@ def _entier(n) -> int:
 
 
 def nombre(n: int) -> str:
-    """`TexteDuMonde.Nombre` : groupes de trois chiffres séparés par NBSP, « - » devant."""
-    return f"{_entier(n):,}".replace(",", NBSP)
+    """`TexteDuMonde.Nombre` : groupes de trois chiffres séparés par NBSP, `MOINS` devant."""
+    return f"{_entier(n):,}".replace(",", NBSP).replace("-", MOINS)
 
 
 def jours(n: int) -> str:
@@ -160,7 +161,7 @@ def masse(kg: float) -> str:
         ecrit = format(_arrondi(Decimal(t), 1), "f").replace(".", ",") + " t"
     else:
         ecrit = nombre(int(_arrondi(Decimal(t), 0))) + " t"
-    return "-" + ecrit if kg < 0 and ecrit != "0 kg" else ecrit  # un reste négatif arrondi à zéro ne s'écrit pas « -0 kg »
+    return MOINS + ecrit if kg < 0 and ecrit != "0 kg" else ecrit  # un reste négatif arrondi à zéro ne s'écrit pas « −0 kg »
 
 
 def bourg(lieu: dict) -> str:

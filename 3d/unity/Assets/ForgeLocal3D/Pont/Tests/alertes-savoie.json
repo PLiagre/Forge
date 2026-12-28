@@ -1,0 +1,323 @@
+{
+ "calme": {
+  "alertes": [],
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 61
+  },
+  "maison": "grande-12",
+  "nouvelles": [],
+  "tick": 60
+ },
+ "tout": {
+  "alertes": [
+   {
+    "cas": [
+     {
+      "cell_id": 10434,
+      "cle": "siege:10434:48",
+      "depuis": 48,
+      "dit": "Siège de Bourg-en-Bresse par la France : 1 200 hommes, depuis 12 jours",
+      "lieu": "Bourg-en-Bresse",
+      "mesure": "1 200 hommes",
+      "rang": 0,
+      "tenue": "vassal"
+     }
+    ],
+    "gravite": "danger",
+    "nom": "Siège",
+    "nombre": 1,
+    "sorte": "siege"
+   },
+   {
+    "cas": [
+     {
+      "armee": 8,
+      "cell_id": 10433,
+      "cle": "attaque:8:10433",
+      "depuis": null,
+      "dit": "2 500 hommes de la France marchent sur Chambéry : 43 jours",
+      "lieu": "Chambéry",
+      "mesure": "43 jours",
+      "rang": 0,
+      "tenue": "vous"
+     }
+    ],
+    "gravite": "danger",
+    "nom": "Ennemi en marche",
+    "nombre": 1,
+    "sorte": "attaque"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10433,
+      "cle": "famine:10433:0",
+      "depuis": 37,
+      "dit": "On meurt de faim à Chambéry depuis 23 jours",
+      "lieu": "Chambéry",
+      "mesure": "23 jours",
+      "rang": 0,
+      "tenue": "vous"
+     }
+    ],
+    "gravite": "danger",
+    "nom": "Famine",
+    "nombre": 1,
+    "sorte": "famine"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10433,
+      "cle": "fievre:10433:40",
+      "depuis": 40,
+      "dit": "Fièvre à Chambéry : 863 malades, La Leysse",
+      "lieu": "Chambéry",
+      "mesure": "863 malades",
+      "rang": 0,
+      "tenue": "vous"
+     }
+    ],
+    "gravite": "danger",
+    "nom": "Fièvre",
+    "nombre": 1,
+    "sorte": "fievre"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10433,
+      "cle": "incendie:10433:58",
+      "depuis": 58,
+      "dit": "Le feu a pris 3 maisons à Chambéry, Rue de la Reine",
+      "lieu": "Chambéry",
+      "mesure": "3 maisons",
+      "rang": 0,
+      "tenue": "vous"
+     }
+    ],
+    "gravite": "danger",
+    "nom": "Incendie",
+    "nombre": 1,
+    "sorte": "incendie"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10322,
+      "cle": "guerre:90",
+      "depuis": 55,
+      "dit": "La France déclare la guerre à la Savoie",
+      "guerre": 90,
+      "lieu": "France",
+      "mesure": "il y a 5 jours",
+      "rang": 0
+     }
+    ],
+    "gravite": "danger",
+    "nom": "Guerre déclarée",
+    "nombre": 1,
+    "sorte": "guerre"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10433,
+      "cle": "evenement:famine:60",
+      "depuis": 60,
+      "dit": "La famine dure : 30 jours pour décider",
+      "lieu": "La famine dure",
+      "mesure": "30 jours",
+      "rang": 0
+     }
+    ],
+    "gravite": "attention",
+    "nom": "Décision attendue",
+    "nombre": 1,
+    "sorte": "evenement"
+   },
+   {
+    "cas": [
+     {
+      "armee": 9,
+      "cell_id": 10433,
+      "cle": "vivres:9",
+      "depuis": null,
+      "dit": "400 hommes à Chambéry : 3 jours de vivres",
+      "lieu": "Chambéry",
+      "mesure": "3 jours",
+      "rang": 0
+     }
+    ],
+    "gravite": "attention",
+    "nom": "Armée sans vivres",
+    "nombre": 1,
+    "sorte": "vivres"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10433,
+      "cle": "grenier",
+      "depuis": null,
+      "dit": "Il manque 380 kg à votre grenier pour payer les chantiers ouverts",
+      "lieu": "Votre grenier",
+      "mesure": "manque 380 kg",
+      "rang": 0
+     }
+    ],
+    "gravite": "attention",
+    "nom": "Grenier trop bas",
+    "nombre": 1,
+    "sorte": "grenier"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10433,
+      "cle": "chantier:10433:0",
+      "depuis": null,
+      "dit": "Chantier arrêté à Chambéry : Forge, sans grain",
+      "lieu": "Forge, Chambéry",
+      "lot": 544,
+      "mesure": "sans grain",
+      "rang": 0
+     },
+     {
+      "cell_id": 10433,
+      "cle": "chantier:10433:1",
+      "depuis": null,
+      "dit": "Chantier arrêté à Chambéry : Logis, sans bras",
+      "lieu": "Logis, Chambéry",
+      "lot": 545,
+      "mesure": "sans bras",
+      "rang": 0
+     }
+    ],
+    "gravite": "attention",
+    "nom": "Chantier arrêté",
+    "nombre": 2,
+    "sorte": "chantier"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10322,
+      "cle": "offre:0",
+      "depuis": 57,
+      "dit": "La France propose la paix : 27 jours pour répondre",
+      "lieu": "France",
+      "mesure": "27 jours",
+      "proposition": 0,
+      "rang": 0
+     }
+    ],
+    "gravite": "information",
+    "nom": "Offre de paix",
+    "nombre": 1,
+    "sorte": "offre"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10433,
+      "cle": "acheve:0",
+      "depuis": 59,
+      "dit": "Grange : chantier achevé à Chambéry",
+      "lieu": "Grange, Chambéry",
+      "mesure": "il y a 1 jour",
+      "rang": 0
+     }
+    ],
+    "gravite": "bonne",
+    "nom": "Chantier achevé",
+    "nombre": 1,
+    "sorte": "acheve"
+   }
+  ],
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 61
+  },
+  "maison": "grande-12",
+  "nouvelles": [
+   {
+    "cell_id": 10433,
+    "chez_vous": true,
+    "cle": "famine:10433:0:60",
+    "date": {
+     "annee": 1400,
+     "jour_de_l_annee": 61
+    },
+    "dit": "La famine prend Chambéry",
+    "gravite": "danger",
+    "nom": "Famine",
+    "rang": 0,
+    "sorte": "famine",
+    "tick": 60
+   },
+   {
+    "cell_id": 10433,
+    "chez_vous": true,
+    "cle": "acheve:0",
+    "date": {
+     "annee": 1400,
+     "jour_de_l_annee": 60
+    },
+    "dit": "Grange : chantier achevé à Chambéry",
+    "gravite": "bonne",
+    "nom": "Chantier achevé",
+    "rang": 0,
+    "sorte": "acheve",
+    "tick": 59
+   },
+   {
+    "cell_id": 10433,
+    "chez_vous": true,
+    "cle": "incendie:10433:58",
+    "date": {
+     "annee": 1400,
+     "jour_de_l_annee": 59
+    },
+    "dit": "Incendie à Chambéry · Rue de la Reine · 3 maisons, 2 morts",
+    "gravite": "danger",
+    "nom": "Incendie",
+    "rang": 0,
+    "sorte": "incendie",
+    "tick": 58
+   },
+   {
+    "cell_id": 10322,
+    "chez_vous": true,
+    "cle": "guerre:90",
+    "date": {
+     "annee": 1400,
+     "jour_de_l_annee": 56
+    },
+    "dit": "La France déclare la guerre à la Savoie",
+    "gravite": "danger",
+    "nom": "Guerre déclarée",
+    "rang": 0,
+    "sorte": "guerre",
+    "tick": 55
+   },
+   {
+    "cell_id": 10433,
+    "chez_vous": true,
+    "cle": "fievre:10433:40",
+    "date": {
+     "annee": 1400,
+     "jour_de_l_annee": 41
+    },
+    "dit": "Fièvre à Chambéry · La Leysse · 863 malades, 43 morts",
+    "gravite": "danger",
+    "nom": "Fièvre",
+    "rang": 0,
+    "sorte": "fievre",
+    "tick": 40
+   }
+  ],
+  "tick": 60
+ }
+}

@@ -151,6 +151,19 @@ namespace Forge.Pont.Tests
             CollectionAssert.AreEqual(new[] { requete }, Recues(), "un seul POST /vitesse, sans corps, jamais /tick");
         }
 
+        // Un jour demandé part seul, sans vitesse ; le jour rendu est celui du service, et une réponse sans date est refusée.
+        [Test]
+        public void JouerDemandeSesJoursEtRelitLeJourRendu()
+        {
+            const string JOUR = "{\"tick\":6,\"date\":{\"annee\":1400,\"jour_de_l_annee\":7},\"bataille\":null}"; Servir((200, JOUR), (200, RemplacerUneFois(JOUR, "\"date\":{\"annee\":1400,\"jour_de_l_annee\":7},", "")));
+            using (var client = new ClientHorloge(port, TimeSpan.FromSeconds(5)))
+            {
+                var joue = client.Jouer(1); Assert.IsTrue(joue.Presente && joue.Donnees.Tick == 6 && joue.Donnees.Date.Annee == 1400 && joue.Donnees.Date.JourDeLAnnee == 7, joue.Absence);
+                Absente(client.Jouer(3), "horloge : ", "clé absente : date"); CollectionAssert.AreEqual(new[] { "POST /tick?n=1 []", "POST /tick?n=3 []" }, Recues(), "un POST /tick par demande, sans corps, jamais /vitesse");
+                Assert.Throws<ArgumentOutOfRangeException>(() => client.Jouer(0)); Assert.AreEqual(2, Recues().Length, "une demande fautive ne part pas");
+            }
+        }
+
         // Une lecture réussie, puis une panne : l'absence est nouvelle et ne présente aucune ancienne donnée. Aucune redirection n'est suivie.
         [Test]
         public void UnePanneRendUneAbsenceQuiNommeSaCause([Values] Operation operation, [Values("fermé", "muet", "400", "500", "302", "json")] string panne)

@@ -1,0 +1,406 @@
+{
+ "automne": {
+  "cell_id": 10433,
+  "ciel": "couvert",
+  "ciel_nom": "Ciel couvert",
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 301
+  },
+  "jour_h": 9.9,
+  "mois": [
+   {
+    "dernier_jour": 31,
+    "premier_jour": 1,
+    "recolte": 0.871,
+    "saison": "hiver",
+    "temperature_c": 2
+   },
+   {
+    "dernier_jour": 59,
+    "premier_jour": 32,
+    "recolte": 0.919,
+    "saison": "hiver",
+    "temperature_c": 3
+   },
+   {
+    "dernier_jour": 90,
+    "premier_jour": 60,
+    "recolte": 0.986,
+    "saison": "printemps",
+    "temperature_c": 6
+   },
+   {
+    "dernier_jour": 120,
+    "premier_jour": 91,
+    "recolte": 1.061,
+    "saison": "printemps",
+    "temperature_c": 10
+   },
+   {
+    "dernier_jour": 151,
+    "premier_jour": 121,
+    "recolte": 1.117,
+    "saison": "printemps",
+    "temperature_c": 14
+   },
+   {
+    "dernier_jour": 181,
+    "premier_jour": 152,
+    "recolte": 1.144,
+    "saison": "ete",
+    "temperature_c": 18
+   },
+   {
+    "dernier_jour": 212,
+    "premier_jour": 182,
+    "recolte": 1.131,
+    "saison": "ete",
+    "temperature_c": 19
+   },
+   {
+    "dernier_jour": 243,
+    "premier_jour": 213,
+    "recolte": 1.082,
+    "saison": "ete",
+    "temperature_c": 19
+   },
+   {
+    "dernier_jour": 273,
+    "premier_jour": 244,
+    "recolte": 1.011,
+    "saison": "automne",
+    "temperature_c": 16
+   },
+   {
+    "dernier_jour": 304,
+    "premier_jour": 274,
+    "recolte": 0.938,
+    "saison": "automne",
+    "temperature_c": 11
+   },
+   {
+    "dernier_jour": 334,
+    "premier_jour": 305,
+    "recolte": 0.88,
+    "saison": "automne",
+    "temperature_c": 7
+   },
+   {
+    "dernier_jour": 365,
+    "premier_jour": 335,
+    "recolte": 0.856,
+    "saison": "hiver",
+    "temperature_c": 4
+   }
+  ],
+  "recolte": 0.913,
+  "saison": "automne",
+  "saison_nom": "Automne",
+  "temperature_c": 5,
+  "tick": 300
+ },
+ "ete": {
+  "cell_id": 10433,
+  "ciel": "orage",
+  "ciel_nom": "Orage",
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 211
+  },
+  "jour_h": 14.7,
+  "mois": [
+   {
+    "dernier_jour": 31,
+    "premier_jour": 1,
+    "recolte": 0.871,
+    "saison": "hiver",
+    "temperature_c": 2
+   },
+   {
+    "dernier_jour": 59,
+    "premier_jour": 32,
+    "recolte": 0.919,
+    "saison": "hiver",
+    "temperature_c": 3
+   },
+   {
+    "dernier_jour": 90,
+    "premier_jour": 60,
+    "recolte": 0.986,
+    "saison": "printemps",
+    "temperature_c": 6
+   },
+   {
+    "dernier_jour": 120,
+    "premier_jour": 91,
+    "recolte": 1.061,
+    "saison": "printemps",
+    "temperature_c": 10
+   },
+   {
+    "dernier_jour": 151,
+    "premier_jour": 121,
+    "recolte": 1.117,
+    "saison": "printemps",
+    "temperature_c": 14
+   },
+   {
+    "dernier_jour": 181,
+    "premier_jour": 152,
+    "recolte": 1.144,
+    "saison": "ete",
+    "temperature_c": 18
+   },
+   {
+    "dernier_jour": 212,
+    "premier_jour": 182,
+    "recolte": 1.131,
+    "saison": "ete",
+    "temperature_c": 19
+   },
+   {
+    "dernier_jour": 243,
+    "premier_jour": 213,
+    "recolte": 1.082,
+    "saison": "ete",
+    "temperature_c": 19
+   },
+   {
+    "dernier_jour": 273,
+    "premier_jour": 244,
+    "recolte": 1.011,
+    "saison": "automne",
+    "temperature_c": 16
+   },
+   {
+    "dernier_jour": 304,
+    "premier_jour": 274,
+    "recolte": 0.938,
+    "saison": "automne",
+    "temperature_c": 11
+   },
+   {
+    "dernier_jour": 334,
+    "premier_jour": 305,
+    "recolte": 0.88,
+    "saison": "automne",
+    "temperature_c": 7
+   },
+   {
+    "dernier_jour": 365,
+    "premier_jour": 335,
+    "recolte": 0.856,
+    "saison": "hiver",
+    "temperature_c": 4
+   }
+  ],
+  "recolte": 1.113,
+  "saison": "ete",
+  "saison_nom": "Été",
+  "temperature_c": 24,
+  "tick": 210
+ },
+ "hiver": {
+  "cell_id": 10433,
+  "ciel": "neige",
+  "ciel_nom": "Neige",
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 33
+  },
+  "jour_h": 9.5,
+  "mois": [
+   {
+    "dernier_jour": 31,
+    "premier_jour": 1,
+    "recolte": 0.871,
+    "saison": "hiver",
+    "temperature_c": 2
+   },
+   {
+    "dernier_jour": 59,
+    "premier_jour": 32,
+    "recolte": 0.919,
+    "saison": "hiver",
+    "temperature_c": 3
+   },
+   {
+    "dernier_jour": 90,
+    "premier_jour": 60,
+    "recolte": 0.986,
+    "saison": "printemps",
+    "temperature_c": 6
+   },
+   {
+    "dernier_jour": 120,
+    "premier_jour": 91,
+    "recolte": 1.061,
+    "saison": "printemps",
+    "temperature_c": 10
+   },
+   {
+    "dernier_jour": 151,
+    "premier_jour": 121,
+    "recolte": 1.117,
+    "saison": "printemps",
+    "temperature_c": 14
+   },
+   {
+    "dernier_jour": 181,
+    "premier_jour": 152,
+    "recolte": 1.144,
+    "saison": "ete",
+    "temperature_c": 18
+   },
+   {
+    "dernier_jour": 212,
+    "premier_jour": 182,
+    "recolte": 1.131,
+    "saison": "ete",
+    "temperature_c": 19
+   },
+   {
+    "dernier_jour": 243,
+    "premier_jour": 213,
+    "recolte": 1.082,
+    "saison": "ete",
+    "temperature_c": 19
+   },
+   {
+    "dernier_jour": 273,
+    "premier_jour": 244,
+    "recolte": 1.011,
+    "saison": "automne",
+    "temperature_c": 16
+   },
+   {
+    "dernier_jour": 304,
+    "premier_jour": 274,
+    "recolte": 0.938,
+    "saison": "automne",
+    "temperature_c": 11
+   },
+   {
+    "dernier_jour": 334,
+    "premier_jour": 305,
+    "recolte": 0.88,
+    "saison": "automne",
+    "temperature_c": 7
+   },
+   {
+    "dernier_jour": 365,
+    "premier_jour": 335,
+    "recolte": 0.856,
+    "saison": "hiver",
+    "temperature_c": 4
+   }
+  ],
+  "recolte": 0.894,
+  "saison": "hiver",
+  "saison_nom": "Hiver",
+  "temperature_c": -1,
+  "tick": 32
+ },
+ "printemps": {
+  "cell_id": 10433,
+  "ciel": "soleil",
+  "ciel_nom": "Grand soleil",
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 121
+  },
+  "jour_h": 14.2,
+  "mois": [
+   {
+    "dernier_jour": 31,
+    "premier_jour": 1,
+    "recolte": 0.871,
+    "saison": "hiver",
+    "temperature_c": 2
+   },
+   {
+    "dernier_jour": 59,
+    "premier_jour": 32,
+    "recolte": 0.919,
+    "saison": "hiver",
+    "temperature_c": 3
+   },
+   {
+    "dernier_jour": 90,
+    "premier_jour": 60,
+    "recolte": 0.986,
+    "saison": "printemps",
+    "temperature_c": 6
+   },
+   {
+    "dernier_jour": 120,
+    "premier_jour": 91,
+    "recolte": 1.061,
+    "saison": "printemps",
+    "temperature_c": 10
+   },
+   {
+    "dernier_jour": 151,
+    "premier_jour": 121,
+    "recolte": 1.117,
+    "saison": "printemps",
+    "temperature_c": 14
+   },
+   {
+    "dernier_jour": 181,
+    "premier_jour": 152,
+    "recolte": 1.144,
+    "saison": "ete",
+    "temperature_c": 18
+   },
+   {
+    "dernier_jour": 212,
+    "premier_jour": 182,
+    "recolte": 1.131,
+    "saison": "ete",
+    "temperature_c": 19
+   },
+   {
+    "dernier_jour": 243,
+    "premier_jour": 213,
+    "recolte": 1.082,
+    "saison": "ete",
+    "temperature_c": 19
+   },
+   {
+    "dernier_jour": 273,
+    "premier_jour": 244,
+    "recolte": 1.011,
+    "saison": "automne",
+    "temperature_c": 16
+   },
+   {
+    "dernier_jour": 304,
+    "premier_jour": 274,
+    "recolte": 0.938,
+    "saison": "automne",
+    "temperature_c": 11
+   },
+   {
+    "dernier_jour": 334,
+    "premier_jour": 305,
+    "recolte": 0.88,
+    "saison": "automne",
+    "temperature_c": 7
+   },
+   {
+    "dernier_jour": 365,
+    "premier_jour": 335,
+    "recolte": 0.856,
+    "saison": "hiver",
+    "temperature_c": 4
+   }
+  ],
+  "recolte": 1.092,
+  "saison": "printemps",
+  "saison_nom": "Printemps",
+  "temperature_c": 12,
+  "tick": 120
+ }
+}

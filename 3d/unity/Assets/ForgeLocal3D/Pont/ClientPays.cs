@@ -125,12 +125,13 @@ namespace Forge.Pont
         public Lecture<GestesDuPays> LireGestes(string id)
         {
             if (string.IsNullOrWhiteSpace(id)) throw new ArgumentException("un identifiant de maison non vide attendu", nameof(id));
-            return service.Demander(HttpMethod.Get, "/pays?maison=" + Uri.EscapeDataString(id), racine =>
-            {
-                PaysLu pays = Pays(racine, id);
-                return new GestesDuPays(pays, Gestes(Objet(racine, "jauges"), pays));
-            });
+            return service.Demander(HttpMethod.Get, "/pays?maison=" + Uri.EscapeDataString(id), racine => AvecSesGestes(racine, id));
         }
+        // Les mêmes lectures, d'une réponse déjà en main.
+        public static Lecture<PaysLu> Relire(string json, string id) => Champs.Relire(json, "pays : ", racine => Pays(racine, id));
+        public static Lecture<TerresDuPays> RelireTerres(string json, string id) => Champs.Relire(json, "pays : ", racine => Terres(racine, id));
+        public static Lecture<GestesDuPays> RelireGestes(string json, string id) => Champs.Relire(json, "pays : ", racine => AvecSesGestes(racine, id));
+        static GestesDuPays AvecSesGestes(Dictionary<string, object> racine, string id) { PaysLu pays = Pays(racine, id); return new GestesDuPays(pays, Gestes(Objet(racine, "jauges"), pays)); }
         static List<GesteLu> Gestes(Dictionary<string, object> jauges, PaysLu pays)
         {
             var brutes = Objet(jauges, "jauges.gestes");

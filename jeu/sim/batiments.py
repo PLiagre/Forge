@@ -156,11 +156,15 @@ def verifier(monde, maison, cell_id, nature, types, engages=()) -> str | None:
     bourg = next((l for l in cellule.lieux if l.rang == 0), None)
     if bourg is None or bourg.maitre != maison:
         return f"pas sur vos terres : le bourg de la cellule {cell_id} est à {getattr(bourg, 'maitre', None)!r}"
-    if type_.un_par_cellule and (
-            any(b.cell_id == cell_id and b.nature == nature for b in getattr(monde, "batiments_de_province", ()))
-            or (cell_id, nature) in engages):
-        seul, un = ("une seule", "une") if type_.genre == "f" else ("un seul", "un")
-        return f"{seul} {type_.nom.lower()} par province : la cellule {cell_id} en a déjà {un}"
+    if type_.un_par_cellule:
+        deja = next((b for b in getattr(monde, "batiments_de_province", ())
+                     if b.cell_id == cell_id and b.nature == nature), None)
+        if deja is not None or (cell_id, nature) in engages:
+            # Le joueur lit cette phrase telle quelle : ni identifiant, ni nombre nu.
+            seul, il, e = ("une seule", "elle", "e") if type_.genre == "f" else ("un seul", "il", "")
+            ou_en = (f"commandé{e}, le chantier s'ouvre demain" if deja is None
+                     else "en chantier" if deja.en_chantier else f"bâti{e}")
+            return f"{seul} {type_.nom.lower()} par province : {il} est déjà {ou_en}"
     cout = cout_kg(monde, type_, cell_id)
     disponible = grain_disponible_kg(monde, maison, types, engages)
     if disponible < cout:
