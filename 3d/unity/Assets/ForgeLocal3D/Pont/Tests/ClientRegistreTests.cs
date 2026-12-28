@@ -22,7 +22,7 @@ namespace Forge.Pont.Tests
             var chambery = r.Terre(10433); Assert.AreEqual(("Chambéry", "vous", 2L, 0L), (chambery.Nom, chambery.Tenue, chambery.Lieux, chambery.FaimJours)); Assert.AreEqual(O(L(b["terres"])[0])["reserve_kg"], chambery.ReserveKg);
             var bourg = r.Terre(10434); Assert.AreEqual(("vassal", "Seigneur de Bourg-en-Bresse", 23L), (bourg.Tenue, bourg.Seigneur, bourg.FaimJours)); Assert.IsNull(r.Terre(1));
             Assert.AreEqual(r.Terres.Sum(t => t.Habitants), L(b["terres"]).Sum(t => (double)O(t)["habitants"])); Assert.IsTrue(r.Vassaux.All(v => v.Nom.Length > 0 && v.Lieux > 0)); Assert.IsNull(r.Vassaux[0].GrenierKg);
-            Assert.IsNull(r.Chantiers[0].Arret); Assert.IsTrue(r.Chantiers[0].Part > 0 && r.Chantiers[0].Part < 1 && r.Chantiers[0].Jours > 0); Assert.AreEqual("sans grain", r.Chantiers[1].Arret); Assert.IsNull(r.Chantiers[1].Lot);
+            Assert.IsNull(r.Chantiers[0].Arret); Assert.IsTrue(r.Chantiers[0].Part > 0 && r.Chantiers[0].Part < 1 && r.Chantiers[0].Jours > 0); Assert.AreEqual("sans grain", r.Chantiers[1].Arret); Assert.IsNull(r.Chantiers[1].Lot); CollectionAssert.AreEqual(new[] { ClientCite.FORTERESSE, "grange" }, r.Chantiers.Select(c => c.Ouvrage));
         }
 
         [Test] public void Une_cle_absente_ou_fausse_refuse_la_reponse_en_la_nommant()

@@ -20,6 +20,9 @@ namespace Forge.Interface
             e = etat; m = main; Cadre = Pieces.Panneau(toile, NOM, Pieces.HAUT_DROITE, X, Y, LARGEUR, 100); feuille = new Feuille(SocleInterface.Cadre(Cadre, "Page", MARGE, 0, LARGEUR - 2 * MARGE, 0), LARGEUR - 2 * MARGE); Cadre.gameObject.SetActive(false);
         }
 
+        // Un château porte son nom, puis celui de l'étape qui monte : la liste n'a la place que du sien, l'infobulle dit les deux.
+        static string Court(string nom) { int i = nom.IndexOf(" : ", StringComparison.Ordinal); return i < 0 ? nom : nom.Substring(0, i); }
+
         // À chaque image ; `armee` : celle que le joueur tient, dont la ligne reste allumée.
         public void Afficher(long? armee = null)
         {
@@ -31,7 +34,7 @@ namespace Forge.Interface
             }
             if (e.Ordres != null) Partie("Armées", PagesDuPays.ARMEES, e.Ordres.Armees, a => f.Rangee(PagesDuPays.NomDArmee(e, a), Pieces.LIGNE, PagesDuPays.DArmee(e, a), () => m.Armee(a.Identifiant), armee == a.Identifiant, Case.Icone(PagesDuPays.IconeDArmee(a)), Case.Libelle(PagesDuPays.NomDArmee(e, a)), Case.Valeur(TexteDuMonde.Nombre(a.Hommes), Ton.Sourd)));
             Partie("Sièges", PagesDuPays.ARMEES, e.Sieges.ToList(), s => f.Rangee(e.NomDuLieu(s.CellId), PagesDuPays.DuSiege(e, s), () => m.Garder(s.CellId), Case.Icone("AlertesEtOrdres/siege"), Case.Libelle(e.NomDuLieu(s.CellId)), Case.Valeur(TexteDuMonde.Nombre(s.Restent), e.EstDesSiens(s.Defenseur) ? Ton.Mauvais : Ton.Sourd), Case.Avance(s.Habitants > 0 ? (float)s.Restent / s.Habitants : 0, e.EstDesSiens(s.Defenseur) ? Ton.Mauvais : Ton.Normal)));
-            if (e.Registre != null) Partie("Chantiers", PagesDuPays.CHANTIERS, e.Registre.Chantiers, c => f.Rangee(c.Nom, PagesDuPays.DuChantier(c), () => m.Chantier(c), Case.Icone(PagesDuPays.IconeDeChantier(c)), Case.Libelle(c.Nom), Case.Valeur(c.Arret == null ? TexteDuMonde.Jours(c.Jours) : "arrêté", c.Arret == null ? Ton.Sourd : Ton.Mauvais), Case.Avance((float)c.Part, c.Arret == null ? Ton.Normal : Ton.Mauvais)));
+            if (e.Registre != null) Partie("Chantiers", PagesDuPays.CHANTIERS, e.Registre.Chantiers, c => f.Rangee(c.Nom, PagesDuPays.DuChantier(c), () => m.Chantier(c), Case.Icone(PagesDuPays.IconeDeChantier(c)), Case.Libelle(Court(c.Nom)), Case.Valeur(c.Arret == null ? TexteDuMonde.Jours(c.Jours) : "arrêté", c.Arret == null ? Ton.Sourd : Ton.Mauvais), Case.Avance((float)c.Part, c.Arret == null ? Ton.Normal : Ton.Mauvais)));
             Partie("Guerres", PagesDuPays.DIPLOMATIE, e.Guerres.ToList(), g => { string nom = e.NomDe(g.Adversaire(e.Maison)); f.Rangee(nom, PagesDuPays.DeLaGuerre(e, g), () => m.Ouvrir(PagesDuPays.DIPLOMATIE), Case.Icone("ModesDeCarte/guerres"), Case.Libelle(nom), Case.Valeur(TexteDuMonde.Jours(Math.Max(0, e.Tick - g.Debut)), Ton.Sourd)); });
             Cadre.sizeDelta = new Vector2(LARGEUR, f.Finir(6)); if (Cadre.gameObject.activeSelf == vide) Cadre.gameObject.SetActive(!vide);
         }

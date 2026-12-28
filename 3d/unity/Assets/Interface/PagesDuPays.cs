@@ -191,7 +191,8 @@ namespace Forge.Interface
             if (Absente(f, e.Registre)) return; f.Section("Ouverts", "reste"); foreach (var c in e.Registre.Chantiers) f.Jauge(IconeDeChantier(c), c.Nom, (float)c.Part, c.Arret == null ? TexteDuMonde.Jours(c.Jours) : "arrêté", c.Arret == null ? Ton.Normal : Ton.Mauvais, DuChantier(c), () => m.Chantier(c), 72); if (e.Registre.Chantiers.Count == 0) f.Note("Aucun chantier ouvert.");
             var batis = e.Terres?.Batiments.Where(b => !b.EnChantier).ToList(); if (batis == null || batis.Count == 0) return; f.Section("Bâtis"); foreach (var b in batis) { long cellule = b.CellId; string lieu = e.NomDuLieu(cellule); f.Ligne(MotsDuPays.IconeDuBatiment(b.Nature), b.Nom, lieu, Ton.Sourd, new Bulle(b.Nom).Ligne("À", lieu), () => m.Garder(cellule)); }
         }
-        public static string IconeDeChantier(ChantierDuRegistre c) => c.Lot != null ? "Cabinet/logis" : c.Cle.Contains(":p") ? "AlertesEtOrdres/chantier" : "Cabinet/murs";
+        // Par ce qui s'y bâtit : le château, les murs, une maison par son usage, un bâtiment de province par sa nature.
+        public static string IconeDeChantier(ChantierDuRegistre c) => c.Ouvrage == ClientCite.FORTERESSE ? "Cabinet/chateau" : c.Ouvrage == ClientCite.ENCEINTE ? "Cabinet/murs" : c.Lot != null ? "Cabinet/" + c.Ouvrage : MotsDuPays.IconeDuBatiment(c.Ouvrage);
         public static Bulle DuChantier(ChantierDuRegistre c) => new Bulle(c.Nom).Ligne("À", c.Lieu).Ligne("Fait", MotsDuPays.Part(c.Part)).Ligne("Reste", TexteDuMonde.Jours(c.Jours)).Non(c.Arret == null ? null : "Arrêté : " + c.Arret + ".");
 
         void Chronique(Feuille f, bool chezVous)

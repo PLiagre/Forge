@@ -90,14 +90,14 @@ def test_un_chantier_se_lit_tant_qu_il_dure_et_l_alerte_dit_la_meme_chose(monde,
     mur = _mur_en_chantier(monde)
     (lu,) = R.document_du_registre(monde, SAVOIE, noms)["chantiers"]
     assert (lu["cell_id"], lu["lieu"], lu["lot"], lu["arret"]) == (CHAMBERY, "Chambéry", None, None)
-    assert lu["nom"] == "Château des comtes : l'enceinte"
+    assert (lu["ouvrage"], lu["nom"]) == (C.FORTERESSE, "Château des comtes : l'enceinte")
     assert lu["part"] == mur.fourni / mur.journees and lu["jours"] == math.ceil((mur.journees - mur.fourni) / C._bras_de(C.FORTERESSE))
     monde.cites = {**monde.cites, CHAMBERY: replace(monde.cites[CHAMBERY], chantiers=())}
     _mur_en_chantier(monde, "sans_bras")
     monde.greniers[SAVOIE][NOURRITURE] = 1e7
     grange = B.poser(monde, SAVOIE, CHAMBERY, "grange")
     mur, lue = R.document_du_registre(monde, SAVOIE, noms)["chantiers"]
-    assert mur["arret"] == "sans bras" and (lue["nom"], lue["arret"], lue["part"]) == ("Grange", None, 0)
+    assert mur["arret"] == "sans bras" and (lue["ouvrage"], lue["nom"], lue["arret"], lue["part"]) == ("grange", "Grange", None, 0)
     assert lue["jours"] == math.ceil(grange.travail_requis / B.charger_types()["grange"].bras_par_jour)
     monde.greniers[SAVOIE][NOURRITURE] = 0.0
     arretes = {x["nom"]: x["arret"] for x in R.document_du_registre(monde, SAVOIE, noms)["chantiers"]}

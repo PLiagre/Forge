@@ -177,6 +177,8 @@ namespace Forge.Montagne.Tests
         {
             var v = VilleFigee.Etat(); var l = v.Livre; void Propre(IEnumerable<string> codes, Func<string, string> signe, params string[] famille) { var tous = codes.Distinct().ToList(); Assert.IsNotEmpty(tous); foreach (string code in tous) { string icone = signe(code); Assert.IsNotNull(SocleInterface.Planche(icone), code); if (!famille.Contains(code)) Assert.AreNotEqual(signe("inconnu"), icone, "« " + code + " » a l'icône de sa famille"); } }
             Propre(v.Cite.Usages.Keys, SignesDeLaVille.Usage, "logis"); Propre(l.Biens.Select(b => b.Bien).Concat(l.Matieres.Select(m => m.Matiere)).Concat(v.Metiers.Biens.Select(b => b.Bien)), SignesDeLaVille.Matiere); Propre(l.Panier.Postes.Concat(l.Grenier.Postes).Select(p => p.Poste), SignesDeLaVille.Mouvement, "recolte"); Propre(v.Plan.Vues.Select(x => x.Vue), SignesDeLaVille.Vue); Propre(l.Bras.Where(b => b.Usage == null).Select(b => b.Metier), m => SignesDeLaVille.Metier(m, null)); CollectionAssert.AllItemsAreUnique(v.Cite.Usages.Keys.Select(SignesDeLaVille.Usage)); CollectionAssert.AreEquivalent(v.Plan.Vues.Select(x => x.Vue), PagesDeLaVille.VUES.Select(x => x.vue));
+            // Un chantier a la même icône dans les listes du pays et dans la ville.
+            foreach (var (ouvrage, lot) in v.Cite.Usages.Keys.Select(u => (u, (long?)1)).Concat(new[] { (ClientCite.FORTERESSE, (long?)null), (ClientCite.ENCEINTE, null) })) Assert.AreEqual(SignesDeLaVille.Ouvrage(lot == null ? ouvrage : ClientCite.MAISON, lot == null ? null : ouvrage), PagesDuPays.IconeDeChantier(new ChantierDuRegistre { Ouvrage = ouvrage, Lot = lot }), ouvrage);
         }
 
         [Test] public void La_barre_dit_ou_l_on_est_et_ce_qui_est_ouvert()

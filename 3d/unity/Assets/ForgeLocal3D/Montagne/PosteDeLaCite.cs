@@ -128,7 +128,7 @@ namespace Forge.Montagne
         }
 
         // Ce qui couvre la ville en ce moment.
-        public IEnumerable<RectTransform> Panneaux => new[] { Ecran.Bandeau.Cadre, Ecran.Temps.Cadre, Ecran.Alertes.Cadre, Volet.Rail, Volet.Cadre, Affaires.Cadre, Barre.Cadre }.Where(r => r.gameObject.activeInHierarchy);
+        public IEnumerable<RectTransform> Panneaux => new[] { Ecran.Bandeau.Cadre, Ecran.Temps.Cadre, Ecran.Alertes.Cadre, Ecran.Alertes.Annonce, Volet.Rail, Volet.Cadre, Affaires.Cadre, Barre.Cadre }.Where(r => r.gameObject.activeInHierarchy);
 
         void OnDestroy() { VilleDeMontagne.Maquette = 0; if (cite != null) cite.Change -= Refaire; if (horloge != null) horloge.Refus = null; Ecran?.Detruire(); }
 

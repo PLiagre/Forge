@@ -32,7 +32,7 @@ namespace Forge.Interface
         float large = -1, place = float.PositiveInfinity; int version = -1, recu; double fin; string maison; bool premiere = true;
 
         public IReadOnlyList<AlerteLue> Montrees { get; private set; } = new AlerteLue[0];
-        public string AnnonceEcrite => annonce.gameObject.activeSelf ? titreDeLAnnonce.text : null;
+        public string AnnonceEcrite => annonce.gameObject.activeSelf ? titreDeLAnnonce.text : null; public RectTransform Annonce => annonce;
 
         // `ouvrir` : ce que fait un clic sur un cas (l'événement s'ouvre, le siège se montre) ; la terre du cas est déjà au centre de la carte.
         public RangeeDAlertes(Transform toile, EtatDuPays etat, MainDuJoueur main, Action<AlerteLue, CasDAlerte> ouvrir)

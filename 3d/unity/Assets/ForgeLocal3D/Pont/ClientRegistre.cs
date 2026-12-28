@@ -15,7 +15,7 @@ namespace Forge.Pont
 
     // Un chantier ouvert : la part faite, les jours qui restent avec tous ses bras, et ce qui l'a arrêté au dernier jour (nul : on y travaille).
     // `Lot` nul : un ouvrage, ou un bâtiment de province.
-    public sealed class ChantierDuRegistre { public string Cle, Nom, Lieu, Arret; public long CellId, Jours; public long? Lot; public double Part; }
+    public sealed class ChantierDuRegistre { public string Cle, Ouvrage, Nom, Lieu, Arret; public long CellId, Jours; public long? Lot; public double Part; }
 
     // Les listes d'une maison au jour servi (`sim/registre.py`) : ses terres, ses vassaux directs, ses chantiers ouverts.
     public sealed class RegistreLu
@@ -58,7 +58,7 @@ namespace Forge.Pont
             foreach (var (o, c) in Objets(r, "chantiers"))
                 lu.Chantiers.Add(new ChantierDuRegistre
                 {
-                    Cle = Texte(o, c + ".cle"), Nom = Texte(o, c + ".nom"), Lieu = Texte(o, c + ".lieu"), CellId = ServiceLocal.Entier(o, c + ".cell_id", 0), Lot = Nul(o, c + ".lot") ? (long?)null : ServiceLocal.Entier(o, c + ".lot", 0),
+                    Cle = Texte(o, c + ".cle"), Ouvrage = Texte(o, c + ".ouvrage"), Nom = Texte(o, c + ".nom"), Lieu = Texte(o, c + ".lieu"), CellId = ServiceLocal.Entier(o, c + ".cell_id", 0), Lot = Nul(o, c + ".lot") ? (long?)null : ServiceLocal.Entier(o, c + ".lot", 0),
                     Part = Part(o, c + ".part"), Jours = ServiceLocal.Entier(o, c + ".jours", 0), Arret = TexteOuNul(o, c + ".arret"),
                 });
             return lu;

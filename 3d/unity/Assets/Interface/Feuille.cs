@@ -187,12 +187,18 @@ namespace Forge.Interface
                 {
                     var c = cases[k]; float l = c.De == Case.Matiere.Texte && c.Largeur == 0 ? reste : larges[k];
                     if (c.De == Case.Matiere.Texte) { var x = textes[t++]; x.horizontalOverflow = c.Plie ? HorizontalWrapMode.Wrap : HorizontalWrapMode.Overflow; if (c.Contenu.Length > 0 && !c.Plie) Pieces.Couper(x, c.Contenu, l + .5f); x.rectTransform.anchoredPosition = new Vector2(ici, 0); x.rectTransform.sizeDelta = new Vector2(l, hauteur); }
-                    else if (c.De == Case.Matiere.Icone) { var x = Icone(i); if (chemins[i] != c.Contenu) { chemins[i] = c.Contenu; x.texture = SocleInterface.Planche(c.Contenu); } x.color = c.Teinte ?? Color.white; i++; x.rectTransform.anchoredPosition = new Vector2(ici, -(hauteur - l) / 2); x.rectTransform.sizeDelta = new Vector2(l, l); }
+                    else if (c.De == Case.Matiere.Icone) { var x = Icone(i); if (chemins[i] != c.Contenu) { chemins[i] = c.Contenu; x.texture = SocleInterface.Planche(c.Contenu); } x.color = c.Teinte ?? Color.white; Cerner(x, c.Teinte != null); i++; x.rectTransform.anchoredPosition = new Vector2(ici, -(hauteur - l) / 2); x.rectTransform.sizeDelta = new Vector2(l, l); }
                     else if (c.De == Case.Matiere.Jauge) { var (rail, plein) = Rail(j++); rail.rectTransform.anchoredPosition = new Vector2(ici, -(hauteur - 7) / 2); rail.rectTransform.sizeDelta = new Vector2(l, 7); Remplir(plein, l, c.Part, c.Ton); }
                     else { var x = Bouton(b++); x.Cote = c.Cote; x.Cadre.sizeDelta = new Vector2(l, Mathf.Min(c.Cote + 10, hauteur - 2)); x.Placer(ici, (hauteur - x.Cadre.sizeDelta.y) / 2).Regler(c.Geste); }
                     ici += l + ENTRE;
                 }
                 for (int k = 0; k < textes.Count; k++) textes[k].gameObject.SetActive(k < t); for (int k = 0; k < icones.Count; k++) icones[k].gameObject.SetActive(k < i); for (int k = 0; k < jauges.Count; k++) jauges[k].rail.gameObject.SetActive(k < j); for (int k = 0; k < boutons.Count; k++) boutons[k].Montrer(k < b);
+            }
+            // Une teinte de légende peut être aussi sombre que le panneau : un bord clair la détache.
+            static void Cerner(RawImage icone, bool teintee)
+            {
+                if (!icone.TryGetComponent<Outline>(out var bord)) { if (!teintee) return; bord = icone.gameObject.AddComponent<Outline>(); bord.effectColor = SocleInterface.Couleur("metal"); bord.effectDistance = new Vector2(1, -1); }
+                bord.enabled = teintee;
             }
             // Le trait du pied : ce qui est fait, sous toute la rangée, sauf son icône.
             void Avancer(float largeur, float hauteur, Case c)

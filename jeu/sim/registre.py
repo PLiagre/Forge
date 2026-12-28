@@ -70,10 +70,12 @@ class Releve:
 
 class ChantierOuvert(NamedTuple):
     """Un chantier de la maison : ce qui s'y bâtit et où, la part faite, les jours qui restent avec tous ses bras, et ce
-    qui l'a arrêté au dernier jour (`None` : on y travaille). `lot` : la parcelle d'une ville dessinée."""
+    qui l'a arrêté au dernier jour (`None` : on y travaille). `ouvrage` : l'usage d'une maison, le château ou les murs
+    d'une ville dessinée, la nature d'un bâtiment de province. `lot` : la parcelle d'une ville dessinée."""
 
     cle: str
     identifiant: int
+    ouvrage: str
     nom: str
     cell_id: int
     lieu: str
@@ -103,7 +105,8 @@ def chantiers(releve):
         siens = [c for c in cite.chantiers if c.maison == maison]
         site = _quartiers.site_de(cid) if siens else None
         for c in siens:
-            yield ChantierOuvert(f"{cid}:{c.identifiant}", c.identifiant, _ce_qui_se_batit(site, c), cid, releve.lieu(cid), c.lot, c.fourni / c.journees,
+            yield ChantierOuvert(f"{cid}:{c.identifiant}", c.identifiant, c.usage if c.ouvrage == _cite.MAISON else c.ouvrage, _ce_qui_se_batit(site, c),
+                                 cid, releve.lieu(cid), c.lot, c.fourni / c.journees,
                                  math.ceil((c.journees - c.fourni) / _cite._bras_de(c.ouvrage)), ARRETS[c.arret] if c.arret else None)
     ouverts = [b for b in getattr(monde, "batiments_de_province", ()) if b.en_chantier and b.maison == maison]
     if not ouverts:
@@ -112,7 +115,7 @@ def chantiers(releve):
     kg = _batiments.grain_du_grenier_kg(monde, maison) or 0
     for b in sorted(ouverts, key=lambda b: b.identifiant):
         arret = "place_assiegee" if b.cell_id in assiegees else "sans_grain" if kg < salaire_journee_kg(monde, b.cell_id) else None
-        yield ChantierOuvert(f"{b.cell_id}:p{b.identifiant}", b.identifiant, types[b.nature].nom, b.cell_id, releve.lieu(b.cell_id), None,
+        yield ChantierOuvert(f"{b.cell_id}:p{b.identifiant}", b.identifiant, b.nature, types[b.nature].nom, b.cell_id, releve.lieu(b.cell_id), None,
                              b.travail_fourni / b.travail_requis, math.ceil((b.travail_requis - b.travail_fourni) / types[b.nature].bras_par_jour),
                              ARRETS[arret] if arret else None)
 
