@@ -153,6 +153,9 @@ def _bras_admissibles(metiers, origine, autonome, cell, reserves):
 
 def _plan_actif(plan):
     """Vrai si une rue, une parcelle, un bâtiment ou l'enceinte est en chantier."""
+    if not (plan.rues or plan.parcelles or plan.batiments or plan.enceinte):
+        # Le plan vide de presque toutes les cellules.
+        return False
     return (any(e.en_chantier for nom in ("rues", "parcelles", "batiments") for e in getattr(plan, nom))
             or (plan.enceinte is not None and plan.enceinte.en_chantier))
 

@@ -58,6 +58,7 @@ from sim.model import (
     lire_ouvriers_des_lieux,
     lire_ouvriers_du_jour,
     lire_stock_marchandise,
+    ne_porte_que,
     verser_aux_paniers,
 )
 
@@ -176,11 +177,11 @@ def _lire_solstices(cell: Cell, carte: dict) -> tuple[float, float]:
     cle_hiver = "duree_jour_solstice_hiver_h"
     ete_h = climat.get(cle_ete)
     hiver_h = climat.get(cle_hiver)
-    if not isinstance(ete_h, (int, float)) or isinstance(ete_h, bool):
+    if type(ete_h) is not float and (not isinstance(ete_h, (int, float)) or isinstance(ete_h, bool)):
         raise ClimatInvalideError(
             f"cell_id={cell.cell_id} {cle_ete}={ete_h!r}"
         )
-    if not isinstance(hiver_h, (int, float)) or isinstance(hiver_h, bool):
+    if type(hiver_h) is not float and (not isinstance(hiver_h, (int, float)) or isinstance(hiver_h, bool)):
         raise ClimatInvalideError(
             f"cell_id={cell.cell_id} {cle_hiver}={hiver_h!r}"
         )
@@ -407,7 +408,7 @@ def _apply_fabrication(cell: Cell) -> None:
     Maillon 0 — Façonnage des matières premières en objet, sur le panier
     d'ouverture de tick (avant extraction du jour).
     """
-    if not autres_marchandises(cell, _constantes.MARCHANDISE_NOURRITURE):
+    if ne_porte_que(cell, _constantes.MARCHANDISE_NOURRITURE):
         # Rien que de la nourriture : ni matière à façonner, ni objet à accorder.
         return
     objet = _constantes.MARCHANDISE_OBJET
@@ -691,7 +692,8 @@ def _apply_production(
         food_produced = production_kg(cell, yield_factor)
     _verser_recolte(cell, food_produced, carte, saison, recoltes, _facteurs_de_recolte(monde, cell, touchees),
                     facteurs_carte)
-    _noter_recolte_perdue(monde, cell, food_produced, carte, saison)
+    if getattr(monde, "origines_des_chantiers", None):
+        _noter_recolte_perdue(monde, cell, food_produced, carte, saison)
 
 
 def _apply_production_saison_moyenne(
@@ -797,7 +799,7 @@ def _arete_adjacence(world, a_id: int, b_id: int, index=None) -> dict | None:
     return None
 
 
-def _capacite_base_arete_kg(world, a_id: int, b_id: int, index=None) -> float:
+def _capacite_base_arete_kg(world, a_id: int, b_id: int, index=None, cle=None) -> float:
     """
     Capacité dérivée de shared_length_m sur l'arête, ou repli plat.
 
@@ -805,11 +807,11 @@ def _capacite_base_arete_kg(world, a_id: int, b_id: int, index=None) -> float:
     Longueur non numérique : erreur nommant les deux cell_id.
     Longueur nulle : zéro réel (frontière ponctuelle).
     """
-    edge = _arete_adjacence(world, a_id, b_id, index)
+    edge = _arete_adjacence(world, a_id, b_id, index) if cle is None else index.get(cle)
     if edge is None or "shared_length_m" not in edge:
         return _constantes.TRADE_CAPACITY_KG_PER_EDGE_PER_TICK
     raw = edge["shared_length_m"]
-    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+    if type(raw) is not float and (isinstance(raw, bool) or not isinstance(raw, (int, float))):
         raise LongueurFrontiereInvalideError(
             f"cell_id={a_id} cell_id={b_id} shared_length_m={raw!r}"
         )
@@ -881,7 +883,7 @@ def _capacites_aretes(world, index=None) -> dict[tuple[int, int], float]:
             continue
         if cle in capacite:
             continue
-        base = _capacite_base_arete_kg(world, a_id, b_id, index)
+        base = _capacite_base_arete_kg(world, a_id, b_id, index, cle)
         if a_id in avec_rues or b_id in avec_rues:
             apport = _plan.apport_routes_arete_kg(world, a_id, b_id)
             if apport:
@@ -1170,12 +1172,12 @@ def _sortir_par_bourg(cell: Cell, marchandise: str, quantite: float,
         manque = 0.0
     chemins_de_la_cellule = chemins.get(cell.cell_id)
     if manque > 0 and chemins_de_la_cellule is not None:
-        for rang, lieu in enumerate(lieux):
+        for position, lieu in enumerate(lieux):
             if manque <= 0:
                 break
             if lieu is bourg:
                 continue
-            stock = stocks[rang]
+            stock = stocks[position]
             if not stock > 0.0:
                 stock = 0.0
             apport = manque
@@ -1184,12 +1186,13 @@ def _sortir_par_bourg(cell: Cell, marchandise: str, quantite: float,
                 disponible = 0.0
             if disponible < apport:
                 apport = disponible
-            chemin = chemins_de_la_cellule[lieu.rang]
+            rang = lieu.rang
+            chemin = chemins_de_la_cellule[rang]
             if chemin < apport:
                 apport = chemin
-            stocks[rang] = stock - apport
-            ecrire_stock_marchandise(lieu, marchandise, stocks[rang])
-            chemins_de_la_cellule[lieu.rang] -= apport
+            stocks[position] = reste = stock - apport
+            ecrire_stock_marchandise(lieu, marchandise, reste)
+            chemins_de_la_cellule[rang] = chemin - apport
             manque -= apport
     # Le bourg tient le solde, comme `corriger_residu_au_bourg` : ce qui reste à la cellule, moins ses champs.
     ecrire_stock_marchandise(bourg, marchandise, lire_stock_marchandise(cell, marchandise) - sum(stocks[1:]))

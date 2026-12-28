@@ -144,17 +144,18 @@ def prelever(monde, recoltes) -> None:
                 continue
             retire += kg
             preleve[indice] += kg
-            if groupes[jours] is None:
+            charge = charges[jours]
+            if charge is None:
                 arrivee = tick + jours
                 groupe = convois.get(arrivee)
                 if groupe is None:
                     groupe = convois[arrivee] = GroupeArrivee(len(taux))
                 groupes[jours] = groupe
-                charges[jours] = groupe.charges
+                charge = charges[jours] = groupe.charges
                 facteurs[jours] = groupe.facteur
             ajouts[jours] += kg
             # Une arrivée reçoit des départs d'âges différents : défaire son facteur.
-            charges[jours][indice] += kg / facteurs[jours]
+            charge[indice] += kg / facteurs[jours]
         retirer(lieux, nourriture, retraits)
         if retire:
             ecrire(cellule, nourriture, lire(cellule, nourriture) - retire)

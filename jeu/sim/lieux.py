@@ -9,7 +9,7 @@ from operator import attrgetter, itemgetter, sub
 import sim.constants as _constantes
 from sim.model import (
     _NoBadSpatialField, autres_marchandises, contenus_des_paniers, copier_panier,
-    creer_etat_de_lieu, lire_habitants_par_metier, remplacer_panier,
+    creer_etat_de_lieu, lire_habitants_par_metier, ne_porte_que, remplacer_panier,
     lire_stock_marchandise, ecrire_stock_marchandise,
     lieux_deja_accordes,
 )
@@ -143,11 +143,15 @@ def _parts_voisines(total, poids):
     if not any(poids):
         return None
     ecart = -math.fsum([*poids, -total])
+    marge = _MARGE_D_ECART * abs(ecart)
+    if marge >= 1.0:
+        # Deux fractions ne sont jamais si loin l'une de l'autre.
+        return None
     parts = list(map(int, poids))
     fractions = list(map(sub, poids, parts))
     if ecart:
         bornes = sorted({0.0, 1.0, *fractions})
-        if not min(map(sub, bornes[1:], bornes)) > _MARGE_D_ECART * abs(ecart):
+        if not min(map(sub, bornes[1:], bornes)) > marge:
             return None
         if ecart < 0:
             for rang, fraction in enumerate(fractions):
@@ -229,17 +233,26 @@ def _refuser_les_poids(total, poids):
             raise LieuxInvalides("total ou poids absent, négatif, booléen ou non fini")
 
 
+# Les sortes de poids mêlées, et le plus grand entier que tout flottant porte exactement, avec ceux d'avant.
+_FLOTTANTS_ET_ENTIERS = {float, int}
+_ENTIER_EXACT_MAX = 1 << sys.float_info.mant_dig
+
+
 def partager(total, poids, *, raccourci=True) -> list:
     """Plus fort reste ; les fractions de kilogramme restent au rang zéro.
 
-    Un total et des poids tous flottants (le type exact) se jugent et se portent sur un
+    Un total et des poids tous flottants (le type exact, ou des entiers qui s'y portent exactement) se jugent et se portent sur un
     dénominateur commun sans boucle Python (`_poids_exacts_flottants`), ou se lisent sur les
     poids quand leur somme est déjà le total (`_parts_voisines`) : les parts sont celles du
     chemin général, au bit près. `raccourci=False` ne prend que le chemin général.
     """
     poids = list(poids)
     exacts = parts = None
-    if type(total) is float and set(map(type, poids)) <= _FLOTTANT_SEUL:
+    sortes = set(map(type, poids))
+    if type(total) is float and sortes == _FLOTTANTS_ET_ENTIERS and max(poids) <= _ENTIER_EXACT_MAX:
+        # Les parts des champs sont entières, celle du bourg ne l'est pas : un entier se porte exactement en flottant.
+        poids, sortes = list(map(float, poids)), _FLOTTANT_SEUL
+    if type(total) is float and sortes <= _FLOTTANT_SEUL:
         if (not 0.0 <= total < math.inf or not all(map(math.isfinite, poids))
                 or (poids and min(poids) < 0.0)):
             raise LieuxInvalides("total ou poids absent, négatif, booléen ou non fini")
@@ -370,7 +383,7 @@ def corriger_residu_au_bourg(cellule, marchandise) -> None:
 
 def accorder_fabrication(cellule) -> None:
     """Clôt le maillon de fabrication sans redistribuer la nourriture."""
-    if not cellule.lieux:
+    if not cellule.lieux or ne_porte_que(cellule, _constantes.MARCHANDISE_NOURRITURE):
         return
     for nom in autres_marchandises(cellule, _constantes.MARCHANDISE_NOURRITURE):
         accorder_marchandise(cellule, nom)

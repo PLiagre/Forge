@@ -91,6 +91,11 @@ def copier_panier(entite: "Cell | EtatDeLieu") -> dict[str, float]:
     return dict(entite.stocks)
 
 
+def ne_porte_que(entite: "Cell | EtatDeLieu", marchandise: str) -> bool:
+    """Vrai si le panier tient cette marchandise et elle seule : le cas de presque toutes les cellules."""
+    return len(entite.stocks) == 1 and marchandise in entite.stocks
+
+
 def autres_marchandises(entite: "Cell | EtatDeLieu", *exclues: str) -> list[str]:
     """Les marchandises du panier hors `exclues`, dans l'ordre du panier."""
     return [nom for nom in entite.stocks if nom not in exclues]
