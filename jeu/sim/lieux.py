@@ -8,8 +8,8 @@ from operator import attrgetter, itemgetter, sub
 
 import sim.constants as _constantes
 from sim.model import (
-    _NoBadSpatialField, contenus_des_paniers, copier_panier,
-    creer_etat_de_lieu, lire_habitants_par_metier, remplacer_panier,
+    _NoBadSpatialField, autres_marchandises, contenus_des_paniers, copier_panier,
+    creer_etat_de_lieu, lire_habitants_par_metier, ne_porte_que, remplacer_panier,
     lire_stock_marchandise, ecrire_stock_marchandise,
     lieux_deja_accordes,
 )
@@ -93,6 +93,14 @@ def _decouper(cell_id, surface_km2, surface_par_lieu) -> tuple:
     return (surface_bourg,) + (surface_autres,) * (nombre - 1)
 
 
+def parts_par_surface(quantite, surfaces, surface_km2) -> list:
+    """`quantite × surface / surface_km2` de chaque rang : hors du bourg, `_decouper` rend une seule surface."""
+    parts = [quantite * surfaces[0] / surface_km2]
+    if len(surfaces) > 1:
+        parts += [quantite * surfaces[1] / surface_km2] * (len(surfaces) - 1)
+    return parts
+
+
 def lieux_de_cellule(cell_id, surface_km2) -> tuple:
     """Construit la vue des lieux depuis leurs surfaces dérivées."""
     return tuple(Lieu(cell_id, rang, surface)
@@ -135,11 +143,15 @@ def _parts_voisines(total, poids):
     if not any(poids):
         return None
     ecart = -math.fsum([*poids, -total])
+    marge = _MARGE_D_ECART * abs(ecart)
+    if marge >= 1.0:
+        # Deux fractions ne sont jamais si loin l'une de l'autre.
+        return None
     parts = list(map(int, poids))
     fractions = list(map(sub, poids, parts))
     if ecart:
         bornes = sorted({0.0, 1.0, *fractions})
-        if not min(map(sub, bornes[1:], bornes)) > _MARGE_D_ECART * abs(ecart):
+        if not min(map(sub, bornes[1:], bornes)) > marge:
             return None
         if ecart < 0:
             for rang, fraction in enumerate(fractions):
@@ -221,17 +233,26 @@ def _refuser_les_poids(total, poids):
             raise LieuxInvalides("total ou poids absent, négatif, booléen ou non fini")
 
 
+# Les sortes de poids mêlées, et le plus grand entier que tout flottant porte exactement, avec ceux d'avant.
+_FLOTTANTS_ET_ENTIERS = {float, int}
+_ENTIER_EXACT_MAX = 1 << sys.float_info.mant_dig
+
+
 def partager(total, poids, *, raccourci=True) -> list:
     """Plus fort reste ; les fractions de kilogramme restent au rang zéro.
 
-    Un total et des poids tous flottants (le type exact) se jugent et se portent sur un
+    Un total et des poids tous flottants (le type exact, ou des entiers qui s'y portent exactement) se jugent et se portent sur un
     dénominateur commun sans boucle Python (`_poids_exacts_flottants`), ou se lisent sur les
     poids quand leur somme est déjà le total (`_parts_voisines`) : les parts sont celles du
     chemin général, au bit près. `raccourci=False` ne prend que le chemin général.
     """
     poids = list(poids)
     exacts = parts = None
-    if type(total) is float and set(map(type, poids)) <= _FLOTTANT_SEUL:
+    sortes = set(map(type, poids))
+    if type(total) is float and sortes == _FLOTTANTS_ET_ENTIERS and max(poids) <= _ENTIER_EXACT_MAX:
+        # Les parts des champs sont entières, celle du bourg ne l'est pas : un entier se porte exactement en flottant.
+        poids, sortes = list(map(float, poids)), _FLOTTANT_SEUL
+    if type(total) is float and sortes <= _FLOTTANT_SEUL:
         if (not 0.0 <= total < math.inf or not all(map(math.isfinite, poids))
                 or (poids and min(poids) < 0.0)):
             raise LieuxInvalides("total ou poids absent, négatif, booléen ou non fini")
@@ -250,22 +271,34 @@ def partager(total, poids, *, raccourci=True) -> list:
 
 
 def parts_sans_repartage(total, parts) -> list | None:
-    """Reconnaît le résultat de partager, sans refaire ses divisions entières."""
-    entiers = [int(part) for part in parts[1:]]
-    if entiers != parts[1:]:
-        return None
+    """Reconnaît le résultat de partager quand les champs ont des parts entières, sans refaire ses divisions entières.
+
+    Le bourg tient alors le reste. Il le tient encore si le total manque la somme des parts d'un arrondi, tant
+    que la fraction du bourg est loin de 0 et de 1 : c'est la garde de `_parts_voisines`.
+    """
+    entiers = []
+    for part in parts[1:]:
+        entier = int(part)
+        if entier != part:
+            return None
+        entiers.append(entier)
     autres = sum(entiers)
-    num, den = total.as_integer_ratio()
-    num_bourg, den_bourg = parts[0].as_integer_ratio()
-    if num * den_bourg == num_bourg * den + autres * den * den_bourg:
-        return [total - autres, *entiers]
-    return None
+    ecart = math.fsum((parts[0], autres, -total))
+    if ecart:
+        fraction = parts[0] % 1
+        if not min(fraction, 1 - fraction) > _MARGE_D_ECART * abs(ecart):
+            return None
+    return [total - autres, *entiers]
 
 
 def partager_si_necessaire(cellule, total, contenus):
     """Conserve les parts alignées ; ne recalcule que les sommes différentes."""
     if sum(contenus) == total:
         return contenus
+    if type(total) is float and type(contenus[0]) is float:
+        parts = parts_sans_repartage(total, contenus)
+        if parts is not None:
+            return parts
     poids = contenus if any(contenus) else surfaces_des_lieux(cellule.cell_id, cellule.area_km2)
     return partager(total, poids)
 
@@ -340,13 +373,9 @@ def accorder_marchandise(cellule, marchandise) -> None:
         ecrire_stock_marchandise(lieu, marchandise, part)
 
 
-def corriger_residu_au_bourg(cellule, marchandise, lieux=None) -> None:
-    """Corrige la soustraction flottante sans repondérer les lieux.
-
-    `lieux` : ceux de la cellule déjà triés par rang, s'ils le sont.
-    """
-    if lieux is None:
-        lieux = sorted(cellule.lieux, key=par_rang)
+def corriger_residu_au_bourg(cellule, marchandise) -> None:
+    """Corrige la soustraction flottante sans repondérer les lieux."""
+    lieux = sorted(cellule.lieux, key=par_rang)
     total = lire_stock_marchandise(cellule, marchandise)
     autres = sum(contenus_des_paniers(lieux[1:], marchandise))
     ecrire_stock_marchandise(lieux[0], marchandise, total - autres)
@@ -354,8 +383,7 @@ def corriger_residu_au_bourg(cellule, marchandise, lieux=None) -> None:
 
 def accorder_fabrication(cellule) -> None:
     """Clôt le maillon de fabrication sans redistribuer la nourriture."""
-    if not cellule.lieux:
+    if not cellule.lieux or ne_porte_que(cellule, _constantes.MARCHANDISE_NOURRITURE):
         return
-    for nom in copier_panier(cellule):
-        if nom != _constantes.MARCHANDISE_NOURRITURE:
-            accorder_marchandise(cellule, nom)
+    for nom in autres_marchandises(cellule, _constantes.MARCHANDISE_NOURRITURE):
+        accorder_marchandise(cellule, nom)

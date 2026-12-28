@@ -14,13 +14,14 @@ from dataclasses import dataclass, replace
 import math
 from pathlib import Path
 import sys
-import tomllib
 
 import sim.constants as _constantes
 from sim import flux as _flux
 from sim import guerre as _guerre
+from sim.lecture_toml import lire_toml
+from sim.lieux import par_rang
 from sim.model import _NoBadSpatialField
-from sim.raisons import GuerreInvalide, Lien, Raison, Treve, chaine, index_des_maisons, tete_du_pays
+from sim.raisons import GuerreInvalide, Lien, Raison, Treve, chaine, index_des_maisons, pays_du_registre, tete_du_pays
 from sim.rencontres import FINIE
 
 _CHEMIN = Path(__file__).parents[1] / "data" / "paix.toml"
@@ -206,8 +207,7 @@ def lire_regles(document) -> Regles:
 
 
 def charger_regles(chemin=None) -> Regles:
-    with open(chemin if chemin is not None else _CHEMIN, "rb") as fichier:
-        return lire_regles(tomllib.load(fichier))
+    return lire_regles(lire_toml(chemin if chemin is not None else _CHEMIN))
 
 
 def _ticks(jours) -> int:
@@ -243,18 +243,14 @@ def _lieux_du_pays(monde, par_id, cell_id, pays) -> list:
 
 def terres_des_pays(monde, par_id, pays) -> dict:
     """Pour chaque pays donné, {cell_id → (rangs, habitants)} de ses lieux, en une passe des cellules."""
-    terres, tetes = {p: {} for p in pays}, {}
+    terres = {p: {} for p in pays}
+    # Le pays d'un maître est l'un des siens au registre : seuls les vassaux des pays donnés se lisent.
+    tetes = {maitre: p for p in terres for maitre in pays_du_registre(par_id, p) if tete_du_pays(par_id, maitre) == p}
     for cid, cellule in sorted(monde.cells.items()):
-        for lieu in sorted(cellule.lieux, key=lambda l: l.rang):
-            maitre = lieu.maitre
-            if maitre is None:
-                continue
-            tete = tetes.get(maitre)
-            if tete is None:
-                tete = tetes[maitre] = tete_du_pays(par_id, maitre)
-            if tete in terres:
-                rangs, habitants = terres[tete].get(cid, ((), 0))
-                terres[tete][cid] = ((*rangs, lieu.rang), habitants + lieu.population)
+        for lieu in sorted([lieu for lieu in cellule.lieux if lieu.maitre in tetes], key=par_rang):
+            tete = tetes[lieu.maitre]
+            rangs, habitants = terres[tete].get(cid, ((), 0))
+            terres[tete][cid] = ((*rangs, lieu.rang), habitants + lieu.population)
     return terres
 
 

@@ -115,6 +115,8 @@ def au_prorata(n, habitants_par_metier):
         if quotient > 0:
             parts[metier] = quotient
     restant = n - sum(parts.values())
+    if not restant:
+        return parts
     ordre = sorted(
         habitants_par_metier,
         key=lambda metier: (-(n * habitants_par_metier[metier] % somme), metier),
@@ -132,6 +134,9 @@ def retirer(habitants_par_metier, n):
     somme = sum(habitants_par_metier.values())
     if n > somme:
         raise FoyersInvalides(f"Retrait de {n} supérieur à la somme {somme}")
+    if len(habitants_par_metier) == 1:
+        # Un seul métier perd tout : la part que rendrait `au_prorata`.
+        return {metier: compte - n for metier, compte in habitants_par_metier.items() if compte > n}
     parts = au_prorata(n, habitants_par_metier)
     return {
         metier: compte - parts.get(metier, 0)
@@ -147,6 +152,9 @@ def ajouter(habitants_par_metier, n):
         return dict(habitants_par_metier)
     if not habitants_par_metier:
         return {_constantes.METIER_PAYSANS: n}
+    if len(habitants_par_metier) == 1:
+        # Un seul métier prend tout : la part que rendrait `au_prorata`.
+        return {metier: compte + n for metier, compte in habitants_par_metier.items()}
     resultat = dict(habitants_par_metier)
     for metier, part in au_prorata(n, habitants_par_metier).items():
         resultat[metier] = resultat[metier] + part

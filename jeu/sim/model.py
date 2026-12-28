@@ -91,6 +91,16 @@ def copier_panier(entite: "Cell | EtatDeLieu") -> dict[str, float]:
     return dict(entite.stocks)
 
 
+def ne_porte_que(entite: "Cell | EtatDeLieu", marchandise: str) -> bool:
+    """Vrai si le panier tient cette marchandise et elle seule : le cas de presque toutes les cellules."""
+    return len(entite.stocks) == 1 and marchandise in entite.stocks
+
+
+def autres_marchandises(entite: "Cell | EtatDeLieu", *exclues: str) -> list[str]:
+    """Les marchandises du panier hors `exclues`, dans l'ordre du panier."""
+    return [nom for nom in entite.stocks if nom not in exclues]
+
+
 def contenus_des_paniers(entites, marchandise: str) -> list[float]:
     """Lit les poids d'une répartition ; une clé absente y pèse zéro."""
     return [entite.stocks.get(marchandise, 0) for entite in entites]
@@ -100,16 +110,16 @@ def lieux_deja_accordes(cell, lieux) -> bool:
     """Reconnaît la reprise sans effet, sans copier ni réécrire les paniers."""
     if sum([lieu.population for lieu in lieux]) != cell.population:
         return False
-    cles = cell.stocks.keys()
     paniers = [lieu.stocks for lieu in lieux]
-    # Les clés de chaque panier se comparent dans `map`, sans boucle Python par lieu.
-    if not all(map(cles.__eq__, map(dict.keys, paniers))):
+    # Autant de marchandises que la cellule, et chacune des siennes : les mêmes clés.
+    nombre = len(cell.stocks)
+    if any([len(panier) != nombre for panier in paniers]):
         return False
     # Les mêmes sommes, dans l'ordre des rangs, sans générateur par marchandise.
-    for nom, total in cell.stocks.items():
-        if sum([panier[nom] for panier in paniers]) != total:
-            return False
-    return True
+    try:
+        return all([sum([panier[nom] for panier in paniers]) == total for nom, total in cell.stocks.items()])
+    except KeyError:
+        return False
 
 
 def remplacer_panier(entite: "Cell | EtatDeLieu", panier: dict[str, float]) -> None:

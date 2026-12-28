@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 import math
+from operator import attrgetter
 
 import sim.constants as _constantes
 from sim import flux as _flux
@@ -890,6 +891,10 @@ def _cellule(monde, intention):
     return cell_id
 
 
+# L'identifiant d'une maison, sans appel Python par maison.
+_IDENTIFIANT = attrgetter("id")
+
+
 def maitre_du_bourg(monde, cell_id):
     """Relit le maître actuel, sans déduire un droit de la puissance."""
     cellule = monde.cells.get(cell_id)
@@ -899,7 +904,7 @@ def maitre_du_bourg(monde, cell_id):
     if bourg is None:
         raise IntentionRefusee(f"bourg absent : {cell_id}")
     maitre = bourg.maitre
-    if not isinstance(maitre, str) or not any(m.id == maitre for m in monde.maisons):
+    if not isinstance(maitre, str) or maitre not in map(_IDENTIFIANT, monde.maisons):
         raise IntentionRefusee(f"maître absent ou inconnu : {maitre!r}")
     return maitre
 

@@ -261,6 +261,24 @@ def lignee_du_registre(par_id, maison) -> list:
     return lignee
 
 
+def pays_du_registre(par_id, maison) -> set:
+    """La maison et ses vassaux du registre, à tous les degrés : celles dont `lignee_du_registre` la contient.
+
+    On descend du suzerain vers ses vassaux, sans remonter la lignée de chaque maison du monde.
+    """
+    vassaux = {}
+    for identifiant, fiche in par_id.items():
+        if fiche.suzerain is not None:
+            vassaux.setdefault(fiche.suzerain, []).append(identifiant)
+    pays, a_voir = {maison}, [maison]
+    while a_voir:
+        for vassal in vassaux.get(a_voir.pop(), ()):
+            if vassal not in pays:
+                pays.add(vassal)
+                a_voir.append(vassal)
+    return pays
+
+
 def chaine(monde, par_id, maison) -> list:
     """La maison puis tous ses suzerains : ceux du registre, puis, à sa racine, ceux des puissances."""
     lignee = [maison]

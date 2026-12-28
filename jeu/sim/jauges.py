@@ -27,12 +27,12 @@ from dataclasses import dataclass
 from decimal import Decimal, ROUND_HALF_UP
 import math
 from pathlib import Path
-import tomllib
 import zlib
 
 import sim.constants as _constantes
 from sim import modificateurs as _modificateurs
 from sim.flux import _jours_de_fenetre
+from sim.lecture_toml import lire_toml
 
 _CHEMIN = Path(__file__).parents[1] / "data" / "jauges.toml"
 SOURCE = "jauge"
@@ -155,8 +155,7 @@ def _lire_amelioration(brute, points, donnees) -> dict:
 
 
 def charger_regles(chemin=None) -> Regles:
-    with open(chemin if chemin is not None else _CHEMIN, "rb") as fichier:
-        return lire_regles(tomllib.load(fichier))
+    return lire_regles(lire_toml(chemin if chemin is not None else _CHEMIN))
 
 
 def competences(monde, maison_id, regles) -> dict | None:
