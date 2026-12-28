@@ -1,100 +1,144 @@
 # Direction artistique de l’interface
 
-Le cadre est de pierre, de bois brûlé et de métal patiné ; voir « [Pierre, bois brûlé, registre](#pierre-bois-brûlé-registre) ». Ce qui n’y est pas changé reste valide.
+Une interface de gestion **dense, rangée et sombre** : la carte au centre, les commandes en icônes sur les bords, et une infobulle pour chacune. Elle prend ses habitudes à Europa Universalis V et à Total War: Warhammer III (un bandeau, un rail, des onglets, des alertes en fanions) ; elle ne leur prend ni logo, ni signe, ni lettrage, ni fichier.
 
-Les 108 PNG de `docs/direction-artistique/` sont examinés dans les douze planches réduites ci-dessous. Concepts de niveau 2, sans valeur de source historique ni de capture du jeu ; les scènes après 1500 nourrissent les matières, pas le périmètre du premier siècle.
+## Six principes
 
-## Cinq principes
+1. **La carte reste le sujet.** L’interface tient les bords. Au repos, elle laisse libre le milieu de l’écran ; ouvert, un volet prend moins du quart de la largeur, et la vue se recentre sur ce qui reste.
+2. **Chaque chose a une place, et une seule.** Un joueur qui cherche ses hommes, sa date ou ses alertes les trouve toujours au même endroit, sur la carte comme en ville. Rien ne se recouvre.
+3. **Une icône par commande, une infobulle par icône.** Une commande sans icône ou sans infobulle est refusée par le code (`BoutonIcone`, `EcranDuPays.CommandesMuettes`). Un libellé ne s’ajoute que pour une décision qui engage : « Commencer », « Déclarer la guerre ».
+4. **L’écran n’explique pas le jeu.** Ni mode d’emploi, ni phrase de règle, ni conseil posé sur un panneau. L’infobulle dit ce que fait le geste, ce qu’il coûte, ce qu’il change, et ce qui l’empêche.
+5. **Beaucoup, mais en lignes.** Une chose par ligne : son icône, son nom, sa valeur à droite, en chiffres alignés. Les lignes se rangent sous des titres de section, les sections sous des onglets.
+6. **Rien de faux.** Tout nombre vient du monde, avec son unité. Une donnée absente s’écrit « — », jamais zéro ; un ordre dit s’il est reçu ou refusé, avec la raison servie.
 
-1. **Le territoire reste le sujet.** Une carte plein cadre et plusieurs dossiers visibles simultanément, profondeur et chemins de `01_scenes/seigneurie_1400.png`. Les documents se rangent sur les côtés sans effacer leurs voisins.
-2. **Le pouvoir a un visage et une matière.** Portrait proche, laine, bois, encre ; `03_personnages/seigneuresse_1400.png` et `08_institutions/conseil_1500.png`. Or discret, aucune armure décorative autour de chaque bouton.
-3. **Une quantité renvoie à quelque chose de physique.** Sacs, charrettes, destinations ; `07_transports/grenier_1500.png` et `charrette_1400.png`. Montrer stock, trajet et destinataire plutôt qu’un bonus abstrait.
-4. **La lumière guide le regard.** Surfaces mates, accents rares ; `06_production/forge_1450.png`. La cire marque une décision importante ; elle ne clignote pas.
-5. **Une grammaire commune, des terres différentes.** `04_habitations/maison_oasis_1400.png`, `maison_nordique_1450.png` et `chaumiere_1400.png` : mêmes gestes, portraits et matières régionaux ; aucune identité fictive du corpus attribuée à une vraie dynastie.
+## L’organisation de l’écran
 
-## Palette et composition proposées
+Les mesures sont en points d’une toile de 1920 × 1080, qui s’étire avec l’écran ; le menu la grossit de 80 à 140 %.
 
-| Jeton | Hex | Rôle |
+| Pièce | Place | Ce qu’elle porte |
 |---|---|---|
-| fond | `#211E1A` | Cadre sombre, ombre des documents |
-| papier | `#E8DDC9` | Surface de lecture mate, sans taches derrière les caractères |
-| encre | `#302820` | Texte principal sur papier |
-| secondaire | `#625548` | Légendes sur papier |
-| accent | `#345261` | Sélection, liens et focus sur papier |
-| alerte | `#8B342E` | Refus ou urgence, toujours avec mot et symbole |
-| or | `#B49A61` | Filets et focus sur fond sombre ; jamais petit texte sur papier |
-| accord | `#405444` | Confirmation accompagnée de son libellé |
+| Bandeau (`BandeauDuMonde`) | en haut, 44 de haut | l’écu et le nom du pays, puis le grain, les hommes, les habitants, la concorde, le renom et les points, chacun avec sa tendance |
+| Bloc du temps (`BlocDuTemps`) | en haut à droite, 536 × 80 | la date, la saison, le temps qu’il fait, la température ; la pause et les vitesses ; la frise de l’année, ses douze mois, le jour courant et les échéances |
+| Alertes (`RangeeDAlertes`) | sous le bandeau, au milieu | un fanion par sorte de danger, de la plus grave à la moins grave, avec son compte ; dessous, quelques secondes, ce qui vient d’arriver |
+| Rail (`Volet`) | bord gauche, 46 de large | une icône par page : pays, économie, terres, armées, diplomatie, chantiers, chronique (F1 à F7) |
+| Volet (`Volet`) | à côté du rail, 420 de large | la page ouverte, ou la province choisie ; ses onglets sous son titre |
+| Affaires en cours (`ListeDesAffaires`) | à droite, 278 de large | armées, sièges, chantiers et guerres en cours, une ligne chacun, leur avancement au pied |
+| Armée choisie (`FicheDArmee`) | en bas au milieu, 560 de large | ses hommes, ses vivres, ses ordres, la route visée et ses jours |
+| Modes et légende (`LegendeDeCarte`) | en bas à droite | les cinq modes de la carte, l’échelle du mode montré, l’entrée de la ville |
+| Petite fenêtre (`FenetreAChoix`) | au centre, 460 de large | un événement à trancher, une offre de paix, un geste à confirmer ; une à la fois |
+| Plaque d’une armée (`PlaqueDArmee`) | sur la carte, au-dessus d’elle | la bande de son pays, le signe de ce qu’elle fait, ses hommes |
 
-Titres : serif humaniste, candidate Noto Serif ; corps et chiffres : sans serif, candidate Noto Sans, chiffres tabulaires si disponibles. Ce sont des choix proposés, pas des fontes présentes : vérifier licence, accents et rendu Unity avant intégration. Aucun gothique pour lire une décision. À 1080p : corps 18 px, titres 28 px, commandes 44 px de haut ; grille d’espacement 4/8/16/24/32 px, texte agrandissable à 150 %. Ces mesures règlent la présentation, jamais le monde.
-Carte visible sur au moins deux tiers de la largeur au repos. Bande haute : maison, date reçue, pause et vitesse ; accès aux dossiers sur le bord ; lieux et décisions peuvent rester ouverts côte à côte. Chaque dossier conserve sa sélection ; ouvrir l’un ne ferme pas l’autre. À petite définition, réduire les dossiers en onglets explicites plutôt que les superposer sans contrôle. Papier clair sur cadre sombre et ornements discrets validés.
-Les panneaux évoquent des feuillets posés : papier peu grainé, filet fin, ombre courte, onglet de tissu ; sceau réservé aux engagements. En bataille, commandes basses et terrain dégagé. Les portraits portent les différences culturelles ; les cadres restent lisibles et sobres.
-Icônes : silhouettes simples de sac, route, maison, arbre familial, bannière et livre, toujours nommées. Les blasons du corpus enseignent le contraste et la silhouette ; ils ne sont ni une police d’icônes ni les armoiries historiques du jeu. Alpha des originaux héraldiques à reprendre avant réemploi (réserve du catalogue).
-Transitions : glissement court et fondu de 160 ms proposés, désactivables ; ouverture sans animation en mouvement réduit. Sons suggérés : froissement sec, bois posé, cire pressée ; volume séparé et aucune information donnée seulement par le son. Textes : « Ouvrir le grenier », « Ordre reçu », « Le monde ne répond pas » ; cause concrète, unités, aucune fausse certitude.
-Interdits : tableur permanent, fenêtres génériques empilées, néon, dorure omniprésente, texture sous petit texte, couleur seule pour distinguer un état, portrait fictif présenté comme historique, nombre remplacé par zéro quand la donnée manque.
+Sur la carte, la route d’une armée en marche garde la couleur de son pays ; celle que le joueur vise se trace à l’or, une pointe au bout, et sa terre s’éclaire. Une route se dit en jours : les km du monde sont freinés par le relief, et ne se lisent pas sur la carte.
 
-## Pierre, bois brûlé, registre
+**Sous la souris**, rien n’attend un clic pour se nommer. Sur la carte, la terre s’éclaircit et l’infobulle dit le lieu, son pays et l’armée qui s’y tient ; la terre gardée est cernée d’ivoire, car l’or y dit le liseré du Saint-Empire. En ville, la maison, le chantier ou l’ouvrage s’entoure d’un trait d’or bordé d’encre, lisible sur la neige comme sur le pavé, et se nomme quand la souris s’arrête. Le clic choisit ce qui est éclairé, jamais ce qui est caché derrière ; le clic droit envoie l’armée tenue là où l’on pointe.
 
-Une interface **sombre, gothique et médiévale**, dans l’atmosphère d’un monde de fer et de pierre à la manière de Warhammer Fantasy. Cette référence donne une ambiance, rien d’autre : aucun de ses logos, de ses signes reconnaissables, de ses lettrages ni de ses assets n’entre dans Forge.
+**En ville**, l’écran est le même : bandeau, temps, alertes, affaires et menu ne bougent pas, et une alerte de la carte se lit où elle se lisait. Le rail porte un second groupe de pages, celui de la ville (la ville, métiers, grain, consignes, plan, travaux ; 1 à 4, V et B). En bas à droite, à la place des modes de la carte (`BarreDeLaCite`) : la ville où l’on est, le retour à la carte, bâtir, le plan, descendre dans la rue. Une maison, une parcelle, un passant ou un ouvrage du château s’ouvre dans le même volet qu’une province. Ce qui se bâtit part d’une carte à icône, sans fenêtre de confirmation : le devis est sous les yeux.
 
-**Ce qui reste.** Les cinq principes ci-dessus ; la carte plein cadre et les dossiers simultanés ; la lecture sur papier clair (`papier` reste `#E8DDC9`, et Noto Serif / Noto Sans restent les polices : les tests du socle les vérifient) ; corps 18 px, titres 28 px, commandes 44 px ; aucune lettre brisée pour lire une décision, un nom de lieu ou un nombre ; jamais la couleur seule pour dire un état.
+Échap ferme ce qui est devant, une chose à la fois, puis ouvre le menu. Rien ne s’ouvre de soi-même, sauf un événement que le joueur doit trancher.
 
-**Ce qui change.** Le cadre autour des feuillets n’est plus un brun uni : c’est la **pierre** sombre pour le fond et le bandeau, le **bois brûlé** pour les tranches et les commandes, le **métal patiné** pour les ferrures, les séparateurs et les coins. Le papier devient un **registre** : rubriques, lignes de compte, notes en marge, sceau. Les accents chauds — rouge profond, cuivre, or vieilli — restent rares : un écran en porte peu, et chacun a un rôle.
+**Mesures.** Corps 14, petit 12, valeur 16, titre 18, grand titre 21 ; ligne de 24, icône de 20 dans une ligne et de 24 à 28 dans une commande, bouton de 34, marge de 10. Titres en Noto Serif, texte et chiffres en Noto Sans ([TYPOGRAPHIE.md](TYPOGRAPHIE.md)). Aucune lettre brisée.
 
-### Jetons ajoutés
+**Une ligne trop longue** se coupe d’un « … » et se lit en entier dans son infobulle ; elle ne passe jamais sur sa voisine.
 
-Les huit jetons de la palette ci-dessus sont gardés tels quels. Le socle en ajoute sept ; un écran n’en invente aucun.
+## Les matières
+
+Pierre sombre, bois brûlé, métal patiné, laiton et cuivre, rouge profond, or vieilli. Elles naissent dans le dépôt, sans hasard ([MATIERES.md](MATIERES.md)) : un panneau a son ombre, un filet de laiton et une équerre à chaque coin ; un en-tête et un bandeau ont un filet dessous ; une commande a un filet et des coins abattus. L’or et le rouge restent rares : l’or dit ce qui est choisi, le rouge ce qui engage ou menace.
+
+### Jetons
+
+Un écran n’a ni couleur, ni police, ni matière à lui : il les reçoit du socle (`SocleInterface`, `MatieresCabinet`, `Pieces`). Seuils, vérifiés par le contrôle du socle : **4,5:1** pour tout texte, **3:1** pour un trait ou un signe qui porte un état.
+
+Les fonds, du plus creux au plus en vue :
 
 | Jeton | Hex | Rôle | Contraste mesuré |
 |---|---|---|---|
-| pierre | `#1C1B19` | Fond, bandeau haut, cadre de la carte | `papier` dessus : 12,8:1 |
-| bois-brule | `#2B211B` | Tranche des feuillets, commande au repos | `papier` dessus : 11,7:1 |
-| metal | `#3E3B33` | Ferrures, coins, séparateurs, commande inactive | `papier` dessus : 8,3:1 |
-| sang | `#7A1E19` | Rubrique, alerte, refus, cire d’un engagement | sur `papier` : 7,7:1 |
-| cuivre | `#A8683C` | Survol, filet de l’infobulle ; jamais un texte | sur `pierre` : 3,9:1 (trait seul) |
-| or-vieilli | `#B49A61` (= `or`) | Sélection et focus sur fond sombre ; jamais un texte sur papier | sur `pierre` : 6,3:1 ; sur `papier` : 2,0:1, refusé |
-| vert-de-gris | `#5E8C7A` | Confirmation sur fond sombre, avec son libellé | sur `pierre` : 4,5:1 |
+| creux | `#141210` | Fond d’une jauge, d’une carte, d’un compte | `titre` dessus : 15,1:1 |
+| panneau | `#25211C` | Fond d’un panneau | `papier` dessus : 11,9:1 |
+| entete | `#3A3025` | En-tête d’un panneau | `titre` dessus : 10,4:1 |
+| bouton | `#40382D` | Commande au repos | `titre` dessus : 9,3:1 |
+| choisi | `#63502A` | Commande tenue, onglet ouvert | `titre` dessus : 6,3:1 |
+| engagement | `#8B3128` | Commande qui engage | `titre` dessus : 6,6:1 |
+| pierre | `#1C1B19` | Cadre de la carte | `papier` dessus : 12,8:1 |
+| bois-brule | `#2B211B` | Tranche d’un feuillet de papier | `papier` dessus : 11,7:1 |
+| metal | `#3E3B33` | Ferrures, commande inactive d’un feuillet | `papier` dessus : 8,3:1 |
+| fond | `#211E1A` | Ombre des documents | |
+| mer | `#384A4D` | La mer de la carte | |
 
-Seuils, vérifiés par le contrôle du socle : **4,5:1** pour tout texte, **3:1** pour un trait ou un signe qui porte un état. Les couleurs des maisons et des calques sont des données servies : le thème garde leur teinte et ne les remplace jamais par un jeton ; il les présente en pigment mat (ci-dessous) et les encadre.
+Les traits :
 
-**Le pigment d’atlas** ([ATLAS.md](ATLAS.md)) : sur la carte, la couleur servie d’une maison garde sa teinte à moins de 15° près ; sa saturation passe à 38 %, sa valeur entre 0,53 et 0,61, puis 16 % de `papier` la patine. Une seule fonction le fait, `SocleInterface.Pigment`, et son test échoue si un pigment change de teinte. La mer est le jeton du socle `mer` (`#384A4D`), hors des sept ajoutés plus haut : c’est le fond de la carte, pas un état.
+| Jeton | Hex | Rôle | Contraste mesuré |
+|---|---|---|---|
+| trait | `#4A4235` | Séparateur muet, bord d’une jauge | |
+| laiton | `#8D7848` | Filet d’un en-tête, d’un bandeau | sur `panneau` : 3,7:1 |
+| or-clair | `#D2B062` | Bord de ce qui est choisi ou survolé | sur `bouton` : 5,6:1 |
+| cuivre | `#A8683C` | Bord de l’infobulle ; jamais un texte | sur `creux` : 4,2:1 |
+| or-vieilli | `#B49A61` | Liseré d’un ensemble de pays sur la carte | sur `pierre` : 6,3:1 |
+| or | `#B49A61` | Éclat d’un pays conseillé sur la carte | |
 
-### La hiérarchie d’un registre
+Les écritures :
 
-- **La rubrique** : le titre d’un dossier, Noto Serif en capitales espacées, en `sang` sur papier ou en `papier` sur pierre ; un filet double de `metal` dessous.
-- **La ligne de compte** : le libellé à gauche, le nombre servi à droite en chiffres alignés, son unité, et la date du tick reçu en pied de feuillet. Absence, attente et lecture périmée gardent leurs états propres.
-- **La note en marge** : la cause, la raison d’une maison, la source ; `secondaire`, plus petite, jamais seule porteuse d’un nombre.
-- **Le sceau** : la cire `sang` marque un engagement (part, grenier, mariage, guerre, emprunt) et lui seul ; il ne décore pas.
-- **Les séparateurs** : un filet de métal, un losange au centre au plus ; pas de rinceaux, pas de chaînes, pas de pointes autour des boutons.
+| Jeton | Hex | Rôle | Contraste mesuré |
+|---|---|---|---|
+| titre | `#F1E6CF` | Titres, valeurs qui comptent ; le tour de ce qui est choisi sur la carte | sur le liseré du Saint-Empire : 1,75:1 |
+| papier | `#E8DDC9` | Texte courant ; papier des feuillets et de la carte | |
+| section | `#D8BE82` | Titre d’une section | sur `panneau` : 8,8:1 |
+| sourd | `#A99C86` | Ce qui accompagne : une unité, une date, une absence | sur `panneau` : 5,9:1 |
+| mousse | `#9DBF8B` | Bon : une hausse voulue, un ordre reçu | sur `panneau` : 7,8:1 |
+| braise | `#E58A6C` | Mauvais : une perte, un refus, un danger | sur `panneau` : 6,2:1 |
+| ambre | `#DDAE52` | À surveiller | sur `panneau` : 7,8:1 |
+| encre | `#302820` | Texte sur papier, trait de la carte | |
+| secondaire | `#625548` | Légende sur papier | |
+| accent | `#345261` | Liens sur papier | |
+| alerte | `#8B342E` | Urgence sur papier | |
+| accord | `#405444` | Confirmation sur papier | |
+| sang | `#7A1E19` | Lieu en alerte sur la carte, cire d’un sceau | sur `papier` : 7,7:1 |
+| vert-de-gris | `#5E8C7A` | Confirmation sur pierre | sur `pierre` : 4,5:1 |
 
-### Les états, une seule fois pour tous les écrans
+Les saisons de la frise :
 
-| État | Matière et trait | Ce qui le dit sans couleur |
+| Jeton | Hex | Rôle |
 |---|---|---|
-| repos | bois brûlé, filet de métal | — |
-| survol | filet `cuivre` | infobulle après un court délai |
-| focus clavier | double filet `or-vieilli` | contour visible au clavier |
-| sélection | filet `or-vieilli` épais, marque sur la carte | le nom de la sélection écrit dans le bandeau ou le dossier |
-| inactif | `metal`, texte atténué gardant 4,5:1 | la raison de l’inactivité, au survol |
-| attente | filet pointillé | « En attente du monde » |
-| reçu / appliqué | `vert-de-gris` sur pierre | « Ordre reçu », puis l’effet publié |
-| refus / panne | `sang` | mot, signe et cause |
-| alerte | bandeau `sang` sur pierre | mot et signe ; elle ne clignote pas |
+| hiver | `#6E8794` | Les mois d’hiver |
+| printemps | `#7C9468` | Les mois de printemps |
+| ete | `#C2A04C` | Les mois d’été |
+| automne | `#A8683C` | Les mois d’automne |
 
-**L’infobulle** est un petit feuillet de papier au filet de cuivre : le nom de ce qu’on survole, ses valeurs servies avec leur unité et leur tick. Elle ne cache jamais l’objet qu’elle décrit, reste entière dans l’écran à 1280 × 720, et n’apporte aucun nombre qu’un dossier ne puisse montrer.
+Les couleurs des pays et des calques sont des données servies : le thème garde leur teinte et ne les remplace jamais par un jeton.
 
-**Sur la carte**, le cadre reste sur les bords : la terre garde au moins deux tiers de la largeur. Le survol d’un lieu est un trait de cuivre, sa sélection un trait d’or vieilli et son nom ; la maison du joueur porte sa marque ; une alerte (un lieu qui a faim, une place assiégée) est en `sang` avec son signe. Aucune de ces marques ne recouvre la couleur servie du maître.
+**Le pigment d’atlas** ([ATLAS.md](ATLAS.md)) : sur la carte, la couleur servie d’une maison garde sa teinte à moins de 15° près ; sa saturation passe à 38 %, sa valeur entre 0,53 et 0,61, puis 16 % de `papier` la patine. Une seule fonction le fait, `SocleInterface.Pigment`, et son test échoue si un pigment change de teinte.
 
-### Interdits ajoutés
+## Les états
 
-Crânes, aigles bicéphales, comètes, marteaux ou épées en emblème, lettrages qui imitent le logo d’une licence ; pointes, chaînes et rivets autour de chaque commande ; parchemin brûlé ou taché sous le texte ; noir pur ; rouge à tout faire ; sang, flammes ou fumées animées dans l’interface ; tout fichier, police ou motif d’une licence tierce. Les matières se génèrent dans le dépôt, sans l’aléa du monde, comme les autres ([MATIERES.md](MATIERES.md)).
+| État | Matière | Ce qui le dit sans couleur |
+|---|---|---|
+| repos | `bouton`, filet mat | — |
+| survol | plus clair, filet `or-clair` | l’infobulle |
+| pressé | plus sombre | — |
+| choisi | `choisi`, filet d’or double | la page ou le mode ouvert porte son nom en titre |
+| foyer du clavier | cerne `titre` autour de la commande | le cerne, visible au clavier seulement |
+| inactif | éteint, icône pâlie | la raison, dans l’infobulle |
+| engage | `engagement` | la petite fenêtre qui le confirme |
+| alerte | un fanion : danger en rouge, à surveiller en ambre, information en gris, bonne nouvelle en vert | la forme du fanion, son icône et son compte ; il ne clignote pas |
 
-### Références du corpus
+## L’infobulle
 
-`06_production/forge_1450.png` (un seul foyer chaud dans la pierre et le fer), `08_institutions/justice_1420.png` (le rouge du pouvoir, les bannières), `08_institutions/traite_1700.png` (les sceaux d’un engagement), `08_institutions/imprimerie_1600.png` (l’encre sur papier mat), `07_transports/grenier_1500.png` (le bois sombre), `05_chateaux/chateau_1450.png` et `10_batailles/siege_1450.png` (la masse de pierre, la gravité sans ornement).
+Un petit feuillet sombre au filet de cuivre, qui se pose près de la souris et jamais sur ce qu’il décrit : un titre, une phrase courte s’il en faut une, puis des lignes « libellé : valeur », la raison d’un refus, et la touche. Elle reste entière dans l’écran, se tait hors du survol, et ne porte aucun nombre que le monde n’ait servi.
+
+## Les icônes
+
+Dessinées pour le jeu, une par idée : une silhouette pleine, éclairée d’en haut à gauche, reconnaissable à 20 points, sur fond transparent. Elles vivent dans `3d/unity/Assets/Interface/Resources/Forge/Icones/` et sont inscrites au manifeste (`assets/manifeste.json`). La même icône dit partout la même chose : le sac est le grain, au bandeau comme dans une province.
+
+## Interdits
+
+Tableur à cellules vides, fenêtres génériques empilées, mode d’emploi à l’écran, néon, dorure partout, texture sous un petit texte, couleur seule pour distinguer un état, portrait fictif présenté comme historique, nombre remplacé par zéro quand la donnée manque. Crânes, aigles bicéphales, comètes, marteaux ou épées en emblème, lettrages qui imitent le logo d’une licence ; pointes, chaînes et rivets autour de chaque commande ; noir pur ; rouge à tout faire ; sang, flammes ou fumées animées ; tout fichier, police ou motif d’une licence tierce.
+
+## Références du corpus
+
+Les 108 PNG de `docs/direction-artistique/` sont lus dans les douze planches réduites ci-dessous. Concepts de niveau 2, sans valeur de source historique ni de capture du jeu. Ceux qui servent le plus à l’interface : `06_production/forge_1450.png` (un seul foyer chaud dans la pierre et le fer), `08_institutions/justice_1420.png` (le rouge du pouvoir, les bannières), `08_institutions/traite_1700.png` (les sceaux d’un engagement), `07_transports/grenier_1500.png` (le bois sombre), `05_chateaux/chateau_1450.png` et `10_batailles/siege_1450.png` (la masse de pierre, la gravité sans ornement).
 
 ## Lecture image par image
 
-Les noms sont relatifs à `docs/direction-artistique/`. Chaque catégorie renvoie à sa planche conservée dans `references/`. Aucune image n’est une maquette d’interface ni ne fournit une typographie exploitable : le choix typographique ci-dessus est une proposition. Les notes portent sur matière, palette, cadrage, densité, hiérarchie ou ornements visibles ; elles ne prétendent pas authentifier l’époque.
+Les noms sont relatifs à `docs/direction-artistique/`. Chaque catégorie renvoie à sa planche conservée dans `references/`. Aucune image n’est une maquette d’interface. Les notes portent sur matière, palette, cadrage, densité, hiérarchie ou ornements visibles ; elles ne prétendent pas authentifier l’époque.
 
 | Image | Ce qui frappe et ce qu’on en retient |
 |---|---|

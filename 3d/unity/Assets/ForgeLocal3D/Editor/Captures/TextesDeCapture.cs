@@ -60,8 +60,7 @@ namespace ForgeLocal3D.Captures
         }
 
         // Les textes qui écrivent un pays à l'écran : le nom de chaque pays sur la carte et sa ligne de vassalité (pas sa maison, une dynastie qui peut porter un nom de maison),
-        // puis, l'accueil ouvert, le nom de sa fiche et le nom de pays qui ouvre la fiche (« Bohême : … » ; la ligne « Maison … » est une dynastie).
-        // Le cabinet n'écrit aucun autre nom de pays : sa barre et « Votre maison » disent la maison du joueur, une dynastie.
+        // puis celui de la fiche de l'accueil, ou, la partie ouverte, celui du bandeau. Les pages du volet nomment des pays tels que le monde les sert : ceux de la carte.
         internal static List<string> TextesDePays(CarteDeLaGuerre guerre, CabinetDeCarte cabinet)
         {
             var textes = new List<string>();
@@ -70,13 +69,7 @@ namespace ForgeLocal3D.Captures
                 textes.Add(n.Texte);
                 if (n.Vassalite != null) textes.Add(n.Vassalite.Texte);
             }
-            if (cabinet.Accueil.Ouvert)
-            {
-                if (!string.IsNullOrEmpty(cabinet.Accueil.TexteDuNom)) textes.Add(cabinet.Accueil.TexteDuNom);
-                string fiche = cabinet.Accueil.TexteDeLaFiche ?? "";
-                string premiere = fiche.Split('\n')[0]; int deuxPoints = premiere.IndexOf(':');
-                if (deuxPoints >= 0) textes.Add(premiere.Substring(0, deuxPoints));
-            }
+            string pays = cabinet.Accueil.Ouvert ? cabinet.Accueil.TexteDuNom : cabinet.Ecran.Bandeau.NomEcrit; if (!string.IsNullOrEmpty(pays)) textes.Add(pays);
             return textes;
         }
 

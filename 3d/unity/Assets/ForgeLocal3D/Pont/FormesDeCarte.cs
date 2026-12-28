@@ -3,9 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 namespace Forge.Pont {
-    // Les figurines posées sur la carte, faites par le code : un bourg (des maisons à pignon autour d'une église, et
-    // des remparts quand il est grand) et une armée (une bannière, puis un carré de piquiers en marche ou des tentes
-    // au siège). Chacune tient sur un socle, comme un pion : son dessus se lit de loin comme un disque de couleur, son
+    // Les figurines posées sur la carte, faites par le code : un bourg (sa silhouette en relief, d'autant plus haute
+    // qu'il est grand) et une armée (une bannière, puis un carré de piquiers en marche ou des tentes au siège). Chacune tient sur un socle, comme un pion : son dessus se lit de loin comme un disque de couleur, son
     // bord sombre la détache du terrain et descend sous son pied pour cacher la pente. Un seul maillage par figurine,
     // à facettes, en km de la carte, son centre au pied du socle.
     // La couleur est par sommet : celle de la pierre, du bois ou du métal, donnée telle quelle ; une couleur absente
@@ -15,9 +14,8 @@ namespace Forge.Pont {
     public static class FormesDeCarte {
         public const string SHADER = "Forge/FormeDeCarte";
         // La plus grande taille d'un bourg ; le rayon du socle de chaque taille, et de celui d'une armée, en km.
-        public const int TAILLE_MAX = 3; public const float RAYON_DE_L_ARMEE_KM = 5.5f, HAUTEUR_DU_SOCLE_KM = 0.3f;
+        public const int TAILLE_MAX = 3; public const float RAYON_DE_L_ARMEE_KM = 5.5f, HAUTEUR_DU_SOCLE_KM = 0.3f, HAUTEUR_DE_LA_SILHOUETTE_KM = 1.3f;
         private static readonly float[] RAYONS = { 3.2f, 5f, 7f, 9f };
-        private static readonly int[] MAISONS = { 3, 8, 13, 20 };
         public static float RayonDuBourg(int taille) => RAYONS[Mathf.Clamp(taille, 0, TAILLE_MAX)];
 
         // Un matériau de figurine à cette teinte ; faute du shader des figurines, celui de base, d'une seule couleur.
@@ -43,33 +41,29 @@ namespace Forge.Pont {
             return (camera.orthographic ? 2f * camera.orthographicSize : 2f * profondeur * Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad / 2f)) / camera.pixelHeight;
         }
 
-        // Un bourg de la taille donnée, de 0 (un hameau de trois maisons) à `TAILLE_MAX` (une cité dans ses remparts) : ses
-        // murs de `pierre`, le bord de son socle de la couleur `bord` ; ses toits et le dessus de son socle de la couleur
-        // donnée, ou teintés quand elle est absente.
+        // Un bourg de la taille donnée, de 0 (un hameau) à `TAILLE_MAX` (une cité) : sa silhouette couchée sur son socle, le nord en
+        // haut, comme le signe d'une ville sur une carte ancienne, car la carte se regarde d'en haut et de loin. Une maison, une
+        // église et sa flèche, une porte entre deux tours, un château à trois tours. Les flancs de la silhouette sont de `pierre`, le
+        // bord de son socle de la couleur `bord` ; la silhouette et le dessus du socle sont de la couleur donnée, ou teintés quand
+        // elle est absente.
         public static Mesh Bourg(int taille, Color pierre, Color bord, Color? toits, Color? dessus) {
-            taille = Mathf.Clamp(taille, 0, TAILLE_MAX); var c = new Chantier(); float rayon = RAYONS[taille];
-            c.Socle(rayon, dessus, bord);
-            float dedans = taille >= 2 ? rayon - 2.5f : rayon - 1.4f; int maisons = MAISONS[taille];
-            // L'église au milieu, dès le bourg : une nef à pignon et un clocher à flèche.
-            if (taille >= 1) {
-                c.Maison(new Vector2(0.3f, 0f), 3f, 1.6f, 1.6f, 1.1f, 20f, pierre, toits);
-                c.Boite(new Vector3(-1.7f, HAUTEUR_DU_SOCLE_KM, 0f), 1.15f, 3.4f + 0.5f * taille, 1.15f, 20f, pierre); c.Pyramide(new Vector3(-1.7f, HAUTEUR_DU_SOCLE_KM + 3.4f + 0.5f * taille, 0f), 1.4f, 2f, 20f, 4, toits);
-            }
-            // Les maisons en spirale autour, chacune tournée à sa façon ; aucune sur l'église.
-            for (int k = 0; k < maisons; k++) {
-                float r = dedans * Mathf.Sqrt((k + 1f) / maisons), angle = k * 2.39996f + taille; var ici = new Vector2(r * Mathf.Cos(angle), r * Mathf.Sin(angle));
-                if (taille >= 1 && ici.magnitude < 2.5f) ici = ici.normalized * 2.5f;
-                float longue = 1.5f + 0.45f * Hasard(k, taille, 1), haute = 0.8f + 0.4f * Hasard(k, taille, 2);
-                c.Maison(ici, longue, 1.1f, haute, 0.8f, 360f * Hasard(k, taille, 3), pierre, toits);
-            }
-            // Les remparts, dès la ville : un anneau de courtines, et des tours aux angles pour la cité.
-            if (taille >= 2) {
-                int pans = taille == 2 ? 10 : 12; float tour = rayon - 1f;
-                for (int k = 0; k < pans; k++) {
-                    float a = 2f * Mathf.PI * k / pans, b = 2f * Mathf.PI * (k + 1) / pans; Vector2 p = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * tour, q = new Vector2(Mathf.Cos(b), Mathf.Sin(b)) * tour;
-                    Vector2 milieu = (p + q) / 2f; c.Boite(new Vector3(milieu.x, HAUTEUR_DU_SOCLE_KM, milieu.y), (q - p).magnitude, 1.2f, 0.45f, -Mathf.Atan2(q.y - p.y, q.x - p.x) * Mathf.Rad2Deg, pierre);
-                    if (taille == 3 && k % 3 == 0) { c.Boite(new Vector3(p.x, HAUTEUR_DU_SOCLE_KM, p.y), 1f, 2f, 1f, -a * Mathf.Rad2Deg, pierre); c.Pyramide(new Vector3(p.x, HAUTEUR_DU_SOCLE_KM + 2f, p.y), 1.2f, 1f, -a * Mathf.Rad2Deg, 4, toits); }
+            taille = Mathf.Clamp(taille, 0, TAILLE_MAX); var c = new Chantier(); float rayon = RAYONS[taille]; c.Socle(rayon, dessus, bord);
+            // Une pièce de la silhouette : un pan droit de l'ouest à l'est et du sud au nord, ou un toit pointu sur sa base ; en rayons du socle.
+            void Pan(float ouest, float est, float sud, float nord) => c.Dalle(toits, pierre, HAUTEUR_DU_SOCLE_KM, HAUTEUR_DE_LA_SILHOUETTE_KM, 0f, new Vector2(ouest, sud) * rayon, new Vector2(est, sud) * rayon, new Vector2(est, nord) * rayon, new Vector2(ouest, nord) * rayon);
+            void Toit(float ouest, float est, float bas, float pointe) => c.Dalle(toits, pierre, HAUTEUR_DU_SOCLE_KM, HAUTEUR_DE_LA_SILHOUETTE_KM, 0f, new Vector2(ouest, bas) * rayon, new Vector2(est, bas) * rayon, new Vector2((ouest + est) / 2f, pointe) * rayon);
+            if (taille == 0) { Pan(-.4f, .4f, -.48f, 0f); Toit(-.56f, .56f, 0f, .54f); }
+            else if (taille == 1) {
+                Pan(-.52f, -.16f, -.48f, .18f); Toit(-.6f, -.08f, .18f, .74f); Pan(-.16f, .6f, -.48f, -.1f);
+                c.Dalle(toits, pierre, HAUTEUR_DU_SOCLE_KM, HAUTEUR_DE_LA_SILHOUETTE_KM, 0f, new Vector2(-.16f, -.1f) * rayon, new Vector2(.7f, -.1f) * rayon, new Vector2(.5f, .18f) * rayon, new Vector2(-.16f, .18f) * rayon);
+            } else if (taille == 2) {
+                foreach (int cote in new[] { -1, 1 }) {
+                    void Aile(float dedans, float dehors, float sud, float nord) => Pan(cote < 0 ? -dehors : dedans, cote < 0 ? -dedans : dehors, sud, nord);
+                    Aile(.32f, .72f, -.48f, .3f); Aile(.32f, .45f, .3f, .48f); Aile(.59f, .72f, .3f, .48f); Aile(.14f, .32f, -.48f, -.08f);
                 }
+                Pan(-.32f, .32f, -.08f, .12f);
+            } else {
+                Pan(-.2f, .2f, -.48f, .3f); Toit(-.29f, .29f, .3f, .84f);
+                foreach (int cote in new[] { -1, 1 }) { float o = cote < 0 ? -.76f : .44f, m = cote < 0 ? -.44f : .2f; Pan(o, o + .32f, -.48f, .02f); Toit(o - .07f, o + .39f, .02f, .46f); Pan(m, m + .24f, -.48f, -.14f); }
             }
             return c.Finir("Bourg de taille " + taille);
         }
@@ -111,13 +105,6 @@ namespace Forge.Pont {
             return c.Finir("Marque des départs");
         }
 
-        // Un nombre de 0 à 1 tiré de trois entiers, toujours le même pour les mêmes.
-        private static float Hasard(int a, int b, int c) {
-            uint h = unchecked((uint)a * 0x9E3779B1u ^ (uint)b * 0x85EBCA77u ^ (uint)c * 0xC2B2AE3Du);
-            h ^= h >> 15; h = unchecked(h * 0x2C1B3C6Du); h ^= h >> 12; h = unchecked(h * 0x297A2D39u); h ^= h >> 15;
-            return (h & 0xFFFFFF) / (float)0x1000000;
-        }
-
         // Le chantier d'un maillage à facettes : chaque face a ses sommets et sa normale, tournée vers le dehors du solide.
         // Une couleur absente dit une part teintée : son sommet est blanc, d'alpha 1 ; toute autre couleur a l'alpha 0.
         private sealed class Chantier {
@@ -145,15 +132,6 @@ namespace Forge.Pont {
                 Face(couleur, coeur, P(-1, 0, -1), P(-1, 0, 1), P(-1, 1, 1), P(-1, 1, -1)); Face(couleur, coeur, P(1, 0, -1), P(1, 0, 1), P(1, 1, 1), P(1, 1, -1));
             }
 
-            // Une maison : ses murs, et un toit à deux pans, le faîte dans sa longueur.
-            public void Maison(Vector2 ici, float lx, float lz, float murs, float toit, float cap, Color pierre, Color? toits) {
-                var @base = new Vector3(ici.x, HAUTEUR_DU_SOCLE_KM, ici.y); Boite(@base, lx, murs, lz, cap, pierre);
-                Vector3 P(float x, float y, float z) => @base + Tourner(new Vector3(x * lx / 2f, murs + y * toit, z * lz / 2f), cap);
-                Vector3 coeur = @base + Vector3.up * (murs + toit / 3f); const float DEBORD = 1.12f;
-                Face(toits, coeur, P(-DEBORD, 0, -DEBORD), P(DEBORD, 0, -DEBORD), P(DEBORD, 1, 0), P(-DEBORD, 1, 0)); Face(toits, coeur, P(-DEBORD, 0, DEBORD), P(DEBORD, 0, DEBORD), P(DEBORD, 1, 0), P(-DEBORD, 1, 0));
-                Face(pierre, coeur, P(-1, 0, -1), P(-1, 0, 1), P(-1, 1, 0)); Face(pierre, coeur, P(1, 0, -1), P(1, 0, 1), P(1, 1, 0));
-            }
-
             // Une pyramide à `pans` côtés posée sur `base` : une flèche, un toit de tour, une tente.
             public void Pyramide(Vector3 @base, float cote, float h, float cap, int pans, Color? couleur) {
                 Vector3 sommet = @base + Vector3.up * h, coeur = @base + Vector3.up * (h / 4f); float rayon = cote / (2f * Mathf.Cos(Mathf.PI / pans));
@@ -167,16 +145,17 @@ namespace Forge.Pont {
             // sa hampe et sa pointe, deux dalles de `HAUTEUR_DU_SOCLE_KM` posées à la hauteur `y`.
             public void Fleche(float longue, float large, float y, Color couleur) {
                 const float CAP = -45f; float h = HAUTEUR_DU_SOCLE_KM, hampe = large * 0.4f, depart = -longue / 2f, cou = longue * 0.1f, pointe = longue / 2f;
-                Dalle(couleur, y, h, CAP, new Vector2(depart, -hampe / 2f), new Vector2(cou, -hampe / 2f), new Vector2(cou, hampe / 2f), new Vector2(depart, hampe / 2f));
-                Dalle(couleur, y, h, CAP, new Vector2(cou, -large / 2f), new Vector2(pointe, 0f), new Vector2(cou, large / 2f));
+                Dalle(couleur, couleur, y, h, CAP, new Vector2(depart, -hampe / 2f), new Vector2(cou, -hampe / 2f), new Vector2(cou, hampe / 2f), new Vector2(depart, hampe / 2f));
+                Dalle(couleur, couleur, y, h, CAP, new Vector2(cou, -large / 2f), new Vector2(pointe, 0f), new Vector2(cou, large / 2f));
             }
-            // Une dalle convexe : son contour (x vers l'est, y vers le nord avant d'être tourné de `cap`), haute de `h`, posée à `y`.
-            private void Dalle(Color couleur, float y, float h, float cap, params Vector2[] contour) {
+            // Une dalle convexe : son contour (x vers l'est, y vers le nord avant d'être tourné de `cap`), haute de `h`, posée à `y`, son
+            // dessus d'une couleur et ses flancs d'une autre.
+            public void Dalle(Color? dessus, Color flancs, float y, float h, float cap, params Vector2[] contour) {
                 var haut = new Vector3[contour.Length]; var bas = new Vector3[contour.Length]; Vector3 coeur = Vector3.zero;
                 for (int k = 0; k < contour.Length; k++) { haut[k] = Tourner(new Vector3(contour[k].x, y + h, contour[k].y), cap); bas[k] = haut[k] + Vector3.down * h; coeur += haut[k]; }
                 coeur = coeur / contour.Length + Vector3.down * (h / 2f);
-                Face(couleur, coeur, (Vector3[])haut.Clone());
-                for (int k = 0; k < contour.Length; k++) { int s = (k + 1) % contour.Length; Face(couleur, coeur, haut[k], haut[s], bas[s], bas[k]); }
+                Face(dessus, coeur, (Vector3[])haut.Clone());
+                for (int k = 0; k < contour.Length; k++) { int s = (k + 1) % contour.Length; Face(flancs, coeur, haut[k], haut[s], bas[s], bas[k]); }
             }
 
             // Le socle : un disque bas à vingt pans, son dessus d'une couleur et son bord d'une autre.

@@ -1,0 +1,70 @@
+using System;
+using System.Threading.Tasks;
+using Forge.Pont;
+
+namespace Forge.Interface
+{
+    // Le dépôt des ordres du joueur : un seul à la fois, hors du fil principal. Le reçu se dit en une phrase courte, `Dit`, et `Numero` change avec lui ;
+    // une intention acceptée s'applique au jour suivant du monde.
+    public sealed class Depot
+    {
+        readonly Func<string, RecuIntention> deposer; readonly Func<string> maison; Task<RecuIntention> vol; string nom; Action reussi;
+        public Depot(Func<string, RecuIntention> deposer, Func<string> maison) { this.deposer = deposer ?? throw new ArgumentNullException(nameof(deposer)); this.maison = maison ?? (() => null); }
+        public static Depot Local(int port, Func<string> maison) => new Depot(json => { using (var c = new ClientIntention(port, TimeSpan.FromSeconds(10))) return c.Deposer(json); }, maison);
+
+        public string Dit { get; private set; } public Ton Ton { get; private set; } public int Numero { get; private set; }
+        // Le dernier ordre parti, tel qu'il est déposé au monde, et son reçu : nul tant qu'il n'est pas revenu.
+        public string Envoye { get; private set; } public RecuIntention Recu { get; private set; }
+        public bool EnVol => vol != null;
+        // Appelé quand un ordre est accepté : le monde se relit tout de suite.
+        public Action Accepte;
+
+        // `nom` : ce que l'ordre fait, tel que le reçu le redira. Rend faux si un ordre attend encore son reçu : le même clic répété n'en part pas deux.
+        public bool Envoyer(string json, string nom, Action reussi = null) { if (vol != null || json == null) return false; this.nom = nom; this.reussi = reussi; Envoye = json; Recu = null; vol = Task.Run(() => deposer(json)); return true; }
+
+        // Ramasse le reçu, du fil principal.
+        public void Pas()
+        {
+            if (vol == null || !vol.IsCompleted) return; var fini = vol; vol = null; var recu = Recu = fini.IsFaulted ? RecuIntention.Absente(fini.Exception.GetBaseException().Message) : fini.Result;
+            if (recu.Acceptee) { Dire(nom + " : ordre donné.", Ton.Bon); var suite = reussi; reussi = null; suite?.Invoke(); Accepte?.Invoke(); }
+            else if (recu.Presente) Dire(nom + " : " + MotsDuPays.Raison(recu.Erreur, maison()), Ton.Mauvais); else Dire(nom + " : le monde n'a pas reçu l'ordre.", Ton.Mauvais);
+        }
+        public void Dire(string phrase, Ton ton = Ton.Normal) { Dit = phrase; Ton = ton; Numero++; }
+    }
+
+    // Une décision à confirmer dans la petite fenêtre : ce qu'elle fait, ce qu'elle coûte, et ses gestes.
+    public sealed class Demande
+    {
+        public string Titre, Icone, Texte; public Bulle Detail; public Geste[] Gestes; public string Cle;
+        public Demande(string cle, string titre, string icone, string texte, params Geste[] gestes) { Cle = cle; Titre = titre; Icone = icone; Texte = texte; Gestes = gestes; }
+        public Demande Avec(Bulle detail) { Detail = detail; return this; }
+    }
+
+    // Ce que les écrans du pays peuvent faire pour le joueur. Une page ne connaît que ces gestes : elle ne tient ni la caméra, ni le service, ni un autre
+    // écran, et un test lui en donne de faux.
+    public sealed class MainDuJoueur
+    {
+        public Depot Depot;
+        public Action<long> Voir = _ => { };          // mène la carte sur une terre ; nul là où il n'y a pas de carte
+        public Action<long> Garder = _ => { };        // y mène, et ouvre sa province
+        public Action<string> Ouvrir = _ => { };      // ouvre une page du volet
+        public Action<long> Armee = _ => { };         // choisit une de ses armées
+        public Action<ChantierDuRegistre> Chantier;   // mène à un de ses chantiers : à sa terre, ou dans la ville à la maison qui monte
+        public Action<Demande> Demander = _ => { };   // ouvre la petite fenêtre
+        public Action Ville = () => { };              // descend dans la ville de la capitale
+        public Func<string> RefusDeLaVille = () => null;
+        public Action<long> Bourg = _ => { };         // ouvre le plan du bourg de cette terre
+        public Action<string> Paix = _ => { };        // ouvre la paix qu'on peut proposer à cette maison
+        public Action<PropositionLue> Offre = _ => { }; // ouvre une paix proposée
+        public Action<int> Onglet = _ => { };         // montre un autre onglet de la page ouverte
+        public Action Recrire = () => { };            // le joueur vient de régler quelque chose : la page se récrit
+
+        public MainDuJoueur() { Chantier = c => Garder(c.CellId); }
+
+        // Un ordre simple part au clic. Pendant qu'un ordre attend son reçu, aucun autre ne part.
+        public void Ordonner(string json, string nom, Action reussi = null) => Depot?.Envoyer(json, nom, reussi);
+        // Un ordre qui engage se confirme.
+        public void Confirmer(string cle, string titre, string icone, string texte, string json, string nom, Action reussi = null, Bulle detail = null) => Demander(new Demande(cle, titre, icone, texte,
+            new Geste("Confirmer", "AlertesEtOrdres/coche", () => Ordonner(json, nom, reussi), titre + ".", "Entrée").Avec("Confirmer").Grave(), new Geste("Renoncer", "Cabinet/croix", () => { }, "Ferme sans rien envoyer.", "Échap").Avec("Renoncer")).Avec(detail));
+    }
+}

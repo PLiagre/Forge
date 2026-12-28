@@ -373,7 +373,7 @@ namespace Forge.Montagne
         bool Etaler(Journal j, Halte h, ref Random r)
         {
             var c = chemins.Depuis(j.p.lot, h); if (c == null) return false; float depart = A(6.4f) + r.NextFloat(0, 90), soir = A(16.3f) + r.NextFloat(0, 130), va = j.Duree(c, "panier"); if (soir + va > JOUR - 10) soir = JOUR - 10 - va; if (depart + va > soir - 60) return false;
-            j.Attendre(depart); j.Marcher(c, false, new Acte("panier", "panier plein", "Porte sa marchandise au marché"), true); tenus[h.lot] = new float2(j.t, soir); j.Tenir(h, 0, new Acte("vendre", null, "Tient un étal au marché")); j.Attendre(soir); j.Marcher(c, true, new Acte("panier", "panier", "Rentre du marché"), false, true); j.Rentrer(); return true;
+            j.Attendre(depart); j.Marcher(c, false, new Acte("panier", "panier plein", "Porte sa marchandise"), true); tenus[h.lot] = new float2(j.t, soir); j.Tenir(h, 0, new Acte("vendre", null, "Tient un étal au marché")); j.Attendre(soir); j.Marcher(c, true, new Acte("panier", "panier", "Rentre du marché"), false, true); j.Rentrer(); return true;
         }
 
         // ---------- Ceux qui bâtissent ----------
@@ -414,7 +414,7 @@ namespace Forge.Montagne
                 var h = Place(tour); float fin = math.min(soir, math.lerp(A(7), A(17.6f), (tour + 1f) / TOURS)); // tous partent à la même cloche : une place est vide avant que le suivant n'y vienne
                 var va = ici == null ? chemins.Depuis(p.lot, h) : chemins.Entre(ici, h); if (va == null) continue; if (haut) j.Quitter("Descend de l'échafaudage", 4); haut = false;
                 if (ici == null) { j.Attendre(matin); j.Marcher(va, false, new Acte("marche", null, "Va au chantier"), true, h.echelle || h.dedans); } else if (!ReferenceEquals(ici, h)) j.Marcher(va, false, new Acte("marche", null, "Change de place au chantier"), cache, h.echelle || h.dedans);
-                ici = h; cache = h.echelle || h.dedans; if (h.dedans) { j.Rentrer(c.amenagement ? "Refait le dedans d'une maison" : "Travaille dans la maison qui monte"); j.Attendre(fin); continue; }
+                ici = h; cache = h.echelle || h.dedans; if (h.dedans) { j.Rentrer(c.amenagement ? "Refait le dedans d'une maison" : "Dans la maison qui monte"); j.Attendre(fin); continue; }
                 if (h.echelle) { j.Rentrer("Monte à l'échafaudage"); j.t += 4; }
                 if (h.sorte == "tas") { Charrier(j, c, postes, h, fin, ref r); continue; }
                 for (bool monte = haut = h.echelle; j.t < fin; monte = false) { j.Tenir(h, math.min(r.NextFloat(30, 80), fin - j.t), new Acte(h.geste, h.charge, "Au chantier"), monte); if (j.t < fin) j.Tenir(h, math.min(r.NextFloat(4, 10), fin - j.t), POSE); }

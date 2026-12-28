@@ -1,8 +1,7 @@
 # L'atlas posé à côté de la carte politique du jeu
 
-La planche de l'étape 1 (`modes-de-carte`, images `7-atlas-europe` à
-`11-atlas-balkans`) pose la carte politique du jeu à côté d'un atlas
-historique, cadre par cadre. Les zones de l'atlas qui répondent aux cadres
+Le parcours de capture `planche-de-l-atlas` pose la carte politique du jeu à
+côté d'un atlas historique, cadre par cadre. Les zones de l'atlas qui répondent aux cadres
 du jeu sont dans [`cadres.json`](cadres.json), en pixels de l'image, depuis
 son coin en haut à gauche. Chaque zone couvre ce que montre le cadre du jeu,
 calculé sur les terres servies des pays du cadre : pour l'Italie, les îles de
@@ -32,7 +31,7 @@ frais (aucun pays choisi, aucun jour joué depuis le lancement du service) ;
 sans lui, aucune capture ne récrit un fichier du dépôt. Pour la refaire :
 
 ```powershell
-& $unity -batchmode -projectPath 3d\unity -executeMethod ForgeLocal3D.Capture.Photographier -forgeCaptures <dossier> -forgeScenario etape-1-d-un-trait -forgeServiceIa -forgeRangerLaPlanche -logFile <journal>
+& $unity -batchmode -projectPath 3d\unity -executeMethod ForgeLocal3D.Capture.Photographier -forgeCaptures <dossier> -forgeScenario planche-de-l-atlas -forgeServiceIa -forgeRangerLaPlanche -logFile <journal>
 ```
 
 ## L'atlas

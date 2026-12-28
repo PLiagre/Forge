@@ -12,7 +12,7 @@ namespace Forge.Interface
     // Ce que chaque lieu tenu a envoyé à son siège, et le dû du siège au suzerain, sur trente jours. Lecture seule : aucun kilo calculé.
     public sealed class FlechesDeCarte : MonoBehaviour
     {
-        public const string RACINE = "Flèches de la carte", DU = "Flèche du dû", ENTETE = "Orange : du lieu vers votre siège, ce qui en a été prélevé. Violet : de votre siège vers celui du suzerain, le dû envoyé. Sur trente jours ; 1 km de large pour 50 000 kg, au moins 4 km et au plus 8 km.";
+        public const string RACINE = "Flèches de la carte", DU = "Flèche du dû", ENTETE = "Orange : prélevé vers votre siège. Violet : dû au suzerain.";
         public const float KG_PAR_KM = 50000f, EPAISSEUR_MIN_KM = 4f, EPAISSEUR_MAX_KM = 8f, PERIODE_S = 2f, HAUTEUR = 0.56f; // au-dessus du sol, où le ruban se pose
         public static readonly Color ORANGE = Color.HSVToRGB(0.08f, 0.9f, 0.95f), VIOLET = Color.HSVToRGB(0.8f, 0.9f, 0.7f);
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;

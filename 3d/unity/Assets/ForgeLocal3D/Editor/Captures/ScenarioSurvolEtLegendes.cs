@@ -14,13 +14,13 @@ namespace ForgeLocal3D.Captures
     // Ce que l'écran dit d'un pays, d'un lieu et d'un mode de carte, sans se contredire, sur le vrai service (avec l'IA : -forgeServiceIa),
     // en 1920 × 1080, une image à chaque pas :
     //   01-bar                       le Duché de Bar choisi (la seigneurie 1), le monde en pause, la vue sur Bar-le-Duc ;
-    //   02-survol-bar-france         le lieu français de la province de Bar-le-Duc : l'infobulle dit la France et la province partagée, la terre est gardée ;
+    //   02-survol-bar-france         le lieu français de la province de Bar-le-Duc : l'infobulle dit la France et la province partagée, et la province s'ouvre au volet ;
     //   03-survol-desert             un lieu des Tribus du désert : « Terre sans État », jamais une maison ;
     //   04-survol-constantinople     le bourg de Constantinople ;
     //   05-politique à 09-guerres    les cinq modes de carte, chacun d'un clic sur son bouton, la légende fixe.
     // Le survol passe par `InfobulleDeTerre` au point d'écran du lieu (trouvé par le relief, comme la souris), la terre gardée par le chemin du
     // clic du cabinet. Chaque pas échoue si un nom des listes de noms-1400.json ou d'une dynastie est écrit à la place d'un pays ; si l'infobulle,
-    // la fiche de la terre gardée et les noms de pays écrits sur le lieu ne disent pas le même pays ; si une légende dit « rouge » ; si la
+    // la page de la province et les noms de pays écrits sur le lieu ne disent pas le même pays ; si une légende dit « rouge » ; si la
     // capitale du joueur porte deux étiquettes à l'écran ; et chaque pas exige l'état que le précédent a laissé. Le tick est celui que le service
     // sert, jamais écrit en dur.
     static class ScenarioSurvolEtLegendes
@@ -178,31 +178,27 @@ namespace ForgeLocal3D.Captures
             if (fiche.Survolee == null || fiche.Survolee.CellId != cell) throw Faux("le point " + point + " tombe sur la terre " + fiche.Survolee?.CellId + ", pas sur " + cell);
             cabinet.Noter(point, true, false, false, fiche.Survolee);
             if (!cabinet.Noter(point, false, true, false, fiche.Survolee)) throw Faux("le clic en " + point + " sur " + quoi + " ne garde pas la terre");
-            var panneau = carte.GetComponent<PanneauDeProvince>() ?? throw Faux("pas de panneau de province sur la carte");
-            for (var a = AttentesDeCapture.Jusqua(() => panneau.Montree?.CellId == cell && panneau.PaysAffiches != "", () => "le panneau de " + quoi + " n'est pas lu : « " + panneau.MessageAffiche + " »"); a.MoveNext();) yield return null;
-            f = Fixer(() => { Survoler(); return panneau.PaysAffiches + "|" + bulle.TexteAffiche; }, "le panneau de " + quoi); while (f.MoveNext()) yield return null;
-            string fichee = panneau.PaysAffiches; infobulle = bulle.TexteAffiche;
-            // Le même pays dit par l'infobulle, par le panneau de la province, par le pays servi du lieu et par chaque nom de pays écrit sur ce lieu.
-            string ligne = infobulle.Split('\n')[0];
-            if (nomDuPays != null && !fichee.Contains(nomDuPays)) throw Faux("le panneau dit « " + fichee + " » pour " + quoi + ", qui est du pays « " + nomDuPays + " »");
-            string[] mots = ligne.Split(new[] { " · " }, StringSplitOptions.None);
-            string premier = sansMaison ? DossierTerritoire.SANS_ETAT : nomDuPays;
-            if (mots[0] != premier) throw Faux("la première ligne de " + quoi + " commence par « " + mots[0] + " », attendu « " + premier + " » : « " + ligne + " »");
-            if (sansMaison && pays != null && (mots.Length < 2 || mots[1] != nomDuPays)) throw Faux("la terre sans État de " + quoi + " ne dit pas son pays « " + nomDuPays + " » : « " + ligne + " »");
-            if (sansEtat && (!ligne.StartsWith(DossierTerritoire.SANS_ETAT + " · ", StringComparison.Ordinal) || ligne.Contains("Maison"))) throw Faux("la première ligne du lieu sans État dit « " + ligne + " »");
+            // La province s'ouvre au volet : sa ligne « Pays » nomme celui de son bourg, sa ligne « Partagée avec », et l'infobulle de cette ligne, les autres.
+            string Pays() => string.Join(" ", cabinet.Volet.Cadre.GetComponentsInChildren<Text>().Where(t => t.transform.parent.name == "Pays" || t.transform.parent.name == DossierTerritoire.PARTAGEE).Select(t => t.text)
+                .Concat(cabinet.Volet.Cadre.GetComponentsInChildren<Infobulle>().Where(i => i.name == DossierTerritoire.PARTAGEE).Select(i => i.Phrase)));
+            for (var a = AttentesDeCapture.Jusqua(() => cabinet.Volet.Montree == cabinet.Province.Page && cabinet.LectureDeLaProvince.Montree?.CellId == cell && Pays().Length > 0, () => "la province de " + quoi + " n'est pas lue : « " + cabinet.LectureDeLaProvince.Absence + " »"); a.MoveNext();) yield return null;
+            f = Fixer(() => { Survoler(); return Pays() + "|" + bulle.TexteAffiche; }, "la province de " + quoi); while (f.MoveNext()) yield return null;
+            string fichee = Pays(); infobulle = bulle.TexteAffiche;
+            // Le même pays dit par l'infobulle, par la page de la province, par le pays servi du lieu et par chaque nom de pays écrit sur ce lieu.
+            string[] lignes = infobulle.Split('\n'); string premier = pays == null ? DossierTerritoire.SANS_ETAT : nomDuPays;
+            if (nomDuPays != null && !fichee.Contains(nomDuPays)) throw Faux("la province dit « " + fichee + " » pour " + quoi + ", qui est du pays « " + nomDuPays + " »");
+            if (lignes[0] != premier) throw Faux("la première ligne de " + quoi + " est « " + lignes[0] + " », attendu « " + premier + " » : « " + EnUneLigne(infobulle) + " »");
+            if (sansMaison && !lignes.Contains(DossierTerritoire.SANS_ETAT)) throw Faux("l'infobulle de " + quoi + " ne dit pas une terre sans État : « " + EnUneLigne(infobulle) + " »");
+            if (sansEtat && lignes.Any(l => l.StartsWith(DossierTerritoire.VASSAL, StringComparison.Ordinal) || l.StartsWith(DossierTerritoire.DU_PAYS, StringComparison.Ordinal))) throw Faux("le lieu sans État se dit d'un pays tenu : « " + EnUneLigne(infobulle) + " »");
             if (nomDuPays != null) TextesDeCapture.Verifier(new[] { nomDuPays }, "le pays de " + quoi);
-            if (exigerPartage)
-            {
-                string province = infobulle.Split('\n').FirstOrDefault(t => t.StartsWith("Province ", StringComparison.Ordinal)) ?? throw Faux("l'infobulle de " + quoi + " n'a pas de ligne de province : « " + EnUneLigne(infobulle) + " »");
-                if (!province.Contains("partagée") || !province.Contains("France")) throw Faux("la ligne de province « " + province + " » ne dit pas « partagée » et « France »");
-            }
+            if (exigerPartage && !lignes.Any(l => l.StartsWith(DossierTerritoire.PARTAGEE + " : ", StringComparison.Ordinal))) throw Faux("l'infobulle de " + quoi + " ne dit pas sa province partagée : « " + EnUneLigne(infobulle) + " »");
             var ecrits = NomsSur(carte, guerre, cell, rang, seulementMontres: true).ToList();
             foreach (var nom in ecrits)
                 if (nom.Pays != pays || nom.Texte != nomDuPays) throw Faux("le nom « " + nom.Texte + " » (pays « " + nom.Pays + " ») est écrit sur " + quoi + ", qui est du pays « " + pays + " » (« " + nomDuPays + " »)");
             if (ecrits.Count == 0)
                 Debug.Log("CAPTURE survol et légendes : aucune lettre d'un nom de pays montré ne tombe sur " + quoi + " ; noms non montrés qui y tombent : "
                     + string.Join(", ", NomsSur(carte, guerre, cell, rang, seulementMontres: false).Select(n => n.Texte + " (" + (n.Masque ? "masqué" : "opacité " + n.Opacite.ToString("0.##", CultureInfo.InvariantCulture)) + ")")));
-            Debug.Log("CAPTURE survol et légendes : " + quoi + " au point " + point + ", pays « " + nomDuPays + " » ; infobulle « " + EnUneLigne(infobulle) + " » ; panneau « " + EnUneLigne(fichee) + " » ; noms écrits dessus : " + (ecrits.Count == 0 ? "aucun" : string.Join(", ", ecrits.Select(n => n.Texte))));
+            Debug.Log("CAPTURE survol et légendes : " + quoi + " au point " + point + ", pays « " + nomDuPays + " » ; infobulle « " + EnUneLigne(infobulle) + " » ; province « " + EnUneLigne(fichee) + " » ; noms écrits dessus : " + (ecrits.Count == 0 ? "aucun" : string.Join(", ", ecrits.Select(n => n.Texte))));
         }
 
         // Les noms de pays dont une lettre tombe sur ce lieu ; sans `seulementMontres`, les noms masqués ou transparents comptent aussi.
@@ -260,31 +256,33 @@ namespace ForgeLocal3D.Captures
             throw Faux("aucun point de l'écran, libre de l'interface, ne rend le lieu " + rang + " de la terre " + cell + " autour de " + centre);
         }
 
-        // Un mode choisi d'un clic sur son bouton : lui seul enfoncé, la vue immobile, la légende disponible, datée et fixe.
-        // Au premier, la vue se pose sur Bar-le-Duc, assez loin pour lire les pays.
+        // Un mode choisi d'un clic sur son bouton : lui seul tenu, la vue immobile, le mode disponible, daté quand ses données changent, et fixe.
+        // Au premier, la terre gardée se relâche et la vue se pose sur Bar-le-Duc, assez loin pour lire les pays.
         static IEnumerator Mode(ModeDeCarte mode, bool reculer)
         {
             var (carte, cabinet, guerre) = ScenarioAccueil.Lire(); var horloge = Horloge(carte);
             var calques = carte.GetComponent<CalquesCarte>() ?? throw Faux("pas de calques sur la carte");
             Cacher(carte, cabinet);
-            if (reculer) Viser(carte, cabinet, guerre, enCours.Siege, DEMI_DES_MODES_KM);
+            if (reculer) { cabinet.Relacher(); Viser(carte, cabinet, guerre, enCours.Siege, DEMI_DES_MODES_KM); }
             for (int i = 0; i < IMAGES_DE_POSE; i++) yield return null;
             Vector2 centre = carte.Vue.Centre; float demi = carte.Vue.Demi;
-            GestesDeCapture.CliquerAuPointeur(carte.camera, calques.BoutonDu(mode));
+            GestesDeCapture.CliquerAuPointeur(carte.camera, calques.Legende.BoutonDu(mode).Clic);
             for (int i = 0; i < IMAGES_DE_POSE; i++) yield return null;
             if (calques.Mode != mode) throw Faux("le clic sur « " + mode + " » ne change pas le mode : " + calques.Mode);
-            string enfonces = string.Join(", ", ((ModeDeCarte[])Enum.GetValues(typeof(ModeDeCarte))).Where(calques.Enfonce));
-            if (enfonces != mode.ToString()) throw Faux("boutons enfoncés : « " + enfonces + " » pour le mode " + mode);
+            string tenus = string.Join(", ", ((ModeDeCarte[])Enum.GetValues(typeof(ModeDeCarte))).Where(m => calques.Legende.BoutonDu(m).Geste.Choisi));
+            if (tenus != mode.ToString()) throw Faux("boutons tenus : « " + tenus + " » pour le mode " + mode);
             if (carte.Vue.Centre != centre || carte.Vue.Demi != demi) throw Faux("choisir « " + mode + " » a bougé la vue");
-            string Texte() => calques.Legende.GetComponentInParent<Infobulle>().Phrase;
-            bool Indisponible() => Texte().StartsWith("Mode ", StringComparison.Ordinal) || Texte().StartsWith("Pays indisponibles", StringComparison.Ordinal) || Texte().StartsWith(CalquesCarte.COUPEE, StringComparison.Ordinal);
-            string jour = TexteDuMonde.Date(horloge.Lue.Date);
-            bool Datee() => mode == ModeDeCarte.Relief || Texte().Contains(jour) || mode == ModeDeCarte.Guerres && calques.Legende.text == BelligerantsDesPays.AUCUNE_ARMEE;
-            for (var a = AttentesDeCapture.Jusqua(() => !Indisponible() && Datee(), () => "légende du mode " + mode + " : « " + Texte() + " », l'horloge dit « " + jour + " »"); a.MoveNext();) yield return null;
+            string Texte() => calques.Legende.Bulle.Phrase; string jour = TexteDuMonde.Date(horloge.Lue.Date);
+            // Le pays d'une terre et son relief ne portent pas de date : la carte les montre au jour qu'elle dessine.
+            bool Datee() => mode == ModeDeCarte.Relief || mode == ModeDeCarte.Politique || Texte().Contains(jour);
+            for (var a = AttentesDeCapture.Jusqua(() => calques.Dire(mode).Refus == null && Datee(), () => "légende du mode " + mode + " : « " + Texte() + " », l'horloge dit « " + jour + " »"); a.MoveNext();) yield return null;
             if (!horloge.EnPause || TexteDuMonde.Date(horloge.Lue.Date) != jour) throw Faux("la date a bougé pendant le mode " + mode + " : « " + jour + " » puis « " + TexteDuMonde.Date(horloge.Lue.Date) + " »");
-            var f = Fixer(() => calques.Legende.text + "|" + string.Join("|", calques.EtiquettesDeLEchelle.Select(t => t.text)) + "|" + Texte(), "la légende du mode " + mode); while (f.MoveNext()) yield return null;
-            Debug.Log("CAPTURE survol et légendes : mode " + mode + " ; légende « " + EnUneLigne(calques.Legende.text) + " » ; échelle « " + string.Join(" | ", calques.EtiquettesDeLEchelle.Select(t => t.text)) + " » ; infobulle « " + EnUneLigne(Texte()) + " »");
+            var f = Fixer(() => Legende(calques) + "|" + Texte(), "la légende du mode " + mode); while (f.MoveNext()) yield return null;
+            Debug.Log("CAPTURE survol et légendes : mode " + mode + " ; légende « " + Legende(calques) + " » ; infobulle « " + EnUneLigne(Texte()) + " »");
         }
+
+        // Ce que la légende montrée écrit ; rien en Politique.
+        static string Legende(CalquesCarte calques) => string.Join(" | ", calques.Legende.Cadre.GetComponentsInChildren<Text>().Select(t => t.text).Where(t => t.Length > 0));
 
         // Ce que tout pas vérifie : aucun nom inventé ni de dynastie, aucune légende qui dise « rouge », aucune capitale du joueur étiquetée deux fois.
         static void VerifierLEcran(string quoi)
@@ -292,8 +290,7 @@ namespace ForgeLocal3D.Captures
             var (carte, cabinet, guerre) = ScenarioAccueil.Lire();
             TextesDeCapture.Verifier(guerre, cabinet, quoi); ScenarioAccueil.VerifierLesNoms(guerre);
             var calques = carte.GetComponent<CalquesCarte>() ?? throw Faux("pas de calques sur la carte");
-            var dits = calques.EtiquettesDeLEchelle.Select(t => "étiquette « " + t.text + " »").Concat(new[] { "légende « " + calques.Legende.text + " »", "infobulle de la légende « " + calques.Legende.GetComponentInParent<Infobulle>().Phrase + " »" })
-                .Where(t => t.IndexOf("rouge", StringComparison.OrdinalIgnoreCase) >= 0).ToList();
+            var dits = new[] { "légende « " + Legende(calques) + " »", "infobulle de la légende « " + calques.Legende.Bulle.Phrase + " »" }.Where(t => t.IndexOf("rouge", StringComparison.OrdinalIgnoreCase) >= 0).ToList();
             if (dits.Count > 0) throw Faux(quoi + " : la légende parle de rouge : " + string.Join(" ; ", dits.Select(EnUneLigne)));
             var villes = carte.GetComponent<VillesDeCarte>() ?? throw Faux("pas de villes sur la carte");
             var capitales = villes.Capitales.Where(c => c.pays.Contains(enCours.Pays)).ToList();
@@ -319,14 +316,11 @@ namespace ForgeLocal3D.Captures
             if (Time.realtimeSinceStartupAsDouble - depuis < STABLE_S) throw Faux(quoi + " ne se fixe pas : « " + EnUneLigne(lire()) + " »");
         }
 
-        // Le service relancé et la carte rouverte, sa caméra rendant dans un écran de la taille de la photo.
+        // Le service relancé et la carte rouverte.
         static IEnumerator Rouvrir()
         {
             Capture.RelancerLeService();
             var o = ScenarioAccueil.OuvrirLaCarte(); while (o.MoveNext()) yield return o.Current;
-            var (carte, cabinet, guerre) = ScenarioAccueil.Lire();
-            if (carte.camera.targetTexture == null) carte.camera.targetTexture = new RenderTexture(LARGEUR, HAUTEUR, 24) { name = "Écran de survol et légendes" };
-            carte.camera.aspect = (float)LARGEUR / HAUTEUR; carte.Vue.Changer(carte.camera.aspect); Poser(carte, cabinet, guerre);
         }
 
         // La carte de la guerre relue au tick servi : la lecture suivante est demandée tout de suite, sans attendre sa période.
@@ -342,21 +336,12 @@ namespace ForgeLocal3D.Captures
         {
             var bulle = carte.GetComponent<InfobulleDeTerre>();
             if (bulle != null) bulle.Pas(Vector2.zero, null, Time.realtimeSinceStartupAsDouble);
-            Infobulle.Cacher(cabinet.transform.Find("Cabinet").GetComponent<Canvas>());
+            Infobulle.Cacher(cabinet.Ecran.Toile);
         }
 
-        // La vue posée sur `ici` (km locaux) à `demi` km de demi-hauteur.
-        static void Viser(CarteDessinee carte, CabinetDeCarte cabinet, CarteDeLaGuerre guerre, Vector3 ici, float demi)
-        {
-            carte.Vue.Changer(carte.camera.aspect); carte.Vue.Centrer(new Vector2(ici.x, ici.z), demi); Poser(carte, cabinet, guerre);
-        }
-
-        static void Poser(CarteDessinee carte, CabinetDeCarte cabinet, CarteDeLaGuerre guerre)
-        {
-            carte.Vue.Poser(carte.camera, carte.transform);
-            cabinet.transform.Find("Cabinet").GetComponent<Canvas>().planeDistance = carte.camera.nearClipPlane + ScenarioAccueil.ECART_DE_PLAN;
-            guerre.SuivreLaVue();
-        }
+        // La vue menée sur `ici` (km locaux) à `demi` km de demi-hauteur, au milieu de la partie libre.
+        static void Viser(CarteDessinee carte, CabinetDeCarte cabinet, CarteDeLaGuerre guerre, Vector3 ici, float demi) => ScenarioAccueil.Viser(carte, guerre, new Vector2(ici.x, ici.z), demi);
+        static void Poser(CarteDessinee carte, CabinetDeCarte cabinet, CarteDeLaGuerre guerre) { carte.Vue.Poser(carte.camera, carte.transform); ScenarioAccueil.PoserLaToile(carte, cabinet); guerre.SuivreLaVue(); }
 
         static HorlogeDeCarte Horloge(CarteDessinee carte) => carte.GetComponent<HorlogeDeCarte>() ?? throw Faux("pas d'horloge sur la carte");
         static Button Bouton(CabinetDeCarte cabinet, string nom) =>

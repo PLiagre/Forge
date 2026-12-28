@@ -1,3 +1,4 @@
+using Forge.Interface;
 using Forge.Pont;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -18,9 +19,7 @@ namespace ForgeLocal3D
         {
             var k = Keyboard.current;
             if (automatique || k == null) return;
-            if (k.spaceKey.wasPressedThisFrame) horloge.Basculer();
-            if (k.numpadPlusKey.wasPressedThisFrame || k.equalsKey.wasPressedThisFrame) horloge.Accelerer();
-            if (k.numpadMinusKey.wasPressedThisFrame || k.minusKey.wasPressedThisFrame) horloge.Ralentir();
+            TouchesDuTemps.Ecouter(k, horloge);
         }
     }
 }

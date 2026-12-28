@@ -52,7 +52,7 @@ pas d'heures.
 | `OuvriersDeLaCite.cs` | les places d'un chantier, et ce qu'on y fait à chaque étape |
 | `PeupleDeLaCite.cs` | la journée de chacun, composée hors du fil d'affichage |
 | `RuesDeLaCite.cs` | relit le monde, montre où en est chacun, répond à la souris |
-| `FeuilletDesGens.cs` | ce que dit un clic sur un passant ou sur une maison |
+| `PagesDeLaVille.cs` | ce que dit un clic sur un passant ou sur une maison |
 
 Le chemin du joueur se rejoue à la souris, contre le vrai service :
 

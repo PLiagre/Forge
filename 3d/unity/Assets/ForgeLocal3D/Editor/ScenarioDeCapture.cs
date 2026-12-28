@@ -30,6 +30,8 @@ namespace ForgeLocal3D
         // La taille de la photo, en pixels : 1600 × 900 sauf si le scénario en demande une autre (`Largeur = 1920, Hauteur = 1080`).
         public int Largeur { get; set; } = 1600;
         public int Hauteur { get; set; } = 900;
+        // Le jour du monde où le service se lance pour ce groupe, quand la commande n'en dit rien (`-forgeTicks`) ; -1 : celui de toute capture. Un seul scénario du groupe le dit, pour tous.
+        public int Ticks { get; set; } = -1;
 
         public ScenarioDeCaptureAttribute(string groupe, string nom)
         {

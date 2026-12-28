@@ -6,7 +6,6 @@ using System.Linq;
 using Forge.Interface;
 using Forge.Pont;
 using UnityEngine;
-using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 namespace ForgeLocal3D.Captures
@@ -19,12 +18,11 @@ namespace ForgeLocal3D.Captures
     //   h              la vue reculée au plus loin : toute la carte tient dans la partie libre ;
     //   i, j, k        l'est de l'Anatolie, le sud de l'Égypte et le Sahara au sud de Tripoli, là où la carte coupe la terre : la terre
     //                  s'estompe dans le papier, et « hors de la carte » se lit ;
-    //   l              la France prise, « Commencer » cliqué : l'accueil se ferme, la barre nomme la France, et le premier « Reprendre »
-    //                  part à la vitesse de départ, et la date du bandeau file.
+    //   l              la France prise, « Commencer » cliqué : l'accueil se ferme, le bandeau nomme la France et compte ce qu'elle possède ;
+    //                  puis le temps lancé part à la vitesse de départ, et la date écrite file.
     // Sur les photos d à k, un échantillon de pixels de la vue, hors de l'interface, est lu : chacun est de la terre (son rayon touche un
     // lieu), de la mer ou du papier (près des couleurs de la mer, du rivage et du papier de la carte), jamais du noir ; les traits, les
-    // noms et les figurines posés sur la carte n'en prennent qu'une petite part. Un échantillon vide échoue. La caméra de la carte
-    // rend dans un écran de la taille de la photo, où se règlent la toile, la partie libre et les clics.
+    // noms et les figurines posés sur la carte n'en prennent qu'une petite part. Un échantillon vide échoue.
     static class ScenarioCarteParcourue
     {
         const string GROUPE = "carte-parcourue", FRANCE = "France";
@@ -45,10 +43,7 @@ namespace ForgeLocal3D.Captures
         {
             var e = ScenarioAccueil.OuvrirLaCarte(); while (e.MoveNext()) yield return e.Current;
             var (carte, cabinet, guerre) = ScenarioAccueil.Lire();
-            if (carte.camera.targetTexture == null) carte.camera.targetTexture = new RenderTexture(LARGEUR, HAUTEUR, 24) { name = "Écran de la carte parcourue" };
-            carte.camera.aspect = (float)LARGEUR / HAUTEUR;
-            for (var a = AttentesDeCapture.Jusqua(() => carte.Vue.Libre.width < 1f && Villes(carte).Posees > 0,
-                () => "la partie libre ne compte pas l'accueil (" + carte.Vue.Libre + ") ou les villes ne sont pas posées"); a.MoveNext();) yield return null;
+            for (var a = AttentesDeCapture.Jusqua(() => Villes(carte).Posees > 0, () => "les villes ne sont pas posées"); a.MoveNext();) yield return null;
             // De la vue d'ouverture à une vue où se lisent les villes, molette au milieu de la partie libre.
             float crans = Mathf.Log(DEMI_DES_VILLES_KM / carte.Vue.Demi) / Mathf.Log(VueDeCarte.PAS_DE_ZOOM);
             Molette(carte, cabinet, Milieu(carte), crans);
@@ -116,41 +111,27 @@ namespace ForgeLocal3D.Captures
         static IEnumerator Commencer(Camera camera)
         {
             var (carte, cabinet, guerre) = ScenarioAccueil.Lire();
-            string france = guerre.Terres.Pays.Single(p => p.Nom == FRANCE).Id;
-            cabinet.Accueil.Designer(guerre.Terres.Terres.First(t => t.Pays == france).CellId);
-            for (var a = AttentesDeCapture.Jusqua(() => cabinet.Accueil.TexteDuNom == FRANCE && cabinet.Accueil.Montree != null && cabinet.Accueil.Commencer.interactable,
-                () => "fiche de la France : « " + cabinet.Accueil.TexteDuNom + " »"); a.MoveNext();) yield return null;
-            string maison = cabinet.Accueil.Montree.Id;
-            GestesDeCapture.CliquerAuPointeur(carte.camera, cabinet.Accueil.Commencer);
-            for (var a = AttentesDeCapture.Jusqua(() => cabinet.Partie.Recu?.Acceptee == true, () => "le choix n'est pas reçu : « " + (cabinet.Partie.Recu?.Erreur ?? cabinet.Partie.Recu?.Absence) + " »"); a.MoveNext();) yield return null;
-            // Le choix reçu, monde en pause, sa maison pas encore servie : l'accueil est fermé et la barre nomme la France.
-            Text barre = null;
-            for (var a = AttentesDeCapture.Jusqua(() => !cabinet.Accueil.Ouvert && !cabinet.Accueil.Panneau.gameObject.activeSelf && (barre = Barre(cabinet, FRANCE)) != null && Barre(cabinet, BarreDuPays.CHOIX_RECU) != null,
-                () => "après « Commencer » : accueil " + (cabinet.Accueil.Ouvert ? "ouvert" : "fermé") + ", barre « " + string.Join(" | ", TextesDuBandeau(cabinet)) + " »"); a.MoveNext();) yield return null;
-            if (ScenarioAccueil.Servie(cabinet) != null) throw Faux("la maison est déjà servie : le cas du choix reçu, monde en pause, n'est pas jugé");
-            Debug.Log("CAPTURE carte parcourue : après « Commencer », la barre dit « " + barre.text + " »");
-            // Le premier « Reprendre » part à la vitesse de départ.
-            var horloge = carte.GetComponent<HorlogeDeCarte>() ?? throw Faux("pas d'horloge sur la carte");
-            for (var a = AttentesDeCapture.Jusqua(() => horloge.Lue != null, () => "l'horloge n'est pas servie : " + horloge.Absence); a.MoveNext();) yield return null;
-            if (!horloge.EnPause) throw Faux("le monde ne reste pas en pause après le choix");
+            for (var a = ScenarioAccueil.Designer(cabinet, guerre, FRANCE); a.MoveNext();) yield return null;
+            // L'accueil se ferme et le pays s'ouvre, le monde en pause : le bandeau nomme la France, compte ce qu'elle possède, et dit la date servie.
+            for (var c = ScenarioAccueil.Commencer(cabinet); c.MoveNext();) yield return c.Current;
+            var horloge = carte.GetComponent<HorlogeDeCarte>() ?? throw Faux("pas d'horloge sur la carte"); var bandeau = cabinet.Ecran.Bandeau; var temps = cabinet.Ecran.Temps; string enPause = TexteDuMonde.Date(horloge.Lue.Date);
+            string Compte() => string.Join(", ", BandeauDuMonde.CELLULES.Select(x => x + " " + bandeau.Valeur(x)));
+            for (var a = AttentesDeCapture.Jusqua(() => bandeau.NomEcrit == FRANCE && BandeauDuMonde.CELLULES.All(x => bandeau.Valeur(x) != MotsDuPays.ABSENTE) && temps.DateEcrite == enPause,
+                () => "après « Commencer », le bandeau dit « " + bandeau.NomEcrit + " » (" + Compte() + ") au « " + temps.DateEcrite + " », le monde est au « " + enPause + " »"); a.MoveNext();) yield return null;
+            // Le temps lancé part à la vitesse de départ, et la date écrite suit celle du monde.
             double depart = ReglagesDesVues.Charger().VitesseDepart;
-            GestesDeCapture.CliquerAuPointeur(carte.camera, cabinet.GetComponentsInChildren<Button>(true).Single(b => b.name == "Pause / Reprendre"));
-            for (var a = AttentesDeCapture.Jusqua(() => horloge.Lue != null && horloge.Lue.JoursParSeconde == depart, () => "le premier « Reprendre » ne part pas à " + F((float)depart) + " jour par seconde : " + horloge.Lue?.JoursParSeconde); a.MoveNext();) yield return null;
-            // La maison servie, la barre s'ouvre sur le pays du joueur.
-            for (var a = AttentesDeCapture.Jusqua(() => ScenarioAccueil.Servie(cabinet) == maison && cabinet.Partie.Jouable != null && (barre = Barre(cabinet, FRANCE)) != null && Barre(cabinet, "Maison ") != null,
-                () => "la maison servie : « " + ScenarioAccueil.Servie(cabinet) + " », barre « " + string.Join(" | ", TextesDuBandeau(cabinet)) + " »"); a.MoveNext();) yield return null;
-            // Le temps file : le bandeau dit la date servie, et non « En pause ».
-            string date = null;
-            for (var a = AttentesDeCapture.Jusqua(() => (date = TexteDuMonde.Date(horloge.Lue.Date)) != null && TextesDuBandeau(cabinet).Contains(date) && !TextesDuBandeau(cabinet).Contains(CabinetDeCarte.EN_PAUSE),
-                () => "le bandeau ne dit pas la date « " + date + " » du temps qui file : « " + string.Join(" | ", TextesDuBandeau(cabinet)) + " »"); a.MoveNext();) yield return null;
-            Debug.Log("CAPTURE carte parcourue : la France joue ; barre « " + barre.text + " » ; date « " + date + " »");
+            GestesDeCapture.CliquerAuPointeur(carte.camera, temps.Pause.Clic);
+            for (var a = AttentesDeCapture.Jusqua(() => horloge.Lue != null && horloge.Lue.JoursParSeconde == depart, () => "le temps lancé ne part pas à " + F((float)depart) + " jour par seconde : " + horloge.Lue?.JoursParSeconde); a.MoveNext();) yield return null;
+            for (var a = AttentesDeCapture.Jusqua(() => temps.DateEcrite != enPause && temps.DateEcrite == TexteDuMonde.Date(horloge.Lue.Date),
+                () => "la date écrite « " + temps.DateEcrite + " » ne suit pas celle du monde « " + TexteDuMonde.Date(horloge.Lue.Date) + " »"); a.MoveNext();) yield return null;
+            Debug.Log("CAPTURE carte parcourue : la France joue au " + temps.DateEcrite + " ; bandeau « " + bandeau.NomEcrit + " », " + Compte());
             PoserLaToile(carte, cabinet);
             var s = ScenarioAccueil.Stabiliser(cabinet); while (s.MoveNext()) yield return null;
             yield return carte.camera;
         }
 
         // La ville de ce nom servi amenée par des glissers de souris jusqu'au milieu de la partie libre de l'écran.
-        internal static IEnumerator Amener(CarteDessinee carte, CabinetDeCarte cabinet, string nom)
+        static IEnumerator Amener(CarteDessinee carte, CabinetDeCarte cabinet, string nom)
         {
             var villes = Villes(carte);
             var figurine = villes.Figurines.FirstOrDefault(f => f.ville == nom);
@@ -223,7 +204,9 @@ namespace ForgeLocal3D.Captures
             for (int i = 0; i < IMAGES_DE_POSE; i++) yield return null;
             Vector3 vu = carte.camera.WorldToViewportPoint(mot.position);
             if (!mot.gameObject.activeInHierarchy || vu.z <= 0f || !libre.Contains(vu)) throw Faux("« hors de la carte » ne se lit pas près de " + ou + " : en " + vu + " de l'écran, partie libre " + libre);
-            Vector2 pres = milieu + ESTOMPE_KM * versLaTerre;
+            // Le point jugé longe la coupe, au plus loin des villes : un médaillon posé au bord couvre la terre sans qu'elle ait rien perdu de son estompe.
+            var pieds = Villes(carte).Figurines.Select(f => new Vector2(f.pied.x, f.pied.z)).ToArray();
+            Vector2 pres = Enumerable.Range(1, 19).Select(i => Vector2.Lerp(a, b, i / 20f) + ESTOMPE_KM * versLaTerre).Where(p => terrain.CelluleEn(p.x, p.y) != 0).DefaultIfEmpty(milieu + ESTOMPE_KM * versLaTerre).OrderByDescending(p => pieds.Min(q => Vector2.Distance(p, q))).First();
             if (terrain.CelluleEn(pres.x, pres.y) == 0) throw Faux("échantillon faussé : à " + ESTOMPE_KM + " km de la coupe de " + ou + ", la mer");
             if (terrain.EstompeEn(pres.x, pres.y) < ESTOMPE_MIN) throw Faux("à " + ESTOMPE_KM + " km de la coupe de " + ou + ", la terre ne s'estompe que de " + F(terrain.EstompeEn(pres.x, pres.y)));
             Color papier = Matiere(carte).GetColor("_Papier"); Color[] image = Rendre(carte); Vector2 ecran = Ecran(carte, carte.SurLeSol(pres.x, pres.y, 0f));
@@ -247,7 +230,7 @@ namespace ForgeLocal3D.Captures
         }
 
         // L'échantillon de pixels de la vue, dans la partie libre et hors de l'interface : de la terre, de la mer ou du papier, jamais du noir.
-        internal static void VerifierLesPixels(CarteDessinee carte, CabinetDeCarte cabinet, string ou)
+        static void VerifierLesPixels(CarteDessinee carte, CabinetDeCarte cabinet, string ou)
         {
             Material m = Matiere(carte); Color mer = m.GetColor("_Mer"), rivage = m.GetColor("_Rivage"), papier = m.GetColor("_Papier");
             Color[] image = Rendre(carte); Rect libre = PixelsLibres(carte);
@@ -267,15 +250,6 @@ namespace ForgeLocal3D.Captures
             if (lus == 0) throw Faux(ou + " : échantillon vide, aucun pixel de la vue hors de l'interface");
             if (noirs > 0) throw Faux(ou + " : " + noirs + " pixels noirs dans la vue : " + string.Join(" ; ", exemples));
             if (traits > PART_DES_TRAITS * lus) throw Faux(ou + " : " + traits + " pixels sur " + lus + " ne sont ni terre, ni mer, ni papier : " + string.Join(" ; ", exemples));
-        }
-
-        // La terre de cette ville garde sa couleur jusqu'au bord de la carte : à `km` au nord d'elle, le pixel n'est ni du papier ni du noir.
-        internal static void VerifierLaTerre(CarteDessinee carte, string nom, float km)
-        {
-            var pied = Villes(carte).Figurines.First(f => f.ville == nom).pied; Vector3 ici = carte.SurLeSol(pied.x, pied.z + km, 0f);
-            if (carte.Terrain.CelluleEn(ici.x, ici.z) == 0) throw Faux("à " + F(km) + " km au nord de " + nom + ", la mer : l'échantillon ne prouve rien");
-            Color lue = Pixel(Rendre(carte), Ecran(carte, ici)), papier = Matiere(carte).GetColor("_Papier");
-            if (Ecart(lue, papier) <= ECART_DE_COULEUR || Mathf.Max(lue.r, Mathf.Max(lue.g, lue.b)) < NOIR) throw Faux("la terre au nord de " + nom + " est cachée : " + lue + ", le papier est " + papier);
         }
 
         // Le geste de la souris qui glisse de `de` à `a` (pixels), bouton tenu, comme `ParcoursDeCarte` le joue avec la vraie souris.
@@ -322,11 +296,7 @@ namespace ForgeLocal3D.Captures
         }
         static VillesDeCarte Villes(CarteDessinee carte) => carte.GetComponent<VillesDeCarte>() ?? throw Faux("pas de villes sur la carte");
         static Material Matiere(CarteDessinee carte) => carte.transform.Find(CarteDessinee.TERRAIN)?.GetComponent<MeshRenderer>().sharedMaterial ?? throw Faux("pas de terrain posé");
-        static string[] TextesDuBandeau(CabinetDeCarte cabinet) => cabinet.transform.Find("Cabinet/FORGE · Le cabinet").GetComponentsInChildren<Text>().Select(t => t.text).ToArray();
-        static Text Barre(CabinetDeCarte cabinet, string debut) => cabinet.transform.Find("Cabinet/FORGE · Le cabinet").GetComponentsInChildren<Text>().FirstOrDefault(t => t.text.StartsWith(debut, StringComparison.Ordinal));
-        // La toile se pose juste derrière le plan proche de la caméra posée : à poser après la caméra, sans quoi un recul la laisse devant ce plan.
-        static void PoserLaToile(CarteDessinee carte, CabinetDeCarte cabinet) =>
-            cabinet.transform.Find("Cabinet").GetComponent<Canvas>().planeDistance = carte.camera.nearClipPlane + ScenarioAccueil.ECART_DE_PLAN;
+        static void PoserLaToile(CarteDessinee carte, CabinetDeCarte cabinet) => ScenarioAccueil.PoserLaToile(carte, cabinet);
         static string F(float v) => v.ToString("0.###", CultureInfo.InvariantCulture);
         static InvalidOperationException Faux(string raison) => new InvalidOperationException("carte parcourue : " + raison);
     }

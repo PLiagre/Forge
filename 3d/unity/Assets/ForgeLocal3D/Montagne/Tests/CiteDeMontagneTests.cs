@@ -308,6 +308,20 @@ namespace Forge.Montagne.Tests
             }
         }
 
+        // Descendre marcher pose au milieu d'une rue, jamais dans une maison, et regarde la rue en long, du côté où l'on regardait.
+        [Test]
+        public void On_descend_marcher_au_milieu_d_une_rue()
+        {
+            var s = Site(); var maisons = Batis(); bool Dedans(LotDuSite l, Vector2 p) { var q = p - l.A; float x = Vector2.Dot(q, l.Vers), z = Vector2.Dot(q, l.VersLeFond); return x > 0 && x < l.Largeur && z > 0 && z < l.Profondeur; } int bouches = 0;
+            foreach (var l in maisons) foreach (float cap in new[] { 0f, 137, 250 })
+            {
+                var vise = l.A + l.Vers * (l.Largeur / 2) + l.VersLeFond * (l.Profondeur / 2); if (maisons.Any(x => Dedans(x, vise))) bouches++; var (ou, suit) = CiteDeMontagne.DansLaRue(s, vise, cap); Assert.IsFalse(maisons.Any(x => Dedans(x, ou)), "lot " + l.Rang); Assert.LessOrEqual(Mathf.Abs(Mathf.DeltaAngle(cap, suit)), 90.01f, "lot " + l.Rang);
+                float pres = float.MaxValue, ecart = 180; foreach (var r in s.Rues) for (int i = 0; i + 1 < r.Axe.Length; i++) { Vector2 a = r.Axe[i], d = (Vector2)r.Axe[i + 1] - a; float loin = Vector2.Distance(ou, a + d * Mathf.Clamp01(Vector2.Dot(ou - a, d) / d.sqrMagnitude)); if (loin > .01f) { pres = Mathf.Min(pres, loin); continue; } pres = 0; float long_ = Mathf.Atan2(d.x, d.y) * Mathf.Rad2Deg; ecart = Mathf.Min(ecart, Mathf.Abs(Mathf.DeltaAngle(long_, suit)), Mathf.Abs(Mathf.DeltaAngle(long_ + 180, suit))); }
+                Assert.AreEqual(0, pres, "lot " + l.Rang + " : hors de toute rue"); Assert.Less(ecart, .1f, "lot " + l.Rang + " : la rue ne se voit pas en long");
+            }
+            Assert.Greater(bouches, 1000, "le point visé n'est jamais dans une maison : l'épreuve ne prouve rien");
+        }
+
         [Test]
         public void La_scene_de_la_savoie_est_au_build_avec_sa_camera_et_son_poste()
         {

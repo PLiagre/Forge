@@ -352,9 +352,8 @@ namespace Forge.Montagne
             for (int i = 0; i < Site.Communs.Count; i++)
             {
                 var o = Site.Communs[i]; uint g = Graine(i, 90); float2 p = P(o.Milieu); var ici = new Vector3(p.x, Sol(p), p.y);
-                if (o.Sorte == "moulin") Moulin(o, g);
-                else if (OBJETS.Contains(o.Sorte)) ville.Disposer(o.Sorte, ici, o.Cap, g % 7);
-                else Poser(Ouvrage(ville.Kit, o, g, out var milieu), p, o.Cap, o.Nom, null, milieu);
+                if (OBJETS.Contains(o.Sorte)) ville.Disposer(o.Sorte, ici, o.Cap, g % 7);
+                else (o.Sorte == "moulin" ? Moulin(o, g) : Poser(Ouvrage(ville.Kit, o, g, out var milieu), p, o.Cap, o.Nom, null, milieu)).commun = o.Nom;
             }
         }
 
@@ -377,10 +376,10 @@ namespace Forge.Montagne
             for (int k = 0; k < 4; k++) { Vector3 p = coin + q * new Vector3((k & 1) * FACADE_DU_MOULIN, 0, (k >> 1) * FOND_DU_MOULIN); s[k] = sol(p.x, p.z) - coin.y; }
             return new FicheDeMaison { graine = graine, niveau = 2, largeur = FACADE_DU_MOULIN, profondeur = FOND_DU_MOULIN, etages = 1, usage = UsageDeMaison.Logis, dosVisible = true, sol = s };
         }
-        void Moulin(OuvrageDuSite o, uint graine)
+        Batiment Moulin(OuvrageDuSite o, uint graine)
         {
-            var f = FicheDuMoulin(o, graine, Sol, out Vector3 coin); ville.Elever(f, coin, o.Cap, o.Nom, true);
-            Vector3 roue = coin + Quaternion.Euler(0, o.Cap, 0) * new Vector3(FACADE_DU_MOULIN * 0.5f, 0, FOND_DU_MOULIN + 0.75f); ville.Disposer("roue_de_moulin", new Vector3(roue.x, NiveauDeLEau(P(new Vector2(roue.x, roue.z))) + 1.55f, roue.z), o.Cap + 180, graine % 7);
+            var f = FicheDuMoulin(o, graine, Sol, out Vector3 coin); var b = ville.Elever(f, coin, o.Cap, o.Nom, true);
+            Vector3 roue = coin + Quaternion.Euler(0, o.Cap, 0) * new Vector3(FACADE_DU_MOULIN * 0.5f, 0, FOND_DU_MOULIN + 0.75f); ville.Disposer("roue_de_moulin", new Vector3(roue.x, NiveauDeLEau(P(new Vector2(roue.x, roue.z))) + 1.55f, roue.z), o.Cap + 180, graine % 7); return b;
         }
 
         // ---------- Les rochers ----------

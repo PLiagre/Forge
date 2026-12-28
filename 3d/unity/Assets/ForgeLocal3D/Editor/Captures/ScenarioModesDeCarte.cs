@@ -13,12 +13,12 @@ using Object = UnityEngine.Object;
 namespace ForgeLocal3D.Captures
 {
     // Les cinq modes de la carte, choisis chacun d'un clic de pointeur sur son bouton à l'écran, contre le vrai service, en 1920 × 1080 :
-    //   1-politique     la France choisie et « Commencer » pressé, le temps arrêté, une caserne commandée dans la capitale (l'intention du
-    //                   joueur), la vue sur toute l'Europe : les pays, leurs noms ;
+    //   1-politique     la France choisie et « Commencer » pressé, le monde en pause, une caserne commandée dans la capitale (l'intention du
+    //                   joueur), la vue sur toute l'Europe : les pays, leurs noms, et aucune légende ;
     //   2-relief        le terrain nu : chaque terre à la teinte de sa classe de relief servie, aucune au pigment d'un pays, aucun nom de pays ;
     //   3-population    du clair au foncé : la terre la plus peuplée est plus foncée que la moins peuplée ;
     //   4-vivres        puis « Ma capitale » pressé : la vue sur Paris, où les flèches des lieux vers le siège se voient ;
-    //   5-guerres       la France déclare la guerre à l'Angleterre, les jours passent jusqu'à ce que la caserne ouvre la levée, et la
+    //   5-guerres       la France déclare la guerre au plus peuplé des pays que le monde lui laisse attaquer, les jours passent jusqu'à ce que la caserne ouvre la levée, et la
     //                   France lève une armée (les intentions du joueur) ; la vue revient sur l'Europe : seuls les pays que `/guerres`
     //                   dit en guerre gardent leur couleur, l'armée se voit, et la légende dit les sièges, ou qu'il n'y en a aucun ;
     //   6-ma-capitale   la carte politique de nouveau, puis « Ma capitale » : la vue sur le siège ;
@@ -29,7 +29,7 @@ namespace ForgeLocal3D.Captures
     // la carte. Le tick est celui que le service sert, jamais écrit en dur.
     static class ScenarioModesDeCarte
     {
-        const string GROUPE = "modes-de-carte", FRANCE = "France", ANGLETERRE = "Angleterre";
+        const string GROUPE = "modes-de-carte", FRANCE = "France";
         const int LARGEUR = 1920, HAUTEUR = 1080, IMAGES_DE_POSE = 6;
         const double STABLE_S = 2.5; // les textes du cabinet sont récrits une image après la lecture
         const float TOLERANCE_DU_CENTRE_KM = 5f;
@@ -59,48 +59,26 @@ namespace ForgeLocal3D.Captures
         {
             var e = ScenarioAccueil.OuvrirLaCarte(); while (e.MoveNext()) yield return e.Current;
             var (carte, cabinet, guerre) = ScenarioAccueil.Lire();
-            // Sans écran, la vue du jeu est petite : les étiquettes et la toile s'y régleraient pour elle. La caméra de la carte rend
-            // dans un écran de la taille de la photo, et tout s'y règle, les clics compris.
-            if (carte.camera.targetTexture == null) carte.camera.targetTexture = new RenderTexture(LARGEUR, HAUTEUR, 24) { name = "Écran des modes de carte" };
-            carte.camera.aspect = (float)LARGEUR / HAUTEUR;
-            string france = guerre.Terres.Pays.Single(p => p.Nom == FRANCE).Id;
-            cabinet.Accueil.Designer(guerre.Terres.Terres.First(t => t.Pays == france).CellId);
-            for (var a = AttentesDeCapture.Jusqua(() => cabinet.Accueil.TexteDuNom == FRANCE && cabinet.Accueil.Montree != null && cabinet.Accueil.Commencer.interactable,
-                () => "fiche de la France : « " + cabinet.Accueil.TexteDuNom + " »"); a.MoveNext();) yield return null;
+            for (var a = ScenarioAccueil.Designer(cabinet, guerre, FRANCE); a.MoveNext();) yield return null;
             string maison = cabinet.Accueil.Montree.Id;
-            Cliquer(carte, cabinet.Accueil.Commencer);
-            // Le choix reçu attend que le temps reprenne pour s'appliquer : « Reprendre », puis le temps s'arrête de nouveau plus bas.
-            for (var a = AttentesDeCapture.Jusqua(() => cabinet.Partie.Recu?.Acceptee == true, () => "le choix n'est pas reçu : « " + (cabinet.Partie.Recu?.Erreur ?? cabinet.Partie.Recu?.Absence) + " »"); a.MoveNext();) yield return null;
-            var reprendre = carte.GetComponent<HorlogeDeCarte>() ?? throw Faux("pas d'horloge sur la carte");
-            for (var a = AttentesDeCapture.Jusqua(() => reprendre.Lue != null, () => "l'horloge n'est pas servie : " + reprendre.Absence); a.MoveNext();) yield return null;
-            if (reprendre.EnPause) cabinet.GetComponentsInChildren<Button>(true).Single(b => b.name == "Pause / Reprendre").onClick.Invoke();
-            for (var a = AttentesDeCapture.Jusqua(() => ScenarioAccueil.Servie(cabinet) == maison && cabinet.Partie.Maison?.Presente == true && Capitale(cabinet).gameObject.activeInHierarchy,
-                () => "après « Commencer » : maison « " + ScenarioAccueil.Servie(cabinet) + " »"); a.MoveNext();) yield return null;
-            // Le temps arrêté : la date servie ne bouge plus pendant les photos.
-            var horloge = carte.GetComponent<HorlogeDeCarte>() ?? throw Faux("pas d'horloge sur la carte");
-            for (var a = AttentesDeCapture.Jusqua(() => horloge.Lue != null, () => "horloge non lue"); a.MoveNext();) yield return null;
-            if (horloge.Lue.JoursParSeconde != 0) horloge.Basculer();
-            for (var a = AttentesDeCapture.Jusqua(() => horloge.Lue != null && horloge.Lue.JoursParSeconde == 0, () => "le temps ne s'arrête pas"); a.MoveNext();) yield return null;
+            // Le pays pris, le monde reste en pause : la date servie ne bouge plus pendant les photos.
+            for (var d = ScenarioAccueil.Commencer(cabinet); d.MoveNext();) yield return d.Current;
+            for (var a = AttentesDeCapture.Jusqua(() => Capitale(cabinet).gameObject.activeInHierarchy, () => "« " + CabinetDeCarte.CAPITALE + " » ne paraît pas avec la maison « " + maison + " »"); a.MoveNext();) yield return null;
             // La caserne de la capitale, commandée dès le départ par l'intention du joueur : la photo des guerres lèvera une armée quand elle sera achevée.
             var siege = cabinet.Partie.Maison.Donnees.Siege; if (siege?.CellId == null) throw Faux("la maison servie n'a pas de capitale");
             GestesDeCapture.Deposer(carte.port, "{\"type\":\"batir_dans_une_province\",\"maison\":\"" + maison + "\",\"cell\":" + siege.CellId.Value.ToString(CultureInfo.InvariantCulture) + ",\"nature\":\"caserne\"}");
             var t = ToutLEurope(carte, cabinet, guerre); while (t.MoveNext()) yield return null;
             var calques = Calques(carte);
             if (calques.Mode != ModeDeCarte.Politique) throw Faux("la carte ne s'ouvre pas sur le mode Politique : " + calques.Mode);
-            // La planche d'icônes livrée se montre sur chaque bouton, à la place du signe gravé.
+            // Chaque bouton montre l'icône de son mode.
             foreach (ModeDeCarte mode in Enum.GetValues(typeof(ModeDeCarte)))
             {
-                string motif = EmblemeCommande.Motif(mode.ToString()); Transform bouton = calques.BoutonDu(mode).transform, icone = bouton.Find(CalquesCarte.ICONE + motif);
-                bool livree = Resources.Load<Texture2D>(CalquesCarte.Planche(mode)) != null;
-                if (livree && (icone == null || !icone.gameObject.activeInHierarchy || bouton.Find("Repère " + motif).gameObject.activeSelf)) throw Faux("« " + mode + " » ne montre pas l'icône livrée de la planche");
-                Debug.Log("CAPTURE modes de carte : « " + mode + " » montre " + (livree ? "l'icône de la planche" : "le signe gravé (planche non livrée)"));
+                var bouton = calques.Legende.BoutonDu(mode); if (!bouton.Icone.gameObject.activeInHierarchy || bouton.Icone.texture != SocleInterface.Planche(LegendeDeCarte.Planche(mode))) throw Faux("« " + mode + " » ne montre pas son icône");
             }
-            var c = Choisir(ModeDeCarte.Politique, () => "Pays au " + TexteDuMonde.Date(guerre.Terres.Date)); while (c.MoveNext()) yield return null;
+            var c = Choisir(ModeDeCarte.Politique, () => "Le pays de chaque terre."); while (c.MoveNext()) yield return null;
             if (!carte.PaysMontres || !guerre.NomsMontres || guerre.NomsDesPays.Count(n => n.Opacite > 0f) == 0) throw Faux("la carte politique ne montre ni frontières ni noms de pays");
-            // La légende politique est une échelle dont « rouge » ne se dit qu'une fois (les lieux en alerte), et les lisérés des pays se voient.
-            VerifierLEchelle(carte, ModeDeCarte.Politique); SansFigurines(carte);
-            int rouges = calques.Legende.text.ToLowerInvariant().Split(new[] { "rouge" }, StringSplitOptions.None).Length - 1;
-            if (rouges != 1) throw Faux("« rouge » apparaît " + rouges + " fois dans la légende politique : « " + calques.Legende.text + " »");
+            // Les pays se nomment sur la carte : le mode n'a pas de légende, et leurs lisérés se voient.
+            SansLegende(carte); SansFigurines(carte);
             if (!carte.LiseresMontres) throw Faux("les lisérés des pays ne se voient pas en mode Politique");
             yield return carte.camera;
         }
@@ -109,7 +87,7 @@ namespace ForgeLocal3D.Captures
         static IEnumerator Relief(Camera camera)
         {
             var (carte, _, guerre) = ScenarioAccueil.Lire();
-            var c = Choisir(ModeDeCarte.Relief, () => "Le relief servi ne change pas"); while (c.MoveNext()) yield return null;
+            var c = Choisir(ModeDeCarte.Relief, () => "L'altitude du terrain."); while (c.MoveNext()) yield return null;
             if (!carte.ParAltitude) throw Faux("le relief ne teint pas la terre par son altitude");
             var relief = new ReliefDesTerres(carte.Lue); var pigments = new HashSet<Color32>(guerre.Terres.Pays.Select(p => (Color32)guerre.CouleurDuPays(p.Id)));
             int peintes = 0;
@@ -142,7 +120,7 @@ namespace ForgeLocal3D.Captures
             float Clair(long cell) => carte.TeinteDe(cell).Value.grayscale;
             if (plus.densite <= moins.densite) throw Faux("échantillon vide : toutes les terres ont la même densité");
             if (!(Clair(plus.CellId) < Clair(moins.CellId))) throw Faux("la terre la plus dense (" + RepartitionHabitants.Densite(plus.densite) + ") n'est pas plus foncée que la moins dense (" + RepartitionHabitants.Densite(moins.densite) + ")");
-            if (!Calques(carte).Legende.text.Contains("hab./km²")) throw Faux("la légende de la population ne dit pas sa densité en hab./km²");
+            if (Calques(carte).Legende.Unite.text != RepartitionHabitants.UNITE) throw Faux("la légende de la population ne dit pas sa densité en « " + RepartitionHabitants.UNITE + " » : « " + Calques(carte).Legende.Unite.text + " »");
             // La densité de quelques pays, toutes leurs terres ensemble : à poser à côté de l'atlas.
             var monde = Monde(cabinet).Cellules.ToDictionary(x => x.CellId, x => x.Population);
             string DuPays(string nom) { var terres = guerre.Terres.Terres.Where(t => t.Pays != null && guerre.Terres.NomDuPays(t.Pays) == nom && monde.ContainsKey(t.CellId)).ToList();
@@ -156,7 +134,7 @@ namespace ForgeLocal3D.Captures
         static IEnumerator Vivres(Camera camera)
         {
             var (carte, cabinet, guerre) = ScenarioAccueil.Lire();
-            var c = Choisir(ModeDeCarte.Vivres, () => "Réserves au " + TexteDuMonde.Date(Monde(cabinet).Date)); while (c.MoveNext()) yield return null;
+            var c = Choisir(ModeDeCarte.Vivres, () => TexteDuMonde.Date(Monde(cabinet).Date)); while (c.MoveNext()) yield return null;
             VerifierLEchelle(carte, ModeDeCarte.Vivres); SansFigurines(carte); VerifierLesNuances(carte, ModeDeCarte.Vivres);
             // La vue sur la capitale, d'un clic sur « Ma capitale », où les flèches des lieux vers le siège se lisent.
             Cliquer(carte, Capitale(cabinet)); PoserLaToile(carte, cabinet); guerre.SuivreLaVue();
@@ -165,11 +143,10 @@ namespace ForgeLocal3D.Captures
             var fleches = carte.GetComponent<FlechesDeCarte>() ?? throw Faux("pas de flèches sur la carte");
             Transform racine = null;
             bool Montrees() => (racine = carte.transform.Find(FlechesDeCarte.RACINE)) != null && racine.gameObject.activeInHierarchy && racine.Cast<Transform>().Any(f => Dans(carte, f.GetComponent<MeshRenderer>().bounds.center));
-            string Bulle() => Calques(carte).Legende.GetComponentInParent<Infobulle>().Phrase;
-            for (var a = AttentesDeCapture.Jusqua(() => Montrees() || Bulle().Contains("Aucune flèche"), () => "aucune flèche montrée, et la légende ne le dit pas : " + fleches.TexteLegende); a.MoveNext();) yield return null;
+            for (var a = AttentesDeCapture.Jusqua(() => Montrees() || fleches.TexteLegende.Contains("Aucune flèche"), () => "aucune flèche montrée, et rien ne dit pourquoi : " + fleches.TexteLegende); a.MoveNext();) yield return null;
             var s = Stable(carte); while (s.MoveNext()) yield return null;
             int montrees = racine == null ? 0 : racine.Cast<Transform>().Count(f => Dans(carte, f.GetComponent<MeshRenderer>().bounds.center));
-            Debug.Log("CAPTURE modes de carte : vivres sur la capitale, " + montrees + " flèches dans l'image ; « " + Calques(carte).Legende.text.Replace("\n", " | ") + " »");
+            Debug.Log("CAPTURE modes de carte : vivres sur la capitale, " + montrees + " flèches dans l'image ; « " + Ecrits(carte) + " »");
             yield return carte.camera;
         }
 
@@ -184,17 +161,25 @@ namespace ForgeLocal3D.Captures
                 Debug.Log("CAPTURE modes de carte : " + guerre.Guerres.Guerres.Count + " guerres et " + guerre.Guerres.Armees.Count + " armées déjà servies avant la déclaration : l'état sans guerre est sauté");
             else
             {
-                var avant = Calques(carte); Cliquer(carte, avant.BoutonDu(ModeDeCarte.Guerres));
-                for (var a = AttentesDeCapture.Jusqua(() => avant.Mode == ModeDeCarte.Guerres && avant.EchelleMontree == null && avant.Legende.text == BelligerantsDesPays.AUCUNE_ARMEE,
-                    () => "sans guerre servie, la légende des guerres dit « " + avant.Legende.text + " » (échelle " + (avant.EchelleMontree == null ? "nulle" : avant.EchelleMontree.Texte) + ") et non « " + BelligerantsDesPays.AUCUNE_ARMEE + " »"); a.MoveNext();) yield return null;
+                var avant = Calques(carte); Cliquer(carte, avant.Legende.BoutonDu(ModeDeCarte.Guerres).Clic);
+                for (var a = AttentesDeCapture.Jusqua(() => avant.Mode == ModeDeCarte.Guerres && avant.Legende.EchelleMontree == null && avant.Legende.Message.text == BelligerantsDesPays.AUCUNE_ARMEE,
+                    () => "sans guerre servie, la légende des guerres dit « " + Ecrits(carte) + " » et non « " + BelligerantsDesPays.AUCUNE_ARMEE + " »"); a.MoveNext();) yield return null;
                 SansFigurines(carte);
                 // Le mode Politique revient, pour que le choix des guerres plus bas soit un vrai changement de mode.
-                Cliquer(carte, avant.BoutonDu(ModeDeCarte.Politique));
+                Cliquer(carte, avant.Legende.BoutonDu(ModeDeCarte.Politique).Clic);
                 for (var a = AttentesDeCapture.Jusqua(() => avant.Mode == ModeDeCarte.Politique, () => "le mode Politique ne revient pas : " + avant.Mode); a.MoveNext();) yield return null;
             }
-            // Le joueur déclare la guerre à l'Angleterre par l'intention que le service attend, puis un jour passe.
-            string maison = ScenarioAccueil.Servie(cabinet), anglais = guerre.Terres.Terres.First(t => t.Pays == Pays(guerre, ANGLETERRE)).Maitre;
-            GestesDeCapture.Deposer(carte.port, IntentionsDeGuerre.Declarer(maison, anglais)); GestesDeCapture.Tick(carte.port);
+            // Le joueur déclare la guerre au plus peuplé des pays que le monde lui laisse attaquer, par l'intention que le service attend, puis un jour passe.
+            string maison = ScenarioAccueil.Servie(cabinet); var pays = guerre.Terres.Pays.Where(p => p.Maison != null && p.Maison.Id != maison && p.Suzerain == null).OrderByDescending(p => guerre.Terres.HabitantsDu(p.Id)).ToArray(); var terres = guerre.Terres.Terres;
+            var recherche = System.Threading.Tasks.Task.Run(() =>
+            {
+                using (var c = new ClientProvince(carte.port, DELAI_DU_SERVICE))
+                    return pays.SelectMany(p => terres.Where(t => t.Maitre == p.Maison.Id).Take(1)).Select(t => c.Lire(t.CellId, maison)).FirstOrDefault(p => p.Presente && p.Donnees.Declaration != null && p.Donnees.Declaration.Refus == null);
+            });
+            for (var a = AttentesDeCapture.Attendre(recherche, "un pays que la France puisse attaquer"); a.MoveNext();) yield return null;
+            var province = recherche.Result?.Donnees ?? throw Faux("le monde ne laisse la France attaquer aucun des " + pays.Length + " pays servis");
+            Debug.Log("CAPTURE modes de carte : la guerre se déclare à " + province.Nom + ", « " + province.Declaration.Raison + " »");
+            GestesDeCapture.Deposer(carte.port, IntentionsDeGuerre.Declarer(maison, province.Seigneur.Id)); GestesDeCapture.Tick(carte.port);
             for (var a = AttentesDeCapture.Jusqua(() => guerre.Guerres != null && guerre.Guerres.Guerres.Count > 0, () => "aucune guerre servie après la déclaration : " + (guerre.AbsenceDesGuerres ?? "guerres lues vides")); a.MoveNext();) yield return null;
             // Les jours passent par paquets jusqu'à ce que la caserne commandée au départ ouvre la levée, que le devis du service dit.
             Lecture<OrdresDeGuerre> devis = null;
@@ -215,9 +200,9 @@ namespace ForgeLocal3D.Captures
             for (var a = AttentesDeCapture.Jusqua(() => guerre.Guerres != null && guerre.Guerres.Armees.Any(x => x.Maison == maison) && guerre.NombresDesArmees.Count > 0,
                 () => "aucune armée de la France servie et dessinée après la levée"); a.MoveNext();) yield return null;
             var t = ToutLEurope(carte, cabinet, guerre); while (t.MoveNext()) yield return null;
-            var c = Choisir(ModeDeCarte.Guerres, () => "Guerres au " + TexteDuMonde.Date(guerre.Guerres.Date)); while (c.MoveNext()) yield return null;
+            var c = Choisir(ModeDeCarte.Guerres, () => TexteDuMonde.Date(guerre.Guerres.Date)); while (c.MoveNext()) yield return null;
             VerifierLEchelle(carte, ModeDeCarte.Guerres); SansFigurines(carte);
-            if (!Calques(carte).EchelleMontree.Etiquettes.SequenceEqual(new[] { "en guerre", "en paix", "assiégée" })) throw Faux("l'échelle des guerres dit « " + Calques(carte).EchelleMontree.Texte + " », non « en guerre · en paix · assiégée »");
+            if (!Calques(carte).Legende.EchelleMontree.Etiquettes.SequenceEqual(new[] { "en guerre", "en paix", "assiégée" })) throw Faux("l'échelle des guerres dit « " + Ecrits(carte) + " », non « en guerre · en paix · assiégée »");
             // Les pays en guerre, lus de `/guerres` : chaque maison ramenée au pays des terres dont elle tient le bourg.
             var enGuerre = new HashSet<string>(guerre.Guerres.Guerres.SelectMany(g => new[] { guerre.PaysDeLaMaison(g.Agresseur), guerre.PaysDeLaMaison(g.Defenseur) }));
             var assiegees = new HashSet<long>(guerre.Guerres.Armees.Where(x => x.Siege != null).Select(x => x.Siege.Value));
@@ -238,9 +223,9 @@ namespace ForgeLocal3D.Captures
             var places = new List<Vector3>(); guerre.PlacesDesArmees(carte.camera, places);
             int vues = places.Count(p => carte.camera.pixelRect.Contains(new Vector2(p.x, p.y)));
             if (vues == 0) throw Faux("aucune armée ne se voit dans l'image");
-            // Les sièges : une terre assiégée prend sa teinte et la légende la nomme ; sans siège, l'infobulle le dit.
-            string bulle = Calques(carte).Legende.GetComponentInParent<Infobulle>().Phrase;
-            if (assiegees.Count > 0 ? !Calques(carte).Legende.text.Contains("assiégée") : !bulle.Contains("Aucune terre assiégée.")) throw Faux("la légende ne dit pas les sièges : « " + bulle + " »");
+            // Les sièges : l'infobulle du mode compte les terres assiégées, qu'il y en ait ou non.
+            var dite = Calques(carte).Dire(ModeDeCarte.Guerres).Lignes.FirstOrDefault(l => l.libelle == "Terres assiégées");
+            if (dite.valeur != TexteDuMonde.Nombre(assiegees.Count)) throw Faux("l'infobulle du mode compte « " + dite.valeur + " » terres assiégées, le monde en sert " + assiegees.Count);
             Debug.Log("CAPTURE modes de carte : " + guerre.Guerres.Guerres.Count + " guerres servies, pays en guerre " + string.Join(", ", enGuerre.Select(p => guerre.Terres.NomDuPays(p) ?? p))
                 + ", " + marquees + " terres marquées, " + servies + " armées servies, " + dessinees + " dessinées, " + vues + " dans l'image, " + assiegees.Count + " terres assiégées ; "
                 + string.Join(" ; ", guerre.Guerres.Armees.Select(CarteDeLaGuerre.Nombre)));
@@ -251,13 +236,13 @@ namespace ForgeLocal3D.Captures
         static IEnumerator MaCapitale(Camera camera)
         {
             var (carte, cabinet, guerre) = ScenarioAccueil.Lire();
-            var c = Choisir(ModeDeCarte.Politique, () => "Pays au " + TexteDuMonde.Date(guerre.Terres.Date)); while (c.MoveNext()) yield return null;
+            var c = Choisir(ModeDeCarte.Politique, () => "Le pays de chaque terre."); while (c.MoveNext()) yield return null;
             Cliquer(carte, Capitale(cabinet)); PoserLaToile(carte, cabinet); guerre.SuivreLaVue();
             for (int i = 0; i < IMAGES_DE_POSE; i++) yield return null;
             VerifierLeSiege(carte, cabinet);
-            if (!Calques(carte).Enfonce(ModeDeCarte.Politique)) throw Faux("« Ma capitale » a changé le mode enfoncé");
+            if (Tenus(carte) != ModeDeCarte.Politique.ToString()) throw Faux("« Ma capitale » a changé le mode tenu : « " + Tenus(carte) + " »");
             var s = Stable(carte); while (s.MoveNext()) yield return null;
-            VerifierLEchelle(carte, ModeDeCarte.Politique); SansFigurines(carte);
+            SansLegende(carte); SansFigurines(carte);
             yield return carte.camera;
         }
 
@@ -268,7 +253,7 @@ namespace ForgeLocal3D.Captures
         {
             var (carte, cabinet, guerre) = ScenarioAccueil.Lire();
             if (Calques(carte).Mode != ModeDeCarte.Politique) throw Faux("la carte n'est pas en mode Politique : " + Calques(carte).Mode);
-            carte.Vue.Zoomer(-1000f, new Vector2(.5f, .5f)); carte.Vue.Poser(carte.camera, carte.transform);
+            carte.Vue.Zoomer(-1000f, carte.Vue.Libre.center); carte.Vue.Poser(carte.camera, carte.transform);
             PoserLaToile(carte, cabinet); guerre.SuivreLaVue();
             for (int i = 0; i < IMAGES_DE_POSE; i++) yield return null;
             if (!Mathf.Approximately(carte.Vue.Echelle, 1f)) throw Faux("la molette n'a pas mené la vue au plus loin : échelle " + carte.Vue.Echelle.ToString("0.###", CultureInfo.InvariantCulture));
@@ -308,8 +293,7 @@ namespace ForgeLocal3D.Captures
                 if (x >= ANATOLIE_X_MIN && x <= ANATOLIE_X_MAX && y >= ANATOLIE_Y_MIN && y <= ANATOLIE_Y_MAX && taille > longueur) { milieu = m; longueur = taille; }
             }
             if (milieu == null) throw Faux("aucune coupe de la carte à l'est de l'Anatolie parmi les " + terrain.Coupes.Count + " servies");
-            carte.Vue.Centrer(milieu.Value, DEMI_DU_BORD_KM); carte.Vue.Poser(carte.camera, carte.transform);
-            PoserLaToile(carte, cabinet); guerre.SuivreLaVue();
+            ScenarioAccueil.Viser(carte, guerre, milieu.Value, DEMI_DU_BORD_KM);
             for (int i = 0; i < IMAGES_DE_POSE; i++) yield return null;
             int points = 0, papier = 0, terre = 0, sansSol = 0;
             for (int px = 0; px < carte.camera.pixelWidth; px += PAS_DE_LA_GRILLE_PX)
@@ -328,24 +312,21 @@ namespace ForgeLocal3D.Captures
             yield return carte.camera;
         }
 
-        // Le mode choisi d'un clic sur son bouton : il s'enfonce, et lui seul ; la caméra ne bouge pas ; la légende dit le mode et le
-        // texte attendu (sa date, lue au service), jamais une indisponibilité, et elle ne bouge plus.
+        // Le mode choisi d'un clic sur son bouton : il est tenu, et lui seul ; la caméra ne bouge pas ; l'infobulle de la légende dit le
+        // texte attendu (la date lue au service, ou ce que le mode montre), jamais une indisponibilité, et rien n'y bouge plus.
         static IEnumerator Choisir(ModeDeCarte mode, Func<string> attendu)
         {
             var (carte, cabinet, guerre) = ScenarioAccueil.Lire(); var calques = Calques(carte);
             Vector3 place = carte.camera.transform.position; Quaternion regard = carte.camera.transform.rotation; Vector2 centre = carte.Vue.Centre; float demi = carte.Vue.Demi;
-            Cliquer(carte, calques.BoutonDu(mode));
+            Cliquer(carte, calques.Legende.BoutonDu(mode).Clic);
             for (int i = 0; i < IMAGES_DE_POSE; i++) yield return null;
             if (calques.Mode != mode) throw Faux("le clic sur « " + mode + " » ne change pas le mode : " + calques.Mode);
-            string enfonces = string.Join(", ", ((ModeDeCarte[])Enum.GetValues(typeof(ModeDeCarte))).Where(calques.Enfonce));
-            if (enfonces != mode.ToString()) throw Faux("boutons enfoncés : « " + enfonces + " » pour le mode " + mode);
+            if (Tenus(carte) != mode.ToString()) throw Faux("boutons tenus : « " + Tenus(carte) + " » pour le mode " + mode);
             if (carte.camera.transform.position != place || carte.camera.transform.rotation != regard || carte.Vue.Centre != centre || carte.Vue.Demi != demi)
                 throw Faux("choisir « " + mode + " » a bougé la caméra : centre " + centre + " → " + carte.Vue.Centre + ", demi " + demi + " → " + carte.Vue.Demi);
-            string Texte() => calques.Legende.GetComponentInParent<Infobulle>().Phrase; // la légende, puis la date et la règle du mode
-            // Pendant la lecture des lieux, Population et Vivres disent « lieux en lecture » sur la carte politique, dont l'infobulle porte aussi la
-            // date : le mode s'attend disponible, pas seulement daté.
-            bool Indisponible() => Texte().StartsWith("Mode ", StringComparison.Ordinal) || Texte().StartsWith("Pays indisponibles", StringComparison.Ordinal) || Texte().StartsWith(CalquesCarte.COUPEE, StringComparison.Ordinal);
-            for (var a = AttentesDeCapture.Jusqua(() => !Indisponible() && Texte().Contains(attendu()), () => "légende du mode " + mode + " : « " + Texte() + " », attendu « " + attendu() + " »"); a.MoveNext();) yield return null;
+            // Un mode dont la donnée se lit encore montre la carte politique et le dit : il s'attend disponible, pas seulement choisi.
+            string Texte() => calques.Legende.Bulle.Phrase;
+            for (var a = AttentesDeCapture.Jusqua(() => calques.Dire(mode).Refus == null && Texte().Contains(attendu()), () => "légende du mode " + mode + " : « " + Texte() + " », attendu « " + attendu() + " »"); a.MoveNext();) yield return null;
             var s = Stable(carte); while (s.MoveNext()) yield return null;
             Debug.Log("CAPTURE modes de carte : " + mode + " au tick " + Monde(cabinet).Tick + " ; « " + Texte().Replace("\n", " | ") + " »");
         }
@@ -364,7 +345,7 @@ namespace ForgeLocal3D.Captures
         // La légende et son infobulle ne bougent plus pendant STABLE_S.
         static IEnumerator Stable(CarteDessinee carte)
         {
-            var calques = Calques(carte); string Etat() => calques.Legende.text + "|" + calques.Legende.GetComponentInParent<Infobulle>().Phrase;
+            string Etat() => Ecrits(carte) + "|" + Calques(carte).Legende.Bulle.Phrase;
             string avant = Etat(); double depuis = Time.realtimeSinceStartupAsDouble, fin = depuis + 20;
             while (Time.realtimeSinceStartupAsDouble - depuis < STABLE_S && Time.realtimeSinceStartupAsDouble < fin)
             {
@@ -376,7 +357,7 @@ namespace ForgeLocal3D.Captures
         static void VerifierLeSiege(CarteDessinee carte, CabinetDeCarte cabinet)
         {
             Vector3 siege = carte.PositionSurLaCarte(cabinet.Partie.Maison.Donnees.Siege.Position.Value, 0f).Value;
-            if ((carte.Vue.Centre - new Vector2(siege.x, siege.z)).magnitude > TOLERANCE_DU_CENTRE_KM) throw Faux("« Ma capitale » ne pose pas la vue sur le siège : centre " + carte.Vue.Centre + " pour " + new Vector2(siege.x, siege.z));
+            if ((carte.Vue.Vise - new Vector2(siege.x, siege.z)).magnitude > TOLERANCE_DU_CENTRE_KM) throw Faux("« Ma capitale » ne pose pas la vue sur le siège : elle vise " + carte.Vue.Vise + " pour " + new Vector2(siege.x, siege.z));
         }
 
         // Aucune figurine de lieu sous la carte : les lieux se lisent sur le terrain.
@@ -390,15 +371,21 @@ namespace ForgeLocal3D.Captures
         // « rouge », et les textes sous l'échelle les montrent.
         static void VerifierLEchelle(CarteDessinee carte, ModeDeCarte mode)
         {
-            var calques = Calques(carte); var echelle = calques.EchelleMontree ?? throw Faux("la légende de « " + mode + " » n'est pas une échelle : « " + calques.Legende.text + " »");
+            var legende = Calques(carte).Legende; var echelle = legende.EchelleMontree ?? throw Faux("la légende de « " + mode + " » n'est pas une échelle : « " + Ecrits(carte) + " »");
             int attendues = echelle.Paliers ? echelle.Teintes.Count - 1 : 3;
-            if (echelle.Etiquettes.Count != attendues || echelle.Etiquettes.Any(string.IsNullOrWhiteSpace)) throw Faux("l'échelle de « " + mode + " » n'a pas " + attendues + " étiquettes non vides : « " + echelle.Texte + " »");
-            if (echelle.Etiquettes.Any(e => e.IndexOf("rouge", StringComparison.OrdinalIgnoreCase) >= 0)) throw Faux("l'échelle de « " + mode + " » dit « rouge » : « " + echelle.Texte + " »");
-            if (calques.Echelle == null || !calques.Echelle.gameObject.activeInHierarchy) throw Faux("l'échelle de « " + mode + " » ne se dessine pas");
-            var textes = calques.EtiquettesDeLEchelle; if (textes.Count != attendues) throw Faux("l'échelle de « " + mode + " » a " + textes.Count + " textes sous elle, non " + attendues);
+            if (echelle.Etiquettes.Count != attendues || echelle.Etiquettes.Any(string.IsNullOrWhiteSpace)) throw Faux("l'échelle de « " + mode + " » n'a pas " + attendues + " étiquettes non vides : « " + string.Join(" | ", echelle.Etiquettes) + " »");
+            if (echelle.Etiquettes.Any(e => e.IndexOf("rouge", StringComparison.OrdinalIgnoreCase) >= 0)) throw Faux("l'échelle de « " + mode + " » dit « rouge » : « " + string.Join(" | ", echelle.Etiquettes) + " »");
+            if (!legende.Echelle.gameObject.activeInHierarchy) throw Faux("l'échelle de « " + mode + " » ne se dessine pas"); if (!legende.Tient()) throw Faux("les étiquettes de « " + mode + " » se touchent : « " + Ecrits(carte) + " »");
+            var textes = legende.Etiquettes; if (textes.Count != attendues) throw Faux("l'échelle de « " + mode + " » a " + textes.Count + " textes sous elle, non " + attendues);
             for (int k = 0; k < attendues; k++)
                 if (!textes[k].gameObject.activeInHierarchy || textes[k].text != echelle.Etiquettes[k]) throw Faux("l'étiquette " + k + " de « " + mode + " » montre « " + textes[k].text + " » au lieu de « " + echelle.Etiquettes[k] + " »");
         }
+
+        // Le mode Politique n'écrit aucune légende.
+        static void SansLegende(CarteDessinee carte) { var l = Calques(carte).Legende; if (l.Cadre.gameObject.activeSelf || l.EchelleMontree != null) throw Faux("la carte politique montre une légende : « " + Ecrits(carte) + " »"); }
+        // Ce que la légende montrée écrit, et les modes dont le bouton est tenu.
+        static string Ecrits(CarteDessinee carte) => string.Join(" | ", Calques(carte).Legende.Cadre.GetComponentsInChildren<Text>().Select(t => t.text).Where(t => t.Length > 0));
+        static string Tenus(CarteDessinee carte) => string.Join(", ", ((ModeDeCarte[])Enum.GetValues(typeof(ModeDeCarte))).Where(m => Calques(carte).Legende.BoutonDu(m).Geste.Choisi));
 
         // Au moins une cellule a des lieux de teintes différentes : sans cela, le mode peindrait la cellule d'une seule teinte, non lieu par lieu.
         static void VerifierLesNuances(CarteDessinee carte, ModeDeCarte mode)
@@ -420,10 +407,8 @@ namespace ForgeLocal3D.Captures
         static MondeLu Monde(CabinetDeCarte cabinet) => cabinet.Partie?.Monde?.Presente == true ? cabinet.Partie.Monde.Donnees.Monde : throw Faux("monde non lu");
         static CalquesCarte Calques(CarteDessinee carte) => carte.GetComponent<CalquesCarte>() ?? throw Faux("pas de calques sur la carte");
         static string Pays(CarteDeLaGuerre guerre, string nom) => guerre.Terres.Pays.SingleOrDefault(p => p.Nom == nom)?.Id ?? throw Faux("aucun pays servi ne s'appelle « " + nom + " »");
-        static Button Capitale(CabinetDeCarte cabinet) =>
-            cabinet.transform.Find("Cabinet").GetComponentsInChildren<Button>(true).SingleOrDefault(b => b.name == CabinetDeCarte.CAPITALE) ?? throw Faux("« " + CabinetDeCarte.CAPITALE + " » absent du cabinet");
-        static void PoserLaToile(CarteDessinee carte, CabinetDeCarte cabinet) =>
-            cabinet.transform.Find("Cabinet").GetComponent<Canvas>().planeDistance = carte.camera.nearClipPlane + ScenarioAccueil.ECART_DE_PLAN;
+        static Button Capitale(CabinetDeCarte cabinet) => cabinet.Ecran.Vue.Clic;
+        static void PoserLaToile(CarteDessinee carte, CabinetDeCarte cabinet) => ScenarioAccueil.PoserLaToile(carte, cabinet);
         static InvalidOperationException Faux(string raison) => new InvalidOperationException("modes de carte : " + raison);
     }
 }

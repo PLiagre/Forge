@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using Forge.Interface.Editor;
 using Forge.Pont;
 using Forge.Pont.Tests;
 using NUnit.Framework;
@@ -59,30 +60,29 @@ namespace Forge.Interface.Tests
         static LectureDuMode Mode(ModeDeCarte mode, LieuxLus lieux = null, IEnumerable<(long, long)> alertes = null) =>
             new LectureDuMode(mode, lieux ?? TroisLieux(), Carte("marais", "plaine", "haute_montagne"), Terres(), Guerres(new[] { new GuerreLue(1, "m10", "m20", 2) }, 20), alertes);
 
-        // Une échelle tient sur la toile, aux deux échelles : chacune de ses étiquettes sur une ligne (trois, ou une par borne entre deux
-        // paliers), sans mot interdit ni nombre sans unité, l'unité d'une échelle à paliers valant pour toutes ses bornes ; ce sont des mots
-        // ou des chiffres, jamais une phrase, et jamais « rouge ».
-        static void Tenir(EchelleDuMode echelle)
+        // Ce que les données d'un mode disent, ligne à ligne, comme son infobulle l'écrit.
+        static string Dit(Action<Bulle> dire) { var b = new Bulle("mode"); dire(b); return b.EnTexte; }
+        static string Dit(LectureDuMode l) => Dit(l.Dire);
+        static void SurLaToile(Action<LegendeDeCarte> juger)
         {
-            Assert.That(echelle, Is.Not.Null, "pas d'échelle"); Assert.That(echelle.Etiquettes.Count, Is.EqualTo(echelle.Paliers ? echelle.Teintes.Count - 1 : 3));
-            if (echelle.Paliers) Assert.That(echelle.Etiquettes.Last(), Does.EndWith(" " + echelle.Unite), "l'unité n'est pas dite après la dernière borne");
-            Assert.That(echelle.Etiquettes.Where(e => e.IndexOf("rouge", StringComparison.OrdinalIgnoreCase) >= 0), Is.Empty, "une étiquette dit « rouge »");
-            var toile = new GameObject("Toile témoin", typeof(Canvas));
-            try
-            {
-                var calques = toile.AddComponent<CalquesCarte>(); calques.Initialiser(null, toile.transform, () => null, () => null);
-                Assert.DoesNotThrow(() => calques.Legender(echelle, "détail"), echelle.Texte);
-                Assert.That(calques.EchelleMontree, Is.SameAs(echelle)); Assert.That(calques.Echelle.gameObject.activeSelf && !calques.Legende.enabled, Is.True, "l'échelle n'est pas dessinée, ou le texte se montre à sa place");
-                Assert.That(calques.EtiquettesDeLEchelle.Select(t => t.text), Is.EqualTo(echelle.Etiquettes), "les étiquettes dessinées ne sont pas celles de l'échelle");
-                foreach (string etiquette in echelle.Etiquettes)
-                {
-                    string lue = echelle.Paliers && !etiquette.EndsWith(" " + echelle.Unite) ? etiquette + " " + echelle.Unite : etiquette;
-                    Assert.IsNull(TexteDuMonde.Interdit(etiquette, A, B, C, "m10", "m20") ?? TexteDuMonde.SansUnite(lue), etiquette);
-                    Assert.That(etiquette.Split(' ', ' ', ' ').Length <= 5 && !etiquette.EndsWith("."), Is.True, "une phrase dans l'échelle : « " + etiquette + " »");
-                }
-            }
-            finally { UnityEngine.Object.DestroyImmediate(toile); }
+            var toile = new GameObject("Toile témoin", typeof(RectTransform), typeof(Canvas)); LegendeDeCarte legende = null;
+            try { legende = new LegendeDeCarte(toile.transform, _ => { }, CalquesCarte.DuMode); juger(legende); } finally { legende?.Detruire(); UnityEngine.Object.DestroyImmediate(toile); }
         }
+
+        // Une échelle tient dans la légende : ses étiquettes côte à côte sans se toucher (trois, ou une par borne entre deux paliers), sans mot interdit ; ce sont
+        // des mots ou des chiffres, jamais une phrase, et jamais « rouge ». L'unité des bornes se dit une fois, à côté du nom du mode.
+        static void Tenir(EchelleDuMode echelle, ModeDeCarte mode = ModeDeCarte.Population) => SurLaToile(legende =>
+        {
+            Assert.That(echelle, Is.Not.Null, "pas d'échelle"); Assert.That(echelle.Etiquettes.Count, Is.EqualTo(echelle.Paliers ? echelle.Teintes.Count - 1 : 3)); Assert.That(echelle.Paliers, Is.EqualTo(echelle.Unite != null), "des bornes sans unité, ou une unité sans borne");
+            legende.Ecrire(mode, echelle, null); Assert.That(legende.EchelleMontree, Is.SameAs(echelle)); Assert.That(legende.Cadre.gameObject.activeSelf && legende.Echelle.gameObject.activeSelf && !legende.Message.gameObject.activeSelf, Is.True, "l'échelle n'est pas dessinée, ou un message se montre à sa place");
+            Assert.That(legende.Etiquettes.Select(t => t.text), Is.EqualTo(echelle.Etiquettes), "les étiquettes dessinées ne sont pas celles de l'échelle"); Assert.That(legende.Tient(), Is.True, "les étiquettes se touchent : " + string.Join(" · ", echelle.Etiquettes));
+            Assert.That((legende.Titre.text, legende.Unite.text), Is.EqualTo((mode.ToString(), echelle.Unite ?? "")));
+            foreach (string etiquette in echelle.Etiquettes)
+            {
+                Assert.IsNull(TexteDuMonde.Interdit(etiquette, A, B, C, "m10", "m20"), etiquette); Assert.That(etiquette.IndexOf("rouge", StringComparison.OrdinalIgnoreCase), Is.LessThan(0), etiquette);
+                Assert.That(etiquette.Split(' ', '\u00a0', '\u202f').Length <= 3 && !etiquette.EndsWith("."), Is.True, "une phrase dans l'échelle : « " + etiquette + " »");
+            }
+        });
 
         // La densité est le rapport de deux nombres servis, lieu par lieu : à habitants égaux, le lieu le plus petit est le plus dense, donc
         // le plus foncé, et le bourg d'une terre est plus foncé que ses campagnes quand il est plus dense qu'elles.
@@ -99,7 +99,7 @@ namespace Forge.Interface.Tests
             var egaux = Mode(ModeDeCarte.Population, Lieux(Une(10, (500, 100, 0), (500, 100, 0)), Une(20, (5, 100, 0)), Une(30, (50000, 100, 0))));
             Assert.That(egaux.Teinte(10, 0, null, Color.white), Is.EqualTo(egaux.Teinte(10, 1, null, Color.white)));
             Assert.Throws<ArgumentException>(() => lecture.Population.Position(10, 3), "un lieu que le service ne sert pas");
-            Tenir(lecture.Echelle); Assert.That(lecture.Echelle.Etiquettes.Last(), Does.EndWith(" hab./km²"), lecture.Legende);
+            Tenir(lecture.Echelle); Assert.That(lecture.Echelle.Unite, Is.EqualTo("hab./km²"));
         }
         // Les paliers de densité sont ceux d'un atlas, fixes : les mêmes bornes et la même teinte pour une même densité, quels que soient les
         // lieux servis. Un lieu de ville de 275 000 habitants est plus foncé qu'une campagne, même quand presque tous les lieux servis sont
@@ -112,7 +112,7 @@ namespace Forge.Interface.Tests
             Assert.That(r.Teinte(200, 0).grayscale, Is.LessThan(r.Teinte(100, 0).grayscale), "la ville de 275 000 habitants n'est pas plus foncée qu'une campagne de 30 hab./km²");
             Assert.That(r.Teinte(100, 0), Is.EqualTo(denses.Teinte(100, 0)), "la même densité change de teinte selon les autres lieux servis");
             Assert.That(r.Echelle.Etiquettes, Is.EqualTo(denses.Echelle.Etiquettes)); Assert.That(r.Echelle.Teintes, Is.EqualTo(denses.Echelle.Teintes));
-            Assert.That(r.Echelle.Etiquettes, Is.EqualTo(new[] { "2", "5", "10", "20", "40", "80 hab./km²" })); Assert.That(r.Echelle.Paliers && r.Echelle.Teintes.Count == 7, Is.True);
+            Assert.That(r.Echelle.Etiquettes, Is.EqualTo(new[] { "2", "5", "10", "20", "40", "80" })); Assert.That(r.Echelle.Paliers && r.Echelle.Teintes.Count == 7, Is.True);
             // Les bornes : un palier commence à sa borne.
             var bords = new RepartitionHabitants(Lieux(Une(1, (19, 10, 0)), Une(2, (2, 1, 0)), Une(3, (799, 10, 0)), Une(4, (80, 1, 0))));
             Assert.That((bords.Palier(1, 0), bords.Palier(2, 0), bords.Palier(3, 0), bords.Palier(4, 0)), Is.EqualTo((0, 1, 5, 6)));
@@ -134,54 +134,54 @@ namespace Forge.Interface.Tests
             Assert.That(v.Teinte(1, 1), Is.Not.EqualTo(v.Teinte(1, 0)).And.Not.EqualTo(VivresDesLieux.PLEIN), "un lieu sans habitants peint comme vide ou plein");
             // Les mêmes jours gardent leur teinte quand les autres lieux changent.
             Assert.That(new VivresDesLieux(Lieux(Une(4, (10, 1, 40)), Une(9, (10, 1, 9000)))).Teinte(4, 0), Is.EqualTo(v.Teinte(4, 0)), "une même réserve change de teinte selon les autres lieux servis");
-            Assert.That(v.Echelle.Etiquettes, Is.EqualTo(new[] { "0", "1", "3", "6", "12 mois" })); Assert.That(v.Echelle.Paliers && v.Echelle.Teintes.Count == 6, Is.True); Tenir(v.Echelle);
-            Assert.That(v.Detail, Does.Contain("2 lieux habités sont vides").And.Contain("1 lieu sans habitants, en gris"));
+            Assert.That(v.Echelle.Etiquettes, Is.EqualTo(new[] { "0", "1", "3", "6", "12" })); Assert.That(v.Echelle.Paliers && v.Echelle.Teintes.Count == 6 && v.Echelle.Unite == "mois", Is.True); Tenir(v.Echelle, ModeDeCarte.Vivres);
+            Assert.That(Dit(v.Dire), Does.Contain("Lieux sans grain : 2").And.Contain("Sans habitants, en gris : 1").And.Contain("La moitié a moins de : ").And.Contain("Relevé au : 9 janvier 1400"));
             Assert.Throws<ArgumentException>(() => new VivresDesLieux(Lieux(Une(1, (0, 1, null)))), "aucun lieu habité : rien à échelonner");
         }
 
-        // Chaque mode a son échelle et ses étiquettes ; la règle et la date sont dans l'infobulle.
-        [Test] public void Chaque_legende_est_une_echelle_a_trois_etiquettes_et_la_date_est_dans_l_infobulle()
+        // Chaque mode a son échelle, sauf la carte des pays, qui se nomment dessus ; ce que ses données disent, et leur date, se lit au survol.
+        [Test] public void Chaque_mode_a_son_echelle_sauf_la_carte_des_pays_et_ses_donnees_se_lisent_au_survol()
         {
             var attendues = new Dictionary<ModeDeCarte, string[]>
             {
-                [ModeDeCarte.Politique] = new[] { "pays", CalquesCarte.ALERTE, CalquesCarte.TERRE_OUVERTE },
+                [ModeDeCarte.Politique] = null,
                 [ModeDeCarte.Relief] = new[] { "marais", "colline", "haute montagne" },
-                [ModeDeCarte.Population] = new[] { "2", "5", "10", "20", "40", "80 hab./km²" },
-                [ModeDeCarte.Vivres] = new[] { "0", "1", "3", "6", "12 mois" },
+                [ModeDeCarte.Population] = new[] { "2", "5", "10", "20", "40", "80" },
+                [ModeDeCarte.Vivres] = new[] { "0", "1", "3", "6", "12" },
                 [ModeDeCarte.Guerres] = new[] { "en guerre", "en paix", "assiégée" }
             };
             Assert.That(attendues.Keys, Is.EquivalentTo((ModeDeCarte[])Enum.GetValues(typeof(ModeDeCarte))), "un mode sans légende jugée");
             foreach (var paire in attendues)
             {
-                var lecture = Mode(paire.Key); Tenir(lecture.Echelle);
-                Assert.That(lecture.Echelle.Etiquettes, Is.EqualTo(paire.Value), paire.Key.ToString());
-                // Hors du dessin, chaque borne des paliers porte son unité : la légende lue ne montre aucun nombre nu.
-                string unite = lecture.Echelle.Paliers ? " " + lecture.Echelle.Unite : "";
-                Assert.That(lecture.Legende, Is.EqualTo(string.Join(" · ", paire.Value.Select(e => unite.Length > 0 && !e.EndsWith(unite) ? e + unite : e)))); Assert.That(TexteDuMonde.SansUnite(lecture.Legende), Is.Null, lecture.Legende);
-                Assert.That(lecture.Detail, Does.Contain(" 1400").Or.Contain("ne change pas"), paire.Key + " : l'infobulle ne date pas le mode");
-                Assert.IsNull(TexteDuMonde.Interdit(lecture.Detail, A, B, C) ?? TexteDuMonde.SansUnite(lecture.Detail), lecture.Detail);
+                var lecture = Mode(paire.Key); string dit = Dit(lecture); Assert.That(lecture.Message, Is.Null, paire.Key.ToString()); Assert.IsNull(TexteDuMonde.Interdit(dit, A, B, C), dit);
+                if (paire.Value == null) { Assert.That(lecture.Echelle, Is.Null); SurLaToile(l => { l.Ecrire(paire.Key, null, null); Assert.That(l.Cadre.gameObject.activeSelf, Is.False, "une légende vide se montre"); }); continue; }
+                Tenir(lecture.Echelle, paire.Key); Assert.That(lecture.Echelle.Etiquettes, Is.EqualTo(paire.Value), paire.Key.ToString());
+                if (paire.Key != ModeDeCarte.Relief) Assert.That(dit, Does.Contain("\nRelevé au : ").And.Contain(" 1400"), paire.Key + " : l'infobulle ne date pas ses données");
             }
             Assert.That(Mode(ModeDeCarte.Relief).Echelle.Degrade, Is.True, "une grandeur continue sans dégradé");
             Assert.That(Mode(ModeDeCarte.Population).Echelle.Paliers && Mode(ModeDeCarte.Vivres).Echelle.Paliers, Is.True, "la densité ou les vivres sans paliers fixes");
-            Assert.That(Mode(ModeDeCarte.Politique).Echelle.Degrade || Mode(ModeDeCarte.Guerres).Echelle.Degrade, Is.False, "des catégories en dégradé");
+            Assert.That(Mode(ModeDeCarte.Guerres).Echelle.Degrade, Is.False, "des catégories en dégradé");
+            Assert.That(Dit(Mode(ModeDeCarte.Politique)), Does.Contain("Flèche : plus de départs que d'arrivées"));
         }
 
-        // Aucune légende ne dit « rouge », ni ses étiquettes, ni son infobulle, ni la phrase de son bouton, pays et alertes lus ou non : sur la
-        // carte politique, un rouge à côté de pays peints en brique dirait deux choses. Un lieu du joueur en alerte garde le pigment de son
-        // pays ; l'alerte est une marque, que la légende dit en mots. Aucun mode ne peint quoi que ce soit au rouge de l'alerte.
-        [Test] public void Aucune_legende_ne_dit_rouge_et_un_lieu_en_alerte_garde_le_pigment_de_son_pays()
+        // Ce que le mode montré dit d'un lieu s'ajoute à son infobulle ; un lieu que le mode n'a pas lu n'en dit rien.
+        [Test] public void Chaque_mode_dit_d_un_lieu_ce_qu_il_en_montre()
+        {
+            string Du(ModeDeCarte mode, long cell, long rang = 0) => Dit(b => Mode(mode).Dire(b, cell, rang));
+            Assert.That(Du(ModeDeCarte.Population, 20), Is.EqualTo("mode\nDensité : 90 hab./km²")); Assert.That(Du(ModeDeCarte.Relief, 30), Is.EqualTo("mode\nRelief : haute montagne"));
+            Assert.That(Du(ModeDeCarte.Vivres, 30), Does.StartWith("mode\nÀ manger pour : ")); Assert.That(Du(ModeDeCarte.Politique, 10), Is.EqualTo("mode"));
+            Assert.That(Du(ModeDeCarte.Guerres, 20), Is.EqualTo("mode\nEn guerre contre : Avalon\nAssiégée")); Assert.That(Du(ModeDeCarte.Guerres, 30), Is.EqualTo("mode"), "un pays en paix se dit en guerre");
+            foreach (var mode in new[] { ModeDeCarte.Population, ModeDeCarte.Vivres, ModeDeCarte.Relief }) Assert.That(Du(mode, 40, 7), Is.EqualTo("mode"), mode + " parle d'un lieu qu'il n'a pas lu");
+        }
+
+        // Aucun mode ne dit « rouge » : à côté de pays peints en brique, il dirait deux choses. Un lieu du joueur en alerte garde le pigment de son pays : l'alerte
+        // est une marque, posée à part. Aucun mode ne peint quoi que ce soit au rouge de l'alerte.
+        [Test] public void Aucun_mode_ne_dit_rouge_et_un_lieu_en_alerte_garde_le_pigment_de_son_pays()
         {
             var alertes = new[] { (20L, 0L) };
-            foreach (var lecture in new[] { Mode(ModeDeCarte.Politique), Mode(ModeDeCarte.Politique, alertes: alertes), new LectureDuMode(ModeDeCarte.Politique, null, null, null, null), new LectureDuMode(ModeDeCarte.Politique, null, null, null, null, alertes) })
-            {
-                Assert.That(Regex.IsMatch(lecture.Legende + "\n" + lecture.Detail, "rouge", RegexOptions.IgnoreCase), Is.False, lecture.Legende + "\n" + lecture.Detail); Tenir(lecture.Echelle);
-                Assert.That(lecture.Detail, Does.Contain(LieuxDeCarte.ENTETE).And.Contain("cernée d'un trait d'encre"));
-                Assert.That(lecture.Echelle.Etiquettes[1], Is.EqualTo(CalquesCarte.ALERTE)); Assert.That(lecture.Echelle.Teintes[1], Is.EqualTo(SocleInterface.Couleur("encre")), "la pastille de l'alerte n'est pas l'encre de sa marque");
-            }
             foreach (ModeDeCarte mode in Enum.GetValues(typeof(ModeDeCarte)))
             {
-                var lecture = Mode(mode, alertes: alertes);
-                Assert.That(Regex.IsMatch((lecture.Legende ?? "") + "\n" + lecture.Detail + "\n" + CalquesCarte.PhraseDuMode(mode) + "\n" + CalquesCarte.DetailDuMode(mode), "rouge", RegexOptions.IgnoreCase), Is.False, mode + " dit « rouge »");
+                var lecture = Mode(mode, alertes: alertes); Assert.That(Regex.IsMatch(Dit(lecture) + "\n" + CalquesCarte.DuMode(mode).EnTexte, "rouge", RegexOptions.IgnoreCase), Is.False, mode + " dit « rouge »");
                 Assert.That(Peintes(lecture), Has.None.EqualTo(SocleInterface.Couleur("alerte")), mode + " peint en rouge");
             }
             var politique = Mode(ModeDeCarte.Politique, alertes: alertes);
@@ -204,25 +204,25 @@ namespace Forge.Interface.Tests
                 Assert.That(CouleursDesPays.Ecart(relief[i].teinte, relief[j].teinte), Is.GreaterThan(8f), relief[i].classe + " et " + relief[j].classe);
             var partiel = new ReliefDesTerres(Carte("colline", null, "glacier"));
             Assert.That((partiel.SansRelief, partiel.ClasseDe(10), partiel.ClasseDe(20), partiel.Teinte(30)), Is.EqualTo((2, "colline", (string)null, SocleInterface.Attenue)));
-            Assert.That(partiel.Detail, Does.Contain("2 terres sans relief servi se dessinent en plaine."));
+            Assert.That(Dit(partiel.Dire), Does.Contain("Sans relief connu : 2 terres")); Assert.That((partiel.NomDe(10), partiel.NomDe(20), partiel.NomDe(40)), Is.EqualTo(("colline", (string)null, (string)null)));
             Assert.Throws<ArgumentException>(() => partiel.Teinte(40), "une terre que la carte ne sert pas");
         }
 
         // Seuls les pays qu'une guerre servie nomme gardent leur couleur ; une terre assiégée prend la sienne. Sans guerre ni armée, la
-        // légende dit qu'aucune armée n'est en campagne.
+        // légende dit qu'aucune armée n'est en campagne. Trop de guerres pour une infobulle : les dernières se comptent.
         [Test] public void Les_guerres_ne_marquent_que_les_pays_que_les_guerres_servies_nomment()
         {
             var guerre = new[] { new GuerreLue(1, "m10", "m20", 2) };
             var lecture = new LectureDuMode(ModeDeCarte.Guerres, null, null, Terres(), Guerres(guerre));
             Assert.That(Peintes(lecture), Is.EqualTo(new[] { PA, PB, BelligerantsDesPays.EN_PAIX }), "Cendre, en paix, est marquée");
-            Assert.That(lecture.Guerres.PaysEnGuerre, Is.EquivalentTo(new[] { A, B })); Assert.That(lecture.Detail, Does.Contain("Guerres au 6 janvier 1400.").And.Contain("\nAvalon contre Brume.").And.Contain("Aucune terre assiégée."));
+            Assert.That(lecture.Guerres.PaysEnGuerre, Is.EquivalentTo(new[] { A, B })); Assert.That(Dit(lecture), Is.EqualTo("mode\nAvalon : contre Brume\nTerres assiégées : 0\nRelevé au : 6 janvier 1400"));
             var deux = new LectureDuMode(ModeDeCarte.Guerres, null, null, Terres(), Guerres(guerre.Concat(new[] { new GuerreLue(2, "m30", "m20", 3) }).ToArray()));
             Assert.That(Peintes(deux), Is.EqualTo(new[] { PA, PB, PC }));
             var siege = new LectureDuMode(ModeDeCarte.Guerres, null, null, Terres(), Guerres(guerre, 20));
-            Assert.That(Peintes(siege), Is.EqualTo(new[] { PA, BelligerantsDesPays.ASSIEGEE, BelligerantsDesPays.EN_PAIX })); Assert.That(siege.Detail, Does.Contain("1 terre assiégée."));
+            Assert.That(Peintes(siege), Is.EqualTo(new[] { PA, BelligerantsDesPays.ASSIEGEE, BelligerantsDesPays.EN_PAIX })); Assert.That(Dit(siege), Does.Contain("Terres assiégées : 1"));
             var paix = new LectureDuMode(ModeDeCarte.Guerres, null, null, Terres(), Guerres(new GuerreLue[0]));
-            Assert.That(Peintes(paix), Is.All.EqualTo(BelligerantsDesPays.EN_PAIX)); Assert.That((paix.Echelle, paix.Legende), Is.EqualTo(((EchelleDuMode)null, "Aucune armée en campagne")));
-            Assert.That(paix.Detail, Does.Contain("Aucune guerre ni armée servie au 6 janvier 1400."));
+            Assert.That(Peintes(paix), Is.All.EqualTo(BelligerantsDesPays.EN_PAIX)); Assert.That((paix.Echelle, paix.Message), Is.EqualTo(((EchelleDuMode)null, "Aucune armée en campagne.")));
+            Assert.That(Dit(new LectureDuMode(ModeDeCarte.Guerres, null, null, Terres(), Guerres(Enumerable.Range(1, 11).Select(i => new GuerreLue(i, "m10", "m20", 2)).ToArray()))), Does.Contain("\nAutres guerres : 3\n"));
             // Contre-épreuve : une armée en campagne sans guerre servie rend l'échelle.
             Assert.That(new LectureDuMode(ModeDeCarte.Guerres, null, null, Terres(), Guerres(new GuerreLue[0], 30)).Echelle, Is.Not.Null);
         }
@@ -239,43 +239,46 @@ namespace Forge.Interface.Tests
             Assert.That(Raison(ModeDeCarte.Relief, null, Carte(null, null), null, null), Is.EqualTo("relief non servi par la carte"));
             Assert.That(Raison(ModeDeCarte.Guerres, null, null, Terres(), null), Is.EqualTo("guerres en lecture"));
             Assert.That(Raison(ModeDeCarte.Guerres, null, null, Terres(), null, null, null, "guerres : délai dépassé"), Is.EqualTo("guerres : délai dépassé"));
-            Assert.That(CalquesCarte.Indisponible(ModeDeCarte.Population, "lieux en lecture"), Is.EqualTo("Mode Population indisponible : lieux en lecture. Carte politique montrée."));
+            Assert.That(CalquesCarte.Indisponible("lieux en lecture"), Is.EqualTo(CalquesCarte.EN_LECTURE)); Assert.That(CalquesCarte.Indisponible("lieux : service coupé"), Is.EqualTo("Indisponible : lieux : service coupé. La carte des pays se montre à la place."));
             // Un lieu que le terrain dessine et que le service ne sert pas : le mode le dit.
             Assert.Throws<ArgumentException>(() => Mode(ModeDeCarte.Population).Valider(40, 0)); Assert.Throws<ArgumentException>(() => Mode(ModeDeCarte.Vivres).Valider(10, 1));
-            // Contre-épreuve : la carte politique se lit toujours, pays lus ou non, et le dit dans l'infobulle quand ils ne le sont pas.
-            var sansPays = new LectureDuMode(ModeDeCarte.Politique, null, null, null, null); Assert.That(sansPays.Detail, Does.StartWith(CalquesCarte.PAYS_NON_LUS));
-            Assert.That(sansPays.Echelle.Etiquettes[0], Is.EqualTo("puissance"));
+            // Contre-épreuve : la carte politique se lit toujours, et sa légende dit que les pays ne sont pas encore lus.
+            Assert.That((new LectureDuMode(ModeDeCarte.Politique, null, null, null, null).Message, new LectureDuMode(ModeDeCarte.Politique, null, null, Terres(), null).Message), Is.EqualTo((CalquesCarte.PAYS_NON_LUS, (string)null)));
         }
 
-        // Une légende de quatre lignes est refusée ; une étiquette d'échelle de deux lignes aussi.
-        [Test] public void Une_legende_trop_longue_est_refusee()
+        // La légende sait dire que ses étiquettes se touchent ; les bornes d'avant ne restent pas montrées ; un message prend la place de l'échelle, et rien du
+        // tout la cache. Le bouton du mode montré est tenu, et chacun porte son icône.
+        [Test] public void La_legende_sait_dire_que_ses_etiquettes_se_touchent()
         {
-            var toile = new GameObject("Toile témoin", typeof(Canvas));
-            try
+            SurLaToile(legende =>
             {
-                var calques = toile.AddComponent<CalquesCarte>(); calques.Initialiser(null, toile.transform, () => null, () => null);
-                const string QUATRE = "Première ligne\nDeuxième ligne\nTroisième ligne\nQuatrième ligne";
-                Assert.Throws<ArgumentException>(() => calques.Legender(QUATRE, CalquesCarte.DetailDuMode(ModeDeCarte.Politique)));
-                Assert.Throws<ArgumentException>(() => calques.Legender(new EchelleDuMode(true, new[] { Color.white, Color.black }, "a", "Une étiquette beaucoup trop longue pour tenir sur une seule ligne de la légende", "c"), "détail"));
-                // Deux étiquettes qui tiennent chacune sur une ligne mais empiètent sur leur voisine : sous des pastilles, chacune dans son tiers.
-                var pastilles = new[] { Color.white, Color.red, Color.black };
-                Assert.Throws<ArgumentException>(() => calques.Legender(new EchelleDuMode(false, pastilles, "pays", "flèche : plus de départs qu'il n'en arrive", "trait : terre ouverte"), "détail"), "deux étiquettes qui se chevauchent");
-                Assert.DoesNotThrow(() => calques.Legender(new EchelleDuMode(false, pastilles, "pays", CalquesCarte.ALERTE, CalquesCarte.TERRE_OUVERTE), "détail"), "contre-épreuve : l'échelle politique tient");
-                // Sous des paliers, une borne trop large pour l'écart entre deux limites empiète sur sa voisine ; les paliers des modes tiennent.
-                var sept = EchelleDuMode.Pas(Color.white, Color.black, 7);
-                Assert.Throws<ArgumentException>(() => calques.Legender(EchelleDuMode.EnPaliers(sept, new[] { "2", "5 000 000", "10 000 000", "20", "40", "80" }, "hab./km²"), "détail"), "deux bornes qui se chevauchent");
-                Assert.DoesNotThrow(() => calques.Legender(EchelleDuMode.EnPaliers(sept, new[] { "2", "5", "10", "20", "40", "80" }, "hab./km²"), "détail"), "contre-épreuve : les paliers de la densité tiennent");
-                Assert.That(calques.EtiquettesDeLEchelle.Count, Is.EqualTo(6)); Assert.That(calques.EtiquettesDeLEchelle.All(t => t.gameObject.activeSelf), Is.True);
-                Assert.That(calques.EtiquettesDeLEchelle.Select(t => t.rectTransform.anchoredPosition.x + t.rectTransform.sizeDelta.x / 2f).Zip(Enumerable.Range(1, 6), (x, k) => Mathf.Abs(x - (8 + k * (CalquesCarte.LARGEUR_DE_LA_LEGENDE - 16) / 7f))).Max(), Is.LessThan(1f), "une borne n'est pas sur la limite de ses deux pastilles");
-                calques.Legender(new EchelleDuMode(false, pastilles, "pays", CalquesCarte.ALERTE, CalquesCarte.TERRE_OUVERTE), "détail"); Assert.That(calques.EtiquettesDeLEchelle.Count, Is.EqualTo(3), "les bornes d'avant restent montrées");
-                Assert.DoesNotThrow(() => calques.Legender("Aucune armée en campagne", "détail")); Assert.That(calques.Legende.enabled && !calques.Echelle.gameObject.activeSelf, Is.True, "un message sans échelle ne se montre pas en texte");
-                foreach (ModeDeCarte mode in Enum.GetValues(typeof(ModeDeCarte))) { string phrase = CalquesCarte.PhraseDuMode(mode); Assert.That(phrase.StartsWith(mode + " : ") && phrase.Length > mode.ToString().Length + 20, Is.True, phrase); }
-            }
-            finally { UnityEngine.Object.DestroyImmediate(toile); }
+                bool Tient(EchelleDuMode e) { legende.Ecrire(ModeDeCarte.Guerres, e, null); return legende.Tient(); }
+                var pastilles = new[] { Color.white, Color.red, Color.black }; var sept = EchelleDuMode.Pas(Color.white, Color.black, 7);
+                Assert.That(Tient(new EchelleDuMode(true, new[] { Color.white, Color.black }, "a", "Une étiquette beaucoup trop longue pour tenir dans la légende", "c")), Is.False);
+                Assert.That(Tient(new EchelleDuMode(false, pastilles, "en guerre", "plus de départs que d'arrivées", "assiégée")), Is.False, "deux étiquettes qui se chevauchent"); Assert.That(Tient(new EchelleDuMode(false, pastilles, "en guerre", "en paix", "assiégée")), Is.True, "contre-épreuve");
+                Assert.That(Tient(EchelleDuMode.EnPaliers(sept, new[] { "2", "5 000 000", "10 000 000", "20", "40", "80" }, "hab./km²")), Is.False, "deux bornes qui se chevauchent"); Assert.That(Tient(EchelleDuMode.EnPaliers(sept, new[] { "2", "5", "10", "20", "40", "80" }, "hab./km²")), Is.True, "contre-épreuve");
+                Assert.That(legende.Etiquettes.Count, Is.EqualTo(6)); Assert.That(legende.Etiquettes.All(t => t.gameObject.activeSelf), Is.True);
+                Assert.That(legende.Etiquettes.Select(t => t.rectTransform.anchoredPosition.x + t.rectTransform.sizeDelta.x / 2f).Zip(Enumerable.Range(1, 6), (x, k) => Mathf.Abs(x - (10 + k * LegendeDeCarte.PLEINE / 7f))).Max(), Is.LessThan(1f), "une borne n'est pas sur la limite de ses deux pastilles");
+                legende.Ecrire(ModeDeCarte.Guerres, new EchelleDuMode(false, pastilles, "a", "b", "c"), null); Assert.That(legende.Etiquettes.Count, Is.EqualTo(3), "les bornes d'avant restent montrées");
+                legende.Ecrire(ModeDeCarte.Guerres, null, BelligerantsDesPays.AUCUNE_ARMEE); Assert.That((legende.Message.gameObject.activeSelf, legende.Echelle.gameObject.activeSelf, legende.Message.text), Is.EqualTo((true, false, BelligerantsDesPays.AUCUNE_ARMEE)));
+                legende.Ecrire(ModeDeCarte.Politique, null, null); Assert.That(legende.Cadre.gameObject.activeSelf, Is.False, "une légende sans rien à dire se montre");
+                legende.Tenir(ModeDeCarte.Vivres);
+                foreach (ModeDeCarte mode in Enum.GetValues(typeof(ModeDeCarte)))
+                {
+                    var bouton = legende.BoutonDu(mode); Assert.That(bouton.Geste.Choisi, Is.EqualTo(mode == ModeDeCarte.Vivres), mode.ToString()); Assert.That(bouton.Icone.texture, Is.Not.Null, mode + " sans icône");
+                    Assert.That(bouton.Bulle.Phrase, Does.StartWith(mode + "\n").And.Length.LessThan(80), mode + " s'explique trop, ou ne se nomme pas");
+                }
+            });
+        }
+
+        // Le tour de ce qui est choisi se distingue de tous les liserés que la carte peut tirer le long d'une frontière.
+        [Test] public void La_marque_ne_se_confond_avec_aucun_lisere()
+        {
+            var servis = PartieFigee.Carte().Pays.Select(p => p.Ensemble).Where(e => e != null).Distinct().ToList(); Assert.That(servis, Is.Not.Empty); foreach (string e in servis.Append("un ensemble que la table ignore")) Assert.That(SocleInterface.Contraste(SocleInterface.Couleur(CalquesCarte.MARQUE), SocleInterface.LisereDeLEnsemble(e)), Is.GreaterThan(1.5), e);
         }
 
         // Sur l'Europe figée (sa carte, ses terres, ses lieux servis), en Population et en Vivres, aucune terre ni aucun lieu n'a la teinte de
-        // son pays, et le liseré est éteint ; la terre gardée n'est rouge dans aucun mode, cernée à l'encre.
+        // son pays, et le liseré est éteint ; la terre gardée n'est rouge dans aucun mode, cernée d'ivoire.
         [Test] public void Sur_l_Europe_figee_aucun_mode_ne_garde_la_teinte_des_pays_ni_le_rouge_de_la_terre_gardee()
         {
             using (var europe = new EuropeDeCarte())
@@ -286,9 +289,9 @@ namespace Forge.Interface.Tests
                 foreach (ModeDeCarte mode in Enum.GetValues(typeof(ModeDeCarte)))
                 {
                     Choisir(europe, mode);
-                    Assert.That(calques.Legende.text, Does.Not.Contain("indisponible"), mode + " : " + calques.Legende.text);
+                    Assert.That(calques.Legende.Message.text, Does.Not.Contain("Indisponible").And.Not.EqualTo(CalquesCarte.EN_LECTURE), mode.ToString()); Assert.That(calques.Legende.EchelleMontree != null || calques.Legende.Message.text == (mode == ModeDeCarte.Guerres ? BelligerantsDesPays.AUCUNE_ARMEE : ""), Is.True, mode + " : ni échelle ni raison");
                     Assert.That((Color32)carte.TeinteDe(gardee).Value, Is.Not.EqualTo((Color32)SocleInterface.Couleur("alerte")), mode + " : la terre gardée est rouge");
-                    Assert.That((Color32)matiere.GetColor("_CouleurDeLaMarque"), Is.EqualTo((Color32)SocleInterface.Couleur("encre")), mode + " : la terre gardée n'est pas cernée à l'encre");
+                    Assert.That((Color32)matiere.GetColor("_CouleurDeLaMarque"), Is.EqualTo((Color32)SocleInterface.Couleur(CalquesCarte.MARQUE)), mode + " : la terre gardée n'est pas cernée d'ivoire");
                     Assert.That(carte.LiseresMontres, Is.EqualTo(mode == ModeDeCarte.Politique), mode + " : le liseré");
                     Assert.That(carte.ParAltitude, Is.EqualTo(mode == ModeDeCarte.Relief), mode + " : la teinte d'altitude");
                     if (mode != ModeDeCarte.Population && mode != ModeDeCarte.Vivres) continue;
@@ -330,7 +333,7 @@ namespace Forge.Interface.Tests
         // Le mode choisi d'un clic sur son bouton, les lieux servis lus, puis la carte repeinte.
         static void Choisir(EuropeDeCarte europe, ModeDeCarte mode)
         {
-            europe.Calques.BoutonDu(mode).onClick.Invoke(); europe.Peindre(); var fin = DateTime.UtcNow.AddSeconds(30);
+            europe.Calques.Legende.BoutonDu(mode).Clic.onClick.Invoke(); europe.Peindre(); var fin = DateTime.UtcNow.AddSeconds(30);
             while (europe.Calques.LieuxEnVol && DateTime.UtcNow < fin) System.Threading.Thread.Sleep(10);
             europe.Peindre(); europe.Peindre();
             if (mode == ModeDeCarte.Population || mode == ModeDeCarte.Vivres) Assert.That(europe.Calques.LieuxLus?.Presente, Is.True, "les lieux servis ne sont pas lus");

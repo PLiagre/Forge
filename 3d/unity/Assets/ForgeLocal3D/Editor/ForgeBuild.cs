@@ -119,7 +119,7 @@ namespace ForgeLocal3D
                 + "Europa Universalis IV : sa carte appartient à Paradox et n'entre ni dans le dépôt ni dans cette planche. Pour la poser à côté, "
                 + "déposer ses captures dans D:\\Forge\\references\\eu4\\ (europe.png, france-et-iles.png, empire.png, italie.png, balkans-et-orient.png) "
                 + "et refaire la planche : la planche complète s'écrit alors dans D:\\Forge\\references\\eu4\\planches\\.\r\n\r\n"
-                + "Refaire la planche : la capture -forgeScenario etape-1-d-un-trait -forgeServiceIa -forgeRangerLaPlanche, comme le dit "
+                + "Refaire la planche : la capture -forgeScenario planche-de-l-atlas -forgeServiceIa -forgeRangerLaPlanche, comme le dit "
                 + "docs/interface/references/atlas-1400/SOURCES.md" + (File.Exists(atlas) ? "" : " (absent de ce checkout)") + ".\r\n";
         }
 

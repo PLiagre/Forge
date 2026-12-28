@@ -100,14 +100,14 @@ namespace Forge.Interface.Tests
             }
         }
 
-        // Sans atlas lu, rien n'est posé, et la légende le dit.
-        [Test] public void Un_atlas_absent_se_dit_dans_la_legende()
+        // Sans atlas lu, rien n'est posé, et le mode montré le dit au survol.
+        [Test] public void Un_atlas_absent_se_dit_au_survol_du_mode()
         {
             using (var sans = new EuropeDeCarte(() => Lecture<AtlasLu>.Absent("atlas : service coupé")))
             {
                 Assert.That((sans.Atlas.Atlas, sans.Atlas.Noms.Count, sans.Atlas.Absence), Is.EqualTo(((AtlasLu)null, 0, "atlas : service coupé")));
                 sans.Peindre(); sans.Peindre();
-                Assert.That(sans.Calques.Legende.GetComponentInParent<Infobulle>().Phrase, Does.Contain("Noms de l'atlas non lus : atlas : service coupé"));
+                Assert.That(sans.Calques.Legende.BoutonDu(ModeDeCarte.Politique).Bulle.Phrase, Does.Contain("Noms non lus : atlas : service coupé"));
             }
         }
     }
