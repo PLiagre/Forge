@@ -89,6 +89,8 @@ namespace ForgeLocal3D.Captures
             if (Mathf.Abs(carte.Vue.Vise.x - ici.x) > TOLERANCE_DU_CENTRE_KM || vu.z <= 0f || Mathf.Abs(vu.x - milieu.x) > 0.1f || Mathf.Abs(vu.y - milieu.y) > 0.25f)
                 throw Faux("la carte n'est pas centrée sur Biskra : elle vise " + carte.Vue.Vise + " pour " + new Vector2(ici.x, ici.z) + ", à l'image " + vu);
             if (cabinet.Accueil.Panneau.gameObject.activeSelf) throw Faux("l'accueil reste ouvert");
+            // Le bandeau garde le nom sous lequel le pays s'est choisi.
+            for (var a = AttentesDeCapture.Jusqua(() => cabinet.Ecran.Bandeau.NomEcrit == NOM_DU_ZAB, () => "le bandeau du Zab dit « " + cabinet.Ecran.Bandeau.NomEcrit + " »"); a.MoveNext();) yield return null;
             if (!cabinet.Ville.Phrase.Contains("Biskra, votre capitale.")) throw Faux("l'infobulle du bouton de la ville : « " + cabinet.Ville.Phrase + " »");
             VerifierLesNoms(guerre);
             Debug.Log("CAPTURE accueil : le Zab joue au tick " + cabinet.Partie.Monde.Donnees.Monde.Tick + ", vue sur " + carte.Vue.Vise);
