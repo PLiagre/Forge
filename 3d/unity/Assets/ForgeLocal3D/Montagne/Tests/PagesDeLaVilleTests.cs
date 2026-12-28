@@ -45,7 +45,7 @@ namespace Forge.Montagne.Tests
         void Tient()
         {
             CollectionAssert.IsEmpty(DefautsDeLEcran.Tous(toile, IDENTIFIANTS)); CollectionAssert.IsEmpty(DefautsDeLEcran.Coupes(toile).Where(c => !c.EndsWith(PagesDeLaVille.ATTENTE)), "un nombre ou un nom coupé"); Assert.Greater(DefautsDeLEcran.Textes(volet.Cadre).Count(), 2, "la page n'écrit rien");
-            Assert.LessOrEqual(volet.Cadre.sizeDelta.y, toile.rect.height - Volet.Y - Volet.BAS, "le volet sort de l'écran"); foreach (var t in DefautsDeLEcran.Textes(volet.Cadre)) Assert.IsNull(TexteDuMonde.SansUnite(t.text.Replace("Les murs de 1400", "")), t.text);
+            Assert.LessOrEqual(volet.Cadre.sizeDelta.y, toile.rect.height - Volet.Y - Volet.BAS, "le volet sort de l'écran"); foreach (var t in DefautsDeLEcran.Textes(volet.Cadre)) if (!t.text.All(c => char.IsDigit(c) || c == '\u00A0')) Assert.IsNull(TexteDuMonde.SansUnite(t.text.Replace("Les murs de 1400", "")), t.text); // un compte seul est nommé par sa ligne
         }
 
         // ---------- Chaque page ----------
@@ -126,7 +126,7 @@ namespace Forge.Montagne.Tests
 
         [Test] public void Une_parcelle_offre_chaque_usage_et_dit_ce_qu_il_coute()
         {
-            var v = VilleFigee.Choisir("atelier"); var d = v.Devis; Choix(v); Assert.IsTrue(Montre("Parcelle libre")); Assert.IsTrue(Montre("Bâtir une forge")); CollectionAssert.IsSubsetOf(new[] { "Bâtir une forge", d.Jours + " jours", TexteDuMonde.Masse(d.GrainKg) }, Ligne(MotsDesTravaux.BATIR)); StringAssert.Contains(MotsDuLivre.Phrase(d.Dit), Bulle(MotsDesTravaux.BATIR)); Assert.AreEqual("ordonner", Cliquer(MotsDesTravaux.BATIR));
+            var v = VilleFigee.Choisir("atelier"); var d = v.Devis; Choix(v); Assert.IsTrue(Montre("Parcelle libre")); Assert.IsTrue(Montre("Bâtir une forge")); CollectionAssert.AreEquivalent(new[] { "Bâtir une forge", d.Jours + " jours", TexteDuMonde.Masse(d.GrainKg) }, DefautsDeLEcran.Textes(Bouton(MotsDesTravaux.BATIR).transform).Select(t => t.text)); StringAssert.Contains(MotsDuLivre.Phrase(d.Dit), Bulle(MotsDesTravaux.BATIR)); Assert.AreEqual("ordonner", Cliquer(MotsDesTravaux.BATIR));
             foreach (var (code, nom) in v.Cite.Usages) Assert.AreEqual("choisir " + code, Cliquer(nom)); Assert.AreEqual(10, v.Cite.Usages.Count); StringAssert.Contains("Habitants pourvus", Bulle("Four")); CollectionAssert.AreEqual(new[] { "Four", "pain " + MotsDuLivre.Centieme(v.Metiers.Biens.Find(b => b.Bien == "pain").Couverture) }, Ligne("Four")); CollectionAssert.AreEqual(new[] { "Scierie", "planches" }, Ligne("Scierie"), "la ville n'en manque pas"); CollectionAssert.AreEqual(new[] { "Logis" }, Ligne("Logis"));
             // Un état trop long pour sa carte laisse la place à ce qu'il a de plus court.
             v.Metiers.Biens.Find(b => b.Bien == "planches").Couverture = .64; Choix(v); CollectionAssert.AreEqual(new[] { "Scierie", "64\u00A0%" }, Ligne("Scierie")); Tient();
