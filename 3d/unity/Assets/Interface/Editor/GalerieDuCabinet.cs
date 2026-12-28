@@ -15,7 +15,7 @@ namespace Forge.Interface.Editor
     public static class GalerieDuCabinet
     {
         const int LARGEUR = 1920, HAUTEUR = 1080;
-        static readonly Dictionary<string, Action<RectTransform>> Planches = new Dictionary<string, Action<RectTransform>> 
+        static readonly Dictionary<string, Action<RectTransform>> Planches = new Dictionary<string, Action<RectTransform>>
         {
             { "pieces", LesPieces }, { "icones", LesIcones }, { "accueil", LAccueil }, { "carte", t => LaCarte(t, 100) }, { "carte-140", t => LaCarte(t, 140) }, { "bourg", LeBourg }, { "alertes", LesAlertes }, { "pages-1", t => LesPages(t, 0) }, { "pages-2", t => LesPages(t, 4) }, { "pages-3", t => LesPages(t, 8) },
             { "province", LaProvince }, { "decisions", LesDecisions }, { "paix", LaPaix },
@@ -64,7 +64,7 @@ namespace Forge.Interface.Editor
             x = 960; foreach (var g in new[] { new Geste("a", "Cabinet/rouage", null, "x"), new Geste("b", "Cabinet/rouage", null, "x").Tenu(true), new Geste("c", "Cabinet/rouage", null, "x").Grave(), new Geste("d", "Cabinet/rouage", null, "x").Si("Non.") }) { new BoutonIcone(toile, 46, 42, 28).Placer(x, 120).Regler(g); x += 52; }
             x = 960; foreach (var p in new[] { Plaque.Bouton, Plaque.Survol, Plaque.Presse, Plaque.Choisi, Plaque.Eteint, Plaque.Engagement, Plaque.EngagementSurvol, Plaque.Foyer }) { Pieces.Habiller(SocleInterface.Cadre(toile, p.ToString(), x, 180, 60, 34), p); x += 66; }
             var bulle = new Bulle("Prélevé sur les terres", "5 % de la récolte des trente derniers jours", "F2").Ligne("Chambéry", "+96,0 t", Ton.Bon).Ligne("Aix", "+21,7 t", Ton.Bon).Ligne("Montmélian", "−11,7 t", Ton.Mauvais).Ligne("Modificateurs").Ligne("Concorde tenue", "+5 %", Ton.Bon).Non("Le grenier manque de 12 t.");
-            Infobulle.Montrer(toile.GetComponent<Canvas>(), bulle, new Vector2(960, 700)); 
+            Infobulle.Montrer(toile.GetComponent<Canvas>(), bulle, new Vector2(960, 700));
         }
         static string TexteDe(float v) => Mathf.RoundToInt(v).ToString();
 
