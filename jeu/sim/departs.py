@@ -19,6 +19,8 @@ def _le_meilleur(entrees):
     """Plus forte réserve, puis plus petit rang ; None sans entrée."""
     if not entrees:
         return None
+    if len(entrees) == 1:
+        return entrees[0]
     # Les réserves se lisent sans boucle Python : la première plus forte est celle que rend `max`.
     reserves = list(map(_RESERVE, entrees))
     reserve = max(reserves)
@@ -106,12 +108,12 @@ def appliquer_departs(world) -> int:
     # Le bourg voisin le mieux nourri, puis le plus petit cell_id.
     voisins = {}
     reserves_voisins = {}
+    reserves_des_bourgs = {cid: _RESERVE(bourg) for cid, bourg in bourgs.items()}
     for a, b, _ in _engine._topologie(world)['terrestres']:
         for cid, voisin in ((a, b), (b, a)):
-            candidat = bourgs.get(voisin)
-            if candidat is None:
+            reserve = reserves_des_bourgs.get(voisin)
+            if reserve is None:
                 continue
-            reserve = _RESERVE(candidat)
             actuelle = reserves_voisins.get(cid)
             if actuelle is None or reserve > actuelle or (
                     reserve == actuelle and voisin < voisins[cid]):
@@ -125,49 +127,52 @@ def appliquer_departs(world) -> int:
     # par son facteur, jamais plus que tous ses habitants.
     modifies = (getattr(world, 'facteurs_du_tick', None) or {}).get('departs')
     partis, arrives = defaultdict(int), defaultdict(int)
+    ecart_de_depart = _constantes.ECART_DE_DEPART_JOURS
     for cid, entrees in lieux_par_cellule.items():
         premier = premiers[cid]
-        meilleure = _RESERVE(premier)
+        meilleure = reserve_du_premier = _RESERVE(premier)
         voisin = voisins.get(cid)
         if voisin is not None and reserves_voisins[cid] > meilleure:
             meilleure = reserves_voisins[cid]
         # Si même la meilleure destination ne dépasse pas le lieu le moins
         # nourri, aucun habitant de cette cellule ne peut partir sur cette photo.
-        if not meilleure > _RESERVE(min(entrees, key=_RESERVE)) + _constantes.ECART_DE_DEPART_JOURS:
+        if not meilleure > min(map(_RESERVE, entrees)) + ecart_de_depart:
             # La raison de partir disparue, aucun départ n'attend.
             for entree in entrees:
                 lieu = entree[1]
                 if lieu.depart_remainder:
                     ecrire_report_de_depart(lieu, 0.0)
             continue
-        second = premier
+        bourg_voisin = bourgs.get(voisin)
+        reserve_voisine = reserves_voisins.get(cid)
         # Les destinations et les effectifs restent ceux de la photo.
         for entree in entrees:
             rang, lieu, population, reserve = entree
-            if entree is premier:
-                if second is premier:
-                    second = _le_meilleur([autre for autre in entrees if autre is not premier])
-                cible_id, cible = cid, second
-            else:
+            seuil = reserve + ecart_de_depart
+            # Aucun autre lieu de la cellule n'est mieux nourri que le premier : lui ne part qu'au-dehors.
+            if reserve_du_premier > seuil:
                 cible_id, cible = cid, premier
-            seuil = reserve + _constantes.ECART_DE_DEPART_JOURS
-            if cible is None or not _RESERVE(cible) > seuil:
-                cible_id, cible = voisin, bourgs.get(voisin)
-            if cible is None or not _RESERVE(cible) > seuil:
+            elif bourg_voisin is not None and reserve_voisine > seuil:
+                cible_id, cible = voisin, bourg_voisin
+            else:
                 if lieu.depart_remainder:
                     ecrire_report_de_depart(lieu, 0.0)
                 continue
             rang_arrivee, lieu_arrivee, population_arrivee, reserve_arrivee = cible
             ecart = reserve_arrivee - reserve
-            tranches = floor(ecart / _constantes.ECART_DE_DEPART_JOURS)
+            tranches = floor(ecart / ecart_de_depart)
             part = min(taux_annuel * tranches, plafond_annuel) / annee_en_ticks
-            cle = (cid, rang)
             if modifies:
-                part = min(1.0, part * modifies.get(cle, 1.0))
+                part = min(1.0, part * modifies.get((cid, rang), 1.0))
             # Les foyers entiers partent ; la fraction attend au report, sans
             # jamais faire partir plus de foyers que le lieu n'en compte.
             report = lieu.depart_remainder
             brut = report + population * part
+            if brut < foyer:
+                # Pas encore un foyer entier : tout attend.
+                if brut != report:
+                    ecrire_report_de_depart(lieu, brut)
+                continue
             partants = floor(brut / foyer) * foyer
             if partants > population:
                 partants = population // foyer * foyer
@@ -177,6 +182,7 @@ def appliquer_departs(world) -> int:
                 ecrire_report_de_depart(lieu, reste)
             if not partants:
                 continue
+            cle = (cid, rang)
             destination = (cible_id, rang_arrivee)
             partis[cle] += partants
             arrives[destination] += partants

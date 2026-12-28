@@ -16,10 +16,10 @@ grenier aux lieux de la maison.
 import dataclasses
 import math
 from pathlib import Path
-import tomllib
 
 import sim.constants as _constantes
 import sim.modificateurs as _modificateurs
+from sim.lecture_toml import lire_toml
 
 IDENTIFIANT_FAMINE = "famine"
 SOURCE_FAMINE = "evenement:famine"
@@ -205,8 +205,7 @@ def lire_evenements(document, modificateurs=None, regles=None) -> dict:
 
 def charger_evenements(chemin=None, modificateurs=None, regles=None) -> dict:
     """Lit `data/evenements.toml` (ou le fichier donné), à chaque appel."""
-    with open(chemin if chemin is not None else _CHEMIN, "rb") as fichier:
-        return lire_evenements(tomllib.load(fichier), modificateurs, regles)
+    return lire_evenements(lire_toml(chemin if chemin is not None else _CHEMIN), modificateurs, regles)
 
 
 def _jours_en_ticks(jours) -> int:

@@ -15,10 +15,10 @@ Les tables « par arme » suivent l'ordre de `ARMES`.
 from dataclasses import dataclass, field
 import math
 import random
-import tomllib
 
 from sim import champ as _champ
 from sim.champ import BOIS, EAU, BatailleInvalide, Champ, entier, liste, nombre, table
+from sim.lecture_toml import lire_toml
 from sim.lieux import partager
 
 ARMES = ("pietons", "tireurs", "cavaliers")
@@ -176,8 +176,7 @@ def lire_regles(document) -> Regles:
 
 
 def charger_regles(chemin=None) -> Regles:
-    with open(chemin if chemin is not None else _champ.CHEMIN, "rb") as fichier:
-        return lire_regles(tomllib.load(fichier))
+    return lire_regles(lire_toml(chemin if chemin is not None else _champ.CHEMIN))
 
 
 # --- L'entrée ------------------------------------------------------------------

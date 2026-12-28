@@ -17,11 +17,11 @@ le moulin récolte vraiment 10 % de grain en plus.
 from dataclasses import dataclass, replace
 import math
 from pathlib import Path
-import tomllib
 
 import sim.constants as _constantes
 from sim import modificateurs as _modificateurs
 from sim.chantiers import salaire_journee_kg
+from sim.lecture_toml import lire_toml
 from sim.model import (contenus_des_paniers, ecrire_habitants_par_metier, ecrire_ouvriers_du_jour,
                        ecrire_stock_marchandise, lire_habitants_par_metier, lire_ouvriers_du_jour)
 
@@ -119,8 +119,7 @@ def lire_types(document, modificateurs=None) -> dict:
 
 
 def charger_types(chemin=None) -> dict:
-    with open(chemin if chemin is not None else _CHEMIN, "rb") as fichier:
-        return lire_types(tomllib.load(fichier))
+    return lire_types(lire_toml(chemin if chemin is not None else _CHEMIN))
 
 
 def journees(monde, type_, cell_id) -> int:

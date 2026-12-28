@@ -89,12 +89,13 @@ def proposer_route_vers_le_champ(monde, maison, releve):
     cle = _ia._cle_du_grenier(maison)
     if maitre_du_bourg(monde, cell_id) != cle:
         return None
-    if _route_deja_proposee_ce_mois(monde, maison, releve):
-        return None
     if not _ia._fenetre_pleine(monde):
         return None
     faim = _faim_du_bourg_ticks(monde, cell_id)
     if faim == 0:
+        return None
+    # Le relevé s'allonge chaque jour : seule une maison dont le bourg a faim le parcourt.
+    if _route_deja_proposee_ce_mois(monde, maison, releve):
         return None
     nourriture = _constantes.MARCHANDISE_NOURRITURE
     champs = sorted((lieu for lieu in monde.cells[cell_id].lieux if lieu.rang >= 1),

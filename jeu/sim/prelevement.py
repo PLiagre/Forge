@@ -134,21 +134,17 @@ def prelever(monde, recoltes) -> None:
         lieux = cellule.lieux
         retire = 0.0
         # Les kilos retirés de chaque lieu, ôtés de leurs paniers en un appel après la boucle.
-        retraits = [0.0] * len(lieux)
-        ici = cid in touchees
-        for rang, (indice, produit, jours) in enumerate(zip(indices, recolte, durees)):
-            if indice < 0:
-                continue
-            kg = taux[indice] * produit
-            if ici:
-                kg = min(produit, kg * modifies.get((cid, rang), 1.0))
+        # Un lieu sans route (indice négatif) ne donne rien.
+        retraits = [taux[indice] * produit if indice >= 0 else 0.0 for indice, produit in zip(indices, recolte)]
+        if cid in touchees:
+            retraits = [min(produit, kg * modifies.get((cid, rang), 1.0)) if indices[rang] >= 0 else 0.0
+                        for rang, (kg, produit) in enumerate(zip(retraits, recolte))]
+        for indice, kg, jours in zip(indices, retraits, durees):
             if not kg:
                 continue
-            retraits[rang] = kg
             retire += kg
             preleve[indice] += kg
-            groupe = groupes[jours]
-            if groupe is None:
+            if groupes[jours] is None:
                 arrivee = tick + jours
                 groupe = convois.get(arrivee)
                 if groupe is None:

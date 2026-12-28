@@ -14,6 +14,8 @@ import tomllib
 from contextlib import contextmanager
 from pathlib import Path
 
+from sim.lecture_toml import lire_toml
+
 # Surface indicative d'un lieu autour de son bourg ; règle de découpage de niveau 2.
 # Elle ne décrit ni les frontières ni la position réelle de ces lieux.
 SURFACE_KM2_PAR_LIEU = 1000.0
@@ -527,8 +529,7 @@ def reserve_ville_affamee_jours(chemin=None) -> int:
     chemin = Path(chemin) if chemin is not None else _CHEMIN_COMMERCE
     ou = f"{_CLE_RESERVE_VILLE_AFFAMEE} ({chemin.name})"
     try:
-        with open(chemin, "rb") as fichier:
-            donnees = tomllib.load(fichier)
+        donnees = lire_toml(chemin)
     except FileNotFoundError as erreur:
         raise ValueError(f"{ou} : fichier {chemin} absent") from erreur
     if _CLE_RESERVE_VILLE_AFFAMEE not in donnees:
@@ -546,8 +547,7 @@ def _lire_cle_commerce(cle, chemin):
     chemin = Path(chemin) if chemin is not None else _CHEMIN_COMMERCE
     ou = f"{cle} ({chemin.name})"
     try:
-        with open(chemin, "rb") as fichier:
-            donnees = tomllib.load(fichier)
+        donnees = lire_toml(chemin)
     except FileNotFoundError as erreur:
         raise ValueError(f"{ou} : fichier {chemin} absent") from erreur
     if cle not in donnees:

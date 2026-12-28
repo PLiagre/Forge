@@ -14,11 +14,12 @@ from dataclasses import dataclass, replace
 import math
 from pathlib import Path
 import sys
-import tomllib
 
 import sim.constants as _constantes
 from sim import flux as _flux
 from sim import guerre as _guerre
+from sim.lecture_toml import lire_toml
+from sim.lieux import par_rang
 from sim.model import _NoBadSpatialField
 from sim.raisons import GuerreInvalide, Lien, Raison, Treve, chaine, index_des_maisons, tete_du_pays
 from sim.rencontres import FINIE
@@ -206,8 +207,7 @@ def lire_regles(document) -> Regles:
 
 
 def charger_regles(chemin=None) -> Regles:
-    with open(chemin if chemin is not None else _CHEMIN, "rb") as fichier:
-        return lire_regles(tomllib.load(fichier))
+    return lire_regles(lire_toml(chemin if chemin is not None else _CHEMIN))
 
 
 def _ticks(jours) -> int:
@@ -245,7 +245,7 @@ def terres_des_pays(monde, par_id, pays) -> dict:
     """Pour chaque pays donné, {cell_id → (rangs, habitants)} de ses lieux, en une passe des cellules."""
     terres, tetes = {p: {} for p in pays}, {}
     for cid, cellule in sorted(monde.cells.items()):
-        for lieu in sorted(cellule.lieux, key=lambda l: l.rang):
+        for lieu in sorted(cellule.lieux, key=par_rang):
             maitre = lieu.maitre
             if maitre is None:
                 continue

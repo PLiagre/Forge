@@ -47,6 +47,7 @@ import sim.routes_interieures as routes
 from sim import plan as _plan
 from sim.model import (
     Cell,
+    autres_marchandises,
     cellule_vers_dict,
     contenus_des_paniers,
     copier_panier,
@@ -222,8 +223,13 @@ def _part_cultivee_pour_cellule(cell: Cell, carte: dict) -> float:
 
 def _facteur_agricole(cell: Cell, carte: dict) -> float:
     """Part de la cellule aux champs : sa part cultivée, moins ce que prennent ses mines."""
-    return _part_cultivee_pour_cellule(cell, carte) * (1.0 - _constantes.part_miniere_de(
-        _gisements_de(cell, carte),
+    cultivee = _part_cultivee_pour_cellule(cell, carte)
+    gisements = _gisements_de(cell, carte)
+    if not gisements:
+        # Sans gisement, aucune mine ne prend de terre.
+        return cultivee
+    return cultivee * (1.0 - _constantes.part_miniere_de(
+        gisements,
         _constantes.facteurs_richesse_extraction(),
     ))
 
@@ -393,10 +399,7 @@ def _extraction_du_tick_kg(cell: Cell, carte: dict) -> dict[str, float]:
 
 def _matieres_premieres_du_panier(cell: Cell) -> list[str]:
     """Noms des matières premières présentes dans le panier, ordre stable."""
-    panier = copier_panier(cell)
-    nourriture = _constantes.MARCHANDISE_NOURRITURE
-    objet = _constantes.MARCHANDISE_OBJET
-    return sorted(m for m in panier if m not in (nourriture, objet))
+    return sorted(autres_marchandises(cell, _constantes.MARCHANDISE_NOURRITURE, _constantes.MARCHANDISE_OBJET))
 
 
 def _apply_fabrication(cell: Cell) -> None:
@@ -502,7 +505,6 @@ def _calculer_parts(cell, recolte, carte, saison, compter_ouvriers=True, facteur
     metiers = lire_habitants_par_metier(cell)
     if not compter_ouvriers:
         metiers = _metiers_bras_rendus(cell, metiers)
-    facteur = foyers.facteur_bras(metiers, km2_cultives)
     parts = None
     if cell.lieux and metiers != -1 and km2_cultives > 0:
         surfaces = _lieux.surfaces_des_lieux(cell.cell_id, cell.area_km2)
@@ -511,10 +513,14 @@ def _calculer_parts(cell, recolte, carte, saison, compter_ouvriers=True, facteur
         # Les ouvriers du jour de chaque lieu, lus une fois pour les lieux et pour le bourg.
         ouvriers = (lire_ouvriers_des_lieux(cell.lieux) if compter_ouvriers
                     else [0] * len(cell.lieux))
+        # Hors du bourg, `_decouper` rend une seule surface : le besoin de bras y est le même.
+        besoin_aux_champs = surfaces[-1] * besoin_par_km2
         for lieu, compte in zip(cell.lieux, ouvriers):
             if lieu.rang:
                 # Hors du bourg, `_paysans_restes_au_lieu` sans son appel : le lieu moins ses ouvriers.
                 paysans = lieu.population - compte
+                if paysans >= besoin_aux_champs:
+                    continue
                 if paysans < 0:
                     paysans = 0
             else:
@@ -528,7 +534,7 @@ def _calculer_parts(cell, recolte, carte, saison, compter_ouvriers=True, facteur
                         parts = [recolte * surface / cell.area_km2 for surface in surfaces]
                     parts[lieu.rang] *= local
     if not cell.lieux:
-        recolte *= facteur
+        recolte *= foyers.facteur_bras(metiers, km2_cultives)
     return recolte, parts
 
 
@@ -643,22 +649,17 @@ def _verser_recolte(cell, recolte, carte, saison, recoltes, facteurs=None, facte
 def _produire_sur_les_lieux(cell: Cell, recolte: float, recoltes=None) -> None:
     """Partage à bras suffisants ; le manque local est appliqué par l’appelant."""
     nourriture = _constantes.MARCHANDISE_NOURRITURE
-    quantites = None if recoltes is None else [0.0] * len(cell.lieux)
-    if quantites is not None:
-        recoltes[cell.cell_id] = quantites
     if len(cell.lieux) == 1:
-        if quantites is not None:
-            quantites[0] = recolte
+        if recoltes is not None:
+            recoltes[cell.cell_id] = [recolte]
         ecrire_stock_marchandise(cell.lieux[0], nourriture,
                                 lire_stock_marchandise(cell, nourriture))
         return
     surfaces = _lieux.surfaces_des_lieux(cell.cell_id, cell.area_km2)
-    surface = cell.area_km2
-    kgs = [recolte * surfaces[lieu.rang] / surface for lieu in cell.lieux]
-    verser_aux_paniers(cell.lieux, nourriture, kgs)
-    if quantites is not None:
-        for lieu, kg in zip(cell.lieux, kgs):
-            quantites[lieu.rang] = kg
+    par_rang = _lieux.parts_par_surface(recolte, surfaces, cell.area_km2)
+    verser_aux_paniers(cell.lieux, nourriture, [par_rang[lieu.rang] for lieu in cell.lieux])
+    if recoltes is not None:
+        recoltes[cell.cell_id] = par_rang
 
 
 def _apply_production(
@@ -1150,7 +1151,9 @@ def _sortir_par_bourg(cell: Cell, marchandise: str, quantite: float,
     bourg = lieux[0]
     # `x if x > 0.0 else 0.0` rend `max(0.0, x)`, et la cascade de comparaisons `min(a, b, c)`,
     # ex æquo et NaN compris, sans un appel par lieu.
-    local = lire_stock_marchandise(bourg, marchandise)
+    # Les paniers se lisent une fois ; `stocks` suit chaque écriture jusqu'au solde du bourg.
+    stocks = contenus_des_paniers(lieux, marchandise)
+    local = stocks[0]
     if not local > 0.0:
         local = 0.0
     garde = local - bourg.population * ration
@@ -1159,10 +1162,12 @@ def _sortir_par_bourg(cell: Cell, marchandise: str, quantite: float,
         manque = 0.0
     chemins_de_la_cellule = chemins.get(cell.cell_id)
     if manque > 0 and chemins_de_la_cellule is not None:
-        for lieu in lieux[1:]:
+        for rang, lieu in enumerate(lieux):
             if manque <= 0:
                 break
-            stock = lire_stock_marchandise(lieu, marchandise)
+            if lieu is bourg:
+                continue
+            stock = stocks[rang]
             if not stock > 0.0:
                 stock = 0.0
             apport = manque
@@ -1174,12 +1179,12 @@ def _sortir_par_bourg(cell: Cell, marchandise: str, quantite: float,
             chemin = chemins_de_la_cellule[lieu.rang]
             if chemin < apport:
                 apport = chemin
-            ecrire_stock_marchandise(lieu, marchandise, stock - apport)
+            stocks[rang] = stock - apport
+            ecrire_stock_marchandise(lieu, marchandise, stocks[rang])
             chemins_de_la_cellule[lieu.rang] -= apport
-            local += apport
             manque -= apport
-    ecrire_stock_marchandise(bourg, marchandise, local - quantite)
-    _lieux.corriger_residu_au_bourg(cell, marchandise, lieux)
+    # Le bourg tient le solde, comme `corriger_residu_au_bourg` : ce qui reste à la cellule, moins ses champs.
+    ecrire_stock_marchandise(bourg, marchandise, lire_stock_marchandise(cell, marchandise) - sum(stocks[1:]))
 
 
 def _marchandises_du_monde(world) -> list[str]:
@@ -1479,9 +1484,8 @@ def _apply_commerce(
             if surplus > 0 and cell.lieux:
                 lieux = sorted(cell.lieux, key=_lieux.par_rang)
                 # `reste if reste > 0.0 else 0.0` rend `max(0.0, reste)` sans un appel par lieu.
-                locaux = [reste if reste > 0.0 else 0.0
-                          for reste in [stock - lieu.population * consommation_unitaire
-                                        for lieu, stock in zip(lieux, contenus_des_paniers(lieux, marchandise))]]
+                locaux = [reste if (reste := stock - lieu.population * consommation_unitaire) > 0.0 else 0.0
+                          for lieu, stock in zip(lieux, contenus_des_paniers(lieux, marchandise))]
                 if len(lieux) > 1 and locaux[0] < surplus:
                     if cid not in chemins:
                         carte = getattr(world, "carte", None)
@@ -1502,14 +1506,15 @@ def _apply_commerce(
             offres[cid] = surplus
         return offres[cid]
 
-    def _need(cid: int) -> float:
-        manque = max(0.0, _tick_consumption(cid) - snapshot_stock[cid])
-        if soutenables is None:
-            return manque
-        # Une ville affamée appelle ce que ses champs ne lui donnent pas.
-        return max(manque, part_appelee * _manque_des_champs(cid) * consommation_unitaire)
-
-    snapshot_needs = {cid: _need(cid) for cid in world.cells}
+    snapshot_needs = {}
+    for cid, population in snapshot_pop.items():
+        manque = population * consommation_unitaire - snapshot_stock[cid]
+        if not manque > 0.0:
+            manque = 0.0
+        # Une ville affamée appelle ce que ses champs ne lui donnent pas ; les autres n'ont que leur manque.
+        if soutenables is not None and not (cid in soutenables and population <= soutenables[cid]):
+            manque = max(manque, part_appelee * _manque_des_champs(cid) * consommation_unitaire)
+        snapshot_needs[cid] = manque
 
     # --- Flux maritime : débarquement planifié sur bassin_au_debut ---
     debark_brut: dict[int, float] = {}
@@ -1672,11 +1677,17 @@ def _nourriture_accessible_au_rang0_kg(cell: Cell, carte: dict, stock: float) ->
 
 
 def _porter_dette_et_faim_sur_les_lieux(cell, lieux, dette_avant, dettes, penurie, manques=None):
-    """Porte les résultats locaux sans changer aucun calcul de la cellule."""
+    """Porte les résultats locaux sans changer aucun calcul de la cellule. `dettes` ne se lit que si la cellule en a une."""
     if penurie > 0 and (manques is None or not any(manques)):
         # Un écart d'arrondi cellulaire revient au bourg, comme la fraction.
         manques = [penurie] + [0.0] * (len(lieux) - 1)
     nouvelle_dette = cell.food_deficit_kg
+    if nouvelle_dette == 0 and not penurie > 0:
+        # Ni dette ni faim, le jour ordinaire : tous les lieux repartent à zéro.
+        for lieu in lieux:
+            lieu.dette_alimentaire_kg = 0.0
+            lieu.duree_faim_ticks = 0
+        return
     if nouvelle_dette == 0:
         dettes = [0.0] * len(lieux)
     elif len(lieux) == 1:
@@ -1710,8 +1721,8 @@ def _apply_consumption(cell: Cell, carte: dict | None = None, facteurs: dict | N
         return _apply_consumption_cellule(cell, carte)
     lieux = cell.lieux if len(cell.lieux) == 1 else sorted(cell.lieux, key=_lieux.par_rang)
     dette_avant = max(0.0, cell.food_deficit_kg)
-    dettes = [lieu.dette_alimentaire_kg for lieu in lieux]
     if len(lieux) == 1:
+        dettes = [lieux[0].dette_alimentaire_kg]
         penurie = _apply_consumption_cellule(cell)
         lieux[0].population = cell.population
         ecrire_stock_marchandise(lieux[0], _constantes.MARCHANDISE_NOURRITURE,
@@ -1725,10 +1736,13 @@ def _apply_consumption(cell: Cell, carte: dict | None = None, facteurs: dict | N
         for lieu, population in zip(lieux, populations):
             lieu.population = population
     nourriture = _constantes.MARCHANDISE_NOURRITURE
-    stocks = [stock if stock >= 0 else 0.0 for stock in contenus_des_paniers(lieux, nourriture)]
+    stocks = contenus_des_paniers(lieux, nourriture)
+    if min(stocks) < 0:
+        stocks = [stock if stock >= 0 else 0.0 for stock in stocks]
     total = max(0.0, lire_stock_marchandise(cell, nourriture))
     stocks = _lieux.partager_si_necessaire(cell, total, stocks)
-    restes = [stock - population * _constantes.FOOD_CONSUMPTION_KG_PER_PERSON_PER_TICK
+    ration = _constantes.FOOD_CONSUMPTION_KG_PER_PERSON_PER_TICK
+    restes = [stock - population * ration
               for population, stock in zip(populations, stocks)]
     penurie = 0.0
     manques = None
@@ -1792,6 +1806,8 @@ def _apply_consumption(cell: Cell, carte: dict | None = None, facteurs: dict | N
         poids = restes if any(restes) else _lieux.surfaces_des_lieux(cell.cell_id, cell.area_km2)
         parts = _lieux.partager(total, poids)
     ecrire_aux_paniers(lieux, _constantes.MARCHANDISE_NOURRITURE, parts)
+    # Rien n'a touché aux dettes des lieux depuis l'entrée : elles se lisent là où elles servent.
+    dettes = [lieu.dette_alimentaire_kg for lieu in lieux] if cell.food_deficit_kg else None
     _porter_dette_et_faim_sur_les_lieux(cell, lieux, dette_avant, dettes, penurie, manques)
     return penurie
 
@@ -1900,6 +1916,9 @@ def _retirer_par_les_foyers(cell: Cell, n: int) -> None:
     if metiers == -1:
         cell.population = cell.population - n
         return
+    if not n and sum(metiers.values()) == cell.population:
+        # Un retrait nul rendrait les mêmes métiers et la même population.
+        return
     ecrire_habitants_par_metier(cell, foyers.retirer(metiers, n))
 
 
@@ -1951,6 +1970,10 @@ def _apply_mortality(cell: Cell, facteurs=None, ordinaires=None) -> None:
                         faim *= facteurs.get((cell.cell_id, lieu.rang), 1.0)
                     taux += min(faim, _constantes.MAX_DEATH_RATE_PER_TICK)
                 brut = population * taux + lieu.mortality_remainder
+                if 0.0 <= brut < 1.0:
+                    # Aucun mort entier ce jour : tout le compte se reporte.
+                    lieu.mortality_remainder = brut
+                    continue
                 morts = int(brut)
                 lieu.mortality_remainder = brut - morts
                 if morts:
@@ -1989,6 +2012,10 @@ def _apply_natalite(cell: Cell, penurie_kg: float, facteurs=None) -> None:
             if population > 0 and lieu.duree_faim_ticks == 0 and lieu.dette_alimentaire_kg == 0:
                 taux_du_lieu = taux if facteurs is None else taux * facteurs.get((cell.cell_id, lieu.rang), 1.0)
                 brut = population * taux_du_lieu + lieu.natalite_remainder
+                if 0.0 <= brut < 1.0:
+                    # Aucun enfant entier ce jour : tout le compte se reporte.
+                    lieu.natalite_remainder = brut
+                    continue
                 enfants = int(brut)
                 lieu.natalite_remainder = brut - enfants
                 if enfants:
@@ -2119,7 +2146,7 @@ def _apply_migration(world, penuries: dict[int, float]) -> None:
     for cid, cell in world.cells.items():
         lieux = cell.lieux if cid not in fermees else [lieu for lieu in cell.lieux if lieu.rang]
         population_source = (sum([lieu.population for lieu in lieux
-                                  if lieu.population > 0 and lieu.duree_faim_ticks > 0])
+                                  if lieu.duree_faim_ticks > 0 and lieu.population > 0])
                              if cell.lieux else snapshot_pop[cid] if penuries.get(cid, 0.0) > 0 else 0)
         if population_source <= 0:
             continue

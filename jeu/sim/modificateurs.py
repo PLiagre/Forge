@@ -17,9 +17,9 @@ stock : il n'existe pas de grandeur « kilos ».
 from dataclasses import dataclass
 import math
 from pathlib import Path
-import tomllib
 
 import sim.constants as _constantes
+from sim.lecture_toml import lire_toml
 
 _CHEMIN = Path(__file__).parents[1] / "data" / "modificateurs.toml"
 PORTEES = ("pays", "cellule", "lieu")
@@ -157,8 +157,7 @@ def lire_mots_des_sources(document: dict) -> dict:
 
 
 def _lire_fichier(chemin=None) -> dict:
-    with open(chemin if chemin is not None else _CHEMIN, "rb") as fichier:
-        return tomllib.load(fichier)
+    return lire_toml(chemin if chemin is not None else _CHEMIN)
 
 
 def charger_donnees(chemin=None) -> Donnees:
@@ -275,6 +274,16 @@ def _tenus(monde):
     return tenus
 
 
+def _tenus_par(monde, pays) -> dict:
+    """`_tenus`, pour ces seuls maîtres."""
+    tenus = {}
+    for cid in sorted(monde.cells):
+        for lieu in monde.cells[cid].lieux:
+            if lieu.maitre in pays:
+                tenus.setdefault(lieu.maitre, []).append((cid, lieu.rang))
+    return tenus
+
+
 def facteurs_du_monde(monde, tenus=None) -> dict:
     """grandeur → {(cell_id, rang) → facteur} ; vide sans pose. Le tick le calcule une fois.
 
@@ -282,8 +291,9 @@ def facteurs_du_monde(monde, tenus=None) -> dict:
     poses = getattr(monde, "modificateurs", None)
     if not poses:
         return {}
-    if tenus is None and any(p.cible[0] == "pays" for p in poses):
-        tenus = _tenus(monde)
+    if tenus is None:
+        vises = {p.cible[1] for p in poses if p.cible[0] == "pays"}
+        tenus = _tenus_par(monde, vises) if vises else None
     valeurs = {}
     for pose in sorted(poses, key=_ordre):
         par_lieu = valeurs.setdefault(pose.grandeur, {})

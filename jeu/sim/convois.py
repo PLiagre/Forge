@@ -271,6 +271,8 @@ def _plus_court(monde, origine, precedents=None) -> dict[int, float]:
     """Kilomètres freinés depuis la cellule du siège, arêtes terrestres seulement. `precedents`, un dictionnaire
     de l'appelant, reçoit pour chaque cellule atteinte celle d'où on y arrive."""
     voisins = _voisins_terrestres(monde)
+    # Le centre et le relief de chaque cellule se lisent une fois par recherche.
+    centres, facteurs = _Lectures(_centroide, monde.carte), _Lectures(_facteur, monde.carte)
     dist = {origine: 0.0}
     file = [(0.0, origine)]
     while file:
@@ -278,7 +280,7 @@ def _plus_court(monde, origine, precedents=None) -> dict[int, float]:
         if cout > dist.get(noeud, math.inf):
             continue
         for voisin in voisins.get(noeud, ()):
-            nouveau = cout + _longueur_arete(monde, noeud, voisin)
+            nouveau = cout + _longueur(noeud, voisin, centres, facteurs)
             if nouveau < dist.get(voisin, math.inf):
                 dist[voisin] = nouveau
                 if precedents is not None:
@@ -300,11 +302,26 @@ def _voisins_terrestres(monde) -> dict[int, tuple[int, ...]]:
     return {cid: tuple(sorted(set(bouts))) for cid, bouts in voisins.items()}
 
 
+class _Lectures(dict):
+    """cell_id → ce que `lecteur` lit de cette cellule sur la carte, lu à la première demande."""
+
+    def __init__(self, lecteur, carte):
+        self.lecteur, self.carte = lecteur, carte
+
+    def __missing__(self, cid):
+        lu = self[cid] = self.lecteur(self.carte, cid)
+        return lu
+
+
 def _longueur_arete(monde, a, b) -> float:
-    ax, ay = _centroide(monde.carte, a)
-    bx, by = _centroide(monde.carte, b)
+    return _longueur(a, b, _Lectures(_centroide, monde.carte), _Lectures(_facteur, monde.carte))
+
+
+def _longueur(a, b, centres, facteurs) -> float:
+    ax, ay = centres[a]
+    bx, by = centres[b]
     geo = math.hypot(ax - bx, ay - by) / _constantes.metres_par_km()
-    return geo / min(_facteur(monde.carte, a), _facteur(monde.carte, b))
+    return geo / min(facteurs[a], facteurs[b])
 
 
 def _centroide(carte, cid) -> tuple[float, float]:
