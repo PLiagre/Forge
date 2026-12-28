@@ -87,7 +87,7 @@ namespace Forge.Interface
         // Ce que `cedant` cède dans une paix, en quelques mots.
         public static string Cede(EtatDuPays e, PartDePaix part, string cedant)
         {
-            var dits = new List<string>(); if (part.Terres.Count > 0) dits.Add(string.Join(", ", part.Terres.Select(c => e.NomDeLaPart(c, cedant)))); if (part.GrainKg > 0) dits.Add(Masse(part.GrainKg) + " de grain"); if (part.Hommage) dits.Add("son hommage");
+            var dits = new List<string>(); if (part.Terres.Count > 0) dits.Add(string.Join(", ", part.Terres.Select(c => e.NomDeLaPart(c, cedant)))); if (part.GrainKg > 0) dits.Add(Masse(part.GrainKg) + " de grain"); if (part.Hommage) dits.Add(cedant == e.Maison ? "votre hommage" : "son hommage");
             return dits.Count == 0 ? "rien" : string.Join(", ", dits);
         }
     }
