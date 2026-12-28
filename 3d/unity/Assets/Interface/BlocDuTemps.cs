@@ -14,6 +14,8 @@ namespace Forge.Interface
         public Func<DateDuMonde?> Date = () => null; public Func<double?> JoursParSeconde = () => null;
         // Pourquoi le temps ne se règle pas ; nul : il se règle.
         public Func<string> Refus = () => null; public Action Basculer = () => { }; public Action<double> Regler = _ => { };
+        // Les cinq vitesses que montre le bloc, de la plus lente à la plus rapide, en jours par seconde.
+        public IReadOnlyList<double> Vitesses = HorlogeDeCarte.PALIERS.Skip(1).ToArray();
     }
 
     // Une échéance du pays sur la frise de l'année : dans combien de jours, ce qui arrive, et ce que fait un clic.
@@ -30,7 +32,7 @@ namespace Forge.Interface
         static readonly string[] INITIALES = { "J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D" };
 
         public readonly RectTransform Cadre; public readonly BoutonIcone Pause; public readonly RectTransform Droite;
-        readonly EtatDuPays etat; readonly ReglageDuTemps temps; readonly Text date, degres; readonly RawImage saison, ciel; readonly Image[] pointes = new Image[HorlogeDeCarte.PALIERS.Length - 1]; readonly Image passe; readonly RectTransform jour, frise;
+        readonly EtatDuPays etat; readonly ReglageDuTemps temps; readonly Text date, degres; readonly RawImage saison, ciel; readonly Image[] pointes = new Image[VITESSES.Length]; readonly Image passe; readonly RectTransform jour, frise;
         readonly Image[] mois = new Image[12]; readonly Text[] initiales = new Text[12]; readonly List<(RectTransform cadre, RawImage icone, Infobulle bulle, Button clic)> reperes = new List<(RectTransform, RawImage, Infobulle, Button)>();
         string saisonMontree, cielMontre; int version = -1; double? vitesse = -1; DateDuMonde? montree; List<Echeance> echeances = new List<Echeance>();
 
@@ -44,9 +46,9 @@ namespace Forge.Interface
             Pause = new BoutonIcone(Cadre, 34, 32, 20).Placer(308, 6);
             for (int i = 0; i < pointes.Length; i++)
             {
-                double palier = HorlogeDeCarte.PALIERS[i + 1]; var cadre = SocleInterface.Cadre(Cadre, "Vitesse " + (i + 1), 349 + 17 * i, 6, 17, 32); var surface = cadre.gameObject.AddComponent<Image>(); surface.color = Color.clear; var b = cadre.gameObject.AddComponent<Button>(); b.transition = Selectable.Transition.None; b.navigation = new Navigation { mode = Navigation.Mode.None }; b.onClick.AddListener(() => { if (temps.Refus() == null) temps.Regler(palier); });
+                double palier = temps.Vitesses[i]; string nom = "Vitesse " + VITESSES[i]; var cadre = SocleInterface.Cadre(Cadre, "Vitesse " + (i + 1), 349 + 17 * i, 6, 17, 32); var surface = cadre.gameObject.AddComponent<Image>(); surface.color = Color.clear; var b = cadre.gameObject.AddComponent<Button>(); b.transition = Selectable.Transition.None; b.navigation = new Navigation { mode = Navigation.Mode.None }; b.onClick.AddListener(() => { if (temps.Refus() == null) temps.Regler(palier); });
                 pointes[i] = Pieces.Habiller(SocleInterface.Cadre(cadre, "Pointe", 1, 6, 14, 20), Plaque.Pointe); pointes[i].type = Image.Type.Simple;
-                cadre.gameObject.AddComponent<Infobulle>().lire = () => new Bulle("Vitesse " + VITESSES[Array.IndexOf(HorlogeDeCarte.PALIERS, palier) - 1], JoursParSeconde(palier) + ".", "+ et −").Non(temps.Refus());
+                cadre.gameObject.AddComponent<Infobulle>().lire = () => new Bulle(nom, JoursParSeconde(palier) + ".", "+ et −").Non(temps.Refus());
             }
             Droite = SocleInterface.Cadre(Cadre, "Réglages", 452, 6, 76, 32);
             frise = SocleInterface.Cadre(Cadre, FRISE, X, Y_DE_LA_FRISE, LARGEUR_DE_LA_FRISE, HAUTEUR_DE_LA_FRISE);
@@ -60,7 +62,8 @@ namespace Forge.Interface
         }
 
         static readonly string[] VITESSES = { "lente", "tranquille", "ordinaire", "rapide", "la plus rapide" };
-        static string JoursParSeconde(double v) => TexteDuMonde.Jours((long)Math.Ceiling(v)) + " par seconde";
+        // « 5 jours par seconde » ; plus lent qu'un jour par seconde, « 1 jour en 10 secondes ».
+        static string JoursParSeconde(double v) => v >= 1 ? TexteDuMonde.Jours((long)Math.Round(v)) + " par seconde" : TexteDuMonde.Jours(1) + " en " + TexteDuMonde.Nombre((long)Math.Round(1 / v)) + " secondes";
 
         RawImage Signe(string nom, float x, float y, float cote, Func<Bulle> lire)
         {
@@ -88,7 +91,7 @@ namespace Forge.Interface
         void Allumer(string refus)
         {
             bool court = vitesse > 0; Pause.Regler(new Geste(PAUSE, court ? "AlertesEtOrdres/pause" : "AlertesEtOrdres/vitesse", () => temps.Basculer(), new Bulle(court ? "Arrêter le temps" : "Lancer le temps", vitesse == null ? MotsDuPays.EN_LECTURE : court ? JoursParSeconde(vitesse.Value) + "." : "Le monde est en pause.", "Espace")).Si(refus).Grave(!court));
-            for (int i = 0; i < pointes.Length; i++) pointes[i].color = SocleInterface.Couleur(vitesse > 0 && vitesse >= HorlogeDeCarte.PALIERS[i + 1] - 1e-9 ? "or-clair" : "trait");
+            for (int i = 0; i < pointes.Length; i++) pointes[i].color = SocleInterface.Couleur(vitesse > 0 && vitesse >= temps.Vitesses[i] - 1e-9 ? "or-clair" : "trait");
         }
 
         void Placer() { float x = Position(montree.Value.JourDeLAnnee - 1); passe.rectTransform.sizeDelta = new Vector2(x, HAUTEUR_DE_LA_FRISE); jour.anchoredPosition = new Vector2(x - 4.5f, 4); Marquer(echeances); }

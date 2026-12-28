@@ -72,7 +72,7 @@ namespace Forge.Interface
         // Ce que l'année réserve au pays : ses chantiers, ce qu'il doit trancher, ses trêves qui finissent.
         IEnumerable<Echeance> Echeances()
         {
-            if (Etat.Registre != null) foreach (var c in Etat.Registre.Chantiers.Where(c => c.Arret == null)) { long cellule = c.CellId; yield return new Echeance { Icone = PagesDuPays.IconeDeChantier(c), Dit = c.Nom, Jours = c.Jours, Clic = () => Main.Garder(cellule), Ton = Ton.Bon }; }
+            if (Etat.Registre != null) foreach (var c in Etat.Registre.Chantiers.Where(c => c.Arret == null)) yield return new Echeance { Icone = PagesDuPays.IconeDeChantier(c), Dit = c.Nom, Jours = c.Jours, Clic = () => Main.Chantier(c), Ton = Ton.Bon };
             if (Etat.Evenement is EvenementOuvert x) yield return new Echeance { Icone = "AlertesEtOrdres/evenement", Dit = x.Nom, Jours = x.FermeAuTick - Etat.Tick, Clic = () => Fenetre.Trancher(x), Ton = Ton.Attention };
             if (Etat.Date is DateDuMonde ici) foreach (var t in Etat.Treves) yield return new Echeance { Icone = "AlertesEtOrdres/paix", Dit = "Fin de la trêve : " + Etat.NomDe(t.Avec(Etat.Maison)), Jours = BlocDuTemps.Entre(ici, t.Fin), Clic = () => Main.Ouvrir(PagesDuPays.DIPLOMATIE) };
         }
@@ -83,9 +83,12 @@ namespace Forge.Interface
             var x = Etat.Evenement; if (x == null || x.Cle == ouvert || Fenetre.Ouverte) return; ouvert = x.Cle; Fenetre.Trancher(x); if (temps.JoursParSeconde() > 0) temps.Regler(0);
         }
 
+        // Celui qui porte l'écran y mène lui-même les alertes de son ressort : dans la ville, là où le feu a pris. Rend faux pour les autres.
+        public Func<AlerteLue, CasDAlerte, bool> Mener = (a, c) => false;
         // Un clic sur une alerte mène là où l'on y répond ; sa terre est déjà au milieu de la carte.
         void Suivre(AlerteLue a, CasDAlerte c)
         {
+            if (Mener(a, c)) return;
             if (a.Sorte == "evenement" && Etat.Evenement != null) { Fenetre.Trancher(Etat.Evenement); return; }
             if (c.Proposition is long id && Etat.Offres.FirstOrDefault(o => o.Identifiant == id) is PropositionLue offre) { Fenetre.Repondre(offre); return; }
             if (c.Armee is long armee && Etat.Ordres != null && Etat.Ordres.Armees.Any(o => o.Identifiant == armee)) { Main.Armee(armee); return; }

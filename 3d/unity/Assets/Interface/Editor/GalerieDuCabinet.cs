@@ -21,10 +21,12 @@ namespace Forge.Interface.Editor
             { "province", LaProvince }, { "decisions", LesDecisions }, { "paix", LaPaix },
         };
 
-        public static void Photographier()
+        public static void Photographier() => Photographier(Planches);
+        // Photographie ces planches, puis quitte Unity ; une planche qui échoue n'arrête pas les autres.
+        public static void Photographier(IReadOnlyDictionary<string, Action<RectTransform>> planches)
         {
             string dossier = Argument("-forgeSortie") ?? throw new ArgumentException("-forgeSortie <dossier absolu> manque"), seul = Argument("-forgeSeulement"); Directory.CreateDirectory(dossier); int code = 0;
-            foreach (var planche in Planches.Where(p => seul == null || p.Key.StartsWith(seul, StringComparison.Ordinal)))
+            foreach (var planche in planches.Where(p => seul == null || p.Key.StartsWith(seul, StringComparison.Ordinal)))
                 try { Photographier(planche.Value, Path.Combine(dossier, planche.Key + ".png")); Debug.Log("GALERIE : " + planche.Key); }
                 catch (Exception e) { code = 1; Debug.LogError("GALERIE : " + planche.Key + " a échoué : " + e); }
             EditorApplication.Exit(code);
@@ -67,7 +69,7 @@ namespace Forge.Interface.Editor
         static string TexteDe(float v) => Mathf.RoundToInt(v).ToString();
 
         // Une image de carte derrière les écrans, si on en donne une : un contraste ne se juge pas sur un fond uni.
-        static void Fond(RectTransform toile)
+        public static void Fond(RectTransform toile)
         {
             string chemin = Argument("-forgeFond"); if (chemin == null || !File.Exists(chemin)) return; var image = new Texture2D(2, 2); image.LoadImage(File.ReadAllBytes(chemin)); Pieces.Couvrir(toile, "Fond").gameObject.AddComponent<RawImage>().texture = image;
         }
@@ -76,10 +78,11 @@ namespace Forge.Interface.Editor
         static readonly Color DU_PAYS = new Color(.56f, .53f, .72f);
 
         // L'écran du pays sur sa propre toile, montrée par la caméra de la galerie, et ce que la carte y ajoute : le rail, les affaires, les modes et la ville.
-        static (EcranDuPays ecran, Volet volet) Ecran(RectTransform toile, LecturePartie partie, double vitesse, int taille = 100)
+        static (EcranDuPays ecran, Volet volet) Ecran(RectTransform toile, LecturePartie partie, double vitesse, int taille = 100) { var ecran = Poser(toile, partie, vitesse, taille); return (ecran, new Volet(ecran.Cadre, new PagesDuPays(ecran.Etat, ecran.Main).Pages)); }
+        public static EcranDuPays Poser(RectTransform toile, LecturePartie partie, double vitesse, int taille = 100)
         {
             Fond(toile); var ecran = new EcranDuPays(null, partie, Temps(vitesse)); var ici = toile.GetComponent<Canvas>(); ecran.Toile.renderMode = RenderMode.ScreenSpaceCamera; ecran.Toile.worldCamera = ici.worldCamera; ecran.Toile.planeDistance = ici.planeDistance / 2; var echelle = ecran.Objet.GetComponent<CanvasScaler>(); echelle.enabled = false; echelle.referenceResolution = EcranDuPays.REFERENCE * 100 / taille; echelle.enabled = true; Canvas.ForceUpdateCanvases();
-            ecran.Etat.LireLeNom = (c, r) => c == 10322 ? "Paris" : c == 10434 ? "Genève" : c == PartieFigee.CHAMBERY ? "Chambéry" : null; ecran.Vue.Regler(new Geste("Ma capitale", "Cabinet/centrer", () => { }, "x")); ecran.Vue.Montrer(true); return (ecran, new Volet(ecran.Cadre, new PagesDuPays(ecran.Etat, ecran.Main).Pages));
+            ecran.Etat.LireLeNom = (c, r) => c == 10322 ? "Paris" : c == 10434 ? "Bourg-en-Bresse" : c == PartieFigee.CHAMBERY ? "Chambéry" : null; ecran.Vue.Regler(new Geste("Ma capitale", "Cabinet/centrer", () => { }, "x")); ecran.Vue.Montrer(true); return ecran;
         }
 
         // Le choix du pays, avant toute partie.

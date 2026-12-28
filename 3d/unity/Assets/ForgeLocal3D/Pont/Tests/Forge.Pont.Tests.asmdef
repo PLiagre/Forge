@@ -4,7 +4,10 @@
   "references": [
     "Forge.Pont",
     "Forge.Montagne",
+    "Forge.Montagne.Editor",
     "Forge.Interface",
+    "Forge.Interface.Editor",
+    "UnityEngine.UI",
     "Unity.Mathematics",
     "Unity.Collections"
   ],

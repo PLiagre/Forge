@@ -45,10 +45,11 @@ namespace Forge.Interface
     public sealed class MainDuJoueur
     {
         public Depot Depot;
-        public Action<long> Voir = _ => { };          // mène la carte sur une terre
+        public Action<long> Voir = _ => { };          // mène la carte sur une terre ; nul là où il n'y a pas de carte
         public Action<long> Garder = _ => { };        // y mène, et ouvre sa province
         public Action<string> Ouvrir = _ => { };      // ouvre une page du volet
         public Action<long> Armee = _ => { };         // choisit une de ses armées
+        public Action<ChantierDuRegistre> Chantier;   // mène à un de ses chantiers : à sa terre, ou dans la ville à la maison qui monte
         public Action<Demande> Demander = _ => { };   // ouvre la petite fenêtre
         public Action Ville = () => { };              // descend dans la ville de la capitale
         public Func<string> RefusDeLaVille = () => null;
@@ -57,6 +58,8 @@ namespace Forge.Interface
         public Action<PropositionLue> Offre = _ => { }; // ouvre une paix proposée
         public Action<int> Onglet = _ => { };         // montre un autre onglet de la page ouverte
         public Action Recrire = () => { };            // le joueur vient de régler quelque chose : la page se récrit
+
+        public MainDuJoueur() { Chantier = c => Garder(c.CellId); }
 
         // Un ordre simple part au clic. Pendant qu'un ordre attend son reçu, aucun autre ne part.
         public void Ordonner(string json, string nom, Action reussi = null) => Depot?.Envoyer(json, nom, reussi);

@@ -26,9 +26,13 @@ namespace Forge.Pont {
 
         public int port = PanneauLieu.DEFAULT_SERVICE_PORT;
         public new Camera camera; // vide : celle de la CarteDessinee du même objet
+        // Un écran montre lui-même la date et la vitesse : l'horloge ne pose pas son panneau, et n'a pas besoin de caméra.
+        public bool SansPanneau;
+        // Les vitesses où mènent + et −, et celle du premier « Reprendre » ; nulle, celle des réglages.
+        public double[] Paliers = PALIERS; public double? VitesseDeDepart;
 
         private ClientHorloge client; private Text texte, libellePause;
-        private Task<Lecture<HorlogeLue>> enCours; private double? vitesseDemandee;
+        private Task<Lecture<HorlogeLue>> enCours; private double? vitesseDemandee; private bool regle; // la requête en vol pose une vitesse
         private double prochaineLecture; private double? vitesseDeReprise; // nulle tant qu'aucun monde qui avance n'a été lu
         private GameObject toile;
 
@@ -37,6 +41,8 @@ namespace Forge.Pont {
         public string Absence { get; private set; } // la cause de la dernière lecture manquée ; null après une lecture servie
         public string TexteAffiche => texte != null ? texte.text : null;
         public bool RequeteEnVol => enCours != null && !enCours.IsCompleted;
+        // Une vitesse demandée n'est pas encore rendue par le service.
+        public bool ReglageEnVol => vitesseDemandee != null || regle && enCours != null;
         // Pourquoi le joueur ne règle pas le temps ; nul : il le règle. Les boutons et les touches passent par cette seule règle.
         public Func<string> Refus;
         private bool Reglable => Lue != null && Refus?.Invoke() == null;
@@ -47,8 +53,7 @@ namespace Forge.Pont {
 
         public void Demarrer(Camera vue) {
             camera = vue;
-            if (camera == null) { Debug.LogError("HorlogeDeCarte : pas de caméra, le panneau ne s'affiche pas", this); return; }
-            Construire();
+            if (!SansPanneau) { if (camera == null) { Debug.LogError("HorlogeDeCarte : pas de caméra, le panneau ne s'affiche pas", this); return; } Construire(); }
             Dire("horloge : en attente de 127.0.0.1:" + port);
             client = new ClientHorloge(port, DELAI);
         }
@@ -57,10 +62,10 @@ namespace Forge.Pont {
 
         public void Pas(double maintenant) {
             if (client == null) return;
-            if (enCours != null && enCours.IsCompleted) { Appliquer(enCours.Result); enCours = null; }
+            if (enCours != null && enCours.IsCompleted) { Appliquer(enCours.Result); enCours = null; regle = false; }
             if (enCours != null) return;
             ClientHorloge c = client;
-            if (vitesseDemandee is double v) { vitesseDemandee = null; enCours = Task.Run(() => c.Regler(v)); return; }
+            if (vitesseDemandee is double v) { vitesseDemandee = null; regle = true; enCours = Task.Run(() => c.Regler(v)); return; }
             if (maintenant < prochaineLecture) return;
             prochaineLecture = maintenant + PERIODE_LECTURE_S;
             enCours = Task.Run(() => c.Lire());
@@ -70,16 +75,16 @@ namespace Forge.Pont {
         public void Basculer() {
             if (!Reglable) return;
             if (Lue.JoursParSeconde > 0) { vitesseDeReprise = Lue.JoursParSeconde; Regler(0); }
-            else Regler(vitesseDeReprise ?? ReglagesDesVues.Charger().VitesseDepart);
+            else Regler(vitesseDeReprise ?? VitesseDeDepart ?? ReglagesDesVues.Charger().VitesseDepart);
         }
-        public void Accelerer() { if (Reglable) Regler(Suivante(Lue.JoursParSeconde, +1)); }
-        public void Ralentir() { if (Reglable) Regler(Suivante(Lue.JoursParSeconde, -1)); }
+        public void Accelerer() { if (Reglable) Regler(Suivante(Lue.JoursParSeconde, +1, Paliers)); }
+        public void Ralentir() { if (Reglable) Regler(Suivante(Lue.JoursParSeconde, -1, Paliers)); }
 
         // Le palier au-dessus (sens > 0) ou au-dessous de la vitesse servie, borné aux paliers ; jamais la pause.
-        public static double Suivante(double actuelle, int sens) {
-            if (sens > 0) { foreach (double p in PALIERS) if (p > actuelle) return p; return PALIERS[PALIERS.Length - 1]; }
-            for (int i = PALIERS.Length - 1; i >= 0; i--) if (PALIERS[i] < actuelle) return PALIERS[i];
-            return PALIERS[0];
+        public static double Suivante(double actuelle, int sens, double[] paliers = null) {
+            paliers = paliers ?? PALIERS; if (sens > 0) { foreach (double p in paliers) if (p > actuelle) return p; return paliers[paliers.Length - 1]; }
+            for (int i = paliers.Length - 1; i >= 0; i--) if (paliers[i] < actuelle) return paliers[i];
+            return paliers[0];
         }
 
         public static string Decrire(HorlogeLue h) =>
@@ -93,7 +98,7 @@ namespace Forge.Pont {
             if (!lecture.Presente) { Absence = lecture.Absence; Dire(CarteDessinee.MESSAGE_ABSENCE + "\n" + lecture.Absence); return; }
             Lue = lecture.Donnees; Absence = null; Dire(Decrire(Lue));
             if (Lue.JoursParSeconde > 0) vitesseDeReprise = Lue.JoursParSeconde;
-            libellePause.text = Lue.JoursParSeconde > 0 ? "Pause" : "Reprendre";
+            if (libellePause != null) libellePause.text = Lue.JoursParSeconde > 0 ? "Pause" : "Reprendre";
         }
 
         private void Dire(string message) { if (texte != null) texte.text = message; }

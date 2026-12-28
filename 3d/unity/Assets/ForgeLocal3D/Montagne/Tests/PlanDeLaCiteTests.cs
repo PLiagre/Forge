@@ -16,18 +16,19 @@ namespace Forge.Montagne.Tests
     // un puits tient dans son lot, les malades restent au lit.
     public sealed class PlanDeLaCiteTests
     {
-        const string PONT = "Assets/ForgeLocal3D/Pont/Tests/", KIT = "Assets/ForgeLocal3D/Montagne/Reglages/Kit.asset";
-        static void Propre(string dit) { Assert.IsNull(TexteDuMonde.Interdit(dit), dit); Assert.IsNull(TexteDuMonde.SansUnite(dit), dit); foreach (string faute in new[] { "  ", "..", " .", " ,", ": \n" }) StringAssert.DoesNotContain(faute, dit); }
-        static QuartiersLus Plan { get { var l = ClientQuartiers.Relire(File.ReadAllText(PONT + "quartiers-chambery.json")); Assert.IsTrue(l.Presente, l.Absence); return l.Donnees; } }
-
-        static EndroitLu Endroit(string nom) { var e = ChantiersTests.Devis(nom).Endroit; Assert.IsNotNull(e, nom); return e; }
+        const string KIT = "Assets/ForgeLocal3D/Montagne/Reglages/Kit.asset";
+        static void Propre(string dit) => LignesLues.Propre(dit);
+        static EndroitLu Endroit(string nom) { var e = VilleFigee.Devis(nom).Endroit; Assert.IsNotNull(e, nom); return e; }
 
         [Test]
         public void Ce_que_le_plan_mesure_se_dit_au_joueur()
         {
-            var p = Plan; Assert.AreEqual(ClientQuartiers.VUES, p.Vues.Count); int dites = 0; Propre(MotsDuPlan.Promettre(p.Attendu, p.Ans));
+            var p = VilleFigee.Plan(); Assert.AreEqual(ClientQuartiers.VUES, p.Vues.Count); int dites = 0;
             foreach (var m in p.Maisons.Values) for (int v = 0; v < p.Vues.Count; v++) { string dit = MotsDuPlan.Mesurer(p.Vues[v].Vue, m.Mesures[v], p.Ans); dites++; Propre(dit); }
             Assert.Greater(dites, 2500); Assert.AreEqual("souillée à 67\u00A0%", MotsDuPlan.Mesurer(ClientQuartiers.EAU, 0.6749, 10)); StringAssert.StartsWith("9,3\u00A0% de risque en 10 ans", MotsDuPlan.Mesurer(ClientQuartiers.FEU, 0.093, 10)); StringAssert.EndsWith("tous les 8 ans", MotsDuPlan.Mesurer(ClientQuartiers.FIEVRE, 1.25, 10)); StringAssert.EndsWith("presque jamais", MotsDuPlan.Mesurer(ClientQuartiers.FIEVRE, 0.01, 10));
+            // Ce qu'il promet s'il ne change pas : chaque nombre est celui du monde, au plus près, et s'accorde.
+            var a = p.Attendu; Assert.Greater(a.Incendies, 1); Assert.AreEqual("\nLe feu y prendra : " + Math.Round(a.Incendies) + " incendies\nIl brûlera : " + Math.Round(a.Maisons) + " maisons\nLa fièvre y viendra : " + Math.Round(a.Fievres) + " fièvres\nFeux et fièvres tueront : " + TexteDuMonde.Nombre((long)Math.Round(a.Morts)) + " habitants\n", LignesLues.Lire(MotsDuLivre.DesPromesses(a)));
+            a.Incendies = 0.6; a.Morts = 0.2; string peu = LignesLues.Lire(MotsDuLivre.DesPromesses(a)); StringAssert.Contains(" : 1 incendie\n", peu); StringAssert.Contains(" : 0 habitant\n", peu);
         }
 
         [Test]
@@ -46,33 +47,31 @@ namespace Forge.Montagne.Tests
             nue.Apres = nue.Avant; StringAssert.EndsWith("toute la ville : rien de changé.", MotsDuPlan.DireLEndroit(nue));
         }
 
-        // Le volet garde la taille de ce qu'il dit, et l'étiquette d'une eau montre ses deux lignes.
+        // L'étiquette d'une eau prend la taille de ses deux lignes, le nom et ce qu'on en dit, et porte la teinte de son mot.
         [Test]
-        public void Le_volet_et_les_etiquettes_montrent_tous_leurs_mots()
+        public void Une_etiquette_prend_la_taille_de_ses_mots()
         {
             var toile = new GameObject("Toile", typeof(Canvas));
             try
             {
-                var volet = new FeuilletDeLaPlace(toile.transform, 580); Assert.IsFalse(volet.Montre); foreach (string nom in new[] { "accepte", "puits", "amenagement" }) { var e = Endroit(nom); volet.Montrer(e); Assert.IsTrue(volet.Montre); StringAssert.Contains(MotsDuPlan.DireLEndroit(e), volet.Texte); foreach (var (_, quoi, mot) in MotsDuPlan.DeLEndroit(e)) { StringAssert.Contains(quoi, volet.Texte); StringAssert.Contains(mot, volet.Texte); } }
-                volet.Montrer(null); Assert.IsFalse(volet.Montre); Assert.AreEqual("", volet.Texte);
-                var papier = new EtiquetteDeLieu(toile.transform, "Puits de la rue Basse\nInfecte, 3 295 habitants", Color.red); var texte = toile.GetComponentsInChildren<Text>().Single(t => t.text == papier.Mots); var place = texte.rectTransform.rect;
-                Assert.GreaterOrEqual(place.height, texte.preferredHeight); Assert.GreaterOrEqual(place.width, texte.preferredWidth); Assert.Greater(papier.Taille.x, place.width); Assert.Greater(papier.Taille.y, place.height); Assert.Greater(texte.preferredHeight, 2 * texte.fontSize, "deux lignes");
+                var teinte = SocleInterface.TeintesDuPlan[3]; var courte = new EtiquetteDeLieu(toile.transform, SignesDeLaVille.EAU, "Puits", "Pure", teinte); float moindre = courte.Taille.x; courte.Oter(); var papier = new EtiquetteDeLieu(toile.transform, SignesDeLaVille.EAU, "Puits de la rue Basse", "Infecte, 3 295 habitants", teinte); var mots = toile.GetComponentsInChildren<Text>(); Assert.AreEqual("Puits de la rue Basse\nInfecte, 3 295 habitants", papier.Mots); Assert.AreEqual(papier.Mots, string.Join("\n", mots.Select(t => t.text)));
+                foreach (var t in mots) { var place = t.rectTransform; Assert.LessOrEqual(t.preferredWidth, place.rect.width, t.text); Assert.LessOrEqual(t.fontSize, place.rect.height, t.text); Assert.LessOrEqual(place.anchoredPosition.x + place.rect.width, papier.Taille.x, t.text); Assert.LessOrEqual(-place.anchoredPosition.y + place.rect.height, papier.Taille.y, t.text); } Assert.Greater(papier.Taille.x, moindre + 60); Assert.AreEqual(teinte, toile.GetComponentsInChildren<Image>().Single(i => i.name == "Teinte").color);
             }
             finally { UnityEngine.Object.DestroyImmediate(toile); }
         }
 
-        // L'étiquette d'un puits se lit tout entière : à l'écran, hors des feuillets, sans couvrir une autre ni son propre puits.
+        // L'étiquette d'un puits se lit tout entière : à l'écran, hors des panneaux, sans couvrir une autre ni son propre puits.
         [Test]
-        public void Une_etiquette_ne_passe_sous_aucun_feuillet()
+        public void Une_etiquette_ne_passe_sous_aucun_panneau()
         {
-            var ecran = new Rect(-952, -532, 1904, 1064); var feuillets = new[] { new Rect(-936, -20, 560, 536), new Rect(376, -300, 560, 816), new Rect(-856, -516, 1712, 146) }; var taille = new Vector2(240, 64); int deplacees = 0;
+            var ecran = new Rect(-952, -532, 1904, 1064); var panneaux = new[] { new Rect(-936, -20, 560, 536), new Rect(376, -300, 560, 816), new Rect(-856, -516, 1712, 146) }; var taille = new Vector2(240, 64); int deplacees = 0;
             // À gauche, le plan ouvert ; un puits au ras de son bord, un dessous, un dans le coin de l'écran.
-            foreach (var pied in new[] { new Vector2(-340, 100), new Vector2(-600, 200), new Vector2(0, 525), new Vector2(945, -400) }) { var seul = PlaceDesEtiquettes.Trouver(pied, taille, ecran, feuillets); Libre(pied, seul, feuillets); }
-            var ici = PlaceDesEtiquettes.Trouver(Vector2.zero, taille, ecran, feuillets); Assert.AreEqual(0, ici.center.x, 0.01f); Assert.Greater(ici.yMin, 10); Assert.Less(ici.yMin, 20, "rien ne gêne : juste au-dessus de son puits");
+            foreach (var pied in new[] { new Vector2(-340, 100), new Vector2(-600, 200), new Vector2(0, 525), new Vector2(945, -400) }) { var seul = PlaceDesEtiquettes.Trouver(pied, taille, ecran, panneaux); Libre(pied, seul, panneaux); }
+            var ici = PlaceDesEtiquettes.Trouver(Vector2.zero, taille, ecran, panneaux); Assert.AreEqual(0, ici.center.x, 0.01f); Assert.Greater(ici.yMin, 10); Assert.Less(ici.yMin, 20, "rien ne gêne : juste au-dessus de son puits");
             var tirage = new System.Random(7);
             for (int tour = 0; tour < 60; tour++)
             {
-                var pris = new List<Rect>(feuillets);
+                var pris = new List<Rect>(panneaux);
                 for (int k = 0; k < 7; k++) { var pied = new Vector2((float)tirage.NextDouble() * 1900 - 950, (float)tirage.NextDouble() * 1060 - 530); var r = PlaceDesEtiquettes.Trouver(pied, taille, ecran, pris); Libre(pied, r, pris); if (Mathf.Abs(r.center.x - pied.x) > 1) deplacees++; pris.Add(r); }
             }
             Assert.Greater(deplacees, 50);
@@ -87,34 +86,12 @@ namespace Forge.Montagne.Tests
             for (int k = 0; k < t.Count; k++) { if (k > 0) Assert.Greater(Clarte(t[k - 1]) / Clarte(t[k]), 1.6f, "la teinte " + k); Assert.Less(Mathf.Max(t[k].r, t[k].g, t[k].b) - Mathf.Min(t[k].r, t[k].g, t[k].b), 0.5f, "la teinte " + k + " est trop vive"); }
         }
 
-        // ---------- L'avis ----------
+        // ---------- Les ruines et les puits ----------
 
-        // Le feu dit sa rue, la fièvre son point d'eau, quel que soit le nom que le monde leur donne.
-        [Test]
-        public void Un_avis_dit_ou_c_est_arrive()
-        {
-            string Dire(string sorte, string nom, long jours, long nombre) { string dit = MotsDuPlan.Prevenir(new AvisLu { Sorte = sorte, Nom = nom, IlYAJours = jours, Nombre = nombre, Lots = new List<int>() }); Propre(dit); return dit; }
-            Assert.AreEqual("Le feu a pris rue de la Reine hier : 1 maison brûlée.", Dire(ClientQuartiers.FEU, "Rue de la Reine", 1, 1)); Assert.AreEqual("Le feu a pris grande rue du couchant il y a 12 jours : 7 maisons brûlées.", Dire(ClientQuartiers.FEU, "Grande rue du couchant", 12, 7));
-            Assert.AreEqual("La fièvre est partie du puits de la place aujourd'hui : 603 malades.", Dire(ClientQuartiers.FIEVRE, "Puits de la place", 0, 603)); Assert.AreEqual("La fièvre est partie de la fontaine de la place hier : 1 malade.", Dire(ClientQuartiers.FIEVRE, "Fontaine de la place", 1, 1));
-            Assert.AreEqual("La fièvre est partie du puits neuf, ruelle du Pré, hier : 12 malades.", Dire(ClientQuartiers.FIEVRE, "Puits neuf, Ruelle du Pré", 1, 12)); StringAssert.StartsWith("La fièvre est partie de la Leysse hier", Dire(ClientQuartiers.FIEVRE, "La Leysse", 1, 12)); StringAssert.StartsWith("La fièvre est partie du bachal de Lémenc hier", Dire(ClientQuartiers.FIEVRE, "Bachal de Lémenc", 1, 12));
-            Assert.AreEqual("Le feu a pris rue de la Reine : 1 maison brûlée.", MotsDuPlan.Prevenir(new AvisLu { Sorte = ClientQuartiers.FEU, Nom = "Rue de la Reine", IlYAJours = 22, Nombre = 1, Lots = new List<int>() }, false), "un avis que le monde ne sert plus ne dit pas un jour passé");
-            var lue = ClientCite.Relire(File.ReadAllText(PONT + "cite-chambery.json")).Donnees; Assert.IsNotEmpty(lue.Avis); foreach (var a in lue.Avis) Propre(MotsDuPlan.Prevenir(a));
-        }
-
-        // Le plus récent d'abord ; rangé, il laisse la place au précédent ; celui qu'on lit ne s'efface pas sous les yeux.
         [Test]
         public void Une_ruine_vieillit_avec_les_mois()
         {
             Assert.AreEqual(0, CiteDeMontagne.Age(1)); Assert.AreEqual(0, CiteDeMontagne.Age(30), "le premier mois, elle est noire comme au lendemain du feu"); Assert.That(CiteDeMontagne.Age(365), Is.InRange(0.5f, 0.95f), "un an après, l'herbe y est, sans avoir tout pris"); Assert.AreEqual(1, CiteDeMontagne.Age(900));
-        }
-
-        [Test]
-        public void Un_avis_reste_le_temps_d_etre_lu()
-        {
-            AvisLu Avis(string sorte, long tick) => new AvisLu { Sorte = sorte, Nom = "Rue Basse", Tick = tick, Lots = new List<int>() }; var feu = Avis(ClientQuartiers.FEU, 18); var fievre = Avis(ClientQuartiers.FIEVRE, 40); var ranges = new HashSet<(string, long, string)>(); var rien = new List<AvisLu>();
-            Assert.IsNull(AvisDeLaCite.Choisir(rien, ranges, null, 0)); Assert.AreSame(feu, AvisDeLaCite.Choisir(new List<AvisLu> { feu }, ranges, null, 0)); Assert.AreSame(fievre, AvisDeLaCite.Choisir(new List<AvisLu> { fievre, feu }, ranges, feu, 1), "le plus récent passe devant");
-            Assert.AreSame(feu, AvisDeLaCite.Choisir(rien, ranges, feu, 1), "le monde n'en parle plus, mais on le lit encore"); Assert.IsNull(AvisDeLaCite.Choisir(rien, ranges, feu, AvisDeLaCite.TENUE + 1));
-            ranges.Add((fievre.Sorte, fievre.Tick, fievre.Nom)); Assert.AreSame(feu, AvisDeLaCite.Choisir(new List<AvisLu> { fievre, feu }, ranges, fievre, 1), "rangé, il découvre le précédent"); ranges.Add((feu.Sorte, feu.Tick, feu.Nom)); Assert.IsNull(AvisDeLaCite.Choisir(new List<AvisLu> { fievre, feu }, ranges, feu, 1)); Assert.IsNull(AvisDeLaCite.Choisir(rien, ranges, feu, 1));
         }
 
         // Derrière le vantail entrouvert d'une étable, le regard bute toujours sur un fond : on ne voit pas dehors au travers de la maison.

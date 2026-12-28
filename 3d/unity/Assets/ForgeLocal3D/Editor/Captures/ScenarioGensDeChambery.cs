@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Forge.Montagne;
@@ -44,37 +45,41 @@ namespace ForgeLocal3D.Captures
         {
             var cite = ScenarioChambery.Cite(); var ville = cite.GetComponent<VilleDeMontagne>(); var poste = cite.GetComponent<PosteDeLaCite>(); ScenarioBatirChambery.Revenir(ville); var rues = cite.Rues; rues.Heure = MILIEU_DU_JOUR; yield return null;
             var e = Montrer(cite, ville, p => p.metier == "forgerons" && p.poste == "établi", 13); while (e.MoveNext()) yield return null; var (lui, ecran) = vu; forgeron = lui.Cle; maison = lui.lot;
-            e = ScenarioBatirChambery.Cliquer(ecran); while (e.MoveNext()) yield return null; for (var a = AttentesDeCapture.Jusqua(() => poste.Habitants.Passant != null && poste.Habitants.Texte.Length > 40, () => "le clic sur le forgeron n'ouvre aucun feuillet"); a.MoveNext();) yield return null;
-            if (poste.Habitants.Passant != forgeron) throw Faux("le clic choisit un autre que lui : " + poste.Habitants.Texte); var m = Lus(cite); var forge = m.Ateliers.Single(q => q.Lot == maison); string dit = poste.Habitants.Texte;
-            foreach (string mot in new[] { "Forgeron\n", "\nVit ", "\nForge : " + forge.Bras + " bras au travail hier, ", "On mange à sa faim : " + TexteDuMonde.Masse(m.Vivres.RationKg) + " de grain par tête et par jour." }) if (!dit.Contains(mot)) throw Faux("le feuillet ne dit pas « " + mot.Trim() + " » : " + dit);
-            if (!forge.Ouvert || TexteDuMonde.Interdit(dit) != null || TexteDuMonde.SansUnite(dit) != null) throw Faux("le feuillet est mal écrit : " + dit); Debug.Log("CAPTURE chambery-gens : « " + dit.Replace("\n", " / ") + " »");
+            e = ScenarioBatirChambery.Cliquer(ecran); while (e.MoveNext()) yield return null; for (var a = AttentesDeCapture.Jusqua(() => poste.Volet.Montree == poste.Pages.Passant, () => "le clic sur le forgeron n'ouvre pas sa page"); a.MoveNext();) yield return null; if (poste.Etat.Passant != forgeron) throw Faux("le clic choisit un autre que lui : " + ScenarioChambery.Ecrit(poste));
+            // Sa page est ce que le monde sert de lui : son logis, ce que sa forge a fait hier, ce qu'il mange.
+            var m = Lus(cite); var forge = m.Ateliers.Single(q => q.Lot == maison); if (!forge.Ouvert) throw Faux("sa forge n'a pas ouvert : l'épreuve n'a rien à montrer"); List<LigneDite> Dites() => MotsDesGens.DUnPassant(lui, rues.Suivre(forgeron, out _, out _, out string fait) ? fait : null, m, cite.Site, cite.Etat); if (Dites().Count < 4) throw Faux("trop peu à dire de lui : " + string.Join(", ", Dites().Select(l => l.Libelle)));
+            for (var a = AttentesDeCapture.Jusqua(() => ScenarioChambery.Tait(poste, Dites()) == null, () => "sa page ne dit pas ce que le monde en sert : " + ScenarioChambery.Tait(poste, Dites())); a.MoveNext();) yield return null;
+            string dit = ScenarioChambery.Ecrit(poste), mot = cite.Etat.Usages["forge"] + " : " + forge.Bras + " bras au travail hier, "; if (!dit.StartsWith("Forgeron / ", StringComparison.Ordinal) || !Dites().Any(l => l.Note != null && l.Note.Contains(mot))) throw Faux("sa page ne dit pas « " + mot + " » : " + dit); Debug.Log("CAPTURE chambery-gens : « " + dit + " »");
             var photo = ScenarioChambery.Montrer(ville); while (photo.MoveNext()) yield return null; yield return ville.vue;
         }
 
         [ScenarioDeCapture("chambery-gens", "3-maison", Largeur = 1920, Hauteur = 1080)]
         static IEnumerator Maison(Camera camera)
         {
-            var cite = ScenarioChambery.Cite(); var ville = cite.GetComponent<VilleDeMontagne>(); var poste = cite.GetComponent<PosteDeLaCite>(); ScenarioBatirChambery.Revenir(ville); if (maison < 0) throw Faux("aucun forgeron n'a été choisi"); poste.Habitants.Fermer(); yield return null;
+            var cite = ScenarioChambery.Cite(); var ville = cite.GetComponent<VilleDeMontagne>(); var poste = cite.GetComponent<PosteDeLaCite>(); ScenarioBatirChambery.Revenir(ville); if (maison < 0) throw Faux("aucun forgeron n'a été choisi"); poste.Volet.Fermer(); yield return null;
             var b = cite.Maisons[maison]; var l = cite.Site.Lots[maison]; ScenarioBatirChambery.Viser(cite, ville, l); for (int i = 0; i < 4; i++) yield return null; var emprise = b.maison.emprise; var toit = b.objet.transform.TransformPoint(new Vector3((emprise.x + emprise.z) / 2, (b.maison.hauteurDuMur + b.maison.hauteurDuFaite) / 2, (emprise.y + emprise.w) / 2));
-            var e = ScenarioBatirChambery.Cliquer(ville.vue.WorldToScreenPoint(toit)); while (e.MoveNext()) yield return null; if (poste.Habitants.Maison != maison || poste.Travaux.Cible != (ClientCite.MAISON, maison)) throw Faux("le clic sur la maison " + maison + " choisit " + poste.Travaux.Cible);
-            var m = Lus(cite); var servie = m.Logis.Single(q => q.Lot == maison); var forge = m.Ateliers.Single(q => q.Lot == maison); string foyers = servie.Foyers + (servie.Foyers > 1 ? " foyers, " : " foyer, ") + servie.Foyers * 5 + " habitants"; for (var a = AttentesDeCapture.Jusqua(() => poste.Habitants.Texte.Contains(foyers), () => "le feuillet ne dit pas « " + foyers + " » : " + poste.Habitants.Texte); a.MoveNext();) yield return null;
-            string dit = poste.Habitants.Texte; foreach (string mot in new[] { cite.Etat.Niveaux[servie.Niveau - 1] + ", forge, ", "\nForgerons : " + forge.Foyers + " foyer", "\nDehors à cette heure :\nForgeron : " }) if (!dit.Contains(mot)) throw Faux("le feuillet ne dit pas « " + mot.Trim() + " » : " + dit);
-            if (TexteDuMonde.Interdit(dit) != null || TexteDuMonde.SansUnite(dit) != null) throw Faux("le feuillet est mal écrit : " + dit); Debug.Log("CAPTURE chambery-gens : « " + dit.Replace("\n", " / ") + " »");
+            var e = ScenarioBatirChambery.Cliquer(ville.vue.WorldToScreenPoint(toit)); while (e.MoveNext()) yield return null; if (poste.Volet.Montree != poste.Pages.Maison || poste.Etat.Cible != (ClientCite.MAISON, maison)) throw Faux("le clic sur la maison " + maison + " choisit " + poste.Etat.Cible);
+            var m = Lus(cite); var servie = m.Logis.Single(q => q.Lot == maison); string dit = ScenarioChambery.Ecrit(poste), quoi = cite.Etat.Niveaux[servie.Niveau - 1]; if (!dit.StartsWith(cite.Etat.Usages["forge"] + " / ", StringComparison.Ordinal) || !dit.Contains(quoi)) throw Faux("sa page ne dit pas « " + quoi + " » : " + dit);
+
+            // Ses habitants : tous ses foyers, et ceux qu'on voit dehors, un par ligne.
+            e = ScenarioBatirChambery.Onglet(poste, PagesDeLaVille.HABITANTS); while (e.MoveNext()) yield return null; string foyers = MotsDuLivre.Compter(servie.Foyers, "foyer", "foyers"), habitants = TexteDuMonde.Nombre(servie.Foyers * 5) + " habitants"; var lignes = MotsDesGens.DUneMaison(maison, cite.Rues.Peuple.Foyers(maison), m, cite.Etat); if (lignes.All(l => l.Libelle != "Forgerons")) throw Faux("aucun forgeron ne loge dans sa forge");
+            for (var a = AttentesDeCapture.Jusqua(() => { dit = ScenarioChambery.Ecrit(poste); return dit.Contains(foyers) && dit.Contains(habitants) && ScenarioChambery.Tait(poste, lignes) == null; }, () => "ses habitants : « " + dit + " » ; " + ScenarioChambery.Tait(poste, lignes)); a.MoveNext();) yield return null;
+            int dehors = cite.Rues.DehorsDe(maison).Count(); if (dehors == 0 || !dit.Contains("Dehors à cette heure") || ScenarioChambery.Rangees(poste).All(x => x.nom != "Forgeron")) throw Faux(dehors + " des siens sont dehors, et sa page dit « " + dit + " »"); Debug.Log("CAPTURE chambery-gens : « " + dit + " »");
             var photo = ScenarioChambery.Montrer(ville); while (photo.MoveNext()) yield return null; yield return ville.vue;
         }
 
         [ScenarioDeCapture("chambery-gens", "4-chantier", Largeur = 1920, Hauteur = 1080)]
         static IEnumerator Chantier(Camera camera)
         {
-            var cite = ScenarioChambery.Cite(); var ville = cite.GetComponent<VilleDeMontagne>(); var poste = cite.GetComponent<PosteDeLaCite>(); ScenarioBatirChambery.Revenir(ville); poste.Habitants.Fermer(); poste.Travaux.Viser(null);
+            var cite = ScenarioChambery.Cite(); var ville = cite.GetComponent<VilleDeMontagne>(); var poste = cite.GetComponent<PosteDeLaCite>(); ScenarioBatirChambery.Revenir(ville); poste.Volet.Fermer();
             var l = cite.Site.Lots.Where(x => cite.Libre(x) && x.Quartier == "bourg" && x.Etages == 2 && x.Usage != "etable").OrderByDescending(x => x.Largeur * x.Fond).First(); GestesDeCapture.Deposer(cite.port, ClientCite.Batir(SAVOIE, CHAMBERY, l.Rang, "logis")); IEnumerator e;
             for (int j = 0; j < 40 && !(cite.Chantiers.FirstOrDefault()?.Etapes[1].Monte > 0.4); j++) { e = ScenarioBatirChambery.Jouer(cite.port, 1); while (e.MoveNext()) yield return null; e = ScenarioBatirChambery.Suivre(cite); while (e.MoveNext()) yield return null; }
             e = Peuplee(cite); while (e.MoveNext()) yield return null; var rues = cite.Rues; var servi = ScenarioBatirChambery.Lue(cite).Chantiers.Single(); var eux = rues.Peuple.Gens.Where(p => p.chantier != null && p.chantier.lot == l.Rang).ToList();
             if (servi.Lot != l.Rang || servi.Bras < 4) throw Faux("le monde ne bâtit pas sur le lot " + l.Rang + " : " + servi.Bras + " bras"); if (eux.Count != servi.Bras) throw Faux(eux.Count + " ouvriers dans la rue pour " + servi.Bras + " bras payés");
             int dehors = eux.Count(p => rues.Suivre(p.Cle, out _, out var i, out _) && i.dehors); if (dehors < servi.Bras * 0.6f) throw Faux(dehors + " ouvriers dehors sur " + servi.Bras);
             e = Montrer(cite, ville, p => p.chantier != null && p.chantier.lot == l.Rang, 24); while (e.MoveNext()) yield return null; var (lui, ecran) = vu; e = ScenarioBatirChambery.Cliquer(ecran); while (e.MoveNext()) yield return null;
-            for (var a = AttentesDeCapture.Jusqua(() => poste.Habitants.Passant != null && poste.Habitants.Texte.Contains("\nPayé en grain au chantier d'une maison.\n"), () => "le clic sur un ouvrier ne dit pas qui le paie : « " + poste.Habitants.Texte + " »"); a.MoveNext();) yield return null;
-            Debug.Log("CAPTURE chambery-gens : jour " + cite.Etat.Tick + ", " + servi.EtapeDite + ", " + servi.Bras + " bras payés, " + dehors + " dehors ; « " + poste.Habitants.Texte.Replace("\n", " / ") + " »");
+            var travail = new[] { new LigneDite { Libelle = "Travaille au chantier", Mesures = new[] { "d'une maison" }, Note = "Payé en grain à la journée." } }; for (var a = AttentesDeCapture.Jusqua(() => poste.Etat.Passant != null && ScenarioChambery.Tait(poste, travail) == null, () => "le clic sur un ouvrier ne dit pas qui le paie : " + ScenarioChambery.Tait(poste, travail)); a.MoveNext();) yield return null;
+            Debug.Log("CAPTURE chambery-gens : jour " + cite.Etat.Tick + ", " + servi.EtapeDite + ", " + servi.Bras + " bras payés, " + dehors + " dehors ; « " + ScenarioChambery.Ecrit(poste) + " »");
             var photo = ScenarioChambery.Montrer(ville); while (photo.MoveNext()) yield return null; yield return ville.vue;
         }
 
@@ -110,12 +115,12 @@ namespace ForgeLocal3D.Captures
                     {
                         var vise = new Vector3(i.ou.x, ville.Sol.Hauteur(i.ou.x, i.ou.z) + 1.5f, i.ou.z); var tour = Quaternion.Euler(inclinaison, cap, 0); if (!Degagee(vise - tour * Vector3.forward * loin, tour)) { caches++; continue; }
                         camera.Aller(new Vector3(i.ou.x, 0, i.ou.z), cap, inclinaison, loin, true); for (int k = 0; k < 3; k++) yield return null; if (!rues.Suivre(p.Cle, out _, out var ici, out _) || !ici.dehors || Vector3.Distance(ici.ou, i.ou) > 0.05f) { partis++; goto suivant; }
-                        Vector3 e = ville.vue.WorldToScreenPoint(corps), part = ville.vue.WorldToViewportPoint(corps); if (part.z <= 0 || part.x < 0.34f || part.x > 0.97f || part.y < 0.26f || part.y > 0.96f) { hors++; continue; } // sous un feuillet
+                        Vector3 e = ville.vue.WorldToScreenPoint(corps), part = ville.vue.WorldToViewportPoint(corps); if (part.z <= 0 || !ScenarioBatirChambery.AuJour(part) || ScenarioBatirChambery.Couvert(e)) { hors++; continue; }
                         var rayon = ville.vue.ScreenPointToRay(e); cite.Viser(rayon, null, out float mur); if (rues.Viser(rayon, mur, pixel) != p) { derriere++; continue; } vu = (p, e); yield break;
                     }
                 suivant:;
             }
-            throw Faux("aucun d'eux ne se voit : " + eux + " personnes, " + dedans + " à l'abri, " + partis + " en marche ; " + caches + " angles derrière un mur, " + hors + " sous un feuillet, " + derriere + " derrière un autre");
+            throw Faux("aucun d'eux ne se voit : " + eux + " personnes, " + dedans + " à l'abri, " + partis + " en marche ; " + caches + " angles derrière un mur, " + hors + " sous un panneau, " + derriere + " derrière un autre");
         }
     }
 }

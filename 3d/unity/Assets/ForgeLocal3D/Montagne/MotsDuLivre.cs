@@ -6,24 +6,28 @@ using Forge.Pont;
 
 namespace Forge.Montagne
 {
-    // Une ligne du livre telle qu'elle s'écrit, et les lieux où elle mène.
-    public sealed class LigneDite { public LigneDeRegistre Ligne; public List<LieuDuLivre> Lieux; }
+    // Une ligne d'une page de la ville : son icône, ce qu'elle nomme, une mesure par colonne, et ce que son infobulle ajoute : `Note`, ce qu'il faut en savoir ; `Faute`, ce qui ne va
+    // pas ; `Phrase`, où mène un clic, vers ses `Lieux`. `Classe` : la teinte du plan qu'elle porte, -1 aucune. `Part` : ce qu'elle remplit, de 0 à 1 ; `Ton` : celui de ses
+    // mesures. Un en-tête nomme les colonnes des lignes qui le suivent.
+    public sealed class LigneDite
+    {
+        public string Cle, Icone, Libelle, Note, Faute, Phrase; public string[] Mesures = new string[0]; public bool EnTete; public Ton Ton = Ton.Normal; public int Classe = -1; public float? Part; public List<LieuDuLivre> Lieux = new List<LieuDuLivre>();
+        // Tout ce qu'elle dit, pour qui la relit.
+        public IEnumerable<string> Mots => new[] { Libelle, Note, Faute, Phrase }.Concat(Mesures).Where(m => m != null);
+    }
 
-    // Les mots du livre : ce que le monde sert de sa ville, dit au joueur, page par page. Chaque nombre en vient et porte son unité ; une
-    // ligne sans rien à dire de plus se tait.
+    // Les mots du livre : ce que le monde sert de sa ville, dit au joueur, page par page. Chaque nombre en vient et porte son unité ; une ligne sans rien à dire de plus se tait.
     public static class MotsDuLivre
     {
-        public static readonly float[] COLONNES_DES_METIERS = { 116, 130, 168 }, COLONNES_DE_LA_HALLE = { 108, 108, 108, 92 }, COLONNES_DU_GRAIN = { 130 }, COLONNES_DES_GESTES = { 146 }, COLONNES_DU_PLAN = { 196, 150 };
-        static readonly List<LieuDuLivre> NULLE_PART = new List<LieuDuLivre>();
-
         // ---------- Les métiers ----------
 
+        // Trois colonnes : les lieux, les foyers, les bras.
         public static List<LigneDite> DesMetiers(LivreLu l)
         {
-            var page = new List<LigneDite>();
+            var page = new List<LigneDite> { new LigneDite { Libelle = "Métiers", Mesures = new[] { "Lieux", "Foyers", "Bras" }, EnTete = true } };
             foreach (var b in l.Bras)
             {
-                var ligne = new LigneDeRegistre { Cle = "metier:" + b.Metier, Libelle = b.Nom };
+                var ligne = new LigneDite { Cle = "metier:" + b.Metier, Icone = SignesDeLaVille.Metier(b.Metier, b.Usage), Libelle = b.Nom };
                 if (b.Usage != null)
                 {
                     ligne.Mesures = new[] { Compter(b.Ateliers, "lieu", "lieux"), Compter(b.Foyers, "foyer", "foyers"), Compter(b.Bras, "bras", "bras") }; long fermes = b.Ateliers - b.Ouverts;
@@ -32,7 +36,7 @@ namespace Forge.Montagne
                 }
                 else if (b.Metier == "ouvriers") { ligne.Mesures = new[] { b.Lieux.Count > 0 ? Compter(b.Lieux.Count, "chantier", "chantiers") : null, null, Compter(b.Bras, "bras", "bras") }; ligne.Note = "Des paysans, payés en grain à la journée."; }
                 else { ligne.Mesures = new[] { null, b.Foyers > 0 ? Compter(b.Foyers, "foyer", "foyers") : null, Compter(b.Personnes, "personne", "personnes") }; if (b.Metier == "malades") ligne.Note = "La fièvre les tient : ni atelier, ni chantier, ni champ."; }
-                page.Add(Dire(ligne, b.Lieux));
+                page.Add(Mener(ligne, b.Lieux));
             }
             return page;
         }
@@ -53,16 +57,26 @@ namespace Forge.Montagne
 
         // ---------- La halle ----------
 
+        // Quatre colonnes : ce qui est en halle, ce qui est entré, ce qui est sorti, la part des habitants pourvus.
         public static List<LigneDite> DeLaHalle(LivreLu l)
         {
-            var page = new List<LigneDite> { Rubrique("Ce que la ville fait"), EnTete(l, "En halle", "Entré", "Sorti", "Pourvus") };
+            var page = new List<LigneDite> { EnTete(l, "En halle", "Entré", "Sorti", "Pourvus") };
             foreach (var b in l.Biens)
-                page.Add(Dire(new LigneDeRegistre { Cle = "bien:" + b.Bien, Libelle = b.Nom, Mesures = new[] { Peser(b.StockKg), Peser(b.EntreKg), Peser(b.SortKg), b.Couverture < 0 ? null : Centieme(b.Couverture) }, Note = Phrase(b.Dit), Faute = b.Cause == null ? null : Manque(b.Cause, l) }, b.Cause != null && b.Cause.Lieux.Count > 0 ? b.Cause.Lieux : b.Lieux));
-            page.Add(Rubrique("Ce que ses ateliers emploient")); page.Add(EnTete(l, "En halle", "Entré", "Sorti"));
-            foreach (var m in l.Matieres)
-                page.Add(Dire(new LigneDeRegistre
+                page.Add(Mener(new LigneDite
                 {
-                    Cle = "matiere:" + m.Matiere, Libelle = m.Nom, Mesures = new[] { Peser(m.StockKg), Peser(m.EntreKg), Peser(m.SortKg) }, Note = Phrase(m.Dit + (m.DonneKgParJour < 0 ? "" : " ; " + Peser(m.DonneKgParJour) + " par jour au plus")),
+                    Cle = "bien:" + b.Bien, Icone = SignesDeLaVille.Matiere(b.Bien), Libelle = b.Nom, Mesures = new[] { Peser(b.StockKg), Peser(b.EntreKg), Peser(b.SortKg), b.Couverture < 0 ? null : Centieme(b.Couverture) }, Part = b.Couverture < 0 ? (float?)null : (float)b.Couverture, Note = Phrase(b.Dit), Faute = b.Cause == null ? null : Manque(b.Cause, l),
+                }, b.Cause != null && b.Cause.Lieux.Count > 0 ? b.Cause.Lieux : b.Lieux));
+            return page;
+        }
+
+        // Trois colonnes : ce qui est en halle, ce qui est entré, ce qui est sorti.
+        public static List<LigneDite> DesMatieres(LivreLu l)
+        {
+            var page = new List<LigneDite> { EnTete(l, "En halle", "Entré", "Sorti") };
+            foreach (var m in l.Matieres)
+                page.Add(Mener(new LigneDite
+                {
+                    Cle = "matiere:" + m.Matiere, Icone = SignesDeLaVille.Matiere(m.Matiere), Libelle = m.Nom, Mesures = new[] { Peser(m.StockKg), Peser(m.EntreKg), Peser(m.SortKg) }, Note = Phrase(m.Dit + (m.DonneKgParJour < 0 ? "" : " ; " + Peser(m.DonneKgParJour) + " par jour au plus")),
                     Faute = m.Manque ? m.Epuisee ? "Il n'y en a plus, et des ateliers l'attendent." : "Des ateliers en attendent encore." : m.Epuisee ? "Il n'y en a plus à prendre." : null,
                 }, m.Lieux));
             return page;
@@ -86,17 +100,25 @@ namespace Forge.Montagne
 
         // ---------- Le grain ----------
 
-        public static List<LigneDite> DuGrain(LivreLu l)
+        // Le grain des habitants : ce qu'ils en ont et les jours qu'il leur fait, puis ses mouvements.
+        public static List<LigneDite> DuPanier(LivreLu l)
         {
-            var p = l.Panier; var g = l.Grenier; var page = new List<LigneDite> { Rubrique("Le grain des habitants") }; long jours = (long)Math.Floor(p.ReserveJours), dus = (long)Math.Ceiling(p.DetteJours - 0.05);
-            page.Add(Dire(new LigneDeRegistre
+            var p = l.Panier; long jours = (long)Math.Floor(p.ReserveJours), dus = (long)Math.Ceiling(p.DetteJours - 0.05);
+            var page = new List<LigneDite> { Mener(new LigneDite
             {
-                Cle = "panier", Libelle = "Dans leurs greniers", Mesures = new[] { Peser(p.StockKg) }, Note = !p.Habite ? null : jours > 0 ? "De quoi manger " + TexteDuMonde.Jours(jours) + "." : "Pas de quoi manger un jour.",
+                Cle = "panier", Icone = SignesDeLaVille.GRAIN, Libelle = "Grain des habitants", Mesures = new[] { Peser(p.StockKg), !p.Habite ? null : jours > 0 ? TexteDuMonde.Jours(jours) + " de vivres" : "moins d'un jour de vivres" }, Note = !p.Habite ? null : jours > 0 ? "De quoi manger " + TexteDuMonde.Jours(jours) + "." : "Pas de quoi manger un jour.",
                 Faute = p.FaimJours > 0 || dus > 0 ? "Tout le bourg a faim" + (p.FaimJours > 0 ? " depuis " + TexteDuMonde.Jours(p.FaimJours) : "") + (dus > 0 ? ", et il manque à chacun " + TexteDuMonde.Jours(dus) + " de grain." : ".") : null,
-            }, p.Lieux)); page.Add(EnTete(l));
-            foreach (var m in p.Postes) page.Add(Mouvement("panier:", m, AU_PANIER));
-            page.Add(Rubrique("Le grain du maître"));
-            page.Add(Dire(new LigneDeRegistre { Cle = "grenier", Libelle = "Dans son grenier", Mesures = new[] { Peser(g.StockKg) }, Note = g.ReserveKg > 0 ? "Les chantiers en laissent " + Peser(g.ReserveKg) + " : sa réserve." : null, Faute = g.ReserveKg > g.StockKg ? "La réserve n'y est pas : les chantiers attendent." : null }, g.Lieux)); page.Add(EnTete(l));
+            }, p.Lieux), EnTete(l) };
+            foreach (var m in p.Postes) page.Add(Mouvement("panier:", m, AU_PANIER)); return page;
+        }
+        // Le grain du maître : ce qu'il en a, ce que ses chantiers doivent en laisser, puis ses mouvements.
+        public static List<LigneDite> DuGrenier(LivreLu l)
+        {
+            var g = l.Grenier; var page = new List<LigneDite> { Mener(new LigneDite
+            {
+                Cle = "grenier", Icone = SignesDeLaVille.GRENIER, Libelle = "Grenier du maître", Mesures = new[] { Peser(g.StockKg), g.ReserveKg > 0 ? "réserve de " + Peser(g.ReserveKg) : null }, Note = g.ReserveKg > 0 ? "Les chantiers en laissent " + Peser(g.ReserveKg) + " : sa réserve." : null,
+                Faute = g.ReserveKg > g.StockKg ? "La réserve n'y est pas : les chantiers attendent." : null,
+            }, g.Lieux), EnTete(l) };
             foreach (var m in g.Postes) page.Add(Mouvement("grenier:", m, AU_GRENIER)); return page;
         }
 
@@ -109,41 +131,60 @@ namespace Forge.Montagne
         {
             { "levees", "Levé sur ses terres" }, { "droits", "Droits du moulin et du four" }, { "commerce", "Commerce" }, { "salaires", "Journées des chantiers" }, { "pertes", "Gâté" }, { "gestes", "Dépensé par ordre" }, { "guerre", "Pris par la guerre" }, { "repas", "Mangé par ses gens" }, { "departs", "Emporté" }, { "recolte", "Récolté" }, { "feux", "Brûlé" },
         };
-        static LigneDite Mouvement(string stock, MouvementDuLivre m, Dictionary<string, string> mots) => Dire(new LigneDeRegistre { Cle = stock + m.Poste, Libelle = mots.TryGetValue(m.Poste, out string dit) ? dit : "Autre", Mesures = new[] { (m.Kg > 0 ? "+" : "") + Peser(m.Kg) } }, m.Lieux);
+        static LigneDite Mouvement(string stock, MouvementDuLivre m, Dictionary<string, string> mots) => Mener(new LigneDite { Cle = stock + m.Poste, Icone = SignesDeLaVille.Mouvement(m.Poste), Libelle = mots.TryGetValue(m.Poste, out string dit) ? dit : "Autre", Mesures = new[] { (m.Kg > 0 ? "+" : "") + Peser(m.Kg) }, Ton = m.Kg > 0 ? Ton.Bon : Ton.Mauvais }, m.Lieux);
 
         // ---------- Le plan ----------
 
-        // Ce que le plan promet ; ses eaux, de la plus sale à la plus claire, et qui les salit ; le pire mot de chaque vue et les maisons qui le
-        // portent ; puis les feux et les fièvres passés, du plus récent au plus ancien.
-        public static List<LigneDite> DuPlan(LivreLu l)
+        // Ce que ce plan promet, si rien n'y change.
+        public static List<LigneDite> DesPromesses(AttenduLu a) => new List<LigneDite>
         {
-            var p = l.Plan; var page = new List<LigneDite> { Rubrique("Si rien n'y change, en " + TexteDuMonde.Nombre(p.Ans) + " ans") }; void Promettre(string quoi, double n, string un, string plusieurs) => page.Add(Dire(new LigneDeRegistre { Libelle = quoi, Mesures = new[] { null, Compter((long)Math.Round(n), un, plusieurs) } }, NULLE_PART));
-            Promettre("Le feu y prendra", p.Attendu.Incendies, "incendie", "incendies"); Promettre("Il brûlera", p.Attendu.Maisons, "maison", "maisons"); Promettre("La fièvre y viendra", p.Attendu.Fievres, "fièvre", "fièvres"); Promettre("Feux et fièvres tueront", p.Attendu.Morts, "habitant", "habitants");
-            page.Add(Rubrique("Les eaux"));
+            Promettre(SignesDeLaVille.RUINE, "Le feu y prendra", a.Incendies, "incendie", "incendies"), Promettre(SignesDeLaVille.LOGIS, "Il brûlera", a.Maisons, "maison", "maisons"), Promettre(SignesDeLaVille.FIEVRE, "La fièvre y viendra", a.Fievres, "fièvre", "fièvres"), Promettre(SignesDeLaVille.MORTS, "Feux et fièvres tueront", a.Morts, "habitant", "habitants"),
+        };
+        static LigneDite Promettre(string icone, string quoi, double n, string un, string plusieurs) => new LigneDite { Icone = icone, Libelle = quoi, Mesures = new[] { Compter((long)Math.Round(n), un, plusieurs) } };
+
+        // Ses eaux, de la plus sale à la plus claire ; sous chaque eau sale, qui la salit d'abord.
+        public static List<LigneDite> DesEaux(PlanDuLivre p)
+        {
+            var page = new List<LigneDite>();
             foreach (var e in p.Eaux)
             {
-                page.Add(Dire(new LigneDeRegistre { Cle = "eau:" + e.Nom, Libelle = e.Nom, Mesures = new[] { e.Mot, Compter(e.Habitants, "habitant", "habitants") } }, e.Lieux));
-                if (e.Classe >= SALE && e.Souillent.Count > 0) { var s = e.Souillent[0]; page.Add(Dire(new LigneDeRegistre { Cle = "rejet:" + e.Nom, Libelle = "Qui la salit d'abord : " + s.Nom.ToLowerInvariant(), Mesures = new[] { Centieme(s.Part), Compter(s.Maisons, "maison", "maisons") } }, s.Lieux)); }
+                page.Add(Mener(new LigneDite { Cle = "eau:" + e.Nom, Icone = SignesDeLaVille.PASTILLE, Classe = e.Classe, Libelle = e.Nom, Mesures = new[] { e.Mot, Compter(e.Habitants, "habitant", "habitants") } }, e.Lieux));
+                if (e.Classe >= SALE && e.Souillent.Count > 0) { var s = e.Souillent[0]; page.Add(Mener(new LigneDite { Cle = "rejet:" + e.Nom, Icone = SignesDeLaVille.Usage(s.Usage), Libelle = "Salie d'abord par : " + s.Nom.ToLowerInvariant(), Note = Centieme(s.Part) + " de ses souillures.", Mesures = new[] { Centieme(s.Part), Compter(s.Maisons, "maison", "maisons") } }, s.Lieux)); }
             }
-            page.Add(Rubrique("Les maisons les plus mal placées")); foreach (var v in p.Vues) { var pire = v.Mots[v.Pire]; page.Add(Dire(new LigneDeRegistre { Cle = "vue:" + v.Vue, Libelle = v.Nom, Mesures = new[] { pire.mot, Compter(pire.maisons, "maison", "maisons") }, Note = Phrase(v.Dit) }, v.Lieux)); }
-            page.Add(Rubrique("Feux et fièvres")); var malheurs = new List<(long jours, LigneDite ligne)>();
-            foreach (var i in p.Incendies) malheurs.Add((i.IlYAJours, Dire(new LigneDeRegistre { Cle = "feu:" + i.Tick, Libelle = "Feu, " + i.Rue, Mesures = new[] { FeuilletDesTravaux.IlYA(i.IlYAJours), Compter(i.Lots.Count, "maison", "maisons") }, Note = Bilan(i.Morts, i.GrainKg > 0 ? Peser(i.GrainKg) + " de grain brûlé" : null, i.EnRuine > 0 ? Compter(i.EnRuine, "maison encore en ruine", "maisons encore en ruine") : null) }, i.Lieux)));
-            foreach (var f in p.Fievres) malheurs.Add((f.IlYAJours, Dire(new LigneDeRegistre { Cle = "fievre:" + f.Tick + ":" + f.Nom, Libelle = "Fièvre, " + f.Nom, Mesures = new[] { FeuilletDesTravaux.IlYA(f.IlYAJours), Compter(f.Malades, "malade", "malades") }, Note = Bilan(f.Morts, f.EnCours ? "elle court encore" : null) }, f.Lieux)));
-            foreach (var m in malheurs.OrderBy(m => m.jours)) page.Add(m.ligne); if (malheurs.Count == 0) page.Add(Dire(new LigneDeRegistre { Libelle = "Ni feu ni fièvre encore." }, NULLE_PART)); return page;
+            return page;
         }
         const int SALE = 2; // le mot à partir duquel une eau vaut qu'on dise qui la salit
+
+        // Les maisons les plus mal placées, vue par vue : le pire mot, et combien le portent.
+        public static List<LigneDite> DesPires(PlanDuLivre p) => p.Vues.ConvertAll(v => { var pire = v.Mots[v.Pire]; return Mener(new LigneDite { Cle = "vue:" + v.Vue, Icone = SignesDeLaVille.PASTILLE, Classe = v.Pire, Libelle = v.Nom, Mesures = new[] { pire.mot, Compter(pire.maisons, "maison", "maisons") }, Note = Phrase(v.Dit) }, v.Lieux); });
+
+        // Les feux et les fièvres passés, du plus récent au plus ancien.
+        public static List<LigneDite> DesMalheurs(PlanDuLivre p)
+        {
+            var malheurs = new List<(long jours, LigneDite ligne)>();
+            foreach (var i in p.Incendies) malheurs.Add((i.IlYAJours, Mener(new LigneDite { Cle = "feu:" + i.Tick, Icone = SignesDeLaVille.RUINE, Libelle = "Feu, " + i.Rue, Mesures = new[] { MotsDesTravaux.IlYA(i.IlYAJours), Compter(i.Lots.Count, "maison", "maisons") }, Note = Bilan(i.Morts, i.GrainKg > 0 ? Peser(i.GrainKg) + " de grain brûlé" : null, i.EnRuine > 0 ? Compter(i.EnRuine, "maison encore en ruine", "maisons encore en ruine") : null) }, i.Lieux)));
+            foreach (var f in p.Fievres) malheurs.Add((f.IlYAJours, Mener(new LigneDite { Cle = "fievre:" + f.Tick + ":" + f.Nom, Icone = SignesDeLaVille.FIEVRE, Libelle = "Fièvre, " + f.Nom, Mesures = new[] { MotsDesTravaux.IlYA(f.IlYAJours), Compter(f.Malades, "malade", "malades") }, Note = Bilan(f.Morts, f.EnCours ? "elle court encore" : null) }, f.Lieux)));
+            return malheurs.OrderBy(m => m.jours).Select(m => m.ligne).ToList();
+        }
         static string Bilan(long morts, params string[] reste) => Phrase(string.Join(", ", new[] { morts > 0 ? Compter(morts, "mort", "morts") : "aucun mort" }.Concat(reste.Where(r => r != null))));
 
         // ---------- Ce que la ville a fait seule ----------
 
+        // Du plus récent au plus ancien ; la mesure dit quand.
         public static List<LigneDite> DesGestes(LivreLu l, CiteLue c)
         {
-            var page = new List<LigneDite> { Rubrique(c.Joueur != null && c.Joueur == c.Maitre ? "Ce que les syndics ont fait" : "Ce que son maître a fait") }; int rang = 0;
-            foreach (var g in l.Gestes)
-                page.Add(Dire(new LigneDeRegistre { Cle = "geste:" + g.Tick + ":" + rang++, Libelle = LeGeste(g, c), Mesures = new[] { FeuilletDesTravaux.IlYA(g.IlYAJours) }, Note = Raison(g.Regle), Faute = g.Refus == null ? null : TexteDuMonde.Refus("Refusé par le monde : " + g.Refus) }, g.Lieux));
-            if (rang == 0) page.Add(Dire(new LigneDeRegistre { Libelle = "Rien encore." }, NULLE_PART)); return page;
+            int rang = 0; return l.Gestes.ConvertAll(g => Mener(new LigneDite { Cle = "geste:" + g.Tick + ":" + rang++, Icone = Signe(g), Libelle = LeGeste(g, c), Mesures = new[] { MotsDesTravaux.IlYA(g.IlYAJours) }, Note = Raison(g.Regle), Faute = g.Refus == null ? null : TexteDuMonde.Refus("Refusé par le monde : " + g.Refus) }, g.Lieux));
         }
+        // À qui ces gestes sont dus.
+        public static string DeQui(CiteLue c) => c.Joueur != null && c.Joueur == c.Maitre ? "Ce que les syndics ont fait" : "Ce que son maître a fait";
 
+        static string Signe(GesteDuLivre g)
+        {
+            switch (g.Geste)
+            {
+                case "ameliorer_une_maison": return "Cabinet/ameliorer"; case "agrandir_la_ville": return SignesDeLaVille.Ouvrage(g.Ouvrage, null); case "ouvrir_grenier": return SignesDeLaVille.GRENIER; case "donner_une_consigne": return SignesDeLaVille.CONSIGNE; default: return SignesDeLaVille.Usage(g.Usage);
+            }
+        }
         static string LeGeste(GesteDuLivre g, CiteLue c)
         {
             string usage = g.Usage != null && c.Usages.TryGetValue(g.Usage, out string nom) ? nom.ToLowerInvariant() : null;
@@ -170,13 +211,11 @@ namespace Forge.Montagne
 
         // ---------- Les tournures ----------
 
-        static LigneDite Rubrique(string titre) => new LigneDite { Ligne = new LigneDeRegistre { Libelle = titre, Rubrique = true }, Lieux = NULLE_PART };
-        static LigneDite EnTete(LivreLu l, params string[] colonnes) => new LigneDite { Ligne = new LigneDeRegistre { Libelle = l.Jours > 0 ? "Depuis " + TexteDuMonde.Jours(l.Jours) : "Depuis ce matin", Mesures = colonnes, EnTete = true }, Lieux = NULLE_PART };
+        static LigneDite EnTete(LivreLu l, params string[] colonnes) => new LigneDite { Libelle = l.Jours > 0 ? "Depuis " + TexteDuMonde.Jours(l.Jours) : "Depuis ce matin", Mesures = colonnes, EnTete = true };
         // Une ligne qui a des lieux dit au survol où mène un clic.
-        static LigneDite Dire(LigneDeRegistre l, List<LieuDuLivre> lieux)
+        public static LigneDite Mener(LigneDite l, List<LieuDuLivre> lieux)
         {
-            if (lieux.Count == 1) l.Phrase = lieux[0].Nom != null ? "Y mène : " + lieux[0].Nom + "." : lieux[0].Lot >= 0 ? "Mène à cette maison." : "Mène sur place."; else if (lieux.Count > 1) l.Phrase = "Mène au premier de ses " + Compter(lieux.Count, "lieu", "lieux") + " ; cliquez encore pour le suivant.";
-            return new LigneDite { Ligne = l, Lieux = lieux };
+            l.Lieux = lieux; if (lieux.Count == 1) l.Phrase = lieux[0].Nom != null ? "Y mène : " + lieux[0].Nom + "." : lieux[0].Lot >= 0 ? "Mène à cette maison." : "Mène sur place."; else if (lieux.Count > 1) l.Phrase = "Mène au premier de ses " + Compter(lieux.Count, "lieu", "lieux") + " ; cliquez encore pour le suivant."; return l;
         }
 
         static string Nom(LivreLu l, string matiere) => matiere == null ? null : (l.Biens.Find(b => b.Bien == matiere)?.Nom ?? l.Matieres.Find(m => m.Matiere == matiere)?.Nom)?.ToLowerInvariant();

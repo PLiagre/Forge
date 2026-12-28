@@ -33,6 +33,10 @@ namespace Forge.Interface
         CarteDessinee carte; HorlogeDeCarte horloge; FicheDeCellule fiche; CalquesCarte calques; CarteDeLaGuerre laGuerre; Text etat; IReadOnlyList<Page> pages;
         readonly Dictionary<long, CelluleDeCarte> cellules = new Dictionary<long, CelluleDeCarte>(); CarteLue indexee; readonly HashSet<long> eclairees = new HashSet<long>(); string ensembleEclaire;
         string centreSur; // la maison sur le siège de laquelle la vue s'est posée, une fois
+        // La terre où la ville renvoie : la carte s'ouvre sur elle et montre sa province, au lieu de se poser sur le siège. Nulle, elle se pose sur le siège.
+        public static long? Destination { get; set; }
+        // Les dernières couleurs données aux pays : la ville, qui ne dessine pas la carte, montre les mêmes.
+        public static CouleursDesPays Couleurs { get; private set; }
         int version = -1; bool avecLAccueil = true, eloigne; Vector2? depart;
 
         void Start() => Construire();
@@ -85,7 +89,7 @@ namespace Forge.Interface
             if (carte.camera != null && carte.camera.rect != TOUT_L_ECRAN) carte.camera.rect = TOUT_L_ECRAN;
             // Une terre marquée à l'accueil disait un pays : elle ne se garde pas quand la partie s'ouvre.
             Accueil.Afficher(); bool accueil = Accueil.Ouvert; if (avecLAccueil && !accueil && Retenue == null) carte.Demarquer(); avecLAccueil = accueil;
-            string pays = Partie?.Jouable?.Pays.Id; Ecran.Afficher(laGuerre.Terres, laGuerre.Guerres, pays != null && laGuerre.Terres != null ? laGuerre.CouleurDuPays(pays) : (Color?)null, Accueil.Choisi);
+            if (laGuerre.Couleurs != null) Couleurs = laGuerre.Couleurs; string pays = Partie?.Jouable?.Pays.Id; Ecran.Afficher(laGuerre.Terres, laGuerre.Guerres, pays != null && laGuerre.Terres != null ? laGuerre.CouleurDuPays(pays) : (Color?)null, Accueil.Choisi);
             bool prete = carte.CellulesServies >= 0; if (etat.gameObject.activeSelf == prete) etat.gameObject.SetActive(!prete); if (!prete) etat.text = carte.TexteAffiche ?? "La carte se prépare…"; if (Volet.Rail.gameObject.activeSelf == accueil) Volet.Rail.gameObject.SetActive(!accueil);
             if (version != Ecran.Etat.Version) { version = Ecran.Etat.Version; Volet.Recrire(); } Volet.Afficher(); Affaires.Afficher(Armee.Choisie); Armee.Afficher(); laGuerre.Tenue = Armee.Choisie; laGuerre.Viser(Armee.Choisie, Armee.Marche); Bourg.Afficher(Time.realtimeSinceStartupAsDouble); Ville.Afficher();
             Ecran.Vue.Montrer(!accueil && carte.Vue != null && carte.camera != null && SiegePlace() != null); Liberer(); CentrerSurLeSiege(false); Eclairer();
@@ -168,7 +172,8 @@ namespace Forge.Interface
         // Quand la maison du joueur est servie, la vue se pose une fois sur son siège ; ensuite le joueur la mène, et « Ma capitale » (`forcer`) l'y ramène.
         void CentrerSurLeSiege(bool forcer)
         {
-            var lue = Partie?.Maison; if (lue == null || !lue.Presente || !forcer && lue.Donnees.Id == centreSur || carte.Vue == null || carte.camera == null || !(SiegePlace() is Vector3 ici)) return; centreSur = lue.Donnees.Id; Viser(ici, DEMI_SUR_LE_SIEGE_KM);
+            var lue = Partie?.Maison; if (lue == null || !lue.Presente || !forcer && lue.Donnees.Id == centreSur || carte.Vue == null || carte.camera == null || !(SiegePlace() is Vector3 ici)) return; centreSur = lue.Donnees.Id;
+            if (Destination is long ailleurs && CelluleDe(ailleurs) != null) { Destination = null; Viser(ici, DEMI_SUR_LE_SIEGE_KM); Ecran.Main.Garder(ailleurs); return; } Destination = null; Viser(ici, DEMI_SUR_LE_SIEGE_KM);
         }
 
         // La partie de l'écran que l'interface laisse à la carte, en parts de la fenêtre depuis le bas à gauche : sous le bandeau, et à droite du volet ouvert. `toile`,

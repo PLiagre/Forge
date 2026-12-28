@@ -197,6 +197,27 @@ def test_ce_qu_une_alerte_mesure(calme, noms):
     assert gravites == sorted(gravites) and len(set(gravites)) > 1
 
 
+def test_un_malheur_dit_sa_rue_ou_son_point_d_eau(calme, noms):
+    """Le joueur sait où regarder : le feu nomme sa rue, la fièvre l'eau d'où elle est partie, telles que le site de la ville les nomme."""
+    site = Q.site_de(CHAMBERY)
+    points = {Q.RIVIERE: site.document["eau"]["nom"], **{p["nom"]: p["nom"] for p in site.document["communs"] if p["sorte"] in ("puits", "fontaine")}}
+
+    def dit(sorte):
+        return next(a["cas"][0]["dit"] for a in A.document_des_alertes(calme, SAVOIE, noms)["alertes"] if a["sorte"] == sorte)
+
+    lots = sorted(C.lire_cite(calme, CHAMBERY).maisons)
+    rues = set()
+    for lot in lots[:: len(lots) // 12]:
+        calme.quartiers = {CHAMBERY: Q.Quartiers(incendies=(Q.Incendie(JOUR - 2, lot, (lot,), 0, 0.0),))}
+        rue = Q.rue_de(site, lot)
+        rues.add(rue)
+        assert rue and dit("incendie") == f"Le feu a pris 1 maison à Chambéry, {rue}"
+    assert len(rues) > 3 and len(points) > 4
+    for place, nom in points.items():
+        calme.quartiers = {CHAMBERY: Q.Quartiers(fievres=(Q.Fievre(JOUR - 1, JOUR + 9, place, (), 12, 0),))}
+        assert dit("fievre") == f"Fièvre à Chambéry : 12 malades, {nom}"
+
+
 def test_un_vassal_compte_pour_la_guerre_et_la_famine_pas_pour_le_grain(calme, noms):
     cid, vassal = _lieu_d_un_vassal(calme)
     lieu = calme.cells[cid].lieux[0]

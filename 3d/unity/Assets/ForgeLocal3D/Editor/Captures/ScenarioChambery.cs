@@ -2,6 +2,8 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Forge.Interface;
+using Forge.Interface.Editor;
 using Forge.Montagne;
 using Forge.Pont;
 using UnityEngine;
@@ -65,14 +67,16 @@ namespace ForgeLocal3D.Captures
         [ScenarioDeCapture("chambery", "3-construire", Largeur = 1920, Hauteur = 1080)]
         static IEnumerator Construire(Camera camera)
         {
-            var cite = Cite(); var ville = cite.GetComponent<VilleDeMontagne>(); var poste = cite.GetComponent<PosteDeLaCite>(); Bouton(poste, "Construire (B)").onClick.Invoke();
+            var cite = Cite(); var ville = cite.GetComponent<VilleDeMontagne>(); var poste = cite.GetComponent<PosteDeLaCite>(); Bouton(poste, BarreDeLaCite.BATIR).onClick.Invoke();
             for (var a = AttentesDeCapture.Jusqua(() => poste.Construit && Shader.GetGlobalFloat("_SolConstruire") > 0.99f, () => "le mode construction ne s'ouvre pas"); a.MoveNext();) yield return null;
             int libres = cite.Site.Lots.Count(cite.Libre); if (libres < 100 || libres + cite.Maisons.Count != cite.Site.Lots.Count) throw Faux(libres + " parcelles libres pour " + cite.Site.Lots.Count + " lots");
             if (cite.Site.LibreM2 * 2 < cite.Site.ABatirM2) throw Faux("moins de la moitié du sol est libre : " + cite.Site.LibreM2 + " m² sur " + cite.Site.ABatirM2);
             var dedans = cite.Site.Lots.Where(l => cite.Libre(l) && (l.Quartier == "bourg" || l.Quartier == "terrasse")).ToArray(); if (dedans.Length < 50 || !dedans.Any(l => l.Quartier == "terrasse")) throw Faux("trop peu de parcelles libres dans les murs, ou aucune sous le château : " + dedans.Length);
+            // La page des travaux en dit le compte.
+            string compte = TexteDuMonde.Nombre(libres); if (poste.Volet.Montree?.Nom != PagesDeLaVille.TRAVAUX || !Rangees(poste).Any(r => r.nom == "Parcelles libres" && r.dits.Contains(compte))) throw Faux("la page des travaux ne dit pas ses " + compte + " parcelles libres : " + Ecrit(poste));
             ville.vue.GetComponent<CameraDeLaCite>().Aller(new Vector3(40, 0, -10), 318, 32, 330, true);
             var m = Montrer(ville); while (m.MoveNext()) yield return null;
-            Debug.Log("CAPTURE chambery : " + libres + " parcelles libres, dont " + dedans.Length + " dans les murs ; « " + poste.Ligne.text + " »");
+            Debug.Log("CAPTURE chambery : " + libres + " parcelles libres, dont " + dedans.Length + " dans les murs ; « " + Ecrit(poste) + " »");
             yield return ville.vue;
         }
 
@@ -100,7 +104,7 @@ namespace ForgeLocal3D.Captures
         {
             const int SEMAINE = 7; const float PAS_VISIBLE = 0.12f;
             var cite = Cite(); var ville = cite.GetComponent<VilleDeMontagne>(); var poste = cite.GetComponent<PosteDeLaCite>(); var saison = cite.GetComponent<SaisonDeLaCite>() ?? throw Faux("la cité ne suit aucune date");
-            if (poste.Construit) Bouton(poste, "Construire (B)").onClick.Invoke();
+            if (poste.Construit) Bouton(poste, BarreDeLaCite.BATIR).onClick.Invoke();
             Arreter(cite.port); // les jours de l'épreuve sont comptés : l'horloge n'en joue pas de plus
             long reste = jour - DateServie(cite.port).JourDeLAnnee; if (reste < SEMAINE) throw Faux("le monde est déjà au jour " + (jour - reste)); Saison depart = ville.Ambiance.Actuelle, avant = depart; float pire = 0;
             void Suivre() { var s = ville.Ambiance.Actuelle; pire = Mathf.Max(pire, Mathf.Abs(s.couverture - avant.couverture), Mathf.Abs(s.feuillage - avant.feuillage), Mathf.Abs(s.ciel - avant.ciel), Mathf.Abs(s.verdure - avant.verdure)); avant = s; }
@@ -124,7 +128,27 @@ namespace ForgeLocal3D.Captures
         }
 
         internal static CiteDeMontagne Cite() => Object.FindFirstObjectByType<CiteDeMontagne>() ?? throw Faux("aucune cité dans la scène « " + SceneManager.GetActiveScene().name + " »");
-        internal static Button Bouton(PosteDeLaCite poste, string nom) => poste.Toile.GetComponentsInChildren<Button>(true).SingleOrDefault(b => b.name == nom) ?? throw Faux("bouton « " + nom + " » absent");
+        // La commande de ce nom, la seule que l'écran montre ; `dans` : là où la chercher, quand le rail et un onglet portent le même nom.
+        internal static Button Bouton(PosteDeLaCite poste, string nom, Transform dans = null)
+        {
+            var tous = (dans ?? poste.Toile.transform).GetComponentsInChildren<Button>(); var choisis = tous.Where(b => b.name == nom).ToArray(); return choisis.Length == 1 ? choisis[0] : throw Faux("« " + nom + " » : " + choisis.Length + " commandes parmi " + string.Join(", ", tous.Select(b => b.name)));
+        }
+
+        // Tout ce qu'écrit le volet, de haut en bas ; et ses rangées : leur nom, puis chaque texte qu'elles montrent, ce nom compris.
+        internal static string Ecrit(PosteDeLaCite poste) => string.Join(" / ", DefautsDeLEcran.Textes(poste.Volet.Cadre).Select(t => t.text.Replace("\n", " ")));
+        internal static List<(string nom, string[] dits)> Rangees(PosteDeLaCite poste) => poste.Volet.Cadre.GetComponentsInChildren<Button>().Where(b => b.transform.Find("Texte") != null && b.transform.parent.name == "Page").Select(b => (b.name, DefautsDeLEcran.Textes(b.transform).Select(t => t.text).ToArray())).ToList();
+        // Ce que la page ouverte tait de ces lignes : l'une manque, une autre montre ce que le monde n'a pas dit, ou ni elle ni son infobulle ne disent tout. Nul si tout y est.
+        internal static string Tait(PosteDeLaCite poste, IEnumerable<LigneDite> lignes)
+        {
+            var rangees = poste.Volet.Cadre.GetComponentsInChildren<Button>(); bool vide = true;
+            foreach (var l in lignes.Where(l => !l.EnTete))
+            {
+                vide = false; var rangee = rangees.FirstOrDefault(b => b.name == l.Libelle); if (rangee == null) return "« " + l.Libelle + " » manque : " + Ecrit(poste); var dits = DefautsDeLEcran.Textes(rangee.transform).Select(t => t.text).ToArray(); string bulle = rangee.GetComponent<Infobulle>().Phrase ?? ""; var mesures = l.Mesures.Where(m => !string.IsNullOrEmpty(m)).ToArray();
+                if (dits[0] != l.Libelle || dits.Skip(1).Except(mesures).Any()) return "« " + l.Libelle + " » montre « " + string.Join(" | ", dits) + " » au lieu de « " + string.Join(" | ", mesures) + " »";
+                foreach (string mot in mesures.Where(m => !dits.Contains(m)).Concat(new[] { l.Note?.Trim('\n'), l.Faute }.Where(m => !string.IsNullOrEmpty(m)))) if (!bulle.Contains(mot)) return "« " + l.Libelle + " » ne dit nulle part « " + mot + " » : « " + bulle + " »";
+            }
+            return vide ? "aucune ligne à lire" : null;
+        }
 
         // Attend que la cité soit dressée ; une absence s'arrête en disant pourquoi.
         internal static IEnumerator Dressee()
@@ -133,10 +157,10 @@ namespace ForgeLocal3D.Captures
             for (var a = AttentesDeCapture.Jusqua(() => { cite = Object.FindFirstObjectByType<CiteDeMontagne>(); if (cite != null && cite.Absence != null) throw Faux(cite.Absence); return cite != null && cite.Batie; }, () => "la cité ne se dresse pas (scène « " + SceneManager.GetActiveScene().name + " »)"); a.MoveNext();) yield return null;
         }
 
-        // Pose les feuillets devant la caméra de la cité, au format de la photo : celle d'une caméra ne voit pas une toile posée sur
+        // Pose l'écran devant la caméra de la cité, au format de la photo : celle d'une caméra ne voit pas une toile posée sur
         // l'écran. Attend que le voile se lève et que la caméra se pose. Sans anticrénelage temporel : il mêlerait les lettres à la vue
         // d'avant.
-        // Les feuillets se mesurent à l'écran : jusqu'à la photo, la caméra a celui du joueur, pas la fenêtre d'un Unity sans écran. La souris
+        // Les panneaux se mesurent à l'écran : jusqu'à la photo, la caméra a celui du joueur, pas la fenêtre d'un Unity sans écran. La souris
         // d'une épreuve attend au bord : là où elle a cliqué, un autre écran montrerait un autre bouton.
         static RenderTexture ecran;
         internal static IEnumerator Montrer(VilleDeMontagne ville)
@@ -145,22 +169,18 @@ namespace ForgeLocal3D.Captures
             var poste = ville.GetComponent<PosteDeLaCite>(); var toile = poste.Toile; ville.vue.aspect = 1920f / 1080f; ville.vue.GetUniversalAdditionalCameraData().antialiasing = AntialiasingMode.None;
             toile.renderMode = RenderMode.ScreenSpaceCamera; toile.worldCamera = ville.vue; toile.planeDistance = ville.vue.nearClipPlane + ScenarioAccueil.ECART_DE_PLAN;
             for (var a = AttentesDeCapture.Jusqua(() => !poste.Voilee, () => "le voile ne se lève pas"); a.MoveNext();) yield return null;
-            // Les feuillets se relisent quatre fois par seconde : ils ont le temps de se ranger dans cet écran-là.
+            // Une page qui vit se relit quatre fois par seconde : elle a le temps de se ranger dans cet écran-là.
             float ranges = Time.realtimeSinceStartup + 1; for (int i = 0; i < 40 || Time.realtimeSinceStartup < ranges; i++) yield return null;
-            Lisibles(toile); ville.DetaillerIci(ville.vue.transform.position, ville.vue.fieldOfView);
+            Lisible(poste); ville.DetaillerIci(ville.vue.transform.position, ville.vue.fieldOfView);
         }
 
-        // Aucun feuillet n'en couvre un autre, ni la barre des commandes, ni l'étiquette d'un puits, ni ne sort de l'écran : tout ce que le joueur a sous les yeux se lit
-        // en entier.
-        static void Lisibles(Canvas toile)
+        // Tout ce que le joueur a sous les yeux se lit en entier : aucune commande muette ou sans icône, aucun texte hors de sa boîte, aucun identifiant du monde ; aucun panneau n'en couvre un autre, ni l'étiquette d'un puits, ni ne sort de
+        // l'écran ; et aucune réponse du service ne manque.
+        static void Lisible(PosteDeLaCite poste)
         {
-            var ecran = ((RectTransform)toile.transform).rect; var coins = new Vector3[4]; var vus = new List<(string nom, Rect ou)>();
-            foreach (var f in toile.GetComponentsInChildren<Shadow>().Where(o => !(o is Outline) && o.transform.parent.GetComponentInParent<Shadow>() == null).Select(o => (RectTransform)o.transform))
-            {
-                f.GetWorldCorners(coins); Vector2 bas = toile.transform.InverseTransformPoint(coins[0]), haut = toile.transform.InverseTransformPoint(coins[2]); var ou = Rect.MinMaxRect(bas.x, bas.y, haut.x, haut.y);
-                if (ou.xMin < ecran.xMin || ou.xMax > ecran.xMax || ou.yMin < ecran.yMin || ou.yMax > ecran.yMax) throw Faux("« " + f.name + " » sort de l'écran : " + ou + " dans " + ecran); foreach (var (nom, la) in vus) if (la.Overlaps(ou)) throw Faux("« " + f.name + " » couvre « " + nom + " » : " + ou + " et " + la); vus.Add((f.name, ou));
-            }
-            if (vus.Count < 2) throw Faux("aucun feuillet à lire : " + vus.Count);
+            var toile = poste.Toile.transform; var cadres = poste.Panneaux.Concat(toile.GetComponentsInChildren<RectTransform>().Where(r => r.name == "Étiquette")).ToArray(); if (cadres.Length < 4) throw Faux("trop peu de panneaux à juger : " + string.Join(", ", cadres.Select(r => r.name)));
+            var ids = new[] { SAVOIE, poste.Ecran.Partie.Jouable?.Pays.Id }.Where(i => !string.IsNullOrEmpty(i)).ToArray(); var defauts = poste.Ecran.Etat.Manques.Select(m => "une réponse ne se lit pas : " + m).Concat(DefautsDeLEcran.Tous(toile, ids)).Concat(DefautsDeLEcran.Recouvrements(cadres)).Concat(DefautsDeLEcran.HorsDeLEcran(cadres).Select(n => n + " sort de l'écran")).ToArray();
+            if (defauts.Length > 0) throw Faux(defauts.Length + " défauts à l'écran : " + string.Join(" ; ", defauts.Take(12)));
         }
     }
 }

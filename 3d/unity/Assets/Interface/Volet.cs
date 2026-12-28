@@ -20,14 +20,14 @@ namespace Forge.Interface
         public Page(string nom, string icone, string touche, params Onglet[] onglets) { Nom = nom; Touche = touche; Onglets = onglets; Titre = () => nom; Icone = () => icone; }
     }
 
-    // Le rail de gauche et son volet. Le rail tient une icône par page ; le volet montre une page à la fois, celle du rail ou la province choisie sur
-    // la carte, si bien qu'un seul panneau couvre la gauche de l'écran. Il est haut comme ce qu'il écrit, au plus comme l'écran, et défile au-delà. Il
+    // Le rail de gauche et son volet. Le rail tient une icône par page, en un ou plusieurs groupes l'un sous l'autre : le pays, puis la ville. Le volet montre une
+    // page à la fois, celle du rail ou ce que le joueur vient de choisir, si bien qu'un seul panneau couvre la gauche de l'écran. Il est haut comme ce qu'il écrit, au plus comme l'écran, et défile au-delà. Il
     // se récrit quand le monde change ou qu'on le demande (`Recrire`), jamais à chaque image.
     public sealed class Volet
     {
         public const string NOM = "Volet", RAIL = "Rail";
         public const float X = 50, Y = 84, LARGEUR = 420, LARGEUR_DU_RAIL = 46, BAS = 12;
-        const float MARGE = 10, PAGE = LARGEUR - 2 * MARGE, BANDE_DES_ONGLETS = 40, PAS_DU_RAIL = 46;
+        const float MARGE = 10, PAGE = LARGEUR - 2 * MARGE, BANDE_DES_ONGLETS = 40, PAS_DU_RAIL = 46, ENTRE_DEUX_GROUPES = 8;
 
         public readonly RectTransform Rail, Cadre; readonly RectTransform toile, defilement, contenu, bande; readonly ScrollRect glisse; readonly Feuille feuille; readonly Text titre; readonly RawImage icone; readonly IReadOnlyList<Page> pages;
         readonly List<BoutonIcone> boutons = new List<BoutonIcone>(), onglets = new List<BoutonIcone>(); readonly Dictionary<string, int> choisis = new Dictionary<string, int>(); string iconeMontree; bool aRecrire; float hauteurDeLaToile;
@@ -37,10 +37,15 @@ namespace Forge.Interface
         // Appelé quand le volet se ferme ou change de page : la province choisie se relâche si ce n'est plus la sienne.
         public Action<Page> Change = _ => { };
 
-        public Volet(RectTransform toile, IReadOnlyList<Page> pages)
+        public Volet(RectTransform toile, params IReadOnlyList<Page>[] groupes)
         {
-            this.toile = toile; this.pages = pages; Rail = Pieces.Panneau(toile, RAIL, Pieces.HAUT_GAUCHE, 0, Y, LARGEUR_DU_RAIL, pages.Count * PAS_DU_RAIL + 6);
-            for (int i = 0; i < pages.Count; i++) boutons.Add(new BoutonIcone(Rail, 38, 42, 28).Placer(4, 5 + i * PAS_DU_RAIL));
+            this.toile = toile; pages = groupes.SelectMany(g => g).ToArray(); if (pages.Select(p => p.Nom).Distinct().Count() < pages.Count) throw new ArgumentException("deux pages du même nom");
+            float haut = 0; Rail = SocleInterface.Cadre(toile, RAIL, 0, Y, LARGEUR_DU_RAIL, 0);
+            foreach (var groupe in groupes)
+            {
+                float h = groupe.Count * PAS_DU_RAIL + 6; var panneau = Pieces.Panneau(Rail, "Groupe", Pieces.HAUT_GAUCHE, 0, haut, LARGEUR_DU_RAIL, h); for (int i = 0; i < groupe.Count; i++) boutons.Add(new BoutonIcone(panneau, 38, 42, 28).Placer(4, 5 + i * PAS_DU_RAIL)); haut += h + ENTRE_DEUX_GROUPES;
+            }
+            Rail.sizeDelta = new Vector2(LARGEUR_DU_RAIL, haut - ENTRE_DEUX_GROUPES);
             Cadre = Pieces.Panneau(toile, NOM, Pieces.HAUT_GAUCHE, X, Y, LARGEUR, 200); var tete = Pieces.Entete(Cadre, pages[0].Icone(), "", Fermer, "Ferme le volet."); titre = tete.titre; icone = tete.icone; tete.fermer.Geste.Bulle = new Bulle("Fermer", null, "Échap"); tete.fermer.Regler(tete.fermer.Geste);
             bande = SocleInterface.Cadre(Cadre, "Onglets", MARGE, Pieces.ENTETE + 6, PAGE, 32);
             defilement = SocleInterface.Cadre(Cadre, "Défilement", 0, 0, LARGEUR, 100); var surface = defilement.gameObject.AddComponent<Image>(); surface.color = Color.clear; defilement.gameObject.AddComponent<RectMask2D>(); contenu = SocleInterface.Cadre(defilement, "Page", MARGE, 0, PAGE, 0);
@@ -64,7 +69,7 @@ namespace Forge.Interface
         {
             var page = pages.First(p => p.Nom == nom); if (onglet != null) for (int i = 0; i < page.Onglets.Count; i++) if (page.Onglets[i].Nom == onglet) choisis[nom] = i; Montrer(page);
         }
-        // Montre une page que le rail ne porte pas : la province choisie.
+        // Montre une page que le rail ne porte pas : la province choisie, une maison de la ville.
         public void Montrer(Page page) { if (page == null) throw new ArgumentNullException(nameof(page)); var avant = Montree; Montree = page; if (avant != page) { contenu.anchoredPosition = new Vector2(MARGE, 0); Change(avant); } Cadre.gameObject.SetActive(true); Allumer(); Ecrire(); }
         public void Fermer() { if (Montree == null) return; var avant = Montree; Montree = null; Cadre.gameObject.SetActive(false); Allumer(); Change(avant); }
         public void Choisir(int onglet) { if (Montree == null || onglet < 0 || onglet >= Montree.Onglets.Count) return; choisis[Montree.Nom] = onglet; contenu.anchoredPosition = new Vector2(MARGE, 0); Ecrire(); }

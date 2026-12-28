@@ -30,12 +30,20 @@ namespace Forge.Interface.Editor
         public static string[] Fuites(Transform racine, params string[] identifiants) => Textes(racine).Select(t => t.text).Concat(racine.GetComponentsInChildren<Infobulle>(false).Select(i => i.Phrase).Where(p => !string.IsNullOrEmpty(p)))
             .Select(t => (t, faute: TexteDuMonde.Interdit(t, identifiants))).Where(x => x.faute != null).Select(x => x.faute + " dans « " + x.t + " »").ToArray();
 
-        // Le rectangle d'un cadre dans le monde, et ceux qui se recouvrent d'une même liste, à un demi-point de toile près.
-        public static Rect Place(RectTransform t) { var c = new Vector3[4]; t.GetWorldCorners(c); return Rect.MinMaxRect(c.Min(v => v.x), c.Min(v => v.y), c.Max(v => v.x), c.Max(v => v.y)); }
+        // Le rectangle d'un cadre dans le monde.
+        public static Rect Place(RectTransform t) => Dans(null, t);
+        static Rect Dans(Transform repere, RectTransform t) { var c = new Vector3[4]; t.GetWorldCorners(c); if (repere != null) for (int i = 0; i < 4; i++) c[i] = repere.InverseTransformPoint(c[i]); return Rect.MinMaxRect(c.Min(v => v.x), c.Min(v => v.y), c.Max(v => v.x), c.Max(v => v.y)); }
+
+        // Les cadres d'une même liste qui se recouvrent, et ceux qui sortent de leur toile, à un demi-point près. Ils se jugent dans le repère de cette toile : posée devant une caméra qui penche, elle n'est pas à plat dans le monde.
         public static string[] Recouvrements(params RectTransform[] cadres)
         {
-            var fautes = new List<string>(); Vector2 marge = Vector2.one * (.5f * cadres[0].lossyScale.x); for (int i = 0; i < cadres.Length; i++) for (int j = i + 1; j < cadres.Length; j++) { Rect a = Place(cadres[i]), b = Place(cadres[j]); a.min += marge; a.max -= marge; if (a.Overlaps(b)) fautes.Add(cadres[i].name + " sur " + cadres[j].name); } return fautes.ToArray();
+            var repere = ToileDe(cadres[0]); var fautes = new List<string>(); Vector2 marge = Vector2.one * (repere == null ? .5f * cadres[0].lossyScale.x : .5f); for (int i = 0; i < cadres.Length; i++) for (int j = i + 1; j < cadres.Length; j++) { Rect a = Dans(repere, cadres[i]), b = Dans(repere, cadres[j]); a.min += marge; a.max -= marge; if (a.Overlaps(b)) fautes.Add(cadres[i].name + " sur " + cadres[j].name); } return fautes.ToArray();
         }
+        public static string[] HorsDeLEcran(params RectTransform[] cadres)
+        {
+            var toile = ToileDe(cadres[0]); Rect ecran = toile.rect; ecran.min -= Vector2.one * .5f; ecran.max += Vector2.one * .5f; return cadres.Where(c => { Rect r = Dans(toile, c); return r.xMin < ecran.xMin || r.xMax > ecran.xMax || r.yMin < ecran.yMin || r.yMax > ecran.yMax; }).Select(c => c.name).ToArray();
+        }
+        static RectTransform ToileDe(RectTransform cadre) { var toile = cadre.GetComponentInParent<Canvas>(true); return toile == null ? null : (RectTransform)toile.rootCanvas.transform; }
 
         // Tout ce qui ne va pas sous cette racine, une phrase par défaut. Une racine sans aucun texte est elle-même un défaut : elle ne prouverait rien.
         public static string[] Tous(Transform racine, params string[] identifiants)

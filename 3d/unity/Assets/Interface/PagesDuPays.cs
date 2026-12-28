@@ -188,7 +188,7 @@ namespace Forge.Interface
 
         void Chantiers(Feuille f)
         {
-            if (Absente(f, e.Registre)) return; f.Section("Ouverts", "reste"); foreach (var c in e.Registre.Chantiers) { long cellule = c.CellId; f.Jauge(IconeDeChantier(c), c.Nom, (float)c.Part, c.Arret == null ? TexteDuMonde.Jours(c.Jours) : "arrêté", c.Arret == null ? Ton.Normal : Ton.Mauvais, DuChantier(c), () => m.Garder(cellule), 72); } if (e.Registre.Chantiers.Count == 0) f.Note("Aucun chantier ouvert.");
+            if (Absente(f, e.Registre)) return; f.Section("Ouverts", "reste"); foreach (var c in e.Registre.Chantiers) f.Jauge(IconeDeChantier(c), c.Nom, (float)c.Part, c.Arret == null ? TexteDuMonde.Jours(c.Jours) : "arrêté", c.Arret == null ? Ton.Normal : Ton.Mauvais, DuChantier(c), () => m.Chantier(c), 72); if (e.Registre.Chantiers.Count == 0) f.Note("Aucun chantier ouvert.");
             var batis = e.Terres?.Batiments.Where(b => !b.EnChantier).ToList(); if (batis == null || batis.Count == 0) return; f.Section("Bâtis"); foreach (var b in batis) { long cellule = b.CellId; string lieu = e.NomDuLieu(cellule); f.Ligne(MotsDuPays.IconeDuBatiment(b.Nature), b.Nom, lieu, Ton.Sourd, new Bulle(b.Nom).Ligne("À", lieu), () => m.Garder(cellule)); }
         }
         public static string IconeDeChantier(ChantierDuRegistre c) => c.Lot != null ? "Cabinet/logis" : c.Cle.Contains(":p") ? "AlertesEtOrdres/chantier" : "Cabinet/murs";
@@ -198,7 +198,7 @@ namespace Forge.Interface
         {
             if (Absente(f, e.Alertes)) return; var nouvelles = e.Alertes.Nouvelles.Where(n => n.ChezVous == chezVous).ToList(); int annee = -1; foreach (var n in nouvelles)
             {
-                if ((int)n.Date.Annee != annee) { annee = (int)n.Date.Annee; f.Section(annee.ToString(System.Globalization.CultureInfo.InvariantCulture)); } var ou = n.CellId; f.Nouvelle(n.Cle, MotsDuPays.IconeDAlerte(n.Sorte), n.Dit, MotsDuPays.Date(n.Date), new Bulle(n.Nom, n.Dit + "."), ou == null ? (Action)null : () => m.Voir(ou.Value));
+                if ((int)n.Date.Annee != annee) { annee = (int)n.Date.Annee; f.Section(annee.ToString(System.Globalization.CultureInfo.InvariantCulture)); } var ou = n.CellId; f.Nouvelle(n.Cle, MotsDuPays.IconeDAlerte(n.Sorte), n.Dit, MotsDuPays.Date(n.Date), new Bulle(n.Nom, n.Dit + "."), ou == null || m.Voir == null ? (Action)null : () => m.Voir(ou.Value));
             }
             if (nouvelles.Count == 0) f.Note("Rien à signaler.");
         }

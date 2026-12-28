@@ -107,6 +107,6 @@ namespace Forge.Interface
         }
 
         void Suivre(AlerteLue a) { int i = prochain.TryGetValue(a.Sorte, out int n) ? n % a.Cas.Count : 0; prochain[a.Sorte] = i + 1; Mener(a, a.Cas[i]); }
-        void Mener(AlerteLue a, CasDAlerte c) { if (c.CellId is long cellule) main.Voir(cellule); ouvrir?.Invoke(a, c); }
+        void Mener(AlerteLue a, CasDAlerte c) { if (c.CellId is long cellule) main.Voir?.Invoke(cellule); ouvrir?.Invoke(a, c); }
     }
 }

@@ -4,6 +4,9 @@
     "references": [
         "Forge.Montagne",
         "Forge.Pont",
+        "Forge.Interface",
+        "Forge.Interface.Editor",
+        "UnityEngine.UI",
         "Unity.Mathematics",
         "Unity.Collections",
         "Unity.RenderPipelines.Core.Runtime",

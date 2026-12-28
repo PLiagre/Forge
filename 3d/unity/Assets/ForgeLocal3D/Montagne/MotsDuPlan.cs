@@ -25,9 +25,6 @@ namespace Forge.Montagne
             }
         }
 
-        // Ce que ce plan promet à la ville.
-        public static string Promettre(AttenduLu a, long ans) => "En " + TexteDuMonde.Nombre(ans) + " ans, si rien n'y change : " + Compter(a.Incendies, "incendie", "incendies") + " et " + Compter(a.Maisons, "maison brûlée", "maisons brûlées") + ", " + Compter(a.Fievres, "fièvre", "fièvres") + ", " + Compter(a.Morts, "mort", "morts") + ".";
-
         // ---------- Une place où l'on bâtirait ----------
 
         // Ses mots une fois le chantier fini : la classe de chacun, ce qu'il juge, le mot. D'un puits qu'on creuse, celui de son eau.
@@ -47,20 +44,6 @@ namespace Forge.Montagne
             s.Add("En " + TexteDuMonde.Nombre(e.Ans) + " ans, toute la ville : " + (ecarts.Count > 0 ? string.Join(", ", ecarts) : "rien de changé") + "."); return string.Join("\n", s);
         }
         static string Ecart(double avant, double apres, string un, string plusieurs) { long d = (long)Math.Round(apres - avant); return d == 0 ? null : MotsDuLivre.Compter(Math.Abs(d), un, plusieurs) + (d > 0 ? " de plus" : " de moins"); }
-
-        // ---------- Ce qui vient d'arriver ----------
-
-        // Où le feu a pris et combien de maisons il a brûlées ; d'où la fièvre est partie et combien elle en couche. `date` : depuis
-        // combien de jours, tant que le monde le dit encore.
-        public static string Prevenir(AvisLu a, bool date = true) => a.Sorte == ClientQuartiers.FEU
-            ? "Le feu a pris " + EnMinuscule(a.Nom) + (date ? " " + FeuilletDesTravaux.IlYA(a.IlYAJours) : "") + " : " + MotsDuLivre.Compter(a.Nombre, "maison brûlée", "maisons brûlées") + "."
-            : "La fièvre est partie " + DUnPoint(a.Nom) + (date ? " " + FeuilletDesTravaux.IlYA(a.IlYAJours) : "") + " : " + MotsDuLivre.Compter(a.Nombre, "malade", "malades") + ".";
-        // « du puits de la place », « de la fontaine de la place », « de la Leysse » ; d'un puits creusé, sa rue suit.
-        static string DUnPoint(string nom)
-        {
-            int virgule = nom.IndexOf(", ", StringComparison.Ordinal); if (virgule > 0) return DUnPoint(nom.Substring(0, virgule)) + ", " + EnMinuscule(nom.Substring(virgule + 2)) + ",";
-            return nom.StartsWith("La ", StringComparison.Ordinal) ? "de " + EnMinuscule(nom) : (nom.StartsWith("Fontaine", StringComparison.Ordinal) ? "de la " : "du ") + EnMinuscule(nom);
-        }
         static string EnMinuscule(string nom) => char.ToLowerInvariant(nom[0]) + nom.Substring(1);
 
         public static string Compter(double n, string un, string plusieurs) => MotsDuLivre.Compter((long)Math.Round(n), un, plusieurs);

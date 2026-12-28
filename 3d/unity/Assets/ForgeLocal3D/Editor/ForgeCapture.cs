@@ -124,12 +124,15 @@ namespace ForgeLocal3D
             return -1;
         }
 
+        // Le jour où le service se lance quand la commande n'en dit rien : celui que le groupe déclare, sinon celui de toute capture.
+        static int TicksDuGroupe(string groupe) => TypeCache.GetMethodsWithAttribute<ScenarioDeCaptureAttribute>().Select(m => m.GetCustomAttribute<ScenarioDeCaptureAttribute>()).Where(a => a.Groupe == groupe && a.Ticks >= 0).Select(a => a.Ticks).DefaultIfEmpty(TICKS_PAR_DEFAUT).Min();
+
         public static void Photographier()
         {
             string dossier = Argument("-forgeCaptures") ?? Path.GetFullPath(Path.Combine(Application.dataPath, "../../../captures"));
             int graine = Entier("-forgeSeed", GRAINE_PAR_DEFAUT, out string erreurGraine);
-            int ticks = Entier("-forgeTicks", TICKS_PAR_DEFAUT, out string erreurTicks);
             string groupe = Argument("-forgeScenario") ?? "";
+            int ticks = Entier("-forgeTicks", TicksDuGroupe(groupe), out string erreurTicks);
             if (erreurGraine != null || erreurTicks != null)
             {
                 Debug.LogError(erreurGraine ?? erreurTicks);

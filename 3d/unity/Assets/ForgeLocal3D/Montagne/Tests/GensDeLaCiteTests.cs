@@ -236,10 +236,10 @@ namespace Forge.Montagne.Tests
             // Le reste de la ville garde sa journée.
             var avant = peuple.Gens.ToDictionary(p => p.Cle, p => p.empreinte); int memes = ville.Gens.Count(p => avant.TryGetValue(p.Cle, out uint e) && e == p.empreinte); Assert.Greater(memes, ville.Gens.Count * 0.9f);
             // Il le dit, et sa maison aussi ; sa femme, restée au logis, dit que c'est son foyer.
-            var s = CiteDeMontagneTests.Site(); var c = Cite(); string Dire(Personne p) => Propre(FeuilletDesGens.DireUnPassant(p, null, m, s, c)); string ouvrage = "Forge : " + forge.Bras + " bras au travail hier, "; StringAssert.Contains("\nPrête ses bras à un métier que la ville sert d'abord.\n" + ouvrage, Dire(eux[0]));
+            var s = CiteDeMontagneTests.Site(); var c = Cite(); string Dire(Personne p) => Passant(p, null, m, s, c); string ouvrage = "Forge : " + forge.Bras + " bras au travail hier, "; StringAssert.Contains("\nPrête ses bras à un métier que la ville sert d'abord.\n" + ouvrage, Dire(eux[0]));
             var femme = new Personne { lot = eux[0].lot, foyer = eux[0].foyer, membre = 1, metier = eux[0].metier, role = "femme", ouvrage = k }; StringAssert.Contains("\nSon foyer prête ses bras à un métier que la ville sert d'abord.\n" + ouvrage, Dire(femme));
-            var logis = m.Logis.Find(l => l.Lot == eux[0].lot); int n = ville.Foyers(eux[0].lot).Where(f => f.metier == PeupleDeLaCite.PAYSANS && f.ouvrage == k).Sum(f => f.foyers); string maison = Propre(FeuilletDesGens.DireUneMaison(s.Lots[eux[0].lot].Avec(logis.Usage, logis.Niveau, 2), ville.Foyers(eux[0].lot), new List<(Personne, string)>(), 0, m, c));
-            StringAssert.Contains("\nPaysans : " + (n > 1 ? n + " foyers, prêtés" : "1 foyer, prêté") + " à un atelier. " + ouvrage, maison);
+            int n = ville.Foyers(eux[0].lot).Where(f => f.metier == PeupleDeLaCite.PAYSANS && f.ouvrage == k).Sum(f => f.foyers); string maison = LignesLues.Lire(MotsDesGens.DUneMaison(eux[0].lot, ville.Foyers(eux[0].lot), m, c));
+            StringAssert.Contains("\nPaysans : " + (n > 1 ? n + " foyers\nPrêtés" : "1 foyer\nPrêté") + " à un atelier.\n" + ouvrage, maison);
         }
 
         // ---------- Ceux qui bâtissent ----------
@@ -342,31 +342,27 @@ namespace Forge.Montagne.Tests
             Debug.Log(t.ToString()); foreach (int heure in new[] { 10, 11, 12, 14 }) Assert.GreaterOrEqual(Dehors(peuple, PeupleDeLaCite.A(heure)).Count, 500, heure + " h");
         }
 
-        // ---------- Ce que dit le feuillet ----------
+        // ---------- Ce qu'on dit d'eux ----------
 
-        static CiteLue Cite() { var l = ClientCite.Relire(File.ReadAllText("Assets/ForgeLocal3D/Pont/Tests/cite-chambery.json")); Assert.IsTrue(l.Presente, l.Absence); return l.Donnees; }
-        static string Propre((string tete, string texte) d)
-        {
-            string tout = d.tete + "\n" + d.texte; Assert.IsNull(TexteDuMonde.Interdit(tout), tout); Assert.IsNull(TexteDuMonde.SansUnite(tout), tout);
-            foreach (string faute in new[] { "  ", "..", " .", " ,", "_", "\n\n\n", " de a", " de o", " de é", " de h", ": \n" }) StringAssert.DoesNotContain(faute, tout); return tout;
-        }
-        const string TABLE = "On mange à sa faim : 0,75 kg de grain par tête et par jour. ";
+        static CiteLue Cite() => VilleFigee.Cite();
+        static string Passant(Personne p, string fait, MetiersLus m, SiteLu s, CiteLue c) => LignesLues.Propre("\n" + MotsDesGens.Nommer(p, m) + LignesLues.Lire(MotsDesGens.DUnPassant(p, fait, m, s, c)));
+        const string TABLE = "\nOn mange à sa faim : 0,75 kg de grain par tête et par jour. ";
 
         // Chaque passant de la ville dit son métier, son logis, son atelier et sa table. Les nombres sont ceux que sert le monde.
         [Test]
         public void Un_passant_dit_son_metier_son_logis_son_atelier_et_sa_table()
         {
-            var m = Metiers(); var s = CiteDeMontagneTests.Site(); var c = Cite(); var logis = m.Logis.ToDictionary(l => l.Lot); string Dire(Personne p) => Propre(FeuilletDesGens.DireUnPassant(p, "En chemin", m, s, c)); var dits = peuple.Gens.ToDictionary(p => p, Dire); Assert.Greater(dits.Count, 1500);
-            foreach (var (p, dit) in dits) { var l = logis[p.lot]; string ici = c.Niveaux[l.Niveau - 1] + ", " + c.Usages[l.Usage]; StringAssert.Contains("\nEn chemin\nVit " + FeuilletDesTravaux.Quartier(s.Lots[p.lot].Quartier) + " : " + ici.ToLowerInvariant() + ".\n", dit); StringAssert.Contains(TABLE + "Du pain pour ", dit); }
+            var m = Metiers(); var s = CiteDeMontagneTests.Site(); var c = Cite(); var logis = m.Logis.ToDictionary(l => l.Lot); string Dire(Personne p) => Passant(p, "En chemin", m, s, c); var dits = peuple.Gens.ToDictionary(p => p, Dire); Assert.Greater(dits.Count, 1500);
+            foreach (var (p, dit) in dits) { var l = logis[p.lot]; string ici = c.Niveaux[l.Niveau - 1] + ", " + c.Usages[l.Usage].ToLowerInvariant(); StringAssert.Contains("\nÀ cette heure : En chemin\nVit " + MotsDesTravaux.Quartier(s.Lots[p.lot].Quartier) + " : " + ici + "\nMène à cette maison.\n", dit); StringAssert.Contains(TABLE + "Du pain pour ", dit); }
             string De(Func<Personne, bool> qui) => dits.First(d => qui(d.Key)).Value; AtelierLu A(Personne p) => p.ouvrage < 0 || p.ouvrage >= m.Ateliers.Count ? null : m.Ateliers[p.ouvrage]; string Kg(AtelierLu a) => TexteDuMonde.Masse(Math.Round(a.FaitKg, a.FaitKg < 10 ? 1 : 0));
-            var forge = m.Ateliers.Find(a => a.Usage == "forge" && a.Ouvert); string forgeron = De(p => A(p) == forge && p.role == "homme"); StringAssert.StartsWith("Forgeron\n", forgeron); StringAssert.Contains("\nForge : " + forge.Bras + " bras au travail hier, " + Kg(forge) + " d'outils.\n", forgeron); StringAssert.IsMatch(@"hier, \d+,\d kg d'outils", forgeron);
-            var moulin = m.Ateliers.Find(a => a.Usage == "moulin"); string meunier = De(p => A(p) == moulin && p.role == "grand fils"); StringAssert.StartsWith("Fils de meunier\n", meunier); StringAssert.Contains("\n" + moulin.Commun + " : " + moulin.Bras + " bras au travail hier, " + Kg(moulin) + " de farine.\n", meunier);
+            var forge = m.Ateliers.Find(a => a.Usage == "forge" && a.Ouvert); string forgeron = De(p => A(p) == forge && p.role == "homme"); StringAssert.StartsWith("\nForgeron\n", forgeron); StringAssert.Contains("\nTravaille : Forge\nForge : " + forge.Bras + " bras au travail hier, " + Kg(forge) + " d'outils.\nMène à cette maison.\n", forgeron); StringAssert.IsMatch(@"hier, \d+,\d kg d'outils", forgeron);
+            var moulin = m.Ateliers.Find(a => a.Usage == "moulin"); string meunier = De(p => A(p) == moulin && p.role == "grand fils"); StringAssert.StartsWith("\nFils de meunier\n", meunier); StringAssert.Contains("\n" + moulin.Commun + " : " + moulin.Bras + " bras au travail hier, " + Kg(moulin) + " de farine.\n", meunier);
             StringAssert.Contains("\nFour : pas d'ouvrage hier, faute de farine.\n", De(p => A(p) is AtelierLu a && a.Usage == "four" && !a.Ouvert && a.Commun == null)); int n = m.Ateliers.Count;
-            StringAssert.Contains("\nLa boutique était ouverte hier.\n", De(p => p.ouvrage >= n && m.Boutiques[p.ouvrage - n].Ouverte)); StringAssert.Contains("\nLa boutique n'a pas ouvert hier : trop peu de chalands.\n", De(p => p.ouvrage >= n && !m.Boutiques[p.ouvrage - n].Ouverte));
-            StringAssert.Contains("\nTravaille la terre du bourg.\n", De(p => p.metier == PeupleDeLaCite.PAYSANS && p.poste == "champ")); StringAssert.IsMatch("^(Mendiant|Mendiante)\n", De(p => p.poste == "aumône"));
-            foreach (string debut in new[] { "Paysan\n", "Femme de paysan\n", "Femme de tisserand\n", "Fille de ", "Enfant de ", "Vieil homme d'un foyer de paysans\n", "Vieille femme d'un foyer de " }) Assert.IsTrue(dits.Values.Any(d => d.StartsWith(debut, StringComparison.Ordinal)), "personne n'est « " + debut.Trim() + " »");
-            // Celui qu'un chantier a embauché le dit, quel que soit son métier.
-            var lui = peuple.Gens.First(p => p.metier == PeupleDeLaCite.PAYSANS && p.role == "homme"); try { foreach (var (ouvrage, mot) in new[] { (ClientCite.FORTERESSE, "du château"), (ClientCite.ENCEINTE, "des murs"), (ClientCite.MAISON, "d'une maison") }) { lui.chantier = new ChantierVu { ouvrage = ouvrage }; StringAssert.Contains("\nPayé en grain au chantier " + mot + ".\n", Dire(lui)); } } finally { lui.chantier = null; }
+            StringAssert.Contains("\nTravaille : à la boutique\nLa boutique était ouverte hier.\n", De(p => p.ouvrage >= n && m.Boutiques[p.ouvrage - n].Ouverte)); StringAssert.Contains("\nTravaille : à la boutique\nLa boutique n'a pas ouvert hier : trop peu de chalands.\n", De(p => p.ouvrage >= n && !m.Boutiques[p.ouvrage - n].Ouverte));
+            StringAssert.Contains("\nTravaille : la terre du bourg\n", De(p => p.metier == PeupleDeLaCite.PAYSANS && p.poste == "champ")); StringAssert.IsMatch("^\n(Mendiant|Mendiante)\n", De(p => p.poste == "aumône"));
+            foreach (string debut in new[] { "Paysan\n", "Femme de paysan\n", "Femme de tisserand\n", "Fille de ", "Enfant de ", "Vieil homme d'un foyer de paysans\n", "Vieille femme d'un foyer de " }) Assert.IsTrue(dits.Values.Any(d => d.StartsWith("\n" + debut, StringComparison.Ordinal)), "personne n'est « " + debut.Trim() + " »");
+            // Celui qu'un chantier a embauché le dit, quel que soit son métier. Une maison qui monte se rejoint d'un clic ; le château et les murs n'ont pas de lot où mener.
+            var lui = peuple.Gens.First(p => p.metier == PeupleDeLaCite.PAYSANS && p.role == "homme"); try { foreach (var (ouvrage, lot, mot) in new[] { (ClientCite.FORTERESSE, -1, "du château\nPayé en grain à la journée.\n"), (ClientCite.ENCEINTE, -1, "des murs\nPayé en grain à la journée.\n"), (ClientCite.MAISON, 205, "d'une maison\nPayé en grain à la journée.\nMène à ce chantier.\n") }) { lui.chantier = new ChantierVu { ouvrage = ouvrage, lot = lot }; string dit = Dire(lui); StringAssert.Contains("\nTravaille au chantier : " + mot, dit); StringAssert.DoesNotContain("la terre du bourg", dit); Assert.AreEqual(lot >= 0, dit.Contains("Mène à ce chantier.")); } } finally { lui.chantier = null; }
         }
 
         // Chaque raison de fermer que donne le monde a ses mots ; celui qui travaille au four banal la connaît, même s'il loge ailleurs.
@@ -377,7 +373,7 @@ namespace Forge.Montagne.Tests
             var eux = ville.Gens.Where(p => p.ouvrage == k).ToList(); Assert.IsNotEmpty(eux); Assert.IsTrue(eux.All(p => p.atelier < 0 && p.lot >= 0)); var dits = new HashSet<string>();
             foreach (var (arret, matiere, mots) in new[] { ("sans_matiere", "farine", "faute de farine"), ("sans_matiere", "fagots", "faute de fagots"), ("sans_matiere", null, "faute de matière"), ("halle_pleine", null, "la halle a déjà assez de pain"), ("sans_bras", null, "faute de bras"), ("hors_les_murs", null, "la place est assiégée"), (null, null, "l'atelier est resté fermé") })
             {
-                four.Arret = arret; m.Metiers.Find(x => x.Usage == "four").ArretMatiere = matiere; string dit = Propre(FeuilletDesGens.DireUnPassant(eux[0], null, m, s, c)); StringAssert.Contains("\n" + four.Commun + " : pas d'ouvrage hier, " + mots + ".\n", dit); StringAssert.Contains("\nAu logis\n", dit); dits.Add(dit);
+                four.Arret = arret; m.Metiers.Find(x => x.Usage == "four").ArretMatiere = matiere; string dit = Passant(eux[0], null, m, s, c); StringAssert.Contains("\n" + four.Commun + " : pas d'ouvrage hier, " + mots + ".\n", dit); StringAssert.Contains("\nÀ cette heure : Au logis\n", dit); dits.Add(dit);
             }
             Assert.AreEqual(7, dits.Count);
         }
@@ -385,27 +381,25 @@ namespace Forge.Montagne.Tests
         [Test]
         public void La_table_dit_la_ration_le_pain_et_la_faim()
         {
-            var m = Metiers(); var pain = m.Biens.Find(b => b.Bien == PeupleDeLaCite.PAIN); string Dire() => Propre(("Paysan", FeuilletDesGens.DireLaTable(m)));
-            foreach (var (part, mots) in new[] { (0.315, "Du pain pour 31\u00A0% des habitants, de la bouillie pour les autres."), (0.997, "Du pain pour 99\u00A0% des habitants, de la bouillie pour les autres."), (1.0, "Tous ont du pain."), (0.0, "Point de pain au four : on mange de la bouillie."), (-1.0, "Point de pain au four : on mange de la bouillie.") }) { pain.Couverture = part; StringAssert.EndsWith(TABLE + mots, Dire()); }
-            foreach (var (faim, dette, mots) in new[] { (20, 9.0, "Tout le bourg a faim depuis 20 jours : il manque à chacun 9 jours de grain."), (1, 0.2, "Tout le bourg a faim depuis 1 jour : il manque à chacun 1 jour de grain."), (0, 2.6, "Tout le bourg a faim : il manque à chacun 3 jours de grain."), (3, 0.0, "Tout le bourg a faim depuis 3 jours.") }) { m.Vivres.FaimJours = faim; m.Vivres.DetteJours = dette; StringAssert.EndsWith("\n" + mots, Dire()); }
-            m.Vivres.Habite = false; Assert.AreEqual("", FeuilletDesGens.DireLaTable(m));
+            var m = Metiers(); var pain = m.Biens.Find(b => b.Bien == PeupleDeLaCite.PAIN); string Dire() => LignesLues.Lire(MotsDesGens.DeLaTable(m));
+            foreach (var (part, plat, mots) in new[] { (0.315, "du pain ou de la bouillie", "Du pain pour 31\u00A0% des habitants, de la bouillie pour les autres."), (0.997, "du pain ou de la bouillie", "Du pain pour 99\u00A0% des habitants, de la bouillie pour les autres."), (1.0, "du pain", "Tous ont du pain."), (0.0, "de la bouillie", "Point de pain au four : on mange de la bouillie."), (-1.0, "de la bouillie", "Point de pain au four : on mange de la bouillie.") }) { pain.Couverture = part; Assert.AreEqual("\nSa table : " + plat + TABLE + mots + "\n", Dire()); }
+            foreach (var (faim, dette, mots) in new[] { (20, 9.0, "Tout le bourg a faim depuis 20 jours : il manque à chacun 9 jours de grain."), (1, 0.2, "Tout le bourg a faim depuis 1 jour : il manque à chacun 1 jour de grain."), (0, 2.6, "Tout le bourg a faim : il manque à chacun 3 jours de grain."), (3, 0.0, "Tout le bourg a faim depuis 3 jours.") }) { m.Vivres.FaimJours = faim; m.Vivres.DetteJours = dette; Assert.AreEqual("\nSa table : la faim\n" + mots + "\n", Dire()); Assert.IsNotNull(MotsDesGens.DeLaTable(m)[0].Faute); }
+            m.Vivres.Habite = false; Assert.IsEmpty(MotsDesGens.DeLaTable(m));
         }
 
-        // Une maison dit tous ses foyers, chacun avec son métier et son atelier, puis ceux qu'on voit dehors, autant que la place le permet.
+        // Une maison dit tous ses foyers, chacun avec son métier et son atelier, puis ses malades et sa table.
         [Test]
-        public void Une_maison_dit_ses_foyers_et_ceux_qui_sont_dehors()
+        public void Une_maison_dit_ses_foyers_ses_malades_et_sa_table()
         {
-            var m = Metiers(); var s = CiteDeMontagneTests.Site(); var c = Cite(); var rien = new List<(Personne, string)>(); string Dire(LogisLu l, List<(Personne, string)> dehors, int combien) => Propre(FeuilletDesGens.DireUneMaison(s.Lots[l.Lot].Avec(l.Usage, l.Niveau, 2), peuple.Foyers(l.Lot), dehors, combien, m, c));
-            Assert.Greater(m.Logis.Count, 400); int plusieurs = 0;
+            var m = Metiers(); var c = Cite(); string Dire(LogisLu l) => LignesLues.Lire(MotsDesGens.DUneMaison(l.Lot, peuple.Foyers(l.Lot), m, c)); Assert.Greater(m.Logis.Count, 400); int plusieurs = 0, malades = 0;
             foreach (var l in m.Logis)
             {
-                var foyers = peuple.Foyers(l.Lot); Assert.AreEqual(l.Foyers, foyers.Sum(f => f.foyers)); string dit = Dire(l, rien, 0); StringAssert.StartsWith(c.Niveaux[l.Niveau - 1] + ", " + c.Usages[l.Usage].ToLowerInvariant() + ", ", dit); StringAssert.Contains("\n" + l.Foyers + (l.Foyers > 1 ? " foyers, " : " foyer, ") + l.Foyers * 5 + " habitants\n", dit); StringAssert.Contains(TABLE, dit); StringAssert.DoesNotContain("Dehors", dit);
+                var foyers = peuple.Foyers(l.Lot); Assert.AreEqual(l.Foyers, foyers.Sum(f => f.foyers)); Assert.AreEqual((l.Foyers + (l.Foyers > 1 ? " foyers" : " foyer"), l.Foyers * 5 + " habitants"), MotsDesGens.Compter((int)l.Foyers, m)); string dit = Dire(l); StringAssert.Contains(TABLE, dit);
                 foreach (var f in foyers) StringAssert.Contains("\n" + m.Metiers.Find(x => x.Metier == f.metier)?.Nom + (f.metier == PeupleDeLaCite.PAYSANS ? "Paysans" : "") + " : " + f.foyers + " foyer", dit); if (foyers.Count > 1) plusieurs++;
+                if (l.Malades > 0) { malades++; StringAssert.Contains("\nAu lit, de fièvre : " + l.Malades + (l.Malades > 1 ? " personnes" : " personne") + "\n", dit); } else StringAssert.DoesNotContain("fièvre", dit);
             }
-            Assert.Greater(plusieurs, 40); var forge = m.Ateliers.Find(a => a.Usage == "forge" && a.Ouvert); StringAssert.Contains("\nForgerons : " + forge.Foyers + " foyers. Forge : " + forge.Bras + " bras au travail hier, ", Dire(m.Logis.Find(l => l.Lot == forge.Lot), rien, 0));
-            var banal = m.Ateliers.FindIndex(a => a.Usage == "four" && a.Commun != null); StringAssert.Contains(" foyers. " + m.Ateliers[banal].Commun + " : ", Dire(m.Logis.Find(l => peuple.Foyers(l.Lot).Any(f => f.ouvrage == banal && f.foyers > 1)), rien, 0));
-            var eux = peuple.Gens.GroupBy(p => p.lot).First(g => g.Count() >= 5); var cinq = eux.Take(5).Select(p => (p, "En chemin")).ToList(); var chez = m.Logis.Find(l => l.Lot == eux.Key); string deux = Dire(chez, cinq, 2); StringAssert.Contains("\nDehors à cette heure :\n", deux); StringAssert.Contains(" : en chemin.\nEt 3 personnes de plus.\n", deux); StringAssert.Contains("\nEt 1 personne de plus.\n", Dire(chez, cinq, 4)); StringAssert.DoesNotContain("\nEt ", Dire(chez, cinq, 5));
-            Assert.AreEqual(("Une maison qui monte", "Personne n'y loge encore."), FeuilletDesGens.DireUneMaison(null, new List<(string, int, int)>(), rien, 0, m, c)); StringAssert.EndsWith("dans le bourg\nPersonne n'y loge encore.", Propre(FeuilletDesGens.DireUneMaison(s.Lots.First(l => l.Quartier == "bourg").Avec("logis", 1, 1), new List<(string, int, int)>(), rien, 0, m, c)));
+            Assert.Greater(plusieurs, 40); Assert.Greater(malades, 0); var forge = m.Ateliers.Find(a => a.Usage == "forge" && a.Ouvert); StringAssert.Contains("\nForgerons : " + forge.Foyers + " foyers\nForge : " + forge.Bras + " bras au travail hier, ", Dire(m.Logis.Find(l => l.Lot == forge.Lot)));
+            var banal = m.Ateliers.FindIndex(a => a.Usage == "four" && a.Commun != null); StringAssert.Contains(" foyers\n" + m.Ateliers[banal].Commun + " : ", Dire(m.Logis.Find(l => peuple.Foyers(l.Lot).Any(f => f.ouvrage == banal && f.foyers > 1)))); Assert.IsEmpty(MotsDesGens.DUneMaison(0, new List<(string, int, int)>(), m, c), "personne n'y loge encore");
         }
 
         // ---------- Leurs corps ----------

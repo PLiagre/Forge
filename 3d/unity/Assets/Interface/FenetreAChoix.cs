@@ -46,7 +46,7 @@ namespace Forge.Interface
         {
             string cle = ouvert.Cle; Montrer(cle, ouvert.Nom, "AlertesEtOrdres/evenement", f =>
             {
-                var x = e.Evenement; if (x == null || x.Cle != cle) return false; f.Note(MotsDuPays.Phrase(x.Dit), Ton.Normal); foreach (var l in x.Lieux) { var ici = l; string lieu = e.NomDuLieu(l.CellId, l.Rang); f.Ligne("Cabinet/bourg", lieu, "", Ton.Normal, new Bulle(lieu, "Y mène la carte."), () => m.Voir(ici.CellId)); }
+                var x = e.Evenement; if (x == null || x.Cle != cle) return false; f.Note(MotsDuPays.Phrase(x.Dit), Ton.Normal); foreach (var l in x.Lieux) { var ici = l; string lieu = e.NomDuLieu(l.CellId, l.Rang); f.Ligne("Cabinet/bourg", lieu, "", Ton.Normal, m.Voir == null ? null : new Bulle(lieu, "Y mène la carte."), m.Voir == null ? (Action)null : () => m.Voir(ici.CellId)); }
                 var defaut = x.Choix.FirstOrDefault(c => c.Id == x.ParDefaut); f.Ligne("AlertesEtOrdres/sablier", "Pour décider", TexteDuMonde.Jours(Math.Max(0, x.FermeAuTick - e.Tick)), Ton.Attention, defaut == null ? null : new Bulle("Passé ce délai", defaut.Nom + ".")); f.Section("Décider"); foreach (var c in x.Choix) Choix(f, x, c); return true;
             });
         }
