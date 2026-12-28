@@ -2,10 +2,10 @@
 
 Une vue dérivée, lue sur l'état du monde au tick courant : rien ne se stocke, rien ne s'écrit. Une alerte dure tant que
 sa cause dure, ou quelques jours après un fait d'un jour, puis se tait. Une nouvelle est un fait daté que le monde garde
-déjà : une guerre, une place prise, une bataille, une paix, un hommage, un feu, une fièvre, une famine, un chantier achevé.
+déjà : une guerre, une place prise, une bataille, une paix, un hommage, un feu, une fièvre, la peste, une famine, un chantier achevé.
 
 Les seuils, les durées et les noms sont ceux de `data/alertes.toml`. Une maison veille sur ses lieux et sur ceux de ses
-vassaux : la guerre et la famine s'y signalent partout, le grain et les chantiers chez elle seule.
+vassaux : la guerre, la famine et la peste s'y signalent partout, le grain et les chantiers chez elle seule.
 """
 import functools
 import math
@@ -16,7 +16,7 @@ from typing import NamedTuple
 
 import sim.constants as _constantes
 from sim import batiments as _batiments, cite as _cite, evenements as _evenements, guerre as _guerre
-from sim import paix as _paix, quartiers as _quartiers, rencontres as _rencontres
+from sim import paix as _paix, peste as _peste, quartiers as _quartiers, rencontres as _rencontres
 from sim.chantiers import salaire_journee_kg
 from sim.departs import ration_journaliere, reserve_en_jours
 from sim.model import lire_stock_marchandise
@@ -33,8 +33,8 @@ GRAVITES = (DANGER, ATTENTION, INFORMATION, BONNE)
 SIEGE, ATTAQUE, BATAILLE, FAMINE, FIEVRE, INCENDIE = "siege", "attaque", "bataille", "famine", "fievre", "incendie"
 GUERRE, PERTE, DEFAITE, EVENEMENT, VIVRES, GRENIER = "guerre", "perte", "defaite", "evenement", "vivres", "grenier"
 RESERVE, CHANTIER, OFFRE, PAIX, HOMMAGE = "reserve", "chantier", "offre", "paix", "hommage"
-VICTOIRE, PRISE, ACHEVE = "victoire", "prise", "acheve"
-SORTES = (SIEGE, ATTAQUE, BATAILLE, FAMINE, FIEVRE, INCENDIE, GUERRE, PERTE, DEFAITE, EVENEMENT, VIVRES, GRENIER,
+VICTOIRE, PRISE, ACHEVE, PESTE = "victoire", "prise", "acheve", "peste"
+SORTES = (SIEGE, ATTAQUE, BATAILLE, PESTE, FAMINE, FIEVRE, INCENDIE, GUERRE, PERTE, DEFAITE, EVENEMENT, VIVRES, GRENIER,
           RESERVE, CHANTIER, OFFRE, PAIX, HOMMAGE, VICTOIRE, PRISE, ACHEVE)
 _SEUILS = ("reserve_jours", "vivres_jours")
 _FAITS_D_UN_JOUR = (INCENDIE, GUERRE, PERTE, DEFAITE, VICTOIRE, PRISE, ACHEVE)
@@ -203,6 +203,31 @@ def _malheurs_des_villes(r):
                                    nom, f"{fievre.malades} malades", cid, 0, fievre.tick, -fievre.malades, tenue=tenue)
 
 
+def _malades(nombre) -> str:
+    return f"{_guerre.ecrire_nombre(nombre, 0)} malade" + ("" if nombre <= 1 else "s")
+
+
+def _pestes(r):
+    """Chaque terre malade où la maison ou un vassal tient un lieu, et chaque province de la maison, encore saine et
+    ouverte, qui l'a à ses portes : c'est le moment de la fermer. Ses provinces d'abord : elle seule peut y agir."""
+    if not _peste.en_cours(r.monde):
+        return
+    rangs = {}
+    for cid, rang in r.lieux:
+        rangs[cid] = min(rang, rangs.get(cid, rang))
+    menacees = _peste.a_fermer(r.monde)
+    for cid, rang in sorted(rangs.items()):
+        lieu, foyer = r.lieux[cid, rang], _peste.foyer_actif(r.monde, cid)
+        sienne = rang == 0 and lieu.maitre == r.maison
+        if foyer is not None:
+            yield PESTE, _cas(f"{PESTE}:{cid}:{foyer.debut}", f"Peste à {r.lieu(cid)} : {_malades(foyer.malades)}, {_depuis(r.il_y_a(foyer.debut))}",
+                              r.lieu(cid), _malades(foyer.malades), cid, rang, foyer.debut, (not sienne, 0, -foyer.malades), tenue=r.tenue(lieu))
+        elif cid in menacees and sienne:
+            voisin = _peste.a_ses_portes(r.monde, cid)[0]
+            yield PESTE, _cas(f"{PESTE}:{cid}:portes", f"La peste est à {r.lieu(voisin.cell_id)}, aux portes de {r.lieu(cid)}",
+                              r.lieu(cid), "aux portes", cid, 0, None, (False, 1, -voisin.malades), tenue=r.tenue(lieu))
+
+
 def _declare(agresseur, defenseur) -> str:
     return f"{sujet(agresseur)} {accorde(agresseur, 'déclare', 'déclarent')} la guerre {a(defenseur)}"
 
@@ -285,7 +310,7 @@ def _offres(r):
                               getattr(fiche, "cell_id", None), getattr(fiche, "rang", None), p.tick, jours, proposition=p.identifiant)
 
 
-_LECTEURS = (_sieges, _attaques, _batailles, _famines, _malheurs_des_villes, _guerres, _places, _evenement,
+_LECTEURS = (_sieges, _attaques, _batailles, _famines, _pestes, _malheurs_des_villes, _guerres, _places, _evenement,
              _grenier_et_vivres, _chantiers_arretes, _offres, _acheves)
 
 
@@ -360,6 +385,15 @@ def _faits(r):
         for f in etat.fievres:
             yield _Fait(f.tick, FIEVRE, f"{FIEVRE}:{cid}:{f.tick}", f"Fièvre à {r.lieu(cid)} · {_quartiers._nom_du_point(site, f.place)} · {f.malades} malades{_morts(f.morts)}",
                         cid, 0, True)
+    peste, a_nous = getattr(monde, "peste", None), {cid for cid, _rang in r.lieux}
+    for cid, foyer in peste.foyers.items() if peste is not None else ():
+        # Chez les autres, seule la naissance d'une vague fait une nouvelle.
+        if cid in a_nous:
+            venue = "" if foyer.de is None else f" · venue {de(r.lieu(foyer.de))}"
+            yield _Fait(foyer.debut, PESTE, f"{PESTE}:{cid}:{foyer.debut}",
+                        f"Peste à {r.lieu(cid)}{venue} · {_malades(foyer.malades)}{_morts(_peste.morts_a_ce_jour(monde, foyer))}", cid, 0, True)
+        elif foyer.de is None:
+            yield _Fait(foyer.debut, PESTE, f"{PESTE}:{cid}:{foyer.debut}", f"La peste paraît à {r.lieu(cid)}", cid, 0, False)
     for pose in getattr(monde, "modificateurs", ()):
         if pose.identifiant == _evenements.IDENTIFIANT_FAMINE and pose.cible[0] == "lieu" and pose.cible[1:] in r.lieux:
             cid, rang = pose.cible[1:]
@@ -371,8 +405,8 @@ def _faits(r):
 
 
 def _morts(n) -> str:
-    """Les morts d'un feu ou d'une fièvre, à la suite de ses maisons ou de ses malades ; rien quand il n'y en a pas."""
-    return "" if n == 0 else f", {n} mort{'' if n <= 1 else 's'}"
+    """Les morts d'un feu, d'une fièvre ou de la peste, à la suite de ses maisons ou de ses malades ; rien quand il n'y en a pas."""
+    return "" if n == 0 else f", {_guerre.ecrire_nombre(n, 0)} mort{'' if n <= 1 else 's'}"
 
 
 def _nouvelles(r) -> list:

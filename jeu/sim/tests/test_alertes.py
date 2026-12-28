@@ -15,7 +15,7 @@ import tomllib
 import pytest
 
 import sim.constants as c
-from sim import alertes as A, batiments as B, cite as C, evenements as E, guerre as G, paix as P, phrases as F, quartiers as Q, rencontres as R
+from sim import alertes as A, batiments as B, cite as C, evenements as E, guerre as G, paix as P, peste as X, phrases as F, quartiers as Q, rencontres as R
 from sim.model import ecrire_stock_marchandise
 from sim.noms import noms_depuis_monde
 from sim.tests.test_carte_servie import _service_local
@@ -107,6 +107,14 @@ def _malade(monde, fin=JOUR + 20):
     monde.quartiers = {CHAMBERY: Q.Quartiers(fievres=(Q.Fievre(JOUR - 20, fin, place, (), 863, 43),))}
 
 
+def _pestiferee(monde, malade=CHAMBERY):
+    """La peste, depuis vingt jours, dans cette terre seule."""
+    monde.ticks_ecoules = JOUR - 20
+    monde.peste = X.Peste(prochaine=0, vagues=1, debut=JOUR - 20)
+    X._coucher(monde, malade, None, None)
+    monde.ticks_ecoules = JOUR
+
+
 def _chantier(monde, arret="sans_grain", usage="forge"):
     ouverts = {x.lot for x in C.lire_cite(monde, CHAMBERY).cite.chantiers}
     lot = next(l for l in C.lots_nus(C.lire_cite(monde, CHAMBERY)) if l not in ouverts)
@@ -147,6 +155,7 @@ CAUSES = [
     ("famine", _affamee, lambda monde: _affamee(monde, 0)),
     ("reserve", _a_court, lambda monde: ecrire_stock_marchandise(monde.cells[CHAMBERY].lieux[0], NOURRITURE, 1e8)),
     ("incendie", _en_feu, lambda monde: setattr(monde, "ticks_ecoules", JOUR + 9)),
+    ("peste", _pestiferee, lambda monde: setattr(monde, "ticks_ecoules", JOUR + 70)),
     ("fievre", _malade, lambda monde: _malade(monde, JOUR)),
     ("guerre", _guerre, lambda monde: setattr(monde, "ticks_ecoules", JOUR + 26)),
     ("perte", lambda monde: _prise(monde, SAVOIE, FRANCE), _sans("prises", [])),
@@ -306,6 +315,34 @@ def test_les_nouvelles_sont_les_faits_de_l_annee(calme, noms):
     assert A.document_des_alertes(calme, SAVOIE, orphelins)["nouvelles"][5]["dit"] == dits[5]
 
 
+def test_la_peste_se_compte_puis_s_annonce_a_nos_portes_jusqu_a_ce_qu_on_ferme(calme, noms):
+    _pestiferee(calme)
+    foyer = calme.peste.foyers[CHAMBERY]
+    malades = f"{G.ecrire_nombre(foyer.malades, 0)} malades"
+    (cas,) = _alertes(calme, noms)["peste"]["cas"]
+    assert (cas["mesure"], cas["dit"], cas["depuis"]) == (malades, f"Peste à Chambéry : {malades}, depuis 20 jours", JOUR - 20)
+    (nouvelle,) = [n for n in A.document_des_alertes(calme, SAVOIE, noms)["nouvelles"] if n["sorte"] == "peste"]
+    assert nouvelle["dit"] == f"Peste à Chambéry · {malades}, {G.ecrire_nombre(X.morts_a_ce_jour(calme, foyer), 0)} morts" and nouvelle["chez_vous"]
+    # Une terre plus malade, mais dont le bourg est à un autre, passe après la capitale.
+    ailleurs = max((cid for cid in {cid for cid, _rang in A._Releve(calme, SAVOIE, noms, {}).lieux} if cid != CHAMBERY),
+                   key=lambda cid: calme.cells[cid].population)
+    X._coucher(calme, ailleurs, None, None)
+    assert calme.peste.foyers[ailleurs].malades > foyer.malades
+    assert [cas["cell_id"] for cas in _alertes(calme, noms)["peste"]["cas"]] == [CHAMBERY, ailleurs]
+    # Chez une voisine qui n'est à personne des nôtres : la peste est aux portes, et la nouvelle vient d'ailleurs.
+    calme.peste = None
+    des_notres = {cid for cid, _rang in A._Releve(calme, SAVOIE, noms, {}).lieux}
+    voisine = next(v for v in X._voisines(calme, CHAMBERY) if v not in des_notres)
+    _pestiferee(calme, voisine)
+    (cas,) = _alertes(calme, noms)["peste"]["cas"]
+    ailleurs = noms[voisine]["lieux"][0]["nom"]
+    assert (cas["dit"], cas["mesure"], cas["cell_id"]) == (f"La peste est à {ailleurs}, aux portes de Chambéry", "aux portes", CHAMBERY)
+    (nouvelle,) = [n for n in A.document_des_alertes(calme, SAVOIE, noms)["nouvelles"] if n["sorte"] == "peste"]
+    assert nouvelle["dit"] == f"La peste paraît à {ailleurs}" and not nouvelle["chez_vous"]
+    X.fermer(calme, CHAMBERY)
+    assert "peste" not in _alertes(calme, noms)
+
+
 def test_un_feu_sans_mort_ne_compte_pas_ses_morts(calme, noms):
     def dit():
         return next(n["dit"] for n in A.document_des_alertes(calme, SAVOIE, noms)["nouvelles"] if n["sorte"] == "incendie")
@@ -332,7 +369,7 @@ def test_lire_ne_change_pas_le_monde_et_le_service_sert_les_alertes(calme, noms)
 @pytest.mark.parametrize("chemin, valeur, mot", [
     (("seuils", "reserve_jours"), 0, "seuils.reserve_jours"), (("jours", "perte"), 2.5, "jours.perte"),
     (("sortes", "siege", "gravite"), "grave", "sortes.siege.gravite"), (("sortes", "siege", "gravite"), "bonne", "sortes"),
-    (("sortes", "peste"), {"nom": "Peste", "gravite": "danger"}, "sortes"), (("sortes", "offre", "nom"), " ", "sortes.offre.nom"),
+    (("sortes", "lepre"), {"nom": "Lèpre", "gravite": "danger"}, "sortes"), (("sortes", "offre", "nom"), " ", "sortes.offre.nom"),
 ])
 def test_une_donnee_fausse_est_refusee_en_la_nommant(chemin, valeur, mot):
     with open(A._CHEMIN, "rb") as fichier:
@@ -359,6 +396,7 @@ def reponse_figee():
     feu = monde.quartiers[CHAMBERY].incendies
     _malade(monde)
     monde.quartiers = {CHAMBERY: replace(monde.quartiers[CHAMBERY], incendies=feu)}
+    _pestiferee(monde)
     _chantier(monde)
     _chantier(monde, "sans_bras", "logis")
     monde.greniers[SAVOIE][NOURRITURE] = 10.0
@@ -371,7 +409,7 @@ def reponse_figee():
 def test_la_reponse_figee_des_tests_d_unity_est_celle_du_service():
     """Elle se refait par `py -c "from sim.tests.test_alertes import figer; figer()"`, depuis `jeu/`."""
     reponse = reponse_figee()
-    assert {"siege", "attaque", "famine", "incendie", "fievre", "chantier", "offre", "acheve"} <= {a["sorte"] for a in reponse["tout"]["alertes"]}
+    assert {"siege", "attaque", "peste", "famine", "incendie", "fievre", "chantier", "offre", "acheve"} <= {a["sorte"] for a in reponse["tout"]["alertes"]}
     assert reponse["calme"]["alertes"] == []
     assert json.loads(FIGEE.read_text(encoding="utf-8")) == reponse
 

@@ -37,6 +37,7 @@ from sim import cite as _cite
 from sim import livre as _livre
 from sim import metiers as _metiers
 from sim import quartiers as _quartiers
+from sim import peste as _peste
 from sim import guerre as _guerre
 from sim import paix as _paix
 import sim.lieux as _lieux
@@ -1331,8 +1332,8 @@ def _elargir_aretes_des_villes_affamees(world, capacite_restante) -> None:
 
 
 def _fermer_les_places(world, capacite_restante, ctx_maritime) -> None:
-    """Une place assiégée ne reçoit ni n'envoie rien : ses arêtes terrestres et son quai tombent à zéro."""
-    fermees = _guerre.places_assiegees(world)
+    """Une place assiégée ou une province fermée ne reçoit ni n'envoie rien : ses arêtes terrestres et son quai tombent à zéro."""
+    fermees = _guerre.places_assiegees(world) | _peste.provinces_fermees(world)
     if not fermees:
         return
     index = _aretes_par_cellule(world)
@@ -2109,7 +2110,11 @@ def _apply_migration(world, penuries: dict[int, float]) -> None:
         cid: _surplus_nourriture_tick(snapshot_pop[cid], snapshot_stock[cid])
         for cid in world.cells
     }
-    for cid in fermees:
+    # D'une province fermée contre la peste, personne ne sort, et personne n'y entre.
+    closes = _peste.provinces_fermees(world)
+    for cid in closes:
+        surplus_par_cellule[cid] = 0.0
+    for cid in fermees - closes:
         # Seul ce qui est hors du bourg assiégé attire.
         surplus_par_cellule[cid] = sum(max(0.0, lire_stock_marchandise(lieu, _constantes.MARCHANDISE_NOURRITURE))
                                        for lieu in world.cells[cid].lieux if lieu.rang)
@@ -2117,6 +2122,8 @@ def _apply_migration(world, penuries: dict[int, float]) -> None:
     transfers: list[tuple[int, int, int]] = []
 
     for cid, cell in world.cells.items():
+        if cid in closes:
+            continue
         lieux = cell.lieux if cid not in fermees else [lieu for lieu in cell.lieux if lieu.rang]
         population_source = (sum([lieu.population for lieu in lieux
                                   if lieu.population > 0 and lieu.duree_faim_ticks > 0])
@@ -2300,6 +2307,7 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
            Bâtiments   (batiments.avancer) — les chantiers de province
            Cité        (cite.avancer) — les chantiers des villes dessinées, lot par lot
            Quartiers   (quartiers.avancer) — le feu et la fièvre que leur plan leur vaut
+           Peste       (peste.avancer) — sa naissance, son passage de terre en terre, les provinces fermées
            Métiers     (metiers.avancer) — leurs ateliers, leur halle et leurs marchands
            Guerre      (guerre.avancer) — chute des places, marche, ration et morts des armées, rencontres
            Paix        (paix.avancer) — propositions caduques, guerres finies par conquête ou épuisement
@@ -2350,6 +2358,8 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
     pesee.noter(_livre.SALAIRES)
     # Le feu et la fièvre des villes dessinées, avant les métiers : une maison brûlée n'ouvre pas, un malade ne travaille pas.
     _quartiers.avancer(world)
+    # La peste, de même : ses morts et ses bras perdus valent dès aujourd'hui.
+    _peste.avancer(world)
     pesee.noter(_livre.FEUX)
     # Les métiers, avec les bras que les chantiers laissent ; leurs effets valent dès la récolte du jour.
     _metiers.avancer(world)

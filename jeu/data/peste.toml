@@ -1,0 +1,61 @@
+# La peste (sim/peste.py, MODELE.md « La peste »).
+#
+# Une vague naît quelque part, passe de terre en terre par ce qui circule, couche et tue, puis s'éteint. Entre deux
+# vagues, elle n'existe pas. Le hasard vient de la graine du monde.
+#
+# Ce fichier se modifie sans toucher au code. Valeurs de niveau 2 : plausibles, jamais sourcées. Une valeur hors de ses
+# bornes, dites ici entre crochets, est refusée au chargement.
+
+nom = "Peste"
+
+# Quand une vague vient, en années : la première après le départ, puis chacune après la fin de la précédente.
+# Une vague qui meurt avant `manquee_terres` terres n'a pas pris : la suivante n'attend que `manquee_ans`.
+# [premiere : de 1 à 6 ; suivante : de 1 à 60 ; manquee : de 0,1 à 6 ; terres : de 0 à 1000 ; le premier nombre au plus égal au second]
+[retour]
+premiere_ans = [1.2, 5.0]
+suivante_ans = [5.0, 12.0]
+manquee_ans = [0.3, 1.0]
+manquee_terres = 10
+
+# Ce qu'elle fait dans une terre.
+[terre]
+# Elle y reste tant de jours. [de 10 à 365]
+jours = 90
+# La part des habitants qu'elle couche tant qu'elle y est, et la part de ceux-là qu'elle tue. [de 0 à 0,5 ; de 0 à 1]
+couche = 0.15
+tue = 0.6
+# Ceux qui en réchappent en gardent leur terre pendant tant d'années. [de 0 à 60]
+epargne_ans = 8
+# Sous tant d'habitants, une terre n'en garde pas : elle ne fait qu'y passer. [de 1 à 100 000]
+habitants_au_moins = 400
+
+# Comment elle passe : la chance par jour qu'une terre saine la prenne d'une terre malade, au plus fort de la vague.
+# [chaque chance de 0 à 1]
+[passage]
+# Par la route, à la mesure de ce que la frontière peut porter ; à partir de `route_kg` par jour, la chance entière.
+route = 0.012
+route_kg = 10000.0
+# Par les marchands, là où du grain ou des biens ont vraiment passé la veille, par terre ou par mer.
+commerce = 0.03
+# Par chaque convoi que doit un vassal à son suzerain. Un convoi de plus de `convoi_jours` arrive guéri. [de 0 à 365]
+convoi = 0.001
+convoi_jours = 40
+# Par une armée qui a campé chez les malades, dans chaque terre où elle se trouve, pendant tant de jours. [de 1 à 365]
+armee = 0.08
+armee_jours = 30
+# Une vague faiblit jour après jour ; après tant de jours, elle ne passe plus nulle part. [de 30 à 3650]
+vague_jours = 900
+
+# Fermer une province : le geste, le même pour le joueur et pour l'IA. Rien n'y entre ni n'en sort, ni marchand, ni
+# convoi, ni habitant ; seule une armée force le passage. Les hommes qui gardent les chemins manquent aux champs.
+[fermeture]
+nom = "Province fermée"
+# Elle se rouvre seule quand la peste n'est plus ni chez elle ni à ses portes depuis tant de jours. [de 1 à 365]
+jours = 40
+# La part de sa récolte que coûtent les gardes. [de 0 à 0,5]
+recolte = 0.05
+
+# L'IA ne ferme que la capitale d'un pays sans suzerain, et seulement si ses habitants ont tant de jours de grain.
+# [de 0 à 365]
+[ia]
+reserve_jours = 60

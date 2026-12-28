@@ -203,7 +203,9 @@ class World:
                      ouverts de sa ville dessinée (sim.metiers) ; posé au chargement.
         quartiers  : cell_id → les incendies et les fièvres de sa ville dessinée (sim.quartiers) ;
                      dans to_dict dès le premier.
-        graine_des_villes : d'où sort le tirage de chaque jour de sim.quartiers, tirée au
+        peste      : la peste du monde (`sim.peste.Peste`) : ses vagues, ses foyers et les provinces
+                     fermées ; None avant le premier jour, dans to_dict dès la première vague.
+        graine_des_villes : d'où sort le tirage de chaque jour de sim.quartiers et de sim.peste, tirée au
                      chargement ; None pour un monde construit à la main, qui n'en connaît pas.
         batiments_de_province : chantiers et bâtiments de province
                      (`sim.batiments.BatimentDeProvince`), par identifiant ; dans
@@ -288,6 +290,7 @@ class World:
         self.cites = {}
         self.metiers = {}
         self.quartiers = {}
+        self.peste = None
         self.graine_des_villes = None  # Tirée au chargement : elle se refait de la graine du monde, hors sauvegarde.
         self.consignes = {}
         self.evenements = {}
@@ -478,7 +481,7 @@ class World:
         from sim import metiers
 
         metiers.installer(monde)
-        # Le dernier tirage du chargement : le feu et la fièvre des villes dessinées (sim.quartiers) ne décalent rien d'autre.
+        # Le dernier tirage du chargement : le feu et la fièvre des villes dessinées (sim.quartiers) et la peste (sim.peste) ne décalent rien d'autre.
         monde.graine_des_villes = rng.getrandbits(BITS_DE_LA_GRAINE_DES_VILLES)
         return monde
 
@@ -542,6 +545,8 @@ class World:
             document["metiers"] = {str(cid): etat.en_document() for cid, etat in sorted(self.metiers.items())}
         if self.quartiers:
             document["quartiers"] = {str(cid): etat.en_document() for cid, etat in sorted(self.quartiers.items())}
+        if self.peste is not None and self.peste.vagues:
+            document["peste"] = self.peste.en_document()
         if self.consignes:
             document["consignes"] = {str(cid): c.en_document() for cid, c in sorted(self.consignes.items())}
         if self.evenements:

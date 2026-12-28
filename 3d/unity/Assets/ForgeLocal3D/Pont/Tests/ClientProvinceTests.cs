@@ -40,6 +40,13 @@ namespace Forge.Pont.Tests
             var nue = Lire("sans_maison"); Assert.IsNull(nue.Maison); Assert.IsNull(nue.Amelioration); Assert.IsNull(nue.Declaration); Assert.IsTrue(nue.Batiments.Count == 4 && nue.Batiments.All(b => b.CoutKg == null));
         }
 
+        [Test] public void La_peste_se_lit_a_ses_portes_chez_elle_et_derriere_ses_barrieres()
+        {
+            Assert.IsNull(Lire("chambery").Peste); var portes = Lire("aux_portes").Peste; Assert.AreEqual((0L, true, false), (portes.Malades, portes.AuxPortes, portes.Fermee)); Assert.IsNull(portes.Refus); Assert.IsNull(portes.JoursAvantOuverture); Assert.IsNull(portes.Commandee); Assert.Less(portes.Recolte, 0);
+            var malade = ClientProvince.Relire(Json("malade"), (long)(double)O(Figees["malade"])["cell_id"]).Donnees.Peste; Assert.IsTrue(malade.Malades > malade.Morts && malade.Morts > 0); Assert.IsNotEmpty(malade.Refus);
+            var fermee = Lire("fermee").Peste; Assert.IsTrue(fermee.Fermee); Assert.AreEqual(40L, fermee.JoursAvantOuverture);
+        }
+
         [Test] public void Une_cle_absente_ou_fausse_refuse_la_reponse_en_la_nommant()
         {
             var brute = O(Figees["chambery"]); int essais = 0;
@@ -47,7 +54,7 @@ namespace Forge.Pont.Tests
             {
                 var sans = new Dictionary<string, object>(brute); sans.Remove(cle); var lu = ClientProvince.Relire(Ecrire(sans), CHAMBERY); Assert.IsFalse(lu.Presente, cle + " manque sans refus"); StringAssert.Contains(cle, lu.Absence); essais++;
             }
-            Assert.AreEqual(15, essais, "une clé servie n'est pas éprouvée");
+            Assert.AreEqual(16, essais, "une clé servie n'est pas éprouvée");
             foreach (var (cle, faux) in new (string, object)[] { ("tenue", "voisin"), ("habitants", -1.0), ("lieux", new List<object>()), ("nom", null) })
             { var fausse = new Dictionary<string, object>(brute) { [cle] = faux }; var lu = ClientProvince.Relire(Ecrire(fausse), CHAMBERY); Assert.IsFalse(lu.Presente, cle); StringAssert.Contains(cle, lu.Absence); }
             Assert.IsFalse(ClientProvince.Relire(Json("chambery"), 7).Presente, "une autre province que celle demandée est lue");
@@ -57,6 +64,8 @@ namespace Forge.Pont.Tests
         {
             Assert.AreEqual("{\"type\":\"batir_dans_une_province\",\"maison\":\"grande-12\",\"cell\":10433,\"nature\":\"moulin\"}", ClientProvince.Batir("grande-12", CHAMBERY, "moulin"));
             Assert.AreEqual("{\"type\":\"ameliorer_une_province\",\"maison\":\"grande-12\",\"cell\":10433}", ClientProvince.Ameliorer("grande-12", CHAMBERY));
+            Assert.AreEqual("{\"type\":\"fermer_une_province\",\"maison\":\"grande-12\",\"cell\":10433,\"fermee\":true}", ClientProvince.Fermer("grande-12", CHAMBERY, true));
+            Assert.AreEqual("{\"type\":\"fermer_une_province\",\"maison\":\"grande-12\",\"cell\":10433,\"fermee\":false}", ClientProvince.Fermer("grande-12", CHAMBERY, false));
         }
     }
 }

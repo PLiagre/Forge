@@ -52,6 +52,24 @@
     "cas": [
      {
       "cell_id": 10433,
+      "cle": "peste:10433:40",
+      "depuis": 40,
+      "dit": "Peste à Chambéry : 14 639 malades, depuis 20 jours",
+      "lieu": "Chambéry",
+      "mesure": "14 639 malades",
+      "rang": 0,
+      "tenue": "vous"
+     }
+    ],
+    "gravite": "danger",
+    "nom": "Peste",
+    "nombre": 1,
+    "sorte": "peste"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10433,
       "cle": "famine:10433:0",
       "depuis": 37,
       "dit": "On meurt de faim à Chambéry depuis 23 jours",
@@ -301,6 +319,21 @@
     "rang": 0,
     "sorte": "guerre",
     "tick": 55
+   },
+   {
+    "cell_id": 10433,
+    "chez_vous": true,
+    "cle": "peste:10433:40",
+    "date": {
+     "annee": 1400,
+     "jour_de_l_annee": 41
+    },
+    "dit": "Peste à Chambéry · 14 639 malades, 1 952 morts",
+    "gravite": "danger",
+    "nom": "Peste",
+    "rang": 0,
+    "sorte": "peste",
+    "tick": 40
    },
    {
     "cell_id": 10433,

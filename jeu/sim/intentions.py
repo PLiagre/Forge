@@ -26,6 +26,7 @@ TYPE_TRACER_ENCEINTE = "tracer_enceinte"
 TYPE_DEPENSER_JAUGE = "depenser_jauge"
 TYPE_BATIR_DANS_UNE_PROVINCE = "batir_dans_une_province"
 TYPE_AMELIORER_UNE_PROVINCE = "ameliorer_une_province"
+TYPE_FERMER_UNE_PROVINCE = "fermer_une_province"
 TYPE_REPONDRE_EVENEMENT = "repondre_evenement"
 TYPE_DECLARER_GUERRE = "declarer_guerre"
 TYPE_LEVER_ARMEE = "lever_armee"
@@ -60,6 +61,7 @@ CHAMPS_OBLIGATOIRES = {
     TYPE_DEPENSER_JAUGE: ("type", "maison", "geste"),
     TYPE_BATIR_DANS_UNE_PROVINCE: ("type", "maison", "cell", "nature"),
     TYPE_AMELIORER_UNE_PROVINCE: ("type", "maison", "cell"),
+    TYPE_FERMER_UNE_PROVINCE: ("type", "maison", "cell", "fermee"),
     TYPE_REPONDRE_EVENEMENT: ("type", "maison", "choix"),
     TYPE_DECLARER_GUERRE: ("type", "maison", "cible"),
     TYPE_LEVER_ARMEE: ("type", "maison", "lieux", "vivres_kg"),
@@ -311,6 +313,40 @@ def _ameliorer_une_province(monde, intention):
     amelioration = AmeliorerUneProvince(maison, cell_id)
     monde.intentions_en_attente.append(amelioration)
     return amelioration
+
+
+@dataclass(frozen=True)
+class FermerUneProvince:
+    maison: str
+    cell_id: int
+    fermee: bool
+
+    def appliquer(self, monde):
+        """Ferme la province contre la peste, ou la rouvre (sim.peste), au tick suivant le dépôt."""
+        from sim import peste
+        (peste.fermer if self.fermee else peste.rouvrir)(monde, self.cell_id)
+
+
+def fermeture_en_attente(monde, cell_id):
+    """Ce que le geste déposé pour le tick fera de la province : vrai, elle ferme ; faux, elle rouvre ; None, rien n'attend."""
+    return next((i.fermee for i in monde.intentions_en_attente
+                 if isinstance(i, FermerUneProvince) and i.cell_id == cell_id), None)
+
+
+def _fermer_une_province(monde, intention):
+    """Fermer une province contre la peste, ou la rouvrir ; redonné avant le tick, le geste remplace celui qui attend."""
+    from sim import peste
+    maison, cell_id, fermee = intention["maison"], intention["cell"], intention["fermee"]
+    raison = peste.verifier_fermeture(monde, maison, cell_id, fermee)
+    if raison is not None:
+        raise IntentionRefusee(raison)
+    geste = FermerUneProvince(maison, cell_id, fermee)
+    for rang, precedent in enumerate(monde.intentions_en_attente):
+        if isinstance(precedent, FermerUneProvince) and precedent.cell_id == cell_id:
+            monde.intentions_en_attente[rang] = geste
+            return geste
+    monde.intentions_en_attente.append(geste)
+    return geste
 
 
 @dataclass(frozen=True)
@@ -1045,6 +1081,8 @@ def recevoir_intention(monde, intention):
         return _batir_dans_une_province(monde, intention)
     if type_intention == TYPE_AMELIORER_UNE_PROVINCE:
         return _ameliorer_une_province(monde, intention)
+    if type_intention == TYPE_FERMER_UNE_PROVINCE:
+        return _fermer_une_province(monde, intention)
     if type_intention in _TYPES_DE_GUERRE:
         return _geste_de_guerre(monde, intention)
     if type_intention in TYPES_DE_LA_CITE:

@@ -43,6 +43,10 @@ gravite = "danger"
 nom = "Bataille"
 gravite = "danger"
 
+[sortes.peste]
+nom = "Peste"
+gravite = "danger"
+
 [sortes.famine]
 nom = "Famine"
 gravite = "danger"
