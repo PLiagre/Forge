@@ -118,7 +118,7 @@ namespace Forge.Montagne
                     if (!maillages.TryGetValue(p.Key + "_LOD" + k, out niveaux[k])) throw new InvalidOperationException("rocher absent : " + p.Key + "_LOD" + k);
                     if (niveaux[k].triangles.Length / 3 != triangles[k]) throw new InvalidOperationException(p.Key + "_LOD" + k + " : " + niveaux[k].triangles.Length / 3 + " triangles au lieu de " + triangles[k]);
                 }
-                return new RochesDeMontagne.Roche { nom = p.Key, paroi = (string)f["genre"] == "paroi", taille = niveaux[0].bounds.size, maillages = niveaux };
+                return new RochesDeMontagne.Roche { nom = p.Key, eclat = (string)f["genre"] == "eclat", taille = niveaux[0].bounds.size, maillages = niveaux };
             }).ToArray();
             EditorUtility.SetDirty(roches);
             Debug.Log("MONTAGNE : " + roches.roches.Length + " rochers");

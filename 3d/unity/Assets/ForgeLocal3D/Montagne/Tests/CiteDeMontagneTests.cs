@@ -187,25 +187,31 @@ namespace Forge.Montagne.Tests
             Assert.IsEmpty(fautes, fautes.Count + " répétitions sur " + pendues.Count + " enseignes");
         }
 
-        // Une paroi n'a pas de dos : sa jupe le prolonge dans la pente. Son bout ne ressort nulle part, ni derrière une crête ni dans le vide.
+        // La roche des falaises recouvre partout la nappe effacée sous elle, et ne déborde nulle part sur ce qu'on foule ou qu'on bâtit.
         [Test]
-        public void Aucune_paroi_ne_montre_le_bout_de_sa_jupe()
+        public void La_roche_couvre_la_nappe_effacee_et_n_encombre_ni_rue_ni_lot()
         {
-            var s = Site(); Sol(0, 0); const int n = ReliefDuSite.COTE; float t = relief.largeur / n; var reglages = AssetDatabase.LoadAssetAtPath<ReglagesDeMontagne>(RACINE + "Reglages/Reglages.asset"); Assert.IsNotNull(reglages);
-            bool Gene(float2 p, float marge) { int i = (int)((p.x - relief.coin.x) / t), j = (int)((p.y - relief.coin.y) / t); return i < 0 || j < 0 || i >= n || j >= n || relief.masques[j * n + i].x > 0.25f; }
-            var go = new GameObject("rochers"); var fautes = new List<string>(); int parois = 0;
+            var s = Site(); Sol(0, 0); var reglages = AssetDatabase.LoadAssetAtPath<ReglagesDeMontagne>(RACINE + "Reglages/Reglages.asset"); Assert.IsNotNull(reglages); var go = new GameObject("falaises");
             try
             {
-                var rochers = go.AddComponent<Rochers>(); rochers.Preparer(reglages); rochers.Plaquer(Sol, Gene, new float2(s.Coin.x, s.Coin.y), relief.largeur, 71); var jupes = reglages.roches.roches.Where(r => r.paroi).ToDictionary(r => r.nom, r => Rochers.Jupe(r));
-                foreach (Transform roche in go.transform)
-                {
-                    if (!jupes.TryGetValue(roche.name, out var jupe)) continue; parois++; float pire = float.MinValue; Vector3 ou = default;
-                    foreach (var v in jupe) { var p = roche.TransformPoint(v); float sort = p.y - Sol(p.x, p.z); if (sort > pire) { pire = sort; ou = p; } }
-                    if (pire > 0) fautes.Add(roche.name + " sort de " + pire.ToString("0.0") + " m en " + ou);
-                }
+                var f = go.AddComponent<Falaises>(); f.Sculpter(reglages, relief); Assert.Greater(f.Tuiles, 30); Assert.Greater(f.Vires.Count, 500, "aucun replat où planter");
+                // De combien la roche dépasse la nappe, au plus, par carreau d'un mètre, d'après les sommets du maillage le plus fin.
+                const int n = ReliefDuSite.COTE; float t = relief.largeur / n; var dessus = new float[n * n]; for (int i = 0; i < dessus.Length; i++) dessus[i] = float.MinValue;
+                foreach (var m in go.GetComponentsInChildren<MeshFilter>().Where(m => m.name == "Niveau 0"))
+                    foreach (var v in m.sharedMesh.vertices) { int i = (int)((v.x - relief.coin.x) / t), j = (int)((v.z - relief.coin.y) / t); if (i >= 0 && j >= 0 && i < n && j < n) dessus[j * n + i] = Mathf.Max(dessus[j * n + i], v.y - Sol(v.x, v.z)); }
+                float Haut(int i, int j) { float h = float.MinValue; for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) h = Mathf.Max(h, dessus[Mathf.Clamp(j + b, 0, n - 1) * n + Mathf.Clamp(i + a, 0, n - 1)]); return h; }
+                int effacees = 0, trous = 0, foules = 0; var fautes = new List<string>();
+                for (int j = 0; j < n; j++)
+                    for (int i = 0; i < n; i++)
+                    {
+                        int o = j * n + i; float efface = relief.roches[o].Efface; if (efface > 3) { effacees++; if (Haut(i, j) < 0.5f) trous++; }
+                        if (relief.masques[o].x > 0.4f && dessus[o] > 0.15f) { foules++; if (fautes.Count < 8) fautes.Add("rue en " + (relief.coin.x + i * t) + ", " + (relief.coin.y + j * t)); }
+                    }
+                foreach (var l in s.Lots) for (int a = 1; a < 6; a++) for (int b = 0; b < 8; b++)
+                    { var p = l.A + (l.B - l.A) * (a / 6f) + l.VersLeFond * (l.Fond * b / 8f); int i = (int)((p.x - relief.coin.x) / t), j = (int)((p.y - relief.coin.y) / t); if (dessus[j * n + i] > 0.15f) fautes.Add("lot " + l.Rang); }
+                Assert.Greater(effacees, 10000, "aucune falaise jugée"); Assert.Less(trous, effacees / 500, trous + " trous sur " + effacees + " points"); Assert.IsEmpty(fautes, foules + " points de rue sous la roche");
             }
             finally { UnityEngine.Object.DestroyImmediate(go); }
-            Assert.Greater(parois, 200); Assert.IsEmpty(fautes, fautes.Count + " jupes sorties sur " + parois + " parois");
         }
 
         [Test]

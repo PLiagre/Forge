@@ -41,6 +41,8 @@ Paroi LireLaRoche(float3 p, half3 n, float3 ecart)
     // La mousse et le lichen tiennent sur ce qui regarde le ciel.
     half mousse = smoothstep(0.35, 0.75, n.y + (moyen.b - 0.5) * 0.7 + (d.a - 0.5) * 0.4) * saturate(_MontSaison.z * 1.3 + 0.1);
     r.couleur = lerp(couleur, half3(0.085, 0.095, 0.035) * (0.7 + 0.8 * moyen.r), mousse * 0.55);
+    // Le dessous d'un surplomb ne voit que la paroi, et l'eau y a noirci la pierre.
+    r.couleur = lerp(r.couleur, dot(r.couleur, half3(0.3, 0.55, 0.15)) * half3(0.68, 0.7, 0.73), saturate(-1.4 * n.y - 0.1));
     r.normale = normalize(n + relief);
     r.rugosite = 0.55 + 0.42 * fin.x;
     r.creux = fin.y; r.hauteur = d.a;

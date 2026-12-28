@@ -3,11 +3,10 @@
     blender -b -Y -P 3d/local3d/montagne/roches.py                          tous les rochers
     blender -b -Y -P 3d/local3d/montagne/roches.py -- --apercu <image.png>  une vue de chacun
 
-Les formes viennent de vraies parois et de vrais blocs numérisés (Poly Haven, CC0), allégés ici à trois niveaux de détail.
-Leur image reste chez Poly Haven : le jeu les habille de la même roche que le sol (`Roche.shader`), et la falaise ne fait
-qu'un avec ses rochers. Une paroi garde sa face ; son dos ouvert s'enfonce dans la pente, et une jupe y prolonge son bord :
-de près, on ne passe pas la main derrière. La couleur d'un sommet dit au jeu, dans le rouge, l'occlusion de la roche par
-elle-même.
+Deux genres. Les galets, que l'eau a roulés, viennent de vrais blocs numérisés (Poly Haven, CC0) ; leur image reste chez
+Poly Haven. Les éclats, tombés d'une falaise, se cassent ici : un bloc de calcaire a des faces planes, des arêtes à peine
+usées et la trace de ses bancs. Le jeu les habille tous de la même roche que la falaise (`Roche.shader`). Chacun a trois
+niveaux de détail ; la couleur d'un sommet dit au jeu, dans le rouge, l'occlusion de la roche par elle-même.
 """
 
 from __future__ import annotations
@@ -16,11 +15,12 @@ import argparse
 import json
 import math
 from pathlib import Path
+import random
 import sys
 
 import bmesh
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Vector, noise
 from mathutils.bvhtree import BVHTree
 import numpy as np
 
@@ -29,16 +29,16 @@ sys.path.insert(0, str(ICI))
 import arbres  # noqa: E402
 
 UNITY = arbres.UNITY
-# nom : modèle, genre, triangles par niveau de détail, demi-tour (la face d'une paroi doit regarder vers -y).
+# nom : modèle numérisé, ou graine d'un éclat ; genre ; triangles par niveau de détail.
 ROCHES = {
-    "paroi_0": ("mountainside", "paroi", (9000, 2200, 420), 0),
-    "paroi_1": ("namaqualand_cliff_02", "paroi", (12000, 2800, 520), 0),
-    "paroi_2": ("namaqualand_cliff_01", "paroi", (7000, 1700, 340), 0),
-    "paroi_3": ("rock_face_01", "paroi", (6000, 1500, 300), 0),
-    "paroi_4": ("rock_face_02", "paroi", (6000, 1500, 300), 0),
-    "bloc_0": ("namaqualand_boulder_03", "bloc", (2600, 700, 150), 0),
-    "bloc_1": ("namaqualand_boulder_04", "bloc", (2600, 700, 150), 0),
-    "bloc_2": ("boulder_01", "bloc", (2200, 600, 130), 0),
+    "bloc_0": ("namaqualand_boulder_03", "bloc", (2600, 700, 150)),
+    "bloc_1": ("namaqualand_boulder_04", "bloc", (2600, 700, 150)),
+    "bloc_2": ("boulder_01", "bloc", (2200, 600, 130)),
+    "eclat_0": (11, "eclat", (1500, 420, 90)),
+    "eclat_1": (23, "eclat", (1500, 420, 90)),
+    "eclat_2": (37, "eclat", (1300, 360, 80)),
+    "eclat_3": (41, "eclat", (1300, 360, 80)),
+    "eclat_4": (58, "eclat", (1100, 300, 70)),
 }
 RAYONS, PORTEE = 48, 0.42  # l'occlusion : rayons par sommet, portée en part de la plus grande dimension
 
@@ -77,22 +77,52 @@ def charger(modele: str):
     return maillage
 
 
-def border(maillage, profondeur: float):
-    """Prolonge chaque bord ouvert vers l'intérieur de la pente, en se resserrant un peu."""
+def casser(graine: int):
+    """Un éclat de calcaire, d'un mètre et demi environ : un bloc que des cassures planes ont taillé, puis que la pluie a mordu."""
+    r = random.Random(graine)
+    demi = Vector((r.uniform(0.85, 1.15), r.uniform(0.62, 0.95), r.uniform(0.5, 0.85)))
+    b = bmesh.new()
+    bmesh.ops.create_cube(b, size=2)
+    bmesh.ops.scale(b, vec=demi, verts=b.verts)
+    for k in range(13):
+        # Une cassure sur quatre suit le banc ou un joint ; les autres abattent un coin.
+        axe = Vector((r.gauss(0, 1), r.gauss(0, 1), r.gauss(0, 0.8))).normalized()
+        if k % 4 == 0:
+            i = max(range(3), key=lambda j: abs(axe[j]))
+            axe = (axe * 0.25 + Vector([math.copysign(1, axe[i]) if j == i else 0 for j in range(3)])).normalized()
+        loin = max(v.co.dot(axe) for v in b.verts)
+        coupe = bmesh.ops.bisect_plane(b, geom=b.verts[:] + b.edges[:] + b.faces[:], plane_co=axe * loin * r.uniform(0.6, 0.9), plane_no=axe, clear_outer=True)
+        bords = [e for e in coupe["geom_cut"] if isinstance(e, bmesh.types.BMEdge)]
+        if bords:
+            bmesh.ops.contextual_create(b, geom=bords)
+    bloc = bpy.data.meshes.new(f"eclat{graine}")
+    b.to_mesh(bloc)
+    b.free()
+    # Une maille égale partout, assez fine pour porter le grain ; ses arêtes s'émoussent d'autant.
+    o = bpy.data.objects.new("bloc", bloc)
+    bpy.context.scene.collection.objects.link(o)
+    m = o.modifiers.new("maille", "REMESH")
+    m.mode, m.voxel_size = "VOXEL", 0.034
+    maillage = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(o, do_unlink=True)
     b = bmesh.new()
     b.from_mesh(maillage)
-    bords = [a for a in b.edges if a.is_boundary]
-    dedans = {s: b.verts.new(s.co + Vector((-s.co.x * 0.14, profondeur, -profondeur * 0.25))) for a in bords for s in a.verts}
-    for a in bords:
-        coin = a.link_loops[0]
-        p, q = coin.vert, coin.link_loop_next.vert
-        b.faces.new((q, p, dedans[p], dedans[q]))
     b.normal_update()
+    ecart, pas = Vector((graine * 3.1, graine * 1.7, graine * 0.9)), r.uniform(0.13, 0.2)
+    for v in b.verts:
+        q = v.co + ecart
+        banc = abs(((v.co.z + 0.05 * noise.noise(q * 1.3)) / pas) % 1 - 0.5) * 2
+        creux = -0.035 * max(0.0, 1 - banc / 0.22) * (1 - abs(v.normal.z)) * max(0.0, 0.4 + noise.noise(q * 1.1 + Vector((9, 2, 4))))
+        v.co += v.normal * (0.05 * noise.noise(q * 1.9) + 0.022 * noise.noise(q * 5.3) + 0.009 * noise.noise(q * 13) + creux)
+    bas = min(v.co.z for v in b.verts)
+    bmesh.ops.translate(b, vec=(0, 0, -bas), verts=b.verts)
     b.to_mesh(maillage)
     b.free()
+    maillage.update()
+    return maillage
 
 
-def alleger(source, nom: str, triangles: int, jupe: float = 0.0):
+def alleger(source, nom: str, triangles: int):
     o = bpy.data.objects.new(nom, source.copy())
     bpy.context.scene.collection.objects.link(o)
     bpy.context.view_layer.objects.active = o
@@ -107,12 +137,10 @@ def alleger(source, nom: str, triangles: int, jupe: float = 0.0):
     maillage.name = nom
     bpy.data.objects.remove(o, do_unlink=True)
     maillage.validate()
-    if jupe:
-        border(maillage, jupe)
     for p in maillage.polygons:
         p.use_smooth = True
-    # Au-delà de cinquante degrés, une arête de roche reste vive.
-    maillage.set_sharp_from_angle(angle=math.radians(50 if triangles > 1000 else 40))
+    # Au-delà de cet angle, une arête de roche reste vive.
+    maillage.set_sharp_from_angle(angle=math.radians(50 if triangles > 1000 else 34))
     return maillage
 
 
@@ -138,10 +166,8 @@ def ombrer(maillage, arbre, portee: float):
 def fabriquer(apercu: str | None = None):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     fiche = {}
-    for rang, (nom, (modele, genre, comptes, tour)) in enumerate(ROCHES.items()):
-        fin = charger(modele)
-        if tour:
-            fin.transform(Matrix.Rotation(math.radians(tour), 4, "Z"))
+    for rang, (nom, (modele, genre, comptes)) in enumerate(ROCHES.items()):
+        fin = charger(modele) if genre == "bloc" else casser(modele)
         fin.update()
         dims = np.array([tuple(v.co) for v in fin.vertices])
         taille = dims.max(0) - dims.min(0)
@@ -150,17 +176,17 @@ def fabriquer(apercu: str | None = None):
         arbre = BVHTree.FromPolygons([tuple(v.co) for v in repere.vertices], [tuple(p.vertices) for p in repere.polygons])
         niveaux = []
         for k, n in enumerate(comptes):
-            m = alleger(fin, f"{nom}_LOD{k}", n, float(taille[1]) * 0.6 if genre == "paroi" else 0.0)
+            m = alleger(fin, f"{nom}_LOD{k}", n)
             ombrer(m, arbre, portee)
             niveaux.append(sum(len(p.vertices) - 2 for p in m.polygons))
             o = bpy.data.objects.new(m.name, m)
             if apercu:
                 if k != 0:
                     continue
-                o.location = (sum(1.0 for _ in range(rang)) * 13 % 52, -(rang // 4) * 16, 0)
+                o.location = (rang % 4 * 3.4, -(rang // 4) * 3.4, 0)
             bpy.context.scene.collection.objects.link(o)
         bpy.data.meshes.remove(repere)
-        fiche[nom] = {"genre": genre, "source": modele, "taille": [round(float(v), 2) for v in taille], "triangles": niveaux}
+        fiche[nom] = {"genre": genre, "source": modele if genre == "bloc" else "cassé ici", "taille": [round(float(v), 2) for v in taille], "triangles": niveaux}
         print(f"ROCHE {nom} : {modele}, {[round(float(v), 1) for v in taille]} m, {niveaux} triangles")
     if apercu:
         return photographier(apercu)
@@ -189,7 +215,7 @@ def photographier(chemin: str):
     soleil = bpy.data.objects.new("soleil", bpy.data.lights.new("soleil", "SUN"))
     soleil.data.energy, soleil.rotation_euler = 2.4, (0.9, 0.2, -0.7)
     camera = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
-    camera.location, camera.rotation_euler, camera.data.lens = (20, -62, 26), (math.radians(68), 0, 0), 38
+    camera.location, camera.rotation_euler, camera.data.lens = (5.1, -17, 7.4), (math.radians(64), 0, 0), 40
     for o in (soleil, camera):
         s.collection.objects.link(o)
     s.camera = camera

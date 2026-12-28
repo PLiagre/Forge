@@ -14,7 +14,7 @@ namespace Forge.Montagne
         readonly List<float2> arbresDesCours = new List<float2>();
         ReliefDuSite.Sol releve;
 
-        // Personne n'y passe, rien n'y est semé, et l'eau n'y coule pas.
+        // Personne n'y passe, rien n'y est semé, l'eau n'y coule pas et la roche ne le recouvre pas.
         bool Sauvage(float2 p, float marge = 0)
         {
             const int N = ReliefDuSite.COTE; float t = releve.largeur / N;
@@ -22,7 +22,7 @@ namespace Forge.Montagne
             {
                 float2 q = p + (k == 0 ? default : k == 1 ? new float2(marge, 0) : k == 2 ? new float2(-marge, 0) : k == 3 ? new float2(0, marge) : new float2(0, -marge));
                 int i = (int)((q.x - releve.coin.x) / t), j = (int)((q.y - releve.coin.y) / t); if (i < 0 || j < 0 || i >= N || j >= N) return false;
-                var m = releve.masques[j * N + i]; if (m.x > 0.1f || m.w > 0.08f) return false;
+                var m = releve.masques[j * N + i]; if (m.x > 0.1f || m.w > 0.08f || releve.roches[j * N + i].Efface > 0.4f) return false;
             }
             return EloignementDeLEau(p) > Site.LargeurDeLEau / 2 + 1.5f;
         }
@@ -107,7 +107,24 @@ namespace Forge.Montagne
                     float2 p = new float2(x, z) + r.NextFloat2(0, ECART); if (math.cmax(math.abs(p)) < bord + 1 || r.NextFloat() > lointain.Bois(p.x, p.y) * 0.95f - 0.12f) continue;
                     float h = lointain.Sol(p.x, p.y); Mettre(p, h - 0.6f, DuBois(p, h), r.NextFloat(0.85f, 1.35f));
                 }
+            Percher(plants, sapins, buissons);
             ville.Foret.Planter(plants);
+        }
+
+        // Ce qui s'accroche aux replats des falaises : des sapins rabougris là où la roche garde un peu de terre, des buissons sur les
+        // rebords ; par touffes, et jamais au-dessus d'un vide que la roche ne porte pas. Leurs tirages sont à eux.
+        void Percher(List<Plant> plants, int[] sapins, int[] buissons)
+        {
+            var r = new Random(Graine(3, 70)); var pris = new Dictionary<int2, List<float2>>();
+            foreach (var v in falaises.Vires)
+            {
+                float touffe = noise.snoise(v.xz * 0.045f) + 0.5f * noise.snoise(v.xz * 0.16f + 7), tirage = r.NextFloat(), lacet = r.NextFloat(0, 6.28f), hasard = r.NextFloat(), t = r.NextFloat();
+                if (v.w < 0.4f || tirage > 0.05f + 0.22f * math.saturate(touffe)) continue;
+                bool sapin = t < 0.2f + 0.35f * math.saturate(touffe); float loin = sapin ? 2.6f : 1.3f; var c = (int2)math.floor(v.xz / 3); bool libre = true;
+                for (int j = -1; j <= 1 && libre; j++) for (int i = -1; i <= 1 && libre; i++) if (pris.TryGetValue(c + new int2(i, j), out var la)) foreach (var q in la) libre &= math.distance(q, v.xz) > loin;
+                if (!libre) continue; if (!pris.TryGetValue(c, out var ici)) pris[c] = ici = new List<float2>(); ici.Add(v.xz); int[] parmi = sapin ? sapins : buissons;
+                plants.Add(new Plant { ou = new float3(v.x, v.y - (sapin ? 0.25f : 0.2f), v.z), taille = sapin ? math.lerp(0.16f, 0.46f, hasard * hasard) : math.lerp(0.28f, 0.62f, hasard), lacet = lacet, hasard = hasard, essence = parmi[(int)(t * 997) % parmi.Length] });
+            }
         }
 
         // ---------- Les vues d'essai ----------

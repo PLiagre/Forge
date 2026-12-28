@@ -319,8 +319,7 @@ l'Asset Store.
 | `wood_trunk_wall` | rondins |
 | `pine_bark`, `bark_brown_01` | l'écorce des sapins et des feuillus |
 | `fir_sapling_medium`, `tree_small_02`, `grass_medium_01` (modèles) | les rameaux et l'herbe de la planche des arbres |
-| `mountainside`, `namaqualand_cliff_01`, `namaqualand_cliff_02`, `rock_face_01`, `rock_face_02` (modèles) | la forme des parois de l'éperon |
-| `namaqualand_boulder_03`, `namaqualand_boulder_04`, `boulder_01` (modèles) | la forme des blocs, au pied des falaises et le long de l'eau |
+| `namaqualand_boulder_03`, `namaqualand_boulder_04`, `boulder_01` (modèles) | la forme des blocs, le long de l'eau |
 | `kloofendal_overcast_puresky`, `kloppenheim_06_puresky` (ciels) | le ciel d'hiver, le ciel d'automne |
 
 **[ambientCG](https://docs.ambientcg.com/license/)**, CC0 1.0 :

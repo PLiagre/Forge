@@ -246,7 +246,7 @@ namespace Forge.Montagne.Tests
                 foreach (var couche in ((List<object>)tableau.Value).Cast<Dictionary<string, object>>()) if (couche.TryGetValue("source", out object s)) sources.Add(((string)s).Replace("ambientcg:", ""));
             foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(atelier, "arbres.py")), "importer\\(\"(\\w+)\"")) sources.Add(m.Groups[1].Value);
             foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(atelier, "roches.py")), "\"\\w+_\\d\": \\(\"(\\w+)\"")) sources.Add(m.Groups[1].Value);
-            Assert.Greater(sources.Count, 33);
+            Assert.Greater(sources.Count, 28, "des sources ne se lisent plus");
             var absentes = sources.Distinct().Where(s => !notice.Contains("`" + s + "`")).ToArray();
             Assert.IsEmpty(absentes, "sources sans licence notée dans docs/NOTICE.md");
         }
