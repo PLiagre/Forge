@@ -108,18 +108,21 @@ namespace ForgeLocal3D.Captures
 
         // Un clic de pointeur au centre du bouton, tel que l'écran le montre sous `camera` (celle sur laquelle la toile est posée) : ce
         // qui est sous le pointeur reçoit le clic, et ce doit être le bouton, actif.
-        internal static void CliquerAuPointeur(Camera camera, Button bouton)
+        internal static void CliquerAuPointeur(Camera camera, Button bouton) => CliquerAuPointeur(camera, (RectTransform)bouton.transform, bouton);
+
+        // Le même clic sur une pièce qui n'est pas un bouton, comme le fanion d'une alerte.
+        internal static void CliquerAuPointeur(Camera camera, RectTransform cible, Button bouton = null)
         {
             var systeme = EventSystem.current ?? Object.FindFirstObjectByType<EventSystem>() ?? throw new InvalidOperationException("aucun système d'événements dans la scène");
             Canvas.ForceUpdateCanvases();
-            var coins = new Vector3[4]; ((RectTransform)bouton.transform).GetWorldCorners(coins);
+            var coins = new Vector3[4]; cible.GetWorldCorners(coins);
             Vector2 ici = RectTransformUtility.WorldToScreenPoint(camera, (coins[0] + coins[2]) / 2f);
             var pointeur = new PointerEventData(systeme) { position = ici, button = PointerEventData.InputButton.Left };
             var touches = new List<RaycastResult>(); systeme.RaycastAll(pointeur, touches);
-            if (touches.Count == 0) throw new InvalidOperationException("rien sous le pointeur en " + ici + " pour « " + bouton.name + " »");
+            if (touches.Count == 0) throw new InvalidOperationException("rien sous le pointeur en " + ici + " pour « " + cible.name + " »");
             GameObject sous = ExecuteEvents.GetEventHandler<IPointerClickHandler>(touches[0].gameObject);
-            if (sous != bouton.gameObject) throw new InvalidOperationException("sous le pointeur en " + ici + " : « " + (sous != null ? sous.name : touches[0].gameObject.name) + " », et non « " + bouton.name + " »");
-            if (!bouton.interactable) throw new InvalidOperationException("« " + bouton.name + " » est inactif");
+            if (sous != cible.gameObject) throw new InvalidOperationException("sous le pointeur en " + ici + " : « " + (sous != null ? sous.name : touches[0].gameObject.name) + " », et non « " + cible.name + " »");
+            if (bouton != null && !bouton.interactable) throw new InvalidOperationException("« " + cible.name + " » est inactif");
             pointeur.pointerCurrentRaycast = pointeur.pointerPressRaycast = touches[0]; pointeur.pointerPress = sous; pointeur.rawPointerPress = touches[0].gameObject;
             ExecuteEvents.Execute(sous, pointeur, ExecuteEvents.pointerEnterHandler); ExecuteEvents.Execute(sous, pointeur, ExecuteEvents.pointerDownHandler);
             ExecuteEvents.Execute(sous, pointeur, ExecuteEvents.pointerUpHandler); ExecuteEvents.Execute(sous, pointeur, ExecuteEvents.pointerClickHandler);

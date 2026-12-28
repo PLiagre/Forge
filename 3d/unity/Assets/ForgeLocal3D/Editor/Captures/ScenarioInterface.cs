@@ -12,7 +12,8 @@ namespace ForgeLocal3D.Captures
     // Toute l'interface de la carte, branchée au vrai service et menée à la souris, en 1920 × 1080, la Savoie jouée (avec l'IA : -forgeServiceIa) :
     //   01 l'accueil ; 02 le pays pris ; 03 à 12 chaque page du volet et ses onglets ; 13 à 16 la province de la capitale, ses lieux, celle d'un vassal
     //   et celle du voisin le plus proche ; 17 le plan du bourg ; 18 une caserne commandée ; 19 une infobulle ; 20 le menu ; 21 la guerre au voisin, à
-    //   confirmer ; 22 la levée, la caserne bâtie ; 23 l'armée tenue ; 24 la marche visée, sa route et ses jours ; 25 le siège ; 26 la paix.
+    //   confirmer ; 22 la levée, la caserne bâtie ; 23 l'armée tenue ; 24 la marche visée au clic droit, sa route et ses jours ; 25 le siège ; 26 la paix
+    //   blanche, que l'autre refuserait ; 27 celle que le joueur compose, qu'il accepterait ; 28 la paix signée, la guerre finie.
     // Chaque image échoue si une réponse du service ne se lit pas, si une commande est muette ou sans icône, si un texte sort de sa boîte, si un identifiant du monde se lit (`DefautsDeLEcran`), si un
     // nom inventé est écrit à la place d'un pays (`TextesDeCapture`), ou si l'écran ne montre pas ce que le geste demande. Un pas part de ce que le précédent
     // a laissé : le groupe se joue entier. Le voisin, le vassal et les jours se tirent de ce que le monde sert.
@@ -123,8 +124,7 @@ namespace ForgeLocal3D.Captures
         [ScenarioDeCapture(GROUPE, "24-marche", Largeur = LARGEUR, Hauteur = HAUTEUR)]
         static IEnumerator Marche(Camera camera)
         {
-            var (_, cabinet, guerre) = ScenarioAccueil.Lire(); var armee = cabinet.Armee; cabinet.Volet.Fermer(); yield return null; Cliquer(Bouton(armee.Cadre, FicheDArmee.MARCHER)); yield return null; if (!armee.EnVisee) throw Faux("« " + FicheDArmee.MARCHER + " » n'attend pas de terre");
-            for (var t = Viser(voisin); t.MoveNext();) yield return t.Current;
+            var (_, cabinet, guerre) = ScenarioAccueil.Lire(); var armee = cabinet.Armee; cabinet.Volet.Fermer(); yield return null; for (var t = Viser(voisin, true); t.MoveNext();) yield return t.Current;
             for (var a = AttentesDeCapture.Jusqua(() => armee.Marche != null, () => "le monde ne dit rien de la marche vers " + voisin); a.MoveNext();) yield return null; if (armee.Marche.Refus != null) throw Faux("la marche est refusée : " + armee.Marche.Refus);
             yield return null; if (!guerre.EnVisee) throw Faux("la marche visée ne se dessine pas sur la carte");
             for (var f = Finir("la marche visée"); f.MoveNext();) yield return f.Current;
@@ -148,34 +148,55 @@ namespace ForgeLocal3D.Captures
             for (var f = Finir("la paix"); f.MoveNext();) yield return f.Current;
         }
 
+        // Un pays qui ne perd rien refuse une paix blanche ; il accepte celle qui lui rapporte. Le joueur prête hommage, et lit ce que l'autre en pense.
+        [ScenarioDeCapture(GROUPE, "27-paix-composee", Largeur = LARGEUR, Hauteur = HAUTEUR)]
+        static IEnumerator PaixComposee(Camera camera)
+        {
+            var (_, cabinet, _) = ScenarioAccueil.Lire(); var paix = cabinet.Paix; if (paix.Devis.Accepte != false) throw Faux("la paix blanche ne serait pas refusée : " + Avis(paix));
+            Cliquer(Bouton(cabinet.Volet.Cadre, "Vous cédez")); yield return null; Cliquer(Bouton(cabinet.Volet.Cadre, PageDePaix.HOMMAGE)); yield return null; Cliquer(Bouton(cabinet.Volet.Cadre, "Termes"));
+            for (var a = AttentesDeCapture.Jusqua(() => paix.Termes.Donne.Hommage && paix.Devis.Accepte == true, () => "l'hommage ne suffit pas : " + Avis(paix)); a.MoveNext();) yield return null;
+            for (var f = Finir("la paix composée"); f.MoveNext();) yield return f.Current;
+        }
+
+        [ScenarioDeCapture(GROUPE, "28-paix-signee", Largeur = LARGEUR, Hauteur = HAUTEUR)]
+        static IEnumerator PaixSignee(Camera camera)
+        {
+            var (_, cabinet, _) = ScenarioAccueil.Lire(); string adverse = cabinet.Paix.Adverse; for (var o = Ordonner(cabinet.Volet.Cadre, PageDePaix.PROPOSER); o.MoveNext();) yield return o.Current;
+            // La paix part le lendemain, l'autre y répond le jour d'après, et sa réponse vaut le suivant.
+            for (var p = Passer(3); p.MoveNext();) yield return p.Current;
+            for (var a = AttentesDeCapture.Jusqua(() => !Etat().Guerres.Any() && Etat().Treves.Any(t => t.Avec(Etat().Maison) == adverse), () => "la paix n'est pas signée : " + Etat().Guerres.Count() + " guerre, " + Etat().Offres.Count() + " offre en attente"); a.MoveNext();) yield return null;
+            for (var p = Page(PagesDuPays.DIPLOMATIE, "Vos affaires"); p.MoveNext();) yield return p.Current;
+        }
+        static string Avis(PageDePaix paix) => paix.Devis.Accepte + ", " + paix.Devis.Total.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + " points, refus « " + paix.Devis.Refus + " »";
+
         // --- Les gestes ----------------------------------------------------------------------------------------------------------------------------
 
-        static EtatDuPays Etat() => ScenarioAccueil.Lire().Item2.Ecran.Etat;
-        static Button Bouton(Transform racine, string nom)
+        internal static EtatDuPays Etat() => ScenarioAccueil.Lire().Item2.Ecran.Etat;
+        internal static Button Bouton(Transform racine, string nom)
         {
             var tous = racine.GetComponentsInChildren<Button>(); var choisis = tous.Where(b => b.name == nom).ToArray(); return choisis.Length == 1 ? choisis[0] : throw Faux("« " + nom + " » : " + choisis.Length + " commandes parmi " + string.Join(", ", tous.Select(b => b.name)));
         }
-        static void Cliquer(Button bouton) => GestesDeCapture.CliquerAuPointeur(ScenarioAccueil.Lire().Item1.camera, bouton);
+        internal static void Cliquer(Button bouton) => GestesDeCapture.CliquerAuPointeur(ScenarioAccueil.Lire().Item1.camera, bouton);
 
         // Une commande cliquée dont l'ordre part, et que le monde accepte.
-        static IEnumerator Ordonner(Transform racine, string nom)
+        internal static IEnumerator Ordonner(Transform racine, string nom)
         {
             var depot = ScenarioAccueil.Lire().Item2.Ecran.Main.Depot; int numero = depot.Numero; Cliquer(Bouton(racine, nom));
             for (var a = AttentesDeCapture.Jusqua(() => depot.Numero != numero && !depot.EnVol, () => "« " + nom + " » n'a pas de reçu"); a.MoveNext();) yield return null; if (depot.Recu?.Acceptee != true) throw Faux("« " + nom + " » : " + depot.Dit);
         }
         // Des jours joués par le service, le temps en pause ; l'écran a relu le monde au dernier.
-        static IEnumerator Passer(int jours)
+        internal static IEnumerator Passer(int jours)
         {
             var (carte, _, _) = ScenarioAccueil.Lire(); var horloge = carte.GetComponent<HorlogeDeCarte>(); long but = horloge.Lue.Tick + jours; var joues = AttentesDeCapture.PousserTick(carte.port, jours);
             for (var a = AttentesDeCapture.Attendre(joues, jours + " jours à jouer"); a.MoveNext();) yield return null; if (joues.Result.statut != 200) throw Faux(jours + " jours : le service rend " + joues.Result.statut);
             for (var a = AttentesDeCapture.Jusqua(() => horloge.Lue.Tick == but && Etat().Tick == but, () => "l'écran lit le tick " + Etat().Tick + ", le monde est à " + but); a.MoveNext();) yield return null;
         }
-        // Une terre amenée au milieu de la partie libre, puis cliquée par le chemin du clic de la carte.
-        static IEnumerator Viser(long cellule)
+        // Une terre amenée au milieu de la partie libre, puis cliquée par le chemin du clic de la carte ; `droit` : par celui du clic droit.
+        static IEnumerator Viser(long cellule, bool droit = false)
         {
             var (carte, cabinet, guerre) = ScenarioAccueil.Lire(); if (!cabinet.Mener(cellule)) throw Faux("la carte ne dessine pas la terre " + cellule); ScenarioAccueil.PoserLaToile(carte, cabinet); guerre.SuivreLaVue(); yield return null; yield return null;
             Vector2 ici = carte.camera.ViewportToScreenPoint(carte.Vue.Libre.center); var survol = carte.GetComponent<FicheDeCellule>() ?? throw Faux("pas de survol sur la carte"); survol.Survoler(ici); if (survol.Survolee?.CellId != cellule) throw Faux("sous le milieu de la partie libre, la terre " + survol.Survolee?.CellId + " et non " + cellule);
-            cabinet.Noter(ici, true, false, cabinet.HorsCarte(ici), survol.Survolee); if (!cabinet.Noter(ici, false, true, cabinet.HorsCarte(ici), survol.Survolee)) throw Faux("le clic sur la terre " + cellule + " ne compte pas : un panneau la couvre");
+            if (droit) { cabinet.Diriger(survol.Survolee); yield break; } cabinet.Noter(ici, true, false, cabinet.HorsCarte(ici), survol.Survolee); if (!cabinet.Noter(ici, false, true, cabinet.HorsCarte(ici), survol.Survolee)) throw Faux("le clic sur la terre " + cellule + " ne compte pas : un panneau la couvre");
         }
         // Une terre cliquée : sa province s'ouvre au volet, lue au service.
         static IEnumerator Terre(long cellule)
@@ -189,7 +210,7 @@ namespace ForgeLocal3D.Captures
             if (onglet != null && cabinet.Volet.OngletMontre.Nom != onglet) { Cliquer(Bouton(cabinet.Volet.Cadre, onglet)); yield return null; } for (var f = Finir(ou); f.MoveNext();) yield return f.Current;
         }
         // Une page ouverte par son icône au rail, sur cet onglet.
-        static IEnumerator Page(string nom, string onglet = null)
+        internal static IEnumerator Page(string nom, string onglet = null)
         {
             var volet = ScenarioAccueil.Lire().Item2.Volet; if (volet.Montree?.Nom != nom) { Cliquer(Bouton(volet.Rail, nom)); yield return null; } if (onglet != null && volet.OngletMontre.Nom != onglet) { Cliquer(Bouton(volet.Cadre, onglet)); yield return null; }
             if (volet.Montree?.Nom != nom || onglet != null && volet.OngletMontre.Nom != onglet) throw Faux("le volet montre « " + volet.Montree?.Nom + ", " + volet.OngletMontre?.Nom + " » et non « " + nom + ", " + onglet + " »");
@@ -206,7 +227,7 @@ namespace ForgeLocal3D.Captures
         }
 
         // L'écran ne bouge plus pendant STABLE_S, puis il est jugé tout entier ; ce qu'il écrit va au journal.
-        static IEnumerator Finir(string ou)
+        internal static IEnumerator Finir(string ou)
         {
             var (carte, cabinet, guerre) = ScenarioAccueil.Lire(); Transform toile = cabinet.Ecran.Toile.transform; string Ecrits() => string.Join(" | ", DefautsDeLEcran.Textes(toile).Select(t => t.text.Replace("\n", " / ")));
             string avant = Ecrits(); double depuis = Time.realtimeSinceStartupAsDouble, fin = depuis + 15; while (Time.realtimeSinceStartupAsDouble - depuis < STABLE_S && Time.realtimeSinceStartupAsDouble < fin) { yield return null; string la = Ecrits(); if (la != avant) { avant = la; depuis = Time.realtimeSinceStartupAsDouble; } }
@@ -214,6 +235,6 @@ namespace ForgeLocal3D.Captures
             var coupes = DefautsDeLEcran.Coupes(toile); if (coupes.Length > 0) Debug.Log("CAPTURE interface : " + ou + " : coupés : " + string.Join(" | ", coupes)); var defauts = DefautsDeLEcran.Tous(toile, ids); if (defauts.Length > 0) throw Faux(ou + " : " + defauts.Length + " défauts : " + string.Join(" ; ", defauts.Take(12))); TextesDeCapture.Verifier(guerre, cabinet, ou); yield return carte.camera;
         }
 
-        static InvalidOperationException Faux(string raison) => new InvalidOperationException("interface : " + raison);
+        internal static InvalidOperationException Faux(string raison) => new InvalidOperationException("interface : " + raison);
     }
 }

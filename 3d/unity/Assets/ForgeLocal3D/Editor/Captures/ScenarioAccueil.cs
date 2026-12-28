@@ -123,7 +123,7 @@ namespace ForgeLocal3D.Captures
         }
 
         // L'infobulle de cette commande, montrée comme quand la souris la survole en son milieu.
-        internal static void MontrerLInfobulle(CabinetDeCarte cabinet, Button commande)
+        internal static void MontrerLInfobulle(CabinetDeCarte cabinet, Component commande)
         {
             Canvas.ForceUpdateCanvases(); var toile = cabinet.Ecran.Toile; var coins = new Vector3[4]; ((RectTransform)commande.transform).GetWorldCorners(coins);
             var bulle = commande.GetComponent<Infobulle>()?.Contenu ?? throw Faux("« " + commande.name + " » n'a pas d'infobulle"); Infobulle.Montrer(toile, bulle, RectTransformUtility.WorldToScreenPoint(toile.worldCamera, (coins[0] + coins[2]) / 2f));

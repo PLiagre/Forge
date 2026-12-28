@@ -18,14 +18,19 @@ Les mesures sont en points d’une toile de 1920 × 1080, qui s’étire avec l�
 | Pièce | Place | Ce qu’elle porte |
 |---|---|---|
 | Bandeau (`BandeauDuMonde`) | en haut, 44 de haut | l’écu et le nom du pays, puis le grain, les hommes, les habitants, la concorde, le renom et les points, chacun avec sa tendance |
-| Bloc du temps (`BlocDuTemps`) | en haut à droite, 496 × 80 | la date, la saison, le temps qu’il fait, la température ; la pause et les vitesses ; la frise de l’année, ses douze mois, le jour courant et les échéances |
+| Bloc du temps (`BlocDuTemps`) | en haut à droite, 536 × 80 | la date, la saison, le temps qu’il fait, la température ; la pause et les vitesses ; la frise de l’année, ses douze mois, le jour courant et les échéances |
 | Alertes (`RangeeDAlertes`) | sous le bandeau, au milieu | un fanion par sorte de danger, de la plus grave à la moins grave, avec son compte ; dessous, quelques secondes, ce qui vient d’arriver |
 | Rail (`Volet`) | bord gauche, 46 de large | une icône par page : pays, économie, terres, armées, diplomatie, chantiers, chronique (F1 à F7) |
 | Volet (`Volet`) | à côté du rail, 420 de large | la page ouverte, ou la province choisie ; ses onglets sous son titre |
-| Affaires en cours (`ListeDesAffaires`) | à droite, 264 de large | armées, sièges, chantiers et guerres en cours, une ligne chacun, leur avancement au pied |
+| Affaires en cours (`ListeDesAffaires`) | à droite, 278 de large | armées, sièges, chantiers et guerres en cours, une ligne chacun, leur avancement au pied |
 | Armée choisie (`FicheDArmee`) | en bas au milieu, 560 de large | ses hommes, ses vivres, ses ordres, la route visée et ses jours |
 | Modes et légende (`LegendeDeCarte`) | en bas à droite | les cinq modes de la carte, l’échelle du mode montré, l’entrée de la ville |
 | Petite fenêtre (`FenetreAChoix`) | au centre, 460 de large | un événement à trancher, une offre de paix, un geste à confirmer ; une à la fois |
+| Plaque d’une armée (`PlaqueDArmee`) | sur la carte, au-dessus d’elle | la bande de son pays, le signe de ce qu’elle fait, ses hommes |
+
+Sur la carte, la route d’une armée en marche garde la couleur de son pays ; celle que le joueur vise se trace à l’or, une pointe au bout, et sa terre s’éclaire.
+
+**En ville**, l’écran est le même : bandeau, temps, alertes, affaires et menu ne bougent pas, et une alerte de la carte se lit où elle se lisait. Le rail porte un second groupe de pages, celui de la ville (la ville, métiers, grain, consignes, plan, travaux ; 1 à 4, V et B). En bas à droite, à la place des modes de la carte (`BarreDeLaCite`) : la ville où l’on est, le retour à la carte, bâtir, le plan, descendre dans la rue. Une maison, une parcelle, un passant ou un ouvrage du château s’ouvre dans le même volet qu’une province. Ce qui se bâtit part d’une carte à icône, sans fenêtre de confirmation : le devis est sous les yeux.
 
 Échap ferme ce qui est devant, une chose à la fois, puis ouvre le menu. Rien ne s’ouvre de soi-même, sauf un événement que le joueur doit trancher.
 
