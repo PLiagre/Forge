@@ -20,7 +20,8 @@ namespace Forge.Interface
         public const string SORTE_PLAUSIBLE = "plausible", SORTE_GRANDE_MAISON = "grande maison", SORTE_SEIGNEURIE = "seigneurie";
         public const string VASSAL = "Vassal de", ENSEMBLE = "Ensemble", PROVINCE = "Province", PARTAGEE = "Partagée avec", SEIGNEUR = "Seigneur";
         public const string DU_LIEU = "Habitants du lieu", DE_LA_PROVINCE = "Habitants de la province", DU_PAYS = "Habitants du pays";
-        const string PAYS_SANS_NOM = "Pays sans nom", LIEUX_SANS_MAITRE = "lieux sans maître", LIEU_SANS_NOM = "Lieu sans nom";
+        public const string LIEUX_SANS_MAITRE = "lieux sans maître";
+        const string PAYS_SANS_NOM = "Pays sans nom", LIEU_SANS_NOM = "Lieu sans nom";
         // Au-delà, les pays d'une province partagée se comptent au lieu de se nommer : la ligne garde son libellé.
         const int LETTRES_DES_PAYS = 26;
 
@@ -54,7 +55,7 @@ namespace Forge.Interface
         }
 
         // Les autres pays de la province, nommés s'ils tiennent sur la ligne, comptés sinon ; nul quand elle est d'un seul pays.
-        static string Autres(TerresDeLaCarte terres, long cellule, string pays)
+        public static string Autres(TerresDeLaCarte terres, long cellule, string pays)
         {
             string sien = pays == null ? LIEUX_SANS_MAITRE : terres?.NomDuPays(pays) ?? PAYS_SANS_NOM; var autres = PaysDeLaProvince(terres, cellule); autres.Remove(sien);
             if (autres.Count == 0) return null; string noms = string.Join(", ", autres);

@@ -178,8 +178,9 @@ namespace ForgeLocal3D.Captures
             if (fiche.Survolee == null || fiche.Survolee.CellId != cell) throw Faux("le point " + point + " tombe sur la terre " + fiche.Survolee?.CellId + ", pas sur " + cell);
             cabinet.Noter(point, true, false, false, fiche.Survolee);
             if (!cabinet.Noter(point, false, true, false, fiche.Survolee)) throw Faux("le clic en " + point + " sur " + quoi + " ne garde pas la terre");
-            // La province s'ouvre au volet, et sa ligne « Pays » nomme les pays de ses lieux.
-            string Pays() => string.Join(" ", cabinet.Volet.Cadre.GetComponentsInChildren<Text>().Where(t => t.transform.parent.name == "Pays").Select(t => t.text));
+            // La province s'ouvre au volet : sa ligne « Pays » nomme celui de son bourg, sa ligne « Partagée avec », et l'infobulle de cette ligne, les autres.
+            string Pays() => string.Join(" ", cabinet.Volet.Cadre.GetComponentsInChildren<Text>().Where(t => t.transform.parent.name == "Pays" || t.transform.parent.name == DossierTerritoire.PARTAGEE).Select(t => t.text)
+                .Concat(cabinet.Volet.Cadre.GetComponentsInChildren<Infobulle>().Where(i => i.name == DossierTerritoire.PARTAGEE).Select(i => i.Phrase)));
             for (var a = AttentesDeCapture.Jusqua(() => cabinet.Volet.Montree == cabinet.Province.Page && cabinet.LectureDeLaProvince.Montree?.CellId == cell && Pays().Length > 0, () => "la province de " + quoi + " n'est pas lue : « " + cabinet.LectureDeLaProvince.Absence + " »"); a.MoveNext();) yield return null;
             f = Fixer(() => { Survoler(); return Pays() + "|" + bulle.TexteAffiche; }, "la province de " + quoi); while (f.MoveNext()) yield return null;
             string fichee = Pays(); infobulle = bulle.TexteAffiche;

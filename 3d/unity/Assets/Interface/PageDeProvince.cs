@@ -66,9 +66,15 @@ namespace Forge.Interface
 
         void DuPays(Feuille f, ProvinceLue p, string pays)
         {
-            string seigneur = MotsDuPays.Seigneur(p.Seigneur), noms = e.Carte == null ? MotsDuPays.EN_LECTURE : string.Join(", ", DossierTerritoire.PaysDeLaProvince(e.Carte, p.CellId)); string suzerain = e.Carte?.SuzerainDe(pays);
-            var b = new Bulle(e.Carte?.NomDuPays(pays) ?? "Sans pays"); if (suzerain != null) b.Ligne("Vassal de", e.Carte.NomDuPays(suzerain) ?? "un pays sans nom"); if (e.Carte?.HabitantsDu(pays) is long n) b.Ligne("Habitants du pays", TexteDuMonde.Nombre(n)); b.Ligne("Seigneur du bourg", seigneur);
-            f.Rangee("Pays", b, null, Case.Icone("Cabinet/ecu", Pieces.ICONE, pays == null ? (Color?)null : couleur(pays)), Case.Libelle(noms), Case.Valeur(seigneur, Ton.Sourd));
+            string seigneur = MotsDuPays.Seigneur(p.Seigneur), nom = e.Carte?.NomDuPays(pays) ?? "Sans pays", suzerain = e.Carte?.SuzerainDe(pays);
+            var b = new Bulle(nom); if (suzerain != null) b.Ligne("Vassal de", e.Carte.NomDuPays(suzerain) ?? "un pays sans nom"); if (e.Carte?.HabitantsDu(pays) is long n) b.Ligne("Habitants du pays", TexteDuMonde.Nombre(n)); b.Ligne("Seigneur du bourg", seigneur);
+            f.Rangee("Pays", b, null, Case.Icone("Cabinet/ecu", Pieces.ICONE, pays == null ? (Color?)null : couleur(pays)), Case.Libelle(e.Carte == null ? MotsDuPays.EN_LECTURE : nom), Case.Valeur(seigneur, Ton.Sourd));
+            string autres = DossierTerritoire.Autres(e.Carte, p.CellId, pays); if (autres != null) f.Ligne("Cabinet/terres", DossierTerritoire.PARTAGEE, autres, Ton.Normal, DuPartage(p, pays), () => m.Onglet(1));
+        }
+        // Les autres pays de la province, chacun avec les habitants des lieux qu'il y tient.
+        Bulle DuPartage(ProvinceLue p, string pays)
+        {
+            var b = new Bulle(DossierTerritoire.PARTAGEE); foreach (var siens in p.Lieux.GroupBy(l => e.Carte.PaysDuLieu(p.CellId, l.Rang)).Where(g => g.Key != pays)) b.Ligne(e.Carte.NomDuPays(siens.Key) ?? DossierTerritoire.LIEUX_SANS_MAITRE, TexteDuMonde.Nombre(siens.Sum(l => l.Habitants)) + " habitants"); return b;
         }
         // Ce que le monde signale sur cette terre, du plus grave au moins grave.
         void Alertes(Feuille f, ProvinceLue p)

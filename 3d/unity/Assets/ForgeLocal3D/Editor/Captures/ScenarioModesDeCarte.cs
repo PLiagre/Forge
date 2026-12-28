@@ -18,7 +18,7 @@ namespace ForgeLocal3D.Captures
     //   2-relief        le terrain nu : chaque terre à la teinte de sa classe de relief servie, aucune au pigment d'un pays, aucun nom de pays ;
     //   3-population    du clair au foncé : la terre la plus peuplée est plus foncée que la moins peuplée ;
     //   4-vivres        puis « Ma capitale » pressé : la vue sur Paris, où les flèches des lieux vers le siège se voient ;
-    //   5-guerres       la France déclare la guerre au plus peuplé des pays sans trêve avec elle, les jours passent jusqu'à ce que la caserne ouvre la levée, et la
+    //   5-guerres       la France déclare la guerre au plus peuplé des pays que le monde lui laisse attaquer, les jours passent jusqu'à ce que la caserne ouvre la levée, et la
     //                   France lève une armée (les intentions du joueur) ; la vue revient sur l'Europe : seuls les pays que `/guerres`
     //                   dit en guerre gardent leur couleur, l'armée se voit, et la légende dit les sièges, ou qu'il n'y en a aucun ;
     //   6-ma-capitale   la carte politique de nouveau, puis « Ma capitale » : la vue sur le siège ;
@@ -169,11 +169,17 @@ namespace ForgeLocal3D.Captures
                 Cliquer(carte, avant.Legende.BoutonDu(ModeDeCarte.Politique).Clic);
                 for (var a = AttentesDeCapture.Jusqua(() => avant.Mode == ModeDeCarte.Politique, () => "le mode Politique ne revient pas : " + avant.Mode); a.MoveNext();) yield return null;
             }
-            // Le joueur déclare la guerre au plus peuplé des pays sans suzerain que nulle trêve ne protège de lui, par l'intention que le service attend, puis un jour passe.
-            string maison = ScenarioAccueil.Servie(cabinet); var etat = cabinet.Ecran.Etat;
-            for (var a = AttentesDeCapture.Jusqua(() => etat.Affaires != null, () => "les trêves ne sont pas lues : " + etat.Manque<AffairesDeGuerre>()); a.MoveNext();) yield return null;
-            var cible = guerre.Terres.Pays.Where(p => p.Maison != null && p.Maison.Id != maison && p.Suzerain == null && etat.Treves.All(x => x.Avec(maison) != p.Maison.Id)).OrderByDescending(p => guerre.Terres.HabitantsDu(p.Id)).FirstOrDefault() ?? throw Faux("aucun pays que la France puisse attaquer");
-            GestesDeCapture.Deposer(carte.port, IntentionsDeGuerre.Declarer(maison, cible.Maison.Id)); GestesDeCapture.Tick(carte.port);
+            // Le joueur déclare la guerre au plus peuplé des pays que le monde lui laisse attaquer, par l'intention que le service attend, puis un jour passe.
+            string maison = ScenarioAccueil.Servie(cabinet); var pays = guerre.Terres.Pays.Where(p => p.Maison != null && p.Maison.Id != maison && p.Suzerain == null).OrderByDescending(p => guerre.Terres.HabitantsDu(p.Id)).ToArray(); var terres = guerre.Terres.Terres;
+            var recherche = System.Threading.Tasks.Task.Run(() =>
+            {
+                using (var c = new ClientProvince(carte.port, DELAI_DU_SERVICE))
+                    return pays.SelectMany(p => terres.Where(t => t.Maitre == p.Maison.Id).Take(1)).Select(t => c.Lire(t.CellId, maison)).FirstOrDefault(p => p.Presente && p.Donnees.Declaration != null && p.Donnees.Declaration.Refus == null);
+            });
+            for (var a = AttentesDeCapture.Attendre(recherche, "un pays que la France puisse attaquer"); a.MoveNext();) yield return null;
+            var province = recherche.Result?.Donnees ?? throw Faux("le monde ne laisse la France attaquer aucun des " + pays.Length + " pays servis");
+            Debug.Log("CAPTURE modes de carte : la guerre se déclare à " + province.Nom + ", « " + province.Declaration.Raison + " »");
+            GestesDeCapture.Deposer(carte.port, IntentionsDeGuerre.Declarer(maison, province.Seigneur.Id)); GestesDeCapture.Tick(carte.port);
             for (var a = AttentesDeCapture.Jusqua(() => guerre.Guerres != null && guerre.Guerres.Guerres.Count > 0, () => "aucune guerre servie après la déclaration : " + (guerre.AbsenceDesGuerres ?? "guerres lues vides")); a.MoveNext();) yield return null;
             // Les jours passent par paquets jusqu'à ce que la caserne commandée au départ ouvre la levée, que le devis du service dit.
             Lecture<OrdresDeGuerre> devis = null;

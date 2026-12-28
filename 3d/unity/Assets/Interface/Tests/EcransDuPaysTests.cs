@@ -16,7 +16,7 @@ namespace Forge.Interface.Tests
     // en part est relu comme le monde le lirait.
     public sealed class EcransDuPaysTests
     {
-        const string SAVOIE = PartieFigee.SAVOIE, FRANCE = PartieFigee.FRANCE; const long CHAMBERY = PartieFigee.CHAMBERY, PARIS = 10322; const string REFUS = "votre pays n'en a pas les moyens";
+        const string SAVOIE = PartieFigee.SAVOIE, FRANCE = PartieFigee.FRANCE; const long CHAMBERY = PartieFigee.CHAMBERY, PARIS = 10322; const string REFUS = "votre pays n'en a pas les moyens", PLUS_LONG_CHEF = "Muircheartach Bachach Ó Conchobhair Sligigh";
         static readonly string[] IDENTIFIANTS = { SAVOIE, FRANCE, "puissance-20", "plausible-10434-0", "10433", "10434", "10322" };
         GameObject objet; RectTransform toile; Camera camera; RenderTexture ecran; MainDuJoueur main; RecuIntention recu; readonly List<string> ordres = new List<string>(), pagesOuvertes = new List<string>(); readonly List<long> vues = new List<long>(), gardees = new List<long>(); readonly List<GameObject> aJeter = new List<GameObject>();
         int taille; float volume; bool tailleReglee, volumeRegle;
@@ -79,8 +79,19 @@ namespace Forge.Interface.Tests
         {
             var etat = PartieFigee.Etat(); Page(etat, PagesDuPays.PAYS); var p = etat.Pays; Assert.That(p.Jauges, Is.Not.Empty); Assert.That(p.Points, Is.Not.Empty); Assert.That(p.Poses, Is.Not.Empty);
             foreach (var j in p.Jauges.Values) Assert.That(Ligne(j.Nom), Is.EqualTo(new[] { j.Nom, MotsDuPays.Entier(j.Valeur) })); foreach (var x in p.Points.Values) Assert.That(Ligne(x.Nom), Is.EqualTo(new[] { x.Nom, MotsDuPays.Entier(x.Valeur), MotsDuPays.Signe(x.ParMois.Value) }));
-            foreach (var m in p.Poses) Assert.That(Ligne(m.NomDeLaGrandeur), Is.EqualTo(new[] { m.NomDeLaGrandeur, MotsDuPays.PourCent(m.Valeur) })); Assert.That(Ligne("Chef").Skip(1), Is.EquivalentTo(p.Competences.Values.Select(n => TexteDuMonde.Nombre(n)))); Assert.That(Ligne("Habitants")[1], Is.EqualTo(TexteDuMonde.Nombre(etat.Terres.Habitants)));
+            foreach (var m in p.Poses) Assert.That(Ligne(m.NomDeLaGrandeur), Is.EqualTo(new[] { m.NomDeLaGrandeur, MotsDuPays.PourCent(m.Valeur) })); Assert.That(Ligne("Compétences").Skip(1), Is.EquivalentTo(p.Competences.Values.Select(n => TexteDuMonde.Nombre(n)))); Assert.That(Ligne("Habitants")[1], Is.EqualTo(TexteDuMonde.Nombre(etat.Terres.Habitants)));
         }
+        // Le chef se nomme, titre et terre au survol ; le plus long des noms tient dans sa ligne.
+        [Test] public void Le_chef_du_pays_se_nomme()
+        {
+            Page(PartieFigee.Etat(), PagesDuPays.PAYS); Assert.That(Ligne("Chef"), Is.EqualTo(new[] { "Chef", "Amédée VIII de Savoie" }));
+            foreach (var (servi, ecrit) in new[] { ("Dmitri, seigneur de la campagne de Pskov, à 72 km au sud-est", "Dmitri"), (PLUS_LONG_CHEF, PLUS_LONG_CHEF) })
+            {
+                Fermer(); Ouvrir(); Page(PartieFigee.Etat(d => Objet(d["maison"], "chef")["nom"] = servi), PagesDuPays.PAYS); Assert.That(Ligne("Chef")[1], Is.EqualTo(ecrit)); Assert.That(Bulle("Chef"), Does.Contain(servi)); Assert.That(DefautsDeLEcran.LibellesCoupes(toile), Is.Empty);
+            }
+            Fermer(); Ouvrir(); Page(PartieFigee.Etat(d => { Objet(d["maison"])["chef"] = null; Objet(d["maison"], "absents")["chef"] = "aucun chef connu"; }), PagesDuPays.PAYS); Assert.That(Ligne("Chef")[1], Is.EqualTo("non connu"));
+        }
+
         [Test] public void Un_geste_du_pays_part_ou_dit_ce_qui_l_empeche()
         {
             var etat = PartieFigee.Etat(); Page(etat, PagesDuPays.PAYS); Assert.That(etat.Gestes.Gestes.Count, Is.GreaterThan(1)); foreach (var g in etat.Gestes.Gestes) { Assert.That(Bulle(g.Nom), Does.Contain("Coûte")); Cliquer(g.Nom); Parti("depenser_jauge", ("geste", g.Id)); }
@@ -308,6 +319,16 @@ namespace Forge.Interface.Tests
         [TestCase("chambery")] [TestCase("france")] [TestCase("vassal")] [TestCase("sans_maison")] public void Une_province_tient_dans_ses_lignes(string nom)
         {
             var etat = PartieFigee.Etat(); var page = Province(nom, etat).Page; for (int i = 0; i < page.Onglets.Count; i++) { var volet = Montrer(page, i); JugesDeLEcran.Juger(toile, IDENTIFIANTS); Assert.That(volet.Cadre.GetComponentsInChildren<Button>(false).Length, Is.GreaterThan(2)); Object.DestroyImmediate(volet.Cadre.gameObject); Object.DestroyImmediate(volet.Rail.gameObject); }
+        }
+        // Une province partagée nomme le pays de son bourg, puis les autres ; trop nombreux pour la ligne, ils se comptent, et l'infobulle les nomme avec leurs habitants.
+        [Test] public void Une_province_partagee_nomme_ses_pays()
+        {
+            var etat = PartieFigee.Etat(); var volet = Montrer(Province("chambery", etat).Page); Assert.That(Ligne("Pays")[0], Is.EqualTo("Savoie")); Assert.That(Ligne("Partagée avec"), Is.EqualTo(new[] { "Partagée avec", "France" })); int onglet = -1; main.Onglet = i => onglet = i; Cliquer("Partagée avec"); Assert.That(onglet, Is.EqualTo(1));
+            var lieux = Liste(Objet(PartieFigee.Document("provinces-savoie"), "chambery"), "lieux").Select(l => Objet(l)).Where(l => etat.Carte.NomDuPays(etat.Carte.PaysDuLieu(CHAMBERY, (long)(double)l["rang"])) == "France").ToList(); Assert.That(lieux, Is.Not.Empty); Assert.That(Bulle("Partagée avec"), Does.Contain("France : " + TexteDuMonde.Nombre(lieux.Sum(l => (long)(double)l["habitants"])) + " habitants"));
+            Fermer(); Ouvrir(); Montrer(Province("france", etat).Page); Assert.That(Ligne("Pays")[0], Is.EqualTo("France")); Assert.That(JugesDeLEcran.Montre(toile, "Partagée avec"), Is.False, "Paris n'est qu'à la France");
+            // Chaque terre partagée de l'Europe : la ligne tient, et tous ses pays se lisent.
+            int partagees = 0; foreach (var t in etat.Carte.Terres) { string dit = DossierTerritoire.Autres(etat.Carte, t.CellId, t.Pays); if (dit == null) continue; partagees++; Assert.That(dit.Length, Is.LessThanOrEqualTo(26), dit); }
+            Assert.That(partagees, Is.GreaterThan(50), "échantillon vide");
         }
         // Chez soi : la ville, la levée, les bâtiments ; ce qui se bâtit part au clic, ce qui est refusé dit pourquoi.
         [Test] public void Sa_capitale_offre_ses_gestes()

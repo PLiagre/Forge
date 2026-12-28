@@ -47,11 +47,12 @@ namespace Forge.Interface
         {
             if (Absente(f, e.Pays)) return; var p = e.Pays; f.Section("Gouvernement"); string suzerain = e.Comptes?.Suzerain;
             f.Ligne("Cabinet/diplomatie", "Suzerain", suzerain == null ? "aucun" : e.NomDe(suzerain), suzerain == null ? Ton.Sourd : Ton.Normal, Vers(DIPLOMATIE), () => m.Ouvrir(DIPLOMATIE));
-            if (p.Competences == null) f.Ligne("Cabinet/couronne", "Chef", "non connu", Ton.Sourd);
-            else
+            // Le nom du chef s'écrit sans son titre, que l'infobulle garde.
+            string chef = e.Comptes?.Maison.Chef; f.Ligne("Cabinet/couronne", "Chef", chef != null ? chef.Split(',')[0] : e.Comptes == null ? MotsDuPays.ABSENTE : "non connu", chef == null ? Ton.Sourd : Ton.Normal, chef == null ? null : new Bulle("Chef", chef));
+            if (p.Competences != null)
             {
-                var cases = new List<Case> { Case.Icone("Cabinet/couronne"), Case.Libelle("Chef") }; var dit = new Bulle("Compétences du chef"); foreach (var x in Rangees(p.Points, MotsDuPays.POINTS)) if (p.Competences.TryGetValue(x.Value.Domaine, out long n)) { cases.Add(Case.Icone(MotsDuPays.IconeDeGrandeur(x.Key))); cases.Add(Case.Valeur(TexteDuMonde.Nombre(n), Ton.Titre)); dit.Ligne(MotsDuPays.Phrase(x.Value.Domaine).TrimEnd('.'), TexteDuMonde.Nombre(n)); }
-                f.Rangee("Chef", dit, null, cases.ToArray());
+                var cases = new List<Case> { Case.Icone("Cabinet/oeil"), Case.Libelle("Compétences") }; var dit = new Bulle("Compétences du chef"); foreach (var x in Rangees(p.Points, MotsDuPays.POINTS)) if (p.Competences.TryGetValue(x.Value.Domaine, out long n)) { cases.Add(Case.Icone(MotsDuPays.IconeDeGrandeur(x.Key))); cases.Add(Case.Valeur(TexteDuMonde.Nombre(n), Ton.Titre)); dit.Ligne(MotsDuPays.Phrase(x.Value.Domaine).TrimEnd('.'), TexteDuMonde.Nombre(n)); }
+                f.Rangee("Compétences", dit, null, cases.ToArray());
             }
             f.Section("Jauges"); foreach (var j in Rangees(p.Jauges, MotsDuPays.JAUGES))
             {
