@@ -430,7 +430,7 @@ namespace Forge.Interface.Tests
             int avant = lectures; Lire(0); Assert.That(lectures, Is.GreaterThan(avant), "les termes changés ne se pèsent pas de nouveau"); Assert.That(demandes.Recoit.Terres, Is.EqualTo(new[] { (int)sienne })); paix.Basculer(mienne);
             // Le grain ne va que dans un sens.
             volet.Choisir(2); Curseur("Grain").value = 50000; volet.Choisir(1); volet.Afficher(); Assert.That(paix.Termes.Donne.GrainKg, Is.EqualTo(50000)); Cliquer(PageDePaix.HOMMAGE); volet.Choisir(2); Cliquer(PageDePaix.HOMMAGE); Assert.That((paix.Termes.Recoit.Hommage, paix.Termes.Donne.Hommage), Is.EqualTo((false, true)), "deux pays ne se font pas hommage l'un à l'autre");
-            volet.Choisir(0); Assert.That(ordres, Is.Empty); Assert.That(Bulle(PageDePaix.PROPOSER), Does.Contain("refuserait")); Cliquer(PageDePaix.PROPOSER); var o = Parti("proposer_paix", ("cible", FRANCE)); Assert.That(Objet(o["termes"], "donne")["grain_kg"], Is.EqualTo(50000)); Assert.That(Liste(Objet(o["termes"], "recoit"), "terres"), Is.EqualTo(new object[] { (double)sienne }));
+            volet.Choisir(0); Assert.That(Ligne("Vous cédez").Last(), Does.Contain("votre hommage"), "l'hommage cédé est celui du joueur"); Assert.That(ordres, Is.Empty); Assert.That(Bulle(PageDePaix.PROPOSER), Does.Contain("refuserait")); Cliquer(PageDePaix.PROPOSER); var o = Parti("proposer_paix", ("cible", FRANCE)); Assert.That(Objet(o["termes"], "donne")["grain_kg"], Is.EqualTo(50000)); Assert.That(Liste(Objet(o["termes"], "recoit"), "terres"), Is.EqualTo(new object[] { (double)sienne }));
         }
 
         // Un événement : ses réponses disent ce qu'elles changent ; la touche Entrée n'en choisit aucune ; tranché ailleurs, il se ferme seul.
