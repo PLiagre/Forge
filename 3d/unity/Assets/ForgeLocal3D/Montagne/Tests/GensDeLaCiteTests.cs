@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Forge.Interface;
+using Forge.Interface.Editor;
 using Forge.Pont;
 using NUnit.Framework;
 using Unity.Mathematics;
@@ -353,16 +355,36 @@ namespace Forge.Montagne.Tests
         public void Un_passant_dit_son_metier_son_logis_son_atelier_et_sa_table()
         {
             var m = Metiers(); var s = CiteDeMontagneTests.Site(); var c = Cite(); var logis = m.Logis.ToDictionary(l => l.Lot); string Dire(Personne p) => Passant(p, "En chemin", m, s, c); var dits = peuple.Gens.ToDictionary(p => p, Dire); Assert.Greater(dits.Count, 1500);
-            foreach (var (p, dit) in dits) { var l = logis[p.lot]; string ici = c.Niveaux[l.Niveau - 1] + ", " + c.Usages[l.Usage].ToLowerInvariant(); StringAssert.Contains("\nÀ cette heure : En chemin\nVit " + MotsDesTravaux.Quartier(s.Lots[p.lot].Quartier) + " : " + ici + "\nMène à cette maison.\n", dit); StringAssert.Contains(TABLE + "Du pain pour ", dit); }
+            foreach (var (p, dit) in dits) { var l = logis[p.lot]; string toit = c.Niveaux[l.Niveau - 1], ici = l.Usage == "logis" ? toit : toit + "\n" + toit + ", " + c.Usages[l.Usage].ToLowerInvariant() + "."; StringAssert.Contains("\nÀ cette heure : En chemin\nVit " + MotsDesTravaux.Quartier(s.Lots[p.lot].Quartier) + " : " + ici + "\nMène à cette maison.\n", dit); StringAssert.Contains(TABLE + "Du pain pour ", dit); }
             string De(Func<Personne, bool> qui) => dits.First(d => qui(d.Key)).Value; AtelierLu A(Personne p) => p.ouvrage < 0 || p.ouvrage >= m.Ateliers.Count ? null : m.Ateliers[p.ouvrage]; string Kg(AtelierLu a) => TexteDuMonde.Masse(Math.Round(a.FaitKg, a.FaitKg < 10 ? 1 : 0));
             var forge = m.Ateliers.Find(a => a.Usage == "forge" && a.Ouvert); string forgeron = De(p => A(p) == forge && p.role == "homme"); StringAssert.StartsWith("\nForgeron\n", forgeron); StringAssert.Contains("\nTravaille : Forge\nForge : " + forge.Bras + " bras au travail hier, " + Kg(forge) + " d'outils.\nMène à cette maison.\n", forgeron); StringAssert.IsMatch(@"hier, \d+,\d kg d'outils", forgeron);
             var moulin = m.Ateliers.Find(a => a.Usage == "moulin"); string meunier = De(p => A(p) == moulin && p.role == "grand fils"); StringAssert.StartsWith("\nFils de meunier\n", meunier); StringAssert.Contains("\n" + moulin.Commun + " : " + moulin.Bras + " bras au travail hier, " + Kg(moulin) + " de farine.\n", meunier);
             StringAssert.Contains("\nFour : pas d'ouvrage hier, faute de farine.\n", De(p => A(p) is AtelierLu a && a.Usage == "four" && !a.Ouvert && a.Commun == null)); int n = m.Ateliers.Count;
             StringAssert.Contains("\nTravaille : à la boutique\nLa boutique était ouverte hier.\n", De(p => p.ouvrage >= n && m.Boutiques[p.ouvrage - n].Ouverte)); StringAssert.Contains("\nTravaille : à la boutique\nLa boutique n'a pas ouvert hier : trop peu de chalands.\n", De(p => p.ouvrage >= n && !m.Boutiques[p.ouvrage - n].Ouverte));
             StringAssert.Contains("\nTravaille : la terre du bourg\n", De(p => p.metier == PeupleDeLaCite.PAYSANS && p.poste == "champ")); StringAssert.IsMatch("^\n(Mendiant|Mendiante)\n", De(p => p.poste == "aumône"));
-            foreach (string debut in new[] { "Paysan\n", "Femme de paysan\n", "Femme de tisserand\n", "Fille de ", "Enfant de ", "Vieil homme d'un foyer de paysans\n", "Vieille femme d'un foyer de " }) Assert.IsTrue(dits.Values.Any(d => d.StartsWith("\n" + debut, StringComparison.Ordinal)), "personne n'est « " + debut.Trim() + " »");
+            foreach (string debut in new[] { "Paysan\n", "Femme de paysan\n", "Femme de tisserand\n", "Fille de ", "Enfant de ", "Vieux père de paysan\n", "Vieille mère de " }) Assert.IsTrue(dits.Values.Any(d => d.StartsWith("\n" + debut, StringComparison.Ordinal)), "personne n'est « " + debut.Trim() + " »");
             // Celui qu'un chantier a embauché le dit, quel que soit son métier. Une maison qui monte se rejoint d'un clic ; le château et les murs n'ont pas de lot où mener.
             var lui = peuple.Gens.First(p => p.metier == PeupleDeLaCite.PAYSANS && p.role == "homme"); try { foreach (var (ouvrage, lot, mot) in new[] { (ClientCite.FORTERESSE, -1, "du château\nPayé en grain à la journée.\n"), (ClientCite.ENCEINTE, -1, "des murs\nPayé en grain à la journée.\n"), (ClientCite.MAISON, 205, "d'une maison\nPayé en grain à la journée.\nMène à ce chantier.\n") }) { lui.chantier = new ChantierVu { ouvrage = ouvrage, lot = lot }; string dit = Dire(lui); StringAssert.Contains("\nTravaille au chantier : " + mot, dit); StringAssert.DoesNotContain("la terre du bourg", dit); Assert.AreEqual(lot >= 0, dit.Contains("Mène à ce chantier.")); } } finally { lui.chantier = null; }
+        }
+
+        // Qui que soit le passant, où qu'il aille, sa page et celle de sa maison s'écrivent sans couper un mot : chaque ligne qu'elles peuvent montrer passe par le vrai volet.
+        [Test]
+        public void Aucun_mot_des_gens_ne_se_coupe_dans_le_volet()
+        {
+            var v = VilleFigee.Etat(); var objet = new GameObject("Toile de contrôle", typeof(RectTransform), typeof(Canvas)); objet.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace; var toile = (RectTransform)objet.transform; toile.sizeDelta = new Vector2(1920, 1080);
+            try
+            {
+                var pages = new PagesDeLaVille(v, new MainDansLaVille()); var volet = new Volet(toile, new[] { pages.Passant, pages.Maison }); var vus = new HashSet<string>(); var coupes = new SortedSet<string>(); var dehors = new Dictionary<string, (Personne p, string dit)>();
+                void Juger(Page page) { volet.Montrer(page); volet.Recrire(); volet.Afficher(); Assert.Greater(DefautsDeLEcran.Textes(volet.Cadre).Count(), 5); coupes.UnionWith(DefautsDeLEcran.Coupes(volet.Cadre)); }
+                foreach (var p in peuple.Gens) foreach (string dit in p.journee.Where(e => e.dehors).Select(e => e.dit).Distinct())
+                {
+                    string nom = MotsDesGens.Nommer(p, v.Metiers); dehors[nom + "|" + dit] = (p, dit); bool neuf = vus.Add(nom); foreach (var l in MotsDesGens.DUnPassant(p, dit, v.Metiers, v.Site, v.Cite)) neuf |= vus.Add(l.Libelle + "|" + string.Join("|", l.Mesures));
+                    if (neuf) { v.Suivre(p.Cle); v.Suivi = _ => (p, dit); Juger(pages.Passant); }
+                }
+                v.Viser((ClientCite.MAISON, VilleFigee.Forge(v))); volet.Ouvrir(pages.Maison.Nom, PagesDeLaVille.HABITANTS); for (int i = 0; i < dehors.Count; i += 20) { var ceux = dehors.Values.Skip(i).Take(20).ToList(); v.Dehors = _ => ceux; Juger(pages.Maison); }
+                Debug.Log("LIGNES : " + vus.Count + " d'un passant, " + dehors.Count + " d'une maison"); Assert.Greater(vus.Count, 60); Assert.Greater(dehors.Count, 100); CollectionAssert.IsEmpty(coupes);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(objet); }
         }
 
         // Chaque raison de fermer que donne le monde a ses mots ; celui qui travaille au four banal la connaît, même s'il loge ailleurs.

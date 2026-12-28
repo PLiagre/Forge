@@ -47,7 +47,8 @@ namespace Forge.Interface.Tests
         [Test] public void Ce_qui_couvre_la_carte_arrete_les_clics()
         {
             Jouer(); cabinet.Garder(Terre(7, "Ville test")); cabinet.Afficher(); Assert.That(cabinet.Volet.Montree, Is.SameAs(cabinet.Province.Page), "la terre gardée n'ouvre pas sa province");
-            foreach (var panneau in new[] { cabinet.Volet.Cadre, cabinet.Volet.Rail, cabinet.Ecran.Bandeau.Cadre, cabinet.Ecran.Temps.Cadre })
+            var rail = cabinet.Volet.Rail.Cast<RectTransform>().ToArray(); Assert.That(rail, Is.Not.Empty); // le rail est fait de groupes, chacun son panneau
+            foreach (var panneau in new[] { cabinet.Volet.Cadre, cabinet.Ecran.Bandeau.Cadre, cabinet.Ecran.Temps.Cadre }.Concat(rail))
             {
                 Assert.That(panneau.gameObject.activeInHierarchy, Is.True, panneau.name + " ne se montre pas"); if (!panneau.TryGetComponent<Image>(out var surface)) surface = panneau.Find("Fond").GetComponent<Image>();
                 Assert.That(surface.raycastTarget, Is.True, panneau.name + " laisse passer le clic"); Assert.That(panneau.GetComponentInParent<GraphicRaycaster>(), Is.Not.Null);

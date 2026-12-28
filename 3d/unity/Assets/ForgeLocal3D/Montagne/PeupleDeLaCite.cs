@@ -414,7 +414,7 @@ namespace Forge.Montagne
                 var h = Place(tour); float fin = math.min(soir, math.lerp(A(7), A(17.6f), (tour + 1f) / TOURS)); // tous partent à la même cloche : une place est vide avant que le suivant n'y vienne
                 var va = ici == null ? chemins.Depuis(p.lot, h) : chemins.Entre(ici, h); if (va == null) continue; if (haut) j.Quitter("Descend de l'échafaudage", 4); haut = false;
                 if (ici == null) { j.Attendre(matin); j.Marcher(va, false, new Acte("marche", null, "Va au chantier"), true, h.echelle || h.dedans); } else if (!ReferenceEquals(ici, h)) j.Marcher(va, false, new Acte("marche", null, "Change de place au chantier"), cache, h.echelle || h.dedans);
-                ici = h; cache = h.echelle || h.dedans; if (h.dedans) { j.Rentrer(c.amenagement ? "Refait le dedans d'une maison" : "Travaille dans la maison qui monte"); j.Attendre(fin); continue; }
+                ici = h; cache = h.echelle || h.dedans; if (h.dedans) { j.Rentrer(c.amenagement ? "Refait le dedans d'une maison" : "Dans la maison qui monte"); j.Attendre(fin); continue; }
                 if (h.echelle) { j.Rentrer("Monte à l'échafaudage"); j.t += 4; }
                 if (h.sorte == "tas") { Charrier(j, c, postes, h, fin, ref r); continue; }
                 for (bool monte = haut = h.echelle; j.t < fin; monte = false) { j.Tenir(h, math.min(r.NextFloat(30, 80), fin - j.t), new Acte(h.geste, h.charge, "Au chantier"), monte); if (j.t < fin) j.Tenir(h, math.min(r.NextFloat(4, 10), fin - j.t), POSE); }

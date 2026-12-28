@@ -17,7 +17,7 @@ namespace Forge.Montagne
             {
                 case "homme": return char.ToUpperInvariant(metier[0]) + metier.Substring(1);
                 case "femme": return "Femme " + MotsDuLivre.De(metier); case "grand fils": return "Fils " + MotsDuLivre.De(metier); case "grande fille": return "Fille " + MotsDuLivre.De(metier); case "enfant": return "Enfant " + MotsDuLivre.De(metier);
-                default: return (p.role == "ancienne" ? "Vieille femme" : "Vieil homme") + " d'un foyer " + MotsDuLivre.De(un);
+                default: return (p.role == "ancienne" ? "Vieille mère " : "Vieux père ") + MotsDuLivre.De(metier);
             }
         }
         static string DesMetiers(string metier, MetiersLus m) => m.Metiers.Find(q => q.Metier == metier)?.Nom ?? "Paysans";
@@ -27,7 +27,7 @@ namespace Forge.Montagne
         public static List<LigneDite> DUnPassant(Personne p, string fait, MetiersLus m, SiteLu s, CiteLue c)
         {
             var page = new List<LigneDite> { new LigneDite { Cle = "fait", Icone = "Cabinet/pas", Libelle = "À cette heure", Mesures = new[] { fait ?? "Au logis" } } }; var l = m.Logis.Find(q => q.Lot == p.lot);
-            if (l != null) page.Add(MotsDuLivre.Mener(new LigneDite { Cle = "logis", Icone = SignesDeLaVille.Usage(l.Usage), Libelle = "Vit " + MotsDesTravaux.Quartier(s.Lots[p.lot].Quartier), Mesures = new[] { MotsDesTravaux.Nommer(c, l.Niveau, l.Usage) } }, Lot(p.lot)));
+            if (l != null) page.Add(MotsDuLivre.Mener(new LigneDite { Cle = "logis", Icone = SignesDeLaVille.Usage(l.Usage), Libelle = "Vit " + MotsDesTravaux.Quartier(s.Lots[p.lot].Quartier), Mesures = new[] { c.Niveaux[l.Niveau - 1] }, Note = l.Usage == "logis" ? null : MotsDesTravaux.Nommer(c, l.Niveau, l.Usage) + "." }, Lot(p.lot)));
             if (p.chantier != null) page.Add(new LigneDite { Cle = "travail", Icone = SignesDeLaVille.CHANTIER, Libelle = "Travaille au chantier", Mesures = new[] { p.chantier.ouvrage == ClientCite.FORTERESSE ? "du château" : p.chantier.ouvrage == ClientCite.ENCEINTE ? "des murs" : "d'une maison" }, Note = "Payé en grain à la journée.", Lieux = p.chantier.lot >= 0 ? Lot(p.chantier.lot) : new List<LieuDuLivre>(), Phrase = p.chantier.lot >= 0 ? "Mène à ce chantier." : null });
             else if (p.ouvrage >= 0) { var ouvrage = DeLOuvrage(p.ouvrage, m, c); if (p.metier == PeupleDeLaCite.PAYSANS) ouvrage.Note = (p.atelier >= 0 ? "Prête" : "Son foyer prête") + " ses bras à un métier que la ville sert d'abord.\n" + ouvrage.Note; page.Add(ouvrage); }
             else if (p.poste == "champ" || p.poste == "route") page.Add(new LigneDite { Cle = "travail", Icone = SignesDeLaVille.GRAIN, Libelle = "Travaille", Mesures = new[] { "la terre du bourg" } });

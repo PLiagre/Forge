@@ -158,7 +158,7 @@ namespace Forge.Montagne
                 var ouvert = c.Chantiers.FirstOrDefault(x => x.Ouvrage == ouvrage); return new Carte { Geste = new Geste(nom, icone, () => m.Viser(ouvrage, -1), new Bulle(nom, ouvert != null ? "En chantier." : etape >= toutes ? "Il ne reste rien à y bâtir." : null)), Etat = Etape(etape, toutes), Part = ouvert == null ? (float?)null : (float)ouvert.Part };
             }
             f.Cartes(new[] { Grand(CHATEAU, SignesDeLaVille.CHATEAU, ClientCite.FORTERESSE, c.Forteresse, s.EtapesDeLaForteresse.Length), Grand(MURS, SignesDeLaVille.MURS, ClientCite.ENCEINTE, c.Enceinte, s.Enceintes.Count) }, 2);
-            f.Section("En chantier", "reste"); foreach (var x in c.Chantiers)
+            f.Section("En chantier", c.Chantiers.Count + c.Promis.Count > 0 ? "reste" : null); foreach (var x in c.Chantiers)
             {
                 string nom = MotsDesTravaux.Nommer(x, c, s); bool arrete = x.Arret != null; var b = new Bulle(nom, arrete ? null : x.EtapeDite + ".").Ligne("Fait", MotsDuLivre.Centieme(x.Part)).Ligne("Au travail hier", TexteDuMonde.Nombre(x.Bras) + " bras").Non(arrete ? MotsDesTravaux.Arret(x.Arret) : null);
                 f.Rangee(nom, b, () => m.Viser(x.Ouvrage, x.Lot), Case.Icone(SignesDeLaVille.Ouvrage(x.Ouvrage, x.Usage)), Case.Libelle(nom), Case.Valeur(arrete ? "arrêté" : TexteDuMonde.Jours(x.JoursRestants), arrete ? Ton.Mauvais : Ton.Sourd), Case.Avance((float)x.Part, arrete ? Ton.Mauvais : Ton.Normal));

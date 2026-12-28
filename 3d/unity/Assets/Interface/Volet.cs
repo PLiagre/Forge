@@ -30,7 +30,7 @@ namespace Forge.Interface
         const float MARGE = 10, PAGE = LARGEUR - 2 * MARGE, BANDE_DES_ONGLETS = 40, PAS_DU_RAIL = 46, ENTRE_DEUX_GROUPES = 8;
 
         public readonly RectTransform Rail, Cadre; readonly RectTransform toile, defilement, contenu, bande; readonly ScrollRect glisse; readonly Feuille feuille; readonly Text titre; readonly RawImage icone; readonly IReadOnlyList<Page> pages;
-        readonly List<BoutonIcone> boutons = new List<BoutonIcone>(), onglets = new List<BoutonIcone>(); readonly Dictionary<string, int> choisis = new Dictionary<string, int>(); string iconeMontree; bool aRecrire; float hauteurDeLaToile;
+        readonly List<BoutonIcone> boutons = new List<BoutonIcone>(), onglets = new List<BoutonIcone>(); readonly Dictionary<string, int> choisis = new Dictionary<string, int>(); string iconeMontree; bool aRecrire; float hauteurDeLaToile, echelle;
 
         public Page Montree { get; private set; }
         public Onglet OngletMontre => Montree == null ? null : Montree.Onglets[Rang(Montree)];
@@ -78,11 +78,11 @@ namespace Forge.Interface
 
         public void Recrire() => aRecrire = true;
         // À chaque image.
-        public void Afficher() { if (toile.rect.height != hauteurDeLaToile) aRecrire = true; if (aRecrire) Ecrire(); }
+        public void Afficher() { if (toile.rect.height != hauteurDeLaToile || titre.pixelsPerUnit != echelle) aRecrire = true; if (aRecrire) Ecrire(); }
 
         void Ecrire()
         {
-            aRecrire = false; hauteurDeLaToile = toile.rect.height; if (Montree == null) return; var page = Montree; string signe = page.Icone(); if (signe != iconeMontree) { iconeMontree = signe; icone.texture = SocleInterface.Planche(signe); } Pieces.Couper(titre, page.Titre(), LARGEUR - 90);
+            aRecrire = false; hauteurDeLaToile = toile.rect.height; echelle = titre.pixelsPerUnit; if (Montree == null) return; var page = Montree; string signe = page.Icone(); if (signe != iconeMontree) { iconeMontree = signe; icone.texture = SocleInterface.Planche(signe); } Pieces.Couper(titre, page.Titre(), LARGEUR - 90);
             int n = page.Onglets.Count, rang = Rang(page); bool plusieurs = n > 1; if (bande.gameObject.activeSelf != plusieurs) bande.gameObject.SetActive(plusieurs); while (plusieurs && onglets.Count < n) onglets.Add(new BoutonIcone(bande, 40, 32, 22).Placer(onglets.Count * 42, 0));
             for (int i = 0; i < onglets.Count; i++) { int ici = i; onglets[i].Montrer(i < n); if (i < n) onglets[i].Regler(new Geste(page.Onglets[i].Nom, page.Onglets[i].Icone, () => Choisir(ici), new Bulle(page.Onglets[i].Nom)).Tenu(i == rang)); }
             float haut = Pieces.ENTETE + 4 + (plusieurs ? BANDE_DES_ONGLETS : 0); feuille.Commencer(); page.Onglets[rang].Ecrire(feuille); float h = feuille.Finir(8), place = Mathf.Max(160, hauteurDeLaToile - Y - BAS - haut - 2), vue = Mathf.Min(h, place);

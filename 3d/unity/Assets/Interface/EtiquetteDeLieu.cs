@@ -26,23 +26,27 @@ namespace Forge.Interface
     }
 
     // La plaque qu'un fil tient à un lieu du monde : son icône et son nom, ce qu'on en dit dessous, et à son bord la teinte de ce qu'on en juge. Elle laisse passer les clics. Elle se place depuis
-    // le milieu de la toile, et son fil passe sous toutes les étiquettes du même parent.
+    // le milieu de la toile, et son fil passe sous toutes les étiquettes du même parent. Une lettre se cale au pixel de l'écran : la plaque se remesure quand l'échelle de la toile change.
     public sealed class EtiquetteDeLieu
     {
-        const float BANDE = 5, MARGE = 7, ICONE = 20, HAUT = 5, NOM = 18, DIT = 16;
-        readonly RectTransform cadre, fil;
+        const float BANDE = 5, MARGE = 7, ICONE = 20, HAUT = 5, NOM = 18, DIT = 16, X_DES_MOTS = BANDE + MARGE + ICONE + MARGE;
+        readonly RectTransform cadre, fil; readonly Text ecrit, dessous; float echelle;
         public string Mots { get; }
-        public Vector2 Taille => cadre.sizeDelta;
+        public Vector2 Taille { get { if (ecrit.pixelsPerUnit != echelle) Mesurer(); return cadre.sizeDelta; } }
         public bool Visible { get => cadre.gameObject.activeSelf; set { if (Visible == value) return; cadre.gameObject.SetActive(value); fil.gameObject.SetActive(value); } }
 
         public EtiquetteDeLieu(Transform parent, string icone, string nom, string dit, Color teinte)
         {
             Mots = nom + "\n" + dit; fil = SocleInterface.Cadre(parent, "Fil", 0, 0, 2, 0); fil.SetAsFirstSibling(); var trait = fil.gameObject.AddComponent<Image>(); trait.color = SocleInterface.Couleur("or"); trait.raycastTarget = false;
-            cadre = SocleInterface.Cadre(parent, "Étiquette", 0, 0, 0, 0); Pieces.Habiller(cadre, Plaque.Infobulle); float x = BANDE + MARGE;
-            var ecrit = Pieces.Ecrire(cadre, "Nom", nom, x + ICONE + MARGE, HAUT, 0, NOM, Pieces.CORPS, Ton.Titre); var dessous = Pieces.Ecrire(cadre, "Ce qu'on en dit", dit, x + ICONE + MARGE, HAUT + NOM, 0, DIT, Pieces.PETIT, Ton.Normal);
-            float large = Mathf.Ceil(Mathf.Max(ecrit.preferredWidth, dessous.preferredWidth)) + 1; ecrit.rectTransform.sizeDelta = new Vector2(large, NOM); dessous.rectTransform.sizeDelta = new Vector2(large, DIT); cadre.sizeDelta = new Vector2(x + ICONE + MARGE + large + MARGE, 2 * HAUT + NOM + DIT);
-            SocleInterface.Icone(cadre, icone, x, (cadre.sizeDelta.y - ICONE) / 2, ICONE); var bande = SocleInterface.Cadre(cadre, "Teinte", 2, 2, BANDE - 1, cadre.sizeDelta.y - 4).gameObject.AddComponent<Image>(); bande.color = teinte; bande.raycastTarget = false;
+            cadre = SocleInterface.Cadre(parent, "Étiquette", 0, 0, 0, 0); Pieces.Habiller(cadre, Plaque.Infobulle);
+            ecrit = Pieces.Ecrire(cadre, "Nom", nom, X_DES_MOTS, HAUT, 0, NOM, Pieces.CORPS, Ton.Titre); dessous = Pieces.Ecrire(cadre, "Ce qu'on en dit", dit, X_DES_MOTS, HAUT + NOM, 0, DIT, Pieces.PETIT, Ton.Normal); Mesurer();
+            SocleInterface.Icone(cadre, icone, BANDE + MARGE, (cadre.sizeDelta.y - ICONE) / 2, ICONE); var bande = SocleInterface.Cadre(cadre, "Teinte", 2, 2, BANDE - 1, cadre.sizeDelta.y - 4).gameObject.AddComponent<Image>(); bande.color = teinte; bande.raycastTarget = false;
             foreach (var r in new[] { cadre, fil }) { r.anchorMin = r.anchorMax = new Vector2(.5f, .5f); r.pivot = new Vector2(.5f, 0); }
+        }
+
+        void Mesurer()
+        {
+            echelle = ecrit.pixelsPerUnit; float large = Mathf.Ceil(Mathf.Max(ecrit.preferredWidth, dessous.preferredWidth)) + 1; ecrit.rectTransform.sizeDelta = new Vector2(large, NOM); dessous.rectTransform.sizeDelta = new Vector2(large, DIT); cadre.sizeDelta = new Vector2(X_DES_MOTS + large + MARGE, 2 * HAUT + NOM + DIT);
         }
 
         // Pose l'étiquette dans ce rectangle, et tend son fil du lieu au bord le plus proche.
