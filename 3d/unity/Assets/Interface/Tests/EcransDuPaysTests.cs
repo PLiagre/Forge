@@ -145,9 +145,9 @@ namespace Forge.Interface.Tests
         [Test] public void Les_pays_se_rangent_par_lien_puis_par_habitants()
         {
             var etat = PartieFigee.Etat(); var volet = Page(etat, PagesDuPays.DIPLOMATIE, 1); var noms = volet.Cadre.GetComponentsInChildren<Button>(false).Where(b => etat.Carte.Pays.Any(p => p.Nom == b.name)).OrderByDescending(b => ((RectTransform)b.transform).anchoredPosition.y).Select(b => b.name).ToList(); Assert.That(noms.Count, Is.GreaterThan(10));
-            // Ce qui tient au joueur : l'ennemi, puis ses vassaux ; tous les autres pays viennent après.
-            var pays = noms.ConvertAll(n => etat.Carte.Pays.First(p => p.Nom == n)); var vassaux = pays.Where(p => p.Suzerain != null).ToList(); Assert.That(vassaux.Count, Is.EqualTo(etat.Registre.Vassaux.Count(v => pays.Any(p => p.Maison?.Id == v.Maison))).And.GreaterThan(1)); int lies = 1 + vassaux.Count; Assert.That(noms[0], Is.EqualTo(etat.NomDe(FRANCE)), "l'ennemi d'abord"); Assert.That(pays.Skip(1).Take(vassaux.Count), Is.EquivalentTo(vassaux));
-            var habitants = pays.ConvertAll(p => etat.Carte.HabitantsDu(p.Id) ?? 0); Assert.That(habitants.Take(lies), Is.Ordered.Descending); Assert.That(habitants.Skip(lies), Is.Ordered.Descending); Assert.That(habitants[lies], Is.GreaterThan(habitants[lies - 1]), "un vassal passe devant plus peuplé que lui"); Assert.That(noms, Has.No.Member(etat.Nom));
+            // Ce qui tient au joueur passe devant, l'ennemi, puis celui d'une trêve ; tous les autres viennent après.
+            var pays = noms.ConvertAll(n => etat.Carte.Pays.First(p => p.Nom == n)); var treves = etat.Treves.Select(t => t.Avec(SAVOIE)).Where(a => a != null).ToList(); var tient = pays.ConvertAll(p => p.Maison?.Id == FRANCE || p.Suzerain != null || p.Maison != null && treves.Contains(p.Maison.Id)); int lies = tient.TakeWhile(t => t).Count(); Assert.That(lies, Is.GreaterThan(1), "une trêve attendue"); Assert.That(tient.Skip(lies), Has.No.Member(true)); Assert.That(noms[0], Is.EqualTo(etat.NomDe(FRANCE)), "l'ennemi d'abord");
+            var habitants = pays.ConvertAll(p => etat.Carte.HabitantsDu(p.Id) ?? 0); Assert.That(habitants.Take(lies), Is.Ordered.Descending); Assert.That(habitants.Skip(lies), Is.Ordered.Descending); Assert.That(habitants[lies], Is.GreaterThan(habitants[lies - 1]), "un pays lié passe devant plus peuplé que lui"); Assert.That(noms, Has.No.Member(etat.Nom));
             Cliquer(noms[0]); Assert.That(gardees, Is.EqualTo(new[] { PARIS }));
         }
 

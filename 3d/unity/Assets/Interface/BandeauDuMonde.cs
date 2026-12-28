@@ -27,7 +27,7 @@ namespace Forge.Interface
         sealed class Cellule { public Text Valeur, Tendance; public float Largeur; }
 
         public readonly RectTransform Cadre; public readonly RawImage Ecu;
-        readonly EtatDuPays etat; readonly Text nom; readonly RectTransform pays; readonly List<(RectTransform cadre, float fin)> rangs = new List<(RectTransform, float)>(); (string nom, float large) range; readonly Dictionary<string, Cellule> cellules = new Dictionary<string, Cellule>(); readonly RectTransform groupes;
+        readonly EtatDuPays etat; readonly Text nom; readonly RectTransform pays; readonly List<(RectTransform cadre, float fin)> rangs = new List<(RectTransform, float)>(); (string nom, float large, float echelle) range; readonly Dictionary<string, Cellule> cellules = new Dictionary<string, Cellule>(); readonly RectTransform groupes;
         int version = -1; string dit;
 
         // Ce qu'une cellule écrit, pour un test ou une capture.
@@ -75,7 +75,7 @@ namespace Forge.Interface
         // Le nom prend la place qu'il lui faut, et les groupes se rangent après lui ; celui que le bloc du temps recouvrirait ne se montre pas.
         void Ranger()
         {
-            float large = Cadre.rect.width; if (range == (nom.text, large)) return; range = (nom.text, large); float x = Mathf.Max(X_DES_CELLULES, X_DU_NOM + Mathf.Ceil(nom.preferredWidth) + 18); pays.sizeDelta = new Vector2(x - 8, HAUTEUR); groupes.offsetMin = new Vector2(x, groupes.offsetMin.y);
+            float large = Cadre.rect.width; var place = (nom.text, large, Cadre.lossyScale.x); if (range == place) return; range = place; float x = Mathf.Max(X_DES_CELLULES, X_DU_NOM + Mathf.Ceil(nom.preferredWidth) + 18); pays.sizeDelta = new Vector2(x - 8, HAUTEUR); groupes.offsetMin = new Vector2(x, groupes.offsetMin.y);
             foreach (var (cadre, fin) in rangs) cadre.gameObject.SetActive(large <= 0 || x + fin <= large - BlocDuTemps.LARGEUR);
         }
         static readonly string[] CELLULE_DES_JAUGES = GROUPES[1].Select(c => c.nom).ToArray(), CELLULE_DES_POINTS = GROUPES[2].Select(c => c.nom).ToArray();

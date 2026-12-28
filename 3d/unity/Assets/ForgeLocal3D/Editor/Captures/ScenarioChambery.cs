@@ -178,7 +178,8 @@ namespace ForgeLocal3D.Captures
         // l'écran ; et aucune réponse du service ne manque.
         static void Lisible(PosteDeLaCite poste)
         {
-            var toile = poste.Toile.transform; var cadres = poste.Panneaux.Concat(toile.GetComponentsInChildren<RectTransform>().Where(r => r.name == "Étiquette")).ToArray(); if (cadres.Length < 4) throw Faux("trop peu de panneaux à juger : " + string.Join(", ", cadres.Select(r => r.name)));
+            var toile = poste.Toile.transform; // Le bloc du temps se pose sur le bout du bandeau : c'est sa place.
+            var cadres = poste.Panneaux.Where(p => p != poste.Ecran.Bandeau.Cadre).Concat(toile.GetComponentsInChildren<RectTransform>().Where(r => r.name == "Étiquette")).ToArray(); if (cadres.Length < 4) throw Faux("trop peu de panneaux à juger : " + string.Join(", ", cadres.Select(r => r.name)));
             var ids = new[] { SAVOIE, poste.Ecran.Partie.Jouable?.Pays.Id }.Where(i => !string.IsNullOrEmpty(i)).ToArray(); var defauts = poste.Ecran.Etat.Manques.Select(m => "une réponse ne se lit pas : " + m).Concat(DefautsDeLEcran.Tous(toile, ids)).Concat(DefautsDeLEcran.Recouvrements(cadres)).Concat(DefautsDeLEcran.HorsDeLEcran(cadres).Select(n => n + " sort de l'écran")).ToArray();
             if (defauts.Length > 0) throw Faux(defauts.Length + " défauts à l'écran : " + string.Join(" ; ", defauts.Take(12)));
         }

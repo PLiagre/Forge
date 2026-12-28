@@ -78,6 +78,16 @@ namespace Forge.Interface.Tests
             Assert.That(appels, Is.EqualTo(1));
         }
 
+        // Un choix fait pendant qu'une lecture vole n'est pas perdu : il part, une fois, quand elle finit.
+        [Test] public async Task Un_choix_fait_pendant_une_lecture_part_quand_elle_finit()
+        {
+            using var attente = new ManualResetEventSlim(true); int envois = 0, lues = 0; string ordre = "";
+            var lecture = new LecturePartie(() => { attente.Wait(3000); lues++; ordre += "lit "; return Monde(); }, Maison, Jouables, id => { envois++; ordre += "choisit "; return RecuIntention.AccepteeAu(4); });
+            await lecture.Actualiser(); attente.Reset(); var relecture = lecture.Actualiser(); Assert.That(lecture.Occupee, Is.True); Assert.That(lecture.PeutChoisir, Is.True, "une lecture en vol n'éteint pas « Commencer »");
+            var un = lecture.Choisir(TERRE); var deux = lecture.Choisir(TERRE); Assert.That(envois, Is.Zero, "le choix n'attend pas la lecture"); attente.Set(); await relecture; await un; await deux;
+            Assert.That((lues, envois, ordre), Is.EqualTo((2, 1, "lit lit choisit "))); Assert.That(lecture.Recu.Acceptee, Is.True); Assert.That(lecture.Occupee, Is.False);
+        }
+
         // Les comptes de la maison du joueur se lisent au même passage que le monde, jamais sans maison.
         [Test] public async Task Les_comptes_se_lisent_avec_la_maison()
         {

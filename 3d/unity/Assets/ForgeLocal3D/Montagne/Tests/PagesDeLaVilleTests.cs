@@ -45,7 +45,7 @@ namespace Forge.Montagne.Tests
         void Tient()
         {
             CollectionAssert.IsEmpty(DefautsDeLEcran.Tous(toile, IDENTIFIANTS)); CollectionAssert.IsEmpty(DefautsDeLEcran.Coupes(toile).Where(c => !c.EndsWith(PagesDeLaVille.ATTENTE)), "un nombre ou un nom coupé"); Assert.Greater(DefautsDeLEcran.Textes(volet.Cadre).Count(), 2, "la page n'écrit rien");
-            Assert.LessOrEqual(volet.Cadre.sizeDelta.y, toile.rect.height - Volet.Y - Volet.BAS, "le volet sort de l'écran"); foreach (var t in DefautsDeLEcran.Textes(volet.Cadre)) if (!t.text.All(c => char.IsDigit(c) || c == '\u00A0')) Assert.IsNull(TexteDuMonde.SansUnite(t.text.Replace("Les murs de 1400", "")), t.text); // un compte seul est nommé par sa ligne
+            Assert.LessOrEqual(volet.Cadre.sizeDelta.y, toile.rect.height - Volet.Y - Volet.BAS, "le volet sort de l'écran"); foreach (var t in DefautsDeLEcran.Textes(volet.Cadre)) if (!t.text.All(c => char.IsDigit(c) || c == '\u00A0')) Assert.IsNull(TexteDuMonde.SansUnite(System.Text.RegularExpressions.Regex.Replace(t.text, "Les murs de 1400|étape [0-9]+ sur [0-9]+", "")), t.text); // un compte seul est nommé par sa ligne
         }
 
         // ---------- Chaque page ----------

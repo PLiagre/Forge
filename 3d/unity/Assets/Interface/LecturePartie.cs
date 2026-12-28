@@ -61,7 +61,10 @@ namespace Forge.Interface
         readonly Func<Lecture<AffairesDeGuerre>> lireAffaires;
         // Ce pour quoi les jouables gardés ont été lus : la maison du joueur, ou, sans maison, le tick du monde lu.
         string jouablesPour;
-        public bool PeutChoisir => !Occupee && Monde != null && Monde.Presente
+        // La lecture ou l'envoi en vol ; `Occupee` tant qu'il dure.
+        Task enVol = Task.CompletedTask; bool envoi;
+        // Le monde attend un choix. Une lecture en vol ne l'empêche pas : le choix part quand elle finit.
+        public bool PeutChoisir => !envoi && Monde != null && Monde.Presente
             && Monde.Donnees.MaisonDuJoueur == null && Jouables != null && Jouables.Presente && Recu?.Acceptee != true;
 
         public LecturePartie(Func<Lecture<MondeAvecMaisonLu>> monde, Func<string, Lecture<MaisonLue>> maison,
@@ -94,9 +97,9 @@ namespace Forge.Interface
             id => { using var c = new ClientEvenement(port, TimeSpan.FromSeconds(10)); return c.Lire(id); },
             () => { using var c = new ClientAffaires(port, TimeSpan.FromSeconds(10)); return c.Lire(); });
 
-        public async Task Actualiser()
+        public Task Actualiser() => Occupee ? Task.CompletedTask : enVol = Relire();
+        async Task Relire()
         {
-            if (Occupee) return;
             Occupee = true;
             try
             {
@@ -135,11 +138,16 @@ namespace Forge.Interface
 
         public async Task Choisir(string maison)
         {
+            while (Occupee && !envoi) await enVol;
             if (!PeutChoisir || maison == null || !Jouables.Donnees.Fiches.Any(f => f.Id == maison)) return;
-            Occupee = true;
+            await (enVol = Envoyer(maison));
+        }
+        async Task Envoyer(string maison)
+        {
+            Occupee = envoi = true;
             try { Recu = await Task.Run(() => choisir(maison)); }
             catch (Exception e) { Recu = RecuIntention.Absente("Envoi impossible : " + e.GetBaseException().Message); }
-            finally { Occupee = false; Version++; }
+            finally { Occupee = envoi = false; Version++; }
         }
     }
 }

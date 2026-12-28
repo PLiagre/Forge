@@ -13,7 +13,7 @@ namespace Forge.Interface
         public const string NOM = "Entrer dans la ville", TOUCHE = "V", LECTURE = "Lecture de votre capitale…", HORS_CARTE = "Le siège de votre capitale n'est pas sur la carte.", DESCENTE = "La ville s'ouvre…";
         const float ECART = 8, COTE = 24;
 
-        readonly BoutonIcone bouton; readonly Func<LecturePartie> partie; readonly Func<string, long, bool> entrer; bool maisonVue, descendu; string ecrit;
+        readonly BoutonIcone bouton; readonly Func<LecturePartie> partie; readonly Func<string, long, bool> entrer; bool maisonVue, descendu; (string, float) ecrit;
 
         public Button Bouton => bouton.Clic; public string Phrase => bouton.Bulle.Phrase;
         // Le bouton répond au clic : la ville s'ouvre, et la descente n'est pas déjà partie.
@@ -46,7 +46,8 @@ namespace Forge.Interface
 
         void Regler()
         {
-            string siege = partie()?.Jouable?.Siege.Nom, refus = Refus, cle = siege + "|" + refus; if (cle == ecrit) return; ecrit = cle; string libelle = siege == null ? "Votre ville" : refus == null ? "Entrer à " + siege : siege;
+            string siege = partie()?.Jouable?.Siege.Nom, refus = Refus; var cle = (siege + "|" + refus, bouton.Cadre.lossyScale.x); if (cle == ecrit) return; ecrit = cle; // un texte se mesure à l'échelle de l'écran
+            string libelle = siege == null ? "Votre ville" : refus == null ? "Entrer à " + siege : siege;
             var geste = new Geste(NOM, "Cabinet/ville", Entrer, new Bulle(NOM, siege == null ? null : siege + ", votre capitale.", TOUCHE)).Avec(libelle).Si(refus); bouton.Cadre.sizeDelta = new Vector2(BoutonIcone.Largeur(geste, COTE, bouton.Libelle), Pieces.BOUTON); bouton.Regler(geste);
         }
 
