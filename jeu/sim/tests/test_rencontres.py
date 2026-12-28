@@ -862,13 +862,13 @@ def test_une_guerre_de_l_ia_se_tranche_par_une_bataille(depart, monkeypatch):
                   and e["intention"]["type"] in ("proposer_paix", "accepter_paix") and e["tick"] >= paix["tick"] - 1]
     pesees = {r["regle"]: r["points"] for r in dernier["raison"]["raisons"]}
     assert pesees["batailles_perdues"] > 0
-    # Contre-épreuve : la même guerre où nul ne se rencontre.
+    # Contre-épreuve : la même guerre où nul ne se rencontre dure plus longtemps, et la place y tombe.
     monkeypatch.setattr(R, "chercher", lambda *args: None)
-    _jouer_la_guerre(temoin, alea, jours)
+    _jouer_la_guerre(temoin, alea, JOURS_DE_LA_GUERRE)
     assert temoin.batailles == []
-    assert any(g.identifiant == LA_GUERRE for g in temoin.guerres)
-    assert [(p["de"] != ASSAILLANT, p["a"]) for p in temoin.prises if p["cell_id"] == PLACE_SECOURUE] == [
-        (True, ASSAILLANT)]
+    assert all(p["tick"] > paix["tick"] for p in temoin.paix if p["guerre"]["identifiant"] == LA_GUERRE)
+    premiere_prise = next(p for p in temoin.prises if p["cell_id"] == PLACE_SECOURUE)
+    assert premiere_prise["de"] != ASSAILLANT and premiere_prise["a"] == ASSAILLANT
 
 
 # --- La preuve chronométrée -------------------------------------------------------------------

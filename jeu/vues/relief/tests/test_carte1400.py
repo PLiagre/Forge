@@ -481,10 +481,13 @@ def test_capitales_ia_sans(photographies, formes):
     # L'Irlande de 1400 (le Pale et les ports royaux, six pays gaéliques et anglo-irlandais, les Seigneuries d'Irlande)
     # redessine l'île : 96 pays dessinés, 45 cellules sans puissance (le Mayo et Achill en lacune), 8 668 pixels de
     # frontière, 62 étiquettes omises.
+    # Les voisins de la Savoie dessinent deux pays de plus, le Montferrat et Saluces, dont le bourg est à eux : 98 pays,
+    # 8 720 pixels de frontière, 65 étiquettes omises, dont celle de la Savoie, trop étroite à cette largeur. Rien ne
+    # change hors des Alpes.
     # Les teintes suivent les habitants par région (data/population-1400.json) : de 0,32 à 56 habitants par km² ;
     # la population ne déplace ni frontière, ni étiquette, ni ville.
-    empreintes = ["a3295e7516895fa8a5b2055ae5a2a47b4b1f6d0a863a64a255fa7b22342f255d",
-                  "71d0223de96dec4a9dedf9c01e6a4fbf31c91e4497369ce36b3d767af8db7fa1"]
+    empreintes = ["921bf252678629070d2c733111e9199a8ae2ad9d1f163310c31e1de6e399b6c2",
+                  "037b940905bfe9a577acdccb6fcaf0b96289192100a9720fb74d9a2366d48920"]
     cles = "lecture titre unite echelle minimum maximum cellules cellules_mesurees cellules_non_mesurees tick seed puissances cellules_sans_puissance pixels_de_frontiere villes_dessinees cellules_avec_villes villes_hors_carte etiquettes_omises terre_choisie".split()
     for document, empreinte in zip(photographies, empreintes):
         image, compte = _rendre(document, formes)

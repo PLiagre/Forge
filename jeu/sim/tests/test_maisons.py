@@ -13,7 +13,7 @@ import pytest
 
 from sim.aggregation import PositionCelluleInconnue, charger_latitude_moyenne, charger_positions
 from sim import engine, world as etat_monde
-from sim.frontieres import charger_frontieres, puissances_des_lieux
+from sim.frontieres import charger_frontieres, puissances_des_lieux, villes_des_lieux
 from sim.maisons import charger_maisons, maison_de_cellule, maisons_depuis_monde
 from sim.puissances import PuissanceInvalide, charger_table, puissances_depuis_monde
 from sim.tests.test_puissances import _cellule_la_plus_proche
@@ -579,7 +579,7 @@ def test_capitale_vue_pure(carte):
 @pytest.fixture
 def registre(carte, tmp_path):
     from sim.registre_maisons import charger_registre_maisons, valider_registre_maisons
-    chemins = [TABLE, CAPITALES, TABLE.with_name("seigneuries-1400.json")]
+    chemins = [TABLE, CAPITALES, TABLE.with_name("seigneuries-1400.json"), TABLE.with_name("vassaux-1400.json")]
     documents = [json.loads(p.read_text(encoding="utf-8")) for p in chemins]
     copies = [tmp_path / p.name for p in chemins]
     def charger():
@@ -593,7 +593,7 @@ def registre(carte, tmp_path):
 
 def _preuve_registre(vue, documents, carte):
     from sim.villes import point_dans_geometrie
-    puissances, capitales, departs = documents
+    puissances, capitales, departs, vassaux = documents
     racines = {p["id"]: f"grande-{p['maison']}" if "maison" in p else f"institution-{p['id']}" for p in puissances["puissances"]}
     noms = {m["id"]: m["nom"] for m in puissances["maisons"]}
     attendus = {f"grande-{c['maison']}": (noms[c["maison"]], "grande maison", None, c) for c in capitales["capitales"]}
@@ -602,8 +602,9 @@ def _preuve_registre(vue, documents, carte):
             ancre = min((a for a in puissances["ancres"] if a["puissance"] == p["id"]), key=lambda a: a["id"])
             attendus[racines[p["id"]]] = (p["nom"], "institution", None, ancre)
     attendus.update({f"seigneurie-{s['id']}": (s["maison"], "seigneurie", racines[s["suzerain"]], s["siege"]) for s in departs["seigneuries"]})
+    attendus.update({f"vassal-{v['id']}": (v["nom"], "vassal", racines[v["puissance"]], v["siege"]) for v in vassaux["vassaux"]})
     assert len(vue) == len(attendus) and {m.id for m in vue} == set(attendus)
-    # Le siège est au bourg (rang 0), sauf déclaration `hors_bourg` : 1 plus l'indice, par id, parmi les maisons
+    # Le siège est au bourg (rang 0), sauf déclaration `hors_bourg` et pour un vassal nommé : 1 plus l'indice, par id, parmi les maisons
     # hors du bourg de la cellule.
     rangs_hors_du_bourg = {}
     for m in sorted(vue, key=lambda m: m.id):
@@ -612,7 +613,7 @@ def _preuve_registre(vue, documents, carte):
         cellules = [cid for cid, c in carte.items() if point_dans_geometrie(*xy, c["geometry"])]
         cid = min(cellules) if cellules else None
         rang = 0 if cid is not None else None
-        if "hors_bourg" in point:
+        if "hors_bourg" in point or sorte == "vassal":
             rang = rangs_hors_du_bourg[cid] = rangs_hors_du_bourg.get(cid, 0) + 1
         assert (m.nom, m.sorte, m.suzerain, m.siege, m.cell_id, m.rang, m.hors_carte) == (
             nom, sorte, suzerain, point["nom"], cid, rang, point.get("hors_carte"))
@@ -648,7 +649,7 @@ def test_registre_pyramide(registre):
             assert m.id not in chemin
             chemin.add(m.id)
             m = par_id[m.suzerain]
-    depart = documents[-1]["seigneuries"][0]
+    depart = documents[2]["seigneuries"][0]
     institution = next(m for m in vue if m.sorte == "institution")
     depart["suzerain"] = int(institution.id.split("-")[-1])
     _preuve_registre(charger(), documents, monde.carte)
@@ -685,9 +686,10 @@ def test_registre_sieges(registre):
         return {"geometry": {"type": "Polygon", "coordinates": [[[gauche, bas], [droite, bas], [droite, haut], [gauche, haut], [gauche, bas]]]}}
     synthese = {20: carre(x, x + 100, y - 50, y + 50), 10: carre(x - 2, x, y - 1, y + 1)}
     # Toutes les sources sont au même point ; aucune exception hors carte ne subsiste.
-    for lignes in (documents[0]["ancres"], documents[1]["capitales"], [s["siege"] for s in documents[2]["seigneuries"]]):
+    for lignes in (documents[0]["ancres"], documents[1]["capitales"], [s["siege"] for s in documents[2]["seigneuries"]],
+                   [v["siege"] for v in documents[3]["vassaux"]]):
         for p in lignes:
-            p.update(lat=capitale["lat"], lon=capitale["lon"], x_m=x, y_m=y)
+            p.update(lat=capitale["lat"], lon=capitale["lon"], **({"x_m": x, "y_m": y} if "x_m" in p else {}))
             p.pop("hors_carte", None)
     for ordre in (synthese, dict(reversed(list(synthese.items())))):
         monde.carte = ordre
@@ -734,7 +736,7 @@ def test_registre_pure(registre):
             lignes.reverse()
     monde.carte = dict(reversed(list(monde.carte.items())))
     assert vue == charger()
-    for s in documents[-1]["seigneuries"]:
+    for s in documents[2]["seigneuries"]:
         monde.maison_du_joueur = f"seigneurie-{s['id']}"
         assert vue == charger()
     alteree = copy.deepcopy(documents)
@@ -755,7 +757,7 @@ def _preuve_registre_charge(monde, documents):
     copie = copy.copy(monde)
     copie.maisons = historiques
     attendus, plausibles = _attente_maitres(copie, puissances_depuis_monde(monde), charger_maisons(),
-                                            puissances_des_lieux(copie))
+                                            puissances_des_lieux(copie), villes=villes_des_lieux(copie))
     assert plausibles and isinstance(monde.maisons, tuple)
     assert monde.maisons == tuple(sorted(historiques + plausibles, key=lambda m: m.id))
     assert len({m.id for m in monde.maisons}) == len(monde.maisons)
@@ -766,7 +768,7 @@ def test_registre_world(registre, monkeypatch):
     attendu = charger()
     _preuve_registre(attendu, documents, monde.carte)
     categories = {m.sorte for m in attendu}
-    assert categories == {"grande maison", "institution", "seigneurie"}
+    assert categories == {"grande maison", "institution", "seigneurie", "vassal"}
     homonymes = {nom for nom, n in Counter(m.nom for m in attendu).items() if n > 1}
     assert homonymes
     appels = []
@@ -803,7 +805,8 @@ def test_registre_world(registre, monkeypatch):
     monkeypatch.setattr(etat_monde, 'construire_personnages', lambda monde, places=None: ((), {}))
     for resultat in faux:
         monkeypatch.setattr(etat_monde, "charger_registre_maisons", lambda carte: resultat)
-        with pytest.raises(AssertionError):
+        # Retirer une maison hors du bourg décale les sièges posés de sa cellule : le chargement se refuse déjà.
+        with pytest.raises((AssertionError, maitres.AttributionInvalide)):
             _preuve_registre_charge(World.charger(0), documents)
     p = next(m for m in charge.maisons if m.sorte == "plausible")
     for fiches in (tuple(m for m in charge.maisons if m != p), charge.maisons + (p,),
@@ -1071,7 +1074,7 @@ def test_grenier_serialisation():
 # Attribution des maîtres : l'attente ne consulte jamais sim.maitres. `puissances_lieux` donne le
 # pays de chaque lieu des cellules partagées ; dans l'une d'elles, une grande maison ou une
 # institution ne prend que les lieux du pays qu'elle dirige, et les rangs libres se groupent par pays.
-def _attente_maitres(monde, vue, maisons, puissances_lieux, depart=4, groupe=3, priorite=True):
+def _attente_maitres(monde, vue, maisons, puissances_lieux, depart=4, groupe=3, priorite=True, villes=None):
     from sim.lieux import lieux_depuis_monde
     from sim.registre_maisons import MaisonDuMonde
 
@@ -1080,6 +1083,8 @@ def _attente_maitres(monde, vue, maisons, puissances_lieux, depart=4, groupe=3, 
         return (f"grande-{racine}" if racine is not None else
                 f"institution-{pays}" if pays is not None else None)
 
+    # Les lieux qu'une ville de partage donne à un vassal nommé, quand nulle autre maison ne les prend.
+    vassaux = {couple: f"vassal-{ville.vassal}" for couple, ville in (villes or {}).items() if ville.vassal is not None}
     attendus, fiches = {}, []
     for cid, lieux in lieux_depuis_monde(monde).items():
         libres = {}
@@ -1096,6 +1101,8 @@ def _attente_maitres(monde, vue, maisons, puissances_lieux, depart=4, groupe=3, 
             candidats = departs + sieges if priorite else sieges + departs
             if candidats:
                 attendus[cid, lieu.rang] = candidats[0]
+            elif (cid, lieu.rang) in vassaux:
+                attendus[cid, lieu.rang] = vassaux[cid, lieu.rang]
             else:
                 libres.setdefault(pays, []).append(lieu.rang)
         for pays, rangs_libres in libres.items():
@@ -1137,7 +1144,7 @@ def test_maitre_monde(monde_maitres):
     from sim.registre_maisons import valider_registre_maisons
     monde, vue, maisons, puissances_lieux = monde_maitres
     maitres, plausibles = attribuer_maitres(monde)
-    assert (maitres, plausibles) == _attente_maitres(*monde_maitres)
+    assert (maitres, plausibles) == _attente_maitres(*monde_maitres, villes=villes_des_lieux(monde))
     # Contre-épreuve : sans le pays des lieux, l'attente change : la cellule partagée compte.
     assert puissances_lieux and _attente_maitres(monde, vue, maisons, {}) != (maitres, plausibles)
     # Dans une cellule partagée, une grande maison ou une institution ne tient que les lieux de

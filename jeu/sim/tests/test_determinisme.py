@@ -1053,13 +1053,16 @@ def test_noms_purete_et_tick(monkeypatch):
 # grenier de son maître, avec ce qui s'y perd. Les autres cellules, le bassin, les tirages et les retours sont égaux.
 # La graine du monde se publie quand elle n'est pas nulle : pour la graine 42, à chaque point, le document public a ce
 # champ (`graine`) en plus ; l'état physique est le même.
+# Les voisins de la Savoie et ses vassaux nommés changent, à chaque point et pour les deux graines, le registre (23
+# maisons neuves, 20 retirées) et le maître de 61 lieux ; sans les maîtres, les cellules, le bassin, les tirages et
+# les retours sont égaux au bit près.
 _PART_BASE = {
-    (0, 0): ('b22eb0b0a6096678fcc89776a31b32f6514932de371954f7e9ae3f03a26c5bf8', 'fc44408b2f9d36f648f57aa22eb726ef81ab5054ff18780d9d78575f17d7fee1'),
-    (0, 1): ('8332633f42256aeb52786f4cb98d88b10d235e61d76060d3496155cd209f661c', '5a5b2b8d0e3acebac7aa07185a9288aea9a274fc72757904021e158784481244'),
-    (0, 3): ('ca85ab736b99e893ad60003ed19e5372f0e9ace61b36192482773d8421fd27e6', '3c35c83489b10761786c9e866f956bce746a5a24d8d5edfe8ac0501fa779871f'),
-    (42, 0): ('80efdb6b703135355e562cdded8bbcab83331b9acd6f1b241baf220e5b92ce79', '324c47788e5e5e730b6fc5fcb1cdfcfa5198d4fde416d3afb0062e7e7c8daff2'),
-    (42, 1): ('65d63e77fc6bec8c214b648841b5de52d8d0625d100a2924a9882bd11e119296', '6447750417750a4204565ff49e4fb3276bff4817447dee0484be405ce66c03f5'),
-    (42, 3): ('650739f8ac34b615c83ad7b976a6f8aa94176b8c1ea51dfca85f3dc015625af5', '30fd96363179201a0888e7eeb65e1a0d774836cda54233f6817ad0ce1026637d'),
+    (0, 0): ('74fbda56c604b6072690c9f57da9288e8f4b0e41869c3f55b8d4313538d97fa3', '2b41a37a4483227d3ef7f090b4d4f0d4738a8d711811000ab77caecf5f193dd5'),
+    (0, 1): ('5357ed6d7557022c695baa89ca5c9c568e1e0ac58c8892823e8c4851aff1330c', '5cc5f41b40fab00c971c420b697418cf60f2130ff65c5819679a6dc1ec225a58'),
+    (0, 3): ('cf8be01d8fc4181c79f8c0c3ec710f18462e69798b5a9fd615bb5d268524e4ab', '38cd344125397a2318b65bd7a6161391e518865e8bbbe83d6674491b74289e7f'),
+    (42, 0): ('56a39b44c0291b27259d2676439a3b1c37cd3a4d0ab081449680585305a398ba', '763799382ad6eec639c3f2c8bff276af302c8ef8730ebc02bf09bcceba9c2eac'),
+    (42, 1): ('0e08765427f71da079e46517ef741381cc936b148e24af7ccabd231283abde16', '60b7e49a3d01d7f7c678eca6c3bfba92daa47ef464e084844c2745e37def0a5d'),
+    (42, 3): ('890a5c54103efc4229509a1bf67a0cfb960445b6f7317d3f67f03a8fe7efddb2', '965eaad0e026a3a0c1ca15c5ea4e694834fe1d7535d26c00630dc7b01946a23f'),
 }
 
 def test_part_bit_pres(monkeypatch):
@@ -1115,13 +1118,15 @@ def test_part_bit_pres(monkeypatch):
 # Le plan de Chambéry change, au point 20 de la graine 0, sa cellule : une maison y brûle au jour 18, avec le grain de
 # ses greniers. Son lot est en ruine, ses foyers sont relogés, son atelier est fermé, et ce que ses gens récoltent,
 # mangent et envoient suit. Aucun feu ne prend dans les vingt jours de la graine 42.
+# Les voisins de la Savoie et ses vassaux nommés changent, à chaque point, le registre et les maîtres comme pour
+# `_PART_BASE`, et avec eux les convois et, aux points 3 et 20, le grenier de quatre maisons d'avant ; le reste est égal.
 _PRELEVEMENT_BASE = {
-    (0, 1): ('649cba9fcbe302988a3540dd2dac7c142095859fc4b71a4474045538a48f5547', '43e4bab14e138886dc11c61eca8ffe49009d43fb9a8ca509b1f6852b013805f3'),
-    (0, 3): ('af07a230b84b5725c911376e5fc77c1f421edbf2cd4d79846af9efb78c08f6fb', '48beab717148ed62d3bc247006cf7e4f5d3638d9b2ca84bf3063c2dc9763a377'),
-    (0, 20): ('80274f3f28121d9f337122e805b24a24c87fede9918baa196368674951888aa2', '52c292ad47c0f45e85f5d9434560d1ae5039337303e75a8d1fe16c20eb7137d2'),
-    (42, 1): ('cfcd606c0c75728efbd8320f64114702ec95fcfe1b2acb5e54d2d33022029340', '4b723c53c7c86e4eff6436d6d1d0d4b781e48335df7aa2b2450cd1a36a4dcbc1'),
-    (42, 3): ('a15b39a5a21911d212a987fc106c262445b7e994affed085a9b7f32506daebc3', 'ba8c2e6bd967e62bd94a9dcbe058be4f1196d64b843fff99e7193b071e955e74'),
-    (42, 20): ('56e3fe108503e4a689662edc8c2356ee66ae7d963813d9327d4d9937b349b0bf', '0e2c0ddead5a702a47f3c7b02463aae60ea106c70cf6b172baf16f3bf57a3686'),
+    (0, 1): ('1460c53add04080a1f7b3d6c138321655abd09172cb12b6df5a3f7e33bee7a02', '21e6caf6be0a5eb1781eadd050e3ae32565c0402fb23400c703397d0270f4fa1'),
+    (0, 3): ('ee52f6d769760bb83b974f7c2936b0c48cd2aedefb5f824329e084c3e33f7071', '38677a9d53d142a8cc67a851d4c09701d413304470849cf86c26239ddb46bc82'),
+    (0, 20): ('8e13f658cf83668a7ed5ad46644c23e9679bf92438fa30088f3793c9a381e189', '1dc3567773a83c373f1c73e78d9d11f81eac731ce61c4a3ad9f929411c709afe'),
+    (42, 1): ('8a3311616aa093938174b7695dc25d49ded45a995e94215b25b65b1ceaa36945', '54f24f1b60f2b842721bc81b229f1ef89b86af3e1d2f4ed04bec3e5b785bc644'),
+    (42, 3): ('fc02a7564fc939fd6b8617bd4443d15ad8f33e54ee24b3b058caa44616a2f4ea', '2f9f6edbf1582916752c6fbb8a787b59ccbb0ba95810086e9e688fdb292832e1'),
+    (42, 20): ('932a759ba096bd543b33158c671f4c00044a417c1831965a32797fa708947062', '418c764ee5e69220dfa97e0db032c9a96811c3a11b1f1484c4b3dcc328706652'),
 }
 
 
@@ -1199,11 +1204,13 @@ def test_prelevement_bit_pres(monkeypatch):
 # Les métiers de Chambéry y changent les mêmes couches qu'au monde avec prélèvement, aux mêmes points : les charges
 # en route y comptent aussi le dû de ses seigneurs (neuf au point 3, vingt-six au point 20).
 # La graine publiée et le plan de Chambéry y changent les mêmes couches qu'au monde avec prélèvement, aux mêmes points.
+# Les voisins de la Savoie et ses vassaux nommés y changent, aux points 3 et 20, le registre, le maître de 61 lieux, les
+# dus de leurs vassaux, les greniers (huit d'avant au point 20) et les convois ; sans les maîtres, les cellules sont égales.
 _DU_BASE = {
-    (0, 3): ('122a211f626a7a164454dec346817ae6930d4209357ffae19961688d9c051000', 'da40d2e2e2492141b2ad2cee35de9a1a35d75e8ab0c912a93246a8b3ee0a54d5'),
-    (0, 20): ('98e400f35d9ee72e56cc6c79a555074852943f7920092aed5accd3fb3236bd46', '41548f74cad8e7de0114262a746a5fcdeb513e760df9acafde187a58b6f32571'),
-    (42, 3): ('3df0bbfe774f1901e90989bff1a32eeb4039712e0f4511b7a2ea30ef11e40c0c', 'd1bcc29246412af0bf152af92c597470b0d20bf3c6d71ee706afdc39550a0f1d'),
-    (42, 20): ('031b72ea7cd43572362dd5d9108cf5ca8c6173321026e0f54398aec609701321', 'cd5855a846d87529bb4ff70b85334bc7ce7bbb96ea5be081e787dded6e615171'),
+    (0, 3): ('b56e21ca04047258dae515cbf540830b00671354d2fd36b3b9de4ff7c58f2ab7', '9a02860fa50d020b1f3343f2953a4b79b03abfc8bda7fefd5c05a27686c4f074'),
+    (0, 20): ('39e3067cf504984a304f74882c93e6e94ccd174742ce976ac7a45fd50e08e317', '0b147575f3fdbfab454bf267d832073d84adc4b271ac2a7250ac4326829028c9'),
+    (42, 3): ('0c93d8dc355b521e47ef664929739bf84d9430cba681a32ea9e779cdfe6812a3', 'b3864cf9bce930c13a9810a73fe62c84f102101ce6cf38f73c0b4fa126ef107f'),
+    (42, 20): ('8adc8df6f790e4ff51863224ae1d1ed38a7658473d250e34abf569a6b763f216', 'f335ca859a0fcfc08f977739fd299b1f8a2314683f0ec93d0ee02a6eee496456'),
 }
 
 
