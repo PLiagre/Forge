@@ -28,7 +28,7 @@ namespace ForgeLocal3D.Captures
         const float DEMI_DU_SURVOL_KM = 60f, MARGE_DU_PAYS = 0.12f, BORD = 0.04f; // la marge d'un point au bord de la partie libre, en part de l'écran
         const int GRILLE_DES_LIEUX = 200, IMAGES_DE_POSE = 4;
         const double STABLE_S = 2.5; // les textes se récrivent une image après la lecture
-        const double PLUS_TARD_S = 5;
+        const double PLUS_TARD_S = 5; static readonly TimeSpan DELAI_DU_SERVICE = TimeSpan.FromSeconds(30);
 
         // Ce que « 5-choix-navarre » note, et que « 6-choix-navarre-plus-tard » relit.
         static DateDuMonde? dateNotee; static long tickNote = -1; static string texteNote;
@@ -96,11 +96,16 @@ namespace ForgeLocal3D.Captures
             Cadrer(carte, guerre, Boite(carte, cellules), MARGE_DU_PAYS);
             for (int i = 0; i < IMAGES_DE_POSE; i++) yield return null;
             var s = ScenarioAccueil.Stabiliser(cabinet); while (s.MoveNext()) yield return null;
-            // Le pays et sa maison ne se confondent pas : les habitants du pays d'abord, puis ceux de la maison avec ses vassaux, et ce qu'elle tient d'autre.
-            string fiche = accueil.TexteDeLaFiche, premiere = AccueilDuPays.DU_PAYS + " : " + (guerre.Terres.HabitantsDu(pays) is long n ? TexteDuMonde.Nombre(n) : throw Faux("les habitants de la Guyenne ne sont pas servis")); string[] lignes = fiche.Split('\n');
+            // Les habitants du pays d'abord.
+            long n = guerre.Terres.HabitantsDu(pays) ?? throw Faux("les habitants de la Guyenne ne sont pas servis"); string fiche = accueil.TexteDeLaFiche, premiere = AccueilDuPays.DU_PAYS + " : " + TexteDuMonde.Nombre(n); string[] lignes = fiche.Split('\n');
             if (accueil.TexteDuNom != GUYENNE) throw Faux("le nom de l'accueil n'est pas « " + GUYENNE + " » : « " + accueil.TexteDuNom + " »");
             if (lignes[0] != premiere) throw Faux("la fiche ne commence pas par « " + premiere + " » : « " + EnUneLigne(fiche) + " »");
-            if (!lignes.Any(l => l.StartsWith(AccueilDuPays.AVEC_LES_VASSAUX + " : ", StringComparison.Ordinal))) throw Faux("la fiche ne compte pas les vassaux de la maison : « " + EnUneLigne(fiche) + " »");
+            // La maison avec ses vassaux ne s'écrit que si elle ne compte pas les mêmes habitants que le pays, déjà dits.
+            string maison = accueil.Montree.Id; var tenues = System.Threading.Tasks.Task.Run(() => { using (var c = new ClientPays(carte.port, DELAI_DU_SERVICE)) return c.LireTerres(maison); });
+            for (var a = AttentesDeCapture.Attendre(tenues, "les terres de la maison « " + maison + " »"); a.MoveNext();) yield return null;
+            if (!tenues.Result.Presente) throw Faux("les terres de la maison « " + maison + " » ne sont pas servies : " + tenues.Result.Absence);
+            long avec = tenues.Result.Donnees.Habitants; string[] dites = lignes.Where(l => l.StartsWith(AccueilDuPays.AVEC_LES_VASSAUX, StringComparison.Ordinal)).ToArray(), attendues = avec == n ? new string[0] : new[] { AccueilDuPays.AVEC_LES_VASSAUX + " : " + TexteDuMonde.Nombre(avec) };
+            if (!dites.SequenceEqual(attendues)) throw Faux("la fiche dit « " + string.Join(" | ", dites) + " » de la maison qui compte " + avec + " habitants avec ses vassaux, pour un pays de " + n);
             Debug.Log("CAPTURE survol-et-depart : accueil de la Guyenne au tick " + cabinet.Partie.Monde.Donnees.Monde.Tick + ", " + cellules.Length + " terres cadrées : « " + accueil.TexteDuNom + " » « " + EnUneLigne(fiche) + " »");
             yield return carte.camera;
         }
