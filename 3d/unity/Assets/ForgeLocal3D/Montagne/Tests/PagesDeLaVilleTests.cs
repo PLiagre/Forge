@@ -89,6 +89,8 @@ namespace Forge.Montagne.Tests
             var v = VilleFigee.Etat(); int lot = VilleFigee.Forge(v); Nommee(v, nom); var q = v.Plan; int k = q.Vues.FindIndex(x => x.Vue == PagesDeLaVille.VueDe(volet.OngletMontre)); Assert.GreaterOrEqual(k, 0); int comptees = 0;
             for (int mot = 0; mot < ClientQuartiers.MOTS; mot++) { int n = q.Maisons.Values.Count(m => m.Classes[k] == mot); comptees += n; CollectionAssert.AreEqual(new[] { q.Vues[k].Mots[mot], TexteDuMonde.Nombre(n) + (n > 1 ? " maisons" : " maison") }, Ligne(q.Vues[k].Mots[mot]).Take(2)); } Assert.AreEqual(q.Maisons.Count, comptees); Assert.IsFalse(Montre("Cette maison"));
             v.Jugee = lot; Nommee(v, nom); Assert.IsTrue(Montre("Cette maison")); CollectionAssert.AreEqual(new[] { "Forge", q.Vues[k].Mots[q.Maisons[lot].Classes[k]] }, Ligne("Forge")); Assert.AreEqual("viser maison " + lot, Cliquer("Forge")); Assert.IsTrue(Montre(MotsDuLivre.Phrase(MotsDuPlan.Mesurer(q.Vues[k].Vue, q.Maisons[lot].Mesures[k], q.Ans))));
+            // Le pire mot mène aux maisons qui le portent, et lui seul.
+            var pires = v.Livre.Plan.Vues.Single(x => x.Vue == q.Vues[k].Vue); foreach (string mot in q.Vues[k].Mots) { bool mene = volet.Cadre.GetComponentsInChildren<Button>(false).Any(b => b.name == mot && b.interactable); Assert.AreEqual(mot == q.Vues[k].Mots[pires.Pire], mene, mot); } Assert.AreEqual("suivre vue:" + q.Vues[k].Vue + " " + pires.Lieux.Count, Cliquer(q.Vues[k].Mots[pires.Pire]));
         }
 
         // ---------- Les consignes ----------

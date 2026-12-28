@@ -117,8 +117,8 @@ namespace Forge.Interface.Tests
         // La levée : au plus ce que les lieux peuvent donner, répartie entre eux ; les vivres se comptent en jours et partent en kilos.
         [Test] public void Lever_l_ost_repartit_les_hommes_et_compte_leurs_vivres()
         {
-            var etat = PartieFigee.Etat(); var volet = Page(etat, PagesDuPays.ARMEES); var l = etat.Ordres.Levee; long plus = IntentionsDeGuerre.Maximum(l); Assert.That(plus, Is.GreaterThan(500)); Assert.That(Curseur("Hommes").maxValue, Is.EqualTo(plus)); Assert.That(Ligne("Ost à Chambéry")[1], Is.EqualTo(TexteDuMonde.Nombre(etat.Ordres.Armees[0].Hommes)));
-            Curseur("Hommes").value = 500; volet.Afficher(); Curseur("Vivres").value = 30; volet.Afficher(); Assert.That(ordres, Is.Empty); Cliquer("Lever l'ost"); var o = Parti("lever_armee", ("vivres_kg", Math.Ceiling(30 * 500 * l.RationKgParHommeParJour))); Assert.That(Liste(o, "lieux").Sum(x => (double)((List<object>)x)[2]), Is.EqualTo(500));
+            var etat = PartieFigee.Etat(); var volet = Page(etat, PagesDuPays.ARMEES); var l = etat.Ordres.Levee; long plus = IntentionsDeGuerre.Maximum(l); Assert.That(plus, Is.GreaterThan(300)); Assert.That(Curseur("Hommes").maxValue, Is.EqualTo(plus)); Assert.That(Ligne("Ost à Chambéry")[1], Is.EqualTo(TexteDuMonde.Nombre(etat.Ordres.Armees[0].Hommes)));
+            Curseur("Hommes").value = 300; volet.Afficher(); Curseur("Vivres").value = 30; volet.Afficher(); Assert.That(ordres, Is.Empty); Cliquer("Lever l'ost"); var o = Parti("lever_armee", ("vivres_kg", Math.Ceiling(30 * 300 * l.RationKgParHommeParJour))); Assert.That(Liste(o, "lieux").Sum(x => (double)((List<object>)x)[2]), Is.EqualTo(300));
             Curseur("Hommes").value = 0; volet.Recrire(); volet.Afficher(); Curseur("Hommes").value = 0; volet.Afficher(); Eteinte("Lever l'ost", "Choisissez combien d'hommes");
         }
         // Sans caserne, la levée est refusée : la page offre de la bâtir, et ne montre pas de glissière qui ne servirait à rien.
@@ -145,7 +145,9 @@ namespace Forge.Interface.Tests
         [Test] public void Les_pays_se_rangent_par_lien_puis_par_habitants()
         {
             var etat = PartieFigee.Etat(); var volet = Page(etat, PagesDuPays.DIPLOMATIE, 1); var noms = volet.Cadre.GetComponentsInChildren<Button>(false).Where(b => etat.Carte.Pays.Any(p => p.Nom == b.name)).OrderByDescending(b => ((RectTransform)b.transform).anchoredPosition.y).Select(b => b.name).ToList(); Assert.That(noms.Count, Is.GreaterThan(10));
-            Assert.That(noms[0], Is.EqualTo(etat.NomDe(FRANCE)), "l'ennemi d'abord"); var suite = noms.Skip(1).Select(n => etat.Carte.HabitantsDu(etat.Carte.Pays.First(p => p.Nom == n).Id) ?? 0).ToList(); Assert.That(suite, Is.Ordered.Descending); Assert.That(noms, Has.No.Member(etat.Nom));
+            // Ce qui tient au joueur : l'ennemi, puis ses vassaux ; tous les autres pays viennent après.
+            var pays = noms.ConvertAll(n => etat.Carte.Pays.First(p => p.Nom == n)); var vassaux = pays.Where(p => p.Suzerain != null).ToList(); Assert.That(vassaux.Count, Is.EqualTo(etat.Registre.Vassaux.Count(v => pays.Any(p => p.Maison?.Id == v.Maison))).And.GreaterThan(1)); int lies = 1 + vassaux.Count; Assert.That(noms[0], Is.EqualTo(etat.NomDe(FRANCE)), "l'ennemi d'abord"); Assert.That(pays.Skip(1).Take(vassaux.Count), Is.EquivalentTo(vassaux));
+            var habitants = pays.ConvertAll(p => etat.Carte.HabitantsDu(p.Id) ?? 0); Assert.That(habitants.Take(lies), Is.Ordered.Descending); Assert.That(habitants.Skip(lies), Is.Ordered.Descending); Assert.That(habitants[lies], Is.GreaterThan(habitants[lies - 1]), "un vassal passe devant plus peuplé que lui"); Assert.That(noms, Has.No.Member(etat.Nom));
             Cliquer(noms[0]); Assert.That(gardees, Is.EqualTo(new[] { PARIS }));
         }
 
@@ -236,13 +238,13 @@ namespace Forge.Interface.Tests
         [Test] public void Une_alerte_mene_a_ses_cas_et_se_range()
         {
             Dictionary<string, object> Deux(params int[] cas) { var d = Alertes("calme"); var modele = Objet(Liste(Alertes("tout"), "alertes").First(a => (string)Objet(a)["sorte"] == "famine")); modele["cas"] = cas.Select(i => { var c = new Dictionary<string, object>(Objet(Liste(Alertes("tout"), "alertes").Where(a => (string)Objet(a)["sorte"] == "famine").SelectMany(a => Liste(a, "cas")).First())) { ["cle"] = "famine:" + i, ["cell_id"] = (double)i }; return (object)c; }).ToList(); modele["nombre"] = (double)cas.Length; Liste(d, "alertes").Add(modele); return d; }
-            void Lire(EtatDuPays e, Dictionary<string, object> alertes) => e.Lire(PartieFigee.Lire(PartieFigee.Lecture(null, alertes))); var suivies = new List<string>(); var etat = PartieFigee.Etat(null, Deux(CHAMBERY_, GENEVE)); var r = new RangeeDAlertes(toile, etat, main, (a, c) => suivies.Add(c.Cle)); r.Afficher(0);
-            for (int i = 0; i < 3; i++) Clic(Fanions(r)[0], PointerEventData.InputButton.Left); Assert.That(vues, Is.EqualTo(new long[] { CHAMBERY_, GENEVE, CHAMBERY_ })); Assert.That(suivies, Is.EqualTo(new[] { "famine:" + CHAMBERY_, "famine:" + GENEVE, "famine:" + CHAMBERY_ }));
+            void Lire(EtatDuPays e, Dictionary<string, object> alertes) => e.Lire(PartieFigee.Lire(PartieFigee.Lecture(null, alertes))); var suivies = new List<string>(); var etat = PartieFigee.Etat(null, Deux(CHAMBERY_, BOURG)); var r = new RangeeDAlertes(toile, etat, main, (a, c) => suivies.Add(c.Cle)); r.Afficher(0);
+            for (int i = 0; i < 3; i++) Clic(Fanions(r)[0], PointerEventData.InputButton.Left); Assert.That(vues, Is.EqualTo(new long[] { CHAMBERY_, BOURG, CHAMBERY_ })); Assert.That(suivies, Is.EqualTo(new[] { "famine:" + CHAMBERY_, "famine:" + BOURG, "famine:" + CHAMBERY_ }));
             Clic(Fanions(r)[0], PointerEventData.InputButton.Right); Assert.That(Fanions(r), Is.Empty); Lire(etat, Deux(CHAMBERY_)); r.Afficher(1); Assert.That(Fanions(r), Is.Empty, "un cas connu rappelle l'alerte rangée"); Assert.That(r.AnnonceEcrite, Is.Null);
             Lire(etat, Deux(CHAMBERY_, 10444)); r.Afficher(2); Assert.That(Fanions(r).Length, Is.EqualTo(1), "un cas neuf ne rappelle pas l'alerte"); Assert.That(r.AnnonceEcrite, Is.EqualTo("Famine")); r.Afficher(2 + RangeeDAlertes.DUREE_S - .1); Assert.That(r.AnnonceEcrite, Is.Not.Null); r.Afficher(2 + RangeeDAlertes.DUREE_S + .1); Assert.That(r.AnnonceEcrite, Is.Null);
             Lire(etat, Alertes("calme")); r.Afficher(20); Assert.That(Fanions(r), Is.Empty, "une cause finie laisse son fanion");
         }
-        const int CHAMBERY_ = (int)CHAMBERY, GENEVE = 10434;
+        const int CHAMBERY_ = (int)CHAMBERY, BOURG = 10434;
 
         // Le reçu d'un ordre se dit sous les alertes, avec la raison d'un refus.
         [Test] public void Le_recu_d_un_ordre_s_annonce()
@@ -399,7 +401,7 @@ namespace Forge.Interface.Tests
         {
             var etat = PartieFigee.Etat(); DossierBourg Plan(long cellule) { var document = PartieFigee.Plan(cellule); var b = new DossierBourg(toile, etat, main, new LectureDossier(_ => Task.FromResult(document))); b.Ouvrir(cellule); b.Afficher(0); b.Afficher(0); Assert.That(b.Plan, Is.Not.Null, b.Absence); return b; }
             var bourg = Plan(CHAMBERY); JugesDeLEcran.Juger(toile, IDENTIFIANTS); bourg.Poser(Vector2.zero); Assert.That(bourg.Points, Is.Empty, "un clic pose un point hors d'un tracé"); Cliquer(DossierBourg.TRACER); bourg.Poser(new Vector2(-30, 40)); bourg.Afficher(0); Eteinte(DossierBourg.CONFIRMER, "Posez au moins deux points sur le plan."); bourg.Poser(new Vector2(10, 10)); bourg.Afficher(0); JugesDeLEcran.Juger(toile, IDENTIFIANTS); Assert.That(Ligne("Longueur").Last(), Is.EqualTo("50 m"));
-            Assert.That(ordres, Is.Empty); Cliquer(DossierBourg.CONFIRMER); Parti("tracer_route", ("cell", CHAMBERY)); Assert.That(bourg.EnTrace, Is.False, "l'ordre reçu, le tracé finit"); bourg.Fermer(); Assert.That(bourg.Cadre.gameObject.activeSelf, Is.False); Plan(GENEVE); Assert.That(Offerte(DossierBourg.TRACER), Is.False, "une rue se trace chez son vassal");
+            Assert.That(ordres, Is.Empty); Cliquer(DossierBourg.CONFIRMER); Parti("tracer_route", ("cell", CHAMBERY)); Assert.That(bourg.EnTrace, Is.False, "l'ordre reçu, le tracé finit"); bourg.Fermer(); Assert.That(bourg.Cadre.gameObject.activeSelf, Is.False); Plan(BOURG); Assert.That(Offerte(DossierBourg.TRACER), Is.False, "une rue se trace chez son vassal");
         }
     }
 }

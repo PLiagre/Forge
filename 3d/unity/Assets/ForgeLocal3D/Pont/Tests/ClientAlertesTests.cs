@@ -20,7 +20,7 @@ namespace Forge.Pont.Tests
             var tout = Lire("tout"); var brute = O(Figees["tout"]);
             Assert.AreEqual(L(brute["alertes"]).Count, tout.Alertes.Count); Assert.IsTrue(tout.Alertes.Count >= 12);
             CollectionAssert.IsOrdered(tout.Alertes.Select(a => (int)a.Gravite)); Assert.AreEqual(4, tout.Alertes.Select(a => a.Gravite).Distinct().Count());
-            var siege = tout.Alertes.Single(a => a.Sorte == "siege"); Assert.AreEqual((Gravite.Danger, 1L, "Genève", "vassal"), (siege.Gravite, siege.Nombre, siege.Cas[0].Lieu, siege.Cas[0].Tenue));
+            var siege = tout.Alertes.Single(a => a.Sorte == "siege"); Assert.AreEqual((Gravite.Danger, 1L, "Bourg-en-Bresse", "vassal"), (siege.Gravite, siege.Nombre, siege.Cas[0].Lieu, siege.Cas[0].Tenue));
             var attaque = tout.Alertes.Single(a => a.Sorte == "attaque").Cas[0]; Assert.AreEqual((10433L, 0L, 8L), (attaque.CellId.Value, attaque.Rang.Value, attaque.Armee.Value)); Assert.IsNull(attaque.Depuis);
             var arretes = tout.Alertes.Single(a => a.Sorte == "chantier"); Assert.AreEqual(2, arretes.Cas.Count); Assert.IsTrue(arretes.Cas.All(c => c.Lot != null)); Assert.AreEqual(2, arretes.Cas.Select(c => c.Cle).Distinct().Count());
             Assert.IsNotNull(tout.Alertes.Single(a => a.Sorte == "offre").Cas[0].Proposition); Assert.IsNotNull(tout.Alertes.Single(a => a.Sorte == "guerre").Cas[0].Guerre);

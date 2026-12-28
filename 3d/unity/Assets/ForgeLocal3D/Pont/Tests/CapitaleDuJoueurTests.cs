@@ -75,7 +75,7 @@ namespace Forge.Pont.Tests
         [Test] public void LaCelluleVientDuSiegeServi()
         {
             string deplace = Remplacer(Zab, "\"siege\":{\"cell_id\":10103", "\"siege\":{\"cell_id\":10104");
-            StringAssert.Contains("{\"cell_id\":10103,\"rang\":0}", deplace);
+            StringAssert.Contains("{\"cell_id\":10103,\"rang\":0,", deplace);
             var c = Presente(Lire(Id(Zab), (200, deplace)));
             Assert.IsTrue(c.Destination == DestinationDeCapitale.Ville && c.Cellule == 10104, c.Destination + " " + c.Cellule);
         }

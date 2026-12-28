@@ -111,13 +111,15 @@ namespace Forge.Montagne
         void LePlan(Feuille f, string vue)
         {
             var q = v.Plan; if (Absent(f, q, v.SansPlan)) return; int k = q.Vues.FindIndex(x => x.Vue == vue); if (k < 0) { f.Note("Le monde ne sert pas cette vue."); return; } var dit = q.Vues[k]; int toutes = Math.Max(1, q.Maisons.Count); f.Section(dit.Nom, null, new Bulle(dit.Nom, MotsDuLivre.Phrase(dit.Dit)));
-            for (int mot = 0; mot < dit.Mots.Count; mot++) { int n = q.Maisons.Values.Count(x => x.Classes[k] == mot); f.Rangee(dit.Mots[mot], null, null, Case.Icone(SignesDeLaVille.PASTILLE, teinte: SocleInterface.TeintesDuPlan[mot]), Case.Libelle(dit.Mots[mot]), Case.Jauge((float)n / toutes, 90), Case.Valeur(MotsDuLivre.Compter(n, "maison", "maisons"), Ton.Normal, 92)); }
+            // Le pire mot que porte une maison mène à celles qui le portent.
+            var pires = v.Livre == null ? null : MotsDuLivre.DesPires(v.Livre.Plan).Find(l => l.Cle == "vue:" + vue);
+            for (int mot = 0; mot < dit.Mots.Count; mot++) { int n = q.Maisons.Values.Count(x => x.Classes[k] == mot); bool mene = n > 0 && pires != null && pires.Classe == mot && pires.Lieux.Count > 0; f.Rangee(dit.Mots[mot], mene ? new Bulle(dit.Mots[mot], pires.Phrase) : null, mene ? () => m.Suivre(pires.Cle, pires.Lieux) : (Action)null, Case.Icone(SignesDeLaVille.PASTILLE, teinte: SocleInterface.TeintesDuPlan[mot]), Case.Libelle(dit.Mots[mot]), Case.Jauge((float)n / toutes, 90), Case.Valeur(MotsDuLivre.Compter(n, "maison", "maisons"), Ton.Normal, 92)); }
             if (v.Jugee is int lot && q.Maisons.TryGetValue(lot, out var ici))
             {
                 string mot = dit.Mots[ici.Classes[k]], usage = v.MaisonSur(lot)?.Usage, nom = usage == null ? MAISON : v.Cite.Usages[usage]; f.Section("Cette maison"); f.Rangee(nom, new Bulle(nom, "Ouvre sa page."), () => m.Viser(ClientCite.MAISON, lot), Case.Icone(SignesDeLaVille.Usage(usage)), Case.Libelle(nom), Case.Icone(SignesDeLaVille.PASTILLE, teinte: SocleInterface.TeintesDuPlan[ici.Classes[k]]), Case.Valeur(mot));
                 if (MotsDuPlan.Mesurer(vue, ici.Mesures[k], q.Ans) is string mesure) f.Note(MotsDuLivre.Phrase(mesure));
             }
-            if (v.Livre != null) { if (vue == ClientQuartiers.EAU) { f.Section("Points d'eau"); Ecrire(f, MotsDuLivre.DesEaux(v.Livre.Plan), 0, 104); } else { f.Section("Les plus mal placées"); Ecrire(f, MotsDuLivre.DesPires(v.Livre.Plan).Where(l => l.Cle == "vue:" + vue).Select(l => { l.Libelle = l.Mesures[0]; return l; }), 0, 104); } }
+            if (v.Livre != null && vue == ClientQuartiers.EAU) { f.Section("Points d'eau"); Ecrire(f, MotsDuLivre.DesEaux(v.Livre.Plan), 0, 104); }
             f.Section("Si rien ne change, en " + TexteDuMonde.Nombre(q.Ans) + " ans"); Ecrire(f, MotsDuLivre.DesPromesses(q.Attendu), -1);
         }
         void LesMalheurs(Feuille f)

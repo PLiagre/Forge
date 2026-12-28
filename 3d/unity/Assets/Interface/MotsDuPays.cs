@@ -58,7 +58,7 @@ namespace Forge.Interface
         public static string Gens(long n) => TexteDuMonde.Nombre(n) + (n > 1 ? " habitants" : " habitant");
         public static string Hommes(long n) => TexteDuMonde.Nombre(n) + (n > 1 ? " hommes" : " homme");
         public static string Lieux(long n) => TexteDuMonde.Nombre(n) + (n > 1 ? " lieux" : " lieu");
-        // Un lieu de campagne se nomme d'après son bourg : « campagne de Genève, au nord-est ». Dans une liste, son icône dit déjà la campagne.
+        // Un lieu de campagne se nomme d'après son bourg : « campagne de Chambéry, au nord-est ». Dans une liste, son icône dit déjà la campagne.
         static readonly string[] DE_LA_CAMPAGNE = { "campagne de ", "campagne d'", "campagne d’" };
         public static bool EnCampagne(string lieu) => DE_LA_CAMPAGNE.Any(d => lieu.StartsWith(d, StringComparison.OrdinalIgnoreCase));
         public static string LieuCourt(string lieu) { foreach (var d in DE_LA_CAMPAGNE) if (lieu.StartsWith(d, StringComparison.OrdinalIgnoreCase)) return lieu.Substring(d.Length); return Phrase(lieu).TrimEnd('.'); }
