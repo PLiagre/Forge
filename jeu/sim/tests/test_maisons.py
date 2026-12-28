@@ -1423,11 +1423,11 @@ def _personnages(chemin=PERSONNAGES):
 
 
 def _personnages_couverture(document, references, vue):
-    puissances, capitales, seigneuries = references
+    puissances, capitales, seigneuries, vassaux = references
     categories = [{f"grande-{c['maison']}" for c in capitales["capitales"]},
                   {f"institution-{p['id']}" for p in puissances["puissances"] if "maison" not in p},
                   {f"seigneurie-{s['id']}" for s in seigneuries["seigneuries"]},
-                  {f"vassal-{v['id']}" for v in json.loads(CAPITALES.with_name("vassaux-1400.json").read_text(encoding="utf-8"))["vassaux"]}]
+                  {f"vassal-{v['id']}" for v in vassaux["vassaux"]}]
     assert all(categories)
     attendus = set.union(*categories)
     lignes = [c["maison"] for c in document["chefs"]]
