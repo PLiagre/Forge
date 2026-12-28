@@ -11,7 +11,7 @@ namespace Forge.Montagne
     public sealed class PlanDeConstruction : MonoBehaviour
     {
         const int N = 1000;                              // une case tous les deux mètres
-        static readonly Color32 LIBRE = new Color32(236, 214, 120, 235), PRISE = new Color32(230, 226, 214, 90), CHOISIE = new Color32(226, 92, 34, 255), SURVOLEE = new Color32(255, 247, 222, 255);
+        static readonly Color32 LIBRE = new Color32(236, 214, 120, 235), PRISE = new Color32(230, 226, 214, 90), CHOISIE = new Color32(226, 92, 34, 255), SURVOLEE = new Color32(255, 206, 92, 255);
         static readonly int SOL = Shader.PropertyToID("_SolABatir"), FORCE = Shader.PropertyToID("_SolConstruire");
 
         Texture2D image; Color32[] cases, fond; Mesh traits; Material materiau; MeshRenderer rendu; Contour choisi, survole; SiteLu site; float force, voulue;
@@ -23,7 +23,7 @@ namespace Forge.Montagne
             this.site = site; this.sol = sol; image = new Texture2D(N, N, TextureFormat.RGBA32, false, true) { name = "Sol à bâtir", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear }; cases = new Color32[N * N];
             materiau = new Material(reglages.shaderTrait) { name = "Contours des parcelles" }; materiau.SetFloat("_Large", 1); materiau.SetFloat("_Cache", 0.16f); traits = new Mesh { name = "Contours des parcelles", indexFormat = IndexFormat.UInt32 };
             gameObject.AddComponent<MeshFilter>().sharedMesh = traits; rendu = gameObject.AddComponent<MeshRenderer>(); rendu.sharedMaterial = materiau; rendu.shadowCastingMode = ShadowCastingMode.Off; rendu.enabled = false;
-            survole = new Contour(this, "Contour survolé", SURVOLEE, 2.2f, 0.35f); choisi = new Contour(this, "Contour choisi", CHOISIE, 2.8f, 0.5f);
+            survole = new Contour(this, "Contour survolé", SURVOLEE, 2.6f, 0.65f); choisi = new Contour(this, "Contour choisi", CHOISIE, 2.8f, 0.7f);
             Shader.SetGlobalTexture(SOL, image); Shader.SetGlobalFloat(FORCE, 0);
         }
 

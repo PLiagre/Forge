@@ -301,7 +301,6 @@ namespace Forge.Interface.Tests
         // L'armée figée, telle que le monde la dirait un autre jour ; et le devis de sa marche, changé de même.
         static EtatDuPays AvecLArmee(Action<Dictionary<string, object>> changer) => PartieFigee.Etat(d => changer(Objet(Liste(d["ordres"], "armees")[0])));
         static Func<string, long, Lecture<OrdresDeGuerre>> DevisDe(Action<Dictionary<string, object>> changer) => (m, c) => { var d = Objet(PartieFigee.Document("partie-savoie"), "ordres"); changer(Objet(Liste(d, "armees")[0], "marche")); return ClientGuerre.RelireOrdres(PartieFigee.Ecrire(d), SAVOIE); };
-        static string Longueur(double km, long jours) => TexteDuMonde.Nombre((long)Math.Round(km)) + " km · " + TexteDuMonde.Jours(jours);
         // Les images d'un jeu : la fiche et le dépôt passent, l'un après l'autre, assez pour que tout ce qui peut partir soit parti.
         void Images(FicheDArmee f, int n = 6) { for (int i = 0; i < n; i++) { f.Afficher(); main.Depot.Pas(); System.Threading.Thread.Sleep(2); } }
 
@@ -310,7 +309,7 @@ namespace Forge.Interface.Tests
         {
             var etat = PartieFigee.Etat(); var a = etat.Ordres.Armees[0]; var f = Tenir(etat, DevisDe(m => m["jours"] = 4d)); JugesDeLEcran.Juger(toile, IDENTIFIANTS); Assert.That(Ligne("Ordres"), Is.EqualTo(new[] { TexteDuMonde.Nombre(a.Hommes), MotsDuPays.Duree(a.VivresKg / (a.Hommes * etat.Ordres.Levee.RationKgParHommeParJour)) }));
             Cliquer(FicheDArmee.MARCHER); f.Afficher(); Assert.That(f.EnVisee, Is.True); JugesDeLEcran.Juger(toile, IDENTIFIANTS); Cliquer(FicheDArmee.MARCHER); f.Afficher(); Assert.That(f.EnVisee, Is.False, "le même bouton ne lâche pas la visée");
-            f.Viser(PARIS); PartieFigee.Attendre(() => { f.Afficher(); return main.Depot.Envoye != null; }); string[] dite = { "Vers Paris", Longueur(f.Marche.Km, 4) }; Assert.That(Ligne(FicheDArmee.ROUTE), Is.EqualTo(dite)); Parti("marcher", ("armee", a.Identifiant), ("cell", PARIS));
+            f.Viser(PARIS); PartieFigee.Attendre(() => { f.Afficher(); return main.Depot.Envoye != null; }); string[] dite = { "Vers Paris", TexteDuMonde.Jours(4) }; Assert.That(Ligne(FicheDArmee.ROUTE), Is.EqualTo(dite)); Parti("marcher", ("armee", a.Identifiant), ("cell", PARIS));
             // Le monde n'a pas encore redit l'ordre : la fiche le tient déjà pour donné. Redit, la terre désignée lui laisse la place, et la ligne ne change pas.
             string[] donnee = { "Vers Paris", dite[1] + " · " + FicheDArmee.DEMAIN }; Images(f); Assert.That(Ligne(FicheDArmee.ROUTE), Is.EqualTo(donnee)); JugesDeLEcran.Juger(toile, IDENTIFIANTS); Assert.That(f.Visee, Is.EqualTo(PARIS));
             etat.Lire(PartieFigee.Lire(PartieFigee.Lecture(d => Objet(Liste(d["ordres"], "armees")[0])["ordre"] = new Dictionary<string, object> { ["type"] = "marcher", ["destination"] = new List<object> { (double)PARIS, 0d } }))); Images(f); Assert.That((f.Visee, f.Vers), Is.EqualTo(((long?)null, (long?)PARIS))); Assert.That(Ligne(FicheDArmee.ROUTE), Is.EqualTo(donnee)); Assert.That(ordres, Is.Empty, "l'ordre part deux fois");
@@ -342,7 +341,7 @@ namespace Forge.Interface.Tests
                 Object.DestroyImmediate(f.Cadre.gameObject);
             }
             Juger(PartieFigee.Etat(), null); Juger(AvecLArmee(a => a["ordre"] = Donne("assieger")), FicheDArmee.ASSIEGER, "Siège de Chambéry", "commence demain"); Juger(AvecLArmee(a => a["ordre"] = Donne("renvoyer_armee")), FicheDArmee.RENVOYER, "Renvoi", "demain");
-            Juger(AvecLArmee(a => { a["destination"] = new List<object> { (double)PARIS, 0d }; a["arrivee"] = new Dictionary<string, object> { ["km"] = 344.2, ["jours"] = 18d }; }), FicheDArmee.MARCHER, "Vers Paris", "encore 344 km · 18 jours");
+            Juger(AvecLArmee(a => { a["destination"] = new List<object> { (double)PARIS, 0d }; a["arrivee"] = new Dictionary<string, object> { ["km"] = 344.2, ["jours"] = 18d }; }), FicheDArmee.MARCHER, "Vers Paris", "encore 18 jours");
             // Au siège de Bourg-en-Bresse, ouvert au jour 48 du monde figé.
             var assiege = AvecLArmee(a => a["siege"] = 10434d); Juger(assiege, FicheDArmee.ASSIEGER, "Siège de Bourg-en-Bresse", "depuis " + TexteDuMonde.Jours(assiege.Tick - 48));
         }
@@ -351,7 +350,7 @@ namespace Forge.Interface.Tests
         {
             int lues = 0; Lecture<OrdresDeGuerre> Compter(string m, long c) { System.Threading.Interlocked.Increment(ref lues); return PartieFigee.Ordres(); } var f = Tenir(PartieFigee.Etat(), Compter); Bulle Dite() { var b = new Bulle("terre"); f.Completer(b, PARIS); return b; }
             f.Apercevoir(PARIS, 0); f.Apercevoir(PARIS, FicheDArmee.POSE_S / 2); Assert.That((lues, f.LectureEnVol, Dite().Lignes.Count), Is.EqualTo((0, false, 0)), "la souris qui passe demande une route"); double t = FicheDArmee.POSE_S; PartieFigee.Attendre(() => { f.Apercevoir(PARIS, t += .01); return Dite().Lignes.Count > 0; });
-            var marche = PartieFigee.Ordres().Donnees.Armees[0].Marche; Assert.That(Dite().Lignes.Select(l => (l.libelle, l.valeur, l.ton)).ToArray(), Is.EqualTo(new[] { ("Marche", Longueur(marche.Km, marche.Jours), Ton.Mauvais), ("Vivres pour", MotsDuPays.Duree(18), Ton.Mauvais) }));
+            var marche = PartieFigee.Ordres().Donnees.Armees[0].Marche; Assert.That(Dite().Lignes.Select(l => (l.libelle, l.valeur, l.ton)).ToArray(), Is.EqualTo(new[] { ("Marche", TexteDuMonde.Jours(marche.Jours), Ton.Mauvais), ("Vivres pour", MotsDuPays.Duree(18), Ton.Mauvais) }));
             for (int i = 0; i < 5; i++) f.Apercevoir(PARIS, t += 1); Assert.That(lues, Is.EqualTo(1), "la même terre se redemande"); f.Apercevoir(10434, t); Assert.That(Dite().Lignes, Is.Empty, "la route d'une terre se dit d'une autre"); f.Choisir(null); f.Apercevoir(PARIS, t += 1); f.Apercevoir(PARIS, t += 1); Assert.That((lues, Dite().Lignes.Count), Is.EqualTo((1, 0)), "sans armée tenue, une route se demande"); Assert.That(ordres, Is.Empty);
         }
         // Une armée de la carte se nomme à son survol : à qui elle est, ce qu'elle fait, ses hommes, et ce qui la lie au joueur. La sienne ne dit pas qu'elle est la sienne.

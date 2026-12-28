@@ -198,11 +198,12 @@ namespace Forge.Interface
             if (Ecran.Etat.Alertes != null) foreach (var a in Ecran.Etat.Alertes.Alertes) foreach (var c in a.Cas.Where(c => c.CellId == cellule && (c.Rang ?? rang) == rang)) b.Ligne(a.Nom, c.Mesure, MotsDuPays.TonDe(a.Gravite));
         }
 
-        // Les terres éclairées à l'or : à l'accueil, les sièges des départs conseillés ; la terre où l'armée tenue irait ; pendant une paix, celles qui changeraient de main.
-        IEnumerable<long> AEclairer()
+        // Les terres éclairées à l'or : à l'accueil, au siège des départs conseillés, ce que leur pays y tient, sauf celui du pays montré, que la carte cerne déjà tout entier ;
+        // la terre où l'armée tenue irait ; pendant une paix, celles qui changeraient de main.
+        IEnumerable<(long terre, string pays)> AEclairer()
         {
-            if (!Accueil.Ouvert) return Armee.Vers is long but ? new[] { but } : Volet.Montree == Paix.Page ? Paix.Terres : Enumerable.Empty<long>();
-            return Partie?.Monde != null && Partie.Monde.Presente ? Accueil.Conseilles().Where(f => f.Siege.CellId != null).Select(f => f.Siege.CellId.Value) : Enumerable.Empty<long>();
+            if (!Accueil.Ouvert) return (Armee.Vers is long but ? new[] { but } : Volet.Montree == Paix.Page ? Paix.Terres : Enumerable.Empty<long>()).Select(t => (t, (string)null));
+            return Partie?.Monde != null && Partie.Monde.Presente ? Accueil.Conseilles().Where(f => f.Siege.CellId != null && f.Pays.Id != carte.PaysDesigne).Select(f => (f.Siege.CellId.Value, f.Pays.Id)) : Enumerable.Empty<(long, string)>();
         }
         // La surbrillance est une teinte du terrain lui-même : le relief et les frontières s'y lisent toujours. Reposée seulement si l'ensemble, ou la carte, change ; une terre
         // que la carte ne dessine pas n'en a pas.
@@ -210,7 +211,7 @@ namespace Forge.Interface
         void Eclairer()
         {
             long? souris = laGuerre.SousLaSouris != null ? null : fiche.Survolee?.CellId; carte.Survoler(souris); Armee.Apercevoir(souris, Time.realtimeSinceStartupAsDouble); carte.Designer(Accueil.Ouvert ? Accueil.Terre : null, SocleInterface.Couleur(CalquesCarte.MARQUE));
-            var terres = AEclairer().OrderBy(c => c).ToArray(); string cle = string.Join(",", terres) + "|" + carte.CellulesServies; if (cle == ensembleEclaire) return; Eteindre(); ensembleEclaire = cle; foreach (long terre in terres) if (carte.Eclairer(terre, SocleInterface.Couleur("or"))) eclairees.Add(terre);
+            var terres = AEclairer().OrderBy(t => t.terre).ToArray(); string cle = string.Join(",", terres) + "|" + carte.CellulesServies; if (cle == ensembleEclaire) return; Eteindre(); ensembleEclaire = cle; foreach (var (terre, pays) in terres) if (carte.Eclairer(terre, SocleInterface.Couleur("or"), pays)) eclairees.Add(terre);
         }
         void Eteindre() { if (carte != null) foreach (long terre in eclairees) carte.Eteindre(terre); eclairees.Clear(); ensembleEclaire = null; }
 

@@ -86,9 +86,8 @@ namespace Forge.Interface
         public void Completer(Bulle b, long cellule)
         {
             var a = Tenue; if (a == null || apercu.Cellule != cellule || !(apercu.Marche is MarcheLue marche)) return; if (marche.Refus != null) { b.Non(MotsDuPays.Raison(marche.Refus, e.Maison)); return; }
-            bool courts = Courts(a, marche); b.Ligne("Marche", Longueur(marche.Km, marche.Jours), courts ? Ton.Mauvais : Ton.Normal); if (courts) b.Ligne("Vivres pour", MotsDuPays.Duree(PagesDuPays.JoursDeVivres(e, a)), Ton.Mauvais);
+            bool courts = Courts(a, marche); b.Ligne("Marche", TexteDuMonde.Jours(marche.Jours), courts ? Ton.Mauvais : Ton.Normal); if (courts) b.Ligne("Vivres pour", MotsDuPays.Duree(PagesDuPays.JoursDeVivres(e, a)), Ton.Mauvais);
         }
-        static string Longueur(double km, long jours) => TexteDuMonde.Nombre((long)Math.Round(km)) + " km · " + TexteDuMonde.Jours(jours);
 
         // Au milieu de l'écran, sauf s'il est trop étroit : la fiche se range alors à droite du volet, au-dessus de la rangée des modes.
         void Placer() { large = toile.rect.width; float x = Volet.X + Volet.LARGEUR + ECART + (LARGEUR - large) / 2; Cadre.anchoredPosition = x > 0 ? new Vector2(x, 2 * LegendeDeCarte.BORD + Pieces.BOUTON) : new Vector2(0, BAS); }
@@ -115,23 +114,24 @@ namespace Forge.Interface
             Route(f, a, jours); Cadre.sizeDelta = new Vector2(LARGEUR, Pieces.ENTETE + 2 + f.Finir(6));
         }
 
-        // Où va l'armée : la terre qu'on désigne, sinon l'ordre du jour, sinon ce qu'elle fait déjà. Au camp et sans ordre, rien ne s'écrit.
+        // Où va l'armée : la terre qu'on désigne, sinon l'ordre du jour, sinon ce qu'elle fait déjà. Au camp et sans ordre, rien ne s'écrit. Une route se dit en jours : les km que
+        // le monde en sert sont freinés par le relief, trois ou quatre fois ce que la carte montre en montagne.
         void Route(Feuille f, OrdresDUneArmee a, double? jours)
         {
             void Dire(string signe, string libelle, string valeur, Ton ton = Ton.Titre, Bulle b = null, params Case[] gestes) => f.Rangee(ROUTE, 30, b, null, false, new[] { Case.Icone(signe), Case.Libelle(libelle), Case.Valeur(valeur, ton) }.Concat(gestes).ToArray());
-            Bulle DeLaMarche(string nom, double km, long duree) => new Bulle("Vers " + nom).Ligne("Route", TexteDuMonde.Nombre((long)Math.Round(km)) + " km").Ligne("Marche", TexteDuMonde.Jours(duree)).Ligne("Vivres pour", MotsDuPays.Duree(jours), jours < duree ? Ton.Mauvais : Ton.Normal);
+            Bulle DeLaMarche(string nom, long duree) => new Bulle("Vers " + nom).Ligne("Marche", TexteDuMonde.Jours(duree)).Ligne("Vivres pour", MotsDuPays.Duree(jours), jours < duree ? Ton.Mauvais : Ton.Normal);
             if (EnVisee) { f.Rangee(ROUTE, 30, null, null, false, Case.Icone("Cabinet/centrer"), Case.Libelle("Choisissez une terre sur la carte", Ton.Section)); return; }
             if (Visee is long but && !donnee)
             {
                 string nom = e.NomDuLieu(but); var renoncer = Case.Bouton(new Geste(RENONCER, "Cabinet/croix", Renoncer, new Bulle(RENONCER, null, "Échap")), 34, 16);
                 if (Marche == null) Dire("AlertesEtOrdres/marche", "Vers " + nom, devis.Absence ?? MotsDuPays.EN_LECTURE, devis.Absence == null ? Ton.Sourd : Ton.Mauvais, null, renoncer);
                 else if (Marche.Refus != null) Dire("AlertesEtOrdres/marche", "Vers " + nom, MotsDuPays.Raison(Marche.Refus, e.Maison), Ton.Mauvais, null, renoncer);
-                else if (aDonner || !Courts(a, Marche)) Dire("AlertesEtOrdres/marche", "Vers " + nom, Longueur(Marche.Km, Marche.Jours), Ton.Titre, DeLaMarche(nom, Marche.Km, Marche.Jours));
-                else Dire("AlertesEtOrdres/marche", "Vers " + nom, TexteDuMonde.Jours(Marche.Jours) + ", vivres pour " + MotsDuPays.Duree(jours), Ton.Mauvais, DeLaMarche(nom, Marche.Km, Marche.Jours), Case.Bouton(new Geste(CONFIRMER, "AlertesEtOrdres/coche", () => Confirmer(), new Bulle(CONFIRMER, null, "Entrée")).Grave(), 34, 16), renoncer);
+                else if (aDonner || !Courts(a, Marche)) Dire("AlertesEtOrdres/marche", "Vers " + nom, TexteDuMonde.Jours(Marche.Jours), Ton.Titre, DeLaMarche(nom, Marche.Jours));
+                else Dire("AlertesEtOrdres/marche", "Vers " + nom, TexteDuMonde.Jours(Marche.Jours) + ", vivres pour " + MotsDuPays.Duree(jours), Ton.Mauvais, DeLaMarche(nom, Marche.Jours), Case.Bouton(new Geste(CONFIRMER, "AlertesEtOrdres/coche", () => Confirmer(), new Bulle(CONFIRMER, null, "Entrée")).Grave(), 34, 16), renoncer);
             }
-            else if (Vers is long demain) { string nom = e.NomDuLieu(demain); Dire("AlertesEtOrdres/marche", "Vers " + nom, Marche == null || Marche.Refus != null ? DEMAIN : Longueur(Marche.Km, Marche.Jours) + " · " + DEMAIN, Ton.Titre, Marche == null || Marche.Refus != null ? null : DeLaMarche(nom, Marche.Km, Marche.Jours)); }
+            else if (Vers is long demain) { string nom = e.NomDuLieu(demain); Dire("AlertesEtOrdres/marche", "Vers " + nom, Marche == null || Marche.Refus != null ? DEMAIN : TexteDuMonde.Jours(Marche.Jours) + " · " + DEMAIN, Ton.Titre, Marche == null || Marche.Refus != null ? null : DeLaMarche(nom, Marche.Jours)); }
             else if (a.Ordre != null) { bool siege = a.Ordre.Type == OrdreDuJour.ASSIEGER; Dire(siege ? "AlertesEtOrdres/siege" : "AlertesEtOrdres/renvoyer", siege ? "Siège " + DossierTerritoire.De(e.NomDuLieu(a.CellId)) : "Renvoi", siege ? "commence demain" : "demain"); }
-            else if (a.Destination != null) { string nom = e.NomDuLieu(a.Destination.CellId); Dire("AlertesEtOrdres/marche", "Vers " + nom, a.Arrivee == null ? MotsDuPays.ABSENTE : "encore " + Longueur(a.Arrivee.Km, a.Arrivee.Jours), jours < a.Arrivee?.Jours ? Ton.Mauvais : Ton.Titre, a.Arrivee == null ? null : DeLaMarche(nom, a.Arrivee.Km, a.Arrivee.Jours)); }
+            else if (a.Destination != null) { string nom = e.NomDuLieu(a.Destination.CellId); Dire("AlertesEtOrdres/marche", "Vers " + nom, a.Arrivee == null ? MotsDuPays.ABSENTE : "encore " + TexteDuMonde.Jours(a.Arrivee.Jours), jours < a.Arrivee?.Jours ? Ton.Mauvais : Ton.Titre, a.Arrivee == null ? null : DeLaMarche(nom, a.Arrivee.Jours)); }
             else if (a.Siege is long place) { var siege = e.Sieges.FirstOrDefault(s => s.CellId == place); Dire("AlertesEtOrdres/siege", "Siège " + DossierTerritoire.De(e.NomDuLieu(place)), siege == null ? "" : "depuis " + TexteDuMonde.Jours(Math.Max(0, e.Tick - siege.Debut))); }
         }
     }

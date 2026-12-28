@@ -234,11 +234,11 @@ def test_un_unity_introuvable_sort_a_2_en_le_nommant(epreuve, tmp_path, capsys):
 NBSP = " "
 TEXTE_CS = PONT / "Tests" / "TexteDuMondeTests.cs"
 LIEU = PONT / "Tests" / "lieu-graine0-tick3.json"
-NOMBRES = [(5631, f"5{NBSP}631"), (-5631, f"-5{NBSP}631"), (1234567, f"1{NBSP}234{NBSP}567"), (12, "12")]
+NOMBRES = [(5631, f"5{NBSP}631"), (-5631, f"−5{NBSP}631"), (1234567, f"1{NBSP}234{NBSP}567"), (12, "12")]
 JOURS = [(0, "0 jour"), (1, "1 jour"), (12, "12 jours"), (1234, f"1{NBSP}234 jours")]
 DATES = [((1400, 1), "1er janvier 1400"), ((1400, 31), "31 janvier 1400"), ((1400, 59), "28 février 1400"), ((1400, 60), "1er mars 1400"), ((1400, 365), "31 décembre 1400")]
 MASSES = [(0, "0 kg"), (12.5, "12,5 kg"), (999.5, "999,5 kg"), (999.996, "1,00 t"), (1000, "1,00 t"), (1234.5, "1,23 t"),
-          (9996, "10,0 t"), (41712, "41,7 t"), (99960, "100 t"), (123456, "123 t"), (5631000, f"5{NBSP}631 t"), (-1234.5, "-1,23 t")]
+          (9996, "10,0 t"), (41712, "41,7 t"), (99960, "100 t"), (123456, "123 t"), (5631000, f"5{NBSP}631 t"), (-1234.5, "−1,23 t")]
 
 
 def _date(annee, jour):

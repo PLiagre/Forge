@@ -780,6 +780,16 @@ namespace Forge.Pont.Tests {
             Assert.IsTrue(carte.RattacherLieu(FormesDeTest.PAMPELUNE, 0, castille, rouge)); Verser();
             Assert.AreEqual(mesures + 1, carte.MesuresDesFrontieres, "un lieu qui change de pays ne remesure pas les frontières");
         }
+        // Un éclat demandé pour un pays ne couvre que les lieux qu'il tient dans la cellule, et les suit quand ils changent de main ; sans pays, il les couvre tous.
+        [Test] public void Un_eclat_ne_couvre_que_les_lieux_du_pays_demande() {
+            ServirOuest(); Poser(); Lire(1); TerrainDeCarte t = carte.Terrain; int rang = RangServi(FormesDeTest.PAMPELUNE), premier = t.PremierLieuDe(rang), n = t.LieuxDe(rang); int instant = 1; void Verser() => carte.Pas(++instant);
+            string navarre = carte.PaysDe(FormesDeTest.PAMPELUNE), castille = carte.PaysDe(10196); var or = new Color(0.8f, 0.6f, 0.2f, 1f); var orVerse = new Color(0.8f, 0.6f, 0.2f, CarteDessinee.OPACITE_D_ECLAT);
+            int[] Eclaires() => Enumerable.Range(premier, n).Where(l => Proches(Versee(l), orVerse)).Select(l => l - premier).ToArray(); int[] Tenus(string pays) => Enumerable.Range(0, n).Where(k => carte.PaysDuLieu(FormesDeTest.PAMPELUNE, t.RangDuLieu(premier + k)) == pays).ToArray();
+            Assert.IsTrue(carte.RattacherLieu(FormesDeTest.PAMPELUNE, 2, castille, Color.red)); Verser(); Assert.IsTrue(Tenus(castille).Length == 1 && Tenus(navarre).Length == n - 1 && n > 3 && Eclaires().Length == 0, "échantillon faussé : " + Tenus(castille).Length + " lieu castillan sur " + n);
+            Assert.IsTrue(carte.Eclairer(FormesDeTest.PAMPELUNE, or, castille)); Verser(); CollectionAssert.AreEqual(Tenus(castille), Eclaires(), "l'éclat déborde sur les lieux d'un autre pays");
+            Assert.IsTrue(carte.RattacherLieu(FormesDeTest.PAMPELUNE, 3, castille, Color.red)); Verser(); Assert.AreEqual(2, Tenus(castille).Length); CollectionAssert.AreEqual(Tenus(castille), Eclaires(), "l'éclat ne suit pas un lieu qui change de main");
+            Assert.IsTrue(carte.Eclairer(FormesDeTest.PAMPELUNE, or)); Verser(); Assert.AreEqual(n, Eclaires().Length, "sans pays, l'éclat ne couvre pas toute la cellule");
+        }
         // Un lieu se teint seul ; la cellule entière se teint par son numéro, et la marque cerne tous ses lieux sans les teindre.
         [Test] public void Un_lieu_se_teint_seul_et_la_cellule_entiere_par_son_numero() {
             ServirOuest(); Poser(); Lire(1); TerrainDeCarte t = carte.Terrain; int rang = RangServi(FormesDeTest.PAMPELUNE), premier = t.PremierLieuDe(rang), n = t.LieuxDe(rang);
