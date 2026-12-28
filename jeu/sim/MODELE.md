@@ -4968,7 +4968,8 @@ sortes vont de la plus grave à la moins grave :
 Chaque sorte présente porte son nombre de cas et les cas eux-mêmes, le plus
 pressant d'abord : la phrase entière (`dit`), la même chose en deux mots
 (`lieu`, `mesure`), le lieu où elle mène et une `cle` qui ne change pas tant que
-la cause dure. La guerre et la famine se signalent aussi chez les vassaux
+la cause dure. Un compte nul s'y dit en mots (« vide », « aujourd'hui »,
+« dernier jour »), jamais « 0 jour ». La guerre et la famine se signalent aussi chez les vassaux
 (`tenue`) ; le grain, les chantiers et les armées, chez la maison seule.
 
 Une phrase donne à un pays son article (« la France déclare la guerre au
@@ -5569,7 +5570,9 @@ leurs hommes déjà levés)⌋`, ni plus que `hommes_maximum`. C'est l'échelle 
 1400 : Bar 484 hommes, la Bourgogne 6 900, l'Angleterre 12 500, la France 20 000.
 
 **Les cinq gestes.** Chacun se refuse avec sa raison, sans rien écrire ; un
-seul geste par armée et par jour. Un refus d'un geste bien formé se lit tel
+seul geste par armée et par jour, le dernier donné : déposé avant le tick, un
+ordre remplace celui qui attendait pour la même armée et passe en fin de file,
+pour qu'un siège suive la déclaration de guerre qui l'ouvre. Un refus d'un geste bien formé se lit tel
 quel par le joueur : il ne nomme ni lieu ni maison par son identifiant (« ce
 lieu n'est pas à vous », « vous êtes déjà en guerre avec cette maison »), et
 chaque nombre porte son unité, écrit comme à l'écran (`guerre.ecrire_nombre` :
@@ -5766,7 +5769,12 @@ caserne avant de la poser. `cible` (avec
 (`defenseur`), le refus de lui déclarer la guerre et, sans refus, la `raison`
 qu'aurait la guerre.
 `armees` : pour chaque armée de la maison, son lieu, ses hommes, ses vivres,
-son siège et sa destination ; `marche` vers le bourg de C (avec `cell` : son
+son siège et sa destination ; `ordre`, celui déposé aujourd'hui et pas encore
+appliqué (`null`, ou son `type` et la `destination` d'une marche, `[cell_id,
+rang]`) ; `arrivee`, pour une armée en marche, les `km` freinés qui lui restent
+(`reste_a_marcher_km` : ses tronçons, moins le chemin déjà fait) et les `jours`
+qu'ils prennent, exacts si aucune ennemie ne l'arrête, sinon `null` ; `marche`
+vers le bourg de C (avec `cell` : son
 refus, sa route, ses `etapes` (les places des bourgs qu'elle traverserait, celles
 que `/guerres` sert une fois l'ordre donné ; vides avec un refus), ses `km` freinés
 de son lieu au bourg de sa cellule puis d'arête en arête, et

@@ -93,6 +93,16 @@ namespace Forge.Interface
 
         // Le pays qui répond pour un autre : son suzerain, celui de son suzerain, jusqu'à celui qui n'en a pas.
         public string TeteDuPays(string pays) { for (int i = 0; i < 16 && pays != null; i++) { string suzerain = Carte?.SuzerainDe(pays); if (suzerain == null || suzerain == pays) break; pays = suzerain; } return pays; }
+        // Le suzerain du joueur : la maison à qui la sienne doit une part de son grain, ou celle dont son pays relève sur la carte. Un hommage prêté par un traité lie les
+        // pays sans rien devoir : seule la carte le dit.
+        public (string Maison, string Nom)? Suzerain
+        {
+            get
+            {
+                if (Maison == null) return null; if (Comptes?.Suzerain is string du) return (du, NomDe(du)); string haut = Carte?.Pays.FirstOrDefault(p => p.Maison?.Id == Maison && p.Nom == Nom)?.Suzerain;
+                return haut == null ? ((string, string)?)null : (MaisonDuPays(haut), Carte.NomDuPays(haut) ?? SEIGNEUR_SANS_NOM);
+            }
+        }
         // La maison qui tient ce pays, et la guerre qui l'oppose à celle du joueur.
         public string MaisonDuPays(string pays) => pays == null ? null : Carte?.MaisonDuPays(pays)?.Id;
         public GuerreEnCours GuerreAvec(string maison) => maison == null ? null : Guerres.FirstOrDefault(g => g.Adversaire(Maison) == maison);

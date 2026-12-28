@@ -166,18 +166,31 @@ namespace Forge.Pont
             Etapes = new ReadOnlyCollection<PointCarte>(new List<PointCarte>(etapes ?? throw new ArgumentNullException(nameof(etapes))));
         }
     }
-    // Ce que le monde permet à une armée de la maison. Marche nulle : pas de terre visée ; chaque refus nul : le geste est permis.
-    // HommesRendus et VivresRendusKg : ce que le renvoi rendrait à la terre.
+    // L'ordre donné aujourd'hui à une armée : il s'applique au jour suivant, et un autre le remplacerait. Destination : où elle marchera ; nulle pour un siège ou un renvoi.
+    public sealed class OrdreDuJour
+    {
+        public const string MARCHER = "marcher", ASSIEGER = "assieger", RENVOYER = "renvoyer_armee";
+        public string Type { get; } public LieuDuPays Destination { get; }
+        public OrdreDuJour(string type, LieuDuPays destination)
+        {
+            Type = type == MARCHER || type == ASSIEGER || type == RENVOYER ? type : throw new ArgumentException("ordre inconnu : " + type, nameof(type)); Destination = destination;
+            if (type == MARCHER != (destination != null)) throw new ArgumentException("seule une marche a une destination", nameof(destination));
+        }
+    }
+    // Ce qui reste à une armée en marche jusqu'à sa destination.
+    public sealed class ArriveeLue { public double Km { get; } public long Jours { get; } public ArriveeLue(double km, long jours) { Km = km; Jours = jours; } }
+    // Ce que le monde permet à une armée de la maison. Marche nulle : pas de terre visée ; chaque refus nul : le geste est permis. Ordre nul : aucun donné aujourd'hui ;
+    // Arrivee nulle : elle ne marche pas. HommesRendus et VivresRendusKg : ce que le renvoi rendrait à la terre.
     public sealed class OrdresDUneArmee
     {
         public long Identifiant { get; } public long CellId { get; } public long Rang { get; } public long Hommes { get; } public double VivresKg { get; } public long? Siege { get; }
         public LieuDuPays Destination { get; } public MarcheLue Marche { get; } public string RefusDuSiege { get; } public string RefusDuRenvoi { get; }
-        public long HommesRendus { get; } public double VivresRendusKg { get; }
+        public long HommesRendus { get; } public double VivresRendusKg { get; } public OrdreDuJour Ordre { get; } public ArriveeLue Arrivee { get; }
         public OrdresDUneArmee(long identifiant, long cellId, long rang, long hommes, double vivresKg, long? siege, LieuDuPays destination, MarcheLue marche,
-            string refusDuSiege, string refusDuRenvoi, long hommesRendus, double vivresRendusKg)
+            string refusDuSiege, string refusDuRenvoi, long hommesRendus, double vivresRendusKg, OrdreDuJour ordre = null, ArriveeLue arrivee = null)
         {
             Identifiant = identifiant; CellId = cellId; Rang = rang; Hommes = hommes; VivresKg = vivresKg; Siege = siege; Destination = destination; Marche = marche;
-            RefusDuSiege = refusDuSiege; RefusDuRenvoi = refusDuRenvoi; HommesRendus = hommesRendus; VivresRendusKg = vivresRendusKg;
+            RefusDuSiege = refusDuSiege; RefusDuRenvoi = refusDuRenvoi; HommesRendus = hommesRendus; VivresRendusKg = vivresRendusKg; Ordre = ordre; Arrivee = arrivee;
         }
     }
     // Les ordres de guerre d'une maison, sur une terre visée ou non. Cible nulle : aucune terre visée.
@@ -326,7 +339,7 @@ namespace Forge.Pont
                 armees.Add(new OrdresDUneArmee(ServiceLocal.Entier(a, chemin + ".identifiant", 0), ServiceLocal.Entier(a, chemin + ".cell_id", 0), ServiceLocal.Entier(a, chemin + ".rang", 0),
                     ServiceLocal.Entier(a, chemin + ".hommes", 0), Masse(a, chemin + ".vivres_kg"), EntierOuNul(a, chemin + ".siege", 0), Destination(a, chemin + ".destination"), marche,
                     TexteOuNul(assieger, chemin + ".assieger.refus"), TexteOuNul(renvoyer, chemin + ".renvoyer.refus"),
-                    ServiceLocal.Entier(renvoyer, chemin + ".renvoyer.hommes", 0), Masse(renvoyer, chemin + ".renvoyer.vivres_kg")));
+                    ServiceLocal.Entier(renvoyer, chemin + ".renvoyer.hommes", 0), Masse(renvoyer, chemin + ".renvoyer.vivres_kg"), Ordre(a, chemin + ".ordre"), Arrivee(a, chemin + ".arrivee")));
             }
             return new OrdresDeGuerre(maison, tick, date, levee, cible, armees);
         }
@@ -345,6 +358,16 @@ namespace Forge.Pont
             return new LeveeLue(TexteOuNul(levee, "levee.refus"), lieux, ServiceLocal.Entier(levee, "levee.paysans", 0), Masse(levee, "levee.grain_libre_kg"), Masse(levee, "levee.ration_kg_par_homme_par_jour"), batiment);
         }
         // Une destination : null, ou une terre et un rang entiers ≥ 0.
+        static OrdreDuJour Ordre(Dictionary<string, object> armee, string chemin)
+        {
+            object brut = ServiceLocal.Valeur(armee, chemin); if (brut == null) return null; var o = brut as Dictionary<string, object> ?? throw ServiceLocal.Refus(chemin, "un objet ou null", brut);
+            try { return new OrdreDuJour(Texte(o, chemin + ".type"), Destination(o, chemin + ".destination")); } catch (ArgumentException e) { throw new ServiceLocal.Refusee("clé " + chemin + " : " + e.Message); }
+        }
+        static ArriveeLue Arrivee(Dictionary<string, object> armee, string chemin)
+        {
+            object brut = ServiceLocal.Valeur(armee, chemin); if (brut == null) return null; var o = brut as Dictionary<string, object> ?? throw ServiceLocal.Refus(chemin, "un objet ou null", brut);
+            return new ArriveeLue(Masse(o, chemin + ".km"), ServiceLocal.Entier(o, chemin + ".jours", 0));
+        }
         static LieuDuPays Destination(Dictionary<string, object> objet, string chemin)
         {
             object brut = ServiceLocal.Valeur(objet, chemin); if (brut == null) return null;

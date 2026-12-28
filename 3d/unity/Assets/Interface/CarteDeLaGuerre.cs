@@ -49,6 +49,11 @@ namespace Forge.Interface
         public IReadOnlyList<ArmeePosee> ArmeesPosees => posees;
         // L'armée que le joueur tient, dont la plaque est cerclée ; et la place de chaque plaque montrée, en pixels de l'écran : un clic dessus prend l'armée.
         public long? Tenue; public IDictionary<long, Rect> Plaques => plaques;
+        // L'armée sous la souris : sa plaque se cercle aussi.
+        public long? SousLaSouris;
+        // Les dernières couleurs données aux pays, qui restent quand les terres manquent. Une carte rouverte reçoit celles d'avant : un pays ne change pas de teinte
+        // parce que la carte s'est fermée. Avant que le voisinage soit connu, les couleurs ne valent que pour l'instant et ne se gardent pas.
+        public CouleursDesPays Dernieres { get; set; }
 
         CarteDessinee carte; VillesDeCarte villes; CabinetDeCarte cabinet; VoisinageDeCarte voisinage; List<(long, long, long, long)> lieuxQuiSeTouchent; string echecDuVoisinage;
         Task<(VoisinageDeCarte voisinage, List<(long, long, long, long)> lieux)> calcul;
@@ -227,7 +232,8 @@ namespace Forge.Interface
         // Les couleurs des pays, d'après leurs voisinages servis ; celles d'avant restent tant qu'elles sont permises. Les armées se repeignent quand une couleur change.
         void Colorier()
         {
-            CouleursDesPays neuves = Terres == null ? null : CouleursDesPays.Colorier(Terres, CouleursDesPays.VoisinsDesPays(Terres, voisinage?.Cotes, lieuxQuiSeTouchent), Couleurs);
+            CouleursDesPays neuves = Terres == null ? null : CouleursDesPays.Colorier(Terres, CouleursDesPays.VoisinsDesPays(Terres, voisinage?.Cotes, lieuxQuiSeTouchent), Dernieres);
+            if (neuves != null && (voisinage != null || echecDuVoisinage != null)) Dernieres = neuves;
             if (neuves == null ? Couleurs == null : neuves.MemesCouleurs(Couleurs)) { Couleurs = neuves ?? Couleurs; return; }
             Couleurs = neuves; Coloriage++; DessinerLesArmees();
         }

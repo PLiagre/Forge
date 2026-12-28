@@ -96,7 +96,7 @@ namespace Forge.Interface
         {
             if (etat.Panne != null) return new Bulle(PANNE, TexteDuMonde.Absence(etat.Panne)); if (etat.Maison == null) return new Bulle(etat.Nom ?? LECTURE);
             var b = new Bulle(etat.Nom, null, "F1"); var t = etat.Terres; if (t == null) return b;
-            b.Ligne("Suzerain", etat.Comptes?.Suzerain == null ? "aucun" : etat.NomDe(etat.Comptes.Suzerain)).Ligne("Vassaux", TexteDuMonde.Nombre(t.Vassaux.Count)).Ligne("Lieux", TexteDuMonde.Nombre(t.NombreDeLieux)).Ligne("Habitants", TexteDuMonde.Nombre(t.Habitants)); return b;
+            b.Ligne("Suzerain", etat.Suzerain?.Nom ?? "aucun").Ligne("Vassaux", TexteDuMonde.Nombre(t.Vassaux.Count)).Ligne("Lieux", TexteDuMonde.Nombre(t.NombreDeLieux)).Ligne("Habitants", TexteDuMonde.Nombre(t.Habitants)); return b;
         }
 
         Bulle Dire(string cellule)

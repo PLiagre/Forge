@@ -165,6 +165,8 @@ namespace ForgeLocal3D.Captures
             // La paix part le lendemain, l'autre y répond le jour d'après, et sa réponse vaut le suivant.
             for (var p = Passer(3); p.MoveNext();) yield return p.Current;
             for (var a = AttentesDeCapture.Jusqua(() => !Etat().Guerres.Any() && Etat().Treves.Any(t => t.Avec(Etat().Maison) == adverse), () => "la paix n'est pas signée : " + Etat().Guerres.Count() + " guerre, " + Etat().Offres.Count() + " offre en attente"); a.MoveNext();) yield return null;
+            // L'hommage prêté lie les deux pays : la carte et la page le disent.
+            for (var a = AttentesDeCapture.Jusqua(() => Etat().Suzerain?.Maison == adverse, () => "l'hommage prêté ne donne pas de suzerain : " + Etat().Suzerain); a.MoveNext();) yield return null;
             for (var p = Page(PagesDuPays.DIPLOMATIE, "Vos affaires"); p.MoveNext();) yield return p.Current;
         }
         static string Avis(PageDePaix paix) => paix.Devis.Accepte + ", " + paix.Devis.Total.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + " points, refus « " + paix.Devis.Refus + " »";

@@ -268,6 +268,8 @@ namespace Forge.Interface
         // La pastille d'un pays dans une échelle : un pigment d'atlas, qu'aucun mode ne prend pour l'une de ses teintes.
         public static readonly Color PIGMENT_TEMOIN = SocleInterface.Pigment(new Color(.45f, .6f, .85f));
         public const string PAYS_NON_LUS = "Pays en lecture…"; public const float FORCE_DU_LISERE = .55f;
+        // Le jeton de ce que le joueur a choisi sur la carte : la terre gardée, le pays montré à l'accueil.
+        public const string MARQUE = "or-clair";
         // Les lieux servis se relisent toutes les `PERIODE_DES_LIEUX_S` tant que Population ou Vivres est montré.
         public const float PERIODE_DES_LIEUX_S = 2f;
         // Le corps, en pixels sur un écran de 1080 de haut, d'un nom de ville et du nombre d'une armée : le même à toute
@@ -335,8 +337,8 @@ namespace Forge.Interface
         {
             if (Legende == null || carte.CellulesPosees == 0) return;
             EspacerLesNoms();
-            // La terre gardée est cernée à l'encre, quelle que soit la couleur que le cabinet a demandée : aucun rouge sur la carte.
-            if (carte.Marquee is long marquee) carte.Marquer(marquee, SocleInterface.Couleur("encre"));
+            // La terre gardée est cernée d'or, quelle que soit la couleur demandée : le rouge ne dit qu'un danger.
+            if (carte.Marquee is long marquee) carte.Marquer(marquee, SocleInterface.Couleur(MARQUE));
             LireLesLieux(Time.realtimeSinceStartupAsDouble);
             // Le mode Guerres repeint aussi quand de nouvelles guerres sont lues : elles changent sans que les pays changent. Population et Vivres
             // repeignent à chaque lecture des lieux, la carte politique quand les alertes changent. Après une faute, rien ne se repeint tant que rien ne bouge.
@@ -488,7 +490,7 @@ namespace Forge.Interface
             {
                 if (i >= plaques.Count) plaques.Add(new PlaqueDArmee(toileDesEtiquettes.transform)); PlaqueDArmee plaque = plaques[i]; if (i >= poses.Count || poses[i].Nombre == null) { plaque.Montree = false; continue; }
                 var armee = poses[i]; var rendu = armee.Nombre.GetComponent<MeshRenderer>(); rendu.forceRenderingOff = true; Vector3 ecran = camera.WorldToScreenPoint(armee.Nombre.transform.position); bool visible = ecran.z > camera.nearClipPlane; rendu.enabled = visible; plaque.Montree = visible; if (!visible) continue;
-                float large = plaque.Ecrire(armee.Nombre.text, armee.Pays, armee.Signe, guerre.Tenue == armee.Id, k, points), haut = PlaqueDArmee.HAUTEUR * k; var place = new Rect(ecran.x - large / 2f, ecran.y - haut / 2f, large, haut); while (!Libre(place)) place.y += haut + 2f;
+                float large = plaque.Ecrire(armee.Nombre.text, armee.Pays, armee.Signe, guerre.Tenue == armee.Id || guerre.SousLaSouris == armee.Id, k, points), haut = PlaqueDArmee.HAUTEUR * k; var place = new Rect(ecran.x - large / 2f, ecran.y - haut / 2f, large, haut); while (!Libre(place)) place.y += haut + 2f;
                 plaque.Cadre.anchoredPosition = place.center - camera.pixelRect.min; etiquettes.Add(place); guerre.Plaques[armee.Id] = place;
             }
         }

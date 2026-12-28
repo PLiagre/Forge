@@ -693,6 +693,7 @@
  "ordres": {
   "armees": [
    {
+    "arrivee": null,
     "assieger": {
      "refus": "cette place est à vous"
     },
@@ -744,6 +745,7 @@
       10322
      ]
     },
+    "ordre": null,
     "rang": 0,
     "renvoyer": {
      "hommes": 1400,
@@ -776,7 +778,7 @@
     "manque_kg": 0.0,
     "nature": "caserne",
     "nom": "Caserne",
-    "refus": "une seule caserne par province : la cellule 10433 en a déjà une"
+    "refus": "une seule caserne par province : elle est déjà bâtie"
    },
    "grain_libre_kg": 1000000.0,
    "hommes_max_du_pays": 368,

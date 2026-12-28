@@ -25,7 +25,8 @@ namespace Forge.Pont {
     // s'estompe vers le large, sans trait de côte le long de la coupe.
     // Un mode de carte peut teindre la terre par l'altitude du relief levé (`TeindreParLAltitude`) au lieu des teintes
     // des lieux, et éteindre le liseré des pays (`MontrerLesLiseres`) sans éteindre leurs frontières. La cellule marquée
-    // est cernée d'un trait (`Marquer`), mesuré à ses côtés, côte comprise : sa teinte ne change pas.
+    // est cernée d'un trait (`Marquer`), mesuré à ses côtés, côte comprise ; la cellule sous la souris (`Survoler`) et le pays
+    // désigné (`Designer`) s'éclaircissent. Leur teinte ne change pas.
     // Le nom de chaque ville, et sans caméra donnée, une à soi qui tient toute la carte.
     // Cette caméra montre la `Vue`, en perspective, que le joueur glisse et zoome (`ParcoursDeVue`) : le point visé ne sort
     // pas de `Cadre`.
@@ -79,7 +80,8 @@ namespace Forge.Pont {
         // Les distances aux frontières, un octet par texel ; le pays de chaque lieu à la dernière mesure (-1 : hors du
         // dessin), si un pays a pu changer depuis, la zone à mesurer de nouveau, et si la grille attend d'être versée.
         private Texture2D frontieres; private byte[] champ; private int[] mesures; private bool paysChanges; private RectInt? sale; private bool frontieresAVerser;
-        private long? marquee; private Color marque; // la cellule marquée et la couleur qui couvre sa teinte
+        private long? marquee; private Color marque; // la cellule marquée et la couleur de son trait
+        private long? survolee, temoin; private Color bande = Color.white; // la cellule sous la souris, celle dont le pays est désigné, et la couleur qui le cerne
         private readonly Dictionary<long, Color> eclats = new Dictionary<long, Color>(); // les cellules éclairées et la couleur qui couvre leur teinte
 
         public string TexteAffiche => texte != null ? texte.text : null;
@@ -177,7 +179,7 @@ namespace Forge.Pont {
         // Retire une cellule du dessin : le sol de ses lieux rend la mer, elle perd sa marque et ne compte plus parmi les posées.
         public bool Retirer(long cellId) {
             if (!Posee(cellId, out int rang)) return false;
-            if (marquee == cellId) Demarquer();
+            if (marquee == cellId) Demarquer(); if (survolee == cellId) Survoler(null);
             posees[rang] = false; nombrePosees--; foreach (int l in LieuxDe(rang)) teintes[l + 1] = Color.clear;
             eclats.Remove(cellId); aVerser = true;
             paysChanges = true; return true; // ses voisins n'ont plus de frontière avec elle
@@ -273,9 +275,28 @@ namespace Forge.Pont {
         // Les numéros de texel des lieux de la cellule marquée, du premier au dernier, et la couleur du trait ; (-1, -1) sans marque.
         private void Marquage() {
             if (matiere == null) return;
-            Vector4 lesLieux = new Vector4(-1f, -1f, 0f, 0f);
-            if (marquee.HasValue && rangs.TryGetValue(marquee.Value, out int rang)) lesLieux = new Vector4(Terrain.PremierLieuDe(rang) + 1, Terrain.PremierLieuDe(rang) + Terrain.LieuxDe(rang), 0f, 0f);
-            matiere.SetVector("_LieuxMarques", lesLieux); matiere.SetColor("_CouleurDeLaMarque", marque);
+            matiere.SetVector("_LieuxMarques", Numeros(marquee)); matiere.SetColor("_CouleurDeLaMarque", marque);
+        }
+        private Vector4 Numeros(long? cellId) => cellId.HasValue && rangs.TryGetValue(cellId.Value, out int rang)
+            ? new Vector4(Terrain.PremierLieuDe(rang) + 1, Terrain.PremierLieuDe(rang) + Terrain.LieuxDe(rang), 0f, 0f) : new Vector4(-1f, -1f, 0f, 0f);
+        // La cellule sous la souris, une seule à la fois ; nulle hors de toute cellule que le terrain dessine.
+        public long? SousLaSouris => survolee;
+        // Éclaircit une cellule posée. Seuls ses numéros de texel partent au shader : suivre la souris ne reverse rien.
+        public void Survoler(long? cellId) {
+            if (cellId.HasValue && !Posee(cellId.Value, out _)) cellId = null;
+            if (survolee == cellId) return;
+            survolee = cellId; if (matiere != null) matiere.SetVector("_LieuxSurvoles", Numeros(survolee));
+        }
+        // Le pays désigné, par sa clé : celui qui tient le bourg de la cellule donnée ; nul sans elle.
+        public string PaysDesigne => temoin.HasValue ? PaysDe(temoin.Value) : null;
+        // Cerne et éclaircit tout le pays qui tient cette cellule, de cette couleur ; nulle, aucun pays n'est désigné. Il suit la cellule si elle change de pays.
+        public void Designer(long? cellId, Color couleur) {
+            couleur.a = 1f; if (temoin == cellId && bande == couleur) return;
+            temoin = cellId; bande = couleur; Designation();
+        }
+        private void Designation() {
+            if (matiere == null) return;
+            string pays = PaysDesigne; matiere.SetFloat("_PaysDesigne", pays != null && indicesDesPays.TryGetValue(pays, out int indice) ? indice : 0); matiere.SetColor("_CouleurDuPaysDesigne", bande);
         }
         // Sous un point en km locaux, la distance en km au bord de la cellule marquée, telle que le trait la dessine ; la
         // portée quand elle est plus loin ou sans marque ; -1 sans carte posée.
@@ -410,7 +431,7 @@ namespace Forge.Pont {
             Bounds terres = terrain.Boite;
             Cadre = Rect.MinMaxRect(terres.min.x - MARGE_DU_CADRE_KM, terres.min.z - MARGE_DU_CADRE_KM, terres.max.x + MARGE_DU_CADRE_KM, terres.max.z + MARGE_DU_CADRE_KM);
             Habiller(mer, rivage, roche); Encrer(encreDesCotes, encreDesBords, encreDesFrontieres, encreDesEaux); MontrerLesPays(PaysMontres); MontrerLesLiseres(LiseresMontres);
-            PeindreHorsCarte(papier); Altituder(); Marquage(); aVerser = true; paysAVerser = true; Verser();
+            PeindreHorsCarte(papier); Altituder(); Marquage(); matiere.SetVector("_LieuxSurvoles", Numeros(survolee)); aVerser = true; paysAVerser = true; Verser();
             // Le maillage levé a sa plus haute cime au plan 0 : il se pose de façon que la mer soit au niveau 0 de la carte, ses hauteurs réduites.
             var sol = new GameObject(TERRAIN, typeof(MeshFilter), typeof(MeshRenderer)); sol.transform.SetParent(transform, false);
             sol.transform.localPosition = new Vector3(0f, TerrainDeCarte.PLAFOND * ECHELLE_DU_RELIEF, 0f); sol.transform.localScale = new Vector3(1f, ECHELLE_DU_RELIEF, 1f);
@@ -440,7 +461,7 @@ namespace Forge.Pont {
             Mesurer();
             if (frontieresAVerser) { frontieresAVerser = false; frontieres.SetPixelData(champ, 0); frontieres.Apply(false); }
             if (!paysAVerser) return;
-            paysAVerser = false; paysDesLieux.SetPixelData(indices, 0); paysDesLieux.Apply(false); teintesDesPays.SetPixels(couleursDesPays); teintesDesPays.Apply(false);
+            paysAVerser = false; paysDesLieux.SetPixelData(indices, 0); paysDesLieux.Apply(false); teintesDesPays.SetPixels(couleursDesPays); teintesDesPays.Apply(false); Designation();
         }
         // Couvre dans la palette les cases de tous les lieux d'une cellule, à l'opacité qui dit l'éclat au shader.
         private void Couvrir(int rang, Color couleur) { couleur.a = OPACITE_D_ECLAT; foreach (int l in LieuxDe(rang)) palette.SetPixel((l + 1) % LARGEUR_PALETTE, (l + 1) / LARGEUR_PALETTE, couleur); }

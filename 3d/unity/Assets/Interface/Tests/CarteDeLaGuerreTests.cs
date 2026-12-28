@@ -106,6 +106,18 @@ namespace Forge.Interface.Tests
             Servir(Terres(A, A, A, 8)); Assert.That(guerre.Version, Is.EqualTo(version + 1), "mêmes pays : pas de nouvelle version");
         }
 
+        // Un pays garde sa couleur quand la carte se ferme puis se rouvre sur un monde qui a changé, et quand les terres manquent entre deux lectures. Les deux pays d'essai ont le même
+        // pigment de départ : voisins, l'un d'eux en prend un autre ; séparés, une carte qui n'aurait rien gardé le lui rendrait.
+        [Test] public void Un_pays_garde_sa_couleur_d_une_carte_a_l_autre()
+        {
+            string jumeau = Enumerable.Range(0, 200).Select(k => "pays-" + k).First(id => CouleursDesPays.Repli(id) == CouleursDesPays.Repli(A)); Assert.That(jumeau, Is.Not.EqualTo(A)); var pays = new[] { new PaysDeLaCarte(A, "Avalon"), new PaysDeLaCarte(jumeau, "Jumeau") };
+            TerresDeLaCarte Monde(string p20, long jour) => new TerresDeLaCarte(jour - 1, new DateDuMonde(1400, jour), pays, new[] { new TerreLue(10, "m10", A), new TerreLue(20, "m20", p20), new TerreLue(30, "m30", jumeau) }); (Color32, Color32) Couleurs() => (guerre.CouleurDuPays(A), guerre.CouleurDuPays(jumeau));
+            Servir(Monde(jumeau, 6)); var avant = Couleurs(); Assert.That(avant.Item1, Is.Not.EqualTo(avant.Item2), "échantillon vide : deux voisins de même couleur"); var gardees = guerre.Dernieres; Assert.That(gardees, Is.Not.Null);
+            Servir(() => Lecture<TerresDeLaCarte>.Absent("muet")); Servir(Monde(null, 7)); Assert.That(Couleurs(), Is.EqualTo(avant), "les terres relues ont changé la couleur d'un pays");
+            Fermer(); Monter(false); guerre.Dernieres = gardees; Servir(Monde(null, 8)); Assert.That(Couleurs(), Is.EqualTo(avant), "la carte rouverte a changé la couleur d'un pays");
+            Fermer(); Monter(false); Servir(Monde(null, 8)); Assert.That(Couleurs(), Is.Not.EqualTo(avant), "contre-épreuve : sans les couleurs d'avant, rien ne change");
+        }
+
         // Un lieu qui change seul de pays change la clé des terres : la version monte, et le terrain se retrace.
         [Test] public void Un_lieu_qui_change_seul_de_pays_fait_monter_la_version()
         {
@@ -404,8 +416,8 @@ namespace Forge.Interface.Tests
                 Assert.That(point.y, Is.GreaterThan(pied.y), "la plaque n'est pas au nord de l'armée : elle cache le nom du bourg"); Assert.That(guerre.Plaques[0].Contains(point), Is.True); Assert.That(guerre.ArmeeSous(camera, point), Is.EqualTo(0L), "un clic sur la plaque ne prend pas l'armée");
             }
             Assert.That((Color32)plaque.Cadre.Find("Pays").GetComponent<UnityEngine.UI.Image>().color, Is.EqualTo((Color32)guerre.CouleurDuPays(A)), "la plaque n'a pas la couleur de son pays"); Texture Signe() => plaque.Cadre.GetComponentInChildren<UnityEngine.UI.RawImage>().texture; signes.Add(Signe());
-            // L'armée tenue est cerclée ; les autres non.
-            Sprite Fond() => plaque.Cadre.GetComponent<UnityEngine.UI.Image>().sprite; Sprite ordinaire = Fond(); guerre.Tenue = 0; Peindre(); Assert.That(Fond(), Is.Not.SameAs(ordinaire), "l'armée tenue ne se distingue pas"); guerre.Tenue = 1; Peindre(); Assert.That(Fond(), Is.SameAs(ordinaire));
+            // L'armée tenue est cerclée, comme celle sous la souris ; les autres non.
+            Sprite Fond() => plaque.Cadre.GetComponent<UnityEngine.UI.Image>().sprite; Sprite ordinaire = Fond(); guerre.Tenue = 0; Peindre(); Assert.That(Fond(), Is.Not.SameAs(ordinaire), "l'armée tenue ne se distingue pas"); guerre.Tenue = 1; Peindre(); Assert.That(Fond(), Is.SameAs(ordinaire)); guerre.SousLaSouris = 0; Peindre(); Assert.That(Fond(), Is.Not.SameAs(ordinaire), "l'armée sous la souris ne se distingue pas"); guerre.SousLaSouris = null; Peindre(); Assert.That(Fond(), Is.SameAs(ordinaire));
             // Au siège puis au camp, un autre signe.
             Servir(Terres(A, A, B), Armee(30)); Peindre(); signes.Add(Signe()); Servir(Terres(A, A, B), new ArmeeLue(0, "m10", 20, 0, 1200, 500, null, null, new long[0], new PointCarte(15000, 5000), new PointCarte[0])); Peindre(); signes.Add(Signe()); Assert.That(signes.Distinct().Count(), Is.EqualTo(3), "le même signe en marche, au siège et au camp");
             // Deux armées au même endroit : deux plaques, l'une au-dessus de l'autre.

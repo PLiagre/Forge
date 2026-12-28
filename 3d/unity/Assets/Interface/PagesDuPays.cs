@@ -45,8 +45,8 @@ namespace Forge.Interface
 
         void Pays(Feuille f)
         {
-            if (Absente(f, e.Pays)) return; var p = e.Pays; f.Section("Gouvernement"); string suzerain = e.Comptes?.Suzerain;
-            f.Ligne("Cabinet/diplomatie", "Suzerain", suzerain == null ? "aucun" : e.NomDe(suzerain), suzerain == null ? Ton.Sourd : Ton.Normal, Vers(DIPLOMATIE), () => m.Ouvrir(DIPLOMATIE));
+            if (Absente(f, e.Pays)) return; var p = e.Pays; f.Section("Gouvernement"); string suzerain = e.Suzerain?.Nom;
+            f.Ligne("Cabinet/diplomatie", "Suzerain", suzerain ?? "aucun", suzerain == null ? Ton.Sourd : Ton.Normal, Vers(DIPLOMATIE), () => m.Ouvrir(DIPLOMATIE));
             // Le nom du chef s'écrit sans son titre, que l'infobulle garde.
             string chef = e.Comptes?.Maison.Chef; f.Ligne("Cabinet/couronne", "Chef", chef != null ? chef.Split(',')[0] : e.Comptes == null ? MotsDuPays.ABSENTE : "non connu", chef == null ? Ton.Sourd : Ton.Normal, chef == null ? null : new Bulle("Chef", chef));
             if (p.Competences != null)
@@ -142,7 +142,15 @@ namespace Forge.Interface
         public static string NomDArmee(EtatDuPays e, OrdresDUneArmee a) => a.Siege is long s ? "Ost devant " + e.NomDuLieu(s) : a.Destination != null ? "Ost vers " + e.NomDuLieu(a.Destination.CellId) : "Ost à " + e.NomDuLieu(a.CellId, a.Rang);
         public static string IconeDArmee(OrdresDUneArmee a) => a.Siege != null ? "AlertesEtOrdres/siege" : a.Destination != null ? "AlertesEtOrdres/marche" : "AlertesEtOrdres/camp";
         // Les jours que ses vivres tiennent, à la ration du monde.
-        public static double? JoursDeVivres(EtatDuPays e, OrdresDUneArmee a) { double jour = a.Hommes * (e.Ordres?.Levee.RationKgParHommeParJour ?? 0); return jour > 0 ? a.VivresKg / jour : (double?)null; }
+        public static double? JoursDeVivres(EtatDuPays e, OrdresDUneArmee a) => JoursDeVivres(e, a.Hommes, a.VivresKg);
+        public static double? JoursDeVivres(EtatDuPays e, long hommes, double kg) { double jour = hommes * (e.Ordres?.Levee.RationKgParHommeParJour ?? 0); return jour > 0 ? kg / jour : (double?)null; }
+        // Une armée de la carte, la sienne ou une autre : à qui elle est, ce qu'elle fait, ses hommes, les jours de ses vivres, et ce qui lie son maître au joueur.
+        public static Bulle DeLArmee(EtatDuPays e, ArmeeLue a)
+        {
+            var b = new Bulle("Armée " + DossierTerritoire.De(e.NomDe(a.Maison)), a.Siege is long s ? "Assiège " + e.NomDuLieu(s) + "." : a.Destination != null ? "En marche vers " + e.NomDuLieu(a.Destination.CellId) + "." : "Au camp, " + e.NomDuLieu(a.CellId, a.Rang) + ".");
+            b.Ligne("Hommes", TexteDuMonde.Nombre(a.Hommes)).Ligne("Vivres pour", MotsDuPays.Duree(JoursDeVivres(e, a.Hommes, a.VivresKg))); if (e.Maison == null || a.Maison == e.Maison) return b;
+            var (_, dit, ton) = Lien(e, a.Maison); return b.Ligne("Avec vous", dit, ton);
+        }
         static string Vivres(EtatDuPays e, OrdresDUneArmee a) => MotsDuPays.Duree(JoursDeVivres(e, a));
         public static Bulle DArmee(EtatDuPays e, OrdresDUneArmee a) => new Bulle(NomDArmee(e, a)).Ligne("Hommes", TexteDuMonde.Nombre(a.Hommes)).Ligne("Vivres", MotsDuPays.Masse(a.VivresKg)).Ligne("Pour", Vivres(e, a)).Ligne("Près de", e.NomDuLieu(a.CellId, a.Rang));
         public static Bulle DuSiege(EtatDuPays e, SiegeLu s) => new Bulle("Siège " + DossierTerritoire.De(e.NomDuLieu(s.CellId))).Ligne("Assiégeant", e.NomDe(s.Assiegeant)).Ligne("Défenseur", s.Defenseur == null ? "aucun" : e.NomDe(s.Defenseur)).Ligne("Depuis", TexteDuMonde.Jours(Math.Max(0, e.Tick - s.Debut))).Ligne("Habitants restés", TexteDuMonde.Nombre(s.Restent) + " sur " + TexteDuMonde.Nombre(s.Habitants));
@@ -154,7 +162,7 @@ namespace Forge.Interface
             if (Absente(f, e.Affaires)) return; var offres = e.Offres.ToList(); if (offres.Count > 0) { f.Section("Paix proposées"); foreach (var o in offres) { bool recue = o.A == e.Maison; string autre = e.NomDe(recue ? o.De : o.A); f.Rangee(autre, DeLOffre(e, o), () => m.Offre(o), Case.Icone("AlertesEtOrdres/paix"), Case.Libelle(autre), Case.Valeur(recue ? "à répondre" : "envoyée", recue ? Ton.Attention : Ton.Sourd)); } }
             f.Section("Guerres"); var guerres = e.Guerres.ToList(); foreach (var g in guerres) Guerre(f, g); if (guerres.Count == 0) f.Note("Aucune guerre.");
             var treves = e.Treves.ToList(); if (treves.Count > 0) { f.Section("Trêves", "jusqu'au"); foreach (var t in treves) f.Ligne("AlertesEtOrdres/paix", e.NomDe(t.Avec(e.Maison)), MotsDuPays.Date(t.Fin, true), Ton.Normal, t.Cause == null ? null : new Bulle("Trêve", MotsDuPays.Phrase(t.Cause))); }
-            f.Section("Hommages"); string suzerain = e.Comptes?.Suzerain; f.Ligne("Cabinet/couronne", "Suzerain", suzerain == null ? "aucun" : e.NomDe(suzerain), suzerain == null ? Ton.Sourd : Ton.Normal);
+            f.Section("Hommages"); string suzerain = e.Suzerain?.Nom; f.Ligne("Cabinet/couronne", "Suzerain", suzerain ?? "aucun", suzerain == null ? Ton.Sourd : Ton.Normal);
             if (e.Terres != null) { f.Ligne("Cabinet/ecu", "Vassaux", TexteDuMonde.Nombre(e.Terres.Vassaux.Count), Ton.Normal, Vers(TERRES), () => m.Ouvrir(TERRES)); f.Ligne("AlertesEtOrdres/grenier", "Leurs greniers", MotsDuPays.Masse(e.Terres.GreniersDesVassauxKg)); }
         }
         // Les pays qui n'ont pas de suzerain, du plus peuplé au moins peuplé ; ceux que quelque chose lie au joueur passent devant. Un clic mène à leur capitale.
@@ -168,10 +176,11 @@ namespace Forge.Interface
                 f.Rangee(p.Nom, b, e.SiegeDe(p.Maison?.Id) is long siege ? () => m.Garder(siege) : (Action)null, cases.ToArray());
             }
         }
+        (string icone, string dit, Ton ton) Lien(string maison) => Lien(e, maison);
         // Ce qui lie une maison au joueur ; sans icône, rien d'autre que la paix.
-        (string icone, string dit, Ton ton) Lien(string maison)
+        public static (string icone, string dit, Ton ton) Lien(EtatDuPays e, string maison)
         {
-            if (e.GuerreAvec(maison) != null) return ("ModesDeCarte/guerres", "guerre", Ton.Mauvais); if (maison != null && maison == e.Comptes?.Suzerain) return ("Cabinet/couronne", "votre suzerain", Ton.Titre); if (maison != null && e.EstDesSiens(maison)) return ("Cabinet/diplomatie", "votre vassal", Ton.Bon);
+            if (e.GuerreAvec(maison) != null) return ("ModesDeCarte/guerres", "guerre", Ton.Mauvais); if (maison != null && maison == e.Suzerain?.Maison) return ("Cabinet/couronne", "votre suzerain", Ton.Titre); if (maison != null && e.EstDesSiens(maison)) return ("Cabinet/diplomatie", "votre vassal", Ton.Bon);
             var treve = maison == null ? null : e.Treves.FirstOrDefault(t => t.Avec(e.Maison) == maison); return treve != null ? ("AlertesEtOrdres/paix", "trêve jusqu'au " + MotsDuPays.Date(treve.Fin, true), Ton.Bon) : (null, "paix", Ton.Sourd);
         }
         void Guerre(Feuille f, GuerreEnCours g)

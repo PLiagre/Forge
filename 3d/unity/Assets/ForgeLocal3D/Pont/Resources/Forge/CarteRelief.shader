@@ -16,7 +16,9 @@
 // par l'altitude du relief, de palier en palier (`_Palier0` à `_Palier4`, posés à `_Socles` et `_DernierSocle`), au lieu
 // de la palette ; un éclat, dont la case de palette est moins opaque, se voit toujours. `_ForceDesLiseres` à 0 efface le
 // liseré des pays sans effacer leurs frontières. La cellule marquée (`_LieuxMarques`, ses numéros de texel) est cernée
-// d'un trait tiré de `_Marque`, la distance à ses côtés, côte comprise, par-dessus tout le reste. Le terrain se dessine
+// d'un trait tiré de `_Marque`, la distance à ses côtés, côte comprise, par-dessus tout le reste, et bordé de l'encre des côtes
+// pour se lire sur toute teinte. Elle s'éclaircit, comme la cellule sous la souris (`_LieuxSurvoles`) et le pays désigné
+// (`_PaysDesigne`, son numéro), que cerne aussi une bande le long de sa frontière. Le terrain se dessine
 // avant tout le reste de la carte : les noms des pays s'impriment sur lui, puis viennent les objets posés dessus.
 Shader "Forge/CarteRelief"
 {
@@ -61,6 +63,9 @@ Shader "Forge/CarteRelief"
         _PorteeDeLaMarque("Portée des distances à la marque, en km", Float) = 16
         _LieuxMarques("Premier et dernier numéros de texel de la cellule marquée ; -1 sans marque", Vector) = (-1, -1, 0, 0)
         _CouleurDeLaMarque("Couleur du trait de la marque", Color) = (0.1, 0.08, 0.06, 1)
+        _LieuxSurvoles("Premier et dernier numéros de texel de la cellule sous la souris ; -1 sans survol", Vector) = (-1, -1, 0, 0)
+        _PaysDesigne("Numéro du pays désigné ; 0 sans lui", Float) = 0
+        _CouleurDuPaysDesigne("Couleur de la bande du pays désigné", Color) = (0.82, 0.69, 0.38, 1)
     }
     SubShader
     {
@@ -70,9 +75,9 @@ Shader "Forge/CarteRelief"
         CBUFFER_START(UnityPerMaterial)
             float4 _Lieux_TexelSize, _Palette_TexelSize, _Relief_TexelSize;
             float4 _Mer, _Rivage, _Roche, _EncreDesCotes, _EncreDesBords, _EncreDesFrontieres, _EncreDesEaux;
-            float4 _Papier, _Palier0, _Palier1, _Palier2, _Palier3, _Palier4, _Socles, _LieuxMarques, _CouleurDeLaMarque;
+            float4 _Papier, _Palier0, _Palier1, _Palier2, _Palier3, _Palier4, _Socles, _LieuxMarques, _CouleurDeLaMarque, _LieuxSurvoles, _CouleurDuPaysDesigne;
             float _Pas, _PorteeDesBords, _PorteeDesFrontieres, _PasDuRelief, _Fond, _Plafond, _Vigueur, _Grain, _ForceDesPays;
-            float _ForceDesLiseres, _ParAltitude, _DernierSocle, _PorteeDeLaMarque;
+            float _ForceDesLiseres, _ParAltitude, _DernierSocle, _PorteeDeLaMarque, _PaysDesigne;
         CBUFFER_END
         struct A { float3 p : POSITION; float2 uv : TEXCOORD0; };
         struct V { float4 clip : SV_POSITION; float2 uv : TEXCOORD0; };
@@ -101,9 +106,13 @@ Shader "Forge/CarteRelief"
             // dépasse le km, où elles se toucheraient.
             static const float3 EAUX_KM = float3(2.5, 5.5, 9.0), EAUX = float3(0.34, 0.22, 0.12);
 
-            // Le trait de la marque : sa demi-largeur en km, jamais moins qu'en pixels. Le papier hors de la carte : la part de
-            // la mer du large qu'il a pris au plus loin de la coupe.
-            static const float MARQUE_KM = 0.6, MARQUE_PX = 1.6, PAPIER_AU_LARGE = 0.1;
+            // Le trait de la marque : sa demi-largeur en km, tenue entre deux demi-largeurs en pixels, le bord d'encre qui l'entoure, et ce
+            // que ce bord couvre. La bande du pays désigné, en pixels, en deçà de sa frontière.
+            static const float MARQUE_KM = 0.35, MARQUE_PX = 1.8, MARQUE_MAX_PX = 3.5, BORD_DE_LA_MARQUE_PX = 1.4, ENCRE_DE_LA_MARQUE = 0.75, BANDE_PX = 3.0;
+            // La part de blanc que prend une cellule sous la souris, une cellule marquée, un pays désigné.
+            static const float CLARTE_DU_SURVOL = 0.17, CLARTE_DE_LA_MARQUE = 0.12, CLARTE_DU_PAYS = 0.1;
+            // Le papier hors de la carte : la part de la mer du large qu'il a pris au plus loin de la coupe.
+            static const float PAPIER_AU_LARGE = 0.1;
             // La lumière des versants éclairés et celle de l'ombre.
             static const float3 CHAUDE = float3(1.05, 1.0, 0.93), FROIDE = float3(0.9, 0.95, 1.05);
 
@@ -156,6 +165,13 @@ Shader "Forge/CarteRelief"
             }
             // Ce que couvre un trait de cette demi-largeur, à cette distance de son axe, en pixels.
             float Trait(float distance, float demi) { return 1.0 - smoothstep(demi - 0.5, demi + 0.5, distance); }
+
+            float Parmi(float numero, float4 bornes) { return bornes.x > 0.0 && numero >= bornes.x && numero <= bornes.y ? 1.0 : 0.0; }
+            // La part de blanc d'un lieu, par son numéro de texel et celui de son pays.
+            float Clarte(float numero, float lePays)
+            {
+                return CLARTE_DU_SURVOL * Parmi(numero, _LieuxSurvoles) + CLARTE_DE_LA_MARQUE * Parmi(numero, _LieuxMarques) + (_PaysDesigne > 0.5 && lePays == _PaysDesigne ? CLARTE_DU_PAYS : 0.0);
+            }
 
             half4 Frag(V i) : SV_Target
             {
@@ -230,6 +246,10 @@ Shader "Forge/CarteRelief"
                     float3 autre = teinte[enFace].a > 0.5 ? lerp(lerp(TeinteDuLieu(teinte[enFace], altitude), _Roche.rgb, 0.4 * cime) * ombre, _Papier.rgb, estompe) : mer;
                     couleur = lerp(autre, couleur, saturate(0.5 + auBord.px));
                 }
+                // Ce que le joueur survole, choisit ou désigne s'éclaircit sans changer de teinte ; son bord est fondu comme elle.
+                float clarte = terre ? Clarte(leNumero, pays[ici]) : 0.0;
+                if (voisine) clarte = lerp(teinte[enFace].a > 0.5 ? Clarte(numero[enFace], pays[enFace]) : 0.0, clarte, saturate(0.5 + auBord.px));
+                couleur = lerp(couleur, float3(1.0, 1.0, 1.0), clarte);
 
                 // La frontière du pays qui tient le point : la mer et les lieux sans teinte ne lui en font pas.
                 float lePays = pays[ici];
@@ -243,7 +263,9 @@ Shader "Forge/CarteRelief"
                 // Le bord entre deux lieux de terre, léger de près, effacé de loin.
                 float entreTerres = voisine && teinte[enFace].a > 0.5 ? surTerre : 0.0;
                 couleur = lerp(couleur, _EncreDesBords.rgb, entreTerres * BORD_PRES * (1.0 - smoothstep(BORD_PRES_KM, BORD_LOIN_KM, kmParPixel)) * Trait(auBord.px, BORD_PX));
-                couleur = lerp(couleur, _EncreDesFrontieres.rgb, surTerre * _EncreDesFrontieres.a * _ForceDesPays * Trait(aLaFrontiere.px, max(FRONTIERE_PX, FRONTIERE_KM / kmParPixel)));
+                float designe = _PaysDesigne > 0.5 && lePays == _PaysDesigne ? surTerre : 0.0, encre = max(FRONTIERE_PX, FRONTIERE_KM / kmParPixel);
+                couleur = lerp(couleur, _CouleurDuPaysDesigne.rgb, designe * Trait(aLaFrontiere.px, encre + BANDE_PX));
+                couleur = lerp(couleur, _EncreDesFrontieres.rgb, surTerre * _EncreDesFrontieres.a * _ForceDesPays * Trait(aLaFrontiere.px, encre));
                 // Près d'une coupe, la terre, son liseré et ses frontières s'effacent dans le papier d'au-delà : sur la coupe, c'est déjà lui.
                 couleur = lerp(couleur, _Papier.rgb, surTerre * estompe);
 
@@ -260,8 +282,9 @@ Shader "Forge/CarteRelief"
                 // Le trait de la marque, par-dessus tout : là où s'annule la distance signée au bord de la cellule marquée.
                 for (k = 0; k < 4; k++) s[k] = marque[k] * ((numero[k] >= _LieuxMarques.x && numero[k] <= _LieuxMarques.y) ? 1.0 : -1.0);
                 Lecture aLaMarque = Lire(s, poids, f, dx, dy);
-                float marquee = _LieuxMarques.x > 0.0 ? 1.0 : 0.0;
-                couleur = lerp(couleur, _CouleurDeLaMarque.rgb, marquee * Trait(abs(aLaMarque.px), max(MARQUE_PX, MARQUE_KM / kmParPixel)));
+                float marquee = _LieuxMarques.x > 0.0 ? 1.0 : 0.0, demi = clamp(MARQUE_KM / kmParPixel, MARQUE_PX, MARQUE_MAX_PX);
+                couleur = lerp(couleur, _EncreDesCotes.rgb, marquee * ENCRE_DE_LA_MARQUE * Trait(abs(aLaMarque.px), demi + BORD_DE_LA_MARQUE_PX));
+                couleur = lerp(couleur, _CouleurDeLaMarque.rgb, marquee * Trait(abs(aLaMarque.px), demi));
                 return half4(couleur, 1);
             }
             ENDHLSL

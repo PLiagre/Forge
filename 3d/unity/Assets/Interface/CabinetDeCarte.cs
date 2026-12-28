@@ -37,7 +37,7 @@ namespace Forge.Interface
         public static long? Destination { get; set; }
         // Les dernières couleurs données aux pays : la ville, qui ne dessine pas la carte, montre les mêmes.
         public static CouleursDesPays Couleurs { get; private set; }
-        int version = -1; bool avecLAccueil = true, eloigne; Vector2? depart;
+        int version = -1; bool eloigne; Vector2? depart;
 
         void Start() => Construire();
 
@@ -52,7 +52,7 @@ namespace Forge.Interface
             etat = Pieces.Ecrire(toile, ETAT, "La carte se prépare…", 0, 0, 600, 96, Pieces.TITRE, Ton.Titre, TextAnchor.MiddleCenter); etat.horizontalOverflow = HorizontalWrapMode.Wrap; Pieces.Ancrer(etat.rectTransform, Pieces.CENTRE, 0, 0);
 
             calques = gameObject.AddComponent<CalquesCarte>(); calques.Initialiser(carte, toile); var villes = gameObject.AddComponent<VillesDeCarte>(); villes.Installer(); var lieux = gameObject.AddComponent<LieuxDeCarte>(); lieux.Installer(); var fleches = gameObject.AddComponent<FlechesDeCarte>(); fleches.Installer(lieux);
-            laGuerre = gameObject.AddComponent<CarteDeLaGuerre>(); laGuerre.Installer(); var atlas = gameObject.AddComponent<AtlasDeCarte>(); atlas.Installer(laGuerre); calques.Brancher(lieux, fleches, laGuerre, atlas, villes); atlas.Eviter(calques);
+            laGuerre = gameObject.AddComponent<CarteDeLaGuerre>(); laGuerre.Installer(); laGuerre.Dernieres = Couleurs; var atlas = gameObject.AddComponent<AtlasDeCarte>(); atlas.Installer(laGuerre); calques.Brancher(lieux, fleches, laGuerre, atlas, villes); atlas.Eviter(calques);
             // Les capitales se lisent dans les pays jouables que la partie lit déjà.
             villes.Brancher(() => Partie?.Jouables != null && Partie.Jouables.Presente ? Partie.Jouables.Donnees : null, laGuerre, atlas); lieux.Eviter(laGuerre, calques);
 
@@ -64,7 +64,8 @@ namespace Forge.Interface
 
             main.Voir = c => Mener(c); main.Garder = c => { Mener(c); Garder(CelluleDe(c)); }; main.Ouvrir = nom => Volet.Ouvrir(nom); main.Onglet = Volet.Choisir; main.Recrire = Volet.Recrire; main.Bourg = Bourg.Ouvrir; main.Ville = Ville.Entrer; main.RefusDeLaVille = () => Ville.Refus;
             main.Armee = Tenir; main.Paix = adverse => { Paix.Ouvrir(adverse); Volet.Montrer(Paix.Page); }; Ecran.Vue.Regler(new Geste(CAPITALE, "Cabinet/centrer", () => CentrerSurLeSiege(true), new Bulle(CAPITALE, "Y ramène la carte.", "C")));
-            gameObject.AddComponent<InfobulleDeTerre>().Initialiser(Ecran.Toile, LectureDossier.Locale(port), () => fiche.Survolee, () => Mouse.current == null ? 0 : RangSous(Mouse.current.position.ReadValue(), fiche.Survolee), () => laGuerre.Terres, Completer, () => pays.Version + calques.Version);
+            var bulle = gameObject.AddComponent<InfobulleDeTerre>(); bulle.Initialiser(Ecran.Toile, LectureDossier.Locale(port), () => fiche.Survolee, () => Mouse.current == null ? 0 : RangSous(Mouse.current.position.ReadValue(), fiche.Survolee), () => laGuerre.Terres, Completer, () => pays.Version + calques.Version + Armee.VersionDeLApercu);
+            bulle.Armee = () => laGuerre.SousLaSouris is long id ? laGuerre.Guerres?.Armees.FirstOrDefault(a => a.Identifiant == id) : null; bulle.DeLArmee = a => PagesDuPays.DeLArmee(pays, a);
             Afficher();
         }
 
@@ -76,7 +77,7 @@ namespace Forge.Interface
         void Update()
         {
             if (Ecran == null) return; double maintenant = Time.realtimeSinceStartupAsDouble; Ecran.Lire(maintenant); if (LectureDeLaProvince.Pas(Ecran.Etat.Maison, maintenant)) Volet.Recrire(); if (Volet.Montree == Paix.Page && Paix.Pas(maintenant)) Volet.Recrire();
-            var souris = Mouse.current; Vector2 ici = souris?.position.ReadValue() ?? Vector2.zero; bool appui = souris?.leftButton.wasPressedThisFrame == true, relache = souris?.leftButton.wasReleasedThisFrame == true, droit = souris?.rightButton.wasPressedThisFrame == true;
+            var souris = Mouse.current; Vector2 ici = souris?.position.ReadValue() ?? Vector2.zero; if (souris != null) laGuerre.SousLaSouris = fiche.Survolee == null || Accueil.Ouvert ? null : laGuerre.ArmeeSous(carte.camera, ici); bool appui = souris?.leftButton.wasPressedThisFrame == true, relache = souris?.leftButton.wasReleasedThisFrame == true, droit = souris?.rightButton.wasPressedThisFrame == true;
             bool hors = (appui || relache || droit) && HorsCarte(ici); if ((relache || droit) && !hors) fiche.Survoler(ici); Noter(ici, appui, relache, hors, relache && !hors ? fiche.Survolee : null); if (droit && !hors) Diriger(fiche.Survolee);
             Ecouter(Keyboard.current); Afficher();
         }
@@ -87,8 +88,7 @@ namespace Forge.Interface
             foreach (Transform enfant in transform) if (enfant.name != EcranDuPays.NOM && enfant.gameObject.activeSelf && enfant.GetComponent<Canvas>() != null) enfant.gameObject.SetActive(false);
             // La carte couvre tout l'écran, même sous une caméra donnée par la scène qui n'en montrait qu'une part.
             if (carte.camera != null && carte.camera.rect != TOUT_L_ECRAN) carte.camera.rect = TOUT_L_ECRAN;
-            // Une terre marquée à l'accueil disait un pays : elle ne se garde pas quand la partie s'ouvre.
-            Accueil.Afficher(); bool accueil = Accueil.Ouvert; if (avecLAccueil && !accueil && Retenue == null) carte.Demarquer(); avecLAccueil = accueil;
+            Accueil.Afficher(); bool accueil = Accueil.Ouvert;
             if (laGuerre.Couleurs != null) Couleurs = laGuerre.Couleurs; string pays = Partie?.Jouable?.Pays.Id; Ecran.Afficher(laGuerre.Terres, laGuerre.Guerres, pays != null && laGuerre.Terres != null ? laGuerre.CouleurDuPays(pays) : (Color?)null, Accueil.Choisi);
             bool prete = carte.CellulesServies >= 0; if (etat.gameObject.activeSelf == prete) etat.gameObject.SetActive(!prete); if (!prete) etat.text = carte.TexteAffiche ?? "La carte se prépare…"; if (Volet.Rail.gameObject.activeSelf == accueil) Volet.Rail.gameObject.SetActive(!accueil);
             if (version != Ecran.Etat.Version) { version = Ecran.Etat.Version; Volet.Recrire(); } Volet.Afficher(); Affaires.Afficher(Armee.Choisie); Armee.Afficher(); laGuerre.Tenue = Armee.Choisie; laGuerre.Viser(Armee.Choisie, Armee.Marche); Bourg.Afficher(Time.realtimeSinceStartupAsDouble); Ville.Afficher();
@@ -110,7 +110,7 @@ namespace Forge.Interface
             if (laGuerre.ArmeeSous(carte.camera, ici) is long armee && Ecran.Etat.Ordres != null && Ecran.Etat.Ordres.Armees.Any(a => a.Identifiant == armee)) { Armee.Choisir(armee); return; }
             if (Volet.Montree == Paix.Page && Paix.Basculer(sous.CellId)) return; Garder(sous);
         }
-        // Le clic droit : l'armée tenue vise cette terre. Sans armée, il ne fait rien.
+        // Le clic droit : l'armée tenue marche vers cette terre. Sans armée, il ne fait rien.
         public void Diriger(CelluleDeCarte sous) { if (sous != null && Armee.Choisie != null) Armee.Viser(sous.CellId); }
 
         public bool HorsCarte(Vector2 ecran) // hors de la vue de la carte, ou sur un graphique de l'interface, au point donné
@@ -123,8 +123,9 @@ namespace Forge.Interface
         public void Garder(CelluleDeCarte cellule)
         {
             if (cellule == null) return;
+            if (Accueil.Ouvert) { Accueil.Designer(cellule.CellId); return; }
             // Une terre que la carte ne dessine pas se garde sans marque, et l'ancienne marque tombe.
-            if (!carte.Marquer(cellule.CellId, SocleInterface.Couleur("alerte"))) carte.Demarquer(); if (Accueil.Ouvert) { Accueil.Designer(cellule.CellId); return; }
+            if (!carte.Marquer(cellule.CellId, SocleInterface.Couleur(CalquesCarte.MARQUE))) carte.Demarquer();
             Retenue = cellule; LectureDeLaProvince.Choisir(cellule.CellId); Volet.Montrer(Province.Page);
         }
         public bool Relacher() { if (Retenue == null) return false; carte.Demarquer(); Retenue = null; LectureDeLaProvince.Choisir(null); if (Volet.Montree == Province.Page) Volet.Fermer(); return true; }
@@ -193,20 +194,22 @@ namespace Forge.Interface
         // Ce que l'infobulle d'un lieu dit de plus que lui : ce que montre le mode de la carte, les armées qui s'y tiennent, et ce que le monde y signale.
         void Completer(Bulle b, long cellule, long rang)
         {
-            calques.Completer(b, cellule, rang); if (laGuerre.Guerres != null) foreach (var a in laGuerre.Guerres.Armees.Where(a => a.CellId == cellule && a.Rang == rang)) b.Ligne("Armée " + DossierTerritoire.De(Ecran.Etat.NomDe(a.Maison)), MotsDuPays.Hommes(a.Hommes));
+            calques.Completer(b, cellule, rang); Armee.Completer(b, cellule); if (laGuerre.Guerres != null) foreach (var a in laGuerre.Guerres.Armees.Where(a => a.CellId == cellule && a.Rang == rang)) b.Ligne("Armée " + DossierTerritoire.De(Ecran.Etat.NomDe(a.Maison)), MotsDuPays.Hommes(a.Hommes));
             if (Ecran.Etat.Alertes != null) foreach (var a in Ecran.Etat.Alertes.Alertes) foreach (var c in a.Cas.Where(c => c.CellId == cellule && (c.Rang ?? rang) == rang)) b.Ligne(a.Nom, c.Mesure, MotsDuPays.TonDe(a.Gravite));
         }
 
         // Les terres éclairées à l'or : à l'accueil, les sièges des départs conseillés ; la terre où l'armée tenue irait ; pendant une paix, celles qui changeraient de main.
         IEnumerable<long> AEclairer()
         {
-            if (!Accueil.Ouvert) return Armee.Visee is long but ? new[] { but } : Volet.Montree == Paix.Page ? Paix.Terres : Enumerable.Empty<long>();
+            if (!Accueil.Ouvert) return Armee.Vers is long but ? new[] { but } : Volet.Montree == Paix.Page ? Paix.Terres : Enumerable.Empty<long>();
             return Partie?.Monde != null && Partie.Monde.Presente ? Accueil.Conseilles().Where(f => f.Siege.CellId != null).Select(f => f.Siege.CellId.Value) : Enumerable.Empty<long>();
         }
         // La surbrillance est une teinte du terrain lui-même : le relief et les frontières s'y lisent toujours. Reposée seulement si l'ensemble, ou la carte, change ; une terre
         // que la carte ne dessine pas n'en a pas.
+        // La terre sous la souris s'éclaircit, sauf sous une armée, qui passe devant elle ; à l'accueil, tout le pays montré se cerne.
         void Eclairer()
         {
+            long? souris = laGuerre.SousLaSouris != null ? null : fiche.Survolee?.CellId; carte.Survoler(souris); Armee.Apercevoir(souris, Time.realtimeSinceStartupAsDouble); carte.Designer(Accueil.Ouvert ? Accueil.Terre : null, SocleInterface.Couleur(CalquesCarte.MARQUE));
             var terres = AEclairer().OrderBy(c => c).ToArray(); string cle = string.Join(",", terres) + "|" + carte.CellulesServies; if (cle == ensembleEclaire) return; Eteindre(); ensembleEclaire = cle; foreach (long terre in terres) if (carte.Eclairer(terre, SocleInterface.Couleur("or"))) eclairees.Add(terre);
         }
         void Eteindre() { if (carte != null) foreach (long terre in eclairees) carte.Eteindre(terre); eclairees.Clear(); ensembleEclaire = null; }

@@ -152,6 +152,15 @@ namespace Forge.Interface.Tests
             Assert.That(JugesDeLEcran.Montre(toile, TexteDuMonde.Absence(raison)), Is.True, string.Join(" | ", DefautsDeLEcran.Textes(toile).Select(t => t.text))); Assert.That(JugesDeLEcran.Montre(toile, MotsDuPays.EN_LECTURE), Is.False); Assert.That(etat.Guerres, Is.Empty);
             etat.Lire(PartieFigee.Lire(PartieFigee.Lecture())); volet.Recrire(); volet.Afficher(); Assert.That(etat.Manques, Is.Empty); Assert.That(JugesDeLEcran.Montre(toile, etat.NomDe(etat.Guerres.First().Adversaire(SAVOIE))), Is.True);
         }
+        // Un hommage prêté par un traité ne se lit que sur la carte ; une maison qui règne sur plusieurs pays n'est la vassale de personne parce qu'un de ses fiefs relève d'un autre.
+        [Test] public void Le_suzerain_est_celui_du_pays_ou_la_maison_siege()
+        {
+            var d = PartieFigee.Document("terres-graine0-europe"); var pays = Liste(d, "pays").Select(p => Objet(p)).ToList(); Dictionary<string, object> Du(string maison, string nom) => pays.Single(p => p["maison"] != null && (string)Objet(p["maison"])["id"] == maison && (string)p["nom"] == nom);
+            var etat = PartieFigee.Etat(x => Liste(x["guerres"], "guerres").Clear()); TerresDeLaCarte Relire() { var l = ClientGuerre.RelireTerres(PartieFigee.Ecrire(d)); Assert.That(l.Presente, Is.True, l.Absence); return l.Donnees; } void Poser() { Fermer(); Ouvrir(); etat.Lire(PartieFigee.Lire(PartieFigee.Lecture(x => Liste(x["guerres"], "guerres").Clear())), Relire(), PartieFigee.Armees()); Page(etat, PagesDuPays.DIPLOMATIE); }
+            var savoie = Du(SAVOIE, etat.Nom); string france = (string)Du(FRANCE, "France")["id"]; Assert.That(savoie["suzerain"], Is.Null); Poser(); Assert.That(etat.Suzerain, Is.Null); Assert.That(Ligne("Suzerain").Last(), Is.EqualTo("aucun"));
+            savoie["suzerain"] = france; Poser(); Assert.That(etat.Suzerain, Is.EqualTo((FRANCE, "France"))); Assert.That(Ligne("Suzerain").Last(), Is.EqualTo("France")); Fermer(); Ouvrir(); Page(etat, PagesDuPays.DIPLOMATIE, 1); Assert.That(Bulle("France"), Does.Contain("Avec vous : votre suzerain"));
+            savoie["suzerain"] = null; var fief = pays.First(p => p["maison"] == null || (string)Objet(p["maison"])["id"] != SAVOIE && (string)Objet(p["maison"])["id"] != FRANCE); fief["maison"] = savoie["maison"]; fief["suzerain"] = france; Poser(); Assert.That(etat.Suzerain, Is.Null, "un fief qui relève de la France ne donne pas de suzerain à la Savoie");
+        }
         // Les pays : ceux que quelque chose lie au joueur devant, puis du plus peuplé au moins peuplé ; un clic mène à leur capitale.
         [Test] public void Les_pays_se_rangent_par_lien_puis_par_habitants()
         {
@@ -289,19 +298,67 @@ namespace Forge.Interface.Tests
         // --- L'armée tenue -------------------------------------------------------------------------------------------------------------------------
 
         FicheDArmee Tenir(EtatDuPays etat, Func<string, long, Lecture<OrdresDeGuerre>> lire = null) { var f = new FicheDArmee(toile, etat, main, lire ?? ((m, c) => PartieFigee.Ordres())); f.Choisir(etat.Ordres.Armees[0].Identifiant); f.Afficher(); return f; }
-        // Viser ne fait rien partir : le monde dit la route, le joueur confirme.
-        [Test] public void Une_armee_vise_puis_marche()
+        // L'armée figée, telle que le monde la dirait un autre jour ; et le devis de sa marche, changé de même.
+        static EtatDuPays AvecLArmee(Action<Dictionary<string, object>> changer) => PartieFigee.Etat(d => changer(Objet(Liste(d["ordres"], "armees")[0])));
+        static Func<string, long, Lecture<OrdresDeGuerre>> DevisDe(Action<Dictionary<string, object>> changer) => (m, c) => { var d = Objet(PartieFigee.Document("partie-savoie"), "ordres"); changer(Objet(Liste(d, "armees")[0], "marche")); return ClientGuerre.RelireOrdres(PartieFigee.Ecrire(d), SAVOIE); };
+        static string Longueur(double km, long jours) => TexteDuMonde.Nombre((long)Math.Round(km)) + " km · " + TexteDuMonde.Jours(jours);
+        // Les images d'un jeu : la fiche et le dépôt passent, l'un après l'autre, assez pour que tout ce qui peut partir soit parti.
+        void Images(FicheDArmee f, int n = 6) { for (int i = 0; i < n; i++) { f.Afficher(); main.Depot.Pas(); System.Threading.Thread.Sleep(2); } }
+
+        // Une terre désignée suffit : le monde dit la route, et l'ordre part. Il se lit à la fiche, sans clignoter, avant même que le monde l'ait redit.
+        [Test] public void Une_terre_designee_donne_l_ordre_de_marche()
         {
-            var etat = PartieFigee.Etat(); var f = Tenir(etat); JugesDeLEcran.Juger(toile, IDENTIFIANTS); var a = etat.Ordres.Armees[0]; Assert.That(Ligne("Ordres"), Is.EqualTo(new[] { TexteDuMonde.Nombre(a.Hommes), MotsDuPays.Duree(a.VivresKg / (a.Hommes * etat.Ordres.Levee.RationKgParHommeParJour)) }));
-            Cliquer(FicheDArmee.MARCHER); f.Afficher(); Assert.That(f.EnVisee, Is.True); f.Viser(PARIS); f.Afficher(); Assert.That(f.Confirmer(), Is.False, "la marche part avant que le monde ait dit la route"); PartieFigee.Attendre(() => { f.Afficher(); return f.Marche != null; }); JugesDeLEcran.Juger(toile, IDENTIFIANTS);
-            Assert.That(ordres, Is.Empty); Assert.That(Ligne("Destination"), Is.EqualTo(new[] { "Vers Paris", TexteDuMonde.Nombre((long)Math.Round(f.Marche.Km)) + " km · " + TexteDuMonde.Jours(f.Marche.Jours) })); Cliquer(FicheDArmee.RENONCER); f.Afficher(); Assert.That(f.Visee, Is.Null); Assert.That(Offerte(FicheDArmee.CONFIRMER), Is.False);
-            f.Viser(PARIS); PartieFigee.Attendre(() => { f.Afficher(); return f.Marche != null; }); Cliquer(FicheDArmee.CONFIRMER); Parti("marcher", ("armee", a.Identifiant), ("cell", PARIS)); Assert.That(f.Visee, Is.Null, "l'ordre reçu, la visée finit");
+            var etat = PartieFigee.Etat(); var a = etat.Ordres.Armees[0]; var f = Tenir(etat, DevisDe(m => m["jours"] = 4d)); JugesDeLEcran.Juger(toile, IDENTIFIANTS); Assert.That(Ligne("Ordres"), Is.EqualTo(new[] { TexteDuMonde.Nombre(a.Hommes), MotsDuPays.Duree(a.VivresKg / (a.Hommes * etat.Ordres.Levee.RationKgParHommeParJour)) }));
+            Cliquer(FicheDArmee.MARCHER); f.Afficher(); Assert.That(f.EnVisee, Is.True); JugesDeLEcran.Juger(toile, IDENTIFIANTS); Cliquer(FicheDArmee.MARCHER); f.Afficher(); Assert.That(f.EnVisee, Is.False, "le même bouton ne lâche pas la visée");
+            f.Viser(PARIS); PartieFigee.Attendre(() => { f.Afficher(); return main.Depot.Envoye != null; }); string[] dite = { "Vers Paris", Longueur(f.Marche.Km, 4) }; Assert.That(Ligne(FicheDArmee.ROUTE), Is.EqualTo(dite)); Parti("marcher", ("armee", a.Identifiant), ("cell", PARIS));
+            // Le monde n'a pas encore redit l'ordre : la fiche le tient déjà pour donné. Redit, la terre désignée lui laisse la place, et la ligne ne change pas.
+            string[] donnee = { "Vers Paris", dite[1] + " · " + FicheDArmee.DEMAIN }; Images(f); Assert.That(Ligne(FicheDArmee.ROUTE), Is.EqualTo(donnee)); JugesDeLEcran.Juger(toile, IDENTIFIANTS); Assert.That(f.Visee, Is.EqualTo(PARIS));
+            etat.Lire(PartieFigee.Lire(PartieFigee.Lecture(d => Objet(Liste(d["ordres"], "armees")[0])["ordre"] = new Dictionary<string, object> { ["type"] = "marcher", ["destination"] = new List<object> { (double)PARIS, 0d } }))); Images(f); Assert.That((f.Visee, f.Vers), Is.EqualTo(((long?)null, (long?)PARIS))); Assert.That(Ligne(FicheDArmee.ROUTE), Is.EqualTo(donnee)); Assert.That(ordres, Is.Empty, "l'ordre part deux fois");
+            // Tant que le jour n'est pas passé, une autre terre donne un autre ordre ; il remplace le premier.
+            f.Viser(10434); PartieFigee.Attendre(() => { f.Afficher(); main.Depot.Pas(); return ordres.Count > 0; }); Parti("marcher", ("armee", a.Identifiant), ("cell", 10434L));
+        }
+        // Une route plus longue que les vivres ne part pas d'un clic : elle attend l'accord du joueur, ou qu'il y renonce.
+        [Test] public void Une_marche_sans_assez_de_vivres_attend_l_accord()
+        {
+            var etat = PartieFigee.Etat(); var a = etat.Ordres.Armees[0]; var f = Tenir(etat); f.Viser(PARIS); Assert.That(f.Confirmer(), Is.False, "la marche part avant que le monde ait dit la route"); PartieFigee.Attendre(() => { f.Afficher(); return f.Marche != null; });
+            double jours = a.VivresKg / (a.Hommes * etat.Ordres.Levee.RationKgParHommeParJour); Assert.That(jours, Is.LessThan(f.Marche.Jours), "échantillon faussé : les vivres suffisent"); Images(f); Assert.That(ordres, Is.Empty, "la marche part sans assez de vivres"); JugesDeLEcran.Juger(toile, IDENTIFIANTS);
+            Assert.That(Ligne(FicheDArmee.ROUTE), Is.EqualTo(new[] { "Vers Paris", TexteDuMonde.Jours(f.Marche.Jours) + ", vivres pour " + MotsDuPays.Duree(jours) })); Cliquer(FicheDArmee.RENONCER); f.Afficher(); Assert.That((f.Visee, f.Vers), Is.EqualTo(((long?)null, (long?)null))); Assert.That(Offerte(FicheDArmee.CONFIRMER), Is.False);
+            f.Viser(PARIS); PartieFigee.Attendre(() => { f.Afficher(); return f.Marche != null; }); Cliquer(FicheDArmee.CONFIRMER); Parti("marcher", ("armee", a.Identifiant), ("cell", PARIS)); Images(f); Assert.That(Offerte(FicheDArmee.CONFIRMER), Is.False, "l'ordre donné se confirme encore"); Assert.That(ordres, Is.Empty, "l'ordre part deux fois");
         }
         [Test] public void Une_marche_refusee_dit_sa_raison_et_ne_part_pas()
         {
-            Lecture<OrdresDeGuerre> Refusee() { var d = Objet(PartieFigee.Document("partie-savoie"), "ordres"); Objet(Objet(Liste(d, "armees")[0])["marche"])["refus"] = "la mer coupe la route"; return ClientGuerre.RelireOrdres(PartieFigee.Ecrire(d), SAVOIE); }
-            var f = Tenir(PartieFigee.Etat(), (m, c) => Refusee()); f.Viser(PARIS); PartieFigee.Attendre(() => { f.Afficher(); return f.Marche != null; }); Eteinte(FicheDArmee.CONFIRMER, "la mer coupe la route"); Assert.That(f.Confirmer(), Is.False); Assert.That(ordres, Is.Empty);
-            Eteinte(FicheDArmee.ASSIEGER, "cette place est à vous");
+            var f = Tenir(PartieFigee.Etat(), DevisDe(m => { m["refus"] = "la mer coupe la route"; m["jours"] = 4d; })); f.Viser(PARIS); PartieFigee.Attendre(() => { f.Afficher(); return f.Marche != null; }); Images(f); Assert.That(Ligne(FicheDArmee.ROUTE), Is.EqualTo(new[] { "Vers Paris", MotsDuPays.Phrase("la mer coupe la route") }));
+            Assert.That(Offerte(FicheDArmee.CONFIRMER), Is.False); Assert.That(f.Confirmer(), Is.False); Assert.That(ordres, Is.Empty); Eteinte(FicheDArmee.ASSIEGER, "cette place est à vous");
+        }
+        // Un ordre déjà donné, une armée déjà en marche ou au siège : la fiche dit où elle va, ce qui lui reste, et tient le bouton de ce qu'elle fait.
+        [Test] public void La_fiche_dit_ou_va_l_armee()
+        {
+            Dictionary<string, object> Donne(string type) => new Dictionary<string, object> { ["type"] = type, ["destination"] = null };
+            // `tenu` : le seul bouton allumé ; `dit` : la ligne de route, vide quand elle ne s'écrit pas.
+            void Juger(EtatDuPays etat, string tenu, params string[] dit)
+            {
+                var f = Tenir(etat); Images(f, 2); Assert.That(Ligne(FicheDArmee.ROUTE), Is.EqualTo(dit)); JugesDeLEcran.Juger(toile, IDENTIFIANTS);
+                foreach (string nom in new[] { FicheDArmee.MARCHER, FicheDArmee.ASSIEGER, FicheDArmee.RENVOYER }) Assert.That(JugesDeLEcran.Commande(toile, nom).image.sprite == MatieresCabinet.De(Plaque.Choisi), Is.EqualTo(nom == tenu), nom + " : allumé, ou non, à tort");
+                Object.DestroyImmediate(f.Cadre.gameObject);
+            }
+            Juger(PartieFigee.Etat(), null); Juger(AvecLArmee(a => a["ordre"] = Donne("assieger")), FicheDArmee.ASSIEGER, "Siège de Chambéry", "commence demain"); Juger(AvecLArmee(a => a["ordre"] = Donne("renvoyer_armee")), FicheDArmee.RENVOYER, "Renvoi", "demain");
+            Juger(AvecLArmee(a => { a["destination"] = new List<object> { (double)PARIS, 0d }; a["arrivee"] = new Dictionary<string, object> { ["km"] = 344.2, ["jours"] = 18d }; }), FicheDArmee.MARCHER, "Vers Paris", "encore 344 km · 18 jours");
+            // Au siège de Bourg-en-Bresse, ouvert au jour 48 du monde figé.
+            var assiege = AvecLArmee(a => a["siege"] = 10434d); Juger(assiege, FicheDArmee.ASSIEGER, "Siège de Bourg-en-Bresse", "depuis " + TexteDuMonde.Jours(assiege.Tick - 48));
+        }
+        // La route se lit avant de donner l'ordre : la souris posée sur une terre, l'armée tenue en dit la longueur, et si ses vivres y suffisent.
+        [Test] public void La_marche_se_lit_sous_la_souris_avant_l_ordre()
+        {
+            int lues = 0; Lecture<OrdresDeGuerre> Compter(string m, long c) { System.Threading.Interlocked.Increment(ref lues); return PartieFigee.Ordres(); } var f = Tenir(PartieFigee.Etat(), Compter); Bulle Dite() { var b = new Bulle("terre"); f.Completer(b, PARIS); return b; }
+            f.Apercevoir(PARIS, 0); f.Apercevoir(PARIS, FicheDArmee.POSE_S / 2); Assert.That((lues, f.LectureEnVol, Dite().Lignes.Count), Is.EqualTo((0, false, 0)), "la souris qui passe demande une route"); double t = FicheDArmee.POSE_S; PartieFigee.Attendre(() => { f.Apercevoir(PARIS, t += .01); return Dite().Lignes.Count > 0; });
+            var marche = PartieFigee.Ordres().Donnees.Armees[0].Marche; Assert.That(Dite().Lignes.Select(l => (l.libelle, l.valeur, l.ton)).ToArray(), Is.EqualTo(new[] { ("Marche", Longueur(marche.Km, marche.Jours), Ton.Mauvais), ("Vivres pour", MotsDuPays.Duree(18), Ton.Mauvais) }));
+            for (int i = 0; i < 5; i++) f.Apercevoir(PARIS, t += 1); Assert.That(lues, Is.EqualTo(1), "la même terre se redemande"); f.Apercevoir(10434, t); Assert.That(Dite().Lignes, Is.Empty, "la route d'une terre se dit d'une autre"); f.Choisir(null); f.Apercevoir(PARIS, t += 1); f.Apercevoir(PARIS, t += 1); Assert.That((lues, Dite().Lignes.Count), Is.EqualTo((1, 0)), "sans armée tenue, une route se demande"); Assert.That(ordres, Is.Empty);
+        }
+        // Une armée de la carte se nomme à son survol : à qui elle est, ce qu'elle fait, ses hommes, et ce qui la lie au joueur. La sienne ne dit pas qu'elle est la sienne.
+        [Test] public void Une_armee_se_nomme_sous_la_souris()
+        {
+            var etat = PartieFigee.Etat(); var armees = PartieFigee.Armees().Armees; string Dite(string maison, bool siege) { var a = armees.First(x => x.Maison == maison && x.Siege != null == siege); var b = PagesDuPays.DeLArmee(etat, a); Assert.That(b.EnTexte, Does.Contain(TexteDuMonde.Nombre(a.Hommes))); foreach (string id in IDENTIFIANTS) Assert.That(b.EnTexte, Does.Not.Contain(id)); return b.EnTexte; }
+            Assert.That(Dite(FRANCE, true), Does.StartWith("Armée de France\nAssiège Bourg-en-Bresse.").And.Contain("guerre")); Assert.That(Dite(FRANCE, false), Does.Contain("En marche vers Chambéry.")); Assert.That(Dite(SAVOIE, false), Does.Contain("Au camp, Chambéry.").And.Not.Contain("Avec vous"));
         }
         // Renvoyer une armée se confirme ; une armée que le monde n'a plus ferme sa fiche.
         [Test] public void Renvoyer_se_confirme_et_une_armee_perdue_ferme_sa_fiche()

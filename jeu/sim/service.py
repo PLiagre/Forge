@@ -914,12 +914,12 @@ class ServeurMonde(ThreadingHTTPServer):
                 evenements_avant = dict(getattr(self.world, "evenements", {}))
                 avant_le_tick(self.world)
                 if self.ia:
-                    longueur_file = len(self.world.intentions_en_attente)
+                    file_avant = list(self.world.intentions_en_attente)
                     longueur_releve = len(self.releve)
                     try:
                         jouer_ia(self.world, self.releve, self.maisons_de_l_ia())
                     except Exception as exc:
-                        del self.world.intentions_en_attente[longueur_file:]
+                        self.world.intentions_en_attente[:] = file_avant
                         del self.releve[longueur_releve:]
                         if hasattr(self.world, "jauges"):
                             self.world.jauges = jauges_avant

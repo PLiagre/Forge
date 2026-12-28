@@ -15,8 +15,8 @@ namespace Forge.Pont.Tests
         const string EnMarche = "{\"armees\":[{\"avance_km\":40.0,\"cell_id\":10465,\"debut\":2,\"destination\":[10461,0],\"dette_kg\":0.0,\"effectifs\":[[10465,0,300],[10465,1,300],[10465,2,300],[10465,3,300]],\"etapes\":[{\"latitude\":48.1669088,\"longitude\":9.2924595,\"x_m\":4268345.375,\"y_m\":2783959.138}],\"hommes\":1200,\"identifiant\":0,\"maison\":\"seigneurie-2\",\"point\":{\"latitude\":48.776,\"longitude\":9.183,\"x_m\":4260932.34,\"y_m\":2851742.83},\"rang\":0,\"reste_mortalite\":0.0,\"route\":[10461],\"siege\":null,\"vivres_kg\":0.0}],\"date\":{\"annee\":1400,\"jour_de_l_annee\":6},\"guerres\":[{\"agresseur\":\"seigneurie-2\",\"debut\":2,\"defenseur\":\"plausible-10461-0\",\"identifiant\":0}],\"morts_des_armees\":0,\"prises\":[],\"tick\":5}";
         const string Prise = "{\"armees\":[{\"avance_km\":40.0,\"cell_id\":10461,\"debut\":2,\"destination\":null,\"dette_kg\":0.0,\"effectifs\":[[10465,0,300],[10465,1,300],[10465,2,300],[10465,3,300]],\"etapes\":[],\"hommes\":1200,\"identifiant\":0,\"maison\":\"seigneurie-2\",\"point\":{\"latitude\":48.1669088,\"longitude\":9.2924595,\"x_m\":4268345.375,\"y_m\":2783959.138},\"rang\":0,\"reste_mortalite\":0.0,\"route\":[],\"siege\":null,\"vivres_kg\":0.0}],\"date\":{\"annee\":1400,\"jour_de_l_annee\":7},\"guerres\":[{\"agresseur\":\"seigneurie-2\",\"debut\":2,\"defenseur\":\"plausible-10461-0\",\"identifiant\":0}],\"morts_des_armees\":0,\"prises\":[{\"a\":\"seigneurie-2\",\"armee\":0,\"cell_id\":10461,\"de\":\"plausible-10461-0\",\"rangs\":[0,1,2],\"tick\":5}],\"tick\":6}";
         // Les ordres de la maison seigneurie-2 avec la terre 10461 visée et son armée en marche, puis sans terre ni armée.
-        const string OrdresEnMarche = "{\"armees\":[{\"assieger\":{\"refus\":\"l'armée marche encore : elle assiège une fois arrivée\"},\"cell_id\":10465,\"destination\":[10461,0],\"hommes\":1200,\"identifiant\":0,\"marche\":{\"etapes\":[{\"latitude\":48.1669088,\"longitude\":9.2924595,\"x_m\":4268345.375,\"y_m\":2783959.138}],\"jours\":18,\"km\":358.6867608542766,\"refus\":null,\"route\":[10461]},\"rang\":0,\"renvoyer\":{\"hommes\":1200,\"refus\":null,\"vivres_kg\":0.0},\"siege\":null,\"vivres_kg\":0.0}],\"cible\":{\"cell_id\":10461,\"declaration\":{\"refus\":\"vous êtes déjà en guerre avec cette maison\"},\"maitre\":\"plausible-10461-0\"},\"date\":{\"annee\":1400,\"jour_de_l_annee\":6},\"levee\":{\"batiment\":{\"bras_par_jour\":25,\"cell_id\":10465,\"cout_kg\":2400.0,\"journees\":800,\"manque_kg\":0.0,\"nature\":\"caserne\",\"nom\":\"Caserne\",\"refus\":\"une seule caserne par province : la cellule 10465 en a déjà une\"},\"grain_libre_kg\":17084.919665919155,\"lieux\":[{\"cell_id\":10465,\"hommes_max\":320,\"rang\":0},{\"cell_id\":10465,\"hommes_max\":315,\"rang\":1},{\"cell_id\":10465,\"hommes_max\":315,\"rang\":2},{\"cell_id\":10465,\"hommes_max\":314,\"rang\":3}],\"paysans\":78799,\"ration_kg_par_homme_par_jour\":2.5,\"refus\":null},\"maison\":\"seigneurie-2\",\"tick\":5}";
-        const string OrdresSansArmee = "{\"armees\":[],\"cible\":null,\"date\":{\"annee\":1400,\"jour_de_l_annee\":3},\"levee\":{\"batiment\":{\"bras_par_jour\":25,\"cell_id\":10465,\"cout_kg\":2400.0,\"journees\":800,\"manque_kg\":0.0,\"nature\":\"caserne\",\"nom\":\"Caserne\",\"refus\":\"une seule caserne par province : la cellule 10465 en a déjà une\"},\"grain_libre_kg\":20380.019646102774,\"lieux\":[{\"cell_id\":10465,\"hommes_max\":619,\"rang\":0},{\"cell_id\":10465,\"hommes_max\":614,\"rang\":1},{\"cell_id\":10465,\"hommes_max\":614,\"rang\":2},{\"cell_id\":10465,\"hommes_max\":614,\"rang\":3}],\"paysans\":79950,\"ration_kg_par_homme_par_jour\":2.5,\"refus\":null},\"maison\":\"seigneurie-2\",\"tick\":2}";
+        const string OrdresEnMarche = "{\"armees\":[{\"arrivee\":{\"jours\":16,\"km\":318.6867608542766},\"assieger\":{\"refus\":\"l'armée marche encore : elle assiège une fois arrivée\"},\"cell_id\":10465,\"destination\":[10461,0],\"hommes\":1200,\"identifiant\":0,\"marche\":{\"etapes\":[{\"latitude\":48.1669088,\"longitude\":9.2924595,\"x_m\":4268345.375,\"y_m\":2783959.138}],\"jours\":18,\"km\":358.6867608542766,\"refus\":null,\"route\":[10461]},\"ordre\":null,\"rang\":0,\"renvoyer\":{\"hommes\":1200,\"refus\":null,\"vivres_kg\":0.0},\"siege\":null,\"vivres_kg\":0.0}],\"cible\":{\"cell_id\":10461,\"declaration\":{\"refus\":\"vous êtes déjà en guerre avec cette maison\"},\"maitre\":\"plausible-10461-0\"},\"date\":{\"annee\":1400,\"jour_de_l_annee\":6},\"levee\":{\"batiment\":{\"bras_par_jour\":25,\"cell_id\":10465,\"cout_kg\":2400.0,\"journees\":800,\"manque_kg\":0.0,\"nature\":\"caserne\",\"nom\":\"Caserne\",\"refus\":\"une seule caserne par province : elle est déjà bâtie\"},\"grain_libre_kg\":17084.919665919155,\"lieux\":[{\"cell_id\":10465,\"hommes_max\":320,\"rang\":0},{\"cell_id\":10465,\"hommes_max\":315,\"rang\":1},{\"cell_id\":10465,\"hommes_max\":315,\"rang\":2},{\"cell_id\":10465,\"hommes_max\":314,\"rang\":3}],\"paysans\":78799,\"ration_kg_par_homme_par_jour\":2.5,\"refus\":null},\"maison\":\"seigneurie-2\",\"tick\":5}";
+        const string OrdresSansArmee = "{\"armees\":[],\"cible\":null,\"date\":{\"annee\":1400,\"jour_de_l_annee\":3},\"levee\":{\"batiment\":{\"bras_par_jour\":25,\"cell_id\":10465,\"cout_kg\":2400.0,\"journees\":800,\"manque_kg\":0.0,\"nature\":\"caserne\",\"nom\":\"Caserne\",\"refus\":\"une seule caserne par province : elle est déjà bâtie\"},\"grain_libre_kg\":20380.019646102774,\"lieux\":[{\"cell_id\":10465,\"hommes_max\":619,\"rang\":0},{\"cell_id\":10465,\"hommes_max\":614,\"rang\":1},{\"cell_id\":10465,\"hommes_max\":614,\"rang\":2},{\"cell_id\":10465,\"hommes_max\":614,\"rang\":3}],\"paysans\":79950,\"ration_kg_par_homme_par_jour\":2.5,\"refus\":null},\"maison\":\"seigneurie-2\",\"tick\":2}";
         // Quatre terres, trois pays, dans la forme servie : les habitants de chaque pays (le Saint-Empire n'a aucune terre : 0), la maison du pays (sa tête), son suzerain et son ensemble (le Wurtemberg est vassal du Saint-Empire, seul à porter un ensemble),
         // et la maison de chaque terre (la tête de la suzeraineté de son maître).
         // La terre 10452 est de la maison Wittelsbach mais du pays Saint-Empire, dont la tête est Luxembourg ; son lieu de rang 2 est du pays Bohême (`autres_pays`), les autres terres n'en ont aucun.
@@ -285,7 +285,7 @@ namespace Forge.Pont.Tests
                 Assert.IsTrue(o.Levee.Refus == null && o.Levee.Paysans == 78799 && o.Levee.GrainLibreKg == 17084.919665919155 && o.Levee.RationKgParHommeParJour == 2.5);
                 CollectionAssert.AreEqual(new[] { (10465L, 0L, 320L), (10465L, 1L, 315L), (10465L, 2L, 315L), (10465L, 3L, 314L) }, o.Levee.Lieux.Select(x => (x.CellId, x.Rang, x.HommesMax)).ToArray());
                 var b = o.Levee.Batiment; Assert.IsTrue(b != null && b.Nature == "caserne" && b.Nom == "Caserne" && b.CellId == 10465 && b.Journees == 800 && b.BrasParJour == 25 && b.CoutKg == 2400.0 && b.ManqueKg == 0.0);
-                Assert.AreEqual("une seule caserne par province : la cellule 10465 en a déjà une", b.Refus);
+                Assert.AreEqual("une seule caserne par province : elle est déjà bâtie", b.Refus);
                 Assert.IsTrue(o.Cible != null && o.Cible.CellId == 10461 && o.Cible.Maitre == "plausible-10461-0" && o.Cible.RefusDeDeclaration == "vous êtes déjà en guerre avec cette maison");
                 Assert.AreEqual(1, o.Armees.Count); var a = o.Armees[0];
                 Assert.IsTrue(a.Identifiant == 0 && a.CellId == 10465 && a.Rang == 0 && a.Hommes == 1200 && a.VivresKg == 0 && a.Siege == null);
@@ -294,17 +294,34 @@ namespace Forge.Pont.Tests
                 CollectionAssert.AreEqual(new[] { 10461L }, a.Marche.Route); CollectionAssert.AreEqual(new[] { (4268345.375, 2783959.138) }, a.Marche.Etapes.Select(p => (p.X, p.Y)).ToArray());
                 Assert.AreEqual("l'armée marche encore : elle assiège une fois arrivée", a.RefusDuSiege);
                 Assert.IsTrue(a.RefusDuRenvoi == null && a.HommesRendus == 1200 && a.VivresRendusKg == 0);
+                Assert.IsTrue(a.Ordre == null && a.Arrivee != null && a.Arrivee.Jours == 16 && a.Arrivee.Km == 318.6867608542766, "ce qui reste à marcher n'est pas lu");
                 Assert.Throws<NotSupportedException>(() => ((IList<LieuDeLevee>)o.Levee.Lieux).Add(null));
                 Assert.Throws<NotSupportedException>(() => ((IList<long>)a.Marche.Route).Add(1));
             }
             CollectionAssert.AreEqual(new[] { "GET /guerres/ordres?maison=seigneurie-2&cell=10461" }, Recues());
         }
 
+        // L'ordre donné aujourd'hui à une armée se lit avec sa destination, et une armée qui ne marche pas n'a pas d'arrivée ; une destination n'accompagne qu'une marche.
+        [Test] public void L_ordre_du_jour_se_lit_avec_sa_destination()
+        {
+            string Donne(string ordre) => Muter(OrdresEnMarche, "\"ordre\":null", "\"ordre\":" + ordre); string auCamp = Muter(OrdresEnMarche, "\"arrivee\":{\"jours\":16,\"km\":318.6867608542766}", "\"arrivee\":null");
+            string[] bons = { Donne("{\"destination\":[10452,2],\"type\":\"marcher\"}"), Donne("{\"destination\":null,\"type\":\"assieger\"}"), Donne("{\"destination\":null,\"type\":\"renvoyer_armee\"}"), auCamp };
+            (string corps, string faute)[] mauvais = { (Donne("{\"destination\":null,\"type\":\"marcher\"}"), "destination"), (Donne("{\"destination\":[10452,2],\"type\":\"assieger\"}"), "destination"), (Donne("{\"destination\":null,\"type\":\"camper\"}"), "camper"), (Donne("\"marcher\""), "un objet ou null") };
+            Servir(bons.Concat(mauvais.Select(m => m.corps)).ToArray());
+            using (var c = Client())
+            {
+                OrdresDUneArmee Lire() { var l = c.LireOrdres(Maison, 10461); Assert.IsTrue(l.Presente, l.Absence); return l.Donnees.Armees[0]; }
+                var marche = Lire().Ordre; Assert.IsTrue(marche.Type == OrdreDuJour.MARCHER && marche.Destination.CellId == 10452 && marche.Destination.Rang == 2);
+                var siege = Lire().Ordre; Assert.IsTrue(siege.Type == OrdreDuJour.ASSIEGER && siege.Destination == null); Assert.AreEqual(OrdreDuJour.RENVOYER, Lire().Ordre.Type); Assert.IsNull(Lire().Arrivee);
+                foreach (var (corps, faute) in mauvais) { var l = c.LireOrdres(Maison, 10461); Assert.IsTrue(!l.Presente && !string.IsNullOrEmpty(l.Absence), corps + " : lu malgré la faute"); StringAssert.Contains("armees[0].ordre", l.Absence); StringAssert.Contains(faute, l.Absence); }
+            }
+        }
+
         // Le devis de la caserne servi à null (capitale hors de la carte) est une mesure ; un refus nul dit qu'elle serait acceptée.
         [Test] public void Le_devis_de_la_caserne_nul_ou_sans_refus_est_lu_tel_quel()
         {
-            string sansRefus = Muter(OrdresSansArmee, "\"refus\":\"une seule caserne par province : la cellule 10465 en a déjà une\"", "\"refus\":null");
-            string nul = Muter(OrdresSansArmee, "\"batiment\":{\"bras_par_jour\":25,\"cell_id\":10465,\"cout_kg\":2400.0,\"journees\":800,\"manque_kg\":0.0,\"nature\":\"caserne\",\"nom\":\"Caserne\",\"refus\":\"une seule caserne par province : la cellule 10465 en a déjà une\"}", "\"batiment\":null");
+            string sansRefus = Muter(OrdresSansArmee, "\"refus\":\"une seule caserne par province : elle est déjà bâtie\"", "\"refus\":null");
+            string nul = Muter(OrdresSansArmee, "\"batiment\":{\"bras_par_jour\":25,\"cell_id\":10465,\"cout_kg\":2400.0,\"journees\":800,\"manque_kg\":0.0,\"nature\":\"caserne\",\"nom\":\"Caserne\",\"refus\":\"une seule caserne par province : elle est déjà bâtie\"}", "\"batiment\":null");
             Servir(sansRefus, nul);
             using (var c = Client())
             {
@@ -318,7 +335,7 @@ namespace Forge.Pont.Tests
         [Test] public void Le_grain_qui_manque_a_la_caserne_est_lu_tel_quel()
         {
             string manque = Muter(Muter(OrdresSansArmee, "\"manque_kg\":0.0", "\"manque_kg\":615.5"),
-                "\"refus\":\"une seule caserne par province : la cellule 10465 en a déjà une\"", "\"refus\":\"grenier insuffisant : 2400 kg de grain demandés, 1784.5 kg disponibles\"");
+                "\"refus\":\"une seule caserne par province : elle est déjà bâtie\"", "\"refus\":\"grenier insuffisant : 2400 kg de grain demandés, 1784.5 kg disponibles\"");
             Servir(manque);
             using (var c = Client())
             {
@@ -440,7 +457,9 @@ namespace Forge.Pont.Tests
                 (Muter(OrdresEnMarche, "\"refus\":null,\"vivres_kg\":0.0}", "\"refus\":null,\"vivres\":0.0}"), "armees[0].renvoyer.vivres_kg"),
                 (Muter(OrdresEnMarche, "\"renvoyer\":{\"hommes\":1200,\"refus\":null", "\"renvoyer\":{\"hommes\":1200,\"refuss\":null"), "armees[0].renvoyer.refus"),
                 (Muter(OrdresEnMarche, "\"siege\":null", "\"sieges\":null"), "armees[0].siege"), (Muter(OrdresEnMarche, "\"destination\":[10461,0]", "\"destinations\":[10461,0]"), "armees[0].destination"),
-                (Muter(OrdresEnMarche, "\"armees\":[", "\"armeess\":["), "armees"),
+                (Muter(OrdresEnMarche, "\"armees\":[", "\"armeess\":["), "armees"), (Muter(OrdresEnMarche, "\"ordre\":null", "\"ordres\":null"), "armees[0].ordre"),
+                (Muter(OrdresEnMarche, "\"ordre\":null", "\"ordre\":{\"destination\":null}"), "armees[0].ordre.type"), (Muter(OrdresEnMarche, "\"ordre\":null", "\"ordre\":{\"type\":\"assieger\"}"), "armees[0].ordre.destination"),
+                (Muter(OrdresEnMarche, "\"arrivee\":{", "\"arrivees\":{"), "armees[0].arrivee"), (Muter(OrdresEnMarche, "\"jours\":16", "\"duree\":16"), "armees[0].arrivee.jours"), (Muter(OrdresEnMarche, "\"km\":318.6867608542766", "\"reste\":318.6867608542766"), "armees[0].arrivee.km"),
                 (Muter(OrdresEnMarche, "\"identifiant\":0", "\"id\":0"), "armees[0].identifiant"), (Muter(OrdresEnMarche, "\"hommes\":1200,\"identifiant\"", "\"gens\":1200,\"identifiant\""), "armees[0].hommes"),
             };
             Servir(fautes.Select(f => f.corps).ToArray());
@@ -509,6 +528,7 @@ namespace Forge.Pont.Tests
             {
                 (Muter(OrdresEnMarche, "\"maison\":\"seigneurie-2\"", "\"maison\":\"seigneurie-3\""), "maison"), (Muter(OrdresEnMarche, "\"jours\":18", "\"jours\":18.5"), "armees[0].marche.jours"),
                 (Muter(OrdresEnMarche, "\"refus\":\"l'armée marche encore : elle assiège une fois arrivée\"", "\"refus\":\"\""), "armees[0].assieger.refus"),
+                (Muter(OrdresEnMarche, "\"km\":318.6867608542766", "\"km\":-1.0"), "armees[0].arrivee.km"), (Muter(OrdresEnMarche, "\"jours\":16", "\"jours\":-1"), "armees[0].arrivee.jours"),
                 (Muter(OrdresEnMarche, "\"km\":358.6867608542766", "\"km\":-1.0"), "armees[0].marche.km"), (Muter(OrdresEnMarche, "\"marche\":{\"etapes\":[{\"latitude\":48.1669088,\"longitude\":9.2924595,\"x_m\":4268345.375,\"y_m\":2783959.138}],\"jours\":18,\"km\":358.6867608542766,\"refus\":null,\"route\":[10461]}", "\"marche\":[]"), "armees[0].marche"),
                 (Muter(OrdresEnMarche, "\"cible\":{", "\"cible\":3,\"x\":{"), "cible"),
             };

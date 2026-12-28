@@ -201,6 +201,42 @@ namespace Forge.Pont.Tests {
             Assert.IsTrue(carte.Marquer(une, rouge) && carte.Retirer(une) && carte.Marquee == null && !carte.Marquer(une, rouge), "une cellule retirée reste marquée"); carte.Pas(6);
             Assert.IsTrue(AutourDe(10, marge).All(v => v.distance == portee), "la marque d'une cellule retirée se dessine encore");
         }
+        // La cellule sous la souris se dit au shader par ses numéros de texel, une seule à la fois : ni sa teinte ni la marque ne changent. Une cellule que
+        // la carte ne dessine pas ne se survole pas.
+        [Test] public void Le_survol_dit_une_cellule_sans_toucher_a_la_palette_ni_a_la_marque() {
+            Servir(0, 200, Fixture); CarteLue lue = Lue(out PointCarte o); Poser(); long une = lue.Cellules[10].CellId, autre = lue.Cellules[300].CellId; var loin = new Vector4(-1, -1, 0, 0);
+            carte.Survoler(une); Assert.IsNull(carte.SousLaSouris, "un survol avant la pose");
+            Lire(1); TerrainDeCarte t = carte.Terrain; Vector4 Lieux(int rang) => new Vector4(t.PremierLieuDe(rang) + 1, t.PremierLieuDe(rang) + t.LieuxDe(rang), 0, 0); Color teinte = carte.TeinteDe(une).Value;
+            Assert.AreEqual(loin, Matiere.GetVector("_LieuxSurvoles")); Assert.IsTrue(carte.Marquer(autre, Color.red)); carte.Pas(2);
+            carte.Survoler(une); carte.Pas(3); Assert.IsTrue(carte.SousLaSouris == une && carte.Marquee == autre); Assert.AreEqual(Lieux(10), Matiere.GetVector("_LieuxSurvoles"), "le shader ne sait pas quels lieux éclaircir"); Assert.AreEqual(Lieux(300), Matiere.GetVector("_LieuxMarques"));
+            Assert.IsTrue(Proches(Versee(10), teinte) && carte.TeinteDe(une) == teinte, "le survol a touché la palette");
+            carte.Survoler(autre); Assert.AreEqual(Lieux(300), Matiere.GetVector("_LieuxSurvoles")); carte.Survoler(-5); Assert.IsTrue(carte.SousLaSouris == null && Matiere.GetVector("_LieuxSurvoles") == loin, "une cellule que la carte ne dessine pas laisse survolée celle d'avant");
+            carte.Survoler(une); Assert.IsTrue(carte.Retirer(une) && carte.SousLaSouris == null && Matiere.GetVector("_LieuxSurvoles") == loin, "une cellule retirée reste survolée");
+            carte.Survoler(autre); carte.Survoler(null); Assert.IsTrue(carte.SousLaSouris == null && Matiere.GetVector("_LieuxSurvoles") == loin, "la souris partie, la cellule reste éclaircie");
+        }
+        // Ce que le joueur voit, à l'image : la terre sous la souris plus claire qu'un instant plus tôt, la marque qui la cerne de sa couleur, le pays désigné éclairci tout entier et
+        // bordé en deçà de sa frontière. La terre d'à côté ne change jamais.
+        [Test] public void Le_survol_la_marque_et_le_pays_designe_se_voient_a_l_image() {
+            const int COTE = 480; objet = new GameObject("Carte du test"); carte = objet.AddComponent<CarteDessinee>(); var cam = new GameObject("Caméra du test").AddComponent<Camera>(); cam.transform.SetParent(objet.transform, false); carte.camera = cam;
+            cam.orthographic = true; cam.orthographicSize = 12; cam.nearClipPlane = 1; cam.farClipPlane = 500; cam.transform.SetPositionAndRotation(new Vector3(0, 100, 0), Quaternion.Euler(90, 0, 0)); var ecran = new RenderTexture(COTE, COTE, 24); cam.targetTexture = ecran; cam.aspect = 1;
+            try {
+                var deux = new CarteLue(2, new[] { Carre(7, 0), Carre(8, 10000) }); carte.Montrer(deux, FormesDeTest.UnLieuParCellule(deux)); var gris = new Color(.3f, .3f, .3f, 1f); carte.Habiller(gris, gris, gris); carte.MontrerLesLiseres(false);
+                foreach (long id in new[] { 7L, 8L }) Assert.IsTrue(carte.Teinter(id, gris) && carte.Rattacher(id, id == 7 ? "a" : "b", gris));
+                Color[] Image() { Verser(); cam.Render(); var lu = new Texture2D(COTE, COTE, TextureFormat.RGBA32, false); RenderTexture.active = ecran; try { lu.ReadPixels(new Rect(0, 0, COTE, COTE), 0, 0); lu.Apply(); return lu.GetPixels(); } finally { RenderTexture.active = null; UnityEngine.Object.DestroyImmediate(lu); } }
+                float En(Color[] image, float x) { Vector3 e = cam.WorldToScreenPoint(new Vector3(x, 0, 0)); return image[(int)e.y * COTE + (int)e.x].grayscale; }
+                // Les pixels verts, à l'ouest puis à l'est du côté commun.
+                (int ouest, int est) Verts(Color[] image) { int milieu = Mathf.RoundToInt(cam.WorldToScreenPoint(Vector3.zero).x), o = 0, e = 0; for (int k = 0; k < image.Length; k++) if (image[k].g > .45f && image[k].r < .25f && image[k].b < .25f) { if (k % COTE < milieu) o++; else e++; } return (o, e); }
+                Color[] nue = Image(); float sept = En(nue, -5), huit = En(nue, 5); Assert.IsTrue(sept > .1f && sept < .7f && Verts(nue) == (0, 0), "échantillon faussé : " + sept + ", " + Verts(nue));
+                carte.Survoler(7); Color[] survolee = Image(); Assert.Greater(En(survolee, -5), sept + .05f, "la terre sous la souris ne s'éclaircit pas"); Assert.AreEqual(huit, En(survolee, 5), .01f, "la terre d'à côté a changé");
+                carte.Survoler(null); Assert.AreEqual(sept, En(Image(), -5), .01f, "la souris partie, la terre reste éclaircie");
+                var vert = new Color(0f, .9f, 0f, 1f); Assert.IsTrue(carte.Marquer(7, vert)); Color[] marquee = Image(); var (o, e) = Verts(marquee); Assert.Greater(o, 4 * COTE / 4, "la terre choisie n'est pas cernée : " + o + " pixels"); Assert.Greater(En(marquee, -5), sept + .02f, "la terre choisie ne s'éclaircit pas"); Assert.AreEqual(huit, En(marquee, 5), .01f, "la terre d'à côté a changé");
+                carte.Demarquer(); Assert.AreEqual((0, 0), Verts(Image()), "la marque partie laisse son trait");
+                carte.Designer(7, vert); Assert.AreEqual("a", carte.PaysDesigne); Color[] designe = Image(); (o, e) = Verts(designe); Assert.IsTrue(o > COTE / 4 && e == 0, "le pays désigné n'est pas bordé de son côté de la frontière : " + o + " et " + e + " pixels"); Assert.Greater(En(designe, -5), sept + .02f, "le pays désigné ne s'éclaircit pas"); Assert.AreEqual(huit, En(designe, 5), .01f, "le pays d'à côté a changé");
+                // Désigné par une terre, le pays est celui qui la tient à l'instant : la terre d'à côté le rejoint, elle s'éclaircit avec lui.
+                Assert.IsTrue(carte.Rattacher(8, "a", gris)); Assert.Greater(En(Image(), 5), huit + .02f, "une terre qui rejoint le pays désigné ne s'éclaircit pas");
+                carte.Designer(null, vert); Assert.IsNull(carte.PaysDesigne); Color[] rien = Image(); Assert.IsTrue(Verts(rien) == (0, 0) && Mathf.Abs(En(rien, -5) - sept) < .01f, "le pays reste désigné");
+            } finally { cam.targetTexture = null; UnityEngine.Object.DestroyImmediate(ecran); }
+        }
         // Un éclat couvre la teinte d'autant de cellules qu'on veut, sans la changer, à l'opacité qui le dit au shader ; la
         // marque, un trait, ne le touche pas.
         [Test] public void Un_eclat_couvre_des_cellules_sans_changer_leur_teinte_et_la_marque_ne_le_touche_pas() {

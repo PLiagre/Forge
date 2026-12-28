@@ -4,7 +4,7 @@ using UnityEngine.UI;
 namespace Forge.Interface
 {
     // La plaque d'une armée, à l'écran, au-dessus de sa figurine : une bande à la couleur de son pays, le signe de ce qu'elle fait (en marche, au siège, au camp) et le
-    // nombre de ses hommes. Elle garde sa taille à toute distance ; celle de l'armée que le joueur tient est cerclée d'or.
+    // nombre de ses hommes. Elle garde sa taille à toute distance ; celle de l'armée que le joueur tient, ou a sous la souris, est cerclée d'or.
     public sealed class PlaqueDArmee
     {
         public const string NOM = "Plaque d'armée"; public const float HAUTEUR = 26, BANDE = 6, SIGNE = 18, MARGE = 5; const float BORD = 2;

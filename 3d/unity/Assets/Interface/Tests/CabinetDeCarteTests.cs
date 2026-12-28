@@ -416,7 +416,7 @@ namespace Forge.Interface.Tests
             Poser(horloge, "Lue", Horloge(6)); cabinet.Afficher(); Assert.That(pause.Geste.Engage, Is.False, "le bouton reste mis en avant quand le temps file"); Poser(horloge, "Lue", Horloge(0)); cabinet.Afficher(); Assert.That(pause.Geste.Engage, Is.True);
             pause.Clic.onClick.Invoke(); Assert.That(VitesseDemandee(horloge), Is.Not.Null, "contre-épreuve : le bouton lance le temps");
         }
-        // À l'accueil, un clic sur une terre montre son pays : la terre se marque, elle ne se garde pas. Les sièges des départs conseillés s'éclairent.
+        // À l'accueil, un clic sur une terre montre son pays, que la carte désigne tout entier : la terre elle-même ne se marque ni ne se garde. Les sièges des départs conseillés s'éclairent.
         [Test] public void Les_terres_conseillees_s_eclairent_et_un_clic_montre_leur_pays()
         {
             // La carte dessine les terres 10340 et 77 ; la fiche 43 conseille une terre (9999) qu'elle ne dessine pas.
@@ -435,11 +435,13 @@ namespace Forge.Interface.Tests
 
             var commencer = cabinet.Accueil.Commencer; Assert.That(commencer.interactable, Is.False, "sans pays choisi, « Commencer » est inactif");
             Assert.That(Geste(Terre(10340, "Ville test"), O, O), Is.True); cabinet.Afficher(); Assert.That(cabinet.Retenue, Is.Null, "l'accueil garde une terre"); Assert.That(cabinet.Volet.Montree, Is.Null, "l'accueil ouvre une province");
-            Assert.That(carte.Marquee, Is.EqualTo(10340), "la marque passe devant l'éclat");
+            Assert.That(carte.Marquee, Is.Null, "l'accueil marque une terre au lieu d'un pays"); Assert.That(carte.PaysDesigne, Is.Null, "un pays désigné avant que les terres soient lues");
+            var terres = new TerresDeLaCarte(1, new DateDuMonde(1400, 1), new[] { new PaysDeLaCarte("seigneurie-42", "Despotat témoin") }, new[] { new TerreLue(10340, "seigneurie-42", "seigneurie-42"), new TerreLue(77, "m77", null) }); Poser(racine.GetComponent<CarteDeLaGuerre>(), "Terres", terres); Assert.That(carte.Rattacher(10340, "seigneurie-42", Color.gray), Is.True);
+            cabinet.Afficher(); Assert.That(carte.PaysDesigne, Is.EqualTo("seigneurie-42"), "la carte ne désigne pas le pays montré");
             Assert.That(cabinet.Accueil.Montree.Id, Is.EqualTo("seigneurie-42"), "le siège cliqué montre son pays"); Assert.That(cabinet.Accueil.TexteDuNom, Is.EqualTo("Despotat témoin"));
             Assert.That(commencer.interactable, Is.True); Assert.That(cabinet.Relacher(), Is.False);
             Assert.That(Geste(Terre(77, "Ville sans fiche"), O, O), Is.True); cabinet.Afficher(); Assert.That(cabinet.Accueil.Montree.Id, Is.EqualTo("seigneurie-42"), "une terre sans pays ne change pas le pays montré"); Assert.That(Eclairees(), Is.EqualTo(new[] { 10340L }));
-            Jouer(); Assert.That(Eclairees(), Is.Empty, "une maison choisie : plus de terre éclairée"); Assert.That(carte.Marquee, Is.Null, "la marque de l'accueil reste sur la carte");
+            Jouer(); Assert.That(Eclairees(), Is.Empty, "une maison choisie : plus de terre éclairée"); Assert.That((carte.Marquee, carte.PaysDesigne), Is.EqualTo(((long?)null, (string)null)), "le pays reste désigné une fois pris");
             Assert.That(cabinet.Accueil.Panneau.gameObject.activeSelf, Is.False, "l'accueil se ferme quand la maison est servie");
             Poser(partie, "Monde", MondeDe(null)); cabinet.Afficher(); Assert.That(cabinet.Accueil.Ouvert, Is.False, "l'accueil ne revient pas"); Assert.That(Eclairees(), Is.Empty);
         }

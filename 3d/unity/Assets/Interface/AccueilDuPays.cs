@@ -37,6 +37,17 @@ namespace Forge.Interface
         public string Choisi { get; private set; }
         public bool LectureEnVol => vol != null && !vol.IsCompleted;
         public FicheJouable Montree => montree;
+        // Une terre du pays montré, par laquelle la carte le désigne tout entier : son siège, sinon la première qu'il tient. Nulle tant qu'aucun pays n'est montré, ou que les terres
+        // ne sont pas lues.
+        public long? Terre
+        {
+            get
+            {
+                var lues = terres(); if (paysMontre == null || lues == null) return null; if (cherche.pays == paysMontre && ReferenceEquals(cherche.terres, lues)) return cherche.terre;
+                long? terre = montree?.Siege.CellId is long siege && lues.PaysDe(siege) == paysMontre ? siege : lues.Terres.FirstOrDefault(t => t.Pays == paysMontre)?.CellId; cherche = (paysMontre, lues, terre); return terre;
+            }
+        }
+        (string pays, TerresDeLaCarte terres, long? terre) cherche;
         // Ce qui est écrit à l'écran : le nom du pays montré ; sa fiche, une ligne par chose dite ; ce qui empêche de commencer ; et ce que dit « Commencer » au survol. Un pays
         // désigné ne s'y lit qu'à l'image suivante.
         public string TexteDuNom => nomEcrit;
