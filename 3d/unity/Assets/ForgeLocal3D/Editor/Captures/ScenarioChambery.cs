@@ -161,11 +161,11 @@ namespace ForgeLocal3D.Captures
         // l'écran. Attend que le voile se lève et que la caméra se pose. Sans anticrénelage temporel : il mêlerait les lettres à la vue
         // d'avant.
         // Les panneaux se mesurent à l'écran : jusqu'à la photo, la caméra a celui du joueur, pas la fenêtre d'un Unity sans écran. La souris
-        // d'une épreuve attend au bord : là où elle a cliqué, un autre écran montrerait un autre bouton.
+        // d'une épreuve attend hors de l'écran : là où elle a cliqué, un autre écran montrerait un autre bouton, et une maison sous elle se nommerait sur la photo.
         static RenderTexture ecran;
         internal static IEnumerator Montrer(VilleDeMontagne ville)
         {
-            if (ecran == null) ecran = new RenderTexture(1920, 1080, 24) { name = "L'écran du joueur" }; ville.vue.targetTexture = ecran; if (Mouse.current != null) InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = -Vector2.one }); // hors de l'écran : rien n'est survolé
+            if (ecran == null) ecran = new RenderTexture(1920, 1080, 24) { name = "L'écran du joueur" }; ville.vue.targetTexture = ecran; if (Mouse.current != null) InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = -Vector2.one });
             var poste = ville.GetComponent<PosteDeLaCite>(); var toile = poste.Toile; ville.vue.aspect = 1920f / 1080f; ville.vue.GetUniversalAdditionalCameraData().antialiasing = AntialiasingMode.None;
             toile.renderMode = RenderMode.ScreenSpaceCamera; toile.worldCamera = ville.vue; toile.planeDistance = ville.vue.nearClipPlane + ScenarioAccueil.ECART_DE_PLAN;
             for (var a = AttentesDeCapture.Jusqua(() => !poste.Voilee, () => "le voile ne se lève pas"); a.MoveNext();) yield return null;
