@@ -14,9 +14,12 @@ import pytest
 
 from sim.flux import flux_de_lieu, flux_de_maison
 from sim.maisons_servies import (
-    MaisonInconnue, document_de_maison, liste_des_maisons, matiere_des_maisons,
+    MaisonInconnue, avec_les_sources, document_de_maison, liste_des_maisons, matiere_des_maisons,
 )
 from sim.noms import CHEMIN_NOMS, charger_chefs_lieux, nom_de_seigneur, noms_depuis_monde
+from sim.personnages import fiche_plausible
+from sim.places import places_du_monde
+from sim.projection import projeter_epsg3035
 from sim.seigneuries import charger_seigneuries
 from sim.tests.test_carte_servie import _service_local
 from sim.tests.test_monde import requete_service
@@ -26,8 +29,17 @@ from sim.tests.test_monde import lancer_service
 CHAMPS_KG = ('preleve_kg', 'recu_kg', 'du_envoye_kg', 'mange_en_route_kg', 'rendu_kg')
 CHAMPS_FICHE = {
     'id', 'nom', 'sorte', 'suzerain', 'siege', 'lieux', 'part', 'grenier',
-    'flux_30j', 'absents', 'tick', 'date',
+    'flux_30j', 'absents', 'tick', 'date', 'source', 'chef', 'branche_de',
 }
+DONNEES = Path(__file__).parents[2] / 'data'
+
+
+def _sans_sources(fiche):
+    """La fiche servie privée de ce que seul le service ajoute : les champs de la photographie."""
+    nue = {cle: v for cle, v in fiche.items() if cle not in ('source', 'chef', 'branche_de')}
+    nue['lieux'] = [{cle: v for cle, v in lieu.items() if cle != 'source'} for lieu in fiche['lieux']]
+    nue['absents'] = {cle: v for cle, v in fiche['absents'].items() if cle not in ('source', 'chef')}
+    return nue
 
 
 def _lire(port, chemin, methode='GET', intention=None):
@@ -115,7 +127,8 @@ def _verifier_fiche(document, monde, lieux):
     assert document['part'] == monde.parts[identifiant]
     assert document['grenier'] == monde.greniers[identifiant]
     tenus = _tenus(monde, identifiant)
-    assert document['lieux'] == [{'cell_id': cid, 'rang': rang} for cid, rang in tenus]
+    assert _sans_sources(document)['lieux'] == [{'cell_id': cid, 'rang': rang} for cid, rang in tenus]
+    assert all(set(lieu) == {'cell_id', 'rang', 'source'} and lieu['source'].strip() for lieu in document['lieux'])
     flux = document['flux_30j']
     assert set(flux) == set(CHAMPS_KG) | {'partis_personnes', 'arrives_personnes'}
     assert {cle: flux[cle] for cle in CHAMPS_KG} == flux_de_maison(monde, identifiant)
@@ -252,7 +265,7 @@ def test_maisons_plausibles_servies_comme_telles_sans_nom_de_liste(service, docu
 
 
 def _verifier_absents(document):
-    nuls = {cle for cle in ('nom', 'part', 'grenier') if document[cle] is None}
+    nuls = {cle for cle in ('nom', 'part', 'grenier', 'source', 'chef') if document[cle] is None}
     if document['siege']['point'] is None:
         nuls.add('siege')
     assert set(document['absents']) == nuls
@@ -269,8 +282,9 @@ def test_absences_declarees_et_contre_epreuve(service, documents):
         assert fiche['siege'] == {'cell_id': None, 'rang': None, 'nom': maison.siege, 'point': None}
         assert fiche['absents']['siege'] == maison.hors_carte
     fiche = next(f for f in documents[1].values() if not f['absents'])
-    with pytest.raises(AssertionError):
-        _verifier_absents(fiche | {'nom': None})
+    for champ in ('nom', 'chef', 'source'):
+        with pytest.raises(AssertionError):
+            _verifier_absents(fiche | {champ: None})
 
 
 def test_matiere_pure_absences_et_mesures_vides(service):
@@ -285,7 +299,7 @@ def test_matiere_pure_absences_et_mesures_vides(service):
         del monde.parts[plausible.id]
         del monde.greniers[plausible.id]
         matiere = matiere_des_maisons(monde, noms, serveur._places_des_lieux())
-        fiche = document_de_maison(matiere, plausible.id)
+        fiche = avec_les_sources(document_de_maison(matiere, plausible.id), matiere, serveur._sources_des_pays())
         _verifier_absents(fiche)
         assert fiche['nom'] is fiche['part'] is fiche['grenier'] is None
         assert str(plausible.cell_id) in fiche['absents']['nom']
@@ -322,6 +336,160 @@ def test_refus_sans_effet_et_tick_zero(service):
     with _service_local() as (serveur, neuf):
         assert _lire(neuf, '/maisons')[0]['tick'] == 0
         assert _lire(neuf, _route(serveur.world.maisons[0].id))[0]['tick'] == 0
+
+
+def _tables(nom):
+    return json.loads((DONNEES / nom).read_text(encoding='utf-8'))
+
+
+def _source_de_maison_attendue(identifiant, sorte):
+    """Le texte de la table brute ; `None` pour un seigneur plausible."""
+    if sorte == 'plausible':
+        return None
+    numero = int(identifiant.rsplit('-', 1)[1])
+    if sorte == 'seigneurie':
+        return next(s['source'] for s in _tables('seigneuries-1400.json')['seigneuries'] if s['id'] == numero)
+    if sorte == 'vassal':
+        return next(v['source'] for v in _tables('vassaux-1400.json')['vassaux'] if v['id'] == numero)
+    puissances = _tables('puissances-1400.json')
+    if sorte == 'grande maison':
+        return next(m['source'] for m in puissances['maisons'] if m['id'] == numero)
+    return min((a for a in puissances['ancres'] if a['puissance'] == numero), key=lambda a: a['id'])['source']
+
+
+def _sources_des_lieux_attendues(monde):
+    """(cell_id, rang) → (origine, texte), lus dans la table brute des frontières et les places du monde."""
+    document, places = _tables('frontieres-1400.json'), places_du_monde(monde)
+    partages = {p['cell_id']: p['villes'] for p in document['partages']}
+    pays = {cid: ligne['source'] for ligne in document['pays'] for cid in ligne['cellules']}
+    raisons = {t['id']: t['raison'] for t in document['terres_sans_etat']}
+    terres = {l['cell_id']: raisons[l['terre']] for l in document['lacunes']}
+    departs = {m.cell_id: _source_de_maison_attendue(m.id, m.sorte) for m in monde.maisons if m.sorte == 'seigneurie'}
+    attendues = {}
+    for cid, cellule in monde.cells.items():
+        for lieu in cellule.lieux:
+            if cid in departs and lieu.maitre.startswith('seigneurie-'):
+                attendues[cid, lieu.rang] = ('départ', departs[cid])
+            elif cid in partages:
+                place = places[cid][lieu.rang]
+                distances = []
+                for indice, ville in enumerate(partages[cid]):
+                    x, y = projeter_epsg3035(ville['lat'], ville['lon'])
+                    distances.append(((place.x_m - x) ** 2 + (place.y_m - y) ** 2, indice))
+                attendues[cid, lieu.rang] = ('partage', partages[cid][min(distances)[1]]['source'])
+            elif cid in pays:
+                attendues[cid, lieu.rang] = ('pays', pays[cid])
+            else:
+                attendues[cid, lieu.rang] = ('sans État', terres[cid])
+    return attendues
+
+
+def _chef_attendu(maison, noms):
+    """(chef, lacune) d'après le catalogue brut ; un plausible prend le prénom de son bloc de noms."""
+    if maison.sorte == 'plausible':
+        fiche = fiche_plausible(maison.id, noms[maison.cell_id]['maisons'][maison.id])
+    else:
+        fiche = next(c for c in _tables('personnages-1400.json')['chefs'] if c['maison'] == maison.id)
+    if fiche['nom'] is None:
+        return None, fiche['lacunes']['identite']
+    return {'nom': fiche['nom'], 'naissance': fiche['naissance'], 'source': fiche['sources']['identite']}, None
+
+
+def _verifier_sources(fiche, maison, noms, lieux_attendus):
+    source = _source_de_maison_attendue(maison.id, maison.sorte)
+    assert fiche['source'] == source
+    assert ('source' in fiche['absents']) == (source is None)
+    chef, lacune = _chef_attendu(maison, noms)
+    assert fiche['chef'] == chef
+    assert fiche['absents'].get('chef') == lacune
+    for lieu in fiche['lieux']:
+        assert lieu['source'] == lieux_attendus[lieu['cell_id'], lieu['rang']][1], (maison.id, lieu)
+    _verifier_absents(fiche)
+
+
+@pytest.fixture(scope='module')
+def attendus_des_sources(service):
+    monde = service[0].world
+    return noms_depuis_monde(monde), _sources_des_lieux_attendues(monde)
+
+
+def test_chaque_fiche_dit_sa_source_son_chef_et_la_source_de_ses_lieux(service, documents, attendus_des_sources):
+    monde = service[0].world
+    noms, lieux = attendus_des_sources
+    for maison in monde.maisons:
+        _verifier_sources(documents[1][maison.id], maison, noms, lieux)
+    # Chaque sorte de maison et chaque origine de la source d'un lieu a été jugée ; des maisons sans chef aussi.
+    assert {m.sorte for m in monde.maisons} == {'grande maison', 'institution', 'seigneurie', 'vassal', 'plausible'}
+    servis = {(l['cell_id'], l['rang']) for f in documents[1].values() for l in f['lieux']}
+    assert {lieux[couple][0] for couple in servis} == {'départ', 'partage', 'pays', 'sans État'}
+    assert any(f['chef'] is None for f in documents[1].values())
+    liste = documents[0]
+    assert all(not {'source', 'chef'} & set(entree) for entree in liste['maisons'])
+
+
+@pytest.mark.parametrize('identifiant,chef', [
+    ('grande-12', 'Amédée VIII de Savoie'), ('institution-101', 'Guillaume Ier de Rarogne'),
+    ('seigneurie-1', 'Robert Ier de Bar'), ('vassal-1', 'Amédée de Savoie-Achaïe'), ('plausible', None),
+])
+def test_une_maison_de_chaque_sorte(service, documents, attendus_des_sources, identifiant, chef):
+    monde = service[0].world
+    noms, lieux = attendus_des_sources
+    if identifiant == 'plausible':
+        identifiant = next(m.id for m in monde.maisons if m.sorte == 'plausible')
+    maison = next(m for m in monde.maisons if m.id == identifiant)
+    fiche = documents[1][identifiant]
+    _verifier_sources(fiche, maison, noms, lieux)
+    if maison.sorte == 'plausible':
+        assert fiche['source'] is None and fiche['chef']['source'] is None and fiche['chef']['naissance'] is None
+        assert fiche['chef']['nom'].strip() and 'chef' not in fiche['absents'] and fiche['absents']['source']
+    else:
+        assert fiche['chef']['nom'] == chef and 'https://' in fiche['source']
+        assert fiche['chef']['source']['url'].startswith('https://') and fiche['chef']['source']['fait']
+    # Contre-épreuves : la source d'une autre maison, un chef anonyme ou retiré sans raison, la source
+    # d'un lieu changée.
+    autre = documents[1]['grande-3']
+    premier, *reste = fiche['lieux']
+    for faux in (fiche | {'source': autre['source']}, fiche | {'chef': fiche['chef'] | {'nom': ''}},
+                 fiche | {'chef': None}, fiche | {'chef': fiche['chef'] | {'source': autre['chef']['source']}},
+                 fiche | {'lieux': [premier | {'source': autre['lieux'][0]['source']}, *reste]}):
+        with pytest.raises(AssertionError):
+            _verifier_sources(faux, maison, noms, lieux)
+
+
+def test_une_maison_sans_chef_connu_dit_la_lacune(service, documents, attendus_des_sources):
+    maison = next(m for m in service[0].world.maisons if m.id == 'grande-21')
+    noms, lieux = attendus_des_sources
+    fiche = documents[1][maison.id]
+    _verifier_sources(fiche, maison, noms, lieux)
+    assert fiche['chef'] is None and fiche['absents']['chef']
+    with pytest.raises(AssertionError):
+        _verifier_sources(fiche | {'absents': {k: v for k, v in fiche['absents'].items() if k != 'chef'}},
+                          maison, noms, lieux)
+
+
+@pytest.mark.parametrize('origine', ['départ', 'partage', 'pays', 'sans État'])
+def test_un_lieu_de_chaque_origine(documents, attendus_des_sources, origine):
+    _, lieux = attendus_des_sources
+    servis = {(l['cell_id'], l['rang']): l['source'] for f in documents[1].values() for l in f['lieux']}
+    couple = min(c for c in servis if lieux[c][0] == origine)
+    assert servis[couple] == lieux[couple][1]
+    # Contre-épreuve : le texte d'une autre origine n'est pas le sien.
+    ailleurs = min(c for c in servis if lieux[c][0] != origine and lieux[c][1] != lieux[couple][1])
+    assert servis[couple] != lieux[ailleurs][1]
+
+
+def test_un_lieu_pris_garde_sa_source_de_1400(service):
+    serveur, _ = service
+    monde, sources = serveur.world, serveur._sources_des_pays()
+
+    def fiche_de(monde, identifiant):
+        matiere = matiere_des_maisons(monde, serveur._noms, serveur._places_des_lieux())
+        return avec_les_sources(document_de_maison(matiere, identifiant), matiere, sources)
+
+    avant = fiche_de(monde, 'grande-12')['lieux'][0]
+    copie = copy.deepcopy(monde)
+    next(l for l in copie.cells[avant['cell_id']].lieux if l.rang == avant['rang']).maitre = 'grande-3'
+    assert avant in fiche_de(copie, 'grande-3')['lieux']
 
 
 def _verifier_publication(document, attendu):
@@ -407,6 +575,7 @@ def _verifier_modele(texte):
     section = texte.split('## Les maisons servies, vue dérivée')[1].split('\n## ')[0]
     assert all(mot in section for mot in (
         '/maisons', '/maison?id=', '404', 'absents', 'EtatPublie', 'personnes', 'première lecture',
+        '`source`', '`chef`', '1er janvier 1400',
     ))
 
 
@@ -470,9 +639,9 @@ def test_maisons_du_joueur(monkeypatch):
 def _verifier_egalite_photographie(document, fiches, octets):
     from sim.service import _serialiser
     assert document['tick'] == 35
-    assert document['maisons_du_joueur'] == fiches
+    assert document['maisons_du_joueur'] == {cle: _sans_sources(fiche) for cle, fiche in fiches.items()}
     for cle, fiche in document['maisons_du_joueur'].items():
-        assert _serialiser(fiche) == octets[cle]
+        assert _serialiser(fiche) == _serialiser(_sans_sources(json.loads(octets[cle])))
 
 
 def _verifier_identite_photographie(document, joueur, suzerain):
@@ -550,7 +719,7 @@ def test_photographie_rejoue(tmp_path, monkeypatch):
     faux = copy.deepcopy(document)
     faux['maisons_du_joueur']['maison']['flux_30j']['rendu_kg'] += 1
     arrondi = copy.deepcopy(document)
-    arrondi['maisons_du_joueur'] = _round_tree(fiches)
+    arrondi['maisons_du_joueur'] = _round_tree({cle: _sans_sources(fiche) for cle, fiche in fiches.items()})
     assert arrondi != document
     for altere in (faux, arrondi):
         with pytest.raises(AssertionError):
@@ -625,7 +794,7 @@ def test_maison_salaires(monkeypatch):
             with serveur.verrou_tick:
                 fiche = lecteur.submit(_lire, port, _route(joueur)).result(timeout=5)[0]
         verifier(fiche, joueur, tick, date)
-        assert fiche == attendus[joueur]
+        assert _sans_sources(fiche) == attendus[joueur]
         for maison in (joueur, suzerain):
             verifier(_lire(port, _route(maison))[0], maison, tick, date)
             assert {k: attendus[maison]['flux_30j'][k] for k in CHAMPS_KG} == flux_de_maison(monde, maison)
@@ -644,7 +813,7 @@ def test_maison_salaires(monkeypatch):
         monde.greniers[joueur]['nourriture'] = 1000
         _lire(port, '/tick?n=2', 'POST')
         verifier(_lire(port, _route(joueur))[0], joueur, monde.ticks_ecoules, monde.date_simulation)
-        assert document_de_maison(etat.maisons, joueur) == fiche
+        assert document_de_maison(etat.maisons, joueur) == _sans_sources(fiche)
         _lire(port, '/tick?n=30', 'POST')
         assert 'salaires_payes_kg' not in _lire(port, _route(joueur))[0]['flux_30j']
 

@@ -77,9 +77,18 @@ NOURRITURE = c.MARCHANDISE_NOURRITURE
 # elles, le grenier de son maître, un convoi et les cumuls mangé et perdu ; s'y ajoutent l'état de ses quartiers, ses
 # ruines et ce qu'il pose (`quartiers`, `cites`, `modificateurs`). Les 589 autres cellules sont inchangées : la
 # population finit à 65 270 697.
+# Les voisins de la Savoie (Genève, Sion, Saluces, Montferrat) changent, au 365e tick, le registre et les personnes
+# (19 maisons neuves, 16 retirées), le maître de 49 lieux de sept cellules, les greniers (19 neufs, 16 retirés,
+# 13 changés), les convois et les cumuls mangé et perdu ; dans la photographie, les noms, le maître et la place des
+# lieux de ces cellules, la puissance et la maison de deux d'entre elles. Aucune cellule ne change hors du maître de
+# ses lieux : la population reste 65 270 697.
+# Les trois vassaux nommés de la Savoie changent, au 365e tick, le registre et les personnes (10 maisons neuves, 10
+# retirées), le maître de 27 lieux de quatre cellules, les greniers (10 neufs, 10 retirés, 7 changés), les convois et
+# les cumuls mangé et perdu ; dans la photographie, les noms, le maître et la place des lieux de ces cellules. Aucune
+# cellule ne change hors du maître de ses lieux : la population reste 65 270 697.
 EMPREINTES_365 = {
-    "linux": ("2d8e25b886e8ddeb01261ac2e48c9ca62feed994cd57c75d45fd58181e9e5812",
-              "eec059faf3eb8d779590ecd17c8534bc40f7b452dc97fc93e602c6c32b3c354c"),
+    "linux": ("9f60b1ecb3e8b45bf0c4ab0e1dbfbad8774595da2afc01de81eecc0a26b0997f",
+              "38f0ac95aa86b98a00266394eae529eda6f74b6ccb80d55a5c94b17d1c6b3bb6"),
 }
 
 

@@ -55,12 +55,12 @@ def raison_de_refus(monde, identifiant):
     return None
 
 
-_ORDRE_DES_SORTES = ("seigneurie", "grande maison")  # puis les petits seigneurs (`plausible`)
+_ORDRE_DES_SORTES = ("seigneurie", "grande maison", "vassal")  # puis les petits seigneurs (`plausible`)
 
 
 def _rang(maison, baties=()):
     """Les maisons dont la ville est bâtie, dans l'ordre où elle est déclarée ; puis les six seigneuries de départ
-    par numéro, les grandes maisons, les petits seigneurs."""
+    par numéro, les grandes maisons, les vassaux nommés, les petits seigneurs."""
     if maison.id in baties:
         return (-1, baties.index(maison.id), "")
     rang = (_ORDRE_DES_SORTES.index(maison.sorte) if maison.sorte in _ORDRE_DES_SORTES

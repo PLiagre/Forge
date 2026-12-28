@@ -499,8 +499,8 @@ Scandinavie. Chaque région réunit des puissances de 1400 et des terres sans
 est dans une région et une seule. Sa liste `cellules` fait passer une cellule
 à la région qui la nomme, quel que soit son pays : les Ottomans d'Europe et les
 îles vénitiennes et génoises de Grèce vont aux Balkans, la Corse et la Lorraine
-à la France, la Sardaigne et le Piémont à l'Italie, la Flandre à l'Empire, le
-Gotland à la Scandinavie.
+et la Savoie à la France, la Sardaigne, le Piémont, Côme et le val d'Ossola à
+l'Italie, la Flandre à l'Empire, le Gotland à la Scandinavie.
 Une cellule n'est nommée que par une région, et la région qui en nomme une dit
 sa raison.
 
@@ -523,10 +523,22 @@ Britanniques 0,111 ; Hongrie 0,083 ; Balkans 0,080 ; Pologne et Lituanie
 0,052 ; Scandinavie 0,030 ; Russie 0,020.
 
 Une cellule prend la part de sa région : la région qui la nomme, sinon celle de
-son pays (cellule déclarée), sinon celle de la terre sans État de sa lacune ;
-une cellule partagée prend la moyenne des parts des régions de ses villes de
-partage, une par ville, dans l'ordre déclaré (niveau 2). Une cellule de la
-carte sans région est refusée : sa part ne se devine pas.
+son mélange, sinon celle de son pays (cellule déclarée), sinon celle de la terre
+sans État de sa lacune ; une cellule partagée sans mélange prend la moyenne des
+parts des régions de ses villes de partage, une par ville, dans l'ordre déclaré
+(niveau 2). Une cellule de la carte sans région est refusée : sa part ne se
+devine pas.
+
+**Les mélanges** (`melanges` de la table) : la terre d'une cellule se cultive de
+la même façon quel que soit le nombre de ses maîtres, et ses habitants ne
+changent pas parce qu'elle en a plusieurs. Une cellule de mélange cite les
+régions dont sa part fait la moyenne, dans l'ordre, une région pouvant se
+répéter ; ses villes de partage n'y comptent pas. La 10445 (Berne, Fribourg,
+Vaud) fait la moyenne de cinq fois l'Empire et une fois la France, la 10456
+(Gênes, Alexandrie, Asti) de trois fois l'Italie et une fois la France. Une
+cellule n'a qu'un mélange, et aucune région ne la nomme. Le pays et la région de
+chaque lieu ne suivent pas le mélange : un lieu garde ceux de sa ville de
+partage la plus proche.
 
 `World.charger` dérive la part une fois et la pose dans une copie de
 l'enregistrement de carte de la cellule (clé `part_cultivee`,
@@ -541,11 +553,11 @@ parenthèses) :
 
 | Région | Habitants | Cible |
 |---|---|---|
-| France | 10 921 431 | 10 930 934 |
+| France | 10 902 551 | 10 930 934 |
 | Îles Britanniques | 3 617 579 | 3 603 873 |
-| Italie | 8 014 296 | 8 014 110 |
+| Italie | 8 043 990 | 8 014 110 |
 | Ibérie | 6 323 129 | 6 327 465 |
-| Empire | 11 898 078 | 11 869 396 |
+| Empire | 11 887 264 | 11 869 396 |
 | Pologne et Lituanie | 5 873 692 | 5 906 713 |
 | Russie | 718 725 | 722 526 |
 | Hongrie | 2 743 455 | 2 755 195 |
@@ -1842,12 +1854,12 @@ lit ensuite cette valeur dans la carte, sans consulter la vue du fleuve.
 
 La provenance est `data/puissances-1400.json`. La table couvre l'Ouest,
 l'Italie, l'Empire, le Nord, l'Est et l'Orient : Byzance, les Ottomans, les
-Mamelouks, le Maghreb et la Russie de Novgorod. Ses 97 puissances et 131 ancres,
+Mamelouks, le Maghreb et la Russie de Novgorod. Ses 101 puissances et 135 ancres,
 vérifiées contre des sources publiques, sont de **niveau 1** : elles doivent être
 justes dans les grandes lignes au 1er janvier 1400. La nature `principauté`
 désigne une puissance tenue par un duc, un comte ou un prince, comme Milan, la
 Savoie, la Bourgogne, la Bretagne, la Guyenne, Orléans, l'Anjou, le Berry, le
-Bourbonnais, Foix, l'Armagnac, la seigneurie d'Irlande, les comtés d'Ormond et de Desmond, le Bas-Connacht (Íochtar Connacht) des Ó Conchobhair Sligigh, les princes d'Empire
+Bourbonnais, Foix, l'Armagnac, le comté de Genève, les marquisats de Saluces et de Montferrat, la seigneurie d'Irlande, les comtés d'Ormond et de Desmond, le Bas-Connacht (Íochtar Connacht) des Ó Conchobhair Sligigh, les princes d'Empire
 (Autriche, Bavière, Palatinat, Saxe, Misnie, Thuringe, Brandebourg, duché de
 Luxembourg, Brabant, Hollande, Hainaut, Lorraine, Gueldre, Clèves, Hesse,
 Brunswick, Mecklembourg, Poméranie, Holstein, burgraviat de Nuremberg), la
@@ -1858,7 +1870,7 @@ Crispo et la Tripolitaine des Banou Thabit ; `royaume` désigne aussi les royaum
 judicat sarde de Marien V ; `république`, avec Venise, Florence et Gênes, la commune de
 Bologne et Raguse ; `Église` désigne les États de l'Église, les archevêchés
 de Trèves, Cologne, Mayence, Brême, Magdebourg et Salzbourg, les évêchés d'Utrecht,
-de Münster et d'Osnabrück, la principauté de Liège et le patriarcat d'Aquilée ;
+de Münster, d'Osnabrück et de Sion, la principauté de Liège et le patriarcat d'Aquilée ;
 `empire` désigne Byzance, `sultanat` les Ottomans, les Mamelouks et les trois
 puissances du Maghreb, `khanat` la Horde d'Or.
 
@@ -1872,7 +1884,7 @@ de Sigismond aussi.
 Une puissance peut déclarer son `suzerain`, une puissance de la table, avec sa
 `source_suzerain` ; un suzerain inconnu ou une chaîne qui boucle est refusé. Les
 vassaux de la France (Bourgogne, Bretagne, Orléans, Anjou, Berry, Bourbonnais, Foix,
-Armagnac), Gênes, sous le roi de France depuis 1396, la Guyenne sous l'Angleterre, Ormond et Desmond, comtés de la pairie d'Irlande, sous la seigneurie d'Irlande,
+Armagnac, le marquisat de Saluces), Gênes, sous le roi de France depuis 1396, la Guyenne sous l'Angleterre, Ormond et Desmond, comtés de la pairie d'Irlande, sous la seigneurie d'Irlande,
 Naples sous l'Église, la Lituanie et la Mazovie sous la Pologne, la Serbie de Stefan
 Lazarević sous les Ottomans en déclarent un. Le
 suzerain se sert dans la fiche du pays ; il n'entre pas dans le registre des
@@ -1882,7 +1894,8 @@ dont elle est membre (« Saint-Empire »), un texte, avec sa `source_ensemble` ;
 texte vide, une source absente ou vide, une source sans ensemble sont refusés en
 nommant la puissance et le champ. L'ensemble se sert dans la fiche du pays et
 n'entre ni dans le registre, ni dans la vue des puissances, ni dans le tick. Les
-princes d'Empire, la Bohême, Trèves, les cantons, Milan et la Savoie le déclarent :
+princes d'Empire, la Bohême, Trèves, les cantons, Milan, la Savoie, le comté de Genève et l'évêché de
+Sion le déclarent :
 ce sont des racines sans suzerain, et l'élection du roi des Romains, la diète et le
 lien d'Empire restent de **niveau 3**, pas simulés.
 
@@ -1892,7 +1905,8 @@ azimutale équivalente ellipsoïdale GRS80, latitude authalique de Snyder, origi
 52° N et 10° E, fausse abscisse 4 321 000 m et fausse ordonnée 3 210 000 m ; vérifiée
 au centimètre sur les 58 villes et les 5 sièges). Une ancre place le siège d'une
 puissance sans maison (sa première) et sert de capitale à un pays dont le siège de
-la maison n'est pas dans ses lieux ; elle ne décide le pays d'**aucune** cellule. Le
+la maison n'est pas dans ses lieux ; elle ne décide le pays d'**aucune** cellule. L'ancre
+d'une institution peut se déclarer `hors_bourg` (voir « Le siège hors du bourg »). Le
 pays de chaque cellule est celui que la table des frontières décide (ci-dessous) :
 `puissances_depuis_monde` rend `frontieres.decisions_des_frontieres`, et refuse en la
 nommant une cellule du monde que la table ne décide pas. Échanger, déplacer, ajouter
@@ -1953,14 +1967,14 @@ steppes du désert (l'Oued Righ, le Souf, le Zab occidental, le Mzab, les steppe
 Laghouat et de Djelfa, le Djebel Amour, les monts des Ksour, la haute Moulouya, Figuig,
 le Tafilalt, le Drâa, le Sous), des tribus et des oasis dont l'histoire ne nomme pas les
 maîtres. Aucune cellule de la carte ne doit son pays à l'ancre la plus proche. La table
-porte 451 cellules entières, rangées par pays avec une source publique par pays ; 102
-cellules partagées ; 43 lacunes avec leur raison ; 25 pays plus petits que deux lieux,
-déclarés avec leur raison (Calais, Andorre, Saint-Marin, Piombino, Tournai, Péra,
+porte 446 cellules entières, rangées par pays avec une source publique par pays ; 107
+cellules partagées ; 43 lacunes avec leur raison ; 26 pays plus petits que deux lieux,
+déclarés avec leur raison (Calais, Genève, cité de son évêque, Andorre, Saint-Marin, Piombino, Tournai, Péra,
 Théodoro, Lesbos des Gattilusi, une île d'un seul lieu, et les villes libres d'Empire,
 dont Lübeck, Cologne, Francfort, Nuremberg et Metz, chacune avec le pays ou la terre sans
-État qui reçoit son lieu) ; et 153 villes témoins, chacune avec son pays de 1400 et sa
-source, que les preuves lisent, d'une région au moins. Une cellule partagée nomme une
-ville sourcée par pays, 369 en tout, jamais une ville libre ; une ville sans pays
+État qui reçoit son lieu) ; et 159 villes témoins, chacune avec son pays de 1400 et sa
+source, que les preuves lisent, d'une région au moins. Une cellule partagée nomme au
+moins une ville sourcée par pays, 407 en tout, jamais une ville libre ; une ville sans pays
 (`pays: null`) dit sa raison, 27 en tout : Ferrare, Ravenne, Mantoue, Lucques et
 Urbino ; Namur, Berg, Bade, Bamberg, Wurtzbourg, Verdun, Toul, Stuttgart (le Wurtemberg,
 terre de départ, dont les terres hors du siège ne sont pas simulées) ; Groningue et
@@ -1987,8 +2001,8 @@ une lacune ou une ville sans pays sans `terre`, une terre inconnue, une `terre` 
 ville qui a son pays, une terre déclarée deux fois, sans nom ni raison, ou que rien ne
 cite.
 
-Par région, les cellules entières et partagées de ses pays : `ouest` 159 et 44,
-`empire` 25 et 39, `nord` 91 et 1, `est` 65 et 25, `balkans` 55 et 14, `orient` 38
+Par région, les cellules entières et partagées de ses pays : `ouest` 154 et 49,
+`empire` 25 et 42, `nord` 91 et 1, `est` 65 et 25, `balkans` 55 et 14, `orient` 38
 et 8, `maghreb` 28 et aucune. Une cellule de Venise compte dans l'Ouest et dans
 l'Orient ; une cellule partagée compte dans chaque région de ses pays. Avec les 43
 lacunes, la table décide les 596 cellules de la carte figée, et le chargement refuse,
@@ -1996,8 +2010,9 @@ en la nommant, une cellule de la carte qu'elle ne décide pas ; un monde d'épre
 ne porte qu'une part de la carte refuse de même une de ses cellules non décidée.
 
 **Un siège par cellule.** Le registre pose chaque maison au bourg de la cellule de
-sa capitale ou de son siège, et chaque maison posée tient ce bourg : deux sièges ne
-partagent jamais une cellule. Une principauté dont le siège partagerait la cellule
+sa capitale ou de son siège, et chaque maison posée tient ce bourg : deux sièges au
+bourg ne partagent jamais une cellule. Seule exception, déclarée, une maison qui siège
+hors du bourg (« Le siège hors du bourg ») : Genève et Sion. Une principauté dont le siège partagerait la cellule
 d'une autre capitale n'est pas une puissance de la table ; sa ville est sans pays,
 avec cette raison (Bade à Heidelberg, Bamberg à Cadolzbourg, Wurtzbourg à
 Aschaffenbourg), et elle entre dans la terre sans État de sa région. C'est le cas de
@@ -2015,7 +2030,7 @@ prendra (`frontieres.maison_du_bourg`, dans l'ordre même de l'attribution des
 maîtres), sinon à la plus grande ville placée : la place du bourg se connaît avant
 ses maîtres, et c'est celle du chargement. La puissance de la cellule, pour tout ce
 qui la lit déjà, est celle de son bourg ; `frontieres.puissances_des_lieux` rend
-celle de chacun des 1 704 lieux partagés (100 sans pays). C'est ainsi que la Navarre
+celle de chacun des 1 754 lieux partagés (100 sans pays). C'est ainsi que la Navarre
 tient 13 lieux, moins que les 20 de la cellule de Pampelune, et Venise les 2 lieux
 du Trévisan, sans aucune cellule entière en Italie ; une ancre de Trévise porte sa capitale,
 son siège institutionnel étant hors carte. Le chargement refuse une cellule
@@ -2051,11 +2066,71 @@ La vue est pure, recalculée et vit hors de `sim.model`. Elle ne pose rien sur
 `Cell`, refuse une cellule que la table ne décide pas en la nommant, et **le tick
 ne la lit pas**, ni la table des frontières.
 
+### La Savoie et ses voisins
+
+Au 1er janvier 1400, qui tient quoi est de **niveau 1**, sourcé. La limite entre
+deux lieux d'une cellule partagée est de **niveau 2**.
+
+| Pays | Tête | Siège | Villes qu'il tient dans les cellules partagées |
+|---|---|---|---|
+| Savoie | Savoie | Chambéry | Chambéry, Bourg-en-Bresse, Belley, Gex, Bonneville, Aoste, Martigny, Saint-Maurice, Verrès, Moudon, Gruyères, Turin, Pignerol, Raconis, Ivrée, Suse, Nice, Puget-Théniers, Coni, Mondovì, Savillan |
+| Comté de Genève | Humbert de Villars (Thoire-Villars) | Annecy, hors du bourg | Annecy, Genève, La Roche, Rumilly |
+| Évêché de Sion | Guillaume Ier de Rarogne | Sion, hors du bourg | Sion, Loèche, Loèche-les-Bains, Brigue, Viège |
+| Marquisat de Saluces, vassal de la France | Thomas III de Saluces | Saluces | Saluces, Dronero, Carmagnole, Revel |
+| Marquisat de Montferrat | Théodore II Paléologue | Chivasso | Chivasso, Moncalvo, Acqui |
+
+Les cellules partagées : 10433 (Savoie et France), 10434 (Genève et Savoie),
+10444 (Sion et Savoie), 10445 (les cantons, l'Autriche, la Savoie et Sion), 10446
+(Montferrat, Saluces et Savoie), 10447 (Saluces, Savoie et Gênes), 10454 (Milan
+et Sion) et 10456 (Gênes, Milan, Orléans et Montferrat). La population de chaque cellule ne dépend pas du nombre
+de ses maîtres (« La table des régions et la part cultivée »). Les lieux de ces
+cellules suffisaient : aucun n'est ajouté.
+
+La Savoie tient trois bourgs : Chambéry, et, par ses seigneurs, Bourg-en-Bresse et
+Aoste. Le comte de Genève et l'évêque de Sion siègent hors du bourg, à Annecy et à
+Sion (« Le siège hors du bourg »). Saluces et le Montferrat tiennent leur bourg : ce
+sont eux qui se prennent.
+
+- Le comté de Genève, l'évêque de Sion et la Savoie sont du même ensemble, le
+  Saint-Empire : ils ne se font pas la guerre.
+- Le comté de Genève et l'évêché de Sion n'ont le bourg d'aucune terre : la carte
+  ne sert aucune terre à leur pays, seulement des lieux (**niveau 3**).
+- Saluces et le Montferrat sont des fiefs du royaume d'Italie. Comme Florence ou
+  Padoue dans la table, ils ne déclarent pas d'ensemble.
+- La Savoie revendique l'hommage de Saluces. Une trêve la lie au Montferrat
+  jusqu'à la fin de 1402.
+- La cité de Genève, à son évêque, et la seigneurie de Thoire-Villars sont plus
+  petites que ce que la carte porte.
+- La vente du comté de Genève à la Savoie, en 1401, n'est pas jouée (**niveau 3**).
+
+### Les vassaux nommés
+
+`data/vassaux-1400.json`, lue par `sim/vassaux.py`, donne un nom à trois vassaux de la
+Savoie. Les autres gardent un nom plausible.
+
+| Vassal | Chef | Siège | Ce qu'il tient |
+|---|---|---|---|
+| Savoie-Achaïe, branche cadette de la Savoie | Amédée de Savoie-Achaïe | Pignerol | le Piémont : Pignerol, Turin et leurs campagnes (10446), Mondovì et Savillan (10447) |
+| Challant | Iblet de Challant | Verrès | Verrès (10444) |
+| Gruyère | Rodolphe IV de Gruyère | Gruyères | Gruyères (10445) |
+
+- **Niveau 1**, sourcé : le nom, le chef, le siège, la suzeraineté, la branche.
+  **Niveau 2** : les lieux tenus.
+- C'est une maison du registre, sorte `vassal`, `vassal-<n>`, sous la tête de sa
+  puissance : même pays qu'elle, mêmes redevances, et ses hommes comptent dans les siens.
+- Il siège hors du bourg, à un lieu posé au point de sa ville.
+- Une ville de partage le nomme par son champ `vassal` : il tient les lieux dont elle est
+  la plus proche, dans toute cellule, s'ils sont encore libres après les grandes maisons,
+  les institutions et les seigneuries de départ. Une ville d'un autre pays que le sien,
+  un vassal inconnu ou qu'aucune ville ne nomme sont refusés.
+- `GET /maison` dit la maison dont il est une branche (`branche_de`). L'IA le mène comme
+  un seigneur plausible. Rien ne règle encore son humeur (**niveau 3**).
+
 ---
 
 ## Les maisons de 1400, vue dérivée
 
-La même table `data/puissances-1400.json` déclare 70 maisons, chacune avec
+La même table `data/puissances-1400.json` déclare 73 maisons, chacune avec
 un `id`, un `nom` et une `source` publique qui atteste sa tenure au
 1er janvier 1400 : Lancastre, Stuart, Valois, Aviz, Trastamare, Barcelone,
 Évreux, Nasrides, Luxembourg, Visconti, Anjou-Durazzo, Savoie, Poméranie,
@@ -2068,8 +2143,10 @@ Luxembourg-Moravie, Louvain, Wittelsbach-Straubing, Lorraine, Juliers, La Marck,
 Hesse, Welf, Mecklembourg, Poméranie-Stettin, Schauenbourg, Hohenzollern,
 Gediminides, Piast de Mazovie, Luxembourg-Hongrie, Carrara, Doria-Bas (les juges
 d'Arborée), Malatesta, Balšić, Buondelmonti, Tocco, Crispo, Banou Thabit, Ó Néill, Ó Domhnaill, Ó Conchobhair Sligigh,
-Ó Briain, Butler et FitzGerald de Desmond. Les six dernières règnent chacune sur un pays d'Irlande (Tír Eoghain,
-Tír Chonaill, Íochtar Connacht, Thomond, Ormond, Desmond) ; les huit qui les précèdent
+Ó Briain, Butler, FitzGerald de Desmond, Thoire-Villars, Saluces et Paléologue de Montferrat. Les trois dernières
+règnent sur des voisines de la Savoie (le comté de Genève, Saluces, le Montferrat) ; les six qui les précèdent
+règnent chacune sur un pays d'Irlande (Tír Eoghain,
+Tír Chonaill, Íochtar Connacht, Thomond, Ormond, Desmond) ; les huit d'avant
 règnent chacune sur un pays neuf : Padoue, l'Arborée, Rimini, la Zeta,
 l'Épire, Céphalonie et Zante, le duché de l'Archipel et la Tripolitaine. Lancastre-Aquitaine et les six
 suivantes règnent sur les pays neufs de l'Ouest (Guyenne, Orléans, Anjou, Berry,
@@ -2082,13 +2159,13 @@ Hainaut ; chacune des autres maisons neuves règne sur un pays. Luxembourg-Hongr
 (Sigismond) règne sur la Hongrie, Gediminides (Vytautas) sur la Lituanie, Jagellon
 sur la Pologne.
 
-Chacune des 75 puissances de nature `royaume`, `principauté`, `empire`,
-`sultanat` ou `khanat` désigne une maison connue. Les vingt-deux autres se
+Chacune des 78 puissances de nature `royaume`, `principauté`, `empire`,
+`sultanat` ou `khanat` désigne une maison connue. Les vingt-trois autres se
 **déclarent sans maison**, par leur nature `république`, `Église` ou `ordre` :
 Confédération des cantons suisses, Venise, Florence, Gênes, Bologne, Raguse, Novgorod
 et Pskov ;
-les États de l'Église et les onze Églises d'Empire (Trèves, Cologne, Mayence,
-Brême, Magdebourg, Salzbourg, Utrecht, Liège, Münster, Osnabrück, Aquilée) ; l'Ordre
+les États de l'Église et les douze Églises d'Empire (Trèves, Cologne, Mayence,
+Brême, Magdebourg, Salzbourg, Utrecht, Liège, Münster, Osnabrück, Aquilée, Sion) ; l'Ordre
 teutonique et les Hospitaliers. Leur ligne
 ne porte pas de champ `maison` ; une absence de ce champ sur une autre
 nature est refusée. Une maison qui ne tient aucune puissance est refusée.
@@ -2111,7 +2188,7 @@ bourg, au siège des Paléologue, servi à Byzance, et sa forme servie contient 
 Sur les 596 cellules figées, **478** sont tenues par une maison, **73** sont
 sans maison par déclaration de nature, et **45** sont sans pays (lacunes, et partages
 dont le bourg est d'une ville sans pays), chacune d'une terre sans État.
-Chacune des 70 maisons tient au moins une cellule.
+Chacune des 73 maisons tient au moins une cellule, sauf Thoire-Villars, qui siège hors du bourg.
 
 Les attributions aux puissances sont de **niveau 1**, vérifiées contre des
 sources publiques. Leur étendue suit, sur toute la carte, la table des frontières,
@@ -2128,7 +2205,7 @@ Le registre ajoute seulement les liens de départ décrits ci-dessous. Restent d
 les personnes et la succession des dynasties, Naples disputée, Édigu derrière le
 khan, Marguerite derrière Éric, l'élection du roi des Romains, la diète et le lien
 d'Empire, les villes libres et les seigneuries de moins de deux lieux, et les
-familles des quarante chefs neufs (grandes maisons 31 à 70).
+familles des quarante-trois chefs neufs (grandes maisons 31 à 73).
 
 La vue `sim/maisons.py` est pure, recalculée et vit hors de `sim.model`.
 Elle lit la vue des puissances, refuse comme elle une cellule que la table des
@@ -2220,10 +2297,10 @@ une capitale par grande maison de la table des puissances, sans modifier
 celle-ci : `maison` (id), `nom`, `lat`, `lon` en EPSG:4326 et `source`
 publique du siège et de la tenure dynastique. Seul un point hors de tous
 les polygones porte `hors_carte`, sa raison textuelle. Sur la carte figée,
-**70** capitales sont déclarées : **69** placées, chacune dans une cellule
-que `maisons_depuis_monde` donne à sa propre maison, et **1** hors carte,
+**73** capitales sont déclarées : **72** placées, chacune dans une cellule
+que `maisons_depuis_monde` donne à sa propre maison, sauf celle d'Annecy, hors du bourg, et **1** hors carte,
 Saraï des Djötchides sur la basse Volga, avec `cell_id = None` et sa raison.
-Deux capitales ne partagent jamais une cellule, chacune y prenant le bourg : Josse
+Deux capitales au bourg ne partagent jamais une cellule, chacune y prenant le bourg : Josse
 a la sienne à Landsberg, ville principale de la Nouvelle-Marche, dans ses pays et non à Brno : la cellule de Berlin a pour bourg Wittenberg, capitale de la Saxe, et le Brandebourg prend ainsi la cellule de la Nouvelle-Marche ; Juliers représente la
 Gueldre, Nimègue partageant la cellule de Clèves ; Celle, le Brunswick de Bernard
 Ier, Wolfenbüttel partageant celle de Magdebourg. Les capitales des pays neufs sont Padoue,
@@ -2232,7 +2309,8 @@ capitale de Céphalonie), Naxos et Tripoli ; le point de Naxos est pris dans le 
 l'île, à moins d'un kilomètre de la ville, la côte de la carte étant plus grossière
 (**niveau 2**). Celles d'Irlande sont Dungannon, Donegal, Sligo, Ennis (le fort de Clonroad), Gowran (résidence
 ordinaire du comte d'Ormond, qui achète Kilkenny en 1391) et Tralee ; le roi de Thomond au 1er janvier 1400, Brian
-Sreamhach ou Conchobhar, que la source ne départage pas dans l'année, est une lacune d'identité déclarée.
+Sreamhach ou Conchobhar, que la source ne départage pas dans l'année, est une lacune d'identité déclarée. Celles des
+voisines de la Savoie sont Annecy, Saluces et Chivasso ; Casale ne devient la capitale du Montferrat qu'au XVe siècle.
 
 `cellule_de_capitale` projette le point par `projeter_epsg3035`, puis lit
 `point_dans_geometrie` en parcourant les polygones par `cell_id` croissant ;
@@ -2261,7 +2339,7 @@ appliqué au tick ; le dépôt en attente n'y change rien (`ia.decider_intention
 `sorte` (`grande maison` ou `seigneurie`), `id`, `nom` de la maison,
 `capitale` (ou siège), `cell_id`, `hors_carte` (raison ou `None`) et `source`.
 Les sièges viennent de `cellule_du_siege`, leur source de la seigneurie.
-Sans choix, **76** maisons ; après un choix appliqué au tick, **75**. Les maisons
+Sans choix, **79** maisons ; après un choix appliqué au tick, **78**. Les maisons
 neuves de l'Ouest, de l'Empire, de l'Est et des pays attestés qui remplacent des terres
 sans pays jouent par l'IA comme les autres, sans bonus ; l'IA de 70 maisons, mesurée avant celles d'Irlande, coûte
 4,9 ms par jour sur le VPS (médiane de `jouer_ia` sur trente jours), contre 3,5 pour 62
@@ -2273,8 +2351,8 @@ hérite de `_NoBadSpatialField`, vit hors de `sim.model` et ne pose rien sur
 `Cell`. `engine.py`, `world.py` et `model.py` ne lisent pas `capitales`.
 **Le tick ne lit pas cette vue.**
 
-Avec l'IA, la photographie ajoute les habitants actuels du **bourg de capitale**,
-lieu de rang 0 : ni population historique de la ville, ni total des terres de la maison.
+Avec l'IA, la photographie ajoute les habitants actuels du **lieu de capitale**,
+le bourg (rang 0), sauf siège hors du bourg : ni population historique de la ville, ni total des terres de la maison.
 Une capitale hors carte conserve sa raison, `cell_id = null`, `population = null`
 et `gestes = []`. Sur carte, zéro habitant est une mesure ; cellule ou bourg
 attendu mais absent fait refuser l'export en nommant la maison et la donnée.
@@ -2290,25 +2368,48 @@ et gestes de l'IA, liens entre branches dynastiques, personnes, succession,
 capitales qui changent, autres seigneuries et vassaux sans ancre.
 Républiques, Église et ordres, sans maison, sont absents de cette vue.
 
+### Le siège hors du bourg
+
+Le siège d'une maison est le bourg (rang 0) de sa cellule. Une grande maison, par sa
+capitale, ou une institution, par son ancre, peut déclarer `hors_bourg` avec sa
+raison : le bourg de sa terre est à un autre pays. Ensemble avec `hors_carte`, le
+champ est refusé. En 1400, deux maisons le déclarent : le comte de Genève, à Annecy,
+et l'évêque de Sion. Les bourgs de leurs cellules, Bourg-en-Bresse et Aoste, restent
+à la Savoie.
+
+- Son rang vaut 1 plus son indice, par identifiant, parmi les maisons hors du bourg
+  de la cellule.
+- `places.places_de_cellule` pose son lieu au point sourcé de sa ville (origine
+  `siege`), avant tout tirage. Un point hors du polygone, ou à moins de l'écart
+  minimal du bourg ou d'un autre siège posé, est refusé en nommant la cellule. Sans
+  siège posé, chaque place est celle du tirage seul, au bit près.
+- Elle ne prend pas le bourg (`frontieres.maison_du_bourg` ne lit que les rangs 0).
+  Elle ne prend que les lieux de son pays dans sa cellule partagée. L'attribution est
+  refusée si son siège ne lui revient pas, ou si le bourg est de son pays.
+
+Les vassaux nommés siègent de même hors du bourg, sans avoir à le déclarer.
+
+Limite (**niveau 3**) : un siège hors du bourg ne lève pas d'armée et ne s'assiège pas.
+
 ---
 
 ## Les maisons du monde
 
-`data/personnages-1400.json` prépare les personnages réels au 1er janvier 1400 (**niveau 1**) : une fiche par entrée historique des trois tables, sièges hors carte compris, sans les maisons plausibles. Les pages publiques citées ont été consultées ; chaque identité précise la fonction exercée au départ et chaque naissance sa précision attestée. Les vingt-neuf chefs des maisons et Églises de l'Empire, du Nord et de l'Est (grandes maisons 38 à 56, institutions 70 à 78 et 81) portent leur identité et leur fonction au départ, avec leur page ; leur naissance, que la page n'a pas été relue pour donner, est une lacune déclarée. Les chefs des huit grandes maisons des pays attestés qui remplacent des terres sans pays (grandes maisons 57 à 64) sont posés de même : François II de Carrare (Francesco Novello) à Padoue, Marien V d'Arborée sous la régence de son père Brancaleone Doria, Charles Ier Malatesta à Rimini, Đurađ II Balšić en Zeta, Ésaü Buondelmonti en Épire, Charles Ier Tocco à Céphalonie et Zante, Jacques Ier Crispo dans l'Archipel ; celui des Banou Thabit à Tripoli, que la page ne nomme pas au 1er janvier 1400, est une lacune d'identité déclarée. Bologne (institution 84), commune sans seigneur avant Giovanni Ier Bentivoglio en 1401, et Raguse (institution 88), dont le recteur change chaque mois, ont une direction collective déclarée en lacune. Les chefs des six maisons d'Irlande (grandes maisons 65 à 70) sont posés de même, sans famille : Niall Óg Ó Néill en Tír Eoghain, Toirdhealbhach an Fhíona Ó Domhnaill en Tír Chonaill, Muircheartach Bachach Ó Conchobhair Sligigh à Sligo, James Butler, 3e comte d'Ormond, et Thomas FitzGerald, 5e comte de Desmond ; celui du Thomond, dont le roi change en 1400 à une date que la page ne donne pas, est une lacune d'identité déclarée.
+`data/personnages-1400.json` prépare les personnages réels au 1er janvier 1400 (**niveau 1**) : une fiche par entrée historique des trois tables, sièges hors carte compris, sans les maisons plausibles. Les pages publiques citées ont été consultées ; chaque identité précise la fonction exercée au départ et chaque naissance sa précision attestée. Les vingt-neuf chefs des maisons et Églises de l'Empire, du Nord et de l'Est (grandes maisons 38 à 56, institutions 70 à 78 et 81) portent leur identité et leur fonction au départ, avec leur page ; leur naissance, que la page n'a pas été relue pour donner, est une lacune déclarée. Les chefs des huit grandes maisons des pays attestés qui remplacent des terres sans pays (grandes maisons 57 à 64) sont posés de même : François II de Carrare (Francesco Novello) à Padoue, Marien V d'Arborée sous la régence de son père Brancaleone Doria, Charles Ier Malatesta à Rimini, Đurađ II Balšić en Zeta, Ésaü Buondelmonti en Épire, Charles Ier Tocco à Céphalonie et Zante, Jacques Ier Crispo dans l'Archipel ; celui des Banou Thabit à Tripoli, que la page ne nomme pas au 1er janvier 1400, est une lacune d'identité déclarée. Bologne (institution 84), commune sans seigneur avant Giovanni Ier Bentivoglio en 1401, et Raguse (institution 88), dont le recteur change chaque mois, ont une direction collective déclarée en lacune. Les chefs des six maisons d'Irlande (grandes maisons 65 à 70) sont posés de même, sans famille : Niall Óg Ó Néill en Tír Eoghain, Toirdhealbhach an Fhíona Ó Domhnaill en Tír Chonaill, Muircheartach Bachach Ó Conchobhair Sligigh à Sligo, James Butler, 3e comte d'Ormond, et Thomas FitzGerald, 5e comte de Desmond ; celui du Thomond, dont le roi change en 1400 à une date que la page ne donne pas, est une lacune d'identité déclarée. Les chefs des trois maisons voisines de la Savoie (grandes maisons 71 à 73 : Humbert de Villars, Thomas III de Saluces, Théodore II de Montferrat) et l'évêque de Sion (institution 101, Guillaume Ier de Rarogne) sont posés de même, sans famille ; la naissance de Humbert de Villars est une lacune déclarée.
 Chaque valeur présente possède sa source (`url`, `fait`) ; chaque valeur `null` possède exactement son motif dans `lacunes`. Une identité non établie interdit d’attribuer une naissance. Les approximations et intervalles gardent la formulation de la source ; aucune année ne devient un 1er janvier certain. Saraï et Tlemcen gardent leur succession indécidable au jour de départ ; le chef du Zab reste non sourcé.
 Les institutions conservent leur identifiant et leur nature : titulaire attesté ou direction collective explicitée, sans dynastie héréditaire inventée. Constantinople et Mistra ont des chefs distincts ; Prague et Heidelberg suivent les branches représentées par leurs sièges ; la Bohême (Venceslas) et la Hongrie (Sigismond), la Pologne (Ladislas II) et la Lituanie (Vytautas) ont chacune leur chef.
 `sim/personnages.py` lit et valide cette table au chargement du monde ; les personnes sont décrites ci-dessous.
 
 `World.parts` conserve séparément la fraction commune aux lieux de chaque maison, institutions et plausibles comprises, sans changer les huit champs gelés. Après attribution, chaque identifiant reçoit la coutume ; sans registre, `{}`. `to_dict()` omet la coutume et publie les autres parts triées sans arrondi (zéro compris), dans un dictionnaire indépendant ; sans différence, il omet `parts`.
 
-`sim/registre_maisons.py` charge les trois tables `data/puissances-1400.json`, `data/capitales-1400.json` et `data/seigneuries-1400.json` avec la carte en argument ; des chemins alternatifs permettent les contre-épreuves. Le tuple stable de fiches gelées héritant de `_NoBadSpatialField` comprend toutes les maisons, y compris celle du joueur, sans fusionner les branches homonymes. Chaque fiche porte `id`, `nom`, `sorte`, `suzerain`, `siege` (nom), `cell_id`, `rang` et `hors_carte`.
-Une grande maison a l'id `grande-<id maison>`, son nom et sa capitale ; une puissance sans maison devient `institution-<id puissance>`, nommée comme la puissance, siégeant à son ancre de plus petit id ; chaque départ devient `seigneurie-<id>`, nommé par son champ `maison`, à son siège déclaré.
+`sim/registre_maisons.py` charge les quatre tables `data/puissances-1400.json`, `data/capitales-1400.json`, `data/seigneuries-1400.json` et `data/vassaux-1400.json` avec la carte en argument ; des chemins alternatifs permettent les contre-épreuves. Le tuple stable de fiches gelées héritant de `_NoBadSpatialField` comprend toutes les maisons, y compris celle du joueur, sans fusionner les branches homonymes. Chaque fiche porte `id`, `nom`, `sorte`, `suzerain`, `siege` (nom), `cell_id`, `rang` et `hors_carte`.
+Une grande maison a l'id `grande-<id maison>`, son nom et sa capitale ; une puissance sans maison devient `institution-<id puissance>`, nommée comme la puissance, siégeant à son ancre de plus petit id ; chaque départ devient `seigneurie-<id>`, nommé par son champ `maison`, à son siège déclaré ; chaque vassal nommé devient `vassal-<id>`.
 La maison du joueur est cette fiche `seigneurie-<n>`, comme toute autre seigneurie du registre. `sim/seigneuries.py` définit seul le format par `identifiant_de_seigneurie(numero)` ; `numero_de_seigneurie` refuse toute valeur non canonique (préfixe exact, chiffres décimaux ASCII sans signe ni zéro de tête).
-Les grandes maisons et institutions sont des racines sans suzerain ; les départs relèvent de la grande maison de leur puissance suzeraine, ou de son institution. Aucun lien supplémentaire ne rattache les grands vassaux des ancres.
+Les grandes maisons et institutions sont des racines sans suzerain ; les départs et les vassaux nommés relèvent de la grande maison de leur puissance, ou de son institution. Aucun lien supplémentaire ne rattache les grands vassaux des ancres.
 La validation publique refuse une référence inconnue ou tout cycle, même sur soi, avec `PuissanceInvalide` nommant la maison ; elle accepte un registre altéré pour l'éprouver.
-Les ancres sont projetées par `projeter_epsg3035` ; les sièges suivent les polygones, frontière au plus petit `cell_id`, jamais le centroïde le plus proche. Sur carte, le siège est le couple (`cell_id`, `rang = 0`), sans seconde clé spatiale.
+Les ancres sont projetées par `projeter_epsg3035` ; les sièges suivent les polygones, frontière au plus petit `cell_id`, jamais le centroïde le plus proche. Sur carte, le siège est le couple (`cell_id`, `rang`), sans seconde clé spatiale : `rang = 0`, le bourg, sauf siège hors du bourg.
 Hors carte, `cell_id` et `rang` sont `None` : Saraï reprend la raison de sa capitale, Venise celle déclarée dans son ancre, sans déplacement ni bourg inventé. Toute raison absente ou vide hors carte, raison sur un point contenu ou géométrie absente est refusée.
-**Niveau 1** : identités, capitales et sièges déjà sourcés. **Niveau 2**, plausible, jamais sourcé : racines sans suzerain, siège institutionnel choisi par id, rattachement au bourg de rang 0. **Niveau 3**, pas simulé ici : hommage matériel, personnes et succession. Le grenier de chaque maison est conservé à part : voir « Le grenier d'une maison ».
+**Niveau 1** : identités, capitales et sièges déjà sourcés. **Niveau 2**, plausible, jamais sourcé : racines sans suzerain, siège institutionnel choisi par id, rattachement au bourg de rang 0 (ou au lieu posé d'un siège hors du bourg). **Niveau 3**, pas simulé ici : hommage matériel, personnes et succession. Le grenier de chaque maison est conservé à part : voir « Le grenier d'une maison ».
 
 **Le maître de chaque lieu.** `sim/maitres.py` dérive les couples de
 `lieux_depuis_monde` et lit le registre `monde.maisons`, sans le recharger.
@@ -2337,6 +2438,8 @@ premier rang libre), chaque seigneur plausible relevant de la racine de ce pays,
 de personne pour un lieu sans pays. Une seigneurie de départ garde ses quatre lieux.
 Le bourg y revient à la maison qui le place (`frontieres.maison_du_bourg`) ; s'il
 était d'un pays où elle ne règne pas, l'attribution est refusée en nommant le lieu.
+Une maison hors du bourg n'y prend que les lieux de son pays, jamais le bourg
+(« Le siège hors du bourg »).
 Dans le duché de Bar, les seigneurs plausibles se groupent ainsi entre la France et
 le Saint-Empire. Hors des cellules partagées, chaque lieu suit le pays de sa cellule.
 Les constantes sont relues à chaque appel et exigent des entiers positifs.
@@ -3211,14 +3314,14 @@ hors de la carte y est nommée par un lieu qui s'y trouve.
 **Un siège** est servi `{nom, maison, x_m, y_m}` : le nom du siège de chaque
 maison du registre (`charger_registre_maisons`) placée sur la carte, quand ce
 nom n'est pas celui d'une ville de `villes-1400.json` ; la ville est déjà
-nommée par la carte. Sur la graine 0, 71 sièges, dont Biskra, Bar-le-Duc,
+nommée par la carte. Sur la graine 0, 78 sièges, dont Biskra, Bar-le-Duc,
 Mistra, les capitales de quatre pays neufs de l'Ouest (Bourges, Moulins, Foix,
 Lectoure ; Orléans, Angers et Bordeaux sont déjà des villes), et les capitales et
 sièges des princes d'Empire, du Nord et de l'Est (Munich, Wittenberg, Meissen, La
 Haye, Bonn, Aschaffenbourg, Cadolzbourg, Vilnius, Varsovie, Buda…), et ceux des pays
 neufs d'Italie, de l'Adriatique, de l'Égée et de la Tripolitaine (Oristano, Rimini,
-Raguse, Antivari, Ioannina, Agios Georgios, Naxos, Tripoli), et d'Irlande (Dungannon, Donegal, Sligo, Ennis,
-Gowran, Tralee) ; Bologne, Padoue, Prague,
+Raguse, Antivari, Ioannina, Agios Georgios, Naxos, Tripoli), d'Irlande (Dungannon, Donegal, Sligo, Ennis,
+Gowran, Tralee), et des voisines de la Savoie (Annecy, Sion, Saluces, Chivasso) ; Bologne, Padoue, Prague,
 Cologne et les autres villes de `villes-1400.json` sont déjà nommées. Leur position est celle de `sieges_des_maisons`. Une maison hors carte
 (Saraï, Venise) et les maisons plausibles, dont le siège est un identifiant
 synthétique, n'en servent aucun. Le fichier des villes ne bouge pas : y ajouter
@@ -3260,8 +3363,8 @@ fleuves, le bassin versant.
 
 `GET /jouables` donne `{"tick", "date", "jouables": maisons_jouables(monde)}` sous
 `verrou_tick` : les maisons dont la ville est bâtie en 3D en tête, dans l'ordre de
-leur donnée, puis les seigneuries de départ par numéro, les grandes maisons et les
-petits seigneurs ; ni institution, ni maison sans lieu.
+leur donnée, puis les seigneuries de départ par numéro, les grandes maisons, les
+vassaux nommés et les petits seigneurs ; ni institution, ni maison sans lieu.
 
 Chaque entrée garde `id`, `nom`, `sorte` et `lieux`, et porte :
 
@@ -3303,6 +3406,28 @@ identique à `/lieu`, couples des lieux tenus triés, part, panier du grenier,
 `flux_30j`, `absents`, tick et date. Un identifiant inconnu reçoit `404` ;
 un paramètre absent, vide ou répété reçoit `400`, sans modifier le monde.
 La photographie réutilise `document_de_maison` pour le joueur et son suzerain.
+Elle n'a ni les sources ni le chef : `avec_les_sources` les ajoute à la seule
+réponse de `GET /maison`. `/maisons` ne les porte pas.
+
+`GET /maison` dit d'où l'on sait ce qu'il sert :
+
+- `source` : le texte de la maison dans sa table. Pour une grande maison, sa ligne
+  de `puissances-1400.json`. Pour une institution, la source de son ancre de siège.
+  Pour une seigneurie de départ, sa ligne de `seigneuries-1400.json`. Un seigneur
+  plausible a `null` et sa raison dans `absents["source"]`.
+- `chef` : `nom`, `naissance` (`valeur` et `precision`, ou `null`) et `source`
+  (`url` et `fait`, ou `null`), lus dans les personnes du monde publié. Un chef
+  plausible a un nom et pas de source. Sans chef connu, `chef` vaut `null` et
+  `absents["chef"]` dit la lacune du catalogue.
+- `branche_de` : `{id, nom}` de la grande maison dont un vassal nommé est une
+  branche, `null` pour toute autre maison.
+- chaque entrée de `lieux` porte `source` : d'où l'on sait à qui est le lieu. Au
+  domaine d'une seigneurie de départ, sa source. Dans une cellule partagée, la source de sa ville de partage la plus proche. Ailleurs,
+  celle du pays de sa cellule. Sur une terre sans État, la raison de cette terre.
+
+La source d'un lieu est celle du 1er janvier 1400. Un lieu conquis depuis la garde :
+elle ne dit rien de son maître nouveau. Les sources se lisent une fois par monde
+servi, avec les tables des pays ; le tick ne les relit pas.
 
 `MatiereMaisons`, dataclass gelée de `sim/maisons_servies.py`, copie les parts,
 chaque panier et les sommes des flux à la publication dans `EtatPublie`.
@@ -3377,9 +3502,10 @@ Les chemins limitent la distribution alimentaire intérieure décrite ci-dessous
 La place d'un lieu est une vue dérivée (`sim/places.py`), et sa forme une vue de
 dessin (`sim/formes.py`, voir « La forme des lieux, vue dérivée ») : ni l'une ni
 l'autre n'est une grandeur du monde. La surface d'un lieu reste celle de
-`lieux_de_cellule`, jamais celle de son contour.
-Les noms sont une vue pure `sim/noms.py` hors du tick. Le nom du bourg est celui de toute la terre, à l'infobulle comme à la fiche. **Niveau 1**, il est sourcé (`bourgs_historiques`) : le siège de la maison qui prend le bourg (`frontieres.maison_du_bourg` : la première seigneurie par identifiant, sinon la première grande maison ou institution) ; sinon la ville de `villes-1400.json` placée dans la cellule, de plus forte population historique, puis nom croissant, dont aucun siège ne nomme déjà une autre terre (Tolède, dont le siège et la ville tombent de part et d'autre d'un bord, ne nomme que la terre de son siège) ; sinon le chef-lieu de la cellule dans `data/chefs-lieux-1400.json` (voir « Les noms de l'atlas, vue dérivée »). La ville qui nomme une terre est toujours une ville de `villes-1400.json`, même dans un monde amorcé avec d'autres villes. Sur la graine 0 : 114 terres par un siège ou une ville, 432 par leur chef-lieu, 50 déclarées sans ville. Une terre déclarée sans ville porte sa région (`region` de `data/chefs-lieux-1400.json`), l'initiale en capitale : « Le Souf », « L'île de Jura ». Une région n'est pas un nom de ville : elle désigne la terre sans rien prétendre. Deux terres ne portent jamais le même nom, à la casse près.
-Les autres lieux (rang 1 et plus) suivent `noms.noms_des_lieux`. **Niveau 1** : chaque ville sourcée, dans cet ordre, les sièges du registre (par identifiant), les villes de `villes-1400.json` (population historique décroissante, puis nom), les villes de partage de la table des frontières (par cellule, dans l'ordre déclaré) et ses villes témoins (par nom), va au lieu de sa cellule dont la place est la plus proche, le plus petit rang à égalité (la règle de `frontieres.ville_de_la_place`). La cellule est celle du siège, celle où la ville est placée, celle que déclare le partage ou, pour un témoin, celle dont le polygone contient le point. Ce lieu prend le nom de la ville s'il n'est pas le bourg, s'il n'a pas déjà sa ville et si aucun lieu du monde ne porte ce nom, à la casse près. Les autres lieux se **désignent**, sans prendre de nom : « campagne de <province>, <position> ». La province est le nom de la terre, ou sa région, avec élision et contraction (« campagne d'Almería », « du Mans », « du Souf », « de l'île de Jura »). La position se voit depuis la place du bourg, et monte d'un degré pour les lieux qu'elle ne distingue pas encore : la direction en huit (« au nord-est ») ; puis la distance en kilomètres et la direction en huit (« à 14 km au nord-est ») ; puis en seize (« à 112 km au nord-nord-ouest ») ; puis la distance au dixième de kilomètre (« à 111,6 km au nord »). Deux lieux qu'aucun degré ne distingue sont refusés en nommant la cellule. Les directions se décident par comparaison de pentes, sur les tangentes des bornes des secteurs calculées par racines carrées, et la distance par une racine carrée : aucune trigonométrie, les mêmes octets sous Windows et sous Linux. Sur la graine 0, des 6 023 lieux hors des bourgs, 250 portent une ville, 845 se désignent par la direction, 4 918 par la distance et 10 au dixième de kilomètre. Aucun nom ne nomme deux lieux, à la casse près, et aucun n'est un nom des listes `lieux` de `data/noms-1400.json` : ces listes ne nomment plus aucun lieu, elles gardent les noms qu'on ne sert jamais (les captures d'Unity les guettent à l'écran) ; Altdorf, chef-lieu d'Uri et ville témoin, en est sortie.
+`lieux_de_cellule`, jamais celle de son contour. Le lieu où siège
+une maison hors du bourg est posé au point de sa ville (« Le siège hors du bourg »).
+Les noms sont une vue pure `sim/noms.py` hors du tick. Le nom du bourg est celui de toute la terre, à l'infobulle comme à la fiche. **Niveau 1**, il est sourcé (`bourgs_historiques`) : le siège de la maison qui prend le bourg (`frontieres.maison_du_bourg` : la première seigneurie par identifiant, sinon la première grande maison ou institution) ; sinon la ville de `villes-1400.json` placée dans la cellule, de plus forte population historique, puis nom croissant, dont aucun siège ne nomme déjà une autre terre (Tolède, dont le siège et la ville tombent de part et d'autre d'un bord, ne nomme que la terre de son siège) ; sinon le chef-lieu de la cellule dans `data/chefs-lieux-1400.json` (voir « Les noms de l'atlas, vue dérivée »). La ville qui nomme une terre est toujours une ville de `villes-1400.json`, même dans un monde amorcé avec d'autres villes. Sur la graine 0 : 116 terres par un siège ou une ville, 430 par leur chef-lieu, 50 déclarées sans ville. Une terre déclarée sans ville porte sa région (`region` de `data/chefs-lieux-1400.json`), l'initiale en capitale : « Le Souf », « L'île de Jura ». Une région n'est pas un nom de ville : elle désigne la terre sans rien prétendre. Deux terres ne portent jamais le même nom, à la casse près.
+Les autres lieux (rang 1 et plus) suivent `noms.noms_des_lieux`. **Niveau 1** : chaque ville sourcée, dans cet ordre, les sièges du registre (par identifiant), les villes de `villes-1400.json` (population historique décroissante, puis nom), les villes de partage de la table des frontières (par cellule, dans l'ordre déclaré) et ses villes témoins (par nom), va au lieu de sa cellule dont la place est la plus proche, le plus petit rang à égalité (la règle de `frontieres.ville_de_la_place`). La cellule est celle du siège, celle où la ville est placée, celle que déclare le partage ou, pour un témoin, celle dont le polygone contient le point. Ce lieu prend le nom de la ville s'il n'est pas le bourg, s'il n'a pas déjà sa ville et si aucun lieu du monde ne porte ce nom, à la casse près. Les autres lieux se **désignent**, sans prendre de nom : « campagne de <province>, <position> ». La province est le nom de la terre, ou sa région, avec élision et contraction (« campagne d'Almería », « du Mans », « du Souf », « de l'île de Jura »). La position se voit depuis la place du bourg, et monte d'un degré pour les lieux qu'elle ne distingue pas encore : la direction en huit (« au nord-est ») ; puis la distance en kilomètres et la direction en huit (« à 14 km au nord-est ») ; puis en seize (« à 112 km au nord-nord-ouest ») ; puis la distance au dixième de kilomètre (« à 111,6 km au nord »). Deux lieux qu'aucun degré ne distingue sont refusés en nommant la cellule. Les directions se décident par comparaison de pentes, sur les tangentes des bornes des secteurs calculées par racines carrées, et la distance par une racine carrée : aucune trigonométrie, les mêmes octets sous Windows et sous Linux. Sur la graine 0, des 6 023 lieux hors des bourgs, 271 portent une ville, 839 se désignent par la direction, 4 903 par la distance et 10 au dixième de kilomètre. Aucun nom ne nomme deux lieux, à la casse près, et aucun n'est un nom des listes `lieux` de `data/noms-1400.json` : ces listes ne nomment plus aucun lieu, elles gardent les noms qu'on ne sert jamais (les captures d'Unity les guettent à l'écran) ; Altdorf, chef-lieu d'Uri et ville témoin, en est sortie.
 Une maison plausible se nomme « Seigneur de <lieu de son siège> » (`noms.nom_de_seigneur`, « Seigneur » étant la constante `SEIGNEUR`), d'après le nom servi du lieu de sa cellule `cell_id` et de son rang `rang`, jamais d'après une liste : une ville passe par l'élision et la contraction de « de » (« Seigneur de Saint-Dizier », « d'Orléans », « du Mans »), une désignation prend « de la » (« Seigneur de la campagne de Bar-le-Duc, au nord-est »), et le bourg d'une terre déclarée sans ville prend sa région telle qu'écrite dans `data/chefs-lieux-1400.json`, article en minuscule (« Seigneur du Souf », « Seigneur de l'île de Jura »). Les listes `maisons` de `data/noms-1400.json` ne nomment donc plus rien : `charger_noms` les valide toujours, elles gardent les noms qu'on ne sert jamais. Seul le prénom du chef plausible vient encore de l'aire de langue de la cellule de son siège : la première règle applicable lit puissance, religion dans la table des puissances et position du centroïde ; sans puissance, les règles géographiques déclarent puissance et religion absentes. Une absence de règle est refusée.
 Le bloc frère `noms = {"lieux": [{"rang": R, "nom": N}], "maisons": {IDENTIFIANT: {"nom": N, "prenom_chef": P, "sorte": S}}}` est identique dans la photographie et `/lieu`. Les maisons suivent leur fiche et leur rang initial, jamais le lieu consulté ; `sorte` est celle du registre ; les historiques gardent leur nom et un prénom `null`, absence déclarée.
 Les noms des lieux ne lisent aucun maître : ils se gardent pour la partie (`noms._lieux_nommes`, jugés par identité de la carte, des villes, des places et des chefs-lieux, et par valeur des cellules et des sièges du registre), et une prise ne refait que les fiches des maisons ; `noms_depuis_monde` prend alors 10 ms sur srv1914711, 40 ms la première fois. Le chargement passe aux noms les places de ses lieux, et le service celles qu'il garde (`_places_des_lieux`). Seuls version des listes, règles ou chefs-lieux, données historiques, table des frontières, puissance/religion/position, places ou découpage changent les noms ; graine, tick, population, faim, maître consulté et ordre des dictionnaires sont sans effet à carte, tables et rangs identiques.
@@ -3655,7 +3781,8 @@ une telle route. Sans elle, aucune place n'est calculée et le tick reste
 identique au bit près. Le chemin sans lieux ne change pas.
 
 `World.charger` garde, après l'attribution des maîtres, `ancres_des_bourgs` :
-`cell_id → (siège du maître du bourg ou None, ville placée ou None)`. Cet
+`cell_id → (siège du maître du bourg ou None, ville placée ou None, sièges hors
+du bourg posés)`. Cet
 attribut est posé comme `populations_bourg_amorcage` : hors de `to_dict` et
 de l'empreinte. Un `World` construit à la main le porte à `None` : la route
 est alors « ancres des bourgs absentes », sans effet. Le tick appelle
@@ -5395,10 +5522,11 @@ bâtiment absent de `data/batiments.toml`.
 **La table de 1400** (`data/guerres-1400.json`, niveau 1). Elle pose des faits,
 jamais leur issue, entre les puissances de `data/puissances-1400.json`, chaque
 ligne avec sa source : cinq guerres en cours (le blocus de Constantinople, Milan
-contre Florence, la Sardaigne, la Castille et le Portugal, la Valachie), deux
-trêves (la France et l'Angleterre, la Castille et Grenade) et deux
-revendications (l'hommage de l'Écosse, la couronne de Naples). Le terme de la
-trêve de Grenade n'est pas dans la source : il est plausible et le dit. Au
+contre Florence, la Sardaigne, la Castille et le Portugal, la Valachie), trois
+trêves (la France et l'Angleterre, la Castille et Grenade, la Savoie et le
+Montferrat) et trois revendications (l'hommage de l'Écosse, la couronne de
+Naples, l'hommage de Saluces). Les termes des trêves de Grenade et de Piémont ne
+sont pas dans les sources : ils sont plausibles et le disent. Au
 chargement (`raisons.poser_la_table_de_1400`), chaque puissance devient la maison
 qui règne sur elle ; les guerres entrent dans `World.guerres` au tick 0, les
 trêves dans `World.treves` avec le tick où elles finissent, les revendications
@@ -5458,7 +5586,10 @@ milliers séparés, virgule décimale, deux décimales au plus). Un refus de for
 - `lever_armee` (`maison`, `lieux` : `[[cell, rang, hommes], …]`, `vivres_kg`) :
   **la levée est fermée** sans caserne achevée dans la cellule de la capitale
   de la maison (son siège au registre), ou quand le bourg de cette capitale
-  n'est plus à elle. Elle se refuse encore pour un lieu qui n'est pas à elle,
+  n'est plus à elle. Un siège hors du bourg la trouve fermée tant que la maison
+  n'a pas le bourg : « la levée est fermée : votre siège n'est pas le bourg de sa
+  terre », une caserne se bâtit au bourg. Un tel siège ne lève pas d'armée et ne
+  s'assiège pas. Elle se refuse encore pour un lieu qui n'est pas à elle,
   plus d'hommes que la part du lieu (`floor(part × facteur × (habitants +
   levés)) − levés − promis`, les levées déposées étant encore des habitants),
   plus d'hommes que les paysans de la cellule, plus d'hommes que la borne du
@@ -5777,7 +5908,10 @@ pour la même guerre. Sans réponse après `proposition_jours`, elle est caduque
   proposant : son grain libre ; l'autre : son grenier) ; une rançon d'une maison
   ou vers une maison sans siège sur la carte ; l'hommage dans les deux sens ;
   l'hommage d'une maison qui a déjà un suzerain, ou à une maison qui dépend
-  d'elle ; une trêve hors des bornes.
+  d'elle ; une trêve hors des bornes. Une maison dont le suzerain vient de la table
+  des puissances peut pourtant le quitter pour le pays qui a contre elle une
+  revendication ouverte : le lien neuf remplace l'ancien. Ainsi la Savoie peut
+  obtenir l'hommage de Saluces, que la France tient.
 - `accepter_paix` et `refuser_paix` (`maison`, `proposition`) : refusées pour une
   proposition inconnue, adressée à une autre maison, qui n'attend plus de
   réponse, ou à qui une réponse est déjà déposée ce jour. `accepter_paix` se

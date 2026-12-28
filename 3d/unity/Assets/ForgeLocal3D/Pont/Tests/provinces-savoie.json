@@ -843,66 +843,66 @@
    {
     "habitants": 11550,
     "maitre": "plausible-10434-0",
-    "nom": "Genève",
+    "nom": "Bourg-en-Bresse",
     "rang": 0,
     "reserve_jours": 2.8e-05
    },
    {
     "habitants": 11496,
-    "maitre": "plausible-10434-0",
-    "nom": "campagne de Genève, à 18 km à l'ouest",
+    "maitre": "grande-71",
+    "nom": "Annecy",
     "rang": 1,
     "reserve_jours": 216.346903
    },
    {
     "habitants": 11496,
     "maitre": "plausible-10434-0",
-    "nom": "campagne de Genève, à 47 km à l'ouest",
+    "nom": "campagne de Bourg-en-Bresse, à 18 km à l'ouest",
     "rang": 2,
     "reserve_jours": 216.346555
    },
    {
     "habitants": 11500,
-    "maitre": "plausible-10434-3",
-    "nom": "campagne de Genève, au nord-est",
+    "maitre": "plausible-10434-0",
+    "nom": "campagne de Bourg-en-Bresse, à 47 km à l'ouest",
     "rang": 3,
     "reserve_jours": 216.248464
    },
    {
     "habitants": 11500,
-    "maitre": "plausible-10434-3",
-    "nom": "campagne de Genève, à l'est",
+    "maitre": "plausible-10434-4",
+    "nom": "campagne de Bourg-en-Bresse, au nord-est",
     "rang": 4,
     "reserve_jours": 216.251362
    },
    {
     "habitants": 11500,
-    "maitre": "plausible-10434-3",
-    "nom": "campagne de Genève, au sud",
+    "maitre": "grande-71",
+    "nom": "Genève",
     "rang": 5,
     "reserve_jours": 216.298783
    },
    {
     "habitants": 11495,
-    "maitre": "plausible-10434-6",
-    "nom": "campagne de Genève, au sud-est",
+    "maitre": "grande-71",
+    "nom": "Rumilly",
     "rang": 6,
     "reserve_jours": 216.436712
    },
    {
     "habitants": 11495,
-    "maitre": "plausible-10434-6",
-    "nom": "campagne de Genève, à 33 km à l'ouest",
+    "maitre": "plausible-10434-4",
+    "nom": "campagne de Bourg-en-Bresse, à 33 km à l'ouest",
     "rang": 7,
     "reserve_jours": 216.436364
    }
   ],
   "maison": "grande-12",
   "modificateurs": [],
-  "nom": "Genève",
+  "nom": "Bourg-en-Bresse",
   "seigneur": {
    "id": "plausible-10434-0",
-   "nom": "Seigneur de Genève",
+   "nom": "Seigneur de Bourg-en-Bresse",
    "prenom_chef": "Hugues",
    "sorte": "plausible"
   },

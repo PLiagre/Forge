@@ -67,6 +67,15 @@
       "jusqu_au": "1405-12-31",
       "raison": "Le traité entre la Castille et Grenade tient encore, malgré les coups de main sur la frontière.",
       "source": "Wikipédia en anglais, article Muhammad VII of Granada : traité de 1390, prolongation demandée en novembre 1394, guerre rouverte en 1405–1406 (https://en.wikipedia.org/wiki/Muhammed_VII,_Sultan_of_Granada). Le terme n'est pas donné par la source : plausible, à la fin de 1405"
+    },
+    {
+      "id": 3,
+      "nom": "Trêve de Piémont",
+      "parties": [20, 103],
+      "depuis": 1397,
+      "jusqu_au": "1402-12-31",
+      "raison": "Le duc de Milan a imposé un armistice entre le marquis de Montferrat et le prince d'Achaïe, qui tient le Piémont pour la Savoie et lui a pris Mondovì ; rien n'est réglé.",
+      "source": "Wikipédia en italien, article Amedeo di Savoia-Acaia : Mondovì pris au marquis en 1396, armistice de 1397 par l'entremise de Jean Galéas Visconti (https://it.wikipedia.org/wiki/Amedeo_di_Savoia-Acaia) ; article en anglais Theodore II, Marquis of Montferrat : la guerre reprend avec la Savoie en 1403 (https://en.wikipedia.org/wiki/Theodore_II,_Marquis_of_Montferrat). Le terme n'est pas donné par la source : plausible, à la fin de 1402"
     }
   ],
   "revendications": [
@@ -87,6 +96,15 @@
       "depuis": 1390,
       "raison": "Louis II d'Anjou se dit roi de Naples ; Ladislas l'en a chassé.",
       "source": "Wikipédia en anglais, article Louis II of Naples : il réclame le royaume et n'en tient que des parties de 1390 à 1399 (https://en.wikipedia.org/wiki/Louis_II_of_Naples)"
+    },
+    {
+      "id": 3,
+      "nom": "L'hommage de Saluces",
+      "puissance": 20,
+      "cible": 102,
+      "depuis": 1394,
+      "raison": "Le marquis Thomas de Saluces a refusé son hommage au jeune comte de Savoie ; pris les armes à la main et rançonné, il se dit toujours l'homme du dauphin de France.",
+      "source": "Wikipédia en italien, article Amedeo di Savoia-Acaia : en 1394, Thomas III n'avait pas voulu rendre hommage au nouveau comte de Savoie, est battu et emprisonné à Turin (https://it.wikipedia.org/wiki/Amedeo_di_Savoia-Acaia) ; Wikipédia, article Marquisat de Saluces : les marquis ont prêté hommage au comte dès le XIIe siècle, et Amédée VIII l'obtient en 1413 (https://fr.wikipedia.org/wiki/Marquisat_de_Saluces)"
     }
   ]
 }

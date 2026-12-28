@@ -4,7 +4,9 @@ from dataclasses import dataclass
 from functools import cached_property, reduce
 from operator import add
 
+from sim import constants as constantes
 from sim.flux import _jours_de_fenetre
+from sim.vassaux import identifiant_de_vassal
 
 
 _CHAMPS_FLUX = ('preleve_kg', 'recu_kg', 'du_envoye_kg', 'mange_en_route_kg', 'rendu_kg')
@@ -45,6 +47,12 @@ class MatiereMaisons:
     jours: tuple
     maitres: dict
     routes: tuple
+    chefs: dict
+    personnages: tuple
+
+    @cached_property
+    def personnes_par_id(self) -> dict:
+        return {personne['id']: personne for personne in self.personnages}
 
     @cached_property
     def _indices(self) -> dict:
@@ -113,6 +121,7 @@ def matiere_des_maisons(monde, noms, places) -> MatiereMaisons:
             salaires=dict(jour.salaires), partis=dict(jour.partis), arrives=dict(jour.arrives),
         ) for jour in _jours_de_fenetre(monde)),
         maitres=maitres, routes=tuple(getattr(routes, 'noms', ())),
+        chefs=dict(monde.chefs), personnages=monde.personnages,
     )
 
 
@@ -154,6 +163,81 @@ def document_de_maison(matiere, identifiant) -> dict:
         } | ({'salaires_payes_kg': matiere.salaires[identifiant]} if identifiant in matiere.salaires else {}),
         'absents': absents, 'tick': matiere.tick, 'date': dict(matiere.date),
     }
+
+
+def _vassal_nomme(maison, sources):
+    """La ligne d'un vassal nommé dans sa table, ou `None`."""
+    return next((v for v in sources.vassaux if identifiant_de_vassal(v.id) == maison.id), None)
+
+
+def _branche_de(maison, matiere, sources):
+    """`{id, nom}` de la grande maison dont le vassal est une branche, ou `None`."""
+    vassal = _vassal_nomme(maison, sources)
+    if vassal is None or vassal.branche_de is None:
+        return None
+    tronc = next(m for m in matiere.registre if m.id == f'grande-{vassal.branche_de}')
+    return {'id': tronc.id, 'nom': tronc.nom}
+
+
+def _source_de_maison(maison, sources):
+    """La source de la maison dans sa table ; `None` pour un seigneur plausible, qu'aucune ne porte.
+
+    Une institution n'a pas de ligne de maison : la sienne est celle de son ancre de siège, la première
+    de sa puissance, comme au registre."""
+    if maison.sorte == 'seigneurie':
+        return next(s.source for s in sources.seigneuries if f'seigneurie-{s.id}' == maison.id)
+    if maison.sorte == 'grande maison':
+        return next(m.source for m in sources.maisons.maisons if f'grande-{m.id}' == maison.id)
+    vassal = _vassal_nomme(maison, sources)
+    if vassal is not None:
+        return vassal.source
+    if maison.sorte == 'institution':
+        return min((a for a in sources.table.ancres if f'institution-{a.puissance}' == maison.id),
+                   key=lambda a: a.id).source
+    return None
+
+
+def _source_du_lieu(cell_id, rang, matiere, sources) -> str:
+    """D'où l'on sait à qui est le lieu au 1er janvier 1400 : la source de la terre de départ dont il est du
+    domaine, sinon celle de sa ville de partage, sinon celle du pays de sa cellule, sinon la raison de sa terre
+    sans État. Une prise ne la change pas."""
+    if rang < constantes.LIEUX_DE_LA_SEIGNEURIE:
+        depart = next((m for m in matiere.registre if m.sorte == 'seigneurie' and m.cell_id == cell_id), None)
+        if depart is not None:
+            return _source_de_maison(depart, sources)
+    ville = sources.partages.get((cell_id, rang))
+    if ville is not None:
+        return ville.source
+    frontieres = sources.frontieres
+    if cell_id in frontieres.cellules:
+        return frontieres.sources[frontieres.cellules[cell_id]]
+    return frontieres.terres_sans_etat[frontieres.terres_des_lacunes[cell_id]].raison
+
+
+def avec_les_sources(document, matiere, sources) -> dict:
+    """La fiche que le service sert : celle de `document_de_maison`, plus la source de la maison, son chef,
+    la maison dont elle est une branche et la source de chaque lieu. `sources`
+    (`pays_servis.sources_des_pays`) ne se lit qu'une fois par monde."""
+    identifiant = document['id']
+    maison = next(m for m in matiere.registre if m.id == identifiant)
+    absents = dict(document['absents'])
+    source = _source_de_maison(maison, sources)
+    if source is None:
+        absents['source'] = "seigneur plausible : aucune source ne l'atteste"
+    lien = matiere.chefs.get(identifiant, {})
+    personne = matiere.personnes_par_id.get(lien.get('personnage'))
+    chef = None
+    if personne is None:
+        absents['chef'] = lien.get('lacune') or 'aucun chef connu pour cette maison'
+    else:
+        naissance, identite = personne['naissance'], personne['sources']['identite']
+        chef = {'nom': personne['nom'],
+                'naissance': None if naissance is None else dict(naissance),
+                'source': None if identite is None else dict(identite)}
+    lieux = [lieu | {'source': _source_du_lieu(lieu['cell_id'], lieu['rang'], matiere, sources)}
+             for lieu in document['lieux']]
+    return document | {'source': source, 'chef': chef, 'branche_de': _branche_de(maison, matiere, sources),
+                       'lieux': lieux, 'absents': absents}
 
 
 def liste_des_maisons(matiere) -> dict:

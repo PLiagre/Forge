@@ -11,10 +11,10 @@
     {
       "id": "france",
       "nom": "France",
-      "puissances": [3, 20, 40, 41, 42, 43, 44, 45, 46, 47, 48],
+      "puissances": [3, 20, 40, 41, 42, 43, 44, 45, 46, 47, 48, 100],
       "terres": [],
-      "cellules": [2943, 10178, 10319, 10426, 10430, 10443],
-      "raison_cellules": "La Corse génoise, Bayonne et Saint-Jean-Pied-de-Port, Perpignan, Avignon, Verdun et Toul, la Lorraine : terres de la France d'aujourd'hui, que HYDE compte avec elle.",
+      "cellules": [2943, 10178, 10319, 10426, 10430, 10434, 10443, 10444],
+      "raison_cellules": "La Corse génoise, Bayonne et Saint-Jean-Pied-de-Port, Perpignan, Avignon, Verdun et Toul, la Lorraine : terres de la France d'aujourd'hui, que HYDE compte avec elle. La Savoie et ses vallées, que la Savoie, le comte de Genève et l'évêque de Sion se partagent : leur terre se cultive comme avant.",
       "part_cultivee": 0.222,
       "habitants_1400": [
         {"pays_actuel": "France", "habitants": 10930934, "source": "hyde"}
@@ -38,10 +38,10 @@
     {
       "id": "italie",
       "nom": "Italie",
-      "puissances": [13, 14, 15, 16, 17, 18, 19, 81, 84, 85, 86, 87],
+      "puissances": [13, 14, 15, 16, 17, 18, 19, 81, 84, 85, 86, 87, 102, 103],
       "terres": ["italie", "sulcis"],
-      "cellules": [1547, 10132, 10446, 10447],
-      "raison_cellules": "La Sardaigne aragonaise et le Piémont savoyard : terres de l'Italie d'aujourd'hui.",
+      "cellules": [1547, 10132, 10446, 10447, 10454],
+      "raison_cellules": "La Sardaigne aragonaise et le Piémont savoyard : terres de l'Italie d'aujourd'hui. Le val d'Ossola et Côme, que le duc de Milan partage avec l'évêque de Sion : leur terre se cultive comme avant.",
       "part_cultivee": 0.347,
       "habitants_1400": [
         {"pays_actuel": "Italie", "habitants": 8004110, "source": "hyde"},
@@ -67,7 +67,7 @@
     {
       "id": "empire",
       "nom": "Empire",
-      "puissances": [9, 10, 11, 12, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78],
+      "puissances": [9, 10, 11, 12, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 101],
       "terres": ["empire", "frise"],
       "cellules": [10391, 10427],
       "raison_cellules": "La Flandre bourguignonne, de Bruges et Gand à Anvers : terres de la Belgique d'aujourd'hui.",
@@ -215,5 +215,9 @@
       ],
       "cible": 1133788
     }
+  ],
+  "melanges": [
+    {"cell_id": 10445, "regions": ["empire", "empire", "empire", "empire", "empire", "france"], "raison": "Le pays de Berne, de Fribourg et de Vaud : la terre d'une cellule se cultive de la même façon quel que soit le nombre de ses maîtres."},
+    {"cell_id": 10456, "regions": ["italie", "italie", "italie", "france"], "raison": "Gênes, le Montferrat, Alexandrie et Asti : la terre d'une cellule se cultive de la même façon quel que soit le nombre de ses maîtres."}
   ]
 }

@@ -402,13 +402,20 @@ def _refus_du_grain(monde, de, a, termes, disponible, lecteur):
     return None
 
 
+def _peut_quitter(monde, par_id, vassal, preneur) -> bool:
+    """Un suzerain venu de `World.liens_des_maisons` se quitte par traité pour le pays qui a contre le
+    vassal une revendication ouverte ; un suzerain du registre ne se quitte pas."""
+    return (par_id[vassal].suzerain is None and preneur not in chaine(monde, par_id, vassal)
+            and any(r.maison == preneur and r.cible == vassal for r in monde.revendications))
+
+
 def _refus_de_l_hommage(monde, par_id, de, a, termes, lecteur):
     if termes.donne.hommage and termes.recoit.hommage:
         return "l'hommage ne se prête que dans un sens"
     for vassal, suzerain, part in ((de, a, termes.donne), (a, de, termes.recoit)):
         if not part.hommage:
             continue
-        if len(chaine(monde, par_id, vassal)) > 1:
+        if len(chaine(monde, par_id, vassal)) > 1 and not _peut_quitter(monde, par_id, vassal, suzerain):
             return ("vous avez déjà un suzerain : vous ne prêtez pas un second hommage" if vassal == lecteur
                     else "cette maison a déjà un suzerain : elle ne prête pas un second hommage")
         if vassal in chaine(monde, par_id, suzerain):

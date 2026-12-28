@@ -4,7 +4,9 @@ La table `data/population-1400.json` réunit les pays de 1400 (puissances et ter
 table des frontières) en grandes régions. Chaque région porte sa cible d'habitants vers 1400,
 dérivée de sa composition en pays d'aujourd'hui sourcés, et la part de sa terre mise en culture.
 Une cellule nommée par une région lui revient quel que soit son pays : c'est ainsi qu'un pays tenu
-à cheval sur deux régions se partage. Rien ne se pose sur le monde : la table règle une part de
+à cheval sur deux régions se partage. Une cellule de mélange (`melanges`) cite elle-même les régions
+dont sa part cultivée fait la moyenne : la terre se cultive de la même façon quel que soit le nombre
+de ses maîtres. Rien ne se pose sur le monde : la table règle une part de
 terre, jamais un habitant, et le tick ne la lit pas. La population reste dérivée de la production.
 """
 import dataclasses
@@ -21,11 +23,12 @@ from sim.puissances import charger_table, puissances_depuis_monde
 
 _CHEMIN = pathlib.Path(__file__).resolve().parents[1] / "data" / "population-1400.json"
 _DATE = "1400-01-01"
-_CLES = frozenset({"date", "fidelite", "tolerance", "sources", "regions"})
+_CLES = frozenset({"date", "fidelite", "tolerance", "sources", "regions", "melanges"})
 _CLES_REGION = frozenset({"id", "nom", "puissances", "terres", "cellules", "raison_cellules",
                           "part_cultivee", "habitants_1400", "cible"})
 _CLES_PART = frozenset({"pays_actuel", "habitants", "source"})
 _CLES_PART_PARTIELLE = _CLES_PART | {"part", "raison"}
+_CLES_MELANGE = frozenset({"cell_id", "regions", "raison"})
 
 
 class RegionInvalide(ValueError):
@@ -64,6 +67,7 @@ class TableDesRegions(_NoBadSpatialField):
     region_de_puissance: dict       # puissance → identifiant de sa région
     region_de_terre: dict           # terre sans État → identifiant de sa région
     region_de_cellule: dict         # cell_id nommée par une région → identifiant de cette région
+    regions_de_melange: dict        # cell_id d'un mélange → ses régions, dans l'ordre, répétées au besoin
 
     def par_id(self) -> dict:
         return {region.id: region for region in self.regions}
@@ -183,14 +187,40 @@ def _une_fois(regions, champ, connus):
     return dict(sorted(vus.items(), key=lambda paire: str(paire[0])))
 
 
+def _melanges(brutes, ids, region_de_cellule):
+    """Les cellules de mélange : cell_id → régions dont la part cultivée fait la moyenne. Une cellule
+    n'a qu'un mélange, et aucune région ne la nomme."""
+    lus = {}
+    for brute in _liste(brutes, "table", "melanges"):
+        if not isinstance(brute, dict) or set(brute) != _CLES_MELANGE:
+            raise _refus("table", "melanges", f"ligne {brute!r} : clés {sorted(_CLES_MELANGE)} attendues")
+        cell_id = _entier(brute["cell_id"], "table", "melanges.cell_id")
+        champ = f"melanges.{cell_id}"
+        if cell_id in lus:
+            raise _refus("table", champ, "cellule mélangée deux fois")
+        if cell_id in region_de_cellule:
+            raise _refus(region_de_cellule[cell_id], champ, "cellule déjà nommée par cette région")
+        regions = _liste(brute["regions"], "table", f"{champ}.regions")
+        if not regions:
+            raise _refus("table", f"{champ}.regions", "liste vide : la part ne se devine pas")
+        for region in regions:
+            if not isinstance(region, str) or region not in ids:
+                raise _refus("table", f"{champ}.regions", f"région inconnue {region!r}")
+        _texte(brute["raison"], "table", f"{champ}.raison")
+        lus[cell_id] = tuple(regions)
+    return dict(sorted(lus.items()))
+
+
 def charger_regions(path=None, table=None, frontieres=None, carte=None, partielle=False) -> TableDesRegions:
     """Lit la table, la valide entièrement et rend ses régions triées.
 
     Chaque puissance de la table des puissances et chaque terre sans État de la table des
-    frontières sont dans une région et une seule ; une cellule n'est nommée que par une région.
-    `carte` (cell_id → enregistrement de la carte figée), quand elle est donnée, fait refuser une
-    cellule nommée hors de la carte et une région qui n'y tient aucune cellule. `partielle` dit que la
-    carte n'est qu'une part de la carte figée (un monde d'épreuve) : ces deux refus s'y lèvent."""
+    frontières sont dans une région et une seule ; une cellule n'est nommée que par une région. Une
+    cellule de mélange n'est citée qu'une fois, n'est nommée par aucune région et ne cite que des
+    régions de la table. `carte` (cell_id → enregistrement de la carte figée), quand elle est donnée,
+    fait refuser une cellule nommée ou mélangée hors de la carte et une région qui n'y tient aucune
+    cellule. `partielle` dit que la carte n'est qu'une part de la carte figée (un monde d'épreuve) :
+    ces refus s'y lèvent."""
     chemin = pathlib.Path(path) if path is not None else _CHEMIN
     document = json.loads(chemin.read_text(encoding="utf-8"))
     table = charger_table() if table is None else table
@@ -223,22 +253,28 @@ def charger_regions(path=None, table=None, frontieres=None, carte=None, partiell
         ids.add(region.id)
         regions.append(region)
     regions.sort(key=lambda r: r.id)
+    region_de_puissance = _une_fois(regions, "puissances", puissances_connues)
+    region_de_terre = _une_fois(regions, "terres", terres_connues)
+    region_de_cellule = _une_fois(regions, "cellules", ())
     lue = TableDesRegions(_DATE, tolerance, dict(sources), tuple(regions),
-                          _une_fois(regions, "puissances", puissances_connues),
-                          _une_fois(regions, "terres", terres_connues),
-                          _une_fois(regions, "cellules", ()))
+                          region_de_puissance, region_de_terre, region_de_cellule,
+                          _melanges(document["melanges"], ids, region_de_cellule))
     if carte is not None and not partielle:
         _juger_contre_la_carte(lue, frontieres, carte)
     return lue
 
 
 def _regions_de_la_cellule(cell_id, table_regions, frontieres) -> list:
-    """Les régions que touche une cellule, dans l'ordre déclaré : la région qui la nomme ; sinon
-    celle de son pays, ou de la terre sans État de sa lacune ; sinon, pour une cellule partagée,
-    celle de chacune de ses villes de partage. Vide pour une cellule que rien ne décide."""
+    """Les régions que touche une cellule, dans l'ordre déclaré : la région qui la nomme ; sinon les
+    régions de son mélange ; sinon celle de son pays, ou de la terre sans État de sa lacune ; sinon,
+    pour une cellule partagée, celle de chacune de ses villes de partage. Vide pour une cellule que
+    rien ne décide."""
     nommee = table_regions.region_de_cellule.get(cell_id)
     if nommee is not None:
         return [nommee]
+    melange = table_regions.regions_de_melange.get(cell_id)
+    if melange is not None:
+        return list(melange)
     if cell_id in frontieres.cellules:
         return [table_regions.region_de_puissance[frontieres.cellules[cell_id]]]
     if cell_id in frontieres.terres_des_lacunes:
@@ -249,10 +285,14 @@ def _regions_de_la_cellule(cell_id, table_regions, frontieres) -> list:
 
 
 def _juger_contre_la_carte(table_regions, frontieres, carte):
-    """Refuse une cellule nommée hors de la carte et une région qui n'y tient aucune cellule."""
+    """Refuse une cellule nommée ou mélangée hors de la carte et une région qui n'y tient aucune
+    cellule."""
     for cell_id, region in table_regions.region_de_cellule.items():
         if cell_id not in carte:
             raise _refus(region, "cellules", f"cellule {cell_id} absente de la carte")
+    for cell_id in table_regions.regions_de_melange:
+        if cell_id not in carte:
+            raise _refus("table", "melanges", f"cellule {cell_id} absente de la carte")
     tenues = set()
     for cell_id in sorted(carte):
         tenues.update(_regions_de_la_cellule(cell_id, table_regions, frontieres))
@@ -264,9 +304,10 @@ def _juger_contre_la_carte(table_regions, frontieres, carte):
 def parts_cultivees(carte, table_regions=None, frontieres=None, table=None) -> dict:
     """cell_id → part de terre mise en culture de chaque cellule de la carte.
 
-    Une cellule prend la part de sa région (`_regions_de_la_cellule`) ; une cellule partagée, la
-    moyenne des parts des régions de ses villes de partage, une par ville, dans l'ordre déclaré
-    (niveau 2). Une cellule sans région est refusée : sa part ne se devine pas."""
+    Une cellule prend la part de sa région (`_regions_de_la_cellule`) ; une cellule de mélange, la
+    moyenne des parts des régions qu'il cite, quelles que soient ses villes de partage ; une autre
+    cellule partagée, la moyenne des parts des régions de ses villes de partage, une par ville, dans
+    l'ordre déclaré (niveau 2). Une cellule sans région est refusée : sa part ne se devine pas."""
     table = charger_table() if table is None else table
     frontieres = charger_frontieres(table=table, carte=carte, partielle=True) if frontieres is None else frontieres
     table_regions = (charger_regions(table=table, frontieres=frontieres, carte=carte, partielle=True)

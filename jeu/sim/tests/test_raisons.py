@@ -139,7 +139,7 @@ def test_table_de_1400_refuse_un_document_qui_ne_tient_pas(tmp_path, alterer, mo
 def test_table_de_1400_le_monde_s_ouvre_avec_ses_guerres_et_ses_treves(depart):
     document, maisons = _document(), charger_maisons()
     tete = lambda puissance: tete_de_puissance(puissance, maisons)
-    assert len(document["guerres"]) == 5 and len(document["treves"]) == 2
+    assert len(document["guerres"]) == 5 and len(document["treves"]) == 3
     assert [(g.identifiant, g.agresseur, g.defenseur, g.debut, g.raison.regle, g.raison.nom) for g in depart.guerres] \
         == [(n, tete(g["agresseur"]), tete(g["defenseur"]), 0, "guerre_de_1400", g["nom"])
             for n, g in enumerate(document["guerres"])]

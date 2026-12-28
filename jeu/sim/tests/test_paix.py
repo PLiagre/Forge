@@ -474,6 +474,34 @@ def test_l_hommage_lie_sans_oter_le_pays(depart):
     assert des_lieux_apres == des_lieux and apres[pays_de_castille] == pays_du_portugal
 
 
+def test_la_savoie_obtient_l_hommage_de_saluces_que_la_france_tient(depart):
+    """Un suzerain de la table se quitte par traité pour le pays qui réclame l'hommage, et pour lui seul."""
+    savoie, saluces, france, milan = "grande-12", "grande-72", "grande-3", "grande-10"
+    hommage = _proposition(_termes(recoit=_part(hommage=True)), savoie, saluces)
+    refus = "cette maison a déjà un suzerain : elle ne prête pas un second hommage"
+    monde = copy.deepcopy(depart)
+    par_id = R.index_des_maisons(monde)
+    assert R.chaine(monde, par_id, saluces) == [saluces, france]
+    monde.guerres = [*monde.guerres, G.Guerre(9, savoie, saluces, 0), G.Guerre(10, milan, saluces, 0)]
+    # Sans la revendication, ou pour un autre preneur, le suzerain reste.
+    muet = copy.copy(monde)
+    muet.revendications = tuple(r for r in monde.revendications if r.cible != saluces)
+    assert _refus(muet, hommage) == refus
+    assert _refus(monde, _proposition(_termes(recoit=_part(hommage=True)), milan, saluces)) == refus
+    _jouer(monde, hommage)
+    _jouer(monde, _accepter(monde.propositions[-1].identifiant, saluces))
+    assert monde.hommages == [{"vassal": saluces, "suzerain": savoie, "tick": 0}]
+    assert R.chaine(monde, par_id, saluces) == [saluces, savoie]
+    assert (savoie, saluces) not in _guerres(monde)
+    # Elle suit la Savoie dans ses guerres, et plus la France.
+    monde.guerres = [G.Guerre(11, france, "grande-8", 0)]
+    assert not G.en_guerre(monde, saluces, "grande-8")
+    monde.guerres = [G.Guerre(12, savoie, "institution-16", 0)]
+    assert G.en_guerre(monde, saluces, "institution-16")
+    # L'hommage rendu, la Savoie n'en reçoit pas un second.
+    assert R.verifier_paix_interieure(monde, savoie, saluces).startswith("cette maison est votre vassale")
+
+
 def test_le_refus_garde_la_proposition_et_l_avis_de_qui_repond(depart):
     termes = _termes(donne=_part([PORTUGAISE]))
     for joueur in (None, CASTILLE):
@@ -483,7 +511,7 @@ def test_le_refus_garde_la_proposition_et_l_avis_de_qui_repond(depart):
         attendu = P.peser(monde, guerre, CASTILLE, P.lire_termes(termes)[1].inverses())
         _jouer(monde, _refuser())
         (proposition,) = monde.propositions
-        assert proposition.etat == "refusee" and (PORTUGAL, CASTILLE) in _guerres(monde) and not monde.treves[2:]
+        assert proposition.etat == "refusee" and (PORTUGAL, CASTILLE) in _guerres(monde) and monde.treves == depart.treves
         assert proposition.reponse == ({"tick": 0, "total": None, "raisons": None} if joueur == CASTILLE else
                                        {"tick": 0, "total": attendu["total"], "raisons": attendu["raisons"]})
         assert attendu["raisons"] and monde.to_dict()["propositions"] == [proposition.en_document()]

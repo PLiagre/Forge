@@ -66,7 +66,7 @@ namespace Forge.Pont.Tests
             CollectionAssert.AreEqual(new[] { "GET /jouables []" }, Recues());
             Assert.IsTrue(lecture.Presente && lecture.Absence == null, lecture.Absence);
             Egales(lus, texte);
-            Assert.IsTrue(lus.Tick == 0 && lus.Date.Annee == 1400 && lus.Date.JourDeLAnnee == 1 && lus.Fiches.Count == 2236);
+            Assert.IsTrue(lus.Tick == 0 && lus.Date.Annee == 1400 && lus.Date.JourDeLAnnee == 1 && lus.Fiches.Count == 2238);
             // Les capitales bâties d'abord, la Savoie en tête, puis les terres de départ par numéro.
             CollectionAssert.AreEqual(new[] { "grande-12", "seigneurie-6", "seigneurie-1", "seigneurie-2", "seigneurie-3", "seigneurie-4", "seigneurie-5" }, lus.Fiches.Take(7).Select(f => f.Id).ToArray());
             FicheJouable bar = lus.Fiches[2];
