@@ -43,62 +43,62 @@
   {
    "cell_id": 10434,
    "faim_jours": 23,
-   "habitants": 92015,
-   "lieux": 8,
-   "nom": "Genève",
+   "habitants": 57535,
+   "lieux": 5,
+   "nom": "Bourg-en-Bresse",
    "recolte_30j_kg": 0.0,
    "reserve_jours": 212.0,
-   "reserve_kg": 14630385.0,
-   "seigneur": "Seigneur de Genève",
+   "reserve_kg": 9148065.0,
+   "seigneur": "Seigneur de Bourg-en-Bresse",
    "tenue": "vassal"
   },
   {
    "cell_id": 10444,
    "faim_jours": 0,
-   "habitants": 37743,
-   "lieux": 9,
+   "habitants": 29361,
+   "lieux": 7,
    "nom": "Aoste",
    "recolte_30j_kg": 0.0,
    "reserve_jours": 212.0,
-   "reserve_kg": 6001137.0,
+   "reserve_kg": 4668399.0,
    "seigneur": "Seigneur d'Aoste",
    "tenue": "vassal"
   },
   {
    "cell_id": 10445,
    "faim_jours": 0,
-   "habitants": 21628,
-   "lieux": 2,
+   "habitants": 32443,
+   "lieux": 3,
    "nom": "Berne",
    "recolte_30j_kg": 0.0,
    "reserve_jours": 212.0,
-   "reserve_kg": 3438852.0,
+   "reserve_kg": 5158437.0,
    "seigneur": "Seigneur de Berne",
    "tenue": "autre"
   },
   {
    "cell_id": 10446,
    "faim_jours": 0,
-   "habitants": 58125,
-   "lieux": 10,
-   "nom": "Turin",
+   "habitants": 40682,
+   "lieux": 7,
+   "nom": "Chivasso",
    "recolte_30j_kg": 0.0,
    "reserve_jours": 212.0,
-   "reserve_kg": 9241875.0,
-   "seigneur": "Seigneur de Turin",
-   "tenue": "vassal"
+   "reserve_kg": 6468438.0,
+   "seigneur": "Marquisat de Montferrat",
+   "tenue": "autre"
   },
   {
    "cell_id": 10447,
    "faim_jours": 0,
-   "habitants": 186057,
-   "lieux": 10,
-   "nom": "Nice",
+   "habitants": 111594,
+   "lieux": 6,
+   "nom": "Saluces",
    "recolte_30j_kg": 0.0,
    "reserve_jours": 212.0,
-   "reserve_kg": 29583063.0,
-   "seigneur": "Seigneur de Nice",
-   "tenue": "vassal"
+   "reserve_kg": 17743446.0,
+   "seigneur": "Marquisat de Saluces",
+   "tenue": "autre"
   }
  ],
  "tick": 0,
@@ -106,32 +106,22 @@
   {
    "cell_id": 10434,
    "grenier_kg": null,
-   "habitants": 34550,
-   "lieu": "Genève",
+   "habitants": 34549,
+   "lieu": "Bourg-en-Bresse",
    "lieux": 3,
    "maison": "plausible-10434-0",
-   "nom": "Seigneur de Genève",
+   "nom": "Seigneur de Bourg-en-Bresse",
    "rang": 0
   },
   {
    "cell_id": 10434,
    "grenier_kg": null,
-   "habitants": 34479,
-   "lieu": "campagne de Genève, au nord-est",
-   "lieux": 3,
-   "maison": "plausible-10434-3",
-   "nom": "Seigneur de la campagne de Genève, au nord-est",
-   "rang": 3
-  },
-  {
-   "cell_id": 10434,
-   "grenier_kg": null,
    "habitants": 22986,
-   "lieu": "campagne de Genève, au sud-est",
+   "lieu": "campagne de Bourg-en-Bresse, au nord-est",
    "lieux": 2,
-   "maison": "plausible-10434-6",
-   "nom": "Seigneur de la campagne de Genève, au sud-est",
-   "rang": 6
+   "maison": "plausible-10434-4",
+   "nom": "Seigneur de la campagne de Bourg-en-Bresse, au nord-est",
+   "rang": 4
   },
   {
    "cell_id": 10444,
@@ -146,22 +136,12 @@
   {
    "cell_id": 10444,
    "grenier_kg": null,
-   "habitants": 12573,
+   "habitants": 12572,
    "lieu": "campagne d'Aoste, au sud",
    "lieux": 3,
-   "maison": "plausible-10444-3",
+   "maison": "plausible-10444-5",
    "nom": "Seigneur de la campagne d'Aoste, au sud",
-   "rang": 3
-  },
-  {
-   "cell_id": 10444,
-   "grenier_kg": null,
-   "habitants": 12572,
-   "lieu": "campagne d'Aoste, à 48 km à l'est",
-   "lieux": 3,
-   "maison": "plausible-10444-6",
-   "nom": "Seigneur de la campagne d'Aoste, à 48 km à l'est",
-   "rang": 6
+   "rang": 5
   },
   {
    "cell_id": 10445,
@@ -169,89 +149,69 @@
    "habitants": 21628,
    "lieu": "Moudon",
    "lieux": 2,
-   "maison": "plausible-10445-3",
+   "maison": "plausible-10445-4",
    "nom": "Seigneur de Moudon",
-   "rang": 3
-  },
-  {
-   "cell_id": 10446,
-   "grenier_kg": null,
-   "habitants": 17443,
-   "lieu": "Turin",
-   "lieux": 3,
-   "maison": "plausible-10446-0",
-   "nom": "Seigneur de Turin",
-   "rang": 0
-  },
-  {
-   "cell_id": 10446,
-   "grenier_kg": null,
-   "habitants": 17436,
-   "lieu": "campagne de Turin, à 56 km au sud-ouest",
-   "lieux": 3,
-   "maison": "plausible-10446-3",
-   "nom": "Seigneur de la campagne de Turin, à 56 km au sud-ouest",
-   "rang": 3
+   "rang": 4
   },
   {
    "cell_id": 10446,
    "grenier_kg": null,
    "habitants": 17435,
-   "lieu": "campagne de Turin, à 24 km au sud-est",
+   "lieu": "Suse",
    "lieux": 3,
-   "maison": "plausible-10446-6",
-   "nom": "Seigneur de la campagne de Turin, à 24 km au sud-est",
-   "rang": 6
-  },
-  {
-   "cell_id": 10446,
-   "grenier_kg": null,
-   "habitants": 5811,
-   "lieu": "campagne de Turin, à 45 km au sud-ouest",
-   "lieux": 1,
-   "maison": "plausible-10446-9",
-   "nom": "Seigneur de la campagne de Turin, à 45 km au sud-ouest",
-   "rang": 9
-  },
-  {
-   "cell_id": 10447,
-   "grenier_kg": null,
-   "habitants": 55864,
-   "lieu": "Nice",
-   "lieux": 3,
-   "maison": "plausible-10447-0",
-   "nom": "Seigneur de Nice",
-   "rang": 0
-  },
-  {
-   "cell_id": 10447,
-   "grenier_kg": null,
-   "habitants": 55797,
-   "lieu": "campagne de Nice, à 31 km au nord-ouest",
-   "lieux": 3,
-   "maison": "plausible-10447-3",
-   "nom": "Seigneur de la campagne de Nice, à 31 km au nord-ouest",
+   "maison": "plausible-10446-3",
+   "nom": "Seigneur de Suse",
    "rang": 3
   },
   {
    "cell_id": 10447,
    "grenier_kg": null,
    "habitants": 55797,
-   "lieu": "campagne de Nice, à 47 km au nord-est",
+   "lieu": "Coni",
    "lieux": 3,
-   "maison": "plausible-10447-6",
-   "nom": "Seigneur de la campagne de Nice, à 47 km au nord-est",
-   "rang": 6
+   "maison": "plausible-10447-4",
+   "nom": "Seigneur de Coni",
+   "rang": 4
   },
   {
    "cell_id": 10447,
    "grenier_kg": null,
    "habitants": 18599,
-   "lieu": "campagne de Nice, à 49 km au nord-ouest",
+   "lieu": "Puget-Théniers",
    "lieux": 1,
-   "maison": "plausible-10447-9",
-   "nom": "Seigneur de la campagne de Nice, à 49 km au nord-ouest",
-   "rang": 9
+   "maison": "plausible-10447-8",
+   "nom": "Seigneur de Puget-Théniers",
+   "rang": 8
+  },
+  {
+   "cell_id": 10446,
+   "grenier_kg": null,
+   "habitants": 60445,
+   "lieu": "Pignerol",
+   "lieux": 6,
+   "maison": "vassal-1",
+   "nom": "Savoie-Achaïe",
+   "rang": 1
+  },
+  {
+   "cell_id": 10444,
+   "grenier_kg": null,
+   "habitants": 4191,
+   "lieu": "Verrès",
+   "lieux": 1,
+   "maison": "vassal-2",
+   "nom": "Challant",
+   "rang": 2
+  },
+  {
+   "cell_id": 10445,
+   "grenier_kg": null,
+   "habitants": 10815,
+   "lieu": "Gruyères",
+   "lieux": 1,
+   "maison": "vassal-3",
+   "nom": "Gruyère",
+   "rang": 1
   }
  ]
 }

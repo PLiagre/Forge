@@ -7,8 +7,8 @@
       "cell_id": 10434,
       "cle": "siege:10434:48",
       "depuis": 48,
-      "dit": "Siège de Genève par la France : 1 200 hommes, depuis 12 jours",
-      "lieu": "Genève",
+      "dit": "Siège de Bourg-en-Bresse par la France : 1 200 hommes, depuis 12 jours",
+      "lieu": "Bourg-en-Bresse",
       "mesure": "1 200 hommes",
       "rang": 0,
       "tenue": "vassal"
@@ -606,11 +606,43 @@
      "source": "Wikipédia en anglais, article Muhammad VII of Granada : traité de 1390, prolongation demandée en novembre 1394, guerre rouverte en 1405–1406 (https://en.wikipedia.org/wiki/Muhammed_VII,_Sultan_of_Granada). Le terme n'est pas donné par la source : plausible, à la fin de 1405",
      "texte": "Le traité entre la Castille et Grenade tient encore, malgré les coups de main sur la frontière."
     }
+   },
+   {
+    "date_de_fin": {
+     "annee": 1402,
+     "jour_de_l_annee": 365
+    },
+    "fin": 1094,
+    "identifiant": 2,
+    "maisons": [
+     "grande-12",
+     "grande-73"
+    ],
+    "raison": {
+     "cell_id": null,
+     "depuis": 1397,
+     "nom": "Trêve de Piémont",
+     "regle": "treve_de_1400",
+     "source": "Wikipédia en italien, article Amedeo di Savoia-Acaia : Mondovì pris au marquis en 1396, armistice de 1397 par l'entremise de Jean Galéas Visconti (https://it.wikipedia.org/wiki/Amedeo_di_Savoia-Acaia) ; article en anglais Theodore II, Marquis of Montferrat : la guerre reprend avec la Savoie en 1403 (https://en.wikipedia.org/wiki/Theodore_II,_Marquis_of_Montferrat). Le terme n'est pas donné par la source : plausible, à la fin de 1402",
+     "texte": "Le duc de Milan a imposé un armistice entre le marquis de Montferrat et le prince d'Achaïe, qui tient le Piémont pour la Savoie et lui a pris Mondovì ; rien n'est réglé."
+    }
    }
   ]
  },
  "maison": {
   "absents": {},
+  "branche_de": null,
+  "chef": {
+   "naissance": {
+    "precision": "jour",
+    "valeur": "1383-09-04"
+   },
+   "nom": "Amédée VIII de Savoie",
+   "source": {
+    "fait": "Amédée VIII, comte de Savoie de 1391 à 1416, avant son titre ducal.",
+    "url": "https://en.wikipedia.org/wiki/Amadeus_VIII_of_Savoy"
+   }
+  },
   "date": {
    "annee": 1400,
    "jour_de_l_annee": 61
@@ -631,11 +663,13 @@
   "lieux": [
    {
     "cell_id": 10433,
-    "rang": 0
+    "rang": 0,
+    "source": "Wikipédia en anglais, article Chambéry : capitale savoyarde de 1295 à 1563 (https://en.wikipedia.org/wiki/Chamb%C3%A9ry)"
    },
    {
     "cell_id": 10433,
-    "rang": 4
+    "rang": 4,
+    "source": "Wikipédia en anglais, article Chambéry : capitale savoyarde de 1295 à 1563 (https://en.wikipedia.org/wiki/Chamb%C3%A9ry)"
    }
   ],
   "nom": "Savoie",
@@ -652,6 +686,7 @@
    "rang": 0
   },
   "sorte": "grande maison",
+  "source": "Wikipédia en anglais, article Amadeus VIII of Savoy : Amédée VIII, maison de Savoie, comte depuis 1391 (https://en.wikipedia.org/wiki/Amadeus_VIII_of_Savoy)",
   "suzerain": null,
   "tick": 60
  },
@@ -744,7 +779,7 @@
     "refus": "une seule caserne par province : la cellule 10433 en a déjà une"
    },
    "grain_libre_kg": 1000000.0,
-   "hommes_max_du_pays": 1112,
+   "hommes_max_du_pays": 368,
    "lieux": [
     {
      "cell_id": 10433,
@@ -753,7 +788,7 @@
     },
     {
      "cell_id": 10433,
-     "hommes_max": 1088,
+     "hommes_max": 368,
      "rang": 4
     }
    ],
@@ -784,12 +819,12 @@
     },
     {
      "nom": "Rapport des forces",
-     "points": -7.768301350390903,
+     "points": -8.375597206909225,
      "regle": "hommes",
-     "texte": "Sous les armes, ce pays peut tenir 20 000 hommes, l'adversaire 2 512 hommes.",
+     "texte": "Sous les armes, ce pays peut tenir 20 000 hommes, l'adversaire 1 768 hommes.",
      "valeur": {
       "miens": 20000,
-      "siens": 2512
+      "siens": 1768
      }
     },
     {
@@ -803,7 +838,7 @@
      }
     }
    ],
-   "total": -32.425835596966245
+   "total": -33.033131453484565
   },
   "cible": "grande-3",
   "date": {
@@ -847,11 +882,11 @@
     },
     {
      "nom": "Rapport des forces",
-     "points": 7.768301350390903,
+     "points": 8.375597206909225,
      "regle": "hommes",
-     "texte": "Sous les armes, ce pays peut tenir 2 512 hommes, l'adversaire 20 000 hommes.",
+     "texte": "Sous les armes, ce pays peut tenir 1 768 hommes, l'adversaire 20 000 hommes.",
      "valeur": {
-      "miens": 2512,
+      "miens": 1768,
       "siens": 20000
      }
     },
@@ -866,7 +901,7 @@
      }
     }
    ],
-   "total": -31.88923289618444
+   "total": -31.28193703966612
   },
   "maison": "grande-12",
   "refus": null,
@@ -1308,51 +1343,44 @@
    "maison": [
     {
      "cell_id": 10434,
-     "habitants": 92015,
+     "habitants": 57535,
      "rangs": [
       0,
-      1,
       2,
       3,
       4,
-      5,
-      6,
       7
      ]
     },
     {
      "cell_id": 10444,
-     "habitants": 37743,
+     "habitants": 29361,
      "rangs": [
       0,
-      1,
       2,
       3,
       4,
       5,
       6,
-      7,
       8
      ]
     },
     {
      "cell_id": 10445,
-     "habitants": 21628,
+     "habitants": 32443,
      "rangs": [
-      3,
-      6
+      1,
+      4,
+      7
      ]
     },
     {
      "cell_id": 10446,
-     "habitants": 58125,
+     "habitants": 40682,
      "rangs": [
-      0,
       1,
       2,
       3,
-      4,
-      5,
       6,
       7,
       8,
@@ -1361,18 +1389,14 @@
     },
     {
      "cell_id": 10447,
-     "habitants": 186057,
+     "habitants": 111594,
      "rangs": [
-      0,
       1,
-      2,
-      3,
       4,
       5,
       6,
       7,
-      8,
-      9
+      8
      ]
     }
    ]
@@ -1564,10 +1588,6 @@
    },
    {
     "cell_id": 10434,
-    "rang": 1
-   },
-   {
-    "cell_id": 10434,
     "rang": 2
    },
    {
@@ -1577,14 +1597,6 @@
    {
     "cell_id": 10434,
     "rang": 4
-   },
-   {
-    "cell_id": 10434,
-    "rang": 5
-   },
-   {
-    "cell_id": 10434,
-    "rang": 6
    },
    {
     "cell_id": 10434,
@@ -1596,10 +1608,6 @@
    },
    {
     "cell_id": 10444,
-    "rang": 1
-   },
-   {
-    "cell_id": 10444,
     "rang": 2
    },
    {
@@ -1617,10 +1625,6 @@
    {
     "cell_id": 10444,
     "rang": 6
-   },
-   {
-    "cell_id": 10444,
-    "rang": 7
    },
    {
     "cell_id": 10444,
@@ -1628,15 +1632,15 @@
    },
    {
     "cell_id": 10445,
-    "rang": 3
+    "rang": 1
    },
    {
     "cell_id": 10445,
-    "rang": 6
+    "rang": 4
    },
    {
-    "cell_id": 10446,
-    "rang": 0
+    "cell_id": 10445,
+    "rang": 7
    },
    {
     "cell_id": 10446,
@@ -1649,14 +1653,6 @@
    {
     "cell_id": 10446,
     "rang": 3
-   },
-   {
-    "cell_id": 10446,
-    "rang": 4
-   },
-   {
-    "cell_id": 10446,
-    "rang": 5
    },
    {
     "cell_id": 10446,
@@ -1676,19 +1672,7 @@
    },
    {
     "cell_id": 10447,
-    "rang": 0
-   },
-   {
-    "cell_id": 10447,
     "rang": 1
-   },
-   {
-    "cell_id": 10447,
-    "rang": 2
-   },
-   {
-    "cell_id": 10447,
-    "rang": 3
    },
    {
     "cell_id": 10447,
@@ -1709,10 +1693,6 @@
    {
     "cell_id": 10447,
     "rang": 8
-   },
-   {
-    "cell_id": 10447,
-    "rang": 9
    }
   ],
   "maison": {
@@ -1726,44 +1706,36 @@
    "chantiers": 0,
    "grenier_nourriture_kg": 1000000.0,
    "greniers_des_vassaux_kg": 0.0,
-   "habitants": 417327,
+   "habitants": 293374,
    "habitants_propres": 21759,
-   "lieux": 41,
+   "lieux": 30,
    "recolte_30j_kg": 0.0
   },
   "vassaux": [
    "plausible-10434-0",
-   "plausible-10434-3",
-   "plausible-10434-6",
+   "plausible-10434-4",
    "plausible-10444-0",
-   "plausible-10444-3",
-   "plausible-10444-6",
-   "plausible-10445-3",
-   "plausible-10446-0",
+   "plausible-10444-5",
+   "plausible-10445-4",
    "plausible-10446-3",
-   "plausible-10446-6",
-   "plausible-10446-9",
-   "plausible-10447-0",
-   "plausible-10447-3",
-   "plausible-10447-6",
-   "plausible-10447-9"
+   "plausible-10447-4",
+   "plausible-10447-8",
+   "vassal-1",
+   "vassal-2",
+   "vassal-3"
   ],
   "vassaux_tous": [
    "plausible-10434-0",
-   "plausible-10434-3",
-   "plausible-10434-6",
+   "plausible-10434-4",
    "plausible-10444-0",
-   "plausible-10444-3",
-   "plausible-10444-6",
-   "plausible-10445-3",
-   "plausible-10446-0",
+   "plausible-10444-5",
+   "plausible-10445-4",
    "plausible-10446-3",
-   "plausible-10446-6",
-   "plausible-10446-9",
-   "plausible-10447-0",
-   "plausible-10447-3",
-   "plausible-10447-6",
-   "plausible-10447-9"
+   "plausible-10447-4",
+   "plausible-10447-8",
+   "vassal-1",
+   "vassal-2",
+   "vassal-3"
   ]
  },
  "registre": {
@@ -1811,62 +1783,62 @@
    {
     "cell_id": 10434,
     "faim_jours": 0,
-    "habitants": 92015,
-    "lieux": 8,
-    "nom": "Genève",
+    "habitants": 57535,
+    "lieux": 5,
+    "nom": "Bourg-en-Bresse",
     "recolte_30j_kg": 0.0,
     "reserve_jours": 212.0,
-    "reserve_kg": 14630385.0,
-    "seigneur": "Seigneur de Genève",
+    "reserve_kg": 9148065.0,
+    "seigneur": "Seigneur de Bourg-en-Bresse",
     "tenue": "vassal"
    },
    {
     "cell_id": 10444,
     "faim_jours": 0,
-    "habitants": 37743,
-    "lieux": 9,
+    "habitants": 29361,
+    "lieux": 7,
     "nom": "Aoste",
     "recolte_30j_kg": 0.0,
     "reserve_jours": 212.0,
-    "reserve_kg": 6001137.0,
+    "reserve_kg": 4668399.0,
     "seigneur": "Seigneur d'Aoste",
     "tenue": "vassal"
    },
    {
     "cell_id": 10445,
     "faim_jours": 0,
-    "habitants": 21628,
-    "lieux": 2,
+    "habitants": 32443,
+    "lieux": 3,
     "nom": "Berne",
     "recolte_30j_kg": 0.0,
     "reserve_jours": 212.0,
-    "reserve_kg": 3438852.0,
+    "reserve_kg": 5158437.0,
     "seigneur": "Seigneur de Berne",
     "tenue": "autre"
    },
    {
     "cell_id": 10446,
     "faim_jours": 0,
-    "habitants": 58125,
-    "lieux": 10,
-    "nom": "Turin",
+    "habitants": 40682,
+    "lieux": 7,
+    "nom": "Chivasso",
     "recolte_30j_kg": 0.0,
     "reserve_jours": 212.0,
-    "reserve_kg": 9241875.0,
-    "seigneur": "Seigneur de Turin",
-    "tenue": "vassal"
+    "reserve_kg": 6468438.0,
+    "seigneur": "Marquisat de Montferrat",
+    "tenue": "autre"
    },
    {
     "cell_id": 10447,
     "faim_jours": 0,
-    "habitants": 186057,
-    "lieux": 10,
-    "nom": "Nice",
+    "habitants": 111594,
+    "lieux": 6,
+    "nom": "Saluces",
     "recolte_30j_kg": 0.0,
     "reserve_jours": 212.0,
-    "reserve_kg": 29583063.0,
-    "seigneur": "Seigneur de Nice",
-    "tenue": "vassal"
+    "reserve_kg": 17743446.0,
+    "seigneur": "Marquisat de Saluces",
+    "tenue": "autre"
    }
   ],
   "tick": 60,
@@ -1874,32 +1846,22 @@
    {
     "cell_id": 10434,
     "grenier_kg": null,
-    "habitants": 34550,
-    "lieu": "Genève",
+    "habitants": 34549,
+    "lieu": "Bourg-en-Bresse",
     "lieux": 3,
     "maison": "plausible-10434-0",
-    "nom": "Seigneur de Genève",
+    "nom": "Seigneur de Bourg-en-Bresse",
     "rang": 0
    },
    {
     "cell_id": 10434,
     "grenier_kg": null,
-    "habitants": 34479,
-    "lieu": "campagne de Genève, au nord-est",
-    "lieux": 3,
-    "maison": "plausible-10434-3",
-    "nom": "Seigneur de la campagne de Genève, au nord-est",
-    "rang": 3
-   },
-   {
-    "cell_id": 10434,
-    "grenier_kg": null,
     "habitants": 22986,
-    "lieu": "campagne de Genève, au sud-est",
+    "lieu": "campagne de Bourg-en-Bresse, au nord-est",
     "lieux": 2,
-    "maison": "plausible-10434-6",
-    "nom": "Seigneur de la campagne de Genève, au sud-est",
-    "rang": 6
+    "maison": "plausible-10434-4",
+    "nom": "Seigneur de la campagne de Bourg-en-Bresse, au nord-est",
+    "rang": 4
    },
    {
     "cell_id": 10444,
@@ -1914,22 +1876,12 @@
    {
     "cell_id": 10444,
     "grenier_kg": null,
-    "habitants": 12573,
+    "habitants": 12572,
     "lieu": "campagne d'Aoste, au sud",
     "lieux": 3,
-    "maison": "plausible-10444-3",
+    "maison": "plausible-10444-5",
     "nom": "Seigneur de la campagne d'Aoste, au sud",
-    "rang": 3
-   },
-   {
-    "cell_id": 10444,
-    "grenier_kg": null,
-    "habitants": 12572,
-    "lieu": "campagne d'Aoste, à 48 km à l'est",
-    "lieux": 3,
-    "maison": "plausible-10444-6",
-    "nom": "Seigneur de la campagne d'Aoste, à 48 km à l'est",
-    "rang": 6
+    "rang": 5
    },
    {
     "cell_id": 10445,
@@ -1937,89 +1889,69 @@
     "habitants": 21628,
     "lieu": "Moudon",
     "lieux": 2,
-    "maison": "plausible-10445-3",
+    "maison": "plausible-10445-4",
     "nom": "Seigneur de Moudon",
-    "rang": 3
-   },
-   {
-    "cell_id": 10446,
-    "grenier_kg": null,
-    "habitants": 17443,
-    "lieu": "Turin",
-    "lieux": 3,
-    "maison": "plausible-10446-0",
-    "nom": "Seigneur de Turin",
-    "rang": 0
-   },
-   {
-    "cell_id": 10446,
-    "grenier_kg": null,
-    "habitants": 17436,
-    "lieu": "campagne de Turin, à 56 km au sud-ouest",
-    "lieux": 3,
-    "maison": "plausible-10446-3",
-    "nom": "Seigneur de la campagne de Turin, à 56 km au sud-ouest",
-    "rang": 3
+    "rang": 4
    },
    {
     "cell_id": 10446,
     "grenier_kg": null,
     "habitants": 17435,
-    "lieu": "campagne de Turin, à 24 km au sud-est",
+    "lieu": "Suse",
     "lieux": 3,
-    "maison": "plausible-10446-6",
-    "nom": "Seigneur de la campagne de Turin, à 24 km au sud-est",
-    "rang": 6
-   },
-   {
-    "cell_id": 10446,
-    "grenier_kg": null,
-    "habitants": 5811,
-    "lieu": "campagne de Turin, à 45 km au sud-ouest",
-    "lieux": 1,
-    "maison": "plausible-10446-9",
-    "nom": "Seigneur de la campagne de Turin, à 45 km au sud-ouest",
-    "rang": 9
-   },
-   {
-    "cell_id": 10447,
-    "grenier_kg": null,
-    "habitants": 55864,
-    "lieu": "Nice",
-    "lieux": 3,
-    "maison": "plausible-10447-0",
-    "nom": "Seigneur de Nice",
-    "rang": 0
-   },
-   {
-    "cell_id": 10447,
-    "grenier_kg": null,
-    "habitants": 55797,
-    "lieu": "campagne de Nice, à 31 km au nord-ouest",
-    "lieux": 3,
-    "maison": "plausible-10447-3",
-    "nom": "Seigneur de la campagne de Nice, à 31 km au nord-ouest",
+    "maison": "plausible-10446-3",
+    "nom": "Seigneur de Suse",
     "rang": 3
    },
    {
     "cell_id": 10447,
     "grenier_kg": null,
     "habitants": 55797,
-    "lieu": "campagne de Nice, à 47 km au nord-est",
+    "lieu": "Coni",
     "lieux": 3,
-    "maison": "plausible-10447-6",
-    "nom": "Seigneur de la campagne de Nice, à 47 km au nord-est",
-    "rang": 6
+    "maison": "plausible-10447-4",
+    "nom": "Seigneur de Coni",
+    "rang": 4
    },
    {
     "cell_id": 10447,
     "grenier_kg": null,
     "habitants": 18599,
-    "lieu": "campagne de Nice, à 49 km au nord-ouest",
+    "lieu": "Puget-Théniers",
     "lieux": 1,
-    "maison": "plausible-10447-9",
-    "nom": "Seigneur de la campagne de Nice, à 49 km au nord-ouest",
-    "rang": 9
+    "maison": "plausible-10447-8",
+    "nom": "Seigneur de Puget-Théniers",
+    "rang": 8
+   },
+   {
+    "cell_id": 10446,
+    "grenier_kg": null,
+    "habitants": 60445,
+    "lieu": "Pignerol",
+    "lieux": 6,
+    "maison": "vassal-1",
+    "nom": "Savoie-Achaïe",
+    "rang": 1
+   },
+   {
+    "cell_id": 10444,
+    "grenier_kg": null,
+    "habitants": 4191,
+    "lieu": "Verrès",
+    "lieux": 1,
+    "maison": "vassal-2",
+    "nom": "Challant",
+    "rang": 2
+   },
+   {
+    "cell_id": 10445,
+    "grenier_kg": null,
+    "habitants": 10815,
+    "lieu": "Gruyères",
+    "lieux": 1,
+    "maison": "vassal-3",
+    "nom": "Gruyère",
+    "rang": 1
    }
   ]
  },
