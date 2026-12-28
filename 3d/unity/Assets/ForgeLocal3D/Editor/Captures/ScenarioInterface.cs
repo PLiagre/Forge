@@ -127,13 +127,17 @@ namespace ForgeLocal3D.Captures
             var (_, cabinet, guerre) = ScenarioAccueil.Lire(); var armee = cabinet.Armee; cabinet.Volet.Fermer(); yield return null; for (var t = Viser(voisin, true); t.MoveNext();) yield return t.Current;
             for (var a = AttentesDeCapture.Jusqua(() => armee.Marche != null, () => "le monde ne dit rien de la marche vers " + voisin); a.MoveNext();) yield return null; if (armee.Marche.Refus != null) throw Faux("la marche est refusée : " + armee.Marche.Refus);
             yield return null; if (!guerre.EnVisee) throw Faux("la marche visée ne se dessine pas sur la carte");
+            // Le clic droit suffit quand les vivres vont jusqu'au bout ; sinon la marche attend l'accord du joueur.
+            var tenue = Etat().Ordres.Armees.First(x => x.Identifiant == armee.Choisie); if (PagesDuPays.JoursDeVivres(Etat(), tenue) >= armee.Marche.Jours) for (var a = AttentesDeCapture.Jusqua(EnMarche, () => "le clic droit ne donne pas l'ordre de marche"); a.MoveNext();) yield return null;
             for (var f = Finir("la marche visée"); f.MoveNext();) yield return f.Current;
         }
 
+        // L'ordre de marche est chez le monde, pour le lendemain.
+        static bool EnMarche() => Etat().Ordres?.Armees.Any(a => a.Ordre?.Type == OrdreDuJour.MARCHER) == true;
         [ScenarioDeCapture(GROUPE, "25-siege", Largeur = LARGEUR, Hauteur = HAUTEUR)]
         static IEnumerator Siege(Camera camera)
         {
-            var (_, cabinet, _) = ScenarioAccueil.Lire(); var armee = cabinet.Armee; int jours = (int)armee.Marche.Jours + 2; for (var o = Ordonner(armee.Cadre, FicheDArmee.CONFIRMER); o.MoveNext();) yield return o.Current; for (var p = Passer(jours); p.MoveNext();) yield return p.Current;
+            var (_, cabinet, _) = ScenarioAccueil.Lire(); var armee = cabinet.Armee; int jours = (int)armee.Marche.Jours + 2; if (!EnMarche()) for (var o = Ordonner(armee.Cadre, FicheDArmee.CONFIRMER); o.MoveNext();) yield return o.Current; for (var p = Passer(jours); p.MoveNext();) yield return p.Current;
             for (var a = AttentesDeCapture.Jusqua(() => Etat().Ordres?.Armees.Any(x => x.CellId == voisin && x.RefusDuSiege == null) == true, () => "après " + jours + " jours, l'armée est en " + string.Join(", ", Etat().Ordres.Armees.Select(x => x.CellId + " (" + x.RefusDuSiege + ")"))); a.MoveNext();) yield return null; yield return null;
             for (var o = Ordonner(armee.Cadre, FicheDArmee.ASSIEGER); o.MoveNext();) yield return o.Current; for (var p = Passer(3); p.MoveNext();) yield return p.Current;
             for (var a = AttentesDeCapture.Jusqua(() => Etat().Sieges.Any(), () => "le siège n'est pas servi"); a.MoveNext();) yield return null;
