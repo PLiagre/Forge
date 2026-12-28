@@ -30,6 +30,8 @@ Les mesures sont en points d’une toile de 1920 × 1080, qui s’étire avec l�
 
 Sur la carte, la route d’une armée en marche garde la couleur de son pays ; celle que le joueur vise se trace à l’or, une pointe au bout, et sa terre s’éclaire.
 
+**Sous la souris**, rien n’attend un clic pour se nommer. Sur la carte, la terre s’éclaircit et l’infobulle dit le lieu, son pays et l’armée qui s’y tient ; la terre gardée est cernée d’or. En ville, la maison, le chantier ou l’ouvrage s’entoure d’un trait clair, et se nomme quand la souris s’arrête. Le clic choisit ce qui est éclairé, jamais ce qui est caché derrière ; le clic droit envoie l’armée tenue là où l’on pointe.
+
 **En ville**, l’écran est le même : bandeau, temps, alertes, affaires et menu ne bougent pas, et une alerte de la carte se lit où elle se lisait. Le rail porte un second groupe de pages, celui de la ville (la ville, métiers, grain, consignes, plan, travaux ; 1 à 4, V et B). En bas à droite, à la place des modes de la carte (`BarreDeLaCite`) : la ville où l’on est, le retour à la carte, bâtir, le plan, descendre dans la rue. Une maison, une parcelle, un passant ou un ouvrage du château s’ouvre dans le même volet qu’une province. Ce qui se bâtit part d’une carte à icône, sans fenêtre de confirmation : le devis est sous les yeux.
 
 Échap ferme ce qui est devant, une chose à la fois, puis ouvre le menu. Rien ne s’ouvre de soi-même, sauf un événement que le joueur doit trancher.
