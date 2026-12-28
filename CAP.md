@@ -97,7 +97,7 @@ d'un millième.
 
 ### S8 — La Savoie de 1400 et ses voisins
 
-État : à faire
+État : livrée
 
 La Savoie a 417 000 habitants et peut lever 2 500 hommes. Sa seule raison de
 guerre aujourd'hui est contre la France, qui en lève 20 000. Autour d'elle, il
