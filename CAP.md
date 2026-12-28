@@ -28,9 +28,9 @@ guerre, une bataille et un siège en 3D
 |---|---|---|
 | Chambéry se visite et se bâtit | la ville se dresse, se bâtit maison par maison, agrandit son château et vit de ses métiers, du grain au pain et du fer aux outils ; ses habitants vont au travail que le monde leur donne ; un livre dit ce qui y manque et pourquoi, trois consignes la font tourner sans nous, et elle prévient du feu et de la fièvre ; ses rues sont données d'avance | V14, V5 |
 | le plan de la ville compte | l'eau, la foule, la fièvre, le feu et les chemins suivent le plan : en dix ans, un mauvais plan voit brûler des centaines de maisons et finit avec près de deux mille habitants de moins qu'un bon ; cinq vues le montrent, et chaque place dit ce qu'elle vaut avant qu'on y bâtisse ; une belle ville ne fait encore rien au rang de sa maison | V5, V15 |
-| la carte se comprend | un bandeau en icônes, un vrai panneau par province, la carte d'un bord à l'autre ; rien ne dit encore ce qui vient d'arriver, et le pays reste une page de texte | V4, V6 |
+| la carte se comprend | un écran de gestion en icônes : le jour, la saison et le ciel, des alertes qui mènent au lieu, un volet pour le pays, son grain, ses terres, ses armées et sa diplomatie, un panneau par province ; la famille n'y est pas encore | V11 |
 | des voisins à sa taille | plusieurs manquent au monde, et la Savoie n'a de raison de guerre que contre la France | S8 |
-| une guerre qui commence et finit | dans le monde, tout y est : la raison, la levée, la bataille, le siège, le traité, l'épuisement ; à l'écran, ni paix ni bataille | V4 |
+| une guerre qui commence et finit | dans le monde et à l'écran : la raison, la levée, la marche au clic droit, le siège, la paix que l'on compose ou que l'on reçoit ; une bataille se décide sans nous | V10 |
 | la bataille et le siège en 3D | la bataille se calcule et se commande par le service ; rien à l'écran ; un prototype à part tient 10 000 hommes ; un siège ne sait qu'affamer | V10, S11, V12 |
 | une famille qui vit | des personnes et leurs liens en 1400, figés, et que le service ne montre pas | S6, S13, V11 |
 | une partie qui se garde | rien : quitter, c'est tout perdre | S10, V6 |
@@ -366,8 +366,8 @@ voit les parcelles se découper seules le long d'elle, y bâtit ses maisons, pro
 bâtiment en fantôme, le tourne et le pose, tire un mur et y perce une porte ; le prix, ce que
 la place vaudra et le refus se disent sur place ; il annule un chantier qu'il regrette.
 
-Pars des outils de Chambéry (`PlanDeConstruction`, `FeuilletDesTravaux`, `FeuilletDeLaPlace`,
-`FeuilletDuPlan`, `CibleDeLaCite`), de ceux du désert (`DesertRoadTool`, `TraceDeParcelle`,
+Pars des outils de Chambéry (`PlanDeConstruction`, `CibleDeLaCite`, et les pages Travaux, Parcelle et
+Plan de `PagesDeLaVille`), de ceux du désert (`DesertRoadTool`, `TraceDeParcelle`,
 `PoseDeBatiment`) et des intentions du monde : `tracer_route`, `decouper_parcelle`,
 `poser_batiment`, `tracer_enceinte`, `batir_sur_un_lot`, `agrandir_la_ville`
 (`jeu/sim/plan.py`, `jeu/sim/cite.py`). Aucune n'annule un chantier. Une rue courbe, un lot né
@@ -391,7 +391,7 @@ captures tiennent la comparaison avec Manor Lords.
 
 ### V4 — Une guerre se mène depuis la carte, jusqu'à la paix
 
-État : à faire
+État : livrée
 
 Le monde sait faire la guerre et la finir (S3, S9), l'écran non. Les ordres passent par un
 feuillet de boutons où l'on vise la terre gardée sur la carte, la paix n'existe pas à l'écran,
@@ -448,32 +448,26 @@ ville du lendemain et dans `/cite` ; que l'assaut tient 60 images par seconde au
 2 500 hommes de chaque côté ; que tes captures sont regardées une à une ; et que les tests
 Unity sont verts.
 
-### V6 — Le monde prévient, et la partie se garde
+### V6 — La partie se garde
 
 État : à faire
 
-La ville prévient du feu et de la fièvre (#1284) ; la carte, elle, ne dit rien : une famine,
-une guerre déclarée ou un siège se découvrent en ouvrant le bon dossier. Et un événement à
-choix attend une réponse que l'écran ne propose pas.
+Le monde prévient déjà : les alertes, la chronique et la fenêtre d'un événement à choix sont à
+l'écran, sur la carte comme en ville. La partie, elle, ne se garde pas : quitter, c'est tout
+perdre, et l'accueil ne connaît que les départs de 1400.
 
-Ce que le joueur a de plus : des alertes en haut de l'écran (famine, grenier vide, siège,
-guerre déclarée, offre de paix, naissance, complot) et un fil de nouvelles, qui mènent d'un
-clic au lieu ou à la personne ; un écran d'événement avec ses deux ou trois choix et leurs
-effets ; un menu qui sauve, reprend et quitte, et un accueil qui propose d'abord de reprendre
-la dernière partie.
+Ce que le joueur a de plus : un menu qui sauve, reprend et quitte ; un accueil qui propose
+d'abord de reprendre la dernière partie ; les nouvelles de sa famille et de sa cour parmi les
+autres alertes.
 
-Pars de ce que le service sert déjà (`/evenement` et son intention `repondre_evenement`,
-qu'aucun code d'Unity ne lit, `/guerres`, `/modificateurs`, les `avis` de `/cite`), des icônes
-d'`AlertesEtOrdres`, d'`AvisDeLaCite`, de `MenuCabinet`, d'`AccueilDuPays` et des sauvegardes de
-S10 ; écris toi-même dans `jeu/` les nouvelles qui manquent au service. Les nouvelles de la
-famille et de la cour entrent si S6 et S13 les servent. Dix alertes ne couvrent pas la carte :
-elles se rangent par gravité et se taisent quand leur cause cesse. Elles se lisent aussi en
-ville, au même endroit que ses avis, et ne coupent pas une bataille. Quitter ne perd jamais plus
-d'un mois de jeu.
+Pars du menu (`MenuDuJeu`), de l'accueil (`AccueilDuPays`), de la lecture d'une partie
+(`LecturePartie`), des sauvegardes de S10, et des alertes que le monde sert
+(`jeu/sim/alertes.py`, `jeu/data/alertes.toml`, `RangeeDAlertes`). Une naissance, un mariage, une
+mort ou un complot y entre avec sa gravité, si S6 et S13 le servent. Une alerte ne coupe pas une
+bataille (V10). Quitter ne perd jamais plus d'un mois de jeu.
 
-**Fini quand** un scénario ouvre une alerte et arrive au bon lieu, répond à un événement,
-sauve, quitte, reprend et retrouve le même jour, la même ville et la même vue ; que rien ne
-s'empile après un an de jeu ; et que captures et tests Unity sont bons.
+**Fini quand** un scénario sauve, quitte, reprend et retrouve le même jour, la même ville et la
+même vue ; que rien ne s'empile après un an de jeu ; et que captures et tests Unity sont bons.
 
 ### V15 — Une belle ville élève sa maison
 
@@ -493,7 +487,7 @@ haut accepte ses mariages. Il voit avant de bâtir ce qu'un lieu donnerait à l'
 Pars de `agrandir_la_ville` et des ouvrages par étapes de `jeu/sim/cite.py` et
 `jeu/data/cite.toml` (la forteresse, l'enceinte, la chapelle), du Renom de `jeu/sim/jauges.py`,
 de la place, de l'église et du château que le site a déjà (`jeu/data/sites/chambery.json`), des
-vues du plan (`quartiers.py`, `FeuilletDuPlan`) et du kit de Blender (`3d/local3d/montagne/`).
+vues du plan (`quartiers.py`, la page Plan de `PagesDeLaVille`) et du kit de Blender (`3d/local3d/montagne/`).
 La place compte par des faits du monde, écrits et servis : ce qu'on voit d'une porte à
 l'ouvrage, le pavé, les façades de pierre autour, l'eau sale et les ruines qui le gâchent. Le
 prix est physique : de la pierre, du bois, des journées, des années. L'effet passe par une cause
@@ -521,7 +515,8 @@ mort du chef, un moment qui la raconte.
 
 Pars de ce que S6 et S13 servent des personnes et de leurs réponses figées : avant elles, le
 service ne montre personne, et cette fonctionnalité n'a rien à lire. Ce que le monde ne sert pas
-encore ne s'affiche pas. L'écran prend la place de l'onglet de la cour (V4).
+encore ne s'affiche pas. L'écran est une page du volet, à côté
+de celle du pays (`PagesDuPays`).
 
 Le portrait se compose : un visage stable, propre à la personne, qui tient de ses parents,
 vieillit et porte l'habit de son rang et de son pays. Les références sont dans

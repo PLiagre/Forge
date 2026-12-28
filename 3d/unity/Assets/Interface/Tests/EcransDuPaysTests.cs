@@ -330,6 +330,20 @@ namespace Forge.Interface.Tests
             int partagees = 0; foreach (var t in etat.Carte.Terres) { string dit = DossierTerritoire.Autres(etat.Carte, t.CellId, t.Pays); if (dit == null) continue; partagees++; Assert.That(dit.Length, Is.LessThanOrEqualTo(26), dit); }
             Assert.That(partagees, Is.GreaterThan(50), "échantillon vide");
         }
+        // La faim est d'un seul lieu de la terre : sa ligne le nomme, quand « Réserve » compte tout le grain de la province. Plusieurs cas tiennent en une ligne.
+        [Test] public void Une_province_nomme_le_lieu_qui_a_faim()
+        {
+            void Signaler(params (long rang, string lieu, string mesure)[] cas)
+            {
+                Fermer(); Ouvrir(); var d = Alertes("tout"); var faim = Objet(Liste(d, "alertes").First(a => (string)Objet(a)["sorte"] == "famine")); string modele = PartieFigee.Ecrire(Objet(Liste(faim, "cas")[0])); var liste = Liste(faim, "cas"); liste.Clear();
+                foreach (var (rang, lieu, mesure) in cas) { var c = LecteurJson.LireObjet(modele); c["cle"] = "famine:" + rang; c["rang"] = (double)rang; c["lieu"] = lieu; c["mesure"] = mesure; liste.Add(c); }
+                faim["nombre"] = (double)cas.Length; Montrer(Province("chambery", PartieFigee.Etat(null, d)).Page); JugesDeLEcran.Juger(toile, IDENTIFIANTS);
+            }
+            Signaler((0, "Chambéry", "23 jours")); Assert.That(Ligne("Famine au bourg"), Is.EqualTo(new[] { "Famine au bourg", "23 jours" }));
+            Signaler((1, "Grenoble", "9 jours")); Assert.That(Ligne("Famine, Grenoble"), Is.EqualTo(new[] { "Famine, Grenoble", "9 jours" }));
+            Signaler((8, "campagne de Chambéry, à 79 km au sud-ouest", "9 jours")); Assert.That(Ligne("Famine, à 79 km au sud-ouest"), Is.EqualTo(new[] { "Famine, à 79 km au sud-ouest", "9 jours" }));
+            Signaler((0, "Chambéry", "23 jours"), (1, "Grenoble", "9 jours")); Assert.That(Ligne("Famine"), Is.EqualTo(new[] { "Famine", "2 cas" })); Assert.That(Bulle("Famine"), Does.Contain("Chambéry : 23 jours").And.Contain("Grenoble : 9 jours"));
+        }
         // Chez soi : la ville, la levée, les bâtiments ; ce qui se bâtit part au clic, ce qui est refusé dit pourquoi.
         [Test] public void Sa_capitale_offre_ses_gestes()
         {

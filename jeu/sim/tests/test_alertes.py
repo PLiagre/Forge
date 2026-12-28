@@ -197,6 +197,28 @@ def test_ce_qu_une_alerte_mesure(calme, noms):
     assert gravites == sorted(gravites) and len(set(gravites)) > 1
 
 
+def test_un_compte_nul_se_dit_en_mots(calme, noms):
+    """Ce qui commence ce matin, ce qui est vide et ce qui finit aujourd'hui se disent avec des mots, jamais « 0 jour »."""
+    _guerre(calme, debut=JOUR)
+    cid, vassal = _lieu_d_un_vassal(calme)
+    _armee(calme, cell_id=cid, siege=cid)
+    calme.sieges = {cid: G.Siege(cid, FRANCE, vassal, JOUR, 900)}
+    _armee(calme, identifiant=8, maison=SAVOIE, cell_id=CHAMBERY, vivres_kg=0.0)
+    ecrire_stock_marchandise(calme.cells[CHAMBERY].lieux[0], NOURRITURE, 0.0)
+    calme.propositions = [P.Proposition(0, 90, FRANCE, SAVOIE, P.Termes(P.Part(), P.Part(), 5), JOUR - P.charger_regles().proposition_jours)]
+    calme.prises = [{"tick": JOUR, "cell_id": CHAMBERY, "de": SAVOIE, "a": FRANCE, "armee": 7, "rangs": [0], "siege": None}]
+    _grange(calme, JOUR)
+    _evenement(calme)
+    duree = E.document_de_l_evenement(calme, SAVOIE)["evenement"]["ferme_au_tick"] - JOUR
+    calme.evenements[SAVOIE]["ouvert"] -= duree
+    lues = {sorte: (alerte["cas"][0]["dit"], alerte["cas"][0]["mesure"]) for sorte, alerte in _alertes(calme, noms).items()}
+    assert duree > 0 and set(lues) == {"siege", "guerre", "perte", "evenement", "vivres", "reserve", "offre", "acheve"}
+    assert not [dit for dit in lues.values() if re.search(r"\b0 jour", " ".join(dit))]
+    assert lues["siege"][0].endswith(", depuis ce matin") and {lues[s][1] for s in ("guerre", "perte", "acheve")} == {"aujourd'hui"}
+    assert lues["reserve"] == ("Chambéry n'a plus de grain", "vide") and lues["vivres"][0].endswith(" à Chambéry : plus de vivres")
+    assert {lues[s][1] for s in ("evenement", "offre")} == {"dernier jour"}
+
+
 def test_un_malheur_dit_sa_rue_ou_son_point_d_eau(calme, noms):
     """Le joueur sait où regarder : le feu nomme sa rue, la fièvre l'eau d'où elle est partie, telles que le site de la ville les nomme."""
     site = Q.site_de(CHAMBERY)

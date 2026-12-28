@@ -76,10 +76,20 @@ namespace Forge.Interface
         {
             var b = new Bulle(DossierTerritoire.PARTAGEE); foreach (var siens in p.Lieux.GroupBy(l => e.Carte.PaysDuLieu(p.CellId, l.Rang)).Where(g => g.Key != pays)) b.Ligne(e.Carte.NomDuPays(siens.Key) ?? DossierTerritoire.LIEUX_SANS_MAITRE, TexteDuMonde.Nombre(siens.Sum(l => l.Habitants)) + " habitants"); return b;
         }
-        // Ce que le monde signale sur cette terre, du plus grave au moins grave.
+        // Ce que le monde signale sur cette terre, du plus grave au moins grave, une ligne par sorte : plusieurs cas se comptent, et l'infobulle les nomme.
         void Alertes(Feuille f, ProvinceLue p)
         {
-            if (e.Alertes != null) foreach (var a in e.Alertes.Alertes) foreach (var c in a.Cas.Where(c => c.CellId == p.CellId)) f.Ligne(MotsDuPays.IconeDAlerte(a.Sorte), a.Nom, c.Mesure, MotsDuPays.TonDe(a.Gravite), new Bulle(a.Nom, MotsDuPays.Phrase(c.Dit)));
+            if (e.Alertes != null) foreach (var a in e.Alertes.Alertes)
+            {
+                var ici = a.Cas.Where(c => c.CellId == p.CellId).ToList(); if (ici.Count == 0) continue; var b = ici.Count == 1 ? new Bulle(a.Nom, MotsDuPays.Phrase(ici[0].Dit)) : new Bulle(a.Nom); if (ici.Count > 1) foreach (var c in ici) b.Ligne(Court(c.Lieu, p.Nom), c.Mesure);
+                f.Ligne(MotsDuPays.IconeDAlerte(a.Sorte), ici.Count == 1 ? Signalee(a, ici[0], p) : a.Nom, ici.Count == 1 ? ici[0].Mesure : TexteDuMonde.Nombre(ici.Count) + " cas", MotsDuPays.TonDe(a.Gravite), b);
+            }
+        }
+        // La faim et une réserve basse sont d'un seul lieu, quand le grain de la page est celui de toute la terre : la ligne nomme ce lieu.
+        static readonly string[] D_UN_LIEU = { "famine", "reserve" };
+        static string Signalee(AlerteLue a, CasDAlerte c, ProvinceLue p)
+        {
+            if (!D_UN_LIEU.Contains(a.Sorte) || c.Rang == null) return a.Nom; if (c.Rang == 0) return a.Nom + " au bourg"; string lieu = Court(c.Lieu, p.Nom); return a.Nom + ", " + (lieu.StartsWith("Campagne, ", StringComparison.Ordinal) ? lieu.Substring("Campagne, ".Length) : lieu);
         }
         Bulle DesHabitants(ProvinceLue p)
         {

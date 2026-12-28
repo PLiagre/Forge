@@ -153,7 +153,7 @@ namespace ForgeLocal3D.Captures
         static IEnumerator PaixComposee(Camera camera)
         {
             var (_, cabinet, _) = ScenarioAccueil.Lire(); var paix = cabinet.Paix; if (paix.Devis.Accepte != false) throw Faux("la paix blanche ne serait pas refusée : " + Avis(paix));
-            Cliquer(Bouton(cabinet.Volet.Cadre, "Vous cédez")); yield return null; Cliquer(Bouton(cabinet.Volet.Cadre, PageDePaix.HOMMAGE)); yield return null; Cliquer(Bouton(cabinet.Volet.Cadre, "Termes"));
+            Cliquer(cabinet.Volet.Cadre.GetComponentsInChildren<Button>().Last(b => b.name == "Vous cédez")); yield return null; if (cabinet.Volet.OngletMontre.Nom != "Vous cédez") throw Faux("la ligne « Vous cédez » n'ouvre pas son onglet"); Cliquer(Bouton(cabinet.Volet.Cadre, PageDePaix.HOMMAGE)); yield return null; Cliquer(Bouton(cabinet.Volet.Cadre, "Termes"));
             for (var a = AttentesDeCapture.Jusqua(() => paix.Termes.Donne.Hommage && paix.Devis.Accepte == true, () => "l'hommage ne suffit pas : " + Avis(paix)); a.MoveNext();) yield return null;
             for (var f = Finir("la paix composée"); f.MoveNext();) yield return f.Current;
         }

@@ -79,6 +79,18 @@ def _jours(nombre) -> str:
     return f"{nombre} jour" if nombre <= 1 else f"{nombre} jours"
 
 
+def _depuis(nombre) -> str:
+    return f"depuis {_jours(nombre)}" if nombre > 0 else "depuis ce matin"
+
+
+def _il_y_a(nombre) -> str:
+    return f"il y a {_jours(nombre)}" if nombre > 0 else "aujourd'hui"
+
+
+def _delai(nombre) -> str:
+    return _jours(nombre) if nombre > 0 else "dernier jour"
+
+
 def _hommes(nombre) -> str:
     return f"{_guerre.ecrire_nombre(nombre, 0)} homme" + ("" if nombre <= 1 else "s")
 
@@ -113,7 +125,7 @@ def _sieges(r):
         if (cid, 0) in r.lieux:
             hommes, jours = sum(a.hommes for a in r.monde.armees if a.siege == cid), r.il_y_a(siege.debut)
             yield SIEGE, _cas(f"{SIEGE}:{cid}:{siege.debut}",
-                              f"Siège {de(r.lieu(cid))} par {le(r.nom(siege.assiegeant))} : {_hommes(hommes)}, depuis {_jours(jours)}",
+                              f"Siège {de(r.lieu(cid))} par {le(r.nom(siege.assiegeant))} : {_hommes(hommes)}, {_depuis(jours)}",
                               r.lieu(cid), _hommes(hommes), cid, 0, siege.debut, -jours, tenue=r.tenue(r.lieux[cid, 0]))
 
 
@@ -168,8 +180,8 @@ def _famines(r):
             stock = lire_stock_marchandise(lieu, _constantes.MARCHANDISE_NOURRITURE)
             reste = 0 if faim else math.floor(reserve_en_jours(lieu.population, max(0.0, stock), lieu.dette_alimentaire_kg, ration))
             if reste < r.regles.seuils["reserve_jours"]:
-                dit = f"{nom} manque de grain depuis {_jours(faim)}" if faim else f"{nom} n'a plus que {_jours(reste)} de grain"
-                yield RESERVE, _cas(f"{RESERVE}:{cid}:{rang}", dit, nom, _jours(reste), cid, rang, None, (reste, -faim))
+                dit = f"{nom} manque de grain depuis {_jours(faim)}" if faim else f"{nom} n'a plus que {_jours(reste)} de grain" if reste else f"{nom} n'a plus de grain"
+                yield RESERVE, _cas(f"{RESERVE}:{cid}:{rang}", dit, nom, _jours(reste) if reste else "vide", cid, rang, None, (reste, -faim))
 
 
 def _malheurs_des_villes(r):
@@ -203,7 +215,7 @@ def _guerres(r):
             nom = r.nom(guerre.agresseur)
             siege = r.par_id[guerre.agresseur] if guerre.agresseur in r.par_id else None
             yield GUERRE, _cas(f"{GUERRE}:{guerre.identifiant}", _declare(nom, r.nom(guerre.defenseur)), nom,
-                               f"il y a {_jours(r.il_y_a(guerre.debut))}", getattr(siege, "cell_id", None), getattr(siege, "rang", None),
+                               _il_y_a(r.il_y_a(guerre.debut)), getattr(siege, "cell_id", None), getattr(siege, "rang", None),
                                guerre.debut, r.il_y_a(guerre.debut), guerre=guerre.identifiant)
 
 
@@ -213,7 +225,7 @@ def _places(r):
             if r.est_des_miens(prise[cle]) and r.recent(sorte, prise["tick"]):
                 jours = r.il_y_a(prise["tick"])
                 yield sorte, _cas(f"{sorte}:{prise['cell_id']}:{prise['tick']}", r.prend(prise), r.lieu(prise["cell_id"]),
-                                  f"il y a {_jours(jours)}", prise["cell_id"], 0, prise["tick"], jours)
+                                  _il_y_a(jours), prise["cell_id"], 0, prise["tick"], jours)
 
 
 def _evenement(r):
@@ -221,8 +233,8 @@ def _evenement(r):
     if evenement is not None:
         jours = (evenement["ferme_au_tick"] - r.tick) * _constantes.TICK_DURATION_DAYS
         lieu = evenement["lieux"][0] if evenement["lieux"] else (None, None)
-        yield EVENEMENT, _cas(f"{EVENEMENT}:{evenement['identifiant']}:{evenement['ouvert']}", f"{evenement['nom']} : {_jours(jours)} pour décider",
-                              evenement["nom"], _jours(jours), *lieu, evenement["ouvert"], jours)
+        yield EVENEMENT, _cas(f"{EVENEMENT}:{evenement['identifiant']}:{evenement['ouvert']}", f"{evenement['nom']} : {_delai(jours)} pour décider",
+                              evenement["nom"], _delai(jours), *lieu, evenement["ouvert"], jours)
 
 
 def _grenier_et_vivres(r):
@@ -243,7 +255,7 @@ def _grenier_et_vivres(r):
         reste = 0 if armee.dette_kg > 0 else math.floor(armee.vivres_kg / (armee.hommes * ration))
         if reste < r.regles.seuils["vivres_jours"]:
             lieu = r.lieu(armee.cell_id, armee.rang)
-            yield VIVRES, _cas(f"{VIVRES}:{armee.identifiant}", f"{_hommes(armee.hommes)} à {lieu} : {_jours(reste)} de vivres", lieu, _jours(reste),
+            yield VIVRES, _cas(f"{VIVRES}:{armee.identifiant}", f"{_hommes(armee.hommes)} à {lieu} : {f'{_jours(reste)} de vivres' if reste else 'plus de vivres'}", lieu, _jours(reste) if reste else "vide",
                                armee.cell_id, armee.rang, None, reste, armee=armee.identifiant)
 
 
@@ -261,7 +273,7 @@ def _acheves(r):
             types = _batiments.charger_types() if types is None else types
             nom = types[b.nature].nom
             yield ACHEVE, _cas(f"{ACHEVE}:{b.identifiant}", f"{nom} : chantier achevé à {r.lieu(b.cell_id)}", f"{nom}, {r.lieu(b.cell_id)}",
-                               f"il y a {_jours(r.il_y_a(b.fin))}", b.cell_id, 0, b.fin, r.il_y_a(b.fin))
+                               _il_y_a(r.il_y_a(b.fin)), b.cell_id, 0, b.fin, r.il_y_a(b.fin))
 
 
 def _offres(r):
@@ -269,7 +281,7 @@ def _offres(r):
         if p.a == r.maison and p.etat == _paix.EN_ATTENTE:
             jours = _paix.charger_regles().proposition_jours - r.il_y_a(p.tick)
             fiche = r.par_id.get(p.de)
-            yield OFFRE, _cas(f"{OFFRE}:{p.identifiant}", f"{sujet(r.nom(p.de))} {accorde(r.nom(p.de), 'propose', 'proposent')} la paix : {_jours(jours)} pour répondre", r.nom(p.de), _jours(jours),
+            yield OFFRE, _cas(f"{OFFRE}:{p.identifiant}", f"{sujet(r.nom(p.de))} {accorde(r.nom(p.de), 'propose', 'proposent')} la paix : {_delai(jours)} pour répondre", r.nom(p.de), _delai(jours),
                               getattr(fiche, "cell_id", None), getattr(fiche, "rang", None), p.tick, jours, proposition=p.identifiant)
 
 
