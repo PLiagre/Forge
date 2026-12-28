@@ -35,7 +35,7 @@ namespace Forge.Montagne
         readonly Dictionary<int, LotDuSite> debout = new Dictionary<int, LotDuSite>(), leves = new Dictionary<int, LotDuSite>(); // par rang : les lots dont la maison se tient, ceux dont une maison monte
         readonly List<(int rang, Batiment b)> chateau = new List<(int, Batiment)>(), enceinte = new List<(int, Batiment)>(); // leurs ouvrages debout
 
-        VilleDeMontagne ville; SaisonDeLaCite saison; Lointain lointain; Voisinage voisins; Dictionary<int, int> enseignes; Task<(Lecture<SiteLu> site, LecturePlan plan, Lecture<CiteLue> cite)> lecture;
+        VilleDeMontagne ville; SaisonDeLaCite saison; Lointain lointain; Falaises falaises; Voisinage voisins; Dictionary<int, int> enseignes; Task<(Lecture<SiteLu> site, LecturePlan plan, Lecture<CiteLue> cite)> lecture;
 
         // Lancé avec `-forgeCite`, le jeu s'ouvre dans la cité de la cellule `-forgeCell`, sans passer par la carte.
         public const string ARGUMENT = "-forgeCite";
@@ -109,9 +109,11 @@ namespace Forge.Montagne
             }
             foreach (var m in Etat.Maisons) debout[m.Lot] = Bati(m.Lot, m.Usage, m.Niveau, m.Etages); foreach (var r in Etat.Ruines) debout.Remove(r.Lot);
             enseignes = Enseignes(Site.Lots); EtapeDeLaForteresse = Etat.Forteresse; EtapeDeLEnceinte = Etat.Enceinte; Recenser(); var batis = Batis();
-            releve = ReliefDuSite.Faire(Site, batis, Travailles()); ville.Sol.Poser(releve.coin, releve.largeur, releve.hauteurs, ReliefDuSite.COTE, releve.masques, ReliefDuSite.COTE, releve.cultures);
+            releve = ReliefDuSite.Faire(Site, batis, Travailles()); ville.Sol.Poser(releve.coin, releve.largeur, releve.hauteurs, ReliefDuSite.COTE, releve.masques, ReliefDuSite.COTE, releve.cultures, releve.roches);
             lointain = Enfant("Lointain").AddComponent<Lointain>(); lointain.Preparer(ville.reglages); lointain.Poser(releve.largeur / 2, Sol, Couvert);
             Enfant("Rivière").AddComponent<Riviere>().Poser(ville.reglages, Site.Eau, Site.LargeurDeLEau);
+            var montre = System.Diagnostics.Stopwatch.StartNew(); falaises = Enfant("Falaises").AddComponent<Falaises>(); falaises.Sculpter(ville.reglages, releve);
+            Debug.Log("MONTAGNE : " + falaises.Tuiles + " tuiles de falaise, " + falaises.Triangles + " triangles, " + falaises.Vires.Count + " replats, en " + montre.ElapsedMilliseconds + " ms");
             yield return null;
             Boiser(Site.Lots.Where(l => premiers.Contains(l.Rang)));
             yield return null;
@@ -406,14 +408,16 @@ namespace Forge.Montagne
                 if (o.Points != null) for (int i = 0; i + 1 < o.Points.Length; i++) murs.Add(new float4(P(o.Points[i]), P(o.Points[i + 1])));
                 else { math.sincos(math.radians(o.Cap), out float s, out float c); float2 le = new float2(c, -s) * math.max(3, o.Travees * KitDeMontagne.TRAVEE / 2); murs.Add(new float4(P(o.Milieu) - le, P(o.Milieu) + le)); }
             var r = Enfant("Rochers").AddComponent<Rochers>(); r.Preparer(ville.reglages);
-            r.Plaquer(Sol, Gene, new Vector2(Site.Coin.x, Site.Coin.y), releve.largeur, Graine(0, 70));
+            // Un bloc tombé n'encombre ni une terrasse, ni un lot, même s'il attend encore sa maison.
+            bool Bloque(float2 p, float marge) => releve.Abord(p).y < marge + 1.5f || Site.Terrasses.Any(t => Dedans(t.Contour, new Vector2(p.x, p.y))) || Gene(p, marge);
+            r.Ebouler(releve, Sol, Bloque, falaises.Vires, Graine(0, 70));
             var rive = new List<float2>(); var tirage = new Random(Graine(1, 70));
             for (int i = 0; i + 1 < Site.Eau.Length; i++)
             {
                 float2 a = new float2(Site.Eau[i].x, Site.Eau[i].y), d = new float2(Site.Eau[i + 1].x, Site.Eau[i + 1].y) - a; if (math.cmax(math.abs(a)) > 700) continue;
                 for (int k = 0; k < 5; k++) { float cote = tirage.NextBool() ? 1 : -1; rive.Add(a + d * tirage.NextFloat() + math.normalize(new float2(-d.y, d.x)) * cote * (Site.LargeurDeLEau / 2 + tirage.NextFloat(-1.6f, 3.2f))); }
             }
-            r.Border(rive, Sol, Gene, Graine(2, 70)); Debug.Log("MONTAGNE : " + r.Nombre + " parois, " + ville.Foret.Nombre + " arbres");
+            r.Border(rive, Sol, Gene, Graine(2, 70)); Debug.Log("MONTAGNE : " + r.Nombre + " pierres, " + ville.Foret.Nombre + " arbres");
         }
 
         // ---------- Les clôtures ----------

@@ -43,7 +43,7 @@ namespace Forge.Montagne
             if (tout_de_suite) { Vise = viseVoulu; Cap = capVoulu; Inclinaison = inclinaisonVoulue; Distance = distanceVoulue; placee = false; }
         }
 
-        float Sol(float x, float z) => ville != null && ville.Sol != null && ville.Sol.Largeur > 0 ? ville.Sol.Hauteur(x, z) : 0;
+        float Sol(float x, float z) => ville != null && ville.Sol != null && ville.Sol.Largeur > 0 ? ville.Sol.Dessus(x, z) : 0;
 
         // Le point du sol sous la souris : on suit le rayon jusqu'à passer sous terre.
         public bool SousLaSouris(Vector2 ecran, out Vector3 point)

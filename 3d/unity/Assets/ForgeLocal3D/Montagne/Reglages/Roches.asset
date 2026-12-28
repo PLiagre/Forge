@@ -14,58 +14,58 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   roches:
   - nom: bloc_0
-    paroi: 0
+    eclat: 0
     taille: {x: 2.4082263, y: 1.4689448, z: 3.05967}
     maillages:
     - {fileID: -6998548464299285052, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
     - {fileID: -6502173794734972305, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
     - {fileID: 1314659930730365225, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
   - nom: bloc_1
-    paroi: 0
+    eclat: 0
     taille: {x: 2.5173817, y: 1.8951949, z: 2.4966736}
     maillages:
     - {fileID: -1955360995782212886, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
     - {fileID: -5396307578780147526, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
     - {fileID: -1758073041464893553, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
   - nom: bloc_2
-    paroi: 0
+    eclat: 0
     taille: {x: 1.2745899, y: 0.9988422, z: 1.8306352}
     maillages:
     - {fileID: -3520820870706630561, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
     - {fileID: -6298719676780299917, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
     - {fileID: 8477755952307164471, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
-  - nom: paroi_0
-    paroi: 1
-    taille: {x: 10.209766, y: 11.301461, z: 8.392318}
+  - nom: eclat_0
+    eclat: 1
+    taille: {x: 1.8767169, y: 1.4235418, z: 1.5777036}
     maillages:
-    - {fileID: 9208351100884206342, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
-    - {fileID: 6892150066047634245, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
-    - {fileID: -3269289566356721105, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
-  - nom: paroi_1
-    paroi: 1
-    taille: {x: 20.22139, y: 8.177035, z: 10.550928}
+    - {fileID: 3531861272438752955, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
+    - {fileID: 1674090822290138332, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
+    - {fileID: -337300935476310242, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
+  - nom: eclat_1
+    eclat: 1
+    taille: {x: 1.6533191, y: 1.7191428, z: 1.6750367}
     maillages:
-    - {fileID: 6981066651738864754, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
-    - {fileID: 4974292485971056582, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
-    - {fileID: 2921684371806950236, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
-  - nom: paroi_2
-    paroi: 1
-    taille: {x: 8.278616, y: 5.6234035, z: 7.0238695}
+    - {fileID: 396458981459215408, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
+    - {fileID: 3764898974142536520, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
+    - {fileID: 6827341118533807367, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
+  - nom: eclat_2
+    eclat: 1
+    taille: {x: 1.6962177, y: 1.524411, z: 1.3560665}
     maillages:
-    - {fileID: -3020208766214789114, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
-    - {fileID: -8791930001610506311, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
-    - {fileID: -3978466410833768335, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
-  - nom: paroi_3
-    paroi: 1
-    taille: {x: 7.105166, y: 5.8255415, z: 8.997278}
+    - {fileID: 3279461384547858308, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
+    - {fileID: -6285977900805813121, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
+    - {fileID: -2559738476433368943, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
+  - nom: eclat_3
+    eclat: 1
+    taille: {x: 1.8080649, y: 1.1995307, z: 1.3909646}
     maillages:
-    - {fileID: -2117825470854858256, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
-    - {fileID: 7308299637322760425, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
-    - {fileID: -5252879102576219197, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
-  - nom: paroi_4
-    paroi: 1
-    taille: {x: 4.871786, y: 5.2556086, z: 5.5581717}
+    - {fileID: -8555574391736325135, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
+    - {fileID: -80777138248881530, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
+    - {fileID: -7711892944958478270, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
+  - nom: eclat_4
+    eclat: 1
+    taille: {x: 2.112649, y: 1.4233352, z: 1.2820346}
     maillages:
-    - {fileID: 2027035560203872560, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
-    - {fileID: 4779610055216099721, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
-    - {fileID: -6283609451616677260, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
+    - {fileID: 5898927078321106373, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
+    - {fileID: -786002341981533884, guid: 01b474469d52b71459a0be6dc529527f, type: 3}
+    - {fileID: -6008561343782011594, guid: 01b474469d52b71459a0be6dc529527f, type: 3}

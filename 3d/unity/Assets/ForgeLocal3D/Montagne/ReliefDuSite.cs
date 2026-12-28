@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Forge.Pont;
 using Unity.Burst;
 using Unity.Collections;
@@ -11,18 +12,35 @@ namespace Forge.Montagne
 {
     // Le terrain d'une cité, au mètre près, tiré du site servi. Le monde donne le relief tous les cinq mètres ; ici on le
     // resserre et on lui rend ce qu'une maille si large perd : l'arête d'une terrasse, la berge, le bord d'un chemin, les
-    // ressauts d'une falaise. Rien de ce qui s'ajoute ne déplace un lot ni ne change ce qui se bâtit.
+    // bosses d'un pré. Là où il est raide, la nappe s'efface sous la roche que taille `Falaises`. Rien de ce qui s'ajoute ne
+    // déplace un lot ni ne change ce qui se bâtit.
     public static class ReliefDuSite
     {
         public const int COTE = 2048;           // points de hauteur et de masques sur le côté du site
         const float CHEMIN = 0.5f;              // ce qu'un chemin de campagne a de foulé ; `Fouler`, dans SolDeMontagne.hlsl, le reconnaît à cette valeur
         const float RETRAIT_DE_TERRASSE = 0.7f; // la terre s'arrête un peu avant le bord, sous le chemin dallé : de loin, sa maille est large et passerait devant le mur
         const float RECUL_DE_TERRASSE = 9f;     // le sol d'en bas se lit à cette distance du mur, au-delà du talus du relief servi
+        public const float CREUX = 9f;          // la roche taillée ne recule jamais de plus que cela, à l'horizontale
 
         public struct Sol
         {
             public float[] hauteurs; public half4[] masques; public Color32[] cultures;
+            public Roc[] roches;      // ce que chaque point a de roche
+            public float4[] abords;   // aux points du relief servi : la pente la plus raide alentour ; la place libre, en mètres ; vers où l'on descend
             public Vector2 coin; public float largeur;
+
+            // Au point du terrain, ou du relief servi, le plus proche.
+            public Roc Roche(float2 p) { int2 i = math.clamp((int2)((p - (float2)coin) / largeur * COTE), 0, COTE - 1); return roches[i.y * COTE + i.x]; }
+            public float4 Abord(float2 p) { int m = (int)math.round(math.sqrt(abords.Length)); int2 i = math.clamp((int2)math.round((p - (float2)coin) / largeur * (m - 1)), 0, m - 1); return abords[i.y * m + i.x]; }
+        }
+
+        // La part de roche nue, de 0 à 1 ; la place libre jusqu'à ce qu'on garde, en mètres, huit au plus ; de combien la nappe s'est
+        // effacée dessous. Quatre octets : il y en a quatre millions.
+        public readonly struct Roc
+        {
+            const float LIBRE = 8; readonly byte part, libre; readonly half efface;
+            public Roc(float part, float libre, float efface) { this.part = (byte)math.round(math.saturate(part) * 255); this.libre = (byte)math.round(math.saturate(libre / LIBRE) * 255); this.efface = math.half(efface); }
+            public float Part => part / 255f; public float Libre => libre * LIBRE / 255f; public float Efface => efface;
         }
 
         // Un sol qu'on travaille : un rectangle foulé, autour d'un chantier. `entaille` : il est taillé dans la pente, au niveau `niveau`,
@@ -43,8 +61,36 @@ namespace Forge.Montagne
         // `batis` : les lots qui portent une maison ; eux seuls ont une cour qu'on foule.
         public static Sol Faire(SiteLu s, IReadOnlyList<LotDuSite> batis, IReadOnlyList<Aire> aires = null)
         {
-            int n = COTE; var sol = new Sol { hauteurs = new float[n * n], masques = new half4[n * n], cultures = new Color32[n * n], coin = s.Coin, largeur = s.Pas * (s.Cote - 1) };
+            int n = COTE; var sol = new Sol { hauteurs = new float[n * n], masques = new half4[n * n], cultures = new Color32[n * n], roches = new Roc[n * n], coin = s.Coin, largeur = s.Pas * (s.Cote - 1) };
+            var servi = new NativeArray<float>(s.Hauteurs, Allocator.TempJob); var gardes = Gardes(s); var abords = new NativeArray<float4>(s.Cote * s.Cote, Allocator.TempJob);
+            new Aborder { m = s.Cote, pas = s.Pas, coin = P(s.Coin), servi = servi, gardes = gardes.AsArray(), abords = abords }.Schedule(abords.Length, 512).Complete();
+            sol.abords = abords.ToArray(); servi.Dispose(); gardes.Dispose(); abords.Dispose();
             Retoucher(ref sol, s, batis, aires, new RectInt(0, 0, n, n)); return sol;
+        }
+
+        // Ce que ni la roche ni les bosses ne touchent : les rues, les lots, bâtis ou à bâtir, les murs et les ouvrages de toutes les étapes.
+        static NativeList<Bout> Gardes(SiteLu s)
+        {
+            float Servi(float2 p) { int2 i = math.clamp((int2)math.round((p - P(s.Coin)) / s.Pas), 0, s.Cote - 1); return s.Hauteurs[i.y * s.Cote + i.x]; }
+            var g = new NativeList<Bout>(2048, Allocator.TempJob); void Garder(float2 a, float2 b, float demi) => g.Add(new Bout { a = a, b = b, demi = demi });
+            foreach (var r in s.Rues) for (int i = 0; i + 1 < r.Axe.Length; i++) Garder(P(r.Axe[i]), P(r.Axe[i + 1]), r.LargeurM / 2);
+            foreach (var l in s.Lots) { float2 m = P((l.A + l.B) / 2); Garder(m, m + P(l.VersLeFond) * l.Fond, l.Largeur / 2 + 0.5f); }
+            foreach (var e in s.Enceintes) for (int i = 0; i + 1 < e.Contour.Length; i++) Garder(P(e.Contour[i]), P(e.Contour[i + 1]), 2.2f);
+            foreach (var o in s.Ouvrages)
+                if (o.Points != null) for (int i = 0; i + 1 < o.Points.Length; i++) Garder(P(o.Points[i]), P(o.Points[i + 1]), 1.8f);
+                else { math.sincos(math.radians(o.Cap), out float si, out float co); float2 le = new float2(co, -si) * math.max(3, o.Travees * KitDeMontagne.TRAVEE / 2); Garder(P(o.Milieu) - le, P(o.Milieu) + le, 5); }
+            foreach (var o in s.Communs) Garder(P(o.Milieu), P(o.Milieu), 7);
+            foreach (var q in s.Ponts) Garder(P(q.Milieu), P(q.Milieu), 9);
+            foreach (var t in s.Terrasses)
+                for (int i = 0; i < t.Contour.Length; i++)
+                {
+                    // Là où un mur la retient, on garde tout le talus que le mur remplace ; du côté de la montagne, la roche vient au bord.
+                    float2 a = P(t.Contour[i]), d = P(t.Contour[(i + 1) % t.Contour.Length]) - a, dehors = math.normalize(new float2(d.y, -d.x)); int bouts = math.max(1, (int)(math.length(d) / 6));
+                    if (math.dot(dehors, a - P(new Vector2(t.Contour.Average(c => c.x), t.Contour.Average(c => c.y)))) < 0) dehors = -dehors;
+                    for (int k = 0; k < bouts; k++) { float2 m = a + d * ((k + 0.5f) / bouts) + dehors * RECUL_DE_TERRASSE; Garder(a + d * ((float)k / bouts), a + d * ((k + 1f) / bouts), Servi(m) < t.Niveau - 0.5f ? RECUL_DE_TERRASSE : 1.2f); }
+                }
+            { var c = s.Carriere; math.sincos(math.radians(c.Cap), out float si, out float co); float2 z = new float2(si, co) * c.Profondeur / 2; Garder(P(c.Milieu) - z, P(c.Milieu) + z, c.Largeur / 2 + 3); }
+            return g;
         }
 
         // Les points de la grille que touche ce rectangle du monde, bord compris.
@@ -89,30 +135,60 @@ namespace Forge.Montagne
             var couvert = new NativeArray<byte>(s.Couvert.Length * s.Couvert.Length, Allocator.TempJob);
             for (int j = 0; j < s.Couvert.Length; j++) for (int i = 0; i < s.Couvert.Length; i++) couvert[j * s.Couvert.Length + i] = (byte)(s.Couvert[j][i] - '0');
 
-            int points = zone.width * zone.height; var travaillees = new NativeArray<Aire>(aires?.Count ?? 0, Allocator.TempJob); for (int i = 0; i < travaillees.Length; i++) travaillees[i] = aires[i];
+            int points = zone.width * zone.height; var gardes = Gardes(s); var abords = new NativeArray<float4>(sol.abords, Allocator.TempJob); var roches = new NativeArray<Roc>(points, Allocator.TempJob);
+            var travaillees = new NativeArray<Aire>(aires?.Count ?? 0, Allocator.TempJob); for (int i = 0; i < travaillees.Length; i++) travaillees[i] = aires[i];
             var hauteurs = new NativeArray<float>(points, Allocator.TempJob); var masques = new NativeArray<half4>(points, Allocator.TempJob); var cultures = new NativeArray<Color32>(points, Allocator.TempJob);
             new Rangee
             {
                 n = n, i0 = zone.x, j0 = zone.y, l = zone.width, aires = travaillees, coin = P(s.Coin), largeur = largeur, servi = servi, m = s.Cote, pas = s.Pas, rues = rues.AsArray(), eau = eau.AsArray(), culees = culees, cours = cours.AsArray(), cotes = cotes.AsArray(), polygones = polygones.AsArray(),
-                couvert = couvert, q = s.Couvert.Length, pasDuCouvert = s.PasDuCouvert, hauteurs = hauteurs, masques = masques, cultures = cultures,
+                couvert = couvert, q = s.Couvert.Length, pasDuCouvert = s.PasDuCouvert, gardes = gardes.AsArray(), abords = abords, roches = roches, hauteurs = hauteurs, masques = masques, cultures = cultures,
             }.Schedule(zone.height, 16).Complete();
             for (int j = 0; j < zone.height; j++)
             {
                 int de = j * zone.width, vers = (zone.y + j) * n + zone.x;
                 NativeArray<float>.Copy(hauteurs, de, sol.hauteurs, vers, zone.width); NativeArray<half4>.Copy(masques, de, sol.masques, vers, zone.width); NativeArray<Color32>.Copy(cultures, de, sol.cultures, vers, zone.width);
+                NativeArray<Roc>.Copy(roches, de, sol.roches, vers, zone.width);
             }
-            travaillees.Dispose(); servi.Dispose(); rues.Dispose(); eau.Dispose(); culees.Dispose(); cours.Dispose(); cotes.Dispose(); polygones.Dispose(); couvert.Dispose(); hauteurs.Dispose(); masques.Dispose(); cultures.Dispose();
+            travaillees.Dispose(); servi.Dispose(); rues.Dispose(); eau.Dispose(); culees.Dispose(); cours.Dispose(); cotes.Dispose(); polygones.Dispose(); couvert.Dispose(); hauteurs.Dispose(); masques.Dispose(); cultures.Dispose(); gardes.Dispose(); abords.Dispose(); roches.Dispose();
         }
 
         static float2 P(Vector2 v) => new float2(v.x, v.y);
         static float2 P(Vector3 v) => new float2(v.x, v.y);
+
+        static float Vers(in Bout s, float2 p, out float t) { float2 d = s.b - s.a; t = math.saturate(math.dot(p - s.a, d) / math.max(1e-6f, math.lengthsq(d))); return math.distance(p, s.a + d * t); }
+
+        // Ce qu'il y a autour de chaque point du relief servi. La pente y est la plus raide de l'alentour, moins ce que la distance en ôte :
+        // la roche commence un peu avant l'arête d'une falaise et finit un peu après son pied.
+        [BurstCompile(FloatMode = FloatMode.Fast)]
+        struct Aborder : IJobParallelFor
+        {
+            public int m; public float pas; public float2 coin; [ReadOnly] public NativeArray<float> servi; [ReadOnly] public NativeArray<Bout> gardes; [WriteOnly] public NativeArray<float4> abords;
+            float Point(int i, int j) => servi[math.clamp(j, 0, m - 1) * m + math.clamp(i, 0, m - 1)];
+            float Raide(int i, int j)
+            {
+                float h = Point(i, j); return math.length(new float2(math.max(math.abs(Point(i + 1, j) - h), math.abs(h - Point(i - 1, j))), math.max(math.abs(Point(i, j + 1) - h), math.abs(h - Point(i, j - 1))))) / pas;
+            }
+            public void Execute(int k)
+            {
+                int i = k % m, j = k / m; float raide = 0, libre = 40; float2 monte = 0, p = coin + new float2(i, j) * pas;
+                for (int y = -2; y <= 2; y++)
+                    for (int x = -2; x <= 2; x++)
+                    {
+                        float d = math.length(new float2(x, y)); if (d < 2.3f) raide = math.max(raide, Raide(i + x, j + y) - 0.9f * d);
+                        monte += new float2(x, y) * Point(i + x, j + y) / (1 + d);
+                    }
+                for (int g = 0; g < gardes.Length; g++) libre = math.min(libre, Vers(gardes[g], p, out _) - gardes[g].demi);
+                abords[k] = new float4(raide, libre, -math.normalizesafe(monte));
+            }
+        }
 
         [BurstCompile(FloatMode = FloatMode.Fast)]
         struct Rangee : IJobParallelFor
         {
             public int n, m, q, i0, j0, l; public float2 coin; [ReadOnly] public NativeArray<Aire> aires; public float largeur, pas, pasDuCouvert;
             [ReadOnly] public NativeArray<float> servi; [ReadOnly] public NativeArray<Bout> rues, eau; [ReadOnly] public NativeArray<Culee> culees; [ReadOnly] public NativeArray<Cour> cours; [ReadOnly] public NativeArray<Cote> cotes; [ReadOnly] public NativeArray<Polygone> polygones; [ReadOnly] public NativeArray<byte> couvert;
-            [NativeDisableParallelForRestriction] public NativeArray<float> hauteurs; [NativeDisableParallelForRestriction] public NativeArray<half4> masques; [NativeDisableParallelForRestriction] public NativeArray<Color32> cultures;
+            [ReadOnly] public NativeArray<Bout> gardes; [ReadOnly] public NativeArray<float4> abords;
+            [NativeDisableParallelForRestriction] public NativeArray<float> hauteurs; [NativeDisableParallelForRestriction] public NativeArray<half4> masques; [NativeDisableParallelForRestriction] public NativeArray<Color32> cultures; [NativeDisableParallelForRestriction] public NativeArray<Roc> roches;
 
             float Point(int i, int j) => servi[math.clamp(j, 0, m - 1) * m + math.clamp(i, 0, m - 1)];
             static float Courbe(float a, float b, float c, float d, float t) => b + 0.5f * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
@@ -124,7 +200,13 @@ namespace Forge.Montagne
                 return Courbe(r.x, r.y, r.z, r.w, f.y);
             }
 
-            static float Vers(in Bout s, float2 p, out float t) { float2 d = s.b - s.a; t = math.saturate(math.dot(p - s.a, d) / math.max(1e-6f, math.lengthsq(d))); return math.distance(p, s.a + d * t); }
+            // La pente, la place libre et le côté où l'on descend, lus entre les points du relief servi.
+            float4 Abord(float2 p)
+            {
+                float2 g = math.clamp((p - coin) / pas, 0, m - 1.001f), f = math.frac(g); int k = (int)g.y * m + (int)g.x;
+                return math.lerp(math.lerp(abords[k], abords[k + 1], f.x), math.lerp(abords[k + m], abords[k + m + 1], f.x), f.y);
+            }
+            float Garde(float2 p) { float d = 40; for (int k = 0; k < gardes.Length; k++) if (Pres(gardes[k], p, gardes[k].demi + 8)) d = math.min(d, Vers(gardes[k], p, out _) - gardes[k].demi); return d; }
             static bool Pres(in Bout s, float2 p, float r) => math.all(p > math.min(s.a, s.b) - r) && math.all(p < math.max(s.a, s.b) + r);
 
             float Bois(int x, int y) => couvert[math.clamp(y, 0, q - 1) * q + math.clamp(x, 0, q - 1)] / 9f;
@@ -151,16 +233,12 @@ namespace Forge.Montagne
                     float2 p = coin + (new float2(i, j) + 0.5f) * t1;
                     float h = Servi(p), passage = 0, pave = 0, axe = 6, labour = 0, laniere = 0; float4 c = default; // chaume, semis, sous-bois, sens des sillons
 
-                    // ---------- Les falaises : des bancs de roche, leurs replats et leurs parois ----------
-                    float2 pente = new float2(Servi(p + new float2(2, 0)) - Servi(p - new float2(2, 0)), Servi(p + new float2(0, 2)) - Servi(p - new float2(0, 2))) / 4;
-                    float raide = math.smoothstep(0.55f, 1.25f, math.length(pente));
-                    if (raide > 0)
-                    {
-                        float banc = 5.2f + 1.6f * noise.snoise(p * 0.017f), base_ = h + 1.8f * noise.snoise(p * 0.045f) + 0.12f * p.x, k = base_ / banc, f = math.frac(k);
-                        float marche = (math.floor(k) + math.smoothstep(0.34f, 0.92f, f)) * banc - base_;
-                        h += raide * (marche * 0.72f + 0.9f * noise.snoise(p * 0.16f) + 0.45f * noise.snoise(p * 0.41f));
-                    }
-                    else h += 0.06f * noise.snoise(p * 0.11f);
+                    // ---------- Les bosses ----------
+                    // Un pré n'est jamais une nappe : des buttes, des creux, des ressauts là où il penche. Près d'une maison ou d'une rue, le
+                    // sol reste celui du monde.
+                    float4 abord = Abord(p); float libre = math.smoothstep(1.5f, 9, abord.y), penche = math.smoothstep(0.18f, 0.6f, abord.x);
+                    h += 0.06f * noise.snoise(p * 0.11f) + libre * (0.42f * noise.snoise(p * 0.024f) + 0.24f * noise.snoise(p * 0.067f + 7) + 0.10f * noise.snoise(p * 0.19f + 3))
+                       + libre * penche * (0.75f * noise.snoise(p * 0.052f + 11) + 0.42f * noise.snoise(p * 0.15f + 5));
 
                     // ---------- La rivière ----------
                     float rive = 1e9f, niveau = 0;
@@ -252,8 +330,24 @@ namespace Forge.Montagne
                     float bois = 0; for (int k = 0; k < 4; k++) bois += Bois(bi.x + (k & 1), bi.y + (k >> 1)) * ((k & 1) == 1 ? bf.x : 1 - bf.x) * ((k >> 1) == 1 ? bf.y : 1 - bf.y);
                     c.z = math.smoothstep(0.22f, 0.62f, bois) * (1 - math.saturate(passage * 1.5f));
 
+                    // ---------- La roche ----------
+                    // Là où la pente est raide, la nappe passe sous la roche taillée. Tout contre ce qu'on garde, elle reste au jour.
+                    var roc = default(Roc);
+                    if (abord.x > 0.3f)
+                    {
+                        float part = math.smoothstep(0.6f, 0.95f, abord.x + 0.19f * noise.snoise(p * 0.045f) + 0.09f * noise.snoise(p * 0.16f)) * (rive < 40 ? math.smoothstep(demi + 1, demi + 8, rive) : 1);
+                        float place = math.clamp(Garde(p), 0, 8), efface = 0, sous = math.smoothstep(0.4f, 0.85f, part);
+                        if (sous > 0 && place > 0)
+                        {
+                            // Aussi bas que le terrain l'est là où la roche peut reculer, et un peu plus : on ne la voit jamais devant elle.
+                            float recul = math.min(CREUX * sous, math.max(0, place - 2)), ici = Servi(p), bas = ici; float2 aval = math.normalizesafe(abord.zw); for (int k = 1; k <= 4; k++) bas = math.min(bas, Servi(p + aval * (recul * k / 4)));
+                            efface = ici - bas + 1.6f * sous * math.smoothstep(2, 3.4f, place); h -= efface;
+                        }
+                        roc = new Roc(part, place, efface);
+                    }
+
                     // Dans un champ, où personne ne passe, la distance à la rue ne sert à rien : au-delà de 1, ce nombre dit alors la lanière.
-                    int o = rangee * l + i - i0; hauteurs[o] = h;
+                    int o = rangee * l + i - i0; hauteurs[o] = h; roches[o] = roc;
                     masques[o] = new half4(math.half(math.saturate(passage)), math.half(math.saturate(pave)), math.half(laniere > 0 && passage < 0.05f ? laniere : math.saturate(axe / 6)), math.half(math.saturate(labour)));
                     cultures[o] = new Color32((byte)(math.saturate(c.x) * 255), (byte)(math.saturate(c.y) * 255), (byte)(math.saturate(c.z) * 255), (byte)(math.frac(c.w) * 255));
                 }

@@ -1,75 +1,5 @@
 {
  "roches": {
-  "paroi_0": {
-   "genre": "paroi",
-   "source": "mountainside",
-   "taille": [
-    10.21,
-    5.25,
-    10.52
-   ],
-   "triangles": [
-    9545,
-    2449,
-    512
-   ]
-  },
-  "paroi_1": {
-   "genre": "paroi",
-   "source": "namaqualand_cliff_02",
-   "taille": [
-    20.23,
-    6.59,
-    7.18
-   ],
-   "triangles": [
-    12701,
-    3128,
-    648
-   ]
-  },
-  "paroi_2": {
-   "genre": "paroi",
-   "source": "namaqualand_cliff_01",
-   "taille": [
-    8.28,
-    4.39,
-    4.96
-   ],
-   "triangles": [
-    7488,
-    1924,
-    421
-   ]
-  },
-  "paroi_3": {
-   "genre": "paroi",
-   "source": "rock_face_01",
-   "taille": [
-    7.11,
-    5.62,
-    4.98
-   ],
-   "triangles": [
-    6889,
-    1905,
-    453
-   ]
-  },
-  "paroi_4": {
-   "genre": "paroi",
-   "source": "rock_face_02",
-   "taille": [
-    4.87,
-    3.47,
-    4.73
-   ],
-   "triangles": [
-    6685,
-    1824,
-    440
-   ]
-  },
   "bloc_0": {
    "genre": "bloc",
    "source": "namaqualand_boulder_03",
@@ -110,6 +40,76 @@
     2200,
     600,
     130
+   ]
+  },
+  "eclat_0": {
+   "genre": "eclat",
+   "source": "cassé ici",
+   "taille": [
+    1.87,
+    1.57,
+    1.43
+   ],
+   "triangles": [
+    1500,
+    420,
+    90
+   ]
+  },
+  "eclat_1": {
+   "genre": "eclat",
+   "source": "cassé ici",
+   "taille": [
+    1.66,
+    1.68,
+    1.72
+   ],
+   "triangles": [
+    1500,
+    420,
+    90
+   ]
+  },
+  "eclat_2": {
+   "genre": "eclat",
+   "source": "cassé ici",
+   "taille": [
+    1.7,
+    1.36,
+    1.52
+   ],
+   "triangles": [
+    1300,
+    358,
+    80
+   ]
+  },
+  "eclat_3": {
+   "genre": "eclat",
+   "source": "cassé ici",
+   "taille": [
+    1.81,
+    1.39,
+    1.2
+   ],
+   "triangles": [
+    1300,
+    360,
+    80
+   ]
+  },
+  "eclat_4": {
+   "genre": "eclat",
+   "source": "cassé ici",
+   "taille": [
+    2.11,
+    1.28,
+    1.42
+   ],
+   "triangles": [
+    1100,
+    300,
+    70
    ]
   }
  }

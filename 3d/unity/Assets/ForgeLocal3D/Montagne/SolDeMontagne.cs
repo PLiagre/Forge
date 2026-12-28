@@ -20,7 +20,7 @@ namespace Forge.Montagne
         Material materiau; Texture2D textureHauteur, textureMasques, textureCultures;
         readonly List<Transform> anneaux = new List<Transform>();
         Mesh plein, troue;
-        float[] hauteurs; int n; Vector2 coin; float largeur;
+        float[] hauteurs; ReliefDuSite.Roc[] roches; int n; Vector2 coin; float largeur;
 
         public Vector2 Coin => coin;
         public float Largeur => largeur;
@@ -44,12 +44,13 @@ namespace Forge.Montagne
         // La hauteur en mètres, rangée par z croissant puis x croissant, sur `cote` × `cote` points au milieu de leur carreau,
         // et les masques, de même disposition : passage, pavé, distance à l'axe de la rue sur 6 m, terre travaillée. `cultures`,
         // sur le même côté que les masques : chaume, semis, sous-bois, sens des sillons sur un demi-tour ; sans elles, rien ne pousse.
-        public void Poser(Vector2 coin, float largeur, float[] hauteurs, int cote, half4[] masques, int coteDesMasques, Color32[] cultures = null)
+        // `roches`, sur le même côté que la hauteur : là où une falaise la recouvre (`ReliefDuSite.Sol`).
+        public void Poser(Vector2 coin, float largeur, float[] hauteurs, int cote, half4[] masques, int coteDesMasques, Color32[] cultures = null, ReliefDuSite.Roc[] roches = null)
         {
             if (hauteurs.Length != cote * cote) throw new ArgumentException("hauteurs : " + hauteurs.Length + " valeurs pour un côté de " + cote);
             if (masques.Length != coteDesMasques * coteDesMasques) throw new ArgumentException("masques : " + masques.Length + " valeurs pour un côté de " + coteDesMasques);
             if (cultures != null && cultures.Length != masques.Length) throw new ArgumentException("cultures : " + cultures.Length + " valeurs pour " + masques.Length + " masques");
-            this.coin = coin; this.largeur = largeur; this.hauteurs = hauteurs; n = cote;
+            this.coin = coin; this.largeur = largeur; this.hauteurs = hauteurs; this.roches = roches; n = cote;
             if (textureHauteur != null) Destroy(textureHauteur);
             if (textureMasques != null) Destroy(textureMasques);
             if (textureCultures != null) Destroy(textureCultures);
@@ -85,6 +86,13 @@ namespace Forge.Montagne
             float u = Mathf.Clamp((x - coin.x) / largeur * n - 0.5f, 0, n - 1.001f), v = Mathf.Clamp((z - coin.y) / largeur * n - 0.5f, 0, n - 1.001f);
             int i = (int)u, j = (int)v; float fu = u - i, fv = v - j;
             return Mathf.Lerp(Mathf.Lerp(hauteurs[j * n + i], hauteurs[j * n + i + 1], fu), Mathf.Lerp(hauteurs[(j + 1) * n + i], hauteurs[(j + 1) * n + i + 1], fu), fv);
+        }
+
+        // Ce qu'on a sous les pieds : le terrain, ou la roche qui le recouvre.
+        public float Dessus(float x, float z)
+        {
+            float h = Hauteur(x, z); if (roches == null) return h;
+            int i = Mathf.Clamp((int)((x - coin.x) / largeur * n), 0, n - 1), j = Mathf.Clamp((int)((z - coin.y) / largeur * n), 0, n - 1); float efface = roches[j * n + i].Efface; return efface > 0 ? h + efface + 1 : h;
         }
 
         // Les anneaux suivent la caméra, chacun calé sur deux de ses mailles : ses sommets tombent toujours sur les mêmes
