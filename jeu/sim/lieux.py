@@ -125,9 +125,6 @@ def lieux_depuis_monde(world) -> dict:
 _EXPOSANT_D_ECHELLE_MAX = sys.float_info.max_exp - sys.float_info.mant_dig
 
 
-# Les bornes entre lesquelles les fractions des poids se séparent.
-_BORNES = (0.0, 1.0)
-
 # Combien de fois l'écart entre un total et la somme de ses poids tient entre deux fractions de poids,
 # pour que leur ordre soit celui des restes exacts : chaque part se déplace au plus d'un écart, il en faut deux.
 _MARGE_D_ECART = 4.0
@@ -149,25 +146,16 @@ def _parts_voisines(total, poids):
     parts = list(map(int, poids))
     fractions = list(map(sub, poids, parts))
     if ecart:
-        marge = _MARGE_D_ECART * abs(ecart)
-        bornes = sorted([*_BORNES, *fractions])
-        if not min(map(sub, bornes[1:], bornes)) > marge:
-            # Deux fractions égales ne se séparent pas : seules les différentes se comparent.
-            distinctes = sorted(set(bornes))
-            if len(distinctes) == len(bornes) or not min(map(sub, distinctes[1:], distinctes)) > marge:
-                return None
-            bornes = distinctes
-        if ecart < 0 and _BORNES[0] in fractions:
+        bornes = sorted({0.0, 1.0, *fractions})
+        if not min(map(sub, bornes[1:], bornes)) > _MARGE_D_ECART * abs(ecart):
+            return None
+        if ecart < 0:
             for rang, fraction in enumerate(fractions):
                 if not fraction and parts[rang]:
                     parts[rang] -= 1
                     fractions[rang] = 1.0
     unités = max(0, min(len(parts), int(total) - sum(parts)))
     if unités:
-        if ecart and len(bornes) == len(parts) + len(_BORNES):
-            # Des fractions toutes distinctes, sans zéro : les plus fortes se lisent sur leur seuil, sans trier les rangs.
-            seuil = bornes[-1 - unités]
-            return [part + 1 if fraction >= seuil else part for part, fraction in zip(parts, fractions)]
         ordre = range(len(parts))
         if ecart:
             ordre = sorted(ordre, key=poids.__getitem__, reverse=ecart > 0)
@@ -252,10 +240,8 @@ def partager(total, poids, *, raccourci=True) -> list:
     poids = list(poids)
     exacts = parts = None
     if type(total) is float and set(map(type, poids)) <= _FLOTTANT_SEUL:
-        # Une somme finie de poids positifs n'a que des poids finis ; sinon, chacun se regarde.
-        if not 0.0 <= total < math.inf or (
-                poids and not (min(poids) >= 0.0 and sum(poids) < math.inf)
-                and (not all(map(math.isfinite, poids)) or min(poids) < 0.0)):
+        if (not 0.0 <= total < math.inf or not all(map(math.isfinite, poids))
+                or (poids and min(poids) < 0.0)):
             raise LieuxInvalides("total ou poids absent, négatif, booléen ou non fini")
         if raccourci:
             parts = _parts_voisines(total, poids)
@@ -272,7 +258,11 @@ def partager(total, poids, *, raccourci=True) -> list:
 
 
 def parts_sans_repartage(total, parts) -> list | None:
-    """Reconnaît le résultat de partager, sans refaire ses divisions entières."""
+    """Reconnaît le résultat de partager quand les champs ont des parts entières, sans refaire ses divisions entières.
+
+    Le bourg tient alors le reste. Il le tient encore si le total manque la somme des parts d'un arrondi, tant
+    que la fraction du bourg est loin de 0 et de 1 : c'est la garde de `_parts_voisines`.
+    """
     entiers = []
     for part in parts[1:]:
         entier = int(part)
@@ -280,17 +270,22 @@ def parts_sans_repartage(total, parts) -> list | None:
             return None
         entiers.append(entier)
     autres = sum(entiers)
-    num, den = total.as_integer_ratio()
-    num_bourg, den_bourg = parts[0].as_integer_ratio()
-    if num * den_bourg == num_bourg * den + autres * den * den_bourg:
-        return [total - autres, *entiers]
-    return None
+    ecart = math.fsum((parts[0], autres, -total))
+    if ecart:
+        fraction = parts[0] % 1
+        if not min(fraction, 1 - fraction) > _MARGE_D_ECART * abs(ecart):
+            return None
+    return [total - autres, *entiers]
 
 
 def partager_si_necessaire(cellule, total, contenus):
     """Conserve les parts alignées ; ne recalcule que les sommes différentes."""
     if sum(contenus) == total:
         return contenus
+    if type(total) is float and type(contenus[0]) is float:
+        parts = parts_sans_repartage(total, contenus)
+        if parts is not None:
+            return parts
     poids = contenus if any(contenus) else surfaces_des_lieux(cellule.cell_id, cellule.area_km2)
     return partager(total, poids)
 

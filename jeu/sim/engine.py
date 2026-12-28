@@ -407,6 +407,9 @@ def _apply_fabrication(cell: Cell) -> None:
     Maillon 0 — Façonnage des matières premières en objet, sur le panier
     d'ouverture de tick (avant extraction du jour).
     """
+    if not autres_marchandises(cell, _constantes.MARCHANDISE_NOURRITURE):
+        # Rien que de la nourriture : ni matière à façonner, ni objet à accorder.
+        return
     objet = _constantes.MARCHANDISE_OBJET
     matieres = _matieres_premieres_du_panier(cell)
     if not matieres:
@@ -715,8 +718,11 @@ def _cle_arête(a_id: int, b_id: int, *, raccourci=True) -> tuple[int, int]:
     return (min(a_id, b_id), max(a_id, b_id))
 
 
-def _facteur_transport_pour_cellule(cell_id: int, carte: dict) -> float:
-    """Lit world.carte[cell_id]["relief"] et refuse toute classe inconnue."""
+def _facteur_transport_pour_cellule(cell_id: int, carte: dict, facteurs: dict | None = None) -> float:
+    """Lit world.carte[cell_id]["relief"] et refuse toute classe inconnue.
+
+    `facteurs` : la table des classes, si l'appelant l'a déjà lue pour ses autres cellules.
+    """
     raw = carte.get(cell_id)
     if raw is None:
         raise ReliefInvalideError(
@@ -727,7 +733,8 @@ def _facteur_transport_pour_cellule(cell_id: int, carte: dict) -> float:
         raise ReliefInvalideError(
             f"cell_id={cell_id} relief=None"
         )
-    facteurs = _constantes.facteurs_transport_par_relief()
+    if facteurs is None:
+        facteurs = _constantes.facteurs_transport_par_relief()
     if relief not in facteurs:
         raise ReliefInvalideError(
             f"cell_id={cell_id} relief={relief!r}"
@@ -863,6 +870,7 @@ def _capacites_aretes(world, index=None) -> dict[tuple[int, int], float]:
     """Partage les facteurs de relief du tick ; sans index, chemin historique."""
     capacite: dict[tuple[int, int], float] = {}
     facteurs = {}
+    table = _constantes.facteurs_transport_par_relief()
     carte = getattr(world, "carte", None)
     plans = getattr(world, "plans", {})
     avec_rues = {cid for cid, plan in plans.items() if plan.rues}
@@ -884,7 +892,7 @@ def _capacites_aretes(world, index=None) -> dict[tuple[int, int], float]:
             try:
                 for cid in (a_id, b_id):
                     if cid not in facteurs:
-                        facteurs[cid] = _facteur_transport_pour_cellule(cid, carte)
+                        facteurs[cid] = _facteur_transport_pour_cellule(cid, carte, table)
             except ReliefInvalideError as e:
                 raise ReliefInvalideError(f"arête ({a_id},{b_id}) : {e}") from e
             base *= min(facteurs[a_id], facteurs[b_id])
@@ -1970,16 +1978,14 @@ def _apply_mortality(cell: Cell, facteurs=None, ordinaires=None) -> None:
                         faim *= facteurs.get((cell.cell_id, lieu.rang), 1.0)
                     taux += min(faim, _constantes.MAX_DEATH_RATE_PER_TICK)
                 brut = population * taux + lieu.mortality_remainder
-                if 0.0 <= brut < 1.0:
-                    # Aucun mort entier ce jour : tout le compte se reporte.
-                    lieu.mortality_remainder = brut
-                    continue
                 morts = int(brut)
                 lieu.mortality_remainder = brut - morts
                 if morts:
-                    retrait = min(population, morts)
-                    lieu.population = population - retrait
-                    retires += retrait
+                    # `min(population, morts)`, sans un appel par lieu.
+                    if morts > population:
+                        morts = population
+                    lieu.population = population - morts
+                    retires += morts
         # Transmettre aussi le zéro calculé, même si les fractions locales
         # n'ont pas encore produit de décès entier.
         _retirer_par_les_foyers(cell, retires)
@@ -2012,10 +2018,6 @@ def _apply_natalite(cell: Cell, penurie_kg: float, facteurs=None) -> None:
             if population > 0 and lieu.duree_faim_ticks == 0 and lieu.dette_alimentaire_kg == 0:
                 taux_du_lieu = taux if facteurs is None else taux * facteurs.get((cell.cell_id, lieu.rang), 1.0)
                 brut = population * taux_du_lieu + lieu.natalite_remainder
-                if 0.0 <= brut < 1.0:
-                    # Aucun enfant entier ce jour : tout le compte se reporte.
-                    lieu.natalite_remainder = brut
-                    continue
                 enfants = int(brut)
                 lieu.natalite_remainder = brut - enfants
                 if enfants:

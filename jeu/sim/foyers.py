@@ -152,6 +152,9 @@ def ajouter(habitants_par_metier, n):
         return dict(habitants_par_metier)
     if not habitants_par_metier:
         return {_constantes.METIER_PAYSANS: n}
+    if len(habitants_par_metier) == 1:
+        # Un seul métier prend tout : la part que rendrait `au_prorata`.
+        return {metier: compte + n for metier, compte in habitants_par_metier.items()}
     resultat = dict(habitants_par_metier)
     for metier, part in au_prorata(n, habitants_par_metier).items():
         resultat[metier] = resultat[metier] + part

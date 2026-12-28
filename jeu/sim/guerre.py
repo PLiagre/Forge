@@ -30,8 +30,8 @@ from sim import modificateurs as _modificateurs
 from sim.lecture_toml import lire_toml
 from sim.model import (_NoBadSpatialField, ecrire_habitants_par_metier, ecrire_maitre, ecrire_stock_marchandise,
                        lire_habitants_par_metier, lire_stock_marchandise)
-from sim.raisons import (GuerreInvalide, Raison, chaine, en_conflit, index_des_maisons, lignee_du_registre,
-                         lire_le_dossier, tete_du_pays, treve_entre, verifier_paix_interieure)
+from sim.raisons import (GuerreInvalide, Raison, chaine, en_conflit, index_des_maisons,
+                         lire_le_dossier, pays_du_registre, tete_du_pays, treve_entre, verifier_paix_interieure)
 
 _CHEMIN = Path(__file__).parents[1] / "data" / "guerre.toml"
 GRANDEUR_LEVEE = "levee"
@@ -283,18 +283,13 @@ def hommes_du_pays_maximum(monde, maison, regles, par_id=None) -> int:
     de ses vassaux du registre, à tous les degrés, leurs hommes déjà levés compris, sans dépasser
     `hommes_maximum`. Une passe des cellules."""
     par_id = index_des_maisons(monde) if par_id is None else par_id
-    lus, siens, habitants = {None: False}, set(), 0
-    # Les lieux de la maison ne se retiennent que pour y chercher ceux des hommes levés.
-    armees = bool(monde.armees)
+    pays = pays_du_registre(par_id, maison)
+    siens, habitants = set(), 0
     for cid, cellule in monde.cells.items():
         for lieu in cellule.lieux:
-            maitre = lieu.maitre
-            if maitre not in lus:
-                lus[maitre] = maison in lignee_du_registre(par_id, maitre)
-            if lus[maitre]:
+            if lieu.maitre in pays:
+                siens.add((cid, lieu.rang))
                 habitants += lieu.population
-                if armees:
-                    siens.add((cid, lieu.rang))
     habitants += sum(h for armee in monde.armees for c, r, h in armee.effectifs if (c, r) in siens)
     return min(regles.hommes_maximum, math.floor(regles.part_du_pays * habitants))
 
