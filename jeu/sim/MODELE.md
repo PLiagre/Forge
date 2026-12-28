@@ -185,8 +185,9 @@ Ce que le monde ne sait toujours pas faire, et qu'aucun lot n'a encore ouvert :
 - **vivre le temps qu'il fait.** Le service dit la neige et l'orage (« La saison
   et le temps qu'il fait »), mais ils ne gâtent ni une récolte ni une marche, et
   le sol d'un champ de bataille se tire à part.
-- **porter une peste.** La fièvre d'une ville part de son eau et y reste (« Le
-  plan compte ») ; aucune maladie ne passe d'une terre à l'autre.
+- **porter deux maladies à la fois.** La peste passe d'une terre à l'autre (« La
+  peste ») et la fièvre d'une ville reste à son eau (« Le plan compte ») ; aucune
+  autre maladie ne court, et la peste ne se soigne pas.
 
 ## Le mur qui sépare la couche 1 de la couche 2
 
@@ -2795,6 +2796,7 @@ gestes de la guerre (`declarer_guerre`, `lever_armee`, `marcher`, `assieger`, `r
 sont décrits dans « La guerre » ; HTTP ne les accepte que pour `maison_du_joueur`, après un départ appliqué. Les
 cinq gestes d'une bataille (« La bataille ») suivent la même règle, mais s'appliquent au dépôt, sans entrer dans la
 file du tick : le jour est arrêté.
+`fermer_une_province` (« La peste ») suit la même règle que la paix et la guerre.
 Le grain libre d'une maison (`intentions.grain_libre`) retire de son grenier les ouvertures, les réponses
 et les vivres des levées déjà déposés pour le tick : le grenier ne paie jamais deux fois.
 
@@ -3870,6 +3872,13 @@ hors carte ou pour la maison du joueur, elle se tait. Aucun budget annuel ou
 mensuel ne l'empêche de rouvrir le lendemain. Niveau 2, plausible, jamais
 sourcé. Le réglage de la part, lui, reste mensuel.
 
+**La peste.** Une grande maison sans suzerain dont la capitale est saine et
+ouverte, avec un foyer à ses portes (« La peste »), la ferme si ses habitants ont
+au moins `[ia] reserve_jours` jours de nourriture. La raison se nomme « peste
+aux portes » et porte `terre_malade`, `malades`, `reserve_jours` et
+`reserve_voulue_jours`. Le geste est `fermer_une_province`, celui du joueur. Elle
+ne rouvre pas elle-même : la province se rouvre seule.
+
 **La guerre**, par les cinq gestes du joueur (« La guerre »), niveau 2. Une
 maison de l'IA n'a une place à prendre que dans deux cas (`ia._place_de_guerre`) :
 
@@ -4916,6 +4925,10 @@ tick. Rien ne s'y stocke ni ne s'y décide : c'est une lecture du monde.
   son effet, son refus.
 - `declaration` : la guerre au pays qui tient le bourg, son refus ou sa raison ;
   `null` dans le pays de `M`.
+- `peste` : `null` quand aucune vague ne court et que rien n'est fermé ici ;
+  sinon les `malades` et les `morts` de la terre, `aux_portes`, `fermee` et
+  `jours_avant_ouverture`, ce qu'un geste déposé fera demain (`commandee`), ce
+  que les gardes coûtent à la `recolte`, et le `refus` du geste.
 
 Un refus est `null` exactement quand le dépôt accepterait le geste au même
 instant : la vue appelle les vérifications du dépôt et ne fait que récrire leur
@@ -4960,7 +4973,7 @@ sortes vont de la plus grave à la moins grave :
 
 | gravité | sortes |
 |---|---|
-| `danger` | `siege`, `attaque` (une armée ennemie marche sur un lieu ou s'y tient), `bataille`, `famine`, `fievre`, `incendie`, `guerre`, `perte`, `defaite` |
+| `danger` | `siege`, `attaque` (une armée ennemie marche sur un lieu ou s'y tient), `bataille`, `peste`, `famine`, `fievre`, `incendie`, `guerre`, `perte`, `defaite` |
 | `attention` | `evenement`, `vivres`, `grenier` (vide, ou trop bas pour les chantiers ouverts), `reserve`, `chantier` |
 | `information` | `offre` (une paix proposée) |
 | `bonne` | `victoire`, `prise`, `acheve` |
@@ -4969,7 +4982,7 @@ Chaque sorte présente porte son nombre de cas et les cas eux-mêmes, le plus
 pressant d'abord : la phrase entière (`dit`), la même chose en deux mots
 (`lieu`, `mesure`), le lieu où elle mène et une `cle` qui ne change pas tant que
 la cause dure. Un compte nul s'y dit en mots (« vide », « aujourd'hui »,
-« dernier jour »), jamais « 0 jour ». La guerre et la famine se signalent aussi chez les vassaux
+« dernier jour »), jamais « 0 jour ». La guerre, la peste et la famine se signalent aussi chez les vassaux
 (`tenue`) ; le grain, les chantiers et les armées, chez la maison seule.
 
 Une phrase donne à un pays son article (« la France déclare la guerre au
@@ -4982,8 +4995,11 @@ une place prise, une bataille, une paix, un hommage, où que ce soit ; un feu, u
 fièvre, une famine, un chantier achevé, chez la maison. `chez_vous` dit si elle
 ou un de ses vassaux y est mêlé. Elles tiennent un an.
 
-La fièvre est la seule maladie du monde, et une ville dessinée la seule à
-brûler : **la peste n'existe pas**, et aucune alerte ne la nomme.
+**La peste** compte un cas par terre malade de la maison ou d'un vassal, avec ses
+malades ; une terre saine et ouverte de la maison qui a un foyer à ses portes en
+est un aussi, tant qu'elle ne se ferme pas. Les provinces dont elle tient le bourg passent d'abord. Sa nouvelle dit d'où elle est venue,
+ses malades et ses morts ; ailleurs, seule la naissance d'une vague s'annonce.
+Une ville dessinée est la seule à avoir la fièvre et à brûler.
 
 ## Le registre d'un pays, vue dérivée
 
@@ -5402,8 +5418,57 @@ mesure, ses seuils, ses quatre mots), `maisons` (lot → la classe et la mesure 
 ses buveurs, sa souillure, ce qui le salit, usage par usage, et de quelles maisons), `attendu` (ce que ce plan promet en dix
 ans), `incendies` et `fievres`, du plus récent au plus ancien. Une cellule sans ville dessinée reçoit 404.
 
-**Ce qui n'est pas simulé** (niveau 3) : la peste, qui vient d'ailleurs ; le guet et les seaux ; la nappe sous les puits ;
+**Ce qui n'est pas simulé** (niveau 3) : le guet et les seaux ; la nappe sous les puits ;
 le rang d'une rue et ce qu'on y paie ; où l'on range le grain ; démolir une maison debout.
+
+## La peste
+
+Niveau 2 : plausible, jamais sourcé. `sim/peste.py`, chiffres et bornes dans
+`data/peste.toml` ; une valeur hors bornes est refusée au chargement.
+`peste.avancer(world)` passe chaque jour après les quartiers. L'état est
+`World.peste` ; il n'entre dans `to_dict()` qu'à partir de la première vague.
+
+**Une vague.** Son jour et sa terre se tirent de la graine du monde et du rang de
+la vague : la première entre `premiere_ans`, les suivantes entre `suivante_ans`
+après la fin de la précédente, ou entre `manquee_ans` si celle-ci n'a pas pris
+`manquee_terres` terres. Elle est finie quand plus aucune terre n'est malade.
+Entre deux vagues, elle ne coûte qu'une comparaison par jour.
+
+**Une terre malade** le reste `[terre] jours`. La part `couche` de ses habitants
+est au lit : ces bras manquent aux champs et, dans une ville dessinée, aux
+métiers. La part `tue` de ceux-là meurt, étalée sur ces jours, par la mortalité
+du moteur : c'est une pose sur `mort_ordinaire`, de source `maladie`, et les
+morts se comptent avec les autres. La peste n'ôte donc personne elle-même.
+La terre est ensuite épargnée pendant `epargne_ans`. Sous
+`habitants_au_moins`, une terre ne tombe pas malade.
+
+**Le passage** ne suit que ce qui circule, d'une terre malade à une terre saine :
+
+| voie | ce qui la porte | chance par jour |
+|---|---|---|
+| `route` | l'arête entre deux terres, à la mesure de sa capacité | `route`, entière à `route_kg` par jour |
+| `commerce` | ce que les marchands ont vraiment porté la veille, par terre ou par mer | `commerce` |
+| `convoi` | les redevances d'un vassal à son suzerain, de siège à siège, en `convoi_jours` au plus | `convoi` chacune |
+| `armee` | une armée qui a campé chez les malades depuis moins de `armee_jours` | `armee` |
+
+La vague faiblit de jour en jour et ne passe plus après `vague_jours`. Chaque
+terre a, pour chaque vague, une résistance tirée une fois ; chaque jour de
+contact l'entame, et elle tombe malade quand il n'en reste rien. Son tirage ne
+dépend ni des autres terres ni des gestes : fermer une province ne rebat pas les
+cartes ailleurs.
+
+**Le geste.** `{"type": "fermer_une_province", "maison": M, "cell": N, "fermee":
+true ou false}`, le même pour le joueur et pour l'IA. Il se dépose sur une
+province dont la maison tient le bourg, et prend effet au tick ; un second geste
+sur la même province remplace celui qui attend. Fermée, elle ne reçoit ni
+n'envoie marchand, convoi ou habitant, et la peste n'y entre plus par là. Son
+prix : le commerce perdu, et la part `[fermeture] recolte` de la récolte, que les
+gardes ne font plus (une pose de source `loi`). Une armée passe outre, et la
+peste avec elle. La province se rouvre seule après `[fermeture] jours` sans
+peste ni chez elle ni à ses portes.
+
+**Ce qui n'est pas simulé** (niveau 3) : les rats et les puces, la fuite devant
+la peste, les soins, la peur, un mort de haut rang.
 
 ## Les consignes
 

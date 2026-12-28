@@ -204,7 +204,8 @@
         "3d/unity/Assets/Interface/Resources/Forge/Icones/AlertesEtOrdres/incendie.png",
         "3d/unity/Assets/Interface/Resources/Forge/Icones/AlertesEtOrdres/renvoyer.png",
         "3d/unity/Assets/Interface/Resources/Forge/Icones/AlertesEtOrdres/sablier.png",
-        "3d/unity/Assets/Interface/Resources/Forge/Icones/AlertesEtOrdres/sac_vide.png"
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/AlertesEtOrdres/sac_vide.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/AlertesEtOrdres/peste.png"
       ],
       "id": "icones-alertes-et-ordres",
       "raccordable": false,

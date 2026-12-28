@@ -494,11 +494,11 @@ def avancer(monde):
 
 
 def malades(monde, cell_id) -> tuple:
-    """`(lot, personnes)` que la fièvre couche aujourd'hui, par lot. Les maisons brûlées depuis n'y sont plus."""
-    etat, tick, sommes = getattr(monde, "quartiers", {}).get(cell_id), monde.ticks_ecoules, {}
-    if etat is None:
-        return ()
-    for fievre in etat.fievres:
+    """`(lot, personnes)` que la fièvre et la peste couchent aujourd'hui, par lot. Les maisons brûlées depuis n'y sont plus."""
+    from sim.peste import foyer_actif
+    etat, tick, peste = getattr(monde, "quartiers", {}).get(cell_id), monde.ticks_ecoules, foyer_actif(monde, cell_id)
+    sommes = dict(peste.couches) if peste is not None else {}
+    for fievre in etat.fievres if etat is not None else ():
         if tick < fievre.fin:
             for lot, gens in fievre.couches:
                 sommes[lot] = sommes.get(lot, 0) + gens

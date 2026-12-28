@@ -372,7 +372,7 @@ namespace Forge.Interface.Tests
         {
             var d = Objet(PartieFigee.Document("provinces-savoie"), nom); changer?.Invoke(d); long cellule = (long)(double)d["cell_id"]; var lue = ClientProvince.Relire(PartieFigee.Ecrire(d), cellule); Assert.That(lue.Presente, Is.True, lue.Absence); var lecture = new LectureDeProvince((c, m) => lue); lecture.Choisir(cellule); PartieFigee.Attendre(() => { lecture.Pas(SAVOIE, 0); return lecture.Montree != null; }); return new PageDeProvince(etat, main, lecture, _ => "montagne");
         }
-        [TestCase("chambery")] [TestCase("france")] [TestCase("vassal")] [TestCase("sans_maison")] public void Une_province_tient_dans_ses_lignes(string nom)
+        [TestCase("chambery")] [TestCase("france")] [TestCase("vassal")] [TestCase("sans_maison")] [TestCase("aux_portes")] [TestCase("malade")] [TestCase("fermee")] public void Une_province_tient_dans_ses_lignes(string nom)
         {
             var etat = PartieFigee.Etat(); var page = Province(nom, etat).Page; for (int i = 0; i < page.Onglets.Count; i++) { var volet = Montrer(page, i); JugesDeLEcran.Juger(toile, IDENTIFIANTS); Assert.That(volet.Cadre.GetComponentsInChildren<Button>(false).Length, Is.GreaterThan(2)); Object.DestroyImmediate(volet.Cadre.gameObject); Object.DestroyImmediate(volet.Rail.gameObject); }
         }
@@ -406,6 +406,15 @@ namespace Forge.Interface.Tests
             var etat = PartieFigee.Etat(); int villes = 0; main.Ville = () => villes++; Montrer(Province("chambery", etat, d => { foreach (var b in Liste(d, "batiments")) if ((string)Objet(b)["nature"] == "caserne") Objet(b)["refus"] = null; }).Page);
             Cliquer(PageDeProvince.VILLE); Assert.That(villes, Is.EqualTo(1)); Cliquer(PageDeProvince.LEVER); Assert.That(pagesOuvertes, Is.EqualTo(new[] { PagesDuPays.ARMEES })); Assert.That(Offerte(PageDeProvince.DECLARER) || Offerte(PageDeProvince.PAIX), Is.False); Cliquer("Caserne"); Parti("batir_dans_une_province", ("nature", "caserne"), ("cell", CHAMBERY));
             Cliquer(PageDeProvince.AMELIORER); Parti("ameliorer_une_province", ("cell", CHAMBERY)); Fermer(); Ouvrir(); main.RefusDeLaVille = () => "Aucune ville bâtie ici."; Montrer(Province("chambery", etat).Page); Eteinte(PageDeProvince.VILLE, "Aucune ville bâtie ici."); Eteinte("Caserne", "il manque 2,1 t de grain à votre grenier");
+        }
+        // La peste aux portes : sa province se ferme d'un clic, puis se rouvre ; sans peste, ou chez un autre, le geste n'est pas là.
+        [Test] public void Une_province_se_ferme_contre_la_peste()
+        {
+            var etat = PartieFigee.Etat(); Montrer(Province("chambery", etat).Page); Assert.That(Offerte(PageDeProvince.FERMER) || Offerte(PageDeProvince.ROUVRIR), Is.False);
+            Fermer(); Ouvrir(); Montrer(Province("aux_portes", etat).Page); Assert.That(Bulle(PageDeProvince.FERMER), Does.Contain("Commerce : arrêté")); Cliquer(PageDeProvince.FERMER); Assert.That(Parti("fermer_une_province", ("cell", CHAMBERY))["fermee"], Is.EqualTo(true));
+            Fermer(); Ouvrir(); Montrer(Province("aux_portes", etat, d => Objet(d["peste"])["commandee"] = true).Page); Eteinte(PageDeProvince.FERMER, "C'est ordonné pour demain.");
+            Fermer(); Ouvrir(); Montrer(Province("fermee", etat).Page); Assert.That(Bulle(PageDeProvince.ROUVRIR), Does.Contain("40 jours")); Cliquer(PageDeProvince.ROUVRIR); Assert.That(Parti("fermer_une_province", ("cell", CHAMBERY))["fermee"], Is.EqualTo(false));
+            Fermer(); Ouvrir(); Montrer(Province("malade", etat).Page); Assert.That(Offerte(PageDeProvince.FERMER) || Offerte(PageDeProvince.ROUVRIR), Is.False);
         }
         // Chez l'ennemi, la paix ; chez un autre, la guerre, qui se confirme avant de partir ; chez son vassal, ni l'une ni l'autre.
         [Test] public void Une_terre_d_ailleurs_offre_la_paix_ou_la_guerre()

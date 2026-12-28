@@ -20,7 +20,7 @@ namespace Forge.Interface
         static readonly Dictionary<string, string> AlertesParSorte = new Dictionary<string, string>
         {
             ["siege"] = "AlertesEtOrdres/siege", ["attaque"] = "AlertesEtOrdres/attaque", ["bataille"] = "AlertesEtOrdres/bataille", ["famine"] = "AlertesEtOrdres/famine", ["reserve"] = "AlertesEtOrdres/sac_vide", ["incendie"] = "AlertesEtOrdres/incendie",
-            ["fievre"] = "AlertesEtOrdres/fievre", ["guerre"] = "ModesDeCarte/guerres", ["perte"] = "Cabinet/bourg", ["prise"] = "Cabinet/bourg", ["defaite"] = "AlertesEtOrdres/alerte", ["victoire"] = "BarreDuPays/renom", ["evenement"] = "AlertesEtOrdres/evenement",
+            ["peste"] = "AlertesEtOrdres/peste", ["fievre"] = "AlertesEtOrdres/fievre", ["guerre"] = "ModesDeCarte/guerres", ["perte"] = "Cabinet/bourg", ["prise"] = "Cabinet/bourg", ["defaite"] = "AlertesEtOrdres/alerte", ["victoire"] = "BarreDuPays/renom", ["evenement"] = "AlertesEtOrdres/evenement",
             ["vivres"] = "AlertesEtOrdres/sac_vide", ["grenier"] = "AlertesEtOrdres/grenier", ["chantier"] = "AlertesEtOrdres/chantier", ["offre"] = "AlertesEtOrdres/paix", ["paix"] = "AlertesEtOrdres/paix", ["hommage"] = "Cabinet/diplomatie", ["acheve"] = "AlertesEtOrdres/coche",
         };
         static readonly Dictionary<string, string> BatimentsParNature = new Dictionary<string, string> { ["moulin"] = "Cabinet/moulin", ["marche"] = "Cabinet/echoppe", ["grange"] = "AlertesEtOrdres/grenier", ["caserne"] = "BarreDuPays/hommes" };

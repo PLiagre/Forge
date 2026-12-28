@@ -16,7 +16,7 @@ namespace Forge.Pont
     public sealed class ProvinceLue
     {
         public long CellId, Tick, Habitants; public DateDuMonde Date; public string Nom, Maison; public TenueDuBourg Tenue; public double SurfaceKm2;
-        public SeigneurLu Seigneur; public GrainDeProvince Grain; public AmeliorationLue Amelioration; public DeclarationLue Declaration;
+        public SeigneurLu Seigneur; public GrainDeProvince Grain; public AmeliorationLue Amelioration; public DeclarationLue Declaration; public PesteLue Peste;
         public List<LieuDeProvince> Lieux = new List<LieuDeProvince>(); public List<ModificateurDeProvince> Modificateurs = new List<ModificateurDeProvince>(); public List<BatimentServi> Batiments = new List<BatimentServi>();
     }
     public sealed class SeigneurLu { public string Id, Nom, Sorte; }
@@ -35,7 +35,11 @@ namespace Forge.Pont
     // La guerre au pays qui tient le bourg : son refus, ou sa raison.
     public sealed class DeclarationLue { public string Refus, Raison; }
 
-    // Lit GET /province et écrit les deux gestes d'une province. Une clé absente ou mal formée refuse la réponse en la nommant.
+    // La peste vue de la province ; nulle quand aucune ne court et que rien n'est fermé. `Commandee` : ce que le geste déposé fera demain, fermer ou
+    // rouvrir ; `Refus` : celui du geste qui la fermerait, ou qui la rouvrirait ; `Recolte` : ce que les gardes d'une province fermée lui coûtent.
+    public sealed class PesteLue { public long Malades, Morts; public bool AuxPortes, Fermee; public bool? Commandee; public long? JoursAvantOuverture; public double Recolte; public string Refus; }
+
+    // Lit GET /province et écrit les gestes d'une province. Une clé absente ou mal formée refuse la réponse en la nommant.
     public sealed class ClientProvince : IDisposable
     {
         readonly ServiceLocal service;
@@ -50,6 +54,8 @@ namespace Forge.Pont
         // Les intentions telles que `sim/intentions.py` les attend.
         public static string Batir(string maison, long cellule, string nature) => ClientCite.Geste("batir_dans_une_province", maison, cellule) + ",\"nature\":" + ClientCite.Citer(nature) + "}";
         public static string Ameliorer(string maison, long cellule) => ClientCite.Geste("ameliorer_une_province", maison, cellule) + "}";
+
+        public static string Fermer(string maison, long cellule, bool fermee) => ClientCite.Geste("fermer_une_province", maison, cellule) + ",\"fermee\":" + (fermee ? "true" : "false") + "}";
 
         static ProvinceLue Province(Dictionary<string, object> r, long cellule)
         {
@@ -85,6 +91,12 @@ namespace Forge.Pont
                     Cout = Kilos(a, A + ".cout"), Effet = Effet(Objet(a, A + ".effet"), A + ".effet") };
             }
             if (!Nul(r, "declaration")) { var d = Objet(r, "declaration"); p.Declaration = new DeclarationLue { Refus = TexteOuNul(d, "declaration.refus"), Raison = TexteOuNul(d, "declaration.raison") }; }
+            if (!Nul(r, "peste"))
+            {
+                const string S = "peste"; var s = Objet(r, S);
+                p.Peste = new PesteLue { Malades = Compte(s, S + ".malades"), Morts = Compte(s, S + ".morts"), AuxPortes = Vrai(s, S + ".aux_portes"), Fermee = Vrai(s, S + ".fermee"), Commandee = Nul(s, S + ".commandee") ? (bool?)null : Vrai(s, S + ".commandee"),
+                    JoursAvantOuverture = CompteOuNul(s, S + ".jours_avant_ouverture"), Recolte = Nombre(s, S + ".recolte"), Refus = TexteOuNul(s, S + ".refus") };
+            }
             return p;
         }
 

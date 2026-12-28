@@ -5,7 +5,7 @@ refus sont ceux que le dépôt rendrait au même instant, par les mêmes fonctio
 changent, dits au joueur sans identifiant et avec leurs unités.
 """
 import sim.constants as _constantes
-from sim import batiments as _batiments, guerre as _guerre, jauges as _jauges, modificateurs as _modificateurs
+from sim import batiments as _batiments, guerre as _guerre, jauges as _jauges, modificateurs as _modificateurs, peste as _peste
 from sim.departs import ration_journaliere, reserve_en_jours
 from sim.flux import _jours_de_fenetre, flux_de_lieu
 from sim.model import lire_stock_marchandise
@@ -186,6 +186,24 @@ def _declaration(monde, maison, cell_id, tenue, par_id) -> dict | None:
     return {"refus": refus, "raison": None if raison is None else raison.texte}
 
 
+def _document_de_la_peste(monde, maison, cell_id, tenue) -> dict | None:
+    """La peste vue de la province, et le geste qui l'en garde ; `None` quand aucune ne court et que rien n'est fermé.
+
+    `jours_avant_ouverture` : une province fermée se rouvre seule après tant de jours sans peste chez elle ni à ses portes.
+    `commandee` : le geste déposé pour demain (vrai, elle ferme ; faux, elle rouvre). `refus` : celui du geste qui la
+    fermerait, ou qui la rouvrirait si elle l'est déjà."""
+    from sim.intentions import fermeture_en_attente
+    fermee, foyer = cell_id in _peste.provinces_fermees(monde), _peste.foyer_actif(monde, cell_id)
+    if not fermee and not _peste.en_cours(monde):
+        return None
+    refus = None if maison is None else _peste.verifier_fermeture(monde, maison, cell_id, not fermee)
+    return {"malades": 0 if foyer is None else foyer.malades, "morts": 0 if foyer is None else _peste.morts_a_ce_jour(monde, foyer),
+            "aux_portes": bool(_peste.a_ses_portes(monde, cell_id)), "fermee": fermee,
+            "jours_avant_ouverture": (monde.peste.fermees[cell_id] - monde.ticks_ecoules) * _constantes.TICK_DURATION_DAYS if fermee else None,
+            "commandee": fermeture_en_attente(monde, cell_id), "recolte": -_peste.charger_regles().fermeture["recolte"],
+            "refus": refus if refus is None or tenue == A_VOUS else _REFUS_DE_LA_TENUE[tenue]}
+
+
 def document_de_la_province(monde, cell_id, noms, maison=None) -> dict:
     """`/province` : la province `cell_id` telle que `maison` la voit au tick courant.
 
@@ -213,5 +231,6 @@ def document_de_la_province(monde, cell_id, noms, maison=None) -> dict:
         "modificateurs": _modificateurs_de_la_province(monde, cellule, donnees),
         "batiments": _document_des_batiments(monde, maison, cell_id, tenue, donnees),
         "amelioration": None if maison is None else _amelioration(monde, maison, cell_id, tenue, donnees),
+        "peste": _document_de_la_peste(monde, maison, cell_id, tenue),
         "declaration": None if maison is None else _declaration(monde, maison, cell_id, tenue, par_id),
     }

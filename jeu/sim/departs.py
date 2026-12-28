@@ -8,6 +8,7 @@ import sim.constants as _constantes
 from sim import engine as _engine
 from sim import flux as _flux
 from sim import guerre as _guerre
+from sim import peste as _peste
 from sim.model import ecrire_report_de_depart, lire_stocks_des_paniers
 
 # Une entrée de la photo : (rang, lieu, population, réserve en jours).
@@ -102,11 +103,15 @@ def appliquer_departs(world) -> int:
     lieux_par_cellule, premiers, bourgs = _photographier(world, ration)
     for cid in _guerre.places_assiegees(world):
         _fermer_le_bourg(cid, lieux_par_cellule, premiers, bourgs)
+    # Dans une province fermée contre la peste, on ne part que d'un lieu à l'autre de la province.
+    closes = _peste.provinces_fermees(world)
 
     # Le bourg voisin le mieux nourri, puis le plus petit cell_id.
     voisins = {}
     reserves_voisins = {}
     for a, b, _ in _engine._topologie(world)['terrestres']:
+        if closes and (a in closes or b in closes):
+            continue
         for cid, voisin in ((a, b), (b, a)):
             candidat = bourgs.get(voisin)
             if candidat is None:

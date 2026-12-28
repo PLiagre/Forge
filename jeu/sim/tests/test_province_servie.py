@@ -14,7 +14,7 @@ import re
 import pytest
 
 import sim.constants as c
-from sim import batiments as B, engine, flux, jauges as J, modificateurs as M, province_servie as P
+from sim import batiments as B, engine, flux, jauges as J, modificateurs as M, peste as X, province_servie as P
 from sim.intentions import IntentionRefusee, recevoir_intention
 from sim.noms import noms_depuis_monde
 from sim.tests.test_carte_servie import _service_local
@@ -216,7 +216,8 @@ def _arrondi(valeur):
 
 def reponse_figee():
     """La Savoie où tout arrive à la fois : une grange bâtie, un moulin en chantier, un marché commandé, une caserne qui
-    manque de grain, une amélioration payée et une autre à payer ; puis Genève, à un vassal, Paris, et Chambéry sans maison."""
+    manque de grain, une amélioration payée et une autre à payer ; puis Genève, à un vassal, Paris, et Chambéry sans maison ; enfin, la peste
+    venue, Chambéry qui l'a à ses portes, la même fermée, et la voisine malade."""
     monde, rng = _riche(World.charger(rng_seed=0), plume=20.0), random.Random(0)
     monde.greniers[SAVOIE][NOURRITURE] = 40000.0
     recevoir_intention(monde, _batir(CHAMBERY, "grange"))
@@ -231,8 +232,15 @@ def reponse_figee():
     noms = noms_depuis_monde(monde)
     france = next(m.cell_id for m in monde.maisons if m.id == "grande-3")
     geneve = next(cid for cid in sorted(monde.cells) if P.tenue_du_bourg(monde, SAVOIE, cid) == P.A_UN_VASSAL)
-    return _arrondi({"chambery": _lire(monde, noms, CHAMBERY), "vassal": _lire(monde, noms, geneve),
-                     "france": _lire(monde, noms, france), "sans_maison": _lire(monde, noms, CHAMBERY, None)})
+    figees = {"chambery": _lire(monde, noms, CHAMBERY), "vassal": _lire(monde, noms, geneve),
+                     "france": _lire(monde, noms, france), "sans_maison": _lire(monde, noms, CHAMBERY, None)}
+    voisine = X._voisines(monde, CHAMBERY)[0]
+    monde.peste = X.Peste(prochaine=0, vagues=1, debut=monde.ticks_ecoules)
+    X._coucher(monde, voisine, None, None)
+    monde.ticks_ecoules += 10
+    figees |= {"aux_portes": _lire(monde, noms, CHAMBERY), "malade": _lire(monde, noms, voisine)}
+    X.fermer(monde, CHAMBERY)
+    return _arrondi(figees | {"fermee": _lire(monde, noms, CHAMBERY)})
 
 
 def test_la_reponse_figee_des_tests_d_unity_est_celle_du_service():
@@ -244,6 +252,8 @@ def test_la_reponse_figee_des_tests_d_unity_est_celle_du_service():
     assert batiments["caserne"]["refus"].startswith("il manque") and reponse["chambery"]["amelioration"]["niveau"] == 1
     assert (reponse["vassal"]["tenue"], reponse["france"]["tenue"]) == (P.A_UN_VASSAL, P.A_UN_AUTRE)
     assert reponse["france"]["declaration"]["raison"]
+    assert reponse["chambery"]["peste"] is None and reponse["aux_portes"]["peste"]["aux_portes"] and reponse["malade"]["peste"]["morts"] > 0
+    assert (reponse["fermee"]["peste"]["fermee"], reponse["fermee"]["peste"]["jours_avant_ouverture"]) == (True, 40)
     assert json.loads((FIGEES / FIGEE).read_text(encoding="utf-8")) == reponse
 
 

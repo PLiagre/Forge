@@ -39,7 +39,7 @@ namespace Forge.Interface
     // modifie, et les gestes que le joueur peut y faire. Un geste impossible est éteint, et son infobulle dit pourquoi.
     public sealed class PageDeProvince
     {
-        public const string NOM = "Province", AMELIORER = "Améliorer la province", LEVER = "Lever l'ost", DECLARER = "Déclarer la guerre", PAIX = "Proposer la paix", VILLE = "Entrer dans la ville", PLAN = "Plan du bourg", CENTRER = "Centrer la carte";
+        public const string NOM = "Province", AMELIORER = "Améliorer la province", LEVER = "Lever l'ost", DECLARER = "Déclarer la guerre", PAIX = "Proposer la paix", VILLE = "Entrer dans la ville", PLAN = "Plan du bourg", CENTRER = "Centrer la carte", FERMER = "Fermer la province", ROUVRIR = "Rouvrir la province";
         const double ANNEE = 365;
         readonly EtatDuPays e; readonly MainDuJoueur m; readonly LectureDeProvince lecture; readonly Func<long, string> relief; readonly Func<string, Color> couleur;
         public readonly Page Page;
@@ -103,6 +103,7 @@ namespace Forge.Interface
             var gestes = new List<Geste>(); long cellule = p.CellId; bool capitale = e.Maison != null && cellule == e.Siege; string tete = e.TeteDuPays(pays), adverse = e.MaisonDuPays(tete), nom = e.Carte?.NomDuPays(tete) ?? p.Nom;
             if (p.Amelioration != null) { var a = p.Amelioration; gestes.Add(new Geste(AMELIORER, "Cabinet/ameliorer", () => m.Ordonner(ClientProvince.Ameliorer(e.Maison, cellule), "Amélioration " + DossierTerritoire.De(p.Nom)), DeLAmelioration(a)).Si(MotsDuPays.Raison(a.Refus, e.Maison))); }
             if (capitale) { gestes.Add(new Geste(VILLE, "Cabinet/ville", () => m.Ville(), new Bulle(VILLE)).Si(m.RefusDeLaVille())); gestes.Add(new Geste(LEVER, "AlertesEtOrdres/camp", () => m.Ouvrir(PagesDuPays.ARMEES), new Bulle(LEVER, null, "F4"))); }
+            if (p.Peste != null && p.Tenue == TenueDuBourg.Vous) gestes.Add(Barrieres(p.Peste, cellule, p.Nom));
             if (e.GuerreAvec(adverse) != null) gestes.Add(new Geste(PAIX, "AlertesEtOrdres/paix", () => m.Paix(adverse), new Bulle(PAIX).Ligne("À", nom)));
             else if (p.Declaration != null && p.Seigneur != null)
             {
@@ -110,6 +111,12 @@ namespace Forge.Interface
                 gestes.Add(new Geste(DECLARER, "AlertesEtOrdres/defi", () => m.Confirmer("guerre " + adverse, DECLARER, "AlertesEtOrdres/defi", raison, IntentionsDeGuerre.Declarer(e.Maison, seigneur), "Guerre déclarée", null, b), b).Si(MotsDuPays.Raison(d.Refus, e.Maison)).Grave());
             }
             gestes.Add(new Geste(PLAN, "Cabinet/plan", () => m.Bourg(cellule), PLAN + ".")); gestes.Add(new Geste(CENTRER, "Cabinet/centrer", () => m.Voir(cellule), "Ramène la vue sur cette terre.")); return gestes.ToArray();
+        }
+        // Contre la peste : fermer les chemins de la province, ou les rouvrir. Un geste déjà déposé attend demain.
+        Geste Barrieres(PesteLue s, long cellule, string nom)
+        {
+            string titre = s.Fermee ? ROUVRIR : FERMER; var b = new Bulle(titre).Ligne("Commerce", s.Fermee ? "reprend" : "arrêté", s.Fermee ? Ton.Bon : Ton.Mauvais).Ligne("Récolte", MotsDuPays.PourCent(s.Fermee ? -s.Recolte : s.Recolte), s.Fermee ? Ton.Bon : Ton.Mauvais); if (s.JoursAvantOuverture is long j) b.Ligne("Sinon, rouvre dans", TexteDuMonde.Jours(j));
+            return new Geste(titre, s.Fermee ? "Cabinet/chemins" : "AlertesEtOrdres/cadenas", () => m.Ordonner(ClientProvince.Fermer(e.Maison, cellule, !s.Fermee), (s.Fermee ? "Réouverture " : "Fermeture ") + DossierTerritoire.De(nom)), b).Si(s.Commandee == !s.Fermee ? "C'est ordonné pour demain." : MotsDuPays.Raison(s.Refus, e.Maison));
         }
         static Bulle DeLAmelioration(AmeliorationLue a)
         {

@@ -385,6 +385,37 @@ def _place_a_secourir(monde, cle, par_id, ennemies, capitale, depart, notre_forc
     return None
 
 
+def _capitales_a_fermer(monde):
+    """Les grandes maisons sans suzerain dont la capitale est saine, ouverte, et a la peste à ses portes."""
+    from sim import peste
+    menacees = peste.a_fermer(monde)
+    return {m.id for m in monde.maisons if m.cell_id in menacees and m.suzerain is None
+            and m.sorte == 'grande maison'} if menacees else frozenset()
+
+
+def _proposition_de_fermeture(monde, maison, cle):
+    """Fermer sa capitale quand la peste est à ses portes, si ses habitants ont de quoi tenir sans le commerce.
+
+    Les vassaux laissent leurs chemins ouverts : fermer coûte des bras et tout le commerce, et peu de seigneurs s'y risquent.
+    """
+    from sim import peste
+    from sim.departs import ration_journaliere, reserve_en_jours
+    from sim.model import lire_stock_marchandise
+    cellule = monde.cells[maison.cell_id]
+    # Deux maisons peuvent siéger dans la même province : seul le maître du bourg la ferme.
+    if peste.verifier_fermeture(monde, cle, maison.cell_id, True) is not None or cellule.population <= 0:
+        return None
+    stock = max(0.0, lire_stock_marchandise(cellule, _constantes.MARCHANDISE_NOURRITURE))
+    reserve = reserve_en_jours(cellule.population, stock, max(0.0, cellule.food_deficit_kg), ration_journaliere())
+    voulue = peste.charger_regles().ia['reserve_jours']
+    if reserve < voulue:
+        return None
+    foyer = peste.a_ses_portes(monde, maison.cell_id)[0]
+    return _proposition(maison, {'type': 'fermer_une_province', 'maison': cle, 'cell': maison.cell_id, 'fermee': True},
+                        {'regle': 'peste aux portes', 'terre_malade': foyer.cell_id, 'malades': foyer.malades,
+                         'reserve_jours': reserve, 'reserve_voulue_jours': voulue})
+
+
 def _place_de_guerre(monde, maison, cle, regles, par_id, barree=None):
     """La place à prendre et pourquoi, ou None : `regle`, `place`, `jours`, `maitre`, `cible` (la tête
     du pays du maître) et `raison` (la `Raison` d'une guerre neuve, None en campagne).
@@ -800,6 +831,7 @@ def decider_intentions(monde, releve, maisons=None):
     # Le maître de chaque ville dessinée qui a des ruines, et cette ville.
     brulees = {lieu.maitre: cell_id for cell_id in sorted(getattr(monde, 'cites', {})) if _a_des_ruines(monde, cell_id)
                for lieu in monde.cells[cell_id].lieux if lieu.rang == 0}
+    a_fermer = _capitales_a_fermer(monde)
     maisons = maisons_de_l_ia(monde) if maisons is None else maisons
     for maison in maisons:
         if maison.hors_carte is not None:
@@ -822,6 +854,11 @@ def decider_intentions(monde, releve, maisons=None):
         secours = _proposition_de_secours(monde, maison, cle)
         if secours is not None:
             propositions.append(secours)
+        # La peste n'attend pas le jour du mois.
+        if cle in a_fermer:
+            fermeture = _proposition_de_fermeture(monde, maison, cle)
+            if fermeture is not None:
+                propositions.append(fermeture)
         if pleine and isinstance(cle, str) and _jour_de_la_part(cle, t):
             proposition = _proposition_de_part(monde, maison, cle)
             if proposition is not None:
