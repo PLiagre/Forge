@@ -1,0 +1,219 @@
+{
+ "chantiers": [
+  {
+   "arret": null,
+   "cell_id": 10433,
+   "cle": "10433:0",
+   "jours": 103,
+   "lieu": "Chambéry",
+   "lot": null,
+   "nom": "Château des comtes : l'enceinte",
+   "ouvrage": "forteresse",
+   "part": 0.24996942644001469
+  },
+  {
+   "arret": "sans grain",
+   "cell_id": 10433,
+   "cle": "10433:p0",
+   "jours": 20,
+   "lieu": "Chambéry",
+   "lot": null,
+   "nom": "Grange",
+   "ouvrage": "grange",
+   "part": 0.0
+  }
+ ],
+ "date": {
+  "annee": 1400,
+  "jour_de_l_annee": 1
+ },
+ "maison": "grande-12",
+ "nom": "Savoie",
+ "terres": [
+  {
+   "cell_id": 10433,
+   "faim_jours": 0,
+   "habitants": 21759,
+   "lieux": 2,
+   "nom": "Chambéry",
+   "recolte_30j_kg": 0.0,
+   "reserve_jours": 212.0,
+   "reserve_kg": 3459681.0,
+   "seigneur": "Savoie",
+   "tenue": "vous"
+  },
+  {
+   "cell_id": 10434,
+   "faim_jours": 23,
+   "habitants": 57535,
+   "lieux": 5,
+   "nom": "Bourg-en-Bresse",
+   "recolte_30j_kg": 0.0,
+   "reserve_jours": 212.0,
+   "reserve_kg": 9148065.0,
+   "seigneur": "Seigneur de Bourg-en-Bresse",
+   "tenue": "vassal"
+  },
+  {
+   "cell_id": 10444,
+   "faim_jours": 0,
+   "habitants": 29361,
+   "lieux": 7,
+   "nom": "Aoste",
+   "recolte_30j_kg": 0.0,
+   "reserve_jours": 212.0,
+   "reserve_kg": 4668399.0,
+   "seigneur": "Seigneur d'Aoste",
+   "tenue": "vassal"
+  },
+  {
+   "cell_id": 10445,
+   "faim_jours": 0,
+   "habitants": 32443,
+   "lieux": 3,
+   "nom": "Berne",
+   "recolte_30j_kg": 0.0,
+   "reserve_jours": 212.0,
+   "reserve_kg": 5158437.0,
+   "seigneur": "Seigneur de Berne",
+   "tenue": "autre"
+  },
+  {
+   "cell_id": 10446,
+   "faim_jours": 0,
+   "habitants": 40682,
+   "lieux": 7,
+   "nom": "Chivasso",
+   "recolte_30j_kg": 0.0,
+   "reserve_jours": 212.0,
+   "reserve_kg": 6468438.0,
+   "seigneur": "Marquisat de Montferrat",
+   "tenue": "autre"
+  },
+  {
+   "cell_id": 10447,
+   "faim_jours": 0,
+   "habitants": 111594,
+   "lieux": 6,
+   "nom": "Saluces",
+   "recolte_30j_kg": 0.0,
+   "reserve_jours": 212.0,
+   "reserve_kg": 17743446.0,
+   "seigneur": "Marquisat de Saluces",
+   "tenue": "autre"
+  }
+ ],
+ "tick": 0,
+ "vassaux": [
+  {
+   "cell_id": 10434,
+   "grenier_kg": null,
+   "habitants": 34549,
+   "lieu": "Bourg-en-Bresse",
+   "lieux": 3,
+   "maison": "plausible-10434-0",
+   "nom": "Seigneur de Bourg-en-Bresse",
+   "rang": 0
+  },
+  {
+   "cell_id": 10434,
+   "grenier_kg": null,
+   "habitants": 22986,
+   "lieu": "campagne de Bourg-en-Bresse, au nord-est",
+   "lieux": 2,
+   "maison": "plausible-10434-4",
+   "nom": "Seigneur de la campagne de Bourg-en-Bresse, au nord-est",
+   "rang": 4
+  },
+  {
+   "cell_id": 10444,
+   "grenier_kg": null,
+   "habitants": 12598,
+   "lieu": "Aoste",
+   "lieux": 3,
+   "maison": "plausible-10444-0",
+   "nom": "Seigneur d'Aoste",
+   "rang": 0
+  },
+  {
+   "cell_id": 10444,
+   "grenier_kg": null,
+   "habitants": 12572,
+   "lieu": "campagne d'Aoste, au sud",
+   "lieux": 3,
+   "maison": "plausible-10444-5",
+   "nom": "Seigneur de la campagne d'Aoste, au sud",
+   "rang": 5
+  },
+  {
+   "cell_id": 10445,
+   "grenier_kg": null,
+   "habitants": 21628,
+   "lieu": "Moudon",
+   "lieux": 2,
+   "maison": "plausible-10445-4",
+   "nom": "Seigneur de Moudon",
+   "rang": 4
+  },
+  {
+   "cell_id": 10446,
+   "grenier_kg": null,
+   "habitants": 17435,
+   "lieu": "Suse",
+   "lieux": 3,
+   "maison": "plausible-10446-3",
+   "nom": "Seigneur de Suse",
+   "rang": 3
+  },
+  {
+   "cell_id": 10447,
+   "grenier_kg": null,
+   "habitants": 55797,
+   "lieu": "Coni",
+   "lieux": 3,
+   "maison": "plausible-10447-4",
+   "nom": "Seigneur de Coni",
+   "rang": 4
+  },
+  {
+   "cell_id": 10447,
+   "grenier_kg": null,
+   "habitants": 18599,
+   "lieu": "Puget-Théniers",
+   "lieux": 1,
+   "maison": "plausible-10447-8",
+   "nom": "Seigneur de Puget-Théniers",
+   "rang": 8
+  },
+  {
+   "cell_id": 10446,
+   "grenier_kg": null,
+   "habitants": 60445,
+   "lieu": "Pignerol",
+   "lieux": 6,
+   "maison": "vassal-1",
+   "nom": "Savoie-Achaïe",
+   "rang": 1
+  },
+  {
+   "cell_id": 10444,
+   "grenier_kg": null,
+   "habitants": 4191,
+   "lieu": "Verrès",
+   "lieux": 1,
+   "maison": "vassal-2",
+   "nom": "Challant",
+   "rang": 2
+  },
+  {
+   "cell_id": 10445,
+   "grenier_kg": null,
+   "habitants": 10815,
+   "lieu": "Gruyères",
+   "lieux": 1,
+   "maison": "vassal-3",
+   "nom": "Gruyère",
+   "rang": 1
+  }
+ ]
+}

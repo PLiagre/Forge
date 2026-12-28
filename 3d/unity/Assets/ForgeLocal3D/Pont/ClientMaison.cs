@@ -19,10 +19,12 @@ namespace Forge.Pont
     public sealed class MaisonLue
     {
         public string Id { get; } public string Nom { get; } public SiegeDeMaison Siege { get; }
+        // Le nom de son chef ; nul : aucun n'est connu, et Absents dit pourquoi, ou la réponse n'en parle pas.
+        public string Chef { get; }
         public IReadOnlyList<LieuTenu> Lieux { get; } public IReadOnlyDictionary<string, string> Absents { get; }
-        public MaisonLue(string id, string nom, SiegeDeMaison siege, IEnumerable<LieuTenu> lieux, IDictionary<string, string> absents)
+        public MaisonLue(string id, string nom, SiegeDeMaison siege, IEnumerable<LieuTenu> lieux, IDictionary<string, string> absents, string chef = null)
         {
-            Id = id; Nom = nom; Siege = siege ?? throw new ArgumentNullException(nameof(siege));
+            Id = id; Nom = nom; Chef = chef; Siege = siege ?? throw new ArgumentNullException(nameof(siege));
             Lieux = new ReadOnlyCollection<LieuTenu>(new List<LieuTenu>(lieux ?? throw new ArgumentNullException(nameof(lieux))));
             Absents = new ReadOnlyDictionary<string, string>(new Dictionary<string, string>(absents ?? throw new ArgumentNullException(nameof(absents))));
         }
@@ -69,6 +71,8 @@ namespace Forge.Pont
             if (string.IsNullOrWhiteSpace(identifiant)) throw new ArgumentException("un identifiant de maison non vide attendu", nameof(identifiant));
             return service.Demander(HttpMethod.Get, "/maison?id=" + Uri.EscapeDataString(identifiant), racine => Comptes(racine, identifiant));
         }
+        // La même lecture, d'une réponse déjà en main.
+        public static Lecture<ComptesDeMaison> RelireComptes(string json, string identifiant) => Champs.Relire(json, "maison : ", racine => Comptes(racine, identifiant));
         static MaisonLue Fiche(Dictionary<string, object> racine, string demande)
         {
             string id = Texte(racine, "id");
@@ -77,7 +81,13 @@ namespace Forge.Pont
             string nom = TexteOuNul(racine, "nom");
             if (nom == null && !absents.ContainsKey("nom")) throw new ServiceLocal.Refusee("clé absents.nom : raison absente pour un nom nul");
             if (nom != null && absents.ContainsKey("nom")) throw new ServiceLocal.Refusee("clé absents.nom : raison sur un nom présent");
-            return new MaisonLue(id, nom, Siege(Objet(racine, "siege"), absents), Lieux(racine), absents);
+            return new MaisonLue(id, nom, Siege(Objet(racine, "siege"), absents), Lieux(racine), absents, Chef(racine, absents));
+        }
+        static string Chef(Dictionary<string, object> racine, Dictionary<string, string> absents)
+        {
+            if (!racine.TryGetValue("chef", out object brut)) return null; bool raison = absents.ContainsKey("chef");
+            if (brut == null) return raison ? (string)null : throw new ServiceLocal.Refusee("clé absents.chef : raison absente pour un chef nul");
+            return raison ? throw new ServiceLocal.Refusee("clé absents.chef : raison sur un chef présent") : Texte(Objet(racine, "chef"), "chef.nom");
         }
         static SiegeDeMaison Siege(Dictionary<string, object> siege, Dictionary<string, string> absents)
         {

@@ -591,12 +591,20 @@ def grain_libre_de(monde, maison):
     return grain_libre(monde, maison) if isinstance(maison, str) and maison in monde.greniers else 0.0
 
 
-def ordre_deja_donne(monde, identifiant) -> str | None:
-    """Un seul geste par armée et par jour : la raison du refus si un geste est déjà déposé pour elle."""
-    if any(isinstance(i, _GESTES_D_UNE_ARMEE) and i.armee == identifiant and not isinstance(identifiant, bool)
-           for i in monde.intentions_en_attente):
-        return "un ordre est déjà donné à cette armée aujourd'hui"
-    return None
+def ordre_du_jour(monde, identifiant):
+    """Le geste déposé pour cette armée et pas encore appliqué, ou None : il n'y en a qu'un, le suivant le remplace."""
+    return next((i for i in monde.intentions_en_attente
+                 if isinstance(i, _GESTES_D_UNE_ARMEE) and i.armee == identifiant), None)
+
+
+def document_de_l_ordre(monde, identifiant) -> dict | None:
+    """L'ordre du jour d'une armée tel que l'écran le redit : son type, et où elle marchera ; None sans ordre."""
+    geste = ordre_du_jour(monde, identifiant)
+    if geste is None:
+        return None
+    if isinstance(geste, Marcher):
+        return {"type": TYPE_MARCHER, "destination": [geste.cell_id, geste.rang]}
+    return {"type": TYPE_ASSIEGER if isinstance(geste, Assieger) else TYPE_RENVOYER_ARMEE, "destination": None}
 
 
 def _geste_de_paix(monde, intention):
@@ -641,9 +649,6 @@ def _geste_de_guerre(monde, intention):
         geste = None if raison is not None else LeverArmee(maison, lieux, intention["vivres_kg"])
     else:
         identifiant = intention["armee"]
-        deja = ordre_deja_donne(monde, identifiant)
-        if deja is not None:
-            raise IntentionRefusee(deja)
         if type_intention == TYPE_MARCHER:
             raison = guerre.verifier_marche(monde, maison, identifiant, intention["cell"], intention["rang"])
             geste = None if raison is not None else Marcher(maison, identifiant, intention["cell"], intention["rang"])
@@ -655,6 +660,12 @@ def _geste_de_guerre(monde, intention):
             geste = None if raison is not None else RenvoyerArmee(maison, identifiant)
     if raison is not None:
         raise IntentionRefusee(raison)
+    if isinstance(geste, _GESTES_D_UNE_ARMEE):
+        # Un seul geste par armée et par jour, le dernier donné. Il passe en fin de file : un siège suit la
+        # déclaration de guerre qui l'ouvre, même s'il remplace un ordre plus ancien qu'elle.
+        precedent = ordre_du_jour(monde, identifiant)
+        if precedent is not None:
+            monde.intentions_en_attente.remove(precedent)
     monde.intentions_en_attente.append(geste)
     return geste
 

@@ -15,8 +15,15 @@ namespace Forge.Pont
         public HorlogeLue(long tick, DateDuMonde date, double joursParSeconde) { Tick = tick; Date = date; JoursParSeconde = joursParSeconde; }
     }
 
-    // Lit (`GET /horloge`) et règle (`POST /vitesse`) l'horloge du service local. Le service tient seul le temps :
-    // Unity transmet une vitesse et relit celle que le service rend, sans jamais avancer le monde lui-même.
+    // Le jour où en est le monde après les jours joués à la demande.
+    public sealed class JourJoue
+    {
+        public long Tick { get; } public DateDuMonde Date { get; }
+        public JourJoue(long tick, DateDuMonde date) { Tick = tick; Date = date; }
+    }
+
+    // Lit (`GET /horloge`) et règle (`POST /vitesse`) l'horloge du service local, ou lui demande de jouer quelques jours (`POST /tick`).
+    // Le service tient seul le temps : Unity transmet une vitesse ou un nombre de jours, et relit ce que le service rend.
     public sealed class ClientHorloge : IDisposable
     {
         private readonly ServiceLocal service;
@@ -35,6 +42,13 @@ namespace Forge.Pont
             // « R » en culture invariante écrit 2.5, jamais 2,5 ; l'échappement garde le + de 1E+20, qu'une requête lirait comme une espace.
             string vitesse = Uri.EscapeDataString(joursParSeconde.ToString("R", CultureInfo.InvariantCulture));
             return service.Demander(HttpMethod.Post, "/vitesse?jours_par_seconde=" + vitesse, Horloge);
+        }
+
+        // Joue `jours` jours, sans toucher à la vitesse : un monde en pause y reste. Une bataille qui attend le joueur arrête avant la fin.
+        public Lecture<JourJoue> Jouer(int jours)
+        {
+            if (jours < 1) throw new ArgumentOutOfRangeException(nameof(jours), jours, "au moins un jour attendu");
+            return service.Demander(HttpMethod.Post, "/tick?n=" + jours.ToString(CultureInfo.InvariantCulture), r => new JourJoue(ServiceLocal.Entier(r, "tick", 0), ServiceLocal.Date(r)));
         }
 
         private static HorlogeLue Horloge(Dictionary<string, object> racine)

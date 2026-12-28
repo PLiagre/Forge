@@ -111,7 +111,7 @@ namespace Forge.Interface.Tests
             var depart = new PoseLue("departs", "Départs", 0.05, "concorde");
             Poser(partie, "Monde", Monde(JOUEUR, 2)); Poser(partie, "Pays", Pays(JOUEUR, 2, -1, 60, 5, true, false, depart)); cabinet.Afficher();
             Assert.That(Sens("Concorde") && Sens("Droit") && !Sens("Renom"), Is.True); Assert.That(Valeur("Concorde"), Is.EqualTo("-1"));
-            Assert.That(Phrase("Concorde"), Does.Contain("Départs : +5 %").And.EndWith("En baisse depuis le 3 janvier 1400 : de 0 point à -1 point.")); Assert.That(Phrase("Droit"), Does.EndWith("En hausse depuis le 3 janvier 1400 : de 50 points à 60 points."));
+            Assert.That(Phrase("Concorde"), Does.Contain("Départs : +5 %").And.EndWith("En baisse depuis le 3 janvier 1400 : de 0 point à −1 point.")); Assert.That(Phrase("Droit"), Does.EndWith("En hausse depuis le 3 janvier 1400 : de 50 points à 60 points."));
             // Un monde repris plus tôt efface le sens.
             Poser(partie, "Monde", Monde(JOUEUR)); Poser(partie, "Pays", Pays(JOUEUR)); cabinet.Afficher(); Assert.That(Sens("Concorde") || Sens("Droit"), Is.False);
         }

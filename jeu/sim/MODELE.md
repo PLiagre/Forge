@@ -182,6 +182,11 @@ Ce que le monde ne sait toujours pas faire, et qu'aucun lot n'a encore ouvert :
   rang du jour dans cette année : elle ne porte ni mois, ni semaine, ni fête.
 - **s'allier.** Une maison lève, déclare, marche, assiège, se bat, prend une
   place et traite (« La guerre »), mais nul allié n'entre dans une guerre.
+- **vivre le temps qu'il fait.** Le service dit la neige et l'orage (« La saison
+  et le temps qu'il fait »), mais ils ne gâtent ni une récolte ni une marche, et
+  le sol d'un champ de bataille se tire à part.
+- **porter une peste.** La fièvre d'une ville part de son eau et y reste (« Le
+  plan compte ») ; aucune maladie ne passe d'une terre à l'autre.
 
 ## Le mur qui sépare la couche 1 de la couche 2
 
@@ -4917,6 +4922,90 @@ instant : la vue appelle les vérifications du dépôt et ne fait que récrire l
 raison dans les mots du joueur, sans identifiant et avec les unités. Sans
 `maison`, aucun geste n'a de prix ; une maison ou une cellule inconnue répond 404.
 
+## La saison et le temps qu'il fait, vue dérivée
+
+`GET /temps?cell=N` sert la saison d'une terre, le temps du jour et ses douze
+mois (`sim/temps.py`, chiffres de `data/temps.toml`, **niveau 2**). **Le temps se
+lit et n'agit sur rien** : ni la récolte, ni la marche, ni le sol d'un champ de
+bataille ne le relisent. Il a son propre hasard, tiré de la graine du monde, de
+la cellule et de l'épisode : le lire ne décale aucun tirage, et le même jour
+rend toujours le même ciel.
+
+- **La saison** est celle du calendrier (`champ.saison_du_jour`). `recolte` est
+  le facteur de saison du moteur pour ce jour (« Le rendement agricole et sa
+  variabilité ») : cela, oui, le monde le vit.
+- **La température** suit la durée du jour de la terre avec trente jours de
+  retard. Sa moyenne annuelle vient du plus long jour (du Caire à la Laponie),
+  moins ce que le relief ôte ; son amplitude grandit loin de la mer.
+- **Le ciel** se tire par épisodes de deux à six jours : mouillé avec la chance
+  que donne la pluie annuelle de la terre et la saison, sec sinon. Il neige sous
+  1 °C, il tonne parfois au-dessus de 17 °C ; un ciel clair est de gel ou de
+  chaleur à ses extrêmes. Il se décide une fois, à la température du milieu de
+  l'épisode.
+- **`mois`** : premier et dernier jour, saison, température ordinaire et récolte
+  de chaque mois, lus à son milieu.
+
+La durée du jour passe par un cosinus : elle est arrondie avant tout ce qui en
+dépend, pour que chaque machine serve le même degré.
+
+## Les alertes et les nouvelles, vue dérivée
+
+`GET /alertes?maison=M` sert ce qui réclame l'œil d'une maison et les faits de
+son année (`sim/alertes.py`, seuils et noms de `data/alertes.toml`). Rien ne s'y
+stocke : tout se lit sur l'état du monde au tick courant.
+
+**Une alerte** dure tant que sa cause dure et se tait avec elle ; un fait d'un
+jour (un feu, une place prise, une victoire) reste signalé quelques jours. Les
+sortes vont de la plus grave à la moins grave :
+
+| gravité | sortes |
+|---|---|
+| `danger` | `siege`, `attaque` (une armée ennemie marche sur un lieu ou s'y tient), `bataille`, `famine`, `fievre`, `incendie`, `guerre`, `perte`, `defaite` |
+| `attention` | `evenement`, `vivres`, `grenier` (vide, ou trop bas pour les chantiers ouverts), `reserve`, `chantier` |
+| `information` | `offre` (une paix proposée) |
+| `bonne` | `victoire`, `prise`, `acheve` |
+
+Chaque sorte présente porte son nombre de cas et les cas eux-mêmes, le plus
+pressant d'abord : la phrase entière (`dit`), la même chose en deux mots
+(`lieu`, `mesure`), le lieu où elle mène et une `cle` qui ne change pas tant que
+la cause dure. Un compte nul s'y dit en mots (« vide », « aujourd'hui »,
+« dernier jour »), jamais « 0 jour ». La guerre et la famine se signalent aussi chez les vassaux
+(`tenue`) ; le grain, les chantiers et les armées, chez la maison seule.
+
+Une phrase donne à un pays son article (« la France déclare la guerre au
+Portugal ») : celui de son premier mot dans `data/articles.toml`
+(`sim/phrases.py`), où tous les pays de 1400 sont déclarés, même ceux qui n'en
+prennent pas.
+
+**Une nouvelle** est un fait daté que le monde garde déjà : une guerre déclarée,
+une place prise, une bataille, une paix, un hommage, où que ce soit ; un feu, une
+fièvre, une famine, un chantier achevé, chez la maison. `chez_vous` dit si elle
+ou un de ses vassaux y est mêlé. Elles tiennent un an.
+
+La fièvre est la seule maladie du monde, et une ville dessinée la seule à
+brûler : **la peste n'existe pas**, et aucune alerte ne la nomme.
+
+## Le registre d'un pays, vue dérivée
+
+`GET /registre?maison=M` sert en une fois les listes que le joueur consulte
+(`sim/registre.py`). Rien ne s'y stocke non plus.
+
+- **`nom`** : le pays que la maison tient, tel que la carte l'écrit : sa terre de
+  départ, ou la puissance où elle siège quand elle règne sur plusieurs
+  (`pays_servis.noms_des_pays_tenus`). Les alertes nomment chacun de même.
+- **`terres`** : une ligne par cellule où la maison ou un vassal tient un lieu.
+  Ses habitants, sa réserve (en kilos et en jours), sa plus longue faim et sa
+  récolte de trente jours ne comptent que ces lieux-là, jamais ceux d'un autre
+  pays. `tenue` et `seigneur` disent à qui est le bourg. `reserve_jours` est nul
+  d'une terre sans habitants, et 0 d'une terre plus endettée que garnie.
+- **`vassaux`** : une ligne par vassal direct. Ses lieux et ses habitants
+  comptent aussi ceux de ses propres vassaux ; `grenier_kg` est le sien seul,
+  et `lieu` nomme son siège.
+- **`chantiers`** : ceux qui sont ouverts, dans les villes dessinées puis dans
+  les provinces : ce qui s'y bâtit (`ouvrage`, son code), la part faite, les
+  jours qui restent avec tous leurs bras, et ce qui les a arrêtés au dernier
+  jour. Les alertes lisent la même liste.
+
 ## La cité
 
 `sim/cite.py` et `data/cite.toml`. Une ville dessinée en entier (« Le site d'une ville
@@ -5481,7 +5570,9 @@ leurs hommes déjà levés)⌋`, ni plus que `hommes_maximum`. C'est l'échelle 
 1400 : Bar 484 hommes, la Bourgogne 6 900, l'Angleterre 12 500, la France 20 000.
 
 **Les cinq gestes.** Chacun se refuse avec sa raison, sans rien écrire ; un
-seul geste par armée et par jour. Un refus d'un geste bien formé se lit tel
+seul geste par armée et par jour, le dernier donné : déposé avant le tick, un
+ordre remplace celui qui attendait pour la même armée et passe en fin de file,
+pour qu'un siège suive la déclaration de guerre qui l'ouvre. Un refus d'un geste bien formé se lit tel
 quel par le joueur : il ne nomme ni lieu ni maison par son identifiant (« ce
 lieu n'est pas à vous », « vous êtes déjà en guerre avec cette maison »), et
 chaque nombre porte son unité, écrit comme à l'écran (`guerre.ecrire_nombre` :
@@ -5678,9 +5769,16 @@ caserne avant de la poser. `cible` (avec
 (`defenseur`), le refus de lui déclarer la guerre et, sans refus, la `raison`
 qu'aurait la guerre.
 `armees` : pour chaque armée de la maison, son lieu, ses hommes, ses vivres,
-son siège et sa destination ; `marche` vers le bourg de C (avec `cell` : son
-refus, sa route, ses `km` freinés de son lieu au bourg de sa cellule puis
-d'arête en arête, et `jours = max(1, ⌈km / km_par_jour⌉)`) ; `assieger` (son
+son siège et sa destination ; `ordre`, celui déposé aujourd'hui et pas encore
+appliqué (`null`, ou son `type` et la `destination` d'une marche, `[cell_id,
+rang]`) ; `arrivee`, pour une armée en marche, les `km` freinés qui lui restent
+(`reste_a_marcher_km` : ses tronçons, moins le chemin déjà fait) et les `jours`
+qu'ils prennent, exacts si aucune ennemie ne l'arrête, sinon `null` ; `marche`
+vers le bourg de C (avec `cell` : son
+refus, sa route, ses `etapes` (les places des bourgs qu'elle traverserait, celles
+que `/guerres` sert une fois l'ordre donné ; vides avec un refus), ses `km` freinés
+de son lieu au bourg de sa cellule puis d'arête en arête, et
+`jours = max(1, ⌈km / km_par_jour⌉)`) ; `assieger` (son
 refus) ; `renvoyer` (son refus, les hommes et les vivres rendus). Une maison
 inconnue rend 404, une cellule inconnue 404, une cellule mal écrite 400.
 **Niveau 2** : les jours de marche sont une estimation qui part du lieu de
@@ -5880,7 +5978,8 @@ proposition, il ne lit ni n'écrit rien :
   `epuisement.treve_annees` ans suit (règle `guerre_epuisee`).
 
 **Ce que pèse une paix** (`paix.peser`, `{accepte, total, raisons: [{regle, texte,
-valeur, points}]}`), vu de la maison : elle accepte à partir de 0 point. Les
+valeur, points}]}` ; `/guerres/paix` y joint le `nom` de chaque raison, de
+`data/paix.toml`), vu de la maison : elle accepte à partir de 0 point. Les
 quatre premières raisons sont toujours dites, les autres quand elles pèsent.
 `lire_la_balance` lit le monde une fois, `peser_les_termes` essaie ensuite autant
 de termes qu'on veut.
@@ -5971,11 +6070,12 @@ la maison qui la cherche, une réponse 10 ms, un jour sans décision moins d'1 m
 `paix` et `hommages`, et chaque guerre `derniere_avancee` (tick) et
 `s_epuise_le` (date). `GET /guerres/paix?maison=X&cible=Y[&termes=<JSON>]`, sous
 le verrou du tick, n'écrit rien et sert `{tick, date, maison, cible, guerre,
-termes, refus, avis, le_mien, terres_cedables, grain_libre_kg}` : `guerre` est
+termes, refus, avis, le_mien, terres_cedables, treve_permise, grain_libre_kg}` : `guerre` est
 la guerre directe ou `null` ; `refus`, celui du dépôt au même instant ; `avis`,
 la pesée pour la cible, et `le_mien`, pour la maison, `null` avec un refus ;
 `terres_cedables: {maison, cible}`, chacune `[{cell_id, rangs, habitants}]` sans
-la capitale ; `grain_libre_kg: {maison, cible}`. Sans `termes`, une paix blanche
+la capitale ; `treve_permise: {minimum, maximum}`, en années ;
+`grain_libre_kg: {maison, cible}`. Sans `termes`, une paix blanche
 avec la trêve la plus courte. Une maison inconnue rend 404, un JSON illisible 400.
 
 ### L'IA et la guerre

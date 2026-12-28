@@ -31,7 +31,12 @@ _SECTIONS = {
               "bataille_perdue", "bataille_gagnee", "batailles_maximum", "hommes", "grenier", "terre",
               "part_du_pays", "grain", "grain_maximum", "hommage"),
     "ia": ("treve_annees", "jours_entre_propositions", "parts_du_grenier", "hommage_rapport_des_hommes"),
+    "noms": ("guerre_en_cours", "sans_avancer", "hommes", "grenier", "places_perdues", "places_prises", "batailles_perdues",
+             "batailles_gagnees", "terres_recues", "terres_cedees", "places_rendues", "grain_recu", "grain_verse",
+             "hommage_recu", "hommage_rendu"),
 }
+# La section des noms des raisons, la seule dont les données sont des mots.
+_NOMS = "noms"
 _ENTIERS = (("traite", "treve_annees_minimum"), ("traite", "treve_annees_maximum"), ("traite", "proposition_jours"),
             ("epuisement", "jours_sans_avancer"), ("epuisement", "treve_annees"), ("poids", "places_maximum"),
             ("poids", "batailles_maximum"), ("ia", "treve_annees"), ("ia", "jours_entre_propositions"))
@@ -77,6 +82,8 @@ class Regles:
     ia_jours_entre_propositions: int
     ia_parts_du_grenier: tuple
     ia_hommage_rapport_des_hommes: float
+    # Chaque raison qui pèse une paix, en deux ou trois mots.
+    noms: dict
 
 
 @dataclass(frozen=True)
@@ -173,6 +180,10 @@ def lire_regles(document) -> Regles:
     for section, champs in _SECTIONS.items():
         for champ in champs:
             valeur, ou = document[section][champ], f"{section}.{champ}"
+            if section == _NOMS:
+                if not isinstance(valeur, str) or not valeur.strip():
+                    raise GuerreInvalide(f"{ou} : un nom attendu")
+                continue
             if (section, champ) in _ENTIERS:
                 if isinstance(valeur, bool) or not isinstance(valeur, int) or valeur < 1:
                     raise GuerreInvalide(f"{ou} : entier au moins égal à 1 attendu")
@@ -186,7 +197,7 @@ def lire_regles(document) -> Regles:
             else:
                 valeur = _guerre._nombre(valeur, ou, 0, strict=False)
             valeurs.append(valeur)
-    regles = Regles(*valeurs)
+    regles = Regles(*valeurs, noms=dict(document[_NOMS]))
     if regles.treve_annees_minimum > regles.treve_annees_maximum:
         raise GuerreInvalide("traite.treve_annees_minimum : au plus traite.treve_annees_maximum")
     if not regles.treve_annees_minimum <= regles.ia_treve_annees <= regles.treve_annees_maximum:
@@ -664,6 +675,7 @@ def _raisons_de_la_guerre(monde, par_id, guerre, maison, autre, regles, reserve_
     """`(raisons, places prises)` : ce qui pèse quels que soient les termes (la guerre, son immobilité, les
     forces, le grenier, les places passées d'un camp à l'autre et les batailles livrées), et les cellules que
     `maison` a prises."""
+    from sim.province_servie import ecrire_masse
     ecrire = _guerre.ecrire_nombre
     camp = _camps(monde, par_id, guerre)
     ouverte = (monde.ticks_ecoules - guerre.debut) * _constantes.TICK_DURATION_DAYS
@@ -675,11 +687,11 @@ def _raisons_de_la_guerre(monde, par_id, guerre, maison, autre, regles, reserve_
     manque = max(0.0, 1.0 - grenier / reserve_kg) if reserve_kg > 0 else 0.0
     raisons = [
         _raison("guerre_en_cours", "La guerre est ouverte : y renoncer coûte.", ouverte, regles.guerre_en_cours),
-        _raison("sans_avancer", f"Aucune place prise depuis {ecrire(immobile)} jours.", immobile,
+        _raison("sans_avancer", f"Aucune place prise depuis {ecrire(immobile)} jour{'s' if immobile > 1 else ''}.", immobile,
                 regles.sans_avancer_par_an * immobile / _constantes.CALENDAR_DAYS_PER_YEAR),
         _raison("hommes", f"Sous les armes, ce pays peut tenir {ecrire(miens)} hommes, l'adversaire "
                           f"{ecrire(siens)} hommes.", {"miens": miens, "siens": siens}, regles.hommes * ecart),
-        _raison("grenier", f"Au grenier {ecrire(grenier)} kg, pour une réserve voulue de {ecrire(reserve_kg)} kg.",
+        _raison("grenier", f"Au grenier {ecrire_masse(grenier)}, pour une réserve voulue de {ecrire_masse(reserve_kg)}.",
                 {"grenier_kg": grenier, "reserve_voulue_kg": reserve_kg}, regles.grenier * manque),
     ]
     passees = list(_prises_de_la_guerre(monde, guerre, camp))
@@ -722,6 +734,7 @@ def lire_la_balance(monde, guerre, maison, regles=None) -> Balance:
 
 def _raisons_des_termes(balance, termes) -> list:
     """Ce que les termes, vus de la maison de la balance, ajoutent ou retirent."""
+    from sim.province_servie import ecrire_masse
     regles, ecrire = balance.regles, _guerre.ecrire_nombre
     raisons = []
     for regle, verbe, cedant, part, signe in (
@@ -745,7 +758,7 @@ def _raisons_des_termes(balance, termes) -> list:
             # Sans réserve voulue, tout grain la dépasse : il pèse son maximum.
             poids = (min(regles.grain * kg / balance.reserve_kg, regles.grain_maximum)
                      if balance.reserve_kg > 0 else regles.grain_maximum)
-        raisons.append(_raison(regle, f"{ecrire(kg)} kg de grain {verbe}.", kg, signe * poids))
+        raisons.append(_raison(regle, f"{ecrire_masse(kg)} de grain {verbe}.", kg, signe * poids))
     for regle, texte, part, signe in (("hommage_recu", "Un hommage reçu.", termes.recoit, 1),
                                       ("hommage_rendu", "Un hommage à prêter.", termes.donne, -1)):
         raisons.append(_raison(regle, texte, part.hommage, signe * regles.hommage if part.hommage else 0.0))
@@ -775,8 +788,9 @@ def devis_de_la_paix(monde, maison, cible, brute=None) -> dict:
     for identifiant in (maison, cible):
         if _guerre._maison(monde, identifiant) is None:
             raise GuerreInvalide(f"maison inconnue : {identifiant!r}")
+    regles = charger_regles()
     if brute is None:
-        brute = Termes(Part(), Part(), charger_regles().treve_annees_minimum).en_document()
+        brute = Termes(Part(), Part(), regles.treve_annees_minimum).en_document()
     refus, guerre, _lus = verifier_proposition(monde, maison, cible, brute, au_depot(monde, maison),
                                                intentions.propositions_en_attente(monde))
     termes = lire_termes(brute)[1]
@@ -787,11 +801,13 @@ def devis_de_la_paix(monde, maison, cible, brute=None) -> dict:
                 for role, pays in (("maison", maison), ("cible", cible))}
     avis = le_mien = None
     if refus is None:
-        avis = peser(monde, guerre, cible, termes.inverses())
-        le_mien = peser(monde, guerre, maison, termes)
+        avis, le_mien = (
+            pesee | {"raisons": [r | {"nom": regles.noms[r["regle"]]} for r in pesee["raisons"]]}
+            for pesee in (peser(monde, guerre, cible, termes.inverses()), peser(monde, guerre, maison, termes)))
     return {"tick": monde.ticks_ecoules, "date": _constantes.date_de_tick(monde.ticks_ecoules), "maison": maison,
             "cible": cible, "guerre": None if guerre is None else guerre.en_document(),
             "termes": None if termes is None else termes.en_document(), "refus": refus, "avis": avis,
             "le_mien": le_mien, "terres_cedables": cedables,
+            "treve_permise": {"minimum": regles.treve_annees_minimum, "maximum": regles.treve_annees_maximum},
             "grain_libre_kg": {"maison": intentions.grain_libre_de(monde, maison),
                                "cible": intentions.grain_libre_de(monde, cible)}}

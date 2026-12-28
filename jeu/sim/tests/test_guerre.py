@@ -24,7 +24,7 @@ import pytest
 
 import sim.constants as c
 from sim import bataille as BA, jauges as J
-from sim import batiments as B, engine, guerre as G, modificateurs as M, paix as P, raisons as R
+from sim import batiments as B, engine, guerre as G, intentions as I, modificateurs as M, paix as P, raisons as R
 from sim.intentions import IntentionRefusee, grain_libre, recevoir_intention
 from sim.model import lire_habitants_par_metier
 from sim.tests.disette import perdre_la_recolte
@@ -283,10 +283,17 @@ def test_la_guerre_se_declare_puis_l_armee_marche_et_assiege(depart):
     # Une autre maison ne commande pas l'armée de la Morée.
     with pytest.raises(IntentionRefusee, match="^cette armée n'est pas à vous$"):
         recevoir_intention(monde, {"type": "renvoyer_armee", "maison": cible, "armee": 0})
-    # Un seul geste par armée et par jour.
-    recevoir_intention(monde, {"type": "marcher", "maison": MOREE, "armee": 0, "cell": voisine, "rang": 0})
-    with pytest.raises(IntentionRefusee, match="^un ordre est déjà donné à cette armée aujourd'hui$"):
-        recevoir_intention(monde, {"type": "renvoyer_armee", "maison": MOREE, "armee": 0})
+    # Un seul geste par armée et par jour, le dernier donné : le renvoi efface la marche, la marche efface le renvoi.
+    marcher = {"type": "marcher", "maison": MOREE, "armee": 0, "cell": voisine, "rang": 0}
+    recevoir_intention(monde, marcher)
+    recevoir_intention(monde, {"type": "renvoyer_armee", "maison": MOREE, "armee": 0})
+    assert monde.intentions_en_attente == [I.RenvoyerArmee(MOREE, 0)]
+    recevoir_intention(monde, marcher)
+    assert monde.intentions_en_attente == [I.Marcher(MOREE, 0, voisine, 0)]
+    # Un ordre refusé n'efface pas celui qui attend.
+    with pytest.raises(IntentionRefusee, match="^l'armée est déjà à ce lieu$"):
+        recevoir_intention(monde, marcher | {"cell": cid})
+    assert monde.intentions_en_attente == [I.Marcher(MOREE, 0, voisine, 0)]
     _appliquer(monde)
     armee = monde.armees[0]
     assert armee.destination == (voisine, 0) and armee.route == (voisine,)
@@ -315,6 +322,46 @@ def test_la_guerre_se_declare_puis_l_armee_marche_et_assiege(depart):
     G._remplacer(monde, G.replace(monde.armees[0], rang=1, siege=None))
     with pytest.raises(IntentionRefusee, match="^ce lieu n'est pas une place : l'armée n'est pas dans un bourg$"):
         recevoir_intention(monde, {"type": "assieger", "maison": MOREE, "armee": 0})
+
+
+def test_un_siege_qui_remplace_une_marche_suit_la_declaration_qui_l_ouvre(depart):
+    """La marche d'abord, la guerre ensuite, puis le siège à la place de la marche : le siège s'applique en dernier."""
+    monde = _avec_caserne(depart, MOREE)
+    cid = _capitale(monde, MOREE)
+    voisine, cible = _cible_permise(monde)
+    recevoir_intention(monde, _levee(cid, maison=MOREE))
+    _appliquer(monde)
+    G._remplacer(monde, G.replace(monde.armees[0], cell_id=voisine, rang=0))
+    recevoir_intention(monde, {"type": "marcher", "maison": MOREE, "armee": 0, "cell": cid, "rang": 0})
+    recevoir_intention(monde, {"type": "declarer_guerre", "maison": MOREE, "cible": cible})
+    recevoir_intention(monde, {"type": "assieger", "maison": MOREE, "armee": 0})
+    assert monde.intentions_en_attente == [I.DeclarerGuerre(MOREE, cible), I.Assieger(MOREE, 0)]
+    _appliquer(monde)
+    assert monde.armees[0].siege == voisine and monde.armees[0].destination is None
+
+
+def test_une_armee_en_marche_dit_les_jours_qui_lui_restent(depart, regles):
+    """Le devis compte les jours comme le maillon les fait : servi le jour J, « n jours » arrive au jour J + n."""
+    monde = _avec_caserne(depart)
+    cid = _capitale(monde)
+    recevoir_intention(monde, _levee(cid, {1: 5}, vivres=0))
+    _appliquer(monde)
+    # Partie d'un lieu de campagne, elle gagne d'abord son bourg : ce tronçon compte aussi.
+    G._remplacer(monde, replace(monde.armees[0], rang=1))
+    but = max(sorted(_voisines_terrestres_de(monde, cid) & set(monde.cells)),
+              key=lambda b: G.km_de_marche(monde, monde.armees[0], [b]))
+    assert G.devis_des_ordres(monde, BAR)["armees"][0]["arrivee"] is None
+    recevoir_intention(monde, {"type": "marcher", "maison": BAR, "armee": 0, "cell": but, "rang": 0})
+    _appliquer(monde)
+    lus = []
+    while monde.armees[0].destination is not None:
+        lus.append(G.devis_des_ordres(monde, BAR)["armees"][0]["arrivee"])
+        monde.armees = [G._marcher_un_jour(monde, monde.armees[0], regles)]
+    assert (monde.armees[0].cell_id, monde.armees[0].rang) == (but, 0) and len(lus) > 2, "échantillon vide"
+    assert [lu["jours"] for lu in lus] == list(range(len(lus), 0, -1))
+    ecarts = [a["km"] - b["km"] for a, b in zip(lus, lus[1:])]
+    assert ecarts == pytest.approx([regles.vitesse_marche_km_par_jour] * len(ecarts))
+    assert G.devis_des_ordres(monde, BAR)["armees"][0]["arrivee"] is None
 
 
 def test_sans_chemin_terrestre_l_armee_ne_marche_pas(depart):
@@ -985,11 +1032,8 @@ def test_les_refus_de_guerre_se_lisent_au_joueur(depart):
     G._remplacer(monde, G.replace(monde.armees[0], cell_id=voisine, rang=0))
     refus.append(_refus(monde, {"type": "assieger", "maison": MOREE, "armee": 0}))
     recevoir_intention(monde, {"type": "declarer_guerre", "maison": MOREE, "cible": cible})
-    refus += [_refus(monde, {"type": "declarer_guerre", "maison": MOREE, "cible": cible}),
-              _refus(monde, {"type": "renvoyer_armee", "maison": MOREE, "armee": 0}) or "accepté"]
-    recevoir_intention(monde, {"type": "renvoyer_armee", "maison": MOREE, "armee": 0})
-    refus.append(_refus(monde, {"type": "assieger", "maison": MOREE, "armee": 0}))
-    assert refus.pop(-2) == "accepté" and all(refus) and len(set(refus)) == len(refus), refus
+    refus.append(_refus(monde, {"type": "declarer_guerre", "maison": MOREE, "cible": cible}))
+    assert all(refus) and len(set(refus)) == len(refus), refus
     # Les refus de la règle : le seigneur sans son suzerain, le suzerain, le vassal, le même suzerain, le même
     # ensemble et l'absence de raison.
     for maison, vise in ((cible, MOREE), (BAR, "grande-3"), ("grande-3", BAR), ("seigneurie-4", "seigneurie-5"),
@@ -1081,18 +1125,35 @@ def test_le_devis_dit_le_refus_du_depot(depart, regles):
     from sim.convois import _longueur_arete
     assert armee["marche"]["km"] == _longueur_arete(monde, cid, voisine) > 0
     assert armee["marche"]["jours"] == max(1, math.ceil(armee["marche"]["km"] / regles.vitesse_marche_km_par_jour))
+    # La route visée passe par les places que l'armée suivra une fois l'ordre donné : son bourg d'abord si elle part d'un autre lieu.
+    from sim.places import places_du_monde
+    places = places_du_monde(monde)
+    assert armee["marche"]["etapes"] == [places[voisine][0].en_document()]
+    au_bourg = monde.armees[0]
+    G._remplacer(monde, replace(au_bourg, rang=1))
+    d_ailleurs = G.devis_des_ordres(monde, MOREE, voisine)["armees"][0]["marche"]
+    assert d_ailleurs["refus"] is None
+    assert d_ailleurs["etapes"] == [places[cid][0].en_document(), places[voisine][0].en_document()]
+    G._remplacer(monde, au_bourg)
     for nom, geste in gestes.items():
         assert armee[nom]["refus"] == _refus(monde, geste), nom
     assert armee["assieger"]["refus"] is not None and armee["renvoyer"]["refus"] is None
     assert (armee["renvoyer"]["hommes"], armee["renvoyer"]["vivres_kg"]) == (monde.armees[0].hommes, 500.0)
     vers_soi = G.devis_des_ordres(monde, MOREE, cid)["armees"][0]["marche"]
-    assert vers_soi["refus"] == _refus(monde, marcher | {"cell": cid}) is not None and vers_soi["route"] == []
-    # Un ordre donné : les trois autres se refusent, au devis comme au dépôt.
+    assert vers_soi["refus"] == _refus(monde, marcher | {"cell": cid}) is not None
+    assert vers_soi["route"] == vers_soi["etapes"] == []
+    # Un ordre donné se relit au devis tant qu'il attend, et n'en refuse aucun autre : le suivant le remplace.
+    assert armee["ordre"] is None
     recevoir_intention(monde, marcher)
-    (armee,) = G.devis_des_ordres(monde, MOREE, voisine)["armees"]
-    for nom, geste in gestes.items():
-        assert armee[nom]["refus"] == _refus(monde, geste) is not None, nom
-    assert armee["marche"]["refus"] == _refus(monde, marcher) is not None
+    (donnee,) = G.devis_des_ordres(monde, MOREE, voisine)["armees"]
+    assert donnee["ordre"] == {"type": "marcher", "destination": [voisine, 0]}
+    assert {cle: v for cle, v in donnee.items() if cle != "ordre"} == {cle: v for cle, v in armee.items() if cle != "ordre"}
+    recevoir_intention(monde, gestes["renvoyer"])
+    assert G.devis_des_ordres(monde, MOREE)["armees"][0]["ordre"] == {"type": "renvoyer_armee", "destination": None}
+    recevoir_intention(monde, marcher)
+    _appliquer(monde)
+    (partie,) = G.devis_des_ordres(monde, MOREE)["armees"]
+    assert partie["ordre"] is None and partie["destination"] == [voisine, 0]
     with pytest.raises(G.GuerreInvalide):
         G.devis_des_ordres(monde, "maison-inventee")
 

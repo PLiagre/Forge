@@ -50,6 +50,24 @@ grain_maximum = 40
 # Un hommage reçu ou prêté.
 hommage = 50
 
+[noms]
+# Chaque raison en deux ou trois mots, pour une liste ; sa phrase entière est au code.
+guerre_en_cours = "Guerre ouverte"
+sans_avancer = "Aucune place prise"
+hommes = "Rapport des forces"
+grenier = "Réserve de grain"
+places_perdues = "Places perdues"
+places_prises = "Places prises"
+batailles_perdues = "Batailles perdues"
+batailles_gagnees = "Batailles gagnées"
+terres_recues = "Terres reçues"
+terres_cedees = "Terres cédées"
+places_rendues = "Places rendues"
+grain_recu = "Grain reçu"
+grain_verse = "Grain versé"
+hommage_recu = "Hommage reçu"
+hommage_rendu = "Hommage prêté"
+
 [ia]
 # La trêve que propose l'IA, dans les bornes d'un traité.
 treve_annees = 5
