@@ -12,7 +12,7 @@ namespace Forge.Pont {
     public sealed class BourgsDeCarte : IDisposable {
         public const string SHADER = "Forge/BourgDeCarte", SHADER_DES_FUMEES = "Forge/FumeeDeCarte", SHADER_DES_ABORDS = "Forge/AbordDeCarte";
         // Sous cette demi-hauteur de vue, un bourg a sa taille ; au-delà, il grandit de cette puissance de la hauteur, et s'efface entre les deux dernières.
-        public const float DEMI_VRAIE_KM = 34f, CROISSANCE = 0.52f, EFFACES_DE_KM = 114f, EFFACES_A_KM = 146f;
+        public const float DEMI_VRAIE_KM = 34f, CROISSANCE = 0.52f, EFFACES_DE_KM = 108f, EFFACES_A_KM = 132f;
         // Un bâtiment se montre dans son détail quand un de ses mètres couvre au moins tant de pixels ; ses abords, quand la vue est plus basse que cette demi-hauteur.
         private const float PIXELS_PAR_METRE = 0.8f, DEMI_DES_ABORDS_KM = 90f;
         private const float CASE_KM = 60f, DEBORD_KM = 14f; private const int BOUFFEES = 12, POINTS_D_UN_CHEMIN = 4 * 6, POINTS_D_UN_JARDIN = 6 * 6 * 6;

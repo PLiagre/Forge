@@ -12,7 +12,7 @@ namespace ForgeLocal3D.Captures
     static class ScenarioTroisHauteurs
     {
         const string ETE = "trois-hauteurs-en-ete", HIVER = "trois-hauteurs-en-hiver"; const int L = ScenarioAccueil.LARGEUR, H = ScenarioAccueil.HAUTEUR, UN_JOUR_D_ETE = 195, UN_JOUR_D_HIVER = 15;
-        const float DE_PRES = 32f, A_MI_HAUTEUR = 170f, DE_LOIN = 450f;
+        const float DE_PRES = 32f, A_MI_HAUTEUR = 170f, DE_LOIN = 900f; // en km, de demi-hauteur de l'image ; de loin, seuls les pays souverains sont nommés
         // Le bourg au milieu de l'image, et ce dont elle s'en écarte, en km : le delta est au nord du Caire.
         static readonly (string nom, long cellule, Vector2 ecart) SAVOIE = ("la Savoie", 10433, Vector2.zero), FLANDRE = ("la Flandre", 10391, Vector2.zero), TOSCANE = ("la Toscane", 10260, Vector2.zero),
             ANDALOUSIE = ("l'Andalousie", 10221, Vector2.zero), NORVEGE = ("la Norvège", 9878, Vector2.zero), DELTA = ("le delta du Nil", 8992, new Vector2(-20f, 75f));

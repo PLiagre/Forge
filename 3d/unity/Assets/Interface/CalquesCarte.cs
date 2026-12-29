@@ -492,7 +492,7 @@ namespace Forge.Interface
             {
                 if (i >= plaques.Count) plaques.Add(new PlaqueDArmee(toileDesEtiquettes.transform)); PlaqueDArmee plaque = plaques[i]; if (i >= poses.Count || poses[i].Nombre == null) { plaque.Montree = false; continue; }
                 var armee = poses[i]; var rendu = armee.Nombre.GetComponent<MeshRenderer>(); rendu.forceRenderingOff = true; Vector3 ecran = camera.WorldToScreenPoint(armee.Nombre.transform.position); bool visible = ecran.z > camera.nearClipPlane; rendu.enabled = visible; plaque.Montree = visible; if (!visible) continue;
-                float large = plaque.Ecrire(armee.Nombre.text, armee.Pays, armee.Signe, guerre.Tenue == armee.Id || guerre.SousLaSouris == armee.Id, k, points), haut = PlaqueDArmee.HAUTEUR * k; var place = new Rect(ecran.x - large / 2f, ecran.y - haut / 2f, large, haut); while (!Libre(place)) place.y += haut + 2f;
+                float large = plaque.Ecrire(armee.Nombre.text, armee.Pays, armee.Armes, armee.Signe, guerre.Tenue == armee.Id || guerre.SousLaSouris == armee.Id, k, points), haut = PlaqueDArmee.HAUTEUR * k; var place = new Rect(ecran.x - large / 2f, ecran.y - haut / 2f, large, haut); while (!Libre(place)) place.y += haut + 2f;
                 plaque.Cadre.anchoredPosition = place.center - camera.pixelRect.min; etiquettes.Add(place); guerre.Plaques[armee.Id] = place;
             }
         }
@@ -512,6 +512,7 @@ namespace Forge.Interface
             bool visible = ecran.z > camera.nearClipPlane && camera.pixelRect.Contains(rect.center) && Libre(rect);
             rendu.enabled = visible; texte.enabled = visible;
             if (!visible) return;
+            Color encre = texte.color; encre.a = villesDeCarte == null ? 1f : villesDeCarte.ForceDesNoms; if (texte.color != encre) texte.color = encre;
             etiquettes.Add(rect); villes.Add(rect); texte.rectTransform.anchoredPosition = (Vector2)ecran - camera.pixelRect.min;
         }
     }

@@ -16,19 +16,36 @@ namespace Forge.Interface
         public const float PROPORTION = 1.2f; public const int LARGEUR = 120, HAUTEUR = 144;
         const int PAR_TEXEL = 3; const float CERNE = .022f, ORLE = .062f;
         static readonly ConcurrentDictionary<EcuLu, Lazy<Color32[]>> composes = new ConcurrentDictionary<EcuLu, Lazy<Color32[]>>();
-        static readonly Dictionary<EcuLu, Texture2D> peints = new Dictionary<EcuLu, Texture2D>(); static readonly Dictionary<Color32, Texture2D> unis = new Dictionary<Color32, Texture2D>();
+        static readonly Dictionary<EcuLu, Texture2D> peints = new Dictionary<EcuLu, Texture2D>(), drapees = new Dictionary<EcuLu, Texture2D>(); static readonly Dictionary<Color32, Texture2D> unis = new Dictionary<Color32, Texture2D>(), uniesDrapees = new Dictionary<Color32, Texture2D>();
 
         // L'écu d'un pays ; `couleur` : celle que la carte donne au pays, pour l'écu uni.
         public static Texture2D De(ArmesLues armes, string pays, Color couleur) => armes?.De(pays) is ArmesDUnPays siennes ? De(siennes.Ecu) : Uni(couleur);
         public static Texture2D De(EcuLu ecu)
         {
-            if (peints.TryGetValue(ecu, out var t) && t != null) return t; Meuble.Charger(); t = Tirer(ecu.Partition, Composer(ecu)); composes.TryRemove(ecu, out _); return peints[ecu] = t;
+            if (peints.TryGetValue(ecu, out var t) && t != null) return t; Meuble.Charger(); t = Tirer("Écu, " + ecu.Partition, Composer(ecu)); composes.TryRemove(ecu, out _); return peints[ecu] = t;
         }
         // La carte pâlit la couleur d'un pays pour le papier : sur un écu, elle reprend le corps d'un émail.
         public static Texture2D Uni(Color couleur)
         {
-            Color32 cle = couleur; cle.a = 255; if (unis.TryGetValue(cle, out var t) && t != null) return t;
-            Color.RGBToHSV(couleur, out float teinte, out float vive, out float claire); Color email = Color.HSVToRGB(teinte, Mathf.Min(.72f, vive * 1.35f), Mathf.Min(.62f, claire * .74f)); return unis[cle] = Tirer("uni", Peindre((x, y) => email));
+            Color32 cle = couleur; cle.a = 255; if (unis.TryGetValue(cle, out var t) && t != null) return t; Color email = Corser(couleur); return unis[cle] = Tirer("Écu, uni", Peindre((x, y) => email));
+        }
+        static Color Corser(Color couleur) { Color.RGBToHSV(couleur, out float teinte, out float vive, out float claire); return Color.HSVToRGB(teinte, Mathf.Min(.72f, vive * 1.35f), Mathf.Min(.62f, claire * .74f)); }
+
+        // La bannière d'un pays : les mêmes armes sur une étoffe aussi haute que l'écu ; unie si on les ignore.
+        public static Texture2D Banniere(ArmesLues armes, string pays, Color couleur)
+        {
+            if (armes?.De(pays) is ArmesDUnPays siennes)
+            {
+                if (drapees.TryGetValue(siennes.Ecu, out var t) && t != null) return t; Meuble.Charger(); return drapees[siennes.Ecu] = Tirer("Bannière, " + siennes.Ecu.Partition, Draper(Champ.Etoffe(siennes.Ecu).En));
+            }
+            Color32 cle = couleur; cle.a = 255; if (uniesDrapees.TryGetValue(cle, out var unie) && unie != null) return unie; Color email = Corser(couleur); return uniesDrapees[cle] = Tirer("Bannière, unie", Draper((x, y) => email));
+        }
+        // La couleur que portent les gens d'un pays : celle du champ de ses armes, celle de sa première pièce si le champ est de métal ; et si l'une et l'autre
+        // manquent, ou sont de sable, celle du champ. D'armes inconnues, celle de son écu uni.
+        public static Color Livree(ArmesLues armes, string pays, Color couleur)
+        {
+            if (!(armes?.De(pays) is ArmesDUnPays siennes)) return Corser(couleur); EcuLu e = siennes.Ecu; while (e.Quartiers.Count > 0) e = e.Quartiers[0];
+            return MatieresCabinet.Email(e.Emaux.Concat(e.Pieces.SelectMany(p => p.Emaux)).FirstOrDefault(m => m != "or" && m != "argent" && m != "sable") ?? e.Emaux[0]);
         }
         // Compose ces écus à l'avance, hors du fil de l'écran : la carte en montre des dizaines d'un coup. À appeler du fil de l'écran.
         public static void Preparer(ArmesLues armes)
@@ -39,7 +56,7 @@ namespace Forge.Interface
         static Color32[] Composer(EcuLu ecu) => composes.GetOrAdd(ecu, e => new Lazy<Color32[]>(() => Peindre(e))).Value;
         static Texture2D Tirer(string nom, Color32[] pixels)
         {
-            var t = new Texture2D(LARGEUR, HAUTEUR, TextureFormat.RGBA32, true) { name = "Écu, " + nom, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, hideFlags = HideFlags.DontSave }; t.SetPixels32(pixels); t.Apply(true, true); return t;
+            var t = new Texture2D(LARGEUR, HAUTEUR, TextureFormat.RGBA32, true) { name = nom, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, hideFlags = HideFlags.DontSave }; t.SetPixels32(pixels); t.Apply(true, true); return t;
         }
 
         // --- L'écu --------------------------------------------------------------------------------------------------------------------------------
@@ -72,6 +89,23 @@ namespace Forge.Interface
             return pixels;
         }
 
+        // Les pixels d'une bannière, rang du bas d'abord : son étoffe entière, ourlée d'un trait.
+        static Color32[] Draper(Func<float, float, Color> champ)
+        {
+            var pixels = new Color32[LARGEUR * HAUTEUR]; const float n = PAR_TEXEL * PAR_TEXEL; Color cerne = MatieresCabinet.CerneDeLEcu;
+            for (int j = 0; j < HAUTEUR; j++) for (int i = 0; i < LARGEUR; i++)
+            {
+                float r = 0, v = 0, b = 0;
+                for (int k = 0; k < PAR_TEXEL * PAR_TEXEL; k++)
+                {
+                    float x = (i + (k % PAR_TEXEL + .5f) / PAR_TEXEL) / LARGEUR, y = (j + (k / PAR_TEXEL + .5f) / PAR_TEXEL) / LARGEUR; Color c = AuBordDeLEtoffe(x, y) < CERNE ? cerne : champ(x, y); r += c.r; v += c.g; b += c.b;
+                }
+                pixels[(HAUTEUR - 1 - j) * LARGEUR + i] = new Color(r / n, v / n, b / n);
+            }
+            return pixels;
+        }
+        static float AuBordDeLEtoffe(float x, float y) => Mathf.Min(Mathf.Min(x, 1 - x), Mathf.Min(y, PROPORTION - y));
+
         // --- Le champ -------------------------------------------------------------------------------------------------------------------------------
 
         // Un champ large de 1 et haut de `Haut` : l'écu entier, ou l'un de ses quartiers, agrandi. `Fin` : combien de ses largeurs fait l'écu ; un trait y garde
@@ -84,6 +118,8 @@ namespace Forge.Interface
             internal readonly float Haut, Fin, Milieu; internal readonly Rect Cadre, Zone;
 
             internal static Champ Entier(EcuLu e) => new Champ(e, PROPORTION, 1, PROPORTION * MILIEU, Rect.MinMaxRect(ORLE, ORLE, 1 - ORLE, PROPORTION), AuBord, (x, y) => 9);
+            // Le même sur une étoffe, jusqu'à son ourlet.
+            internal static Champ Etoffe(EcuLu e) => new Champ(e, PROPORTION, 1, PROPORTION * .5f, Rect.MinMaxRect(0, 0, 1, PROPORTION), (x, y) => AuBordDeLEtoffe(x, y) + ORLE, (x, y) => 9);
 
             // `ecu` : la distance au bord de l'écu ; `dedans` : aux lignes qui séparent ce quartier des autres ; toutes deux dans la mesure du champ.
             Champ(EcuLu e, float haut, float fin, float milieu, Rect cadre, Func<float, float, float> ecu, Func<float, float, float> dedans, Rect? zone = null)

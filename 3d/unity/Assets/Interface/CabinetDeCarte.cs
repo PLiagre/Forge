@@ -54,9 +54,9 @@ namespace Forge.Interface
             etat = Pieces.Ecrire(toile, ETAT, "La carte se prépare…", 0, 0, 600, 96, Pieces.TITRE, Ton.Titre, TextAnchor.MiddleCenter); etat.horizontalOverflow = HorizontalWrapMode.Wrap; Pieces.Ancrer(etat.rectTransform, Pieces.CENTRE, 0, 0);
 
             calques = gameObject.AddComponent<CalquesCarte>(); calques.Initialiser(carte, toile); var villes = gameObject.AddComponent<VillesDeCarte>(); villes.Installer(); var lieux = gameObject.AddComponent<LieuxDeCarte>(); lieux.Installer(); var fleches = gameObject.AddComponent<FlechesDeCarte>(); fleches.Installer(lieux);
-            laGuerre = gameObject.AddComponent<CarteDeLaGuerre>(); laGuerre.Installer(); laGuerre.Dernieres = Couleurs; var atlas = gameObject.AddComponent<AtlasDeCarte>(); atlas.Installer(laGuerre); calques.Brancher(lieux, fleches, laGuerre, atlas, villes); atlas.Eviter(calques);
+            laGuerre = gameObject.AddComponent<CarteDeLaGuerre>(); laGuerre.Installer(); laGuerre.Dernieres = Couleurs; laGuerre.LecteurDesArmes = () => Partie?.Armes?.Donnees; var atlas = gameObject.AddComponent<AtlasDeCarte>(); atlas.Installer(laGuerre); calques.Brancher(lieux, fleches, laGuerre, atlas, villes); atlas.Eviter(calques);
             // Les capitales se lisent dans les pays jouables que la partie lit déjà.
-            villes.Brancher(() => Partie?.Jouables != null && Partie.Jouables.Presente ? Partie.Jouables.Donnees : null, laGuerre, atlas, () => Partie?.Armes?.Donnees); lieux.Eviter(laGuerre, calques);
+            villes.Brancher(() => Partie?.Jouables != null && Partie.Jouables.Presente ? Partie.Jouables.Donnees : null, laGuerre, atlas, laGuerre.LecteurDesArmes); lieux.Eviter(laGuerre, calques);
 
             pages = new PagesDuPays(pays, main, id => laGuerre.CouleurDuPays(id)).Pages; Volet = new Volet(toile, pages) { Change = Tourner }; LectureDeLaProvince = LectureDeProvince.Locale(port);
             var photos = gameObject.AddComponent<PhotosDeProvince>(); photos.Installer(carte); Province = new PageDeProvince(pays, main, LectureDeLaProvince, id => CelluleDe(id)?.Relief, id => laGuerre.CouleurDuPays(id), id => carte.Paysage?.De(id), photos); Paix = new PageDePaix(pays, main, PageDePaix.Locale(port)); Affaires = new ListeDesAffaires(toile, pays, main);

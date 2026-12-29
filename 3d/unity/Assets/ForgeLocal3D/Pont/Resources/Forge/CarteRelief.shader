@@ -399,12 +399,12 @@ Shader "Forge/CarteRelief"
                     couleur = lerp(autre, couleur, saturate(0.5 + auBord.px));
                 }
                 couleur = lerp(couleur, onde, mouille * EAU_SUR_TEINTE * max(_TerreVue.w, toujours) * reste);
-                // Sur la feuille, la neige est une gouache blanche qui laisse deviner le pays ; un cours d'eau est un trait de plume et un lac un lavis cerné d'encre ; les moindres ruisseaux ne s'y dessinent pas.
+                // Sur la feuille, la neige est une gouache blanche qui laisse deviner le pays ; un cours d'eau est un trait de plume, un fleuve deux rives et leur lavis, un lac un lavis cerné d'encre ; les moindres ruisseaux ne s'y dessinent pas.
                 if (terre && feuille > 0.0)
                 {
                     if (_TerreEtat.x > 0.5) { float3 temps = Temps(uv, h); temps.x += 2.2 * grain; couleur = lerp(couleur, NEIGE_DE_LA_FEUILLE * (0.90 + 0.10 * lumiere) * (1.0 + 0.05 * grain), 0.62 * feuille * (1.0 - toujours) * NeigeDeLaFeuille(temps)); }
-                    float plume = max(demiDuCours, 0.62 * kmParPixel), cours = saturate(0.5 + (plume - auCours - demiDuCours) / kmParPixel) * smoothstep(0.05, 0.17, demiDuCours / kmParPixel), lacPeint = saturate(0.5 - rives.x / kmParPixel);
-                    couleur = lerp(couleur, ENCRE_DE_LA_MER, 0.85 * feuille * cours * (1.0 + 0.6 * grain)); couleur = lerp(couleur, lavisDeMer, feuille * lacPeint); couleur = lerp(couleur, _TerreEncre.rgb, 0.7 * feuille * Trait(abs(rives.x) / kmParPixel, 0.55));
+                    float plume = max(demiDuCours, clamp(1.6 * demiDuCours, 0.62 * kmParPixel, 2.3 * kmParPixel)), dedans = (plume - auCours - demiDuCours) / kmParPixel, dessine = smoothstep(0.05, 0.17, demiDuCours / kmParPixel), cours = saturate(0.5 + dedans) * dessine, lacPeint = saturate(0.5 - rives.x / kmParPixel);
+                    couleur = lerp(couleur, ENCRE_DE_LA_MER, 0.85 * feuille * cours * (1.0 + 0.6 * grain)); couleur = lerp(couleur, lavisDeMer, feuille * max(lacPeint, dessine * saturate(dedans - 0.45))); couleur = lerp(couleur, _TerreEncre.rgb, 0.7 * feuille * Trait(abs(rives.x) / kmParPixel, 0.55));
                 }
                 // Ce que le joueur survole, choisit ou désigne s'éclaircit sans changer de teinte ; son bord est fondu comme elle. Une terre nue prend plus de
                 // lumière ; une terre teinte, un peu de blanc.

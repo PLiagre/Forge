@@ -43,6 +43,8 @@ namespace Forge.Interface
         public static float RayonDuDisque(long habitants) => Mathf.Max(RAYON_MIN_DU_DISQUE_KM, (float)Math.Sqrt(Math.Max(0, habitants) / HABITANTS_PAR_KM2_DU_DISQUE / Math.PI));
         // Ce que la vue proche a effacé des miniatures, de 0 (rien) à 1 (elles ne se voient plus).
         public float Efface { get; private set; }
+        // Ce qui reste du nom des villes en miniature : il se tait avant que ceux des lieux dessinés paraissent.
+        public float ForceDesNoms => Mathf.InverseLerp(NomsDesLieux.PARAIT, 0.15f, Efface);
         // Les villes se montrent-elles en disques (la carte de la population), ou en miniatures.
         public bool EnDisques { get; private set; }
         Mesh disque; VignettesDeCarte vignettes; Func<ArmesLues> armes; readonly List<Vector3> reservees = new List<Vector3>();
@@ -100,7 +102,7 @@ namespace Forge.Interface
         }
 
         // Ce que le côté d'une miniature garde quand la vue monte.
-        static float Recul(float kmParPixel) => Mathf.Lerp(1f, PART_DE_LOIN, Mathf.SmoothStep(0f, 1f, (kmParPixel - RECUL_DE) / (RECUL_A - RECUL_DE)));
+        internal static float Recul(float kmParPixel) => Mathf.Lerp(1f, PART_DE_LOIN, Mathf.SmoothStep(0f, 1f, (kmParPixel - RECUL_DE) / (RECUL_A - RECUL_DE)));
         // Le côté d'une miniature, en pixels d'un écran de `CalquesCarte.ECRAN_DE_REFERENCE_PX` pixels de haut.
         public static float CotePx(int forme, bool capitale) => COTES_PX[Mathf.Clamp(forme, 1, VignettesDeCarte.CHATEAU)] * (capitale ? CAPITALE_PLUS_GRANDE : 1f);
 
@@ -143,7 +145,7 @@ namespace Forge.Interface
                 for (int j = 0; j < k && libre; j++) { Posee q = posees[j]; if (q.Montree && (disques ? (p.Ecran - q.Ecran).magnitude < (1f - RECOUVREMENT) * (p.RayonPx + q.RayonPx) : p.Corps.Overlaps(q.Corps) || p.Dessous.Overlaps(q.Corps) || p.Corps.Overlaps(q.Dessous) || p.Dessous.Overlaps(q.Dessous))) libre = false; }
                 p.Montree = libre; if (libre) Montrees++;
                 if (p.Figurine.gameObject.activeSelf != libre) p.Figurine.gameObject.SetActive(libre); if (libre && p.Capitale && !disques) Armer(p);
-                bool nomme = libre && Efface < 0.5f; if (p.Nom != null && p.Nom.gameObject.activeSelf != nomme) p.Nom.gameObject.SetActive(nomme);
+                bool nomme = libre && ForceDesNoms > 0f; if (p.Nom != null && p.Nom.gameObject.activeSelf != nomme) p.Nom.gameObject.SetActive(nomme);
                 // La plume ne dessine ni montagne ni forêt sous une ville montrée, ni sous son nom.
                 if (nomme && !disques) { reservees.Add(new Vector3(p.Centre.x, p.Centre.z, p.CotePx)); if (p.Nom != null) reservees.Add(new Vector3(p.Nom.localPosition.x, p.Nom.localPosition.z, 0.8f * p.CotePx)); }
                 // La ville montrée répond au survol et au clic sur tout ce qu'elle couvre, la mer comprise : son ancre tient
@@ -153,6 +155,13 @@ namespace Forge.Interface
             carte.Sol?.Dessins?.Reserver(reservees); Emprises(camera);
         }
 
+        // La miniature montrée dont le pied est là, en km locaux : ce pied, et ce qu'elle couvre à l'ouest, avec son écu, et à l'est de lui ; nulle s'il n'y en a pas.
+        public (Vector3 pied, float ouest, float est)? MiniatureEn(Vector2 place)
+        {
+            Posee ici = null; float pres = float.PositiveInfinity;
+            foreach (Posee p in posees) { if (!p.Montree || p.CoteKm <= 0f) continue; float loin = Vector2.Distance(place, new Vector2(p.Pied.x, p.Pied.z)); if (loin < VignettesDeCarte.DemiLargeur(p.Forme) * p.CoteKm && loin < pres) { ici = p; pres = loin; } }
+            if (ici == null) return null; float demi = VignettesDeCarte.DemiLargeur(ici.Forme); return (ici.Pied, (ici.Capitale ? VignettesDeCarte.LargeurDeLEcu(ici.Souveraine) - VignettesDeCarte.DROITE_DE_L_ECU : demi) * ici.CoteKm, demi * ici.CoteKm);
+        }
         // Ce qu'une ville couvre de l'écran : sa miniature et son écu, un peu serrés, puis son nom au-dessous, d'après le nombre de ses lettres.
         void Cadrer(Posee p, Camera camera, float ecran)
         {
@@ -167,7 +176,7 @@ namespace Forge.Interface
             emprises.Clear(); autres.Clear(); if (calques == null) calques = GetComponent<CalquesCarte>();
             foreach (Posee p in posees)
             {
-                if (!p.Montree || p.Figurine == null || Efface >= 0.5f) continue; List<Rect> siennes = p.Capitale ? emprises : autres;
+                if (!p.Montree || p.Figurine == null || ForceDesNoms <= 0f) continue; List<Rect> siennes = p.Capitale ? emprises : autres;
                 if (EnDisques) siennes.Add(new Rect(p.Ecran.x - p.RayonPx, p.Ecran.y - p.RayonPx, 2f * p.RayonPx, 2f * p.RayonPx));
                 else { Vector2 pied = camera.WorldToScreenPoint(carte.transform.TransformPoint(p.Pied)); float demi = VignettesDeCarte.DemiLargeur(p.Forme); siennes.Add(Rect.MinMaxRect(pied.x + (p.Capitale ? VignettesDeCarte.DROITE_DE_L_ECU - VignettesDeCarte.LargeurDeLEcu(p.Souveraine) : -demi) * p.CotePx, pied.y - vignettes.Pied * p.CotePx, pied.x + demi * p.CotePx, pied.y + VignettesDeCarte.Hauteur(p.Forme) * p.CotePx)); }
                 if (!p.Capitale) continue;

@@ -31,9 +31,9 @@ namespace Forge.Pont {
         // s'aplatit de `DEMI_PLEINE_KM` à `DEMI_PLATE_KM` de demi-hauteur de vue : de loin, rien de posé sur la carte ne se cache dans une vallée.
         public const float RELEVEMENT = 2.5f, DEMI_PLEINE_KM = 160f, DEMI_PLATE_KM = 480f;
         // La teinte des pays revient sur la terre entre ces deux demi-hauteurs de vue.
-        public const float DEMI_DE_LA_TERRE_KM = 98f, DEMI_DES_PAYS_KM = 155f;
+        public const float DEMI_DE_LA_TERRE_KM = 102f, DEMI_DES_PAYS_KM = 138f;
         // Puis la carte devient une feuille de papier, dessinée à la plume (`DessinsDeCarte`), entre ces deux-ci.
-        public const float DEMI_DE_LA_FEUILLE_KM = 116f, DEMI_TOUTE_FEUILLE_KM = 168f;
+        public const float DEMI_DE_LA_FEUILLE_KM = 108f, DEMI_TOUTE_FEUILLE_KM = 146f;
         // La couche de tout ce qui est la terre : son sol, ses arbres, ses bourgs. Une caméra qui ne voit qu'elle montre la terre seule, sans ce que
         // l'écran y trace : ni marque, ni cercle, ni terre éclaircie, ni frontière (`ChambreDeCarte`).
         public const int COUCHE = 30;
@@ -63,6 +63,8 @@ namespace Forge.Pont {
         // Les bois portent-ils leurs arbres, et les lieux leurs maisons ? Une carte qui se lit par ses teintes retire les arbres.
         public bool Boisee { get; set; } = true;
         public bool Batie { get; set; } = true;
+        // Ce qui se dresse sur la terre sans être d'elle, les armées, y porte aussi son ombre : appelé avec de quoi la dessiner, sur une vue qui montre toute la carte.
+        public Action<CommandBuffer> Dressees { get; set; }
         // Combien la terre de près, avec ses bourgs, a pris la place de ce que la carte en dit de loin : ses figurines, les noms de ses pays. De 1 à 0.
         public float DePres => Bourgs == null || !Batie ? 0f : BourgsDeCarte.Reste(Demi);
 
@@ -157,7 +159,7 @@ namespace Forge.Pont {
             if (carte == null || (camera.cullingMask & (1 << COUCHE)) == 0) return;
             var (vue, demi) = Regler(camera); CommandBuffer ordres = ombrage.Cadrer(camera, carte.worldToLocalMatrix, demi, HauteurDessinee); bool seule = Seule(camera), boisee = lieux != null && (Boisee || seule), batie = lieux != null && (Batie || seule);
             BourgsDeCarte.Lot bourgs = batie ? Bourgs?.Voir(camera, vue, demi) : null;
-            if (ordres != null) { if (boisee) arbres?.Porter(ordres, vue, demi); arbres?.PorterLesPlants(ordres, bourgs, demi); if (batie) Bourgs?.Porter(ordres, camera, vue, demi); ombrage.Prendre(contexte); }
+            if (ordres != null) { if (boisee) arbres?.Porter(ordres, vue, demi); arbres?.PorterLesPlants(ordres, bourgs, demi); if (batie) Bourgs?.Porter(ordres, camera, vue, demi); if (!seule) Dressees?.Invoke(ordres); ombrage.Prendre(contexte); }
             if (!seule && lieux != null) Dessins?.Dessiner(camera, vue, demi, Feuille(demi), Boisee, carte);
             if (boisee) arbres?.Dessiner(camera, vue, demi, carte); arbres?.DessinerLesPlants(camera, bourgs, demi, carte); if (batie) Bourgs?.Dessiner(camera, vue, demi, 2f * demi / Mathf.Max(1, camera.pixelHeight), carte);
         }

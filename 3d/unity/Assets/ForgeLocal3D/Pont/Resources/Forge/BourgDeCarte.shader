@@ -50,7 +50,11 @@ Shader "Forge/BourgDeCarte"
             {
                 float3 n = normalize(i.normale); uint c = (uint)round(i.etat.x * 255.0); float3 couleur = i.teinte.rgb; float neige = 0.9; float2 d = ddx(i.km.xz), e = ddy(i.km.xz); float kmParPixel = max(length(d), length(e));
                 if (c < 32) { float4 r = _CouchesDuBati[c]; couleur *= _Bati.SampleBias(sampler_TrilinearRepeat, float3(i.uv.xy * r.x * AGRANDI, c), FLOU).rgb * r.y * lerp(0.8, 1.2, i.etat.y); neige = r.z; }
-                couleur = pow(max(couleur, 0.0), 0.86) * 1.06 * lerp(0.86, 1.14, frac(i.lieu.z * 31.7)); couleur = lerp(couleur, TEINTE(52, 45, 41) * (0.8 + 0.4 * i.lieu.z), i.lieu.w * 0.86);
+                couleur = pow(max(couleur, 0.0), 0.86) * 1.06 * lerp(0.86, 1.14, frac(i.lieu.z * 31.7));
+                // Aucun toit n'a la tuile ni l'âge de son voisin : l'un tire au brun, l'autre à l'ocre, un troisième a grisé.
+                float toit = smoothstep(0.25, 0.5, n.y) * saturate(4.0 * (couleur.r - couleur.b)) * step(2.0, i.uv.z), nuance = frac(i.lieu.z * 57.3), age = frac(i.lieu.z * 83.9);
+                couleur *= lerp(1.0, lerp(float3(0.62, 0.52, 0.50), float3(0.98, 0.94, 0.80), nuance), toit); couleur = lerp(couleur, dot(couleur, float3(0.4, 0.4, 0.2)) * float3(1.12, 1.0, 0.86), 0.62 * toit * age * age);
+                couleur = lerp(couleur, TEINTE(52, 45, 41) * (0.8 + 0.4 * i.lieu.z), i.lieu.w * 0.86);
                 couleur = lerp(couleur, TEINTE(236, 240, 247), i.lieu.y * smoothstep(0.3, 0.75, n.y) * neige);
                 // Le jour qui l'atteint, et le pied d'un mur, où le sol le lui dispute.
                 float jour = i.teinte.a * lerp(0.62, 1.0, saturate(i.uv.z / 5.0)); return half4(couleur * LumiereDuBati(n, min(i.lieu.x, OmbrePortee(i.km, n)), jour), 1);

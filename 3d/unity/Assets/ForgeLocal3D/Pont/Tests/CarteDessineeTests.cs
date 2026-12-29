@@ -419,6 +419,7 @@ namespace Forge.Pont.Tests {
         [Test] public void Le_shader_des_abords_des_bourgs_se_compile_sans_erreur() => Compiler(BourgsDeCarte.SHADER_DES_ABORDS, 1);
         [Test] public void Le_shader_des_dessins_a_la_plume_se_compile_sans_erreur() => Compiler(DessinsDeCarte.SHADER, 1);
         [Test] public void Le_shader_des_villes_en_miniature_se_compile_sans_erreur() => Compiler(VignettesDeCarte.SHADER, 1);
+        [Test] public void Le_shader_des_armees_se_compile_sans_erreur() => Compiler(TroupesDeCarte.SHADER, 4);
         // Le terrain se dessine d'abord ; les noms des pays s'impriment sur lui, sans épreuve de profondeur ; puis viennent
         // les objets posés sur la carte, qui passent devant eux. C'est l'ordre des files des deux shaders qui le dit.
         [Test] public void Les_noms_s_impriment_apres_le_terrain_et_avant_les_objets() {

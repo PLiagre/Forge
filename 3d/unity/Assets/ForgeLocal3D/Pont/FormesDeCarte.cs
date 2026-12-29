@@ -3,24 +3,23 @@ using System.Collections.Generic;
 using UnityEngine;
 
 namespace Forge.Pont {
-    // Les figurines posées sur la carte, faites par le code : une armée (une bannière, puis un carré de piquiers en marche ou des tentes au siège), et le disque d'une
-    // ville sur la carte de la population. Chacune tient sur un socle, comme un pion : son dessus se lit de loin comme un disque de couleur, son
-    // bord sombre la détache du terrain et descend sous son pied pour cacher la pente. Un seul maillage par figurine,
-    // à facettes, en km de la carte, son centre au pied du socle.
-    // La couleur est par sommet : celle de la pierre, du bois ou du métal, donnée telle quelle ; une couleur absente
-    // dit une part teintée, dont les sommets, d'alpha 1, prennent la teinte du matériau : celle du pays d'une armée
-    // sur son socle et son étoffe. Du décor : aucune forme ne
-    // dit un nombre du monde, et la même figurine demandée deux fois est la même.
+    // Les petites formes posées sur la carte, faites par le code : le disque d'une ville sur la carte de la population, et la marque d'un lieu d'où l'on part. Un seul maillage par
+    // forme, à facettes, en km de la carte, son centre au pied ; son bord sombre le détache du terrain et descend sous lui pour cacher la pente.
+    // La couleur est par sommet, donnée telle quelle ; une couleur absente dit une part teintée, dont les sommets, d'alpha 1, prennent la teinte du matériau. Du décor : aucune
+    // forme ne dit un nombre du monde, et la même demandée deux fois est la même.
     public static class FormesDeCarte {
         public const string SHADER = "Forge/FormeDeCarte";
-        // Le rayon du socle d'une armée, et l'épaisseur d'un socle, en km.
-        public const float RAYON_DE_L_ARMEE_KM = 5.5f, HAUTEUR_DU_SOCLE_KM = 0.3f;
+        // L'épaisseur d'une forme, en km.
+        public const float HAUTEUR_DU_SOCLE_KM = 0.3f;
 
         // Un matériau de figurine à cette teinte ; faute du shader des figurines, celui de base, d'une seule couleur.
         public static Material Matiere(Color teinte) {
             Shader shader = Resources.Load<Shader>(SHADER); teinte.a = 1f;
             return shader != null ? new Material(shader) { color = teinte } : new Material(MateriauDeBase.Prendre()) { color = teinte };
         }
+
+        // Celui d'un ruban couché sur la terre (`RouteDeCarte`) : chacun de ses points suit le sol dessiné.
+        public static Material Ruban(Color teinte) { Material m = Matiere(teinte); m.name = "Ruban"; m.SetFloat("_Couche", 1f); return m; }
 
         // L'échelle qui garde une figurine d'au moins `minPx` pixels de large à l'écran, là où elle est ; 1 quand elle
         // les fait déjà, ou derrière la caméra.
@@ -37,33 +36,6 @@ namespace Forge.Pont {
             Transform c = camera.transform; float profondeur = Vector3.Dot(monde - c.position, c.forward);
             if (!camera.orthographic && profondeur <= camera.nearClipPlane) return 0f;
             return (camera.orthographic ? 2f * camera.orthographicSize : 2f * profondeur * Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad / 2f)) / camera.pixelHeight;
-        }
-
-        // Une armée, sur un socle au dessus teinté : sa bannière à l'étoffe teintée, qui la domine, et un carré de piquiers
-        // quand elle marche, ou trois tentes quand elle assiège. Sans socle, elle se tient sur le sol même (`SocleDArmee` le donne à part).
-        public static Mesh SocleDArmee(Color bord) { var c = new Chantier(); c.Socle(RAYON_DE_L_ARMEE_KM, null, bord); return c.Finir("Socle d'une armée"); }
-        // Le haut de sa bannière, au milieu de l'étoffe, et ce que sa troupe couvre de chaque côté d'elle, en km à sa taille.
-        public static readonly Vector3 TETE_DE_LA_BANNIERE = new Vector3(0f, 7.5f, 2.2f); public const float DEMI_TROUPE_KM = 2.6f;
-        public static Mesh Armee(bool auSiege, Color bord, Color acier, Color toile, bool socle = true) {
-            var c = new Chantier(); if (socle) c.Socle(RAYON_DE_L_ARMEE_KM, null, bord);
-            // La hampe, au nord du socle, et l'étoffe qui flotte vers l'est, face au sud d'où la caméra regarde.
-            var pied = new Vector3(-2.2f, HAUTEUR_DU_SOCLE_KM, 2.2f);
-            c.Boite(pied, 0.3f, 7.2f, 0.3f, 0f, bord); c.Boite(pied + new Vector3(2.25f, 4.4f, 0f), 4.2f, 2.6f, 0.16f, 0f, null);
-            if (auSiege) {
-                foreach (var (x, z, cote) in new[] { (1f, -0.4f, 3f), (-1.9f, -1.6f, 2.4f), (2.2f, -2.4f, 2.1f) }) {
-                    c.Pyramide(new Vector3(x, HAUTEUR_DU_SOCLE_KM, z), cote, cote * 0.8f, 30f * x, 6, toile);
-                    c.Boite(new Vector3(x, HAUTEUR_DU_SOCLE_KM + cote * 0.8f, z), 0.14f, 0.6f, 0.14f, 0f, bord);
-                }
-            } else {
-                // Trois rangs de quatre piquiers, la pique sur l'épaule droite.
-                for (int rang = 0; rang < 3; rang++)
-                    for (int file = 0; file < 4; file++) {
-                        var homme = new Vector3(-1.65f + file * 1.1f, HAUTEUR_DU_SOCLE_KM, 0.6f - rang * 1.1f);
-                        c.Boite(homme, 0.7f, 1.5f, 0.55f, 0f, acier); c.Boite(homme + new Vector3(0f, 1.5f, 0f), 0.45f, 0.45f, 0.45f, 0f, toile);
-                        c.Boite(homme + new Vector3(0.42f, 0.25f, 0f), 0.1f, 3.6f, 0.1f, 0f, bord);
-                    }
-            }
-            return c.Finir((auSiege ? "Armée au siège" : "Armée en marche") + (socle ? "" : ", sans socle"));
         }
 
         // Un disque plat d'un km de rayon, son dessus de la couleur `dessus` et son bord de la couleur `bord` : la ville de la carte de la
@@ -104,15 +76,6 @@ namespace Forge.Pont {
                 Face(couleur, coeur, P(-1, 1, -1), P(1, 1, -1), P(1, 1, 1), P(-1, 1, 1));
                 Face(couleur, coeur, P(-1, 0, -1), P(1, 0, -1), P(1, 1, -1), P(-1, 1, -1)); Face(couleur, coeur, P(-1, 0, 1), P(1, 0, 1), P(1, 1, 1), P(-1, 1, 1));
                 Face(couleur, coeur, P(-1, 0, -1), P(-1, 0, 1), P(-1, 1, 1), P(-1, 1, -1)); Face(couleur, coeur, P(1, 0, -1), P(1, 0, 1), P(1, 1, 1), P(1, 1, -1));
-            }
-
-            // Une pyramide à `pans` côtés posée sur `base` : une flèche, un toit de tour, une tente.
-            public void Pyramide(Vector3 @base, float cote, float h, float cap, int pans, Color? couleur) {
-                Vector3 sommet = @base + Vector3.up * h, coeur = @base + Vector3.up * (h / 4f); float rayon = cote / (2f * Mathf.Cos(Mathf.PI / pans));
-                for (int k = 0; k < pans; k++) {
-                    float a = 2f * Mathf.PI * (k + 0.5f) / pans, b = 2f * Mathf.PI * (k + 1.5f) / pans;
-                    Face(couleur, coeur, @base + Tourner(new Vector3(rayon * Mathf.Cos(a), 0f, rayon * Mathf.Sin(a)), cap), @base + Tourner(new Vector3(rayon * Mathf.Cos(b), 0f, rayon * Mathf.Sin(b)), cap), sommet);
-                }
             }
 
             // Une flèche plate, centrée sur son pied, longue de `longue` km et large de `large` en sa pointe, tournée vers le nord-est :

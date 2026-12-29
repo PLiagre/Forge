@@ -11,8 +11,8 @@ namespace Forge.Interface
     // avant tous, au pied du cercle qui l'entoure.
     public sealed class NomsDesLieux
     {
-        // Le corps d'un nom, en pixels sur un écran de 1080 de haut, son écart au bourg, et la part du bourg dessiné où il paraît.
-        public const float CORPS_DE_VILLE_PX = 18f, CORPS_DE_BOURG_PX = 14f, MARGE_PX = 5f, PARAIT = 0.35f, LISERE_PX = 1.3f, OMBRE_PX = 1.9f;
+        // Le corps d'un nom, en pixels sur un écran de 1080 de haut, son écart au bourg, et la part du bourg dessiné où il paraît : celle où le nom des villes en miniature a disparu.
+        public const float CORPS_DE_VILLE_PX = 18f, CORPS_DE_BOURG_PX = 14f, MARGE_PX = 5f, PARAIT = 0.5f, LISERE_PX = 1.3f, OMBRE_PX = 1.9f;
         // Au plus tant de noms à la fois : au-delà, ils feraient une liste et plus une carte.
         public const int NOMS_MAX = 70;
 
