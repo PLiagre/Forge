@@ -171,7 +171,7 @@
     {"nom": "Atlantique", "lat": 42.58, "lon": -11.58, "source": "Wikipédia (en), article Galicia Bank, coordonnées de l'article : https://en.wikipedia.org/wiki/Galicia_Bank ; un banc en plein océan, pris comme point de lecture du nom parce que le centre de l'océan (0° N, 25° O) est hors du cadre de la carte"},
     {"nom": "Mer du Nord", "lat": 56, "lon": 3, "source": "Wikipédia (en), article North Sea, coordonnées de l'article : https://en.wikipedia.org/wiki/North_Sea"},
     {"nom": "Baltique", "lat": 58, "lon": 20, "source": "Wikipédia (en), article Baltic Sea, coordonnées de l'article : https://en.wikipedia.org/wiki/Baltic_Sea"},
-    {"nom": "Mer Noire", "lat": 44, "lon": 35, "source": "Wikipédia (en), article Black Sea, coordonnées de l'article : https://en.wikipedia.org/wiki/Black_Sea"},
+    {"nom": "Mer Noire", "lat": 43.3, "lon": 31.4, "source": "Wikipédia (en), article Black Sea : https://en.wikipedia.org/wiki/Black_Sea ; posé au milieu du bassin de l'ouest, le seul que la carte montre, parce que le point de l'article (44° N, 35° E) est au-delà de sa coupe de l'est"},
     {"nom": "Adriatique", "lat": 43, "lon": 15, "source": "Wikipédia (en), article Adriatic Sea, coordonnées de l'article : https://en.wikipedia.org/wiki/Adriatic_Sea"},
     {"nom": "Mer Égée", "lat": 39, "lon": 25, "source": "Wikipédia (en), article Aegean Sea, coordonnées de l'article : https://en.wikipedia.org/wiki/Aegean_Sea"},
     {"nom": "Mer Tyrrhénienne", "lat": 40, "lon": 12, "source": "Wikipédia (en), article Tyrrhenian Sea, coordonnées de l'article : https://en.wikipedia.org/wiki/Tyrrhenian_Sea"},

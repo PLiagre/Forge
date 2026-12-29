@@ -107,6 +107,15 @@ Les couleurs des pays et des calques sont des données servies : le thème garde
 
 **Le pigment d’atlas** ([ATLAS.md](ATLAS.md)) : sur la carte, la couleur servie d’une maison garde sa teinte à moins de 15° près ; sa saturation passe à 38 %, sa valeur entre 0,53 et 0,61, puis 16 % de `papier` la patine. Une seule fonction le fait, `SocleInterface.Pigment`, et son test échoue si un pigment change de teinte.
 
+## La carte
+
+La carte prend celle de Crusader Kings III pour modèle, avec nos matières et sans rien d’elle (décision 79 de [VISION.md](../VISION.md)).
+
+- **Le relief est le vrai.** Il se dresse deux fois et demie plus haut qu’il n’est large, et s’aplatit de loin. De près, la vue se penche pour qu’une montagne se lise debout ; de loin, elle regarde d’aplomb, le nord en haut.
+- **Une seule lumière**, toujours du même côté : de l’ouest, un peu du sud. Un versant est au soleil ou à l’ombre, jamais cerné d’un trait.
+- **L’eau est dans le sol.** Un fleuve descend au fond de sa vallée, aussi large que son eau, et rejoint un autre cours, un lac ou la mer : jamais un trait posé par-dessus la carte.
+- **La couleur d’un pays est un voile** : le relief se lit dessous. Les quatre autres modes (relief, population, vivres, guerres) la remplacent par des teintes pleines.
+
 ## Les états
 
 | État | Matière | Ce qui le dit sans couleur |
