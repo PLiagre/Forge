@@ -44,6 +44,10 @@ NIL = sources.DEPOT / "jeu" / "data" / "nil-cours-1400.json"
 PAS, X0, Y0, LARGE, HAUT = 1000, 2_340_000, 960_000, 4420, 3580
 MER_MIN_KM2 = 2000              # une eau plus petite est un lac
 PUITS_M = -5.0                  # une terre plus basse, loin de la mer, garde ses eaux (la mer Morte, les chotts)
+# Ce que le relevé a de faux : un point qui dépasse ses huit voisins d'autant, et de tout leur écart en plus ; et une colline qui n'existe
+# pas.
+AIGUILLE_M = 100.0
+FAUSSES_COLLINES = ((45.27, 0.19),)     # latitude, longitude
 
 # Le recalage d'un tracé connu : un point par kilomètre, qui peut glisser de côté jusqu'à ECART_KM, par demi-kilomètre.
 ECART_KM, PAS_LATERAL_KM = 3.0, 0.5
@@ -94,11 +98,27 @@ def en_metres(i, j):
     return X0 + (np.asarray(i) + 0.5) * PAS, Y0 + (np.asarray(j) + 0.5) * PAS
 
 
+def nettoyer(a, u0, v0):
+    """La mosaïque des tuiles sans ses points faux : chacun prend la hauteur du milieu de ses voisins."""
+    voisins = np.ones((3, 3), bool)
+    voisins[1, 1] = False
+    for _ in range(2):
+        haut, bas = ndimage.maximum_filter(a, footprint=voisins), ndimage.minimum_filter(a, footprint=voisins)
+        faux = np.maximum(a - haut, bas - a) > AIGUILLE_M + (haut - bas)
+        a = np.where(faux, ndimage.median_filter(a, footprint=voisins), a)
+    for lat, lon in FAUSSES_COLLINES:
+        u, v = sources.pixel_de_tuile(lat, lon)
+        i, j = int(u - u0), int(v - v0)
+        autour = a[j - 6:j + 7, i - 6:i + 7]
+        np.minimum(autour, np.median(autour), out=autour)
+    return a
+
+
 def altitudes():
     """Les altitudes de la grille, en mètres ; sous les tuiles qui manquent, la mer."""
     a, u0, v0 = sources.mosaique()
-    absente = np.isnan(a)
-    a[absente] = -50.0
+    a[np.isnan(a)] = -50.0
+    a = nettoyer(a, u0, v0)
     z = np.empty((HAUT, LARGE), np.float32)
     x = X0 + (np.arange(LARGE) + 0.5) * PAS
     for j0 in range(0, HAUT, 512):
