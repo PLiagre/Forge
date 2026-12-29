@@ -4267,6 +4267,15 @@ dernier foyer du bourg. Si la ville a plus de foyers que ses lots n'en logent,
 les maisons se serrent, un foyer de plus chacune à chaque tour. À la graine 0,
 Chambéry loge ainsi ses 2 185 foyers dans plus de cinq cents maisons.
 
+**Chaque quartier a sa classe.** `zones` découpe la ville en onze quartiers,
+chacun avec son nom, sa classe et son contour ; la colonne `zone` d'un lot dit le
+sien. Sept classes : nobles sous le château, marchands autour de la halle, clercs
+aux Prêcheurs, artisans rue Basse, tanneurs à la rivière, petites gens contre le
+mur du levant, paysans hors les murs. La classe dit la part de maisons riches et
+de masures, les étages, les échoppes, les étables et combien on s'y serre ; dans
+un quartier, les plus fortunés donnent sur la grande rue ou se touchent (**niveau
+2**). Elle a servi à dessiner les lots ; le tick ne la lit pas.
+
 **La taille décide des parties.** `seuils`, dans la donnée, dit à partir de
 combien de foyers la ville a sa forteresse, ses murs, puis un village. Une
 petite ville n'a que son bourg. Au premier jour, la forteresse est à sa première
@@ -5237,8 +5246,9 @@ kg par jour  = foyers × 2 × utile / (façon + Σ kilos de m × chercher(m))
 
 1. **Ce qui sert s'use** : chaque kilo en service perd `1 / dure_jours` (pain 1 jour, cuir 548, drap 1 095,
    outils 1 825, planches 5 475).
-2. **Les ateliers ouvrent**, dans l'ordre des chaînes, le mieux placé d'abord, tant que la halle manque de leur
-   bien, que la matière suit et que le bourg a des gens libres : les chantiers se servent avant eux. La halle garde
+2. **Les ateliers ouvrent**, dans l'ordre des chaînes, tant que la halle manque de leur bien, que la matière suit et
+   que le bourg a des gens libres : ceux de la ville d'abord, car le ban amène au moulin et au four banal toute la
+   pratique, puis le mieux placé. Les chantiers se servent avant eux. La halle garde
    au plus trente jours de ce que la ville et les villages usent, cinq de farine. La chaîne du métier que le maître
    veut d'abord passe devant, et la ville lui prête des bras (« Les consignes »). Un atelier façonne d'abord la
    matière de la halle, puis va en chercher avec le temps qui lui reste, jusqu'à sa réserve (`garde_jours`).

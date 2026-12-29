@@ -184,7 +184,7 @@ namespace Forge.Montagne
                 for (int k = 0; k < etapes.Length; k++) { bool faite = k < debout, neuve = k == debout; f.Ligne(faite ? "AlertesEtOrdres/coche" : neuve ? SignesDeLaVille.CHANTIER : SignesDeLaVille.JOURS, etapes[k], faite ? "debout" : !neuve ? "plus tard" : v.Chantier != null ? "en chantier" : "à bâtir", faite ? Ton.Bon : neuve ? Ton.Normal : Ton.Sourd); }
                 return;
             }
-            var ici = s.Lots[lot]; var maison = v.MaisonSur(lot); var ruine = v.RuineSur(lot); string ou = MotsDesTravaux.Quartier(ici.Quartier), place = "Place pour " + MotsDuLivre.Compter(ici.Foyers, "foyer", "foyers");
+            var ici = s.Lots[lot]; var maison = v.MaisonSur(lot); var ruine = v.RuineSur(lot); string ou = MotsDesTravaux.Quartier(s, ici), place = "Place pour " + MotsDuLivre.Compter(ici.Foyers, "foyer", "foyers");
             if (ruine != null) f.Ligne(SignesDeLaVille.RUINE, "Brûlée " + MotsDesTravaux.IlYA(ruine.IlYAJours), ou, Ton.Sourd, new Bulle("Maison brûlée", place + ". Ses pierres resservent.")); else if (maison == null) f.Ligne(SignesDeLaVille.PARCELLE, place, ou, Ton.Sourd);
             else f.Ligne(SignesDeLaVille.LOGIS, maison.Usage == ClientCite.PUITS ? c.Usages[maison.Usage] : c.Niveaux[maison.Niveau - 1], ou, Ton.Sourd, new Bulle(MotsDesTravaux.Nommer(c, maison.Niveau, maison.Usage)).Ligne("Logement de", MotsDuLivre.Compter(maison.Foyers, "foyer", "foyers")));
         }

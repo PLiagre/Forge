@@ -70,6 +70,33 @@ MURS_AGRANDIS = [*_MONTEE, (-112, -170), (-72, -206), (18, -238), (130, -252), (
                  (466, 34), (424, 122), (336, 188), (238, 210), (150, 212), (66, 216), (-28, 212), (-116, 170), (-152, 92), (-172, 26), (-206, -20)]
 PORTES_AGRANDIES = [("Porte du pont", (-28, 212)), ("Porte d'Italie", (464, -42)), ("Porte de Granier", (18, -238))]
 
+# Les quartiers de la ville, chacun à ses gens : son nom, la classe qui y domine, son contour. Ils se touchent et ne se recouvrent
+# pas ; le premier qui contient une maison la prend.
+ZONES = [
+    ("Le Château", "nobles", [(-206, -20), (-172, -66), (-158, -168), (-108, -168), (-104, -66), (-62, -56), (-40, -66), (-38, -19), (-62, -19), (-59, 18), (-62, 30), (-104, 30), (-172, 26)]),
+    ("Saint-Léger", "marchands", [(-38, -19), (-40, -66), (10, -58), (68, -74), (128, -61), (166, -69), (173, -36), (166, 3), (158, 34), (150, 64), (92, 72), (30, 58), (-31, 66), (-62, 30), (-59, 18), (-62, -19)]),
+    ("Les Prêcheurs", "clercs", [(-104, -66), (-108, -168), (-66, -176), (12, -190), (84, -184), (100, -128), (100, -66), (68, -74), (10, -58), (-40, -66), (-62, -56)]),
+    ("Les Tanneurs", "tanneurs", [(-172, 26), (-104, 30), (-62, 30), (-31, 66), (-24, 106), (-28, 212), (-116, 170), (-152, 92)]),
+    ("La rue Basse", "artisans", [(-31, 66), (30, 58), (92, 72), (150, 64), (214, 79), (214, 186), (150, 212), (66, 216), (-28, 212), (-24, 106)]),
+    ("Les Tisserands", "artisans", [(100, -66), (100, -128), (84, -184), (168, -176), (232, -160), (226, -70), (190, -75), (166, -69), (128, -61)]),
+    ("Le Levant", "petites gens", [(166, -69), (190, -75), (226, -70), (232, -160), (268, -150), (320, -92), (331, -24), (324, 50), (286, 124), (226, 182), (214, 186), (214, 79), (150, 64), (158, 34), (166, 3), (173, -36)]),
+    ("Le faubourg d'Italie", "paysans", [(331, -24), (320, -92), (440, -160), (640, -120), (640, 60), (520, 260), (330, 260), (286, 124), (324, 50)]),
+    ("Le faubourg Granier", "paysans", [(-66, -176), (-90, -420), (160, -420), (168, -176), (84, -184), (12, -190)]),
+    ("Le faubourg du Pont", "paysans", [(-116, 170), (-28, 212), (66, 216), (150, 212), (226, 182), (286, 124), (330, 260), (-20, 310), (-200, 440), (-420, 340), (-172, 200)]),
+    ("Lémenc", "paysans", [(-20, 310), (330, 260), (420, 460), (240, 620), (-60, 560)]),
+]
+# Ce qu'est une maison d'après la classe de son quartier : la part de chaque niveau, celle des maisons basses et des maisons hautes ;
+# la part des échoppes, en ruelle puis en grande rue, et des étables parmi le reste ; combien on y vit serré.
+CLASSES = {
+    "nobles": {"niveaux": (0.0, 0.30, 0.70), "bas": 0.03, "haut": 0.76, "echoppes": (0.04, 0.12), "etables": 0.17, "foule": 0.65},
+    "marchands": {"niveaux": (0.03, 0.63, 0.34), "bas": 0.02, "haut": 0.68, "echoppes": (0.43, 0.77), "etables": 0.03, "foule": 1.0},
+    "clercs": {"niveaux": (0.16, 0.63, 0.21), "bas": 0.06, "haut": 0.40, "echoppes": (0.06, 0.18), "etables": 0.07, "foule": 0.92},
+    "artisans": {"niveaux": (0.29, 0.67, 0.04), "bas": 0.06, "haut": 0.38, "echoppes": (0.35, 0.64), "etables": 0.07, "foule": 1.06},
+    "tanneurs": {"niveaux": (0.52, 0.46, 0.02), "bas": 0.10, "haut": 0.26, "echoppes": (0.38, 0.55), "etables": 0.06, "foule": 1.1},
+    "petites gens": {"niveaux": (0.74, 0.26, 0.0), "bas": 0.24, "haut": 0.20, "echoppes": (0.06, 0.2), "etables": 0.28, "foule": 1.25},
+    "paysans": {"niveaux": (0.74, 0.26, 0.0), "bas": 0.70, "haut": 0.0, "echoppes": (0.0, 0.0), "etables": 0.5, "foule": 1.0},
+}
+
 COMMUNS = [
     {"sorte": "eglise", "nom": "Saint-Léger", "x": 1, "y": 29.5, "cap": 1, "travees": 6},
     {"sorte": "clocher", "nom": "Clocher de Saint-Léger", "x": 9.4, "y": 24, "cap": 1, "travees": 4, "niveaux": 6},

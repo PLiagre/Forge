@@ -109,7 +109,7 @@ namespace Forge.Pont.Tests
             }
             // Un lot nu n'a pas de mot aujourd'hui, une maison qu'on aménage en a un ; un puits ne loge personne, mais on y boira.
             Assert.IsTrue(Lire("accepte").Vues.Count == 5 && Lire("accepte").Vues.All(v => v.ClasseAvant < 0)); Assert.IsTrue(Lire("amenagement").Vues.All(v => v.ClasseAvant >= 0) && Lire("amenagement").Vues.Any(v => v.Classe > v.ClasseAvant)); var puits = Lire("puits"); Assert.IsNull(puits.Eau); Assert.IsEmpty(puits.Vues);
-            var neuf = puits.Points.Single(p => p.SouillureAvant < 0); Assert.AreEqual((ClientCite.PUITS, 553, -1L), (neuf.Sorte, neuf.Lot, neuf.HabitantsAvant)); Assert.Greater(neuf.Habitants, 0); Assert.Less(puits.Apres.Morts, puits.Avant.Morts); Assert.IsTrue(Lire("salissant").Points.Any(p => p.Souillure > p.SouillureAvant && p.SouillureAvant >= 0)); Assert.IsEmpty(Lire("accepte").Points, "un logis ne salit aucun puits à vue");
+            var neuf = puits.Points.Single(p => p.SouillureAvant < 0); Assert.AreEqual((ClientCite.PUITS, LecteurJson.LireObjet(Devis("puits"))["lot"], -1L), (neuf.Sorte, (object)(double)neuf.Lot, neuf.HabitantsAvant)); Assert.Greater(neuf.Habitants, 0); Assert.Less(puits.Apres.Morts, puits.Avant.Morts); Assert.IsTrue(Lire("salissant").Points.Any(p => p.Souillure > p.SouillureAvant && p.SouillureAvant >= 0)); Assert.IsEmpty(Lire("accepte").Points, "un logis ne salit aucun puits à vue");
         }
 
         [Test]

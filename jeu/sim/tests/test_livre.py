@@ -209,14 +209,16 @@ def test_loger_les_foyers_que_le_livre_demande_suffit(monde, bien, usage):
     """Un bien manque : le livre dit quel maillon, et de combien de foyers. En loger autant pourvoit toute la ville ; un de moins n'y suffit pas."""
     cause, regles = _cause(monde, bien), T.charger_regles()
     assert (cause["usage"], cause["arret"], cause["matiere"]) == (usage, "trop_peu", None) and cause["foyers_de_plus"] > 1
-    lots, populations = _a_batir(monde, usage), [l.population for l in monde.cells[CHAMBERY].lieux]
+    ateliers, populations = T.au_travail(C.lire_cite(monde, CHAMBERY), 2185).ateliers[usage], [l.population for l in monde.cells[CHAMBERY].lieux]
+    rendement = sum(a.kg_par_jour for a in ateliers) / sum(a.foyers for a in ateliers)
+    lots = sorted(_a_batir(monde, usage), key=lambda lot: abs(T.prevoir(monde, CHAMBERY, lot, usage)["kg_par_jour"] - rendement))
 
     def part(n):
         essai = copy.deepcopy(monde)
         _ajouter(essai, *((lot, usage, 1) for lot in lots[:n]))  # une maison de bois loge un foyer
         return T.part_couverte(regles, usage, T.au_travail(C.lire_cite(essai, CHAMBERY), 2185).ateliers, populations)
 
-    # Le compte est au rendement d'aujourd'hui : à un foyer près, puisque deux places ne se valent pas.
+    # Le compte est au rendement d'aujourd'hui : à un foyer près, sur les places qui en approchent le plus.
     assert part(cause["foyers_de_plus"] + 1) >= 1 > part(cause["foyers_de_plus"] - 1)
 
 

@@ -25,6 +25,7 @@ namespace Forge.Pont
         public List<TerrasseDuSite> Terrasses = new List<TerrasseDuSite>();
         public List<OuvrageDuSite> Communs = new List<OuvrageDuSite>();
         public List<ChampDuSite> Champs = new List<ChampDuSite>();
+        public List<ZoneDuSite> Zones = new List<ZoneDuSite>();                          // les quartiers, et qui y vit
         public List<LotDuSite> Lots = new List<LotDuSite>();
         public HashSet<string> Parties = new HashSet<string>();                          // ce que la ville a au premier jour : village, enceinte, forteresse
         public int EtapeDeLaForteresse, EtapeDeLEnceinte;                                // 0 : il n'y en a pas
@@ -36,6 +37,7 @@ namespace Forge.Pont
     public sealed class EnceinteDuSite { public string Nom; public Vector2[] Contour; public List<(string nom, Vector2 ou)> Portes = new List<(string, Vector2)>(); }
     public sealed class TerrasseDuSite { public string Nom; public float Niveau; public Vector2[] Contour; }
     public sealed class ChampDuSite { public string Culture; public Vector2[] Contour; }
+    public sealed class ZoneDuSite { public string Nom, Classe; public Vector2[] Contour; }
     // D'où vient la pierre : une entaille dans un coteau. Son lacet tourne le dos au front de taille.
     public sealed class CarriereDuSite { public string Nom; public Vector2 Milieu; public float Cap, Largeur, Profondeur, Niveau; }
 
@@ -51,7 +53,7 @@ namespace Forge.Pont
     // Un lot : sa façade, vue de la rue de gauche à droite, la maison qu'il porte ou porterait, et sa cour.
     public sealed class LotDuSite
     {
-        public int Rang; public Vector2 A, B; public float Profondeur, Fond; public string Quartier, Usage; public int Foyers, Niveau, Etages; public bool Pignon;
+        public int Rang; public Vector2 A, B; public float Profondeur, Fond; public string Quartier, Usage, Classe; public int Foyers, Niveau, Etages, Zone; public bool Pignon; // `Zone` : son rang dans `SiteLu.Zones` ; `Classe` : la sienne
         public float Largeur => Vector2.Distance(A, B);
         public Vector2 Vers => (B - A).normalized;
         public Vector2 VersLeFond { get { var d = Vers; return new Vector2(-d.y, d.x); } }
@@ -105,6 +107,7 @@ namespace Forge.Pont
             foreach (var (o, c) in Objets(r, "terrasses")) s.Terrasses.Add(new TerrasseDuSite { Nom = Texte(o, c + ".nom"), Niveau = Reel(o, c + ".niveau"), Contour = Points(o, c + ".contour") });
             foreach (var (o, c) in Objets(r, "communs")) s.Communs.Add(Ouvrage(o, c));
             foreach (var (o, c) in Objets(r, "champs")) s.Champs.Add(new ChampDuSite { Culture = Texte(o, c + ".culture"), Contour = Points(o, c + ".contour") });
+            foreach (var (o, c) in Objets(r, "zones")) s.Zones.Add(new ZoneDuSite { Nom = Texte(o, c + ".nom"), Classe = Texte(o, c + ".classe"), Contour = Points(o, c + ".contour") });
             Lots(s, Objet(r, "lots"));
             var jour = Objet(r, "premier_jour"); foreach (string p in Rangees(jour, "premier_jour.parties", true)) s.Parties.Add(p);
             s.EtapeDeLaForteresse = (int)ServiceLocal.Entier(jour, "premier_jour.forteresse", 0); s.EtapeDeLEnceinte = (int)ServiceLocal.Entier(jour, "premier_jour.enceinte", 0);
@@ -128,12 +131,13 @@ namespace Forge.Pont
         {
             string[] champs = Rangees(lots, "lots.champs"); var lignes = Liste(lots, "lots.lignes");
             int Rang(string champ) { int k = Array.IndexOf(champs, champ); return k >= 0 ? k : throw new ServiceLocal.Refusee("clé lots.champs : la colonne " + champ + " manque"); }
-            int ax = Rang("ax"), ay = Rang("ay"), bx = Rang("bx"), by = Rang("by"), profondeur = Rang("profondeur_m"), fond = Rang("fond_m"), quartier = Rang("quartier"), foyers = Rang("foyers"), niveau = Rang("niveau"), etages = Rang("etages"), usage = Rang("usage"), pignon = Rang("pignon");
+            int ax = Rang("ax"), ay = Rang("ay"), bx = Rang("bx"), by = Rang("by"), profondeur = Rang("profondeur_m"), fond = Rang("fond_m"), quartier = Rang("quartier"), foyers = Rang("foyers"), niveau = Rang("niveau"), etages = Rang("etages"), usage = Rang("usage"), pignon = Rang("pignon"), zone = Rang("zone");
             for (int i = 0; i < lignes.Count; i++)
             {
                 string c = "lots.lignes[" + i + "]"; if (!(lignes[i] is List<object> l) || l.Count != champs.Length) throw new ServiceLocal.Refusee("clé " + c + " : " + champs.Length + " valeurs attendues");
                 float R(int k) => (float)ServiceLocal.Nombre(l[k], c); string T(int k) => l[k] as string ?? throw ServiceLocal.Refus(c, "un texte", l[k]);
-                s.Lots.Add(new LotDuSite { Rang = i, A = new Vector2(R(ax), R(ay)), B = new Vector2(R(bx), R(by)), Profondeur = R(profondeur), Fond = R(fond), Quartier = T(quartier), Usage = T(usage), Foyers = (int)R(foyers), Niveau = (int)R(niveau), Etages = (int)R(etages), Pignon = R(pignon) > 0 });
+                s.Lots.Add(new LotDuSite { Rang = i, A = new Vector2(R(ax), R(ay)), B = new Vector2(R(bx), R(by)), Profondeur = R(profondeur), Fond = R(fond), Quartier = T(quartier), Usage = T(usage), Foyers = (int)R(foyers), Niveau = (int)R(niveau), Etages = (int)R(etages), Zone = (int)R(zone), Pignon = R(pignon) > 0 });
+                var lot = s.Lots[i]; if (lot.Zone < 0 || lot.Zone >= s.Zones.Count) throw new ServiceLocal.Refusee("clé " + c + " : la zone " + lot.Zone + " n'est pas de ce site"); lot.Classe = s.Zones[lot.Zone].Classe;
             }
         }
 

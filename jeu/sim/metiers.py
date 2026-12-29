@@ -360,8 +360,8 @@ def loger(places, n_foyers) -> dict:
 def au_travail(ville, n_foyers, malades=()):
     """La ville d'aujourd'hui vue de ses métiers, pour tant de foyers, et tant de `malades` : `(lot, personnes)`.
 
-    `loges` : lot → foyers qui y vivent. `ateliers` : usage → ses ateliers habités, le mieux placé d'abord, car ils
-    ouvrent dans cet ordre. `boutiques` : lot → foyers de marchands, la plus proche de la halle d'abord. `etables` :
+    `loges` : lot → foyers qui y vivent. `ateliers` : usage → ses ateliers habités, ceux de la ville d'abord, à qui le
+    ban donne la pratique, puis le mieux placé, car ils ouvrent dans cet ordre. `boutiques` : lot → foyers de marchands, la plus proche de la halle d'abord. `etables` :
     les foyers que leurs étables peuvent loger.
     """
     return _au_travail(ville.site.document["cell_id"], ville.foyers, ville.cite.maisons, ville.cite.ruines, ville.etapes["enceinte"],
@@ -389,7 +389,7 @@ def _au_travail(cell_id, premiers, neuves, ruines, enceinte, lisiere, n_foyers, 
             boutiques[lot], loin[lot] = foyers, round(_metres(cell_id, enceinte, ou).halle, _DECIMALES)
     return SimpleNamespace(
         loges=MappingProxyType(loges),
-        ateliers=MappingProxyType({usage: tuple(sorted((a for a in liste if a.journees > 0), key=lambda a: (a.par_kg, str(a.place))))
+        ateliers=MappingProxyType({usage: tuple(sorted((a for a in liste if a.journees > 0), key=lambda a: (not isinstance(a.place, str), a.par_kg, str(a.place))))
                                    for usage, liste in ateliers.items()}),
         boutiques=MappingProxyType({lot: boutiques[lot] for lot in sorted(boutiques, key=lambda l: (loin[l], l))}),
         etables=sum(site.lots[lot].foyers for lot, m in maisons.items() if m.usage == "etable"))

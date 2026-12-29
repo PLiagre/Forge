@@ -86,9 +86,15 @@ NOURRITURE = c.MARCHANDISE_NOURRITURE
 # retirées), le maître de 27 lieux de quatre cellules, les greniers (10 neufs, 10 retirés, 7 changés), les convois et
 # les cumuls mangé et perdu ; dans la photographie, les noms, le maître et la place des lieux de ces cellules. Aucune
 # cellule ne change hors du maître de ses lieux : la population reste 65 270 697.
+# Les quartiers de Chambéry (la classe de chacun décide de ses maisons) changent, au 365e tick, sa cellule (97 935
+# habitants au lieu de 97 876 : treize maisons brûlées au lieu de huit, une fièvre à peine plus forte) et, par les départs
+# et le grain vendu, six voisines, de trente-quatre habitants au plus ; avec elles, huit greniers, des convois et les
+# cumuls mangé et perdu ; s'y ajoutent l'état de sa halle, son bois coupé, ses ruines et ce qu'il pose (`metiers`,
+# `cites`, `quartiers`, `modificateurs`). Les 589 autres cellules, le registre et les personnes sont inchangés : la
+# population reste 65 270 697.
 EMPREINTES_365 = {
-    "linux": ("9f60b1ecb3e8b45bf0c4ab0e1dbfbad8774595da2afc01de81eecc0a26b0997f",
-              "38f0ac95aa86b98a00266394eae529eda6f74b6ccb80d55a5c94b17d1c6b3bb6"),
+    "linux": ("bb4eafcb1821838fa4337f40a4d7ef22c9b37c1ea4fecfbaf3e07a0be406c909",
+              "3de228b1b92c753e0e28f1c0d6fda1b8c7386a08086a15162288a202ae71f1cf"),
 }
 
 

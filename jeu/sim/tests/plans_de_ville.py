@@ -84,16 +84,25 @@ def dresser(monde, maisons):
     return monde
 
 
-def ciel(releve, jour, feu=False, fievre=False, maisons=1):
-    """La première graine qui donne ce jour-là à cette ville un feu d'au moins tant de maisons, ou une fièvre, et rien d'autre.
+def _tirer(graine, jour):
+    """Ce que cette graine donne ce jour-là à Chambéry : son nom, puis le feu, la fièvre et le vent."""
+    du_jour = f"{graine}:{CHAMBERY}:{jour}"
+    hasard = random.Random(du_jour)
+    return du_jour, *(hasard.random() for _ in range(3))
 
-    `releve` : la ville de ce jour, telle que `sim.quartiers.relever` la lit.
-    """
+
+def maisons_brulees(releve, graine, jour):
+    """Les maisons que le feu de ce jour prendrait à cette ville, s'il s'y déclare ; `releve` est la ville telle que `sim.quartiers.relever` la lit."""
+    du_jour, au_feu, _fievre, vent = _tirer(graine, jour)
+    if au_feu * c.CALENDAR_DAYS_PER_YEAR >= releve.feux_par_an:
+        return ()
+    return quartiers._courir(releve, quartiers._designer(releve.departs, du_jour), vent)
+
+
+def ciel(releve, jour, feu=False, fievre=False, maisons=1, apres=None):
+    """La première graine, passé `apres`, qui donne ce jour-là à cette ville un feu d'au moins tant de maisons, ou une fièvre, et rien d'autre."""
     an, malades = c.CALENDAR_DAYS_PER_YEAR, math.fsum(releve.fievres)
-    for graine in itertools.count():
-        du_jour = f"{graine}:{CHAMBERY}:{jour}"
-        hasard = random.Random(du_jour)
-        au_feu, a_la_fievre, vent = (hasard.random() for _ in range(3))
-        if (au_feu * an < releve.feux_par_an, a_la_fievre * an < malades) == (feu, fievre) and (
-                not feu or len(quartiers._courir(releve, quartiers._designer(releve.departs, du_jour), vent)) >= maisons):
+    for graine in itertools.count(0 if apres is None else apres + 1):
+        _nom, au_feu, a_la_fievre, _vent = _tirer(graine, jour)
+        if (au_feu * an < releve.feux_par_an, a_la_fievre * an < malades) == (feu, fievre) and (not feu or len(maisons_brulees(releve, graine, jour)) >= maisons):
             return graine

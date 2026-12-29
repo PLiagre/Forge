@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Forge.Pont;
 using NUnit.Framework;
 using Unity.Mathematics;
@@ -51,6 +52,17 @@ namespace Forge.Montagne.Tests
             CollectionAssert.IsSubsetOf(s.Lots.Select(l => l.Quartier).Distinct(), new[] { "bourg", "faubourg", "village", "terrasse" });
             Assert.IsTrue(s.Enceintes.All(e => e.Portes.Count == 3 && e.Portes.All(p => e.Contour.Any(c => Vector2.Distance(c, p.ou) < 0.01f))), "une porte hors de son mur");
             Assert.IsTrue(s.Lots.All(l => l.Fond >= l.Profondeur && l.Largeur > 5 && l.Niveau >= 1 && l.Niveau <= 3 && l.Foyers >= 1));
+            Assert.Greater(s.Zones.Select(z => z.Classe).Distinct().Count(), 4, "les quartiers se ressemblent"); Assert.IsTrue(s.Zones.All(z => z.Nom.Length > 0 && z.Contour.Length >= 3 && s.Lots.Any(l => s.Zones[l.Zone] == z)), "un quartier sans maison");
+            Assert.IsTrue(s.Lots.All(l => l.Classe == s.Zones[l.Zone].Classe), "un lot d'une autre classe que son quartier");
+        }
+
+        // Un lot qui se dit d'un quartier que le site ne sert pas arrête la lecture au lieu de prendre le premier venu.
+        [Test]
+        public void Un_lot_hors_de_tout_quartier_se_refuse()
+        {
+            string servi = Servi(); var ligne = Regex.Match(servi.Substring(servi.IndexOf("\"pignon\"", StringComparison.Ordinal)), @"\[-?[\d.]+,[^\[\]]*,(\d+)\]"); Assert.IsTrue(ligne.Success, "aucun lot");
+            var l = ClientSite.Relire(servi.Replace(ligne.Value, ligne.Value.Substring(0, ligne.Groups[1].Index - ligne.Index) + Site().Zones.Count + "]"));
+            Assert.IsFalse(l.Presente); StringAssert.Contains("la zone " + Site().Zones.Count, l.Absence);
         }
 
         [TestCase("\"pente_max\"", null)]
@@ -58,6 +70,7 @@ namespace Forge.Montagne.Tests
         [TestCase("\"eau\"", "eau")]
         [TestCase("\"premier_jour\"", "premier_jour")]
         [TestCase("\"fond_m\"", "fond_m")]
+        [TestCase("\"zones\"", "zones")]
         public void Une_cle_qui_manque_est_nommee(string cle, string dite)
         {
             var l = ClientSite.Relire(Servi().Replace(cle, "\"autre\""));

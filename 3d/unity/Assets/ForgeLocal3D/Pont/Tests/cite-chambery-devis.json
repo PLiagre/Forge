@@ -1,8 +1,8 @@
 {
  "accepte": {
   "atelier": null,
-  "avance_kg": 393,
-  "bois_kg": 12055.0,
+  "avance_kg": 348,
+  "bois_kg": 10743.0,
   "bras_par_jour": 12,
   "cell_id": 10433,
   "de": 0,
@@ -19,30 +19,30 @@
   "endroit": {
    "ans": 10,
    "apres": {
-    "fievres": 13.090274,
-    "incendies": 7.875173,
-    "maisons": 16.862163,
-    "morts": 447.498835
+    "fievres": 12.643335,
+    "incendies": 7.145969,
+    "maisons": 20.311629,
+    "morts": 445.452726
    },
    "avant": {
-    "fievres": 13.112521,
-    "incendies": 7.863752,
-    "maisons": 16.812263,
-    "morts": 448.149138
+    "fievres": 12.658382,
+    "incendies": 7.142969,
+    "maisons": 20.308629,
+    "morts": 444.449228
    },
    "eau": {
-    "m": 83.795621,
+    "m": 96.074984,
     "nom": "Puits des Prêcheurs",
     "sorte": "puits"
    },
    "points": [],
    "vues": [
     {
-     "classe": 2,
+     "classe": 3,
      "classe_avant": null,
-     "mot": "Sale",
+     "mot": "Infecte",
      "nom": "L'eau",
-     "valeur": 0.533468,
+     "valeur": 0.553176,
      "vue": "eau"
     },
     {
@@ -50,7 +50,7 @@
      "classe_avant": null,
      "mot": "Les uns sur les autres",
      "nom": "La foule",
-     "valeur": 18.664071,
+     "valeur": 20.942925,
      "vue": "foule"
     },
     {
@@ -58,15 +58,15 @@
      "classe_avant": null,
      "mot": "Meurtrière",
      "nom": "La fièvre",
-     "valeur": 1.657233,
+     "valeur": 2.026585,
      "vue": "fievre"
     },
     {
-     "classe": 1,
+     "classe": 0,
      "classe_avant": null,
-     "mot": "Exposée",
+     "mot": "Sûre",
      "nom": "Le feu",
-     "valeur": 0.021488,
+     "valeur": 0.002996,
      "vue": "feu"
     },
     {
@@ -74,19 +74,19 @@
      "classe_avant": null,
      "mot": "Moyens",
      "nom": "Les chemins",
-     "valeur": 0.015172,
+     "valeur": 0.014526,
      "vue": "chemins"
     }
    ]
   },
   "geste": "batir",
-  "grain_kg": 393,
-  "journees": 131,
-  "jours": 11,
-  "lot": 553,
+  "grain_kg": 348,
+  "journees": 116,
+  "jours": 10,
+  "lot": 557,
   "nom": "Maison de bois et de chaume",
   "ouvrage": "maison",
-  "pierre_kg": 8037.0,
+  "pierre_kg": 7162.0,
   "planches_kg": 0.0,
   "refus": null,
   "usage": "logis",
@@ -94,122 +94,122 @@
  },
  "amenagement": {
   "atelier": {
-   "bras": 2,
+   "bras": 4,
    "dans_les_murs": true,
-   "foyers": 1,
+   "foyers": 2,
    "frein": "farine",
-   "halle_m": 126.306013,
-   "kg_par_jour": 277.932668,
-   "manque_kg_par_jour": 3641.417496,
+   "halle_m": 101.603487,
+   "kg_par_jour": 560.795931,
+   "manque_kg_par_jour": 2837.183608,
    "matieres": [
     {
      "dit": "attend le four",
-     "kg_par_jour": 208.449501,
+     "kg_par_jour": 420.596948,
      "matiere": "farine",
      "nom": "Farine",
      "reste_kg_par_jour": 0.0
     },
     {
      "dit": "les taillis du bourg, à deux lieues",
-     "kg_par_jour": 166.759601,
+     "kg_par_jour": 336.477558,
      "matiere": "fagots",
      "nom": "Fagots",
-     "reste_kg_par_jour": 35799.688529
+     "reste_kg_par_jour": 35317.148196
     }
    ],
    "part_a_l_eau": 0.0,
-   "part_a_l_etabli": 0.555865,
-   "part_a_la_halle": 0.028522,
-   "part_a_la_matiere": 0.393719,
-   "part_en_chemin": 0.021893,
-   "porte_m": 97.484557,
+   "part_a_l_etabli": 0.560796,
+   "part_a_la_halle": 0.023148,
+   "part_a_la_matiere": 0.398445,
+   "part_en_chemin": 0.017611,
+   "porte_m": 196.044583,
    "produit": "pain",
    "produit_dit": "Pain",
-   "riviere_m": 153.679639,
+   "riviere_m": 203.318945,
    "utile_kg_par_jour": 0.0
   },
-  "avance_kg": 99,
-  "bois_kg": 2273.0,
+  "avance_kg": 258,
+  "bois_kg": 2116.0,
   "bras_par_jour": 12,
   "cell_id": 10433,
-  "de": 1,
+  "de": 3,
   "dit": "cuit le pain de la ville : moins de morts",
   "effets": [],
   "endroit": {
    "ans": 10,
    "apres": {
-    "fievres": 13.112521,
-    "incendies": 8.055013,
-    "maisons": 17.500452,
-    "morts": 448.45383
+    "fievres": 12.658382,
+    "incendies": 7.207395,
+    "maisons": 20.373055,
+    "morts": 444.462113
    },
    "avant": {
-    "fievres": 13.112521,
-    "incendies": 7.863752,
-    "maisons": 16.812263,
-    "morts": 448.149138
+    "fievres": 12.658382,
+    "incendies": 7.142969,
+    "maisons": 20.308629,
+    "morts": 444.449228
    },
    "eau": {
-    "m": 112.238446,
-    "nom": "Fontaine de la place",
-    "sorte": "fontaine"
+    "m": 83.132416,
+    "nom": "Puits de la rue Basse",
+    "sorte": "puits"
    },
    "points": [],
    "vues": [
     {
-     "classe": 0,
-     "classe_avant": 0,
-     "mot": "Claire",
+     "classe": 2,
+     "classe_avant": 2,
+     "mot": "Sale",
      "nom": "L'eau",
-     "valeur": 0.151121,
+     "valeur": 0.531437,
      "vue": "eau"
     },
     {
-     "classe": 2,
-     "classe_avant": 2,
-     "mot": "Entassés",
-     "nom": "La foule",
-     "valeur": 15.834964,
-     "vue": "foule"
-    },
-    {
      "classe": 0,
      "classe_avant": 0,
-     "mot": "Rare",
-     "nom": "La fièvre",
-     "valeur": 0.056757,
-     "vue": "fievre"
-    },
-    {
-     "classe": 2,
-     "classe_avant": 1,
-     "mot": "En danger",
-     "nom": "Le feu",
-     "valeur": 0.200831,
-     "vue": "feu"
+     "mot": "Au large",
+     "nom": "La foule",
+     "valeur": 10.397644,
+     "vue": "foule"
     },
     {
      "classe": 1,
      "classe_avant": 1,
-     "mot": "Moyens",
+     "mot": "Fréquente",
+     "nom": "La fièvre",
+     "valeur": 0.914885,
+     "vue": "fievre"
+    },
+    {
+     "classe": 1,
+     "classe_avant": 0,
+     "mot": "Exposée",
+     "nom": "Le feu",
+     "valeur": 0.064684,
+     "vue": "feu"
+    },
+    {
+     "classe": 2,
+     "classe_avant": 2,
+     "mot": "Longs",
      "nom": "Les chemins",
-     "valeur": 0.01392,
+     "valeur": 0.021043,
      "vue": "chemins"
     }
    ]
   },
   "geste": "amenager",
-  "grain_kg": 99,
-  "journees": 33,
-  "jours": 3,
-  "lot": 120,
-  "nom": "Maison de bois et de chaume",
+  "grain_kg": 258,
+  "journees": 86,
+  "jours": 8,
+  "lot": 122,
+  "nom": "Maison de pierre et d'ardoise",
   "ouvrage": "maison",
-  "pierre_kg": 1137.0,
+  "pierre_kg": 12984.0,
   "planches_kg": 0.0,
   "refus": null,
   "usage": "four",
-  "vers": 1
+  "vers": 3
  },
  "atelier": {
   "atelier": {
@@ -217,38 +217,38 @@
    "dans_les_murs": true,
    "foyers": 1,
    "frein": null,
-   "halle_m": 150.00632,
-   "kg_par_jour": 1.386735,
-   "manque_kg_par_jour": 72.255722,
+   "halle_m": 181.998194,
+   "kg_par_jour": 1.378802,
+   "manque_kg_par_jour": 66.783787,
    "matieres": [
     {
      "dit": "les mines des Hurtières, en Maurienne, où le minerai est fondu",
-     "kg_par_jour": 1.733419,
+     "kg_par_jour": 1.723503,
      "matiere": "fer",
      "nom": "Fer",
      "reste_kg_par_jour": null
     },
     {
      "dit": "les charbonniers des Bauges",
-     "kg_par_jour": 4.160206,
+     "kg_par_jour": 4.136406,
      "matiere": "charbon",
      "nom": "Charbon de bois",
-     "reste_kg_par_jour": 1925.466849
+     "reste_kg_par_jour": 1909.051043
     }
    ],
    "part_a_l_eau": 0.0,
-   "part_a_l_etabli": 0.693368,
-   "part_a_la_halle": 0.000169,
-   "part_a_la_matiere": 0.280462,
-   "part_en_chemin": 0.026001,
-   "porte_m": 127.921328,
+   "part_a_l_etabli": 0.689401,
+   "part_a_la_halle": 0.000204,
+   "part_a_la_matiere": 0.278849,
+   "part_en_chemin": 0.031546,
+   "porte_m": 113.566556,
    "produit": "outils",
    "produit_dit": "Outils",
-   "riviere_m": 388.275072,
-   "utile_kg_par_jour": 1.386735
+   "riviere_m": 425.40728,
+   "utile_kg_par_jour": 1.378802
   },
-  "avance_kg": 393,
-  "bois_kg": 12055.0,
+  "avance_kg": 348,
+  "bois_kg": 10743.0,
   "bras_par_jour": 12,
   "cell_id": 10433,
   "de": 0,
@@ -257,30 +257,30 @@
   "endroit": {
    "ans": 10,
    "apres": {
-    "fievres": 13.090274,
-    "incendies": 8.009474,
-    "maisons": 17.071567,
-    "morts": 447.595346
+    "fievres": 12.643335,
+    "incendies": 7.232969,
+    "maisons": 20.398629,
+    "morts": 445.496226
    },
    "avant": {
-    "fievres": 13.112521,
-    "incendies": 7.863752,
-    "maisons": 16.812263,
-    "morts": 448.149138
+    "fievres": 12.658382,
+    "incendies": 7.142969,
+    "maisons": 20.308629,
+    "morts": 444.449228
    },
    "eau": {
-    "m": 83.795621,
+    "m": 96.074984,
     "nom": "Puits des Prêcheurs",
     "sorte": "puits"
    },
    "points": [],
    "vues": [
     {
-     "classe": 2,
+     "classe": 3,
      "classe_avant": null,
-     "mot": "Sale",
+     "mot": "Infecte",
      "nom": "L'eau",
-     "valeur": 0.533468,
+     "valeur": 0.553176,
      "vue": "eau"
     },
     {
@@ -288,7 +288,7 @@
      "classe_avant": null,
      "mot": "Les uns sur les autres",
      "nom": "La foule",
-     "valeur": 18.664071,
+     "valeur": 20.942925,
      "vue": "foule"
     },
     {
@@ -296,15 +296,15 @@
      "classe_avant": null,
      "mot": "Meurtrière",
      "nom": "La fièvre",
-     "valeur": 1.657233,
+     "valeur": 2.026585,
      "vue": "fievre"
     },
     {
-     "classe": 2,
+     "classe": 1,
      "classe_avant": null,
-     "mot": "En danger",
+     "mot": "Exposée",
      "nom": "Le feu",
-     "valeur": 0.145491,
+     "valeur": 0.086441,
      "vue": "feu"
     },
     {
@@ -312,19 +312,19 @@
      "classe_avant": null,
      "mot": "Moyens",
      "nom": "Les chemins",
-     "valeur": 0.015172,
+     "valeur": 0.014526,
      "vue": "chemins"
     }
    ]
   },
   "geste": "batir",
-  "grain_kg": 393,
-  "journees": 131,
-  "jours": 11,
-  "lot": 553,
+  "grain_kg": 348,
+  "journees": 116,
+  "jours": 10,
+  "lot": 557,
   "nom": "Maison de bois et de chaume",
   "ouvrage": "maison",
-  "pierre_kg": 8037.0,
+  "pierre_kg": 7162.0,
   "planches_kg": 0.0,
   "refus": null,
   "usage": "forge",
@@ -380,84 +380,71 @@
   "endroit": {
    "ans": 10,
    "apres": {
-    "fievres": 14.808501,
-    "incendies": 7.863752,
-    "maisons": 16.50719,
-    "morts": 420.364491
+    "fievres": 13.360928,
+    "incendies": 7.142969,
+    "maisons": 20.259718,
+    "morts": 428.191609
    },
    "avant": {
-    "fievres": 13.112521,
-    "incendies": 7.863752,
-    "maisons": 16.812263,
-    "morts": 448.149138
+    "fievres": 12.658382,
+    "incendies": 7.142969,
+    "maisons": 20.308629,
+    "morts": 444.449228
    },
    "eau": null,
    "points": [
     {
      "classe": 1,
-     "fievres": 1.69598,
-     "habitants": 800,
+     "fievres": 0.702546,
+     "habitants": 310,
      "habitants_avant": null,
-     "lot": 553,
+     "lot": 557,
      "mot": "Trouble",
-     "nom": "Puits neuf, Rue des Prêcheurs",
+     "nom": "Puits neuf, Ruelle du Pré",
      "sorte": "puits",
      "souillent": [
       {
        "lots": [
         356,
-        89,
+        495,
         37,
-        506,
+        123,
         111,
-        325,
-        33,
-        85,
-        171,
+        89,
         119,
-        143,
-        91,
-        478,
-        289
+        143
        ],
        "nom": "Logis",
-       "part": 0.46047,
+       "part": 0.410928,
        "usage": "logis"
       },
       {
        "lots": [
-        495,
-        98
+        506
        ],
-       "nom": "Étable",
-       "part": 0.26805,
-       "usage": "etable"
+       "nom": "Tissage",
+       "part": 0.314874,
+       "usage": "tissage"
       },
       {
        "lots": [
         473,
-        123,
-        365,
-        174,
-        472,
-        71,
-        105,
-        418
+        325
        ],
        "nom": "Échoppe",
-       "part": 0.218487,
+       "part": 0.160591,
        "usage": "echoppe"
       },
       {
        "lots": [
         194
        ],
-       "nom": "Four",
-       "part": 0.052992,
-       "usage": "four"
+       "nom": "Étable",
+       "part": 0.113607,
+       "usage": "etable"
       }
      ],
-     "souillure": 0.345403,
+     "souillure": 0.214559,
      "souillure_avant": null
     }
    ],
@@ -467,7 +454,7 @@
   "grain_kg": 312,
   "journees": 104,
   "jours": 9,
-  "lot": 553,
+  "lot": 557,
   "nom": "Puits",
   "ouvrage": "maison",
   "pierre_kg": 9000.0,
@@ -478,8 +465,8 @@
  },
  "ruine": {
   "atelier": null,
-  "avance_kg": 447,
-  "bois_kg": 15346.0,
+  "avance_kg": 462,
+  "bois_kg": 15532.0,
   "bras_par_jour": 12,
   "cell_id": 10433,
   "de": 0,
@@ -496,20 +483,20 @@
   "endroit": {
    "ans": 10,
    "apres": {
-    "fievres": 13.108518,
-    "incendies": 7.878382,
-    "maisons": 16.830179,
-    "morts": 449.093212
+    "fievres": 12.696374,
+    "incendies": 7.155098,
+    "maisons": 20.320757,
+    "morts": 445.024057
    },
    "avant": {
-    "fievres": 13.112521,
-    "incendies": 7.863752,
-    "maisons": 16.812263,
-    "morts": 448.149138
+    "fievres": 12.658382,
+    "incendies": 7.142969,
+    "maisons": 20.308629,
+    "morts": 444.449228
    },
    "eau": {
-    "m": 51.392518,
-    "nom": "Puits des Prêcheurs",
+    "m": 41.453263,
+    "nom": "Puits de la place",
     "sorte": "puits"
    },
    "points": [],
@@ -519,7 +506,7 @@
      "classe_avant": null,
      "mot": "Sale",
      "nom": "L'eau",
-     "valeur": 0.535798,
+     "valeur": 0.42404,
      "vue": "eau"
     },
     {
@@ -527,15 +514,15 @@
      "classe_avant": null,
      "mot": "Les uns sur les autres",
      "nom": "La foule",
-     "valeur": 17.594239,
+     "valeur": 17.383261,
      "vue": "foule"
     },
     {
-     "classe": 3,
+     "classe": 1,
      "classe_avant": null,
-     "mot": "Meurtrière",
+     "mot": "Fréquente",
      "nom": "La fièvre",
-     "valeur": 1.578529,
+     "valeur": 0.881549,
      "vue": "fievre"
     },
     {
@@ -543,7 +530,7 @@
      "classe_avant": null,
      "mot": "Sûre",
      "nom": "Le feu",
-     "valeur": 0.00684,
+     "valeur": 0.004164,
      "vue": "feu"
     },
     {
@@ -551,16 +538,16 @@
      "classe_avant": null,
      "mot": "Moyens",
      "nom": "Les chemins",
-     "valeur": 0.013008,
+     "valeur": 0.015574,
      "vue": "chemins"
     }
    ]
   },
   "geste": "batir",
-  "grain_kg": 447,
-  "journees": 149,
+  "grain_kg": 462,
+  "journees": 154,
   "jours": 13,
-  "lot": 5,
+  "lot": 1,
   "nom": "Maison de bois et de chaume",
   "ouvrage": "maison",
   "pierre_kg": 0.0,
@@ -575,31 +562,31 @@
    "dans_les_murs": true,
    "foyers": 1,
    "frein": null,
-   "halle_m": 100.255507,
-   "kg_par_jour": 1.451512,
-   "manque_kg_par_jour": 78.557354,
+   "halle_m": 40.187723,
+   "kg_par_jour": 1.457877,
+   "manque_kg_par_jour": 77.108814,
    "matieres": [
     {
      "dit": "les troupeaux de la province et les étables de la ville",
-     "kg_par_jour": 2.903024,
+     "kg_par_jour": 2.915753,
      "matiere": "peaux",
      "nom": "Peaux",
-     "reste_kg_par_jour": 103.966095
+     "reste_kg_par_jour": 99.753947
     }
    ],
-   "part_a_l_eau": 0.082504,
-   "part_a_l_etabli": 0.870907,
-   "part_a_la_halle": 0.000118,
-   "part_a_la_matiere": 0.029093,
-   "part_en_chemin": 0.017378,
-   "porte_m": 200.61841,
+   "part_a_l_eau": 0.089054,
+   "part_a_l_etabli": 0.874726,
+   "part_a_la_halle": 4.8e-05,
+   "part_a_la_matiere": 0.029207,
+   "part_en_chemin": 0.006966,
+   "porte_m": 156.377758,
    "produit": "cuir",
    "produit_dit": "Cuir",
-   "riviere_m": 279.826511,
-   "utile_kg_par_jour": 1.451512
+   "riviere_m": 300.723598,
+   "utile_kg_par_jour": 1.457877
   },
-  "avance_kg": 399,
-  "bois_kg": 12208.0,
+  "avance_kg": 462,
+  "bois_kg": 15532.0,
   "bras_par_jour": 12,
   "cell_id": 10433,
   "de": 0,
@@ -608,28 +595,28 @@
   "endroit": {
    "ans": 10,
    "apres": {
-    "fievres": 13.42056,
-    "incendies": 7.870923,
-    "maisons": 16.819433,
-    "morts": 454.101342
+    "fievres": 13.035961,
+    "incendies": 7.155098,
+    "maisons": 20.320757,
+    "morts": 457.228438
    },
    "avant": {
-    "fievres": 13.112521,
-    "incendies": 7.863752,
-    "maisons": 16.812263,
-    "morts": 448.149138
+    "fievres": 12.658382,
+    "incendies": 7.142969,
+    "maisons": 20.308629,
+    "morts": 444.449228
    },
    "eau": {
-    "m": 33.857445,
-    "nom": "Fontaine de la place",
-    "sorte": "fontaine"
+    "m": 41.453263,
+    "nom": "Puits de la place",
+    "sorte": "puits"
    },
    "points": [
     {
      "classe": 2,
-     "fievres": 2.698915,
-     "habitants": 1625,
-     "habitants_avant": 1630,
+     "fievres": 2.758892,
+     "habitants": 1635,
+     "habitants_avant": 1610,
      "lot": null,
      "mot": "Sale",
      "nom": "Puits de la place",
@@ -638,157 +625,79 @@
       {
        "lots": [
         34,
-        6,
+        19,
+        10,
         4,
-        22,
-        375,
-        27,
         55,
-        30,
-        1,
-        53,
+        6,
+        22,
+        27,
         412,
+        53,
+        0,
         13,
-        102,
-        408,
-        2,
-        116,
+        145,
         21,
+        2,
+        107,
+        12,
         36,
         17,
         3,
+        23,
+        24,
         80,
-        157,
-        72
+        157
        ],
        "nom": "Échoppe",
-       "part": 0.582628,
+       "part": 0.620408,
        "usage": "echoppe"
       },
       {
        "lots": [
-        10,
-        7,
-        19,
-        225,
         101,
-        145,
-        23,
-        24,
+        225,
+        102,
+        375,
+        30,
+        408,
+        116,
         29,
-        15
+        15,
+        72
        ],
        "nom": "Logis",
-       "part": 0.247681,
+       "part": 0.174606,
        "usage": "logis"
       },
       {
        "lots": [
-        0,
-        107
-       ],
-       "nom": "Étable",
-       "part": 0.091155,
-       "usage": "etable"
-      },
-      {
-       "lots": [
-        672
+        1
        ],
        "nom": "Tannerie",
-       "part": 0.067633,
+       "part": 0.159423,
        "usage": "tannerie"
       },
       {
        "lots": [
-        12
+        7
        ],
        "nom": "Four",
-       "part": 0.010903,
+       "part": 0.045562,
        "usage": "four"
       }
      ],
-     "souillure": 0.452853,
-     "souillure_avant": 0.435938
-    },
-    {
-     "classe": 0,
-     "fievres": 0.516913,
-     "habitants": 1590,
-     "habitants_avant": 1575,
-     "lot": null,
-     "mot": "Claire",
-     "nom": "Fontaine de la place",
-     "sorte": "fontaine",
-     "souillent": [
-      {
-       "lots": [
-        34,
-        375,
-        408,
-        27,
-        412,
-        22,
-        102,
-        30,
-        55,
-        53,
-        6,
-        4,
-        13,
-        116,
-        157,
-        273
-       ],
-       "nom": "Échoppe",
-       "part": 0.524849,
-       "usage": "echoppe"
-      },
-      {
-       "lots": [
-        225,
-        101,
-        10,
-        19,
-        7,
-        145,
-        483,
-        430,
-        243
-       ],
-       "nom": "Logis",
-       "part": 0.209401,
-       "usage": "logis"
-      },
-      {
-       "lots": [
-        672
-       ],
-       "nom": "Tannerie",
-       "part": 0.20685,
-       "usage": "tannerie"
-      },
-      {
-       "lots": [
-        107,
-        463
-       ],
-       "nom": "Étable",
-       "part": 0.0589,
-       "usage": "etable"
-      }
-     ],
-     "souillure": 0.182876,
-     "souillure_avant": 0.151121
+     "souillure": 0.458958,
+     "souillure_avant": 0.417649
     }
    ],
    "vues": [
     {
-     "classe": 0,
+     "classe": 2,
      "classe_avant": null,
-     "mot": "Claire",
+     "mot": "Sale",
      "nom": "L'eau",
-     "valeur": 0.182876,
+     "valeur": 0.458958,
      "vue": "eau"
     },
     {
@@ -796,15 +705,15 @@
      "classe_avant": null,
      "mot": "Les uns sur les autres",
      "nom": "La foule",
-     "valeur": 18.430384,
+     "valeur": 17.383261,
      "vue": "foule"
     },
     {
-     "classe": 0,
+     "classe": 2,
      "classe_avant": null,
-     "mot": "Rare",
+     "mot": "Forte",
      "nom": "La fièvre",
-     "valeur": 0.107798,
+     "valeur": 1.072273,
      "vue": "fievre"
     },
     {
@@ -812,7 +721,7 @@
      "classe_avant": null,
      "mot": "Sûre",
      "nom": "Le feu",
-     "valeur": 0.003521,
+     "valeur": 0.004164,
      "vue": "feu"
     },
     {
@@ -820,19 +729,19 @@
      "classe_avant": null,
      "mot": "Moyens",
      "nom": "Les chemins",
-     "valeur": 0.019037,
+     "valeur": 0.015574,
      "vue": "chemins"
     }
    ]
   },
   "geste": "batir",
-  "grain_kg": 399,
-  "journees": 133,
-  "jours": 12,
-  "lot": 672,
+  "grain_kg": 462,
+  "journees": 154,
+  "jours": 13,
+  "lot": 1,
   "nom": "Maison de bois et de chaume",
   "ouvrage": "maison",
-  "pierre_kg": 8139.0,
+  "pierre_kg": 0.0,
   "planches_kg": 0.0,
   "refus": null,
   "usage": "tannerie",
@@ -840,8 +749,8 @@
  },
  "sans_grain": {
   "atelier": null,
-  "avance_kg": 393,
-  "bois_kg": 12055.0,
+  "avance_kg": 348,
+  "bois_kg": 10743.0,
   "bras_par_jour": 12,
   "cell_id": 10433,
   "de": 0,
@@ -858,30 +767,30 @@
   "endroit": {
    "ans": 10,
    "apres": {
-    "fievres": 13.090274,
-    "incendies": 7.875173,
-    "maisons": 16.862163,
-    "morts": 447.498835
+    "fievres": 12.643335,
+    "incendies": 7.145969,
+    "maisons": 20.311629,
+    "morts": 445.452726
    },
    "avant": {
-    "fievres": 13.112521,
-    "incendies": 7.863752,
-    "maisons": 16.812263,
-    "morts": 448.149138
+    "fievres": 12.658382,
+    "incendies": 7.142969,
+    "maisons": 20.308629,
+    "morts": 444.449228
    },
    "eau": {
-    "m": 83.795621,
+    "m": 96.074984,
     "nom": "Puits des Prêcheurs",
     "sorte": "puits"
    },
    "points": [],
    "vues": [
     {
-     "classe": 2,
+     "classe": 3,
      "classe_avant": null,
-     "mot": "Sale",
+     "mot": "Infecte",
      "nom": "L'eau",
-     "valeur": 0.533468,
+     "valeur": 0.553176,
      "vue": "eau"
     },
     {
@@ -889,7 +798,7 @@
      "classe_avant": null,
      "mot": "Les uns sur les autres",
      "nom": "La foule",
-     "valeur": 18.664071,
+     "valeur": 20.942925,
      "vue": "foule"
     },
     {
@@ -897,15 +806,15 @@
      "classe_avant": null,
      "mot": "Meurtrière",
      "nom": "La fièvre",
-     "valeur": 1.657233,
+     "valeur": 2.026585,
      "vue": "fievre"
     },
     {
-     "classe": 1,
+     "classe": 0,
      "classe_avant": null,
-     "mot": "Exposée",
+     "mot": "Sûre",
      "nom": "Le feu",
-     "valeur": 0.021488,
+     "valeur": 0.002996,
      "vue": "feu"
     },
     {
@@ -913,28 +822,28 @@
      "classe_avant": null,
      "mot": "Moyens",
      "nom": "Les chemins",
-     "valeur": 0.015172,
+     "valeur": 0.014526,
      "vue": "chemins"
     }
    ]
   },
   "geste": "batir",
-  "grain_kg": 393,
-  "journees": 131,
-  "jours": 11,
-  "lot": 553,
+  "grain_kg": 348,
+  "journees": 116,
+  "jours": 10,
+  "lot": 557,
   "nom": "Maison de bois et de chaume",
   "ouvrage": "maison",
-  "pierre_kg": 8037.0,
+  "pierre_kg": 7162.0,
   "planches_kg": 0.0,
-  "refus": "grenier insuffisant : 393 kg de grain d'avance demandés, 0 kg disponibles",
+  "refus": "grenier insuffisant : 348 kg de grain d'avance demandés, 0 kg disponibles",
   "usage": "logis",
   "vers": 1
  },
  "sans_place": {
   "cell_id": 10433,
   "geste": "ameliorer",
-  "lot": 546,
+  "lot": 547,
   "ouvrage": "maison",
   "refus": "un chantier y est déjà ouvert"
  }

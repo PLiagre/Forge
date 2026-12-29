@@ -4,6 +4,7 @@ import copy
 from http import HTTPStatus
 import json
 import math
+import statistics
 
 import pytest
 
@@ -52,6 +53,30 @@ def test_la_ville_loge_les_foyers_que_le_monde_compte(monde, site, foyers):
     # Une autre cellule garde la ville abstraite : des maisons sans lot.
     autre = base_de_cellule(monde, BISKRA)
     assert autre["maisons"] and all("lot" not in m for m in autre["maisons"])
+
+
+def test_chaque_quartier_a_sa_classe_et_ses_maisons(site, foyers):
+    """Un lot est du seul quartier qui contient sa maison, et la classe d'un quartier se lit dans ses maisons."""
+    zones, classes = site.document["zones"], {}
+    assert len({zone["nom"] for zone in zones}) == len(zones) >= 10
+    for lot in site.lots:
+        milieu = [statistics.fmean(point[k] for point in site.emprise(lot)) for k in range(2)]
+        assert [rang for rang, zone in enumerate(zones) if _dans(milieu, zone["contour"])] == [lot.zone], lot.rang
+        classes.setdefault(zones[lot.zone]["classe"], []).append(lot)
+    assert set(classes) == {"nobles", "marchands", "clercs", "artisans", "tanneurs", "petites gens", "paysans"}
+    assert min(len(lots) for lots in classes.values()) > 30, "un quartier presque vide"
+
+    def moyenne(classe, quoi):
+        return statistics.fmean(quoi(lot) for lot in classes[classe])
+
+    fortunes = [moyenne(classe, lambda lot: lot.niveau) for classe in ("nobles", "marchands", "clercs", "artisans", "tanneurs", "petites gens")]
+    assert fortunes == sorted(fortunes, reverse=True) and fortunes[0] - fortunes[-1] > 1
+    assert moyenne("marchands", lambda lot: lot.etages) > 1.5 > 1 > moyenne("petites gens", lambda lot: lot.etages) > moyenne("paysans", lambda lot: lot.etages)
+    echoppes = {classe: moyenne(classe, lambda lot: lot.usage == "echoppe") for classe in classes}
+    assert min(echoppes[c] for c in ("marchands", "artisans", "tanneurs")) > 2 * max(echoppes[c] for c in ("nobles", "clercs", "petites gens")) and echoppes["paysans"] == 0
+    # Les paysans vivent hors les murs, tous les autres dedans ; et chaque quartier a des maisons debout le premier jour.
+    assert all((zones[lot.zone]["classe"] == "paysans") == (lot.quartier in ("village", "faubourg")) for lot in site.lots)
+    assert {site.lots[m["lot"]].zone for m in site.base(foyers)["maisons"]} == set(range(len(zones)))
 
 
 def test_une_ville_plus_peuplee_a_plus_de_maisons_puis_se_serre(site):
@@ -208,6 +233,9 @@ def test_le_site_ne_change_ni_le_monde_ni_lui_meme(monde, site, foyers):
     (lambda d: d["relief"]["lignes"][3].pop(), "relief de 401 points"),
     (lambda d: d["lots"].update(lignes=[]), "lots absents"),
     (lambda d: d["lots"]["lignes"][0].__setitem__(d["lots"]["champs"].index("foyers"), 0), "lot sans foyer"),
+    (lambda d: d.pop("zones"), "champ zones absent"),
+    (lambda d: d["zones"].pop(), "lot hors de toute zone"),
+    (lambda d: d["lots"]["champs"].__setitem__(d["lots"]["champs"].index("zone"), "autre"), "lot hors de toute zone"),
 ])
 def test_un_site_incomplet_se_refuse_en_disant_quoi(site, alterer, attendu):
     document = copy.deepcopy(site.document)

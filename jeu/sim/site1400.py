@@ -35,7 +35,7 @@ class Site:
         self.document = document
         self.nom = nom
         self._bases = {}
-        for cle in ("cell_id", "seuils", "pente_max", "relief", "couvert", "carriere", "eau", "place", "rues", "enceintes", "forteresse", "lots"):
+        for cle in ("cell_id", "seuils", "pente_max", "relief", "couvert", "carriere", "eau", "place", "rues", "enceintes", "forteresse", "zones", "lots"):
             if cle not in document:
                 raise SiteInvalide(f"site {nom} : champ {cle} absent")
         for partie in _PARTIES:
@@ -51,6 +51,8 @@ class Site:
                           for rang, ligne in enumerate(document["lots"]["lignes"]))
         if not self.lots or any(lot.foyers < 1 for lot in self.lots):
             raise SiteInvalide(f"site {nom} : lots absents, ou lot sans foyer")
+        if any(not 0 <= getattr(lot, "zone", -1) < len(document["zones"]) for lot in self.lots):
+            raise SiteInvalide(f"site {nom} : lot hors de toute zone")
 
     # ---------- Le terrain ----------
 

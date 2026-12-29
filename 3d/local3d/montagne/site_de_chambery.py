@@ -459,29 +459,54 @@ def lotir(terrain, occupation, traces, tirage):
     return lots
 
 
+def zone_de(l):
+    """Le rang du quartier où se tient la maison d'un lot."""
+    c = np.mean(emprise(l["a"], l["b"], l["p"]), 0)
+    for k, (_nom, _classe, contour) in enumerate(plan.ZONES):
+        if dans_le_polygone(np.array(c[0]), np.array(c[1]), contour):
+            return k
+    raise ValueError(f"un lot hors de tout quartier, en ({c[0]:.0f}, {c[1]:.0f})")
+
+
 def peupler(lots, tirage):
-    """Dit de chaque lot ce qu'il porterait : ses foyers, son niveau, ses étages, son usage, et dans quel ordre il se bâtit."""
+    """Dit de chaque lot ce qu'il porterait : son quartier, son niveau, ses étages, son usage, ses foyers, et dans quel ordre il se bâtit.
+
+    La classe du quartier fait la maison (`plan.CLASSES`) ; à classe égale, la plus riche donne sur une grande rue ou touche aux riches."""
     for l in lots:
         c = np.mean(emprise(l["a"], l["b"], l["p"]), 0)
         largeur = float(np.linalg.norm(l["b"] - l["a"]))
-        centre = max(0.0, 1 - l["loin"] / 260)
-        t = tirage.random()
-        if l["quartier"] in ("bourg", "terrasse"):
-            l["niveau"] = 3 if t < 0.03 + 0.42 * centre ** 2.2 + (0.08 if l["rang_rue"] == 0 else 0) else 2 if t < 0.42 + 0.62 * centre else 1
-            l["etages"] = (1 if tirage.random() < 0.9 else 0) + (1 if tirage.random() < 0.25 + 0.6 * centre else 0)
-            l["usage"] = "echoppe" if tirage.random() < (0.62 if l["rang_rue"] == 0 else 0.22) else "etable" if tirage.random() < 0.13 else "logis"
-        else:
-            l["niveau"] = 1 if t < 0.72 else 2
-            l["etages"] = 1 if tirage.random() < 0.3 else 0
-            l["usage"] = "etable" if tirage.random() < 0.42 else "logis"
-        if l["niveau"] == 1:
-            l["etages"] = min(1, l["etages"])
-        l["foyers"] = max(1, round((largeur * l["p"]) / 29 * (1 + 0.62 * l["etages"]) * (1.0 if l["quartier"] == "bourg" else 0.62) * tirage.uniform(0.85, 1.15)))
+        l["zone"] = zone_de(l)
+        classe, sien = plan.CLASSES[plan.ZONES[l["zone"]][1]], random.Random(f"maison en {c[0]:.1f}, {c[1]:.1f}")
+        grande, serre = l["rang_rue"] == 0, l["quartier"] in ("bourg", "terrasse")
+        # Le rang d'un lot est sa clé dans une partie enregistrée : cette suite de tirages, dont l'ordre dépend, ne change pas, même là
+        # où plus rien ne la lit. Ce que porte un lot a ses propres tirages.
+        for _ in range(3 if serre else 2):
+            tirage.random()
+        if tirage.random() >= (0.62 if grande else 0.22) and serre:
+            tirage.random()
+        # Un rang de fortune entre 0 et 1, le même pour des voisines à un tirage près : les maisons riches se tiennent par pâtés.
+        fortune = sien.random() * 0.7 + 0.3 * (0.5 + 0.5 * float(bruit(c[0], c[1], 38, 73))) + (0.09 if grande else -0.03)
+        l["fortune"] = fortune
+        haut, haute, metier = sien.random(), sien.random(), sien.random()
+        l["etages"] = 0 if haut < classe["bas"] else 2 if haute < classe["haut"] else 1
+        l["usage"] = "echoppe" if metier < classe["echoppes"][grande] else "etable" if sien.random() < classe["etables"] else "logis"
+        l["serres"] = classe["foule"] * tirage.uniform(0.85, 1.15)
         l["pignon"] = bool(largeur < 8.2 and tirage.random() < 0.72)
         # Les quartiers se remplissent par taches, du centre vers les murs : les lots vides se touchent.
         tache = float(bruit(c[0], c[1], 44, 71)) + 0.5 * float(bruit(c[0], c[1], 19, 72))
         l["ordre"] = {"bourg": l["loin"] / 330 - 0.42 * tache + tirage.uniform(0, 0.2), "village": 0.35 + tirage.uniform(0, 0.42),
                       "faubourg": 0.62 + tirage.uniform(0, 0.4), "terrasse": 9 + tirage.random()}[l["quartier"]]
+    # Dans chaque quartier, les plus fortunés tiennent les belles maisons, à la part que dit leur classe.
+    for k, (_nom, classe, _contour) in enumerate(plan.ZONES):
+        siens = sorted((l for l in lots if l["zone"] == k), key=lambda l: l["fortune"])
+        pauvres, moyens, _riches = plan.CLASSES[classe]["niveaux"]
+        for rang, l in enumerate(siens):
+            part = (rang + 0.5) / len(siens)
+            l["niveau"] = 1 if part < pauvres else 2 if part < pauvres + moyens else 3
+            if l["niveau"] == 1:
+                l["etages"] = min(1, l["etages"])
+            largeur = float(np.linalg.norm(l["b"] - l["a"]))
+            l["foyers"] = max(1, round((largeur * l["p"]) / 29 * (1 + 0.62 * l["etages"]) * (1.0 if l["quartier"] == "bourg" else 0.62) * l["serres"]))
     lots.sort(key=lambda l: l["ordre"])
 
 
@@ -605,11 +630,12 @@ def fabriquer(image=None):
         "ponts": ponts,
         "enceintes": [{"nom": n, "contour": [arrondir(p) for p in m], "portes": [{"nom": q, "x": x, "y": y} for q, (x, y) in p]} for n, m, p in enceintes],
         "forteresse": plan.FORTERESSE,
+        "zones": [{"nom": n, "classe": c, "contour": [arrondir(p) for p in q]} for n, c, q in plan.ZONES],
         "terrasses": [{**t, "contour": [arrondir(p) for p in t["contour"]]} for t in plan.TERRASSES],
         "communs": [{**c, "rayon_m": round(math.hypot(*plan.tailles(c)) / 2, 1), "z": round(terrain.lire(c["x"], c["y"]), 2)} for c in plan.COMMUNS],
         "champs": [{"culture": k, "contour": [arrondir(p) for p in c]} for k, c in plan.CHAMPS],
-        "lots": {"champs": ["ax", "ay", "bx", "by", "profondeur_m", "fond_m", "quartier", "foyers", "niveau", "etages", "usage", "pignon", "serre_a", "serre_b"],
-                 "lignes": [[*arrondir(l["a"]), *arrondir(l["b"]), round(l["p"], 2), round(l["fond"], 2), l["quartier"], l["foyers"], l["niveau"], l["etages"], l["usage"], int(l["pignon"]), round(l["serre_a"], 2), round(l["serre_b"], 2)] for l in lots]},
+        "lots": {"champs": ["ax", "ay", "bx", "by", "profondeur_m", "fond_m", "quartier", "foyers", "niveau", "etages", "usage", "pignon", "serre_a", "serre_b", "zone"],
+                 "lignes": [[*arrondir(l["a"]), *arrondir(l["b"]), round(l["p"], 2), round(l["fond"], 2), l["quartier"], l["foyers"], l["niveau"], l["etages"], l["usage"], int(l["pignon"]), round(l["serre_a"], 2), round(l["serre_b"], 2), l["zone"]] for l in lots]},
     })
 
     # Le lointain : le vrai relief, au seizième de mètre, sur seize bits.
