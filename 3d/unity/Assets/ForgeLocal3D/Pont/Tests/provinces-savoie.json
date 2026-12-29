@@ -97,11 +97,11 @@
    "envoye_par_jour_kg": 0.0,
    "jours": 20,
    "mange_par_jour_kg": 73207.5,
-   "preleve_par_jour_kg": 4415.912589,
-   "recolte_par_jour_kg": 82686.509399,
+   "preleve_par_jour_kg": 4432.010601,
+   "recolte_par_jour_kg": 82992.900565,
    "recu_par_jour_kg": 0.0,
-   "reserve_jours": 217.064282,
-   "reserve_kg": 15890733.412985
+   "reserve_jours": 217.179473,
+   "reserve_kg": 15899166.286737
   },
   "habitants": 97610,
   "lieux": [
@@ -110,63 +110,63 @@
     "maitre": "grande-12",
     "nom": "Chambéry",
     "rang": 0,
-    "reserve_jours": 220.047987
+    "reserve_jours": 220.685913
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-1",
     "nom": "Grenoble",
     "rang": 1,
-    "reserve_jours": 216.688263
+    "reserve_jours": 216.738225
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-1",
     "nom": "campagne de Chambéry, à 69 km au sud-ouest",
     "rang": 2,
-    "reserve_jours": 216.687894
+    "reserve_jours": 216.737979
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-1",
     "nom": "campagne de Chambéry, à 66 km au sud",
     "rang": 3,
-    "reserve_jours": 216.687771
+    "reserve_jours": 216.737487
    },
    {
     "habitants": 10835,
     "maitre": "grande-12",
     "nom": "campagne de Chambéry, à l'est",
     "rang": 4,
-    "reserve_jours": 216.687771
+    "reserve_jours": 216.736871
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-5",
     "nom": "campagne de Chambéry, à 48 km au sud",
     "rang": 5,
-    "reserve_jours": 216.687648
+    "reserve_jours": 216.736502
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-5",
     "nom": "campagne de Chambéry, à 34 km au sud",
     "rang": 6,
-    "reserve_jours": 216.687279
+    "reserve_jours": 216.735764
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-5",
     "nom": "campagne de Chambéry, au sud-est",
     "rang": 7,
-    "reserve_jours": 216.686048
+    "reserve_jours": 216.735025
    },
    {
     "habitants": 10834,
     "maitre": "plausible-10433-8",
     "nom": "campagne de Chambéry, à 79 km au sud-ouest",
     "rang": 8,
-    "reserve_jours": 216.691404
+    "reserve_jours": 216.740385
    }
   ],
   "maison": "grande-12",
@@ -190,7 +190,7 @@
      {
       "ailleurs_max": -0.006,
       "ailleurs_min": -0.006,
-      "bourg": -0.078,
+      "bourg": -0.0885,
       "grandeur": "mort_ordinaire",
       "grandeur_nom": "Mort ordinaire"
      }
@@ -216,9 +216,9 @@
    {
     "effets": [
      {
-      "ailleurs_max": 0.0075,
-      "ailleurs_min": 0.0075,
-      "bourg": 0.1125,
+      "ailleurs_max": 0.009,
+      "ailleurs_min": 0.009,
+      "bourg": 0.135,
       "grandeur": "recolte",
       "grandeur_nom": "Récolte"
      }
@@ -260,14 +260,14 @@
      {
       "ailleurs_max": null,
       "ailleurs_min": null,
-      "bourg": 0.0735,
+      "bourg": 0.078,
       "grandeur": "commerce",
       "grandeur_nom": "Commerce"
      },
      {
-      "ailleurs_max": 0.0045,
-      "ailleurs_min": 0.0045,
-      "bourg": 0.0735,
+      "ailleurs_max": 0.006,
+      "ailleurs_min": 0.006,
+      "bourg": 0.078,
       "grandeur": "levee",
       "grandeur_nom": "Levée"
      }
@@ -396,11 +396,11 @@
    "envoye_par_jour_kg": 0.0,
    "jours": 30,
    "mange_par_jour_kg": 73207.5,
-   "preleve_par_jour_kg": 4613.611323,
-   "recolte_par_jour_kg": 86638.966534,
+   "preleve_par_jour_kg": 4630.46578,
+   "recolte_par_jour_kg": 86960.003354,
    "recu_par_jour_kg": 0.0,
-   "reserve_jours": 217.064282,
-   "reserve_kg": 15890733.412985
+   "reserve_jours": 217.179473,
+   "reserve_kg": 15899166.286737
   },
   "habitants": 97610,
   "lieux": [
@@ -409,63 +409,63 @@
     "maitre": "grande-12",
     "nom": "Chambéry",
     "rang": 0,
-    "reserve_jours": 220.047987
+    "reserve_jours": 220.685913
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-1",
     "nom": "Grenoble",
     "rang": 1,
-    "reserve_jours": 216.688263
+    "reserve_jours": 216.738225
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-1",
     "nom": "campagne de Chambéry, à 69 km au sud-ouest",
     "rang": 2,
-    "reserve_jours": 216.687894
+    "reserve_jours": 216.737979
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-1",
     "nom": "campagne de Chambéry, à 66 km au sud",
     "rang": 3,
-    "reserve_jours": 216.687771
+    "reserve_jours": 216.737487
    },
    {
     "habitants": 10835,
     "maitre": "grande-12",
     "nom": "campagne de Chambéry, à l'est",
     "rang": 4,
-    "reserve_jours": 216.687771
+    "reserve_jours": 216.736871
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-5",
     "nom": "campagne de Chambéry, à 48 km au sud",
     "rang": 5,
-    "reserve_jours": 216.687648
+    "reserve_jours": 216.736502
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-5",
     "nom": "campagne de Chambéry, à 34 km au sud",
     "rang": 6,
-    "reserve_jours": 216.687279
+    "reserve_jours": 216.735764
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-5",
     "nom": "campagne de Chambéry, au sud-est",
     "rang": 7,
-    "reserve_jours": 216.686048
+    "reserve_jours": 216.735025
    },
    {
     "habitants": 10834,
     "maitre": "plausible-10433-8",
     "nom": "campagne de Chambéry, à 79 km au sud-ouest",
     "rang": 8,
-    "reserve_jours": 216.691404
+    "reserve_jours": 216.740385
    }
   ],
   "maison": "grande-12",
@@ -489,7 +489,7 @@
      {
       "ailleurs_max": -0.006,
       "ailleurs_min": -0.006,
-      "bourg": -0.078,
+      "bourg": -0.0885,
       "grandeur": "mort_ordinaire",
       "grandeur_nom": "Mort ordinaire"
      }
@@ -515,9 +515,9 @@
    {
     "effets": [
      {
-      "ailleurs_max": 0.0075,
-      "ailleurs_min": 0.0075,
-      "bourg": 0.1125,
+      "ailleurs_max": 0.009,
+      "ailleurs_min": 0.009,
+      "bourg": 0.135,
       "grandeur": "recolte",
       "grandeur_nom": "Récolte"
      }
@@ -559,14 +559,14 @@
      {
       "ailleurs_max": null,
       "ailleurs_min": null,
-      "bourg": 0.0735,
+      "bourg": 0.078,
       "grandeur": "commerce",
       "grandeur_nom": "Commerce"
      },
      {
-      "ailleurs_max": 0.0045,
-      "ailleurs_min": 0.0045,
-      "bourg": 0.0735,
+      "ailleurs_max": 0.006,
+      "ailleurs_min": 0.006,
+      "bourg": 0.078,
       "grandeur": "levee",
       "grandeur_nom": "Levée"
      }
@@ -686,11 +686,11 @@
    "envoye_par_jour_kg": 0.0,
    "jours": 20,
    "mange_par_jour_kg": 73207.5,
-   "preleve_par_jour_kg": 4415.912589,
-   "recolte_par_jour_kg": 82686.509399,
+   "preleve_par_jour_kg": 4432.010601,
+   "recolte_par_jour_kg": 82992.900565,
    "recu_par_jour_kg": 0.0,
-   "reserve_jours": 217.064282,
-   "reserve_kg": 15890733.412985
+   "reserve_jours": 217.179473,
+   "reserve_kg": 15899166.286737
   },
   "habitants": 97610,
   "lieux": [
@@ -699,63 +699,63 @@
     "maitre": "grande-12",
     "nom": "Chambéry",
     "rang": 0,
-    "reserve_jours": 220.047987
+    "reserve_jours": 220.685913
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-1",
     "nom": "Grenoble",
     "rang": 1,
-    "reserve_jours": 216.688263
+    "reserve_jours": 216.738225
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-1",
     "nom": "campagne de Chambéry, à 69 km au sud-ouest",
     "rang": 2,
-    "reserve_jours": 216.687894
+    "reserve_jours": 216.737979
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-1",
     "nom": "campagne de Chambéry, à 66 km au sud",
     "rang": 3,
-    "reserve_jours": 216.687771
+    "reserve_jours": 216.737487
    },
    {
     "habitants": 10835,
     "maitre": "grande-12",
     "nom": "campagne de Chambéry, à l'est",
     "rang": 4,
-    "reserve_jours": 216.687771
+    "reserve_jours": 216.736871
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-5",
     "nom": "campagne de Chambéry, à 48 km au sud",
     "rang": 5,
-    "reserve_jours": 216.687648
+    "reserve_jours": 216.736502
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-5",
     "nom": "campagne de Chambéry, à 34 km au sud",
     "rang": 6,
-    "reserve_jours": 216.687279
+    "reserve_jours": 216.735764
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-5",
     "nom": "campagne de Chambéry, au sud-est",
     "rang": 7,
-    "reserve_jours": 216.686048
+    "reserve_jours": 216.735025
    },
    {
     "habitants": 10834,
     "maitre": "plausible-10433-8",
     "nom": "campagne de Chambéry, à 79 km au sud-ouest",
     "rang": 8,
-    "reserve_jours": 216.691404
+    "reserve_jours": 216.740385
    }
   ],
   "maison": "grande-12",
@@ -779,7 +779,7 @@
      {
       "ailleurs_max": -0.006,
       "ailleurs_min": -0.006,
-      "bourg": -0.078,
+      "bourg": -0.0885,
       "grandeur": "mort_ordinaire",
       "grandeur_nom": "Mort ordinaire"
      }
@@ -805,9 +805,9 @@
    {
     "effets": [
      {
-      "ailleurs_max": 0.0075,
-      "ailleurs_min": 0.0075,
-      "bourg": 0.1125,
+      "ailleurs_max": 0.009,
+      "ailleurs_min": 0.009,
+      "bourg": 0.135,
       "grandeur": "recolte",
       "grandeur_nom": "Récolte"
      }
@@ -863,14 +863,14 @@
      {
       "ailleurs_max": null,
       "ailleurs_min": null,
-      "bourg": 0.0735,
+      "bourg": 0.078,
       "grandeur": "commerce",
       "grandeur_nom": "Commerce"
      },
      {
-      "ailleurs_max": 0.0045,
-      "ailleurs_min": 0.0045,
-      "bourg": 0.0735,
+      "ailleurs_max": 0.006,
+      "ailleurs_min": 0.006,
+      "bourg": 0.078,
       "grandeur": "levee",
       "grandeur_nom": "Levée"
      }
@@ -1375,11 +1375,11 @@
    "envoye_par_jour_kg": 0.0,
    "jours": 30,
    "mange_par_jour_kg": 73207.5,
-   "preleve_par_jour_kg": 4613.611323,
-   "recolte_par_jour_kg": 86638.966534,
+   "preleve_par_jour_kg": 4630.46578,
+   "recolte_par_jour_kg": 86960.003354,
    "recu_par_jour_kg": 0.0,
-   "reserve_jours": 217.064282,
-   "reserve_kg": 15890733.412985
+   "reserve_jours": 217.179473,
+   "reserve_kg": 15899166.286737
   },
   "habitants": 97610,
   "lieux": [
@@ -1388,63 +1388,63 @@
     "maitre": "grande-12",
     "nom": "Chambéry",
     "rang": 0,
-    "reserve_jours": 220.047987
+    "reserve_jours": 220.685913
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-1",
     "nom": "Grenoble",
     "rang": 1,
-    "reserve_jours": 216.688263
+    "reserve_jours": 216.738225
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-1",
     "nom": "campagne de Chambéry, à 69 km au sud-ouest",
     "rang": 2,
-    "reserve_jours": 216.687894
+    "reserve_jours": 216.737979
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-1",
     "nom": "campagne de Chambéry, à 66 km au sud",
     "rang": 3,
-    "reserve_jours": 216.687771
+    "reserve_jours": 216.737487
    },
    {
     "habitants": 10835,
     "maitre": "grande-12",
     "nom": "campagne de Chambéry, à l'est",
     "rang": 4,
-    "reserve_jours": 216.687771
+    "reserve_jours": 216.736871
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-5",
     "nom": "campagne de Chambéry, à 48 km au sud",
     "rang": 5,
-    "reserve_jours": 216.687648
+    "reserve_jours": 216.736502
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-5",
     "nom": "campagne de Chambéry, à 34 km au sud",
     "rang": 6,
-    "reserve_jours": 216.687279
+    "reserve_jours": 216.735764
    },
    {
     "habitants": 10835,
     "maitre": "plausible-10433-5",
     "nom": "campagne de Chambéry, au sud-est",
     "rang": 7,
-    "reserve_jours": 216.686048
+    "reserve_jours": 216.735025
    },
    {
     "habitants": 10834,
     "maitre": "plausible-10433-8",
     "nom": "campagne de Chambéry, à 79 km au sud-ouest",
     "rang": 8,
-    "reserve_jours": 216.691404
+    "reserve_jours": 216.740385
    }
   ],
   "maison": null,
@@ -1468,7 +1468,7 @@
      {
       "ailleurs_max": -0.006,
       "ailleurs_min": -0.006,
-      "bourg": -0.078,
+      "bourg": -0.0885,
       "grandeur": "mort_ordinaire",
       "grandeur_nom": "Mort ordinaire"
      }
@@ -1494,9 +1494,9 @@
    {
     "effets": [
      {
-      "ailleurs_max": 0.0075,
-      "ailleurs_min": 0.0075,
-      "bourg": 0.1125,
+      "ailleurs_max": 0.009,
+      "ailleurs_min": 0.009,
+      "bourg": 0.135,
       "grandeur": "recolte",
       "grandeur_nom": "Récolte"
      }
@@ -1538,14 +1538,14 @@
      {
       "ailleurs_max": null,
       "ailleurs_min": null,
-      "bourg": 0.0735,
+      "bourg": 0.078,
       "grandeur": "commerce",
       "grandeur_nom": "Commerce"
      },
      {
-      "ailleurs_max": 0.0045,
-      "ailleurs_min": 0.0045,
-      "bourg": 0.0735,
+      "ailleurs_max": 0.006,
+      "ailleurs_min": 0.006,
+      "bourg": 0.078,
       "grandeur": "levee",
       "grandeur_nom": "Levée"
      }

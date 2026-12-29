@@ -32,7 +32,7 @@ from sim.intentions import recevoir_intention
 from sim.model import contenus_des_paniers
 from sim.service import ServeurMonde
 from sim.site1400 import site_de
-from sim.tests.plans_de_ville import ciel, deux_plans, dresser
+from sim.tests.plans_de_ville import ciel, deux_plans, dresser, maisons_brulees
 from sim.tests.test_cite import _arrondi, _batir, _finir, _poser, _vouloir
 from sim.tests.test_consignes import _au_jour, _jour_des_syndics
 from sim.tests.test_monde import requete_service
@@ -447,17 +447,24 @@ def test_un_bon_et_un_mauvais_plan_ne_promettent_pas_la_meme_ville(ville, releve
 
 
 def test_le_meme_ciel_frappe_moins_fort_la_ville_bien_tracee(depart, releve):
-    """Le jour où la ville bien tracée perd trois maisons, la mal tracée brûle aussi, sous le même vent, et en perd bien plus."""
+    """Quatre jours où la ville bien tracée perd trois maisons ou plus : la mal tracée brûle aussi, sous le même vent, et en perd bien plus en tout.
+
+    Un feu qui prend au bord de la ville mal tracée peut n'y rien trouver : un jour seul ne juge pas un plan.
+    """
     villes = {nom: dresser(copy.deepcopy(depart), maisons) for nom, maisons in deux_plans(FOYERS).items()}
-    bon = Q.relever(C.lire_cite(villes["bon"], CHAMBERY), FOYERS)
-    graine = ciel(bon, 0, feu=True, maisons=3)
-    perdues = {}
+    releves = {nom: Q.relever(C.lire_cite(monde, CHAMBERY), FOYERS) for nom, monde in villes.items()}
+    perdues, graine = {nom: [] for nom in villes}, None
+    for _ in range(4):
+        graine = ciel(releves["bon"], 0, feu=True, maisons=3, apres=graine)
+        for nom, lu in releves.items():
+            perdues[nom].append(len(maisons_brulees(lu, graine, 0)))
+    assert min(perdues["bon"]) >= 3 and min(perdues["mauvais"]) >= 1 and sum(perdues["mauvais"]) > 3 * sum(perdues["bon"])
+    # Le monde perd les maisons que ce ciel désigne.
     for nom, monde in villes.items():
         monde.graine_des_villes = graine
         Q.avancer(monde)
         (feu,) = monde.quartiers[CHAMBERY].incendies
-        perdues[nom] = len(feu.lots)
-    assert perdues["mauvais"] > 2 * perdues["bon"] >= 6
+        assert len(feu.lots) == perdues[nom][-1]
 
 
 @pytest.mark.longue
@@ -665,7 +672,7 @@ def test_le_livre_dit_ce_que_le_plan_vaut(monde, ville, releve):
     # Les points d'eau, du plus sale au plus clair : chacun y mène, et ce qui le salit mène à ses maisons.
     assert [e["souillure"] for e in plan["eaux"]] == sorted((e["souillure"] for e in plan["eaux"]), reverse=True) and sum(e["habitants"] for e in plan["eaux"]) == FOYERS * 5
     rue_basse = next(e for e in plan["eaux"] if e["nom"] == "Puits de la rue Basse")
-    assert rue_basse["lieux"][0]["nom"] == rue_basse["nom"] and rue_basse["mot"] == "Infecte"
+    assert rue_basse["lieux"][0]["nom"] == rue_basse["nom"] and (plan["eaux"][0]["mot"], rue_basse["mot"]) == ("Infecte", "Sale")
     pire = rue_basse["souillent"][0]
     assert pire["usage"] == "tannerie" and pire["maisons"] == len(pire["lieux"]) > 0 and all(ville.maisons[lieu["lot"]].usage == "tannerie" for lieu in pire["lieux"])
     assert sum(s["part"] for s in rue_basse["souillent"]) == pytest.approx(1)

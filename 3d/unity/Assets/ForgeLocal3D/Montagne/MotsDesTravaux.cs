@@ -15,7 +15,12 @@ namespace Forge.Montagne
         // ---------- Ce qu'on a choisi ----------
 
         public static string IlYA(long jours) => jours <= 0 ? "aujourd'hui" : jours == 1 ? "hier" : "il y a " + TexteDuMonde.Jours(jours);
-        public static string Quartier(string q) => q == "terrasse" ? "sous le château" : q == "faubourg" ? "au faubourg" : q == "village" ? "au village" : "dans le bourg";
+        // Où l'on est, d'après le nom du quartier : « aux Tanneurs », « au Levant », « à Saint-Léger », « rue Basse », « faubourg d'Italie ».
+        public static string Quartier(SiteLu s, LotDuSite l)
+        {
+            string nom = s.Zones[l.Zone].Nom; bool Dit(string debut) => nom.StartsWith(debut, StringComparison.Ordinal);
+            return Dit("La rue ") || Dit("Le faubourg ") ? nom.Substring(3) : Dit("Les ") ? "aux " + nom.Substring(4) : Dit("Le ") ? "au " + nom.Substring(3) : Dit("La ") ? "à la " + nom.Substring(3) : "à " + nom;
+        }
         // Une maison par son niveau et ce qu'on y fait.
         public static string Nommer(CiteLue c, int niveau, string usage) => usage == ClientCite.PUITS ? c.Usages[usage] : c.Niveaux[niveau - 1] + ", " + c.Usages[usage].ToLowerInvariant();
         // Ce qu'un chantier bâtit.

@@ -132,6 +132,7 @@ namespace Forge.Montagne
             foreach (var l in new[] { Puits, Etals, Chalands, Halle, Eglises, Sorties, Champs, Bancs, Causettes, Jeux, Aumones }.Concat(Communs.Values)) l.RemoveAll(h => !Joindre(h, 1.2f));
             foreach (var c in Chantiers) if (c.debout && Portes.TryGetValue(c.lot, out var porte)) AutourDeLaMaison(c, porte);
             foreach (var c in Chantiers) { c.postes.RemoveAll(h => !Joindre(h, h.echelle || h.dedans ? 2.5f : 1.6f) || !h.echelle && !h.dedans && Barre(h)); c.tas.RemoveAll(h => !Joindre(h, 1.6f) || Barre(h)); AuSol(c); }
+            Bancs.RemoveAll(b => Chantiers.Any(c => c.postes.Concat(c.tas).Any(h => !h.dedans && math.distance(h.ou.xz, b.ou.xz) < 0.6f))); // on ne s'assied pas là où un ouvrier travaille
         }
 
         // Rattache une place à la grille : là d'où l'on y vient, et le dernier pas s'il en reste un à faire. Faux si rien n'y mène.

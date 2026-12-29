@@ -1,9 +1,9 @@
 {
  "avis": [
   {
-   "il_y_a_jours": 20,
+   "il_y_a_jours": 21,
    "lots": [
-    5
+    1
    ],
    "nom": "Rue de la Reine",
    "nombre": 1,
@@ -11,7 +11,7 @@
    "tick": 9
   },
   {
-   "il_y_a_jours": 20,
+   "il_y_a_jours": 21,
    "lots": [],
    "nom": "Puits de la place",
    "nombre": 1,
@@ -19,9 +19,9 @@
    "tick": 9
   },
   {
-   "il_y_a_jours": 20,
+   "il_y_a_jours": 21,
    "lots": [
-    747
+    764
    ],
    "nom": "Puits neuf, Grande rue du levant",
    "nombre": 12,
@@ -29,16 +29,16 @@
    "tick": 9
   }
  ],
- "bois_coupe_kg": 27415.893751,
- "bois_sur_pied_kg": 34232139.661804,
+ "bois_coupe_kg": 28746.630168,
+ "bois_sur_pied_kg": 34230808.925387,
  "cell_id": 10433,
  "chantiers": [
   {
    "amenagement": false,
    "arret": null,
-   "bois_kg": 17024.0,
-   "bois_livre_kg": 5107.0,
-   "bois_sur_place_kg": 319.1875,
+   "bois_kg": 18461.0,
+   "bois_livre_kg": 5538.5,
+   "bois_sur_place_kg": 1466.073529,
    "bras": 12,
    "etages": 2,
    "etape": "charpente",
@@ -54,8 +54,8 @@
     {
      "dite": "Charpente",
      "etape": "charpente",
-     "monte": 0.46875,
-     "part": 0.47619,
+     "monte": 0.367647,
+     "part": 0.4,
      "prevue": true
     },
     {
@@ -80,21 +80,21 @@
      "prevue": true
     }
    ],
-   "grain_restant_kg": 591,
+   "grain_restant_kg": 651,
    "identifiant": 2,
-   "journees": 305,
+   "journees": 325,
    "journees_faites": 108,
-   "jours_restants": 17,
-   "lot": 546,
+   "jours_restants": 19,
+   "lot": 547,
    "maison": "grande-12",
    "ouvrage": "maison",
-   "part": 0.47619,
-   "pierre_kg": 30752.0,
-   "pierre_livre_kg": 18451.0,
+   "part": 0.4,
+   "pierre_kg": 32595.0,
+   "pierre_livre_kg": 19557.0,
    "pierre_sur_place_kg": 0.0,
    "planches_kg": 3472.0,
    "planches_livre_kg": 1041.5,
-   "planches_sur_place_kg": 65.09375,
+   "planches_sur_place_kg": 275.691176,
    "travail": "pose",
    "usage": "echoppe",
    "vers": 2
@@ -168,9 +168,9 @@
   {
    "amenagement": true,
    "arret": null,
-   "bois_kg": 3653.0,
-   "bois_livre_kg": 1217.666667,
-   "bois_sur_place_kg": 855.657658,
+   "bois_kg": 5252.0,
+   "bois_livre_kg": 1313.0,
+   "bois_sur_place_kg": 984.75,
    "bras": 12,
    "etages": 2,
    "etape": "fondations",
@@ -179,8 +179,8 @@
     {
      "dite": "Aménagement",
      "etape": "fondations",
-     "monte": 0.099099,
-     "part": 0.16,
+     "monte": 0.0625,
+     "part": 0.111111,
      "prevue": true
     },
     {
@@ -212,18 +212,18 @@
      "prevue": false
     }
    ],
-   "grain_restant_kg": 378,
+   "grain_restant_kg": 576,
    "identifiant": 4,
-   "journees": 150,
+   "journees": 216,
    "journees_faites": 24,
-   "jours_restants": 11,
-   "lot": 205,
+   "jours_restants": 16,
+   "lot": 112,
    "maison": "grande-12",
    "ouvrage": "maison",
-   "part": 0.16,
-   "pierre_kg": 22415.0,
-   "pierre_livre_kg": 7471.666667,
-   "pierre_sur_place_kg": 5250.36036,
+   "part": 0.111111,
+   "pierre_kg": 32227.0,
+   "pierre_livre_kg": 8056.75,
+   "pierre_sur_place_kg": 6042.5625,
    "planches_kg": 0.0,
    "planches_livre_kg": 0.0,
    "planches_sur_place_kg": 0.0,
@@ -232,10 +232,10 @@
    "vers": 3
   }
  ],
- "coupe_m2": 1370.794688,
+ "coupe_m2": 1437.331508,
  "date": {
   "annee": 1400,
-  "jour_de_l_annee": 30
+  "jour_de_l_annee": 31
  },
  "effets": [
   {
@@ -256,286 +256,272 @@
  "enceinte": 1,
  "forteresse": 1,
  "foyers": 2185,
- "grenier_kg": 998478.772853,
+ "grenier_kg": 998457.500806,
  "habitants": 10925,
  "maison_du_joueur": "grande-12",
  "maisons": [
   {
-   "etages": 1,
-   "foyers": 3,
-   "lot": 12,
-   "niveau": 2,
+   "etages": 2,
+   "foyers": 4,
+   "lot": 7,
+   "niveau": 3,
    "usage": "four"
   },
   {
-   "etages": 1,
-   "foyers": 4,
+   "etages": 2,
+   "foyers": 6,
    "lot": 31,
    "niveau": 2,
    "usage": "four"
   },
   {
    "etages": 2,
-   "foyers": 6,
-   "lot": 46,
-   "niveau": 3,
-   "usage": "forge"
+   "foyers": 5,
+   "lot": 57,
+   "niveau": 2,
+   "usage": "four"
   },
   {
    "etages": 2,
    "foyers": 6,
-   "lot": 58,
-   "niveau": 3,
-   "usage": "four"
-  },
-  {
-   "etages": 1,
-   "foyers": 4,
    "lot": 63,
-   "niveau": 3,
+   "niveau": 2,
    "usage": "scierie"
   },
   {
-   "etages": 1,
-   "foyers": 4,
-   "lot": 83,
-   "niveau": 1,
+   "etages": 2,
+   "foyers": 5,
+   "lot": 110,
+   "niveau": 2,
    "usage": "four"
   },
   {
-   "etages": 2,
-   "foyers": 6,
-   "lot": 94,
-   "niveau": 2,
-   "usage": "forge"
-  },
-  {
    "etages": 1,
-   "foyers": 5,
-   "lot": 97,
-   "niveau": 2,
+   "foyers": 3,
+   "lot": 124,
+   "niveau": 1,
    "usage": "tannerie"
   },
   {
-   "etages": 0,
-   "foyers": 2,
-   "lot": 114,
-   "niveau": 1,
-   "usage": "forge"
-  },
-  {
    "etages": 1,
-   "foyers": 5,
-   "lot": 115,
-   "niveau": 2,
-   "usage": "four"
-  },
-  {
-   "etages": 2,
-   "foyers": 5,
+   "foyers": 4,
    "lot": 125,
    "niveau": 2,
-   "usage": "tannerie"
+   "usage": "forge"
   },
   {
    "etages": 1,
-   "foyers": 4,
-   "lot": 141,
+   "foyers": 5,
+   "lot": 142,
+   "niveau": 1,
+   "usage": "tissage"
+  },
+  {
+   "etages": 1,
+   "foyers": 2,
+   "lot": 147,
    "niveau": 2,
    "usage": "four"
   },
   {
-   "etages": 2,
-   "foyers": 4,
-   "lot": 153,
-   "niveau": 2,
-   "usage": "tissage"
-  },
-  {
-   "etages": 2,
+   "etages": 1,
    "foyers": 5,
    "lot": 164,
-   "niveau": 2,
-   "usage": "tissage"
-  },
-  {
-   "etages": 1,
-   "foyers": 6,
-   "lot": 166,
    "niveau": 1,
-   "usage": "forge"
+   "usage": "tissage"
   },
   {
    "etages": 1,
    "foyers": 3,
    "lot": 172,
-   "niveau": 1,
+   "niveau": 2,
    "usage": "tannerie"
   },
   {
    "etages": 1,
    "foyers": 4,
    "lot": 173,
+   "niveau": 3,
+   "usage": "forge"
+  },
+  {
+   "etages": 2,
+   "foyers": 4,
+   "lot": 175,
+   "niveau": 2,
+   "usage": "forge"
+  },
+  {
+   "etages": 1,
+   "foyers": 4,
+   "lot": 190,
    "niveau": 1,
    "usage": "tannerie"
   },
   {
    "etages": 1,
    "foyers": 3,
-   "lot": 176,
-   "niveau": 1,
-   "usage": "tissage"
-  },
-  {
-   "etages": 1,
-   "foyers": 3,
-   "lot": 192,
-   "niveau": 1,
-   "usage": "tissage"
-  },
-  {
-   "etages": 1,
-   "foyers": 4,
-   "lot": 194,
+   "lot": 197,
    "niveau": 1,
    "usage": "four"
   },
   {
    "etages": 1,
-   "foyers": 4,
+   "foyers": 5,
    "lot": 200,
    "niveau": 1,
    "usage": "tissage"
   },
   {
-   "etages": 1,
-   "foyers": 3,
-   "lot": 207,
-   "niveau": 2,
-   "usage": "forge"
-  },
-  {
    "etages": 2,
-   "foyers": 4,
-   "lot": 209,
+   "foyers": 6,
+   "lot": 201,
    "niveau": 2,
-   "usage": "tissage"
+   "usage": "four"
   },
   {
    "etages": 1,
    "foyers": 4,
+   "lot": 202,
+   "niveau": 2,
+   "usage": "forge"
+  },
+  {
+   "etages": 1,
+   "foyers": 4,
+   "lot": 212,
+   "niveau": 2,
+   "usage": "tannerie"
+  },
+  {
+   "etages": 1,
+   "foyers": 5,
    "lot": 214,
-   "niveau": 1,
+   "niveau": 2,
    "usage": "tissage"
   },
   {
    "etages": 1,
    "foyers": 4,
+   "lot": 215,
+   "niveau": 1,
+   "usage": "tissage"
+  },
+  {
+   "etages": 1,
+   "foyers": 5,
    "lot": 221,
-   "niveau": 2,
+   "niveau": 1,
    "usage": "tissage"
   },
   {
    "etages": 1,
-   "foyers": 3,
-   "lot": 231,
+   "foyers": 4,
+   "lot": 243,
    "niveau": 1,
    "usage": "four"
-  },
-  {
-   "etages": 1,
-   "foyers": 3,
-   "lot": 250,
-   "niveau": 1,
-   "usage": "forge"
-  },
-  {
-   "etages": 1,
-   "foyers": 3,
-   "lot": 257,
-   "niveau": 2,
-   "usage": "forge"
-  },
-  {
-   "etages": 1,
-   "foyers": 3,
-   "lot": 263,
-   "niveau": 1,
-   "usage": "forge"
-  },
-  {
-   "etages": 1,
-   "foyers": 3,
-   "lot": 266,
-   "niveau": 2,
-   "usage": "tissage"
-  },
-  {
-   "etages": 1,
-   "foyers": 4,
-   "lot": 272,
-   "niveau": 1,
-   "usage": "tissage"
-  },
-  {
-   "etages": 1,
-   "foyers": 4,
-   "lot": 288,
-   "niveau": 1,
-   "usage": "four"
-  },
-  {
-   "etages": 1,
-   "foyers": 4,
-   "lot": 295,
-   "niveau": 1,
-   "usage": "tannerie"
-  },
-  {
-   "etages": 1,
-   "foyers": 4,
-   "lot": 300,
-   "niveau": 2,
-   "usage": "tannerie"
-  },
-  {
-   "etages": 1,
-   "foyers": 4,
-   "lot": 303,
-   "niveau": 1,
-   "usage": "tissage"
   },
   {
    "etages": 2,
    "foyers": 5,
-   "lot": 311,
+   "lot": 257,
    "niveau": 3,
    "usage": "forge"
   },
   {
    "etages": 1,
    "foyers": 4,
-   "lot": 328,
-   "niveau": 2,
+   "lot": 263,
+   "niveau": 1,
    "usage": "forge"
   },
   {
    "etages": 1,
-   "foyers": 3,
-   "lot": 337,
+   "foyers": 4,
+   "lot": 266,
    "niveau": 1,
    "usage": "tissage"
   },
   {
    "etages": 1,
+   "foyers": 3,
+   "lot": 276,
+   "niveau": 1,
+   "usage": "tissage"
+  },
+  {
+   "etages": 2,
+   "foyers": 5,
+   "lot": 278,
+   "niveau": 3,
+   "usage": "four"
+  },
+  {
+   "etages": 1,
    "foyers": 4,
-   "lot": 353,
+   "lot": 297,
+   "niveau": 1,
+   "usage": "tissage"
+  },
+  {
+   "etages": 2,
+   "foyers": 5,
+   "lot": 310,
+   "niveau": 3,
+   "usage": "forge"
+  },
+  {
+   "etages": 1,
+   "foyers": 4,
+   "lot": 311,
+   "niveau": 2,
+   "usage": "forge"
+  },
+  {
+   "etages": 1,
+   "foyers": 4,
+   "lot": 313,
+   "niveau": 2,
+   "usage": "tissage"
+  },
+  {
+   "etages": 2,
+   "foyers": 5,
+   "lot": 326,
+   "niveau": 2,
+   "usage": "forge"
+  },
+  {
+   "etages": 1,
+   "foyers": 4,
+   "lot": 332,
+   "niveau": 2,
+   "usage": "tissage"
+  },
+  {
+   "etages": 0,
+   "foyers": 3,
+   "lot": 348,
    "niveau": 1,
    "usage": "four"
   },
   {
    "etages": 1,
    "foyers": 4,
+   "lot": 358,
+   "niveau": 1,
+   "usage": "tannerie"
+  },
+  {
+   "etages": 1,
+   "foyers": 5,
+   "lot": 362,
+   "niveau": 2,
+   "usage": "tissage"
+  },
+  {
+   "etages": 1,
+   "foyers": 5,
    "lot": 364,
    "niveau": 2,
    "usage": "forge"
@@ -543,112 +529,126 @@
   {
    "etages": 1,
    "foyers": 3,
-   "lot": 372,
-   "niveau": 1,
+   "lot": 382,
+   "niveau": 2,
+   "usage": "tissage"
+  },
+  {
+   "etages": 0,
+   "foyers": 3,
+   "lot": 386,
+   "niveau": 2,
    "usage": "tissage"
   },
   {
    "etages": 1,
-   "foyers": 3,
-   "lot": 382,
-   "niveau": 1,
-   "usage": "tannerie"
+   "foyers": 7,
+   "lot": 389,
+   "niveau": 2,
+   "usage": "four"
   },
   {
    "etages": 1,
    "foyers": 3,
    "lot": 393,
-   "niveau": 1,
-   "usage": "tannerie"
-  },
-  {
-   "etages": 1,
-   "foyers": 3,
-   "lot": 395,
-   "niveau": 1,
-   "usage": "tissage"
-  },
-  {
-   "etages": 2,
-   "foyers": 5,
-   "lot": 399,
-   "niveau": 3,
-   "usage": "four"
-  },
-  {
-   "etages": 2,
-   "foyers": 6,
-   "lot": 428,
-   "niveau": 2,
-   "usage": "tannerie"
-  },
-  {
-   "etages": 2,
-   "foyers": 5,
-   "lot": 465,
-   "niveau": 2,
-   "usage": "four"
-  },
-  {
-   "etages": 1,
-   "foyers": 3,
-   "lot": 468,
-   "niveau": 1,
-   "usage": "tissage"
-  },
-  {
-   "etages": 1,
-   "foyers": 3,
-   "lot": 480,
-   "niveau": 2,
-   "usage": "tissage"
-  },
-  {
-   "etages": 2,
-   "foyers": 5,
-   "lot": 485,
    "niveau": 2,
    "usage": "tannerie"
   },
   {
    "etages": 1,
-   "foyers": 4,
-   "lot": 508,
-   "niveau": 1,
-   "usage": "four"
+   "foyers": 5,
+   "lot": 402,
+   "niveau": 2,
+   "usage": "forge"
   },
   {
    "etages": 1,
    "foyers": 4,
-   "lot": 520,
+   "lot": 404,
+   "niveau": 2,
+   "usage": "tannerie"
+  },
+  {
+   "etages": 2,
+   "foyers": 4,
+   "lot": 437,
    "niveau": 2,
    "usage": "tissage"
   },
   {
-   "etages": 1,
-   "foyers": 4,
-   "lot": 521,
+   "etages": 2,
+   "foyers": 7,
+   "lot": 443,
    "niveau": 2,
-   "usage": "scierie"
+   "usage": "four"
   },
   {
    "etages": 0,
-   "foyers": 2,
-   "lot": 524,
+   "foyers": 3,
+   "lot": 451,
    "niveau": 1,
+   "usage": "tannerie"
+  },
+  {
+   "etages": 2,
+   "foyers": 7,
+   "lot": 497,
+   "niveau": 2,
+   "usage": "tannerie"
+  },
+  {
+   "etages": 0,
+   "foyers": 4,
+   "lot": 498,
+   "niveau": 2,
+   "usage": "tissage"
+  },
+  {
+   "etages": 1,
+   "foyers": 5,
+   "lot": 501,
+   "niveau": 1,
+   "usage": "tissage"
+  },
+  {
+   "etages": 2,
+   "foyers": 6,
+   "lot": 503,
+   "niveau": 2,
+   "usage": "four"
+  },
+  {
+   "etages": 1,
+   "foyers": 4,
+   "lot": 505,
+   "niveau": 2,
+   "usage": "tissage"
+  },
+  {
+   "etages": 2,
+   "foyers": 4,
+   "lot": 506,
+   "niveau": 2,
    "usage": "tissage"
   },
   {
    "etages": 1,
    "foyers": 3,
-   "lot": 538,
-   "niveau": 1,
-   "usage": "tissage"
+   "lot": 521,
+   "niveau": 3,
+   "usage": "scierie"
+  },
+  {
+   "etages": 1,
+   "foyers": 5,
+   "lot": 528,
+   "niveau": 2,
+   "usage": "tannerie"
   },
   {
    "etages": 1,
    "foyers": 6,
-   "lot": 546,
+   "lot": 547,
    "niveau": 1,
    "usage": "echoppe"
   }
@@ -660,28 +660,28 @@
   "Maison de pierre et d'ardoise"
  ],
  "nom": "Chambéry",
- "pierre_en_place_kg": 379448602.333333,
+ "pierre_en_place_kg": 379446369.25,
  "promis": [
   {
-   "lot": 552,
+   "lot": 551,
    "ouvrage": "maison"
   }
  ],
- "promis_kg": 22974.0,
+ "promis_kg": 23274.0,
  "puits": [
-  747
+  764
  ],
  "ruines": [
   {
    "etages": 2,
-   "il_y_a_jours": 20,
-   "lot": 5,
+   "il_y_a_jours": 21,
+   "lot": 1,
    "niveau": 2,
    "tick": 9,
    "usage": "logis"
   }
  ],
- "tick": 29,
+ "tick": 30,
  "usages": {
   "echoppe": "Échoppe",
   "etable": "Étable",

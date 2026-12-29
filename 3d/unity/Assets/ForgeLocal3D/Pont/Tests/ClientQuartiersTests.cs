@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 
 namespace Forge.Pont.Tests
@@ -54,7 +55,7 @@ namespace Forge.Pont.Tests
         {
             void Refuse(string vrai, string faux, string dit) { Assert.IsTrue(Reponse.Contains(vrai), vrai); int ou = Reponse.IndexOf(vrai, StringComparison.Ordinal); var l = ClientQuartiers.Relire(Reponse.Substring(0, ou) + faux + Reponse.Substring(ou + vrai.Length)); Assert.IsFalse(l.Presente, faux); StringAssert.Contains(dit, l.Absence); }
             Refuse("\"mots\":[\"Claire\",", "\"mots\":[", "vues[0]"); Refuse("\"seuils\":[0.2,", "\"seuils\":[", "vues[0]"); Refuse("\"classes\":[2,", "\"classes\":[4,", "maisons[0].classes"); Refuse("\"classes\":[2,", "\"classes\":[", "maisons[0]"); Refuse("\"classe\":2", "\"classe\":2.5", "points[0].classe");
-            Refuse("\"sorte\":\"riviere\"", "\"sorte\":\"mare\"", "sorte"); Refuse("\"lot\":114,\"lots\":[51,86,114,", "\"lot\":114,\"lots\":[51,86,", "incendies[0].lots"); Refuse("\"part\":0.", "\"part\":1.", "part"); Refuse("\"lots\":[6,", "\"lots\":[-6,", "lots");
+            Refuse("\"sorte\":\"riviere\"", "\"sorte\":\"mare\"", "sorte"); var feu = Regex.Match(Reponse, "(\"lot\":(\\d+),\"lots\":\\[(?:\\d+,)*)\\2,"); Assert.IsTrue(feu.Success, "aucun feu parti d'une de ses maisons"); Refuse(feu.Value, feu.Groups[1].Value, "incendies[0].lots"); Refuse("\"part\":0.", "\"part\":1.", "part"); string lots = Regex.Match(Reponse, "\"lots\":\\[\\d+,").Value; Refuse(lots, lots.Replace("[", "[-"), "lots");
         }
     }
 }
