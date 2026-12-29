@@ -16,15 +16,15 @@ namespace Forge.Pont {
     // lieux que `Rattacher` (toute une cellule) ou `RattacherLieu` (un lieu) donnent à des pays différents, doublée d'un
     // liseré à la couleur de chaque pays : elle passe dans une cellule quand deux pays se la partagent. Au départ,
     // chaque lieu est rattaché à la puissance servie de sa cellule.
-    // Le terrain se dessine en relief : la mer est au niveau 0 de la carte, et les hauteurs du terrain levé y sont
-    // réduites de `ECHELLE_DU_RELIEF`, pour qu'une montagne se voie sous une caméra inclinée sans cacher ce qui est
-    // derrière elle. Tout ce qui se pose sur la carte se pose sur ce sol : `PositionSurLaCarte` rend un point à sa
+    // Le terrain se dessine sur le vrai relief (`ReliefDeCarte`), la mer au niveau 0 de la carte, et ce qui le couvre vient du
+    // paysage servi (`GET /paysage`), ses eaux de l'atlas (`GET /atlas`) : `SolDeCarte` le porte. De près, on voit la terre ; à mesure
+    // que la vue monte, les teintes des lieux la couvrent, sauf si `CouvrirLaTerre` les garde à toute hauteur.
+    // Tout ce qui se pose sur la carte se pose sur ce sol : `PositionSurLaCarte` rend un point à sa
     // hauteur au-dessus de lui, `Draper` une ligne qui le suit, `SolSous` le point du sol sous un point de l'écran.
     // Le terrain est bordé de mer bien au-delà de ce que la vue peut montrer : au bord, la mer continue. Là où la carte
     // servie coupe la terre (`TerrainDeCarte.Coupes`), la mer d'au-delà est un papier d'atlas (`PeindreHorsCarte`) qui
     // s'estompe vers le large, sans trait de côte le long de la coupe.
-    // Un mode de carte peut teindre la terre par l'altitude du relief levé (`TeindreParLAltitude`) au lieu des teintes
-    // des lieux, et éteindre le liseré des pays (`MontrerLesLiseres`) sans éteindre leurs frontières. La cellule marquée
+    // Un mode de carte peut éteindre le liseré des pays (`MontrerLesLiseres`) sans éteindre leurs frontières. La cellule marquée
     // est cernée d'un trait (`Marquer`), mesuré à ses côtés, côte comprise ; la cellule sous la souris (`Survoler`) et le pays
     // désigné (`Designer`) s'éclaircissent. Leur teinte ne change pas.
     // Le nom de chaque ville, et sans caméra donnée, une à soi qui tient toute la carte.
@@ -34,22 +34,19 @@ namespace Forge.Pont {
         public const string MESSAGE_ABSENCE = "le monde ne répond pas";
         public const float PERIODE_RELECTURE_S = 2f;
         public const float HAUTEUR_NOM = 1f;
-        // Ce que le dessin garde des hauteurs du terrain levé ; et le pas, en km, d'une ligne drapée ou d'un rayon qui cherche le sol.
-        public const float ECHELLE_DU_RELIEF = 0.3f, PAS_DU_DRAPE_KM = 6f, PAS_DU_RAYON_KM = 0.5f;
+        // Le pas, en km, d'une ligne drapée ou d'un rayon qui cherche le sol.
+        public const float PAS_DU_DRAPE_KM = 6f, PAS_DU_RAYON_KM = 0.5f;
         // De combien les bornes de la vue s'écartent des cellules : assez pour laisser de la mer autour d'elles, moins que la
         // marge de mer du terrain.
         public const float MARGE_DU_CADRE_KM = 70f;
-        // La jupe du terrain déborde de trois fois son plus grand côté : au plus loin, même une fenêtre deux fois plus haute
-        // que large, l'accueil ouvert, n'en voit pas le bout.
-        public const float JUPE_PAR_COTE = 3f;
         // Le mot posé le long de chaque coupure, sur le papier, à cette distance de la terre, et son encre.
         public const string HORS_CARTE = "Hors de la carte", TEXTE_HORS_CARTE = "hors de la carte";
         // Une ligne d'environ 80 km : une vingtaine de pixels de haut quand toute la carte est à l'écran.
         public const float ECART_HORS_CARTE_KM = 70f, TAILLE_HORS_CARTE = 2f * TAILLE_CARACTERE;
         private static readonly Color ENCRE_HORS_CARTE = new Color(0.3f, 0.24f, 0.18f, 0.85f);
-        // La part d'opacité qui dit, dans la palette, qu'un éclat couvre la teinte du lieu : il se voit même teint par l'altitude.
+        // La part d'opacité qui dit, dans la palette, qu'un éclat couvre la teinte du lieu : il se voit même là où la terre est nue.
         public const float OPACITE_D_ECLAT = 0.8f;
-        private const int PAS_MAX_DU_RAYON = 256, AFFINAGES = 12;
+        private const int PAS_MAX_DU_RAYON = 256, AFFINAGES = 12; private const float BAS_DU_RAYON_KM = 0.01f;
         public const string TERRAIN = "Terrain de la carte", SHADER_DU_TERRAIN = "Forge/CarteRelief";
         public const string NON_DESSINEE = "carte non dessinée : ";
         private const string SANS_SHADER = NON_DESSINEE + "shader " + SHADER_DU_TERRAIN + " absent";
@@ -57,19 +54,19 @@ namespace Forge.Pont {
         private const string PUISSANCE = "puissance "; // la clé du pays de départ d'une cellule : sa puissance servie
         private const float ECART_PLAN = 0.2f; private const int TAILLE_POLICE = 24;
         private const int TAILLE_NOM = 16; private const float TAILLE_CARACTERE = 25f; // une ligne de nom : environ 40 km, dessinée près de sa taille à l'écran
-        private static readonly Color MER = new Color(0.08f, 0.16f, 0.3f), RIVAGE = new Color(0.2f, 0.3f, 0.42f), ROCHE = new Color(0.85f, 0.83f, 0.78f), BORD = new Color(0.1f, 0.08f, 0.06f), EAUX = new Color(0.5f, 0.6f, 0.7f);
+        private static readonly Color MER = new Color(0.08f, 0.16f, 0.3f), RIVAGE = new Color(0.2f, 0.3f, 0.42f), PAPIER = new Color(0.85f, 0.83f, 0.78f), BORD = new Color(0.1f, 0.08f, 0.06f), EAUX = new Color(0.5f, 0.6f, 0.7f);
         private static readonly Quaternion VERS_LE_BAS = Quaternion.Euler(90, 0, 0);
         public int port = PanneauLieu.DEFAULT_SERVICE_PORT;
         public new Camera camera;
-        private Text texte; private Canvas toile; private ClientCarte client; private ClientFormes lecteurDesFormes;
-        private Task<(CarteLue lue, FormesLues formes, TerrainDeCarte terrain, string absence)> enCours;
+        private Text texte; private Canvas toile; private ClientCarte client; private ClientFormes lecteurDesFormes; private ClientAtlas lecteurDeLAtlas; private ClientPaysage lecteurDuPaysage;
+        private byte[] fichierDuRelief; // les octets du relief livré, lus sur le fil principal, décodés hors de lui
+        private Task<(CarteLue lue, FormesLues formes, MatiereDuSol sol, string absence)> enCours;
         private double prochaineLecture; private bool close; // carte posée, ou refusée faute de matériau : plus aucune lecture ne part
         private bool cameraCreee; private Bounds boite; // la boîte du cadre de la carte, en local : ce que la caméra créée cadre
         private readonly List<Object> crees = new List<Object>();
         private Material matiere; private Texture2D palette; private Color[] teintes; private bool aVerser; // la palette, une case par lieu, et si elle attend d'être versée au shader
         private Dictionary<long, int> rangs; private bool[] posees; private int nombrePosees; // le rang servi de chaque cellule, et celles que le terrain dessine
-        private Color mer = MER, rivage = RIVAGE, roche = ROCHE, encreDesCotes = BORD, encreDesBords = BORD, encreDesFrontieres = BORD, encreDesEaux = EAUX, papier = ROCHE;
-        private Color[] parAltitude; // les teintes des paliers du relief quand la terre se teint par l'altitude ; null sinon
+        private Color mer = MER, rivage = RIVAGE, encreDesCotes = BORD, encreDesBords = BORD, encreDesFrontieres = BORD, encreDesEaux = EAUX, papier = PAPIER, encreDesCercles = PAPIER;
         // La distance au bord de la cellule marquée, un octet par texel, et si elle attend d'être versée.
         private Texture2D marques; private byte[] champDeLaMarque; private bool marqueAVerser;
         // Les pays : la clé de chacun par indice (0 : aucun pays), l'indice du pays de chaque case de la palette (celle
@@ -91,6 +88,11 @@ namespace Forge.Pont {
         public int CellulesPosees => nombrePosees;
         // Le terrain levé de la carte posée ; null avant la pose.
         public TerrainDeCarte Terrain { get; private set; }
+        // Ce sol, tel que la carte graphique le tient, et ce qui le couvre ; nuls avant la pose, et le couvert sans paysage servi.
+        public SolDeCarte Sol { get; private set; }
+        public CouvertDeCarte Couvert { get; private set; }
+        public PaysageLu Paysage { get; private set; }
+        public EauxDeCarte Eaux { get; private set; }
         public bool LectureEnVol => enCours != null && !enCours.IsCompleted;
         // Combien de fois les frontières ont été mesurées de nouveau : seulement quand le pays d'un lieu a changé.
         public int MesuresDesFrontieres { get; private set; }
@@ -108,8 +110,9 @@ namespace Forge.Pont {
             if (!origine.HasValue) return null;
             Vector3 p = Place(point, origine.Value, 0f); p.y = Mathf.Max(HauteurDuSol(p.x, p.z), 0f) + hauteur; return p;
         }
-        // La hauteur du sol dessiné sous un point en km locaux : 0 au niveau de la mer, négative sur les fonds ; 0 sans carte posée.
-        public float HauteurDuSol(float x, float z) => Terrain != null ? (Terrain.SolDuMaillage(x, z) + TerrainDeCarte.PLAFOND) * ECHELLE_DU_RELIEF : 0f;
+        // La hauteur du sol dessiné sous un point en km locaux, vu de près : 0 sur la mer, et sans carte posée. De loin, le sol dessiné
+        // s'aplatit sous ce qui y est posé (`SolDeCarte.Plein`).
+        public float HauteurDuSol(float x, float z) => Terrain != null ? Terrain.Altitude(x, z) / 1000f * SolDeCarte.RELEVEMENT : 0f;
         // Le même point en local, posé à cette hauteur au-dessus du sol (en mer, au-dessus de l'eau).
         public Vector3 SurLeSol(float x, float z, float hauteur) => new Vector3(x, Mathf.Max(HauteurDuSol(x, z), 0f) + hauteur, z);
         // La ligne de `a` à `b` (en local), drapée sur le sol à cette hauteur : un point tous les `PAS_DU_DRAPE_KM` au plus, bouts compris.
@@ -125,10 +128,11 @@ namespace Forge.Pont {
         public Vector3? SolSur(Ray rayon) {
             if (Terrain == null) return null;
             Vector3 o = transform.InverseTransformPoint(rayon.origin), d = transform.InverseTransformDirection(rayon.direction);
-            float haut = TerrainDeCarte.PLAFOND * ECHELLE_DU_RELIEF, bas = -TerrainDeCarte.FOND * ECHELLE_DU_RELIEF;
+            // Le sol tel que la vue de la carte le dessine : aplati quand elle est loin.
+            float plein = Vue != null ? SolDeCarte.Plein(Vue.Demi) : 1f, haut = ReliefDeCarte.METRES_PLEINS / 1000f * SolDeCarte.RELEVEMENT * plein, bas = -BAS_DU_RAYON_KM;
             if (d.y >= -1e-6f || o.y <= bas) return null;
             float t0 = Mathf.Max(0f, (haut - o.y) / d.y), t1 = (bas - o.y) / d.y;
-            float Ecart(float t) { Vector3 p = o + d * t; return p.y - HauteurDuSol(p.x, p.z); }
+            float Ecart(float t) { Vector3 p = o + d * t; return p.y - HauteurDuSol(p.x, p.z) * plein; }
             float horizontal = new Vector2(d.x, d.z).magnitude * (t1 - t0); int pas = Mathf.Clamp(Mathf.CeilToInt(horizontal / PAS_DU_RAYON_KM), 1, PAS_MAX_DU_RAYON);
             float dessus = t0, dessous = t1;
             for (int k = 1; k <= pas; k++) { float t = Mathf.Lerp(t0, t1, k / (float)pas); if (Ecart(t) <= 0f) { dessous = t; break; } dessus = t; }
@@ -230,30 +234,59 @@ namespace Forge.Pont {
         public bool PaysMontres { get; private set; } = true;
         public void MontrerLesPays(bool montres) {
             PaysMontres = montres;
-            if (matiere != null) matiere.SetFloat("_ForceDesPays", montres ? 1f : 0f);
+            if (matiere != null) matiere.SetFloat("_ForceDesPays", montres ? 1f : 0f); Tracer();
         }
         // Le liseré qui teinte chaque pays le long de sa frontière se voit-il ? Éteint, les frontières restent, et aucune
         // terre ne garde la couleur de son pays sous la teinte d'un mode. Il ne se voit que si les pays se voient.
         public bool LiseresMontres { get; private set; } = true;
         public void MontrerLesLiseres(bool montres) {
             LiseresMontres = montres;
-            if (matiere != null) matiere.SetFloat("_ForceDesLiseres", montres ? 1f : 0f);
+            if (matiere != null) matiere.SetFloat("_ForceDesLiseres", montres ? 1f : 0f); Tracer();
         }
-        // La terre se teint-elle par l'altitude du relief levé ? Une teinte par palier de `TerrainDeCarte.PALIERS`, posée à
-        // son socle, fondue de l'une à l'autre entre deux socles ; null rend les teintes des lieux. Un éclat se voit toujours.
-        public bool ParAltitude => parAltitude != null;
-        public void TeindreParLAltitude(IReadOnlyList<Color> teintesDesPaliers) {
-            if (teintesDesPaliers != null && teintesDesPaliers.Count != TerrainDeCarte.PALIERS.Count)
-                throw new System.ArgumentException("une teinte par palier du relief : " + TerrainDeCarte.PALIERS.Count + " attendues, " + teintesDesPaliers.Count + " reçues");
-            parAltitude = teintesDesPaliers?.ToArray(); Altituder();
+        // Les teintes des lieux couvrent-elles la terre à toute hauteur ? Sinon, de près, on voit la terre elle-même, et le pays ne se lit
+        // qu'à la bande de sa frontière. Un éclat se voit toujours.
+        public bool TerreCouverte { get; private set; }
+        public void CouvrirLaTerre(bool toujours) {
+            TerreCouverte = toujours; if (Sol != null) Sol.Boisee = !toujours;
+            if (matiere != null) matiere.SetFloat("_TeinteToujours", toujours ? 1f : 0f);
         }
-        private void Altituder() {
-            if (matiere == null) return;
-            matiere.SetFloat("_ParAltitude", parAltitude != null ? 1f : 0f);
-            if (parAltitude == null) return;
-            for (int p = 0; p < parAltitude.Length; p++) matiere.SetColor("_Palier" + p, parAltitude[p]);
-            var socles = TerrainDeCarte.PALIERS;
-            matiere.SetVector("_Socles", new Vector4(socles[0].socle, socles[1].socle, socles[2].socle, socles[3].socle)); matiere.SetFloat("_DernierSocle", socles[4].socle);
+        // Le jour de l'année que la terre montre : ses blés, ses bois, sa neige.
+        public int Jour { get => jour; set { jour = value; if (Sol != null) Sol.Jour = value; } }
+        private int jour = 1;
+        // Le jour du monde : la terre en prend la saison, et le paysage se relit quand `JOURS_D_UN_PAYSAGE` ont passé depuis celui qu'elle
+        // montre : des maisons, des champs, un siège, un chantier.
+        public void Dater(DateDuMonde date, long tick) { Jour = (int)date.JourDeLAnnee; tickDuMonde = tick; }
+        public const long JOURS_D_UN_PAYSAGE = 10; public const double PERIODE_DU_PAYSAGE_S = 3;
+        private long tickDuMonde = -1; private double prochainPaysage; private Task<(PaysageLu paysage, bool repartage, PlanDeBourg[] plans)> paysageEnVol;
+        private void RelireLePaysage(double maintenant) {
+            if (paysageEnVol != null && paysageEnVol.IsCompleted) {
+                var fini = paysageEnVol; paysageEnVol = null; if (fini.IsFaulted) Debug.LogWarning("CARTE : paysage non relu : " + fini.Exception.GetBaseException().Message);
+                else if (fini.Result.paysage != null) { Paysage = fini.Result.paysage; Sol.Repeupler(fini.Result.repartage ? Couvert : null, fini.Result.plans); Cercler(0, LieuChoisi); Cercler(1, LieuDesigne); }
+            }
+            if (paysageEnVol != null || Paysage == null || Eaux == null || lecteurDuPaysage == null || tickDuMonde < Paysage.Tick + JOURS_D_UN_PAYSAGE || maintenant < prochainPaysage) return;
+            prochainPaysage = maintenant + PERIODE_DU_PAYSAGE_S; ClientPaysage lecteur = lecteurDuPaysage; CouvertDeCarte couvert = Couvert; var plans = Sol.Bourgs?.Plans as PlanDeBourg[]; TerrainDeCarte terrain = Terrain; CarteLue lue = Lue; EauxDeCarte eaux = Eaux;
+            paysageEnVol = Task.Run(() => { Lecture<PaysageLu> lu = lecteur.Lire(); if (!lu.Presente) return (null, false, null); return (lu.Donnees, couvert.Partager(lu.Donnees, lue), PlanDeBourg.Dresser(terrain, lue, eaux, lu.Donnees, plans)); });
+        }
+        // Le lieu choisi et celui que la souris désigne, chacun cerné au sol ; nuls sans eux, ou si le terrain ne les dessine pas.
+        public (long cellId, long rang)? LieuChoisi { get; private set; }
+        public (long cellId, long rang)? LieuDesigne { get; private set; }
+        public void CernerLeLieu((long cellId, long rang)? lieu) { if (LieuChoisi.Equals(lieu)) return; LieuChoisi = lieu; Cercler(0, lieu); }
+        public void DesignerLeLieu((long cellId, long rang)? lieu) { if (LieuDesigne.Equals(lieu)) return; LieuDesigne = lieu; Cercler(1, lieu); }
+        // La couleur de ces cercles.
+        public void EncrerLesCercles(Color couleur) { couleur.a = 1f; encreDesCercles = couleur; if (matiere != null) matiere.SetColor("_CouleurDesCercles", couleur); }
+        private const float RAYON_SANS_BOURG_KM = 2.5f;
+        // Où est bâti un lieu, en km locaux, et le rayon de son bourg ; un lieu sans bourg dessiné est au milieu de sa terre. Nul si le terrain ne le dessine pas.
+        public (Vector2 place, float rayon)? BourgDuLieu(long cellId, long rang) {
+            int l = LieuPose(cellId, rang); if (l < 0) return null; PlanDeBourg plan = Sol?.Bourgs?.Plans[l]; if (plan != null) return (new Vector2(plan.X, plan.Z), plan.Rayon);
+            return (Terrain.Coin + Terrain.ZoneDuLieu(l).center * Terrain.Pas, RAYON_SANS_BOURG_KM);
+        }
+        // Le cercle qu'une image de ce lieu doit montrer entier : son milieu, en km locaux, et son rayon.
+        public (Vector2 milieu, float rayon)? MotifDuLieu(long cellId, long rang) {
+            int l = LieuPose(cellId, rang); PlanDeBourg plan = l < 0 ? null : Sol?.Bourgs?.Plans[l];
+            return plan != null ? (new Vector2(plan.X + plan.Motif.est, plan.Z + plan.Motif.nord), plan.Motif.rayon) : BourgDuLieu(cellId, rang);
+        }
+        private void Cercler(int lequel, (long cellId, long rang)? lieu) {
+            if (Sol == null) return; var ici = lieu.HasValue ? BourgDuLieu(lieu.Value.cellId, lieu.Value.rang) : null; Sol.Cercler(lequel, ici?.place, ici == null ? 0f : ici.Value.rayon + 0.3f);
         }
         // Le papier de la mer hors de la carte, au-delà d'une coupe.
         public void PeindreHorsCarte(Color lePapier) { lePapier.a = 1f; papier = lePapier; if (matiere != null) matiere.SetColor("_Papier", papier); }
@@ -276,8 +309,10 @@ namespace Forge.Pont {
         // Les numéros de texel des lieux de la cellule marquée, du premier au dernier, et la couleur du trait ; (-1, -1) sans marque.
         private void Marquage() {
             if (matiere == null) return;
-            matiere.SetVector("_LieuxMarques", Numeros(marquee)); matiere.SetColor("_CouleurDeLaMarque", marque);
+            matiere.SetVector("_LieuxMarques", Numeros(marquee)); matiere.SetColor("_CouleurDeLaMarque", marque); Tracer();
         }
+        // Ce que les arbres laissent lire : le bord de la cellule marquée, la clarté de celle-ci et de la survolée, la bande des pays.
+        private void Tracer() => Sol?.Tracer(Numeros(marquee), Numeros(survolee), PaysMontres && LiseresMontres);
         private Vector4 Numeros(long? cellId) => cellId.HasValue && rangs.TryGetValue(cellId.Value, out int rang)
             ? new Vector4(Terrain.PremierLieuDe(rang) + 1, Terrain.PremierLieuDe(rang) + Terrain.LieuxDe(rang), 0f, 0f) : new Vector4(-1f, -1f, 0f, 0f);
         // La cellule sous la souris, une seule à la fois ; nulle hors de toute cellule que le terrain dessine.
@@ -286,7 +321,7 @@ namespace Forge.Pont {
         public void Survoler(long? cellId) {
             if (cellId.HasValue && !Posee(cellId.Value, out _)) cellId = null;
             if (survolee == cellId) return;
-            survolee = cellId; if (matiere != null) matiere.SetVector("_LieuxSurvoles", Numeros(survolee));
+            survolee = cellId; if (matiere != null) matiere.SetVector("_LieuxSurvoles", Numeros(survolee)); Tracer();
         }
         // Le pays désigné, par sa clé : celui qui tient le bourg de la cellule donnée ; nul sans elle.
         public string PaysDesigne => temoin.HasValue ? PaysDe(temoin.Value) : null;
@@ -314,17 +349,20 @@ namespace Forge.Pont {
         public void Eteindre(long cellId) { if (eclats.Remove(cellId)) aVerser = true; }
         // La couleur dont une cellule est éclairée ; null si elle ne l'est pas.
         public Color? EclatDe(long cellId) => eclats.TryGetValue(cellId, out var eclat) ? eclat.couleur : (Color?)null;
-        // Les couleurs de l'habillage : la mer au large (celle du fond de la caméra), la mer au rivage, les cimes.
-        public void Habiller(Color large, Color auRivage, Color cimes) {
-            mer = large; rivage = auRivage; roche = cimes;
+        // Les couleurs de l'eau : la mer au large (celle du fond de la caméra), et au rivage.
+        public void Habiller(Color large, Color auRivage) {
+            mer = large; rivage = auRivage;
             if (matiere == null) return;
-            matiere.SetColor("_Mer", mer); matiere.SetColor("_Rivage", rivage); matiere.SetColor("_Roche", roche);
+            matiere.SetColor("_Mer", mer); matiere.SetColor("_Rivage", rivage);
         }
         // Les bornes du point visé, en km locaux : la boîte des cellules, élargie de `MARGE_DU_CADRE_KM`, toute dans le
         // terrain dessiné ; vide avant la pose. Rien ne s'y dessine : au bord, la mer continue.
         public Rect Cadre { get; private set; }
-        // Pose une carte et ses formes déjà lues, sans service : le terrain se lève sur place. Sans effet sur une carte déjà posée.
-        public void Montrer(CarteLue lue, FormesLues formes) { if (!close) Poser(lue, formes, TerrainDeCarte.Lever(lue, formes)); }
+        // Pose une carte et ses formes déjà lues, sans service : le terrain se lève sur place, plat sans relief, sans eaux ni couvert si
+        // l'atlas et le paysage ne sont pas donnés. Sans effet sur une carte déjà posée.
+        public void Montrer(CarteLue lue, FormesLues formes, ReliefDeCarte relief = null, AtlasLu atlas = null, PaysageLu paysage = null) {
+            if (!close) Poser(lue, formes, MatiereDuSol.Preparer(TerrainDeCarte.Lever(lue, formes, relief), lue, atlas, paysage));
+        }
         private void Start() => Demarrer();
         private void LateUpdate() => Verser();
         private void Update() => Pas(Time.realtimeSinceStartupAsDouble);
@@ -345,9 +383,11 @@ namespace Forge.Pont {
             texte.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); texte.fontSize = TAILLE_POLICE; texte.color = Color.white;
             Dire("carte : en attente de 127.0.0.1:" + port);
             client = new ClientCarte(port, ClientCarte.DelaiMinimal); lecteurDesFormes = new ClientFormes(port, ClientFormes.DelaiMinimal);
+            lecteurDeLAtlas = new ClientAtlas(port, ClientCarte.DelaiMinimal); lecteurDuPaysage = new ClientPaysage(port, ClientPaysage.DelaiMinimal);
         }
         public void Arreter() {
-            client?.Dispose(); client = null; lecteurDesFormes?.Dispose(); lecteurDesFormes = null; enCours = null;
+            client?.Dispose(); client = null; lecteurDesFormes?.Dispose(); lecteurDesFormes = null; lecteurDeLAtlas?.Dispose(); lecteurDeLAtlas = null; lecteurDuPaysage?.Dispose(); lecteurDuPaysage = null; enCours = null;
+            Sol?.Dispose(); Sol = null;
             foreach (Object o in crees) if (Application.isPlaying) Destroy(o); else DestroyImmediate(o);
             crees.Clear();
         }
@@ -355,63 +395,65 @@ namespace Forge.Pont {
             if (client == null) return;
             if (enCours != null && enCours.IsCompleted) {
                 var lu = enCours.Result; enCours = null;
-                if (lu.absence == null) Poser(lu.lue, lu.formes, lu.terrain);
+                if (lu.absence == null) Poser(lu.lue, lu.formes, lu.sol);
                 else { Dire(lu.absence); prochaineLecture = maintenant + PERIODE_RELECTURE_S; }
             }
             Cadrer(); // la fenêtre peut avoir changé de forme
             Verser();
-            if (close || enCours != null || maintenant < prochaineLecture) return;
-            ClientCarte lecteur = client; ClientFormes desLieux = lecteurDesFormes; enCours = Task.Run(() => Lire(lecteur, desLieux));
+            if (close) { if (Sol != null) RelireLePaysage(maintenant); return; }
+            if (enCours != null || maintenant < prochaineLecture) return;
+            fichierDuRelief ??= ReliefDeCarte.Octets() ?? new byte[0];
+            ClientCarte lecteur = client; ClientFormes desLieux = lecteurDesFormes; ClientAtlas desEaux = lecteurDeLAtlas; ClientPaysage duPaysage = lecteurDuPaysage; byte[] octets = fichierDuRelief;
+            enCours = Task.Run(() => Lire(lecteur, desLieux, desEaux, duPaysage, octets));
         }
         // Hors du fil principal : la carte servie, la forme de ses lieux, puis son terrain. Sans carte, le monde ne répond
         // pas ; sans formes, ou des formes que le levé refuse, la carte dit pourquoi elle ne se dessine pas, et ne se
-        // dessine jamais sans elles. Le journal dit ce qu'a pris chaque temps : la lecture de la carte, celle des formes,
-        // et le levé du terrain.
-        private static (CarteLue, FormesLues, TerrainDeCarte, string) Lire(ClientCarte lecteur, ClientFormes desLieux) {
+        // dessine jamais sans elles. Le relief, les eaux et le paysage se préparent pendant que les formes se lisent ; ce qui manque
+        // d'eux manque au dessin, et le journal le dit. Il dit aussi ce qu'a pris chaque temps.
+        private static (CarteLue, FormesLues, MatiereDuSol, string) Lire(ClientCarte lecteur, ClientFormes desLieux, ClientAtlas desEaux, ClientPaysage duPaysage, byte[] octets) {
             var montre = System.Diagnostics.Stopwatch.StartNew();
+            Task<ReliefDeCarte> relief = Task.Run(() => octets.Length > 0 ? ReliefDeCarte.Lire(octets) : null); Task<byte[]> hasard = Task.Run(() => BruitDeCarte.Octets);
             LectureCarte lecture = lecteur.Lire();
             if (!lecture.Presente) return (null, null, null, MESSAGE_ABSENCE + "\n" + lecture.Absence);
-            long carte = montre.ElapsedMilliseconds;
+            long carte = montre.ElapsedMilliseconds; Task<Lecture<AtlasLu>> eaux = Task.Run(desEaux.Lire); Task<Lecture<PaysageLu>> paysage = Task.Run(duPaysage.Lire);
             LectureFormes formes = desLieux.Lire();
             if (!formes.Presente) return (null, null, null, NON_DESSINEE + formes.Absence);
             long lues = montre.ElapsedMilliseconds;
             try {
-                TerrainDeCarte terrain = TerrainDeCarte.Lever(lecture.Carte, formes.Formes);
+                TerrainDeCarte terrain = TerrainDeCarte.Lever(lecture.Carte, formes.Formes, relief.Result); long leve = montre.ElapsedMilliseconds;
+                if (relief.Result == null) Debug.LogWarning("CARTE : relief absent (" + ReliefDeCarte.RESSOURCE + ") : la terre est plate");
+                if (eaux.Result.Absence != null) Debug.LogWarning("CARTE : sans cours d'eau : " + eaux.Result.Absence);
+                if (paysage.Result.Absence != null) Debug.LogWarning("CARTE : terre nue : " + paysage.Result.Absence);
+                MatiereDuSol sol = MatiereDuSol.Preparer(terrain, lecture.Carte, eaux.Result.Donnees, paysage.Result.Donnees);
                 Debug.Log("CARTE : /carte lue en " + carte + " ms, /formes en " + (lues - carte) + " ms, terrain de " + terrain.NombreDeLieux + " lieux levé en "
-                    + (montre.ElapsedMilliseconds - lues) + " ms (" + terrain.Largeur + " × " + terrain.Hauteur + " texels au pas de " + terrain.Pas.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " km)");
-                return (lecture.Carte, formes.Formes, terrain, null);
+                    + (leve - lues) + " ms (" + terrain.Largeur + " × " + terrain.Hauteur + " texels au pas de " + terrain.Pas.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " km), son sol en " + (montre.ElapsedMilliseconds - leve) + " ms");
+                return (lecture.Carte, formes.Formes, sol, null);
             }
             catch (System.ArgumentException erreur) { return (null, null, null, NON_DESSINEE + "formes : " + erreur.Message); }
         }
-        private void Poser(CarteLue lue, FormesLues formes, TerrainDeCarte terrain) {
-            close = true;
-            Shader relief = Resources.Load<Shader>(SHADER_DU_TERRAIN);
-            if (relief == null) { Dire(SANS_SHADER); return; }
-            // Le maillage levé, puis sa jupe : au-delà du rectangle, la mer ou le papier du bord continuent aussi loin que la vue porte.
-            var jupe = terrain.Jupe(JUPE_PAR_COTE * Mathf.Max(terrain.Largeur, terrain.Hauteur) * terrain.Pas);
-            var maillage = new Mesh { name = TERRAIN, indexFormat = IndexFormat.UInt32 };
-            maillage.SetVertices(terrain.SommetsDuMaillage.Concat(jupe.sommets).ToArray()); maillage.SetUVs(0, terrain.UvDuMaillage.Concat(jupe.uv).ToArray());
-            maillage.SetTriangles(terrain.TrianglesDuMaillage.Concat(jupe.triangles).ToArray(), 0);
-            maillage.RecalculateBounds(); crees.Add(maillage);
-            // Les numéros des lieux et les distances se lisent au texel près ; le relief se lit entre ses altitudes.
+        private void Poser(CarteLue lue, FormesLues formes, MatiereDuSol m) {
+            close = true; TerrainDeCarte terrain = m.Terrain;
+            Shader dessin = Resources.Load<Shader>(SHADER_DU_TERRAIN);
+            if (dessin == null) { Dire(SANS_SHADER); return; }
+            Sol = new SolDeCarte(transform, m) { Jour = m.Paysage != null ? (int)m.Paysage.Date.JourDeLAnnee : jour }; jour = Sol.Jour; Couvert = m.Couvert; Paysage = m.Paysage; Eaux = m.Eaux;
+            // Les numéros des lieux et les distances se lisent au texel près.
             Texture2D lieux = Creer("Lieux de la carte", terrain.Largeur, terrain.Hauteur, TextureFormat.R16, FilterMode.Point, true);
             lieux.SetPixelData(terrain.TexelsDesLieux, 0); lieux.Apply(false, true);
-            Texture2D altitudes = Creer("Relief de la carte", terrain.LargeurDuRelief, terrain.HauteurDuRelief, TextureFormat.RFloat, FilterMode.Bilinear, true);
-            altitudes.SetPixelData(terrain.TexelsDuRelief, 0); altitudes.Apply(false, true);
             Texture2D bords = Creer("Bords de la carte", terrain.Largeur, terrain.Hauteur, TextureFormat.RG16, FilterMode.Point, true);
             bords.SetPixelData(terrain.TexelsDesBords, 0); bords.Apply(false, true);
             frontieres = Creer("Frontières de la carte", terrain.Largeur, terrain.Hauteur, TextureFormat.R8, FilterMode.Point, true);
             champ = new byte[terrain.Largeur * terrain.Hauteur]; Terrain = terrain; mesures = null; paysChanges = true;
-            // La mer hors de la carte se lit entre ses altitudes, comme le relief ; la marque, au texel près, partout au loin.
-            Texture2D horsCarte = Creer("Mer hors de la carte", terrain.LargeurDuRelief, terrain.HauteurDuRelief, TextureFormat.RG16, FilterMode.Bilinear, true);
+            // La mer hors de la carte se lit entre ses texels, comme le relief ; la marque, au texel près, partout au loin.
+            Texture2D horsCarte = Creer("Mer hors de la carte", terrain.LargeurDuLarge, terrain.HauteurDuLarge, TextureFormat.RG16, FilterMode.Bilinear, true);
             horsCarte.SetPixelData(terrain.TexelsHorsCarte, 0); horsCarte.Apply(false, true);
-            Texture2D estompe = Creer("Estompe de la carte", terrain.LargeurDuRelief, terrain.HauteurDuRelief, TextureFormat.R8, FilterMode.Bilinear, true);
+            Texture2D estompe = Creer("Estompe de la carte", terrain.LargeurDuLarge, terrain.HauteurDuLarge, TextureFormat.R8, FilterMode.Bilinear, true);
             estompe.SetPixelData(terrain.TexelsDeLEstompe, 0); estompe.Apply(false, true);
             marques = Creer("Marque de la carte", terrain.Largeur, terrain.Hauteur, TextureFormat.R8, FilterMode.Point, true);
             champDeLaMarque = new byte[terrain.Largeur * terrain.Hauteur]; for (int k = 0; k < champDeLaMarque.Length; k++) champDeLaMarque[k] = TerrainDeCarte.AU_LOIN;
             marqueAVerser = true;
             int servies = lue.Cellules.Count;
             palette = Creer("Teintes de la carte", LARGEUR_PALETTE, (terrain.NombreDeLieux + LARGEUR_PALETTE) / LARGEUR_PALETTE, TextureFormat.RGBA32, FilterMode.Point, false);
+            Sol.Connaitre(lieux, frontieres, marques, palette);
             teintes = new Color[palette.width * palette.height]; rangs = new Dictionary<long, int>(servies); posees = new bool[servies]; nombrePosees = 0;
             // Les deux tables des pays se rangent comme la palette : la case d'un lieu dit son pays, celle d'un pays sa couleur.
             paysDesLieux = Creer("Pays des lieux", palette.width, palette.height, TextureFormat.R16, FilterMode.Point, true);
@@ -423,21 +465,19 @@ namespace Forge.Pont {
                 Color teinte = MaillageDeCarte.CouleurDe(cellule); teinte.a = 1f; foreach (int l in LieuxDe(rang)) teintes[l + 1] = teinte; posees[rang] = true; nombrePosees++;
                 if (cellule.Puissance != null) Rattacher(cellule.CellId, PUISSANCE + cellule.Puissance.Id, teinte);
             }
-            matiere = new Material(relief) { name = TERRAIN }; crees.Add(matiere);
-            matiere.SetTexture("_Lieux", lieux); matiere.SetTexture("_Relief", altitudes); matiere.SetTexture("_Palette", palette);
+            matiere = new Material(dessin) { name = TERRAIN }; crees.Add(matiere);
+            matiere.SetTexture("_Lieux", lieux); matiere.SetTexture("_Palette", palette);
             matiere.SetTexture("_Bords", bords); matiere.SetTexture("_Frontieres", frontieres); matiere.SetTexture("_Pays", paysDesLieux); matiere.SetTexture("_TeintesDesPays", teintesDesPays);
             matiere.SetTexture("_HorsCarte", horsCarte); matiere.SetTexture("_Estompe", estompe); matiere.SetTexture("_Marque", marques);
-            matiere.SetFloat("_PasDuRelief", terrain.PasDuRelief); matiere.SetFloat("_Fond", TerrainDeCarte.FOND); matiere.SetFloat("_Plafond", TerrainDeCarte.PLAFOND);
             matiere.SetFloat("_Pas", terrain.Pas); matiere.SetFloat("_PorteeDesBords", TerrainDeCarte.PORTEE_DES_BORDS_KM); matiere.SetFloat("_PorteeDesFrontieres", TerrainDeCarte.PORTEE_DES_FRONTIERES_KM);
             matiere.SetFloat("_PorteeDeLaMarque", TerrainDeCarte.PORTEE_DE_LA_MARQUE_KM);
             Bounds terres = terrain.Boite;
             Cadre = Rect.MinMaxRect(terres.min.x - MARGE_DU_CADRE_KM, terres.min.z - MARGE_DU_CADRE_KM, terres.max.x + MARGE_DU_CADRE_KM, terres.max.z + MARGE_DU_CADRE_KM);
-            Habiller(mer, rivage, roche); Encrer(encreDesCotes, encreDesBords, encreDesFrontieres, encreDesEaux); MontrerLesPays(PaysMontres); MontrerLesLiseres(LiseresMontres);
-            PeindreHorsCarte(papier); Altituder(); Marquage(); matiere.SetVector("_LieuxSurvoles", Numeros(survolee)); aVerser = true; paysAVerser = true; Verser();
-            // Le maillage levé a sa plus haute cime au plan 0 : il se pose de façon que la mer soit au niveau 0 de la carte, ses hauteurs réduites.
-            var sol = new GameObject(TERRAIN, typeof(MeshFilter), typeof(MeshRenderer)); sol.transform.SetParent(transform, false);
-            sol.transform.localPosition = new Vector3(0f, TerrainDeCarte.PLAFOND * ECHELLE_DU_RELIEF, 0f); sol.transform.localScale = new Vector3(1f, ECHELLE_DU_RELIEF, 1f);
-            sol.GetComponent<MeshFilter>().sharedMesh = maillage;
+            Habiller(mer, rivage); CouvrirLaTerre(TerreCouverte); Encrer(encreDesCotes, encreDesBords, encreDesFrontieres, encreDesEaux); MontrerLesPays(PaysMontres); MontrerLesLiseres(LiseresMontres);
+            PeindreHorsCarte(papier); EncrerLesCercles(encreDesCercles); Marquage(); matiere.SetVector("_LieuxSurvoles", Numeros(survolee)); aVerser = true; paysAVerser = true; Verser();
+            // La mer est au niveau 0 de la carte ; la grille du sol se pose elle-même sous ce que chaque caméra regarde.
+            var sol = new GameObject(TERRAIN, typeof(MeshFilter), typeof(MeshRenderer)) { layer = SolDeCarte.COUCHE }; sol.transform.SetParent(transform, false);
+            sol.GetComponent<MeshFilter>().sharedMesh = Sol.Grille;
             var rendu = sol.GetComponent<MeshRenderer>(); rendu.sharedMaterial = matiere; rendu.shadowCastingMode = ShadowCastingMode.Off; rendu.receiveShadows = false;
             // La vue tient toute la planche : les cellules et le cadre autour d'elles.
             boite = new Bounds(); boite.SetMinMax(new Vector3(Cadre.xMin, 0f, Cadre.yMin), new Vector3(Cadre.xMax, 0f, Cadre.yMax));

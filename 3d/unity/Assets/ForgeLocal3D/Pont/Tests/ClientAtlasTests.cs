@@ -34,7 +34,9 @@ namespace Forge.Pont.Tests
         static PointCarte Brut(object point) { var p = (Dictionary<string, object>)point; return new PointCarte((double)p["x_m"], (double)p["y_m"]); }
         static List<Dictionary<string, object>> Liste(Dictionary<string, object> racine, string cle) => ((List<object>)racine[cle]).Cast<Dictionary<string, object>>().ToList();
 
-        // Chaque fleuve, mer, région et siège du corps réel est lu avec son nom et ses points, entrée par entrée et dans l'ordre.
+        static double[] Nombres(object tableau) => ((List<object>)tableau).Cast<double>().ToArray();
+
+        // Chaque fleuve, mer, région, siège, cours et lac du corps réel est lu avec son nom et ses points, entrée par entrée et dans l'ordre.
         [Test] public void L_atlas_se_lit_tel_que_servi()
         {
             string corps = EuropeDeTest.Corps(Atlas); var brut = LecteurJson.LireObjet(corps); Servir(corps);
@@ -63,6 +65,18 @@ namespace Forge.Pont.Tests
             {
                 Assert.AreEqual((string)sieges[i]["nom"], a.Sieges[i].Nom, "sieges[" + i + "].nom"); Assert.AreEqual((string)sieges[i]["maison"], a.Sieges[i].Maison, "sieges[" + i + "].maison");
                 Assert.AreEqual(Brut(sieges[i]), a.Sieges[i].Point, "sieges[" + i + "]");
+            }
+            var cours = Liste(brut, "cours"); Assert.IsTrue(cours.Count > 0 && cours.Any(c => c["nom"] == null) && cours.Any(c => c["nom"] != null), "un cours nommé et un cours sans nom attendus"); Assert.AreEqual(cours.Count, a.Cours.Count);
+            for (int i = 0; i < cours.Count; i++)
+            {
+                Assert.AreEqual((string)cours[i]["nom"], a.Cours[i].Nom, "cours[" + i + "].nom"); CollectionAssert.AreEqual(Nombres(cours[i]["points_m"]), a.Cours[i].Points.SelectMany(p => new[] { p.X, p.Y }), "cours[" + i + "].points_m");
+                CollectionAssert.AreEqual(Nombres(cours[i]["largeurs_m"]), a.Cours[i].Largeurs, "cours[" + i + "].largeurs_m");
+            }
+            var lacs = Liste(brut, "lacs"); Assert.Greater(lacs.Count, 0, "aucun lac servi"); Assert.AreEqual(lacs.Count, a.Lacs.Count);
+            for (int i = 0; i < lacs.Count; i++)
+            {
+                Assert.AreEqual((string)lacs[i]["nom"], a.Lacs[i].Nom, "lacs[" + i + "].nom"); Assert.AreEqual((double)lacs[i]["niveau_m"], a.Lacs[i].Niveau, "lacs[" + i + "].niveau_m");
+                CollectionAssert.AreEqual(Nombres(lacs[i]["points_m"]), a.Lacs[i].Contour.SelectMany(p => new[] { p.X, p.Y }), "lacs[" + i + "].points_m");
             }
             var biskra = a.Sieges.Single(s => s.Nom == "Biskra"); Assert.AreEqual("seigneurie-6", biskra.Maison);
             Assert.Throws<NotSupportedException>(() => ((IList<FleuveDeLAtlas>)a.Fleuves).Add(null)); Assert.Throws<NotSupportedException>(() => ((IList<PointCarte>)nil.Lignes[0]).Add(default(PointCarte)));
@@ -107,6 +121,10 @@ namespace Forge.Pont.Tests
                 (Muter(c0, "\"maison\":\"institution-71\",\"nom\":\"Aschaffenbourg\"", "\"maison\":\"institution-71\",\"noms\":\"Aschaffenbourg\""), "sieges[0].nom"),
                 (Muter(c0, "\"maison\":\"institution-71\",\"nom\":\"Aschaffenbourg\"", "\"maisons\":\"institution-71\",\"nom\":\"Aschaffenbourg\""), "sieges[0].maison"),
                 (Muter(c0, "\"maison\":\"institution-71\",\"nom\":\"Aschaffenbourg\",\"x_m\":", "\"maison\":\"institution-71\",\"nom\":\"Aschaffenbourg\",\"xm\":"), "sieges[0].x_m"),
+                (Muter(c0, "\"cours\":[", "\"courss\":["), "cours"), (Muter(c0, "\"lacs\":[", "\"lacss\":["), "lacs"),
+                (Muter(c0, "{\"largeurs_m\":[150,190,230", "{\"largeurs\":[150,190,230"), "cours[0].largeurs_m"), (Muter(c0, "\"nom\":\"Dora Baltea\"", "\"noms\":\"Dora Baltea\""), "cours[0].nom"),
+                (Muter(c0, "\"points_m\":[4078440,2526510", "\"points\":[4078440,2526510"), "cours[0].points_m"), (Muter(c0, "\"lacs\":[{\"niveau_m\":421", "\"lacs\":[{\"niveau\":421"), "lacs[0].niveau_m"),
+                (Muter(c0, "\"nom\":\"Neuchâtel\"", "\"noms\":\"Neuchâtel\""), "lacs[0].nom"), (Muter(c0, "\"points_m\":[4083600,2646980", "\"points\":[4083600,2646980"), "lacs[0].points_m"),
             };
             Servir(fautes.Select(f => f.corps).ToArray());
             using (var c = Client())
@@ -118,7 +136,8 @@ namespace Forge.Pont.Tests
                 }
         }
 
-        // Une projection autre que EPSG:3035, un nom vide, une valeur du mauvais type, un point non numérique, une ligne trop courte et un fleuve sans ligne sont refusés.
+        // Une projection autre que EPSG:3035, un nom vide, une valeur du mauvais type, un point non numérique, une ligne trop courte, un fleuve sans ligne,
+        // un cours sans une largeur positive par point et un lac de deux points sont refusés.
         [Test] public void Un_atlas_mal_servi_est_refuse_et_la_cle_est_nommee()
         {
             string c0 = EuropeDeTest.Corps(Atlas);
@@ -140,6 +159,12 @@ namespace Forge.Pont.Tests
                 (Muter(c0, "\"x_m\":4260015", "\"x_m\":[]"), "sieges[0].x_m"),
                 (Muter(c0, "{\"lignes\":[[{\"x_m\":3863724", "{\"lignes\":[[{\"x_m\":1,\"y_m\":2}],[{\"x_m\":3863724"), "fleuves[0].lignes[0]"),
                 (Muter(c0, "{\"lignes\":[[{\"x_m\":3863724", "{\"lignes\":[],\"lignesx\":[[{\"x_m\":3863724"), "fleuves[0].lignes"),
+                (Muter(c0, "\"cours\":[", "\"cours\":{},\"coursx\":["), "cours"), (Muter(c0, "\"lacs\":[", "\"lacs\":3,\"lacsx\":["), "lacs"),
+                (Muter(c0, "\"nom\":\"Dora Baltea\"", "\"nom\":\"\""), "cours[0].nom"), (Muter(c0, "\"nom\":\"Neuchâtel\"", "\"nom\":7"), "lacs[0].nom"),
+                (Muter(c0, "{\"largeurs_m\":[150,190,230", "{\"largeurs_m\":[0,190,230"), "cours[0].largeurs_m[0]"), (Muter(c0, "{\"largeurs_m\":[150,190,230", "{\"largeurs_m\":[\"large\",190,230"), "cours[0].largeurs_m[0]"),
+                (Muter(c0, "{\"largeurs_m\":[150,190,230", "{\"largeurs_m\":[190,230"), "cours[0].largeurs_m"), (Muter(c0, "\"points_m\":[4078440,2526510", "\"points_m\":[2526510"), "cours[0].points_m"),
+                (Muter(c0, "\"points_m\":[4078440,2526510", "\"points_m\":[null,2526510"), "cours[0].points_m[0]"), (Muter(c0, "\"lacs\":[{\"niveau_m\":421", "\"lacs\":[{\"niveau_m\":\"haut\""), "lacs[0].niveau_m"),
+                (Muter(c0, "\"points_m\":[4083600,2646980", "\"points_m\":[1,2,3,4],\"pointsx\":[4083600,2646980"), "lacs[0].points_m"),
             };
             Servir(fautes.Select(f => f.corps).ToArray());
             using (var c = Client())

@@ -88,7 +88,7 @@ namespace ForgeLocal3D.Captures
         {
             var (carte, _, guerre) = ScenarioAccueil.Lire();
             var c = Choisir(ModeDeCarte.Relief, () => "L'altitude du terrain."); while (c.MoveNext()) yield return null;
-            if (!carte.ParAltitude) throw Faux("le relief ne teint pas la terre par son altitude");
+            if (!carte.TerreCouverte) throw Faux("la teinte du relief ne couvre pas la terre à toute hauteur");
             var relief = new ReliefDesTerres(carte.Lue); var pigments = new HashSet<Color32>(guerre.Terres.Pays.Select(p => (Color32)guerre.CouleurDuPays(p.Id)));
             int peintes = 0;
             foreach (var cellule in carte.Lue.Cellules)
@@ -260,7 +260,7 @@ namespace ForgeLocal3D.Captures
             // Les quatre coins des bornes de la carte, au niveau de la mer, tombent dans la partie libre de l'écran ; le rayon de
             // chaque coin de l'écran touche le sol dessiné, le terrain ou sa jupe.
             int l = carte.camera.pixelWidth - 1, h = carte.camera.pixelHeight - 1; Rect cadre = carte.Cadre, libre = carte.Vue.Libre; const float EPSILON = 1e-3f;
-            Bounds dessine = carte.transform.Find(CarteDessinee.TERRAIN).GetComponent<MeshFilter>().sharedMesh.bounds;
+            Rect dessine = carte.Sol.Empreinte;
             foreach (var bout in new[] { new Vector2(cadre.xMin, cadre.yMin), new Vector2(cadre.xMax, cadre.yMin), new Vector2(cadre.xMin, cadre.yMax), new Vector2(cadre.xMax, cadre.yMax) })
             {
                 Vector3 f = carte.camera.WorldToViewportPoint(carte.transform.TransformPoint(new Vector3(bout.x, 0f, bout.y)));
@@ -271,7 +271,7 @@ namespace ForgeLocal3D.Captures
             {
                 if (!(carte.SolSous(coin) is Vector3 sol)) throw Faux("au plus loin, le coin " + coin + " de l'écran ne tombe sur aucun sol");
                 Vector3 local = carte.transform.InverseTransformPoint(sol);
-                if (local.x < dessine.min.x || local.x > dessine.max.x || local.z < dessine.min.z || local.z > dessine.max.z)
+                if (local.x < dessine.xMin - EPSILON || local.x > dessine.xMax + EPSILON || local.z < dessine.yMin - EPSILON || local.z > dessine.yMax + EPSILON)
                     throw Faux("au plus loin, le coin " + coin + " de l'écran tombe en (" + local.x + ", " + local.z + ") km, hors du sol dessiné " + dessine.min + " – " + dessine.max);
             }
             SansFigurines(carte);

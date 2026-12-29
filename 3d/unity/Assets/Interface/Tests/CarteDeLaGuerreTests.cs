@@ -182,11 +182,11 @@ namespace Forge.Interface.Tests
             places.Clear(); guerre.ReserverLesNoms(carte.camera, places); Assert.That(places, Is.Empty, "un nom de pays caché réserve encore ses lettres");
             Assert.That(carte.DistanceALaFrontiere(5.5f, .5f), Is.EqualTo(.5f).Within(.1f), "la frontière cachée a été effacée du champ");
             Assert.That((carte.PaysDe(30), carte.MesuresDesFrontieres), Is.EqualTo((B, mesures)), "le relief a changé le pays d'une terre ou remesuré les frontières");
-            Assert.That(Legende, Is.EqualTo("marais · colline · haute montagne")); Assert.That(carte.ParAltitude, Is.True, "le relief ne teint pas la terre par son altitude");
+            Assert.That(Legende, Is.EqualTo("marais · colline · haute montagne")); Assert.That(carte.TerreCouverte, Is.True, "de près, la teinte du relief ne se lit plus");
             // Retour à la carte politique : les pays, leurs frontières et leurs noms, sans rien remesurer.
             Choisir(ModeDeCarte.Politique);
             Assert.That((Teinte(10), Teinte(30), ForceDesPays, carte.PaysMontres, guerre.NomsMontres, guerre.Ecriture.Racine.gameObject.activeSelf), Is.EqualTo((DuPays(A), DuPays(B), 1f, true, true, true)));
-            Assert.That((carte.LiseresMontres, LiseresDuTerrain), Is.EqualTo((true, 1f)), "la carte politique n'a pas retrouvé le liseré des pays");
+            Assert.That((carte.LiseresMontres, LiseresDuTerrain), Is.EqualTo((true, 1f)), "la carte politique n'a pas retrouvé le liseré des pays"); Assert.That(carte.TerreCouverte, Is.False, "de près, la carte politique couvre encore la terre");
             Assert.That(carte.DistanceALaFrontiere(5.5f, .5f), Is.EqualTo(.5f).Within(.1f)); Assert.That(carte.MesuresDesFrontieres, Is.EqualTo(mesures)); Assert.That(Legende, Is.Empty);
         }
 

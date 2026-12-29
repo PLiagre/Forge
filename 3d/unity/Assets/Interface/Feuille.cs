@@ -33,6 +33,7 @@ namespace Forge.Interface
         const float ENTRE = 7, RETRAIT = 6;
         float y; int zebre;
         readonly Pile<Rang> rangs; readonly Pile<Titre> titres; readonly Pile<Mesuree> mesures; readonly Pile<Text> notes; readonly Pile<BoutonIcone> boutons; readonly Pile<CarteDePage> cartes; readonly Pile<Glissiere> glissieres; readonly Pile<ChoixDePage> choix; readonly Text mesure;
+        readonly HashSet<RectTransform> apart = new HashSet<RectTransform>(), posees = new HashSet<RectTransform>();
 
         public Feuille(RectTransform cadre, float largeur)
         {
@@ -43,14 +44,17 @@ namespace Forge.Interface
         }
 
         public float Hauteur => y;
-        public void Commencer(float haut = 0) { y = haut; zebre = 0; rangs.Commencer(); titres.Commencer(); mesures.Commencer(); notes.Commencer(); boutons.Commencer(); cartes.Commencer(); glissieres.Commencer(); choix.Commencer(); }
+        public void Commencer(float haut = 0) { y = haut; zebre = 0; rangs.Commencer(); titres.Commencer(); mesures.Commencer(); notes.Commencer(); boutons.Commencer(); cartes.Commencer(); glissieres.Commencer(); choix.Commencer(); posees.Clear(); }
         // Cache ce que ce passage n'a pas repris, et rend la hauteur de la page.
         public float Finir(float bas = 0)
         {
-            rangs.Finir(); titres.Finir(); mesures.Finir(); notes.Finir(); boutons.Finir(); cartes.Finir(); glissieres.Finir(); choix.Finir(); y += bas; Cadre.sizeDelta = new Vector2(Cadre.sizeDelta.x, y); return y;
+            rangs.Finir(); titres.Finir(); mesures.Finir(); notes.Finir(); boutons.Finir(); cartes.Finir(); glissieres.Finir(); choix.Finir(); foreach (var c in apart) if (!posees.Contains(c) && c.gameObject.activeSelf) c.gameObject.SetActive(false); y += bas; Cadre.sizeDelta = new Vector2(Cadre.sizeDelta.x, y); return y;
         }
 
         public void Espace(float hauteur) { y += hauteur; }
+
+        // Une pièce qu'une seule page emploie : cette page la bâtit une fois dans `Cadre` et la garde ; elle se pose ici, haute de tant, et se cache dès qu'un passage ne la pose plus.
+        public void Piece(RectTransform cadre, float hauteur, float apres = 4) { apart.Add(cadre); posees.Add(cadre); if (!cadre.gameObject.activeSelf) cadre.gameObject.SetActive(true); Poser(cadre, 0); y += hauteur + apres; zebre = 0; }
 
         // Le titre d'une partie, un filet, et à droite ce que ses valeurs mesurent.
         public void Section(string titre, string droite = null, Bulle bulle = null)

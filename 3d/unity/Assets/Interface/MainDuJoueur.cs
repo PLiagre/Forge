@@ -47,6 +47,7 @@ namespace Forge.Interface
         public Depot Depot;
         public Action<long> Voir = _ => { };          // mène la carte sur une terre ; nul là où il n'y a pas de carte
         public Action<long> Garder = _ => { };        // y mène, et ouvre sa province
+        public Action<long, long> Lieu = (_, __) => { }; // choisit un lieu de la province ouverte, terre et rang : la carte l'entoure
         public Action<string> Ouvrir = _ => { };      // ouvre une page du volet
         public Action<long> Armee = _ => { };         // choisit une de ses armées
         public Action<ChantierDuRegistre> Chantier;   // mène à un de ses chantiers : à sa terre, ou dans la ville à la maison qui monte

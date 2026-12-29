@@ -191,15 +191,14 @@ namespace Forge.Interface.Tests
             Assert.That(BelligerantsDesPays.ASSIEGEE, Is.Not.EqualTo(SocleInterface.Couleur("alerte")));
         }
 
-        // Le relief peint la classe servie de chaque terre sous un éclat, quel que soit son pays ; le terrain la dessine par l'altitude.
+        // Le relief peint la classe servie de chaque terre, quel que soit son pays ; ses teintes suivent l'ordre des classes.
         [Test] public void Le_relief_ne_teinte_aucune_terre_d_un_pays()
         {
             var lecture = new LectureDuMode(ModeDeCarte.Relief, null, Carte("plaine", "plaine", "montagne"), Terres(), null);
             Color[] peintes = Peintes(lecture); var relief = SocleInterface.TeintesDuRelief;
             Assert.That((peintes[0], peintes[1], peintes[2]), Is.EqualTo((relief[1].teinte, relief[1].teinte, relief[3].teinte)), "le relief ne suit pas la classe servie");
             Assert.That(TROIS.Select(t => t.pigment).Any(p => peintes.Contains(p)), Is.False, "une terre garde le pigment de son pays");
-            Assert.That(ReliefDesTerres.Paliers, Has.Length.EqualTo(TerrainDeCarte.PALIERS.Count), "une teinte d'altitude par palier du terrain");
-            for (int i = 0; i < relief.Count; i++) Assert.That(relief[i].classe, Is.EqualTo(TerrainDeCarte.PALIERS[i].classe), "les paliers du terrain et les teintes du socle ne vont pas dans le même ordre");
+            Assert.That(relief.Select(r => r.classe), Is.EqualTo(TerrainDeCarte.CLASSES), "les teintes du socle ne vont pas de la classe la plus basse à la plus haute"); Assert.That(ReliefDesTerres.Paliers, Is.EqualTo(relief.Select(r => r.teinte)), "l'échelle n'a pas les teintes des classes");
             for (int i = 0; i < relief.Count; i++) for (int j = i + 1; j < relief.Count; j++)
                 Assert.That(CouleursDesPays.Ecart(relief[i].teinte, relief[j].teinte), Is.GreaterThan(8f), relief[i].classe + " et " + relief[j].classe);
             var partiel = new ReliefDesTerres(Carte("colline", null, "glacier"));
@@ -293,7 +292,7 @@ namespace Forge.Interface.Tests
                     Assert.That((Color32)carte.TeinteDe(gardee).Value, Is.Not.EqualTo((Color32)SocleInterface.Couleur("alerte")), mode + " : la terre gardée est rouge");
                     Assert.That((Color32)matiere.GetColor("_CouleurDeLaMarque"), Is.EqualTo((Color32)SocleInterface.Couleur(CalquesCarte.MARQUE)), mode + " : la terre gardée n'est pas cernée d'ivoire");
                     Assert.That(carte.LiseresMontres, Is.EqualTo(mode == ModeDeCarte.Politique), mode + " : le liseré");
-                    Assert.That(carte.ParAltitude, Is.EqualTo(mode == ModeDeCarte.Relief), mode + " : la teinte d'altitude");
+                    Assert.That(carte.TerreCouverte, Is.EqualTo(mode != ModeDeCarte.Politique), mode + " : hors de la carte politique, la teinte du mode se lit à toute hauteur");
                     if (mode != ModeDeCarte.Population && mode != ModeDeCarte.Vivres) continue;
                     int jugees = 0, auPays = 0;
                     foreach (var terre in guerre.Terres.Terres.Where(t => t.Pays != null))

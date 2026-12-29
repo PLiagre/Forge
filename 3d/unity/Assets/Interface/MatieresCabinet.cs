@@ -9,7 +9,7 @@ namespace Forge.Interface
     public enum Plaque
     {
         Panneau, Bandeau, Entete, Infobulle, Bouton, Survol, Presse, Choisi, Eteint, Engagement, EngagementSurvol, Foyer, Ombre, Rail, Plein, Filet, Degrade, Trame,
-        FanionDanger, FanionAttention, FanionInformation, FanionBonne, FanionSurvol, Pastille, Pointe, Jour
+        FanionDanger, FanionAttention, FanionInformation, FanionBonne, FanionSurvol, Pastille, Pointe, Jour, Voile
     }
 
     // Matières de présentation déterministes, sans donnée ni aléa du monde.
@@ -31,13 +31,17 @@ namespace Forge.Interface
 
         // La taille d'une plaque en points, et la largeur de ses bords qui ne s'étirent pas.
         static (int largeur, int hauteur, int bord) Mesures(Plaque p) =>
-            p == Plaque.Panneau || p == Plaque.Infobulle ? (64, 64, 16) : p == Plaque.Ombre ? (64, 64, 28) : p == Plaque.Rail ? (12, 7, 2) : p == Plaque.Plein ? (12, 5, 1) : p == Plaque.Filet ? (96, 1, 0) : p == Plaque.Degrade ? (4, 16, 0) : p == Plaque.Trame ? (64, 64, 0)
+            p == Plaque.Panneau || p == Plaque.Infobulle ? (64, 64, 16) : p == Plaque.Ombre ? (64, 64, 28) : p == Plaque.Rail ? (12, 7, 2) : p == Plaque.Plein ? (12, 5, 1) : p == Plaque.Filet ? (96, 1, 0) : p == Plaque.Degrade ? (4, 16, 0) : p == Plaque.Voile ? (4, 48, 0) : p == Plaque.Trame ? (64, 64, 0)
             : p == Plaque.Bandeau || p == Plaque.Entete ? (8, 32, 2) : p == Plaque.Pastille ? ((int)PASTILLE.x, (int)PASTILLE.y, 0) : p == Plaque.Pointe ? ((int)POINTE.x, (int)POINTE.y, 0) : p == Plaque.Jour ? ((int)JOUR.x, (int)JOUR.y, 0)
             : p >= Plaque.FanionDanger && p <= Plaque.FanionSurvol ? ((int)FANION.x, (int)FANION.y, 0) : (32, 32, 6);
 
         static readonly Dictionary<string, Color> teintes = new Dictionary<string, Color>();
         static Color Teindre(string hex) { if (teintes.TryGetValue(hex, out var c)) return c; ColorUtility.TryParseHtmlString(hex, out c); return teintes[hex] = c; }
         static readonly Color CERNE = Teindre("#0D0B09"), RIEN = new Color(0, 0, 0, 0);
+
+        // Les émaux d'un écu, tels qu'un peintre de 1400 les broie : les deux métaux, puis les couleurs. Et ce qui le borde : son cerne, et le laiton de son orle.
+        public static Color Email(string nom) => Teindre(nom == "or" ? "#D9AE4A" : nom == "argent" ? "#E6DFD0" : nom == "gueules" ? "#96281F" : nom == "azur" ? "#2F5486" : nom == "sable" ? "#26221F" : nom == "sinople" ? "#3D6B40" : throw new System.ArgumentException("émail inconnu : " + nom));
+        internal static Color CerneDeLEcu => CERNE; internal static Color OrleDeLEcu(float bas) => Color.Lerp(Teindre("#D2B062"), Teindre("#7A6638"), bas);
 
         // Une plaque bordée : son dégradé (le haut, le bas), son filet et l'épaisseur du filet.
         static (Color haut, Color bas, Color filet, float epaisseur) Bordee(Plaque p)
@@ -68,6 +72,8 @@ namespace Forge.Interface
                 case Plaque.Plein: return Color.Lerp(Color.white, new Color(.66f, .62f, .56f), y / h);
                 case Plaque.Filet: { var c = Teindre("#7D6B45"); c.a = Mathf.Lerp(1, .08f, x / l); return c; }
                 case Plaque.Degrade: return new Color(1, 1, 1, Mathf.Lerp(.92f, .58f, y / h));
+                // Au pied d'une image, l'ombre où s'écrit ce qu'elle montre.
+                case Plaque.Voile: { var c = Teindre("#100D0A"); float b = y / h; c.a = .90f * b * b * (3 - 2 * b); return c; }
                 case Plaque.Trame: { float g = ((Mathf.FloorToInt(x * DENSITE) * 73 + Mathf.FloorToInt(y * DENSITE) * 151 + Mathf.FloorToInt(y * DENSITE) / 3 * 41) % 31 - 15) / 15f; return new Color(g > 0 ? 1 : 0, g > 0 ? .93f : 0, g > 0 ? .8f : 0, Mathf.Abs(g) * (g > 0 ? .018f : .05f)); }
                 case Plaque.Ombre: { float d = Mathf.Min(1, Coin(x, y, l, h, 20) / 20f); return new Color(0, 0, 0, .52f * d * d * (3 - 2 * d)); }
                 case Plaque.Pastille: return Contour(l / 2 - 1 - Vector2.Distance(new Vector2(x, y), new Vector2(l / 2, h / 2)), Teindre("#14110E"), Color.white);

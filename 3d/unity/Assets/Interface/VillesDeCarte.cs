@@ -41,6 +41,8 @@ namespace Forge.Interface
         // ni sous `MIN_PX_D_UN_DISQUE` pixels de large.
         public const double HABITANTS_PAR_KM2_DU_DISQUE = 500; public const float RAYON_MIN_DU_DISQUE_KM = 0.5f, MIN_PX_D_UN_DISQUE = 5f;
         public static float RayonDuDisque(long habitants) => Mathf.Max(RAYON_MIN_DU_DISQUE_KM, (float)Math.Sqrt(Math.Max(0, habitants) / HABITANTS_PAR_KM2_DU_DISQUE / Math.PI));
+        // Ce que la vue proche a effacé des figurines, de 0 (rien) à 1 (elles ne se voient plus).
+        public float Efface { get; private set; }
         // Les villes se montrent-elles en disques (la carte de la population), ou en figurines.
         public bool EnDisques { get; private set; }
         Mesh disque;
@@ -102,13 +104,15 @@ namespace Forge.Interface
             bool disques = calques != null && calques.Mode == ModeDeCarte.Population;
             if (disques != EnDisques) { EnDisques = disques; foreach (Posee p in posees) if (p.Figurine != null) p.Figurine.GetComponent<MeshFilter>().sharedMesh = disques ? Disque() : Forme(p.Taille, p.Capitale); }
             Camera camera = carte.camera; if (camera == null) return;
+            // De près, le bourg lui-même est dessiné : la figurine et son nom lui laissent la place, à mesure qu'il grandit.
+            Efface = disques || carte.Sol == null ? 0f : carte.Sol.DePres;
             foreach (Posee p in posees)
             {
                 if (p.Figurine == null) continue;
                 // Une figurine est faite en km à sa taille ; un disque a un km de rayon, et se grandit au rayon de ses habitants.
                 Vector3 monde = carte.transform.TransformPoint(p.Pied); float rayon = disques ? RayonDuDisque(p.Habitants) : FormesDeCarte.RayonDuBourg(p.Taille);
                 float echelle = FormesDeCarte.EchellePourLEcran(camera, monde, rayon, disques ? MIN_PX_D_UN_DISQUE : p.Capitale ? MIN_PX_D_UNE_CAPITALE : MIN_PX);
-                p.Figurine.localScale = Vector3.one * echelle * (disques ? rayon : 1f); float kmParPixel = FormesDeCarte.KmParPixel(camera, monde);
+                p.Figurine.localScale = Vector3.one * Mathf.Max(echelle * (disques ? rayon : 1f) * (1f - Efface), 1e-3f); float kmParPixel = FormesDeCarte.KmParPixel(camera, monde);
                 if (p.Nom != null) { float retrait = rayon * echelle + MARGE_DU_NOM_PX * kmParPixel; p.Nom.localPosition = carte.SurLeSol(p.Pied.x, p.Pied.z - retrait, CarteDessinee.HAUTEUR_NOM); }
                 p.Ecran = camera.WorldToScreenPoint(monde); p.RayonKm = rayon * echelle; p.RayonPx = kmParPixel > 0f ? p.RayonKm / kmParPixel : 0f;
             }
@@ -118,14 +122,14 @@ namespace Forge.Interface
             for (int k = 0; k < posees.Count; k++)
             {
                 Posee p = posees[k]; if (p.Figurine == null) continue;
-                bool libre = p.Capitale || !deLoin;
+                bool libre = (p.Capitale || !deLoin) && Efface < 0.98f;
                 for (int j = 0; j < k && libre; j++) { Posee q = posees[j]; if (q.Montree && (p.Ecran - q.Ecran).magnitude < (1f - RECOUVREMENT) * (p.RayonPx + q.RayonPx)) libre = false; }
                 p.Montree = libre; if (libre) Montrees++;
                 if (p.Figurine.gameObject.activeSelf != libre) p.Figurine.gameObject.SetActive(libre);
-                if (p.Nom != null && p.Nom.gameObject.activeSelf != libre) p.Nom.gameObject.SetActive(libre);
+                bool nomme = libre && Efface < 0.5f; if (p.Nom != null && p.Nom.gameObject.activeSelf != nomme) p.Nom.gameObject.SetActive(nomme);
                 // La figurine montrée répond au survol et au clic sur tout ce qu'elle couvre, la mer comprise : son ancre tient
                 // le lieu de sa cellule (d'un siège de l'atlas, celui sous son pied) ; cachée, elle ne couvre rien.
-                carte.Ancrer(p, p.Pied, p.DeLAtlas ? (long?)null : p.CellId, libre ? p.RayonKm : 0f);
+                carte.Ancrer(p, p.Pied, p.DeLAtlas ? (long?)null : p.CellId, nomme ? p.RayonKm : 0f);
             }
             Emprises(camera);
         }
@@ -137,7 +141,7 @@ namespace Forge.Interface
             emprises.Clear(); if (calques == null) calques = GetComponent<CalquesCarte>();
             foreach (Posee p in posees)
             {
-                if (!p.Capitale || !p.Montree || p.Figurine == null) continue;
+                if (!p.Capitale || !p.Montree || p.Figurine == null || Efface >= 0.5f) continue;
                 emprises.Add(new Rect(p.Ecran.x - p.RayonPx, p.Ecran.y - p.RayonPx, 2f * p.RayonPx, 2f * p.RayonPx));
                 Text etiquette = p.Nom != null && calques != null ? calques.EtiquetteDe(p.Nom.GetComponent<TextMesh>()) : null; if (etiquette == null) continue;
                 if (!largeurs.TryGetValue(etiquette, out var connue) || connue.texte != etiquette.text || connue.points != etiquette.fontSize) largeurs[etiquette] = connue = (etiquette.text, etiquette.fontSize, etiquette.preferredWidth);

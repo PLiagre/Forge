@@ -30,6 +30,8 @@ namespace Forge.Interface
         public RegistreLu Registre { get; private set; }
         public EvenementOuvert Evenement { get; private set; }
         public AffairesDeGuerre Affaires { get; private set; }
+        // Les armes des pays, les mêmes pour toute maison ; nulles tant qu'elles ne sont pas lues.
+        public ArmesLues Armes { get; private set; }
         // Ce que le monde n'a pas su dire à la dernière lecture, et pourquoi : une page qui en dépend l'écrit, au lieu d'attendre toujours.
         public IEnumerable<string> Manques => manques.Values;
         public string Manque<T>() => manques.TryGetValue(typeof(T), out string raison) ? raison : null;
@@ -41,6 +43,8 @@ namespace Forge.Interface
         public Func<long, long, string> LireLeNom;
 
         public string Nom => Registre?.Nom ?? NomDe(Maison) ?? Fiche?.Nom;
+        // La clé du pays du joueur, celle de ses armes et de sa couleur sur la carte ; nulle tant qu'il n'en a pas pris.
+        public string Couronne => lue?.Jouable?.Pays.Id;
         public long? Siege => Fiche?.Siege.CellId;
         public double? Grenier => Comptes?.Grenier == null ? null : Comptes.Grenier.TryGetValue("nourriture", out double kg) ? kg : Comptes.Grenier.Count == 0 ? 0 : (double?)null;
         public IEnumerable<GuerreEnCours> Guerres => Affaires == null || Maison == null ? Enumerable.Empty<GuerreEnCours>() : Affaires.Guerres.Where(g => g.Adversaire(Maison) != null);
@@ -56,7 +60,7 @@ namespace Forge.Interface
         public bool Lire(LecturePartie partie, TerresDeLaCarte carte = null, GuerresLues armees = null)
         {
             if (partie == null || ReferenceEquals(partie, lue) && partie.Version == vue && ReferenceEquals(carte, Carte) && ReferenceEquals(armees, Armees)) return false;
-            lue = partie; vue = partie.Version; if (!ReferenceEquals(carte, Carte)) { Carte = carte; Nommer(); }
+            if (partie.Armes != null && partie.Armes.Presente) Armes = partie.Armes.Donnees; lue = partie; vue = partie.Version; if (!ReferenceEquals(carte, Carte)) { Carte = carte; Nommer(); }
             Armees = armees; Version++; var monde = partie.Monde; Panne = monde == null || monde.Presente ? null : monde.Absence; if (monde == null || !monde.Presente) return true;
             if (partie.Jouables != null && partie.Jouables.Presente && !ReferenceEquals(jouables, partie.Jouables.Donnees)) { jouables = partie.Jouables.Donnees; sieges.Clear(); foreach (var f in jouables.Fiches) if (f.Siege.CellId is long c) sieges[f.Id] = c; }
             Date = monde.Donnees.Monde.Date; Tick = monde.Donnees.Monde.Tick; string id = monde.Donnees.MaisonDuJoueur;
