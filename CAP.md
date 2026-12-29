@@ -54,7 +54,7 @@ recommencer.** Aucun test ne le dit à sa place.
 
 ### S14 — La nuit est verte, et le reste quand le monde change
 
-État : à faire
+État : livrée
 
 C'est une réparation, à faire en un jour au plus : elle passe devant parce que chaque
 fonctionnalité de cette feuille change le monde et que la nuit doit pouvoir la juger.
