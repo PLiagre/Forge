@@ -548,7 +548,8 @@ chacune :
 4. les corps des habitants ; le premier, hors de git, attend l'avis du propriétaire ;
 5. le plan compte : l'eau, le feu, la foule, la maladie, les distances (**livrée**) ;
 6. la finition, en petites parties, une PR chacune : a) les retouches du plan (**livrée**) ; b) la
-   nuit, et les étals selon les stocks ; c) les bêtes, et la roue d'un moulin bâti dans une
+   nuit, et les étals selon les stocks ; c) les bêtes au fil des saisons (elles sont là, selon le
+   quartier et l'étable, mais restent dehors tout l'hiver), et la roue d'un moulin bâti dans une
    maison ; d) les sons ; e) les captures de fin et la mesure des 60 images par seconde. La
    ville laissée seule dix ans est prouvée par l'étape 5.
 
@@ -561,6 +562,11 @@ prouvé : deux plans aux mêmes maisons, l'un bon et l'autre mauvais, donnent en
 morts et des incendies nettement différents, le service dit ce qu'un endroit gagne et
 risque, et une ville laissée seule dix ans ne se vide pas ; restent la place des greniers et
 le rang d'une rue, que rien ne simule encore.
+
+**Chambéry pour l'œil** (branches `direct/chambery-…`, **livrée**, #1295 à #1299) : la falaise
+sculptée dans la roche, onze quartiers qui ont chacun leur classe, des maisons qui ne se
+ressemblent plus, des jardins, des friches et des arbres, puis le marché, les échoppes, la
+rivière et les gens qui y ont une raison d'être. Reste : aucune charrette ne roule.
 
 ## Ce qui attend
 
