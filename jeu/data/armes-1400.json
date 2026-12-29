@@ -1,0 +1,30 @@
+{
+  "date": "1400-01-01",
+  "description": "Les armes des pays vers 1400, chacune par son blason et par ce qu'il faut en dessiner. Un écu a sa partition et ses émaux, puis ses pièces, de la première posée à la dernière ; un écartelé a quatre quartiers, donnés par les deux qui s'y répètent. Le nom répété à côté du pays est celui de la table des puissances : une ligne qui ne s'accorde plus avec elle est refusée. Un pays qui n'a pas de ligne n'a pas d'armes connues ici, et la vue lui laisse un écu uni.",
+  "fidelite": "Niveau 1 : les armes que portait vers 1400 la maison ou l'institution qui tient le pays, telles que l'héraldique les blasonne ; les écus composés sont réduits à leur partition et à leurs pièces principales. Aucune n'est inventée.",
+  "armes": [
+    {"pays": "puissance-20", "nom": "Savoie", "blason": "De gueules à la croix d'argent",
+     "reperes": "La croix d'argent des comtes de Savoie depuis le XIIIe siècle ; Amédée VIII la porte en 1400.",
+     "ecu": {"partition": "plein", "emaux": ["gueules"], "pieces": [{"piece": "croix", "emaux": ["argent"]}]}},
+    {"pays": "puissance-3", "nom": "France", "blason": "D'azur à trois fleurs de lis d'or",
+     "reperes": "Le semé de lis réduit à trois sous Charles V ; Charles VI les porte en 1400.",
+     "ecu": {"partition": "plein", "emaux": ["azur"], "pieces": [{"piece": "fleur_de_lis", "emaux": ["or"], "nombre": 3}]}},
+    {"pays": "puissance-100", "nom": "Comté de Genève", "blason": "Cinq points d'or équipolés à quatre d'azur",
+     "reperes": "Les armes des comtes de Genève, que leurs héritiers de Thoire-Villars gardent au comté.",
+     "ecu": {"partition": "points_equipoles", "emaux": ["or", "azur"]}},
+    {"pays": "puissance-102", "nom": "Marquisat de Saluces", "blason": "D'argent au chef d'azur",
+     "reperes": "Les armes des marquis de Saluces.",
+     "ecu": {"partition": "plein", "emaux": ["argent"], "pieces": [{"piece": "chef", "emaux": ["azur"]}]}},
+    {"pays": "puissance-103", "nom": "Marquisat de Montferrat", "blason": "D'argent au chef de gueules",
+     "reperes": "Les armes du marquisat, que les Paléologue de Montferrat joignent aux leurs.",
+     "ecu": {"partition": "plein", "emaux": ["argent"], "pieces": [{"piece": "chef", "emaux": ["gueules"]}]}},
+    {"pays": "puissance-16", "nom": "Gênes", "blason": "D'argent à la croix de gueules",
+     "reperes": "La croix de saint Georges de la commune.",
+     "ecu": {"partition": "plein", "emaux": ["argent"], "pieces": [{"piece": "croix", "emaux": ["gueules"]}]}},
+    {"pays": "puissance-40", "nom": "Bourgogne", "blason": "Écartelé, aux 1 et 4 d'azur semé de fleurs de lis d'or à la bordure componée d'argent et de gueules, aux 2 et 3 bandé d'or et d'azur à la bordure de gueules",
+     "reperes": "Touraine et Bourgogne ancien, les quartiers de Philippe le Hardi.",
+     "ecu": {"partition": "ecartele", "quartiers": [
+       {"partition": "plein", "emaux": ["azur"], "pieces": [{"piece": "semis_de_fleurs_de_lis", "emaux": ["or"]}, {"piece": "bordure", "emaux": ["argent", "gueules"]}]},
+       {"partition": "bande", "emaux": ["or", "azur"], "nombre": 6, "pieces": [{"piece": "bordure", "emaux": ["gueules"]}]}]}}
+  ]
+}

@@ -95,13 +95,13 @@ namespace Forge.Interface
             return sous;
         }
         // Les noms des pays se règlent sur la vue du moment : une fois la caméra posée pour l'image. Ils évitent d'abord les capitales
-        // montrées à l'image d'avant (`VillesDeCarte.EmprisesDesCapitales`) : une capitale passe devant le nom d'un pays.
+        // montrées à l'image d'avant (`VillesDeCarte.EmprisesDesCapitales`) : une capitale passe devant le nom d'un pays. De près, ils s'effacent : ce sont ceux des lieux qui se lisent.
         public void SuivreLaVue()
         {
             if (carte == null) return;
             if (villes == null) villes = GetComponent<VillesDeCarte>();
             if (NomsMontres) ecriture?.Eviter(carte.camera, villes != null ? villes.EmprisesDesCapitales : null);
-            if (ecriture != null) ecriture.PaysDuJoueur = PaysDuJoueur;
+            if (ecriture != null) { ecriture.PaysDuJoueur = PaysDuJoueur; float reste = carte.Sol == null ? 1f : 1f - carte.Sol.DePres; foreach (NomCourbe nom in ecriture.Noms) nom.Reste = reste; }
             ecriture?.Suivre(carte.camera); visee?.Suivre(carte.camera); foreach (var route in routes.Values) route.Suivre(carte.camera);
             if (racineDesArmees == null || carte.camera == null) return;
             foreach (Transform armee in racineDesArmees)

@@ -9,10 +9,10 @@ using UnityEngine;
 
 namespace Forge.Pont.Tests {
     // Le terrain levé de la carte servie et de la forme de ses lieux : aucun lieu ne disparaît, la grille des lieux dit
-    // la même terre que leurs contours, le relief suit la classe servie et s'arrête au rivage, le maillage couvre le
-    // tout sous le plan 0, et chaque texel porte sa distance au bord de son lieu, à la côte et, selon les pays des
-    // lieux, à la frontière, qui passe dans une cellule quand deux pays se la partagent. La carte, ses formes et ses
-    // terres sont les réponses figées de l'Ouest (`FormesDeTest`) ; le terrain est levé une fois pour tous les cas.
+    // la même terre que leurs contours, la hauteur du sol est celle du relief donné, et chaque texel porte sa distance au
+    // bord de son lieu, à la côte et, selon les pays des lieux, à la frontière, qui passe dans une cellule quand deux pays
+    // se la partagent. La carte, ses formes et ses terres sont les réponses figées de l'Ouest (`FormesDeTest`) ; le terrain
+    // est levé une fois pour tous les cas.
     public sealed class TerrainDeCarteTests {
         private static CarteLue Carte => FormesDeTest.CarteOuest;
         private static FormesLues Formes => FormesDeTest.FormesOuest;
@@ -59,42 +59,6 @@ namespace Forge.Pont.Tests {
         }
         private static FormeDeLieu FormeDuLieu(TerrainDeCarte t, int lieu) => Formes.De(Carte.Cellules[t.CelluleDuLieu(lieu)].CellId).Lieux[t.RangDuLieu(lieu)];
         private static int RangDe(long cellId) { for (int r = 0; r < Carte.Cellules.Count; r++) if (Carte.Cellules[r].CellId == cellId) return r; throw new ArgumentException("cellule " + cellId + " absente de la carte figée"); }
-
-        // La hauteur que le dessin lit sous un point est celle du triangle du maillage qui le porte : à un sommet, la
-        // sienne ; au milieu de la diagonale d'une maille, la moyenne de ses deux bouts ; au centre d'un triangle, la
-        // moyenne de ses trois sommets. C'est ce sol-là que suivent les calques drapés et le rayon de la souris.
-        [Test] public void La_hauteur_du_maillage_se_lit_sur_ses_triangles() {
-            TerrainDeCarte t = Terrain; int nx = t.Largeur / TerrainDeCarte.TEXELS_PAR_MAILLE + 1, nz = t.Hauteur / TerrainDeCarte.TEXELS_PAR_MAILLE + 1, vus = 0;
-            Assert.AreEqual(nx * nz, t.Sommets.Count, "le maillage n'est pas une grille");
-            float plusHaut = float.MinValue, plusBas = float.MaxValue;
-            for (int j = 3; j + 4 < nz; j += 3)
-                for (int i = 3; i + 4 < nx; i += 3) {
-                    Vector3 a = t.Sommets[j * nx + i], b = t.Sommets[j * nx + i + 1], c = t.Sommets[(j + 1) * nx + i], d = t.Sommets[(j + 1) * nx + i + 1];
-                    Assert.AreEqual(a.y, t.SolDuMaillage(a.x, a.z), 2e-3f, "au sommet (" + i + ", " + j + ")");
-                    Assert.AreEqual((b.y + c.y) / 2f, t.SolDuMaillage((b.x + c.x) / 2f, (b.z + c.z) / 2f), 2e-3f, "au milieu de la diagonale de la maille (" + i + ", " + j + ")");
-                    Assert.AreEqual((a.y + b.y + c.y) / 3f, t.SolDuMaillage((a.x + b.x + c.x) / 3f, (a.z + b.z + c.z) / 3f), 2e-3f, "au centre du triangle du sud-ouest de la maille (" + i + ", " + j + ")");
-                    Assert.AreEqual((b.y + c.y + d.y) / 3f, t.SolDuMaillage((b.x + c.x + d.x) / 3f, (b.z + c.z + d.z) / 3f), 2e-3f, "au centre du triangle du nord-est de la maille (" + i + ", " + j + ")");
-                    plusHaut = Mathf.Max(plusHaut, a.y); plusBas = Mathf.Min(plusBas, a.y); vus++;
-                }
-            Assert.Greater(vus, 1000, "échantillon vide"); Assert.LessOrEqual(plusHaut, 0f); Assert.Greater(plusHaut - plusBas, 20f, "échantillon vide : aucune montagne ni aucun fond parmi les mailles lues");
-            // Hors du rectangle, la hauteur du bord.
-            Assert.AreEqual(t.Sommets[0].y, t.SolDuMaillage(t.Coin.x - 500f, t.Coin.y - 500f), 1e-4f); Assert.AreEqual(t.Sommets[nx * nz - 1].y, t.SolDuMaillage(t.Sommets[nx * nz - 1].x + 500f, t.Sommets[nx * nz - 1].z + 500f), 1e-4f);
-        }
-        // Un texel de relief est à terre si la moitié de ses texels de lieux l'est.
-        private static bool ATerre(TerrainDeCarte t, int i, int j) {
-            int n = 0;
-            for (int dj = 0; dj < TerrainDeCarte.TEXELS_PAR_RELIEF; dj++)
-                for (int di = 0; di < TerrainDeCarte.TEXELS_PAR_RELIEF; di++)
-                    if (t.Lieux[(j * TerrainDeCarte.TEXELS_PAR_RELIEF + dj) * t.Largeur + i * TerrainDeCarte.TEXELS_PAR_RELIEF + di] != 0) n++;
-            return n * 2 >= TerrainDeCarte.TEXELS_PAR_RELIEF * TerrainDeCarte.TEXELS_PAR_RELIEF;
-        }
-        // L'altitude moyenne des texels de relief à terre.
-        private static double MoyenneATerre(TerrainDeCarte t) {
-            double somme = 0; int n = 0;
-            for (int j = 0; j < t.HauteurDuRelief; j++)
-                for (int i = 0; i < t.LargeurDuRelief; i++) if (ATerre(t, i, j)) { somme += t.Altitudes[j * t.LargeurDuRelief + i]; n++; }
-            Assert.Greater(n, 0, "aucune terre"); return somme / n;
-        }
 
         [Test] public void Chaque_lieu_servi_a_ses_texels() {
             TerrainDeCarte t = Terrain; int servies = Carte.Cellules.Count, servis = Formes.Cellules.Sum(c => c.Lieux.Count);
@@ -153,14 +117,13 @@ namespace Forge.Pont.Tests {
         }
 
         [Test] public void Le_rectangle_couvre_les_lieux_bordes_de_mer() {
-            TerrainDeCarte t = Terrain; float marge = TerrainDeCarte.MARGE_DE_MER_KM, maille = t.PasDuMaillage;
+            TerrainDeCarte t = Terrain; float marge = TerrainDeCarte.MARGE_DE_MER_KM, bloc = 8f * t.Pas;
             PointCarte o = MaillageDeCarte.Mailler(Carte).Origine;
             Assert.IsTrue(t.Origine.X == o.X && t.Origine.Y == o.Y, "l'origine du terrain n'est pas celle des maillages");
             Assert.IsTrue(t.Pas >= TerrainDeCarte.PAS_MINIMAL_KM && Math.Max(t.Largeur, t.Hauteur) <= TerrainDeCarte.COTE_MAXIMAL, t.Largeur + " × " + t.Hauteur + " au pas de " + t.Pas);
-            Assert.IsTrue(t.Largeur % TerrainDeCarte.TEXELS_PAR_MAILLE == 0 && t.Hauteur % TerrainDeCarte.TEXELS_PAR_MAILLE == 0 && t.Largeur > 0 && t.Hauteur > 0, "le rectangle n'est pas en mailles entières");
-            Assert.IsTrue(t.LargeurDuRelief * TerrainDeCarte.TEXELS_PAR_RELIEF == t.Largeur && t.HauteurDuRelief * TerrainDeCarte.TEXELS_PAR_RELIEF == t.Hauteur && t.Altitudes.Count == t.LargeurDuRelief * t.HauteurDuRelief);
-            Assert.IsTrue(t.PasDuRelief == t.Pas * TerrainDeCarte.TEXELS_PAR_RELIEF && maille == t.Pas * TerrainDeCarte.TEXELS_PAR_MAILLE);
-            // La boîte est celle des points des lieux servis ; le rectangle la borde de la marge, à une maille près au nord et à l'est.
+            Assert.IsTrue(t.Largeur % ClimatDeCarte.TEXELS_PAR_CLIMAT == 0 && t.Hauteur % ClimatDeCarte.TEXELS_PAR_CLIMAT == 0 && t.Largeur > 0 && t.Hauteur > 0, "le rectangle n'est pas en blocs entiers : les grilles plus lâches ne le couvriraient pas");
+            Assert.IsTrue(t.LargeurDuLarge * TerrainDeCarte.TEXELS_PAR_LARGE == t.Largeur && t.HauteurDuLarge * TerrainDeCarte.TEXELS_PAR_LARGE == t.Hauteur && t.PasDuLarge == t.Pas * TerrainDeCarte.TEXELS_PAR_LARGE);
+            // La boîte est celle des points des lieux servis ; le rectangle la borde de la marge, à un bloc près au nord et à l'est.
             double x0 = double.PositiveInfinity, z0 = double.PositiveInfinity, x1 = double.NegativeInfinity, z1 = double.NegativeInfinity;
             foreach (FormeDeCellule c in Formes.Cellules)
                 foreach (FormeDeLieu l in c.Lieux)
@@ -170,7 +133,7 @@ namespace Forge.Pont.Tests {
             Assert.IsTrue(Math.Abs(b.min.x - x0) < 1e-2 && Math.Abs(b.max.x - x1) < 1e-2 && Math.Abs(b.min.z - z0) < 1e-2 && Math.Abs(b.max.z - z1) < 1e-2 && b.size.y == 0, "la boîte n'est pas celle des points servis : " + b);
             Vector2 coin = t.Coin; float est = coin.x + t.Largeur * t.Pas, nord = coin.y + t.Hauteur * t.Pas;
             Assert.IsTrue(Math.Abs(coin.x - (b.min.x - marge)) < 1e-2 && Math.Abs(coin.y - (b.min.z - marge)) < 1e-2, "le coin n'est pas à la marge de la boîte : " + coin);
-            Assert.IsTrue(est >= b.max.x + marge - 1e-2 && est < b.max.x + marge + maille && nord >= b.max.z + marge - 1e-2 && nord < b.max.z + marge + maille, "le rectangle ne s'arrête pas à la marge : " + est + ", " + nord);
+            Assert.IsTrue(est >= b.max.x + marge - 1e-2 && est < b.max.x + marge + bloc && nord >= b.max.z + marge - 1e-2 && nord < b.max.z + marge + bloc, "le rectangle ne s'arrête pas à la marge : " + est + ", " + nord);
             Assert.AreEqual(TerrainDeCarte.PasPour(Math.Max(b.size.x, b.size.z) + 2 * marge), t.Pas, 1e-6, "le pas n'est pas celui du plus grand côté");
         }
 
@@ -224,50 +187,17 @@ namespace Forge.Pont.Tests {
             Assert.AreEqual(0, sansTrait, sansTrait + " changements de la grille sont à plus de " + seuil + " km de tout trait, le pire à " + pire + " km");
         }
 
-        // Chaque lieu a le relief de sa cellule : la moyenne des altitudes monte avec la classe servie.
-        [Test] public void Le_relief_monte_avec_la_classe_servie() {
-            TerrainDeCarte t = Terrain; int servies = Carte.Cellules.Count; var parRang = new double[servies];
-            for (int j = 0; j < t.Hauteur; j++)
-                for (int i = 0; i < t.Largeur; i++) {
-                    int c = t.Lieux[j * t.Largeur + i];
-                    if (c != 0) parRang[t.CelluleDuLieu(c - 1)] += t.Altitudes[(j / TerrainDeCarte.TEXELS_PAR_RELIEF) * t.LargeurDuRelief + i / TerrainDeCarte.TEXELS_PAR_RELIEF];
-                }
-            var sommes = new Dictionary<string, double>(); var comptes = new Dictionary<string, int>();
-            for (int r = 0; r < servies; r++) {
-                string classe = Carte.Cellules[r].Relief; Assert.IsNotNull(classe, "cellule " + Carte.Cellules[r].CellId + " sans relief servi");
-                sommes.TryGetValue(classe, out double s); comptes.TryGetValue(classe, out int n); sommes[classe] = s + parRang[r]; comptes[classe] = n + t.TexelsDe(r);
+        // La hauteur du sol est celle du relief donné au levé, sous le même point de la terre ; sans relief donné, la terre est plate.
+        [Test] public void La_hauteur_du_sol_est_celle_du_relief_donne() {
+            var carte = new CarteLue(1, new[] { Carre(1, 0, 0, 50000) }); FormesLues formes = FormesDeTest.UnLieuParCellule(carte); var metres = new float[100 * 100];
+            for (int j = 0; j < 100; j++) for (int i = 0; i < 100; i++) metres[j * 100 + i] = 10 * i + 3 * j; // une rampe vers l'est et le nord
+            ReliefDeCarte relief = ReliefDeCarte.Des(100, 100, -20000, -20000, 1000, metres); TerrainDeCarte t = TerrainDeCarte.Lever(carte, formes, relief);
+            foreach (var (x, y) in new[] { (5000.0, 5000.0), (25000.0, 40000.0), (49000.0, 1000.0) }) {
+                float x0 = (float)((x - t.Origine.X) / 1000), z0 = (float)((y - t.Origine.Y) / 1000), attendue = (float)(10 * ((x + 20000) / 1000 - .5) + 3 * ((y + 20000) / 1000 - .5));
+                Assert.AreEqual(attendue, t.Altitude(x0, z0), .2f, "la hauteur du sol en (" + x + ", " + y + ")");
             }
-            string[] ordre = new[] { "marais", "plaine", "colline", "montagne", "haute_montagne" }.Where(sommes.ContainsKey).ToArray();
-            CollectionAssert.IsSubsetOf(sommes.Keys, new[] { "marais", "plaine", "colline", "montagne", "haute_montagne" }, "les classes servies ne sont pas celles que le terrain habille");
-            Assert.GreaterOrEqual(ordre.Length, 4, "échantillon vide : l'extrait ne sert presque aucune classe");
-            double[] moyennes = ordre.Select(c => sommes[c] / comptes[c]).ToArray();
-            string lu = string.Join(", ", ordre.Select((c, k) => c + " " + moyennes[k].ToString("0.00")));
-            TestContext.Out.WriteLine(lu);
-            for (int k = 0; k + 1 < ordre.Length; k++) Assert.Less(moyennes[k], moyennes[k + 1], ordre[k] + " n'est pas plus bas que " + ordre[k + 1] + " : " + lu);
-        }
-
-        [Test] public void La_terre_emerge_la_mer_plonge_et_le_bord_est_au_fond() {
-            TerrainDeCarte t = Terrain; int l = t.LargeurDuRelief, h = t.HauteurDuRelief, terres = 0, mers = 0, noyees = 0, emergees = 0, hors = 0, horsDuRas = 0; float cime = float.NegativeInfinity, creux = float.PositiveInfinity;
-            for (int j = 0; j < h; j++)
-                for (int i = 0; i < l; i++) {
-                    float a = t.Altitudes[j * l + i]; if (a > cime) cime = a; if (a < creux) creux = a;
-                    float x = t.Coin.x + (i + .5f) * t.PasDuRelief, z = t.Coin.y + (j + .5f) * t.PasDuRelief;
-                    if (ATerre(t, i, j)) { terres++; if (!(a >= TerrainDeCarte.RIVAGE)) noyees++; }
-                    else if (t.HorsCarteEn(x, z)) { hors++; if (a != TerrainDeCarte.RIVAGE) horsDuRas++; } // au-delà d'une coupe : au ras de l'eau, sans fond
-                    else { mers++; if (!(a <= 0f)) emergees++; }
-                }
-            TestContext.Out.WriteLine("de " + creux + " à " + cime + " km de décor ; " + hors + " altitudes de mer hors de la carte");
-            Assert.IsTrue(terres > 1000 && mers > 1000, terres + " altitudes à terre, " + mers + " en mer");
-            Assert.AreEqual(0, noyees, "altitudes à terre sous le rivage"); Assert.AreEqual(0, emergees, "altitudes en mer au-dessus de l'eau");
-            Assert.AreEqual(0, horsDuRas, "altitudes de mer hors de la carte qui ne sont pas au ras de l'eau");
-            Assert.IsTrue(cime <= TerrainDeCarte.PLAFOND && cime > 10f, "la plus haute cime : " + cime);
-            Assert.IsTrue(creux >= -TerrainDeCarte.FOND - 1e-3f, "le creux le plus bas : " + creux);
-            foreach (int k in new[] { 0, l - 1, (h - 1) * l, h * l - 1 }) Assert.AreEqual(-TerrainDeCarte.FOND, t.Altitudes[k], 1e-2f, "un coin du terrain n'est pas au fond");
-            // Entre les altitudes, la lecture est continue ; hors du rectangle, elle garde celle du bord.
-            float pas = t.PasDuRelief; Vector2 coin = t.Coin;
-            Assert.AreEqual(t.Altitudes[5 * l + 7], t.Altitude(coin.x + 7.5f * pas, coin.y + 5.5f * pas), 1e-3f, "au centre d'un texel de relief");
-            Assert.AreEqual((t.Altitudes[5 * l + 7] + t.Altitudes[5 * l + 8]) / 2, t.Altitude(coin.x + 8f * pas, coin.y + 5.5f * pas), 1e-3f, "entre deux texels de relief");
-            Assert.AreEqual(t.Altitudes[0], t.Altitude(coin.x - 500, coin.y - 500), 1e-3f, "hors du rectangle");
+            TerrainDeCarte sans = TerrainDeCarte.Lever(carte, formes); Assert.AreEqual(0f, sans.Altitude(0f, 0f)); Assert.AreSame(ReliefDeCarte.PLAT, sans.Relief);
+            CollectionAssert.AreEqual(sans.Lieux, t.Lieux, "le relief a déplacé la terre");
         }
 
         [Test] public void Deux_leves_de_la_meme_carte_sont_egaux() {
@@ -277,41 +207,14 @@ namespace Forge.Pont.Tests {
             Assert.IsTrue(second.Largeur == t.Largeur && second.Hauteur == t.Hauteur && second.Pas == t.Pas && second.Coin == t.Coin);
             int ecarts = 0;
             for (int k = 0; k < second.Lieux.Count; k++) if (second.Lieux[k] != t.Lieux[k]) ecarts++;
-            for (int k = 0; k < second.Altitudes.Count; k++) if (second.Altitudes[k] != t.Altitudes[k]) ecarts++;
-            for (int k = 0; k < second.Sommets.Count; k++) if (second.Sommets[k] != t.Sommets[k]) ecarts++;
+            for (int k = 0; k < second.Large.Count; k++) if (second.Large[k] != t.Large[k]) ecarts++;
             for (int k = 0; k < second.Bords.Count; k++) if (second.Bords[k] != t.Bords[k]) ecarts++;
-            Assert.AreEqual(0, ecarts, "texels, altitudes, sommets ou distances différents d'un levé à l'autre");
+            Assert.AreEqual(0, ecarts, "texels ou distances différents d'un levé à l'autre");
             Assert.AreEqual(t.Separations, second.Separations, "les deux levés ne séparent pas les mêmes côtés");
             // Les frontières aussi, pour les mêmes pays : la mesure se partage entre plusieurs fils sans dépendre de leur ordre.
             var pays = new int[t.NombreDeLieux]; for (int l = 0; l < pays.Length; l++) pays[l] = l % 7;
             byte[] un = new byte[second.Largeur * second.Hauteur], deux = new byte[un.Length]; t.Frontieres(pays, un, t.Tout); second.Frontieres(pays, deux, second.Tout);
             Assert.IsTrue(un.SequenceEqual(deux) && un.Any(c => c != TerrainDeCarte.AU_LOIN), "frontières différentes d'un levé à l'autre, ou aucune");
-        }
-
-        [Test] public void Le_maillage_couvre_le_rectangle_sous_le_plan_des_calques() {
-            TerrainDeCarte t = Terrain; int m = TerrainDeCarte.TEXELS_PAR_MAILLE, nx = t.Largeur / m + 1, nz = t.Hauteur / m + 1;
-            Assert.IsTrue(t.Sommets.Count == nx * nz && t.Uv.Count == nx * nz && t.Triangles.Count == (nx - 1) * (nz - 1) * 6, t.Sommets.Count + " sommets, " + t.Triangles.Count + " indices");
-            Vector3 premier = t.Sommets[0], dernier = t.Sommets[nx * nz - 1];
-            Assert.IsTrue(Math.Abs(premier.x - t.Coin.x) < 1e-2 && Math.Abs(premier.z - t.Coin.y) < 1e-2, "le premier sommet n'est pas au coin sud-ouest");
-            Assert.IsTrue(Math.Abs(dernier.x - (t.Coin.x + t.Largeur * t.Pas)) < 1e-2 && Math.Abs(dernier.z - (t.Coin.y + t.Hauteur * t.Pas)) < 1e-2, "le dernier sommet n'est pas au coin nord-est");
-            Assert.IsTrue(t.Uv[0] == Vector2.zero && t.Uv[nx * nz - 1] == Vector2.one, "les uv ne vont pas d'un coin à l'autre des grilles");
-            int hauts = 0, faux = 0, horsGrille = 0; float sommet = float.NegativeInfinity;
-            for (int k = 0; k < t.Sommets.Count; k++) {
-                Vector3 s = t.Sommets[k]; if (s.y > 0f) hauts++; if (s.y > sommet) sommet = s.y;
-                if (Math.Abs(s.y - (t.Altitude(s.x, s.z) - TerrainDeCarte.PLAFOND)) > 1e-4f) faux++;
-                // Un sommet lit les grilles là où il est posé.
-                Vector2 uv = t.Uv[k]; if (Math.Abs(uv.x * t.Largeur * t.Pas - (s.x - t.Coin.x)) > 1e-2 || Math.Abs(uv.y * t.Hauteur * t.Pas - (s.z - t.Coin.y)) > 1e-2) horsGrille++;
-            }
-            Assert.AreEqual(0, hauts, "sommets au-dessus du plan des calques"); Assert.AreEqual(0, faux, "sommets qui ne sont pas à l'altitude du relief");
-            Assert.AreEqual(0, horsGrille, "sommets dont les uv ne désignent pas leur place");
-            Assert.Greater(sommet, -TerrainDeCarte.PLAFOND + 10f, "le maillage est plat : sa plus haute cime est à " + sommet);
-            int renverses = 0, horsBornes = 0;
-            for (int k = 0; k < t.Triangles.Count; k += 3) {
-                int a = t.Triangles[k], b = t.Triangles[k + 1], c = t.Triangles[k + 2];
-                if (a < 0 || b < 0 || c < 0 || a >= nx * nz || b >= nx * nz || c >= nx * nz) { horsBornes++; continue; }
-                if (!(Vector3.Cross(t.Sommets[b] - t.Sommets[a], t.Sommets[c] - t.Sommets[a]).y > 0f)) renverses++;
-            }
-            Assert.AreEqual(0, horsBornes, "indices hors des sommets"); Assert.AreEqual(0, renverses, "triangles qui ne regardent pas vers le haut");
         }
 
         // Une île de dix mètres ne contient le centre d'aucun texel : elle en reçoit un quand même, là où elle est.
@@ -343,20 +246,6 @@ namespace Forge.Pont.Tests {
             // Le numéro d'un lieu tient dans un texel de seize bits, le zéro étant la mer.
             var foule = new FormeDeCellule(2, deux.Contour, Enumerable.Range(0, ushort.MaxValue - 1).Select(r => new FormeDeLieu(r, deux.Contour)));
             StringAssert.Contains(ushort.MaxValue + " lieux", Assert.Throws<ArgumentException>(() => TerrainDeCarte.Lever(carte, new FormesLues(null, new[] { une, foule }))).Message);
-        }
-
-        [Test] public void Un_relief_non_servi_se_dessine_en_plaine() {
-            TerrainDeCarte Leve(string relief) => LeveDe(Carre(1, 0, 0, 200000, relief));
-            TerrainDeCarte plaine = Leve("plaine"), sans = Leve(null), inconnue = Leve("lagune"), montagne = Leve("montagne"), marais = Leve("marais");
-            Assert.AreEqual(plaine.Altitudes.Count, sans.Altitudes.Count);
-            int ecarts = 0;
-            for (int k = 0; k < plaine.Altitudes.Count; k++) if (plaine.Altitudes[k] != sans.Altitudes[k] || plaine.Altitudes[k] != inconnue.Altitudes[k]) ecarts++;
-            Assert.AreEqual(0, ecarts, "un relief absent ou inconnu ne se lève pas comme une plaine");
-            double basse = MoyenneATerre(marais), moyenne = MoyenneATerre(plaine), haute = MoyenneATerre(montagne);
-            Assert.IsTrue(basse < moyenne && moyenne < haute, "marais " + basse + ", plaine " + moyenne + ", montagne " + haute);
-            // La classe ne change que le relief : la terre est la même.
-            for (int k = 0; k < plaine.Lieux.Count; k++) if (plaine.Lieux[k] != montagne.Lieux[k]) ecarts++;
-            Assert.AreEqual(0, ecarts, "la classe de relief a déplacé la terre");
         }
 
         // Deux terres de 10 km accolées : la 1 de x = -10 à 0, la 2 de 0 à 10, de z = -5 à 5, les centres des texels
@@ -569,9 +458,8 @@ namespace Forge.Pont.Tests {
             }
         }
 
-        // Au-delà d'une coupe, la mer est hors de la carte ; au large d'un rivage, elle est la mer. La terre ne plonge pas vers
-        // la coupe comme vers une côte : à quelques km d'elle, elle a encore sa hauteur ; à autant d'un rivage, elle est au ras de l'eau.
-        [Test] public void La_mer_au_dela_d_une_coupe_est_hors_de_la_carte_et_la_terre_n_y_plonge_pas() {
+        // Au-delà d'une coupe, la mer est hors de la carte ; au large d'un rivage, elle est la mer.
+        [Test] public void La_mer_au_dela_d_une_coupe_est_hors_de_la_carte() {
             TerrainDeCarte t = EuropeDeTest.TerrainEurope; int jugees = 0;
             foreach (Vector4 c in t.Coupes.Where(c => Dans(EnMetres(t, (c.x + c.z) / 2f, (c.y + c.w) / 2f), COUPES[0].x0, COUPES[0].x1, COUPES[0].y0, COUPES[0].y1))) {
                 Vector2 a = new Vector2(c.x, c.y), b = new Vector2(c.z, c.w), milieu = (a + b) / 2f, normale = new Vector2(b.y - a.y, a.x - b.x).normalized;
@@ -580,7 +468,6 @@ namespace Forge.Pont.Tests {
                 if ((a - b).magnitude < 20f || t.CelluleEn(dedans.x, dedans.y) == 0) continue;
                 Assert.IsTrue(t.HorsCarteEn(dehors.x, dehors.y), "à 20 km au-delà de la coupe " + c + ", la mer n'est pas hors de la carte");
                 Assert.IsFalse(t.HorsCarteEn(dedans.x, dedans.y), "la terre en deçà de la coupe est hors de la carte");
-                Assert.Greater(t.Altitude(dedans.x, dedans.y), .5f, "à 4 km de la coupe " + c + ", la terre plonge vers elle comme vers une côte");
                 jugees++;
             }
             Assert.Greater(jugees, 0, "échantillon vide : aucune coupe de l'est de l'Anatolie jugée");
@@ -588,16 +475,10 @@ namespace Forge.Pont.Tests {
             Vector2 levant = new Vector2((float)((6800000 - t.Origine.X) / 1000), (float)((1650000 - t.Origine.Y) / 1000));
             Assert.AreEqual(0, t.CelluleEn(levant.x, levant.y), "échantillon faussé : le Levant est à terre");
             Assert.IsTrue(t.HorsCarteEn(levant.x, levant.y), "le Levant, qui manque à la carte entre deux coupes, est peint en mer");
-            // Contre-épreuve : au large de Lisbonne, la mer est la mer, et la terre au bord du rivage est au ras de l'eau.
+            // Contre-épreuve : au large de Lisbonne, la mer est la mer.
             PointCarte o = t.Origine; Vector2 large = new Vector2((float)((2600000 - o.X) / 1000), (float)((1940000 - o.Y) / 1000));
             Assert.AreEqual(0, t.CelluleEn(large.x, large.y), "échantillon faussé : le large de Lisbonne est à terre");
             Assert.IsFalse(t.HorsCarteEn(large.x, large.y), "la mer au large de Lisbonne est prise pour hors de la carte");
-            int rivages = 0, basses = 0;
-            for (float x = large.x; x < large.x + 150f; x += 0.5f) {
-                if (t.CelluleEn(x, large.y) == 0) continue;
-                rivages++; if (t.Altitude(x + 1f, large.y) < .4f) basses++; break;
-            }
-            Assert.IsTrue(rivages == 1 && basses == 1, "à 1 km du rivage portugais, la terre n'est pas au ras de l'eau");
         }
 
         // La carte ne s'arrête pas sur un trait droit : contre une coupe, la terre s'estompe au plus haut ; elle s'estompe de
@@ -654,39 +535,6 @@ namespace Forge.Pont.Tests {
                 var m = new Vector2((c.x + c.z) / 2f, (c.y + c.w) / 2f); float plusPres = t.Coupures.Min(n => (n.milieu - m).magnitude);
                 Assert.Less(plusPres, (float)TerrainDeCarte.LONGUEUR_PAR_NOM_KM, "la coupe en " + m + " est à " + plusPres + " km du plus proche « hors de la carte »");
             }
-        }
-
-        // La jupe prolonge le maillage de sa largeur de chaque côté, à la hauteur de son bord : ses triangles s'appuient sur
-        // les sommets de bord, regardent vers le haut, et couvrent exactement l'anneau entre le rectangle et la jupe, sans fente
-        // ni recouvrement. Ses uv continuent ceux du maillage.
-        [Test] public void La_jupe_prolonge_le_bord_sans_fente_et_regarde_vers_le_haut() {
-            TerrainDeCarte t = Terrain; const float J = 2500f; int m = TerrainDeCarte.TEXELS_PAR_MAILLE, nx = t.Largeur / m + 1, nz = t.Hauteur / m + 1, grille = nx * nz;
-            var (s, uv, tri) = t.Jupe(J);
-            Assert.IsTrue(s.Length == 2 * nx + 2 * nz + 4 && uv.Length == s.Length && tri.Length > 0 && tri.Length % 3 == 0, s.Length + " sommets, " + tri.Length + " indices");
-            Vector3 Sommet(int k) => k < grille ? t.Sommets[k] : s[k - grille];
-            float largeur = t.Largeur * t.Pas, hauteur = t.Hauteur * t.Pas; double aire = 0; int renverses = 0, horsBornes = 0, auBord = 0;
-            for (int k = 0; k < tri.Length; k += 3) {
-                if (tri.Skip(k).Take(3).Any(i => i < 0 || i >= grille + s.Length)) { horsBornes++; continue; }
-                Vector3 a = Sommet(tri[k]), b = Sommet(tri[k + 1]), c = Sommet(tri[k + 2]); float y = Vector3.Cross(b - a, c - a).y;
-                if (!(y > 0f)) renverses++; aire += y / 2.0;
-                if (tri.Skip(k).Take(3).Any(i => i < grille)) auBord++;
-            }
-            Assert.AreEqual(0, horsBornes, "indices hors des sommets"); Assert.AreEqual(0, renverses, "triangles de la jupe qui ne regardent pas vers le haut");
-            double anneau = (largeur + 2.0 * J) * (hauteur + 2.0 * J) - (double)largeur * hauteur;
-            Assert.AreEqual(anneau, aire, 1e-4 * anneau, "la jupe ne couvre pas exactement l'anneau autour du maillage : fente ou recouvrement");
-            // Le long de chaque côté, les deux triangles de chaque maille touchent le maillage ; aux coins sud-ouest et nord-est,
-            // coupés loin du coin du maillage, un triangle est tout au loin.
-            Assert.AreEqual(tri.Length / 3 - 2, auBord, "la jupe ne s'appuie pas sur les sommets de bord du maillage");
-            int faux = 0, horsGrille = 0;
-            for (int k = 0; k < s.Length; k++) {
-                bool dehors = s[k].x < t.Coin.x - J + 1e-2f || s[k].x > t.Coin.x + largeur + J - 1e-2f || s[k].z < t.Coin.y - J + 1e-2f || s[k].z > t.Coin.y + hauteur + J - 1e-2f;
-                if (!dehors) faux++;
-                // La jupe garde la hauteur du bord le plus proche du maillage.
-                if (Math.Abs(s[k].y - t.SolDuMaillage(s[k].x, s[k].z)) > 1e-4f) faux++;
-                if (Math.Abs(uv[k].x * largeur - (s[k].x - t.Coin.x)) > 1e-1f || Math.Abs(uv[k].y * hauteur - (s[k].z - t.Coin.y)) > 1e-1f) horsGrille++;
-            }
-            Assert.AreEqual(0, faux, "sommets de la jupe hors de son bout, ou pas à la hauteur du bord"); Assert.AreEqual(0, horsGrille, "uv de la jupe qui ne continuent pas ceux du maillage");
-            Assert.Throws<ArgumentException>(() => t.Jupe(0f), "une jupe sans largeur");
         }
     }
 }

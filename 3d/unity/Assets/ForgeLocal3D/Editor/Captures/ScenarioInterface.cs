@@ -10,7 +10,7 @@ using UnityEngine.UI;
 namespace ForgeLocal3D.Captures
 {
     // Toute l'interface de la carte, branchée au vrai service et menée à la souris, en 1920 × 1080, la Savoie jouée (avec l'IA : -forgeServiceIa) :
-    //   01 l'accueil ; 02 le pays pris ; 03 à 12 chaque page du volet et ses onglets ; 13 à 16 la province de la capitale, ses lieux, celle d'un vassal
+    //   01 l'accueil ; 02 le pays pris ; 03 à 12 chaque page du volet et ses onglets ; 13 à 16 la province de la capitale, celle qui a le plus de lieux, celle d'un vassal
     //   et celle du voisin le plus proche ; 17 le plan du bourg ; 18 une caserne commandée ; 19 une infobulle ; 20 le menu ; 21 la guerre au voisin, à
     //   confirmer ; 22 la levée, la caserne bâtie ; 23 l'armée tenue ; 24 la marche visée au clic droit, sa route et ses jours ; 25 le siège ; 26 la paix
     //   blanche, que l'autre refuserait ; 27 celle que le joueur compose, qu'il accepterait ; 28 la paix signée, la guerre finie.
@@ -19,7 +19,7 @@ namespace ForgeLocal3D.Captures
     // a laissé : le groupe se joue entier. Le voisin, le vassal et les jours se tirent de ce que le monde sert.
     static class ScenarioInterface
     {
-        const string GROUPE = "interface", FERMER = "Fermer", CONFIRMER = "Confirmer", SES_LIEUX = "Ses lieux"; const int LARGEUR = ScenarioAccueil.LARGEUR, HAUTEUR = ScenarioAccueil.HAUTEUR;
+        const string GROUPE = "interface", FERMER = "Fermer", CONFIRMER = "Confirmer"; const int LARGEUR = ScenarioAccueil.LARGEUR, HAUTEUR = ScenarioAccueil.HAUTEUR;
         const double STABLE_S = 1.5;
         static long voisin; // la terre du plus proche pays qui n'est pas aux siens, trouvée au pas 16
 
@@ -56,7 +56,7 @@ namespace ForgeLocal3D.Captures
         [ScenarioDeCapture(GROUPE, "12-chronique-le-monde", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P12(Camera c) => Page(PagesDuPays.CHRONIQUE, "Le monde");
 
         [ScenarioDeCapture(GROUPE, "13-province", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P13(Camera c) => Province(() => Etat().Siege ?? throw Faux("le siège du pays n'est pas servi"), "la province de la capitale", null);
-        [ScenarioDeCapture(GROUPE, "14-ses-lieux", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P14(Camera c) => Province(() => Etat().Siege.Value, "ses lieux", SES_LIEUX);
+        [ScenarioDeCapture(GROUPE, "14-ses-lieux", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P14(Camera c) => Province(LaPlusPeuplee, "la province qui a le plus de lieux", null);
         [ScenarioDeCapture(GROUPE, "15-vassal", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P15(Camera c) =>
             Province(() => Etat().Registre.Vassaux.Select(v => v.CellId).Where(v => v != Etat().Siege).DefaultIfEmpty(-1).First(), "la province d'un vassal", "La province");
         [ScenarioDeCapture(GROUPE, "16-voisin", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P16(Camera c) => Province(() => voisin = Voisin(), "la province d'un voisin", "La province");
@@ -223,6 +223,9 @@ namespace ForgeLocal3D.Captures
             for (var a = AttentesDeCapture.Jusqua(() => DefautsDeLEcran.Textes(volet.Cadre).All(t => t.text != MotsDuPays.EN_LECTURE), () => "la page « " + nom + " » reste en lecture"); a.MoveNext();) yield return null;
             for (var f = Finir("la page « " + nom + (onglet == null ? "" : ", " + onglet) + " »"); f.MoveNext();) yield return f.Current;
         }
+
+        // La terre qui a le plus de lieux sur toute la carte ; à égalité, la première.
+        static long LaPlusPeuplee() { var carte = ScenarioAccueil.Lire().Item1; return carte.Lue.Cellules.Select((c, rang) => (c.CellId, lieux: carte.Terrain.LieuxDe(rang))).OrderByDescending(t => t.lieux).ThenBy(t => t.CellId).First().CellId; }
 
         // La terre la plus proche du siège dont le pays n'est ni celui du joueur ni un pays de ses vassaux, et que tient une maison servie.
         static long Voisin()

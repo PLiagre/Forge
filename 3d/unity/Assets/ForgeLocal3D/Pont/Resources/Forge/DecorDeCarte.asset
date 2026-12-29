@@ -1,0 +1,133 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8777ecc80e8a8d145aa32e8aaebba71f, type: 3}
+  m_Name: DecorDeCarte
+  m_EditorClassIdentifier: 
+  matieres: {fileID: -5519204179795908412, guid: 1959004a4dfdc96499d7bfdea3fb0244, type: 3}
+  reliefs: {fileID: 4065390588443079601, guid: 1959004a4dfdc96499d7bfdea3fb0244, type: 3}
+  couches:
+  - {x: 10.358601, y: 19.968412, z: 47.86311, w: 10}
+  - {x: 2.413734, y: 3.4075089, z: 5.192576, w: 4}
+  - {x: 4.671999, y: 4.671999, z: 4.678065, w: 3}
+  - {x: 3.542984, y: 4.1259418, z: 9.094262, w: 11}
+  - {x: 3.4165688, y: 3.7998393, z: 4.4306912, w: 7}
+  - {x: 4.671999, y: 4.671999, z: 4.671999, w: 8}
+  - {x: 6.563597, y: 8.970887, z: 16.257608, w: 9}
+  - {x: 11.581821, y: 14.807863, z: 22.783264, w: 2}
+  - {x: 2.6464787, y: 2.6509995, z: 2.5764737, w: 0}
+  arbres: {fileID: 2800000, guid: 3c9a98176af136e4ba80b367cecdc42e, type: 3}
+  normales: {fileID: 2800000, guid: 54880a01383a7244d83f3e88470432aa, type: 3}
+  silhouettes:
+  - essence: frene_0
+    rangee: 0
+    nue: 0
+    milieu: 9.485767
+    demi: 9.865198
+  - essence: frene_0
+    rangee: 1
+    nue: 1
+    milieu: 9.485767
+    demi: 9.865198
+  - essence: frene_1
+    rangee: 2
+    nue: 0
+    milieu: 7.1289897
+    demi: 7.414149
+  - essence: frene_1
+    rangee: 3
+    nue: 1
+    milieu: 7.1289897
+    demi: 7.414149
+  - essence: fruitier_0
+    rangee: 4
+    nue: 0
+    milieu: 2.7605078
+    demi: 3.0095844
+  - essence: fruitier_0
+    rangee: 5
+    nue: 1
+    milieu: 2.7605078
+    demi: 3.0095844
+  - essence: hetre_0
+    rangee: 6
+    nue: 0
+    milieu: 9.464732
+    demi: 9.843321
+  - essence: hetre_0
+    rangee: 7
+    nue: 1
+    milieu: 9.464732
+    demi: 9.843321
+  - essence: hetre_1
+    rangee: 8
+    nue: 0
+    milieu: 7.70682
+    demi: 8.015093
+  - essence: hetre_1
+    rangee: 9
+    nue: 1
+    milieu: 7.70682
+    demi: 8.015093
+  - essence: hetre_2
+    rangee: 10
+    nue: 0
+    milieu: 5.6903076
+    demi: 5.9179196
+  - essence: hetre_2
+    rangee: 11
+    nue: 1
+    milieu: 5.6903076
+    demi: 5.9179196
+  - essence: meleze_0
+    rangee: 12
+    nue: 0
+    milieu: 10.507162
+    demi: 10.927448
+  - essence: meleze_0
+    rangee: 13
+    nue: 1
+    milieu: 10.507162
+    demi: 10.927448
+  - essence: meleze_1
+    rangee: 14
+    nue: 0
+    milieu: 8.255628
+    demi: 8.585853
+  - essence: meleze_1
+    rangee: 15
+    nue: 1
+    milieu: 8.255628
+    demi: 8.585853
+  - essence: sapin_0
+    rangee: 16
+    nue: 0
+    milieu: 11.007503
+    demi: 11.447803
+  - essence: sapin_1
+    rangee: 17
+    nue: 0
+    milieu: 9.261127
+    demi: 9.631572
+  - essence: sapin_2
+    rangee: 18
+    nue: 0
+    milieu: 7.0047746
+    demi: 7.2849655
+  - essence: sapin_3
+    rangee: 19
+    nue: 0
+    milieu: 3.5023875
+    demi: 3.642483
+  elevations:
+  - 38
+  - 56
+  - 90

@@ -129,6 +129,17 @@ namespace ForgeLocal3D.Captures
             ExecuteEvents.Execute(sous, pointeur, ExecuteEvents.pointerExitHandler);
         }
 
+        // Le pointeur entre au centre d'une pièce, et quitte celle où il était ; nulle, il n'est plus sur aucune.
+        internal static void Survoler(Camera camera, Component cible)
+        {
+            var systeme = EventSystem.current ?? Object.FindFirstObjectByType<EventSystem>() ?? throw new InvalidOperationException("aucun système d'événements dans la scène"); Canvas.ForceUpdateCanvases();
+            if (survolee != null) ExecuteEvents.Execute(survolee, new PointerEventData(systeme), ExecuteEvents.pointerExitHandler); survolee = null; if (cible == null) return;
+            var coins = new Vector3[4]; ((RectTransform)cible.transform).GetWorldCorners(coins); var pointeur = new PointerEventData(systeme) { position = RectTransformUtility.WorldToScreenPoint(camera, (coins[0] + coins[2]) / 2f) }; var touches = new List<RaycastResult>(); systeme.RaycastAll(pointeur, touches);
+            var sous = touches.Count == 0 ? null : ExecuteEvents.GetEventHandler<IPointerEnterHandler>(touches[0].gameObject); if (sous != cible.gameObject) throw new InvalidOperationException("sous le pointeur en " + pointeur.position + " : « " + (sous != null ? sous.name : "rien") + " », et non « " + cible.name + " »");
+            survolee = sous; ExecuteEvents.Execute(sous, pointeur, ExecuteEvents.pointerEnterHandler);
+        }
+        static GameObject survolee;
+
         // Vise de haut `vise`, puis clique chaque point avec l'outil du joueur. La caméra est rendue ensuite.
         internal static void Cliquer(Camera camera, DesertCityCamera ville, DesertRoadTool outil, Vector3 vise, params (double x, double y)[] points)
         {

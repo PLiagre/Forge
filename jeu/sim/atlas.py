@@ -7,6 +7,10 @@ fait qu'ordonner en deux bras. Le nom d'un siège se dérive du registre des mai
 sièges placés sur la carte dont le nom n'est pas celui d'une ville de la table des villes sont
 servis, avec leur position.
 
+Les eaux dessinées (`data/eaux-1400.json`) sont servies avec eux : chaque cours d'eau de l'amont
+vers l'aval avec sa largeur dessinée, chaque lac que la carte figée ne découpe pas avec son niveau.
+Elles sont l'image de la carte : aucune règle du monde ne les lit.
+
 Le document ne contient aucun tick, stock ou population : il se calcule une fois pour la partie.
 Le tick ne lit pas ce module.
 """
@@ -25,6 +29,7 @@ from sim.registre_maisons import charger_registre_maisons
 from sim.villes import LATITUDE_MAX, LONGITUDE_MAX, charger_villes, point_dans_geometrie
 
 _CHEMIN = Path(__file__).parents[1] / "data" / "atlas-1400.json"
+_CHEMIN_DES_EAUX = Path(__file__).parents[1] / "data" / "eaux-1400.json"
 _DATE = "1400-01-01"
 _PROJECTION = "EPSG:3035"
 _REFERENCE = "EPSG:4326"
@@ -40,8 +45,15 @@ _CLE_NOM = "nom"
 _CLE_LATITUDE = "lat"
 _CLE_LONGITUDE = "lon"
 _CLE_SOURCE = "source"
+_CLE_COURS = "cours"
+_CLE_LACS = "lacs"
+_CLE_LARGEURS = "largeurs"
+_CLE_NIVEAU = "niveau"
+_CLE_UNITE = "metres_par_unite"
 
 _FLEUVE = "fleuve"
+_COURS = "cours d'eau"
+_LAC = "lac"
 _MER = "mer"
 _REGION = "région"
 
@@ -73,6 +85,30 @@ class Atlas(_NoBadSpatialField):
     fleuves: tuple
     mers: tuple
     regions: tuple
+
+
+@dataclasses.dataclass(frozen=True)
+class Cours(_NoBadSpatialField):
+    """Un cours d'eau dessiné, de l'amont vers l'aval : ses points (x puis y) et sa largeur à chacun, en mètres."""
+
+    nom: str | None
+    points: tuple
+    largeurs: tuple
+
+
+@dataclasses.dataclass(frozen=True)
+class Lac(_NoBadSpatialField):
+    """Un lac dessiné : son niveau et son contour (x puis y, sans répéter le premier point), en mètres."""
+
+    nom: str | None
+    niveau: int
+    points: tuple
+
+
+@dataclasses.dataclass(frozen=True)
+class Eaux(_NoBadSpatialField):
+    cours: tuple
+    lacs: tuple
 
 
 def _texte(valeur, genre, nom, champ) -> str:
@@ -172,6 +208,61 @@ def charger_atlas(path=None, chemin_du_nil=None) -> Atlas:
     return Atlas(fleuves, mers, regions)
 
 
+def _entiers(brut, genre, nom, champ, metres_par_unite) -> tuple:
+    valeurs = brut.get(champ)
+    if not isinstance(valeurs, list) or any(type(v) is not int for v in valeurs):
+        raise AtlasInvalide(f"{genre} {nom!r}, champ {champ} : liste d'entiers attendue")
+    return tuple(v * metres_par_unite for v in valeurs)
+
+
+def _trace(brut, genre, nom, points_min, metres_par_unite) -> tuple:
+    points = _entiers(brut, genre, nom, _CLE_POINTS, metres_par_unite)
+    abscisses, ordonnees = points[::_constantes.COORDONNEES_PAR_POINT], points[1::_constantes.COORDONNEES_PAR_POINT]
+    if len(abscisses) != len(ordonnees) or len(abscisses) < points_min:
+        raise AtlasInvalide(f"{genre} {nom!r}, champ {_CLE_POINTS} : au moins {points_min} points de deux nombres attendus")
+    return points
+
+
+def _nom_ou_rang(brut, genre, rang) -> tuple:
+    """Le nom d'une eau, ou None pour celle que rien ne nomme, et ce qui la désigne dans un refus."""
+    ou = f"n°{rang}"
+    if not isinstance(brut, dict):
+        raise AtlasInvalide(f"{genre} {ou} : objet attendu")
+    if brut.get(_CLE_NOM) is None:
+        return None, ou
+    nom = _texte(brut[_CLE_NOM], genre, ou, _CLE_NOM)
+    return nom, nom
+
+
+def charger_eaux(path=None) -> Eaux:
+    """Lit et valide les cours d'eau et les lacs dessinés ; leurs mesures se rendent en mètres entiers."""
+    document = json.loads(Path(path if path is not None else _CHEMIN_DES_EAUX).read_text(encoding="utf-8"))
+    if not isinstance(document, dict):
+        raise AtlasInvalide("document des eaux attendu")
+    for champ, attendu in (("date", _DATE), ("projection", _PROJECTION)):
+        if document.get(champ) != attendu:
+            raise AtlasInvalide(f"eaux, champ {champ} : {attendu!r} attendu")
+    _texte(document.get("fidelite"), "eaux", "document", "fidelite")
+    unite = document.get(_CLE_UNITE)
+    if type(unite) is not int or unite < 1:
+        raise AtlasInvalide(f"eaux, champ {_CLE_UNITE} : entier positif attendu")
+    cours, lacs = [], []
+    for rang, brut in enumerate(_liste(document, _CLE_COURS), start=1):
+        nom, ou = _nom_ou_rang(brut, _COURS, rang)
+        points = _trace(brut, _COURS, ou, _constantes.POINTS_MIN_FLEUVE, unite)
+        largeurs = _entiers(brut, _COURS, ou, _CLE_LARGEURS, unite)
+        if len(largeurs) * _constantes.COORDONNEES_PAR_POINT != len(points) or min(largeurs) <= 0:
+            raise AtlasInvalide(f"{_COURS} {ou!r}, champ {_CLE_LARGEURS} : une largeur positive par point attendue")
+        cours.append(Cours(nom, points, largeurs))
+    for rang, brut in enumerate(_liste(document, _CLE_LACS), start=1):
+        nom, ou = _nom_ou_rang(brut, _LAC, rang)
+        niveau = brut.get(_CLE_NIVEAU)
+        if type(niveau) is not int:
+            raise AtlasInvalide(f"{_LAC} {ou!r}, champ {_CLE_NIVEAU} : entier attendu")
+        lacs.append(Lac(nom, niveau, _trace(brut, _LAC, ou, _constantes.POINTS_MIN_LAC, unite)))
+    return Eaux(tuple(cours), tuple(lacs))
+
+
 def pas_de_la_carte(carte) -> float:
     """Le côté, en mètres, d'une cellule de surface moyenne : la distance que l'atlas appelle un pas."""
     if not carte:
@@ -264,7 +355,7 @@ def sieges_a_nommer(registre, sieges, villes) -> list:
     return sorted(nommes, key=lambda s: s["nom"])
 
 
-def document_de_l_atlas(monde, atlas=None, registre=None, sieges=None, villes=None) -> dict:
+def document_de_l_atlas(monde, atlas=None, registre=None, sieges=None, villes=None, eaux=None) -> dict:
     """Ce que `GET /atlas` sert : les noms et les places, en mètres EPSG:3035 entiers.
 
     Ne dépend que des tables de 1400 et de la carte figée (dont `version` est celle de `/carte`),
@@ -275,6 +366,7 @@ def document_de_l_atlas(monde, atlas=None, registre=None, sieges=None, villes=No
     registre = charger_registre_maisons(monde.carte) if registre is None else registre
     sieges = sieges_des_maisons() if sieges is None else sieges
     villes = charger_villes() if villes is None else villes
+    eaux = charger_eaux() if eaux is None else eaux
 
     def nomme(point):
         x, y = _en_metres(point)
@@ -290,6 +382,9 @@ def document_de_l_atlas(monde, atlas=None, registre=None, sieges=None, villes=No
         _CLE_MERS: [nomme(m) for m in atlas.mers],
         _CLE_REGIONS: [nomme(r) for r in atlas.regions],
         "sieges": sieges_a_nommer(registre, sieges, villes),
+        # Les points d'un tracé se servent à plat, x puis y : ils sont des dizaines de milliers.
+        _CLE_COURS: [{"nom": c.nom, "points_m": list(c.points), "largeurs_m": list(c.largeurs)} for c in eaux.cours],
+        _CLE_LACS: [{"nom": l.nom, "niveau_m": l.niveau, "points_m": list(l.points)} for l in eaux.lacs],
     }
     noms = ([f["nom"] for f in document[_CLE_FLEUVES]] + [m["nom"] for m in document[_CLE_MERS]]
             + [r["nom"] for r in document[_CLE_REGIONS]] + [s["nom"] for s in document["sieges"]])

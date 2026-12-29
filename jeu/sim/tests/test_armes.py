@@ -1,0 +1,91 @@
+"""Les armes des pays (MODELE.md, « Les armes des pays, vue dérivée »).
+
+La table nomme chaque pays comme `/terres` le sert ; un pays sans ligne n'a pas d'armes. Un mot que la vue ne saurait pas
+dessiner, un pays inconnu, un nom qui n'est pas celui de sa table sont refusés en les nommant.
+"""
+
+import copy
+import json
+from http import HTTPStatus
+from pathlib import Path
+
+import pytest
+
+from sim import service
+from sim.armes import EMAUX, ArmesInvalides, charger_armes, document_des_armes
+from sim.tests.test_noms_de_l_atlas import _service_local
+from sim.tests.test_monde import requete_service
+
+_FICHIER = Path(__file__).parents[2] / "data" / "armes-1400.json"
+
+
+@pytest.fixture(scope="module")
+def table():
+    return json.loads(_FICHIER.read_text(encoding="utf-8"))
+
+
+def test_la_savoie_porte_de_gueules_a_la_croix_d_argent():
+    armes = {fiche["pays"]: fiche for fiche in charger_armes()}
+    ecu = armes["puissance-20"]["ecu"]
+    assert (ecu["partition"], ecu["emaux"]) == ("plein", ["gueules"])
+    assert [(p["piece"], p["emaux"], p["nombre"]) for p in ecu["pieces"]] == [("croix", ["argent"], 1)]
+    assert armes["puissance-20"]["blason"].lower().startswith("de gueules à la croix d'argent")
+
+
+def test_chaque_pays_arme_est_un_pays_servi():
+    with _service_local() as (_, port):
+        servis = {p["id"] for p in requete_service(port, "/terres")[1]["pays"]}
+        statut, document, octets = requete_service(port, "/armes")
+        assert statut == HTTPStatus.OK and octets == requete_service(port, "/armes")[2]
+    armes = {fiche["pays"] for fiche in document["armes"]}
+    assert armes and armes <= servis, f"armes de pays que la carte ne sert pas : {armes - servis}"
+    assert armes != servis, "tous les pays ont des armes : aucun écu uni ne serait plus éprouvé"
+    assert document == document_des_armes()
+
+
+def test_les_armes_figees_des_tests_unity_sont_celles_du_service():
+    figees = Path(__file__).parents[3] / "3d/unity/Assets/ForgeLocal3D/Pont/Tests/armes.json"
+    with _service_local() as (_, port):
+        assert requete_service(port, "/armes")[2] == figees.read_bytes(), "les écrans figés d'Unity lisent d'autres armes que celles du monde"
+
+
+def test_une_table_refusee_rend_500_sans_arreter_le_service(monkeypatch):
+    def refuser():
+        raise ArmesInvalides("puissance-20, champ emaux")
+
+    with _service_local() as (_, port):
+        with monkeypatch.context() as patch:
+            patch.setattr(service, "document_des_armes", refuser)
+            statut, document, _ = requete_service(port, "/armes")
+            assert statut == HTTPStatus.INTERNAL_SERVER_ERROR and document == {"erreur": "puissance-20, champ emaux"}
+        assert requete_service(port, "/armes")[0] == HTTPStatus.OK
+
+
+def _premier_ecartele(table):
+    return next(a for a in table["armes"] if a["ecu"]["partition"] == "ecartele")
+
+
+@pytest.mark.parametrize("modifier, nomme", [
+    (lambda t: t.update(date="1401-01-01"), "date"),
+    (lambda t: t.update(fidelite=" "), "fidelite"),
+    (lambda t: t.update(armes=[]), "armes"),
+    (lambda t: t["armes"][0].update(pays="puissance-9999"), "puissance-9999"),
+    (lambda t: t["armes"].append(copy.deepcopy(t["armes"][0])), "en double"),
+    (lambda t: t["armes"][0].update(nom="Atlantide"), "champ nom"),
+    (lambda t: t["armes"][0].update(reperes=""), "champ reperes"),
+    (lambda t: t["armes"][0].update(blason=None), "champ blason"),
+    (lambda t: t["armes"][0]["ecu"].update(partition="gironne"), "champ partition"),
+    (lambda t: t["armes"][0]["ecu"].update(emaux=["pourpre"]), "champ emaux"),
+    (lambda t: t["armes"][0]["ecu"].update(emaux=[]), "champ emaux"),
+    (lambda t: t["armes"][0]["ecu"].update(nombre=0), "champ nombre"),
+    (lambda t: t["armes"][0]["ecu"].update(pieces=[{"piece": "licorne", "emaux": ["or"]}]), "champ piece"),
+    (lambda t: _premier_ecartele(t)["ecu"].update(quartiers=[]), "champ quartiers"),
+])
+def test_une_ligne_fausse_est_refusee_en_la_nommant(table, tmp_path, modifier, nomme):
+    altere = copy.deepcopy(table)
+    modifier(altere)
+    fichier = tmp_path / "armes.json"
+    fichier.write_text(json.dumps(altere, ensure_ascii=False), encoding="utf-8")
+    assert charger_armes() and len(EMAUX) == 6
+    with pytest.raises(ArmesInvalides, match=nomme):
+        charger_armes(fichier)

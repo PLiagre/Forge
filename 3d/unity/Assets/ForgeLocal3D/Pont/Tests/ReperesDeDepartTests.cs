@@ -51,6 +51,7 @@ namespace Forge.Pont.Tests {
                 } } catch (Exception) { }
             }) { IsBackground = true }).Start();
         }
+        private const int LECTURES = 5; // `/carte`, `/formes`, `/atlas` et `/paysage` pour la carte, `/departs` pour les repères : une fois chacune
         private int Recues(string chemin = null) { lock (recues) return recues.Count(r => chemin == null || r == chemin); }
         // Ce que le service sert, lu par les clients du pont avant de poser les composants ; les requêtes repartent de zéro.
         private IReadOnlyList<FicheDeDepart> Lues(out PointCarte origine) {
@@ -85,9 +86,9 @@ namespace Forge.Pont.Tests {
                 cellules.Add(f.CellId); Assert.AreEqual(1, Recues("/maison?id=seigneurie-" + f.Id), f.Nom);
             }
             Assert.IsTrue(cellules.Count == 6 && carte.CellulesPosees == 596 && carte.Lue.Cellules.All(c => carte.TeinteDe(c.CellId) != ReperesDeDepart.COULEUR_REPERE), "des terres partagent une cellule, ou une cellule a la couleur des repères");
-            Assert.IsTrue(Recues("/departs") == 1 && Recues() == 3 + fiches.Count && reperes.TexteAffiche == null, Recues() + " requêtes ; " + reperes.TexteAffiche);
+            Assert.IsTrue(Recues("/departs") == 1 && Recues() == LECTURES + fiches.Count && reperes.TexteAffiche == null, Recues() + " requêtes ; " + reperes.TexteAffiche);
             for (int i = 1; i <= 20; i++) { carte.Pas(1 + 3 * i); reperes.Pas(1 + 3 * i); Assert.IsFalse(reperes.LectureEnVol, "une lecture repart à " + (1 + 3 * i) + " s"); }
-            Thread.Sleep(100); Assert.IsTrue(Recues() == 3 + fiches.Count && reperes.ReperesPoses == 6, Recues() + " requêtes après vingt pas");
+            Thread.Sleep(100); Assert.IsTrue(Recues() == LECTURES + fiches.Count && reperes.ReperesPoses == 6, Recues() + " requêtes après vingt pas");
         }
         [TestCase("statut 404")] [TestCase("siège hors carte, ")]
         public void Une_maison_absente_se_dit_sans_repere(string cause) {
@@ -107,7 +108,7 @@ namespace Forge.Pont.Tests {
         }
         [Test] public void Sans_departs_aucun_repere_et_aucune_maison_demandee() {
             Servir(); Lues(out _); statutDeparts = 500; Poser(); Avancer(1);
-            Assert.IsTrue(reperes.ReperesPoses == 0 && objet.transform.Find(RACINE) == null && Recues("/departs") == 1 && Recues() == 3, reperes.ReperesPoses + " repères, " + Recues() + " requêtes");
+            Assert.IsTrue(reperes.ReperesPoses == 0 && objet.transform.Find(RACINE) == null && Recues("/departs") == 1 && Recues() == LECTURES, reperes.ReperesPoses + " repères, " + Recues() + " requêtes");
             StringAssert.StartsWith(ReperesDeDepart.MESSAGE_ABSENCE + "\ndeparts : statut 500", reperes.TexteAffiche);
         }
         [Test] public void Le_pas_n_attend_pas_les_departs() {

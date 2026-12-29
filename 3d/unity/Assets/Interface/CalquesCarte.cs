@@ -102,7 +102,7 @@ namespace Forge.Interface
         public string NomDe(long cellId) => classes.TryGetValue(cellId, out int k) && k >= 0 ? SocleInterface.TeintesDuRelief[k].nom : null;
         public Color Teinte(long cellId) { int k = Indice(cellId); return k < 0 ? SocleInterface.Attenue : SocleInterface.TeintesDuRelief[k].teinte; }
         int Indice(long cellId) => classes.TryGetValue(cellId, out int k) ? k : throw new ArgumentException("Relief absent du territoire " + cellId);
-        // Les teintes des classes, de la plus basse à la plus haute : les paliers de la teinte d'altitude.
+        // Les teintes des classes, de la plus basse à la plus haute.
         public static Color[] Paliers => SocleInterface.TeintesDuRelief.Select(t => t.teinte).ToArray();
         // L'échelle fond les classes de la plus basse à la plus haute ; la basse, celle du milieu et la haute la nomment.
         public EchelleDuMode Echelle { get { var t = SocleInterface.TeintesDuRelief; return new EchelleDuMode(true, Paliers, t[0].nom, t[t.Count / 2].nom, t[t.Count - 1].nom); } }
@@ -357,13 +357,13 @@ namespace Forge.Interface
                         maisons.Add(id, maison.Value); departs.Add(id, carte.PaysDe(id));
                         var rangs = new long[terrain.LieuxDe(r)]; for (int k = 0; k < rangs.Length; k++) rangs[k] = terrain.RangDuLieu(terrain.PremierLieuDe(r) + k); rangsDesLieux.Add(id, rangs);
                     }
-                    // La mer du terrain est celle du fond ; elle s'éclaircit un peu vers le papier au rivage, et les cimes tirent sur le papier.
+                    // La mer du terrain est celle du fond ; elle s'éclaircit un peu vers le papier au rivage.
                     Color mer = SocleInterface.Couleur("mer"), papier = SocleInterface.Couleur("papier");
-                    carte.camera.backgroundColor = mer; carte.Habiller(mer, Color.Lerp(mer, papier, .11f), papier);
+                    carte.camera.backgroundColor = mer; carte.Habiller(mer, Color.Lerp(mer, papier, .11f));
                     // Au-delà d'une coupe de la carte, le papier du socle.
                     carte.PeindreHorsCarte(papier);
                     // Les traits du terrain à l'encre ; les lignes d'eau, une mer tirée vers le papier.
-                    Color encre = SocleInterface.Couleur("encre"); carte.Encrer(encre, encre, encre, Color.Lerp(mer, papier, .45f));
+                    Color encre = SocleInterface.Couleur("encre"); carte.Encrer(encre, encre, encre, Color.Lerp(mer, papier, .45f)); carte.EncrerLesCercles(SocleInterface.Couleur(MARQUE));
                     ReleverLesNoms();
                 }
                 ModeDeCarte mode = Mode; var lecture = LectureDuMode.Lire(mode, lieuxLus, carte.Lue, guerre, lieux?.EnAlerte);
@@ -380,7 +380,8 @@ namespace Forge.Interface
         }
         // Chaque lieu dessiné à la teinte du mode lu. Le pays servi et son liseré, sinon ceux de la puissance relevée au dessin :
         // la frontière suit le même pays que la teinte ; un lieu d'un autre pays que sa terre prend le pays et la couleur du sien.
-        // En Relief, la terre se teint par son altitude, et liserés, frontières et noms des pays s'effacent, les rattachements restent.
+        // En Relief, la terre se teint par la classe servie de sa cellule, et liserés, frontières et noms des pays s'effacent, les rattachements restent.
+        // De près, la carte politique laisse voir la terre ; les autres modes se lisent par leur teinte, à toute hauteur.
         void Peindre(LectureDuMode lecture)
         {
             bool lus = lecture.Terres != null && guerre != null; var autres = new Dictionary<long, (string pays, Color pigment)>();
@@ -397,7 +398,7 @@ namespace Forge.Interface
                     carte.TeinterLieu(cell, rang, lecture.Teinte(cell, rang, duLieu, teinte));
                 }
             }
-            bool nu = lecture.Mode == ModeDeCarte.Relief; carte.MontrerLesPays(!nu); guerre?.MontrerLesNoms(!nu); carte.TeindreParLAltitude(nu ? ReliefDesTerres.Paliers : null);
+            bool nu = lecture.Mode == ModeDeCarte.Relief; carte.MontrerLesPays(!nu); guerre?.MontrerLesNoms(!nu); carte.CouvrirLaTerre(lecture.Mode != ModeDeCarte.Politique);
             // Le liseré teint chaque pays de sa couleur le long de sa frontière : hors de la carte politique, il couvrirait la teinte du mode.
             // Les marques des départs ne se lisent que sur la carte politique, dont la légende les dit.
             carte.MontrerLesLiseres(lecture.Mode == ModeDeCarte.Politique); if (lieux != null) lieux.MontrerLesMarques(lecture.Mode == ModeDeCarte.Politique);
@@ -447,7 +448,10 @@ namespace Forge.Interface
             foreach (var nom in noms) if (villesDeCarte != null && villesDeCarte.EstCapitale(nom)) { int avant = etiquettes.Count; Espacer(nom, CORPS_DE_VILLE_PX); if (etiquettes.Count > avant) capitales.Add(etiquettes[etiquettes.Count - 1]); }
             atlas?.Ecriture?.Reserver(carte.camera, etiquettes); // les noms de l'atlas lisibles aussi
             foreach (var nom in noms) if (villesDeCarte == null || !villesDeCarte.EstCapitale(nom)) Espacer(nom, CORPS_DE_VILLE_PX);
+            // De près, chaque lieu nommé dit son nom sous son bourg.
+            desLieux ??= new NomsDesLieux(carte, () => { Toile(); return toileDesEtiquettes.transform; }); if (carte.camera != null) desLieux.Ecrire(carte.camera, etiquettes);
         }
+        NomsDesLieux desLieux; public NomsDesLieux NomsDesLieux => desLieux;
         // Les places, en pixels de l'écran, des nombres des armées montrés à la dernière image.
         public IReadOnlyList<Rect> PlacesDesNombres => nombres;
         // Les places, en pixels de l'écran, des noms de villes montrés à la dernière image.

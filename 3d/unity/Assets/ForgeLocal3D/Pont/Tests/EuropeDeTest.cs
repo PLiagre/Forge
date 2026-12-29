@@ -14,7 +14,8 @@ namespace Forge.Pont.Tests {
     // `test_carte_servie.py` rejoue `/terres` et `/jouables` et les compare octet pour octet. Celle des lieux
     // (`lieux-graine0-tick3.json`) est du tick 3. Elles sont servies une fois par un faux service et lues par les vrais clients,
     // `ClientCarte`, `ClientGuerre`, `ClientAtlas`, `ClientJouables` et `ClientLieux`.
-    // Le corps de `/atlas` est aussi gardé tel que `LecteurJson` le lit, pour juger ce que le client en a lu. `/formes` de l'Europe entière n'est pas
+    // De `/atlas`, les cours d'eau et les lacs ne sont gardés qu'entre le Rhône et le Pô.
+    // Son corps est aussi gardé tel que `LecteurJson` le lit, pour juger ce que le client en a lu. `/formes` de l'Europe entière n'est pas
     // relevé : le terrain prend un lieu par cellule (`FormesDeTest.Lever`) ; ses formes ne sont gardées que pour l'Ouest et les Détroits (`FormesDeTest`).
     // Publique : les tests de l'interface lisent la même Europe.
     public static class EuropeDeTest {

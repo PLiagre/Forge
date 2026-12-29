@@ -43,6 +43,9 @@ DECIMALES_POINT_DEGRES = 7
 # --- Les noms de l'atlas (sim/atlas.py) : des noms et des places de niveau 1, un contrôle de niveau 2 ---
 # Un fleuve se trace d'au moins deux points, sa source et sa mer.
 POINTS_MIN_FLEUVE = 2
+# Un point servi à plat a deux nombres, x puis y ; un lac se ferme d'au moins trois points.
+COORDONNEES_PAR_POINT = 2
+POINTS_MIN_LAC = 3
 # Pour juger qu'un bout de fleuve est à moins d'un pas de la côte, on cherche de la mer sur ce
 # nombre de directions également réparties, à chacun des rayons d'une couronne divisée en
 # ANNEAUX_DE_SONDE parts égales d'un pas. Une mer plus étroite que l'écart entre deux sondes

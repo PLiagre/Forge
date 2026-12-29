@@ -1,9 +1,10 @@
 using UnityEngine;
 
 namespace Forge.Pont {
-    // Ce que montre la caméra de la carte, et ses bornes. La caméra regarde la carte d'en haut, à la verticale, nord en
-    // haut de l'écran, en perspective pour que le relief s'y lise. Elle vise `Centre`, un point du niveau de la mer, et
-    // montre autour de lui `Demi` km de haut en bas de l'écran, `DemiLargeur` de gauche à droite.
+    // Ce que montre la caméra de la carte, et ses bornes. La caméra regarde la carte d'en haut, nord en haut de l'écran, en
+    // perspective pour que le relief s'y lise : à la verticale tant que la carte se lit comme une carte, puis de plus en plus de biais
+    // à mesure qu'on s'approche (`Biais`), pour voir la montagne, le bois et le bourg debout. Elle vise `Centre`, un point du
+    // niveau de la mer, et montre autour de lui `Demi` km de haut en bas de l'écran, `DemiLargeur` de gauche à droite.
     // Une part de l'écran peut être prise par l'interface : la vue ne connaît que sa partie libre (`Libre`, en parts de
     // la fenêtre, depuis le bas à gauche ; tout l'écran sans `Liberer`). Le point visé est celui du sol sous le milieu
     // de la partie libre (`Vise`), et c'est lui que les bornes tiennent dans la carte servie : de près, il va jusqu'au
@@ -19,7 +20,9 @@ namespace Forge.Pont {
     // avant `Poser` : les rayons se calculent de la pose seule.
     // Coordonnées locales de la carte, en km : x vers l'est, y vers le haut, z vers le nord ; `Centre` porte (x, z).
     public sealed class VueDeCarte {
-        public const float DEMI_MIN_KM = 50f; // une centaine de km de haut : une province et ses lieux
+        public const float DEMI_MIN_KM = 22f; // une quarantaine de km de haut : un bourg, ses champs et ses voisins
+        // De combien de degrés la caméra s'écarte de la verticale au plus près, et entre quelles demi-hauteurs elle s'en écarte : 0 la garde à la verticale.
+        public const float BIAIS_MAX = 40f, DEMI_DU_BIAIS_KM = 34f, DEMI_VERTICALE_KM = 165f;
         public const float MARGE = 1.03f; // celle d'un cadrage demandé autour d'un ensemble de lieux
         public const float PAS_DE_ZOOM = 0.85f; // par cran de molette, comme la caméra de la ville
         public const float CHAMP = 30f; // le champ de la caméra, de haut en bas
@@ -54,9 +57,12 @@ namespace Forge.Pont {
         public Vector2 Vise => PointSous(Libre.center);
         // La distance de la caméra au point visé : celle d'où `Demi` remplit la moitié du champ.
         public float Distance => Demi / DEMI_CHAMP;
-        // Vers où la caméra regarde (le bas), son haut (le nord), et où elle se tient, en local dans la carte.
-        public Vector3 Regard => Vector3.down;
-        public Vector3 Haut => Vector3.forward;
+        // L'écart de la caméra à la verticale, en degrés, pour ce qu'elle montre.
+        public float Biais => BiaisPour(Demi);
+        public static float BiaisPour(float demi) => BIAIS_MAX * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Log(Mathf.Max(demi, 1e-3f) / DEMI_DU_BIAIS_KM) / Mathf.Log(DEMI_VERTICALE_KM / DEMI_DU_BIAIS_KM)));
+        // Vers où la caméra regarde (le bas, et un peu le nord de près), son haut (le nord), et où elle se tient, en local dans la carte.
+        public Vector3 Regard { get { float b = Biais * Mathf.Deg2Rad; return new Vector3(0f, -Mathf.Cos(b), Mathf.Sin(b)); } }
+        public Vector3 Haut { get { float b = Biais * Mathf.Deg2Rad; return new Vector3(0f, Mathf.Sin(b), Mathf.Cos(b)); } }
         public Vector3 Position => new Vector3(Centre.x, 0f, Centre.y) - Regard * Distance;
 
         // La fenêtre a changé de forme : même échelle, bornes recalculées ; à l'ouverture, la carte remplit de nouveau l'écran.
@@ -77,9 +83,11 @@ namespace Forge.Pont {
         }
 
         // Le point du sol (x, z) sous `ancre` (0 à 1 dans la fenêtre, depuis le bas à gauche), là où le sol est à cette hauteur.
-        public Vector2 PointSous(Vector2 ancre, float hauteur = 0f) {
-            Vector3 d = Regard + Vector3.right * (DEMI_CHAMP * Aspect * (2f * ancre.x - 1f)) + Haut * (DEMI_CHAMP * (2f * ancre.y - 1f)), p = Position;
-            // Le rayon descend toujours : la caméra regarde à la verticale.
+        public Vector2 PointSous(Vector2 ancre, float hauteur = 0f) => Centre + Ecart(ancre, hauteur);
+        // Le même, compté depuis `Centre` : il ne dépend pas de l'endroit où est la vue, et garde ses mètres quand elle est portée très loin.
+        private Vector2 Ecart(Vector2 ancre, float hauteur) {
+            Vector3 d = Regard + Vector3.right * (DEMI_CHAMP * Aspect * (2f * ancre.x - 1f)) + Haut * (DEMI_CHAMP * (2f * ancre.y - 1f)), p = -Regard * Distance;
+            // Le rayon descend toujours : au plus grand biais, le haut de l'écran regarde encore le sol.
             float t = (hauteur - p.y) / Mathf.Min(d.y, -1e-6f);
             return new Vector2(p.x + d.x * t, p.z + d.z * t);
         }
@@ -93,7 +101,7 @@ namespace Forge.Pont {
         // Le même geste mesuré au niveau de la mer : `pixels` à l'écran, sur un écran de `hauteurPx` pixels de haut.
         public void Glisser(Vector2 pixels, float hauteurPx) {
             if (hauteurPx <= 0) return;
-            aLOuverture = false; Centre -= pixels * (2 * Demi / hauteurPx); Borner();
+            aLOuverture = false; Centre -= new Vector2(pixels.x, pixels.y / Mathf.Cos(Biais * Mathf.Deg2Rad)) * (2 * Demi / hauteurPx); Borner();
         }
 
         // `crans` positifs : on s'approche. Le point du sol sous `ancre`, de cette hauteur, reste sous elle, sauf là où
@@ -106,7 +114,7 @@ namespace Forge.Pont {
 
         public void Centrer(Vector2 centre, float demi) { aLOuverture = false; Centre = centre; Echelle = DemiMax > 0f ? demi / DemiMax : 1f; Borner(); } // `demi` demandée, puis les bornes
 
-        // Pose la caméra sur la vue : en perspective, à l'aplomb du point visé, ses plans de coupe réglés sur sa distance.
+        // Pose la caméra sur la vue : en perspective, tournée vers le point visé, ses plans de coupe réglés sur sa distance.
         public void Poser(Camera camera, Transform carte) {
             camera.orthographic = false; camera.fieldOfView = CHAMP;
             camera.nearClipPlane = Mathf.Max(0.01f, Distance * PLAN_PROCHE); camera.farClipPlane = Distance * PLAN_LOINTAIN;
@@ -118,7 +126,7 @@ namespace Forge.Pont {
         // Un axe que la borne ne touche pas garde son centre au bit près.
         private void Borner() {
             Echelle = Mathf.Clamp(Echelle, EchelleMin, 1f);
-            Vector2 ecart = new Vector2((2f * Libre.center.x - 1f) * DemiLargeur, (2f * Libre.center.y - 1f) * Demi), vise = Centre + ecart;
+            Vector2 ecart = Ecart(Libre.center, 0f), vise = Centre + ecart;
             float x = Axe(vise.x, boite.min.x, boite.max.x, DemiLargeur * Libre.width), z = Axe(vise.y, boite.min.z, boite.max.z, Demi * Libre.height);
             Centre = new Vector2(x == vise.x ? Centre.x : x - ecart.x, z == vise.y ? Centre.y : z - ecart.y);
         }

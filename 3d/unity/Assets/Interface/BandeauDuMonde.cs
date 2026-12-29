@@ -7,14 +7,14 @@ using UnityEngine.UI;
 
 namespace Forge.Interface
 {
-    // Le bandeau du haut : l'écu du pays à la couleur que la carte lui donne, son nom, puis ce qu'il possède, une icône et un nombre par cellule, en
+    // Le bandeau du haut : les armes du pays, ou un écu uni à la couleur que la carte lui donne, son nom, puis ce qu'il possède, une icône et un nombre par cellule, en
     // trois groupes : son grain, ses hommes et ses habitants ; ses trois jauges ; ses trois réserves de points. D'où vient chaque nombre se lit au survol, et un clic mène à
     // la page qui le détaille. Une valeur que le monde ne sert pas s'écrit « — ». Le même bandeau sert la carte et la ville.
     public sealed class BandeauDuMonde
     {
         public const string NOM = "Bandeau du monde", PAYS = "Pays du joueur", ECU = "Écu du pays", LECTURE = "Lecture du monde…", PANNE = "Le monde ne répond pas";
         public const float HAUTEUR = 44, X_DES_CELLULES = 196;
-        const float ICONE = 26, ENTRE_GROUPES = 14, X_DU_NOM = 74, NOM_AU_PLUS = 260;
+        const float LARGEUR_DE_L_ECU = 48, ICONE = 26, ENTRE_GROUPES = 14, X_DU_NOM = 74, NOM_AU_PLUS = 260;
         // Chaque cellule : son nom, son icône, sa largeur, la page qu'elle ouvre. Un filet sépare les groupes.
         static readonly (string nom, string icone, float largeur, string page)[][] GROUPES =
         {
@@ -39,7 +39,7 @@ namespace Forge.Interface
         {
             this.etat = etat; Cadre = SocleInterface.Cadre(toile, NOM, 0, 0, 0, HAUTEUR); Cadre.anchorMin = new Vector2(0, 1); Cadre.anchorMax = Vector2.one; Cadre.sizeDelta = new Vector2(0, HAUTEUR); Pieces.Habiller(Cadre, Plaque.Bandeau, true);
             pays = SocleInterface.Cadre(Cadre, PAYS, 0, 0, X_DES_CELLULES - 8, HAUTEUR); Bouton(pays, () => main.Ouvrir(PagesDuPays.PAYS)).lire = DuPays;
-            Ecu = SocleInterface.Icone(pays, "Cabinet/ecu", 8, 2, 58); Ecu.name = ECU; nom = Pieces.Ecrire(Cadre, "Nom", LECTURE, X_DU_NOM, 0, NOM_AU_PLUS, HAUTEUR, 20, Ton.Titre, serif: true);
+            Ecu = SocleInterface.Cadre(pays, ECU, 12, 3, LARGEUR_DE_L_ECU, LARGEUR_DE_L_ECU * Blasons.PROPORTION).gameObject.AddComponent<RawImage>(); Ecu.raycastTarget = false; nom = Pieces.Ecrire(Cadre, "Nom", LECTURE, X_DU_NOM, 0, NOM_AU_PLUS, HAUTEUR, 20, Ton.Titre, serif: true);
             groupes = Pieces.Couvrir(Cadre, "Ressources", X_DES_CELLULES); float x = 0;
             for (int g = 0; g < GROUPES.Length; g++)
             {
@@ -66,7 +66,7 @@ namespace Forge.Interface
         public void Afficher(Color? couleur, string choisi = null)
         {
             // Tant qu'aucun pays n'est pris, le bandeau ne dit que la lecture du monde. Un monde muet le dit à la place du pays : les nombres d'avant ne se montrent plus.
-            Ecu.color = couleur ?? SocleInterface.Couleur("papier"); bool panne = etat.Panne != null; string titre = panne ? PANNE : etat.Nom ?? choisi ?? (etat.Date == null ? LECTURE : ""); if (dit != titre) { dit = titre; Pieces.Couper(nom, titre, NOM_AU_PLUS); nom.color = Pieces.Couleur(panne ? Ton.Mauvais : Ton.Titre); } if (pays.gameObject.activeSelf != titre.Length > 0) pays.gameObject.SetActive(titre.Length > 0); Ranger();
+            var armes = Blasons.De(etat.Armes, etat.Couronne, couleur ?? SocleInterface.Couleur("papier")); if (Ecu.texture != armes) Ecu.texture = armes; bool panne = etat.Panne != null; string titre = panne ? PANNE : etat.Nom ?? choisi ?? (etat.Date == null ? LECTURE : ""); if (dit != titre) { dit = titre; Pieces.Couper(nom, titre, NOM_AU_PLUS); nom.color = Pieces.Couleur(panne ? Ton.Mauvais : Ton.Titre); } if (pays.gameObject.activeSelf != titre.Length > 0) pays.gameObject.SetActive(titre.Length > 0); Ranger();
             bool maison = etat.Maison != null && !panne; if (groupes.gameObject.activeSelf != maison) groupes.gameObject.SetActive(maison); if (version == etat.Version) return; version = etat.Version; if (!maison) return;
             var flux = etat.Comptes?.Flux; Ecrire("Grain", etat.Grenier is double kg ? MotsDuPays.Masse(kg) : null, flux == null ? null : Reste(flux) is double r && Math.Round(r) != 0 ? MotsDuPays.Flux(r) : null, flux == null ? Ton.Sourd : MotsDuPays.TonDuFlux(Reste(flux)));
             Ecrire("Hommes", Levables is long h ? TexteDuMonde.Nombre(h) : null); Ecrire("Habitants", etat.Terres == null ? null : TexteDuMonde.Nombre(etat.Terres.Habitants));
