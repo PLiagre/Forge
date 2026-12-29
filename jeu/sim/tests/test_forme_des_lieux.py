@@ -558,6 +558,35 @@ def test_service_formes_erreur(monkeypatch, monde, decoupe, erreur):
         assert octets == _serialiser(document_des_formes(monde))
 
 
+# --- Les lieux qui se touchent, relevés pour Unity ---
+
+def _paires_d_autres_pays(formes, terres):
+    """Les paires de lieux `[terre, rang, terre, rang]` qui partagent un segment et dont l'un au moins est d'un autre
+    pays que sa terre. Les autres paires ne disent rien de plus que l'adjacence des terres."""
+    autres = {(terre["cell_id"], lieu["rang"]) for terre in terres["terres"] for lieu in terre["autres_pays"]}
+    tenants = collections.defaultdict(set)
+    for cellule in formes["cells"]:
+        for lieu in cellule["lieux"]:
+            for u, v in _cotes(lieu["contour"]["coordinates"]):
+                tenants[_cle(u, v)].add((cellule["cell_id"], lieu["rang"]))
+    return [[*a, *b] for a, b in sorted({tuple(sorted(lieux)) for lieux in tenants.values() if len(lieux) > 1})
+            if a in autres or b in autres]
+
+
+def test_les_lieux_qui_se_touchent_figes_pour_unity(monde):
+    """`lieux-voisins-graine0-europe.json`, d'où les tests C# des couleurs des pays tirent les voisinages entre
+    lieux, est ce que donnent les contours servis et les terres figées. Une paire retirée rougit."""
+    import json
+    from pathlib import Path
+    dossier = Path(__file__).resolve().parents[3] / "3d/unity/Assets/ForgeLocal3D/Pont/Tests"
+    terres = json.loads((dossier / "terres-graine0-europe.json").read_text(encoding="utf-8"))
+    figees = json.loads((dossier / "lieux-voisins-graine0-europe.json").read_text(encoding="utf-8"))["paires"]
+    paires = _paires_d_autres_pays(document_des_formes(monde), terres)
+    assert paires, "échantillon vide : aucun lieu d'un autre pays ne touche un autre lieu"
+    assert figees == paires
+    assert figees[1:] != paires
+
+
 # --- La règle écrite ---
 
 def test_documentation_de_la_forme_des_lieux():

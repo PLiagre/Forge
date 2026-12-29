@@ -8,6 +8,9 @@ d'une cellule en croissant tombe dehors : le bourg prend alors un point intérie
 
 Un siège hors du bourg est posé au point de sa ville, au rang 1 ou plus : hors de la cellule ou
 trop près d'un autre, il est refusé ; sans siège posé, les places ne changent pas d'un bit.
+
+Un lieu qui porte le nom d'une ville sourcée est à son point. Une ville qui ne tient pas (hors de
+la cellule, trop près d'un lieu posé avant elle, ou sans lieu libre) ne nomme aucun lieu.
 """
 
 import hashlib
@@ -23,6 +26,7 @@ import sim.constants as _constantes
 from sim.engine import tick
 from sim.lieux import LieuxInvalides, lieux_de_cellule
 from sim.model import ecrire_maitre
+from sim.noms import attribution_livree, bourgs_historiques, charger_chefs_lieux, noms_depuis_monde, villes_a_nommer
 from sim.places import (CENTROIDE, INTERIEUR, SIEGE, TIRAGE, VILLE, ancres_des_bourgs, distance_km,
                         places_de_cellule, places_du_monde, sieges_des_maisons)
 from sim.projection import deprojeter_epsg3035, projeter_epsg3035
@@ -37,6 +41,23 @@ TICKS = 5
 HORS_DU_BOURG = {"grande-71": (10434, 1, (45.9, 6.13)), "institution-101": (10444, 1, (46.23, 7.36)),
                  "vassal-1": (10446, 1, (44.88, 7.33)), "vassal-2": (10444, 2, (45.67, 7.69)),
                  "vassal-3": (10445, 1, (46.58, 7.08))}
+# Les lieux qui portent le nom d'une ville sourcée à plus d'un kilomètre d'un de ses points : nom → raison.
+VILLES_LOIN_DE_LEUR_POINT = {
+    "Angers": "bourg au siège de la maison ; le point de villes-1400.json est à 1,4 km",
+    "Belgrade": "bourg au point de villes-1400.json ; celui de la ville de partage est à 3,8 km",
+    "Fès": "bourg au siège de la maison ; les points de villes-1400.json et du témoin sont à plus de 4 km",
+    "Gênes": "bourg au siège de la maison ; le point de villes-1400.json est à 1,4 km"}
+# Les bourgs nommés par `chefs-lieux-1400.json` à plus d'un kilomètre du point de leur chef-lieu : nom → raison.
+CHEFS_LIEUX_LOIN_DE_LEUR_POINT = {}
+# Les villes sourcées sans lieu à leur nom : nom → le lieu de la même cellule, posé avant elles, dont elles sont
+# à moins de l'écart minimal.
+VILLES_SANS_LIEU = {
+    "Altdorf": "Schwyz", "Arnhem": "Nimègue", "Bonneville": "La Roche", "Deutz": "Cologne",
+    "Düsseldorf": "Neuss", "Eltville": "Mayence", "Fribourg": "Laupen", "Gex": "Genève",
+    "Hallein": "Salzbourg", "Kilkenny": "Gowran", "Leyde": "La Haye", "Lierre": "Malines",
+    "Nauplie": "Argos", "Nuremberg": "Cadolzbourg", "Pise": "Lucques", "Raconis": "Carmagnole",
+    "Rumilly": "Annecy", "Saint-Maurice": "Martigny", "Savillan": "Saluces", "Viège": "Brigue",
+    "Wolfenbüttel": "Brunswick", "Zutphen": "Deventer"}
 # L'empreinte (x, y, origine) des trois carrés de `_places_sans_siege_pose`, relevée avec `places_de_cellule`
 # avant qu'elle sache poser un siège : le tirage est reproductible d'une machine à l'autre.
 PLACES_SANS_SIEGE_POSE = "e17719d23caaadbf0eb95b0212317a7152e82f8753c0822fd6d43a548b9d8cf4"
@@ -66,8 +87,9 @@ def test_chaque_lieu_a_sa_place_dans_sa_cellule(monde, places):
     origines = Counter(place.origine for v in places.values() for place in v)
     # Chaque règle sert au moins une fois : sinon sa preuve serait vide.
     assert all(origines[o] > 0 for o in (SIEGE, VILLE, CENTROIDE, INTERIEUR, TIRAGE)), origines
-    assert origines[TIRAGE] == lieux - len(places) - len(HORS_DU_BOURG), (
-        "seuls le bourg et les sièges hors du bourg ne viennent pas du tirage")
+    villes = sum(place.origine == VILLE for v in places.values() for place in v[1:])
+    assert villes > 0 and origines[TIRAGE] == lieux - len(places) - len(HORS_DU_BOURG) - villes, (
+        "seuls le bourg, les sièges hors du bourg et les villes sourcées ne viennent pas du tirage")
 
 
 def test_le_bourg_d_une_seigneurie_de_depart_est_a_son_siege(monde, places):
@@ -107,6 +129,64 @@ def test_memes_carte_et_cellule_memes_points(monde, places):
     assert seule[1:] == places[cid][1:]
 
 
+# --- Les villes sourcées ----------------------------------------------------------
+
+def _ecarts_des_villes(monde, places):
+    """(nom, écart en mètres, cellule, rang) de chaque ville sourcée dont un lieu de sa cellule porte le nom, et les
+    villes, nom → (cellule, x, y), dont aucun lieu du monde ne porte le nom."""
+    servis = {cid: {l["nom"].casefold(): l["rang"] for l in bloc["lieux"]}
+              for cid, bloc in noms_depuis_monde(monde, places=places).items()}
+    partout = {nom for lieux in servis.values() for nom in lieux}
+    ecarts, sans_lieu = [], {}
+    for nom, x, y, cid in villes_a_nommer(monde, attribution_livree(monde)):
+        rang = servis[cid].get(nom.casefold())
+        if rang is not None:
+            place = places[cid][rang]
+            ecarts.append((nom, math.hypot(place.x_m - x, place.y_m - y), cid, rang))
+        elif nom.casefold() not in partout:
+            sans_lieu.setdefault(nom, (cid, x, y))
+    return ecarts, sans_lieu
+
+
+def test_un_lieu_qui_porte_le_nom_d_une_ville_sourcee_est_a_son_point(monde, places):
+    ecarts, _sans_lieu = _ecarts_des_villes(monde, places)
+    lieux = {(cid, rang) for _nom, _ecart, cid, rang in ecarts}
+    bourgs = {couple for couple in lieux if couple[1] == 0}
+    assert bourgs and lieux - bourgs, "échantillon vide"
+    loin = {nom: f"{ecart / UN_KM_M:.1f} km, lieu ({cid}, {rang})" for nom, ecart, cid, rang in ecarts if ecart > UN_KM_M}
+    assert set(loin) == set(VILLES_LOIN_DE_LEUR_POINT), f"{len(loin)} villes loin de leur point sur {len(lieux)} : {loin}"
+    # Une exception a plusieurs points sourcés, et son lieu est sur l'un d'eux.
+    for nom, raison in VILLES_LOIN_DE_LEUR_POINT.items():
+        assert raison and min(ecart for autre, ecart, *_ in ecarts if autre == nom) < UN_KM_M, nom
+    a_leur_place = {nom for nom, *_ in ecarts}
+    assert {"Genève", "Grenoble", "Turin", "Suse", "Aoste", "Brescia"} <= a_leur_place
+
+
+def test_un_bourg_nomme_par_un_chef_lieu_est_a_son_point(monde, places):
+    bourgs = bourgs_historiques(monde, attribution_livree(monde))
+    ecarts = {}
+    for cid, chef in charger_chefs_lieux().lignes.items():
+        if bourgs.get(cid) == chef.nom:
+            x, y = projeter_epsg3035(chef.lat, chef.lon)
+            ecarts[chef.nom] = math.hypot(places[cid][0].x_m - x, places[cid][0].y_m - y)
+    assert ecarts, "échantillon vide"
+    loin = {nom: f"{ecart / UN_KM_M:.1f} km" for nom, ecart in ecarts.items() if ecart > UN_KM_M}
+    assert set(loin) == set(CHEFS_LIEUX_LOIN_DE_LEUR_POINT), f"{len(loin)} bourgs loin de leur point sur {len(ecarts)} : {loin}"
+    assert all(CHEFS_LIEUX_LOIN_DE_LEUR_POINT.values()), "une exception dit sa raison"
+
+
+def test_une_ville_sourcee_sans_lieu_est_trop_pres_d_un_lieu_pose_avant_elle(monde, places):
+    _ecarts, sans_lieu = _ecarts_des_villes(monde, places)
+    assert set(sans_lieu) == set(VILLES_SANS_LIEU)
+    noms = noms_depuis_monde(monde, places=places)
+    for ville, (cid, x, y) in sans_lieu.items():
+        rang = next(l["rang"] for l in noms[cid]["lieux"] if l["nom"] == VILLES_SANS_LIEU[ville])
+        voisin = places[cid][rang]
+        surfaces = [l.surface_km2 for l in lieux_de_cellule(cid, monde.cells[cid].area_km2)]
+        ecart_m = _constantes.ECART_MIN_ENTRE_LIEUX * math.sqrt(surfaces[-1]) * UN_KM_M
+        assert voisin.origine != TIRAGE and math.hypot(voisin.x_m - x, voisin.y_m - y) < ecart_m, ville
+
+
 # --- Les sièges hors du bourg -----------------------------------------------------
 
 def test_les_maisons_hors_du_bourg_siegent_au_point_de_leur_ville(monde, places):
@@ -123,7 +203,7 @@ def test_les_maisons_hors_du_bourg_siegent_au_point_de_leur_ville(monde, places)
     # Contre-épreuve : sans son siège posé, le rang 1 est tiré ailleurs.
     cid, rang, _ville = HORS_DU_BOURG["grande-71"]
     surfaces = [l.surface_km2 for l in lieux_de_cellule(cid, monde.cells[cid].area_km2)]
-    siege, ville, poses = monde.ancres_des_bourgs[cid]
+    siege, ville, poses, _villes = monde.ancres_des_bourgs[cid]
     tiree = places_de_cellule(cid, monde.carte[cid], surfaces, siege, ville)[rang]
     assert poses and tiree.origine == TIRAGE and tiree != places[cid][rang]
 
@@ -133,7 +213,7 @@ def test_le_point_d_une_maison_hors_du_bourg_ne_place_jamais_le_bourg(monde):
     pris = World.charger(rng_seed=0)
     ecrire_maitre(pris.cells[cid].lieux[0], "grande-71")
     sieges = sieges_des_maisons()
-    siege, _ville_placee, poses = ancres_des_bourgs(pris, sieges)[cid]
+    siege, _ville_placee, poses, _villes = ancres_des_bourgs(pris, sieges)[cid]
     assert siege is None and poses == (sieges["grande-71"],)
     pris.ancres_des_bourgs = None
     assert places_du_monde(pris)[cid] == places_du_monde(monde)[cid]
@@ -163,6 +243,22 @@ def test_un_siege_pose_prend_le_rang_un_et_les_autres_se_tirent():
 def test_un_siege_pose_qui_ne_tient_pas_est_refuse(poses, surfaces, motif):
     with pytest.raises(LieuxInvalides, match=motif):
         places_de_cellule(9, _carre(120_000.0), [1000.0] * surfaces, poses=poses)
+
+
+def test_une_ville_sourcee_se_pose_si_elle_tient():
+    carre, siege = _carre(120_000.0), (20_000.0, 20_000.0)
+    pres_du_bourg, pres_du_siege, dehors = (61_000.0, 60_000.0), (21_000.0, 20_000.0), (130_000.0, 20_000.0)
+    premiere, serree, seconde = (100_000.0, 30_000.0), (101_000.0, 30_000.0), (20_000.0, 100_000.0)
+    villes = (pres_du_bourg, dehors, premiere, pres_du_siege, serree, seconde)
+    places = places_de_cellule(1, carre, [1000.0] * 6, poses=(siege,), villes=villes)
+    assert [(p.x_m, p.y_m, p.origine) for p in places[1:4]] == [(*siege, SIEGE), (*premiere, VILLE), (*seconde, VILLE)]
+    assert [p.origine for p in places[4:]] == [TIRAGE] * 2
+    ecart_km = _constantes.ECART_MIN_ENTRE_LIEUX * math.sqrt(1000.0)
+    assert all(distance_km(a, b) >= ecart_km for a, b in itertools.combinations(places, 2))
+    # Moins de lieux que de villes : les premières se posent, les autres non.
+    juste = places_de_cellule(1, carre, [1000.0] * 3, poses=(siege,), villes=villes)
+    assert [(p.x_m, p.y_m) for p in juste[1:]] == [siege, premiere]
+    assert len(places_de_cellule(1, carre, [1000.0], villes=villes)) == 1
 
 
 def _places_sans_siege_pose(**options):
