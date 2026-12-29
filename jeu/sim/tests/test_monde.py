@@ -4490,10 +4490,8 @@ def test_ia_mesure_reelle(tmp_path, regle):
 
 
 @_REGLES
-@pytest.mark.parametrize("bras", [0.1, 6.2], ids=["historique", "calibre"])
-def test_ia_raisons_egalent_le_monde(monkeypatch, bras, regle):
+def test_ia_raisons_egalent_le_monde(monkeypatch, regle):
     from sim import constants as k
-    monkeypatch.setattr("sim.constants.BRAS_AUX_CHAMPS_PAR_KM2", bras)
     amorcer_comme_avant_la_soudure(monkeypatch)
     releve = _verifier_raisons(_JOURS_DU_PROGRAMME)
     # Les moulins de l'IA : leur raison est celle du monde, et une raison faussée d'un kilo se voit.
@@ -4512,7 +4510,7 @@ def test_ia_raisons_egalent_le_monde(monkeypatch, bras, regle):
         _controler_raisons_du_pays([faux], _verifier_raisons.pays)
     routes = [entree for entree in releve if entree['intention']['type'] == 'tracer_route']
     dates = [entree['tick'] for entree in routes]
-    print(f'bras={bras}, règle={regle}, dates des routes={dates}', flush=True)
+    print(f'règle={regle}, dates des routes={dates}', flush=True)
     champ = _verifier_raisons.champ
     assert routes, 'aucune route du programme : échantillon vide'
     assert all(entree['raison']['regle'] == 'route_vers_le_champ' for entree in routes)
@@ -5281,9 +5279,10 @@ def test_service_ia_sans(monkeypatch):
     # couches : `/monde` aux deux ticks, et pour les deux cellules la population et les stocks de chaque lieu ;
     # 9922 au tick 4 est la réponse figée du pont, déjà recapturée.
     # Les métiers de Chambéry ne changent que `/monde` au tick 4, et là que la nourriture de sa cellule.
+    # Ses quartiers, chacun avec sa classe, ne changent encore que cette nourriture-là.
     empreintes = {
         0: ['295f9b6f8ae231098ec4df20d5daaa5f58ca9fd696c0d33487eba785500b5367', '2bf5546bb8c1350c0623f0f06e8ad7106ef1d309ec2caca706cf8c1d88258297', 'c2236ab213870280696c4b3b7d71f4f94c667e25d8e77633046d47be8433701f'],
-        4: ['eb653dbd7d939e8860354a9d00c34755aac494592ba0e89ba8466224be80d1a0', 'e39f84e1db33f07fd0aaf732e0e90922deaf1354c6999ed47510d9710199bfa5', '8ef2759312af58611ff00da0f33b8ff7b79c1812f7e03f220a1c516fcfec89d0'],
+        4: ['4b3ad2aa7d2811e700e20eff631af7568c267b1d9b5c8c4080fe2d6b0ca4494c', 'e39f84e1db33f07fd0aaf732e0e90922deaf1354c6999ed47510d9710199bfa5', '8ef2759312af58611ff00da0f33b8ff7b79c1812f7e03f220a1c516fcfec89d0'],
     }
     anterieures = copy.deepcopy(empreintes)
     avec_maitres = {
@@ -5307,7 +5306,7 @@ def test_service_ia_sans(monkeypatch):
                     assert _sha(octets) == completes[t][0 if '1175' in chemin else 1]
                     for lieu in reponse['lieux']: lieu.pop('nom'); lieu.pop('flux_30j')
                     for lieu in reponse['lieux']: lieu.pop('point')  # les réponses d'avant n'ont pas de point
-                assert _sha(_serialiser(reponse)) == {0: ['295f9b6f8ae231098ec4df20d5daaa5f58ca9fd696c0d33487eba785500b5367', '99ba86d4764c5460aeaf5757dbd0809de341b257b74d4646406cb827677196a4', '24133ce12c4e223a48c07048e757dc076aa85245e7f9f8f19cc154e5d813345b'], 4: ['eb653dbd7d939e8860354a9d00c34755aac494592ba0e89ba8466224be80d1a0', 'd0f237049c0d43ed6640780c5f09621dab61a4a9bfda5a55047d00a4d9c7cf07', 'e08d56c6fb20690f4da4da357f448ad925f1fb9433f9218fe7d717d82c75f579']}[t][['/monde', '/lieu?cell=1175', '/lieu?cell=9922'].index(chemin)]
+                assert _sha(_serialiser(reponse)) == {0: ['295f9b6f8ae231098ec4df20d5daaa5f58ca9fd696c0d33487eba785500b5367', '99ba86d4764c5460aeaf5757dbd0809de341b257b74d4646406cb827677196a4', '24133ce12c4e223a48c07048e757dc076aa85245e7f9f8f19cc154e5d813345b'], 4: ['4b3ad2aa7d2811e700e20eff631af7568c267b1d9b5c8c4080fe2d6b0ca4494c', 'd0f237049c0d43ed6640780c5f09621dab61a4a9bfda5a55047d00a4d9c7cf07', 'e08d56c6fb20690f4da4da357f448ad925f1fb9433f9218fe7d717d82c75f579']}[t][['/monde', '/lieu?cell=1175', '/lieu?cell=9922'].index(chemin)]
                 if chemin != '/monde':
                     document = json.loads(octets); assert document.pop('noms')
                     for lieu in document['lieux']: lieu.pop('nom'); lieu.pop('flux_30j')

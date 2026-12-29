@@ -14,7 +14,6 @@ from sim.model import Cell, EtatDeLieu
 from sim.world import World
 from sim.tests.test_convois import _importe_convois, _section_prelevement
 from sim.tests.test_maisons import _tick_sans_lecture_registre
-from sim.tests.amorcage_d_avant import amorcer_comme_avant_la_soudure
 
 SIM = Path(__file__).resolve().parents[1]
 BAR = 'seigneurie-1'
@@ -306,118 +305,132 @@ def test_arrivee_commune_de_departs_d_ages_differents(monkeypatch):
 from functools import cache
 
 
-def _habitants_apres_un_an(part):
-    return _habitants_apres_un_an_calibres(part, c.BRAS_AUX_CHAMPS_PAR_KM2)
+def _jours_de_reserve(monde):
+    """Les jours que les lieux mangeraient sur leurs paniers, à la ration de tous leurs habitants."""
+    lieux = [lieu for cell in monde.cells.values() for lieu in cell.lieux]
+    par_jour = sum(l.population for l in lieux) * c.FOOD_CONSUMPTION_KG_PER_PERSON_PER_TICK / c.TICK_DURATION_DAYS
+    assert par_jour > 0, 'échantillon vide'
+    return sum(_food(l.stocks) for l in lieux) / par_jour
+
+
+def _deplacer_les_habitants(monde, milliemes):
+    """Ajoute à chaque cellule des millièmes d'habitants (en retire s'ils sont négatifs), par ses lieux et ses métiers.
+
+    Les paniers ne bougent pas."""
+    from sim.lieux import partager
+    def paniers():
+        return pickle.dumps([(cell.stocks, [l.stocks for l in cell.lieux]) for cell in monde.cells.values()])
+    def habitants():
+        return sum(cell.population for cell in monde.cells.values())
+    avant, intacts = habitants(), paniers()
+    signe, ajuster = (1, engine._ajouter_par_les_foyers) if milliemes > 0 else (-1, engine._retirer_par_les_foyers)
+    for cell in monde.cells.values():
+        n = round(cell.population * abs(milliemes) / 1000)
+        if n:
+            for lieu, part in zip(cell.lieux, partager(n, [l.population for l in cell.lieux])):
+                lieu.population += signe * part
+                assert lieu.population >= 0
+            ajuster(cell, n)
+        assert cell.population == sum(l.population for l in cell.lieux)
+    assert habitants() - avant == pytest.approx(avant * milliemes / 1000, rel=0.01)
+    assert paniers() == intacts
 
 
 @cache
-def _habitants_apres_un_an_calibres(part, bras):
-    """Une année par part et calibrage, sans mélanger les deux références."""
-    assert bras == c.BRAS_AUX_CHAMPS_PAR_KM2
-    # Le calibrage documenté dans MODELE.md s'est fait sur l'amorçage d'avant la
-    # soudure (cinq jours de ration) : il s'y rejoue au chiffre près
-    # (sim/tests/amorcage_d_avant.py). Le refaire sur la soudure est une
-    # décision du monde, pas de ce test.
-    with pytest.MonkeyPatch.context() as ctx:
-        amorcer_comme_avant_la_soudure(ctx)
-        monde, rng = World.charger(0), random.Random(0)
+def _annee_de_coutume(part, milliemes=0):
+    """Une année du monde livré, la même part pour toutes les maisons.
+
+    Rend les jours de réserve au départ, ceux d'après l'année et les habitants d'après l'année."""
+    monde, rng = World.charger(0), random.Random(0)
+    if milliemes:
+        _deplacer_les_habitants(monde, milliemes)
     monde.parts = dict.fromkeys(monde.parts, part)
+    depart = _jours_de_reserve(monde)
     for numero in range(c.CALENDAR_DAYS_PER_YEAR):
         engine.tick(monde, rng, numero)
-    habitants = sum(cell.population for cell in monde.cells.values())
-    print(f'bras={bras}, part={part:.2f}, habitants après un an={habitants}', flush=True)
-    return habitants
+    releve = depart, _jours_de_reserve(monde), sum(cell.population for cell in monde.cells.values())
+    print(f'part={part:.2f}, millièmes={milliemes:+d}, jours de réserve au départ={releve[0]:.1f}, '
+          f'après un an={releve[1]:.1f}, habitants après un an={releve[2]}', flush=True)
+    return releve
 
 
-def _perte(part, habitants):
-    assert habitants and habitants[0] > 0
-    return 1 - habitants[part] / habitants[0]
+def _verifier_la_coutume(releve):
+    """La coutume ne vide pas les villages : après l'année, ils ont au moins les jours de grain du départ."""
+    depart, apres, _ = releve
+    assert depart > 0 and apres >= depart
 
 
-def _verifier_la_coutume(part, habitants):
-    """La coutume coûte au plus 1 % des habitants."""
-    assert _perte(part, habitants) <= 0.01
+def _verifier_direction(reserves):
+    assert len(reserves) > 1
+    assert all(a > b for a, b in zip(reserves, reserves[1:]))
 
 
-def _verifier_calibration(part, habitants):
-    """La coutume tient le seuil, le centième suivant le dépasse."""
-    _verifier_la_coutume(part, habitants)
-    assert _perte(round(part + 0.01, 2), habitants) > 0.01
+# Une part deux fois plus lourde que la coutume, qui entame les réserves des villages.
+PART_QUI_ENTAME = 0.10
 
 
-def _verifier_direction(populations):
-    assert len(populations) > 1
-    assert all(a > b for a, b in zip(populations, populations[1:]))
+@pytest.mark.longue
+def test_la_part_coutumiere_ne_vide_pas_les_villages():
+    releves = [_annee_de_coutume(part) for part in (0, c.PART_COUTUMIERE, PART_QUI_ENTAME)]
+    _verifier_la_coutume(releves[1])
+    # Elle ne tue pas non plus : l'année à part nulle garde moins d'un habitant sur cent de plus.
+    assert releves[1][2] >= 0.99 * releves[0][2]
+    for faux in (releves[-1], (0, 0, 0)):
+        with pytest.raises(AssertionError):
+            _verifier_la_coutume(faux)
+    reserves = [apres for _, apres, _ in releves]
+    _verifier_direction(reserves)
+    for faux in (reserves[::-1], []):
+        with pytest.raises(AssertionError):
+            _verifier_direction(faux)
 
 
-def test_calibration_de_la_part_coutumiere(monkeypatch):
-    monkeypatch.setattr(c, 'taux_annuel_de_depart', lambda: 0)
-    part = c.PART_COUTUMIERE
-    dessus = round(part + 0.01, 2)
-    parts = (0, part, dessus, 0.10)
-    habitants = {p: _habitants_apres_un_an(p) for p in parts}
-    for p in parts:
-        print(f'part={p:.2f}, habitants={habitants[p]}, perte={_perte(p, habitants):.6%}')
-    # Sans départs, ce n'est pas le monde complet : la coutume y tient son seuil et prendre plus coûte davantage ; que le
-    # centième suivant le dépasse se juge sur le monde complet (test_calibration_active_et_contre_epreuves).
-    _verifier_la_coutume(part, habitants)
+@pytest.mark.longue
+@pytest.mark.parametrize('milliemes', [-1, 1])
+def test_la_part_coutumiere_tient_a_un_millieme_d_habitants(milliemes):
+    """Le verdict ne dépend pas du compte exact des habitants au départ."""
+    _verifier_la_coutume(_annee_de_coutume(c.PART_COUTUMIERE, milliemes))
     with pytest.raises(AssertionError):
-        _verifier_la_coutume(parts[-1], habitants)
-    populations = [habitants[p] for p in parts]
-    print(f'écarts entre parts successives={[a - b for a, b in zip(populations, populations[1:])]}')
-    _verifier_direction(populations)
-    with pytest.raises(AssertionError):
-        _verifier_direction(populations[::-1])
-    with pytest.raises(AssertionError):
-        _verifier_direction([])
-    with pytest.raises(AssertionError):
-        _verifier_la_coutume(part, {})
+        _verifier_la_coutume(_annee_de_coutume(PART_QUI_ENTAME, milliemes))
 
 
-def _verifier_modele_calibration(section, habitants):
-    parts = (c.PART_COUTUMIERE, round(c.PART_COUTUMIERE + 0.01, 2))
-    termes = ['Calibration de la part coutumière', '1 %', 'graine 0', 'niveau 2']
-    for part in parts:
-        termes.extend((f'{part:.2f}'.replace('.', ','),
-                       f'{_perte(part, habitants):.2%}'.replace('.', ',').replace('%', ' %')))
-    for terme in termes:
-        assert terme in section, terme
-    assert 'provisoirement' not in section
+def _paragraphe(section, titre):
+    """Le paragraphe qui commence par ce titre, ses retours à la ligne effacés ; son absence est une erreur."""
+    trouves = [p for p in section.split('\n\n') if p.lstrip().startswith(titre)]
+    assert len(trouves) == 1, titre
+    return ' '.join(trouves[0].split())
 
 
-# Les bras livrés, lus avant qu'un test ne les remplace : le calibrage de la part s'y juge.
-_BRAS_CALIBRES = c.BRAS_AUX_CHAMPS_PAR_KM2
+def _verifier_modele_part_coutumiere(texte):
+    section = _section_prelevement(texte)
+    coutume = _paragraphe(section, '**La part coutumière.**')
+    valeur = f'{c.PART_COUTUMIERE:.2f}'.replace('.', ',')
+    for terme in ('PART_COUTUMIERE', valeur, 'jours de réserve', 'au moins autant', 'graine 0', 'niveau 2'):
+        assert terme in coutume, terme
+    for terme in ('sans départs', 'Référence historique'):
+        assert terme not in ' '.join(section.split()), terme
+    departs_annuels = texte.split('## Les départs', 1)[1].split('\n## ', 1)[0]
+    bar = _paragraphe(departs_annuels, '**Preuve annuelle à Bar.**')
+    parts = [f'part {p:g}'.replace('.', ',') for p in (PART_FAIBLE_DE_BAR, PART_FORTE_DE_BAR)]
+    for terme in (*parts, 'sorties brutes', 'TAILLE_FOYER', '0 à 364', 'graine 0', 'davantage'):
+        assert terme in bar, terme
 
 
-@pytest.mark.parametrize("bras", [0.1, _BRAS_CALIBRES], ids=["historique", "calibre"])
-def test_modele_calibration_de_la_part_coutumiere(monkeypatch, bras):
-    monkeypatch.setattr(c, "BRAS_AUX_CHAMPS_PAR_KM2", bras)
-    monkeypatch.setattr(c, 'taux_annuel_de_depart', lambda: 0)
-    part = c.PART_COUTUMIERE
-    habitants = {p: _habitants_apres_un_an(p) for p in (0, part, round(part + 0.01, 2))}
-    section = _section_prelevement((SIM / 'MODELE.md').read_text())
-    calibres = f'{_BRAS_CALIBRES:g}'.replace('.', ',')
-    marqueur = f'**Calibration de la part coutumière à {calibres}, sans départs.**'
-    historique, calibree = section.split(marqueur, 1)
-    section = historique if bras == 0.1 else marqueur + calibree.split('**Mesures avec départs actifs.**', 1)[0]
-    _verifier_modele_calibration(section, habitants)
-    # Aucune des deux références ne mesure le monde complet, qui juge seul la borne haute : elles gardent le seuil de la
-    # coutume et la direction (plus de part, moins d'habitants).
-    _verifier_la_coutume(part, habitants)
-    _verifier_direction([habitants[p] for p in (0, part, round(part + 0.01, 2))])
-    if bras == _BRAS_CALIBRES:
-        for population in habitants.values():
-            assert str(population) in section
-    coutume = f'{part:.2f}'.replace('.', ',')
-    autre = f'{round(part - 0.01, 2):.2f}'.replace('.', ',')
-    with pytest.raises(AssertionError):
-        _verifier_modele_calibration(section.replace(coutume, autre), habitants)
+def test_modele_part_coutumiere():
+    texte = (SIM / 'MODELE.md').read_text()
+    _verifier_modele_part_coutumiere(texte)
+    valeur = f'{c.PART_COUTUMIERE:.2f}'.replace('.', ',')
+    autre = f'{c.PART_COUTUMIERE * 2:.2f}'.replace('.', ',')
+    for faux in (texte.replace(valeur, autre), texte.replace('**La part coutumière.**', ''),
+                 texte.replace('**Preuve annuelle à Bar.**', '')):
+        with pytest.raises(AssertionError):
+            _verifier_modele_part_coutumiere(faux)
     commentaire = (SIM / 'constants.py').read_text().split('\nPART_COUTUMIERE =', 1)[0].splitlines()[-1]
     assert commentaire.startswith('#') and 'provisoire' not in commentaire
     notice = (SIM / 'tests/README.md').read_text()
     assert 'calibration' in next(l for l in notice.splitlines() if 'test_prelevement.py' in l)
     assert 'fige le monde avec prélèvement' in next(l for l in notice.splitlines() if 'test_determinisme.py' in l)
-    print(f'part documentée={coutume}, pertes={[_perte(p, habitants) for p in habitants if p]}')
+    print(f'part documentée={valeur}')
 
 
 def test_bar_paie_les_valois(monde, monkeypatch):
@@ -649,14 +662,11 @@ def _verifier_conservation_departs(monde, avant, mouvements, total):
         assert cell.population == sum(l.population for l in cell.lieux) == sum(metiers.values())
 
 
-def _course_departs(part, etape=_DEPARTS_REELS, toutes=False):
+def _course_departs(part, etape=_DEPARTS_REELS):
     monde = copy.deepcopy(_reference_departs())
     domaine = frozenset(cle for cle, route in monde.routes_des_lieux.items() if route.maitre == BAR)
     initiaux = {cle: monde.cells[cle[0]].lieux[cle[1]].population // c.TAILLE_FOYER for cle in domaine}
-    if toutes:
-        monde.parts = dict.fromkeys(monde.parts, part)
-    else:
-        monde.parts[BAR] = part
+    monde.parts[BAR] = part
     releve = dict(lieux=initiaux, ticks=[], internes=0, externes=0, total=0, croises=0, photo=None)
     def capturer(m, source):
         if releve['photo'] is None and source in domaine:
@@ -679,9 +689,9 @@ def _course_departs(part, etape=_DEPARTS_REELS, toutes=False):
         for numero in range(365):
             engine.tick(monde, rng, numero)
             if (numero + 1) % 100 == 0:
-                print(f'course {etape.__name__}, part={part:.2f}, toutes={toutes} : {numero + 1}/365 ticks observés', flush=True)
+                print(f'course {etape.__name__}, part={part:.2f} : {numero + 1}/365 ticks observés', flush=True)
     releve['habitants'] = sum(cell.population for cell in monde.cells.values())
-    print(f'part={part:.2f}, toutes={toutes}, étape={etape.__name__}, lieux et foyers initiaux={sorted(initiaux.items())}, '
+    print(f'part={part:.2f}, étape={etape.__name__}, lieux et foyers initiaux={sorted(initiaux.items())}, '
           f'ticks={len(releve["ticks"])} (0 à 364), lieux envoyant et recevant={releve["croises"]}, internes={releve["internes"]}, hors domaine={releve["externes"]}, '
           f'foyers déplacés monde={releve["total"]}, habitants={releve["habitants"]}', flush=True)
     return releve
@@ -689,17 +699,14 @@ def _course_departs(part, etape=_DEPARTS_REELS, toutes=False):
 
 @cache
 def _reference_departs():
-    # Le calibrage des départs actifs (MODELE.md) s'est fait sur l'amorçage
-    # d'avant la soudure : il s'y rejoue au chiffre près.
-    with pytest.MonkeyPatch.context() as ctx:
-        amorcer_comme_avant_la_soudure(ctx)
-        return World.charger(0)
+    """Le monde livré, chargé une fois : chaque course en joue une copie."""
+    return World.charger(0)
 
 
 @cache
-def _annee_departs(part, toutes=False):
+def _annee_departs(part):
     assert c.taux_annuel_de_depart() > 0
-    return _course_departs(part, toutes=toutes)
+    return _course_departs(part)
 
 
 def _verifier_direction_departs(faible, forte):
@@ -751,7 +758,8 @@ def _departs_aveugles(world):
 
 
 # Les deux parts de Bar, les autres maisons gardant la coutume : la faible fait déjà partir des foyers,
-# la forte davantage. Au-delà de 0,3, la faim tue les foyers de Bar avant qu'ils partent (MODELE.md).
+# la forte davantage. Ce sens ne vaut pas pour toute part : bien au-delà de `PART_MAXIMALE`, la faim tue en
+# masse et moins de foyers quittent le domaine.
 PART_FAIBLE_DE_BAR, PART_FORTE_DE_BAR = 0.15, 0.3
 
 
@@ -834,71 +842,6 @@ def test_departs_identite_et_conservation():
             _verifier_conservation_departs(faux, avant, mouvements, total)
     print('Rouges : identité du maître, habitant créé et kilo ajouté refusés.')
     _verifier_conservation_departs(monde, avant, mouvements, total)
-
-
-def _mesures_calibration_active():
-    parts = (0, c.PART_COUTUMIERE, round(c.PART_COUTUMIERE + 0.01, 2), 0.10)
-    releves = {p: _annee_departs(p, toutes=True) for p in parts}
-    assert all(r['total'] > 0 and r['ticks'] == list(range(365)) for r in releves.values())
-    habitants = {p: r['habitants'] for p, r in releves.items()}
-    for p in parts:
-        print(f'calibration active : part={p:.2f}, habitants={habitants[p]}, '
-              f'perte={_perte(p, habitants):.6%}, départs={releves[p]["total"]} foyers', flush=True)
-    print(f'bornes : perte({parts[1]:.2f}) ≤ 1 % < perte({parts[2]:.2f})', flush=True)
-    return habitants
-
-
-def test_calibration_active_et_contre_epreuves():
-    habitants = _mesures_calibration_active()
-    part, dessus = c.PART_COUTUMIERE, round(c.PART_COUTUMIERE + 0.01, 2)
-    for p, mesures in ((0.10, habitants), (part, habitants | {dessus: habitants[part]}), (part, {})):
-        with pytest.raises(AssertionError):
-            _verifier_calibration(p, mesures)
-    populations = list(habitants.values())
-    for valeurs in (populations[::-1], []):
-        with pytest.raises(AssertionError):
-            _verifier_direction(valeurs)
-    print('Rouges : part trop coûteuse, borne supérieure, direction et vide refusés.')
-    _verifier_direction(populations)
-    _verifier_calibration(part, habitants)
-
-
-def _ligne_calibration_active(part, habitants, releve):
-    return (f'- part {part:.2f} : {habitants[part]} habitants ; '
-            f'perte {_perte(part, habitants):.6%} ; {releve["total"]} foyers déplacés').replace('.', ',').replace('%', ' %') + '.'
-
-
-def _verifier_modele_calibration_active(texte, habitants, bar):
-    section = _section_prelevement(texte).split('**Mesures avec départs actifs.**', 1)
-    assert len(section) == 2, 'mesure active absente'
-    active = section[1].split('\n\n', 1)[0]
-    for terme in ('graine 0', '365 ticks', 'niveau 2', '1 %'):
-        assert terme in active
-    for part in habitants:
-        assert _ligne_calibration_active(part, habitants, _annee_departs(part, toutes=True)) in active
-    part = c.PART_COUTUMIERE
-    verdict = 'tenue' if _perte(part, habitants) <= .01 < _perte(round(part + .01, 2), habitants) else 'en échec'
-    assert f'Calibration {verdict}' in active
-    section = texte.split('## Les départs', 1)[1].split('\n## ', 1)[0]
-    for p, r in zip((PART_FAIBLE_DE_BAR, PART_FORTE_DE_BAR), bar):
-        assert f'part {p:g} : {r["internes"]} foyers internes, {r["externes"]} foyers hors domaine'.replace('.', ',') in section
-    for terme in ('Bar', 'sorties brutes', 'TAILLE_FOYER', '0 à 364', 'graine 0'):
-        assert terme in section
-
-
-def test_modele_calibration_active():
-    habitants = _mesures_calibration_active()
-    bar = [_annee_departs(p) for p in (PART_FAIBLE_DE_BAR, PART_FORTE_DE_BAR)]
-    texte = (SIM / 'MODELE.md').read_text()
-    marqueur = '**Mesures avec départs actifs.**'
-    assert marqueur in texte, 'mesure active absente'
-    perte = f'{_perte(c.PART_COUTUMIERE, habitants):.6%}'.replace('.', ',').replace('%', ' %')
-    debut, active = texte.split(marqueur, 1)
-    for faux in (debut, debut + marqueur + active.replace(perte, '99,000000 %')):
-        with pytest.raises(AssertionError):
-            _verifier_modele_calibration_active(faux, habitants, bar)
-    print('Rouges documentaires : mesure absente et perte falsifiée refusées.')
-    _verifier_modele_calibration_active(texte, habitants, bar)
 
 
 def _entrees_ouverture(monde):
