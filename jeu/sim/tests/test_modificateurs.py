@@ -96,9 +96,13 @@ NOURRITURE = c.MARCHANDISE_NOURRITURE
 # le registre et les personnes (2 258 maisons au lieu de 2 262), 372 greniers, les convois et les cumuls mangé et perdu ;
 # dans la photographie, s'y ajoutent le point de 1 808 lieux, le nom de 2 052 et les noms de 140 cellules. Aucune cellule
 # ne change hors du maître de ses lieux : la population reste 65 270 697.
+# Les bourgs posés au point de leur chef-lieu changent, au 365e tick, les distances entre les lieux de leurs terres, donc
+# les convois et 586 greniers, avec les cumuls mangé et perdu, et le nom de 850 seigneurs plausibles, désignés d'après
+# leur lieu ; dans la photographie, le point de 1 512 lieux, le nom de 2 750 et les noms de 196 cellules. Aucun maître ni
+# aucune cellule ne change : la population reste 65 270 697.
 EMPREINTES_365 = {
-    "linux": ("9f46e0369d6c49d789c7e864c762c0b984882fc184e5645caa874d97b4df7aa5",
-              "ee626b4aecc4b4b5a6dc17d8a11bd4dbe270536079f948f79864a64ac4ba9bb1"),
+    "linux": ("3feba7a9488bf8404f31fbad5bbea69f567924817e4620c6952c6b182633761d",
+              "1ae99d64384f057c8b0b150bcc2065fa1447265d8da6dab23b7a54ee7a20e47b"),
 }
 
 

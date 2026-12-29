@@ -1193,14 +1193,14 @@
    {
     "habitants": 20503,
     "maitre": "plausible-10422-0",
-    "nom": "campagne de Montélimar, à l'ouest",
+    "nom": "campagne de Montélimar, au nord-ouest",
     "rang": 1,
     "reserve_jours": 215.385716
    },
    {
     "habitants": 20503,
     "maitre": "plausible-10422-0",
-    "nom": "campagne de Montélimar, au sud-est",
+    "nom": "campagne de Montélimar, à 49 km au sud-est",
     "rang": 2,
     "reserve_jours": 215.385651
    },
@@ -1214,7 +1214,7 @@
    {
     "habitants": 20502,
     "maitre": "plausible-10422-3",
-    "nom": "campagne de Montélimar, à 47 km au nord-est",
+    "nom": "campagne de Montélimar, à 59 km au nord-est",
     "rang": 4,
     "reserve_jours": 215.387052
    },
@@ -1235,14 +1235,14 @@
    {
     "habitants": 20502,
     "maitre": "plausible-10422-6",
-    "nom": "campagne de Montélimar, au sud",
+    "nom": "campagne de Montélimar, à 33 km au sud-est",
     "rang": 7,
     "reserve_jours": 215.386661
    },
    {
     "habitants": 20502,
     "maitre": "plausible-10422-6",
-    "nom": "campagne de Montélimar, à 22 km au nord-est",
+    "nom": "campagne de Montélimar, à 34 km au nord-est",
     "rang": 8,
     "reserve_jours": 215.386596
    }

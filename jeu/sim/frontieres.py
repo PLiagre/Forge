@@ -330,7 +330,7 @@ def _ancres_avant_les_maitres(monde, table, cellules) -> dict:
     """Les ancres (`places.ancres_des_bourgs`) de ces cellules, le bourg allant à la maison qui le prendra."""
     sieges, villes = sieges_des_maisons(table), _villes_placees(monde)
     poses, (villes_des_bourgs, autres) = sieges_poses(monde, sieges), villes_posees(monde)
-    return {cid: (sieges.get(maison_du_bourg(monde, cid)), villes.get(cid, villes_des_bourgs.get(cid)),
+    return {cid: (sieges.get(maison_du_bourg(monde, cid)), villes_des_bourgs.get(cid, villes.get(cid)),
                   poses.get(cid, ()), autres.get(cid, ())) for cid in cellules}
 
 
@@ -338,8 +338,8 @@ def villes_des_lieux(monde, table=None, frontieres=None) -> dict:
     """(cell_id, rang) → ville de partage la plus proche de chaque lieu d'une cellule partagée.
 
     Les places sont celles du chargement, lues sur les ancres du monde (`World.ancres_des_bourgs`) quand il
-    les garde ; avant ses maîtres, elles se calculent : le bourg au siège de `maison_du_bourg`, sinon à la plus
-    grande ville placée ou à la ville sourcée dont il porte le nom, les sièges hors du bourg et les
+    les garde ; avant ses maîtres, elles se calculent : le bourg au siège de `maison_du_bourg`, sinon à la ville
+    sourcée ou au chef-lieu dont il porte le nom, sinon à la plus grande ville placée, les sièges hors du bourg et les
     villes sourcées à leur point, et les autres rangs par le tirage de `places_de_cellule`. Le pays et la terre
     sans État des lieux partagés se lisent sur ce seul passage."""
     table = charger_table() if table is None else table
