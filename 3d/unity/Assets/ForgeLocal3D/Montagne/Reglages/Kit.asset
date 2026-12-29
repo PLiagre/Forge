@@ -93,6 +93,14 @@ MonoBehaviour:
     - {fileID: -2373313089360873819, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
     bas: {x: -0.157, y: -0.003, z: -0.713}
     haut: {x: 0.163, y: 0.32, z: 0.658}
+  - nom: attelage_longe
+    travees: 0
+    maillages:
+    - {fileID: 1824586401745832864, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    - {fileID: 4408694533623650229, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    - {fileID: -6269887115257328675, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    bas: {x: -0.015, y: -0.272, z: -0.026}
+    haut: {x: 0.021, y: 0.026, z: 1.039}
   - nom: attelage_planches
     travees: 0
     maillages:

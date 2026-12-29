@@ -47,11 +47,14 @@ namespace Forge.Montagne
         public float2 Ou(float t, out float2 cap) { int i = Rang(t, out float u); cap = math.normalize(math.lerp(sens[i], sens[i + 1], u)); return Essieu(i, u); }
         // L'essieu entre le point `i` et le suivant : il part dans le sens de la caisse et arrive dans le sien, sinon ses roues riperaient dans un tour.
         public float2 Essieu(int i, float u) { float2 a = ou[i].xz, b = ou[i + 1].xz; float v = 1 - u; return a * (v * v * (1 + 2 * u)) + b * (u * u * (3 - 2 * u)) + (sens[i] * (v * v * u) - sens[i + 1] * (u * u * v)) * math.distance(a, b); }
-        // Le meneur : sa place, vers où il marche, et ce qu'il a marché. Dans un tour il fait le tour de la charrette ; à l'arrêt il regarde devant lui.
+        // Le meneur : sa place, vers où il marche, et ce qu'il a marché. Dans un tour il fait le tour de la charrette, et va de côté plutôt que de
+        // tourner le dos à sa bête ou de lui entrer dans l'encolure ; à l'arrêt il regarde devant lui.
         public float3 Meneur(float t, out float2 vers, out float fait)
         {
-            int i = Rang(t, out float u); float2 Vers(int k) => math.normalizesafe(meneur[math.min(k + 3, meneur.Length - 1)].xz - meneur[math.max(k - 3, 0)].xz, sens[k]); vers = math.normalizesafe(math.lerp(Vers(i), Vers(i + 1), u), sens[i]); fait = math.lerp(marche[i], marche[i + 1], u); return math.lerp(meneur[i], meneur[i + 1], u);
+            int i = Rang(t, out float u); float2 Vers(int k) => PresDElle(math.normalizesafe(meneur[math.min(k + 3, meneur.Length - 1)].xz - meneur[math.max(k - 3, 0)].xz, sens[k]), sens[k]); vers = math.normalizesafe(math.lerp(Vers(i), Vers(i + 1), u), sens[i]); fait = math.lerp(marche[i], marche[i + 1], u); return math.lerp(meneur[i], meneur[i + 1], u);
         }
+        const float ECARTE = 0.96f, TOURNE_VERS = 0.38f; // en radians, de combien il se détourne de sa bête, et de combien il se tourne vers elle
+        static float2 PresDElle(float2 vers, float2 sens) { float2 g = Attelage.Gauche(sens); math.sincos(math.clamp(math.atan2(math.dot(vers, g), math.dot(vers, sens)), -TOURNE_VERS, ECARTE), out float s, out float c); return sens * c + g * s; }
         // Le corps de la bête quand elle en est à la foulée `f` : le milieu de son tronc, au sol, et son sens.
         public float2 Bete(float f, out float2 cap)
         {

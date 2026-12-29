@@ -20,6 +20,11 @@ namespace Forge.Montagne
             float3 Moyeu(float x) => ou + math.mul(caisse, new float3(x, Attelage.ROUE, 0)); quaternion Roue(float roule) => math.mul(caisse, quaternion.RotateX(-(roule / Attelage.ROUE) % (2 * math.PI)));
             return new Montage { ou = ou, caisse = caisse, gauche = Moyeu(Attelage.VOIE), droite = Moyeu(-Attelage.VOIE), roueGauche = Roue(a.gauche), roueDroite = Roue(a.droite), bete = bete, vers = vers };
         }
+        // La longe, de l'anneau du mors à la main de qui mène la bête : `os`, la bête à cet instant ; `main`, où le geste du meneur tient la sienne.
+        public (float3 mors, float3 main) Longe(Os[] os, in Instant meneur, float taille, float3 main)
+        {
+            var tete = os[PasDuCheval.TETE]; return (bete.ou + math.mul(vers, tete.ou + math.mul(tete.tourne, PasDuCheval.MORS - PasDuCheval.Repos(PasDuCheval.TETE))), meneur.ou + math.mul(quaternion.RotateY(meneur.cap), main * taille));
+        }
         // Le sol sous une roue : elle enjambe un creux plus étroit qu'elle, et monte sur une marche avant de l'atteindre.
         static float Sous(float2 p, float2 sens, Func<float2, float> altitude)
         {

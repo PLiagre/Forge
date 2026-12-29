@@ -7,26 +7,26 @@ using UnityEngine.Rendering;
 
 namespace Forge.Montagne
 {
-    // Les charrettes qui roulent, telles que la rue les montre : une caisse, deux roues, ce qu'elle porte et sa bête, à trois niveaux de
-    // détail. Où elles sont, ce qu'elles portent et comment marche la bête, `Charrette`, `Montage` et `PasDuCheval` le disent ; rien ici
+    // Les charrettes qui roulent, telles que la rue les montre : une caisse, deux roues, ce qu'elle porte, sa bête et la longe qui la mène, à
+    // trois niveaux de détail. Où elles sont, ce qu'elles portent et comment marche la bête, `Charrette`, `Montage` et `PasDuCheval` le disent ; rien ici
     // n'en décide.
     public sealed class AttelagesDeLaCite : MonoBehaviour
     {
         // Une charrette à l'écran : celle qu'elle montre, le rang de son étape, et depuis quand elle paraît ou s'efface.
         sealed class Vue
         {
-            public Charrette c; public int k; public float depuis, presence = -1; public bool part; public Allant a;
-            public GameObject objet; public Transform caisse, gauche, droite, bete; public Transform[] os = new Transform[PasDuCheval.OS]; public Material matiere;
-            public MeshFilter[] caisses, roues, charges; public SkinnedMeshRenderer[] peaux; public string quoi; public int combien;
+            public Charrette c; public int k, sien; public float depuis, presence = -1; public bool part; public Allant a;
+            public GameObject objet; public Transform caisse, gauche, droite, bete, longe; public Transform[] os = new Transform[PasDuCheval.OS]; public Material matiere;
+            public MeshFilter[] caisses, roues, charges, longes; public SkinnedMeshRenderer[] peaux; public string quoi; public int combien;
         }
 
         static readonly float[] SEUILS = { 0.09f, 0.022f, 0.005f }; static readonly int PRESENCE = Shader.PropertyToID("_Presence");
-        VilleDeMontagne ville; Transform racine; List<Vue> vues = new List<Vue>(); readonly Stack<Vue> rangees = new Stack<Vue>(); readonly Os[] os = new Os[PasDuCheval.OS];
+        VilleDeMontagne ville; Transform racine; float3[] mains; List<Vue> vues = new List<Vue>(); readonly Stack<Vue> rangees = new Stack<Vue>(); readonly Os[] os = new Os[PasDuCheval.OS];
         readonly Dictionary<string, Mesh[]> maillages = new Dictionary<string, Mesh[]>(); readonly List<UnityEngine.Object> aDetruire = new List<UnityEngine.Object>();
 
         public int Dehors { get; private set; } // combien la rue en montre
 
-        public void Preparer(VilleDeMontagne ville) { this.ville = ville; racine = new GameObject("Charrettes").transform; racine.SetParent(ville.transform, false); }
+        public void Preparer(VilleDeMontagne ville) { this.ville = ville; mains = ville.reglages.corps.Select(c => (float3)c.Trouver(PeupleDeLaCite.MENER).main).ToArray(); racine = new GameObject("Charrettes").transform; racine.SetParent(ville.transform, false); }
 
         // Celles dont la journée n'a pas changé la poursuivent ; les autres s'effacent d'où elles étaient et paraissent où elles sont.
         public void Accueillir(IReadOnlyList<Charrette> charrettes, float ici)
@@ -36,7 +36,7 @@ namespace Forge.Montagne
         }
 
         // Une autre heure : chacune y retrouve où elle en est.
-        public void Remettre() { foreach (var v in vues) v.k = 0; }
+        public void Remettre() { foreach (var v in vues) v.k = v.sien = 0; }
 
         // Montre chacune où elle en est à cet instant du jour ; `ici` : l'horloge de l'écran, pour paraître et s'effacer.
         public void Montrer(float jour, float ici, Func<float2, float> altitude)
@@ -54,6 +54,9 @@ namespace Forge.Montagne
         {
             var a = v.a; var m = Montage.De(a, altitude); v.objet.transform.SetPositionAndRotation(m.ou, m.vers); v.caisse.SetPositionAndRotation(m.ou, m.caisse); v.gauche.SetPositionAndRotation(m.gauche, m.roueGauche); v.droite.SetPositionAndRotation(m.droite, m.roueDroite); v.bete.SetPositionAndRotation(m.bete.ou, m.vers);
             PasDuCheval.Poser(a.roule, a.foulee, a.allure, jour, m.bete, a.sens, altitude, os); for (int k = 0; k < os.Length; k++) v.os[k].SetLocalPositionAndRotation(os[k].ou, os[k].tourne);
+            // Il la mène par la longe, et la lâche dès qu'elle s'arrête.
+            var lui = PeupleDeLaCite.Voir(v.c.meneur, jour, ref v.sien); bool tient = lui.dehors && lui.geste == PeupleDeLaCite.MENER && lui.neuf > 0.9f; if (v.longe.gameObject.activeSelf != tient) v.longe.gameObject.SetActive(tient);
+            if (tient) { var (mors, main) = m.Longe(os, lui, v.c.meneur.taille, mains[v.c.meneur.corps]); v.longe.SetPositionAndRotation(mors, Quaternion.LookRotation(main - mors)); v.longe.localScale = new Vector3(1, 1, math.distance(mors, main)); }
             if (v.quoi == a.charge && v.combien == a.nombre) return; v.quoi = a.charge; v.combien = a.nombre; var charge = a.charge == null || a.nombre == 0 ? null : Charge(a.charge, a.nombre); for (int k = 0; k < v.charges.Length; k++) v.charges[k].sharedMesh = charge?[k];
         }
 
@@ -79,7 +82,7 @@ namespace Forge.Montagne
             Transform Enfant(string nom, Transform de) { var t = new GameObject(nom).transform; t.SetParent(de, false); return t; }
             Renderer Regler(Renderer r, int k) { r.sharedMaterial = v.matiere; r.lightProbeUsage = LightProbeUsage.Off; niveaux[k].Add(r); return r; }
             MeshFilter[] Piece(Transform t) => Enumerable.Range(0, N).Select(k => { var e = Enfant("Niveau " + k, t).gameObject; var f = e.AddComponent<MeshFilter>(); Regler(e.AddComponent<MeshRenderer>(), k); return f; }).ToArray();
-            v.caisse = Enfant("Caisse", v.objet.transform); v.gauche = Enfant("Roue gauche", v.objet.transform); v.droite = Enfant("Roue droite", v.objet.transform); v.bete = Enfant("Bête", v.objet.transform); v.caisses = Piece(v.caisse); v.charges = Piece(Enfant("Charge", v.caisse)); v.roues = Piece(v.gauche).Concat(Piece(v.droite)).ToArray();
+            v.caisse = Enfant("Caisse", v.objet.transform); v.gauche = Enfant("Roue gauche", v.objet.transform); v.droite = Enfant("Roue droite", v.objet.transform); v.bete = Enfant("Bête", v.objet.transform); v.longe = Enfant("Longe", v.objet.transform); v.longes = Piece(v.longe); v.caisses = Piece(v.caisse); v.charges = Piece(Enfant("Charge", v.caisse)); v.roues = Piece(v.gauche).Concat(Piece(v.droite)).ToArray();
             for (int k = 0; k < v.os.Length; k++) { v.os[k] = Enfant("Os " + k, v.bete); v.os[k].localPosition = PasDuCheval.Repos(k); }
             v.peaux = Enumerable.Range(0, N).Select(k => { var s = Enfant("Niveau " + k, v.bete).gameObject.AddComponent<SkinnedMeshRenderer>(); s.bones = v.os; s.rootBone = v.bete; s.quality = SkinQuality.Bone2; s.skinnedMotionVectors = false; s.localBounds = new Bounds(new Vector3(0, 0.9f, -0.2f), new Vector3(1.4f, 2.1f, 3.4f)); Regler(s, k); return s; }).ToArray();
             var groupe = v.objet.AddComponent<LODGroup>(); groupe.fadeMode = LODFadeMode.CrossFade; groupe.animateCrossFading = false; groupe.SetLODs(niveaux.Select((r, k) => new LOD(SEUILS[k], r.ToArray()) { fadeTransitionWidth = 0.12f }).ToArray()); groupe.localReferencePoint = new Vector3(0, 0.9f, -1.3f); groupe.size = 5.2f; v.objet.SetActive(false); return v;
@@ -88,8 +91,8 @@ namespace Forge.Montagne
         // Celle-ci, ses bois à leur teinte et sa bête à sa robe.
         void Atteler(Vue v, Charrette c)
         {
-            uint graine = math.hash(new uint2((uint)c.meneur.Cle, 7)); var caisse = ville.MaillagesDUnObjet("attelage_caisse", graine); var roue = Maillages("attelage_roue", graine, Crotter); var peau = Maillages("attelage_cheval_" + c.robe, 1, Porter); const int N = KitDeMontagne.NIVEAUX;
-            for (int k = 0; k < N; k++) { v.caisses[k].sharedMesh = caisse[k]; v.roues[k].sharedMesh = v.roues[N + k].sharedMesh = roue[k]; v.peaux[k].sharedMesh = peau[k]; v.charges[k].sharedMesh = null; } v.k = 0; v.quoi = null; v.combien = 0; v.part = false;
+            uint graine = math.hash(new uint2((uint)c.meneur.Cle, 7)); Mesh[] caisse = ville.MaillagesDUnObjet("attelage_caisse", graine), longe = ville.MaillagesDUnObjet("attelage_longe", graine); var roue = Maillages("attelage_roue", graine, Crotter); var peau = Maillages("attelage_cheval_" + c.robe, 1, Porter); const int N = KitDeMontagne.NIVEAUX;
+            for (int k = 0; k < N; k++) { v.caisses[k].sharedMesh = caisse[k]; v.longes[k].sharedMesh = longe[k]; v.roues[k].sharedMesh = v.roues[N + k].sharedMesh = roue[k]; v.peaux[k].sharedMesh = peau[k]; v.charges[k].sharedMesh = null; } v.k = v.sien = 0; v.quoi = null; v.combien = 0; v.part = false;
         }
 
         Mesh[] Maillages(string piece, uint graine, Func<Mesh, Mesh> faire) { string cle = piece + " " + graine % 7; if (!maillages.TryGetValue(cle, out var m)) { maillages[cle] = m = ville.MaillagesDUnObjet(piece, graine).Select(faire).ToArray(); aDetruire.AddRange(m); } return m; }

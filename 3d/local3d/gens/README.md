@@ -36,7 +36,8 @@ en-tête porte l'empreinte des quatre images dont il est né : une image refaite
 
 Le jeu dessine tous ceux qui ont le même corps en un seul appel : le geste de chacun se lit
 dans une texture, sa teinte et sa maigreur sont les siennes (`FouleDeMontagne.cs`,
-`Shaders/Gens.shader`). Un pied posé recule à la vitesse de la marche : il ne glisse pas.
+`Shaders/Gens.shader`). Un pied posé recule à la vitesse de la marche : il ne glisse pas. Le fichier dit aussi, pour chaque
+geste, où se tient la main droite : le jeu y tend la longe d'une bête qu'on mène.
 
 ## Ce qu'ils font
 

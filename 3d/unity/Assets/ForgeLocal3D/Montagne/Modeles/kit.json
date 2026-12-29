@@ -215,6 +215,25 @@
     0.32
    ]
   },
+  "attelage_longe": {
+   "famille": "attelages",
+   "travees": 0,
+   "triangles": [
+    256,
+    42,
+    6
+   ],
+   "bas": [
+    -0.015,
+    -0.026,
+    -0.272
+   ],
+   "haut": [
+    0.021,
+    1.039,
+    0.026
+   ]
+  },
   "attelage_planches": {
    "famille": "attelages",
    "travees": 0,

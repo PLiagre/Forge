@@ -12,11 +12,11 @@ namespace Forge.Montagne
     // Un fichier `.corps` (écrit par 3d/local3d/gens/corps.py) devient un `CorpsDeMontagne` : ses maillages, ses gestes, ses prises, et ses
     // trois images compressées. Les images vivent dans `Corps~/`, que Unity n'importe pas ; le fichier porte leurs empreintes, donc une image
     // changée le change, et l'import repart. Une image absente fait échouer l'import en la nommant.
-    [ScriptedImporter(2, "corps")]
+    [ScriptedImporter(3, "corps")]
     public sealed class ImporteurDeCorps : ScriptedImporter
     {
         [Serializable] sealed class NiveauLu { public int sommets, indices, position, normale, tangente, uv, rangs, poids, triangles; }
-        [Serializable] sealed class GesteLu { public string nom = ""; public int debut, images; public float cadence, vitesse_m_s; }
+        [Serializable] sealed class GesteLu { public string nom = ""; public int debut, images; public float cadence, vitesse_m_s; public float[] main_m; }
         [Serializable] sealed class PriseLue { public string nom = "", piece = ""; public int os; public float[] matrice; }
         [Serializable] sealed class Entete { public string id = ""; public float taille_m; public int os, images_de_gestes, animation; public NiveauLu[] niveaux; public GesteLu[] gestes; public PriseLue[] prises; }
 
@@ -28,14 +28,14 @@ namespace Forge.Montagne
             if (octets.Length < 16 || Encoding.ASCII.GetString(octets, 0, 8) != SIGNE) { ctx.LogImportError("corps illisible (un pointeur LFS ?) : " + ctx.assetPath); return; }
             int long_ = BitConverter.ToInt32(octets, 8), debut = 12 + long_;
             var e = JsonUtility.FromJson<Entete>(Encoding.UTF8.GetString(octets, 12, long_));
-            if (e?.niveaux == null || e.niveaux.Length != CorpsDeMontagne.NIVEAUX || e.gestes == null || e.gestes.Length == 0 || e.os <= 0 || e.prises == null || Array.Exists(e.prises, q => q.matrice == null || q.matrice.Length != 12)) { ctx.LogImportError("corps incomplet : " + ctx.assetPath); return; }
+            if (e?.niveaux == null || e.niveaux.Length != CorpsDeMontagne.NIVEAUX || e.gestes == null || e.gestes.Length == 0 || e.os <= 0 || e.prises == null || Array.Exists(e.prises, q => q.matrice == null || q.matrice.Length != 12) || Array.Exists(e.gestes, x => x.main_m == null || x.main_m.Length != 3)) { ctx.LogImportError("corps incomplet : " + ctx.assetPath); return; }
             var c = ScriptableObject.CreateInstance<CorpsDeMontagne>(); c.id = e.id; c.taille = e.taille_m; c.niveaux = new Mesh[e.niveaux.Length];
             for (int k = 0; k < e.niveaux.Length; k++) { c.niveaux[k] = Maillage(octets, debut, e.niveaux[k], e.id + " " + k, e.taille_m); ctx.AddObjectToAsset("niveau " + k, c.niveaux[k]); }
 
             var g = new Texture2D(e.os * 3, e.images_de_gestes, TextureFormat.RGBAFloat, false, true) { name = "Gestes", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
             int taille = e.os * 3 * e.images_de_gestes * 16; var brut = new byte[taille]; Buffer.BlockCopy(octets, debut + e.animation, brut, 0, taille); g.LoadRawTextureData(brut); g.Apply(false, true);
             c.gestes = g; ctx.AddObjectToAsset("gestes", g);
-            c.liste = Array.ConvertAll(e.gestes, x => new CorpsDeMontagne.Geste { nom = x.nom, debut = x.debut, images = x.images, cadence = x.cadence, vitesse = x.vitesse_m_s });
+            c.liste = Array.ConvertAll(e.gestes, x => new CorpsDeMontagne.Geste { nom = x.nom, debut = x.debut, images = x.images, cadence = x.cadence, vitesse = x.vitesse_m_s, main = new Vector3(x.main_m[0], x.main_m[1], x.main_m[2]) });
             c.prises = Array.ConvertAll(e.prises, q => { Vector4 L(int k) => new Vector4(q.matrice[k], q.matrice[k + 1], q.matrice[k + 2], q.matrice[k + 3]); return new CorpsDeMontagne.Prise { nom = q.nom, piece = q.piece, os = q.os, a = L(0), b = L(4), c = L(8) }; });
 
             string dossier = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(ctx.assetPath)) ?? "", "Corps~", e.id + "_");

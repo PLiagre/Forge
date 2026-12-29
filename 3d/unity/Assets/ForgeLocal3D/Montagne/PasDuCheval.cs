@@ -35,6 +35,7 @@ namespace Forge.Montagne
         static readonly float3[] AVANT = { new float3(0.142f, 1.04f, -0.45f), new float3(0.1334f, 0.535f, -0.47f), new float3(0.1334f, 0.18f, -0.465f), new float3(0.1334f, 0, -0.52f) };
         static readonly float3[] ARRIERE = { new float3(0.150f, 1.10f, 0.40f), new float3(0.138f, 0.565f, 0.622f), new float3(0.138f, 0.185f, 0.583f), new float3(0.138f, 0, 0.525f) };
         static readonly float3 GARROT = new float3(0, 1.21f, -0.56f), COU = new float3(0, 1.42f, -0.85f), OREILLES = new float3(0, 1.595f, -1.12f), CROUPE = new float3(0, 1.285f, 0.70f), POINTE = new float3(0, 0.98f, 0.80f);
+        public static readonly float3 MORS = new float3(0.070f, 1.247f, -1.397f); // au repos, l'anneau de gauche de son mors : là se prend la longe
         const float PINCE = 0.10f, TALON = 0.06f; // du milieu d'un sabot à sa pince, sur laquelle il bascule, et à son talon
 
         static bool Devant(int patte) => (patte & 1) == 1;

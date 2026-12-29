@@ -200,6 +200,7 @@ namespace Forge.Montagne
 
         // ---------- La journée d'un meneur et de sa charrette ----------
 
+        public const string MENER = "mener";      // le geste de qui tient sa bête par la longe
         const float PRISE = 2.2f, POSE_LA = 2.4f; // en secondes : pour prendre une charge dans la charrette ou l'y mettre ; pour la poser
 
         // Il va la chercher au bout d'une route, la mène à chaque porte, la vide, la recharge, la remet au bout d'une autre et rentre chez lui.
@@ -210,7 +211,7 @@ namespace Forge.Montagne
             j.Attendre(debut - ATTELLE - va); j.Marcher(aller, false, marche, true, true); j.Rentrer("Hors de vue, à l'attelage"); j.t = debut; string charge = t.escales[0].laisse; int porte = math.min(plein, t.escales[0].laisses);
             for (int k = 0; k <= n; k++)
             {
-                var r = t.roules[k]; string dit = porte == 0 ? "Mène sa charrette à vide" : "Mène " + MATIERES[charge].dit + (k < n ? " " + t.escales[k].vers : ""); suite.Add(new Trait { debut = j.t, roule = r, charge = porte > 0 ? charge : null, nombre = porte }); j.Mener(r, new Acte("marche", null, dit), k == 0, k == n); if (k == n) break;
+                var r = t.roules[k]; string dit = porte == 0 ? "Mène sa charrette à vide" : "Mène " + MATIERES[charge].dit + (k < n ? " " + t.escales[k].vers : ""); suite.Add(new Trait { debut = j.t, roule = r, charge = porte > 0 ? charge : null, nombre = porte }); j.Mener(r, new Acte(MENER, null, dit), k == 0, k == n); if (k == n) break;
                 var e = t.escales[k]; var la = t.places[k]; var q = la.quai; int fin = r.ou.Length - 1; Halte devant = new Halte { ou = r.meneur[fin], cap = LieuxDeLaCite.Cap(q.sens) }, derriere = new Halte { ou = la.recule.points[la.recule.points.Length - 1], cap = LieuxDeLaCite.Cap(q.sens) };
                 var pas = new Acte("marche", null, e.laisses > 0 ? "Décharge sa charrette" : "Charge sa charrette"); suite.Add(new Trait { debut = j.t, ou = r.ou[fin], sens = q.sens, charge = porte > 0 ? charge : null, nombre = porte }); j.Tenir(devant, 1.6f, new Acte("debout", null, pas.dit)); j.Marcher(la.recule, false, pas);
                 if (e.laisses > 0 && porte > 0) { c.portees.Add((e.atelier, e.chantier, la.porte, charge, false, porte)); var quand = new float[porte]; Vider(j, la, derriere, MATIERES[charge].epaule, quand); var x = suite[suite.Count - 1]; x.quand = quand; suite[suite.Count - 1] = x; porte = 0; }

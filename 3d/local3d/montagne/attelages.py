@@ -1,4 +1,4 @@
-"""La charrette qui roule, en pièces que le jeu assemble : sa caisse, sa roue, son cheval de trait, et ce qu'elle porte.
+"""La charrette qui roule, en pièces que le jeu assemble : sa caisse, sa roue, son cheval de trait, sa longe, et ce qu'elle porte.
 
 Même repère que `betes.py` : l'avant vers -y. L'origine de la caisse est au sol, sous l'essieu ; celle de la roue est son
 moyeu ; celle du cheval est au sol, sous le milieu du tronc, à `TIMON` devant l'essieu. Le jeu fait tourner la roue de ce que
@@ -186,7 +186,7 @@ def cheval_de_trait(F, n, graine, robe="robe_baie", ton=0.75, bas=("charbon", 0.
             if n == 0:  # les fanons, sur la couronne
                 fuseau(F, [(x, y + 0.055, 0.205), (x, y + 0.045, 0.135), (x, y + 0.018, 0.052)], [0.046, 0.064, 0.074], 9, *bas, ((0.42, 0.46), (0.46, 0.40)), bouts=(False, False))
     _harnais(F, bete[3], n)
-    if n == 0:  # la bride et sa longe, rejetée sur le collier
+    if n == 0:  # la bride, et ses rênes rejetées sur le collier
         for t, r, h in ((0.60, 0.078, 0.088), (0.13, 0.093, 0.108)):
             o = a + d * l * t + sous * (0.022 if t > 0.5 else 0.03)
             fuseau(F, [o + cote * r * 1.03 * math.cos(q) + sous * h * 1.12 * math.sin(q) for q in (2 * math.pi * i / 10 for i in range(11))], [0.0095] * 11, 4, "cuir", 0.2, bouts=(False, False))
@@ -194,6 +194,19 @@ def cheval_de_trait(F, n, graine, robe="robe_baie", ton=0.75, bas=("charbon", 0.
             mors = a + d * l * 0.82 + cote * s * 0.070 + sous * 0.03
             fuseau(F, [mors, a + d * l * 0.14 + cote * s * 0.094 + sous * 0.045], [0.0095] * 2, 4, "cuir", 0.2, bouts=(False, False))
             fuseau(F, [mors, v3(s * 0.150, -1.05, 1.36), v3(s * 0.205, -0.86, 1.33), v3(s * 0.225, -0.66, 1.42)], [0.008] * 4, 4, "cuir", 0.35, bouts=(False, False))
+
+
+def longe(F, n, graine):
+    """Un mètre de longe, qui pend un peu : de l'anneau du mors, à l'origine, vers l'arrière, à la main de qui mène la bête ; le bout qui
+    en reste tombe de son poing. Le jeu l'étire de l'un à l'autre."""
+    k, gros = (10, 4, 1)[n], (0.0095, 0.011, 0.014)[n]
+    corde = [(0.0, i / k, -0.26 * (i / k) * (1 - i / k)) for i in range(k + 1)]
+    if n < 2:
+        corde += [(0.004, 1.02, -0.05), (0.012, 1.01, -0.16), (0.002, 1.03, -0.27)] if n == 0 else [(0.004, 1.02, -0.26)]
+    fuseau(F, corde, [gros] * len(corde), (6, 4, 3)[n], "cuir", 0.30, bouts=(False, n < 2))
+    if n == 0:  # le nœud, et l'anneau où il se prend
+        fuseau(F, [(0, 0.012, -0.004), (0, 0.030, -0.009), (0, 0.055, -0.014)], [0.012, 0.017, 0.012], 6, "cuir", 0.15, bouts=(True, True))
+        g.tube(F, [(0, 0.022 * math.cos(q), 0.022 * math.sin(q)) for q in (2 * math.pi * i / 8 for i in range(9))], [0.004] * 9, 4, "fer", bouts=(False, False))
 
 
 # ---------- Ce qu'elle porte ----------
@@ -248,6 +261,7 @@ def inscrire(inscrire_une):
     inscrire_une("attelage_roue", "attelages", 0, roue_d_attelage)
     for k, options in enumerate((dict(), dict(robe="robe_grise", ton=0.35, bas=("robe_grise", 0.0), crin=("charbon", 0.8)), dict(robe="robe_rousse", ton=0.45, bas=("robe_rousse", 0.1), crin=("robe_rousse", 0.95)))):
         inscrire_une(f"attelage_cheval_{k}", "attelages", 0, cheval_de_trait, **options)
+    inscrire_une("attelage_longe", "attelages", 0, longe)
     inscrire_une("attelage_sac", "attelages", 0, sac_de_charrette)
     inscrire_une("attelage_sac_noir", "attelages", 0, sac_de_charrette, toile="drap_brun")
     inscrire_une("attelage_bille", "attelages", 0, bille)

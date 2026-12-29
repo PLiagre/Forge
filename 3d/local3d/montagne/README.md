@@ -30,7 +30,7 @@ les terrasses, `details.py` les étals, les outils, le linge, les torches et les
 étendards, `chantier.py` l'échafaudage, les fermes, les tas et la grue, `ateliers.py` les établis et ce qu'on porte
 à la main ou sur l'épaule, `feu.py` ce qu'un incendie laisse d'une maison, `jardins.py` les planches, les haies, les
 treilles et les vignes, `rues.py` les étals de chaque métier, les cuves, les bannières et les barques, `betes.py` les
-bêtes, `attelages.py` la charrette qui roule, en morceaux : sa caisse, sa roue, son cheval et ses charges. `geometrie.py` porte les gestes de base (une poutre, une pierre, un pan de mur), `sculpture.py` ceux d'un corps de
+bêtes, `attelages.py` la charrette qui roule, en morceaux : sa caisse, sa roue, son cheval, sa longe et ses charges. `geometrie.py` porte les gestes de base (une poutre, une pierre, un pan de mur), `sculpture.py` ceux d'un corps de
 bête. `couleurs.py` peint la planche des étoffes, des denrées, des feuilles et des enseignes.
 
 Une pièce se dessine face à la rue : x va vers la droite, y vers l'intérieur, z vers
@@ -125,7 +125,7 @@ charrettes au plus viennent dans la journée ; moins quand la ville a faim, aucu
 | `LieuxDesCharrettes.cs` | où il s'arrête pour servir une porte sans barrer celle d'un autre |
 | `CharroiDeLaCite.cs` | les tournées d'un jour, leur heure, et la journée du meneur |
 | `EcartsDesPassants.cs` | comment un passant s'écarte, attend ou se hâte |
-| `MontageDesAttelages.cs` | la caisse, les roues et les charges posées sur la pente |
+| `MontageDesAttelages.cs` | la caisse, les roues et les charges posées sur la pente, et la longe, du mors à la main du meneur |
 | `PasDuCheval.cs` | les os du cheval, son pas, et ce que chacun porte de sa peau |
 | `AttelagesDeLaCite.cs` | ce que l'écran en montre |
 

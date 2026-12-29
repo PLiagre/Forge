@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Forge.Pont;
 using NUnit.Framework;
 using Unity.Mathematics;
+using UnityEditor;
 using UnityEngine;
 
 namespace Forge.Montagne.Tests
@@ -269,10 +270,32 @@ namespace Forge.Montagne.Tests
                 for (float t = c.journee[0].debut + 0.05f; t < c.fin; t += 0.5f)
                 {
                     var a = c.Voir(t, ref k); if (a.roule == null) continue; var i = PeupleDeLaCite.Voir(p, t, ref j); Assert.IsTrue(i.dehors, "sa charrette roule sans lui à " + t + " s"); vus++; float2 q = i.ou.xz - a.ou.xz; float devant = math.dot(q, a.sens), gauche = math.dot(q, Attelage.Gauche(a.sens)); Assert.AreEqual(Attelage.MENEUR.x, devant, 0.25f, "à " + t + " s"); Assert.AreEqual(Attelage.MENEUR.y, gauche, 0.2f, "à " + t + " s"); Assert.Greater(Loin(i.ou.xz, a.ou.xz, a.sens), 0.1f, "il marche dans les brancards");
-                    if (a.allure > 0.4f) { int j1 = j; var i1 = PeupleDeLaCite.Voir(p, t + 0.1f, ref j1); Assert.AreEqual("marche", i.geste); math.sincos(i.cap, out float s, out float o); if (i1.dehors && math.distance(i1.ou.xz, i.ou.xz) > 0.03f) Assert.Greater(math.dot(new float2(s, o), math.normalize(i1.ou.xz - i.ou.xz)), 0.7f, "il marche de travers à " + t + " s"); } Assert.AreEqual(a.presence, i.presence, 0.35f, "l'un paraît sans l'autre à " + t + " s");
+                    if (a.allure > 0.4f) { int j1 = j; var i1 = PeupleDeLaCite.Voir(p, t + 0.1f, ref j1); Assert.AreEqual(PeupleDeLaCite.MENER, i.geste); math.sincos(i.cap, out float s, out float o); if (i1.dehors && math.distance(i1.ou.xz, i.ou.xz) > 0.03f) Assert.Greater(math.dot(new float2(s, o), math.normalize(i1.ou.xz - i.ou.xz)), 0.7f, "il marche de travers à " + t + " s"); } Assert.AreEqual(a.presence, i.presence, 0.35f, "l'un paraît sans l'autre à " + t + " s");
                 }
             }
             Assert.Greater(vus, 2000);
+        }
+
+        // Il la tient par la longe, de l'anneau du mors à sa main : elle ne s'étire ni ne ploie, et ni elle ni sa main ne passent au travers de la
+        // bête, même dans un tour.
+        [Test]
+        public void La_longe_va_du_mors_a_la_main_de_son_meneur()
+        {
+            var peau = Peau(); Assert.Less(peau.Min(v => math.distance(v, PasDuCheval.MORS)), 0.015f, "la bride n'a pas d'anneau là"); var devant = peau.Where(v => v.z < -0.42f && v.y > 0.98f).ToArray(); Assert.Greater(devant.Length, 800); var ici = new float3[devant.Length]; var os = new Os[PasDuCheval.OS]; Func<float2, float> altitude = lieux.Altitude;
+            var mains = PeupleDeLaCite.CORPS.Select(id => (float3)AssetDatabase.LoadAssetAtPath<CorpsDeMontagne>(RACINE + "Corps/" + id + ".corps").Trouver(PeupleDeLaCite.MENER).main).ToArray(); int vus = 0, tours = 0; float court = 9, long_ = 0, moyenne = 0, pres = 9; string ou = null, serre = null;
+            foreach (var c in Elles)
+            {
+                int k = 0, j = 0; for (float t = c.journee[0].debut + 0.05f; t < c.fin; t += 1)
+                {
+                    var a = c.Voir(t, ref k); var i = PeupleDeLaCite.Voir(c.meneur, t, ref j); if (a.roule == null || i.geste != PeupleDeLaCite.MENER) continue; vus++; var m = Montage.De(a, altitude); PasDuCheval.Poser(a.roule, a.foulee, a.allure, t, m.bete, a.sens, altitude, os); var (mors, main) = m.Longe(os, i, c.meneur.taille, mains[c.meneur.corps]);
+                    float2 g = Attelage.Gauche(a.sens); float3 Vers(float3 p) { float2 d = p.xz - m.bete.ou.xz; return new float3(math.dot(d, g), p.y - m.bete.ou.y, -math.dot(d, a.sens)); } float3 q0 = Vers(mors), q1 = Vers(main); float l = math.distance(q0, q1), tourne = math.degrees(math.acos(math.clamp(math.dot(new float2(math.sin(i.cap), math.cos(i.cap)), a.sens), -1, 1))); if (tourne > 15) tours++; moyenne += l; if (l < court) court = l; if (l > long_) { long_ = l; ou = t.ToString("0.0") + " s, il va à " + tourne.ToString("0") + "° d'elle"; }
+                    for (int v = 0; v < devant.Length; v++) { PasDuCheval.Porter(devant[v], out int x, out int y, out float part); float3 p = Porte(os[x], x, devant[v]); if (part > 0) p = math.lerp(p, Porte(os[y], y, devant[v]), part); ici[v] = p; }
+                    // Ce que la bête a de plus à gauche, là où est la main et le long de la longe.
+                    foreach (float s in new[] { 1, 0.75f, 0.5f }) { float3 p = math.lerp(q0, q1, s); float flanc = float.MinValue; foreach (var v in ici) if (math.distance(v.yz, p.yz) < 0.07f) flanc = math.max(flanc, v.x); if (p.x - flanc < pres) { pres = p.x - flanc; serre = t.ToString("0.0") + " s, à " + s + ", il va à " + tourne.ToString("0") + "° d'elle"; } }
+                }
+            }
+            Debug.Log("LONGE : " + vus + " instants, " + tours + " dans un tour ; de " + court.ToString("0.00") + " à " + long_.ToString("0.00") + " m (" + ou + "), " + (moyenne / vus).ToString("0.00") + " en moyenne ; au plus près à " + pres.ToString("0.00") + " m du flanc de la bête (" + serre + ")");
+            Assert.Greater(vus, 1500); Assert.Greater(tours, 60, "personne ne tourne : rien n'est prouvé"); Assert.Greater(court, 0.12f, "sa main est sur le mors"); Assert.Less(long_, 0.85f, "la longe s'étire"); Assert.Greater(pres, 0.02f, "elle passe au travers de la bête");
         }
 
         // Arrêtée, elle ne se met devant la porte de personne, et laisse de quoi passer à côté d'elle.
