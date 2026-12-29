@@ -376,10 +376,12 @@ namespace Forge.Interface.Tests
         {
             var etat = PartieFigee.Etat(); var page = Province(nom, etat).Page; Assert.That(page.Onglets.Count, Is.EqualTo(1), "la province ne tient plus sur une seule page"); var volet = Montrer(page); JugesDeLEcran.Juger(toile, IDENTIFIANTS); Assert.That(volet.Cadre.GetComponentsInChildren<Button>(false).Length, Is.GreaterThan(2));
         }
-        // La page de la capitale, sans rien à y signaler, se lit d'un regard : elle tient dans le volet d'un écran de 1920 × 1080.
-        [Test] public void La_capitale_tient_sans_defiler()
+        // La page de la capitale se lit d'un regard : à 1920 × 1080 elle tient dans le volet quand rien n'y est signalé, et encore avec quatre alertes à la fois.
+        [TestCase(0)] [TestCase(4)] public void La_capitale_tient_sans_defiler(int alertes)
         {
-            var volet = Montrer(Province("chambery", PartieFigee.Etat()).Page); Canvas.ForceUpdateCanvases(); var glisse = volet.Cadre.GetComponentInChildren<ScrollRect>(); Assert.That((toile.rect.size - new Vector2(1920, 1080)).magnitude, Is.LessThan(.01f), "la toile jugée n'a pas la taille de l'écran"); Assert.That(glisse.content.rect.height, Is.GreaterThan(600), "échantillon vide : la page n'écrit presque rien"); Assert.That(glisse.content.rect.height, Is.LessThanOrEqualTo(glisse.viewport.rect.height + .5f)); Assert.That(glisse.vertical, Is.False);
+            var d = Alertes("tout"); var liste = Liste(d, "alertes"); bool Ici(object a) => Liste(Objet(a), "cas").Any(c => (long)(double)Objet(c)["cell_id"] == CHAMBERY); foreach (var trop in liste.Where(Ici).Skip(alertes).ToList()) liste.Remove(trop); Assert.That(liste.Count(Ici), Is.EqualTo(alertes), "échantillon faussé : pas assez d'alertes à Chambéry");
+            var volet = Montrer(Province("chambery", PartieFigee.Etat(null, d)).Page); Canvas.ForceUpdateCanvases(); var glisse = volet.Cadre.GetComponentInChildren<ScrollRect>(); Assert.That((toile.rect.size - new Vector2(1920, 1080)).magnitude, Is.LessThan(.01f), "la toile jugée n'a pas la taille de l'écran");
+            Assert.That(glisse.content.rect.height, Is.GreaterThan(600), "échantillon vide : la page n'écrit presque rien"); Assert.That(glisse.content.rect.height, Is.LessThanOrEqualTo(glisse.viewport.rect.height + .5f)); Assert.That(glisse.vertical, Is.False);
         }
         // Une province partagée montre le pays de son bourg avec ses armes, puis l'écu de chaque autre pays, dont l'infobulle dit les lieux et les habitants ; les lieux de ces pays portent leurs armes.
         [Test] public void Une_province_partagee_montre_ses_pays()
