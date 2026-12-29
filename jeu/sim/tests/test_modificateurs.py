@@ -92,9 +92,13 @@ NOURRITURE = c.MARCHANDISE_NOURRITURE
 # cumuls mangé et perdu ; s'y ajoutent l'état de sa halle, son bois coupé, ses ruines et ce qu'il pose (`metiers`,
 # `cites`, `quartiers`, `modificateurs`). Les 589 autres cellules, le registre et les personnes sont inchangés : la
 # population reste 65 270 697.
+# Les villes sourcées posées à leur point changent, au 365e tick, le maître de 1 053 lieux de 104 cellules et, avec eux,
+# le registre et les personnes (2 258 maisons au lieu de 2 262), 372 greniers, les convois et les cumuls mangé et perdu ;
+# dans la photographie, s'y ajoutent le point de 1 808 lieux, le nom de 2 052 et les noms de 140 cellules. Aucune cellule
+# ne change hors du maître de ses lieux : la population reste 65 270 697.
 EMPREINTES_365 = {
-    "linux": ("bb4eafcb1821838fa4337f40a4d7ef22c9b37c1ea4fecfbaf3e07a0be406c909",
-              "3de228b1b92c753e0e28f1c0d6fda1b8c7386a08086a15162288a202ae71f1cf"),
+    "linux": ("9f46e0369d6c49d789c7e864c762c0b984882fc184e5645caa874d97b4df7aa5",
+              "ee626b4aecc4b4b5a6dc17d8a11bd4dbe270536079f948f79864a64ac4ba9bb1"),
 }
 
 
