@@ -80,6 +80,7 @@ class Dessin:
     def __init__(self, graine, largeur=CASE, hauteur=CASE, pied=PIED):
         self.t, self.largeur, self.hauteur, self.pied = random.Random(graine), largeur, hauteur, pied
         self.encre, self.lavis, self.clair, self.cache = (Image.new("L", (largeur * FIN, hauteur * FIN), 0) for _ in range(4))
+        self.arbres = []    # ceux d'un bois, dans l'ordre : `en_hiver` les redessine à leur place
 
     def _la(self, p):
         return ((p[0] + self.largeur / 2) * FIN, (self.hauteur - self.pied - p[1]) * FIN)
@@ -114,9 +115,11 @@ class Dessin:
         ImageDraw.Draw(m).polygon([self._la(p) for p in points], fill=255)
         return m
 
-    def poser(self, points, fondu=0.0):
-        """Ce qui suit passe devant : la forme efface ce qui est derrière elle. `fondu` : la hauteur sur laquelle son pied s'efface dans la terre."""
+    def poser(self, points, fondu=0.0, part=1.0):
+        """Ce qui suit passe devant : la forme efface ce qui est derrière elle. `fondu` : la hauteur sur laquelle son pied s'efface dans la terre ; `part` : ce qu'elle en efface."""
         m = self.forme(points)
+        if part < 1:
+            m = m.point(lambda v: round(v * part))
         if fondu:
             h = m.size[1]
             y = np.arange(h)[:, None]
@@ -312,10 +315,71 @@ def houppier(d, x, y, large, haut, bosses=8, creux=0.13, trait=3.0, ombre=220, c
     d.trait([*tour, tour[0]], trait, trait, 250, tremble=0.35, effile=(1, 1))
 
 
+# Le port de chaque essence, en parts de sa taille : la demi-largeur et la demi-hauteur de sa couronne, son tronc nu ; puis les bosses de son feuillage.
+PORTS = {"chene": (1.18, 0.86, 0.62, 10), "hetre": (0.94, 1.00, 0.66, 8), "orme": (1.04, 0.92, 0.95, 9), "charme": (0.74, 1.12, 0.50, 8), "peuplier": (0.42, 1.75, 0.42, 9), "buisson": (0.62, 0.46, 0.0, 6),
+         "bouleau": (0.86, 1.08, 0.62, 8), "pommier": (1.08, 0.84, 0.62, 7)}
+# Ses branches maîtresses en hiver : combien, entre quels angles (90 vers le haut), et de combien chacune ploie vers le ciel, ou vers la terre.
+RAMURES = {"chene": (7, 12, 168, 0.20), "hetre": (7, 34, 146, 0.12), "orme": (7, 40, 140, -0.16), "charme": (7, 40, 140, 0.08), "peuplier": (6, 70, 110, 0.05), "buisson": (5, 30, 150, 0.05), "bouleau": (7, 40, 140, -0.12), "pommier": (6, 14, 166, 0.24)}
+
+
+def ramure(d, x, y, taille, essence):
+    """L'arbre de `feuillu` sans ses feuilles, à la même place : ses branches maîtresses, leurs rameaux, et la brume de brindilles qui fait sa couronne."""
+    t = d.t
+    large, haut, nu, _ = PORTS[essence]
+    large, haut, nu = taille * large * t.uniform(0.95, 1.06), taille * haut * t.uniform(0.95, 1.06), taille * nu
+    combien, de, a, ploie = RAMURES[essence]
+    milieu = np.array([x, y + nu + haut * 0.82])
+
+    def bord(angle, part=1.0):
+        s = math.sin(angle)
+        return milieu + np.array([large * part * math.cos(angle), haut * part * s * (1.0 if s > 0 else 0.80)])
+
+    tour = [bord(u, t.uniform(0.93, 1.05)) for u in np.linspace(0, 2 * math.pi, 26)[:-1]]
+    d.poser(tour, part=0.70)
+    d.plein([bord(u, 0.60) + (-0.22 * large, 0.28 * haut) for u in np.linspace(0, 6.28, 18)], d.clair, 170, large * 0.22)
+    gros, fin = 2.4 + taille * 0.09, min(1.0, 0.45 + taille / 45)     # un petit arbre a des rameaux plus fins, et moins nombreux
+    fourche = np.array([x + t.uniform(-0.05, 0.05) * taille, y + nu + 0.30 * haut])
+    if nu > 0:
+        d.trait([(x, y), (x + t.uniform(-0.8, 0.8), y + 0.5 * nu), fourche], gros, gros * 0.62, 238, effile=(1, 1))
+        for s in (-1, 1):
+            d.trait([(x + s * gros * 0.85, y - 1), (x + s * gros * 0.3, y + 0.10 * taille)], gros * 0.5, gros * 0.4, 230, effile=(0.5, 1))
+    # Du plus bas au plus haut de chaque côté : les branches basses partent plus bas sur le tronc.
+    for k in range(combien):
+        angle = math.radians(de + (a - de) * (k + 0.5) / combien + t.uniform(-6, 6))
+        leve = max(0.0, math.sin(angle))
+        source = np.array([x, y + nu * (0.62 + 0.38 * leve) + 0.30 * haut * leve]) if nu > 0 else np.array([x + 0.30 * large * math.cos(angle), y])
+        but = bord(angle, t.uniform(0.84, 0.99))
+        sens = but - source
+        cote = np.array([-sens[1], sens[0]]) * (1 if math.cos(angle) > 0 else -1)
+        q = lisse([source, source + 0.30 * sens - 0.55 * ploie * cote + t.uniform(-0.04, 0.04) * cote, source + 0.66 * sens - 0.45 * ploie * cote + t.uniform(-0.05, 0.05) * cote, but])
+        d.trait(q[::6], gros * 0.50, 1.1, 225, effile=(1, 0.6))
+        for i, u in enumerate((0.40, 0.58, 0.74, 0.88) if taille > 19 else (0.55, 0.80)):
+            p = q[int(u * (len(q) - 1))]
+            le_long = q[min(len(q) - 1, int(u * (len(q) - 1)) + 4)] - p
+            vers = math.atan2(le_long[1], le_long[0]) + (1 if (i + k) % 2 else -1) * math.radians(t.uniform(28, 52))
+            long = taille * t.uniform(0.34, 0.52) * (1.18 - 0.72 * u)
+            for _ in range(5):
+                bout = p + long * np.array([math.cos(vers), math.sin(vers)])
+                e = (bout - milieu) / np.array([large, haut])
+                if e @ e <= 1.08:
+                    break
+                long *= 0.72
+            coude = p + 0.55 * (bout - p) + np.array([0, 0.10 * long])
+            d.trait([p, coude, bout], 1.9 * fin, 0.9, 200, effile=(1, 0.5))
+            if u < 0.7 and taille > 19:
+                d.trait([coude, coude + 0.42 * long * np.array([math.cos(vers + 0.7), math.sin(vers + 0.7)])], 1.4, 0.8, 170, effile=(1, 0.4))
+    # Les brindilles : un liseré de petits traits qui sort de la couronne.
+    for u in np.linspace(math.radians(-14), math.radians(194), 5 + int(taille / 3)):
+        u += t.uniform(-0.08, 0.08)
+        p, bout = bord(u, t.uniform(0.80, 0.90)), bord(u + t.uniform(-0.07, 0.07), t.uniform(1.0, 1.10))
+        d.trait([p, bout], 1.3, 0.7, 150, effile=(0.7, 0.3))
+
+
 def feuillu(d, x, y, taille, essence, fut=True):
     """Un arbre à feuilles, le pied en (x, y) : chêne large, hêtre rond, orme en éventail, charme haut, peuplier en fuseau, buisson."""
     t = d.t
-    large, haut, nu, bosses = {"chene": (1.18, 0.86, 0.62, 10), "hetre": (0.94, 1.00, 0.66, 8), "orme": (1.04, 0.92, 0.95, 9), "charme": (0.74, 1.12, 0.50, 8), "peuplier": (0.42, 1.75, 0.42, 9), "buisson": (0.62, 0.46, 0.0, 6)}[essence]
+    d.arbres.append((ramure, x, y, taille, essence))
+    large, haut, nu, bosses = PORTS[essence]
     large, haut, nu = taille * large * t.uniform(0.93, 1.08), taille * haut * t.uniform(0.93, 1.08), taille * nu
     if fut and nu > 0:
         tronc(d, x, y, y + nu + 0.35 * haut, 3.4 + taille * 0.09)
@@ -378,6 +442,7 @@ def bosquet(graine):
 def pointe(d, x, y, large, haut, etages=5, trait=3.2):
     """Un sapin : ses étages en dents de scie, plus sombres à droite."""
     t = d.t
+    d.arbres.append((sapin_d_hiver, x, y, large, haut, etages, trait))
     tronc(d, x, y - 6, y + 8, 4.0)
     g, dr = [], []
     for k in range(etages):
@@ -396,6 +461,27 @@ def pointe(d, x, y, large, haut, etages=5, trait=3.2):
     d.trait([*g, haute], trait * 0.9, trait * 0.8, 245, courbe=False, tremble=0.3, effile=(1, 1))
     d.trait([*dr, haute], trait * 1.15, trait * 0.9, 255, courbe=False, tremble=0.3, effile=(1, 1))
     d.trait([g[0], (x, y - 3), dr[0]], trait * 0.8, trait * 0.8, 235, tremble=0.3, effile=(1, 1))
+
+
+def sapin_d_hiver(d, x, y, large, haut, etages, trait):
+    """Un sapin parmi des arbres nus : tout son feuillage est au lavis d'ombre, qui garde là le vert ; la neige tient à ses branches de gauche."""
+    pointe(d, x, y, large, haut, etages, trait)
+    forme = d.forme([(x - large, y - 2), (x, y + haut), (x + large, y - 2)])
+    fond = Image.new("L", d.lavis.size, 0)
+    ImageDraw.Draw(fond).polygon([d._la(p) for p in ((x - large, y - 2), (x, y + haut), (x + large, y - 2))], fill=205)
+    d.lavis.paste(ImageChops.lighter(d.lavis, ImageChops.multiply(fond, ImageChops.multiply(forme, d.cache))))
+
+
+def en_hiver(faire):
+    """Le même bois sans ses feuilles : chaque arbre de `faire`, à sa place et à sa taille."""
+    def dessiner(graine):
+        ete = faire(graine)
+        d = Dessin(graine + 7)
+        for quoi, *reste in ete.arbres:
+            quoi(d, *reste)
+        pied_d_un_bois(d, -54, 54, -3)
+        return d
+    return dessiner
 
 
 def sapins(graine):
@@ -421,6 +507,7 @@ def meles(graine):
             r = t.uniform(20, 26)
             tronc(d, x, y, y + r)
             boule(d, x, y + r * 1.7, r)
+            d.arbres.append((ramure, x, y, r, "bouleau"))
     return d
 
 
@@ -594,6 +681,7 @@ def verger(graine):
             x = (k - 1.5) * 34 + (rang - 1) * 9 + t.uniform(-2.5, 2.5)
             tronc(d, x, y, y + 12, 3.2)
             houppier(d, x, y + 19, t.uniform(11, 13.5), t.uniform(9.5, 11.5), 6, trait=2.5, touffes=1)
+            d.arbres.append((ramure, x, y, 12.5, "pommier"))
     return d
 
 
@@ -785,6 +873,9 @@ def un_village(graine):
 # Chaque sorte de dessin et combien la planche en porte ; celle des villages va d'abord d'une façon de bâtir à l'autre, puis d'une taille à l'autre.
 ENCRES = [(alpe, "alpe", 10), (mont, "mont", 10), (colline, "colline", 8), (futaie, "futaie", 12), (bosquet, "bosquet", 10), (sapins, "sapins", 10), (meles, "meles", 8), (midi, "midi", 6), (palmes, "palmes", 3), (dunes, "dunes", 3), (marais, "marais", 3),
           (champs, "champs", 8), (vignes, "vignes", 3), (verger, "verger", 3), (troupeau, "troupeau", 5), (lande, "lande", 4), (moulin, "moulin", 2), (un_village, "village", 20)]
+# Les bois qui perdent leurs feuilles ont chacun leur jumeau d'hiver, du même rang et de la même graine.
+HIVER = " en hiver"
+ENCRES += [(en_hiver(faire), nom + HIVER, combien) for faire, nom, combien in ENCRES if nom in ("futaie", "bosquet", "meles", "verger")]
 
 
 def _dessiner(sorte_et_graine):
@@ -793,11 +884,12 @@ def _dessiner(sorte_et_graine):
 
 
 def planche_des_encres():
-    colonnes, rangees = 16, 8
+    colonnes, rangees = 16, 11
     feuille, fiche, travail = Image.new("RGBA", (colonnes * CASE, rangees * CASE)), [], []
+    noms = [nom for _, nom, _ in ENCRES]
     for sorte, (_, nom, combien) in enumerate(ENCRES):
         fiche.append({"nom": nom, "premiere": len(travail), "nombre": combien})
-        travail += [(sorte, (0 if nom == "village" else 1000 * (sorte + 1)) + 17 * k + 5) for k in range(combien)]
+        travail += [(sorte, (0 if nom == "village" else 1000 * (noms.index(nom.removesuffix(HIVER)) + 1)) + 17 * k + 5) for k in range(combien)]
     assert len(travail) <= colonnes * rangees, len(travail)
     with ProcessPoolExecutor(8) as mains:
         for rang, dessin in enumerate(mains.map(_dessiner, travail, chunksize=4)):

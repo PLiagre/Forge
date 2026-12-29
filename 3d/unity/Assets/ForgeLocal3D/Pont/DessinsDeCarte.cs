@@ -14,6 +14,8 @@ namespace Forge.Pont {
         public const string SHADER = "Forge/DessinDeCarte";
         // Les sortes, dans l'ordre où le shader les nomme.
         public static readonly string[] SORTES = { "alpe", "mont", "colline", "futaie", "bosquet", "sapins", "meles", "midi", "palmes", "dunes", "marais", "champs", "vignes", "verger", "troupeau", "lande", "moulin", "village" };
+        // Un bois qui perd ses feuilles a ses jumelles d'hiver, du même rang, sous ce nom.
+        public const string EN_HIVER = " en hiver";
         // Le côté d'une case de la planche et l'écart entre deux places, en parts de la hauteur de l'écran ; l'écart au plus près, en km ; et ce que
         // l'écart garde du nord au sud, où les dessins se recouvrent.
         public const float COTE = 0.068f, ECART = 0.042f, ECART_KM = 12f, APLATI = 0.52f;
@@ -46,7 +48,10 @@ namespace Forge.Pont {
         public static DessinsDeCarte Tracer(DecorDeCarte decor, TerrainDeCarte terrain, Vector4[] villages) {
             Shader dessin = Resources.Load<Shader>("Forge/DessinDeCarte"); if (dessin == null || decor.encres == null || decor.ornements == null) return null;
             var sortes = new Vector4[SORTES.Length];
-            for (int k = 0; k < sortes.Length; k++) { bool la = false; foreach (var s in decor.sortes) if (s.nom == SORTES[k] && s.nombre > 0) { sortes[k] = new Vector4(s.premiere, s.nombre, 0f, 0f); la = true; } if (!la) return null; }
+            for (int k = 0; k < sortes.Length; k++) {
+                bool la = false; foreach (var s in decor.sortes) if (s.nom == SORTES[k] && s.nombre > 0) { sortes[k] = new Vector4(s.premiere, s.nombre, 0f, 0f); la = true; } if (!la) return null;
+                foreach (var s in decor.sortes) if (s.nom == SORTES[k] + EN_HIVER && s.nombre == (int)sortes[k].y) sortes[k].z = s.premiere;
+            }
             var materiau = new Material(dessin) { name = "Dessins de la carte" }; materiau.SetTexture("_Encres", decor.encres); materiau.SetTexture("_Ornements", decor.ornements); materiau.SetVectorArray("_Sortes", sortes);
             materiau.SetVector(CASES, new Vector4(decor.colonnesDesEncres, decor.rangeesDesEncres, decor.pied, decor.encres.width / (float)decor.colonnesDesEncres)); var d = new DessinsDeCarte(materiau, terrain); d.Loger(villages ?? new Vector4[terrain.NombreDeLieux + 1]); return d;
         }

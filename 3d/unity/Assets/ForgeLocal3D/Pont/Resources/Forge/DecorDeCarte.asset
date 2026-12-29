@@ -419,8 +419,20 @@ MonoBehaviour:
   - nom: village
     premiere: 108
     nombre: 20
+  - nom: futaie en hiver
+    premiere: 128
+    nombre: 12
+  - nom: bosquet en hiver
+    premiere: 140
+    nombre: 10
+  - nom: meles en hiver
+    premiere: 150
+    nombre: 8
+  - nom: verger en hiver
+    premiere: 158
+    nombre: 3
   colonnesDesEncres: 16
-  rangeesDesEncres: 8
+  rangeesDesEncres: 11
   colonnesDesVilles: 8
   rangeesDesVilles: 5
   variantes: 2
