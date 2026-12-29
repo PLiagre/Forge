@@ -103,7 +103,7 @@ namespace Forge.Interface
             if (calques == null) calques = GetComponent<CalquesCarte>();
             bool disques = calques != null && calques.Mode == ModeDeCarte.Population;
             if (disques != EnDisques) { EnDisques = disques; foreach (Posee p in posees) if (p.Figurine != null) p.Figurine.GetComponent<MeshFilter>().sharedMesh = disques ? Disque() : Forme(p.Taille, p.Capitale); }
-            Camera camera = carte.camera; if (camera == null) return;
+            Camera camera = carte.camera; if (camera == null) return; carte.Sol?.Regler(camera);
             // De près, le bourg lui-même est dessiné : la figurine et son nom lui laissent la place, à mesure qu'il grandit.
             Efface = disques || carte.Sol == null ? 0f : carte.Sol.DePres;
             foreach (Posee p in posees)

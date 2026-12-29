@@ -116,7 +116,7 @@ namespace Forge.Interface
         public void SuivreLaVue()
         {
             if (ecriture == null || carte == null || carte.camera == null) return;
-            Camera camera = carte.camera;
+            Camera camera = carte.camera; carte.Sol?.Regler(camera);
             prises.Clear(); guerre?.ReserverLesNoms(camera, prises); if (calques != null) prises.AddRange(calques.PlacesDesCapitales);
             // Une région qui porte le nom d'un pays lisible le redirait : elle se tait.
             lisibles.Clear(); if (guerre != null && guerre.NomsMontres) foreach (NomCourbe pays in guerre.NomsDesPays) if (pays.Opacite > 0f) lisibles.Add(pays.Texte);

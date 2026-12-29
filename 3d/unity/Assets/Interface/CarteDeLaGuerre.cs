@@ -98,7 +98,7 @@ namespace Forge.Interface
         // montrées à l'image d'avant (`VillesDeCarte.EmprisesDesCapitales`) : une capitale passe devant le nom d'un pays. De près, ils s'effacent : ce sont ceux des lieux qui se lisent.
         public void SuivreLaVue()
         {
-            if (carte == null) return;
+            if (carte == null) return; if (carte.camera != null) carte.Sol?.Regler(carte.camera);
             if (villes == null) villes = GetComponent<VillesDeCarte>();
             if (NomsMontres) ecriture?.Eviter(carte.camera, villes != null ? villes.EmprisesDesCapitales : null);
             if (ecriture != null) { ecriture.PaysDuJoueur = PaysDuJoueur; float reste = carte.Sol == null ? 1f : 1f - carte.Sol.DePres; foreach (NomCourbe nom in ecriture.Noms) nom.Reste = reste; }

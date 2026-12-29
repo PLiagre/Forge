@@ -151,6 +151,7 @@ namespace Forge.Pont {
         }
         private static bool Seule(Camera camera) => camera.cullingMask == 1 << COUCHE;
         // Pose la grille sous ce que cette caméra voit du sol, et dit aux shaders ce qu'elle en montre. Rend les bornes de ce qu'elle voit et sa demi-hauteur.
+        // Chaque caméra passe ici avant de dessiner ; ce qui s'écrit par-dessus la carte y passe aussi, pour suivre la vue du moment et non celle de l'image d'avant.
         public (Rect vue, float demi) Regler(Camera camera) {
             if (lie != this) Lier(); bool seule = Seule(camera);
             Matrix4x4 versLaCarte = carte.worldToLocalMatrix; Vector2 bas = Vector2.positiveInfinity, haut = Vector2.negativeInfinity;
