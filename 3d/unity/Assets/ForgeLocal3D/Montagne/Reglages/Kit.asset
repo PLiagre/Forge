@@ -909,6 +909,14 @@ MonoBehaviour:
     - {fileID: 7454662464706400986, guid: a48ea41df8d550b42bf34a427aba0121, type: 3}
     bas: {x: -0.197, y: -0.5, z: -1.024}
     haut: {x: 4.9, y: 4.195, z: 0}
+  - nom: escalier_de_berge
+    travees: 0
+    maillages:
+    - {fileID: -4657594145131058825, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -4595627107341364890, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -6270814969725125432, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -1.348, y: -3.368, z: -4.039}
+    haut: {x: 1.349, y: 1.008, z: 0.985}
   - nom: escalier_de_rue
     travees: 0
     maillages:
@@ -1709,6 +1717,14 @@ MonoBehaviour:
     - {fileID: -1144059354318552790, guid: e4dc54fe1b8b9624dac924a367f5f44c, type: 3}
     bas: {x: -0.136, y: 3.477, z: 0}
     haut: {x: 0.138, y: 3.724, z: 3}
+  - nom: halle_voliges
+    travees: 6
+    maillages:
+    - {fileID: 7207673625726960912, guid: e4dc54fe1b8b9624dac924a367f5f44c, type: 3}
+    - {fileID: 4282589113841018844, guid: e4dc54fe1b8b9624dac924a367f5f44c, type: 3}
+    - {fileID: -6673236950345052821, guid: e4dc54fe1b8b9624dac924a367f5f44c, type: 3}
+    bas: {x: 0.372, y: 0.256, z: 0}
+    haut: {x: 8.628, y: 5.993, z: 1.5}
   - nom: houe
     travees: 0
     maillages:
@@ -4324,7 +4340,7 @@ MonoBehaviour:
     - {fileID: 8440550464384126183, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
     - {fileID: 5480313059106332239, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
     bas: {x: -1.783, y: -0.327, z: -1.161}
-    haut: {x: 1.835, y: 3, z: 1.11}
+    haut: {x: 1.835, y: 3.61, z: 1.168}
   - nom: vache_0
     travees: 0
     maillages:

@@ -18,7 +18,7 @@ namespace Forge.Montagne
             {
                 case "homme": return char.ToUpperInvariant(metier[0]) + metier.Substring(1);
                 case "femme": return "Femme " + MotsDuLivre.De(metier); case "grand fils": return "Fils " + MotsDuLivre.De(metier); case "grande fille": return "Fille " + MotsDuLivre.De(metier); case "enfant": return "Enfant " + MotsDuLivre.De(metier);
-                default: return (p.role == "ancienne" ? "Vieille mère " : "Vieux père ") + MotsDuLivre.De(metier);
+                default: return (p.role == "ancienne" ? "Mère " : "Père ") + MotsDuLivre.De(metier); // un nom tient dans le titre du volet, quel que soit le métier
             }
         }
         static string DesMetiers(string metier, MetiersLus m) => m.Metiers.Find(q => q.Metier == metier)?.Nom ?? "Paysans";

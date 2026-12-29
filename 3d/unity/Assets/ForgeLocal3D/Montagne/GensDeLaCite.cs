@@ -14,9 +14,9 @@ namespace Forge.Montagne
         public int version; // celle du décor qu'il décrit
         public SiteLu site; public KitCharge kit; public Func<float, float, float> sol;
         public readonly List<BatiPose> batis = new List<BatiPose>(); public readonly List<Detail> details = new List<Detail>(); public readonly List<Poste> etablis = new List<Poste>(); public readonly List<ChantierDresse> chantiers = new List<ChantierDresse>(); public readonly List<OuvrageDuSite> puits = new List<OuvrageDuSite>(); // ceux qu'on a creusés depuis 1400
-        public readonly List<Sentiers.Pas[]> sentiers = new List<Sentiers.Pas[]>();
+        public readonly List<Sentiers.Pas[]> sentiers = new List<Sentiers.Pas[]>(); public readonly List<Scene> scenes = new List<Scene>();
 
-        public LieuxDeLaCite Lieux() => new LieuxDeLaCite(site, kit, batis, details, etablis, chantiers.Select(c => OuvriersDeLaCite.Placer(c, kit, p => sol(p.x, p.y))), sol, puits, sentiers);
+        public LieuxDeLaCite Lieux() => new LieuxDeLaCite(site, kit, batis, details, etablis, chantiers.Select(c => OuvriersDeLaCite.Placer(c, kit, p => sol(p.x, p.y))), sol, puits, sentiers, scenes);
     }
 
     public sealed partial class CiteDeMontagne
@@ -45,7 +45,7 @@ namespace Forge.Montagne
                 if (b.ouvrage == null && !commun && nom.IndexOf("errasse", StringComparison.Ordinal) < 0) continue;
                 var t = b.objet.transform; r.batis.Add(new BatiPose { maison = b.maison, ou = t.position, lacet = t.eulerAngles.y, etire = t.localScale.x, lot = maison ? b.lot : -1, nom = commun ? nom : null });
             }
-            r.puits.AddRange(Creuses()); r.sentiers.AddRange(scenes.Sentiers.Traces); r.details.AddRange(Rangement.Details); r.etablis.AddRange(Rangement.Postes); foreach (var o in ouverts.Values) if (!o.acheve && o.places != null) r.chantiers.Add(Relever(o)); return r;
+            r.puits.AddRange(Creuses()); r.sentiers.AddRange(scenes.Sentiers.Traces); r.details.AddRange(Rangement.Details); r.scenes.AddRange(Rangement.Scenes); r.etablis.AddRange(Rangement.Postes); foreach (var o in ouverts.Values) if (!o.acheve && o.places != null) r.chantiers.Add(Relever(o)); return r;
         }
 
         ChantierDresse Relever(Ouvert o)

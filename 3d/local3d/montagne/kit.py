@@ -339,6 +339,15 @@ def arc(F, n, graine, couche, h, xc, r, zs, decalage, largeur=TRAVEE, claveaux=9
             if s == rangs - 1 or True:
                 F.face(ids, couche, [(F.points[q][0] + decalage, F.points[q][2]) for q in ids], 0.5, 0, n == 0)
     fond = 0.2
+    # Le mortier, en retrait des pierres : au fond d'un joint, de face comme dans l'embrasure, et entre une pierre courte et le mur, on voit
+    # de la maçonnerie, jamais ce que la maison a derrière. Son profil, de l'embrasure au mur : le tableau, le fond, et le retour qui
+    # ferme ce fond, sans quoi un regard de biais passerait à côté.
+    profil = ((r + 0.012, fond), (r + 0.012, 0.03), (R + 0.005, 0.03), (R + 0.005, -0.004))
+    tour = [(1.0, 0.0, 0.0), *((math.cos(math.pi * i / pas), math.sin(math.pi * i / pas), zs) for i in range(pas + 1)), (-1.0, 0.0, 0.0)]
+    for (c0, s0, z0), (c1, s1, z1) in zip(tour, tour[1:]):
+        for (q0, y0), (q1, y1) in zip(profil, profil[1:]):
+            coins = [(xc + q0 * c0, y0, z0 + q0 * s0), (xc + q1 * c0, y1, z0 + q1 * s0), (xc + q1 * c1, y1, z1 + q1 * s1), (xc + q0 * c1, y0, z1 + q0 * s1)]
+            F.plaque(coins, "pierre_taille", [(x + y, z) for x, y, z in coins], 0.3, 0.0)
     for k in range(claveaux):
         a, b = math.pi * k / claveaux + 0.004, math.pi * (k + 1) / claveaux - 0.004
         ext = R + tirage.uniform(-0.01, 0.045)

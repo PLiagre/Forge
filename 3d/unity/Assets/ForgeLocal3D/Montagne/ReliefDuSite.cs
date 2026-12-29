@@ -46,7 +46,9 @@ namespace Forge.Montagne
 
         // Un sol qu'on travaille : un rectangle foulé, autour d'un chantier, ou bêché, dans un jardin. `entaille` : il est taillé dans la
         // pente, au niveau `niveau`, comme le carreau d'une carrière. `sens` : sa largeur, et ses sillons ; le fond est à sa gauche.
-        public struct Aire { public float2 coin, sens; public float largeur, fond, passage, labour, niveau; public bool entaille; }
+        // `pente` : un escalier y descend vers le fond, de `niveau`, de tant par mètre.
+        public struct Aire { public float2 coin, sens; public float largeur, fond, passage, labour, niveau, talus, pente; public bool entaille; }
+        const float SOUS_LES_MARCHES = 0.2f, AUTOUR_DES_MARCHES = 1f, DANS_LES_JOUES = Descente.JOUE; // la terre est à tant sous la pente d'un escalier, une maille au-delà de ses bords : entre deux points, elle ne perce pas
 
         // Un bout de rue ou de rivière : ses deux points, leurs altitudes, sa demi-largeur, ce qu'on y foule et ce qu'on y pave.
         struct Bout { public float2 a, b; public float za, zb, demi, passage, pave, chemin, montee; }
@@ -309,11 +311,12 @@ namespace Forge.Montagne
                     for (int k = 0; k < pres.Length; k++)
                     {
                         var g = aires[pres[k]]; float2 r = p - g.coin; if (math.abs(r.x) > g.largeur + g.fond + 7) continue;
-                        float2 x = new float2(math.dot(r, g.sens), math.dot(r, new float2(-g.sens.y, g.sens.x))); float2 e = math.max(-x, x - new float2(g.largeur, g.fond)); float d = math.max(e.x, e.y); if (d > 6) continue;
+                        float2 x = new float2(math.dot(r, g.sens), math.dot(r, new float2(-g.sens.y, g.sens.x))); float2 e = math.max(-x, x - new float2(g.largeur, g.fond)); float d = math.max(e.x, e.y); if (d > 6) continue; float net = d;
                         if (g.labour > 0 && d < 0) { float beche = g.labour * math.smoothstep(-0.25f, -0.8f, d); labour = math.max(labour, beche); if (beche > 0.2f * g.labour) { float sens = math.atan2(g.sens.y, g.sens.x) / math.PI; c.w = sens - math.floor(sens); } }
                         d += 0.9f * noise.snoise(p * 0.19f) + 0.4f * noise.snoise(p * 0.53f); passage = math.max(passage, g.passage * (0.85f + 0.2f * noise.snoise(p * 0.27f)) * math.smoothstep(1.4f, -0.8f, d));
                         // Le front de taille : le sol tombe d'un coup au niveau du carreau, par bancs.
-                        if (g.entaille) { float front = g.niveau + 0.12f * noise.snoise(p * 0.6f); h = h > front ? math.lerp(h, front, math.smoothstep(0.7f, -0.5f, d)) : math.lerp(h, front, math.smoothstep(4.5f, -0.5f, d)); }
+                        if (g.talus > 0) h = math.lerp(h, g.niveau + 0.04f * noise.snoise(p * 0.5f), math.smoothstep(g.talus, 0, net)); // un terre-plein, raccordé en pente douce
+                        else if (g.entaille) { float front = g.niveau + 0.12f * noise.snoise(p * 0.6f); h = h > front ? math.lerp(h, front, math.smoothstep(0.7f, -0.5f, d)) : math.lerp(h, front, math.smoothstep(4.5f, -0.5f, d)); }
                     }
 
                     // ---------- Les sentiers ----------
@@ -349,6 +352,15 @@ namespace Forge.Montagne
                         float rang = r.montee > 0 && e < 0 ? e - 5 : e; if (rang < vers) { vers = rang; z = math.lerp(r.za, r.zb, t); poids = math.smoothstep(1.9f, 0.3f, e) * sec; }
                     }
                     h = math.lerp(h, z, poids); labour *= math.smoothstep(-0.2f, 0.8f, vers);
+
+                    // ---------- Les escaliers d'une berge ----------
+                    // Après la rue, qui retient sa terre jusqu'à deux pas de son bord : c'est là qu'ils sont creusés.
+                    for (int k = 0; k < pres.Length; k++)
+                    {
+                        var g = aires[pres[k]]; if (g.pente <= 0) continue; float2 r = p - g.coin, x = new float2(math.dot(r, g.sens), math.dot(r, new float2(-g.sens.y, g.sens.x)));
+                        if (x.x < DANS_LES_JOUES - AUTOUR_DES_MARCHES || x.x > g.largeur - DANS_LES_JOUES + AUTOUR_DES_MARCHES || x.y < -0.25f || x.y > g.fond + AUTOUR_DES_MARCHES) continue;
+                        h = math.min(h, math.max(g.niveau - g.pente * g.fond, g.niveau - g.pente * math.max(0, x.y) - SOUS_LES_MARCHES));
+                    }
 
                     // ---------- Les rampes d'un pont ----------
                     // Le tablier passe au-dessus des berges : la terre monte jusqu'à lui, doucement vers les chemins, raide vers l'eau.

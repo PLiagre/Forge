@@ -116,6 +116,32 @@ namespace Forge.Montagne.Tests
             Assert.Greater(regards, 1000); Assert.IsEmpty(fautes, string.Join("\n", fautes));
         }
 
+        // Entre les pierres d'une porte, et entre elles et le mur, il y a du mortier : de face ou de biais, aucun regard n'y passe pour buter
+        // sur les cloisons de la maison. Le vantail a les fentes de ses planches : on ne juge que ce qui l'entoure.
+        [Test]
+        public void Une_porte_de_pierre_n_a_pas_de_jour_entre_ses_pierres()
+        {
+            // Le plein cintre que le kit perce au milieu de sa travée : son axe, son rayon, sa naissance, jusqu'où vont ses pierres, et où est son vantail.
+            const float AXE = -0.75f, RAYON = 0.5f, NAISSANCE = 1.62f, PIERRES = 0.738f, VANTAIL = 0.18f; bool DansLaBaie(float x, float y) => y < NAISSANCE ? Mathf.Abs(x - AXE) < RAYON : new Vector2(x - AXE, y - NAISSANCE).magnitude < RAYON;
+            var pieces = AssetDatabase.LoadAssetAtPath<KitDeMontagne>(KIT).pieces.Where(p => new[] { "rdc_moellons_porte", "rdc_enduit_porte", "rdc_pierre_enduite_porte" }.Any(m => p.nom.StartsWith(m, StringComparison.Ordinal))).ToList(); Assert.AreEqual(5, pieces.Count); var fautes = new List<string>(); int regards = 0;
+            foreach (var p in pieces) for (int n = 0; n < 2; n++)
+                {
+                    var porte = new GameObject(p.nom, typeof(MeshCollider)); porte.transform.position = new Vector3(0, 500, 0);
+                    try
+                    {
+                        var mur = porte.GetComponent<MeshCollider>(); mur.sharedMesh = p.maillages[n]; Physics.SyncTransforms(); var b = p.maillages[n].bounds; var fuites = new List<string>();
+                        foreach (float biais in new[] { 0, 1.2f, -1.2f, 2.5f, -2.5f }) for (float x = b.min.x + 0.04f; x < b.max.x - 0.04f; x += 0.007f) for (float y = 0.03f; y < 2.9f; y += 0.031f)
+                                {
+                                    if (DansLaBaie(x + biais * VANTAIL, y) || biais != 0 && (y > NAISSANCE || Mathf.Abs(x - AXE) > PIERRES)) continue;
+                                    regards++; if (!mur.Raycast(new Ray(new Vector3(x - biais, 500 + y, 1), new Vector3(biais, 0, -1)), out _, 9)) fuites.Add(biais.ToString("0.0") + " " + x.ToString("0.00") + " " + y.ToString("0.00"));
+                                }
+                        if (fuites.Count > 0) fautes.Add(p.nom + ", niveau " + n + " : " + fuites.Count + " regards passent, en " + string.Join(" ; ", fuites.Where((_, k) => k % (1 + fuites.Count / 8) == 0)));
+                    }
+                    finally { UnityEngine.Object.DestroyImmediate(porte); }
+                }
+            Assert.Greater(regards, 100000); Assert.IsEmpty(fautes, string.Join("\n", fautes));
+        }
+
         // Ce qui reste d'une maison brûlée tient sur son emprise, sous son mur, quelle qu'ait été la maison.
         [Test]
         public void Chaque_maison_laisse_une_ruine_a_sa_taille()

@@ -14,18 +14,38 @@ namespace Forge.Montagne
     // Un arbre : son pied, son espèce, sa taille, 1 étant celle de son modèle.
     public struct Pied { public string espece; public float2 ou; public float taille; }
 
+    // L'escalier de pierre qu'on a taillé dans une berge. `haut` : le bord de son palier, au ras du chemin, à la hauteur `niveau` ; il
+    // descend vers `vers`, jusqu'à la terre `bas`. Ses marches sont celles de la pièce `escalier_de_berge`, dans rues.py.
+    public struct Descente
+    {
+        public const string PIECE = "escalier_de_berge";
+        public const float MARCHE = 0.2f, PENTE = 0.625f, DEMI = 0.85f, JOUE = 0.36f, PALIER = 0.95f, DEHORS = DEMI + JOUE; // la hauteur d'une marche ; ce qu'on descend par mètre ; la demi-largeur où l'on passe, l'épaisseur de ses murs ; ce qu'il prend au chemin
+        public float2 haut, vers; public float niveau, bas;
+        public float Longueur => 0.19f + (niveau - bas) / PENTE;
+        // Où l'on est dans l'escalier : à droite de son milieu, en avant de son bord.
+        float2 Dans(float2 p) { float2 q = p - haut; return new float2(math.dot(q, new float2(vers.y, -vers.x)), math.dot(q, vers)); }
+        // Les pieds suivent les marches ; faux hors de l'escalier.
+        public bool Porte(float2 p, out float hauteur) { float2 q = Dans(p); hauteur = niveau - PENTE * math.max(0, q.y - 0.03f); return math.abs(q.x) < DEMI && q.y > -PALIER && q.y < Longueur; }
+        // Ses deux murs, la borne de leur tête comprise.
+        public IEnumerable<Emprise> Joues() { foreach (float s in new[] { -DEHORS, DEMI }) yield return new Emprise { origine = haut, sens = new float2(vers.y, -vers.x), bornes = new float4(s, -0.49f, s + JOUE, Longueur) }; }
+        // Ce qu'on creuse pour lui : la terre passe sous ses marches.
+        public ReliefDuSite.Aire Aire => new ReliefDuSite.Aire { coin = haut - new float2(vers.y, -vers.x) * DEHORS, sens = new float2(vers.y, -vers.x), largeur = 2 * DEHORS, fond = Longueur, passage = 0.95f, niveau = niveau, pente = PENTE };
+    }
+
     // Un bout de terre libre que les gens d'un quartier ont pris : un potager, un étendage, un cimetière. `sens` court le long de son
     // devant ; son fond est à la gauche de `sens`. `mur` : le pan d'enceinte auquel il s'adosse. `lot` : la parcelle vide qu'il occupe en
     // attendant qu'on y bâtisse, ou −1. `closAGauche`, `closADroite` : le mur ou la clôture du voisin la ferme déjà de ce côté.
+    // `niveau` : on y a aplani la terre, à cette hauteur. `descente` : on y vient du chemin par un escalier.
     public sealed class Scene
     {
-        public string sorte, classe; public int zone, lot = -1; public bool closAGauche, closADroite, close; public float2 coin, sens; public float largeur, fond, passage, labour, porte; public uint graine; public (float2 a, float2 b)? mur;
+        public string sorte, classe; public int zone, lot = -1; public bool closAGauche, closADroite, close; public float2 coin, sens; public float largeur, fond, passage, labour, porte; public float? niveau; public Descente? descente; public uint graine; public (float2 a, float2 b)? mur;
         public readonly List<Chose> choses = new List<Chose>(); public readonly List<Pied> arbres = new List<Pied>();
         public float2 VersLeFond => new float2(-sens.y, sens.x);
         public float2 Ici(float x, float z) => coin + sens * x + VersLeFond * z;
         public float2 Milieu => Ici(largeur / 2, fond / 2);
-        public float2 Seuil => mur.HasValue ? Ici(porte, fond + 0.9f) : Ici(porte, -0.9f); // par où l'on y entre ; contre un mur, par l'autre côté
-        public ReliefDuSite.Aire Aire => new ReliefDuSite.Aire { coin = coin, sens = sens, largeur = largeur, fond = fond, passage = passage, labour = labour };
+        public float2 Seuil => descente.HasValue ? descente.Value.haut : mur.HasValue ? Ici(porte, fond + 0.9f) : Ici(porte, -0.9f); // par où l'on y entre ; contre un mur, par l'autre côté
+        public IEnumerable<ReliefDuSite.Aire> Aires { get { yield return Aire; if (descente.HasValue) yield return descente.Value.Aire; } }
+        public ReliefDuSite.Aire Aire => new ReliefDuSite.Aire { coin = coin, sens = sens, largeur = largeur, fond = fond, passage = passage, labour = labour, niveau = niveau ?? 0, talus = niveau.HasValue ? 2.4f : 0 };
     }
 
     // Ce que la ville a fait de ses terrains vides. Entre les cours et les murs, au cœur des îlots, autour des faubourgs, chaque quartier
@@ -58,7 +78,7 @@ namespace Forge.Montagne
         public ScenesDeLaCite(SiteLu site, Func<LotDuSite, bool> habite)
         {
             this.site = site; Reste = new SolLibre(site); zones = site.Zones.Select(z => z.Contour.Select(P).ToArray()).ToArray(); var maisons = site.Lots.Where(habite).ToList(); foyers = maisons.Select(l => P(l.A + l.B) / 2 + P(l.VersLeFond) * l.Fond / 2).ToArray();
-            var germes = Germes(maisons);
+            Riverains(); var germes = Germes(maisons);
             // D'abord ce qui dit chaque quartier, à la plus belle place ; puis tout le reste, au plus près des maisons.
             for (int z = 0; z < zones.Length; z++) foreach (var (nom, _) in GOUTS[site.Zones[z].Classe].Take(PREMIERS)) Etablir(nom, germes.Where(g => g.zone == z).ToList());
             foreach (var g in germes.OrderBy(g => g.rang).ThenBy(g => g.hasard)) Essayer(g);
@@ -172,6 +192,58 @@ namespace Forge.Montagne
             foreach (var (_, k) in essais.OrderByDescending(e => e.vaut)) if (Ouvrir(k, g, x0, x1, z1)) return;
         }
 
+        // ---------- Au bord de l'eau ----------
+
+        // Entre le chemin et l'eau, du côté de la ville, la terre qu'on a aplanie : un débarcadère de part et d'autre du pont, et le lavoir
+        // en aval. À combien de mètres du pont, dans le sens de l'eau ; on s'en éloigne tant que la place est prise.
+        static readonly (string nom, float aval, float2 mesures)[] RIVERAINS = { ("débarcadère", 26, new float2(10.5f, 4.5f)), ("lavoir", 50, new float2(12, 4.5f)), ("débarcadère", -30, new float2(10.5f, 4.5f)) };
+        const float A_L_ABRI = 1.9f, DEPUIS_L_EAU = 3.4f; // la hauteur de cette terre au-dessus de l'eau ; de combien elle s'écarte du bord
+
+        void Riverains()
+        {
+            if (site.Ponts.Count == 0 || site.Eau.Length < 2) return; float2 pont = P(site.Ponts[0].Milieu), ville = site.Place.Select(P).Aggregate(default(float2), (s, p) => s + p) / math.max(1, site.Place.Length);
+            // L'abscisse du pont le long de l'eau, et le sens où elle coule.
+            var axe = site.Eau; var loin = new float[axe.Length]; for (int i = 1; i < axe.Length; i++) loin[i] = loin[i - 1] + math.distance(P(axe[i - 1]), P(axe[i])); float bas = axe[axe.Length - 1].z < axe[0].z ? 1 : -1, au = 0, d = 1e9f;
+            for (int i = 0; i + 1 < axe.Length; i++) { float2 a = P(axe[i]), e = P(axe[i + 1]) - a; float t = math.saturate(math.dot(pont - a, e) / math.max(1e-6f, math.lengthsq(e))), k = math.distance(pont, a + e * t); if (k < d) { d = k; au = math.lerp(loin[i], loin[i + 1], t); } }
+            foreach (var (nom, aval, mesures) in RIVERAINS)
+                for (float plus = 0; plus < 60; plus += 2)
+                {
+                    float x = au + bas * (aval + math.sign(aval) * plus); int i = 0; while (i + 2 < axe.Length && loin[i + 1] < x) i++; float t = (x - loin[i]) / math.max(1e-3f, loin[i + 1] - loin[i]); if (t < 0 || t > 1) break;
+                    float2 ici = math.lerp(P(axe[i]), P(axe[i + 1]), t), cours = math.normalizesafe(P(axe[i + 1]) - P(axe[i])), rive = new float2(-cours.y, cours.x); if (math.dot(rive, ville - ici) < 0) rive = -rive;
+                    // Son devant est au chemin, son fond à l'eau.
+                    float2 sens = new float2(-rive.y, rive.x), coin = ici + rive * (site.LargeurDeLEau / 2 + DEPUIS_L_EAU + mesures.y) - sens * (mesures.x / 2);
+                    var s = new Scene { sorte = nom, coin = coin, sens = sens, largeur = mesures.x, fond = mesures.y, passage = 0.72f, graine = Hacher(coin, 101), porte = nom == "lavoir" ? PORTE_DU_LAVOIR : mesures.x / 2, niveau = math.lerp(axe[i].z, axe[i + 1].z, t) + A_L_ABRI }; bool pris = false;
+                    for (float z = -0.5f; z <= s.fond && !pris; z += 1) for (float w = -0.5f; w <= s.largeur + 0.5f && !pris; w += 1) { float2 p = s.Ici(w, z); pris = Barre(p) || Scenes.Any(q => math.distance(q.Milieu, p) < q.largeur / 2 + 3); }
+                    if (pris) continue; s.zone = Voisine(s.Milieu); s.classe = site.Zones[s.zone].Classe; Descendre(s); if (s.descente.HasValue) Reste.Cadre(coin, sens, s.porte - Descente.DEHORS - 0.5f, s.porte + Descente.DEHORS + 0.5f, math.dot(s.descente.Value.haut - coin, s.VersLeFond), 0, SolLibre.PLEIN);
+                    GENRES[nom].meubler(new Atelier(s)); Scenes.Add(s); Reste.Cadre(coin, sens, -ALLEE, s.largeur + ALLEE, -ALLEE, s.fond + ALLEE); Reste.Cadre(coin, sens, 0, s.largeur, 0, s.fond, SolLibre.PLEIN); break;
+                }
+        }
+
+        // Du chemin qui surplombe une scène à sa porte. L'escalier part du bord du chemin ; la terre où il mène se règle au milieu d'une de
+        // ses marches : aucune n'affleure.
+        const float JUSQU_AU_CHEMIN = 9, AU_BORD = 0.4f;
+        void Descendre(Scene s)
+        {
+            for (float d = 0; d < JUSQU_AU_CHEMIN; d += 0.05f)
+            {
+                float2 p = s.Ici(s.porte, -d);
+                foreach (var r in site.Rues) for (int i = 0; i + 1 < r.Axe.Length; i++)
+                    {
+                        float2 a = P(r.Axe[i]), e = P(r.Axe[i + 1]) - a; float t = math.saturate(math.dot(p - a, e) / math.max(1e-6f, math.lengthsq(e))); if (math.distance(p, a + e * t) > r.LargeurM / 2 + AU_BORD) continue;
+                        float niveau = math.lerp(r.Axe[i].z, r.Axe[i + 1].z, t) + 0.03f, tombe = niveau - s.niveau.Value; if (tombe < 3 * Descente.MARCHE) return;
+                        s.niveau = niveau - (math.floor(tombe / Descente.MARCHE) + 0.5f) * Descente.MARCHE; s.descente = new Descente { haut = p, vers = s.VersLeFond, niveau = niveau, bas = s.niveau.Value }; return;
+                    }
+            }
+        }
+
+        // Le quartier d'un point, ou le plus proche s'il n'est dans aucun.
+        int Voisine(float2 p)
+        {
+            int z = ZoneDe(p); if (z >= 0) return z; float d = 1e9f;
+            for (int i = 0; i < zones.Length; i++) for (int k = 0, j = zones[i].Length - 1; k < zones[i].Length; j = k++) { float2 a = zones[i][j], e = zones[i][k] - a; float loin = math.distance(p, a + e * math.saturate(math.dot(p - a, e) / math.max(1e-6f, math.lengthsq(e)))); if (loin < d) { d = loin; z = i; } }
+            return z;
+        }
+
         // ---------- Ce que chaque quartier aime ----------
 
         const int PREMIERS = 2; // les premiers de chaque liste disent le quartier : chacun l'a au moins une fois, s'il en a la place
@@ -207,6 +279,7 @@ namespace Forge.Montagne
             new Genre { nom = "cimetière", min = new float2(10.5f, 9), max = new float2(22.5f, 16.5f), pente = 0.24f, fois = 1, meubler = Cimetiere },
             new Genre { nom = "simples", min = new float2(7.5f, 7.5f), max = new float2(13.5f, 13.5f), pente = 0.16f, passage = 0.36f, fois = 3, ecart = 30, meubler = Simples },
             new Genre { nom = "jardin noble", min = new float2(12, 10.5f), max = new float2(22.5f, 21), pente = 0.14f, passage = 0.22f, fois = 3, ecart = 26, meubler = JardinNoble },
+            new Genre { nom = "débarcadère", meubler = Debarcadere }, new Genre { nom = "lavoir", meubler = Lavoir }, // au bord de l'eau seulement
         }.ToDictionary(k => k.nom);
         public static IEnumerable<string> PremiersDe(string classe) => GOUTS[classe].Take(PREMIERS).Select(g => g.nom);
         public static IEnumerable<string> Classes => GOUTS.Keys;
@@ -459,6 +532,22 @@ namespace Forge.Montagne
             foreach (float x in new[] { cx - 2.1f, cx + 2.1f }) a.Mettre("banc_de_pierre", x, cz + (x < cx ? 0.9f : -0.9f) * 0, x < cx ? -90 : 90, 0.5f); if (a.Chance(0.6f)) a.Semer("pigeons", 0.6f, 1);
         }
 
+        // La coque qu'on répare, les filets qui sèchent, ce qu'une barque apporte ou emporte. Au milieu, on va au ponton.
+        static void Debarcadere(Atelier a)
+        {
+            for (float z = 0; z < a.D + 0.5f; z += 0.8f) a.Garder(a.W / 2, z, z < 1 ? 1.4f : 0.6f); bool gauche = a.Chance(0.5f); a.Mettre("barque_retournee", gauche ? 2.5f : a.W - 2.5f, a.D - 1.5f, 90, 1.15f, 7); a.Garder(gauche ? 1.2f : a.W - 1.2f, a.D - 1.5f, 1.1f); a.Garder(gauche ? 3.8f : a.W - 3.8f, a.D - 1.5f, 1.1f);
+            a.Mettre("filets", gauche ? a.W - 2.2f : 2.2f, a.D - 1.0f, 0, 1.3f, 6); a.Semer("ballots", 0.85f, 0.3f, a.W - 0.3f, 0.1f, a.D - 1.6f, 0, 20); foreach (string piece in new[] { "tonneau", "panier_1", "caisse_0", "panier_0", "tonneau", "seau" }) if (a.Chance(0.85f)) a.Semer(piece, piece == "caisse_0" ? 0.45f : 0.36f, 0.2f);
+            if (a.Chance(0.6f)) a.Semer("chien_0", 0.5f, 0.2f); a.Semer("oie_" + a.r.NextInt(2), 0.4f, 0.2f); a.Semer("oie_" + a.r.NextInt(2), 0.4f, 0.2f);
+        }
+
+        // Le bassin couvert, le linge qui sèche à côté, le cuvier et les paniers. On s'agenouille tout autour du bassin.
+        const float BASSIN = 2.4f, PORTE_DU_LAVOIR = 3.2f; // on y descend à côté du bassin, pas contre lui
+        static void Lavoir(Atelier a)
+        {
+            float x = a.W - 3.4f; a.Mettre("lavoir", x, a.D - 2.1f, 0, BASSIN); a.Mettre("linge", 2.5f, a.D - 0.7f, 0, 1.15f, 5); a.Garder(1.2f, a.D - 0.7f, 0.8f); a.Garder(3.8f, a.D - 0.7f, 0.8f); a.Garder(PORTE_DU_LAVOIR, 0.4f, 1.4f); a.Garder(PORTE_DU_LAVOIR + 1.4f, 1.4f, 0.7f); for (float z = 0.4f; z < a.D; z += 0.8f) a.Garder(x - BASSIN - 0.5f, z, 0.6f);
+            foreach (string piece in new[] { "cuvier", "panier_1", "panier_0", "tonneau_d_eau", "seau", "seau" }) a.Semer(piece, piece == "cuvier" ? 0.65f : piece == "tonneau_d_eau" ? 0.42f : 0.32f, 0.2f, x - BASSIN, 0.1f, a.D - 0.2f);
+        }
+
         // ---------- Les arbres de personne ----------
 
         void Boisements()
@@ -491,7 +580,7 @@ namespace Forge.Montagne
                 float2 a = P(site.Eau[i]), b = P(site.Eau[i + 1]); float long_ = math.distance(a, b); if (long_ < 0.1f) continue; float2 d = (b - a) / long_;
                 for (float x = 0; x < long_; x += 4.6f) foreach (float cote in new[] { -1f, 1f })
                     {
-                        uint h = Hacher(a + d * x + cote, 113); float2 p = a + d * (x + 3 * Part(h)) + new float2(-d.y, d.x) * (cote * (site.LargeurDeLEau / 2 + 2.6f + 2.4f * Part(math.hash(new uint2(h, 5))))); if (noise.snoise(p * 0.02f + cote * 5) < -0.05f || math.distance(p, new float2(0, 100)) > 520 || Barre(p)) continue;
+                        uint h = Hacher(a + d * x + cote, 113); float2 p = a + d * (x + 3 * Part(h)) + new float2(-d.y, d.x) * (cote * (site.LargeurDeLEau / 2 + 2.6f + 2.4f * Part(math.hash(new uint2(h, 5))))); if (noise.snoise(p * 0.02f + cote * 5) < -0.05f || math.distance(p, new float2(0, 100)) > 520 || Barre(p) || Scenes.Any(q => q.niveau.HasValue && math.distance(q.Milieu, p) < q.largeur / 2 + 2.5f)) continue;
                         Arbres.Add(new Pied { espece = Part(math.hash(new uint2(h, 6))) < 0.72f ? "saule" : "buisson", ou = p, taille = 0.75f + 0.45f * Part(math.hash(new uint2(h, 7))) });
                     }
             }

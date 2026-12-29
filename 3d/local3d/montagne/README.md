@@ -48,7 +48,8 @@ blender -b -P fabriquer.py -- --apercu "rdc_moellons_echoppe,puits" --sortie C:\
 La couleur d'un sommet range quatre nombres : l'ombre cuite, un hasard propre à
 chaque planche ou pierre, l'usure de l'arête, et la lumière de l'intérieur. Pour une
 étoffe, ce dernier nombre dit de combien le vent l'écarte : rien à son attache, tout
-à son bout libre. Sa seconde coordonnée de texture dit sa matière, par son rang dans
+à son bout libre. Pour une bête, il dit ce qui remue d'elle, la tête puis la queue, et une usure
+qui n'est qu'aux bêtes dit à quel rythme (`vivre`, dans `betes.py`). Sa seconde coordonnée de texture dit sa matière, par son rang dans
 `matieres.json`. Le jeu fond ainsi toute une maison en un seul maillage et un seul
 matériau : une maison coûte un appel de dessin.
 
@@ -78,7 +79,20 @@ Rien ne se pose à la main. `Montagne/RangementDeLaCite.cs` met chaque objet là
 usage le veut : du bois près d'une porte, des sacs au grenier et au moulin, des étals
 sur la place, une meule dans la cour d'une étable, des torches aux portes de la ville. Une cour
 montre le métier de sa maison (`DU_METIER`), puis le rang de ses gens (`DU_RANG`). Il refuse le
-milieu d'une rue, un sentier, une maison ou un autre objet ; ses règles sont tenues par `CiteDeMontagneTests`.
+milieu d'une rue, un sentier, une maison ou un autre objet ; ses règles sont tenues par `CiteDeMontagneTests` et
+`VieDeLaCiteTests`.
+
+Trois fichiers le complètent, chacun avec son tirage :
+
+- **Le marché** (`Montagne/MarcheDeLaCite.cs`) : chaque denrée a son bout de la place (`DENREES`), la viande et le poisson
+  près de l'eau, le drap et les épices près de la halle ; au milieu, les tréteaux, les changeurs, le pilori, le mât, le parc
+  des bêtes à vendre et ce qui se vend à même le sol.
+- **Les façades et les portes** (`Montagne/ParuresDeLaCite.cs`) : ce qu'une classe montre (`PAVOIS` : tentures, bannières,
+  niches), ce qu'elle tend en travers de sa rue (`CORDES` : guirlandes, linge), et ce qui attend à sa porte (`Attendre` : un
+  cheval sellé chez le noble, des oies chez le paysan). Il reste trois mètres sous une corde.
+- **Le bord de l'eau et des routes** (`Montagne/RivageDeLaCite.cs`) : les pontons et les barques, l'auge des puits, et hors les
+  murs les calvaires et le camp des marchands de passage. On descend au lavoir et aux barques par un escalier dont la pièce et
+  les pas suivent la même pente (`Descente`, dans `Montagne/ScenesDeLaCite.cs`).
 
 Les terrains vides disent le quartier :
 

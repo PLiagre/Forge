@@ -2153,6 +2153,25 @@
     4.195
    ]
   },
+  "escalier_de_berge": {
+   "famille": "rues",
+   "travees": 0,
+   "triangles": [
+    2294,
+    378,
+    60
+   ],
+   "bas": [
+    -1.348,
+    -4.039,
+    -3.368
+   ],
+   "haut": [
+    1.349,
+    0.985,
+    1.008
+   ]
+  },
   "escalier_de_rue": {
    "famille": "terrasses",
    "travees": 0,
@@ -4051,6 +4070,25 @@
     0.138,
     3.0,
     3.724
+   ]
+  },
+  "halle_voliges": {
+   "famille": "communs",
+   "travees": 6,
+   "triangles": [
+    484,
+    44,
+    4
+   ],
+   "bas": [
+    0.372,
+    0.0,
+    0.256
+   ],
+   "haut": [
+    8.628,
+    1.5,
+    5.993
    ]
   },
   "houe": {
@@ -7021,8 +7059,8 @@
    "famille": "facades",
    "travees": 1,
    "triangles": [
-    1352,
-    256,
+    1448,
+    316,
     4
    ],
    "bas": [
@@ -7154,8 +7192,8 @@
    "famille": "facades",
    "travees": 1,
    "triangles": [
-    1748,
-    256,
+    1844,
+    316,
     4
    ],
    "bas": [
@@ -7173,8 +7211,8 @@
    "famille": "facades",
    "travees": 1,
    "triangles": [
-    1748,
-    256,
+    1844,
+    316,
     4
    ],
    "bas": [
@@ -7382,8 +7420,8 @@
    "famille": "facades",
    "travees": 1,
    "triangles": [
-    1748,
-    256,
+    1844,
+    316,
     4
    ],
    "bas": [
@@ -7401,8 +7439,8 @@
    "famille": "facades",
    "travees": 1,
    "triangles": [
-    1748,
-    256,
+    1844,
+    316,
     4
    ],
    "bas": [
@@ -10251,8 +10289,8 @@
    "famille": "rues",
    "travees": 0,
    "triangles": [
-    5069,
-    1351,
+    5431,
+    1393,
     114
    ],
    "bas": [
@@ -10262,8 +10300,8 @@
    ],
    "haut": [
     1.835,
-    1.11,
-    3.0
+    1.168,
+    3.61
    ]
   },
   "vache_0": {

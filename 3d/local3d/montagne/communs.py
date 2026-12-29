@@ -321,6 +321,26 @@ def halle_sabliere(F, n, graine):
     g.poutre(F, (0, 0, 3.6), (0, 3.0, 3.6), 0.26, 0.24, n, graine, dehors=(0, 0, 1), dos=True, biseau=0.03, bouts=(False, False))
 
 
+def halle_voliges(F, n, graine, travees=6):
+    """Le dessous du toit d'une halle, une travée de 1,5 m : les voliges qui portent les bardeaux, et leurs chevrons. On ne le voit que
+    d'en bas ; la maison, elle, cache le sien."""
+    from kit import Versant
+    V = Versant(travees * TRAVEE)
+    for cote in (0, 1):
+        T = Forme()
+        larges = 9 if n == 0 else 3 if n == 1 else 1
+        for k in range(larges):
+            a, b = (V.l1 + (V.longueur - V.l1) * q / larges for q in (k, k + 1))
+            e = 0.012 * (k % 2) * (n == 0)
+            T.plaque([V.point(a, TRAVEE, -0.035 - e), V.point(b, TRAVEE, -0.035 - e), V.point(b, 0, -0.035 - e), V.point(a, 0, -0.035 - e)], "planches",
+                     [(a, TRAVEE), (b, TRAVEE), (b, 0), (a, 0)], 0.2 + 0.09 * ((k * 5 + 2 * cote) % 7))
+        if n < 2:
+            for k in range(2):
+                y = TRAVEE * (0.25 + 0.5 * k)
+                g.poutre(T, V.point(V.l1 - 0.12, y, -0.10), V.point(V.longueur - 0.06, y, -0.10), 0.09, 0.11, n, graine + 7 * k + cote, dehors=(0.8, 0, -0.6), bouts=(False, False), dos=True)
+        F.ajouter(T, (travees * TRAVEE, 0, 0) if cote else (0, 0, 0), miroir=bool(cote))
+
+
 def roue_de_moulin(F, n, graine):
     """La roue d'un moulin, son arbre dans l'axe y, deux jantes, seize aubes. Origine en son centre."""
     r, l, k = 2.1, 0.9, {0: 24, 1: 16, 2: 10}[n]
@@ -400,6 +420,7 @@ def inscrire(inscrire_):
     inscrire_("halle_poteau", "communs", 0, halle_poteau)
     inscrire_("halle_ferme", "communs", 6, halle_ferme)
     inscrire_("halle_sabliere", "communs", 0, halle_sabliere)
+    inscrire_("halle_voliges", "communs", 6, halle_voliges)
     inscrire_("roue_de_moulin", "communs", 0, roue_de_moulin)
     inscrire_("four", "communs", 0, four)
     inscrire_("fontaine", "communs", 0, fontaine)

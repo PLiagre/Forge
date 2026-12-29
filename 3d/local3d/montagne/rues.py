@@ -1980,7 +1980,7 @@ def treteaux(F, n, graine):
             for s in (-1, 1) if n < 2 else (0,):
                 _poutre(F, (x + s * 0.05, y + s * 0.26, -0.32), (x, y + s * 0.05, zp - 0.10), 0.075, 0.07, min(n, 2), graine + 15 + int(x * 3 + y * 5) + s, dehors=(1, 0, 0), dos=True)
     # Le cadre du fond et sa toile.
-    yf, zh = 1.06, 2.94
+    yf, zh = 1.06, 3.55  # un homme debout passe sous le lambrequin
     for s in (-1, 1):
         _perche(F, n, [(s * 1.62, yf, -0.32), (s * 1.63, yf + 0.01, 1.4), (s * 1.62, yf, zh + 0.06)] if n == 0 else [(s * 1.62, yf, -0.32), (s * 1.62, yf, zh + 0.06)], 0.045, graine + 30 + s)
         if n < 2:
@@ -2028,6 +2028,12 @@ def treteaux(F, n, graine):
         peindre([(-0.16, z0 + 0.5), (0.88, z0 + 0.5), (0.88, z0 + 1.1), (-0.16, z0 + 1.1)], "ecru", 2, 0.9)
     # L'envers de la toile, vu de la ruelle : la même, sans peinture.
     _peau(F, n, "ecru", lambda u, v: ciel(1 - u, v) + (0, 0.004, 0), (12, 6, 1)[n], (3, 1, 1)[n], None, graine + 41, 0.6, dessous=False)
+    if n < 2:
+        # Ce qui la tend : deux lattes en croix, une traverse ; et les pièces d'une toile qui a déjà servi.
+        for k, (a, b) in enumerate(((zp + 0.12, zh - 0.14), (zh - 0.14, zp + 0.12), ((zp + zh) / 2, (zp + zh) / 2 + 0.03))):
+            _poutre(F, (-1.62, yf + 0.03 + 0.03 * k, a), (1.62, yf + 0.03 + 0.03 * k, b), 0.095, 0.03, n, graine + 42 + k, dehors=(0, 1, 0), dos=True)
+        for x, z, l_, h, nom, teinte in ((-0.95, 0.62, 0.34, 0.28, "drap_brun", 0.7), (0.55, 1.28, 0.26, 0.22, "gaude", 0.5), (1.08, 0.40, 0.30, 0.24, "raye_rouge", 0.5)):
+            F.plaque([v3(q, yf - 0.038 + 0.018 * math.sin(3.1 * q + 0.6), z0 + w) for q, w in ((x + l_, z), (x, z + 0.02), (x + 0.02, z + h), (x + l_ - 0.02, z + h - 0.02))], "couleurs", [case(nom, u, w) for u, w in ((0.1, 0.1), (0.9, 0.1), (0.9, 0.9), (0.1, 0.9))], teinte)
     # Les deux rideaux tirés, leur embrasse, un lambrequin entre eux.
     for s in (-1, 1):
         def rideau(u, v, s=s):
@@ -2711,6 +2717,52 @@ def barque_retournee(F, n, graine):
             _tube(F, [(x + 0.10 * math.cos(t), y + 0.10 * math.sin(t), 0.12), (x + 0.15 * math.cos(t), y + 0.15 * math.sin(t), -0.10)], [0.013, 0.011], 4, "fer")
         _tube(F, [(x + 0.02, y, 0.24), (x + 0.10, y - 0.14, 0.62)], [0.014, 0.016], 5, "bois_clair", graine=graine + 86)
         _empile(F, n, "pain", [(0.92, 0.42, -0.04, 0.16, 0.13), (0.92, 0.42, 0.06, 0.13, 0.10), (0.92, 0.42, 0.11, 0.03, 0.03)], (13, 7, 5), graine + 87, 0.9, bosse=0.12, cote=1.0, doux=True)  # l'étoupe
+
+
+def escalier_de_berge(F, n, graine):
+    """Un escalier de pierre couché dans un talus : ses marches usées entre deux murs qui descendent avec elles, une borne de chaque côté
+    en haut. Il part du chemin, au niveau 0, et descend vers -y ; en bas, la terre recouvre les marches qui ne servent pas. La pente
+    des marches est `Descente.PENTE`, dans ScenesDeLaCite.cs."""
+    tirage = random.Random(graine)
+    haut, giron, demi, marches, palier = 0.20, 0.32, 0.85, 13, 0.95
+    pente, bas = haut / giron, -0.16 - giron * (marches - 1)
+    if n == 2:
+        for y0, y1, z0, z1 in ((-0.16, palier, 0.0, 0.0), (bas, -0.16, (bas + 0.03) * pente, -0.08)):
+            F.plaque([(-demi, y0, z0), (demi, y0, z0), (demi, y1, z1), (-demi, y1, z1)], "pierre_taille", [(-demi, y0), (demi, y0), (demi, y1), (-demi, y1)], 0.5, 0.4)
+    else:
+        for k in range(marches):
+            y0, y1, z = -0.16 - giron * k - 0.03, 0.42 if k == 0 else 0.20 - giron * k, -haut * k  # chaque marche passe sous celle d'avant
+            coupes = [-demi] + sorted(tirage.uniform(-0.45, 0.45) for _ in range(1 + (k % 3 == 1))) + [demi] if n == 0 else [-demi, demi]
+            for q, (x0, x1) in enumerate(zip(coupes, coupes[1:])):
+                # Le milieu, où l'on passe, est plus creusé que les bords.
+                use = lambda x: 0.034 * (1 - (x / demi) ** 2) * (n == 0)
+                g.pierre(F, {(i, j, r): ((x0 + 0.004, x1 - 0.004)[i], (y0, y1)[j], (z - haut - 0.06, z - use((x0, x1)[i]) * (1, 0.5)[j])[r]) for i in (0, 1) for j in (0, 1) for r in (0, 1)}, n, graine + 10 * k + q,
+                         couche="pierre_taille" if (k + q) % 4 else "moellons", biseau=0.026, jeu=0.012, faces="agdh")
+        for k, x in enumerate([-demi, -0.28, 0.31] if n == 0 else [-demi]):  # les dalles du palier, au ras du chemin
+            suite = [-demi, -0.28, 0.31, demi]
+            g.bloc(F, x + 0.005, (suite[k + 1] if n == 0 else demi) - 0.005, 0.425, palier + (0.03 * (k - 1) if n == 0 else 0), -0.24, 0.0, n, graine + 180 + k, couche="pierre_taille", biseau=0.026, jeu=0.012, faces="agdhf")
+    for s in (-1, 1):
+        x0, x1 = sorted((s * (demi + 0.005), s * (demi + 0.32)))
+        long_, k, y = 0.66 if n == 0 else 0.99, 0, 0.02
+        while y > bas and n < 2:
+            fin = max(bas, y - long_ * (tirage.uniform(0.85, 1.15) if n == 0 else 1))
+            z = (y + fin) / 2 * pente + 0.30
+            g.bloc(F, x0, x1, fin + 0.004, y - 0.004, z - 1.25, z - 0.08, n, graine + 200 + 9 * k + s, couche="moellons", biseau=0.022, jeu=0.012, faces="agdfh")
+            g.bloc(F, x0 - 0.035, x1 + 0.035, fin - 0.012, y + 0.002, z - 0.085, z + tirage.uniform(-0.01, 0.02), n, graine + 300 + 9 * k + s, biseau=0.028, jeu=0.012, faces="agdfhb")
+            y, k = fin, k + 1
+        if n == 2:
+            for a, b, c, d in (((x0, bas), (x1, bas), (x1, 0.02), (x0, 0.02)),):
+                p = [(q[0], q[1], q[1] * pente + 0.30) for q in (a, b, c, d)]
+                F.plaque(p, "moellons", [(q[0], q[1]) for q in (a, b, c, d)], 0.5, 0.3)
+            for x, sens in ((x0, 1), (x1, -1)):
+                p = [(x, bas, bas * pente - 0.9), (x, 0.02, -0.9), (x, 0.02, 0.30), (x, bas, bas * pente + 0.30)]
+                F.plaque(p[::-1] if sens > 0 else p, "moellons", [(q[1], q[2]) for q in (p[::-1] if sens > 0 else p)], 0.45, 0.2)
+        g.bloc(F, x0 - 0.05, x1 + 0.05, 0.02, 0.44, -0.9, 0.84, n, graine + 400 + s, couche="moellons", faces="agdfh", biseau=0.034, jeu=0.014)
+        g.pierre(F, {(i, j, r): ((x0 - 0.10, x1 + 0.10)[i] + (1, -1)[i] * 0.09 * r, (-0.03, 0.49)[j] + (1, -1)[j] * 0.09 * r, (0.83, 1.0)[r]) for i in (0, 1) for j in (0, 1) for r in (0, 1)}, n, graine + 420 + s, biseau=0.03, jeu=0.012, faces="agdfhb")
+        if n == 0:
+            for k in range(5):
+                y = -0.35 - 0.7 * k + tirage.uniform(-0.15, 0.15)
+                _herbe(F, n, (s * (demi + 0.40), y, y * pente - 0.02), 0.10, 0.30, graine + 500 + k + s, "feuille" if k % 2 else "feuille_vigne", 7)
 
 
 def ponton(F, n, graine):
@@ -4065,7 +4117,7 @@ def inscrire(inscrire_une):
     for f in (etal_poisson, etal_fromage, etal_poterie, etal_boucher, etal_epices, etal_fripier, etal_a_terre_0, etal_a_terre_1, table_de_changeur, balance, ballots, tonneaux_en_pile, coffre, sacs_en_tas,
               chariot_bache, charrette_de_tonneaux, pilori, mat_de_foire, treteaux, guirlande, linge_de_rue,
               cuve_de_tan, pile_de_planches, pile_de_troncs, tas_de_charbon, meule_a_aiguiser, roues_de_charron, pots_au_sechage,
-              filets, barque, barque_retournee, lavoir, ponton,
+              filets, barque, barque_retournee, lavoir, ponton, escalier_de_berge,
               cabane_0, cabane_1, tente, feu_de_camp, tas_d_ordures, charrette_cassee,
               montoir, barre_d_attache, litiere, niche, calvaire, oratoire, tombe_0, tombe_1, tombe_2):
         inscrire_une(f.__name__, "rues", 0, f)

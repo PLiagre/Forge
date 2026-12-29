@@ -67,7 +67,7 @@ namespace Forge.Montagne
                 var droite = voisins.Droite(l); if (droite == null || droite.Rang > l.Rang || droite.Fond < l.Fond - 3) Ligne(fb, b + v * (l.Profondeur + 0.1f), -1);
                 if (tete != null) foreach (var coin in new[] { fa, fb }) Poser(tete, coin, Sol(coin), math.radians(Lacet(P(l.Vers))));
             }
-            var murets = Murets(Site, Sol); var bouts = new Dictionary<int2, (float2 ou, float y, float angle, int fois)>(); int rang = 0;
+            var murets = Murets(Site, Sol, Entrees(scenes.Scenes)); var bouts = new Dictionary<int2, (float2 ou, float y, float angle, int fois)>(); int rang = 0;
             foreach (var m in murets)
             {
                 float longueur = math.distance(m.a, m.b), angle = math.radians(Lacet((m.b - m.a) / longueur)); Poser("muret_" + (rang++ & 1), m.a, m.ya, angle, longueur / T, (m.yb - m.ya) / longueur);
@@ -81,13 +81,17 @@ namespace Forge.Montagne
         public struct Muret { public float2 a, b; public float ya, yb; }
 
         // Ce qui garde les rues en surplomb : à une main de la chaussée, partout où le sol tombe de plus d'un mètre en trois pas. Il
-        // s'ouvre devant une autre rue, un pont, la place et un lot, libre ou bâti.
-        const float BORD_DU_MURET = 0.35f, SURPLOMB = 1.2f;
-        public static List<Muret> Murets(SiteLu site, Func<float, float, float> sol)
+        // s'ouvre devant une autre rue, un pont, la place, un lot, libre ou bâti, et l'entrée d'un jardin ou d'un débarcadère.
+        // `entrees` : où sont ces entrées, et la demi-largeur de chacune.
+        public const float PASSAGE = 1.7f; const float BORD_DU_MURET = 0.35f, SURPLOMB = 1.2f;
+        public static IEnumerable<(float2 ou, float demi)> Entrees(IEnumerable<Scene> scenes) => scenes.Select(s => (s.Seuil, s.descente.HasValue ? Descente.DEHORS + 0.05f : PASSAGE));
+        public static List<Muret> Murets(SiteLu site, Func<float, float, float> sol, IEnumerable<(float2 ou, float demi)> entrees = null)
         {
+            var passages = entrees?.ToList() ?? new List<(float2 ou, float demi)>();
             const float T = KitDeMontagne.TRAVEE; var rend = new List<Muret>(); var place = site.Place; var ponts = LieuxDeLaCite.Ponts(site).ToList(); float S(float2 p) => sol(p.x, p.y); float2 Plan(Vector3 p) => new float2(p.x, p.y);
             bool Libre(float2 p, RueDuSite ici)
             {
+                foreach (var e in passages) if (math.distance(e.ou, p) < e.demi) return false;
                 foreach (var pont in ponts) { math.sincos(math.radians(pont.Cap), out float s, out float c); float2 q = p - Plan(pont.Milieu); if (math.abs(math.dot(q, new float2(c, -s))) < pont.Arches * Ouvrages.ARCHE / 2 + 0.6f && math.abs(math.dot(q, new float2(s, c))) < 3.2f) return false; }
                 foreach (var r in site.Rues) if (r != ici) for (int i = 0; i + 1 < r.Axe.Length; i++) { float2 a = Plan(r.Axe[i]), e = Plan(r.Axe[i + 1]) - a; if (math.distance(p, a + e * math.saturate(math.dot(p - a, e) / math.lengthsq(e))) < r.LargeurM / 2 + 0.2f) return false; }
                 foreach (var l in site.Lots) { float2 q = p - P(l.A); float x = math.dot(q, P(l.Vers)), z = math.dot(q, P(l.VersLeFond)); if (x > -0.5f && x < l.Largeur + 0.5f && z > -0.6f && z < l.Fond + 0.3f) return false; }
