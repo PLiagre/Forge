@@ -22,6 +22,7 @@ from sim.noms import est_une_designation, sources_des_noms
 from sim.paysage import (BOIS, BOURG, CHAMPS, CHANTIER, COUVERTS, INCENDIE, MILLIEMES, PRES, SIEGE, VILLAGE, VILLE,
                          PaysageInvalide, charger_regles, couvert_du_lieu, document_du_paysage, en_milliemes, etats_du_monde,
                          jours_des_temperatures, lire_regles, maisons_du_lieu, terres_du_monde)
+from sim.plan import Plan, Rue
 from sim.tests.test_monde import requete_service
 from sim.tests.test_noms_de_l_atlas import _service_local
 from sim.world import World
@@ -206,17 +207,20 @@ def test_le_tick_ne_calcule_aucun_paysage(monkeypatch):
 # --- Ce qui arrive ce jour-là ---
 
 def test_un_siege_un_chantier_un_incendie_se_lisent_au_bourg(serveur, regles):
+    rue = [(0.0, 0.0), (20.0, 0.0)]
     monde = SimpleNamespace(
         ticks_ecoules=40, sieges={SAVOIE: object()},
         batiments_de_province=[SimpleNamespace(cell_id=SAVOIE, en_chantier=True), SimpleNamespace(cell_id=MILAN, en_chantier=False)],
+        cites={FLANDRE: SimpleNamespace(chantiers=(object(),)), MILAN: SimpleNamespace(chantiers=())},
+        plans={ZAB: Plan(rues=[Rue(1, rue, 4.0, en_chantier=True, foyers=1, travail_requis=10)]), LE_CAIRE: Plan(rues=[Rue(1, rue, 4.0)])},
         quartiers={ZAB: SimpleNamespace(incendies=[SimpleNamespace(tick=39)]), LE_CAIRE: SimpleNamespace(incendies=[SimpleNamespace(tick=1)])})
     etats = etats_du_monde(monde)
-    assert etats == {SAVOIE: (CHANTIER, SIEGE), ZAB: (INCENDIE,)}, "un bâtiment achevé et un vieux feu ne se voient plus"
+    assert etats == {SAVOIE: (CHANTIER, SIEGE), FLANDRE: (CHANTIER,), ZAB: (CHANTIER, INCENDIE)}, "un ouvrage achevé et un vieux feu ne se voient plus"
     publie = serveur.etat_publie.paysage._document
     lus = document_du_paysage(paysage.Publie(publie[0], {c: (e.area_km2, [(l.rang, l.population) for l in e.lieux]) for c, e in publie[2].items()},
                                              publie[3], publie[1], etats, 40, publie[6]), regles)
     portes = {(c["cell_id"], l["rang"]): l["etats"] for c in lus["cells"] for l in c["lieux"] if l["etats"]}
-    assert portes == {(SAVOIE, 0): [CHANTIER, SIEGE], (ZAB, 0): [INCENDIE]}
+    assert portes == {(SAVOIE, 0): [CHANTIER, SIEGE], (FLANDRE, 0): [CHANTIER], (ZAB, 0): [CHANTIER, INCENDIE]}
 
 
 # --- Les chiffres refusés ---

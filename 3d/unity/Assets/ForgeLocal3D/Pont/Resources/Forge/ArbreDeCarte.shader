@@ -53,12 +53,12 @@ Shader "Forge/ArbreDeCarte"
             if (sorte != CONIFERES)
             {
                 vert = lerp(vert * float3(1.25, 1.22, 0.9), vert, smoothstep(112.0, 158.0, jour)); float3 roux = sorte == MELEZES ? TEINTE(188, 146, 70) : h2.x > 0.6 ? TEINTE(154, 104, 58) : h2.x > 0.25 ? TEINTE(166, 134, 70) : TEINTE(126, 82, 54);
-                vert = nu ? TEINTE(120, 104, 88) : lerp(vert, roux, smoothstep(258.0, 288.0, jour));
+                vert = nu ? lerp(TEINTE(134, 124, 112), TEINTE(108, 88, 70), saturate(0.5 + 1.6 * (p.courts.r - 0.5) + 0.5 * (h2.x - 0.5))) : lerp(vert, roux, smoothstep(258.0, 288.0, jour));
             }
             vert = lerp(vert, vert * lerp(float3(1.0, 1.0, 1.0), float3(1.25, 1.12, 0.92), saturate((0.5 - temps.z) / 0.25)), sorte == FEUILLUS ? 1.0 : 0.3);
             // La couleur du pays, comme sur le sol : en bande le long de sa frontière, puis partout quand la vue monte ; et la clarté d'une terre choisie ou survolée.
             float4 teinte = TeinteDuLieu(lieu); float peinte = max(LAVIS * _TerreTraits.z * sqrt(saturate(1.0 - ALaFrontiere(uv) / LargeurDuLisere(_TerreVue.x))), COUVRE * _TerreVue.w);
-            if (teinte.a < 0.95) peinte = max(peinte, COUVRE_D_ECLAT);
+            if (teinte.a < 0.95) peinte = lerp(LAVE_D_ECLAT, max(peinte, COUVRE_D_ECLAT), _TerreVue.w);
             vert = lerp(vert, Laver(teinte.rgb, vert), peinte * trace) * (1.0 + ECLAIRCIE * trace * (CLARTE_DU_SURVOL * Parmi(lieu, _TerreChoisis.zw) + CLARTE_DE_LA_MARQUE * Parmi(lieu, _TerreChoisis.xy)));
             float neige = smoothstep(1.4, -1.6, temps.x + 2.4 * (p.courts.b - 0.5)) * saturate(temps.z / 0.25);
             // Face à la caméra, debout sur l'écran ; le cliché est celui de la hauteur de vue la plus proche.

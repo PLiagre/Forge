@@ -53,10 +53,11 @@ namespace Forge.Pont {
         public Rect Empreinte { get; private set; }
         // Les bourgs dessinés ; nuls sans paysage servi.
         public BourgsDeCarte Bourgs { get; private set; }
-        // Les bois portent-ils leurs arbres ? Une carte qui se lit par ses teintes les retire.
+        // Les bois portent-ils leurs arbres, et les lieux leurs maisons ? Une carte qui se lit par ses teintes retire les arbres.
         public bool Boisee { get; set; } = true;
+        public bool Batie { get; set; } = true;
         // Combien la terre de près, avec ses bourgs, a pris la place de ce que la carte en dit de loin : ses figurines, les noms de ses pays. De 1 à 0.
-        public float DePres => Bourgs == null || !Boisee ? 0f : BourgsDeCarte.Reste(Demi);
+        public float DePres => Bourgs == null || !Batie ? 0f : BourgsDeCarte.Reste(Demi);
 
         internal SolDeCarte(Transform carte, MatiereDuSol m) {
             this.carte = carte; terrain = m.Terrain; decor = Resources.Load<DecorDeCarte>(DecorDeCarte.RESSOURCE);
@@ -146,8 +147,8 @@ namespace Forge.Pont {
 
         private void Avant(ScriptableRenderContext contexte, Camera camera) {
             if (carte == null || (camera.cullingMask & (1 << COUCHE)) == 0) return;
-            var (vue, demi) = Regler(camera); if (!Boisee && !Seule(camera) || lieux == null) return;
-            arbres?.Dessiner(camera, vue, demi, carte); Bourgs?.Dessiner(camera, vue, demi, carte);
+            var (vue, demi) = Regler(camera); if (lieux == null) return; bool seule = Seule(camera);
+            if (Boisee || seule) arbres?.Dessiner(camera, vue, demi, carte); if (Batie || seule) Bourgs?.Dessiner(camera, vue, demi, carte);
         }
         private static bool Seule(Camera camera) => camera.cullingMask == 1 << COUCHE;
         // Pose la grille sous ce que cette caméra voit du sol, et dit aux shaders ce qu'elle en montre. Rend les bornes de ce qu'elle voit et sa demi-hauteur.
@@ -169,7 +170,7 @@ namespace Forge.Pont {
             float exact = Mathf.Max((haut.x - bas.x) / (MAILLES_EN_LARGEUR - 4), (haut.y - bas.y) / (MAILLES_EN_HAUTEUR - 4)), pas = PAS_DE_BASE_KM; while (pas < exact) pas *= 2f;
             float glisse = Mathf.SmoothStep(0f, 1f, (exact / pas - GLISSE_DEPUIS) / (1f - GLISSE_DEPUIS)), double_ = 2f * pas; Vector2 centre = (bas + haut) / 2f;
             Shader.SetGlobalVector(GRILLE, new Vector4(Mathf.Floor((centre.x - MAILLES_EN_LARGEUR * pas / 2f) / double_) * double_ + double_, Mathf.Floor((centre.y - MAILLES_EN_HAUTEUR * pas / 2f) / double_) * double_ + double_, pas, glisse));
-            Shader.SetGlobalVector(BOURG, new Vector4(BourgsDeCarte.Echelle(demi), Boisee || seule ? BourgsDeCarte.Reste(demi) : 0f, 0f, 0f)); Shader.SetGlobalVector(VUE, new Vector4(kmParPixel, demi, RELEVEMENT / 1000f * Plein(demi), seule ? 0f : PartDesPays(demi)));
+            Shader.SetGlobalVector(BOURG, new Vector4(BourgsDeCarte.Echelle(demi), Batie || seule ? BourgsDeCarte.Reste(demi) : 0f, 0f, 0f)); Shader.SetGlobalVector(VUE, new Vector4(kmParPixel, demi, RELEVEMENT / 1000f * Plein(demi), seule ? 0f : PartDesPays(demi)));
             Shader.SetGlobalFloat(SEULE, seule ? 1f : 0f); return (vue, demi);
         }
         // La part du relief dessinée, et celle des teintes, pour une vue de cette demi-hauteur.

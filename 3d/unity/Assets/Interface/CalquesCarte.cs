@@ -398,7 +398,7 @@ namespace Forge.Interface
                     carte.TeinterLieu(cell, rang, lecture.Teinte(cell, rang, duLieu, teinte));
                 }
             }
-            bool nu = lecture.Mode == ModeDeCarte.Relief; carte.MontrerLesPays(!nu); guerre?.MontrerLesNoms(!nu); carte.CouvrirLaTerre(lecture.Mode != ModeDeCarte.Politique);
+            bool nu = lecture.Mode == ModeDeCarte.Relief; carte.MontrerLesPays(!nu); guerre?.MontrerLesNoms(!nu); carte.CouvrirLaTerre(lecture.Mode != ModeDeCarte.Politique, lecture.Mode != ModeDeCarte.Population);
             // Le liseré teint chaque pays de sa couleur le long de sa frontière : hors de la carte politique, il couvrirait la teinte du mode.
             // Les marques des départs ne se lisent que sur la carte politique, dont la légende les dit.
             carte.MontrerLesLiseres(lecture.Mode == ModeDeCarte.Politique); if (lieux != null) lieux.MontrerLesMarques(lecture.Mode == ModeDeCarte.Politique);
