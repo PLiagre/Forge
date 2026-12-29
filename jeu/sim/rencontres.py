@@ -370,17 +370,23 @@ def donner_les_assauts(monde, regles_guerre, ordonnes) -> None:
             _assaillir(monde, armee, regles_guerre)
 
 
+def assaillantes(monde, armee, par_id=None) -> list:
+    """Les armées qui monteraient à l'assaut avec celle-ci : toutes celles qui assiègent la même place sans être en
+    guerre avec elle."""
+    par_id = index_des_maisons(monde) if par_id is None else par_id
+    return [a for a in _siege.assiegeantes(monde, armee.siege) if not _guerre.en_guerre(monde, a.maison, armee.maison, par_id=par_id)]
+
+
 def _assaillir(monde, armee, regles_guerre):
     """Ouvre l'assaut de la place que `armee` assiège : les habitants prennent les armes, et le combat se livre ou attend
     le joueur. Une place que personne ne peut garder tombe aussitôt."""
     cell_id, regles, par_id = armee.siege, _bataille.charger_regles(), index_des_maisons(monde)
-    assaillantes = [a for a in _siege.assiegeantes(monde, cell_id)
-                    if not _guerre.en_guerre(monde, a.maison, armee.maison, par_id=par_id)]
+    montent = assaillantes(monde, armee, par_id)
     assaut, garnison = _siege.photographier(monde, cell_id), _siege.lever_la_garnison(monde, cell_id)
     if garnison is None:
         _guerre.tomber(monde, armee)
         return
-    assaillant = _camp_engage(monde, assaillantes, _bataille.ROLES[0], _commande(monde, assaillantes), regles, regles_guerre, ())
+    assaillant = _camp_engage(monde, montent, _bataille.ROLES[0], _commande(monde, montent), regles, regles_guerre, ())
     engagee, composition = _siege.armer_la_garnison(monde, cell_id, garnison.identifiant, garnison.hommes)
     defenseur = replace(_camp_engage(monde, [garnison], _bataille.ROLES[1], _commande(monde, [garnison]), regles, regles_guerre, ()),
                         engagees=(engagee,), composition=(composition,))
@@ -443,6 +449,11 @@ def force_d_une_levee(monde, maison, hommes, regles, marche=False) -> float:
     """La même force pour les `hommes` que `maison` lèverait : sans faim, sous son chef."""
     fatigue = regles.rencontre["fatigue_de_la_marche"] if marche else 0.0
     return _compter(((hommes, 0.0, fatigue),), _competence(monde, maison, regles), regles)
+
+
+def force_d_une_garnison(monde, maitre, hommes, faim, regles) -> float:
+    """La même force pour les habitants qui gardent leur ville, affamés de `faim`, sous le chef de leur maître."""
+    return _compter(((hommes, faim, 0.0),), _competence(monde, maitre, regles), regles)
 
 
 def battue(monde, identifiant) -> bool:

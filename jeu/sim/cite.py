@@ -473,7 +473,7 @@ def projeter(monde, ville, cell_id, ouvrage, lot=None, usage=None, planches_prom
     elif ouvrage == REPARATION:
         from sim import siege
         de, vers, besoin = 0, 1, siege.besoin_de_la_reparation(monde, cell_id)
-        parts, nom, bras = dict.fromkeys(besoin, [1.0]), siege.charger_regles().reparation["nom"], regles.chantiers["bras_d_un_ouvrage"]
+        parts, nom, bras = dict.fromkeys(besoin, [1.0]), siege.charger_regles().reparation["nom"], _bras_de(ouvrage)
         lieu = siege.lieu_des_degats(monde, cell_id)
         lot = usage = None
     else:
@@ -549,6 +549,10 @@ def salaires_promis_kg(monde, maison, engages=()):
 
 
 def _bras_de(ouvrage):
+    """Les hommes qu'un chantier de cet ouvrage emploie au plus chaque jour."""
+    if ouvrage == REPARATION:
+        from sim import siege
+        return siege.charger_regles().reparation["bras"]
     return charger_regles().chantiers["bras_d_une_maison" if ouvrage == MAISON else "bras_d_un_ouvrage"]
 
 

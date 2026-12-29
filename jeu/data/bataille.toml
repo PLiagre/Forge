@@ -223,12 +223,19 @@ hommes_par_troupe_dedans = [60, 45, 60]
 # La campagne autour de la ville, et la distance au mur où l'assaillant se range.
 marge_du_champ_m = 450
 deploiement_m = 230
+# Tout le tour se garde : le guet prend un homme par tant de mètres de mur, jusqu'à cette part de ceux qu'on a mis
+# aux murs, et se tient sur les pans à plus de tant de mètres du camp ennemi.
+metres_par_guetteur = 10
+guet_au_plus = 0.6
+guet_au_dela_m = 420
 tir_a_la_part_de_portee = 0.6
 # Dans une rue et sur un mur, on se bat de plus près qu'en ligne : ce que valent tous les coups.
 acharnement = 1.5
 # Qui attend tant de secondes derrière les siens cherche une autre rue, pour un détour au plus de tant de fois sa route.
 attente_s = 20
 detour_au_plus = 2.5
+# Une troupe en colonne tient tant de mètres de rue au plus ; plus nombreuse, elle prend aussi les rues voisines.
+colonne_au_plus_m = 45
 # La largeur d'une brèche et celle d'une porte.
 breche_m = 14
 porte_m = 4
@@ -267,8 +274,10 @@ machine_effraie = 0.02
 # Le feu que met une troupe libre dans la ville.
 maisons_brulees_par_s = 0.004
 torche_m = 25
-# La place tenue assez longtemps, le reste de la garnison perd courage, sauf derrière la porte du château.
+# La garnison perd courage quand la place est tenue assez longtemps, ou quand il est entré dans la ville tant
+# d'hommes pour un des siens ; pas derrière la porte close du château.
 coeur_a_tenir_s = 120
+submerges_a = 5
 peur_du_coeur_par_s = 0.01
 
 # Ce que le capitaine compte devant une place (sim/capitaine_d_assaut.py).

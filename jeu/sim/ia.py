@@ -8,7 +8,8 @@ from sim.chantiers import salaire_journee_kg
 from sim.intentions import (
     BatirDansUneProvince, IntentionRefusee, LeverArmee, RepondreEvenement, TYPE_AGRANDIR_LA_VILLE,
     TYPE_AMELIORER_UNE_MAISON, TYPE_AMENAGER_UNE_MAISON, TYPE_ASSIEGER, TYPE_BATIR_SUR_UN_LOT,
-    TYPE_BATIR_DANS_UNE_PROVINCE, TYPE_DECLARER_GUERRE, TYPE_DEPENSER_JAUGE, TYPE_DONNER_UNE_CONSIGNE, TYPE_FIXER_PART, TYPE_LEVER_ARMEE,
+    TYPE_BATIR_DANS_UNE_PROVINCE, TYPE_DECLARER_GUERRE, TYPE_DEPENSER_JAUGE, TYPE_DONNER_L_ASSAUT, TYPE_DONNER_UNE_CONSIGNE,
+    TYPE_FIXER_PART, TYPE_LEVER_ARMEE,
     TYPE_MARCHER, TYPE_OUVRIR_GRENIER, TYPE_RENVOYER_ARMEE, TYPE_REPARER_LES_MURS, TYPE_REPONDRE_EVENEMENT,
     _lieux_de_la_maison, chantiers_deposes, grain_libre, maison_choisie, recevoir_intention,
 )
@@ -21,6 +22,7 @@ CHOIX_LAISSER_FAIRE = 'laisser_faire'
 REGLE_CAMPAGNE = 'campagne_contre_l_ennemi'
 REGLE_GUERRE_NEUVE = 'guerre_pour_une_raison'
 REGLE_SECOURS_D_UNE_PLACE = 'secours_d_une_place'
+REGLE_ASSAUT = 'assaut_d_une_place'
 
 
 def _cle_du_grenier(maison):
@@ -763,15 +765,17 @@ def _propositions_des_armees(monde, maison, cle, regles, par_id=None):
     3. vaincue ou dérobée à son dernier engagement : elle rentre (`armee_battue`) ;
     4. une place de son pays assiégée qu'elle peut secourir : elle y marche (`secours_d_une_place`), si elle
        n'y va ou n'y est pas déjà ; une armée qui assiège ne lâche son siège que pour sa capitale ;
-    5. devant une place, ou en marche par une route libre, tant qu'une guerre l'engage : elle continue ;
-    6. au bourg d'un maître avec qui la maison est en guerre : elle l'assiège (`place_ennemie`) ;
-    7. sinon elle marche vers la plus proche place d'un ennemi au bout d'une route libre
+    5. devant une place que son capitaine juge pouvoir enlever, ses échelles et ses béliers prêts : elle donne
+       l'assaut (`assaut_d_une_place`), une seule fois par place ;
+    6. devant une place, ou en marche par une route libre, tant qu'une guerre l'engage : elle continue ;
+    7. au bourg d'un maître avec qui la maison est en guerre : elle l'assiège (`place_ennemie`) ;
+    8. sinon elle marche vers la plus proche place d'un ennemi au bout d'une route libre
        (`marche_vers_la_place`), ou rentre s'il n'y en a plus à portée (`sans_place_a_prendre`), sa guerre
        finie comprise.
     """
-    from sim import guerre, raisons, rencontres
+    from sim import guerre, raisons, rencontres, siege
     par_id = raisons.index_des_maisons(monde) if par_id is None else par_id
-    propositions = []
+    propositions, assaillies = [], set()
     ennemies = _Ennemies(monde, cle, par_id, regles)
     for armee in sorted((a for a in monde.armees if a.maison == cle), key=lambda a: a.identifiant):
         base = {'armee': armee.identifiant, 'cell_id': armee.cell_id, 'rang': armee.rang, 'hommes': armee.hommes,
@@ -806,6 +810,15 @@ def _propositions_des_armees(monde, maison, cle, regles, par_id=None):
                     maison, {'type': TYPE_MARCHER, 'maison': cle, 'armee': armee.identifiant, 'cell': cid, 'rang': 0},
                     {'regle': secours['regle'], **base, 'place': cid, 'jours_de_marche': secours['jours'],
                      'maitre_de_la_place': secours['maitre']}))
+                continue
+        if armee.siege is not None and armee.siege not in assaillies and guerre.verifier_assaut(monde, cle, armee.identifiant) is None:
+            avis = siege.avis(monde, armee)
+            if not avis['garnison'] or avis['pret'] and avis['rapport'] >= siege.charger_regles().avis['rapport_de_l_ia']:
+                assaillies.add(armee.siege)
+                propositions.append(_proposition(
+                    maison, {'type': TYPE_DONNER_L_ASSAUT, 'maison': cle, 'armee': armee.identifiant},
+                    {'regle': REGLE_ASSAUT, **base, 'place': armee.siege, 'garnison': avis['garnison'], 'rapport': avis['rapport'],
+                     'maitre_de_la_place': monde.cells[armee.siege].lieux[0].maitre}))
                 continue
         barree = ennemies.barrage(armee.cell_id, notre_force)
         if (armee.siege is not None or armee.destination is not None) and _en_campagne(monde, cle, par_id):

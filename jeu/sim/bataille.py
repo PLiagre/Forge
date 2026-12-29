@@ -117,7 +117,7 @@ _FORMES = {
                   "force_perdue_par_fatigue": "u", "force_par_competence": "z", "rapport_pour_livrer": "z",
                   "vivres_laisses": "u", "vivres_perdus": "u"},
     "assaut": {"troupes_maximum": "i", "hommes_par_troupe_dehors": "3i", "hommes_par_troupe_dedans": "3i", "marge_du_champ_m": "p",
-               "deploiement_m": "p", "tir_a_la_part_de_portee": "u", "acharnement": "p", "attente_s": "p", "detour_au_plus": "p", "breche_m": "p", "porte_m": "p", "hauteur_du_mur_m": "p",
+               "deploiement_m": "p", "metres_par_guetteur": "p", "guet_au_plus": "u", "guet_au_dela_m": "p", "tir_a_la_part_de_portee": "u", "acharnement": "p", "attente_s": "p", "detour_au_plus": "p", "colonne_au_plus_m": "p", "breche_m": "p", "porte_m": "p", "hauteur_du_mur_m": "p",
                "front_au_mur_m": "p", "metres_par_echelle": "p", "hommes_par_echelle_et_s": "p",
                "defenseurs_par_echelle": "i", "avantage_du_parapet": "z", "avantage_d_une_tour": "z", "coup_a_l_echelle": "u",
                "couverture_des_creneaux": "u", "traits_d_une_tour": "z", "porte_resiste": "p", "porte_sans_tour": "u",
@@ -125,7 +125,7 @@ _FORMES = {
                "hommes_au_belier": "i", "aux_haches": "u", "defenseurs_a_la_porte": "i", "front_aux_escaliers": "p",
                "ouvrir_une_porte_s": "p", "pres_d_une_porte_m": "p", "machine_tire_tous_les_pas": "i", "machine_use": "u",
                "machine_tue": "z", "machine_effraie": "z", "maisons_brulees_par_s": "z", "torche_m": "p",
-               "coeur_a_tenir_s": "p", "peur_du_coeur_par_s": "z"},
+               "coeur_a_tenir_s": "p", "submerges_a": "p", "peur_du_coeur_par_s": "z"},
     "capitaine_d_assaut": {"renonce_si_pertes": "u", "renonce_au_plus_tard": "u", "part_a_l_echelle": "u", "ecart_des_attaques_m": "p", "peur_qui_appelle": "u",
                            "secteur_m": "p", "reserve_au_mur_m": "p", "ligne_de_reserve_m": "p", "ecart_des_tireurs_m": "p", "hommes_qui_doublent_une_porte": "p",
                            "detour_qui_double_m": "p", "hommes_par_metre_ouvert": "p", "charge_en_vue_m": "p", "contre_une_troupe": "i",
@@ -306,7 +306,7 @@ class Troupe:
         # L'arme dont elle vient, qui combat à pied devant une place, et ce que vaut son coup là où elle est.
         "origine", "avantage", "ancree",
         # Dans un assaut (`sim/assaut.py`) : où elle est, par où elle va, et son ouvrage.
-        "lieu", "voie", "route", "pan", "etendue", "echelles", "franchis", "entree", "u_du_pan", "torche", "attente", "but",
+        "lieu", "voie", "route", "pan", "etendue", "colonne", "echelles", "franchis", "entree", "u_du_pan", "torche", "attente", "but",
     )
 
     def __init__(self):
@@ -327,7 +327,7 @@ class Troupe:
         self.allure = IMMOBILE
         self.avantage, self.ancree = 1.0, False
         self.lieu = self.voie = self.route = self.pan = self.entree = self.u_du_pan = self.but = None
-        self.etendue = self.franchis = self.torche = self.attente = 0.0
+        self.etendue = self.colonne = self.franchis = self.torche = self.attente = 0.0
         self.echelles = 0
 
     @property
@@ -336,7 +336,8 @@ class Troupe:
 
     def former(self):
         """Le front et la profondeur d'après les hommes : les rangs se resserrent quand les hommes tombent. Sur un
-        pan de mur (`etendue`), ils se répandent sur deux rangs au plus."""
+        pan de mur (`etendue`), ils se répandent sur deux rangs au plus ; dans une rue, la file s'arrête à `colonne`
+        mètres, et le reste prend les rues voisines."""
         hommes = self.hommes
         files = self.files if self.files < hommes else (hommes or 1)
         self.front = files * self.espacement
@@ -344,6 +345,8 @@ class Troupe:
         if self.etendue:
             self.front = min(self.etendue, (hommes or 1) * self.espacement)
             self.profondeur = self.ecart_rangs + self.ecart_rangs
+        elif self.colonne and self.profondeur > self.colonne:
+            self.profondeur = self.colonne
         self.demi_front = self.front * _MOITIE
         self.demi_profondeur = self.profondeur * _MOITIE
         self.rayon = self.demi_front + self.demi_profondeur
@@ -1125,7 +1128,8 @@ def _appliquer(bataille, faits):
             faits.append(("deroute", t.identifiant, None, t.hommes))
             if t.melee:
                 _toucher(t, int(t.hommes * a_la_deroute), des_fuyards)
-        _sortir(bataille, t, demi_l, demi_p, faits)
+        if t.en_deroute or t.ordre == SE_REPLIER or not t.hommes:
+            _sortir(bataille, t, demi_l, demi_p, faits)
         if t.hommes != avant:
             t.former()
     rayon2 = peur["rayon_des_amis_m"] * peur["rayon_des_amis_m"]
@@ -1174,6 +1178,8 @@ def _retirer_qui_n_est_plus_suivi(bataille):
     n'attend pas qu'il atteigne son bord."""
     portee = bataille.regles.tir["portee_m"]
     for camp in range(len(ROLES) if bataille.assaut is None else 1):
+        if not any(t.ordre == SE_REPLIER for t in bataille.troupes if t.camp == camp):
+            continue
         en_ordre = [t for t in bataille.troupes if t.camp == camp and t.en_ordre]
         if en_ordre and all(t.ordre == SE_REPLIER and not t.melee and t.distance > portee * portee for t in en_ordre):
             for t in en_ordre:
@@ -1192,7 +1198,7 @@ def _juger(bataille):
     ordonnes = [0, 0]
     debout = [False, False]
     for t in bataille.troupes:
-        if t.en_ordre:
+        if t.en_champ and not t.en_deroute and t.hommes:
             debout[t.camp] = True
             ordonnes[t.camp] += t.hommes
     temps = bataille.regles.temps

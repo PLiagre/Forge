@@ -8,6 +8,7 @@
 - ce que les hommes de l'assiégeant bâtissent devant (`travailler`) : des échelles, un bélier, puis des machines qui
   battent le mur chaque jour. Leur bois est abattu autour de la place, leurs journées sont celles des hommes ;
 - la garnison (`lever_la_garnison`) : des habitants du bourg sous les armes le temps d'un assaut, une armée comme une autre ;
+- ce que le capitaine pense d'un assaut (`avis`), que l'écran montre au joueur et que l'IA lit avant de le donner ;
 - la réparation : un chantier de `cite.py` dans une ville dessinée, et ailleurs des paysans du bourg payés par le maître
   (`relever_les_murs`).
 
@@ -48,6 +49,9 @@ def _texte(valeur, ou):
     return valeur
 
 
+_AVIS = {"ville_ouverte": nombre, "murs_entiers": nombre, "une_breche": nombre, "deux_breches": nombre, "sans_echelles": nombre,
+         "sans_belier": nombre, "chateau_sans_belier": nombre, "porte_entamee": "part", "garnison_ordinaire": entier,
+         "rapport_de_l_ia": nombre}
 _FORMES = {
     "place": {"habitants_d_une_ville_muree": entier, "habitants_d_une_ville_a_tours": entier, "habitants_au_moins": entier,
               "forteresse_close": entier},
@@ -55,7 +59,7 @@ _FORMES = {
     "travaux": {"part_des_hommes": "part", "bras_au_plus": entier, "hommes_par_echelle": entier, "hommes_par_belier": entier,
                 "hommes_par_machine": entier, "machines_au_plus": entier, "tirs_par_jour": nombre, "breches_au_plus": entier},
     "assaut": {"repos_jours": entier, "part_du_sac": "part"},
-    "reparation": {"nom": _texte, "dit": _texte, "porte_bois_kg": nombre, "porte_journees": nombre},
+    "reparation": {"nom": _texte, "dit": _texte, "bras": entier, "porte_bois_kg": nombre, "porte_journees": nombre},
 }
 
 
@@ -67,16 +71,32 @@ class Regles:
     assaut: dict
     reparation: dict
     ouvrages: dict
+    avis: dict
+
+
+def _section(brute, section, formes) -> dict:
+    return {nom: nombre(brute[nom], f"{section}.{nom}", 0, 1) if forme == "part" else forme(brute[nom], f"{section}.{nom}")
+            for nom, forme in formes.items()}
+
+
+def _lire_les_mots(mots) -> tuple:
+    """`((à partir de, clé, mot), …)`, du pire au meilleur : le premier vaut dès zéro, et chacun commence où l'autre finit."""
+    if not isinstance(mots, list) or not mots:
+        raise BatailleInvalide("avis.mots : au moins un mot attendu")
+    lus = tuple((nombre(table(m, f"avis.mots[{i}]", ("a_partir_de", "cle", "mot"))["a_partir_de"], f"avis.mots[{i}].a_partir_de", strict=False),
+                 _texte(m["cle"], f"avis.mots[{i}].cle"), _texte(m["mot"], f"avis.mots[{i}].mot")) for i, m in enumerate(mots))
+    seuils = [seuil for seuil, _cle, _mot in lus]
+    if seuils[0] or seuils != sorted(set(seuils)):
+        raise BatailleInvalide(f"avis.mots : des seuils croissants depuis 0 attendus, reçu {seuils}")
+    return lus
 
 
 def lire_regles(document) -> Regles:
     """Valide un document déjà lu : ses sections et leurs champs, nommés un à un."""
-    table(document, "document du siège", (*_FORMES, "ouvrages"))
-    lues = {}
-    for section, formes in _FORMES.items():
-        brute = table(document[section], section, formes)
-        lues[section] = {nom: nombre(brute[nom], f"{section}.{nom}", 0, 1) if forme == "part" else forme(brute[nom], f"{section}.{nom}")
-                         for nom, forme in formes.items()}
+    table(document, "document du siège", (*_FORMES, "ouvrages", "avis"))
+    lues = {section: _section(table(document[section], section, formes), section, formes) for section, formes in _FORMES.items()}
+    avis = table(document["avis"], "avis", (*_AVIS, "mots"))
+    lues["avis"] = _section(avis, "avis", _AVIS) | {"mots": _lire_les_mots(avis["mots"])}
     ouvrages = table(document["ouvrages"], "ouvrages", OUVRAGES)
     lues["ouvrages"] = {o: {c: nombre(table(ouvrages[o], f"ouvrages.{o}", ("bois_kg", "journees"))[c], f"ouvrages.{o}.{c}")
                             for c in ("bois_kg", "journees")} for o in OUVRAGES}
@@ -417,6 +437,44 @@ def refus_de_l_assaut(monde, armee) -> str | None:
     return None
 
 
+def hommes_pour_un_defenseur(entree, degats, travaux, hommes, defenseurs, regles) -> float:
+    """Combien d'hommes pour un défenseur donneraient à cet assaut une chance sur deux, aux yeux du capitaine : la règle
+    est tirée d'assauts joués par milliers sur les villes du monde. `degats` : ceux de la place (`degats_de`)."""
+    r = regles.avis
+    if not entree.muree:
+        besoin = r["ville_ouverte"]
+    else:
+        breches = sum(reste <= 0 for _genre, _rang, reste in degats)
+        besoin = r["murs_entiers"] if not breches else r["une_breche"] if breches == 1 else r["deux_breches"]
+        if not breches:
+            voulues = max(1, hommes // regles.travaux["hommes_par_echelle"])
+            besoin *= 1.0 + r["sans_echelles"] * (1.0 - min(1.0, travaux.echelles / voulues))
+            besoin *= 1.0 - r["porte_entamee"] * max((1.0 - reste for genre, _rang, reste in degats if genre == PORTE), default=0.0)
+        if not travaux.beliers:
+            besoin *= 1.0 + r["chateau_sans_belier" if entree.chateau else "sans_belier"]
+    return besoin * max(1.0, math.sqrt(math.sqrt(defenseurs / r["garnison_ordinaire"])))
+
+
+def avis(monde, armee) -> dict | None:
+    """Ce que le capitaine pense de l'assaut que cette armée donnerait aujourd'hui avec celles qui assiègent près d'elle,
+    ou None si elle n'assiège rien. `rapport` : la force qu'il mènerait, pour celle qui lui donnerait une chance sur deux ;
+    `pret` : ses hommes ont toutes leurs échelles et leurs béliers, ou n'en ont pas besoin."""
+    from sim import rencontres
+    if armee.siege is None or armee.siege not in monde.sieges:
+        return None
+    cell_id, regles, bataille = armee.siege, charger_regles(), _regles_de_la_bataille()
+    assaillantes = rencontres.assaillantes(monde, armee)
+    defenseurs, hommes = garnison(monde, cell_id), sum(a.hommes for a in assaillantes)
+    entree, travaux, rapport = entree_de(monde, cell_id), monde.sieges[cell_id].travaux or Travaux(), math.inf
+    if defenseurs:
+        besoin = hommes_pour_un_defenseur(entree, degats_de(monde, cell_id, dresser(entree)), travaux, hommes, defenseurs, regles)
+        adverse = rencontres.force_d_une_garnison(monde, _guerre._bourg(monde.cells[cell_id]).maitre, defenseurs, _faim_du_bourg(monde, cell_id), bataille)
+        rapport = rencontres.force_des_armees(monde, assaillantes, bataille, _guerre.charger_regles()) / (besoin * adverse)
+    _seuil, cle, mot = next(ligne for ligne in reversed(regles.avis["mots"]) if rapport >= ligne[0])
+    return {"cle": cle, "mot": mot, "rapport": rapport if defenseurs else None, "hommes": hommes, "garnison": defenseurs,
+            "pret": not entree.muree or ouvrage_suivant(travaux, hommes, regles) in (None, MACHINE)}
+
+
 def _passer_le_sac(monde, cell_id, armee, regles) -> float:
     """La part du grain du bourg que l'armée emporte ; rend les kilos, qui changent de mains sans se perdre."""
     from sim.model import ecrire_stock_marchandise, lire_stock_marchandise
@@ -506,7 +564,7 @@ def relever_les_murs(monde) -> None:
         if cell_id in assiegees or bourg.maitre is None or _cite.site_de(cell_id) is not None:
             continue
         reste = math.ceil(math.fsum(_besoin(d, regles, cite, breche_m)["pose"] for d in degats))
-        bras, _arret = embaucher(monde, cell_id, bourg.maitre, min(reste, cite.chantiers["bras_d_un_ouvrage"]),
+        bras, _arret = embaucher(monde, cell_id, bourg.maitre, min(reste, regles.reparation["bras"]),
                                  _consignes.reserve_kg(monde, cell_id))
         notes, journees = [], float(bras)
         for degat in degats:

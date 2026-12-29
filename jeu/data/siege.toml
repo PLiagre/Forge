@@ -30,7 +30,7 @@ courage = 0.8
 # La part des hommes de l'armée qui travaillent chaque jour devant les murs, et combien au plus trouvent à
 # s'employer.
 part_des_hommes = 0.2
-bras_au_plus = 120
+bras_au_plus = 200
 # Ils font d'abord une échelle pour tant d'hommes, puis un bélier par tant d'hommes (un au moins), puis une machine
 # par tant d'hommes (une au moins), et tant de machines au plus.
 hommes_par_echelle = 20
@@ -47,7 +47,7 @@ breches_au_plus = 2
 # et le charpenter.
 [ouvrages.echelle]
 bois_kg = 60.0
-journees = 1.0
+journees = 4.0
 [ouvrages.belier]
 bois_kg = 3500.0
 journees = 100.0
@@ -61,10 +61,52 @@ repos_jours = 5
 # Une place enlevée est mise à sac : la part du grain du bourg que les vainqueurs emportent dans leurs chars.
 part_du_sac = 0.25
 
+[avis]
+# Ce que le capitaine juge d'un assaut avant de le donner. Il lui faut tant d'hommes contre un défenseur pour une
+# chance sur deux : devant une ville ouverte, un mur entier, un mur d'une brèche, un mur de deux brèches ou plus.
+# Une porte brisée compte comme une brèche.
+ville_ouverte = 0.6
+murs_entiers = 1.6
+une_breche = 0.9
+deux_breches = 0.6
+# Ce qui s'y ajoute devant un mur entier quand toutes les échelles manquent, et partout quand il n'y a pas de
+# bélier : devant un château qui se ferme, il en coûte plus.
+sans_echelles = 0.8
+sans_belier = 0.2
+chateau_sans_belier = 0.6
+# Ce qu'une porte à demi enfoncée en retire, pour ce qui lui manque.
+porte_entamee = 0.4
+# Une garnison plus nombreuse que tant d'hommes se relaie mieux : il en faut deux fois plus à seize fois ce nombre.
+garnison_ordinaire = 700
+# L'IA donne l'assaut quand ses échelles et ses béliers sont prêts et qu'elle a tant de fois ce qu'il faudrait.
+rapport_de_l_ia = 1.8
+# Ce qu'il en dit, à partir de tant de fois ce qu'il faudrait.
+[[avis.mots]]
+a_partir_de = 0.0
+cle = "perdu"
+mot = "perdu d'avance"
+[[avis.mots]]
+a_partir_de = 0.7
+cle = "hasardeux"
+mot = "hasardeux"
+[[avis.mots]]
+a_partir_de = 1.0
+cle = "incertain"
+mot = "incertain"
+[[avis.mots]]
+a_partir_de = 1.5
+cle = "favorable"
+mot = "favorable"
+[[avis.mots]]
+a_partir_de = 2.2
+cle = "sur"
+mot = "gagné d'avance"
+
 [reparation]
-# Les mots du chantier qui répare une ville dessinée.
+# Les mots du chantier qui répare une ville dessinée, et les maçons et charpentiers qui y travaillent chaque jour.
 nom = "Réparer les murs"
 dit = "Les maçons relèvent les pans percés avec leurs pierres tombées, et les charpentiers referment les portes."
+bras = 40
 # Relever une porte brisée : son bois et ses journées. Un pan percé se relève au prix d'autant de mètres de courtine
 # que la brèche est large (data/cite.toml, `ouvrages.courtine`), ses pierres tombées comprises.
 porte_bois_kg = 1800.0

@@ -144,9 +144,11 @@ def _prendre_la_ville(plan, dedans):
     la place, et la porte du château."""
     assaut, place, bataille, r = plan.assaut, plan.place, plan.bataille, plan.r
     dans_les_rues = [e for e in plan.adverses if e.lieu == DEDANS and not (assaut.chateau_clos() and assaut.au_chateau(e))]
+    # Qui charge derrière un des siens à l'arrêt n'y arrivera pas : il ne compte pas, et on lui redonne un ordre.
+    chargent = {t.identifiant for t in dedans if t.ordre == CHARGER and (t.melee or t.route != [])}
     vises = {}
     for t in dedans:
-        if t.ordre == CHARGER:
+        if t.identifiant in chargent:
             vises[t.ocible] = vises.get(t.ocible, 0) + 1
     fermees = [p for p in assaut.portes_de_la_ville() if assaut.portes[p.rang] > 0 and not assaut.ouvertes[p.rang]]
     dehors = any(t.lieu == DEHORS and t.arme != TIREURS for t in plan.siennes)
@@ -157,10 +159,10 @@ def _prendre_la_ville(plan, dedans):
     if gardienne in plan.miennes and (assaut.coeur_tenu_s or not dans_les_rues):
         plan.aller(gardienne, place.coeur)
     sur_la_place = any(_du_point(t, place.noeuds[place.coeur]) < place.demi_place for t in dedans)
-    for t in plan.libres():
-        if t.lieu != DEDANS:
-            continue
-        if t.ordre == CHARGER and bataille.troupes[t.ocible].en_ordre:
+    # Le plus près de l'ennemi choisit d'abord : c'est lui qui a la rue libre.
+    for t in sorted((t for t in plan.libres() if t.lieu == DEDANS),
+                    key=lambda t: (min((_ecart(t, e) for e in dans_les_rues), default=0.0), t.identifiant)):
+        if t.identifiant in chargent and bataille.troupes[t.ocible].en_ordre:
             plan.garder(t)
             continue
         en_vue = [(_ecart(t, e), e.identifiant) for e in dans_les_rues
@@ -372,6 +374,11 @@ def _defendre(plan):
             plan.donner(t, SE_REPLIER)
         return
     menaces = _menaces(plan)
+    if not dedans and not assaut.passages:
+        # Le guet reste à son poste tant que nul n'est entré : l'ennemi peut venir de partout.
+        for t in plan.miennes:
+            if t.identifiant in assaut.guet and t.lieu == MUR:
+                plan.garder(t)
     # Contre qui est entré : la réserve, et les gardes des pans que rien ne menace.
     reserve = [t for t in plan.libres() if t.lieu == DEDANS or t.lieu == MUR and not menaces.get(t.pan)]
     # Les brèches et les portes ouvertes d'abord, de ceux qui sont le plus près : deux troupes derrière chacune.

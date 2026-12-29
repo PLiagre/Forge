@@ -1113,6 +1113,7 @@ def devis_des_ordres(monde, maison, cell_id=None, regles=None) -> dict:
     tiennent ensemble, servis dans l'ordre.
     """
     from sim import batiments as _batiments, intentions as _intentions
+    from sim.siege import avis as avis_d_assaut
     regles = charger_regles() if regles is None else regles
     fiche = _maison(monde, maison)
     if fiche is None:
@@ -1169,7 +1170,7 @@ def devis_des_ordres(monde, maison, cell_id=None, regles=None) -> dict:
             "ordre": _intentions.document_de_l_ordre(monde, armee.identifiant),
             "marche": marche,
             "assieger": {"refus": verifier_siege(monde, maison, armee.identifiant, declarees)},
-            "assaut": {"refus": verifier_assaut(monde, maison, armee.identifiant)},
+            "assaut": {"refus": verifier_assaut(monde, maison, armee.identifiant), "avis": avis_d_assaut(monde, armee)},
             "renvoyer": {"refus": verifier_renvoi(monde, maison, armee.identifiant),
                          "hommes": armee.hommes, "vivres_kg": armee.vivres_kg},
         })
