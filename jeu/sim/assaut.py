@@ -77,6 +77,36 @@ def _longueur(t, route) -> float:
     return total
 
 
+def _force_d_une_porte(place, rang, r) -> float:
+    """Ce que vaut une porte entière, 1 pour celle d'une tour de la ville : moins sans tour, plus au château à chaque étape."""
+    porte = place.portes[rang]
+    return (1.0 if porte.tour else r["porte_sans_tour"]) * (r["porte_du_chateau"] * place.entree.chateau if porte.chateau else 1.0)
+
+
+def _tenue(place, portes, rang, r) -> float:
+    """Ce qui reste à enfoncer d'une porte."""
+    return portes[rang] * _force_d_une_porte(place, rang, r)
+
+
+def cote_a_assaillir(place, champ, pans, portes, r) -> int:
+    """Le pan devant lequel l'assaillant se range : le plus abîmé, le plus près d'une porte faible, en terrain plat.
+
+    `pans`, `portes` : ce qui reste de chacun, de 1 à 0 ; `r` : la section `[assaut]`."""
+    choix, loin = [], r["deploiement_m"]
+    for pan in place.pans:
+        x, y = pan.milieu[0] + pan.nx * loin, pan.milieu[1] + pan.ny * loin
+        pied, camp = champ.noeud(*pan.pied), champ.noeud(x, y)
+        monte = abs(champ.hauteurs[camp] - champ.hauteurs[pied]) / loin
+        # Une brèche d'abord, puis une porte faible ; de la place devant le mur, et des tours en moins.
+        valeur = (1.0 - pans[pan.rang]) * len(ARMES) + max((_DETOUR - _tenue(place, portes, k, r) for k in pan.portes), default=0.0)
+        valeur += sum(p.longueur for p in place.pans if p.abordable and p.nx * pan.nx + p.ny * pan.ny > _DE_FACE
+                      and _ecart(*p.milieu, *pan.milieu) < loin) / loin
+        if not pan.abordable or monte > _PENTE_DU_CAMP or champ.terrain[camp] & EAU or place.barre((x, y), pan.pied):
+            valeur -= len(place.pans)
+        choix.append((-valeur, pan.tours, pan.rang))
+    return min(choix)[-1]
+
+
 class Assaut:
     """L'état de la place pendant l'assaut.
 
@@ -105,7 +135,7 @@ class Assaut:
         self._tous = [self._passage(PORTE, p.rang, p.x, p.y, p.seuil, p.noeud, self.r["porte_m"])
                       for p in place.portes if not p.chateau]
         self._breches = [self._passage(PAN, p.rang, *p.milieu, p.pied, p.couloir, self.r["breche_m"]) for p in place.pans]
-        self.passages, self.cote = [], self._choisir_le_cote(champ)
+        self.passages, self.cote = [], cote_a_assaillir(place, champ, self.pans, self.portes, self.r)
         pan = place.pans[self.cote]
         loin = self.r["deploiement_m"]
         self.camp = (pan.milieu[0] + pan.nx * loin, pan.milieu[1] + pan.ny * loin)
@@ -136,26 +166,8 @@ class Assaut:
 
     # --- Le déploiement ---
 
-    def _choisir_le_cote(self, champ) -> int:
-        """Le pan devant lequel l'assaillant se range : le plus abîmé, le plus près d'une porte faible, en terrain plat."""
-        place, choix = self.place, []
-        for pan in place.pans:
-            loin = self.r["deploiement_m"]
-            x, y = pan.milieu[0] + pan.nx * loin, pan.milieu[1] + pan.ny * loin
-            pied, camp = champ.noeud(*pan.pied), champ.noeud(x, y)
-            monte = abs(champ.hauteurs[camp] - champ.hauteurs[pied]) / loin
-            # Une brèche d'abord, puis une porte faible ; de la place devant le mur, et des tours en moins.
-            valeur = (1.0 - self.pans[pan.rang]) * len(ARMES) + max((_DETOUR - self.tenue_d_une_porte(k) for k in pan.portes), default=0.0)
-            valeur += sum(p.longueur for p in place.pans if p.abordable and p.nx * pan.nx + p.ny * pan.ny > _DE_FACE
-                          and _ecart(*p.milieu, *pan.milieu) < loin) / loin
-            if not pan.abordable or monte > _PENTE_DU_CAMP or champ.terrain[camp] & EAU or place.barre((x, y), pan.pied):
-                valeur -= len(place.pans)
-            choix.append((-valeur, pan.tours, pan.rang))
-        return min(choix)[-1]
-
     def tenue_d_une_porte(self, rang) -> float:
-        """Ce qui reste à enfoncer d'une porte, une tour la rendant plus forte."""
-        return self.portes[rang] * (1.0 if self.place.portes[rang].tour else self.r["porte_sans_tour"])
+        return _tenue(self.place, self.portes, rang, self.r)
 
     def deployer(self, bataille):
         """Range l'assaillant devant le côté choisi, et la garnison sur les pans les plus près de lui."""
@@ -438,9 +450,10 @@ class Assaut:
         return self._vers_l_ennemi(t, cible)
 
     def _repli(self, bataille, t):
-        """L'assaillant regagne le bord du champ derrière son camp ; le défenseur, le château ou la place."""
+        """L'assaillant regagne le bord du champ derrière son camp ; le défenseur, le château, ou la place s'il ne se ferme pas."""
         if t.camp == _DEFENSEUR:
-            return self._route(t, self._bout(self.place.refuge))
+            # Qui fuit court à la place, où l'on se reprend, tant qu'elle n'est pas perdue.
+            return self._route(t, self._bout(self.place.refuge if t.en_ordre or self.coeur_tenu_s else self.place.coeur))
         champ = bataille.champ
         demi_l, demi_p = champ.largeur_m * _MOITIE, champ.profondeur_m * _MOITIE
         # Le bord dans la direction du camp, ou dans la sienne s'il en est plus loin que du centre.
@@ -866,15 +879,16 @@ class Assaut:
 
     def _enfoncer(self, bataille, t, r, dt, faits):
         rang = t.ocible
-        porte = self.place.portes[rang]
         if self.portes[rang] <= 0 or self.ouvertes[rang]:
             t.ordre, t.ocible = TENIR, None
             return
-        # Un bélier par porte ; sans bélier, les haches.
-        au_belier = sum(1 for a in bataille.troupes[:t.identifiant] if a.ordre == ENFONCER and a.route == [] and a.en_ordre and not a.camp)
-        hommes = min(t.hommes, r["hommes_au_belier"])
-        effort = hommes * dt * (1.0 if au_belier < self.beliers else r["aux_haches"])
-        self.portes[rang] -= effort / (r["porte_resiste"] * (1.0 if porte.tour else r["porte_sans_tour"]))
+        # Une troupe au bélier par porte, tant qu'il y en a, et une autre à la hache : il n'y a pas de place pour plus.
+        portes = [a.ocible for a in bataille.troupes[:t.identifiant] if a.ordre == ENFONCER and a.route == [] and a.en_ordre and not a.camp]
+        if portes.count(rang) > 1:
+            return
+        au_belier = rang not in portes and len(set(portes)) < self.beliers
+        effort = min(t.hommes, r["hommes_au_belier"]) * dt * (1.0 if au_belier else r["aux_haches"])
+        self.portes[rang] -= effort / (r["porte_resiste"] * _force_d_une_porte(self.place, rang, r))
         if self.portes[rang] <= 0:
             self.portes[rang] = 0.0
             faits.append(("porte_brisee", t.identifiant, rang, 0))

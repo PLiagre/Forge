@@ -1,0 +1,71 @@
+# Le siège et l'assaut d'une place (sim/siege.py, MODELE.md « Le siège et l'assaut »).
+#
+# Une armée qui assiège affame la place (data/guerre.toml). Elle peut aussi l'enlever : ses hommes bâtissent
+# devant les murs des échelles, un bélier et des machines, puis donnent l'assaut, qui se livre comme une bataille
+# (data/bataille.toml, `[assaut]`). Les habitants prennent les armes pour garder leurs murs. Un mur percé et une
+# porte brisée restent jusqu'à ce qu'on les répare.
+#
+# Ce fichier se modifie sans toucher au code. Valeurs de niveau 2 : plausibles, jamais sourcées.
+
+[place]
+# Une ville sans site dessiné a son mur si elle avait tant d'habitants à son premier jour, et des tours si elle en
+# avait tant. Le mur que son maître trace et achève passe devant.
+habitants_d_une_ville_muree = 2000
+habitants_d_une_ville_a_tours = 6000
+# Un bourg plus petit se dessine comme s'il avait tant d'habitants : une place, deux portes, quelques rues.
+habitants_au_moins = 300
+# La forteresse d'une ville dessinée se ferme à partir de cette étape : ses défenseurs s'y replient.
+forteresse_close = 2
+
+[garnison]
+# La part des habitants du bourg qui prend les armes le jour d'un assaut ; multipliée par le facteur « levee » du
+# lieu (data/modificateurs.toml), qu'une forteresse agrandie augmente.
+part_des_habitants = 0.12
+# La part de ces hommes qui tirent des créneaux ; les autres tiennent le mur à la main.
+part_des_tireurs = 0.35
+# Des bourgeois ne valent pas des hommes d'armes : leur courage, celui d'un soldat valant 1.
+courage = 0.8
+
+[travaux]
+# La part des hommes de l'armée qui travaillent chaque jour devant les murs, et combien au plus trouvent à
+# s'employer.
+part_des_hommes = 0.2
+bras_au_plus = 120
+# Ils font d'abord une échelle pour tant d'hommes, puis un bélier par tant d'hommes (un au moins), puis une machine
+# par tant d'hommes (une au moins), et tant de machines au plus.
+hommes_par_echelle = 20
+hommes_par_belier = 2000
+hommes_par_machine = 1200
+machines_au_plus = 5
+# Une machine tire tant de fois par jour ; chaque pierre use le mur comme pendant un assaut
+# (`assaut.machine_use`, data/bataille.toml).
+tirs_par_jour = 96
+# Quand le mur a tant de brèches, les machines se taisent : on veut prendre la ville, pas la raser.
+breches_au_plus = 2
+
+# Ce que chaque ouvrage demande : son bois, abattu autour de la place, et les journées pour l'abattre, le charrier
+# et le charpenter.
+[ouvrages.echelle]
+bois_kg = 60.0
+journees = 1.0
+[ouvrages.belier]
+bois_kg = 3500.0
+journees = 100.0
+[ouvrages.machine]
+bois_kg = 14000.0
+journees = 900.0
+
+[assaut]
+# Après un assaut repoussé, les hommes se relèvent tant de jours avant le suivant.
+repos_jours = 5
+# Une place enlevée est mise à sac : la part du grain du bourg que les vainqueurs emportent dans leurs chars.
+part_du_sac = 0.25
+
+[reparation]
+# Les mots du chantier qui répare une ville dessinée.
+nom = "Réparer les murs"
+dit = "Les maçons relèvent les pans percés avec leurs pierres tombées, et les charpentiers referment les portes."
+# Relever une porte brisée : son bois et ses journées. Un pan percé se relève au prix d'autant de mètres de courtine
+# que la brèche est large (data/cite.toml, `ouvrages.courtine`), ses pierres tombées comprises.
+porte_bois_kg = 1800.0
+porte_journees = 60.0

@@ -253,12 +253,14 @@ def _forcer_les_murs(plan):
     # Une troupe qui faiblit au pied du mur appelle la suivante avant de rompre.
     faiblissent = sum(1 for t in plan.siennes if t.ordre == ESCALADER and t.peur > r["peur_qui_appelle"])
     voulues = max(1, int(len(fantassins) * r["part_a_l_echelle"])) - montent + faiblissent
-    choix = _pans_a_escalader(plan, garde)
+    choix, attaques = _pans_a_escalader(plan, garde), [place.pans[k].milieu for k in en_place] + [place.portes[k].seuil for k in enfoncees]
     for t in sorted((t for t in fantassins if t.identifiant not in plan.pris), key=lambda t: (t.reserve, t.identifiant)):
-        pan = next((p for p in choix if en_place.get(p.rang, 0) < _capacite(plan, p)), None) if voulues > 0 else None
+        pan = _pan_suivant(plan, choix, en_place, attaques) if voulues > 0 else None
         if pan is None or not assaut.echelles and not assaut.au_pied[pan.rang]:
             _attendre(plan, t)
             continue
+        if pan.rang not in en_place:
+            attaques.append(pan.milieu)
         en_place[pan.rang] = en_place.get(pan.rang, 0) + 1
         voulues -= 1
         plan.donner(t, ESCALADER, cible=pan.rang)
@@ -272,8 +274,22 @@ def _capacite(plan, pan) -> int:
     return max(1, int(pan.longueur / plan.assaut.r["front_au_mur_m"]))
 
 
+def _pan_suivant(plan, choix, en_place, attaques):
+    """Le pan où dresser les échelles suivantes : on finit de remplir celui qu'on attaque, puis on en prend un autre, loin
+    des points déjà attaqués, pour que la garnison ait à se partager. None quand tous sont pleins."""
+    r = plan.r
+    libres = [(valeur, p) for valeur, _rang, p in choix if en_place.get(p.rang, 0) < _capacite(plan, p)]
+    entames = [(valeur, p.rang, p) for valeur, p in libres if en_place.get(p.rang)]
+    if entames:
+        return min(entames)[-1]
+    def serre(p):
+        return sum(max(0.0, 1.0 - _loin(p.milieu, a) / r["ecart_des_attaques_m"]) for a in attaques)
+    return min(((valeur + serre(p), p.rang, p) for valeur, p in libres), default=(None,))[-1]
+
+
 def _pans_a_escalader(plan, garde) -> list:
-    """Les pans abordables, du plus facile au plus dur : sa garde par mètre, ses tours, son éloignement du camp."""
+    """`[(valeur, rang, pan), …]` des pans abordables, du plus facile au plus dur : sa garde par mètre, ses tours, son
+    éloignement du camp."""
     assaut, r = plan.assaut, plan.r
     choix = []
     for pan in plan.place.pans:
@@ -285,7 +301,7 @@ def _pans_a_escalader(plan, garde) -> list:
         valeur = (garde.get(pan.rang, 0) / pan.longueur + pan.tours * assaut.r["avantage_d_une_tour"] + loin / r["detour_qui_double_m"]
                   + max(0.0, pan.pente))
         choix.append((valeur, pan.rang, pan))
-    return [pan for _v, _r, pan in sorted(choix)]
+    return sorted(choix)
 
 
 def _attendre(plan, t):

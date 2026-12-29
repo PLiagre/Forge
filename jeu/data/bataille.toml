@@ -240,15 +240,17 @@ hommes_par_echelle_et_s = 0.2
 # En haut de chaque échelle, un homme contre tant de défenseurs ; ce que le parapet et chaque tour ajoutent à
 # leurs coups, et ce que vaut celui de qui monte.
 defenseurs_par_echelle = 2
-avantage_du_parapet = 0.7
-avantage_d_une_tour = 0.15
+avantage_du_parapet = 1.0
+avantage_d_une_tour = 0.5
 coup_a_l_echelle = 0.6
 # La part des traits que les créneaux arrêtent, et ce que chaque tour ajoute à ceux du mur.
-couverture_des_creneaux = 0.6
-traits_d_une_tour = 0.15
+couverture_des_creneaux = 0.7
+traits_d_une_tour = 0.5
 # Une porte résiste à tant de secondes d'un homme au bélier ; sans tour, à cette part seulement.
 porte_resiste = 24000
 porte_sans_tour = 0.4
+# Celle du château, elle, vaut tant de portes de la ville par étape de la forteresse.
+porte_du_chateau = 0.75
 hommes_au_belier = 40
 # Sans bélier, les haches valent cette part de l'effort.
 aux_haches = 0.25
@@ -276,6 +278,8 @@ renonce_si_pertes = 0.35
 renonce_au_plus_tard = 0.5
 # La part de son infanterie qui monte à la fois ; le reste attend hors de portée.
 part_a_l_echelle = 0.6
+# Deux points d'attaque se gênent en dessous de tant de mètres : plus loin, la garnison doit se partager.
+ecart_des_attaques_m = 200
 # Au-delà de cette peur, une troupe au pied du mur appelle la suivante.
 peur_qui_appelle = 0.5
 secteur_m = 420

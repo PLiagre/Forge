@@ -411,9 +411,9 @@ def _en_morts_ordinaires(bourg, morts_par_tick):
     return morts_par_tick / (bourg.population * _constantes.morts_ordinaires_par_habitant_par_tick())
 
 
-def _allumer(monde, cell_id, ville, bourg, releve, depart, vent):
+def _allumer(monde, cell_id, ville, bourg, releve, depart, lots):
     """Le feu : les maisons prises deviennent des ruines, avec leurs chantiers, leurs biens et leur grain."""
-    regles, tick, lots = charger_regles().feu, monde.ticks_ecoules, _courir(releve, depart, vent)
+    regles, tick = charger_regles().feu, monde.ticks_ecoules
     foyers = sum(releve.loges[lot] for lot in lots)
     morts = foyers * _constantes.TAILLE_FOYER * regles["tue"]
     monde.cites = {**monde.cites, cell_id: _cite.bruler(ville, lots, tick)}
@@ -457,7 +457,7 @@ def _une_journee(monde, cell_id, graine):
         etat = replace(etat, fievres=(*etat.fievres, _coucher(monde, cell_id, bourg, releve, rang)))
     if au_feu < releve.feux_par_an:
         depart = _designer(releve.departs, ciel)
-        etat = replace(etat, incendies=(*etat.incendies, _allumer(monde, cell_id, ville, bourg, releve, depart, vent)))
+        etat = replace(etat, incendies=(*etat.incendies, _allumer(monde, cell_id, ville, bourg, releve, depart, _courir(releve, depart, vent))))
         ville = _cite.lire_cite(monde, cell_id)
     if etat != avant:
         monde.quartiers = {**monde.quartiers, cell_id: etat}
@@ -491,6 +491,18 @@ def avancer(monde):
     for cell_id in sorted(villes_dessinees()):
         if cell_id in monde.cells:
             _une_journee(monde, cell_id, graine)
+
+
+def incendier(monde, cell_id, lots):
+    """Le feu qu'un assaut a mis à ces maisons d'une ville dessinée, dans l'ordre où elles ont brûlé : le même incendie que
+    celui qui part tout seul, avec ses ruines, ses morts et son grain perdu."""
+    ville, bourg = _cite.lire_cite(monde, cell_id), next(l for l in monde.cells[cell_id].lieux if l.rang == 0)
+    debout = tuple(lot for lot in lots if lot in ville.maisons)
+    if not debout or bourg.population <= 0:
+        return
+    releve, etat = relever(ville, ranger_en_foyers(bourg.population).nombre), monde.quartiers.get(cell_id, Quartiers())
+    feu = _allumer(monde, cell_id, ville, bourg, releve, debout[0], debout)
+    monde.quartiers = {**monde.quartiers, cell_id: replace(etat, incendies=(*etat.incendies, feu))}
 
 
 def malades(monde, cell_id) -> tuple:

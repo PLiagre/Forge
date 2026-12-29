@@ -7,6 +7,10 @@ au générateur du monde.
 
 Les batailles de capitaines se jouent dans le tick. Celle que le joueur commande reste ouverte et
 retient le jour : ses gestes s'appliquent aussitôt, et la bataille finie rend ses pertes au monde.
+
+L'assaut d'une place est un engagement de plus, qui porte la place (`Engagement.assaut`). L'assiégeant l'ordonne ; les
+habitants prennent les armes pour lui répondre et les rendent le soir. Le vainqueur prend la place ; repoussé,
+l'assiégeant tient toujours son siège. Ce qui touche aux murs est dans `sim/siege.py`.
 """
 from dataclasses import dataclass, replace
 import functools
@@ -17,12 +21,15 @@ from sim import champ as _champ
 import sim.constants as _constantes
 from sim import guerre as _guerre
 from sim import jauges as _jauges
+from sim import siege as _siege
 from sim.lieux import partager
 from sim.model import _NoBadSpatialField
+from sim.place import PAN
 from sim.raisons import chaine, en_conflit, index_des_maisons, tete_du_pays
 
 RENCONTRE, EN_COURS, FINIE, DEROBEE = "rencontre", "en_cours", "finie", "derobee"
 AUCUN_REFUGE = "l'ennemi vous serre : aucun refuge n'est à portée"
+DANS_SES_MURS = "vos gens défendent leur ville : on ne se dérobe pas de ses murs"
 # Le domaine des compétences du chef qui mène une bataille.
 _DOMAINE = "guerre"
 _BOURG = 0
@@ -55,7 +62,8 @@ class Engagement(_NoBadSpatialField):
     """Deux camps au même lieu, de la rencontre à sa fin.
 
     `bataille` n'est là que tant que l'engagement est ouvert. `journal` : les ordres d'une bataille que le
-    joueur a commandée, pour la rejouer ; None quand les capitaines l'ont menée seuls.
+    joueur a commandée, pour la rejouer ; None quand les capitaines l'ont menée seuls. `assaut` : la place telle qu'elle
+    était quand on l'a assaillie (`siege.Assaillie`), None en rase campagne ; `dommages` : ce qu'elle y a perdu.
     """
 
     identifiant: int
@@ -72,15 +80,20 @@ class Engagement(_NoBadSpatialField):
     vivres_kg: float = 0.0
     journal: tuple | None = None
     bataille: object = None
+    assaut: object = None
+    dommages: dict | None = None
 
     def en_document(self) -> dict:
-        """L'engagement entier, pour `to_dict` : son résumé, sa composition et ses ordres."""
+        """L'engagement entier, pour `to_dict` : son résumé, sa composition, ses ordres et sa place."""
         document = resume(self) | {
             "composition": [[[[list(lieu) for lieu in arme] for arme in armee] for armee in camp.composition]
                             for camp in self.camps],
             "engagees": [[{"identifiant": e.identifiant, "effectifs_par_arme": dict(e.effectifs_par_arme),
                            "faim": e.faim, "fatigue": e.fatigue} for e in camp.engagees] for camp in self.camps],
         }
+        if self.assaut is not None:
+            document["place"] = self.assaut.en_document()
+            document["courages"] = [[e.courage for e in camp.engagees] for camp in self.camps]
         if self.journal is not None:
             document["journal"] = [dict(ligne) for ligne in self.journal]
         if self.bataille is not None:
@@ -108,7 +121,8 @@ def en_bataille(monde, armee) -> bool:
 
 
 def resume(engagement) -> dict:
-    """L'engagement tel que `/guerres` le sert."""
+    """L'engagement tel que `/guerres` le sert. `assaut` n'y est que devant une place : ses murs, ce que l'assaillant a
+    bâti, et, l'assaut fini, les pans et les portes percés, les maisons brûlées et le grain emporté."""
     camps = []
     for numero, camp in enumerate(engagement.camps):
         par_arme = camp.hommes_par_arme()
@@ -124,6 +138,13 @@ def resume(engagement) -> dict:
                 "vivres_kg": engagement.vivres_kg}
     if engagement.etat == RENCONTRE:
         document["se_derober"] = {"refus": engagement.refus_de_se_derober}
+    if engagement.assaut is not None:
+        moyens = engagement.assaut.moyens
+        document["assaut"] = {
+            "muree": engagement.assaut.entree.muree, "echelles": moyens.echelles, "beliers": moyens.beliers,
+            "machines": len(moyens.machines),
+            "breches": sum(genre == PAN and reste <= 0 for genre, _rang, reste in engagement.assaut.degats),
+            "dommages": None if engagement.dommages is None else dict(engagement.dommages)}
     return document
 
 
@@ -293,6 +314,19 @@ def _camp_engage(monde, camp, role, commande, regles, regles_guerre, marcheuses)
                       engagees, composition)
 
 
+def _commande(monde, camp) -> str:
+    """Qui mène ce camp : le joueur, s'il commande ses batailles et que sa maison y parle ; sinon le capitaine."""
+    joueur = monde.maison_du_joueur
+    return (_bataille.JOUEUR if monde.commande_ses_batailles and joueur is not None and _qui_parle(monde, camp) == joueur
+            else _bataille.CAPITAINE)
+
+
+def _guerre_entre(monde, par_id, une, autre) -> int:
+    """Le numéro de la guerre qui oppose ces deux maisons, la plus ancienne s'il y en a plusieurs."""
+    return min(g.identifiant for g in monde.guerres if en_conflit(
+        [(g.agresseur, g.defenseur)], set(chaine(monde, par_id, une)), set(chaine(monde, par_id, autre))))
+
+
 def chercher(monde, regles_guerre, par_id, arrivees, marcheuses) -> None:
     """Les rencontres du jour, après la marche. `arrivees` : armée → cellule d'où elle est arrivée ce jour ;
     `marcheuses` : les armées qui ont marché. Un monde sans carte n'a pas de champ : on ne s'y bat pas."""
@@ -305,12 +339,8 @@ def chercher(monde, regles_guerre, par_id, arrivees, marcheuses) -> None:
     for cell_id, rang, camps in rencontres:
         premier = _assaillant(monde, camps, cell_id, par_id, arrivees)
         camps = (camps[premier], camps[1 - premier])
-        joueur = monde.maison_du_joueur
-        commandes = [_bataille.JOUEUR if monde.commande_ses_batailles and joueur is not None
-                     and _qui_parle(monde, camp) == joueur else _bataille.CAPITAINE for camp in camps]
-        oppose = min(g.identifiant for g in monde.guerres if en_conflit(
-            [(g.agresseur, g.defenseur)], set(chaine(monde, par_id, camps[0][0].maison)),
-            set(chaine(monde, par_id, camps[1][0].maison))))
+        commandes = [_commande(monde, camp) for camp in camps]
+        oppose = _guerre_entre(monde, par_id, camps[0][0].maison, camps[1][0].maison)
         engages = tuple(_camp_engage(monde, camp, role, commande, regles, regles_guerre, marcheuses)
                         for camp, role, commande in zip(camps, _bataille.ROLES, commandes))
         nouveau = Engagement(len(monde.batailles), monde.ticks_ecoules, cell_id, rang, oppose, RENCONTRE, engages)
@@ -327,6 +357,62 @@ def chercher(monde, regles_guerre, par_id, arrivees, marcheuses) -> None:
                                   bataille=_preparer(monde, nouveau, regles, True)))
         else:
             _terminer(monde, replace(nouveau, bataille=_preparer(monde, nouveau, regles, False)), regles, False)
+
+
+# --- L'assaut ---------------------------------------------------------------------------
+
+def donner_les_assauts(monde, regles_guerre, ordonnes) -> None:
+    """Les assauts du jour, après les rencontres : un par place, pour les armées de `ordonnes` à qui rien ne l'interdit
+    plus. Toutes celles qui assiègent la place avec elles y montent."""
+    for identifiant in ordonnes:
+        armee = _armee(monde, identifiant)
+        if armee is not None and not en_bataille(monde, identifiant) and _siege.refus_de_l_assaut(monde, armee) is None:
+            _assaillir(monde, armee, regles_guerre)
+
+
+def _assaillir(monde, armee, regles_guerre):
+    """Ouvre l'assaut de la place que `armee` assiège : les habitants prennent les armes, et le combat se livre ou attend
+    le joueur. Une place que personne ne peut garder tombe aussitôt."""
+    cell_id, regles, par_id = armee.siege, _bataille.charger_regles(), index_des_maisons(monde)
+    assaillantes = [a for a in _siege.assiegeantes(monde, cell_id)
+                    if not _guerre.en_guerre(monde, a.maison, armee.maison, par_id=par_id)]
+    assaut, garnison = _siege.photographier(monde, cell_id), _siege.lever_la_garnison(monde, cell_id)
+    if garnison is None:
+        _guerre.tomber(monde, armee)
+        return
+    assaillant = _camp_engage(monde, assaillantes, _bataille.ROLES[0], _commande(monde, assaillantes), regles, regles_guerre, ())
+    engagee, composition = _siege.armer_la_garnison(monde, cell_id, garnison.identifiant, garnison.hommes)
+    defenseur = replace(_camp_engage(monde, [garnison], _bataille.ROLES[1], _commande(monde, [garnison]), regles, regles_guerre, ()),
+                        engagees=(engagee,), composition=(composition,))
+    nouveau = Engagement(len(monde.batailles), monde.ticks_ecoules, cell_id, _BOURG,
+                         _guerre_entre(monde, par_id, armee.maison, garnison.maison), RENCONTRE, (assaillant, defenseur), assaut=assaut)
+    monde.batailles = [*monde.batailles, nouveau]
+    if _bataille.JOUEUR in (assaillant.commande, defenseur.commande):
+        _noter(monde, replace(nouveau, refus_de_se_derober=DANS_SES_MURS if defenseur.commande == _bataille.JOUEUR else None,
+                              bataille=_preparer(monde, nouveau, regles, True)))
+    else:
+        _terminer(monde, replace(nouveau, bataille=_preparer(monde, nouveau, regles, False)), regles, False)
+
+
+def _renoncer(monde, engagement):
+    """L'assaillant ne monte pas : les habitants rendent leurs armes, et le siège continue."""
+    (garnison,) = engagement.camps[1].armees
+    _guerre._dissoudre(monde, _armee(monde, garnison))
+    _noter(monde, replace(engagement, etat=DEROBEE, derobade=0, refus_de_se_derober=None, bataille=None))
+
+
+def _finir_l_assaut(monde, engagement, bataille) -> tuple:
+    """Congédie la garnison et rend la place au monde : `(kilos emportés, dommages)`. Le vainqueur la prend ; repoussé,
+    l'assiégeant garde son siège."""
+    (garnison,) = engagement.camps[1].armees
+    _guerre._dissoudre(monde, _armee(monde, garnison))
+    vivantes = [a for a in (_armee(monde, i) for i in engagement.camps[0].armees) if a.hommes]
+    prise = vivantes and not bataille.issue["vainqueur"]
+    dommages = _siege.rendre_la_place(monde, engagement, bataille.assaut, _la_plus_grosse(vivantes) if prise else None)
+    for identifiant in engagement.camps[0].armees:
+        if not _armee(monde, identifiant).hommes:
+            _guerre._dissoudre(monde, _armee(monde, identifiant))
+    return dommages["sac_kg"], dommages
 
 
 # --- Livrer ou se dérober ---------------------------------------------------------------
@@ -360,10 +446,11 @@ def force_d_une_levee(monde, maison, hommes, regles, marche=False) -> float:
 
 
 def battue(monde, identifiant) -> bool:
-    """Vrai si l'armée a perdu son dernier engagement clos : vaincue, ou dérobée."""
+    """Vrai si l'armée a perdu son dernier engagement clos en rase campagne : vaincue, ou dérobée. Un assaut repoussé
+    laisse l'assiégeant devant la place : il n'est pas battu."""
     for engagement in reversed(getattr(monde, "batailles", ())):
         camp = next((n for n, c in enumerate(engagement.camps) if identifiant in c.armees), None)
-        if camp is None or engagement.etat not in (FINIE, DEROBEE):
+        if camp is None or engagement.assaut is not None or engagement.etat not in (FINIE, DEROBEE):
             continue
         return camp == (engagement.derobade if engagement.etat == DEROBEE else 1 - engagement.issue["vainqueur"])
     return False
@@ -481,16 +568,31 @@ def _rendre_les_hommes(monde, identifiant, composition, comptes):
 
 
 def _terminer(monde, engagement, regles, commandee):
-    """Joue ce qui reste de la bataille et la rend au monde : les hommes, les vivres du vaincu, sa retraite.
-
-    Le vainqueur garde sa route, son siège et sa place sur une arête. `commandee` : le journal se garde.
+    """Joue ce qui reste de la bataille et la rend au monde : les hommes, puis ce que perd le vaincu (`_retirer`), ou la
+    place après un assaut (`_finir_l_assaut`). `commandee` : le journal se garde.
     """
     bataille = _bataille.jouer(engagement.bataille)
     comptes = _bataille.bilan(bataille)["camps"]
     for camp, du_camp in zip(engagement.camps, comptes):
         for identifiant, composition, armee in zip(camp.armees, camp.composition, du_camp["armees"]):
             _rendre_les_hommes(monde, identifiant, composition, armee["armes"])
-    vainqueur = bataille.issue["vainqueur"]
+    if engagement.assaut is None:
+        passes, dommages = _retirer(monde, engagement, bataille.issue["vainqueur"], regles), None
+    else:
+        passes, dommages = _finir_l_assaut(monde, engagement, bataille)
+    _guerre._clore_les_sieges_leves(monde)
+    bilan = tuple({sort: du_camp[sort] for sort in ("morts", "blesses", "fuyards", "restent")}
+                  for du_camp in comptes)
+    _noter(monde, replace(
+        engagement, etat=FINIE, issue=dict(bataille.issue), bilan=bilan, vivres_kg=passes, refus_de_se_derober=None,
+        journal=tuple(dict(ligne) for ligne in bataille.ordres) if commandee else None, bataille=None, dommages=dommages))
+
+
+def _retirer(monde, engagement, vainqueur, regles) -> float:
+    """Le vaincu lève ses sièges, laisse une part de ses vivres et marche vers ses refuges ; rend les kilos passés.
+
+    Le vainqueur garde sa route, son siège et sa place sur une arête.
+    """
     gagnantes, vaincues = engagement.camps[vainqueur].armees, engagement.camps[1 - vainqueur].armees
     _lever_les_sieges(monde, vaincues)
     passes = 0.0
@@ -507,12 +609,7 @@ def _terminer(monde, engagement, regles, commandee):
     for identifiant in gagnantes:
         if not _armee(monde, identifiant).hommes:
             _guerre._dissoudre(monde, _armee(monde, identifiant))
-    _guerre._clore_les_sieges_leves(monde)
-    bilan = tuple({sort: du_camp[sort] for sort in ("morts", "blesses", "fuyards", "restent")}
-                  for du_camp in comptes)
-    _noter(monde, replace(
-        engagement, etat=FINIE, issue=dict(bataille.issue), bilan=bilan, vivres_kg=passes, refus_de_se_derober=None,
-        journal=tuple(dict(ligne) for ligne in bataille.ordres) if commandee else None, bataille=None))
+    return passes
 
 
 # --- La bataille du joueur --------------------------------------------------------------
@@ -521,13 +618,15 @@ def _terminer(monde, engagement, regles, commandee):
 
 def _preparer(monde, engagement, regles, suivie):
     """La bataille au pas 0, de l'entrée gardée par l'engagement : la même à chaque appel."""
-    cid, rang = engagement.cell_id, engagement.rang
+    cid, rang, assaut = engagement.cell_id, engagement.rang, engagement.assaut
     date = _constantes.date_de_tick(engagement.tick)
-    champ = _champ.champ_du_lieu(monde.carte[cid], cid, rang, date["jour_de_l_annee"], regles.champ)
+    champ = (_champ.champ_du_lieu(monde.carte[cid], cid, rang, date["jour_de_l_annee"], regles.champ) if assaut is None
+             else _siege.champ_de_l_assaut(monde, assaut, date["jour_de_l_annee"], regles))
     contexte = {"identifiant": engagement.identifiant, "tick": engagement.tick, "date": date, "cell_id": cid,
                 "rang": rang, "guerre": engagement.guerre, "etat": engagement.etat,
                 "chef": tuple(camp.chef for camp in engagement.camps)}
-    camps = tuple(_bataille.Camp(c.maison, c.role, c.competence, c.engagees, c.commande) for c in engagement.camps)
+    moyens = (None if assaut is None else assaut.moyens, None)
+    camps = tuple(_bataille.Camp(c.maison, c.role, c.competence, c.engagees, c.commande, m) for c, m in zip(engagement.camps, moyens))
     graine = f"{monde.graine}:{engagement.tick}:{engagement.identifiant}"
     return _bataille.preparer(contexte, camps, champ, graine, regles, suivie)
 
@@ -538,7 +637,13 @@ def livrer(monde, engagement):
 
 
 def se_derober(monde, engagement, camp) -> str | None:
-    """Le camp `camp` s'en va ; rend le refus, sans rien écrire, si une de ses armées n'a pas de refuge."""
+    """Le camp `camp` s'en va ; rend le refus, sans rien écrire, si une de ses armées n'a pas de refuge. Devant une place,
+    l'assaillant renonce à l'assaut ; ses défenseurs ne la quittent pas."""
+    if engagement.assaut is not None:
+        if camp:
+            return DANS_SES_MURS
+        _renoncer(monde, engagement)
+        return None
     par_id = index_des_maisons(monde)
     if None in _refuges(monde, engagement, camp, par_id).values():
         return AUCUN_REFUGE
@@ -589,7 +694,7 @@ def conclure(monde) -> None:
                 confier(monde, engagement(monde, ouvert.identifiant), numero, True)
         ouvert = engagement(monde, ouvert.identifiant)
         par_id = index_des_maisons(monde)
-        derobe = None if ouvert.etat != RENCONTRE else next(
+        derobe = None if ouvert.etat != RENCONTRE or ouvert.assaut is not None else next(
             (n for n in range(len(ouvert.camps)) if not _livre(monde, ouvert, n, regles, par_id)), None)
         if derobe is None:
             _terminer(monde, ouvert, regles, True)

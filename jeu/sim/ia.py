@@ -9,7 +9,7 @@ from sim.intentions import (
     BatirDansUneProvince, IntentionRefusee, LeverArmee, RepondreEvenement, TYPE_AGRANDIR_LA_VILLE,
     TYPE_AMELIORER_UNE_MAISON, TYPE_AMENAGER_UNE_MAISON, TYPE_ASSIEGER, TYPE_BATIR_SUR_UN_LOT,
     TYPE_BATIR_DANS_UNE_PROVINCE, TYPE_DECLARER_GUERRE, TYPE_DEPENSER_JAUGE, TYPE_DONNER_UNE_CONSIGNE, TYPE_FIXER_PART, TYPE_LEVER_ARMEE,
-    TYPE_MARCHER, TYPE_OUVRIR_GRENIER, TYPE_RENVOYER_ARMEE, TYPE_REPONDRE_EVENEMENT,
+    TYPE_MARCHER, TYPE_OUVRIR_GRENIER, TYPE_RENVOYER_ARMEE, TYPE_REPARER_LES_MURS, TYPE_REPONDRE_EVENEMENT,
     _lieux_de_la_maison, chantiers_deposes, grain_libre, maison_choisie, recevoir_intention,
 )
 
@@ -588,6 +588,22 @@ def _proposition_de_relever(monde, maison, cle, cell_id):
         {'maison': cle, 'cell': cell_id}, brulee.lot, brulee.usage, 'maison_brulee_se_releve', brulee_au_tick=brulee.tick)])
 
 
+def _est_percee(monde, cell_id):
+    """Vrai si les murs de cette ville dessinée ont été abîmés et que personne ne les répare encore."""
+    from sim import cite
+    if not getattr(monde, 'degats', {}).get(cell_id) or cite.site_de(cell_id) is None:
+        return False
+    return not any(c.ouvrage == cite.REPARATION for c in monde.cites.get(cell_id, cite.Cite()).chantiers)
+
+
+def _proposition_de_reparer(monde, maison, cle, cell_id):
+    """Réparer les murs qu'un assaut a percés dans cette ville, sans attendre le jour du mois."""
+    from sim import cite
+    return _premier_voeu(monde, maison, cle, cell_id, [(
+        cite.REPARATION, None, None, 1, 'murs_perces_se_reparent',
+        {'type': TYPE_REPARER_LES_MURS, 'maison': cle, 'cell': cell_id}, {'degats': len(monde.degats[cell_id])})])
+
+
 def _sur_un_lot(base, lot, usage, regle, **lu):
     """Le vœu de bâtir sur un lot nu, tel que `_premier_voeu` l'examine."""
     from sim import cite
@@ -623,8 +639,8 @@ def _premier_voeu(monde, maison, cle, cell_id, voeux):
 def _propositions_des_syndics(monde, maison, cle, jour_du_mois):
     """Ce que les syndics font pour le maître absent, dans ses villes dessinées : ce qu'il leur a confié, et rien d'autre.
 
-    Ils ouvrent le grenier le jour où la faim dure, relèvent les maisons brûlées, et ouvrent un autre chantier par mois au
-    plus, par les règles que l'IA suit pour elle-même. Chaque geste porte sa ville, pour que le maître le retrouve (`syndics`).
+    Ils ouvrent le grenier le jour où la faim dure, réparent les murs percés, relèvent les maisons brûlées, et ouvrent un
+    autre chantier par mois au plus, par les règles que l'IA suit pour elle-même. Chaque geste porte sa ville, pour que le maître le retrouve (`syndics`).
     """
     from sim import consignes
     propositions = []
@@ -635,9 +651,11 @@ def _propositions_des_syndics(monde, maison, cle, jour_du_mois):
         if secours is not None and any(ligne['cell_id'] == cell_id for ligne in secours['raison']['lieux']):
             propositions.append({**secours, 'syndics': cell_id})
             break  # le grenier ne paie pas deux projets le même jour
-        if jour_du_mois:
+        if consignes.OUVRAGES in confie and _est_percee(monde, cell_id):
+            chantier = _proposition_de_reparer(monde, maison, cle, cell_id)
+        if chantier is None and jour_du_mois:
             chantier = _proposition_de_cite(monde, maison, cle, cell_id, confie)
-        elif consignes.MAISONS in confie and _a_des_ruines(monde, cell_id):
+        elif chantier is None and consignes.MAISONS in confie and _a_des_ruines(monde, cell_id):
             chantier = _proposition_de_relever(monde, maison, cle, cell_id)
         if chantier is not None:
             propositions.append({**chantier, 'syndics': cell_id})
@@ -828,8 +846,10 @@ def decider_intentions(monde, releve, maisons=None):
     t = monde.ticks_ecoules
     propositions = []
     regles = types = guerre_ = None
-    # Le maître de chaque ville dessinée qui a des ruines, et cette ville.
+    # Le maître de chaque ville dessinée qui a des ruines, ou des murs percés, et cette ville.
     brulees = {lieu.maitre: cell_id for cell_id in sorted(getattr(monde, 'cites', {})) if _a_des_ruines(monde, cell_id)
+               for lieu in monde.cells[cell_id].lieux if lieu.rang == 0}
+    percees = {lieu.maitre: cell_id for cell_id in sorted(getattr(monde, 'degats', {})) if _est_percee(monde, cell_id)
                for lieu in monde.cells[cell_id].lieux if lieu.rang == 0}
     a_fermer = _capitales_a_fermer(monde)
     maisons = maisons_de_l_ia(monde) if maisons is None else maisons
@@ -900,9 +920,11 @@ def decider_intentions(monde, releve, maisons=None):
             # La guerre, par les gestes du joueur, un jour où le grenier ne paie rien d'autre.
             if route is None and secours is None and reponse is None and batiment is None and cite is None:
                 propositions.extend(_propositions_de_guerre(monde, maison, cle, *guerre_))
-        elif pleine and cle in brulees and route is None and secours is None:
-            # Les autres jours, elle relève une maison brûlée de sa ville.
-            relevee = _proposition_de_relever(monde, maison, cle, brulees[cle])
+        elif pleine and (cle in percees or cle in brulees) and route is None and secours is None:
+            # Les autres jours, elle répare les murs de sa ville, puis relève ses maisons brûlées.
+            relevee = _proposition_de_reparer(monde, maison, cle, percees[cle]) if cle in percees else None
+            if relevee is None and cle in brulees:
+                relevee = _proposition_de_relever(monde, maison, cle, brulees[cle])
             if relevee is not None:
                 propositions.append(relevee)
         # Les armées en campagne, chaque jour.

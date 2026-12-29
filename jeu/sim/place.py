@@ -71,7 +71,8 @@ _MAISONS_AU_PLUS = 700
 class Entree:
     """Une ville le jour de l'assaut. `contour` : les sommets de son enceinte, ou la limite de ses maisons quand elle
     n'est pas murée. `ferme` : faux quand le rocher du château ferme le contour. `tours` : une tour à chaque sommet.
-    `portes` : `((x, y, nom, avec une tour), …)`. `chateau` : vrai quand la forteresse d'une ville dessinée se ferme."""
+    `portes` : `((x, y, nom, avec une tour), …)`. `chateau` : l'étape de la forteresse d'une ville
+    dessinée, 0 tant qu'elle ne se ferme pas."""
 
     cell_id: int
     nom: str
@@ -82,7 +83,7 @@ class Entree:
     ferme: bool
     tours: bool
     portes: tuple
-    chateau: bool = False
+    chateau: int = 0
 
 
 @dataclass(frozen=True, slots=True)
