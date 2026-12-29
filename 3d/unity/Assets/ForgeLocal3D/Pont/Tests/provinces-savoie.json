@@ -1689,43 +1689,43 @@
    },
    {
     "habitants": 11496,
-    "maitre": "plausible-10434-0",
-    "nom": "campagne de Bourg-en-Bresse, à 18 km à l'ouest",
+    "maitre": "grande-71",
+    "nom": "Genève",
     "rang": 2,
     "reserve_jours": 216.346555
    },
    {
     "habitants": 11500,
-    "maitre": "plausible-10434-0",
-    "nom": "campagne de Bourg-en-Bresse, à 47 km à l'ouest",
+    "maitre": "grande-71",
+    "nom": "La Roche",
     "rang": 3,
     "reserve_jours": 216.248464
    },
    {
     "habitants": 11500,
-    "maitre": "plausible-10434-4",
-    "nom": "campagne de Bourg-en-Bresse, au nord-est",
+    "maitre": "plausible-10434-0",
+    "nom": "Belley",
     "rang": 4,
     "reserve_jours": 216.251362
    },
    {
     "habitants": 11500,
-    "maitre": "grande-71",
-    "nom": "Genève",
+    "maitre": "plausible-10434-0",
+    "nom": "campagne de Bourg-en-Bresse, à 29 km à l'est",
     "rang": 5,
     "reserve_jours": 216.298783
    },
    {
     "habitants": 11495,
-    "maitre": "grande-71",
-    "nom": "Rumilly",
+    "maitre": "plausible-10434-6",
+    "nom": "campagne de Bourg-en-Bresse, à 49 km à l'est",
     "rang": 6,
     "reserve_jours": 216.436712
    },
    {
     "habitants": 11495,
-    "maitre": "plausible-10434-4",
-    "nom": "campagne de Bourg-en-Bresse, à 33 km à l'ouest",
+    "maitre": "plausible-10434-6",
+    "nom": "campagne de Bourg-en-Bresse, au nord-est",
     "rang": 7,
     "reserve_jours": 216.436364
    }

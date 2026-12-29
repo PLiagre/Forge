@@ -16,7 +16,7 @@ import pathlib
 
 from sim.lieux import lieux_de_cellule
 from sim.model import _NoBadSpatialField
-from sim.places import _villes_placees, places_de_cellule, sieges_des_maisons, sieges_poses
+from sim.places import _villes_placees, places_de_cellule, sieges_des_maisons, sieges_poses, villes_posees
 from sim.projection import projeter_epsg3035
 from sim.puissances import PuissanceInvalide, _nombre, _refuser_id, _texte, charger_table
 from sim.vassaux import charger_vassaux
@@ -326,25 +326,34 @@ def ville_de_la_place(place, villes):
     return meilleure[1]
 
 
+def _ancres_avant_les_maitres(monde, table, cellules) -> dict:
+    """Les ancres (`places.ancres_des_bourgs`) de ces cellules, le bourg allant à la maison qui le prendra."""
+    sieges, villes = sieges_des_maisons(table), _villes_placees(monde)
+    poses, (villes_des_bourgs, autres) = sieges_poses(monde, sieges), villes_posees(monde)
+    return {cid: (sieges.get(maison_du_bourg(monde, cid)), villes.get(cid, villes_des_bourgs.get(cid)),
+                  poses.get(cid, ()), autres.get(cid, ())) for cid in cellules}
+
+
 def villes_des_lieux(monde, table=None, frontieres=None) -> dict:
     """(cell_id, rang) → ville de partage la plus proche de chaque lieu d'une cellule partagée.
 
-    Les places sont celles du chargement : le bourg au siège de `maison_du_bourg`, sinon à la plus
-    grande ville placée, les sièges hors du bourg à leur point, et les autres rangs par le tirage de
-    `places_de_cellule`. Le pays et la terre
+    Les places sont celles du chargement, lues sur les ancres du monde (`World.ancres_des_bourgs`) quand il
+    les garde ; avant ses maîtres, elles se calculent : le bourg au siège de `maison_du_bourg`, sinon à la plus
+    grande ville placée ou à la ville sourcée dont il porte le nom, les sièges hors du bourg et les
+    villes sourcées à leur point, et les autres rangs par le tirage de `places_de_cellule`. Le pays et la terre
     sans État des lieux partagés se lisent sur ce seul passage."""
     table = charger_table() if table is None else table
     frontieres = frontieres_du_monde(monde, table) if frontieres is None else frontieres
     partagees = [cid for cid in frontieres.partages if cid in monde.cells]
     if not partagees:
         return {}
-    sieges, villes = sieges_des_maisons(table), _villes_placees(monde)
-    poses = sieges_poses(monde, sieges)
+    ancres = getattr(monde, "ancres_des_bourgs", None)
+    if ancres is None:
+        ancres = _ancres_avant_les_maitres(monde, table, partagees)
     resultat = {}
     for cid in partagees:
         surfaces = [lieu.surface_km2 for lieu in lieux_de_cellule(cid, monde.cells[cid].area_km2)]
-        places = places_de_cellule(cid, monde.carte.get(cid), surfaces,
-                                   sieges.get(maison_du_bourg(monde, cid)), villes.get(cid), poses.get(cid, ()))
+        places = places_de_cellule(cid, monde.carte.get(cid), surfaces, *ancres[cid])
         for rang, place in enumerate(places):
             resultat[cid, rang] = ville_de_la_place(place, frontieres.partages[cid])
     return resultat

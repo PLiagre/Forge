@@ -195,13 +195,13 @@ namespace Forge.Pont.Tests
             // Le premier point d'un lieu, relu au mètre près : la cellule partagée de Pampelune, puis Gênes.
             FormeDeCellule pampelune = formes.De(10192);
             Assert.IsNotNull(pampelune);
-            Anneau(pampelune.Contour[0].Exterieur, 535, 3279339, 2348928);
-            Anneau(pampelune.Lieux[0].Contour[0].Exterieur, 174, 3355768, 2269616);
-            Anneau(pampelune.Lieux[19].Contour[0].Exterieur, 81, 3356738, 2293639);
-            Anneau(formes.De(10456).Lieux[0].Contour[0].Exterieur, 154, 4209237, 2362798);
+            Anneau(pampelune.Contour[0].Exterieur, 534, 3279339, 2348928);
+            Anneau(pampelune.Lieux[0].Contour[0].Exterieur, 134, 3352001, 2262905);
+            Anneau(pampelune.Lieux[19].Contour[0].Exterieur, 110, 3315597, 2246133);
+            Anneau(formes.De(10456).Lieux[0].Contour[0].Exterieur, 166, 4195362, 2356290);
             // Un lieu en plusieurs polygones garde chacun des siens.
-            Assert.AreEqual(3, formes.De(10454).Lieux[10].Contour.Count);
-            Assert.AreEqual(2, formes.De(10260).Lieux[4].Contour.Count);
+            Assert.AreEqual(3, formes.De(10446).Lieux[6].Contour.Count);
+            Assert.AreEqual(2, formes.De(10454).Lieux[11].Contour.Count);
             // La cellule d'un seul lieu.
             Assert.AreEqual(1, formes.De(1412).Lieux.Count);
             Anneau(formes.De(1412).Lieux[0].Contour[0].Exterieur, 6, 5114521, 4351237);

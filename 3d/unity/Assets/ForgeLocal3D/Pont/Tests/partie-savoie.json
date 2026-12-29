@@ -290,10 +290,10 @@
     "identifiant": 7,
     "maison": "grande-3",
     "point": {
-     "latitude": 46.1997452,
-     "longitude": 5.8432971,
-     "x_m": 3999983.734,
-     "y_m": 2574159.048
+     "latitude": 46.2,
+     "longitude": 5.23,
+     "x_m": 3952690.876,
+     "y_m": 2577030.335
     },
     "rang": 0,
     "reste_mortalite": 0.0,
@@ -781,7 +781,7 @@
     "refus": "une seule caserne par province : elle est déjà bâtie"
    },
    "grain_libre_kg": 1000000.0,
-   "hommes_max_du_pays": 368,
+   "hommes_max_du_pays": 510,
    "lieux": [
     {
      "cell_id": 10433,
@@ -790,7 +790,7 @@
     },
     {
      "cell_id": 10433,
-     "hommes_max": 368,
+     "hommes_max": 510,
      "rang": 4
     }
    ],
@@ -821,12 +821,12 @@
     },
     {
      "nom": "Rapport des forces",
-     "points": -8.375597206909225,
+     "points": -8.256503879507074,
      "regle": "hommes",
-     "texte": "Sous les armes, ce pays peut tenir 20 000 hommes, l'adversaire 1 768 hommes.",
+     "texte": "Sous les armes, ce pays peut tenir 20 000 hommes, l'adversaire 1 910 hommes.",
      "valeur": {
       "miens": 20000,
-      "siens": 1768
+      "siens": 1910
      }
     },
     {
@@ -840,7 +840,7 @@
      }
     }
    ],
-   "total": -33.033131453484565
+   "total": -32.91403812608242
   },
   "cible": "grande-3",
   "date": {
@@ -884,11 +884,11 @@
     },
     {
      "nom": "Rapport des forces",
-     "points": 8.375597206909225,
+     "points": 8.256503879507074,
      "regle": "hommes",
-     "texte": "Sous les armes, ce pays peut tenir 1 768 hommes, l'adversaire 20 000 hommes.",
+     "texte": "Sous les armes, ce pays peut tenir 1 910 hommes, l'adversaire 20 000 hommes.",
      "valeur": {
-      "miens": 1768,
+      "miens": 1910,
       "siens": 20000
      }
     },
@@ -903,7 +903,7 @@
      }
     }
    ],
-   "total": -31.28193703966612
+   "total": -31.40103036706827
   },
   "maison": "grande-12",
   "refus": null,
@@ -966,8 +966,8 @@
      "cell_id": 10183,
      "habitants": 52406,
      "rangs": [
-      3,
-      6
+      2,
+      5
      ]
     },
     {
@@ -982,15 +982,14 @@
     },
     {
      "cell_id": 10236,
-     "habitants": 113644,
+     "habitants": 102286,
      "rangs": [
       0,
-      1,
       2,
-      4,
+      3,
       5,
-      8,
-      9,
+      6,
+      7,
       10,
       11,
       12
@@ -1002,7 +1001,7 @@
      "rangs": [
       1,
       2,
-      4,
+      3,
       5,
       7,
       8,
@@ -1149,21 +1148,22 @@
     },
     {
      "cell_id": 10319,
-     "habitants": 58195,
+     "habitants": 69833,
      "rangs": [
+      1,
       2,
-      3,
-      4,
-      7,
-      9
+      5,
+      6,
+      9,
+      12
      ]
     },
     {
      "cell_id": 10320,
      "habitants": 45543,
      "rangs": [
-      3,
-      8
+      1,
+      4
      ]
     },
     {
@@ -1291,9 +1291,10 @@
     },
     {
      "cell_id": 10426,
-     "habitants": 24254,
+     "habitants": 48508,
      "rangs": [
-      5
+      1,
+      8
      ]
     },
     {
@@ -1335,22 +1336,22 @@
      "habitants": 18334,
      "rangs": [
       0,
-      1,
       2,
       3,
-      5
+      4,
+      6
      ]
     }
    ],
    "maison": [
     {
      "cell_id": 10434,
-     "habitants": 57535,
+     "habitants": 57534,
      "rangs": [
       0,
-      2,
-      3,
       4,
+      5,
+      6,
       7
      ]
     },
@@ -1360,45 +1361,46 @@
      "rangs": [
       0,
       2,
-      3,
       4,
       5,
       6,
+      7,
       8
      ]
     },
     {
      "cell_id": 10445,
-     "habitants": 32443,
+     "habitants": 43257,
      "rangs": [
       1,
-      4,
-      7
+      5,
+      9,
+      10
      ]
     },
     {
      "cell_id": 10446,
-     "habitants": 40682,
+     "habitants": 34871,
      "rangs": [
       1,
       2,
-      3,
-      6,
+      4,
+      5,
       7,
-      8,
-      9
+      8
      ]
     },
     {
      "cell_id": 10447,
-     "habitants": 111594,
+     "habitants": 130193,
      "rangs": [
-      1,
+      2,
+      3,
       4,
       5,
-      6,
       7,
-      8
+      8,
+      9
      ]
     }
    ]
@@ -1590,15 +1592,15 @@
    },
    {
     "cell_id": 10434,
-    "rang": 2
-   },
-   {
-    "cell_id": 10434,
-    "rang": 3
-   },
-   {
-    "cell_id": 10434,
     "rang": 4
+   },
+   {
+    "cell_id": 10434,
+    "rang": 5
+   },
+   {
+    "cell_id": 10434,
+    "rang": 6
    },
    {
     "cell_id": 10434,
@@ -1614,10 +1616,6 @@
    },
    {
     "cell_id": 10444,
-    "rang": 3
-   },
-   {
-    "cell_id": 10444,
     "rang": 4
    },
    {
@@ -1630,6 +1628,10 @@
    },
    {
     "cell_id": 10444,
+    "rang": 7
+   },
+   {
+    "cell_id": 10444,
     "rang": 8
    },
    {
@@ -1638,11 +1640,15 @@
    },
    {
     "cell_id": 10445,
-    "rang": 4
+    "rang": 5
    },
    {
     "cell_id": 10445,
-    "rang": 7
+    "rang": 9
+   },
+   {
+    "cell_id": 10445,
+    "rang": 10
    },
    {
     "cell_id": 10446,
@@ -1654,11 +1660,11 @@
    },
    {
     "cell_id": 10446,
-    "rang": 3
+    "rang": 4
    },
    {
     "cell_id": 10446,
-    "rang": 6
+    "rang": 5
    },
    {
     "cell_id": 10446,
@@ -1669,12 +1675,12 @@
     "rang": 8
    },
    {
-    "cell_id": 10446,
-    "rang": 9
+    "cell_id": 10447,
+    "rang": 2
    },
    {
     "cell_id": 10447,
-    "rang": 1
+    "rang": 3
    },
    {
     "cell_id": 10447,
@@ -1686,15 +1692,15 @@
    },
    {
     "cell_id": 10447,
-    "rang": 6
-   },
-   {
-    "cell_id": 10447,
     "rang": 7
    },
    {
     "cell_id": 10447,
     "rang": 8
+   },
+   {
+    "cell_id": 10447,
+    "rang": 9
    }
   ],
   "maison": {
@@ -1708,33 +1714,33 @@
    "chantiers": 0,
    "grenier_nourriture_kg": 1000000.0,
    "greniers_des_vassaux_kg": 0.0,
-   "habitants": 293374,
+   "habitants": 316975,
    "habitants_propres": 21759,
-   "lieux": 30,
+   "lieux": 31,
    "recolte_30j_kg": 0.0
   },
   "vassaux": [
    "plausible-10434-0",
-   "plausible-10434-4",
+   "plausible-10434-6",
    "plausible-10444-0",
-   "plausible-10444-5",
-   "plausible-10445-4",
-   "plausible-10446-3",
-   "plausible-10447-4",
-   "plausible-10447-8",
+   "plausible-10444-6",
+   "plausible-10445-5",
+   "plausible-10446-4",
+   "plausible-10447-2",
+   "plausible-10447-7",
    "vassal-1",
    "vassal-2",
    "vassal-3"
   ],
   "vassaux_tous": [
    "plausible-10434-0",
-   "plausible-10434-4",
+   "plausible-10434-6",
    "plausible-10444-0",
-   "plausible-10444-5",
-   "plausible-10445-4",
-   "plausible-10446-3",
-   "plausible-10447-4",
-   "plausible-10447-8",
+   "plausible-10444-6",
+   "plausible-10445-5",
+   "plausible-10446-4",
+   "plausible-10447-2",
+   "plausible-10447-7",
    "vassal-1",
    "vassal-2",
    "vassal-3"
@@ -1787,12 +1793,12 @@
    {
     "cell_id": 10434,
     "faim_jours": 0,
-    "habitants": 57535,
+    "habitants": 57534,
     "lieux": 5,
     "nom": "Bourg-en-Bresse",
     "recolte_30j_kg": 0.0,
     "reserve_jours": 212.0,
-    "reserve_kg": 9148065.0,
+    "reserve_kg": 9147906.0,
     "seigneur": "Seigneur de Bourg-en-Bresse",
     "tenue": "vassal"
    },
@@ -1811,36 +1817,36 @@
    {
     "cell_id": 10445,
     "faim_jours": 0,
-    "habitants": 32443,
-    "lieux": 3,
+    "habitants": 43257,
+    "lieux": 4,
     "nom": "Berne",
     "recolte_30j_kg": 0.0,
     "reserve_jours": 212.0,
-    "reserve_kg": 5158437.0,
+    "reserve_kg": 6877863.0,
     "seigneur": "Seigneur de Berne",
     "tenue": "autre"
    },
    {
     "cell_id": 10446,
     "faim_jours": 0,
-    "habitants": 40682,
-    "lieux": 7,
+    "habitants": 34871,
+    "lieux": 6,
     "nom": "Chivasso",
     "recolte_30j_kg": 0.0,
     "reserve_jours": 212.0,
-    "reserve_kg": 6468438.0,
+    "reserve_kg": 5544489.0,
     "seigneur": "Marquisat de Montferrat",
     "tenue": "autre"
    },
    {
     "cell_id": 10447,
     "faim_jours": 0,
-    "habitants": 111594,
-    "lieux": 6,
+    "habitants": 130193,
+    "lieux": 7,
     "nom": "Saluces",
     "recolte_30j_kg": 0.0,
     "reserve_jours": 212.0,
-    "reserve_kg": 17743446.0,
+    "reserve_kg": 20700687.0,
     "seigneur": "Marquisat de Saluces",
     "tenue": "autre"
    }
@@ -1850,7 +1856,7 @@
    {
     "cell_id": 10434,
     "grenier_kg": null,
-    "habitants": 34549,
+    "habitants": 34548,
     "lieu": "Bourg-en-Bresse",
     "lieux": 3,
     "maison": "plausible-10434-0",
@@ -1861,11 +1867,11 @@
     "cell_id": 10434,
     "grenier_kg": null,
     "habitants": 22986,
-    "lieu": "campagne de Bourg-en-Bresse, au nord-est",
+    "lieu": "campagne de Bourg-en-Bresse, à 49 km à l'est",
     "lieux": 2,
-    "maison": "plausible-10434-4",
-    "nom": "Seigneur de la campagne de Bourg-en-Bresse, au nord-est",
-    "rang": 4
+    "maison": "plausible-10434-6",
+    "nom": "Seigneur de la campagne de Bourg-en-Bresse, à 49 km à l'est",
+    "rang": 6
    },
    {
     "cell_id": 10444,
@@ -1881,58 +1887,58 @@
     "cell_id": 10444,
     "grenier_kg": null,
     "habitants": 12572,
-    "lieu": "campagne d'Aoste, au sud",
+    "lieu": "campagne d'Aoste, à 60 km au nord-ouest",
     "lieux": 3,
-    "maison": "plausible-10444-5",
-    "nom": "Seigneur de la campagne d'Aoste, au sud",
-    "rang": 5
+    "maison": "plausible-10444-6",
+    "nom": "Seigneur de la campagne d'Aoste, à 60 km au nord-ouest",
+    "rang": 6
    },
    {
     "cell_id": 10445,
     "grenier_kg": null,
-    "habitants": 21628,
+    "habitants": 32442,
     "lieu": "Moudon",
-    "lieux": 2,
-    "maison": "plausible-10445-4",
+    "lieux": 3,
+    "maison": "plausible-10445-5",
     "nom": "Seigneur de Moudon",
-    "rang": 4
+    "rang": 5
    },
    {
     "cell_id": 10446,
     "grenier_kg": null,
     "habitants": 17435,
-    "lieu": "Suse",
+    "lieu": "Ivrée",
     "lieux": 3,
-    "maison": "plausible-10446-3",
-    "nom": "Seigneur de Suse",
-    "rang": 3
-   },
-   {
-    "cell_id": 10447,
-    "grenier_kg": null,
-    "habitants": 55797,
-    "lieu": "Coni",
-    "lieux": 3,
-    "maison": "plausible-10447-4",
-    "nom": "Seigneur de Coni",
+    "maison": "plausible-10446-4",
+    "nom": "Seigneur d'Ivrée",
     "rang": 4
    },
    {
     "cell_id": 10447,
     "grenier_kg": null,
-    "habitants": 18599,
-    "lieu": "Puget-Théniers",
-    "lieux": 1,
-    "maison": "plausible-10447-8",
-    "nom": "Seigneur de Puget-Théniers",
-    "rang": 8
+    "habitants": 55797,
+    "lieu": "Nice",
+    "lieux": 3,
+    "maison": "plausible-10447-2",
+    "nom": "Seigneur de Nice",
+    "rang": 2
+   },
+   {
+    "cell_id": 10447,
+    "grenier_kg": null,
+    "habitants": 37198,
+    "lieu": "campagne de Saluces, au sud",
+    "lieux": 2,
+    "maison": "plausible-10447-7",
+    "nom": "Seigneur de la campagne de Saluces, au sud",
+    "rang": 7
    },
    {
     "cell_id": 10446,
     "grenier_kg": null,
-    "habitants": 60445,
+    "habitants": 54634,
     "lieu": "Pignerol",
-    "lieux": 6,
+    "lieux": 5,
     "maison": "vassal-1",
     "nom": "Savoie-Achaïe",
     "rang": 1
