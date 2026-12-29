@@ -41,6 +41,23 @@ namespace Forge.Pont.Tests {
             for (int k = 0; k + 1 < ordre.Length; k++) Assert.Less(sommes[ordre[k]] / comptes[ordre[k]], sommes[ordre[k + 1]] / comptes[ordre[k + 1]], lu);
         }
 
+        // Le relevé d'altitude a des points faux, seuls et bien plus hauts que tout ce qui les entoure : aucun n'est resté au fichier livré. Une
+        // aiguille dépasse ses huit voisines de 300 m et, en plus, de tout leur écart : une vraie cime a des épaules.
+        [Test] public void Aucune_aiguille_ne_sort_du_relief() {
+            var (l, h, cotes) = Livre.Niveaux()[0]; const float SEUIL_M = 300f; int seuil = (int)(SEUIL_M * ReliefDeCarte.UNITES_PAR_METRE);
+            List<string> Aiguilles(ushort[] c) {
+                var trouvees = new List<string>();
+                for (int j = 1; j < h - 1; j++) for (int i = 1, k = j * l + 1; i < l - 1; i++, k++) {
+                    int ici = c[k]; if (ici < c[k - 1] + seuil || ici < c[k + 1] + seuil) continue; int bas = int.MaxValue, haut = 0;
+                    for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) if (a != 0 || b != 0) { int v = c[k + b * l + a]; bas = Math.Min(bas, v); haut = Math.Max(haut, v); }
+                    if (ici - haut > seuil + haut - bas) trouvees.Add((ici / ReliefDeCarte.UNITES_PAR_METRE).ToString("0") + " m à (" + (Livre.X0 / 1000 + i) + " ; " + (Livre.Y0 / 1000 + j) + ")");
+                }
+                return trouvees;
+            }
+            Assert.Greater(l * h, 1000000, "échantillon vide"); var vues = Aiguilles(cotes); Assert.IsEmpty(vues, string.Join(", ", vues));
+            var fausse = (ushort[])cotes.Clone(); fausse[h / 2 * l + l / 2] = (ushort)Math.Min(ushort.MaxValue, fausse[h / 2 * l + l / 2] + 4 * seuil); Assert.AreEqual(1, Aiguilles(fausse).Count, "une aiguille remise ne se voit pas");
+        }
+
         // La surface passe entre les cases sans casser sa pente, et la pente annoncée est celle que l'on marche.
         [Test] public void La_surface_est_lisse_et_sa_pente_est_celle_que_l_on_marche() {
             var metres = new float[40 * 40]; for (int j = 0; j < 40; j++) for (int i = 0; i < 40; i++) metres[j * 40 + i] = 900f + 600f * Mathf.Sin(i * .5f) * Mathf.Cos(j * .4f);

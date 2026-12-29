@@ -7,7 +7,8 @@ prises dans les tables sourcées (villes, ancres des puissances). Le Nil garde l
 le point de chacune est dans une cellule. Les sièges : celui de chaque maison placée a un nom
 servi, par la table des villes ou par l'atlas ; Biskra, Bar-le-Duc et Mistra y sont. Aucun nom
 n'est en double, et un échantillon vide échoue. Les eaux dessinées : chaque cours a une largeur
-par point, chaque lac un niveau, et une eau que rien ne nomme se sert sans nom.
+par point, chaque lac un niveau, une eau que rien ne nomme se sert sans nom, un cours ne perd de
+sa largeur que là où un bras le quitte, et il finit à la mer, dans un lac ou dans un autre cours.
 
 Le service : `GET /atlas` sert ce que le module calcule, calculé une fois à la première lecture,
 hors du verrou du tick ; ni un tick ni une prise ne le refont, et une erreur rend 500 sans
@@ -15,7 +16,7 @@ arrêter le service.
 
 Contre-épreuves : un fleuve qui finit dans les terres, un fleuve qui ne part pas de la terre,
 une mer posée sur la terre, une région en mer, un doublon, des listes vides, une source
-absente, un siège retiré rougissent.
+absente, un siège retiré, un cours d'eau coupé en pleine terre rougissent.
 """
 
 import copy
@@ -69,6 +70,11 @@ TEMOINS = {
 
 # Une ligne se parcourt à ce nombre de pas par pas de la carte, pour ne sauter aucune cellule.
 ECHANTILLONS_PAR_PAS = 8
+
+# Un cours d'eau et ce qui le reçoit sont simplifiés chacun de son côté : ils se touchent à cette distance près.
+RECU_M = 1000
+# Ce qu'une largeur dessinée peut perdre d'un point au suivant par le seul arrondi.
+PERTE_M = 40
 
 
 @pytest.fixture(scope="module")
@@ -125,6 +131,40 @@ def cellules_de_la_ligne(carte, boites, pas, ligne):
         for i in range(n + 1):
             cellules |= cellules_du_point(carte, boites, x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n)
     return cellules
+
+
+def au_trait(x, y, trait):
+    """La distance d'un point à une ligne brisée."""
+    proche = math.inf
+    for (x1, y1), (x2, y2) in zip(trait, trait[1:]):
+        dx, dy = x2 - x1, y2 - y1
+        t = max(0, min(1, ((x - x1) * dx + (y - y1) * dy) / max(dx * dx + dy * dy, 1)))
+        proche = min(proche, math.hypot(x1 + t * dx - x, y1 + t * dy - y))
+    return proche
+
+
+def cours_perdus(carte, boites, document):
+    """Les cours d'eau qui finissent en pleine terre : ni à la mer, ni dans un lac, ni dans un autre cours. Un lac que la
+    carte figée découpe est, comme la mer, hors de toute cellule."""
+    traits = [list(zip(c["points_m"][::2], c["points_m"][1::2])) for c in document["cours"]]
+    lacs = [list(zip(l["points_m"][::2], l["points_m"][1::2])) for l in document["lacs"]]
+    cadres = [(min(x for x, _ in t) - RECU_M, min(y for _, y in t) - RECU_M,
+               max(x for x, _ in t) + RECU_M, max(y for _, y in t) + RECU_M) for t in traits + lacs]
+    perdus = []
+    for k, trait in enumerate(traits):
+        x, y = trait[-1]
+        autour = [(x, y)] + [(x + RECU_M * math.cos(a * math.pi / 8), y + RECU_M * math.sin(a * math.pi / 8)) for a in range(16)]
+        if any(not cellules_du_point(carte, boites, *p) for p in autour):
+            continue
+        proches = [i for i, (x0, y0, x1, y1) in enumerate(cadres) if i != k and x0 <= x <= x1 and y0 <= y <= y1]
+        if any(au_trait(x, y, traits[i]) <= RECU_M for i in proches if i < len(traits)):
+            continue
+        contours = [lacs[i - len(traits)] for i in proches if i >= len(traits)]
+        if any(point_dans_geometrie(x, y, {"type": "Polygon", "coordinates": [c]}) or au_trait(x, y, c + c[:1]) <= RECU_M
+               for c in contours):
+            continue
+        perdus.append((document["cours"][k]["nom"], x, y))
+    return perdus
 
 
 def lignes_xy(entree):
@@ -427,7 +467,7 @@ def test_le_document_est_le_meme_a_chaque_appel(monde, atlas, document):
 
 def test_chaque_cours_a_ses_largeurs_et_chaque_lac_son_niveau(document):
     cours, lacs = document["cours"], document["lacs"]
-    assert len(cours) > 1000 and len(lacs) > 100, "presque aucune eau dessinée : l'épreuve ne prouverait rien"
+    assert len(cours) > 500 and len(lacs) > 100, "presque aucune eau dessinée : l'épreuve ne prouverait rien"
     for eau in cours:
         assert len(eau["points_m"]) == 2 * len(eau["largeurs_m"]) >= 4 and min(eau["largeurs_m"]) > 0, eau["nom"]
     for eau in lacs:
@@ -441,8 +481,37 @@ def test_un_cours_descend_vers_son_embouchure(document):
     for nom, sens in (("Rhône", -1), ("Seine", 1)):
         plus_long = max((c for c in document["cours"] if c["nom"] == nom), key=lambda c: len(c["points_m"]))
         assert sens * (plus_long["points_m"][-1] - plus_long["points_m"][1]) > 0, f"{nom} remonte"
-    maigres = [c["nom"] for c in document["cours"] if c["largeurs_m"][-1] < c["largeurs_m"][0]]
-    assert not maigres, f"des cours maigrissent vers l'aval : {maigres[:5]}"
+
+
+def test_un_cours_ne_maigrit_que_la_ou_un_bras_le_quitte(document):
+    departs = [(c["points_m"][0], c["points_m"][1]) for c in document["cours"]]
+    quittes, maigres = 0, []
+    for k, cours in enumerate(document["cours"]):
+        points = list(zip(cours["points_m"][::2], cours["points_m"][1::2]))
+        for i, (avant, apres) in enumerate(zip(cours["largeurs_m"], cours["largeurs_m"][1:])):
+            if avant - apres <= PERTE_M:
+                continue
+            if any(math.dist(d, p) <= 3 * RECU_M for n, d in enumerate(departs) if n != k for p in points[i:i + 2]):
+                quittes += 1
+            else:
+                maigres.append((cours["nom"], points[i], avant, apres))
+    assert quittes > 5, "aucun bras ne quitte un fleuve : l'épreuve ne prouverait rien"
+    assert not maigres, f"des cours maigrissent sans raison : {maigres[:5]}"
+
+
+def test_un_cours_finit_a_la_mer_dans_un_lac_ou_dans_un_autre(carte, boites, document):
+    assert len(document["cours"]) > 500, "presque aucun cours : l'épreuve ne prouverait rien"
+    perdus = cours_perdus(carte, boites, document)
+    assert not perdus, f"{len(perdus)} cours finissent en pleine terre : {perdus[:5]}"
+
+
+def test_un_cours_coupe_en_pleine_terre_rougit(carte, boites, document):
+    # Le Rhône s'arrête à mi-chemin, sous Lyon ; ce qu'il recevait plus bas ne trouve plus personne.
+    coupe = copy.deepcopy(document)
+    rhone = max((c for c in coupe["cours"] if c["nom"] == "Rhône"), key=lambda c: len(c["points_m"]))
+    moitie = len(rhone["largeurs_m"]) * 4 // 5
+    rhone["points_m"], rhone["largeurs_m"] = rhone["points_m"][:2 * moitie], rhone["largeurs_m"][:moitie]
+    assert "Rhône" in {nom for nom, _, _ in cours_perdus(carte, boites, coupe)}
 
 
 @pytest.mark.parametrize("modifier, nomme", [

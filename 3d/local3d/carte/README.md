@@ -9,7 +9,7 @@ les eaux dans `jeu/data/`.
 | script | ce qu'il fait | où il écrit |
 |---|---|---|
 | `py sources.py` | télécharge les tuiles d'altitude et les couches d'eau qui manquent au cache | `sorties/cache/`, hors de git |
-| `py fabriquer.py` | le vrai relief, et les cours d'eau ramenés au fond de leur vallée | `relief.bytes`, `jeu/data/eaux-1400.json` |
+| `py fabriquer.py` | le vrai relief, et les cours d'eau ramenés au fond de leur vallée, tissés en un réseau où l'eau va toujours à la mer ; `grille.py` et `reseau.py` sont ses outils | `relief.bytes`, `jeu/data/eaux-1400.json` |
 | `blender -b -Y -P silhouettes.py` | les arbres : chaque essence sous quatre hauteurs de vue | `arbres-de-carte*.png`, `Montagne/Modeles/arbres-de-carte.json` |
 | `py encres.py` | les montagnes, les bois, en feuilles et nus, les champs et les villages à la plume, les villes en miniature, les nefs et la rose des vents | `encres-de-carte.png`, `villes-de-carte.png`, `ornements-de-carte.png`, `Montagne/Modeles/encres-de-carte.json` |
 | `py blasons.py` | les meubles des écus : lions, aigles, châteaux, clefs… | `meubles-de-blason.bytes` |
@@ -25,6 +25,7 @@ fiches dans `DecorDeCarte.asset`, que la carte lit.
 Chaque script dit dans son en-tête comment sortir un aperçu sans rien écrire dans Unity :
 
 ```powershell
+py 3d\local3d\carte\fabriquer.py --planche C:\temp\savoie.png
 py 3d\local3d\carte\encres.py --seulement villes --sec --apercu C:\temp\villes
 blender -b -Y -P 3d\local3d\carte\armees.py -- --sec --apercu C:\temp\armees
 ```
