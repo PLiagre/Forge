@@ -114,7 +114,9 @@ La carte prend celle de Crusader Kings III pour modèle, avec nos matières et s
 - **Le relief est le vrai.** Il se dresse deux fois et demie plus haut qu’il n’est large, et s’aplatit de loin. De près, la vue se penche pour qu’une montagne se lise debout ; de loin, elle regarde d’aplomb, le nord en haut.
 - **Une seule lumière**, toujours du même côté : de l’ouest, un peu du sud. Un versant est au soleil ou à l’ombre, jamais cerné d’un trait.
 - **L’eau est dans le sol.** Un fleuve descend au fond de sa vallée, aussi large que son eau, et rejoint un autre cours, un lac ou la mer : jamais un trait posé par-dessus la carte.
-- **La couleur d’un pays est un voile** : le relief se lit dessous. Les quatre autres modes (relief, population, vivres, guerres) la remplacent par des teintes pleines.
+- **De près, on voit la terre.** Les champs, les prés, les bois, la lande, le marais et la roche y tiennent la part que le monde leur sert, et chaque arbre a l’essence de son climat. La couleur du pays ne remplit plus la terre : elle tient en bande le long de sa frontière.
+- **Plus haut, la couleur d’un pays est un voile** : le relief et les bois se lisent dessous. Les quatre autres modes (relief, population, vivres, guerres) la remplacent par des teintes pleines, à toute hauteur.
+- **La saison se voit** d’après le jour et la température servis : la neige descend des hauteurs, les blés dorent, les feuillages roussissent, les branches se dénudent.
 
 ## Les états
 

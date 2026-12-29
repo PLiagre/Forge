@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace ForgeLocal3D.Captures
 {
-    // La carte de près, branchée au vrai service, en 1920 × 1080, la Savoie jouée : 01 à 04 le pays de Chambéry à quatre hauteurs, de la terre
+    // La carte de près, branchée au vrai service, en 1920 × 1080, la Savoie jouée un jour d'été : 01 à 04 le pays de Chambéry à quatre hauteurs, de la terre
     // aux royaumes ; 05 la plaine du Pô. Chaque image échoue si un texte sort de sa boîte ou si une commande est muette.
     static class ScenarioCarteDePres
     {

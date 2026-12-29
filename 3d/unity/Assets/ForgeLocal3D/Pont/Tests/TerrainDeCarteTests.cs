@@ -121,7 +121,7 @@ namespace Forge.Pont.Tests {
             PointCarte o = MaillageDeCarte.Mailler(Carte).Origine;
             Assert.IsTrue(t.Origine.X == o.X && t.Origine.Y == o.Y, "l'origine du terrain n'est pas celle des maillages");
             Assert.IsTrue(t.Pas >= TerrainDeCarte.PAS_MINIMAL_KM && Math.Max(t.Largeur, t.Hauteur) <= TerrainDeCarte.COTE_MAXIMAL, t.Largeur + " × " + t.Hauteur + " au pas de " + t.Pas);
-            Assert.IsTrue(t.Largeur % 8 == 0 && t.Hauteur % 8 == 0 && t.Largeur > 0 && t.Hauteur > 0, "le rectangle n'est pas en blocs entiers : les grilles plus lâches ne le couvriraient pas");
+            Assert.IsTrue(t.Largeur % ClimatDeCarte.TEXELS_PAR_CLIMAT == 0 && t.Hauteur % ClimatDeCarte.TEXELS_PAR_CLIMAT == 0 && t.Largeur > 0 && t.Hauteur > 0, "le rectangle n'est pas en blocs entiers : les grilles plus lâches ne le couvriraient pas");
             Assert.IsTrue(t.LargeurDuLarge * TerrainDeCarte.TEXELS_PAR_LARGE == t.Largeur && t.HauteurDuLarge * TerrainDeCarte.TEXELS_PAR_LARGE == t.Hauteur && t.PasDuLarge == t.Pas * TerrainDeCarte.TEXELS_PAR_LARGE);
             // La boîte est celle des points des lieux servis ; le rectangle la borde de la marge, à un bloc près au nord et à l'est.
             double x0 = double.PositiveInfinity, z0 = double.PositiveInfinity, x1 = double.NegativeInfinity, z1 = double.NegativeInfinity;

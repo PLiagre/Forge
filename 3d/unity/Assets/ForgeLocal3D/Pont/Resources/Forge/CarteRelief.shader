@@ -112,13 +112,18 @@ Shader "Forge/CarteRelief"
             static const float EAU_SUR_TEINTE = 0.8;
             // De près, ce que la bande d'un pays couvre de l'eau : une frontière suit souvent une rivière, qui se lit alors en travers d'elle.
             static const float BANDE_SUR_L_EAU = 0.2;
-            // La teinte d'un lieu posée sur la terre. Un mode qui se lit par ses teintes en couvre la terre, qui n'en garde que l'ombre et un peu du dessin ; sur la
-            // carte politique, un voile qui la laisse voir, plus fort quand la vue monte.
-            static const float VOILE_D_UN_PAYS = 0.36;
+            // La teinte d'un lieu posée sur la terre. Sur la carte politique, un voile qui la laisse voir, plus fort quand la vue monte. Un mode qui se lit par ses
+            // teintes la couvre toute : il n'en reste que les ombres du relief, et des bois, des champs et des neiges une trace trop pâle pour passer pour un autre nombre.
+            static const float VOILE_D_UN_PAYS = 0.36, RELIEF_SOUS_UN_NOMBRE = 0.7, DESSIN_SOUS_UN_NOMBRE = 0.12;
+            float3 SousUnNombre(float3 teinte, float3 terre, float3 lumiere)
+            {
+                const float3 CLARTE = float3(0.3, 0.59, 0.11); float dessin = clamp(dot(terre, CLARTE) / max(TERRE_ORDINAIRE * dot(lumiere, CLARTE), 1e-4), 0.4, 1.6) - 1.0;
+                return teinte * lerp(float3(1, 1, 1), lumiere, RELIEF_SOUS_UN_NOMBRE) * (1.0 + DESSIN_SOUS_UN_NOMBRE * dessin);
+            }
             float3 Teindre(float4 laCase, float3 terre, float3 lumiere)
             {
-                float part = lerp(VOILE_D_UN_PAYS * _TerreVue.w, COUVRE, _TeinteToujours); if (laCase.a < 0.95) part = lerp(LAVE_D_ECLAT * (1.0 + 0.6 * _TerreVue.w), COUVRE_D_ECLAT, _TeinteToujours);
-                return lerp(terre, lerp(Laver(laCase.rgb, terre), laCase.rgb * lerp(float3(1, 1, 1), lumiere, 0.85), _TeinteToujours), part * (1.0 - _TerreSeule));
+                bool eclat = laCase.a < 0.95; float voile = eclat ? LAVE_D_ECLAT * (1.0 + 0.6 * _TerreVue.w) : VOILE_D_UN_PAYS * _TerreVue.w;
+                float3 voilee = lerp(terre, Laver(laCase.rgb, terre), voile), couverte = lerp(terre, SousUnNombre(laCase.rgb, terre, lumiere), eclat ? COUVRE_D_ECLAT : 1.0); return lerp(lerp(voilee, couverte, _TeinteToujours), terre, _TerreSeule);
             }
             // La même sur la feuille de papier : un lavis d'aquarelle sur un relief estompé, ou la teinte même pour un mode qui se lit par elle.
             float3 SurLaFeuille(float4 laCase, float3 papier, float grain, float3 lumiere)

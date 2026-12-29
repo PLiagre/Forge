@@ -1,0 +1,54 @@
+# Ce qui couvre la terre d'un lieu, et ce qui y est bâti (sim/paysage.py, MODELE.md « Le paysage »).
+#
+# Une image du monde, pas une règle : ni la récolte, ni la marche, ni le champ d'une bataille ne relisent ces parts. Les
+# champs d'un lieu sont au plus ceux que la récolte compte dans sa cellule (relief, eau, part cultivée) ; tout le reste se
+# partage ici. Ce fichier se modifie sans toucher au code. Valeurs de niveau 2 : plausibles, jamais sourcées.
+
+[champs]
+# La part de ces champs que labourent tout juste les gens qu'ils nourrissent. Le double de gens laboure la même part de ce
+# qui restait : une terre trop peuplée approche de la récolte entière, une terre qui se vide perd toujours des champs.
+part_labouree = 0.86
+
+# La part de roche nue, d'éboulis et de glace, selon la classe de relief servie.
+[roche]
+plaine = 0.0
+marais = 0.0
+colline = 0.01
+montagne = 0.12
+haute_montagne = 0.38
+
+# La part d'eau stagnante et de roseaux.
+[marais]
+plaine = 0.01
+marais = 0.32
+colline = 0.0
+montagne = 0.0
+haute_montagne = 0.0
+
+[pres]
+# Ce que les bêtes d'un habitant demandent de pré, en hectares, et la part d'un lieu que les prés ne dépassent pas.
+hectares_par_habitant = 1.1
+part_au_plus = 0.45
+# Sous cette eau d'une année (pluie et crue) l'herbe ne tient pas ; à partir de l'autre, elle ne manque plus.
+eau_sans_herbe_mm = 200.0
+eau_de_pleine_herbe_mm = 500.0
+
+[bois]
+# Sous cette pluie d'une année aucun bois ne pousse ; à partir de l'autre, elle ne le borne plus.
+pluie_sans_bois_mm = 250.0
+pluie_de_plein_bois_mm = 500.0
+# Sous cette moyenne d'une année il fait trop froid pour lui ; à partir de l'autre, le froid ne le borne plus.
+froid_sans_bois_c = -1.0
+froid_de_plein_bois_c = 3.0
+# Les gens le brûlent, le bâtissent et le font paître : à cette densité, il n'en reste que cette part.
+habitants_par_km2_au_plus = 45.0
+part_gardee = 0.25
+
+# Les maisons que l'on dessine d'un lieu, selon ses habitants : droites d'un point au suivant, puis constantes. De 61 à 150 000
+# habitants, un lieu vidé de moitié en perd au moins une.
+[maisons]
+points = [[0, 0], [1, 1], [60, 3], [125, 4], [250, 6], [500, 8], [2000, 13], [5000, 22], [10000, 34], [20000, 52], [40000, 80], [80000, 120]]
+
+[etats]
+# Un incendie se voit encore tant de jours après.
+jours_d_un_incendie = 10
