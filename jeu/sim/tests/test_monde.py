@@ -5604,7 +5604,8 @@ def test_flux_des_lieux_publication_et_passe_unique(monkeypatch):
 
 # Les réponses figées gardent ici le bloc `noms` : les lieux nommés d'après leur ville ou désignés, et les seigneurs
 # plausibles servis comme tels (« Seigneur de … », `sorte`) le changent, et lui seul.
-@pytest.mark.parametrize('tick,ancienne', [(3, '91f5813681527bf48636552cc87edab894a081cbb166b7bb5c556beffdbce164'), (4, '06209f41eb9e7808ddedc3e6d963784801c0a851903d850193ba051e940cfa07')])
+# Le bourg d'Örebro posé au point de son chef-lieu change ce bloc et le point de trois lieux, et rien d'autre.
+@pytest.mark.parametrize('tick,ancienne', [(3, '09887c12e07df2726842a5770f4547b57120a00f4ce5f9ad935112ec541af997'), (4, '5532dbd55a794bc3ac1ec2873d34ba69d3a6bdb51f81b6076dd7c71f6fa402de')])
 def test_service_reponse_figee_flux_et_origine(tick, ancienne):
     from sim.service import _serialiser
     document = json.loads((_REPO.parent / f'3d/unity/Assets/ForgeLocal3D/Pont/Tests/lieu-graine0-tick{tick}.json').read_bytes())

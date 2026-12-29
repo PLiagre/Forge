@@ -26,7 +26,7 @@ import sim.constants as _constantes
 from sim.engine import tick
 from sim.lieux import LieuxInvalides, lieux_de_cellule
 from sim.model import ecrire_maitre
-from sim.noms import attribution_livree, noms_depuis_monde, villes_a_nommer
+from sim.noms import attribution_livree, bourgs_historiques, charger_chefs_lieux, noms_depuis_monde, villes_a_nommer
 from sim.places import (CENTROIDE, INTERIEUR, SIEGE, TIRAGE, VILLE, ancres_des_bourgs, distance_km,
                         places_de_cellule, places_du_monde, sieges_des_maisons)
 from sim.projection import deprojeter_epsg3035, projeter_epsg3035
@@ -47,6 +47,8 @@ VILLES_LOIN_DE_LEUR_POINT = {
     "Belgrade": "bourg au point de villes-1400.json ; celui de la ville de partage est à 3,8 km",
     "Fès": "bourg au siège de la maison ; les points de villes-1400.json et du témoin sont à plus de 4 km",
     "Gênes": "bourg au siège de la maison ; le point de villes-1400.json est à 1,4 km"}
+# Les bourgs nommés par `chefs-lieux-1400.json` à plus d'un kilomètre du point de leur chef-lieu : nom → raison.
+CHEFS_LIEUX_LOIN_DE_LEUR_POINT = {}
 # Les villes sourcées sans lieu à leur nom : nom → le lieu de la même cellule, posé avant elles, dont elles sont
 # à moins de l'écart minimal.
 VILLES_SANS_LIEU = {
@@ -158,6 +160,19 @@ def test_un_lieu_qui_porte_le_nom_d_une_ville_sourcee_est_a_son_point(monde, pla
         assert raison and min(ecart for autre, ecart, *_ in ecarts if autre == nom) < UN_KM_M, nom
     a_leur_place = {nom for nom, *_ in ecarts}
     assert {"Genève", "Grenoble", "Turin", "Suse", "Aoste", "Brescia"} <= a_leur_place
+
+
+def test_un_bourg_nomme_par_un_chef_lieu_est_a_son_point(monde, places):
+    bourgs = bourgs_historiques(monde, attribution_livree(monde))
+    ecarts = {}
+    for cid, chef in charger_chefs_lieux().lignes.items():
+        if bourgs.get(cid) == chef.nom:
+            x, y = projeter_epsg3035(chef.lat, chef.lon)
+            ecarts[chef.nom] = math.hypot(places[cid][0].x_m - x, places[cid][0].y_m - y)
+    assert ecarts, "échantillon vide"
+    loin = {nom: f"{ecart / UN_KM_M:.1f} km" for nom, ecart in ecarts.items() if ecart > UN_KM_M}
+    assert set(loin) == set(CHEFS_LIEUX_LOIN_DE_LEUR_POINT), f"{len(loin)} bourgs loin de leur point sur {len(ecarts)} : {loin}"
+    assert all(CHEFS_LIEUX_LOIN_DE_LEUR_POINT.values()), "une exception dit sa raison"
 
 
 def test_une_ville_sourcee_sans_lieu_est_trop_pres_d_un_lieu_pose_avant_elle(monde, places):

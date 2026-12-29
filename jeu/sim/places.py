@@ -4,9 +4,9 @@ On ne dessine ni un lieu, ni un flux vers un siège, sans savoir où il est. Cha
 reçoit un point du polygone de sa cellule, en mètres EPSG:3035 et en degrés :
 
 - le bourg (rang 0) au siège sourcé de la maison qui le tient (Bar-le-Duc sur
-  l'Ornain), sinon à la plus grande ville de la cellule, sinon à la ville sourcée dont il
-  porte le nom (Aoste), sinon au centroïde, et si le centroïde tombe hors du polygone, à
-  un point intérieur déterministe ;
+  l'Ornain), sinon à la ville sourcée ou au chef-lieu dont il porte le nom (Aoste, York),
+  sinon à la plus grande ville de la cellule, sinon au centroïde, et si le centroïde tombe
+  hors du polygone, à un point intérieur déterministe ;
 - le siège d'une maison hors du bourg (rang 1 et plus, `MaisonDuMonde.rang`) au point
   sourcé de sa ville, posé avant tout tirage ;
 - puis chaque ville sourcée qui nomme un lieu (`villes_posees`), à son point, dans l'ordre
@@ -116,9 +116,10 @@ def sieges_poses(monde, sieges) -> dict[int, tuple]:
 
 def villes_posees(monde) -> tuple[dict, dict]:
     """Les points des villes sourcées de chaque cellule : cell_id → point de la ville dont le bourg porte le nom,
-    et cell_id → points des autres, dans l'ordre de `noms.villes_a_nommer`. Un nom ne sert qu'une fois dans le
-    monde, à la casse près : une ville dont un bourg ou une ville d'avant porte déjà le nom n'y est pas."""
-    from sim.noms import attribution_livree, bourgs_historiques, villes_a_nommer
+    sinon du chef-lieu qui le nomme (`data/chefs-lieux-1400.json`), et cell_id → points des autres, dans l'ordre de
+    `noms.villes_a_nommer`. Un nom ne sert qu'une fois dans le monde, à la casse près : une ville dont un bourg ou
+    une ville d'avant porte déjà le nom n'y est pas."""
+    from sim.noms import attribution_livree, bourgs_historiques, charger_chefs_lieux, villes_a_nommer
 
     attribution = attribution_livree(monde)
     noms_des_bourgs = {cid: nom.casefold() for cid, nom in bourgs_historiques(monde, attribution).items()}
@@ -130,6 +131,9 @@ def villes_posees(monde) -> tuple[dict, dict]:
         elif nom not in pris:
             pris.add(nom)
             autres[cid] = autres.get(cid, ()) + ((x, y),)
+    for cid, chef in charger_chefs_lieux().lignes.items():
+        if cid not in bourgs and chef.nom.casefold() == noms_des_bourgs.get(cid):
+            bourgs[cid] = projeter_epsg3035(chef.lat, chef.lon)
     return bourgs, autres
 
 
@@ -260,17 +264,18 @@ def _villes_placees(monde) -> dict:
 def ancres_des_bourgs(monde, sieges=None) -> dict[int, tuple]:
     """Siège du maître du bourg, ville du bourg, sièges hors du bourg et autres villes sourcées, par cellule.
 
-    La ville du bourg est la plus grande ville placée, sinon la ville sourcée dont il porte le nom.
+    La ville du bourg est celle dont il porte le nom (`villes_posees`), sinon la plus grande ville placée : Tolède,
+    dont la ville tombe dans la terre de Salamanque, ne place pas le bourg de Salamanque.
     Ce sont les quatre arguments que `places_de_cellule` reçoit après la carte.
     `World.charger` les garde ; le tick les relit et ne relit pas le maître. Le point d'une
     maison hors du bourg ne place jamais un bourg, même pris par elle.
     """
     sieges = sieges_des_maisons() if sieges is None else sieges
-    villes, (villes_des_bourgs, autres) = _villes_placees(monde), villes_posees(monde)
     maitres = bourgs_et_maitres(monde)
+    villes, (villes_des_bourgs, autres) = _villes_placees(monde), villes_posees(monde)
     poses = sieges_poses(monde, sieges)
     hors = {m.id for m in _hors_du_bourg(monde)}
-    return {cid: (None if maitre in hors else sieges.get(maitre), villes.get(cid, villes_des_bourgs.get(cid)),
+    return {cid: (None if maitre in hors else sieges.get(maitre), villes_des_bourgs.get(cid, villes.get(cid)),
                   poses.get(cid, ()), autres.get(cid, ()))
             for cid, maitre in maitres}
 

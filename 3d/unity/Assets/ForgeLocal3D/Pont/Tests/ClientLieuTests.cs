@@ -431,7 +431,7 @@ namespace Forge.Pont.Tests
                 Assert.IsTrue(maitres.Count > 1 && place);
                 Assert.Throws<NotSupportedException>(() => ((IList<LieuPlace>)lieu.Lieux).Add(null));
                 Fermer();
-                Servir(200, texte.Replace("\"x_m\":4631943.28,\"y_m\":4046406.921", "\"x_m\":1.25,\"y_m\":-3.5").Replace("\"maitre\":" + NomDuSecond, "\"maitre\":\"maison-b\",\"nom\":\"campagne d'\u00d6rebro, au sud-est\""));
+                Servir(200, texte.Replace("\"x_m\":4631943.28,\"y_m\":4046406.921", "\"x_m\":1.25,\"y_m\":-3.5").Replace("\"maitre\":" + NomDuSecond, "\"maitre\":\"maison-b\",\"nom\":\"campagne d'\u00d6rebro, à 21 km au nord-est\""));
                 Lieu relu = client.Lire(CellFigee).Lieu;
                 Assert.IsTrue(relu.Lieux[1].Maitre == "maison-b" && relu.Lieux[1].Position.Value.X == 1.25 && relu.Lieux[1].Position.Value.Y == -3.5 && relu.Lieux[0].Position.Value.X == lieu.Lieux[0].Position.Value.X && relu.Lieux[0].Maitre == lieu.Lieux[0].Maitre);
             }
@@ -833,7 +833,7 @@ namespace Forge.Pont.Tests
         }
 
         // Le nom servi de chaque lieu ; la mutation vise l'entrée lieux[1], jamais le bloc `noms` qui la répète.
-        private const string NomDuSecond = "\"plausible-9922-0\",\"nom\":\"campagne d'Örebro, au sud-est\"";
+        private const string NomDuSecond = "\"plausible-9922-0\",\"nom\":\"campagne d'Örebro, à 21 km au nord-est\"";
         private static Dictionary<string, object> Second(string corps) => (Dictionary<string, object>)((List<object>)LecteurJson.LireObjet(corps)["lieux"])[1];
         private static Lieu Terre(long cell, string nom, string absence = null) =>
             new Lieu(cell, 1, 1400, 1, 1, new Dictionary<string, double>(), 0, 0, lieux: new[] { new LieuPlace(1, null, null, nom: "autre"), new LieuPlace(0, null, null, nom: nom, absenceDuNom: absence) });
@@ -847,7 +847,7 @@ namespace Forge.Pont.Tests
             Assert.IsTrue(attendus.Count > 1 && lieu.Lieux.Count == attendus.Count, "échantillon de lieux");
             for (int i = 0; i < attendus.Count; i++)
                 Assert.IsTrue(lieu.Lieux[i].Nom == (string)((Dictionary<string, object>)attendus[i])["nom"] && lieu.Lieux[i].AbsenceDuNom == null, "nom du lieu " + i);
-            Assert.AreEqual("Örebro", lieu.Lieux[0].Nom); Assert.AreEqual("campagne d'Örebro, au sud-est", lieu.Lieux[1].Nom);
+            Assert.AreEqual("Örebro", lieu.Lieux[0].Nom); Assert.AreEqual("campagne d'Örebro, à 21 km au nord-est", lieu.Lieux[1].Nom);
             Fermer(); Lieu change = Servi(Remplacer(texte, NomDuSecond, "\"plausible-9922-0\",\"nom\":\"Mistra\""));
             Assert.IsTrue(change.Lieux[1].Nom == "Mistra" && change.Lieux[0].Nom == "Örebro", "seul le second lieu change de nom");
         }
@@ -879,7 +879,7 @@ namespace Forge.Pont.Tests
             var noms = NomsDesTerres.Local(port);
             Assert.IsNull(noms.Bourg(CellFigee, 0)); StringAssert.Contains("en cours", noms.Raison(CellFigee, 0));
             Attendre(noms);
-            Assert.AreEqual("Örebro", noms.Bourg(CellFigee, 0.1)); Assert.AreEqual("campagne d'Örebro, au sud-est", noms.Nom(CellFigee, 1, 0.1));
+            Assert.AreEqual("Örebro", noms.Bourg(CellFigee, 0.1)); Assert.AreEqual("campagne d'Örebro, à 21 km au nord-est", noms.Nom(CellFigee, 1, 0.1));
             Assert.IsNull(noms.Raison(CellFigee, 0));
             Assert.IsNull(noms.Nom(CellFigee, 999, 0.1)); Assert.AreEqual("aucun lieu de ce rang dans la terre", noms.Raison(CellFigee, 999));
             Fermer();
