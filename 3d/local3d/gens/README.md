@@ -36,7 +36,8 @@ en-tête porte l'empreinte des quatre images dont il est né : une image refaite
 
 Le jeu dessine tous ceux qui ont le même corps en un seul appel : le geste de chacun se lit
 dans une texture, sa teinte et sa maigreur sont les siennes (`FouleDeMontagne.cs`,
-`Shaders/Gens.shader`). Un pied posé recule à la vitesse de la marche : il ne glisse pas.
+`Shaders/Gens.shader`). Un pied posé recule à la vitesse de la marche : il ne glisse pas. Le fichier dit aussi, pour chaque
+geste, où se tient la main droite : le jeu y tend la longe d'une bête qu'on mène.
 
 ## Ce qu'ils font
 
@@ -54,6 +55,8 @@ foyers : chacun garde son logis et son métier.
 | `OuvriersDeLaCite.cs` | les places d'un chantier, et ce qu'on y fait à chaque étape |
 | `PeupleDeLaCite.cs` | la journée de chacun, composée hors du fil d'affichage |
 | `GensDeLaRue.cs` | les maraîchères, les farceurs et leur public, les flâneurs, et qui travaille dans une cour |
+| `CharroiDeLaCite.cs` | les charrettes d'un jour : ce qu'elles portent, à quelle heure, et la journée de leur meneur |
+| `EcartsDesPassants.cs` | comment chacun s'écarte d'une charrette, ou la laisse passer |
 | `HabitsDeLaCite.cs` | les couleurs d'un habit et sa boue, d'après le quartier, la bourse et le métier |
 | `RuesDeLaCite.cs` | relit le monde, montre où en est chacun, répond à la souris |
 | `PagesDeLaVille.cs` | ce que dit un clic sur un passant ou sur une maison |

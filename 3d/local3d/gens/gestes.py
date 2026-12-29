@@ -332,6 +332,14 @@ def seaux(t):
     return p
 
 
+def mener_une_bete(t):
+    """Il marche à la tête d'une bête, qu'il a à sa droite, et la tient par la longe : sa main reste devant lui, à hauteur du mors."""
+    p = avancer(t, V_MARCHE, C_MARCHE, contre=2.5)
+    p.regarder(-1, -4)
+    p.tendre("Right", [-0.29, -0.42, 1.17 + 0.010 * onde(t, 0, 2)], coude=(0.55, 0.3, -0.8), doigts=[-0.30, -0.95, 0.10], paume=[0.8, -0.2, -0.3])
+    return balancer(p, t, "Left")
+
+
 def trainer(t):
     """Il n'a pas mangé : il traîne les pieds, voûté, les bras morts."""
     p = avancer(t, V_TRAINE, C_TRAINE, appui=0.68, leve=0.006, talon=4, pousse=26, bas=0.062, rebond=0.008, hanche=0.03, tour=3, roule=4, penche=17, contre=2, ecart=0.01)
@@ -558,7 +566,7 @@ GESTES = {
     "vendre": (vendre, 7.0, 10, 0), "prier": (prier, 6.0, 8, 0), "assis": (assis, 8.0, 8, 0), "mendier": (mendier, 6.0, 8, 0),
     "marteler": (marteler, 1.25, 24, 0), "scier": (scier, 1.5, 20, 0), "puiser": (puiser, 1.6, 20, 0), "enfourner": (enfourner, 5.0, 12, 0),
     "gratter": (gratter, 1.7, 20, 0), "balayer": (balayer, 2.2, 16, 0), "filer": (filer, 3.5, 12, 0), "maconner": (maconner, 5.0, 14, 0),
-    "piocher": (piocher, 2.0, 20, 0), "outil": (outil, C_MARCHE, 30, V_MARCHE),
+    "piocher": (piocher, 2.0, 20, 0), "outil": (outil, C_MARCHE, 30, V_MARCHE), "mener": (mener_une_bete, C_MARCHE, 30, V_MARCHE),
 }
 
 
@@ -585,6 +593,12 @@ def poser(tetes, tours, deplace):
     return monde, p
 
 
+def paume(monde, places, cote, echelle):
+    """Le creux d'une main (« Left », « Right »), par où passe un manche, dans une pose telle que `poser` la rend."""
+    main, doigts = RANG[cote + "Hand"], unite(REPOS[cote + "Hand"] - REPOS[cote + "ForeArm"])
+    return places[main] + monde[main] @ repere(doigts, [-1.0 if cote == "Left" else 1.0, 0, 0]) @ np.array([PAUME[0], PAUME[1], 0]) * echelle
+
+
 def tenir(tetes, prise):
     """Où se tient un objet dans une main ou sur une épaule : l'os qui le porte, et la matrice (trois lignes) qui mène du repère de
     l'objet au corps au repos. `prise` le place à un instant de son geste ; l'os l'emmène pour tout le reste."""
@@ -593,11 +607,9 @@ def tenir(tetes, prise):
     monde, places = poser(tetes, np.array(p.tours), p.bassin / p.hanche)
     k, echelle = RANG[prise["os"]], tetes[0][2] / REPOS["Hips"][2]
 
-    def paume(cote):
-        main = RANG[cote + "Hand"]
-        doigts = unite(REPOS[cote + "Hand"] - REPOS[cote + "ForeArm"])
-        return places[main] + monde[main] @ repere(doigts, [-1.0 if cote == "Left" else 1.0, 0, 0]) @ np.array([PAUME[0], PAUME[1], 0]) * echelle
-    ancre = {"paume": lambda: paume("Left" if prise["os"].startswith("Left") else "Right"), "mains": lambda: (paume("Left") + paume("Right")) / 2,
+    def main(cote):
+        return paume(monde, places, cote, echelle)
+    ancre = {"paume": lambda: main("Left" if prise["os"].startswith("Left") else "Right"), "mains": lambda: (main("Left") + main("Right")) / 2,
              "epaule": lambda: places[RANG["RightArm"]], "avant-bras": lambda: places[RANG["LeftForeArm"]] * 0.45 + places[RANG["LeftHand"]] * 0.55}[prise["ancre"]]()
     axe, vers = (unite(prise["axe"]), np.asarray(prise["vers"], float)) if "axe" in prise else p.manche
     y = -unite(vers - axe * (vers @ axe))
@@ -607,7 +619,8 @@ def tenir(tetes, prise):
 
 
 def cuire(tetes, repere):
-    """Chaque geste posé sur les os d'un corps : pour chaque image et chaque os, les trois lignes de sa matrice, dans `repere`."""
+    """Chaque geste posé sur les os d'un corps : pour chaque image et chaque os, les trois lignes de sa matrice, dans `repere` ; et où il
+    tient sa main droite, en moyenne."""
     tetes = np.asarray(tetes)
     cuits = []
     for nom in GESTES:
@@ -616,5 +629,6 @@ def cuire(tetes, repere):
         # Les pieds touchent le sol au plus bas du geste, quelle que soit la longueur des jambes.
         bas = min(min(p[RANG[o]][2] + (m[RANG[o]] @ [0, 0, -tetes[RANG[o]][2]])[2] for o in ("LeftFoot", "RightFoot", "LeftToeBase", "RightToeBase")) for m, p in images)
         matrices = [[np.column_stack([repere @ m @ repere.T, repere @ (q - m @ t - np.array([0, 0, bas]))]) for m, q, t in zip(monde, p, tetes)] for monde, p in images]
-        cuits.append({"nom": nom, "matrices": np.array(matrices).reshape(len(images), len(OS) * 3, 4), "cadence": cadence, "vitesse": vitesse})
+        main = np.mean([paume(monde, p, "Right", tetes[0][2] / REPOS["Hips"][2]) for monde, p in images], axis=0) - [0, 0, bas]
+        cuits.append({"nom": nom, "matrices": np.array(matrices).reshape(len(images), len(OS) * 3, 4), "cadence": cadence, "vitesse": vitesse, "main": repere @ main})
     return cuits

@@ -30,7 +30,7 @@ les terrasses, `details.py` les étals, les outils, le linge, les torches et les
 étendards, `chantier.py` l'échafaudage, les fermes, les tas et la grue, `ateliers.py` les établis et ce qu'on porte
 à la main ou sur l'épaule, `feu.py` ce qu'un incendie laisse d'une maison, `jardins.py` les planches, les haies, les
 treilles et les vignes, `rues.py` les étals de chaque métier, les cuves, les bannières et les barques, `betes.py` les
-bêtes. `geometrie.py` porte les gestes de base (une poutre, une pierre, un pan de mur), `sculpture.py` ceux d'un corps de
+bêtes, `attelages.py` la charrette qui roule, en morceaux : sa caisse, sa roue, son cheval, sa longe et ses charges. `geometrie.py` porte les gestes de base (une poutre, une pierre, un pan de mur), `sculpture.py` ceux d'un corps de
 bête. `couleurs.py` peint la planche des étoffes, des denrées, des feuilles et des enseignes.
 
 Une pièce se dessine face à la rue : x va vers la droite, y vers l'intérieur, z vers
@@ -112,6 +112,28 @@ cité a toujours les mêmes.
 ## Peupler la cité
 
 Les habitants ont leur dossier : [gens/](../gens/README.md).
+
+## Faire rouler les charrettes
+
+Le monde dit ce qui se porte : la farine du moulin et son grain, le bois et les planches des scieries, les fagots des fours,
+le charbon et le fer des forges, la matière qu'un chantier attend (`Tournees`, dans `Montagne/CharroiDeLaCite.cs`). Huit
+charrettes au plus viennent dans la journée ; moins quand la ville a faim, aucune sous un siège, et aucune la nuit.
+
+| fichier de `Montagne/` | ce qu'il fait |
+|---|---|
+| `VoiesDesCharrettes.cs` | les mesures d'un attelage, par où il passe sans rien toucher, et ce que ses roues roulent |
+| `LieuxDesCharrettes.cs` | où il s'arrête pour servir une porte sans barrer celle d'un autre |
+| `CharroiDeLaCite.cs` | les tournées d'un jour, leur heure, et la journée du meneur |
+| `EcartsDesPassants.cs` | comment un passant s'écarte, attend ou se hâte |
+| `PromeneurDeMontagne.cs` | comment le joueur à pied lui laisse le passage |
+| `MontageDesAttelages.cs` | la caisse, les roues et les charges posées sur la pente, et la longe, du mors à la main du meneur |
+| `PasDuCheval.cs` | les os du cheval, son pas, et ce que chacun porte de sa peau |
+| `AttelagesDeLaCite.cs` | ce que l'écran en montre |
+
+Un attelage prend 2,2 m de large et n'avance que devant lui : une ruelle trop étroite, ou que les tas d'un chantier
+prennent, reste servie à dos d'homme. Les cotes du cheval et de la caisse sont les mêmes dans `attelages.py` et dans
+`Attelage` et `PasDuCheval` ; `CharrettesTests` le vérifie, et tient les règles : rien n'est touché, une roue ne glisse
+pas, un sabot posé ne bouge plus.
 
 ## L'écran
 

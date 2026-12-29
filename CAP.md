@@ -563,10 +563,13 @@ morts et des incendies nettement différents, le service dit ce qu'un endroit ga
 risque, et une ville laissée seule dix ans ne se vide pas ; restent la place des greniers et
 le rang d'une rue, que rien ne simule encore.
 
-**Chambéry pour l'œil** (branches `direct/chambery-…`, **livrée**, #1295 à #1299) : la falaise
-sculptée dans la roche, onze quartiers qui ont chacun leur classe, des maisons qui ne se
-ressemblent plus, des jardins, des friches et des arbres, puis le marché, les échoppes, la
-rivière et les gens qui y ont une raison d'être. Reste : aucune charrette ne roule.
+**Chambéry pour l'œil** (branches `direct/chambery-…`, **livrée**, #1295 à #1299, puis les
+charrettes) : la falaise sculptée dans la roche, onze quartiers qui ont chacun leur classe, des
+maisons qui ne se ressemblent plus, des jardins, des friches et des arbres, puis le marché, les
+échoppes, la rivière et les gens qui y ont une raison d'être. Le jour, des charrettes attelées
+mènent ce que le monde fait porter : la farine, le grain, le bois, les planches, les fagots, le
+charbon et le fer, la pierre d'un chantier. Reste : aucune ne mène de foin, le monde n'en compte
+pas.
 
 ## Ce qui attend
 

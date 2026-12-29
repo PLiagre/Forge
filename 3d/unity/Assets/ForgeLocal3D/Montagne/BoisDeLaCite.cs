@@ -159,11 +159,23 @@ namespace Forge.Montagne
                 vues.Add(new VueDEssai("place-" + nom, s, S(-44, 1.7f, -8), S(20, 4, 8), 60));
                 vues.Add(new VueDEssai("marche-" + nom, s, S(-50, 34, -34), S(10, 0, 8), 60));
             }
+            if (Rues != null && Rues.Peuple != null) vues.AddRange(Passage(PeupleDeLaCite.A(PLEINE_HEURE) + (vues.Count + 1) * MesureDeMontagne.VUE));
             // La traversée : le bourg à hauteur de toit, cinquante mètres par seconde. Les maillages fins se font et se défont au passage.
             vues.Add(new VueDEssai("traversee", Saison.Hiver, S(-120, 26, 10), S(320, 6, -10), 55) { trajet = new Vector3(330, 0, -8) });
             // Et la ville telle que le monde la bâtit pendant qu'on la regarde.
             vues.Add(new VueDEssai("chantiers", Saison.Automne, S(210, 62, 20), S(-60, 0, -110), 48) { vivante = true });
             return vues;
+        }
+        // Une charrette qui vient vers nous, du bord de sa rue, dans deux vues qui se suivent : de l'une à l'autre elle a roulé. `quand` :
+        // l'instant du jour où finit la première. Aucune si nulle charrette ne roule alors dans un endroit dégagé.
+        IEnumerable<VueDEssai> Passage(float quand)
+        {
+            const float DEVANT = 6; foreach (var c in Rues.Peuple.Charrettes)
+            {
+                int k = 0; var a = c.Voir(quand, ref k); var b = c.Voir(quand + MesureDeMontagne.VUE, ref k); if (a.roule == null || b.roule != a.roule) continue; float t = quand + MesureDeMontagne.VUE + DEVANT - c.journee[k].debut; if (t > b.roule.Duree) continue;
+                float2 oeil = b.roule.Ou(t, out var sens), cote = Attelage.Gauche(sens) * 1.9f; if (Rues.Lieux.Voies.Libre(oeil + cote)) oeil += cote; else if (Rues.Lieux.Voies.Libre(oeil - cote)) oeil -= cote; else continue; float2 vers = (a.ou.xz + b.ou.xz) / 2; float Pied(float2 p) => Rues.Lieux.Altitude(p);
+                for (int n = 1; n <= 2; n++) yield return new VueDEssai("charrette-" + n, Saison.Automne, new Vector3(oeil.x, Pied(oeil) + 1.7f, oeil.y), new Vector3(vers.x, Pied(vers) + 1, vers.y), 55); yield break;
+            }
         }
     }
 }

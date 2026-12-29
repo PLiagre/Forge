@@ -309,7 +309,7 @@ def ecrire(chemin, fiche, tetes, niveaux, cuits, empreintes):
     lignes = np.concatenate([c["matrices"] for c in cuits])
     debut = 0
     for c in cuits:
-        entete["gestes"].append({"nom": c["nom"], "debut": debut, "images": len(c["matrices"]), "cadence": c["cadence"], "vitesse_m_s": round(c["vitesse"] * tetes[0][2], 4)})
+        entete["gestes"].append({"nom": c["nom"], "debut": debut, "images": len(c["matrices"]), "cadence": c["cadence"], "vitesse_m_s": round(c["vitesse"] * tetes[0][2], 4), "main_m": [round(float(v), 4) for v in c["main"]]})
         debut += len(c["matrices"])
     entete["images_de_gestes"], entete["animation"] = debut, poser(lignes.astype("<f4"))
     texte = json.dumps(entete, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
