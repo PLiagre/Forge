@@ -135,14 +135,15 @@ namespace ForgeLocal3D.Captures
         {
             var (carte, cabinet, _) = ScenarioAccueil.Lire();
             if (dateNotee == null) throw Faux("aucune date notée : « 5-choix-navarre » n'a pas réussi");
-            var horloge = carte.GetComponent<HorlogeDeCarte>() ?? throw Faux("pas d'horloge sur la carte");
-            var avant = horloge.Lue; double depuis = Time.realtimeSinceStartupAsDouble;
+            var horloge = carte.GetComponent<HorlogeDeCarte>() ?? throw Faux("pas d'horloge sur la carte"); double depuis = Time.realtimeSinceStartupAsDouble;
             while (Time.realtimeSinceStartupAsDouble - depuis < PLUS_TARD_S) yield return null;
-            // L'horloge a pu être relue : elle lit le service toutes les 0,25 s ; la preuve est qu'elle l'ait été.
-            for (var a = AttentesDeCapture.Jusqua(() => horloge.Lue != null && !ReferenceEquals(horloge.Lue, avant), () => "l'horloge n'est pas relue : " + horloge.Absence); a.MoveNext();) yield return null;
             var s = ScenarioAccueil.Stabiliser(cabinet); while (s.MoveNext()) yield return null;
-            var lue = horloge.Lue; var date = lue.Date;
-            if (!horloge.EnPause) throw Faux("l'horloge n'est plus en pause : " + lue.JoursParSeconde.ToString("R", CultureInfo.InvariantCulture) + " jours par seconde");
+            // Tant que rien ne change, la carte garde la même horloge : c'est au service de dire que le monde n'a pas bougé, et la carte doit dire comme lui.
+            var servie = System.Threading.Tasks.Task.Run(() => { using (var c = new ClientHorloge(carte.port, DELAI_DU_SERVICE)) return c.Lire(); });
+            for (var a = AttentesDeCapture.Attendre(servie, "l'horloge du service"); a.MoveNext();) yield return null;
+            if (!servie.Result.Presente) throw Faux("l'horloge du service n'est pas servie : " + servie.Result.Absence); if (horloge.Absence != null) throw Faux("la carte ne lit plus l'horloge : " + horloge.Absence);
+            var lue = servie.Result.Donnees; var date = lue.Date; if (horloge.Lue.Tick != lue.Tick) throw Faux("la carte est au tick " + horloge.Lue.Tick + ", le service au tick " + lue.Tick);
+            if (lue.JoursParSeconde != 0 || !horloge.EnPause) throw Faux("l'horloge n'est plus en pause : " + lue.JoursParSeconde.ToString("R", CultureInfo.InvariantCulture) + " jours par seconde");
             if (date.Annee != dateNotee.Value.Annee || date.JourDeLAnnee != dateNotee.Value.JourDeLAnnee || lue.Tick != tickNote)
                 throw Faux("le temps a avancé sans être lancé : jour " + dateNotee.Value.JourDeLAnnee + " de " + dateNotee.Value.Annee + " tick " + tickNote + " devient jour " + date.JourDeLAnnee + " de " + date.Annee + " tick " + lue.Tick);
             if (cabinet.Ecran.Temps.DateEcrite != texteNote) throw Faux("la date écrite a changé : « " + texteNote + " » devient « " + cabinet.Ecran.Temps.DateEcrite + " »");

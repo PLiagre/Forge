@@ -54,16 +54,38 @@ namespace Forge.Pont {
         public float Sud { get; private set; }
         public int Facon { get; private set; }
         public int Maisons { get; private set; }
-        public IReadOnlyList<(int modele, Piece piece)> Pieces => pieces;
-        public IReadOnlyList<Troncon> Chemins => chemins;
-        public IReadOnlyList<Enclos> Jardins => jardins;
-        public IReadOnlyList<Plant> Plants => plants;
+        public IReadOnlyList<(int modele, Piece piece)> Pieces { get; private set; }
+        public IReadOnlyList<Troncon> Chemins { get; private set; }
+        public IReadOnlyList<Enclos> Jardins { get; private set; }
+        public IReadOnlyList<Plant> Plants { get; private set; }
         // D'où monte de la fumée, en km autour du centre ; vrai pour un feu.
-        public IReadOnlyList<(float x, float z, bool feu)> Fumees => fumees;
+        public IReadOnlyList<(float x, float z, bool feu)> Fumees { get; private set; }
         public LieuDuPaysage Lieu { get; private set; }
-        private readonly List<(int, Piece)> pieces = new List<(int, Piece)>(); private readonly List<Troncon> chemins = new List<Troncon>(); private readonly List<Enclos> jardins = new List<Enclos>(); private readonly List<Plant> plants = new List<Plant>();
-        private readonly List<(float, float, bool)> fumees = new List<(float, float, bool)>(); private readonly List<Emprise> prises = new List<Emprise>(), ponts = new List<Emprise>(); private readonly List<(double x, double z, double demi)> voies = new List<(double, double, double)>();
         private int numero; private long cle; private uint etat; private double allonge, sens; private double[] murs; private double tourDesMurs; private BatisDeCarte batis; private Eau eau;
+
+        // Ce qui sert à bâtir, et que tous les bourgs d'un même fil se passent : ses listes se vident sans rendre leur mémoire. À des milliers de bourgs bâtis sur
+        // tous les fils, c'est réserver cette mémoire qui coûterait, chacun attendant son tour. Un bourg fini n'emporte que la copie juste de ce qu'il pose.
+        private sealed class Etabli {
+            public readonly List<(int, Piece)> Pieces = new List<(int, Piece)>(); public readonly List<Troncon> Chemins = new List<Troncon>(); public readonly List<Enclos> Jardins = new List<Enclos>(); public readonly List<Plant> Plants = new List<Plant>(); public readonly List<(float, float, bool)> Fumees = new List<(float, float, bool)>();
+            public readonly Pile<Emprise> Prises = new Pile<Emprise>(), Ponts = new Pile<Emprise>(); public readonly Pile<Rond> Voies = new Pile<Rond>(), Fixes = new Pile<Rond>(), Places = new Pile<Rond>(); public readonly Pile<Lot> Debout = new Pile<Lot>(); public readonly List<Lot> Lots = new List<Lot>();
+            public readonly List<Rue> Departs = new List<Rue>(); public readonly List<(Rue, double)> Traverses = new List<(Rue, double)>(); public List<int> Maisons = new List<int>(), Gardees = new List<int>(); private readonly List<Rue> rues = new List<Rue>(); private int ouvertes;
+            public Rue Rue(double demi) { if (ouvertes == rues.Count) rues.Add(new Rue()); Rue r = rues[ouvertes++]; r.Points.Clear(); r.Demi = demi; return r; }
+            public void Vider() { Pieces.Clear(); Chemins.Clear(); Jardins.Clear(); Plants.Clear(); Fumees.Clear(); Prises.Vider(); Ponts.Vider(); Voies.Vider(); Debout.Vider(); Lots.Clear(); Departs.Clear(); Traverses.Clear(); ouvertes = 0; }
+        }
+        // Des cases qui se lisent sur place : celles d'une liste se copient à chaque lecture.
+        private sealed class Pile<T> where T : struct {
+            public T[] Cases = new T[64]; public int Nombre; public void Vider() => Nombre = 0;
+            public void Poser(in T t) { if (Nombre == Cases.Length) Array.Resize(ref Cases, 2 * Nombre); Cases[Nombre++] = t; }
+        }
+        // Un point et ce qu'il tient autour de lui, en km.
+        private struct Rond { public double X, Z, R; }
+        [ThreadStatic] private static Etabli duFil;
+        private Etabli etabli; private List<(int, Piece)> pieces; private List<Troncon> chemins; private List<Enclos> jardins; private List<Plant> plants; private List<(float, float, bool)> fumees; private Pile<Emprise> prises, ponts; private Pile<Rond> voies;
+        private void Prendre(Etabli t) { t.Vider(); etabli = t; pieces = t.Pieces; chemins = t.Chemins; jardins = t.Jardins; plants = t.Plants; fumees = t.Fumees; prises = t.Prises; ponts = t.Ponts; voies = t.Voies; }
+        private void Rendre() {
+            Pieces = pieces.ToArray(); Chemins = chemins.ToArray(); Jardins = jardins.ToArray(); Plants = plants.ToArray(); Fumees = fumees.ToArray();
+            etabli = null; pieces = null; chemins = null; jardins = null; plants = null; fumees = null; prises = ponts = null; voies = null; murs = null; batis = null; eau = null;
+        }
 
         // Ce que le plan demande au sol : la distance d'un point à l'eau en km, négative dedans, et l'altitude en m avec sa pente.
         public delegate double Eau(double x, double z);
@@ -92,23 +114,23 @@ namespace Forge.Pont {
         }
         private bool Sec(double x, double z, double marge) => eau(X + x, Z + z) >= marge;
         private bool Libre(in Emprise e, double marge = 0) {
-            if (!Sec(e.X, e.Z, 0.1 + 0.8 * Math.Max(e.L, e.P))) return false; foreach (Emprise p in prises) if (p.Touche(e)) return false; foreach (Emprise p in ponts) if (p.Touche(e)) return false;
-            foreach (var (x, z, demi) in voies) if (e.Contient(x, z, 0.7 * demi + marge)) return false; return true;
+            if (!Sec(e.X, e.Z, 0.1 + 0.8 * Math.Max(e.L, e.P)) || Prise(e)) return false; for (int k = 0; k < ponts.Nombre; k++) if (ponts.Cases[k].Touche(e)) return false;
+            Rond[] v = voies.Cases; int n = voies.Nombre; for (int k = 0; k < n; k++) if (e.Contient(v[k].X, v[k].Z, 0.7 * v[k].R + marge)) return false; return true;
         }
 
-        private bool Prise(in Emprise e) { foreach (Emprise p in prises) if (p.Touche(e)) return true; return false; }
+        private bool Prise(in Emprise e) { Emprise[] p = prises.Cases; int n = prises.Nombre; for (int k = 0; k < n; k++) if (p[k].Touche(e)) return true; return false; }
 
         // ---------- Les rues ----------
         private sealed class Rue { public readonly List<(double x, double z, double a)> Points = new List<(double, double, double)>(); public double Demi; }
         // Une rue qui part de la place et s'incurve ; elle passe une rivière étroite sur un pont, et s'arrête devant une large.
         private Rue Partir(double axe, double loin, double demi) {
-            var r = new Rue { Demi = demi }; double x = 0, z = 0, a = axe, courbe = Tirer(-0.09, 0.09), onde = Tirer(0, 6.28);
+            Rue r = etabli.Rue(demi); double x = 0, z = 0, a = axe, courbe = Tirer(-0.09, 0.09), onde = Tirer(0, 6.28);
             for (double t = 0; t <= loin; t += PAS) {
                 if (t > 0.3 && !Sec(x, z, 0.12)) {
                     double w = PAS; while (w < PONT_MAX_KM && !Sec(x + w * Math.Cos(a), z + w * Math.Sin(a), 0.12)) w += PAS; if (w >= PONT_MAX_KM) break;
                     // Les deux culées sont sur les rives.
                     int pont = batis.De(PieceDeBourg.Pont, Facon, w < 0.75 ? Rang.Bourg : Rang.Village)[0]; BatisDeCarte.Modele m = batis.Modeles[pont]; double lng = w + 0.12, mx = x + (w / 2 - 0.06) * Math.Cos(a), mz = z + (w / 2 - 0.06) * Math.Sin(a);
-                    Ajouter(pont, mx, mz, a, 1, lng / (m.Largeur * M)); ponts.Add(new Emprise(mx, mz, a, lng / 2, m.Profondeur * M / 2)); for (double s = 0; s < w; s += PAS) { r.Points.Add((x, z, a)); x += PAS * Math.Cos(a); z += PAS * Math.Sin(a); t += PAS; }
+                    Ajouter(pont, mx, mz, a, 1, lng / (m.Largeur * M)); ponts.Poser(new Emprise(mx, mz, a, lng / 2, m.Profondeur * M / 2)); for (double s = 0; s < w; s += PAS) { r.Points.Add((x, z, a)); x += PAS * Math.Cos(a); z += PAS * Math.Sin(a); t += PAS; }
                 }
                 r.Points.Add((x, z, a)); x += PAS * Math.Cos(a); z += PAS * Math.Sin(a); a += (courbe + 0.17 * Math.Sin(0.8 * t + onde)) * PAS;
             }
@@ -117,7 +139,7 @@ namespace Forge.Pont {
         // Une rue de traverse, d'une rue qui part de la place à la suivante : elle quitte l'une à `a` km de la place, rejoint l'autre à `b`, et bombe plus ou moins
         // vers le dehors. L'eau l'arrête.
         private Rue Traverser(Rue de, Rue vers, double a, double b, double demi) {
-            var r = new Rue { Demi = demi }; double bombe = 2 * Tirer(0.30, 1.0), coude = Tirer(-0.22, 0.22); int i = (int)(a / PAS), j = (int)(b / PAS); if (i >= de.Points.Count || j >= vers.Points.Count) return r;
+            Rue r = etabli.Rue(demi); double bombe = 2 * Tirer(0.30, 1.0), coude = Tirer(-0.22, 0.22); int i = (int)(a / PAS), j = (int)(b / PAS); if (i >= de.Points.Count || j >= vers.Points.Count) return r;
             var (px, pz, _) = de.Points[i]; var (qx, qz, _) = vers.Points[j]; double mx = 0.5 * (px + qx), mz = 0.5 * (pz + qz), milieu = Math.Max(Math.Sqrt(mx * mx + mz * mz), 1e-6), pousse = 1 + bombe * Math.Max(0, 0.5 * (a + b) - milieu) / milieu, cx = mx * pousse + coude * (qx - px), cz = mz * pousse + coude * (qz - pz);
             int n = Math.Max(1, (int)Math.Ceiling((Math.Sqrt((cx - px) * (cx - px) + (cz - pz) * (cz - pz)) + Math.Sqrt((qx - cx) * (qx - cx) + (qz - cz) * (qz - cz))) * 0.94 / PAS));
             for (int k = 0; k <= n; k++) {
@@ -126,7 +148,7 @@ namespace Forge.Pont {
             }
             return r;
         }
-        private void Ouvrir(Rue r, int de = 0, int jusque = int.MaxValue) { for (int k = de; k < r.Points.Count && k < jusque; k++) voies.Add((r.Points[k].x, r.Points[k].z, r.Demi)); }
+        private void Ouvrir(Rue r, int de = 0, int jusque = int.MaxValue) { for (int k = de; k < r.Points.Count && k < jusque; k++) voies.Poser(new Rond { X = r.Points[k].x, Z = r.Points[k].z, R = r.Demi }); }
         // La trace d'une rue sur le sol : jusqu'où on la voit entière, puis où elle se perd dans l'herbe, en km.
         private void Paver(Rue r, double entiere, double perdue, int sorte, double depuis = 0) {
             const int UN_SUR = 2; float Voile(double t) => (float)Math.Min(1, Math.Max(0, (perdue - t) / Math.Max(1e-6, perdue - entiere)));
@@ -136,33 +158,33 @@ namespace Forge.Pont {
             }
         }
         // Une ruelle de terre ne se voit que là où des maisons la bordent.
-        private void Longer(Rue r, List<Lot> debout) {
-            const double PRES = 0.85; var bout = new Rue { Demi = r.Demi };
+        private void Longer(Rue r, Pile<Lot> debout) {
+            const double PRES = 0.85; Rue bout = etabli.Rue(r.Demi); Lot[] l = debout.Cases; int n = debout.Nombre;
             for (int k = 0; k <= r.Points.Count; k++) {
-                bool bordee = false; if (k < r.Points.Count) { var (x, z, _) = r.Points[k]; foreach (Lot l in debout) if ((l.X - x) * (l.X - x) + (l.Z - z) * (l.Z - z) < PRES * PRES) { bordee = true; break; } }
-                if (bordee) { bout.Points.Add(r.Points[k]); continue; } if (bout.Points.Count > 4) Paver(bout, 1e3, 1e4, DE_TERRE); bout = new Rue { Demi = r.Demi };
+                bool bordee = false; if (k < r.Points.Count) { var (x, z, _) = r.Points[k]; for (int q = 0; q < n && !bordee; q++) bordee = (l[q].X - x) * (l[q].X - x) + (l[q].Z - z) * (l[q].Z - z) < PRES * PRES; }
+                if (bordee) { bout.Points.Add(r.Points[k]); continue; } if (bout.Points.Count > 4) Paver(bout, 1e3, 1e4, DE_TERRE); bout.Points.Clear();
             }
         }
         // Une place à bâtir au bord d'une rue : ce qu'il en coûte de s'y mettre, la maison qui s'y dresse et où.
         private struct Lot { public double Cout, X, Z, Angle, Taille; public int Modele; public Emprise Emprise; }
         // Les places à bâtir des deux côtés d'une rue, de `de` à `vers` km de son départ. `ecart` : ce que deux maisons laissent entre elles ; `recul` : ce qu'une façade laisse à la rue ; `quoi` : son hasard, et le suivant pour
-        // l'autre côté.
-        private void Lotir(int quoi, List<Lot> lots, Rue rue, double de, double vers, Func<double, IReadOnlyList<int>> maisons, Func<double, double> cout, (double bas, double haut) ecart, double recul) {
-            foreach (int cote in new[] { -1, 1 }) {
+        // l'autre côté. Ce qui s'y bâtit et ce qu'il en coûte tiennent aux km depuis la place : `la` pour toute la rue, ou, négatif, ceux de la rue elle-même.
+        private void Lotir(int quoi, List<Lot> lots, Rue rue, double de, double vers, Func<double, IReadOnlyList<int>> maisons, Func<double, double> cout, (double bas, double haut) ecart, double recul, double la = -1) {
+            for (int cote = -1; cote <= 1; cote += 2) {
                 Semer(cote < 0 ? quoi : quoi + 1); double t = de + Tirer(0, 0.2), fin = Math.Min(vers, (rue.Points.Count - 1) * PAS);
                 while (true) {
-                    int modele = Parmi(maisons(t)); BatisDeCarte.Modele m = batis.Modeles[modele]; double taille = Tirer(0.94, 1.1), l = m.Largeur * M * taille, p = m.Profondeur * M * taille, milieu = t + l / 2; if (milieu + l / 2 > fin) break;
+                    int modele = Parmi(maisons(la < 0 ? t : la)); BatisDeCarte.Modele m = batis.Modeles[modele]; double taille = Tirer(0.94, 1.1), l = m.Largeur * M * taille, p = m.Profondeur * M * taille, milieu = t + l / 2; if (milieu + l / 2 > fin) break;
                     var q = rue.Points[(int)(milieu / PAS)]; double d = rue.Demi + recul + p / 2, reste = milieu - (int)(milieu / PAS) * PAS, x = q.x + reste * Math.Cos(q.a) - cote * d * Math.Sin(q.a), z = q.z + reste * Math.Sin(q.a) + cote * d * Math.Cos(q.a), angle = q.a + (cote > 0 ? 0 : Math.PI);
-                    double biais = Math.Sin(Math.Atan2(z, x) - sens); lots.Add(new Lot { Cout = cout(milieu) * (1 + allonge * biais * biais), X = x, Z = z, Angle = angle, Taille = taille, Modele = modele, Emprise = new Emprise(x, z, angle, 0.48 * l, 0.48 * p) }); t += l + Tirer(ecart.bas, ecart.haut);
+                    double biais = Math.Sin(Math.Atan2(z, x) - sens); lots.Add(new Lot { Cout = cout(la < 0 ? milieu : la) * (1 + allonge * biais * biais), X = x, Z = z, Angle = angle, Taille = taille, Modele = modele, Emprise = new Emprise(x, z, angle, 0.48 * l, 0.48 * p) }); t += l + Tirer(ecart.bas, ecart.haut);
                 }
             }
         }
         // Bâtit les moins chers de ces lots, tant qu'il reste des maisons ; rend celles qui n'ont pas trouvé de place.
-        private int Batir(List<Lot> lots, int reste, bool brule, List<Lot> debout) {
+        private int Batir(List<Lot> lots, int reste, bool brule, Pile<Lot> debout) {
             lots.Sort((a, b) => a.Cout.CompareTo(b.Cout));
             foreach (Lot lot in lots) {
                 if (reste <= 0) break; if (!Libre(lot.Emprise)) continue;
-                Ajouter(lot.Modele, lot.X, lot.Z, lot.Angle + Tirer(-0.035, 0.035), lot.Taille, 1, brule && Tirer() < 0.3); prises.Add(lot.Emprise); debout.Add(lot); reste--; Maisons++;
+                Ajouter(lot.Modele, lot.X, lot.Z, lot.Angle + Tirer(-0.035, 0.035), lot.Taille, 1, brule && Tirer() < 0.3); prises.Poser(lot.Emprise); debout.Poser(lot); reste--; Maisons++;
             }
             return reste;
         }
@@ -170,8 +192,8 @@ namespace Forge.Pont {
         // ---------- Le bourg ----------
         // `numero` : celui du lieu, 1 pour le premier ; `cle` : ce qui le nomme pour toujours, d'où vient son hasard.
         public static PlanDeBourg Dresser(LieuDuPaysage lieu, string culte, int facon, int numero, long cle, double x, double z, Eau eau, Sol sol, BatisDeCarte batis) {
-            var b = new PlanDeBourg { Lieu = lieu, Facon = facon, numero = numero, batis = batis, eau = eau, cle = cle }; b.Semer(LE_LIEU);
-            b.Asseoir(lieu, x, z, sol); b.Batir(lieu, culte, sol); b.batis = null; b.eau = null; b.prises.Clear(); b.ponts.Clear(); b.voies.Clear(); b.murs = null; return b;
+            var b = new PlanDeBourg { Lieu = lieu, Facon = facon, numero = numero, batis = batis, eau = eau, cle = cle }; b.Prendre(duFil ??= new Etabli()); b.Semer(LE_LIEU);
+            b.Asseoir(lieu, x, z, sol); b.Batir(lieu, culte, sol); b.Rendre(); return b;
         }
         // Au sec et sur du plat, au plus près de la place servie : ce qu'il en coûte de s'en écarter, d'être au bord de l'eau, d'être en pente.
         private void Asseoir(LieuDuPaysage lieu, double x, double z, Sol sol) {
@@ -189,32 +211,33 @@ namespace Forge.Pont {
             sens = Tirer(0, Math.PI); allonge = ville ? Tirer(0.05, 0.3) : Tirer(0.25, 1.3);
             // Jusqu'où l'on cherche où bâtir : assez pour qu'il reste toujours plus de places que de maisons, même dans un bourg tout en long.
             double loin = coeur + 1.7 + 0.42 * Math.Sqrt(lieu.Maisons * (1 + 0.7 * allonge)) * (ville ? 0.75 : bourg ? 1.05 : 1.35), sentier = ville ? 5.5 : bourg ? 4.5 : 3.6;
-            var axes = new double[rues]; var departs = new List<Rue>(); for (int k = 0; k < rues; k++) { Semer(UNE_RUE + k); axes[k] = tour + 2 * Math.PI * (k + Tirer(-0.17, 0.17)) / rues; Rue r = Partir(axes[k], loin + sentier, demi); departs.Add(r); Ouvrir(r, 0, (int)((loin + 2) / PAS)); }
+            var axes = new double[rues]; List<Rue> departs = etabli.Departs; for (int k = 0; k < rues; k++) { Semer(UNE_RUE + k); axes[k] = tour + 2 * Math.PI * (k + Tirer(-0.17, 0.17)) / rues; Rue r = Partir(axes[k], loin + sentier, demi); departs.Add(r); Ouvrir(r, 0, (int)((loin + 2) / PAS)); }
             double entre = tour + Math.PI / rues; Semer(LA_PLACE);
             if (culte != null) {
                 // Au bord de la place, le chœur au levant ; une mosquée regarde vers La Mecque, au sud-est.
                 PieceDeBourg sorte = culte == PaysageLu.MUSULMANE ? PieceDeBourg.Mosquee : culte == PaysageLu.ORTHODOXE ? PieceDeBourg.Coupole : PieceDeBourg.Eglise; int modele = batis.De(sorte, Facon, rang)[0]; BatisDeCarte.Modele m = batis.Modeles[modele];
-                double l = m.Largeur * M, p = m.Profondeur * M, d = 0.35 * coeur + 0.5 * Math.Sqrt(l * l + p * p), angle = -Math.PI / 2 + (sorte == PieceDeBourg.Mosquee ? -0.35 : 0) + Tirer(-0.2, 0.2); Ajouter(modele, d * Math.Cos(entre), d * Math.Sin(entre), angle); prises.Add(new Emprise(d * Math.Cos(entre), d * Math.Sin(entre), angle, l / 2 + 0.06, p / 2 + 0.06));
+                double l = m.Largeur * M, p = m.Profondeur * M, d = 0.35 * coeur + 0.5 * Math.Sqrt(l * l + p * p), angle = -Math.PI / 2 + (sorte == PieceDeBourg.Mosquee ? -0.35 : 0) + Tirer(-0.2, 0.2); Ajouter(modele, d * Math.Cos(entre), d * Math.Sin(entre), angle); prises.Poser(new Emprise(d * Math.Cos(entre), d * Math.Sin(entre), angle, l / 2 + 0.06, p / 2 + 0.06));
             }
-            if (ville || bourg) { double a = entre + Math.PI + Tirer(-0.3, 0.3), d = 0.62 * coeur + 0.12, x = d * Math.Cos(a), z = d * Math.Sin(a); var e = new Emprise(x, z, a, 0.27, 0.36); if (Libre(e)) { Ajouter(batis.De(PieceDeBourg.Halle, Facon, rang)[0], x, z, a); prises.Add(e); } }
-            var debout = new List<Lot>(); var lots = new List<Lot>(); IReadOnlyList<int> deVille = batis.De(PieceDeBourg.Maison, Facon, Rang.Ville), duPays = batis.De(PieceDeBourg.Maison, Facon, Rang.Village);
+            if (ville || bourg) { double a = entre + Math.PI + Tirer(-0.3, 0.3), d = 0.62 * coeur + 0.12, x = d * Math.Cos(a), z = d * Math.Sin(a); var e = new Emprise(x, z, a, 0.27, 0.36); if (Libre(e)) { Ajouter(batis.De(PieceDeBourg.Halle, Facon, rang)[0], x, z, a); prises.Poser(e); } }
+            Pile<Lot> debout = etabli.Debout; List<Lot> lots = etabli.Lots; IReadOnlyList<int> deVille = batis.De(PieceDeBourg.Maison, Facon, Rang.Ville), duPays = batis.De(PieceDeBourg.Maison, Facon, Rang.Village);
             IReadOnlyList<int> Maison(double t) => Tirer() < (ville ? 0.94 - 0.10 * t : bourg ? 0.85 - 0.22 * t : 0) ? deVille : duPays; (double, double) serrees = ville ? (0.0, 0.035) : bourg ? (0.0, 0.14) : (0.05, 0.32);
             // On bâtit au plus près de la place : passé la première traverse, une maison au bord de la route attend que les rues du dedans soient pleines.
-            double premiere = coeur + (ville ? 1.32 : 1.40), pas = ville ? 1.36 : 1.5;
-            for (int k = 0; k < rues; k++) Lotir(AU_BORD + 2 * k, lots, departs[k], coeur * 0.8, loin, Maison, t => t + 0.45 * Math.Max(0, t - premiere) + Tirer(0, ville ? 0.5 : bourg ? 0.8 : 1.1), serrees, ville ? 0.02 : bourg ? 0.05 : 0.14);
-            var traverses = new List<(Rue rue, double rayon)>();
+            double premiere = coeur + (ville ? 1.32 : 1.40), pas = ville ? 1.36 : 1.5; Func<double, IReadOnlyList<int>> maison = Maison;
+            Func<double, double> auBord = t => t + 0.45 * Math.Max(0, t - premiere) + Tirer(0, ville ? 0.5 : bourg ? 0.8 : 1.1), enTraverse = la => la + (ville ? -0.1 : 0.25) + Tirer(0, ville ? 0.7 : 1.1);
+            for (int k = 0; k < rues; k++) Lotir(AU_BORD + 2 * k, lots, departs[k], coeur * 0.8, loin, maison, auBord, serrees, ville ? 0.02 : bourg ? 0.05 : 0.14);
+            List<(Rue rue, double rayon)> traverses = etabli.Traverses;
             // La traverse d'après les dernières maisons a déjà sa place : le jour où le lieu grossit, aucune maison ne l'encombre.
             if (ceint) for (int rang_ = 0; premiere + (rang_ - 1) * pas < loin; rang_++) for (int k = 0; k < rues; k++) {
                 int quoi = UNE_TRAVERSE + 3 * (rang_ * rues + k); Semer(quoi); double ici = premiere + rang_ * pas; Rue t = Traverser(departs[k], departs[(k + 1) % rues], ici + Tirer(-0.3, 0.3), ici + Tirer(-0.3, 0.3), demi * 0.85); if (t.Points.Count < 4) continue; Ouvrir(t); if (ici >= loin) continue; traverses.Add((t, ici));
-                Lotir(quoi + 1, lots, t, 0, 1e3, _ => Maison(ici), _ => ici + (ville ? -0.1 : 0.25) + Tirer(0, ville ? 0.7 : 1.1), serrees, ville ? 0.02 : 0.08);
+                Lotir(quoi + 1, lots, t, 0, 1e3, maison, enTraverse, serrees, ville ? 0.02 : 0.08, ici);
             }
             Semer(LES_MAISONS);
-            int dehors = ville ? Math.Max(2, lieu.Maisons / 8) : 0, reste = Batir(lots, lieu.Maisons - dehors, brule, debout) + dehors; double rayon = coeur + 0.3; foreach (Emprise e in prises) rayon = Math.Max(rayon, e.Loin);
-            double habite = 0; foreach (Lot lot in debout) habite = Math.Max(habite, Math.Sqrt(lot.X * lot.X + lot.Z * lot.Z)); double porte = habite + 0.8;
+            int dehors = ville ? Math.Max(2, lieu.Maisons / 8) : 0, reste = Batir(lots, lieu.Maisons - dehors, brule, debout) + dehors; double rayon = coeur + 0.3; for (int k = 0; k < prises.Nombre; k++) rayon = Math.Max(rayon, prises.Cases[k].Loin);
+            double habite = 0; for (int k = 0; k < debout.Nombre; k++) { ref readonly Lot lot = ref debout.Cases[k]; habite = Math.Max(habite, Math.Sqrt(lot.X * lot.X + lot.Z * lot.Z)); } double porte = habite + 0.8;
             foreach (var (rue, r) in traverses) if (r < habite + 0.3) { if (ville) Paver(rue, 1e3, 1e4, PAVEE); else Longer(rue, debout); }
             if (ville) {
                 // Hors des murs, les faubourgs s'étirent le long des routes.
-                Semer(LES_MURS); porte = Enceindre(debout, departs, tour, ref rayon); lots.Clear(); foreach (Rue r in departs) { Lotir(LES_FAUBOURGS + 2 * departs.IndexOf(r), lots, r, porte + 0.5, porte + 3.2, _ => duPays, t => t - porte + Tirer(0, 1.2), (0.05, 0.4), 0.1); Ouvrir(r, (int)(loin / PAS), (int)((porte + 3.2) / PAS)); } Batir(lots, reste, brule, debout);
+                Semer(LES_MURS); porte = Enceindre(departs, tour, ref rayon); lots.Clear(); foreach (Rue r in departs) { Lotir(LES_FAUBOURGS + 2 * departs.IndexOf(r), lots, r, porte + 0.5, porte + 3.2, _ => duPays, t => t - porte + Tirer(0, 1.2), (0.05, 0.4), 0.1); Ouvrir(r, (int)(loin / PAS), (int)((porte + 3.2) / PAS)); } Batir(lots, reste, brule, debout);
             }
             foreach (Rue r in departs) { if (ville) Paver(r, 1e3, porte + 0.2, PAVEE); Paver(r, porte + 0.9, porte + sentier - 0.6, DE_TERRE, ville ? porte - 0.1 : 0); }
             jardins.Add(new Enclos { Angle = (float)tour, Long = (float)(2 * coeur + 0.5), Large = (float)(2 * coeur + 0.5), Sorte = PLACE, Numero = numero, Graine = ville ? 1 : 0 });
@@ -223,15 +246,15 @@ namespace Forge.Pont {
                 // Sur le point le plus haut du tour du bourg où rien n'est bâti, sa porte vers lui.
                 bool plats = Facon == ARIDE || Facon == MIDI; int modele = batis.De(plats ? PieceDeBourg.Casbah : PieceDeBourg.Chateau, Facon, rang)[0]; BatisDeCarte.Modele m = batis.Modeles[modele]; double cote = M * Math.Max(m.Largeur, m.Profondeur), d = rayon + 0.55 * cote + (ville ? 0.1 : 0.35), meilleur = double.MinValue, ou = tour;
                 for (int k = 0; k < 18; k++) { double a = tour + 2 * Math.PI * k / 18, px = d * Math.Cos(a), pz = d * Math.Sin(a); if (!Sec(px, pz, 0.75 * cote)) continue; double h = sol(X + px, Z + pz, out double pente) - 900 * pente; foreach (double axe in axes) h -= 60 * Math.Max(0, 1 - Math.Abs(Math.IEEERemainder(a - axe, 2 * Math.PI)) / 0.35); if (Prise(new Emprise(px, pz, a - Math.PI / 2, 0.62 * cote, 0.62 * cote))) h -= PLACE_PRISE; if (h > meilleur) { meilleur = h; ou = a; } }
-                double x = d * Math.Cos(ou), z = d * Math.Sin(ou), angle = ou - Math.PI / 2; Ajouter(modele, x, z, angle); prises.Add(new Emprise(x, z, angle, 0.62 * cote, 0.62 * cote)); Butte = ((float)x, (float)z, (float)(0.62 * cote));
-                var montee = new Rue { Demi = 0.09 }; double longue = d - 0.5 * cote; for (double t = 0; t <= longue; t += PAS) montee.Points.Add((t * Math.Cos(ou), t * Math.Sin(ou), ou)); Paver(montee, 1e3, 1e4, DE_TERRE, Math.Max(0, habite - 0.6)); Ouvrir(montee);
+                double x = d * Math.Cos(ou), z = d * Math.Sin(ou), angle = ou - Math.PI / 2; Ajouter(modele, x, z, angle); prises.Poser(new Emprise(x, z, angle, 0.62 * cote, 0.62 * cote)); Butte = ((float)x, (float)z, (float)(0.62 * cote));
+                Rue montee = etabli.Rue(0.09); double longue = d - 0.5 * cote; for (double t = 0; t <= longue; t += PAS) montee.Points.Add((t * Math.Cos(ou), t * Math.Sin(ou), ou)); Paver(montee, 1e3, 1e4, DE_TERRE, Math.Max(0, habite - 0.6)); Ouvrir(montee);
                 double bord = d + 0.62 * cote; est = (bord - rayon) / 2 * Math.Cos(ou); nord = (bord - rayon) / 2 * Math.Sin(ou); motif = (bord + rayon) / 2; rayon = bord;
             }
             Semer(LES_JARDINS); Cultiver(debout, departs, ville, bourg, porte, sol);
-            foreach (string fait in lieu.Etats) {
-                if (fait == PaysageLu.INCENDIE) for (int k = 0; k < 3; k++) { double a = Tirer(0, 2 * Math.PI), r = habite * Tirer(0.2, 0.7); fumees.Add(((float)(r * Math.Cos(a)), (float)(r * Math.Sin(a)), true)); }
+            for (int f = 0; f < lieu.Etats.Count; f++) {
+                string fait = lieu.Etats[f]; if (fait == PaysageLu.INCENDIE) for (int k = 0; k < 3; k++) { double a = Tirer(0, 2 * Math.PI), r = habite * Tirer(0.2, 0.7); fumees.Add(((float)(r * Math.Cos(a)), (float)(r * Math.Sin(a)), true)); }
                 else if (fait == PaysageLu.CHANTIER) {
-                    for (int k = 0; k < 24; k++) { double a = axes[0] + 0.5 + k * 2.4, d = porte + 0.6 + 0.12 * k; var e = new Emprise(d * Math.Cos(a), d * Math.Sin(a), a, 0.45, 0.45); if (!Libre(e)) continue; Ajouter(batis.De(PieceDeBourg.Grue, Facon, rang)[0], e.X, e.Z, Tirer(-0.5, 0.5)); prises.Add(e); rayon = Math.Max(rayon, e.Loin); break; }
+                    for (int k = 0; k < 24; k++) { double a = axes[0] + 0.5 + k * 2.4, d = porte + 0.6 + 0.12 * k; var e = new Emprise(d * Math.Cos(a), d * Math.Sin(a), a, 0.45, 0.45); if (!Libre(e)) continue; Ajouter(batis.De(PieceDeBourg.Grue, Facon, rang)[0], e.X, e.Z, Tirer(-0.5, 0.5)); prises.Poser(e); rayon = Math.Max(rayon, e.Loin); break; }
                 }
                 else if (fait == PaysageLu.SIEGE) {
                     // Le camp de l'assiégeant : des tentes en deux rangs, et ses engins tournés vers le bourg, là où un faubourg ne tient pas déjà la place.
@@ -251,25 +274,25 @@ namespace Forge.Pont {
         // grossies ; ce qui se voit à un cran se voyait au cran d'avant.
         private static readonly float[] CRANS = { 1.2f, 1.45f, 1.75f, 2.1f, 2.5f, 3f };
         private void Choisir() {
-            var maisons = new List<int>(); var fixes = new List<(double x, double z, double r)>();
+            List<int> maisons = etabli.Maisons, gardees = etabli.Gardees; Pile<Rond> fixes = etabli.Fixes, places = etabli.Places; maisons.Clear(); fixes.Vider();
             for (int k = 0; k < pieces.Count; k++) {
                 var (modele, p) = pieces[k]; BatisDeCarte.Modele m = batis.Modeles[modele]; if (m.Sorte == PieceDeBourg.Maison || m.Sorte == PieceDeBourg.Grange) { maisons.Add(k); p.Garde = 1f; pieces[k] = (modele, p); }
-                else if (m.Sorte != PieceDeBourg.Mur) fixes.Add((p.X, p.Z, 0.5 * M * Math.Min(m.Largeur, m.Profondeur)));
+                else if (m.Sorte != PieceDeBourg.Mur) fixes.Poser(new Rond { X = p.X, Z = p.Z, R = 0.5 * M * Math.Min(m.Largeur, m.Profondeur) });
             }
             foreach (float gros in CRANS) {
-                var gardees = new List<int>(); var places = new List<(double x, double z, double r)>(); foreach (var (x, z, r) in fixes) places.Add((x, z, r * (1 + 0.5 * (gros - 1))));
+                gardees.Clear(); places.Vider(); for (int k = 0; k < fixes.Nombre; k++) { Rond f = fixes.Cases[k]; f.R *= 1 + 0.5 * (gros - 1); places.Poser(f); }
                 foreach (int k in maisons) {
                     var (modele, p) = pieces[k]; BatisDeCarte.Modele m = batis.Modeles[modele]; double r = 0.42 * M * gros * Math.Sqrt(m.Largeur * m.Profondeur) * p.Taille; bool prise = false;
-                    foreach (var (x, z, d) in places) if ((x - p.X) * (x - p.X) + (z - p.Z) * (z - p.Z) < (r + d) * (r + d)) { prise = true; break; }
-                    if (prise) continue; places.Add((p.X, p.Z, r)); gardees.Add(k); p.Garde = gros; pieces[k] = (modele, p);
+                    double x = p.X, z = p.Z; Rond[] ronds = places.Cases; int n = places.Nombre; for (int q = 0; q < n && !prise; q++) prise = (ronds[q].X - x) * (ronds[q].X - x) + (ronds[q].Z - z) * (ronds[q].Z - z) < (r + ronds[q].R) * (r + ronds[q].R);
+                    if (prise) continue; places.Poser(new Rond { X = x, Z = z, R = r }); gardees.Add(k); p.Garde = gros; pieces[k] = (modele, p);
                 }
-                maisons = gardees;
+                (maisons, gardees) = (gardees, maisons);
             }
         }
         // Les murs d'une ville suivent ses maisons du dehors : à chaque tour, ce que le bourg y occupe, et une marge. Une porte là où une rue les passe. Rend la distance de la dernière porte.
-        private double Enceindre(List<Lot> debout, List<Rue> rues, double tour, ref double rayon) {
+        private double Enceindre(List<Rue> rues, double tour, ref double rayon) {
             int n = Math.Min(Math.Max((int)Math.Round(2 * Math.PI * rayon / 1.9), 9), 24); var m = new double[n]; var pris = new List<(double r, double a)>(); double A(int k) => tour + 2 * Math.PI * k / n;
-            foreach (Emprise e in prises) foreach (int i in new[] { -1, 1 }) foreach (int j in new[] { -1, 1 }) { double x = e.X + i * e.L * e.C - j * e.P * e.S, z = e.Z + i * e.L * e.S + j * e.P * e.C; pris.Add((Math.Sqrt(x * x + z * z), Math.Atan2(z, x))); }
+            for (int q = 0; q < prises.Nombre; q++) for (int i = -1; i <= 1; i += 2) for (int j = -1; j <= 1; j += 2) { ref readonly Emprise e = ref prises.Cases[q]; double x = e.X + i * e.L * e.C - j * e.P * e.S, z = e.Z + i * e.L * e.S + j * e.P * e.C; pris.Add((Math.Sqrt(x * x + z * z), Math.Atan2(z, x))); }
             for (int k = 0; k < n; k++) { m[k] = 1.4; foreach (var (r, a) in pris) if (Math.Abs(Math.IEEERemainder(a - A(k), 2 * Math.PI)) < 1.25 * Math.PI / n) m[k] = Math.Max(m[k], r); }
             for (int passe = 0; passe < 3; passe++) { var lisse = new double[n]; for (int k = 0; k < n; k++) lisse[k] = Math.Max(m[k], 0.5 * (m[(k + 1) % n] + m[(k + n - 1) % n])); m = lisse; } for (int k = 0; k < n; k++) m[k] += 0.42; murs = m; tourDesMurs = tour; rayon = 0; for (int k = 0; k < n; k++) rayon = Math.Max(rayon, m[k] + 0.2);
             int laTour = Parmi(batis.De(PieceDeBourg.Tour, Facon, Rang.Ville)), leMur = batis.De(PieceDeBourg.Mur, Facon, Rang.Ville)[0], laPorte = batis.De(PieceDeBourg.Porte, Facon, Rang.Ville)[0]; double module = batis.Modeles[leMur].Largeur * M, large = batis.Modeles[laPorte].Largeur * M, loin = 0; var rives = new List<(double x, double z, double angle)>();
@@ -300,12 +323,12 @@ namespace Forge.Pont {
             return Math.Sqrt(x * x + z * z) + marge < murs[k] * murs[s] * Math.Sin(pas) / Math.Max(murs[k] * Math.Sin(a) + murs[s] * Math.Sin(pas - a), 1e-9);
         }
         // Entre les dernières maisons et les murs, une ville garde des jardins, des vergers et des vignes, rangés comme les maisons voisines.
-        private void Jardiner(List<Lot> debout, double porte) {
-            if (murs == null || debout.Count == 0) return; bool aride = Facon == ARIDE, midi = Facon == MIDI;
+        private void Jardiner(Pile<Lot> debout, double porte) {
+            if (murs == null || debout.Nombre == 0) return; bool aride = Facon == ARIDE, midi = Facon == MIDI;
             for (int k = 0; k < 420; k++) {
                 double a = Tirer(0, 2 * Math.PI), d = (porte + 0.6) * Math.Sqrt(Tirer()), x = d * Math.Cos(a), z = d * Math.Sin(a), pres = double.MaxValue, angle = 0; if (!DansLesMurs(x, z, 0.36)) continue;
-                foreach (Lot l in debout) { double e2 = (l.X - x) * (l.X - x) + (l.Z - z) * (l.Z - z); if (e2 < pres) { pres = e2; angle = l.Angle; } }
-                double lng = Tirer(0.34, 0.74), large = Tirer(0.24, 0.46); var e = new Emprise(x, z, angle, lng / 2, large / 2); if (!Libre(e, 0.02)) continue; prises.Add(e); double quoi = Tirer(); int sorte = quoi < 0.46 ? POTAGER : quoi < 0.82 || aride ? VERGER : midi || Tirer() < 0.4 ? VIGNE : POTAGER;
+                for (int q = 0; q < debout.Nombre; q++) { ref readonly Lot l = ref debout.Cases[q]; double e2 = (l.X - x) * (l.X - x) + (l.Z - z) * (l.Z - z); if (e2 < pres) { pres = e2; angle = l.Angle; } }
+                double lng = Tirer(0.34, 0.74), large = Tirer(0.24, 0.46); var e = new Emprise(x, z, angle, lng / 2, large / 2); if (!Libre(e, 0.02)) continue; prises.Poser(e); double quoi = Tirer(); int sorte = quoi < 0.46 ? POTAGER : quoi < 0.82 || aride ? VERGER : midi || Tirer() < 0.4 ? VIGNE : POTAGER;
                 jardins.Add(new Enclos { X = (float)x, Z = (float)z, Angle = (float)angle, Long = (float)lng, Large = (float)large, Sorte = sorte, Numero = numero, Graine = (float)Tirer() }); if (sorte == VERGER) Verger(e, aride);
             }
         }
@@ -314,14 +337,14 @@ namespace Forge.Pont {
             for (int i = 0; i < nx; i++) for (int j = 0; j < nz; j++) { double u = ((i + 0.5) / nx - 0.5) * 2 * e.L + Tirer(-0.03, 0.03), v = ((j + 0.5) / nz - 0.5) * 2 * e.P + Tirer(-0.03, 0.03); if (Tirer() < 0.9) Planter(e.X + u * e.C - v * e.S, e.Z + u * e.S + v * e.C, aride ? FIER : FRUITIER, Tirer(0.42, 0.6)); }
         }
         // Ce que les hommes font pousser autour de leurs maisons : jardins, vergers et vignes clos, arbres d'ombrage, granges, meules et moulins.
-        private void Cultiver(List<Lot> debout, List<Rue> rues, bool ville, bool bourg, double porte, Sol sol) {
+        private void Cultiver(Pile<Lot> debout, List<Rue> rues, bool ville, bool bourg, double porte, Sol sol) {
             bool aride = Facon == ARIDE, midi = Facon == MIDI; int granges = 0;
-            foreach (Lot lot in debout) {
-                double d = Math.Sqrt(lot.X * lot.X + lot.Z * lot.Z); bool auxChamps = !ville || d > porte - 0.2; if (Tirer() < (auxChamps ? 0.22 : 0.10)) fumees.Add(((float)lot.X, (float)lot.Z, false)); if (!auxChamps || Tirer() > (bourg ? 0.7 : 0.85)) continue;
+            for (int n = 0; n < debout.Nombre; n++) {
+                Lot lot = debout.Cases[n]; double d = Math.Sqrt(lot.X * lot.X + lot.Z * lot.Z); bool auxChamps = !ville || d > porte - 0.2; if (Tirer() < (auxChamps ? 0.22 : 0.10)) fumees.Add(((float)lot.X, (float)lot.Z, false)); if (!auxChamps || Tirer() > (bourg ? 0.7 : 0.85)) continue;
                 // Derrière la maison, à l'opposé de sa rue.
                 double fx = -lot.Emprise.S, fz = lot.Emprise.C, l = 2 * lot.Emprise.L * Tirer(1.0, 1.35), p = Tirer(0.45, 0.85), recul = lot.Emprise.P + p / 2 + 0.05, x = lot.X + recul * fx, z = lot.Z + recul * fz, quoi = Tirer(); var e = new Emprise(x, z, lot.Angle, l / 2, p / 2); if (!Libre(e)) continue;
-                if (quoi < 0.16 && granges < 1 + debout.Count / 6 && !aride) { int g = batis.De(PieceDeBourg.Grange, Facon, Rang.Village)[0]; BatisDeCarte.Modele m = batis.Modeles[g]; var ge = new Emprise(x + 0.1 * fx, z + 0.1 * fz, lot.Angle, m.Largeur * M / 2, m.Profondeur * M / 2); if (Libre(ge)) { granges++; Ajouter(g, ge.X, ge.Z, lot.Angle + (Tirer() < 0.5 ? 0 : Math.PI)); prises.Add(ge); continue; } }
-                int sorte = quoi < 0.55 ? POTAGER : quoi < 0.84 ? VERGER : midi || !aride && Tirer() < 0.3 ? VIGNE : COUR; prises.Add(e); jardins.Add(new Enclos { X = (float)x, Z = (float)z, Angle = (float)lot.Angle, Long = (float)l, Large = (float)p, Sorte = sorte, Numero = numero, Graine = (float)Tirer() });
+                if (quoi < 0.16 && granges < 1 + debout.Nombre / 6 && !aride) { int g = batis.De(PieceDeBourg.Grange, Facon, Rang.Village)[0]; BatisDeCarte.Modele m = batis.Modeles[g]; var ge = new Emprise(x + 0.1 * fx, z + 0.1 * fz, lot.Angle, m.Largeur * M / 2, m.Profondeur * M / 2); if (Libre(ge)) { granges++; Ajouter(g, ge.X, ge.Z, lot.Angle + (Tirer() < 0.5 ? 0 : Math.PI)); prises.Poser(ge); continue; } }
+                int sorte = quoi < 0.55 ? POTAGER : quoi < 0.84 ? VERGER : midi || !aride && Tirer() < 0.3 ? VIGNE : COUR; prises.Poser(e); jardins.Add(new Enclos { X = (float)x, Z = (float)z, Angle = (float)lot.Angle, Long = (float)l, Large = (float)p, Sorte = sorte, Numero = numero, Graine = (float)Tirer() });
                 if (sorte == VERGER) Verger(e, aride);
                 else if (sorte == COUR && Tirer() < 0.6 && !aride) Ajouter(batis.De(PieceDeBourg.Meule, Facon, Rang.Village)[0], x + Tirer(-0.1, 0.1), z + Tirer(-0.1, 0.1), Tirer(0, 6.28), Tirer(0.8, 1.15));
                 else if (Tirer() < 0.35) Planter(x + (l / 2 - 0.05) * lot.Emprise.C, z + (l / 2 - 0.05) * lot.Emprise.S, D_OMBRAGE, Tirer(0.6, 0.95));
@@ -330,27 +353,27 @@ namespace Forge.Pont {
             // Un tilleul sur la place ; de loin en loin, des arbres au bord des chemins.
             Semer(LES_ARBRES); if (!ville || Tirer() < 0.5) { double a = rues[0].Points.Count > 0 ? rues[0].Points[0].a + 0.8 : 0; Planter(0.14 * Math.Cos(a), 0.14 * Math.Sin(a), D_OMBRAGE, Tirer(0.8, 1.05)); }
             foreach (Rue r in rues) {
-                Semer(LES_ARBRES + 1 + rues.IndexOf(r)); bool alignee = Tirer() < 0.55; for (int k = (int)((porte + 0.3) / PAS); k < r.Points.Count - 6; k += alignee ? 3 : 5) foreach (int cote in new[] { -1, 1 }) { if (Tirer() < (alignee ? 0.25 : 0.72)) continue; var (x, z, a) = r.Points[k]; double d = r.Demi + 0.12; x -= cote * d * Math.Sin(a); z += cote * d * Math.Cos(a); if (Sec(x, z, 0.1) && Libre(new Emprise(x, z, a, 0.04, 0.04))) Planter(x, z, alignee ? FIER : Tirer() < 0.4 ? D_OMBRAGE : BUISSON, Tirer(0.65, 1)); }
+                Semer(LES_ARBRES + 1 + rues.IndexOf(r)); bool alignee = Tirer() < 0.55; for (int k = (int)((porte + 0.3) / PAS); k < r.Points.Count - 6; k += alignee ? 3 : 5) for (int cote = -1; cote <= 1; cote += 2) { if (Tirer() < (alignee ? 0.25 : 0.72)) continue; var (x, z, a) = r.Points[k]; double d = r.Demi + 0.12; x -= cote * d * Math.Sin(a); z += cote * d * Math.Cos(a); if (Sec(x, z, 0.1) && Libre(new Emprise(x, z, a, 0.04, 0.04))) Planter(x, z, alignee ? FIER : Tirer() < 0.4 ? D_OMBRAGE : BUISSON, Tirer(0.65, 1)); }
             }
             // Un moulin : sur la rivière si elle est là, sinon au vent des plaines.
             Semer(LE_MOULIN); if (aride) return; double pres = eau(X, Z); bool moulin = bourg || ville || Tirer() < 0.4; if (!moulin) return;
             if (pres < 3.2) for (int k = 0; k < 60; k++) {
                 const double E = 0.05; double a = Tirer(0, 2 * Math.PI), d = Tirer(0.8, 3.4), x = d * Math.Cos(a), z = d * Math.Sin(a), ici = eau(X + x, Z + z); if (ici < 0.33 || ici > 0.46) continue; double gx = eau(X + x + E, Z + z) - ici, gz = eau(X + x, Z + z + E) - ici, angle = Math.Atan2(gz, gx) - Math.PI / 2;
-                var e = new Emprise(x, z, angle, 0.24, 0.24); bool prise = false; foreach (Emprise q in prises) prise |= q.Touche(e); if (prise) continue; Ajouter(batis.De(PieceDeBourg.Moulin, Facon, Rang.Bourg)[0], x, z, angle + Math.PI); prises.Add(e); return;
+                var e = new Emprise(x, z, angle, 0.24, 0.24); if (Prise(e)) continue; Ajouter(batis.De(PieceDeBourg.Moulin, Facon, Rang.Bourg)[0], x, z, angle + Math.PI); prises.Poser(e); return;
             }
             sol(X, Z, out double pente); if (midi || pente > 0.05) return;
-            for (int k = 0; k < 20; k++) { double a = Tirer(0, 2 * Math.PI), d = porte + Tirer(0.7, 1.8), x = d * Math.Cos(a), z = d * Math.Sin(a); var e = new Emprise(x, z, 0, 0.32, 0.32); if (!Libre(e, 0.1)) continue; Ajouter(batis.De(PieceDeBourg.Moulin, Facon, Rang.Village)[0], x, z, Tirer(0.2, 0.9)); prises.Add(e); return; }
+            for (int k = 0; k < 20; k++) { double a = Tirer(0, 2 * Math.PI), d = porte + Tirer(0.7, 1.8), x = d * Math.Cos(a), z = d * Math.Sin(a); var e = new Emprise(x, z, 0, 0.32, 0.32); if (!Libre(e, 0.1)) continue; Ajouter(batis.De(PieceDeBourg.Moulin, Facon, Rang.Village)[0], x, z, Tirer(0.2, 0.9)); prises.Poser(e); return; }
         }
-        private static bool Arrive(LieuDuPaysage lieu, string fait) { foreach (string f in lieu.Etats) if (f == fait) return true; return false; }
+        private static bool Arrive(LieuDuPaysage lieu, string fait) { for (int k = 0; k < lieu.Etats.Count; k++) if (lieu.Etats[k] == fait) return true; return false; }
 
-        // Les plans de tous les lieux du terrain, dans son ordre. Un lieu dont rien de bâti n'a changé garde le sien.
+        // Les plans de tous les lieux du terrain, dans son ordre. Un lieu dont rien de bâti n'a changé garde le sien ; refaits en pleine partie, ils laissent les cœurs au jeu.
         public static PlanDeBourg[] Dresser(TerrainDeCarte terrain, CarteLue carte, EauxDeCarte eaux, PaysageLu paysage, BatisDeCarte batis, PlanDeBourg[] avant = null) {
             var plans = new PlanDeBourg[terrain.NombreDeLieux];
             double Eau(double x, double z) { double cote = terrain.CoteEn((float)x, (float)z); return terrain.LieuEn((float)x, (float)z) == 0 ? -cote : Math.Min(cote, Math.Min(eaux.AuCours(terrain, x, z), eaux.AuLac(terrain, x, z))); }
             double Sol(double x, double z, out double pente) { double h = terrain.Relief.Altitude(terrain.Origine.X + x * 1000, terrain.Origine.Y + z * 1000, out float est, out float nord); pente = Math.Sqrt(est * est + nord * nord); return h; }
             // L'altitude des lieux de chaque cellule : le climat servi est celui de leur milieu, et un hameau plus haut bâtit comme au froid.
-            var hauteurs = new double[carte.Cellules.Count]; Parallel.For(0, hauteurs.Length, r => { CelluleDuPaysage c = paysage.De(carte.Cellules[r].CellId); if (c != null) foreach (LieuDuPaysage lieu in c.Lieux) hauteurs[r] += terrain.Relief.Altitude(lieu.Place.X, lieu.Place.Y) / c.Lieux.Count; });
-            Parallel.For(0, plans.Length, new ParallelOptions { MaxDegreeOfParallelism = avant == null ? -1 : 2 }, l => {
+            var hauteurs = new double[carte.Cellules.Count]; var fils = new ParallelOptions { MaxDegreeOfParallelism = avant == null ? -1 : CarteDessinee.FILS_EN_JEU }; Parallel.For(0, hauteurs.Length, fils, r => { CelluleDuPaysage c = paysage.De(carte.Cellules[r].CellId); if (c != null) foreach (LieuDuPaysage lieu in c.Lieux) hauteurs[r] += terrain.Relief.Altitude(lieu.Place.X, lieu.Place.Y) / c.Lieux.Count; });
+            Parallel.For(0, plans.Length, fils, l => {
                 CelluleDuPaysage cellule = paysage.De(carte.Cellules[terrain.CelluleDuLieu(l)].CellId); int rang = terrain.RangDuLieu(l); if (cellule == null || rang >= cellule.Lieux.Count) return;
                 LieuDuPaysage lieu = cellule.Lieux[rang]; if (avant != null && avant[l] != null && Pareil(avant[l].Lieu, lieu)) { plans[l] = avant[l]; return; }
                 double x = (lieu.Place.X - terrain.Origine.X) / 1000, z = (lieu.Place.Y - terrain.Origine.Y) / 1000, h = Sol(x, z, out _);

@@ -465,11 +465,11 @@ mènent ce que le monde fait porter : la farine, le grain, le bois, les planches
 charbon et le fer, la pierre d'un chantier. Reste : aucune ne mène de foin, le monde n'en compte
 pas.
 
-**V16 — La carte de près** (branches `direct/v16-…`) : l'image de la carte et la fenêtre d'une
-province prennent celles de Crusader Kings III pour modèle, avec nos matières ; ce qu'on y joue
-ne change pas (décision 79 de [docs/VISION.md](docs/VISION.md)). De près, la terre et ce qui y
-vit ; plus haut, les pays ; de loin, une carte de papier où se lisent les royaumes. Une PR par
-étape :
+**V16 — La carte de près** (branches `direct/v16-…`, **livrée**, #1306 à #1310 et #1312) :
+l'image de la carte et la fenêtre d'une province prennent celles de Crusader Kings III pour
+modèle, avec nos matières ; ce qu'on y joue ne change pas (décision 79 de
+[docs/VISION.md](docs/VISION.md)). De près, la terre et ce qui y vit ; plus haut, les pays ; de
+loin, une carte de papier où se lisent les royaumes. Une PR par étape :
 
 1. un échantillon, de Lyon à Milan, que le propriétaire a vu et fait reprendre (**fait**, sans
    PR) ;
@@ -478,7 +478,7 @@ vit ; plus haut, les pays ; de loin, une carte de papier où se lisent les royau
 4. les lieux bâtis, chacun à sa place, de la taille de ses habitants (**livrée**) ;
 5. la fenêtre de la province, et les armes des pays (**livrée**) ;
 6. les trois hauteurs, avec les armes sur les capitales et la plaque des armées (**livrée**) ;
-7. la vitesse, le chargement, et chaque vue avant et après.
+7. la vitesse, le chargement, et chaque vue avant et après (**livrée**).
 
 **La bataille, l'assaut et le siège** (branches `direct/bataille…`) : deux armées se rangent, chargent
 et rompent en 3D, une ville se prend par ses murs, et Chambéry se défend dans les siens. Elle
@@ -518,5 +518,5 @@ Livrées, clés à ne plus prendre : S1 (la nuit de 1400), S2 (l'Europe n'est pa
 guerre), S3 (la paix, #1269 à #1271), S9 (la bataille, #1274 à #1278), V1 (Biskra juste,
 #1263 et #1265), V2 (la carte et le panneau de province, #1273 à #1283), et V9, le nom donné
 hors de cette feuille à la cité de Chambéry (PR #1250 à #1254 et #1256). V7 et S12 sont
-reprises par V14, S11, V10 et V12 par la bataille, menées en direct comme V16. Une fonctionnalité neuve prend S15 ou
-V17, puis la suite.
+reprises par V14, S11, V10 et V12 par la bataille, menées en direct ; V16, la carte de près, l'a
+été aussi (#1306 à #1310 et #1312). Une fonctionnalité neuve prend S15 ou V17, puis la suite.

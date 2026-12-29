@@ -28,6 +28,9 @@ namespace Forge.Interface
         // La descente par le passage à la capitale posé sur la carte ; sans passage, rien ne part.
         public static Func<string, long, bool> Par(GameObject carte) => (scene, cellule) => { var passage = carte.GetComponent<PassageALaCapitale>(); return passage != null && passage.Entrer(scene, cellule); };
 
+        // La descente est-elle partie, par ce bouton ou d'un double-clic sur le siège ?
+        public static Func<bool> Descente(GameObject carte) { PassageALaCapitale passage = null; return () => { if (passage == null) passage = carte.GetComponent<PassageALaCapitale>(); return passage != null && passage.SceneDemandee != null; }; }
+
         // Pourquoi la ville ne s'ouvre pas ; nul : elle s'ouvre.
         public string Refus
         {

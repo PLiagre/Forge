@@ -61,6 +61,18 @@ namespace Forge.Interface.Tests
             Assert.That(egaux, Is.GreaterThan(.985f * droit.Length), "le lion contourné n'est pas l'image du lion"); Assert.That(autres, Is.GreaterThan(.05f * droit.Length), "contourné ou non, le lion est le même");
         }
 
+        // Une armée se lève en pleine partie : sa bannière se compose à l'avance, avec l'écu de son pays, et l'écran ne fait que les montrer.
+        [Test] public void Un_ecu_et_une_banniere_prepares_se_montrent_sans_se_peindre()
+        {
+            double Montrer(bool prepares)
+            {
+                ArmesLues armes = PartieFigee.Armes().Donnees; if (prepares) Assert.That(Blasons.Preparer(armes).Wait(60000), Is.True, "les armes ne se préparent pas"); var montre = System.Diagnostics.Stopwatch.StartNew();
+                foreach (var a in armes.Toutes.Take(6)) { Assert.That(Blasons.Banniere(armes, a.Pays, Color.gray).width, Is.EqualTo(Blasons.LARGEUR)); if (!prepares) continue; Assert.That(Blasons.De(armes, a.Pays, Color.gray).width, Is.EqualTo(Blasons.LARGEUR)); }
+                return montre.Elapsed.TotalMilliseconds;
+            }
+            double sans = Montrer(false), avec = Montrer(true); Assert.That(avec, Is.LessThan(sans / 4), "six bannières se peignent en " + sans.ToString("0") + " ms, et les mêmes, préparées avec leurs écus, se montrent en " + avec.ToString("0") + " ms");
+        }
+
         // La Norvège au cœur des armes d'Éric : le petit écu cache le croisement des quartiers, et laisse voir chacun.
         [Test] public void Un_petit_ecu_se_pose_au_coeur_du_grand()
         {

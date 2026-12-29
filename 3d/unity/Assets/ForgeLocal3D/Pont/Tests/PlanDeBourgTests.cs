@@ -45,6 +45,24 @@ namespace Forge.Pont.Tests {
             }
         }
 
+        // Tous les bourgs d'un fil se passent le même établi : un village bâti après une ville assiégée est celui qu'il serait bâti seul.
+        [Test] public void Un_bourg_ne_doit_rien_a_celui_d_avant() {
+            string Dit(PlanDeBourg b) => string.Join(" ", b.Pieces.Select(p => (p.modele, p.piece.X, p.piece.Z, p.piece.Angle, p.piece.Graine, p.piece.Garde))) + " ; " + string.Join(" ", b.Chemins.Select(c => (c.Ax, c.Az, c.Bx, c.Bz, c.Sorte))) + " ; " + string.Join(" ", b.Jardins.Select(j => (j.X, j.Z, j.Sorte))) + " ; " + string.Join(" ", b.Plants.Select(p => (p.X, p.Z, p.Sorte))) + " ; " + string.Join(" ", b.Fumees);
+            foreach (string sorte in PaysageLu.SORTES) foreach (int facon in FACONS) for (long cle = 1; cle < 4; cle++) {
+                string seul = null; var fil = new System.Threading.Thread(() => seul = Dit(Dresser(20, sorte, facon, cle))); fil.Start(); fil.Join(); // un fil neuf a un établi neuf
+                Dresser(90, PaysageLu.VILLE, facon, cle + 50, UneRiviere, true, PaysageLu.CATHOLIQUE, PaysageLu.SIEGE, PaysageLu.INCENDIE); Assert.AreEqual(seul, Dit(Dresser(20, sorte, facon, cle)), sorte + ", façon " + facon + ", lieu " + cle);
+            }
+        }
+
+        // À l'ouverture, des milliers de bourgs se bâtissent sur tous les fils : réserver de la mémoire les ferait s'attendre l'un l'autre. Un bourg n'en réserve que pour ce qu'il garde.
+        [TestCase(PaysageLu.VILLAGE, 20, 30)] [TestCase(PaysageLu.BOURG, 40, 30)] public void Batir_ne_reserve_que_ce_que_le_bourg_garde(string sorte, int maisons, int auPlus) {
+            LieuDuPaysage lieu = PaysageDeTest.De(new PaysageDeTest.Lieu(1, 0, 0, null, sorte, false, maisons)).De(1).Lieux[0]; PlanDeBourg.Eau eau = AuSec; PlanDeBourg.Sol sol = Plat; BatisDeCarte b = Batis; int compte = 0;
+            for (int tour = 0; tour < 2; tour++) {
+                var releve = UnityEngine.Profiling.Recorder.Get("GC.Alloc"); releve.enabled = false; releve.FilterToCurrentThread(); releve.enabled = true; PlanDeBourg.Dresser(lieu, PaysageLu.CATHOLIQUE, PlanDeBourg.TEMPERE, 1, 5, 0, 0, eau, sol, b); releve.enabled = false; releve.CollectFromAllThreads(); compte = releve.sampleBlockCount;
+            }
+            TestContext.Out.WriteLine(sorte + " : " + compte + " réservations"); Assert.Greater(compte, 0, "rien ne se compte"); Assert.LessOrEqual(compte, auPlus, sorte);
+        }
+
         // La pluie et la moyenne d'une année servies par `/paysage`, graine 0 : la Savoie, la Flandre, la Toscane, l'Andalousie, la Norvège, le Zab et le delta du Nil.
         [TestCase("Chambéry", 515, 10.8, PlanDeBourg.TEMPERE)] [TestCase("Bruges", 850, 10.4, PlanDeBourg.TEMPERE)] [TestCase("Florence", 798, 13.0, PlanDeBourg.MIDI)] [TestCase("Séville", 539, 17.3, PlanDeBourg.MIDI)]
         [TestCase("Oslo", 836, 4.3, PlanDeBourg.NORD)] [TestCase("Biskra", 133, 17.5, PlanDeBourg.ARIDE)] [TestCase("Le Caire", 25, 21.5, PlanDeBourg.ARIDE)]

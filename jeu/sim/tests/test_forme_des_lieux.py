@@ -539,6 +539,47 @@ def test_service_le_tick_ne_calcule_aucune_forme(monkeypatch):
         serveur.server_close()
 
 
+def test_le_service_lance_prepare_les_formes_avant_qu_on_les_demande(monkeypatch):
+    """Lancé, le service calcule les formes sans attendre ; une lecture arrivée pendant ce calcul l'attend, elle n'en paie pas un second."""
+    import sim.service as service
+
+    calculs, commence, finir, lances = [], threading.Event(), threading.Event(), []
+
+    def document(monde, places):
+        calculs.append(threading.current_thread().name)
+        commence.set()
+        assert finir.wait(30)
+        return {"calcul": len(calculs)}
+
+    class Lance(service.ServeurMonde):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            lances.append(self)
+
+    monkeypatch.setattr(service, "ServeurMonde", Lance)
+    monkeypatch.setattr(service, "document_des_formes", document)
+    monkeypatch.setattr(service, "regler_le_ramasse_miettes", lambda: None)
+    fil = threading.Thread(target=service.main, args=(["--port", "0", "--jours-par-seconde", "0"],), daemon=True)
+    fil.start()
+    try:
+        assert commence.wait(60), "lancé, le service attend qu'on lui demande les formes"
+        lues = []
+        lecture = threading.Thread(target=lambda: lues.append(lances[0].formes_figees()), daemon=True)
+        lecture.start()
+        lecture.join(0.3)
+        assert lecture.is_alive() and not lues, "la lecture n'attend pas le calcul en cours"
+        finir.set()
+        lecture.join(30)
+        assert lues == [_serialiser({"calcul": 1})]
+        assert calculs == ["carte"], "les formes se calculent deux fois"
+    finally:
+        finir.set()
+        if lances:
+            lances[0].shutdown()
+        fil.join(30)
+    assert not fil.is_alive(), "le service ne s'arrête plus"
+
+
 @pytest.mark.parametrize("erreur", [FormesInvalides, ValueError])
 def test_service_formes_erreur(monkeypatch, monde, decoupe, erreur):
     import sim.service as service

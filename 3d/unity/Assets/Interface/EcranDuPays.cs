@@ -26,6 +26,8 @@ namespace Forge.Interface
         // Le dernier événement ouvert de lui-même : il ne se rouvre pas en passant de la carte à la ville.
         static string ouvert;
         readonly HashSet<long> attendus = new HashSet<long>(); double maintenant, prochaine, prochainNom; int nommes, marquee = -1;
+        // L'échelle de la toile à la dernière écriture : la largeur d'un texte change avec elle, et une boîte prise à la mesure d'avant ne le tient plus.
+        float mesuree;
 
         // `depot` : celui des ordres ; `noms` : ceux des lieux que le registre ne nomme pas. Nuls, ils manquent, et rien ne part ni ne se nomme.
         public EcranDuPays(Transform parent, LecturePartie partie, ReglageDuTemps temps, Depot depot = null, NomsDesTerres noms = null)
@@ -54,7 +56,7 @@ namespace Forge.Interface
             maintenant = t; if (Partie != null && !Partie.Occupee && t >= prochaine) { prochaine = t + PERIODE_S; _ = Partie.Actualiser(); } Main.Depot?.Pas(); if (noms == null) return;
             // Une terre à la fois : la première attendue se lit, puis la suivante. Une terre que le monde refuse n'attend plus ; l'écran la redemandera.
             while (attendus.Count > 0) { long cellule = attendus.First(); noms.Nom(cellule, 0, t); if (noms.Raison(cellule, 0) == NomsDesTerres.NomEnLecture) break; attendus.Remove(cellule); }
-            if (noms.Version != nommes && t >= prochainNom) { nommes = noms.Version; prochainNom = t + PERIODE_DES_NOMS_S; Etat.Renommer(); }
+            if (noms.Version != nommes && t >= prochainNom) { nommes = noms.Version; prochainNom = t + PERIODE_DES_NOMS_S; Etat.Recrire(); }
         }
         // Relit le monde sans attendre la seconde : le joueur vient d'agir.
         public void Relire() => prochaine = 0;
@@ -66,6 +68,7 @@ namespace Forge.Interface
         // `terres` et `guerres` : ce que la carte lit de son côté ; `couleur` : celle qu'elle donne au pays ; `choisi` : le pays pris, tant que le monde n'a pas servi sa maison.
         public void Afficher(TerresDeLaCarte terres = null, GuerresLues guerres = null, Color? couleur = null, string choisi = null)
         {
+            if (mesuree != Toile.scaleFactor) { mesuree = Toile.scaleFactor; Etat.Recrire(); }
             Etat.Lire(Partie, terres, guerres); Bandeau.Afficher(couleur, choisi); if (marquee != Etat.Version) { marquee = Etat.Version; Temps.Marquer(Echeances()); } Temps.Afficher(); Alertes.Afficher(maintenant); Ouvrir(); Fenetre.Afficher(); DuMenu();
         }
 

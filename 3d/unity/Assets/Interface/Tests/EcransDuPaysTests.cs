@@ -465,6 +465,14 @@ namespace Forge.Interface.Tests
             PartieFigee.Attendre(() => { lecture.Pas(SAVOIE, 0); Assert.That(lecture.Montree?.CellId, Is.Null.Or.EqualTo(CHAMBERY)); return lecture.Montree != null; });
         }
 
+        // La province choisie se relit sans cesse ; sa page ne se récrit que si le service en dit autre chose.
+        [Test] public void La_province_relue_pareille_ne_se_recrit_pas()
+        {
+            ProvinceLue servie = PartieFigee.Province("chambery").Donnees; int lues = 0; var lecture = new LectureDeProvince((c, m) => { lues++; return Lecture<ProvinceLue>.De(servie); }); lecture.Choisir(CHAMBERY);
+            bool Relue(double quand) { bool change = false; int avant = lues; PartieFigee.Attendre(() => { change |= lecture.Pas(SAVOIE, quand); return lues > avant && !lecture.EnVol; }); return change | lecture.Pas(SAVOIE, quand); }
+            Assert.That(Relue(0), Is.True, "la province lue ne s'écrit pas"); Assert.That(lecture.Montree, Is.SameAs(servie)); Assert.That(Relue(10), Is.False, "la même province se récrit"); servie = PartieFigee.Province("chambery").Donnees; Assert.That(Relue(20), Is.True, "une province neuve ne se récrit pas"); Assert.That(lecture.Montree, Is.SameAs(servie));
+        }
+
         // --- La paix et la petite fenêtre ----------------------------------------------------------------------------------------------------------
 
         [Test] public void La_paix_se_compose_puis_se_propose()
@@ -514,6 +522,15 @@ namespace Forge.Interface.Tests
         {
             var partie = PartieFigee.Lire(PartieFigee.Lecture()); var e = new EcranDuPays(null, partie, new ReglageDuTemps(), main.Depot); aJeter.Add(e.Objet); e.Main.Ouvrir = pagesOuvertes.Add; e.Main.Garder = gardees.Add; e.Main.Voir = vues.Add; e.Afficher(); e.Fenetre.Fermer(); int suivies = 0;
             foreach (var a in e.Etat.Alertes.Alertes) { pagesOuvertes.Clear(); gardees.Clear(); vues.Clear(); e.Fenetre.Fermer(); Clic(e.Alertes.Cadre.Cast<Transform>().First(t => t.gameObject.activeSelf && t.name == a.Nom), PointerEventData.InputButton.Left); Assert.That(pagesOuvertes.Count + gardees.Count + (e.Fenetre.Ouverte ? 1 : 0), Is.EqualTo(1), a.Nom + " ne mène nulle part"); if (a.Cas[0].CellId is long c) Assert.That(vues, Is.EqualTo(new[] { c })); suivies++; } Assert.That(suivies, Is.GreaterThan(4));
+        }
+        // La fenêtre grandit, le monde en pause : les écrans se récrivent sans attendre une réponse du monde, et chaque texte tient encore dans sa boîte.
+        [Test] public void A_une_autre_echelle_les_ecrans_du_pays_se_mesurent_a_neuf()
+        {
+            var e = new EcranDuPays(null, PartieFigee.Lire(PartieFigee.Lecture()), new ReglageDuTemps()); aJeter.Add(e.Objet); var affaires = new ListeDesAffaires(e.Cadre, e.Etat, main); e.Objet.GetComponent<CanvasScaler>().enabled = false;
+            void Montrer() { e.Afficher(); affaires.Afficher(); } string[] Hors(Transform de) => DefautsDeLEcran.Debordent(de);
+            e.Toile.scaleFactor = 1 / 3f; Montrer(); Assert.That(affaires.Cadre.gameObject.activeSelf, Is.True); Assert.That(Hors(e.Cadre), Is.Empty);
+            e.Toile.scaleFactor = 1; Assert.That(Hors(affaires.Cadre), Is.Not.Empty, "échantillon vide : ces textes gardent leur largeur d'une échelle à l'autre");
+            Montrer(); Assert.That(Hors(e.Cadre), Is.Empty);
         }
         [Test] public void Le_menu_change_la_taille_de_l_interface_et_s_en_souvient()
         {

@@ -19,14 +19,15 @@ namespace Forge.Interface.Tests
         public GameObject Racine { get; } public CarteDessinee Carte { get; } public CalquesCarte Calques { get; } public CarteDeLaGuerre Guerre { get; } public AtlasDeCarte Atlas { get; } public VillesDeCarte Villes { get; }
         readonly GameObject toile; readonly RenderTexture ecran;
 
-        public EuropeDeCarte(Func<Lecture<AtlasLu>> atlas = null)
+        // `paysage` : ce qui couvre chaque lieu, d'après la carte lue ; sans lui, rien n'est bâti et les noms des pays restent jusqu'en bas.
+        public EuropeDeCarte(Func<Lecture<AtlasLu>> atlas = null, Func<CarteLue, PaysageLu> paysage = null)
         {
             Racine = new GameObject("Europe témoin", typeof(CarteDessinee)); Carte = Racine.GetComponent<CarteDessinee>();
             var camera = new GameObject("Caméra témoin").AddComponent<Camera>(); camera.transform.SetParent(Racine.transform, false);
             camera.orthographic = true; camera.nearClipPlane = 1f; camera.farClipPlane = 20000f; camera.transform.SetPositionAndRotation(new Vector3(0, 5000, 0), Quaternion.Euler(90, 0, 0));
             ecran = new RenderTexture(1600, ECRAN_PX, 16); camera.targetTexture = ecran; Carte.camera = camera;
             CarteLue lue = EuropeDeTest.CarteEurope;
-            Carte.Montrer(lue, new FormesLues(null, lue.Cellules.Select(c => new FormeDeCellule(c.CellId, c.Contour, new[] { new FormeDeLieu(0, c.Contour) }))));
+            Carte.Montrer(lue, new FormesLues(null, lue.Cellules.Select(c => new FormeDeCellule(c.CellId, c.Contour, new[] { new FormeDeLieu(0, c.Contour) }))), null, null, paysage?.Invoke(lue));
             Assert.That(Carte.CellulesPosees, Is.EqualTo(lue.Cellules.Count), "l'Europe témoin n'est pas posée");
             toile = new GameObject("Toile témoin", typeof(RectTransform), typeof(Canvas));
             Calques = Racine.AddComponent<CalquesCarte>(); Calques.Initialiser(Carte, toile.transform);
@@ -34,7 +35,7 @@ namespace Forge.Interface.Tests
             Guerre.LecteurTerres = () => Lecture<TerresDeLaCarte>.De(EuropeDeTest.TerresEurope);
             Guerre.LecteurGuerres = () => Lecture<GuerresLues>.De(new GuerresLues(EuropeDeTest.TerresEurope.Tick, EuropeDeTest.TerresEurope.Date, new GuerreLue[0], new ArmeeLue[0], new PriseLue[0], 0));
             Atlas = Racine.AddComponent<AtlasDeCarte>(); Atlas.Installer(Guerre); Atlas.LecteurAtlas = atlas ?? (() => Lecture<AtlasLu>.De(EuropeDeTest.AtlasEurope));
-            Villes = Racine.AddComponent<VillesDeCarte>(); Villes.Installer(); Villes.Brancher(() => EuropeDeTest.JouablesEurope, Guerre, Atlas);
+            Villes = Racine.AddComponent<VillesDeCarte>(); Villes.Installer(); JouablesLus jouables = EuropeDeTest.JouablesEurope; Villes.Brancher(() => jouables, Guerre, Atlas);
             Calques.Brancher(null, null, Guerre, Atlas, Villes); Atlas.Eviter(Calques);
             // Les terres, leur voisinage et l'atlas lus, les pays coloriés et nommés.
             double t = 0; var fin = DateTime.UtcNow.AddSeconds(90);

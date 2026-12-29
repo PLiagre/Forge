@@ -38,7 +38,7 @@ Sur la carte, la route d’une armée en marche garde la couleur de son pays ; c
 
 Échap ferme ce qui est devant, une chose à la fois, puis ouvre le menu. Rien ne s’ouvre de soi-même, sauf un événement que le joueur doit trancher.
 
-**Mesures.** Corps 14, petit 12, valeur 16, titre 18, grand titre 21 ; ligne de 24, icône de 20 dans une ligne et de 24 à 28 dans une commande, bouton de 34, marge de 10. Titres en Noto Serif, texte et chiffres en Noto Sans ([TYPOGRAPHIE.md](TYPOGRAPHIE.md)). Aucune lettre brisée.
+**Mesures.** Corps 14, petit 12, valeur 16, titre 18, grand titre 21, annonce 28, pour la feuille d’attente seule ; ligne de 24, icône de 20 dans une ligne et de 24 à 28 dans une commande, bouton de 34, marge de 10. Titres en Noto Serif, texte et chiffres en Noto Sans ([TYPOGRAPHIE.md](TYPOGRAPHIE.md)). Aucune lettre brisée.
 
 **Une ligne trop longue** se coupe d’un « … » et se lit en entier dans son infobulle ; elle ne passe jamais sur sa voisine.
 
@@ -111,7 +111,7 @@ Les couleurs des pays et des calques sont des données servies : le thème garde
 
 ## La carte
 
-La carte prend celle de Crusader Kings III pour modèle, avec nos matières et sans rien d’elle (décision 79 de [VISION.md](../VISION.md)). De près, on voit la terre et ce qui y vit ; de loin, on lit les royaumes. Elle a trois hauteurs :
+La carte prend celle de Crusader Kings III pour modèle, avec nos matières et sans rien d’elle (décision 79 de [VISION.md](../VISION.md)). De près, on voit la terre et ce qui y vit ; de loin, on lit les royaumes. Ses vues, avant et après, sont dans [references/carte-de-pres/](references/carte-de-pres/). Elle a trois hauteurs :
 
 | Hauteur | Ce qu’on voit | Ce qui se lit |
 |---|---|---|
@@ -128,8 +128,10 @@ La carte prend celle de Crusader Kings III pour modèle, avec nos matières et s
 - **Un bourg reste un bourg.** Plus la vue monte, moins il montre de maisons, mais chacune est plus grosse : on n’y voit jamais une poussière de toits. Son nom s’écrit dessous ; un lieu que le monde ne nomme pas n’en a pas.
 - **La saison se voit** d’après le jour et la température servis : la neige descend des hauteurs, les blés dorent, les feuillages roussissent, les branches se dénudent.
 - **Le papier est à l’encre.** Un dessin a un trait franc et un lavis d’ombre, jamais un aplat gris ; il laisse la place aux noms et aux villes. Un trait sombre posé sur le papier est opaque : à demi transparent, il devient gris.
+- **Ce que le joueur choisit passe par-dessus le dessin.** Le contour de la terre choisie, le cercle d’un lieu, la bande du pays désigné et la clarté du survol couvrent les montagnes et les bois de la feuille ; une frontière s’y devine, sans les rayer.
 - **Rien n’y est un signe abstrait.** Une ville est une ville en miniature, dessinée à la façon de son pays ; une armée est faite de soldats qui marchent, campent ou assiègent, sous la bannière de leur pays.
 - **Les quatre autres modes** (relief, population, vivres, guerres) posent leur teinte sur la même terre et le même papier.
+- **Avant la carte, une feuille.** Le temps que la carte se lise, l’écran montre une feuille de parchemin, ses rhumbs, une rose des vents qui cherche le nord et une ligne qui dit ce qu’on attend, jamais un fond nu ; elle s’efface quand la terre est coloriée. Au retour de la ville, la carte se rouvre là où le joueur l’avait laissée.
 
 **Les émaux des écus** (`MatieresCabinet.Email`) sont les mêmes partout où un écu se montre : or `#D9AE4A`, argent `#E6DFD0`, gueules `#96281F`, azur `#2F5486`, sable `#26221F`, sinople `#3D6B40`, pourpre `#6E3557` ; le cerne est `#0D0B09`. Un pays dont les armes ne sont pas connues porte un écu uni, à sa couleur : on n’en invente pas.
 

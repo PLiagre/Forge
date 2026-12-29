@@ -54,7 +54,7 @@ namespace Forge.Interface
         // Le nom où un pays se lit à cette hauteur : le sien ou, de très loin, celui du royaume dont il est. Nul quand rien ne le nomme.
         public NomCourbe NomLu(string pays)
         {
-            string tete = Terres != null && Terres.Pays.Any(p => p.Id == pays) ? Tete(pays) : pays; NomCourbe royaume = DeTresLoin >= 0.5f && (pays != PaysDuJoueur || pays == tete) ? NomsDesRoyaumes.FirstOrDefault(n => n.Pays == tete) : null;
+            string tete = Terres != null && Terres.Pays.Any(p => p.Id == pays) ? Tete(Terres, pays) : pays; NomCourbe royaume = DeTresLoin >= 0.5f && (pays != PaysDuJoueur || pays == tete) ? NomsDesRoyaumes.FirstOrDefault(n => n.Pays == tete) : null;
             return royaume ?? NomsDesPays.FirstOrDefault(n => n.Pays == pays);
         }
         // Ce que cette vue montre des royaumes, de 0 (les pays, chacun à son nom) à 1.
@@ -76,8 +76,8 @@ namespace Forge.Interface
 
         CarteDessinee carte; VillesDeCarte villes; CabinetDeCarte cabinet; VoisinageDeCarte voisinage; List<(long, long, long, long)> lieuxQuiSeTouchent; string echecDuVoisinage;
         Task<(VoisinageDeCarte voisinage, List<(long, long, long, long)> lieux)> calcul;
-        Task<(Lecture<TerresDeLaCarte> terres, Lecture<GuerresLues> guerres)> vol; double prochaine;
-        string cleDesTerres; bool aRetracer; NomsCourbes ecriture, royaumes; readonly HashSet<string> cedent = new HashSet<string>(); readonly List<Rect> aEviter = new List<Rect>(); Transform racineDesArmees; TroupesDeCarte troupes; readonly Dictionary<PlanDeBourg, int> campees = new Dictionary<PlanDeBourg, int>(); readonly Dictionary<Vector3, int> rangees = new Dictionary<Vector3, int>();
+        Task<(Lecture<TerresDeLaCarte> terres, Lecture<GuerresLues> guerres, string cle, PaysTraces traces)> vol; double prochaine;
+        string cleDesTerres; NomsCourbes ecriture, royaumes; readonly HashSet<string> cedent = new HashSet<string>(); readonly List<Rect> aEviter = new List<Rect>(); Transform racineDesArmees; TroupesDeCarte troupes; readonly Dictionary<PlanDeBourg, int> campees = new Dictionary<PlanDeBourg, int>(); readonly Dictionary<Vector3, int> rangees = new Dictionary<Vector3, int>();
         readonly Dictionary<Color, Material> mats = new Dictionary<Color, Material>();
         readonly List<TextMesh> nombres = new List<TextMesh>(); readonly List<ArmeePosee> posees = new List<ArmeePosee>(); readonly Dictionary<long, ArmeePosee> parId = new Dictionary<long, ArmeePosee>(); readonly Dictionary<long, Rect> plaques = new Dictionary<long, Rect>();
         RouteDeCarte visee; long? armeeVisee; MarcheLue marcheVisee; Vector3? departVise; int carteVisee = -1;
@@ -122,14 +122,15 @@ namespace Forge.Interface
                 ecriture.PaysDuJoueur = royaumes.PaysDuJoueur = duJoueur; ecriture.ResteDesPetites = desPays; if (NomsMontres) ecriture.Eviter(carte.camera, capitales);
                 // Un souverain que rien n'agrandit garde son nom à toute hauteur ; le joueur aussi, dont un royaume qui l'enjambe s'écarte.
                 aEviter.Clear(); if (capitales != null) aEviter.AddRange(capitales);
-                foreach (NomCourbe nom in ecriture.Noms)
+                IReadOnlyList<NomCourbe> pays = ecriture.Noms, grands = royaumes.Noms;
+                for (int i = 0; i < pays.Count; i++)
                 {
-                    bool vassal = Terres?.SuzerainDe(nom.Pays) != null, cede = nom.Pays != duJoueur && vassal || cedent.Contains(nom.Pays); nom.Reste = cede ? reste * desPays : reste;
+                    NomCourbe nom = pays[i]; bool vassal = Terres?.SuzerainDe(nom.Pays) != null, cede = nom.Pays != duJoueur && vassal || cedent.Contains(nom.Pays); nom.Reste = cede ? reste * desPays : reste;
                     if (DeTresLoin > 0f && vassal && !cede) ecriture.Places(carte.camera, nom, aEviter);
                 }
-                foreach (NomCourbe nom in royaumes.Noms) nom.Reste = reste * desRoyaumes; if (NomsMontres && DeTresLoin > 0f) royaumes.Eviter(carte.camera, aEviter);
+                for (int i = 0; i < grands.Count; i++) grands[i].Reste = reste * desRoyaumes; if (NomsMontres && DeTresLoin > 0f) royaumes.Eviter(carte.camera, aEviter);
                 ecriture.Suivre(carte.camera); royaumes.Suivre(carte.camera);
-                if (NomsMontres) foreach (NomsCourbes plume in new[] { ecriture, royaumes }) foreach (NomCourbe nom in plume.Noms) if (nom.Impose && nom.Opacite > 0f) plume.Places(carte.camera, nom, imposees);
+                if (NomsMontres) { Imposer(ecriture); Imposer(royaumes); }
             }
             if (carte.camera == null) return;
             if (posees.Count > 0)
@@ -139,6 +140,7 @@ namespace Forge.Interface
             }
             if (visee != null && armeeVisee == null) visee.Suivre(carte.camera);
         }
+        void Imposer(NomsCourbes plume) { IReadOnlyList<NomCourbe> noms = plume.Noms; for (int i = 0; i < noms.Count; i++) if (noms[i].Impose && noms[i].Opacite > 0f) plume.Places(carte.camera, noms[i], imposees); }
         // Une armée à l'échelle de la vue, là où elle se lit : ses figurines paraissent avec les bourgs, son dessin avec les villes en miniature. Son nombre se range au-dessus de sa
         // bannière, et sa route en part. `penche` : de combien ses figurines se renversent.
         void Camper(ArmeePosee armee, Camera camera, float demi, float penche)
@@ -201,6 +203,8 @@ namespace Forge.Interface
 
         // Les couleurs des pays lus (`CouleursDesPays`), refaites quand les pays des terres ou leur voisinage changent ; nulles tant que les terres ne sont pas lues.
         public CouleursDesPays Couleurs { get; private set; }
+        // Les pays ont-ils les couleurs qu'ils garderont : leurs terres et leur voisinage sont lus, ou l'on sait qu'ils ne viendront pas.
+        public bool Coloriee => (Terres != null || AbsenceDesTerres != null) && (voisinage != null || echecDuVoisinage != null);
         // Change quand une couleur ou un liseré de pays change : les calques repeignent alors.
         public int Coloriage { get; private set; }
         // Le pigment d'un pays et son liseré ; ceux tirés de son identifiant tant que les pays ne sont pas coloriés, le gris d'une terre sans pays pour null.
@@ -222,7 +226,16 @@ namespace Forge.Interface
         }
         // Le pays du joueur : celui des terres dont sa maison tient le bourg ; nul avant le choix d'un pays ou tant que les terres ne sont pas lues.
         // Son nom ne descend jamais sous une taille lisible (`NomsCourbes.PaysDuJoueur`).
-        public string PaysDuJoueur { get { string maison = MaisonDuJoueur(); return maison == null || Terres == null ? null : PaysDeLaMaison(Terres, maison); } }
+        public string PaysDuJoueur
+        {
+            get
+            {
+                string maison = MaisonDuJoueur(); if (maison == null || Terres == null) return null;
+                if (cherche.terres != Terres || cherche.maison != maison) cherche = (Terres, maison, PaysDeLaMaison(Terres, maison)); return cherche.pays;
+            }
+        }
+        // Le dernier cherché : il se demande à chaque image, et ne change qu'avec les terres lues ou la maison.
+        (TerresDeLaCarte terres, string maison, string pays) cherche;
         // Les noms des pays se montrent-ils : cachés, ils ne se dessinent plus et ne réservent plus la place de leurs lettres.
         public bool NomsMontres { get; private set; } = true;
         public void MontrerLesNoms(bool montres) { NomsMontres = montres; ecriture?.Racine.gameObject.SetActive(montres); royaumes?.Racine.gameObject.SetActive(montres); }
@@ -240,7 +253,7 @@ namespace Forge.Interface
             if (carte == null) return;
             if (calcul != null && calcul.IsCompleted)
             {
-                if (calcul.IsFaulted) echecDuVoisinage = calcul.Exception.GetBaseException().Message; else { (voisinage, lieuxQuiSeTouchent) = calcul.Result; aRetracer = true; }
+                if (calcul.IsFaulted) echecDuVoisinage = calcul.Exception.GetBaseException().Message; else (voisinage, lieuxQuiSeTouchent) = calcul.Result;
                 calcul = null; Ecrire();
             }
             if (voisinage == null && calcul == null && echecDuVoisinage == null && carte.Lue != null && carte.Origine is PointCarte origine)
@@ -249,11 +262,16 @@ namespace Forge.Interface
                 var lue = carte.Lue; var terrain = carte.Terrain; calcul = Task.Run(() => (new VoisinageDeCarte(lue, origine), terrain != null ? CouleursDesPays.LieuxQuiSeTouchent(terrain, lue) : null));
             }
             if (vol != null && vol.IsCompleted) { var fini = vol; vol = null; Appliquer(fini); }
-            if (aRetracer) Retracer(); if (LecteurDesArmes?.Invoke() is ArmesLues servies && servies != armes) { armes = servies; DessinerLesArmees(); }
+            if (LecteurDesArmes?.Invoke() is ArmesLues servies && servies != armes) { armes = servies; DessinerLesArmees(); }
             if (vol != null || t < prochaine || carte.PositionSurLaCarte(default, 0f) == null) return;
             prochaine = t + PERIODE_S;
-            var lireTerres = LecteurTerres ?? LireTerres; var lireGuerres = LecteurGuerres ?? LireGuerres;
-            vol = Task.Run(() => (SansFaute(lireTerres, "terres"), SansFaute(lireGuerres, "guerres")));
+            var lireTerres = LecteurTerres ?? LireTerres; var lireGuerres = LecteurGuerres ?? LireGuerres; string connue = cleDesTerres; var lues = carte.Lue; var sol = carte.Terrain; var avant = Dernieres; var (cotes, lieux) = (voisinage, lieuxQuiSeTouchent); var enCours = calcul;
+            // Colorier les pays et tracer leurs noms prend bien plus d'une image : quand une terre a changé, cela se fait ici, à côté, une fois le voisinage connu (ou manqué).
+            vol = Task.Run(async () =>
+            {
+                var terres = SansFaute(lireTerres, "terres"); var guerres = SansFaute(lireGuerres, "guerres"); string cle = terres.Presente ? Cle(terres.Donnees) : null; if (cle == null || cle == connue) return (terres, guerres, cle, (PaysTraces)null);
+                if (enCours != null) try { (cotes, lieux) = await enCours; } catch (Exception) { } return (terres, guerres, cle, Tracer(terres.Donnees, lues, sol, cotes, lieux, avant));
+            });
         }
 
         Lecture<TerresDeLaCarte> LireTerres() { using (var c = new ClientGuerre(carte.port, DELAI)) return c.LireTerres(); }
@@ -264,19 +282,22 @@ namespace Forge.Interface
             catch (Exception e) { return Lecture<T>.Absent(quoi + " : " + e.GetBaseException().Message); }
         }
 
-        void Appliquer(Task<(Lecture<TerresDeLaCarte> terres, Lecture<GuerresLues> guerres)> fini)
+        // `cle` : ce qui, dans ces terres, colorie et nomme les pays ; `traces` : ce qui s'en tire, quand elle a changé. Les terres et leurs couleurs changent à la même image.
+        void Appliquer(Task<(Lecture<TerresDeLaCarte> terres, Lecture<GuerresLues> guerres, string cle, PaysTraces traces)> fini)
         {
-            var (terres, guerres) = fini.IsFaulted ? (Lecture<TerresDeLaCarte>.Absent("terres : " + fini.Exception.GetBaseException().Message),
-                Lecture<GuerresLues>.Absent("guerres : " + fini.Exception.GetBaseException().Message)) : fini.Result;
+            var (terres, guerres, cle, traces) = fini.IsFaulted ? (Lecture<TerresDeLaCarte>.Absent("terres : " + fini.Exception.GetBaseException().Message),
+                Lecture<GuerresLues>.Absent("guerres : " + fini.Exception.GetBaseException().Message), null, null) : fini.Result;
+            // Le service n'a rien dit de neuf : rien ne se redessine.
+            if (terres.Presente && guerres.Presente && ReferenceEquals(terres.Donnees, Terres) && ReferenceEquals(guerres.Donnees, Guerres)) return;
             if (terres.Presente)
             {
-                Terres = terres.Donnees; AbsenceDesTerres = null; string cle = Cle(Terres);
-                if (cle != cleDesTerres) { cleDesTerres = cle; Version++; aRetracer = true; }
+                Terres = terres.Donnees; AbsenceDesTerres = null;
+                if (traces != null) { cleDesTerres = cle; Version++; Montrer(traces); }
             }
             else
             {
                 AbsenceDesTerres = terres.Absence;
-                if (Terres != null) { Terres = null; cleDesTerres = null; Version++; aRetracer = true; }
+                if (Terres != null) { Terres = null; cleDesTerres = null; Version++; Montrer(null); }
             }
             if (guerres.Presente) { Guerres = guerres.Donnees; AbsenceDesGuerres = null; } else { Guerres = null; AbsenceDesGuerres = guerres.Absence; }
             DessinerLesArmees(); Ecrire();
@@ -295,60 +316,51 @@ namespace Forge.Interface
             return sb.ToString();
         }
 
-        // Le compte des frontières et les noms, refaits seulement quand les pays des terres changent (ou quand le voisinage arrive).
-        void Retracer()
+        // Ce qui se tire des terres lues : les couleurs de leurs pays et combien de côtés servis en séparent deux ; puis, sur le terrain posé (nul sans lui), le rang du pays de chaque lieu et
+        // celui dont ce pays relève en dernier (-1 : aucun), les suzerains, et les tracés des noms des pays et des royaumes, par rang.
+        sealed class PaysTraces
         {
-            aRetracer = false;
-            CompterLesFrontieres(); Colorier(); NommerLesPays();
+            public CouleursDesPays Couleurs; public int Frontieres; public string[] Ids; public int[] DesLieux, DesTetes; public readonly HashSet<int> Suzerains = new HashSet<int>(); public Dictionary<int, TraceDeNom> Noms, Royaumes;
         }
-
-        // Les couleurs des pays, d'après leurs voisinages servis ; celles d'avant restent tant qu'elles sont permises. Les armées se repeignent quand une couleur change.
-        void Colorier()
+        // Un calcul pur, joué hors du fil de l'écran. `avant` : les couleurs de la lecture d'avant, gardées tant que les voisinages servis les permettent.
+        // Le tracé d'un nom vient du pays servi de chaque lieu (celui de `autres_pays`, sinon celui de sa terre), comme les couleurs, et se refait donc quand un lieu change de pays.
+        static PaysTraces Tracer(TerresDeLaCarte terres, CarteLue lue, TerrainDeCarte terrain, VoisinageDeCarte voisinage, List<(long, long, long, long)> lieux, CouleursDesPays avant)
         {
-            CouleursDesPays neuves = Terres == null ? null : CouleursDesPays.Colorier(Terres, CouleursDesPays.VoisinsDesPays(Terres, voisinage?.Cotes, lieuxQuiSeTouchent), Dernieres);
-            if (neuves != null && (voisinage != null || echecDuVoisinage != null)) Dernieres = neuves;
-            if (neuves == null ? Couleurs == null : neuves.MemesCouleurs(Couleurs)) { Couleurs = neuves ?? Couleurs; return; }
-            Couleurs = neuves; Coloriage++; DessinerLesArmees();
-        }
-
-        // Les côtés servis qui séparent deux pays. Le terrain trace leur frontière ; il ne s'en tient ici que le compte.
-        void CompterLesFrontieres()
-        {
-            int n = 0;
-            if (voisinage != null && Terres != null)
-                foreach (var cote in voisinage.Cotes) if (Terres.PaysDe(cote.Dedans) != Terres.PaysDe(cote.Dehors)) n++;
-            CotesDeFrontiere = n;
-        }
-
-        // Un nom par pays, et sa maison puis son suzerain en petit dessous, sur le plus grand morceau d'un seul tenant de ses lieux : le tracé vient du terrain posé et du
-        // pays servi de chaque lieu (celui de `autres_pays`, sinon celui de sa terre), comme les couleurs, et se refait donc quand un lieu change de pays.
-        void NommerLesPays()
-        {
-            cedent.Clear();
-            if (carte.Terrain == null || carte.Lue == null || Terres == null) { ecriture?.Ecrire(new (string, string, TraceDeNom)[0]); royaumes?.Ecrire(new (string, string, TraceDeNom)[0]); return; }
-            if (ecriture == null) { ecriture = Plume(NOMS); royaumes = Plume(ROYAUMES); royaumes.SurDeuxLignes = true; ecriture.SImpose = royaumes.SImpose = nom => DeTresLoin >= 1f && nom.Reste > 0f; }
-            var rangs = new Dictionary<string, int>(); for (int k = 0; k < Terres.Pays.Count; k++) rangs[Terres.Pays[k].Id] = k;
-            TerrainDeCarte terrain = carte.Terrain; var pays = new int[terrain.NombreDeLieux];
-            for (int l = 0; l < pays.Length; l++)
+            var t = new PaysTraces { Couleurs = CouleursDesPays.Colorier(terres, CouleursDesPays.VoisinsDesPays(terres, voisinage?.Cotes, lieux), avant), Ids = terres.Pays.Select(p => p.Id).ToArray() };
+            // Le terrain trace la frontière ; il ne s'en tient ici que le compte.
+            if (voisinage != null) t.Frontieres = voisinage.Cotes.Count(c => terres.PaysDe(c.Dedans) != terres.PaysDe(c.Dehors)); if (terrain == null) return t;
+            var rangs = new Dictionary<string, int>(); for (int k = 0; k < t.Ids.Length; k++) rangs[t.Ids[k]] = k; t.DesLieux = new int[terrain.NombreDeLieux];
+            for (int l = 0; l < t.DesLieux.Length; l++)
             {
-                string id = Terres.PaysDuLieu(carte.Lue.Cellules[terrain.CelluleDuLieu(l)].CellId, terrain.RangDuLieu(l));
-                pays[l] = id != null && rangs.TryGetValue(id, out int k) ? k : -1;
+                string id = terres.PaysDuLieu(lue.Cellules[terrain.CelluleDuLieu(l)].CellId, terrain.RangDuLieu(l));
+                t.DesLieux[l] = id != null && rangs.TryGetValue(id, out int k) ? k : -1;
             }
-            Dictionary<int, TraceDeNom> traces = TraceDesNoms.Tracer(terrain, pays);
+            int[] tetes = t.Ids.Select(id => rangs[Tete(terres, id)]).ToArray(); for (int k = 0; k < tetes.Length; k++) if (tetes[k] != k) t.Suzerains.Add(tetes[k]); t.DesTetes = t.DesLieux.Select(k => k >= 0 ? tetes[k] : -1).ToArray();
+            Parallel.Invoke(() => t.Noms = TraceDesNoms.Tracer(terrain, t.DesLieux), () => t.Royaumes = TraceDesNoms.Tracer(terrain, t.DesTetes, TraceDesNoms.ALLONGEMENT_D_UN_ROYAUME, parLaMer: true)); return t;
+        }
+
+        // Les couleurs, le compte des frontières et les noms, refaits seulement quand les pays des terres changent ; plus rien quand les terres manquent.
+        void Montrer(PaysTraces traces)
+        {
+            CotesDeFrontiere = traces?.Frontieres ?? 0; CouleursDesPays neuves = traces?.Couleurs; if (neuves != null) Dernieres = neuves;
+            if (neuves == null ? Couleurs != null : !neuves.MemesCouleurs(Couleurs)) Coloriage++; Couleurs = neuves; NommerLesPays(traces);
+        }
+
+        // Un nom par pays, et sa maison puis son suzerain en petit dessous, sur le plus grand morceau d'un seul tenant de ses lieux.
+        void NommerLesPays(PaysTraces t)
+        {
+            cedent.Clear(); if (t?.Noms == null) { ecriture?.Ecrire(new (string, string, TraceDeNom)[0]); royaumes?.Ecrire(new (string, string, TraceDeNom)[0]); return; }
+            if (ecriture == null) { ecriture = Plume(NOMS); royaumes = Plume(ROYAUMES); royaumes.SurDeuxLignes = true; ecriture.SImpose = royaumes.SImpose = nom => DeTresLoin >= 1f && nom.Reste > 0f; }
             // Un nom qui s'écarte d'une capitale reste sur la terre de son pays, lue comme son tracé : le pays du lieu sous le point.
-            var paysDesLieux = pays; var parRang = Terres.Pays.Select(p => p.Id).ToList();
-            ecriture.SurSaTerre = (id, p) => { ushort n = terrain.LieuEn(p.x, p.y); if (n == 0) return false; int k = paysDesLieux[n - 1]; return k >= 0 && parRang[k] == id; };
+            TerrainDeCarte terrain = carte.Terrain; Func<string, Vector2, bool> Sur(int[] desLieux) => (id, p) => { ushort n = terrain.LieuEn(p.x, p.y); if (n == 0) return false; int k = desLieux[n - 1]; return k >= 0 && t.Ids[k] == id; };
+            ecriture.SurSaTerre = Sur(t.DesLieux); royaumes.SurSaTerre = Sur(t.DesTetes);
             // Le nom servi du pays, jamais un nom de remplacement : un pays que le monde ne nomme pas n'a pas de nom sur la carte.
             // En petit dessous, celui de sa maison quand il diffère.
             // Un vassal porte aussi, plus petit, « vassal de » son suzerain, tel que le monde le nomme.
-            ecriture.Ecrire(Terres.Pays.Select((p, k) => (p.Id, p.Nom, p.Maison?.Nom, Terres.NomDuPays(p.Suzerain), traces.TryGetValue(k, out TraceDeNom trace) ? trace : null)));
+            ecriture.Ecrire(Terres.Pays.Select((p, k) => (p.Id, p.Nom, p.Maison?.Nom, Terres.NomDuPays(p.Suzerain), t.Noms.TryGetValue(k, out TraceDeNom trace) ? trace : null)));
             // De très loin, le nom de chaque souverain, seul, sur toutes les terres dont la chaîne des suzerains remonte à lui, et sur l'eau qui les sépare.
-            var tetes = new int[Terres.Pays.Count]; var suzerains = new HashSet<int>(); for (int k = 0; k < tetes.Length; k++) { tetes[k] = rangs[Tete(Terres.Pays[k].Id)]; if (tetes[k] != k) suzerains.Add(tetes[k]); }
-            var desTetes = new int[pays.Length]; for (int l = 0; l < pays.Length; l++) desTetes[l] = pays[l] >= 0 ? tetes[pays[l]] : -1;
-            Dictionary<int, TraceDeNom> grands = TraceDesNoms.Tracer(terrain, desTetes, TraceDesNoms.ALLONGEMENT_D_UN_ROYAUME, parLaMer: true);
-            royaumes.SurSaTerre = (id, p) => { ushort n = terrain.LieuEn(p.x, p.y); if (n == 0) return false; int k = desTetes[n - 1]; return k >= 0 && parRang[k] == id; };
-            var corps = ecriture.Noms.ToDictionary(n => n.Pays, n => n.Corps); bool EnRoyaume(int k) => suzerains.Contains(k) || !corps.TryGetValue(parRang[k], out float sien) || royaumes.CorpsSur(Terres.Pays[k].Nom ?? "", grands[k]) >= GAIN_D_UN_ROYAUME * sien;
-            royaumes.Ecrire(Terres.Pays.Select((p, k) => (p.Id, p.Nom, grands.TryGetValue(k, out TraceDeNom trace) && EnRoyaume(k) ? trace : null)));
+            var corps = ecriture.Noms.ToDictionary(n => n.Pays, ecriture.CorpsDOrigine); bool EnRoyaume(int k) => t.Suzerains.Contains(k) || !corps.TryGetValue(t.Ids[k], out float sien) || royaumes.CorpsSur(Terres.Pays[k].Nom ?? "", t.Royaumes[k]) >= GAIN_D_UN_ROYAUME * sien;
+            royaumes.Ecrire(Terres.Pays.Select((p, k) => (p.Id, p.Nom, t.Royaumes.TryGetValue(k, out TraceDeNom trace) && EnRoyaume(k) ? trace : null)));
             // Un souverain dont le royaume ne se nomme pas garde le nom de son pays.
             cedent.UnionWith(royaumes.Noms.Select(n => n.Pays));
             SuivreLaVue();
@@ -359,7 +371,7 @@ namespace Forge.Interface
             plume.Racine.name = racine; plume.Racine.gameObject.SetActive(NomsMontres); return plume;
         }
         // Le haut de la chaîne des suzerains d'un pays ; une chaîne qui boucle s'arrête où elle recommence.
-        string Tete(string id) { var vus = new HashSet<string> { id }; for (string s = Terres.SuzerainDe(id); s != null && vus.Add(s); s = Terres.SuzerainDe(s)) id = s; return id; }
+        static string Tete(TerresDeLaCarte terres, string id) { var vus = new HashSet<string> { id }; for (string s = terres.SuzerainDe(id); s != null && vus.Add(s); s = terres.SuzerainDe(s)) id = s; return id; }
 
         // Chaque armée du monde, posée à sa place : ce qu'elle fait, ses hommes et ses armes, son nombre, et sa route servie, d'étape en étape, à la couleur de son pays.
         void DessinerLesArmees()

@@ -78,6 +78,18 @@ namespace Forge.Interface.Tests
             Assert.That(appels, Is.EqualTo(1));
         }
 
+        // Les écrans se récrivent quand `Version` avance : elle n'avance que si le service a dit autre chose.
+        [Test] public async Task Rien_de_neuf_au_service_rien_ne_se_recrit()
+        {
+            var monde = Monde("maison").Donnees; var maison = Maison("maison").Donnees; var jouables = Jouables().Donnees; var pays = Pays("maison").Donnees; bool coupe = false;
+            var lecture = new LecturePartie(() => coupe ? Lecture<MondeAvecMaisonLu>.Absent("Service coupé") : Lecture<MondeAvecMaisonLu>.De(monde), _ => Lecture<MaisonLue>.De(maison), () => Lecture<JouablesLus>.De(jouables), _ => RecuIntention.Absente("aucun envoi"), null, _ => Lecture<PaysLu>.De(pays));
+            async Task<int> Relire() { await lecture.Actualiser(); return lecture.Version; }
+            int lue = await Relire(); Assert.That(lue, Is.GreaterThan(0), "échantillon vide"); Assert.That(lecture.Pays, Is.Not.Null, "échantillon vide"); Assert.That(await Relire(), Is.EqualTo(lue), "le même monde se récrit");
+            pays = Pays("maison").Donnees; Assert.That(await Relire(), Is.EqualTo(lue + 1), "un pays neuf ne se récrit pas"); Assert.That(lecture.Pays.Donnees, Is.SameAs(pays));
+            coupe = true; Assert.That(await Relire(), Is.EqualTo(lue + 2), "une panne ne se dit pas"); Assert.That(lecture.Pays, Is.Null); Assert.That(await Relire(), Is.EqualTo(lue + 2), "la même panne se récrit");
+            coupe = false; Assert.That(await Relire(), Is.EqualTo(lue + 3), "le monde revenu ne se récrit pas");
+        }
+
         // Un choix fait pendant qu'une lecture vole n'est pas perdu : il part, une fois, quand elle finit.
         [Test] public async Task Un_choix_fait_pendant_une_lecture_part_quand_elle_finit()
         {

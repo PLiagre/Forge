@@ -11,10 +11,17 @@ la zone de l'atlas la suit, pour que les deux images montrent la même étendue.
 Chaque zone nomme aussi ses grands pays (`pays`), tirés des repères de 1400
 et écrits comme le service les sert : la planche échoue si l'un d'eux n'est
 pas servi sous ce nom, ou si son nom ne se lit pas en entier sur la carte du
-cadre. Une zone sans grand pays échoue aussi. L'Irlande et
-Byzance n'en sont pas : en 1400, le roi d'Angleterre ne tient que les environs
-de Dublin, et l'empereur que Constantinople et quelques îles, trop peu pour que
-leur nom se lise à cette échelle.
+cadre. Une zone sans grand pays échoue aussi. L'Irlande, Byzance et la Saxe
+n'en sont pas : en 1400, le roi d'Angleterre ne tient que les environs de
+Dublin, l'empereur que Constantinople et quelques îles, et le duc de Saxe que
+le pays de Wittenberg, que le château et les armes de sa capitale couvrent :
+trop peu pour que leur nom se lise à cette échelle.
+
+De très loin, la carte ne nomme plus que les royaumes, et un vassal s'y lit au
+nom de son suzerain. Le cadre de l'Italie, qui va jusqu'à la Crète, est à cette
+hauteur : Naples s'y lit au nom du pape. Venise et Gênes n'y sont pas exigées :
+le nom de Venise, faite de morceaux, y serait trop petit, et Gênes relève
+depuis 1396 du roi de France, dont le nom sort du cadre.
 
 ## La planche rangée
 

@@ -15,7 +15,7 @@ namespace Forge.Interface
     {
         public const float PROPORTION = 1.2f; public const int LARGEUR = 120, HAUTEUR = 144;
         const int PAR_TEXEL = 3; const float CERNE = .022f, ORLE = .062f;
-        static readonly ConcurrentDictionary<EcuLu, Lazy<Color32[]>> composes = new ConcurrentDictionary<EcuLu, Lazy<Color32[]>>();
+        static readonly ConcurrentDictionary<EcuLu, Lazy<Color32[]>> composes = new ConcurrentDictionary<EcuLu, Lazy<Color32[]>>(), tissees = new ConcurrentDictionary<EcuLu, Lazy<Color32[]>>();
         static readonly Dictionary<EcuLu, Texture2D> peints = new Dictionary<EcuLu, Texture2D>(), drapees = new Dictionary<EcuLu, Texture2D>(); static readonly Dictionary<Color32, Texture2D> unis = new Dictionary<Color32, Texture2D>(), uniesDrapees = new Dictionary<Color32, Texture2D>();
 
         // L'écu d'un pays ; `couleur` : celle que la carte donne au pays, pour l'écu uni.
@@ -36,7 +36,7 @@ namespace Forge.Interface
         {
             if (armes?.De(pays) is ArmesDUnPays siennes)
             {
-                if (drapees.TryGetValue(siennes.Ecu, out var t) && t != null) return t; Meuble.Charger(); return drapees[siennes.Ecu] = Tirer("Bannière, " + siennes.Ecu.Partition, Draper(Champ.Etoffe(siennes.Ecu).En));
+                EcuLu ecu = siennes.Ecu; if (drapees.TryGetValue(ecu, out var t) && t != null) return t; Meuble.Charger(); t = Tirer("Bannière, " + ecu.Partition, Tisser(ecu)); tissees.TryRemove(ecu, out _); return drapees[ecu] = t;
             }
             Color32 cle = couleur; cle.a = 255; if (uniesDrapees.TryGetValue(cle, out var unie) && unie != null) return unie; Color email = Corser(couleur); return uniesDrapees[cle] = Tirer("Bannière, unie", Draper((x, y) => email));
         }
@@ -47,13 +47,14 @@ namespace Forge.Interface
             if (!(armes?.De(pays) is ArmesDUnPays siennes)) return Corser(couleur); EcuLu e = siennes.Ecu; while (e.Quartiers.Count > 0) e = e.Quartiers[0];
             return MatieresCabinet.Email(e.Emaux.Concat(e.Pieces.SelectMany(p => p.Emaux)).FirstOrDefault(m => m != "or" && m != "argent" && m != "sable") ?? e.Emaux[0]);
         }
-        // Compose ces écus à l'avance, hors du fil de l'écran : la carte en montre des dizaines d'un coup. À appeler du fil de l'écran.
-        public static void Preparer(ArmesLues armes)
+        // Compose à l'avance, hors du fil de l'écran, les écus que la carte montre par dizaines d'un coup, puis les bannières que les armées lèvent en cours de partie. À appeler du fil de l'écran.
+        public static Task Preparer(ArmesLues armes)
         {
-            if (armes == null) return; Meuble.Charger(); var restent = armes.Toutes.Select(a => a.Ecu).Where(e => !peints.ContainsKey(e)).ToList();
-            Task.Run(() => Parallel.ForEach(restent, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 4) }, e => Composer(e)));
+            if (armes == null) return Task.CompletedTask; Meuble.Charger(); var ecus = armes.Toutes.Select(a => a.Ecu).ToList(); List<EcuLu> aPeindre = ecus.Where(e => !peints.ContainsKey(e)).ToList(), aTisser = ecus.Where(e => !drapees.ContainsKey(e)).ToList();
+            var quelques = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 4) }; return Task.Run(() => { Parallel.ForEach(aPeindre, quelques, e => Composer(e)); Parallel.ForEach(aTisser, quelques, e => Tisser(e)); });
         }
         static Color32[] Composer(EcuLu ecu) => composes.GetOrAdd(ecu, e => new Lazy<Color32[]>(() => Peindre(e))).Value;
+        static Color32[] Tisser(EcuLu ecu) => tissees.GetOrAdd(ecu, e => new Lazy<Color32[]>(() => Draper(Champ.Etoffe(e).En))).Value;
         static Texture2D Tirer(string nom, Color32[] pixels)
         {
             var t = new Texture2D(LARGEUR, HAUTEUR, TextureFormat.RGBA32, true) { name = nom, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, hideFlags = HideFlags.DontSave }; t.SetPixels32(pixels); t.Apply(true, true); return t;
