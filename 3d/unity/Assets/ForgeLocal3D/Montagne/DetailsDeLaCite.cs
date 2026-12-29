@@ -17,7 +17,7 @@ namespace Forge.Montagne
         sealed class Carreau
         {
             public Ouvrages.Composeur c; public float3 origine; public uint empreinte; public Batiment objet;
-            public void Signer() { empreinte = math.hash(origine); foreach (var p in c.m.poses) empreinte = math.hash(new uint4(empreinte, (uint)p.piece, math.hash(p.ou), math.hash(new float3(p.angle, p.echelle.x, p.pente)))); }
+            public void Signer() { empreinte = math.hash(origine); foreach (var p in c.m.poses) empreinte = math.hash(new uint4(empreinte, (uint)p.piece, math.hash(p.ou), math.hash(new float4(p.angle, p.echelle.xy, p.pente)))); }
         }
         readonly Dictionary<int2, Carreau> semis = new Dictionary<int2, Carreau>(), bordures = new Dictionary<int2, Carreau>(), friches = new Dictionary<int2, Carreau>();
         Fumees fumees; readonly List<(Transform objet, float rang)> meules = new List<(Transform, float)>(); float entassees = -1;
@@ -78,7 +78,7 @@ namespace Forge.Montagne
                 if (d.friche != friche || d.raison == "champ") continue; // une meule de champ monte et s'en va avec la moisson : elle reste seule
                 var c = (int2)math.floor(d.ou.xz / CARREAU_DU_SEMIS);
                 if (!carreaux.TryGetValue(c, out var f)) { carreaux[c] = f = new Carreau { origine = new float3((c.x + 0.5f) * CARREAU_DU_SEMIS, d.ou.y, (c.y + 0.5f) * CARREAU_DU_SEMIS), c = new Ouvrages.Composeur(ville.Kit, Graine(c.x * 131 + c.y, 41), 2) }; f.c.m.teintes = CompositionDeMaison.TeinterUnObjet(ville.Kit.Matieres, Graine(c.x * 131 + c.y, 42)); }
-                f.c.Poser(d.piece, d.ou - f.origine, math.radians(d.cap), d.taille > 0 && d.taille != 1 ? new float3(d.taille) : (float3?)null, new float2(d.ou.x, d.ou.z) * 0.37f, 0, d.mural, d.pente);
+                float3 echelle = (d.taille > 0 ? d.taille : 1) * new float3(d.etire > 0 ? d.etire : 1, 1, 1); f.c.Poser(d.piece, d.ou - f.origine, math.radians(d.cap), echelle, new float2(d.ou.x, d.ou.z) * 0.37f, 0, d.mural, d.pente);
             }
             return carreaux;
         }

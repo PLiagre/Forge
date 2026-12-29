@@ -1,8 +1,8 @@
 """Les bêtes de la cité : dans les cours, les enclos, les prés et les rues.
 
 Même repère que `details.py` : une bête est posée autour de l'origine, la tête vers -y. Elle tient une pose qui dure, brouter,
-se coucher, attendre : rien ne l'anime. Son corps est une `Sculpture` ; les oreilles, les cornes, les sabots et les crins
-s'y ajoutent, moins nombreux à mesure qu'on s'éloigne.
+se coucher, attendre ; le jeu lui fait lever la tête et battre la queue (`vivre`). Son corps est une `Sculpture` ; les
+oreilles, les cornes, les sabots et les crins s'y ajoutent, moins nombreux à mesure qu'on s'éloigne.
 """
 
 from __future__ import annotations
@@ -18,6 +18,42 @@ from geometrie import v3
 from sculpture import Sculpture, corps, fuseau, lame, perle, poser
 
 CORNE = ("drap_brun", 0.0)  # la couleur d'un sabot
+
+
+# ---------- Ce qui bouge ----------
+
+# L'usure que porte la peau d'une bête : le jeu y lit son rythme, celui de la volaille et du chien, ou celui du bétail. Rien d'autre
+# de peint ne porte ces deux nombres.
+VIVE, LENTE = 0.75, 0.80
+
+
+def vivre(F, n, rythme, tetes=(), queues=()):
+    """Dit au jeu ce qui bouge d'une bête, par l'« intérieur » de ses sommets : de 0 à une moitié, sa tête, de la nuque au museau ;
+    d'une moitié à 1, sa queue, de la racine au bout. Une tête, une queue : `(a, b, rayon)`, l'axe qu'elle suit et jusqu'où elle s'en
+    écarte. Un même point reçoit toujours le même nombre : une peau ne se déchire pas. De loin, une bête ne bouge plus."""
+    if n == 2:
+        return
+
+    def part(p, axes):
+        mieux = 0.0
+        for a, b, rayon in axes:
+            a, d = v3(*a), v3(*b) - v3(*a)
+            t = float((p - a) @ d / (d @ d))
+            if t > 0:
+                t = min(1.0, t)
+                loin = float(np.linalg.norm(p - a - d * t)) / rayon
+                mieux = max(mieux, t * min(1.0, max(0.0, (1 - loin) / 0.35)))
+        return mieux
+
+    poids = []
+    for p in F.points:
+        tete, queue = part(p, tetes), part(p, queues)
+        poids.append(0.02 + 0.47 * tete if tete > 0.01 else 0.51 + 0.47 * queue if queue > 0.01 else 0.0)
+    for k, f in enumerate(F.faces):
+        i = F.interieurs[k]
+        if F.couches[k] == "couleurs" and F.usures[k] == 0 and not (any(i) if isinstance(i, tuple) else i):  # une housse suit déjà le vent
+            F.usures[k] = rythme
+            F.interieurs[k] = tuple(poids[s] for s in f)
 
 
 # ---------- Ce que plusieurs bêtes partagent ----------
@@ -1056,6 +1092,7 @@ def _volee(F, n, graine, nom, e, places, cibles, robes, bec):
             if n == 0:
                 for s in (-1, 1):
                     fuseau(P, [(s * 0.016 * e, 0.0, 0.062 * e), (s * 0.018 * e, -0.008 * e, 0.0)], [0.0045 * e, 0.0035 * e], 3, *(("garance", 0.5) if e < 1.3 else ("charbon", 0.4)), bouts=(False, False))
+        vivre(P, n, VIVE, [((0, -0.055 * e, 0.115 * e), (0, -0.105 * e, 0.172 * e), 0.07 * e) if dresse else ((0, -0.060 * e, 0.090 * e), (0, -0.135 * e, 0.035 * e), 0.07 * e)])
         F.ajouter(P.tourner(math.radians(cap), "z"), (x, y, 0))
 
 
@@ -1071,14 +1108,47 @@ def corbeaux(F, n, graine):
     _volee(F, n, graine, "corbeau", 1.75, [(-0.45, 0.12, 25, False), (0.18, -0.32, -50, True), (0.42, 0.38, 140, False)], (138, 44, 12), (noir,), ("charbon", 0.9))
 
 
+# De chaque bête, son rythme, les axes de sa tête et ceux de sa queue.
+_PAIRE = (-0.46, 0.46)
+VIES = {
+    "coq": (VIVE, [((0, -0.060, 0.325), (0, -0.130, 0.480), 0.11)]),
+    "poule_0": (VIVE, [((0, -0.065, 0.245), (0, -0.140, 0.360), 0.10)]),
+    "poule_1": (VIVE, [((0, -0.085, 0.175), (0.012, -0.190, 0.035), 0.10)]),
+    "oie_0": (VIVE, [((0, -0.125, 0.315), (0, -0.240, 0.640), 0.15)]),
+    "oie_1": (VIVE, [((0, -0.130, 0.275), (0.030, -0.400, 0.030), 0.14)]),
+    "porc_0": (LENTE, [((0.010, -0.420, 0.360), (0.035, -0.690, 0.080), 0.24)], [((0, 0.455, 0.470), (0.004, 0.545, 0.470), 0.09)]),
+    "porcelet": (VIVE, [((0.005, -0.170, 0.190), (0.020, -0.290, 0.155), 0.11)], [((0, 0.165, 0.215), (0, 0.200, 0.205), 0.04)]),
+    "mouton_0": (LENTE, [((0.005, -0.400, 0.380), (0.030, -0.570, 0.080), 0.17)]),
+    "mouton_1": (LENTE, [((0, -0.385, 0.710), (0.035, -0.560, 0.615), 0.17)]),
+    "mouton_2": (LENTE, [((-0.015, -0.345, 0.430), (-0.080, -0.500, 0.345), 0.17)]),
+    "chevre_0": (LENTE, [((0, -0.400, 0.780), (-0.030, -0.590, 0.670), 0.24)], [((0, 0.360, 0.615), (0, 0.445, 0.735), 0.07)]),
+    "vache_0": (LENTE, [((0.020, -0.860, 0.700), (0.085, -1.250, 0.070), 0.36)], [((0, 0.800, 1.020), (-0.100, 0.880, 0.330), 0.13)]),
+    "vache_1": (LENTE, [((0, -1.020, 1.180), (0.050, -1.380, 0.950), 0.36)], [((0, 0.800, 1.020), (0.060, 0.890, 0.330), 0.13)]),
+    "vache_2": (LENTE, [((-0.055, -0.970, 0.850), (-0.160, -1.320, 0.630), 0.36)]),
+    "boeufs": (LENTE, [((x, -1.100, 1.110), (x, -1.440, 0.780), 0.34) for x in _PAIRE], [((x, 0.810, 1.040), (x + 0.05 * (1 if x > 0 else -1), 0.910, 0.320), 0.13) for x in _PAIRE]),
+    "cheval_0": (LENTE, [((0, -1.100, 1.570), (0.050, -1.480, 1.120), 0.32)], [((0, 0.720, 1.230), (0.050, 0.820, 0.450), 0.15)]),
+    "cheval_1": (LENTE, [((0, -1.030, 1.740), (-0.050, -1.440, 1.350), 0.32)], [((0, 0.720, 1.230), (-0.050, 0.820, 0.450), 0.15)]),
+    "mulet_bate": (LENTE, [((0, -1.000, 1.440), (0.030, -1.380, 1.040), 0.36)], [((0, 0.660, 1.170), (0.050, 0.730, 0.420), 0.12)]),
+    "chien_0": (VIVE, [((0.030, -0.340, 0.215), (0.075, -0.540, 0.120), 0.13)], [((-0.010, 0.300, 0.098), (-0.235, 0.270, 0.016), 0.06)]),
+    "chien_1": (VIVE, [((0, -0.330, 0.630), (0.030, -0.535, 0.570), 0.16)], [((0, 0.300, 0.478), (0.015, 0.460, 0.680), 0.09)]),
+    "chat": (VIVE, [((0, -0.030, 0.225), (0, -0.085, 0.285), 0.09)]),
+}
+
+
 def inscrire(inscrire_une):
+    def vivante(piece, f, **options):
+        def dessiner(F, n, graine, **o):
+            f(F, n, graine, **o)
+            vivre(F, n, *VIES[piece])
+        inscrire_une(piece, "betes", 0, dessiner if piece in VIES else f, **options)
+
     for nom, f in (("coq", coq), ("porc_0", porc_debout), ("porc_1", porc_couche), ("porcelet", porcelet), ("chevre_0", chevre), ("vache_0", vache_au_pre), ("vache_1", vache_debout),
                    ("vache_2", vache_couchee), ("boeufs", boeufs), ("cheval_0", cheval_au_repos), ("cheval_1", cheval_selle), ("mulet_bate", mulet_bate), ("chien_0", chien_couche),
                    ("chien_1", chien_debout), ("chat", chat), ("pigeons", pigeons), ("corbeaux", corbeaux)):
-        inscrire_une(nom, "betes", 0, f)
-    inscrire_une("poule_0", "betes", 0, poule)
-    inscrire_une("poule_1", "betes", 0, poule, debout=False, robe="plume_rousse")
-    inscrire_une("oie_0", "betes", 0, oie)
-    inscrire_une("oie_1", "betes", 0, oie, dressee=False)
+        vivante(nom, f)
+    vivante("poule_0", poule)
+    vivante("poule_1", poule, debout=False, robe="plume_rousse")
+    vivante("oie_0", oie)
+    vivante("oie_1", oie, dressee=False)
     for k in range(3):
-        inscrire_une(f"mouton_{k}", "betes", 0, mouton, nom=f"mouton_{k}")
+        vivante(f"mouton_{k}", mouton, nom=f"mouton_{k}")

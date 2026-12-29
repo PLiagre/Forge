@@ -32,7 +32,7 @@ namespace Forge.Montagne.Tests
         internal static List<LotDuSite> Batis() { int reste = 2185; return Site().Lots.TakeWhile(l => { bool oui = reste > 0; reste -= l.Foyers; return oui; }).ToList(); }
         internal static float Sol(float x, float z)
         {
-            var s = Site(); if (relief.hauteurs == null) relief = ReliefDuSite.Faire(s, Batis()); return Lire(relief, x, z);
+            var s = Site(); if (relief.hauteurs == null) relief = ReliefDuSite.Faire(s, Batis(), ScenesDeLaCiteTests.Scenes().Scenes.SelectMany(q => q.Aires).ToList()); return Lire(relief, x, z); // avec ce que les scènes ont aplani
         }
         // Le même terrain, sans revoir à chaque point si le fichier a changé : pour qui en lit des millions.
         internal static Func<float, float, float> Terrain() { Sol(0, 0); var r = relief; return (x, z) => Lire(r, x, z); }

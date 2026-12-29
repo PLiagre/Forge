@@ -155,7 +155,7 @@ namespace Forge.Montagne.Tests
         [Test]
         public void Le_sol_dit_ce_qu_on_y_fait()
         {
-            var toutes = Scenes().Scenes; var sol = ReliefDuSite.Faire(CiteDeMontagneTests.Site(), CiteDeMontagneTests.Batis(), toutes.Select(q => q.Aire).ToList(), Scenes().Sentiers); float t = sol.largeur / ReliefDuSite.COTE;
+            var toutes = Scenes().Scenes; var sol = ReliefDuSite.Faire(CiteDeMontagneTests.Site(), CiteDeMontagneTests.Batis(), toutes.SelectMany(q => q.Aires).ToList(), Scenes().Sentiers); float t = sol.largeur / ReliefDuSite.COTE;
             half4 Masque(float2 p) { int2 i = (int2)((p - (float2)sol.coin) / t); return sol.masques[i.y * ReliefDuSite.COTE + i.x]; }
             var jardins = toutes.Where(q => q.sorte == "potager").ToList(); var cuves = toutes.Where(q => q.sorte == "tannage").ToList(); Assert.Greater(jardins.Count, 8); Assert.IsNotEmpty(cuves);
             foreach (var q in jardins) Assert.Greater((float)Masque(q.Milieu).w, 0.6f, "un potager en herbe en " + q.coin); foreach (var q in cuves) Assert.Greater((float)Masque(q.Milieu).x, 0.45f, "des cuves dans l'herbe en " + q.coin);

@@ -39,7 +39,7 @@ namespace Forge.Montagne
     // Où vont les gens : les portes des maisons, les puits, les étals, la halle, l'église, le four, le moulin, les bancs, les champs et les
     // routes, tels que le décor les montre. Rien n'y est tiré du monde : ce sont des places, pas des personnes. Tout ce qui se lit ici se
     // calcule hors du fil d'affichage.
-    public sealed class LieuxDeLaCite
+    public sealed partial class LieuxDeLaCite
     {
         public const float BOUT_DU_MONDE = 600; // au-delà, une route sort de la vue : on n'y suit plus personne
 
@@ -69,7 +69,8 @@ namespace Forge.Montagne
         // Les ponts où l'on passe : ceux de la rivière, puis celui du château.
         public static IEnumerable<PontDuSite> Ponts(SiteLu s) => s.Ponts.Concat(s.Ouvrages.Where(o => o.Sorte == "pont").Select(o => new PontDuSite { Nom = "Pont du château", Milieu = new Vector3(o.Milieu.x, o.Milieu.y, s.NiveauDeLaForteresse), Cap = o.Cap, Arches = o.Arches }));
 
-        // La hauteur où se posent les pieds : le tablier d'un pont, le terrain ailleurs.
+        // La hauteur où se posent les pieds : le tablier d'un pont, les marches d'un escalier de berge, le terrain ailleurs.
+        readonly List<Descente> descentes = new List<Descente>();
         public float Altitude(float2 p)
         {
             float h = terrain(p.x, p.y);
@@ -78,24 +79,30 @@ namespace Forge.Montagne
                 var r = new Repere(new float3(pont.Milieu.x, 0, pont.Milieu.y), pont.Cap); float2 q = p - r.o; float a = math.abs(math.dot(q, r.x)), b = math.abs(math.dot(q, r.z)), demi = pont.Arches * Ouvrages.ARCHE / 2;
                 if (b < 2.4f && a < demi) h = math.max(h, pont.Milieu.z);
             }
+            foreach (var e in descentes) if (e.Porte(p, out float marche)) h = math.max(h, marche);
             return h;
         }
 
         // `batis` : tout ce qui se dresse. `details` : les objets de la rue. `etablis` : les places des artisans devant leur porte. `puits` :
-        // ceux qu'on a creusés depuis que le site est levé ; on y va comme aux autres. `sentiers` : les traces qui mènent aux rues.
-        public LieuxDeLaCite(SiteLu site, KitCharge kit, IEnumerable<BatiPose> batis, IEnumerable<Detail> details, IEnumerable<Poste> etablis, IEnumerable<ChantierVu> chantiers, Func<float, float, float> terrain, IEnumerable<OuvrageDuSite> puits = null, IEnumerable<Sentiers.Pas[]> sentiers = null)
+        // ceux qu'on a creusés depuis que le site est levé ; on y va comme aux autres. `sentiers` : les traces qui mènent aux rues. `scenes` :
+        // ce que la ville a fait de ses terrains vides, où l'on jardine, où l'on étend son linge.
+        public LieuxDeLaCite(SiteLu site, KitCharge kit, IEnumerable<BatiPose> batis, IEnumerable<Detail> details, IEnumerable<Poste> etablis, IEnumerable<ChantierVu> chantiers, Func<float, float, float> terrain, IEnumerable<OuvrageDuSite> puits = null, IEnumerable<Sentiers.Pas[]> sentiers = null, IEnumerable<Scene> scenes = null)
         {
             var communs = puits == null ? site.Communs : site.Communs.Concat(puits).ToList();
             this.site = site; this.terrain = terrain; ponts = Ponts(site).ToList(); var poses = batis.ToList(); var objets = details.Where(d => !d.mural).ToList(); Chantiers.AddRange(chantiers);
             foreach (var b in poses) if (b.maison != null) murs.AddRange(VoiesDeLaCite.Arrets(kit, b.maison, b.ou.xz, b.lacet, b.etire));
-            foreach (var d in objets) { var p = kit.Piece(kit.Rang(d.piece)); murs.Add(Emprise.De(d.ou.xz, d.cap, new float2(p.bas.x, p.bas.z), new float2(p.haut.x, p.haut.z))); }
+            var dresses = Chantiers.Count > 0 ? new Carreaux(murs, FROLE) : null; // ce qui est debout avant les chantiers
+            foreach (var d in objets) { var p = kit.Piece(kit.Rang(d.piece)); murs.Add(d.piece == "lavoir" ? Emprise.De(d.ou.xz, d.cap, -SOUS_LE_LAVOIR, SOUS_LE_LAVOIR) : Emprise.De(d.ou.xz, d.cap, new float2(p.bas.x, p.bas.z), new float2(p.haut.x, p.haut.z))); }
             foreach (var c in communs) if (CiteDeMontagne.OBJETS.Contains(c.Sorte)) { var p = kit.Piece(kit.Rang(c.Sorte)); murs.Add(Emprise.De(P(c.Milieu), c.Cap, new float2(p.bas.x, p.bas.z), new float2(p.haut.x, p.haut.z))); }
             foreach (var e in etablis) murs.Add(new Emprise { origine = e.ou, sens = new float2(1, 0), bornes = new float4(-0.2f, -0.2f, 0.2f, 0.2f) }); // on contourne aussi celui qui y travaille
             foreach (var c in Chantiers) murs.AddRange(c.barres);
+            foreach (var s in scenes ?? Enumerable.Empty<Scene>()) if (s.descente is Descente e) { descentes.Add(e); murs.AddRange(e.Joues()); }
+            var cours = Choisir(scenes); foreach (var s in cours) foreach (var a in s.arbres) murs.Add(new Emprise { origine = a.ou, sens = new float2(1, 0), bornes = new float4(-0.2f, -0.2f, 0.2f, 0.2f) });
             pres = new Carreaux(murs, FROLE); traces = sentiers == null ? new List<Sentiers.Pas[]>() : sentiers.ToList();
 
             var portes = new List<(float2 seuil, float2 dehors)>(); var parvis = new List<Emprise>(); var sentes = LesChamps(); foreach (var t in traces) for (int i = 0; i + 1 < t.Length; i++) sentes.Add((t[i].ou, t[i + 1].ou));
             foreach (var c in Chantiers) foreach (var a in c.aires) { parvis.Add(a); Desservir(a, sentes); }
+            foreach (var s in cours) parvis.Add(Ouverte(s)); foreach (var d in objets.Where(EstUnCamp)) { parvis.Add(LAire(d)); Desservir(LAire(d), sentes); } foreach (var e in descentes) sentes.Add((e.haut - e.vers * Descente.PALIER, e.haut + e.vers * (e.Longueur + 0.6f)));
             foreach (var b in poses)
             {
                 // Devant un bâtiment commun, un parvis, et de quoi y venir de la rue la plus proche : le four et le grenier n'ont pas de porte.
@@ -129,10 +136,15 @@ namespace Forge.Montagne
             foreach (var e in etablis) if (Voies.Approcher(e.ou, 1.9f, out var abord)) Etablis[e.lot] = new Halte { sorte = "établi", abord = abord, ou = Au(e.ou), cap = e.cap, lot = e.lot, entree = new[] { Au(e.ou) } };
             foreach (var c in communs) LeCommun(c, kit, poses.FirstOrDefault(b => b.nom == c.Nom));
             foreach (var d in objets) LObjet(d, kit);
-            LesRoutes(); SurLaPlace(); DansLesRues();
-            foreach (var l in new[] { Puits, Etals, Chalands, Halle, Eglises, Sorties, Champs, Bancs, Causettes, Jeux, Aumones }.Concat(Communs.Values)) l.RemoveAll(h => !Joindre(h, 1.2f));
+            LesRoutes(); SurLaPlace(); DansLesRues(); foreach (var s in cours) { LaCour(s, kit); Gambader(s); }
+            foreach (var l in new[] { Puits, Lavoirs, Etals, Etalages, Chalands, Halle, Eglises, Sorties, Champs, Bancs, Causettes, Jeux, Aumones, Planches, Public, Besognes }.Concat(Communs.Values)) l.RemoveAll(h => !Joindre(h, 1.2f));
             foreach (var c in Chantiers) if (c.debout && Portes.TryGetValue(c.lot, out var porte)) AutourDeLaMaison(c, porte);
-            foreach (var c in Chantiers) { c.postes.RemoveAll(h => !Joindre(h, h.echelle || h.dedans ? 2.5f : 1.6f) || !h.echelle && !h.dedans && Barre(h)); c.tas.RemoveAll(h => !Joindre(h, 1.6f) || Barre(h)); AuSol(c); }
+            foreach (var c in Chantiers)
+            {
+                // Un plancher neuf s'arrête au vieux mur qu'il rejoint.
+                c.postes.RemoveAll(h => !Joindre(h, h.echelle || h.dedans ? 2.5f : 1.6f) || !h.echelle && !h.dedans && Barre(h) || h.echelle && dresses.Touche(h.ou.xz, 0.1f));
+                c.tas.RemoveAll(h => !Joindre(h, 1.6f) || Barre(h)); AuSol(c);
+            }
             Bancs.RemoveAll(b => Chantiers.Any(c => c.postes.Concat(c.tas).Any(h => !h.dedans && math.distance(h.ou.xz, b.ou.xz) < 0.6f))); // on ne s'assied pas là où un ouvrier travaille
         }
 
@@ -197,7 +209,12 @@ namespace Forge.Montagne
         void LObjet(Detail d, KitCharge kit)
         {
             var r = new Repere(d.ou, d.cap);
-            if (d.piece.StartsWith("etal_", StringComparison.Ordinal))
+            if (d.piece.StartsWith("etal_a_terre_", StringComparison.Ordinal)) Vendre(Etalages, "étalage", d, r, 0.98f, -1.15f, 0.45f);
+            else if (d.piece == "table_de_changeur") Vendre(Etals, "change", d, r, 0.8f, -0.86f, 0.34f);
+            else if (d.piece == "treteaux") LesTreteaux(d, r);
+            else if (d.piece == "lavoir") LeLavoir(d, r);
+            else if (EstUnCamp(d)) LeCamp(d);
+            else if (d.piece.StartsWith("etal_", StringComparison.Ordinal))
             {
                 // Le marchand se tient entre sa table et le fond de sa toile ; il y entre par le côté libre. Ses chalands lui font face.
                 foreach (float cote in new[] { 1.85f, -1.85f })
@@ -208,7 +225,7 @@ namespace Forge.Montagne
                 foreach (float x in new[] { -0.75f, 0.1f, 0.85f }) { var h = Tenir("chaland", d.piece, r.Ou(x, -1.42f), r.Ou(x, 0)); if (h != null) { h.lot = etals; Chalands.Add(h); } }
                 etals++;
             }
-            else if (d.piece == "banc") { float2 abord = r.Ou(0, -0.8f); foreach (float x in new[] { -0.36f, 0.36f }) Bancs.Add(new Halte { sorte = "banc", abord = r.Ou(x, -0.8f), ou = new float3(r.Ou(x, -0.02f).x, d.ou.y, r.Ou(x, -0.02f).y), cap = Cap(-r.z), entree = new[] { new float3(r.Ou(x, -0.02f).x, d.ou.y, r.Ou(x, -0.02f).y) } }); }
+            else if (d.piece == "banc" || d.piece == "banc_de_pierre") { float2 abord = r.Ou(0, -0.8f); foreach (float x in new[] { -0.36f, 0.36f }) Bancs.Add(new Halte { sorte = "banc", abord = r.Ou(x, -0.8f), ou = new float3(r.Ou(x, -0.02f).x, d.ou.y, r.Ou(x, -0.02f).y), cap = Cap(-r.z), entree = new[] { new float3(r.Ou(x, -0.02f).x, d.ou.y, r.Ou(x, -0.02f).y) } }); }
         }
 
         // Une route s'en va : le dernier point d'où l'on nous voit encore.
@@ -315,7 +332,7 @@ namespace Forge.Montagne
         void Jouer(float2 p, uint graine)
         {
             if (jeux.Any(j => math.distance(j, p) < 10) || causes.Any(c => math.distance(c, p) < 5)) return; var r = new Random(graine); float2 allonge = r.NextFloat2(0.8f, 1.25f); float tour = r.NextFloat(0, 2 * math.PI);
-            foreach (float rayon in new[] { 5.5f, 4f, 2.8f, 2f })
+            foreach (float rayon in new[] { 5.5f, 4f, 2.8f, 2f, 1.5f })
             {
                 var points = new float2[12]; for (int k = 0; k < 12; k++) { math.sincos(k * math.PI / 6, out float s, out float c); float2 q = new float2(s, c) * allonge * rayon * r.NextFloat(0.86f, 1.12f); math.sincos(tour, out s, out c); points[k] = p + new float2(q.x * c - q.y * s, q.x * s + q.y * c); }
                 var eux = new List<Halte>(); for (int e = 0; e < 3; e++) { var ronde = Voies.Relier(Enumerable.Range(0, 13).Select(k => points[(k + e * 4) % 12]).ToList()); if (ronde == null) break; float2 d = points[e * 4]; eux.Add(new Halte { sorte = "jeu", abord = d, ou = Au(d), cap = Cap(p - d), lot = jeux.Count, ronde = ronde }); }

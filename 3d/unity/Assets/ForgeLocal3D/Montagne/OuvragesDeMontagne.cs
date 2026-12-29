@@ -325,7 +325,7 @@ namespace Forge.Montagne
                 p.Poser("halle_ferme", new float3(0, 0, k * 3), 0, null, default, k == 0 || k == fermes ? 0 : 1);
                 if (k < fermes) foreach (float x in new[] { 0.25f, w - 0.25f }) p.Poser("halle_sabliere", new float3(x, 0, k * 3));
             }
-            for (int k = 0; k < fermes * 2; k++) p.Poser("toit_bardeaux_6_courant", new float3(0, y, k * T));
+            for (int k = 0; k < fermes * 2; k++) { p.Poser("toit_bardeaux_6_courant", new float3(0, y, k * T)); p.Poser("halle_voliges", new float3(0, y, k * T)); } // on marche dessous : son envers se voit
             p.Poser("toit_bardeaux_6_avant", new float3(0, y, 0)); p.Poser("toit_bardeaux_6_avant", new float3(w, y, d), math.PI); p.m.pleins = poteaux.ToArray(); // ouverte de tous côtés
             return p.Finir(new float4(0, 0, w, d), y, y + CompositionDeMaison.HauteurDuToit(w, w / 2));
         }

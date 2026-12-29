@@ -43,14 +43,18 @@ dans une texture, sa teinte et sa maigreur sont les siennes (`FouleDeMontagne.cs
 Le monde dit combien de foyers vivent dans chaque maison, leur métier, les ateliers ouverts
 hier, les paysans que la ville leur prête, les bras d'un chantier et la faim du bourg
 (`GET /cite/metiers`, `GET /cite`). L'heure et les pas sont de l'affichage : un jour du monde n'a
-pas d'heures.
+pas d'heures. Ceux que le monde ne compte pas, un farceur ou une lavandière, sont des gens de ses
+foyers : chacun garde son logis et son métier.
 
 | fichier de `Montagne/` | ce qu'il fait |
 |---|---|
 | `VoiesDeLaCite.cs` | où l'on peut marcher, et le chemin d'un point à un autre |
 | `LieuxDeLaCite.cs` | où l'on se tient : puits, étals, établis, comptoirs, église, champs |
+| `LieuxDeLaRue.cs` | où l'on se tient encore : au lavoir, sur les tréteaux et devant eux, au camp des marchands de passage, dans un jardin ou une cour, et la tâche qu'on y fait |
 | `OuvriersDeLaCite.cs` | les places d'un chantier, et ce qu'on y fait à chaque étape |
 | `PeupleDeLaCite.cs` | la journée de chacun, composée hors du fil d'affichage |
+| `GensDeLaRue.cs` | les maraîchères, les farceurs et leur public, les flâneurs, et qui travaille dans une cour |
+| `HabitsDeLaCite.cs` | les couleurs d'un habit et sa boue, d'après le quartier, la bourse et le métier |
 | `RuesDeLaCite.cs` | relit le monde, montre où en est chacun, répond à la souris |
 | `PagesDeLaVille.cs` | ce que dit un clic sur un passant ou sur une maison |
 

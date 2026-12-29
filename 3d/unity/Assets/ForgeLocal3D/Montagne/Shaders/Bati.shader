@@ -73,6 +73,25 @@ Shader "Forge/Montagne/Bati"
         // Une feuille de jardin ou de vigne qui tombe à l'automne : `details.CADUQUE` en est l'usure, et sa variation dit son jour.
         bool Caduque(half4 etat) { return abs(etat.x * 255 - _RangDesCouleurs) < 0.5 && abs(etat.z - 0.9) < 0.02; }
 
+        // Une bête : `betes.VIVE` et `betes.LENTE` en sont l'usure. Rend 2 pour la volaille et le chien, 1 pour le bétail, 0 pour tout le reste.
+        int Bete(half4 etat) { if (abs(etat.x * 255 - _RangDesCouleurs) > 0.5) return 0; return abs(etat.z - 0.75) < 0.01 ? 2 : abs(etat.z - 0.8) < 0.01 ? 1 : 0; }
+
+        // Ce qui bouge d'une bête. `part`, son « intérieur » : jusqu'à la moitié sa tête, de la nuque au museau ; au-delà sa queue, de la racine
+        // au bout. L'instant vient de l'endroit : deux voisines ne lèvent pas la tête ensemble, et tous les sommets d'une tête bougent d'un
+        // seul bloc. Elle part toujours de sa pose vers le haut : un museau n'entre pas en terre.
+        float3 Vivre(float3 p, half part, bool vive)
+        {
+            float t = _MontVent.w, a = dot(p.xz, vive ? float2(3.1, 2.3) : float2(0.6, 0.8)); float2 cote; sincos(a * 1.3, cote.x, cote.y);
+            if (part < 0.5)
+            {
+                half w = part * 2.04; float leve = vive ? saturate(sin(t * 2.6 + a) * 2.5 - 0.6) * saturate(sin(t * 0.53 + a * 1.7) * 4 + 1.2) : smoothstep(-0.1, 0.95, sin(t * 0.47 + a));
+                p.y += w * (leve * (vive ? 0.045 : 0.09) + (vive ? 0 : 0.006 * (1 - leve) * (1 + sin(t * 7.3 + a)))); // en bas, elle mâche
+                p.xz += cote * (w * sin(t * (vive ? 1.1 : 0.31) + a * 2.3) * (vive ? 0.012 : 0.035));
+            }
+            else p.xz += cote * ((part - 0.5) * 2.04 * sin(t * (vive ? 9 : 2.1) + a) * saturate(sin(t * (vive ? 0.7 : 0.23) + a * 1.9) * 3 + 1) * (vive ? 0.06 : 0.1));
+            return p;
+        }
+
         // Un sommet dans le monde. Une étoffe y suit le vent : elle s'écarte de son attache, ondule et retombe ; son « intérieur » dit de
         // combien. Ses deux faces bougent ensemble, et sa normale suit l'onde.
         float3 Placer(Entree e, out half3 n)
@@ -81,7 +100,7 @@ Shader "Forge/Montagne/Bati"
             if (abs(e.etat.x * 255 - _RangDesCouleurs) > 0.5) return p;
             // Tombée, ses sommets se rejoignent tous au même point : il n'en reste rien.
             if (Caduque(e.etat) && e.etat.y * 0.98 + 0.01 > _MontArbres.x) return float3(0, -10000, 0);
-            half souple = e.etat.w; if (souple < 0.004) return p;
+            half souple = e.etat.w; if (souple < 0.004) return p; int bete = Bete(e.etat); if (bete > 0) return Vivre(p, souple, bete > 1);
             // Un glaçon, à son usure entière : ce nombre dit alors à quelle distance de l'égout il pend. Il s'allonge avec la neige et
             // rentre avec elle, chacun à son heure.
             if (e.etat.z > 0.99) { p.y += souple * (1 - saturate(_MontNeige.x * 1.9 - 0.35 - 0.45 * frac(p.x * 1.73 + p.z * 2.31))); return p; }
@@ -170,7 +189,7 @@ Shader "Forge/Montagne/Bati"
                     half vert = saturate((image.g * 1.06 - max(image.r, image.b)) * 14), clarte = dot(image.rgb, half3(0.3, 0.6, 0.1)), verdeur = saturate((_MontArbres.y + (frac(i.etat.y * 5.17) - 0.5) * 0.45) * 1.6);
                     image.rgb = lerp(image.rgb, lerp(half3(0.23, 0.085, 0.03), half3(0.46, 0.27, 0.06), frac(i.etat.y * 3.7)) * clarte * 5.6, vert * (1 - verdeur));
                 }
-                half variation = i.etat.y, usure = feuille ? 0 : i.etat.z, interieur = c == (uint)_RangDesCouleurs ? 0 : i.etat.w, hauteur = i.uv.z;
+                half variation = i.etat.y, usure = feuille || Bete(i.etat) > 0 ? 0 : i.etat.z, interieur = c == (uint)_RangDesCouleurs ? 0 : i.etat.w, hauteur = i.uv.z;
                 half3 nGrand = normalize(i.normale);
 
                 Matiere m = (Matiere)0; m.plancher = c == (uint)_RangDesCouleurs ? 0.62 : 0; // une toile est mince : la lumière la traverse
