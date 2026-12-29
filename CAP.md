@@ -580,7 +580,7 @@ vit ; plus haut, les pays ; de loin, une carte de papier où se lisent les royau
 1. un échantillon, de Lyon à Milan, que le propriétaire a vu et fait reprendre (**fait**, sans
    PR) ;
 2. le vrai relief et les eaux de toute la carte (**livrée**) ;
-3. ce qui couvre la terre de chaque lieu, et les saisons ;
+3. ce qui couvre la terre de chaque lieu, et les saisons (**livrée**) ;
 4. les lieux bâtis, chacun à sa place, de la taille de ses habitants ;
 5. la fenêtre de la province, et les armes des pays ;
 6. les trois hauteurs, avec les armes sur les capitales et la plaque des armées ;

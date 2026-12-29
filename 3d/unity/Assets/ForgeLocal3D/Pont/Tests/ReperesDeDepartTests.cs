@@ -51,7 +51,7 @@ namespace Forge.Pont.Tests {
                 } } catch (Exception) { }
             }) { IsBackground = true }).Start();
         }
-        private const int LECTURES = 4; // `/carte`, `/formes` et `/atlas` pour la carte, `/departs` pour les repères : une fois chacune
+        private const int LECTURES = 5; // `/carte`, `/formes`, `/atlas` et `/paysage` pour la carte, `/departs` pour les repères : une fois chacune
         private int Recues(string chemin = null) { lock (recues) return recues.Count(r => chemin == null || r == chemin); }
         // Ce que le service sert, lu par les clients du pont avant de poser les composants ; les requêtes repartent de zéro.
         private IReadOnlyList<FicheDeDepart> Lues(out PointCarte origine) {

@@ -123,7 +123,7 @@ namespace Forge.Pont {
         // lumière, 0 au plus noir. `pente` est la montée de la lumière, en mètres par mètre de terrain. L'ombre s'adoucit avec la distance
         // de ce qui la porte.
         public byte[] Ombres(List<(int largeur, int hauteur, ushort[] cotes)> niveaux, double pente, out int largeur, out int hauteur) {
-            var (l, h, c) = niveaux[Math.Min(1, niveaux.Count - 1)]; largeur = l; hauteur = h; var ombres = new byte[l * h]; double pas = Pas * Largeur / l, nord = SolDeCarte.LUMIERE.z / -SolDeCarte.LUMIERE.x, oblique = Math.Sqrt(1 + nord * nord);
+            var (l, h, c) = niveaux[Math.Min(1, niveaux.Count - 1)]; largeur = l; hauteur = h; var ombres = new byte[l * h]; double pas = Pas * Largeur / l, nord = OmbresDeCarte.LUMIERE.z / -OmbresDeCarte.LUMIERE.x, oblique = Math.Sqrt(1 + nord * nord);
             Parallel.For(0, h, j => {
                 for (int i = 0; i < l; i++) {
                     double ici = c[j * l + i] / UNITES_PAR_METRE, lumiere = 1;

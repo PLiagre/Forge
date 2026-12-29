@@ -3349,6 +3349,54 @@ point d'une mer ou d'une région est un point de lecture ; la sonde de la côte 
 contrôle, pas une mesure. **Niveau 3, pas simulé :** les frontières des régions, les
 bras et les méandres de 1400, le débit des fleuves, le bassin versant.
 
+## Le paysage, vue dérivée
+
+`GET /paysage` sert ce qui couvre la terre de chaque lieu et ce qui y est bâti, au
+tick publié : `{tick, date, couverts, jours_des_temperatures, cell_count, cells}`.
+Le calcul est dans `sim/paysage.py`, ses chiffres dans `data/paysage.toml`. C'est
+une image du monde : rien ne s'écrit sur lui, et ni la récolte, ni la marche, ni le
+champ d'une bataille, ni l'IA ne relisent ces parts.
+
+**Une cellule** porte `pluie_mm_par_an`, `temperatures_c` (la température ordinaire
+de `normale_c` aux douze `jours_des_temperatures`, le milieu de douze parts égales
+de l'année), leur moyenne et `culte`, la religion de la puissance qui la tient en
+1400 : une conquête n'abat ni ses églises ni ses mosquées.
+
+**Un lieu** porte `rang`, sa place `x_m, y_m`, `nom` (son vrai nom, ou `null` : une
+désignation comme « campagne de… » n'en est pas un), `sorte`, `chateau`, `maisons`,
+`couvert` et `etats`.
+
+- **La sorte.** `ville` : une ville de `villes-1400.json` ou le siège d'une maison
+  que l'histoire nomme ; `bourg` : un autre lieu qui a un vrai nom, ou le rang 0 de
+  sa cellule ; `village` : le reste. `chateau` : une maison y a son siège.
+- **Les maisons** que l'on en dessine suivent ses habitants, en ligne droite d'un
+  point de `maisons.points` au suivant : 3 pour 60 habitants, 8 pour 500, 34 pour
+  10 000, 120 au plus. Un lieu vidé de moitié en perd au moins une.
+- **Le couvert** est la part de `champs`, `pres`, `bois`, `landes`, `marais` et
+  `roche` dans sa terre, en millièmes entiers qui font mille (les plus forts restes
+  reçoivent l'arrondi). La roche et le marais sont à la classe de relief servie.
+  Les champs sont au plus ceux que la récolte compte (`_facteurs_de_la_carte` :
+  relief, part cultivée, eau) ; ses gens en labourent `1 − (1 − part_labouree)^(d/n)`,
+  où `d` est leur densité et `n` ceux que ces champs nourrissent : une terre que ses
+  gens quittent perd toujours des champs. Les prés suivent les bêtes de ses habitants
+  (`hectares_par_habitant`), tant que l'eau tient l'herbe ; le bois prend ce que la
+  pluie et le froid lui laissent, moins ce que les gens ont abattu ; la lande est le
+  reste.
+- **Les états** (`siege`, `chantier`, `incendie`) se lisent au bourg de la cellule :
+  un siège ouvert, un bâtiment de province, une ville dessinée ou un plan en
+  chantier, un incendie de moins de `jours_d_un_incendie` jours.
+
+**Quand et par qui.** La terre des cellules se lit une fois par monde, le bâti ne se
+relit que si un nom ou un siège a changé ; le tick publié ne fait que copier les
+habitants et les états, et le document se calcule à sa première lecture, hors du
+verrou du tick. La carte d'Unity (`ClientPaysage`) peint le sol et sème les champs et
+les bois d'après lui.
+
+**Niveau 1 :** la place des lieux nommés, la pluie et la température, celles de la
+carte figée. **Niveau 2, plausible :** les parts du couvert, le compte des maisons, la
+sorte des lieux sans nom. **Niveau 3, pas simulé :** l'assolement, l'essence des bois,
+le défrichement comme un geste.
+
 ## Les maisons servies, vue dérivée
 
 `GET /jouables` donne `{"tick", "date", "jouables": maisons_jouables(monde)}` sous

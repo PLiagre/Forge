@@ -299,9 +299,8 @@ float4 _TerreTraits;   // la portée de la marque en km, la largeur de la table 
 static const float LISERE_PX = 18.0, LISERE_MIN_KM = 1.5, LISERE_MAX_KM = 14.0, TERRE_ORDINAIRE = 0.135;
 // Le trait de la marque : sa demi-largeur en km, tenue entre deux demi-largeurs en pixels, et le bord d'encre qui l'entoure.
 static const float MARQUE_KM = 0.35, MARQUE_PX = 1.8, MARQUE_MAX_PX = 3.5, BORD_DE_LA_MARQUE_PX = 1.4;
-// Ce qu'une teinte couvre de la terre quand elle la couvre ; et ce qu'un éclat en couvre de loin, où il se pose sur des teintes. De près,
-// il ne fait que laver la terre nue : elle se lit dessous.
-static const float COUVRE = 0.74, COUVRE_D_ECLAT = 0.66, LAVE_D_ECLAT = 0.34;
+// Ce qu'un éclat couvre de la terre là où il se pose sur des teintes. De près, il ne fait que laver la terre nue : elle se lit dessous.
+static const float COUVRE_D_ECLAT = 0.66, LAVE_D_ECLAT = 0.34;
 // La clarté que prend une cellule sous la souris, une cellule marquée ; et ce qu'elle ajoute à la lumière d'une terre nue.
 static const float CLARTE_DU_SURVOL = 0.17, CLARTE_DE_LA_MARQUE = 0.12, ECLAIRCIE = 1.7;
 float ALaMarque(float2 uv) { float v = _TerreMarque.SampleLevel(sampler_LinearClamp, uv, 0); return _TerreTraits.x * v * v; }
