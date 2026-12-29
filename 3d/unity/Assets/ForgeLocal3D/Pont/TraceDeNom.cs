@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Forge.Pont {
@@ -94,7 +95,8 @@ namespace Forge.Pont {
     // les points s'étalent le plus, et l'arc est la parabole qui passe au plus près d'eux. Un territoire à peu près
     // rond n'a pas de grand axe : son nom s'écrit d'ouest en est. Là où l'arc sort de la terre du pays (une baie, un
     // voisin enclavé, un territoire trop tordu pour une parabole), le tracé n'en garde que la plus longue portion qui
-    // tient sur elle. Ne dépend que du terrain et des pays donnés : deux tracés des mêmes pays sont égaux.
+    // tient sur elle. La terre qui s'efface dans le papier, au bord de la carte, ne porte pas de nom, sauf celui d'un pays à qui il
+    // n'en resterait presque plus. Ne dépend que du terrain et des pays donnés : deux tracés des mêmes pays sont égaux.
     public static class TraceDesNoms {
         // Assez d'échantillons pour toute la carte ; un pays qui en reçoit moins que `PETIT_PAYS` est relu texel par texel.
         public const int ECHANTILLONS_VISES = 150000, PETIT_PAYS = 400, ECHANTILLONS_D_UN_PETIT_PAYS = 400000;
@@ -107,6 +109,9 @@ namespace Forge.Pont {
         // Le tracé est sondé en autant de points ; un trou d'au plus `TROU` sondes hors de la terre (un lac, un bras de
         // mer) ne le coupe pas.
         public const int SONDES = 48, TROU = 2;
+        // Au-delà de cette part d'estompe, la terre du bord de la carte est du papier ; un pays à qui il resterait, hors d'elle, moins que cette
+        // part de sa terre s'écrit sur sa terre entière.
+        public const float ESTOMPE_MAX = 0.4f, PART_PLEINE_MIN = 1f / 3f;
 
         // `paysDesLieux` dit le pays de chaque lieu du terrain, dans l'ordre de ses lieux ; un pays négatif n'a pas de nom.
         // Rend le tracé de chaque pays qui tient au moins un texel du terrain. `allongement` : à partir de quel rapport un territoire a un grand axe.
@@ -126,13 +131,14 @@ namespace Forge.Pont {
             var traces = new Dictionary<int, TraceDeNom>();
             if (terre == 0) return traces;
             int saut = Math.Max(1, (int)Math.Ceiling(Math.Sqrt(terre / (double)ECHANTILLONS_VISES)));
-            Dictionary<int, List<int>> morceaux = Morceaux(terrain, parNumero, terrain.Tout, saut, -1, out int largeur);
+            HashSet<int> pleins = Pleins(terrain, parNumero, saut);
+            Dictionary<int, List<int>> morceaux = Morceaux(terrain, parNumero, pleins, terrain.Tout, saut, -1, out int largeur);
             var cles = new List<int>(zones.Keys); cles.Sort();
             foreach (int cle in cles) {
                 morceaux.TryGetValue(cle, out List<int> points); int sautDuPays = saut, largeurDuPays = largeur; RectInt zone = terrain.Tout;
                 if (saut > 1 && (points == null || points.Count < PETIT_PAYS)) {
                     zone = zones[cle]; sautDuPays = Math.Max(1, (int)Math.Ceiling(Math.Sqrt(zone.width * (double)zone.height / ECHANTILLONS_D_UN_PETIT_PAYS)));
-                    Morceaux(terrain, parNumero, zone, sautDuPays, cle, out largeurDuPays).TryGetValue(cle, out points);
+                    Morceaux(terrain, parNumero, pleins, zone, sautDuPays, cle, out largeurDuPays).TryGetValue(cle, out points);
                 }
                 if (points == null || points.Count == 0) continue;
                 var km = new Vector2[points.Count]; Vector2 coin = terrain.Coin;
@@ -140,8 +146,8 @@ namespace Forge.Pont {
                     int i = zone.xMin + Texel(points[k] % largeurDuPays, sautDuPays, zone.width), j = zone.yMin + Texel(points[k] / largeurDuPays, sautDuPays, zone.height);
                     km[k] = new Vector2(coin.x + (i + 0.5f) * terrain.Pas, coin.y + (j + 0.5f) * terrain.Pas);
                 }
-                int lePays = cle;
-                traces[cle] = Ajuster(km, sautDuPays * terrain.Pas, p => { ushort n = terrain.LieuEn(p.x, p.y); return n != 0 && parNumero[n] == lePays; }, allongement);
+                int lePays = cle; bool plein = pleins.Contains(cle);
+                traces[cle] = Ajuster(km, sautDuPays * terrain.Pas, p => { ushort n = terrain.LieuEn(p.x, p.y); return n != 0 && parNumero[n] == lePays && !(plein && terrain.EstompeEn(p.x, p.y) > ESTOMPE_MAX); }, allongement);
             }
             return traces;
         }
@@ -152,17 +158,33 @@ namespace Forge.Pont {
         }
         // Le texel lu pour l'échantillon de ce rang : le milieu de son pavé, sans sortir de la zone.
         private static int Texel(int rang, int saut, int cote) => Math.Min(rang * saut + saut / 2, cote - 1);
+        // La terre de ce texel s'efface-t-elle dans le papier du bord ?
+        private static bool SEfface(TerrainDeCarte terrain, int x, int y) => terrain.EstompeEn(terrain.Coin.x + (x + 0.5f) * terrain.Pas, terrain.Coin.y + (y + 0.5f) * terrain.Pas) > ESTOMPE_MAX;
+
+        // Les pays qui s'écrivent sur leur seule terre pleine : ceux à qui il en reste assez, hors de la terre qui s'efface.
+        private static HashSet<int> Pleins(TerrainDeCarte terrain, int[] parNumero, int saut) {
+            var comptes = new Dictionary<int, (int tout, int efface)>(); ushort[] lieux = terrain.TexelsDesLieux;
+            for (int y = saut / 2; y < terrain.Hauteur; y += saut)
+                for (int x = saut / 2; x < terrain.Largeur; x += saut) {
+                    int p = parNumero[lieux[y * terrain.Largeur + x]]; if (p < 0) continue;
+                    comptes.TryGetValue(p, out var compte); comptes[p] = (compte.tout + 1, compte.efface + (SEfface(terrain, x, y) ? 1 : 0));
+                }
+            return new HashSet<int>(comptes.Where(c => c.Value.tout - c.Value.efface >= PART_PLEINE_MIN * c.Value.tout).Select(c => c.Key));
+        }
 
         // Les échantillons du plus grand morceau d'un seul tenant de chaque pays (ou du seul pays demandé), dans la
-        // zone, un texel tous les `saut` ; deux échantillons voisins, même par un coin, sont du même morceau. Chaque
-        // échantillon est rendu par son rang dans la zone, `largeur` par ligne. À taille égale, le premier morceau
-        // rencontré du sud-ouest au nord-est est gardé.
-        private static Dictionary<int, List<int>> Morceaux(TerrainDeCarte terrain, int[] parNumero, RectInt zone, int saut, int seul, out int largeur) {
+        // zone, un texel tous les `saut`, sans la terre qui s'efface pour les pays `pleins` ; deux échantillons voisins, même par un coin,
+        // sont du même morceau. Chaque échantillon est rendu par son rang dans la zone, `largeur` par ligne. À taille égale, le premier
+        // morceau rencontré du sud-ouest au nord-est est gardé.
+        private static Dictionary<int, List<int>> Morceaux(TerrainDeCarte terrain, int[] parNumero, HashSet<int> pleins, RectInt zone, int saut, int seul, out int largeur) {
             ushort[] lieux = terrain.TexelsDesLieux; int l = (zone.width + saut - 1) / saut, h = (zone.height + saut - 1) / saut; largeur = l;
             var grille = new int[l * h];
             for (int j = 0; j < h; j++) {
-                int ligne = (zone.yMin + Texel(j, saut, zone.height)) * terrain.Largeur + zone.xMin;
-                for (int i = 0; i < l; i++) { int p = parNumero[lieux[ligne + Texel(i, saut, zone.width)]]; grille[j * l + i] = p >= 0 && (seul < 0 || p == seul) ? p : -1; }
+                int y = zone.yMin + Texel(j, saut, zone.height);
+                for (int i = 0; i < l; i++) {
+                    int x = zone.xMin + Texel(i, saut, zone.width), p = parNumero[lieux[y * terrain.Largeur + x]];
+                    grille[j * l + i] = p >= 0 && (seul < 0 || p == seul) && !(pleins.Contains(p) && SEfface(terrain, x, y)) ? p : -1;
+                }
             }
             var grands = new Dictionary<int, List<int>>(); var pile = new Stack<int>(); var morceau = new List<int>();
             for (int depart = 0; depart < grille.Length; depart++) {
