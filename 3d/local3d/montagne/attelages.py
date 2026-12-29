@@ -14,7 +14,8 @@ import random
 import numpy as np
 
 import geometrie as g
-from betes import _crane, _crins, _face_de_cheval, _pattes_de_cheval, _queue_de_cheval, _sabot, _tete_de_cheval, _tronc_de_cheval
+from betes import _crane, _face_de_cheval, _pattes_de_cheval, _queue_de_cheval, _sabot, _tete_de_cheval, _tronc_de_cheval
+from details import case
 from geometrie import v3
 from sculpture import Sculpture, corps, fuseau, lame, poser
 
@@ -84,6 +85,7 @@ def roue_d_attelage(F, n, graine):
 
 ENCOLURE = [(0, -0.56, 1.21), (0, -0.85, 1.42), (0, -1.07, 1.565)]
 NUQUE, NEZ = (0.0, -1.12, 1.595), (0.0, -1.485, 1.195)
+CRETE = (-0.58, -0.71, -0.85, -0.98, -1.12)  # du collier à la nuque, ce que la crinière couvre
 
 
 def _cheval_de_trait():
@@ -116,7 +118,6 @@ def _sangle(F, points, travers, large, nom, variation, centre, n, epais=0.010):
         d = p - c
         d = g.unitaire(d - w * float(d @ w) / float(w @ w))
         tours.append([p - w - d * epais, p - w, p + w, p + w - d * epais] if n == 0 else [p - w, p + w])
-    from details import case
     for k, (a, b) in enumerate(zip(tours, tours[1:])):
         for i in range(len(a) - 1):
             quatre = [a[i], a[i + 1], b[i + 1], b[i]]
@@ -168,6 +169,46 @@ def _harnais(F, S, n):
         _sangle(F, echine, (1, 0, 0), 0.045, "cuir", 0.2, (0, 0.15, 1.05), n)
 
 
+def _criniere(F, S, longueurs, robe, n, graine, cote):
+    """La crinière d'un côté de l'encolure : des mèches qui se chevauchent, couchées sur la peau, de la crête à leur pointe."""
+    tirage, r = random.Random(graine), np.linspace(0, 0.4, 201)
+
+    def peau(y, z, sens):  # de l'axe de l'encolure à la peau, vers le haut ou vers le côté
+        dedans = np.where(S.distance(v3(0, y, z) + r[:, None] * v3(*sens)) < 0)[0]
+        return float(r[dedans[-1]]) if len(dedans) else 0.0
+
+    def crin(y, bas, leve):
+        """Le point de la peau qui est `bas` sous la crête, écarté d'elle de `leve` ; à la crête, les deux côtés se croisent."""
+        z = float(np.interp(-y, [-p[1] for p in ENCOLURE], [p[2] for p in ENCOLURE]))
+        z += peau(y, z, (0, 0, 1)) - bas
+        q = v3(cote * peau(y, z, (cote, 0, 0)) if bas else 0.0, y, z)
+        return q + S.pente(q[None])[0] * leve - v3(0 if bas else cote * 0.006, 0, 0)
+
+    # De la crête à la pointe : où l'on en est de sa longueur, et ce qui reste de sa largeur.
+    tours = ((0, 1), (0.04, 1), (0.12, 1), (0.35, 0.95), (0.70, 0.6), (1, 0)) if n == 0 else ((0, 1), (0.2, 1), (0.62, 0.8), (1, 0))
+    meches = 3 if n == 0 else 1
+    for (a, b), long in zip(zip(CRETE, CRETE[1:]), longueurs):
+        for m in range(meches):
+            debut, large = a + (b - a) * m / meches, (b - a) * (1.4 if n == 0 else 1.05) / meches
+            tombe, fuit, ton = long * tirage.uniform(0.7, 1.15), tirage.uniform(-0.03, 0.03), robe[1] + tirage.uniform(0, 0.12)
+            leve, la = (0.007 + 0.005 * (m % 2) if n == 0 else 0.016), tirage.uniform(0.1, 0.8)
+            rangs = []
+            for f, reste in tours:
+                rang = []
+                for s in (-1, 1) if reste else (0,):
+                    y = debut + large * (0.5 + 0.5 * s * reste) + fuit * f
+                    # La matière s'étire le long de la mèche : ses taches y font des crins.
+                    rang.append((crin(y, tombe * f, leve), case(robe[0], 0.5 + 0.22 * s, la + 0.10 * f)))
+                rangs.append(rang)
+            for dessus in (True, False):  # l'envers se voit entre deux mèches
+                ids = [[F.sommet(p - (0 if dessus or k == 0 else cote * 0.004, 0, 0)) for p, _ in rang] for k, rang in enumerate(rangs)]
+                for haut, bas, uvh, uvb in zip(ids, ids[1:], rangs, rangs[1:]):
+                    tour = [*zip(haut, uvh), *reversed(list(zip(bas, uvb)))]
+                    if (cote > 0) != dessus:
+                        tour.reverse()
+                    F.face([q for q, _ in tour], "couleurs", [uv for _, (_, uv) in tour], ton, 0.0, True)
+
+
 def cheval_de_trait(F, n, graine, robe="robe_baie", ton=0.75, bas=("charbon", 0.35), crin=("charbon", 0.35)):
     """Un cheval de trait dans son harnais, d'aplomb. Le jeu le fait marcher."""
     bete = corps("cheval_de_trait", _cheval_de_trait, n, (2100, 760, 64))
@@ -177,10 +218,9 @@ def cheval_de_trait(F, n, graine, robe="robe_baie", ton=0.75, bas=("charbon", 0.
     _face_de_cheval(F, crane, n, (robe, ton - 0.15), 1.03)
     _queue_de_cheval(F, n, (0, 0.70, 1.285), crin, 1.0, 0.0)
     if n < 2:
-        crete = [(0.0, -0.58, 1.515), (0.0, -0.71, 1.580), (0.0, -0.85, 1.645), (0.0, -0.98, 1.700), (0.0, -1.10, 1.735)]
-        _crins(F, crete, (0.25, 0.29, 0.27, 0.24), crin, n, graine, 1, 0.215)
-        _crins(F, crete, (0.14, 0.17, 0.17, 0.15), crin, n, graine + 1, -1, 0.190)
-        lame(F, [a - sous * 0.09 - d * 0.03 + cote * 0.035, a - sous * 0.09 - d * 0.03 - cote * 0.035, a - sous * 0.10 + d * 0.14 - cote * 0.02, a - sous * 0.10 + d * 0.21, a - sous * 0.10 + d * 0.13 + cote * 0.025], crin[0], [(0.3, 0.9), (0.6, 0.9), (0.6, 0.4), (0.5, 0.1), (0.3, 0.4)], crin[1], 0.012)
+        _criniere(F, bete[3], (0.25, 0.29, 0.27, 0.24), crin, n, graine, 1)
+        _criniere(F, bete[3], (0.14, 0.17, 0.17, 0.15), crin, n, graine + 1, -1)
+        lame(F, [a - sous * 0.09 - d * 0.03 + cote * 0.035, a - sous * 0.09 - d * 0.03 - cote * 0.035, a - sous * 0.10 + d * 0.14 - cote * 0.02, a - sous * 0.10 + d * 0.21, a - sous * 0.10 + d * 0.13 + cote * 0.025], crin[0], [(0.28, 0.55), (0.72, 0.55), (0.68, 0.50), (0.5, 0.45), (0.32, 0.50)], crin[1], 0.012)
         for x, y in bete[3].pieds:
             _sabot(F, (x, y), 0.066, 0.075, n)
             if n == 0:  # les fanons, sur la couronne
