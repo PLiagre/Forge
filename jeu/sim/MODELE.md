@@ -3258,10 +3258,11 @@ servis à part, sans que le monde les lise : voir « Les noms de l'atlas, vue d�
 
 ## Les noms de l'atlas, vue dérivée
 
-`GET /atlas` sert `{crs, version, fleuves, mers, regions, sieges}` : `crs` =
-`EPSG:3035`, `version` celle de la carte figée, et tous les points en mètres
-entiers. La provenance est `data/atlas-1400.json`, où chaque ligne cite sa
-source publique (l'article et son URL). Le calcul est dans `sim/atlas.py`.
+`GET /atlas` sert `{crs, version, fleuves, mers, regions, sieges, sieges_en_ville,
+cours, lacs}` : `crs` = `EPSG:3035`, `version` celle de la carte figée, et tous les
+points en mètres entiers. La provenance des noms est `data/atlas-1400.json`, où
+chaque ligne cite sa source publique (l'article et son URL) ; celle des eaux est
+`data/eaux-1400.json`. Le calcul est dans `sim/atlas.py`.
 
 **Un fleuve** est une ligne de points `{lat, lon}` en degrés, de sa source à sa
 mer, d'au moins `POINTS_MIN_FLEUVE` = 2 points, chacun un lieu de ses rives. Il
@@ -3298,6 +3299,23 @@ Cologne et les autres villes de `villes-1400.json` sont déjà nommées. Leur po
 synthétique, n'en servent aucun. Le fichier des villes ne bouge pas : y ajouter
 Biskra déplacerait des bourgs et changerait des noms de lieux.
 
+**Un siège en ville** est servi `{maison, ville, cell_id}`, trié par maison : le
+siège placé d'une maison du registre qui est, lui, une ville de `villes-1400.json`
+(Florence, Gênes, Liège, Bologne…). La ville n'est nommée qu'une fois ; cette ligne
+dit seulement de qui elle est le siège, pour que la carte y pose ses armes. Chaque
+maison placée est dans l'une des deux listes et une seule ; sur la graine 0, 25 le
+sont en ville.
+
+**Un cours d'eau** est servi `{nom ou null, points_m, largeurs_m}` : ses points à
+plat (x puis y), de l'amont vers l'aval, et sa largeur dessinée à chacun. **Un lac**
+que la carte figée ne découpe pas est servi `{nom ou null, niveau_m, points_m}`. Un
+cours finit à la mer, dans un lac ou dans un autre cours, et ne maigrit que là où un
+bras le quitte : un test le juge sur la carte entière. Le fichier est tiré une fois de
+sources publiques par `3d/local3d/carte/fabriquer.py`, et `charger_eaux` refuse, en les
+nommant, une date, une projection, un point, une largeur ou un niveau faux. Ce
+sont des images de la carte : ni l'eau d'une terre, ni une route, ni un port ne les
+lit, et l'eau du monde reste celle de « Le cours du Nil, vue dérivée » et des cellules.
+
 **Les chefs-lieux.** `data/chefs-lieux-1400.json` donne le chef-lieu de chaque terre que ni un siège ni une ville de `villes-1400.json` ne nomme : `chefs_lieux`, une ligne `{cell_id, nom, lat, lon, source}` par cellule, en degrés WGS84, la source citant l'article et son URL ; et `sans_ville`, `{cell_id, region, raison}`, les terres où l'histoire ne nomme aucune ville en 1400 (ergs, steppes vides, îlots, le fond du Zuiderzee) ; `region` nomme la terre avec son article (« le Souf », « l'île de Jura »), elle est unique et n'est jamais le nom d'un chef-lieu. Là où les frontières nomment des villes (villes de partage, villes témoins), le chef-lieu est l'une d'elles, recopiée avec ses coordonnées et sa source, et dans une cellule partagée il est du pays du bourg. Sinon c'est la ville principale de la cellule en 1400 : capitale régionale, évêché, siège comtal, ville à charte, port. Le nom est le nom français d'usage quand il existe (Cracovie, Dantzig, Salonique), sinon celui qu'emploie un atlas de 1400 quand il diffère tout à fait de l'actuel (Königsberg, Smyrne), sinon le nom courant. `charger_chefs_lieux` lit le fichier une fois par chemin et rend une vue immuable ; il refuse, en nommant la cellule, une clé de trop ou absente, une date autre que le 1er janvier 1400, un texte vide, une source sans URL, une coordonnée non finie ou hors bornes, une cellule décidée deux fois (même à la fois nommée et sans ville), un nom présent deux fois, et une région vide, sans article, présente deux fois ou qui est le nom d'un chef-lieu. La règle du bourg refuse une ligne dont le point tombe hors du polygone de sa cellule, une ligne ou une déclaration pour une terre déjà nommée par un siège ou une ville, et une terre de la carte ni nommée ni déclarée ; un monde d'épreuve qui n'a qu'une part des terres laisse de côté les lignes des autres. La règle juge le fichier contre les sièges du registre et les villes de `villes-1400.json` placées sur la carte du monde (`noms.attribution_livree`), quel que soit le jeu de villes qui a amorcé ses populations : un monde d'épreuve amorcé sans villes, ou avec d'autres villes, se charge donc et ses terres portent les noms du monde livré ; le monde livré reprend sa propre attribution sans la recalculer. Le contrôle des polygones (9 ms sur srv1914711) se fait une fois pour la carte et le fichier d'une partie : une prise de bourg qui refait les noms ne le refait pas ; `noms_depuis_monde` entier prend 10 ms quand les noms des lieux sont gardés (voir « Les lieux d'une cellule, vue dérivée »). Le point d'une dizaine de villes côtières ou insulaires, qui tombait en mer sur le contour grossier de la carte, est déplacé de 1 à 4 km dans sa terre (**niveau 2**). Le fichier place le bourg qu'il nomme, au point du chef-lieu (« Les lieux d'une cellule, vue dérivée ») ; ni la population ni le tick ne lisent un chef-lieu, sinon par les distances entre les lieux, que suivent les convois. Les sièges servis par `/atlas` ne changent pas.
 
 **Ce que la place doit tenir.** Le pas de la carte est le côté d'une cellule de
@@ -3305,8 +3323,8 @@ surface moyenne (105,8 km sur la graine 0). Chaque fleuve part d'une cellule de
 terre et finit à moins d'un pas de la côte, jugé par une sonde (`DIRECTIONS_DE_SONDE`
 = 16 directions sur `ANNEAUX_DE_SONDE` = 4 couronnes d'un pas) ; le point d'une mer
 n'est dans aucune cellule mais dans le cadre de la carte (une mer dont le centre
-tombe hors du cadre, comme l'Atlantique, est nommée par un point en mer qui s'y
-trouve), celui d'une région dans une cellule. Aucun nom n'est en
+tombe au-delà de ce que la carte montre, comme l'Atlantique ou la mer Noire, est
+nommée par un point en mer qui s'y trouve), celui d'une région dans une cellule. Aucun nom n'est en
 double, ni entre fleuves, mers, régions et sièges, ni à la casse près. Une table
 vide, une source absente, une coordonnée hors bornes, une projection autre que
 `EPSG:3035` et toute place fausse sont refusées en nommant la ligne
@@ -3319,16 +3337,65 @@ bourg ne les change pas, et le service ne prend pas le verrou du tick pour les
 calculer. Le tick ne lit jamais cette vue. Une erreur de calcul rend `500` avec
 `erreur`, sans arrêter le service. Rien ne se stocke dans le monde, et aucune règle,
 ni l'IA, ne lit un nom de l'atlas. La carte d'Unity la lit une fois (`ClientAtlas`,
-`AtlasDeCarte`) : elle trace chaque fleuve d'un point servi au suivant et écrit en italique
+`AtlasDeCarte`) : elle dessine dans son sol les cours et les lacs servis, et écrit en italique
 les noms des fleuves, des mers et des régions à leur place servie, sans rien en calculer.
 
 **Niveau 1 :** les noms et les places, justes dans les grandes lignes, d'après les
-coordonnées publiques des articles cités ; le Nil et ses sources. **Niveau 2,
-plausible :** le cours d'un fleuve joint des lieux de ses rives par des segments
-droits (ni bras, ni méandres, ni lit de 1400), et le point d'une mer ou d'une région
-est un point de lecture ; la sonde de la côte est un contrôle, pas une mesure.
-**Niveau 3, pas simulé :** les frontières des régions, la largeur et le débit des
-fleuves, le bassin versant.
+coordonnées publiques des articles cités ; le Nil et ses sources ; le tracé des cours
+d'eau et des lacs dessinés, celui d'aujourd'hui à un ou deux kilomètres près. **Niveau 2,
+plausible :** la ligne d'un fleuve nommé joint des lieux de ses rives par des segments
+droits, la largeur dessinée d'un cours suit un débit plausible, jamais mesuré, et le
+point d'une mer ou d'une région est un point de lecture ; la sonde de la côte est un
+contrôle, pas une mesure. **Niveau 3, pas simulé :** les frontières des régions, les
+bras et les méandres de 1400, le débit des fleuves, le bassin versant.
+
+## Le paysage, vue dérivée
+
+`GET /paysage` sert ce qui couvre la terre de chaque lieu et ce qui y est bâti, au
+tick publié : `{tick, date, couverts, jours_des_temperatures, cell_count, cells}`.
+Le calcul est dans `sim/paysage.py`, ses chiffres dans `data/paysage.toml`. C'est
+une image du monde : rien ne s'écrit sur lui, et ni la récolte, ni la marche, ni le
+champ d'une bataille, ni l'IA ne relisent ces parts.
+
+**Une cellule** porte `pluie_mm_par_an`, `temperatures_c` (la température ordinaire
+de `normale_c` aux douze `jours_des_temperatures`, le milieu de douze parts égales
+de l'année), leur moyenne et `culte`, la religion de la puissance qui la tient en
+1400 : une conquête n'abat ni ses églises ni ses mosquées.
+
+**Un lieu** porte `rang`, sa place `x_m, y_m`, `nom` (son vrai nom, ou `null` : une
+désignation comme « campagne de… » n'en est pas un), `sorte`, `chateau`, `maisons`,
+`couvert` et `etats`.
+
+- **La sorte.** `ville` : une ville de `villes-1400.json` ou le siège d'une maison
+  que l'histoire nomme ; `bourg` : un autre lieu qui a un vrai nom, ou le rang 0 de
+  sa cellule ; `village` : le reste. `chateau` : une maison y a son siège.
+- **Les maisons** que l'on en dessine suivent ses habitants, en ligne droite d'un
+  point de `maisons.points` au suivant : 3 pour 60 habitants, 8 pour 500, 34 pour
+  10 000, 120 au plus. Un lieu vidé de moitié en perd au moins une.
+- **Le couvert** est la part de `champs`, `pres`, `bois`, `landes`, `marais` et
+  `roche` dans sa terre, en millièmes entiers qui font mille (les plus forts restes
+  reçoivent l'arrondi). La roche et le marais sont à la classe de relief servie.
+  Les champs sont au plus ceux que la récolte compte (`_facteurs_de_la_carte` :
+  relief, part cultivée, eau) ; ses gens en labourent `1 − (1 − part_labouree)^(d/n)`,
+  où `d` est leur densité et `n` ceux que ces champs nourrissent : une terre que ses
+  gens quittent perd toujours des champs. Les prés suivent les bêtes de ses habitants
+  (`hectares_par_habitant`), tant que l'eau tient l'herbe ; le bois prend ce que la
+  pluie et le froid lui laissent, moins ce que les gens ont abattu ; la lande est le
+  reste.
+- **Les états** (`siege`, `chantier`, `incendie`) se lisent au bourg de la cellule :
+  un siège ouvert, un bâtiment de province, une ville dessinée ou un plan en
+  chantier, un incendie de moins de `jours_d_un_incendie` jours.
+
+**Quand et par qui.** La terre des cellules se lit une fois par monde, le bâti ne se
+relit que si un nom ou un siège a changé ; le tick publié ne fait que copier les
+habitants et les états, et le document se calcule à sa première lecture, hors du
+verrou du tick. La carte d'Unity (`ClientPaysage`) peint le sol et sème les champs et
+les bois d'après lui.
+
+**Niveau 1 :** la place des lieux nommés, la pluie et la température, celles de la
+carte figée. **Niveau 2, plausible :** les parts du couvert, le compte des maisons, la
+sorte des lieux sans nom. **Niveau 3, pas simulé :** l'assolement, l'essence des bois,
+le défrichement comme un geste.
 
 ## Les maisons servies, vue dérivée
 

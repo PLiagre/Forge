@@ -3,7 +3,8 @@
 // armée à celle de son pays). Comme le terrain, la figurine est mate : rien de la scène ne l'éclaire, ses faces sont
 // ombrées d'une lumière fixe du nord-ouest, la même que celle du relief — un peu chaude au soleil, un peu froide à
 // l'ombre —, et jamais plus sombres que `_Ombre`.
-// Elle se dessine après le terrain et les noms des pays imprimés sur lui, et passe devant eux.
+// Elle se dessine après le terrain et les noms des pays imprimés sur lui, et passe devant eux. Elle se compte plus près de la caméra
+// qu'elle n'est, de `AVANCE_KM` : un versant qui monte à côté d'elle ne la coupe pas, et ses faces gardent leur ordre entre elles.
 Shader "Forge/FormeDeCarte"
 {
     Properties
@@ -22,7 +23,12 @@ Shader "Forge/FormeDeCarte"
         CBUFFER_END
         struct A { float3 p : POSITION; float3 n : NORMAL; float4 c : COLOR; };
         struct V { float4 clip : SV_POSITION; float3 n : TEXCOORD0; float4 c : COLOR; };
-        V Vert(A a) { V o; o.clip = TransformObjectToHClip(a.p); o.n = TransformObjectToWorldNormal(a.n); o.c = a.c; return o; }
+        static const float AVANCE_KM = 8.0;
+        V Vert(A a)
+        {
+            V o; float3 vue = TransformWorldToView(TransformObjectToWorld(a.p)); o.clip = TransformWViewToHClip(vue); o.n = TransformObjectToWorldNormal(a.n); o.c = a.c;
+            float4 devant = TransformWViewToHClip(float3(vue.xy, min(vue.z + AVANCE_KM, -1.01 * _ProjectionParams.y))); o.clip.z = devant.z / devant.w * o.clip.w; return o;
+        }
         ENDHLSL
         Pass
         {

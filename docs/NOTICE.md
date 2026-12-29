@@ -346,3 +346,19 @@ flamme (shaders).
 
 Une source ajoutée sans sa ligne ici fait échouer un test Unity
 (`VilleDeMontagneTests`).
+
+## Les sources de la carte
+
+Le relief et les eaux de la carte de 1400 viennent de deux sources publiques, lues une
+fois et figées par [3d/local3d/carte/](../3d/local3d/carte/README.md). Leurs originaux
+restent hors de git ; ce que le jeu en garde est `relief.bytes` et
+`jeu/data/eaux-1400.json`.
+
+| source | ce qu'elle donne | droits |
+|---|---|---|
+| [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) (AWS Open Data, format terrarium), au zoom 7 | l'altitude, un point par kilomètre, et le fond des vallées où l'eau descend | domaine public en Europe à ce zoom (GMTED2010, SRTM et ETOPO1, relevés de l'USGS, de la NASA et de la NOAA), sources à citer |
+| [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) au 1:10 000 000 : `ne_10m_rivers_europe`, `ne_10m_rivers_lake_centerlines`, `ne_10m_lakes`, `ne_10m_lakes_europe` | le tracé des grands cours d'eau et des lacs | domaine public |
+
+**Dessiné ici, sans source :** les arbres. Leurs rameaux sont ceux de la planche de
+Chambéry, et les matières du sol sont les siennes : leurs photographies sont nommées
+plus haut.

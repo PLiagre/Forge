@@ -13,26 +13,28 @@ using UnityEngine;
 namespace Forge.Pont.Tests {
     // Les formes que les tests donnent au terrain. Des terres témoins : chaque cellule en un seul lieu, de son contour, ou
     // coupée en lieux par des droites. Les réponses figées de l'Ouest (`carte-graine0-ouest.json`,
-    // `formes-graine0-ouest.json`, `terres-graine0-tick24.json`), relevées du vrai service sur la graine 0 et lues
-    // par les vrais clients, une fois pour tous les cas. Celles des Détroits (`carte-graine0-detroits.json`,
+    // `formes-graine0-ouest.json`, `terres-graine0-tick24.json`, `paysage-graine0-ouest.json`), relevées du vrai service sur la graine 0 et lues
+    // par les vrais clients, une fois pour tous les cas ; `test_paysage.py` rejoue la dernière, au tick 0. Celles des Détroits (`carte-graine0-detroits.json`,
     // `formes-graine0-detroits.json`) sont relevées du même service, graine 0, au tick 30, sans IA ; elles ne gardent
     // que la cellule du bourg de Constantinople, où des lieux de Byzance côtoient des lieux ottomans, et ses
     // voisines de Thrace et de Bithynie, toutes ottomanes. Leurs terres sont celles de l'Europe
     // (`EuropeDeTest.TerresEurope`). Publique : les tests de l'interface lisent les mêmes Détroits.
     public static class FormesDeTest {
-        public const string CARTE = "carte-graine0-ouest.json", FORMES = "formes-graine0-ouest.json", TERRES = "terres-graine0-tick24.json";
+        public const string CARTE = "carte-graine0-ouest.json", FORMES = "formes-graine0-ouest.json", TERRES = "terres-graine0-tick24.json", PAYSAGE = "paysage-graine0-ouest.json";
         public const string CARTE_DETROITS = "carte-graine0-detroits.json", FORMES_DETROITS = "formes-graine0-detroits.json";
         // La cellule de Pampelune, à la Navarre, dont des lieux sont à la Castille ; celles de Gênes et de Florence.
         public const long PAMPELUNE = 10192, GENES = 10456, FLORENCE = 10260;
         // La cellule du bourg de Constantinople (Byzance, dont des lieux sont aux Ottomans) ; ses voisines de Thrace
         // (Édirne et deux autres) et de Bithynie, aux Ottomans.
         public const long CONSTANTINOPLE = 10374, EDIRNE = 10366, THRACE_NORD = 10370, THRACE_OUEST = 10361, BITHYNIE = 10032;
-        private static CarteLue carte; private static FormesLues formes; private static TerresDeLaCarte terres; private static TerrainDeCarte terrain;
+        private static CarteLue carte; private static FormesLues formes; private static TerresDeLaCarte terres; private static TerrainDeCarte terrain; private static PaysageLu paysage;
         private static CarteLue carteDetroits; private static FormesLues formesDetroits; private static TerrainDeCarte terrainDetroits;
 
         public static CarteLue CarteOuest { get { Lire(); return carte; } }
         public static FormesLues FormesOuest { get { Lire(); return formes; } }
         public static TerresDeLaCarte TerresOuest { get { Lire(); return terres; } }
+        // Ce qui couvre ses terres et ce qui y est bâti.
+        public static PaysageLu PaysageOuest { get { if (paysage == null) { var l = ClientPaysage.Relire(EuropeDeTest.Corps(PAYSAGE)); Assert.IsTrue(l.Presente, l.Absence); paysage = l.Donnees; } return paysage; } }
         // Le terrain des réponses figées, levé une fois.
         public static TerrainDeCarte TerrainOuest { get { Lire(); return terrain ?? (terrain = TerrainDeCarte.Lever(carte, formes)); } }
 

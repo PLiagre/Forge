@@ -29,18 +29,50 @@ namespace Forge.Pont
         public string Nom { get; } public string Maison { get; } public PointCarte Point { get; }
         public SiegeDeLAtlas(string nom, string maison, PointCarte point) { Nom = nom ?? throw new ArgumentNullException(nameof(nom)); Maison = maison ?? throw new ArgumentNullException(nameof(maison)); Point = point; }
     }
-    // Les noms de la carte tels que `/atlas` les sert, dans l'ordre servi. Version : celle de la carte figée (nulle quand le service la sert nulle).
+    // Le siège d'une maison qui est une ville de la carte : la maison, le nom de la ville et sa cellule.
+    public sealed class VilleDUnSiege
+    {
+        public string Maison { get; } public string Ville { get; } public long CellId { get; }
+        public VilleDUnSiege(string maison, string ville, long cellId) { Maison = maison ?? throw new ArgumentNullException(nameof(maison)); Ville = ville ?? throw new ArgumentNullException(nameof(ville)); CellId = cellId; }
+    }
+    // Un cours d'eau dessiné, de l'amont vers l'aval : ses points et sa largeur à chacun, en mètres. Nul nom : le service ne le nomme pas.
+    public sealed class CoursDeLAtlas
+    {
+        public string Nom { get; } public IReadOnlyList<PointCarte> Points { get; } public IReadOnlyList<double> Largeurs { get; }
+        public CoursDeLAtlas(string nom, IEnumerable<PointCarte> points, IEnumerable<double> largeurs)
+        {
+            Nom = nom; Points = new ReadOnlyCollection<PointCarte>(new List<PointCarte>(points ?? throw new ArgumentNullException(nameof(points))));
+            Largeurs = new ReadOnlyCollection<double>(new List<double>(largeurs ?? throw new ArgumentNullException(nameof(largeurs))));
+            if (Points.Count < 2 || Largeurs.Count != Points.Count) throw new ArgumentException("un cours d'eau a au moins deux points, et une largeur par point");
+        }
+    }
+    // Un lac dessiné, que la carte des lieux ne découpe pas : son niveau en mètres et son contour, sans répéter le premier point.
+    public sealed class LacDeLAtlas
+    {
+        public string Nom { get; } public double Niveau { get; } public IReadOnlyList<PointCarte> Contour { get; }
+        public LacDeLAtlas(string nom, double niveau, IEnumerable<PointCarte> contour)
+        {
+            Nom = nom; Niveau = niveau; Contour = new ReadOnlyCollection<PointCarte>(new List<PointCarte>(contour ?? throw new ArgumentNullException(nameof(contour))));
+            if (Contour.Count < 3) throw new ArgumentException("un lac se ferme d'au moins trois points");
+        }
+    }
+    // Les noms et les eaux de la carte tels que `/atlas` les sert, dans l'ordre servi. Version : celle de la carte figée (nulle quand le service la sert nulle).
     public sealed class AtlasLu
     {
         public string Version { get; } public IReadOnlyList<FleuveDeLAtlas> Fleuves { get; } public IReadOnlyList<NomDeLAtlas> Mers { get; }
         public IReadOnlyList<NomDeLAtlas> Regions { get; } public IReadOnlyList<SiegeDeLAtlas> Sieges { get; }
-        public AtlasLu(string version, IEnumerable<FleuveDeLAtlas> fleuves, IEnumerable<NomDeLAtlas> mers, IEnumerable<NomDeLAtlas> regions, IEnumerable<SiegeDeLAtlas> sieges)
+        public IReadOnlyList<VilleDUnSiege> SiegesEnVille { get; }
+        public IReadOnlyList<CoursDeLAtlas> Cours { get; } public IReadOnlyList<LacDeLAtlas> Lacs { get; }
+        public AtlasLu(string version, IEnumerable<FleuveDeLAtlas> fleuves, IEnumerable<NomDeLAtlas> mers, IEnumerable<NomDeLAtlas> regions, IEnumerable<SiegeDeLAtlas> sieges, IEnumerable<VilleDUnSiege> siegesEnVille, IEnumerable<CoursDeLAtlas> cours, IEnumerable<LacDeLAtlas> lacs)
         {
             Version = version;
             Fleuves = new ReadOnlyCollection<FleuveDeLAtlas>(new List<FleuveDeLAtlas>(fleuves ?? throw new ArgumentNullException(nameof(fleuves))));
             Mers = new ReadOnlyCollection<NomDeLAtlas>(new List<NomDeLAtlas>(mers ?? throw new ArgumentNullException(nameof(mers))));
             Regions = new ReadOnlyCollection<NomDeLAtlas>(new List<NomDeLAtlas>(regions ?? throw new ArgumentNullException(nameof(regions))));
             Sieges = new ReadOnlyCollection<SiegeDeLAtlas>(new List<SiegeDeLAtlas>(sieges ?? throw new ArgumentNullException(nameof(sieges))));
+            SiegesEnVille = new ReadOnlyCollection<VilleDUnSiege>(new List<VilleDUnSiege>(siegesEnVille ?? throw new ArgumentNullException(nameof(siegesEnVille))));
+            Cours = new ReadOnlyCollection<CoursDeLAtlas>(new List<CoursDeLAtlas>(cours ?? throw new ArgumentNullException(nameof(cours))));
+            Lacs = new ReadOnlyCollection<LacDeLAtlas>(new List<LacDeLAtlas>(lacs ?? throw new ArgumentNullException(nameof(lacs))));
         }
     }
     // GET /atlas sur 127.0.0.1. Une faute refuse toute la réponse et nomme la clé ; une absence du service devient une absence qui nomme sa cause.
@@ -66,7 +98,34 @@ namespace Forge.Pont
             foreach (var (chemin, r) in Objets(racine, "regions")) regions.Add(new NomDeLAtlas(Texte(r, chemin + ".nom"), Point(r, chemin)));
             var sieges = new List<SiegeDeLAtlas>();
             foreach (var (chemin, s) in Objets(racine, "sieges")) sieges.Add(new SiegeDeLAtlas(Texte(s, chemin + ".nom"), Texte(s, chemin + ".maison"), Point(s, chemin)));
-            return new AtlasLu((string)version, fleuves, mers, regions, sieges);
+            var enVille = new List<VilleDUnSiege>();
+            foreach (var (chemin, s) in Objets(racine, "sieges_en_ville")) enVille.Add(new VilleDUnSiege(Texte(s, chemin + ".maison"), Texte(s, chemin + ".ville"), ServiceLocal.Entier(s, chemin + ".cell_id", 0)));
+            var cours = new List<CoursDeLAtlas>();
+            foreach (var (chemin, c) in Objets(racine, "cours"))
+            {
+                List<PointCarte> points = Trace(c, chemin + ".points_m", 2); double[] largeurs = Nombres(c, chemin + ".largeurs_m");
+                if (largeurs.Length != points.Count) throw new ServiceLocal.Refusee("clé " + chemin + ".largeurs_m : une largeur par point attendue, reçu " + largeurs.Length.ToString(CultureInfo.InvariantCulture) + " pour " + points.Count.ToString(CultureInfo.InvariantCulture));
+                for (int k = 0; k < largeurs.Length; k++) if (!(largeurs[k] > 0)) throw ServiceLocal.Refus(chemin + ".largeurs_m[" + k.ToString(CultureInfo.InvariantCulture) + "]", "une largeur positive", largeurs[k]);
+                cours.Add(new CoursDeLAtlas(TexteOuNul(c, chemin + ".nom"), points, largeurs));
+            }
+            var lacs = new List<LacDeLAtlas>();
+            foreach (var (chemin, l) in Objets(racine, "lacs"))
+                lacs.Add(new LacDeLAtlas(TexteOuNul(l, chemin + ".nom"), ServiceLocal.Nombre(ServiceLocal.Valeur(l, chemin + ".niveau_m"), chemin + ".niveau_m"), Trace(l, chemin + ".points_m", 3)));
+            return new AtlasLu((string)version, fleuves, mers, regions, sieges, enVille, cours, lacs);
+        }
+        // Un tableau de nombres, et un tracé servi à plat : x puis y de chaque point.
+        static double[] Nombres(Dictionary<string, object> objet, string chemin)
+        {
+            object brut = ServiceLocal.Valeur(objet, chemin); var tableau = brut as List<object> ?? throw ServiceLocal.Refus(chemin, "un tableau", brut); var nombres = new double[tableau.Count];
+            for (int k = 0; k < nombres.Length; k++) nombres[k] = tableau[k] is double nombre ? nombre : throw ServiceLocal.Refus(chemin + "[" + k.ToString(CultureInfo.InvariantCulture) + "]", "un nombre fini", tableau[k]);
+            return nombres;
+        }
+        static List<PointCarte> Trace(Dictionary<string, object> objet, string chemin, int pointsMin)
+        {
+            double[] plats = Nombres(objet, chemin);
+            if (plats.Length % 2 != 0 || plats.Length < 2 * pointsMin) throw new ServiceLocal.Refusee("clé " + chemin + " : au moins " + pointsMin.ToString(CultureInfo.InvariantCulture) + " points de deux nombres attendus, reçu " + plats.Length.ToString(CultureInfo.InvariantCulture) + " nombres");
+            var points = new List<PointCarte>(plats.Length / 2); for (int k = 0; k < plats.Length; k += 2) points.Add(new PointCarte(plats[k], plats[k + 1]));
+            return points;
         }
         // Les lignes d'un fleuve : au moins une, chacune d'au moins deux points.
         static List<List<PointCarte>> Lignes(Dictionary<string, object> fleuve, string chemin)
@@ -104,6 +163,7 @@ namespace Forge.Pont
             }
             return liste;
         }
+        static string TexteOuNul(Dictionary<string, object> objet, string chemin) => ServiceLocal.Valeur(objet, chemin) == null ? null : Texte(objet, chemin);
         static string Texte(Dictionary<string, object> objet, string chemin)
         { object brut = ServiceLocal.Valeur(objet, chemin); return brut is string texte && !string.IsNullOrWhiteSpace(texte) ? texte : throw ServiceLocal.Refus(chemin, "un texte non vide", brut); }
     }

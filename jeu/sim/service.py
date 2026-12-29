@@ -37,6 +37,7 @@ from sim.evenements import document_de_l_evenement
 from sim.alertes import document_des_alertes
 from sim.registre import document_du_registre
 from sim.temps import document_du_temps
+from sim import paysage as _paysage
 from sim.batiments import document_des_batiments, documents_des_plans
 from sim.cite import devis as devis_de_la_cite, document_de_la_cite
 from sim.livre import document_du_livre
@@ -229,6 +230,13 @@ def _document_des_lieux(publies) -> dict:
     return {"tick": tick, "date": date, "cell_count": len(cellules), "cells": cellules}
 
 
+def _document_du_paysage(publies) -> dict:
+    """`/paysage` : le couvert et le bâti de chaque lieu, sur les cellules copiées à la publication."""
+    terres, bati, copies, places, etats, tick, date = publies
+    lieux = {cell_id: (copie.area_km2, [(lieu.rang, lieu.population) for lieu in copie.lieux]) for cell_id, copie in copies.items()}
+    return _paysage.document_du_paysage(_paysage.Publie(terres, lieux, places, bati, etats, tick, date))
+
+
 def _octets_du_lieu(document, flux, cell_id) -> bytes:
     """Les lieux se photographient à la première lecture, sur la cellule copiée à la publication,
     par la même fonction que la photographie ; leurs flux se somment alors pour cette seule cellule."""
@@ -377,6 +385,7 @@ class EtatPublie:
     terres: TerresDifferees | None = None
     # `/lieux` : chaque lieu du monde, fait des cellules copiées pour `/lieu`, à la première lecture.
     lieux_du_monde: DocumentDiffere | None = None
+    paysage: DocumentDiffere | None = None
     # `jouer_un_tick` en entier, publication comprise ; -1 tant qu'aucun jour n'a été joué.
     duree_dernier_jour_ms: float = -1
     # La bataille qui retient le jour, ou None.
@@ -446,6 +455,8 @@ class ServeurMonde(ThreadingHTTPServer):
         self._atlas_figee = None  # les octets de `/atlas`, calculés à la première lecture
         self._places = None  # (maîtres des bourgs, places des lieux) : relu tant que les maîtres ne changent pas
         self._terres = None  # (maîtres et suzerains, noms, document différé des terres et pays, pays des lieux, pays servis) : refait quand l'un change
+        self._terres_du_paysage = None  # (monde, terre de chaque cellule) : lue une fois par monde servi
+        self._bati = None  # ((noms, maisons), bâti de chaque lieu) : refait quand un nom ou un siège change
         self.condition_vitesse = threading.Condition()
         self._generation_vitesse = 0
         self._arret_horloge = False
@@ -594,6 +605,18 @@ class ServeurMonde(ThreadingHTTPServer):
             self._places = (cle, places_du_monde(self.world))
         return self._places[1]
 
+    def _paysage_du_tick(self, noms, cellules: dict, places: dict, date: dict) -> DocumentDiffere:
+        """`/paysage` au tick publié, copié sans être calculé. La terre des cellules se lit une fois par monde, le bâti ne se
+        relit que si un nom ou un siège change ; le reste naît à la première lecture."""
+        if self._terres_du_paysage is None or self._terres_du_paysage[0] is not self.world:
+            _listes, table, vue = self._sources_des_noms()
+            self._terres_du_paysage = (self.world, _paysage.terres_du_monde(self.world, table, vue))
+        lus = (noms, self.world.maisons)
+        if self._bati is None or any(garde is not lu for garde, lu in zip(self._bati[0], lus)):
+            self._bati = (lus, _paysage.bati_des_lieux(self.world, noms))
+        return DocumentDiffere((self._terres_du_paysage[1], self._bati[1], cellules, places,
+                                _paysage.etats_du_monde(self.world), self.world.ticks_ecoules, date), _document_du_paysage)
+
     def _terres_du_tick(self, matiere: MatiereMaisons, noms, cellules: dict) -> TerresDifferees:
         """`/terres` au tick publié, copié sans être sérialisé. Les terres, les pays et le pays de chaque
         lieu ne se refont que si le maître d'un bourg, un suzerain ou les noms changent ; sinon leur
@@ -735,6 +758,7 @@ class ServeurMonde(ThreadingHTTPServer):
             lieux_du_monde=DocumentDiffere(
                 ({cid: document[1] for cid, document in documents_lieux.items()}, numero_tick, date),
                 _document_des_lieux),
+            paysage=self._paysage_du_tick(noms, {cid: document[1] for cid, document in documents_lieux.items()}, places, date),
         )
 
     def publier_la_bataille(self, avant) -> None:
@@ -1197,6 +1221,10 @@ class RequetesMonde(BaseHTTPRequestHandler):
         if cible.path == "/lieux":
             # Les habitants, la surface et la réserve en jours de tous les lieux, au tick publié ; leurs octets naissent à la première lecture.
             self._repondre_octets(HTTPStatus.OK, etat.lieux_du_monde.octets())
+            return
+        if cible.path == "/paysage":
+            # Ce qui couvre la terre de tous les lieux et ce qui y est bâti, au tick publié ; leurs octets naissent à la première lecture.
+            self._repondre_octets(HTTPStatus.OK, etat.paysage.octets())
             return
         if cible.path == "/guerres/ordres":
             # Le devis des ordres de guerre de la maison : leur prix et leur refus d'avance, au tick du monde.
