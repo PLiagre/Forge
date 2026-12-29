@@ -120,6 +120,9 @@ float3 Temps(float2 uv, float h)
 float Ete(float2 uv, float h) { return Climat(uv, _TerreEtat.w + 1.0) - DEGRES_PAR_METRE * h; }
 static const float ETE_DES_ARBRES = 9.0;
 
+// Ce qu'un bois du midi a de clair, de 0 à 1 : sous un ciel chaud et sec, les arbres s'écartent et l'herbe paraît entre eux.
+float Clairiere(float3 temps) { return saturate((temps.y - 11.6) / 2.4) * saturate((0.95 - temps.z) / 0.35); }
+
 // ---------- Ce qui couvre la terre ----------
 static const float PORTEE_DU_BOURG_KM = 24.0, PORTEE_DE_L_EAU_KM = 12.0, PORTEE_DE_LA_RIVE_KM = 3.0;
 struct Notes { float sec, ecart, herbe, nu; };

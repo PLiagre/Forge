@@ -81,7 +81,7 @@ Shader "Forge/ArbreDeCarte"
                 Place p = NoterIci(km, uv, h, raide, temps.z, rives.y, 0.05); SolIci sol = Couvrir(km, uv, p, temps.z, rives.y, 0.05, float4(0.02, 0.012, 0.02, 0.05)); Couvert c = sol.couvert;
                 float froide = temps.y + 1.8 * (p.courts.g - 0.5) + 1.2 * (hasards.y - 0.5), ete = Ete(uv, h) - ETE_DES_ARBRES, taille = lerp(0.74, 1.2, h2.y); int essence = BUISSON;
                 // Un bois se tient par peuplements : dans chacun, une essence domine, d'un âge et d'une teinte à elle.
-                float2 coin = floor((km + 2.6 * (p.fins.rg - 0.5) + 6.0 * (p.courts.ba - 0.5)) / 2.7); float peuplement = Hasard(coin + 301.5); t.seul = 1.0;
+                float2 coin = floor((km + 2.6 * (p.fins.rg - 0.5) + 6.0 * (p.courts.ba - 0.5)) / 2.7); float peuplement = Hasard(coin + 301.5), amas = lerp(0.12, 1.5, smoothstep(0.34, 0.72, 0.65 * p.fins.r + 0.35 * p.courts.a)); t.seul = 1.0;
                 if (c.champs > 0.5 || (c.pres > 0.5 && sol.quartiers > 0.0))
                 {
                     Parcelle q = sol.parcelle; float haie = PartDesHaies(temps.z, temps.y), portee = 0.52 * _Arbres.x * (float)(1 << niveau); essence = EnHaie(froide, temps.z, hasards.x);
@@ -91,14 +91,14 @@ Shader "Forge/ArbreDeCarte"
                     else if (tirage < (c.champs > 0.5 ? 0.010 : 0.045)) taille *= 0.8; else return false;
                     uv = VersLeCadre(km); if (LieuDe(uv) == 0) return false; h = ReliefDePres(km, pente); rives = AuxRives(uv);
                 }
-                else if (tirage < c.bois && ete > 1.5 * (h2.y - 0.5))
+                else if (tirage < c.bois * lerp(1.0, lerp(0.12, 0.72, smoothstep(0.35, 0.72, p.fins.r)), Clairiere(temps)) && ete > 1.5 * (h2.y - 0.5))
                 {
                     t.seul = 1.0 - c.bois; bool lisiere = c.bois < 0.8 && hasards.z < 0.5; essence = lisiere && hasards.x < 0.5 ? BUISSON : EnForet(froide, temps.z, h, hasards.z < 0.64 ? Hasard(coin + 77.5) : hasards.x);
                     taille *= lerp(0.80, 1.14, peuplement) * (lisiere ? 0.72 : 1.0) * lerp(0.55, 1.0, saturate(ete / 2.4)) * lerp(0.62, 1.0, saturate((temps.z - 0.25) / 0.3));
                     if (rives.y < 0.4 && hasards.y < 0.5) essence = AuBordDeLEau(froide, temps.z, hasards.x);
                 }
-                else if (tirage < c.bois + 0.46 * c.landes * lerp(0.05, 1.0, saturate((temps.z - 0.10) / 0.35))) { essence = EnLande(froide, temps.z, h, hasards.x); if (essence < BUISSON) { if (ete < 0.0) return false; taille *= 0.6; } }
-                else if (tirage < c.bois + 0.5 * c.landes + 0.62 * c.marais) { essence = hasards.x < 0.66 ? ROSEAU : hasards.x < 0.82 ? SAULE : BUISSON; taille *= essence == SAULE ? 0.7 : 1.0; }
+                else if (tirage > c.bois && tirage < c.bois + 0.62 * c.landes * amas * lerp(0.03, 1.0, pow(saturate((temps.z - 0.09) / 0.42), 1.7))) { essence = EnLande(froide, temps.z, h, 0.5 * hasards.x + 0.5 * frac(3.7 * Hasard(coin + 19.5) + 0.35 * hasards.x)); taille *= lerp(0.6, 1.45, hasards.y * hasards.y); if (essence < BUISSON) { if (ete < 0.0) return false; taille *= 0.6; } }
+                else if (tirage > c.bois && tirage < c.bois + 0.62 * c.marais * lerp(0.4, 1.3, amas)) { essence = hasards.x < 0.66 ? ROSEAU : hasards.x < 0.82 ? SAULE : BUISSON; taille *= essence == SAULE ? 0.7 : 1.0; }
                 else if (tirage > 1.0 - 0.07 * c.roche) { essence = PIERRES; taille *= lerp(0.5, 1.3, hasards.x * hasards.x); }
                 else if (rives.y < 0.5 && tirage < c.bois + 0.30 * c.pres) { essence = AuBordDeLEau(froide, temps.z, hasards.x); taille *= 0.85; }
                 else if (tirage < c.bois + 0.04 * c.pres) { essence = EnHaie(froide, temps.z, hasards.x); taille *= 0.85; } else return false;
@@ -107,8 +107,8 @@ Shader "Forge/ArbreDeCarte"
                 float4 bourg = _TerreBourgs[lieu], butte = _TerreButtes[lieu];
                 if (bourg.z > 0.0 && _TerreBourg.y > 0.0)
                 {
-                    float s = _TerreBourg.x * max(_TerreBourg.y, 0.05); float2 v = (km - bourg.xy) / s; float d = length(v); if (d < butte.w + 0.30 + 0.25 * h2.x || (butte.z > 0.0 && length(v - butte.xy) < 1.2 * butte.z)) return false;
-                    if (c.champs <= 0.5 && c.pres <= 0.5 && hasards.y > smoothstep(butte.w, 1.15 * bourg.z + 0.5, d)) return false;
+                    float s = _TerreBourg.x * max(_TerreBourg.y, 0.05); float2 v = (km - bourg.xy) / s; float d = length(v); d += 1.5 * (p.fins.g - 0.5); if (d < butte.w + 0.25 || length(v) < butte.w + 0.12 || (butte.z > 0.0 && length(v - butte.xy) < 1.2 * butte.z)) return false;
+                    if (c.champs <= 0.5 && c.pres <= 0.5 && hasards.y > smoothstep(butte.w, butte.w + 1.5, d)) return false;
                 }
                 // Ni sur une frontière ou le bord d'une terre choisie, qui se lisent entre les arbres.
                 float cote = 14.0 * _Arbres.w; float2 cime = uv + float2(0.0, 0.8 * cote * _TerreCadre.w);
