@@ -26,7 +26,7 @@ Les mesures sont en points d’une toile de 1920 × 1080, qui s’étire avec l�
 | Armée choisie (`FicheDArmee`) | en bas au milieu, 560 de large | ses hommes, ses vivres, ses ordres, la route visée et ses jours |
 | Modes et légende (`LegendeDeCarte`) | en bas à droite | les cinq modes de la carte, l’échelle du mode montré, l’entrée de la ville |
 | Petite fenêtre (`FenetreAChoix`) | au centre, 460 de large | un événement à trancher, une offre de paix, un geste à confirmer ; une à la fois |
-| Plaque d’une armée (`PlaqueDArmee`) | sur la carte, au-dessus d’elle | la bande de son pays, le signe de ce qu’elle fait, ses hommes |
+| Plaque d’une armée (`PlaqueDArmee`) | sur la carte, au-dessus d’elle | l’écu de son pays, le signe de ce qu’elle fait, ses hommes |
 
 Sur la carte, la route d’une armée en marche garde la couleur de son pays ; celle que le joueur vise se trace à l’or, une pointe au bout, et sa terre s’éclaire. Une route se dit en jours : les km du monde sont freinés par le relief, et ne se lisent pas sur la carte.
 
@@ -106,6 +106,25 @@ Les saisons de la frise :
 Les couleurs des pays et des calques sont des données servies : le thème garde leur teinte et ne les remplace jamais par un jeton.
 
 **Le pigment d’atlas** ([ATLAS.md](ATLAS.md)) : sur la carte, la couleur servie d’une maison garde sa teinte à moins de 15° près ; sa saturation passe à 38 %, sa valeur entre 0,53 et 0,61, puis 16 % de `papier` la patine. Une seule fonction le fait, `SocleInterface.Pigment`, et son test échoue si un pigment change de teinte.
+
+## La carte
+
+La carte prend celle de Crusader Kings III pour modèle, avec nos matières et sans rien d’elle : de près, on voit la terre et ce qui y vit ; de loin, on lit les royaumes. Elle a trois hauteurs, et une seule lumière, qui vient toujours du nord-ouest.
+
+| Hauteur | Ce qu’on voit | Ce qui se lit |
+|---|---|---|
+| la terre, jusqu’à 88 km de demi-hauteur | le vrai relief, l’eau, les champs, les bois, chaque lieu bâti ; la couleur du pays tient en bande le long de sa frontière | les noms des lieux |
+| les pays, dès 112 km | une feuille de papier : lavis à la couleur du pays, montagnes, bois et villages à la plume, villes en miniature | les noms courbes des pays, leurs armes sur la capitale |
+| les royaumes, au-delà de 800 km | la même feuille, une seule teinte par suzerain et ses vassaux, la mer ornée | les seuls souverains |
+
+- **On passe de la terre au papier d’un seul geste** : la molette glisse, et ne laisse jamais la vue entre les deux.
+- **Un bourg reste un bourg à toute hauteur.** Plus la vue monte, moins il montre de maisons, mais chacune est plus grosse : on n’y voit jamais une poussière de toits.
+- **La saison se voit** d’après le jour et la température servis : neige sur les hauteurs, blés dorés, feuillages roux, branches nues.
+- **Le papier est à l’encre.** Un dessin a un trait franc et un lavis d’ombre, jamais un aplat gris ; il laisse la place aux noms et aux villes. Un trait sombre posé sur le papier est opaque : à demi transparent, il devient gris.
+- **Rien n’y est un signe abstrait.** Une ville est une ville en miniature, dessinée à la façon de son pays ; une armée est faite de soldats qui marchent, campent ou assiègent, sous la bannière de leur pays.
+- **Les quatre autres modes** (relief, population, vivres, guerres) posent leur teinte sur la même terre et le même papier.
+
+**Les émaux des écus** (`MatieresCabinet.Email`) sont les mêmes partout où un écu se montre : or `#D9AE4A`, argent `#E6DFD0`, gueules `#96281F`, azur `#2F5486`, sable `#26221F`, sinople `#3D6B40`, pourpre `#6E3557` ; le cerne est `#0D0B09`. Un pays dont les armes ne sont pas connues porte un écu uni, à sa couleur : on n’en invente pas.
 
 ## Les états
 

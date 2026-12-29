@@ -252,7 +252,7 @@ namespace Forge.Montagne
             MaisonComposee De(MaisonComposee m, int facon) { Pierre(m, facon); return m; }
             Corps Centrer(MaisonComposee m, float x, float z, Vector3? echelle = null) { var c = new Corps(); Vector3 e = echelle ?? Vector3.one; Elever(c, m, -x * e.x, -z * e.z, 0, 0, -0.6f, e); return c; }
 
-            // Une enceinte : des tours aux sommets d'un polygone parcouru dans le sens des aiguilles d'une montre vu de dessus, des courtines entre elles, une porte au milieu d'un pan.
+            // Une enceinte : des tours aux sommets d'un polygone parcouru dans le sens inverse des aiguilles d'une montre vu de dessus, des courtines entre elles, une porte au milieu d'un pan.
             void Enceindre(Corps c, Vector2[] pts, int porte, uint graine, int etages, bool toits, bool flanquee, int facon, bool carrees = false)
             {
                 for (int i = 0; i < pts.Length; i++)

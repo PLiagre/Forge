@@ -10,7 +10,7 @@ Shader "Forge/BourgDeCarte"
         HLSLINCLUDE
         #pragma target 4.5
         #include "../../Shaders/Terre.hlsl"
-        struct Piece { float2 place; float angle, lng, taille, numero, graine, libre; };
+        struct Piece { float2 place; float angle, lng, taille, numero, graine, garde; };
         StructuredBuffer<Piece> _Pieces; float _PremierePiece, _Suit; // _Suit : 1, chaque sommet repose sur le sol qui est sous lui
         struct A { float4 place : POSITION; float3 normale : NORMAL; float4 teinte : COLOR; float2 uv : TEXCOORD0; float4 etat : TEXCOORD1; };
         static const float KM_PAR_METRE = 0.06, SOUS_TERRE = 0.02;
@@ -24,6 +24,10 @@ Shader "Forge/BourgDeCarte"
             // Les ailes d'un moulin tournent autour de leur axe, chacune à son allure ; une étoffe ondule, d'autant plus qu'elle est loin de sa hampe.
             if (a.place.w > 0.0) { float t = _Time.y * (0.5 + 0.5 * frac(abs(q.graine) * 7.7)) + 40.0 * q.graine, ct, st; sincos(t, st, ct); float2 r = p.xy - float2(0, a.place.w); p.xy = float2(0, a.place.w) + float2(ct * r.x - st * r.y, st * r.x + ct * r.y); n.xy = float2(ct * n.x - st * n.y, st * n.x + ct * n.y); }
             if (a.etat.a > 0.5) { float onde = 3.1 * _Time.y + 60.0 * q.graine - 0.9 * p.x, bat = saturate(0.16 * abs(p.x + 0.2)); p.z += 0.75 * bat * sin(onde); p.y -= 0.5 * bat * (0.5 + 0.5 * sin(0.37 * onde)); n = normalize(n + float3(0.6 * cos(onde), 0, 0)); }
+            // De plus loin, une maison grossit sur son pied, et se retire quand elle n'a plus la place ; ce qui fait reconnaître le bourg grossit moins, et un
+            // mur ne prend que de la hauteur et de l'épaisseur : il tient toujours à ses voisins.
+            float gros = _TerreBourg.z; if (q.garde < 50.0) { float encore = saturate((q.garde - gros) / 0.18 + 1.0); if (encore <= 0.0) return false; gros *= encore; } else gros = 1.0 + 0.5 * (gros - 1.0);
+            if (_Suit > 0.5) p.yz *= gros; else p *= gros;
             float k = s * reste * KM_PAR_METRE * q.taille; float2 ici = float2(p.x * q.lng, p.z), km = pied + k * float2(co * ici.x - si * ici.y, si * ici.x + co * ici.y);
             float sol = HauteurDuSol(_Suit > 0.5 ? km : pied), y = sol + k * p.y; if (p.y < 0.0 && _Suit < 0.5) y = min(y, HauteurDuSol(km) - SOUS_TERRE);
             local = float3(km.x, y, km.y); n = normalize(float3(n.x / q.lng, n.y, n.z)); normale = float3(co * n.x - si * n.z, n.y, si * n.x + co * n.z); return true;

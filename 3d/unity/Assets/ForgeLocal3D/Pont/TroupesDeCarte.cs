@@ -27,7 +27,7 @@ namespace Forge.Pont {
         private const float RAMENE = 0.70f;
         private static float CapMontre(int cap) { float est = Mathf.DeltaAngle(90f, cap * 360f / CAPS); return est > -90.1f && est < 90.1f ? 90f + RAMENE * est : 270f + RAMENE * Mathf.DeltaAngle(180f, est); }
         // Ce qu'un homme d'un mètre couvre de l'écran, en pixels d'un écran de 1080 : plein tout près, un peu moins quand la vue monte.
-        public const float PX_PAR_METRE = 31f, PX_PAR_METRE_DE_LOIN = 20f; private const float DEMI_PLEINE_KM = 34f, DEMI_MOINDRE_KM = 130f;
+        public const float PX_PAR_METRE = 31f, PX_PAR_METRE_DE_LOIN = 20f; private const float DEMI_PLEINE_KM = 34f, DEMI_MOINDRE_KM = 104f;
         public static float PxParMetre(float demi) => Mathf.Lerp(PX_PAR_METRE, PX_PAR_METRE_DE_LOIN, Mathf.SmoothStep(0f, 1f, Mathf.Log(Mathf.Max(demi, 1e-3f) / DEMI_PLEINE_KM) / Mathf.Log(DEMI_MOINDRE_KM / DEMI_PLEINE_KM)));
         // Vue de haut, une figurine se renverse : son corps ne fait jamais moins que cet angle avec le regard, en degrés.
         private const float REGARD = 54f;

@@ -65,7 +65,7 @@ def test_une_table_refusee_rend_500_sans_arreter_le_service(monkeypatch):
 
 def _ecus(ecu):
     yield ecu
-    for quartier in ecu["quartiers"]:
+    for quartier in (*ecu["quartiers"], *([ecu["sur_le_tout"]] if ecu["sur_le_tout"] else [])):
         yield from _ecus(quartier)
 
 
@@ -89,8 +89,15 @@ def test_chaque_mot_du_blason_sert_et_la_vue_sait_le_dessiner():
 def test_un_ecartele_garde_ses_quartiers_dans_l_ordre_du_blason():
     armes = {fiche["pays"]: fiche["ecu"] for fiche in charger_armes()}
     assert [q["pieces"][0]["piece"] for q in armes["puissance-1"]["quartiers"]] == ["fleur_de_lis", "leopard"]
-    assert [q["pieces"][-1]["piece"] for q in armes["puissance-21"]["quartiers"]] == ["leopard", "couronne", "lion_a_la_hache", "griffon"]
+    assert [q["pieces"][-1]["piece"] for q in armes["puissance-21"]["quartiers"]] == ["leopard", "couronne", "lion_couronne", "griffon"]
     assert [p["contourne"] for q in armes["puissance-62"]["quartiers"] for p in q["pieces"]] == [True, False]
+
+
+def test_un_petit_ecu_se_pose_sur_le_tout():
+    armes = {fiche["pays"]: fiche["ecu"] for fiche in charger_armes()}
+    norvege = armes["puissance-21"]["sur_le_tout"]
+    assert (norvege["emaux"], [p["piece"] for p in norvege["pieces"]], norvege["sur_le_tout"]) == (["gueules"], ["lion_a_la_hache"], None)
+    assert armes["puissance-20"]["sur_le_tout"] is None
 
 
 def _premier_ecartele(table):
@@ -115,6 +122,7 @@ def _premier_ecartele(table):
     (lambda t: t["armes"][0]["ecu"].update(partition="plein", emaux=["or"], nombre=0), "champ nombre"),
     (lambda t: t["armes"][0]["ecu"].update(partition="plein", emaux=["or"], pieces=[{"piece": "licorne", "emaux": ["or"]}]), "champ piece"),
     (lambda t: _premier_ecartele(t)["ecu"].update(quartiers=[]), "champ quartiers"),
+    (lambda t: t["armes"][0]["ecu"].update(sur_le_tout={"partition": "plein", "emaux": ["orange"]}), "sur le tout, champ emaux"),
 ])
 def test_une_ligne_fausse_est_refusee_en_la_nommant(table, tmp_path, modifier, nomme):
     altere = copy.deepcopy(table)

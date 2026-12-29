@@ -4,7 +4,8 @@ La table est `data/armes-1400.json` : une ligne par pays dont les armes sont con
 l'écu à dessiner. Un écu a une partition et ses émaux, puis des pièces posées l'une sur l'autre : les unes sont des formes de
 l'écu (croix, chef, bande), les autres des meubles (lion, aigle, château), qui se comptent et se placent. Une partition à
 quartiers a les siens, chacun un écu ; un écartelé qui n'en a que deux les répète, le premier au quatrième, le deuxième au
-troisième. Un pays sans ligne n'a pas d'armes servies : la vue lui laisse un écu uni.
+troisième. Un petit écu peut se poser au cœur du grand, sur le tout. Un pays sans ligne n'a pas d'armes servies : la vue lui
+laisse un écu uni.
 
 Chaque ligne nomme son pays comme `/terres` le sert, et répète son nom, qui doit être celui de sa table. Un mot que la vue
 ne saurait pas dessiner est refusé ici. Le document se lit une fois pour la partie ; le tick ne le lit pas.
@@ -82,6 +83,12 @@ def _piece(brut, ou) -> dict:
 
 def _ecu(brut, ou) -> dict:
     """Un écu, complet : ce que la table laisse de côté y prend sa valeur ordinaire."""
+    dessus = brut.get("sur_le_tout") if isinstance(brut, dict) else None
+    return {**_champ(brut, ou), "sur_le_tout": None if dessus is None else _ecu(dessus, f"{ou}, sur le tout")}
+
+
+def _champ(brut, ou) -> dict:
+    """Le champ d'un écu : sa partition, ses pièces ou ses quartiers."""
     partition = _texte(brut, "partition", ou)
     if partition in A_QUARTIERS:
         quartiers, permis = brut.get("quartiers"), A_QUARTIERS[partition]

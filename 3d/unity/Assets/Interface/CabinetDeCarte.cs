@@ -20,7 +20,7 @@ namespace Forge.Interface
         // La demi-hauteur, en km, de la vue posée sur le siège du joueur quand sa maison apparaît : son pays et ses voisins.
         public const float DEMI_SUR_LE_SIEGE_KM = 450f;
         // La même, sur un lieu choisi dans la page de sa province : ses voisins et leurs bourgs.
-        public const float DEMI_SUR_UN_LIEU_KM = 100f;
+        public const float DEMI_SUR_UN_LIEU_KM = 62f;
         public const string ETAT = "État de la carte", CAPITALE = "Ma capitale", SANS_MONDE = "Le monde ne répond pas.";
         static readonly Rect TOUT_L_ECRAN = new Rect(0, 0, 1, 1); static readonly TimeSpan DELAI = TimeSpan.FromSeconds(10);
 

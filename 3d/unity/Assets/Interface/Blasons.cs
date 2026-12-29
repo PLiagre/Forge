@@ -112,8 +112,9 @@ namespace Forge.Interface
         // l'épaisseur qu'il a ailleurs.
         sealed class Champ
         {
-            const float COUPE = .435f, MILIEU = .47f, LARGEUR_D_UNE_BORDURE = .10f;
-            readonly EcuLu e; readonly Champ[] quartiers; readonly Piece[] pieces; readonly Color un, deux; readonly Func<float, float, float> ecu, dedans;
+            // Un petit écu sur le tout fait cette part de la largeur du grand, cerné d'un trait.
+            const float COUPE = .435f, MILIEU = .47f, LARGEUR_D_UNE_BORDURE = .10f, PETIT = .36f, TRAIT_DU_PETIT = .013f;
+            readonly EcuLu e; readonly Champ petit; readonly Champ[] quartiers; readonly Piece[] pieces; readonly Color un, deux; readonly Func<float, float, float> ecu, dedans;
             // `Cadre` : ce que l'orle laisse voir du champ. `Milieu` : la hauteur de son cœur.
             internal readonly float Haut, Fin, Milieu; internal readonly Rect Cadre, Zone;
 
@@ -128,6 +129,7 @@ namespace Forge.Interface
                 bool Porte(params string[] natures) => e.Pieces.Any(p => natures.Contains(p.Nature)); float dessus = Porte(EcuLu.CHEF, EcuLu.CHEF_ENDENTE) ? Haut * .33f + .02f : Porte(EcuLu.LAMBEL) ? HautDuLambel + .17f : cadre.yMin;
                 Zone = zone ?? Rect.MinMaxRect(cadre.xMin, dessus, cadre.xMax, cadre.yMax); marge = Porte("trescheur") ? .165f : Porte(EcuLu.BORDURE, EcuLu.BORDURE_ENGRELEE) ? LARGEUR_D_UNE_BORDURE + .02f : .03f + .015f * Mathf.Max(0, 2 - fin);
                 quartiers = Quartiers().ToArray(); if (e.Emaux.Count > 0) un = MatieresCabinet.Email(e.Emaux[0]); if (e.Emaux.Count > 1) deux = MatieresCabinet.Email(e.Emaux[1]); pieces = e.Pieces.Select(p => new Piece(p, this)).ToArray();
+                if (e.SurLeTout != null) petit = new Champ(e.SurLeTout, PROPORTION, Fin / PETIT, PROPORTION * MILIEU, Rect.MinMaxRect(0, 0, 1, PROPORTION), (x, y) => AuBord(x, y) + ORLE * Fin / PETIT, (x, y) => 9);
             }
             readonly float marge;
             internal float HautDuLambel => Cadre.yMin + .085f;
@@ -171,6 +173,11 @@ namespace Forge.Interface
             float AuFlanc(float x, float y) => (Mathf.Abs(x - .5f) * Milieu - Mathf.Abs(y - Milieu) * .5f) / Mathf.Sqrt(Milieu * Milieu + .25f);
 
             internal Color En(float x, float y)
+            {
+                Color c = Dessous(x, y); if (petit == null) return c; float u = (x - .5f) / PETIT + .5f, v = (y - Milieu) / PETIT + PROPORTION / 2, d = AuBord(u, v) * PETIT;
+                return d <= -TRAIT_DU_PETIT / Fin ? c : d <= 0 ? Assombrir(c, .42f) : petit.En(u, v);
+            }
+            Color Dessous(float x, float y)
             {
                 float coupe = Haut * COUPE, moitie = Haut * MILIEU;
                 switch (e.Partition)
@@ -216,7 +223,7 @@ namespace Forge.Interface
 
             internal Color Sur(Color c, float x, float y)
             {
-                if (meuble == null) { float d = Forme(x, y, out bool second); return d <= -trait ? c : Poser(c, second ? deux : un, d, Forme(x - pas, y - pas, out _), 0); }
+                if (meuble == null) { float vu = p.Contournee ? 1 - x : x, d = Forme(vu, y, out bool second); return d <= -trait ? c : Poser(c, second ? deux : un, d, Forme(vu - (p.Contournee ? -pas : pas), y - pas, out _), 0); }
                 if (meuble.DePleinChamp)
                 {
                     float parHaut = 120 / champ.Haut, u = p.Contournee ? 100 - 100 * x : 100 * x, v = parHaut * y, d = meuble.Distance(u, v) / 100;
@@ -253,7 +260,8 @@ namespace Forge.Interface
                     case EcuLu.CHEF_ENDENTE: return .7f * (champ.Haut * .27f + .13f * Mathf.Abs(Mathf.Repeat((x - .5f) * 4.5f, 1) * 2 - 1) - y);
                     case EcuLu.FASCE: return .16f - Mathf.Abs(y - c);
                     case EcuLu.PAL: { float large = cadre.width / (2 * p.Nombre + 1); return large * (.5f - Mathf.Abs(Mathf.Repeat((x - cadre.xMin) / large, 2) - 1.5f)); }
-                    case EcuLu.COTICE: return .05f - Mathf.Abs(travers);
+                    // À plusieurs, des cotices de même pas ; contournées, ce sont des barres.
+                    case EcuLu.COTICE: { const float ECART = .27f; float bout = (p.Nombre - 1) / 2f; return .05f - Mathf.Abs(travers - (Mathf.Clamp(Mathf.Round(travers / ECART + bout), 0, p.Nombre - 1) - bout) * ECART); }
                     // De deux émaux, une bande est componée : ses compons se suivent.
                     case EcuLu.BANDE: second = p.Emaux.Count > 1 && (Mathf.FloorToInt(long_ / .17f) & 1) == 1; return (p.Emaux.Count > 1 ? .085f : .125f) - Mathf.Abs(travers);
                     case EcuLu.BANDE_ECHIQUETEE:

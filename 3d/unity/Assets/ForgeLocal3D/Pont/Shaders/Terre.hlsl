@@ -29,7 +29,7 @@ float4 _TerreTaille;   // la largeur et la hauteur du relief, puis leurs inverse
 float4 _TerreDate;     // les deux couches de température qui encadrent le jour, la part de la seconde, et le jour de l'année
 float4 _TerreEtat;     // le couvert est-il servi, les eaux le sont-elles, la couche de la moyenne, celle de la pluie
 float4 _TerreGrille;   // la place du premier nœud de la grille du sol, son pas, et le glissement de ses nœuds impairs
-float4 _TerreBourg;    // l'échelle des bourgs dans cette vue, et ce qu'il en reste quand elle s'éloigne
+float4 _TerreBourg;    // l'échelle des bourgs dans cette vue, ce qu'il en reste quand elle s'éloigne, et de combien leurs maisons y sont grossies
 float _TerreSeule; // 1 : la terre sans rien de ce que l'écran y trace
 float4 _TerreLumiere;  // d'où vient la lumière
 float4 _TerrePortee;   // l'image des ombres portées (`OmbresDeCarte`) : son coin et l'inverse de son côté en km, et l'inverse de la plus grande hauteur
@@ -93,7 +93,7 @@ float3 Sillons(float2 p, float2 travers, float ondes)
 
 // Les ravins et les arêtes d'un versant : trois ou quatre tailles de sillons, chacune couchée dans la pente que la précédente a laissée. Une
 // taille ne paraît que si elle couvre assez de pixels. Rend la hauteur ajoutée, en mètres, la pente ajoutée, et de -1 au fond d'un
-// ravin à 1 sur une arête, vive entre des creux ronds. `force` : ce qu'il en reste ici ; `tailles` : combien on en lit. `ReliefDeCarte.Ravines` est la même.
+// ravin à 1 sur une arête, vive entre des creux ronds. `force` : ce qu'il en reste ici ; `tailles` : combien on en lit.
 static const float RAVIN_KM = 2.7, RAVIN_SUIVANT = 0.46, ONDES_D_UN_RAVIN = 6.6, CREUX_D_UN_RAVIN = 0.82, RAIDE_MAX = 0.80;
 float4 Ravines(float2 km, float2 pente, float force, int tailles, float kmParPixel)
 {
@@ -405,7 +405,7 @@ float OmbrePortee(float3 p, float3 normale)
 // L'ombre des nuages qui passent, de près seulement : 1 sans nuage.
 float Nuages(float2 km)
 {
-    float vus = 1.0 - smoothstep(70.0, 130.0, _TerreVue.y); if (vus <= 0.0) return 1.0; float2 vent = float2(0.55, 0.14) * _Time.y;
+    float vus = 1.0 - smoothstep(60.0, 104.0, _TerreVue.y); if (vus <= 0.0) return 1.0; float2 vent = float2(0.55, 0.14) * _Time.y;
     float n = 0.62 * BruitA(km + vent, 210.0, 2.0).r + 0.38 * BruitA(km + 1.3 * vent + 40.0, 83.0, 2.0).g; return 1.0 - 0.30 * vus * smoothstep(0.52, 0.66, n);
 }
 // Ce que les montagnes et les nuages laissent de soleil à une place.

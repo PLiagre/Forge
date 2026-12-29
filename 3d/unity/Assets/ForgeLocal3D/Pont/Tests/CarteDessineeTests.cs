@@ -281,15 +281,15 @@ namespace Forge.Pont.Tests {
             Assert.Less((carte.Vue.Vise - cadre.center).magnitude, 1e-2f, "au plus loin, le point visé n'est pas au milieu des bornes : " + carte.Vue.Vise);
         }
         // Une image rendue par la caméra de la carte, en couleurs franches : au-delà de la coupe la plus à l'est (l'Anatolie),
-        // le papier. De loin, la terre a la teinte de ses lieux ; de près elle est nue, et un mode qui la couvre lui rend sa
-        // teinte. Au large de Lisbonne, aucun papier.
+        // le papier nu. De loin, la terre est un lavis à la teinte de ses lieux, sur ce même papier ; de près elle est nue, et un mode
+        // qui la couvre lui rend sa teinte. Au large de Lisbonne, aucun papier nu.
         [Test] public void L_image_montre_la_terre_sa_teinte_et_le_papier_hors_carte() {
             Servir(0, 200, Fixture); Lue(out PointCarte o); Poser(); Lire(1);
             TerrainDeCarte t = carte.Terrain; Vector4 coupe = t.Coupes.OrderByDescending(c => c.x + c.z).First();
-            const int L = 800, H = 450; const float LOIN_KM = SolDeCarte.DEMI_DES_PAYS_KM, PRES_KM = 60f; var ecran = new RenderTexture(L, H, 24); Camera cam = carte.camera; cam.targetTexture = ecran; cam.aspect = (float)L / H;
+            const int L = 800, H = 450; const float LOIN_KM = SolDeCarte.DEMI_DE_LA_FEUILLE_KM, PRES_KM = 60f; var ecran = new RenderTexture(L, H, 24); Camera cam = carte.camera; cam.targetTexture = ecran; cam.aspect = (float)L / H;
             try {
                 // Ni liseré ni frontière des pays : seule la teinte des lieux peut verdir la terre.
-                var mer = new Color(0f, 0f, .5f, 1f); carte.Habiller(mer, mer); carte.PeindreHorsCarte(new Color(1f, 0f, 1f, 1f)); carte.MontrerLesPays(false);
+                var mer = new Color(0f, 0f, .5f, 1f); carte.Habiller(mer, mer); carte.PeindreHorsCarte(Color.white); carte.MontrerLesPays(false);
                 foreach (CelluleDeCarte c in carte.Lue.Cellules) carte.Teinter(c.CellId, new Color(0f, .9f, 0f, 1f));
                 Color[] Rendre() {
                     carte.Pas(2); cam.Render(); var lu = new Texture2D(L, H, TextureFormat.RGBA32, false); RenderTexture.active = ecran;
@@ -304,10 +304,11 @@ namespace Forge.Pont.Tests {
                     for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++) lus.Add(image[Mathf.Clamp((int)e.y + dy, 0, H - 1) * L + Mathf.Clamp((int)e.x + dx, 0, L - 1)]);
                     return lus.ToArray();
                 }
-                bool Papier(Color c) => c.r > .4f && c.b > .4f && c.g < .25f;
+                bool Papier(Color c) => c.r > .8f && c.b > .65f && c.g < c.r + .04f;
+                bool Lave(Color c) => c.g > c.r + .1f && c.g > c.b + .1f;
                 bool Vert(Color c) => c.g > c.r + .2f && c.g > c.b + .2f;
                 carte.Vue.Changer(cam.aspect); carte.Vue.Centrer(new Vector2((coupe.x + coupe.z) / 2f, (coupe.y + coupe.w) / 2f), LOIN_KM);
-                int papier = Compter(Papier), vert = Compter(Vert);
+                int papier = Compter(Papier), vert = Compter(Lave);
                 Assert.Greater(papier, L * H / 20, "au-delà de la coupe de l'Anatolie, le papier ne se voit pas : " + papier + " pixels");
                 Assert.Greater(vert, L * H / 20, "de loin, la terre n'a pas la teinte de ses lieux : " + vert + " pixels");
                 // La terre ne s'arrête pas sur un trait droit : à 3 km de la coupe, elle a presque pris le papier ; à 30 km, elle a sa teinte, pour
@@ -317,10 +318,8 @@ namespace Forge.Pont.Tests {
                 Vector2 pres = milieu + 3f * versLaTerre, loin = milieu + 30f * versLaTerre, auCoeur = milieu + 150f * versLaTerre;
                 Assert.IsTrue(t.CelluleEn(pres.x, pres.y) != 0 && t.CelluleEn(loin.x, loin.y) != 0 && t.CelluleEn(auCoeur.x, auCoeur.y) != 0, "échantillon faussé : les points de l'estompe ne sont pas à terre");
                 Color[] image = Rendre(); Color[] presDeLaCoupe = Autour(image, pres), auLoin = Autour(image, loin);
-                // Presque le papier : au moins les quatre cinquièmes de sa couleur sur la terre verte.
-                bool PresquePapier(Color c) => c.r > .8f && c.b > .8f;
-                Assert.GreaterOrEqual(presDeLaCoupe.Count(PresquePapier), 20, "à 3 km de la coupe, la terre garde sa teinte au lieu de s'estomper dans le papier : " + presDeLaCoupe[12]);
-                Assert.GreaterOrEqual(auLoin.Count(Vert), 20, "à 30 km de la coupe, la terre s'estompe encore : " + auLoin[12]);
+                Assert.GreaterOrEqual(presDeLaCoupe.Count(Papier), 20, "à 3 km de la coupe, la terre garde sa teinte au lieu de s'estomper dans le papier : " + presDeLaCoupe[12]);
+                Assert.GreaterOrEqual(auLoin.Count(Lave), 20, "à 30 km de la coupe, la terre s'estompe encore : " + auLoin[12]);
                 // De près, la même terre est nue ; couverte, elle retrouve sa teinte.
                 carte.Vue.Centrer(auCoeur, PRES_KM); int nue = Compter(Vert); carte.CouvrirLaTerre(true); int couverte = Compter(Vert); carte.CouvrirLaTerre(false);
                 Assert.Greater(couverte, L * H / 5, "échantillon vide : un mode qui couvre la terre ne la teint pas de près, " + couverte + " pixels");

@@ -130,7 +130,7 @@ namespace Forge.Interface
                     return (monde, maison, comptes, pays, terres, gestes, ordres, alertes, temps, registre, evenement, affaires, jouables, cle, armes);
                 });
                 Monde = lu.monde; Maison = lu.maison; Comptes = lu.comptes; Pays = lu.pays; Terres = lu.terres; Gestes = lu.gestes; Ordres = lu.ordres;
-                Alertes = lu.alertes; Temps = lu.temps; Registre = lu.registre; Evenement = lu.evenement; Affaires = lu.affaires; if (Armes != lu.armes) { Armes = lu.armes; Blasons.Preparer(Armes?.Donnees); }
+                Alertes = lu.alertes; Temps = lu.temps; Registre = lu.registre; Evenement = lu.evenement; Affaires = lu.affaires; Armes = lu.armes;
                 Jouables = lu.jouables; jouablesPour = lu.jouables != null && lu.jouables.Presente ? lu.cle : null;
             }
             catch (Exception e)

@@ -335,9 +335,10 @@ namespace Forge.Interface.Tests
                 var etiquette = europe.Calques.EtiquetteDe(c.texte); bool nommee = etiquette != null && etiquette.enabled;
                 if (!nommee && etiquette != null && (!c.figurine.gameObject.activeInHierarchy || europe.Calques.PlacesDesCapitales.Any(r => r.Overlaps(PlaceDeLEtiquette(c.texte, etiquette)))))
                 { couvertes.Add(Terres.NomDuPays(id) + " (" + c.nom + ")"); continue; }
-                bool lisible = !nom.Masque && nom.Opacite > 0f;
+                // De très loin, un suzerain se nomme une seule fois, sur ses terres et celles de ses vassaux.
+                NomCourbe montre = nom.Opacite > 0f ? nom : europe.Guerre.NomsDesRoyaumes.FirstOrDefault(r => r.Pays == id) ?? nom; bool lisible = !montre.Masque && montre.Opacite > 0f;
                 // Un nom qui s'écarte de sa capitale reste sur la terre de son pays : il ne s'écrit jamais sur un voisin.
-                if (europe.Guerre.Ecriture.VarianteDe(nom) != (0, 0f))
+                if (montre == nom && europe.Guerre.Ecriture.VarianteDe(nom) != (0, 0f))
                 {
                     deplaces++; TerrainDeCarte terrain = europe.Carte.Terrain; int dehors = 0;
                     for (int i = 0; i < nom.Ecrit.Length; i++)
@@ -347,7 +348,7 @@ namespace Forge.Interface.Tests
                     }
                     if (dehors > NomsCourbes.LETTRES_HORS_DE_SA_TERRE) fautes.Add(Terres.NomDuPays(id) + " : son nom écarté de " + c.nom + " a " + dehors + " lettres hors de sa terre");
                 }
-                if (!nommee || !lisible) fautes.Add(Terres.NomDuPays(id) + " à " + demi.ToString("0") + " km : " + (nommee ? "" : c.nom + " non nommée ; ") + (lisible ? "nom lisible" : "nom illisible") + " (" + nom.CorpsPx.ToString("0") + " px)");
+                if (!nommee || !lisible) fautes.Add(Terres.NomDuPays(id) + " à " + demi.ToString("0") + " km : " + (nommee ? "" : c.nom + " non nommée ; ") + (lisible ? "nom lisible" : "nom illisible") + " (" + montre.CorpsPx.ToString("0") + " px)");
             }
             Assert.That(deplaces, Is.GreaterThan(0), "échantillon vide : aucun nom ne s'est écarté de sa capitale");
             TestContext.WriteLine(pays.Count + " pays vus, " + deplaces + " noms écartés de leur capitale, " + couvertes.Count + " capitales couvertes par une autre : " + string.Join(", ", couvertes));

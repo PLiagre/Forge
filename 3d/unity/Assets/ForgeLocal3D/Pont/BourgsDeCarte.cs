@@ -12,7 +12,7 @@ namespace Forge.Pont {
     public sealed class BourgsDeCarte : IDisposable {
         public const string SHADER = "Forge/BourgDeCarte", SHADER_DES_FUMEES = "Forge/FumeeDeCarte", SHADER_DES_ABORDS = "Forge/AbordDeCarte";
         // Sous cette demi-hauteur de vue, un bourg a sa taille ; au-delà, il grandit de cette puissance de la hauteur, et s'efface entre les deux dernières.
-        public const float DEMI_VRAIE_KM = 34f, CROISSANCE = 0.52f, EFFACES_DE_KM = 108f, EFFACES_A_KM = 132f;
+        public const float DEMI_VRAIE_KM = 34f, CROISSANCE = 0.52f, EFFACES_DE_KM = 89f, EFFACES_A_KM = 104f;
         // Un bâtiment se montre dans son détail quand un de ses mètres couvre au moins tant de pixels ; ses abords, quand la vue est plus basse que cette demi-hauteur.
         private const float PIXELS_PAR_METRE = 0.8f, DEMI_DES_ABORDS_KM = 90f;
         private const float CASE_KM = 60f, DEBORD_KM = 14f; private const int BOUFFEES = 12, POINTS_D_UN_CHEMIN = 4 * 6, POINTS_D_UN_JARDIN = 6 * 6 * 6;
@@ -57,6 +57,10 @@ namespace Forge.Pont {
 
         // De combien de fois un bourg est dessiné plus grand que son plan, et ce qu'il en reste, pour une vue de cette demi-hauteur.
         public static float Echelle(float demi) => Mathf.Pow(Mathf.Max(demi, DEMI_VRAIE_KM) / DEMI_VRAIE_KM, CROISSANCE);
+        // De combien ses maisons sont grossies de plus, chacune sur son pied, quand la vue s'éloigne encore : une maison garde assez de pixels pour se
+        // lire, et celles qui n'ont plus la place se retirent (`PlanDeBourg.Piece.Garde`).
+        public const float DEMI_SANS_CHOIX_KM = 42f, GROSSIT = 0.85f;
+        public static float Gros(float demi) => Mathf.Pow(Mathf.Max(demi, DEMI_SANS_CHOIX_KM) / DEMI_SANS_CHOIX_KM, GROSSIT);
         public static float Reste(float demi) => 1f - Mathf.SmoothStep(0f, 1f, (demi - EFFACES_DE_KM) / (EFFACES_A_KM - EFFACES_DE_KM));
 
         // Les bourgs que voit cette caméra ; nul si la vue est trop haute.

@@ -60,7 +60,8 @@ namespace Forge.Interface
         public bool Lire(LecturePartie partie, TerresDeLaCarte carte = null, GuerresLues armees = null)
         {
             if (partie == null || ReferenceEquals(partie, lue) && partie.Version == vue && ReferenceEquals(carte, Carte) && ReferenceEquals(armees, Armees)) return false;
-            if (partie.Armes != null && partie.Armes.Presente) Armes = partie.Armes.Donnees; lue = partie; vue = partie.Version; if (!ReferenceEquals(carte, Carte)) { Carte = carte; Nommer(); }
+            if (partie.Armes != null && partie.Armes.Presente && !ReferenceEquals(Armes, partie.Armes.Donnees)) { Armes = partie.Armes.Donnees; Blasons.Preparer(Armes); }
+            lue = partie; vue = partie.Version; if (!ReferenceEquals(carte, Carte)) { Carte = carte; Nommer(); }
             Armees = armees; Version++; var monde = partie.Monde; Panne = monde == null || monde.Presente ? null : monde.Absence; if (monde == null || !monde.Presente) return true;
             if (partie.Jouables != null && partie.Jouables.Presente && !ReferenceEquals(jouables, partie.Jouables.Donnees)) { jouables = partie.Jouables.Donnees; sieges.Clear(); foreach (var f in jouables.Fiches) if (f.Siege.CellId is long c) sieges[f.Id] = c; }
             Date = monde.Donnees.Monde.Date; Tick = monde.Donnees.Monde.Tick; string id = monde.Donnees.MaisonDuJoueur;

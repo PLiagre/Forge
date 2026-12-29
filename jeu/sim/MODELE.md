@@ -3318,8 +3318,8 @@ surface moyenne (105,8 km sur la graine 0). Chaque fleuve part d'une cellule de
 terre et finit à moins d'un pas de la côte, jugé par une sonde (`DIRECTIONS_DE_SONDE`
 = 16 directions sur `ANNEAUX_DE_SONDE` = 4 couronnes d'un pas) ; le point d'une mer
 n'est dans aucune cellule mais dans le cadre de la carte (une mer dont le centre
-tombe hors du cadre, comme l'Atlantique, est nommée par un point en mer qui s'y
-trouve), celui d'une région dans une cellule. Aucun nom n'est en
+tombe au-delà de ce que la carte montre, comme l'Atlantique ou la mer Noire, est
+nommée par un point en mer qui s'y trouve), celui d'une région dans une cellule. Aucun nom n'est en
 double, ni entre fleuves, mers, régions et sièges, ni à la casse près. Une table
 vide, une source absente, une coordonnée hors bornes, une projection autre que
 `EPSG:3035` et toute place fausse sont refusées en nommant la ligne
@@ -3332,7 +3332,7 @@ bourg ne les change pas, et le service ne prend pas le verrou du tick pour les
 calculer. Le tick ne lit jamais cette vue. Une erreur de calcul rend `500` avec
 `erreur`, sans arrêter le service. Rien ne se stocke dans le monde, et aucune règle,
 ni l'IA, ne lit un nom de l'atlas. La carte d'Unity la lit une fois (`ClientAtlas`,
-`AtlasDeCarte`) : elle trace chaque fleuve d'un point servi au suivant et écrit en italique
+`AtlasDeCarte`) : elle dessine dans son sol les cours et les lacs servis, et écrit en italique
 les noms des fleuves, des mers et des régions à leur place servie, sans rien en calculer.
 
 **Niveau 1 :** les noms et les places, justes dans les grandes lignes, d'après les
@@ -3342,6 +3342,81 @@ droits (ni bras, ni méandres, ni lit de 1400), et le point d'une mer ou d'une r
 est un point de lecture ; la sonde de la côte est un contrôle, pas une mesure.
 **Niveau 3, pas simulé :** les frontières des régions, la largeur et le débit des
 fleuves, le bassin versant.
+
+## Le paysage, vue dérivée
+
+`GET /paysage` sert ce qui couvre la terre de chaque lieu et ce qui y est bâti, au
+tick publié : `{tick, date, couverts, jours_des_temperatures, cell_count, cells}`.
+Le calcul est dans `sim/paysage.py`, ses chiffres dans `data/paysage.toml`. C'est
+une image du monde : rien ne s'écrit sur lui, et ni la récolte, ni la marche, ni le
+champ d'une bataille, ni l'IA ne relisent ces parts.
+
+**Une cellule** porte `pluie_mm_par_an`, `temperatures_c` (la température ordinaire
+de `normale_c` aux douze `jours_des_temperatures`, le milieu de douze parts égales
+de l'année), leur moyenne et `culte`, la religion de la puissance qui la tient en
+1400 : une conquête n'abat ni ses églises ni ses mosquées.
+
+**Un lieu** porte `rang`, sa place `x_m, y_m`, `nom` (son vrai nom, ou `null` : une
+désignation comme « campagne de… » n'en est pas un), `sorte`, `chateau`, `maisons`,
+`couvert` et `etats`.
+
+- **La sorte.** `ville` : une ville de `villes-1400.json` ou le siège d'une maison
+  que l'histoire nomme ; `bourg` : un autre lieu qui a un vrai nom, ou le rang 0 de
+  sa cellule ; `village` : le reste. `chateau` : une maison y a son siège.
+- **Les maisons** que l'on en dessine suivent ses habitants, en ligne droite d'un
+  point de `maisons.points` au suivant : 3 pour 60 habitants, 8 pour 500, 34 pour
+  10 000, 120 au plus. Un lieu vidé de moitié en perd au moins une.
+- **Le couvert** est la part de `champs`, `pres`, `bois`, `landes`, `marais` et
+  `roche` dans sa terre, en millièmes entiers qui font mille (les plus forts restes
+  reçoivent l'arrondi). La roche et le marais sont à la classe de relief servie.
+  Les champs sont au plus ceux que la récolte compte (`_facteurs_de_la_carte` :
+  relief, part cultivée, eau) ; ses gens en labourent `1 − (1 − part_labouree)^(d/n)`,
+  où `d` est leur densité et `n` ceux que ces champs nourrissent : une terre que ses
+  gens quittent perd toujours des champs. Les prés suivent les bêtes de ses habitants
+  (`hectares_par_habitant`), tant que l'eau tient l'herbe ; le bois prend ce que la
+  pluie et le froid lui laissent, moins ce que les gens ont abattu ; la lande est le
+  reste.
+- **Les états** (`siege`, `chantier`, `incendie`) se lisent au bourg de la cellule :
+  un siège ouvert, un bâtiment de province, une ville dessinée ou un plan en
+  chantier, un incendie de moins de `jours_d_un_incendie` jours.
+
+**Quand et par qui.** La terre des cellules se lit une fois par monde, le bâti ne se
+relit que si un nom ou un siège a changé ; le tick publié ne fait que copier les
+habitants et les états, et le document se calcule à sa première lecture, hors du
+verrou du tick. La carte d'Unity (`ClientPaysage`) peint le sol, sème les champs et
+les bois et bâtit chaque lieu d'après lui.
+
+**Niveau 1 :** la place des lieux nommés, la pluie et la température, celles de la
+carte figée. **Niveau 2, plausible :** les parts du couvert, le compte des maisons, la
+sorte des lieux sans nom. **Niveau 3, pas simulé :** l'assolement, l'essence des bois,
+le défrichement comme un geste.
+
+## Les armes des pays, vue dérivée
+
+`GET /armes` sert `{armes: [{pays, blason, ecu}]}` : les armes que portait vers 1400
+la maison ou l'institution qui tient chaque pays, son blason en toutes lettres et
+l'écu à dessiner. La table est `data/armes-1400.json`, sa lecture `sim/armes.py`. Un
+pays dont les armes ou les émaux ne sont pas sûrs n'a pas de ligne : la vue lui laisse
+un écu uni. 82 pays sur 107 en ont une.
+
+**Un écu** est `{partition, emaux, nombre, pieces, quartiers, sur_le_tout}`. Une
+partition de `PARTITIONS` (plein, fascé, bandé, fuselé, points équipolés) a ses émaux,
+parmi les sept de `EMAUX`, puis ses pièces, de la première posée à la dernière : les
+unes sont des formes de l'écu (`PIECES`), les autres des meubles (`MEUBLES`), avec leur
+nombre, leur place (`PLACES`) et le côté qu'elles regardent (`contourne`). Une partition
+de `A_QUARTIERS` (écartelé, écartelé en sautoir, parti, coupé) a les siens, dans l'ordre
+du blason ; un écartelé qui n'en a que deux les répète. `sur_le_tout` est un petit écu
+posé au cœur du grand, ou `null`.
+
+Chaque ligne nomme son pays comme `/terres` le sert et répète son nom, qui doit être
+celui de sa table ; `reperes` dit d'où elles viennent et ce qui en est laissé de côté.
+Un mot que la vue ne saurait pas dessiner est refusé en nommant la ligne
+(`ArmesInvalides`). Le document se lit une fois pour la partie ; ni le tick, ni l'IA, ni
+une règle ne le lisent. La carte d'Unity (`ClientArmes`, `Blasons`) en peint l'écu des
+capitales, du bandeau et des fenêtres, et la bannière des armées.
+
+**Niveau 1 :** les armes, justes dans les grandes lignes. Les écus composés sont réduits à
+leurs quartiers principaux.
 
 ## Les maisons servies, vue dérivée
 

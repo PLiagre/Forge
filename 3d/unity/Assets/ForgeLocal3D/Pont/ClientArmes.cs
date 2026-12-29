@@ -11,7 +11,7 @@ namespace Forge.Pont
     public sealed class PieceDArmes { public string Nature { get; internal set; } public IReadOnlyList<string> Emaux { get; internal set; } public int Nombre { get; internal set; } public string Place { get; internal set; } public bool Contournee { get; internal set; } }
 
     // Un écu : sa partition et ses émaux, puis ses pièces, de la première posée à la dernière. Une partition à quartiers n'a ni émail ni pièce à elle : elle a ses
-    // quartiers, dans l'ordre du blason ; un écartelé qui n'en a que deux les répète, le premier au quatrième, le deuxième au troisième.
+    // quartiers, dans l'ordre du blason ; un écartelé qui n'en a que deux les répète, le premier au quatrième, le deuxième au troisième. `SurLeTout` : un petit écu posé au cœur du grand, ou rien.
     public sealed class EcuLu
     {
         // Les partitions. Un fascé, un bandé : des bandes égales de deux émaux, au nombre de `Nombre`.
@@ -36,6 +36,7 @@ namespace Forge.Pont
         public int Nombre { get; internal set; }
         public IReadOnlyList<PieceDArmes> Pieces { get; internal set; }
         public IReadOnlyList<EcuLu> Quartiers { get; internal set; }
+        public EcuLu SurLeTout { get; internal set; }
 
         // Combien d'émaux demande une partition, et combien de quartiers.
         internal static int EmauxDe(string partition) => partition == PLEIN ? 1 : partition == POINTS_EQUIPOLES || partition == FASCE || partition == BANDE || partition == FUSELE ? 2 : 0;
@@ -79,6 +80,7 @@ namespace Forge.Pont
             {
                 Partition = Parmi(o, c + ".partition", EcuLu.PARTITIONS), Emaux = Emaux(o, c + ".emaux"), Nombre = (int)ServiceLocal.Entier(o, c + ".nombre", 1),
                 Pieces = Objets(o, c + ".pieces").Select(p => Piece(p.objet, p.chemin)).ToList(), Quartiers = Objets(o, c + ".quartiers").Select(q => Ecu(q.objet, q.chemin)).ToList(),
+                SurLeTout = Nul(o, c + ".sur_le_tout") ? null : Ecu(Objet(o, c + ".sur_le_tout"), c + ".sur_le_tout"),
             };
             int emaux = EcuLu.EmauxDe(e.Partition); if (e.Emaux.Count != emaux) throw ServiceLocal.Refus(c + ".emaux", emaux + " émaux pour cette partition", (double)e.Emaux.Count);
             if (!EcuLu.Tient(e.Partition, e.Quartiers.Count)) throw ServiceLocal.Refus(c + ".quartiers", "les quartiers de cette partition", (double)e.Quartiers.Count);

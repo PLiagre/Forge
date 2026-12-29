@@ -154,7 +154,7 @@ Shader "Forge/ArbreDeCarte"
                     if (nu && t.essence == BOULEAU) ton = clair * float3(0.52, 0.45, 0.45);
                 }
                 // Au sec, la verdure tire sur le gris et l'ocre.
-                float sec = saturate((0.55 - t.temps.z) / 0.35); if (t.essence != PALMIER && t.essence != PIERRES) ton *= lerp(float3(1, 1, 1), float3(1.28, 1.10, 0.92), sec); if (t.essence == PIERRES) ton = 0.58 * clair * lerp(float3(1.04, 1.0, 0.94), float3(1.26, 1.02, 0.78), sec);
+                float sec = saturate((0.55 - t.temps.z) / 0.35); if (t.essence != PALMIER && t.essence != PIERRES) ton *= lerp(float3(1, 1, 1), float3(1.28, 1.10, 0.92), sec); if (t.essence == PIERRES) ton = 0.58 * clair * lerp(float3(1.04, 1.0, 0.94), float3(1.44, 1.08, 0.72), sec);
                 o.feuille = float4(roux, automne); o.ton = float4(ton, smoothstep(1.4, -1.6, t.temps.x + 1.6 * (t.hasards.x - 0.5)) * saturate(t.temps.z / 0.25));
                 // Ce qui lui reste de soleil au pied et à la cime : l'ombre des montagnes et des nuages, celle de ses voisins.
                 float large = 0.42 * cote; float3 ici = pied + float3(0, coin.y * 2.0 * t.forme.x * t.taille, 0) + LUMIERE * large; float ombre = OmbrePortee(ici, float3(0, 0, 0)); o.jour = float4(SoleilIci(t.km) * ombre, lerp(lerp(0.50, 0.92, t.seul), 1.0, smoothstep(0.0, 0.7, coin.y)), coin.y, 0);

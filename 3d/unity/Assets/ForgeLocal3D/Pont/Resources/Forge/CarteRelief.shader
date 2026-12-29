@@ -226,8 +226,12 @@ Shader "Forge/CarteRelief"
                     landes = lerp(landes, TEINTE(184, 164, 116), 0.7 * sec); landes = lerp(landes, TEINTE(198, 174, 128), aride); landes = lerp(landes, TEINTE(216, 188, 138), desert);
                     if (aride > 0.0)
                     {
-                        // Des pierrailles plus sombres par places ; au plus sec, des dunes couchées en travers du vent.
-                        landes = lerp(landes, lerp(TEINTE(170, 142, 108), TEINTE(182, 154, 116), fins.r), 0.75 * aride * smoothstep(0.52, 0.66, courts.b + 0.25 * (fins.g - 0.5)));
+                        // Rien n'y cache le sol : ses dessins ont trois tailles et trois sens, pour qu'aucun ne revienne en rangées, et le plus fin s'éteint de loin.
+                        float4 moyens = BruitA(float2(0.80 * km.x - 0.60 * km.y, 0.60 * km.x + 0.80 * km.y) + 17.0, 41.0, NiveauDuBruit(41.0, kmParPixel)), grands = BruitA(float2(0.28 * km.x + 0.96 * km.y, 0.28 * km.y - 0.96 * km.x) + 71.0, 187.0, NiveauDuBruit(187.0, kmParPixel));
+                        fins = lerp(fins, 0.5, aride * smoothstep(0.05, 0.15, kmParPixel)); float taches = 0.45 * courts.b + 0.55 * moyens.b + 0.16 * (fins.g - 0.5);
+                        // De grandes étendues de pierrailles sombres, rongées à leurs bords ; des fonds clairs où l'eau a séché ; au plus sec, des dunes couchées en travers du vent.
+                        landes = lerp(landes, lerp(TEINTE(162, 134, 102), TEINTE(188, 158, 116), moyens.r), 0.72 * aride * smoothstep(0.0, 0.16, taches - lerp(0.88, 0.30, smoothstep(0.2, 0.8, grands.g))));
+                        landes = lerp(landes, TEINTE(230, 212, 172), 0.6 * aride * smoothstep(0.70, 0.88, grands.b + 0.30 * (moyens.a - 0.5)) * smoothstep(0.07, 0.02, raide));
                         float erg = desert * smoothstep(0.50, 0.62, ici.longs.g + 0.12 * (courts.r - 0.5)) * smoothstep(0.10, 0.03, raide) * (1.0 - smoothstep(0.10, 0.28, kmParPixel));
                         if (erg > 0.0) { float t = frac(dot(km, float2(0.86, 0.5)) / 1.25 + 2.6 * courts.r + 0.30 * fins.b), dos = t < 0.72 ? t / 0.72 : (1.0 - t) / 0.28; landes = lerp(landes, TEINTE(222, 192, 140) * (t < 0.72 ? lerp(0.98, 1.12, dos) : lerp(0.66, 0.86, 1.0 - dos)), 0.9 * erg); }
                     }
@@ -350,7 +354,7 @@ Shader "Forge/CarteRelief"
                     float4 bosses = lerp(BruitA(km, 1.7, NiveauDuBruit(1.7, kmParPixel)), BruitA(km, 8.3, NiveauDuBruit(8.3, kmParPixel)), smoothstep(0.03, 0.10, kmParPixel)); float rase = (1.0 - smoothstep(coeur - 0.5, coeur + 0.1, length(km - leBourg.xy) + 0.9 * (bosses.g - 0.5))) * _TerreBourg.y;
                     if (rase > 0.0) nue = lerp(nue, lerp(TEINTE(128, 130, 80), TEINTE(152, 136, 104), smoothstep(0.46, 0.70, bosses.r + 0.4 * (0.5 - saturate((coeur - length(km - leBourg.xy)) / max(coeur, 0.1))))), rase * lerp(0.22, 0.58, bosses.b) * (1.0 - smoothstep(1.2, -1.8, Temps(uv, h).x)));
                 }
-                nue *= 1.0 + 0.42 * lerp(1.0, 0.45, saturate((0.34 - Climat(uv, _TerreEtat.w)) / 0.2)) * Fines(km, 5.9, kmParPixel).x;
+                float seche = saturate((0.34 - Climat(uv, _TerreEtat.w)) / 0.2); nue *= 1.0 + 0.42 * lerp(1.0, lerp(0.45, 0.10, smoothstep(0.05, 0.15, kmParPixel)), seche) * Fines(km, 5.9, kmParPixel).x;
                 pentePeinte += rides * (1.0 - smoothstep(0.3, 0.9, kmParPixel));
                 float3 lumiere = LumiereDuSol(km, h, pentePeinte, arete, kmParPixel);
 
@@ -386,7 +390,7 @@ Shader "Forge/CarteRelief"
                     paysage = lerp(paysage, lerp(TEINTE(178, 166, 138), TEINTE(150, 143, 126), bosses.b) * lumiere, 0.78 * greve); paysage *= 1.0 - 0.42 * pres * max(visible * (1.0 - smoothstep(0.0, 0.045, cours)), 1.0 - smoothstep(0.0, 0.05, bordDeLac));
                     float rive = saturate(0.5 - cours / kmParPixel) * visible, lac = saturate(0.5 - bordDeLac / kmParPixel);
                     mouille = max(rive, lac); onde = douce * (0.88 + 0.12 * lumiere.g);
-                    if (mouille > 0.0) onde = Rider(onde, max(0.85 * smoothstep(0.0, 0.9, -cours / max(demi, 1e-3)), smoothstep(0.0, 1.3, -bordDeLac)), 0.5, 0.0, km, kmParPixel, pres * smoothstep(0.8, 2.5, max(demi, -rives.x) / kmParPixel));
+                    if (mouille > 0.0) onde = Rider(onde, max(0.85 * smoothstep(0.0, 0.9, -cours / max(demi, 1e-3)) * smoothstep(-0.40, 0.0, bordDeLac), smoothstep(0.0, 1.3, -bordDeLac)), 0.5, 0.0, km, kmParPixel, pres * smoothstep(0.8, 2.5, max(demi, -rives.x) / kmParPixel));
                     paysage = lerp(paysage, onde, mouille);
                 }
 

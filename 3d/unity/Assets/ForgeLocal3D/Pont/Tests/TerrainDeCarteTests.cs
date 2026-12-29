@@ -519,16 +519,24 @@ namespace Forge.Pont.Tests {
             Assert.IsNotEmpty(carre.Coupes); Assert.Greater(carre.EstompeEn((float)((2000 - carre.Origine.X) / 1000), (float)((100000 - carre.Origine.Y) / 1000)), .85f, "le bord coupé du carré ne s'estompe pas");
         }
 
-        // Au nord, la carte est taillée le long d'un parallèle, qui rentre sous l'enveloppe convexe des terres : la Norvège, la Suède et la Finlande s'y arrêtent
-        // sur un trait droit. Derrière elles, et derrière le golfe de Botnie qui les sépare, du papier ; à l'ouest de la Norvège, la mer est la mer.
-        private static readonly (string nom, double x, double y)[] AU_NORD = {
-            ("la Norvège", 4320000, 4300000), ("la Suède", 4600000, 4310000), ("le golfe de Botnie", 4820000, 4345000), ("l'ouest de la Finlande", 5000000, 4365000), ("l'est de la Finlande", 5250000, 4420000) };
-        [Test] public void Derriere_la_coupe_du_nord_il_n_y_a_que_du_papier() {
-            TerrainDeCarte t = EuropeDeTest.TerrainEurope; PointCarte o = t.Origine; Vector2 Ici(double x, double y) => new Vector2((float)((x - o.X) / 1000), (float)((y - o.Y) / 1000));
-            Assert.Greater(t.Coupes.Count(c => Dans(EnMetres(t, (c.x + c.z) / 2f, (c.y + c.w) / 2f), 4100000, 4560000, 4255000, 4290000)), 5, "la coupe de la Norvège n'est pas trouvée");
-            foreach (var (nom, x, y) in AU_NORD) { Vector2 p = Ici(x, y); Assert.AreEqual(0, t.CelluleEn(p.x, p.y), "échantillon faussé : au nord de la coupe, " + nom + " est à terre"); Assert.IsTrue(t.HorsCarteEn(p.x, p.y), "derrière la coupe, " + nom + " : de la mer, pas du papier"); }
-            Vector2 large = Ici(3700000, 4270000), tronc = Ici(4320000, 4200000); Assert.IsFalse(t.HorsCarteEn(large.x, large.y), "la mer entre la Norvège et les Féroé est hors de la carte"); Assert.AreEqual(0f, t.EstompeEn(large.x, large.y), "elle s'estompe");
-            Assert.AreNotEqual(0, t.CelluleEn(tronc.x, tronc.y), "échantillon faussé : le sud de la Norvège est en mer"); Assert.AreEqual(0f, t.EstompeEn(tronc.x, tronc.y), "à 60 km de la coupe, la Norvège s'estompe");
+        // Au nord, la carte est taillée le long d'un trait qui rentre sous l'enveloppe convexe des terres : des côtés de plusieurs lieux y sont sur la même droite, au
+        // mètre près, ce qu'aucune côte ne fait. Derrière lui, et derrière le bras de mer qui sépare deux terres taillées, du papier. Que ces côtés se décalent, et c'est
+        // un rivage : la mer y est la mer. La carte figée de l'Europe ne peut pas en juger : ses contours, un par cellule, sont simplifiés.
+        private static TerrainDeCarte AuNord(double decale) {
+            var terres = new List<CelluleDeCarte> { Carre(1, -140000, -30000, 80000, null, 270000), Carre(2, 440000, -30000, 80000, null, 270000) };
+            for (int k = 0; k < 8; k++) { double bas = -7000 * (3 * k % 8); terres.Add(Carre(3 + k, 40000 * (k < 4 ? k : k + 1), bas, 40000, null, 160000 - bas + (5 * k % 8) * decale)); }
+            return LeveDe(terres.ToArray());
+        }
+        [Test] public void Derriere_une_coupe_en_retrait_il_n_y_a_que_du_papier_et_devant_une_cote_la_mer() {
+            TerrainDeCarte t = AuNord(0), cote = AuNord(600); (string nom, double x)[] derriere = { ("la première terre", 80000), ("le bras de mer", 180000), ("la seconde terre", 280000) };
+            foreach (var (nom, x) in derriere) {
+                foreach (TerrainDeCarte ici in new[] { t, cote }) Assert.AreEqual(0, ici.CelluleEn((float)((x - ici.Origine.X) / 1000), (float)((200000 - ici.Origine.Y) / 1000)), "échantillon faussé : au nord de " + nom + ", une terre");
+                Assert.IsTrue(t.HorsCarteEn((float)((x - t.Origine.X) / 1000), (float)((200000 - t.Origine.Y) / 1000)), "derrière la coupe, " + nom + " : de la mer, pas du papier");
+                Assert.IsFalse(cote.HorsCarteEn((float)((x - cote.Origine.X) / 1000), (float)((200000 - cote.Origine.Y) / 1000)), "au nord d'une côte, " + nom + " : du papier, pas la mer");
+            }
+            Vector2 Ici(double x, double y) => new Vector2((float)((x - t.Origine.X) / 1000), (float)((y - t.Origine.Y) / 1000));
+            Vector2 contre = Ici(100000, 158000), loin = Ici(100000, 100000); Assert.Greater(t.EstompeEn(contre.x, contre.y), .8f, "contre la coupe, la terre ne s'estompe pas");
+            Assert.AreEqual(0f, t.EstompeEn(loin.x, loin.y), "à 60 km de la coupe, la terre s'estompe");
         }
     }
 }

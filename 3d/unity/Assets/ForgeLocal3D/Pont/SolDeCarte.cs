@@ -30,10 +30,11 @@ namespace Forge.Pont {
         // Le relief se dessine tant de fois plus haut qu'il n'est large : à l'échelle vraie, les Alpes vues d'en haut seraient un pli. Il
         // s'aplatit de `DEMI_PLEINE_KM` à `DEMI_PLATE_KM` de demi-hauteur de vue : de loin, rien de posé sur la carte ne se cache dans une vallée.
         public const float RELEVEMENT = 2.5f, DEMI_PLEINE_KM = 160f, DEMI_PLATE_KM = 480f;
-        // La teinte des pays revient sur la terre entre ces deux demi-hauteurs de vue.
-        public const float DEMI_DE_LA_TERRE_KM = 102f, DEMI_DES_PAYS_KM = 138f;
-        // Puis la carte devient une feuille de papier, dessinée à la plume (`DessinsDeCarte`), entre ces deux-ci.
-        public const float DEMI_DE_LA_FEUILLE_KM = 108f, DEMI_TOUTE_FEUILLE_KM = 146f;
+        // Le passage de la terre au papier : jusqu'à la première de ces demi-hauteurs de vue, la carte est la terre ; dès la seconde, une feuille
+        // dessinée à la plume (`DessinsDeCarte`). Entre les deux, tout s'efface et paraît, et la molette n'y laisse jamais la vue (`MoletteDeCarte`).
+        public const float DEMI_DE_LA_TERRE_KM = 88f, DEMI_DE_LA_FEUILLE_KM = 112f;
+        // Dans ce passage, la teinte des pays revient sur la terre jusqu'à la première de ces demi-hauteurs ; le papier vient depuis la seconde.
+        public const float DEMI_DES_PAYS_KM = 106f; private const float LE_PAPIER_DES_KM = 90f;
         // La couche de tout ce qui est la terre : son sol, ses arbres, ses bourgs. Une caméra qui ne voit qu'elle montre la terre seule, sans ce que
         // l'écran y trace : ni marque, ni cercle, ni terre éclaircie, ni frontière (`ChambreDeCarte`).
         public const int COUCHE = 30;
@@ -184,11 +185,11 @@ namespace Forge.Pont {
             float exact = Mathf.Max((haut.x - bas.x) / (MAILLES_EN_LARGEUR - 4), (haut.y - bas.y) / (MAILLES_EN_HAUTEUR - 4)), pas = PAS_DE_BASE_KM; while (pas < exact) pas *= 2f;
             float glisse = Mathf.SmoothStep(0f, 1f, (exact / pas - GLISSE_DEPUIS) / (1f - GLISSE_DEPUIS)), double_ = 2f * pas; Vector2 centre = (bas + haut) / 2f;
             Shader.SetGlobalVector(GRILLE, new Vector4(Mathf.Floor((centre.x - MAILLES_EN_LARGEUR * pas / 2f) / double_) * double_ + double_, Mathf.Floor((centre.y - MAILLES_EN_HAUTEUR * pas / 2f) / double_) * double_ + double_, pas, glisse));
-            Shader.SetGlobalVector(BOURG, new Vector4(BourgsDeCarte.Echelle(demi), Batie || seule ? BourgsDeCarte.Reste(demi) : 0f, 0f, 0f)); Shader.SetGlobalVector(VUE, new Vector4(kmParPixel, demi, RELEVEMENT / 1000f * Plein(demi), seule ? 0f : PartDesPays(demi)));
+            Shader.SetGlobalVector(BOURG, new Vector4(BourgsDeCarte.Echelle(demi), Batie || seule ? BourgsDeCarte.Reste(demi) : 0f, BourgsDeCarte.Gros(demi), 0f)); Shader.SetGlobalVector(VUE, new Vector4(kmParPixel, demi, RELEVEMENT / 1000f * Plein(demi), seule ? 0f : PartDesPays(demi)));
             Shader.SetGlobalVector(FEUILLE, new Vector4(seule ? 0f : Feuille(demi), 0f, 0f, 0f)); Shader.SetGlobalFloat(SEULE, seule ? 1f : 0f); return (vue, demi);
         }
         // La part du relief dessinée, celle des teintes et celle du papier, pour une vue de cette demi-hauteur.
-        public static float Feuille(float demi) => Mathf.SmoothStep(0f, 1f, Mathf.Log(Mathf.Max(demi, 1e-3f) / DEMI_DE_LA_FEUILLE_KM) / Mathf.Log(DEMI_TOUTE_FEUILLE_KM / DEMI_DE_LA_FEUILLE_KM));
+        public static float Feuille(float demi) => Mathf.SmoothStep(0f, 1f, Mathf.Log(Mathf.Max(demi, 1e-3f) / LE_PAPIER_DES_KM) / Mathf.Log(DEMI_DE_LA_FEUILLE_KM / LE_PAPIER_DES_KM));
         public static float Plein(float demi) => 1f - Mathf.SmoothStep(0f, 1f, (demi - DEMI_PLEINE_KM) / (DEMI_PLATE_KM - DEMI_PLEINE_KM));
         public static float PartDesPays(float demi) => Mathf.SmoothStep(0f, 1f, Mathf.Log(Mathf.Max(demi, 1e-3f) / DEMI_DE_LA_TERRE_KM) / Mathf.Log(DEMI_DES_PAYS_KM / DEMI_DE_LA_TERRE_KM));
     }
