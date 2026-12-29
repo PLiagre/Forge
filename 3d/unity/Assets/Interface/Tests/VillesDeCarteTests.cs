@@ -7,9 +7,9 @@ using Text = UnityEngine.UI.Text;
 
 namespace Forge.Interface.Tests
 {
-    // Les villes servies par la carte, chacune une figurine posée sur le sol. La carte témoin a trois terres carrées
-    // de 40 km côte à côte, chacune avec sa ville en son milieu : 500, 5 000 et 80 000 habitants. À 40 km l'une de
-    // l'autre, leurs figurines, de 5 à 9 km de rayon, ne se touchent pas.
+    // Les villes servies par la carte, chacune une ville en miniature debout sur le sol. La carte témoin a trois terres carrées
+    // de 40 km côte à côte, chacune avec sa ville en son milieu : 500, 5 000 et 80 000 habitants. Une miniature a la même taille à
+    // l'écran à toute hauteur : à 40 km l'une de l'autre, elles ne se touchent que de loin.
     public sealed class VillesDeCarteTests
     {
         const int ECRAN_PX = 900;
@@ -39,44 +39,47 @@ namespace Forge.Interface.Tests
 
         [Test] public void La_taille_d_une_ville_suit_ses_habitants_entre_la_moins_et_la_plus_peuplee()
         {
-            Assert.That((VillesDeCarte.Taille(500, 500, 80000), VillesDeCarte.Taille(80000, 500, 80000)), Is.EqualTo((1, FormesDeCarte.TAILLE_MAX)), "la moins peuplée n'est pas un bourg, ou la plus peuplée une cité");
-            int avant = 0; for (long h = 500; h <= 80000; h += 500) { int t = VillesDeCarte.Taille(h, 500, 80000); Assert.That(t, Is.InRange(avant, FormesDeCarte.TAILLE_MAX), "la taille baisse quand les habitants montent, à " + h); avant = t; }
+            Assert.That((VillesDeCarte.Taille(500, 500, 80000), VillesDeCarte.Taille(80000, 500, 80000)), Is.EqualTo((1, VignettesDeCarte.TAILLE_MAX)), "la moins peuplée n'est pas un bourg, ou la plus peuplée une cité");
+            int avant = 0; for (long h = 500; h <= 80000; h += 500) { int t = VillesDeCarte.Taille(h, 500, 80000); Assert.That(t, Is.InRange(avant, VignettesDeCarte.TAILLE_MAX), "la taille baisse quand les habitants montent, à " + h); avant = t; }
             // L'échelle est logarithmique : dix fois les habitants de la moins peuplée valent la taille du milieu.
             Assert.That(VillesDeCarte.Taille(5000, 500, 80000), Is.EqualTo(2)); Assert.That(VillesDeCarte.Taille(1200, 500, 80000), Is.EqualTo(1)); Assert.That(VillesDeCarte.Taille(40000, 500, 80000), Is.EqualTo(3));
             // Des villes toutes pareilles ont la taille du milieu ; hors des bornes, la plus proche.
-            Assert.That((VillesDeCarte.Taille(700, 700, 700), VillesDeCarte.Taille(100, 500, 80000), VillesDeCarte.Taille(900000, 500, 80000)), Is.EqualTo((2, 1, FormesDeCarte.TAILLE_MAX)));
+            Assert.That((VillesDeCarte.Taille(700, 700, 700), VillesDeCarte.Taille(100, 500, 80000), VillesDeCarte.Taille(900000, 500, 80000)), Is.EqualTo((2, 1, VignettesDeCarte.TAILLE_MAX)));
         }
 
         [Test] public void Chaque_ville_servie_a_sa_figurine_sur_le_sol_a_la_taille_de_ses_habitants()
         {
             villes.Pas(); Assert.That(villes.Posees, Is.EqualTo(3)); Assert.That(racine.transform.Find(VillesDeCarte.RACINE).childCount, Is.EqualTo(3));
-            Color cuivre = SocleInterface.Couleur("cuivre"); cuivre.a = 1f; Material matiere = null; int taille = 0;
+            Material matiere = null; int taille = 0;
             foreach (var (nom, habitants, x) in VILLES)
             {
                 Transform f = Figurine(nom); Assert.That(f, Is.Not.Null, "pas de figurine pour " + nom); taille++;
                 Assert.That((f.localPosition - carte.PositionSurLaCarte(new PointCarte(x, 20000), 0f).Value).magnitude, Is.LessThan(1e-4f), nom + " n'est pas posée sur le sol à sa place");
-                Assert.That(f.GetComponent<MeshFilter>().sharedMesh.name, Is.EqualTo("Bourg de taille " + taille), nom + " n'a pas la taille de ses " + habitants + " habitants");
-                var rendu = f.GetComponent<MeshRenderer>(); Assert.That((Color32)rendu.sharedMaterial.color, Is.EqualTo((Color32)cuivre), "les toits de " + nom + " ne sont pas au cuivre du socle");
-                Assert.That(rendu.sharedMaterial.shader.name, Is.EqualTo(FormesDeCarte.SHADER)); if (matiere == null) matiere = rendu.sharedMaterial; Assert.That(rendu.sharedMaterial, Is.SameAs(matiere), "les villes ne partagent pas leur matériau");
-                Assert.That(f.GetComponent<Collider>(), Is.Null);
+                Assert.That(f.GetComponent<MeshFilter>().sharedMesh.name, Is.EqualTo("Ville de façon " + PlanDeBourg.TEMPERE + ", taille " + taille), nom + " n'a pas la taille de ses " + habitants + " habitants");
+                var rendu = f.GetComponent<MeshRenderer>(); Assert.That(rendu.sharedMaterial.shader.name, Is.EqualTo(VignettesDeCarte.SHADER)); Assert.That(rendu.sharedMaterial.GetTexture(VignettesDeCarte.IMAGE), Is.SameAs(Resources.Load<DecorDeCarte>(DecorDeCarte.RESSOURCE).villes), nom + " ne montre pas la planche des villes");
+                if (matiere == null) matiere = rendu.sharedMaterial; Assert.That(rendu.sharedMaterial, Is.SameAs(matiere), "les villes ne partagent pas leur matériau");
+                Assert.That(f.GetComponent<Collider>(), Is.Null); Assert.That(f.Find(VillesDeCarte.ECU), Is.Null, nom + " porte un écu sans être une capitale");
             }
             // Un second passage ne repose rien.
             Transform alba = Figurine("Alba"); villes.Pas(); Assert.That(Figurine("Alba"), Is.SameAs(alba)); Assert.That(racine.transform.Find(VillesDeCarte.RACINE).childCount, Is.EqualTo(3));
         }
 
-        [Test] public void De_loin_la_figurine_garde_sa_taille_a_l_ecran_et_le_nom_se_range_au_sud_d_elle()
+        // Une miniature a la même taille à l'écran de près et à mi-hauteur, un peu moins de très loin, et le nom de la ville se range juste sous elle.
+        [Test] public void Une_ville_garde_sa_taille_a_l_ecran_et_son_nom_se_range_sous_elle()
         {
-            // De près : 900 pixels pour 40 km, un bourg de 10 km en fait 225 ; il garde sa taille.
-            camera.orthographicSize = 20; villes.Pas(); Transform alba = Figurine("Alba"), nom = Nom("Alba"); float rayon = FormesDeCarte.RayonDuBourg(1);
-            Assert.That(nom, Is.Not.Null, "la carte n'a pas nommé Alba"); Assert.That(alba.localScale, Is.EqualTo(Vector3.one), "de près, la figurine est grossie");
-            float kmParPixel = 40f / ECRAN_PX; Assert.That(alba.localPosition.z - nom.localPosition.z, Is.EqualTo(rayon + VillesDeCarte.MARGE_DU_NOM_PX * kmParPixel).Within(1e-3f), "le nom n'est pas rangé au sud du socle");
-            Assert.That(nom.localPosition.x, Is.EqualTo(alba.localPosition.x).Within(1e-4f)); Assert.That(nom.localPosition.y, Is.EqualTo(carte.SurLeSol(nom.localPosition.x, nom.localPosition.z, CarteDessinee.HAUTEUR_NOM).y).Within(1e-4f), "le nom n'est pas au-dessus du sol");
-            // De loin : 900 pixels pour 4 000 km ; la figurine est grossie jusqu'à sa taille minimale, et le nom s'écarte avec elle.
-            camera.orthographicSize = 2000; villes.Pas(); kmParPixel = 4000f / ECRAN_PX; float echelle = alba.localScale.x;
-            Assert.That(2f * rayon * echelle / kmParPixel, Is.EqualTo(VillesDeCarte.MIN_PX).Within(1e-2f), "de loin, la figurine n'a pas sa taille minimale à l'écran"); Assert.That(echelle, Is.GreaterThan(5f));
-            Assert.That(alba.localPosition.z - nom.localPosition.z, Is.EqualTo(rayon * echelle + VillesDeCarte.MARGE_DU_NOM_PX * kmParPixel).Within(1e-2f), "de loin, le nom n'est plus au sud du socle");
-            // La vue revenue, la figurine reprend sa taille.
-            camera.orthographicSize = 20; villes.Pas(); Assert.That(alba.localScale, Is.EqualTo(Vector3.one));
+            const float ECRAN = ECRAN_PX / CalquesCarte.ECRAN_DE_REFERENCE_PX; float pied = Resources.Load<DecorDeCarte>(DecorDeCarte.RESSOURCE).pied; int vues = 0;
+            foreach (var (demi, part) in new[] { (20f, 1f), (200f, 1f), (2000f, VillesDeCarte.PART_DE_LOIN), (20f, 1f) })
+            {
+                camera.orthographicSize = demi; villes.Pas(); Transform alba = Figurine("Alba"), nom = Nom("Alba"); float kmParPixel = 2f * demi / ECRAN_PX, cotePx = alba.localScale.x / kmParPixel; vues++;
+                Assert.That(cotePx, Is.EqualTo(VillesDeCarte.CotePx(1, false) * ECRAN * part).Within(1e-2f), "à " + demi + " km de demi-hauteur, la ville n'a pas sa taille à l'écran");
+                Assert.That(nom, Is.Not.Null, "la carte n'a pas nommé Alba"); Assert.That(nom.localPosition.x, Is.EqualTo(alba.localPosition.x).Within(1e-4f));
+                Assert.That(alba.localPosition.z - nom.localPosition.z, Is.EqualTo((pied * cotePx + VillesDeCarte.MARGE_DU_NOM_PX * ECRAN) * kmParPixel).Within(1e-3f * demi), "à " + demi + " km, le nom n'est pas rangé sous la ville");
+                Assert.That(nom.localPosition.y, Is.EqualTo(carte.SurLeSol(nom.localPosition.x, nom.localPosition.z, CarteDessinee.HAUTEUR_NOM).y).Within(1e-4f), "le nom n'est pas au-dessus du sol");
+            }
+            Assert.That(vues, Is.EqualTo(4), "échantillon vide");
+            // Une ville plus peuplée est plus grande, et une capitale plus grande qu'une ville de sa taille.
+            for (int forme = 1; forme < VignettesDeCarte.TAILLE_MAX; forme++) Assert.That(VillesDeCarte.CotePx(forme + 1, false), Is.GreaterThan(VillesDeCarte.CotePx(forme, false)), "taille " + forme);
+            for (int forme = 1; forme <= VignettesDeCarte.CHATEAU; forme++) Assert.That(VillesDeCarte.CotePx(forme, true), Is.GreaterThan(VillesDeCarte.CotePx(forme, false)), "taille " + forme);
         }
 
         // De près, les trois villes, à 40 km l'une de l'autre, se voient toutes avec leur nom. De trop loin, aucune n'est une
@@ -94,7 +97,7 @@ namespace Forge.Interface.Tests
         }
 
         // Deux villes à 8 km l'une de l'autre, de part et d'autre d'une frontière de terres : vues à un km par pixel, leurs
-        // figurines de seize pixels se recouvriraient : la moins peuplée se cache avec son nom.
+        // miniatures se recouvriraient : la moins peuplée se cache avec son nom.
         [Test] public void La_ville_la_plus_peuplee_cache_celle_qu_elle_recouvrirait()
         {
             Fermer(); Monter(new[] { ("Alba", 500L, 36000.0), ("Cerda", 80000L, 44000.0) });
@@ -109,21 +112,21 @@ namespace Forge.Interface.Tests
         [Test] public void Une_ville_cotiere_repond_sur_toute_sa_figurine_meme_sur_la_mer()
         {
             Fermer(); Monter(new[] { ("Alba", 500L, 20000d), ("Brivas", 5000L, 60000d), ("Port", 80000L, 123000d) });
-            villes.Pas(); var port = villes.Figurines.Single(f => f.ville == "Port");
+            camera.orthographicSize = 100f; villes.Pas(); var port = villes.Figurines.Single(f => f.ville == "Port");
             Vector3 Monde(Vector3 local) => racine.transform.TransformPoint(local);
             Assert.That(port.montree && port.rayonKm > 3.5f, Is.True, "échantillon faussé : la figurine du port est cachée ou ne couvre pas la côte (" + port.rayonKm + " km)");
-            Assert.That(carte.Terrain.CelluleEn(port.pied.x, port.pied.z), Is.EqualTo((ushort)0), "échantillon faussé : le pied du port n'est pas sur la mer");
+            Assert.That(carte.Terrain.CelluleEn(port.centre.x, port.centre.z), Is.EqualTo((ushort)0), "échantillon faussé : le milieu du port n'est pas sur la mer");
             int points = 0;
             for (int k = -1; k < 8; k++)
             {
-                Vector3 ici = port.pied + (k < 0 ? Vector3.zero : new Vector3(Mathf.Cos(k * Mathf.PI / 4f), 0f, Mathf.Sin(k * Mathf.PI / 4f)) * .9f * port.rayonKm);
+                Vector3 ici = port.centre + (k < 0 ? Vector3.zero : new Vector3(Mathf.Cos(k * Mathf.PI / 4f), 0f, Mathf.Sin(k * Mathf.PI / 4f)) * .9f * port.rayonKm);
                 var lieu = carte.LieuSous(Monde(ici)); points++;
                 Assert.That(lieu.HasValue && lieu.Value.cellule.CellId == 30 && lieu.Value.rang == 0, Is.True, "sous la figurine du port, en " + ici + ", " + (lieu.HasValue ? "la terre " + lieu.Value.cellule.CellId : "la mer"));
             }
             Assert.That(points, Is.EqualTo(9), "échantillon vide");
             // Contre-épreuve : à 5 km au-delà de la figurine, la mer ; et une figurine cachée ne couvre rien.
-            Assert.That(carte.LieuSous(Monde(port.pied + Vector3.right * (port.rayonKm + 5f))), Is.Null, "au-delà de la figurine, la mer rend un lieu");
-            carte.Ancrer(new object(), port.pied, 30, 0f); Assert.That(carte.LieuSous(Monde(port.pied + Vector3.right * (port.rayonKm + 5f))), Is.Null, "une ancre de rayon nul couvre la mer");
+            Assert.That(carte.LieuSous(Monde(port.centre + Vector3.right * (port.rayonKm + 5f))), Is.Null, "au-delà de la figurine, la mer rend un lieu");
+            carte.Ancrer(new object(), port.centre, 30, 0f); Assert.That(carte.LieuSous(Monde(port.centre + Vector3.right * (port.rayonKm + 5f))), Is.Null, "une ancre de rayon nul couvre la mer");
         }
     }
 
@@ -174,7 +177,7 @@ namespace Forge.Interface.Tests
                 Assert.That(Figurine(grande).localScale.x, Is.EqualTo(VillesDeCarte.RayonDuDisque(grande.Population)).Within(1e-3f), "le disque de " + grande.Nom + " n'est pas à la mesure commune");
             }
             finally { europe.Calques.Legende.BoutonDu(ModeDeCarte.Politique).Clic.onClick.Invoke(); europe.Peindre(); europe.Villes.Pas(); }
-            Assert.That(europe.Villes.EnDisques, Is.False); Assert.That(Figurine(grande).GetComponent<MeshFilter>().sharedMesh.name, Does.StartWith("Capitale de taille").Or.StartWith("Bourg"), "la figurine ne revient pas sur la carte politique");
+            Assert.That(europe.Villes.EnDisques, Is.False); Assert.That(Figurine(grande).GetComponent<MeshFilter>().sharedMesh.name, Does.StartWith("Ville "), "la miniature ne revient pas sur la carte politique");
         }
 
         // Chaque ville servie et chaque capitale posée, vue de près (150 km de demi-hauteur), répond au survol et au clic sur
@@ -188,13 +191,13 @@ namespace Forge.Interface.Tests
             {
                 foreach (var f0 in toutes)
                 {
-                    camera.transform.position = new Vector3(f0.pied.x, 5000f, f0.pied.z); camera.orthographicSize = 150f; europe.Villes.Pas();
-                    var f = europe.Villes.Figurines.First(x => x.ville == f0.ville && x.pied == f0.pied);
+                    camera.transform.position = new Vector3(f0.centre.x, 5000f, f0.centre.z); camera.orthographicSize = 150f; europe.Villes.Pas();
+                    var f = europe.Villes.Figurines.First(x => x.ville == f0.ville);
                     if (!f.montree) { cachees++; continue; }
                     jugees++;
                     for (int k = -1; k < 8; k++)
                     {
-                        Vector3 ici = f.pied + (k < 0 ? Vector3.zero : new Vector3(Mathf.Cos(k * Mathf.PI / 4f), 0f, Mathf.Sin(k * Mathf.PI / 4f)) * .9f * f.rayonKm);
+                        Vector3 ici = f.centre + (k < 0 ? Vector3.zero : new Vector3(Mathf.Cos(k * Mathf.PI / 4f), 0f, Mathf.Sin(k * Mathf.PI / 4f)) * .9f * f.rayonKm);
                         if (europe.Carte.LieuSous(europe.Racine.transform.TransformPoint(ici)) == null) { muettes.Add(f.ville + (k < 0 ? " (pied)" : " (vers " + k * 45 + "°)")); }
                     }
                 }
@@ -205,7 +208,7 @@ namespace Forge.Interface.Tests
             Assert.That(muettes, Is.Empty, muettes.Count + " points muets sous une figurine : " + string.Join(", ", muettes.Take(20)));
             // Contre-épreuve : la mer Ionienne, à plus de 100 km de toute figurine, ne rend aucun lieu.
             Vector2 ionienne = europe.Ici(new PointCarte(5030000, 1545000));
-            Assert.That(toutes.Min(f => Vector2.Distance(ionienne, new Vector2(f.pied.x, f.pied.z))), Is.GreaterThan(100f), "échantillon faussé : une figurine est près de la mer Ionienne");
+            Assert.That(toutes.Min(f => Vector2.Distance(ionienne, new Vector2(f.centre.x, f.centre.z))), Is.GreaterThan(100f), "échantillon faussé : une figurine est près de la mer Ionienne");
             Assert.That(europe.Carte.LieuSous(europe.Racine.transform.TransformPoint(new Vector3(ionienne.x, 0f, ionienne.y))), Is.Null, "la mer Ionienne rend un lieu");
         }
 
@@ -234,12 +237,12 @@ namespace Forge.Interface.Tests
             {
                 var c = CapitaleDe(pays);
                 Assert.That((c.nom, (new Vector2(c.pied.x, c.pied.z) - attendue.Value.place).magnitude < 1e-2f), Is.EqualTo((attendue.Value.nom, true)), pays + " n'a pas sa capitale au siège servi");
-                Assert.That(c.figurine.GetComponent<MeshFilter>().sharedMesh.name, Does.StartWith("Capitale de taille"), pays + " : sa capitale n'est pas marquée");
+                Assert.That(c.figurine.Find(VillesDeCarte.ECU)?.gameObject.activeSelf, Is.True, pays + " : sa capitale ne porte pas d'écu");
                 Assert.That(c.texte != null && c.texte.text == attendue.Value.nom, Is.True, pays + " : sa capitale n'est pas nommée");
             }
             var marquees = new HashSet<Transform>(europe.Villes.Capitales.Select(c => c.figurine));
             var autres = europe.Racine.transform.Find(VillesDeCarte.RACINE).Cast<Transform>().Where(f => !marquees.Contains(f)).ToList();
-            Assert.That(autres, Is.Not.Empty, "échantillon vide : toutes les villes sont des capitales"); Assert.That(autres.All(f => f.GetComponent<MeshFilter>().sharedMesh.name.StartsWith("Bourg")), Is.True, "une ville qui n'est pas une capitale en porte la marque");
+            Assert.That(autres, Is.Not.Empty, "échantillon vide : toutes les villes sont des capitales"); Assert.That(autres.Any(f => f.Find(VillesDeCarte.ECU) != null), Is.False, "une ville qui n'est pas une capitale porte un écu");
             Assert.That(europe.Villes.Capitales.Any(c => c.figurine.parent == europe.Racine.transform.Find(VillesDeCarte.RACINE) && c.texte.transform.parent.name == VillesDeCarte.NOMS), Is.True, "échantillon vide : aucune capitale n'est une ville de la carte");
             // Un siège qui ne se place pas se déclare, avec sa raison.
             Assert.That(europe.Villes.Introuvables.Select(i => i.pays), Is.EquivalentTo(attendues.Where(a => a.Value == null).Select(a => a.Key)), "les sièges déclarés introuvables ne sont pas ceux qu'aucune réponse ne place");
@@ -259,7 +262,7 @@ namespace Forge.Interface.Tests
             SiegeDeLAtlas biskra = Forge.Pont.Tests.EuropeDeTest.AtlasEurope.Sieges.Single(s => s.Nom == "Biskra");
             string zab = Terres.Pays.Single(p => p.Maison?.Id == biskra.Maison).Id; var c = CapitaleDe(zab);
             Assert.That(c.nom, Is.EqualTo("Biskra")); Assert.That((new Vector2(c.pied.x, c.pied.z) - europe.Ici(biskra.Point)).magnitude, Is.LessThan(1e-2f), "Biskra n'est pas au point de son siège");
-            Assert.That(c.texte.text, Is.EqualTo("Biskra")); Assert.That(c.figurine.GetComponent<MeshFilter>().sharedMesh.name, Does.StartWith("Capitale de taille"));
+            Assert.That(c.texte.text, Is.EqualTo("Biskra")); Assert.That(c.figurine.GetComponent<MeshFilter>().sharedMesh.name, Does.EndWith(", château"), "un siège dont les habitants ne sont pas servis n'est pas un château");
             // Vue de près, Biskra se montre avec son nom.
             europe.Voir(new Vector2(c.pied.x, c.pied.z), 150f);
             Assert.That(c.figurine.gameObject.activeSelf, Is.True, "la figurine de Biskra est cachée");

@@ -3,20 +3,18 @@ using System.Collections.Generic;
 using UnityEngine;
 
 namespace Forge.Pont {
-    // Les figurines posées sur la carte, faites par le code : un bourg (sa silhouette en relief, d'autant plus haute
-    // qu'il est grand) et une armée (une bannière, puis un carré de piquiers en marche ou des tentes au siège). Chacune tient sur un socle, comme un pion : son dessus se lit de loin comme un disque de couleur, son
+    // Les figurines posées sur la carte, faites par le code : une armée (une bannière, puis un carré de piquiers en marche ou des tentes au siège), et le disque d'une
+    // ville sur la carte de la population. Chacune tient sur un socle, comme un pion : son dessus se lit de loin comme un disque de couleur, son
     // bord sombre la détache du terrain et descend sous son pied pour cacher la pente. Un seul maillage par figurine,
     // à facettes, en km de la carte, son centre au pied du socle.
     // La couleur est par sommet : celle de la pierre, du bois ou du métal, donnée telle quelle ; une couleur absente
-    // dit une part teintée, dont les sommets, d'alpha 1, prennent la teinte du matériau — celle du maître d'un lieu
-    // sur le dessus de son socle, celle du pays d'une armée sur son socle et son étoffe. Du décor : aucune forme ne
+    // dit une part teintée, dont les sommets, d'alpha 1, prennent la teinte du matériau : celle du pays d'une armée
+    // sur son socle et son étoffe. Du décor : aucune forme ne
     // dit un nombre du monde, et la même figurine demandée deux fois est la même.
     public static class FormesDeCarte {
         public const string SHADER = "Forge/FormeDeCarte";
-        // La plus grande taille d'un bourg ; le rayon du socle de chaque taille, et de celui d'une armée, en km.
-        public const int TAILLE_MAX = 3; public const float RAYON_DE_L_ARMEE_KM = 5.5f, HAUTEUR_DU_SOCLE_KM = 0.3f, HAUTEUR_DE_LA_SILHOUETTE_KM = 1.3f;
-        private static readonly float[] RAYONS = { 3.2f, 5f, 7f, 9f };
-        public static float RayonDuBourg(int taille) => RAYONS[Mathf.Clamp(taille, 0, TAILLE_MAX)];
+        // Le rayon du socle d'une armée, et l'épaisseur d'un socle, en km.
+        public const float RAYON_DE_L_ARMEE_KM = 5.5f, HAUTEUR_DU_SOCLE_KM = 0.3f;
 
         // Un matériau de figurine à cette teinte ; faute du shader des figurines, celui de base, d'une seule couleur.
         public static Material Matiere(Color teinte) {
@@ -39,33 +37,6 @@ namespace Forge.Pont {
             Transform c = camera.transform; float profondeur = Vector3.Dot(monde - c.position, c.forward);
             if (!camera.orthographic && profondeur <= camera.nearClipPlane) return 0f;
             return (camera.orthographic ? 2f * camera.orthographicSize : 2f * profondeur * Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad / 2f)) / camera.pixelHeight;
-        }
-
-        // Un bourg de la taille donnée, de 0 (un hameau) à `TAILLE_MAX` (une cité) : sa silhouette couchée sur son socle, le nord en
-        // haut, comme le signe d'une ville sur une carte ancienne, car la carte se regarde d'en haut et de loin. Une maison, une
-        // église et sa flèche, une porte entre deux tours, un château à trois tours. Les flancs de la silhouette sont de `pierre`, le
-        // bord de son socle de la couleur `bord` ; la silhouette et le dessus du socle sont de la couleur donnée, ou teintés quand
-        // elle est absente.
-        public static Mesh Bourg(int taille, Color pierre, Color bord, Color? toits, Color? dessus) {
-            taille = Mathf.Clamp(taille, 0, TAILLE_MAX); var c = new Chantier(); float rayon = RAYONS[taille]; c.Socle(rayon, dessus, bord);
-            // Une pièce de la silhouette : un pan droit de l'ouest à l'est et du sud au nord, ou un toit pointu sur sa base ; en rayons du socle.
-            void Pan(float ouest, float est, float sud, float nord) => c.Dalle(toits, pierre, HAUTEUR_DU_SOCLE_KM, HAUTEUR_DE_LA_SILHOUETTE_KM, 0f, new Vector2(ouest, sud) * rayon, new Vector2(est, sud) * rayon, new Vector2(est, nord) * rayon, new Vector2(ouest, nord) * rayon);
-            void Toit(float ouest, float est, float bas, float pointe) => c.Dalle(toits, pierre, HAUTEUR_DU_SOCLE_KM, HAUTEUR_DE_LA_SILHOUETTE_KM, 0f, new Vector2(ouest, bas) * rayon, new Vector2(est, bas) * rayon, new Vector2((ouest + est) / 2f, pointe) * rayon);
-            if (taille == 0) { Pan(-.4f, .4f, -.48f, 0f); Toit(-.56f, .56f, 0f, .54f); }
-            else if (taille == 1) {
-                Pan(-.52f, -.16f, -.48f, .18f); Toit(-.6f, -.08f, .18f, .74f); Pan(-.16f, .6f, -.48f, -.1f);
-                c.Dalle(toits, pierre, HAUTEUR_DU_SOCLE_KM, HAUTEUR_DE_LA_SILHOUETTE_KM, 0f, new Vector2(-.16f, -.1f) * rayon, new Vector2(.7f, -.1f) * rayon, new Vector2(.5f, .18f) * rayon, new Vector2(-.16f, .18f) * rayon);
-            } else if (taille == 2) {
-                foreach (int cote in new[] { -1, 1 }) {
-                    void Aile(float dedans, float dehors, float sud, float nord) => Pan(cote < 0 ? -dehors : dedans, cote < 0 ? -dedans : dehors, sud, nord);
-                    Aile(.32f, .72f, -.48f, .3f); Aile(.32f, .45f, .3f, .48f); Aile(.59f, .72f, .3f, .48f); Aile(.14f, .32f, -.48f, -.08f);
-                }
-                Pan(-.32f, .32f, -.08f, .12f);
-            } else {
-                Pan(-.2f, .2f, -.48f, .3f); Toit(-.29f, .29f, .3f, .84f);
-                foreach (int cote in new[] { -1, 1 }) { float o = cote < 0 ? -.76f : .44f, m = cote < 0 ? -.44f : .2f; Pan(o, o + .32f, -.48f, .02f); Toit(o - .07f, o + .39f, .02f, .46f); Pan(m, m + .24f, -.48f, -.14f); }
-            }
-            return c.Finir("Bourg de taille " + taille);
         }
 
         // Une armée, sur un socle au dessus teinté : sa bannière à l'étoffe teintée, qui la domine, et un carré de piquiers

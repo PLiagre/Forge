@@ -15,11 +15,11 @@ namespace Forge.Pont {
         // Les essences, dans l'ordre où le shader les nomme.
         public static readonly string[] ESSENCES = { "chene", "hetre", "tilleul", "frene", "bouleau", "peuplier", "saule", "fruitier", "meleze", "epicea", "sapin", "pin", "parasol", "cypres", "olivier", "yeuse", "palmier", "buisson", "genet", "bruyere", "roseau", "rocher" };
         // L'écart entre deux places au plus près, en km, puis en parts de la demi-hauteur de la vue. Un mètre d'un arbre, en km ; un arbre grandit
-        // avec la vue au-delà de cette demi-hauteur, et s'efface entre les deux dernières.
-        private const float ECART_KM = 0.36f, ECART = 0.0112f, KM_PAR_METRE = 0.040f, DEMI_VRAIE_KM = 30f, EFFACES_DE_KM = 120f, EFFACES_A_KM = 185f;
+        // avec la vue au-delà de cette demi-hauteur ; entre les deux dernières, les arbres s'en vont un à un, chacun à sa taille.
+        private const float ECART_KM = 0.36f, ECART = 0.0112f, KM_PAR_METRE = 0.040f, DEMI_VRAIE_KM = 30f, EFFACES_DE_KM = 108f, EFFACES_A_KM = 142f;
         // Un arbre s'écarte au plus de tant de km de sa place : la grille déborde de la vue d'autant.
         private const float DEBORD_KM = 4f; private const int NIVEAUX = 4, ARBRES_MAX = 400000, FORMES_MAX = 64;
-        private static readonly int GRILLE = Shader.PropertyToID("_Arbres"), CADRE = Shader.PropertyToID("_ArbresCadre"), PLANTS = Shader.PropertyToID("_Plants");
+        private static readonly int GRILLE = Shader.PropertyToID("_Arbres"), CADRE = Shader.PropertyToID("_ArbresCadre"), PLANTS = Shader.PropertyToID("_Plants"), RESTE = Shader.PropertyToID("_ArbresReste");
         private readonly Material materiau; private readonly GraphicsBuffer indices, aucun; private readonly MaterialPropertyBlock bloc = new MaterialPropertyBlock(), desPlants = new MaterialPropertyBlock(); private readonly int passeDesOmbres;
         public int Places { get; private set; } // au dernier dessin
 
@@ -56,7 +56,7 @@ namespace Forge.Pont {
             float rang = Mathf.Max(0f, Mathf.Log(demi * ECART / ECART_KM, 2f)); int niveau = Mathf.Min((int)rang, NIVEAUX); float ecart = ECART_KM * (1 << niveau), passage = Mathf.Clamp01(rang - niveau);
             int i0 = Mathf.FloorToInt((vue.xMin - DEBORD_KM) / ecart), j0 = Mathf.FloorToInt((vue.yMin - DEBORD_KM) / ecart), i1 = Mathf.CeilToInt((vue.xMax + DEBORD_KM) / ecart), j1 = Mathf.CeilToInt((vue.yMax + DEBORD_KM) / ecart), colonnes = i1 - i0 + 1, rangees = j1 - j0 + 1;
             if (colonnes <= 0 || rangees <= 0) return false; if ((long)colonnes * rangees > ARBRES_MAX) rangees = ARBRES_MAX / colonnes;
-            bloc.Clear(); bloc.SetVector(GRILLE, new Vector4(ECART_KM, niveau, passage, KM_PAR_METRE * Mathf.Max(1f, demi / DEMI_VRAIE_KM) * reste)); bloc.SetVector(CADRE, new Vector4(i0, j0, colonnes, 0f)); Places = colonnes * rangees; return true;
+            bloc.Clear(); bloc.SetVector(GRILLE, new Vector4(ECART_KM, niveau, passage, KM_PAR_METRE * Mathf.Max(1f, demi / DEMI_VRAIE_KM))); bloc.SetVector(CADRE, new Vector4(i0, j0, colonnes, 0f)); bloc.SetFloat(RESTE, reste); Places = colonnes * rangees; return true;
         }
         public void Dessiner(Camera camera, Rect vue, float demi, Transform carte) { if (Cadrer(vue, demi)) Dessiner(camera, carte, bloc, Places); }
         private void Dessiner(Camera camera, Transform carte, MaterialPropertyBlock avec, int nombre) => Graphics.RenderPrimitivesIndexed(new RenderParams(materiau) { worldBounds = new Bounds(carte.position, Vector3.one * 1e5f), matProps = avec, camera = camera, layer = SolDeCarte.COUCHE, shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false }, MeshTopology.Triangles, indices, 6, 0, nombre);

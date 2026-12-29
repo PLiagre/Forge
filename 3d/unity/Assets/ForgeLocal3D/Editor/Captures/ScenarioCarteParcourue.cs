@@ -139,13 +139,13 @@ namespace ForgeLocal3D.Captures
             Vector2 cible = Milieu(carte); int glisses = 0;
             for (; glisses < ESSAIS_DE_GLISSER; glisses++)
             {
-                Vector2 ecart = cible - Ecran(carte, figurine.pied);
+                Vector2 ecart = cible - Ecran(carte, figurine.centre);
                 if (ecart.magnitude <= ARRIVEE_PX) break;
                 var g = Glisser(carte, cabinet, cible, cible + Vector2.ClampMagnitude(ecart, PAS_DU_GLISSER_PX)); while (g.MoveNext()) yield return null;
                 yield return null; // la caméra se pose sur la vue à l'image suivante
             }
             for (int i = 0; i < IMAGES_DE_POSE; i++) yield return null;
-            Vector2 ici = Ecran(carte, figurine.pied);
+            Vector2 ici = Ecran(carte, figurine.centre);
             if (!PixelsLibres(carte).Contains(ici)) throw Faux(nom + " n'est pas dans la partie libre de l'écran après " + glisses + " glissers : en " + ici + ", partie libre " + PixelsLibres(carte));
         }
 
@@ -154,10 +154,10 @@ namespace ForgeLocal3D.Captures
         static IEnumerator Visiter(CarteDessinee carte, CabinetDeCarte cabinet, CarteDeLaGuerre guerre, string nom)
         {
             var amenee = Amener(carte, cabinet, nom); while (amenee.MoveNext()) yield return null;
-            var villes = Villes(carte); var figurine = villes.Figurines.First(f => f.ville == nom); Vector2 ici = Ecran(carte, figurine.pied);
+            var villes = Villes(carte); var figurine = villes.Figurines.First(f => f.ville == nom); Vector2 ici = Ecran(carte, figurine.centre);
             if (!figurine.montree) throw Faux("la figurine de " + nom + " est cachée");
             // Au sud-est du pied, aux six dixièmes du rayon de la figurine à l'écran : là où le testeur l'a cliquée.
-            float rayonPx = (Ecran(carte, figurine.pied + Vector3.right * figurine.rayonKm) - ici).magnitude;
+            float rayonPx = (Ecran(carte, figurine.centre + Vector3.right * figurine.rayonKm) - ici).magnitude;
             Vector2 clic = ici + new Vector2(.6f, -.6f) * rayonPx;
             if (cabinet.HorsCarte(clic)) throw Faux("le clic sur " + nom + " en " + clic + " tombe sur l'interface");
             var fiche = carte.GetComponent<FicheDeCellule>() ?? throw Faux("pas de fiche sur la carte");
@@ -205,7 +205,7 @@ namespace ForgeLocal3D.Captures
             Vector3 vu = carte.camera.WorldToViewportPoint(mot.position);
             if (!mot.gameObject.activeInHierarchy || vu.z <= 0f || !libre.Contains(vu)) throw Faux("« hors de la carte » ne se lit pas près de " + ou + " : en " + vu + " de l'écran, partie libre " + libre);
             // Le point jugé longe la coupe, au plus loin des villes : un médaillon posé au bord couvre la terre sans qu'elle ait rien perdu de son estompe.
-            var pieds = Villes(carte).Figurines.Select(f => new Vector2(f.pied.x, f.pied.z)).ToArray();
+            var pieds = Villes(carte).Figurines.Select(f => new Vector2(f.centre.x, f.centre.z)).ToArray();
             Vector2 pres = Enumerable.Range(1, 19).Select(i => Vector2.Lerp(a, b, i / 20f) + ESTOMPE_KM * versLaTerre).Where(p => terrain.CelluleEn(p.x, p.y) != 0).DefaultIfEmpty(milieu + ESTOMPE_KM * versLaTerre).OrderByDescending(p => pieds.Min(q => Vector2.Distance(p, q))).First();
             if (terrain.CelluleEn(pres.x, pres.y) == 0) throw Faux("échantillon faussé : à " + ESTOMPE_KM + " km de la coupe de " + ou + ", la mer");
             if (terrain.EstompeEn(pres.x, pres.y) < ESTOMPE_MIN) throw Faux("à " + ESTOMPE_KM + " km de la coupe de " + ou + ", la terre ne s'estompe que de " + F(terrain.EstompeEn(pres.x, pres.y)));
@@ -224,7 +224,7 @@ namespace ForgeLocal3D.Captures
             var (carte, _, _) = ScenarioAccueil.Lire();
             var figurine = Villes(carte).Figurines.FirstOrDefault(f => f.ville == nom);
             if (figurine.ville == null) throw Faux("« " + nom + " » n'est ni une ville servie ni un siège posé");
-            var ici = new Vector2(figurine.pied.x, figurine.pied.z);
+            var ici = new Vector2(figurine.centre.x, figurine.centre.z);
             var au = carte.Terrain.Coupes.Where(c => (c.y + c.w) / 2f < ici.y).OrderBy(c => Vector2.Distance(new Vector2((c.x + c.z) / 2f, (c.y + c.w) / 2f), ici)).Cast<Vector4?>().FirstOrDefault();
             return au ?? throw Faux("aucune coupe au sud de " + nom);
         }

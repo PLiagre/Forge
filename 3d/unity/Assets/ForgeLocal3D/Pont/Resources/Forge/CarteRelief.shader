@@ -270,15 +270,20 @@ Shader "Forge/CarteRelief"
                 l.pixel = max(length(float2(dot(n, dx), dot(n, dy))), 1e-6); l.px = l.km / l.pixel;
                 return l;
             }
+            float Cretes(float2 km, float kmParPixel, float risees)
+            {
+                float2 v = float2(dot(km, float2(0.45, 0.89)) + 0.02 * _Time.y, 0.26 * dot(km, float2(-0.89, 0.45))); float4 onde = BruitA(v, 6.7, NiveauDuBruit(6.7, kmParPixel)), rompt = BruitA(km + 3.1, 9.3, NiveauDuBruit(9.3, kmParPixel));
+                float ecart = abs(onde.r - onde.a) + abs(onde.g - 0.5) * 0.10; return 0.34 * (1.0 - smoothstep(0.004, 0.030, ecart)) * smoothstep(0.50, 0.68, rompt.g + 0.3 * risees) * (1.0 - smoothstep(0.10, 0.22, kmParPixel));
+            }
             // Une eau vue de près : claire et verte à ses bords, où le fond se devine, sombre en son milieu ; le vent y passe par risées larges et douces, et des
             // rides fines, étirées en travers de lui, y accrochent le jour. De plus haut, un aplat. `fond` va de 0 à la rive à 1 au plus profond ; `moutons`, à 1,
-            // y sème l'écume du large.
+            // y lève les crêtes du large : de longs traits minces, rompus, en travers du vent.
             float3 Rider(float3 eau, float fond, float houle, float moutons, float2 km, float kmParPixel, float pres)
             {
                 if (pres <= 0.0) return eau;
                 float2 un = float2(dot(km, float2(0.55, 0.83)) + 0.012 * _Time.y, 0.62 * dot(km, float2(-0.83, 0.55))), deux = float2(dot(km, float2(-0.38, 0.92)) - 0.009 * _Time.y, 0.56 * dot(km, float2(-0.92, -0.38)));
                 float risees = BruitA(km + 0.03 * _Time.y, 29.0, 2.0).g - 0.5, rides = Fines(un, 7.3, kmParPixel).x + Fines(deux, 5.1, kmParPixel).x;
-                float3 profonde = lerp(float3(1.34, 1.26, 1.02), float3(0.60, 0.72, 0.80), fond) * (1.0 + 0.16 * risees + houle * rides); return eau * lerp(float3(1, 1, 1), profonde, pres) + pres * TEINTE(140, 156, 160) * (0.4 * saturate(houle * rides - 0.12) + moutons * 0.16 * smoothstep(0.44, 0.62, rides + 0.35 * risees));
+                float3 profonde = lerp(float3(1.34, 1.26, 1.02), float3(0.60, 0.72, 0.80), fond) * (1.0 + 0.16 * risees + houle * rides); return eau * lerp(float3(1, 1, 1), profonde, pres) + pres * TEINTE(140, 156, 160) * (0.4 * saturate(houle * rides - 0.12) + moutons * Cretes(km, kmParPixel, risees));
             }
             // Ce que couvre un trait de cette demi-largeur, à cette distance de son axe, en pixels.
             float Trait(float distance, float demi) { return 1.0 - smoothstep(demi - 0.5, demi + 0.5, distance); }

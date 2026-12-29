@@ -31,9 +31,9 @@ namespace Forge.Pont {
         // s'aplatit de `DEMI_PLEINE_KM` à `DEMI_PLATE_KM` de demi-hauteur de vue : de loin, rien de posé sur la carte ne se cache dans une vallée.
         public const float RELEVEMENT = 2.5f, DEMI_PLEINE_KM = 160f, DEMI_PLATE_KM = 480f;
         // La teinte des pays revient sur la terre entre ces deux demi-hauteurs de vue.
-        public const float DEMI_DE_LA_TERRE_KM = 95f, DEMI_DES_PAYS_KM = 200f;
+        public const float DEMI_DE_LA_TERRE_KM = 98f, DEMI_DES_PAYS_KM = 155f;
         // Puis la carte devient une feuille de papier, dessinée à la plume (`DessinsDeCarte`), entre ces deux-ci.
-        public const float DEMI_DE_LA_FEUILLE_KM = 130f, DEMI_TOUTE_FEUILLE_KM = 235f;
+        public const float DEMI_DE_LA_FEUILLE_KM = 116f, DEMI_TOUTE_FEUILLE_KM = 168f;
         // La couche de tout ce qui est la terre : son sol, ses arbres, ses bourgs. Une caméra qui ne voit qu'elle montre la terre seule, sans ce que
         // l'écran y trace : ni marque, ni cercle, ni terre éclaircie, ni frontière (`ChambreDeCarte`).
         public const int COUCHE = 30;

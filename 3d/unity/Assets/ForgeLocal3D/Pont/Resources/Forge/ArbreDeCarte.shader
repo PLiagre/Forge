@@ -19,6 +19,7 @@ Shader "Forge/ArbreDeCarte"
         TEXTURE2D(_Planche); SAMPLER(sampler_Planche); TEXTURE2D(_Lumieres);
         float4 _Arbres;       // l'écart des places au plus près, en km ; le niveau de la grille ; la part du passage au suivant ; les km d'un mètre d'arbre
         float4 _ArbresCadre;  // la première place de la grille, à ce niveau ; le nombre de ses colonnes ; et 1 pour les arbres plantés d'un bourg
+        float _ArbresReste;   // la part des arbres qui restent quand la vue monte
         float4 _Cases;        // les colonnes et les rangées de la planche, et le côté d'une case en pixels
         float4 _Elevations;   // la hauteur de vue de chacune des quatre cases d'une silhouette
         float4 _Pleins;       // ce que valent un plein soleil et un plein ciel dans la planche
@@ -78,6 +79,8 @@ Shader "Forge/ArbreDeCarte"
                 float2 km = (float2(place) + (h2 - 0.5) * 0.95 * (float)(1 << min(niveau + persiste, 3))) * _Arbres.x, uv = VersLeCadre(km); if (any(uv < 0.0) || any(uv > 1.0)) return false;
                 uint lieu = LieuDe(uv); if (lieu == 0) return false; float2 pente; float h = ReliefDePres(km, pente), raide = length(pente); if (Ete(uv, h) < ETE_DES_ARBRES - 3.5) return false;
                 float2 rives = AuxRives(uv); if (rives.x < 0.10) return false; float3 temps = Temps(uv, h), hasards = float3(Hasard(float2(place) + 97.5), Hasard(float2(place) + 31.5), Hasard(float2(place) + 53.5)); float tirage = Hasard(float2(place) + 211.5);
+                // Quand la vue monte, chacun s'en va à son tour.
+                reste *= smoothstep(0.0, 0.14, 1.14 * _ArbresReste - Hasard(float2(place) + 151.5)); if (reste <= 0.0) return false;
                 Place p = NoterIci(km, uv, h, raide, temps.z, rives.y, 0.05); SolIci sol = Couvrir(km, uv, p, temps.z, rives.y, 0.05, float4(0.02, 0.012, 0.02, 0.05)); Couvert c = sol.couvert;
                 float froide = temps.y + 1.8 * (p.courts.g - 0.5) + 1.2 * (hasards.y - 0.5), ete = Ete(uv, h) - ETE_DES_ARBRES, taille = lerp(0.74, 1.2, h2.y); int essence = BUISSON;
                 // Un bois se tient par peuplements : dans chacun, une essence domine, d'un âge et d'une teinte à elle.

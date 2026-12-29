@@ -3,7 +3,7 @@
 // armée à celle de son pays). Comme le terrain, la figurine est mate : rien de la scène ne l'éclaire, ses faces sont
 // ombrées d'une lumière fixe du nord-ouest, la même que celle du relief — un peu chaude au soleil, un peu froide à
 // l'ombre —, et jamais plus sombres que `_Ombre`.
-// Elle se dessine après le terrain et les noms des pays imprimés sur lui, et passe devant eux. Elle se compte plus près de la caméra
+// Elle se dessine après le terrain, les noms des pays imprimés sur lui et les villes en miniature, et passe devant eux. Elle se compte plus près de la caméra
 // qu'elle n'est, de `AVANCE_KM` : un versant qui monte à côté d'elle ne la coupe pas, et ses faces gardent leur ordre entre elles.
 Shader "Forge/FormeDeCarte"
 {
@@ -14,7 +14,7 @@ Shader "Forge/FormeDeCarte"
     }
     SubShader
     {
-        Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry" }
+        Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "Queue" = "AlphaTest-50" }
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
         #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
