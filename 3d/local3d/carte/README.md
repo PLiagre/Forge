@@ -13,6 +13,8 @@ les eaux dans `jeu/data/`.
 
 Après `silhouettes.py`, `Forge.Montagne.FabriqueDuDecor.Tout` range les planches et leur
 fiche dans `DecorDeCarte.asset`, que la carte lit, avec les matières du sol de Chambéry.
+Les bâtiments ne viennent pas d'ici : ce sont ceux de Chambéry, allégés dans Unity par
+`Forge.Montagne.FabriqueDesBatis.Tout` (`batis-de-carte.bytes`).
 
 ## Voir avant d'écrire
 
@@ -27,8 +29,8 @@ py 3d\local3d\carte\fabriquer.py --planche C:\temp\savoie.png
   demande de refaire leurs planches.
 - **Un hasard fixé.** Les scripts tirent leur hasard d'une graine écrite : les rejouer
   redonne le même fichier.
-- **Rien n'est décidé ici.** Où se pose un arbre vient de ce que le monde sert ; ces
-  fichiers ne donnent que l'image.
+- **Rien n'est décidé ici.** Où se pose un arbre ou une maison vient de ce que le monde
+  sert ; ces fichiers ne donnent que l'image.
 - **Les sources** : seuls `sources.py` et `fabriquer.py` lisent des données publiques,
   nommées dans `docs/NOTICE.md`. Les rameaux des arbres sont ceux de la planche de
   Chambéry ; tout le reste se trace dans le code.

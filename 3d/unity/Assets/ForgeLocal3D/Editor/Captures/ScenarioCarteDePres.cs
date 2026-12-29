@@ -19,26 +19,25 @@ namespace ForgeLocal3D.Captures
             var (_, cabinet, _) = ScenarioAccueil.Lire(); var accueil = cabinet.Accueil;
             for (var a = AttentesDeCapture.Jusqua(() => accueil.Montree != null && accueil.Commencer.interactable && accueil.TexteDeLaFiche.EndsWith(ScenarioAccueil.VILLE_BATIE, StringComparison.Ordinal), () => "aucun départ pris d'avance : « " + accueil.TexteDuNom + " »"); a.MoveNext();) yield return null;
             for (var c = ScenarioAccueil.Commencer(cabinet); c.MoveNext();) yield return c.Current;
-            for (var a = AttentesDeCapture.Jusqua(() => ScenarioInterface.Etat().Siege != null && ScenarioInterface.Etat().Registre != null, () => "le pays pris n'est pas lu"); a.MoveNext();) yield return null; for (var v = Vue(Siege(), 60); v.MoveNext();) yield return v.Current;
+            for (var a = AttentesDeCapture.Jusqua(() => ScenarioInterface.Etat().Siege != null && ScenarioInterface.Etat().Registre != null, () => "le pays pris n'est pas lu"); a.MoveNext();) yield return null; for (var v = Vue(Siege(), 0, 60); v.MoveNext();) yield return v.Current;
         }
-        [ScenarioDeCapture(GROUPE, "02-la-province", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator LaProvince(Camera c) => Vue(Siege(), 110);
-        [ScenarioDeCapture(GROUPE, "03-les-pays", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator LesPays(Camera c) => Vue(Siege(), 220);
-        [ScenarioDeCapture(GROUPE, "04-les-royaumes", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator LesRoyaumes(Camera c) => Vue(Siege(), 700);
+        [ScenarioDeCapture(GROUPE, "02-la-province", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator LaProvince(Camera c) => Vue(Siege(), 0, 110);
+        [ScenarioDeCapture(GROUPE, "03-les-pays", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator LesPays(Camera c) => Vue(Siege(), 0, 220);
+        [ScenarioDeCapture(GROUPE, "04-les-royaumes", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator LesRoyaumes(Camera c) => Vue(Siege(), 0, 700);
 
-        [ScenarioDeCapture(GROUPE, "05-la-plaine", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator LaPlaine(Camera c) => Vue(MILAN, 75);
+        [ScenarioDeCapture(GROUPE, "05-la-plaine", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator LaPlaine(Camera c) => Vue(MILAN, 0, 75);
 
         // --- Les gestes ----------------------------------------------------------------------------------------------------------------------------
 
         static long Siege() => ScenarioInterface.Etat().Siege ?? throw ScenarioInterface.Faux("le siège du pays n'est pas servi");
-        // La vue menée au-dessus du bourg d'une terre, au milieu de ce que l'interface laisse libre.
-        static void Cadrer(long cellule, float demi)
+        // La vue menée au-dessus d'un lieu, au milieu de ce que l'interface laisse libre.
+        static void Cadrer(long cellule, long rang, float demi)
         {
-            var (carte, _, guerre) = ScenarioAccueil.Lire(); int lieu = carte.LieuPose(cellule, 0); if (lieu < 0) throw ScenarioInterface.Faux("la carte ne dessine pas la terre " + cellule);
-            ScenarioAccueil.Viser(carte, guerre, carte.Terrain.Coin + carte.Terrain.ZoneDuLieu(lieu).center * carte.Terrain.Pas, demi);
+            var (carte, _, guerre) = ScenarioAccueil.Lire(); var bourg = carte.BourgDuLieu(cellule, rang) ?? throw ScenarioInterface.Faux("la carte ne place pas le lieu " + rang + " de la terre " + cellule); ScenarioAccueil.Viser(carte, guerre, bourg.place, demi);
         }
-        static IEnumerator Vue(long cellule, float demi)
+        static IEnumerator Vue(long cellule, long rang, float demi)
         {
-            var (_, cabinet, _) = ScenarioAccueil.Lire(); if (cabinet.Volet.Montree != null) cabinet.Volet.Fermer(); yield return null; Cadrer(cellule, demi); yield return null; for (var f = ScenarioInterface.Finir("la terre " + cellule + " à " + demi + " km"); f.MoveNext();) yield return f.Current;
+            var (_, cabinet, _) = ScenarioAccueil.Lire(); if (cabinet.Volet.Montree != null) cabinet.Volet.Fermer(); yield return null; Cadrer(cellule, rang, demi); yield return null; for (var f = ScenarioInterface.Finir("la terre " + cellule + " à " + demi + " km"); f.MoveNext();) yield return f.Current;
         }
     }
 }

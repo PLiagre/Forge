@@ -345,8 +345,8 @@ namespace Forge.Pont.Tests {
                 Assert.AreEqual(25, vues, "échantillon vide"); Assert.Zero(Shader.GetGlobalFloat("_TerreNuages")); carte.CouvrirLaTerre(false); Assert.AreEqual(1f, Shader.GetGlobalFloat("_TerreNuages"), "la carte politique n'a plus ses nuages");
             } finally { cam.targetTexture = null; UnityEngine.Object.DestroyImmediate(ecran); }
         }
-        // Ni l'ombre des bois, ni le blanc de la neige : sous un mode, une même teinte se lit pareil sur un champ et dans la forêt d'à côté, en juillet et sous la neige, à moins de
-        // la moitié d'un pas de son échelle. Sur la carte politique, la même forêt est plus sombre que le même champ, et la neige les blanchit.
+        // Ni l'ombre des bois, ni le blanc de la neige, ni un toit : sous un mode qui retire les arbres et les maisons, une même teinte se lit pareil sur un champ et dans la forêt d'à
+        // côté, en juillet et sous la neige, à moins de la moitié d'un pas de son échelle. Sur la carte politique, la même forêt est plus sombre que le même champ, et la neige les blanchit.
         [Test] public void Une_teinte_qui_dit_un_nombre_se_lit_pareil_sur_un_champ_dans_un_bois_et_sous_la_neige() {
             const int COTE = 600; const float DEMI_KM = 45f; var ecran = new RenderTexture(COTE, COTE, 24);
             var gele = ClientPaysage.Relire(System.Text.RegularExpressions.Regex.Replace(EuropeDeTest.Corps(FormesDeTest.PAYSAGE), "\"temperatures_c\":\\[[^\\]]*\\]", "\"temperatures_c\":[" + string.Join(",", Enumerable.Repeat("-12.0", 12)) + "]")); Assert.IsTrue(gele.Presente, gele.Absence);
@@ -364,12 +364,40 @@ namespace Forge.Pont.Tests {
                         Verser(); cam.Render(); var lu = new Texture2D(COTE, COTE, TextureFormat.RGBA32, false); RenderTexture.active = ecran;
                         try { lu.ReadPixels(new Rect(0, 0, COTE, COTE), 0, 0); lu.Apply(); float En(Vector2 p) { Vector3 e = cam.WorldToScreenPoint(new Vector3(p.x, 0, p.y)); return lu.GetPixel((int)e.x, (int)e.y).grayscale; } return (bois.Average(En), champs.Average(En)); } finally { RenderTexture.active = null; UnityEngine.Object.DestroyImmediate(lu); }
                     }
-                    var (n, m) = Voir(); carte.CouvrirLaTerre(true); var (o, p) = Voir(); return (n, m, o, p);
+                    var (n, m) = Voir(); carte.CouvrirLaTerre(true, false); var (o, p) = Voir(); return (n, m, o, p);
                 }
                 var ete = Clartes(FormesDeTest.PaysageOuest); var neige = Clartes(gele.Donnees); string dit = "bois et champ : " + ete + " en juillet, " + neige + " sous la neige"; TestContext.Out.WriteLine(dit);
                 Assert.Greater(ete.champs, ete.bois + .08f, "échantillon faussé : " + dit); Assert.Greater(neige.champs, ete.champs + .15f, "échantillon faussé : " + dit); Assert.Greater(ete.boisCouverts, .1f, "échantillon faussé : " + dit);
                 float[] lues = { ete.boisCouverts, ete.champsCouverts, neige.boisCouverts, neige.champsCouverts }; Assert.Less(lues.Max() - lues.Min(), .05f, "une même teinte se lit de plusieurs façons ; " + dit);
             } finally { if (carte != null && carte.camera != null) carte.camera.targetTexture = null; UnityEngine.Object.DestroyImmediate(ecran); }
+        }
+        // Des maisons couvrent-elles cette place, ou son bord ?
+        private bool SousUnBourg(float x, float z) => carte.BourgDessineEn(x, z) is (PlanDeBourg plan, float rayon) && (new Vector2(plan.X, plan.Z) - new Vector2(x, z)).magnitude < 1.4f * rayon;
+        // Au plus près, les labours d'un finage se voient raie par raie sur la carte politique ; sous un mode, ils se liraient comme des courbes de niveau, et la teinte y est unie.
+        [Test] public void Une_teinte_qui_dit_un_nombre_ne_montre_aucune_raie_de_labour() {
+            const int COTE = 720; const float DEMI_KM = 8f; var ecran = new RenderTexture(COTE, COTE, 24); objet = new GameObject("Carte du test"); carte = objet.AddComponent<CarteDessinee>(); var cam = new GameObject("Caméra du test").AddComponent<Camera>(); cam.transform.SetParent(objet.transform, false);
+            carte.camera = cam; cam.orthographic = true; cam.orthographicSize = DEMI_KM; cam.nearClipPlane = 1; cam.farClipPlane = 500; cam.targetTexture = ecran; cam.aspect = 1; PaysageLu paysage = FormesDeTest.PaysageOuest;
+            try {
+                carte.MontrerLesPays(false); carte.Montrer(FormesDeTest.CarteOuest, FormesDeTest.FormesOuest, null, null, paysage); carte.Dater(new DateDuMonde(1400, 195), 195); foreach (CelluleDeCarte c in carte.Lue.Cellules) Assert.IsTrue(carte.Teinter(c.CellId, new Color(.55f, .5f, .4f, 1f)));
+                TerrainDeCarte t = carte.Terrain; var champs = new List<Vector2>();
+                foreach (var lieu in paysage.De(FormesDeTest.PAMPELUNE).Lieux) {
+                    float x = (float)((lieu.Place.X - t.Origine.X) / 1000), z = (float)((lieu.Place.Y - t.Origine.Y) / 1000);
+                    for (float i = x - 12f; i <= x + 12f; i += .5f) for (float j = z - 12f; j <= z + 12f; j += .5f) if (t.LieuEn(i, j) != 0 && carte.Couvert.En(i, j) == CouvertDeCarte.CHAMPS && !SousUnBourg(i, j)) champs.Add(new Vector2(i, j));
+                }
+                Assert.Greater(champs.Count, 100, "échantillon vide : aucun champ autour de Pampelune"); Vector2 milieu = champs.OrderByDescending(c => champs.Count(d => Mathf.Abs(c.x - d.x) < 3f && Mathf.Abs(c.y - d.y) < 3f)).First();
+                cam.transform.SetPositionAndRotation(new Vector3(milieu.x, 100, milieu.y), Quaternion.Euler(90, 0, 0)); var vus = champs.Where(c => Mathf.Abs(c.x - milieu.x) < .8f * DEMI_KM && Mathf.Abs(c.y - milieu.y) < .8f * DEMI_KM).ToList(); Assert.Greater(vus.Count, 40, "échantillon vide : " + vus.Count + " champs vus");
+                // Ce qui change d'un pixel à ses voisins, à deux pixels de là : une raie en change, une ombre du relief non.
+                float Raies() {
+                    Verser(); cam.Render(); var lu = new Texture2D(COTE, COTE, TextureFormat.RGBA32, false); RenderTexture.active = ecran;
+                    try {
+                        lu.ReadPixels(new Rect(0, 0, COTE, COTE), 0, 0); lu.Apply(); float somme = 0; int n = 0;
+                        foreach (Vector2 c in vus) { Vector3 e = cam.WorldToScreenPoint(new Vector3(c.x, 0, c.y)); for (int a = -6; a <= 6; a += 3) for (int b = -6; b <= 6; b += 3) { int u = (int)e.x + a, v = (int)e.y + b; float ici = lu.GetPixel(u, v).grayscale; somme += Mathf.Abs(ici - .5f * (lu.GetPixel(u - 2, v).grayscale + lu.GetPixel(u + 2, v).grayscale)) + Mathf.Abs(ici - .5f * (lu.GetPixel(u, v - 2).grayscale + lu.GetPixel(u, v + 2).grayscale)); n++; } }
+                        return somme / n;
+                    } finally { RenderTexture.active = null; UnityEngine.Object.DestroyImmediate(lu); }
+                }
+                float politique = Raies(); carte.CouvrirLaTerre(true, false); float couverte = Raies(); string dit = "raies : " + politique + " sur la carte politique, " + couverte + " sous un mode"; TestContext.Out.WriteLine(dit);
+                Assert.Greater(politique, .02f, "échantillon faussé : " + dit); Assert.Less(couverte, .003f, "les labours se lisent sous un mode ; " + dit);
+            } finally { cam.targetTexture = null; UnityEngine.Object.DestroyImmediate(ecran); }
         }
         // Teintes à toute hauteur, liseré, papier hors carte : des réglages du terrain, donnés avant ou après la pose.
         [Test] public void Les_modes_du_terrain_se_reglent_avant_comme_apres_la_pose() {
@@ -455,6 +483,9 @@ namespace Forge.Pont.Tests {
         [Test] public void Le_shader_des_noms_se_compile_sans_erreur() => Compiler("Forge/NomDeCarte", 1);
         [Test] public void Le_shader_des_figurines_se_compile_sans_erreur() => Compiler(FormesDeCarte.SHADER, 2);
         [Test] public void Le_shader_des_arbres_se_compile_sans_erreur() => Compiler(ArbresDeCarte.SHADER, 3);
+        [Test] public void Le_shader_des_bourgs_se_compile_sans_erreur() => Compiler(BourgsDeCarte.SHADER, 3);
+        [Test] public void Le_shader_des_fumees_se_compile_sans_erreur() => Compiler(BourgsDeCarte.SHADER_DES_FUMEES, 1);
+        [Test] public void Le_shader_des_abords_des_bourgs_se_compile_sans_erreur() => Compiler(BourgsDeCarte.SHADER_DES_ABORDS, 1);
         // Le terrain se dessine d'abord ; les noms des pays s'impriment sur lui, sans épreuve de profondeur ; puis viennent
         // les objets posés sur la carte, qui passent devant eux. C'est l'ordre des files des deux shaders qui le dit.
         [Test] public void Les_noms_s_impriment_apres_le_terrain_et_avant_les_objets() {

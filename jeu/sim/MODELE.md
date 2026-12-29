@@ -3389,8 +3389,8 @@ désignation comme « campagne de… » n'en est pas un), `sorte`, `chateau`, `m
 **Quand et par qui.** La terre des cellules se lit une fois par monde, le bâti ne se
 relit que si un nom ou un siège a changé ; le tick publié ne fait que copier les
 habitants et les états, et le document se calcule à sa première lecture, hors du
-verrou du tick. La carte d'Unity (`ClientPaysage`) peint le sol et sème les champs et
-les bois d'après lui.
+verrou du tick. La carte d'Unity (`ClientPaysage`) peint le sol, sème les champs et les
+bois, et bâtit chaque lieu d'après lui.
 
 **Niveau 1 :** la place des lieux nommés, la pluie et la température, celles de la
 carte figée. **Niveau 2, plausible :** les parts du couvert, le compte des maisons, la

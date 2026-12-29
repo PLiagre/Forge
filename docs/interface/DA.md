@@ -115,6 +115,8 @@ La carte prend celle de Crusader Kings III pour modèle, avec nos matières et s
 - **Une seule lumière**, toujours du même côté : de l’ouest, un peu du sud. Un versant est au soleil ou à l’ombre, jamais cerné d’un trait.
 - **L’eau est dans le sol.** Un fleuve descend au fond de sa vallée, aussi large que son eau, et rejoint un autre cours, un lac ou la mer : jamais un trait posé par-dessus la carte.
 - **De près, on voit la terre.** Les champs, les prés, les bois, la lande, le marais et la roche y tiennent la part que le monde leur sert, et chaque arbre a l’essence de son climat. La couleur du pays ne remplit plus la terre : elle tient en bande le long de sa frontière.
+- **Chaque lieu est bâti à sa place** : autant de maisons que le monde lui en sert, autour de son église ou de sa mosquée, avec ses rues, ses murs et son château s’il en a. On bâtit selon son ciel : pans de bois, toits bas du Midi, planches du Nord, terrasses des pays secs. Un siège, un chantier, un incendie se voient sur place.
+- **Un bourg reste un bourg.** Plus la vue monte, moins il montre de maisons, mais chacune est plus grosse : on n’y voit jamais une poussière de toits. Son nom s’écrit dessous ; un lieu que le monde ne nomme pas n’en a pas.
 - **Plus haut, la couleur d’un pays est un voile** : le relief et les bois se lisent dessous. Les quatre autres modes (relief, population, vivres, guerres) la remplacent par des teintes pleines, à toute hauteur.
 - **La saison se voit** d’après le jour et la température servis : la neige descend des hauteurs, les blés dorent, les feuillages roussissent, les branches se dénudent.
 

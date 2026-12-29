@@ -17,6 +17,8 @@ namespace Forge.Interface
         public string Pays { get; } public string Texte { get; } public string Ecrit { get; } public StyleDeNom Style { get; }
         // Masqué par celui qui l'écrit (un nom plus important est déjà là) : il se cache comme un nom illisible.
         public bool Masque { get; internal set; }
+        // Ce que la vue laisse d'un nom qui se lirait, de 0 à 1 : de près, la terre et ses lieux prennent la place des noms des pays.
+        public float Reste { get; internal set; } = 1f;
         // Le tracé et la composition montrés : ceux d'origine, ou la variante qui laisse lire une capitale (`NomsCourbes.Eviter`).
         public TraceDeNom Trace { get; internal set; } public NomCompose Compose { get; internal set; }
         // Le corps des lettres en km de la carte : il suit l'étendue du territoire.
@@ -389,7 +391,7 @@ namespace Forge.Interface
                     opacite = Mathf.Min(opacite, nom.NomDuPays.Opacite);
                     if (nom.NomDuPays.Vassalite == nom && nom.NomDuPays.Maison != null) opacite = Mathf.Min(opacite, nom.NomDuPays.Maison.Opacite);
                 }
-                if (nom.Masque) opacite = 0f;
+                opacite = nom.Masque ? 0f : opacite * nom.Reste;
                 if (opacite > 0f) { int taille = TaillePour(px); if (taille != nom.Taille) { nom.Taille = taille; nom.AMailler = true; } }
                 if (Mathf.Abs(opacite - nom.Opacite) > 1f / 512f || (opacite == 0f) != (nom.Opacite == 0f) || Mathf.Abs(force - nom.Halo) > 1f / 128f)
                 { nom.Opacite = opacite; nom.Halo = force; if (!nom.AMailler) Teinter(nom); }

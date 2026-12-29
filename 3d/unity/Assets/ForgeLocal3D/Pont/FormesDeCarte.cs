@@ -69,9 +69,12 @@ namespace Forge.Pont {
         }
 
         // Une armée, sur un socle au dessus teinté : sa bannière à l'étoffe teintée, qui la domine, et un carré de piquiers
-        // quand elle marche, ou trois tentes quand elle assiège.
-        public static Mesh Armee(bool auSiege, Color bord, Color acier, Color toile) {
-            var c = new Chantier(); c.Socle(RAYON_DE_L_ARMEE_KM, null, bord);
+        // quand elle marche, ou trois tentes quand elle assiège. Sans socle, elle se tient sur le sol même (`SocleDArmee` le donne à part).
+        public static Mesh SocleDArmee(Color bord) { var c = new Chantier(); c.Socle(RAYON_DE_L_ARMEE_KM, null, bord); return c.Finir("Socle d'une armée"); }
+        // Le haut de sa bannière, au milieu de l'étoffe, et ce que sa troupe couvre de chaque côté d'elle, en km à sa taille.
+        public static readonly Vector3 TETE_DE_LA_BANNIERE = new Vector3(0f, 7.5f, 2.2f); public const float DEMI_TROUPE_KM = 2.6f;
+        public static Mesh Armee(bool auSiege, Color bord, Color acier, Color toile, bool socle = true) {
+            var c = new Chantier(); if (socle) c.Socle(RAYON_DE_L_ARMEE_KM, null, bord);
             // La hampe, au nord du socle, et l'étoffe qui flotte vers l'est, face au sud d'où la caméra regarde.
             var pied = new Vector3(-2.2f, HAUTEUR_DU_SOCLE_KM, 2.2f);
             c.Boite(pied, 0.3f, 7.2f, 0.3f, 0f, bord); c.Boite(pied + new Vector3(2.25f, 4.4f, 0f), 4.2f, 2.6f, 0.16f, 0f, null);
@@ -89,7 +92,7 @@ namespace Forge.Pont {
                         c.Boite(homme + new Vector3(0.42f, 0.25f, 0f), 0.1f, 3.6f, 0.1f, 0f, bord);
                     }
             }
-            return c.Finir(auSiege ? "Armée au siège" : "Armée en marche");
+            return c.Finir((auSiege ? "Armée au siège" : "Armée en marche") + (socle ? "" : ", sans socle"));
         }
 
         // Un disque plat d'un km de rayon, son dessus de la couleur `dessus` et son bord de la couleur `bord` : la ville de la carte de la

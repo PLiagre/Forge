@@ -398,7 +398,7 @@ namespace Forge.Interface
                     carte.TeinterLieu(cell, rang, lecture.Teinte(cell, rang, duLieu, teinte));
                 }
             }
-            bool nu = lecture.Mode == ModeDeCarte.Relief; carte.MontrerLesPays(!nu); guerre?.MontrerLesNoms(!nu); carte.CouvrirLaTerre(lecture.Mode != ModeDeCarte.Politique);
+            bool nu = lecture.Mode == ModeDeCarte.Relief; carte.MontrerLesPays(!nu); guerre?.MontrerLesNoms(!nu); carte.CouvrirLaTerre(lecture.Mode != ModeDeCarte.Politique, lecture.Mode != ModeDeCarte.Population);
             // Le liseré teint chaque pays de sa couleur le long de sa frontière : hors de la carte politique, il couvrirait la teinte du mode.
             // Les marques des départs ne se lisent que sur la carte politique, dont la légende les dit.
             carte.MontrerLesLiseres(lecture.Mode == ModeDeCarte.Politique); if (lieux != null) lieux.MontrerLesMarques(lecture.Mode == ModeDeCarte.Politique);
@@ -446,7 +446,10 @@ namespace Forge.Interface
             foreach (var nom in noms) if (villesDeCarte != null && villesDeCarte.EstCapitale(nom)) { int avant = etiquettes.Count; Espacer(nom, CORPS_DE_VILLE_PX); if (etiquettes.Count > avant) capitales.Add(etiquettes[etiquettes.Count - 1]); }
             atlas?.Ecriture?.Reserver(carte.camera, etiquettes); // les noms de l'atlas lisibles aussi
             foreach (var nom in noms) if (villesDeCarte == null || !villesDeCarte.EstCapitale(nom)) Espacer(nom, CORPS_DE_VILLE_PX);
+            // De près, chaque lieu nommé dit son nom sous son bourg.
+            desLieux ??= new NomsDesLieux(carte, () => { Toile(); return toileDesEtiquettes.transform; }); if (carte.camera != null) desLieux.Ecrire(carte.camera, etiquettes);
         }
+        NomsDesLieux desLieux; public NomsDesLieux NomsDesLieux => desLieux;
         // Les places, en pixels de l'écran, des nombres des armées montrés à la dernière image.
         public IReadOnlyList<Rect> PlacesDesNombres => nombres;
         // Les places, en pixels de l'écran, des noms de villes montrés à la dernière image.

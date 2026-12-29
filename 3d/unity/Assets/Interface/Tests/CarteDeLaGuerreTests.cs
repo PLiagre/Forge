@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Forge.Pont;
+using Forge.Pont.Tests;
 using NUnit.Framework;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -17,7 +18,8 @@ namespace Forge.Interface.Tests
         const string A = "pays-a", B = "pays-b";
         GameObject racine, toile; CarteDessinee carte; CarteDeLaGuerre guerre; CalquesCarte calques; double horloge; RenderTexture ecran;
 
-        [SetUp] public void Ouvrir() => Monter(false);
+        [SetUp] public void Ouvrir() { paysage = null; Monter(false); }
+        PaysageLu paysage; // le paysage servi à la carte témoin ; nul, sa terre est nue et sans bourg
         // La carte témoin ; `terre20Coupee` coupe la terre 20 en deux lieux côte à côte : le bourg à l'ouest (rang 0), un lieu à l'est (rang 1).
         // `reliefs` : la classe de relief servie des terres 10, 20 et 30 ; sans elle, aucune n'a de relief servi.
         void Monter(bool terre20Coupee, params string[] reliefs)
@@ -28,7 +30,7 @@ namespace Forge.Interface.Tests
             camera.orthographic = true; camera.orthographicSize = 20; camera.transform.SetPositionAndRotation(new Vector3(0, 100, 0), Quaternion.Euler(90, 0, 0)); carte.camera = camera;
             string Relief(int k) => reliefs.Length > k ? reliefs[k] : null;
             var lue = new CarteLue(3, new[] { Carre(10, 0, Relief(0)), Carre(20, 10000, Relief(1)), Carre(30, 20000, Relief(2)) }); carte.Montrer(lue, new FormesLues(null, lue.Cellules.Select(c => new FormeDeCellule(c.CellId, c.Contour,
-                terre20Coupee && c.CellId == 20 ? new[] { new FormeDeLieu(0, new[] { Moitie(10000) }), new FormeDeLieu(1, new[] { Moitie(15000) }) } : new[] { new FormeDeLieu(0, c.Contour) }))));
+                terre20Coupee && c.CellId == 20 ? new[] { new FormeDeLieu(0, new[] { Moitie(10000) }), new FormeDeLieu(1, new[] { Moitie(15000) }) } : new[] { new FormeDeLieu(0, c.Contour) }))), null, null, paysage);
             Assert.That(carte.CellulesPosees, Is.EqualTo(3), "la carte témoin n'est pas posée");
             if (terre20Coupee) Assert.That((carte.TeinteDuLieu(20, 0).HasValue, carte.TeinteDuLieu(20, 1).HasValue, carte.TeinteDuLieu(20, 2).HasValue), Is.EqualTo((true, true, false)), "la terre 20 n'a pas deux lieux");
             toile = new GameObject("Toile témoin", typeof(Canvas));
@@ -508,6 +510,31 @@ namespace Forge.Interface.Tests
             Assert.That((objet.Find("Nombre").GetComponent<TextMesh>().text, guerre.ArmeesPosees.Single().Signe), Is.EqualTo(("1 200", "AlertesEtOrdres/siege"))); Assert.That((guerre.RouteDe(0).Montree, guerre.RouteDe(0).Objet.GetComponent<MeshRenderer>().enabled), Is.EqualTo((false, false)), "au siège, l'armée garde sa route");
             Assert.That(guerre.NombresDesArmees, Has.Count.EqualTo(1));
             Servir(Terres(A, A, B)); Assert.That(racine.transform.Find(CarteDeLaGuerre.ARMEES).childCount, Is.Zero, "l'armée qui n'est plus servie reste dessinée"); Assert.That(guerre.NombresDesArmees, Is.Empty); Assert.That(guerre.RouteDe(0), Is.Null);
+        }
+
+        // De près, les bourgs sont dessinés : l'armée campe au bord du sien, sur le sol même, sans son socle, et ce qui la désigne la suit. Une seconde campe en face. De loin,
+        // elle se tient là où le monde la met.
+        [Test] public void De_pres_une_armee_campe_au_bord_de_son_bourg()
+        {
+            var au10 = new PointCarte(5000, 5000); var au30 = new PointCarte(25000, 5000); Vector2 Sol(PointCarte p) { var ici = carte.PositionSurLaCarte(p, 0f).Value; return new Vector2(ici.x, ici.z); }
+            Fermer(); paysage = PaysageDeTest.De(new PaysageDeTest.Lieu(10, 5000, 5000, "Avalon", PaysageLu.VILLE, true, 120), new PaysageDeTest.Lieu(20, 15000, 5000), new PaysageDeTest.Lieu(30, 25000, 5000)); Monter(false);
+            ArmeeLue Une(long id) => new ArmeeLue(id, "m10", 10, 0, 1200, 500, null, new LieuDuPays(30, 0), new[] { 30L }, au10, new[] { au30 }); Servir(Terres(A, A, B), Une(0), Une(1)); Voir(8f);
+            Assert.That(carte.Sol.DePres, Is.EqualTo(1f), "échantillon vide : les bourgs ne sont pas dessinés"); var (bourg, couvert) = carte.BourgDessineEn(Sol(au10).x, Sol(au10).y).Value; Assert.That((couvert > 1f, bourg.Motif.est != 0f), Is.EqualTo((true, true)), "échantillon vide : ni bourg ni château");
+            Vector2 Camp(int id, out float echelle)
+            {
+                Transform objet = racine.transform.Find(CarteDeLaGuerre.ARMEES + "/Armée " + id), figurine = objet.Find(CarteDeLaGuerre.FIGURINE); Vector3 ici = objet.localPosition + figurine.localPosition; echelle = figurine.localScale.x;
+                Assert.That((objet.localPosition - carte.SurLeSol(Sol(au10).x, Sol(au10).y, CarteDeLaGuerre.HAUTEUR_ARMEE)).magnitude, Is.LessThan(1e-3f), "la place que le monde sert a bougé"); Assert.That(ici.y, Is.EqualTo(carte.SurLeSol(ici.x, ici.z, CarteDeLaGuerre.HAUTEUR_ARMEE).y).Within(1e-3f), "l'armée ne pose pas sur le sol");
+                Assert.That((figurine.GetComponent<MeshFilter>().sharedMesh.name, objet.Find(CarteDeLaGuerre.SOCLE).gameObject.activeSelf), Is.EqualTo(("Armée en marche, sans socle", false))); Assert.That(2f * FormesDeCarte.RAYON_DE_L_ARMEE_KM * echelle / FormesDeCarte.KmParPixel(carte.camera, objet.position), Is.LessThanOrEqualTo(CarteDeLaGuerre.MAX_PX_DE_PRES + .1f), "de près, l'armée remplit l'écran");
+                Assert.That(guerre.ArmeeSous(carte.camera, carte.camera.WorldToScreenPoint(figurine.position)), Is.EqualTo((long?)id), "l'armée ne se prend pas là où elle se voit"); return new Vector2(ici.x, ici.z);
+            }
+            var centre = new Vector2(bourg.X, bourg.Z); Vector2 premier = Camp(0, out float taille), second = Camp(1, out _);
+            foreach (Vector2 camp in new[] { premier, second }) Assert.That(Vector2.Distance(camp, centre), Is.EqualTo(couvert + FormesDeCarte.DEMI_TROUPE_KM * taille).Within(1e-2f), "l'armée n'est pas au bord du bourg"); Assert.That((Mathf.Sign(premier.x - centre.x), Mathf.Sign(second.x - centre.x)), Is.EqualTo((-Mathf.Sign(bourg.Motif.est), Mathf.Sign(bourg.Motif.est))), "les deux armées ne se font pas face");
+            Assert.That(guerre.ArmeeSous(carte.camera, carte.camera.WorldToScreenPoint(carte.transform.TransformPoint(carte.SurLeSol(centre.x, centre.y, 0f)))), Is.Null, "une armée se prend sur les maisons du bourg");
+            // Sa route part d'elle et s'arrête au bord du bourg où elle va.
+            RouteDeCarte route = guerre.RouteDe(0); float laBas = carte.BourgDessineEn(Sol(au30).x, Sol(au30).y).Value.rayon; Assert.That(((route.Point(0f) - premier).magnitude < 1e-3f, (route.Point(route.Longueur) - Sol(au30)).magnitude < 1e-3f), Is.EqualTo((true, true)), "la route ne va pas de l'armée à son but");
+            Assert.That(route.Longueur, Is.GreaterThan(laBas + 1f), "échantillon vide : le bourg du but couvre toute la route"); Assert.That(route.Fin, Is.EqualTo(route.Longueur - laBas).Within(1e-2f), "la route ne s'arrête pas au bord du bourg de son but");
+            // De loin, plus de bourg : l'armée revient à sa place, sur son socle.
+            Voir(300f); Assert.That(carte.Sol.DePres, Is.Zero); Transform loin = racine.transform.Find(CarteDeLaGuerre.ARMEES + "/Armée 0/" + CarteDeLaGuerre.FIGURINE); Assert.That((loin.localPosition.magnitude < 1e-3f, loin.GetComponent<MeshFilter>().sharedMesh.name), Is.EqualTo((true, "Armée en marche")), "de loin, l'armée n'est pas à la place que le monde sert");
         }
 
         [Test] public void Une_lecture_absente_se_dit_et_rend_les_couleurs_du_depart()

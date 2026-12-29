@@ -116,18 +116,21 @@ namespace Forge.Interface
         public void SuivreLaVue()
         {
             if (ecriture == null || carte == null || carte.camera == null) return;
-            Camera camera = carte.camera;
+            Camera camera = carte.camera; carte.Sol?.Regler(camera);
             prises.Clear(); guerre?.ReserverLesNoms(camera, prises); if (calques != null) prises.AddRange(calques.PlacesDesCapitales);
             // Une région qui porte le nom d'un pays lisible le redirait : elle se tait.
             lisibles.Clear(); if (guerre != null && guerre.NomsMontres) foreach (NomCourbe pays in guerre.NomsDesPays) if (pays.Opacite > 0f) lisibles.Add(pays.Texte);
+            // De près, la terre montre ses fleuves et ses lieux : leurs noms de loin s'effacent, ceux des mers restent.
+            float reste = carte.Sol == null ? 1f : 1f - carte.Sol.DePres;
             foreach (NomCourbe nom in ecriture.Noms)
             {
+                nom.Reste = SorteDe(nom) == MER ? 1f : reste; if (nom.Reste <= 0f) { nom.Masque = false; continue; }
                 lettres.Clear(); ecriture.Places(camera, nom, lettres);
                 bool masque = false;
                 foreach (Rect l in lettres) { foreach (Rect p in prises) if (l.Overlaps(p)) { masque = true; break; } if (masque) break; }
                 if (!masque && SorteDe(nom) == REGION && lisibles.Contains(nom.Texte)) masque = true;
                 nom.Masque = masque;
-                if (!masque && NomsCourbes.Opacite(nom.CorpsPx, camera.pixelHeight) >= NomsCourbes.OPACITE_QUI_RESERVE) prises.AddRange(lettres);
+                if (!masque && nom.Reste * NomsCourbes.Opacite(nom.CorpsPx, camera.pixelHeight) >= NomsCourbes.OPACITE_QUI_RESERVE) prises.AddRange(lettres);
             }
             ecriture.Suivre(camera);
         }
