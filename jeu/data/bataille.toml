@@ -216,7 +216,7 @@ vivres_perdus = 0.5
 
 # L'assaut d'une ville (sim/assaut.py) : ce que ses murs, ses portes et ses rues changent à la bataille.
 [assaut]
-troupes_maximum = 14
+troupes_maximum = 10
 # Plus nombreux par troupe devant les murs que derrière ; les cavaliers mettent pied à terre.
 hommes_par_troupe_dehors = [140, 90, 90]
 hommes_par_troupe_dedans = [60, 45, 60]
@@ -231,6 +231,8 @@ guet_au_dela_m = 420
 tir_a_la_part_de_portee = 0.6
 # Dans une rue et sur un mur, on se bat de plus près qu'en ligne : ce que valent tous les coups.
 acharnement = 1.5
+# Dans les rues, ou quand on se replie sous les traits des murs, on presse le pas : tant de fois celui de la plaine.
+allure_pressee = 1.5
 # Qui attend tant de secondes derrière les siens cherche une autre rue, pour un détour au plus de tant de fois sa route.
 attente_s = 20
 detour_au_plus = 2.5
@@ -243,7 +245,7 @@ hauteur_du_mur_m = 8
 # Au pied d'un pan : ce qu'une troupe y prend de large, et l'écart de deux échelles.
 front_au_mur_m = 30
 metres_par_echelle = 4
-hommes_par_echelle_et_s = 0.14
+hommes_par_echelle_et_s = 0.2
 # En haut de chaque échelle, un homme contre tant de défenseurs ; ce que le parapet et chaque tour ajoutent à
 # leurs coups, et ce que vaut celui de qui monte.
 defenseurs_par_echelle = 2
@@ -274,11 +276,14 @@ machine_effraie = 0.02
 # Le feu que met une troupe libre dans la ville.
 maisons_brulees_par_s = 0.004
 torche_m = 25
-# La garnison perd courage quand la place est tenue assez longtemps, ou quand il est entré dans la ville tant
-# d'hommes pour un des siens ; pas derrière la porte close du château.
-coeur_a_tenir_s = 120
+# L'ennemi entré, la garnison perd courage quand il tient la place assez longtemps avec tant d'hommes dans la ville pour
+# un des siens, quand il en a tant qu'elle est submergée, ou quand il ne lui reste en ordre que cette part de ses
+# hommes ; pas derrière la porte close du château.
+coeur_a_tenir_s = 60
+coeur_tenu_a = 0.5
 submerges_a = 5
-peur_du_coeur_par_s = 0.01
+garnison_brisee_a = 0.4
+peur_du_coeur_par_s = 0.02
 
 # Ce que le capitaine compte devant une place (sim/capitaine_d_assaut.py).
 [capitaine_d_assaut]
@@ -302,8 +307,10 @@ detour_qui_double_m = 500
 hommes_par_metre_ouvert = 40
 charge_en_vue_m = 90
 contre_une_troupe = 2
+# La place prise, tant de troupes montent à la porte du château ; les autres tiennent la ville.
+troupes_au_chateau = 3
 # Le défenseur gagne le château quand il y a dans la ville tant d'ennemis pour un des siens.
-repli_au_chateau = 1.2
+repli_au_chateau = 0.7
 # Une porte enfoncée jusqu'à cette part se garde du dedans, comme une brèche, par tant de troupes.
 porte_a_garder = 0.4
 par_passage = 2

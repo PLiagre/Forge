@@ -254,6 +254,8 @@ class Place:
         self.voie_du_chateau = None if self.porte_du_chateau is None else next(
             v.rang for v in voies if v.genre == MONTEE and refuge in (v.i, v.j) and self.porte_du_chateau.noeud in (v.i, v.j))
         self.voies_du_chateau = self._derriere_la_porte()
+        self._seuil_du_chateau = None if self.voie_du_chateau is None else (
+            self.voies[self.voie_du_chateau].abscisse(self.porte_du_chateau.x, self.porte_du_chateau.y)[1])
 
     # --- Dedans ---
 
@@ -267,8 +269,8 @@ class Place:
     def au_chateau(self, voie, x, y) -> bool:
         """Vrai si ce point d'une voie est derrière la porte du château."""
         if voie == self.voie_du_chateau and voie is not None:
-            chemin, porte = self.voies[voie], self.porte_du_chateau
-            s, seuil = chemin.abscisse(x, y)[1], chemin.abscisse(porte.x, porte.y)[1]
+            chemin, seuil = self.voies[voie], self._seuil_du_chateau
+            s = chemin.abscisse(x, y)[1]
             return s >= seuil if chemin.j == self.refuge else s <= seuil
         return voie in self.voies_du_chateau
 
@@ -364,10 +366,7 @@ class Place:
         if not self.barre(a, b):
             return [b]
         anneau, n = self.anneau, len(self.anneau)
-        departs = [i for i, p in enumerate(anneau) if not self.barre(a, p)] or range(n)
-        arrivees = [i for i, p in enumerate(anneau) if not self.barre(p, b)] or range(n)
-        depart = min(departs, key=lambda i: (_distance(a, anneau[i]), i))
-        arrivee = min(arrivees, key=lambda i: (_distance(b, anneau[i]), i))
+        depart, arrivee = self._sur_l_anneau(a), self._sur_l_anneau(b)
         choix = []
         for sens in (1, -1):
             etapes, i, total = [anneau[depart]], depart, _distance(a, anneau[depart])
@@ -383,6 +382,11 @@ class Place:
                 del etapes[-1]
             choix.append((total + _distance(anneau[arrivee], b), -sens, [*etapes, b]))
         return min(choix)[-1]
+
+    def _sur_l_anneau(self, point) -> int:
+        """Le point de l'anneau le plus proche qu'on voit de celui-ci, ou le plus proche de tous."""
+        proches = sorted((_distance(point, p), i) for i, p in enumerate(self.anneau))
+        return next((i for _ecart, i in proches if not self.barre(point, self.anneau[i])), proches[0][1])
 
     def en_document(self, degats, maisons) -> dict:
         """La place telle qu'elle se sert. `maisons` : les lots debout d'une ville dessinée, sinon les maisons du tracé."""

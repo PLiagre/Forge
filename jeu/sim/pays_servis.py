@@ -23,6 +23,8 @@ from sim.vassaux import charger_vassaux
 
 _SORTE_DEPART = "seigneurie"
 _PREFIXE_TERRE = "sans-etat-"
+# La dernière table des maisons lue et ses maisons régnantes (`_dirigees`).
+_DERNIERES_DIRIGEES = {}
 
 
 class PaysIntrouvable(ValueError):
@@ -96,11 +98,14 @@ def tete_de_puissance(puissance_id, maisons) -> str:
 
 
 def _dirigees(maisons) -> dict:
-    """Maison du registre → puissances sur lesquelles elle règne, triées."""
-    dirigees = {}
-    for puissance_id in sorted(maisons.par_puissance):
-        dirigees.setdefault(tete_de_puissance(puissance_id, maisons), []).append(puissance_id)
-    return dirigees
+    """Maison du registre → puissances sur lesquelles elle règne, triées. Lu une fois par table : elle ne change pas."""
+    gardees = _DERNIERES_DIRIGEES.get("table")
+    if gardees is None or gardees[0] is not maisons:
+        dirigees = {}
+        for puissance_id in sorted(maisons.par_puissance):
+            dirigees.setdefault(tete_de_puissance(puissance_id, maisons), []).append(puissance_id)
+        gardees = _DERNIERES_DIRIGEES["table"] = (maisons, dirigees)
+    return gardees[1]
 
 
 def noms_des_pays_tenus(monde, sources=None) -> dict:
@@ -177,11 +182,17 @@ def pays_des_lieux(monde, vue, maisons, lieux=None, terres=None) -> dict:
     terres = _terres_du_monde(monde, terres)
     origines = {}
     pays = {}
+    # Un maître et une puissance donnent toujours le même pays : chaque couple se juge une fois.
+    juges = {}
     for cid, cellule in sorted(monde.cells.items()):
         for lieu in sorted(cellule.lieux, key=lambda l: l.rang):
-            pays[cid, lieu.rang] = None if lieu.maitre is None else _pays_depuis(
-                lieu.maitre, puissance_du_lieu(cid, lieu.rang, vue, lieux), par_id, vue, maisons, origines,
-                lieux, terres)
+            if lieu.maitre is None:
+                pays[cid, lieu.rang] = None
+                continue
+            couple = (lieu.maitre, puissance_du_lieu(cid, lieu.rang, vue, lieux))
+            if couple not in juges:
+                juges[couple] = _pays_depuis(*couple, par_id, vue, maisons, origines, lieux, terres)
+            pays[cid, lieu.rang] = juges[couple]
     return pays
 
 

@@ -46,21 +46,24 @@ class _Plan:
         # Ceux qui sont en déroute sur le champ peuvent se rallier : ils ne sont pas perdus.
         toutes = [t for t in bataille.troupes if t.camp == camp]
         self.perdus = 1.0 - sum(t.hommes for t in toutes) / sum(t.hommes_au_depart for t in toutes)
+        # Vrai quand il ne reste que des tireurs, sans piéton en fuite qui puisse revenir.
+        self.sans_pietons = not any(t.en_champ and t.hommes and t.arme != TIREURS for t in toutes)
 
     def libres(self) -> list:
         """Celles qui n'ont pas encore d'ordre à ce tour et ne sont pas au contact."""
         return [t for t in self.miennes if t.identifiant not in self.pris and not t.melee]
 
-    def donner(self, t, ordre, cible=None, point=None):
-        """Inscrit l'ordre s'il change quelque chose à ce que la troupe fait."""
+    def donner(self, t, ordre, cible=None, point=None, encore=False):
+        """Inscrit l'ordre s'il change quelque chose à ce que la troupe fait, ou s'il faut le lui redire (`encore`)."""
         self.pris.add(t.identifiant)
-        if t.ordre == ordre and t.ocible == cible and (point is None or t.ox is not None and _au_meme_point((t.ox, t.oy), point)):
+        if (not encore and t.ordre == ordre and t.ocible == cible
+                and (point is None or t.ox is not None and _au_meme_point((t.ox, t.oy), point))):
             return
         x, y = (None, None) if point is None else point
         self.ordres.append(Ordre(t.identifiant, ordre, x, y, cible=cible))
 
-    def aller(self, t, noeud):
-        self.donner(t, AVANCER, point=self.place.noeuds[noeud])
+    def aller(self, t, noeud, encore=False):
+        self.donner(t, AVANCER, point=self.place.noeuds[noeud], encore=encore)
 
     def garder(self, t):
         """Laisse la troupe à ce qu'elle fait."""
@@ -92,9 +95,11 @@ def _assaillir(plan):
     assaut, r = plan.assaut, plan.r
     dedans = [t for t in plan.siennes if t.lieu == DEDANS]
     # Le repli ordonné ne se reprend pas. On renonce quand les pertes sont lourdes et que rien n'est ouvert, pas même un
-    # bout de rempart où des siens ont pris pied, ou quand on n'a plus le nombre.
-    renonce = (plan.perdus > r["renonce_si_pertes"] and not dedans and not assaut.passages and not any(t.franchis for t in plan.siennes)
-               or plan.perdus > r["renonce_au_plus_tard"] and plan.force < plan.force_adverse)
+    # bout de rempart où des siens ont pris pied, quand on n'a plus le nombre, ou quand il ne reste que des tireurs devant
+    # des murs entiers.
+    rien_d_ouvert = not dedans and not assaut.passages and not any(t.franchis for t in plan.siennes)
+    renonce = (rien_d_ouvert and (plan.perdus > r["renonce_si_pertes"] or plan.sans_pietons)
+               or plan.force < plan.force_adverse and (plan.perdus > r["renonce_au_plus_tard"] or plan.sans_pietons))
     if renonce or any(t.ordre == SE_REPLIER for t in plan.miennes):
         for t in plan.miennes:
             plan.donner(t, SE_REPLIER)
@@ -110,15 +115,17 @@ def _assaillir(plan):
 
 def _entrer(plan):
     """La ville est ouverte : l'infanterie de dehors se répartit entre les passages, d'après leur largeur, leur
-    éloignement et ceux qui y sont déjà. Ce que les passages ne prennent pas reste aux échelles."""
+    éloignement et ceux qui y sont déjà. Ce que les passages ne prennent pas reste aux échelles. Sans plus un piéton, ce
+    sont les tireurs qui entrent."""
     assaut, place, r = plan.assaut, plan.place, plan.r
     passages = [p for p in assaut.passages if _loin(p.dehors, assaut.camp) <= r["secteur_m"]] or assaut.passages
     charges = dict.fromkeys(range(len(passages)), 0)
     libres = []
     for t in plan.siennes:
-        if t.lieu != DEHORS or t.arme == TIREURS:
+        if t.lieu != DEHORS or t.arme == TIREURS and not plan.sans_pietons:
             continue
-        vers = next((k for k, p in enumerate(passages) if t.ordre == AVANCER and _au_meme_point((t.ox, t.oy), place.noeuds[p.noeud])), None)
+        # Qui s'est arrêté dehors derrière l'un des siens attend qu'on le renvoie : le passage a pu se libérer.
+        vers = next((k for k, p in enumerate(passages) if t.ordre == AVANCER and t.route != [] and _au_meme_point((t.ox, t.oy), place.noeuds[p.noeud])), None)
         if vers is not None:
             charges[vers] += t.hommes
             plan.pris.add(t.identifiant)
@@ -136,7 +143,7 @@ def _entrer(plan):
             return
         k = min(choix)[1]
         charges[k] += t.hommes
-        plan.aller(t, passages[k].noeud)
+        plan.aller(t, passages[k].noeud, encore=t.route == [])
 
 
 def _prendre_la_ville(plan, dedans):
@@ -159,6 +166,8 @@ def _prendre_la_ville(plan, dedans):
     if gardienne in plan.miennes and (assaut.coeur_tenu_s or not dans_les_rues):
         plan.aller(gardienne, place.coeur)
     sur_la_place = any(_du_point(t, place.noeuds[place.coeur]) < place.demi_place for t in dedans)
+    au_chateau = sum(1 for t in dedans if t.ordre == ENFONCER)
+    au_chateau = r["troupes_au_chateau"] - au_chateau if assaut.chateau_clos() and any(assaut.au_chateau(e) for e in plan.adverses) else 0
     # Le plus près de l'ennemi choisit d'abord : c'est lui qui a la rue libre.
     for t in sorted((t for t in plan.libres() if t.lieu == DEDANS),
                     key=lambda t: (min((_ecart(t, e) for e in dans_les_rues), default=0.0), t.identifiant)):
@@ -188,7 +197,8 @@ def _prendre_la_ville(plan, dedans):
             cible = min(proches)[1]
             vises[cible] = vises.get(cible, 0) + 1
             plan.donner(t, CHARGER, cible=cible)
-        elif assaut.coeur_tenu_s and assaut.chateau_clos() and t.arme != TIREURS and any(assaut.au_chateau(e) for e in plan.adverses):
+        elif assaut.coeur_tenu_s and t.arme != TIREURS and (t.ordre == ENFONCER or au_chateau > 0):
+            au_chateau -= t.ordre != ENFONCER
             plan.donner(t, ENFONCER, cible=place.porte_du_chateau.rang)
         elif not assaut.coeur_tenu_s or t.arme == TIREURS:
             plan.aller(t, place.coeur)
@@ -369,10 +379,19 @@ def _defendre(plan):
     dedans = [e for e in plan.adverses if e.lieu == DEDANS]
     force_dedans = sum(e.hommes for e in dedans)
     clos = assaut.chateau_clos()
+    if clos:
+        # La garde du château n'en sort pas, quoi qu'il arrive à la ville.
+        for t in plan.miennes:
+            if t.identifiant == assaut.garde:
+                plan.garder(t)
     if clos and (force_dedans > r["repli_au_chateau"] * plan.force or any(t.ordre == SE_REPLIER for t in plan.miennes)):
         for t in plan.libres():
             plan.donner(t, SE_REPLIER)
         return
+    for t in plan.libres():
+        # Nul ne suit l'ennemi dans la campagne : qui est sorti derrière lui rentre.
+        if t.lieu == DEHORS:
+            plan.aller(t, place.coeur)
     menaces = _menaces(plan)
     if not dedans and not assaut.passages:
         # Le guet reste à son poste tant que nul n'est entré : l'ennemi peut venir de partout.
@@ -404,6 +423,9 @@ def _defendre(plan):
             plan.aller(t, p.noeud)
     if assaut.muree:
         _tenir_les_murs(plan, menaces)
+    for t in plan.libres():
+        if t.ordre == CHARGER and plan.bataille.troupes[t.ocible].lieu == DEHORS:
+            plan.aller(t, place.coeur)
 
 
 def _menaces(plan) -> dict:

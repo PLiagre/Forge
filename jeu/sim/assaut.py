@@ -13,7 +13,7 @@ from typing import NamedTuple
 
 from sim.bataille import (
     ARMES, AVANCER, CHARGE, CHARGER, DEROUTE, DOS, ENFONCER, ESCALADER, FRONT, GARNIR, IMMOBILE, MARCHE, SE_REPLIER,
-    TENIR, TIREURS, TIRER, allonge, contacts_des_rectangles, former_au_front, placements, pivoter, tenir_dans)
+    TENIR, TIREURS, TIRER, a_sa_hauteur, allonge, contacts_des_rectangles, former_au_front, placements, pivoter, tenir_dans)
 from sim.champ import EAU
 from sim.place import DEDANS, DEHORS, MUR, PAN, PORTE, contient
 
@@ -40,6 +40,8 @@ _DETOUR = 1.6
 _COTE_A_COTE_M = 0.5
 # Deux pans regardent du même côté au-dessus de ce cosinus.
 _DE_FACE = 0.7
+# Au-dessus de ce cosinus, qui marche regarde déjà où il va.
+_DROIT_DEVANT = 0.9999
 _UN_SUR = 4
 _TROIS = 3
 
@@ -67,6 +69,15 @@ class Moyens(NamedTuple):
 
 def _ecart(ax, ay, bx, by) -> float:
     return math.sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by))
+
+
+def _un_est_pres(troupes, point, metres) -> bool:
+    x, y = point
+    for t in troupes:
+        dx, dy = t.x - x, t.y - y
+        if dx * dx + dy * dy < metres * metres:
+            return True
+    return False
 
 
 def _longueur(t, route) -> float:
@@ -112,8 +123,8 @@ class Assaut:
 
     `pans`, `portes` : ce qui reste de chacun, de 1 à 0 ; à 0, un pan est percé et une porte brisée. `ouvertes` : les
     portes qu'on a ouvertes du dedans. `au_pied` : par pan, les échelles dressées. `camp` : où l'assaillant s'est
-    rangé. `guet` : les troupes de la garnison qui gardent le reste du tour. `coeur_tenu_s` : depuis quand l'assaillant
-    tient la place. `submerges` : vrai quand ceux qui défendent encore les rues y sont trop peu contre qui est entré.
+    rangé. `guet` : les troupes de la garnison qui gardent le reste du tour ; `garde` : celle qui ne quitte pas le château
+    qui se ferme. `coeur_tenu_s` : depuis quand l'assaillant tient la place en nombre. `submerges` : vrai quand ceux qui défendent encore les rues y sont trop peu contre qui est entré.
     `brulees` : les maisons brûlées, dans l'ordre.
     """
 
@@ -121,6 +132,7 @@ class Assaut:
         champ, place = bataille.champ, bataille.champ.place
         self.place, self.r, self.pas_s = place, bataille.regles.assaut, bataille.regles.temps["pas_s"]
         self.muree, self.acharnement = place.entree.muree, self.r["acharnement"]
+        self.hauteur_du_mur_m = self.r["hauteur_du_mur_m"]
         entier = 1.0 if self.muree else 0.0
         self.pans = [entier] * len(place.pans)
         self.portes = [1.0 if p.chateau else entier for p in place.portes]
@@ -128,6 +140,8 @@ class Assaut:
             (self.pans if genre == PAN else self.portes)[rang] = reste
         self.ouvertes = [False] * len(place.portes)
         self.ouvre_s = [0.0] * len(place.portes)
+        self.assaillants, self.defenseurs = bataille.camp_de(_ASSAILLANT), bataille.camp_de(_DEFENSEUR)
+        self.garnison = sum(t.hommes_au_depart for t in self.defenseurs)
         moyens = bataille.camps[_ASSAILLANT].moyens or Moyens()
         self.echelles, self.beliers, self.machines = moyens.echelles, moyens.beliers, moyens.machines
         self.au_pied = [0] * len(place.pans)
@@ -137,7 +151,7 @@ class Assaut:
         self._tous = [self._passage(PORTE, p.rang, p.x, p.y, p.seuil, p.noeud, self.r["porte_m"])
                       for p in place.portes if not p.chateau]
         self._breches = [self._passage(PAN, p.rang, *p.milieu, p.pied, p.couloir, self.r["breche_m"]) for p in place.pans]
-        self.guet = frozenset()
+        self.guet, self.garde = frozenset(), None
         self.passages, self.cote = [], cote_a_assaillir(place, champ, self.pans, self.portes, self.r)
         pan = place.pans[self.cote]
         loin = self.r["deploiement_m"]
@@ -149,8 +163,8 @@ class Assaut:
 
     def _ouvrir(self):
         """Refait la liste de ce par où l'assaillant entre."""
-        self.passages = [p for p in self._tous if self.ouvertes[p.rang] or self.portes[p.rang] <= 0]
-        self.passages += [p for p in self._breches if self.pans[p.rang] <= 0]
+        self.perces = [p for p in self._breches if self.pans[p.rang] <= 0]
+        self.passages = [p for p in self._tous if self.ouvertes[p.rang] or self.portes[p.rang] <= 0] + self.perces
 
     def passages_de(self, camp) -> list:
         """Les passages d'un camp : le défenseur ouvre ses portes quand il veut."""
@@ -173,9 +187,9 @@ class Assaut:
         return _tenue(self.place, self.portes, rang, self.r)
 
     def deployer(self, bataille):
-        """Range l'assaillant devant le côté choisi, et la garnison sur les pans les plus près de lui."""
-        dehors = [t for t in bataille.troupes if t.camp == _ASSAILLANT]
-        dedans = [t for t in bataille.troupes if t.camp == _DEFENSEUR]
+        """Range l'assaillant devant le côté choisi, et la garnison sur les pans les plus près de lui, dans la place et au
+        château."""
+        dehors, dedans = self.assaillants, self.defenseurs
         for t in bataille.troupes:
             t.former()
         pan, champ = self.place.pans[self.cote], bataille.champ
@@ -191,6 +205,9 @@ class Assaut:
         reserve = [pietons.pop() for _ in range(min(len(pietons) - 1, len(dedans) // _UN_SUR)) if len(pietons) > 1]
         for t in reserve:
             t.reserve = True
+        if reserve and self.chateau_clos():
+            self.garde = reserve[-1].identifiant
+            self._au_noeud(reserve.pop(), self.place.refuge, 0)
         postes = []
         while tireurs or pietons:
             for file in (pietons, tireurs):
@@ -303,7 +320,7 @@ class Assaut:
                 return "cette porte est déjà ouverte"
             if portes[cible].chateau != (troupe.lieu == DEDANS):
                 return "cette porte ne s'aborde pas de ce côté"
-        if ordre == AVANCER and self._route(troupe, self.lieu_du_point(donnes["x_m"], donnes["y_m"])) is None:
+        if ordre == AVANCER and not self._mene_a(troupe, self.lieu_du_point(donnes["x_m"], donnes["y_m"])):
             return "aucun passage n'y mène : il faut une brèche, une porte ouverte ou des échelles"
         return None
 
@@ -335,6 +352,14 @@ class Assaut:
         return DEDANS, voie, 0.0 if voie.i == noeud else voie.longueur
 
     # --- Les routes : des étapes `(x, y, voie, largeur)`, la dernière d'abord ---
+
+    def _mene_a(self, t, vers) -> bool:
+        """Vrai si `_route` trouve un chemin d'une troupe à un lieu."""
+        place, sans, de = self.place, self._voies_fermees(t.camp), self.lieu_de(t)
+        if de[0] == vers[0]:
+            return de[0] == DEHORS or min(place.distance_dedans(*de[1:], n, sans) for n in (vers[1].i, vers[1].j)) < math.inf
+        voie, s = (vers if vers[0] == DEDANS else de)[1:]
+        return any(place.distance_dedans(voie, s, p.noeud, sans) < math.inf for p in self.passages_de(t.camp))
 
     def _route(self, t, vers, sortie=None) -> list | None:
         """La route d'une troupe jusqu'à un lieu, ou None. `sortie` : un passage que lui seul prend."""
@@ -508,51 +533,52 @@ class Assaut:
     def voisinage(self, bataille):
         """L'ennemi le plus proche que chacun voit, les couples qui peuvent se toucher, et les amis que la déroute
         d'une troupe ébranle."""
-        dehors, dedans = [], []
+        assaillants, defenseurs = [], []
         for t in bataille.troupes:
             t.ennemi, t.distance = None, math.inf
             if t.en_champ:
                 t.amis = []
-                (dedans if t.camp else dehors).append(t)
-        paires, couloirs = [], self.couloirs
-        for a in dehors:
-            ax, ay, ou, marge = a.x, a.y, a.lieu, a.rayon + _MARGE_DES_PROCHES_M
-            vues = self.place.se_voient[a.voie] if ou == DEDANS else ()
-            for b in dedans:
-                dx, dy = b.x - ax, b.y - ay
+                (defenseurs if t.camp else assaillants).append((t, t.x, t.y, t.lieu, t.voie, t.rayon, t.en_deroute))
+        paires, couloirs, se_voient = [], self.couloirs, self.place.se_voient
+        for a, ax, ay, ou, rue, marge, fuit in assaillants:
+            marge += _MARGE_DES_PROCHES_M
+            vues = se_voient[rue] if ou == DEDANS else ()
+            proche, vu, passages = math.inf, None, self.passages
+            for b, bx, by, la, sa_rue, rayon, l_autre_fuit in defenseurs:
+                dx, dy = bx - ax, by - ay
                 d2 = dx * dx + dy * dy
-                proches = marge + b.rayon
-                pres = d2 < proches * proches
-                if not pres and d2 >= a.distance and d2 >= b.distance:
+                rayon += marge
+                pres = d2 < rayon * rayon
+                if not pres and d2 >= proche and d2 >= b.distance:
                     continue
-                la = b.lieu
-                # Qui se voit : ce que dit `se_voient`, sans un appel par couple.
-                if (la != DEDANS) if ou == DEHORS else (la == MUR and a.voie in couloirs[b.pan] or la == DEDANS and b.voie in vues) if ou == DEDANS else self.se_voient(a, b):
-                    if d2 < a.distance and not b.en_deroute:
-                        a.distance, a.ennemi = d2, b
-                    if d2 < b.distance and not a.en_deroute:
-                        b.distance, b.ennemi = d2, a
-                    if pres and ou == la:
-                        paires.append((a, b))
-                elif pres and self._par_un_passage(a, b):
-                    if d2 < a.distance and not b.en_deroute:
-                        a.distance, a.ennemi = d2, b
-                    if d2 < b.distance and not a.en_deroute:
-                        b.distance, b.ennemi = d2, a
+                # Qui se voit : ce que dit `se_voient`, sans un appel par couple ; l'assaillant n'est jamais sur un mur.
+                if (la != DEDANS) if ou == DEHORS else (sa_rue in vues) if la == DEDANS else (la == MUR and rue in couloirs[b.pan]):
+                    touche = ou == la
+                else:
+                    touche = pres and passages and self._par_un_passage(a, b)
+                    if not touche:
+                        continue
+                if d2 < proche and not l_autre_fuit:
+                    proche, vu = d2, b
+                if d2 < b.distance and not fuit:
+                    b.distance, b.ennemi = d2, a
+                if pres and touche:
                     paires.append((a, b))
+            a.distance, a.ennemi = proche, vu
         bataille.paires = paires
-        rayon = bataille.regles.peur["rayon_des_amis_m"] + _MARGE_DES_PROCHES_M
-        for camp in (dehors, dedans):
-            for i, a in enumerate(camp):
-                x, y, amis = a.x, a.y, a.amis
-                for b in camp[i + 1:]:
-                    dx, dy = b.x - x, b.y - y
-                    if -rayon < dx < rayon and -rayon < dy < rayon:
+        large = bataille.regles.peur["rayon_des_amis_m"] + _MARGE_DES_PROCHES_M
+        for camp in (assaillants, defenseurs):
+            restent = [ligne[:_TROIS] for ligne in camp]
+            while restent:
+                a, x, y = restent.pop()
+                amis = a.amis
+                for b, bx, by in restent:
+                    if -large < bx - x < large and -large < by - y < large:
                         amis.append(b)
                         b.amis.append(a)
         for t in bataille.troupes:
             # Une cible qui s'en va, ou un tireur à qui la sienne échappe : la route se refait.
-            if t.en_ordre and not t.melee:
+            if t.ordre in (CHARGER, TIRER) and t.en_ordre and not t.melee:
                 if t.ordre == CHARGER:
                     cible = bataille.troupes[t.ocible]
                     if not cible.en_champ:
@@ -561,7 +587,7 @@ class Assaut:
                                                   or not t.route and t.lieu == DEDANS and cible.lieu == DEDANS):
                         # Elle a bougé, ou l'un des siens barrait la rue.
                         t.route = None
-                elif t.ordre == TIRER and t.lieu != MUR:
+                elif t.lieu != MUR:
                     t.route = None
 
     # --- Les contacts ---
@@ -570,17 +596,17 @@ class Assaut:
         """Les contacts du pas : dehors et dans les rues, ceux du champ ; aux échelles, aux portes et au pied des
         escaliers, ceux que les murs donnent."""
         liste = contacts_des_rectangles(bataille, contact) if bataille.paires else []
-        garde, a_l_ouvrage = {}, []
         if self.submerges or self.coeur_tenu_s >= self.r["coeur_a_tenir_s"]:
             self._perdre_courage(bataille)
-        for t in bataille.troupes:
-            if t.lieu == MUR:
-                if t.en_ordre and t.pan is not None:
+        a_l_ouvrage = [t for t in self.assaillants if t.route == [] and (t.echelles or t.ordre == ENFONCER or t.ordre == CHARGER and t.lieu == DEDANS)
+                       and t.en_ordre]
+        if a_l_ouvrage:
+            garde = {}
+            for t in self.defenseurs:
+                if t.lieu == MUR and t.en_ordre:
                     garde.setdefault(t.pan, []).append(t)
-            elif t.en_ordre and t.route == [] and (t.echelles or t.ordre == ENFONCER or t.ordre == CHARGER and t.lieu == DEDANS):
-                a_l_ouvrage.append(t)
-        if a_l_ouvrage and garde:
-            self._aux_murs(bataille, a_l_ouvrage, garde, liste)
+            if garde:
+                self._aux_murs(bataille, a_l_ouvrage, garde, liste)
         return liste
 
     def _aux_murs(self, bataille, a_l_ouvrage, garde, liste):
@@ -662,7 +688,7 @@ class Assaut:
                 face = self._face_au_repos(bataille, t)
             if face is None:
                 t.nfx, t.nfy = t.fx, t.fy
-            elif t.route and t.lieu != DEHORS:
+            elif t.route and (t.lieu != DEHORS or face[0] * t.fx + face[1] * t.fy > _DROIT_DEVANT):
                 t.nfx, t.nfy = face
             else:
                 pivoter(t, *face, rotation)
@@ -713,6 +739,8 @@ class Assaut:
         else:
             allure = MARCHE
         longueur = allonge(bataille, t, allure, dx, dy)
+        if allure == MARCHE:
+            longueur *= self.r["allure_pressee"]
         if not t.en_deroute:
             for ecart, ux, uy, autre in t.bornes:
                 if dx * ux + dy * uy > 0:
@@ -763,16 +791,17 @@ class Assaut:
         """`(ce qu'on avance, qui l'on suit)`. Partout, on marche derrière les siens qui vont du même pas ; dans une rue
         ou un passage, on attend aussi derrière ceux qui se battent, ou qui tiennent déjà le but."""
         fin, devant = t.route[0], None
+        x, y, lieu, demi_profondeur, demi_front = t.x, t.y, t.lieu, t.demi_profondeur, t.demi_front
         for ami in t.amis:
-            if not ami.en_champ or ami.en_deroute or ami.lieu != t.lieu:
+            if ami.lieu != lieu or ami.en_deroute or not ami.en_champ:
                 continue
-            ax, ay = ami.x - t.x, ami.y - t.y
+            ax, ay = ami.x - x, ami.y - y
             long = ax * dx + ay * dy
-            serres = t.demi_profondeur + ami.demi_profondeur
+            serres = demi_profondeur + ami.demi_profondeur
             if long > longueur + serres or long < -_COTE_A_COTE_M or long <= _COTE_A_COTE_M and ami.identifiant > t.identifiant:
                 continue
             travers = ax * dy - ay * dx
-            if (travers if travers > 0 else -travers) > ami.demi_front + t.demi_front:
+            if (travers if travers > 0 else -travers) > ami.demi_front + demi_front:
                 continue
             if ami.en_marche and ami.fx * dx + ami.fy * dy > 0 or en_colonne and (
                     ami.melee or _ecart(ami.x, ami.y, fin[0], fin[1]) < serres):
@@ -831,7 +860,7 @@ class Assaut:
         elif t.ordre == ESCALADER:
             r = self.r
             voulues = max(1, min(int(r["front_au_mur_m"] / r["metres_par_echelle"]), t.hommes))
-            deja = max(0, self.au_pied[t.ocible] - sum(a.echelles for a in bataille.troupes if a.echelles and a.ocible == t.ocible))
+            deja = max(0, self.au_pied[t.ocible] - sum(a.echelles for a in self.assaillants if a.ocible == t.ocible))
             neuves = min(self.echelles, max(0, voulues - deja))
             self.echelles -= neuves
             self.au_pied[t.ocible] += neuves
@@ -852,6 +881,7 @@ class Assaut:
             a.x, a.y = pan.a[0] + (pan.b[0] - pan.a[0]) * u, pan.a[1] + (pan.b[1] - pan.a[1]) * u
             a.nx, a.ny, a.etendue = a.x, a.y, pan.longueur / len(ensemble)
             a.former()
+            a_sa_hauteur(bataille, a)
 
     # --- Le tir ---
 
@@ -879,15 +909,13 @@ class Assaut:
         """Les échelles montent, le bélier frappe, les machines tirent, les maisons brûlent, le cœur change de mains."""
         r, dt = self.r, self.pas_s
         dedans = []
-        for t in bataille.troupes:
-            if t.lieu == MUR and t.en_champ:
-                t.h += r["hauteur_du_mur_m"]
-                if self.pans[t.pan] <= 0 and t.en_ordre and t.route == []:
+        if self.perces:
+            for t in self.defenseurs:
+                if t.lieu == MUR and self.pans[t.pan] <= 0 and t.en_ordre and t.route == []:
                     # Le pan s'est écroulé sous elle.
                     t.route = self._route(t, self._bout(self.place.pans[t.pan].couloir))
                     t.ordre, t.ocible = TENIR, None
-            if t.camp == _DEFENSEUR:
-                continue
+        for t in self.assaillants:
             if t.en_deroute or not t.en_champ:
                 t.echelles, t.franchis = 0, 0.0
                 continue
@@ -915,6 +943,7 @@ class Assaut:
         t.ordre, t.ocible, t.route, t.u_du_pan = TENIR, None, [], None
         self._dans_la_voie(t, voie)
         t.x, t.y = self.place.noeuds[pan.couloir]
+        a_sa_hauteur(bataille, t)
 
     def _enfoncer(self, bataille, t, r, dt, faits):
         rang = t.ocible
@@ -954,16 +983,16 @@ class Assaut:
 
     def _dans_la_ville(self, bataille, dedans, r, dt, faits):
         place = self.place
-        defenseurs = [t for t in bataille.troupes if t.camp == _DEFENSEUR and t.en_ordre]
+        defenseurs = [t for t in self.defenseurs if t.en_ordre]
         libres = [t for t in dedans if not t.melee]
+        aux_rues = [t for t in defenseurs if t.lieu == DEDANS]
         # Qui arrive au dos d'une porte sans personne pour la garder l'ouvre aux siens.
+        pres = r["pres_d_une_porte_m"]
         for p in self._tous:
             if self.portes[p.rang] <= 0 or self.ouvertes[p.rang]:
                 continue
-            nx, ny = place.noeuds[p.noeud]
-            pres = r["pres_d_une_porte_m"]
-            if (any(_ecart(t.x, t.y, nx, ny) < pres for t in libres)
-                    and not any(t.lieu == DEDANS and _ecart(t.x, t.y, nx, ny) < pres for t in defenseurs)):
+            noeud = place.noeuds[p.noeud]
+            if _un_est_pres(libres, noeud, pres) and not _un_est_pres(aux_rues, noeud, pres):
                 self.ouvre_s[p.rang] += dt
                 if self.ouvre_s[p.rang] >= r["ouvrir_une_porte_s"]:
                     self.ouvertes[p.rang] = True
@@ -976,23 +1005,21 @@ class Assaut:
                 if t.torche >= 1:
                     t.torche -= 1.0
                     self._bruler(t, r["torche_m"], faits)
-        # Le cœur : tenu assez longtemps, il fait perdre courage à qui n'est pas derrière la porte du château.
-        rayon = place.demi_place + r["pres_d_une_porte_m"]
-        cx, cy = place.noeuds[place.coeur]
-        if (any(_ecart(t.x, t.y, cx, cy) < rayon for t in libres)
-                and not any(t.lieu == DEDANS and _ecart(t.x, t.y, cx, cy) < rayon for t in defenseurs)):
+        # Le cœur : tenu assez longtemps par assez d'hommes, il fait perdre courage à qui n'est pas derrière la porte du château.
+        clos, entres = self.chateau_clos(), sum(t.hommes for t in dedans)
+        tiennent = sum(t.hommes for t in defenseurs if not (clos and self.au_chateau(t)))
+        rayon, coeur = place.demi_place + pres, place.noeuds[place.coeur]
+        if entres >= r["coeur_tenu_a"] * tiennent and _un_est_pres(libres, coeur, rayon) and not _un_est_pres(aux_rues, coeur, rayon):
             self.coeur_tenu_s += dt
         else:
             self.coeur_tenu_s = 0.0
-        clos = self.chateau_clos()
-        self.submerges = (sum(t.hommes for t in dedans)
-                          > r["submerges_a"] * sum(t.hommes for t in defenseurs if not (clos and self.au_chateau(t))))
+        self.submerges = entres > r["submerges_a"] * tiennent or tiennent < r["garnison_brisee_a"] * self.garnison
 
     def _perdre_courage(self, bataille):
         """La ville est perdue : qui n'est pas derrière la porte close du château s'effraie à chaque pas."""
         clos, peur = self.chateau_clos(), self.r["peur_du_coeur_par_s"] * self.pas_s
-        for t in bataille.troupes:
-            if t.camp == _DEFENSEUR and t.en_ordre and not (clos and self.au_chateau(t)):
+        for t in self.defenseurs:
+            if t.en_ordre and not (clos and self.au_chateau(t)):
                 t.dpeur += peur
 
     def au_chateau(self, t) -> bool:

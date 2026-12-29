@@ -14,6 +14,7 @@ Les chiffres sont ceux de `data/paysage.toml` (niveau 2). Rien ici ne s'écrit s
 """
 
 from dataclasses import dataclass
+from functools import lru_cache
 import math
 from pathlib import Path
 from types import SimpleNamespace
@@ -209,6 +210,12 @@ class Bati(_NoBadSpatialField):
     chateau: bool
 
 
+@lru_cache(maxsize=None)
+def _bati_de(nom, close, bourg, chateau) -> Bati:
+    """Le bâti d'un lieu, le même objet pour tous les lieux pareils : la plupart n'ont ni nom ni siège."""
+    return Bati(nom, VILLE if close else BOURG if bourg or nom is not None else VILLAGE, chateau)
+
+
 def bati_des_lieux(monde, noms) -> dict[int, tuple]:
     """cell_id → le bâti de chaque lieu, par rang.
 
@@ -229,8 +236,7 @@ def bati_des_lieux(monde, noms) -> dict[int, tuple]:
         for lieu in bloc["lieux"]:
             rang, nom = lieu["rang"], None if est_une_designation(lieu["nom"]) else lieu["nom"]
             close = (cell_id, rang) in nommes or (nom is not None and nom.casefold() in villes)
-            lieux.append(Bati(nom, VILLE if close else BOURG if rang == 0 or nom is not None else VILLAGE,
-                              (cell_id, rang) in sieges))
+            lieux.append(_bati_de(nom, close, rang == 0, (cell_id, rang) in sieges))
         resultat[cell_id] = tuple(lieux)
     return resultat
 

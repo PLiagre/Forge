@@ -145,6 +145,21 @@ def test_en_haut_d_un_mur_l_avantage_est_au_defenseur_et_plus_encore_sous_les_to
     assert nus[0] > 2 * nus[1] > 0 and tours[0] / tours[1] > nus[0] / nus[1]
 
 
+def test_sur_son_mur_on_est_plus_haut_que_le_sol_de_la_hauteur_du_mur_et_pas_davantage():
+    """Au repos comme au combat, et d'un pas à l'autre : c'est ce que le tir et les coups lisent."""
+    bataille = monter(chambery(), 2000, 1300)
+    champ, sur_les_murs, dehors = bataille.champ, 0, 0
+    while bataille.issue is None and bataille.pas < 160:
+        B.jouer(bataille, 1)
+        for t in bataille.troupes:
+            if t.en_champ:
+                mur = R["hauteur_du_mur_m"] if t.lieu == MUR else 0.0
+                assert t.h == champ.hauteurs[champ.noeud(t.x, t.y)] + mur, (bataille.pas, t.identifiant, t.lieu)
+                sur_les_murs += t.lieu == MUR
+                dehors += t.lieu == DEHORS
+    assert sur_les_murs > 1000 and dehors > 1000
+
+
 def test_une_porte_cede_au_belier_plus_lentement_a_la_hache_et_plus_vite_sans_tour():
     def minutes(tours, beliers):
         bataille = sans_capitaine(ville(1234, 5000, tours=tours), 600, 300, moyens=Moyens(0, beliers))
@@ -350,6 +365,27 @@ def test_on_ne_sonne_pas_la_retraite_quand_les_siens_tiennent_un_bout_de_rempart
     assert se_replient()
     montent.franchis = 12.0
     assert not se_replient()
+
+
+def test_la_garnison_chasse_l_assaillant_de_ses_rues_et_ne_le_suit_pas_dans_la_campagne():
+    """L'assaut repoussé : qui poursuivait rentre dans la ville, et l'assaut finit dès que l'assaillant est hors de portée."""
+    sorties, replis = 0, 0
+    for graine in range(6):
+        bataille = monter(chambery(), 1500, 1300, graine=graine)
+        loin, repli = 0.0, None
+        while bataille.issue is None:
+            B.jouer(bataille, 1)
+            for t in le_camp(bataille, 1, DEHORS):
+                sorties += 1
+                loin = max(loin, bataille.assaut.place.pan_proche(t.x, t.y)[0])
+            if repli is None and any(t.ordre == B.SE_REPLIER for t in le_camp(bataille, 0)):
+                repli = bataille.pas
+        # Un ordre court jusqu'au prochain tour du capitaine : c'est ce qu'une troupe peut faire de chemin entre-temps.
+        assert loin < 60, (graine, loin)
+        if repli is not None:
+            replis += 1
+            assert bataille.pas - repli < 200, (graine, repli, bataille.pas)
+    assert sorties and replis
 
 
 def test_une_armee_immense_prend_une_ville_ouverte_sans_se_boucher_dans_ses_rues():
