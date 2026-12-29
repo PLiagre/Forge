@@ -61,7 +61,7 @@ namespace Forge.Pont {
         private readonly List<Object> crees = new List<Object>();
         private Material matiere; private Texture2D palette; private Color[] teintes; private bool aVerser; // la palette, une case par lieu, et si elle attend d'être versée au shader
         private Dictionary<long, int> rangs; private bool[] posees; private int nombrePosees; // le rang servi de chaque cellule, et celles que le terrain dessine
-        private Color mer = MER, rivage = RIVAGE, encreDesCotes = BORD, encreDesBords = BORD, encreDesFrontieres = BORD, encreDesEaux = EAUX, papier = PAPIER;
+        private Color mer = MER, rivage = RIVAGE, encreDesCotes = BORD, encreDesBords = BORD, encreDesFrontieres = BORD, encreDesEaux = EAUX, papier = PAPIER, encreDesCercles = PAPIER;
         // La distance au bord de la cellule marquée, un octet par texel, et si elle attend d'être versée.
         private Texture2D marques; private byte[] champDeLaMarque; private bool marqueAVerser;
         // Les pays : la clé de chacun par indice (0 : aucun pays), l'indice du pays de chaque case de la palette (celle
@@ -260,7 +260,7 @@ namespace Forge.Pont {
         private void RelireLePaysage(double maintenant) {
             if (paysageEnVol != null && paysageEnVol.IsCompleted) {
                 var fini = paysageEnVol; paysageEnVol = null; if (fini.IsFaulted) Debug.LogWarning("CARTE : paysage non relu : " + fini.Exception.GetBaseException().Message);
-                else if (fini.Result.paysage != null) { Paysage = fini.Result.paysage; Sol.Repeupler(fini.Result.repartage ? Couvert : null, fini.Result.plans); }
+                else if (fini.Result.paysage != null) { Paysage = fini.Result.paysage; Sol.Repeupler(fini.Result.repartage ? Couvert : null, fini.Result.plans); Cercler(0, LieuChoisi); Cercler(1, LieuDesigne); }
             }
             if (jourNeuf) { jourNeuf = false; depuisCeJour = maintenant; }
             if (paysageEnVol != null || Paysage == null || Eaux == null || lecteurDuPaysage == null || maintenant < prochainPaysage) return;
@@ -268,16 +268,32 @@ namespace Forge.Pont {
             prochainPaysage = maintenant + PERIODE_DU_PAYSAGE_S; ClientPaysage lecteur = lecteurDuPaysage; CouvertDeCarte couvert = Couvert; var plans = Sol.Bourgs?.Plans as PlanDeBourg[]; BatisDeCarte batis = Sol.Bourgs?.Batis; TerrainDeCarte terrain = Terrain; CarteLue lue = Lue; EauxDeCarte eaux = Eaux;
             paysageEnVol = Task.Run(() => { Lecture<PaysageLu> lu = lecteur.Lire(); if (!lu.Presente) return (null, false, null); return (lu.Donnees, couvert.Partager(lu.Donnees, lue), batis != null ? PlanDeBourg.Dresser(terrain, lue, eaux, lu.Donnees, batis, plans) : null); });
         }
-        private const float RAYON_SANS_BOURG_KM = 2.5f;
+        // Le lieu choisi et celui que la souris désigne, chacun cerné au sol ; nuls sans eux, ou si le terrain ne les dessine pas.
+        public (long cellId, long rang)? LieuChoisi { get; private set; }
+        public (long cellId, long rang)? LieuDesigne { get; private set; }
+        public void CernerLeLieu((long cellId, long rang)? lieu) { if (LieuChoisi.Equals(lieu)) return; LieuChoisi = lieu; Cercler(0, lieu); }
+        public void DesignerLeLieu((long cellId, long rang)? lieu) { if (LieuDesigne.Equals(lieu)) return; LieuDesigne = lieu; Cercler(1, lieu); }
+        // La couleur de ces cercles.
+        public void EncrerLesCercles(Color couleur) { couleur.a = 1f; encreDesCercles = couleur; if (matiere != null) matiere.SetColor("_CouleurDesCercles", couleur); }
+        // Le cercle passe à tant de km des dernières maisons d'un bourg, à l'échelle où il se dessine.
+        public const float MARGE_DU_CERCLE_KM = 0.3f; private const float RAYON_SANS_BOURG_KM = 2.5f;
         // Où est bâti un lieu, en km locaux, et le rayon de son bourg ; un lieu sans bourg dessiné est au milieu de sa terre. Nul si le terrain ne le dessine pas.
         public (Vector2 place, float rayon)? BourgDuLieu(long cellId, long rang) {
             int l = LieuPose(cellId, rang); if (l < 0) return null; PlanDeBourg plan = Sol?.Bourgs?.Plans[l]; if (plan != null) return (new Vector2(plan.X, plan.Z), plan.Rayon);
             return (Terrain.Coin + Terrain.ZoneDuLieu(l).center * Terrain.Pas, RAYON_SANS_BOURG_KM);
         }
+        // Le cercle qu'une image de ce lieu doit montrer entier : son milieu, en km locaux, et son rayon.
+        public (Vector2 milieu, float rayon)? MotifDuLieu(long cellId, long rang) {
+            int l = LieuPose(cellId, rang); PlanDeBourg plan = l < 0 ? null : Sol?.Bourgs?.Plans[l];
+            return plan != null ? (new Vector2(plan.X + plan.Motif.est, plan.Z + plan.Motif.nord), plan.Motif.rayon) : BourgDuLieu(cellId, rang);
+        }
         // Le bourg dessiné à cette place, en km locaux, et ce qu'il couvre du sol à la vue du moment, en km ; nul là où la vue n'en montre aucun.
         public (PlanDeBourg plan, float rayon)? BourgDessineEn(float x, float z) {
             if (Sol == null || Sol.DePres <= 0f) return null; int l = Terrain.LieuEn(x, z) - 1; PlanDeBourg plan = l < 0 ? null : Sol.Bourgs.Plans[l];
             return plan == null ? ((PlanDeBourg, float)?)null : (plan, plan.Rayon * BourgsDeCarte.Echelle(Sol.Demi) * Sol.DePres);
+        }
+        private void Cercler(int lequel, (long cellId, long rang)? lieu) {
+            if (Sol == null) return; var ici = lieu.HasValue ? BourgDuLieu(lieu.Value.cellId, lieu.Value.rang) : null; Sol.Cercler(lequel, ici?.place, ici == null ? 0f : ici.Value.rayon + MARGE_DU_CERCLE_KM);
         }
         // Le papier de la mer hors de la carte, au-delà d'une coupe.
         public void PeindreHorsCarte(Color lePapier) { lePapier.a = 1f; papier = lePapier; if (matiere != null) matiere.SetColor("_Papier", papier); Sol?.Encrer(papier, encreDesCotes); }
@@ -466,7 +482,7 @@ namespace Forge.Pont {
             Bounds terres = terrain.Boite;
             Cadre = Rect.MinMaxRect(terres.min.x - MARGE_DU_CADRE_KM, terres.min.z - MARGE_DU_CADRE_KM, terres.max.x + MARGE_DU_CADRE_KM, terres.max.z + MARGE_DU_CADRE_KM);
             Habiller(mer, rivage); CouvrirLaTerre(TerreCouverte, TerreBatie); Encrer(encreDesCotes, encreDesBords, encreDesFrontieres, encreDesEaux); MontrerLesPays(PaysMontres); MontrerLesLiseres(LiseresMontres);
-            PeindreHorsCarte(papier); Marquage(); matiere.SetVector("_LieuxSurvoles", Numeros(survolee)); aVerser = true; paysAVerser = true; Verser();
+            PeindreHorsCarte(papier); EncrerLesCercles(encreDesCercles); Marquage(); matiere.SetVector("_LieuxSurvoles", Numeros(survolee)); aVerser = true; paysAVerser = true; Verser();
             // La mer est au niveau 0 de la carte ; la grille du sol se pose elle-même sous ce que chaque caméra regarde.
             var sol = new GameObject(TERRAIN, typeof(MeshFilter), typeof(MeshRenderer)) { layer = SolDeCarte.COUCHE }; sol.transform.SetParent(transform, false);
             sol.GetComponent<MeshFilter>().sharedMesh = Sol.Grille;

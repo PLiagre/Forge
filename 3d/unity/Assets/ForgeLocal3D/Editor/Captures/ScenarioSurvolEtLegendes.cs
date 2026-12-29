@@ -13,7 +13,7 @@ namespace ForgeLocal3D.Captures
 {
     // Ce que l'écran dit d'un pays, d'un lieu et d'un mode de carte, sans se contredire, sur le vrai service (avec l'IA : -forgeServiceIa),
     // en 1920 × 1080, une image à chaque pas :
-    //   01-bar                       le Duché de Bar choisi (la seigneurie 1), le monde en pause, la vue sur Bar-le-Duc ;
+    //   01-bar                       le Duché de Bar choisi (la seigneurie 1), le monde en pause, la vue sur Bar-le-Duc, d'assez haut pour lire le nom des pays ;
     //   02-survol-bar-france         le lieu français de la province de Bar-le-Duc : l'infobulle dit la France et la province partagée, et la province s'ouvre au volet ;
     //   03-survol-desert             un lieu des Tribus du désert : « Terre sans État », jamais une maison ;
     //   04-survol-constantinople     le bourg de Constantinople ;
@@ -28,7 +28,7 @@ namespace ForgeLocal3D.Captures
         const string GROUPE = "survol-et-legendes", PAUSE = "Pause / Reprendre", NOM_DU_DESERT = "Tribus du désert", FRANCE = "puissance-3", MAISON_DE_BAR = "seigneurie-1";
         const int LARGEUR = 1920, HAUTEUR = 1080, IMAGES_DE_POSE = 4, SEIGNEURIE = 1;
         const long BAR_LE_DUC = 10430, CONSTANTINOPLE = 10374;
-        const float DEMI_DE_BAR_KM = 90f, DEMI_DU_SURVOL_KM = 60f, DEMI_DES_MODES_KM = 450f, RAYON_DE_RECHERCHE_PX = 240f, PAS_DE_RECHERCHE_PX = 6f;
+        const float DEMI_DE_BAR_KM = 200f, DEMI_DU_SURVOL_KM = 60f, DEMI_DES_MODES_KM = 450f, RAYON_DE_RECHERCHE_PX = 240f, PAS_DE_RECHERCHE_PX = 6f;
         const double STABLE_S = 2.5; // les textes sont récrits une image après la lecture
 
         enum Etape { Aucune, Bar, SurvolBarFrance, SurvolDesert, SurvolConstantinople, Politique, Relief, Population, Vivres, Guerres }
@@ -178,9 +178,9 @@ namespace ForgeLocal3D.Captures
             if (fiche.Survolee == null || fiche.Survolee.CellId != cell) throw Faux("le point " + point + " tombe sur la terre " + fiche.Survolee?.CellId + ", pas sur " + cell);
             cabinet.Noter(point, true, false, false, fiche.Survolee);
             if (!cabinet.Noter(point, false, true, false, fiche.Survolee)) throw Faux("le clic en " + point + " sur " + quoi + " ne garde pas la terre");
-            // La province s'ouvre au volet : sa ligne « Pays » nomme celui de son bourg, sa ligne « Partagée avec », et l'infobulle de cette ligne, les autres.
-            string Pays() => string.Join(" ", cabinet.Volet.Cadre.GetComponentsInChildren<Text>().Where(t => t.transform.parent.name == "Pays" || t.transform.parent.name == DossierTerritoire.PARTAGEE).Select(t => t.text)
-                .Concat(cabinet.Volet.Cadre.GetComponentsInChildren<Infobulle>().Where(i => i.name == DossierTerritoire.PARTAGEE).Select(i => i.Phrase)));
+            // La province s'ouvre au volet : au pied de sa vue, le nom du pays de son bourg ; l'écu de chaque autre pays dit le sien dans son infobulle.
+            string Pays() => string.Join(" ", cabinet.Volet.Cadre.GetComponentsInChildren<Text>().Where(t => t.name == "Pays").Select(t => t.text)
+                .Concat(cabinet.Volet.Cadre.GetComponentsInChildren<Infobulle>().Where(i => i.name == "Autre pays").Select(i => i.Phrase)));
             for (var a = AttentesDeCapture.Jusqua(() => cabinet.Volet.Montree == cabinet.Province.Page && cabinet.LectureDeLaProvince.Montree?.CellId == cell && Pays().Length > 0, () => "la province de " + quoi + " n'est pas lue : « " + cabinet.LectureDeLaProvince.Absence + " »"); a.MoveNext();) yield return null;
             f = Fixer(() => { Survoler(); return Pays() + "|" + bulle.TexteAffiche; }, "la province de " + quoi); while (f.MoveNext()) yield return null;
             string fichee = Pays(); infobulle = bulle.TexteAffiche;

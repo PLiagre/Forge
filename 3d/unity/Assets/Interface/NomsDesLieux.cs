@@ -7,7 +7,8 @@ namespace Forge.Interface
 {
     // Les noms des lieux, lus de près : chacun sous son bourg, tel que le monde le sert (`/paysage`). Un village que le monde ne nomme pas
     // n'en a pas. Ils paraissent avec les bourgs dessinés et s'effacent avec eux ; de plus loin, la carte dit ses grandes villes et ses pays.
-    // Une ville passe avant un bourg, et un grand bourg avant un petit : un nom ne s'écrit jamais sur un autre.
+    // Une ville passe avant un bourg, et un grand bourg avant un petit : un nom ne s'écrit jamais sur un autre. Celui du lieu choisi ou désigné passe
+    // avant tous, au pied du cercle qui l'entoure.
     public sealed class NomsDesLieux
     {
         // Le corps d'un nom, en pixels sur un écran de 1080 de haut, son écart au bourg, et la part du bourg dessiné où il paraît.
@@ -39,11 +40,13 @@ namespace Forge.Interface
             {
                 if (!ReferenceEquals(plans, bourgs.Plans)) { plans = bourgs.Plans; Ranger(); }
                 Rect vue = carte.Sol.Empreinte; float echelle = BourgsDeCarte.Echelle(carte.Sol.Demi) * reste, k = camera.pixelHeight / CalquesCarte.ECRAN_DE_REFERENCE_PX;
-                foreach (int l in ordre)
+                int choisi = Numero(carte.LieuChoisi), designe = Numero(carte.LieuDesigne); if (designe == choisi) designe = -1;
+                for (int n = -2; n < ordre.Length; n++)
                 {
+                    int l = n == -2 ? choisi : n == -1 ? designe : ordre[n]; bool cerne = l == choisi || l == designe; if (l < 0 || n >= 0 && cerne) continue;
                     PlanDeBourg plan = plans[l]; if (plan?.Lieu.Nom == null || !vue.Contains(new Vector2(plan.X, plan.Z))) continue; if (montres.Count >= NOMS_MAX) break;
-                    // Au pied du bourg, sous sa dernière maison.
-                    Vector3 pied = camera.WorldToScreenPoint(carte.transform.TransformPoint(carte.SurLeSol(plan.X, plan.Z - plan.Sud * echelle, 0f))); if (pied.z <= camera.nearClipPlane) continue;
+                    // Au pied du bourg, sous sa dernière maison, ou sous le cercle qui l'entoure.
+                    float sud = cerne ? plan.Rayon + CarteDessinee.MARGE_DU_CERCLE_KM : plan.Sud; Vector3 pied = camera.WorldToScreenPoint(carte.transform.TransformPoint(carte.SurLeSol(plan.X, plan.Z - sud * echelle, 0f))); if (pied.z <= camera.nearClipPlane) continue;
                     bool ville = plan.Lieu.Sorte == PaysageLu.VILLE; int points = Mathf.Max(CalquesCarte.POINTS_MIN, Mathf.RoundToInt((ville ? CORPS_DE_VILLE_PX : CORPS_DE_BOURG_PX) * k));
                     Text texte = ecrits.TryGetValue(l, out var deja) ? deja : null; float largeur = Largeur(l, ref texte, points), hauteur = 1.25f * points; var place = new Rect(pied.x - largeur / 2f - 4f, pied.y - MARGE_PX * k - hauteur, largeur + 8f, hauteur);
                     if (!camera.pixelRect.Overlaps(place) || Prise(place, prises)) continue;
@@ -55,6 +58,7 @@ namespace Forge.Interface
             partis.Clear(); foreach (var paire in ecrits) if (!gardes.Contains(paire.Key)) partis.Add(paire.Key);
             foreach (int l in partis) { Text t = ecrits[l]; ecrits.Remove(l); if (t == null) continue; t.enabled = false; libres.Push(t); }
         }
+        int Numero((long cellId, long rang)? lieu) => lieu is (long cellId, long rang) ? carte.LieuPose(cellId, rang) : -1;
         static bool Prise(Rect place, List<Rect> prises) { for (int k = 0; k < prises.Count; k++) if (prises[k].Overlaps(place)) return true; return false; }
         // La largeur d'un nom à ce corps, dite une fois par la police.
         float Largeur(int l, ref Text texte, int points)

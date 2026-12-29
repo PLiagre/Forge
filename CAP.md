@@ -582,7 +582,7 @@ vit ; plus haut, les pays ; de loin, une carte de papier où se lisent les royau
 2. le vrai relief et les eaux de toute la carte (**livrée**) ;
 3. ce qui couvre la terre de chaque lieu, et les saisons (**livrée**) ;
 4. les lieux bâtis, chacun à sa place, de la taille de ses habitants (**livrée**) ;
-5. la fenêtre de la province, et les armes des pays ;
+5. la fenêtre de la province, et les armes des pays (**livrée**) ;
 6. les trois hauteurs, avec les armes sur les capitales et la plaque des armées ;
 7. la vitesse, le chargement, et chaque vue avant et après.
 

@@ -41,7 +41,7 @@ namespace Forge.Interface.Editor
             if (flux != null) comptes = new ComptesDeMaison(comptes.Maison, comptes.Suzerain, comptes.Part, comptes.Grenier.ToDictionary(p => p.Key, p => p.Value), flux, comptes.Tick);
             return new LecturePartie(() => Forge.Pont.Lecture<MondeAvecMaisonLu>.De(new MondeAvecMaisonLu(new MondeLu(pays.Tick, pays.Date, 1, new[] { new CelluleDuMonde(CHAMBERY, 12, -1, -1) }), SAVOIE)), id => Forge.Pont.Lecture<MaisonLue>.De(comptes.Maison),
                 () => ClientJouables.Relire(File.ReadAllText(DOSSIER + "jouables-graine0-europe.json")), choisir ?? (id => RecuIntention.AccepteeAu(pays.Tick)), id => Forge.Pont.Lecture<ComptesDeMaison>.De(comptes), id => ClientPays.Relire(J("pays"), id), id => ClientPays.RelireTerres(J("pays"), id), id => ClientPays.RelireGestes(J("pays"), id),
-                id => ClientGuerre.RelireOrdres(J("ordres"), id), id => ClientAlertes.Relire(alertes == null ? J("alertes") : Ecrire(alertes), id), cellule => ClientTemps.Relire(J("temps")), id => ClientRegistre.Relire(J("registre"), id), id => ClientEvenement.Relire(J("evenement"), id), () => ClientAffaires.Relire(J("guerres")));
+                id => ClientGuerre.RelireOrdres(J("ordres"), id), id => ClientAlertes.Relire(alertes == null ? J("alertes") : Ecrire(alertes), id), cellule => ClientTemps.Relire(J("temps")), id => ClientRegistre.Relire(J("registre"), id), id => ClientEvenement.Relire(J("evenement"), id), () => ClientAffaires.Relire(J("guerres")), Armes);
         }
 
         // Fait passer la lecture tout de suite : sans jouer, aucun fil principal ne ramasse la suite d'une attente.
@@ -54,6 +54,8 @@ namespace Forge.Interface.Editor
         public static GuerresLues Armees() => Lu(ClientGuerre.RelireGuerres(Ecrire(Document("partie-savoie")["guerres"])));
         public static Lecture<DevisDePaix> DevisDePaix() => ClientAffaires.RelireLaPaix(Ecrire(Document("partie-savoie")["paix"]));
         public static Lecture<OrdresDeGuerre> Ordres() => ClientGuerre.RelireOrdres(Ecrire(Document("partie-savoie")["ordres"]), SAVOIE);
+        // Les armes des pays, telles que le service les rend.
+        public static Lecture<ArmesLues> Armes() => ClientArmes.Relire(File.ReadAllText(DOSSIER + "armes.json"));
         // Une province figée : « chambery », « france » (Paris), « vassal » (Bourg-en-Bresse) ou « sans_maison ».
         public static Lecture<ProvinceLue> Province(string nom) { var d = (Dictionary<string, object>)Document("provinces-savoie")[nom]; return ClientProvince.Relire(Ecrire(d), (long)(double)d["cell_id"]); }
         // Un écran lit hors du fil principal : attend qu'il ait ramassé sa lecture.

@@ -363,7 +363,7 @@ namespace Forge.Interface
                     // Au-delà d'une coupe de la carte, le papier du socle.
                     carte.PeindreHorsCarte(papier);
                     // Les traits du terrain à l'encre ; les lignes d'eau, une mer tirée vers le papier.
-                    Color encre = SocleInterface.Couleur("encre"); carte.Encrer(encre, encre, encre, Color.Lerp(mer, papier, .45f));
+                    Color encre = SocleInterface.Couleur("encre"); carte.Encrer(encre, encre, encre, Color.Lerp(mer, papier, .45f)); carte.EncrerLesCercles(SocleInterface.Couleur(MARQUE));
                     ReleverLesNoms();
                 }
                 ModeDeCarte mode = Mode; var lecture = LectureDuMode.Lire(mode, lieuxLus, carte.Lue, guerre, lieux?.EnAlerte);
