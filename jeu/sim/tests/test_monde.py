@@ -4490,10 +4490,8 @@ def test_ia_mesure_reelle(tmp_path, regle):
 
 
 @_REGLES
-@pytest.mark.parametrize("bras", [0.1, 6.2], ids=["historique", "calibre"])
-def test_ia_raisons_egalent_le_monde(monkeypatch, bras, regle):
+def test_ia_raisons_egalent_le_monde(monkeypatch, regle):
     from sim import constants as k
-    monkeypatch.setattr("sim.constants.BRAS_AUX_CHAMPS_PAR_KM2", bras)
     amorcer_comme_avant_la_soudure(monkeypatch)
     releve = _verifier_raisons(_JOURS_DU_PROGRAMME)
     # Les moulins de l'IA : leur raison est celle du monde, et une raison faussée d'un kilo se voit.
@@ -4512,7 +4510,7 @@ def test_ia_raisons_egalent_le_monde(monkeypatch, bras, regle):
         _controler_raisons_du_pays([faux], _verifier_raisons.pays)
     routes = [entree for entree in releve if entree['intention']['type'] == 'tracer_route']
     dates = [entree['tick'] for entree in routes]
-    print(f'bras={bras}, règle={regle}, dates des routes={dates}', flush=True)
+    print(f'règle={regle}, dates des routes={dates}', flush=True)
     champ = _verifier_raisons.champ
     assert routes, 'aucune route du programme : échantillon vide'
     assert all(entree['raison']['regle'] == 'route_vers_le_champ' for entree in routes)

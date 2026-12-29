@@ -10,11 +10,11 @@ Certaines épreuves en gardent le décor, et seulement celles-ci :
 - les **réponses figées du pont** (`3d/unity/.../Pont/Tests/*.json`) : elles
   éprouvent le contrat de lecture entre le service et Unity, et les tests C#
   qui les lisent en épinglent les chiffres ;
-- les **calibrages documentés** dans `sim/MODELE.md` (la part coutumière, les
-  départs actifs), mesurés sur ce monde-là et cités au chiffre près ;
 - les épreuves d'une **famine précoce** (le programme de l'IA qui réagit à la
   faim du bourg, la distribution intérieure qui coûte, le secours) : elles
   éprouvent la réaction à la faim, pas la date où elle vient.
+
+Un calibrage ne s'y mesure pas : il juge le monde livré.
 
 Le décor d'avant la soudure est aussi celui d'avant la famine, d'avant la
 réserve des villes affamées et d'avant l'appel des villes affamées : la famine ne pose

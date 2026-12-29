@@ -46,8 +46,8 @@ py -m pytest sim/tests/ -q
 
 Les preuves `test_departs_tick_` exercent les départs actifs et leur conservation ;
 `test_departs_budget_comparaison` mesure leur coût. Les références historiques
-explicitement isolées par `taux_annuel_de_depart` remplacé par 0 décrivent le monde sans mieux-vivre,
-y compris la calibration ancienne ; les autres preuves gardent les départs actifs.
+explicitement isolées par `taux_annuel_de_depart` remplacé par 0 décrivent le monde sans mieux-vivre ;
+les autres preuves gardent les départs actifs.
 
 Recensement des références lors du branchement des départs (ticks par course) :
 
@@ -56,7 +56,7 @@ Recensement des références lors du branchement des départs (ticks par course)
 | `test_determinisme.py::test_tick_bit_pres_sur_une_annee`, `test_registre_bit_pres`, `test_grenier_bit_pres` | 365 ticks (puis 2 pour le grenier plein) : actif, les deux courses rejouent le tick courant ; les helpers anciens, le registre et le grenier vide doivent rester équivalents. |
 | `test_determinisme.py::test_maitre_tick`, `test_noms_purete_et_tick` | 1 et 3 ticks : actif, aucune lecture de maître, registre ou noms ; aucune référence de peuplement. |
 | `test_foyers.py::test_bit`, `test_un_an`, `test_bras_suffisent_un_an` | 365 ticks, contre-épreuves de 30 : actif, équivalence des foyers, sommes et bras suffisants restent des invariants du monde courant. |
-| `test_prelevement.py::test_calibration_de_la_part_coutumiere`, `test_modele_calibration_de_la_part_coutumiere` | 365 ticks pour chacune des quatre parts du cache : taux nul avant tout accès au cache, référence historique de pertes et bornes à 1 %. |
+| `test_prelevement.py::test_la_part_coutumiere_ne_vide_pas_les_villages`, `test_la_part_coutumiere_tient_a_un_millieme_d_habitants` | 365 ticks du monde livré par part (0, la coutume, 0,10), puis les deux dernières avec un millième d'habitants de plus ou de moins : actif ; après l'année, les lieux ont au moins autant de jours de réserve qu'au départ, et 0,10 échoue. |
 | `test_prelevement.py::test_conservation_sur_un_an`, `test_charge_et_jours_de_bar`, `test_bar_paie_les_valois`, `test_deux_etages_et_pyramide_videe`, `test_le_suzerain_paie_a_son_tour` | 365 ticks, puis horizons dérivés des routes, 30 ticks et appels directs : actif, conservation et dû calculé sur les récoltes observées ; le dû ne change pas les populations. |
 | `test_lieux.py::test_cellule_depend_du_contenu_des_lieux`, `test_tick_repartit_sur_une_annee_et_suit_les_ecritures`, `test_dette_et_faim_des_lieux`, `test_dette_a_un_effet_sur_le_monde`, `test_tick_sans_partage_general_apres_migration` | 30 puis 10, 365 puis 1, 60 puis 1, 60, et 1 tick : actif, conservation, effets locaux, dettes et absence de repartage restent exigés, montages modifiés compris. |
 | `test_distribution_interieure.py::test_identique_quand_chemins_suffisent`, `test_monde_ressent_la_distribution`, `test_bourg_miniers_ont_faim`, `test_route_nourrit_le_bourg`, `test_route_vers_le_desert`, `test_sans_route`, `test_route_sans_maitre` | 30, 120, 60, puis courses de routes de 30 ticks et sondes de 1 : taux nul seulement pour `test_monde_ressent_la_distribution`, qui compare le peuplement ancien des bourgs (rouge avec départs actifs) ; les autres restent actifs, y compris consommation gratuite, capacité nulle et route neutre. |

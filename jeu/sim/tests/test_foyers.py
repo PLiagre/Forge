@@ -502,8 +502,9 @@ def _jouer(n_ticks):
 def test_bit(monkeypatch):
     import sim.engine as engine
 
-    # Isoler la réversibilité démographique : la récolte réelle lit désormais les métiers.
-    monkeypatch.setattr(_constantes, "BRAS_AUX_CHAMPS_PAR_KM2", 0.0)
+    # Isoler la réversibilité démographique : la récolte lit les métiers, donc les bras ne manquent jamais ici.
+    monkeypatch.setattr(foyers, "facteur_bras", lambda metiers, km2: 1.0)
+
     def retirer_comme_avant(cell, n):
         cell.population = cell.population - n
 
@@ -760,10 +761,12 @@ def test_calibrage_bras(monkeypatch):
     print(f"médiane={mediane:.9f} lieux_cultivables={len(rapports)}")
     with pytest.raises(AssertionError, match="relevé de calibrage vide"):
         controler([])
-    with monkeypatch.context() as ctx:
-        ctx.setattr(_constantes, "BRAS_AUX_CHAMPS_PAR_KM2", 0.1)
-        with pytest.raises(AssertionError, match="calibrage hors médiane"):
-            controler(rapports)
+    for ecart in (0.98, 1.02):
+        with monkeypatch.context() as ctx:
+            ctx.setattr(_constantes, "BRAS_AUX_CHAMPS_PAR_KM2",
+                        _constantes.BRAS_AUX_CHAMPS_PAR_KM2 * ecart)
+            with pytest.raises(AssertionError, match="calibrage hors médiane"):
+                controler(rapports)
 
 
 @pytest.mark.parametrize("numerote", [False, True])
@@ -772,6 +775,15 @@ def test_bras_suffisent_un_an(monkeypatch, numerote):
     vrai_facteur, prelever = foyers.facteur_bras, engine.prelevement.prelever
     valeurs, rapports = [], []
     recolte = 0.0
+    calculer_parts = engine._calculer_parts
+    cellules_jugees = lieux_juges = 0
+
+    def compter_juges(cell, *args, **kwargs):
+        # Le moteur ne demande un facteur que pour les lieux à court de bras : les jugés se comptent ici.
+        nonlocal cellules_jugees, lieux_juges
+        cellules_jugees += 1
+        lieux_juges += len(cell.lieux)
+        return calculer_parts(cell, *args, **kwargs)
 
     def enregistrer(metiers, km2):
         facteur = vrai_facteur(metiers, km2)
@@ -799,21 +811,24 @@ def test_bras_suffisent_un_an(monkeypatch, numerote):
         return sum(c.population for c in monde.cells.values()), recolte
 
     monkeypatch.setattr(engine.prelevement, "prelever", compter_recolte)
-    # Un seul témoin annuel par chemin ; vérifié sur la base à 0,1 avant calibrage.
+    # Un seul témoin annuel par chemin : le même monde, où les bras ne manquent jamais.
     with monkeypatch.context() as ctx:
-        ctx.setattr(_constantes, "BRAS_AUX_CHAMPS_PAR_KM2", 0.1)
+        ctx.setattr(foyers, "facteur_bras", lambda metiers, km2: 1.0)
         temoin = jouer()
     assert all(v > 0 for v in temoin)
     monkeypatch.setattr(foyers, "facteur_bras", enregistrer)
-    nominal = jouer()
-    assert len(valeurs) >= max(596, len(World.charger(0).cells)) * 365
+    with monkeypatch.context() as ctx:
+        ctx.setattr(engine, "_calculer_parts", compter_juges)
+        nominal = jouer()
+    assert cellules_jugees >= max(596, len(World.charger(0).cells)) * 365
     assert len(rapports) == len(valeurs)
 
     def controler(facteurs, ratios):
         assert facteurs, "relevé de facteurs vide"
         assert facteurs == [min(1.0, r) for r in ratios]
         if numerote:
-            assert any(v < 1.0 for v in facteurs) and any(v == 1.0 for v in facteurs)
+            # Des lieux manquent de bras, et d'autres en ont assez pour ne rien demander.
+            assert any(v < 1.0 for v in facteurs) and len(facteurs) < lieux_juges
 
     def comparer(mesures):
         ecart_population, ecart_recolte = (abs(v / t - 1) for v, t in zip(mesures, temoin))
@@ -851,18 +866,19 @@ def test_documentation_bras(monkeypatch):
     def controler():
         texte = chemin.read_text(encoding="utf-8")
         section = texte.split("## Les foyers par métier\n", 1)[1].split("\n## ", 1)[0]
-        for attendu in ("BRAS_AUX_CHAMPS_PAR_KM2", "km² cultivés", "niveau 2", "du lieu", "saison", "0,1",
-                        "Le tick ne lit les métiers que pour la récolte", _BRAS_ECRITS, "médiane", "maximum annuel"):
+        for attendu in ("BRAS_AUX_CHAMPS_PAR_KM2", "km² cultivés", "niveau 2", "du lieu", "saison",
+                        "Le tick ne lit les métiers que pour la récolte", _BRAS_ECRITS, "médiane", "maximum annuel",
+                        "test_bras_suffisent_un_an", "ne manquent jamais"):
             assert attendu in section
         reste = texte.split("## Ce que le moteur ne fait pas encore\n", 1)[1].split("\n## ", 1)[0]
         assert "aucun nombre du tick ne les lit" not in " ".join(reste.split())
-        assert "BRAS_AUX_CHAMPS_PAR_KM2 = 0,1" not in texte
         travail = reste.split("**répartir le travail.**", 1)[1].split("\n- ", 1)[0]
         assert "moisson" in travail
 
     for ancien, nouveau in ((_BRAS_ECRITS, "valeur retirée"), ("saison", "période"), ("BRAS_AUX_CHAMPS_PAR_KM2", "constante retirée"),
                             ("Le tick ne lit les métiers que pour la récolte",
-                             "Le tick ne lit pas les métiers")):
+                             "Le tick ne lit pas les métiers"),
+                            ("ne manquent jamais", "manquent parfois")):
         def texte_altere(path, *args, **kwargs):
             texte = lire(path, *args, **kwargs)
             avant, suite = texte.split("## Les foyers par métier\n", 1)
@@ -873,12 +889,6 @@ def test_documentation_bras(monkeypatch):
             ctx.setattr(pathlib.Path, "read_text", texte_altere)
             with pytest.raises(AssertionError):
                 controler()
-    with monkeypatch.context() as ctx:
-        ctx.setattr(pathlib.Path, "read_text", lambda path, *a, **kw:
-                    lire(path, *a, **kw).replace("## Le chantier et ses bras\n",
-                    "## Le chantier et ses bras\nBRAS_AUX_CHAMPS_PAR_KM2 = 0,1\n"))
-        with pytest.raises(AssertionError):
-            controler()
     controler()
 
 
@@ -1169,7 +1179,7 @@ def test_ancien_partage_identique(monkeypatch, jour, avec_releve):
 
     monde = World.charger(0)
     plusieurs = controles = 0
-    # À 6,2 le partage d'avant n'est identique que là où les bras suffisent vraiment.
+    # Le partage sans facteur de bras ne vaut que là où les bras suffisent : seules ces cellules sont comparées.
     retenus = set()
     for cell in monde.cells.values():
         surfaces = lieux.surfaces_des_lieux(cell.cell_id, cell.area_km2)

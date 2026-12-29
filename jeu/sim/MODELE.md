@@ -646,7 +646,7 @@ La médiane mesurée est 94,957701623 sur 6 619 lieux cultivables ; elle ne se f
 À 95, 3 352 lieux sur 6 619 manquent de bras au pic de leur saison, 1 en janvier,
 et 58 sur le chemin à saison moyenne. Sans chantier, sur un an numéroté,
 `test_foyers.py::test_bras_suffisent_un_an`, joué la nuit, borne à 1 % la perte de
-population finale et à 3 % celle de la récolte annuelle face à 0,1. Sans emprunter
+population finale et à 3 % celle de la récolte annuelle, face au même monde où les bras ne manquent jamais. Sans emprunter
 les bras voisins, le manque local change donc le monde annuel ; à bras suffisants,
 les octets restent exacts.
 En famine, les paysans morts ou partis peuvent réduire la récolte : la famine
@@ -1253,16 +1253,13 @@ par an. Délais, bagages et métiers propres aux lieux : niveau 3, non simulés.
 **Preuve annuelle à Bar.** Deux copies du même `World.charger(0)`, graine 0,
 avec `random.Random(0)`, jouent 365 ticks de 0 à 364 ; seule la part de
 `seigneurie-1` diffère, les autres maisons gardent la coutume. Ses routes
-fixent les mêmes quatre lieux initiaux de la cellule 10430, soit 16 151 foyers
-complets (4 049 + 3 × 4 034) :
-- part 0,15 : 0 foyers internes, 28 foyers hors domaine ;
-- part 0,3 : 0 foyers internes, 58 foyers hors domaine.
-Jusqu'à 0,3, le mieux-vivre au rythme de l'année garde la direction (une part plus
-lourde fait partir davantage), à l'échelle de quelques dizaines de foyers par an.
-À 0,1, deux fois la coutume, l'écart de réserve avec les voisins ne franchit pas
-une tranche : aucun foyer ne part. Au-delà de 0,3, la faim tue les foyers de Bar
-avant qu'ils partent : 32 foyers à 0,4, 13 à 0,6, quand le monde compte à 0,6
-51 000 habitants de moins qu'à 0,1.
+fixent les mêmes quatre lieux initiaux de la cellule 10430, comptés en foyers
+complets :
+- part 0,15 : quelques dizaines de foyers quittent le domaine ;
+- part 0,3 : plusieurs fois davantage.
+Une part plus lourde fait partir davantage de foyers, et cette direction seule est prouvée. À la coutume,
+l'écart de réserve avec les voisins ne franchit pas une tranche : aucun foyer ne part.
+Bien au-delà de `PART_MAXIMALE`, la faim tue en masse et moins de foyers quittent le domaine.
 Ce sont les sorties brutes effectivement appliquées par le mieux-vivre,
 en habitants divisés par `TAILLE_FOYER`, observées dans la boucle livrée,
 avec sources et destinations. Les mouvements internes restent séparés ;
@@ -2609,52 +2606,23 @@ Sans secours, aucun parcours supplémentaire. `to_dict()` publie seulement
 les secours non vides : liste `[cell_id, rang, arrivee, kg]` triée, kilos courants
 sans arrondi ; sans geste, les octets et les empreintes restent identiques.
 
-**Calibration de la part coutumière.** Référence historique avec les bras à 0,1
-et le taux du mieux-vivre à 0 (`taux_annuel_de_depart` remplacé par 0),
-sans mieux-vivre : elle ne mesure pas le monde désormais complet. Sur la graine 0, `World.charger(0)`
-joue 365 ticks numérotés de 0 à 364 avec `random.Random(0)` ; toutes les
-maisons ont la même part `p`, par `monde.parts = dict.fromkeys(monde.parts, p)`.
-`habitants(p)` est la somme des populations des cellules après cette année.
-La perte `1 − habitants(p) / habitants(0)` se mesure contre le même monde
-sans prélèvement au même jour, car le monde grandit pendant l'année.
-Convois compris, la part nulle laisse 65058759 habitants ; la part 0,05
-en laisse 64621483 (perte 0,67 %), la part 0,06 en laisse 64437133 (perte
-0,96 %). Prendre plus coûte davantage. `PART_COUTUMIERE` est la plus haute part au centième qui coûte au
-plus 1 % : sa perte reste sous ce seuil et celle de
-`round(PART_COUTUMIERE + 0.01, 2)` le dépasse. Ce seuil se juge sur le monde
-complet, bras calibrés et départs actifs, au second des deux paragraphes suivants :
-à bras 0,1, la part 0,06 reste sous 1 %, et cette référence ne garde que la direction.
-C'est une règle plausible de niveau 2, jamais sourcée : la coutume ne vide
-pas les lieux ; aucune part historique d'un seigneur de 1400 n'est mesurée.
-Tout changement de production, de faim ou de départs exige de remesurer.
-
-**Calibration de la part coutumière à 95, sans départs.** Le même protocole
-(graine 0, 365 ticks numérotés, `random.Random(0)`, taux du mieux-vivre à 0)
-garde les bras à 95. À part nulle, il reste 65060949 habitants ;
-la part 0,05 en laisse 64599512 (perte 0,71 %), la part 0,06 en laisse
-64411250 (perte 1,00 %, exactement 0,998601 %). La part 0,05 tient la borne de
-1 %, et prendre plus coûte davantage ; sans départs, 0,06 tombe juste sous elle :
-c'est le monde complet, ci-dessous, qui dit que 0,06 la dépasse.
-Ces mesures sont de niveau 2, plausibles, jamais sourcées.
-
-**Mesures avec départs actifs.** Le même protocole, graine 0, 365 ticks
-numérotés de 0 à 364 et `random.Random(0)`, garde le mieux-vivre actif,
-avec `taux_annuel_par_tranche = 0.005` et `plafond_annuel = 0.03`, les bras calibrés à 95
-et toutes les constantes livrées. Naissances,
-morts, commerce, famine et convois restent actifs ; toutes les maisons ont
-la même part. La référence est cette année active à part nulle, avec un cache
-séparé de la référence historique. Mesures de niveau 2, plausibles, jamais sourcées :
-- part 0,00 : 65062046 habitants ; perte 0,000000 % ; 7669 foyers déplacés.
-- part 0,05 : 64600922 habitants ; perte 0,708745 % ; 5047 foyers déplacés.
-- part 0,06 : 64411185 habitants ; perte 1,000370 % ; 4485 foyers déplacés.
-- part 0,10 : 63284345 habitants ; perte 2,732316 % ; 3165 foyers déplacés.
-Calibration tenue : perte(0,05) = 0,708745 % ≤ 1 % < perte(0,06) = 1,000370 %.
-La borne haute ne tient qu'à 241 habitants : un monde à peine plus sain la porterait à 0,06.
-Les quatre populations décroissent
-strictement ; 0,10 est trop coûteux. C'est ce protocole, celui du monde
-complet, qui fixe `PART_COUTUMIERE`.
-Les départs sont les sorties brutes du monde, en foyers entiers, observées
-à chaque étape réelle et concordant avec son retour, sans déduire les arrivées.
+**La part coutumière.** `PART_COUTUMIERE = 0,05` se juge sur le monde livré,
+graine 0 : toutes les maisons prennent la même part `p`, par
+`monde.parts = dict.fromkeys(monde.parts, p)`, et le monde joue 365 ticks numérotés
+de 0 à 364 avec `random.Random(0)`, sans rien couper. La règle : après cette année,
+les lieux ont au moins autant de jours de réserve qu'au départ. Les jours de réserve sont la nourriture
+de tous les lieux divisée par la ration journalière de tous leurs habitants ;
+d'un 1er janvier au suivant, la même saison se compare à elle-même. La coutume laisse
+donc les villages plus à l'aise qu'elle ne les a trouvés, de plus d'une semaine de grain ;
+le double, 0,10, entame leur réserve d'à peu près autant et la règle le refuse.
+Plus la part est lourde, moins il reste de grain aux champs. La règle ne dit pas que
+0,05 est la plus haute part tenable : la réserve cesse de grossir vers 0,07.
+La première année ne départage pas les parts par leurs morts, parce que la soudure
+nourrit tout le monde : la coutume y coûte moins d'un habitant sur cent.
+`test_prelevement.py::test_la_part_coutumiere_ne_vide_pas_les_villages`, joué la nuit,
+le prouve, et `test_la_part_coutumiere_tient_a_un_millieme_d_habitants` rejoue la règle et son refus
+avec un millième d'habitants de plus ou de moins. Règle de niveau 2, plausible, jamais
+sourcée : aucune part historique d'un seigneur de 1400 n'est mesurée.
 
 `World.convois` regroupe les charges par tick d'arrivée, avec une liste dense
 par maison et un facteur commun de perte : aucune allocation par lieu.

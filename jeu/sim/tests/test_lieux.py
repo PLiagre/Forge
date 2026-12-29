@@ -343,8 +343,10 @@ def test_amorcage_conserve_habitants_et_panier(monkeypatch):
 
 
 def test_metiers_lus_a_l_amorcage(monkeypatch):
-    # Témoin historique : les deux répartitions ont assez de bras à 0,1.
-    monkeypatch.setattr(_constantes, "BRAS_AUX_CHAMPS_PAR_KM2", 0.1)
+    # La récolte est la seule porte par où les métiers pèsent sur les lieux : fermée (les bras
+    # ne manquent jamais), le monde et son jumeau tout paysan restent les mêmes trente jours.
+    from sim import foyers
+    monkeypatch.setattr(foyers, "facteur_bras", lambda metiers, km2: 1.0)
     import sim.lieux as lieux_module
     import sim.world as monde_module
     from sim.model import ecrire_habitants_par_metier
