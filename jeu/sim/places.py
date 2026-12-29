@@ -4,10 +4,15 @@ On ne dessine ni un lieu, ni un flux vers un siège, sans savoir où il est. Cha
 reçoit un point du polygone de sa cellule, en mètres EPSG:3035 et en degrés :
 
 - le bourg (rang 0) au siège sourcé de la maison qui le tient (Bar-le-Duc sur
-  l'Ornain), sinon à la plus grande ville de la cellule, sinon au centroïde, et si le
-  centroïde tombe hors du polygone, à un point intérieur déterministe ;
+  l'Ornain), sinon à la ville sourcée ou au chef-lieu dont il porte le nom (Aoste, York),
+  sinon à la plus grande ville de la cellule, sinon au centroïde, et si le centroïde tombe
+  hors du polygone, à un point intérieur déterministe ;
 - le siège d'une maison hors du bourg (rang 1 et plus, `MaisonDuMonde.rang`) au point
   sourcé de sa ville, posé avant tout tirage ;
+- puis chaque ville sourcée qui nomme un lieu (`villes_posees`), à son point, dans l'ordre
+  de `noms.villes_a_nommer`, tant qu'elle tient : une ville hors du polygone, à moins de
+  l'écart minimal d'un lieu déjà posé, ou venue quand tous les lieux sont pris ne se pose
+  pas, et ne nomme aucun lieu ;
 - les autres rangs par un tirage déterministe dérivé de `cell_id` (jamais l'aléa du
   monde), qui garde entre deux lieux au moins `ECART_MIN_ENTRE_LIEUX` × √(surface d'un
   lieu).
@@ -47,6 +52,11 @@ class Place(_NoBadSpatialField):
     latitude: float
     longitude: float
     origine: str
+
+    def est_au_point(self, x, y) -> bool:
+        """Ce lieu est-il posé au point (x, y), à l'arrondi des places près ?"""
+        return (self.x_m, self.y_m) == (round(x, _constantes.DECIMALES_POINT_METRES),
+                                        round(y, _constantes.DECIMALES_POINT_METRES))
 
     def en_document(self) -> dict:
         """Ce que `/lieu` et la photographie publient du point d'un lieu."""
@@ -104,6 +114,29 @@ def sieges_poses(monde, sieges) -> dict[int, tuple]:
     return poses
 
 
+def villes_posees(monde) -> tuple[dict, dict]:
+    """Les points des villes sourcées de chaque cellule : cell_id → point de la ville dont le bourg porte le nom,
+    sinon du chef-lieu qui le nomme (`data/chefs-lieux-1400.json`), et cell_id → points des autres, dans l'ordre de
+    `noms.villes_a_nommer`. Un nom ne sert qu'une fois dans le monde, à la casse près : une ville dont un bourg ou
+    une ville d'avant porte déjà le nom n'y est pas."""
+    from sim.noms import attribution_livree, bourgs_historiques, charger_chefs_lieux, villes_a_nommer
+
+    attribution = attribution_livree(monde)
+    noms_des_bourgs = {cid: nom.casefold() for cid, nom in bourgs_historiques(monde, attribution).items()}
+    pris, bourgs, autres = set(noms_des_bourgs.values()), {}, {}
+    for nom, x, y, cid in villes_a_nommer(monde, attribution):
+        nom = nom.casefold()
+        if nom == noms_des_bourgs.get(cid):
+            bourgs.setdefault(cid, (x, y))
+        elif nom not in pris:
+            pris.add(nom)
+            autres[cid] = autres.get(cid, ()) + ((x, y),)
+    for cid, chef in charger_chefs_lieux().lignes.items():
+        if cid not in bourgs and chef.nom.casefold() == noms_des_bourgs.get(cid):
+            bourgs[cid] = projeter_epsg3035(chef.lat, chef.lon)
+    return bourgs, autres
+
+
 def _intervalles(geometrie, y) -> list[tuple[float, float]]:
     """Les segments de la ligne horizontale d'ordonnée y qui sont dans la géométrie (pair-impair, trous compris)."""
     polygones = [geometrie["coordinates"]] if geometrie["type"] == "Polygon" else geometrie["coordinates"]
@@ -139,7 +172,7 @@ def point_interieur(cell_id, geometrie, y_prefere) -> tuple[float, float]:
     raise LieuxInvalides(f"cell_id {cell_id} : aucun point intérieur trouvé dans sa géométrie")
 
 
-def places_de_cellule(cell_id, enregistrement, surfaces, siege=None, ville=None, poses=()) -> tuple[Place, ...]:
+def places_de_cellule(cell_id, enregistrement, surfaces, siege=None, ville=None, poses=(), villes=()) -> tuple[Place, ...]:
     """Les places des lieux d'une cellule, dans l'ordre des rangs.
 
     `enregistrement` est celui de la carte figée (géométrie et centroïde) ; `surfaces` les
@@ -147,7 +180,8 @@ def places_de_cellule(cell_id, enregistrement, surfaces, siege=None, ville=None,
     mètres, ou None. Un point du bourg qui n'est pas dans la géométrie n'est pas retenu.
     `poses` : les points des sièges hors du bourg (`sieges_poses`), aux rangs 1, 2… ; un
     point posé hors de la géométrie, ou à moins de l'écart minimal du bourg ou d'un autre
-    siège, est refusé.
+    siège, est refusé. `villes` : les points des villes sourcées (`villes_posees`), aux rangs
+    suivants ; celle qui ne tient pas ne se pose pas.
     """
     geometrie = (enregistrement or {}).get("geometry")
     if not geometrie or not geometrie.get("coordinates"):
@@ -179,6 +213,13 @@ def places_de_cellule(cell_id, enregistrement, surfaces, siege=None, ville=None,
                 raise LieuxInvalides(f"cell_id {cell_id} : siège posé au rang {rang} à moins de {ecart:.0f} m "
                                      f"du bourg ou d'un autre siège")
             places.append(place)
+        for point in villes:
+            if len(places) == len(surfaces):
+                break
+            place = _place(*point, VILLE)
+            if point_dans_geometrie(*point, geometrie) and all(
+                    math.hypot(place.x_m - p.x_m, place.y_m - p.y_m) >= ecart for p in places):
+                places.append(place)
         tirage = random.Random(f"places-des-lieux-{cell_id}")
         for rang in range(len(places), len(surfaces)):
             for _ in range(_constantes.TIRAGES_MAX_PAR_LIEU):
@@ -221,18 +262,21 @@ def _villes_placees(monde) -> dict:
 
 
 def ancres_des_bourgs(monde, sieges=None) -> dict[int, tuple]:
-    """Siège du maître du bourg, ville placée et sièges hors du bourg, par cellule.
+    """Siège du maître du bourg, ville du bourg, sièges hors du bourg et autres villes sourcées, par cellule.
 
-    Ce sont les trois arguments que `places_de_cellule` reçoit après la carte.
+    La ville du bourg est celle dont il porte le nom (`villes_posees`), sinon la plus grande ville placée : Tolède,
+    dont la ville tombe dans la terre de Salamanque, ne place pas le bourg de Salamanque.
+    Ce sont les quatre arguments que `places_de_cellule` reçoit après la carte.
     `World.charger` les garde ; le tick les relit et ne relit pas le maître. Le point d'une
     maison hors du bourg ne place jamais un bourg, même pris par elle.
     """
     sieges = sieges_des_maisons() if sieges is None else sieges
-    villes = _villes_placees(monde)
     maitres = bourgs_et_maitres(monde)
+    villes, (villes_des_bourgs, autres) = _villes_placees(monde), villes_posees(monde)
     poses = sieges_poses(monde, sieges)
     hors = {m.id for m in _hors_du_bourg(monde)}
-    return {cid: (None if maitre in hors else sieges.get(maitre), villes.get(cid), poses.get(cid, ()))
+    return {cid: (None if maitre in hors else sieges.get(maitre), villes_des_bourgs.get(cid, villes.get(cid)),
+                  poses.get(cid, ()), autres.get(cid, ()))
             for cid, maitre in maitres}
 
 

@@ -92,9 +92,17 @@ NOURRITURE = c.MARCHANDISE_NOURRITURE
 # cumuls mangé et perdu ; s'y ajoutent l'état de sa halle, son bois coupé, ses ruines et ce qu'il pose (`metiers`,
 # `cites`, `quartiers`, `modificateurs`). Les 589 autres cellules, le registre et les personnes sont inchangés : la
 # population reste 65 270 697.
+# Les villes sourcées posées à leur point changent, au 365e tick, le maître de 1 053 lieux de 104 cellules et, avec eux,
+# le registre et les personnes (2 258 maisons au lieu de 2 262), 372 greniers, les convois et les cumuls mangé et perdu ;
+# dans la photographie, s'y ajoutent le point de 1 808 lieux, le nom de 2 052 et les noms de 140 cellules. Aucune cellule
+# ne change hors du maître de ses lieux : la population reste 65 270 697.
+# Les bourgs posés au point de leur chef-lieu changent, au 365e tick, les distances entre les lieux de leurs terres, donc
+# les convois et 586 greniers, avec les cumuls mangé et perdu, et le nom de 850 seigneurs plausibles, désignés d'après
+# leur lieu ; dans la photographie, le point de 1 512 lieux, le nom de 2 750 et les noms de 196 cellules. Aucun maître ni
+# aucune cellule ne change : la population reste 65 270 697.
 EMPREINTES_365 = {
-    "linux": ("bb4eafcb1821838fa4337f40a4d7ef22c9b37c1ea4fecfbaf3e07a0be406c909",
-              "3de228b1b92c753e0e28f1c0d6fda1b8c7386a08086a15162288a202ae71f1cf"),
+    "linux": ("3feba7a9488bf8404f31fbad5bbea69f567924817e4620c6952c6b182633761d",
+              "1ae99d64384f057c8b0b150bcc2065fa1447265d8da6dab23b7a54ee7a20e47b"),
 }
 
 

@@ -194,7 +194,8 @@
       {"nom": "Arezzo", "lat": 43.46, "lon": 11.88, "pays": 15, "source": "Wikipédia en anglais, article Arezzo : la commune reste indépendante jusqu'en 1384, puis passe à Florence (https://en.wikipedia.org/wiki/Arezzo)"},
       {"nom": "Rimini", "lat": 44.06, "lon": 12.57, "pays": 87, "source": "Wikipédia en anglais, article Papal States : les Malatesta de Rimini ne reconnaissent le pape que de nom (https://en.wikipedia.org/wiki/Papal_States)"},
       {"nom": "Urbino", "lat": 43.73, "lon": 12.64, "pays": null, "terre": "italie", "source": "Wikipédia en anglais, article Urbino : la ville est aux Montefeltro depuis environ 1200 (https://en.wikipedia.org/wiki/Urbino)", "raison": "Seigneurie des Montefeltro, puissance absente de la table."},
-      {"nom": "Pérouse", "lat": 43.11, "lon": 12.39, "pays": 17, "source": "Wikipédia en anglais, article Papal States : les États de l'Église couvrent l'Ombrie (https://en.wikipedia.org/wiki/Papal_States) ; article Duchy of Milan : les Visconti ne prennent Pérouse qu'en 1400 (https://en.wikipedia.org/wiki/Duchy_of_Milan)"}
+      {"nom": "Pérouse", "lat": 43.11, "lon": 12.39, "pays": 17, "source": "Wikipédia en anglais, article Papal States : les États de l'Église couvrent l'Ombrie (https://en.wikipedia.org/wiki/Papal_States) ; article Duchy of Milan : les Visconti ne prennent Pérouse qu'en 1400 (https://en.wikipedia.org/wiki/Duchy_of_Milan)"},
+      {"nom": "Cesena", "lat": 44.14, "lon": 12.24, "pays": 87, "source": "Wikipédia en anglais, article Cesena : la ville est aux Malatesta de 1379 à 1465 (https://en.wikipedia.org/wiki/Cesena)"}
     ] },
     { "cell_id": 10260, "villes": [
       {"nom": "Florence", "lat": 43.77, "lon": 11.26, "pays": 15, "source": "Wikipédia en anglais, article Republic of Florence : Florence est le siège de la république (https://en.wikipedia.org/wiki/Republic_of_Florence)"},
@@ -462,7 +463,8 @@
       {"nom": "Wittenberg", "lat": 51.87, "lon": 12.65, "pays": 53, "source": "Wikipédia en anglais, article Wittenberg : Wittenberg est la résidence des ducs ascaniens de Saxe-Wittenberg (https://en.wikipedia.org/wiki/Wittenberg)"},
       {"nom": "Berlin", "lat": 52.52, "lon": 13.4, "pays": 56, "source": "Wikipédia en anglais, article Berlin : Berlin et Cölln, villes de la marche de Brandebourg, s'unissent en 1307 (https://en.wikipedia.org/wiki/Berlin)"},
       {"nom": "Brandebourg-sur-la-Havel", "lat": 52.41, "lon": 12.55, "pays": 56, "source": "Wikipédia en anglais, article Brandenburg an der Havel : Brandebourg-sur-la-Havel donne son nom à la marche (https://en.wikipedia.org/wiki/Brandenburg_an_der_Havel)"},
-      {"nom": "Stendal", "lat": 52.6, "lon": 11.86, "pays": 56, "source": "Wikipédia en anglais, article Stendal : Stendal est la principale ville de la Vieille-Marche de Brandebourg (https://en.wikipedia.org/wiki/Stendal)"}
+      {"nom": "Stendal", "lat": 52.6, "lon": 11.86, "pays": 56, "source": "Wikipédia en anglais, article Stendal : Stendal est la principale ville de la Vieille-Marche de Brandebourg (https://en.wikipedia.org/wiki/Stendal)"},
+      {"nom": "Belzig", "lat": 52.14, "lon": 12.59, "pays": 53, "source": "Wikipédia en anglais, article Bad Belzig : le château et le bourg entrent dans la Saxe-Wittenberg en 1251 et restent saxons jusqu'en 1815 (https://en.wikipedia.org/wiki/Bad_Belzig)"}
     ] },
     { "cell_id": 10280, "villes": [
       {"nom": "Meissen", "lat": 51.16, "lon": 13.47, "pays": 54, "source": "Wikipédia en anglais, article Meissen : Meissen est la résidence des margraves de Misnie (https://en.wikipedia.org/wiki/Meissen)"},

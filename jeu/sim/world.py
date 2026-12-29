@@ -169,7 +169,8 @@ class World:
                      d'où le tick la lit. Hors de to_dict et de la photographie.
                      None si le monde est construit à la main.
         ancres_des_bourgs : cell_id → (siège du maître du bourg ou None,
-                     ville placée ou None). Posé au chargement, hors de
+                     ville du bourg ou None, sièges hors du bourg, autres
+                     villes sourcées). Posé au chargement, hors de
                      to_dict. None si le monde est construit à la main :
                      une route intérieure se déclare alors sans ancre.
         plans      : dict cell_id → Plan du bourg (rang 0), chantiers lus au tick.

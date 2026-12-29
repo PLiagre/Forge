@@ -295,16 +295,15 @@ def villes_a_nommer(monde, attribution):
     return [(nom, x, y, cid) for nom, x, y, cid in villes if cid in monde.cells]
 def noms_des_lieux(monde, bourgs, provinces, places, villes):
     """cell_id → noms des lieux par rang. Le bourg porte le nom de sa terre (`bourgs`). Chaque ville de `villes`,
-    dans leur ordre, va au lieu de sa cellule dont la place est la plus proche (à égalité, le plus petit rang) ;
-    ce lieu prend son nom s'il n'est pas le bourg, s'il n'a pas déjà sa ville et si aucun lieu du monde ne porte
-    ce nom, à la casse près. Les autres lieux se désignent d'après leur province (`provinces`) et leur position.
+    dans leur ordre, nomme le lieu de sa cellule posé à son point (`places.places_de_cellule`), s'il n'est pas le
+    bourg, s'il n'a pas déjà sa ville et si aucun lieu du monde ne porte ce nom, à la casse près. Une ville sans
+    lieu à son point ne nomme rien. Les autres lieux se désignent d'après leur province (`provinces`) et leur position.
     Refuse un nom porté deux fois."""
     portes = {nom.casefold() for nom in bourgs.values()}
     noms = {cid: {0: bourgs[cid]} for cid in sorted(monde.cells)}
     for nom, x, y, cid in villes:
-        lieux = places[cid]
-        rang = min(range(len(lieux)), key=lambda r: ((lieux[r].x_m - x) * (lieux[r].x_m - x) + (lieux[r].y_m - y) * (lieux[r].y_m - y), r))
-        if rang in noms[cid] or nom.casefold() in portes: continue
+        rang = next((r for r, place in enumerate(places[cid]) if place.est_au_point(x, y)), None)
+        if rang is None or rang in noms[cid] or nom.casefold() in portes: continue
         noms[cid][rang] = nom; portes.add(nom.casefold())
     for cid, cellule in sorted(monde.cells.items()):
         restes = [l.rang for l in sorted(cellule.lieux, key=lambda l: l.rang) if l.rang not in noms[cid]]
@@ -336,7 +335,7 @@ def _lieux_nommes(monde, attribution, places):
     return lieux
 def noms_depuis_monde(monde, noms=None, table=None, vue=None, attribution=None, places=None):
     """Un bloc neuf par cellule. Le bourg porte le nom sourcé de sa terre, ou la région d'une terre déclarée sans
-    ville ; les autres lieux, une ville sourcée qui tombe chez eux, sinon une désignation (`noms_des_lieux`) ;
+    ville ; les autres lieux, la ville sourcée posée à leur place, sinon une désignation (`noms_des_lieux`) ;
     chaque maison suit sa fiche : son nom et sa sorte, et pour une plausible « Seigneur de <lieu de son siège> »
     (`nom_de_seigneur`) et un prénom de chef tiré de l'aire de sa terre. Sans `attribution`, les villes qui
     nomment les terres sont celles de `villes-1400.json` (`attribution_livree`) ; sans `places`, celles de `places_du_monde`."""

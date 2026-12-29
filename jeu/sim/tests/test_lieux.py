@@ -1641,7 +1641,7 @@ def _ville_du_lieu(monde, places, x, y, cid=None):
 
 
 def villes_sourcees(monde, places):
-    """Nom → lieux (cell_id, rang) où tombe une ville de ce nom : les sièges du registre, les villes de
+    """Nom → lieux (cell_id, rang) posés au point d'une ville de ce nom, à un kilomètre près : les sièges du registre, les villes de
     `villes-1400.json`, les villes de partage (dans leur cellule déclarée) et les villes témoins des frontières."""
     from sim.frontieres import charger_frontieres
     from sim.noms import attribution_livree
@@ -1657,7 +1657,10 @@ def villes_sourcees(monde, places):
     villes = {}
     for nom, x, y, cid in points:
         lieu = _ville_du_lieu(monde, places, x, y, cid)
-        if lieu is not None:
+        if lieu is None:
+            continue
+        place = places[lieu[0]][lieu[1]]
+        if math.hypot(place.x_m - x, place.y_m - y) < 1000:
             villes.setdefault(nom, set()).add(lieu)
     return villes
 
@@ -1673,7 +1676,7 @@ def provinces_des_terres(monde, vue):
 def juger_les_noms_des_lieux(monde, vue, places, villes, provinces, interdits):
     """Les fautes des noms des lieux servis (`vue`, celle de `noms_depuis_monde`). Un nom n'est jamais un des
     `interdits` (les listes `lieux` de noms-1400.json) ni le nom d'un autre lieu, à la casse près. Hors du
-    bourg, un lieu porte une ville sourcée qui tombe chez lui, ou une désignation « campagne de <province>,
+    bourg, un lieu porte une ville sourcée dont il tient le point, ou une désignation « campagne de <province>,
     [à N km] au <direction> » vue depuis la place du bourg ; un lieu chez qui tombe une ville dont le nom
     n'est porté nulle part ne se désigne pas."""
     fautes = []

@@ -14,7 +14,12 @@ namespace Forge.Interface.Tests
         static TerresDeLaCarte Terres => EuropeDeTest.TerresEurope;
         static IReadOnlyList<CoteDeCarte> cotes;
         static IReadOnlyList<CoteDeCarte> Cotes => cotes ?? (cotes = new VoisinageDeCarte(EuropeDeTest.CarteEurope, EuropeDeTest.TerrainEurope.Origine).Cotes);
-        static CouleursDesPays Colorier(TerresDeLaCarte terres, CouleursDesPays avant = null) => CouleursDesPays.Colorier(terres, CouleursDesPays.VoisinsDesPays(terres, Cotes), avant);
+        // Les lieux qui se touchent, dont l'un au moins est d'un autre pays que sa terre, relevés des contours du monde servi (`test_forme_des_lieux.py`
+        // les recalcule et les compare). La carte du jeu colorie avec eux : la règle grossière lie un lieu à tout l'entourage de sa terre, plus qu'on ne peut en séparer.
+        static List<(long terre, long rang, long autreTerre, long autreRang)> lieuxVoisins;
+        static List<(long terre, long rang, long autreTerre, long autreRang)> LieuxVoisins => lieuxVoisins ?? (lieuxVoisins =
+            ((List<object>)LecteurJson.LireObjet(EuropeDeTest.Corps("lieux-voisins-graine0-europe.json"))["paires"]).Select(p => ((List<object>)p).Select(n => (long)(double)n).ToArray()).Select(p => (p[0], p[1], p[2], p[3])).ToList());
+        static CouleursDesPays Colorier(TerresDeLaCarte terres, CouleursDesPays avant = null) => CouleursDesPays.Colorier(terres, CouleursDesPays.VoisinsDesPays(terres, Cotes, LieuxVoisins), avant);
         // Les pays qui tiennent une terre ou un lieu, et les paires de voisins entre eux.
         static HashSet<string> Tenants(TerresDeLaCarte terres) => new HashSet<string>(terres.Terres.Select(t => t.Pays).Concat(terres.Terres.SelectMany(t => t.AutresPays.Select(l => l.Pays))).Where(p => p != null));
         static List<(string a, string b)> Paires(CouleursDesPays c) => c.Voisins.SelectMany(v => v.Value.Where(b => string.CompareOrdinal(v.Key, b) < 0).Select(b => (v.Key, b))).ToList();
