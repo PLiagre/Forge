@@ -108,6 +108,8 @@ Shader "Forge/CarteRelief"
             static const float FOND_PRES_KM = 0.5, FOND_LOIN_KM = 1.8;
             // Ce qu'un cours d'eau ou un lac couvre d'une terre teinte : sa couleur s'y lit encore, sans rivaliser avec celle des pays.
             static const float EAU_SUR_TEINTE = 0.8;
+            // De près, ce que la bande d'un pays couvre de l'eau : une frontière suit souvent une rivière, qui se lit alors en travers d'elle.
+            static const float BANDE_SUR_L_EAU = 0.2;
             // La teinte d'un lieu posée sur la terre : elle en garde l'ombre et un peu du dessin.
             float3 Teindre(float4 caseDePalette, float3 terre, float3 lumiere)
             {
@@ -336,7 +338,7 @@ Shader "Forge/CarteRelief"
                 // De près, où la terre est nue, la bande porte la couleur du pays elle-même ; de loin, sur cette couleur, celle de son liseré.
                 float teintee = max(_TerreVue.w, toujours); float3 deLaBande = lerp(teinte[ici].rgb, teinteDuPays, teintee); bande = lerp(sqrt(bande), bande, teintee);
                 float3 peinte = deLaBande * lerp(float3(1, 1, 1), lumiere, 0.7), lavis = Laver(deLaBande, couleur);
-                couleur = lerp(couleur, lerp(lavis, peinte, teintee), surTerre * (c > 0 ? 1.0 : 0.0) * lerp(LAVIS, FORCE_DU_LISERE, teintee) * bande * _ForceDesPays * _ForceDesLiseres * trace);
+                couleur = lerp(couleur, lerp(lavis, peinte, teintee), lerp(1.0, BANDE_SUR_L_EAU, mouille * (1.0 - teintee)) * surTerre * (c > 0 ? 1.0 : 0.0) * lerp(LAVIS, FORCE_DU_LISERE, teintee) * bande * _ForceDesPays * _ForceDesLiseres * trace);
                 // Le bord entre deux lieux de terre, léger de près, effacé de loin.
                 float entreTerres = voisine && teinte[enFace].a > 0.5 ? surTerre : 0.0;
                 couleur = lerp(couleur, _EncreDesBords.rgb, trace * entreTerres * BORD_PRES * (1.0 - mouille) * (1.0 - smoothstep(BORD_PRES_KM, BORD_LOIN_KM, kmParPixel)) * Trait(auBord.px, BORD_PX));

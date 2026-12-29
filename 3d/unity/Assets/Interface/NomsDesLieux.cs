@@ -34,7 +34,7 @@ namespace Forge.Interface
         // Écrit les noms des bourgs que la caméra voit, là où aucune des places déjà prises ne les gêne, et prend la place de chacun.
         public void Ecrire(Camera camera, List<Rect> prises)
         {
-            montres.Clear(); gardes.Clear(); var bourgs = carte.Sol?.Bourgs; float reste = carte.Sol == null ? 0f : carte.Sol.DePres, force = Mathf.InverseLerp(PARAIT, 1f, reste);
+            montres.Clear(); gardes.Clear(); carte.Sol?.Regler(camera); var bourgs = carte.Sol?.Bourgs; float reste = carte.Sol == null ? 0f : carte.Sol.DePres, force = Mathf.InverseLerp(PARAIT, 1f, reste);
             if (force > 0f)
             {
                 if (!ReferenceEquals(plans, bourgs.Plans)) { plans = bourgs.Plans; Ranger(); }
@@ -42,8 +42,8 @@ namespace Forge.Interface
                 foreach (int l in ordre)
                 {
                     PlanDeBourg plan = plans[l]; if (!vue.Contains(new Vector2(plan.X, plan.Z))) continue; if (montres.Count >= NOMS_MAX) break;
-                    // Au pied du bourg, du côté de la caméra.
-                    Vector3 pied = camera.WorldToScreenPoint(carte.transform.TransformPoint(carte.SurLeSol(plan.X, plan.Z - plan.Rayon * echelle, 0f))); if (pied.z <= camera.nearClipPlane) continue;
+                    // Au pied du bourg, sous sa dernière maison.
+                    Vector3 pied = camera.WorldToScreenPoint(carte.transform.TransformPoint(carte.SurLeSol(plan.X, plan.Z - plan.Sud * echelle, 0f))); if (pied.z <= camera.nearClipPlane) continue;
                     bool ville = plan.Lieu.Sorte == PaysageLu.VILLE; int points = Mathf.Max(CalquesCarte.POINTS_MIN, Mathf.RoundToInt((ville ? CORPS_DE_VILLE_PX : CORPS_DE_BOURG_PX) * k));
                     Text texte = ecrits.TryGetValue(l, out var deja) ? deja : null; float largeur = Largeur(l, ref texte, points), hauteur = 1.25f * points; var place = new Rect(pied.x - largeur / 2f - 4f, pied.y - MARGE_PX * k - hauteur, largeur + 8f, hauteur);
                     if (!camera.pixelRect.Overlaps(place) || Prise(place, prises)) continue;

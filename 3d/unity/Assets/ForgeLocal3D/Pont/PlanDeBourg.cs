@@ -29,6 +29,8 @@ namespace Forge.Pont {
         public float Rayon { get; private set; }
         // Le plus petit cercle où tiennent ses maisons, ses murs, son château et le camp qui l'assiège, en km depuis son centre : ce qu'une image de lui doit montrer.
         public (float est, float nord, float rayon) Motif { get; private set; }
+        // Jusqu'où il descend au sud de son centre, en km : son nom s'écrit juste dessous.
+        public float Sud { get; private set; }
         public int Facon { get; private set; }
         public int Maisons { get; private set; }
         public IReadOnlyList<(PieceDeBourg sorte, Piece piece)> Pieces => pieces;
@@ -125,7 +127,7 @@ namespace Forge.Pont {
                     motif = rayon = r + 1.5; est = nord = 0;
                 }
             }
-            Rayon = (float)rayon; Motif = ((float)est, (float)nord, (float)motif);
+            Rayon = (float)rayon; Motif = ((float)est, (float)nord, (float)motif); Sud = 0f; foreach (var (_, p) in pieces) Sud = Math.Max(Sud, 0.5f * Math.Max(p.Long, p.Large) - p.Z);
         }
         private static string[] Faits(LieuDuPaysage lieu) { var faits = new string[lieu.Etats.Count]; for (int k = 0; k < faits.Length; k++) faits[k] = lieu.Etats[k]; return faits; }
 
