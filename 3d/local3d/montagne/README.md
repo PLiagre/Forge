@@ -28,8 +28,10 @@ clôtures de pierre des cours, `communs.py` ce qui la complète et les
 bâtiments communs, `forteresse.py` l'enceinte, les tours, la chapelle, le pont et
 les terrasses, `details.py` les étals, les outils, le linge, les torches et les
 étendards, `chantier.py` l'échafaudage, les fermes, les tas et la grue, `ateliers.py` les établis et ce qu'on porte
-à la main ou sur l'épaule, `feu.py` ce qu'un incendie laisse d'une maison ; `geometrie.py` porte les gestes de base (une poutre, une pierre, un pan
-de mur). `couleurs.py` peint la planche des étoffes, des denrées et des enseignes.
+à la main ou sur l'épaule, `feu.py` ce qu'un incendie laisse d'une maison, `jardins.py` les planches, les haies, les
+treilles et les vignes, `rues.py` les étals de chaque métier, les cuves, les bannières et les barques, `betes.py` les
+bêtes. `geometrie.py` porte les gestes de base (une poutre, une pierre, un pan de mur), `sculpture.py` ceux d'un corps de
+bête. `couleurs.py` peint la planche des étoffes, des denrées, des feuilles et des enseignes.
 
 Une pièce se dessine face à la rue : x va vers la droite, y vers l'intérieur, z vers
 le haut. La trame est de 1,5 m ; un rez-de-chaussée fait 3 m, un étage 2,7 m. Ces
@@ -74,9 +76,24 @@ tourelles, et ce qui clôt sa cour (`GENRES` dans `Montagne/MaisonDeMontagne.cs`
 
 Rien ne se pose à la main. `Montagne/RangementDeLaCite.cs` met chaque objet là où son
 usage le veut : du bois près d'une porte, des sacs au grenier et au moulin, des étals
-sur la place, une meule dans la cour d'une étable, des torches aux portes de la ville.
-Il refuse une parcelle libre, le milieu d'une rue, une maison ou un autre objet ; ses
-règles sont tenues par `CiteDeMontagneTests`.
+sur la place, une meule dans la cour d'une étable, des torches aux portes de la ville. Une cour
+montre le métier de sa maison (`DU_METIER`), puis le rang de ses gens (`DU_RANG`). Il refuse le
+milieu d'une rue, un sentier, une maison ou un autre objet ; ses règles sont tenues par `CiteDeMontagneTests`.
+
+Les terrains vides disent le quartier :
+
+- **Les scènes** (`Montagne/ScenesDeLaCite.cs`) prennent le sol que rien ne retient (`Montagne/SolLibre.cs`) :
+  le jardin d'un noble, le cimetière et les simples des clercs, les cuves des tanneurs, les rames des tisserands,
+  les cabanes des pauvres au pied du mur, les vergers des faubourgs. `GOUTS` dit ce que chaque classe aime.
+- **Les friches** (`Montagne/FrichesDeLaCite.cs`) occupent les parcelles libres en attendant une maison : un courtil,
+  une chèvre, du linge, des ronces. Elles s'en vont dès que le monde bâtit ou promet la parcelle, et se retirent
+  pendant qu'on choisit où bâtir : une parcelle libre se reconnaît toujours.
+- **Les sentiers** (`Montagne/Sentiers.cs`) mènent de la porte d'un jardin, d'une cour ou d'un puits à la rue la plus
+  proche. Ils usent l'herbe du sol, et les gens y marchent.
+
+Pour ajouter une scène ou une friche, écrire sa fonction (`Atelier` pose les choses dans son cadre), la nommer dans
+`GENRES` ou `USAGES`, et lui donner un poids chez les classes qui en veulent. Tout vient d'un tirage du site : la même
+cité a toujours les mêmes.
 
 ## Peupler la cité
 
@@ -173,7 +190,8 @@ reprennent celui de l'automne, sur un décor reverdi.
 
 Un champ est fait de lanières : la carte des masques en porte le tirage, au-delà de 1,
 là où elle dit ailleurs la distance à la rue. Un glaçon porte à chaque sommet sa
-distance à l'égout : le shader le rentre quand la neige fond.
+distance à l'égout : le shader le rentre quand la neige fond. Une feuille de vigne ou de
+jardin porte l'usure `CADUQUE` (`details.py`) : elle jaunit et tombe avec celles des arbres.
 
 ## Entrer dans Chambéry
 

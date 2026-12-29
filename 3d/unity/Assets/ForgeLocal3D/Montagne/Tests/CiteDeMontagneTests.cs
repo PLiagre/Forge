@@ -276,17 +276,18 @@ namespace Forge.Montagne.Tests
 
         // ---------- Les objets de la vie courante ----------
 
-        static RangementDeLaCite Ranger(KitCharge kit, int etape = 1)
+        internal static RangementDeLaCite Ranger(KitCharge kit, int etape = 1)
         {
             var s = Site(); var batis = Batis(); var voisins = new CiteDeMontagne.Voisinage(batis); var maisons = batis.ToDictionary(l => l.Rang, l => CompositionDeMaison.Composer(kit, CiteDeMontagne.Fiche(l, l.Niveau, voisins, Sol)));
-            return new RangementDeLaCite(s, kit, batis, voisins, l => maisons[l.Rang], Sol, new float2[0]).Ranger(etape, 1);
+            return new RangementDeLaCite(s, kit, batis, voisins, l => maisons[l.Rang], Sol, ScenesDeLaCiteTests.Arbres(), ScenesDeLaCiteTests.Occupes(), ScenesDeLaCiteTests.Scenes().Sentiers).Ranger(etape, 1);
         }
         static KitCharge Kit() => new KitCharge(AssetDatabase.LoadAssetAtPath<KitDeMontagne>(RACINE + "Reglages/Kit.asset"));
         static float2 P(Vector2 v) => new float2(v.x, v.y);
         // De combien un point est dans le rectangle d'un lot, de sa façade à cette profondeur ; négatif dehors.
         static float Dedans(LotDuSite l, float2 p, float profondeur) { float2 q = p - P(l.A); float x = math.dot(q, P(l.Vers)), z = math.dot(q, P(l.VersLeFond)); return math.min(math.min(x, l.Largeur - x), math.min(z, profondeur - z)); }
 
-        // Ni sur une parcelle libre, ni dans une maison, ni au milieu d'une rue, ni l'un dans l'autre, ni en l'air.
+        // Ni dans une maison, ni au milieu d'une rue, ni l'un dans l'autre, ni en l'air. Sur une parcelle libre, rien que sa friche : elle
+        // seule s'en va quand on y bâtit.
         [Test]
         public void Aucun_objet_n_encombre_une_parcelle_libre_ni_une_rue_ni_un_autre()
         {
@@ -298,7 +299,7 @@ namespace Forge.Montagne.Tests
                 foreach (var d in poses)
                 {
                     float2 p = d.ou.xz; string qui = d.piece + " (" + d.raison + ") en " + p; Assert.AreEqual(Sol(p.x, p.y), d.ou.y, 0.75f, qui + " flotte ou s'enterre");
-                    foreach (var l in libres) Assert.Less(Dedans(l, p, l.Fond), 0, qui + " encombre la parcelle libre " + l.Rang);
+                    if (d.friche) Assert.IsTrue(libres.Any(l => Dedans(l, p, l.Fond) > 0), qui + " : une friche hors de toute parcelle libre"); else foreach (var l in libres) Assert.Less(Dedans(l, p, l.Fond), 0, qui + " encombre la parcelle libre " + l.Rang);
                     foreach (var l in s.Lots) if (batis.Contains(l.Rang)) Assert.Less(Dedans(l, p, l.Profondeur), 0.06f, qui + " est dans la maison " + l.Rang);
                     if (d.raison == "marché" || d.raison == "halle" || d.raison == "château") continue;
                     foreach (var r in s.Rues) for (int i = 0; i + 1 < r.Axe.Length; i++)

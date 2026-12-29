@@ -70,12 +70,18 @@ Shader "Forge/Montagne/Bati"
             UNITY_VERTEX_OUTPUT_STEREO
         };
 
+        // Une feuille de jardin ou de vigne qui tombe à l'automne : `details.CADUQUE` en est l'usure, et sa variation dit son jour.
+        bool Caduque(half4 etat) { return abs(etat.x * 255 - _RangDesCouleurs) < 0.5 && abs(etat.z - 0.9) < 0.02; }
+
         // Un sommet dans le monde. Une étoffe y suit le vent : elle s'écarte de son attache, ondule et retombe ; son « intérieur » dit de
         // combien. Ses deux faces bougent ensemble, et sa normale suit l'onde.
         float3 Placer(Entree e, out half3 n)
         {
             float3 p = TransformObjectToWorld(e.position); n = TransformObjectToWorldNormal(e.normale.xyz);
-            half souple = e.etat.w; if (souple < 0.004 || abs(e.etat.x * 255 - _RangDesCouleurs) > 0.5) return p;
+            if (abs(e.etat.x * 255 - _RangDesCouleurs) > 0.5) return p;
+            // Tombée, ses sommets se rejoignent tous au même point : il n'en reste rien.
+            if (Caduque(e.etat) && e.etat.y * 0.98 + 0.01 > _MontArbres.x) return float3(0, -10000, 0);
+            half souple = e.etat.w; if (souple < 0.004) return p;
             // Un glaçon, à son usure entière : ce nombre dit alors à quelle distance de l'égout il pend. Il s'allonge avec la neige et
             // rentre avec elle, chacun à son heure.
             if (e.etat.z > 0.99) { p.y += souple * (1 - saturate(_MontNeige.x * 1.9 - 0.35 - 0.45 * frac(p.x * 1.73 + p.z * 2.31))); return p; }
@@ -157,7 +163,14 @@ Shader "Forge/Montagne/Bati"
                     half4 autre = SAMPLE_TEXTURE2D_ARRAY(_Couleur, sampler_Couleur, uv2, c);
                     image.rgb = lerp(image.rgb, autre.rgb, abs(r.w));
                 }
-                half variation = i.etat.y, usure = i.etat.z, interieur = c == (uint)_RangDesCouleurs ? 0 : i.etat.w, hauteur = i.uv.z;
+                // Une feuille jaunit avant de tomber. Son vert la dit : une fleur ou un fruit garde sa couleur.
+                bool feuille = Caduque(i.etat);
+                [branch] if (feuille)
+                {
+                    half vert = saturate((image.g * 1.06 - max(image.r, image.b)) * 14), clarte = dot(image.rgb, half3(0.3, 0.6, 0.1)), verdeur = saturate((_MontArbres.y + (frac(i.etat.y * 5.17) - 0.5) * 0.45) * 1.6);
+                    image.rgb = lerp(image.rgb, lerp(half3(0.23, 0.085, 0.03), half3(0.46, 0.27, 0.06), frac(i.etat.y * 3.7)) * clarte * 5.6, vert * (1 - verdeur));
+                }
+                half variation = i.etat.y, usure = feuille ? 0 : i.etat.z, interieur = c == (uint)_RangDesCouleurs ? 0 : i.etat.w, hauteur = i.uv.z;
                 half3 nGrand = normalize(i.normale);
 
                 Matiere m = (Matiere)0; m.plancher = c == (uint)_RangDesCouleurs ? 0.62 : 0; // une toile est mince : la lumière la traverse

@@ -78,7 +78,7 @@ namespace Forge.Montagne
             // Ceux qui y travaillaient s'en vont avant que l'échafaudage ne tombe sous eux.
             if (finis.Count > 0 && Rues != null) { Rues.Debaucher(finis.Select(o => o.lu.Identifiant)); for (float partis = Time.realtimeSinceStartup + RuesDeLaCite.FONDU; Time.realtimeSinceStartup < partis;) yield return null; }
             var zones = new List<Rect>(); foreach (var o in finis) foreach (var a in o.aires) zones.Add(Autour(a));
-            bool neufs = AccorderLesRuines(neuve, zones);
+            bool neufs = AccorderLesRuines(neuve, zones); foreach (var s in Enfricher()) { zones.Add(Autour(s.Aire)); neufs = true; } // une friche s'en va dès qu'une maison est promise à sa parcelle
             foreach (var m in neuve.Maisons)
             {
                 if (ouverts.TryGetValue((ClientCite.MAISON, m.Lot), out var o) && o.tombe || debout.TryGetValue(m.Lot, out var d) && d.Usage == m.Usage && d.Niveau == m.Niveau) continue;
@@ -212,9 +212,9 @@ namespace Forge.Montagne
 
         // ---------- Autour d'un chantier ----------
 
-        // Les sols que des hommes travaillent : le carreau de la carrière, et le tour de chaque chantier.
-        // Et ce qu'un feu a brûlé, jusqu'à ce qu'une maison s'y relève.
-        List<ReliefDuSite.Aire> Travailles() { var c = Site.Carriere; math.sincos(math.radians(c.Cap), out float s, out float co); float2 x = new float2(co, -s), z = new float2(s, co); var l = new List<ReliefDuSite.Aire> { new ReliefDuSite.Aire { coin = P(c.Milieu) - x * (c.Largeur / 2) - z * (c.Profondeur / 2), sens = x, largeur = c.Largeur, fond = c.Profondeur, passage = 0.75f, niveau = c.Niveau, entaille = true } }; foreach (var o in ouverts.Values) l.AddRange(o.aires); foreach (var q in brulees.Values) l.Add(q.aire); return l; }
+        // Les sols que des hommes travaillent : le carreau de la carrière, ce que chaque quartier foule ou bêche dans ses terrains vides et
+        // ses parcelles libres, et le tour de chaque chantier. Et ce qu'un feu a brûlé, jusqu'à ce qu'une maison s'y relève.
+        List<ReliefDuSite.Aire> Travailles() { var c = Site.Carriere; math.sincos(math.radians(c.Cap), out float s, out float co); float2 x = new float2(co, -s), z = new float2(s, co); var l = new List<ReliefDuSite.Aire> { new ReliefDuSite.Aire { coin = P(c.Milieu) - x * (c.Largeur / 2) - z * (c.Profondeur / 2), sens = x, largeur = c.Largeur, fond = c.Profondeur, passage = 0.75f, niveau = c.Niveau, entaille = true } }; l.AddRange(scenes.Scenes.Concat(Friches).Select(q => q.Aire)); foreach (var o in ouverts.Values) l.AddRange(o.aires); foreach (var q in brulees.Values) l.Add(q.aire); return l; }
         static Rect Autour(ReliefDuSite.Aire a) { float2 v = new float2(-a.sens.y, a.sens.x), p = a.coin + a.sens * a.largeur, q = a.coin + v * a.fond, r = p + v * a.fond, bas = math.min(math.min(a.coin, p), math.min(q, r)) - 7, haut = math.max(math.max(a.coin, p), math.max(q, r)) + 7; return Rect.MinMaxRect(bas.x, bas.y, haut.x, haut.y); }
 
         void Fouler(Ouvert o)

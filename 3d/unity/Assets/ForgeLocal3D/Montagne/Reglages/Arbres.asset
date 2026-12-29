@@ -38,6 +38,16 @@ MonoBehaviour:
     moyen: {fileID: -8529058301979298961, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
     bas: {x: -2.8938313, y: -0.4057107, z: -2.8509378}
     haut: {x: 2.8892727, y: 5.5210156, z: 2.818182}
+  - nom: fruitier_1
+    proche: {fileID: 7859116672939766846, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    moyen: {fileID: 137515117271353000, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    bas: {x: -2.6639028, y: -0.4057169, z: -2.214889}
+    haut: {x: 2.58775, y: 6.6084104, z: 2.3849883}
+  - nom: fruitier_2
+    proche: {fileID: -8187864643699630273, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    moyen: {fileID: -6483374361967817966, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    bas: {x: -4.3397074, y: -0.4146099, z: -4.8989697}
+    haut: {x: 4.2744083, y: 7.4611454, z: 4.190098}
   - nom: hetre_0
     proche: {fileID: -4913267936213591530, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
     moyen: {fileID: 2172964859932537894, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
@@ -53,6 +63,16 @@ MonoBehaviour:
     moyen: {fileID: -8891795199290300891, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
     bas: {x: -4.7233553, y: -0.42164135, z: -4.509096}
     haut: {x: 4.736125, y: 11.380615, z: 4.8907814}
+  - nom: houx_0
+    proche: {fileID: -519441288015554431, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    moyen: {fileID: -2593939968796449924, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    bas: {x: -1.5779036, y: -0.4115255, z: -1.5413682}
+    haut: {x: 1.5693201, y: 2.7465835, z: 1.5788949}
+  - nom: if_0
+    proche: {fileID: 6602711926467079223, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    moyen: {fileID: 3840307236320614697, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    bas: {x: -3.6154275, y: -0.4104073, z: -3.0084069}
+    haut: {x: 3.3166804, y: 8.21427, z: 3.3874629}
   - nom: meleze_0
     proche: {fileID: -1790171430780943136, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
     moyen: {fileID: 3528064051369923435, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
@@ -83,5 +103,25 @@ MonoBehaviour:
     moyen: {fileID: -7360924687249165941, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
     bas: {x: -2.7888744, y: -1.7376645, z: -2.5975404}
     haut: {x: 2.6907985, y: 7.004775, z: 2.8253512}
+  - nom: saule_0
+    proche: {fileID: 4538657272286551092, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    moyen: {fileID: -5349206193118178289, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    bas: {x: -2.2794995, y: -0.44626284, z: -3.091957}
+    haut: {x: 3.1077642, y: 5.420471, z: 3.0970287}
+  - nom: saule_1
+    proche: {fileID: -6687242770961711248, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    moyen: {fileID: 1885961988795694995, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    bas: {x: -2.5325727, y: -0.47488785, z: -2.5092347}
+    haut: {x: 2.4695787, y: 4.1418266, z: 2.6142304}
+  - nom: tilleul_0
+    proche: {fileID: -1274566484174117162, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    moyen: {fileID: -9169423185855007156, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    bas: {x: -7.2946286, y: -0.43088913, z: -6.786697}
+    haut: {x: 7.988768, y: 15.678192, z: 6.3612695}
+  - nom: tilleul_1
+    proche: {fileID: 5303221630758084419, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    moyen: {fileID: 7177985908470473030, guid: 10b78e125f18d1b42945f80311ac8c10, type: 3}
+    bas: {x: -5.5267816, y: -0.42127705, z: -5.5024457}
+    haut: {x: 6.226876, y: 12.129465, z: 5.946565}
   planche: {fileID: 2800000, guid: 34aeb46efdc0f3446bad21ab93885007, type: 3}
   relief: {fileID: 2800000, guid: dae07139aeb8e6c4f802bff7eb9144fc, type: 3}

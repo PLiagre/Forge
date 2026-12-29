@@ -27,6 +27,14 @@ namespace Forge.Montagne
             return ("cloture_" + (l.Niveau == 1 ? g % 3 == 1 ? "perches" : "osier" : g % 4 == 0 ? "osier" : "pieux") + "_", null);
         }
 
+        // Le portillon qui ouvre une cour par le fond, une fois sur trois : la travée qu'il prend, et le pas de sa porte au-dehors.
+        const int TRAVEE_DU_PORTILLON = 1;
+        static bool OuvreAuFond(LotDuSite l, uint g) => g % 3 == 0 && (Cloture(l, g).tete != null || g % 9 != 0) && l.Fond - l.Profondeur >= 2.5f;
+        public static float2? PorteDeLaCour(LotDuSite l)
+        {
+            if (!OuvreAuFond(l, Graine(l.Rang, 21))) return null; int n = math.max(1, (int)math.round(l.Largeur / KitDeMontagne.TRAVEE)); return P(l.A) + P(l.Vers) * ((TRAVEE_DU_PORTILLON + 0.5f) * l.Largeur / n) + P(l.VersLeFond) * (l.Fond + 0.8f);
+        }
+
         // Autour des cours, là où aucune maison ne les ferme, et au bord des rues en surplomb. Ce que porte un même carreau de ville se
         // fond ensemble.
         Dictionary<int2, Carreau> Clotures(List<LotDuSite> batis, Voisinage voisins)
@@ -54,7 +62,7 @@ namespace Forge.Montagne
                     }
                 }
                 // Le fond toujours ; un côté seulement s'il n'est pas déjà la clôture du voisin.
-                float2 fa = a + v * (l.Fond - 0.15f), fb = b + v * (l.Fond - 0.15f); Ligne(fa, fb, g % 3 == 0 ? 1 : -1);
+                float2 fa = a + v * (l.Fond - 0.15f), fb = b + v * (l.Fond - 0.15f); Ligne(fa, fb, OuvreAuFond(l, g) ? TRAVEE_DU_PORTILLON : -1);
                 var gauche = voisins.Gauche(l); if (gauche == null || gauche.Rang > l.Rang || gauche.Fond < l.Fond - 3) Ligne(a + v * (l.Profondeur + 0.1f), fa, -1);
                 var droite = voisins.Droite(l); if (droite == null || droite.Rang > l.Rang || droite.Fond < l.Fond - 3) Ligne(fb, b + v * (l.Profondeur + 0.1f), -1);
                 if (tete != null) foreach (var coin in new[] { fa, fb }) Poser(tete, coin, Sol(coin), math.radians(Lacet(P(l.Vers))));

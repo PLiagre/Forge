@@ -45,6 +45,10 @@ namespace Forge.Montagne
             ["frene"] = new Teinte { roux = new Color32(176, 148, 62, 255), or = new Color32(132, 118, 54, 255), tombe = true },
             ["fruitier"] = new Teinte { roux = new Color32(146, 70, 42, 255), or = new Color32(186, 122, 54, 255), tombe = true },
             ["buisson"] = new Teinte { roux = new Color32(136, 82, 50, 255), or = new Color32(122, 112, 62, 255), tombe = true },
+            ["tilleul"] = new Teinte { roux = new Color32(196, 150, 56, 255), or = new Color32(206, 172, 78, 255), tombe = true },
+            ["saule"] = new Teinte { roux = new Color32(172, 160, 78, 255), or = new Color32(138, 140, 70, 255), tombe = true },
+            ["if"] = new Teinte { roux = new Color32(78, 92, 54, 255), or = new Color32(78, 92, 54, 255), tombe = false },
+            ["houx"] = new Teinte { roux = new Color32(84, 98, 56, 255), or = new Color32(84, 98, 56, 255), tombe = false },
         };
 
         ArbresDeMontagne modeles; Material proche, lointain; RenderTexture couleurs, normales;

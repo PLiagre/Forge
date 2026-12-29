@@ -13,6 +13,14 @@ MonoBehaviour:
   m_Name: Kit
   m_EditorClassIdentifier: 
   pieces:
+  - nom: abri
+    travees: 0
+    maillages:
+    - {fileID: -3607546249175621621, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 8552018411422673573, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 4376847022843560645, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -1.3, y: -0.319, z: -1.723}
+    haut: {x: 1.3, y: 2.233, z: 0.013}
   - nom: aisselier
     travees: 0
     maillages:
@@ -37,6 +45,14 @@ MonoBehaviour:
     - {fileID: 299956893796164763, guid: a48ea41df8d550b42bf34a427aba0121, type: 3}
     bas: {x: -0.2, y: -0.6, z: -2.691}
     haut: {x: 3.2, y: 3.037, z: 0.027}
+  - nom: auge
+    travees: 0
+    maillages:
+    - {fileID: -6172390131148048516, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -6997302624438687602, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -6045613586509771251, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -0.749, y: -0.311, z: -0.252}
+    haut: {x: 0.757, y: 0.486, z: 0.247}
   - nom: auvent
     travees: 0
     maillages:
@@ -53,6 +69,22 @@ MonoBehaviour:
     - {fileID: -907708364309310094, guid: b39bef856e053c14f9478262ff962d9a, type: 3}
     bas: {x: -0.094, y: -0.42, z: -0.066}
     haut: {x: 0.086, y: 1.092, z: 0.074}
+  - nom: balance
+    travees: 0
+    maillages:
+    - {fileID: -1211348827948323341, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 6070065909013095689, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 3725676729022644600, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -1.202, y: -0.35, z: -0.47}
+    haut: {x: 1.2, y: 2.674, z: 0.62}
+  - nom: ballots
+    travees: 0
+    maillages:
+    - {fileID: -6450041321229010269, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 4046377937995248883, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -8899218457521203241, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.803, y: -0.303, z: -0.553}
+    haut: {x: 0.832, y: 1.111, z: 0.51}
   - nom: banc
     travees: 0
     maillages:
@@ -61,6 +93,22 @@ MonoBehaviour:
     - {fileID: -4580090787381931899, guid: 8e290cda39ea61b42b3aac0314c1ceed, type: 3}
     bas: {x: -0.75, y: -0.103, z: -0.166}
     haut: {x: 0.75, y: 0.483, z: 0.166}
+  - nom: banc_de_gazon
+    travees: 0
+    maillages:
+    - {fileID: -2716750753620045753, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -8008454125986997606, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 5169990557851320628, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -0.753, y: -0.3, z: -0.296}
+    haut: {x: 0.782, y: 0.566, z: 0.301}
+  - nom: banc_de_pierre
+    travees: 0
+    maillages:
+    - {fileID: 5610963164513995244, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 3384131588527804880, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 1821126990862661847, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -0.752, y: -0.306, z: -0.275}
+    haut: {x: 0.752, y: 0.502, z: 0.297}
   - nom: bandeau
     travees: 1
     maillages:
@@ -69,6 +117,54 @@ MonoBehaviour:
     - {fileID: 2642957517970272636, guid: 3c4f5ddfb9f764f4caa5a4e9136fcc0f, type: 3}
     bas: {x: 0.001, y: -0.173, z: -0.074}
     haut: {x: 1.502, y: 0.003, z: 0.052}
+  - nom: banniere_0
+    travees: 0
+    maillages:
+    - {fileID: -7039135662020079791, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 7495599780121896545, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -5082735249616409060, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.052, y: -1.84, z: -1.052}
+    haut: {x: 0.043, y: 0.52, z: 0.02}
+  - nom: banniere_1
+    travees: 0
+    maillages:
+    - {fileID: -5217017504117391351, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 5341782424450695879, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -2027584394009557046, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.057, y: -1.84, z: -1.053}
+    haut: {x: 0.033, y: 0.52, z: 0.02}
+  - nom: banniere_2
+    travees: 0
+    maillages:
+    - {fileID: 5051798969940113059, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 7071880009302847365, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 6806402888029521871, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.037, y: -1.84, z: -1.053}
+    haut: {x: 0.057, y: 0.52, z: 0.02}
+  - nom: barque
+    travees: 0
+    maillages:
+    - {fileID: -7690995298078412385, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -1996286624365222703, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 180728295104026870, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.762, y: -0.06, z: -2.4}
+    haut: {x: 0.762, y: 0.865, z: 2.3}
+  - nom: barque_retournee
+    travees: 0
+    maillages:
+    - {fileID: -6497754815420394571, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -1594265631180231905, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -5756666426278220978, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.98, y: -0.306, z: -2.4}
+    haut: {x: 1.141, y: 0.789, z: 2.3}
+  - nom: barre_d_attache
+    travees: 0
+    maillages:
+    - {fileID: -7537588532120572179, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 4684493416148004947, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 4485991856900466529, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -1.101, y: -0.321, z: -0.513}
+    haut: {x: 1.102, y: 1.081, z: 0.399}
   - nom: billot
     travees: 0
     maillages:
@@ -93,6 +189,14 @@ MonoBehaviour:
     - {fileID: 6720756089225582811, guid: 0264659c50ecacf4aa280e1ee12581ab, type: 3}
     bas: {x: -1.314, y: -0.02, z: -0.856}
     haut: {x: 1.244, y: 0.763, z: 1.238}
+  - nom: boeufs
+    travees: 0
+    maillages:
+    - {fileID: 8060207190964311965, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: -1870215431597800940, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: 1948457271089792716, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    bas: {x: -0.837, y: -0.015, z: -1.492}
+    haut: {x: 0.837, y: 1.371, z: 0.936}
   - nom: borne
     travees: 0
     maillages:
@@ -125,6 +229,38 @@ MonoBehaviour:
     - {fileID: 5765934993956165190, guid: 8e290cda39ea61b42b3aac0314c1ceed, type: 3}
     bas: {x: -0.631, y: -0.201, z: -0.454}
     haut: {x: 0.651, y: 0.796, z: 0}
+  - nom: buis_boule
+    travees: 0
+    maillages:
+    - {fileID: 1412165890041708669, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 371650661656948149, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -4576852111014557577, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -0.471, y: -0.302, z: -0.478}
+    haut: {x: 0.471, y: 0.882, z: 0.48}
+  - nom: buis_cone
+    travees: 0
+    maillages:
+    - {fileID: 1410763129833019863, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 3180726351363388141, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -31661914935603865, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -0.436, y: -0.3, z: -0.409}
+    haut: {x: 0.393, y: 1.47, z: 0.44}
+  - nom: cabane_0
+    travees: 0
+    maillages:
+    - {fileID: 3694159862140399452, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 3737606014866736328, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -6716933770280981095, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -1.46, y: -0.322, z: -2.328}
+    haut: {x: 1.45, y: 2.486, z: 0}
+  - nom: cabane_1
+    travees: 0
+    maillages:
+    - {fileID: 8827417206297786404, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -5454177522753373249, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 4190882304386603784, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -1.507, y: -0.32, z: -2.291}
+    haut: {x: 1.451, y: 2.445, z: 0.001}
   - nom: caisse_0
     travees: 0
     maillages:
@@ -141,6 +277,22 @@ MonoBehaviour:
     - {fileID: 3243819140396651446, guid: 8e290cda39ea61b42b3aac0314c1ceed, type: 3}
     bas: {x: -0.292, y: 0, z: -0.278}
     haut: {x: 0.292, y: 0.44, z: 0.278}
+  - nom: calvaire
+    travees: 0
+    maillages:
+    - {fileID: -307388254417337024, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -1692038185736536308, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -5750119707300419939, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -1.137, y: -0.332, z: -1.223}
+    haut: {x: 1.128, y: 3.605, z: 1.176}
+  - nom: carre_de_simples
+    travees: 0
+    maillages:
+    - {fileID: -3846382451806828293, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 5810230446403594879, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -4043086728832362001, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -1.091, y: -0.301, z: -1.12}
+    haut: {x: 1.099, y: 1.025, z: 1.143}
   - nom: casier_0
     travees: 0
     maillages:
@@ -181,6 +333,14 @@ MonoBehaviour:
     - {fileID: -2622579646682484811, guid: c6cf23329d79c324f9765a7c2eb65c5c, type: 3}
     bas: {x: -0.364, y: -7.004, z: -1.024}
     haut: {x: 3.001, y: 7.5, z: 0.405}
+  - nom: chariot_bache
+    travees: 0
+    maillages:
+    - {fileID: -4738356153316052387, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -158787486061993711, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 8793496533898562408, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -1.01, y: -0.007, z: -2.602}
+    haut: {x: 1.01, y: 2.622, z: 1.429}
   - nom: charrette
     travees: 0
     maillages:
@@ -189,6 +349,14 @@ MonoBehaviour:
     - {fileID: 7576996225611844105, guid: 8e290cda39ea61b42b3aac0314c1ceed, type: 3}
     bas: {x: -1.01, y: -0.007, z: -2.602}
     haut: {x: 1.01, y: 1.762, z: 1.149}
+  - nom: charrette_cassee
+    travees: 0
+    maillages:
+    - {fileID: -1062689436268200000, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 1681510710451340093, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 6811405163715443527, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -1.021, y: -0.078, z: -2.635}
+    haut: {x: 1.646, y: 1.463, z: 1.562}
   - nom: charrette_de_foin
     travees: 0
     maillages:
@@ -197,6 +365,22 @@ MonoBehaviour:
     - {fileID: 7594200800367104012, guid: 9e2a10e0b8a95994f8c6b9dd8413b21c, type: 3}
     bas: {x: -1.01, y: -0.007, z: -2.602}
     haut: {x: 1.01, y: 2.071, z: 1.194}
+  - nom: charrette_de_tonneaux
+    travees: 0
+    maillages:
+    - {fileID: 3568425337579868492, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -4985179643611619190, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 1312076813645731399, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -1.01, y: -0.007, z: -2.602}
+    haut: {x: 1.01, y: 2.236, z: 1.283}
+  - nom: chat
+    travees: 0
+    maillages:
+    - {fileID: -3759345491785772410, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: -137080367456747396, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: 4664539693889970725, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    bas: {x: -0.082, y: -0.004, z: -0.105}
+    haut: {x: 0.124, y: 0.352, z: 0.129}
   - nom: cheminee_enduit
     travees: 0
     maillages:
@@ -213,6 +397,22 @@ MonoBehaviour:
     - {fileID: -2120791011796031076, guid: 370b55be6282fff48b5a6e35cebf99e9, type: 3}
     bas: {x: -0.513, y: -3.4, z: -0.414}
     haut: {x: 0.515, y: 0.312, z: 0.414}
+  - nom: cheval_0
+    travees: 0
+    maillages:
+    - {fileID: 5693895086109712251, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: -7002104438364413691, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: 1150681769546012277, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    bas: {x: -0.285, y: -0.015, z: -1.511}
+    haut: {x: 0.285, y: 1.745, z: 0.901}
+  - nom: cheval_1
+    travees: 0
+    maillages:
+    - {fileID: -1533653616526569149, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: 7972506272273200222, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: 3435441914639350656, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    bas: {x: -0.296, y: -0.015, z: -1.473}
+    haut: {x: 0.296, y: 1.923, z: 0.9}
   - nom: chevalet_a_peaux
     travees: 0
     maillages:
@@ -237,6 +437,46 @@ MonoBehaviour:
     - {fileID: 3085924914632720457, guid: b39bef856e053c14f9478262ff962d9a, type: 3}
     bas: {x: -0.414, y: -0.064, z: -1.021}
     haut: {x: 0.39, y: 0.994, z: 0.001}
+  - nom: chevre_0
+    travees: 0
+    maillages:
+    - {fileID: -2141604975033496170, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: 1572306624970919482, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: -4081254102780614483, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    bas: {x: -0.162, y: -0.015, z: -0.614}
+    haut: {x: 0.165, y: 1.037, z: 0.45}
+  - nom: chien_0
+    travees: 0
+    maillages:
+    - {fileID: 4396899876732418624, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: 7555560259728845831, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: -4923185916868622425, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    bas: {x: -0.24, y: -0.004, z: -0.558}
+    haut: {x: 0.183, y: 0.274, z: 0.394}
+  - nom: chien_1
+    travees: 0
+    maillages:
+    - {fileID: -8135454534090954419, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: 7126816590855930579, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: 2238838931507905199, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    bas: {x: -0.11, y: -0.002, z: -0.554}
+    haut: {x: 0.111, y: 0.686, z: 0.469}
+  - nom: claie
+    travees: 0
+    maillages:
+    - {fileID: -8997092897953056895, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -473483650424981069, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 2128493040675772076, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -0.755, y: -0.28, z: -0.125}
+    haut: {x: 0.755, y: 1.12, z: 0.125}
+  - nom: clapier
+    travees: 0
+    maillages:
+    - {fileID: -3733692909976273619, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 236345937293847093, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 4018760361557991683, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -0.72, y: -0.3, z: -0.618}
+    haut: {x: 0.72, y: 0.853, z: 0.026}
   - nom: clocheton
     travees: 0
     maillages:
@@ -293,6 +533,38 @@ MonoBehaviour:
     - {fileID: 2371499502681080154, guid: 52d0950be7749a1408b27b0ed8fb71e8, type: 3}
     bas: {x: -0.062, y: -0.6, z: -0.052}
     haut: {x: 1.514, y: 1.349, z: 0.113}
+  - nom: coffre
+    travees: 0
+    maillages:
+    - {fileID: -34623469471620251, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -3767572889031505240, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 4895956044281107414, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.5, y: -0.3, z: -0.282}
+    haut: {x: 0.502, y: 0.571, z: 0.266}
+  - nom: colombier
+    travees: 0
+    maillages:
+    - {fileID: 5207544771630148034, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 4766347618623810222, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 2274721740644737483, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -0.496, y: -0.5, z: -0.577}
+    haut: {x: 0.518, y: 3.6, z: 0.496}
+  - nom: coq
+    travees: 0
+    maillages:
+    - {fileID: 5587407895983282845, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: 7830582347951173875, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: 5170037069650673820, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    bas: {x: -0.091, y: 0.003, z: -0.16}
+    haut: {x: 0.09, y: 0.587, z: 0.38}
+  - nom: corbeaux
+    travees: 0
+    maillages:
+    - {fileID: -4180750808558190386, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: -3056669260337750419, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: 5757657473547288787, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    bas: {x: -0.59, y: -0.001, z: -0.464}
+    haut: {x: 0.586, y: 0.331, z: 0.578}
   - nom: corde
     travees: 0
     maillages:
@@ -349,6 +621,46 @@ MonoBehaviour:
     - {fileID: 678799621163765654, guid: b39bef856e053c14f9478262ff962d9a, type: 3}
     bas: {x: -0.118, y: -0.42, z: -0.131}
     haut: {x: 0.124, y: 0.42, z: 0.123}
+  - nom: cuve_de_tan
+    travees: 0
+    maillages:
+    - {fileID: -3969489752340307280, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 3047802224420418787, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -3613611571634784673, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.956, y: -0.3, z: -1.007}
+    haut: {x: 1.013, y: 0.877, z: 0.921}
+  - nom: cuve_de_teinture_0
+    travees: 0
+    maillages:
+    - {fileID: 6976270396959477371, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -2276463531140880488, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 4937021480108574088, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.8, y: -0.3, z: -0.706}
+    haut: {x: 0.805, y: 1.75, z: 0.706}
+  - nom: cuve_de_teinture_1
+    travees: 0
+    maillages:
+    - {fileID: 1089646939828046770, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -8318018732977526084, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 4274215694933782374, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.8, y: -0.3, z: -0.712}
+    haut: {x: 0.805, y: 1.75, z: 0.712}
+  - nom: cuve_de_teinture_2
+    travees: 0
+    maillages:
+    - {fileID: -1852114232224122790, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 3574345899629191954, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 5924205513437518651, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.8, y: -0.3, z: -0.712}
+    haut: {x: 0.805, y: 1.75, z: 0.706}
+  - nom: cuvier
+    travees: 0
+    maillages:
+    - {fileID: -284131053824268161, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -204596987895280807, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 1503366220467855647, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -0.54, y: -0.119, z: -0.58}
+    haut: {x: 0.54, y: 0.721, z: 0.663}
   - nom: dalle_0
     travees: 1
     maillages:
@@ -573,6 +885,14 @@ MonoBehaviour:
     - {fileID: 5658367424093619588, guid: 9e2a10e0b8a95994f8c6b9dd8413b21c, type: 3}
     bas: {x: -0.025, y: -0.742, z: -1.088}
     haut: {x: 0.025, y: 0.075, z: 0.027}
+  - nom: epouvantail
+    travees: 0
+    maillages:
+    - {fileID: 5878435646196174739, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -9031387515694617226, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 5805147072242988034, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -0.669, y: -0.3, z: -0.25}
+    haut: {x: 0.682, y: 1.813, z: 0.24}
   - nom: equarris
     travees: 0
     maillages:
@@ -597,6 +917,14 @@ MonoBehaviour:
     - {fileID: -4187524827597607614, guid: 81af4c5287177f2469fff162765a1d89, type: 3}
     bas: {x: -1.541, y: -1.603, z: -0.104}
     haut: {x: 1.544, y: 1.822, z: 3.104}
+  - nom: espalier
+    travees: 0
+    maillages:
+    - {fileID: 444026513034345902, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 2469194984590816341, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 7383825859437196492, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -0.819, y: -0.303, z: -0.28}
+    haut: {x: 0.829, y: 2.119, z: -0.002}
   - nom: etage_chaine_d_angle
     travees: 0
     maillages:
@@ -901,6 +1229,70 @@ MonoBehaviour:
     - {fileID: -3002844696626785956, guid: 9e2a10e0b8a95994f8c6b9dd8413b21c, type: 3}
     bas: {x: -1.35, y: -0.35, z: -1.051}
     haut: {x: 1.35, y: 2.72, z: 0.771}
+  - nom: etal_a_terre_0
+    travees: 0
+    maillages:
+    - {fileID: -4524321878580031179, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -2696165093042789088, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 8767896235202720654, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.882, y: -0.311, z: -0.732}
+    haut: {x: 0.881, y: 0.461, z: 0.731}
+  - nom: etal_a_terre_1
+    travees: 0
+    maillages:
+    - {fileID: 679930525990547696, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 5110285854681325852, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 5666591664643687535, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.882, y: -0.309, z: -0.732}
+    haut: {x: 0.88, y: 0.691, z: 0.732}
+  - nom: etal_boucher
+    travees: 0
+    maillages:
+    - {fileID: 3541412361729573901, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -5716909928880142836, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -279749631620049135, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -1.33, y: -0.32, z: -1.075}
+    haut: {x: 1.33, y: 2.769, z: 0.731}
+  - nom: etal_epices
+    travees: 0
+    maillages:
+    - {fileID: 1306701725908326740, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 9154684125750471861, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -3237437033081809503, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -1.332, y: -0.32, z: -1.065}
+    haut: {x: 1.332, y: 2.839, z: 0.762}
+  - nom: etal_fripier
+    travees: 0
+    maillages:
+    - {fileID: -557559025571600704, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 9106547227039300114, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -6635176215935760957, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -1.291, y: -0.332, z: -1.123}
+    haut: {x: 1.294, y: 2.794, z: 0.771}
+  - nom: etal_fromage
+    travees: 0
+    maillages:
+    - {fileID: -7506787994488031966, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 9189885130240195993, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -7532104124268138928, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -1.33, y: -0.32, z: -1.077}
+    haut: {x: 1.33, y: 2.77, z: 0.731}
+  - nom: etal_poisson
+    travees: 0
+    maillages:
+    - {fileID: 2792439950899216377, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -6445843218979273006, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 1689433015391343373, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -1.35, y: -0.32, z: -1.057}
+    haut: {x: 1.35, y: 2.72, z: 0.732}
+  - nom: etal_poterie
+    travees: 0
+    maillages:
+    - {fileID: -5343828056131310521, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -7890717576103932562, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -460554950040723152, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -1.36, y: -0.32, z: -1.028}
+    haut: {x: 1.36, y: 2.625, z: 0.749}
   - nom: etendard
     travees: 0
     maillages:
@@ -949,6 +1341,22 @@ MonoBehaviour:
     - {fileID: 6612914791748324963, guid: 0264659c50ecacf4aa280e1ee12581ab, type: 3}
     bas: {x: -0.41, y: -0.403, z: -0.092}
     haut: {x: 9.41, y: 5.862, z: 0.103}
+  - nom: feu_de_camp
+    travees: 0
+    maillages:
+    - {fileID: -6382999882308531947, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 4907482423734663521, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 4770651436498123533, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.596, y: -0.316, z: -0.578}
+    haut: {x: 0.487, y: 1.598, z: 0.502}
+  - nom: filets
+    travees: 0
+    maillages:
+    - {fileID: -6387416041532831946, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 3031646798271989677, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -1792051236674611514, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -1.6, y: -0.321, z: -0.189}
+    haut: {x: 1.6, y: 1.965, z: 0.219}
   - nom: foin
     travees: 0
     maillages:
@@ -965,6 +1373,14 @@ MonoBehaviour:
     - {fileID: -4343610818563226806, guid: e4dc54fe1b8b9624dac924a367f5f44c, type: 3}
     bas: {x: -1.304, y: -0.505, z: -0.527}
     haut: {x: 1.304, y: 1.8, z: 0.986}
+  - nom: fontaine_de_jardin
+    travees: 0
+    maillages:
+    - {fileID: 4497504009723814429, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -6603324924607660018, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 404360329119949576, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -0.927, y: -0.302, z: -0.928}
+    haut: {x: 0.925, y: 1.6, z: 0.926}
   - nom: fort_archere_0
     travees: 1
     maillages:
@@ -1085,6 +1501,14 @@ MonoBehaviour:
     - {fileID: -4772359928077638902, guid: e4dc54fe1b8b9624dac924a367f5f44c, type: 3}
     bas: {x: -1.976, y: -1.205, z: -1.17}
     haut: {x: 1.976, y: 3.696, z: 3.02}
+  - nom: fumier
+    travees: 0
+    maillages:
+    - {fileID: -5506387693164615194, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -5210540128223788229, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -19510013983232815, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -1.028, y: -0.301, z: -1.012}
+    haut: {x: 1.041, y: 1.665, z: 0.877}
   - nom: fuseau
     travees: 0
     maillages:
@@ -1229,6 +1653,14 @@ MonoBehaviour:
     - {fileID: -8348755260680261415, guid: 6e7e1deb39e9d524ebfb0cb286758773, type: 3}
     bas: {x: -1.243, y: -1.5, z: -1.252}
     haut: {x: 1.243, y: 6.63, z: 1.252}
+  - nom: guirlande
+    travees: 0
+    maillages:
+    - {fileID: -1535814486360591357, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 9081761804309716826, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -5809174590472297946, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -2.505, y: -0.969, z: -0.137}
+    haut: {x: 2.505, y: 0.01, z: 0.147}
   - nom: hache
     travees: 0
     maillages:
@@ -1237,6 +1669,22 @@ MonoBehaviour:
     - {fileID: 9078613327609262089, guid: b39bef856e053c14f9478262ff962d9a, type: 3}
     bas: {x: -0.015, y: -0.16, z: -0.135}
     haut: {x: 0.017, y: 0.55, z: 0.035}
+  - nom: haie_haute
+    travees: 0
+    maillages:
+    - {fileID: -1972988524260987135, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -7558120318824891449, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -7020096390114316695, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -0.861, y: -0.308, z: -0.438}
+    haut: {x: 0.838, y: 1.762, z: 0.457}
+  - nom: haie_taillee
+    travees: 0
+    maillages:
+    - {fileID: 7780014985547074178, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 4663501800826406533, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -1706228976067856179, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -0.809, y: -0.3, z: -0.326}
+    haut: {x: 0.805, y: 0.821, z: 0.324}
   - nom: halle_ferme
     travees: 6
     maillages:
@@ -1277,6 +1725,30 @@ MonoBehaviour:
     - {fileID: 4198899445408107124, guid: 8e290cda39ea61b42b3aac0314c1ceed, type: 3}
     bas: {x: -0.105, y: -0.3, z: -0.445}
     haut: {x: 0.105, y: 0.059, z: 0.021}
+  - nom: lavoir
+    travees: 0
+    maillages:
+    - {fileID: -8243352296799243663, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 2985868486027145296, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -6611291523196977566, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -2.03, y: -0.349, z: -1.364}
+    haut: {x: 2.03, y: 2.734, z: 1.337}
+  - nom: lierre_0
+    travees: 0
+    maillages:
+    - {fileID: -4161598827074092855, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 5158153571839494479, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -7522443129689382535, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -1.032, y: -0.302, z: -0.173}
+    haut: {x: 1, y: 2.6, z: -0.022}
+  - nom: lierre_1
+    travees: 0
+    maillages:
+    - {fileID: 6780209121726097229, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -6702190324071688493, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 6189120436284837471, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -0.78, y: -0.302, z: -0.172}
+    haut: {x: 0.7, y: 3.4, z: -0.022}
   - nom: linge
     travees: 0
     maillages:
@@ -1285,6 +1757,22 @@ MonoBehaviour:
     - {fileID: 7999236926273939311, guid: 9e2a10e0b8a95994f8c6b9dd8413b21c, type: 3}
     bas: {x: -2.192, y: -0.501, z: -0.057}
     haut: {x: 2.195, y: 1.951, z: 0.056}
+  - nom: linge_de_rue
+    travees: 0
+    maillages:
+    - {fileID: 3129507529317718553, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 1769105190341684074, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -3732180506235193982, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -2.503, y: -1.423, z: -0.058}
+    haut: {x: 2.503, y: 0.007, z: 0.037}
+  - nom: litiere
+    travees: 0
+    maillages:
+    - {fileID: 4415346050046818319, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 917743437285528575, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 3089224274591892858, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.521, y: -0.3, z: -1.301}
+    haut: {x: 0.521, y: 1.817, z: 1.301}
   - nom: lucarne_ardoise
     travees: 1
     maillages:
@@ -1317,6 +1805,14 @@ MonoBehaviour:
     - {fileID: -2467484902961580386, guid: 370b55be6282fff48b5a6e35cebf99e9, type: 3}
     bas: {x: -0.875, y: 0, z: -0.247}
     haut: {x: 0.875, y: 1.815, z: 1.74}
+  - nom: mangeoire
+    travees: 0
+    maillages:
+    - {fileID: 7133908599385396414, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 4383871377816729918, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 8477347932609087928, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -0.9, y: -0.317, z: -0.497}
+    haut: {x: 0.9, y: 1.239, z: 0.452}
   - nom: marteau
     travees: 0
     maillages:
@@ -1325,6 +1821,14 @@ MonoBehaviour:
     - {fileID: -9099350471110298817, guid: b39bef856e053c14f9478262ff962d9a, type: 3}
     bas: {x: -0.024, y: -0.13, z: -0.085}
     haut: {x: 0.024, y: 0.29, z: 0.06}
+  - nom: mat_de_foire
+    travees: 0
+    maillages:
+    - {fileID: -1983855275935085613, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 2326794811560406190, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -5013320692031837655, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.837, y: -0.501, z: -0.898}
+    haut: {x: 1.796, y: 8.992, z: 0.844}
   - nom: meule
     travees: 0
     maillages:
@@ -1333,6 +1837,14 @@ MonoBehaviour:
     - {fileID: 153245765824166685, guid: 9e2a10e0b8a95994f8c6b9dd8413b21c, type: 3}
     bas: {x: -1.755, y: -0.3, z: -1.529}
     haut: {x: 1.751, y: 3.601, z: 1.63}
+  - nom: meule_a_aiguiser
+    travees: 0
+    maillages:
+    - {fileID: 789900146684205939, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -2460088983482647640, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 1289482213766014568, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.476, y: -0.312, z: -0.4}
+    haut: {x: 0.436, y: 1.097, z: 0.284}
   - nom: miche
     travees: 0
     maillages:
@@ -1341,6 +1853,46 @@ MonoBehaviour:
     - {fileID: 3635470660401871834, guid: b39bef856e053c14f9478262ff962d9a, type: 3}
     bas: {x: -0.124, y: -0.009, z: -0.121}
     haut: {x: 0.132, y: 0.108, z: 0.12}
+  - nom: montoir
+    travees: 0
+    maillages:
+    - {fileID: 8538276054462893007, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 2888176173620016196, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -4135809200377029310, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.524, y: -0.32, z: -0.318}
+    haut: {x: 0.526, y: 0.6, z: 0.254}
+  - nom: mouton_0
+    travees: 0
+    maillages:
+    - {fileID: -627877804745469208, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: -2925401744395657667, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: -3595205861500469702, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    bas: {x: -0.203, y: -0.015, z: -0.601}
+    haut: {x: 0.207, y: 0.675, z: 0.47}
+  - nom: mouton_1
+    travees: 0
+    maillages:
+    - {fileID: 964660467896152691, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: -9096161810253372260, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: -7891495123453991751, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    bas: {x: -0.203, y: -0.015, z: -0.591}
+    haut: {x: 0.207, y: 0.818, z: 0.468}
+  - nom: mouton_2
+    travees: 0
+    maillages:
+    - {fileID: 3602304100826339743, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: -767688786595114158, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: 6762065667754209538, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    bas: {x: -0.231, y: -0.01, z: -0.531}
+    haut: {x: 0.234, y: 0.542, z: 0.463}
+  - nom: mulet_bate
+    travees: 0
+    maillages:
+    - {fileID: -6823863494097576413, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: 6271623008432336343, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: -7428463843306541323, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    bas: {x: -0.592, y: -0.015, z: -1.407}
+    haut: {x: 0.592, y: 1.716, z: 0.756}
   - nom: mur_de_clos_0
     travees: 1
     maillages:
@@ -1421,6 +1973,38 @@ MonoBehaviour:
     - {fileID: -2535142091370806988, guid: 6c8a81609e59e7f4c89a4f4b3b9838d6, type: 3}
     bas: {x: -0.002, y: -0.705, z: -0.017}
     haut: {x: 1.501, y: 0.845, z: 0.48}
+  - nom: niche
+    travees: 0
+    maillages:
+    - {fileID: 7937246238695670971, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -6159791409799748032, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -4707419133573304950, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.447, y: 0, z: -0.39}
+    haut: {x: 0.447, y: 1.62, z: 0.022}
+  - nom: oie_0
+    travees: 0
+    maillages:
+    - {fileID: 7596830369807084743, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: -4836845909633634782, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: -6886314376919430736, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    bas: {x: -0.128, y: 0.004, z: -0.301}
+    haut: {x: 0.129, y: 0.678, z: 0.311}
+  - nom: oie_1
+    travees: 0
+    maillages:
+    - {fileID: 2698799128868606394, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: -6404946842703587020, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: -5400096096639148347, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    bas: {x: -0.128, y: -0.007, z: -0.428}
+    haut: {x: 0.129, y: 0.381, z: 0.311}
+  - nom: oratoire
+    travees: 0
+    maillages:
+    - {fileID: -306398899913696183, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 6445290571105313379, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -6610321406620702309, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.735, y: -0.35, z: -0.72}
+    haut: {x: 0.717, y: 2.55, z: 0.604}
   - nom: outils
     travees: 0
     maillages:
@@ -1533,6 +2117,22 @@ MonoBehaviour:
     - {fileID: 6490483084102715669, guid: 015e93ad4a92bdf4da0af2a166711829, type: 3}
     bas: {x: -5.441, y: 0.05, z: -5.441}
     haut: {x: 5.441, y: 13.875, z: 5.441}
+  - nom: peau_tendue_0
+    travees: 0
+    maillages:
+    - {fileID: 5875037831729034055, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 7699683713362176698, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 3275869453920014958, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.701, y: -0.302, z: -0.2}
+    haut: {x: 0.701, y: 1.595, z: 0.369}
+  - nom: peau_tendue_1
+    travees: 0
+    maillages:
+    - {fileID: -986471907501006693, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 2782003012580868905, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -5164851813679996373, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.701, y: -0.302, z: -0.2}
+    haut: {x: 0.701, y: 1.595, z: 0.369}
   - nom: pelle_a_four
     travees: 0
     maillages:
@@ -1589,6 +2189,14 @@ MonoBehaviour:
     - {fileID: 6293407564296864226, guid: b39bef856e053c14f9478262ff962d9a, type: 3}
     bas: {x: -0.142, y: -0.092, z: -0.103}
     haut: {x: 0.146, y: 0.081, z: 0.102}
+  - nom: pigeons
+    travees: 0
+    maillages:
+    - {fileID: 985890887190355052, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: 8885928722194665015, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: -3365401218317690748, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    bas: {x: -0.486, y: 0, z: -0.485}
+    haut: {x: 0.526, y: 0.187, z: 0.404}
   - nom: pignon_colombage_3
     travees: 3
     maillages:
@@ -1877,6 +2485,22 @@ MonoBehaviour:
     - {fileID: 2648712308500834904, guid: 89e0a5375e4027e488778b6fc26cf18c, type: 3}
     bas: {x: -0.023, y: -0.076, z: -0.105}
     haut: {x: 9.023, y: 3.518, z: 0.13}
+  - nom: pile_de_planches
+    travees: 0
+    maillages:
+    - {fileID: -6750197896198208158, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 8661211920754720544, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -1261219522060130970, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -1.298, y: -0.301, z: -0.559}
+    haut: {x: 1.299, y: 0.958, z: 0.501}
+  - nom: pile_de_troncs
+    travees: 0
+    maillages:
+    - {fileID: -2580984390906844158, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -8124023706386512872, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -2790743516364765856, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -1.615, y: -0.32, z: -0.806}
+    haut: {x: 1.702, y: 1.435, z: 0.797}
   - nom: pilier_de_clos
     travees: 0
     maillages:
@@ -1885,6 +2509,14 @@ MonoBehaviour:
     - {fileID: -1909881473967280680, guid: a442a2be82dbe9447b4484c6e957746e, type: 3}
     bas: {x: -0.345, y: -0.701, z: -0.345}
     haut: {x: 0.343, y: 2.76, z: 0.345}
+  - nom: pilori
+    travees: 0
+    maillages:
+    - {fileID: 722648020401356270, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 2381371089043766940, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 1849955425496375874, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -1.01, y: -0.357, z: -1.156}
+    haut: {x: 1.01, y: 3.434, z: 1.083}
   - nom: pince
     travees: 0
     maillages:
@@ -1901,6 +2533,54 @@ MonoBehaviour:
     - {fileID: -3382526742152140174, guid: 0264659c50ecacf4aa280e1ee12581ab, type: 3}
     bas: {x: -0.03, y: -0.101, z: -0.025}
     haut: {x: 1.501, y: 0.621, z: 0.025}
+  - nom: planche_chou
+    travees: 0
+    maillages:
+    - {fileID: -6590636713998051227, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -8953727440057481463, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -4101785495195360548, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -0.802, y: -0.301, z: -0.564}
+    haut: {x: 0.765, y: 0.354, z: 0.564}
+  - nom: planche_feve
+    travees: 0
+    maillages:
+    - {fileID: 7899992094218806401, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -2489363400116445639, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -4243854668136724787, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -0.751, y: -0.3, z: -0.574}
+    haut: {x: 0.751, y: 2.021, z: 0.574}
+  - nom: planche_fleurs
+    travees: 0
+    maillages:
+    - {fileID: -753181279683397510, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -5822084991669460168, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 3825582609882715819, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -0.821, y: -0.301, z: -0.566}
+    haut: {x: 0.872, y: 0.83, z: 0.583}
+  - nom: planche_herbes
+    travees: 0
+    maillages:
+    - {fileID: -3539668939837652558, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -7687680950135040235, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -6856873739887426845, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -0.775, y: -0.3, z: -0.571}
+    haut: {x: 0.789, y: 0.891, z: 0.565}
+  - nom: planche_nue
+    travees: 0
+    maillages:
+    - {fileID: -7991208141830918941, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 7071979482347314363, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 2701745547284880469, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -0.752, y: -0.301, z: -0.579}
+    haut: {x: 0.752, y: 0.271, z: 0.579}
+  - nom: planche_poireau
+    travees: 0
+    maillages:
+    - {fileID: -752382435923170147, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -5910016431268213401, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 2071870733081788515, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -0.762, y: -0.3, z: -0.632}
+    haut: {x: 0.751, y: 0.652, z: 0.6}
   - nom: planches_portees
     travees: 0
     maillages:
@@ -1917,6 +2597,38 @@ MonoBehaviour:
     - {fileID: -1695424775979896885, guid: 81af4c5287177f2469fff162765a1d89, type: 3}
     bas: {x: -0.005, y: -8.5, z: -3.9}
     haut: {x: 10.004, y: 1.095, z: 3.9}
+  - nom: ponton
+    travees: 0
+    maillages:
+    - {fileID: 1550375566473772773, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -3620308132710374224, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 1186937055954877321, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.75, y: -2.301, z: -1.604}
+    haut: {x: 0.75, y: 0.43, z: 0.06}
+  - nom: porc_0
+    travees: 0
+    maillages:
+    - {fileID: -4501251333709088904, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: -7242998262082965926, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: -3950334321503417770, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    bas: {x: -0.168, y: -0.015, z: -0.72}
+    haut: {x: 0.168, y: 0.629, z: 0.548}
+  - nom: porc_1
+    travees: 0
+    maillages:
+    - {fileID: -1211160562498644405, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: -6172938126480451666, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: 6502805333823435211, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    bas: {x: -0.37, y: -0.01, z: -0.778}
+    haut: {x: 0.199, y: 0.289, z: 0.543}
+  - nom: porcelet
+    travees: 0
+    maillages:
+    - {fileID: -7517107263408505074, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: 2716454313150172736, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: -4295737451154043937, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    bas: {x: -0.075, y: 0.014, z: -0.305}
+    haut: {x: 0.075, y: 0.25, z: 0.201}
   - nom: porte_d_etage
     travees: 0
     maillages:
@@ -2021,6 +2733,38 @@ MonoBehaviour:
     - {fileID: 1303415318128627031, guid: 9e2a10e0b8a95994f8c6b9dd8413b21c, type: 3}
     bas: {x: -0.5, y: 0, z: -0.347}
     haut: {x: 0.52, y: 0.52, z: 0.236}
+  - nom: pots_au_sechage
+    travees: 0
+    maillages:
+    - {fileID: 1609465168227021632, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -2300640989387346896, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 8079523081064246371, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.8, y: -0.3, z: -0.507}
+    haut: {x: 0.8, y: 1.63, z: 0}
+  - nom: poulailler
+    travees: 0
+    maillages:
+    - {fileID: -2408567675975467048, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 7712692056438899698, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 6411537520929509309, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -0.78, y: -0.3, z: -1.309}
+    haut: {x: 0.775, y: 1.633, z: 0.63}
+  - nom: poule_0
+    travees: 0
+    maillages:
+    - {fileID: 5701362362849638579, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: 9089276096629984133, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: -7486391148344003839, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    bas: {x: -0.083, y: 0.004, z: -0.162}
+    haut: {x: 0.083, y: 0.409, z: 0.251}
+  - nom: poule_1
+    travees: 0
+    maillages:
+    - {fileID: 5810435016478643211, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: -2073693591945030409, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: -3646929039098284262, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    bas: {x: -0.084, y: 0.004, z: -0.212}
+    haut: {x: 0.083, y: 0.436, z: 0.241}
   - nom: puits
     travees: 0
     maillages:
@@ -2029,6 +2773,14 @@ MonoBehaviour:
     - {fileID: -657641549384005143, guid: 8e290cda39ea61b42b3aac0314c1ceed, type: 3}
     bas: {x: -1.432, y: -0.35, z: -0.959}
     haut: {x: 1.432, y: 3.28, z: 0.966}
+  - nom: puits_a_balancier
+    travees: 0
+    maillages:
+    - {fileID: -1711075779069083423, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 8595955658065206781, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -7482976283711764306, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -0.766, y: -0.503, z: -0.76}
+    haut: {x: 0.776, y: 4.385, z: 3.103}
   - nom: quenouille
     travees: 0
     maillages:
@@ -2045,6 +2797,30 @@ MonoBehaviour:
     - {fileID: 2989707431420028425, guid: b39bef856e053c14f9478262ff962d9a, type: 3}
     bas: {x: -0.015, y: -0.07, z: -0.042}
     haut: {x: 0.015, y: 0.35, z: 0.022}
+  - nom: rame_a_drap_0
+    travees: 0
+    maillages:
+    - {fileID: -2275058032811275370, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -8614487124817273329, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -8127182350022457108, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -1.6, y: -0.32, z: -0.324}
+    haut: {x: 1.6, y: 1.9, z: 0.324}
+  - nom: rame_a_drap_1
+    travees: 0
+    maillages:
+    - {fileID: -8882993211230952381, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -7897312737749851457, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 7606971577339013244, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -1.6, y: -0.32, z: -0.324}
+    haut: {x: 1.6, y: 1.9, z: 0.324}
+  - nom: rame_a_drap_2
+    travees: 0
+    maillages:
+    - {fileID: -755943659293230147, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 5788134913856718150, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -9209706873321635116, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -1.6, y: -0.32, z: -0.324}
+    haut: {x: 1.6, y: 1.9, z: 0.324}
   - nom: rdc_chaine_d_angle
     travees: 0
     maillages:
@@ -2477,6 +3253,14 @@ MonoBehaviour:
     - {fileID: -1411292981836351516, guid: 3c4f5ddfb9f764f4caa5a4e9136fcc0f, type: 3}
     bas: {x: 0, y: -0.004, z: -0.062}
     haut: {x: 1.5, y: 3.009, z: 0.08}
+  - nom: rosiers
+    travees: 0
+    maillages:
+    - {fileID: 7069598514436848592, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -2358976677957729402, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -3302591580361708083, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -0.59, y: -0.3, z: -0.544}
+    haut: {x: 0.554, y: 0.852, z: 0.544}
   - nom: roue_appuyee
     travees: 0
     maillages:
@@ -2493,6 +3277,14 @@ MonoBehaviour:
     - {fileID: 388869525098221331, guid: e4dc54fe1b8b9624dac924a367f5f44c, type: 3}
     bas: {x: -2.37, y: -2.37, z: -1.1}
     haut: {x: 2.37, y: 2.37, z: 1.9}
+  - nom: roues_de_charron
+    travees: 0
+    maillages:
+    - {fileID: 6915701392347462056, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 7952216080299176640, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 7249580416088364695, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.809, y: -0.305, z: -0.686}
+    haut: {x: 0.809, y: 1.221, z: -0.003}
   - nom: ruches
     travees: 0
     maillages:
@@ -2525,6 +3317,14 @@ MonoBehaviour:
     - {fileID: -1904481482696521912, guid: b39bef856e053c14f9478262ff962d9a, type: 3}
     bas: {x: -0.189, y: -0.442, z: -0.31}
     haut: {x: 0.204, y: 0.46, z: 0.065}
+  - nom: sacs_en_tas
+    travees: 0
+    maillages:
+    - {fileID: 4918597687603417305, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 8246159592399618406, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -5310689097546299984, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.768, y: -0.3, z: -0.577}
+    haut: {x: 0.736, y: 0.715, z: 0.602}
   - nom: scie
     travees: 0
     maillages:
@@ -2613,6 +3413,14 @@ MonoBehaviour:
     - {fileID: 6167884473325578376, guid: 6c8a81609e59e7f4c89a4f4b3b9838d6, type: 3}
     bas: {x: -0.726, y: -0.305, z: -0.378}
     haut: {x: 0.736, y: 2.948, z: 0.463}
+  - nom: soue
+    travees: 0
+    maillages:
+    - {fileID: 3273538980296533538, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -4799043311918764792, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 6546326927456650881, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -1.252, y: -0.301, z: -1.179}
+    haut: {x: 1.254, y: 1.367, z: 1.121}
   - nom: soutenement_0
     travees: 1
     maillages:
@@ -2645,6 +3453,70 @@ MonoBehaviour:
     - {fileID: 2633816711510068676, guid: 81af4c5287177f2469fff162765a1d89, type: 3}
     bas: {x: 0, y: -7, z: -1.63}
     haut: {x: 3.11, y: 0.025, z: 0.368}
+  - nom: table_de_changeur
+    travees: 0
+    maillages:
+    - {fileID: -4641041855330278346, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 8365672779169160805, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 8954993039097033454, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.75, y: -0.302, z: -0.403}
+    haut: {x: 0.75, y: 1.255, z: 0.372}
+  - nom: tas_d_ordures
+    travees: 0
+    maillages:
+    - {fileID: -6245312776915546319, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 3528011145318219314, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -915024434192952981, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.875, y: -0.328, z: -0.632}
+    haut: {x: 0.88, y: 0.456, z: 0.589}
+  - nom: tas_de_charbon
+    travees: 0
+    maillages:
+    - {fileID: -7798184846968406525, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -7712379919841285278, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -3443242860980382831, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.931, y: -0.334, z: -0.734}
+    haut: {x: 0.904, y: 1.243, z: 0.798}
+  - nom: tas_de_pierres
+    travees: 0
+    maillages:
+    - {fileID: 4393913278126119422, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 8439566010034669974, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -1200464747076095374, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -0.62, y: -0.071, z: -0.486}
+    haut: {x: 0.577, y: 0.514, z: 0.449}
+  - nom: tente
+    travees: 0
+    maillages:
+    - {fileID: -1905946208130938278, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -2761256217670652757, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 7678289205746426283, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -1.121, y: -0.301, z: -1.045}
+    haut: {x: 1.144, y: 1.76, z: 1.02}
+  - nom: tenture_0
+    travees: 0
+    maillages:
+    - {fileID: 5980488824445324550, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -8366374885572737632, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 4478487221289377879, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.576, y: -1.344, z: -0.18}
+    haut: {x: 0.576, y: 0.021, z: 0.11}
+  - nom: tenture_1
+    travees: 0
+    maillages:
+    - {fileID: 6784573703077811821, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -7534745464255458701, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 6849832280639345264, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.575, y: -1.344, z: -0.177}
+    haut: {x: 0.575, y: 0.021, z: 0.11}
+  - nom: tenture_2
+    travees: 0
+    maillages:
+    - {fileID: 7976501692067397501, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -4582359384234722219, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -8562232851134407326, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.576, y: -1.344, z: -0.181}
+    haut: {x: 0.576, y: 0.021, z: 0.11}
   - nom: tete_de_muret
     travees: 0
     maillages:
@@ -3293,6 +4165,30 @@ MonoBehaviour:
     - {fileID: 6468555336723141485, guid: 370b55be6282fff48b5a6e35cebf99e9, type: 3}
     bas: {x: -0.43, y: -0.336, z: -0.091}
     haut: {x: 9.427, y: 6.109, z: 0.048}
+  - nom: tombe_0
+    travees: 0
+    maillages:
+    - {fileID: 2645281912310267930, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -5105851308737434505, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 1966045566677792357, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.432, y: -0.32, z: -1.011}
+    haut: {x: 0.431, y: 0.328, z: 1.06}
+  - nom: tombe_1
+    travees: 0
+    maillages:
+    - {fileID: 7382016255931017937, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -7813476229966083865, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 543983241919070114, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.396, y: -0.32, z: -0.988}
+    haut: {x: 0.384, y: 1.061, z: 0.943}
+  - nom: tombe_2
+    travees: 0
+    maillages:
+    - {fileID: 2674656387134623162, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -8667358131294684526, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -1101256953117783537, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -0.349, y: -0.356, z: -0.944}
+    haut: {x: 0.346, y: 0.961, z: 0.971}
   - nom: tonneau
     travees: 0
     maillages:
@@ -3301,6 +4197,30 @@ MonoBehaviour:
     - {fileID: -1882478893113513327, guid: 8e290cda39ea61b42b3aac0314c1ceed, type: 3}
     bas: {x: -0.36, y: 0, z: -0.36}
     haut: {x: 0.36, y: 0.92, z: 0.36}
+  - nom: tonneau_d_eau
+    travees: 0
+    maillages:
+    - {fileID: -3958025109403522502, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -8096439192536406966, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -316057184826278866, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -0.354, y: -0.022, z: -0.349}
+    haut: {x: 0.367, y: 0.976, z: 0.358}
+  - nom: tonneaux_en_pile
+    travees: 0
+    maillages:
+    - {fileID: -7679609216961808974, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -4087239946321109727, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: -5412469085690533226, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -1.194, y: -0.313, z: -0.583}
+    haut: {x: 1.186, y: 1.421, z: 0.484}
+  - nom: tonnelle
+    travees: 0
+    maillages:
+    - {fileID: 2678371433868516448, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 8253893585104642733, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 8503667035104533575, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -0.939, y: -0.302, z: -1.222}
+    haut: {x: 0.983, y: 2.476, z: 1.176}
   - nom: torche
     travees: 0
     maillages:
@@ -3389,4 +4309,60 @@ MonoBehaviour:
     - {fileID: -3350532589873286693, guid: 6e7e1deb39e9d524ebfb0cb286758773, type: 3}
     bas: {x: -1.516, y: -0.16, z: -1.527}
     haut: {x: 1.511, y: 4.48, z: 1.522}
+  - nom: treille
+    travees: 0
+    maillages:
+    - {fileID: -7728616485464152880, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -550749668778581654, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: 5622196378111339591, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -0.885, y: -0.303, z: -1.88}
+    haut: {x: 0.915, y: 2.4, z: 0.206}
+  - nom: treteaux
+    travees: 0
+    maillages:
+    - {fileID: 2252871382997954030, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 8440550464384126183, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    - {fileID: 5480313059106332239, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
+    bas: {x: -1.783, y: -0.327, z: -1.161}
+    haut: {x: 1.835, y: 3, z: 1.11}
+  - nom: vache_0
+    travees: 0
+    maillages:
+    - {fileID: -28083966509148117, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: -984005142730931649, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: -625864769520547600, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    bas: {x: -0.311, y: -0.015, z: -1.405}
+    haut: {x: 0.334, y: 1.221, z: 0.916}
+  - nom: vache_1
+    travees: 0
+    maillages:
+    - {fileID: 3093942742903443392, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: -6605955776816974385, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: -7824951285952709393, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    bas: {x: -0.297, y: -0.015, z: -1.424}
+    haut: {x: 0.304, y: 1.473, z: 0.926}
+  - nom: vache_2
+    travees: 0
+    maillages:
+    - {fileID: -1276341058397461185, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: -3841006121573052767, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    - {fileID: -8844813540743812051, guid: 77884132e9858694b9fda546dec71403, type: 3}
+    bas: {x: -0.39, y: -0.033, z: -1.369}
+    haut: {x: 0.592, y: 1.11, z: 0.896}
+  - nom: vigne
+    travees: 0
+    maillages:
+    - {fileID: 3977363599405855610, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -4619252272916807260, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -8132339247935830390, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -0.78, y: -0.3, z: -0.34}
+    haut: {x: 0.757, y: 1.538, z: 0.34}
+  - nom: vigne_grimpante
+    travees: 0
+    maillages:
+    - {fileID: 1590675845661058711, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -292184093005546944, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    - {fileID: -1474177163036972160, guid: d0cca2978a14c3d4a8286a16200594ae, type: 3}
+    bas: {x: -1.572, y: -0.304, z: -0.457}
+    haut: {x: 1.559, y: 2.988, z: 0}
   bati: {fileID: -1193484705281951969, guid: ba659bb8720b46c46b4ff8e72952c0dc, type: 3}

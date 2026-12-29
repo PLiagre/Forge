@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Forge.Pont;
 using Unity.Mathematics;
 using UnityEngine;
@@ -11,7 +12,7 @@ namespace Forge.Montagne
     public sealed partial class CiteDeMontagne
     {
         const float AU_LOIN = 2700; // jusqu'où, depuis la place, les bois du lointain sont faits d'arbres
-        readonly List<float2> arbresDesCours = new List<float2>();
+        readonly List<float2> arbresDesCours = new List<float2>(); // ceux que les objets évitent
         ReliefDuSite.Sol releve;
 
         // Personne n'y passe, rien n'y est semé, l'eau n'y coule pas et la roche ne le recouvre pas.
@@ -107,8 +108,22 @@ namespace Forge.Montagne
                     float2 p = new float2(x, z) + r.NextFloat2(0, ECART); if (math.cmax(math.abs(p)) < bord + 1 || r.NextFloat() > lointain.Bois(p.x, p.y) * 0.95f - 0.12f) continue;
                     float h = lointain.Sol(p.x, p.y); Mettre(p, h - 0.6f, DuBois(p, h), r.NextFloat(0.85f, 1.35f));
                 }
-            Percher(plants, sapins, buissons);
+            Percher(plants, sapins, buissons); Jardiner(plants);
             ville.Foret.Planter(plants);
+        }
+
+        // Les arbres des scènes et des friches, et ceux qui bordent les chemins, l'eau et les recoins. Ce qui avait poussé là où une scène
+        // s'est ouverte n'y est plus. Une maison bâtie depuis a fait abattre ceux de sa parcelle qui la gênaient. Leurs tirages sont à eux.
+        void Jardiner(List<Plant> plants)
+        {
+            var kit = ville.reglages.arbres; var r = new Random(Graine(5, 70)); var especes = new Dictionary<string, int[]>(); var toutes = scenes.Scenes.Concat(scenes.Friches.OrderBy(f => f.Key).SelectMany(f => f.Value)).ToList(); var cadres = toutes.Select(s => (s, de: math.min(math.min(s.Ici(0, 0), s.Ici(s.largeur, 0)), math.min(s.Ici(0, s.fond), s.Ici(s.largeur, s.fond))) - 1, a: math.max(math.max(s.Ici(0, 0), s.Ici(s.largeur, 0)), math.max(s.Ici(0, s.fond), s.Ici(s.largeur, s.fond))) + 1)).ToArray();
+            bool Defriche(float2 p) { foreach (var (s, de, a) in cadres) if (math.all(p > de) && math.all(p < a)) { float2 q = p - s.coin; float x = math.dot(q, s.sens), z = math.dot(q, s.VersLeFond); if (x > -1 && x < s.largeur + 1 && z > -1 && z < s.fond + 1) return true; } return false; }
+            plants.RemoveAll(p => Defriche(p.ou.xz));
+            foreach (var a in toutes.SelectMany(s => s.arbres).Concat(scenes.Arbres))
+            {
+                if (!especes.TryGetValue(a.espece, out var v)) especes[a.espece] = v = kit.Variantes(a.espece);
+                plants.Add(new Plant { ou = new float3(a.ou.x, Sol(a.ou) - 0.12f, a.ou.y), taille = a.taille, lacet = r.NextFloat(0, 6.28f), hasard = r.NextFloat(), essence = v[r.NextInt(v.Length)] }); arbresDesCours.Add(a.ou);
+            }
         }
 
         // Ce qui s'accroche aux replats des falaises : des sapins rabougris là où la roche garde un peu de terre, des buissons sur les

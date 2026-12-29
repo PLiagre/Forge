@@ -12,7 +12,6 @@ Shader "Forge/Montagne/Lointain"
         #include "SolDeMontagne.hlsl"
         TEXTURE2D(_LoinHauteur);
         TEXTURE2D(_LoinBois);
-        float4 _MontArbres; // feuilles tenues ; leur vert ; givre ; neige sur les branches
         float4 _LoinCadre; // coin x, coin z, un sur la largeur, points de côté
         float _LoinBoisDemi; // jusqu'où, depuis la place, l'image des bois dit où ils sont
         struct Passage { float4 clip : SV_POSITION; float3 monde : TEXCOORD0; };

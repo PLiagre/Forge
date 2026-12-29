@@ -50,7 +50,7 @@ namespace Forge.Montagne
         public readonly Dictionary<string, List<Halte>> Communs = new Dictionary<string, List<Halte>>(); // par nom : où l'on travaille au moulin, au four, au grenier
         public readonly List<ChantierVu> Chantiers = new List<ChantierVu>();
 
-        readonly SiteLu site; readonly List<PontDuSite> ponts; readonly Func<float, float, float> terrain; internal readonly List<Emprise> murs = new List<Emprise>();
+        readonly SiteLu site; readonly List<PontDuSite> ponts; readonly Func<float, float, float> terrain; readonly List<Emprise> murs = new List<Emprise>(); readonly Carreaux pres; readonly List<Sentiers.Pas[]> traces;
 
         // Le cap d'un passant qui regarde vers `d` : 0 vers le nord, en radians.
         public static float Cap(float2 d) => math.atan2(d.x, d.y);
@@ -82,8 +82,8 @@ namespace Forge.Montagne
         }
 
         // `batis` : tout ce qui se dresse. `details` : les objets de la rue. `etablis` : les places des artisans devant leur porte. `puits` :
-        // ceux qu'on a creusés depuis que le site est levé ; on y va comme aux autres.
-        public LieuxDeLaCite(SiteLu site, KitCharge kit, IEnumerable<BatiPose> batis, IEnumerable<Detail> details, IEnumerable<Poste> etablis, IEnumerable<ChantierVu> chantiers, Func<float, float, float> terrain, IEnumerable<OuvrageDuSite> puits = null)
+        // ceux qu'on a creusés depuis que le site est levé ; on y va comme aux autres. `sentiers` : les traces qui mènent aux rues.
+        public LieuxDeLaCite(SiteLu site, KitCharge kit, IEnumerable<BatiPose> batis, IEnumerable<Detail> details, IEnumerable<Poste> etablis, IEnumerable<ChantierVu> chantiers, Func<float, float, float> terrain, IEnumerable<OuvrageDuSite> puits = null, IEnumerable<Sentiers.Pas[]> sentiers = null)
         {
             var communs = puits == null ? site.Communs : site.Communs.Concat(puits).ToList();
             this.site = site; this.terrain = terrain; ponts = Ponts(site).ToList(); var poses = batis.ToList(); var objets = details.Where(d => !d.mural).ToList(); Chantiers.AddRange(chantiers);
@@ -92,8 +92,9 @@ namespace Forge.Montagne
             foreach (var c in communs) if (CiteDeMontagne.OBJETS.Contains(c.Sorte)) { var p = kit.Piece(kit.Rang(c.Sorte)); murs.Add(Emprise.De(P(c.Milieu), c.Cap, new float2(p.bas.x, p.bas.z), new float2(p.haut.x, p.haut.z))); }
             foreach (var e in etablis) murs.Add(new Emprise { origine = e.ou, sens = new float2(1, 0), bornes = new float4(-0.2f, -0.2f, 0.2f, 0.2f) }); // on contourne aussi celui qui y travaille
             foreach (var c in Chantiers) murs.AddRange(c.barres);
+            pres = new Carreaux(murs, FROLE); traces = sentiers == null ? new List<Sentiers.Pas[]>() : sentiers.ToList();
 
-            var portes = new List<(float2 seuil, float2 dehors)>(); var parvis = new List<Emprise>(); var sentes = LesChamps();
+            var portes = new List<(float2 seuil, float2 dehors)>(); var parvis = new List<Emprise>(); var sentes = LesChamps(); foreach (var t in traces) for (int i = 0; i + 1 < t.Length; i++) sentes.Add((t[i].ou, t[i + 1].ou));
             foreach (var c in Chantiers) foreach (var a in c.aires) { parvis.Add(a); Desservir(a, sentes); }
             foreach (var b in poses)
             {
@@ -157,7 +158,7 @@ namespace Forge.Montagne
         }
 
         // Vrai si quelque chose se dresse à cette place, ou entre elle et la grille.
-        bool Barre(Halte h) { foreach (var m in murs) if (m.Distance((h.abord + h.ou.xz) / 2) < 2) for (int k = 0; k <= 6; k++) if (m.Distance(math.lerp(h.ou.xz, h.abord, k / 6f)) < 0.16f) return true; return false; }
+        bool Barre(Halte h) { for (int k = 0; k <= 6; k++) if (pres.Touche(math.lerp(h.ou.xz, h.abord, k / 6f), 0.16f)) return true; return false; }
 
         List<Halte> Commun(string nom) { if (!Communs.TryGetValue(nom, out var l)) Communs[nom] = l = new List<Halte>(); return l; }
         float3 Au(float2 p) => new float3(p.x, Altitude(p), p.y);
@@ -237,7 +238,7 @@ namespace Forge.Montagne
                 vus.Sort((a, b) => a.d.CompareTo(b.d)); var pris = new List<float2>();
                 foreach (var (d, de, bord) in vus)
                 {
-                    if (pris.Count >= 4) break; float2 au = bord + math.normalize(milieu - bord) * (2.5f + 2.2f * pris.Count); if (pris.Any(p => math.distance(p, au) < 11) || murs.Any(m => m.Distance((de + au) / 2) < math.distance(de, au) / 2 + 1 && Coupe(m, de, au))) continue;
+                    if (pris.Count >= 4) break; float2 au = bord + math.normalize(milieu - bord) * (2.5f + 2.2f * pris.Count); if (pris.Any(p => math.distance(p, au) < 11) || Coupe(de, au)) continue;
                     pris.Add(au); sentes.Add((de, au));
                 }
                 DansLesSillons(c, q, pris);
@@ -251,7 +252,7 @@ namespace Forge.Montagne
             for (float y = bas.y + PAS / 2; y < haut.y; y += PAS) for (float x = bas.x + PAS / 2; x < haut.x; x += PAS)
             {
                 float2 p = new float2(x, y) + r.NextFloat2(-2.6f, 2.6f); if (math.length(p) > BOUT_DU_MONDE || !Dedans(q, p) || Bord(q, p) < 2.5f) continue; var de = sentes.OrderBy(s => math.distancesq(s, p)).First(); float d = math.distance(de, p);
-                if (d < 75 && !murs.Any(m => m.Distance((p + de) / 2) < d / 2 + 1 && Coupe(m, de, p))) places.Add((d, p, de));
+                if (d < 75 && !Coupe(de, p)) places.Add((d, p, de));
             }
             places.Sort((a, b) => a.d.CompareTo(b.d)); int pas = math.max(1, places.Count / AU_PLUS); float tour = r.NextFloat(0, 2 * math.PI); // un même rang avance dans le même sens
             for (int k = 0; k < places.Count; k += pas)
@@ -262,14 +263,32 @@ namespace Forge.Montagne
         }
         static bool Dedans(float2[] c, float2 p) { bool d = false; for (int i = 0, j = c.Length - 1; i < c.Length; j = i++) if (c[i].y > p.y != c[j].y > p.y && p.x < (c[j].x - c[i].x) * (p.y - c[i].y) / (c[j].y - c[i].y) + c[i].x) d = !d; return d; }
         static float Bord(float2[] c, float2 p) { float m = 1e9f; for (int i = 0, j = c.Length - 1; i < c.Length; j = i++) { float2 e = c[i] - c[j]; m = math.min(m, math.distance(p, c[j] + e * math.saturate(math.dot(p - c[j], e) / math.lengthsq(e)))); } return m; }
-        // Le point de rue le plus proche d'où l'on vient tout droit, sans rien traverser.
+        // Le point de rue ou de sentier le plus proche d'où l'on vient tout droit, sans rien traverser.
         bool Rejoindre(float2 p, float portee, out float2 rue)
         {
             var vus = new List<(float d, float2 p)>(); foreach (var r in site.Rues) for (int i = 0; i + 1 < r.Axe.Length; i++) { float2 a = P(r.Axe[i]), b = P(r.Axe[i + 1]); int n = (int)math.ceil(math.distance(a, b) / 2); for (int k = 0; k < n; k++) { float2 q = math.lerp(a, b, k / (float)n); float d = math.distance(p, q); if (d < portee) vus.Add((d, q)); } }
-            vus.Sort((a, b) => a.d.CompareTo(b.d)); foreach (var (_, q) in vus) if (!murs.Any(m => m.Distance((p + q) / 2) < math.distance(p, q) / 2 + 1 && Coupe(m, p, q))) { rue = q; return true; }
+            foreach (var t in traces) foreach (var pas in t) { float d = math.distance(p, pas.ou); if (d < portee) vus.Add((d, pas.ou)); }
+            vus.Sort((a, b) => a.d.CompareTo(b.d)); foreach (var (_, q) in vus) if (!Coupe(p, q)) { rue = q; return true; }
             rue = p; return false;
         }
-        static bool Coupe(Emprise m, float2 a, float2 b) { int n = (int)math.ceil(math.distance(a, b) / 0.5f); for (int k = 0; k <= n; k++) if (m.Distance(math.lerp(a, b, k / (float)n)) < 0.4f) return true; return false; }
+        const float FROLE = 0.4f; // plus près, une épaule touche
+        bool Coupe(float2 a, float2 b) { int n = math.max(1, (int)math.ceil(math.distance(a, b) / 0.5f)); for (int k = 0; k <= n; k++) if (pres.Touche(math.lerp(a, b, k / (float)n), FROLE)) return true; return false; }
+
+        // Ce qui arrête, rangé par carreaux de terrain : une ville a des milliers d'objets, et l'on ne regarde que ceux d'à côté.
+        sealed class Carreaux
+        {
+            const float COTE = 6; readonly Dictionary<int2, List<Emprise>> cases = new Dictionary<int2, List<Emprise>>();
+            // `portee` : de combien on pourra demander à la ronde.
+            public Carreaux(List<Emprise> tout, float portee)
+            {
+                foreach (var m in tout)
+                {
+                    float2 bas = float.MaxValue, haut = float.MinValue; for (int k = 0; k < 4; k++) { float2 p = m.Ou((k & 1) == 0 ? m.bornes.x : m.bornes.z, k < 2 ? m.bornes.y : m.bornes.w); bas = math.min(bas, p); haut = math.max(haut, p); }
+                    int2 a = (int2)math.floor((bas - portee) / COTE), b = (int2)math.floor((haut + portee) / COTE); for (int y = a.y; y <= b.y; y++) for (int x = a.x; x <= b.x; x++) { var c = new int2(x, y); if (!cases.TryGetValue(c, out var l)) cases[c] = l = new List<Emprise>(); l.Add(m); }
+                }
+            }
+            public bool Touche(float2 p, float d) { if (cases.TryGetValue((int2)math.floor(p / COTE), out var l)) foreach (var m in l) if (m.Distance(p) < d) return true; return false; }
+        }
         // De quoi venir de la rue au sol d'un chantier : de son bord, ou de plus loin quand un mur ou un échafaudage le tient.
         void Desservir(Emprise a, List<(float2, float2)> sentes)
         {

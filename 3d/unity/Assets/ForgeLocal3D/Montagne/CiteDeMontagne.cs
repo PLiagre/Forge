@@ -35,7 +35,7 @@ namespace Forge.Montagne
         readonly Dictionary<int, LotDuSite> debout = new Dictionary<int, LotDuSite>(), leves = new Dictionary<int, LotDuSite>(); // par rang : les lots dont la maison se tient, ceux dont une maison monte
         readonly List<(int rang, Batiment b)> chateau = new List<(int, Batiment)>(), enceinte = new List<(int, Batiment)>(); // leurs ouvrages debout
 
-        VilleDeMontagne ville; SaisonDeLaCite saison; Lointain lointain; Falaises falaises; Voisinage voisins; Dictionary<int, int> enseignes; Task<(Lecture<SiteLu> site, LecturePlan plan, Lecture<CiteLue> cite)> lecture;
+        VilleDeMontagne ville; SaisonDeLaCite saison; Lointain lointain; Falaises falaises; ScenesDeLaCite scenes; Voisinage voisins; Dictionary<int, int> enseignes; Task<(Lecture<SiteLu> site, LecturePlan plan, Lecture<CiteLue> cite)> lecture;
 
         // Lancé avec `-forgeCite`, le jeu s'ouvre dans la cité de la cellule `-forgeCell`, sans passer par la carte.
         public const string ARGUMENT = "-forgeCite";
@@ -109,7 +109,7 @@ namespace Forge.Montagne
             }
             foreach (var m in Etat.Maisons) debout[m.Lot] = Bati(m.Lot, m.Usage, m.Niveau, m.Etages); foreach (var r in Etat.Ruines) debout.Remove(r.Lot);
             enseignes = Enseignes(Site.Lots); EtapeDeLaForteresse = Etat.Forteresse; EtapeDeLEnceinte = Etat.Enceinte; Recenser(); var batis = Batis();
-            releve = ReliefDuSite.Faire(Site, batis, Travailles()); ville.Sol.Poser(releve.coin, releve.largeur, releve.hauteurs, ReliefDuSite.COTE, releve.masques, ReliefDuSite.COTE, releve.cultures, releve.roches);
+            scenes = new ScenesDeLaCite(Site, l => premiers.Contains(l.Rang)); Enfricher(); releve = ReliefDuSite.Faire(Site, batis, Travailles(), scenes.Sentiers); ville.Sol.Poser(releve.coin, releve.largeur, releve.hauteurs, ReliefDuSite.COTE, releve.masques, ReliefDuSite.COTE, releve.cultures, releve.roches);
             lointain = Enfant("Lointain").AddComponent<Lointain>(); lointain.Preparer(ville.reglages); lointain.Poser(releve.largeur / 2, Sol, Couvert);
             Enfant("Rivière").AddComponent<Riviere>().Poser(ville.reglages, Site.Eau, Site.LargeurDeLEau);
             var montre = System.Diagnostics.Stopwatch.StartNew(); falaises = Enfant("Falaises").AddComponent<Falaises>(); falaises.Sculpter(ville.reglages, releve);
