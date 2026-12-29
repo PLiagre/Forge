@@ -37,6 +37,10 @@ namespace Forge.Montagne
             var r = j.roule; int i = r.Rang(t - j.debut, out float u); a.roule = r; float2 ici = r.Essieu(i, u); a.ou = new float3(ici.x, math.lerp(r.ou[i].y, r.ou[i + 1].y, u), ici.y); a.sens = math.normalize(math.lerp(r.sens[i], r.sens[i + 1], u)); a.gauche += math.lerp(r.gauche[i], r.gauche[i + 1], u); a.droite += math.lerp(r.droite[i], r.droite[i + 1], u); a.foulee = math.lerp(r.foulees[i], r.foulees[i + 1], u); a.foulees += a.foulee;
             a.allure = math.sqrt(math.lerp(r.vitesse[i] * r.vitesse[i], r.vitesse[i + 1] * r.vitesse[i + 1], u)); float fait = r.Longueur * (i + u) / (r.ou.Length - 1); if (k == 0) a.presence = math.saturate(fait / PARAIT); if (k == journee.Length - 1) a.presence = math.min(a.presence, math.saturate((r.Longueur - fait) / PARAIT)); return a;
         }
+
+        // La place qu'elle tient à cet instant, puis celle de chaque moment qui vient, d'un `MOMENT` à l'autre : de quoi lui laisser le passage à temps.
+        public const float MOMENT = 0.4f;
+        public void Tenir(float t, int k, Emprise[] places) { for (int n = 0; n < places.Length; n++) { var a = Voir(t + n * MOMENT, ref k); places[n] = a.dehors ? Attelage.Emprise(a.ou.xz, a.sens, -0.15f) : places[math.max(0, n - 1)]; } }
     }
 
     // Où une charrette s'arrête pour servir une porte, et ce qu'y marche son meneur : de la tête de la bête au cul de la charrette, puis de là

@@ -17,7 +17,7 @@ namespace Forge.Montagne
         {
             public Charrette c; public int k, sien; public float depuis, presence = -1; public bool part; public Allant a;
             public GameObject objet; public Transform caisse, gauche, droite, bete, longe; public Transform[] os = new Transform[PasDuCheval.OS]; public Material matiere;
-            public MeshFilter[] caisses, roues, charges, longes; public SkinnedMeshRenderer[] peaux; public string quoi; public int combien;
+            public MeshFilter[] caisses, roues, charges, longes; public SkinnedMeshRenderer[] peaux; public string quoi; public int combien; public readonly Emprise[] places = new Emprise[PromeneurDeMontagne.MOMENTS];
         }
 
         static readonly float[] SEUILS = { 0.09f, 0.022f, 0.005f }; static readonly int PRESENCE = Shader.PropertyToID("_Presence");
@@ -46,7 +46,7 @@ namespace Forge.Montagne
             {
                 var v = vues[i]; float part = math.saturate((ici - v.depuis) / RuesDeLaCite.FONDU); if (v.part) part = 1 - part; if (v.part && part <= 0) { v.objet.SetActive(false); vues.RemoveAt(i); rangees.Push(v); continue; }
                 v.a = v.c.Voir(jour, ref v.k); part *= v.a.presence; bool parait = v.a.dehors && part > 0.003f; if (v.objet.activeSelf != parait) v.objet.SetActive(parait); if (!parait) continue;
-                if (v.presence != part) { v.presence = part; v.matiere.SetFloat(PRESENCE, part); } Poser(v, jour, altitude); Dehors++; if (!v.part) ville.Roulants.Add(Attelage.Emprise(v.a.ou.xz, v.a.sens, -0.15f));
+                if (v.presence != part) { v.presence = part; v.matiere.SetFloat(PRESENCE, part); } Poser(v, jour, altitude); Dehors++; if (!v.part) { v.c.Tenir(jour, v.k, v.places); ville.Roulants.Add(v.places); }
             }
         }
 

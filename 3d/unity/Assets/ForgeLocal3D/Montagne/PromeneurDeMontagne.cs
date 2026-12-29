@@ -10,7 +10,7 @@ namespace Forge.Montagne
     [RequireComponent(typeof(Camera))]
     public sealed class PromeneurDeMontagne : MonoBehaviour
     {
-        public const float OEIL = 1.68f;
+        public const float OEIL = 1.68f, PAS = 1.7f; public const int MOMENTS = 5; // où sont ses yeux ; ce qu'il marche en une seconde ; combien de moments d'avance il voit venir une charrette, celui-ci compris
         public VilleDeMontagne ville;
         public bool automatique; // piloté par une capture : ni clavier ni souris
         Vector2 ou = new Vector2(0.6f, -17); float cap, tangage = -2, leve;
@@ -37,11 +37,11 @@ namespace Forge.Montagne
                 leve = Mathf.Clamp(leve, 0, 60);
             }
             if (m != null && m.rightButton.isPressed) { var d = m.delta.ReadValue(); cap += d.x * 0.12f; tangage = Mathf.Clamp(tangage - d.y * 0.12f, -80, 80); }
-            float vitesse = (k != null && k.leftShiftKey.isPressed ? 4.6f : 1.7f) * (1 + leve * 0.4f);
+            float vitesse = (k != null && k.leftShiftKey.isPressed ? 4.6f : PAS) * (1 + leve * 0.4f);
             var avance = Quaternion.Euler(0, cap, 0) * new Vector3(pas.x, 0, pas.y).normalized * (vitesse * Time.unscaledDeltaTime);
             var x = ou + new Vector2(avance.x, 0); if (leve > 1 || !Bute(x)) ou = x;
             var z = ou + new Vector2(0, avance.z); if (leve > 1 || !Bute(z)) ou = z;
-            if (leve <= 1) foreach (var e in ville.Roulants) ou = Ecarter(e, ou, Bute);
+            if (leve <= 1) foreach (var places in ville.Roulants) ou = Ecarter(places, ou, PAS * Time.unscaledDeltaTime, Bute);
             transform.position = new Vector3(ou.x, ville.Sol.Hauteur(ou.x, ou.y) + OEIL + leve, ou.y);
             transform.rotation = Quaternion.Euler(tangage, cap, 0);
         }
@@ -55,11 +55,24 @@ namespace Forge.Montagne
             }
             return false;
         }
-        // D'un point qu'une charrette occupe, où l'on se retrouve : du côté le plus proche où rien ne nous retient. Elle ne s'arrête pas pour nous.
-        public static Vector2 Ecarter(Emprise e, Vector2 p, Func<Vector2, bool> bute)
+        // Ce qu'une charrette fait faire à qui est à pied ; elle ne s'arrête pas pour lui. `places` : celle qu'elle tient à cette image, puis celles des moments
+        // qui viennent. Quand elle va passer sur lui, il fait un pas de côté vers le bord le plus proche où rien ne le retient ; sans place à côté, il recule
+        // devant elle jusqu'à en trouver. Contre son flanc, ou contre elle à l'arrêt, il reste dehors ; pris entre elle et un mur, il se laisse frôler plutôt
+        // que de sauter ailleurs. `pas` : ce qu'il marche en une image.
+        public static Vector2 Ecarter(Emprise[] places, Vector2 p, float pas, Func<Vector2, bool> bute)
         {
-            const float EPAULE = 0.35f; float2 q = e.Vers(p); float4 b = e.bornes + new float4(-EPAULE, -EPAULE, EPAULE, EPAULE); if (q.x <= b.x || q.x >= b.z || q.y <= b.y || q.y >= b.w) return p;
-            var cotes = new[] { (q.y - b.y, e.Ou(q.x, b.y)), (b.w - q.y, e.Ou(q.x, b.w)), (q.x - b.x, e.Ou(b.x, q.y)), (b.z - q.x, e.Ou(b.z, q.y)) }; Array.Sort(cotes, (m, n) => m.Item1.CompareTo(n.Item1)); foreach (var (_, ici) in cotes) if (!bute(ici)) return ici; return p;
+            const float EPAULE = 0.35f, FROLE = 0.3f; bool roule = math.distance(places[0].origine, places[places.Length - 1].origine) > 0.05f;
+            for (int n = 0; n < (roule ? places.Length : 1); n++)
+            {
+                var e = places[n]; float2 q = e.Vers(p); float4 b = e.bornes + new float4(-EPAULE, -EPAULE, EPAULE, EPAULE); if (q.x <= b.x || q.x >= b.z || q.y <= b.y || q.y >= b.w) continue;
+                float droite = q.y - b.y, gauche = b.w - q.y, x = n > 0 ? q.x : b.z; if (n > 0 || roule && b.z - q.x < math.min(droite, gauche))
+                {
+                    for (int k = 0; k < 2; k++) { float bord = gauche < droite == (k == 0) ? b.w : b.y; Vector2 ici = e.Ou(x, q.y + math.clamp(bord - q.y, -pas, pas)); if (!bute(e.Ou(x, bord)) && !bute(ici)) return ici; }
+                    if (n > 0) return p; for (int k = 0; k < 3; k++) { Vector2 ici = e.Ou(x, q.y + (k == 0 ? 0 : k == 1 == gauche < droite ? -pas : pas)); if (!bute(ici)) return ici; }
+                }
+                var cotes = new[] { (droite, e.Ou(q.x, b.y)), (gauche, e.Ou(q.x, b.w)), (q.x - b.x, e.Ou(b.x, q.y)), (b.z - q.x, e.Ou(b.z, q.y)) }; Array.Sort(cotes, (m, o) => m.Item1.CompareTo(o.Item1)); foreach (var (mord, ici) in cotes) if (!bute(ici)) return ici; else if (mord < FROLE) return p; return p;
+            }
+            return p;
         }
         static bool Dans(Unity.Mathematics.float4 e, Vector3 l) => l.x > e.x - 0.35f && l.x < e.z + 0.35f && l.z > e.y - 0.35f && l.z < e.w + 0.35f;
     }

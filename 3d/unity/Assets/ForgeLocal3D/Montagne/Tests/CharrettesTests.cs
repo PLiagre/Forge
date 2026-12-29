@@ -341,16 +341,61 @@ namespace Forge.Montagne.Tests
 
         // ---------- Le joueur et elle ----------
 
-        // À pied, elle nous pousse du côté le plus proche où rien ne nous retient ; hors de sa route, rien ne nous bouge.
+        // À l'arrêt, elle est un mur : on en reste dehors, du côté le plus proche où rien ne nous retient ; hors de sa place, rien ne nous bouge.
         [Test]
         public void Une_charrette_ecarte_le_promeneur_sans_le_mettre_dans_un_mur()
         {
-            var e = Attelage.Emprise(new float2(100, 50), math.normalize(new float2(2, 1))); Vector2 P(float devant, float gauche) { float2 p = e.Ou(devant, gauche); return new Vector2(p.x, p.y); } int pousses = 0; foreach (float x in new[] { -1f, 0.4f, 2f, 3.6f }) foreach (float y in new[] { -0.9f, -0.2f, 0.3f, 1f })
+            var e = Attelage.Emprise(new float2(100, 50), math.normalize(new float2(2, 1))); var places = Enumerable.Repeat(e, PromeneurDeMontagne.MOMENTS).ToArray(); Vector2 P(float devant, float gauche) { float2 p = e.Ou(devant, gauche); return new Vector2(p.x, p.y); } int pousses = 0; foreach (float x in new[] { -1f, 0.4f, 2f, 3.6f }) foreach (float y in new[] { -0.9f, -0.2f, 0.3f, 1f })
             {
-                var libre = PromeneurDeMontagne.Ecarter(e, P(x, y), _ => false); Assert.Greater(e.Distance(libre), 0.3f, "on reste dessous"); Assert.Less(Vector2.Distance(libre, P(x, y)), 1.6f, "on est jeté au loin"); float2 q = e.Vers(libre);
-                var mur = PromeneurDeMontagne.Ecarter(e, P(x, y), p => math.distance(p, libre) < 0.01f); Assert.Greater(e.Distance(mur), 0.3f); Assert.Greater(Vector2.Distance(mur, libre), 0.3f, "poussé dans le mur"); pousses++;
+                var libre = PromeneurDeMontagne.Ecarter(places, P(x, y), 0.03f, _ => false); Assert.Greater(e.Distance(libre), 0.3f, "on reste dessous"); Assert.Less(Vector2.Distance(libre, P(x, y)), 1.6f, "on est jeté au loin"); float2 q = e.Vers(libre);
+                var mur = PromeneurDeMontagne.Ecarter(places, P(x, y), 0.03f, p => math.distance(p, libre) < 0.01f); Assert.Greater(e.Distance(mur), 0.3f); Assert.Greater(Vector2.Distance(mur, libre), 0.3f, "poussé dans le mur"); pousses++;
             }
-            Assert.AreEqual(16, pousses); foreach (var p in new[] { P(-2, 0), P(1, 1.6f), P(1, -1.6f), P(4.4f, 0) }) Assert.AreEqual(p, PromeneurDeMontagne.Ecarter(e, p, _ => false)); Assert.AreEqual(P(1, 0), PromeneurDeMontagne.Ecarter(e, P(1, 0), _ => true), "sans issue, on ne bouge pas");
+            Assert.AreEqual(16, pousses); foreach (var p in new[] { P(-2, 0), P(1, 1.6f), P(1, -1.6f), P(4.4f, 0) }) Assert.AreEqual(p, PromeneurDeMontagne.Ecarter(places, p, 0.03f, _ => false)); Assert.AreEqual(P(1, 0), PromeneurDeMontagne.Ecarter(places, P(1, 0), 0.03f, _ => true), "sans issue, on ne bouge pas");
+        }
+
+        // Quand elle vient sur nous, on lui laisse la place d'un pas de côté, au pas d'un homme et avant qu'elle nous touche : elle ne nous
+        // emmène pas devant elle. Entre deux murs, on recule jusqu'où il y a de la place.
+        [Test]
+        public void Devant_une_charrette_qui_vient_on_fait_un_pas_de_cote()
+        {
+            const float ALLURE = 1.25f, LA = 12, BORD = Attelage.DEMI - 0.15f + 0.35f; var route = Attelage.Emprise(new float2(100, 50), math.normalize(new float2(2, 1))); int passages = 0;
+            // On se tient `LA` mètres devant elle, `y` à sa gauche, sans marcher ; elle passe. De combien elle nous emmène, à quelle distance de sa route on finit, notre pas le plus vif, et de combien elle nous frôle.
+            (float emmene, float cote, float vite, float frole) Passer(float y, float images, Func<float, float, bool> mur)
+            {
+                Vector2 ou = route.Ou(LA, y); float vite = 0, frole = 9; bool Bute(Vector2 p) { float2 q = route.Vers(p); return mur(q.x, q.y); }
+                for (float s = 0; s < 30; s += ALLURE / images) { var places = Enumerable.Range(0, PromeneurDeMontagne.MOMENTS).Select(n => Attelage.Emprise(route.Ou(s + n * Charrette.MOMENT * ALLURE, 0), route.sens, -0.15f)).ToArray(); var ici = PromeneurDeMontagne.Ecarter(places, ou, PromeneurDeMontagne.PAS / images, Bute); vite = math.max(vite, Vector2.Distance(ici, ou) * images); ou = ici; frole = math.min(frole, places[0].Distance(ou)); Assert.IsFalse(Bute(ou), "poussé dans le mur"); }
+                passages++; float2 fin = route.Vers(ou); return (fin.x - LA, fin.y, vite, frole);
+            }
+            foreach (float images in new[] { 20f, 60f, 144f }) foreach (float y in new[] { -1.1f, -0.6f, 0.05f, 0.4f, 1f })
+            {
+                float pres = math.sign(y); var libre = Passer(y, images, (x, z) => false); Assert.AreEqual(0, libre.emmene, 0.05f, "elle nous emmène"); Assert.AreEqual(pres * BORD, libre.cote, 0.02f); Assert.LessOrEqual(libre.vite, PromeneurDeMontagne.PAS + 0.02f, "on est jeté de côté"); Assert.Greater(libre.frole, 0.33f, "elle nous passe dessus");
+                var mur = Passer(y, images, (x, z) => z * pres > 1.2f); Assert.AreEqual(0, mur.emmene, 0.05f); Assert.AreEqual(-pres * BORD, mur.cote, 0.02f, "de l'autre côté, il y a de la place"); Assert.LessOrEqual(mur.vite, PromeneurDeMontagne.PAS + 0.02f); Assert.Greater(mur.frole, 0.33f);
+                var passage = Passer(y, images, (x, z) => x < 20 && math.abs(z) > 1.2f); Assert.AreEqual(8.5f, passage.emmene, 1, "au bout du passage, on s'écarte"); Assert.AreEqual(BORD, math.abs(passage.cote), 0.02f); Assert.Greater(passage.frole, 0.33f);
+            }
+            Assert.AreEqual(45, passages);
+        }
+
+        // Sur ses vraies routes, virages, portes et passages compris : où qu'on l'attende sur son chemin, sans bouger, elle nous laisse à deux pas de
+        // là ; dans le cercle où elle fait demi-tour, on recule jusqu'au milieu.
+        [Test]
+        public void Nulle_part_en_ville_une_charrette_ne_nous_emmene()
+        {
+            const float IMAGE = 1 / 30f, EPAULE = 0.35f; var murs = Murs(poses); var attentes = new ConcurrentBag<(float emmene, float vite, float frole, string ou)>();
+            bool Bute(Vector2 v)
+            {
+                float2 p = v; int2 c0 = (int2)math.floor((p - EPAULE) / 8), c1 = (int2)math.floor((p + EPAULE) / 8); for (int y = c0.y; y <= c1.y; y++) for (int x = c0.x; x <= c1.x; x++) if (murs.TryGetValue(new int2(x, y), out var l)) foreach (var (m, _) in l) { float2 q = m.Vers(p); if (q.x > m.bornes.x - EPAULE && q.x < m.bornes.z + EPAULE && q.y > m.bornes.y - EPAULE && q.y < m.bornes.w + EPAULE) return true; } return false;
+            }
+            Parallel.ForEach(Elles, c =>
+            {
+                for (int e = 0; e < c.journee.Length; e++) for (float t0 = 8; c.journee[e].roule != null && t0 < c.journee[e].roule.Duree - 4; t0 += 5) foreach (float y in new[] { -0.7f, 0, 0.7f })
+                {
+                    int k = e; float debut = c.journee[e].debut; var la = c.Voir(debut + t0, ref k); Vector2 ici = la.ou.xz + Attelage.Gauche(la.sens) * y, depart = ici; if (Bute(ici)) continue; float vite = 0, frole = 9; var places = new Emprise[PromeneurDeMontagne.MOMENTS];
+                    for (float t = t0 - 7; t < t0 + 6; t += IMAGE) { c.Tenir(debut + t, k, places); var va = PromeneurDeMontagne.Ecarter(places, ici, PromeneurDeMontagne.PAS * IMAGE, Bute); vite = math.max(vite, Vector2.Distance(va, ici) / IMAGE); ici = va; frole = math.min(frole, places[0].Distance(ici)); }
+                    attentes.Add((Vector2.Distance(ici, depart), vite, frole, Dite(c) + " en " + la.ou.xz + ", " + y + " à gauche"));
+                }
+            });
+            var loin = attentes.OrderByDescending(a => a.emmene).ThenBy(a => a.ou, StringComparer.Ordinal).ToList(); float vif = attentes.Max(a => a.vite), pres = attentes.Min(a => a.frole); Debug.Log("PROMENEUR : " + loin.Count + " attentes ; écarté de " + loin[0].emmene.ToString("0.0") + " m au plus (" + loin[0].ou + "), de plus de 1,6 m " + loin.Count(a => a.emmene > 1.6f) + " fois ; " + vif.ToString("0.0") + " m/s au plus ; frôlé à " + pres.ToString("0.00") + " m");
+            Assert.Greater(loin.Count, 2000, "pas assez d'attentes pour juger"); Assert.Less(loin[0].emmene, 4.5f, loin[0].ou + " nous emmène"); Assert.Less(vif, 3, "on est jeté de côté"); Assert.Greater(pres, 0.3f, "elle nous passe dessus");
         }
 
         // Ni le vent ni la saison ne prennent à ce qui roule : une bâche ou un feuillage du décor s'agite, une charge est sanglée.
