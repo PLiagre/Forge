@@ -5,12 +5,13 @@ using UnityEngine.Rendering;
 
 namespace Forge.Interface
 {
-    // La route d'une armée sur la carte : un trait de couleur bordé d'encre et sa pointe au bout, drapés sur le sol. Elle garde la même largeur à l'écran à toute distance, part
-    // du bord de l'armée et s'arrête au bord du signe de son but, pour ne cacher ni l'une ni l'autre. Un dessin seulement : les points de la route sont ceux que le monde sert.
+    // Un trait fléché sur la carte, celui d'une marche ou d'un envoi de grain : sa couleur bordée d'encre et sa pointe au bout, drapées sur le sol. Il garde la même largeur à
+    // l'écran à toute distance, part du bord de ce qui l'envoie et s'arrête au bord du signe de son but, pour ne cacher ni l'un ni l'autre. Un dessin seulement : ses points sont
+    // ceux que le monde sert.
     public sealed class RouteDeCarte
     {
-        // L'encre de chaque côté du trait, en pixels ; la demi-largeur et la longueur de la pointe, en largeurs de trait.
-        public const float BORD_PX = 1.5f, DEMI_POINTE = 1.5f, LONGUEUR_DE_POINTE = 2.8f;
+        // L'encre de chaque côté du trait, en pixels, et au plus en largeurs de trait ; la demi-largeur et la longueur de la pointe, en largeurs de trait.
+        public const float BORD_PX = 1.5f, PART_DU_BORD = .3f, DEMI_POINTE = 1.5f, LONGUEUR_DE_POINTE = 2.8f;
         // Tant que l'échelle de la vue ne change pas de plus que cette part, le ruban reste celui qui est posé.
         const float JEU = .02f;
 
@@ -22,7 +23,10 @@ namespace Forge.Interface
         public bool Montree => points.Count > 1;
         public float Longueur => faits.Count > 0 ? faits[faits.Count - 1] : 0f;
 
-        readonly CarteDessinee carte; readonly Mesh maillage; readonly MeshRenderer rendu; readonly float hauteur, largeurPx, avantPx, apresPx; readonly Color32 encre; static readonly Color32 TEINTE = new Color32(255, 255, 255, 255);
+        // La largeur du trait, en pixels, et celle qu'il ne passe jamais sur le sol, en km : avec elle, il s'amincit quand la vue s'éloigne.
+        public float LargeurPx, AuPlusKm = float.PositiveInfinity;
+
+        readonly CarteDessinee carte; readonly Mesh maillage; readonly MeshRenderer rendu; readonly float hauteur, avantPx, apresPx; readonly Color32 encre; static readonly Color32 TEINTE = new Color32(255, 255, 255, 255);
         // Les points de la route en local de la carte, et le chemin fait jusqu'à chacun ; l'origine de l'objet qui porte le ruban ; ce qu'un pixel couvrait de km quand le ruban a été fait.
         readonly List<Vector2> points = new List<Vector2>(); readonly List<float> faits = new List<float>(); Vector3 racine; float kmPose;
         readonly List<Vector3> sommets = new List<Vector3>(), normales = new List<Vector3>(); readonly List<Color32> couleurs = new List<Color32>(); readonly List<int> triangles = new List<int>();
@@ -30,7 +34,7 @@ namespace Forge.Interface
         // `avantPx` : le rayon de l'armée d'où elle part ; `apresPx` : celui du signe où elle finit, en pixels.
         public RouteDeCarte(CarteDessinee carte, Transform parent, string nom, float hauteur, float largeurPx, float avantPx, float apresPx, Color encre)
         {
-            this.carte = carte; this.hauteur = hauteur; this.largeurPx = largeurPx; this.avantPx = avantPx; this.apresPx = apresPx; encre.a = 0f; this.encre = encre;
+            this.carte = carte; this.hauteur = hauteur; LargeurPx = largeurPx; this.avantPx = avantPx; this.apresPx = apresPx; encre.a = 0f; this.encre = encre;
             var objet = new GameObject(nom, typeof(MeshFilter), typeof(MeshRenderer)); Objet = objet.transform; Objet.SetParent(parent, false); maillage = new Mesh { name = nom }; maillage.MarkDynamic(); objet.GetComponent<MeshFilter>().sharedMesh = maillage;
             rendu = objet.GetComponent<MeshRenderer>(); rendu.shadowCastingMode = ShadowCastingMode.Off; rendu.receiveShadows = false; rendu.enabled = false;
         }
@@ -50,6 +54,13 @@ namespace Forge.Interface
         }
         public void Retirer() { points.Clear(); faits.Clear(); maillage.Clear(); rendu.enabled = false; Debut = Fin = Largeur = 0f; }
 
+        // Ce qui l'envoie se tient là, en local de la carte : son premier point y va, et les autres restent où le monde les sert.
+        public void Partir(Vector2 depuis)
+        {
+            if (!Montree || (points[0] - depuis).sqrMagnitude < 1e-6f) return; points[0] = depuis; kmPose = 0f;
+            for (int k = 1; k < points.Count; k++) faits[k] = faits[k - 1] + Vector2.Distance(points[k - 1], points[k]);
+        }
+
         // Le point à ce chemin du départ.
         public Vector2 Point(float fait)
         {
@@ -57,16 +68,17 @@ namespace Forge.Interface
             return Vector2.Lerp(points[k - 1], points[k], Mathf.InverseLerp(faits[k - 1], faits[k], fait));
         }
 
-        // Le ruban se refait quand la vue s'approche ou s'éloigne : sa largeur se compte en pixels.
-        public void Suivre(Camera camera)
+        // Le ruban se refait quand la vue s'approche ou s'éloigne : sa largeur se compte en pixels. `avantKm`, `apresKm` : ce que couvrent du sol ce qui l'envoie et ce qui
+        // est dessiné à son but, quand c'est plus que leurs signes.
+        public void Suivre(Camera camera, float avantKm = 0f, float apresKm = 0f)
         {
             if (!Montree || camera == null) return; float km = FormesDeCarte.KmParPixel(camera, carte.transform.TransformPoint(carte.SurLeSol(points[0].x, points[0].y, hauteur)));
-            if (km <= 0f || kmPose > 0f && Mathf.Abs(km / kmPose - 1f) < JEU) return; kmPose = km; Refaire(km);
+            if (km <= 0f || kmPose > 0f && Mathf.Abs(km / kmPose - 1f) < JEU) return; kmPose = km; Refaire(km, Mathf.Max(avantPx * km, avantKm), Mathf.Max(apresPx * km, apresKm));
         }
 
-        void Refaire(float km)
+        void Refaire(float km, float avant, float apres)
         {
-            float trait = largeurPx * km, demi = trait / 2f, bord = BORD_PX * km, pointe = LONGUEUR_DE_POINTE * trait, large = DEMI_POINTE * trait; float debut = avantPx * km, fin = Longueur - apresPx * km;
+            float trait = Mathf.Min(LargeurPx * km, AuPlusKm), demi = trait / 2f, bord = Mathf.Min(BORD_PX * km, PART_DU_BORD * trait), pointe = LONGUEUR_DE_POINTE * trait, large = DEMI_POINTE * trait; float debut = avant, fin = Longueur - apres;
             // Une route plus courte à l'écran que sa pointe n'est plus que sa pointe, au milieu.
             if (fin - debut < pointe) { float milieu = Mathf.Clamp((debut + fin) / 2f, 0f, Longueur); pointe = Mathf.Min(pointe, Longueur); debut = Mathf.Clamp(milieu - pointe / 2f, 0f, Longueur - pointe); fin = debut + pointe; }
             Debut = debut; Fin = fin; Largeur = trait; sommets.Clear(); normales.Clear(); couleurs.Clear(); triangles.Clear();

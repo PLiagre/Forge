@@ -113,8 +113,9 @@ Shader "Forge/CarteRelief"
             // La teinte d'un lieu posée sur la terre : elle en garde l'ombre et un peu du dessin.
             float3 Teindre(float4 caseDePalette, float3 terre, float3 lumiere)
             {
-                float part = COUVRE * max(_TerreVue.w, _TeinteToujours); if (caseDePalette.a < 0.95) part = max(part, COUVRE_D_ECLAT); part *= 1.0 - _TerreSeule;
-                return lerp(terre, caseDePalette.rgb * lerp(float3(1, 1, 1), lumiere, 0.85), part);
+                float teintee = max(_TerreVue.w, _TeinteToujours), part = COUVRE * teintee; float3 posee = caseDePalette.rgb * lerp(float3(1, 1, 1), lumiere, 0.85);
+                if (caseDePalette.a < 0.95) { part = lerp(LAVE_D_ECLAT, max(part, COUVRE_D_ECLAT), teintee); posee = lerp(Laver(caseDePalette.rgb, terre), posee, teintee); }
+                return lerp(terre, posee, part * (1.0 - _TerreSeule));
             }
 
             // ---------- La terre de près ----------
@@ -210,6 +211,16 @@ Shader "Forge/CarteRelief"
                 l.pixel = max(length(float2(dot(n, dx), dot(n, dy))), 1e-6); l.px = l.km / l.pixel;
                 return l;
             }
+            // Une eau vue de près : claire à ses bords, où le fond se devine, sombre en son milieu, et ridée d'un vent qui passe ; de plus
+            // haut, un aplat. `fond` va de 0 à la rive à 1 au plus profond ; `houle` est la force des rides, et `ampleur` leur taille.
+            float3 Rider(float3 eau, float fond, float houle, float ampleur, float2 km, float pres)
+            {
+                if (pres <= 0.0) return eau;
+                // Deux trains de rides, étirés chacun en travers de son vent et de biais l'un sur l'autre.
+                float2 un = float2(dot(km, float2(0.35, 0.94)) + 0.010 * _Time.y, 2.6 * dot(km, float2(-0.94, 0.35))), deux = float2(dot(km, float2(0.82, -0.57)) - 0.008 * _Time.y, 2.2 * dot(km, float2(0.57, 0.82)));
+                float rides = Bruit(un, 9.7 * ampleur).b + Bruit(deux, 6.1 * ampleur).r - 1.0;
+                return eau * lerp(float3(1, 1, 1), lerp(float3(1.24, 1.20, 1.08), float3(0.74, 0.83, 0.90), fond) * (1.0 + houle * rides), pres);
+            }
             // Ce que couvre un trait de cette demi-largeur, à cette distance de son axe, en pixels.
             float Trait(float distance, float demi) { return 1.0 - smoothstep(demi - 0.5, demi + 0.5, distance); }
 
@@ -292,6 +303,9 @@ Shader "Forge/CarteRelief"
                 // contre la coupe y prend aussi le papier, au lieu d'y tirer un pointillé de rivage.
                 float estompe = smoothstep(0.0, 1.0, SAMPLE_TEXTURE2D(_Estompe, sampler_LinearClamp, uv).r);
                 float2 auDela = SAMPLE_TEXTURE2D(_HorsCarte, sampler_LinearClamp, uv).rg; float hors = max(smoothstep(0.0, 1.0, auDela.r), estompe);
+                for (k = 0; k < 4; k++) s[k] = cote[k] * (numero[k] != 0 ? 1.0 : -1.0);
+                Lecture aLaCote = Lire(s, poids, f, dx, dy);
+                if (aLaCote.px < 1.0) mer = Rider(mer, smoothstep(0.0, 2.5, -aLaCote.km), lerp(0.4, 0.2, smoothstep(2.0, 9.0, -aLaCote.km)), 4.3, km, pres);
                 mer = lerp(mer, lerp(_Papier.rgb, _Mer.rgb, PAPIER_AU_LARGE * (1.0 - auDela.g)), hors);
 
                 // La terre nue, puis ses eaux douces : un cours plus fin qu'un pixel s'efface au lieu de papilloter.
@@ -299,11 +313,12 @@ Shader "Forge/CarteRelief"
                 if (terreIci)
                 {
                     paysage = nue * lumiere;
-                    onde = douce * (0.88 + 0.12 * lumiere.g);
                     float mince = max(0.62 * kmParPixel, 0.0), cours = _TerreEtat.y > 0.5 ? AuCours(km, mince, demi) : 1e3, visible = smoothstep(0.10, 0.34, demi / kmParPixel);
                     float rive = saturate(0.5 - cours / kmParPixel) * visible, lac = saturate(0.5 - rives.x / kmParPixel);
                     paysage = lerp(paysage, paysage * 0.72, 0.6 * pres * visible * (1.0 - smoothstep(0.0, 0.22, cours)));
-                    mouille = max(rive, lac); paysage = lerp(paysage, onde, mouille);
+                    mouille = max(rive, lac); onde = douce * (0.88 + 0.12 * lumiere.g);
+                    if (mouille > 0.0) onde = Rider(onde, max(smoothstep(0.0, 0.9, -cours / max(demi, 1e-3)), smoothstep(0.0, 0.7, -rives.x)), 0.45, 1.0, km, pres * smoothstep(0.8, 2.5, max(demi, -rives.x) / kmParPixel));
+                    paysage = lerp(paysage, onde, mouille);
                 }
 
                 // La teinte du lieu, fondue sur un pixel dans celle d'en face ; un lieu sans teinte rend la mer.
@@ -336,7 +351,7 @@ Shader "Forge/CarteRelief"
                 float bande = saturate(1.0 - aLaFrontiere.brute / LargeurDuLisere(kmParPixel));
                 float surTerre = terre ? 1.0 : 0.0;
                 // De près, où la terre est nue, la bande porte la couleur du pays elle-même ; de loin, sur cette couleur, celle de son liseré.
-                float teintee = max(_TerreVue.w, toujours); float3 deLaBande = lerp(teinte[ici].rgb, teinteDuPays, teintee); bande = lerp(sqrt(bande), bande, teintee);
+                float teintee = max(_TerreVue.w, toujours); float3 deLaBande = lerp(teinte[ici].a < 0.95 ? teinteDuPays : teinte[ici].rgb, teinteDuPays, teintee); bande = lerp(sqrt(bande), bande, teintee);
                 float3 peinte = deLaBande * lerp(float3(1, 1, 1), lumiere, 0.7), lavis = Laver(deLaBande, couleur);
                 couleur = lerp(couleur, lerp(lavis, peinte, teintee), lerp(1.0, BANDE_SUR_L_EAU, mouille * (1.0 - teintee)) * surTerre * (c > 0 ? 1.0 : 0.0) * lerp(LAVIS, FORCE_DU_LISERE, teintee) * bande * _ForceDesPays * _ForceDesLiseres * trace);
                 // Le bord entre deux lieux de terre, léger de près, effacé de loin.
@@ -350,8 +365,6 @@ Shader "Forge/CarteRelief"
                 couleur = lerp(couleur, _Papier.rgb, surTerre * estompe);
 
                 // La côte, et au large les lignes d'eau qui la suivent.
-                for (k = 0; k < 4; k++) s[k] = cote[k] * (numero[k] != 0 ? 1.0 : -1.0);
-                Lecture aLaCote = Lire(s, poids, f, dx, dy);
                 float3 auLarge = abs(-aLaCote.brute - EAUX_KM) / aLaCote.pixel;
                 // Ni lignes d'eau ni côte contre le papier : la coupe n'est pas un rivage, ni de son côté de mer, ni de son côté de terre estompée.
                 float pasDeRivage = 1.0 - hors;

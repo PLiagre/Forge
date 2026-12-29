@@ -19,7 +19,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import sim.constants as _constantes
-from sim import engine
+from sim import chantiers as _chantiers, engine
 from sim.champ import RELIEFS
 from sim.lecture_toml import lire_toml
 from sim.lieux import surfaces_des_lieux
@@ -236,14 +236,18 @@ def bati_des_lieux(monde, noms) -> dict[int, tuple]:
 
 
 def etats_du_monde(monde) -> dict[int, tuple]:
-    """cell_id → ce qui arrive ce jour à son bourg : un siège, un chantier, un incendie récent. Une copie : le monde peut
-    changer avant qu'on la lise."""
+    """cell_id → ce qui arrive ce jour à son bourg : un siège, un chantier, un incendie récent. Un chantier est celui d'un
+    bâtiment de province, d'une ville dessinée ou d'un plan. Une copie : le monde peut changer avant qu'on la lise."""
     etats = {}
     for cell_id in getattr(monde, "sieges", {}):
         etats.setdefault(cell_id, set()).add(SIEGE)
     for batiment in getattr(monde, "batiments_de_province", ()):
         if batiment.en_chantier:
             etats.setdefault(batiment.cell_id, set()).add(CHANTIER)
+    ouverts = [cell_id for cell_id, cite in getattr(monde, "cites", {}).items() if cite.chantiers]
+    ouverts += [cell_id for cell_id, plan in getattr(monde, "plans", {}).items() if _chantiers._plan_actif(plan)]
+    for cell_id in ouverts:
+        etats.setdefault(cell_id, set()).add(CHANTIER)
     depuis = monde.ticks_ecoules - charger_regles().etats["jours_d_un_incendie"] // _constantes.TICK_DURATION_DAYS
     for cell_id, quartiers in getattr(monde, "quartiers", {}).items():
         if any(feu.tick >= depuis for feu in quartiers.incendies):
