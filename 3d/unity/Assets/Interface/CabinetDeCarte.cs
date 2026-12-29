@@ -11,7 +11,7 @@ using UnityEngine.UI;
 namespace Forge.Interface
 {
     // La carte et son écran. En haut, l'écran du pays (`EcranDuPays`) ; à gauche, le rail et son volet, où s'ouvrent aussi la province choisie et la paix ; à droite, les
-    // affaires en cours ; en bas, l'armée tenue, la ville et les modes de la carte. Cette classe pose ces pièces, leur dit où mènent une terre, une armée et une
+    // affaires en cours ; en bas, l'armée tenue, la ville et les modes de la carte ; et sous tout cela, tant que la carte n'est pas dessinée, une feuille l'attend. Cette classe pose ces pièces, leur dit où mènent une terre, une armée et une
     // page, et reçoit la souris et le clavier : un clic choisit, un clic droit fait marcher l'armée tenue, Échap ferme ce qui est devant.
     [DefaultExecutionOrder(100)]
     public sealed class CabinetDeCarte : MonoBehaviour
@@ -27,12 +27,12 @@ namespace Forge.Interface
         LecturePartie partie;
         public LecturePartie Partie { get => partie; set { partie = value; if (Ecran != null) Ecran.Partie = value; } }
         public EcranDuPays Ecran { get; private set; } public Volet Volet { get; private set; } public PageDeProvince Province { get; private set; } public PageDePaix Paix { get; private set; }
-        public ListeDesAffaires Affaires { get; private set; } public FicheDArmee Armee { get; private set; } public DossierBourg Bourg { get; private set; } public BoutonDeLaVille Ville { get; private set; } public AccueilDuPays Accueil { get; private set; }
+        public ListeDesAffaires Affaires { get; private set; } public FicheDArmee Armee { get; private set; } public DossierBourg Bourg { get; private set; } public BoutonDeLaVille Ville { get; private set; } public AccueilDuPays Accueil { get; private set; } public FeuilleDAttente Feuille { get; private set; }
         // La terre choisie, dont le volet montre la province ; nulle à l'accueil, où un clic choisit un pays.
         public CelluleDeCarte Retenue { get; private set; }
         public LectureDeProvince LectureDeLaProvince { get; private set; }
 
-        CarteDessinee carte; HorlogeDeCarte horloge; FicheDeCellule fiche; CalquesCarte calques; CarteDeLaGuerre laGuerre; Text etat; IReadOnlyList<Page> pages;
+        CarteDessinee carte; HorlogeDeCarte horloge; FicheDeCellule fiche; CalquesCarte calques; CarteDeLaGuerre laGuerre; IReadOnlyList<Page> pages;
         readonly Dictionary<long, CelluleDeCarte> cellules = new Dictionary<long, CelluleDeCarte>(); CarteLue indexee; readonly HashSet<long> eclairees = new HashSet<long>(); string ensembleEclaire;
         string centreSur; // la maison sur le siège de laquelle la vue s'est posée, une fois
         // La terre où la ville renvoie : la carte s'ouvre sur elle et montre sa province, au lieu de se poser sur le siège. Nulle, elle se pose sur le siège.
@@ -50,8 +50,7 @@ namespace Forge.Interface
             partie = partie ?? LecturePartie.Locale(port); foreach (var ancien in GetComponentsInChildren<Canvas>()) ancien.gameObject.SetActive(false);
             var temps = new ReglageDuTemps { Date = () => horloge.Absence == null ? horloge.Lue?.Date : null, JoursParSeconde = () => horloge.Absence == null ? horloge.Lue?.JoursParSeconde : null, Refus = RefusDuTemps, Basculer = horloge.Basculer, Regler = horloge.Regler }; horloge.Refus = RefusDuTemps;
             Ecran = new EcranDuPays(transform, partie, temps, Depot.Local(port, () => Ecran?.Etat.Maison), NomsDesTerres.Local(port)); var toile = Ecran.Cadre; var pays = Ecran.Etat; var main = Ecran.Main;
-            // L'état de la carte s'écrit au centre de l'écran tant qu'elle n'est pas dessinée.
-            etat = Pieces.Ecrire(toile, ETAT, "La carte se prépare…", 0, 0, 600, 96, Pieces.TITRE, Ton.Titre, TextAnchor.MiddleCenter); etat.horizontalOverflow = HorizontalWrapMode.Wrap; Pieces.Ancrer(etat.rectTransform, Pieces.CENTRE, 0, 0);
+            Feuille = new FeuilleDAttente(toile);
 
             calques = gameObject.AddComponent<CalquesCarte>(); calques.Initialiser(carte, toile); var villes = gameObject.AddComponent<VillesDeCarte>(); villes.Installer(); var lieux = gameObject.AddComponent<LieuxDeCarte>(); lieux.Installer(); var fleches = gameObject.AddComponent<FlechesDeCarte>(); fleches.Installer(lieux);
             laGuerre = gameObject.AddComponent<CarteDeLaGuerre>(); laGuerre.Installer(); laGuerre.Dernieres = Couleurs; laGuerre.LecteurDesArmes = () => Partie?.Armes?.Donnees; var atlas = gameObject.AddComponent<AtlasDeCarte>(); atlas.Installer(laGuerre); calques.Brancher(lieux, fleches, laGuerre, atlas, villes); atlas.Eviter(calques);
@@ -92,7 +91,7 @@ namespace Forge.Interface
             if (carte.camera != null && carte.camera.rect != TOUT_L_ECRAN) carte.camera.rect = TOUT_L_ECRAN;
             Accueil.Afficher(); bool accueil = Accueil.Ouvert;
             if (laGuerre.Couleurs != null) Couleurs = laGuerre.Couleurs; string pays = Partie?.Jouable?.Pays.Id; Ecran.Afficher(laGuerre.Terres, laGuerre.Guerres, pays != null && laGuerre.Terres != null ? laGuerre.CouleurDuPays(pays) : (Color?)null, Accueil.Choisi);
-            bool prete = carte.CellulesServies >= 0; if (etat.gameObject.activeSelf == prete) etat.gameObject.SetActive(!prete); if (!prete) etat.text = carte.TexteAffiche ?? "La carte se prépare…"; if (Volet.Rail.gameObject.activeSelf == accueil) Volet.Rail.gameObject.SetActive(!accueil);
+            Feuille.Afficher(carte.CellulesServies >= 0, laGuerre.Coloriee, carte.Absence, Time.realtimeSinceStartupAsDouble); if (Volet.Rail.gameObject.activeSelf == accueil) Volet.Rail.gameObject.SetActive(!accueil);
             if (version != Ecran.Etat.Version) { version = Ecran.Etat.Version; Volet.Recrire(); } Volet.Afficher(); Affaires.Afficher(Armee.Choisie); Armee.Afficher(); laGuerre.Tenue = Armee.Choisie; laGuerre.Viser(Armee.Choisie, Armee.Marche); Bourg.Afficher(Time.realtimeSinceStartupAsDouble); Ville.Afficher();
             if (horloge.Lue != null) carte.Dater(horloge.Lue.Date, horloge.Lue.Tick);
             Ecran.Vue.Montrer(!accueil && carte.Vue != null && carte.camera != null && SiegePlace() != null); Liberer(); CentrerSurLeSiege(false); Eclairer();

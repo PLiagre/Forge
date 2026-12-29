@@ -189,6 +189,8 @@ namespace Forge.Interface
 
         // Les couleurs des pays lus (`CouleursDesPays`), refaites quand les pays des terres ou leur voisinage changent ; nulles tant que les terres ne sont pas lues.
         public CouleursDesPays Couleurs { get; private set; }
+        // Les pays ont-ils les couleurs qu'ils garderont : leurs terres et leur voisinage sont lus, ou l'on sait qu'ils ne viendront pas.
+        public bool Coloriee => (Terres != null || AbsenceDesTerres != null) && (voisinage != null || echecDuVoisinage != null) && !aRetracer;
         // Change quand une couleur ou un liseré de pays change : les calques repeignent alors.
         public int Coloriage { get; private set; }
         // Le pigment d'un pays et son liseré ; ceux tirés de son identifiant tant que les pays ne sont pas coloriés, le gris d'une terre sans pays pour null.

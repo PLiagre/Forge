@@ -29,6 +29,8 @@ namespace Forge.Pont {
             (2790f, 3010f, 285f, 0, 1), (2700f, 3590f, 120f, 1, 1), (2900f, 4080f, 165f, 4, 1), (3300f, 4250f, 110f, 1, -1), (3850f, 3960f, 100f, 1, 1), (3965f, 2020f, 88f, 2, 1),
             (6090f, 1350f, 120f, 2, -1), (2590f, 1560f, 120f, 1, 1), (2560f, 2210f, 118f, 3, 1), (6010f, 2470f, 88f, 2, 1), (4640f, 1290f, 92f, 3, -1), (3080f, 2790f, 74f, 1, 1), (4790f, 3790f, 52f, 1, -1), (5650f, 1290f, 78f, 2, 1),
         };
+        // La case d'un ornement dans leur planche, en parts d'elle depuis le bas : la rose en tient la moitié gauche, une nef ou une bête un huitième. Le shader compte de même.
+        public static Rect CaseDOrnement(int lequel) => lequel == 0 ? new Rect(0f, 0f, 0.5f, 1f) : new Rect(lequel % 2 == 1 ? 0.5f : 0.75f, lequel <= 2 ? 0.5f : 0f, 0.25f, 0.5f);
         // D'où partent les rhumbs qui courent sur la mer : la rose, et cinq nœuds sans dessin ; jusqu'où ils se taisent, en km, et s'ils ont leurs quarts.
         private static readonly (float est, float nord, float vide, bool quarts)[] ROSES = { (2790f, 3010f, 236f, true), (3965f, 2060f, 0f, false), (6090f, 1350f, 0f, false), (3700f, 3850f, 0f, false), (5050f, 1450f, 0f, false), (6010f, 2470f, 0f, false) };
         private readonly Material materiau; private readonly GraphicsBuffer indices; private readonly MaterialPropertyBlock terre = new MaterialPropertyBlock(), mer = new MaterialPropertyBlock(), hameaux = new MaterialPropertyBlock();

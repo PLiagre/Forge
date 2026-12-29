@@ -78,6 +78,8 @@ namespace Forge.Pont {
         private readonly Dictionary<long, (Color couleur, string pays)> eclats = new Dictionary<long, (Color couleur, string pays)>();
 
         public string TexteAffiche => texte != null ? texte.text : null;
+        // Pourquoi la carte ne se dessine pas, d'après sa dernière lecture ; nul tant qu'elle s'attend, et dès qu'elle est dessinée.
+        public string Absence { get; private set; }
         public int CellulesServies { get; private set; } = -1;
         // Les cellules servies que le terrain dessine : celles qui ont au moins un texel et une teinte, et qu'on n'a pas retirées.
         public int CellulesPosees => nombrePosees;
@@ -402,7 +404,7 @@ namespace Forge.Pont {
             if (enCours != null && enCours.IsCompleted) {
                 var lu = enCours.Result; enCours = null;
                 if (lu.absence == null) Poser(lu.lue, lu.formes, lu.sol);
-                else { Dire(lu.absence); prochaineLecture = maintenant + PERIODE_RELECTURE_S; }
+                else { Absence = lu.absence; Dire(lu.absence); prochaineLecture = maintenant + PERIODE_RELECTURE_S; }
             }
             Cadrer(); // la fenêtre peut avoir changé de forme
             Verser();
@@ -441,7 +443,7 @@ namespace Forge.Pont {
         private void Poser(CarteLue lue, FormesLues formes, MatiereDuSol m) {
             close = true; TerrainDeCarte terrain = m.Terrain;
             Shader dessin = Resources.Load<Shader>(SHADER_DU_TERRAIN);
-            if (dessin == null) { Dire(SANS_SHADER); return; }
+            if (dessin == null) { Absence = SANS_SHADER; Dire(SANS_SHADER); return; }
             Sol = new SolDeCarte(transform, m) { Jour = m.Paysage != null ? (int)m.Paysage.Date.JourDeLAnnee : jour }; jour = Sol.Jour; Couvert = m.Couvert; Paysage = m.Paysage; Eaux = m.Eaux;
             // Les numéros des lieux et les distances se lisent au texel près.
             Texture2D lieux = Creer("Lieux de la carte", terrain.Largeur, terrain.Hauteur, TextureFormat.R16, FilterMode.Point, true);
@@ -490,7 +492,7 @@ namespace Forge.Pont {
             boite = new Bounds(); boite.SetMinMax(new Vector3(Cadre.xMin, 0f, Cadre.yMin), new Vector3(Cadre.xMax, 0f, Cadre.yMax));
             origine = terrain.Origine; Nommer(lue, terrain.Origine); reperage = new ReperageDeCarte(lue, formes, terrain.Origine); Lue = lue; Formes = formes;
             if (cameraCreee && camera != null && nombrePosees > 0) Vue = new VueDeCarte(boite, camera.aspect); // la carte qui remplit l'écran
-            CellulesServies = servies; Dire(""); Cadrer();
+            CellulesServies = servies; Absence = null; Dire(""); Cadrer();
         }
         private Texture2D Creer(string nom, int largeur, int hauteur, TextureFormat format, FilterMode filtre, bool lineaire) {
             var texture = new Texture2D(largeur, hauteur, format, false, lineaire) { name = nom, filterMode = filtre, wrapMode = TextureWrapMode.Clamp };

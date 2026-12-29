@@ -41,7 +41,7 @@ namespace Forge.Interface
     // n'a ni couleur, ni police, ni sprite à lui (`SocleInterface`, `MatieresCabinet`). Les mesures sont celles de la toile, en points de 1920 × 1080.
     public static class Pieces
     {
-        public const int PETIT = 12, CORPS = 14, VALEUR = 16, TITRE = 18, GRAND = 21;
+        public const int PETIT = 12, CORPS = 14, VALEUR = 16, TITRE = 18, GRAND = 21, ANNONCE = 28;
         public const float LIGNE = 24, ICONE = 20, MARGE = 10, ENTETE = 38, BOUTON = 34;
 
         public static Color Couleur(Ton ton) => SocleInterface.Couleur(ton == Ton.Sourd ? "sourd" : ton == Ton.Titre ? "titre" : ton == Ton.Section ? "section" : ton == Ton.Bon ? "mousse" : ton == Ton.Mauvais ? "braise" : ton == Ton.Attention ? "ambre" : "papier");

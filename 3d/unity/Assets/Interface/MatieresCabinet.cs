@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Forge.Pont;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -9,7 +10,7 @@ namespace Forge.Interface
     public enum Plaque
     {
         Panneau, Bandeau, Entete, Infobulle, Bouton, Survol, Presse, Choisi, Eteint, Engagement, EngagementSurvol, Foyer, Ombre, Rail, Plein, Filet, Degrade, Trame,
-        FanionDanger, FanionAttention, FanionInformation, FanionBonne, FanionSurvol, Pastille, Pointe, Jour, Voile
+        FanionDanger, FanionAttention, FanionInformation, FanionBonne, FanionSurvol, Pastille, Pointe, Jour, Voile, Rhumb
     }
 
     // Matières de présentation déterministes, sans donnée ni aléa du monde.
@@ -31,7 +32,7 @@ namespace Forge.Interface
 
         // La taille d'une plaque en points, et la largeur de ses bords qui ne s'étirent pas.
         static (int largeur, int hauteur, int bord) Mesures(Plaque p) =>
-            p == Plaque.Panneau || p == Plaque.Infobulle ? (64, 64, 16) : p == Plaque.Ombre ? (64, 64, 28) : p == Plaque.Rail ? (12, 7, 2) : p == Plaque.Plein ? (12, 5, 1) : p == Plaque.Filet ? (96, 1, 0) : p == Plaque.Degrade ? (4, 16, 0) : p == Plaque.Voile ? (4, 48, 0) : p == Plaque.Trame ? (64, 64, 0)
+            p == Plaque.Panneau || p == Plaque.Infobulle ? (64, 64, 16) : p == Plaque.Ombre ? (64, 64, 28) : p == Plaque.Rail ? (12, 7, 2) : p == Plaque.Plein ? (12, 5, 1) : p == Plaque.Filet ? (96, 1, 0) : p == Plaque.Degrade ? (4, 16, 0) : p == Plaque.Voile ? (4, 48, 0) : p == Plaque.Rhumb ? (8, 3, 0) : p == Plaque.Trame ? (64, 64, 0)
             : p == Plaque.Bandeau || p == Plaque.Entete ? (8, 32, 2) : p == Plaque.Pastille ? ((int)PASTILLE.x, (int)PASTILLE.y, 0) : p == Plaque.Pointe ? ((int)POINTE.x, (int)POINTE.y, 0) : p == Plaque.Jour ? ((int)JOUR.x, (int)JOUR.y, 0)
             : p >= Plaque.FanionDanger && p <= Plaque.FanionSurvol ? ((int)FANION.x, (int)FANION.y, 0) : (32, 32, 6);
 
@@ -76,6 +77,8 @@ namespace Forge.Interface
                 // Au pied d'une image, l'ombre où s'écrit ce qu'elle montre.
                 case Plaque.Voile: { var c = Teindre("#100D0A"); float b = y / h; c.a = .90f * b * b * (3 - 2 * b); return c; }
                 case Plaque.Trame: { float g = ((Mathf.FloorToInt(x * DENSITE) * 73 + Mathf.FloorToInt(y * DENSITE) * 151 + Mathf.FloorToInt(y * DENSITE) / 3 * 41) % 31 - 15) / 15f; return new Color(g > 0 ? 1 : 0, g > 0 ? .93f : 0, g > 0 ? .8f : 0, Mathf.Abs(g) * (g > 0 ? .018f : .05f)); }
+                // Un trait d'un point, aux bords fondus : il reste lisse quand on le tourne.
+                case Plaque.Rhumb: return new Color(1, 1, 1, Mathf.Clamp01(1.5f - 2 * Mathf.Abs(y - h / 2)));
                 case Plaque.Ombre: { float d = Mathf.Min(1, Coin(x, y, l, h, 20) / 20f); return new Color(0, 0, 0, .52f * d * d * (3 - 2 * d)); }
                 case Plaque.Pastille: return Contour(l / 2 - 1 - Vector2.Distance(new Vector2(x, y), new Vector2(l / 2, h / 2)), Teindre("#14110E"), Color.white);
                 case Plaque.Pointe: { float d = Mathf.Abs(y - h / 2) / (h / 2) * 5.5f; float dedans = Mathf.Min(x - (5.5f - d), l - 5.5f + (5.5f - d) - x); var c = Color.white; c.a = Mathf.Clamp01((dedans - .4f) * DENSITE + .5f); return c; }
@@ -114,6 +117,42 @@ namespace Forge.Interface
             var (haut, pied, lisere) = p == Plaque.FanionDanger ? ("#96301F", "#4E120E", "#E58A6C") : p == Plaque.FanionAttention ? ("#83621F", "#41300F", "#DDAE52") : p == Plaque.FanionInformation ? ("#435E6B", "#1F2E36", "#8FB4C0") : p == Plaque.FanionBonne ? ("#506F45", "#263521", "#9DBF8B") : ("#FFFFFF33", "#FFFFFF11", "#F1E6CF");
             if (dedans <= 0) return new Color(0, 0, 0, Mathf.Clamp01(dedans * DENSITE + 1)); if (dedans < 1 && p != Plaque.FanionSurvol) return CERNE; if (dedans < 2) return Teindre(lisere);
             var c = Color.Lerp(Teindre(haut), Teindre(pied), y / h); return p != Plaque.FanionSurvol && dedans > 3 && dedans < 3.6f ? Color.Lerp(c, Teindre(lisere), .35f) : c;
+        }
+
+        // Le parchemin nu de la carte, tel que `Terre.hlsl` le peint : son grain et ses fibres, sur une planche qui se répète sans couture. Et ce que le temps y a laissé, étiré sur
+        // toute une feuille : de larges taches, et des bords brunis par les mains.
+        static Sprite parchemin, brunissure;
+        public static Sprite Parchemin
+        {
+            get
+            {
+                if (parchemin != null) return parchemin; const int cote = BruitDeCarte.COTE; byte[] hasard = BruitDeCarte.Octets; var pixels = new Color32[cote * cote]; Color nu = SocleInterface.Couleur("papier").linear * new Color(.97f, .925f, .835f);
+                for (int y = 0; y < cote; y++) for (int x = 0; x < cote; x++)
+                {
+                    // Le grain de la pâte, à deux tailles, puis ses fibres, couchées dans les deux sens de la trame.
+                    float grain = .5f * BruitDeCarte.En(hasard, 3, 3 * x + 1.5, 3 * y + 1.5, cote) + .5f * BruitDeCarte.En(hasard, 1, 7 * x + 3.5, 7 * y + 3.5, cote) - .5f, fibres = .5f * BruitDeCarte.En(hasard, 2, 2 * x + 1, 13 * y + 6.5, cote) + .5f * BruitDeCarte.En(hasard, 0, 11 * x + 5.5, 2 * y + 1, cote) - .5f;
+                    var c = nu * (1 + .10f * grain + .055f * fibres + .035f * (BruitDeCarte.En(hasard, 1, x + .5, y + .5, cote) - .5f)); c = c.gamma; c.a = 1; pixels[y * cote + x] = c;
+                }
+                return parchemin = EnSprite("Parchemin", cote, cote, pixels, TextureWrapMode.Repeat);
+            }
+        }
+        public static Sprite Brunissure
+        {
+            get
+            {
+                if (brunissure != null) return brunissure; const int large = 192, haut = 108; byte[] hasard = BruitDeCarte.Octets; var pixels = new Color32[large * haut]; Color brun = Teindre("#7C4A1C");
+                for (int y = 0; y < haut; y++) for (int x = 0; x < large; x++)
+                {
+                    float u = (x + .5f) / haut, v = (y + .5f) / haut, vaste = BruitDeCarte.En(hasard, 0, u, v, 2.6), moyen = BruitDeCarte.En(hasard, 1, u, v, .9), bord = Mathf.Min(Mathf.Min(u, large / (float)haut - u), Mathf.Min(v, 1 - v)) + .10f * (moyen - .5f);
+                    float mains = 1 - Mathf.Clamp01(bord / .34f); var c = brun; c.a = .11f * Mathf.SmoothStep(0, 1, Mathf.Clamp01((.65f * vaste + .35f * moyen - .40f) / .42f)) + .50f * mains * mains * mains; pixels[y * large + x] = c;
+                }
+                return brunissure = EnSprite("Brunissure", large, haut, pixels, TextureWrapMode.Clamp);
+            }
+        }
+        static Sprite EnSprite(string nom, int large, int haut, Color32[] pixels, TextureWrapMode bouts)
+        {
+            var texture = new Texture2D(large, haut, TextureFormat.RGBA32, false) { name = nom, wrapMode = bouts, filterMode = FilterMode.Bilinear }; texture.SetPixels32(pixels); texture.Apply(false, true);
+            return Sprite.Create(texture, new Rect(0, 0, large, haut), new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect);
         }
 
         static Sprite papier, cuir, commande, sceau;

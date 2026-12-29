@@ -631,13 +631,25 @@ namespace Forge.Interface.Tests
             Assert.That(appels == 0 && !partie.Occupee && ReferenceEquals(partie.Monde, monde) && !horlogeDeCarte.RequeteEnVol && ReferenceEquals(horlogeDeCarte.Lue, lue), Is.True, appels + " lecture(s), occupée " + partie.Occupee);
             _ = partie.Actualiser(); Assert.That(partie.Occupee, Is.True, "contre-épreuve : une lecture lancée occupe la partie"); porte.Set();
         }
-        [Test] public void L_etat_de_la_carte_parle_au_centre_de_sa_vue()
+        // Tant que la carte n'est pas dessinée, une feuille couvre tout l'écran, sous ses pièces, sans arrêter un clic ; elle dit ce qu'on attend, jamais une adresse. Un monde
+        // qui ne répond pas s'y lit à la place.
+        [Test] public void Une_feuille_couvre_la_carte_tant_qu_elle_n_est_pas_dessinee()
         {
-            var dessinee = racine.GetComponent<CarteDessinee>(); Text etat = Toile.Find(CabinetDeCarte.ETAT).GetComponent<Text>(); Canvas.ForceUpdateCanvases();
-            Poser(dessinee, "CellulesServies", -1); cabinet.Afficher(); Assert.That(etat.gameObject.activeSelf && etat.text == "La carte se prépare…", Is.True, "carte non servie : « " + etat.text + " »");
-            Assert.That(Vector2.Distance(DefautsDeLEcran.Place(etat.rectTransform).center, DefautsDeLEcran.Place(Toile).center), Is.LessThan(1f), "l'état hors du centre de l'écran"); Assert.That(etat.raycastTarget, Is.False); Assert.That(etat.alignment, Is.EqualTo(TextAnchor.MiddleCenter));
-            Poser(dessinee, "CellulesServies", 12); cabinet.Afficher(); Assert.That(etat.gameObject.activeSelf, Is.False, "carte servie : l'état reste affiché");
-            Poser(dessinee, "CellulesServies", -1); cabinet.Afficher(); Assert.That(etat.gameObject.activeSelf, Is.True, "remise à −1 : l'état ne revient pas");
+            var dessinee = racine.GetComponent<CarteDessinee>(); var feuille = (RectTransform)Toile.Find(FeuilleDAttente.NOM); var etat = feuille.Find(CabinetDeCarte.ETAT).GetComponent<Text>(); Canvas.ForceUpdateCanvases();
+            Poser(dessinee, "CellulesServies", -1); cabinet.Afficher(); Assert.That(cabinet.Feuille.Montree, Is.True); Assert.That(cabinet.Feuille.Reste, Is.EqualTo(1)); Assert.That(etat.text, Is.EqualTo(FeuilleDAttente.EN_CHEMIN));
+            Rect tout = DefautsDeLEcran.Place(Toile), place = DefautsDeLEcran.Place(feuille), ecrit = DefautsDeLEcran.Place(etat.rectTransform); Assert.That(Vector2.Distance(place.min, tout.min) + Vector2.Distance(place.max, tout.max), Is.LessThan(1f), "la feuille ne couvre pas l'écran");
+            Assert.That(ecrit.center.x, Is.EqualTo(tout.center.x).Within(1f), "l'état n'est pas au milieu"); Assert.That(ecrit.xMin >= tout.xMin && ecrit.yMin >= tout.yMin && ecrit.yMax < tout.center.y, Is.True, "l'état n'est pas sous la rose, dans l'écran");
+            Assert.That(feuille.GetSiblingIndex(), Is.EqualTo(0), "la feuille couvre une pièce de l'écran"); Assert.That(feuille.GetComponentsInChildren<Graphic>(true).Where(g => g.raycastTarget), Is.Empty, "la feuille arrête un clic");
+            foreach (var planche in feuille.GetComponentsInChildren<RawImage>(true)) Assert.That(planche.texture != null && planche.enabled, Is.True, planche.name + " sans son dessin");
+            Poser(dessinee, "Absence", CarteDessinee.MESSAGE_ABSENCE); cabinet.Afficher(); Assert.That(etat.text, Is.EqualTo(CarteDessinee.MESSAGE_ABSENCE)); Poser(dessinee, "Absence", null); cabinet.Afficher(); Assert.That(etat.text, Is.EqualTo(FeuilleDAttente.EN_CHEMIN));
+        }
+        // La carte dessinée, la feuille attend que les pays aient leurs couleurs, puis s'efface ; des pays qui ne viennent pas ne la retiennent pas longtemps. Une carte retirée la ramène.
+        [Test] public void La_feuille_s_efface_quand_les_pays_sont_colories()
+        {
+            var feuille = cabinet.Feuille; double t = 100; feuille.Afficher(false, false, null, t); feuille.Afficher(true, false, null, t += 1); feuille.Afficher(true, false, null, t += 1); Assert.That(feuille.Reste, Is.EqualTo(1), "la feuille se lève sur des pays sans couleurs");
+            feuille.Afficher(true, true, null, t += 1); feuille.Afficher(true, true, null, t += FeuilleDAttente.LEVER_S / 2); Assert.That(feuille.Reste, Is.EqualTo(.5f).Within(.01f)); feuille.Afficher(true, true, null, t += FeuilleDAttente.LEVER_S); Assert.That(feuille.Montree, Is.False);
+            feuille.Afficher(false, false, null, t += 1); Assert.That(feuille.Reste, Is.EqualTo(1), "la carte retirée, la feuille ne revient pas");
+            feuille.Afficher(true, false, null, t += 1); feuille.Afficher(true, false, null, t += FeuilleDAttente.PATIENCE_S); feuille.Afficher(true, false, null, t += FeuilleDAttente.LEVER_S); Assert.That(feuille.Montree, Is.False, "des pays absents gardent la carte couverte");
         }
 
         // La carte va d'un bord à l'autre de l'écran : sa caméra le couvre tout, même une caméra de scène qui en gardait une part,
