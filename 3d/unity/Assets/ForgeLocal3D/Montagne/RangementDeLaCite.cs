@@ -226,7 +226,7 @@ namespace Forge.Montagne
 
         void Cour(LotDuSite l, MaisonComposee m)
         {
-            float debut = l.Profondeur + 1.4f; foreach (var p in m.poses) { string nom = kit.Piece(p.piece).nom; if (p.ou.z > l.Profondeur - 0.5f && (nom.StartsWith("appentis", StringComparison.Ordinal) || nom.StartsWith("galerie", StringComparison.Ordinal) || nom == "escalier_bois")) { debut = l.Profondeur + 3.1f; break; } }
+            float debut = l.Profondeur + (CompositionDeMaison.Adossee(kit, m, l.Profondeur) ? 3.1f : 1.4f);
             float fin = l.Fond - 0.8f; if (fin - debut < 2) return;
             var r = new Random(Graine(l.Rang, 33)); float2 a = P(l.A), u = P(l.Vers), v = P(l.VersLeFond); float cap = Cap(u); bool campagne = l.Quartier == "village" || l.Quartier == "faubourg";
             bool Poser(string piece, float rayon, string raison, float tour, float tourne = 0)

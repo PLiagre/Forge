@@ -19,7 +19,8 @@
       {"id": "verre", "genere": "verre", "metres": 0.48, "neige": 0.15},
       {"id": "toile", "source": "rough_linen", "metres": 0.6, "neutre": true, "neige": 0.8},
       {"id": "bois_clair", "source": "raw_plank_wall", "metres": 2.0, "neige": 0.8},
-      {"id": "couleurs", "genere": "couleurs", "metres": 8.0, "neige": 0.55}
+      {"id": "couleurs", "genere": "couleurs", "metres": 8.0, "neige": 0.55},
+      {"id": "tuiles", "source": "roof_slates_02", "metres": 4.3, "neutre": true, "neige": 1.0, "rangs": [0.0425, 0.0815, 0.1206, 0.1616, 0.2036, 0.2456, 0.2856, 0.3267, 0.3667, 0.4038, 0.4399, 0.479, 0.5151, 0.5552, 0.5923, 0.6304, 0.6675, 0.7056, 0.7437, 0.7808, 0.8188, 0.856, 0.895, 0.9312, 0.9683, 0.9995]}
     ],
     "Sol": [
       {"id": "neige", "source": "snow_02", "metres": 2.4},

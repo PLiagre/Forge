@@ -21,8 +21,12 @@ from geometrie import v3
 CASES = ("etendard", "drapeau", "raye_rouge", "raye_ocre", "raye_bleu", "ecru", "drap_brun", "drap_vert",
          "garance", "guede", "gaude", "cuir", "pain", "fromage", "pomme", "chou",
          "navet", "oignon", "poisson", "osier", "terre_cuite", "braise", "botte", "tonneau",
-         "poisson_peint", "miche", "cle", "mouton", "ciseaux", "chandelle", "marteau", "pot", "glace")
+         "poisson_peint", "miche", "cle", "mouton", "ciseaux", "chandelle", "marteau", "pot", "glace",
+         "robe_rousse", "robe_pie", "robe_baie", "robe_grise", "laine", "soies", "plume_blanche",
+         "plume_rousse", "feuille", "feuille_sombre", "feuille_vigne", "fleurs", "fumier", "viande", "charbon",
+         "haillon", "raye_vert", "livree_azur", "livree_or", "livree_gueules", "peau")
 BORD = 0.03  # une case ne se lit pas jusqu'à son bord : de loin, sa voisine y déteindrait
+CADUQUE = 0.9  # l'usure d'une feuille de `couleurs` qui tombe : le jeu l'ôte l'hiver, chacune à son jour, d'après sa variation
 
 
 def case(nom: str, u: float, v: float) -> tuple[float, float]:

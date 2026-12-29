@@ -23,10 +23,11 @@ namespace Forge.Montagne.Tests
             return a;
         }
 
-        static FicheDeMaison Fiche(uint graine, int niveau, UsageDeMaison usage, int etages, float largeur, bool pignon) => new FicheDeMaison
+        static FicheDeMaison Fiche(uint graine, int niveau, UsageDeMaison usage, int etages, float largeur, bool pignon, string classe = null, bool dos = false) => new FicheDeMaison
         {
-            graine = graine, niveau = niveau, usage = usage, etages = etages, largeur = largeur, profondeur = 9, pignonSurRue = pignon, sol = new float4(-0.2f, -0.9f, 0.4f, -1.6f),
+            graine = graine, niveau = niveau, usage = usage, etages = etages, largeur = largeur, profondeur = 9, pignonSurRue = pignon, sol = new float4(-0.2f, -0.9f, 0.4f, -1.6f), classe = classe, dosVisible = dos,
         };
+        static string[] Pieces(KitCharge kit, MaisonComposee m) => m.poses.Select(p => kit.Piece(p.piece).nom).ToArray();
 
         [Test]
         public void Le_kit_du_jeu_est_celui_de_blender()
@@ -47,24 +48,96 @@ namespace Forge.Montagne.Tests
             }
         }
 
-        // Toutes les façons de bâtir : une pièce qui manque au kit fait échouer la composition en la nommant.
+        // Toutes les façons de bâtir, dans chaque quartier : une pièce qui manque au kit fait échouer la composition en la nommant.
         [Test]
         public void Chaque_maison_se_compose_avec_les_pieces_du_kit()
         {
+            Assert.Greater(CompositionDeMaison.Classes.Count(), 5);
             using (var kit = new KitCharge(Lire<KitDeMontagne>("Reglages/Kit.asset")))
             {
                 int maisons = 0;
-                for (int niveau = 1; niveau <= 3; niveau++)
+                foreach (string classe in CompositionDeMaison.Classes) for (int niveau = 1; niveau <= 3; niveau++)
                     foreach (UsageDeMaison usage in Enum.GetValues(typeof(UsageDeMaison)))
                         for (int etages = 0; etages <= 2; etages++)
                             foreach (bool pignon in new[] { true, false })
                                 for (uint g = 1; g <= 12; g++)
                                 {
-                                    var m = CompositionDeMaison.Composer(kit, Fiche(g * 97, niveau, usage, etages, 4.5f + g * 0.4f, pignon));
+                                    var m = CompositionDeMaison.Composer(kit, Fiche(g * 97, niveau, usage, etages, 4.5f + g * 0.4f, pignon, classe, true));
                                     Assert.Greater(m.poses.Count, 20); Assert.Greater(m.hauteurDuFaite, m.hauteurDuMur); Assert.Greater(m.conduits.Count, 0, "une maison sans cheminée");
                                     maisons++;
                                 }
-                Assert.AreEqual(3 * 3 * 3 * 2 * 12, maisons);
+                Assert.AreEqual(CompositionDeMaison.Classes.Count() * 3 * 3 * 3 * 2 * 12, maisons);
+            }
+        }
+
+        // Une classe se voit de loin : le toit de tuiles et la tourelle chez qui a de quoi, le chaume et la planche chez les autres. Une
+        // maison garde sa parcelle et sa porte, quel que soit son quartier.
+        [Test]
+        public void La_classe_d_un_quartier_se_lit_sur_ses_maisons()
+        {
+            using (var kit = new KitCharge(Lire<KitDeMontagne>("Reglages/Kit.asset")))
+            {
+                int Compter(string classe, string debut) { int n = 0; for (uint g = 1; g <= 60; g++) { var m = CompositionDeMaison.Composer(kit, Fiche(g * 31, 3 - (int)(g % 2), UsageDeMaison.Logis, 1, 8, g % 3 == 0, classe, true)); if (Pieces(kit, m).Any(p => p.StartsWith(debut, StringComparison.Ordinal))) n++; } return n; }
+                Assert.Greater(Compter("nobles", "tourelle_toit"), 15); Assert.AreEqual(0, Compter("petites gens", "tourelle_")); Assert.AreEqual(0, Compter("paysans", "guette_"));
+                Assert.Greater(Compter("marchands", "toit_tuiles"), 2 * Compter("petites gens", "toit_tuiles") + 5);
+                for (uint g = 1; g <= 20; g++)
+                {
+                    MaisonComposee De(string classe) => CompositionDeMaison.Composer(kit, Fiche(g * 7, 2, UsageDeMaison.Echoppe, 1, 7.5f, g % 2 == 0, classe, true)); var riche = De("nobles"); var pauvre = De("petites gens"); Assert.AreEqual(pauvre.emprise, riche.emprise); Assert.AreEqual(pauvre.porte, riche.porte);
+                }
+            }
+        }
+
+        // Un toit rabattu garde un faîte debout, et le bout qui touche une voisine reste droit : rien n'y laisse un jour.
+        [Test]
+        public void Un_toit_ne_se_rabat_que_sur_un_bout_libre()
+        {
+            using (var kit = new KitCharge(Lire<KitDeMontagne>("Reglages/Kit.asset")))
+            {
+                var vus = new HashSet<string>();
+                foreach (bool pignon in new[] { true, false }) for (int niveau = 1; niveau <= 3; niveau++) for (uint g = 1; g <= 60; g++)
+                {
+                    var f = Fiche(g * 17, niveau, UsageDeMaison.Logis, 1, 4.6f + g % 9, pignon); var m = CompositionDeMaison.Composer(kit, f); var toits = Pieces(kit, m).Where(p => p.StartsWith("toit_", StringComparison.Ordinal)).ToList();
+                    foreach (string bout in new[] { "croupe", "demi", "avant" }) if (toits.Any(p => p.EndsWith(bout, StringComparison.Ordinal))) vus.Add(pignon + bout);
+                    Assert.IsTrue(toits.Any(p => p.EndsWith("_courant", StringComparison.Ordinal)), "plus de faîte : graine " + g); int pignons = m.poses.Count(p => p.recul < 2 /* pas la cloison du grenier */ && kit.Piece(p.piece).nom.StartsWith("pignon_", StringComparison.Ordinal)); Assert.AreEqual(2 - toits.Count(p => p.EndsWith("croupe", StringComparison.Ordinal)), pignons, "un bout sans mur ni croupe : graine " + g);
+                    if (pignon) continue; f.voisinGauche = f.voisinDroit = 6; var serree = CompositionDeMaison.Composer(kit, f); Assert.AreEqual(new int2(0, 0), serree.rabats, "un toit se rabat contre sa voisine : graine " + g);
+                }
+                Assert.AreEqual(6, vus.Count, "il manque une forme de toit : " + string.Join(", ", vus));
+            }
+        }
+
+        // Un muret qui suit une pente monte d'autant à chaque mètre ; ses pierres restent debout et ses faces regardent toujours dehors.
+        [Test]
+        public void Une_piece_suit_une_pente_sans_se_coucher()
+        {
+            using (var kit = new KitCharge(Lire<KitDeMontagne>("Reglages/Kit.asset")))
+            {
+                Mesh Fondre(float pente) => Assemblage.Fondre(kit, new List<Pose> { new Pose { piece = kit.Rang("muret_0"), echelle = new float3(1.1f, 1, 1), angle = 0.7f, pente = pente } }, 0, CompositionDeMaison.TeinterUnObjet(kit.Matieres, 3), new Gauchissement { faite = new float2(0, 1), mur = 1, sommet = 1 }, float4.zero, new float4(-1, -1, 1, 1), 1, "essai");
+                Mesh plat = Fondre(0), penche = Fondre(0.3f);
+                try
+                {
+                    Vector3[] a = plat.vertices, b = penche.vertices, n = penche.normals; var t = penche.triangles; Assert.Greater(a.Length, 100); Assert.AreEqual(a.Length, b.Length); math.sincos(0.7f, out float s, out float c); float haut = 0;
+                    for (int i = 0; i < a.Length; i++) { float x = a[i].x * c - a[i].z * s; haut = math.max(haut, x); Assert.AreEqual(0, Vector3.Distance(a[i] + Vector3.up * x * 0.3f, b[i]), 1e-4); } Assert.AreEqual(1.65f, haut, 0.05f);
+                    int dehors = 0; for (int i = 0; i < t.Length; i += 3) { var face = Vector3.Cross(b[t[i + 1]] - b[t[i]], b[t[i + 2]] - b[t[i]]).normalized; if (Vector3.Dot(face, (n[t[i]] + n[t[i + 1]] + n[t[i + 2]]).normalized) > 0.5f) dehors++; } Assert.Greater(dehors, t.Length / 3 * 0.97f);
+                }
+                finally { UnityEngine.Object.DestroyImmediate(plat); UnityEngine.Object.DestroyImmediate(penche); }
+            }
+        }
+
+        // Une tourelle monte derrière sa maison, dans la largeur de sa façade, et rien d'autre ne s'adosse là où elle passe.
+        [Test]
+        public void Une_tourelle_monte_seule_contre_le_mur_du_fond()
+        {
+            using (var kit = new KitCharge(Lire<KitDeMontagne>("Reglages/Kit.asset")))
+            {
+                int vues = 0;
+                for (uint g = 1; g <= 80; g++)
+                {
+                    var f = Fiche(g * 19, 3, UsageDeMaison.Logis, 1 + (int)(g % 2), 6 + g % 6, g % 3 == 0, "nobles", true); var m = CompositionDeMaison.Composer(kit, f); var tours = m.poses.Where(p => kit.Piece(p.piece).nom.StartsWith("tourelle_", StringComparison.Ordinal)).ToList(); if (tours.Count == 0) continue; vues++;
+                    Assert.IsTrue(tours.All(p => p.ou.z > f.profondeur && p.ou.x > 1 && p.ou.x < f.largeur - 1), "une tourelle mord la voisine : graine " + g); Assert.AreEqual(1, tours.Count(p => kit.Piece(p.piece).nom.StartsWith("tourelle_toit_", StringComparison.Ordinal))); Assert.IsTrue(CompositionDeMaison.Adossee(kit, m, f.profondeur));
+                    Assert.IsFalse(m.poses.Any(p => p.ou.z > f.profondeur - 0.01f && new[] { "appentis", "galerie", "escalier_bois" }.Any(n => kit.Piece(p.piece).nom.StartsWith(n, StringComparison.Ordinal))), "un appentis dans la tourelle : graine " + g);
+                    var maille = Assemblage.Fondre(kit, m.poses, 0, m.teintes, m.gauchissement, f.sol, m.emprise, m.hasard, "essai"); try { Assert.Less(maille.bounds.max.y, m.hauteurDuFaite + 4.5f); Assert.Greater(maille.bounds.max.y, m.hauteurDuMur + 3); } finally { UnityEngine.Object.DestroyImmediate(maille); }
+                }
+                Assert.Greater(vues, 30);
             }
         }
 
@@ -112,22 +185,25 @@ namespace Forge.Montagne.Tests
                 }
         }
 
-        // Une maison qui s'améliore garde sa parcelle, et change de matières : le chaume, les pans de bois et bardeaux, l'ardoise.
+        // Une maison qui s'améliore garde sa parcelle, et change de matières : le chaume, puis les bardeaux, puis l'ardoise ; la tuile, chez
+        // qui peut se l'offrir, dès le deuxième niveau.
         [Test]
         public void Une_maison_garde_sa_parcelle_en_s_ameliorant()
         {
             using (var kit = new KitCharge(Lire<KitDeMontagne>("Reglages/Kit.asset")))
-                for (uint g = 1; g <= 20; g++)
+            {
+                var permis = new[] { new[] { "chaume" }, new[] { "bardeaux", "tuiles" }, new[] { "ardoise", "tuiles" } }; var vus = new HashSet<string>();
+                for (uint g = 1; g <= 40; g++)
                 {
                     var m = Enumerable.Range(1, 3).Select(n => CompositionDeMaison.Composer(kit, Fiche(g * 13, n, UsageDeMaison.Logis, 1, 7.5f, g % 2 == 0))).ToArray();
-                    string Pieces(MaisonComposee c) => " " + string.Join(" ", c.poses.Select(p => kit.Piece(p.piece).nom).Distinct()) + " ";
                     for (int n = 0; n < 3; n++)
                     {
                         Assert.AreEqual(m[0].emprise.x, m[n].emprise.x); Assert.AreEqual(m[0].emprise.zw, m[n].emprise.zw, "graine " + g + " : le niveau " + (n + 1) + " change de parcelle");
-                        string toit = new[] { "toit_chaume", "toit_bardeaux", "toit_ardoise" }[n]; StringAssert.Contains(toit, Pieces(m[n]));
-                        foreach (string autre in new[] { "toit_chaume", "toit_bardeaux", "toit_ardoise" }.Where(t => t != toit)) StringAssert.DoesNotContain(autre, Pieces(m[n]));
+                        string toit = Pieces(kit, m[n]).Where(p => p.StartsWith("toit_", StringComparison.Ordinal)).Select(p => p.Split('_')[1]).Distinct().Single(); CollectionAssert.Contains(permis[n], toit, "graine " + g + ", niveau " + (n + 1)); vus.Add(n + toit);
                     }
                 }
+                Assert.AreEqual(5, vus.Count, "un toit ne sort jamais : " + string.Join(", ", vus));
+            }
         }
 
         static IEnumerable<TestCaseData> LesOuvrages()

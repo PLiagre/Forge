@@ -45,7 +45,7 @@ namespace Forge.Montagne.Tests
                     string Nom(Pose p) => kit.Piece(p.piece).nom; bool Commence(string nom, string[] mots) => mots.Any(x => nom.StartsWith(x, StringComparison.Ordinal)); string Dire(Pose p) => Nom(p) + p.ou + p.angle + p.echelle;
                     var attendues = m.poses.Where(p => p.recul < 2 && !Commence(Nom(p), dehors)).Select(Dire).OrderBy(x => x, StringComparer.Ordinal).ToArray(); var rendues = new[] { ossature, pans, murs, couverture }.SelectMany(x => x.poses).Where(p => !Commence(Nom(p), duChantier)).Select(Dire).OrderBy(x => x, StringComparer.Ordinal).ToArray();
                     CollectionAssert.AreEqual(attendues, rendues, "niveau " + f.niveau + ", " + f.etages + " étages, " + f.usage);
-                    Assert.IsTrue(couverture.poses.All(p => Commence(Nom(p), new[] { "toit_", "lucarne_", "cheminee_" })) && couverture.poses.Count > 2); Assert.IsFalse(murs.poses.Any(p => Nom(p).Contains("colombage") || Nom(p).Contains("torchis")), "un pan de bois parmi les murs");
+                    Assert.IsTrue(couverture.poses.All(p => Commence(Nom(p), new[] { "toit_", "lucarne_", "cheminee_", "tourelle_toit_" })) && couverture.poses.Count > 2); Assert.IsFalse(murs.poses.Any(p => Nom(p).Contains("colombage") || Nom(p).Contains("torchis")), "un pan de bois parmi les murs");
                     foreach (var part in new[] { ossature, pans, murs, couverture }) { Assert.AreSame(m.teintes, part.teintes); Assert.AreEqual(m.emprise, part.emprise); Assert.AreEqual(m.gauchissement.creux, part.gauchissement.creux); }
                 }
                 Assert.AreEqual(3 * 3 * 3 * 2 * 4, maisons);
@@ -59,12 +59,12 @@ namespace Forge.Montagne.Tests
         {
             using (var kit = Kit())
             {
-                int pieds = 0;
+                int pieds = 0, croupes = 0;
                 foreach (var f in Fiches())
                 {
                     var m = CompositionDeMaison.Composer(kit, f); var ossature = CompositionDeMaison.Demonter(kit, f, m).ossature; string Nom(Pose p) => kit.Piece(p.piece).nom; var poteaux = new List<float3>(); float3 Le(Pose p, float x) => p.ou + new float3(math.cos(p.angle), 0, -math.sin(p.angle)) * (x * p.echelle.x);
                     foreach (var p in ossature.poses) if (Nom(p).Contains("poteau")) poteaux.Add(p.ou); else if (Nom(p).StartsWith("portique_")) { float l = kit.Piece(p.piece).travees * T; poteaux.Add(Le(p, 0.34f)); poteaux.Add(Le(p, l - 0.34f)); }
-                    var fermes = ossature.poses.Where(p => Nom(p).StartsWith("ferme_")).ToArray(); int rangs = math.max(2, (int)math.round((f.pignonSurRue ? f.profondeur : f.largeur) / T)); Assert.AreEqual(rangs + 1, fermes.Length, "une ferme par travée"); Assert.AreEqual(rangs, ossature.poses.Count(p => Nom(p).StartsWith("pannes_")));
+                    var fermes = ossature.poses.Where(p => Nom(p).StartsWith("ferme_")).ToArray(); int rangs = math.max(2, (int)math.round((f.pignonSurRue ? f.profondeur : f.largeur) / T)); int droites = rangs - math.csum(m.rabats); Assert.Greater(droites, 0); Assert.AreEqual(droites + 1, fermes.Length, "une ferme par travée, sauf sous un toit rabattu"); Assert.AreEqual(droites, ossature.poses.Count(p => Nom(p).StartsWith("pannes_"))); if (droites < rangs) croupes++;
                     for (int e = 0; e <= f.etages; e++)
                     {
                         float y = e == 0 ? 0 : KitDeMontagne.RDC + KitDeMontagne.PLANCHER + (e - 1) * (KitDeMontagne.ETAGE + KitDeMontagne.PLANCHER);
@@ -77,7 +77,7 @@ namespace Forge.Montagne.Tests
                             }
                     }
                 }
-                Assert.Greater(pieds, 2000);
+                Assert.Greater(pieds, 2000); Assert.Greater(croupes, 20, "aucun toit rabattu");
             }
         }
 

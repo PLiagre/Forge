@@ -169,7 +169,7 @@ namespace Forge.Montagne
             float seuil = Seuil(l, sol); Vector2 n = l.VersLeFond * l.Profondeur, c = l.A + n, e = l.B + n;
             var f = new FicheDeMaison
             {
-                graine = Graine(l.Rang), niveau = niveau, largeur = l.Largeur, profondeur = l.Profondeur, etages = l.Etages, pignonSurRue = l.Pignon,
+                graine = Graine(l.Rang), niveau = niveau, largeur = l.Largeur, profondeur = l.Profondeur, etages = l.Etages, pignonSurRue = l.Pignon, classe = l.Classe,
                 usage = l.Boutique ? UsageDeMaison.Echoppe : l.Usage == "etable" ? UsageDeMaison.Etable : UsageDeMaison.Logis, dosVisible = true,
                 sol = new float4(sol(l.A.x, l.A.y), sol(l.B.x, l.B.y), sol(c.x, c.y), sol(e.x, e.y)) - seuil, enseigne = DU_METIER.TryGetValue(l.Usage, out int metier) ? metier : enseignes != null ? enseignes[l.Rang] : -1,
             };
@@ -376,7 +376,7 @@ namespace Forge.Montagne
         {
             var q = Quaternion.Euler(0, o.Cap, 0); coin = new Vector3(o.Milieu.x, 0, o.Milieu.y) - q * new Vector3(FACADE_DU_MOULIN / 2, 0, FOND_DU_MOULIN / 2); coin.y = sol(o.Milieu.x, o.Milieu.y) + 0.3f; float4 s = default;
             for (int k = 0; k < 4; k++) { Vector3 p = coin + q * new Vector3((k & 1) * FACADE_DU_MOULIN, 0, (k >> 1) * FOND_DU_MOULIN); s[k] = sol(p.x, p.z) - coin.y; }
-            return new FicheDeMaison { graine = graine, niveau = 2, largeur = FACADE_DU_MOULIN, profondeur = FOND_DU_MOULIN, etages = 1, usage = UsageDeMaison.Logis, dosVisible = true, sol = s };
+            return new FicheDeMaison { graine = graine, niveau = 2, largeur = FACADE_DU_MOULIN, profondeur = FOND_DU_MOULIN, etages = 1, usage = UsageDeMaison.Logis, dosVisible = true, sol = s, classe = "paysans" }; // ni guette ni tourelle : la roue tourne contre son mur du fond
         }
         Batiment Moulin(OuvrageDuSite o, uint graine)
         {
@@ -418,38 +418,6 @@ namespace Forge.Montagne
                 for (int k = 0; k < 5; k++) { float cote = tirage.NextBool() ? 1 : -1; rive.Add(a + d * tirage.NextFloat() + math.normalize(new float2(-d.y, d.x)) * cote * (Site.LargeurDeLEau / 2 + tirage.NextFloat(-1.6f, 3.2f))); }
             }
             r.Border(rive, Sol, Gene, Graine(2, 70)); Debug.Log("MONTAGNE : " + r.Nombre + " pierres, " + ville.Foret.Nombre + " arbres");
-        }
-
-        // ---------- Les clôtures ----------
-
-        // Autour des cours, là où aucune maison ne les ferme. Les clôtures d'un même carreau de ville se fondent ensemble.
-        const float CARREAU_DES_CLOTURES = 40;
-        Dictionary<int2, Carreau> Clotures(List<LotDuSite> batis, Voisinage voisins)
-        {
-            const float CARREAU = CARREAU_DES_CLOTURES, T = KitDeMontagne.TRAVEE; var carreaux = new Dictionary<int2, Carreau>();
-            foreach (var l in batis)
-            {
-                float reste = l.Fond - l.Profondeur; if (reste < 2.5f) continue;
-                uint g = Graine(l.Rang, 21); if (g % 9 == 0) continue; // quelques cours restent ouvertes
-                string sorte = l.Niveau == 1 ? g % 3 == 0 ? "perches" : "osier" : g % 4 == 0 ? "osier" : "pieux";
-                float2 a = P(l.A), b = P(l.B), u = P(l.Vers), v = P(l.VersLeFond); float w = l.Largeur;
-                void Ligne(float2 p, float2 q, int portillon)
-                {
-                    float long_ = math.distance(p, q); int n = math.max(1, (int)math.round(long_ / T)); float2 d = (q - p) / n; float angle = math.radians(Lacet(math.normalize(q - p)));
-                    for (int k = 0; k < n; k++)
-                    {
-                        float2 o = p + d * k; var c = (int2)math.floor(o / CARREAU);
-                        if (!carreaux.TryGetValue(c, out var f)) { float2 m = (new float2(c) + 0.5f) * CARREAU; carreaux[c] = f = new Carreau { origine = new float3(m.x, Sol(m), m.y), c = new Ouvrages.Composeur(ville.Kit, Graine(c.x * 97 + c.y, 22), 1) }; }
-                        float3 ici = new float3(o.x, math.min(Sol(o), Sol(o + d)), o.y) - f.origine; float pente = math.abs(Sol(o + d) - Sol(o));
-                        f.c.Poser(k == portillon ? "portillon" : "cloture_" + sorte + "_" + ((k + (int)g) & 1), ici + new float3(0, math.min(0.3f, pente * 0.4f), 0), angle, new float3(long_ / n / T, 1, 1));
-                    }
-                }
-                // Le fond toujours ; un côté seulement s'il n'est pas déjà la clôture du voisin.
-                float2 fa = a + v * (l.Fond - 0.15f), fb = b + v * (l.Fond - 0.15f); Ligne(fa, fb, g % 3 == 0 ? 1 : -1);
-                var gauche = voisins.Gauche(l); if (gauche == null || gauche.Rang > l.Rang || gauche.Fond < l.Fond - 3) Ligne(a + v * (l.Profondeur + 0.1f), fa, -1);
-                var droite = voisins.Droite(l); if (droite == null || droite.Rang > l.Rang || droite.Fond < l.Fond - 3) Ligne(fb, b + v * (l.Profondeur + 0.1f), -1);
-            }
-            return carreaux;
         }
     }
 }

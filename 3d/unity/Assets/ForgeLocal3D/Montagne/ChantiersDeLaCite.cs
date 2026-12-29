@@ -176,7 +176,7 @@ namespace Forge.Montagne
         {
             var c = new Ouvrages.Composeur(kit, Graine(rang, 51), 2); var tour = Quaternion.Euler(0, lacet, 0); float avance = m.emprise.y - 0.06f; float Terrain(float3 q) { Vector3 p = ou + tour * (Vector3)q; return sol(p.x, p.z) - ou.y; }
             Ouvrages.Echafauder(c, new float3(0, 0, avance), 0, f.largeur, _ => m.hauteurDuMur - 0.25f, Terrain);
-            if (!m.poses.Any(p => { string n = kit.Piece(p.piece).nom; return n.StartsWith("appentis", StringComparison.Ordinal) || n.StartsWith("galerie", StringComparison.Ordinal) || n == "escalier_bois" && p.ou.z > f.profondeur; })) Ouvrages.Echafauder(c, new float3(f.largeur, 0, f.profondeur + 0.06f), math.PI, f.largeur, _ => m.hauteurDuMur - 0.25f, Terrain);
+            if (!CompositionDeMaison.Adossee(kit, m, f.profondeur)) Ouvrages.Echafauder(c, new float3(f.largeur, 0, f.profondeur + 0.06f), math.PI, f.largeur, _ => m.hauteurDuMur - 0.25f, Terrain);
             return c.Finir(new float4(0, avance - 1.3f, f.largeur, f.profondeur + 1.3f), m.hauteurDuMur, m.hauteurDuMur + 0.2f);
         }
         static Vector4 Egale(float h) => new Vector4(h, h, h, 0);

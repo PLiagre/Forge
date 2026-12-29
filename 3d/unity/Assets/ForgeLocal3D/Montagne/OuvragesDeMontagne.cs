@@ -30,10 +30,10 @@ namespace Forge.Montagne
                 m.emprise = new float4(-1, -1, 1, 1);
             }
 
-            public void Poser(string piece, float3 ou, float angle = 0, float3? echelle = null, float2 glisse = default, int recul = 0, bool mural = false)
+            public void Poser(string piece, float3 ou, float angle = 0, float3? echelle = null, float2 glisse = default, int recul = 0, bool mural = false, float pente = 0)
             {
                 math.sincos(tour, out float s, out float c);
-                m.poses.Add(new Pose { piece = kit.Rang(piece), ou = origine + new float3(ou.x * c + ou.z * s, ou.y, -ou.x * s + ou.z * c), angle = tour + angle, echelle = echelle ?? new float3(1), glisse = glisse, recul = (byte)recul, mural = (byte)(mural ? 1 : 0) });
+                m.poses.Add(new Pose { piece = kit.Rang(piece), ou = origine + new float3(ou.x * c + ou.z * s, ou.y, -ou.x * s + ou.z * c), angle = tour + angle, echelle = echelle ?? new float3(1), glisse = glisse, recul = (byte)recul, mural = (byte)(mural ? 1 : 0), pente = pente });
             }
 
             public MaisonComposee Finir(float4 emprise, float mur, float faite) { m.emprise = emprise; m.hauteurDuMur = mur; m.hauteurDuFaite = faite; return m; }

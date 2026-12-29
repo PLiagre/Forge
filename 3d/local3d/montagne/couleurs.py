@@ -249,6 +249,147 @@ def _pot(d):
     d.arc([0.60 * C, 0.24 * C, 0.84 * C, 0.62 * C], -90, 90, fill=OR, width=34)
 
 
+# ---------- Les bêtes, les feuilles, ce qui traîne ----------
+
+def pelage(couleur, graine, tache=None, poils=5200):
+    """Un poil court couché vers le bas ; `tache` y pose de grandes taches d'une autre robe."""
+    a = np.asarray(_uni(couleur, graine, 0.16), np.float32)
+    if tache is not None:
+        dedans = np.clip((_nuages(graine + 9, (2, 5, 9)) - 0.5) * 22, 0, 1)[..., None]
+        a = a * (1 - dedans) + np.asarray(_uni(tache, graine + 2, 0.14), np.float32) * dedans
+    im = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    d, tirage = ImageDraw.Draw(im, "RGBA"), np.random.default_rng(graine)
+    for x, y, l, s in zip(tirage.uniform(0, C, poils), tirage.uniform(0, C, poils), tirage.uniform(24, 60, poils), tirage.integers(0, 2, poils)):
+        d.line([(x, y), (x + l * 0.2, y + l)], fill=(255, 240, 210, 26) if s else (20, 10, 0, 34), width=4)
+    return im, _nuages(graine + 4, (20, 48, 90)) * 0.35
+
+
+def toison(graine):
+    """Des boucles serrées, plus sombres au creux."""
+    im, tirage = _uni((168, 152, 120), graine, 0.1), np.random.default_rng(graine)
+    d = ImageDraw.Draw(im)
+    for x, y, r in zip(tirage.uniform(0, C, 1500), tirage.uniform(0, C, 1500), tirage.uniform(16, 34, 1500)):
+        clair = tirage.uniform(0.92, 1.12)
+        d.ellipse([x - r, y - r, x + r, y + r], fill=tuple(int(v * clair) for v in (190, 176, 144)))
+        d.arc([x - r, y - r, x + r, y + r], 20, 200, fill=(134, 118, 90), width=6)
+    im = im.filter(ImageFilter.GaussianBlur(3))
+    return im, np.asarray(im.convert("L"), np.float32) / 255
+
+
+def plumage(couleur, bord, graine):
+    """Des rangs de plumes qui se couvrent, du haut vers le bas."""
+    im, tirage = _uni(couleur, graine, 0.12), np.random.default_rng(graine)
+    d = ImageDraw.Draw(im)
+    for j in range(16, -2, -1):
+        for k in range(-1, 14):
+            x, y, clair = C * (k + (j % 2) / 2) / 13, C * j / 16, tirage.uniform(0.88, 1.1)
+            d.ellipse([x - 48, y - 44, x + 48, y + 72], fill=tuple(int(v * clair) for v in couleur), outline=bord, width=5)
+    return im.filter(ImageFilter.GaussianBlur(3)), _nuages(graine + 1, (13, 26)) * 0.4
+
+
+def feuille(graine):
+    """Une seule feuille : sa tige en bas, sa pointe en haut, ses nervures en biais."""
+    im, h = degrade(((0, (70, 92, 40)), (0.6, (88, 114, 48)), (1, (116, 138, 62))), graine)
+    d = ImageDraw.Draw(im)
+    d.line([(C / 2, C), (C / 2, 0)], fill=(142, 158, 92), width=26)
+    for k in range(9):
+        y = C * (0.95 - k * 0.105)
+        for s in (-1, 1):
+            d.line([(C / 2, y), (C / 2 + s * C / 2, y - 190)], fill=(124, 144, 76), width=10)
+    return im.filter(ImageFilter.GaussianBlur(4)), h
+
+
+def feuillage(fond, verts, graine, taille=30, fleurs=()):
+    """Un fouillis de petites feuilles vues de face, et quelques fleurs : une haie taillée, une treille, un parterre."""
+    im, tirage = _uni(fond, graine, 0.2), np.random.default_rng(graine)
+    d = ImageDraw.Draw(im)
+    for k in range(3400):
+        x, y, a, r = tirage.uniform(0, C), tirage.uniform(0, C), tirage.uniform(0, math.tau), taille * tirage.uniform(0.7, 1.35)
+        vert = np.asarray(verts[tirage.integers(len(verts))]) * (0.62 + 0.5 * k / 3400) * tirage.uniform(0.88, 1.14)
+        u, v = (math.cos(a) * r, math.sin(a) * r), (-math.sin(a) * r * 0.46, math.cos(a) * r * 0.46)
+        d.polygon([(x - u[0], y - u[1]), (x + v[0], y + v[1]), (x + u[0], y + u[1]), (x - v[0], y - v[1])], fill=tuple(int(q) for q in vert))
+    for k in range(260 if fleurs else 0):
+        x, y, r, teinte = tirage.uniform(20, C - 20), tirage.uniform(20, C - 20), tirage.uniform(15, 26), fleurs[tirage.integers(len(fleurs))]
+        for q in range(5):
+            a = q * math.tau / 5 + k
+            d.ellipse([x + math.cos(a) * r * 0.7 - r * 0.6, y + math.sin(a) * r * 0.7 - r * 0.6, x + math.cos(a) * r * 0.7 + r * 0.6, y + math.sin(a) * r * 0.7 + r * 0.6], fill=teinte)
+        d.ellipse([x - r * 0.35, y - r * 0.35, x + r * 0.35, y + r * 0.35], fill=(196, 158, 62))
+    return im, np.asarray(im.convert("L"), np.float32) / 255
+
+
+def paille_souillee(graine):
+    im, tirage = _uni((62, 44, 26), graine, 0.3), np.random.default_rng(graine)
+    d = ImageDraw.Draw(im)
+    for k in range(1700):
+        x, y, a, l = tirage.uniform(0, C), tirage.uniform(0, C), tirage.uniform(-0.7, 0.7) + (math.pi / 2 if k % 3 == 0 else 0), tirage.uniform(30, 120)
+        clair = tirage.uniform(0.45, 1.0)
+        d.line([(x, y), (x + math.cos(a) * l, y + math.sin(a) * l)], fill=(int(168 * clair), int(130 * clair), int(70 * clair)), width=int(tirage.integers(4, 9)))
+    return im.filter(ImageFilter.GaussianBlur(1.5)), np.asarray(im.convert("L"), np.float32) / 255
+
+
+def viande(graine):
+    im, h = degrade(((0, (120, 34, 28)), (0.5, (146, 48, 38)), (1, (128, 38, 32))), graine, 0.16)
+    d, tirage = ImageDraw.Draw(im), np.random.default_rng(graine)
+    for k in range(16):
+        x = C * (k + tirage.uniform(0.2, 0.8)) / 16
+        d.line([(x, 0), (x + tirage.uniform(-60, 60), C * 0.5), (x + tirage.uniform(-60, 60), C)], fill=(206, 176, 144), width=int(tirage.integers(6, 26)))
+    return im.filter(ImageFilter.GaussianBlur(7)), h
+
+
+def charbon(graine):
+    im, tirage = _uni((24, 22, 21), graine, 0.3), np.random.default_rng(graine)
+    d = ImageDraw.Draw(im)
+    for _k in range(520):
+        x, y, r, gris = tirage.uniform(0, C), tirage.uniform(0, C), tirage.uniform(22, 60), int(tirage.integers(16, 62))
+        d.polygon([(x + math.cos(a) * r * tirage.uniform(0.6, 1), y + math.sin(a) * r * tirage.uniform(0.6, 1)) for a in (q * math.tau / 6 for q in range(6))], fill=(gris, gris, gris))
+    return im, np.asarray(im.convert("L"), np.float32) / 90
+
+
+def haillon(graine):
+    """Une étoffe cent fois reprise : des pièces d'autres draps, cousues à gros points."""
+    im, tirage = _uni((112, 98, 78), graine, 0.18), np.random.default_rng(graine)
+    d = ImageDraw.Draw(im)
+    for teinte in ((92, 78, 60), (134, 116, 86), (78, 84, 82), (120, 80, 56), (98, 98, 74), (146, 130, 102)):
+        x, y, l, h = tirage.uniform(0, C * 0.7), tirage.uniform(0, C * 0.7), tirage.uniform(180, 400), tirage.uniform(160, 360)
+        d.rectangle([x, y, x + l, y + h], fill=teinte)
+        for a, b, c_, e in ((x, y, x + l, y), (x, y + h, x + l, y + h), (x, y, x, y + h), (x + l, y, x + l, y + h)):
+            pas = int(max(abs(c_ - a), abs(e - b)) / 30)
+            for k in range(pas):
+                px, py = a + (c_ - a) * k / pas, b + (e - b) * k / pas
+                d.line([(px - 9, py - 9), (px + 9, py + 9)], fill=(48, 40, 32), width=5)
+    return _tisser(im, graine, 0.08, 0.3)
+
+
+def livree(champ, meuble, dessin, graine):
+    """Une bannière de maison : son champ, et un meuble simple qui se lit de loin."""
+    im = _uni(champ, graine, 0.1)
+    dessin(ImageDraw.Draw(im), meuble)
+    return _tisser(im.filter(ImageFilter.GaussianBlur(2)), graine, 0.05, 0.07)
+
+
+def _chevrons(d, c):
+    for y in (0.28, 0.56, 0.84):
+        d.polygon(P((0, y + 0.1), (0.5, y - 0.14), (1, y + 0.1), (1, y + 0.2), (0.5, y - 0.04), (0, y + 0.2)), fill=c)
+
+
+def _bande(d, c):
+    d.polygon(P((0, 0), (0.3, 0), (1, 0.7), (1, 1), (0.7, 1), (0, 0.3)), fill=c)
+
+
+def _losanges(d, c):
+    for x in (0.25, 0.75):
+        for y in (0.17, 0.5, 0.83):
+            d.polygon(P((x, y - 0.13), (x + 0.15, y), (x, y + 0.13), (x - 0.15, y)), fill=c)
+
+
+def peau(graine):
+    im, h = _uni((186, 158, 120), graine, 0.16), _nuages(graine + 1)
+    bord = np.maximum(*np.abs(np.mgrid[0:C, 0:C].astype(np.float32) / C - 0.5)) * 2
+    brun = np.clip((bord + 0.5 * (_nuages(graine + 2, (5, 9)) - 0.5) - 0.72) * 4, 0, 1)[..., None]
+    a = np.asarray(im, np.float32) * (1 - brun) + np.float32([112, 70, 42]) * brun
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)), h * 0.4
+
+
 PEINDRE = {
     # L'étendard fait un mètre sur deux : le bras couché de sa croix paraît plus mince sur la planche.
     "etendard": lambda g: armes((0.40, 0.60), (0.22, 0.315), g, True), "drapeau": lambda g: armes((0.30, 0.43), (0.40, 0.60), g),
@@ -263,6 +404,13 @@ PEINDRE = {
     "ciseaux": lambda g: enseigne((112, 34, 32), _ciseaux, g), "chandelle": lambda g: enseigne((48, 56, 74), _chandelle, g), "marteau": lambda g: enseigne((168, 142, 92), _marteau, g),
     "pot": lambda g: enseigne((60, 78, 92), _pot, g),
     "glace": lambda g: degrade(((0, (226, 232, 236)), (0.5, (206, 217, 225)), (1, (232, 237, 240))), g, 0.12),
+    "robe_rousse": lambda g: pelage((132, 76, 40), g), "robe_pie": lambda g: pelage((198, 186, 162), g, (116, 62, 34)), "robe_baie": lambda g: pelage((92, 54, 32), g), "robe_grise": lambda g: pelage((134, 126, 116), g, (108, 100, 92)),
+    "laine": toison, "soies": lambda g: pelage((188, 142, 118), g, (150, 108, 88)), "plume_blanche": lambda g: plumage((206, 198, 182), (164, 154, 138), g), "plume_rousse": lambda g: plumage((142, 84, 42), (74, 40, 22), g),
+    "feuille": feuille, "feuille_sombre": lambda g: feuillage((26, 38, 18), ((48, 70, 32), (60, 84, 38), (42, 60, 34)), g, 26), "feuille_vigne": lambda g: feuillage((50, 58, 22), ((112, 126, 46), (92, 112, 40), (138, 138, 56)), g, 52),
+    "fleurs": lambda g: feuillage((40, 54, 24), ((78, 102, 44), (96, 118, 54), (64, 88, 40)), g, 28, ((176, 44, 48), (214, 204, 190), (198, 160, 58), (106, 90, 160))),
+    "fumier": paille_souillee, "viande": viande, "charbon": charbon, "haillon": haillon, "raye_vert": lambda g: rayer((74, 96, 58), g),
+    "livree_azur": lambda g: livree((44, 66, 112), (196, 152, 62), _chevrons, g), "livree_or": lambda g: livree((188, 146, 62), (44, 36, 32), _bande, g), "livree_gueules": lambda g: livree((130, 26, 28), (206, 198, 180), _losanges, g),
+    "peau": peau,
 }
 
 
@@ -276,7 +424,7 @@ def generer(taille: int):
         x, y = k % 8 * c, taille - (k // 8 + 1) * c
         couleur[y:y + c, x:x + c] = np.asarray(image.resize((c, c), Image.LANCZOS), np.float32) / 255
         hauteur[y:y + c, x:x + c] = np.asarray(Image.fromarray((np.clip(h, 0, 1) * 255).astype(np.uint8)).resize((c, c), Image.LANCZOS), np.float32) / 255
-        rugosite[y:y + c, x:x + c] = 0.12 if nom == "glace" else 0.45 if nom in ("pomme", "poisson", "oignon") else 0.6 if nom in ("terre_cuite", "navet", "chou") else 0.9
+        rugosite[y:y + c, x:x + c] = 0.12 if nom == "glace" else 0.45 if nom in ("pomme", "poisson", "oignon") else 0.6 if nom in ("terre_cuite", "navet", "chou", "feuille", "feuille_sombre", "charbon", "viande") else 0.9
     dx, dy = np.zeros_like(hauteur), np.zeros_like(hauteur)
     dx[:, 1:-1], dy[1:-1] = (hauteur[:, 2:] - hauteur[:, :-2]) * 3.5, (hauteur[2:] - hauteur[:-2]) * 3.5
     # Rien ne passe d'une case à l'autre.

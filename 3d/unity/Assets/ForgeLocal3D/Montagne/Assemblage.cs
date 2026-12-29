@@ -21,6 +21,7 @@ namespace Forge.Montagne
         public float2 glisse;    // ce qu'on ajoute aux coordonnées de texture : deux travées voisines ne se répètent pas
         public byte recul;       // niveaux de détail en moins : un mur qu'on ne voit jamais de près
         public byte mural;       // 1, pendu à un mur : la terre du sol ne le salit pas
+        public float pente;      // mètres de montée par mètre le long de son x : un muret suit la rue, ses pierres restent d'aplomb
     }
 
     // Comment un bâtiment a vieilli : son faîte ploie, ses murs penchent et ondulent. Rien ne bouge au pied des murs.
@@ -159,7 +160,7 @@ namespace Forge.Montagne
                     for (int v = 0; v < t.sommets; v++)
                     {
                         int k = t.sommet + v;
-                        float3 a = positions[k] * p.echelle, n = normales[k] * inverse; float pied = a.y;
+                        float3 a = positions[k] * p.echelle, n = normales[k] * inverse; float pied = a.y; a.y += a.x * p.pente; n.x -= n.y * p.pente;
                         a = new float3(a.x * co + a.z * si, a.y, -a.x * si + a.z * co) + p.ou;
                         n = math.normalizesafe(new float3(n.x * co + n.z * si, n.y, -n.x * si + n.z * co), new float3(0, 1, 0));
                         float2 e = math.saturate((a.xz - emprise.xy) / math.max(0.01f, emprise.zw - emprise.xy));

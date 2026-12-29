@@ -23,7 +23,8 @@ que le jeu lit :
 
 ## Dessiner une pièce
 
-`kit.py` décrit les pièces d'une maison, `communs.py` ce qui la complète et les
+`kit.py` décrit les pièces d'une maison, `toitures.py` ses croupes, ses guettes et ses tourelles, `murets.py` les
+clôtures de pierre des cours, `communs.py` ce qui la complète et les
 bâtiments communs, `forteresse.py` l'enceinte, les tours, la chapelle, le pont et
 les terrasses, `details.py` les étals, les outils, le linge, les torches et les
 étendards, `chantier.py` l'échafaudage, les fermes, les tas et la grue, `ateliers.py` les établis et ce qu'on porte
@@ -63,6 +64,11 @@ py site_de_chambery.py --plan C:\temp\plan.png
 
 Un site refait change la ville du monde : jouer ensuite
 `jeu/sim/tests/test_site1400.py`.
+
+Chaque lot porte la classe de son quartier. Elle décide de ce qu'on voit d'une maison :
+la teinte de ses enduits, ses bois peints, la part des toits de tuiles, des guettes et des
+tourelles, et ce qui clôt sa cour (`GENRES` dans `Montagne/MaisonDeMontagne.cs`,
+`Montagne/ClosDeLaCite.cs`).
 
 ## Meubler la cité
 

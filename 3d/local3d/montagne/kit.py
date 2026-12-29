@@ -27,7 +27,10 @@ PENTE = math.radians(54)
 COYAU = math.radians(37)  # le bas du toit s'adoucit au-dessus du mur
 RETOUR = 0.45            # largeur du coyau à l'intérieur du mur
 LARGEURS = (3, 4, 5, 6)  # travées d'un pignon
-COUVERTURES = ("chaume", "bardeaux", "ardoise")
+COUVERTURES = ("chaume", "bardeaux", "ardoise", "tuiles")
+RABAT = math.radians(59)  # la pente d'une demi-croupe
+EPAISSEURS = {"bardeaux": 0.024, "ardoise": 0.013, "tuiles": 0.019}
+LARGEURS_D_ECAILLE = {"bardeaux": (0.11, 0.25), "ardoise": (0.19, 0.3), "tuiles": (0.15, 0.18)}
 
 _MATIERES = {c["id"]: c for t in json.loads((Path(__file__).parent / "matieres.json").read_text(encoding="utf-8"))
              ["tableaux"].values() for c in t}
@@ -531,11 +534,17 @@ def hauteur_du_toit(l: float, x: float) -> float:
     return za + (x - xa) * math.tan(COYAU) if x < xb else zb + (x - xb) * math.tan(PENTE)
 
 
-class Versant:
-    """Un versant paramétré par s, la distance à l'égout le long de la pente."""
+def rabat(l: float) -> float:
+    """La hauteur où commence une demi-croupe, sur le nu du pignon d'un bâtiment de largeur l."""
+    return profil(l)[2][1] * (0.4 + l / TRAVEE / 30)
 
-    def __init__(self, l):
-        self.p = [v3(x, 0, z) for x, z in profil(l)]
+
+class Versant:
+    """Un versant paramétré par s, la distance à l'égout le long de la pente. `ligne` : son profil, s'il n'est pas celui d'un toit
+    de largeur l."""
+
+    def __init__(self, l, ligne=None):
+        self.p = [v3(x, 0, z) for x, z in (ligne or profil(l))]
         self.l1 = float(((self.p[1] - self.p[0]) @ (self.p[1] - self.p[0])) ** 0.5)
         self.l2 = float(((self.p[2] - self.p[1]) @ (self.p[2] - self.p[1])) ** 0.5)
         self.longueur = self.l1 + self.l2
@@ -568,10 +577,10 @@ def rangs(couche: str, longueur: float):
 
 
 def versant_ecaille(F, l, couche, y0, y1, n, graine):
-    """Bardeaux ou ardoises : chaque rang recouvre celui du dessous, chaque pièce a son jeu."""
+    """Bardeaux, ardoises ou tuiles : chaque rang recouvre celui du dessous, chaque pièce a son jeu."""
     V, tirage = Versant(l), random.Random(graine)
     suite, dv = rangs(couche, V.longueur)
-    ep = 0.024 if couche == "bardeaux" else 0.013
+    ep = EPAISSEURS[couche]
     if n == 2:
         for a, b in ((0, V.l1), (V.l1, V.longueur)):
             F.plaque([V.point(a, y0), V.point(b, y0), V.point(b, y1), V.point(a, y1)], couche, [(y0, a + dv), (y0, b + dv), (y1, b + dv), (y1, a + dv)], 0.5)
@@ -580,7 +589,7 @@ def versant_ecaille(F, l, couche, y0, y1, n, graine):
         a, b = suite[k], suite[k + 1]
         y = y0
         while y < y1 - 1e-6:
-            pas = (y1 - y0) if n else tirage.uniform(*((0.11, 0.25) if couche == "bardeaux" else (0.19, 0.3)))
+            pas = (y1 - y0) if n else tirage.uniform(*LARGEURS_D_ECAILLE[couche])
             fin = y1 if y1 - y - pas < 0.07 else y + pas
             leve = ep * (1.0 if n else tirage.choice((0.75, 0.9, 1.0, 1.1, 1.3, 1.7)))
             bas = max(0.0, a + (0 if n else tirage.uniform(-0.013, 0.012)))
@@ -626,6 +635,34 @@ def versant_chaume(F, l, y0, y1, n, graine):
                  "chaume", ((ys[i], 0), (ys[i], 0.3), (ys[i + 1], 0.3), (ys[i + 1], 0)), 0.12, 0.3)
 
 
+def faite(F, n, graine, l, couche, y0, y1, bout):
+    """Ce qui coiffe la rencontre des deux versants, de y0 à y1 : un bourrelet de chaume et ses liens, deux planches, des faîtières.
+    `bout`, comme pour `toit` ; « bout » : ce qui reste du faîte derrière une croupe."""
+    (_xe, _ze), (_xr, _zr), (xf, zf) = profil(l)
+    if couche == "chaume":
+        k = max(1, round((y1 - y0) / 0.25)) if n == 0 else 1
+        ys = [y0 + (y1 - y0) * i / k for i in range(k + 1)]
+        g.tube(F, [(xf, y, zf + 0.21 + (0.014 * math.sin(4 * math.pi * y / TRAVEE) if n == 0 else 0)) for y in ys], [0.3] * (k + 1), 11 if n == 0 else 7 if n == 1 else 4,
+               "chaume", bouts=(bout != "courant", False), variation=0.35)
+        if n < 2 and bout != "plat":
+            for y in ([0.2, 0.7, 1.2] if bout == "courant" else [y0 + 0.14] if bout == "avant" else [y1 - 0.3 - 0.5 * i for i in range(int((y1 - y0 - 0.1) / 0.5))]):
+                for s in (-1, 1):
+                    e = random.Random(int(y * 100) + s + graine).uniform(-0.04, 0.04)
+                    g.poutre(F, (xf + s * 0.52, y + e, zf - 0.12), (xf - s * 0.16, y - e, zf + 0.74), 0.05, 0.05, n, graine + int(y * 30) + s, dehors=(0, -1, 0), dos=True)
+    elif couche == "bardeaux":
+        for s in (-1, 1):
+            d = g.unitaire(v3(math.cos(PENTE) * -s, 0, math.sin(PENTE)))
+            nn = v3(-math.sin(PENTE) * -s * -1, 0, math.cos(PENTE)) if s < 0 else v3(math.sin(PENTE), 0, math.cos(PENTE))
+            c = v3(xf, 0, zf) - d * (0.1 - 0.02 * s) + nn * 0.045
+            g.planche(F, (c[0], y0, c[2]), (c[0], y1, c[2]), 0.24, 0.03, n, graine + 81 + s, dehors=tuple(nn), couche="poutre", bouts=(bout != "courant", False), dos=n == 0)
+    else:
+        k = max(1, round((y1 - y0) / 0.38)) if n == 0 else 1
+        for i in range(k):
+            a, b = y0 + (y1 - y0) * i / k, y0 + (y1 - y0) * (i + 1) / k
+            g.tube(F, [(xf, a, zf - 0.028), (xf, b + (0.03 if n == 0 else 0), zf - 0.045 if n == 0 else zf - 0.028)], [0.125, 0.11] if n == 0 else [0.12, 0.12], 8 if n == 0 else 5,
+                   "tuiles" if couche == "tuiles" else "pierre_taille", graine=graine + i, bouts=(True, False), usure=0.2)
+
+
 def toit(F, n, graine, travees, couche, bout):
     """Un tronçon de toit. `bout` : « courant », 1,5 m ; « avant », la rive qui déborde du pignon ; « plat », le bord
     d'un toit mitoyen. Le mur commence en x = 0 et finit en x = l ; y = 0 est le nu du pignon."""
@@ -669,39 +706,21 @@ def toit(F, n, graine, travees, couche, bout):
             for s in (V.l1 * 0.72, V.l1 + V.l2 * 0.5):
                 g.poutre(T, V.point(s, 0.1, -0.13), V.point(s, y0 + 0.05, -0.13), 0.15, 0.17, n, graine + int(s * 10), dehors=(0, 0, -1), bouts=(False, True), dos=True, biseau=0.02)
         F.ajouter(T, (l, 0, 0) if cote else (0, 0, 0), miroir=bool(cote))
-    # Le faîte.
+    faite(F, n, graine, l, couche, y0, y1, bout)
     xf, zf = V.p[2][0], V.p[2][2]
-    if couche == "chaume":
-        k = max(1, round((y1 - y0) / 0.25)) if n == 0 else 1
-        ys = [y0 + (y1 - y0) * i / k for i in range(k + 1)]
-        g.tube(F, [(xf, y, zf + 0.21 + (0.014 * math.sin(4 * math.pi * y / TRAVEE) if n == 0 else 0)) for y in ys], [0.3] * (k + 1), 11 if n == 0 else 7 if n == 1 else 4,
-               "chaume", bouts=(bout != "courant", False), variation=0.35)
-        if n < 2 and bout != "plat":
-            for y in ([0.2, 0.7, 1.2] if bout == "courant" else [y0 + 0.14]):
-                for s in (-1, 1):
-                    e = random.Random(int(y * 100) + s + graine).uniform(-0.04, 0.04)
-                    g.poutre(F, (xf + s * 0.52, y + e, zf - 0.12), (xf - s * 0.16, y - e, zf + 0.74), 0.05, 0.05, n, graine + int(y * 30) + s, dehors=(0, -1, 0), dos=True)
-    elif couche == "bardeaux":
-        for s in (-1, 1):
-            d = g.unitaire(v3(math.cos(PENTE) * -s, 0, math.sin(PENTE)))
-            nn = v3(-math.sin(PENTE) * -s * -1, 0, math.cos(PENTE)) if s < 0 else v3(math.sin(PENTE), 0, math.cos(PENTE))
-            c = v3(xf, 0, zf) - d * (0.1 - 0.02 * s) + nn * 0.045
-            g.planche(F, (c[0], y0, c[2]), (c[0], y1, c[2]), 0.24, 0.03, n, graine + 81 + s, dehors=tuple(nn), couche="poutre", bouts=(bout != "courant", False), dos=n == 0)
-    else:
-        k = max(1, round((y1 - y0) / 0.38)) if n == 0 else 1
-        for i in range(k):
-            a, b = y0 + (y1 - y0) * i / k, y0 + (y1 - y0) * (i + 1) / k
-            g.tube(F, [(xf, a, zf - 0.028), (xf, b + (0.03 if n == 0 else 0), zf - 0.045 if n == 0 else zf - 0.028)], [0.125, 0.11] if n == 0 else [0.12, 0.12], 8 if n == 0 else 5,
-                   "pierre_taille", graine=graine + i, bouts=(True, False), usure=0.2)
     if bout == "avant" and n < 2:
         g.poutre(F, (xf, 0.1, zf - 0.25), (xf, y0 + 0.05, zf - 0.25), 0.16, 0.18, n, graine + 60, dehors=(0, 0, -1), bouts=(False, True), dos=True, biseau=0.02)
 
 
-def pignon(F, n, graine, travees, style):
-    """Le triangle sous le toit. Son nu est celui de l'étage du dessous, sa base la sablière de cet étage."""
+def pignon(F, n, graine, travees, style, rabattu=False):
+    """Le triangle sous le toit. Son nu est celui de l'étage du dessous, sa base la sablière de cet étage. `rabattu` : il
+    s'arrête sous une demi-croupe."""
     l = travees * TRAVEE
-    ligne = lambda x: max(0.0, hauteur_du_toit(l, min(max(x, 0.0), l)) - 0.1)
+    pleine = lambda x: max(0.0, hauteur_du_toit(l, min(max(x, 0.0), l)) - 0.1)
+    coupe = rabat(l) - 0.1 if rabattu else math.inf
+    ligne = lambda x: min(coupe, pleine(x))
     H, xc, tirage = ligne(l / 2), l / 2, random.Random(graine)
+    xk = RETOUR + (coupe + 0.1 - profil(l)[1][1]) / math.tan(PENTE) if rabattu else xc  # où les rampants finissent
     baie = None
     if l >= 5.9:
         baie = (xc - 0.32, xc + 0.32, H * 0.3, H * 0.3 + 0.82)
@@ -726,17 +745,20 @@ def pignon(F, n, graine, travees, style):
                     F.plaque(cote, "poutre", [(q[1] + du, q[2] + dv) for q in cote], v * 0.6, 0.5)
             x, k = x + e, k + 1
     pas = 0.24 if n == 0 else None
-    xs = [RETOUR, xc, l - RETOUR]
+    xs = [RETOUR, xc, l - RETOUR, *((xk, l - xk) if rabattu else ())]
     g.surface(F, 0, l, 0, H, 0 if n == 0 else n, couche, 0.03 if style == "planches" else 0.0, trous=[baie] if baie and n < 2 else (), pas=pas or 1e9, bombe=0.012 if n == 0 else 0,
-              graine=graine, haut=ligne) if n == 0 else _triangle(F, l, ligne, couche, 0.03 if style == "planches" else 0.0, xs, baie if n < 2 else None)
+              graine=graine, haut=ligne, abscisses=(xk, l - xk) if rabattu else ()) if n == 0 else _triangle(F, l, ligne, couche, 0.03 if style == "planches" else 0.0, xs, baie if n < 2 else None)
     if style in ("colombage", "torchis"):
         bois(F, 0, 0.08, l, 0.08, 0.16, n, graine + 1, saillie=0.055, bouts=(False, False))
         for s in (0, 1):
             f = lambda x: l - x if s else x
             bois(F, f(0.02), ligne(0.02) - 0.03, f(RETOUR), ligne(RETOUR) - 0.05, 0.15, n, graine + 2 + s, saillie=0.045, bouts=(False, False))
-            bois(F, f(RETOUR - 0.03), ligne(RETOUR) - 0.1, f(xc), H - 0.1, 0.15, n, graine + 4 + s, saillie=0.045, bouts=(False, False))
+            bois(F, f(RETOUR - 0.03), ligne(RETOUR) - 0.1, f(xk), H - 0.1, 0.15, n, graine + 4 + s, saillie=0.045, bouts=(False, False))
         ze = baie[3] + 0.17
         demi = (H - ze - 0.1) / math.tan(PENTE)
+        if rabattu:
+            bois(F, xk - 0.08, H - 0.07, l - xk + 0.08, H - 0.07, 0.15, n, graine + 8, saillie=0.05, bouts=(False, False))
+            ze, demi = H - 0.1, 0.0
         if demi > 0.25:
             bois(F, xc - demi, ze, xc + demi, ze, 0.14, n, graine + 6, saillie=0.04, bouts=(False, False))
             bois(F, xc, ze + 0.05, xc, H - 0.15, 0.13, n, graine + 7, saillie=0.034, bouts=(False, False))
@@ -1208,6 +1230,8 @@ import communs  # noqa: E402
 import details  # noqa: E402
 import feu  # noqa: E402
 import forteresse  # noqa: E402
+import murets  # noqa: E402
+import toitures  # noqa: E402
 
 communs.inscrire(_inscrire)
 chantier.inscrire(_inscrire)
@@ -1215,6 +1239,8 @@ details.inscrire(_inscrire)
 forteresse.inscrire(_inscrire)
 ateliers.inscrire(_inscrire)
 feu.inscrire(_inscrire)
+murets.inscrire(_inscrire)
+toitures.inscrire(_inscrire)
 
 
 def dessiner(nom: str, n: int) -> Forme:
