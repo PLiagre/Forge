@@ -243,21 +243,21 @@ hauteur_du_mur_m = 8
 # Au pied d'un pan : ce qu'une troupe y prend de large, et l'écart de deux échelles.
 front_au_mur_m = 30
 metres_par_echelle = 4
-hommes_par_echelle_et_s = 0.2
+hommes_par_echelle_et_s = 0.14
 # En haut de chaque échelle, un homme contre tant de défenseurs ; ce que le parapet et chaque tour ajoutent à
 # leurs coups, et ce que vaut celui de qui monte.
 defenseurs_par_echelle = 2
-avantage_du_parapet = 1.0
-avantage_d_une_tour = 0.5
-coup_a_l_echelle = 0.6
+avantage_du_parapet = 2.0
+avantage_d_une_tour = 1.0
+coup_a_l_echelle = 0.4
 # La part des traits que les créneaux arrêtent, et ce que chaque tour ajoute à ceux du mur.
 couverture_des_creneaux = 0.7
 traits_d_une_tour = 0.5
 # Une porte résiste à tant de secondes d'un homme au bélier ; sans tour, à cette part seulement.
-porte_resiste = 24000
-porte_sans_tour = 0.4
+porte_resiste = 36000
+porte_sans_tour = 0.3
 # Celle du château, elle, vaut tant de portes de la ville par étape de la forteresse.
-porte_du_chateau = 0.75
+porte_du_chateau = 0.5
 hommes_au_belier = 40
 # Sans bélier, les haches valent cette part de l'effort.
 aux_haches = 0.25

@@ -67,13 +67,13 @@ part_du_sac = 0.25
 # Une porte brisée compte comme une brèche.
 ville_ouverte = 0.6
 murs_entiers = 1.6
-une_breche = 0.9
-deux_breches = 0.6
+une_breche = 0.8
+deux_breches = 0.5
 # Ce qui s'y ajoute devant un mur entier quand toutes les échelles manquent, et partout quand il n'y a pas de
-# bélier : devant un château qui se ferme, il en coûte plus.
-sans_echelles = 0.8
-sans_belier = 0.2
-chateau_sans_belier = 0.6
+# bélier ; devant un château qui se ferme, il en faut alors bien plus : sa porte ne tombe pas sans bélier.
+sans_echelles = 0.2
+sans_belier = 0.1
+chateau_sans_belier = 1.4
 # Ce qu'une porte à demi enfoncée en retire, pour ce qui lui manque.
 porte_entamee = 0.4
 # Une garnison plus nombreuse que tant d'hommes se relaie mieux : il en faut deux fois plus à seize fois ce nombre.

@@ -91,9 +91,9 @@ def ordres_d_assaut(bataille, camp) -> list:
 def _assaillir(plan):
     assaut, r = plan.assaut, plan.r
     dedans = [t for t in plan.siennes if t.lieu == DEDANS]
-    # Le repli ordonné ne se reprend pas. On renonce quand les pertes sont lourdes et que rien n'est ouvert, ou
-    # quand on n'a plus le nombre.
-    renonce = (plan.perdus > r["renonce_si_pertes"] and not dedans and not assaut.passages
+    # Le repli ordonné ne se reprend pas. On renonce quand les pertes sont lourdes et que rien n'est ouvert, pas même un
+    # bout de rempart où des siens ont pris pied, ou quand on n'a plus le nombre.
+    renonce = (plan.perdus > r["renonce_si_pertes"] and not dedans and not assaut.passages and not any(t.franchis for t in plan.siennes)
                or plan.perdus > r["renonce_au_plus_tard"] and plan.force < plan.force_adverse)
     if renonce or any(t.ordre == SE_REPLIER for t in plan.miennes):
         for t in plan.miennes:

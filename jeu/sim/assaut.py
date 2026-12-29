@@ -336,10 +336,9 @@ class Assaut:
 
     # --- Les routes : des étapes `(x, y, voie, largeur)`, la dernière d'abord ---
 
-    def _route(self, t, vers, sortie=None, eviter=frozenset()) -> list | None:
-        """La route d'une troupe jusqu'à un lieu, ou None. `sortie` : un passage que lui seul prend. `eviter` : les
-        voies qu'elle contourne."""
-        place, sans = self.place, self._voies_fermees(t.camp) | eviter
+    def _route(self, t, vers, sortie=None) -> list | None:
+        """La route d'une troupe jusqu'à un lieu, ou None. `sortie` : un passage que lui seul prend."""
+        place, sans = self.place, self._voies_fermees(t.camp)
         de = self.lieu_de(t)
         etapes = []
         if t.lieu == MUR:
@@ -607,10 +606,12 @@ class Assaut:
                 self._opposer(liste, frappent, t, d, monte, tient)
             elif t.ordre == ENFONCER:
                 porte = self.place.portes[t.ocible]
-                for pan in porte.pans:
-                    for d in garde.get(pan, ()):
-                        d.avantage = r["acharnement"] * (1.0 + r["avantage_du_parapet"] + (r["avantage_d_une_tour"] if porte.tour else 0.0))
-                        self._opposer(liste, frappent, t, d, 0.0, min(d.hommes, r["defenseurs_a_la_porte"]))
+                gardes = [d for pan in porte.pans for d in garde.get(pan, ())]
+                # Au-dessus d'une porte, il n'y a de place que pour quelques hommes, d'où qu'ils viennent.
+                part = min(1.0, r["defenseurs_a_la_porte"] / max(1, sum(d.hommes for d in gardes)))
+                for d in gardes:
+                    d.avantage = r["acharnement"] * (1.0 + r["avantage_du_parapet"] + (r["avantage_d_une_tour"] if porte.tour else 0.0))
+                    self._opposer(liste, frappent, t, d, 0.0, d.hommes * part)
             else:
                 cible = bataille.troupes[t.ocible]
                 if cible.lieu == MUR and cible.en_ordre and t.voie in self.couloirs[cible.pan]:
@@ -781,17 +782,26 @@ class Assaut:
         return longueur, devant
 
     def _contourner(self, bataille, t) -> bool:
-        """Qui attend depuis trop longtemps derrière les siens cherche un autre chemin, sans les rues où l'on se bat."""
+        """Qui attend depuis trop longtemps derrière les siens fait demi-tour et prend un autre chemin, sans les rues où
+        l'on se bat."""
         t.attente += self.pas_s
         if t.attente < self.r["attente_s"]:
             return False
         t.attente = 0.0
-        prises = frozenset(a.voie for a in t.amis if a.melee and a.lieu == DEDANS and a.voie != t.voie)
-        prises |= frozenset(e.voie for e in bataille.troupes if e.camp != t.camp and e.en_ordre and e.lieu == DEDANS and e.voie != t.voie)
-        if not prises or t.but is None or t.but[0] == DEHORS:
+        if t.but is None or t.but[0] == DEHORS:
             return False
-        route = self._route(t, t.but, None, prises)
-        if route is None or _longueur(t, route) > self.r["detour_au_plus"] * (_longueur(t, t.route) + _LOIN_DU_MUR_M):
+        prises = frozenset(a.voie for a in t.amis if a.melee and a.lieu == DEDANS)
+        prises |= frozenset(e.voie for e in bataille.troupes if e.camp != t.camp and e.en_ordre and e.lieu == DEDANS)
+        voie, but, bout = self.place.voies[t.voie], *t.but[1:]
+        s = voie.abscisse(t.x, t.y)[1]
+        (ax, ay), (bx, by) = voie.point(s - _ARRIVE_M), voie.point(s + _ARRIVE_M)
+        derriere = voie.i if (bx - ax) * t.fx + (by - ay) * t.fy > 0 else voie.j
+        etapes = self.place.demi_tour(voie, s, derriere, but, bout, prises | self._voies_fermees(t.camp))
+        if etapes is None:
+            return False
+        route = self._en_colonne(etapes)
+        route.reverse()
+        if _longueur(t, route) > self.r["detour_au_plus"] * (_longueur(t, t.route) + _LOIN_DU_MUR_M):
             return False
         t.route = route
         return True

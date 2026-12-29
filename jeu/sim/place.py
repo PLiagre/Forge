@@ -308,13 +308,16 @@ class Place:
     def route_dedans(self, voie, s, noeud, fin=None, sans=_TOUTES) -> list | None:
         """Les étapes `(x, y, rang de la voie)` de l'abscisse `s` d'une voie à un nœud, puis, si `fin` est donnée,
         à l'abscisse `fin[1]` de la voie `fin[0]`, dont ce nœud est un bout. None si rien n'y mène."""
-        distances, suivants = self.arbre(noeud, sans)
+        distances = self.arbre(noeud, sans)[0]
         if min(distances[voie.i], distances[voie.j]) == math.inf:
             return None
-        etapes = []
         vers_i = s + distances[voie.i] <= voie.longueur - s + distances[voie.j]
-        etapes += [(x, y, voie.rang) for x, y in voie.troncon(s, 0.0 if vers_i else voie.longueur)]
-        n = voie.i if vers_i else voie.j
+        return self._d_un_bout(voie, s, voie.i if vers_i else voie.j, noeud, fin, sans)
+
+    def _d_un_bout(self, voie, s, n, noeud, fin, sans) -> list:
+        """La route qui quitte une voie par son bout `n`, le plus court chemin de là au nœud, puis `fin` (`route_dedans`)."""
+        suivants = self.arbre(noeud, sans)[1]
+        etapes = [(x, y, voie.rang) for x, y in voie.troncon(s, 0.0 if n == voie.i else voie.longueur)]
         while n != noeud:
             suivante = self.voies[suivants[n]]
             avant = suivante.i == n
@@ -333,6 +336,15 @@ class Place:
         par_i = self.distance_dedans(voie, s, vers.i, sans) + bout
         par_j = self.distance_dedans(voie, s, vers.j, sans) + vers.longueur - bout
         return self.route_dedans(voie, s, vers.i if par_i <= par_j else vers.j, (vers, bout), sans)
+
+    def demi_tour(self, voie, s, noeud, vers, bout, sans) -> list | None:
+        """Les étapes de l'abscisse `s` d'une voie à l'abscisse `bout` d'une autre, ou de la même, quand on quitte la
+        première par ce bout-là sans la reprendre : on revient à elle par l'autre. None si rien n'y mène."""
+        sans = sans | {voie.rang}
+        choix = [(self.arbre(n, sans)[0][noeud] + reste, n) for n, reste in ((vers.i, bout), (vers.j, vers.longueur - bout))
+                 if vers is not voie or n != noeud]
+        longueur, arrivee = min(choix)
+        return None if longueur == math.inf else self._d_un_bout(voie, s, noeud, arrivee, (vers, bout), sans)
 
     # --- Dehors ---
 
@@ -640,7 +652,7 @@ def dresser(entree) -> Place:
     refuge = coeur
     if entree.chateau:
         refuge = _poser_le_chateau(reseau, portes, porte_du_chateau, milieu_du_chateau)
-    _relier(reseau, coeur)
+    _relier(reseau, coeur, cloture, emprises)
     maisons = tuple(((ouest + est) * _MOITIE, (sud + nord) * _MOITIE) for (ouest, est, sud, nord), _coins in emprises)
     return Place(entree, cloture, anneau, tuple(pans), tuple(portes), tuple(reseau.noeuds), tuple(reseau.voies), coeur,
                  refuge, demi_place, maisons)
@@ -663,8 +675,12 @@ def _poser_le_chateau(reseau, portes, porte, milieu) -> int:
     return dedans
 
 
-def _relier(reseau, coeur):
-    """Un quartier que nulle voie ne joint à la place s'y rattache par son nœud le plus proche."""
+def _relier(reseau, coeur, cloture, emprises):
+    """Un quartier que nulle voie ne joint à la place s'y rattache par le lien le plus court qui ne traverse ni maison ni
+    mur ; faute d'un tel lien, par le plus court."""
+    def barre(a, b) -> bool:
+        return _traverse(a, b, emprises) or any(se_coupent(a, b, c, d) for c, d in zip(cloture, (*cloture[1:], cloture[0])))
+
     while True:
         voisins = {}
         for voie in reseau.voies:
@@ -679,7 +695,8 @@ def _relier(reseau, coeur):
         seuls = [n for n in range(len(reseau.noeuds)) if n not in joints]
         if not seuls:
             return
-        _ecart, seul, joint = min((_distance(reseau.noeuds[s], reseau.noeuds[j]), s, j) for s in seuls for j in sorted(joints))
+        liens = sorted((_distance(reseau.noeuds[s], reseau.noeuds[j]), s, j) for s in seuls for j in joints)
+        _ecart, seul, joint = next((lien for lien in liens if not barre(*(reseau.noeuds[n] for n in lien[1:]))), liens[0])
         reseau.voie(COULOIR, [None, None], _LARGEUR_DU_COULOIR_M, seul, joint)
 
 
