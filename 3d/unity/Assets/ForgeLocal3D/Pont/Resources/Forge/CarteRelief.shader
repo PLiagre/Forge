@@ -89,7 +89,7 @@ Shader "Forge/CarteRelief"
             static const float PLANCHER = 0.02;
             // La frontière et la côte ont une demi-largeur en km, tenue entre deux demi-largeurs en pixels : au plus près, un trait de plume.
             static const float FORCE_DU_LISERE = 0.8;
-            static const float FRONTIERE_KM = 0.3, FRONTIERE_PX = 1.1, FRONTIERE_MAX_PX = 1.7, COTE_KM = 0.18, COTE_PX = 0.7, COTE_MAX_PX = 1.4, BORD_PX = 0.5;
+            static const float FRONTIERE_KM = 0.3, FRONTIERE_PX = 1.0, FRONTIERE_MAX_PX = 1.15, COTE_KM = 0.18, COTE_PX = 0.7, COTE_MAX_PX = 1.4, BORD_PX = 0.5;
             // Le bord des lieux : sa force de près, et les km par pixel où il commence à s'effacer, puis a disparu.
             static const float BORD_PRES = 0.32, BORD_PRES_KM = 0.35, BORD_LOIN_KM = 1.4;
             // Les lignes d'eau, en km du rivage, et ce que chacune couvre de la mer ; elles s'effacent quand un pixel
@@ -124,73 +124,96 @@ Shader "Forge/CarteRelief"
             // Les trois soles d'un finage, au fil de l'année : le blé d'hiver, le blé de mars, la jachère.
             float3 Sole(float sole, float jour)
             {
-                const float3 TENDRE = TEINTE(126, 138, 72), VERT = TEINTE(108, 132, 54), OR = TEINTE(212, 180, 104), CHAUME = TEINTE(196, 172, 120), LABOUR = TEINTE(128, 100, 70), FRICHE = TEINTE(146, 140, 88);
+                const float3 TENDRE = TEINTE(122, 134, 76), VERT = TEINTE(110, 128, 62), OR = TEINTE(200, 172, 106), CHAUME = TEINTE(186, 167, 122), LABOUR = TEINTE(126, 101, 75), FRICHE = TEINTE(140, 138, 92);
                 float3 c;
                 if (sole < 1.0) { c = lerp(TENDRE, VERT, Depuis(jour, 80, 40)); c = lerp(c, OR, Depuis(jour, 152, 38)); c = lerp(c, CHAUME, Depuis(jour, 212, 22)); c = lerp(c, LABOUR, Depuis(jour, 256, 22)); return lerp(c, TENDRE, Depuis(jour, 304, 40)); }
                 if (sole < 2.0) { c = lerp(LABOUR, TENDRE, Depuis(jour, 92, 32)); c = lerp(c, VERT, Depuis(jour, 126, 26)); c = lerp(c, OR * 0.93, Depuis(jour, 168, 38)); c = lerp(c, CHAUME, Depuis(jour, 226, 22)); return lerp(c, LABOUR, Depuis(jour, 300, 40)); }
                 c = lerp(FRICHE * 0.9, TENDRE, Depuis(jour, 95, 30)); c = lerp(c, LABOUR * 1.12, Depuis(jour, 160, 24)); c = lerp(c, FRICHE, Depuis(jour, 205, 40)); return lerp(c, LABOUR, Depuis(jour, 262, 24));
             }
-            // Les champs d'un finage : des blocs d'une même sole, coupés en parcelles d'un demi-kilomètre couchées dans le même sens.
-            float3 LesChamps(float2 km, float kmParPixel, float jour, float4 longs)
+            // Les champs d'un finage : à chaque quartier sa sole, sa vigne ou ses arbres ; à chaque lanière son grain, son avance et parfois autre chose que ses voisines.
+            float3 LesChamps(float2 km, SolIci sol, float kmParPixel, float jour, float3 temps, float3 herbe, float4 fins, out float2 rides)
             {
-                float de_loin = smoothstep(0.22, 0.6, kmParPixel); float3 moyenne = (Sole(0.5, jour) + Sole(1.5, jour) + Sole(2.5, jour)) / 3.0;
-                if (de_loin >= 1.0) return moyenne;
-                float2 finage = floor(km / 6.7 + 0.9 * (longs.gb - 0.5)); float angle = 3.1416 * Hasard(finage + 0.5), co, si; sincos(angle, si, co);
-                float2 q = float2(co * km.x + si * km.y, co * km.y - si * km.x) / float2(1.05, 0.5); float cle = finage.x * 17.0 + finage.y * 131.0;
-                q.x += 0.7 * Hasard(float2(floor(q.y / 3.0), cle)); float2 bloc = floor(q / float2(2.0, 3.0)), parcelle = floor(q), f = q - parcelle;
-                float3 c = Sole(3.0 * Hasard(bloc + cle), jour + 12.0 * (Hasard(bloc + cle + 5.0) - 0.5)); c *= 0.88 + 0.24 * Hasard(parcelle + cle + 0.5);
-                float bord = min(min(f.x, 1.0 - f.x) * 1.05, min(f.y, 1.0 - f.y) * 0.5); c = lerp(c, TEINTE(92, 92, 56), 0.5 * (1.0 - smoothstep(0.02, 0.02 + max(0.03, kmParPixel), bord)));
-                return lerp(c, moyenne, de_loin);
+                float3 moyenne = (Sole(0.5, jour) + Sole(1.5, jour) + Sole(2.5, jour)) / 3.0; rides = 0; if (sol.quartiers <= 0.0) return moyenne;
+                Parcelle q = sol.parcelle; int culture = Culture(q, temps); float h = q.hasard, ete = smoothstep(108.0, 145.0, jour) * (1.0 - smoothstep(298.0, 318.0, jour)), nette = sol.finesse * saturate((q.large / kmParPixel - 1.5) / 2.0); float2 travers = float2(-q.sens.y, q.sens.x), suivi = float2(dot(km, q.sens), dot(km, travers)); float3 c;
+                if (culture == 2) c = herbe * lerp(float3(1, 1, 1), float3(1.16, 1.02, 0.82), saturate((temps.y - 11.5) / 2.0));
+                else if (culture == 1)
+                {
+                    // Des rangs de ceps sur une terre claire.
+                    float3 terre = lerp(TEINTE(160, 138, 104), TEINTE(176, 152, 116), fins.g), cep = lerp(TEINTE(112, 90, 66), lerp(TEINTE(102, 120, 58), TEINTE(166, 112, 54), smoothstep(262.0, 290.0, jour)), ete); float pas = 0.085, t = abs(frac(suivi.y / pas) - 0.5) * 2.0, flou = 2.0 * kmParPixel / pas;
+                    c = lerp(terre, cep, lerp(smoothstep(0.42 - flou, 0.42 + flou, t), 0.56, saturate(flou * 0.9)));
+                }
+                else
+                {
+                    float sole = 3.0 * Hasard(float2(q.cle, 7.5)), autre = h > 0.86 ? 3.0 * frac(h * 41.3) : sole; float3 commune = Sole(sole, jour + 6.0 * (Hasard(float2(q.cle, 19.5)) - 0.5)), mienne = Sole(autre, jour + 16.0 * (frac(h * 17.7) - 0.5));
+                    // Quelques lanières de fèves, de pois ou de chanvre.
+                    if (h < 0.075) mienne = lerp(mienne, TEINTE(104, 122, 68), ete); c = lerp(commune, mienne, nette);
+                }
+                c *= lerp(1.0, lerp(0.86, 1.13, frac(h * 7.31)), nette) * lerp(0.93, 1.07, Hasard(float2(q.cle, 3.5)));
+                // Labourée toujours vers son milieu, une lanière fait un dos entre deux raies ; l'herbe tient à ses bouts.
+                float bombe = 2.0 * q.enTravers - 1.0; c *= 1.0 - 0.24 * nette * smoothstep(0.5, 1.0, abs(bombe)); rides = travers * bombe * abs(bombe) * -0.11 * nette;
+                float auBout = min(q.auLong, 1.0 - q.auLong) * q.longue; c = lerp(c, herbe * 0.95, 0.6 * nette * (1.0 - smoothstep(0.018, 0.018 + max(0.02, kmParPixel), auBout)));
+                c *= lerp(float3(1, 1, 1), Grain(LABOUR, suivi, 4.1, kmParPixel), 0.5); return lerp(moyenne, c, sol.quartiers);
             }
-            // La couleur du sol d'une place, sans la lumière ; et la pente que sa matière y ajoute.
-            float3 LaTerre(float2 km, float2 uv, float h, float2 pente, float kmParPixel, float eauKm, out float2 rides)
+            // Le bord d'un quartier : le talus d'une haie, un chemin clair, ou une simple bande d'herbe. `force` : ce qu'il couvre.
+            float3 LeBord(Parcelle q, float haies, float3 herbe, float4 fins, float kmParPixel, out float force)
+            {
+                bool haie = q.haie < haies, chemin = !haie && q.haie > 0.60; float demi = (haie ? 0.050 : chemin ? 0.026 : 0.030) * lerp(0.75, 1.25, fins.b);
+                force = (haie ? 0.80 : chemin ? 0.62 : 0.30) * saturate(2.4 * demi / kmParPixel) * lerp(1.0, 0.45, smoothstep(0.05, 0.12, kmParPixel)) * (1.0 - smoothstep(demi, demi + max(0.02, kmParPixel), q.auBord)); return haie ? TEINTE(80, 92, 52) * (0.75 + 0.5 * fins.g) : chemin ? TEINTE(176, 156, 120) * (0.9 + 0.2 * fins.r) : herbe;
+            }
+            // La couleur du sol d'une place, sans la lumière ; et la pente que sa matière y ajoute. `arete` : de -1 au fond d'un ravin à 1 sur une arête.
+            float3 LaTerre(float2 km, float2 uv, float h, float2 pente, float arete, float kmParPixel, float eauKm, out float2 rides)
             {
                 float raide = length(pente), jourDeLAn = _TerreDate.w; float3 temps = Temps(uv, h); float pluie = temps.z; rides = 0;
-                Place ici = NoterIci(km, uv, h, raide, pluie, eauKm, kmParPixel); Notes n = ici.notes; float4 longs = ici.longs, courts = ici.courts, fins = ici.fins;
-                float4 flou = max(float4(0.03, 0.012, 0.02, 0.03), 0.7 * float4(fwidth(n.sec), fwidth(n.ecart), fwidth(n.herbe), fwidth(n.nu)));
-                Couvert c = Partager(n, LireLesSeuils(uv), flou);
+                Place ici = NoterIci(km, uv, h, raide, pluie, eauKm, kmParPixel); float4 courts = ici.courts, fins = ici.fins; float4 flou = max(float4(0.03, 0.012, 0.02, 0.03), 0.7 * float4(fwidth(ici.notes.sec), fwidth(ici.notes.ecart), fwidth(ici.notes.herbe), fwidth(ici.notes.nu)));
+                // La roche perce sur les arêtes, et l'herbe descend dans les creux.
+                ici.notes.nu += 0.11 * arete; SolIci sol = Couvrir(km, uv, ici, pluie, eauKm, kmParPixel, flou); Couvert c = sol.couvert; Parcelle q = sol.parcelle;
                 // Là où l'année est plus chaude, elle avance ; au froid, elle retarde.
                 float jour = fmod(jourDeLAn + clamp((temps.y - 10.8) * 6.0, -40.0, 60.0) + 365.0, 365.0), ete = smoothstep(105.0, 150.0, jour) * (1.0 - smoothstep(268.0, 312.0, jour));
                 float sec = saturate((0.62 - pluie) / 0.3) * smoothstep(150.0, 200.0, jour) * (1.0 - smoothstep(290.0, 330.0, jour)), aride = saturate((0.34 - pluie) / 0.2), desert = saturate((0.17 - pluie) / 0.09);
-                float3 couleur = 0;
-                if (c.champs > 0.004) couleur += c.champs * LesChamps(km, kmParPixel, jour, longs) * lerp(float3(1, 1, 1), Grain(LABOUR, km, 5.3, kmParPixel), 0.45);
+                // L'herbe : plus verte au bord de l'eau et dans les fonds, plus jaune sur ce qui sèche ; d'un clos à l'autre, fauchée ou non.
+                float frais = saturate(1.0 - eauKm / 1.4) * (1.0 - aride); float3 herbe = lerp(TEINTE(136, 129, 90), TEINTE(120, 131, 74), ete); herbe = lerp(herbe, TEINTE(172, 158, 102), 0.75 * sec * (1.0 - 0.6 * frais)); herbe = lerp(herbe, lerp(TEINTE(124, 122, 78), TEINTE(98, 122, 62), ete), 0.55 * frais);
+                herbe *= 0.84 + 0.32 * fins.r; float3 couleur = 0;
+                if (c.champs > 0.004) { float2 r; couleur += c.champs * LesChamps(km, sol, kmParPixel, jour, temps, herbe, fins, r); rides += c.champs * r; }
                 if (c.pres > 0.004)
                 {
-                    float3 pres = lerp(TEINTE(136, 130, 86), TEINTE(120, 136, 70), ete); pres = lerp(pres, TEINTE(172, 160, 98), 0.75 * sec);
-                    couleur += c.pres * pres * (0.86 + 0.28 * fins.r) * lerp(float3(1, 1, 1), Grain(PRE, km, 6.1, kmParPixel), 0.7);
+                    float clos = Hasard(float2(q.cle, 23.5)); float3 pres = herbe * lerp(float3(1, 1, 1), lerp(float3(0.90, 0.96, 0.92), float3(1.17, 1.08, 0.90), clos), sol.quartiers);
+                    couleur += c.pres * pres * lerp(float3(1, 1, 1), Grain(PRE, km, 6.1, kmParPixel), 0.7);
                 }
+                if (sol.quartiers > 0.0 && c.champs + c.pres > 0.004) { float force; float3 bord = LeBord(q, PartDesHaies(pluie, temps.y), herbe * 0.94, fins, kmParPixel, force); couleur = lerp(couleur, bord * (c.champs + c.pres), force * saturate(c.champs + c.pres) * sol.quartiers); }
                 if (c.bois > 0.004)
                 {
-                    float3 feuillus = lerp(TEINTE(104, 90, 72), TEINTE(100, 122, 62), smoothstep(98.0, 132.0, jour)); feuillus = lerp(feuillus, TEINTE(74, 92, 50), smoothstep(135.0, 175.0, jour));
+                    float3 feuillus = lerp(TEINTE(104, 90, 72), TEINTE(94, 114, 60), smoothstep(98.0, 132.0, jour)); feuillus = lerp(feuillus, TEINTE(70, 86, 48), smoothstep(135.0, 175.0, jour));
                     feuillus = lerp(feuillus, TEINTE(138, 108, 66), smoothstep(262.0, 292.0, jour)); feuillus = lerp(feuillus, TEINTE(104, 90, 72), smoothstep(306.0, 334.0, jour));
-                    float froid = saturate((8.2 - temps.y) / 3.5 + 0.5 * (courts.g - 0.5)); float3 bois = lerp(feuillus, TEINTE(54, 68, 48), froid);
-                    couleur += c.bois * bois * (0.68 + 0.5 * fins.g * (0.6 + 0.8 * fins.b)) * lerp(float3(1, 1, 1), Grain(SOUS_BOIS, km, 4.3, kmParPixel), 0.5);
+                    float froid = saturate((8.2 - temps.y) / 3.5 + 0.5 * (courts.g - 0.5)); float3 bois = lerp(feuillus, TEINTE(52, 65, 47), froid); bois = lerp(bois, TEINTE(96, 96, 62), 0.6 * saturate((0.62 - pluie) / 0.3));
+                    couleur += c.bois * bois * (0.66 + 0.5 * fins.g * (0.6 + 0.8 * fins.b)) * lerp(float3(1, 1, 1), Grain(SOUS_BOIS, km, 4.3, kmParPixel), 0.5);
                 }
                 if (c.landes > 0.004)
                 {
-                    float alpin = saturate((5.0 - temps.y) / 3.0); float3 landes = lerp(TEINTE(146, 128, 90), TEINTE(140, 134, 82), ete); landes = lerp(landes, lerp(TEINTE(150, 138, 98), TEINTE(128, 136, 80), ete), alpin);
-                    landes = lerp(landes, TEINTE(186, 166, 116), 0.7 * sec); landes = lerp(landes, TEINTE(200, 178, 130), aride); landes = lerp(landes, TEINTE(218, 190, 138), desert);
-                    couleur += c.landes * landes * (0.86 + 0.28 * fins.b) * lerp(float3(1, 1, 1), Grain(HERBE_SECHE, km, 7.3, kmParPixel), 0.6);
+                    float alpin = saturate((5.0 - temps.y) / 3.0); float3 landes = lerp(TEINTE(144, 127, 92), TEINTE(136, 131, 82), ete); landes = lerp(landes, lerp(TEINTE(148, 137, 100), TEINTE(124, 133, 80), ete), alpin);
+                    // La bruyère rosit une lande à la fin de l'été.
+                    landes = lerp(landes, TEINTE(136, 112, 106), 0.5 * smoothstep(0.52, 0.68, courts.r) * smoothstep(0.35, 0.6, fins.g) * (1.0 - alpin) * saturate((pluie - 0.5) / 0.2) * lerp(0.4, 1.0, smoothstep(195.0, 225.0, jour) * (1.0 - smoothstep(262.0, 285.0, jour))));
+                    landes = lerp(landes, TEINTE(184, 164, 116), 0.7 * sec); landes = lerp(landes, TEINTE(198, 174, 128), aride); landes = lerp(landes, TEINTE(216, 188, 138), desert);
+                    couleur += c.landes * landes * (0.80 + 0.40 * fins.b) * lerp(float3(1, 1, 1), Grain(HERBE_SECHE, km, 7.3, kmParPixel), 0.6);
                 }
                 if (c.marais > 0.004)
                 {
-                    float mare = smoothstep(0.55, 0.62, fins.a); float3 marais = lerp(lerp(TEINTE(128, 122, 80), TEINTE(98, 110, 70), ete), TEINTE(74, 94, 98), 0.7 * mare);
-                    couleur += c.marais * marais * lerp(float3(1, 1, 1), Grain(PRE, km, 5.1, kmParPixel), 0.6);
+                    float mare = smoothstep(0.55, 0.62, fins.a); float3 marais = lerp(lerp(TEINTE(128, 122, 82), TEINTE(98, 109, 70), ete), TEINTE(70, 88, 92), 0.75 * mare);
+                    couleur += c.marais * marais * (0.86 + 0.28 * fins.g) * lerp(float3(1, 1, 1), Grain(PRE, km, 5.1, kmParPixel), 0.6);
                 }
                 if (c.roche > 0.004)
                 {
-                    // Sous la limite des arbres, la roche ne perce que par bancs dans l'herbe rase ; plus haut, elle est nue.
-                    float nue = max(saturate((4.4 - temps.y + 1.6 * (courts.r - 0.5)) / 3.0), max(aride, smoothstep(0.35, 0.6, raide)));
-                    float3 pierre = lerp(TEINTE(132, 124, 116), TEINTE(178, 150, 116), aride), rase = lerp(TEINTE(152, 142, 104), TEINTE(140, 142, 92), ete);
-                    float3 roche = lerp(lerp(rase, pierre, 0.25 + 0.6 * smoothstep(0.5, 0.75, fins.a)), pierre, nue) * (0.84 + 0.32 * lerp(fins.r, courts.a, 0.4));
+                    // Sous la limite des arbres, la roche ne perce que par bancs dans l'herbe rase ; plus haut, elle est nue, et l'éboulis coule dans les ravins.
+                    float nue = max(saturate((0.6 - temps.y + 2.2 * (courts.r - 0.5)) / 2.6), max(aride, smoothstep(0.26, 0.52, raide + 0.20 * arete + 0.10 * (fins.a - 0.5))));
+                    float3 pierre = lerp(lerp(TEINTE(118, 112, 106), TEINTE(158, 150, 138), saturate(0.5 + 0.8 * arete)), TEINTE(180, 152, 118), aride), rase = lerp(TEINTE(152, 142, 106), lerp(TEINTE(118, 134, 78), TEINTE(142, 140, 96), smoothstep(2.6, 0.2, temps.y)), ete); pierre = lerp(pierre, lerp(TEINTE(146, 138, 128), TEINTE(196, 168, 130), aride), 0.6 * smoothstep(0.15, 0.7, -arete) * smoothstep(0.42, 0.6, fins.r));
+                    float3 roche = lerp(lerp(rase, pierre, 0.10 + 0.6 * smoothstep(0.55, 0.8, fins.a + 0.3 * arete)), pierre, nue) * (0.82 + 0.36 * lerp(fins.r, courts.a, 0.4));
                     // La falaise de Chambéry tire sur le mauve et l'ocre : on n'en garde presque que les clairs et les sombres.
-                    float3 grainDeRoche = Grain(FALAISE, km, 13.0, kmParPixel); grainDeRoche = lerp(dot(grainDeRoche, float3(0.3, 0.59, 0.11)).xxx, grainDeRoche, 0.3);
-                    couleur += c.roche * roche * lerp(float3(1, 1, 1), grainDeRoche, 0.85); rides += c.roche * lerp(0.35, 1.0, nue) * (0.42 * Rides(FALAISE, km, 13.0, kmParPixel) + 0.3 * Rides(ROCHER, km, 5.1, kmParPixel));
+                    float3 grainDeRoche = Grain(FALAISE, km, 9.0, kmParPixel); grainDeRoche = lerp(dot(grainDeRoche, float3(0.3, 0.59, 0.11)).xxx, grainDeRoche, 0.3);
+                    couleur += c.roche * roche * lerp(float3(1, 1, 1), grainDeRoche, 0.85); rides += c.roche * lerp(0.35, 1.0, nue) * (0.42 * Rides(FALAISE, km, 9.0, kmParPixel) + 0.3 * Rides(ROCHER, km, 3.7, kmParPixel));
                 }
                 // De loin, un champ et un bois tiennent dans un pixel : la terre se fond dans sa teinte moyenne, et ne sème plus de taches sous la couleur des pays.
                 couleur = lerp(couleur, lerp(lerp(TEINTE(138, 136, 88), TEINTE(196, 176, 126), aride), TEINTE(214, 188, 138), desert), lerp(smoothstep(FOND_PRES_KM, FOND_LOIN_KM, kmParPixel), 1.0, 0.85 * _TerreVue.w));
-                // La neige : là où il gèle ce jour, moins sur ce qui est raide ; et toute l'année là où même l'année gèle.
-                float grain = 2.4 * (courts.b - 0.5) + 1.8 * (fins.a - 0.5), tient = smoothstep(1.3, 0.5, raide);
+                // La neige : là où il gèle ce jour, moins sur ce qui est raide et sur les arêtes que le vent balaie ; et toute l'année là où même l'année gèle.
+                float grain = 2.4 * (courts.b - 0.5) + 1.8 * (fins.a - 0.5) + 1.5 * arete, tient = smoothstep(1.3, 0.5, raide);
                 float dHiver = smoothstep(1.2, -1.8, temps.x + grain) * lerp(0.3, 1.0, tient) * saturate(pluie / 0.25), glaciers = smoothstep(-2.2, -4.6, temps.y + 0.8 * grain) * lerp(0.12, 1.0, tient);
                 float neige = max(dHiver * (1.0 - 0.42 * c.bois), glaciers);
                 if (neige > 0.004) { couleur = lerp(couleur, TEINTE(236, 240, 247) * lerp(float3(1, 1, 1), Grain(NEIGE, km, 8.0, kmParPixel), 0.35), neige); rides *= 1.0 - 0.6 * neige; }
@@ -211,15 +234,14 @@ Shader "Forge/CarteRelief"
                 l.pixel = max(length(float2(dot(n, dx), dot(n, dy))), 1e-6); l.px = l.km / l.pixel;
                 return l;
             }
-            // Une eau vue de près : claire à ses bords, où le fond se devine, sombre en son milieu, et ridée d'un vent qui passe ; de plus
-            // haut, un aplat. `fond` va de 0 à la rive à 1 au plus profond ; `houle` est la force des rides, et `ampleur` leur taille.
-            float3 Rider(float3 eau, float fond, float houle, float ampleur, float2 km, float pres)
+            // Une eau vue de près : claire et verte à ses bords, où le fond se devine, sombre en son milieu ; le vent y passe par risées larges et douces, et des
+            // rides fines, étirées en travers de lui, y accrochent le jour. De plus haut, un aplat. `fond` va de 0 à la rive à 1 au plus profond.
+            float3 Rider(float3 eau, float fond, float houle, float2 km, float kmParPixel, float pres)
             {
                 if (pres <= 0.0) return eau;
-                // Deux trains de rides, étirés chacun en travers de son vent et de biais l'un sur l'autre.
-                float2 un = float2(dot(km, float2(0.35, 0.94)) + 0.010 * _Time.y, 2.6 * dot(km, float2(-0.94, 0.35))), deux = float2(dot(km, float2(0.82, -0.57)) - 0.008 * _Time.y, 2.2 * dot(km, float2(0.57, 0.82)));
-                float rides = Bruit(un, 9.7 * ampleur).b + Bruit(deux, 6.1 * ampleur).r - 1.0;
-                return eau * lerp(float3(1, 1, 1), lerp(float3(1.24, 1.20, 1.08), float3(0.74, 0.83, 0.90), fond) * (1.0 + houle * rides), pres);
+                float2 un = float2(dot(km, float2(0.55, 0.83)) + 0.012 * _Time.y, 0.62 * dot(km, float2(-0.83, 0.55))), deux = float2(dot(km, float2(-0.38, 0.92)) - 0.009 * _Time.y, 0.56 * dot(km, float2(-0.92, -0.38)));
+                float risees = BruitA(km + 0.03 * _Time.y, 29.0, 2.0).g - 0.5, rides = Fines(un, 7.3, kmParPixel).x + Fines(deux, 5.1, kmParPixel).x;
+                float3 profonde = lerp(float3(1.34, 1.26, 1.02), float3(0.60, 0.72, 0.80), fond) * (1.0 + 0.16 * risees + houle * rides); return eau * lerp(float3(1, 1, 1), profonde, pres) + pres * TEINTE(120, 134, 140) * 0.5 * saturate(houle * rides - 0.16);
             }
             // Ce que couvre un trait de cette demi-largeur, à cette distance de son axe, en pixels.
             float Trait(float distance, float demi) { return 1.0 - smoothstep(demi - 0.5, demi + 0.5, distance); }
@@ -272,31 +294,23 @@ Shader "Forge/CarteRelief"
                 Lecture auBord = Lire(s, poids, f, dx, dy);
                 bool terre = teinte[ici].a > 0.5, terreIci = terre || (voisine && teinte[enFace].a > 0.5);
 
-                // Le relief, creusé de près des sillons de ses versants ; sa pente dessinée croît quand la vue s'éloigne et le lisse.
-                float2 pente; float h = Relief(km, kmParPixel, pente), raide = length(pente), pres = 1.0 - smoothstep(0.12, 0.42, kmParPixel);
-                float2 rives = AuxRives(uv); float demi, auCours = _TerreEtat.y > 0.5 ? AuCours(km, 0.0, demi) : 1e3, eau = min(rives.x, auCours);
-                float3 nue = TEINTE(150, 144, 104); float2 pentePeinte = pente, rides = 0; if (terreIci && _TerreEtat.x > 0.5) nue = LaTerre(km, uv, h, pente, kmParPixel, rives.y, rides);
-                // Au pied d'un bourg, l'herbe est usée : la terre battue de ses rues et de ses abords.
-                float auBourg = AuBourg(km, (uint)leNumero); if (auBourg < 1.6)
+                // Le relief et ses ravins ; sa pente dessinée croît quand la vue s'éloigne et le lisse.
+                float2 pente; float arete, h = Relief(km, kmParPixel, pente, arete), pres = 1.0 - smoothstep(0.12, 0.42, kmParPixel);
+                float2 rives = AuxRives(uv); float demi, auCours = _TerreEtat.y > 0.5 ? AuCours(km, 0.0, demi) : 1e3;
+                float3 nue = TEINTE(150, 144, 104); float2 pentePeinte = pente, rides = 0; if (terreIci && _TerreEtat.x > 0.5) nue = LaTerre(km, uv, h, pente, arete, kmParPixel, rives.y, rides);
+                // Entre les maisons d'un bourg, l'herbe est rase et usée par plaques.
+                float4 leBourg = _TerreBourgs[(uint)leNumero]; float coeur = _TerreButtes[(uint)leNumero].w * _TerreBourg.x;
+                if (coeur > 0.0 && _TerreBourg.y > 0.0)
                 {
-                    float4 bosses = Bruit(km, 3.7); float battue = (1.0 - smoothstep(0.62, 1.12, auBourg + 0.5 * (bosses.g - 0.5))) * 0.86 * _TerreBourg.y;
-                    nue = lerp(nue, lerp(TEINTE(168, 146, 112), TEINTE(140, 118, 88), bosses.r) * lerp(float3(1, 1, 1), Grain(BOUE, km, 3.1, kmParPixel), 0.6), battue);
+                    float4 bosses = BruitA(km, 1.7, NiveauDuBruit(1.7, kmParPixel)); float rase = (1.0 - smoothstep(coeur - 0.5, coeur + 0.1, length(km - leBourg.xy) + 0.9 * (bosses.g - 0.5))) * _TerreBourg.y;
+                    if (rase > 0.0) nue = lerp(nue, lerp(TEINTE(132, 130, 84), TEINTE(154, 137, 106), smoothstep(0.42, 0.62, bosses.r)), rase * lerp(0.35, 0.7, bosses.b) * (1.0 - smoothstep(1.2, -1.8, Temps(uv, h).x)));
                 }
-                if (terreIci && pres > 0.0 && raide > 0.01)
-                {
-                    float2 travers = float2(-pente.y, pente.x) / raide; float ampleur = pres * saturate(raide / 0.12) * saturate(eau / 0.6) * min(raide, 0.55);
-                    pentePeinte += ampleur * (0.15 * Sillons(km / 1.9, travers, 7.0).yz + 0.10 * Sillons(km / 0.8, travers, 7.0).yz * (1.0 - smoothstep(0.07, 0.2, kmParPixel)));
-                }
+                nue *= 1.0 + 0.55 * Fines(km, 5.9, kmParPixel).x;
                 pentePeinte += rides * (1.0 - smoothstep(0.3, 0.9, kmParPixel));
-                float vigueur = 2.3 + 0.45 * clamp(log2(max(kmParPixel, 0.05) / 0.4), 0.0, 3.0);
-                float3 normale = normalize(float3(-pentePeinte.x * vigueur, 1.0, -pentePeinte.y * vigueur));
-                float2 uvRelief = VersLeRelief(km); float portee = _TerreOmbres.Sample(sampler_TrilinearClamp, uvRelief);
-                // Un fond de vallée voit moins de ciel qu'une crête : ce que l'altitude perd sur celle d'alentour.
-                float creux = AltitudeDeLoin(uvRelief, 3.6) - h, ciel = clamp(1.0 - creux / 2600.0, 0.72, 1.14);
-                float3 lumiere = Lumiere(normale, lerp(0.42, 1.0, portee)) * ciel;
+                float3 lumiere = LumiereDuSol(km, h, pentePeinte, arete, kmParPixel);
 
                 // De près, toute eau proche d'une terre a la couleur des rivières et des lacs ; de loin, celle que l'interface donne au rivage.
-                float3 douce = lerp(lerp(_Rivage.rgb, TEINTE(98, 134, 146), 0.6) * 0.98, _Rivage.rgb, max(_TerreVue.w, toujours)), mer = lerp(douce, _Mer.rgb, _TerreLoin.Sample(sampler_LinearClamp, uv).x);
+                float3 douce = lerp(lerp(_Rivage.rgb, TEINTE(84, 114, 118), 0.85), _Rivage.rgb, max(_TerreVue.w, toujours)), mer = lerp(douce, _Mer.rgb, _TerreLoin.Sample(sampler_LinearClamp, uv).x);
                 // Hors de la carte, le papier : la grille dit de 0 à 1 où l'on est autour de la coupe, à mi-chemin sur elle, et la mer
                 // s'y fond sans marche ; plus loin, le papier fonce à peine.
                 // L'estompe vaut 1 de part et d'autre de la coupe : un pixel que la grille des lieux, plus fine, donne à la mer
@@ -305,7 +319,7 @@ Shader "Forge/CarteRelief"
                 float2 auDela = SAMPLE_TEXTURE2D(_HorsCarte, sampler_LinearClamp, uv).rg; float hors = max(smoothstep(0.0, 1.0, auDela.r), estompe);
                 for (k = 0; k < 4; k++) s[k] = cote[k] * (numero[k] != 0 ? 1.0 : -1.0);
                 Lecture aLaCote = Lire(s, poids, f, dx, dy);
-                if (aLaCote.px < 1.0) mer = Rider(mer, smoothstep(0.0, 2.5, -aLaCote.km), lerp(0.4, 0.2, smoothstep(2.0, 9.0, -aLaCote.km)), 4.3, km, pres);
+                if (aLaCote.px < 1.0) mer = Rider(mer, 0.8 * smoothstep(0.0, 3.0, -aLaCote.km), 1.5, km, kmParPixel, pres);
                 mer = lerp(mer, lerp(_Papier.rgb, _Mer.rgb, PAPIER_AU_LARGE * (1.0 - auDela.g)), hors);
 
                 // La terre nue, puis ses eaux douces : un cours plus fin qu'un pixel s'efface au lieu de papilloter.
@@ -314,10 +328,13 @@ Shader "Forge/CarteRelief"
                 {
                     paysage = nue * lumiere;
                     float mince = max(0.62 * kmParPixel, 0.0), cours = _TerreEtat.y > 0.5 ? AuCours(km, mince, demi) : 1e3, visible = smoothstep(0.10, 0.34, demi / kmParPixel);
-                    float rive = saturate(0.5 - cours / kmParPixel) * visible, lac = saturate(0.5 - rives.x / kmParPixel);
-                    paysage = lerp(paysage, paysage * 0.72, 0.6 * pres * visible * (1.0 - smoothstep(0.0, 0.22, cours)));
+                    // Une rive n'est pas droite ; elle a sa grève de sable et de galets, là où l'eau se retire, et son bord mouillé.
+                    float4 bosses = BruitA(km + 9.1, 2.3, NiveauDuBruit(2.3, kmParPixel)); cours += pres * min(0.30 * demi, 0.10) * 2.0 * (bosses.r - 0.5); float bordDeLac = rives.x + pres * 0.10 * (bosses.r - 0.5), greveKm = 0.03 + 0.42 * demi;
+                    float greve = pres * max(visible * (1.0 - smoothstep(0.4 * greveKm, greveKm, cours + 0.8 * greveKm * (bosses.g - 0.45))), 0.8 * (1.0 - smoothstep(0.03, 0.10, bordDeLac + 0.12 * (bosses.g - 0.4))));
+                    paysage = lerp(paysage, lerp(TEINTE(178, 166, 138), TEINTE(150, 143, 126), bosses.b) * lumiere, 0.78 * greve); paysage *= 1.0 - 0.42 * pres * max(visible * (1.0 - smoothstep(0.0, 0.045, cours)), 1.0 - smoothstep(0.0, 0.05, bordDeLac));
+                    float rive = saturate(0.5 - cours / kmParPixel) * visible, lac = saturate(0.5 - bordDeLac / kmParPixel);
                     mouille = max(rive, lac); onde = douce * (0.88 + 0.12 * lumiere.g);
-                    if (mouille > 0.0) onde = Rider(onde, max(smoothstep(0.0, 0.9, -cours / max(demi, 1e-3)), smoothstep(0.0, 0.7, -rives.x)), 0.45, 1.0, km, pres * smoothstep(0.8, 2.5, max(demi, -rives.x) / kmParPixel));
+                    if (mouille > 0.0) onde = Rider(onde, max(0.85 * smoothstep(0.0, 0.9, -cours / max(demi, 1e-3)), smoothstep(0.0, 1.3, -bordDeLac)), 0.5, km, kmParPixel, pres * smoothstep(0.8, 2.5, max(demi, -rives.x) / kmParPixel));
                     paysage = lerp(paysage, onde, mouille);
                 }
 
@@ -348,12 +365,11 @@ Shader "Forge/CarteRelief"
                 Lecture aLaFrontiere = Lire(s, poids, f, dx, dy);
                 uint c = (uint)lePays;
                 float3 teinteDuPays = LOAD_TEXTURE2D(_TeintesDesPays, int2(c % largeurPalette, c / largeurPalette)).rgb;
-                float bande = saturate(1.0 - aLaFrontiere.brute / LargeurDuLisere(kmParPixel));
-                float surTerre = terre ? 1.0 : 0.0;
+                                float surTerre = terre ? 1.0 : 0.0;
                 // De près, où la terre est nue, la bande porte la couleur du pays elle-même ; de loin, sur cette couleur, celle de son liseré.
-                float teintee = max(_TerreVue.w, toujours); float3 deLaBande = lerp(teinte[ici].a < 0.95 ? teinteDuPays : teinte[ici].rgb, teinteDuPays, teintee); bande = lerp(sqrt(bande), bande, teintee);
+                float teintee = max(_TerreVue.w, toujours); float3 deLaBande = lerp(teinte[ici].a < 0.95 ? teinteDuPays : teinte[ici].rgb, teinteDuPays, teintee); float bande = lerp(BandeDuPays(aLaFrontiere.brute, kmParPixel), FORCE_DU_LISERE * saturate(1.0 - aLaFrontiere.brute / LargeurDuLisere(kmParPixel)), teintee);
                 float3 peinte = deLaBande * lerp(float3(1, 1, 1), lumiere, 0.7), lavis = Laver(deLaBande, couleur);
-                couleur = lerp(couleur, lerp(lavis, peinte, teintee), lerp(1.0, BANDE_SUR_L_EAU, mouille * (1.0 - teintee)) * surTerre * (c > 0 ? 1.0 : 0.0) * lerp(LAVIS, FORCE_DU_LISERE, teintee) * bande * _ForceDesPays * _ForceDesLiseres * trace);
+                couleur = lerp(couleur, lerp(lavis, peinte, teintee), lerp(1.0, BANDE_SUR_L_EAU, mouille * (1.0 - teintee)) * surTerre * (c > 0 ? 1.0 : 0.0) * bande * _ForceDesPays * _ForceDesLiseres * trace);
                 // Le bord entre deux lieux de terre, léger de près, effacé de loin.
                 float entreTerres = voisine && teinte[enFace].a > 0.5 ? surTerre : 0.0;
                 couleur = lerp(couleur, _EncreDesBords.rgb, trace * entreTerres * BORD_PRES * (1.0 - mouille) * (1.0 - smoothstep(BORD_PRES_KM, BORD_LOIN_KM, kmParPixel)) * Trait(auBord.px, BORD_PX));
@@ -368,7 +384,7 @@ Shader "Forge/CarteRelief"
                 float3 auLarge = abs(-aLaCote.brute - EAUX_KM) / aLaCote.pixel;
                 // Ni lignes d'eau ni côte contre le papier : la coupe n'est pas un rivage, ni de son côté de mer, ni de son côté de terre estompée.
                 float pasDeRivage = 1.0 - hors;
-                float eaux = dot(EAUX, saturate(1.2 - auLarge)) * (1.0 - smoothstep(0.6, 1.1, kmParPixel)) * pasDeRivage;
+                float eaux = dot(EAUX, saturate(1.2 - auLarge)) * smoothstep(0.10, 0.24, kmParPixel) * (1.0 - smoothstep(0.6, 1.1, kmParPixel)) * pasDeRivage;
                 couleur = lerp(couleur, _EncreDesEaux.rgb, eaux);
                 // Là où un cours large se jette dans l'eau, le trait de la côte s'ouvre.
                 float ouverte = saturate(0.5 - auCours / kmParPixel) * smoothstep(0.6, 1.6, demi / kmParPixel);

@@ -61,15 +61,15 @@ namespace Forge.Pont.Tests {
         }
 
         // De loin, une case est la moyenne de celles qu'elle couvre : la dernière est la moyenne de toutes. Une terre plate ne porte
-        // aucune ombre ; un mur en porte une au sud-est, sur le côté que la lumière du nord-ouest ne voit pas.
+        // aucune ombre ; un mur en porte une à l'est, sur le côté que la lumière de l'ouest ne voit pas.
         [Test] public void De_loin_le_relief_garde_sa_moyenne_et_un_mur_porte_son_ombre() {
             var metres = new float[64 * 64]; for (int j = 0; j < 64; j++) for (int i = 0; i < 64; i++) metres[j * 64 + i] = i + j;
             ReliefDeCarte rampe = ReliefDeCarte.Des(64, 64, 0, 0, 1000, metres); var niveaux = rampe.Niveaux(); var dernier = niveaux[niveaux.Count - 1];
             Assert.IsTrue(dernier.largeur == 1 && dernier.hauteur == 1 && niveaux[0].largeur == 64); Assert.AreEqual(63f, dernier.cotes[0] / ReliefDeCarte.UNITES_PAR_METRE, .5f);
             Assert.IsTrue(ReliefDeCarte.Des(64, 64, 0, 0, 1000, new float[64 * 64]).Ombres(ReliefDeCarte.Des(64, 64, 0, 0, 1000, new float[64 * 64]).Niveaux(), .1, out int _, out int _).All(o => o == 255), "une terre plate porte une ombre");
-            for (int j = 0; j < 64; j++) for (int i = 0; i < 64; i++) metres[j * 64 + i] = i + (63 - j) > 60 && i + (63 - j) < 66 ? 3000f : 0f; // un mur du sud-ouest au nord-est
+            for (int j = 0; j < 64; j++) for (int i = 0; i < 64; i++) metres[j * 64 + i] = i > 28 && i < 34 ? 3000f : 0f; // un mur du sud au nord
             ReliefDeCarte mur = ReliefDeCarte.Des(64, 64, 0, 0, 1000, metres); byte[] ombres = mur.Ombres(mur.Niveaux(), .2, out int l, out int h);
-            Assert.IsTrue(l == 32 && h == 32); Assert.Less(ombres[14 * l + 18], 60, "au sud-est du mur, la lumière passe"); Assert.AreEqual(255, ombres[24 * l + 8], "au nord-ouest du mur, il fait de l'ombre");
+            Assert.IsTrue(l == 32 && h == 32); Assert.Less(ombres[16 * l + 18], 60, "à l'est du mur, la lumière passe"); Assert.AreEqual(255, ombres[16 * l + 8], "à l'ouest du mur, il fait de l'ombre");
         }
     }
 }

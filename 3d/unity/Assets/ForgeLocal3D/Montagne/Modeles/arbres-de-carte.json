@@ -1,0 +1,442 @@
+{
+ "cote": 128,
+ "colonnes": 16,
+ "rangees": 16,
+ "elevations": [
+  32,
+  46,
+  62,
+  85
+ ],
+ "soleil": 1.6,
+ "ciel": 1.1,
+ "silhouettes": [
+  {
+   "essence": "chene",
+   "nue": false,
+   "case": 0,
+   "milieu": 8.356,
+   "demi": 10.527
+  },
+  {
+   "essence": "chene",
+   "nue": true,
+   "case": 4,
+   "milieu": 8.356,
+   "demi": 10.527
+  },
+  {
+   "essence": "chene",
+   "nue": false,
+   "case": 8,
+   "milieu": 7.555,
+   "demi": 10.306
+  },
+  {
+   "essence": "chene",
+   "nue": true,
+   "case": 12,
+   "milieu": 7.555,
+   "demi": 10.306
+  },
+  {
+   "essence": "chene",
+   "nue": false,
+   "case": 16,
+   "milieu": 9.335,
+   "demi": 11.045
+  },
+  {
+   "essence": "hetre",
+   "nue": false,
+   "case": 20,
+   "milieu": 11.612,
+   "demi": 12.192
+  },
+  {
+   "essence": "hetre",
+   "nue": true,
+   "case": 24,
+   "milieu": 11.612,
+   "demi": 12.192
+  },
+  {
+   "essence": "hetre",
+   "nue": false,
+   "case": 28,
+   "milieu": 10.134,
+   "demi": 10.641
+  },
+  {
+   "essence": "hetre",
+   "nue": true,
+   "case": 32,
+   "milieu": 10.134,
+   "demi": 10.641
+  },
+  {
+   "essence": "hetre",
+   "nue": false,
+   "case": 36,
+   "milieu": 12.193,
+   "demi": 12.802
+  },
+  {
+   "essence": "tilleul",
+   "nue": false,
+   "case": 40,
+   "milieu": 9.254,
+   "demi": 9.716
+  },
+  {
+   "essence": "tilleul",
+   "nue": true,
+   "case": 44,
+   "milieu": 9.254,
+   "demi": 9.716
+  },
+  {
+   "essence": "tilleul",
+   "nue": false,
+   "case": 48,
+   "milieu": 8.115,
+   "demi": 8.52
+  },
+  {
+   "essence": "frene",
+   "nue": false,
+   "case": 52,
+   "milieu": 11.401,
+   "demi": 11.971
+  },
+  {
+   "essence": "frene",
+   "nue": true,
+   "case": 56,
+   "milieu": 11.401,
+   "demi": 11.971
+  },
+  {
+   "essence": "frene",
+   "nue": false,
+   "case": 60,
+   "milieu": 10.543,
+   "demi": 11.071
+  },
+  {
+   "essence": "bouleau",
+   "nue": false,
+   "case": 64,
+   "milieu": 8.16,
+   "demi": 8.568
+  },
+  {
+   "essence": "bouleau",
+   "nue": true,
+   "case": 68,
+   "milieu": 8.16,
+   "demi": 8.568
+  },
+  {
+   "essence": "bouleau",
+   "nue": false,
+   "case": 72,
+   "milieu": 7.11,
+   "demi": 7.466
+  },
+  {
+   "essence": "peuplier",
+   "nue": false,
+   "case": 76,
+   "milieu": 13.004,
+   "demi": 13.655
+  },
+  {
+   "essence": "peuplier",
+   "nue": true,
+   "case": 80,
+   "milieu": 13.004,
+   "demi": 13.655
+  },
+  {
+   "essence": "peuplier",
+   "nue": false,
+   "case": 84,
+   "milieu": 11.936,
+   "demi": 12.532
+  },
+  {
+   "essence": "saule",
+   "nue": false,
+   "case": 88,
+   "milieu": 5.801,
+   "demi": 8.314
+  },
+  {
+   "essence": "saule",
+   "nue": true,
+   "case": 92,
+   "milieu": 5.801,
+   "demi": 8.314
+  },
+  {
+   "essence": "saule",
+   "nue": false,
+   "case": 96,
+   "milieu": 2.956,
+   "demi": 3.99
+  },
+  {
+   "essence": "fruitier",
+   "nue": false,
+   "case": 100,
+   "milieu": 2.781,
+   "demi": 3.327
+  },
+  {
+   "essence": "fruitier",
+   "nue": true,
+   "case": 104,
+   "milieu": 2.781,
+   "demi": 3.327
+  },
+  {
+   "essence": "fruitier",
+   "nue": false,
+   "case": 108,
+   "milieu": 3.237,
+   "demi": 3.399
+  },
+  {
+   "essence": "meleze",
+   "nue": false,
+   "case": 112,
+   "milieu": 12.509,
+   "demi": 13.134
+  },
+  {
+   "essence": "meleze",
+   "nue": true,
+   "case": 116,
+   "milieu": 12.509,
+   "demi": 13.134
+  },
+  {
+   "essence": "meleze",
+   "nue": false,
+   "case": 120,
+   "milieu": 10.007,
+   "demi": 10.507
+  },
+  {
+   "essence": "epicea",
+   "nue": false,
+   "case": 124,
+   "milieu": 14.51,
+   "demi": 15.235
+  },
+  {
+   "essence": "epicea",
+   "nue": false,
+   "case": 128,
+   "milieu": 12.509,
+   "demi": 13.134
+  },
+  {
+   "essence": "epicea",
+   "nue": false,
+   "case": 132,
+   "milieu": 10.507,
+   "demi": 11.033
+  },
+  {
+   "essence": "sapin",
+   "nue": false,
+   "case": 136,
+   "milieu": 12.008,
+   "demi": 12.609
+  },
+  {
+   "essence": "sapin",
+   "nue": false,
+   "case": 140,
+   "milieu": 9.006,
+   "demi": 9.456
+  },
+  {
+   "essence": "pin",
+   "nue": false,
+   "case": 144,
+   "milieu": 11.04,
+   "demi": 11.592
+  },
+  {
+   "essence": "pin",
+   "nue": false,
+   "case": 148,
+   "milieu": 9.669,
+   "demi": 10.153
+  },
+  {
+   "essence": "pin",
+   "nue": false,
+   "case": 152,
+   "milieu": 8.611,
+   "demi": 9.041
+  },
+  {
+   "essence": "parasol",
+   "nue": false,
+   "case": 156,
+   "milieu": 8.214,
+   "demi": 8.992
+  },
+  {
+   "essence": "parasol",
+   "nue": false,
+   "case": 160,
+   "milieu": 7.023,
+   "demi": 7.627
+  },
+  {
+   "essence": "cypres",
+   "nue": false,
+   "case": 164,
+   "milieu": 8.841,
+   "demi": 9.283
+  },
+  {
+   "essence": "cypres",
+   "nue": false,
+   "case": 168,
+   "milieu": 7.194,
+   "demi": 7.553
+  },
+  {
+   "essence": "olivier",
+   "nue": false,
+   "case": 172,
+   "milieu": 3.105,
+   "demi": 4.292
+  },
+  {
+   "essence": "olivier",
+   "nue": false,
+   "case": 176,
+   "milieu": 2.633,
+   "demi": 3.892
+  },
+  {
+   "essence": "yeuse",
+   "nue": false,
+   "case": 180,
+   "milieu": 5.04,
+   "demi": 7.167
+  },
+  {
+   "essence": "yeuse",
+   "nue": false,
+   "case": 184,
+   "milieu": 4.268,
+   "demi": 6.067
+  },
+  {
+   "essence": "palmier",
+   "nue": false,
+   "case": 188,
+   "milieu": 8.641,
+   "demi": 9.073
+  },
+  {
+   "essence": "palmier",
+   "nue": false,
+   "case": 192,
+   "milieu": 6.972,
+   "demi": 7.32
+  },
+  {
+   "essence": "buisson",
+   "nue": false,
+   "case": 196,
+   "milieu": 1.39,
+   "demi": 2.417
+  },
+  {
+   "essence": "buisson",
+   "nue": true,
+   "case": 200,
+   "milieu": 1.39,
+   "demi": 2.417
+  },
+  {
+   "essence": "buisson",
+   "nue": false,
+   "case": 204,
+   "milieu": 1.249,
+   "demi": 2.615
+  },
+  {
+   "essence": "buisson",
+   "nue": false,
+   "case": 208,
+   "milieu": 1.725,
+   "demi": 2.588
+  },
+  {
+   "essence": "genet",
+   "nue": false,
+   "case": 212,
+   "milieu": 1.316,
+   "demi": 2.669
+  },
+  {
+   "essence": "bruyere",
+   "nue": false,
+   "case": 216,
+   "milieu": 0.794,
+   "demi": 2.715
+  },
+  {
+   "essence": "roseau",
+   "nue": false,
+   "case": 220,
+   "milieu": 1.618,
+   "demi": 2.638
+  },
+  {
+   "essence": "roseau",
+   "nue": false,
+   "case": 224,
+   "milieu": 1.356,
+   "demi": 2.893
+  },
+  {
+   "essence": "rocher",
+   "nue": false,
+   "case": 228,
+   "milieu": 1.376,
+   "demi": 3.506
+  },
+  {
+   "essence": "rocher",
+   "nue": false,
+   "case": 232,
+   "milieu": 1.714,
+   "demi": 4.05
+  },
+  {
+   "essence": "rocher",
+   "nue": false,
+   "case": 236,
+   "milieu": 0.899,
+   "demi": 4.273
+  },
+  {
+   "essence": "rocher",
+   "nue": false,
+   "case": 240,
+   "milieu": 2.002,
+   "demi": 3.418
+  }
+ ]
+}

@@ -123,14 +123,14 @@ namespace Forge.Pont {
         // lumière, 0 au plus noir. `pente` est la montée de la lumière, en mètres par mètre de terrain. L'ombre s'adoucit avec la distance
         // de ce qui la porte.
         public byte[] Ombres(List<(int largeur, int hauteur, ushort[] cotes)> niveaux, double pente, out int largeur, out int hauteur) {
-            var (l, h, c) = niveaux[Math.Min(1, niveaux.Count - 1)]; largeur = l; hauteur = h; var ombres = new byte[l * h]; double pas = Pas * Largeur / l;
+            var (l, h, c) = niveaux[Math.Min(1, niveaux.Count - 1)]; largeur = l; hauteur = h; var ombres = new byte[l * h]; double pas = Pas * Largeur / l, nord = OmbresDeCarte.LUMIERE.z / -OmbresDeCarte.LUMIERE.x, oblique = Math.Sqrt(1 + nord * nord);
             Parallel.For(0, h, j => {
                 for (int i = 0; i < l; i++) {
                     double ici = c[j * l + i] / UNITES_PAR_METRE, lumiere = 1;
-                    // Vers le nord-ouest, d'une case en diagonale à la fois, puis de deux au loin.
+                    // Vers la lumière, d'une colonne vers l'ouest à la fois, puis de deux au loin.
                     for (int k = 1, d = 1; k <= PAS_DE_L_OMBRE; k++, d += k > PAS_DE_L_OMBRE / 2 ? 2 : 1) {
-                        int a = i - d, b = j + d; if (a < 0 || b >= h) break;
-                        double distance = d * pas * 1.4142, rayon = ici + pente * distance, dessus = c[b * l + a] / UNITES_PAR_METRE - rayon;
+                        double y = j + d * nord; int a = i - d, b = (int)Math.Floor(y); if (a < 0 || b < 0 || b + 1 >= h) break;
+                        double distance = d * pas * oblique, rayon = ici + pente * distance, dessus = (c[b * l + a] + (y - b) * (c[(b + 1) * l + a] - c[b * l + a])) / UNITES_PAR_METRE - rayon;
                         lumiere = Math.Min(lumiere, 0.5 - dessus / (2 * PENOMBRE * distance)); if (lumiere <= 0) { lumiere = 0; break; }
                     }
                     ombres[j * l + i] = (byte)(255 * Math.Min(lumiere, 1) + 0.5);

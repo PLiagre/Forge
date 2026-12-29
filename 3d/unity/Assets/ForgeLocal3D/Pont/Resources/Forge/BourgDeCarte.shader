@@ -1,82 +1,72 @@
-// Une pièce d'un bourg de la carte (`BourgsDeCarte`) : une maison, une église, un pan de mur, un château. Sa place se compte autour du centre de
-// son bourg, à l'échelle de la vue ; elle se pose sur le sol dessiné. Sa matière prend la couleur du pays où elle est bâtie. Son
-// ombre se couche sur le sol, du côté que la lumière de la carte ne voit pas. Une pièce dont le pied serait dans l'eau ne se dessine pas.
+// Un bâtiment d'un bourg de la carte (`BourgsDeCarte`), fait des matières de Chambéry (`BatisDeCarte`). Sa place se compte autour du centre de
+// son bourg, à l'échelle de la vue ; il se pose sur le sol dessiné, et ses fondations le suivent. Une bannière ondule, les ailes d'un
+// moulin tournent, la neige tient sur les toits. Un bâtiment dont le pied serait dans l'eau ne se dessine pas, sauf un pont.
 Shader "Forge/BourgDeCarte"
 {
+    Properties { [NoScaleOffset] _Bati("Matières du bâti", 2DArray) = "white" {} }
     SubShader
     {
         Tags { "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry" }
         HLSLINCLUDE
         #pragma target 4.5
         #include "../../Shaders/Terre.hlsl"
-        struct Piece { float2 place; float angle, lng, large, haut, numero, graine; };
-        StructuredBuffer<Piece> _Pieces; float _PremierePiece;
-        struct A { float3 place : POSITION; float3 normale : NORMAL; float2 matiere : TEXCOORD0; };
-        static const int MUR = 0, TOIT = 1, PIERRE = 2, BOIS = 3, ETOFFE = 4, OUVERTURE = 5, DORURE = 6, CHAUX = 7, ARDOISE = 8;
+        struct Piece { float2 place; float angle, lng, taille, numero, graine, libre; };
+        StructuredBuffer<Piece> _Pieces; float _PremierePiece, _Suit; // _Suit : 1, chaque sommet repose sur le sol qui est sous lui
+        struct A { float4 place : POSITION; float3 normale : NORMAL; float4 teinte : COLOR; float2 uv : TEXCOORD0; float4 etat : TEXCOORD1; };
+        static const float KM_PAR_METRE = 0.06, SOUS_TERRE = 0.02;
 
         // La place d'un sommet, en km de la carte, sa normale, et le pied de sa pièce. Faux si la pièce ne se dessine pas.
-        bool Placer(A a, Piece q, out float3 local, out float3 normale, out float2 pied, out float sol)
+        bool Placer(A a, Piece q, out float3 local, out float3 normale, out float2 pied)
         {
-            float4 b = _TerreBourgs[(uint)q.numero]; float s = _TerreBourg.x, reste = _TerreBourg.y, co, si; sincos(q.angle, si, co); local = 0; normale = float3(0, 1, 0); sol = 0;
-            float2 ici = float2(a.place.x * q.lng, a.place.z * q.large), centre = b.xy + s * q.place; pied = centre; float2 uv = VersLeCadre(centre);
+            float4 b = _TerreBourgs[(uint)q.numero]; float s = _TerreBourg.x, reste = _TerreBourg.y, co, si; sincos(q.angle, si, co); local = 0; normale = float3(0, 1, 0); pied = b.xy + s * q.place; float2 uv = VersLeCadre(pied);
             if (reste <= 0.0 || any(uv < 0.0) || any(uv > 1.0) || _TerreLieux.Load(int3(uv * _TerreGrilles.xy, 0)) <= 0.0) return false;
-            float2 rives = AuxRives(uv); float demi; if (rives.x < 0.05 || (rives.y < 1.0 && AuCours(centre, 0.0, demi) < 0.02)) return false;
-            float2 km = centre + s * reste * float2(co * ici.x - si * ici.y, si * ici.x + co * ici.y); sol = HauteurDuSol(a.matiere.y > 0.5 ? km : centre);
-            local = float3(km.x, sol + s * reste * a.place.y * q.haut, km.y); float3 n = normalize(float3(a.normale.x / q.lng, a.normale.y / q.haut, a.normale.z / q.large)); normale = float3(co * n.x - si * n.z, n.y, si * n.x + co * n.z); return true;
+            float3 p = a.place.xyz, n = a.normale;
+            // Les ailes d'un moulin tournent autour de leur axe, chacune à son allure ; une étoffe ondule, d'autant plus qu'elle est loin de sa hampe.
+            if (a.place.w > 0.0) { float t = _Time.y * (0.5 + 0.5 * frac(abs(q.graine) * 7.7)) + 40.0 * q.graine, ct, st; sincos(t, st, ct); float2 r = p.xy - float2(0, a.place.w); p.xy = float2(0, a.place.w) + float2(ct * r.x - st * r.y, st * r.x + ct * r.y); n.xy = float2(ct * n.x - st * n.y, st * n.x + ct * n.y); }
+            if (a.etat.a > 0.5) { float onde = 3.1 * _Time.y + 60.0 * q.graine - 0.9 * p.x, bat = saturate(0.16 * abs(p.x + 0.2)); p.z += 0.75 * bat * sin(onde); p.y -= 0.5 * bat * (0.5 + 0.5 * sin(0.37 * onde)); n = normalize(n + float3(0.6 * cos(onde), 0, 0)); }
+            float k = s * reste * KM_PAR_METRE * q.taille; float2 ici = float2(p.x * q.lng, p.z), km = pied + k * float2(co * ici.x - si * ici.y, si * ici.x + co * ici.y);
+            float sol = HauteurDuSol(_Suit > 0.5 ? km : pied), y = sol + k * p.y; if (p.y < 0.0 && _Suit < 0.5) y = min(y, HauteurDuSol(km) - SOUS_TERRE);
+            local = float3(km.x, y, km.y); n = normalize(float3(n.x / q.lng, n.y, n.z)); normale = float3(co * n.x - si * n.z, n.y, si * n.x + co * n.z); return true;
         }
         ENDHLSL
-        Pass
-        {
-            // Couchée sur le sol le long de la lumière, une seule fois là où deux ombres se croisent.
-            Name "Ombre" Tags { "LightMode" = "SRPDefaultUnlit" }
-            Cull Off ZWrite Off Blend DstColor Zero Offset -2, -8
-            Stencil { Ref 64 ReadMask 64 WriteMask 64 Comp NotEqual Pass Replace }
-            HLSLPROGRAM
-            #pragma vertex Coucher
-            #pragma fragment Assombrir
-            float4 Coucher(A a, uint rang : SV_InstanceID) : SV_POSITION
-            {
-                float3 local, normale; float2 pied; float sol; if (!Placer(a, _Pieces[rang + (uint)_PremierePiece], local, normale, pied, sol)) return float4(2, 2, 2, 1);
-                float2 km = local.xz - LUMIERE.xz * (max(local.y - sol, 0.0) / LUMIERE.y); return TransformObjectToHClip(float3(km.x, HauteurDuSol(km) + 0.004, km.y));
-            }
-            half4 Assombrir() : SV_Target { return half4(0.46, 0.50, 0.62, 1); }
-            ENDHLSL
-        }
         Pass
         {
             Name "Bourg" Tags { "LightMode" = "UniversalForward" }
             HLSLPROGRAM
             #pragma vertex Batir
             #pragma fragment Peindre
-            struct V { float4 clip : SV_POSITION; float3 normale : TEXCOORD0; float2 pied : TEXCOORD1; nointerpolation float4 sorte : TEXCOORD2; nointerpolation float2 temps : TEXCOORD3; };
+            Texture2DArray<float4> _Bati; float4 _CouchesDuBati[32]; // l'inverse du côté d'un carreau, son gain, ce que la neige y tient, de combien elle se brouille
+            struct V { float4 clip : SV_POSITION; float3 normale : TEXCOORD0; float3 km : TEXCOORD1; float4 teinte : TEXCOORD2; float3 uv : TEXCOORD3; nointerpolation float4 etat : TEXCOORD4; nointerpolation float4 lieu : TEXCOORD5; };
             V Batir(A a, uint rang : SV_InstanceID)
             {
-                V o = (V)0; o.clip = float4(2, 2, 2, 1); Piece q = _Pieces[rang + (uint)_PremierePiece]; float3 local; float2 pied; float sol; if (!Placer(a, q, local, o.normale, pied, sol)) return o;
-                o.clip = TransformObjectToHClip(local); o.pied = float2(a.place.y, 0); o.sorte = float4(a.matiere.x, _TerreBourgs[(uint)q.numero].w, abs(q.graine), q.graine < 0.0 ? 1.0 : 0.0);
-                float2 pente; float3 temps = Temps(VersLeCadre(pied), ReliefDePres(pied, pente)); o.temps = float2(lerp(0.5, 1.0, _TerreOmbres.SampleLevel(sampler_LinearClamp, VersLeRelief(pied), 0)), smoothstep(1.2, -1.8, temps.x) * saturate(temps.z / 0.25)); return o;
+                V o = (V)0; o.clip = float4(2, 2, 2, 1); Piece q = _Pieces[rang + (uint)_PremierePiece]; float3 local; float2 pied; if (!Placer(a, q, local, o.normale, pied)) return o;
+                o.clip = TransformObjectToHClip(local); o.km = local; o.teinte = float4(pow(max(a.teinte.rgb, 0.0), 2.2), a.teinte.a); o.uv = float3(a.uv * float2(abs(a.normale.x) > 0.7 ? 1.0 : q.lng, 1.0), a.place.y); o.etat = a.etat;
+                float2 pente; float h = ReliefDePres(pied, pente); float3 temps = Temps(VersLeCadre(pied), h); o.lieu = float4(SoleilIci(pied), smoothstep(1.2, -1.8, temps.x) * saturate(temps.z / 0.25), abs(q.graine), q.graine < 0.0 ? 1.0 : 0.0);
+                if (a.etat.r * 255.0 > 253.5 && a.etat.r * 255.0 < 254.5) o.teinte.rgb = TeinteDuLieu((uint)q.numero).rgb; return o;
             }
-            static const int TEMPERE = 0, MIDI = 1, NORD = 2, ARIDE = 3;
-            float3 Couleur(int matiere, int facon, float graine)
-            {
-                float a = frac(graine * 7.13), clarte = lerp(0.88, 1.12, frac(graine * 31.7));
-                if (matiere == MUR) return clarte * (facon == MIDI ? lerp(TEINTE(226, 204, 164), TEINTE(212, 180, 134), a) : facon == NORD ? lerp(TEINTE(132, 100, 72), TEINTE(112, 86, 64), a) : facon == ARIDE ? lerp(TEINTE(232, 212, 172), TEINTE(212, 184, 140), a) : lerp(TEINTE(220, 206, 178), TEINTE(198, 180, 148), a));
-                if (matiere == TOIT) return clarte * (facon == MIDI ? lerp(TEINTE(206, 122, 78), TEINTE(178, 94, 60), a) : facon == NORD ? lerp(TEINTE(116, 98, 74), TEINTE(92, 82, 70), a) : facon == ARIDE ? TEINTE(196, 168, 124) : a < 0.55 ? TEINTE(166, 82, 56) : a < 0.82 ? TEINTE(146, 112, 78) : TEINTE(104, 104, 110));
-                if (matiere == PIERRE) return facon == MIDI ? TEINTE(214, 194, 158) : facon == ARIDE ? TEINTE(216, 186, 140) : facon == NORD ? TEINTE(166, 162, 156) : TEINTE(190, 182, 166);
-                if (matiere == BOIS) return TEINTE(116, 86, 60);
-                if (matiere == ETOFFE) return a < 0.62 ? TEINTE(232, 220, 194) : TEINTE(168, 56, 44);
-                if (matiere == OUVERTURE) return TEINTE(74, 62, 52);
-                if (matiere == DORURE) return TEINTE(226, 184, 92);
-                if (matiere == CHAUX) return TEINTE(238, 230, 214);
-                return facon == NORD ? TEINTE(110, 92, 72) : facon == MIDI ? TEINTE(184, 100, 66) : TEINTE(92, 106, 124);
-            }
+            // Un carreau couvre deux fois plus de mur qu'à Chambéry : vu de si haut, son dessin se lit encore.
+            static const float AGRANDI = 0.5, FLOU = -0.6;
             half4 Peindre(V i) : SV_Target
             {
-                float3 n = normalize(i.normale); int matiere = (int)round(i.sorte.x); float3 couleur = Couleur(matiere, (int)round(i.sorte.y), i.sorte.z);
-                couleur = lerp(couleur, TEINTE(58, 50, 46) * (0.8 + 0.4 * i.sorte.z), i.sorte.w * 0.86); couleur = lerp(couleur, TEINTE(236, 240, 247), i.temps.y * smoothstep(0.3, 0.75, n.y) * (matiere == OUVERTURE ? 0.3 : 0.88));
-                // Un mur au nord-ouest renvoie de sa lumière à ceux d'en face : une façade à l'ombre garde sa couleur.
-                float direct = saturate(dot(n, LUMIERE)) / LUMIERE.y * i.temps.x, renvoi = 0.5 - 0.5 * dot(n, LUMIERE); float3 lumiere = 0.70 * direct * CHAUDE + (0.34 + 0.16 * n.y + 0.14 * renvoi) * FROIDE * float3(1.1, 1.0, 0.9);
-                return half4(couleur * lumiere * lerp(0.70, 1.06, saturate(i.pied.x / 0.45)), 1);
+                float3 n = normalize(i.normale); uint c = (uint)round(i.etat.x * 255.0); float3 couleur = i.teinte.rgb; float neige = 0.9; float2 d = ddx(i.km.xz), e = ddy(i.km.xz); float kmParPixel = max(length(d), length(e));
+                if (c < 32) { float4 r = _CouchesDuBati[c]; couleur *= _Bati.SampleBias(sampler_TrilinearRepeat, float3(i.uv.xy * r.x * AGRANDI, c), FLOU).rgb * r.y * lerp(0.8, 1.2, i.etat.y); neige = r.z; }
+                couleur = pow(max(couleur, 0.0), 0.86) * 1.06 * lerp(0.86, 1.14, frac(i.lieu.z * 31.7)); couleur = lerp(couleur, TEINTE(52, 45, 41) * (0.8 + 0.4 * i.lieu.z), i.lieu.w * 0.86);
+                couleur = lerp(couleur, TEINTE(236, 240, 247), i.lieu.y * smoothstep(0.3, 0.75, n.y) * neige);
+                // Le jour qui l'atteint, et le pied d'un mur, où le sol le lui dispute.
+                float jour = i.teinte.a * lerp(0.62, 1.0, saturate(i.uv.z / 5.0)); return half4(couleur * LumiereDuBati(n, min(i.lieu.x, OmbrePortee(i.km, n)), jour), 1);
             }
+            ENDHLSL
+        }
+        Pass
+        {
+            // Vu de la lumière, pour son ombre (`OmbresDeCarte`).
+            Name "Porter" Tags { "LightMode" = "Porter" }
+            Cull Off ZWrite On ZTest LEqual ColorMask 0
+            HLSLPROGRAM
+            #pragma vertex Batir
+            #pragma fragment Rien
+            float4 Batir(A a, uint rang : SV_InstanceID) : SV_POSITION { float3 local, normale; float2 pied; return Placer(a, _Pieces[rang + (uint)_PremierePiece], local, normale, pied) ? VersLOmbre(local) : float4(2, 2, 2, 1); }
+            half4 Rien() : SV_Target { return 0; }
             ENDHLSL
         }
         Pass
@@ -86,7 +76,7 @@ Shader "Forge/BourgDeCarte"
             HLSLPROGRAM
             #pragma vertex Batir
             #pragma fragment Profondeur
-            float4 Batir(A a, uint rang : SV_InstanceID) : SV_POSITION { float3 local, normale; float2 pied; float sol; return Placer(a, _Pieces[rang + (uint)_PremierePiece], local, normale, pied, sol) ? TransformObjectToHClip(local) : float4(2, 2, 2, 1); }
+            float4 Batir(A a, uint rang : SV_InstanceID) : SV_POSITION { float3 local, normale; float2 pied; return Placer(a, _Pieces[rang + (uint)_PremierePiece], local, normale, pied) ? TransformObjectToHClip(local) : float4(2, 2, 2, 1); }
             half Profondeur(float4 clip : SV_POSITION) : SV_Target { return clip.z; }
             ENDHLSL
         }

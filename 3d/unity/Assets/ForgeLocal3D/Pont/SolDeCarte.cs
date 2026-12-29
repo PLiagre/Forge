@@ -9,15 +9,15 @@ namespace Forge.Pont {
     // Tout ce que le sol de la carte demande et qui se calcule hors du fil principal : le relief et ses niveaux, son ombre, les eaux, le
     // climat et le couvert. Une carte sans relief est plate ; sans eaux ou sans paysage servis, elle se dessine sans eux.
     public sealed class MatiereDuSol {
-        public TerrainDeCarte Terrain; public EauxDeCarte Eaux; public ClimatDeCarte Climat; public CouvertDeCarte Couvert; public PaysageLu Paysage; public PlanDeBourg[] Bourgs;
+        public TerrainDeCarte Terrain; public EauxDeCarte Eaux; public ClimatDeCarte Climat; public CouvertDeCarte Couvert; public PaysageLu Paysage; public PlanDeBourg[] Bourgs; public BatisDeCarte Batis;
         internal List<(int largeur, int hauteur, ushort[] cotes)> Niveaux; internal byte[] Ombres; internal int LargeurDesOmbres, HauteurDesOmbres;
         // La montée de la lumière qui porte les ombres, en mètres par mètre de vrai relief : assez basse pour qu'une vallée des Alpes ait un versant à l'ombre.
         private const double MONTEE_DE_LA_LUMIERE = 0.2;
 
-        public static MatiereDuSol Preparer(TerrainDeCarte terrain, CarteLue carte, AtlasLu atlas, PaysageLu paysage) {
-            var m = new MatiereDuSol { Terrain = terrain, Paysage = paysage }; var relief = Task.Run(() => { m.Niveaux = terrain.Relief.Niveaux(); m.Ombres = terrain.Relief.Ombres(m.Niveaux, MONTEE_DE_LA_LUMIERE, out m.LargeurDesOmbres, out m.HauteurDesOmbres); });
+        public static MatiereDuSol Preparer(TerrainDeCarte terrain, CarteLue carte, AtlasLu atlas, PaysageLu paysage, BatisDeCarte batis = null) {
+            var m = new MatiereDuSol { Terrain = terrain, Paysage = paysage, Batis = batis }; var relief = Task.Run(() => { m.Niveaux = terrain.Relief.Niveaux(); m.Ombres = terrain.Relief.Ombres(m.Niveaux, MONTEE_DE_LA_LUMIERE, out m.LargeurDesOmbres, out m.HauteurDesOmbres); });
             var hasard = Task.Run(() => BruitDeCarte.Octets); if (atlas != null) m.Eaux = EauxDeCarte.Ranger(terrain, atlas.Cours, atlas.Lacs);
-            if (paysage != null) { m.Climat = ClimatDeCarte.Etendre(terrain, carte, paysage); m.Eaux ??= EauxDeCarte.Ranger(terrain, Array.Empty<CoursDeLAtlas>(), Array.Empty<LacDeLAtlas>()); m.Couvert = CouvertDeCarte.Couvrir(terrain, carte, m.Eaux, m.Climat, paysage); m.Bourgs = PlanDeBourg.Dresser(terrain, carte, m.Eaux, paysage); }
+            if (paysage != null) { m.Climat = ClimatDeCarte.Etendre(terrain, carte, paysage); m.Eaux ??= EauxDeCarte.Ranger(terrain, Array.Empty<CoursDeLAtlas>(), Array.Empty<LacDeLAtlas>()); m.Couvert = CouvertDeCarte.Couvrir(terrain, carte, m.Eaux, m.Climat, paysage); if (batis != null) m.Bourgs = PlanDeBourg.Dresser(terrain, carte, m.Eaux, paysage, batis); }
             relief.Wait(); hasard.Wait(); return m;
         }
     }
@@ -44,7 +44,7 @@ namespace Forge.Pont {
 
         private readonly Transform carte; private readonly TerrainDeCarte terrain; private readonly List<UnityEngine.Object> crees = new List<UnityEngine.Object>();
         private readonly Texture2D relief, ombres, bruit, loin; private Texture2D seuils, seuilDeRoche, proches, rives; private Texture2DArray climat; private GraphicsBuffer points;
-        private IReadOnlyList<int> jours; private int jour = 1; private bool eauxPosees; private readonly DecorDeCarte decor; private Texture lieux, frontieres, marque, teintes; private ArbresDeCarte arbres; private GraphicsBuffer sansBourg;
+        private IReadOnlyList<int> jours; private int jour = 1; private bool eauxPosees; private readonly DecorDeCarte decor; private Texture lieux, frontieres, marque, teintes; private ArbresDeCarte arbres; private GraphicsBuffer sansBourg; private readonly OmbresDeCarte ombrage = new OmbresDeCarte();
         public Mesh Grille { get; }
         // Ce que montre la dernière caméra réglée qui voit toute la carte : sa demi-hauteur en km, les km d'un de ses pixels, et les bornes de ce
         // qu'elle voit du sol, en km locaux. Une caméra qui ne montre que la terre n'y change rien.
@@ -69,7 +69,7 @@ namespace Forge.Pont {
             loin = Texture("Mer au loin et bourgs", terrain.LargeurDuLarge, terrain.HauteurDuLarge, TextureFormat.RG16, FilterMode.Bilinear, true, 1); Eloigner(null);
             Grille = Tisser(); crees.Add(Grille); if (m.Eaux != null) Arroser(m.Eaux); if (m.Couvert != null) Couvrir(m.Climat, m.Couvert);
             if (decor != null && m.Couvert != null) arbres = ArbresDeCarte.Planter(decor);
-            Bourgs = BourgsDeCarte.Elever(m.Bourgs);
+            Bourgs = BourgsDeCarte.Elever(m.Bourgs, m.Batis, decor);
             RenderPipelineManager.beginCameraRendering += Avant;
         }
         // Les grilles que la carte pose : les numéros des lieux, 0 en mer, les distances aux frontières et au bord de la cellule choisie, et la table des teintes.
@@ -86,7 +86,7 @@ namespace Forge.Pont {
         // Un paysage relu : le couvert et les bourgs qu'il change, sans rien refaire du relief ni des eaux.
         internal void Repeupler(CouvertDeCarte couvert, PlanDeBourg[] plans) { if (couvert != null) Couvrir(null, couvert); Bourgs?.Poser(plans); if (lie == this) lie = null; }
         public void Dispose() {
-            RenderPipelineManager.beginCameraRendering -= Avant; points?.Dispose(); points = null; arbres?.Dispose(); arbres = null; Bourgs?.Dispose(); Bourgs = null; sansBourg?.Dispose(); sansBourg = null; if (lie == this) lie = null;
+            RenderPipelineManager.beginCameraRendering -= Avant; points?.Dispose(); points = null; arbres?.Dispose(); arbres = null; Bourgs?.Dispose(); Bourgs = null; sansBourg?.Dispose(); sansBourg = null; ombrage.Dispose(); if (lie == this) lie = null;
             foreach (UnityEngine.Object o in crees) if (Application.isPlaying) UnityEngine.Object.Destroy(o); else UnityEngine.Object.DestroyImmediate(o);
             crees.Clear();
         }
@@ -139,7 +139,7 @@ namespace Forge.Pont {
             Shader.SetGlobalTexture("_TerreMarque", marque != null ? marque : Texture2D.whiteTexture); Shader.SetGlobalTexture("_TerreTeintes", teintes != null ? teintes : Texture2D.whiteTexture); Tracer();
             Shader.SetGlobalTexture("_TerreFrontieres", frontieres != null ? frontieres : Texture2D.whiteTexture); Shader.SetGlobalVectorArray(CERCLES, cercles);
             if (Bourgs == null && sansBourg == null) { sansBourg = new GraphicsBuffer(GraphicsBuffer.Target.Structured, terrain.NombreDeLieux + 1, Marshal.SizeOf<Vector4>()); sansBourg.SetData(new Vector4[terrain.NombreDeLieux + 1]); }
-            Shader.SetGlobalBuffer("_TerreBourgs", Bourgs != null ? Bourgs.Centres : sansBourg);
+            Shader.SetGlobalBuffer("_TerreBourgs", Bourgs != null ? Bourgs.Centres : sansBourg); Shader.SetGlobalBuffer("_TerreButtes", Bourgs != null ? Bourgs.Buttes : sansBourg);
             bool orne = decor != null && decor.matieres != null && decor.couches.Length == DecorDeCarte.MATIERES.Length; Shader.SetGlobalFloat("_TerreDecor", orne ? 1f : 0f); Shader.SetGlobalVectorArray("_TerreCouches", orne ? decor.couches : SANS_MATIERE);
             if (orne) { Shader.SetGlobalTexture("_TerreMatieres", decor.matieres); Shader.SetGlobalTexture("_TerreMatieresRelief", decor.reliefs); }
             Shader.SetGlobalVector(ETAT, new Vector4(seuils != null ? 1f : 0f, eauxPosees ? 1f : 0f, jours != null ? jours.Count : 0f, jours != null ? jours.Count + 1 : 0f)); Dater();
@@ -147,9 +147,12 @@ namespace Forge.Pont {
 
         private void Avant(ScriptableRenderContext contexte, Camera camera) {
             if (carte == null || (camera.cullingMask & (1 << COUCHE)) == 0) return;
-            var (vue, demi) = Regler(camera); if (lieux == null) return; bool seule = Seule(camera);
-            if (Boisee || seule) arbres?.Dessiner(camera, vue, demi, carte); if (Batie || seule) Bourgs?.Dessiner(camera, vue, demi, carte);
+            var (vue, demi) = Regler(camera); CommandBuffer ordres = ombrage.Cadrer(camera, carte.worldToLocalMatrix, demi, HauteurDessinee); bool seule = Seule(camera), boisee = lieux != null && (Boisee || seule), batie = lieux != null && (Batie || seule);
+            BourgsDeCarte.Lot bourgs = batie ? Bourgs?.Voir(camera, vue, demi) : null;
+            if (ordres != null) { if (boisee) arbres?.Porter(ordres, vue, demi); arbres?.PorterLesPlants(ordres, bourgs, demi); if (batie) Bourgs?.Porter(ordres, camera, vue, demi); ombrage.Prendre(contexte); }
+            if (boisee) arbres?.Dessiner(camera, vue, demi, carte); arbres?.DessinerLesPlants(camera, bourgs, demi, carte); if (batie) Bourgs?.Dessiner(camera, vue, demi, 2f * demi / Mathf.Max(1, camera.pixelHeight), carte);
         }
+        private float HauteurDessinee(float x, float z) => terrain.Altitude(x, z) * RELEVEMENT / 1000f;
         private static bool Seule(Camera camera) => camera.cullingMask == 1 << COUCHE;
         // Pose la grille sous ce que cette caméra voit du sol, et dit aux shaders ce qu'elle en montre. Rend les bornes de ce qu'elle voit et sa demi-hauteur.
         // Chaque caméra passe ici avant de dessiner ; ce qui s'écrit par-dessus la carte y passe aussi, pour suivre la vue du moment et non celle de l'image d'avant.

@@ -2,20 +2,24 @@ using System;
 using UnityEngine;
 
 namespace Forge.Pont {
-    // Ce que la carte reprend de Chambéry, pour que la carte et la ville soient le même pays : les matières de son sol et les clichés de
-    // ses arbres. Rempli par `FabriqueDuDecor`, à refaire quand les matières ou les arbres changent.
+    // Ce que la carte reprend de Chambéry, pour que la carte et la ville soient le même pays : les matières de son sol et de ses murs, et
+    // les arbres faits de ses rameaux. Rempli par `FabriqueDuDecor` et `FabriqueDesBatis`, à refaire quand les matières ou les arbres changent.
     public sealed class DecorDeCarte : ScriptableObject {
         public const string RESSOURCE = "Forge/DecorDeCarte";
         // Les matières que le sol emploie, dans l'ordre où `Terre.hlsl` les nomme.
         public static readonly string[] MATIERES = { "labour", "herbe_seche", "pre", "sous_bois", "falaise", "roche", "gravier", "boue", "neige" };
         // Les couches des matières de Chambéry, la couleur et la normale ; et pour chacune de `MATIERES`, l'inverse de sa couleur moyenne en lumière, puis sa couche.
         public Texture2DArray matieres, reliefs; public Vector4[] couches = Array.Empty<Vector4>();
-        // Les clichés des arbres : une rangée par silhouette, une colonne par hauteur de vue ; la couleur et la découpe, puis la normale et la lumière.
-        public Texture2D arbres, normales; public Silhouette[] silhouettes = Array.Empty<Silhouette>(); public float[] elevations = Array.Empty<float>();
+        // Sa flore (`3d/local3d/carte/silhouettes.py`) : une case par silhouette et par hauteur de vue ; la couleur et la découpe, puis ce que chaque place reçoit du
+        // soleil et du ciel, si elle est feuille, et ce que la neige y tient. `soleil` et `ciel` : ce que vaut un texel plein.
+        public Texture2D arbres, lumieres; public Silhouette[] silhouettes = Array.Empty<Silhouette>(); public float[] elevations = Array.Empty<float>(); public int colonnes = 1, rangees = 1; public float soleil = 1f, ciel = 1f;
+        // Les couches des matières de ses maisons ; et pour chacune, l'inverse du côté de son carreau en mètres, son gain, ce que la neige y tient, et de combien
+        // elle se brouille. Remplies par `FabriqueDesBatis`.
+        public Texture2DArray bati; public Vector4[] couchesDuBati = Array.Empty<Vector4>();
         [Serializable]
         public struct Silhouette {
-            public string essence; public int rangee; public bool nue; // sa rangée dans la planche ; sans ses feuilles
-            public float milieu, demi;                                 // la hauteur du milieu du cliché et son demi-côté, en mètres
+            public string essence; public int premiere; public bool nue; // sa première case dans la planche, comptée depuis le bas ; sans ses feuilles
+            public float milieu, demi;                                  // la hauteur du milieu de l'image et son demi-côté, en mètres
         }
     }
 }
