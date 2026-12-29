@@ -18,16 +18,16 @@ namespace Forge.Interface.Tests
         const float PRES = 8f, PLUS_HAUT = 80f, LOIN = 300f;
         GameObject racine, toile; CarteDessinee carte; RenderTexture ecran; NomsDesLieux noms;
 
-        static CelluleDeCarte Carre(long id, double x)
+        static CelluleDeCarte Carre(long id, double x, params VilleDeCarte[] villes)
         {
             var anneau = new[] { new PointCarte(x, 0), new PointCarte(x + 10000, 0), new PointCarte(x + 10000, 10000), new PointCarte(x, 10000), new PointCarte(x, 0) };
-            return new CelluleDeCarte(id, new[] { new PolygoneDeCarte(anneau, new IEnumerable<PointCarte>[0]) }, null, null, new VilleDeCarte[0], null, 100);
+            return new CelluleDeCarte(id, new[] { new PolygoneDeCarte(anneau, new IEnumerable<PointCarte>[0]) }, null, null, villes, null, 100);
         }
         [SetUp] public void Ouvrir()
         {
             racine = new GameObject("Carte témoin des noms", typeof(CarteDessinee)); carte = racine.GetComponent<CarteDessinee>(); ecran = new RenderTexture(LARGE_PX, HAUT_PX, 16);
             var camera = new GameObject("Caméra témoin").AddComponent<Camera>(); camera.transform.SetParent(racine.transform, false); camera.orthographic = true; camera.targetTexture = ecran;
-            camera.transform.SetPositionAndRotation(new Vector3(0, 100, 0), Quaternion.Euler(90, 0, 0)); carte.camera = camera; var lue = new CarteLue(3, new[] { Carre(10, 0), Carre(20, 10000), Carre(30, 20000) });
+            camera.transform.SetPositionAndRotation(new Vector3(0, 100, 0), Quaternion.Euler(90, 0, 0)); carte.camera = camera; var lue = new CarteLue(3, new[] { Carre(10, 0), Carre(20, 10000, new VilleDeCarte(VILLE, 60000, new PointCarte(15000, 5000))), Carre(30, 20000) });
             carte.Montrer(lue, new FormesLues(null, lue.Cellules.Select(c => new FormeDeCellule(c.CellId, c.Contour, new[] { new FormeDeLieu(0, c.Contour) }))), null, null, PaysageDeTest.De(
                 new PaysageDeTest.Lieu(10, 5000, 5000, BOURG, PaysageLu.BOURG, maisons: 24), new PaysageDeTest.Lieu(20, 15000, 5000, VILLE, PaysageLu.VILLE, maisons: 30), new PaysageDeTest.Lieu(30, 25000, 5000)));
             Assert.That(carte.CellulesPosees, Is.EqualTo(3), "la carte témoin n'est pas posée"); toile = new GameObject("Toile témoin", typeof(Canvas)); noms = new NomsDesLieux(carte, () => toile.transform);
@@ -72,6 +72,18 @@ namespace Forge.Interface.Tests
                 float bas = carte.camera.WorldToScreenPoint(carte.transform.TransformPoint(carte.SurLeSol(bourg.X, bourg.Z - cercle.z * BourgsDeCarte.Echelle(PRES), 0f))).y; Assert.That(noms.Montres.Single(m => m.nom == nom).place.yMax, Is.LessThan(bas), nom + " s'écrit sur son cercle");
             }
             carte.CernerLeLieu(null); carte.DesignerLeLieu(null); cercles = Shader.GetGlobalVectorArray("_TerreCercles"); Assert.That((cercles[0].w, cercles[1].w), Is.EqualTo((0f, 0f)), "un lieu quitté reste cerné");
+        }
+
+        // Quand la vue monte, la ville passe de son bourg à sa miniature, et son nom avec elle : écrit par l'un puis par l'autre, jamais par les deux.
+        [Test] public void Le_nom_d_une_ville_passe_de_son_bourg_a_sa_miniature_sans_s_ecrire_deux_fois()
+        {
+            var villes = racine.AddComponent<VillesDeCarte>(); villes.Installer(); int duBourg = 0, deLaMiniature = 0;
+            for (float demi = 60f; demi <= 140f; demi += 1f)
+            {
+                bool bourg = Ecrits(demi).Contains(VILLE); villes.Pas(); Transform nom = racine.transform.Find(VillesDeCarte.NOMS + "/Ville " + VILLE); Assert.That(nom, Is.Not.Null, "la carte n'a pas posé le nom de la ville"); bool miniature = nom.gameObject.activeSelf && villes.ForceDesNoms > 0f;
+                Assert.That(bourg && miniature, Is.False, "à " + demi + " km, le nom s'écrit deux fois"); if (bourg) { duBourg++; Assert.That(deLaMiniature, Is.Zero, "à " + demi + " km, le nom revient au bourg"); } if (miniature) deLaMiniature++;
+            }
+            Assert.That(duBourg, Is.GreaterThan(10), "échantillon vide : le bourg ne porte jamais son nom"); Assert.That(deLaMiniature, Is.GreaterThan(10), "échantillon vide : la miniature ne porte jamais son nom"); Assert.That(duBourg + deLaMiniature, Is.GreaterThan(70), "le nom se tait trop longtemps entre les deux");
         }
 
         [Test] public void Les_noms_des_lieux_paraissent_et_s_effacent_avec_leurs_bourgs()

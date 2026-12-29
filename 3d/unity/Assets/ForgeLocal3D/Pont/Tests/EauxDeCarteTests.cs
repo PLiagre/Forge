@@ -64,6 +64,21 @@ namespace Forge.Pont.Tests {
             Assert.AreEqual(0, AuDoux(0, 0), .01); Assert.AreEqual(4, AuDoux(12, 0), pas, "l'eau douce à 4 km"); Assert.AreEqual(EauxDeCarte.PORTEE_KM, AuDoux(-28, 28), .01, "au loin, l'eau douce est encore mesurée");
         }
 
+        // Une mer que la terre enferme est une eau fermée, comme un lac ; une baie ouverte sur le large n'en est pas une. Sur l'Europe servie, le Léman, découpé dans la terre, en est une ;
+        // la Méditerranée, la Manche et la Baltique, non.
+        [Test] public void Une_mer_que_la_terre_enferme_est_une_eau_fermee() {
+            PointCarte A(double est, double nord) => new PointCarte(ORIGINE.X + 1000 * est, ORIGINE.Y + 1000 * nord); double Part(EauxDeCarte e, TerrainDeCarte t, double x, double z) => e.Fermees[(int)((z - t.Coin.y) / t.PasDuLarge) * t.LargeurDuLarge + (int)((x - t.Coin.x) / t.PasDuLarge)] / 255.0;
+            var cote = new[] { A(-30, -30), A(30, -30), A(30, -4), A(14, -4), A(14, 4), A(30, 4), A(30, 30), A(-30, 30), A(-30, -30) }; var trou = new[] { A(-17, -6), A(-5, -6), A(-5, 6), A(-17, 6), A(-17, -6) };
+            TerrainDeCarte percee = FormesDeTest.Lever(new CarteLue(1, new[] { new CelluleDeCarte(7, new[] { new PolygoneDeCarte(cote, new IEnumerable<PointCarte>[] { trou }) }, null, null, new VilleDeCarte[0]) }));
+            double dx = (ORIGINE.X - percee.Origine.X) / 1000, dz = (ORIGINE.Y - percee.Origine.Y) / 1000; var eaux = EauxDeCarte.Ranger(percee, SANS_COURS, new[] { Lac((-6, 14), (6, 14), (6, 24), (-6, 24)) }); double Ici(double est, double nord) => Part(eaux, percee, dx + est, dz + nord);
+            Assert.IsTrue(percee.LieuEn((float)(dx - 12), (float)dz) == 0 && percee.LieuEn((float)(dx + 22), (float)dz) == 0 && percee.LieuEn((float)dx, (float)(dz + 19)) != 0, "échantillon vide : ni trou, ni baie, ou un lac hors de la terre");
+            Assert.AreEqual((1.0, 1.0, 0.0, 0.0, 0.0), (Ici(-12, 0), Ici(0, 19), Ici(22, 0), Ici(-24, -24), Ici(60, 0)), "la mer enfermée, le lac, la baie, la terre, le large"); Assert.Greater(eaux.Fermees.Count(o => o > 0 && o < 255), 0, "aucune rive n'est partagée");
+            TerrainDeCarte europe = EuropeDeTest.TerrainEurope; var servies = EauxDeCarte.Ranger(europe, SANS_COURS, SANS_LAC);
+            foreach (var (nom, est, nord, part) in new[] { ("le Léman", 4055.0, 2600.0, 1.0), ("la Méditerranée", 3950.0, 2120.0, 0.0), ("la Manche", 3560.0, 3030.0, 0.0), ("la Baltique", 4900.0, 3750.0, 0.0) }) {
+                double x = est - europe.Origine.X / 1000, z = nord - europe.Origine.Y / 1000; Assert.Zero(europe.LieuEn((float)x, (float)z), "échantillon vide : " + nom + " n'est pas en mer"); Assert.AreEqual(part, Part(servies, europe, x, z), nom);
+            }
+        }
+
         // Les eaux du vrai service, sur le terrain de l'Europe : autour de chaque point servi, ce que le sol lit de ses quatre texels voisins est ce que
         // donne la mesure de tous les morceaux ; et chaque lac est dans l'eau en son cœur.
         [Test] public void Les_eaux_servies_se_lisent_a_leur_place() {

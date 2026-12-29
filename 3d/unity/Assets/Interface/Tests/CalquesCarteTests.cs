@@ -315,7 +315,7 @@ namespace Forge.Interface.Tests
                 string savoie = guerre.Terres.Pays.Single(p => p.Nom == "Savoie").Id; var terres = guerre.Terres.Terres.Where(t => t.Pays == savoie).Select(t => t.CellId).ToArray();
                 Assert.That(terres, Is.Not.Empty, "la Savoie n'a pas de terre");
                 Vector2 centre = terres.Select(id => europe.Ici(carte.Lue.Cellules.First(c => c.CellId == id).Contour[0].Exterieur[0])).Aggregate((a, b) => a + b) / terres.Length;
-                Choisir(europe, ModeDeCarte.Population); europe.Voir(centre, 120f); Assert.That(carte.LiseresMontres, Is.False, "le liseré se voit en Population");
+                Choisir(europe, ModeDeCarte.Population); europe.Voir(centre, SolDeCarte.DEMI_DE_LA_TERRE_KM); Assert.That(carte.LiseresMontres, Is.False, "le liseré se voit en Population");
                 var franche = new Color(1f, 0f, 1f); foreach (long id in terres) carte.Rattacher(id, savoie, franche);
                 bool Franc(Color c) => c.r > .45f && c.b > .45f && c.g < .3f;
                 int Compter() {

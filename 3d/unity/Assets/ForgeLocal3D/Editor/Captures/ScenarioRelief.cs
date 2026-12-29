@@ -17,7 +17,7 @@ namespace ForgeLocal3D.Captures
     // ville que la carte ne sert pas fait échouer le scénario, et la première vue attend que les pays soient nommés.
     static class ScenarioRelief
     {
-        const float DEMI_ALPES_KM = 420f, DEMI_EGEE_KM = 380f, DEMI_FRONTIERES_KM = 110f, DEMI_RIVAGE_KM = 60f, DEMI_NOMS_KM = 700f, DEMI_NOMS_DE_PRES_KM = 280f, DEMI_AU_PLUS_PRES_KM = 75f, DEMI_VILLES_KM = 150f; const int IMAGES_DE_POSE = 12;
+        const float DEMI_ALPES_KM = 420f, DEMI_EGEE_KM = 380f, DEMI_FRONTIERES_KM = 125f, DEMI_RIVAGE_KM = 60f, DEMI_NOMS_KM = 700f, DEMI_NOMS_DE_PRES_KM = 280f, DEMI_AU_PLUS_PRES_KM = 75f, DEMI_VILLES_KM = 150f; const int IMAGES_DE_POSE = 12;
 
         [ScenarioDeCapture("relief", "01-toute-la-carte")]
         static IEnumerator TouteLaCarte(Camera camera)

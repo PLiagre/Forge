@@ -25,7 +25,7 @@ namespace ForgeLocal3D.Captures
             for (var c = ScenarioAccueil.Commencer(cabinet); c.MoveNext();) yield return c.Current;
             for (var a = AttentesDeCapture.Jusqua(() => ScenarioInterface.Etat().Siege != null && ScenarioInterface.Etat().Registre != null, () => "le pays pris n'est pas lu"); a.MoveNext();) yield return null; for (var v = Vue(Siege(), 0, 60); v.MoveNext();) yield return v.Current;
         }
-        [ScenarioDeCapture(GROUPE, "02-la-province", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator LaProvince(Camera c) => Vue(Siege(), 0, 110);
+        [ScenarioDeCapture(GROUPE, "02-la-province", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator LaProvince(Camera c) => Vue(Siege(), 0, 85);
         [ScenarioDeCapture(GROUPE, "03-les-pays", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator LesPays(Camera c) => Vue(Siege(), 0, 220);
         [ScenarioDeCapture(GROUPE, "04-les-royaumes", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator LesRoyaumes(Camera c) => Vue(Siege(), 0, 700);
 
