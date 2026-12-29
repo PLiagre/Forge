@@ -278,6 +278,20 @@ def test_les_sieges_servis_sont_ceux_du_registre_sans_siege_synthetique(monde, d
     assert set(sieges_des_maisons()) >= {s["maison"] for s in document["sieges"]}
 
 
+def test_chaque_maison_placee_a_son_siege_servi_par_son_nom_ou_par_sa_ville(monde, document):
+    placees = {m.id: m for m in charger_registre_maisons(monde.carte) if m.cell_id is not None}
+    en_ville = {s["maison"]: s for s in document["sieges_en_ville"]}
+    a_nommer = {s["maison"] for s in document["sieges"]}
+    assert en_ville and not en_ville.keys() & a_nommer
+    assert en_ville.keys() | a_nommer == placees.keys()
+    villes = {v.nom for v in charger_villes()}
+    for identifiant, siege in en_ville.items():
+        assert (siege["ville"], siege["cell_id"]) == (placees[identifiant].siege, placees[identifiant].cell_id)
+        assert siege["ville"] in villes
+    # Une institution n'est pas jouable : sa capitale ne se sert nulle part ailleurs.
+    assert en_ville["institution-15"]["ville"] == "Florence" and en_ville["institution-17"]["ville"] == "Rome"
+
+
 def test_un_siege_retire_du_document_rougit(monde, document):
     registre = charger_registre_maisons(monde.carte)
     sans_biskra = copy.deepcopy(document)
@@ -478,7 +492,7 @@ def test_la_route_sert_ce_que_le_module_calcule(monde, document):
         _, carte_servie, _ = requete_service(port, "/carte")
     assert statut == HTTPStatus.OK
     assert octets == attendu and len(attendu) > 0
-    assert set(servi) == {"crs", "version", "fleuves", "mers", "regions", "sieges", "cours", "lacs"}
+    assert set(servi) == {"crs", "version", "fleuves", "mers", "regions", "sieges", "sieges_en_ville", "cours", "lacs"}
     assert servi["crs"] == "EPSG:3035"
     assert servi["version"] == carte_servie["version"] == monde.carte_meta["version"]
     assert servi == document

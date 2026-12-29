@@ -98,8 +98,8 @@ namespace Forge.Pont {
     public static class TraceDesNoms {
         // Assez d'échantillons pour toute la carte ; un pays qui en reçoit moins que `PETIT_PAYS` est relu texel par texel.
         public const int ECHANTILLONS_VISES = 150000, PETIT_PAYS = 400, ECHANTILLONS_D_UN_PETIT_PAYS = 400000;
-        // En deçà de ce rapport entre son étalement en long et en travers, un territoire n'a pas de grand axe.
-        public const float ALLONGEMENT_MIN = 1.25f;
+        // En deçà de ce rapport entre son étalement en long et en travers, un territoire n'a pas de grand axe. Un royaume, plus grand, ne penche son nom que s'il est bien plus allongé.
+        public const float ALLONGEMENT_MIN = 1.5f, ALLONGEMENT_D_UN_ROYAUME = 1.9f;
         // L'arc ne penche jamais, à ses bouts, de plus de cette pente par rapport au grand axe.
         public const float PENTE_MAX = 1.1f;
         // Les bouts du tracé laissent hors du nom cette part des points, de chaque côté.
@@ -109,8 +109,8 @@ namespace Forge.Pont {
         public const int SONDES = 48, TROU = 2;
 
         // `paysDesLieux` dit le pays de chaque lieu du terrain, dans l'ordre de ses lieux ; un pays négatif n'a pas de nom.
-        // Rend le tracé de chaque pays qui tient au moins un texel du terrain.
-        public static Dictionary<int, TraceDeNom> Tracer(TerrainDeCarte terrain, IReadOnlyList<int> paysDesLieux) {
+        // Rend le tracé de chaque pays qui tient au moins un texel du terrain. `allongement` : à partir de quel rapport un territoire a un grand axe.
+        public static Dictionary<int, TraceDeNom> Tracer(TerrainDeCarte terrain, IReadOnlyList<int> paysDesLieux, float allongement = ALLONGEMENT_MIN) {
             if (terrain == null) throw new ArgumentNullException(nameof(terrain));
             if (paysDesLieux == null) throw new ArgumentNullException(nameof(paysDesLieux));
             if (paysDesLieux.Count != terrain.NombreDeLieux) throw new ArgumentException(paysDesLieux.Count + " pays pour " + terrain.NombreDeLieux + " lieux du terrain", nameof(paysDesLieux));
@@ -141,7 +141,7 @@ namespace Forge.Pont {
                     km[k] = new Vector2(coin.x + (i + 0.5f) * terrain.Pas, coin.y + (j + 0.5f) * terrain.Pas);
                 }
                 int lePays = cle;
-                traces[cle] = Ajuster(km, sautDuPays * terrain.Pas, p => { ushort n = terrain.LieuEn(p.x, p.y); return n != 0 && parNumero[n] == lePays; });
+                traces[cle] = Ajuster(km, sautDuPays * terrain.Pas, p => { ushort n = terrain.LieuEn(p.x, p.y); return n != 0 && parNumero[n] == lePays; }, allongement);
             }
             return traces;
         }
@@ -184,7 +184,7 @@ namespace Forge.Pont {
 
         // Le tracé qui passe au plus près des points d'un territoire, espacés de `pas` km ; `dedans` dit si un point
         // est sur la terre du pays.
-        private static TraceDeNom Ajuster(Vector2[] points, float pas, Func<Vector2, bool> dedans) {
+        private static TraceDeNom Ajuster(Vector2[] points, float pas, Func<Vector2, bool> dedans, float allongement) {
             int n = points.Length; double mx = 0, mz = 0;
             foreach (Vector2 p in points) { mx += p.x; mz += p.y; }
             mx /= n; mz /= n; double xx = 0, zz = 0, xz = 0;
@@ -193,7 +193,7 @@ namespace Forge.Pont {
             double angle = 0.5 * Math.Atan2(2 * xz, xx - zz), demi = (xx + zz) / 2, ecart = Math.Sqrt((xx - zz) * (xx - zz) / 4 + xz * xz);
             double long2 = demi + ecart, travers2 = Math.Max(demi - ecart, 0);
             var axe = new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle));
-            if (long2 < ALLONGEMENT_MIN * ALLONGEMENT_MIN * travers2 || long2 <= 0) axe = Vector2.right;
+            if (long2 < allongement * allongement * travers2 || long2 <= 0) axe = Vector2.right;
             else if (axe.x < 0f || (axe.x == 0f && axe.y < 0f)) axe = -axe;
             var centre = new Vector2((float)mx, (float)mz); var enTravers = new Vector2(-axe.y, axe.x);
             var s = new float[n]; var t = new float[n];

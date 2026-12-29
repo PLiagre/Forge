@@ -503,11 +503,11 @@ namespace Forge.Pont.Tests {
             Assert.AreEqual(0f, t.EstompeEn(large.x, large.y), "le large de Lisbonne s'estompe");
         }
 
-        // Une terre ronde n'a aucune arête d'enveloppe assez longue pour être une coupe : rien ne s'y estompe, et aucune coupure ne se nomme.
+        // Une terre ronde n'a aucune arête d'enveloppe assez longue pour être une coupe : rien ne s'y estompe.
         [Test] public void Une_carte_sans_coupe_ne_s_estompe_nulle_part() {
             var anneau = Enumerable.Range(0, 25).Select(k => new PointCarte(100000 * Math.Cos(2 * Math.PI * k / 24), 100000 * Math.Sin(2 * Math.PI * k / 24))).ToArray();
             TerrainDeCarte t = LeveDe(new CelluleDeCarte(1, new[] { new PolygoneDeCarte(anneau, new IEnumerable<PointCarte>[0]) }, null, null, new VilleDeCarte[0]));
-            Assert.IsEmpty(t.Coupes, "échantillon faussé : la terre ronde a une coupe"); Assert.IsEmpty(t.Coupures);
+            Assert.IsEmpty(t.Coupes, "échantillon faussé : la terre ronde a une coupe");
             int terres = 0, estompees = 0;
             for (float x = t.Coin.x; x < t.Coin.x + t.Largeur * t.Pas; x += 3f) for (float z = t.Coin.y; z < t.Coin.y + t.Hauteur * t.Pas; z += 3f) {
                 if (t.CelluleEn(x, z) != 0) terres++;
@@ -519,22 +519,16 @@ namespace Forge.Pont.Tests {
             Assert.IsNotEmpty(carre.Coupes); Assert.Greater(carre.EstompeEn((float)((2000 - carre.Origine.X) / 1000), (float)((100000 - carre.Origine.Y) / 1000)), .85f, "le bord coupé du carré ne s'estompe pas");
         }
 
-        // Chaque tronçon de la carte d'Europe coupée se nomme là où la carte s'arrête : son milieu est sur l'enveloppe des
-        // terres, le papier à sa droite, la carte à sa gauche. Ils sont peu nombreux : un par 1 500 km au plus de carte coupée.
-        [Test] public void Chaque_coupure_a_le_papier_a_sa_droite_et_la_carte_a_sa_gauche() {
-            TerrainDeCarte t = EuropeDeTest.TerrainEurope; Assert.IsNotEmpty(t.Coupures, "aucune coupure : l'échantillon ne juge rien");
-            Assert.LessOrEqual(t.Coupures.Count, 8, "trop de « hors de la carte » : " + t.Coupures.Count);
-            foreach (var (milieu, direction) in t.Coupures) {
-                Assert.AreEqual(1f, direction.magnitude, 1e-4f, "la direction d'une coupure n'est pas unitaire");
-                Vector2 dehors = new Vector2(direction.y, -direction.x), papier = milieu + 30f * dehors, carte = milieu - 30f * dehors;
-                Assert.IsTrue(t.HorsCarteEn(papier.x, papier.y), "à droite de la coupure en " + milieu + ", la mer n'est pas hors de la carte");
-                Assert.IsFalse(t.HorsCarteEn(carte.x, carte.y), "à gauche de la coupure en " + milieu + ", c'est encore le papier : elle n'est pas au bord de la carte");
-            }
-            // Chaque côté coupé est à moins d'un tronçon d'un « hors de la carte » : aucune coupe n'est laissée sans son mot.
-            foreach (Vector4 c in t.Coupes) {
-                var m = new Vector2((c.x + c.z) / 2f, (c.y + c.w) / 2f); float plusPres = t.Coupures.Min(n => (n.milieu - m).magnitude);
-                Assert.Less(plusPres, (float)TerrainDeCarte.LONGUEUR_PAR_NOM_KM, "la coupe en " + m + " est à " + plusPres + " km du plus proche « hors de la carte »");
-            }
+        // Au nord, la carte est taillée le long d'un parallèle, qui rentre sous l'enveloppe convexe des terres : la Norvège, la Suède et la Finlande s'y arrêtent
+        // sur un trait droit. Derrière elles, et derrière le golfe de Botnie qui les sépare, du papier ; à l'ouest de la Norvège, la mer est la mer.
+        private static readonly (string nom, double x, double y)[] AU_NORD = {
+            ("la Norvège", 4320000, 4300000), ("la Suède", 4600000, 4310000), ("le golfe de Botnie", 4820000, 4345000), ("l'ouest de la Finlande", 5000000, 4365000), ("l'est de la Finlande", 5250000, 4420000) };
+        [Test] public void Derriere_la_coupe_du_nord_il_n_y_a_que_du_papier() {
+            TerrainDeCarte t = EuropeDeTest.TerrainEurope; PointCarte o = t.Origine; Vector2 Ici(double x, double y) => new Vector2((float)((x - o.X) / 1000), (float)((y - o.Y) / 1000));
+            Assert.Greater(t.Coupes.Count(c => Dans(EnMetres(t, (c.x + c.z) / 2f, (c.y + c.w) / 2f), 4100000, 4560000, 4255000, 4290000)), 5, "la coupe de la Norvège n'est pas trouvée");
+            foreach (var (nom, x, y) in AU_NORD) { Vector2 p = Ici(x, y); Assert.AreEqual(0, t.CelluleEn(p.x, p.y), "échantillon faussé : au nord de la coupe, " + nom + " est à terre"); Assert.IsTrue(t.HorsCarteEn(p.x, p.y), "derrière la coupe, " + nom + " : de la mer, pas du papier"); }
+            Vector2 large = Ici(3700000, 4270000), tronc = Ici(4320000, 4200000); Assert.IsFalse(t.HorsCarteEn(large.x, large.y), "la mer entre la Norvège et les Féroé est hors de la carte"); Assert.AreEqual(0f, t.EstompeEn(large.x, large.y), "elle s'estompe");
+            Assert.AreNotEqual(0, t.CelluleEn(tronc.x, tronc.y), "échantillon faussé : le sud de la Norvège est en mer"); Assert.AreEqual(0f, t.EstompeEn(tronc.x, tronc.y), "à 60 km de la coupe, la Norvège s'estompe");
         }
     }
 }

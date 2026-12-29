@@ -413,9 +413,12 @@ namespace Forge.Pont.Tests {
         [Test] public void Le_shader_du_terrain_se_compile_sans_erreur() => Compiler(CarteDessinee.SHADER_DU_TERRAIN, 2);
         [Test] public void Le_shader_des_noms_se_compile_sans_erreur() => Compiler("Forge/NomDeCarte", 1);
         [Test] public void Le_shader_des_figurines_se_compile_sans_erreur() => Compiler(FormesDeCarte.SHADER, 2);
-        [Test] public void Le_shader_des_arbres_se_compile_sans_erreur() => Compiler(ArbresDeCarte.SHADER, 2);
+        [Test] public void Le_shader_des_arbres_se_compile_sans_erreur() => Compiler(ArbresDeCarte.SHADER, 3);
         [Test] public void Le_shader_des_bourgs_se_compile_sans_erreur() => Compiler(BourgsDeCarte.SHADER, 3);
         [Test] public void Le_shader_des_fumees_se_compile_sans_erreur() => Compiler(BourgsDeCarte.SHADER_DES_FUMEES, 1);
+        [Test] public void Le_shader_des_abords_des_bourgs_se_compile_sans_erreur() => Compiler(BourgsDeCarte.SHADER_DES_ABORDS, 1);
+        [Test] public void Le_shader_des_dessins_a_la_plume_se_compile_sans_erreur() => Compiler(DessinsDeCarte.SHADER, 1);
+        [Test] public void Le_shader_des_villes_en_miniature_se_compile_sans_erreur() => Compiler(VignettesDeCarte.SHADER, 1);
         // Le terrain se dessine d'abord ; les noms des pays s'impriment sur lui, sans épreuve de profondeur ; puis viennent
         // les objets posés sur la carte, qui passent devant eux. C'est l'ordre des files des deux shaders qui le dit.
         [Test] public void Les_noms_s_impriment_apres_le_terrain_et_avant_les_objets() {
@@ -598,21 +601,6 @@ namespace Forge.Pont.Tests {
                         }
                     }
             Assert.AreEqual(2 * 4 * 4 * 4, coins, "échantillon vide"); Assert.Greater(pasAuPlusLoin, 16f * pasAuPlusPres, "échantillon vide : la grille garde le même pas à toute hauteur");
-        }
-        // Là où la carte coupe la terre, « hors de la carte » se lit sur le papier : un nom par coupure, posé hors de la carte,
-        // lisible d'en haut, jamais la tête en bas.
-        [Test] public void Chaque_coupure_porte_hors_de_la_carte() {
-            Servir(0, 200, Fixture); Poser(); Lire(1); TerrainDeCarte t = carte.Terrain;
-            Transform racine = objet.transform.Find(CarteDessinee.HORS_CARTE); Assert.IsNotNull(racine, "aucun nom hors de la carte");
-            TextMesh[] noms = racine.GetComponentsInChildren<TextMesh>(true);
-            Assert.IsTrue(t.Coupures.Count > 0 && noms.Length == t.Coupures.Count, noms.Length + " noms pour " + t.Coupures.Count + " coupures");
-            foreach (TextMesh nom in noms) {
-                Vector3 p = nom.transform.localPosition;
-                Assert.AreEqual(CarteDessinee.TEXTE_HORS_CARTE, nom.text); Assert.IsTrue(t.HorsCarteEn(p.x, p.z), "« hors de la carte » posé en " + p + ", qui n'est pas au-delà d'une coupe");
-                Vector3 lecture = nom.transform.localRotation * Vector3.right, haut = nom.transform.localRotation * Vector3.up;
-                Assert.Less(Vector3.Angle(nom.transform.localRotation * Vector3.forward, Vector3.down), 1e-2f, "le nom n'est pas couché face au ciel");
-                Assert.GreaterOrEqual(lecture.x, -1e-4f, "le nom se lit de droite à gauche"); Assert.Greater(haut.z, -1e-4f, "le nom a la tête au sud");
-            }
         }
         [Test] public void Sans_carte_ni_contour_ni_nom() {
             Poser(); Lire(1);

@@ -29,6 +29,12 @@ namespace Forge.Pont
         public string Nom { get; } public string Maison { get; } public PointCarte Point { get; }
         public SiegeDeLAtlas(string nom, string maison, PointCarte point) { Nom = nom ?? throw new ArgumentNullException(nameof(nom)); Maison = maison ?? throw new ArgumentNullException(nameof(maison)); Point = point; }
     }
+    // Le siège d'une maison qui est une ville de la carte : la maison, le nom de la ville et sa cellule.
+    public sealed class VilleDUnSiege
+    {
+        public string Maison { get; } public string Ville { get; } public long CellId { get; }
+        public VilleDUnSiege(string maison, string ville, long cellId) { Maison = maison ?? throw new ArgumentNullException(nameof(maison)); Ville = ville ?? throw new ArgumentNullException(nameof(ville)); CellId = cellId; }
+    }
     // Un cours d'eau dessiné, de l'amont vers l'aval : ses points et sa largeur à chacun, en mètres. Nul nom : le service ne le nomme pas.
     public sealed class CoursDeLAtlas
     {
@@ -55,14 +61,16 @@ namespace Forge.Pont
     {
         public string Version { get; } public IReadOnlyList<FleuveDeLAtlas> Fleuves { get; } public IReadOnlyList<NomDeLAtlas> Mers { get; }
         public IReadOnlyList<NomDeLAtlas> Regions { get; } public IReadOnlyList<SiegeDeLAtlas> Sieges { get; }
+        public IReadOnlyList<VilleDUnSiege> SiegesEnVille { get; }
         public IReadOnlyList<CoursDeLAtlas> Cours { get; } public IReadOnlyList<LacDeLAtlas> Lacs { get; }
-        public AtlasLu(string version, IEnumerable<FleuveDeLAtlas> fleuves, IEnumerable<NomDeLAtlas> mers, IEnumerable<NomDeLAtlas> regions, IEnumerable<SiegeDeLAtlas> sieges, IEnumerable<CoursDeLAtlas> cours, IEnumerable<LacDeLAtlas> lacs)
+        public AtlasLu(string version, IEnumerable<FleuveDeLAtlas> fleuves, IEnumerable<NomDeLAtlas> mers, IEnumerable<NomDeLAtlas> regions, IEnumerable<SiegeDeLAtlas> sieges, IEnumerable<VilleDUnSiege> siegesEnVille, IEnumerable<CoursDeLAtlas> cours, IEnumerable<LacDeLAtlas> lacs)
         {
             Version = version;
             Fleuves = new ReadOnlyCollection<FleuveDeLAtlas>(new List<FleuveDeLAtlas>(fleuves ?? throw new ArgumentNullException(nameof(fleuves))));
             Mers = new ReadOnlyCollection<NomDeLAtlas>(new List<NomDeLAtlas>(mers ?? throw new ArgumentNullException(nameof(mers))));
             Regions = new ReadOnlyCollection<NomDeLAtlas>(new List<NomDeLAtlas>(regions ?? throw new ArgumentNullException(nameof(regions))));
             Sieges = new ReadOnlyCollection<SiegeDeLAtlas>(new List<SiegeDeLAtlas>(sieges ?? throw new ArgumentNullException(nameof(sieges))));
+            SiegesEnVille = new ReadOnlyCollection<VilleDUnSiege>(new List<VilleDUnSiege>(siegesEnVille ?? throw new ArgumentNullException(nameof(siegesEnVille))));
             Cours = new ReadOnlyCollection<CoursDeLAtlas>(new List<CoursDeLAtlas>(cours ?? throw new ArgumentNullException(nameof(cours))));
             Lacs = new ReadOnlyCollection<LacDeLAtlas>(new List<LacDeLAtlas>(lacs ?? throw new ArgumentNullException(nameof(lacs))));
         }
@@ -90,6 +98,8 @@ namespace Forge.Pont
             foreach (var (chemin, r) in Objets(racine, "regions")) regions.Add(new NomDeLAtlas(Texte(r, chemin + ".nom"), Point(r, chemin)));
             var sieges = new List<SiegeDeLAtlas>();
             foreach (var (chemin, s) in Objets(racine, "sieges")) sieges.Add(new SiegeDeLAtlas(Texte(s, chemin + ".nom"), Texte(s, chemin + ".maison"), Point(s, chemin)));
+            var enVille = new List<VilleDUnSiege>();
+            foreach (var (chemin, s) in Objets(racine, "sieges_en_ville")) enVille.Add(new VilleDUnSiege(Texte(s, chemin + ".maison"), Texte(s, chemin + ".ville"), ServiceLocal.Entier(s, chemin + ".cell_id", 0)));
             var cours = new List<CoursDeLAtlas>();
             foreach (var (chemin, c) in Objets(racine, "cours"))
             {
@@ -101,7 +111,7 @@ namespace Forge.Pont
             var lacs = new List<LacDeLAtlas>();
             foreach (var (chemin, l) in Objets(racine, "lacs"))
                 lacs.Add(new LacDeLAtlas(TexteOuNul(l, chemin + ".nom"), ServiceLocal.Nombre(ServiceLocal.Valeur(l, chemin + ".niveau_m"), chemin + ".niveau_m"), Trace(l, chemin + ".points_m", 3)));
-            return new AtlasLu((string)version, fleuves, mers, regions, sieges, cours, lacs);
+            return new AtlasLu((string)version, fleuves, mers, regions, sieges, enVille, cours, lacs);
         }
         // Un tableau de nombres, et un tracé servi à plat : x puis y de chaque point.
         static double[] Nombres(Dictionary<string, object> objet, string chemin)

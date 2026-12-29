@@ -9,7 +9,7 @@ namespace Forge.Pont {
     // Tout ce que le sol de la carte demande et qui se calcule hors du fil principal : le relief et ses niveaux, son ombre, les eaux, le
     // climat et le couvert. Une carte sans relief est plate ; sans eaux ou sans paysage servis, elle se dessine sans eux.
     public sealed class MatiereDuSol {
-        public TerrainDeCarte Terrain; public EauxDeCarte Eaux; public ClimatDeCarte Climat; public CouvertDeCarte Couvert; public PaysageLu Paysage; public PlanDeBourg[] Bourgs; public BatisDeCarte Batis;
+        public TerrainDeCarte Terrain; public EauxDeCarte Eaux; public ClimatDeCarte Climat; public CouvertDeCarte Couvert; public PaysageLu Paysage; public PlanDeBourg[] Bourgs; public BatisDeCarte Batis; public Vector4[] Villages;
         internal List<(int largeur, int hauteur, ushort[] cotes)> Niveaux; internal byte[] Ombres; internal int LargeurDesOmbres, HauteurDesOmbres;
         // La montée de la lumière qui porte les ombres, en mètres par mètre de vrai relief : assez basse pour qu'une vallée des Alpes ait un versant à l'ombre.
         private const double MONTEE_DE_LA_LUMIERE = 0.2;
@@ -17,7 +17,7 @@ namespace Forge.Pont {
         public static MatiereDuSol Preparer(TerrainDeCarte terrain, CarteLue carte, AtlasLu atlas, PaysageLu paysage, BatisDeCarte batis = null) {
             var m = new MatiereDuSol { Terrain = terrain, Paysage = paysage, Batis = batis }; var relief = Task.Run(() => { m.Niveaux = terrain.Relief.Niveaux(); m.Ombres = terrain.Relief.Ombres(m.Niveaux, MONTEE_DE_LA_LUMIERE, out m.LargeurDesOmbres, out m.HauteurDesOmbres); });
             var hasard = Task.Run(() => BruitDeCarte.Octets); if (atlas != null) m.Eaux = EauxDeCarte.Ranger(terrain, atlas.Cours, atlas.Lacs);
-            if (paysage != null) { m.Climat = ClimatDeCarte.Etendre(terrain, carte, paysage); m.Eaux ??= EauxDeCarte.Ranger(terrain, Array.Empty<CoursDeLAtlas>(), Array.Empty<LacDeLAtlas>()); m.Couvert = CouvertDeCarte.Couvrir(terrain, carte, m.Eaux, m.Climat, paysage); if (batis != null) m.Bourgs = PlanDeBourg.Dresser(terrain, carte, m.Eaux, paysage, batis); }
+            if (paysage != null) { m.Climat = ClimatDeCarte.Etendre(terrain, carte, paysage); m.Eaux ??= EauxDeCarte.Ranger(terrain, Array.Empty<CoursDeLAtlas>(), Array.Empty<LacDeLAtlas>()); m.Couvert = CouvertDeCarte.Couvrir(terrain, carte, m.Eaux, m.Climat, paysage); m.Villages = DessinsDeCarte.Villages(terrain, carte, paysage); if (batis != null) m.Bourgs = PlanDeBourg.Dresser(terrain, carte, m.Eaux, paysage, batis); }
             relief.Wait(); hasard.Wait(); return m;
         }
     }
@@ -46,7 +46,7 @@ namespace Forge.Pont {
 
         private readonly Transform carte; private readonly TerrainDeCarte terrain; private readonly List<UnityEngine.Object> crees = new List<UnityEngine.Object>();
         private readonly Texture2D relief, ombres, bruit, loin; private Texture2D seuils, seuilDeRoche, proches, rives; private Texture2DArray climat; private GraphicsBuffer points;
-        private IReadOnlyList<int> jours; private int jour = 1; private bool eauxPosees; private readonly DecorDeCarte decor; private Texture lieux, frontieres, marque, teintes; private ArbresDeCarte arbres; private GraphicsBuffer sansBourg; private readonly OmbresDeCarte ombrage = new OmbresDeCarte();
+        private IReadOnlyList<int> jours; private int jour = 1; private bool eauxPosees; private readonly DecorDeCarte decor; private Texture lieux, frontieres, marque, teintes, estompe; private ArbresDeCarte arbres; private GraphicsBuffer sansBourg; private readonly OmbresDeCarte ombrage = new OmbresDeCarte();
         public Mesh Grille { get; }
         // Ce que montre la dernière caméra réglée qui voit toute la carte : sa demi-hauteur en km, les km d'un de ses pixels, et les bornes de ce
         // qu'elle voit du sol, en km locaux. Une caméra qui ne montre que la terre n'y change rien.
@@ -76,11 +76,11 @@ namespace Forge.Pont {
             loin = Texture("Mer au loin et bourgs", terrain.LargeurDuLarge, terrain.HauteurDuLarge, TextureFormat.RG16, FilterMode.Bilinear, true, 1); Eloigner(null);
             Grille = Tisser(); crees.Add(Grille); if (m.Eaux != null) Arroser(m.Eaux); if (m.Couvert != null) Couvrir(m.Climat, m.Couvert);
             if (decor != null && m.Couvert != null) arbres = ArbresDeCarte.Planter(decor);
-            Bourgs = BourgsDeCarte.Elever(m.Bourgs, m.Batis, decor); if (decor != null && m.Couvert != null) Dessins = DessinsDeCarte.Tracer(decor, terrain);
+            Bourgs = BourgsDeCarte.Elever(m.Bourgs, m.Batis, decor); if (decor != null && m.Couvert != null) Dessins = DessinsDeCarte.Tracer(decor, terrain, m.Villages);
             RenderPipelineManager.beginCameraRendering += Avant;
         }
-        // Les grilles que la carte pose : les numéros des lieux, 0 en mer, les distances aux frontières et au bord de la cellule choisie, et la table des teintes.
-        internal void Connaitre(Texture numeros, Texture desFrontieres, Texture deLaMarque, Texture desTeintes) { lieux = numeros; frontieres = desFrontieres; marque = deLaMarque; teintes = desTeintes; if (lie == this) lie = null; }
+        // Les grilles que la carte pose : les numéros des lieux, 0 en mer, les distances aux frontières et au bord de la cellule choisie, la table des teintes, et la proximité à une coupe.
+        internal void Connaitre(Texture numeros, Texture desFrontieres, Texture deLaMarque, Texture desTeintes, Texture deLEstompe) { lieux = numeros; frontieres = desFrontieres; marque = deLaMarque; teintes = desTeintes; estompe = deLEstompe; if (lie == this) lie = null; }
         // Ce que l'écran trace sur la terre et que ses arbres laissent lire : les numéros des lieux de la cellule choisie, ceux de la cellule survolée, du premier
         // au dernier, et si la bande des pays se montre.
         private Vector4 choisis = new Vector4(-1f, -1f, -1f, -1f); private bool bandes = true;
@@ -91,7 +91,7 @@ namespace Forge.Pont {
         private readonly Vector4[] cercles = new Vector4[2];
         internal void Cercler(int lequel, Vector2? centre, float rayon) { cercles[lequel] = centre is Vector2 c ? new Vector4(c.x, c.y, rayon, 1f) : Vector4.zero; if (lie == this) Shader.SetGlobalVectorArray(CERCLES, cercles); }
         // Un paysage relu : le couvert et les bourgs qu'il change, sans rien refaire du relief ni des eaux.
-        internal void Repeupler(CouvertDeCarte couvert, PlanDeBourg[] plans) { if (couvert != null) Couvrir(null, couvert); Bourgs?.Poser(plans); if (lie == this) lie = null; }
+        internal void Repeupler(CouvertDeCarte couvert, PlanDeBourg[] plans, Vector4[] villages) { if (couvert != null) Couvrir(null, couvert); Bourgs?.Poser(plans); if (villages != null) Dessins?.Loger(villages); if (lie == this) lie = null; }
         public void Dispose() {
             RenderPipelineManager.beginCameraRendering -= Avant; points?.Dispose(); points = null; arbres?.Dispose(); arbres = null; Bourgs?.Dispose(); Bourgs = null; Dessins?.Dispose(); Dessins = null; sansBourg?.Dispose(); sansBourg = null; ombrage.Dispose(); if (lie == this) lie = null;
             foreach (UnityEngine.Object o in crees) if (Application.isPlaying) UnityEngine.Object.Destroy(o); else UnityEngine.Object.DestroyImmediate(o);
@@ -142,7 +142,7 @@ namespace Forge.Pont {
             if (proches != null) { Shader.SetGlobalTexture("_TerreProches", proches); Shader.SetGlobalTexture("_TerreRives", rives); Shader.SetGlobalBuffer("_TerrePoints", points); }
             else { Shader.SetGlobalTexture("_TerreProches", Texture2D.blackTexture); Shader.SetGlobalTexture("_TerreRives", Texture2D.blackTexture); points ??= new GraphicsBuffer(GraphicsBuffer.Target.Structured, 2, Marshal.SizeOf<EauxDeCarte.Point>()); Shader.SetGlobalBuffer("_TerrePoints", points); }
             if (seuils != null) { Shader.SetGlobalTexture("_TerreSeuils", seuils); Shader.SetGlobalTexture("_TerreSeuilDeRoche", seuilDeRoche); Shader.SetGlobalTexture("_TerreClimat", climat); }
-            if (lieux != null) Shader.SetGlobalTexture("_TerreLieux", lieux);
+            if (lieux != null) Shader.SetGlobalTexture("_TerreLieux", lieux); Shader.SetGlobalTexture("_TerreEstompe", estompe != null ? estompe : Texture2D.blackTexture);
             Shader.SetGlobalColor(PAPIER, papier); Shader.SetGlobalColor(ENCRE, encre);
             Shader.SetGlobalTexture("_TerreMarque", marque != null ? marque : Texture2D.whiteTexture); Shader.SetGlobalTexture("_TerreTeintes", teintes != null ? teintes : Texture2D.whiteTexture); Tracer();
             Shader.SetGlobalTexture("_TerreFrontieres", frontieres != null ? frontieres : Texture2D.whiteTexture); Shader.SetGlobalVectorArray(CERCLES, cercles);

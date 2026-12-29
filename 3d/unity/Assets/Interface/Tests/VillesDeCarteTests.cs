@@ -88,16 +88,18 @@ namespace Forge.Interface.Tests
         {
             camera.orthographicSize = 20; villes.Pas();
             Assert.That(villes.Montrees, Is.EqualTo(3)); foreach (var (nom, _, _) in VILLES) Assert.That(Figurine(nom).gameObject.activeSelf && Nom(nom).gameObject.activeSelf, Is.True, nom + " est cachée de près");
-            // Juste en deçà du seuil, les villes se montrent encore ; au-delà, elles se cachent avec leur nom.
-            camera.orthographicSize = 0.95f * VillesDeCarte.KM_PAR_PIXEL_DES_VILLES * ECRAN_PX / 2f; villes.Pas(); Assert.That(villes.Montrees, Is.EqualTo(3), "en deçà du seuil, une ville se cache");
-            camera.orthographicSize = 1.05f * VillesDeCarte.KM_PAR_PIXEL_DES_VILLES * ECRAN_PX / 2f; villes.Pas();
+            // Juste en deçà du seuil, compté sur l'écran de référence, les deux villes qui ne se touchent pas, à 80 km l'une de l'autre, se montrent encore ; au-delà, toutes se cachent avec leur nom.
+            const float SEUIL = VillesDeCarte.KM_PAR_PIXEL_DES_VILLES * CalquesCarte.ECRAN_DE_REFERENCE_PX / 2f;
+            camera.orthographicSize = 0.95f * SEUIL; villes.Pas(); Assert.That((Figurine("Alba").gameObject.activeSelf, Figurine("Cerda").gameObject.activeSelf), Is.EqualTo((true, true)), "en deçà du seuil, une ville se cache");
+            camera.orthographicSize = 1.05f * SEUIL; villes.Pas();
             Assert.That(villes.Montrees, Is.Zero, "de loin, une ville qui n'est pas une capitale se montre");
             foreach (var (nom, _, _) in VILLES) Assert.That(Figurine(nom).gameObject.activeSelf || Nom(nom).gameObject.activeSelf, Is.False, nom + " se montre de loin");
             camera.orthographicSize = 20; villes.Pas(); Assert.That(villes.Montrees, Is.EqualTo(3), "les villes ne reviennent pas quand la vue s'approche");
         }
 
         // Deux villes à 8 km l'une de l'autre, de part et d'autre d'une frontière de terres : vues à un km par pixel, leurs
-        // miniatures se recouvriraient : la moins peuplée se cache avec son nom.
+        // miniatures se recouvriraient : la moins peuplée se cache avec son nom. À 60 km, les miniatures ne se touchent plus, mais
+        // un nom long mord sur la voisine : elle se cache encore.
         [Test] public void La_ville_la_plus_peuplee_cache_celle_qu_elle_recouvrirait()
         {
             Fermer(); Monter(new[] { ("Alba", 500L, 36000.0), ("Cerda", 80000L, 44000.0) });
@@ -105,6 +107,11 @@ namespace Forge.Interface.Tests
             Assert.That((Figurine("Cerda").gameObject.activeSelf, Figurine("Alba").gameObject.activeSelf), Is.EqualTo((true, false)), "ce n'est pas la moins peuplée des deux qui se cache");
             Assert.That((Nom("Cerda").gameObject.activeSelf, Nom("Alba").gameObject.activeSelf), Is.EqualTo((true, false)), "le nom d'une ville cachée reste, ou celui d'une ville montrée part");
             Assert.That(villes.Montrees, Is.EqualTo(1));
+            foreach (var (nom, montrees) in new[] { ("Cerda", 2), ("Cerda-la-Très-Haute-sur-Mer", 1) })
+            {
+                Fermer(); Monter(new[] { ("Alba", 500L, 10000.0), (nom, 80000L, 70000.0) }); camera.orthographicSize = ECRAN_PX / 2f; villes.Pas();
+                Assert.That(villes.Montrees, Is.EqualTo(montrees), nom + ", à 60 km d'Alba"); Assert.That(Figurine(nom).gameObject.activeSelf, Is.True, nom + ", la plus peuplée, se cache");
+            }
         }
 
         // Un port posé sur la mer, à 3 km de la côte de sa terre, comme Constantinople déborde sur la mer de Marmara : sa
@@ -215,13 +222,15 @@ namespace Forge.Interface.Tests
         // La capitale attendue de chaque pays tenant, lue dans les réponses figées : son nom et sa place en km locaux ; null si son siège ne se place pas.
         Dictionary<string, (string nom, Vector2 place)?> Attendues(JouablesLus jouables)
         {
-            var fiches = jouables.Fiches.ToDictionary(f => f.Id); var sieges = Forge.Pont.Tests.EuropeDeTest.AtlasEurope.Sieges.ToDictionary(s => s.Maison);
+            var fiches = jouables.Fiches.ToDictionary(f => f.Id); var sieges = Forge.Pont.Tests.EuropeDeTest.AtlasEurope.Sieges.ToDictionary(s => s.Maison); var enVille = Forge.Pont.Tests.EuropeDeTest.AtlasEurope.SiegesEnVille.ToDictionary(s => s.Maison);
             var tenants = new HashSet<string>(Terres.Terres.Select(t => t.Pays).Where(p => p != null)); var attendues = new Dictionary<string, (string, Vector2)?>();
             foreach (var pays in Terres.Pays.Where(p => tenants.Contains(p.Id)))
             {
                 string maison = pays.Maison?.Id; SiegeJouable siege = maison != null && fiches.TryGetValue(maison, out FicheJouable f) ? f.Siege : null;
                 var carte = Forge.Pont.Tests.EuropeDeTest.CarteEurope; var deCeNom = siege == null ? new VilleDeCarte[0] : carte.Cellules.SelectMany(c => c.Villes).Where(v => v.Nom == siege.Nom).ToArray();
                 VilleDeCarte ville = siege?.CellId == null ? null : carte.Cellules.Single(c => c.CellId == siege.CellId).Villes.FirstOrDefault(v => v.Nom == siege.Nom) ?? (deCeNom.Length == 1 ? deCeNom[0] : null);
+                // Une maison qu'on ne joue pas n'a pas de fiche : l'atlas dit la ville où elle siège.
+                if (ville == null && maison != null && !fiches.ContainsKey(maison) && enVille.TryGetValue(maison, out VilleDUnSiege sienne)) ville = carte.Cellules.Single(c => c.CellId == sienne.CellId).Villes.Single(v => v.Nom == sienne.Ville);
                 attendues[pays.Id] = ville != null ? (ville.Nom, europe.Ici(ville.Position)) : maison != null && sieges.TryGetValue(maison, out SiegeDeLAtlas s) ? (s.Nom, europe.Ici(s.Point)) : ((string, Vector2)?)null;
             }
             return attendues;
@@ -347,7 +356,8 @@ namespace Forge.Interface.Tests
             Assert.That(couvertes.Any(n => n.StartsWith(Terres.NomDuPays(NAVARRE))), Is.False, "Pampelune est couverte par une autre capitale : la contre-épreuve ne prouve rien");
         }
 
-        // Sans siège servi pour sa maison, l'Angleterre n'a pas de capitale : Londres ne se devine pas, elle se déclare.
+        // Sans fiche pour sa maison, l'Angleterre garde Londres, que l'atlas donne pour son siège. Sans l'atlas non plus, elle n'a pas de
+        // capitale : Londres ne se devine pas, elle se déclare.
         [Test] public void Un_siege_absent_se_declare_au_lieu_de_se_deviner()
         {
             string angleterre = "puissance-1", maison = Terres.MaisonDuPays(angleterre).Id; JouablesLus tous = Forge.Pont.Tests.EuropeDeTest.JouablesEurope;
@@ -355,10 +365,11 @@ namespace Forge.Interface.Tests
             var sans = new JouablesLus(tous.Tick, tous.Date, tous.Fiches.Where(f => f.Id != maison));
             try
             {
-                europe.Villes.Brancher(() => sans, europe.Guerre, europe.Atlas); europe.Villes.Pas();
+                europe.Villes.Brancher(() => sans, europe.Guerre, europe.Atlas); europe.Villes.Pas(); Assert.That(CapitaleDe(angleterre).nom, Is.EqualTo("Londres"), "le siège en ville que sert l'atlas n'est pas lu");
+                europe.Villes.Brancher(() => sans, europe.Guerre, null); europe.Villes.Pas();
                 Assert.That(europe.Villes.Capitales.Any(c => c.pays.Contains(angleterre)), Is.False, "Londres est devinée capitale sans siège servi");
                 Assert.That(europe.Villes.Introuvables.Single(i => i.pays == angleterre).raison, Is.EqualTo("maison sans siège servi"));
-                Assert.That(europe.Racine.transform.Find(VillesDeCarte.RACINE + "/Figurine de Londres").GetComponent<MeshFilter>().sharedMesh.name, Does.StartWith("Bourg"), "Londres garde la marque d'une capitale");
+                Transform ecu = europe.Racine.transform.Find(VillesDeCarte.RACINE + "/Figurine de Londres").Find(VillesDeCarte.ECU); Assert.That(ecu != null && ecu.gameObject.activeSelf, Is.False, "Londres garde l'écu d'une capitale");
             }
             finally { europe.Villes.Brancher(() => tous, europe.Guerre, europe.Atlas); europe.Villes.Pas(); }
             Assert.That(CapitaleDe(angleterre).nom, Is.EqualTo("Londres"), "la capitale ne revient pas avec son siège");

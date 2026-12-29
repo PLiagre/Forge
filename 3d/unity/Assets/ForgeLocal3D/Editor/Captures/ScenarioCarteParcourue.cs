@@ -17,7 +17,7 @@ namespace ForgeLocal3D.Captures
     //   d, e, f, g     les quatre coins des bornes de la carte, chacun amené au milieu de la partie libre ;
     //   h              la vue reculée au plus loin : toute la carte tient dans la partie libre ;
     //   i, j, k        l'est de l'Anatolie, le sud de l'Égypte et le Sahara au sud de Tripoli, là où la carte coupe la terre : la terre
-    //                  s'estompe dans le papier, et « hors de la carte » se lit ;
+    //                  s'estompe dans le papier, et au-delà il n'y a que lui ;
     //   l              la France prise, « Commencer » cliqué : l'accueil se ferme, le bandeau nomme la France et compte ce qu'elle possède ;
     //                  puis le temps lancé part à la vitesse de départ, et la date écrite file.
     // Sur les photos d à k, un échantillon de pixels de la vue, hors de l'interface, est lu : chacun est de la terre (son rayon touche un
@@ -33,8 +33,8 @@ namespace ForgeLocal3D.Captures
         // Un pixel de mer ou de papier est à moins de cet écart, par composante, d'une couleur de la carte ; un pixel noir n'a aucune
         // composante au-dessus de NOIR ; les traits, noms et figurines prennent au plus PART_DES_TRAITS de l'échantillon.
         const float ECART_DE_COULEUR = 0.09f, NOIR = 0.06f, PART_DES_TRAITS = 0.15f;
-        // À ce nombre de km de la coupe, la terre a presque pris le papier.
-        const float ESTOMPE_KM = 4f, ESTOMPE_MIN = 0.7f;
+        // À ce nombre de km de la coupe, la terre a presque pris le papier ; à cet autre au-delà d'elle, il n'y a que lui.
+        const float ESTOMPE_KM = 4f, ESTOMPE_MIN = 0.7f, AU_DELA_KM = 70f;
 
         static readonly ParcoursDeVue geste = new ParcoursDeVue();
 
@@ -188,22 +188,17 @@ namespace ForgeLocal3D.Captures
             yield return carte.camera;
         }
 
-        // Une coupe de la carte, centrée avec le « hors de la carte » le plus proche dans la partie libre : la terre à `ESTOMPE_KM` d'elle
-        // a presque pris le papier, et le mot se lit.
+        // Une coupe de la carte, au milieu de la partie libre : la terre à `ESTOMPE_KM` d'elle a presque pris le papier, et à `AU_DELA_KM` au-delà
+        // il n'y a que lui.
         static IEnumerator Coupe(Vector4 cote, string ou)
         {
             var (carte, cabinet, guerre) = ScenarioAccueil.Lire(); var terrain = carte.Terrain;
             Vector2 a = new Vector2(cote.x, cote.y), b = new Vector2(cote.z, cote.w), milieu = (a + b) / 2f, versLaTerre = new Vector2(b.y - a.y, a.x - b.x).normalized;
             if (terrain.CelluleEn(milieu.x + 5f * versLaTerre.x, milieu.y + 5f * versLaTerre.y) == 0) versLaTerre = -versLaTerre;
-            Transform mot = carte.transform.Find(CarteDessinee.HORS_CARTE)?.Cast<Transform>().OrderBy(t => Vector2.Distance(new Vector2(t.localPosition.x, t.localPosition.z), milieu)).FirstOrDefault()
-                ?? throw Faux("aucun « hors de la carte » sur la carte");
-            Vector2 auMot = new Vector2(mot.localPosition.x, mot.localPosition.z), centre = (milieu + auMot) / 2f; Rect libre = carte.Vue.Libre;
-            float demi = Mathf.Max(DEMI_DES_COUPES_KM, 0.75f * Mathf.Max(Mathf.Abs(auMot.y - milieu.y) / libre.height, Mathf.Abs(auMot.x - milieu.x) / (carte.camera.aspect * libre.width)) + 100f);
-            carte.Vue.Changer(carte.camera.aspect); carte.Vue.Centrer(centre, demi); carte.Vue.Amener(centre, libre.center); carte.Vue.Poser(carte.camera, carte.transform);
+            Vector2 auDela = milieu - AU_DELA_KM * versLaTerre; if (!terrain.HorsCarteEn(auDela.x, auDela.y)) throw Faux("à " + AU_DELA_KM + " km au-delà de la coupe de " + ou + ", de la mer, pas du papier");
+            carte.Vue.Changer(carte.camera.aspect); carte.Vue.Centrer(milieu, DEMI_DES_COUPES_KM); carte.Vue.Amener(milieu, carte.Vue.Libre.center); carte.Vue.Poser(carte.camera, carte.transform);
             PoserLaToile(carte, cabinet); guerre.SuivreLaVue();
             for (int i = 0; i < IMAGES_DE_POSE; i++) yield return null;
-            Vector3 vu = carte.camera.WorldToViewportPoint(mot.position);
-            if (!mot.gameObject.activeInHierarchy || vu.z <= 0f || !libre.Contains(vu)) throw Faux("« hors de la carte » ne se lit pas près de " + ou + " : en " + vu + " de l'écran, partie libre " + libre);
             // Le point jugé longe la coupe, au plus loin des villes : un médaillon posé au bord couvre la terre sans qu'elle ait rien perdu de son estompe.
             var pieds = Villes(carte).Figurines.Select(f => new Vector2(f.centre.x, f.centre.z)).ToArray();
             Vector2 pres = Enumerable.Range(1, 19).Select(i => Vector2.Lerp(a, b, i / 20f) + ESTOMPE_KM * versLaTerre).Where(p => terrain.CelluleEn(p.x, p.y) != 0).DefaultIfEmpty(milieu + ESTOMPE_KM * versLaTerre).OrderByDescending(p => pieds.Min(q => Vector2.Distance(p, q))).First();
@@ -214,7 +209,7 @@ namespace ForgeLocal3D.Captures
             for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++) { lus++; if (Ecart(Pixel(image, ecran + new Vector2(dx, dy)), papier) <= 2f * ECART_DE_COULEUR) prises++; }
             if (prises * 2 < lus) throw Faux("à " + ESTOMPE_KM + " km de la coupe de " + ou + ", la terre n'a pas pris le papier à l'écran : " + prises + " pixels sur " + lus + " (" + Pixel(image, ecran) + " pour " + papier + ")");
             VerifierLesPixels(carte, cabinet, ou);
-            Debug.Log("CAPTURE carte parcourue : " + ou + ", coupe en " + milieu + ", « hors de la carte » en " + auMot + ", estompe à " + ESTOMPE_KM + " km : " + F(terrain.EstompeEn(pres.x, pres.y)));
+            Debug.Log("CAPTURE carte parcourue : " + ou + ", coupe en " + milieu + ", estompe à " + ESTOMPE_KM + " km : " + F(terrain.EstompeEn(pres.x, pres.y)));
             yield return carte.camera;
         }
 

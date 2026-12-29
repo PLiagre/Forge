@@ -38,7 +38,9 @@ namespace Forge.Interface
         public NomCompose Base { get; internal set; } public float Agrandissement { get; internal set; } = 1f;
         internal bool AMailler;
         internal NomCourbe(string pays, string texte, string ecrit, StyleDeNom style, TraceDeNom trace, NomCompose compose, MeshRenderer rendu, Mesh maillage)
-        { Pays = pays; Texte = texte; Ecrit = ecrit; Style = style; Trace = trace; Compose = Base = compose; Rendu = rendu; Maillage = maillage; }
+        { Pays = pays; Texte = texte; Ecrit = ecrit; Style = style; Trace = Origine = trace; Compose = Base = compose; Rendu = rendu; Maillage = maillage; }
+        // Le tracé d'un nom écrit à plat à sa place, et de combien il s'en écarte, en km vers le haut de ses lettres (`NomsCourbes.Decaler`).
+        internal TraceDeNom Origine { get; } public float Decalage { get; internal set; }
     }
 
     // Les noms des pays sur la carte, chacun couché sur le grand axe de son territoire, avec sa maison et, pour un vassal, « vassal de … » en petit dessous. Une lettre est un carré de
@@ -51,7 +53,7 @@ namespace Forge.Interface
     // La police est dynamique : son atlas peut être refait à tout moment, et les lettres y changent alors de place.
     // Les noms redemandent donc leurs lettres à chaque image et se remaillent dès que l'atlas est refait.
     // Une capitale passe devant le nom d'un pays : un nom dont une lettre tomberait sur une capitale montrée se pose à côté
-    // d'elle, décalé au-dessus ou au-dessous de son tracé, ou se réduit (`Eviter`), avec sa maison et sa vassalité.
+    // d'elle, décalé au-dessus ou au-dessous de son tracé, ou se réduit (`Eviter`), avec sa maison et sa vassalité ; sans place, il les laisse, puis se tait.
     public sealed class NomsCourbes : IDisposable
     {
         public const string RACINE = "Noms des pays", SHADER = "Forge/NomDeCarte";
@@ -62,7 +64,7 @@ namespace Forge.Interface
         public const float FORCE = 0.96f;
         // Un nom se cache quand son corps passe sous LISIBLE_PX pixels, sur FONDU_PX pixels ; il s'efface quand son
         // corps dépasse PROCHE de la hauteur de l'écran, et a disparu à DISPARU.
-        public const float LISIBLE_PX = 10f, FONDU_PX = 2.5f, PROCHE = 0.10f, DISPARU = 0.15f;
+        public const float LISIBLE_PX = 13f, FONDU_PX = 1.5f, PROCHE = 0.10f, DISPARU = 0.15f;
         // Le halo : son rayon en corps ; sa force sous un petit nom, qui en a le plus besoin, et sous un grand.
         public const float RAYON_DU_HALO = 0.16f, HALO_PETIT = 0.85f, HALO_GRAND = 0.55f, PETIT_PX = 16f, GRAND_PX = 64f;
         // Un nom à demi effacé ne réserve plus sa place : les noms des villes reviennent.
@@ -88,6 +90,8 @@ namespace Forge.Interface
         // de trop près, il s'efface comme les autres. Nul : aucun nom ne s'agrandit.
         public const float CORPS_DU_JOUEUR_PX = 16f;
         public string PaysDuJoueur { get; set; }
+        // Ce que la vue laisse des petites lignes sous les noms, la maison et la vassalité, de 0 à 1 ; un nom ne leur cherche pas de place quand elles n'y sont pas.
+        public float ResteDesPetites { get; set; } = 1f;
         // La variante montrée du nom d'un pays : son échelle (son rang dans `ECHELLES`, 0 d'origine) et son décalage en travers, en km ; (0, 0) pour un nom posé à son tracé d'origine.
         public (int echelle, float decalage) VarianteDe(NomCourbe nom) { foreach (Groupe g in groupes) if (g.Lignes[0] == nom) return (g.Echelle, g.Decalage); return (0, 0f); }
         // Le corps du nom d'un pays sur son tracé d'origine, en km, quelle que soit la variante montrée.
@@ -110,6 +114,8 @@ namespace Forge.Interface
             public readonly (TraceDeNom trace, NomCompose compose)[][] Dispositions = new (TraceDeNom, NomCompose)[ECHELLES.Length][];
             public readonly Vector2[] Milieux = new Vector2[ECHELLES.Length]; public readonly float[] Rayons = new float[ECHELLES.Length];
             public int Echelle; public float Decalage;
+            // Combien de ses lignes ont une place.
+            public int Placees = int.MaxValue;
         }
         // Les lettres à demander à la police pour chaque taille, et ce dont elles ont été tirées : refaites seulement quand les noms montrés à cette taille changent.
         readonly string[] demandes = new string[TAILLES.Length]; readonly long[] signatures = new long[TAILLES.Length];
@@ -176,17 +182,25 @@ namespace Forge.Interface
             foreach (NomCourbe nom in lignes) if (nom.Opacite >= OPACITE_QUI_RESERVE) Places(camera, nom, places);
         }
         // La place de chaque lettre d'un nom à l'écran, à son corps de la dernière image, qu'il soit montré ou non ; seules celles qui sont dans l'écran.
-        public void Places(Camera camera, NomCourbe nom, List<Rect> places)
+        // `ecart` : comme si son tracé était d'autant plus haut, en km, vers le haut de ses lettres.
+        public void Places(Camera camera, NomCourbe nom, List<Rect> places, float ecart = 0f)
         {
             if (camera == null || nom?.Compose == null) return;
-            Rect ecran = camera.pixelRect; float demi = nom.CorpsPx * 0.45f;
+            Rect ecran = camera.pixelRect; float demi = nom.CorpsPx * 0.45f; Vector2 enTravers = nom.Trace.Travers * ecart;
             for (int i = 0; i < nom.Ecrit.Length; i++)
             {
                 if (char.IsWhiteSpace(nom.Ecrit[i])) continue;
-                Vector3 p = camera.WorldToScreenPoint(racine.TransformPoint(Poser(nom.Compose.Lettres[i].Point)));
+                Vector3 p = camera.WorldToScreenPoint(racine.TransformPoint(Poser(nom.Compose.Lettres[i].Point + enTravers)));
                 var place = new Rect(p.x - demi, p.y - demi, 2f * demi, 2f * demi);
                 if (p.z > 0f && place.Overlaps(ecran)) places.Add(place);
             }
+        }
+        // Écrit un nom à plat à `km` de sa place, vers le haut de ses lettres (au-dessous s'il est négatif) ; 0 l'y remet.
+        public void Decaler(NomCourbe nom, float km)
+        {
+            if (nom?.Compose == null || nom.Decalage == km) return;
+            TraceDeNom trace = km == 0f ? nom.Origine : nom.Origine.Dessous(-km, nom.Origine.Largeur); NomCompose compose = trace.Composer(Avances(nom.Ecrit, nom.Style)); if (compose == null) return;
+            nom.Decalage = km; nom.Trace = trace; nom.Compose = nom.Base = compose; nom.Agrandissement = 1f; nom.AMailler = true;
         }
         public IReadOnlyList<NomCourbe> Lignes => lignes;
 
@@ -255,14 +269,16 @@ namespace Forge.Interface
 
         // Pose chaque nom de pays sur la première de ses variantes dont aucune lettre qui se montrerait ne tombe sur une des `places`
         // (en pixels de l'écran : les capitales montrées) : le tracé d'origine d'abord, puis décalé au plus près, au-dessus puis au-dessous,
-        // puis réduit, s'il se lit encore. Le tracé d'origine quand aucune ne les évite, ou quand le nom ne se montre pas. Les variantes
-        // se jugent au corps des lettres de la dernière image ; seul un nom qui change de variante se recompose et se remaille.
+        // puis réduit, s'il se lit encore. Quand aucune ne les évite, de même pour le nom seul, sans sa maison ni sa vassalité ; et quand lui non plus n'a pas de place, il
+        // se tait : une capitale qui en mangerait les lettres n'en laisserait rien à lire. Celui du joueur reste. Les variantes se jugent au corps des lettres de la
+        // dernière image ; seul un nom qui change de variante se recompose et se remaille.
         public void Eviter(Camera camera, IReadOnlyList<Rect> places)
         {
-            if (camera == null) return;
+            if (camera == null) return; Rect ecran = camera.pixelRect; versLEcran = Matrix4x4.TRS(new Vector3(ecran.x + ecran.width / 2f, ecran.y + ecran.height / 2f, 0f), Quaternion.identity, new Vector3(ecran.width / 2f, ecran.height / 2f, 1f)) * camera.projectionMatrix * camera.worldToCameraMatrix * racine.localToWorldMatrix;
             foreach (Groupe g in groupes)
             {
-                var (echelle, decalage) = Choisir(camera, g, places);
+                var (echelle, decalage, placees) = Choisir(camera, g, places);
+                if (placees != g.Placees) { g.Placees = placees; for (int k = 0; k < g.Lignes.Length; k++) g.Lignes[k].Masque = k >= placees; }
                 if (echelle == g.Echelle && decalage == g.Decalage) continue;
                 g.Echelle = echelle; g.Decalage = decalage;
                 for (int k = 0; k < g.Lignes.Length; k++)
@@ -273,20 +289,33 @@ namespace Forge.Interface
                 }
             }
         }
-        (int, float) Choisir(Camera camera, Groupe g, IReadOnlyList<Rect> places)
+        // Où un point de la carte est à l'écran, à cette hauteur : les variantes se jugent à plat, à la hauteur du milieu de leur nom. Derrière la caméra, nulle part.
+        Matrix4x4 versLEcran; readonly List<Rect> proches = new List<Rect>();
+        Vector2 ALEcran(Vector2 p, float hauteur)
         {
-            if (places == null || places.Count == 0 || g.Lignes[0].Opacite <= 0f || Libre(camera, g, 0, 0f, places)) return (0, 0f);
-            for (int e = 0; e < ECHELLES.Length; e++)
-            {
-                if (g.Dispositions[e] == null || (e > 0 && Px(g, e, 0) < LISIBLE_PX)) continue;
-                float pas = PAS_DU_DECALAGE * g.Dispositions[e][0].compose.Corps;
-                for (int k = e == 0 ? 1 : 0; k <= DECALAGES; k++)
+            Matrix4x4 m = versLEcran; float w = m.m30 * p.x + m.m31 * hauteur + m.m32 * p.y + m.m33; if (w <= 0f) return new Vector2(float.MaxValue, float.MaxValue);
+            return new Vector2((m.m00 * p.x + m.m01 * hauteur + m.m02 * p.y + m.m03) / w, (m.m10 * p.x + m.m11 * hauteur + m.m12 * p.y + m.m13) / w);
+        }
+        // Son échelle, son décalage, et combien de ses lignes y ont leur place.
+        (int, float, int) Choisir(Camera camera, Groupe g, IReadOnlyList<Rect> places)
+        {
+            int toutes = g.Lignes.Length; NomCourbe nom = g.Lignes[0]; float ecran = camera.pixelHeight, parKm = nom.Corps > 0f ? nom.CorpsPx / nom.Corps : 0f, corps = g.Dispositions[0][0].compose.Corps;
+            if (places == null || Opacite(corps * parKm, ecran) * nom.Reste <= 0f) return (0, 0f, toutes);
+            // Loin de toutes les places, rien ne se lit lettre à lettre ; près de quelques-unes, elles seules comptent.
+            float hauteur = Poser(g.Milieux[0]).y; Vector2 milieu = ALEcran(g.Milieux[0], hauteur); float rayon = (g.Rayons[0] + (DECALAGES * PAS_DU_DECALAGE + 1f) * corps) * parKm; var boite = new Rect(milieu.x - rayon, milieu.y - rayon, 2f * rayon, 2f * rayon);
+            proches.Clear(); foreach (Rect place in places) if (place.Overlaps(boite)) proches.Add(place); if (proches.Count == 0 || Libre(g, 0, 0f, parKm, hauteur, ecran, toutes)) return (0, 0f, toutes);
+            for (int lignes = toutes; lignes > 0; lignes = lignes > 1 ? 1 : 0)
+                for (int e = 0; e < ECHELLES.Length; e++)
                 {
-                    if (SurLaTerre(g, e, k * pas) && Libre(camera, g, e, k * pas, places)) return (e, k * pas);
-                    if (k > 0 && SurLaTerre(g, e, -k * pas) && Libre(camera, g, e, -k * pas, places)) return (e, -k * pas);
+                    if (g.Dispositions[e] == null || (e > 0 && g.Dispositions[e][0].compose.Corps * parKm < LISIBLE_PX)) continue;
+                    float pas = PAS_DU_DECALAGE * g.Dispositions[e][0].compose.Corps;
+                    for (int k = 0; k <= DECALAGES; k++)
+                    {
+                        if (Libre(g, e, k * pas, parKm, hauteur, ecran, lignes) && SurLaTerre(g, e, k * pas)) return (e, k * pas, lignes);
+                        if (k > 0 && Libre(g, e, -k * pas, parKm, hauteur, ecran, lignes) && SurLaTerre(g, e, -k * pas)) return (e, -k * pas, lignes);
+                    }
                 }
-            }
-            return (0, 0f);
+            return (0, 0f, PaysDuJoueur != null && nom.Pays == PaysDuJoueur ? toutes : 0);
         }
         // Les lettres du nom de cette variante sont sur la terre de son pays, à `LETTRES_HORS_DE_SA_TERRE` près.
         bool SurLaTerre(Groupe g, int echelle, float decalage)
@@ -296,27 +325,18 @@ namespace Forge.Interface
             for (int i = 0; i < nom.Ecrit.Length; i++) if (!char.IsWhiteSpace(nom.Ecrit[i]) && !SurSaTerre(nom.Pays, lettres[i].Point + enTravers) && ++dehors > LETTRES_HORS_DE_SA_TERRE) return false;
             return true;
         }
-        // Le corps à l'écran qu'aurait cette ligne dans cette échelle, d'après celui de la dernière image.
-        static float Px(Groupe g, int echelle, int ligne) { NomCourbe l = g.Lignes[ligne]; return l.Corps > 0f ? l.CorpsPx * g.Dispositions[echelle][ligne].compose.Corps / l.Corps : 0f; }
-        // Aucune lettre de cette variante qui se montrerait ne tombe sur une des places. Loin de toutes, le groupe ne se lit pas lettre à lettre.
-        bool Libre(Camera camera, Groupe g, int echelle, float decalage, IReadOnlyList<Rect> places)
+        // Aucune lettre des `lignes` premières lignes de cette variante, si elle se montrait, ne tombe sur une des places proches ; `parKm` : ce que vaut un km de la carte, en pixels.
+        bool Libre(Groupe g, int echelle, float decalage, float parKm, float hauteur, float ecran, int lignes)
         {
-            var disposition = g.Dispositions[echelle]; Vector2 enTravers = g.Trace.Travers * decalage; float ecran = camera.pixelHeight;
-            NomCourbe nom = g.Lignes[0]; float parKm = nom.Corps > 0f ? nom.CorpsPx / nom.Corps : 0f;
-            Vector3 milieu = camera.WorldToScreenPoint(racine.TransformPoint(Poser(g.Milieux[echelle] + enTravers))); float rayon = g.Rayons[echelle] * parKm + nom.CorpsPx;
-            var boite = new Rect(milieu.x - rayon, milieu.y - rayon, 2f * rayon, 2f * rayon); bool proche = false;
-            foreach (Rect place in places) if (place.Overlaps(boite)) { proche = true; break; }
-            if (!proche) return true;
-            for (int k = 0; k < disposition.Length; k++)
+            var disposition = g.Dispositions[echelle]; Vector2 enTravers = g.Trace.Travers * decalage; if (ResteDesPetites <= 0f) lignes = 1;
+            for (int k = 0; k < Mathf.Min(lignes, disposition.Length); k++)
             {
-                float px = Px(g, echelle, k); if (Opacite(px, ecran) <= 0f) continue;
-                float demi = px * 0.45f; string ecrit = g.Lignes[k].Ecrit; var lettres = disposition[k].compose.Lettres;
+                NomCompose compose = disposition[k].compose; float px = compose.Corps * parKm; if (Opacite(px, ecran) <= 0f) continue;
+                float demi = px * 0.45f; string ecrit = g.Lignes[k].Ecrit;
                 for (int i = 0; i < ecrit.Length; i++)
                 {
-                    if (char.IsWhiteSpace(ecrit[i])) continue;
-                    Vector3 p = camera.WorldToScreenPoint(racine.TransformPoint(Poser(lettres[i].Point + enTravers))); if (p.z <= 0f) continue;
-                    var lettre = new Rect(p.x - demi, p.y - demi, 2f * demi, 2f * demi);
-                    foreach (Rect place in places) if (place.Overlaps(lettre)) return false;
+                    if (char.IsWhiteSpace(ecrit[i])) continue; Vector2 p = ALEcran(compose.Lettres[i].Point + enTravers, hauteur);
+                    foreach (Rect place in proches) if (p.x + demi > place.xMin && p.x - demi < place.xMax && p.y + demi > place.yMin && p.y - demi < place.yMax) return false;
                 }
             }
             return true;
@@ -391,7 +411,7 @@ namespace Forge.Interface
                     opacite = Mathf.Min(opacite, nom.NomDuPays.Opacite);
                     if (nom.NomDuPays.Vassalite == nom && nom.NomDuPays.Maison != null) opacite = Mathf.Min(opacite, nom.NomDuPays.Maison.Opacite);
                 }
-                opacite = nom.Masque ? 0f : opacite * nom.Reste;
+                opacite = nom.Masque ? 0f : opacite * nom.Reste * (nom.NomDuPays != null ? ResteDesPetites : 1f);
                 if (opacite > 0f) { int taille = TaillePour(px); if (taille != nom.Taille) { nom.Taille = taille; nom.AMailler = true; } }
                 if (Mathf.Abs(opacite - nom.Opacite) > 1f / 512f || (opacite == 0f) != (nom.Opacite == 0f) || Mathf.Abs(force - nom.Halo) > 1f / 128f)
                 { nom.Opacite = opacite; nom.Halo = force; if (!nom.AMailler) Teinter(nom); }

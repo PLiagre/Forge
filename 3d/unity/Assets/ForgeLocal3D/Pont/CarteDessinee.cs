@@ -39,11 +39,6 @@ namespace Forge.Pont {
         // De combien les bornes de la vue s'écartent des cellules : assez pour laisser de la mer autour d'elles, moins que la
         // marge de mer du terrain.
         public const float MARGE_DU_CADRE_KM = 70f;
-        // Le mot posé le long de chaque coupure, sur le papier, à cette distance de la terre, et son encre.
-        public const string HORS_CARTE = "Hors de la carte", TEXTE_HORS_CARTE = "hors de la carte";
-        // Une ligne d'environ 80 km : une vingtaine de pixels de haut quand toute la carte est à l'écran.
-        public const float ECART_HORS_CARTE_KM = 70f, TAILLE_HORS_CARTE = 2f * TAILLE_CARACTERE;
-        private static readonly Color ENCRE_HORS_CARTE = new Color(0.3f, 0.24f, 0.18f, 0.85f);
         // La part d'opacité qui dit, dans la palette, qu'un éclat couvre la teinte du lieu : il se voit même là où la terre est nue.
         public const float OPACITE_D_ECLAT = 0.8f;
         private const int PAS_MAX_DU_RAYON = 256, AFFINAGES = 12; private const float BAS_DU_RAYON_KM = 0.01f;
@@ -260,17 +255,17 @@ namespace Forge.Pont {
         // l'arrêt, la terre montrée est celle du jour.
         public void Dater(DateDuMonde date, long tick) { Jour = (int)date.JourDeLAnnee; if (tick == tickDuMonde) return; tickDuMonde = tick; jourNeuf = true; }
         public const long JOURS_D_UN_PAYSAGE = 10; public const double PERIODE_DU_PAYSAGE_S = 3, ARRET_DU_TEMPS_S = 1.5;
-        private long tickDuMonde = -1; private bool jourNeuf; private double prochainPaysage, depuisCeJour; private Task<(PaysageLu paysage, bool repartage, PlanDeBourg[] plans)> paysageEnVol;
+        private long tickDuMonde = -1; private bool jourNeuf; private double prochainPaysage, depuisCeJour; private Task<(PaysageLu paysage, bool repartage, PlanDeBourg[] plans, Vector4[] villages)> paysageEnVol;
         private void RelireLePaysage(double maintenant) {
             if (paysageEnVol != null && paysageEnVol.IsCompleted) {
                 var fini = paysageEnVol; paysageEnVol = null; if (fini.IsFaulted) Debug.LogWarning("CARTE : paysage non relu : " + fini.Exception.GetBaseException().Message);
-                else if (fini.Result.paysage != null) { Paysage = fini.Result.paysage; Sol.Repeupler(fini.Result.repartage ? Couvert : null, fini.Result.plans); Cercler(0, LieuChoisi); Cercler(1, LieuDesigne); }
+                else if (fini.Result.paysage != null) { Paysage = fini.Result.paysage; Sol.Repeupler(fini.Result.repartage ? Couvert : null, fini.Result.plans, fini.Result.villages); Cercler(0, LieuChoisi); Cercler(1, LieuDesigne); }
             }
             if (jourNeuf) { jourNeuf = false; depuisCeJour = maintenant; }
             if (paysageEnVol != null || Paysage == null || Eaux == null || lecteurDuPaysage == null || maintenant < prochainPaysage) return;
             long passes = tickDuMonde - Paysage.Tick; if (passes <= 0 || passes < JOURS_D_UN_PAYSAGE && maintenant - depuisCeJour < ARRET_DU_TEMPS_S) return;
             prochainPaysage = maintenant + PERIODE_DU_PAYSAGE_S; ClientPaysage lecteur = lecteurDuPaysage; CouvertDeCarte couvert = Couvert; var plans = Sol.Bourgs?.Plans as PlanDeBourg[]; BatisDeCarte batis = Sol.Bourgs?.Batis; TerrainDeCarte terrain = Terrain; CarteLue lue = Lue; EauxDeCarte eaux = Eaux;
-            paysageEnVol = Task.Run(() => { Lecture<PaysageLu> lu = lecteur.Lire(); if (!lu.Presente) return (null, false, null); return (lu.Donnees, couvert.Partager(lu.Donnees, lue), batis != null ? PlanDeBourg.Dresser(terrain, lue, eaux, lu.Donnees, batis, plans) : null); });
+            paysageEnVol = Task.Run(() => { Lecture<PaysageLu> lu = lecteur.Lire(); if (!lu.Presente) return (null, false, null, null); return (lu.Donnees, couvert.Partager(lu.Donnees, lue), batis != null ? PlanDeBourg.Dresser(terrain, lue, eaux, lu.Donnees, batis, plans) : null, DessinsDeCarte.Villages(terrain, lue, lu.Donnees)); });
         }
         // Le lieu choisi et celui que la souris désigne, chacun cerné au sol ; nuls sans eux, ou si le terrain ne les dessine pas.
         public (long cellId, long rang)? LieuChoisi { get; private set; }
@@ -465,7 +460,7 @@ namespace Forge.Pont {
             marqueAVerser = true;
             int servies = lue.Cellules.Count;
             palette = Creer("Teintes de la carte", LARGEUR_PALETTE, (terrain.NombreDeLieux + LARGEUR_PALETTE) / LARGEUR_PALETTE, TextureFormat.RGBA32, FilterMode.Point, false);
-            Sol.Connaitre(lieux, frontieres, marques, palette);
+            Sol.Connaitre(lieux, frontieres, marques, palette, estompe);
             teintes = new Color[palette.width * palette.height]; rangs = new Dictionary<long, int>(servies); posees = new bool[servies]; nombrePosees = 0;
             // Les deux tables des pays se rangent comme la palette : la case d'un lieu dit son pays, celle d'un pays sa couleur.
             paysDesLieux = Creer("Pays des lieux", palette.width, palette.height, TextureFormat.R16, FilterMode.Point, true);
@@ -493,7 +488,7 @@ namespace Forge.Pont {
             var rendu = sol.GetComponent<MeshRenderer>(); rendu.sharedMaterial = matiere; rendu.shadowCastingMode = ShadowCastingMode.Off; rendu.receiveShadows = false;
             // La vue tient toute la planche : les cellules et le cadre autour d'elles.
             boite = new Bounds(); boite.SetMinMax(new Vector3(Cadre.xMin, 0f, Cadre.yMin), new Vector3(Cadre.xMax, 0f, Cadre.yMax));
-            origine = terrain.Origine; Nommer(lue, terrain.Origine); NommerLesCoupures(terrain); reperage = new ReperageDeCarte(lue, formes, terrain.Origine); Lue = lue; Formes = formes;
+            origine = terrain.Origine; Nommer(lue, terrain.Origine); reperage = new ReperageDeCarte(lue, formes, terrain.Origine); Lue = lue; Formes = formes;
             if (cameraCreee && camera != null && nombrePosees > 0) Vue = new VueDeCarte(boite, camera.aspect); // la carte qui remplit l'écran
             CellulesServies = servies; Dire(""); Cadrer();
         }
@@ -563,21 +558,6 @@ namespace Forge.Pont {
                     nom.font = police; nom.GetComponent<MeshRenderer>().sharedMaterial = police.material;
                     nom.fontSize = TAILLE_NOM; nom.characterSize = TAILLE_CARACTERE; nom.anchor = TextAnchor.MiddleCenter; nom.color = Color.black; nom.text = ville.Nom;
                 }
-        }
-        // Le long de chaque coupure de la carte, sur le papier, à `ECART_HORS_CARTE_KM` de la terre : « hors de la carte »,
-        // couché dans le sens de la coupure et lisible d'en haut, jamais la tête en bas.
-        private void NommerLesCoupures(TerrainDeCarte terrain) {
-            Transform racine = new GameObject(HORS_CARTE).transform; racine.SetParent(transform, false);
-            Font police = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            foreach (var (milieu, direction) in terrain.Coupures) {
-                Vector2 dehors = new Vector2(direction.y, -direction.x), ici = milieu + dehors * ECART_HORS_CARTE_KM;
-                float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-                if (angle > 90f) angle -= 180f; else if (angle <= -90f) angle += 180f;
-                var nom = new GameObject(HORS_CARTE).AddComponent<TextMesh>();
-                nom.transform.SetParent(racine, false); nom.transform.SetLocalPositionAndRotation(SurLeSol(ici.x, ici.y, HAUTEUR_NOM), Quaternion.Euler(90f, -angle, 0f));
-                nom.font = police; nom.GetComponent<MeshRenderer>().sharedMaterial = police.material;
-                nom.fontSize = TAILLE_NOM; nom.characterSize = TAILLE_HORS_CARTE; nom.anchor = TextAnchor.MiddleCenter; nom.color = ENCRE_HORS_CARTE; nom.text = TEXTE_HORS_CARTE;
-            }
         }
         private static Vector3 Place(PointCarte point, PointCarte origine, float hauteur) { Vector3 p = TriangulationDeCarte.Point(point.X, point.Y, origine); p.y = hauteur; return p; }
         // Seule la caméra créée est cadrée, sur la vue : une caméra donnée n'est jamais touchée. La toile du texte suit son plan proche.

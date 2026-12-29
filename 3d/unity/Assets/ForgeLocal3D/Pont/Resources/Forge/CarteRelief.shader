@@ -136,8 +136,10 @@ Shader "Forge/CarteRelief"
             #define BLEU_DE_LA_MER TEINTE(98, 130, 138)
             #define ENCRE_DE_LA_MER TEINTE(70, 98, 106)
             float4 _TerreRoses[6]; // leur place en km, d'où partent leurs traits, et 1 pour en montrer les quarts
+            // Elle est plus unie que la terre : ses taches s'y liraient comme des hauts-fonds.
             float3 MerDePapier(float2 km, float kmParPixel, float3 papier, float grain, float auLarge)
             {
+                papier = lerp(_TerrePapier.rgb * PAPIER_NU, papier, 0.4); grain *= 0.45;
                 float3 c = Lavis(papier, BLEU_DE_LA_MER, lerp(1.25, 0.85, pow(saturate(auLarge), 0.6)) * (1.0 + 0.32 * grain));
                 for (int r = 0; r < 6; r++)
                 {
@@ -397,9 +399,10 @@ Shader "Forge/CarteRelief"
                     couleur = lerp(autre, couleur, saturate(0.5 + auBord.px));
                 }
                 couleur = lerp(couleur, onde, mouille * EAU_SUR_TEINTE * max(_TerreVue.w, toujours) * reste);
-                // Sur la feuille, un cours d'eau est un trait de plume et un lac un lavis cerné d'encre ; les moindres ruisseaux ne s'y dessinent pas.
+                // Sur la feuille, la neige est une gouache blanche qui laisse deviner le pays ; un cours d'eau est un trait de plume et un lac un lavis cerné d'encre ; les moindres ruisseaux ne s'y dessinent pas.
                 if (terre && feuille > 0.0)
                 {
+                    if (_TerreEtat.x > 0.5) { float3 temps = Temps(uv, h); temps.x += 2.2 * grain; couleur = lerp(couleur, NEIGE_DE_LA_FEUILLE * (0.90 + 0.10 * lumiere) * (1.0 + 0.05 * grain), 0.62 * feuille * (1.0 - toujours) * NeigeDeLaFeuille(temps)); }
                     float plume = max(demiDuCours, 0.62 * kmParPixel), cours = saturate(0.5 + (plume - auCours - demiDuCours) / kmParPixel) * smoothstep(0.05, 0.17, demiDuCours / kmParPixel), lacPeint = saturate(0.5 - rives.x / kmParPixel);
                     couleur = lerp(couleur, ENCRE_DE_LA_MER, 0.85 * feuille * cours * (1.0 + 0.6 * grain)); couleur = lerp(couleur, lavisDeMer, feuille * lacPeint); couleur = lerp(couleur, _TerreEncre.rgb, 0.7 * feuille * Trait(abs(rives.x) / kmParPixel, 0.55));
                 }

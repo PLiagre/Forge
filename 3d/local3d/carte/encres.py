@@ -1,4 +1,4 @@
-"""Dessine à la plume ce que la carte montre de loin : ses montagnes, ses bois, ses dunes, ses villes en miniature, ses nefs et sa rose des vents.
+"""Dessine à la plume ce que la carte montre de loin : ses montagnes, ses bois, ses champs, ses villages, ses villes en miniature, ses nefs et sa rose des vents.
 
     py 3d/local3d/carte/encres.py                         les trois planches, dans Unity
     py 3d/local3d/carte/encres.py --apercu <dossier>      et tout, posé sur un papier teinté
@@ -16,6 +16,7 @@ Tout se trace ici, trait par trait, d'un hasard fixé : aucune image n'est lue. 
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import json
 import math
 from pathlib import Path
@@ -287,16 +288,90 @@ def tronc(d, x, y0, y1, large=4.6):
     d.trait([(x, y0), (x + 0.6, (y0 + y1) / 2), (x, y1)], large, large * 0.8, 240, effile=(0.8, 1))
 
 
-def bois(graine):
+def houppier(d, x, y, large, haut, bosses=8, creux=0.13, trait=3.0, ombre=220, clair=185, touffes=4):
+    """Une couronne de feuillage, plus large ou plus haute : son bord moutonne, son pied est à l'ombre, son épaule gauche au jour."""
+    t = d.t
+    tour, phase = [], t.uniform(0, 6.28)
+    ecarts = [t.uniform(0.88, 1.10) for _ in range(bosses)]
+    for k in range(bosses * 7):
+        u = k / 7
+        a = phase + 2 * math.pi * u / bosses
+        i = int(u) % bosses
+        f = u - int(u)
+        e = ecarts[i] * (1 - f) + ecarts[(i + 1) % bosses] * f
+        rr = e * (1 - creux + creux * 1.7 * math.sin(math.pi * f) ** 0.7)
+        tour.append((x + large * rr * math.cos(a), y + haut * rr * math.sin(a) * (1.0 if math.sin(a) > 0 else 0.84)))
+    forme = d.poser(tour)
+    d.plein([(x + 1.25 * large * math.cos(a), y + 1.25 * haut * math.sin(a)) for a in np.linspace(-2.75, 0.75, 22)] + [(x + 0.18 * large, y - 0.05 * haut)], d.lavis, ombre, large * 0.17, forme)
+    d.plein([(x - 0.34 * large + 0.46 * large * math.cos(a), y + 0.42 * haut + 0.36 * haut * math.sin(a)) for a in np.linspace(0, 6.28, 18)], d.clair, clair, large * 0.16, forme)
+    # Le feuillage : de petits arcs, plus serrés du côté de l'ombre.
+    for k in range(touffes):
+        a, q = t.uniform(-1.5, 0.9), t.uniform(0.18, 0.70)
+        c, l = np.array([x + q * large * math.cos(a), y + q * haut * math.sin(a)]), large * t.uniform(0.15, 0.24)
+        d.trait([c + (-l, -0.15 * l), c + (-0.45 * l, 0.55 * l), c + (0.15 * l, 0.05 * l), c + (0.6 * l, 0.50 * l), c + (l, -0.25 * l)], trait * 0.62, trait * 0.40, 190)
+    d.trait([*tour, tour[0]], trait, trait, 250, tremble=0.35, effile=(1, 1))
+
+
+def feuillu(d, x, y, taille, essence, fut=True):
+    """Un arbre à feuilles, le pied en (x, y) : chêne large, hêtre rond, orme en éventail, charme haut, peuplier en fuseau, buisson."""
+    t = d.t
+    large, haut, nu, bosses = {"chene": (1.18, 0.86, 0.62, 10), "hetre": (0.94, 1.00, 0.66, 8), "orme": (1.04, 0.92, 0.95, 9), "charme": (0.74, 1.12, 0.50, 8), "peuplier": (0.42, 1.75, 0.42, 9), "buisson": (0.62, 0.46, 0.0, 6)}[essence]
+    large, haut, nu = taille * large * t.uniform(0.93, 1.08), taille * haut * t.uniform(0.93, 1.08), taille * nu
+    if fut and nu > 0:
+        tronc(d, x, y, y + nu + 0.35 * haut, 3.4 + taille * 0.09)
+        if essence in ("chene", "orme"):
+            for s in (-1, 1):
+                d.trait([(x, y + nu * 0.62), (x + s * large * 0.42, y + nu + 0.32 * haut)], 3.0, 2.0, 235, effile=(1, 0.8))
+    houppier(d, x, y + nu + haut * 0.82, large, haut, bosses, touffes=5 if essence == "chene" else 3)
+
+
+def pied_d_un_bois(d, x0, x1, y):
+    """L'ombre au sol, quelques herbes : ce qui assoit un bois sur la terre."""
+    t = d.t
+    for _ in range(3):
+        a = t.uniform(x0, x1 - 16)
+        d.trait([(a, y + t.uniform(-4, 1)), (a + t.uniform(12, 22), y + t.uniform(-5, 0))], 2.0, 1.2, 175, effile=(0.1, 0.1))
+
+
+def futaie(graine):
+    """Un grand bois : trois rangs de couronnes serrées ; les troncs ne se voient qu'au premier."""
     d = Dessin(graine)
     t = d.t
-    n = t.choice((3, 4, 4, 5))
-    places = sorted(((t.uniform(-54, 54), t.uniform(0, 34)) for _ in range(n)), key=lambda p: -p[1])
-    places = [((k - (n - 1) / 2) * 30 + 0.25 * x, y) for k, (x, y) in zip(t.sample(range(n), n), places)]
-    for x, y in places:
-        r = t.uniform(22, 29)
-        tronc(d, x, y, y + r * 1.1)
-        boule(d, x, y + r * 1.75, r)
+    essences = t.choice((("chene", "hetre", "chene"), ("hetre", "hetre", "charme"), ("chene", "charme", "hetre"), ("orme", "chene", "hetre")))
+    n = t.choice((3, 4, 4))
+    for rang, (y, combien, taille) in enumerate(((36, n - 1, 23), (18, n, 25), (0, n - 1 if n > 3 else n, 26))):
+        places = [(k - (combien - 1) / 2) * 38 + t.uniform(-7, 7) for k in range(combien)]
+        t.shuffle(places)
+        for x in places:
+            feuillu(d, x, y + t.uniform(-5, 5), taille * t.uniform(0.84, 1.14), t.choice(essences), fut=rang == 2)
+    if graine % 3 == 0:
+        pointe(d, t.choice((-44, 46)), 20, 15, 66, 5, 2.8)
+    pied_d_un_bois(d, -58, 58, -3)
+    return d
+
+
+def bosquet(graine):
+    """Quelques arbres dans la campagne : un chêne seul, une paire, un rideau de peupliers, une haie."""
+    d = Dessin(graine)
+    t = d.t
+    sorte = graine % 5
+    if sorte == 0:
+        feuillu(d, t.uniform(-6, 6), 2, 33, "chene")
+        feuillu(d, 40, 0, 17, "buisson")
+    elif sorte == 1:
+        for x, y, r, e in ((-26, 10, 25, "hetre"), (22, 2, 28, "orme")):
+            feuillu(d, x + t.uniform(-4, 4), y, r, e)
+    elif sorte == 2:
+        for k in range(5):
+            feuillu(d, (k - 2) * 22 + t.uniform(-3, 3), 14 - 3.4 * k, 23 * t.uniform(0.86, 1.10), "peuplier")
+    elif sorte == 3:
+        for k in range(6):
+            feuillu(d, (k - 2.5) * 21 + t.uniform(-3, 3), 9 - 2.2 * k, t.uniform(17, 24), "buisson")
+        feuillu(d, t.uniform(-22, 18), 6, 25, t.choice(("chene", "charme")))
+    else:
+        for x, y, r, e in ((-30, 12, 22, "charme"), (4, 16, 25, "hetre"), (32, 3, 23, "chene")):
+            feuillu(d, x + t.uniform(-4, 4), y, r, e)
+    pied_d_un_bois(d, -46, 46, -3)
     return d
 
 
@@ -447,31 +522,286 @@ def marais(graine):
     return d
 
 
-def herbes(graine):
+def lopin(d, pan, x0, x1, y0, y1, enLong, sillons, clair=0, ombre=0):
+    """Un champ couché dans la plaine : ses bords et ses sillons plient comme la terre (`pan`) ; `enLong`, ses sillons vont d'ouest en est."""
+    t = d.t
+    coins = [(x0 + t.uniform(-3, 3), y0), (x1 + t.uniform(-3, 3), y0 + t.uniform(-2, 3)), (x1 + t.uniform(-4, 3), y1), (x0 + t.uniform(-3, 4), y1 + t.uniform(-3, 2))]
+    bord = [pan(x, y) for x, y in droit([*coins, coins[0]], 5)]
+    forme = d.poser(bord)
+    if ombre:
+        d.plein(bord, d.lavis, ombre, 1.0, forme)
+    if clair:
+        d.plein(bord, d.clair, clair, 1.0, forme)
+    a, b, c, e = (np.array(q, float) for q in (coins if enLong else [coins[1], coins[2], coins[3], coins[0]]))
+    for k in range(1, sillons):
+        u = k / sillons + t.uniform(-0.02, 0.02)
+        g, h = a + (e - a) * u, b + (c - b) * u
+        de, jusque = t.uniform(0.03, 0.10), t.uniform(0.90, 0.97)
+        d.trait([pan(*(g + (h - g) * v)) for v in np.linspace(de, jusque, 5)], 1.8, 1.3, 165, tremble=0.4, effile=(0.4, 0.4))
+    d.trait(bord, 2.4, 2.4, 215, courbe=False, tremble=0.5, effile=(1, 1))
+
+
+def champs(graine):
+    """Un finage : cinq ou six labours de tailles et de sens divers, les uns hauts de blé, les autres en jachère, quelques arbres sur leurs bords."""
     d = Dessin(graine)
     t = d.t
-    for k in range(4):
-        x, y = (k - 1.5) * 46 + t.uniform(-12, 12), (k * 2 % 4) * 16 + t.uniform(-4, 4)
-        for e in range(4):
-            a = (e - 1.5) * 0.42
-            l = t.uniform(15, 23)
-            d.trait([(x + 2.5 * (e - 1.5), y), (x + 2.5 * (e - 1.5) + l * 0.5 * math.sin(a), y + l * 0.62), (x + 2.5 * (e - 1.5) + l * math.sin(a), y + l * math.cos(a))], 2.8, 1.2, 215)
+    s, creux, phase = t.choice((-1, 1)), t.uniform(3.5, 6.5), t.uniform(0, 6.28)
+    pan = lambda x, y: (s * (x + 0.42 * y), 0.60 * y + creux * math.sin(x / 31 + phase) + 2)
+    lopins = []
+    for bas, haut, bouts in ((38, 38 + t.uniform(24, 32), 3), (0, 34, 3)):
+        x = -74 + t.uniform(-4, 14)
+        for _ in range(bouts):
+            large = t.uniform(36, 58)
+            lopins.append((x, min(x + large, 78), bas + t.uniform(-2, 2), haut + t.uniform(-2, 2)))
+            x += large + 4.5
+            if x > 48:
+                break
+    del lopins[t.choice((0, len(lopins) - 1, len(lopins) - 1)) if len(lopins) > 4 else 0]
+    for k, (x0, x1, y0, y1) in enumerate(lopins):
+        genre = (k + graine) % 3
+        lopin(d, pan, x0, x1, y0, y1, t.random() < 0.5, t.choice((5, 6, 7)), clair=(0, 0, 150)[genre], ombre=(0, 235, 0)[genre])
+    for _ in range(t.choice((1, 2, 3))):
+        x0, x1, y0, _ = t.choice(lopins)
+        feuillu(d, *pan(x1 + 2, y0 + t.uniform(-3, 22)), t.uniform(9, 13), t.choice(("buisson", "hetre", "charme")))
+    return d
+
+
+def vignes(graine):
+    """Une vigne : ses rangs d'échalas montent un coteau."""
+    d = Dessin(graine)
+    t = d.t
+    dessus = [(x, 40 * math.exp(-((x - 8) / 52) ** 2)) for x in np.linspace(-72, 72, 26)]
+    d.poser([*dessus, (72, -8), (-72, -8)], fondu=10)
+    d.trait(dessus, 2.8, 3.2, 215, effile=(0.1, 0.1))
+    for rang in range(5):
+        u = rang / 5
+        for k in range(11 - rang):
+            x = (k - (10 - rang) / 2) * 12.4 + t.uniform(-1.5, 1.5) + 5 * u
+            y = -4 + u * 40 * math.exp(-((x - 8) / 52) ** 2) * 1.05
+            d.trait([(x, y), (x + 0.4, y + 9)], 1.8, 1.4, 230, effile=(1, 1))
+            q = [(x + 4.4 * math.cos(a), y + 9 + 3.6 * math.sin(a)) for a in np.linspace(0, 6.28, 10)]
+            d.plein(q, d.lavis, 235, 0.8)
+            d.trait([*q[:6]], 1.5, 1.1, 215)
+    return d
+
+
+def verger(graine):
+    """Des arbres plantés en rangs : des pommiers, ou des oliviers."""
+    d = Dessin(graine)
+    t = d.t
+    for rang, y in enumerate((38, 19, 0)):
+        for k in range(4):
+            x = (k - 1.5) * 34 + (rang - 1) * 9 + t.uniform(-2.5, 2.5)
+            tronc(d, x, y, y + 12, 3.2)
+            houppier(d, x, y + 19, t.uniform(11, 13.5), t.uniform(9.5, 11.5), 6, trait=2.5, touffes=1)
+    return d
+
+
+def troupeau(graine):
+    """Un pré : ses touffes d'herbe et quelques moutons, ou deux vaches."""
+    d = Dessin(graine)
+    t = d.t
+    vaches = graine % 3 == 0
+    places = [(-44, 24), (-8, 34), (34, 22), (-26, 4), (16, 2), (52, 0)][: 3 if vaches else 6]
+    for x, y in places:
+        x, y, s, k = x + t.uniform(-5, 5), y + t.uniform(-3, 3), t.choice((-1, 1)), 1.45 if vaches else 1.0
+        for e in (-6, -3, 4, 7):
+            d.trait([(x + s * e * k, y), (x + s * e * k, y + 7 * k)], 2.2, 2.0, 240, effile=(1, 1))
+        corps = [(x + 11 * k * math.cos(a), y + (12 * k if not vaches else 10.5 * k) + (6.6 if not vaches else 5.0) * k * math.sin(a) * (1 + (0.12 * math.sin(6 * a) if not vaches else 0))) for a in np.linspace(0, 6.28, 26)]
+        forme = d.poser(corps)
+        d.plein([(x, y + 3), (x + 14 * k, y + 3), (x + 14 * k, y + 13 * k)], d.lavis, 170, 2.0, forme)
+        d.plein(corps, d.clair, 210, 1.0, forme)
+        d.trait([*corps, corps[0]], 2.3, 2.3, 245, tremble=0.2, effile=(1, 1))
+        tete = np.array([x + s * 13.5 * k, y + (13 if not vaches else 12) * k])
+        d.poser([tete + np.array([4.6 * k * math.cos(a), 3.6 * k * math.sin(a)]) for a in np.linspace(0, 6.28, 12)])
+        d.trait([tete + (-s * 3 * k, 1), tete + (s * 3.6 * k, -2 * k)], 6.2 * k, 4.6 * k, 245, effile=(1, 0.9))
+        if vaches:
+            d.trait([tete + (0, 3), tete + (s * 2, 9)], 1.8, 1.0, 235)
+    for _ in range(5):
+        x, y = t.uniform(-66, 66), t.uniform(-4, 40)
+        for e in (-0.5, 0, 0.5):
+            d.trait([(x, y), (x + 7 * e, y + 8 - 3 * abs(e))], 1.8, 0.9, 185)
+    return d
+
+
+def lande(graine):
+    """Des touffes de genêts et de bruyère entre des pierres."""
+    d = Dessin(graine)
+    t = d.t
+    for k in range(7):
+        x, y = (k - 3) * 21 + t.uniform(-6, 6), ((k * 3) % 7) * 6.4 + t.uniform(-3, 3)
+        if (k + graine) % 4 == 0:
+            r = t.uniform(8, 12)
+            forme = d.poser([(x - r, y), (x - 0.7 * r, y + 0.7 * r), (x + 0.1 * r, y + r), (x + 0.8 * r, y + 0.6 * r), (x + r, y)])
+            d.plein([(x + 0.1 * r, y), (x + 0.2 * r, y + r), (x + r, y + r), (x + r, y)], d.lavis, 200, 1.2, forme)
+            d.trait([(x - r, y), (x - 0.7 * r, y + 0.7 * r), (x + 0.1 * r, y + r), (x + 0.8 * r, y + 0.6 * r), (x + r, y)], 2.6, 2.6, 240, courbe=False, tremble=0.4, effile=(1, 1))
+            continue
+        for e in np.linspace(-1, 1, 7):
+            l = t.uniform(13, 19) * (1 - 0.25 * abs(e))
+            b = np.array([x + 11 * e, y + l])
+            d.trait([(x + 2 * e, y), (x + 6 * e, y + 0.62 * l), b], 2.2, 1.0, 215)
+            d.plein([b + np.array([3.2 * math.cos(a), 3.2 * math.sin(a)]) for a in np.linspace(0, 6.28, 9)], d.lavis, 200, 0.8)
     d.cache.paste(ImageChops.lighter(d.cache, d.encre))
     return d
 
 
-ENCRES = [(alpe, "alpe", 10), (mont, "mont", 10), (colline, "colline", 8), (bois, "bois", 8), (sapins, "sapins", 8), (meles, "meles", 6), (midi, "midi", 6), (palmes, "palmes", 3), (dunes, "dunes", 3), (marais, "marais", 2)]
+# ---------- Les villages ----------
+
+def maison(d, x, y, large, haut, toit, pan=0.42, plate=False, porte=False):
+    """Une maison de trois quarts : son pignon à gauche, son long pan à droite ; le lavis porte son toit, le clair ses murs."""
+    t = d.t
+    p, m = large * pan, 0.16 * large
+    a, b, c = (x - large / 2, y), (x - large / 2 + p, y - 0.10 * large), (x + large / 2, y + m * 0.4)
+    ha, hb, hc = ((q[0], q[1] + haut) for q in (a, b, c))
+    fa = (x - large / 2 + p / 2, y + haut + (0 if plate else toit))
+    fc = (fa[0] + (c[0] - b[0]), fa[1] + (c[1] - b[1]))
+    if plate:
+        forme = d.poser([a, b, c, hc, (hc[0] - p, hc[1] + 0.12 * large), (ha[0], ha[1] + 0.0)])
+        d.plein([a, b, hb, ha], d.clair, 225, 0.3, forme)
+        d.plein([b, c, hc, hb], d.clair, 130, 0.3, forme)
+        d.plein([ha, hb, hc, (hc[0] - p, hc[1] + 0.12 * large)], d.clair, 245, 0.3, forme)
+        for q in ([a, b, c, hc, hb, ha, a], [hb, b], [ha, (hc[0] - p, hc[1] + 0.12 * large), hc]):
+            d.trait(q, 2.5, 2.5, 245, courbe=False, tremble=0.3, effile=(1, 1))
+    else:
+        forme = d.poser([a, b, c, hc, fc, fa, ha])
+        d.plein([a, b, hb, fa, ha], d.clair, 235, 0.3, forme)
+        d.plein([b, c, hc, hb], d.clair, 120, 0.3, forme)
+        d.plein([hb, (hc[0] + 2, hc[1] - 1), fc, fa], d.lavis, 255, 0.3, forme)
+        d.trait([a, b, c, hc], 2.5, 2.5, 245, courbe=False, tremble=0.3, effile=(1, 1))
+        d.trait([ha, a], 2.5, 2.5, 245, courbe=False, tremble=0.3, effile=(1, 1))
+        d.trait([b, hb], 2.0, 2.0, 230, courbe=False, tremble=0.3, effile=(1, 1))
+        d.trait([(ha[0] - 2, ha[1] - 2), fa, fc, (hc[0] + 2, hc[1] - 2), (hb[0], hb[1] - 1), fa], 2.8, 2.8, 250, courbe=False, tremble=0.3, effile=(1, 1))
+        for u in (0.33, 0.66):
+            g, h = np.array(fa) + (np.array(fc) - np.array(fa)) * u, np.array(hb) + (np.array(hc) - np.array(hb)) * u
+            d.trait([g + (h - g) * 0.2, g + (h - g) * 0.85], 1.4, 1.0, 150)
+    if porte:
+        d.trait([(x - large / 2 + p * 0.5, y - 0.03 * large), (x - large / 2 + p * 0.5, y + 0.55 * haut)], 0.17 * large, 0.15 * large, 235, effile=(1, 1))
+    else:
+        d.trait([(b[0] + 0.45 * (c[0] - b[0]), y + 0.45 * haut), (b[0] + 0.45 * (c[0] - b[0]), y + 0.72 * haut)], 3.2, 3.2, 225, effile=(1, 1))
+
+
+def feuillage(d, tour):
+    """Un arbre parmi des toits : plein à l'ombre et au jour à la fois, ce que rien d'autre n'est ici ; la carte le peint à la saison."""
+    d.poser(tour)
+    for feuille in (d.lavis, d.clair):
+        d.plein(tour, feuille, 255)
+    d.trait([*tour, tour[0]], 2.5, 2.5, 245, tremble=0.3, effile=(1, 1))
+
+
+def clocher(d, x, y, facon):
+    """Ce qui se dresse au milieu d'un village : une flèche, un campanile, une église de bois, un minaret ou un bulbe."""
+    t = d.t
+    l, h = {"tempere": (13, 46), "midi": (12, 50), "nord": (14, 40), "aride": (9, 58), "coupoles": (14, 38)}[facon]
+    corps = [(x - l / 2, y), (x + l / 2, y), (x + l / 2, y + h), (x - l / 2, y + h)]
+    forme = d.poser(corps)
+    d.plein(corps, d.clair, 235, 0.3, forme)
+    d.trait([*corps, corps[0]], 2.5, 2.5, 245, courbe=False, tremble=0.3, effile=(1, 1))
+    d.trait([(x, y + h * 0.70), (x, y + h * 0.84)], 3.0, 3.0, 235, effile=(1, 1))
+    if facon in ("tempere", "nord"):
+        haute = 36 if facon == "tempere" else 26
+        toit = [(x - l / 2 - 3, y + h), (x + l / 2 + 3, y + h), (x, y + h + haute)]
+    elif facon == "midi":
+        haute, toit = 9, [(x - l / 2 - 3, y + h), (x + l / 2 + 3, y + h), (x, y + h + 9)]
+    elif facon == "aride":
+        haute, toit = 12, [(x + (l / 2 + 1) * math.cos(a), y + h + 9 * math.sin(a)) for a in np.linspace(0, math.pi, 12)]
+        d.trait([(x - l / 2 - 3, y + 0.76 * h), (x + l / 2 + 3, y + 0.76 * h)], 2.6, 2.6, 240, effile=(1, 1))
+    else:
+        haute, toit = 24, [(x + 10 * math.sin(math.pi * u) ** 0.8 * s * (1.0 - 0.35 * u), y + h + 24 * u) for s, us in ((-1, np.linspace(0.06, 1, 12)), (1, np.linspace(1, 0.06, 12))) for u in us]
+    forme = d.poser(toit)
+    d.plein(toit, d.lavis, 255, 0.3, forme)
+    d.trait([*toit, toit[0]], 2.6, 2.6, 250, courbe=False, tremble=0.3, effile=(1, 1))
+    d.trait([(x, y + h + haute), (x, y + h + haute + 9)], 1.8, 1.4, 240, effile=(1, 1))
+    if facon != "aride":
+        d.trait([(x - 3, y + h + haute + 5), (x + 3, y + h + haute + 5)], 1.6, 1.6, 240, effile=(1, 1))
+
+
+VILLAGES = ("tempere", "midi", "nord", "aride", "coupoles")
+
+
+def village(facon, rang):
+    """Un village : deux ou trois maisons, puis cinq ou six autour de leur clocher."""
+    d = Dessin(7000 + 100 * VILLAGES.index(facon) + rang)
+    t = d.t
+    plate, toit = facon == "aride", {"tempere": 15, "midi": 8, "nord": 17, "aride": 0, "coupoles": 11}[facon]
+    petits = [[(-20, 14), (17, 9), (-2, -2)], [(-22, 6), (14, 14), (24, -2)]]
+    grands = [[(-38, 16), (32, 17), (-46, 1), (-16, -4), (20, -5), (46, 2)], [(-32, 20), (40, 14), (-44, 4), (-12, -5), (16, -3), (48, -4), (-66, 8)]]
+    grand = rang >= 2
+    places = sorted((grands if grand else petits)[rang % 2], key=lambda q: -q[1])
+    if grand:
+        nef = (6, 14)
+        clocher(d, nef[0] - 16, nef[1] + 4, facon)
+        if facon == "aride":
+            dome = [(nef[0] + 6 + 13 * math.cos(a), nef[1] + 21 + 12 * math.sin(a)) for a in np.linspace(0, math.pi, 14)]
+            forme = d.poser(dome)
+            d.plein(dome, d.lavis, 255, 0.3, forme)
+            d.trait([*dome], 2.6, 2.6, 250, effile=(1, 1))
+        maison(d, nef[0] + 6, nef[1], 38, 20, toit * 1.25, 0.34, plate)
+    for k, (x, y) in enumerate(places):
+        maison(d, x + t.uniform(-3, 3), y + t.uniform(-2, 2), t.uniform(25, 31), t.uniform(12, 15), toit * t.uniform(0.92, 1.1), t.uniform(0.38, 0.46), plate, porte=k % 2 == 0)
+    if facon in ("tempere", "nord"):
+        for x, y, r in ((-63 if grand else -43, 14, 13), (68 if grand else 43, 9, 9)):
+            tronc(d, x, y - 13, y, 3.4)
+            feuillage(d, [(x + r * (1 + 0.10 * math.sin(6 * a)) * math.cos(a), y + r * (1 + 0.10 * math.sin(6 * a)) * math.sin(a)) for a in np.linspace(0, 6.28, 30)])
+    elif facon == "midi":
+        x, y, h = 62 if grand else 42, 2, 44
+        feuillage(d, [(x + 7 * math.sin(math.pi * u ** 0.75) * s, y + h * u) for s, us in ((-1, np.linspace(0, 1, 12)), (1, np.linspace(1, 0, 12))) for u in us])
+    return d
+
+
+def moulin(graine):
+    """Un moulin à vent sur sa motte."""
+    d = Dessin(graine)
+    t = d.t
+    motte = [(x, 13 * math.exp(-(x / 30) ** 2)) for x in np.linspace(-56, 56, 20)]
+    d.poser([*motte, (56, -8), (-56, -8)], fondu=10)
+    d.trait(motte, 2.6, 2.8, 215, effile=(0.1, 0.1))
+    corps = [(-13, 11), (13, 11), (10, 47), (-10, 47)]
+    forme = d.poser(corps)
+    d.plein(corps, d.clair, 235, 0.3, forme)
+    d.trait([*corps, corps[0]], 2.6, 2.6, 245, courbe=False, tremble=0.3, effile=(1, 1))
+    toit = [(-13, 47), (13, 47), (0, 65)]
+    forme = d.poser(toit)
+    d.plein(toit, d.lavis, 255, 0.3, forme)
+    d.trait([*toit, toit[0]], 2.7, 2.7, 250, courbe=False, tremble=0.3, effile=(1, 1))
+    c, a0 = np.array([0.0, 50.0]), t.uniform(0.25, 1.1)
+    for k in range(4):
+        a = a0 + k * math.pi / 2
+        u, v = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
+        aile = [c + 9 * u, c + 43 * u, c + 43 * u + 9 * v, c + 9 * u + 9 * v]
+        forme = d.poser(aile)
+        d.plein(aile, d.clair, 200, 0.3, forme)
+        d.trait([*aile, aile[0]], 1.8, 1.8, 225, courbe=False, tremble=0.3, effile=(1, 1))
+        d.trait([c, c + 44 * u], 3.0, 2.2, 250, effile=(1, 1))
+        for e in (18, 27, 35):
+            d.trait([c + e * u, c + e * u + 9 * v], 1.3, 1.3, 190, effile=(1, 1))
+    d.trait([(0, 12), (0, 23)], 5.0, 5.0, 235, effile=(1, 1))
+    return d
+
+
+def un_village(graine):
+    return village(VILLAGES[(graine - 5) // 17 % 5], (graine - 5) // 17 // 5)
+
+
+# Chaque sorte de dessin et combien la planche en porte ; celle des villages va d'abord d'une façon de bâtir à l'autre, puis d'une taille à l'autre.
+ENCRES = [(alpe, "alpe", 10), (mont, "mont", 10), (colline, "colline", 8), (futaie, "futaie", 12), (bosquet, "bosquet", 10), (sapins, "sapins", 10), (meles, "meles", 8), (midi, "midi", 6), (palmes, "palmes", 3), (dunes, "dunes", 3), (marais, "marais", 3),
+          (champs, "champs", 8), (vignes, "vignes", 3), (verger, "verger", 3), (troupeau, "troupeau", 5), (lande, "lande", 4), (moulin, "moulin", 2), (un_village, "village", 20)]
+
+
+def _dessiner(sorte_et_graine):
+    sorte, graine = sorte_et_graine
+    return ENCRES[sorte][0](graine).rendre()
 
 
 def planche_des_encres():
-    colonnes, rangees = 8, 8
-    feuille, fiche, rang = Image.new("RGBA", (colonnes * CASE, rangees * CASE)), [], 0
-    for dessiner, nom, combien in ENCRES:
-        fiche.append({"nom": nom, "premiere": rang, "nombre": combien})
-        for k in range(combien):
-            feuille.paste(dessiner(1000 * (len(fiche)) + 17 * k + 5).rendre(), (rang % colonnes * CASE, rang // colonnes * CASE))
-            rang += 1
-    assert rang <= colonnes * rangees, rang
+    colonnes, rangees = 16, 8
+    feuille, fiche, travail = Image.new("RGBA", (colonnes * CASE, rangees * CASE)), [], []
+    for sorte, (_, nom, combien) in enumerate(ENCRES):
+        fiche.append({"nom": nom, "premiere": len(travail), "nombre": combien})
+        travail += [(sorte, (0 if nom == "village" else 1000 * (sorte + 1)) + 17 * k + 5) for k in range(combien)]
+    assert len(travail) <= colonnes * rangees, len(travail)
+    with ProcessPoolExecutor(8) as mains:
+        for rang, dessin in enumerate(mains.map(_dessiner, travail, chunksize=4)):
+            feuille.paste(dessin, (rang % colonnes * CASE, rang // colonnes * CASE))
     return feuille, {"colonnes": colonnes, "rangees": rangees, "case": CASE, "pied": PIED, "dessins": fiche}
 
 

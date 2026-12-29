@@ -16,7 +16,7 @@ namespace Forge.Interface
     // dit dans la légende.
     public sealed class CarteDeLaGuerre : MonoBehaviour
     {
-        public const string NOMS = "Noms des pays", ARMEES = "Armées de la carte", FIGURINE = "Figurine", SOCLE = "Socle", VISEE = "Marche visée";
+        public const string NOMS = "Noms des pays", ROYAUMES = "Noms des royaumes", ARMEES = "Armées de la carte", FIGURINE = "Figurine", SOCLE = "Socle", VISEE = "Marche visée";
         const string PREFIXE_D_ARMEE = "Armée ";
         public const float PERIODE_S = 2f;
         // Au-dessus du sol, là où chaque chose se pose : les routes au-dessus des flèches (0,56), la marche visée au-dessus d'elles ; les armées sur le sol ;
@@ -29,6 +29,9 @@ namespace Forge.Interface
         public const float MAX_PX_DE_PRES = 104f; const float ENTRE_LES_CAMPS = 50f;
         // Le corps du texte posé d'un nombre ; l'écran en montre la plaque (`PlaqueDArmee`).
         const float TAILLE_NOMBRE = 3.5f; const int POLICE = 64;
+        // De très loin, on ne lit que les pays sans suzerain : entre ces km par pixel d'un écran de `CalquesCarte.ECRAN_DE_REFERENCE_PX` pixels de haut, les noms des vassaux
+        // s'effacent, et les petites lignes sous tous les noms ; puis celui d'un suzerain se couche sur toutes les terres qui relèvent de lui. Au bout, seules les capitales des souverains restent.
+        public const float ROYAUMES_DE = 1.38f, ROYAUMES_A = VillesDeCarte.KM_PAR_PIXEL_DES_VASSAUX;
         static readonly NomCourbe[] AUCUN_NOM = new NomCourbe[0];
         static readonly TimeSpan DELAI = TimeSpan.FromSeconds(10); static readonly Quaternion VERS_LE_BAS = Quaternion.Euler(90, 0, 0);
 
@@ -46,6 +49,10 @@ namespace Forge.Interface
         public bool LectureEnVol => (vol != null && !vol.IsCompleted) || (calcul != null && !calcul.IsCompleted);
         public IReadOnlyList<NomCourbe> NomsDesPays => ecriture != null ? ecriture.Noms : AUCUN_NOM;
         public NomsCourbes Ecriture => ecriture;
+        // Les noms des suzerains sur leurs terres et celles de leurs vassaux, que la vue de très loin montre à la place des leurs.
+        public IReadOnlyList<NomCourbe> NomsDesRoyaumes => royaumes != null ? royaumes.Noms : AUCUN_NOM;
+        // Ce que cette vue montre des royaumes, de 0 (les pays, chacun à son nom) à 1.
+        public float DeTresLoin { get; private set; }
         public IReadOnlyList<TextMesh> NombresDesArmees => nombres;
         // Une armée dessinée : le texte posé de son nombre, la couleur de son pays et le signe de ce qu'elle fait.
         public readonly struct ArmeePosee
@@ -65,7 +72,7 @@ namespace Forge.Interface
         CarteDessinee carte; VillesDeCarte villes; CabinetDeCarte cabinet; VoisinageDeCarte voisinage; List<(long, long, long, long)> lieuxQuiSeTouchent; string echecDuVoisinage;
         Task<(VoisinageDeCarte voisinage, List<(long, long, long, long)> lieux)> calcul;
         Task<(Lecture<TerresDeLaCarte> terres, Lecture<GuerresLues> guerres)> vol; double prochaine;
-        string cleDesTerres; bool aRetracer; NomsCourbes ecriture; Transform racineDesArmees; readonly Dictionary<long, RouteDeCarte> routes = new Dictionary<long, RouteDeCarte>(); readonly Mesh[] formes = new Mesh[4]; Mesh socle; readonly Dictionary<PlanDeBourg, int> campees = new Dictionary<PlanDeBourg, int>();
+        string cleDesTerres; bool aRetracer; NomsCourbes ecriture, royaumes; readonly HashSet<string> suzerains = new HashSet<string>(); readonly List<Rect> aEviter = new List<Rect>(); Transform racineDesArmees; readonly Dictionary<long, RouteDeCarte> routes = new Dictionary<long, RouteDeCarte>(); readonly Mesh[] formes = new Mesh[4]; Mesh socle; readonly Dictionary<PlanDeBourg, int> campees = new Dictionary<PlanDeBourg, int>();
         readonly Dictionary<Color, Material> mats = new Dictionary<Color, Material>();
         readonly List<TextMesh> nombres = new List<TextMesh>(); readonly List<ArmeePosee> posees = new List<ArmeePosee>(); readonly Dictionary<long, Rect> plaques = new Dictionary<long, Rect>();
         RouteDeCarte visee; long? armeeVisee; MarcheLue marcheVisee; Vector3? departVise; int carteVisee = -1;
@@ -74,7 +81,7 @@ namespace Forge.Interface
         public void Installer() { carte = GetComponent<CarteDessinee>(); }
         void Update() => Pas(Time.realtimeSinceStartupAsDouble);
         void LateUpdate() => SuivreLaVue();
-        void OnDestroy() { ecriture?.Dispose(); ecriture = null; foreach (var route in routes.Values) Detruire(route.Maillage); routes.Clear(); foreach (var o in crees) Detruire(o); crees.Clear(); mats.Clear(); }
+        void OnDestroy() { ecriture?.Dispose(); royaumes?.Dispose(); ecriture = royaumes = null; foreach (var route in routes.Values) Detruire(route.Maillage); routes.Clear(); foreach (var o in crees) Detruire(o); crees.Clear(); mats.Clear(); }
         // Où une armée se dessine à l'écran, à la dernière vue réglée : x et y en pixels, z le rayon de sa figurine en pixels ; nul derrière la caméra.
         static Vector3? Place(Transform armee, Camera camera)
         {
@@ -104,9 +111,24 @@ namespace Forge.Interface
         {
             if (carte == null) return; if (carte.camera != null) carte.Sol?.Regler(carte.camera);
             if (villes == null) villes = GetComponent<VillesDeCarte>();
-            if (NomsMontres) ecriture?.Eviter(carte.camera, villes != null ? villes.EmprisesDesCapitales : null);
-            if (ecriture != null) { ecriture.PaysDuJoueur = PaysDuJoueur; float reste = carte.Sol == null ? 1f : 1f - carte.Sol.DePres; foreach (NomCourbe nom in ecriture.Noms) nom.Reste = reste; }
-            ecriture?.Suivre(carte.camera); if (carte.camera == null) return;
+            if (carte.camera != null && ecriture != null)
+            {
+                string duJoueur = PaysDuJoueur; IReadOnlyList<Rect> capitales = villes != null ? villes.EmprisesDesCapitales : null; float reste = carte.Sol == null ? 1f : 1f - carte.Sol.DePres;
+                DeTresLoin = Mathf.InverseLerp(ROYAUMES_DE, ROYAUMES_A, VillesDeCarte.KmParPixelVise(carte, carte.camera) * carte.camera.pixelHeight / CalquesCarte.ECRAN_DE_REFERENCE_PX);
+                // Les uns s'effacent avant que les autres ne paraissent : jamais deux noms l'un sur l'autre.
+                float desPays = 1f - Mathf.SmoothStep(0f, 1f, 2f * DeTresLoin), desRoyaumes = Mathf.SmoothStep(0f, 1f, 2f * DeTresLoin - 1f);
+                ecriture.PaysDuJoueur = royaumes.PaysDuJoueur = duJoueur; ecriture.ResteDesPetites = desPays; if (NomsMontres) ecriture.Eviter(carte.camera, capitales);
+                // Un souverain sans vassal garde son nom à toute hauteur ; le joueur aussi, dont un royaume qui l'enjambe s'écarte.
+                aEviter.Clear(); if (capitales != null) aEviter.AddRange(capitales);
+                foreach (NomCourbe nom in ecriture.Noms)
+                {
+                    bool vassal = Terres?.SuzerainDe(nom.Pays) != null, cede = nom.Pays != duJoueur && vassal || suzerains.Contains(nom.Pays); nom.Reste = cede ? reste * desPays : reste;
+                    if (DeTresLoin > 0f && vassal && !cede) ecriture.Places(carte.camera, nom, aEviter);
+                }
+                foreach (NomCourbe nom in royaumes.Noms) nom.Reste = reste * desRoyaumes; if (NomsMontres && DeTresLoin > 0f) royaumes.Eviter(carte.camera, aEviter);
+                ecriture.Suivre(carte.camera); royaumes.Suivre(carte.camera);
+            }
+            if (carte.camera == null) return;
             campees.Clear(); foreach (ArmeePosee armee in posees) Camper(armee, carte.camera); if (visee != null && armeeVisee == null) visee.Suivre(carte.camera);
         }
         // Une armée à l'échelle de la vue, là où elle se lit : son socle s'efface à mesure que les bourgs paraissent, son nombre se range au-dessus d'elle, et sa route en part.
@@ -178,10 +200,10 @@ namespace Forge.Interface
         public string PaysDuJoueur { get { string maison = MaisonDuJoueur(); return maison == null || Terres == null ? null : PaysDeLaMaison(Terres, maison); } }
         // Les noms des pays se montrent-ils : cachés, ils ne se dessinent plus et ne réservent plus la place de leurs lettres.
         public bool NomsMontres { get; private set; } = true;
-        public void MontrerLesNoms(bool montres) { NomsMontres = montres; if (ecriture != null) ecriture.Racine.gameObject.SetActive(montres); }
+        public void MontrerLesNoms(bool montres) { NomsMontres = montres; ecriture?.Racine.gameObject.SetActive(montres); royaumes?.Racine.gameObject.SetActive(montres); }
         // La place des lettres des noms de pays lisibles, quand ils se montrent : un nom de ville ou de l'atlas ne s'écrit pas dessus.
-        public void ReserverLesNoms(Camera camera, List<Rect> places) { if (NomsMontres) ecriture?.Reserver(camera, places); }
-        public bool Possede(Transform t) => (ecriture != null && t.IsChildOf(ecriture.Racine)) || (racineDesArmees != null && t.IsChildOf(racineDesArmees)) || (visee != null && t == visee.Objet);
+        public void ReserverLesNoms(Camera camera, List<Rect> places) { if (!NomsMontres) return; ecriture?.Reserver(camera, places); royaumes?.Reserver(camera, places); }
+        public bool Possede(Transform t) => (ecriture != null && (t.IsChildOf(ecriture.Racine) || t.IsChildOf(royaumes.Racine))) || (racineDesArmees != null && t.IsChildOf(racineDesArmees)) || (visee != null && t == visee.Objet);
         public static string Nombre(ArmeeLue armee) => TexteDuMonde.Nombre(armee.Hommes) + (armee.Hommes > 1 ? " hommes" : " homme") + (armee.Siege != null ? " · siège" : "");
         // Ce que sa plaque écrit : le nombre seul, à côté du signe de ce qu'elle fait.
         public static string Compte(ArmeeLue armee) => TexteDuMonde.Nombre(armee.Hommes);
@@ -276,8 +298,9 @@ namespace Forge.Interface
         // pays servi de chaque lieu (celui de `autres_pays`, sinon celui de sa terre), comme les couleurs, et se refait donc quand un lieu change de pays.
         void NommerLesPays()
         {
-            if (carte.Terrain == null || carte.Lue == null || Terres == null) { ecriture?.Ecrire(new (string, string, TraceDeNom)[0]); return; }
-            if (ecriture == null) { ecriture = new NomsCourbes(transform, SocleInterface.Police(titre: true), SocleInterface.Couleur("encre"), SocleInterface.Couleur("papier"), p => carte.SurLeSol(p.x, p.y, NomsCourbes.HAUTEUR)); ecriture.Racine.gameObject.SetActive(NomsMontres); }
+            suzerains.Clear();
+            if (carte.Terrain == null || carte.Lue == null || Terres == null) { ecriture?.Ecrire(new (string, string, TraceDeNom)[0]); royaumes?.Ecrire(new (string, string, TraceDeNom)[0]); return; }
+            if (ecriture == null) { ecriture = Plume(NOMS); royaumes = Plume(ROYAUMES); }
             var rangs = new Dictionary<string, int>(); for (int k = 0; k < Terres.Pays.Count; k++) rangs[Terres.Pays[k].Id] = k;
             TerrainDeCarte terrain = carte.Terrain; var pays = new int[terrain.NombreDeLieux];
             for (int l = 0; l < pays.Length; l++)
@@ -293,8 +316,23 @@ namespace Forge.Interface
             // En petit dessous, celui de sa maison quand il diffère.
             // Un vassal porte aussi, plus petit, « vassal de » son suzerain, tel que le monde le nomme.
             ecriture.Ecrire(Terres.Pays.Select((p, k) => (p.Id, p.Nom, p.Maison?.Nom, Terres.NomDuPays(p.Suzerain), traces.TryGetValue(k, out TraceDeNom trace) ? trace : null)));
+            // De très loin, le nom de chaque suzerain, seul, sur toutes les terres dont la chaîne des suzerains remonte à lui.
+            var tetes = new int[Terres.Pays.Count]; for (int k = 0; k < tetes.Length; k++) { tetes[k] = rangs[Tete(Terres.Pays[k].Id)]; if (tetes[k] != k) suzerains.Add(Terres.Pays[tetes[k]].Id); }
+            var desTetes = new int[pays.Length]; for (int l = 0; l < pays.Length; l++) desTetes[l] = pays[l] >= 0 && suzerains.Contains(Terres.Pays[tetes[pays[l]]].Id) ? tetes[pays[l]] : -1;
+            Dictionary<int, TraceDeNom> grands = suzerains.Count > 0 ? TraceDesNoms.Tracer(terrain, desTetes, TraceDesNoms.ALLONGEMENT_D_UN_ROYAUME) : new Dictionary<int, TraceDeNom>();
+            royaumes.SurSaTerre = (id, p) => { ushort n = terrain.LieuEn(p.x, p.y); if (n == 0) return false; int k = desTetes[n - 1]; return k >= 0 && parRang[k] == id; };
+            royaumes.Ecrire(Terres.Pays.Select((p, k) => (p.Id, p.Nom, grands.TryGetValue(k, out TraceDeNom trace) ? trace : null)));
+            // Un suzerain dont le royaume ne se nomme pas garde le nom de son pays.
+            suzerains.IntersectWith(royaumes.Noms.Select(n => n.Pays));
             SuivreLaVue();
         }
+        NomsCourbes Plume(string racine)
+        {
+            var plume = new NomsCourbes(transform, SocleInterface.Police(titre: true), SocleInterface.Couleur("encre"), SocleInterface.Couleur("papier"), p => carte.SurLeSol(p.x, p.y, NomsCourbes.HAUTEUR));
+            plume.Racine.name = racine; plume.Racine.gameObject.SetActive(NomsMontres); return plume;
+        }
+        // Le haut de la chaîne des suzerains d'un pays ; une chaîne qui boucle s'arrête où elle recommence.
+        string Tete(string id) { var vus = new HashSet<string> { id }; for (string s = Terres.SuzerainDe(id); s != null && vus.Add(s); s = Terres.SuzerainDe(s)) id = s; return id; }
 
         // Une armée par figurine, posée sur le sol à sa place : sa bannière à la couleur de son pays, un carré de piquiers quand
         // elle marche ou des tentes quand elle assiège, son nombre au nord et sa route servie, d'étape en étape, à la même couleur.

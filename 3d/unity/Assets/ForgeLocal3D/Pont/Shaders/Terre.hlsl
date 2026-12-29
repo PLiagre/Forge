@@ -18,6 +18,7 @@ Texture2D<float> _TerreProches;      // le morceau de cours d'eau le plus proche
 Texture2D<float2> _TerreRives;       // la rive du plus proche lac, puis la distance à l'eau douce
 Texture2D<float> _TerreLieux;        // le numéro du lieu de chaque texel ; 0 en mer
 Texture2D<float> _TerreFrontieres;   // la distance à la plus proche frontière
+Texture2D<float> _TerreEstompe;      // la proximité à une coupe de la carte, 1 sur elle et au-delà
 StructuredBuffer<float4> _TerreBourgs; // par numéro de lieu : le centre de son bourg, son rayon en km, 0 sans bourg, et sa façon de bâtir
 StructuredBuffer<float4> _TerreButtes; // par numéro de lieu : le milieu de la butte de son château autour de ce centre, son rayon, 0 sans château ; puis jusqu'où vont ses maisons et ses murs
 StructuredBuffer<float4> _TerrePoints; // les points des cours : x, y, demi-largeur, et si un morceau en part
@@ -321,17 +322,21 @@ float4 GrainDuPapier(float2 km, float kmParPixel)
     return (lerp(BruitA(km, tour, t + 0.6), BruitA(km, 2.0 * tour, max(t - 0.4, 0.0)), t) - 0.5) / sqrt(t * t + (1.0 - t) * (1.0 - t));
 }
 // Le papier à cette place, ses fibres et ses taches brunies ; `grain`, ce qu'un lavis y dépose de plus ou de moins.
+static const float3 PAPIER_NU = float3(0.97, 0.925, 0.835);
 float3 Papier(float2 km, float kmParPixel, out float grain)
 {
     // Deux trames tournées l'une par rapport à l'autre : leurs taches ne reviennent pas en rangées.
     float4 fin = GrainDuPapier(km, kmParPixel), large = GrainDuPapier(0.23 * float2(0.80 * km.x - 0.60 * km.y, 0.60 * km.x + 0.80 * km.y) + 7.0, 0.23 * kmParPixel), vaste = GrainDuPapier(0.097 * float2(0.95 * km.x + 0.31 * km.y, 0.95 * km.y - 0.31 * km.x), 0.097 * kmParPixel);
     grain = 0.55 * fin.r + 0.45 * large.g; float fibres = GrainDuPapier(float2(0.35 * km.x, 1.6 * km.y), kmParPixel).b;
-    return _TerrePapier.rgb * float3(0.97, 0.925, 0.835) * (1.0 + 0.055 * fin.a + 0.05 * fibres) * lerp(float3(1, 1, 1), float3(0.94, 0.885, 0.78), smoothstep(-0.25, 0.75, 0.75 * vaste.r + 0.55 * large.r + 0.22 * fin.b));
+    return _TerrePapier.rgb * PAPIER_NU * (1.0 + 0.055 * fin.a + 0.05 * fibres) * lerp(float3(1, 1, 1), float3(0.94, 0.885, 0.78), smoothstep(-0.25, 0.75, 0.75 * vaste.r + 0.55 * large.r + 0.22 * fin.b));
 }
 // Un lavis sur ce papier : le pigment en retient la lumière, d'autant plus qu'il y en a. Un pigment sombre y reste un peu plus sombre qu'un clair.
 static const float LAVIS_D_UN_PAYS = 0.38, LAVIS_D_UN_ECLAT = 0.95;
 float3 Pigment(float3 teinte) { teinte = lerp(dot(teinte, float3(0.3, 0.59, 0.11)) * float3(1.12, 0.98, 0.78), teinte, 0.72); float vif = max(teinte.r, max(teinte.g, teinte.b)); return saturate(teinte / max(lerp(1.0, vif, 0.80), 0.02)); }
 float3 Lavis(float3 papier, float3 teinte, float force) { return papier * pow(max(Pigment(teinte), 0.02), max(force, 0.0)); }
+// La neige que la feuille porte, de 0 à 1 : là où il gèle ce jour, et toute l'année là où même l'année gèle.
+static const float3 NEIGE_DE_LA_FEUILLE = TEINTE(240, 241, 243);
+float NeigeDeLaFeuille(float3 temps) { return max(smoothstep(1.0, -3.4, temps.x) * saturate(temps.z / 0.25), smoothstep(-2.2, -4.6, temps.y)); }
 // Le relief estompé au sépia : l'ombre se pose en lavis brun, le jour laisse voir le papier.
 float3 Estomper(float3 couleur, float3 lumiere, float force)
 {

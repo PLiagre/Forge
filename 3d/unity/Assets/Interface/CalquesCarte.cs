@@ -409,9 +409,7 @@ namespace Forge.Interface
         {
             var police = SocleInterface.Police(titre: true); versionDesTextes = villesDeCarte != null ? villesDeCarte.VersionDesTextes : -1;
             var poses = carte.GetComponentsInChildren<TextMesh>(true).Where(n => guerre == null || !guerre.Possede(n.transform)).ToArray();
-            // « Hors de la carte » reste couché sur le papier, à la taille de l'atlas, le long de sa coupure : il prend la police
-            // et l'encre du socle, sans étiquette d'écran.
-            noms = poses.Where(n => n.transform.parent == null || n.transform.parent.name != CarteDessinee.HORS_CARTE).OrderBy(n => n.text, StringComparer.Ordinal).ToArray();
+            noms = poses.OrderBy(n => n.text, StringComparer.Ordinal).ToArray();
             foreach (var nom in poses)
             {
                 nom.font = police; nom.fontSize = 16;
@@ -472,7 +470,7 @@ namespace Forge.Interface
         {
             if (ecrites.TryGetValue(nom, out Text deja) && deja != null) return deja; Toile();
             var texte = new GameObject(nom.name, typeof(RectTransform)).AddComponent<Text>(); texte.transform.SetParent(toileDesEtiquettes.transform, false);
-            texte.font = SocleInterface.Police(titre: true); texte.color = SocleInterface.Couleur("encre"); texte.alignment = TextAnchor.MiddleCenter; texte.raycastTarget = false; texte.supportRichText = false;
+            texte.font = SocleInterface.Police(titre: true); texte.fontStyle = FontStyle.Bold; texte.color = SocleInterface.Couleur("encre"); texte.alignment = TextAnchor.MiddleCenter; texte.raycastTarget = false; texte.supportRichText = false;
             texte.horizontalOverflow = HorizontalWrapMode.Overflow; texte.verticalOverflow = VerticalWrapMode.Overflow;
             var cadre = texte.rectTransform; cadre.anchorMin = cadre.anchorMax = Vector2.zero; cadre.pivot = new Vector2(.5f, .5f); cadre.sizeDelta = Vector2.zero;
             var lisere = texte.gameObject.AddComponent<Outline>(); Color papier = SocleInterface.Couleur("papier"); papier.a = FORCE_DU_PAPIER; lisere.effectColor = papier; lisere.effectDistance = new Vector2(LISERE_PX, -LISERE_PX);

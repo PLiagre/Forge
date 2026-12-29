@@ -13,7 +13,7 @@ namespace Forge.Interface
     // selon ses habitants servis, sur une échelle logarithmique entre la moins et la plus peuplée des villes servies ; bâtie à la façon de sa terre, d'après son climat et
     // son culte. Un siège de `/atlas`, dont les habitants ne sont pas servis, est un château. Rien d'autre ne s'y lit : ni maître, ni richesse. Une miniature garde sa taille à l'écran
     // (`COTES_PX`), un peu moindre de très loin (`Recul`) ; et le nom de la ville, posé par la carte, se range juste sous elle, à `MARGE_DU_NOM_PX` pixels de son pied. Quand la vue recule et
-    // que deux miniatures se recouvriraient à l'écran de plus de `RECOUVREMENT`, la moins peuplée des deux se cache, avec son nom, et revient quand la vue s'approche. Sur la carte de la
+    // qu'une ville, son écu ou son nom en recouvriraient une autre à l'écran, la moins peuplée des deux se cache, avec son nom, et revient quand la vue s'approche. Sur la carte de la
     // population, chacune cède la place à un disque d'encre à la mesure de ses habitants servis (`RayonDuDisque`).
     // La capitale de chaque pays qui tient une terre est plus grande, et porte l'écu de ce pays contre son mur : ses armes servies, ou un écu uni à la couleur que la carte lui
     // donne. Elle se lit dans les réponses du monde : la maison du pays (`/terres`) a son siège servi (`/jouables`, un nom et une cellule), qui est la ville de ce nom dans
@@ -25,7 +25,8 @@ namespace Forge.Interface
     public sealed class VillesDeCarte : MonoBehaviour
     {
         public const string RACINE = "Figurines des villes", NOMS = "Villes de la carte", CAPITALES = "Capitales de l'atlas", ECU = "Écu";
-        public const float MARGE_DU_NOM_PX = 9f, RECOUVREMENT = 0.25f;
+        // `SERRE` : ce qu'une miniature laisse mordre de chaque côté, en part du sien ; `LARGEUR_D_UNE_LETTRE` : ce qu'une lettre d'un nom prend, en corps. `RECOUVREMENT` : celui de deux disques.
+        public const float MARGE_DU_NOM_PX = 9f, RECOUVREMENT = 0.25f, SERRE = 0.07f, LARGEUR_D_UNE_LETTRE = 0.56f;
         // Le côté d'une miniature sur un écran de `CalquesCarte.ECRAN_DE_REFERENCE_PX` pixels de haut, par taille ; de combien une capitale est plus grande ; et ce que
         // son côté garde de très loin, où les capitales se serrent : tout sous `RECUL_DE` km par pixel, `PART_DE_LOIN` au-delà de `RECUL_A`.
         static readonly float[] COTES_PX = { 0f, 50f, 56f, 64f, 56f };
@@ -52,7 +53,7 @@ namespace Forge.Interface
         sealed class Posee
         {
             // `Centre` : le milieu de ce qu'elle couvre sur le sol, au nord de son pied ; `CotePx`, `CoteKm` : le côté de son image.
-            public Transform Figurine, Nom; public MeshRenderer Ecu; public Vector3 Pied, Centre; public int Taille, Facon; public long Habitants; public Vector2 Ecran; public float RayonPx, RayonKm, CotePx, CoteKm; public bool Montree;
+            public Transform Figurine, Nom; public MeshRenderer Ecu; public Vector3 Pied, Centre; public int Taille, Facon; public long Habitants; public Vector2 Ecran; public Rect Corps, Dessous; public float RayonPx, RayonKm, CotePx, CoteKm; public bool Montree;
             public long CellId; public string Ville; public int Rang; public bool DeLAtlas, Souveraine; public Texture Armes; public readonly List<string> Pays = new List<string>();
             public bool Capitale => Pays.Count > 0;
             public int Forme => DeLAtlas ? VignettesDeCarte.CHATEAU : Taille;
@@ -74,7 +75,9 @@ namespace Forge.Interface
         // sud d'elle, à la place et à la taille où les calques la posent (`CalquesCarte.EtiquetteDe`), montrée ou non. Un nom de pays
         // ne s'écrit pas dessus : la capitale passe devant lui.
         public IReadOnlyList<Rect> EmprisesDesCapitales => emprises;
-        readonly List<Rect> emprises = new List<Rect>(); readonly Dictionary<Text, (string texte, int points, float largeur)> largeurs = new Dictionary<Text, (string, int, float)>(); CalquesCarte calques;
+        // Celles des autres villes montrées : leur miniature seule. Un nom de l'atlas ne s'écrit pas dessous.
+        public IReadOnlyList<Rect> EmprisesDesVilles => autres;
+        readonly List<Rect> emprises = new List<Rect>(), autres = new List<Rect>(); readonly Dictionary<Text, (string texte, int points, float largeur)> largeurs = new Dictionary<Text, (string, int, float)>(); CalquesCarte calques;
         // La phrase de la légende sur les sièges introuvables ; nulle quand toutes les capitales sont posées.
         public string TexteLegende => introuvables.Count == 0 ? null
             : "Capitales non placées, faute de siège servi sur la carte : " + introuvables.Count + " pays ("  + string.Join(", ", introuvables.Select(i => i.nom).Take(6)) + (introuvables.Count > 6 ? "…" : "") + ").";
@@ -130,14 +133,14 @@ namespace Forge.Interface
                 if (p.Nom != null) p.Nom.localPosition = carte.SurLeSol(p.Pied.x, p.Pied.z - sousElle - MARGE_DU_NOM_PX * ecran * kmParPixel, CarteDessinee.HAUTEUR_NOM);
                 p.Ecran = camera.WorldToScreenPoint(carte.transform.TransformPoint(p.Centre)); p.RayonPx = kmParPixel > 0f ? p.RayonKm / kmParPixel : 0f;
             }
-            // Des capitales aux autres villes, puis de la plus peuplée à la moins peuplée : une ville se montre si elle n'en recouvre aucune déjà montrée.
+            // Des capitales aux autres villes, puis de la plus peuplée à la moins peuplée : une ville se montre si ni elle, ni son écu, ni son nom n'en recouvrent une déjà montrée.
             // De trop loin, une ville qui n'est pas une capitale ne se montre pas ; de plus loin encore, ni celle d'un vassal, hors celle du joueur.
-            Montrees = 0; float loin = KmParPixel(camera) * ecran; string duJoueur = guerre?.PaysDuJoueur; reservees.Clear();
+            Montrees = 0; float loin = KmParPixelVise(carte, camera) * ecran; string duJoueur = guerre?.PaysDuJoueur; reservees.Clear();
             for (int k = 0; k < posees.Count; k++)
             {
                 Posee p = posees[k]; if (p.Figurine == null) continue;
-                bool libre = Efface < 0.98f && (loin <= KM_PAR_PIXEL_DES_VILLES || p.Capitale && (loin <= KM_PAR_PIXEL_DES_VASSAUX || p.Souveraine || duJoueur != null && p.Pays.Contains(duJoueur)));
-                for (int j = 0; j < k && libre; j++) { Posee q = posees[j]; if (q.Montree && (p.Ecran - q.Ecran).magnitude < (1f - RECOUVREMENT) * (p.RayonPx + q.RayonPx)) libre = false; }
+                Cadrer(p, camera, ecran); bool libre = Efface < 0.98f && (loin <= KM_PAR_PIXEL_DES_VILLES || p.Capitale && (loin <= KM_PAR_PIXEL_DES_VASSAUX || p.Souveraine || duJoueur != null && p.Pays.Contains(duJoueur)));
+                for (int j = 0; j < k && libre; j++) { Posee q = posees[j]; if (q.Montree && (disques ? (p.Ecran - q.Ecran).magnitude < (1f - RECOUVREMENT) * (p.RayonPx + q.RayonPx) : p.Corps.Overlaps(q.Corps) || p.Dessous.Overlaps(q.Corps) || p.Corps.Overlaps(q.Dessous) || p.Dessous.Overlaps(q.Dessous))) libre = false; }
                 p.Montree = libre; if (libre) Montrees++;
                 if (p.Figurine.gameObject.activeSelf != libre) p.Figurine.gameObject.SetActive(libre); if (libre && p.Capitale && !disques) Armer(p);
                 bool nomme = libre && Efface < 0.5f; if (p.Nom != null && p.Nom.gameObject.activeSelf != nomme) p.Nom.gameObject.SetActive(nomme);
@@ -150,16 +153,24 @@ namespace Forge.Interface
             carte.Sol?.Dessins?.Reserver(reservees); Emprises(camera);
         }
 
+        // Ce qu'une ville couvre de l'écran : sa miniature et son écu, un peu serrés, puis son nom au-dessous, d'après le nombre de ses lettres.
+        void Cadrer(Posee p, Camera camera, float ecran)
+        {
+            if (p.CotePx <= 0f) return; Vector2 pied = camera.WorldToScreenPoint(carte.transform.TransformPoint(p.Pied)); float demi = VignettesDeCarte.DemiLargeur(p.Forme), serre = SERRE * p.CotePx;
+            p.Corps = Rect.MinMaxRect(pied.x + (p.Capitale ? VignettesDeCarte.DROITE_DE_L_ECU - VignettesDeCarte.LargeurDeLEcu(p.Souveraine) : -demi) * p.CotePx + serre, pied.y - vignettes.Pied * p.CotePx, pied.x + demi * p.CotePx - serre, pied.y + VignettesDeCarte.Hauteur(p.Forme) * p.CotePx - serre);
+            float corps = CalquesCarte.CORPS_DE_VILLE_PX * ecran, large = p.Nom != null ? LARGEUR_D_UNE_LETTRE * corps * p.Ville.Length : 0f; p.Dessous = new Rect(pied.x - large / 2f, p.Corps.yMin - MARGE_DU_NOM_PX * ecran - corps / 2f, large, corps);
+        }
         // La miniature de chaque capitale montrée et son écu, et l'étiquette de son nom comme les calques la mesurent : sa largeur dite par la
         // police au corps posé, sa hauteur de 1,3 corps, et la même marge. Une étiquette pas encore posée n'a que sa miniature.
         void Emprises(Camera camera)
         {
-            emprises.Clear(); if (calques == null) calques = GetComponent<CalquesCarte>();
+            emprises.Clear(); autres.Clear(); if (calques == null) calques = GetComponent<CalquesCarte>();
             foreach (Posee p in posees)
             {
-                if (!p.Capitale || !p.Montree || p.Figurine == null || Efface >= 0.5f) continue;
-                if (EnDisques) emprises.Add(new Rect(p.Ecran.x - p.RayonPx, p.Ecran.y - p.RayonPx, 2f * p.RayonPx, 2f * p.RayonPx));
-                else { Vector2 pied = camera.WorldToScreenPoint(carte.transform.TransformPoint(p.Pied)); emprises.Add(Rect.MinMaxRect(pied.x + (VignettesDeCarte.DROITE_DE_L_ECU - VignettesDeCarte.LargeurDeLEcu(p.Souveraine)) * p.CotePx, pied.y - vignettes.Pied * p.CotePx, pied.x + VignettesDeCarte.DemiLargeur(p.Forme) * p.CotePx, pied.y + VignettesDeCarte.Hauteur(p.Forme) * p.CotePx)); }
+                if (!p.Montree || p.Figurine == null || Efface >= 0.5f) continue; List<Rect> siennes = p.Capitale ? emprises : autres;
+                if (EnDisques) siennes.Add(new Rect(p.Ecran.x - p.RayonPx, p.Ecran.y - p.RayonPx, 2f * p.RayonPx, 2f * p.RayonPx));
+                else { Vector2 pied = camera.WorldToScreenPoint(carte.transform.TransformPoint(p.Pied)); float demi = VignettesDeCarte.DemiLargeur(p.Forme); siennes.Add(Rect.MinMaxRect(pied.x + (p.Capitale ? VignettesDeCarte.DROITE_DE_L_ECU - VignettesDeCarte.LargeurDeLEcu(p.Souveraine) : -demi) * p.CotePx, pied.y - vignettes.Pied * p.CotePx, pied.x + demi * p.CotePx, pied.y + VignettesDeCarte.Hauteur(p.Forme) * p.CotePx)); }
+                if (!p.Capitale) continue;
                 Text etiquette = p.Nom != null && calques != null ? calques.EtiquetteDe(p.Nom.GetComponent<TextMesh>()) : null; if (etiquette == null) continue;
                 if (!largeurs.TryGetValue(etiquette, out var connue) || connue.texte != etiquette.text || connue.points != etiquette.fontSize) largeurs[etiquette] = connue = (etiquette.text, etiquette.fontSize, etiquette.preferredWidth);
                 Vector3 ici = camera.WorldToScreenPoint(p.Nom.position); float hauteur = 1.3f * etiquette.fontSize;
@@ -168,7 +179,7 @@ namespace Forge.Interface
         }
 
         // Les km par pixel au point visé : au milieu de l'écran, sur le plan de la carte, mer comprise ; 0 si la caméra ne la regarde pas.
-        float KmParPixel(Camera camera)
+        internal static float KmParPixelVise(CarteDessinee carte, Camera camera)
         {
             Ray rayon = camera.ScreenPointToRay(camera.pixelRect.center); var plan = new Plane(carte.transform.up, carte.transform.position);
             return plan.Raycast(rayon, out float distance) ? FormesDeCarte.KmParPixel(camera, rayon.GetPoint(distance)) : 0f;
@@ -226,6 +237,7 @@ namespace Forge.Interface
             if (lus == null || (atlas != null && lu == null && atlas.Absence == null)) return;
             var fiches = new Dictionary<string, FicheJouable>(); if (lus != null) foreach (var f in lus.Fiches) fiches[f.Id] = f;
             var sieges = new Dictionary<string, SiegeDeLAtlas>(); if (lu != null) foreach (var s in lu.Sieges) sieges[s.Maison] = s;
+            var enVille = new Dictionary<string, VilleDUnSiege>(); if (lu != null) foreach (var s in lu.SiegesEnVille) enVille[s.Maison] = s;
             var villes = new Dictionary<(long, string), Posee>(); var parNom = new Dictionary<string, Posee>(); var doubles = new HashSet<string>();
             foreach (Posee p in posees) if (!p.DeLAtlas) { villes[(p.CellId, p.Ville)] = p; if (!parNom.ContainsKey(p.Ville)) parNom[p.Ville] = p; else doubles.Add(p.Ville); }
             var tenants = new HashSet<string>(terres.Terres.Select(t => t.Pays).Where(p => p != null));
@@ -237,6 +249,8 @@ namespace Forge.Interface
                 // La ville de ce nom dans la cellule du siège ; sinon la seule ville de ce nom sur la carte (le siège servi peut tenir à une cellule voisine de la ville).
                 Posee ville = null;
                 if (siege?.CellId is long cellule && siege.Nom != null && !villes.TryGetValue((cellule, siege.Nom), out ville) && !doubles.Contains(siege.Nom)) parNom.TryGetValue(siege.Nom, out ville);
+                // Une maison qu'on ne joue pas, une république ou l'Église, n'a pas de fiche : l'atlas dit la ville où elle siège.
+                if (ville == null && fiche == null && maison != null && enVille.TryGetValue(maison, out VilleDUnSiege sienne)) villes.TryGetValue((sienne.CellId, sienne.Ville), out ville);
                 if (ville != null) choix.Add((pays.Id, ville, null));
                 else if (maison != null && sieges.TryGetValue(maison, out SiegeDeLAtlas auSiege)) choix.Add((pays.Id, null, auSiege));
                 else absents.Add((pays.Id, nom, maison == null ? "maison non servie" : fiche == null ? "maison sans siège servi"

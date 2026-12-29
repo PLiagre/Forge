@@ -23,10 +23,12 @@ namespace Forge.Pont {
     // Les frontières ne sont pas levées : elles dépendent de qui tient chaque lieu, et se mesurent à la demande dans une
     // grille de plus (`Frontieres`), aux mêmes côtés. La marque d'une cellule se mesure de même (`Marque`), à ses côtés
     // avec tout ce qui n'est pas elle, la mer comprise. Rien ici ne se dessine sans les formes : sans elles, pas de terrain.
-    // La carte servie s'arrête quelque part sur la terre (l'est de l'Anatolie, le sud de l'Égypte) : les côtés qui l'y
-    // coupent sont droits et posés sur l'enveloppe convexe de toutes les terres, qu'ils couvrent sur des centaines de km,
-    // quand une vraie côte ne la touche qu'en quelques caps. Une arête de l'enveloppe longue d'au moins `ARETE_MIN_KM`,
-    // couverte au moins à `COUVERTURE_MIN` par des côtés qui en sont à moins de `ECART_DE_COUPE_KM`, est une coupe ; ces
+    // La carte servie s'arrête quelque part sur la terre (l'est de l'Anatolie, le sud de l'Égypte, le nord de la Norvège) : les côtés qui
+    // l'y coupent sont droits. Au sud et à l'est, ils sont posés sur l'enveloppe convexe de toutes les terres, qu'ils couvrent sur des
+    // centaines de km, quand une vraie côte ne la touche qu'en quelques caps : une arête de l'enveloppe longue d'au moins `ARETE_MIN_KM`,
+    // couverte au moins à `COUVERTURE_MIN` par des côtés qui en sont à moins de `ECART_DE_COUPE_KM`, est une coupe. Au nord, la coupe suit
+    // un parallèle et rentre sous l'enveloppe convexe : elle s'y reconnaît à ses traits, que se partagent les côtés de plusieurs lieux
+    // alignés au mètre près sur au moins `TAILLE_MIN_KM`, ce qu'aucune côte ne fait ; l'enveloppe y rentre pour passer par eux. Ces
     // côtés sont `Coupes`. La mer qui est hors de l'enveloppe et plus près d'une coupe que de toute autre arête est hors
     // de la carte (`HorsCarteEn`) : le dessin y met du papier, et la terre ne plonge pas vers elle comme vers une côte.
     // La terre proche d'une coupe s'estompe vers ce papier (`EstompeEn`) : la carte ne s'arrête pas sur un trait droit.
@@ -47,15 +49,18 @@ namespace Forge.Pont {
         // Une coupe de la carte : une arête de l'enveloppe d'au moins ARETE_MIN_KM, couverte à COUVERTURE_MIN par des côtés
         // à moins de ECART_DE_COUPE_KM d'elle.
         public const double ARETE_MIN_KM = 30, COUVERTURE_MIN = 0.5, ECART_DE_COUPE_KM = 1;
-        // Les arêtes non couvertes, entre deux coupes, sur moins de COMBLE_MAX_KM : au-delà de la carte comme elles.
-        public const double COMBLE_MAX_KM = 800;
+        // Ou un trait en deçà d'elle, à POCHE_KM au plus : au moins COTES_ALIGNES côtés d'au moins COTE_DROIT_KM, posés sur la même droite à ALIGNE_KM près,
+        // qui en couvrent TAILLE_MIN_KM.
+        // Il se cherche sur la droite de ses plus longs côtés, d'au moins COTE_REPERE_KM.
+        public const double POCHE_KM = 300, COTE_DROIT_KM = 4, COTE_REPERE_KM = 12, ALIGNE_KM = 0.004, TAILLE_MIN_KM = 90; public const int COTES_ALIGNES = 3;
+        // Les arêtes non couvertes, entre deux coupes, sur moins de COMBLE_MAX_KM : au-delà de la carte comme elles. Entre deux traits, l'enveloppe y suit les côtés
+        // d'au moins COTE_DU_COMBLE_KM qui courent à moins de ECART_DU_COMBLE_KM d'elle, dans le même sens.
+        public const double COMBLE_MAX_KM = 800, COTE_DU_COMBLE_KM = 8, ECART_DU_COMBLE_KM = 12;
         // Sur cette distance d'une coupe, la terre s'estompe vers le papier d'au-delà : plus la terre en est proche, plus elle s'efface. Assez
         // courte pour qu'une province du bord, comme celle du Caire, garde sa couleur et ses frontières.
         public const float PORTEE_DE_L_ESTOMPE_KM = 25f;
-        // De part et d'autre d'une coupe, la mer et le papier se fondent sur cette distance.
-        public const float FONDU_DU_PAPIER_KM = 12f;
-        // « Hors de la carte » se dit une fois par tronçon de la carte coupée, d'au plus cette longueur.
-        public const double LONGUEUR_PAR_NOM_KM = 1500;
+        // De part et d'autre d'une coupe, la mer et le papier se fondent sur cette distance ; au bout d'une coupe, au large, sur la seconde.
+        public const float FONDU_DU_PAPIER_KM = 12f, FONDU_AU_LARGE_KM = 70f;
         private const byte SUR_LA_COUPE = 128;
         public const byte AU_LOIN = 255; // l'octet d'une distance au moins égale à la portée
         private const int BANDE = 64; // les lignes de texels qu'une même tâche mesure
@@ -80,7 +85,7 @@ namespace Forge.Pont {
         // Un octet par texel du large : à terre, sa proximité à la plus proche coupe, de 255 sur elle à 0 à `PORTEE_DE_L_ESTOMPE_KM` ;
         // 255 sur la mer hors de la carte, 0 sur toute autre mer. Et chaque tronçon de l'enveloppe au-delà de la carte : son
         // milieu et la direction de son arête, dans le sens de l'enveloppe (le dehors est à droite).
-        private readonly byte[] estompe; private readonly (Vector2 milieu, Vector2 direction)[] coupures;
+        private readonly byte[] estompe;
 
         public PointCarte Origine { get; }
         // La boîte des lieux, en km locaux, sans la marge de mer.
@@ -130,9 +135,6 @@ namespace Forge.Pont {
         internal byte[] TexelsHorsCarte => horsCarte;
         // Les côtés de lieux qui coupent la carte sur la terre, en km locaux : (ax, az, bx, bz).
         public IReadOnlyList<Vector4> Coupes => coupes;
-        // Là où la carte s'arrête, une entrée par tronçon de l'enveloppe des terres au-delà de la carte, d'au plus
-        // `LONGUEUR_PAR_NOM_KM` : son milieu, en km locaux, et la direction de son arête, le dehors de la carte à sa droite.
-        public IReadOnlyList<(Vector2 milieu, Vector2 direction)> Coupures => coupures;
         internal byte[] TexelsDeLEstompe => estompe;
         // Sous un point en km locaux, de 0 à 1, combien la terre s'estompe vers le papier d'une coupe : 1 sur elle et au-delà,
         // 0 à `PORTEE_DE_L_ESTOMPE_KM` d'elle et sur toute mer de la carte. 0 hors du rectangle.
@@ -147,8 +149,8 @@ namespace Forge.Pont {
         }
 
         private TerrainDeCarte(PointCarte origine, Bounds boite, int largeur, int hauteur, double pas, double minX, double minZ, ushort[] lieux, int[] texels, byte[] large, byte[] bords, Morceau[] morceaux, RectInt[] zones,
-            ushort[] cellulesDesNumeros, int[] premiers, int[] rangs, RectInt[] zonesDesCellules, byte[] horsCarte, Vector4[] coupes, byte[] estompe, (Vector2, Vector2)[] coupures, ReliefDeCarte relief) {
-            this.horsCarte = horsCarte; this.coupes = coupes; this.estompe = estompe; this.coupures = coupures;
+            ushort[] cellulesDesNumeros, int[] premiers, int[] rangs, RectInt[] zonesDesCellules, byte[] horsCarte, Vector4[] coupes, byte[] estompe, ReliefDeCarte relief) {
+            this.horsCarte = horsCarte; this.coupes = coupes; this.estompe = estompe;
             Origine = origine; Boite = boite; Largeur = largeur; Hauteur = hauteur; Pas = (float)pas; this.pas = pas; this.minX = minX; this.minZ = minZ;
             this.lieux = lieux; this.texels = texels; this.large = large; this.bords = bords; Relief = relief; this.morceaux = morceaux; this.zones = zones;
             this.cellulesDesNumeros = cellulesDesNumeros; this.premiers = premiers; this.rangs = rangs; this.zonesDesCellules = zonesDesCellules;
@@ -271,7 +273,7 @@ namespace Forge.Pont {
                 if (texels[l] == 0) Garantir(lieux, texels, largeur, hauteur, minX, minZ, pas, polygones[l][0][0], (ushort)(l + 1));
             Combler(lieux, texels, largeur, hauteur, minX, minZ, pas, polygones);
 
-            Enveloppe enveloppe = Envelopper(polygones, out Vector4[] coupes, out (Vector2, Vector2)[] coupures);
+            Enveloppe enveloppe = Envelopper(polygones, out Vector4[] coupes);
             var horsCarte = new byte[2 * (largeur / TEXELS_PAR_LARGE) * (hauteur / TEXELS_PAR_LARGE)];
             var estompe = new byte[(largeur / TEXELS_PAR_LARGE) * (hauteur / TEXELS_PAR_LARGE)];
             byte[] large = Eloigner(lieux, largeur, hauteur, minX, minZ, pas, enveloppe, horsCarte, coupes, estompe);
@@ -302,15 +304,59 @@ namespace Forge.Pont {
                 }
                 zonesDesCellules[r] = u;
             }
-            return new TerrainDeCarte(origine, boite, largeur, hauteur, pas, minX, minZ, lieux, texels, large, bords, morceaux, zones, cellulesDesNumeros, premiers, rangs, zonesDesCellules, horsCarte, coupes, estompe, coupures, relief ?? ReliefDeCarte.PLAT);
+            return new TerrainDeCarte(origine, boite, largeur, hauteur, pas, minX, minZ, lieux, texels, large, bords, morceaux, zones, cellulesDesNumeros, premiers, rangs, zonesDesCellules, horsCarte, coupes, estompe, relief ?? ReliefDeCarte.PLAT);
         }
 
-        // L'enveloppe convexe des terres, ses sommets dans le sens trigonométrique (l'arête k va du sommet k au suivant), et
-        // si chaque arête est une coupe de la carte.
-        private sealed class Enveloppe { public double[] X, Z; public bool[] Coupee; }
+        // L'enveloppe des terres, ses sommets dans le sens trigonométrique (l'arête k va du sommet k au suivant), et si chaque arête est
+        // une coupe de la carte. Convexe, sauf là où elle rentre pour suivre une coupe.
+        private sealed class Enveloppe {
+            public double[] X, Z; public bool[] Coupee, Comblee; // comblée : au-delà de la carte elle aussi, sans terre qui la longe
+            public int Nombre => X.Length;
+            public double Longueur(int k) { int j = (k + 1) % X.Length; double ux = X[j] - X[k], uz = Z[j] - Z[k]; return Math.Sqrt(ux * ux + uz * uz); }
+        }
+        // Un côté de lieu ou un trait de la carte, d'un bout à l'autre, et sa longueur, en km.
+        private readonly struct Droit {
+            public readonly double Ax, Az, Bx, Bz, L;
+            public Droit(double ax, double az, double bx, double bz) { Ax = ax; Az = az; Bx = bx; Bz = bz; L = Math.Sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az)); }
+            // L'écart d'un point à cette droite, à sa gauche positif, et où il se projette : 0 au départ, 1 au bout.
+            public double Ecart(double x, double z) => ((Bx - Ax) * (z - Az) - (Bz - Az) * (x - Ax)) / L;
+            public double Le(double x, double z) => ((Bx - Ax) * (x - Ax) + (Bz - Az) * (z - Az)) / (L * L);
+            // Le même dans le sens de celui-ci, et le cosinus de leur angle.
+            public Droit Vers(Droit sens) => (Bx - Ax) * (sens.Bx - sens.Ax) + (Bz - Az) * (sens.Bz - sens.Az) < 0 ? new Droit(Bx, Bz, Ax, Az) : this;
+            public double Cosinus(Droit autre) => ((Bx - Ax) * (autre.Bx - autre.Ax) + (Bz - Az) * (autre.Bz - autre.Az)) / (L * autre.L);
+        }
 
         // L'enveloppe des anneaux extérieurs de tous les lieux, et les côtés qui en couvrent les coupes.
-        private static Enveloppe Envelopper(List<List<double[]>>[] polygones, out Vector4[] coupes, out (Vector2, Vector2)[] coupures) {
+        private static Enveloppe Envelopper(List<List<double[]>>[] polygones, out Vector4[] coupes) {
+            Enveloppe env = Rentrer(Convexe(polygones), polygones); int n = env.Nombre;
+            // Chaque côté extérieur dont les deux bouts sont à moins de l'écart d'une coupe, et entre ses bouts, est de cette coupe.
+            var aretes = new List<Droit>(); for (int k = 0; k < n; k++) if (env.Coupee[k]) aretes.Add(new Droit(env.X[k], env.Z[k], env.X[(k + 1) % n], env.Z[(k + 1) % n]));
+            var lesCoupes = new List<Vector4>();
+            if (aretes.Count > 0) foreach (var (ax, az, bx, bz) in Cotes(polygones)) foreach (Droit a in aretes) if (Couvre(a, ax, az, bx, bz, out _, out _)) { lesCoupes.Add(new Vector4((float)ax, (float)az, (float)bx, (float)bz)); break; }
+            // Une suite d'arêtes qu'aucun côté ne couvre, entre deux coupes, plus courte que `COMBLE_MAX_KM`, est au-delà de la carte
+            // elle aussi : une terre qui lui manque (le Levant, entre le Sinaï et l'Anatolie), une mer entre deux terres coupées (le golfe de Botnie),
+            // ou un creux de la coupe que l'enveloppe enjambe. Sans cela, la mer y rayerait le papier. Une côte, qui court sur des milliers de km, n'en est pas une.
+            var coupees = (bool[])env.Coupee.Clone(); env.Comblee = new bool[n];
+            for (int k = 0; k < n; k++)
+            {
+                if (!coupees[k] || coupees[(k + 1) % n]) continue;
+                double suite = 0; int j = (k + 1) % n;
+                while (!coupees[j] && j != k) { suite += env.Longueur(j); j = (j + 1) % n; }
+                if (j == k || suite > COMBLE_MAX_KM) continue;
+                for (int m = (k + 1) % n; m != j; m = (m + 1) % n) env.Coupee[m] = env.Comblee[m] = true;
+            }
+            coupes = lesCoupes.ToArray(); return env;
+        }
+        private static IEnumerable<(double ax, double az, double bx, double bz)> Cotes(List<List<double[]>>[] polygones) {
+            foreach (List<List<double[]>> lieu in polygones) foreach (List<double[]> polygone in lieu) { double[] a = polygone[0]; for (int c = 0; c + 3 < a.Length; c += 2) yield return (a[c], a[c + 1], a[c + 2], a[c + 3]); }
+        }
+        // Un côté est-il posé sur cette arête, et de où à où, de 0 à son départ à 1 à son bout.
+        private static bool Couvre(Droit a, double ax, double az, double bx, double bz, out double debut, out double fin) {
+            debut = fin = 0; if (Math.Abs(a.Ecart(ax, az)) > ECART_DE_COUPE_KM || Math.Abs(a.Ecart(bx, bz)) > ECART_DE_COUPE_KM) return false;
+            double t0 = a.Le(ax, az), t1 = a.Le(bx, bz); debut = Math.Min(t0, t1); fin = Math.Max(t0, t1); return debut >= -0.01 && fin <= 1.01;
+        }
+        // L'enveloppe convexe, et celles de ses arêtes que des côtés couvrent assez pour être des coupes.
+        private static Enveloppe Convexe(List<List<double[]>>[] polygones) {
             var points = new List<(double x, double z)>();
             foreach (List<List<double[]>> lieu in polygones)
                 foreach (List<double[]> polygone in lieu)
@@ -323,98 +369,87 @@ namespace Forge.Pont {
             bas.RemoveAt(bas.Count - 1); haut.RemoveAt(haut.Count - 1); bas.AddRange(haut);
             int n = bas.Count; var env = new Enveloppe { X = new double[n], Z = new double[n], Coupee = new bool[n] };
             for (int k = 0; k < n; k++) { env.X[k] = bas[k].x; env.Z[k] = bas[k].z; }
-            // Chaque côté extérieur dont les deux bouts sont à moins de l'écart d'une arête assez longue, et entre ses bouts,
-            // couvre une part de cette arête.
-            var couvertes = new List<(double debut, double fin)>[n]; var poses = new List<(int arete, Vector4 cote)>();
-            var longues = new List<int>(); var vx = new double[n]; var vz = new double[n]; var longueurs = new double[n];
-            for (int k = 0; k < n; k++) {
-                vx[k] = env.X[(k + 1) % n] - env.X[k]; vz[k] = env.Z[(k + 1) % n] - env.Z[k]; longueurs[k] = Math.Sqrt(vx[k] * vx[k] + vz[k] * vz[k]);
-                if (longueurs[k] >= ARETE_MIN_KM) longues.Add(k);
-            }
-            foreach (List<List<double[]>> lieu in polygones)
-                foreach (List<double[]> polygone in lieu) {
-                    double[] a = polygone[0];
-                    for (int c = 0; c + 3 < a.Length; c += 2)
-                        foreach (int k in longues) {
-                            double ux = vx[k], uz = vz[k], longueur = longueurs[k];
-                            double Ecart(double x, double z) => Math.Abs(ux * (z - env.Z[k]) - uz * (x - env.X[k])) / longueur;
-                            double Le(double x, double z) => (ux * (x - env.X[k]) + uz * (z - env.Z[k])) / (longueur * longueur);
-                            if (Ecart(a[c], a[c + 1]) > ECART_DE_COUPE_KM || Ecart(a[c + 2], a[c + 3]) > ECART_DE_COUPE_KM) continue;
-                            double t0 = Le(a[c], a[c + 1]), t1 = Le(a[c + 2], a[c + 3]);
-                            if (Math.Min(t0, t1) < -0.01 || Math.Max(t0, t1) > 1.01) continue;
-                            (couvertes[k] ?? (couvertes[k] = new List<(double, double)>())).Add((Math.Min(t0, t1), Math.Max(t0, t1)));
-                            poses.Add((k, new Vector4((float)a[c], (float)a[c + 1], (float)a[c + 2], (float)a[c + 3]))); break;
-                        }
-                }
+            var longues = new List<(int k, Droit arete)>(); var couvertes = new List<(double debut, double fin)>[n];
+            for (int k = 0; k < n; k++) if (env.Longueur(k) >= ARETE_MIN_KM) longues.Add((k, new Droit(env.X[k], env.Z[k], env.X[(k + 1) % n], env.Z[(k + 1) % n])));
+            foreach (var (ax, az, bx, bz) in Cotes(polygones))
+                foreach (var (k, arete) in longues) if (Couvre(arete, ax, az, bx, bz, out double debut, out double fin)) { (couvertes[k] ?? (couvertes[k] = new List<(double, double)>())).Add((debut, fin)); break; }
             for (int k = 0; k < n; k++) {
                 if (couvertes[k] == null) continue;
                 couvertes[k].Sort(); double couvert = 0, jusque = double.NegativeInfinity;
-                foreach (var (debut, fin) in couvertes[k]) { double d = Math.Max(debut, jusque); if (fin > d) { couvert += fin - d; jusque = fin; } }
+                foreach (var (debut, fin) in couvertes[k]) { double de = Math.Max(debut, jusque); if (fin > de) { couvert += fin - de; jusque = fin; } }
                 env.Coupee[k] = couvert >= COUVERTURE_MIN;
             }
-            var lesCoupes = new List<Vector4>(); foreach (var (arete, cote) in poses) if (env.Coupee[arete]) lesCoupes.Add(cote);
-            // Une suite d'arêtes qu'aucun côté ne couvre, entre deux coupes, plus courte que `COMBLE_MAX_KM`, est au-delà de la carte
-            // elle aussi : une terre qui lui manque (le Levant, entre le Sinaï et l'Anatolie), ou un creux de la coupe que
-            // l'enveloppe enjambe. Sans cela, la mer y rayerait le papier. Une côte, qui court sur des milliers de km, n'en est pas une.
-            var coupees = (bool[])env.Coupee.Clone();
-            for (int k = 0; k < n; k++)
-            {
-                if (!coupees[k] || coupees[(k + 1) % n]) continue;
-                double suite = 0; int j = (k + 1) % n;
-                while (!coupees[j] && j != k) { suite += longueurs[j]; j = (j + 1) % n; }
-                if (j == k || suite > COMBLE_MAX_KM) continue;
-                for (int m = (k + 1) % n; m != j; m = (m + 1) % n) env.Coupee[m] = true;
-            }
-            coupures = Troncons(env, env.Coupee, longueurs);
-            coupes = lesCoupes.ToArray(); return env;
+            return env;
         }
-
-        // Chaque suite d'arêtes au-delà de la carte, comblées comprises, se coupe en tronçons égaux d'au plus
-        // `LONGUEUR_PAR_NOM_KM` : pour chacun, le point de l'enveloppe à son milieu et la direction de l'arête qui le porte.
-        // Une enveloppe toute au-delà de la carte est une seule suite.
-        private static (Vector2, Vector2)[] Troncons(Enveloppe env, bool[] coupees, double[] longueurs) {
-            int n = coupees.Length, libre = Array.IndexOf(coupees, false); var troncons = new List<(Vector2, Vector2)>();
-            if (Array.IndexOf(coupees, true) < 0) return troncons.ToArray();
-            // Une suite commence à une arête coupée qui suit une arête qui ne l'est pas ; toute coupée, elle commence à 0.
-            var debuts = new List<int>();
-            if (libre < 0) debuts.Add(0); else for (int k = 0; k < n; k++) if (coupees[k] && !coupees[(k + n - 1) % n]) debuts.Add(k);
-            foreach (int k in debuts) {
-                int fin = k; double total = 0; var aretes = new List<int>();
-                do { aretes.Add(fin); total += longueurs[fin]; fin = (fin + 1) % n; } while (coupees[fin] && fin != k);
-                int combien = Math.Max(1, (int)Math.Ceiling(total / LONGUEUR_PAR_NOM_KM));
-                for (int p = 0; p < combien; p++) {
-                    double reste = (p + 0.5) * total / combien;
-                    foreach (int a in aretes) {
-                        if (reste > longueurs[a] && a != aretes[aretes.Count - 1]) { reste -= longueurs[a]; continue; }
-                        double t = longueurs[a] > 0 ? Math.Min(reste / longueurs[a], 1) : 0, ux = env.X[(a + 1) % n] - env.X[a], uz = env.Z[(a + 1) % n] - env.Z[a];
-                        troncons.Add((new Vector2((float)(env.X[a] + t * ux), (float)(env.Z[a] + t * uz)), new Vector2((float)ux, (float)uz).normalized));
-                        break;
-                    }
+        // La même, rentrée sous chacune de ses longues arêtes que rien ne couvre pour suivre les traits où la carte est taillée en deçà d'elle.
+        private static Enveloppe Rentrer(Enveloppe convexe, List<List<double[]>>[] polygones) {
+            int n = convexe.Nombre; var libres = new List<int>(); for (int k = 0; k < n; k++) if (!convexe.Coupee[k] && convexe.Longueur(k) >= TAILLE_MIN_KM) libres.Add(k);
+            if (libres.Count == 0) return convexe;
+            var droits = new List<Droit>(); foreach (var (ax, az, bx, bz) in Cotes(polygones)) if (Math.Abs(bx - ax) + Math.Abs(bz - az) >= COTE_DROIT_KM) { var c = new Droit(ax, az, bx, bz); if (c.L >= COTE_DROIT_KM) droits.Add(c); }
+            List<Droit> traits = Traits(droits); if (traits.Count == 0) return convexe;
+            var x = new List<double>(); var z = new List<double>(); var coupee = new List<bool>();
+            void Aller(double versX, double versZ, bool parUneCoupe) { if (x.Count > 0) { double dx = versX - x[x.Count - 1], dz = versZ - z[z.Count - 1]; if (dx * dx + dz * dz < 1e-6) return; coupee.Add(parUneCoupe); } x.Add(versX); z.Add(versZ); }
+            for (int k = 0; k < n; k++) {
+                int suivant = (k + 1) % n; var arete = new Droit(convexe.X[k], convexe.Z[k], convexe.X[suivant], convexe.Z[suivant]); Aller(convexe.X[k], convexe.Z[k], x.Count > 0 && convexe.Coupee[(k + n - 1) % n]);
+                if (!libres.Contains(k)) continue; Droit? avant = null;
+                foreach (Droit t in Suite(traits, arete, POCHE_KM, 0.9)) {
+                    // Entre deux traits, les longs côtés droits qui courent d'un bout à l'autre du vide.
+                    if (avant is Droit a) { var vide = new Droit(a.Bx, a.Bz, t.Ax, t.Az); if (vide.L > 0 && vide.L <= COMBLE_MAX_KM) foreach (Droit c in Suite(droits.FindAll(c => c.L >= COTE_DU_COMBLE_KM), vide, ECART_DU_COMBLE_KM, 0.99)) { Aller(c.Ax, c.Az, false); Aller(c.Bx, c.Bz, true); } }
+                    Aller(t.Ax, t.Az, false); Aller(t.Bx, t.Bz, true); avant = t;
                 }
             }
-            return troncons.ToArray();
+            coupee.Add(convexe.Coupee[n - 1]); return new Enveloppe { X = x.ToArray(), Z = z.ToArray(), Coupee = coupee.ToArray() };
+        }
+        // Ceux de ces droits qui longent cette arête sans se doubler, dans son sens et dans l'ordre où on les rencontre : à `ecart` km d'elle au plus, et presque parallèles.
+        private static List<Droit> Suite(List<Droit> droits, Droit arete, double ecart, double cosinus) {
+            var ici = new List<(double debut, double fin, Droit d)>();
+            foreach (Droit brut in droits) {
+                Droit d = brut.Vers(arete); if (d.Cosinus(arete) < cosinus || Math.Abs(arete.Ecart(d.Ax, d.Az)) > ecart || Math.Abs(arete.Ecart(d.Bx, d.Bz)) > ecart) continue;
+                double debut = arete.Le(d.Ax, d.Az), fin = arete.Le(d.Bx, d.Bz); if (debut >= -1e-6 && fin <= 1 + 1e-6) ici.Add((debut, fin, d));
+            }
+            ici.Sort((a, b) => a.debut.CompareTo(b.debut)); var suite = new List<Droit>(); double jusque = -1e-3; foreach (var (debut, fin, d) in ici) if (debut >= jusque - 1e-6) { suite.Add(d); jusque = fin; }
+            return suite;
+        }
+        // Les traits où la carte est taillée : du plus long côté au plus court, tous ceux qui sont posés sur sa droite.
+        private static List<Droit> Traits(List<Droit> droits) {
+            var ordre = new List<Droit>(droits); ordre.Sort((a, b) => b.L.CompareTo(a.L)); var pris = new bool[ordre.Count]; var traits = new List<Droit>();
+            for (int k = 0; k < ordre.Count && ordre[k].L >= COTE_REPERE_KM; k++) {
+                if (pris[k]) continue; Droit d = ordre[k]; double debut = 0, fin = 1, somme = d.L; int combien = 1; var siens = new List<int>();
+                for (int m = 0; m < ordre.Count; m++) {
+                    if (m == k || pris[m]) continue; Droit c = ordre[m]; double t0 = d.Le(c.Ax, c.Az), t1 = d.Le(c.Bx, c.Bz);
+                    // La direction du premier côté n'est connue qu'à l'arrondi du service près : l'écart permis grandit avec la distance.
+                    double permis = ALIGNE_KM + 0.0015 * Math.Max(Math.Abs(t0), Math.Abs(t1)); if (Math.Abs(d.Ecart(c.Ax, c.Az)) > permis || Math.Abs(d.Ecart(c.Bx, c.Bz)) > permis) continue;
+                    siens.Add(m); somme += c.L; combien++; debut = Math.Min(debut, Math.Min(t0, t1)); fin = Math.Max(fin, Math.Max(t0, t1));
+                }
+                if (combien < COTES_ALIGNES || somme < TAILLE_MIN_KM || somme < COUVERTURE_MIN * (fin - debut) * d.L) continue;
+                foreach (int m in siens) pris[m] = true; double ux = d.Bx - d.Ax, uz = d.Bz - d.Az; traits.Add(new Droit(d.Ax + debut * ux, d.Az + debut * uz, d.Ax + fin * ux, d.Az + fin * uz));
+            }
+            return traits;
         }
 
         // Pour chaque texel de mer hors de l'enveloppe, l'arête la plus proche : si c'est une coupe, la mer y est hors
-        // de la carte, et sa proximité à la coupe s'écrit, de 255 sur elle à 0 à la marge de mer.
-        private static bool[] HorsDeLaCarte(bool[] terre, int l, int h, double minX, double minZ, double pas, Enveloppe env, byte[] sortie) {
-            var hors = new bool[l * h]; int n = env.X.Length; if (Array.IndexOf(env.Coupee, true) < 0) return hors;
+        // de la carte, et sa proximité à la coupe s'écrit, de 255 sur elle à 0 à la marge de mer. Rend, pour chaque texel, ce que le papier y prend de la mer, de 0 à 1 :
+        // tout loin du bout d'une coupe, de moins en moins vers la mer libre. L'estompe y est entière au-delà d'une terre coupée ; au-delà d'une mer, elle monte avec le fondu.
+        private static float[] HorsDeLaCarte(bool[] terre, int l, int h, double minX, double minZ, double pas, Enveloppe env, byte[] sortie, byte[] estompe) {
+            var hors = new float[l * h]; int n = env.X.Length; if (Array.IndexOf(env.Coupee, true) < 0) return hors;
             Parallel.For(0, h, j => {
                 double z = minZ + (j + 0.5) * pas;
                 for (int i = 0; i < l; i++) {
                     int k = j * l + i; if (terre[k]) continue;
-                    double x = minX + (i + 0.5) * pas, plusPres = double.PositiveInfinity; int arete = -1; bool dehors = false;
+                    double x = minX + (i + 0.5) * pas, coupe = double.PositiveInfinity, libre = double.PositiveInfinity, comblee = double.PositiveInfinity, aTerre = double.PositiveInfinity; bool dehors = true;
                     for (int e = 0; e < n; e++) {
-                        double ax = env.X[e], az = env.Z[e], ux = env.X[(e + 1) % n] - ax, uz = env.Z[(e + 1) % n] - az, l2 = ux * ux + uz * uz;
-                        if (ux * (z - az) - uz * (x - ax) < 0) dehors = true; // à droite d'une arête : hors de l'enveloppe
+                        double ax = env.X[e], az = env.Z[e], bx = env.X[(e + 1) % n], bz = env.Z[(e + 1) % n], ux = bx - ax, uz = bz - az, l2 = ux * ux + uz * uz;
+                        if ((az > z) != (bz > z) && x < ax + (z - az) / uz * ux) dehors = !dehors; // une arête de plus à l'est : de l'autre côté de l'enveloppe
                         double t = l2 > 0 ? Math.Min(Math.Max(((x - ax) * ux + (z - az) * uz) / l2, 0), 1) : 0, dx = x - ax - t * ux, dz = z - az - t * uz, d = dx * dx + dz * dz;
-                        if (d < plusPres) { plusPres = d; arete = e; }
+                        if (!env.Coupee[e]) { if (d < libre) libre = d; continue; }
+                        if (d < coupe) coupe = d; if (env.Comblee[e]) { if (d < comblee) comblee = d; } else if (d < aTerre) aTerre = d;
                     }
-                    if (!env.Coupee[arete]) continue;
-                    double fondu = Math.Min(Math.Sqrt(plusPres) / FONDU_DU_PAPIER_KM, 1);
-                    if (!dehors) { if (fondu < 1) { sortie[2 * k] = (byte)((SUR_LA_COUPE - 1) * (1 - fondu)); sortie[2 * k + 1] = 255; } continue; }
-                    hors[k] = true; sortie[2 * k] = (byte)(SUR_LA_COUPE + (255 - SUR_LA_COUPE) * fondu);
-                    sortie[2 * k + 1] = (byte)Math.Round(255 * (1 - Math.Min(Math.Sqrt(plusPres), MARGE_DE_MER_KM) / MARGE_DE_MER_KM));
+                    coupe = Math.Sqrt(coupe); libre = Math.Sqrt(libre); double fondu = Math.Min(coupe / FONDU_DU_PAPIER_KM, 1);
+                    if (!dehors) { if (coupe <= libre && fondu < 1) { sortie[2 * k] = (byte)((SUR_LA_COUPE - 1) * (1 - fondu)); sortie[2 * k + 1] = 255; } continue; }
+                    double part = Math.Min(Math.Max(0.5 + (libre - coupe) / FONDU_AU_LARGE_KM, 0), 1); if (part <= 0) continue;
+                    hors[k] = (float)part; double pris = part * (SUR_LA_COUPE + (255 - SUR_LA_COUPE) * fondu), entiere = Math.Min(Math.Max(0.5 + (Math.Sqrt(comblee) - Math.Sqrt(aTerre)) / FONDU_DU_PAPIER_KM, 0), 1);
+                    sortie[2 * k] = (byte)pris; estompe[k] = (byte)(pris + (255 * part - pris) * entiere);
+                    sortie[2 * k + 1] = (byte)Math.Round(255 * (1 - Math.Min(coupe, MARGE_DE_MER_KM) / MARGE_DE_MER_KM));
                 }
             });
             return hors;
@@ -599,26 +634,25 @@ namespace Forge.Pont {
                     terre[j * l + i] = aTerre * 2 >= TEXELS_PAR_LARGE * TEXELS_PAR_LARGE;
                 }
             });
-            bool[] hors = HorsDeLaCarte(terre, l, h, minX, minZ, pas, enveloppe, horsCarte);
+            float[] hors = HorsDeLaCarte(terre, l, h, minX, minZ, pas, enveloppe, horsCarte, estompe);
             Estomper(terre, hors, l, h, minX, minZ, pas, coupes, estompe);
             // En deçà de la coupe, ce que l'estompe touche se dit sur la coupe : le papier, lu entre deux texels, ne fonce
             // pas vers la mer du large contre la terre qu'il prolonge.
-            for (int k = 0; k < estompe.Length; k++) if (!hors[k] && estompe[k] > 0) horsCarte[2 * k + 1] = 255;
+            for (int k = 0; k < estompe.Length; k++) if (hors[k] <= 0f && estompe[k] > 0) horsCarte[2 * k + 1] = 255;
             float[] versLaTerre = Distances(terre, l, h, (float)pas); var loin = new float[l * h];
             // Lissé, pour que les lignes où deux rivages sont aussi loin ne se voient pas.
-            Parallel.For(0, h, j => { for (int i = 0; i < l; i++) { int k = j * l + i; if (!terre[k] && !hors[k]) loin[k] = (float)Plonge(versLaTerre[k] / LARGE_KM); } });
+            Parallel.For(0, h, j => { for (int i = 0; i < l; i++) { int k = j * l + i; if (!terre[k]) loin[k] = (1f - hors[k]) * (float)Plonge(versLaTerre[k] / LARGE_KM); } });
             Flouter(loin, l, h, Math.Max(1, (int)Math.Round(FLOU_DE_MER_KM / pas)));
-            var octets = new byte[l * h]; for (int k = 0; k < octets.Length; k++) octets[k] = terre[k] || hors[k] ? (byte)0 : (byte)(255 * loin[k] + 0.5f);
+            var octets = new byte[l * h]; for (int k = 0; k < octets.Length; k++) octets[k] = terre[k] || hors[k] >= 1f ? (byte)0 : (byte)(255 * loin[k] + 0.5f);
             return octets;
         }
 
         // À terre, la proximité de chaque texel au plus proche côté qui coupe la carte, de 255 sur lui à 0 à la portée de
-        // l'estompe ; la mer hors de la carte vaut 255, pour que la terre et le papier se rejoignent sans marche entre deux
+        // l'estompe ; la mer hors de la carte vaut déjà 255 contre elle, pour que la terre et le papier se rejoignent sans marche entre deux
         // texels. Un texel de mer à moins de deux pas d'un tel côté, en deçà de l'enveloppe, est à cheval sur lui (moins
         // de la moitié de ses texels à terre) : il prend sa proximité aussi, sinon il tirerait un pointillé de mer le long
         // de la coupe. Toute autre mer vaut 0. Seules les lignes que la portée d'un côté atteint sont lues pour lui.
-        private static void Estomper(bool[] terre, bool[] hors, int l, int h, double minX, double minZ, double pas, Vector4[] coupes, byte[] estompe) {
-            for (int k = 0; k < estompe.Length; k++) estompe[k] = hors[k] ? (byte)255 : (byte)0;
+        private static void Estomper(bool[] terre, float[] hors, int l, int h, double minX, double minZ, double pas, Vector4[] coupes, byte[] estompe) {
             if (coupes.Length == 0) return;
             double portee = PORTEE_DE_L_ESTOMPE_KM;
             Parallel.For(0, h, j => {
@@ -628,7 +662,7 @@ namespace Forge.Pont {
                     int i0 = Math.Max(0, (int)Math.Floor((Math.Min(c.x, c.z) - portee - minX) / pas)), i1 = Math.Min(l - 1, (int)Math.Ceiling((Math.Max(c.x, c.z) + portee - minX) / pas));
                     double ux = c.z - c.x, uz = c.w - c.y, l2 = ux * ux + uz * uz;
                     for (int i = i0; i <= i1; i++) {
-                        int k = j * l + i; if (hors[k]) continue;
+                        int k = j * l + i; if (hors[k] > 0f) continue;
                         double x = minX + (i + 0.5) * pas, t = l2 > 0 ? Math.Min(Math.Max(((x - c.x) * ux + (z - c.y) * uz) / l2, 0), 1) : 0;
                         double dx = x - c.x - t * ux, dz = z - c.y - t * uz, d = Math.Sqrt(dx * dx + dz * dz);
                         if (d >= (terre[k] ? portee : 2 * pas)) continue;

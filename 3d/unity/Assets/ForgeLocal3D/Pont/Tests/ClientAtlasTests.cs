@@ -66,6 +66,9 @@ namespace Forge.Pont.Tests
                 Assert.AreEqual((string)sieges[i]["nom"], a.Sieges[i].Nom, "sieges[" + i + "].nom"); Assert.AreEqual((string)sieges[i]["maison"], a.Sieges[i].Maison, "sieges[" + i + "].maison");
                 Assert.AreEqual(Brut(sieges[i]), a.Sieges[i].Point, "sieges[" + i + "]");
             }
+            var enVille = Liste(brut, "sieges_en_ville"); Assert.Greater(enVille.Count, 0, "aucun siège en ville servi");
+            CollectionAssert.AreEqual(enVille.Select(s => ((string)s["maison"], (string)s["ville"], (long)(double)s["cell_id"])), a.SiegesEnVille.Select(s => (s.Maison, s.Ville, s.CellId)));
+            Assert.AreEqual(("Florence", 10260L), a.SiegesEnVille.Where(s => s.Maison == "institution-15").Select(s => (s.Ville, s.CellId)).Single());
             var cours = Liste(brut, "cours"); Assert.IsTrue(cours.Count > 0 && cours.Any(c => c["nom"] == null) && cours.Any(c => c["nom"] != null), "un cours nommé et un cours sans nom attendus"); Assert.AreEqual(cours.Count, a.Cours.Count);
             for (int i = 0; i < cours.Count; i++)
             {

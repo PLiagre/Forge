@@ -135,7 +135,7 @@ Shader "Forge/ArbreDeCarte"
             #pragma fragment Pixel
             struct V { float4 clip : SV_POSITION; float2 uv : TEXCOORD0; nointerpolation float4 feuille : TEXCOORD1; nointerpolation float4 ton : TEXCOORD2; float4 jour : TEXCOORD3; nointerpolation float4 bande : TEXCOORD4; };
             // La couleur de ses feuilles en automne.
-            static const float3 ROUX[9] = { float3(150, 108, 58), float3(178, 106, 54), float3(198, 162, 74), float3(190, 166, 82), float3(208, 174, 76), float3(200, 172, 74), float3(170, 156, 90), float3(172, 112, 58), float3(202, 160, 72) };
+            static const float3 ROUX[9] = { float3(150, 108, 58), float3(178, 106, 54), float3(196, 154, 70), float3(184, 150, 74), float3(204, 158, 64), float3(202, 154, 62), float3(166, 148, 84), float3(172, 112, 58), float3(202, 156, 70) };
             V Planter(uint sommet : SV_VertexID, uint rang : SV_InstanceID)
             {
                 V o = (V)0; o.clip = float4(2, 2, 2, 1); Arbre t; if (!Naitre(rang, t)) return o; float jour = JourDeLArbre(t); bool nu = Nu(t, jour);
@@ -150,6 +150,8 @@ Shader "Forge/ArbreDeCarte"
                 if (t.essence <= MELEZE || t.essence == BUISSON)
                 {
                     roux = ROUX[min(t.essence, 8)] / 255.0; if (t.essence == BUISSON) roux = float3(152, 118, 68) / 255.0; roux = pow(roux, 2.2) * lerp(0.8, 1.2, t.hasards.y); automne = nu ? 0.0 : smoothstep(258.0, 288.0, jour); ton *= lerp(float3(1.26, 1.22, 0.86), float3(1, 1, 1), smoothstep(112.0, 160.0, jour));
+                    // Un bouleau nu n'a de blanc que son tronc : ses rameaux sont bruns.
+                    if (nu && t.essence == BOULEAU) ton = clair * float3(0.52, 0.45, 0.45);
                 }
                 // Au sec, la verdure tire sur le gris et l'ocre.
                 float sec = saturate((0.55 - t.temps.z) / 0.35); if (t.essence != PALMIER && t.essence != PIERRES) ton *= lerp(float3(1, 1, 1), float3(1.28, 1.10, 0.92), sec); if (t.essence == PIERRES) ton = 0.58 * clair * lerp(float3(1.04, 1.0, 0.94), float3(1.26, 1.02, 0.78), sec);
@@ -166,7 +168,8 @@ Shader "Forge/ArbreDeCarte"
                 float4 c = SAMPLE_TEXTURE2D_LOD(_Planche, sampler_Planche, i.uv, max(niveau, 0.0)), l = SAMPLE_TEXTURE2D_LOD(_Lumieres, sampler_Planche, i.uv, max(niveau, 0.0));
                 // Une image réduite n'a plus de trous : ce qu'il reste de feuillage se tient pour plein.
                 c.a = saturate(c.a * (1.0 + 0.30 * max(niveau, 0.0))); c.a = saturate((c.a - 0.40) / max(fwidth(c.a), 0.10) + 0.5); clip(c.a - 0.08);
-                float gris = dot(c.rgb, float3(0.3, 0.59, 0.11)); float3 nue = lerp(c.rgb * lerp(1.0, dot(i.ton.rgb, 0.333), 0.5), lerp(c.rgb * i.ton.rgb, i.feuille.rgb * gris / 0.115, i.feuille.a), l.b);
+                float gris = dot(c.rgb, float3(0.3, 0.59, 0.11)); // La feuille rousse garde le modelé de la verte, sans que les plus claires ne brûlent.
+                float3 nue = lerp(c.rgb * lerp(1.0, dot(i.ton.rgb, 0.333), 0.5), lerp(c.rgb * i.ton.rgb, i.feuille.rgb * gris / (0.062 + 0.66 * gris), i.feuille.a), l.b);
                 nue = lerp(nue, TEINTE(232, 238, 246), i.ton.w * smoothstep(0.18, 0.62, l.a) * 0.88); nue = lerp(nue, Laver(i.bande.rgb, nue), i.bande.a) * i.jour.w;
                 float3 jour = 1.02 * l.r * _Pleins.x * i.jour.x * CHAUDE + 0.42 * l.g * _Pleins.y * i.jour.y * FROIDE; return half4(nue * jour, c.a);
             }

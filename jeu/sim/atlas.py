@@ -355,6 +355,14 @@ def sieges_a_nommer(registre, sieges, villes) -> list:
     return sorted(nommes, key=lambda s: s["nom"])
 
 
+def sieges_en_ville(registre, villes) -> list:
+    """Les sièges placés sur la carte qui sont une ville de la table : la maison, la ville et sa cellule, par maison."""
+    noms_des_villes = {v.nom for v in villes}
+    return [{"maison": maison.id, "ville": maison.siege, "cell_id": maison.cell_id}
+            for maison in sorted(registre, key=lambda m: m.id)
+            if maison.cell_id is not None and maison.siege in noms_des_villes]
+
+
 def document_de_l_atlas(monde, atlas=None, registre=None, sieges=None, villes=None, eaux=None) -> dict:
     """Ce que `GET /atlas` sert : les noms et les places, en mètres EPSG:3035 entiers.
 
@@ -382,6 +390,7 @@ def document_de_l_atlas(monde, atlas=None, registre=None, sieges=None, villes=No
         _CLE_MERS: [nomme(m) for m in atlas.mers],
         _CLE_REGIONS: [nomme(r) for r in atlas.regions],
         "sieges": sieges_a_nommer(registre, sieges, villes),
+        "sieges_en_ville": sieges_en_ville(registre, villes),
         # Les points d'un tracé se servent à plat, x puis y : ils sont des dizaines de milliers.
         _CLE_COURS: [{"nom": c.nom, "points_m": list(c.points), "largeurs_m": list(c.largeurs)} for c in eaux.cours],
         _CLE_LACS: [{"nom": l.nom, "niveau_m": l.niveau, "points_m": list(l.points)} for l in eaux.lacs],
