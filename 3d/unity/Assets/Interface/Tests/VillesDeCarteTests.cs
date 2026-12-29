@@ -70,13 +70,16 @@ namespace Forge.Interface.Tests
             camera.orthographicSize = 20; villes.Pas(); Transform alba = Figurine("Alba"), nom = Nom("Alba"); float rayon = FormesDeCarte.RayonDuBourg(1);
             Assert.That(nom, Is.Not.Null, "la carte n'a pas nommé Alba"); Assert.That(alba.localScale, Is.EqualTo(Vector3.one), "de près, la figurine est grossie");
             float kmParPixel = 40f / ECRAN_PX; Assert.That(alba.localPosition.z - nom.localPosition.z, Is.EqualTo(rayon + VillesDeCarte.MARGE_DU_NOM_PX * kmParPixel).Within(1e-3f), "le nom n'est pas rangé au sud du socle");
-            Assert.That(nom.localPosition.x, Is.EqualTo(alba.localPosition.x).Within(1e-4f)); Assert.That(nom.localPosition.y, Is.EqualTo(carte.SurLeSol(nom.localPosition.x, nom.localPosition.z, CarteDessinee.HAUTEUR_NOM).y).Within(1e-4f), "le nom n'est pas au-dessus du sol");
+            Assert.That(nom.localPosition.x, Is.EqualTo(alba.localPosition.x).Within(1e-4f)); Assert.That(nom.localPosition.y, Is.EqualTo(carte.SurLeSol(nom.localPosition.x, nom.localPosition.z, 0f).y).Within(1e-4f), "le nom n'est pas sur le sol");
             // De loin : 900 pixels pour 4 000 km ; la figurine est grossie jusqu'à sa taille minimale, et le nom s'écarte avec elle.
             camera.orthographicSize = 2000; villes.Pas(); kmParPixel = 4000f / ECRAN_PX; float echelle = alba.localScale.x;
             Assert.That(2f * rayon * echelle / kmParPixel, Is.EqualTo(VillesDeCarte.MIN_PX).Within(1e-2f), "de loin, la figurine n'a pas sa taille minimale à l'écran"); Assert.That(echelle, Is.GreaterThan(5f));
             Assert.That(alba.localPosition.z - nom.localPosition.z, Is.EqualTo(rayon * echelle + VillesDeCarte.MARGE_DU_NOM_PX * kmParPixel).Within(1e-2f), "de loin, le nom n'est plus au sud du socle");
             // La vue revenue, la figurine reprend sa taille.
             camera.orthographicSize = 20; villes.Pas(); Assert.That(alba.localScale, Is.EqualTo(Vector3.one));
+            // Basse et penchée de cinquante degrés, la vue raccourcit le sol : le nom garde sa marge à l'écran, et ne monte pas sur le socle.
+            camera.orthographicSize = 12; camera.transform.rotation = Quaternion.Euler(40, 0, 0); camera.transform.position = alba.position - 100f * camera.transform.forward; villes.Pas();
+            Assert.That(camera.WorldToScreenPoint(alba.parent.TransformPoint(alba.localPosition + Vector3.back * rayon)).y - camera.WorldToScreenPoint(nom.position).y, Is.EqualTo(VillesDeCarte.MARGE_DU_NOM_PX).Within(0.5f), "dans une vue penchée, le nom mord sur la ville");
         }
 
         // De près, les trois villes, à 40 km l'une de l'autre, se voient toutes avec leur nom. De trop loin, aucune n'est une

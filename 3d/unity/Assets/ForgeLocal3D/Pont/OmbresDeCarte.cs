@@ -4,10 +4,10 @@ using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
 
 namespace Forge.Pont {
-    // Les ombres que les arbres de la carte portent autour d'eux. Avant chaque image, ce qui se dresse sur le sol se dessine
+    // Les ombres que les maisons et les arbres de la carte portent autour d'eux. Avant chaque image, ce qui se dresse sur le sol se dessine
     // vu de la lumière, dans une image à part que `Terre.hlsl` relit. Cette image se range sur le sol et non devant un œil : ses
     // texels y tombent toujours aux mêmes places quand la vue glisse, et le bord d'une ombre ne tremble pas. Elle couvre ce que
-    // la caméra voit, rien de plus, et s'éteint là où un arbre ne fait plus que quelques pixels.
+    // la caméra voit, rien de plus, et s'éteint là où une maison ne fait plus que quelques pixels.
     internal sealed class OmbresDeCarte : IDisposable {
         // D'où vient la lumière : de l'ouest, un peu du sud, à trente-sept degrés : la carte se regarde depuis le sud, et les façades qu'elle montre sont au
         // soleil. `Terre.hlsl` la reçoit d'ici ; la planche des arbres est peinte sous la même (`silhouettes.py`).

@@ -113,12 +113,14 @@ Shader "Forge/CarteRelief"
             // De près, ce que la bande d'un pays couvre de l'eau : une frontière suit souvent une rivière, qui se lit alors en travers d'elle.
             static const float BANDE_SUR_L_EAU = 0.2;
             // La teinte d'un lieu posée sur la terre. Sur la carte politique, un voile qui la laisse voir, plus fort quand la vue monte. Un mode qui se lit par ses
-            // teintes la couvre toute : il n'en reste que les ombres du relief, et des bois, des champs et des neiges une trace trop pâle pour passer pour un autre nombre.
+            // teintes la couvre toute : il n'en reste que les ombres du relief, et des bois, des champs et des neiges une trace trop pâle pour passer pour un autre nombre. Cette
+            // trace s'éteint de près, où les raies des labours se liraient comme des courbes de niveau : en km par pixel, où elle commence et où elle est entière.
+            static const float2 TRACE_KM = float2(0.035, 0.09);
             static const float VOILE_D_UN_PAYS = 0.36, RELIEF_SOUS_UN_NOMBRE = 0.7, DESSIN_SOUS_UN_NOMBRE = 0.12;
             float3 SousUnNombre(float3 teinte, float3 terre, float3 lumiere)
             {
                 const float3 CLARTE = float3(0.3, 0.59, 0.11); float dessin = clamp(dot(terre, CLARTE) / max(TERRE_ORDINAIRE * dot(lumiere, CLARTE), 1e-4), 0.4, 1.6) - 1.0;
-                return teinte * lerp(float3(1, 1, 1), lumiere, RELIEF_SOUS_UN_NOMBRE) * (1.0 + DESSIN_SOUS_UN_NOMBRE * dessin);
+                return teinte * lerp(float3(1, 1, 1), lumiere, RELIEF_SOUS_UN_NOMBRE) * (1.0 + DESSIN_SOUS_UN_NOMBRE * smoothstep(TRACE_KM.x, TRACE_KM.y, _TerreVue.x) * dessin);
             }
             float3 Teindre(float4 laCase, float3 terre, float3 lumiere)
             {
@@ -358,7 +360,7 @@ Shader "Forge/CarteRelief"
                     if (rase > 0.0) nue = lerp(nue, lerp(TEINTE(128, 130, 80), TEINTE(152, 136, 104), smoothstep(0.46, 0.70, bosses.r + 0.4 * (0.5 - saturate((coeur - length(km - leBourg.xy)) / max(coeur, 0.1))))), rase * lerp(0.22, 0.58, bosses.b) * (1.0 - smoothstep(1.2, -1.8, Temps(uv, h).x)));
                 }
                 float seche = _TerreEtat.x > 0.5 ? saturate((0.34 - Climat(uv, _TerreEtat.w)) / 0.2) : 1.0; nue *= 1.0 + 0.42 * lerp(1.0, lerp(0.45, 0.10, smoothstep(0.05, 0.15, kmParPixel)), seche) * Fines(km, 5.9, kmParPixel).x;
-                pentePeinte += rides * (1.0 - smoothstep(0.3, 0.9, kmParPixel));
+                pentePeinte += rides * (1.0 - smoothstep(0.3, 0.9, kmParPixel)) * (1.0 - _TeinteToujours);
                 float3 lumiere = LumiereDuSol(km, h, pentePeinte, arete, kmParPixel);
 
                 // Toute eau proche d'une terre a la couleur des rivières et des lacs ; sous un mode qui se lit par ses teintes, celle que l'interface donne au rivage.

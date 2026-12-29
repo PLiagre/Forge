@@ -1,7 +1,7 @@
 // Un arbre de la carte (`ArbresDeCarte`) : un carré face à la caméra, qui porte l'image d'une essence prise de la hauteur la plus proche de celle
 // d'où on le regarde, avec l'ombre que sa couronne se fait (`3d/local3d/carte/silhouettes.py`). Sa place se tire de son rang dans la
 // grille, toujours la même pour un même arbre ; le sol dit si elle est boisée, et le climat, l'eau et le relief, son essence, ses
-// feuilles et sa neige. Dans les champs, il se range le long des haies.
+// feuilles et sa neige. Dans les champs, il se range le long des haies. Un arbre planté par les hommes d'un bourg vient de son plan.
 Shader "Forge/ArbreDeCarte"
 {
     Properties
@@ -18,12 +18,13 @@ Shader "Forge/ArbreDeCarte"
         #include "../../Shaders/Terre.hlsl"
         TEXTURE2D(_Planche); SAMPLER(sampler_Planche); TEXTURE2D(_Lumieres);
         float4 _Arbres;       // l'écart des places au plus près, en km ; le niveau de la grille ; la part du passage au suivant ; les km d'un mètre d'arbre
-        float4 _ArbresCadre;  // la première place de la grille, à ce niveau ; puis le nombre de ses colonnes
+        float4 _ArbresCadre;  // la première place de la grille, à ce niveau ; le nombre de ses colonnes ; et 1 pour les arbres plantés d'un bourg
         float _ArbresReste;   // la part des arbres qui restent quand la vue monte
         float4 _Cases;        // les colonnes et les rangées de la planche, et le côté d'une case en pixels
         float4 _Elevations;   // la hauteur de vue de chacune des quatre cases d'une silhouette
         float4 _Pleins;       // ce que valent un plein soleil et un plein ciel dans la planche
         float4 _Formes[64], _Essences[22];
+        struct Plant { float2 place; float sorte, taille, numero, graine; }; StructuredBuffer<Plant> _Plants;
         static const int CHENE = 0, HETRE = 1, TILLEUL = 2, FRENE = 3, BOULEAU = 4, PEUPLIER = 5, SAULE = 6, FRUITIER = 7, MELEZE = 8, EPICEA = 9, SAPIN = 10, PIN = 11, PARASOL = 12, CYPRES = 13, OLIVIER = 14, YEUSE = 15, PALMIER = 16, BUISSON = 17, GENET = 18, BRUYERE = 19, ROSEAU = 20, PIERRES = 21;
         // Un arbre : sa place, l'altitude de son pied en mètres, son essence, sa forme, sa taille en km par mètre, et trois hasards à lui.
         struct Arbre { float2 km, uv; float h, taille, seul; int essence; float4 forme; float3 temps, hasards; float peuplement; uint lieu; };
@@ -60,56 +61,69 @@ Shader "Forge/ArbreDeCarte"
         bool Naitre(uint rang, out Arbre t)
         {
             t = (Arbre)0;
-            uint colonnes = (uint)_ArbresCadre.z; int niveau = (int)_Arbres.y; int2 ij = int2(_ArbresCadre.xy) + int2(rang % colonnes, rang / colonnes), place = ij * (1 << niveau); int ou = ij.x | ij.y, persiste = ou == 0 ? 8 : firstbitlow((uint)ou);
-            // Une place impaire s'efface avant le niveau suivant. Une place qui reste longtemps s'écarte d'autant plus de la grille : à aucun niveau elle ne s'y range.
-            float2 h2 = Hasard2(float2(place) + 0.5); float reste = persiste == 0 ? 1.0 - smoothstep(0.25, 1.0, _Arbres.z) : 1.0; if (reste <= 0.0) return false;
-            float2 km = (float2(place) + (h2 - 0.5) * 0.95 * (float)(1 << min(niveau + persiste, 3))) * _Arbres.x, uv = VersLeCadre(km); if (any(uv < 0.0) || any(uv > 1.0)) return false;
-            uint lieu = LieuDe(uv); if (lieu == 0) return false; float2 pente; float h = ReliefDePres(km, pente), raide = length(pente); if (Ete(uv, h) < ETE_DES_ARBRES - 3.5) return false;
-            float2 rives = AuxRives(uv); if (rives.x < 0.10) return false; float3 temps = Temps(uv, h), hasards = float3(Hasard(float2(place) + 97.5), Hasard(float2(place) + 31.5), Hasard(float2(place) + 53.5)); float tirage = Hasard(float2(place) + 211.5);
-            // Quand la vue monte, chacun s'en va à son tour.
-            reste *= smoothstep(0.0, 0.14, 1.14 * _ArbresReste - Hasard(float2(place) + 151.5)); if (reste <= 0.0) return false;
-            Place p = NoterIci(km, uv, h, raide, temps.z, rives.y, 0.05); SolIci sol = Couvrir(km, uv, p, temps.z, rives.y, 0.05, float4(0.02, 0.012, 0.02, 0.05)); Couvert c = sol.couvert;
-            float froide = temps.y + 1.8 * (p.courts.g - 0.5) + 1.2 * (hasards.y - 0.5), ete = Ete(uv, h) - ETE_DES_ARBRES, taille = lerp(0.74, 1.2, h2.y); int essence = BUISSON;
-            // Un bois se tient par peuplements : dans chacun, une essence domine, d'un âge et d'une teinte à elle.
-            float2 coin = floor((km + 2.6 * (p.fins.rg - 0.5) + 6.0 * (p.courts.ba - 0.5)) / 2.7); float peuplement = Hasard(coin + 301.5), amas = lerp(0.12, 1.5, smoothstep(0.34, 0.72, 0.65 * p.fins.r + 0.35 * p.courts.a)); t.seul = 1.0;
-            if (c.champs > 0.5 || (c.pres > 0.5 && sol.quartiers > 0.0))
+            if (_ArbresCadre.w > 0.5)
             {
-                Parcelle q = sol.parcelle; float haie = PartDesHaies(temps.z, temps.y), portee = 0.52 * _Arbres.x * (float)(1 << niveau); essence = EnHaie(froide, temps.z, hasards.x);
-                if (q.haie < haie && q.auBord < portee && tirage < 0.84) { km += q.versLeBord * (q.auBord + 0.05 * (hasards.y - 0.5)); taille *= essence == BUISSON ? 1.0 : 0.66; }
-                else if (Culture(q, temps) == 2 && q.auBord > 0.12 && tirage < 0.74) { essence = temps.y > 12.2 ? OLIVIER : FRUITIER; taille *= 0.92; }
-                else if (rives.y < 0.55 && tirage < 0.42) { essence = AuBordDeLEau(froide, temps.z, hasards.x); taille *= 0.85; }
-                else if (tirage < (c.champs > 0.5 ? 0.010 : 0.045)) taille *= 0.8; else return false;
-                uv = VersLeCadre(km); if (LieuDe(uv) == 0) return false; h = ReliefDePres(km, pente); rives = AuxRives(uv);
+                Plant q = _Plants[rang]; float4 b = _TerreBourgs[(uint)q.numero]; if (_TerreBourg.y <= 0.0) return false; int facon = (int)b.w, sorte = (int)q.sorte;
+                t.km = b.xy + _TerreBourg.x * q.place; t.uv = VersLeCadre(t.km); if (any(t.uv < 0.0) || any(t.uv > 1.0)) return false; t.lieu = LieuDe(t.uv); if (t.lieu == 0) return false;
+                t.hasards = float3(q.graine, frac(q.graine * 17.3), frac(q.graine * 91.7)); t.h = AltitudeDuSol(t.km); t.temps = Temps(t.uv, t.h); t.seul = 1.0; t.peuplement = 0.5; float r = t.hasards.y;
+                if (sorte == 0) t.essence = facon == 1 ? OLIVIER : facon == 3 ? PALMIER : FRUITIER;
+                else if (sorte == 1) t.essence = facon == 1 ? (r < 0.6 ? PARASOL : YEUSE) : facon == 2 ? (r < 0.6 ? BOULEAU : FRENE) : facon == 3 ? PALMIER : r < 0.5 ? TILLEUL : r < 0.8 ? CHENE : FRENE;
+                else if (sorte == 2) t.essence = facon == 1 ? CYPRES : facon == 2 ? BOULEAU : facon == 3 ? PALMIER : PEUPLIER; else t.essence = BUISSON;
+                float gros = sorte == 0 ? 1.9 : sorte == 3 ? 1.2 : 0.72; t.taille = _Arbres.w * _TerreBourg.y * gros * q.taille;
             }
-            else if (tirage < c.bois * lerp(1.0, lerp(0.12, 0.72, smoothstep(0.35, 0.72, p.fins.r)), Clairiere(temps)) && ete > 1.5 * (h2.y - 0.5))
+            else
             {
-                t.seul = 1.0 - c.bois; bool lisiere = c.bois < 0.8 && hasards.z < 0.5; essence = lisiere && hasards.x < 0.5 ? BUISSON : EnForet(froide, temps.z, h, hasards.z < 0.64 ? Hasard(coin + 77.5) : hasards.x);
-                taille *= lerp(0.80, 1.14, peuplement) * (lisiere ? 0.72 : 1.0) * lerp(0.55, 1.0, saturate(ete / 2.4)) * lerp(0.62, 1.0, saturate((temps.z - 0.25) / 0.3));
-                if (rives.y < 0.4 && hasards.y < 0.5) essence = AuBordDeLEau(froide, temps.z, hasards.x);
+                uint colonnes = (uint)_ArbresCadre.z; int niveau = (int)_Arbres.y; int2 ij = int2(_ArbresCadre.xy) + int2(rang % colonnes, rang / colonnes), place = ij * (1 << niveau); int ou = ij.x | ij.y, persiste = ou == 0 ? 8 : firstbitlow((uint)ou);
+                // Une place impaire s'efface avant le niveau suivant. Une place qui reste longtemps s'écarte d'autant plus de la grille : à aucun niveau elle ne s'y range.
+                float2 h2 = Hasard2(float2(place) + 0.5); float reste = persiste == 0 ? 1.0 - smoothstep(0.25, 1.0, _Arbres.z) : 1.0; if (reste <= 0.0) return false;
+                float2 km = (float2(place) + (h2 - 0.5) * 0.95 * (float)(1 << min(niveau + persiste, 3))) * _Arbres.x, uv = VersLeCadre(km); if (any(uv < 0.0) || any(uv > 1.0)) return false;
+                uint lieu = LieuDe(uv); if (lieu == 0) return false; float2 pente; float h = ReliefDePres(km, pente), raide = length(pente); if (Ete(uv, h) < ETE_DES_ARBRES - 3.5) return false;
+                float2 rives = AuxRives(uv); if (rives.x < 0.10) return false; float3 temps = Temps(uv, h), hasards = float3(Hasard(float2(place) + 97.5), Hasard(float2(place) + 31.5), Hasard(float2(place) + 53.5)); float tirage = Hasard(float2(place) + 211.5);
+                // Quand la vue monte, chacun s'en va à son tour.
+                reste *= smoothstep(0.0, 0.14, 1.14 * _ArbresReste - Hasard(float2(place) + 151.5)); if (reste <= 0.0) return false;
+                Place p = NoterIci(km, uv, h, raide, temps.z, rives.y, 0.05); SolIci sol = Couvrir(km, uv, p, temps.z, rives.y, 0.05, float4(0.02, 0.012, 0.02, 0.05)); Couvert c = sol.couvert;
+                float froide = temps.y + 1.8 * (p.courts.g - 0.5) + 1.2 * (hasards.y - 0.5), ete = Ete(uv, h) - ETE_DES_ARBRES, taille = lerp(0.74, 1.2, h2.y); int essence = BUISSON;
+                // Un bois se tient par peuplements : dans chacun, une essence domine, d'un âge et d'une teinte à elle.
+                float2 coin = floor((km + 2.6 * (p.fins.rg - 0.5) + 6.0 * (p.courts.ba - 0.5)) / 2.7); float peuplement = Hasard(coin + 301.5), amas = lerp(0.12, 1.5, smoothstep(0.34, 0.72, 0.65 * p.fins.r + 0.35 * p.courts.a)); t.seul = 1.0;
+                if (c.champs > 0.5 || (c.pres > 0.5 && sol.quartiers > 0.0))
+                {
+                    Parcelle q = sol.parcelle; float haie = PartDesHaies(temps.z, temps.y), portee = 0.52 * _Arbres.x * (float)(1 << niveau); essence = EnHaie(froide, temps.z, hasards.x);
+                    if (q.haie < haie && q.auBord < portee && tirage < 0.84) { km += q.versLeBord * (q.auBord + 0.05 * (hasards.y - 0.5)); taille *= essence == BUISSON ? 1.0 : 0.66; }
+                    else if (Culture(q, temps) == 2 && q.auBord > 0.12 && tirage < 0.74) { essence = temps.y > 12.2 ? OLIVIER : FRUITIER; taille *= 0.92; }
+                    else if (rives.y < 0.55 && tirage < 0.42) { essence = AuBordDeLEau(froide, temps.z, hasards.x); taille *= 0.85; }
+                    else if (tirage < (c.champs > 0.5 ? 0.010 : 0.045)) taille *= 0.8; else return false;
+                    uv = VersLeCadre(km); if (LieuDe(uv) == 0) return false; h = ReliefDePres(km, pente); rives = AuxRives(uv);
+                }
+                else if (tirage < c.bois * lerp(1.0, lerp(0.12, 0.72, smoothstep(0.35, 0.72, p.fins.r)), Clairiere(temps)) && ete > 1.5 * (h2.y - 0.5))
+                {
+                    t.seul = 1.0 - c.bois; bool lisiere = c.bois < 0.8 && hasards.z < 0.5; essence = lisiere && hasards.x < 0.5 ? BUISSON : EnForet(froide, temps.z, h, hasards.z < 0.64 ? Hasard(coin + 77.5) : hasards.x);
+                    taille *= lerp(0.80, 1.14, peuplement) * (lisiere ? 0.72 : 1.0) * lerp(0.55, 1.0, saturate(ete / 2.4)) * lerp(0.62, 1.0, saturate((temps.z - 0.25) / 0.3));
+                    if (rives.y < 0.4 && hasards.y < 0.5) essence = AuBordDeLEau(froide, temps.z, hasards.x);
+                }
+                else if (tirage > c.bois && tirage < c.bois + 0.62 * c.landes * amas * lerp(0.03, 1.0, pow(saturate((temps.z - 0.09) / 0.42), 1.7))) { essence = EnLande(froide, temps.z, h, 0.5 * hasards.x + 0.5 * frac(3.7 * Hasard(coin + 19.5) + 0.35 * hasards.x)); taille *= lerp(0.6, 1.45, hasards.y * hasards.y); if (essence < BUISSON) { if (ete < 0.0) return false; taille *= 0.6; } }
+                else if (tirage > c.bois && tirage < c.bois + 0.62 * c.marais * lerp(0.4, 1.3, amas)) { essence = hasards.x < 0.66 ? ROSEAU : hasards.x < 0.82 ? SAULE : BUISSON; taille *= essence == SAULE ? 0.7 : 1.0; }
+                else if (tirage > 1.0 - 0.07 * c.roche) { essence = PIERRES; taille *= lerp(0.5, 1.3, hasards.x * hasards.x); }
+                else if (rives.y < 0.5 && tirage < c.bois + 0.30 * c.pres) { essence = AuBordDeLEau(froide, temps.z, hasards.x); taille *= 0.85; }
+                else if (tirage < c.bois + 0.04 * c.pres) { essence = EnHaie(froide, temps.z, hasards.x); taille *= 0.85; } else return false;
+                if (_TerreEtat.y > 0.5 && rives.y < 1.5) { float demi; if (AuCours(km, 0.0, demi) < 0.13) return false; }
+                // Ni entre les maisons d'un bourg, ni sur la butte de son château ; dans ses abords, les bois s'éclaircissent.
+                float4 bourg = _TerreBourgs[lieu], butte = _TerreButtes[lieu];
+                if (bourg.z > 0.0 && _TerreBourg.y > 0.0)
+                {
+                    float s = _TerreBourg.x * max(_TerreBourg.y, 0.05); float2 v = (km - bourg.xy) / s; float d = length(v); d += 1.5 * (p.fins.g - 0.5); if (d < butte.w + 0.25 || length(v) < butte.w + 0.12 || (butte.z > 0.0 && length(v - butte.xy) < 1.2 * butte.z)) return false;
+                    if (c.champs <= 0.5 && c.pres <= 0.5 && hasards.y > smoothstep(butte.w, butte.w + 1.5, d)) return false;
+                }
+                // Ni sur une frontière, le bord d'une terre choisie ou le cercle d'un lieu, qui se lisent entre les arbres.
+                float cote = 14.0 * _Arbres.w; float2 cime = uv + float2(0.0, 0.8 * cote * _TerreCadre.w);
+                if (_TerreSeule < 0.5 && min(ALaFrontiere(uv), ALaFrontiere(cime)) < max(0.30, 1.6 * _TerreVue.x)) return false;
+                if (_TerreSeule < 0.5 && _TerreChoisis.x > 0.0 && min(ALaMarque(uv), ALaMarque(cime)) < _TerreVue.x * (clamp(MARQUE_KM / _TerreVue.x, MARQUE_PX, MARQUE_MAX_PX) + BORD_DE_LA_MARQUE_PX) + 0.3 * cote) return false;
+                if (_TerreSeule < 0.5) for (int k = 0; k < 2; k++)
+                {
+                    float4 cercle = _TerreCercles[k]; if (cercle.w <= 0.0) continue; float rayon = RayonDuCercle(cercle, _TerreVue.x), large = 3.0 * _TerreVue.x + 0.3 * cote;
+                    if (abs(length(km - cercle.xy) - rayon) < large || abs(length(km + float2(0.0, 0.8 * cote) - cercle.xy) - rayon) < large) return false;
+                }
+                t.km = km; t.uv = uv; t.lieu = lieu; t.h = AltitudeDuSol(km); t.temps = temps; t.hasards = hasards; t.peuplement = peuplement; t.essence = essence; t.taille = _Arbres.w * reste * taille * Grossie(essence);
             }
-            else if (tirage > c.bois && tirage < c.bois + 0.62 * c.landes * amas * lerp(0.03, 1.0, pow(saturate((temps.z - 0.09) / 0.42), 1.7))) { essence = EnLande(froide, temps.z, h, 0.5 * hasards.x + 0.5 * frac(3.7 * Hasard(coin + 19.5) + 0.35 * hasards.x)); taille *= lerp(0.6, 1.45, hasards.y * hasards.y); if (essence < BUISSON) { if (ete < 0.0) return false; taille *= 0.6; } }
-            else if (tirage > c.bois && tirage < c.bois + 0.62 * c.marais * lerp(0.4, 1.3, amas)) { essence = hasards.x < 0.66 ? ROSEAU : hasards.x < 0.82 ? SAULE : BUISSON; taille *= essence == SAULE ? 0.7 : 1.0; }
-            else if (tirage > 1.0 - 0.07 * c.roche) { essence = PIERRES; taille *= lerp(0.5, 1.3, hasards.x * hasards.x); }
-            else if (rives.y < 0.5 && tirage < c.bois + 0.30 * c.pres) { essence = AuBordDeLEau(froide, temps.z, hasards.x); taille *= 0.85; }
-            else if (tirage < c.bois + 0.04 * c.pres) { essence = EnHaie(froide, temps.z, hasards.x); taille *= 0.85; } else return false;
-            if (_TerreEtat.y > 0.5 && rives.y < 1.5) { float demi; if (AuCours(km, 0.0, demi) < 0.13) return false; }
-            // Ni entre les maisons d'un bourg, ni sur la butte de son château ; dans ses abords, les bois s'éclaircissent.
-            float4 bourg = _TerreBourgs[lieu], butte = _TerreButtes[lieu];
-            if (bourg.z > 0.0 && _TerreBourg.y > 0.0)
-            {
-                float s = _TerreBourg.x * max(_TerreBourg.y, 0.05); float2 v = (km - bourg.xy) / s; float d = length(v); d += 1.5 * (p.fins.g - 0.5); if (d < butte.w + 0.25 || length(v) < butte.w + 0.12 || (butte.z > 0.0 && length(v - butte.xy) < 1.2 * butte.z)) return false;
-                if (c.champs <= 0.5 && c.pres <= 0.5 && hasards.y > smoothstep(butte.w, butte.w + 1.5, d)) return false;
-            }
-            // Ni sur une frontière, le bord d'une terre choisie ou le cercle d'un lieu, qui se lisent entre les arbres.
-            float cote = 14.0 * _Arbres.w; float2 cime = uv + float2(0.0, 0.8 * cote * _TerreCadre.w);
-            if (_TerreSeule < 0.5 && min(ALaFrontiere(uv), ALaFrontiere(cime)) < max(0.30, 1.6 * _TerreVue.x)) return false;
-            if (_TerreSeule < 0.5 && _TerreChoisis.x > 0.0 && min(ALaMarque(uv), ALaMarque(cime)) < _TerreVue.x * (clamp(MARQUE_KM / _TerreVue.x, MARQUE_PX, MARQUE_MAX_PX) + BORD_DE_LA_MARQUE_PX) + 0.3 * cote) return false;
-            if (_TerreSeule < 0.5) for (int k = 0; k < 2; k++)
-            {
-                float4 cercle = _TerreCercles[k]; if (cercle.w <= 0.0) continue; float rayon = RayonDuCercle(cercle, _TerreVue.x), large = 3.0 * _TerreVue.x + 0.3 * cote;
-                if (abs(length(km - cercle.xy) - rayon) < large || abs(length(km + float2(0.0, 0.8 * cote) - cercle.xy) - rayon) < large) return false;
-            }
-            t.km = km; t.uv = uv; t.lieu = lieu; t.h = AltitudeDuSol(km); t.temps = temps; t.hasards = hasards; t.peuplement = peuplement; t.essence = essence; t.taille = _Arbres.w * reste * taille * Grossie(essence);
             float4 e = _Essences[t.essence]; t.forme = _Formes[(int)e.x + (int)(t.hasards.z * 0.999 * e.y)]; return true;
         }
         // L'année de ses feuilles, avancée au chaud et retardée au froid ; tous ne changent pas le même jour.
