@@ -39,6 +39,7 @@ namespace Forge.Montagne
         public Material BatiEnChantier { get; private set; } // le même, qui s'arrête à la hauteur où le chantier l'a mené
         public readonly List<Batiment> Batiments = new List<Batiment>();
         public readonly List<Batiment> Objets = new List<Batiment>();
+        public readonly List<Emprise> Roulants = new List<Emprise>(); // ce qui roule dans ses rues à cette image : on ne le traverse pas à pied
 
         // Le maillage le plus fin d'un bâtiment se fait quand la caméra approche, et se rend quand elle s'éloigne : une ville entière
         // tient en mémoire. Il ne paraît qu'à `SEUILS[0]`, bien après.

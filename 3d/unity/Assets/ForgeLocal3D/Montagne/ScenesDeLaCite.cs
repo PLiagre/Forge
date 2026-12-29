@@ -78,7 +78,7 @@ namespace Forge.Montagne
         public ScenesDeLaCite(SiteLu site, Func<LotDuSite, bool> habite)
         {
             this.site = site; Reste = new SolLibre(site); zones = site.Zones.Select(z => z.Contour.Select(P).ToArray()).ToArray(); var maisons = site.Lots.Where(habite).ToList(); foyers = maisons.Select(l => P(l.A + l.B) / 2 + P(l.VersLeFond) * l.Fond / 2).ToArray();
-            Riverains(); var germes = Germes(maisons);
+            Riverains(); Tournants(); var germes = Germes(maisons);
             // D'abord ce qui dit chaque quartier, à la plus belle place ; puis tout le reste, au plus près des maisons.
             for (int z = 0; z < zones.Length; z++) foreach (var (nom, _) in GOUTS[site.Zones[z].Classe].Take(PREMIERS)) Etablir(nom, germes.Where(g => g.zone == z).ToList());
             foreach (var g in germes.OrderBy(g => g.rang).ThenBy(g => g.hasard)) Essayer(g);
@@ -217,6 +217,34 @@ namespace Forge.Montagne
                     if (pris) continue; s.zone = Voisine(s.Milieu); s.classe = site.Zones[s.zone].Classe; Descendre(s); if (s.descente.HasValue) Reste.Cadre(coin, sens, s.porte - Descente.DEHORS - 0.5f, s.porte + Descente.DEHORS + 0.5f, math.dot(s.descente.Value.haut - coin, s.VersLeFond), 0, SolLibre.PLEIN);
                     GENRES[nom].meubler(new Atelier(s)); Scenes.Add(s); Reste.Cadre(coin, sens, -ALLEE, s.largeur + ALLEE, -ALLEE, s.fond + ALLEE); Reste.Cadre(coin, sens, 0, s.largeur, 0, s.fond, SolLibre.PLEIN); break;
                 }
+        }
+
+        // Un moulin est au bord d'un chemin où deux roues et une bête ne tournent pas. En face, on a battu un rond de terre où les charrettes
+        // font demi-tour, au plus près de sa porte.
+        public const string TOURNANT = "tournant";
+        static readonly float2 ROND = new float2(13, 8); const float DU_CHEMIN = 0.3f, A_PORTEE = 45;
+        void Tournants()
+        {
+            foreach (var o in site.Communs)
+            {
+                if (o.Sorte != "moulin") continue; float2 moulin = P(o.Milieu); float mieux = A_PORTEE; Scene choisie = null;
+                foreach (var r in site.Rues) for (int i = 0; i + 1 < r.Axe.Length; i++)
+                    {
+                        float2 a = P(r.Axe[i]), b = P(r.Axe[i + 1]); float long_ = math.distance(a, b); if (long_ < 0.1f) continue; float2 d = (b - a) / long_;
+                        for (float x = 0; x < long_; x += 1) foreach (float cote in new[] { 1f, -1f })
+                            {
+                                float2 sens = d * cote, bord = a + d * x + new float2(-sens.y, sens.x) * (r.LargeurM / 2); float loin = math.distance(bord, moulin); if (loin >= mieux || !Reste.Tout(bord, sens, -ROND.x / 2, ROND.x / 2, 1.4f, DU_CHEMIN + ROND.y)) continue;
+                                float2 coin = bord - sens * (ROND.x / 2) + new float2(-sens.y, sens.x) * DU_CHEMIN; if (Penche(coin, sens, ROND.x, ROND.y) > 0.12f) continue;
+                                var s = new Scene { sorte = TOURNANT, coin = coin, sens = sens, largeur = ROND.x, fond = ROND.y, passage = 0.8f, porte = ROND.x / 2, graine = Hacher(coin, 101) }; bool libre = true; for (float w = 0; w <= ROND.x && libre; w += 1) libre = HorsDesRues(s.Ici(w, 0)); if (libre) { mieux = loin; choisie = s; }
+                            }
+                    }
+                if (choisie == null) continue; choisie.zone = Voisine(choisie.Milieu); choisie.classe = site.Zones[choisie.zone].Classe; Scenes.Add(choisie);
+                Reste.Cadre(choisie.coin, choisie.sens, -ALLEE, ROND.x + ALLEE, -ALLEE, ROND.y + ALLEE); Reste.Cadre(choisie.coin, choisie.sens, 0, ROND.x, 0, ROND.y, SolLibre.PLEIN);
+            }
+        }
+        bool HorsDesRues(float2 p)
+        {
+            foreach (var r in site.Rues) for (int i = 0; i + 1 < r.Axe.Length; i++) { float2 a = P(r.Axe[i]), e = P(r.Axe[i + 1]) - a; if (math.distance(p, a + e * math.saturate(math.dot(p - a, e) / math.max(1e-6f, math.lengthsq(e)))) < r.LargeurM / 2 + DU_CHEMIN - 0.05f) return false; } return true;
         }
 
         // Du chemin qui surplombe une scène à sa porte. L'escalier part du bord du chemin ; la terre où il mène se règle au milieu d'une de

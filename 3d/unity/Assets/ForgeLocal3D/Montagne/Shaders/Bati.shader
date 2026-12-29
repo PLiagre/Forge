@@ -14,6 +14,7 @@ Shader "Forge/Montagne/Bati"
         _Feu("Brûlé, de combien son haut est rompu, la suie, la braise, les flammes du dedans ou, négatif, son âge", Vector) = (0, 0, 0, 0)
         _Vue("Peinte par une vue du plan, sa teinte ; 1 si elle l'est", Vector) = (0, 0, 0, 0)
         [HideInInspector] _Faces("Faces cachées", Float) = 2
+        [HideInInspector] _Presence("Ce qui paraît d'une charrette qui roule, de 0 à 1", Float) = 1
     }
     SubShader
     {
@@ -27,7 +28,7 @@ Shader "Forge/Montagne/Bati"
         TEXTURE2D_ARRAY(_Relief); SAMPLER(sampler_Relief);
         float4 _BatiCouches[32]; // un sur la taille du carreau ; gain de la couleur ; neige retenue ; part du second tirage, ou 2 pour un mur de pierres
         CBUFFER_START(UnityPerMaterial)
-        float _RangDuVerre, _RangDesCouleurs, _RangDuChaume, _RangDuRemplage, _Faces;
+        float _RangDuVerre, _RangDesCouleurs, _RangDuChaume, _RangDuRemplage, _Faces, _Presence;
         float4 _Montee, _Feu, _Vue;
         CBUFFER_END
         float _BatiGroupes[32];  // d'une matière : 0, elle fait les murs ; 1, le bois et les ferrures ; 2, la couverture
@@ -44,6 +45,13 @@ Shader "Forge/Montagne/Bati"
         {
             #if defined(_CHANTIER)
             clip(Reste(p, couche));
+            #endif
+        }
+        // Ce qui roule paraît peu à peu au bout d'une route, par le même tamis que deux niveaux de détail.
+        void Paraitre(float4 ecran)
+        {
+            #if defined(_ROULE)
+            clip(_Presence > 0.999 ? 1 : _Presence - Tamis(ecran));
             #endif
         }
 
@@ -121,7 +129,7 @@ Shader "Forge/Montagne/Bati"
             Tags { "LightMode" = "UniversalForward" }
             Cull [_Faces]
             HLSLPROGRAM
-            #pragma multi_compile_local _ _CHANTIER
+            #pragma multi_compile_local _ _CHANTIER _ROULE
             #pragma vertex Sommet
             #pragma fragment Pixel
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS_CASCADE
@@ -149,7 +157,7 @@ Shader "Forge/Montagne/Bati"
             half4 Pixel(Passage i, bool devant : SV_IsFrontFace) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
-                FondreLeNiveau(i.clip); Decouvrir(i.monde, i.etat.x);
+                FondreLeNiveau(i.clip); Decouvrir(i.monde, i.etat.x); Paraitre(i.clip);
                 uint c = (uint)(i.etat.x * 255 + 0.5);
                 #if defined(_CHANTIER)
                 half dedans = i.etat.w; i.etat.w = 0; // personne n'y a encore allumé de feu
@@ -200,7 +208,11 @@ Shader "Forge/Montagne/Bati"
 
                 // L'âge : des nuages lents, la terre qui rejaillit au pied des murs, les coulures sous les saillies, les
                 // arêtes que les mains et le vent ont blanchies.
-                float2 plan = PlanDuMur(i.monde) + i.lieu.x * 37;
+                float3 ici = i.monde;
+                #if defined(_ROULE)
+                ici = TransformWorldToObject(ici); // ce qui roule emporte sa patine
+                #endif
+                float2 plan = PlanDuMur(ici) + i.lieu.x * 37;
                 half4 nuage = Bruit(plan, 9), grain = Bruit(plan, 1.9);
                 half vertical = saturate(1 - abs(nGrand.y) * 1.6);
                 m.couleur *= lerp(0.78, 1.12, nuage.r * 0.65 + nuage.g * 0.35);
@@ -212,6 +224,9 @@ Shader "Forge/Montagne/Bati"
 
                 half exposition = Exposition(i.monde, grain.r);
                 half neige = CouvertureDeNeige(i.monde, nGrand.y, m.normale.y, 1 - image.a, r.z * smoothstep(0.3, 0.62, i.teinte.a), exposition); // rien ne tient au fond d'un joint
+                #if defined(_ROULE)
+                neige = 0; // ses cahots la secouent
+                #endif
                 // Une vitre s'éclaire du dedans, selon l'heure et la maison ; le fond d'une échoppe aussi, plus doucement.
                 bool verre = c == (uint)_RangDuVerre;
                 half feu = frac(variation * 7.13 + i.lieu.x * 3.7);
@@ -253,7 +268,7 @@ Shader "Forge/Montagne/Bati"
             Tags { "LightMode" = "ShadowCaster" }
             ZWrite On ZTest LEqual ColorMask 0 Cull Off
             HLSLPROGRAM
-            #pragma multi_compile_local _ _CHANTIER
+            #pragma multi_compile_local _ _CHANTIER _ROULE
             #pragma vertex SommetOmbre
             #pragma fragment Rien
             #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
@@ -275,7 +290,7 @@ Shader "Forge/Montagne/Bati"
             half4 Rien(Passage i) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
-                FondreLeNiveau(i.clip); Decouvrir(i.monde, i.etat.x);
+                FondreLeNiveau(i.clip); Decouvrir(i.monde, i.etat.x); Paraitre(i.clip);
                 return 0;
             }
             ENDHLSL
@@ -287,7 +302,7 @@ Shader "Forge/Montagne/Bati"
             Tags { "LightMode" = "DepthOnly" }
             ZWrite On ColorMask R Cull [_Faces]
             HLSLPROGRAM
-            #pragma multi_compile_local _ _CHANTIER
+            #pragma multi_compile_local _ _CHANTIER _ROULE
             #pragma vertex SommetProfond
             #pragma fragment Profondeur
             #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
@@ -303,7 +318,7 @@ Shader "Forge/Montagne/Bati"
             half Profondeur(Passage i) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
-                FondreLeNiveau(i.clip); Decouvrir(i.monde, i.etat.x);
+                FondreLeNiveau(i.clip); Decouvrir(i.monde, i.etat.x); Paraitre(i.clip);
                 return i.clip.z;
             }
             ENDHLSL
@@ -315,7 +330,7 @@ Shader "Forge/Montagne/Bati"
             Tags { "LightMode" = "DepthNormals" }
             ZWrite On Cull [_Faces]
             HLSLPROGRAM
-            #pragma multi_compile_local _ _CHANTIER
+            #pragma multi_compile_local _ _CHANTIER _ROULE
             #pragma vertex SommetNormal
             #pragma fragment Normale
             #pragma multi_compile_fragment _ LOD_FADE_CROSSFADE
@@ -331,7 +346,7 @@ Shader "Forge/Montagne/Bati"
             half4 Normale(Passage i, bool devant : SV_IsFrontFace) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i);
-                FondreLeNiveau(i.clip); Decouvrir(i.monde, i.etat.x);
+                FondreLeNiveau(i.clip); Decouvrir(i.monde, i.etat.x); Paraitre(i.clip);
                 return half4(devant ? normalize(i.normale) : _Montee.w > 0.5 ? half3(0, 1, 0) : -normalize(i.normale), 0);
             }
             ENDHLSL

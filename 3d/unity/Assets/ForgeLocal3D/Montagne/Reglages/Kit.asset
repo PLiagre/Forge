@@ -45,6 +45,86 @@ MonoBehaviour:
     - {fileID: 299956893796164763, guid: a48ea41df8d550b42bf34a427aba0121, type: 3}
     bas: {x: -0.2, y: -0.6, z: -2.691}
     haut: {x: 3.2, y: 3.037, z: 0.027}
+  - nom: attelage_bille
+    travees: 0
+    maillages:
+    - {fileID: 98094476885028278, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    - {fileID: -799647829368495087, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    - {fileID: 4642015541524430292, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    bas: {x: -0.099, y: 0.003, z: -1.221}
+    haut: {x: 0.107, y: 0.208, z: 1.301}
+  - nom: attelage_caisse
+    travees: 0
+    maillages:
+    - {fileID: 2564491350169007630, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    - {fileID: 2593026891555470106, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    - {fileID: -1050736762652012118, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    bas: {x: -0.92, y: 0.29, z: -3.002}
+    haut: {x: 0.92, y: 1.563, z: 1.12}
+  - nom: attelage_cheval_0
+    travees: 0
+    maillages:
+    - {fileID: 3672170753693324421, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    - {fileID: -1958725669995801543, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    - {fileID: -374818840361983232, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    bas: {x: -0.455, y: -0.015, z: -1.526}
+    haut: {x: 0.455, y: 1.794, z: 0.912}
+  - nom: attelage_cheval_1
+    travees: 0
+    maillages:
+    - {fileID: -3484300473731254218, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    - {fileID: -8225553246175362245, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    - {fileID: 7616466306255302933, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    bas: {x: -0.455, y: -0.015, z: -1.526}
+    haut: {x: 0.455, y: 1.794, z: 0.912}
+  - nom: attelage_cheval_2
+    travees: 0
+    maillages:
+    - {fileID: -8798894144514844352, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    - {fileID: -679169668108031177, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    - {fileID: -6732840816836631946, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    bas: {x: -0.455, y: -0.015, z: -1.526}
+    haut: {x: 0.455, y: 1.794, z: 0.912}
+  - nom: attelage_fagot
+    travees: 0
+    maillages:
+    - {fileID: -1284993663530649005, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    - {fileID: -1680743583543519171, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    - {fileID: -2373313089360873819, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    bas: {x: -0.157, y: -0.003, z: -0.713}
+    haut: {x: 0.163, y: 0.32, z: 0.658}
+  - nom: attelage_planches
+    travees: 0
+    maillages:
+    - {fileID: 3840604733728611702, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    - {fileID: -3084533540230179690, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    - {fileID: 6376807694496376318, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    bas: {x: -0.115, y: 0, z: -1.346}
+    haut: {x: 0.102, y: 0.087, z: 1.291}
+  - nom: attelage_roue
+    travees: 0
+    maillages:
+    - {fileID: 7615580714707570819, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    - {fileID: -265146814661938761, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    - {fileID: -8183052257694087635, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    bas: {x: -0.185, y: -0.617, z: -0.62}
+    haut: {x: 0.185, y: 0.617, z: 0.62}
+  - nom: attelage_sac
+    travees: 0
+    maillages:
+    - {fileID: 5425946420271331192, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    - {fileID: 8095156361734623794, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    - {fileID: 8453434782469271075, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    bas: {x: -0.364, y: 0.004, z: -0.214}
+    haut: {x: 0.452, y: 0.271, z: 0.205}
+  - nom: attelage_sac_noir
+    travees: 0
+    maillages:
+    - {fileID: -8245792291279348188, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    - {fileID: 3733820139334999773, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    - {fileID: 7402085491215052864, guid: 6f45d237f6d7e1b48bdadcba6b64ee49, type: 3}
+    bas: {x: -0.364, y: 0.002, z: -0.208}
+    haut: {x: 0.453, y: 0.268, z: 0.207}
   - nom: auge
     travees: 0
     maillages:

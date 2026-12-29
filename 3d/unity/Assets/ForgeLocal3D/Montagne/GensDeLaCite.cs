@@ -58,7 +58,12 @@ namespace Forge.Montagne
             foreach (var b in o.tas.Where(q => q.b.objet.activeSelf).Select(q => q.b).Concat(o.outils)) d.objets.Add((b.objet.name, Au(b), b.objet.transform.eulerAngles.y, b.objet.transform.localScale.x)); return d;
         }
 
-        // Les bras que le monde paie sur chaque chantier, et jusqu'où est montée l'étape en cours.
-        public IEnumerable<(string ouvrage, int lot, int bras, float part)> AuTravail() => ouverts.Values.Where(o => !o.acheve).Select(o => (o.lu.Ouvrage, o.lu.Lot, (int)o.lu.Bras, o.Voulu(Array.IndexOf(ETAPES, o.lu.Etape))));
+        // Les bras que le monde paie sur chaque chantier, jusqu'où est montée l'étape en cours, et la matière qu'on y apporte.
+        public IEnumerable<(string ouvrage, int lot, int bras, float part, string attend, double attendKg)> AuTravail()
+        {
+            foreach (var o in ouverts.Values) if (!o.acheve) { var (quoi, kg) = Attendu(o.lu); yield return (o.lu.Ouvrage, o.lu.Lot, (int)o.lu.Bras, o.Voulu(Array.IndexOf(ETAPES, o.lu.Etape)), quoi, kg); }
+        }
+        // La matière qu'un chantier fait venir en ce moment, et ce qu'il en manque encore ; nulle quand il monte ce qu'il a reçu, ou quand personne n'y travaille.
+        public static (string quoi, double kg) Attendu(ChantierLu c) => c.Bras <= 0 || c.Arret != null ? (null, 0) : c.Travail == "bois" ? (c.Travail, c.BoisKg - c.BoisLivreKg) : c.Travail == "planches" ? (c.Travail, c.PlanchesKg - c.PlanchesLivreesKg) : c.Travail == "pierre" ? (c.Travail, c.PierreKg - c.PierreLivreeKg) : (null, 0);
     }
 }

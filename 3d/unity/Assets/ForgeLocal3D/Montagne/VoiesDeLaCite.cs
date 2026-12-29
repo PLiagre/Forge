@@ -14,6 +14,14 @@ namespace Forge.Montagne
         public float2 Ou(float x, float z) => origine + sens * x + new float2(-sens.y, sens.x) * z;
         // Où il est vu d'un point : négatif dedans, sa distance dehors.
         public float Distance(float2 p) { float2 q = Vers(p), c = (bornes.xy + bornes.zw) / 2, d = math.abs(q - c) - (bornes.zw - bornes.xy) / 2; return math.length(math.max(d, 0)) + math.min(math.cmax(d), 0); }
+        // Le plus petit rectangle droit qui le contient.
+        public void Bords(out float2 bas, out float2 haut) { float2 c = Ou((bornes.x + bornes.z) / 2, (bornes.y + bornes.w) / 2), d = (bornes.zw - bornes.xy) / 2, s = math.abs(sens), e = new float2(s.x * d.x + s.y * d.y, s.y * d.x + s.x * d.y); bas = c - e; haut = c + e; }
+        // Vrai si deux rectangles se recouvrent : aucun de leurs quatre côtés ne passe entre eux.
+        public static bool Touchent(in Emprise a, in Emprise b)
+        {
+            float2 d = b.Ou((b.bornes.x + b.bornes.z) / 2, (b.bornes.y + b.bornes.w) / 2) - a.Ou((a.bornes.x + a.bornes.z) / 2, (a.bornes.y + a.bornes.w) / 2), u = (a.bornes.zw - a.bornes.xy) / 2, v = (b.bornes.zw - b.bornes.xy) / 2, x = a.sens, y = b.sens;
+            float c = math.abs(math.dot(x, y)), s = math.abs(x.x * y.y - x.y * y.x); return math.abs(math.dot(d, x)) < u.x + v.x * c + v.y * s && math.abs(x.x * d.y - x.y * d.x) < u.y + v.x * s + v.y * c && math.abs(math.dot(d, y)) < v.x + u.x * c + u.y * s && math.abs(y.x * d.y - y.y * d.x) < v.y + u.x * s + u.y * c;
+        }
         // Un objet du décor, d'après les bornes de sa pièce et son lacet.
         public static Emprise De(float2 ou, float lacet, float2 bas, float2 haut) { math.sincos(math.radians(lacet), out float s, out float c); return new Emprise { origine = ou, sens = new float2(c, -s), bornes = new float4(bas, haut) }; }
     }
@@ -40,7 +48,7 @@ namespace Forge.Montagne
     // Par où l'on marche dans la cité : une grille d'un demi-mètre. Une case s'ouvre sur une rue, sur la place, sur le pont, devant une
     // porte ; elle se ferme sous une maison, sous un étal, au pied d'un mur, dans la rivière. Tout chemin y reste : personne ne traverse
     // un mur ni ne marche sur l'eau. Rien ici ne vient d'un tirage : la même ville a les mêmes chemins.
-    public sealed class VoiesDeLaCite
+    public sealed partial class VoiesDeLaCite
     {
         public const float PAS = 0.5f, EPAULE = 0.3f; // le côté d'une case ; la demi-largeur d'un passant
         const float PORTEE = 620, MARGE_DE_RUE = 0.45f, AISE_MAX = 3; const int LIGNE = 10; // l'unité des distances : un dixième de case
@@ -91,7 +99,7 @@ namespace Forge.Montagne
                 if (ferme) bord.Add((k, LIGNE / 2));
             }
             // La place qu'on a : la distance au bord. On marche volontiers au large, sans faire un détour pour cela.
-            var prete = new Brouillon(cases.Length); Repandre(prete, bord, false); var loin = prete.d; for (int k = 0; k < cases.Length; k++) { aises[k] = math.min(AISE_MAX, loin[k] == int.MaxValue ? AISE_MAX : loin[k] * PAS / LIGNE); couts[k] = 10 + (int)math.round(14 * math.saturate(1 - aises[k] / 1.1f)); }
+            var prete = new Brouillon(cases.Length); Repandre(prete, bord, null); var loin = prete.d; for (int k = 0; k < cases.Length; k++) { aises[k] = math.min(AISE_MAX, loin[k] == int.MaxValue ? AISE_MAX : loin[k] * PAS / LIGNE); couts[k] = 10 + (int)math.round(14 * math.saturate(1 - aises[k] / 1.1f)); }
             brouillons.Add(prete); for (int k = 0; k < portes.Count; k++) if (Case(portes[k].seuil) < 0) Perdues.Add(k);
         }
 
@@ -143,8 +151,7 @@ namespace Forge.Montagne
         }
         void Couvrir(Emprise m, float marge, Action<int, float2> faire)
         {
-            float2 bas = float.MaxValue, haut = float.MinValue; for (int k = 0; k < 4; k++) { float2 p = m.Ou((k & 1) == 0 ? m.bornes.x : m.bornes.z, (k >> 1) == 0 ? m.bornes.y : m.bornes.w); bas = math.min(bas, p); haut = math.max(haut, p); }
-            Cases(bas - marge, haut + marge, faire);
+            m.Bords(out float2 bas, out float2 haut); Cases(bas - marge, haut + marge, faire);
         }
         const float MARGE = 0.3f; // ce qu'un passant laisse entre lui et un mur
         void Boucher(byte[] etat, Emprise m) => Couvrir(m, MARGE, (k, p) => { if (etat[k] != MUR && m.Distance(p) < MARGE) etat[k] = MUR; });
@@ -188,20 +195,21 @@ namespace Forge.Montagne
         const int SEAUX = 64; readonly ConcurrentBag<Brouillon> brouillons = new ConcurrentBag<Brouillon>();
         static readonly byte[] CONTRE = { 1, 0, 3, 2, 7, 6, 5, 4 }; // la direction opposée de chacune d'`AUTOUR`
 
-        // De proche en proche depuis `sources` : la distance de chaque case, en dixièmes de case, pesée par ce qu'il en coûte d'y passer.
-        // `vers` reçoit la direction à prendre pour revenir à la source ; au-delà de `borne`, on ne cherche plus.
-        void Repandre(Brouillon b, List<(int c, int d)> sources, bool pese, byte[] vers = null, int borne = int.MaxValue)
+        // De proche en proche depuis `sources` : la distance de chaque case, en dixièmes de case, pesée par ce qu'il en coûte d'y passer,
+        // `poids`, de 10 à 44 ; à zéro, on n'y passe pas. `sources` : de la plus proche à la plus lointaine. `vers` reçoit la direction à
+        // prendre pour revenir à la source ; au-delà de `borne`, on ne cherche plus.
+        void Repandre(Brouillon b, List<(int c, int d)> sources, int[] poids, byte[] vers = null, int borne = int.MaxValue)
         {
             var d = b.d; var seaux = b.seaux; for (int k = 0; k < d.Length; k++) d[k] = int.MaxValue; foreach (var x in seaux) x.Clear(); int reste = 0;
-            foreach (var (c, v) in sources) if (v < d[c]) { d[c] = v; seaux[v % SEAUX].Add(c); reste++; }
-            for (int t = 0; reste > 0 && t <= borne; t++)
+            for (int t = 0, s = 0; (reste > 0 || s < sources.Count) && t <= borne; t++)
             {
+                for (; s < sources.Count && sources[s].d <= t; s++) if (t < d[sources[s].c]) { d[sources[s].c] = t; seaux[t % SEAUX].Add(sources[s].c); reste++; }
                 var ici = seaux[t % SEAUX]; for (int k = 0; k < ici.Count; k++)
                 {
                     int c = ici[k]; if (d[c] != t) continue;
                     for (int v = 0; v < 8; v++)
                     {
-                        int n = voisins[c * 8 + v]; if (n < 0) continue; int pas = v < 4 ? LIGNE : 14; if (pese) pas = pas * (couts[c] + couts[n]) / 20; int e = t + pas; if (e < d[n]) { d[n] = e; if (vers != null) vers[n] = CONTRE[v]; seaux[e % SEAUX].Add(n); reste++; }
+                        int n = voisins[c * 8 + v]; if (n < 0) continue; int pas = v < 4 ? LIGNE : 14; if (poids != null) { if (poids[n] == 0) continue; pas = pas * (poids[c] + poids[n]) / 20; } int e = t + pas; if (e < d[n]) { d[n] = e; if (vers != null) vers[n] = CONTRE[v]; seaux[e % SEAUX].Add(n); reste++; }
                     }
                 }
                 reste -= ici.Count; ici.Clear();
@@ -220,7 +228,7 @@ namespace Forge.Montagne
         public Champ Vers(float2 but, float portee = 0)
         {
             int c = Pres(but, 3); if (c < 0) return null; if (!brouillons.TryTake(out var b)) b = new Brouillon(cases.Length); for (int k = 0; k < b.vers.Length; k++) b.vers[k] = NULLE;
-            Repandre(b, new List<(int, int)> { (c, 0) }, true, b.vers, portee <= 0 ? int.MaxValue : (int)(portee / PAS * LIGNE * 1.5f)); var f = new Champ(b.vers, c, but); brouillons.Add(b); return f;
+            Repandre(b, new List<(int, int)> { (c, 0) }, couts, b.vers, portee <= 0 ? int.MaxValue : (int)(portee / PAS * LIGNE * 1.5f)); var f = new Champ(b.vers, c, but); brouillons.Add(b); return f;
         }
 
         // Le chemin d'un point au but de ce champ ; nul si rien ne les relie. `avant`, `apres` : des points hors de la grille, du dedans d'une

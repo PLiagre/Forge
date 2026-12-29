@@ -18,7 +18,8 @@ namespace ForgeLocal3D.Captures
     //   2-passant    un clic sur un forgeron à son enclume : son métier, son logis, ce que sa forge a fait hier, ce qu'il mange ;
     //   3-maison     un clic sur sa maison : tous ses foyers, et ceux qu'on voit dehors ;
     //   4-chantier   une maison qui monte a les ouvriers que le monde y paie, et un clic sur l'un d'eux le dit ;
-    //   5-survol     la souris s'arrête sur la maison du forgeron : elle s'entoure et se nomme, sans clic ; plus loin, l'infobulle la suit.
+    //   5-survol     la souris s'arrête sur la maison du forgeron : elle s'entoure et se nomme, sans clic ; plus loin, l'infobulle la suit ;
+    //   6-charrette  une charrette roule en ville : ses roues ont tourné de ce qu'elle a avancé, et un clic sur elle dit qui la mène et ce qu'elle porte.
     // Chaque scénario compare ce qu'il photographie à une lecture neuve de `/cite/metiers` ou de `/cite`, et échoue sinon.
     static class ScenarioGensDeChambery
     {
@@ -96,6 +97,24 @@ namespace ForgeLocal3D.Captures
             var m = Lus(cite); var servie = m.Logis.Single(q => q.Lot == maison); string nom = MotsDesTravaux.Nommer(cite.Etat, servie.Niveau, servie.Usage), foyers = "Foyers : " + servie.Foyers; InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = ville.vue.WorldToScreenPoint(toit) });
             for (var a = AttentesDeCapture.Jusqua(() => Bulle(poste) is string dit && dit.StartsWith(nom, StringComparison.Ordinal) && dit.Contains(foyers), () => "la souris sur la maison " + maison + " dit « " + Bulle(poste) + " », pas « " + nom + ", " + foyers + " »"); a.MoveNext();) yield return null;
             if (poste.Etat.Cible != null || poste.Volet.Montree != null) throw Faux("la souris choisit sans clic"); if (!GameObject.Find("Contour survolé").GetComponent<MeshRenderer>().enabled) throw Faux("la maison sous la souris ne s'entoure pas"); Debug.Log("CAPTURE chambery-gens : la souris dit « " + Bulle(poste).Replace("\n", " / ") + " »"); yield return ville.vue;
+        }
+
+        [ScenarioDeCapture("chambery-gens", "6-charrette", Largeur = 1920, Hauteur = 1080)]
+        static IEnumerator Charrette(Camera camera)
+        {
+            var cite = ScenarioChambery.Cite(); var ville = cite.GetComponent<VilleDeMontagne>(); var poste = cite.GetComponent<PosteDeLaCite>(); ScenarioBatirChambery.Revenir(ville); poste.Volet.Fermer(); var rues = cite.Rues; var elles = rues.Peuple.Charrettes; if (elles.Count < 3) throw Faux(elles.Count + " charrettes dans la journée"); Allant A(Charrette c, float h) { int k = 0; return c.Voir(PeupleDeLaCite.A(h), ref k); }
+            // L'heure où l'une d'elles, chargée, roule au plus près de la halle : la place est nue, rien ne la cache.
+            Vector3 halle = rues.Lieux.Halle[0].ou; Charrette elle = null; float heure = 0, mieux = 45; foreach (var c in elles) for (float h = 8; h < 18; h += 0.04f) { var a = A(c, h); float d = Vector3.Distance(a.ou, halle); if (a.roule != null && a.nombre > 0 && a.allure > 1 && d < mieux && A(c, h + 0.03f).roule == a.roule) { mieux = d; elle = c; heure = h; } }
+            if (elle == null) throw Faux("aucune charrette chargée ne passe près de la halle"); rues.Heure = heure; yield return null; yield return null; int montrees = rues.Attelages.Dehors; if (montrees < 2) throw Faux(montrees + " charrettes dehors à " + heure + " h");
+            // Celles que l'écran montre, une seconde plus tard : chacune a roulé, et ses roues avec elle.
+            var moyeux = ville.GetComponentsInChildren<Transform>().Where(t => t.name == "Roue gauche").ToList(); var places = moyeux.Select(t => (t.position, t.rotation)).ToList(); for (float fin = Time.realtimeSinceStartup + 1; Time.realtimeSinceStartup < fin;) yield return null;
+            int roulent = 0; for (int k = 0; k < moyeux.Count; k++) { float fait = Vector3.Distance(moyeux[k].position, places[k].position); if (fait < 0.5f) continue; roulent++; float tour = Quaternion.Angle(moyeux[k].rotation, places[k].rotation), juste = fait / Attelage.ROUE * Mathf.Rad2Deg; if (Mathf.Abs(tour - (juste > 180 ? 360 - juste : juste)) > 12) throw Faux("une roue a tourné de " + tour + "° pour " + fait + " m"); }
+            if (roulent == 0) throw Faux("aucune charrette ne roule à " + heure + " h");
+            // L'heure s'arrête : la souris a le temps de la rejoindre.
+            rues.Arretee = true; yield return null; var e = Montrer(cite, ville, p => p == elle.meneur, 13); while (e.MoveNext()) yield return null; var (lui, ecran) = vu; e = ScenarioBatirChambery.Cliquer(ecran); while (e.MoveNext()) yield return null;
+            var m = Lus(cite); List<LigneDite> Dites() => MotsDesGens.DUnPassant(lui, rues.Suivre(lui.Cle, out _, out _, out string fait) ? fait : null, m, cite.Site, cite.Etat); string porte = "Sa charrette porte aujourd'hui " + string.Join(", puis ", elle.Dites) + "."; if (!Dites().Any(l => l.Note == porte)) throw Faux("sa page ne dit pas « " + porte + " »");
+            for (var a = AttentesDeCapture.Jusqua(() => poste.Etat.Passant == lui.Cle && ScenarioChambery.Tait(poste, Dites()) == null, () => "le clic sur une charrette ne dit pas qui la mène : " + ScenarioChambery.Tait(poste, Dites()) + " ; " + ScenarioChambery.Ecrit(poste)); a.MoveNext();) yield return null;
+            Debug.Log("CAPTURE chambery-gens : " + elles.Count + " charrettes, " + montrees + " dehors, " + roulent + " qui roulent ; « " + ScenarioChambery.Ecrit(poste) + " »"); var photo = ScenarioChambery.Montrer(ville); while (photo.MoveNext()) yield return null; yield return ville.vue; rues.Arretee = false;
         }
         // Ce que dit l'infobulle, ligne à ligne ; nul si elle ne se montre pas.
         static string Bulle(PosteDeLaCite poste) { var t = poste.Toile.transform.Find("Infobulle"); return t == null || !t.gameObject.activeSelf ? null : string.Join("\n", DefautsDeLEcran.Textes(t).Where(x => x.name != "Valeur").Select(x => { int k = x.transform.GetSiblingIndex(); var v = k + 1 < t.childCount ? t.GetChild(k + 1) : null; return x.name == "Libellé" && v != null && v.gameObject.activeSelf && v.name == "Valeur" && v.GetComponent<UnityEngine.UI.Text>().text.Length > 0 ? x.text + " : " + v.GetComponent<UnityEngine.UI.Text>().text : x.text; })); }
