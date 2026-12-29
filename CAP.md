@@ -571,6 +571,21 @@ mènent ce que le monde fait porter : la farine, le grain, le bois, les planches
 charbon et le fer, la pierre d'un chantier. Reste : aucune ne mène de foin, le monde n'en compte
 pas.
 
+**V16 — La carte de près** (branches `direct/v16-…`) : l'image de la carte et la fenêtre d'une
+province prennent celles de Crusader Kings III pour modèle, avec nos matières ; ce qu'on y joue
+ne change pas (décision 79 de [docs/VISION.md](docs/VISION.md)). De près, la terre et ce qui y
+vit ; plus haut, les pays ; de loin, une carte de papier où se lisent les royaumes. Une PR par
+étape :
+
+1. un échantillon, de Lyon à Milan, que le propriétaire a vu et fait reprendre (**fait**, sans
+   PR) ;
+2. le vrai relief et les eaux de toute la carte (**livrée**) ;
+3. ce qui couvre la terre de chaque lieu, et les saisons ;
+4. les lieux bâtis, chacun à sa place, de la taille de ses habitants ;
+5. la fenêtre de la province, et les armes des pays ;
+6. les trois hauteurs, avec les armes sur les capitales et la plaque des armées ;
+7. la vitesse, le chargement, et chaque vue avant et après.
+
 ## Ce qui attend
 
 Dans cet ordre, dès qu'une place se libère. Leur clé leur reste.
@@ -599,4 +614,5 @@ Livrées, clés à ne plus prendre : S1 (la nuit de 1400), S2 (l'Europe n'est pa
 guerre), S3 (la paix, #1269 à #1271), S9 (la bataille, #1274 à #1278), V1 (Biskra juste,
 #1263 et #1265), V2 (la carte et le panneau de province, #1273 à #1283), et V9, le nom donné
 hors de cette feuille à la cité de Chambéry (PR #1250 à #1254 et #1256). V7 et S12 sont
-reprises par V14, menée en direct. Une fonctionnalité neuve prend S15 ou V16, puis la suite.
+reprises par V14, menée en direct, et V16 l'est aussi. Une fonctionnalité neuve prend S15 ou
+V17, puis la suite.

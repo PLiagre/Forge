@@ -6,7 +6,9 @@ prises dans les tables sourcées (villes, ancres des puissances). Le Nil garde l
 `nil-cours-1400.json`. Les mers : le point de chacune est hors de toute terre. Les régions :
 le point de chacune est dans une cellule. Les sièges : celui de chaque maison placée a un nom
 servi, par la table des villes ou par l'atlas ; Biskra, Bar-le-Duc et Mistra y sont. Aucun nom
-n'est en double, et un échantillon vide échoue.
+n'est en double, et un échantillon vide échoue. Les eaux dessinées : chaque cours a une largeur
+par point, chaque lac un niveau, une eau que rien ne nomme se sert sans nom, un cours ne perd de
+sa largeur que là où un bras le quitte, et il finit à la mer, dans un lac ou dans un autre cours.
 
 Le service : `GET /atlas` sert ce que le module calcule, calculé une fois à la première lecture,
 hors du verrou du tick ; ni un tick ni une prise ne le refont, et une erreur rend 500 sans
@@ -14,7 +16,7 @@ arrêter le service.
 
 Contre-épreuves : un fleuve qui finit dans les terres, un fleuve qui ne part pas de la terre,
 une mer posée sur la terre, une région en mer, un doublon, des listes vides, une source
-absente, un siège retiré rougissent.
+absente, un siège retiré, un cours d'eau coupé en pleine terre rougissent.
 """
 
 import copy
@@ -28,7 +30,7 @@ from http import HTTPStatus
 
 import pytest
 
-from sim.atlas import (AtlasInvalide, Atlas, charger_atlas, document_de_l_atlas, pas_de_la_carte,
+from sim.atlas import (AtlasInvalide, Atlas, charger_atlas, charger_eaux, document_de_l_atlas, pas_de_la_carte,
                        verifier_la_place)
 from sim.fleuve import charger_points
 from sim.places import sieges_des_maisons
@@ -41,6 +43,7 @@ from sim.villes import charger_villes, point_dans_geometrie
 from sim.world import World
 
 _FICHIER = pathlib.Path(__file__).parents[2] / "data" / "atlas-1400.json"
+_EAUX = pathlib.Path(__file__).parents[2] / "data" / "eaux-1400.json"
 
 # Ce que la fiche du lot promet de nommer.
 FLEUVES_PROMIS = ("Loire", "Seine", "Rhône", "Rhin", "Danube", "Elbe", "Pô", "Èbre", "Tage", "Vistule", "Dniepr", "Nil")
@@ -67,6 +70,18 @@ TEMOINS = {
 
 # Une ligne se parcourt à ce nombre de pas par pas de la carte, pour ne sauter aucune cellule.
 ECHANTILLONS_PAR_PAS = 8
+
+# Un cours d'eau et ce qui le reçoit sont simplifiés chacun de son côté : ils se touchent à cette distance près.
+RECU_M = 1000
+# Ce qu'une largeur dessinée peut perdre d'un point au suivant par le seul arrondi.
+PERTE_M = 40
+
+
+@pytest.fixture(scope="module")
+def eaux_livrees():
+    """La table des eaux, réduite à un cours et un lac : ce que chaque refus altère."""
+    document = json.loads(_EAUX.read_text(encoding="utf-8"))
+    return {**document, "cours": document["cours"][:1], "lacs": document["lacs"][:1]}
 
 
 @pytest.fixture(scope="module")
@@ -116,6 +131,40 @@ def cellules_de_la_ligne(carte, boites, pas, ligne):
         for i in range(n + 1):
             cellules |= cellules_du_point(carte, boites, x1 + (x2 - x1) * i / n, y1 + (y2 - y1) * i / n)
     return cellules
+
+
+def au_trait(x, y, trait):
+    """La distance d'un point à une ligne brisée."""
+    proche = math.inf
+    for (x1, y1), (x2, y2) in zip(trait, trait[1:]):
+        dx, dy = x2 - x1, y2 - y1
+        t = max(0, min(1, ((x - x1) * dx + (y - y1) * dy) / max(dx * dx + dy * dy, 1)))
+        proche = min(proche, math.hypot(x1 + t * dx - x, y1 + t * dy - y))
+    return proche
+
+
+def cours_perdus(carte, boites, document):
+    """Les cours d'eau qui finissent en pleine terre : ni à la mer, ni dans un lac, ni dans un autre cours. Un lac que la
+    carte figée découpe est, comme la mer, hors de toute cellule."""
+    traits = [list(zip(c["points_m"][::2], c["points_m"][1::2])) for c in document["cours"]]
+    lacs = [list(zip(l["points_m"][::2], l["points_m"][1::2])) for l in document["lacs"]]
+    cadres = [(min(x for x, _ in t) - RECU_M, min(y for _, y in t) - RECU_M,
+               max(x for x, _ in t) + RECU_M, max(y for _, y in t) + RECU_M) for t in traits + lacs]
+    perdus = []
+    for k, trait in enumerate(traits):
+        x, y = trait[-1]
+        autour = [(x, y)] + [(x + RECU_M * math.cos(a * math.pi / 8), y + RECU_M * math.sin(a * math.pi / 8)) for a in range(16)]
+        if any(not cellules_du_point(carte, boites, *p) for p in autour):
+            continue
+        proches = [i for i, (x0, y0, x1, y1) in enumerate(cadres) if i != k and x0 <= x <= x1 and y0 <= y <= y1]
+        if any(au_trait(x, y, traits[i]) <= RECU_M for i in proches if i < len(traits)):
+            continue
+        contours = [lacs[i - len(traits)] for i in proches if i >= len(traits)]
+        if any(point_dans_geometrie(x, y, {"type": "Polygon", "coordinates": [c]}) or au_trait(x, y, c + c[:1]) <= RECU_M
+               for c in contours):
+            continue
+        perdus.append((document["cours"][k]["nom"], x, y))
+    return perdus
 
 
 def lignes_xy(entree):
@@ -269,6 +318,20 @@ def test_les_sieges_servis_sont_ceux_du_registre_sans_siege_synthetique(monde, d
     assert set(sieges_des_maisons()) >= {s["maison"] for s in document["sieges"]}
 
 
+def test_chaque_maison_placee_a_son_siege_servi_par_son_nom_ou_par_sa_ville(monde, document):
+    placees = {m.id: m for m in charger_registre_maisons(monde.carte) if m.cell_id is not None}
+    en_ville = {s["maison"]: s for s in document["sieges_en_ville"]}
+    a_nommer = {s["maison"] for s in document["sieges"]}
+    assert en_ville and not en_ville.keys() & a_nommer
+    assert en_ville.keys() | a_nommer == placees.keys()
+    villes = {v.nom for v in charger_villes()}
+    for identifiant, siege in en_ville.items():
+        assert (siege["ville"], siege["cell_id"]) == (placees[identifiant].siege, placees[identifiant].cell_id)
+        assert siege["ville"] in villes
+    # Une institution n'est pas jouable : sa capitale ne se sert nulle part ailleurs.
+    assert en_ville["institution-15"]["ville"] == "Florence" and en_ville["institution-17"]["ville"] == "Rome"
+
+
 def test_un_siege_retire_du_document_rougit(monde, document):
     registre = charger_registre_maisons(monde.carte)
     sans_biskra = copy.deepcopy(document)
@@ -400,6 +463,81 @@ def test_le_document_est_le_meme_a_chaque_appel(monde, atlas, document):
     assert json.loads(json.dumps(document)) == document
 
 
+# --- Les eaux dessinées ---
+
+def test_chaque_cours_a_ses_largeurs_et_chaque_lac_son_niveau(document):
+    cours, lacs = document["cours"], document["lacs"]
+    assert len(cours) > 500 and len(lacs) > 100, "presque aucune eau dessinée : l'épreuve ne prouverait rien"
+    for eau in cours:
+        assert len(eau["points_m"]) == 2 * len(eau["largeurs_m"]) >= 4 and min(eau["largeurs_m"]) > 0, eau["nom"]
+    for eau in lacs:
+        assert len(eau["points_m"]) >= 6 and len(eau["points_m"]) % 2 == 0 and type(eau["niveau_m"]) is int, eau["nom"]
+    noms = {eau["nom"] for eau in cours}
+    assert {"Rhône", "Seine", "Loire"} <= noms and None in noms, "un fleuve connu a perdu son nom, ou une eau sans nom le tait"
+
+
+def test_un_cours_descend_vers_son_embouchure(document):
+    # Le Rhône descend de Genève à la Méditerranée, vers le sud ; la Seine, de la Bourgogne à la Manche, vers le nord.
+    for nom, sens in (("Rhône", -1), ("Seine", 1)):
+        plus_long = max((c for c in document["cours"] if c["nom"] == nom), key=lambda c: len(c["points_m"]))
+        assert sens * (plus_long["points_m"][-1] - plus_long["points_m"][1]) > 0, f"{nom} remonte"
+
+
+def test_un_cours_ne_maigrit_que_la_ou_un_bras_le_quitte(document):
+    departs = [(c["points_m"][0], c["points_m"][1]) for c in document["cours"]]
+    quittes, maigres = 0, []
+    for k, cours in enumerate(document["cours"]):
+        points = list(zip(cours["points_m"][::2], cours["points_m"][1::2]))
+        for i, (avant, apres) in enumerate(zip(cours["largeurs_m"], cours["largeurs_m"][1:])):
+            if avant - apres <= PERTE_M:
+                continue
+            if any(math.dist(d, p) <= 3 * RECU_M for n, d in enumerate(departs) if n != k for p in points[i:i + 2]):
+                quittes += 1
+            else:
+                maigres.append((cours["nom"], points[i], avant, apres))
+    assert quittes > 5, "aucun bras ne quitte un fleuve : l'épreuve ne prouverait rien"
+    assert not maigres, f"des cours maigrissent sans raison : {maigres[:5]}"
+
+
+def test_un_cours_finit_a_la_mer_dans_un_lac_ou_dans_un_autre(carte, boites, document):
+    assert len(document["cours"]) > 500, "presque aucun cours : l'épreuve ne prouverait rien"
+    perdus = cours_perdus(carte, boites, document)
+    assert not perdus, f"{len(perdus)} cours finissent en pleine terre : {perdus[:5]}"
+
+
+def test_un_cours_coupe_en_pleine_terre_rougit(carte, boites, document):
+    # Le Rhône s'arrête à mi-chemin, sous Lyon ; ce qu'il recevait plus bas ne trouve plus personne.
+    coupe = copy.deepcopy(document)
+    rhone = max((c for c in coupe["cours"] if c["nom"] == "Rhône"), key=lambda c: len(c["points_m"]))
+    moitie = len(rhone["largeurs_m"]) * 4 // 5
+    rhone["points_m"], rhone["largeurs_m"] = rhone["points_m"][:2 * moitie], rhone["largeurs_m"][:moitie]
+    assert "Rhône" in {nom for nom, _, _ in cours_perdus(carte, boites, coupe)}
+
+
+@pytest.mark.parametrize("modifier, nomme", [
+    (lambda d: d.update(date="1401-01-01"), "champ date"),
+    (lambda d: d.update(projection="EPSG:4326"), "champ projection"),
+    (lambda d: d.update(fidelite=""), "fidelite"),
+    (lambda d: d.update(metres_par_unite=0), "metres_par_unite"),
+    (lambda d: d.update(cours=[]), "cours"),
+    (lambda d: d["cours"][0].update(nom=" "), "n°1.*champ nom"),
+    (lambda d: d["cours"][0].update(points=[1, 2, 3]), "champ points"),
+    (lambda d: d["cours"][0].update(points=[1, 2]), "champ points"),
+    (lambda d: d["cours"][0]["points"].__setitem__(0, 1.5), "champ points"),
+    (lambda d: d["cours"][0]["largeurs"].pop(), "champ largeurs"),
+    (lambda d: d["cours"][0]["largeurs"].__setitem__(0, 0), "champ largeurs"),
+    (lambda d: d["lacs"][0].update(niveau=None), "champ niveau"),
+    (lambda d: d["lacs"][0].update(points=[1, 2, 3, 4]), "champ points"),
+])
+def test_une_eau_fausse_est_refusee_en_la_nommant(tmp_path, eaux_livrees, modifier, nomme):
+    altere = copy.deepcopy(eaux_livrees)
+    modifier(altere)
+    fichier = tmp_path / "eaux.json"
+    fichier.write_text(json.dumps(altere, ensure_ascii=False), encoding="utf-8")
+    with pytest.raises(AtlasInvalide, match=nomme):
+        charger_eaux(fichier)
+
+
 # --- Le service : GET /atlas ---
 
 @contextmanager
@@ -423,7 +561,7 @@ def test_la_route_sert_ce_que_le_module_calcule(monde, document):
         _, carte_servie, _ = requete_service(port, "/carte")
     assert statut == HTTPStatus.OK
     assert octets == attendu and len(attendu) > 0
-    assert set(servi) == {"crs", "version", "fleuves", "mers", "regions", "sieges"}
+    assert set(servi) == {"crs", "version", "fleuves", "mers", "regions", "sieges", "sieges_en_ville", "cours", "lacs"}
     assert servi["crs"] == "EPSG:3035"
     assert servi["version"] == carte_servie["version"] == monde.carte_meta["version"]
     assert servi == document

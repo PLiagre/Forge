@@ -88,7 +88,7 @@ Aucun ne les fait tenir dans **un seul monde simulé** :
 |---|---|---|
 | **Europa Universalis IV** — la carte | la carte plein écran, le temps continu avec pause et vitesses, la diplomatie, la guerre qui se conduit de lieu en lieu, le mode observateur ; les modificateurs et leur infobulle détaillée ; la stabilité, le prestige, la légitimité et les points de monarque, sous nos noms (Concorde, Renom, Droit, Plume, Sceau, Épée) ; les événements à choix ; les chiffres dans des fichiers de données | un modificateur qui crée un kilo ou une pièce ; des points tirés d'une note fixe plutôt que des personnes ; un événement qui impose une issue ; un bonus caché de l'IA |
 | **Manor Lords** — la ville | tracer ses rues et voir les parcelles se découper, bâtir maison par maison, une ville dense qui vit à hauteur d'homme, les saisons | un geste de jeu qui n'existerait qu'en 3D ; l'obligation de tout bâtir à la main |
-| **Crusader Kings** — la dynastie | des personnes avec un visage et des traits, les mariages, les amours, les rivaux, les complots, l'éducation des enfants, la succession | les mille petites actions sans portée, surtout en fin de partie |
+| **Crusader Kings** — la dynastie, et l'image de la carte | des personnes avec un visage et des traits, les mariages, les amours, les rivaux, les complots, l'éducation des enfants, la succession ; une carte qui montre la terre de près et les royaumes de loin | les mille petites actions sans portée, surtout en fin de partie |
 | **Total War** — la bataille | mener ses troupes en 3D, le terrain, les charges, l'assaut d'une ville | une bataille calculée à part du monde ; la même bataille rejouée tour après tour |
 | Victoria | l'économie, les prix, l'industrie | des mécaniques codées comme des règles de jeu |
 
@@ -680,3 +680,12 @@ les tenir, et il les corrige s'il le veut.
 | 76 | le plan d'une ville est une donnée du monde : dessiné à la main pour Chambéry, calculé pour les autres d'après le relief, l'eau, les routes et les habitants, avec une façon de bâtir par région | une ville dessinée à la main pour chaque nom de la carte |
 | 77 | Biskra et le kit du désert restent jouables et justes, sans plus avancer jusqu'à la Savoie complète ; Bar-le-Duc attend le pays suivant | trois villes menées de front |
 | 78 | la chaîne d'Unity alterne une fonctionnalité de ville et une de carte, d'interface ou de bataille (révise la décision 65) | un pilier qui n'avance plus pendant des semaines |
+
+## Les décisions du 28 décembre 2026
+
+Le propriétaire veut une carte plus belle et plus détaillée, « dans un style
+Crusader Kings 3 », et une fenêtre de province qui se lise d'un coup d'œil.
+
+| # | décision | ce qu'elle a écarté |
+|---|---|---|
+| 79 | l'image de la carte et la fenêtre d'une province prennent Crusader Kings III pour modèle : de près, on voit la terre et ce qui y vit ; de loin, on lit les royaumes. Ce qu'on y joue ne change pas : Europa Universalis IV reste le modèle du jeu sur la carte (précise la décision 24) | une province en aplat de la couleur de son pays, des villes en silhouettes, une fenêtre en liste ; une image, une icône, une police ou un son pris à Crusader Kings III |

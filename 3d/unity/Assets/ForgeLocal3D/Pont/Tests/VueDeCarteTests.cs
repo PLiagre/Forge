@@ -5,8 +5,8 @@ using UnityEngine;
 namespace Forge.Pont.Tests {
     // Le joueur parcourt toute sa carte, même quand l'interface en cache une part : le zoom va de toute la carte, tenue
     // dans la partie libre de l'écran, à `DEMI_MIN_KM` ; le glissé et le zoom mènent le point visé, sous le milieu de la
-    // partie libre, jusqu'aux bords de la carte servie, et pas au-delà. La caméra est en perspective et regarde à la
-    // verticale, nord en haut ; le point du sol sous la souris y reste, à la hauteur où le sol se trouve. La boîte est
+    // partie libre, jusqu'aux bords de la carte servie, et pas au-delà. La caméra est en perspective, nord en haut : à la verticale
+    // de loin, de biais de près ; le point du sol sous la souris y reste, à la hauteur où le sol se trouve. La boîte est
     // celle d'une carte de 4 000 × 3 000 km décentrée ; la partie libre de l'accueil est celle d'un écran de 1 920 × 1 080
     // points sous un bandeau de 124 points, à gauche d'un panneau de 584 points.
     public sealed class VueDeCarteTests {
@@ -36,25 +36,34 @@ namespace Forge.Pont.Tests {
             public void Dispose() { Camera.targetTexture = null; Object.DestroyImmediate(ecran); Object.DestroyImmediate(Camera.gameObject); Object.DestroyImmediate(Carte.gameObject); }
         }
 
-        // La carte se lit droite, nord en haut, sans cadre penché : de toute la carte au plus près, la caméra regarde
-        // à la verticale, et le rectangle visé est exactement celui que l'écran montre au niveau de la mer.
-        [Test] public void La_camera_regarde_a_la_verticale_a_toute_echelle() {
-            var v = new VueDeCarte(BOITE, 16f / 9f); int crans = 0;
+        // De loin, la carte se lit droite : la caméra regarde à la verticale, et le rectangle visé est exactement celui que l'écran montre au
+        // niveau de la mer. De près elle s'incline, de plus en plus et sans basculer d'un cran à l'autre. À toute échelle, le nord est en haut,
+        // la caméra vise le point du milieu de l'écran, et chaque coin de l'écran montre le sol que `PointSous` y lit.
+        [Test] public void La_camera_est_a_la_verticale_de_loin_et_s_incline_de_pres_sans_saut() {
+            var v = new VueDeCarte(BOITE, 16f / 9f); int crans = 0, droites = 0; float avant = 0f; var coins = new[] { Vector2.zero, Vector2.right, Vector2.one, Vector2.up };
             using var temoin = new CameraTemoin();
             for (bool fin = false; !fin; crans++) {
-                fin = v.Echelle <= v.EchelleMin; string quand = "échelle " + v.Echelle;
-                Assert.Less((v.Regard - Vector3.down).magnitude, 1e-6f, quand + " : la caméra ne regarde pas à la verticale : " + v.Regard);
-                Assert.Less((v.Haut - Vector3.forward).magnitude, 1e-6f, quand + " : le haut de l'écran n'est pas le nord : " + v.Haut);
-                Assert.AreEqual(v.Demi / DEMI_CHAMP, v.Distance, 1e-2f, quand + " : la distance n'est pas celle d'où la vue remplit le champ");
-                Assert.Less((new Vector2(v.Position.x, v.Position.z) - v.Centre).magnitude, TOLERANCE, quand + " : la caméra n'est pas à l'aplomb du point visé");
-                Assert.Less((v.PointSous(new Vector2(0f, 0f)) - (v.Centre - new Vector2(v.DemiLargeur, v.Demi))).magnitude, TOLERANCE, quand + " : le coin sud-ouest de l'écran");
-                Assert.Less((v.PointSous(new Vector2(1f, 1f)) - (v.Centre + new Vector2(v.DemiLargeur, v.Demi))).magnitude, TOLERANCE, quand + " : le coin nord-est de l'écran");
+                fin = v.Echelle <= v.EchelleMin; string quand = "à " + v.Demi + " km"; float penche = Vector3.Angle(v.Regard, Vector3.down);
+                if (v.Demi >= VueDeCarte.DEMI_VERTICALE_KM) {
+                    droites++; Assert.Less((v.Regard - Vector3.down).magnitude, 1e-6f, quand + " : la caméra ne regarde pas à la verticale : " + v.Regard); Assert.Less((v.Haut - Vector3.forward).magnitude, 1e-6f, quand + " : le haut de l'écran n'est pas le nord : " + v.Haut);
+                    Assert.Less((new Vector2(v.Position.x, v.Position.z) - v.Centre).magnitude, TOLERANCE, quand + " : la caméra n'est pas à l'aplomb du point visé");
+                    Assert.Less((v.PointSous(new Vector2(0f, 0f)) - (v.Centre - new Vector2(v.DemiLargeur, v.Demi))).magnitude, TOLERANCE, quand + " : le coin sud-ouest de l'écran");
+                    Assert.Less((v.PointSous(new Vector2(1f, 1f)) - (v.Centre + new Vector2(v.DemiLargeur, v.Demi))).magnitude, TOLERANCE, quand + " : le coin nord-est de l'écran");
+                }
+                Assert.GreaterOrEqual(penche, avant - 1e-2f, quand + " : la caméra se redresse en s'approchant"); Assert.Less(penche - avant, 7f, quand + " : la caméra bascule d'un coup, de " + (penche - avant) + "°"); avant = penche;
+                Assert.IsTrue(Mathf.Abs(v.Regard.x) < 1e-6f && Mathf.Abs(v.Haut.x) < 1e-6f && v.Haut.z > 0f, quand + " : le nord n'est pas en haut de l'écran : " + v.Haut);
+                Assert.AreEqual(v.Demi / DEMI_CHAMP, v.Distance, 1e-2f, quand + " : la distance n'est pas celle d'où la vue remplit le champ"); Assert.AreEqual(v.Distance, (v.Position - new Vector3(v.Centre.x, 0f, v.Centre.y)).magnitude, 1e-2f, quand + " : la caméra n'est pas à cette distance du point visé");
+                Assert.Less((v.PointSous(MILIEU) - v.Centre).magnitude, TOLERANCE, quand + " : le milieu de l'écran n'est pas le point visé");
                 temoin.Poser(v);
-                Assert.Less(Vector3.Angle(temoin.Camera.transform.forward, Vector3.down), 1e-3f, quand + " : la caméra posée penche de " + Vector3.Angle(temoin.Camera.transform.forward, Vector3.down) + "°");
-                Assert.Less(Vector3.Angle(temoin.Camera.transform.up, Vector3.forward), 1e-3f, quand + " : la caméra posée tourne le nord hors du haut de l'écran");
+                Assert.Less(Vector3.Angle(temoin.Camera.transform.forward, v.Regard), 1e-2f, quand + " : la caméra posée ne regarde pas où la vue regarde"); Assert.Less(Vector3.Angle(temoin.Camera.transform.up, v.Haut), 1e-2f, quand + " : la caméra posée tourne le nord hors du haut de l'écran");
+                foreach (Vector2 coin in coins) foreach (float hauteur in HAUTEURS) {
+                    Ray rayon = temoin.Camera.ViewportPointToRay(new Vector3(coin.x, coin.y, 0f)); Vector3 de = temoin.Carte.InverseTransformPoint(rayon.origin), vers = temoin.Carte.InverseTransformDirection(rayon.direction); Assert.Less(vers.y, 0f, quand + " : le coin " + coin + " de l'écran regarde le ciel");
+                    float t = (hauteur - de.y) / vers.y; Assert.Less((new Vector2(de.x + vers.x * t, de.z + vers.z * t) - v.PointSous(coin, hauteur)).magnitude, 1e-3f * v.Demi, quand + " : le coin " + coin + " de l'écran, à " + hauteur + " km de haut");
+                }
                 v.Zoomer(1, MILIEU);
             }
-            Assert.Greater(crans, 10, "échantillon vide : la vue n'a pas parcouru le zoom");
+            Assert.IsTrue(droites > 5 && crans - droites > 5, "échantillon vide : " + droites + " vues droites sur " + crans);
+            Assert.AreEqual(VueDeCarte.BIAIS_MAX, avant, 1e-2f, "au plus près, la caméra n'est pas à son plus grand biais");
         }
 
         // Où qu'elle soit sur l'écran, coins compris, et quel que soit le relief sous elle, la souris garde son point du
@@ -75,14 +84,14 @@ namespace Forge.Pont.Tests {
             Assert.Greater((temoin.PointSous(Vector2.one, 4.5f) - temoin.PointSous(Vector2.one, 0f)).magnitude, 1f, "échantillon vide : la hauteur du sol ne change rien au coin de l'écran");
         }
 
-        // Glisser de cent pixels déplace le sol de cent pixels, à la souris (le point saisi, à sa hauteur) comme au geste
-        // mesuré à plat, en x et en y, au centre de l'écran comme près d'un bord.
+        // Glisser de cent pixels déplace le sol de cent pixels, à la souris (le point saisi, à sa hauteur), de loin comme de près où la vue
+        // est de biais, et au geste mesuré à plat quand elle est droite ; en x et en y, au centre de l'écran comme près d'un bord.
         [Test] public void Glisser_de_cent_pixels_deplace_le_sol_de_cent_pixels() {
             using var temoin = new CameraTemoin(); var taille = new Vector2(1920f, 1080f); int essais = 0;
             foreach (Vector2 ici in new[] { new Vector2(960f, 540f), new Vector2(200f, 900f), new Vector2(1700f, 150f) })
                 foreach (Vector2 pas in new[] { new Vector2(100f, 0f), new Vector2(0f, -100f), new Vector2(-100f, 100f) }) {
-                    foreach (float hauteur in HAUTEURS) {
-                        var v = new VueDeCarte(BOITE, taille.x / taille.y); v.Zoomer(8, MILIEU); temoin.Poser(v);
+                    foreach (float crans in new[] { 8f, 20f }) foreach (float hauteur in HAUTEURS) {
+                        var v = new VueDeCarte(BOITE, taille.x / taille.y); v.Zoomer(crans, MILIEU); temoin.Poser(v); Assert.AreEqual(crans > 8f, v.Biais > 30f, "échantillon vide : " + crans + " crans penchent la vue de " + v.Biais + "°");
                         Vector2 saisi = v.PointSous(ici / taille, hauteur); Assert.Less((temoin.AEcran(saisi, hauteur) - ici).magnitude, .5f, "le point saisi n'est pas sous la souris");
                         v.Glisser(ici / taille, (ici + pas) / taille, hauteur); temoin.Poser(v); essais++;
                         Assert.Less((temoin.AEcran(saisi, hauteur) - (ici + pas)).magnitude, .5f, "à la souris, de " + ici + " par " + pas + ", hauteur " + hauteur + " : le sol est en " + temoin.AEcran(saisi, hauteur));
@@ -91,7 +100,7 @@ namespace Forge.Pont.Tests {
                     Vector2 sol = plat.PointSous(ici / taille); plat.Glisser(pas, taille.y); temoin.Poser(plat); essais++;
                     Assert.Less((temoin.AEcran(sol, 0f) - (ici + pas)).magnitude, .5f, "à plat, de " + ici + " par " + pas + " : le sol est en " + temoin.AEcran(sol, 0f));
                 }
-            Assert.AreEqual(9 * 4, essais);
+            Assert.AreEqual(9 * 7, essais);
         }
 
         // Au plus près, on lit une province et ses lieux : un lieu de 1 000 km² au centre de l'écran en tient au moins

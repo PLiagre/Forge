@@ -12,7 +12,7 @@ namespace ForgeLocal3D.Captures
     // Le terrain de la carte, photographié branché au service : toute la carte, puis quatre vues de plus en plus
     // proches, sur des montagnes, des côtes découpées, des frontières serrées et un rivage, où se jugent les traits
     // que le terrain dessine ; puis deux vues où se jugent les noms des pays, à mi-distance et d'assez près pour que
-    // les plus grands s'effacent ; enfin deux vues au plus près, où le relief est le plus grand à l'image (la caméra regarde toujours d'en haut), sur des montagnes
+    // les plus grands s'effacent ; enfin deux vues au plus près, où la caméra s'incline et où le relief est le plus grand à l'image, sur des montagnes
     // et sur un rivage, et une vue sur les figurines des villes de la plaine du Pô. Les vues se cadrent sur une ville servie, jamais sur un point écrit en dur ; une
     // ville que la carte ne sert pas fait échouer le scénario, et la première vue attend que les pays soient nommés.
     static class ScenarioRelief
