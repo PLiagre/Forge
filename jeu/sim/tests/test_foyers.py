@@ -1061,13 +1061,18 @@ def test_juillet_manque_de_bras_janvier_non(monkeypatch):
         with pytest.raises(AssertionError):
             controler()
 
-    def facteur_cellulaire(metiers, km2):
-        if "premier" not in contexte_jour:
-            contexte_jour["premier"] = vrai_facteur(metiers, km2)
-        return contexte_jour["premier"]
+    calculer_parts = engine._calculer_parts
+
+    def parts_cellulaires(*args, **kwargs):
+        # Le manque du bourg pèse sur tous les lieux : la récolte n'est plus jugée lieu par lieu.
+        recolte, parts = calculer_parts(*args, **kwargs)
+        if parts is None:
+            return recolte, None
+        entieres = [recolte * s / cell.area_km2 for s in surfaces]
+        return recolte, [part * parts[0] / entieres[0] for part in entieres]
 
     with monkeypatch.context() as ctx:
-        ctx.setattr(foyers, "facteur_bras", facteur_cellulaire)
+        ctx.setattr(engine, "_calculer_parts", parts_cellulaires)
         with pytest.raises(AssertionError):
             controler()
     controler()
