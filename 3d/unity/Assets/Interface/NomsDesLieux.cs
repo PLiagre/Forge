@@ -12,7 +12,7 @@ namespace Forge.Interface
     public sealed class NomsDesLieux
     {
         // Le corps d'un nom, en pixels sur un écran de 1080 de haut, son écart au bourg, et la part du bourg dessiné où il paraît.
-        public const float CORPS_DE_VILLE_PX = 18f, CORPS_DE_BOURG_PX = 14f, MARGE_PX = 5f, PARAIT = 0.35f, LISERE_PX = 1.3f;
+        public const float CORPS_DE_VILLE_PX = 18f, CORPS_DE_BOURG_PX = 14f, MARGE_PX = 5f, PARAIT = 0.35f, LISERE_PX = 1.3f, OMBRE_PX = 1.9f;
         // Au plus tant de noms à la fois : au-delà, ils feraient une liste et plus une carte.
         public const int NOMS_MAX = 70;
 
@@ -73,7 +73,8 @@ namespace Forge.Interface
             {
                 texte = new GameObject("Nom d'un lieu", typeof(RectTransform)).AddComponent<Text>(); texte.transform.SetParent(toile(), false); texte.font = SocleInterface.Police(titre: true); texte.alignment = TextAnchor.MiddleCenter; texte.raycastTarget = false; texte.supportRichText = false;
                 texte.horizontalOverflow = HorizontalWrapMode.Overflow; texte.verticalOverflow = VerticalWrapMode.Overflow; var cadre = texte.rectTransform; cadre.anchorMin = cadre.anchorMax = Vector2.zero; cadre.pivot = new Vector2(.5f, .5f); cadre.sizeDelta = Vector2.zero;
-                var lisere = texte.gameObject.AddComponent<Outline>(); Color encre = SocleInterface.Couleur("creux"); encre.a = .85f; lisere.effectColor = encre; lisere.effectDistance = new Vector2(LISERE_PX, -LISERE_PX);
+                // Un trait d'encre, puis une ombre plus large et légère : un nom se lit sur la neige comme sur un bois.
+                foreach (var (ecart, force) in new[] { (LISERE_PX, .95f), (OMBRE_PX, .32f) }) { var lisere = texte.gameObject.AddComponent<Outline>(); Color encre = SocleInterface.Couleur("creux"); encre.a = force; lisere.effectColor = encre; lisere.effectDistance = new Vector2(ecart, -ecart); }
             }
             texte.enabled = false; ecrits[l] = texte; return texte;
         }
