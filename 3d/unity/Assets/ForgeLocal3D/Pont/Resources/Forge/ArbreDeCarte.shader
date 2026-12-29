@@ -113,10 +113,15 @@ Shader "Forge/ArbreDeCarte"
                     float s = _TerreBourg.x * max(_TerreBourg.y, 0.05); float2 v = (km - bourg.xy) / s; float d = length(v); d += 1.5 * (p.fins.g - 0.5); if (d < butte.w + 0.25 || length(v) < butte.w + 0.12 || (butte.z > 0.0 && length(v - butte.xy) < 1.2 * butte.z)) return false;
                     if (c.champs <= 0.5 && c.pres <= 0.5 && hasards.y > smoothstep(butte.w, butte.w + 1.5, d)) return false;
                 }
-                // Ni sur une frontière ou le bord d'une terre choisie, qui se lisent entre les arbres.
+                // Ni sur une frontière, le bord d'une terre choisie ou le cercle d'un lieu, qui se lisent entre les arbres.
                 float cote = 14.0 * _Arbres.w; float2 cime = uv + float2(0.0, 0.8 * cote * _TerreCadre.w);
                 if (_TerreSeule < 0.5 && min(ALaFrontiere(uv), ALaFrontiere(cime)) < max(0.30, 1.6 * _TerreVue.x)) return false;
                 if (_TerreSeule < 0.5 && _TerreChoisis.x > 0.0 && min(ALaMarque(uv), ALaMarque(cime)) < _TerreVue.x * (clamp(MARQUE_KM / _TerreVue.x, MARQUE_PX, MARQUE_MAX_PX) + BORD_DE_LA_MARQUE_PX) + 0.3 * cote) return false;
+                if (_TerreSeule < 0.5) for (int k = 0; k < 2; k++)
+                {
+                    float4 cercle = _TerreCercles[k]; if (cercle.w <= 0.0) continue; float rayon = RayonDuCercle(cercle, _TerreVue.x), large = 3.0 * _TerreVue.x + 0.3 * cote;
+                    if (abs(length(km - cercle.xy) - rayon) < large || abs(length(km + float2(0.0, 0.8 * cote) - cercle.xy) - rayon) < large) return false;
+                }
                 t.km = km; t.uv = uv; t.lieu = lieu; t.h = AltitudeDuSol(km); t.temps = temps; t.hasards = hasards; t.peuplement = peuplement; t.essence = essence; t.taille = _Arbres.w * reste * taille * Grossie(essence);
             }
             float4 e = _Essences[t.essence]; t.forme = _Formes[(int)e.x + (int)(t.hasards.z * 0.999 * e.y)]; return true;

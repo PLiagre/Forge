@@ -39,6 +39,10 @@ float4 _TerreVue;      // les km d'un pixel, la demi-hauteur de la vue en km, le
 float4 _TerreFeuille;  // ce que la feuille de papier a pris de la terre dans cette vue, de 0 à 1
 float4 _TerrePapier, _TerreEncre; // le papier de cette feuille, et l'encre de ses dessins
 
+// Le rayon où se trace le cercle d'un lieu : autour de son bourg, à l'échelle où il se dessine, et jamais sous tant de pixels.
+static const float CERCLE_MIN_PX = 11.0;
+float RayonDuCercle(float4 cercle, float kmParPixel) { return max(cercle.z * _TerreBourg.x * max(_TerreBourg.y, 0.05), CERCLE_MIN_PX * kmParPixel); }
+
 // Une couleur donnée comme à l'écran, de 0 à 255, rendue en lumière.
 #define TEINTE(r, g, b) (float3(pow((r) / 255.0, 2.2), pow((g) / 255.0, 2.2), pow((b) / 255.0, 2.2)))
 

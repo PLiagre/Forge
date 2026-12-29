@@ -102,8 +102,6 @@ Shader "Forge/CarteRelief"
 
             // Ce que couvre le bord d'encre de la marque. La bande du pays désigné, en pixels, en deçà de sa frontière.
             static const float ENCRE_DE_LA_MARQUE = 0.75, BANDE_PX = 4.0;
-            // Le cercle d'un lieu ne descend pas sous ce rayon, en pixels.
-            static const float CERCLE_MIN_PX = 11.0;
             // La clarté que prend un pays désigné.
             static const float CLARTE_DU_PAYS = 0.1;
             // Le papier hors de la carte : la part de la mer du large qu'il a pris au plus loin de la coupe.
@@ -471,7 +469,7 @@ Shader "Forge/CarteRelief"
                 for (k = 0; k < 2; k++)
                 {
                     float4 cercle = _TerreCercles[k]; if (cercle.w * trace <= 0.0) continue;
-                    float2 v = km - cercle.xy; float loin = length(v), auCercle = (loin - max(cercle.z * _TerreBourg.x * max(_TerreBourg.y, 0.05), CERCLE_MIN_PX * kmParPixel)); float2 sens = v / max(loin, 1e-4);
+                    float2 v = km - cercle.xy; float loin = length(v), auCercle = loin - RayonDuCercle(cercle, kmParPixel); float2 sens = v / max(loin, 1e-4);
                     float px = abs(auCercle) / max(length(float2(dot(sens, dx), dot(sens, dy))), 1e-6), trait = k == 0 ? 1.7 : 1.0;
                     couleur = lerp(couleur, _EncreDesCotes.rgb, 0.7 * Trait(px, trait + 1.3)); couleur = lerp(couleur, _CouleurDesCercles.rgb, (k == 0 ? 1.0 : 0.85) * Trait(px, trait));
                 }

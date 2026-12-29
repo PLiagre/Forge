@@ -35,8 +35,9 @@ namespace Forge.Interface
             : p == Plaque.Bandeau || p == Plaque.Entete ? (8, 32, 2) : p == Plaque.Pastille ? ((int)PASTILLE.x, (int)PASTILLE.y, 0) : p == Plaque.Pointe ? ((int)POINTE.x, (int)POINTE.y, 0) : p == Plaque.Jour ? ((int)JOUR.x, (int)JOUR.y, 0)
             : p >= Plaque.FanionDanger && p <= Plaque.FanionSurvol ? ((int)FANION.x, (int)FANION.y, 0) : (32, 32, 6);
 
-        static readonly Dictionary<string, Color> teintes = new Dictionary<string, Color>();
-        static Color Teindre(string hex) { if (teintes.TryGetValue(hex, out var c)) return c; ColorUtility.TryParseHtmlString(hex, out c); return teintes[hex] = c; }
+        // Une teinte écrite « #RRVVBB », puis son opacité s'il y en a une. Des écus se composent sur plusieurs fils pendant que l'écran se peint : rien n'est gardé ici.
+        static Color Teindre(string hex) => new Color32(Octet(hex, 1), Octet(hex, 3), Octet(hex, 5), hex.Length > 7 ? Octet(hex, 7) : (byte)255);
+        static byte Octet(string hex, int rang) => (byte)(16 * Chiffre(hex[rang]) + Chiffre(hex[rang + 1])); static int Chiffre(char c) => c <= '9' ? c - '0' : (c | 32) - 'a' + 10;
         static readonly Color CERNE = Teindre("#0D0B09"), RIEN = new Color(0, 0, 0, 0);
 
         // Les émaux d'un écu, tels qu'un peintre de 1400 les broie : les deux métaux, puis les couleurs. Et ce qui le borde : son cerne, et le laiton de son orle.
