@@ -169,8 +169,11 @@ namespace ForgeLocal3D.Captures
             var poste = ville.GetComponent<PosteDeLaCite>(); var toile = poste.Toile; ville.vue.aspect = 1920f / 1080f; ville.vue.GetUniversalAdditionalCameraData().antialiasing = AntialiasingMode.None;
             toile.renderMode = RenderMode.ScreenSpaceCamera; toile.worldCamera = ville.vue; toile.planeDistance = ville.vue.nearClipPlane + ScenarioAccueil.ECART_DE_PLAN;
             for (var a = AttentesDeCapture.Jusqua(() => !poste.Voilee, () => "le voile ne se lève pas"); a.MoveNext();) yield return null;
-            // Une page qui vit se relit quatre fois par seconde : elle a le temps de se ranger dans cet écran-là.
+            // Une page qui vit se relit quatre fois par seconde, et la liste des affaires en cours à la prochaine lecture du pays : elles ont le temps
+            // de se ranger dans cet écran-là. Un pays qui ne se lit plus ne se fait pas attendre.
             float ranges = Time.realtimeSinceStartup + 1; for (int i = 0; i < 40 || Time.realtimeSinceStartup < ranges; i++) yield return null;
+            int lu = poste.Ecran.Etat.Version; ranges = Time.realtimeSinceStartup + 4; while (poste.Ecran.Etat.Version == lu && Time.realtimeSinceStartup < ranges) yield return null;
+            yield return null;
             Lisible(poste); ville.DetaillerIci(ville.vue.transform.position, ville.vue.fieldOfView);
         }
 

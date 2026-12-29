@@ -27,6 +27,7 @@ namespace Forge.Montagne
     {
         public const string ARGUMENT = "-forgeMesureMontagne";
         const float ELAN = 1.5f, DUREE = 4, DUREE_VIVANTE = 20, ATTENTE = 240;
+        public const float VUE = ELAN + DUREE; // en secondes : ce que dure une vue, photographiée à la fin
         string dossier; bool? devant;
 
         void OnApplicationFocus(bool gagne) => devant = gagne;

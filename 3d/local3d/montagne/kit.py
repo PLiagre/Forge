@@ -1120,22 +1120,25 @@ def deteler(F):
     F.tourner(math.asin(0.2375), "x", (0, 0.1, 0.62))
 
 
-def caisse_de_charrette(F, n, graine):
-    """Les roues, la caisse et les brancards, à plat comme sur la route."""
+def caisse_de_charrette(F, n, graine, roulante=False):
+    """Les roues, la caisse et les brancards, à plat comme sur la route. `roulante` : la caisse seule, celle dont les roues
+    tournent (`attelages.py`)."""
     zb, l, demi = 0.82, 2.3, 0.62
     for k in range(5 if n < 2 else 1):
         larg = 2 * demi / (5 if n < 2 else 1)
         x = -demi + larg * (k + 0.5)
         g.planche(F, (x, -l / 2, zb), (x, l / 2, zb), larg - 0.01, 0.035, n, graine + k, dehors=(0, 0, 1), couche="poutre", dos=True)
     for s in (-1, 1):
-        g.poutre(F, (s * (demi - 0.08), l / 2 + 0.05, zb - 0.07), (s * (demi - 0.14), -l / 2 - 1.5, zb - 0.12), 0.09, 0.09, n, graine + 11 + s, dehors=(0, 0, 1), dos=True, biseau=0.02)
+        if not roulante:
+            g.poutre(F, (s * (demi - 0.08), l / 2 + 0.05, zb - 0.07), (s * (demi - 0.14), -l / 2 - 1.5, zb - 0.12), 0.09, 0.09, n, graine + 11 + s, dehors=(0, 0, 1), dos=True, biseau=0.02)
         for z in ((0.2, 0.42, 0.62) if n < 2 else (0.42,)):
             g.planche(F, (s * (demi + 0.02 + z * 0.12), -l / 2, zb + z), (s * (demi + 0.02 + z * 0.12), l / 2, zb + z), 0.1, 0.028, n, graine + 20 + s + int(z * 20), dehors=(s, 0, 0), couche="poutre", dos=True)
         if n < 2:
             for k in range(4):
                 y = -l / 2 + 0.12 + k * (l - 0.24) / 3
                 g.poutre(F, (s * demi, y, zb), (s * (demi + 0.09), y, zb + 0.74), 0.055, 0.045, n, graine + 30 + k + s, dehors=(s, 0, 0), dos=True)
-        roue(F, (s * (demi + 0.24), 0.1, 0.62), 0.62, n, graine + 60 + s)
+        if not roulante:
+            roue(F, (s * (demi + 0.24), 0.1, 0.62), 0.62, n, graine + 60 + s)
     g.poutre(F, (-demi - 0.3, 0.1, 0.62), (demi + 0.3, 0.1, 0.62), 0.09, 0.09, n, graine + 5, dehors=(0, 0, 1), dos=True)
 
 
@@ -1234,6 +1237,7 @@ _inscrire("seau", "abords", 0, lambda F, n, graine: seau(F, (0, 0, 0), n, graine
 
 # La forteresse et ce qui complète un quartier vivent dans leurs propres fichiers, et entrent au même catalogue.
 import ateliers  # noqa: E402
+import attelages  # noqa: E402
 import betes  # noqa: E402
 import chantier  # noqa: E402
 import communs  # noqa: E402
@@ -1256,6 +1260,7 @@ jardins.inscrire(_inscrire)
 murets.inscrire(_inscrire)
 rues.inscrire(_inscrire)
 toitures.inscrire(_inscrire)
+attelages.inscrire(_inscrire)
 
 
 def dessiner(nom: str, n: int) -> Forme:

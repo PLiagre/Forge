@@ -101,6 +101,215 @@
     3.037
    ]
   },
+  "attelage_bille": {
+   "famille": "attelages",
+   "travees": 0,
+   "triangles": [
+    74,
+    28,
+    16
+   ],
+   "bas": [
+    -0.099,
+    -1.221,
+    0.003
+   ],
+   "haut": [
+    0.107,
+    1.301,
+    0.208
+   ]
+  },
+  "attelage_caisse": {
+   "famille": "attelages",
+   "travees": 0,
+   "triangles": [
+    2096,
+    388,
+    88
+   ],
+   "bas": [
+    -0.92,
+    -3.002,
+    0.29
+   ],
+   "haut": [
+    0.92,
+    1.12,
+    1.563
+   ]
+  },
+  "attelage_cheval_0": {
+   "famille": "attelages",
+   "travees": 0,
+   "triangles": [
+    4300,
+    1156,
+    178
+   ],
+   "bas": [
+    -0.455,
+    -1.526,
+    -0.015
+   ],
+   "haut": [
+    0.455,
+    0.912,
+    1.794
+   ]
+  },
+  "attelage_cheval_1": {
+   "famille": "attelages",
+   "travees": 0,
+   "triangles": [
+    4300,
+    1156,
+    178
+   ],
+   "bas": [
+    -0.455,
+    -1.526,
+    -0.015
+   ],
+   "haut": [
+    0.455,
+    0.912,
+    1.794
+   ]
+  },
+  "attelage_cheval_2": {
+   "famille": "attelages",
+   "travees": 0,
+   "triangles": [
+    4300,
+    1156,
+    178
+   ],
+   "bas": [
+    -0.455,
+    -1.526,
+    -0.015
+   ],
+   "haut": [
+    0.455,
+    0.912,
+    1.794
+   ]
+  },
+  "attelage_fagot": {
+   "famille": "attelages",
+   "travees": 0,
+   "triangles": [
+    460,
+    136,
+    16
+   ],
+   "bas": [
+    -0.157,
+    -0.713,
+    -0.003
+   ],
+   "haut": [
+    0.163,
+    0.658,
+    0.32
+   ]
+  },
+  "attelage_longe": {
+   "famille": "attelages",
+   "travees": 0,
+   "triangles": [
+    256,
+    42,
+    6
+   ],
+   "bas": [
+    -0.015,
+    -0.026,
+    -0.272
+   ],
+   "haut": [
+    0.021,
+    1.039,
+    0.026
+   ]
+  },
+  "attelage_planches": {
+   "famille": "attelages",
+   "travees": 0,
+   "triangles": [
+    36,
+    36,
+    12
+   ],
+   "bas": [
+    -0.115,
+    -1.346,
+    0.0
+   ],
+   "haut": [
+    0.102,
+    1.291,
+    0.087
+   ]
+  },
+  "attelage_roue": {
+   "famille": "attelages",
+   "travees": 0,
+   "triangles": [
+    948,
+    412,
+    224
+   ],
+   "bas": [
+    -0.185,
+    -0.62,
+    -0.617
+   ],
+   "haut": [
+    0.185,
+    0.62,
+    0.617
+   ]
+  },
+  "attelage_sac": {
+   "famille": "attelages",
+   "travees": 0,
+   "triangles": [
+    539,
+    103,
+    16
+   ],
+   "bas": [
+    -0.364,
+    -0.214,
+    0.004
+   ],
+   "haut": [
+    0.452,
+    0.205,
+    0.271
+   ]
+  },
+  "attelage_sac_noir": {
+   "famille": "attelages",
+   "travees": 0,
+   "triangles": [
+    539,
+    103,
+    16
+   ],
+   "bas": [
+    -0.364,
+    -0.208,
+    0.002
+   ],
+   "haut": [
+    0.453,
+    0.207,
+    0.268
+   ]
+  },
   "auge": {
    "famille": "jardins",
    "travees": 0,

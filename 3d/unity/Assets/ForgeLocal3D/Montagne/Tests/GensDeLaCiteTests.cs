@@ -14,7 +14,7 @@ namespace Forge.Montagne.Tests
 {
     // Les gens de Chambéry : par où ils marchent, qui ils sont, ce qu'ils font. Le site est celui du dépôt, les maisons celles du premier
     // jour, et chaque pas se juge contre les murs et la rivière du site, pas contre la grille qui l'a tracé.
-    public sealed class GensDeLaCiteTests
+    public sealed partial class GensDeLaCiteTests
     {
         const string RACINE = "Assets/ForgeLocal3D/Montagne/";
         static KitCharge kit; static LieuxDeLaCite lieux; static List<BatiPose> poses; static RangementDeLaCite rangement; static Itineraires chemins; static List<IReadOnlyDictionary<string, float>> vitesses; static PeupleDeLaCite peuple; static Func<float, float, float> sol; static CiteDeMontagne.Voisinage voisins;
@@ -111,11 +111,13 @@ namespace Forge.Montagne.Tests
             return cases;
         }
 
-        // Où quelqu'un passe dans sa journée : un point tous les trente centimètres d'une marche, un seul là où il se tient.
+        // Où quelqu'un passe dans sa journée : un point tous les trente centimètres d'une marche, un seul là où il se tient. Quand il mène une
+        // charrette ou qu'il en laisse passer une, il n'est plus sur son chemin : un point tous les quarts de seconde.
         static IEnumerable<(float t, Instant i)> Pas(Personne p)
         {
             int k = 0; var faits = new HashSet<(Chemin, bool)>(); for (int e = 0; e < p.journee.Length; e++) { var q = p.journee[e]; if (!q.dehors || q.chemin != null && !faits.Add((q.chemin, q.retour))) continue; // le même chemin, repris, ne se rejuge pas
-                float fin = e + 1 < p.journee.Length ? p.journee[e + 1].debut : PeupleDeLaCite.JOUR, pas = q.chemin != null ? 0.3f / q.allure : fin - q.debut; for (float t = q.debut + pas / 2; t < fin; t += pas) yield return (t, PeupleDeLaCite.Voir(p, t, ref k)); }
+                float fin = e + 1 < p.journee.Length ? p.journee[e + 1].debut : PeupleDeLaCite.JOUR, pas = q.mene != null ? 0.25f : q.chemin != null ? 0.3f / q.allure : fin - q.debut; for (float t = q.debut + pas / 2; t < fin; t += pas) yield return (t, PeupleDeLaCite.Voir(p, t, ref k)); }
+            if (p.ecarts != null) foreach (var x in p.ecarts) for (float t = x.debut; t < x.fin; t += 0.25f) { var i = PeupleDeLaCite.Voir(p, t, ref k); if (i.dehors) yield return (t, i); }
         }
 
         // Toute la journée, chacun est dehors : ni dans un mur, sauf à sa porte et à son comptoir, ni dans la rivière, sauf sur un pont.
@@ -125,8 +127,8 @@ namespace Forge.Montagne.Tests
             var ponts = site.Ponts.Select(p => Emprise.De(new float2(p.Milieu.x, p.Milieu.y), p.Cap, new float2(-p.Arches * Ouvrages.ARCHE / 2 - 1, -2.4f), new float2(p.Arches * Ouvrages.ARCHE / 2 + 1, 2.4f))).ToList(); bool Seuil(float2[] c, float2 ou) { float2 e = c[1] - c[0]; return math.distance(ou, c[0] + e * math.saturate(math.dot(ou - c[0], e) / math.lengthsq(e))) < 0.08f; }
             foreach (var p in ville.Gens.Where(Juge))
             {
-                // Les seules places qu'il ait dans un mur : le pas de sa porte, celui d'un bâtiment où il va travailler, et l'autre côté de son comptoir.
-                var passages = communes.Select(h => new[] { h.ou.xz, h.abord }).ToList(); foreach (int lot in new[] { p.lot, p.poste == "renfort" ? ateliers[p.atelier].Lot : -1, p.chantier?.lot ?? -1 }) if (lieux.Seuils.TryGetValue(lot, out var s)) passages.Add(new[] { s.sortie[0].xz, s.pied }); lieux.Comptoirs.TryGetValue(p.lot, out var comptoir);
+                // Les seules places qu'il ait dans un mur : le pas de sa porte, celui d'un bâtiment où il va travailler ou que sert sa charrette, et l'autre côté de son comptoir.
+                var passages = communes.Select(h => new[] { h.ou.xz, h.abord }).ToList(); foreach (int lot in new[] { p.lot, p.poste == "renfort" ? ateliers[p.atelier].Lot : -1, p.chantier?.lot ?? -1 }.Concat(p.charrette?.portees.Select(x => x.porte.lot) ?? new int[0])) if (lieux.Seuils.TryGetValue(lot, out var s)) passages.Add(new[] { s.sortie[0].xz, s.pied }); lieux.Comptoirs.TryGetValue(p.lot, out var comptoir);
                 foreach (var (t, i) in Pas(p))
                 {
                     float2 ou = i.ou.xz; positions++; string mur = null;
@@ -415,7 +417,7 @@ namespace Forge.Montagne.Tests
             var moulin = m.Ateliers.Find(a => a.Usage == "moulin"); string meunier = De(p => A(p) == moulin && p.role == "grand fils"); StringAssert.StartsWith("\nFils de meunier\n", meunier); StringAssert.Contains("\n" + moulin.Commun + " : " + moulin.Bras + " bras au travail hier, " + Kg(moulin) + " de farine.\n", meunier);
             StringAssert.Contains("\nFour : pas d'ouvrage hier, faute de farine.\n", De(p => A(p) is AtelierLu a && a.Usage == "four" && !a.Ouvert && a.Commun == null)); int n = m.Ateliers.Count;
             StringAssert.Contains("\nTravaille : à la boutique\nLa boutique était ouverte hier.\n", De(p => p.ouvrage >= n && m.Boutiques[p.ouvrage - n].Ouverte)); StringAssert.Contains("\nTravaille : à la boutique\nLa boutique n'a pas ouvert hier : trop peu de chalands.\n", De(p => p.ouvrage >= n && !m.Boutiques[p.ouvrage - n].Ouverte));
-            StringAssert.Contains("\nTravaille : la terre du bourg\n", De(p => p.metier == PeupleDeLaCite.PAYSANS && p.poste == "champ")); StringAssert.IsMatch("^\n(Mendiant|Mendiante)\n", De(p => p.poste == "aumône"));
+            StringAssert.Contains("\nTravaille : la terre du bourg\n", De(p => p.metier == PeupleDeLaCite.PAYSANS && p.poste == "champ")); StringAssert.IsMatch("^\n(Mendiant|Mendiante)\n", De(p => p.poste == "aumône")); StringAssert.Contains("\nTravaille : au charroi\nSa charrette porte aujourd'hui du bois, puis des planches.\n", De(p => p.charrette != null && p.charrette.portees.Any(x => x.quoi == "bois")));
             foreach (string debut in new[] { "Paysan\n", "Femme de paysan\n", "Femme de tisserand\n", "Fille de ", "Enfant de ", "Père de paysan\n", "Mère de " }) Assert.IsTrue(dits.Values.Any(d => d.StartsWith("\n" + debut, StringComparison.Ordinal)), "personne n'est « " + debut.Trim() + " »");
             // Celui qu'un chantier a embauché le dit, quel que soit son métier. Une maison qui monte se rejoint d'un clic ; le château et les murs n'ont pas de lot où mener.
             var lui = peuple.Gens.First(p => p.metier == PeupleDeLaCite.PAYSANS && p.role == "homme"); try { foreach (var (ouvrage, lot, mot) in new[] { (ClientCite.FORTERESSE, -1, "du château\nPayé en grain à la journée.\n"), (ClientCite.ENCEINTE, -1, "des murs\nPayé en grain à la journée.\n"), (ClientCite.MAISON, 205, "d'une maison\nPayé en grain à la journée.\nMène à ce chantier.\n") }) { lui.chantier = new ChantierVu { ouvrage = ouvrage, lot = lot }; string dit = Dire(lui); StringAssert.Contains("\nTravaille au chantier : " + mot, dit); StringAssert.DoesNotContain("la terre du bourg", dit); Assert.AreEqual(lot >= 0, dit.Contains("Mène à ce chantier.")); } } finally { lui.chantier = null; }
@@ -493,7 +495,9 @@ namespace Forge.Montagne.Tests
                 string id = PeupleDeLaCite.CORPS[k]; byte[] brut = File.ReadAllBytes(RACINE + "Corps/" + id + ".corps"); Assert.AreEqual("CORPS001", System.Text.Encoding.ASCII.GetString(brut, 0, 8), id + " : pas un corps"); var tete = LecteurJson.LireObjet(System.Text.Encoding.UTF8.GetString(brut, 12, BitConverter.ToInt32(brut, 8)));
                 var images = (Dictionary<string, object>)tete["images"]; CollectionAssert.AreEquivalent(new[] { "c", "n", "s", "r" }, images.Keys); using (var sha = System.Security.Cryptography.SHA256.Create()) foreach (var (canal, empreinte) in images) Assert.AreEqual(empreinte, string.Concat(sha.ComputeHash(File.ReadAllBytes(RACINE + "Corps~/" + id + "_" + canal + (canal == "r" ? ".png" : ".jpg"))).Take(10).Select(b => b.ToString("x2"))), id + " : l'image " + canal + " n'est pas de ce tirage");
                 var c = AssetDatabase.LoadAssetAtPath<CorpsDeMontagne>(RACINE + "Corps/" + id + ".corps"); Assert.AreEqual((double)mannequins[id]["taille_m"], c.taille, 0.001); Assert.AreEqual(c.taille, (float)(double)tete["taille_m"], 0.001f); var gestes = ((List<object>)tete["gestes"]).Cast<Dictionary<string, object>>().ToList();
-                CollectionAssert.AreEqual(gestes.Select(g => (string)g["nom"]), c.liste.Select(g => g.nom)); foreach (var (g, i) in gestes.Zip(c.liste, (g, i) => (g, i))) Assert.AreEqual((float)(double)g["vitesse_m_s"], i.vitesse, 1e-4f, id + " " + i.nom);
+                CollectionAssert.AreEqual(gestes.Select(g => (string)g["nom"]), c.liste.Select(g => g.nom)); foreach (var (g, i) in gestes.Zip(c.liste, (g, i) => (g, i))) { Assert.AreEqual((float)(double)g["vitesse_m_s"], i.vitesse, 1e-4f, id + " " + i.nom); var main = ((List<object>)g["main_m"]).Select(x => (float)Convert.ToDouble(x)).ToArray(); Assert.Less(Vector3.Distance(new Vector3(main[0], main[1], main[2]), i.main), 1e-4f, id + " " + i.nom); }
+                // Qui mène une bête a la main haute, devant lui et à sa droite ; qui marche a le bras pendant.
+                Vector3 mene = c.Trouver(PeupleDeLaCite.MENER).main / c.taille, marche = c.Trouver("marche").main / c.taille; Assert.AreEqual(0.69f, mene.y, 0.03f, id); Assert.Greater(mene.z, 0.24f, id); Assert.Greater(mene.x, 0.12f, id); Assert.Less(marche.y, 0.55f, id); Assert.Less(marche.z, 0.15f, id);
                 var tenus = ((List<object>)tete["prises"]).Cast<Dictionary<string, object>>().Select(o => (string)o["nom"]).ToHashSet(); foreach (var (_, geste, charge) in faits.Where(f => f.corps == k)) { Assert.IsTrue(c.liste.Any(g => g.nom == geste), id + " ne sait pas « " + geste + " »"); if (charge != null) Assert.IsTrue(tenus.Contains(charge) && prises.Contains(charge), id + " ne sait pas tenir « " + charge + " »"); }
             }
             Assert.Greater(faits.Count, 45);

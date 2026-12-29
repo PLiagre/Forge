@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -15,6 +16,7 @@ namespace Forge.Montagne
         public float debut;                                                     // en secondes depuis le lever du jour
         public bool dehors, parait, disparait;                                  // la rue le voit ; il passe une porte en commençant, en finissant
         public Chemin chemin; public bool retour; public float allure, foulee;  // en marche : son chemin, s'il le remonte, sa vitesse, et les mètres que son geste avance par seconde
+        public Roulage mene;                                                    // la charrette qu'il mène : il marche à la tête de sa bête
         public float3 ou; public float cap;                                     // sur place : où, et vers où il regarde
         public string geste, charge, dit;
     }
@@ -25,6 +27,8 @@ namespace Forge.Montagne
         public int lot, foyer, membre; public string metier, role;
         public int atelier = -1; public string poste;  // le rang de l'atelier ou de la boutique qui l'emploie ; où il travaille aujourd'hui, nul s'il ne travaille pas
         public ChantierVu chantier;                    // celui qui l'a embauché
+        public Charrette charrette;                    // celle qu'il mène aujourd'hui
+        public Ecart[] ecarts; public Func<float2, float> sol; public float pas; // comment il laisse passer celles qu'il croise, nul s'il n'en croise pas ; le sol où il s'écarte, et ce qu'il y marche, m/s
         public int ouvrage = -1;                       // celui où travaille son foyer, ouvert ou fermé, même s'il n'y va pas lui-même
         public int corps; public float taille, ecart, phase, maigreur, boue; public Color chaperon, robe, chausses, cheveux;
         public Etape[] journee; public uint empreinte; // la même d'une composition à l'autre tant que sa journée ne change pas ; sa maigreur n'en est pas
@@ -48,6 +52,7 @@ namespace Forge.Montagne
         {
             Lieux = lieux; Calculer(new[] { lieux.Puits, lieux.Lavoirs, lieux.Chalands, lieux.Etals, lieux.Etalages, lieux.Halle, lieux.Eglises, lieux.Sorties, lieux.Champs, lieux.Aumones }.Concat(lieux.Communs.Values).Concat(lieux.Chantiers.Select(c => c.postes)).Concat(lieux.Chantiers.Select(c => c.tas)).SelectMany(l => l), champs, 0);
             Calculer(new[] { lieux.Bancs, lieux.Causettes, lieux.Jeux, lieux.Besognes, lieux.Planches, lieux.Public }.SelectMany(l => l).Concat(lieux.Devantures.Values).Concat(lieux.Etablis.Values), proches, A_COTE);
+            lieux.OuvrirAuxCharrettes(lieux.Chalands.Concat(lieux.Halle).Concat(lieux.Eglises).Select(h => champs[h.abord]).Distinct().ToList());
         }
         // Sur la moitié des processeurs : le jeu dessine pendant ce temps.
         void Calculer(IEnumerable<Halte> haltes, Dictionary<float2, VoiesDeLaCite.Champ> ou, float portee)
@@ -71,6 +76,22 @@ namespace Forge.Montagne
         {
             if (entre.TryGetValue((a, b), out var c)) return c; c = Lieux.Voies.Tracer(Champ(b), a.abord, a.entree?.Reverse().ToArray(), b.entree); entre[(a, b)] = c; return c;
         }
+
+        // Ce qu'une charrette roule, et où elle s'arrête : c'est long à chercher, et plusieurs se cherchent en même temps.
+        readonly ConcurrentDictionary<(float2, int), Lazy<List<Place>>> places = new ConcurrentDictionary<(float2, int), Lazy<List<Place>>>(); readonly ConcurrentDictionary<(Quai, float2, int, int), Lazy<(Roulage roule, int rang)>> roules = new ConcurrentDictionary<(Quai, float2, int, int), Lazy<(Roulage, int)>>(); readonly ConcurrentDictionary<(Quai, Quai), Lazy<Roulage>> sorties = new ConcurrentDictionary<(Quai, Quai), Lazy<Roulage>>();
+        // Où s'arrêter pour servir l'une de ces portes ; vide si nulle charrette n'en approche.
+        public IReadOnlyList<Place> Places(IReadOnlyList<Halte> portes, float portee) => places.GetOrAdd((portes[0].abord, portes.Count), _ => new Lazy<List<Place>>(() => Lieux.Quais(portes, portee))).Value;
+        // De là à l'une de ces portes, et l'arrêt qu'elle y trouve ; nul si elle ne passe pas. `lance` : elle roule déjà. `sauf` : les arrêts
+        // dont on ne veut pas, un bit pour chacun.
+        public Roulage Rouler(Quai de, bool lance, IReadOnlyList<Halte> portes, float portee, int sauf, out Place place, out int rang)
+        {
+            var ou = Places(portes, portee); var r = roules.GetOrAdd((de, portes[0].abord, portes.Count, sauf), _ => new Lazy<(Roulage, int)>(() =>
+            {
+                var reste = Enumerable.Range(0, ou.Count).Where(k => (sauf >> k & 1) == 0).ToList(); if (reste.Count == 0) return (null, -1); var fait = Lieux.Voies.Rouler(de, reste.Select(k => (ou[k].quai, ou[k].prix)).ToList(), out int choisi, lance); return (fait, fait == null ? -1 : reste[choisi]);
+            })).Value; rang = r.rang; place = rang < 0 ? null : ou[rang]; return r.roule;
+        }
+        // De là au bout d'une route.
+        public Roulage Sortir(Quai de, Quai bout) => sorties.GetOrAdd((de, bout), _ => new Lazy<Roulage>(() => Lieux.Voies.Rouler(de, new[] { (bout, 0f) }, out int rang, false, true))).Value;
     }
 
     // Les habitants que la rue voit passer, et leur journée. Le monde dit tout ce qui compte : combien de foyers par maison, leur métier, les
@@ -79,7 +100,7 @@ namespace Forge.Montagne
     public sealed partial class PeupleDeLaCite
     {
         public const float JOUR = 2520, HEURE = 180, LEVER = 6;  // quatorze heures, de trois minutes chacune ; à ses deux bouts, chacun est chez soi
-        public const string PAYSANS = "paysans", MARCHANDS = "marchands", PAIN = "pain";
+        public const string PAYSANS = "paysans", MARCHANDS = "marchands", PAIN = "pain", AU_LOGIS = "Au logis";
         public static readonly string[] CORPS = { "homme", "ouvrier", "femme", "enfant" };
         const int HOMME = 0, OUVRIER = 1, FEMME = 2, ENFANT = 3, MEMBRES = 5;
         public const float CHARGE_KG = 40;                       // ce qu'un porteur prend sur l'épaule
@@ -105,16 +126,16 @@ namespace Forge.Montagne
         {
             this.chemins = chemins; lieux = chemins.Lieux; this.monde = monde; this.vitesses = vitesses; froid = Froid(monde.Date);
             Faim = math.max(math.saturate((float)monde.Vivres.DetteJours / 10), monde.Vivres.FaimJours > 0 ? 0.15f : 0);
-            Loger(); Ateliers(); Boutiques(); Chantiers(); Malades(); Maraichers(); Paysans(); Farceurs(); Besogneux(); Menages(); Flaneurs(); Enfants(); Anciens(); Causeurs(); Mendiants();
-            foreach (var p in Gens) p.empreinte = Signer(p); chemins.Alleger();
+            Loger(); Charrois(); Ateliers(); Boutiques(); Chantiers(); Malades(); Maraichers(); Paysans(); Farceurs(); Besogneux(); Menages(); Flaneurs(); Enfants(); Anciens(); Causeurs(); Mendiants();
+            foreach (var p in Gens) p.empreinte = Signer(p); Ecarter(); chemins.Alleger();
         }
 
         // ---------- Où en est chacun ----------
 
         const float PORTE = 0.7f, PARAIT = 0.6f, GESTE = 0.4f, TOUR = 0.5f; // en mètres ; en secondes : pour paraître, changer de geste, se tourner
 
-        // Où en est quelqu'un à l'instant `t` du jour. `k` : le rang de son étape, que l'appelant garde d'une fois sur l'autre.
-        public static Instant Voir(Personne p, float t, ref int k)
+        // Où il en serait sans les charrettes.
+        static Instant Suivre(Personne p, float t, ref int k)
         {
             var j = p.journee; if (k >= j.Length || j[k].debut > t) k = 0; while (k + 1 < j.Length && j[k + 1].debut <= t) k++;
             if (!j[k].dehors) return default; float debut = j[k].debut, u = t - debut; var i = Poser(p, in j[k], u, (k + 1 < j.Length ? j[k + 1].debut : JOUR) - debut); if (k == 0 || u >= TOUR || !j[k - 1].dehors) return i;
@@ -124,6 +145,7 @@ namespace Forge.Montagne
         static Instant Poser(Personne p, in Etape e, float u, float duree)
         {
             var i = new Instant { dehors = true, geste = e.geste, charge = e.charge, dit = e.dit, presence = 1, neuf = 1 };
+            if (e.mene != null) { i.ou = e.mene.Meneur(u, out var vers, out float fait); i.cap = LieuxDeLaCite.Cap(vers); i.temps = fait / e.foulee + p.phase; if (e.parait) i.presence = math.saturate(fait / Charrette.PARAIT); if (e.disparait) i.presence = math.min(i.presence, math.saturate((e.mene.marche[e.mene.marche.Length - 1] - fait) / Charrette.PARAIT)); return i; }
             if (e.chemin == null) { i.ou = e.ou; i.cap = e.cap; i.temps = u + p.phase; if (e.parait) i.presence = math.saturate(u / PARAIT); if (e.disparait) i.presence = math.min(i.presence, math.saturate((duree - u) / PARAIT)); return i; }
             float s = math.min(u * e.allure, e.chemin.Longueur); i.ou = e.chemin.Ou(s, p.ecart, e.retour, out var sens); i.cap = LieuxDeLaCite.Cap(sens); i.temps = s / e.foulee + p.phase; // le pied posé ne glisse pas
             if (e.parait) i.presence = math.saturate(s / PORTE); if (e.disparait) i.presence = math.min(i.presence, math.saturate((e.chemin.Longueur - s) / PORTE)); return i;
@@ -131,7 +153,7 @@ namespace Forge.Montagne
 
         static uint Signer(Personne p)
         {
-            uint h = math.hash(new float2(p.corps, p.taille)); foreach (var e in p.journee) h = math.hash(new uint4(h, math.hash(new float4(e.debut, e.ou)), e.chemin == null ? 0 : math.hash(new float3(e.chemin.Longueur, e.chemin.Fin)), (uint)((e.geste?.Length ?? 0) * 31 + (e.charge?.Length ?? 0)))); return h;
+            uint h = math.hash(new float2(p.corps, p.taille)); foreach (var e in p.journee) h = math.hash(new uint4(h, math.hash(new float4(e.debut, e.ou)), e.mene != null ? math.hash(new float3(e.mene.Longueur, e.mene.ou[e.mene.ou.Length - 1].xz)) : e.chemin == null ? 0 : math.hash(new float3(e.chemin.Longueur, e.chemin.Fin)), (uint)((e.geste?.Length ?? 0) * 31 + (e.charge?.Length ?? 0)))); return h;
         }
 
         // ---------- Une journée, étape après étape ----------
@@ -141,7 +163,7 @@ namespace Forge.Montagne
         sealed class Journal
         {
             readonly PeupleDeLaCite v; public readonly Personne p; readonly float vif; readonly List<Etape> suite = new List<Etape>(); public float t; public bool Sorti { get; private set; }
-            public Journal(PeupleDeLaCite v, Personne p, string dit = "Au logis") { this.v = v; this.p = p; vif = new Random(Hash(p.lot, p.foyer, p.membre + 40)).NextFloat(0.93f, 1.1f); Rentrer(dit); }
+            public Journal(PeupleDeLaCite v, Personne p, string dit = AU_LOGIS) { this.v = v; this.p = p; vif = new Random(Hash(p.lot, p.foyer, p.membre + 40)).NextFloat(0.93f, 1.1f); Rentrer(dit); }
             float Foulee(string geste) => v.vitesses[p.corps][geste] * p.taille;
             public float Duree(Chemin c, string geste) => c.Longueur / (Foulee(geste) * vif);
             public void Attendre(float instant) => t = math.max(t, instant);
@@ -154,7 +176,9 @@ namespace Forge.Montagne
             {
                 suite.Add(new Etape { debut = t, dehors = true, ou = h.ou, cap = h.cap + tourne, geste = a.geste, charge = a.charge, dit = a.dit, parait = parait, disparait = disparait }); t += duree; Sorti = true;
             }
-            public void Rentrer(string dit = "Au logis") => suite.Add(new Etape { debut = t, dit = dit });
+            // Il mène une charrette d'un quai à l'autre, à son pas à elle.
+            public void Mener(Roulage r, Acte a, bool parait, bool disparait) { suite.Add(new Etape { debut = t, dehors = true, mene = r, geste = a.geste, charge = a.charge, dit = a.dit, foulee = Foulee(a.geste), parait = parait, disparait = disparait }); t += r.Duree; Sorti = true; }
+            public void Rentrer(string dit = AU_LOGIS) => suite.Add(new Etape { debut = t, dit = dit });
             // Il quitte sa place par une échelle : on ne le voit pas y passer.
             public void Quitter(string dit, float duree) { var e = suite[suite.Count - 1]; e.disparait = true; suite[suite.Count - 1] = e; Rentrer(dit); t += duree; }
             public void Clore() { p.journee = suite.ToArray(); v.Gens.Add(p); }
@@ -163,8 +187,9 @@ namespace Forge.Montagne
         // Prend une place de `a` à `b` ; faux si quelqu'un y est.
         bool Prendre(Halte h, float a, float b)
         {
-            if (h.dedans) return true; if (Tenue(h, a, b)) return false; if (!pris.TryGetValue(h, out var l)) pris[h] = l = new List<float2>(); l.Add(new float2(a, b)); return true;
+            if (h.dedans) return true; if (Tenue(h, a, b)) return false; Occuper(h, a, b); return true;
         }
+        void Occuper(Halte h, float a, float b) { if (!pris.TryGetValue(h, out var l)) pris[h] = l = new List<float2>(); l.Add(new float2(a, b)); }
         bool Tenue(Halte h, float a, float b) { if (!h.dedans && pris.TryGetValue(h, out var l)) foreach (var q in l) if (a < q.y + 1.5f && b > q.x - 1.5f) return true; return false; }
         // Vrai si d'autres y sont déjà quand il y arriverait, même en partant un peu plus tard : on n'en cherche pas le chemin, qui coûte.
         bool Complete(Halte h, float arrive, float duree) { for (int essai = 0; essai < 5; essai++, arrive += 34) if (!Tenue(h, arrive, arrive + duree)) return false; return true; }
@@ -289,14 +314,15 @@ namespace Forge.Montagne
             var porteurs = libres.Take(2).ToList(); if (porteurs.Count == 0 && vend != null) porteurs.Add(vend);
             foreach (var j in porteurs)
             {
-                if (j != vend) j.p.poste = "halle"; int voyages = Voyages(a, porteurs.Count + aides, j == vend ? 2 : 7);
+                int voyages = Voyages(a, porteurs.Count + aides, j == vend ? 2 : 7); if (j != vend && voyages > 0) j.p.poste = "halle";
                 if (j == vend) Tenir(j, comptoir, 7.1f + r.NextFloat(0, 0.3f), 9.4f, o); for (int v = 0; v < voyages; v++) Livrer(j, A(j == vend ? 9.5f + v * 5.5f : 7.2f + (v + r.NextFloat(0, 0.6f)) * 10 / voyages), o, ref r, () => { if (j == vend) Tenir(j, comptoir, 0, v == 0 ? 14.8f : 18, o); });
                 if (j == vend && voyages < 2) Tenir(j, comptoir, 13, 18, o);
             }
             if (vend != null && !porteurs.Contains(vend)) { Tenir(vend, comptoir, 7.1f + r.NextFloat(0, 0.3f), 12.1f, o); Tenir(vend, comptoir, 13, 18 + r.NextFloat(0, 0.3f), o); }
         }
-        // Combien de fois l'un des `porteurs` va à la halle, pour que tout l'ouvrage du jour y passe : `au_plus` fois.
-        static int Voyages(AtelierLu a, int porteurs, int au_plus) => math.clamp((int)math.ceil((float)a.FaitKg / CHARGE_KG / porteurs), a.FaitKg > 0 ? 1 : 0, au_plus);
+        // Combien de fois l'un des `porteurs` va à la halle, pour que tout l'ouvrage du jour y passe : `au_plus` fois. Ce qu'une charrette y
+        // mène ne s'y porte plus.
+        int Voyages(AtelierLu a, int porteurs, int au_plus) { charries.TryGetValue(a, out double charrie); double kg = a.FaitKg - charrie; return math.clamp((int)math.ceil((float)kg / CHARGE_KG / porteurs), kg > 0.5 ? 1 : 0, au_plus); }
 
         // Ceux que la ville prête à un atelier : ils y viennent le matin, y portent ce qui entre et ce qui sort, et rentrent chez eux le soir.
         void Preter(AtelierLu a, Ouvrage o, List<Journal> aides, int porteurs)

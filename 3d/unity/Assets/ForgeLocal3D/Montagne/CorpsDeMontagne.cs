@@ -20,6 +20,7 @@ namespace Forge.Montagne
             public int debut, images;   // ses lignes dans la texture
             public float cadence;       // ses images par seconde
             public float vitesse;       // en m/s : celle où le pied posé ne glisse pas ; 0, il reste sur place
+            public Vector3 main;        // où se tient sa main droite, en moyenne : depuis le sol entre ses pieds, le corps tourné vers +z
             public float Duree => images / cadence;
         }
 
