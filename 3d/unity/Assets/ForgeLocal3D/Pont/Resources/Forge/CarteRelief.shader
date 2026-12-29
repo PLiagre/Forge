@@ -89,6 +89,10 @@ Shader "Forge/CarteRelief"
             static const float PLANCHER = 0.02;
             // La frontière et la côte ont une demi-largeur en km, tenue entre deux demi-largeurs en pixels : au plus près, un trait de plume.
             static const float FORCE_DU_LISERE = 0.8;
+            // Sur la feuille de papier, en pixels en deçà d'une frontière : jusqu'où le lavis de son pays se resserre, et le filet qui la double.
+            static const float LAVIS_AU_BORD_PX = 30.0, FILET_DU_LISERE_PX = 4.6;
+            // Les lignes d'eau de la feuille, en pixels du rivage, et leur force.
+            static const float3 EAUX_PX = float3(3.4, 7.2, 11.6), EAUX_DE_LA_FEUILLE = float3(0.62, 0.42, 0.24);
             static const float FRONTIERE_KM = 0.3, FRONTIERE_PX = 1.0, FRONTIERE_MAX_PX = 1.15, COTE_KM = 0.18, COTE_PX = 0.7, COTE_MAX_PX = 1.4, BORD_PX = 0.5;
             // Le bord des lieux : sa force de près, et les km par pixel où il commence à s'effacer, puis a disparu.
             static const float BORD_PRES = 0.32, BORD_PRES_KM = 0.35, BORD_LOIN_KM = 1.4;
@@ -110,12 +114,37 @@ Shader "Forge/CarteRelief"
             static const float EAU_SUR_TEINTE = 0.8;
             // De près, ce que la bande d'un pays couvre de l'eau : une frontière suit souvent une rivière, qui se lit alors en travers d'elle.
             static const float BANDE_SUR_L_EAU = 0.2;
-            // La teinte d'un lieu posée sur la terre : elle en garde l'ombre et un peu du dessin.
-            float3 Teindre(float4 caseDePalette, float3 terre, float3 lumiere)
+            // La teinte d'un lieu posée sur la terre. Un mode qui se lit par ses teintes en couvre la terre, qui n'en garde que l'ombre et un peu du dessin ; sur la
+            // carte politique, un voile qui la laisse voir, plus fort quand la vue monte.
+            static const float VOILE_D_UN_PAYS = 0.36;
+            float3 Teindre(float4 laCase, float3 terre, float3 lumiere)
             {
-                float teintee = max(_TerreVue.w, _TeinteToujours), part = COUVRE * teintee; float3 posee = caseDePalette.rgb * lerp(float3(1, 1, 1), lumiere, 0.85);
-                if (caseDePalette.a < 0.95) { part = lerp(LAVE_D_ECLAT, max(part, COUVRE_D_ECLAT), teintee); posee = lerp(Laver(caseDePalette.rgb, terre), posee, teintee); }
-                return lerp(terre, posee, part * (1.0 - _TerreSeule));
+                float part = lerp(VOILE_D_UN_PAYS * _TerreVue.w, COUVRE, _TeinteToujours); if (laCase.a < 0.95) part = lerp(LAVE_D_ECLAT * (1.0 + 0.6 * _TerreVue.w), COUVRE_D_ECLAT, _TeinteToujours);
+                return lerp(terre, lerp(Laver(laCase.rgb, terre), laCase.rgb * lerp(float3(1, 1, 1), lumiere, 0.85), _TeinteToujours), part * (1.0 - _TerreSeule));
+            }
+            // La même sur la feuille de papier : un lavis d'aquarelle sur un relief estompé, ou la teinte même pour un mode qui se lit par elle.
+            float3 SurLaFeuille(float4 laCase, float3 papier, float grain, float3 lumiere)
+            {
+                float3 lavis = Lavis(papier, laCase.rgb, (laCase.a < 0.95 ? LAVIS_D_UN_ECLAT : LAVIS_D_UN_PAYS) * (1.0 + 0.5 * grain)); return Estomper(lerp(lavis, laCase.rgb * (1.0 + 0.10 * grain), _TeinteToujours), lumiere, 0.5);
+            }
+            float3 Peindre(float4 laCase, float3 terre, float3 lumiere, float3 papier, float grain)
+            {
+                if (_TerreFeuille.x <= 0.0) return Teindre(laCase, terre, lumiere); float3 dessinee = SurLaFeuille(laCase, papier, grain, lumiere); return _TerreFeuille.x >= 1.0 ? dessinee : lerp(Teindre(laCase, terre, lumiere), dessinee, _TerreFeuille.x);
+            }
+            // La mer de la feuille : un lavis bleu-vert, serré au rivage et plus clair au large, où courent les rhumbs. De chaque rose partent trente-deux vents : les
+            // huit premiers à l'encre, les huit demis en vert, les seize quarts en rouge.
+            #define BLEU_DE_LA_MER TEINTE(104, 130, 132)
+            #define ENCRE_DE_LA_MER TEINTE(70, 98, 106)
+            float4 _TerreRoses[6]; // leur place en km, d'où partent leurs traits, et 1 pour en montrer les quarts
+            float3 MerDePapier(float2 km, float kmParPixel, float3 papier, float grain, float auLarge)
+            {
+                float3 c = Lavis(papier, BLEU_DE_LA_MER, lerp(1.25, 0.85, pow(saturate(auLarge), 0.6)) * (1.0 + 0.32 * grain));
+                for (int r = 0; r < 6; r++)
+                {
+                    float2 v = km - _TerreRoses[r].xy; float loin = length(v); if (loin < _TerreRoses[r].z) continue; float quart = 0.19635, a = atan2(v.y, v.x) / quart, rang = round(a), sorte = fmod(abs(rang), 4.0); if (sorte % 2.0 > 0.5 && _TerreRoses[r].w < 0.5) continue;
+                    float ecart = loin * abs(sin((a - rang) * quart)) / kmParPixel, trait = saturate(1.05 - ecart) * smoothstep(3.0, 9.0, loin * quart / kmParPixel); c = lerp(c, sorte < 0.5 ? TEINTE(64, 54, 44) : sorte > 1.5 && sorte < 2.5 ? TEINTE(62, 96, 72) : TEINTE(146, 74, 58), trait * (sorte < 0.5 ? 0.30 : 0.22) * (0.8 + 0.8 * grain));
+                }
+                return c;
             }
 
             // ---------- La terre de près ----------
@@ -218,7 +247,7 @@ Shader "Forge/CarteRelief"
                     couleur += c.roche * roche * lerp(float3(1, 1, 1), grainDeRoche, 0.85); rides += c.roche * lerp(0.35, 1.0, nue) * (0.42 * Rides(FALAISE, km, 9.0, kmParPixel) + 0.3 * Rides(ROCHER, km, 3.7, kmParPixel));
                 }
                 // De loin, un champ et un bois tiennent dans un pixel : la terre se fond dans sa teinte moyenne, et ne sème plus de taches sous la couleur des pays.
-                couleur = lerp(couleur, lerp(lerp(TEINTE(138, 136, 88), TEINTE(196, 176, 126), aride), TEINTE(214, 188, 138), desert), lerp(smoothstep(FOND_PRES_KM, FOND_LOIN_KM, kmParPixel), 1.0, 0.85 * _TerreVue.w));
+                couleur = lerp(couleur, lerp(lerp(TEINTE(138, 136, 88), TEINTE(196, 176, 126), aride), TEINTE(214, 188, 138), desert), lerp(smoothstep(FOND_PRES_KM, FOND_LOIN_KM, kmParPixel), 1.0, 0.85 * _TeinteToujours));
                 // La neige : là où il gèle ce jour, moins sur ce qui est raide et sur les arêtes que le vent balaie ; et toute l'année là où même l'année gèle.
                 float grain = 2.4 * (courts.b - 0.5) + 1.8 * (fins.a - 0.5) + 1.5 * arete, tient = smoothstep(1.3, 0.5, raide);
                 float dHiver = smoothstep(1.2, -1.8, temps.x + grain) * lerp(0.3, 1.0, tient) * saturate(pluie / 0.25), glaciers = smoothstep(-2.2, -4.6, temps.y + 0.8 * grain) * lerp(0.12, 1.0, tient);
@@ -281,7 +310,7 @@ Shader "Forge/CarteRelief"
                     float m = LOAD_TEXTURE2D(_Marque, q).r; marque[k] = _PorteeDeLaMarque * m * m;
                 }
                 // Une caméra qui montre la terre seule n'en couvre rien : ni teinte, ni trait, ni terre éclaircie.
-                float trace = 1.0 - _TerreSeule, toujours = _TeinteToujours * trace;
+                float trace = 1.0 - _TerreSeule, toujours = _TeinteToujours * trace, feuille = _TerreFeuille.x, reste = 1.0 - feuille;
                 // Ce qu'un pixel de l'écran couvre de la carte.
                 float2 dx = ddx(km), dy = ddy(km); float kmParPixel = max(max(length(dx), length(dy)), 1e-6);
 
@@ -304,21 +333,22 @@ Shader "Forge/CarteRelief"
 
                 // Le relief et ses ravins ; sa pente dessinée croît quand la vue s'éloigne et le lisse.
                 float2 pente; float arete, h = Relief(km, kmParPixel, pente, arete), pres = 1.0 - smoothstep(0.12, 0.42, kmParPixel);
-                float2 rives = AuxRives(uv); float demi, auCours = _TerreEtat.y > 0.5 ? AuCours(km, 0.0, demi) : 1e3;
-                float3 nue = TEINTE(150, 144, 104); float2 pentePeinte = pente, rides = 0; if (terreIci && _TerreEtat.x > 0.5) nue = LaTerre(km, uv, h, pente, arete, kmParPixel, rives.y, rides);
+                float2 rives = AuxRives(uv); float demi = 0.0, auCours = _TerreEtat.y > 0.5 ? AuCours(km, 0.0, demi) : 1e3, demiDuCours = demi;
+                float3 nue = TEINTE(150, 144, 104); float2 pentePeinte = pente, rides = 0; if (terreIci && reste > 0.0 && _TerreEtat.x > 0.5) nue = LaTerre(km, uv, h, pente, arete, kmParPixel, rives.y, rides);
                 // Entre les maisons d'un bourg, l'herbe est rase et usée par plaques.
                 float4 leBourg = _TerreBourgs[(uint)leNumero]; float coeur = _TerreButtes[(uint)leNumero].w * _TerreBourg.x;
                 if (coeur > 0.0 && _TerreBourg.y > 0.0)
                 {
-                    float4 bosses = BruitA(km, 1.7, NiveauDuBruit(1.7, kmParPixel)); float rase = (1.0 - smoothstep(coeur - 0.5, coeur + 0.1, length(km - leBourg.xy) + 0.9 * (bosses.g - 0.5))) * _TerreBourg.y;
+                    // De plus haut, le hasard d'un si petit tour se répéterait en trame : un plus large le relaie.
+                    float4 bosses = lerp(BruitA(km, 1.7, NiveauDuBruit(1.7, kmParPixel)), BruitA(km, 8.3, NiveauDuBruit(8.3, kmParPixel)), smoothstep(0.03, 0.10, kmParPixel)); float rase = (1.0 - smoothstep(coeur - 0.5, coeur + 0.1, length(km - leBourg.xy) + 0.9 * (bosses.g - 0.5))) * _TerreBourg.y;
                     if (rase > 0.0) nue = lerp(nue, lerp(TEINTE(128, 130, 80), TEINTE(152, 136, 104), smoothstep(0.46, 0.70, bosses.r + 0.4 * (0.5 - saturate((coeur - length(km - leBourg.xy)) / max(coeur, 0.1))))), rase * lerp(0.22, 0.58, bosses.b) * (1.0 - smoothstep(1.2, -1.8, Temps(uv, h).x)));
                 }
                 nue *= 1.0 + 0.42 * lerp(1.0, 0.45, saturate((0.34 - Climat(uv, _TerreEtat.w)) / 0.2)) * Fines(km, 5.9, kmParPixel).x;
                 pentePeinte += rides * (1.0 - smoothstep(0.3, 0.9, kmParPixel));
                 float3 lumiere = LumiereDuSol(km, h, pentePeinte, arete, kmParPixel);
 
-                // De près, toute eau proche d'une terre a la couleur des rivières et des lacs ; de loin, celle que l'interface donne au rivage.
-                float3 douce = lerp(lerp(_Rivage.rgb, TEINTE(84, 114, 118), 0.85), _Rivage.rgb, max(_TerreVue.w, toujours)), mer = lerp(douce, _Mer.rgb, _TerreLoin.Sample(sampler_LinearClamp, uv).x);
+                // Toute eau proche d'une terre a la couleur des rivières et des lacs ; sous un mode qui se lit par ses teintes, celle que l'interface donne au rivage.
+                float auLarge = _TerreLoin.Sample(sampler_LinearClamp, uv).x; float3 douce = lerp(lerp(_Rivage.rgb, TEINTE(84, 114, 118), 0.85), _Rivage.rgb, toujours), mer = lerp(douce, _Mer.rgb, auLarge);
                 // Hors de la carte, le papier : la grille dit de 0 à 1 où l'on est autour de la coupe, à mi-chemin sur elle, et la mer
                 // s'y fond sans marche ; plus loin, le papier fonce à peine.
                 // L'estompe vaut 1 de part et d'autre de la coupe : un pixel que la grille des lieux, plus fine, donne à la mer
@@ -333,7 +363,9 @@ Shader "Forge/CarteRelief"
                     float4 vagues = BruitA(km, 2.9, NiveauDuBruit(2.9, kmParPixel)); float lame = abs(aLaCote.km + 0.07 + 0.05 * sin(0.5 * _Time.y + 12.0 * vagues.r));
                     mer = lerp(mer, TEINTE(206, 214, 210), 0.55 * pres * smoothstep(0.30, 0.62, vagues.g) * (1.0 - smoothstep(0.012, 0.045 + 0.7 * kmParPixel, lame)));
                 }
-                mer = lerp(mer, lerp(_Papier.rgb, _Mer.rgb, PAPIER_AU_LARGE * (1.0 - auDela.g)), hors);
+                float grain = 0.0; float3 papier = _Papier.rgb; if (feuille > 0.0 || hors > 0.0) papier = Papier(km, kmParPixel, grain);
+                float3 lavisDeMer = feuille > 0.0 && (!terre || voisine || rives.x < 2.0 * kmParPixel) ? MerDePapier(km, kmParPixel, papier, grain, auLarge) : mer; mer = lerp(mer, lavisDeMer, feuille);
+                mer = lerp(mer, lerp(papier, _Mer.rgb, PAPIER_AU_LARGE * (1.0 - auDela.g)), hors);
 
                 // La terre nue, puis ses eaux douces : un cours plus fin qu'un pixel s'efface au lieu de papilloter.
                 float3 paysage = mer, onde = douce; float mouille = 0.0;
@@ -352,14 +384,20 @@ Shader "Forge/CarteRelief"
                 }
 
                 // La teinte du lieu, fondue sur un pixel dans celle d'en face ; un lieu sans teinte rend la mer.
-                float3 couleur = terre ? Teindre(teinte[ici], paysage, lumiere) : mer;
+                float3 couleur = terre ? Peindre(teinte[ici], paysage, lumiere, papier, grain) : mer;
                 if (voisine)
                 {
                     // La terre d'en face, estompée comme elle le sera chez elle : contre la coupe, la mer n'en tire pas un liseré.
-                    float3 autre = teinte[enFace].a > 0.5 ? lerp(Teindre(teinte[enFace], paysage, lumiere), _Papier.rgb, estompe) : mer;
+                    float3 autre = teinte[enFace].a > 0.5 ? lerp(Peindre(teinte[enFace], paysage, lumiere, papier, grain), papier, estompe) : mer;
                     couleur = lerp(autre, couleur, saturate(0.5 + auBord.px));
                 }
-                couleur = lerp(couleur, onde, mouille * EAU_SUR_TEINTE * max(_TerreVue.w, toujours));
+                couleur = lerp(couleur, onde, mouille * EAU_SUR_TEINTE * max(_TerreVue.w, toujours) * reste);
+                // Sur la feuille, un cours d'eau est un trait de plume et un lac un lavis cerné d'encre ; les moindres ruisseaux ne s'y dessinent pas.
+                if (terre && feuille > 0.0)
+                {
+                    float plume = max(demiDuCours, 0.62 * kmParPixel), cours = saturate(0.5 + (plume - auCours - demiDuCours) / kmParPixel) * smoothstep(0.05, 0.17, demiDuCours / kmParPixel), lacPeint = saturate(0.5 - rives.x / kmParPixel);
+                    couleur = lerp(couleur, ENCRE_DE_LA_MER, 0.85 * feuille * cours * (1.0 + 0.6 * grain)); couleur = lerp(couleur, lavisDeMer, feuille * lacPeint); couleur = lerp(couleur, _TerreEncre.rgb, 0.7 * feuille * Trait(abs(rives.x) / kmParPixel, 0.55));
+                }
                 // Ce que le joueur survole, choisit ou désigne s'éclaircit sans changer de teinte ; son bord est fondu comme elle. Une terre nue prend plus de
                 // lumière ; une terre teinte, un peu de blanc.
                 float clarte = terre ? Clarte(leNumero, pays[ici]) : 0.0;
@@ -378,27 +416,35 @@ Shader "Forge/CarteRelief"
                 Lecture aLaFrontiere = Lire(s, poids, f, dx, dy);
                 uint c = (uint)lePays;
                 float3 teinteDuPays = LOAD_TEXTURE2D(_TeintesDesPays, int2(c % largeurPalette, c / largeurPalette)).rgb;
-                                float surTerre = terre ? 1.0 : 0.0;
-                // De près, où la terre est nue, la bande porte la couleur du pays elle-même ; de loin, sur cette couleur, celle de son liseré.
-                float teintee = max(_TerreVue.w, toujours); float3 deLaBande = lerp(teinte[ici].a < 0.95 ? teinteDuPays : teinte[ici].rgb, teinteDuPays, teintee); float bande = lerp(BandeDuPays(aLaFrontiere.brute, kmParPixel), FORCE_DU_LISERE * saturate(1.0 - aLaFrontiere.brute / LargeurDuLisere(kmParPixel)), teintee);
+                float surTerre = terre ? 1.0 : 0.0;
+                // Sur la terre nue, la bande porte la couleur du pays elle-même ; sur une terre teinte, celle de son liseré.
+                float montree = surTerre * (c > 0 ? 1.0 : 0.0) * _ForceDesPays * _ForceDesLiseres * trace; float3 deLaBande = lerp(teinte[ici].a < 0.95 ? teinteDuPays : teinte[ici].rgb, teinteDuPays, toujours); float bande = lerp(BandeDuPays(aLaFrontiere.brute, kmParPixel), FORCE_DU_LISERE * saturate(1.0 - aLaFrontiere.brute / LargeurDuLisere(kmParPixel)), toujours);
                 float3 peinte = deLaBande * lerp(float3(1, 1, 1), lumiere, 0.7), lavis = Laver(deLaBande, couleur);
-                couleur = lerp(couleur, lerp(lavis, peinte, teintee), lerp(1.0, BANDE_SUR_L_EAU, mouille * (1.0 - teintee)) * surTerre * (c > 0 ? 1.0 : 0.0) * bande * _ForceDesPays * _ForceDesLiseres * trace);
+                couleur = lerp(couleur, lerp(lavis, peinte, toujours), lerp(1.0, BANDE_SUR_L_EAU, mouille * (1.0 - toujours)) * bande * montree * reste);
+                // Sur la feuille, le lavis se resserre contre la frontière, et un filet la double à la couleur du liseré.
+                if (feuille > 0.0 && montree > 0.0)
+                {
+                    float px = aLaFrontiere.brute / kmParPixel, serre = saturate(1.0 - px / LAVIS_AU_BORD_PX); couleur *= lerp(float3(1, 1, 1), pow(max(Pigment(teinte[ici].a < 0.95 ? teinteDuPays : teinte[ici].rgb), 0.02), 1.15 * serre * serre * (1.0 + 0.8 * grain)), feuille * montree);
+                    couleur = lerp(couleur, teinteDuPays, 0.72 * feuille * montree * Trait(abs(px - FILET_DU_LISERE_PX), 0.6) * (aLaFrontiere.brute < 0.96 * _PorteeDesFrontieres ? 1.0 : 0.0));
+                }
                 // Le bord entre deux lieux de terre, léger de près, effacé de loin.
                 float entreTerres = voisine && teinte[enFace].a > 0.5 ? surTerre : 0.0;
-                couleur = lerp(couleur, _EncreDesBords.rgb, trace * entreTerres * BORD_PRES * (1.0 - mouille) * (1.0 - smoothstep(BORD_PRES_KM, BORD_LOIN_KM, kmParPixel)) * Trait(auBord.px, BORD_PX));
-                float designe = _PaysDesigne > 0.5 && lePays == _PaysDesigne ? surTerre * trace : 0.0, encre = clamp(FRONTIERE_KM / kmParPixel, FRONTIERE_PX, FRONTIERE_MAX_PX);
+                couleur = lerp(couleur, _EncreDesBords.rgb, trace * reste * entreTerres * BORD_PRES * (1.0 - mouille) * (1.0 - smoothstep(BORD_PRES_KM, BORD_LOIN_KM, kmParPixel)) * Trait(auBord.px, BORD_PX));
+                float designe = _PaysDesigne > 0.5 && lePays == _PaysDesigne ? surTerre * trace : 0.0, encre = clamp(FRONTIERE_KM / kmParPixel, FRONTIERE_PX, FRONTIERE_MAX_PX) * (1.0 + 0.5 * feuille * grain);
                 couleur = lerp(couleur, _EncreDesCotes.rgb, designe * ENCRE_DE_LA_MARQUE * Trait(aLaFrontiere.px, encre + BANDE_PX + BORD_DE_LA_MARQUE_PX));
                 couleur = lerp(couleur, _CouleurDuPaysDesigne.rgb, designe * Trait(aLaFrontiere.px, encre + BANDE_PX));
                 couleur = lerp(couleur, _EncreDesFrontieres.rgb, trace * surTerre * _EncreDesFrontieres.a * _ForceDesPays * Trait(aLaFrontiere.px, encre));
                 // Près d'une coupe, la terre, son liseré et ses frontières s'effacent dans le papier d'au-delà : sur la coupe, c'est déjà lui.
-                couleur = lerp(couleur, _Papier.rgb, surTerre * estompe);
+                couleur = lerp(couleur, papier, surTerre * estompe);
 
                 // La côte, et au large les lignes d'eau qui la suivent.
-                float3 auLarge = abs(-aLaCote.brute - EAUX_KM) / aLaCote.pixel;
+                float3 desLignes = abs(-aLaCote.brute - EAUX_KM) / aLaCote.pixel;
                 // Ni lignes d'eau ni côte contre le papier : la coupe n'est pas un rivage, ni de son côté de mer, ni de son côté de terre estompée.
                 float pasDeRivage = 1.0 - hors;
-                float eaux = dot(EAUX, saturate(1.2 - auLarge)) * smoothstep(0.10, 0.24, kmParPixel) * (1.0 - smoothstep(0.6, 1.1, kmParPixel)) * pasDeRivage;
+                float eaux = dot(EAUX, saturate(1.2 - desLignes)) * smoothstep(0.10, 0.24, kmParPixel) * (1.0 - smoothstep(0.6, 1.1, kmParPixel)) * pasDeRivage * reste;
                 couleur = lerp(couleur, _EncreDesEaux.rgb, eaux);
+                // Sur la feuille, elles suivent le rivage à écarts constants, de plus en plus légères.
+                if (feuille > 0.0) couleur = lerp(couleur, ENCRE_DE_LA_MER, feuille * pasDeRivage * (1.0 - surTerre) * dot(EAUX_DE_LA_FEUILLE, saturate(1.05 - abs(-aLaCote.brute / kmParPixel - EAUX_PX))) * (-aLaCote.brute < 0.95 * _PorteeDesBords ? 1.0 : 0.0) * (1.0 + grain));
                 // Là où un cours large se jette dans l'eau, le trait de la côte s'ouvre.
                 float ouverte = saturate(0.5 - auCours / kmParPixel) * smoothstep(0.6, 1.6, demi / kmParPixel);
                 couleur = lerp(couleur, _EncreDesCotes.rgb, _EncreDesCotes.a * pasDeRivage * (1.0 - ouverte) * lerp(1.0, 0.22, pres) * Trait(abs(aLaCote.px), clamp(COTE_KM / kmParPixel, COTE_PX, COTE_MAX_PX)));

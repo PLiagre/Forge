@@ -35,6 +35,8 @@ float4 _TerrePortee;   // l'image des ombres portées (`OmbresDeCarte`) : son co
 float4 _TerreOmbree;   // le côté d'un de ses texels en km, la force de ces ombres dans cette vue, le nombre de ses texels et son inverse
 float4 _TerreCercles[2]; // le lieu choisi, puis celui que la souris désigne : leur centre, le rayon de leur cercle en km, et 1 pour les montrer
 float4 _TerreVue;      // les km d'un pixel, la demi-hauteur de la vue en km, les km dessinés d'un mètre d'altitude, la part des teintes
+float4 _TerreFeuille;  // ce que la feuille de papier a pris de la terre dans cette vue, de 0 à 1
+float4 _TerrePapier, _TerreEncre; // le papier de cette feuille, et l'encre de ses dessins
 
 // Une couleur donnée comme à l'écran, de 0 à 255, rendue en lumière.
 #define TEINTE(r, g, b) (float3(pow((r) / 255.0, 2.2), pow((g) / 255.0, 2.2), pow((b) / 255.0, 2.2)))
@@ -309,6 +311,30 @@ float BandeDuPays(float distance, float kmParPixel)
 }
 float Parmi(float numero, float2 bornes) { return bornes.x > 0.0 && numero >= bornes.x && numero <= bornes.y ? 1.0 : 0.0; }
 float3 Laver(float3 teinte, float3 dessous) { float3 vive = max(lerp(dot(teinte, float3(0.3, 0.59, 0.11)).xxx, teinte, 1.5), 0.0); return vive * clamp(dot(dessous, float3(0.3, 0.59, 0.11)) / TERRE_ORDINAIRE, 0.35, 1.5) * 0.8; }
+
+// ---------- La feuille de papier ----------
+// De loin, la carte est une feuille : un papier, des lavis, des traits de plume (`DessinsDeCarte`). Son grain garde sa taille à l'écran et tient pourtant
+// à la carte : deux tailles du même hasard se relaient quand la vue monte. Autour de 0.
+float4 GrainDuPapier(float2 km, float kmParPixel)
+{
+    float n = log2(max(kmParPixel, 1e-4)), k = floor(n), t = n - k, tour = 340.0 * exp2(k);
+    return (lerp(BruitA(km, tour, t + 0.6), BruitA(km, 2.0 * tour, max(t - 0.4, 0.0)), t) - 0.5) / sqrt(t * t + (1.0 - t) * (1.0 - t));
+}
+// Le papier à cette place, ses fibres et ses taches brunies ; `grain`, ce qu'un lavis y dépose de plus ou de moins.
+float3 Papier(float2 km, float kmParPixel, out float grain)
+{
+    float4 fin = GrainDuPapier(km, kmParPixel), large = GrainDuPapier(0.19 * km + 7.0, 0.19 * kmParPixel); grain = 0.55 * fin.r + 0.45 * large.g;
+    float fibres = GrainDuPapier(float2(0.35 * km.x, 1.6 * km.y), kmParPixel).b; return _TerrePapier.rgb * float3(0.97, 0.925, 0.835) * (1.0 + 0.055 * fin.a + 0.05 * fibres) * lerp(float3(1, 1, 1), float3(0.93, 0.87, 0.75), smoothstep(-0.1, 0.55, large.r + 0.25 * fin.b));
+}
+// Un lavis sur ce papier : le pigment en retient la lumière, d'autant plus qu'il y en a. Un pigment sombre y reste un peu plus sombre qu'un clair.
+static const float LAVIS_D_UN_PAYS = 0.38, LAVIS_D_UN_ECLAT = 0.95;
+float3 Pigment(float3 teinte) { teinte = lerp(dot(teinte, float3(0.3, 0.59, 0.11)) * float3(1.12, 0.98, 0.78), teinte, 0.72); float vif = max(teinte.r, max(teinte.g, teinte.b)); return saturate(teinte / max(lerp(1.0, vif, 0.80), 0.02)); }
+float3 Lavis(float3 papier, float3 teinte, float force) { return papier * pow(max(Pigment(teinte), 0.02), max(force, 0.0)); }
+// Le relief estompé au sépia : l'ombre se pose en lavis brun, le jour laisse voir le papier.
+float3 Estomper(float3 couleur, float3 lumiere, float force)
+{
+    float l = dot(lumiere, float3(0.3, 0.59, 0.11)); couleur *= lerp(float3(1, 1, 1), float3(0.50, 0.40, 0.34), force * saturate(1.0 - l)); return lerp(couleur, max(couleur, _TerrePapier.rgb * 1.04), 0.6 * force * saturate(l - 1.0));
+}
 
 // ---------- Les matières de Chambéry ----------
 Texture2DArray<float4> _TerreMatieres, _TerreMatieresRelief; // la couleur et la hauteur ; la normale, la rugosité, l'occlusion

@@ -16,6 +16,11 @@ namespace Forge.Pont {
         // Les couches des matières de ses maisons ; et pour chacune, l'inverse du côté de son carreau en mètres, son gain, ce que la neige y tient, et de combien
         // elle se brouille. Remplies par `FabriqueDesBatis`.
         public Texture2DArray bati; public Vector4[] couchesDuBati = Array.Empty<Vector4>();
+        // Ce que la plume dessine de loin (`3d/local3d/carte/encres.py`) : les montagnes, les bois et les dunes, l'encre en rouge, l'ombre en vert, le clair en
+        // bleu et ce que le dessin cache en alpha ; les villes en miniature, une rangée par façon de bâtir, `variantes` cases par taille ; la rose des vents,
+        // les nefs et les bêtes de la mer. `pied` : la hauteur du pied d'un dessin dans sa case, en part de son côté.
+        public Texture2D encres, villes, ornements; public Sorte[] sortes = Array.Empty<Sorte>(); public int colonnesDesEncres = 1, rangeesDesEncres = 1, colonnesDesVilles = 1, rangeesDesVilles = 1, variantes = 1; public float pied; public string[] facons = Array.Empty<string>();
+        [Serializable] public struct Sorte { public string nom; public int premiere, nombre; } // ses cases dans la planche, comptées depuis le haut
         [Serializable]
         public struct Silhouette {
             public string essence; public int premiere; public bool nue; // sa première case dans la planche, comptée depuis le bas ; sans ses feuilles

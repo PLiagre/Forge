@@ -1,0 +1,84 @@
+{
+ "encres": {
+  "colonnes": 8,
+  "rangees": 8,
+  "case": 256,
+  "pied": 26,
+  "dessins": [
+   {
+    "nom": "alpe",
+    "premiere": 0,
+    "nombre": 10
+   },
+   {
+    "nom": "mont",
+    "premiere": 10,
+    "nombre": 10
+   },
+   {
+    "nom": "colline",
+    "premiere": 20,
+    "nombre": 8
+   },
+   {
+    "nom": "bois",
+    "premiere": 28,
+    "nombre": 8
+   },
+   {
+    "nom": "sapins",
+    "premiere": 36,
+    "nombre": 8
+   },
+   {
+    "nom": "meles",
+    "premiere": 44,
+    "nombre": 6
+   },
+   {
+    "nom": "midi",
+    "premiere": 50,
+    "nombre": 6
+   },
+   {
+    "nom": "palmes",
+    "premiere": 56,
+    "nombre": 3
+   },
+   {
+    "nom": "dunes",
+    "premiere": 59,
+    "nombre": 3
+   },
+   {
+    "nom": "marais",
+    "premiere": 62,
+    "nombre": 2
+   }
+  ]
+ },
+ "villes": {
+  "colonnes": 8,
+  "rangees": 5,
+  "case": 256,
+  "pied": 26,
+  "facons": [
+   "tempere",
+   "midi",
+   "nord",
+   "aride",
+   "coupoles"
+  ],
+  "variantes": 2
+ },
+ "ornements": {
+  "rose": 1024,
+  "case": 512,
+  "dessins": [
+   "nef",
+   "galere",
+   "serpent",
+   "baleine"
+  ]
+ }
+}

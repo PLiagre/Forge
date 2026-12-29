@@ -361,3 +361,49 @@ MonoBehaviour:
   - {x: 0.5, y: 2, z: 0.8, w: 0}
   - {x: 0.125, y: 2, z: 0.55, w: 0}
   - {x: 0.23255813, y: 4.671999, z: 1, w: 0}
+  encres: {fileID: 2800000, guid: 22deec529c895d643ab35d3ede5c6e6e, type: 3}
+  villes: {fileID: 2800000, guid: 7aad3df2aa4e51c4cb1b60c511211866, type: 3}
+  ornements: {fileID: 2800000, guid: fa3daadfb5498f44db9d8034cd3b0ab3, type: 3}
+  sortes:
+  - nom: alpe
+    premiere: 0
+    nombre: 10
+  - nom: mont
+    premiere: 10
+    nombre: 10
+  - nom: colline
+    premiere: 20
+    nombre: 8
+  - nom: bois
+    premiere: 28
+    nombre: 8
+  - nom: sapins
+    premiere: 36
+    nombre: 8
+  - nom: meles
+    premiere: 44
+    nombre: 6
+  - nom: midi
+    premiere: 50
+    nombre: 6
+  - nom: palmes
+    premiere: 56
+    nombre: 3
+  - nom: dunes
+    premiere: 59
+    nombre: 3
+  - nom: marais
+    premiere: 62
+    nombre: 2
+  colonnesDesEncres: 8
+  rangeesDesEncres: 8
+  colonnesDesVilles: 8
+  rangeesDesVilles: 5
+  variantes: 2
+  pied: 0.1015625
+  facons:
+  - tempere
+  - midi
+  - nord
+  - aride
+  - coupoles

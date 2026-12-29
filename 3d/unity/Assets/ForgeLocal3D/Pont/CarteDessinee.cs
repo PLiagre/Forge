@@ -225,7 +225,7 @@ namespace Forge.Pont {
         }
         // Les encres des traits du terrain : la côte, le bord des lieux, les frontières, les lignes d'eau.
         public void Encrer(Color cotes, Color bords, Color desFrontieres, Color eaux) {
-            encreDesCotes = cotes; encreDesBords = bords; encreDesFrontieres = desFrontieres; encreDesEaux = eaux;
+            encreDesCotes = cotes; encreDesBords = bords; encreDesFrontieres = desFrontieres; encreDesEaux = eaux; Sol?.Encrer(papier, encreDesCotes);
             if (matiere == null) return;
             matiere.SetColor("_EncreDesCotes", cotes); matiere.SetColor("_EncreDesBords", bords); matiere.SetColor("_EncreDesFrontieres", desFrontieres); matiere.SetColor("_EncreDesEaux", eaux);
         }
@@ -299,8 +299,8 @@ namespace Forge.Pont {
         private void Cercler(int lequel, (long cellId, long rang)? lieu) {
             if (Sol == null) return; var ici = lieu.HasValue ? BourgDuLieu(lieu.Value.cellId, lieu.Value.rang) : null; Sol.Cercler(lequel, ici?.place, ici == null ? 0f : ici.Value.rayon + MARGE_DU_CERCLE_KM);
         }
-        // Le papier de la mer hors de la carte, au-delà d'une coupe.
-        public void PeindreHorsCarte(Color lePapier) { lePapier.a = 1f; papier = lePapier; if (matiere != null) matiere.SetColor("_Papier", papier); }
+        // Le papier de la carte : la mer au-delà d'une coupe, et de loin toute la feuille.
+        public void PeindreHorsCarte(Color lePapier) { lePapier.a = 1f; papier = lePapier; if (matiere != null) matiere.SetColor("_Papier", papier); Sol?.Encrer(papier, encreDesCotes); }
         // La cellule marquée, ou null : une seule à la fois.
         public long? Marquee => marquee;
         // Cerne les lieux d'une cellule posée d'un trait de cette couleur, le long de ses côtés avec tout ce qui n'est pas

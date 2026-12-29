@@ -154,7 +154,7 @@ Shader "Forge/ArbreDeCarte"
                 // Ce qui lui reste de soleil au pied et à la cime : l'ombre des montagnes et des nuages, celle de ses voisins.
                 float large = 0.42 * cote; float3 ici = pied + float3(0, coin.y * 2.0 * t.forme.x * t.taille, 0) + LUMIERE * large; float ombre = OmbrePortee(ici, float3(0, 0, 0)); o.jour = float4(SoleilIci(t.km) * ombre, lerp(lerp(0.50, 0.92, t.seul), 1.0, smoothstep(0.0, 0.7, coin.y)), coin.y, 0);
                 // La couleur du pays, comme sur le sol mais plus légère : en bande le long de sa frontière, puis partout quand la vue monte ; et la clarté d'une terre choisie ou survolée.
-                float trace = 1.0 - _TerreSeule; float4 teinte = TeinteDuLieu(t.lieu); float peinte = max(0.7 * _TerreTraits.z * BandeDuPays(ALaFrontiere(t.uv), _TerreVue.x), COUVRE * _TerreVue.w); if (teinte.a < 0.95) peinte = lerp(LAVE_D_ECLAT, max(peinte, COUVRE_D_ECLAT), _TerreVue.w);
+                float trace = 1.0 - _TerreSeule; float4 teinte = TeinteDuLieu(t.lieu); float peinte = 0.7 * _TerreTraits.z * BandeDuPays(ALaFrontiere(t.uv), _TerreVue.x); if (teinte.a < 0.95) peinte = max(peinte, LAVE_D_ECLAT);
                 o.bande = float4(teinte.rgb, peinte * trace); o.jour.w = 1.0 + ECLAIRCIE * trace * (CLARTE_DU_SURVOL * Parmi(t.lieu, _TerreChoisis.zw) + CLARTE_DE_LA_MARQUE * Parmi(t.lieu, _TerreChoisis.xy)); return o;
             }
             half4 Pixel(V i) : SV_Target
