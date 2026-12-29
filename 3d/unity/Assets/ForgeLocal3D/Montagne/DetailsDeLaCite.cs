@@ -8,8 +8,8 @@ using UnityEngine;
 
 namespace Forge.Montagne
 {
-    // Ce qui fait vivre la cité : les objets que `RangementDeLaCite` a mis à leur place et les clôtures des cours, fondus par
-    // carreaux, la fumée des cheminées et la flamme des torches. Quand la ville change, seuls les carreaux qui changent se refont.
+    // Ce qui fait vivre la cité : les objets que `RangementDeLaCite` a mis à leur place, les friches et les clôtures des cours, fondus
+    // par carreaux, la fumée des cheminées et la flamme des torches. Quand la ville change, seuls les carreaux qui changent se refont.
     public sealed partial class CiteDeMontagne
     {
         const float CARREAU_DU_SEMIS = 24;
@@ -19,22 +19,45 @@ namespace Forge.Montagne
             public Ouvrages.Composeur c; public float3 origine; public uint empreinte; public Batiment objet;
             public void Signer() { empreinte = math.hash(origine); foreach (var p in c.m.poses) empreinte = math.hash(new uint4(empreinte, (uint)p.piece, math.hash(p.ou), math.hash(new float3(p.angle, p.echelle.x, p.pente)))); }
         }
-        readonly Dictionary<int2, Carreau> semis = new Dictionary<int2, Carreau>(), bordures = new Dictionary<int2, Carreau>();
+        readonly Dictionary<int2, Carreau> semis = new Dictionary<int2, Carreau>(), bordures = new Dictionary<int2, Carreau>(), friches = new Dictionary<int2, Carreau>();
         Fumees fumees; readonly List<(Transform objet, float rang)> meules = new List<(Transform, float)>(); float entassees = -1;
 
         public RangementDeLaCite Rangement { get; private set; }
 
+        // ---------- Les parcelles vides ----------
+
+        readonly HashSet<int> enFriche = new HashSet<int>(); bool frichesVues = true; // les lots que leurs voisins occupent en attendant une maison
+
+        // Les lots que le monde dit pris : une maison, un chantier, un puits, une ruine, une promesse.
+        public static HashSet<int> Pris(CiteLue c)
+        {
+            var pris = new HashSet<int>(c.Maisons.Select(m => m.Lot)); pris.UnionWith(c.Puits); pris.UnionWith(c.Ruines.Select(r => r.Lot));
+            pris.UnionWith(c.Chantiers.Where(x => x.Ouvrage == ClientCite.MAISON).Select(x => x.Lot)); pris.UnionWith(c.Promis.Where(p => p.ouvrage == ClientCite.MAISON).Select(p => p.lot)); return pris;
+        }
+
+        // Accorde les friches à ce que le monde dit aujourd'hui, et rend celles qui viennent de s'en aller ou de revenir.
+        List<Scene> Enfricher()
+        {
+            var pris = Pris(Etat); var bougent = scenes.Friches.Keys.Where(l => enFriche.Contains(l) == pris.Contains(l)).ToList(); foreach (int l in bougent) if (!enFriche.Remove(l)) enFriche.Add(l);
+            return bougent.SelectMany(l => scenes.Friches[l]).ToList();
+        }
+        IEnumerable<Scene> Friches => enFriche.OrderBy(l => l).SelectMany(l => scenes.Friches[l]);
+
+        // Montre ou retire ce qui encombre les parcelles vides : on choisit mieux où bâtir sur un sol nu.
+        public void MontrerLesFriches(bool oui) { frichesVues = oui; foreach (var c in friches.Values) c.objet.objet.SetActive(oui); }
+
         // Range la cité telle qu'elle est : le calcul se fait sur un fil de travail, les maillages à raison de quelques-uns par image.
         IEnumerator Meubler()
         {
-            var batis = Batis(); var eux = voisins; int forteresse = EtapeDeLaForteresse, murailles = EtapeDeLEnceinte; bool demonte = ouverts.TryGetValue((ClientCite.FORTERESSE, -1), out var travaux) && travaux.tombe;
-            var plan = Task.Run(() => new RangementDeLaCite(Site, ville.Kit, batis, eux, l => Maisons[l.Rang].maison, Sol, arbresDesCours)); while (!plan.IsCompleted) yield return null; if (plan.IsFaulted) throw plan.Exception.GetBaseException(); var rangement = plan.Result;
+            var batis = Batis(); var eux = voisins; var occupes = scenes.Scenes.Concat(Friches).ToList(); int forteresse = EtapeDeLaForteresse, murailles = EtapeDeLEnceinte; bool demonte = ouverts.TryGetValue((ClientCite.FORTERESSE, -1), out var travaux) && travaux.tombe;
+            var plan = Task.Run(() => new RangementDeLaCite(Site, ville.Kit, batis, eux, l => Maisons[l.Rang].maison, Sol, arbresDesCours, occupes, scenes.Sentiers)); while (!plan.IsCompleted) yield return null; if (plan.IsFaulted) throw plan.Exception.GetBaseException(); var rangement = plan.Result;
             foreach (var c in Creuses()) rangement.Reserver(P(c.Milieu), 1.9f);
             foreach (var o in ouverts.Values) Installer(o, rangement); // les tas et les grues d'abord : le reste s'en écarte
-            var calcul = Task.Run(() => { rangement.Ranger(forteresse, murailles, demonte ? o => o.JusquA == forteresse : (System.Func<OuvrageDuSite, bool>)null); var objets = Semis(rangement); var clotures = Clotures(batis, eux); foreach (var q in objets.Values.Concat(clotures.Values)) q.Signer(); return (objets, clotures); });
+            var calcul = Task.Run(() => { rangement.Ranger(forteresse, murailles, demonte ? o => o.JusquA == forteresse : (System.Func<OuvrageDuSite, bool>)null); var objets = Semis(rangement, false); var vagues = Semis(rangement, true); var clotures = Clotures(batis, eux); foreach (var q in objets.Values.Concat(vagues.Values).Concat(clotures.Values)) q.Signer(); return (objets, vagues, clotures); });
             while (!calcul.IsCompleted) yield return null;
             if (calcul.IsFaulted) throw calcul.Exception.GetBaseException();
-            var fait = Rejoindre(semis, calcul.Result.objets, CARREAU_DU_SEMIS, 1, 2, "Objets ", ville.Semer); while (fait.MoveNext()) yield return null;
+            var fait = Rejoindre(semis, calcul.Result.objets, CARREAU_DU_SEMIS, 1, 2, "Objets ", (m, ou, nom) => ville.Semer(m, ou, nom, CARREAU_DU_SEMIS)); while (fait.MoveNext()) yield return null;
+            fait = Rejoindre(friches, calcul.Result.vagues, CARREAU_DU_SEMIS, 1, 2, "Friches ", (m, ou, nom) => { var b = ville.Semer(m, ou, nom, CARREAU_DU_SEMIS); b.objet.SetActive(frichesVues); return b; }); while (fait.MoveNext()) yield return null;
             fait = Rejoindre(bordures, calcul.Result.clotures, CARREAU_DES_CLOTURES, 1.2f, 1.5f, "Clôtures ", ville.Border); while (fait.MoveNext()) yield return null;
             if (Rangement == null)
                 foreach (var d in rangement.Details) if (d.raison == "champ") { var meule = ville.Disposer(d.piece, d.ou, d.cap, (uint)meules.Count); meule.passager = true; meules.Add((meule.objet.transform, math.frac(meules.Count * 0.618f))); }
@@ -47,15 +70,15 @@ namespace Forge.Montagne
             Debug.Log("MONTAGNE : " + rangement.Details.Count + " objets, " + fumees.NombreDeFoyers + " cheminées, " + fumees.NombreDeTorches + " torches");
         }
 
-        Dictionary<int2, Carreau> Semis(RangementDeLaCite rangement)
+        Dictionary<int2, Carreau> Semis(RangementDeLaCite rangement, bool friche)
         {
             var carreaux = new Dictionary<int2, Carreau>();
             foreach (var d in rangement.Details)
             {
-                if (d.raison == "champ") continue; // une meule monte et s'en va avec la moisson : elle reste seule
+                if (d.friche != friche || d.raison == "champ") continue; // une meule de champ monte et s'en va avec la moisson : elle reste seule
                 var c = (int2)math.floor(d.ou.xz / CARREAU_DU_SEMIS);
                 if (!carreaux.TryGetValue(c, out var f)) { carreaux[c] = f = new Carreau { origine = new float3((c.x + 0.5f) * CARREAU_DU_SEMIS, d.ou.y, (c.y + 0.5f) * CARREAU_DU_SEMIS), c = new Ouvrages.Composeur(ville.Kit, Graine(c.x * 131 + c.y, 41), 2) }; f.c.m.teintes = CompositionDeMaison.TeinterUnObjet(ville.Kit.Matieres, Graine(c.x * 131 + c.y, 42)); }
-                f.c.Poser(d.piece, d.ou - f.origine, math.radians(d.cap), null, new float2(d.ou.x, d.ou.z) * 0.37f, 0, d.mural);
+                f.c.Poser(d.piece, d.ou - f.origine, math.radians(d.cap), d.taille > 0 && d.taille != 1 ? new float3(d.taille) : (float3?)null, new float2(d.ou.x, d.ou.z) * 0.37f, 0, d.mural, d.pente);
             }
             return carreaux;
         }

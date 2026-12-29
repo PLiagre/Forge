@@ -63,13 +63,13 @@ namespace Forge.Montagne
         // Les teintes d'un objet posé seul, tirées de sa graine comme celles d'une maison aisée.
         public static Color32[] TeinterUnObjet(MatieresDeMontagne matieres, uint graine)
         {
-            var r = new Random(math.max(1u, graine * 747796405u)); var teintes = Teinter(matieres, 2, ref r);
+            var r = new Random(math.max(1u, graine * 747796405u)); var teintes = Teinter(matieres, 2, ref r, BRUT);
             teintes[matieres.Indice("toile")] = Varier(JUTES[r.NextInt(0, JUTES.Length)], ref r, 0.08f); // un sac n'est jamais teint
             return teintes;
         }
 
         // Les teintes d'un ouvrage qui n'est pas une maison.
-        public static Color32[] TeindreUnOuvrage(MatieresDeMontagne matieres, int niveau, ref Random r) => Teinter(matieres, niveau, ref r);
+        public static Color32[] TeindreUnOuvrage(MatieresDeMontagne matieres, int niveau, ref Random r) => Teinter(matieres, niveau, ref r, BRUT);
 
         enum Face { Avant, Droite, Fond, Gauche }
 
@@ -497,7 +497,7 @@ namespace Forge.Montagne
         static readonly Color32[] BOIS = { Rvb(78, 66, 57), Rvb(98, 88, 78), Rvb(86, 66, 55), Rvb(107, 93, 77), Rvb(66, 58, 52) };
         static readonly Color32[] PEINTS = { Rvb(122, 52, 40), Rvb(104, 44, 36), Rvb(68, 84, 62), Rvb(74, 90, 104), Rvb(146, 104, 54), Rvb(50, 44, 40) }; // sang de bœuf, vert, bleu de guède, ocre, goudron
         static readonly Color32[] TOILES = { Rvb(152, 130, 102), Rvb(116, 76, 64), Rvb(88, 93, 100), Rvb(166, 152, 124), Rvb(102, 104, 82) };
-        static readonly GenreDeMaison SANS_CLASSE = new GenreDeMaison();
+        static readonly GenreDeMaison SANS_CLASSE = new GenreDeMaison(), BRUT = new GenreDeMaison { peint = 0 }; // on peint une façade, jamais une clôture ni un garde-corps
         static readonly Dictionary<string, GenreDeMaison> GENRES = new Dictionary<string, GenreDeMaison>(StringComparer.Ordinal)
         {
             ["nobles"] = new GenreDeMaison { enduits = new[] { Rvb(226, 220, 206), Rvb(218, 208, 188), Rvb(208, 200, 184), Rvb(220, 204, 172) }, peint = 0.3f, peints = new[] { Rvb(104, 44, 36), Rvb(74, 90, 104) }, tuiles = 0.3f, guettes = 0.75f, tourelles = 0.85f },

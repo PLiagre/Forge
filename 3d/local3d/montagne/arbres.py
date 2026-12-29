@@ -493,9 +493,9 @@ def conifere(graine, n, hauteur, demi, jeunesse=0.0, clair=False):
     return A
 
 
-def feuillu(graine, n, hauteur, demi, tronc=0.24, serre=1.0, dresse=0.0, tiges=1):
+def feuillu(graine, n, hauteur, demi, tronc=0.24, serre=1.0, dresse=0.0, tiges=1, persistant=False):
     """Un feuillu : un tronc qui se divise, des charpentières, et une couronne bosselée remplie de rameaux qui se dénudent,
-    chacun tenu à la charpente par une branche."""
+    chacun tenu à la charpente par une branche. `persistant` : un if ou un buis, dont les rameaux d'aiguilles restent verts."""
     A = Arbre(graine)
     t = A.t
     bas = hauteur * tronc * 0.85
@@ -573,11 +573,43 @@ def feuillu(graine, n, hauteur, demi, tronc=0.24, serre=1.0, dresse=0.0, tiges=1
         vers /= np.linalg.norm(vers)
         pied = bout - vers * l * 0.8
         dessus = np.array([t.uniform(-0.75, 0.75), t.uniform(-0.75, 0.75), 1.0]) + dehors * 0.5
-        A.carte(pied, vers, dessus, l, t.randrange(4), 1, 1, 2 if n == 0 else 1, 0.06, 0.16 if n == 0 else 0, centre, float(demis.mean()), 0.5, 1.0, 0.34)
+        genre, rangee, nu = (1.0, 0, 0.0) if persistant else (0.5, 1, 1.0)
+        A.carte(pied, vers, dessus, l, t.randrange(4), rangee, 1, 2 if n == 0 else 1, 0.06, 0.16 if n == 0 else 0, centre, float(demis.mean()), genre, nu, 0.34)
         if n == 0:
             proche = bois[np.argmin(((bois - pied) ** 2).sum(1) + 2.0 * np.maximum(0, bois[:, 2] - pied[2]) ** 2)]
             if 0.15 < np.linalg.norm(proche - pied) < 0.7 * demi:
                 A.branche([proche, pied + vers * l * 0.15], [0.016 + 0.0012 * hauteur, 0.008], 3, 1, 0.5, 0.55)
+    return A
+
+
+def tetard(graine, n, tronc, gerbe):
+    """Un saule têtard : un tronc court, creusé à la taille et renflé à la tête, d'où part une gerbe de longues perches. On le
+    coupe tous les quatre ans pour ses osiers : il ne fait jamais d'ombre à la rive."""
+    A = Arbre(graine)
+    t = A.t
+    penche = (t.uniform(-0.14, 0.14), t.uniform(-0.14, 0.14))
+    axe = lambda z: np.array([penche[0] * z + 0.06 * math.sin(z * 1.9 + graine), penche[1] * z + 0.06 * math.cos(z * 1.6 + graine), z])
+    profil = [(-0.4, 0.50), (0.15, 0.42), (0.40 * tronc, 0.31), (0.74 * tronc, 0.34), (0.93 * tronc, 0.50), (1.04 * tronc, 0.44), (1.11 * tronc, 0.03)]
+    if n:
+        profil = [profil[0], profil[2], profil[4], profil[6]]
+    A.branche([axe(z) for z, _ in profil], [e * t.uniform(0.94, 1.06) for _, e in profil], 10 if n == 0 else 5, 1, 0.0, 0.62)
+    tete, nombre = axe(tronc * 1.03), 30 if n == 0 else 15
+    centre, rayon = tete + np.array([0, 0, 0.45 * gerbe]), 0.8 * gerbe
+    for b in range(nombre):
+        a, f = b * 2.39996 + t.uniform(-0.3, 0.3), math.sqrt((b + 0.5) / nombre)
+        pente = math.radians(86 - 58 * f + t.uniform(-7, 7))
+        d = np.array([math.cos(a) * math.cos(pente), math.sin(a) * math.cos(pente), math.sin(pente)])
+        l = gerbe * t.uniform(0.72, 1.08) * (1 - 0.18 * f)
+        points = [tete + np.array([math.cos(a), math.sin(a), 0]) * 0.34 * f - np.array([0, 0, 0.12 * f])]
+        for i in range(4):  # la perche monte, puis ploie sous son poids
+            d = d + np.array([math.cos(a) * 0.05, math.sin(a) * 0.05, -0.035 - 0.05 * i * f])
+            d /= np.linalg.norm(d)
+            points.append(points[-1] + d * l / 4)
+        if n == 0:
+            A.branche(points, [0.032, 0.026, 0.02, 0.013, 0.006], 3, 1, 0.55, 0.7)
+        for i, part in ((1, 0.46), (2, 0.48), (3, 0.5)) if n == 0 else ((1, 0.78), (2, 0.74)):
+            vers = points[i + 1] - points[i] + np.array([t.uniform(-0.12, 0.12), t.uniform(-0.12, 0.12), 0.02]) * l
+            A.carte(points[i], vers, (t.uniform(-1, 1), t.uniform(-1, 1), 0.5), l * part * t.uniform(0.9, 1.15), t.randrange(4), 1, 1, 2 if n == 0 else 1, 0.1, 0.14 if n == 0 else 0, centre, rayon, 0.5, 1.0, 0.4)
     return A
 
 
@@ -587,8 +619,15 @@ ESPECES = {
     "meleze": [lambda n: conifere(53, n, 21.0, 4.8, clair=True), lambda n: conifere(61, n, 16.5, 4.1, clair=True)],
     "hetre": [lambda n: feuillu(7, n, 17.5, 5.6), lambda n: feuillu(19, n, 15.0, 5.2, tronc=0.2), lambda n: feuillu(43, n, 11.5, 3.9, tronc=0.18, serre=0.85)],
     "frene": [lambda n: feuillu(67, n, 18.0, 3.9, tronc=0.3, serre=0.95, dresse=0.8), lambda n: feuillu(71, n, 13.5, 3.2, tronc=0.26, serre=0.8, dresse=0.8)],
-    "fruitier": [lambda n: feuillu(83, n, 5.2, 2.3, tronc=0.3, serre=0.65)],
+    # Un pommier, un poirier plus droit, un vieux noyer étalé.
+    "fruitier": [lambda n: feuillu(83, n, 5.2, 2.3, tronc=0.3, serre=0.65), lambda n: feuillu(89, n, 6.3, 1.9, tronc=0.27, serre=0.6, dresse=0.6), lambda n: feuillu(103, n, 7.0, 3.6, tronc=0.24, serre=0.8)],
     "buisson": [lambda n: feuillu(97, n, 2.3, 1.35, tronc=0.05, serre=0.9, tiges=3), lambda n: feuillu(101, n, 1.6, 1.2, tronc=0.04, serre=0.8, tiges=3)],
+    # L'arbre d'une place ou d'une porte d'église : large, rond, bas de couronne.
+    "tilleul": [lambda n: feuillu(109, n, 14.5, 6.0, tronc=0.2, serre=1.15), lambda n: feuillu(113, n, 11.0, 4.6, tronc=0.23, serre=1.0)],
+    "saule": [lambda n: tetard(127, n, 2.3, 2.7), lambda n: tetard(131, n, 1.8, 2.2)],
+    # Ce qui reste vert en hiver au milieu des maisons : l'if des cimetières, le houx et le buis des haies.
+    "if": [lambda n: feuillu(137, n, 7.6, 2.7, tronc=0.1, serre=1.1, dresse=0.5, persistant=True)],
+    "houx": [lambda n: feuillu(139, n, 2.7, 1.25, tronc=0.04, serre=0.95, tiges=3, persistant=True)],
 }
 
 

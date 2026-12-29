@@ -964,7 +964,7 @@ def seau(F, ou, n, graine):
     """Un seau de douelles cerclé de fer ; `ou` est le centre de son fond."""
     o, k = v3(*ou), 12 if n == 0 else 8
     g.tube(F, [o, o + v3(0, 0, 0.3)], [0.125, 0.155], k, "poutre", graine=graine, bouts=(True, False), tour_uv=0.9)
-    g.tube(F, [o + v3(0, 0, 0.3), o + v3(0, 0, 0.05)], [0.14, 0.115], k, "poutre", graine=graine + 1, bouts=(False, True), tour_uv=0.9, variation=0.1)
+    g.tube(F, [o + v3(0, 0, 0.3), o + v3(0, 0, 0.05)], [0.14, 0.115], k, "poutre", graine=graine + 1, bouts=(False, True), tour_uv=0.9, variation=0.1, dedans=True)
     for z, r in ((0.06, 0.134), (0.23, 0.151)):
         g.tube(F, [o + v3(0, 0, z), o + v3(0, 0, z + 0.028)], [r, r + 0.002], k, "fer", bouts=(False, False))
     if n == 0:
@@ -1225,12 +1225,15 @@ _inscrire("seau", "abords", 0, lambda F, n, graine: seau(F, (0, 0, 0), n, graine
 
 # La forteresse et ce qui complète un quartier vivent dans leurs propres fichiers, et entrent au même catalogue.
 import ateliers  # noqa: E402
+import betes  # noqa: E402
 import chantier  # noqa: E402
 import communs  # noqa: E402
 import details  # noqa: E402
 import feu  # noqa: E402
 import forteresse  # noqa: E402
+import jardins  # noqa: E402
 import murets  # noqa: E402
+import rues  # noqa: E402
 import toitures  # noqa: E402
 
 communs.inscrire(_inscrire)
@@ -1239,7 +1242,10 @@ details.inscrire(_inscrire)
 forteresse.inscrire(_inscrire)
 ateliers.inscrire(_inscrire)
 feu.inscrire(_inscrire)
+betes.inscrire(_inscrire)
+jardins.inscrire(_inscrire)
 murets.inscrire(_inscrire)
+rues.inscrire(_inscrire)
 toitures.inscrire(_inscrire)
 
 

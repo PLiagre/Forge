@@ -87,6 +87,22 @@ namespace Forge.Montagne.Tests
             }
         }
 
+        // Une façade se peint ; une clôture, un étal ou le garde-corps d'un rempart gardent le brun de leur bois.
+        [Test]
+        public void Seule_une_facade_se_peint()
+        {
+            using (var kit = new KitCharge(Lire<KitDeMontagne>("Reglages/Kit.asset")))
+            {
+                int bois = kit.Matieres.Indice("poutre"); bool Brun(Color32 c) => c.r >= c.g && c.g >= c.b && c.r - c.b <= 45; var r = new Unity.Mathematics.Random(7); int peintes = 0;
+                for (uint g = 1; g <= 400; g++)
+                {
+                    var objet = CompositionDeMaison.TeinterUnObjet(kit.Matieres, g)[bois]; Assert.IsTrue(Brun(objet), "un objet peint " + objet); for (int niveau = 2; niveau <= 3; niveau++) { var ouvrage = CompositionDeMaison.TeindreUnOuvrage(kit.Matieres, niveau, ref r)[bois]; Assert.IsTrue(Brun(ouvrage), "un rempart peint " + ouvrage); }
+                    if (!Brun(CompositionDeMaison.Composer(kit, Fiche(g, 2, UsageDeMaison.Logis, 1, 7, true, "marchands")).teintes[bois])) peintes++;
+                }
+                Assert.Greater(peintes, 60, "plus aucune façade peinte");
+            }
+        }
+
         // Un toit rabattu garde un faîte debout, et le bout qui touche une voisine reste droit : rien n'y laisse un jour.
         [Test]
         public void Un_toit_ne_se_rabat_que_sur_un_bout_libre()

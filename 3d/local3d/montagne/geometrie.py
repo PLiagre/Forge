@@ -358,8 +358,10 @@ def _face_dehors(F, ids, centre, couche, uv, variation, usure):
 
 
 def tube(F: Forme, axe, rayons, cotes, couche, n=0, graine=0, bouts=(True, True), couche_bout=None, variation=None,
-         usure=0.1, tour_uv=None, lisse=True):
-    """Un tube le long de points successifs, de rayon donné en chacun : tronc, rondin, tonneau, conduit, corde."""
+         usure=0.1, tour_uv=None, lisse=True, dedans=False):
+    """Un tube le long de points successifs, de rayon donné en chacun : tronc, rondin, tonneau, conduit, corde. `dedans` : on le voit
+    de l'intérieur, comme le creux d'un seau."""
+    debut = len(F.faces)
     tirage = random.Random(graine * 31 + 5)
     v = tirage.random() if variation is None else variation
     axe = [np.asarray(p, float) for p in axe]
@@ -390,3 +392,5 @@ def tube(F: Forme, axe, rayons, cotes, couche, n=0, graine=0, bouts=(True, True)
             q = [2 * math.pi * i / cotes for i in range(cotes)]
             uv = [(math.cos(t) * rayons[k] + du, math.sin(t) * rayons[k] + dv) for t in q]
             F.plaque([F.points[i] for i in anneau], couche_bout or couche, uv if k else uv[::-1], v, 0.5)
+    for i in range(debut, len(F.faces)) if dedans else ():
+        F.faces[i], F.uvs[i] = F.faces[i][::-1], F.uvs[i][::-1]

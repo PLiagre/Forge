@@ -9,6 +9,7 @@
 float4 _MontNeige;          // couverture 0..1 ; épaisseur au sol, en mètres ; fonte 0..1 ; givre 0..1
 float4 _MontSaison;         // humidité ; feuilles tombées ; verdeur de l'herbe ; lumière derrière les fenêtres
 float4 _MontVent;           // direction xz ; force ; phase en secondes
+float4 _MontArbres;         // feuilles encore aux branches ; leur verdeur ; givre ; neige sur les branches
 float _MontImage;           // le numéro de l'image, sur soixante-quatre
 float _MontMaquette;        // 1 quand une vue du plan est ouverte : la ville pâlit, et seules parlent les teintes de la vue
 float4 _CarteDuCielCadre;   // coin x, coin z, un sur la largeur, 1 si la carte est faite

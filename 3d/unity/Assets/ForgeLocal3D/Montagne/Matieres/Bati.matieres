@@ -216,11 +216,11 @@
    "neige": 0.55,
    "brouiller": 0.0,
    "moyenne": [
-    0.4994,
-    0.4126,
-    0.325
+    0.4952,
+    0.4131,
+    0.3285
    ],
-   "empreinte": "9271d58441f90cd140799739faffc73f0538"
+   "empreinte": "c675fedfc4ab0cd140799739faffc73f0538"
   },
   {
    "id": "tuiles",

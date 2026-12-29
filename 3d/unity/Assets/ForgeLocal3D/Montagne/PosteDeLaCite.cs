@@ -178,11 +178,11 @@ namespace Forge.Montagne
         void Juger(int? lot) { Etat.Jugee = lot; Etat.Changer(); Plan.Choisir(lot is int l ? cite.Contours(ClientCite.MAISON, l) : null); }
         void Entourer() { suivie = null; Plan.Choisir(Etat.Cible is (string ouvrage, int lot) ? cite.Contours(ouvrage, lot) : null); }
 
-        // Le volet a tourné : ce que sa page ne dit plus se relâche. Les parcelles se montrent avec les travaux, et avec ce qu'on y choisit.
+        // Le volet a tourné : ce que sa page ne dit plus se relâche. Les parcelles se montrent nues avec les travaux, et avec ce qu'on y choisit.
         void Tourner(Page avant)
         {
             var page = Volet.Montree; bool choix = EstUnChoix(page); if (!choix && (Etat.Cible != null || Etat.Passant != null)) Etat.Viser(null); if (page?.Nom != PagesDeLaVille.PLAN) Etat.Jugee = null; if (Plan == null) return; if (!choix) Entourer();
-            bool batir = page?.Nom == PagesDeLaVille.TRAVAUX || choix && Construit; if (batir && !trace) { Plan.Refaire(cite.Libre); trace = true; } Plan.Montrer(batir); Etat.Construit = batir;
+            bool batir = page?.Nom == PagesDeLaVille.TRAVAUX || choix && Construit; if (batir && !trace) { Plan.Refaire(cite.Libre); trace = true; } Plan.Montrer(batir); cite.MontrerLesFriches(!batir); Etat.Construit = batir;
         }
 
         public void Construire() { if (Construit) Volet.Fermer(); else if (Plan != null) Volet.Ouvrir(PagesDeLaVille.TRAVAUX); }

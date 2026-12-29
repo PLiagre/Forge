@@ -67,7 +67,8 @@ def etoffe(F, n, nom, coins, plis=(4, 6), souple=None, creux=0.0, onde=0.0, grai
             F.creux.update({i: 0.74 + 0.26 * q[4] * sens if onde else 1.0 for q, i in zip(ligne, rang)})
         for j in range(nz):
             for i in range(nx):
-                quatre = ((j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i))[::sens]
+                # Les deux côtés se coupent sur la même diagonale : une maille gauche ne fait pas passer l'envers devant l'endroit.
+                quatre = ((j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i)) if sens > 0 else ((j, i), (j + 1, i), (j + 1, i + 1), (j, i + 1))
                 F.interieur = tuple(grille[q][k][3] for q, k in quatre)
                 F.face([ids[q][k] for q, k in quatre], "couleurs", [case(nom, grille[q][k][1], grille[q][k][2]) for q, k in quatre], teinte, 0.0, True)
     F.interieur = 0.0
@@ -196,8 +197,8 @@ def rouleau(F, n, couleur, a, b, r, graine):
     ronds = [[F.sommet(p + (e1 * math.cos(2 * math.pi * i / k) + e2 * math.sin(2 * math.pi * i / k)) * r) for i in range(k)] for p in (a, b)]
     for i in range(k):
         j = (i + 1) % k
-        F.face((ronds[0][j], ronds[0][i], ronds[1][i], ronds[1][j]), "couleurs", (case(couleur, (i + 1) / k, 0), case(couleur, i / k, 0), case(couleur, i / k, 1), case(couleur, (i + 1) / k, 1)), teinte, 0.0, True)
-    for rond in (ronds[0], ronds[1][::-1]):
+        F.face((ronds[0][i], ronds[0][j], ronds[1][j], ronds[1][i]), "couleurs", (case(couleur, i / k, 0), case(couleur, (i + 1) / k, 0), case(couleur, (i + 1) / k, 1), case(couleur, i / k, 1)), teinte, 0.0, True)
+    for rond in (ronds[0][::-1], ronds[1]):
         F.plaque([F.points[i] for i in rond], "couleurs", [case(couleur, 0.5 + 0.3 * math.cos(2 * math.pi * i / k), 0.5 + 0.3 * math.sin(2 * math.pi * i / k)) for i in range(k)], teinte * 0.5, 0.0)
 
 

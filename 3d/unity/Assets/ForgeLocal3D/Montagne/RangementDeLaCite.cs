@@ -15,14 +15,18 @@ namespace Forge.Montagne
         public float cap;      // en degrés, comme un lacet de Unity
         public float rayon;    // le sol qu'il prend
         public bool mural;     // pendu à un mur : la terre du sol ne le salit pas
+        public float pente;    // ce que monte par mètre, le long de sa pièce, la terre que suit un bout de haie ou de rang
+        public float taille;   // 1 étant celle de son modèle ; nulle vaut 1
+        public bool friche;    // posé sur une parcelle vide, il s'en va quand on y bâtit
     }
 
     // Où un artisan travaille devant son atelier : sa place, vers où il regarde, et son lot.
     public struct Poste { public int lot; public float2 ou; public float cap; }
 
     // Range les objets de la vie courante là où leur usage les met : du bois près d'une porte, des sacs au grenier, des caisses au
-    // marché, une meule dans la cour d'une étable. Rien ne se pose sur une parcelle libre, ni sur une maison, ni au milieu d'une
-    // rue, ni sur un autre objet. Tout vient du site et des maisons servies : le même jour, la même cité a les mêmes objets.
+    // marché, une meule dans la cour d'une étable. Rien ne se pose sur une maison, ni au milieu d'une rue, ni sur un autre objet ; et
+    // une parcelle libre ne porte que sa friche. Tout vient du site et des maisons servies : le même jour, la même cité a les mêmes
+    // objets.
     public sealed class RangementDeLaCite
     {
         public const float DEVANT = 0.95f;                // ce qu'une façade prend au plus sur sa rue
@@ -36,12 +40,16 @@ namespace Forge.Montagne
         readonly Dictionary<int2, List<float3>> occupes = new Dictionary<int2, List<float3>>(); readonly Dictionary<int2, List<LotDuSite>> lots = new Dictionary<int2, List<LotDuSite>>(); readonly Dictionary<int2, List<float3>> voies = new Dictionary<int2, List<float3>>();
         const float CASE = 8;
 
-        // `arbres` : les pieds des arbres des cours. `libre` : le lot attend sa maison.
-        public RangementDeLaCite(SiteLu site, KitCharge kit, IReadOnlyList<LotDuSite> batis, CiteDeMontagne.Voisinage voisins, Func<LotDuSite, MaisonComposee> maison, Func<float, float, float> sol, IEnumerable<float2> arbres)
+        readonly IReadOnlyList<Scene> scenes;
+
+        // `arbres` : les pieds des arbres que les objets évitent. `scenes` : ce que la ville a fait de ses terrains vides, et des parcelles
+        // que personne n'a prises. `sentiers` : les traces qui vont de leurs portes aux rues ; on n'y pose rien non plus.
+        public RangementDeLaCite(SiteLu site, KitCharge kit, IReadOnlyList<LotDuSite> batis, CiteDeMontagne.Voisinage voisins, Func<LotDuSite, MaisonComposee> maison, Func<float, float, float> sol, IEnumerable<float2> arbres, IReadOnlyList<Scene> scenes, Sentiers sentiers = null)
         {
-            this.site = site; this.kit = kit; this.batis = batis; this.voisins = voisins; this.maison = maison; this.sol = sol; pris = new HashSet<int>(batis.Select(l => l.Rang));
+            this.site = site; this.kit = kit; this.batis = batis; this.voisins = voisins; this.maison = maison; this.sol = sol; this.scenes = scenes; pris = new HashSet<int>(batis.Select(l => l.Rang));
             foreach (var l in site.Lots) { float2 a = P(l.A), b = P(l.B), v = P(l.VersLeFond) * l.Fond; float2 bas = math.min(math.min(a, b), math.min(a + v, b + v)) - 2, haut = math.max(math.max(a, b), math.max(a + v, b + v)) + 2; for (int2 c = Case(bas); c.x <= Case(haut).x; c.x++) for (c.y = Case(bas).y; c.y <= Case(haut).y; c.y++) Dans(lots, c).Add(l); }
             foreach (var r in site.Rues) for (int i = 0; i + 1 < r.Axe.Length; i++) { float2 a = new float2(r.Axe[i].x, r.Axe[i].y), b = new float2(r.Axe[i + 1].x, r.Axe[i + 1].y); int n = (int)math.ceil(math.distance(a, b)); for (int k = 0; k <= n; k++) { float2 p = math.lerp(a, b, k / (float)n); Dans(voies, Case(p)).Add(new float3(p, math.min(VOIE, r.LargeurM / 2 - 0.7f))); } }
+            if (sentiers != null) foreach (var t in sentiers.Traces) for (int i = 0; i + 1 < t.Length; i++) foreach (float k in new[] { 0f, 0.5f }) { float2 p = math.lerp(t[i].ou, t[i + 1].ou, k); Dans(voies, Case(p)).Add(new float3(p, 0.5f)); }
             foreach (var p in arbres) Occuper(p, 0.5f);
             foreach (var c in site.Communs) if (c.Sorte == "puits" || c.Sorte == "fontaine" || c.Sorte == "croix") Occuper(P(c.Milieu), 1.9f);
         }
@@ -53,10 +61,10 @@ namespace Forge.Montagne
         public RangementDeLaCite Ranger(int etapeDeLaForteresse, int etapeDeLEnceinte, Func<OuvrageDuSite, bool> aTerre = null)
         {
             Marche(); Reserves();
-            if (etapeDeLEnceinte > 0) Portes(site.Enceintes[etapeDeLEnceinte - 1]);
+            if (etapeDeLEnceinte > 0) { Portes(site.Enceintes[etapeDeLEnceinte - 1]); Grimper(site.Enceintes[etapeDeLEnceinte - 1]); }
             if (etapeDeLaForteresse > 0) Chateau(o => o.Tient(etapeDeLaForteresse) && (aTerre == null || !aTerre(o)));
             foreach (var l in batis) { var m = maison(l); Facade(l, m); Cote(l, m); Cour(l, m); }
-            Champs();
+            Champs(); Amenager(etapeDeLEnceinte);
             return this;
         }
 
@@ -77,20 +85,19 @@ namespace Forge.Montagne
             return math.min(math.min(x, l.Largeur - x), math.min(z - debut, fin - z));
         }
 
+        // Vrai si rien de ce qui est déjà rangé ne touche cette place.
+        bool Degage(float2 p, float r) { for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) if (occupes.TryGetValue(Case(p) + new int2(i, j), out var o)) foreach (var q in o) if (math.distance(p, q.xy) < r + q.z) return false; return true; }
+
         // Vrai si un objet de rayon r tient là. `a` : le lot qui le porte, dont la maison peut le toucher. `adosse` : il tient dans la
         // largeur de sa façade, et ne touche donc pas les maisons voisines.
         public bool Tient(float2 p, float r, LotDuSite a = null, bool surLaVoie = false, bool adosse = false)
         {
-            for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++)
-            {
-                int2 c = Case(p) + new int2(i, j);
-                if (occupes.TryGetValue(c, out var o)) foreach (var q in o) if (math.distance(p, q.xy) < r + q.z) return false;
-                if (!surLaVoie && voies.TryGetValue(c, out var v)) foreach (var q in v) if (math.distance(p, q.xy) < r * 0.6f + q.z) return false;
-            }
+            if (!Degage(p, r)) return false;
+            if (!surLaVoie) for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) if (voies.TryGetValue(Case(p) + new int2(i, j), out var v)) foreach (var q in v) if (math.distance(p, q.xy) < r * 0.6f + q.z) return false;
             if (lots.TryGetValue(Case(p), out var ici)) foreach (var l in ici)
             {
                 bool bati = pris.Contains(l.Rang); if (a != null && l.Rang == a.Rang || bati && adosse) continue;
-                // Une parcelle libre reste nue, et le devant de sa façade aussi ; une voisine bâtie garde sa maison et sa cour.
+                // Une parcelle libre n'appartient qu'à sa friche, et le devant de sa façade aussi ; une voisine bâtie garde sa maison et sa cour.
                 if (Enfoncement(l, p, bati ? 0 : -MARGE_DE_LOT, l.Fond) > -(adosse ? 0.3f : r) - (bati ? 0 : MARGE_DE_LOT)) return false;
             }
             return true;
@@ -99,12 +106,21 @@ namespace Forge.Montagne
         bool Mettre(string piece, float2 p, float cap, float r, string raison, LotDuSite a = null, bool surLaVoie = false, float assise = 0.3f, bool adosse = false)
         {
             if (!Tient(p, r, a, surLaVoie, adosse)) return false;
-            // Sur une pente, l'objet s'enfonce d'un rien du côté haut plutôt que de flotter de l'autre.
-            float y = math.min(sol(p.x, p.y), math.min(math.min(sol(p.x - assise, p.y), sol(p.x + assise, p.y)), math.min(sol(p.x, p.y - assise), sol(p.x, p.y + assise))));
-            Details.Add(new Detail { piece = piece, ou = new float3(p.x, y, p.y), cap = cap, rayon = r, raison = raison }); Occuper(p, r); return true;
+            Details.Add(new Detail { piece = piece, ou = new float3(p.x, Assise(p, assise), p.y), cap = cap, rayon = r, raison = raison }); Occuper(p, r); return true;
         }
+        // Sur une pente, un objet s'enfonce d'un rien du côté haut plutôt que de flotter de l'autre.
+        float Assise(float2 p, float r) => math.min(sol(p.x, p.y), math.min(math.min(sol(p.x - r, p.y), sol(p.x + r, p.y)), math.min(sol(p.x, p.y - r), sol(p.x, p.y + r))));
 
-        void Pendre(string piece, float3 ou, float cap, string raison) => Details.Add(new Detail { piece = piece, ou = ou, cap = cap, raison = raison, mural = true });
+        void Pendre(string piece, float3 ou, float cap, string raison, float taille = 1) => Details.Add(new Detail { piece = piece, ou = ou, cap = cap, raison = raison, mural = true, taille = taille });
+
+        const float CASSE = 0.6f; // au bord d'une terrasse ou d'un rocher, la terre casse : rien n'y tient
+        // Un module, long d'une travée, suit la pente de la terre entre ses deux bouts.
+        void Aligner(string piece, float2 ou, float cap, float rayon, string raison, bool friche = false)
+        {
+            var p = kit.Piece(kit.Rang(piece)); math.sincos(math.radians(cap), out float si, out float co); float2 d = new float2(co, -si), de = ou + d * p.bas.x, vers = ou + d * p.haut.x; float pente = (sol(vers.x, vers.y) - sol(de.x, de.y)) / (p.haut.x - p.bas.x), y = sol(de.x, de.y) - pente * p.bas.x;
+            if (math.abs(y - sol(ou.x, ou.y)) > CASSE || math.abs(pente) > 1) return;
+            Details.Add(new Detail { piece = piece, ou = new float3(ou.x, y, ou.y), cap = cap, rayon = rayon, raison = raison, pente = pente, friche = friche }); Occuper(ou, rayon);
+        }
 
         void Eclairer(float3 ou, float cap, string raison)
         {
@@ -205,49 +221,106 @@ namespace Forge.Montagne
             if (r.NextFloat() < 0.12f) Adosser("seau", 0.5f, 0.4f, porte, "porte", r.NextFloat(0, 90));
         }
 
-        // Contre un pignon que rien ne touche : l'échelle, le bois, une roue.
+        // Contre un pignon que rien ne touche : ce qui y grimpe, puis l'échelle, le bois, une roue.
         void Cote(LotDuSite l, MaisonComposee m)
         {
             var r = new Random(Graine(l.Rang, 32)); if (l.Profondeur < 6) return;
-            bool escalier = m.poses.Any(p => kit.Piece(p.piece).nom == "escalier_bois");
+            bool escalier = m.poses.Any(p => kit.Piece(p.piece).nom == "escalier_bois"), soigne = l.Classe == "nobles" || l.Classe == "clercs" || l.Classe == "marchands";
             foreach (bool gauche in new[] { true, false })
             {
-                if ((gauche ? voisins.Gauche(l) : voisins.Droite(l)) != null || escalier || r.NextFloat() > 0.62f) continue;
-                float2 u = P(l.Vers) * (gauche ? -1 : 1), v = P(l.VersLeFond), coin = gauche ? P(l.A) : P(l.B); float cap = Cap(gauche ? -v : v); float t = r.NextFloat(); // le dos au mur
-                string piece = t < 0.34f ? "echelle" : t < 0.72f ? "buches_0" : t < 0.84f ? "roue_appuyee" : "outils"; float rayon = piece == "echelle" ? 0.55f : piece == "buches_0" ? 0.9f : 0.65f;
-                float z = r.NextFloat(rayon + 0.6f, l.Profondeur - rayon - 0.4f); float2 mur = coin + v * z + u * 0.02f;
-                // Sa place se juge devant le mur ; il s'y appuie.
-                if (!Tient(mur + u * rayon, rayon, l)) continue;
-                Details.Add(new Detail { piece = piece, ou = new float3(mur.x, math.min(sol(mur.x + u.x * 0.4f, mur.y + u.y * 0.4f), sol(mur.x + u.x * 0.9f, mur.y + u.y * 0.9f)), mur.y), cap = cap, rayon = rayon, raison = "pignon" }); Occuper(mur + u * rayon, rayon);
+                if ((gauche ? voisins.Gauche(l) : voisins.Droite(l)) != null || escalier) continue; float2 u = P(l.Vers) * (gauche ? -1 : 1), v = P(l.VersLeFond), coin = gauche ? P(l.A) : P(l.B); float cap = Cap(gauche ? -v : v); // le dos au mur
+                float Pied(float2 mur) => math.min(sol(mur.x + u.x * 0.4f, mur.y + u.y * 0.4f), sol(mur.x + u.x * 0.9f, mur.y + u.y * 0.9f));
+                // Le lierre ne prend pas de place par terre ; un espalier et une treille, si. Le riche les conduit, ailleurs ils viennent seuls.
+                if (r.NextFloat() < (soigne ? 0.72f : l.Classe == "paysans" ? 0.55f : 0.42f))
+                {
+                    float t = r.NextFloat(), z = r.NextFloat(1.3f, l.Profondeur - 1.5f); float2 mur = coin + v * z + u * 0.02f; string piece = t < (soigne ? 0.34f : 0.12f) ? "espalier" : t < (soigne ? 0.5f : 0.24f) ? "treille" : "lierre_" + r.NextInt(2); float rayon = piece == "treille" ? 1 : 0.6f; bool lierre = piece.StartsWith("lierre", StringComparison.Ordinal);
+                    if (lierre) for (int k = r.NextInt(1, 4); k > 0; k--) { Pendre("lierre_" + r.NextInt(2), new float3(mur.x, Pied(mur), mur.y), cap, "pignon", r.NextFloat(0.85f, 1.35f)); z += r.NextFloat(1.1f, 1.7f); if (z > l.Profondeur - 1) break; mur = coin + v * z + u * 0.02f; }
+                    else if (Tient(mur + u * rayon, rayon, l)) { Details.Add(new Detail { piece = piece, ou = new float3(mur.x, Pied(mur), mur.y), cap = cap, rayon = rayon, raison = "pignon" }); Occuper(mur + u * rayon, rayon); }
+                }
+                if (r.NextFloat() > 0.62f) continue;
+                {
+                    float t = r.NextFloat(); string piece = t < 0.34f ? "echelle" : t < 0.72f ? "buches_0" : t < 0.84f ? "roue_appuyee" : "outils"; float rayon = piece == "echelle" ? 0.55f : piece == "buches_0" ? 0.9f : 0.65f, z = r.NextFloat(rayon + 0.6f, l.Profondeur - rayon - 0.4f); float2 mur = coin + v * z + u * 0.02f;
+                    // Sa place se juge devant le mur ; il s'y appuie.
+                    if (!Tient(mur + u * rayon, rayon, l)) continue; Details.Add(new Detail { piece = piece, ou = new float3(mur.x, Pied(mur), mur.y), cap = cap, rayon = rayon, raison = "pignon" }); Occuper(mur + u * rayon, rayon);
+                }
             }
         }
 
         // ---------- Dans une cour ----------
 
+        // Une chose qu'on garde chez soi : sa pièce, le sol qu'elle prend, la chance de l'y trouver, de combien elle tourne ; `dessins` : elle
+        // en a autant, l'un d'eux se tire.
+        readonly struct Bien { public readonly string piece; public readonly float rayon, chance, jeu; public readonly int dessins; public Bien(string piece, float rayon, float chance, float jeu = 180, int dessins = 0) { this.piece = piece; this.rayon = rayon; this.chance = chance; this.jeu = jeu; this.dessins = dessins; } }
+
+        // Ce que chaque métier sort dans sa cour.
+        static readonly Dictionary<string, Bien[]> DU_METIER = new Dictionary<string, Bien[]>
+        {
+            ["forge"] = new[] { new Bien("tas_de_charbon", 0.95f, 0.9f), new Bien("meule_a_aiguiser", 0.55f, 0.85f), new Bien("tonneau_d_eau", 0.42f, 0.8f), new Bien("pile_de_planches", 1.25f, 0.3f, 10) },
+            ["tannerie"] = new[] { new Bien("cuve_de_tan", 1.05f, 0.95f), new Bien("cuve_de_tan", 1.05f, 0.8f), new Bien("peau_tendue_", 0.75f, 0.95f, 12, 2), new Bien("peau_tendue_", 0.75f, 0.8f, 12, 2), new Bien("chevalet_a_peaux", 0.8f, 0.5f) },
+            ["scierie"] = new[] { new Bien("pile_de_troncs", 1.6f, 0.95f, 10), new Bien("pile_de_planches", 1.25f, 0.95f, 10), new Bien("pile_de_planches", 1.25f, 0.7f, 10) },
+            ["tissage"] = new[] { new Bien("rame_a_drap_", 1.3f, 0.95f, 6, 3), new Bien("rame_a_drap_", 1.3f, 0.7f, 6, 3), new Bien("cuve_de_teinture_", 0.85f, 0.75f, 180, 3), new Bien("ballots", 0.85f, 0.4f, 12) },
+            ["four"] = new[] { new Bien("buches_0", 0.95f, 0.95f, 8), new Bien("sacs_en_tas", 0.85f, 0.7f), new Bien("cuvier", 0.65f, 0.4f) },
+            ["moulin"] = new[] { new Bien("sacs_en_tas", 0.85f, 0.8f), new Bien("mulet_bate", 1.25f, 0.5f) },
+            ["echoppe"] = new[] { new Bien("tonneaux_en_pile", 1.15f, 0.5f, 12), new Bien("ballots", 0.85f, 0.5f, 12), new Bien("caisse_0", 0.46f, 0.6f), new Bien("caisse_1", 0.42f, 0.5f), new Bien("mulet_bate", 1.25f, 0.3f) },
+            ["etable"] = new[] { new Bien("mangeoire", 1.1f, 0.6f, 14), new Bien("auge", 0.85f, 0.6f, 20), new Bien("vache_", 1.35f, 0.65f, 180, 3), new Bien("cheval_", 1.35f, 0.45f, 180, 2), new Bien("fumier", 1.15f, 0.75f, 20) },
+        };
+
+        // Et ce que chacun y garde selon son rang.
+        static readonly Dictionary<string, Bien[]> DU_RANG = new Dictionary<string, Bien[]>
+        {
+            ["nobles"] = new[] { new Bien("carre_de_simples", 1.2f, 0.5f, 0), new Bien("banc_de_pierre", 0.75f, 0.7f, 12), new Bien("cheval_", 1.35f, 0.3f, 180, 2), new Bien("rosiers", 0.55f, 0.8f), new Bien("buis_boule", 0.5f, 0.7f), new Bien("buis_cone", 0.42f, 0.7f), new Bien("rosiers", 0.55f, 0.5f), new Bien("pigeons", 0.55f, 0.4f), new Bien("chien_", 0.5f, 0.3f, 180, 2) },
+            ["marchands"] = new[] { new Bien("tonneaux_en_pile", 1.15f, 0.35f, 12), new Bien("mulet_bate", 1.25f, 0.25f), new Bien("ballots", 0.85f, 0.3f, 12), new Bien("banc", 0.75f, 0.35f, 12), new Bien("rosiers", 0.55f, 0.35f), new Bien("chat", 0.3f, 0.35f) },
+            ["clercs"] = new[] { new Bien("carre_de_simples", 1.2f, 0.65f, 0), new Bien("banc_de_pierre", 0.75f, 0.6f, 12), new Bien("rosiers", 0.55f, 0.6f), new Bien("buis_boule", 0.5f, 0.5f), new Bien("chat", 0.3f, 0.3f), new Bien("pigeons", 0.55f, 0.3f) },
+            ["artisans"] = new[] { new Bien("poulailler", 1, 0.35f, 20), new Bien("tonneau_d_eau", 0.42f, 0.5f), new Bien("cuvier", 0.65f, 0.35f), new Bien("tas_d_ordures", 0.85f, 0.18f), new Bien("chien_", 0.5f, 0.2f, 180, 2), new Bien("chat", 0.3f, 0.2f) },
+            ["tanneurs"] = new[] { new Bien("peau_tendue_", 0.75f, 0.5f, 12, 2), new Bien("tas_d_ordures", 0.85f, 0.5f), new Bien("porc_", 0.8f, 0.35f, 180, 2), new Bien("tonneau_d_eau", 0.42f, 0.5f), new Bien("corbeaux", 0.65f, 0.35f) },
+            ["petites gens"] = new[] { new Bien("soue", 1.4f, 0.3f, 8), new Bien("poulailler", 1, 0.5f, 20), new Bien("fumier", 1.15f, 0.3f, 20), new Bien("tas_d_ordures", 0.85f, 0.4f), new Bien("porc_", 0.8f, 0.4f, 180, 2), new Bien("chevre_0", 0.7f, 0.25f), new Bien("cuvier", 0.65f, 0.4f), new Bien("tonneau_d_eau", 0.42f, 0.5f) },
+            ["paysans"] = new[] { new Bien("soue", 1.4f, 0.4f, 8), new Bien("poulailler", 1, 0.55f, 20), new Bien("fumier", 1.15f, 0.55f, 20), new Bien("colombier", 0.7f, 0.14f), new Bien("auge", 0.85f, 0.35f, 20), new Bien("porc_", 0.8f, 0.45f, 180, 2), new Bien("mouton_", 0.75f, 0.45f, 180, 3), new Bien("chevre_0", 0.7f, 0.3f), new Bien("oie_", 0.45f, 0.4f, 180, 2), new Bien("tonneau_d_eau", 0.42f, 0.45f) },
+        };
+
+        // D'abord le potager, si l'on y bêche ; puis le métier, le rang, et ce que toute maison a chez elle, dans la cour et au bout du jardin.
         void Cour(LotDuSite l, MaisonComposee m)
         {
             float debut = l.Profondeur + (CompositionDeMaison.Adossee(kit, m, l.Profondeur) ? 3.1f : 1.4f);
             float fin = l.Fond - 0.8f; if (fin - debut < 2) return;
-            var r = new Random(Graine(l.Rang, 33)); float2 a = P(l.A), u = P(l.Vers), v = P(l.VersLeFond); float cap = Cap(u); bool campagne = l.Quartier == "village" || l.Quartier == "faubourg";
+            var r = new Random(Graine(l.Rang, 33)); float2 a = P(l.A), u = P(l.Vers), v = P(l.VersLeFond), potager = ReliefDuSite.Potager(l); float cap = Cap(u); bool campagne = l.Quartier == "village" || l.Quartier == "faubourg";
+            var places = new List<float2>(); if (potager.y > 0) { places.Add(new float2(debut, potager.x + 0.3f)); if (fin - potager.y > 1.5f) places.Add(new float2(potager.y, fin)); Becher(l, potager, ref r); } else places.Add(new float2(debut, fin));
             bool Poser(string piece, float rayon, string raison, float tour, float tourne = 0)
             {
-                for (int essai = 0; essai < 6; essai++)
+                for (int essai = 0; essai < 8; essai++)
                 {
-                    float x0 = rayon + 0.5f, x1 = l.Largeur - rayon - 0.5f, z0 = debut + rayon * 0.6f, z1 = fin - rayon; if (x1 < x0 || z1 < z0) return false;
-                    if (Mettre(piece, a + u * r.NextFloat(x0, x1) + v * r.NextFloat(z0, z1), cap + tour + r.NextFloat(-tourne, tourne), rayon, raison, l, false, rayon * 0.6f)) return true;
+                    var q = places[r.NextInt(places.Count)]; float x0 = rayon + 0.5f, x1 = l.Largeur - rayon - 0.5f, z0 = q.x + rayon * 0.6f, z1 = q.y - rayon; if (x1 < x0) return false; if (z1 < z0) continue;
+                    if (Mettre(piece, a + u * r.NextFloat(x0, x1) + v * r.NextFloat(z0, z1), cap + tour + r.NextFloat(-tourne, tourne), rayon, raison, l, false, math.min(0.8f, rayon * 0.6f))) return true;
                 }
                 return false;
             }
+            void Garnir(Dictionary<string, Bien[]> dou, string qui) { if (dou.TryGetValue(qui, out var biens)) foreach (var b in biens) if (r.NextFloat() < b.chance) Poser(b.dessins > 0 ? b.piece + r.NextInt(b.dessins) : b.piece, b.rayon, "cour", 0, b.jeu); }
+            Garnir(DU_METIER, l.Usage);
             if (campagne && (l.Usage == "etable" || l.Niveau == 1) && r.NextFloat() < 0.5f) Poser("meule", 1.7f, "cour", 0, 180);
             if (l.Usage == "etable" && r.NextFloat() < 0.45f) Poser(r.NextFloat() < 0.4f ? "charrette_de_foin" : "charrette", 1.75f, "étable", r.NextBool() ? 0 : 180, 22);
-            if (r.NextFloat() < 0.38f) Poser("billot", 0.95f, "cour", 0, 180);
             if (l.Largeur > 5.6f && r.NextFloat() < (l.Niveau == 3 ? 0.22f : 0.4f)) Poser("linge", 2.25f, "cour", 0, 14);
+            Garnir(DU_RANG, l.Classe);
+            if (r.NextFloat() < 0.38f) Poser("billot", 0.95f, "cour", 0, 180);
             if (r.NextFloat() < 0.34f) Poser("buches_0", 0.95f, "cour", r.NextBool() ? 0 : 90, 8);
-            if (campagne && r.NextFloat() < 0.18f) { float2 midi = new float2(0, -1); Poser("ruches", 1.05f, "cour", Cap(new float2(-midi.y, midi.x)) - cap); } // l'entrée au midi
+            if (r.NextFloat() < (l.Classe == "clercs" ? 0.4f : campagne ? 0.18f : 0.04f)) { float2 midi = new float2(0, -1); Poser("ruches", 1.05f, "cour", Cap(new float2(-midi.y, midi.x)) - cap); } // l'entrée au midi
             if (r.NextFloat() < 0.2f) Poser("brouette", 0.9f, "cour", 0, 180);
             if (l.Usage == "etable" && r.NextFloat() < 0.5f) Poser("foin", 1.0f, "étable", 0, 180);
             if (r.NextFloat() < 0.28f) Poser("tonneau", 0.4f, "cour", 0, 45);
             if (r.NextFloat() < 0.1f) Poser("pots", 0.55f, "cour", 0, 90);
+            if (l.Classe != "nobles" && r.NextFloat() < (campagne ? 0.7f : 0.4f)) for (int k = 0, n = r.NextInt(2, 6); k < n; k++) Poser(k == 1 ? "coq" : "poule_" + r.NextInt(2), 0.3f, "cour", 0, 180);
+        }
+
+        // Les planches d'un potager courent du seuil vers le fond, un légume après l'autre ; l'une d'elles manque : c'est l'allée.
+        void Becher(LotDuSite l, float2 potager, ref Random r)
+        {
+            const float PLANCHE = 1.42f; float2 a = P(l.A), u = P(l.Vers), v = P(l.VersLeFond); float x0 = 1, x1 = l.Largeur - 1, cap = Cap(u) + 90; int n = 1 + (int)math.floor((x1 - x0) / PLANCHE), allee = n > 2 ? r.NextInt(n) : -1, long_ = (int)math.floor((potager.y - potager.x - 1) / KitDeMontagne.TRAVEE); bool riche = l.Classe == "nobles" || l.Classe == "clercs" || l.Classe == "marchands";
+            for (int c = 0; c < n; c++)
+            {
+                if (c == allee) continue; float x = n == 1 ? (x0 + x1) / 2 : math.lerp(x0, x1, c / (n - 1f)); string legume = ScenesDeLaCite.Legume(ref r, riche);
+                for (int k = 0; k < long_; k++)
+                {
+                    if (r.NextFloat() < 0.24f) legume = ScenesDeLaCite.Legume(ref r, riche); float2 p = a + u * x + v * (potager.x + 0.7f + (k + 0.5f) * KitDeMontagne.TRAVEE); if (r.NextFloat() < 0.07f || !Tient(p, 0.6f, l)) continue; Aligner(legume, p, cap, 0.62f, "potager");
+                }
+            }
         }
 
         // ---------- Le marché, les réserves ----------
@@ -322,9 +395,10 @@ namespace Forge.Montagne
                     // On entre et on sort du moulin : sa porte et trois pas devant elle restent libres.
                     float seuil = CompositionDeMaison.Composer(kit, CiteDeMontagne.FicheDuMoulin(c, Graine(i, 90), sol, out var coin)).porte.x; foreach (float pas in new[] { 0.6f, 1.7f, 2.8f }) Occuper(new float2(coin.x, coin.z) + x * seuil - z * pas, 0.7f);
                 }
+                else foreach (float cote in new[] { -0.6f, 0.6f }) Occuper(o + x * cote + z * (devant - 1.3f), 0.32f); // là où l'on pèse le grain
                 for (int k = 0; k < 7; k++) Mettre("sac_" + (k & 1), o + x * ((k % 4) * 0.62f - 2.1f + r.NextFloat(-0.06f, 0.06f)) + z * (devant - 0.35f - (k / 4) * 0.6f), r.NextFloat(0, 360), 0.27f, c.Sorte, null, true);
                 Mettre("tonneau", o + x * 1.9f + z * (devant - 0.4f), 0, 0.4f, c.Sorte, null, true); Mettre("caisse_0", o + x * 2.75f + z * (devant - 0.3f), c.Cap, 0.45f, c.Sorte, null, true);
-                float place = r.NextFloat(-0.5f, 1.5f), tour = c.Cap + 90 + r.NextFloat(-10, 10); foreach (float ecart in new[] { 0, 2.6f, -2.6f, 4 }) if (Mettre("charrette", o + x * (place + ecart) + z * (devant - 3.3f), tour, 1.7f, c.Sorte, null, true, 0.8f)) break;
+                float place = r.NextFloat(-0.5f, 1.5f), tour = c.Cap + 90 + r.NextFloat(-10, 10); foreach (float ecart in new[] { 0, 2.6f, -2.6f, 4 }) if (Mettre("charrette", o + x * (place + ecart) + z * (devant - 4), tour, 2.2f, c.Sorte, null, false, 0.8f)) break;
             }
         }
 
@@ -379,6 +453,41 @@ namespace Forge.Montagne
         }
         // Une étoffe au bout d'une hampe file dans le lit du vent, le même que celui des shaders.
         static readonly float SensDuVent = Cap(new float2(Ambiance.VENT_X, Ambiance.VENT_Z));
+
+        // ---------- Les terrains vides ----------
+
+        // Les scènes se posent en dernier, chacune d'un bloc : ce qui était là avant, un chantier, un puits, un tas de pierres, y garde sa
+        // place, et l'objet qui le toucherait manque. Une cabane adossée à un mur que la ville a démonté s'en va avec lui.
+        void Amenager(int etapeDeLEnceinte)
+        {
+            var debout = etapeDeLEnceinte > 0 ? site.Enceintes[etapeDeLEnceinte - 1].Contour.Select(P).ToArray() : Array.Empty<float2>();
+            foreach (var s in scenes)
+            {
+                if (s.mur is (float2 a, float2 b)) { int k = Array.IndexOf(debout, a); if (k < 0 || k + 1 >= debout.Length || !debout[k + 1].Equals(b)) continue; }
+                bool friche = s.lot >= 0; var ici = s.choses.Where(c => friche ? Degage(c.ou, c.rayon) : Tient(c.ou, c.rayon, null, true)).ToList(); // une friche est chez elle dans sa parcelle
+                foreach (var c in ici)
+                {
+                    if (c.module) { Aligner(c.piece, c.ou, c.cap, c.rayon, s.sorte, friche); continue; }
+                    float assise = Assise(c.ou, math.min(0.8f, c.rayon * 0.55f)); if (sol(c.ou.x, c.ou.y) - assise > CASSE) continue;
+                    Details.Add(new Detail { piece = c.piece, ou = new float3(c.ou.x, assise, c.ou.y), cap = c.cap, rayon = c.rayon, raison = s.sorte, friche = friche }); Occuper(c.ou, c.rayon);
+                }
+            }
+        }
+
+        // Le lierre prend au mur de la ville par longues touffes, sur sa face du dedans surtout ; il laisse voir ses tours et ses portes.
+        void Grimper(EnceinteDuSite e)
+        {
+            var r = new Random(Graine(2, 37));
+            for (int i = 0; i + 1 < e.Contour.Length; i++)
+            {
+                float2 a = P(e.Contour[i]), b = P(e.Contour[i + 1]), d = math.normalize(b - a), dedans = new float2(-d.y, d.x); float long_ = math.distance(a, b);
+                for (float x = 5.4f; x < long_ - 5.4f; x += 1.7f) foreach (bool dehors in new[] { false, true })
+                    {
+                        float2 q = a + d * x; float touffe = noise.snoise(q * 0.045f + (dehors ? 40 : 0)) + 0.35f * noise.snoise(q * 0.27f), t = r.NextFloat(), taille = r.NextFloat(0.9f, 1.25f) + 0.55f * math.saturate(touffe); int dessin = r.NextInt(2); if (touffe < (dehors ? 0.5f : 0.08f) || t > 0.86f) continue;
+                        float2 mur = q + dedans * (dehors ? 0 : Ouvrages.EPAISSEUR), pied = mur + dedans * (dehors ? -0.5f : 0.5f); Pendre("lierre_" + dessin, new float3(mur.x, sol(pied.x, pied.y) - 0.1f, mur.y), Cap(dehors ? d : -d), "murs", taille);
+                    }
+            }
+        }
 
         // ---------- Les champs moissonnés ----------
 

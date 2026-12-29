@@ -22,7 +22,6 @@ float Serre(ArbrePlante a) { return floor(a.hasard) / 7; }
 // Ce qui reste de lumière à cette hauteur d'un arbre (0 au pied, 1 à la cime) dans un bois plus ou moins serré.
 half JourDuBois(half haut, half serre) { return lerp(1, smoothstep(-0.12, 0.95, haut), serre * 0.82); }
 
-float4 _MontArbres;         // feuilles encore aux branches ; leur verdeur ; givre ; neige sur les branches
 float4 _EssenceRoux[32];    // la couleur d'automne ; 1 si l'essence perd ses feuilles
 float4 _EssenceOr[32];      // l'autre bout de sa palette ; libre
 float4 _EssenceForme[32];   // hauteur du milieu du cliché ; demi-côté du cliché ; rangée du cliché ; libre
