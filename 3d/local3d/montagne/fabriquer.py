@@ -198,7 +198,7 @@ def fabriquer(familles):
 # ---------- L'aperçu ----------
 
 TEINTES = {"enduit": (0.78, 0.70, 0.56), "torchis": (0.62, 0.47, 0.30), "poutre": (0.26, 0.18, 0.12), "planches": (0.24, 0.18, 0.13),
-           "rondins": (0.3, 0.22, 0.16), "pierre_taille": (0.62, 0.58, 0.5), "toile": (0.55, 0.45, 0.33)}
+           "rondins": (0.3, 0.22, 0.16), "pierre_taille": (0.62, 0.58, 0.5), "toile": (0.55, 0.45, 0.33), "tuiles": (0.46, 0.25, 0.17)}
 
 
 def _materiau_d_apercu(m, couche):

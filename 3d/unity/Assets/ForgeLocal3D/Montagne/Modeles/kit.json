@@ -21,7 +21,8 @@
   "verre",
   "toile",
   "bois_clair",
-  "couleurs"
+  "couleurs",
+  "tuiles"
  ],
  "pieces": {
   "aisselier": {
@@ -212,6 +213,25 @@
     1.244,
     1.238,
     0.763
+   ]
+  },
+  "borne": {
+   "famille": "murets",
+   "travees": 0,
+   "triangles": [
+    79,
+    28,
+    18
+   ],
+   "bas": [
+    -0.182,
+    -0.194,
+    -0.35
+   ],
+   "haut": [
+    0.195,
+    0.196,
+    0.62
    ]
   },
   "brouette": {
@@ -2855,6 +2875,44 @@
     0.934
    ]
   },
+  "guette_ardoise": {
+   "famille": "tourelles",
+   "travees": 0,
+   "triangles": [
+    4032,
+    527,
+    145
+   ],
+   "bas": [
+    -1.243,
+    -1.247,
+    -1.5
+   ],
+   "haut": [
+    1.243,
+    1.247,
+    6.63
+   ]
+  },
+  "guette_tuiles": {
+   "famille": "tourelles",
+   "travees": 0,
+   "triangles": [
+    3824,
+    527,
+    145
+   ],
+   "bas": [
+    -1.243,
+    -1.252,
+    -1.5
+   ],
+   "haut": [
+    1.243,
+    1.252,
+    6.63
+   ]
+  },
   "hache": {
    "famille": "ateliers",
    "travees": 0,
@@ -3045,6 +3103,25 @@
     2.009
    ]
   },
+  "lucarne_tuiles": {
+   "famille": "toits",
+   "travees": 1,
+   "triangles": [
+    395,
+    161,
+    33
+   ],
+   "bas": [
+    -0.875,
+    -0.247,
+    0.0
+   ],
+   "haut": [
+    0.875,
+    1.74,
+    1.815
+   ]
+  },
   "marteau": {
    "famille": "ateliers",
    "travees": 0,
@@ -3102,6 +3179,82 @@
     0.108
    ]
   },
+  "mur_de_clos_0": {
+   "famille": "murets",
+   "travees": 1,
+   "triangles": [
+    1188,
+    24,
+    16
+   ],
+   "bas": [
+    -0.001,
+    -0.296,
+    -0.7
+   ],
+   "haut": [
+    1.503,
+    0.297,
+    2.199
+   ]
+  },
+  "mur_de_clos_1": {
+   "famille": "murets",
+   "travees": 1,
+   "triangles": [
+    1188,
+    24,
+    16
+   ],
+   "bas": [
+    -0.007,
+    -0.296,
+    -0.7
+   ],
+   "haut": [
+    1.506,
+    0.294,
+    2.198
+   ]
+  },
+  "mur_enduit_0": {
+   "famille": "murets",
+   "travees": 1,
+   "triangles": [
+    1188,
+    24,
+    16
+   ],
+   "bas": [
+    -0.002,
+    -0.295,
+    -0.7
+   ],
+   "haut": [
+    1.507,
+    0.295,
+    2.199
+   ]
+  },
+  "mur_enduit_1": {
+   "famille": "murets",
+   "travees": 1,
+   "triangles": [
+    1188,
+    24,
+    16
+   ],
+   "bas": [
+    -0.005,
+    -0.294,
+    -0.7
+   ],
+   "haut": [
+    1.504,
+    0.296,
+    2.208
+   ]
+  },
   "mur_rompu_0": {
    "famille": "feu",
    "travees": 1,
@@ -3138,6 +3291,44 @@
     1.501,
     0.479,
     2.16
+   ]
+  },
+  "muret_0": {
+   "famille": "murets",
+   "travees": 1,
+   "triangles": [
+    1264,
+    140,
+    6
+   ],
+   "bas": [
+    -0.003,
+    -0.268,
+    -0.7
+   ],
+   "haut": [
+    1.504,
+    0.278,
+    0.919
+   ]
+  },
+  "muret_1": {
+   "famille": "murets",
+   "travees": 1,
+   "triangles": [
+    1274,
+    140,
+    6
+   ],
+   "bas": [
+    -0.006,
+    -0.264,
+    -0.7
+   ],
+   "haut": [
+    1.505,
+    0.267,
+    0.915
    ]
   },
   "muret_rompu_0": {
@@ -3596,6 +3787,25 @@
     2.817
    ]
   },
+  "pignon_colombage_3_demi": {
+   "famille": "bouts",
+   "travees": 3,
+   "triangles": [
+    766,
+    192,
+    44
+   ],
+   "bas": [
+    -0.023,
+    -0.198,
+    -0.076
+   ],
+   "haut": [
+    4.523,
+    0.123,
+    1.372
+   ]
+  },
   "pignon_colombage_4": {
    "famille": "pignons",
    "travees": 4,
@@ -3613,6 +3823,25 @@
     6.023,
     0.131,
     3.793
+   ]
+  },
+  "pignon_colombage_4_demi": {
+   "famille": "bouts",
+   "travees": 4,
+   "triangles": [
+    1436,
+    286,
+    56
+   ],
+   "bas": [
+    -0.023,
+    -0.105,
+    -0.076
+   ],
+   "haut": [
+    6.023,
+    0.13,
+    2.014
    ]
   },
   "pignon_colombage_5": {
@@ -3634,6 +3863,25 @@
     4.826
    ]
   },
+  "pignon_colombage_5_demi": {
+   "famille": "bouts",
+   "travees": 5,
+   "triangles": [
+    1898,
+    298,
+    60
+   ],
+   "bas": [
+    -0.023,
+    -0.105,
+    -0.076
+   ],
+   "haut": [
+    7.523,
+    0.13,
+    2.736
+   ]
+  },
   "pignon_colombage_6": {
    "famille": "pignons",
    "travees": 6,
@@ -3651,6 +3899,25 @@
     9.023,
     0.13,
     5.858
+   ]
+  },
+  "pignon_colombage_6_demi": {
+   "famille": "bouts",
+   "travees": 6,
+   "triangles": [
+    2298,
+    310,
+    64
+   ],
+   "bas": [
+    -0.023,
+    -0.159,
+    -0.076
+   ],
+   "haut": [
+    9.023,
+    0.13,
+    3.517
    ]
   },
   "pignon_enduit_3": {
@@ -3672,6 +3939,25 @@
     2.817
    ]
   },
+  "pignon_enduit_3_demi": {
+   "famille": "bouts",
+   "travees": 3,
+   "triangles": [
+    344,
+    72,
+    20
+   ],
+   "bas": [
+    0.0,
+    -0.095,
+    0.0
+   ],
+   "haut": [
+    4.5,
+    0.155,
+    1.358
+   ]
+  },
   "pignon_enduit_4": {
    "famille": "pignons",
    "travees": 4,
@@ -3689,6 +3975,25 @@
     6.0,
     0.156,
     3.702
+   ]
+  },
+  "pignon_enduit_4_demi": {
+   "famille": "bouts",
+   "travees": 4,
+   "triangles": [
+    590,
+    94,
+    20
+   ],
+   "bas": [
+    0.0,
+    -0.094,
+    0.0
+   ],
+   "haut": [
+    6.0,
+    0.155,
+    2.006
    ]
   },
   "pignon_enduit_5": {
@@ -3710,6 +4015,25 @@
     4.734
    ]
   },
+  "pignon_enduit_5_demi": {
+   "famille": "bouts",
+   "travees": 5,
+   "triangles": [
+    842,
+    94,
+    20
+   ],
+   "bas": [
+    0.0,
+    -0.094,
+    0.0
+   ],
+   "haut": [
+    7.5,
+    0.155,
+    2.723
+   ]
+  },
   "pignon_enduit_6": {
    "famille": "pignons",
    "travees": 6,
@@ -3727,6 +4051,25 @@
     9.0,
     0.154,
     5.767
+   ]
+  },
+  "pignon_enduit_6_demi": {
+   "famille": "bouts",
+   "travees": 6,
+   "triangles": [
+    1062,
+    94,
+    20
+   ],
+   "bas": [
+    0.0,
+    -0.088,
+    0.0
+   ],
+   "haut": [
+    9.0,
+    0.154,
+    3.508
    ]
   },
   "pignon_planches_3": {
@@ -3748,6 +4091,25 @@
     2.817
    ]
   },
+  "pignon_planches_3_demi": {
+   "famille": "bouts",
+   "travees": 3,
+   "triangles": [
+    294,
+    136,
+    10
+   ],
+   "bas": [
+    0.0,
+    -0.03,
+    0.0
+   ],
+   "haut": [
+    4.5,
+    0.036,
+    1.358
+   ]
+  },
   "pignon_planches_4": {
    "famille": "pignons",
    "travees": 4,
@@ -3765,6 +4127,25 @@
     6.0,
     0.13,
     3.849
+   ]
+  },
+  "pignon_planches_4_demi": {
+   "famille": "bouts",
+   "travees": 4,
+   "triangles": [
+    1076,
+    316,
+    28
+   ],
+   "bas": [
+    0.0,
+    -0.159,
+    0.0
+   ],
+   "haut": [
+    6.0,
+    0.131,
+    2.006
    ]
   },
   "pignon_planches_5": {
@@ -3786,6 +4167,25 @@
     4.881
    ]
   },
+  "pignon_planches_5_demi": {
+   "famille": "bouts",
+   "travees": 5,
+   "triangles": [
+    1376,
+    364,
+    28
+   ],
+   "bas": [
+    0.0,
+    -0.107,
+    0.0
+   ],
+   "haut": [
+    7.5,
+    0.13,
+    2.723
+   ]
+  },
   "pignon_planches_6": {
    "famille": "pignons",
    "travees": 6,
@@ -3803,6 +4203,25 @@
     9.0,
     0.13,
     5.913
+   ]
+  },
+  "pignon_planches_6_demi": {
+   "famille": "bouts",
+   "travees": 6,
+   "triangles": [
+    1638,
+    406,
+    28
+   ],
+   "bas": [
+    0.0,
+    -0.159,
+    0.0
+   ],
+   "haut": [
+    9.0,
+    0.13,
+    3.508
    ]
   },
   "pignon_rempart_3": {
@@ -3900,6 +4319,25 @@
     2.817
    ]
   },
+  "pignon_torchis_3_demi": {
+   "famille": "bouts",
+   "travees": 3,
+   "triangles": [
+    726,
+    168,
+    40
+   ],
+   "bas": [
+    -0.023,
+    -0.105,
+    -0.076
+   ],
+   "haut": [
+    4.523,
+    0.123,
+    1.366
+   ]
+  },
   "pignon_torchis_4": {
    "famille": "pignons",
    "travees": 4,
@@ -3917,6 +4355,25 @@
     6.023,
     0.13,
     3.793
+   ]
+  },
+  "pignon_torchis_4_demi": {
+   "famille": "bouts",
+   "travees": 4,
+   "triangles": [
+    1216,
+    214,
+    44
+   ],
+   "bas": [
+    -0.023,
+    -0.105,
+    -0.076
+   ],
+   "haut": [
+    6.023,
+    0.13,
+    2.017
    ]
   },
   "pignon_torchis_5": {
@@ -3938,6 +4395,25 @@
     4.826
    ]
   },
+  "pignon_torchis_5_demi": {
+   "famille": "bouts",
+   "travees": 5,
+   "triangles": [
+    1618,
+    226,
+    48
+   ],
+   "bas": [
+    -0.023,
+    -0.105,
+    -0.076
+   ],
+   "haut": [
+    7.523,
+    0.13,
+    2.737
+   ]
+  },
   "pignon_torchis_6": {
    "famille": "pignons",
    "travees": 6,
@@ -3955,6 +4431,44 @@
     9.023,
     0.13,
     5.858
+   ]
+  },
+  "pignon_torchis_6_demi": {
+   "famille": "bouts",
+   "travees": 6,
+   "triangles": [
+    1878,
+    226,
+    48
+   ],
+   "bas": [
+    -0.023,
+    -0.105,
+    -0.076
+   ],
+   "haut": [
+    9.023,
+    0.13,
+    3.518
+   ]
+  },
+  "pilier_de_clos": {
+   "famille": "murets",
+   "travees": 0,
+   "triangles": [
+    202,
+    34,
+    34
+   ],
+   "bas": [
+    -0.345,
+    -0.345,
+    -0.701
+   ],
+   "haut": [
+    0.343,
+    0.345,
+    2.76
    ]
   },
   "pince": {
@@ -5762,6 +6276,25 @@
     0.025
    ]
   },
+  "tete_de_muret": {
+   "famille": "murets",
+   "travees": 0,
+   "triangles": [
+    160,
+    28,
+    28
+   ],
+   "bas": [
+    -0.2,
+    -0.315,
+    -0.7
+   ],
+   "haut": [
+    0.225,
+    0.309,
+    0.852
+   ]
+  },
   "toit_ardoise_3_avant": {
    "famille": "toits",
    "travees": 3,
@@ -5796,6 +6329,44 @@
    ],
    "haut": [
     4.929,
+    1.535,
+    3.013
+   ]
+  },
+  "toit_ardoise_3_croupe": {
+   "famille": "bouts",
+   "travees": 3,
+   "triangles": [
+    2685,
+    541,
+    29
+   ],
+   "bas": [
+    -0.465,
+    -0.337,
+    -0.296
+   ],
+   "haut": [
+    4.965,
+    1.56,
+    2.957
+   ]
+  },
+  "toit_ardoise_3_demi": {
+   "famille": "bouts",
+   "travees": 3,
+   "triangles": [
+    2744,
+    544,
+    62
+   ],
+   "bas": [
+    -0.452,
+    -0.458,
+    -0.368
+   ],
+   "haut": [
+    4.952,
     1.535,
     3.013
    ]
@@ -5857,6 +6428,44 @@
     4.046
    ]
   },
+  "toit_ardoise_4_croupe": {
+   "famille": "bouts",
+   "travees": 4,
+   "triangles": [
+    5588,
+    750,
+    44
+   ],
+   "bas": [
+    -0.466,
+    -0.351,
+    -0.296
+   ],
+   "haut": [
+    6.466,
+    3.034,
+    4.046
+   ]
+  },
+  "toit_ardoise_4_demi": {
+   "famille": "bouts",
+   "travees": 4,
+   "triangles": [
+    3386,
+    628,
+    62
+   ],
+   "bas": [
+    -0.452,
+    -0.458,
+    -0.368
+   ],
+   "haut": [
+    6.452,
+    1.534,
+    4.046
+   ]
+  },
   "toit_ardoise_4_plat": {
    "famille": "toits",
    "travees": 4,
@@ -5911,6 +6520,44 @@
    "haut": [
     7.932,
     1.535,
+    5.078
+   ]
+  },
+  "toit_ardoise_5_croupe": {
+   "famille": "bouts",
+   "travees": 5,
+   "triangles": [
+    6858,
+    872,
+    44
+   ],
+   "bas": [
+    -0.466,
+    -0.348,
+    -0.296
+   ],
+   "haut": [
+    7.966,
+    3.034,
+    5.078
+   ]
+  },
+  "toit_ardoise_5_demi": {
+   "famille": "bouts",
+   "travees": 5,
+   "triangles": [
+    3963,
+    700,
+    62
+   ],
+   "bas": [
+    -0.452,
+    -0.458,
+    -0.368
+   ],
+   "haut": [
+    7.952,
+    1.537,
     5.078
    ]
   },
@@ -5971,6 +6618,44 @@
     6.11
    ]
   },
+  "toit_ardoise_6_croupe": {
+   "famille": "bouts",
+   "travees": 6,
+   "triangles": [
+    8242,
+    991,
+    29
+   ],
+   "bas": [
+    -0.465,
+    -0.337,
+    -0.296
+   ],
+   "haut": [
+    9.465,
+    3.06,
+    6.054
+   ]
+  },
+  "toit_ardoise_6_demi": {
+   "famille": "bouts",
+   "travees": 6,
+   "triangles": [
+    4617,
+    780,
+    62
+   ],
+   "bas": [
+    -0.452,
+    -0.458,
+    -0.368
+   ],
+   "haut": [
+    9.452,
+    1.548,
+    6.109
+   ]
+  },
   "toit_ardoise_6_plat": {
    "famille": "toits",
    "travees": 6,
@@ -6028,6 +6713,44 @@
     2.983
    ]
   },
+  "toit_bardeaux_3_croupe": {
+   "famille": "bouts",
+   "travees": 3,
+   "triangles": [
+    3138,
+    517,
+    29
+   ],
+   "bas": [
+    -0.472,
+    -0.346,
+    -0.296
+   ],
+   "haut": [
+    4.972,
+    1.569,
+    2.963
+   ]
+  },
+  "toit_bardeaux_3_demi": {
+   "famille": "bouts",
+   "travees": 3,
+   "triangles": [
+    3187,
+    527,
+    53
+   ],
+   "bas": [
+    -0.452,
+    -0.467,
+    -0.368
+   ],
+   "haut": [
+    4.952,
+    1.5,
+    2.981
+   ]
+  },
   "toit_bardeaux_3_plat": {
    "famille": "toits",
    "travees": 3,
@@ -6081,6 +6804,44 @@
    ],
    "haut": [
     6.445,
+    1.5,
+    4.013
+   ]
+  },
+  "toit_bardeaux_4_croupe": {
+   "famille": "bouts",
+   "travees": 4,
+   "triangles": [
+    6699,
+    717,
+    35
+   ],
+   "bas": [
+    -0.473,
+    -0.359,
+    -0.296
+   ],
+   "haut": [
+    6.473,
+    3.0,
+    4.015
+   ]
+  },
+  "toit_bardeaux_4_demi": {
+   "famille": "bouts",
+   "travees": 4,
+   "triangles": [
+    3939,
+    603,
+    53
+   ],
+   "bas": [
+    -0.452,
+    -0.467,
+    -0.368
+   ],
+   "haut": [
+    6.452,
     1.5,
     4.013
    ]
@@ -6142,6 +6903,44 @@
     5.046
    ]
   },
+  "toit_bardeaux_5_croupe": {
+   "famille": "bouts",
+   "travees": 5,
+   "triangles": [
+    8178,
+    831,
+    35
+   ],
+   "bas": [
+    -0.473,
+    -0.357,
+    -0.296
+   ],
+   "haut": [
+    7.973,
+    3.0,
+    5.045
+   ]
+  },
+  "toit_bardeaux_5_demi": {
+   "famille": "bouts",
+   "travees": 5,
+   "triangles": [
+    4671,
+    667,
+    53
+   ],
+   "bas": [
+    -0.452,
+    -0.467,
+    -0.368
+   ],
+   "haut": [
+    7.952,
+    1.5,
+    5.045
+   ]
+  },
   "toit_bardeaux_5_plat": {
    "famille": "toits",
    "travees": 5,
@@ -6196,6 +6995,44 @@
    "haut": [
     9.44,
     1.5,
+    6.078
+   ]
+  },
+  "toit_bardeaux_6_croupe": {
+   "famille": "bouts",
+   "travees": 6,
+   "triangles": [
+    9774,
+    935,
+    29
+   ],
+   "bas": [
+    -0.472,
+    -0.346,
+    -0.296
+   ],
+   "haut": [
+    9.472,
+    3.069,
+    6.06
+   ]
+  },
+  "toit_bardeaux_6_demi": {
+   "famille": "bouts",
+   "travees": 6,
+   "triangles": [
+    5502,
+    735,
+    53
+   ],
+   "bas": [
+    -0.452,
+    -0.467,
+    -0.368
+   ],
+   "haut": [
+    9.452,
+    1.513,
     6.078
    ]
   },
@@ -6256,6 +7093,44 @@
     3.673
    ]
   },
+  "toit_chaume_3_croupe": {
+   "famille": "bouts",
+   "travees": 3,
+   "triangles": [
+    1618,
+    331,
+    41
+   ],
+   "bas": [
+    -0.586,
+    -0.492,
+    -0.296
+   ],
+   "haut": [
+    5.087,
+    1.722,
+    3.236
+   ]
+  },
+  "toit_chaume_3_demi": {
+   "famille": "bouts",
+   "travees": 3,
+   "triangles": [
+    1827,
+    429,
+    79
+   ],
+   "bas": [
+    -0.573,
+    -0.622,
+    -0.368
+   ],
+   "haut": [
+    5.073,
+    1.518,
+    3.673
+   ]
+  },
   "toit_chaume_3_plat": {
    "famille": "toits",
    "travees": 3,
@@ -6311,6 +7186,44 @@
     6.574,
     1.514,
     4.705
+   ]
+  },
+  "toit_chaume_4_croupe": {
+   "famille": "bouts",
+   "travees": 4,
+   "triangles": [
+    2799,
+    534,
+    53
+   ],
+   "bas": [
+    -0.589,
+    -0.503,
+    -0.296
+   ],
+   "haut": [
+    6.589,
+    3.016,
+    4.705
+   ]
+  },
+  "toit_chaume_4_demi": {
+   "famille": "bouts",
+   "travees": 4,
+   "triangles": [
+    1846,
+    412,
+    79
+   ],
+   "bas": [
+    -0.573,
+    -0.616,
+    -0.368
+   ],
+   "haut": [
+    6.573,
+    1.519,
+    4.462
    ]
   },
   "toit_chaume_4_plat": {
@@ -6370,6 +7283,44 @@
     5.737
    ]
   },
+  "toit_chaume_5_croupe": {
+   "famille": "bouts",
+   "travees": 5,
+   "triangles": [
+    2953,
+    556,
+    53
+   ],
+   "bas": [
+    -0.588,
+    -0.501,
+    -0.296
+   ],
+   "haut": [
+    8.089,
+    3.019,
+    5.495
+   ]
+  },
+  "toit_chaume_5_demi": {
+   "famille": "bouts",
+   "travees": 5,
+   "triangles": [
+    1921,
+    412,
+    79
+   ],
+   "bas": [
+    -0.573,
+    -0.616,
+    -0.368
+   ],
+   "haut": [
+    8.073,
+    1.517,
+    5.491
+   ]
+  },
   "toit_chaume_5_plat": {
    "famille": "toits",
    "travees": 5,
@@ -6427,6 +7378,44 @@
     6.77
    ]
   },
+  "toit_chaume_6_croupe": {
+   "famille": "bouts",
+   "travees": 6,
+   "triangles": [
+    3152,
+    575,
+    41
+   ],
+   "bas": [
+    -0.586,
+    -0.492,
+    -0.296
+   ],
+   "haut": [
+    9.587,
+    3.222,
+    6.333
+   ]
+  },
+  "toit_chaume_6_demi": {
+   "famille": "bouts",
+   "travees": 6,
+   "triangles": [
+    2008,
+    423,
+    79
+   ],
+   "bas": [
+    -0.573,
+    -0.616,
+    -0.368
+   ],
+   "haut": [
+    9.573,
+    1.661,
+    6.522
+   ]
+  },
   "toit_chaume_6_plat": {
    "famille": "toits",
    "travees": 6,
@@ -6444,6 +7433,386 @@
     9.561,
     0.032,
     6.522
+   ]
+  },
+  "toit_tuiles_3_avant": {
+   "famille": "toits",
+   "travees": 3,
+   "triangles": [
+    888,
+    331,
+    37
+   ],
+   "bas": [
+    -0.452,
+    -0.407,
+    -0.368
+   ],
+   "haut": [
+    4.952,
+    0.1,
+    3.013
+   ]
+  },
+  "toit_tuiles_3_courant": {
+   "famille": "toits",
+   "travees": 3,
+   "triangles": [
+    2252,
+    297,
+    25
+   ],
+   "bas": [
+    -0.441,
+    -0.005,
+    -0.296
+   ],
+   "haut": [
+    4.936,
+    1.535,
+    3.013
+   ]
+  },
+  "toit_tuiles_3_croupe": {
+   "famille": "bouts",
+   "travees": 3,
+   "triangles": [
+    3468,
+    517,
+    29
+   ],
+   "bas": [
+    -0.498,
+    -0.379,
+    -0.327
+   ],
+   "haut": [
+    4.998,
+    1.597,
+    2.978
+   ]
+  },
+  "toit_tuiles_3_demi": {
+   "famille": "bouts",
+   "travees": 3,
+   "triangles": [
+    3438,
+    524,
+    62
+   ],
+   "bas": [
+    -0.452,
+    -0.501,
+    -0.368
+   ],
+   "haut": [
+    4.952,
+    1.535,
+    3.013
+   ]
+  },
+  "toit_tuiles_3_plat": {
+   "famille": "toits",
+   "travees": 3,
+   "triangles": [
+    446,
+    277,
+    33
+   ],
+   "bas": [
+    -0.433,
+    -0.091,
+    -0.336
+   ],
+   "haut": [
+    4.93,
+    0.048,
+    3.012
+   ]
+  },
+  "toit_tuiles_4_avant": {
+   "famille": "toits",
+   "travees": 4,
+   "triangles": [
+    1048,
+    395,
+    37
+   ],
+   "bas": [
+    -0.452,
+    -0.407,
+    -0.368
+   ],
+   "haut": [
+    6.452,
+    0.1,
+    4.046
+   ]
+  },
+  "toit_tuiles_4_courant": {
+   "famille": "toits",
+   "travees": 4,
+   "triangles": [
+    2832,
+    361,
+    25
+   ],
+   "bas": [
+    -0.439,
+    -0.005,
+    -0.296
+   ],
+   "haut": [
+    6.436,
+    1.535,
+    4.046
+   ]
+  },
+  "toit_tuiles_4_croupe": {
+   "famille": "bouts",
+   "travees": 4,
+   "triangles": [
+    7279,
+    714,
+    44
+   ],
+   "bas": [
+    -0.499,
+    -0.392,
+    -0.327
+   ],
+   "haut": [
+    6.499,
+    3.034,
+    4.046
+   ]
+  },
+  "toit_tuiles_4_demi": {
+   "famille": "bouts",
+   "travees": 4,
+   "triangles": [
+    4300,
+    600,
+    62
+   ],
+   "bas": [
+    -0.452,
+    -0.501,
+    -0.368
+   ],
+   "haut": [
+    6.452,
+    1.534,
+    4.046
+   ]
+  },
+  "toit_tuiles_4_plat": {
+   "famille": "toits",
+   "travees": 4,
+   "triangles": [
+    530,
+    341,
+    33
+   ],
+   "bas": [
+    -0.441,
+    -0.091,
+    -0.336
+   ],
+   "haut": [
+    6.436,
+    0.048,
+    4.044
+   ]
+  },
+  "toit_tuiles_5_avant": {
+   "famille": "toits",
+   "travees": 5,
+   "triangles": [
+    1180,
+    451,
+    37
+   ],
+   "bas": [
+    -0.452,
+    -0.407,
+    -0.368
+   ],
+   "haut": [
+    7.952,
+    0.1,
+    5.078
+   ]
+  },
+  "toit_tuiles_5_courant": {
+   "famille": "toits",
+   "travees": 5,
+   "triangles": [
+    3340,
+    417,
+    25
+   ],
+   "bas": [
+    -0.439,
+    -0.005,
+    -0.296
+   ],
+   "haut": [
+    7.94,
+    1.535,
+    5.078
+   ]
+  },
+  "toit_tuiles_5_croupe": {
+   "famille": "bouts",
+   "travees": 5,
+   "triangles": [
+    8941,
+    828,
+    44
+   ],
+   "bas": [
+    -0.498,
+    -0.389,
+    -0.327
+   ],
+   "haut": [
+    7.999,
+    3.034,
+    5.078
+   ]
+  },
+  "toit_tuiles_5_demi": {
+   "famille": "bouts",
+   "travees": 5,
+   "triangles": [
+    5107,
+    664,
+    62
+   ],
+   "bas": [
+    -0.452,
+    -0.501,
+    -0.368
+   ],
+   "haut": [
+    7.952,
+    1.537,
+    5.078
+   ]
+  },
+  "toit_tuiles_5_plat": {
+   "famille": "toits",
+   "travees": 5,
+   "triangles": [
+    586,
+    397,
+    33
+   ],
+   "bas": [
+    -0.432,
+    -0.091,
+    -0.336
+   ],
+   "haut": [
+    7.93,
+    0.048,
+    5.076
+   ]
+  },
+  "toit_tuiles_6_avant": {
+   "famille": "toits",
+   "travees": 6,
+   "triangles": [
+    1332,
+    515,
+    37
+   ],
+   "bas": [
+    -0.452,
+    -0.407,
+    -0.368
+   ],
+   "haut": [
+    9.452,
+    0.1,
+    6.11
+   ]
+  },
+  "toit_tuiles_6_courant": {
+   "famille": "toits",
+   "travees": 6,
+   "triangles": [
+    3920,
+    481,
+    25
+   ],
+   "bas": [
+    -0.431,
+    -0.005,
+    -0.296
+   ],
+   "haut": [
+    9.435,
+    1.535,
+    6.11
+   ]
+  },
+  "toit_tuiles_6_croupe": {
+   "famille": "bouts",
+   "travees": 6,
+   "triangles": [
+    10750,
+    935,
+    29
+   ],
+   "bas": [
+    -0.498,
+    -0.379,
+    -0.327
+   ],
+   "haut": [
+    9.498,
+    3.098,
+    6.075
+   ]
+  },
+  "toit_tuiles_6_demi": {
+   "famille": "bouts",
+   "travees": 6,
+   "triangles": [
+    5923,
+    732,
+    62
+   ],
+   "bas": [
+    -0.452,
+    -0.501,
+    -0.368
+   ],
+   "haut": [
+    9.452,
+    1.548,
+    6.109
+   ]
+  },
+  "toit_tuiles_6_plat": {
+   "famille": "toits",
+   "travees": 6,
+   "triangles": [
+    650,
+    461,
+    33
+   ],
+   "bas": [
+    -0.43,
+    -0.091,
+    -0.336
+   ],
+   "haut": [
+    9.427,
+    0.048,
+    6.109
    ]
   },
   "tonneau": {
@@ -6596,6 +7965,82 @@
     3.954,
     3.978,
     10.243
+   ]
+  },
+  "tourelle_etage": {
+   "famille": "tourelles",
+   "travees": 0,
+   "triangles": [
+    2428,
+    284,
+    34
+   ],
+   "bas": [
+    -1.196,
+    -1.196,
+    0.0
+   ],
+   "haut": [
+    1.238,
+    1.196,
+    2.87
+   ]
+  },
+  "tourelle_rdc": {
+   "famille": "tourelles",
+   "travees": 0,
+   "triangles": [
+    3906,
+    208,
+    38
+   ],
+   "bas": [
+    -1.196,
+    -1.225,
+    -2.6
+   ],
+   "haut": [
+    1.196,
+    1.196,
+    3.17
+   ]
+  },
+  "tourelle_toit_ardoise": {
+   "famille": "tourelles",
+   "travees": 0,
+   "triangles": [
+    2916,
+    256,
+    63
+   ],
+   "bas": [
+    -1.516,
+    -1.527,
+    -0.16
+   ],
+   "haut": [
+    1.511,
+    1.522,
+    4.48
+   ]
+  },
+  "tourelle_toit_tuiles": {
+   "famille": "tourelles",
+   "travees": 0,
+   "triangles": [
+    2708,
+    256,
+    63
+   ],
+   "bas": [
+    -1.516,
+    -1.527,
+    -0.16
+   ],
+   "haut": [
+    1.511,
+    1.522,
+    4.48
    ]
   }
  }

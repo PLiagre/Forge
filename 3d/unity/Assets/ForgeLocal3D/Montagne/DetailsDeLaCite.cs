@@ -17,7 +17,7 @@ namespace Forge.Montagne
         sealed class Carreau
         {
             public Ouvrages.Composeur c; public float3 origine; public uint empreinte; public Batiment objet;
-            public void Signer() { empreinte = math.hash(origine); foreach (var p in c.m.poses) empreinte = math.hash(new uint4(empreinte, (uint)p.piece, math.hash(p.ou), math.hash(new float2(p.angle, p.echelle.x)))); }
+            public void Signer() { empreinte = math.hash(origine); foreach (var p in c.m.poses) empreinte = math.hash(new uint4(empreinte, (uint)p.piece, math.hash(p.ou), math.hash(new float3(p.angle, p.echelle.x, p.pente)))); }
         }
         readonly Dictionary<int2, Carreau> semis = new Dictionary<int2, Carreau>(), bordures = new Dictionary<int2, Carreau>();
         Fumees fumees; readonly List<(Transform objet, float rang)> meules = new List<(Transform, float)>(); float entassees = -1;

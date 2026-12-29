@@ -227,6 +227,34 @@ namespace Forge.Montagne.Tests
             finally { UnityEngine.Object.DestroyImmediate(go); }
         }
 
+        // Une rue qui domine le vide a son muret, posé sur la terre ; il ne barre ni une autre rue, ni la place, ni une parcelle.
+        [Test]
+        public void Une_rue_en_surplomb_a_son_muret()
+        {
+            var s = Site(); var murets = CiteDeMontagne.Murets(s, Sol); Assert.Greater(murets.Count, 80); float2 Plan(Vector3 v) => new float2(v.x, v.y);
+            bool SurLaPlace(float2 p) { bool d = false; var c = s.Place; for (int i = 0, j = c.Length - 1; i < c.Length; j = i++) if (c[i].y > p.y != c[j].y > p.y && p.x < (c[j].x - c[i].x) * (p.y - c[i].y) / (c[j].y - c[i].y) + c[i].x) d = !d; return d; }
+            float Rue(RueDuSite r, float2 p) { float pres = float.MaxValue; for (int i = 0; i + 1 < r.Axe.Length; i++) { float2 a = Plan(r.Axe[i]), e = Plan(r.Axe[i + 1]) - a; pres = math.min(pres, math.distance(p, a + e * math.saturate(math.dot(p - a, e) / math.lengthsq(e)))); } return pres - r.LargeurM / 2; }
+            foreach (var m in murets)
+            {
+                float2 p = (m.a + m.b) / 2; string ou = "muret en " + p; Assert.Less(math.distance(m.a, m.b), 2.4f, ou); Assert.Less(math.abs(m.yb - m.ya), 1.2f, ou); Assert.IsFalse(SurLaPlace(p), ou);
+                float bord = s.Rues.Min(r => Rue(r, p)); Assert.Greater(bord, 0.1f, ou + " : sur la chaussée"); Assert.Less(bord, 0.9f, ou + " : loin de toute rue"); foreach (var l in s.Lots) Assert.Less(Dedans(l, p, l.Fond), 0, ou + " : lot " + l.Rang);
+                foreach (var (q, y) in new[] { (m.a, m.ya), (m.b, m.yb) }) Assert.Greater(Sol(q.x, q.y), y - 0.75f, ou + " : son pied ne touche pas la terre");
+            }
+            // Le bord de chaque rue, à une main de la chaussée : là où le sol tombe de deux mètres, on se tient à moins de deux pas d'un muret.
+            var ponts = LieuxDeLaCite.Ponts(s).ToList(); int juges = 0; var trous = new List<string>();
+            foreach (var r in s.Rues) for (int i = 0; i + 1 < r.Axe.Length; i++)
+            {
+                float2 a = Plan(r.Axe[i]), e = Plan(r.Axe[i + 1]) - a; float longueur = math.length(e); if (longueur < 3) continue; float2 d = e / longueur;
+                for (float x = 1.5f; x < longueur - 1.5f; x += 1) foreach (float cote in new[] { -1f, 1f })
+                {
+                    float2 dehors = new float2(-d.y, d.x) * cote, p = a + d * x + dehors * (r.LargeurM / 2 + 0.35f), q = p + dehors * 3; if (Sol(p.x - dehors.x * 0.6f, p.y - dehors.y * 0.6f) - Sol(q.x, q.y) < 2) continue;
+                    if (s.Rues.Any(o => o != r && Rue(o, p) < 3) || s.Lots.Any(l => Dedans(l, p, l.Fond) > -3) || ponts.Any(o => math.distance(Plan(o.Milieu), p) < o.Arches * Ouvrages.ARCHE / 2 + 5)) continue;
+                    juges++; if (!murets.Any(m => math.distance((m.a + m.b) / 2, p) < 2)) trous.Add(r.Nom + " en " + p);
+                }
+            }
+            Assert.Greater(juges, 80, "aucun surplomb jugé"); Assert.IsEmpty(trous.Take(6), trous.Count + " points sans garde sur " + juges);
+        }
+
         [Test]
         public void Chaque_etape_de_la_forteresse_se_compose()
         {
