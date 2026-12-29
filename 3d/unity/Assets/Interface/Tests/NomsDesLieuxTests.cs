@@ -61,6 +61,19 @@ namespace Forge.Interface.Tests
             Assert.That(Ecrits(PRES), Is.EqualTo(new[] { VILLE, BOURG }), "un nom tu ne revient pas");
         }
 
+        // Le lieu choisi et celui que la souris désigne sont cernés au sol ; leur nom passe avant tous les autres, sous leur cercle.
+        [Test] public void Un_lieu_choisi_ou_designe_est_cerne_et_son_nom_passe_devant()
+        {
+            Assert.That(Ecrits(PLUS_HAUT), Is.EqualTo(new[] { VILLE })); carte.DesignerLeLieu((10, 0)); Assert.That(Ecrits(PLUS_HAUT), Is.EqualTo(new[] { BOURG }), "le nom du lieu désigné ne passe pas devant");
+            carte.CernerLeLieu((20, 0)); Assert.That(Ecrits(PLUS_HAUT), Is.EqualTo(new[] { VILLE }), "le nom du lieu choisi ne passe pas devant"); Assert.That(Ecrits(PRES), Is.EqualTo(new[] { VILLE, BOURG }));
+            Vector4[] cercles = Shader.GetGlobalVectorArray("_TerreCercles"); foreach (var (nom, x, cercle) in new[] { (VILLE, 15000, cercles[0]), (BOURG, 5000, cercles[1]) })
+            {
+                PlanDeBourg bourg = Dessine(x).bourg; Assert.That((new Vector2(cercle.x, cercle.y) - new Vector2(bourg.X, bourg.Z)).magnitude, Is.LessThan(1e-3f), nom + " : le cercle est ailleurs"); Assert.That((cercle.z, cercle.w), Is.EqualTo((bourg.Rayon + CarteDessinee.MARGE_DU_CERCLE_KM, 1f)), nom + " : le cercle coupe ses maisons");
+                float bas = carte.camera.WorldToScreenPoint(carte.transform.TransformPoint(carte.SurLeSol(bourg.X, bourg.Z - cercle.z * BourgsDeCarte.Echelle(PRES), 0f))).y; Assert.That(noms.Montres.Single(m => m.nom == nom).place.yMax, Is.LessThan(bas), nom + " s'écrit sur son cercle");
+            }
+            carte.CernerLeLieu(null); carte.DesignerLeLieu(null); cercles = Shader.GetGlobalVectorArray("_TerreCercles"); Assert.That((cercles[0].w, cercles[1].w), Is.EqualTo((0f, 0f)), "un lieu quitté reste cerné");
+        }
+
         [Test] public void Les_noms_des_lieux_paraissent_et_s_effacent_avec_leurs_bourgs()
         {
             Assert.That(Ecrits(LOIN), Is.Empty); Assert.That(carte.Sol.DePres, Is.Zero, "échantillon vide : les bourgs se dessinent encore de loin"); Assert.That(Ecrits(PRES), Is.Not.Empty); Assert.That(Ecrits(LOIN), Is.Empty, "de loin, un nom de lieu reste écrit");

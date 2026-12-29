@@ -19,6 +19,8 @@ namespace Forge.Interface
         public const float SEUIL_CLIC_PX = 6f;
         // La demi-hauteur, en km, de la vue posée sur le siège du joueur quand sa maison apparaît : son pays et ses voisins.
         public const float DEMI_SUR_LE_SIEGE_KM = 450f;
+        // La même, sur un lieu choisi dans la page de sa province : ses voisins et leurs bourgs.
+        public const float DEMI_SUR_UN_LIEU_KM = 100f;
         public const string ETAT = "État de la carte", CAPITALE = "Ma capitale", SANS_MONDE = "Le monde ne répond pas.";
         static readonly Rect TOUT_L_ECRAN = new Rect(0, 0, 1, 1); static readonly TimeSpan DELAI = TimeSpan.FromSeconds(10);
 
@@ -57,12 +59,12 @@ namespace Forge.Interface
             villes.Brancher(() => Partie?.Jouables != null && Partie.Jouables.Presente ? Partie.Jouables.Donnees : null, laGuerre, atlas); lieux.Eviter(laGuerre, calques);
 
             pages = new PagesDuPays(pays, main, id => laGuerre.CouleurDuPays(id)).Pages; Volet = new Volet(toile, pages) { Change = Tourner }; LectureDeLaProvince = LectureDeProvince.Locale(port);
-            Province = new PageDeProvince(pays, main, LectureDeLaProvince, id => CelluleDe(id)?.Relief, id => laGuerre.CouleurDuPays(id)); Paix = new PageDePaix(pays, main, PageDePaix.Locale(port)); Affaires = new ListeDesAffaires(toile, pays, main);
+            var photos = gameObject.AddComponent<PhotosDeProvince>(); photos.Installer(carte); Province = new PageDeProvince(pays, main, LectureDeLaProvince, id => CelluleDe(id)?.Relief, id => laGuerre.CouleurDuPays(id), id => carte.Paysage?.De(id), photos); Paix = new PageDePaix(pays, main, PageDePaix.Locale(port)); Affaires = new ListeDesAffaires(toile, pays, main);
             Armee = new FicheDArmee(toile, pays, main, (maison, cellule) => { using (var c = new ClientGuerre(port, DELAI)) return c.LireOrdres(maison, cellule); }); Bourg = new DossierBourg(toile, pays, main, LectureDossier.Locale(port)); Ville = new BoutonDeLaVille(toile, () => Partie, BoutonDeLaVille.Par(gameObject));
             // L'accueil lit le pays de chaque terre sur la carte de la guerre ; le jour qui applique le choix se joue sans lancer le temps.
             Accueil = new AccueilDuPays(toile, () => Partie, () => laGuerre.Terres, id => { using (var c = new ClientPays(port, DELAI)) return c.LireTerres(id); }, () => { using (var c = new ClientHorloge(port, DELAI)) return c.Jouer(1); }, id => laGuerre.Terres == null ? (Color?)null : laGuerre.CouleurDuPays(id), c => Mener(c));
 
-            main.Voir = c => Mener(c); main.Garder = c => { Mener(c); Garder(CelluleDe(c)); }; main.Ouvrir = nom => Volet.Ouvrir(nom); main.Onglet = Volet.Choisir; main.Recrire = Volet.Recrire; main.Bourg = Bourg.Ouvrir; main.Ville = Ville.Entrer; main.RefusDeLaVille = () => Ville.Refus;
+            main.Voir = c => Mener(c); main.Garder = c => { Mener(c); Garder(CelluleDe(c)); }; main.Lieu = Entourer; main.Ouvrir = nom => Volet.Ouvrir(nom); main.Onglet = Volet.Choisir; main.Recrire = Volet.Recrire; main.Bourg = Bourg.Ouvrir; main.Ville = Ville.Entrer; main.RefusDeLaVille = () => Ville.Refus;
             main.Armee = Tenir; main.Paix = adverse => { Paix.Ouvrir(adverse); Volet.Montrer(Paix.Page); }; Ecran.Vue.Regler(new Geste(CAPITALE, "Cabinet/centrer", () => CentrerSurLeSiege(true), new Bulle(CAPITALE, "Y ramène la carte.", "C")));
             var bulle = gameObject.AddComponent<InfobulleDeTerre>(); bulle.Initialiser(Ecran.Toile, LectureDossier.Locale(port), () => fiche.Survolee, () => Mouse.current == null ? 0 : RangSous(Mouse.current.position.ReadValue(), fiche.Survolee), () => laGuerre.Terres, Completer, () => pays.Version + calques.Version + Armee.VersionDeLApercu);
             bulle.Armee = () => laGuerre.SousLaSouris is long id ? laGuerre.Guerres?.Armees.FirstOrDefault(a => a.Identifiant == id) : null; bulle.DeLArmee = a => PagesDuPays.DeLArmee(pays, a);
@@ -109,7 +111,7 @@ namespace Forge.Interface
         {
             if (Accueil.Ouvert) { Garder(sous); return; } if (Armee.EnVisee) { Armee.Viser(sous.CellId); return; }
             if (laGuerre.ArmeeSous(carte.camera, ici) is long armee && Ecran.Etat.Ordres != null && Ecran.Etat.Ordres.Armees.Any(a => a.Identifiant == armee)) { Armee.Choisir(armee); return; }
-            if (Volet.Montree == Paix.Page && Paix.Basculer(sous.CellId)) return; Garder(sous);
+            if (Volet.Montree == Paix.Page && Paix.Basculer(sous.CellId)) return; Garder(sous); if (Retenue == sous) carte.CernerLeLieu(LieuDessine(ici));
         }
         // Le clic droit : l'armée tenue marche vers cette terre. Sans armée, il ne fait rien.
         public void Diriger(CelluleDeCarte sous) { if (sous != null && Armee.Choisie != null) Armee.Viser(sous.CellId); }
@@ -127,9 +129,9 @@ namespace Forge.Interface
             if (Accueil.Ouvert) { Accueil.Designer(cellule.CellId); return; }
             // Une terre que la carte ne dessine pas se garde sans marque, et l'ancienne marque tombe.
             if (!carte.Marquer(cellule.CellId, SocleInterface.Couleur(CalquesCarte.MARQUE))) carte.Demarquer();
-            Retenue = cellule; LectureDeLaProvince.Choisir(cellule.CellId); Volet.Montrer(Province.Page);
+            if (Retenue != cellule) carte.CernerLeLieu(null); Retenue = cellule; LectureDeLaProvince.Choisir(cellule.CellId); Volet.Montrer(Province.Page);
         }
-        public bool Relacher() { if (Retenue == null) return false; carte.Demarquer(); Retenue = null; LectureDeLaProvince.Choisir(null); if (Volet.Montree == Province.Page) Volet.Fermer(); return true; }
+        public bool Relacher() { if (Retenue == null) return false; carte.Demarquer(); carte.CernerLeLieu(null); Retenue = null; LectureDeLaProvince.Choisir(null); if (Volet.Montree == Province.Page) Volet.Fermer(); return true; }
         // Le volet a quitté la province : sa terre se relâche.
         void Tourner(Page avant) { if (avant == Province.Page && Volet.Montree != Province.Page) Relacher(); }
         void Tenir(long armee) { Armee.Choisir(armee); var tenue = Ecran.Etat.Ordres?.Armees.FirstOrDefault(a => a.Identifiant == armee); if (tenue != null) Mener(tenue.CellId); }
@@ -160,6 +162,12 @@ namespace Forge.Interface
         public bool Mener(long cellule)
         {
             if (carte.Vue == null || carte.camera == null || !(CelluleDe(cellule) is CelluleDeCarte terre) || !(carte.PositionSurLaCarte(Milieu(terre), 0f) is Vector3 ici)) return false; Viser(ici, Mathf.Min(carte.Vue.Demi, DEMI_SUR_LE_SIEGE_KM)); return true;
+        }
+        // Entoure ce lieu, et mène la vue sur lui s'il est hors de ce que l'interface laisse libre, ou si la carte est trop haute pour montrer les bourgs.
+        void Entourer(long cellule, long rang)
+        {
+            carte.CernerLeLieu((cellule, rang)); if (carte.Vue == null || carte.camera == null || !(carte.BourgDuLieu(cellule, rang) is (Vector2 place, float _))) return; Vector3 ici = carte.SurLeSol(place.x, place.y, 0f), vu = carte.camera.WorldToViewportPoint(carte.transform.TransformPoint(ici));
+            if (carte.Vue.Demi > BourgsDeCarte.EFFACES_DE_KM || !carte.Vue.Libre.Contains(new Vector2(vu.x, vu.y))) Viser(ici, Mathf.Min(carte.Vue.Demi, DEMI_SUR_UN_LIEU_KM));
         }
         void Viser(Vector3 ici, float demi) { var point = new Vector2(ici.x, ici.z); carte.Vue.Changer(carte.camera.aspect); carte.Vue.Centrer(point, demi); carte.Vue.Amener(point, carte.Vue.Libre.center); carte.Vue.Poser(carte.camera, carte.transform); }
         // Sa ville ; sans ville, le milieu de son plus grand contour.
@@ -192,6 +200,9 @@ namespace Forge.Interface
         // Le rang du lieu de `terre` sous ce point de l'écran, par le relief ; 0 (le bourg) hors de la terre, ou sur une carte sans lieux.
         long RangSous(Vector2 ecran, CelluleDeCarte terre) { if (terre == null || !(carte.SolSous(ecran) is Vector3 sol)) return 0; var lieu = carte.LieuSous(sol); return lieu.HasValue && lieu.Value.cellule.CellId == terre.CellId ? lieu.Value.rang : 0; }
 
+        // Le lieu sous ce point de l'écran, terre et rang, quand la carte est assez basse pour dessiner les bourgs ; nul sinon.
+        (long cellule, long rang)? LieuDessine(Vector2 ecran) => carte.Sol != null && carte.Sol.Demi < BourgsDeCarte.EFFACES_A_KM && carte.SolSous(ecran) is Vector3 sol && carte.LieuSous(sol) is (CelluleDeCarte terre, long rang) ? (terre.CellId, rang) : ((long, long)?)null;
+
         // Ce que l'infobulle d'un lieu dit de plus que lui : ce que montre le mode de la carte, les armées qui s'y tiennent, et ce que le monde y signale.
         void Completer(Bulle b, long cellule, long rang)
         {
@@ -212,6 +223,8 @@ namespace Forge.Interface
         void Eclairer()
         {
             long? souris = laGuerre.SousLaSouris != null ? null : fiche.Survolee?.CellId; carte.Survoler(souris); Armee.Apercevoir(souris, Time.realtimeSinceStartupAsDouble); carte.Designer(Accueil.Ouvert ? Accueil.Terre : null, SocleInterface.Couleur(CalquesCarte.MARQUE));
+            // Le lieu que la souris désigne, sur la carte ou dans la page de sa province, s'entoure et s'allume des deux côtés.
+            var designe = Province.Survole ?? (souris != null && !Accueil.Ouvert && Mouse.current != null ? LieuDessine(Mouse.current.position.ReadValue()) : null); carte.DesignerLeLieu(designe); Province.Eclairer(designe, carte.LieuChoisi);
             var terres = AEclairer().OrderBy(t => t.terre).ToArray(); string cle = string.Join(",", terres) + "|" + carte.CellulesServies; if (cle == ensembleEclaire) return; Eteindre(); ensembleEclaire = cle; foreach (var (terre, pays) in terres) if (carte.Eclairer(terre, SocleInterface.Couleur("or"), pays)) eclairees.Add(terre);
         }
         void Eteindre() { if (carte != null) foreach (long terre in eclairees) carte.Eteindre(terre); eclairees.Clear(); ensembleEclaire = null; }

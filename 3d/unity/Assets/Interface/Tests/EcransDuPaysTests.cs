@@ -182,7 +182,7 @@ namespace Forge.Interface.Tests
 
         [Test] public void Le_bandeau_ecrit_le_pays_et_chaque_valeur_mene_a_sa_page()
         {
-            var etat = PartieFigee.Etat(); var b = new BandeauDuMonde(toile, etat, main); b.Afficher(Color.blue); JugesDeLEcran.Juger(toile, IDENTIFIANTS); Assert.That(b.NomEcrit, Is.EqualTo(etat.Nom)); Assert.That(b.Ecu.color, Is.EqualTo(Color.blue));
+            var etat = PartieFigee.Etat(); var b = new BandeauDuMonde(toile, etat, main); b.Afficher(Color.blue); JugesDeLEcran.Juger(toile, IDENTIFIANTS); Assert.That(b.NomEcrit, Is.EqualTo(etat.Nom)); Assert.That(etat.Couronne, Is.EqualTo("puissance-20")); Assert.That(b.Ecu.texture, Is.SameAs(Blasons.De(etat.Armes.De(etat.Couronne).Ecu)), "le bandeau ne porte pas les armes du pays");
             Assert.That(b.Valeur("Grain"), Is.EqualTo(MotsDuPays.Masse(etat.Grenier.Value))); Assert.That(b.Valeur("Hommes"), Is.EqualTo(TexteDuMonde.Nombre(etat.Ordres.Levee.Lieux.Sum(l => l.HommesMax)))); Assert.That(b.Valeur("Habitants"), Is.EqualTo(TexteDuMonde.Nombre(etat.Terres.Habitants)));
             foreach (string cle in MotsDuPays.JAUGES) Assert.That(b.Valeur(etat.Pays.Jauges[cle].Nom), Is.EqualTo(MotsDuPays.Entier(etat.Pays.Jauges[cle].Valeur))); foreach (string cle in MotsDuPays.POINTS) { var p = etat.Pays.Points[cle]; Assert.That(b.Valeur(p.Nom), Is.EqualTo(MotsDuPays.Entier(p.Valeur))); Assert.That(b.Tendance(p.Nom), Is.EqualTo(MotsDuPays.Signe(p.ParMois.Value))); }
             Assert.That(b.Tendance("Grain"), Does.StartWith("+")); foreach (string cellule in BandeauDuMonde.CELLULES) { Assert.That(Bulle(cellule), Is.Not.Empty); Cliquer(cellule); } Assert.That(pagesOuvertes, Is.EqualTo(new[] { PagesDuPays.ECONOMIE, PagesDuPays.ARMEES, PagesDuPays.TERRES }.Concat(Enumerable.Repeat(PagesDuPays.PAYS, 6))));
@@ -191,7 +191,7 @@ namespace Forge.Interface.Tests
         [Test] public void Le_bandeau_ne_remplace_pas_une_absence_par_zero()
         {
             var etat = PartieFigee.Etat(d => { d["ordres"] = new Dictionary<string, object>(); Objet(d["pays"], "jauges", "points").Remove("plume"); }); var b = new BandeauDuMonde(toile, etat, main); b.Afficher(null); Assert.That(b.Valeur("Hommes"), Is.EqualTo(MotsDuPays.ABSENTE)); Assert.That(b.Valeur("Grain"), Is.Not.EqualTo(MotsDuPays.ABSENTE));
-            etat.Lire(Muette()); b.Afficher(null); Assert.That(b.NomEcrit, Is.EqualTo(BandeauDuMonde.PANNE)); Assert.That(DefautsDeLEcran.Textes(toile).Select(t => t.text), Is.EqualTo(new[] { BandeauDuMonde.PANNE }), "un nombre d'avant reste à l'écran");
+            etat.Lire(Muette()); b.Afficher(Color.blue); Assert.That(b.Ecu.texture, Is.SameAs(Blasons.Uni(Color.blue)), "sans pays connu, l'écu est uni, à la couleur que la carte donne"); Assert.That(b.NomEcrit, Is.EqualTo(BandeauDuMonde.PANNE)); Assert.That(DefautsDeLEcran.Textes(toile).Select(t => t.text), Is.EqualTo(new[] { BandeauDuMonde.PANNE }), "un nombre d'avant reste à l'écran");
         }
 
         // Une nouvelle trop longue pour une ligne en prend une seconde : elle se lit entière, sa date aussi.
@@ -374,31 +374,66 @@ namespace Forge.Interface.Tests
         }
         [TestCase("chambery")] [TestCase("france")] [TestCase("vassal")] [TestCase("sans_maison")] [TestCase("aux_portes")] [TestCase("malade")] [TestCase("fermee")] public void Une_province_tient_dans_ses_lignes(string nom)
         {
-            var etat = PartieFigee.Etat(); var page = Province(nom, etat).Page; for (int i = 0; i < page.Onglets.Count; i++) { var volet = Montrer(page, i); JugesDeLEcran.Juger(toile, IDENTIFIANTS); Assert.That(volet.Cadre.GetComponentsInChildren<Button>(false).Length, Is.GreaterThan(2)); Object.DestroyImmediate(volet.Cadre.gameObject); Object.DestroyImmediate(volet.Rail.gameObject); }
+            var etat = PartieFigee.Etat(); var page = Province(nom, etat).Page; Assert.That(page.Onglets.Count, Is.EqualTo(1), "la province ne tient plus sur une seule page"); var volet = Montrer(page); JugesDeLEcran.Juger(toile, IDENTIFIANTS); Assert.That(volet.Cadre.GetComponentsInChildren<Button>(false).Length, Is.GreaterThan(2));
         }
-        // Une province partagée nomme le pays de son bourg, puis les autres ; trop nombreux pour la ligne, ils se comptent, et l'infobulle les nomme avec leurs habitants.
-        [Test] public void Une_province_partagee_nomme_ses_pays()
+        // La page de la capitale se lit d'un regard : à 1920 × 1080 elle tient dans le volet quand rien n'y est signalé, et encore avec quatre alertes à la fois.
+        [TestCase(0)] [TestCase(4)] public void La_capitale_tient_sans_defiler(int alertes)
         {
-            var etat = PartieFigee.Etat(); var volet = Montrer(Province("chambery", etat).Page); Assert.That(Ligne("Pays")[0], Is.EqualTo("Savoie")); Assert.That(Ligne("Partagée avec"), Is.EqualTo(new[] { "Partagée avec", "France" })); int onglet = -1; main.Onglet = i => onglet = i; Cliquer("Partagée avec"); Assert.That(onglet, Is.EqualTo(1));
-            var lieux = Liste(Objet(PartieFigee.Document("provinces-savoie"), "chambery"), "lieux").Select(l => Objet(l)).Where(l => etat.Carte.NomDuPays(etat.Carte.PaysDuLieu(CHAMBERY, (long)(double)l["rang"])) == "France").ToList(); Assert.That(lieux, Is.Not.Empty); Assert.That(Bulle("Partagée avec"), Does.Contain("France : " + TexteDuMonde.Nombre(lieux.Sum(l => (long)(double)l["habitants"])) + " habitants"));
-            Fermer(); Ouvrir(); Montrer(Province("france", etat).Page); Assert.That(Ligne("Pays")[0], Is.EqualTo("France")); Assert.That(JugesDeLEcran.Montre(toile, "Partagée avec"), Is.False, "Paris n'est qu'à la France");
+            var d = Alertes("tout"); var liste = Liste(d, "alertes"); bool Ici(object a) => Liste(Objet(a), "cas").Any(c => (long)(double)Objet(c)["cell_id"] == CHAMBERY); foreach (var trop in liste.Where(Ici).Skip(alertes).ToList()) liste.Remove(trop); Assert.That(liste.Count(Ici), Is.EqualTo(alertes), "échantillon faussé : pas assez d'alertes à Chambéry");
+            var volet = Montrer(Province("chambery", PartieFigee.Etat(null, d)).Page); Canvas.ForceUpdateCanvases(); var glisse = volet.Cadre.GetComponentInChildren<ScrollRect>(); Assert.That((toile.rect.size - new Vector2(1920, 1080)).magnitude, Is.LessThan(.01f), "la toile jugée n'a pas la taille de l'écran");
+            Assert.That(glisse.content.rect.height, Is.GreaterThan(600), "échantillon vide : la page n'écrit presque rien"); Assert.That(glisse.content.rect.height, Is.LessThanOrEqualTo(glisse.viewport.rect.height + .5f)); Assert.That(glisse.vertical, Is.False);
+        }
+        // Une province partagée montre le pays de son bourg avec ses armes, puis l'écu de chaque autre pays, dont l'infobulle dit les lieux et les habitants ; les lieux de ces pays portent leurs armes.
+        [Test] public void Une_province_partagee_montre_ses_pays()
+        {
+            string Pays() => DefautsDeLEcran.Textes(toile).Single(t => t.name == "Pays").text; RawImage[] Images(string nom) => toile.GetComponentsInChildren<RawImage>(false).Where(i => i.name == nom && i.enabled).ToArray();
+            var etat = PartieFigee.Etat(); Texture Armes(string pays) => Blasons.De(etat.Armes.De(pays).Ecu); Montrer(Province("chambery", etat).Page); Assert.That(Pays(), Is.EqualTo("Savoie")); Assert.That(Images("Écu").Single(i => i.transform.parent.name == "Vue de la province").texture, Is.SameAs(Armes("puissance-20")));
+            Assert.That(Images("Autre pays").Select(i => i.texture), Is.EqualTo(new[] { Armes("puissance-3") }));
+            var lieux = Liste(Objet(PartieFigee.Document("provinces-savoie"), "chambery"), "lieux").Select(l => Objet(l)).Where(l => etat.Carte.NomDuPays(etat.Carte.PaysDuLieu(CHAMBERY, (long)(double)l["rang"])) == "France").ToList(); Assert.That(lieux, Is.Not.Empty); Assert.That(Bulle("Autre pays"), Does.StartWith("France").And.Contain("Ses lieux ici : " + lieux.Count).And.Contain("Leurs habitants : " + TexteDuMonde.Nombre(lieux.Sum(l => (long)(double)l["habitants"]))));
+            var portes = Images("Écu").Where(i => i.transform.parent.name != "Vue de la province").ToArray(); Assert.That(portes.Length, Is.EqualTo(lieux.Count), "les lieux d'un autre pays, et eux seuls, portent un écu"); Assert.That(portes.All(i => i.texture == Armes("puissance-3")), Is.True);
+            Fermer(); Ouvrir(); Montrer(Province("france", etat).Page); Assert.That(Pays(), Is.EqualTo("France")); Assert.That(Images("Autre pays"), Is.Empty, "Paris n'est qu'à la France");
             // Chaque terre partagée de l'Europe : la ligne tient, et tous ses pays se lisent.
             int partagees = 0; foreach (var t in etat.Carte.Terres) { string dit = DossierTerritoire.Autres(etat.Carte, t.CellId, t.Pays); if (dit == null) continue; partagees++; Assert.That(dit.Length, Is.LessThanOrEqualTo(26), dit); }
             Assert.That(partagees, Is.GreaterThan(50), "échantillon vide");
         }
+        // Un lieu survolé ou cliqué dans la page se dit à la carte ; désigné ou choisi sur la carte, il s'allume dans la page, lui seul.
+        [Test] public void Un_lieu_se_montre_de_la_page_a_la_carte_et_de_la_carte_a_la_page()
+        {
+            var etat = PartieFigee.Etat(); var province = Province("chambery", etat); var choisis = new List<(long, long)>(); main.Lieu = (cellule, rang) => choisis.Add((cellule, rang)); Montrer(province.Page); long[] servis = Liste(Objet(PartieFigee.Document("provinces-savoie"), "chambery"), "lieux").Select(l => (long)(double)Objet(l)["rang"]).ToArray();
+            var cartes = toile.GetComponentsInChildren<Button>(false).Where(b => b.name.StartsWith("Lieu ", StringComparison.Ordinal)).ToArray(); Assert.That(cartes.Length, Is.EqualTo(servis.Length).And.GreaterThan(3), "une carte par lieu servi");
+            void Souris(Button carte, bool dessus) { var e = new PointerEventData(null); if (dessus) ExecuteEvents.Execute(carte.gameObject, e, ExecuteEvents.pointerEnterHandler); else ExecuteEvents.Execute(carte.gameObject, e, ExecuteEvents.pointerExitHandler); }
+            float[] Contours() => cartes.Select(c => c.transform.Find("Contour").GetComponent<Image>()).Select(i => i.enabled ? i.color.a : 0f).ToArray(); var vus = new List<long>(); Assert.That(province.Survole, Is.Null); Assert.That(Contours(), Is.All.Zero);
+            for (int k = 0; k < cartes.Length; k++)
+            {
+                Souris(cartes[k], true); Assert.That(province.Survole.HasValue, Is.True, "le lieu survolé ne se dit pas à la carte"); var (cellule, rang) = province.Survole.Value; vus.Add(rang); Assert.That(cellule, Is.EqualTo(CHAMBERY)); cartes[k].onClick.Invoke(); Assert.That(choisis.Last(), Is.EqualTo((CHAMBERY, rang)));
+                Souris(cartes[k], false); Assert.That(province.Survole, Is.Null, "la souris partie, le lieu reste désigné"); province.Eclairer((CHAMBERY, rang), null); float leger = Contours()[k]; Assert.That(leger, Is.InRange(.2f, .8f)); Assert.That(Contours().Count(a => a > 0f), Is.EqualTo(1), "un autre lieu s'allume avec lui"); Assert.That(province.LieuAllume, Is.Null);
+                province.Eclairer(null, (CHAMBERY, rang)); Assert.That(Contours()[k], Is.EqualTo(1f), "choisi, il ne se distingue pas d'un lieu survolé"); Assert.That(province.LieuAllume, Is.EqualTo((int?)rang)); province.Eclairer((PARIS, rang), (PARIS, rang)); Assert.That(Contours(), Is.All.Zero, "un lieu d'une autre terre s'allume ici");
+            }
+            Assert.That(vus, Is.EquivalentTo(servis));
+        }
         // La faim est d'un seul lieu de la terre : sa ligne le nomme, quand « Réserve » compte tout le grain de la province. Plusieurs cas tiennent en une ligne.
         [Test] public void Une_province_nomme_le_lieu_qui_a_faim()
         {
-            void Signaler(params (long rang, string lieu, string mesure)[] cas)
-            {
-                Fermer(); Ouvrir(); var d = Alertes("tout"); var faim = Objet(Liste(d, "alertes").First(a => (string)Objet(a)["sorte"] == "famine")); string modele = PartieFigee.Ecrire(Objet(Liste(faim, "cas")[0])); var liste = Liste(faim, "cas"); liste.Clear();
-                foreach (var (rang, lieu, mesure) in cas) { var c = LecteurJson.LireObjet(modele); c["cle"] = "famine:" + rang; c["rang"] = (double)rang; c["lieu"] = lieu; c["mesure"] = mesure; liste.Add(c); }
-                faim["nombre"] = (double)cas.Length; Montrer(Province("chambery", PartieFigee.Etat(null, d)).Page); JugesDeLEcran.Juger(toile, IDENTIFIANTS);
-            }
+            void Signaler(params (long rang, string lieu, string mesure)[] cas) => Affamer(null, cas);
             Signaler((0, "Chambéry", "23 jours")); Assert.That(Ligne("Famine au bourg"), Is.EqualTo(new[] { "Famine au bourg", "23 jours" }));
             Signaler((1, "Grenoble", "9 jours")); Assert.That(Ligne("Famine, Grenoble"), Is.EqualTo(new[] { "Famine, Grenoble", "9 jours" }));
             Signaler((8, "campagne de Chambéry, à 79 km au sud-ouest", "9 jours")); Assert.That(Ligne("Famine, à 79 km au sud-ouest"), Is.EqualTo(new[] { "Famine, à 79 km au sud-ouest", "9 jours" }));
             Signaler((0, "Chambéry", "23 jours"), (1, "Grenoble", "9 jours")); Assert.That(Ligne("Famine"), Is.EqualTo(new[] { "Famine", "2 cas" })); Assert.That(Bulle("Famine"), Does.Contain("Chambéry : 23 jours").And.Contain("Grenoble : 9 jours"));
+        }
+        // La page de Chambéry, où ces lieux ont faim ; `changer` retouche la province servie.
+        void Affamer(Action<Dictionary<string, object>> changer, params (long rang, string lieu, string mesure)[] cas)
+        {
+            Fermer(); Ouvrir(); var d = Alertes("tout"); var faim = Objet(Liste(d, "alertes").First(a => (string)Objet(a)["sorte"] == "famine")); string modele = PartieFigee.Ecrire(Objet(Liste(faim, "cas")[0])); var liste = Liste(faim, "cas"); liste.Clear();
+            foreach (var (rang, lieu, mesure) in cas) { var c = LecteurJson.LireObjet(modele); c["cle"] = "famine:" + rang; c["rang"] = (double)rang; c["lieu"] = lieu; c["mesure"] = mesure; liste.Add(c); }
+            faim["nombre"] = (double)cas.Length; Montrer(Province("chambery", PartieFigee.Etat(null, d), changer).Page); JugesDeLEcran.Juger(toile, IDENTIFIANTS);
+        }
+        // Un lieu sans nom ne se dit que par sa place, sur sa carte comme dans une alerte, que le nom de son bourg s'élide ou se contracte après « campagne de ».
+        [TestCase("Orléans", "campagne d'Orléans")] [TestCase("Les monts des Ksour", "campagne des monts des Ksour")] [TestCase("Le Souf", "campagne du Souf")] [TestCase("La Mitidja", "campagne de la Mitidja")]
+        public void Un_lieu_sans_nom_ne_dit_que_sa_place(string bourg, string campagne)
+        {
+            string servi = campagne + ", à 79 km au sud-ouest"; Affamer(d => { d["nom"] = bourg; var lieu = Liste(d, "lieux").Select(l => Objet(l)).Single(l => (double)l["rang"] == 8); lieu["nom"] = servi; }, (8, servi, "9 jours"));
+            Assert.That(Ligne("Famine, à 79 km au sud-ouest"), Is.EqualTo(new[] { "Famine, à 79 km au sud-ouest", "9 jours" })); var cartes = toile.GetComponentsInChildren<Button>(false).Where(b => b.name.StartsWith("Lieu ", StringComparison.Ordinal)).Select(b => b.name).ToArray();
+            Assert.That(cartes, Has.Member("Lieu 79 km sud-ouest")); Assert.That(cartes.Where(c => c.IndexOf("campagne", StringComparison.OrdinalIgnoreCase) >= 0), Is.Empty, "une carte dit « campagne »"); Assert.That(MotsDuPays.LieuCourt(campagne), Is.EqualTo(bourg).IgnoreCase);
         }
         // Chez soi : la ville, la levée, les bâtiments ; ce qui se bâtit part au clic, ce qui est refusé dit pourquoi.
         [Test] public void Sa_capitale_offre_ses_gestes()

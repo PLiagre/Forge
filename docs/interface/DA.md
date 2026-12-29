@@ -32,6 +32,8 @@ Sur la carte, la route d’une armée en marche garde la couleur de son pays ; c
 
 **Sous la souris**, rien n’attend un clic pour se nommer. Sur la carte, la terre s’éclaircit et l’infobulle dit le lieu, son pays et l’armée qui s’y tient ; la terre gardée est cernée d’ivoire, car l’or y dit le liseré du Saint-Empire. En ville, la maison, le chantier ou l’ouvrage s’entoure d’un trait d’or bordé d’encre, lisible sur la neige comme sur le pavé, et se nomme quand la souris s’arrête. Le clic choisit ce qui est éclairé, jamais ce qui est caché derrière ; le clic droit envoie l’armée tenue là où l’on pointe.
 
+**Une province** tient dans le volet sur une seule page, sans onglet, et sans défiler à 1920 × 1080 quand on y joue. En tête, une vue de son bourg prise dans la carte elle-même, à la saison du jour, avec ses armes et la maison qui la tient. Puis ses chiffres en une rangée d’icônes, ses lieux en petites cartes (ce qui y est bâti, son nom, ses habitants, sa réserve, les armes de son maître s’il est d’un autre pays), ses bâtiments en cases, son grain en deux barres, ce qui la modifie en petites icônes. Un lieu survolé ou choisi dans le volet s’entoure sur la carte, et l’inverse.
+
 **En ville**, l’écran est le même : bandeau, temps, alertes, affaires et menu ne bougent pas, et une alerte de la carte se lit où elle se lisait. Le rail porte un second groupe de pages, celui de la ville (la ville, métiers, grain, consignes, plan, travaux ; 1 à 4, V et B). En bas à droite, à la place des modes de la carte (`BarreDeLaCite`) : la ville où l’on est, le retour à la carte, bâtir, le plan, descendre dans la rue. Une maison, une parcelle, un passant ou un ouvrage du château s’ouvre dans le même volet qu’une province. Ce qui se bâtit part d’une carte à icône, sans fenêtre de confirmation : le devis est sous les yeux.
 
 Échap ferme ce qui est devant, une chose à la fois, puis ouvre le menu. Rien ne s’ouvre de soi-même, sauf un événement que le joueur doit trancher.
@@ -119,6 +121,8 @@ La carte prend celle de Crusader Kings III pour modèle, avec nos matières et s
 - **Un bourg reste un bourg.** Plus la vue monte, moins il montre de maisons, mais chacune est plus grosse : on n’y voit jamais une poussière de toits. Son nom s’écrit dessous ; un lieu que le monde ne nomme pas n’en a pas.
 - **Plus haut, la couleur d’un pays est un voile** : le relief et les bois se lisent dessous. Les quatre autres modes (relief, population, vivres, guerres) la remplacent par des teintes pleines, à toute hauteur.
 - **La saison se voit** d’après le jour et la température servis : la neige descend des hauteurs, les blés dorent, les feuillages roussissent, les branches se dénudent.
+
+**Les émaux des écus** (`MatieresCabinet.Email`) sont les mêmes partout où un écu se montre : or `#D9AE4A`, argent `#E6DFD0`, gueules `#96281F`, azur `#2F5486`, sable `#26221F`, sinople `#3D6B40`, pourpre `#6E3557` ; le cerne est `#0D0B09`. Un pays dont les armes ne sont pas connues porte un écu uni, à sa couleur : on n’en invente pas.
 
 ## Les états
 

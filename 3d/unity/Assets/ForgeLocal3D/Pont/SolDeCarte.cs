@@ -32,12 +32,13 @@ namespace Forge.Pont {
         public const float RELEVEMENT = 2.5f, DEMI_PLEINE_KM = 160f, DEMI_PLATE_KM = 480f;
         // La teinte des pays revient sur la terre entre ces deux demi-hauteurs de vue.
         public const float DEMI_DE_LA_TERRE_KM = 95f, DEMI_DES_PAYS_KM = 200f;
-        // La couche de tout ce qui est la terre : son sol, ses arbres, ses bourgs. Une caméra qui ne la voit pas n'en dessine rien.
+        // La couche de tout ce qui est la terre : son sol, ses arbres, ses bourgs. Une caméra qui ne voit qu'elle montre la terre seule, sans ce que
+        // l'écran y trace : ni marque, ni cercle, ni terre éclaircie, ni frontière (`ChambreDeCarte`).
         public const int COUCHE = 30;
         public const int MAILLES_EN_LARGEUR = 640, MAILLES_EN_HAUTEUR = 400; private const float PAS_DE_BASE_KM = 0.125f, GLISSE_DEPUIS = 0.75f, LOIN_KM = 60000f;
         private static readonly float CIME_KM = ReliefDeCarte.METRES_PLEINS / 1000f * RELEVEMENT;
         private static readonly Vector2[] COINS = { Vector2.zero, Vector2.right, Vector2.up, Vector2.one };
-        private static readonly int GRILLE = Shader.PropertyToID("_TerreGrille"), VUE = Shader.PropertyToID("_TerreVue"), DATE = Shader.PropertyToID("_TerreDate"), ETAT = Shader.PropertyToID("_TerreEtat"), BOURG = Shader.PropertyToID("_TerreBourg"), CHOISIS = Shader.PropertyToID("_TerreChoisis"), TRAITS = Shader.PropertyToID("_TerreTraits"), PAPIER = Shader.PropertyToID("_TerrePapier"), ENCRE = Shader.PropertyToID("_TerreEncre");
+        private static readonly int GRILLE = Shader.PropertyToID("_TerreGrille"), VUE = Shader.PropertyToID("_TerreVue"), DATE = Shader.PropertyToID("_TerreDate"), ETAT = Shader.PropertyToID("_TerreEtat"), SEULE = Shader.PropertyToID("_TerreSeule"), BOURG = Shader.PropertyToID("_TerreBourg"), CERCLES = Shader.PropertyToID("_TerreCercles"), CHOISIS = Shader.PropertyToID("_TerreChoisis"), TRAITS = Shader.PropertyToID("_TerreTraits"), PAPIER = Shader.PropertyToID("_TerrePapier"), ENCRE = Shader.PropertyToID("_TerreEncre");
         private static SolDeCarte lie; // le sol dont les grilles sont celles des shaders
         private static readonly Vector4[] SANS_MATIERE = new Vector4[DecorDeCarte.MATIERES.Length];
 
@@ -45,7 +46,8 @@ namespace Forge.Pont {
         private readonly Texture2D relief, ombres, bruit, loin; private Texture2D seuils, seuilDeRoche, proches, rives; private Texture2DArray climat; private GraphicsBuffer points;
         private IReadOnlyList<int> jours; private int jour = 1; private bool eauxPosees; private readonly DecorDeCarte decor; private Texture lieux, frontieres, marque, teintes, estompe; private ArbresDeCarte arbres; private GraphicsBuffer sansBourg; private readonly OmbresDeCarte ombrage = new OmbresDeCarte();
         public Mesh Grille { get; }
-        // Ce que montre la dernière caméra réglée : sa demi-hauteur en km, les km d'un de ses pixels, et les bornes de ce qu'elle voit du sol, en km locaux.
+        // Ce que montre la dernière caméra réglée qui voit toute la carte : sa demi-hauteur en km, les km d'un de ses pixels, et les bornes de ce
+        // qu'elle voit du sol, en km locaux. Une caméra qui ne montre que la terre n'y change rien.
         public float Demi { get; private set; }
         public float KmParPixel { get; private set; }
         public Rect Empreinte { get; private set; }
@@ -83,6 +85,10 @@ namespace Forge.Pont {
         private Vector4 choisis = new Vector4(-1f, -1f, -1f, -1f); private bool bandes = true;
         internal void Tracer(Vector4 choisie, Vector4 survolee, bool bandesMontrees) { choisis = new Vector4(choisie.x, choisie.y, survolee.x, survolee.y); bandes = bandesMontrees; if (lie == this) Tracer(); }
         private void Tracer() { Shader.SetGlobalVector(CHOISIS, choisis); Shader.SetGlobalVector(TRAITS, new Vector4(TerrainDeCarte.PORTEE_DE_LA_MARQUE_KM, teintes != null ? teintes.width : 0f, bandes ? 1f : 0f, 0f)); }
+        // Les cercles tracés au sol autour du lieu choisi (0) et de celui que la souris désigne (1) : leur centre en km locaux, leur
+        // rayon, tenu à une taille lisible, et 1 pour les montrer.
+        private readonly Vector4[] cercles = new Vector4[2];
+        internal void Cercler(int lequel, Vector2? centre, float rayon) { cercles[lequel] = centre is Vector2 c ? new Vector4(c.x, c.y, rayon, 1f) : Vector4.zero; if (lie == this) Shader.SetGlobalVectorArray(CERCLES, cercles); }
         // Un paysage relu : le couvert et les bourgs qu'il change, sans rien refaire du relief ni des eaux.
         internal void Repeupler(CouvertDeCarte couvert, PlanDeBourg[] plans) { if (couvert != null) Couvrir(null, couvert); Bourgs?.Poser(plans); if (lie == this) lie = null; }
         public void Dispose() {
@@ -138,7 +144,7 @@ namespace Forge.Pont {
             if (lieux != null) Shader.SetGlobalTexture("_TerreLieux", lieux); Shader.SetGlobalTexture("_TerreEstompe", estompe != null ? estompe : Texture2D.blackTexture);
             Shader.SetGlobalColor(PAPIER, papier); Shader.SetGlobalColor(ENCRE, encre); Shader.SetGlobalFloat(NUAGES, nuageuse ? 1f : 0f);
             Shader.SetGlobalTexture("_TerreMarque", marque != null ? marque : Texture2D.whiteTexture); Shader.SetGlobalTexture("_TerreTeintes", teintes != null ? teintes : Texture2D.whiteTexture); Tracer();
-            Shader.SetGlobalTexture("_TerreFrontieres", frontieres != null ? frontieres : Texture2D.whiteTexture);
+            Shader.SetGlobalTexture("_TerreFrontieres", frontieres != null ? frontieres : Texture2D.whiteTexture); Shader.SetGlobalVectorArray(CERCLES, cercles);
             if (Bourgs == null && sansBourg == null) { sansBourg = new GraphicsBuffer(GraphicsBuffer.Target.Structured, terrain.NombreDeLieux + 1, Marshal.SizeOf<Vector4>()); sansBourg.SetData(new Vector4[terrain.NombreDeLieux + 1]); }
             Shader.SetGlobalBuffer("_TerreBourgs", Bourgs != null ? Bourgs.Centres : sansBourg); Shader.SetGlobalBuffer("_TerreButtes", Bourgs != null ? Bourgs.Buttes : sansBourg);
             bool orne = decor != null && decor.matieres != null && decor.couches.Length == DecorDeCarte.MATIERES.Length; Shader.SetGlobalFloat("_TerreDecor", orne ? 1f : 0f); Shader.SetGlobalVectorArray("_TerreCouches", orne ? decor.couches : SANS_MATIERE);
@@ -148,16 +154,17 @@ namespace Forge.Pont {
 
         private void Avant(ScriptableRenderContext contexte, Camera camera) {
             if (carte == null || (camera.cullingMask & (1 << COUCHE)) == 0) return;
-            var (vue, demi) = Regler(camera); CommandBuffer ordres = ombrage.Cadrer(camera, carte.worldToLocalMatrix, demi, HauteurDessinee); bool boisee = lieux != null && Boisee, batie = lieux != null && Batie;
+            var (vue, demi) = Regler(camera); CommandBuffer ordres = ombrage.Cadrer(camera, carte.worldToLocalMatrix, demi, HauteurDessinee); bool seule = Seule(camera), boisee = lieux != null && (Boisee || seule), batie = lieux != null && (Batie || seule);
             BourgsDeCarte.Lot bourgs = batie ? Bourgs?.Voir(camera, vue, demi) : null;
             if (ordres != null) { if (boisee) arbres?.Porter(ordres, vue, demi); arbres?.PorterLesPlants(ordres, bourgs, demi); if (batie) Bourgs?.Porter(ordres, camera, vue, demi); ombrage.Prendre(contexte); }
             if (boisee) arbres?.Dessiner(camera, vue, demi, carte); arbres?.DessinerLesPlants(camera, bourgs, demi, carte); if (batie) Bourgs?.Dessiner(camera, vue, demi, 2f * demi / Mathf.Max(1, camera.pixelHeight), carte);
         }
         private float HauteurDessinee(float x, float z) => terrain.Altitude(x, z) * RELEVEMENT / 1000f;
+        private static bool Seule(Camera camera) => camera.cullingMask == 1 << COUCHE;
         // Pose la grille sous ce que cette caméra voit du sol, et dit aux shaders ce qu'elle en montre. Rend les bornes de ce qu'elle voit et sa demi-hauteur.
         // Chaque caméra passe ici avant de dessiner ; ce qui s'écrit par-dessus la carte y passe aussi, pour suivre la vue du moment et non celle de l'image d'avant.
         public (Rect vue, float demi) Regler(Camera camera) {
-            if (lie != this) Lier();
+            if (lie != this) Lier(); bool seule = Seule(camera);
             Matrix4x4 versLaCarte = carte.worldToLocalMatrix; Vector2 bas = Vector2.positiveInfinity, haut = Vector2.negativeInfinity;
             foreach (Vector2 coin in COINS) {
                 Ray rayon = camera.ViewportPointToRay(coin); Vector3 o = versLaCarte.MultiplyPoint3x4(rayon.origin), d = versLaCarte.MultiplyVector(rayon.direction).normalized;
@@ -169,12 +176,12 @@ namespace Forge.Pont {
             // Au milieu de l'écran : la distance au niveau de la mer, et ce qu'elle montre.
             Ray milieu = camera.ViewportPointToRay(new Vector2(0.5f, 0.5f)); Vector3 om = versLaCarte.MultiplyPoint3x4(milieu.origin), dm = versLaCarte.MultiplyVector(milieu.direction).normalized;
             float distance = dm.y < -1e-3f ? Mathf.Clamp(-om.y / dm.y, 0f, LOIN_KM) : LOIN_KM, demi = camera.orthographic ? camera.orthographicSize : distance * Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad / 2f), kmParPixel = 2f * demi / Mathf.Max(1, camera.pixelHeight);
-            Demi = demi; KmParPixel = kmParPixel; Empreinte = vue;
+            if (!seule) { Demi = demi; KmParPixel = kmParPixel; Empreinte = vue; }
             float exact = Mathf.Max((haut.x - bas.x) / (MAILLES_EN_LARGEUR - 4), (haut.y - bas.y) / (MAILLES_EN_HAUTEUR - 4)), pas = PAS_DE_BASE_KM; while (pas < exact) pas *= 2f;
             float glisse = Mathf.SmoothStep(0f, 1f, (exact / pas - GLISSE_DEPUIS) / (1f - GLISSE_DEPUIS)), double_ = 2f * pas; Vector2 centre = (bas + haut) / 2f;
             Shader.SetGlobalVector(GRILLE, new Vector4(Mathf.Floor((centre.x - MAILLES_EN_LARGEUR * pas / 2f) / double_) * double_ + double_, Mathf.Floor((centre.y - MAILLES_EN_HAUTEUR * pas / 2f) / double_) * double_ + double_, pas, glisse));
-            Shader.SetGlobalVector(BOURG, new Vector4(BourgsDeCarte.Echelle(demi), Batie ? BourgsDeCarte.Reste(demi) : 0f, BourgsDeCarte.Gros(demi), 0f)); Shader.SetGlobalVector(VUE, new Vector4(kmParPixel, demi, RELEVEMENT / 1000f * Plein(demi), PartDesPays(demi)));
-            return (vue, demi);
+            Shader.SetGlobalVector(BOURG, new Vector4(BourgsDeCarte.Echelle(demi), Batie || seule ? BourgsDeCarte.Reste(demi) : 0f, BourgsDeCarte.Gros(demi), 0f)); Shader.SetGlobalVector(VUE, new Vector4(kmParPixel, demi, RELEVEMENT / 1000f * Plein(demi), seule ? 0f : PartDesPays(demi)));
+            Shader.SetGlobalFloat(SEULE, seule ? 1f : 0f); return (vue, demi);
         }
         // La part du relief dessinée, et celle des teintes, pour une vue de cette demi-hauteur.
         public static float Plein(float demi) => 1f - Mathf.SmoothStep(0f, 1f, (demi - DEMI_PLEINE_KM) / (DEMI_PLATE_KM - DEMI_PLEINE_KM));

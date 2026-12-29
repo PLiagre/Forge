@@ -24,12 +24,15 @@ namespace ForgeLocal3D.Captures
         static IEnumerator Evenement(Camera camera)
         {
             for (var o = ScenarioAccueil.OuvrirLaCarte(); o.MoveNext();) yield return o.Current; var (carte, cabinet, guerre) = ScenarioAccueil.Lire(); string maison = null;
+            var horloge = carte.GetComponent<HorlogeDeCarte>(); for (var a = AttentesDeCapture.Jusqua(() => horloge.Lue != null, () => "l'horloge n'est pas servie : " + horloge.Absence); a.MoveNext();) yield return null; long tick = horloge.Lue.Tick;
             for (int jour = 0; maison == null; jour++)
             {
                 if (jour > RECHERCHE) throw Faux("du jour " + JOUR + " au jour " + (JOUR + RECHERCHE) + ", aucun pays n'attend à la fois une paix et un événement");
-                if (jour > 0) { var joue = AttentesDeCapture.PousserTick(carte.port); for (var a = AttentesDeCapture.Attendre(joue, "un jour à jouer"); a.MoveNext();) yield return null; if (joue.Result.statut != 200) throw Faux("un jour : le service rend " + joue.Result.statut); }
+                if (jour > 0) { var joue = AttentesDeCapture.PousserTick(carte.port); for (var a = AttentesDeCapture.Attendre(joue, "un jour à jouer"); a.MoveNext();) yield return null; if (joue.Result.statut != 200) throw Faux("un jour : le service rend " + joue.Result.statut); tick++; }
                 var presse = Task.Run(() => Presse(carte.port)); for (var a = AttentesDeCapture.Attendre(presse, "les offres de paix du jour"); a.MoveNext();) yield return null; maison = presse.Result;
             }
+            // Les jours joués ici, l'horloge de l'écran les a relus : « Commencer » compte le sien à partir d'elle.
+            for (var a = AttentesDeCapture.Jusqua(() => horloge.Lue.Tick == tick, () => "l'horloge est au tick " + horloge.Lue.Tick + ", le monde au tick " + tick); a.MoveNext();) yield return null;
             string pays = guerre.Terres.Pays.FirstOrDefault(p => p.Maison?.Id == maison)?.Nom ?? throw Faux("la maison " + maison + " ne tient aucun pays de la carte");
             for (var d = ScenarioAccueil.Designer(cabinet, guerre, pays); d.MoveNext();) yield return d.Current; for (var c = ScenarioAccueil.Commencer(cabinet); c.MoveNext();) yield return c.Current;
             for (var a = AttentesDeCapture.Jusqua(() => Etat().Evenement != null && cabinet.Ecran.Fenetre.Cle == Etat().Evenement.Cle, () => pays + " : l'événement « " + Etat().Evenement?.Nom + " » ne s'ouvre pas de lui-même, la fenêtre est à « " + cabinet.Ecran.Fenetre.Cle + " »"); a.MoveNext();) yield return null;

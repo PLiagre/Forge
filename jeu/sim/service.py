@@ -53,6 +53,7 @@ from sim.maisons_servies import (
     MaisonInconnue, MatiereMaisons, avec_les_sources, document_de_maison, liste_des_maisons, matiere_des_maisons,
 )
 from sim.noms import noms_depuis_monde, sources_des_noms
+from sim.armes import document_des_armes
 from sim.atlas import document_de_l_atlas
 from sim.flux import flux_des_lieux
 from sim.formes import FormesInvalides, document_des_formes
@@ -453,6 +454,7 @@ class ServeurMonde(ThreadingHTTPServer):
         self._carte_figee = None
         self._formes_figees = None  # les octets de `/formes`, calculés à la première lecture
         self._atlas_figee = None  # les octets de `/atlas`, calculés à la première lecture
+        self._armes_figees = None  # les octets de `/armes`, lus à la première lecture
         self._places = None  # (maîtres des bourgs, places des lieux) : relu tant que les maîtres ne changent pas
         self._terres = None  # (maîtres et suzerains, noms, document différé des terres et pays, pays des lieux, pays servis) : refait quand l'un change
         self._terres_du_paysage = None  # (monde, terre de chaque cellule) : lue une fois par monde servi
@@ -508,6 +510,14 @@ class ServeurMonde(ThreadingHTTPServer):
                 if self._atlas_figee is None:
                     self._atlas_figee = _serialiser(document_de_l_atlas(self.world))
         return self._atlas_figee
+
+    def armes_figees(self) -> bytes:
+        """Publie une seule fois les armes des pays, à la première lecture : une table, sans rien du monde."""
+        if self._armes_figees is None:
+            with self.verrou_atlas:
+                if self._armes_figees is None:
+                    self._armes_figees = _serialiser(document_des_armes())
+        return self._armes_figees
 
     def octets_plan(self, etat, cell_id):
         """Assemble les octets figés de la base et ceux du plan publié."""
@@ -1100,6 +1110,15 @@ class RequetesMonde(BaseHTTPRequestHandler):
             # Les noms des fleuves, des mers, des régions et des sièges, figés : calculés à la première lecture.
             try:
                 corps = self.server.atlas_figee()
+            except (ValueError, OSError) as exc:
+                self._refuser(HTTPStatus.INTERNAL_SERVER_ERROR, str(exc))
+                return
+            self._repondre_octets(HTTPStatus.OK, corps)
+            return
+        if cible.path == "/armes":
+            # Les armes des pays, figées : lues à la première lecture.
+            try:
+                corps = self.server.armes_figees()
             except (ValueError, OSError) as exc:
                 self._refuser(HTTPStatus.INTERNAL_SERVER_ERROR, str(exc))
                 return
