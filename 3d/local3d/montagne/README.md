@@ -125,6 +125,7 @@ charrettes au plus viennent dans la journée ; moins quand la ville a faim, aucu
 | `LieuxDesCharrettes.cs` | où il s'arrête pour servir une porte sans barrer celle d'un autre |
 | `CharroiDeLaCite.cs` | les tournées d'un jour, leur heure, et la journée du meneur |
 | `EcartsDesPassants.cs` | comment un passant s'écarte, attend ou se hâte |
+| `PromeneurDeMontagne.cs` | comment le joueur à pied lui laisse le passage |
 | `MontageDesAttelages.cs` | la caisse, les roues et les charges posées sur la pente, et la longe, du mors à la main du meneur |
 | `PasDuCheval.cs` | les os du cheval, son pas, et ce que chacun porte de sa peau |
 | `AttelagesDeLaCite.cs` | ce que l'écran en montre |
