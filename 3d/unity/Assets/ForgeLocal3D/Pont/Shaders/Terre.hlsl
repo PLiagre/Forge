@@ -323,8 +323,10 @@ float4 GrainDuPapier(float2 km, float kmParPixel)
 // Le papier à cette place, ses fibres et ses taches brunies ; `grain`, ce qu'un lavis y dépose de plus ou de moins.
 float3 Papier(float2 km, float kmParPixel, out float grain)
 {
-    float4 fin = GrainDuPapier(km, kmParPixel), large = GrainDuPapier(0.19 * km + 7.0, 0.19 * kmParPixel); grain = 0.55 * fin.r + 0.45 * large.g;
-    float fibres = GrainDuPapier(float2(0.35 * km.x, 1.6 * km.y), kmParPixel).b; return _TerrePapier.rgb * float3(0.97, 0.925, 0.835) * (1.0 + 0.055 * fin.a + 0.05 * fibres) * lerp(float3(1, 1, 1), float3(0.93, 0.87, 0.75), smoothstep(-0.1, 0.55, large.r + 0.25 * fin.b));
+    // Deux trames tournées l'une par rapport à l'autre : leurs taches ne reviennent pas en rangées.
+    float4 fin = GrainDuPapier(km, kmParPixel), large = GrainDuPapier(0.23 * float2(0.80 * km.x - 0.60 * km.y, 0.60 * km.x + 0.80 * km.y) + 7.0, 0.23 * kmParPixel), vaste = GrainDuPapier(0.097 * float2(0.95 * km.x + 0.31 * km.y, 0.95 * km.y - 0.31 * km.x), 0.097 * kmParPixel);
+    grain = 0.55 * fin.r + 0.45 * large.g; float fibres = GrainDuPapier(float2(0.35 * km.x, 1.6 * km.y), kmParPixel).b;
+    return _TerrePapier.rgb * float3(0.97, 0.925, 0.835) * (1.0 + 0.055 * fin.a + 0.05 * fibres) * lerp(float3(1, 1, 1), float3(0.94, 0.885, 0.78), smoothstep(-0.25, 0.75, 0.75 * vaste.r + 0.55 * large.r + 0.22 * fin.b));
 }
 // Un lavis sur ce papier : le pigment en retient la lumière, d'autant plus qu'il y en a. Un pigment sombre y reste un peu plus sombre qu'un clair.
 static const float LAVIS_D_UN_PAYS = 0.38, LAVIS_D_UN_ECLAT = 0.95;

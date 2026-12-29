@@ -133,7 +133,7 @@ Shader "Forge/CarteRelief"
             }
             // La mer de la feuille : un lavis bleu-vert, serré au rivage et plus clair au large, où courent les rhumbs. De chaque rose partent trente-deux vents : les
             // huit premiers à l'encre, les huit demis en vert, les seize quarts en rouge.
-            #define BLEU_DE_LA_MER TEINTE(104, 130, 132)
+            #define BLEU_DE_LA_MER TEINTE(98, 130, 138)
             #define ENCRE_DE_LA_MER TEINTE(70, 98, 106)
             float4 _TerreRoses[6]; // leur place en km, d'où partent leurs traits, et 1 pour en montrer les quarts
             float3 MerDePapier(float2 km, float kmParPixel, float3 papier, float grain, float auLarge)

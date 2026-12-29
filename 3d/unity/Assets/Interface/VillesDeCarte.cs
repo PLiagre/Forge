@@ -159,7 +159,7 @@ namespace Forge.Interface
             {
                 if (!p.Capitale || !p.Montree || p.Figurine == null || Efface >= 0.5f) continue;
                 if (EnDisques) emprises.Add(new Rect(p.Ecran.x - p.RayonPx, p.Ecran.y - p.RayonPx, 2f * p.RayonPx, 2f * p.RayonPx));
-                else { Vector2 pied = camera.WorldToScreenPoint(carte.transform.TransformPoint(p.Pied)); emprises.Add(Rect.MinMaxRect(pied.x + VignettesDeCarte.ECU_A * p.CotePx, pied.y - vignettes.Pied * p.CotePx, pied.x + VignettesDeCarte.DemiLargeur(p.Forme) * p.CotePx, pied.y + VignettesDeCarte.Hauteur(p.Forme) * p.CotePx)); }
+                else { Vector2 pied = camera.WorldToScreenPoint(carte.transform.TransformPoint(p.Pied)); emprises.Add(Rect.MinMaxRect(pied.x + (VignettesDeCarte.DROITE_DE_L_ECU - VignettesDeCarte.LargeurDeLEcu(p.Souveraine)) * p.CotePx, pied.y - vignettes.Pied * p.CotePx, pied.x + VignettesDeCarte.DemiLargeur(p.Forme) * p.CotePx, pied.y + VignettesDeCarte.Hauteur(p.Forme) * p.CotePx)); }
                 Text etiquette = p.Nom != null && calques != null ? calques.EtiquetteDe(p.Nom.GetComponent<TextMesh>()) : null; if (etiquette == null) continue;
                 if (!largeurs.TryGetValue(etiquette, out var connue) || connue.texte != etiquette.text || connue.points != etiquette.fontSize) largeurs[etiquette] = connue = (etiquette.text, etiquette.fontSize, etiquette.preferredWidth);
                 Vector3 ici = camera.WorldToScreenPoint(p.Nom.position); float hauteur = 1.3f * etiquette.fontSize;
@@ -203,10 +203,10 @@ namespace Forge.Interface
             bool armee = p.Capitale && !EnDisques;
             if (armee && p.Ecu == null)
             {
-                var objet = new GameObject(ECU, typeof(MeshFilter), typeof(MeshRenderer)); objet.transform.SetParent(p.Figurine, false); objet.GetComponent<MeshFilter>().sharedMesh = vignettes.Ecu(Blasons.PROPORTION);
+                var objet = new GameObject(ECU, typeof(MeshFilter), typeof(MeshRenderer)); objet.transform.SetParent(p.Figurine, false);
                 p.Ecu = objet.GetComponent<MeshRenderer>(); p.Ecu.sharedMaterial = vignettes.DesEcus; p.Ecu.shadowCastingMode = ShadowCastingMode.Off; p.Ecu.receiveShadows = false; p.Armes = null;
             }
-            if (p.Ecu != null && p.Ecu.gameObject.activeSelf != armee) p.Ecu.gameObject.SetActive(armee);
+            if (p.Ecu == null) return; if (p.Ecu.gameObject.activeSelf != armee) p.Ecu.gameObject.SetActive(armee); if (armee) p.Ecu.GetComponent<MeshFilter>().sharedMesh = vignettes.Ecu(Blasons.PROPORTION, p.Souveraine);
         }
         // L'écu du pays dont elle est la capitale, à la couleur du moment.
         void Armer(Posee p)

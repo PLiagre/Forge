@@ -1,8 +1,8 @@
 // L'encre d'un nom écrit sur la carte, et le halo clair qui la détache du relief. Chaque lettre est un carré de
 // l'atlas de la police, dont seule la couverture (alpha) est lue. Le même maillage se dessine deux fois, par deux
 // matériaux : d'abord le halo de toutes les lettres (`_Halo` à 1), puis leur encre (`_Halo` à 0), pour que le halo
-// d'une lettre ne morde jamais l'encre de sa voisine. Le halo est la lettre épaissie : la couverture la plus forte
-// lue autour du point, pleine à mi-rayon, plus légère au rayon. Le carré d'une lettre déborde de son dessin pour
+// d'une lettre ne morde jamais l'encre de sa voisine. Le halo est la lettre épaissie, plein contre elle, qui se perd dans
+// le papier jusqu'à son rayon : ce que trois anneaux lus autour du point couvrent d'elle. Le carré d'une lettre déborde de son dessin pour
 // porter ce halo ; `cadre` borne ce qui est lu à la lettre elle-même, sans quoi ses voisines dans l'atlas
 // baveraient dans son halo. Par sommet : l'opacité du nom (alpha) et la force de son halo (rouge), et le rayon du
 // halo en texels de l'atlas. Le nom est imprimé sur le terrain : dessiné juste après lui et avant tout objet posé
@@ -45,13 +45,13 @@ Shader "Forge/NomDeCarte"
             {
                 float ici = Couverture(i.uv, i.cadre);
                 if (_Halo < 0.5) return half4(_Teinte.rgb, _Teinte.a * i.reglage.z * ici);
-                float2 pas = _MainTex_TexelSize.xy * i.reglage.x; float pres = ici, loin = 0.0;
+                float2 pas = _MainTex_TexelSize.xy * i.reglage.x; float pres = ici, milieu = 0.0, loin = 0.0;
                 for (int k = 0; k < 8; k++)
                 {
-                    pres = max(pres, Couverture(i.uv + AUTOUR[k] * pas * 0.5, i.cadre));
-                    loin += Couverture(i.uv + AUTOUR[k] * pas, i.cadre);
+                    float2 vers = AUTOUR[k] * pas, entre = float2(AUTOUR[k].x * 0.9239 - AUTOUR[k].y * 0.3827, AUTOUR[k].x * 0.3827 + AUTOUR[k].y * 0.9239) * pas;
+                    pres = max(pres, Couverture(i.uv + vers * 0.3, i.cadre)); milieu += Couverture(i.uv + entre * 0.62, i.cadre); loin += Couverture(i.uv + vers * 0.95, i.cadre);
                 }
-                float halo = max(pres, saturate(loin * 0.3));
+                float halo = max(pres, saturate(0.24 * milieu + 0.10 * loin));
                 return half4(_Teinte.rgb, _Teinte.a * i.reglage.y * i.reglage.z * halo);
             }
             ENDHLSL

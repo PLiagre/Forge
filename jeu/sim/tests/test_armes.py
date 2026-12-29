@@ -6,17 +6,19 @@ dessiner, un pays inconnu, un nom qui n'est pas celui de sa table sont refusés 
 
 import copy
 import json
+import struct
 from http import HTTPStatus
 from pathlib import Path
 
 import pytest
 
 from sim import service
-from sim.armes import EMAUX, ArmesInvalides, charger_armes, document_des_armes
+from sim.armes import A_QUARTIERS, EMAUX, MEUBLES, PARTITIONS, PIECES, PLACES, ArmesInvalides, charger_armes, document_des_armes
 from sim.tests.test_noms_de_l_atlas import _service_local
 from sim.tests.test_monde import requete_service
 
 _FICHIER = Path(__file__).parents[2] / "data" / "armes-1400.json"
+_UNITY = Path(__file__).parents[3] / "3d/unity/Assets/ForgeLocal3D/Pont"
 
 
 @pytest.fixture(scope="module")
@@ -44,7 +46,7 @@ def test_chaque_pays_arme_est_un_pays_servi():
 
 
 def test_les_armes_figees_des_tests_unity_sont_celles_du_service():
-    figees = Path(__file__).parents[3] / "3d/unity/Assets/ForgeLocal3D/Pont/Tests/armes.json"
+    figees = _UNITY / "Tests/armes.json"
     with _service_local() as (_, port):
         assert requete_service(port, "/armes")[2] == figees.read_bytes(), "les écrans figés d'Unity lisent d'autres armes que celles du monde"
 
@@ -61,6 +63,36 @@ def test_une_table_refusee_rend_500_sans_arreter_le_service(monkeypatch):
         assert requete_service(port, "/armes")[0] == HTTPStatus.OK
 
 
+def _ecus(ecu):
+    yield ecu
+    for quartier in ecu["quartiers"]:
+        yield from _ecus(quartier)
+
+
+def test_chaque_mot_du_blason_sert_et_la_vue_sait_le_dessiner():
+    """Un mot que personne ne porte n'a pas à être là ; un meuble sans dessin laisserait un écu vide."""
+    ecus = [ecu for fiche in charger_armes() for ecu in _ecus(fiche["ecu"])]
+    pieces = [piece for ecu in ecus for piece in ecu["pieces"]]
+    portes = {piece["piece"] for piece in pieces}
+    assert {ecu["partition"] for ecu in ecus} == {*PARTITIONS, *A_QUARTIERS}
+    assert portes == {*PIECES, *MEUBLES} and {piece["place"] for piece in pieces} == set(PLACES)
+    assert {email for porteur in (*ecus, *pieces) for email in porteur["emaux"]} == set(EMAUX)
+    octets = (_UNITY / "Resources/Forge/meubles-de-blason.bytes").read_bytes()
+    nombre, noms, ou = struct.unpack_from("<i", octets, 4)[0], [], 12
+    for _ in range(nombre):
+        fin = ou + 1 + octets[ou]
+        noms.append(octets[ou + 1:fin].decode("ascii"))
+        ou = fin + 16
+    assert octets[:4] == b"FMB1" and sorted(noms) == sorted(MEUBLES)
+
+
+def test_un_ecartele_garde_ses_quartiers_dans_l_ordre_du_blason():
+    armes = {fiche["pays"]: fiche["ecu"] for fiche in charger_armes()}
+    assert [q["pieces"][0]["piece"] for q in armes["puissance-1"]["quartiers"]] == ["fleur_de_lis", "leopard"]
+    assert [q["pieces"][-1]["piece"] for q in armes["puissance-21"]["quartiers"]] == ["leopard", "couronne", "lion_a_la_hache", "griffon"]
+    assert [p["contourne"] for q in armes["puissance-62"]["quartiers"] for p in q["pieces"]] == [True, False]
+
+
 def _premier_ecartele(table):
     return next(a for a in table["armes"] if a["ecu"]["partition"] == "ecartele")
 
@@ -75,10 +107,13 @@ def _premier_ecartele(table):
     (lambda t: t["armes"][0].update(reperes=""), "champ reperes"),
     (lambda t: t["armes"][0].update(blason=None), "champ blason"),
     (lambda t: t["armes"][0]["ecu"].update(partition="gironne"), "champ partition"),
-    (lambda t: t["armes"][0]["ecu"].update(emaux=["pourpre"]), "champ emaux"),
-    (lambda t: t["armes"][0]["ecu"].update(emaux=[]), "champ emaux"),
-    (lambda t: t["armes"][0]["ecu"].update(nombre=0), "champ nombre"),
-    (lambda t: t["armes"][0]["ecu"].update(pieces=[{"piece": "licorne", "emaux": ["or"]}]), "champ piece"),
+    (lambda t: t["armes"][0]["ecu"].update(partition="plein", emaux=["or"], pieces=[{"piece": "lion", "emaux": ["or"], "place": "en_fuite"}]), "champ place"),
+    (lambda t: t["armes"][0]["ecu"].update(partition="plein", emaux=["or"], pieces=[{"piece": "lion", "emaux": ["or"], "contourne": 1}]), "champ contourne"),
+    (lambda t: _premier_ecartele(t)["ecu"]["quartiers"].append({"partition": "plein", "emaux": ["or"]}), "champ quartiers"),
+    (lambda t: t["armes"][0]["ecu"].update(partition="plein", emaux=["orange"]), "champ emaux"),
+    (lambda t: t["armes"][0]["ecu"].update(partition="plein", emaux=[]), "champ emaux"),
+    (lambda t: t["armes"][0]["ecu"].update(partition="plein", emaux=["or"], nombre=0), "champ nombre"),
+    (lambda t: t["armes"][0]["ecu"].update(partition="plein", emaux=["or"], pieces=[{"piece": "licorne", "emaux": ["or"]}]), "champ piece"),
     (lambda t: _premier_ecartele(t)["ecu"].update(quartiers=[]), "champ quartiers"),
 ])
 def test_une_ligne_fausse_est_refusee_en_la_nommant(table, tmp_path, modifier, nomme):
@@ -86,6 +121,6 @@ def test_une_ligne_fausse_est_refusee_en_la_nommant(table, tmp_path, modifier, n
     modifier(altere)
     fichier = tmp_path / "armes.json"
     fichier.write_text(json.dumps(altere, ensure_ascii=False), encoding="utf-8")
-    assert charger_armes() and len(EMAUX) == 6
+    assert charger_armes()
     with pytest.raises(ArmesInvalides, match=nomme):
         charger_armes(fichier)

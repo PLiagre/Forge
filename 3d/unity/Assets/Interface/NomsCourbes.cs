@@ -58,19 +58,19 @@ namespace Forge.Interface
         // Au ras du sol : le nom est imprimé sur le terrain. Une lettre se découpe en carreaux de `CARREAU_KM` au plus,
         // jamais plus de `CARREAUX_MAX` par côté.
         public const float HAUTEUR = 0.1f, CARREAU_KM = 8f; public const int CARREAUX_MAX = 6;
-        // Ce que l'encre d'un nom couvre du terrain, au plus : le relief et les teintes se lisent au travers.
-        public const float FORCE = 0.85f;
+        // Ce que l'encre d'un nom couvre du terrain, au plus. Une encre sombre posée à demi sur du papier s'y lit grise : elle couvre presque tout.
+        public const float FORCE = 0.96f;
         // Un nom se cache quand son corps passe sous LISIBLE_PX pixels, sur FONDU_PX pixels ; il s'efface quand son
         // corps dépasse PROCHE de la hauteur de l'écran, et a disparu à DISPARU.
         public const float LISIBLE_PX = 10f, FONDU_PX = 2.5f, PROCHE = 0.10f, DISPARU = 0.15f;
         // Le halo : son rayon en corps ; sa force sous un petit nom, qui en a le plus besoin, et sous un grand.
-        public const float RAYON_DU_HALO = 0.09f, HALO_PETIT = 0.75f, HALO_GRAND = 0.3f, PETIT_PX = 16f, GRAND_PX = 64f;
+        public const float RAYON_DU_HALO = 0.16f, HALO_PETIT = 0.85f, HALO_GRAND = 0.55f, PETIT_PX = 16f, GRAND_PX = 64f;
         // Un nom à demi effacé ne réserve plus sa place : les noms des villes reviennent.
         public const float OPACITE_QUI_RESERVE = 0.5f;
         // La maison sous le nom : son corps au plus, en part de celui du nom, et l'écart des deux lignes, en corps du nom.
-        public const float PART_DE_LA_MAISON = 0.45f, ECART_DE_LA_MAISON = 0.8f;
+        public const float PART_DE_LA_MAISON = 0.36f, ECART_DE_LA_MAISON = 0.76f;
         // La vassalité sous la maison (ou sous le nom) : son corps au plus, en part de celui du nom, et le blanc laissé entre les deux lignes, en corps de la vassalité.
-        public const float PART_DE_LA_VASSALITE = 0.32f, ECART_DE_LA_VASSALITE = 0.5f;
+        public const float PART_DE_LA_VASSALITE = 0.26f, ECART_DE_LA_VASSALITE = 0.55f;
         // L'italique : la pente des lettres (le décalage vers l'est par corps de hauteur), et l'espace ajouté après chaque lettre, en corps.
         public const float PENTE_DE_L_ITALIQUE = 0.22f, ESPACEMENT_DE_L_ITALIQUE = 0.12f;
         // Les variantes d'un nom qui couvre une capitale : décalé en travers de son tracé par pas de `PAS_DU_DECALAGE` corps, au-dessus

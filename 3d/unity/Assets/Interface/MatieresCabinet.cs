@@ -40,7 +40,7 @@ namespace Forge.Interface
         static readonly Color CERNE = Teindre("#0D0B09"), RIEN = new Color(0, 0, 0, 0);
 
         // Les émaux d'un écu, tels qu'un peintre de 1400 les broie : les deux métaux, puis les couleurs. Et ce qui le borde : son cerne, et le laiton de son orle.
-        public static Color Email(string nom) => Teindre(nom == "or" ? "#D9AE4A" : nom == "argent" ? "#E6DFD0" : nom == "gueules" ? "#96281F" : nom == "azur" ? "#2F5486" : nom == "sable" ? "#26221F" : nom == "sinople" ? "#3D6B40" : throw new System.ArgumentException("émail inconnu : " + nom));
+        public static Color Email(string nom) => Teindre(nom == "or" ? "#D9AE4A" : nom == "argent" ? "#E6DFD0" : nom == "gueules" ? "#96281F" : nom == "azur" ? "#2F5486" : nom == "sable" ? "#26221F" : nom == "sinople" ? "#3D6B40" : nom == "pourpre" ? "#6E3557" : throw new System.ArgumentException("émail inconnu : " + nom));
         internal static Color CerneDeLEcu => CERNE; internal static Color OrleDeLEcu(float bas) => Color.Lerp(Teindre("#D2B062"), Teindre("#7A6638"), bas);
 
         // Une plaque bordée : son dégradé (le haut, le bas), son filet et l'épaisseur du filet.

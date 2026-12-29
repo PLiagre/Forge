@@ -12,15 +12,16 @@ namespace Forge.Pont {
         public const int COUPOLES = 4;
         // Les tailles : un bourg et son église, une ville close, une cité ; puis un château sur sa butte.
         public const int TAILLE_MAX = 3, CHATEAU = 4;
-        // L'écu, en côtés de la case : son bord gauche, son pied et sa largeur ; il a les proportions de son image.
-        public const float ECU_A = -0.66f, PIED_DE_L_ECU = -0.075f, LARGEUR_DE_L_ECU = 0.37f;
+        // L'écu, en côtés de la case : son bord droit, son pied et sa largeur, celle d'un pays sans suzerain puis celle d'un vassal ; il a les proportions de son image.
+        public const float DROITE_DE_L_ECU = -0.25f, PIED_DE_L_ECU = -0.10f, LARGEUR_DE_L_ECU = 0.54f, LARGEUR_D_UN_VASSAL = 0.43f;
+        public static float LargeurDeLEcu(bool souverain) => souverain ? LARGEUR_DE_L_ECU : LARGEUR_D_UN_VASSAL;
         private const float LARGE = 4f, RETRAIT_TX = 1.5f; // de quoi ne jamais écarter une image dont le sommet est dans la vue ; ce qu'on laisse au bord d'une case
         private static readonly float[] DEMI_LARGEURS = { 0f, 0.37f, 0.42f, 0.49f, 0.41f }, HAUTEURS = { 0f, 0.48f, 0.58f, 0.74f, 0.72f };
         // Ce qu'une ville de cette taille occupe dans sa case : sa demi-largeur, et sa hauteur au-dessus de son pied.
         public static float DemiLargeur(int taille) => DEMI_LARGEURS[Mathf.Clamp(taille, 1, CHATEAU)];
         public static float Hauteur(int taille) => HAUTEURS[Mathf.Clamp(taille, 1, CHATEAU)];
 
-        private readonly DecorDeCarte decor; private readonly Dictionary<int, Mesh> villes = new Dictionary<int, Mesh>(); private Mesh ecu;
+        private readonly DecorDeCarte decor; private readonly Dictionary<int, Mesh> villes = new Dictionary<int, Mesh>(); private readonly Mesh[] ecus = new Mesh[2];
         // La matière des villes, et celle des écus, dessinés juste après elles ; chaque écu y met son image par `IMAGE`.
         public Material DesVilles { get; } public Material DesEcus { get; }
         public static readonly int IMAGE = Shader.PropertyToID("_MainTex"); private static readonly int RESTE = Shader.PropertyToID("_Reste");
@@ -33,7 +34,7 @@ namespace Forge.Pont {
             Shader shader = Resources.Load<Shader>(SHADER); var decor = Resources.Load<DecorDeCarte>(DecorDeCarte.RESSOURCE);
             if (shader == null || decor == null || decor.villes == null) throw new InvalidOperationException("la planche des villes de la carte manque : jouer la fabrique du décor (`FabriqueDuDecor`)"); return new VignettesDeCarte(decor, shader);
         }
-        public void Dispose() { foreach (Mesh m in villes.Values) Oter(m); villes.Clear(); Oter(ecu); Oter(DesVilles); Oter(DesEcus); }
+        public void Dispose() { foreach (Mesh m in villes.Values) Oter(m); villes.Clear(); foreach (Mesh m in ecus) Oter(m); Oter(DesVilles); Oter(DesEcus); }
         private static void Oter(UnityEngine.Object o) { if (o == null) return; if (Application.isPlaying) UnityEngine.Object.Destroy(o); else UnityEngine.Object.DestroyImmediate(o); }
 
         // La part du côté d'une image qui est sous le pied de la ville.
@@ -56,7 +57,10 @@ namespace Forge.Pont {
             return villes[cle] = Carre((facon == COUPOLES ? "Ville à coupoles" : "Ville de façon " + facon) + ", " + (taille == CHATEAU ? "château" : "taille " + taille), new Rect(-0.5f, -decor.pied, 1f, 1f), Rect.MinMaxRect(colonne / large + bu, 1f - (facon + 1) / haut + bv, (colonne + 1) / large - bu, 1f - facon / haut - bv));
         }
         // Le carré d'un écu, à la place qu'il a contre le mur de sa ville ; `proportion` : sa hauteur pour une largeur.
-        public Mesh Ecu(float proportion) => ecu != null ? ecu : ecu = Carre("Écu d'une capitale", new Rect(ECU_A, PIED_DE_L_ECU, LARGEUR_DE_L_ECU, LARGEUR_DE_L_ECU * proportion), new Rect(0f, 0f, 1f, 1f));
+        public Mesh Ecu(float proportion, bool souverain) {
+            int k = souverain ? 0 : 1; if (ecus[k] != null) return ecus[k]; float large = LargeurDeLEcu(souverain);
+            return ecus[k] = Carre(souverain ? "Écu d'un souverain" : "Écu d'un vassal", new Rect(DROITE_DE_L_ECU - large, PIED_DE_L_ECU, large, large * proportion), new Rect(0f, 0f, 1f, 1f));
+        }
         private static Mesh Carre(string nom, Rect ou, Rect image) {
             var m = new Mesh { name = nom, vertices = new[] { new Vector3(ou.xMin, ou.yMin), new Vector3(ou.xMax, ou.yMin), new Vector3(ou.xMin, ou.yMax), new Vector3(ou.xMax, ou.yMax) }, uv = new[] { image.min, new Vector2(image.xMax, image.yMin), new Vector2(image.xMin, image.yMax), image.max }, triangles = new[] { 0, 2, 1, 1, 2, 3 } };
             m.bounds = new Bounds(Vector3.zero, Vector3.one * LARGE); return m;
