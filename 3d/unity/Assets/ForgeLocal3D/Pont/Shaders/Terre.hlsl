@@ -16,6 +16,7 @@ Texture2D<float> _TerreSeuilDeRoche; // le cinquième
 Texture2DArray<float> _TerreClimat;  // la température de chaque jour servi au niveau de la mer, sa moyenne, la pluie, le plus chaud de ces jours
 Texture2D<float> _TerreProches;      // le morceau de cours d'eau le plus proche
 Texture2D<float2> _TerreRives;       // la rive du plus proche lac, puis la distance à l'eau douce
+Texture2D<float> _TerreFermees;      // la part d'eau fermée, un lac ou une mer que la terre enferme, et ses niveaux de plus en plus larges
 Texture2D<float> _TerreLieux;        // le numéro du lieu de chaque texel ; 0 en mer
 Texture2D<float> _TerreFrontieres;   // la distance à la plus proche frontière
 Texture2D<float> _TerreEstompe;      // la proximité à une coupe de la carte, 1 sur elle et au-delà

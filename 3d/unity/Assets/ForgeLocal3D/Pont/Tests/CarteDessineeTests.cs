@@ -281,15 +281,15 @@ namespace Forge.Pont.Tests {
             Assert.Less((carte.Vue.Vise - cadre.center).magnitude, 1e-2f, "au plus loin, le point visé n'est pas au milieu des bornes : " + carte.Vue.Vise);
         }
         // Une image rendue par la caméra de la carte, en couleurs franches : au-delà de la coupe la plus à l'est (l'Anatolie),
-        // le papier. De loin, la terre a la teinte de ses lieux ; de près elle est nue, et un mode qui la couvre lui rend sa
-        // teinte. Au large de Lisbonne, aucun papier.
+        // le papier nu. De loin, la terre est un lavis à la teinte de ses lieux, sur ce même papier ; de près elle est nue, et un mode
+        // qui la couvre lui rend sa teinte. Au large de Lisbonne, aucun papier nu.
         [Test] public void L_image_montre_la_terre_sa_teinte_et_le_papier_hors_carte() {
             Servir(0, 200, Fixture); Lue(out PointCarte o); Poser(); Lire(1);
             TerrainDeCarte t = carte.Terrain; Vector4 coupe = t.Coupes.OrderByDescending(c => c.x + c.z).First();
-            const int L = 800, H = 450; const float LOIN_KM = SolDeCarte.DEMI_DES_PAYS_KM, PRES_KM = 60f; var ecran = new RenderTexture(L, H, 24); Camera cam = carte.camera; cam.targetTexture = ecran; cam.aspect = (float)L / H;
+            const int L = 800, H = 450; const float LOIN_KM = SolDeCarte.DEMI_DE_LA_FEUILLE_KM, PRES_KM = 60f; var ecran = new RenderTexture(L, H, 24); Camera cam = carte.camera; cam.targetTexture = ecran; cam.aspect = (float)L / H;
             try {
                 // Ni liseré ni frontière des pays : seule la teinte des lieux peut verdir la terre.
-                var mer = new Color(0f, 0f, .5f, 1f); carte.Habiller(mer, mer); carte.PeindreHorsCarte(new Color(1f, 0f, 1f, 1f)); carte.MontrerLesPays(false);
+                var mer = new Color(0f, 0f, .5f, 1f); carte.Habiller(mer, mer); carte.PeindreHorsCarte(Color.white); carte.MontrerLesPays(false);
                 foreach (CelluleDeCarte c in carte.Lue.Cellules) carte.Teinter(c.CellId, new Color(0f, .9f, 0f, 1f));
                 Color[] Rendre() {
                     carte.Pas(2); cam.Render(); var lu = new Texture2D(L, H, TextureFormat.RGBA32, false); RenderTexture.active = ecran;
@@ -304,10 +304,11 @@ namespace Forge.Pont.Tests {
                     for (int dy = -2; dy <= 2; dy++) for (int dx = -2; dx <= 2; dx++) lus.Add(image[Mathf.Clamp((int)e.y + dy, 0, H - 1) * L + Mathf.Clamp((int)e.x + dx, 0, L - 1)]);
                     return lus.ToArray();
                 }
-                bool Papier(Color c) => c.r > .4f && c.b > .4f && c.g < .25f;
+                bool Papier(Color c) => c.r > .8f && c.b > .65f && c.g < c.r + .04f;
+                bool Lave(Color c) => c.g > c.r + .1f && c.g > c.b + .1f;
                 bool Vert(Color c) => c.g > c.r + .2f && c.g > c.b + .2f;
                 carte.Vue.Changer(cam.aspect); carte.Vue.Centrer(new Vector2((coupe.x + coupe.z) / 2f, (coupe.y + coupe.w) / 2f), LOIN_KM);
-                int papier = Compter(Papier), vert = Compter(Vert);
+                int papier = Compter(Papier), vert = Compter(Lave);
                 Assert.Greater(papier, L * H / 20, "au-delà de la coupe de l'Anatolie, le papier ne se voit pas : " + papier + " pixels");
                 Assert.Greater(vert, L * H / 20, "de loin, la terre n'a pas la teinte de ses lieux : " + vert + " pixels");
                 // La terre ne s'arrête pas sur un trait droit : à 3 km de la coupe, elle a presque pris le papier ; à 30 km, elle a sa teinte, pour
@@ -317,10 +318,8 @@ namespace Forge.Pont.Tests {
                 Vector2 pres = milieu + 3f * versLaTerre, loin = milieu + 30f * versLaTerre, auCoeur = milieu + 150f * versLaTerre;
                 Assert.IsTrue(t.CelluleEn(pres.x, pres.y) != 0 && t.CelluleEn(loin.x, loin.y) != 0 && t.CelluleEn(auCoeur.x, auCoeur.y) != 0, "échantillon faussé : les points de l'estompe ne sont pas à terre");
                 Color[] image = Rendre(); Color[] presDeLaCoupe = Autour(image, pres), auLoin = Autour(image, loin);
-                // Presque le papier : au moins les quatre cinquièmes de sa couleur sur la terre verte.
-                bool PresquePapier(Color c) => c.r > .8f && c.b > .8f;
-                Assert.GreaterOrEqual(presDeLaCoupe.Count(PresquePapier), 20, "à 3 km de la coupe, la terre garde sa teinte au lieu de s'estomper dans le papier : " + presDeLaCoupe[12]);
-                Assert.GreaterOrEqual(auLoin.Count(Vert), 20, "à 30 km de la coupe, la terre s'estompe encore : " + auLoin[12]);
+                Assert.GreaterOrEqual(presDeLaCoupe.Count(Papier), 20, "à 3 km de la coupe, la terre garde sa teinte au lieu de s'estomper dans le papier : " + presDeLaCoupe[12]);
+                Assert.GreaterOrEqual(auLoin.Count(Lave), 20, "à 30 km de la coupe, la terre s'estompe encore : " + auLoin[12]);
                 // De près, la même terre est nue ; couverte, elle retrouve sa teinte.
                 carte.Vue.Centrer(auCoeur, PRES_KM); int nue = Compter(Vert); carte.CouvrirLaTerre(true); int couverte = Compter(Vert); carte.CouvrirLaTerre(false);
                 Assert.Greater(couverte, L * H / 5, "échantillon vide : un mode qui couvre la terre ne la teint pas de près, " + couverte + " pixels");
@@ -370,6 +369,34 @@ namespace Forge.Pont.Tests {
                 Assert.Greater(ete.champs, ete.bois + .08f, "échantillon faussé : " + dit); Assert.Greater(neige.champs, ete.champs + .15f, "échantillon faussé : " + dit); Assert.Greater(ete.boisCouverts, .1f, "échantillon faussé : " + dit);
                 float[] lues = { ete.boisCouverts, ete.champsCouverts, neige.boisCouverts, neige.champsCouverts }; Assert.Less(lues.Max() - lues.Min(), .05f, "une même teinte se lit de plusieurs façons ; " + dit);
             } finally { if (carte != null && carte.camera != null) carte.camera.targetTexture = null; UnityEngine.Object.DestroyImmediate(ecran); }
+        }
+        // La plume laisse voir l'eau : à la plus basse hauteur de la feuille comme plus haut, aucune montagne, aucun bois ne monte sur un lac assez large pour se lire. Cinq lacs témoins
+        // dans les vraies Alpes, en montagne et en plaine, sans un village : lui se dessine à sa place, même au bord de l'eau. Puis cinq mers que la terre enferme, comme le Léman que le
+        // service découpe dans elle : la Navarre moins cinq de ses lieux.
+        [TestCase(SolDeCarte.DEMI_DE_LA_FEUILLE_KM, false)] [TestCase(260f, false)] [TestCase(SolDeCarte.DEMI_DE_LA_FEUILLE_KM, true)] [TestCase(260f, true)] [TestCase(450f, true)] public void Aucun_dessin_de_la_feuille_ne_couvre_un_lac(float demi, bool decoupes) {
+            const int COTE = 900; const float AU_LARGE_KM = 1.5f; var ecran = new RenderTexture(COTE, COTE, 24); objet = new GameObject("Carte du test"); carte = objet.AddComponent<CarteDessinee>(); var cam = new GameObject("Caméra du test").AddComponent<Camera>(); cam.transform.SetParent(objet.transform, false);
+            carte.camera = cam; cam.orthographic = true; cam.orthographicSize = demi; cam.nearClipPlane = 1; cam.farClipPlane = 500; cam.targetTexture = ecran; cam.aspect = 1;
+            var desert = ClientPaysage.Relire(System.Text.RegularExpressions.Regex.Replace(EuropeDeTest.Corps(FormesDeTest.PAYSAGE), "\"maisons\":\\d+", "\"maisons\":0")); Assert.IsTrue(desert.Presente, desert.Absence);
+            LacDeLAtlas Lac(double est, double nord) => new LacDeLAtlas(null, 300, Enumerable.Range(0, 32).Select(k => k * Math.PI / 16).Select(a => new PointCarte(1000 * (est + 13 * Math.Cos(a)), 1000 * (nord + 6 * Math.Sin(a)))));
+            var lacs = decoupes ? new LacDeLAtlas[0] : new[] { Lac(4120, 2433), Lac(4211, 2542), Lac(4223, 2428), Lac(4119, 2348), Lac(4309, 2477) }; var atlas = new AtlasLu(null, new FleuveDeLAtlas[0], new NomDeLAtlas[0], new NomDeLAtlas[0], new SiegeDeLAtlas[0], new VilleDUnSiege[0], new CoursDeLAtlas[0], lacs);
+            var otes = new HashSet<long> { 1, 4, 8, 17, 18 }; FormesLues entieres = FormesDeTest.FormesOuest, formes = decoupes ? new FormesLues(entieres.Version, entieres.Cellules.Select(c => c.CellId != FormesDeTest.PAMPELUNE ? c : new FormeDeCellule(c.CellId, c.Contour, c.Lieux.Where(l => !otes.Contains(l.Rang))))) : entieres;
+            try {
+                carte.MontrerLesPays(false); carte.Montrer(FormesDeTest.CarteOuest, formes, ReliefDeCarte.Lire(ReliefDeCarte.Octets()), atlas, desert.Donnees); carte.Dater(new DateDuMonde(1400, 195), 195); foreach (CelluleDeCarte c in carte.Lue.Cellules) Assert.IsTrue(carte.Teinter(c.CellId, new Color(.55f, .5f, .4f, 1f)));
+                // Les places d'eau, loin des rives.
+                TerrainDeCarte t = carte.Terrain; EauxDeCarte eaux = EauxDeCarte.Ranger(t, atlas.Cours, atlas.Lacs); var larges = new List<Vector2>();
+                TerrainDeCarte entier = FormesDeTest.TerrainOuest; int cellule = FormesDeTest.CarteOuest.Cellules.ToList().FindIndex(c => c.CellId == FormesDeTest.PAMPELUNE); bool Terre(float x, float z) => t.LieuEn(x, z) != 0;
+                bool Otee(float x, float z) { int n = entier.LieuEn(x, z); return n != 0 && entier.CelluleDuLieu(n - 1) == cellule && otes.Contains(entier.RangDuLieu(n - 1)) && !Terre(x, z) && !Terre(x - AU_LARGE_KM, z) && !Terre(x + AU_LARGE_KM, z) && !Terre(x, z - AU_LARGE_KM) && !Terre(x, z + AU_LARGE_KM); }
+                for (int j = 0; j < t.Hauteur; j++) for (int i = 0; i < t.Largeur; i++) { float x = t.Coin.x + (i + .5f) * t.Pas, z = t.Coin.y + (j + .5f) * t.Pas; if (decoupes ? Otee(x, z) : Terre(x, z) && eaux.AuLac(t, x, z) < -AU_LARGE_KM) larges.Add(new Vector2(x, z)); }
+                Assert.Greater(larges.Count, 400, "échantillon vide : " + larges.Count + " places d'eau"); var milieu = new Vector2(larges.Average(p => p.x), larges.Average(p => p.y)); cam.transform.SetPositionAndRotation(new Vector3(milieu.x, 100, milieu.y), Quaternion.Euler(90, 0, 0));
+                Color[] Rendre() {
+                    Verser(); cam.Render(); var lu = new Texture2D(COTE, COTE, TextureFormat.RGBA32, false); RenderTexture.active = ecran;
+                    try { lu.ReadPixels(new Rect(0, 0, COTE, COTE), 0, 0); lu.Apply(); return lu.GetPixels(); } finally { RenderTexture.active = null; UnityEngine.Object.DestroyImmediate(lu); }
+                }
+                // La même feuille, puis sans un dessin : une ville y tiendrait toute la place.
+                Color[] dessinee = Rendre(); carte.Sol.Dessins.Reserver(new[] { new Vector3(milieu.x, milieu.y, 1e6f) }); Color[] nue = Rendre(); bool Differe(int k) => Mathf.Abs(dessinee[k].grayscale - nue[k].grayscale) > .04f;
+                int dessines = Enumerable.Range(0, nue.Length).Count(Differe), vus = 0, couverts = 0; foreach (Vector2 p in larges) { Vector3 e = cam.WorldToScreenPoint(new Vector3(p.x, 0, p.y)); if (e.x < 2 || e.y < 2 || e.x > COTE - 3 || e.y > COTE - 3) continue; vus++; if (Differe((int)e.y * COTE + (int)e.x)) couverts++; }
+                string dit = "à " + demi + " km : " + couverts + " places d'eau couvertes sur " + vus + ", " + dessines + " pixels dessinés"; TestContext.Out.WriteLine(dit); Assert.IsTrue(vus > 400 && dessines > COTE * COTE / 40, "échantillon faussé ; " + dit); Assert.LessOrEqual(couverts, vus / 50, "la plume couvre un lac ; " + dit);
+            } finally { cam.targetTexture = null; UnityEngine.Object.DestroyImmediate(ecran); }
         }
         // Des maisons couvrent-elles cette place, ou son bord ?
         private bool SousUnBourg(float x, float z) => carte.BourgDessineEn(x, z) is (PlanDeBourg plan, float rayon) && (new Vector2(plan.X, plan.Z) - new Vector2(x, z)).magnitude < 1.4f * rayon;
@@ -486,6 +513,9 @@ namespace Forge.Pont.Tests {
         [Test] public void Le_shader_des_bourgs_se_compile_sans_erreur() => Compiler(BourgsDeCarte.SHADER, 3);
         [Test] public void Le_shader_des_fumees_se_compile_sans_erreur() => Compiler(BourgsDeCarte.SHADER_DES_FUMEES, 1);
         [Test] public void Le_shader_des_abords_des_bourgs_se_compile_sans_erreur() => Compiler(BourgsDeCarte.SHADER_DES_ABORDS, 1);
+        [Test] public void Le_shader_des_dessins_a_la_plume_se_compile_sans_erreur() => Compiler(DessinsDeCarte.SHADER, 1);
+        [Test] public void Le_shader_des_villes_en_miniature_se_compile_sans_erreur() => Compiler(VignettesDeCarte.SHADER, 1);
+        [Test] public void Le_shader_des_armees_se_compile_sans_erreur() => Compiler(TroupesDeCarte.SHADER, 4);
         // Le terrain se dessine d'abord ; les noms des pays s'impriment sur lui, sans épreuve de profondeur ; puis viennent
         // les objets posés sur la carte, qui passent devant eux. C'est l'ordre des files des deux shaders qui le dit.
         [Test] public void Les_noms_s_impriment_apres_le_terrain_et_avant_les_objets() {

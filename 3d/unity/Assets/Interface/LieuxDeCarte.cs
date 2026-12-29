@@ -11,16 +11,18 @@ namespace Forge.Interface
     // Lecture des lieux des cellules tenues par le joueur, hors du fil principal : chaque lieu a déjà sa forme et la couleur de son pays sur le terrain.
     // `EnAlerte` dit quels lieux du joueur voient partir plus de gens qu'il n'en arrive sur trente jours, en couples (cellule, rang) triés ;
     // `VersionDesAlertes` change quand cet ensemble change, et seulement alors, pour que la carte ne repeigne qu'à ce moment. `TexteLegende` relève ce qui manque.
-    // Chaque lieu en alerte porte une marque (`FormesDeCarte.Depart`) : une flèche d'encre bordée de papier, posée à la place que le monde sert au lieu,
-    // jamais plus petite que `MIN_PX` pixels ; elle ne se montre que sur la carte politique (`MontrerLesMarques`). Aucune teinte ne dit l'alerte. Lecture seule.
+    // Chaque lieu en alerte porte une marque (`FormesDeCarte.Depart`) : une flèche d'encre bordée de papier, à droite de la place que le monde sert au lieu pour
+    // ne rien cacher de ce qui y est bâti, jamais plus petite que `MIN_PX` pixels ; elle ne se montre que sur la carte politique (`MontrerLesMarques`). Aucune
+    // teinte ne dit l'alerte. Lecture seule.
     public sealed class LieuxDeCarte : MonoBehaviour
     {
         public const string ENTETE = "Flèche d'encre : plus de départs que d'arrivées."; public const float PERIODE_S = 2f;
         public const string MARQUES = "Marques des départs"; public const float MIN_PX = 18f, HAUTEUR_DE_LA_MARQUE = 0.9f, LONGUEUR_DE_LA_MARQUE_KM = 1f;
+        public static readonly Vector2 A_COTE_PX = new Vector2(33f, 14f); // de la place du lieu au milieu de sa marque, à l'écran
         // Les marques posées, une par lieu en alerte, en (cellule, rang) ; et si elles se montrent.
         public IReadOnlyDictionary<(long cell, long rang), Transform> Marques => marques;
         public bool MarquesMontrees { get; private set; } = true;
-        readonly Dictionary<(long, long), Transform> marques = new Dictionary<(long, long), Transform>(); Transform racineDesMarques; Mesh formeDesMarques; Material matiereDesMarques;
+        readonly Dictionary<(long, long), Transform> marques = new Dictionary<(long, long), Transform>(); readonly Dictionary<(long, long), Vector3> places = new Dictionary<(long, long), Vector3>(); Transform racineDesMarques; Mesh formeDesMarques; Material matiereDesMarques;
         public Func<long, LectureLieu> Lecteur;
         public string TexteLegende { get; private set; } public bool Peint => peinte != null; // lus par la légende du mode Politique et son infobulle ; peint, une maison du joueur est lue
         public bool LectureEnVol => vol != null && !vol.IsCompleted;
@@ -29,18 +31,22 @@ namespace Forge.Interface
         CarteDessinee carte; CabinetDeCarte cabinet; Task<Paquet> vol; double prochaine; string peinte;
         sealed class Paquet { public string Maison; public List<(long cell, LectureLieu lieu)> Cellules; }
         public void Installer() { carte = GetComponent<CarteDessinee>(); cabinet = GetComponent<CabinetDeCarte>(); TexteLegende = ENTETE; }
-        // Une marque se pose à la place servie de son lieu, petite au ras du sol : elle n'a rien à éviter.
+        // Une marque se pose à côté de son lieu, petite au ras du sol : elle n'a rien à éviter.
         public void Eviter(CarteDeLaGuerre guerre, CalquesCarte calques) { }
         void Update() => Pas(Time.realtimeSinceStartupAsDouble);
         void LateUpdate() => SuivreLaVue();
-        void OnDestroy() { if (racineDesMarques != null) Detruire(racineDesMarques.gameObject); if (formeDesMarques != null) Detruire(formeDesMarques); if (matiereDesMarques != null) Detruire(matiereDesMarques); marques.Clear(); }
+        void OnDestroy() { if (racineDesMarques != null) Detruire(racineDesMarques.gameObject); if (formeDesMarques != null) Detruire(formeDesMarques); if (matiereDesMarques != null) Detruire(matiereDesMarques); marques.Clear(); places.Clear(); }
         // Les marques des départs se montrent, ou se cachent hors de la carte politique.
         public void MontrerLesMarques(bool montrees) { MarquesMontrees = montrees; if (racineDesMarques != null) racineDesMarques.gameObject.SetActive(montrees); }
-        // Chaque marque garde au moins `MIN_PX` pixels à l'écran, là où elle est.
+        // Chaque marque garde au moins `MIN_PX` pixels à l'écran, à `A_COTE_PX` pixels de son lieu.
         public void SuivreLaVue()
         {
             Camera camera = carte != null ? carte.camera : null; if (camera == null) return;
-            foreach (Transform marque in marques.Values) marque.localScale = Vector3.one * LONGUEUR_DE_LA_MARQUE_KM * FormesDeCarte.EchellePourLEcran(camera, marque.position, LONGUEUR_DE_LA_MARQUE_KM / 2f, MIN_PX);
+            foreach (var m in marques)
+            {
+                Vector3 lieu = racineDesMarques.TransformPoint(places[m.Key]); float km = FormesDeCarte.KmParPixel(camera, lieu); Transform vue = camera.transform;
+                m.Value.position = lieu + (vue.right * A_COTE_PX.x + vue.up * A_COTE_PX.y) * km; m.Value.localScale = Vector3.one * LONGUEUR_DE_LA_MARQUE_KM * FormesDeCarte.EchellePourLEcran(camera, lieu, LONGUEUR_DE_LA_MARQUE_KM / 2f, MIN_PX);
+            }
         }
         // Une marque par lieu en alerte, à sa place servie ; celles des lieux qui ne le sont plus partent.
         void Marquer(List<(long cell, long rang, Vector3 ici)> enAlerte)
@@ -58,9 +64,9 @@ namespace Forge.Interface
                     var rendu = objet.GetComponent<MeshRenderer>(); rendu.sharedMaterial = matiereDesMarques; rendu.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; rendu.receiveShadows = false;
                     marque = objet.transform; marques[(cell, rang)] = marque;
                 }
-                marque.localPosition = ici;
+                places[(cell, rang)] = marque.localPosition = ici;
             }
-            foreach (var cle in marques.Keys.Where(c => !garder.Contains(c)).ToList()) { Detruire(marques[cle].gameObject); marques.Remove(cle); }
+            foreach (var cle in marques.Keys.Where(c => !garder.Contains(c)).ToList()) { Detruire(marques[cle].gameObject); marques.Remove(cle); places.Remove(cle); }
             SuivreLaVue();
         }
         static void Detruire(UnityEngine.Object o) { if (o == null) return; if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }

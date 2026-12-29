@@ -89,6 +89,20 @@ namespace Forge.Interface.Tests
             Assert.That(noms.Noms, Is.Empty);
         }
 
+        // Une plume qui le veut coupe un nom de plusieurs mots à l'espace où il s'écrit le plus grand, s'il y gagne assez ; les autres plumes l'écrivent toujours d'une ligne.
+        [Test] public void Un_nom_de_plusieurs_mots_se_coupe_la_ou_il_s_ecrit_le_plus_grand()
+        {
+            var courte = new TraceDeNom(Vector2.zero, Vector2.right, -50f, 50f, 0f, 0f, 0f, 80f, 100); var longue = new TraceDeNom(Vector2.zero, Vector2.right, -200f, 200f, 0f, 0f, 0f, 20f, 100);
+            string[] Lignes(NomCourbe n) => n.Compose.Lettres.Select((l, k) => (y: Mathf.RoundToInt(l.Point.y), lettre: n.Ecrit[k])).Where(l => l.lettre != ' ').GroupBy(l => l.y).OrderByDescending(g => g.Key).Select(g => string.Concat(g.Select(l => l.lettre))).ToArray();
+            foreach (bool veut in new[] { true, false })
+            {
+                noms?.Dispose(); noms = new NomsCourbes(racine.transform, SocleInterface.Police(titre: true), SocleInterface.Couleur("encre"), SocleInterface.Couleur("papier"), null) { SurDeuxLignes = veut };
+                noms.Ecrire(new[] { ("a", "Union de Kalmar", courte), ("b", "Union de Kalmar", longue), ("c", "Hongrie", courte) });
+                Assert.That(Lignes(noms.Noms[0]), Is.EqualTo(veut ? new[] { "UNIONDE", "KALMAR" } : new[] { "UNIONDEKALMAR" })); Assert.That((Lignes(noms.Noms[1]).Length, Lignes(noms.Noms[2]).Length), Is.EqualTo((1, 1)), "un nom qui n'y gagne rien se coupe");
+                foreach (var (nom, trace) in new[] { (noms.Noms[0], courte), (noms.Noms[1], longue) }) Assert.That(noms.CorpsSur(nom.Texte, trace), Is.EqualTo(nom.Corps).Within(1e-3f));
+            }
+        }
+
         // Le nom du pays du joueur ne se cache jamais faute de taille : de loin, ses lignes s'agrandissent ensemble autour du milieu de son tracé
         // jusqu'à ce que le nom se lise, et un autre pays aussi petit se cache comme avant. De près, il revient à sa taille ; de trop près, il
         // s'efface comme les autres. Sans joueur, il se cache aussi.

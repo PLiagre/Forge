@@ -58,6 +58,7 @@ namespace ForgeLocal3D.Captures
             Rect libre = carte.Vue.Libre; float demi = Mathf.Max((max.y - min.y) / 2f / libre.height, (max.x - min.x) / 2f / (carte.camera.aspect * libre.width)) * MARGE_DU_CADRE;
             Viser(carte, guerre, (min + max) / 2f, demi);
             for (int i = 0; i < 4; i++) yield return null;
+            noms = noms.Select(n => guerre.NomLu(n.Pays)).ToArray(); // à cette hauteur, un suzerain se lit au nom de son royaume
             string hors = string.Join(", ", noms.Where(n => n.Compose.Lettres.Any(l => { Vector3 v = carte.camera.WorldToViewportPoint(carte.transform.TransformPoint(new Vector3(l.Point.x, 0f, l.Point.y)));
                 return v.z <= 0f || !libre.Contains(v); })).Select(n => n.Texte));
             if (hors.Length > 0) throw Faux("noms hors de la carte visible : " + hors);

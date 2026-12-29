@@ -121,11 +121,10 @@ namespace ForgeLocal3D.Captures
                 // Un nom se lit quand il n'est ni masqué ni effacé, et que chacune de ses lettres tombe dans le panneau.
                 bool Lisible(NomCourbe n) => !n.Masque && n.Opacite > 0f && n.Compose != null && n.Compose.Lettres.All(l =>
                     { Vector3 v = carte.camera.WorldToViewportPoint(carte.transform.TransformPoint(new Vector3(l.Point.x, 0f, l.Point.y))); return v.z > 0f && v.x >= 0f && v.x <= 1f && v.y >= 0f && v.y <= 1f; });
-                var noms = guerre.NomsDesPays.GroupBy(n => n.Pays).ToDictionary(g => g.Key, g => g.First());
-                string illisibles = string.Join(", ", attendus.Where(p => !noms.TryGetValue(p, out NomCourbe n) || !Lisible(n)).Select(p => guerre.Terres.NomDuPays(p)
-                    + (noms.TryGetValue(p, out NomCourbe n) ? " (" + n.CorpsPx.ToString("0.#", CultureInfo.InvariantCulture) + " px, opacité " + n.Opacite.ToString("0.##", CultureInfo.InvariantCulture) + (n.Masque ? ", masqué" : "") + ")" : " (sans nom sur la carte)")));
+                string illisibles = string.Join(", ", attendus.Where(p => !(guerre.NomLu(p) is NomCourbe n) || !Lisible(n)).Select(p => guerre.Terres.NomDuPays(p)
+                    + (guerre.NomLu(p) is NomCourbe n ? " (" + n.CorpsPx.ToString("0.#", CultureInfo.InvariantCulture) + " px, opacité " + n.Opacite.ToString("0.##", CultureInfo.InvariantCulture) + (n.Masque ? ", masqué" : "") + ")" : " (sans nom sur la carte)")));
                 // Tous les noms lisibles du panneau, pour régler la liste d'une zone sur ce que la carte montre.
-                lisibles = guerre.NomsDesPays.Where(Lisible).Select(n => n.Texte).OrderBy(n => n, StringComparer.Ordinal).ToList();
+                lisibles = guerre.NomsDesPays.Concat(guerre.NomsDesRoyaumes).Where(Lisible).Select(n => n.Texte).OrderBy(n => n, StringComparer.Ordinal).ToList();
                 if (illisibles.Length > 0) throw Faux(cadre + " : grands pays de l'atlas illisibles sur la carte du jeu : " + illisibles + " ; lisibles : " + string.Join(", ", lisibles));
             }
             finally

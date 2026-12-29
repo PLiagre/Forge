@@ -17,8 +17,8 @@ namespace ForgeLocal3D.Captures
     // le nom se lit à côté de sa capitale Pampelune, et la Guyenne, dont la ligne « vassal d'Angleterre » se lit sous son nom.
     // Chaque cadre entier se calcule sur les terres servies des pays qu'il montre, jamais sur des coordonnées écrites en dur.
     // Chaque photo vérifie ce qu'elle montre et échoue sinon : les grands pays du cadre, ceux qui tiennent au moins
-    // `TERRES_D_UN_GRAND_PAYS` terres, ont leur nom lisible et leur capitale marquée quand le monde sert son siège ; un nom de
-    // l'atlas au moins s'y lit (sauf dans une vue de près) ; deux pays voisins de blocs différents (un pays racine et ses vassaux)
+    // `TERRES_D_UN_GRAND_PAYS` terres, se lisent à leur nom, la moitié au moins, ou à leur capitale montrée avec son écu, et ont leur
+    // capitale marquée quand le monde sert son siège ; un nom de l'atlas au moins s'y lit (sauf dans une vue de près) ; deux pays voisins de blocs différents (un pays racine et ses vassaux)
     // sont à `ECART_DE_TEINTE_MIN` degrés de teinte au moins ; une terre sans pays a le gris neutre et un nom de région de
     // l'atlas à moins de `PORTEE_DE_REGION_KM` de son centre. Le journal dit, par cadre, les blocs montrés avec leur famille de
     // teinte et les capitales nommées. Aucun nom de pays écrit n'est celui d'une dynastie servie. Le Zab montre Biskra marquée et
@@ -27,7 +27,7 @@ namespace ForgeLocal3D.Captures
     static class ScenarioCartePolitique
     {
         const int TERRES_D_UN_GRAND_PAYS = 5, PAYS_DE_L_EUROPE = 5, IMAGES_DE_POSE = 12;
-        const float PORTEE_DE_REGION_KM = 300f, PART_DU_NOM_A_L_ECRAN = 0.06f, NOM_DE_PRES = 6.25f, TEINTE_DU_VASSAL_MAX = 10f;
+        const float PORTEE_DE_REGION_KM = 300f, PART_DU_NOM_A_L_ECRAN = 0.06f, NOM_DE_PRES = 5f, TEINTE_DU_VASSAL_MAX = 10f;
         const float MARGE_DU_CADRE = 1.06f, ASPECT = 1600f / 900f, ECART_AU_GROS = 1.6f;
 
         [ScenarioDeCapture("carte-politique", "1-europe")]
@@ -108,7 +108,7 @@ namespace ForgeLocal3D.Captures
             var (_, guerre, _, _, _) = Lire();
             string guyenne = Pays(guerre, "Guyenne"); var terres = Terres(guerre, new[] { guyenne }).ToList();
             NomCourbe nom = guerre.NomsDesPays.SingleOrDefault(n => n.Pays == guyenne) ?? throw Faux("la Guyenne n'a pas de nom sur la carte");
-            // Le nom fait environ 8 % de la hauteur de l'écran : la demi-hauteur est son corps fois 6,25.
+            // Sur son tracé d'origine, le nom ferait un dixième de la hauteur de l'écran : réduit pour laisser voir Bordeaux, il laisse encore lire sa petite ligne.
             void Vassalite()
             {
                 NomCourbe ligne = nom.Vassalite; if (ligne == null || ligne.Texte != "vassal d'Angleterre") throw Faux("guyenne-de-pres : la ligne de vassalité de la Guyenne est « " + ligne?.Texte + " », pas « vassal d'Angleterre »");
@@ -204,6 +204,8 @@ namespace ForgeLocal3D.Captures
             return (carte, guerre, villes, calques, atlas);
         }
 
+        // Une capitale est marquée quand sa ville porte l'écu de son pays.
+        static bool PorteSonEcu(Transform figurine) { Transform ecu = figurine.Find(VillesDeCarte.ECU); return ecu != null && ecu.gameObject.activeSelf; }
         static string Pays(CarteDeLaGuerre guerre, string nom) => guerre.Terres.Pays.SingleOrDefault(p => p.Nom == nom)?.Id ?? throw Faux("aucun pays servi ne s'appelle « " + nom + " »");
         static IEnumerable<long> Terres(CarteDeLaGuerre guerre, ICollection<string> pays) => guerre.Terres.Terres.Where(t => t.Pays != null && pays.Contains(t.Pays)).Select(t => t.CellId);
 
@@ -221,14 +223,16 @@ namespace ForgeLocal3D.Captures
             for (int i = 0; i < IMAGES_DE_POSE; i++) yield return null;
             Camera cam = carte.camera;
             bool Dans(long cellId) { var c = carte.Lue.Cellules.First(x => x.CellId == cellId); Vector3 v = cam.WorldToViewportPoint(carte.transform.TransformPoint(carte.PositionSurLaCarte(c.Contour[0].Exterieur[0], 0f).Value)); return v.z > 0f && v.x >= 0f && v.x <= 1f && v.y >= 0f && v.y <= 1f; }
-            // Les grands pays du cadre : leur nom se lit, leur capitale est marquée quand le monde sert son siège.
+            // Les grands pays du cadre : leur nom se lit, ou de très loin celui du royaume dont ils sont, leur capitale est marquée quand le monde sert son siège. Un nom
+            // trop petit, ou sans place entre les capitales, se tait : la sienne, montrée avec son écu, le dit pour lui ; mais la moitié d'entre eux au moins se lisent à leur nom.
             grands = grands ?? guerre.Terres.Terres.Where(t => t.Pays != null && cadrees.Contains(t.CellId)).GroupBy(t => t.Pays).Where(g => g.Count() >= TERRES_D_UN_GRAND_PAYS).Select(g => g.Key).ToList();
             if (grands.Count == 0) throw Faux(cadre + " : aucun grand pays dans le cadre");
-            var noms = guerre.NomsDesPays.ToDictionary(n => n.Pays);
-            string illisibles = string.Join(", ", grands.Where(g => !noms.TryGetValue(g, out NomCourbe n) || n.Opacite <= 0f).Select(g => guerre.Terres.NomDuPays(g) + (noms.TryGetValue(g, out NomCourbe n) ? " (" + n.CorpsPx.ToString("0.#", CultureInfo.InvariantCulture) + " px)" : " (sans nom)")));
+            var capitales = villes.Capitales; bool Dit(string pays) => capitales.Any(c => c.pays.Contains(pays) && c.figurine.gameObject.activeInHierarchy && PorteSonEcu(c.figurine));
+            var muets = grands.Where(g => !(guerre.NomLu(g) is NomCourbe n) || n.Opacite <= 0f).ToList();
+            string illisibles = string.Join(", ", muets.Where(g => 2 * muets.Count > grands.Count || !Dit(g)).Select(g => guerre.Terres.NomDuPays(g) + (guerre.NomLu(g) is NomCourbe n ? " (" + n.CorpsPx.ToString("0.#", CultureInfo.InvariantCulture) + " px)" : " (sans nom)")));
             if (illisibles.Length > 0) throw Faux(cadre + " : noms de pays illisibles : " + illisibles);
-            var capitales = villes.Capitales; var sansSiege = new HashSet<string>(villes.Introuvables.Select(i => i.pays));
-            string sansMarque = string.Join(", ", grands.Where(g => !sansSiege.Contains(g) && !capitales.Any(c => c.pays.Contains(g) && c.figurine.GetComponent<MeshFilter>().sharedMesh.name.StartsWith("Capitale"))).Select(g => guerre.Terres.NomDuPays(g)));
+            var sansSiege = new HashSet<string>(villes.Introuvables.Select(i => i.pays));
+            string sansMarque = string.Join(", ", grands.Where(g => !sansSiege.Contains(g) && !capitales.Any(c => c.pays.Contains(g) && PorteSonEcu(c.figurine))).Select(g => guerre.Terres.NomDuPays(g)));
             if (sansMarque.Length > 0) throw Faux(cadre + " : capitales non marquées : " + sansMarque);
             var nommees = capitales.Where(c => c.figurine.gameObject.activeInHierarchy && calques.EtiquetteDe(c.texte)?.enabled == true && cam.pixelRect.Contains((Vector2)cam.WorldToScreenPoint(carte.transform.TransformPoint(c.pied)))).Select(c => c.nom).ToList(); int capitalesMontrees = nommees.Count;
             if (capitalesMontrees == 0) throw Faux(cadre + " : aucune capitale montrée et nommée dans le cadre");
@@ -263,13 +267,13 @@ namespace ForgeLocal3D.Captures
             if (cadre == "maghreb-et-zab")
             {
                 var biskra = capitales.SingleOrDefault(c => c.nom == "Biskra");
-                if (biskra.texte == null || !biskra.figurine.GetComponent<MeshFilter>().sharedMesh.name.StartsWith("Capitale")) throw Faux("Biskra n'est pas marquée capitale");
+                if (biskra.texte == null || !PorteSonEcu(biskra.figurine)) throw Faux("Biskra n'est pas marquée capitale");
                 if (calques.EtiquetteDe(biskra.texte)?.enabled != true) throw Faux("Biskra n'est pas nommée sur la carte");
             }
             // Les textes posés en double, s'il y en a, se disent au journal.
             var doubles = carte.GetComponentsInChildren<TextMesh>(false).Where(t => calques.EtiquetteDe(t)?.enabled == true).GroupBy(t => t.text).Where(g => g.Count() > 1).Select(g => g.Key + " ×" + g.Count() + " (" + string.Join(" ; ", g.Select(t => t.transform.parent.name)) + ")");
             Debug.Log("CAPTURE carte-politique " + cadre + " : demi " + demi.ToString("0", CultureInfo.InvariantCulture) + " km ; pays lisibles : "
-                + string.Join(", ", grands.Where(noms.ContainsKey).Select(g => guerre.Terres.NomDuPays(g) + " " + noms[g].CorpsPx.ToString("0", CultureInfo.InvariantCulture) + " px")) + " ; capitales montrées " + capitalesMontrees
+                + string.Join(", ", grands.Select(g => guerre.Terres.NomDuPays(g) + " " + guerre.NomLu(g).CorpsPx.ToString("0", CultureInfo.InvariantCulture) + " px")) + " ; capitales montrées " + capitalesMontrees
                 + " ; capitales nommées : " + string.Join(", ", nommees)
                 + " ; blocs : " + string.Join(", ", vues.GroupBy(t => t.Pays).Where(g => g.Count() >= TERRES_D_UN_GRAND_PAYS || grands.Contains(g.Key)).Select(g => g.Key).GroupBy(guerre.Couleurs.Racine).Select(g => Bloc(g.Key) + " : " + Famille(g.Key)).OrderBy(x => x, StringComparer.Ordinal)) + " (et " + presents.Count(x => vues.Count(t => t.Pays == x) < TERRES_D_UN_GRAND_PAYS && !grands.Contains(x)) + " petits pays)"
                 + " ; " + sansPaysDit + " ; atlas : " + string.Join(", ", lisibles.Take(12)) + " ; " + paires + " voisinages ; doubles : " + string.Join(", ", doubles));

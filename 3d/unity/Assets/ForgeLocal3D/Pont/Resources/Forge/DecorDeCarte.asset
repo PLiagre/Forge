@@ -361,3 +361,85 @@ MonoBehaviour:
   - {x: 0.5, y: 2, z: 0.8, w: 0}
   - {x: 0.125, y: 2, z: 0.55, w: 0}
   - {x: 0.23255813, y: 4.671999, z: 1, w: 0}
+  encres: {fileID: 2800000, guid: 22deec529c895d643ab35d3ede5c6e6e, type: 3}
+  villes: {fileID: 2800000, guid: 7aad3df2aa4e51c4cb1b60c511211866, type: 3}
+  ornements: {fileID: 2800000, guid: fa3daadfb5498f44db9d8034cd3b0ab3, type: 3}
+  sortes:
+  - nom: alpe
+    premiere: 0
+    nombre: 10
+  - nom: mont
+    premiere: 10
+    nombre: 10
+  - nom: colline
+    premiere: 20
+    nombre: 8
+  - nom: futaie
+    premiere: 28
+    nombre: 12
+  - nom: bosquet
+    premiere: 40
+    nombre: 10
+  - nom: sapins
+    premiere: 50
+    nombre: 10
+  - nom: meles
+    premiere: 60
+    nombre: 8
+  - nom: midi
+    premiere: 68
+    nombre: 6
+  - nom: palmes
+    premiere: 74
+    nombre: 3
+  - nom: dunes
+    premiere: 77
+    nombre: 3
+  - nom: marais
+    premiere: 80
+    nombre: 3
+  - nom: champs
+    premiere: 83
+    nombre: 8
+  - nom: vignes
+    premiere: 91
+    nombre: 3
+  - nom: verger
+    premiere: 94
+    nombre: 3
+  - nom: troupeau
+    premiere: 97
+    nombre: 5
+  - nom: lande
+    premiere: 102
+    nombre: 4
+  - nom: moulin
+    premiere: 106
+    nombre: 2
+  - nom: village
+    premiere: 108
+    nombre: 20
+  - nom: futaie en hiver
+    premiere: 128
+    nombre: 12
+  - nom: bosquet en hiver
+    premiere: 140
+    nombre: 10
+  - nom: meles en hiver
+    premiere: 150
+    nombre: 8
+  - nom: verger en hiver
+    premiere: 158
+    nombre: 3
+  colonnesDesEncres: 16
+  rangeesDesEncres: 11
+  colonnesDesVilles: 8
+  rangeesDesVilles: 5
+  variantes: 2
+  pied: 0.1015625
+  facons:
+  - tempere
+  - midi
+  - nord
+  - aride
+  - coupoles

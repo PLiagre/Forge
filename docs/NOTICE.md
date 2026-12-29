@@ -359,7 +359,8 @@ restent hors de git ; ce que le jeu en garde est `relief.bytes` et
 | [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) (AWS Open Data, format terrarium), au zoom 7 | l'altitude, un point par kilomètre, et le fond des vallées où l'eau descend | domaine public en Europe à ce zoom (GMTED2010, SRTM et ETOPO1, relevés de l'USGS, de la NASA et de la NOAA), sources à citer |
 | [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) au 1:10 000 000 : `ne_10m_rivers_europe`, `ne_10m_rivers_lake_centerlines`, `ne_10m_lakes`, `ne_10m_lakes_europe` | le tracé des grands cours d'eau et des lacs | domaine public |
 
-**Dessiné ici, sans source :** les arbres, les bâtiments et les meubles des écus. Les
-rameaux des arbres sont ceux de la planche de Chambéry, les maisons, les murs et les
-châteaux ses pièces allégées, et les matières du sol les siennes : leurs photographies
-sont nommées plus haut.
+**Dessiné ici, sans source :** les arbres, les bâtiments, les meubles des écus, les
+montagnes, les bois et les villages à la plume, les villes en miniature, les nefs et la
+rose des vents, les soldats, les tentes et les engins. Les rameaux des arbres sont ceux
+de la planche de Chambéry, les maisons, les murs et les châteaux ses pièces allégées, et
+les matières du sol les siennes : leurs photographies sont nommées plus haut.

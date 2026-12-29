@@ -3418,8 +3418,8 @@ Chaque ligne nomme son pays comme `/terres` le sert et répète son nom, qui doi
 celui de sa table ; `reperes` dit d'où elles viennent et ce qui en est laissé de côté.
 Un mot que la vue ne saurait pas dessiner est refusé en nommant la ligne
 (`ArmesInvalides`). Le document se lit une fois pour la partie ; ni le tick, ni l'IA, ni
-une règle ne le lisent. La carte d'Unity (`ClientArmes`, `Blasons`) en peint l'écu du
-bandeau, de l'accueil et de la fenêtre d'une province.
+une règle ne le lisent. La carte d'Unity (`ClientArmes`, `Blasons`) en peint l'écu des
+capitales, du bandeau et des fenêtres, et la bannière des armées.
 
 **Niveau 1 :** les armes, justes dans les grandes lignes. Les écus composés sont réduits à
 leurs quartiers principaux.
