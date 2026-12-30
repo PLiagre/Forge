@@ -22,6 +22,7 @@ TOUR = 21.0            # la circonférence d'une tour ronde : sept carreaux de p
 GROSSE_TOUR = 30.0     # celle d'un donjon rond
 GUETTE = 9.0           # celle d'une échauguette
 AVANCE = 0.55          # ce qu'un couronnement avance sur son mur
+PASSAGE = (3 * TRAVEE / 2, 2.9, 2.5)  # l'arc d'une porte de ville : son milieu, sa largeur, la hauteur où il naît
 _METRES = {"rempart": 3.0, "moellons": 3.0, "pierre_enduite": 3.0, "pierre_taille": 2.2, "paves": 2.6}
 _FACETTES = {TOUR: (0.17, 21.0 / 14, 21.0 / 9), GROSSE_TOUR: (0.18, 30.0 / 18, 30.0 / 10), GUETTE: (0.15, 9.0 / 9, 9.0 / 6)}
 
@@ -479,9 +480,10 @@ def pavillon(F, n, graine, travees):
 
 
 def porte_forte(F, n, graine):
-    """La porte : trois travées sur deux niveaux, l'arc brisé, la herse à demi levée, et trois mètres de passage voûté."""
-    l, h, w, zs, e = 3 * TRAVEE, 2 * NIVEAU, 2.9, 2.5, 0.42
-    xc = l / 2
+    """La porte : trois travées sur deux niveaux, l'arc brisé, la herse à demi levée, et trois mètres de passage voûté. Ses vantaux sont
+    des pièces à part, au même repère : ouverts, clos ou brisés."""
+    l, h, e = 3 * TRAVEE, 2 * NIVEAU, 0.42
+    xc, w, zs = PASSAGE
     paroi(F, 0, l, 0, h, n, trous=[trou_d_ogive(xc, 0, w, zs, e)], pas=0.12)
     if n == 2:
         pts = [(xc - w / 2, 0), (xc + w / 2, 0), *reversed(_ogive(xc, w, zs, 0.0, 3))]
@@ -506,11 +508,16 @@ def porte_forte(F, n, graine):
     for z in (3.05, 3.55, 4.05):
         demi = w / 2 if z < zs else math.sqrt(max(0.0, w ** 2 - (z - zs) ** 2)) - w / 2
         g.poutre(F, (xc - demi, y - 0.03, z), (xc + demi, y - 0.03, z), 0.075, 0.05, max(n, 1), graine + 20, dos=True, bouts=(False, False))
-    # Deux vantaux ouverts contre le passage.
-    from kit import vantail
-    for cote in (0, 1):
+
+
+def vantaux_ouverts(F, n, _graine):
+    """Les deux vantaux de `fort_porte`, rabattus contre son passage ; de loin, l'ombre de l'arc les cache. Leur graine est celle de la
+    porte : ses planches gardent leurs teintes."""
+    from kit import graine_de, vantail
+    xc, w, zs = PASSAGE
+    for cote in (0, 1) if n < 2 else ():
         V = Forme()
-        vantail(V, 0, w / 2 - 0.04, 0.04, zs + 0.5, 0.0, n, graine + 30 + cote, planches=6)
+        vantail(V, 0, w / 2 - 0.04, 0.04, zs + 0.5, 0.0, n, graine_de("fort_porte") + 30 + cote, planches=6)
         F.ajouter(V.tourner(math.radians(-84), "z"), (xc + w / 2 - 0.05, 2.9, 0) if cote else (xc - w / 2 + 0.05, 2.9, 0), miroir=bool(cote))
 
 
@@ -790,6 +797,7 @@ def inscrire(inscrire_):
     for t in (4, 5, 6, 7):
         inscrire_(f"pavillon_{t}", "chateau", t, pavillon, travees=t)
     inscrire_("fort_porte", "chateau", 3, porte_forte)
+    inscrire_("fort_vantaux_ouverts", "chateau", 3, vantaux_ouverts)
     inscrire_("chapelle_travee", "chapelle", 2, chapelle_travee)
     inscrire_("chapelle_facade", "chapelle", 5, chapelle_facade)
     inscrire_("chapelle_abside", "chapelle", 5, chapelle_abside)

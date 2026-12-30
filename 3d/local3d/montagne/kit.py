@@ -1265,6 +1265,10 @@ attelages.inscrire(_inscrire)
 siege.inscrire(_inscrire)
 
 
+# Ce qu'une pièce a toujours autour d'elle : elle en reçoit l'ombre, cuite avec la sienne.
+ENTOURAGES = {"belier_poutre": "belier_toit", **{f"fort_vantaux_{etat}": "fort_porte" for etat in ("ouverts", "clos", "brises")}}
+
+
 def graine_de(nom: str) -> int:
     """La graine d'une pièce vient de son nom : la même pièce est toujours la même."""
     return sum(ord(c) * (k + 3) for k, c in enumerate(nom)) % 9973
