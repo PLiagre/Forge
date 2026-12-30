@@ -107,16 +107,82 @@ def _cornes(F, crane, n, axe, rayons, robe=("pain", 0.8)):
         fuseau(F, [a + cote * s * axe[k][0] - bas * axe[k][1] + d * axe[k][2] for k in garde], [rayons[k] for k in garde], 6 if n == 0 else 3, *robe, ((0.35, 0.95), (0.65, 0.30)), bouts=(False, False))
 
 
-def _crins(F, points, longueur, robe, n, graine, cote=1, large=0.05):
-    """Des crins qui retombent d'une crête : une lame par mèche, d'un seul côté."""
-    tirage = random.Random(graine)
-    for k, ((a, b), l) in enumerate(zip(zip(points, points[1:]), longueur)):
-        a, b = v3(*a), v3(*b)
-        for m in range(2 if n == 0 else 1):
-            f0, f1 = (m / 2, (m + 1.25) / 2) if n == 0 else (0, 1.05)
-            p, q, e = a + (b - a) * f0, a + (b - a) * f1, l * tirage.uniform(0.8, 1.15)
-            tombe = v3(cote * large, tirage.uniform(-0.03, 0.03), -e)
-            lame(F, [p, q, q + tombe * 0.55 + (cote * 0.030, 0, 0), (p + q) / 2 + tombe, p + tombe * 0.5 + (cote * 0.030, 0, 0)], robe[0], [(0.3, 0.9), (0.6, 0.9), (0.6, 0.5), (0.45, 0.1), (0.3, 0.5)], robe[1] + tirage.uniform(0, 0.12), 0.008)
+def _meche(F, rangs, ton, droite, coupe=True):
+    """Une mèche, de rang en rang jusqu'à sa pointe ; chaque point a sa place à l'endroit, à l'envers, qui se voit entre deux mèches, et
+    dans la matière. `coupe` : ses faces sont des triangles, et l'envers, coupé comme l'endroit, ne le perce pas."""
+    for face in (0, 1):
+        ids = [[(F.sommet(point[face]), point[2]) for point in rang] for rang in rangs]
+        for haut, bas in zip(ids, ids[1:]):
+            tour = [*haut, *reversed(bas)]
+            for coins in [[tour[0], *tour[i:i + 2]] for i in range(1, len(tour) - 1)] if coupe else [tour]:
+                if droite == (face == 1):
+                    coins.reverse()
+                F.face([q for q, _ in coins], "couleurs", [uv for _, uv in coins], ton, 0.0, True)
+
+
+def _criniere(F, S, encolure, crete, longueurs, robe, n, graine, cote, fine=False):
+    """La crinière d'un côté de l'encolure : des mèches qui se chevauchent, couchées sur la peau, de la crête à leur pointe.
+    `encolure` : l'axe du cou ; `crete` : où, le long de lui, commence chaque longueur, et où finit la dernière. `fine` : pour une bête
+    qu'on approche à l'arrêt, une mèche dessous, une dessus, et la crête sans raie : chacune naît contre la peau, de l'autre côté."""
+    tirage, r = random.Random(graine), np.linspace(0, 0.4, 201)
+
+    def peau(y, z, sens):  # de l'axe de l'encolure à la peau, vers le haut ou vers le côté
+        dedans = np.where(S.distance(v3(0, y, z) + r[:, None] * v3(*sens)) < 0)[0]
+        return float(r[dedans[-1]]) if len(dedans) else 0.0
+
+    def crin(y, bas, leve):
+        """Le point de la peau qui est `bas` sous la crête, écarté d'elle de `leve` ; un `bas` négatif est de l'autre côté."""
+        vers = -cote if bas < 0 else cote
+        z = float(np.interp(-y, [-p[1] for p in encolure], [p[2] for p in encolure]))
+        z += peau(y, z, (0, 0, 1)) - abs(bas)
+        q = v3(vers * peau(y, z, (vers, 0, 0)) if bas else 0.0, y, z)
+        return q + S.pente(q[None])[0] * leve - v3(0 if bas or fine else cote * 0.006, 0, 0)
+
+    # De la crête à la pointe : où l'on en est de sa longueur, et ce qui reste de sa largeur.
+    tours = ((0, 1), (0.04, 1), (0.12, 1), (0.35, 0.95), (0.70, 0.6), (1, 0)) if n == 0 else ((0, 1), (0.2, 1), (0.62, 0.8), (1, 0))
+    if fine:
+        tours = ((-0.1, 1), *tours) if n == 0 else (tours[0], (0.1, 1), *tours[1:])
+    meches = 3 if n == 0 else 1
+    for k, ((a, b), long) in enumerate(zip(zip(crete, crete[1:]), longueurs)):
+        for m in range(meches):
+            debut, large = a + (b - a) * m / meches, (b - a) * (1.4 if n == 0 else 1.05) / meches
+            tombe, fuit, ton = long * tirage.uniform(0.7, 1.15), tirage.uniform(-0.03, 0.03), robe[1] + tirage.uniform(0, 0.12)
+            dessus = 0.006 * ((k * meches + m + 1) % 2) if fine else 0.005 * (m % 2)
+            # De près, l'ombre est celle du niveau 1 : s'il se levait plus que la mèche du dessus, celle du dessous serait à l'ombre.
+            leve, la = ((0.012 if fine else 0.007) + dessus if n == 0 else 0.018 if fine else 0.016), tirage.uniform(0.1, 0.8)
+            rangs = []
+            for f, reste in tours:
+                rang = []
+                for s in (-1, 1) if reste else (0,):
+                    y = debut + large * (0.5 + 0.5 * s * reste) + fuit * f
+                    p = crin(y, tombe * f, leve if f >= 0 else 0.002)
+                    envers = crin(y, tombe * f, leve - 0.004 if f >= 0 else 0.0) if fine else p - v3(cote * 0.004 if f else 0, 0, 0)
+                    # La matière s'étire le long de la mèche : ses taches y font des crins.
+                    rang.append((p, envers, case(robe[0], 0.5 + 0.22 * s, la + 0.10 * f)))
+                rangs.append(rang)
+            _meche(F, rangs, ton, cote > 0, fine)
+
+
+def _toupet(F, S, crane, robe, n, graine):
+    """Le toupet d'un cheval : il part de la crinière, passe entre les oreilles et se couche sur le front, par-dessus la bride."""
+    a, d, bas, cote, _ = crane
+    tirage, r, haut = random.Random(graine), np.linspace(0, 0.3, 151), v3(0, 0, 1)
+    # Du haut de la nuque, sous la crinière, au milieu du front : où l'on en est le long de la tête, de combien on vise vers le front, ce
+    # que la mèche s'écarte de la peau, ce qui reste de sa largeur.
+    tours = ((-0.045, 0.0, 0.0, 0.8), (0.0, 0.5, 0.009, 1), (0.045, 1.0, 0.014, 1), (0.10, 1.0, 0.020, 0.9), (0.15, 1.0, 0.018, 0.6), (0.20, 1.0, 0.010, 0))
+    for m, (au_bord, large, long) in enumerate(((0.0, 0.030, 1.0), (-0.022, 0.022, 0.78), (0.022, 0.022, 0.85)) if n == 0 else ((0.0, 0.048, 1.0),)):
+        rangs, la = [], tirage.uniform(0.1, 0.8)
+        for k, (t, vise, leve, reste) in enumerate(tours if n == 0 else (*tours[:3], *tours[4:])):
+            sens, rang = g.unitaire(haut * (1 - vise) - bas * vise), []
+            for s in (-1, 1) if reste else (0,):
+                p = a + d * (t * long if t > 0 else t) + cote * (au_bord * (1 + 4 * max(0.0, t)) + large * s * reste)
+                dedans = np.where(S.distance(p + r[:, None] * sens) < 0)[0]
+                # Les bords du toupet se couchent sur le front ; la mèche du milieu passe par-dessus les deux autres.
+                ecart = leve * (0.75 if s * au_bord > 0 else 1) + (0.004 if n == 0 else 0.012) * (m == 0 and k > 0)
+                p = p + sens * (float(r[dedans[-1]] if len(dedans) else 0) + ecart)
+                rang.append((p, p - sens * 0.004, case(robe[0], 0.5 + 0.22 * s, la + 0.02 * k)))
+            rangs.append(rang)
+        _meche(F, rangs, robe[1] + tirage.uniform(0, 0.12), True)
 
 
 # ---------- Les vaches et les bœufs ----------
@@ -392,10 +458,10 @@ def cheval_au_repos(F, n, graine):
     _face_de_cheval(F, crane, n, ("robe_baie", 0.6))
     _queue_de_cheval(F, n, (0, 0.69, 1.285), noir)
     if n < 2:
-        crete = [(0.0, -0.46, 1.475), (0.0, -0.62, 1.505), (0.0, -0.78, 1.560), (0.0, -0.93, 1.620), (0.0, -1.06, 1.660)]
-        _crins(F, crete, (0.21, 0.25, 0.25, 0.22), noir, n, graine, 1, 0.150)
-        _crins(F, crete, (0.13, 0.16, 0.16, 0.14), noir, n, graine + 1, -1, 0.140)
-        lame(F, [a - bas * 0.09 - d * 0.03 + cote * 0.03, a - bas * 0.09 - d * 0.03 - cote * 0.03, a - bas * 0.10 + d * 0.13 - cote * 0.02, a - bas * 0.10 + d * 0.19, a - bas * 0.10 + d * 0.12 + cote * 0.025], noir[0], [(0.3, 0.9), (0.6, 0.9), (0.6, 0.4), (0.5, 0.1), (0.3, 0.4)], noir[1], 0.012)
+        crete = (-0.48, -0.64, -0.80, -0.96, -1.12)
+        _criniere(F, bete[3], COU_BAS, crete, (0.21, 0.26, 0.26, 0.22), noir, n, graine, 1, True)
+        _criniere(F, bete[3], COU_BAS, crete, (0.13, 0.16, 0.16, 0.14), noir, n, graine + 1, -1, True)
+        _toupet(F, bete[3], crane, noir, n, graine + 2)
         for p in bete[3].pieds:
             _sabot(F, p, 0.062, 0.075, n)
     if n == 0:
@@ -431,9 +497,10 @@ def cheval_selle(F, n, graine):
     _face_de_cheval(F, crane, n, ("robe_grise", 0.6))
     _queue_de_cheval(F, n, (0, 0.69, 1.285), crin, 1.0, -0.05)
     if n < 2:
-        crete = [(0.0, -0.42, 1.480), (0.0, -0.55, 1.560), (0.0, -0.68, 1.655), (0.0, -0.81, 1.750), (0.0, -0.94, 1.835)]
-        _crins(F, crete, (0.21, 0.25, 0.25, 0.22), crin, n, graine, 1, 0.130)
-        _crins(F, crete, (0.11, 0.14, 0.14, 0.12), crin, n, graine + 1, -1, 0.115)
+        crete = (-0.44, -0.59, -0.74, -0.89, -1.04)
+        _criniere(F, bete[3], COU_HAUT, crete, (0.21, 0.26, 0.26, 0.22), crin, n, graine, 1, True)
+        _criniere(F, bete[3], COU_HAUT, crete, (0.12, 0.15, 0.15, 0.13), crin, n, graine + 1, -1, True)
+        _toupet(F, bete[3], crane, crin, n, graine + 2)
         for p in bete[3].pieds:
             _sabot(F, p, 0.062, 0.075, n)
     _housse(F, n, bete[3], graine)
