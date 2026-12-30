@@ -1418,7 +1418,7 @@ def test_base_gestes_et_refus_purs(cid, monkeypatch):
     for geste, emprise in zip((route, parcelle, batiment), emprises):
         refuser(geste, emprise)
         with monkeypatch.context() as sonde:
-            sonde.setattr(v, 'maison_touchee', lambda *a: None)
+            sonde.setattr(v, 'maison_de_1400_touchee', lambda *a: None)
             with pytest.raises(AssertionError):
                 refuser(geste, emprise)
             monde.intentions_en_attente.clear()

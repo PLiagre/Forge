@@ -1271,19 +1271,18 @@ def _tracer_enceinte(monde, intention):
 
 
 def verifier_base(monde, cell_id, points=None, largeur_m=None, contour=None):
-    """Garde commune du dépôt et de l'IA, sans cache ni écriture au monde."""
+    """Garde commune du dépôt et de l'IA, sans écriture au monde."""
     if monde.populations_bourg_amorcage is None:
         return
-    try:
-        base = _ville1400.base_de_cellule(monde, cell_id)
-    except _ville1400.BaseAbsente as exc:
-        raise IntentionRefusee(str(exc)) from exc
     emprises = [contour] if contour is not None else [
         _ville1400.emprise_de_rue((a, b), largeur_m)
         for a, b in zip(points, points[1:]) if a != b]
-    rang = _ville1400.maison_touchee(base, emprises)
-    if rang is not None:
-        foyers = base["maisons"][rang]["foyers"]
+    try:
+        touchee = _ville1400.maison_de_1400_touchee(monde, cell_id, emprises)
+    except _ville1400.BaseAbsente as exc:
+        raise IntentionRefusee(str(exc)) from exc
+    if touchee is not None:
+        rang, foyers = touchee
         raise IntentionRefusee(f"cellule {cell_id} : maison de 1400 {rang} ({foyers} foyers) touchée")
     from sim.cite import lots_pris
     neuves = lots_pris(monde, cell_id, chantiers_deposes(monde))

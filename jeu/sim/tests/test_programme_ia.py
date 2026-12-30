@@ -474,7 +474,7 @@ def test_ni_maison_de_1400_touchee_ni_route_hors_des_30_degres(montage, M, monke
 
     def absente(*args, **kwargs):
         raise ville1400.BaseAbsente('base absente')
-    monkeypatch.setattr(ville1400, 'base_de_cellule', absente)
+    monkeypatch.setattr(ville1400, 'entree_de_la_base', absente)
     with pytest.raises(IntentionRefusee):
         _proposer(monde, M)
 
