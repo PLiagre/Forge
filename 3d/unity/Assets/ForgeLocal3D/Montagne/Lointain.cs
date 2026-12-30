@@ -35,7 +35,8 @@ namespace Forge.Montagne
 
         // L'altitude du vrai relief, en mètres.
         public float Hauteur(float x, float z) => Lire(lues, n, new float2(x, z));
-        static float Lire(NativeArray<ushort> h, int n, float2 p)
+        // L'image `h` des hauteurs, de `n` points de côté, lue en un point du monde.
+        public static float Lire(NativeArray<ushort> h, int n, float2 p)
         {
             float2 g = math.clamp((p / DEMI * 0.5f + 0.5f) * n - 0.5f, 0, n - 1.001f), f = math.frac(g); int2 i = (int2)math.floor(g); int k = i.y * n + i.x;
             return math.lerp(math.lerp(h[k], h[k + 1], f.x), math.lerp(h[k + n], h[k + n + 1], f.x), f.y) / 16f;

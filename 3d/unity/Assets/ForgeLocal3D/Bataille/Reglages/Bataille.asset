@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2df524c75fcbbfc40817dbca25bf60bb, type: 3}
+  m_Name: Bataille
+  m_EditorClassIdentifier: 
+  montagne: {fileID: 11400000, guid: f5a3601adab15b1419d2b7ebfbc45a7f, type: 2}
+  corps:
+  - {fileID: 8895872568447394199, guid: 392cf61907b153f4ea97848815225201, type: 3}
+  - {fileID: 8895872568447394199, guid: 392cf61907b153f4ea97848815225201, type: 3}
+  - {fileID: 8895872568447394199, guid: 392cf61907b153f4ea97848815225201, type: 3}
+  - {fileID: 8895872568447394199, guid: 392cf61907b153f4ea97848815225201, type: 3}
+  - {fileID: 8895872568447394199, guid: 392cf61907b153f4ea97848815225201, type: 3}
+  - {fileID: 8895872568447394199, guid: 392cf61907b153f4ea97848815225201, type: 3}
+  - {fileID: 8895872568447394199, guid: 392cf61907b153f4ea97848815225201, type: 3}
+  - {fileID: 8895872568447394199, guid: 392cf61907b153f4ea97848815225201, type: 3}
+  shaderSoldats: {fileID: 4800000, guid: 969836943ea7bca438c5a984edbc5022, type: 3}
+  shaderEnseignes: {fileID: 4800000, guid: 2d897eeb649faeb4f95af70473228aee, type: 3}
+  shaderTraits: {fileID: 4800000, guid: 6a19f0b4e51c2744d87f1f45bae9f8bb, type: 3}
+  shaderPoussiere: {fileID: 4800000, guid: 5ddbde13971d17a4dab54406749a68e7, type: 3}
+  shaderPietinement: {fileID: 4800000, guid: 7c4f0f2eed84b3c4dbe31f23860766c1, type: 3}
+  shaderMarques: {fileID: 4800000, guid: a59818bae6950694db3727b3f8011674, type: 3}

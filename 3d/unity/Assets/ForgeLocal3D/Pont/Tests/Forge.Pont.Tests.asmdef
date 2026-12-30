@@ -5,6 +5,8 @@
     "Forge.Pont",
     "Forge.Montagne",
     "Forge.Montagne.Editor",
+    "Forge.Bataille",
+    "Forge.Bataille.Editor",
     "Forge.Interface",
     "Forge.Interface.Editor",
     "UnityEngine.UI",

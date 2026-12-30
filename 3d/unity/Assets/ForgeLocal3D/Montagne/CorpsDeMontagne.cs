@@ -3,15 +3,15 @@ using UnityEngine;
 
 namespace Forge.Montagne
 {
-    // Un corps prêt à dessiner : trois niveaux de détail, ses images, ses gestes cuits dans une texture que le shader lit, et ce qu'il peut tenir. Fait par
+    // Un corps prêt à dessiner : ses niveaux de détail, ses images, ses gestes cuits dans une texture que le shader lit, et ce qu'il peut tenir. Fait par
     // `ImporteurDeCorps` à partir d'un fichier `.corps` (3d/local3d/gens/corps.py).
     //   gestes  : une ligne par image ; trois points par os, les trois lignes de sa matrice ;
     //   couleur : la couleur ; une étoffe y est un gris moyen, que chaque passant teint ;
     //   relief  : la normale (rouge, vert), la rugosité (bleu), l'occlusion (alpha) ;
-    //   etoffes : chaperon, robe, chausses (rouge, vert, bleu), cheveux (alpha).
+    //   etoffes : chaperon, robe, chausses (rouge, vert, bleu), cheveux (alpha). Pour un soldat : livrée, second drap, chausses, et le métal.
     public sealed class CorpsDeMontagne : ScriptableObject
     {
-        public const int NIVEAUX = 3, ETOFFES = 4;
+        public const int NIVEAUX = 3, NIVEAUX_AU_PLUS = 4, ETOFFES = 4; // un soldat, qu'on voit par milliers, en a un de plus
 
         [Serializable]
         public struct Geste
@@ -20,6 +20,7 @@ namespace Forge.Montagne
             public int debut, images;   // ses lignes dans la texture
             public float cadence;       // ses images par seconde
             public float vitesse;       // en m/s : celle où le pied posé ne glisse pas ; 0, il reste sur place
+            public float instant;       // le moment, de 0 à 1, où son coup porte ou son trait part ; 0, il n'en a pas
             public Vector3 main;        // où se tient sa main droite, en moyenne : depuis le sol entre ses pieds, le corps tourné vers +z
             public float Duree => images / cadence;
         }

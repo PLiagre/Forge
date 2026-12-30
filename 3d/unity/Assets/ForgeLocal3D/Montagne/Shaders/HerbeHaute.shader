@@ -45,7 +45,7 @@ Shader "Forge/Montagne/Herbe haute"
                 // Le bord d'un chemin et d'un champ ne se fauche pas ; un pré, si, sauf par taches.
                 half lisiere = smoothstep(0.02, 0.06, m.r) * smoothstep(0.26, 0.12, m.r) + smoothstep(0.03, 0.1, m.a) * smoothstep(0.4, 0.2, m.a);
                 half pre = smoothstep(0.49, 0.6, vaste.r * 0.5 + large.g * 0.3 + moyen.r * 0.2);
-                half pousse = max(pre, lisiere * 0.75) * saturate(1.15 - m.r * 6 - m.a * 5 - m.g * 3) * (1 - saturate(k.b * 1.4) * 0.75) * (1 - saturate((k.r + k.g) * 4));
+                half pousse = max(pre * (1 - _MontTerres.y), lisiere * 0.75) * saturate(1.15 - m.r * 6 - m.a * 5 - m.g * 3) * (1 - saturate(k.b * 1.4) * 0.75) * (1 - saturate((k.r + k.g) * 4)) * saturate(1 - Pietine(xz).x * 3);
                 half laniere = Laniere(m), ble = Debout(Cultive(m, k), laniere, xz); bool epi = ble > 0.08;
                 if (!epi && pousse < h.z * 1.05 + 0.12) return o;
                 float y = HauteurDuSol(xz), g = _SolCadre.w / _SolGrille.x;
@@ -53,7 +53,7 @@ Shader "Forge/Montagne/Herbe haute"
                 if (dot(pente, pente) > 0.36 || Exposition(float3(xz.x, y + 0.2, xz.y), 0.5) < 0.6) return o;
                 half neige = smoothstep(0, 0.6, _MontNeige.x);
                 if (h.w < neige * 0.62) return o;
-                taille *= epi ? ble * lerp(0.92, 1.12, h.w) * lerp(0.9, 1.08, moyen.g) : lerp(0.55, 1.15, h.w) * lerp(0.8, 1.2, moyen.g) * lerp(1, 0.7, neige);
+                taille *= epi ? ble * lerp(0.92, 1.12, h.w) * lerp(0.9, 1.08, moyen.g) : lerp(0.55, 1.15, h.w) * lerp(0.8, 1.2, moyen.g) * lerp(1, 0.7, neige) * (1 - 0.45 * _MontTerres.y);
                 // Vue de haut, une touffe n'est qu'une croix : elle s'efface dans l'herbe rase. À hauteur d'homme, elle garde sa taille.
                 half dessus = normalize(_WorldSpaceCameraPos - float3(xz.x, y, xz.y)).y * smoothstep(3, 9, _WorldSpaceCameraPos.y - y); taille *= epi ? 1 - smoothstep(0.22, 0.5, dessus) : 1 - 0.8 * smoothstep(0.3, 0.75, dessus);
                 float s, c; sincos(h.x * 97, s, c); e.position.xz *= lerp(0.5, 1.2, e.position.y); // elle s'ouvre vers le haut

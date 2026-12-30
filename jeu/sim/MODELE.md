@@ -6463,11 +6463,12 @@ revient pas sur ce repli.
 | `pas_s`, `pas`, `duree_maximale_s` | le temps de la bataille |
 | `champ` | `largeur_m, profondeur_m, saison, sol, relief, pas_m, colonnes, lignes, altitudes_m` (ligne par ligne depuis le sud-ouest), `collines, bois, eau` |
 | `camps` | `camp, role, maison, commande, chef {personnage, guerre}, armees, hommes, pietons, tireurs, cavaliers, bilan {morts, blesses, fuyards, restent}` |
-| `troupes` | `identifiant, camp, armee, arme, hommes_au_depart, files, espacement_m, ecart_des_rangs_m` |
-| `deroulement` | par pas : `troupes` (`troupe, x_m, y_m, face, front_m, profondeur_m, hommes, morts, blesses, fuyards, peur, fatigue, attitude, cible`) et `faits` (`genre, troupe, cible, hommes`) |
+| `troupes` | `identifiant, camp, armee, arme, hommes_au_depart, files, espacement_m, ecart_des_rangs_m, portee_m` (0 pour qui ne tire pas) |
+| `deroulement` | par pas : `troupes` (`troupe, x_m, y_m, face, front_m, profondeur_m, hommes, morts, blesses, fuyards, peur, fatigue, attitude, cible, traits`) et `faits` (`genre, troupe, cible, hommes`) |
 | `ordres` | le journal entier |
 | `issue` | `null`, ou `{vainqueur, regle, pas}` |
 
+`traits` : ce qu'il en reste à chaque homme de la troupe, au dixième.
 `attitude` : `immobile, marche, charge, tir, melee, deroute, partie` (sortie en
 fuite), `retiree` (sortie par ordre). `genre` : `choc, piques, deroute,
 ralliement, sortie, retrait`. Les mètres sont au décimètre, la peur et la fatigue

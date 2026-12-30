@@ -1,0 +1,148 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Threading.Tasks;
+using Forge.Bataille;
+using Forge.Interface;
+using Forge.Interface.Editor;
+using Forge.Pont;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
+
+namespace ForgeLocal3D.Captures
+{
+    // Une bataille du joueur menée à la souris contre le vrai service, qui doit porter son drapeau d'épreuve (`-forgeServiceEpreuve`) : lui seul met deux armées face à face.
+    //   2-champ     les armées sont rangées sur le champ que le monde sert, avant le combat ;
+    //   3-ordres    un rectangle prend l'aile gauche, un trait tiré à droite la range : le monde a inscrit ces ordres, et personne d'autre n'en a reçu ;
+    //   4-melee     les lignes se joignent, vues à mi-hauteur ;
+    //   5-rangs     la même mêlée au ras des hommes ;
+    //   6-fin       le capitaine reprend la main et finit ; les pertes écrites sont celles du monde.
+    // Chaque scénario compare ce qu'il photographie à une lecture neuve de `/bataille`, et échoue sinon.
+    static class ScenarioBataille
+    {
+        internal static int Port = PanneauLieu.DEFAULT_SERVICE_PORT; const int HOMMES = 1500, ADVERSAIRES = 1400, LARGE = 1920, HAUT = 1080; static readonly TimeSpan DELAI = TimeSpan.FromSeconds(60);
+        static ChampDeBataille champ; static PosteDeLaBataille poste; static RenderTexture vu, photo; static Camera vitre;
+        static InvalidOperationException Faux(string raison) => new InvalidOperationException("bataille : " + raison);
+        static Camera Vue => champ.Ville.vue;
+
+        [ScenarioDeCapture("bataille", "2-champ", Largeur = LARGE, Hauteur = HAUT)]
+        static IEnumerator Champ(Camera camera)
+        {
+            Epreuve(); EssaiDeBataille.Voulu = new EssaiDeBataille { Port = Port, Hommes = HOMMES, Adversaires = ADVERSAIRES }; SceneManager.LoadScene(ChampDeBataille.SCENE); yield return null; for (var e = Dresse(); e.MoveNext();) yield return null;
+            var b = Lue(); if (b.Etat != BatailleLue.EN_COURS || b.Camps[champ.Camp].Maison != champ.Dossier.Maison) throw Faux("la bataille est « " + b.Etat + " »"); if (!champ.Meneur.EnPause || champ.Armees.Film.Temps > 0) throw Faux("le combat commence sans le joueur"); Compter(b);
+            for (var e = Poser(1.5f); e.MoveNext();) yield return null; yield return vitre;
+        }
+
+        [ScenarioDeCapture("bataille", "3-ordres", Largeur = LARGE, Hauteur = HAUT)]
+        static IEnumerator Ordres(Camera camera)
+        {
+            // L'aile gauche : les siennes qui sont à gauche du milieu, sur l'écran.
+            champ.SePlacer(true); yield return null; yield return null; var siennes = Enumerable.Range(0, champ.Bataille.Troupes.Length).Where(champ.Main.ALui).ToList(); var points = siennes.SelectMany(Hommes).Where(p => p.x < LARGE * 0.42f).ToList(); if (points.Count < 20) throw Faux("l'aile gauche n'est pas à l'écran");
+            var coin = new Vector2(points.Min(p => p.x) - 8, points.Min(p => p.y) - 8); var autre = new Vector2(LARGE * 0.42f, points.Max(p => p.y) + 8); for (var e = Tirer(() => Vers(coin), () => Vers(autre), MouseButton.Left); e.MoveNext();) yield return null;
+            var prises = champ.Main.Choisies.ToList(); if (prises.Count < 2 || prises.Count >= siennes.Count) throw Faux("le rectangle a pris " + prises.Count + " troupes sur " + siennes.Count);
+            // Un trait à soixante mètres devant elles.
+            float2 milieu = 0, face = 0; foreach (int i in prises) { var v = champ.Armees.Scene.Vues[i]; milieu += v.centre; face += v.face; } milieu /= prises.Count; face = math.normalize(face); float2 droite = Rangs.Droite(face), a = milieu + face * 60 - droite * 75, z = milieu + face * 60 + droite * 75; int avant = Lue().Ordres.Count;
+            for (var e = Tirer(() => Sol(a), () => Sol(z), MouseButton.Right); e.MoveNext();) yield return null;
+            BatailleLue b = null; for (var e = AttentesDeCapture.Jusqua(() => { b = Lue(); return b.Ordres.Count > avant; }, () => "le monde n'a reçu aucun ordre"); e.MoveNext();) yield return null; var neufs = b.Ordres.Skip(avant).ToList();
+            if (neufs.Any(o => !o.DuJoueur || o.Ordre != OrdreDeTroupe.AVANCER) || !neufs.Select(o => o.Troupe).OrderBy(i => i).SequenceEqual(prises)) throw Faux("le monde a inscrit " + string.Join(", ", neufs.Select(o => o.Troupe + " " + o.Ordre)) + " pour les troupes " + string.Join(", ", prises));
+            foreach (var o in neufs) if (math.dot((float2)o.Vers.Value - milieu, face) < 20) throw Faux("la troupe " + o.Troupe + " n'est pas envoyée devant");
+            for (var e = Poser(0.6f); e.MoveNext();) yield return null; yield return vitre;
+        }
+
+        [ScenarioDeCapture("bataille", "4-melee", Largeur = LARGE, Hauteur = HAUT)]
+        static IEnumerator Melee(Camera camera)
+        {
+            for (var e = Presser(PosteDeLaBataille.ENGAGER); e.MoveNext();) yield return null; if (champ.Meneur.EnPause) throw Faux("« " + PosteDeLaBataille.ENGAGER + " » ne lance pas le combat");
+            // Le reste de l'armée charge ce qu'elle a devant elle : la main la prend tout entière et vise l'ennemi du milieu.
+            champ.Main.ToutPrendre(); var ennemi = Enumerable.Range(0, champ.Bataille.Troupes.Length).Where(i => !champ.Main.ALui(i) && champ.Bataille.Troupes[i].Arme == ArmeDeTroupe.Pietons).OrderBy(i => math.abs(champ.Armees.Scene.Vues[i].centre.x)).First(); for (var e = Cliquer(() => Sol(champ.Armees.Scene.Vues[ennemi].centre), MouseButton.Right); e.MoveNext();) yield return null;
+            for (var e = Presto(() => Enumerable.Range(0, champ.Bataille.Troupes.Length).Count(i => champ.Armees.Scene.Vues[i].attitude == Attitude.Melee && champ.Bataille.Troupes[i].Arme == ArmeDeTroupe.Pietons) >= 4, "les lignes ne se joignent pas"); e.MoveNext();) yield return null;
+            for (var e = Jouer(12); e.MoveNext();) yield return null; Regarder(38, 0); champ.Main.Lacher(); for (var e = Poser(1); e.MoveNext();) yield return null; yield return vitre;
+        }
+
+        [ScenarioDeCapture("bataille", "5-rangs", Largeur = LARGE, Hauteur = HAUT)]
+        static IEnumerator Rangs_(Camera camera) { Regarder(9, 62); for (var e = Poser(1.5f); e.MoveNext();) yield return null; yield return vitre; }
+
+        [ScenarioDeCapture("bataille", "6-fin", Largeur = LARGE, Hauteur = HAUT)]
+        static IEnumerator Fin(Camera camera)
+        {
+            for (var e = Presser(BarreDesOrdres.CONFIER); e.MoveNext();) yield return null; for (var e = AttentesDeCapture.Jusqua(() => !champ.Menee, () => "le capitaine ne reprend pas la bataille"); e.MoveNext();) yield return null; if (Lue().Camps[champ.Camp].DuJoueur) throw Faux("le monde la dit encore menée par le joueur");
+            for (var e = Presto(() => champ.Meneur.Finie, "la bataille ne finit pas"); e.MoveNext();) yield return null; for (var e = AttentesDeCapture.Jusqua(() => poste.Fin != null, () => "la fin ne se dit pas"); e.MoveNext();) yield return null;
+            var b = Lue(); if (b.Etat != BatailleLue.FINIE || b.Issue == null) throw Faux("le monde ne la dit pas finie"); Compter(b); string ecrit = string.Join(" / ", DefautsDeLEcran.Textes(poste.Fin.Cadre).Select(t => t.text));
+            foreach (var c in b.Camps) foreach (long n in new[] { c.Bilan.Morts, c.Bilan.Blesses, c.Bilan.Fuyards }) if (!ecrit.Contains(TexteDuMonde.Nombre(n))) throw Faux("la fin ne dit pas « " + n + " » : « " + ecrit + " »");
+            Debug.Log("CAPTURE bataille : finie au pas " + b.Issue.Pas + " par « " + b.Issue.Regle + " », vainqueur " + b.Issue.Vainqueur + " ; « " + ecrit + " »"); for (var e = Poser(1); e.MoveNext();) yield return null; yield return vitre;
+        }
+
+        // ---------- Le monde ----------
+
+        static void Epreuve() { InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus; InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView; } // une épreuve sans fenêtre n'a jamais le focus
+        static BatailleLue Lue() { long id = champ.Bataille.Identifiant; var l = Task.Run(() => { using (var c = new ClientBataille(Port, DELAI)) return c.Lire(id); }).GetAwaiter().GetResult(); return l.Presente ? l.Donnees : throw Faux(l.Absence); }
+
+        // Les hommes que l'on voit, debout, tombés et partis, sont ceux que le monde compte au pas montré.
+        static void Compter(BatailleLue b)
+        {
+            var film = champ.Armees.Film; var p = b.Deroulement[film.Temps >= film.Fin ? film.Dernier : film.Intervalle]; for (int i = 0; i < p.Troupes.Length; i++) { var vu = champ.Armees.Hommes.Compter(i); var e = p.Troupes[i]; if (vu != (e.Hommes, e.Morts + e.Blesses, e.Fuyards)) throw Faux("troupe " + i + " : " + vu + " à l'écran, " + (e.Hommes, e.Morts + e.Blesses, e.Fuyards) + " au monde"); }
+        }
+
+        // ---------- L'écran ----------
+
+        // Une caméra ne voit pas une toile posée sur l'écran. La vitre, loin du monde, ne montre donc que la toile, et derrière elle ce que rend la caméra du champ : une photo d'elle est ce que le joueur a sous les yeux, le champ adouci d'une image à l'autre et les lettres nettes.
+        static void Vitrer()
+        {
+            if (vu == null) { vu = new RenderTexture(LARGE, HAUT, 24) { name = "Le champ" }; photo = new RenderTexture(LARGE, HAUT, 24) { name = "L'écran du joueur" }; }
+            Vue.targetTexture = vu; Vue.aspect = (float)LARGE / HAUT; vitre = new GameObject("Vitre").AddComponent<Camera>(); vitre.transform.position = Vector3.down * 50000; vitre.clearFlags = CameraClearFlags.SolidColor; vitre.backgroundColor = Color.black; vitre.nearClipPlane = 1; vitre.farClipPlane = 200; vitre.depth = Vue.depth + 1; vitre.targetTexture = photo; vitre.aspect = Vue.aspect; var reglage = vitre.GetUniversalAdditionalCameraData(); reglage.antialiasing = AntialiasingMode.None; reglage.renderPostProcessing = false; reglage.renderShadows = false;
+            poste.Toile.renderMode = RenderMode.ScreenSpaceCamera; poste.Toile.worldCamera = vitre; poste.Toile.planeDistance = 100; var fond = Pieces.Couvrir(poste.Toile.transform, "Le champ vu").gameObject.AddComponent<RawImage>(); fond.texture = vu; fond.raycastTarget = false; fond.transform.SetAsFirstSibling();
+        }
+
+        // Attend que le champ se dresse et que le voile se lève, au format de la photo.
+        static IEnumerator Dresse()
+        {
+            for (var a = Jusqua(50, () => { champ = Object.FindFirstObjectByType<ChampDeBataille>(); if (champ != null && champ.Absence != null) throw Faux(champ.Absence); return champ != null && champ.Main != null; }, () => "le champ ne se dresse pas"); a.MoveNext();) yield return null;
+            poste = champ.GetComponent<PosteDeLaBataille>(); Vitrer();
+            champ.SePlacer(true); Etat(Vector2.one * -1, false); for (var a = AttentesDeCapture.Jusqua(() => !poste.Voilee, () => "le voile ne se lève pas"); a.MoveNext();) yield return null;
+        }
+        static IEnumerator Jusqua(double secondes, Func<bool> fini, Func<string> sinon) { double borne = Time.realtimeSinceStartupAsDouble + secondes; while (!fini()) { if (Time.realtimeSinceStartupAsDouble > borne) throw Faux(sinon() + " en " + secondes + " s"); yield return null; } }
+        static IEnumerator Attendre(float secondes) { float fin = Time.realtimeSinceStartup + secondes; for (int i = 0; i < 20 || Time.realtimeSinceStartup < fin; i++) yield return null; }
+
+        // Joue la bataille aussi vite que le monde répond, jusqu'à ce que `vrai` ; et `duree` secondes de bataille à l'allure ordinaire.
+        static IEnumerator Presto(Func<bool> vrai, string sinon) { champ.Meneur.Reprendre(); champ.Meneur.Vitesse = 8; for (var a = Jusqua(50, () => { for (int k = 0; k < 12 && !vrai(); k++) champ.Meneur.Pas(0.1f, Time.realtimeSinceStartupAsDouble); return vrai(); }, () => sinon + " (pas " + champ.Armees.Film.Dernier + ")"); a.MoveNext();) yield return null; champ.Meneur.Vitesse = 1; }
+        static IEnumerator Jouer(double duree) { double fin = champ.Armees.Film.Temps + duree; champ.Meneur.Vitesse = 2; for (var a = Jusqua(40, () => champ.Armees.Film.Temps >= fin || champ.Meneur.Finie, () => "la bataille n'avance pas"); a.MoveNext();) yield return null; champ.Meneur.Vitesse = 1; }
+
+        // La plus grosse mêlée de piétons, vue de cette distance, `cote` degrés à côté de l'axe des siens.
+        static void Regarder(float distance, float cote)
+        {
+            var vues = champ.Armees.Scene.Vues; var m = Enumerable.Range(0, vues.Count).Where(i => vues[i].attitude == Attitude.Melee && champ.Main.ALui(i)).OrderByDescending(i => vues[i].hommes).ToList(); if (m.Count == 0) throw Faux("aucune des siennes ne se bat"); var v = vues[m[0]]; float2 vers = v.cible >= 0 ? math.normalizesafe(vues[v.cible].centre - v.centre, v.face) : v.face, ou = v.centre + vers * (v.profondeur / 2); champ.Oeil.Aller(new Vector2(ou.x, ou.y), math.degrees(math.atan2(vers.x, vers.y)) + cote, distance, true, 0);
+        }
+
+        // La souris quitte l'écran : ce qu'elle désignait ne se nomme plus sur la photo.
+        static IEnumerator Poser(float secondes) { Etat(Vector2.one * -1, false); for (var e = Attendre(secondes); e.MoveNext();) yield return null; Lisible(); }
+        // Ce que le joueur a sous les yeux se lit en entier : aucune commande muette ou sans icône, aucun texte hors de sa boîte, aucun identifiant du monde.
+        static void Lisible() { var defauts = DefautsDeLEcran.Tous(poste.Toile.transform, new[] { champ.Dossier.Maison, champ.Dossier.Pays(0), champ.Dossier.Pays(1) }.Where(i => !string.IsNullOrEmpty(i)).ToArray()).ToArray(); if (defauts.Length > 0) throw Faux(defauts.Length + " défauts à l'écran : " + string.Join(" ; ", defauts.Take(12))); }
+
+        // ---------- La souris ----------
+
+        static Vector2 Sol(float2 p) { var e = Vue.WorldToScreenPoint(new Vector3(p.x, champ.Terrain.Hauteur(p.x, p.y), p.y)); return e.z > 0 ? new Vector2(e.x, e.y) : throw Faux("le point " + p + " est derrière la caméra"); }
+        static Vector2 Vers(Vector2 p) => new Vector2(Mathf.Clamp(p.x, 4, LARGE - 4), Mathf.Clamp(p.y, 4, HAUT - 4));
+        static IEnumerable<Vector2> Hommes(int troupe) { var h = champ.Armees.Hommes; for (int p = 0; p < h.Debout(troupe); p += 6) { var ou = h.Tous[h.Homme(troupe, p)].ou; yield return Sol(ou); } }
+
+        static void Etat(Vector2 ou, bool presse, MouseButton bouton = MouseButton.Left) { var e = new MouseState { position = ou }; InputSystem.QueueStateEvent(Mouse.current ?? InputSystem.AddDevice<Mouse>(), presse ? e.WithButton(bouton) : e); }
+        static IEnumerator Cliquer(Func<Vector2> cible, MouseButton bouton = MouseButton.Left) { foreach (bool presse in new[] { false, true, false }) for (int i = 0; i < 3; i++) { Etat(cible(), presse, bouton); yield return null; } }
+        static IEnumerator Tirer(Func<Vector2> de, Func<Vector2> a, MouseButton bouton)
+        {
+            for (int i = 0; i < 3; i++) { Etat(de(), false); yield return null; } for (int i = 0; i <= 14; i++) { Etat(Vector2.Lerp(de(), a(), Mathf.Clamp01((i - 1) / 12f)), true, bouton); yield return null; } for (int i = 0; i < 3; i++) { Etat(a(), false); yield return null; }
+        }
+        static IEnumerator Presser(string nom)
+        {
+            var tous = poste.Toile.GetComponentsInChildren<Button>(); var b = tous.Where(x => x.name == nom).ToArray(); if (b.Length != 1) throw Faux("« " + nom + " » : " + b.Length + " commandes parmi " + string.Join(", ", tous.Select(x => x.name))); if (!b[0].interactable) throw Faux("« " + nom + " » est inactif");
+            Vector2 Milieu() { Canvas.ForceUpdateCanvases(); var coins = new Vector3[4]; ((RectTransform)b[0].transform).GetWorldCorners(coins); return RectTransformUtility.WorldToScreenPoint(vitre, (coins[0] + coins[2]) / 2); } for (var c = Cliquer(Milieu); c.MoveNext();) yield return null;
+        }
+    }
+}
