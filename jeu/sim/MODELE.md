@@ -6609,7 +6609,13 @@ que tous deux voudraient (trois au plus) ; envoyer un cadeau, avec ce qui dépas
 il ne manque que l'estime, pour une alliance ou pour la paix. Il ne propose rien au joueur moins de six
 mois après sa dernière demande.
 
-@@MESURE@@
+**Mesuré** (dix ans avec l'IA, graines 0 et 1) : les 7 alliances de 1400 sont 19 ou 20 dix ans plus tard,
+avec 9 à 11 garanties ; aucun pays n'a plus de deux alliés, le plus grand groupe en compte trois, et nul
+n'est lié aux deux camps d'une guerre. Aux 5 guerres de 1400 s'en ajoutent 10 ou 11, une demi-douzaine
+d'alliés y entrent. La Savoie qui ne fait rien garde ses 31 terres tant que la Bourgogne est son alliée ;
+sans elle, la France l'attaque en novembre 1403, la Castille la suit, 8 terres tombent en 1404 et la guerre
+s'épuise en 1406. L'IA prend 22 à 29 ms par jour, contre 14 à 18 sans la diplomatie.
+
 **Niveau 3**, pas simulé : les clauses secrètes, les otages, les ambassades en route (un cadeau fait plaisir
 dès son départ), la part de butin d'un allié, l'arbitrage d'un tiers. Les mariages viennent avec la dynastie.
 
