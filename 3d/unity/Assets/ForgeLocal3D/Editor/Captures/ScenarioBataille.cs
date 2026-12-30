@@ -23,7 +23,7 @@ namespace ForgeLocal3D.Captures
     // Une bataille du joueur menée à la souris, de la carte à la carte, contre le vrai service, qui doit porter son drapeau d'épreuve (`-forgeServiceEpreuve`) : lui seul met deux armées face à face.
     //   1-rencontre  sur la carte, le temps lancé par le joueur s'arrête devant deux armées ; la fenêtre s'ouvre d'elle-même et dit leurs forces ;
     //   2-champ     « Mener la bataille » ouvre le champ que le monde sert, les armées y sont rangées, avant le combat ; joué sans le précédent, il s'ouvre comme `--bataille` ;
-    //   3-ordres    un rectangle prend l'aile gauche, un trait tiré à droite la range : le monde a inscrit ces ordres, et personne d'autre n'en a reçu ;
+    //   3-ordres    un rectangle prend l'aile gauche, un trait tiré à droite la range : le monde a inscrit ces ordres, et personne d'autre n'en a reçu ; la molette tournée sur l'étiquette d'une troupe ennemie en approche ;
     //   4-melee     les lignes se joignent, vues à mi-hauteur ;
     //   5-rangs     la même mêlée au ras des hommes ;
     //   6-fin       le capitaine reprend la main et finit ; les pertes écrites sont celles du monde ;
@@ -74,6 +74,7 @@ namespace ForgeLocal3D.Captures
             BatailleLue b = null; for (var e = AttentesDeCapture.Jusqua(() => { b = Lue(); return b.Ordres.Count > avant; }, () => "le monde n'a reçu aucun ordre"); e.MoveNext();) yield return null; var neufs = b.Ordres.Skip(avant).ToList();
             if (neufs.Any(o => !o.DuJoueur || o.Ordre != OrdreDeTroupe.AVANCER) || !neufs.Select(o => o.Troupe).OrderBy(i => i).SequenceEqual(prises)) throw Faux("le monde a inscrit " + string.Join(", ", neufs.Select(o => o.Troupe + " " + o.Ordre)) + " pour les troupes " + string.Join(", ", prises));
             foreach (var o in neufs) if (math.dot((float2)o.Vers.Value - milieu, face) < 20) throw Faux("la troupe " + o.Troupe + " n'est pas envoyée devant");
+            for (var e = RoulerSurUnFanion(); e.MoveNext();) yield return null; champ.SePlacer(true);
             for (var e = Poser(0.6f); e.MoveNext();) yield return null; yield return vitre;
         }
 
@@ -179,6 +180,19 @@ namespace ForgeLocal3D.Captures
         static IEnumerable<Vector2> Hommes(int troupe) { var h = champ.Armees.Hommes; for (int p = 0; p < h.Debout(troupe); p += 6) { var ou = h.Tous[h.Homme(troupe, p)].ou; yield return Sol(ou); } }
 
         static void Etat(Vector2 ou, bool presse, MouseButton bouton = MouseButton.Left) { var e = new MouseState { position = ou }; InputSystem.QueueStateEvent(Mouse.current ?? InputSystem.AddDevice<Mouse>(), presse ? e.WithButton(bouton) : e); }
+        // La molette, quatre crans, sur l'étiquette d'une troupe ennemie que rien ne couvre : la caméra vise bien plus près d'elle.
+        static IEnumerator RoulerSurUnFanion()
+        {
+            Vector2 Fanion(int i) { Canvas.ForceUpdateCanvases(); var coins = new Vector3[4]; ((RectTransform)poste.Toile.GetComponentsInChildren<RectTransform>().Single(r => r.name == "Fanion " + champ.Bataille.Troupes[i].Identifiant)).GetWorldCorners(coins); return RectTransformUtility.WorldToScreenPoint(vitre, (coins[0] + coins[2]) / 2); }
+            float Loin(int i) => math.distance(champ.Oeil.Vise, champ.Armees.Scene.Vues[i].centre); var montres = new HashSet<string>(poste.Toile.GetComponentsInChildren<RectTransform>().Select(r => r.name));
+            foreach (int i in Enumerable.Range(0, champ.Bataille.Troupes.Length).Where(i => !champ.Main.ALui(i) && montres.Contains("Fanion " + champ.Bataille.Troupes[i].Identifiant)))
+            {
+                for (int k = 0; k < 4; k++) { Etat(Fanion(i), false); yield return null; } if (champ.Main.Designee != i) continue; float avant = Loin(i);
+                for (int cran = 0; cran < 4; cran++) { InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = Fanion(i), scroll = new Vector2(0, 120) }); yield return null; for (int k = 0; k < 4; k++) { Etat(Fanion(i), false); yield return null; } }
+                for (var e = Attendre(1); e.MoveNext();) yield return null; if (avant < 60 || Loin(i) > avant * 0.6f) throw Faux("la molette sur l'étiquette de la troupe " + i + " mène de " + avant + " m à " + Loin(i) + " m d'elle"); yield break;
+            }
+            throw Faux("aucune étiquette ennemie ne se laisse montrer");
+        }
         static IEnumerator Cliquer(Func<Vector2> cible, MouseButton bouton = MouseButton.Left) { foreach (bool presse in new[] { false, true, false }) for (int i = 0; i < 3; i++) { Etat(cible(), presse, bouton); yield return null; } }
         static IEnumerator Tirer(Func<Vector2> de, Func<Vector2> a, MouseButton bouton)
         {

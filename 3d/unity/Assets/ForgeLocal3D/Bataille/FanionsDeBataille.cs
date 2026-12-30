@@ -54,7 +54,7 @@ namespace Forge.Bataille
             // Le plus proche garde sa place ; un autre qui le couvrirait passe au-dessus.
             var montres = fanions.Where(f => f.la).ToArray(); for (int i = 0; i < montres.Length; i++)
             {
-                var f = montres[i]; float voulu = 0; for (int essai = 0; essai < 6; essai++) { bool libre = true; for (int j = 0; j < i; j++) { var g = montres[j]; if (Mathf.Abs(g.place.x - f.place.x) >= LARGEUR + ESPACE) continue; float bas = g.cadre.anchoredPosition.y, mien = f.place.y + voulu; if (mien < bas + HAUTEUR + ESPACE && mien > bas - HAUTEUR - ESPACE) { voulu = bas + HAUTEUR + ESPACE - f.place.y; libre = false; } } if (libre) break; }
+                var f = montres[i]; float voulu = 0; for (int essai = 0; essai <= i; essai++) { bool libre = true; for (int j = 0; j < i; j++) { var g = montres[j]; if (Mathf.Abs(g.place.x - f.place.x) >= LARGEUR + ESPACE) continue; float bas = g.cadre.anchoredPosition.y, mien = f.place.y + voulu; if (mien < bas + HAUTEUR + ESPACE && mien > bas - HAUTEUR - ESPACE) { voulu = bas + HAUTEUR + ESPACE - f.place.y; libre = false; } } if (libre) break; }
                 f.ecart = Mathf.Lerp(f.ecart, voulu, suite); f.cadre.anchoredPosition = new Vector2(Mathf.Round(f.place.x), Mathf.Round(f.place.y + f.ecart));
             }
         }

@@ -8,12 +8,13 @@ using UnityEngine.InputSystem;
 namespace Forge.Bataille
 {
     // La caméra du champ : un point visé, un cap, une distance. Les flèches ou les quatre touches de gauche glissent, celles d'à côté tournent, la molette approche de ce que montre la
-    // souris, le bouton du milieu tourne et penche. Plus elle descend, plus elle regarde droit devant : derrière les siens, on voit l'ennemi et l'horizon ; en bas, on est dans les rangs. Elle suit le relief et ne passe jamais sous terre.
+    // souris, ou de la troupe dont elle touche l'étiquette, le bouton du milieu tourne et penche. Plus elle descend, plus elle regarde droit devant : derrière les siens, on voit l'ennemi et l'horizon ; en bas, on est dans les rangs. Elle suit le relief et ne passe jamais sous terre.
     [RequireComponent(typeof(Camera))]
     public sealed class CameraDeBataille : MonoBehaviour
     {
         public const float PRES = 5, LOIN = 420, BAS = 3, HAUT = 80, MARGE = 1.3f, CHAMP = 45, TOUR = 85; const float SOUPLESSE = 10;
         public Func<float, float, float> sol, faite; // la hauteur du terrain ; celle du plus haut de ce qui s'y dresse, nulle quand rien ne s'y dresse
+        public Func<Vector2?> designe;           // le point du champ dont parle la pièce de l'écran que touche la souris ; nul quand elle ne parle d'aucun
         public float2 portee = new float2(700, 500);
         public bool automatique;                // menée par une capture : ni clavier ni souris
         public Vector2 Vise { get; private set; } public float Cap { get; private set; } public float Distance { get; private set; } public float Penche { get; private set; }
@@ -28,6 +29,8 @@ namespace Forge.Bataille
             viseVoulu = new Vector2(Mathf.Clamp(vise.x, -portee.x, portee.x), Mathf.Clamp(vise.y, -portee.y, portee.y)); capVoulu = cap; distanceVoulue = Mathf.Clamp(distance, PRES, LOIN); if (penche is float p) pencheVoulu = Mathf.Clamp(p, -40, 45);
             if (tout_de_suite) { Vise = viseVoulu; Cap = capVoulu; Distance = distanceVoulue; Penche = pencheVoulu; placee = false; }
         }
+        // La molette, un cran ou une part de cran : elle approche de ce qu'on montre, et y avance encore quand la caméra est au plus près ; elle s'éloigne tout droit.
+        public void Approcher(float crans, Vector2? montre, bool tout_de_suite = false) { float part = Mathf.Pow(0.82f, crans); Aller(crans > 0 && montre is Vector2 p ? Vector2.Lerp(p, viseVoulu, part) : viseVoulu, capVoulu, distanceVoulue * part, tout_de_suite); }
         float Sol(float x, float z) => sol != null ? sol(x, z) : 0; float Faite(float x, float z) => faite != null ? faite(x, z) : Sol(x, z);
         const float TOITS = 30, DU_TOIT = 0.7f; // plus haut que tout ce qui se dresse, et ce que le regard y avance d'un coup : une maison ou un mur mince ne se traverse pas
 
@@ -58,19 +61,15 @@ namespace Forge.Bataille
             {
                 if (k.upArrowKey.isPressed || k.wKey.isPressed) glisse.y++; if (k.downArrowKey.isPressed || k.sKey.isPressed) glisse.y--; if (k.leftArrowKey.isPressed || k.aKey.isPressed) glisse.x--; if (k.rightArrowKey.isPressed || k.dKey.isPressed) glisse.x++; if (k.qKey.isPressed) tourne--; if (k.eKey.isPressed) tourne++;
             }
-            float cap = capVoulu + tourne * TOUR * dt, distance = distanceVoulue, penche = pencheVoulu; Vector2 vise = viseVoulu; Glisser(ref vise, cap, glisse.normalized * (Mathf.Max(12, distance) * (k != null && k.shiftKey.isPressed ? 1.9f : 0.85f) * dt));
+            float cap = capVoulu + tourne * TOUR * dt, distance = distanceVoulue, crans = 0, penche = pencheVoulu; Vector2 vise = viseVoulu; Glisser(ref vise, cap, glisse.normalized * (Mathf.Max(24, distance) * (k != null && k.shiftKey.isPressed ? 1.9f : 0.85f) * dt));
             if (souris != null)
             {
                 var d = souris.delta.ReadValue(); if (souris.middleButton.isPressed) { cap += d.x * 0.17f; penche -= d.y * 0.13f; }
-                bool surLInterface = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(); float molette = surLInterface ? 0 : souris.scroll.ReadValue().y, crans = Mathf.Abs(molette) >= 20 ? molette / 120 : molette;
-                if (crans != 0)
-                {
-                    float avant = distance; distance = Mathf.Clamp(distance * Mathf.Pow(0.82f, crans), PRES, LOIN);
-                    // On approche de ce qu'on montre ; on s'éloigne tout droit.
-                    if (crans > 0 && SousLaSouris(souris.position.ReadValue(), out var p)) vise = Vector2.LerpUnclamped(new Vector2(p.x, p.z), vise, distance / avant);
-                }
+                float molette = souris.scroll.ReadValue().y; crans = Mathf.Abs(molette) >= 20 ? molette / 120 : molette;
             }
-            Aller(vise, cap, distance, false, penche);
+            Aller(vise, cap, distance, false, penche); if (crans == 0) return;
+            bool surLInterface = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(); var montre = surLInterface ? designe?.Invoke() : null; if (surLInterface && montre == null) return;
+            if (montre == null && SousLaSouris(souris.position.ReadValue(), out var p)) montre = new Vector2(p.x, p.z); Approcher(crans, montre);
         }
         static void Glisser(ref Vector2 vise, float cap, Vector2 pas) { float a = cap * Mathf.Deg2Rad, s = Mathf.Sin(a), c = Mathf.Cos(a); vise += new Vector2(pas.x * c + pas.y * s, -pas.x * s + pas.y * c); }
 

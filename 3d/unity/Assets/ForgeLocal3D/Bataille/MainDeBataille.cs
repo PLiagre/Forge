@@ -37,7 +37,7 @@ namespace Forge.Bataille
 
         public void Prendre(ArmeesDeBataille armees, CameraDeBataille oeil, Marques marques, int camp)
         {
-            Armees = armees; Oeil = oeil; Marques = marques; Camp = camp; choisies.Clear(); foreach (var g in groupes) g.Clear(); Attente = null; Survolee = -1; Vise = Montre = default; Murs = camp >= 0 && armees.Scene.Assaut != null ? new MainSurLaPlace(armees.Scene.Assaut.Place, armees.Film, armees.Bataille.Camps[camp].Assaillant) : null; or = SocleInterface.Couleur("or-clair"); ivoire = SocleInterface.Couleur("titre"); rouge = Color.Lerp(SocleInterface.Couleur("braise"), Color.red, 0.55f); Change();
+            Armees = armees; Oeil = oeil; Marques = marques; Camp = camp; choisies.Clear(); foreach (var g in groupes) g.Clear(); Attente = null; Survolee = -1; Vise = Montre = default; oeil.designe = MontreParLEcran; Murs = camp >= 0 && armees.Scene.Assaut != null ? new MainSurLaPlace(armees.Scene.Assaut.Place, armees.Film, armees.Bataille.Camps[camp].Assaillant) : null; or = SocleInterface.Couleur("or-clair"); ivoire = SocleInterface.Couleur("titre"); rouge = Color.Lerp(SocleInterface.Couleur("braise"), Color.red, 0.55f); Change();
         }
 
         // ---------- Les troupes ----------
@@ -169,6 +169,8 @@ namespace Forge.Bataille
             var k = Keyboard.current; if (k == null || EcranDuPays.Saisie || k.altKey.isPressed) return; bool ctrl = k.ctrlKey.isPressed; if (ctrl && k.FindKeyOnCurrentKeyboardLayout("a")?.wasPressedThisFrame == true) ToutPrendre(); if (k.backspaceKey.wasPressedThisFrame) Tenir(); if (k.fKey.wasPressedThisFrame && choisies.Count > 0) Rejoindre();
             for (int n = 0; n < 10; n++) if (k[Key.Digit1 + n].wasPressedThisFrame) { if (ctrl) Grouper(n); else Rappeler(n); }
         }
+        // Où est, sur le champ, la troupe dont la souris touche l'étiquette ou la carte.
+        Vector2? MontreParLEcran() { if (Designee < 0 || !Presente(Designee)) return null; var c = Armees.Scene.Vues[Designee].centre; return new Vector2(c.x, c.y); }
         // La caméra va aux troupes choisies.
         public void Rejoindre() { if (choisies.Count == 0) return; float2 m = 0; foreach (int i in choisies) m += Armees.Scene.Vues[i].centre; m /= choisies.Count; Oeil.Aller(new Vector2(m.x, m.y), Oeil.Cap, math.min(Oeil.Distance, 90)); }
 
