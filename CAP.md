@@ -127,7 +127,7 @@ population de chaque cellule est celle d'avant ; et que `jeu/sim/MODELE.md` le d
 
 ### S10 — Une partie se sauve et se reprend
 
-État : à faire
+État : livrée
 
 Rien ne garde une partie : fermer le jeu, c'est la perdre. Une dynastie sur cinq
 siècles ne se joue pas en une fois.
