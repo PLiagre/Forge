@@ -1,11 +1,13 @@
 """Le lanceur du jeu : démarre le service de sim/, puis le jeu.
 
-    py pc\\jouer.py [--port P] [--cellule C] [--carte] [--sans-ia] -- <commande du jeu…>
+    py pc\\jouer.py [--port P] [--cellule C] [--carte] [--bataille [H,A]] [--sans-ia] -- <commande du jeu…>
 
 Sans `--cellule`, aucune cellule n'est imposée : le jeu lit la maison du joueur,
 ouvre sa capitale ou la carte, ou dit l'absence.
 Avec `--carte`, le jeu s'ouvre sur la carte
-de 1400 (`-forgeCarte`) au lieu de la ville. Les autres maisons jouent : le
+de 1400 (`-forgeCarte`) au lieu de la ville. Avec `--bataille`, il s'ouvre sur un
+champ de bataille d'essai : le service part avec son drapeau d'épreuve et met deux
+armées face à face, celle du joueur d'abord. Les autres maisons jouent : le
 service démarre avec `--ia`, sauf si `--sans-ia` est donné. Le service s'arrête
 quand le jeu se ferme, qu'il plante, ou que le joueur interrompt le lanceur.
 Le monde s'ouvre en pause : le service démarre à 0 jour par seconde,
@@ -49,6 +51,8 @@ REGLE = JEU_PY / "ville" / "cellule_du_desert.py"
 PROJET_UNITY = RACINE / "3d" / "unity"
 AUCUNE_CELLULE = "aucune cellule imposée : le jeu lit la maison du joueur"
 ARGUMENT_CARTE = "-forgeCarte"  # celui d'OuvertureDeLaCarte.cs
+ARGUMENT_BATAILLE, ARGUMENT_PORT = "-forgeBataille", "-forgePort"  # ceux d'EssaiDeBataille.cs
+ARMEES_D_ESSAI = "1500,1400"  # les hommes du joueur, ceux d'en face
 ARGUMENT_CITE = "-forgeCite"  # celui de CiteDeMontagne.cs : la ville d'une cellule dont le site est dessiné
 PAUSE = 0  # jours par seconde à l'ouverture : seul le lanceur arrive avant le premier tick
 OUVERTURE = "le monde s'ouvre en pause : Espace lance le temps"
@@ -179,6 +183,8 @@ def analyseur() -> argparse.ArgumentParser:
     parser.add_argument("--port", type=int, default=DEFAULT_SERVICE_PORT)
     parser.add_argument("--cellule", type=_cellule)
     parser.add_argument("--carte", action="store_true", help="ouvre le jeu sur la carte de 1400")
+    parser.add_argument("--bataille", nargs="?", const=ARMEES_D_ESSAI, metavar="HOMMES,ADVERSAIRES[,defenseur]",
+                        help="ouvre le jeu sur un champ de bataille d'essai")
     parser.add_argument("--sans-ia", action="store_true", help="les autres maisons ne jouent pas")
     return parser
 
@@ -225,7 +231,7 @@ def main(argv: list[str]) -> int:
     stderr: collections.deque = collections.deque(maxlen=LIGNES_STDERR_GARDEES)
     service = subprocess.Popen(
         [sys.executable, "-m", "sim.service", "--port", str(args.port),
-         "--jours-par-seconde", repr(PAUSE), *([] if args.sans_ia else ["--ia"])],
+         "--jours-par-seconde", repr(PAUSE), *([] if args.sans_ia else ["--ia"]), *(["--epreuve"] if args.bataille else [])],
         cwd=JEU_PY,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -247,7 +253,8 @@ def main(argv: list[str]) -> int:
             return 1
         if Path(commande[0]).exists():
             commande[0] = str(Path(commande[0]).resolve())
-        code = subprocess.call(commande + ([ARGUMENT_CARTE] if args.carte else []),
+        essai = [ARGUMENT_BATAILLE, args.bataille, ARGUMENT_PORT, str(args.port)] if args.bataille else []
+        code = subprocess.call(commande + ([ARGUMENT_CARTE] if args.carte else []) + essai,
                                cwd=PROJET_UNITY if PROJET_UNITY.is_dir() else None)
         print(f"jeu fermé (code {code})", flush=True)
         return code

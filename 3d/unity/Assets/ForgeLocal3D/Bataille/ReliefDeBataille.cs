@@ -152,9 +152,10 @@ namespace Forge.Bataille
                 float d = portee; niveau = 0; for (int i = bouts.x; i <= bouts.y; i++) { float3 a = fil[i], b = fil[i + 1]; if (math.max(a.x, b.x) < p.x - d || math.min(a.x, b.x) > p.x + d) continue; float l = AuBout(a.xy, b.xy, p, out float t); if (l < d) { d = l; niveau = math.lerp(a.z, b.z, t); } }
                 return d;
             }
-            static float Pres(NativeArray<float2> fil, int2 bouts, float2 p, float portee)
+            // De même, et de quel côté du fil on se tient : 1 à sa gauche, -1 à sa droite.
+            static float Pres(NativeArray<float2> fil, int2 bouts, float2 p, float portee, out float cote)
             {
-                float d = portee; for (int i = bouts.x; i <= bouts.y; i++) { float2 a = fil[i], b = fil[i + 1]; if (math.max(a.x, b.x) < p.x - d || math.min(a.x, b.x) > p.x + d) continue; d = math.min(d, AuBout(a, b, p, out _)); }
+                float d = portee; cote = 1; for (int i = bouts.x; i <= bouts.y; i++) { float2 a = fil[i], b = fil[i + 1]; if (math.max(a.x, b.x) < p.x - d || math.min(a.x, b.x) > p.x + d) continue; float l = AuBout(a, b, p, out _); if (l < d) { d = l; cote = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x) < 0 ? -1 : 1; } }
                 return d;
             }
             // Le plus bas des deux, sans arête là où ils se croisent.
@@ -168,7 +169,7 @@ namespace Forge.Bataille
                     float2 p = new float2(-DEMI, -DEMI) + (new float2(i, j) + 0.5f) * T; float h = nature.Hauteur(p), passage = 0, axe = 6, labour = 0, laniere = 0; float4 c = default; // chaume, semis, sous-bois, sens des sillons
 
                     // ---------- Le ruisseau ----------
-                    float rive = 1e9f, sec = 1;
+                    float rive = 1e9f, sec = 1, foule = 0;
                     if (eau.Length > 0)
                     {
                         rive = Pres(eau, parLEau, p, VALLON, out float niveau);
@@ -224,12 +225,12 @@ namespace Forge.Bataille
                     }
 
                     // ---------- Le chemin ----------
-                    float d = Pres(chemin, parLeChemin, p, BORD); if (d < BORD) { axe = math.min(axe, d); float e = d - 1.7f; passage = CHEMIN * math.smoothstep(0.9f, -0.5f, e) * sec; labour *= math.smoothstep(0, 2, e); c.xy *= math.smoothstep(0, 2, e); if (e < 1.5f) laniere = 0; }
+                    float d = Pres(chemin, parLeChemin, p, BORD, out float cote); if (d < BORD) { if (d < math.abs(axe)) axe = cote * d; float e = d - 1.7f; passage = CHEMIN * math.smoothstep(5, 4, d) * sec; foule = math.smoothstep(0.9f, -0.5f, e) * sec; labour *= math.smoothstep(0, 2, e); c.xy *= math.smoothstep(0, 2, e); if (d < 6) laniere = 0; }
                     if (auHameau < 0) passage = math.max(passage, 0.34f * math.smoothstep(0, -22, auHameau + 9 * noise.snoise(p * 0.07f)) * math.saturate(0.75f + 0.6f * noise.snoise(p * 0.11f + 30)));
 
-                    c.z = math.smoothstep(0.7f, 1, couvert) * (1 - math.saturate(passage * 1.5f)); // les feuilles mortes restent sous les arbres : à l'orée, l'herbe va jusqu'aux troncs
+                    c.z = math.smoothstep(0.7f, 1, couvert) * (1 - foule); // les feuilles mortes restent sous les arbres : à l'orée, l'herbe va jusqu'aux troncs
                     int o = j * COTE + i; hauteurs[o] = h;
-                    masques[o] = new half4(math.half(math.saturate(passage)), default, math.half(laniere > 0 && passage < 0.05f ? laniere : math.saturate(axe / 6)), math.half(math.saturate(labour)));
+                    masques[o] = new half4(math.half(math.saturate(passage)), default, math.half(laniere > 0 && passage < 0.05f ? laniere : math.clamp(axe / 6, -1, 1)), math.half(math.saturate(labour)));
                     cultures[o] = new Color32((byte)(math.saturate(c.x) * 255), (byte)(math.saturate(c.y) * 255), (byte)(math.saturate(c.z) * 255), (byte)(math.frac(c.w) * 255));
                 }
             }

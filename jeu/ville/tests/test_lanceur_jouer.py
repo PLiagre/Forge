@@ -79,6 +79,12 @@ try:
         ia = r.status
 except urllib.error.HTTPError as exc:
     ia = exc.code
+try:
+    # Sans ses nombres d'hommes, la demande est refusée ; sans le drapeau d'épreuve, la route n'existe pas.
+    with urllib.request.urlopen(urllib.request.Request(f"{base}/epreuve/bataille", method="POST")) as r:
+        epreuve = r.status
+except urllib.error.HTTPError as exc:
+    epreuve = exc.code
 ticks = []
 for attente in (0, ECART):
     time.sleep(attente)
@@ -88,7 +94,8 @@ resultat = {"forgeCell": cellule, "statut": statut, "cell_id": lieu.get("cell_id
             "lu": lu, "maison_du_joueur": lieu.get("maison_du_joueur"),
             "ticks": ticks, "refuse_pendant": port_refuse(port),
             "jours_par_seconde": horloge["jours_par_seconde"],
-            "forgeCarte": "-forgeCarte" in sys.argv, "dossier": os.getcwd(), "ia": ia}
+            "forgeCarte": "-forgeCarte" in sys.argv, "dossier": os.getcwd(), "ia": ia,
+            "epreuve": epreuve, "arguments": sys.argv[1:]}
 if reprise is not None:
     # Comme Unity à la reprise : la vitesse de la vue part au service, puis l'horloge se relit.
     requete = urllib.request.Request(f"{base}/vitesse?jours_par_seconde={reprise}", method="POST")
@@ -282,6 +289,19 @@ def test_carte_ouvre_le_jeu_sur_la_carte(faux_jeu, tmp_path):
         assert recu["forgeCell"] is None
         assert recu["statut"] == HTTPStatus.OK
         assert port_refuse(port)
+
+
+@pytest.mark.parametrize("options, armees", [((), None), (("--bataille",), "1500,1400"), (("--bataille", "900,2000,defenseur"), "900,2000,defenseur")],
+                         ids=["sans_option", "armees_par_defaut", "armees_choisies"])
+def test_bataille_ouvre_le_jeu_sur_un_champ_d_essai(faux_jeu, tmp_path, options, armees):
+    """`--bataille` donne au jeu ses armées et son port, et au service le drapeau qui les met en campagne ; sans elle, ni l'un ni l'autre."""
+    port, sortie = _port_libre(), tmp_path / "recu.json"
+    code, texte = _jouer(port, _commande_du_faux_jeu(faux_jeu, sortie, 0, port), "--sans-ia", *options)
+    assert code == 0, texte
+    recu = json.loads(sortie.read_text(encoding="utf-8"))
+    assert recu["epreuve"] == (HTTPStatus.NOT_FOUND if armees is None else HTTPStatus.BAD_REQUEST)
+    lus = dict(zip(recu["arguments"], recu["arguments"][1:]))
+    assert (lus.get("-forgeBataille"), lus.get("-forgePort")) == ((None, None) if armees is None else (armees, str(port)))
 
 
 @pytest.mark.parametrize("options, cellules", [((), []), (("--cellule", "1175"), [1175])],

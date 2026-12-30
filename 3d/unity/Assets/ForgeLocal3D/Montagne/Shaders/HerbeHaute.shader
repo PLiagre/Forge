@@ -40,7 +40,7 @@ Shader "Forge/Montagne/Herbe haute"
                 if (taille < 0.05) return o;
                 float2 uvSol = CoordonneeDuSol(xz);
                 if (any(uvSol < 0.002) || any(uvSol > 0.998)) return o;
-                half4 m = SAMPLE_TEXTURE2D_LOD(_SolMasques, sampler_LinearClamp, uvSol, 0), k = SAMPLE_TEXTURE2D_LOD(_SolCultures, sampler_LinearClamp, uvSol, 0);
+                half4 m = SAMPLE_TEXTURE2D_LOD(_SolMasques, sampler_LinearClamp, uvSol, 0), k = SAMPLE_TEXTURE2D_LOD(_SolCultures, sampler_LinearClamp, uvSol, 0); m.r = PassageNet(m, 0);
                 half4 vaste = lerp(BruitNiveau(xz, 61, 0), BruitNiveau(float2(dot(xz, float2(0.77, 0.64)), dot(xz, float2(-0.64, 0.77))), 97, 0), 0.5), large = BruitNiveau(xz, 17, 0), moyen = BruitNiveau(xz, 4.3, 1);
                 // Le bord d'un chemin et d'un champ ne se fauche pas ; un pré, si, sauf par taches.
                 half lisiere = smoothstep(0.02, 0.06, m.r) * smoothstep(0.26, 0.12, m.r) + smoothstep(0.03, 0.1, m.a) * smoothstep(0.4, 0.2, m.a);

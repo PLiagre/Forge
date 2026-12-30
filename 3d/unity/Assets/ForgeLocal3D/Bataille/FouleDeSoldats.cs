@@ -26,8 +26,12 @@ namespace Forge.Bataille
         struct Boite { public float3 bas, haut; }
 
         const int NIVEAUX = Soldats.NIVEAUX, ANNEAUX = 4; const float FONDU = 0.14f, MARGE_D_OMBRE = 16;
-        static readonly float4 SEUILS = new float4(0.21f, 0.058f, 0.017f, 0.0013f); // la part de la hauteur de l'écran où chaque niveau commence
-        static readonly float4 BORDS = new float4(16, 48, 130, 1e6f);               // jusqu'où va chaque anneau d'ombres, en mètres : une cascade ne reçoit que les siens
+        // Ce que le tri lit, à part : Burst ne sait compiler une constante que si rien d'autre ne naît avec elle.
+        static class Paliers
+        {
+            public static readonly float4 SEUILS = new float4(0.21f, 0.058f, 0.017f, 0.0013f); // la part de la hauteur de l'écran où chaque niveau commence
+            public static readonly float4 BORDS = new float4(16, 48, 130, 1e6f);               // jusqu'où va chaque anneau d'ombres, en mètres : une cascade ne reçoit que les siens
+        }
         static readonly int[] NIVEAU_DE_L_OMBRE = { 1, 2, 3, 3 };
         static readonly int SOLDATS = Shader.PropertyToID("_Soldats"), MONTRES = Shader.PropertyToID("_Montres"), PREMIER = Shader.PropertyToID("_PremierMontre"), ARMES = Shader.PropertyToID("_Armes");
 
@@ -95,13 +99,13 @@ namespace Forge.Bataille
             {
                 var s = soldats[i]; var c = new Classe { niveau = -1, ombre = -1, fondu = 1 }; if (s.place.y < -1e5f) { classes[i] = c; return; }
                 float h = tailles[corpsDe[i]] * s.geste.w; var milieu = new float4(s.place.x, s.place.y + h * 0.5f, s.place.z, 1); float d = math.max(0.3f, math.distance(oeil, milieu.xyz)), part = h / (d * ouvert);
-                if (part < SEUILS.w) { classes[i] = c; return; }
+                if (part < Paliers.SEUILS.w) { classes[i] = c; return; }
                 float dehors = math.cmin(math.mul(math.transpose(cotes), milieu)); bool aTerre = s.drap.w > 0.5f;
-                if (d < (aTerre ? math.min(portee, BORDS.y) : portee) && dehors > -MARGE_D_OMBRE) c.ombre = (sbyte)(d < BORDS.x ? 0 : d < BORDS.y ? 1 : d < BORDS.z ? 2 : 3);
+                if (d < (aTerre ? math.min(portee, Paliers.BORDS.y) : portee) && dehors > -MARGE_D_OMBRE) c.ombre = (sbyte)(d < Paliers.BORDS.x ? 0 : d < Paliers.BORDS.y ? 1 : d < Paliers.BORDS.z ? 2 : 3);
                 if (dehors > -h * 0.8f)
                 {
-                    int k = part > SEUILS.x ? 0 : part > SEUILS.y ? 1 : part > SEUILS.z ? 2 : 3; float presence = s.livree.w < 0 ? -s.livree.w : 1; c.niveau = (sbyte)k;
-                    if (presence < 1) c.fondu = math.max(0.001f, presence) + 2; else if (k < 3) c.fondu = math.max(0.001f, math.saturate(math.unlerp(SEUILS[k], SEUILS[k] * (1 + FONDU), part)));
+                    int k = part > Paliers.SEUILS.x ? 0 : part > Paliers.SEUILS.y ? 1 : part > Paliers.SEUILS.z ? 2 : 3; float presence = s.livree.w < 0 ? -s.livree.w : 1; c.niveau = (sbyte)k;
+                    if (presence < 1) c.fondu = math.max(0.001f, presence) + 2; else if (k < 3) c.fondu = math.max(0.001f, math.saturate(math.unlerp(Paliers.SEUILS[k], Paliers.SEUILS[k] * (1 + FONDU), part)));
                 }
                 classes[i] = c;
             }

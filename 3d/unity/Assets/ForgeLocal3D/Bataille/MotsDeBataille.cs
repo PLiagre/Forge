@@ -29,7 +29,7 @@ namespace Forge.Bataille
             string Des(int i) => i < 0 || i >= troupes.Count ? null : Arme(troupes[i].Arme) + (ami ? "" : " ennemis"); string qui = Des(f.Troupe); Ton bon = ami ? Ton.Bon : Ton.Mauvais, mauvais = ami ? Ton.Mauvais : Ton.Bon;
             switch (f.Genre)
             {
-                case FaitDeBataille.CHOC: return (qui + " au choc", B + "charger", bon); case FaitDeBataille.PIQUES: return (qui + " arrêtés par les piques", B + "tenir", mauvais);
+                case FaitDeBataille.CHOC: return (qui + " au choc", B + "charger", bon); case FaitDeBataille.PIQUES: return (qui + " sur les piques", B + "tenir", mauvais);
                 case FaitDeBataille.DEROUTE: return (qui + " en déroute", B + "deroute", mauvais); case FaitDeBataille.RALLIEMENT: return (qui + " ralliés", B + "moral", bon);
                 case FaitDeBataille.SORTIE: return (qui + " hors du champ", B + "fuyard", mauvais); case FaitDeBataille.RETRAIT: return (qui + " retirés", B + "replier", mauvais);
                 case FaitDeBataille.ESCALADE: return (qui + " sur le mur", B + "echelle", bon); case FaitDeBataille.PORTE_BRISEE: return ("Porte brisée", B + "porte", bon);

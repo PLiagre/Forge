@@ -38,7 +38,7 @@ namespace Forge.Bataille
 
         void Start()
         {
-            if (Bataille != null) return; gameObject.AddComponent<PosteDeLaBataille>();
+            if (Bataille != null) return; gameObject.AddComponent<PosteDeLaBataille>(); if (Array.IndexOf(Environment.GetCommandLineArgs(), MesureDeMontagne.ARGUMENT) >= 0) gameObject.AddComponent<BancDeBataille>();
             if (PassageALaBataille.Prendre() is (long bataille, int port)) Ouvrir(port, () => DossierDeBataille.Lire(port, bataille)); else if (EssaiDeBataille.AuLancement is EssaiDeBataille essai) Ouvrir(essai.Port, essai.Monter); else Absence = "aucune bataille ne vous attend";
         }
 

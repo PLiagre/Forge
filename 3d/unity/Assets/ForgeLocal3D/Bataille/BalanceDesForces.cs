@@ -23,14 +23,14 @@ namespace Forge.Bataille
     }
 
     // Ce que l'écran sait d'un camp : son nom, ses armes, sa couleur, et ce que le monde y compte à cet instant.
-    public sealed class CampMontre { public string Nom; public Texture2D Ecu; public Color Couleur; public int Hommes, AuDepart, Morts, Blesses, Fuyards; public int Tombes => Morts + Blesses; }
+    public sealed class CampMontre { public string Nom; public Texture2D Ecu; public Color Couleur; public int Hommes, AuDepart, Morts, Blesses, Fuyards; }
 
-    // Le rapport des forces, en haut du champ : de part et d'autre, les armes, le nom, les hommes que le monde compte encore à chaque camp et ceux qu'il a perdus ; entre les deux, ce que chacun
+    // Le rapport des forces, en haut du champ : de part et d'autre, les armes, le nom, les hommes que le monde compte encore à chaque camp et ses morts ; entre les deux, ce que chacun
     // pèse ; dessous, ce qu'il reste de jour.
     public sealed class BalanceDesForces
     {
         public const string NOM = "Rapport des forces"; public const float LARGEUR = 700, HAUTEUR = 66; const float BARRE = 220, ECU = 34;
-        sealed class Cote { public RawImage ecu; public Text nom, hommes, pertes; public Infobulle bulle; public int dits = -1, tombes = -1; }
+        sealed class Cote { public RawImage ecu; public Text nom, hommes, pertes; public Infobulle bulle; public int dits = -1, morts = -1; }
 
         public readonly RectTransform Cadre; readonly Cote[] cotes = new Cote[2]; readonly RectTransform gauche, droite, signe; readonly Image couleurGauche, couleurDroite; readonly Text jour; readonly RawImage astre; float part = -1; string dit; CampMontre[] camps;
 
@@ -52,14 +52,14 @@ namespace Forge.Bataille
 
         public void Poser(CampMontre gaucheVu, CampMontre droiteVu)
         {
-            camps = new[] { gaucheVu, droiteVu }; for (int k = 0; k < 2; k++) { var c = cotes[k]; var camp = camps[k]; c.ecu.texture = camp.Ecu; Pieces.Couper(c.nom, camp.Nom, c.nom.rectTransform.sizeDelta.x); c.bulle.lire = () => Dire(camp); c.dits = c.tombes = -1; } couleurGauche.color = gaucheVu.Couleur; couleurDroite.color = droiteVu.Couleur; part = -1;
+            camps = new[] { gaucheVu, droiteVu }; for (int k = 0; k < 2; k++) { var c = cotes[k]; var camp = camps[k]; c.ecu.texture = camp.Ecu; Pieces.Couper(c.nom, camp.Nom, c.nom.rectTransform.sizeDelta.x); c.bulle.lire = () => Dire(camp); c.dits = c.morts = -1; } couleurGauche.color = gaucheVu.Couleur; couleurDroite.color = droiteVu.Couleur; part = -1;
         }
         static Bulle Dire(CampMontre c) => new Bulle(c.Nom).Ligne("Debout", TexteDuMonde.Nombre(c.Hommes) + " sur " + TexteDuMonde.Nombre(c.AuDepart)).Ligne("Morts", TexteDuMonde.Nombre(c.Morts)).Ligne("Blessés", TexteDuMonde.Nombre(c.Blesses)).Ligne("Fuyards", TexteDuMonde.Nombre(c.Fuyards));
 
         // `reste` : les secondes de bataille avant la nuit.
         public void Afficher(double reste, bool pause)
         {
-            if (camps == null) return; for (int k = 0; k < 2; k++) { var c = cotes[k]; var v = camps[k]; if (c.dits != v.Hommes) { c.dits = v.Hommes; c.hommes.text = TexteDuMonde.Nombre(v.Hommes); } if (c.tombes != v.Tombes) { c.tombes = v.Tombes; c.pertes.text = TexteDuMonde.Nombre(v.Tombes); } }
+            if (camps == null) return; for (int k = 0; k < 2; k++) { var c = cotes[k]; var v = camps[k]; if (c.dits != v.Hommes) { c.dits = v.Hommes; c.hommes.text = TexteDuMonde.Nombre(v.Hommes); } if (c.morts != v.Morts) { c.morts = v.Morts; c.pertes.text = TexteDuMonde.Nombre(v.Morts); } }
             float total = camps[0].Hommes + camps[1].Hommes, neuve = total > 0 ? camps[0].Hommes / total : 0.5f; if (Mathf.Abs(neuve - part) > 0.001f) { part = part < 0 ? neuve : Mathf.MoveTowards(part, neuve, 0.02f); float large = BARRE - 2; gauche.sizeDelta = new Vector2(large * part, 10); droite.sizeDelta = new Vector2(large * (1 - part), 10); signe.anchoredPosition = new Vector2(1 + large * part, 0); }
             string neuf = pause ? "En pause" : MotsDeBataille.Duree(reste); if (neuf != dit) { dit = neuf; jour.text = neuf; jour.color = Pieces.Couleur(pause ? Ton.Attention : reste < 900 ? Ton.Attention : Ton.Sourd); astre.enabled = !pause; jour.alignment = pause ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft; jour.rectTransform.anchoredPosition = new Vector2(pause ? BARRE / 2 - 40 : BARRE / 2 - 14, 0); }
         }

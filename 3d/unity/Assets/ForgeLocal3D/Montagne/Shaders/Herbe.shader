@@ -48,7 +48,7 @@ Shader "Forge/Montagne/Herbe"
                 float y = HauteurDuSol(xz), loin = distance(float3(xz.x, y, xz.y), _WorldSpaceCameraPos);
                 float taille = smoothstep(_Anneau.x, _Anneau.y, loin) * smoothstep(_Anneau.w, _Anneau.z, loin);
                 if (taille < 0.05) return o;
-                half4 m = SAMPLE_TEXTURE2D_LOD(_SolMasques, sampler_LinearClamp, CoordonneeDuSol(xz), 0);
+                half4 m = SAMPLE_TEXTURE2D_LOD(_SolMasques, sampler_LinearClamp, CoordonneeDuSol(xz), 0); m.r = PassageNet(m, 0);
                 half4 large = BruitNiveau(xz, 17, 1), moyen = BruitNiveau(xz, 4.3, 1);
                 // L'herbe s'arrête avant le chemin, s'épaissit par plaques.
                 half pousse = saturate(1.25 - m.r * 5.5 - m.g * 1.5 - m.a * 3) * smoothstep(0.1, 0.45, large.g * 0.6 + moyen.r * 0.4 + 0.1) * (1 - 0.8 * saturate((m.b - 1) * 40)) * saturate(1 - Pietine(xz).x * 2.6); // un champ se sarcle, une armée foule

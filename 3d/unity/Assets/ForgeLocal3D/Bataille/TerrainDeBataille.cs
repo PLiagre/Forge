@@ -30,7 +30,7 @@ namespace Forge.Bataille
         public static Saison SaisonDuChamp(float jour, string sol)
         {
             var s = Saison.DuJour(jour);
-            if (sol == "neige") { if (s.couverture < 0.7f) s = Saison.Meler(s, Saison.DuJour(20), 0.9f); return Lever(s); }
+            if (sol == "neige") { if (s.couverture < 0.7f) s = Saison.Meler(s, Saison.DuJour(20), 0.9f); s.pleine = 1; return Lever(s); }
             if (s.couverture > 0.03f)
             {
                 // Un hiver sans neige : l'herbe est grise, les arbres sont nus, le givre tient à l'ombre.
@@ -48,7 +48,7 @@ namespace Forge.Bataille
             this.ville = ville; Pret = false; Defaire(); var champ = b.Champ; uint graine = math.hash(new int3((int)b.CellId, (int)b.Rang, 77)) | 1;
             alentours = Alentours.Image(champ.Relief, (int)b.CellId, (int)b.Rang, ville.reglages.lointain); yield return null;
             Terre = ReliefDeBataille.Faire(champ, alentours, graine); hauteurs = new NativeArray<float>(Terre.hauteurs, Allocator.Persistent); yield return null;
-            ville.Sol.Poser(Terre.coin, ReliefDeBataille.LARGEUR, Terre.hauteurs, ReliefDeBataille.COTE, Terre.masques, ReliefDeBataille.COTE, Terre.cultures); yield return null;
+            ville.Sol.Poser(Terre.coin, ReliefDeBataille.LARGEUR, Terre.hauteurs, ReliefDeBataille.COTE, Terre.masques, ReliefDeBataille.COTE, Terre.cultures, cheminsNets: true); yield return null;
             reglages = Instantiate(ville.reglages); reglages.lointain = alentours; lointain = Enfant("Alentours").AddComponent<Lointain>(); lointain.Preparer(reglages); lointain.Poser(ReliefDeBataille.DEMI, Hauteur, Couvert); yield return null;
             if (Terre.eau.Length > 0) Enfant("Ruisseau").AddComponent<Riviere>().Poser(ville.reglages, Terre.eau, champ.LargeurDeLEau); yield return null;
             Bourgade(graine); yield return null; var plants = new List<Plant>(60000); Boiser(plants, graine); yield return null; ville.Foret.Planter(plants); yield return null;
