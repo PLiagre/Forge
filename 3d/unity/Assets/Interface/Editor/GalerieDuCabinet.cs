@@ -5,6 +5,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.UI;
 
 namespace Forge.Interface.Editor
@@ -33,6 +34,11 @@ namespace Forge.Interface.Editor
         }
         static string Argument(string nom) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, nom); return i >= 0 && i + 1 < a.Length ? a[i + 1] : null; }
 
+        // Le jeu dessine son interface à la finesse de l'écran, par-dessus l'image ; la caméra de la galerie, elle, suit la finesse réglée pour le rendu. Le temps d'une photo, elle prend celle de l'écran.
+        static void Rendre(Camera camera)
+        {
+            var rendu = GraphicsSettings.currentRenderPipeline; var finesse = rendu == null ? null : rendu.GetType().GetProperty("renderScale"); object reglee = finesse?.GetValue(rendu); try { finesse?.SetValue(rendu, 1f); camera.Render(); } finally { finesse?.SetValue(rendu, reglee); }
+        }
         static void Photographier(Action<RectTransform> dessiner, string chemin)
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene); var camera = new GameObject("Caméra").AddComponent<Camera>(); camera.clearFlags = CameraClearFlags.SolidColor; camera.backgroundColor = new Color(.44f, .47f, .40f); camera.orthographic = true;
@@ -40,7 +46,7 @@ namespace Forge.Interface.Editor
             var toile = new GameObject("Galerie", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster)); var canvas = toile.GetComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceCamera; canvas.worldCamera = camera; canvas.planeDistance = 1;
             var echelle = toile.GetComponent<CanvasScaler>(); echelle.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; echelle.referenceResolution = new Vector2(LARGEUR, HAUTEUR);
             Canvas.ForceUpdateCanvases(); dessiner((RectTransform)toile.transform); for (int i = 0; i < 3; i++) Canvas.ForceUpdateCanvases();
-            camera.Render(); var avant = RenderTexture.active; RenderTexture.active = cible; var photo = new Texture2D(LARGEUR, HAUTEUR, TextureFormat.RGB24, false); photo.ReadPixels(new Rect(0, 0, LARGEUR, HAUTEUR), 0, 0); photo.Apply(); RenderTexture.active = avant;
+            Rendre(camera); var avant = RenderTexture.active; RenderTexture.active = cible; var photo = new Texture2D(LARGEUR, HAUTEUR, TextureFormat.RGB24, false); photo.ReadPixels(new Rect(0, 0, LARGEUR, HAUTEUR), 0, 0); photo.Apply(); RenderTexture.active = avant;
             File.WriteAllBytes(chemin, photo.EncodeToPNG()); camera.targetTexture = null; UnityEngine.Object.DestroyImmediate(cible); UnityEngine.Object.DestroyImmediate(photo);
         }
 
@@ -82,7 +88,7 @@ namespace Forge.Interface.Editor
         public static EcranDuPays Poser(RectTransform toile, LecturePartie partie, double vitesse, int taille = 100)
         {
             Fond(toile); var ecran = new EcranDuPays(null, partie, Temps(vitesse)); var ici = toile.GetComponent<Canvas>(); ecran.Toile.renderMode = RenderMode.ScreenSpaceCamera; ecran.Toile.worldCamera = ici.worldCamera; ecran.Toile.planeDistance = ici.planeDistance / 2; var echelle = ecran.Objet.GetComponent<CanvasScaler>(); echelle.enabled = false; echelle.referenceResolution = EcranDuPays.REFERENCE * 100 / taille; echelle.enabled = true; Canvas.ForceUpdateCanvases();
-            ecran.Etat.LireLeNom = (c, r) => c == 10322 ? "Paris" : c == 10434 ? "Bourg-en-Bresse" : c == PartieFigee.CHAMBERY ? "Chambéry" : null; ecran.Vue.Regler(new Geste("Ma capitale", "Cabinet/centrer", () => { }, "x")); ecran.Vue.Montrer(true); return ecran;
+            ecran.Etat.LireLeNom = PartieFigee.NomDuLieu; ecran.Vue.Regler(new Geste("Ma capitale", "Cabinet/centrer", () => { }, "x")); ecran.Vue.Montrer(true); return ecran;
         }
 
         // Le choix du pays, avant toute partie.

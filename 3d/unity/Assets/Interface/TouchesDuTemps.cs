@@ -1,3 +1,4 @@
+using System;
 using Forge.Pont;
 using UnityEngine.InputSystem;
 
@@ -7,10 +8,12 @@ namespace Forge.Interface
     // clavier du joueur le porte.
     public static class TouchesDuTemps
     {
+        // Ce qui retient les jours du monde prend ces touches, et y mène au lieu de régler un temps qui n'avance pas. Rend faux quand rien ne le retient.
+        public static Func<bool> Detour;
         public static void Ecouter(Keyboard k, HorlogeDeCarte horloge)
         {
-            if (k.spaceKey.wasPressedThisFrame) horloge.Basculer(); if (k.numpadPlusKey.wasPressedThisFrame || k.equalsKey.wasPressedThisFrame) horloge.Accelerer();
-            if (k.numpadMinusKey.wasPressedThisFrame || k.minusKey.wasPressedThisFrame || k.FindKeyOnCurrentKeyboardLayout("-")?.wasPressedThisFrame == true) horloge.Ralentir();
+            bool bascule = k.spaceKey.wasPressedThisFrame, plus = k.numpadPlusKey.wasPressedThisFrame || k.equalsKey.wasPressedThisFrame, moins = k.numpadMinusKey.wasPressedThisFrame || k.minusKey.wasPressedThisFrame || k.FindKeyOnCurrentKeyboardLayout("-")?.wasPressedThisFrame == true;
+            if (!bascule && !plus && !moins || Detour?.Invoke() == true) return; if (bascule) horloge.Basculer(); if (plus) horloge.Accelerer(); if (moins) horloge.Ralentir();
         }
     }
 }

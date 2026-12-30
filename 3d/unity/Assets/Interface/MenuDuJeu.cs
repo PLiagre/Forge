@@ -4,10 +4,10 @@ using UnityEngine;
 
 namespace Forge.Interface
 {
-    // Le menu : le son, la taille de l'interface, l'écran, quitter. Il s'ouvre sous le bloc du temps et n'arrête pas le monde : la pause a son bouton.
+    // Le menu : qui livre les batailles, le son, la taille de l'interface, l'écran, quitter. Il s'ouvre sous le bloc du temps et n'arrête pas le monde : la pause a son bouton.
     public sealed class MenuDuJeu
     {
-        public const string NOM = "Menu", QUITTER = "Quitter le jeu", PLEIN_ECRAN = "Plein écran", REPRENDRE = "Revenir au jeu"; public const float LARGEUR = 320;
+        public const string NOM = "Menu", QUITTER = "Quitter le jeu", PLEIN_ECRAN = "Plein écran", REPRENDRE = "Revenir au jeu", MES_BATAILLES = "Mener mes batailles"; public const float LARGEUR = 320;
         // La toile se dessine pour 1080 points de haut ; la grossir revient à en demander moins.
         public const int TAILLE_MINIMALE = 80, TAILLE_MAXIMALE = 140, PAS_DE_TAILLE = 10; const string CLE_DE_LA_TAILLE = "forge.interface.taille", CLE_DU_VOLUME = "forge.volume";
 
@@ -29,10 +29,12 @@ namespace Forge.Interface
 
         void Ecrire()
         {
-            var f = feuille; f.Commencer(); f.Section("Son"); f.Quantite("Volume", "Cabinet/cloche", Mathf.Round(AudioListener.volume * 100), 100, v => TexteDuMonde.Nombre((long)v) + " %", v => { AudioListener.volume = v / 100; PlayerPrefs.SetFloat(CLE_DU_VOLUME, v / 100); }, new Bulle("Volume du jeu"));
+            var f = feuille; f.Commencer(); f.Section("Batailles"); Bascule(MES_BATAILLES, "AlertesEtOrdres/bataille", "Sinon, votre capitaine les livre et vous en rend compte.", CommandementDesBatailles.Mener, () => CommandementDesBatailles.Mener = !CommandementDesBatailles.Mener); f.Section("Son"); f.Quantite("Volume", "Cabinet/cloche", Mathf.Round(AudioListener.volume * 100), 100, v => TexteDuMonde.Nombre((long)v) + " %", v => { AudioListener.volume = v / 100; PlayerPrefs.SetFloat(CLE_DU_VOLUME, v / 100); }, new Bulle("Volume du jeu"));
             f.Section("Interface"); int pas = (TAILLE_MAXIMALE - TAILLE_MINIMALE) / PAS_DE_TAILLE; f.Quantite("Taille de l'interface", "Cabinet/loupe", (Taille - TAILLE_MINIMALE) / PAS_DE_TAILLE, pas, v => TexteDuMonde.Nombre(TAILLE_MINIMALE + (long)v * PAS_DE_TAILLE) + " %", v => { Taille = TAILLE_MINIMALE + (int)v * PAS_DE_TAILLE; tailler(Taille); }, new Bulle("Taille de l'interface"));
-            f.Rangee(PLEIN_ECRAN, new Bulle(PLEIN_ECRAN, "Ou dans une fenêtre."), () => { Screen.fullScreen = !Screen.fullScreen; Ecrire(); }, Case.Icone("Cabinet/cadre"), Case.Libelle(PLEIN_ECRAN), Screen.fullScreen ? Case.Icone("AlertesEtOrdres/coche", 16) : Case.Icone("Cabinet/plus", 16, SocleInterface.Couleur("sourd")));
+            Bascule(PLEIN_ECRAN, "Cabinet/cadre", "Ou dans une fenêtre.", Screen.fullScreen, () => Screen.fullScreen = !Screen.fullScreen);
             f.Gestes(new Geste(REPRENDRE, "AlertesEtOrdres/vitesse", Fermer, new Bulle(REPRENDRE, null, "Échap")).Avec("Reprendre"), new Geste(QUITTER, "Cabinet/quitter", () => quitter(), "Ferme le jeu.").Avec("Quitter")); Cadre.sizeDelta = new Vector2(LARGEUR, Pieces.ENTETE + 2 + f.Finir(8));
         }
+        // Un réglage qui est tenu, ou ne l'est pas : une coche le dit.
+        void Bascule(string nom, string icone, string dit, bool tenu, Action changer) => feuille.Rangee(nom, new Bulle(nom, dit), () => { changer(); Ecrire(); }, Case.Icone(icone), Case.Libelle(nom), tenu ? Case.Icone("AlertesEtOrdres/coche", 16) : Case.Icone("Cabinet/plus", 16, SocleInterface.Couleur("sourd")));
     }
 }

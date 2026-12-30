@@ -39,14 +39,15 @@ namespace Forge.Interface
 
     // En bas au milieu, ou à côté du volet sur un écran étroit, l'armée que le joueur tient : ses hommes, ses vivres, ses ordres, et où elle va. Une terre désignée, d'un clic droit ou
     // après « Marcher », donne l'ordre dès que le monde en a dit la route ; quand les vivres n'y suffisent pas, l'ordre attend l'accord du joueur. Le dernier ordre du jour remplace le
-    // précédent : tant que le jour n'est pas passé, on se ravise en désignant une autre terre. L'armée perdue ou renvoyée, la fiche se ferme.
+    // précédent : tant que le jour n'est pas passé, on se ravise en désignant une autre terre. Devant une place, la fiche dit ce qui la défend et ce que l'armée bâtit, et porte
+    // l'ordre de donner l'assaut. L'armée perdue ou renvoyée, elle se ferme.
     public sealed class FicheDArmee
     {
-        public const string NOM = "Armée choisie", MARCHER = "Marcher", ASSIEGER = "Assiéger", RENVOYER = "Renvoyer", CENTRER = "Centrer la carte", CONFIRMER = "Marcher sans assez de vivres", RENONCER = "Renoncer à la marche", ROUTE = "Route", DEMAIN = "part demain";
+        public const string NOM = "Armée choisie", MARCHER = "Marcher", ASSIEGER = "Assiéger", RENVOYER = "Renvoyer", CENTRER = "Centrer la carte", CONFIRMER = "Marcher sans assez de vivres", RENONCER = "Renoncer à la marche", ROUTE = "Route", DEMAIN = "part demain", DONNER_L_ASSAUT = "Donner l'assaut", AVIS = "Avis du capitaine", OUVRAGE = "Prochain ouvrage", VOIR_LA_BATAILLE = "Voir la bataille";
         // Le temps que la souris se pose sur une terre avant que sa route se demande.
         public const double POSE_S = .12; public const float LARGEUR = 560, BAS = 10; const float MARGE = 10, PAGE = LARGEUR - 2 * MARGE, TROIS_MOIS = 90, ECART = 8;
 
-        public readonly RectTransform Cadre; readonly Feuille feuille; readonly Text titre; readonly RawImage icone; readonly EtatDuPays e; readonly MainDuJoueur m; readonly RectTransform toile; readonly DevisDeMarche devis, apercu;
+        public readonly RectTransform Cadre; readonly Feuille feuille; readonly PiecesDeProvince.RangeeDeChiffres duSiege; readonly Text titre; readonly RawImage icone; readonly EtatDuPays e; readonly MainDuJoueur m; readonly RectTransform toile; readonly DevisDeMarche devis, apercu;
         float large = -1; int version = -1, versionDuDevis = -1; bool aRecrire, aDonner, donnee; long jourDeLOrdre; string iconeMontree; long? posee; double depuis;
 
         // L'armée tenue ; si le prochain clic sur la carte désigne une terre ; la terre désignée, tant que le monde n'a pas repris l'ordre.
@@ -59,9 +60,11 @@ namespace Forge.Interface
         public FicheDArmee(Transform toile, EtatDuPays etat, MainDuJoueur main, Func<string, long, Lecture<OrdresDeGuerre>> lire)
         {
             e = etat; m = main; devis = new DevisDeMarche(lire); apercu = new DevisDeMarche(lire); this.toile = (RectTransform)toile; Cadre = Pieces.Panneau(toile, NOM, Pieces.BAS_MILIEU, 0, BAS, LARGEUR, 100); var tete = Pieces.Entete(Cadre, "BarreDuPays/hommes", "", () => Choisir(null), "Lâche cette armée."); titre = tete.titre; icone = tete.icone;
-            feuille = new Feuille(SocleInterface.Cadre(Cadre, "Page", MARGE, Pieces.ENTETE + 2, PAGE, 0), PAGE); Cadre.gameObject.SetActive(false);
+            feuille = new Feuille(SocleInterface.Cadre(Cadre, "Page", MARGE, Pieces.ENTETE + 2, PAGE, 0), PAGE); duSiege = new PiecesDeProvince.RangeeDeChiffres(feuille.Cadre, PAGE); Cadre.gameObject.SetActive(false);
         }
 
+        // La bataille qui attend cette armée ; nulle, aucune.
+        EngagementLu EnBataille(OrdresDUneArmee a) => e.Batailles.FirstOrDefault(b => b.Retient && e.MonCamp(b)?.Armees.Contains(a.Identifiant) == true);
         OrdresDUneArmee Tenue => Choisie == null ? null : e.Ordres?.Armees.FirstOrDefault(a => a.Identifiant == Choisie);
         // Les vivres emportés finissent avant la marche.
         bool Courts(OrdresDUneArmee a, MarcheLue marche) => PagesDuPays.JoursDeVivres(e, a) < marche.Jours;
@@ -108,13 +111,13 @@ namespace Forge.Interface
         {
             var f = feuille; f.Commencer(); double? jours = PagesDuPays.JoursDeVivres(e, a); var ton = e.Alertes != null && e.Alertes.Alertes.Any(x => x.Sorte == "vivres" && x.Cas.Any(c => c.Armee == a.Identifiant)) ? Ton.Mauvais : Ton.Normal; const float LARGE = 46, COTE = 28; string ordre = a.Ordre?.Type;
             var marcher = new Geste(MARCHER, "AlertesEtOrdres/marche", () => { bool viser = !EnVisee; Renoncer(); EnVisee = viser; }, new Bulle(MARCHER, "Vers une terre de la carte.", "Clic droit")).Tenu(EnVisee || Vers != null || a.Destination != null && ordre == null); long id = a.Identifiant, ici = a.CellId; string lieu = e.NomDuLieu(ici, a.Rang);
-            var assieger = new Geste(ASSIEGER, "AlertesEtOrdres/siege", () => { Renoncer(); m.Ordonner(IntentionsDeGuerre.Assieger(e.Maison, id), "Siège " + DossierTerritoire.De(lieu)); }, new Bulle("Assiéger " + lieu)).Si(MotsDuPays.Raison(a.RefusDuSiege, e.Maison)).Tenu(ordre == OrdreDuJour.ASSIEGER || a.Siege != null && ordre == null);
+            var assieger = new Geste(ASSIEGER, "AlertesEtOrdres/siege", () => { Renoncer(); m.Ordonner(IntentionsDeGuerre.Assieger(e.Maison, id), "Siège " + DossierTerritoire.De(lieu)); }, new Bulle("Assiéger " + lieu)).Si(MotsDuPays.Raison(a.RefusDuSiege, e.Maison)).Tenu(ordre == OrdreDuJour.ASSIEGER || a.Siege != null && (ordre == null || ordre == OrdreDuJour.DONNER_L_ASSAUT));
             var rendus = new Bulle(RENVOYER).Ligne("Hommes rendus", TexteDuMonde.Nombre(a.HommesRendus)).Ligne("Vivres rendus", MotsDuPays.Masse(a.VivresRendusKg)); var renvoyer = new Geste(RENVOYER, "AlertesEtOrdres/renvoyer", () => { Renoncer(); m.Confirmer("renvoi " + id, "Renvoyer cette armée", "AlertesEtOrdres/renvoyer", null, IntentionsDeGuerre.Renvoyer(e.Maison, id), "Renvoi de l'armée", null, rendus); }, rendus).Si(MotsDuPays.Raison(a.RefusDuRenvoi, e.Maison)).Tenu(ordre == OrdreDuJour.RENVOYER);
             f.Rangee("Ordres", 46, null, null, false, Case.Icone("BarreDuPays/hommes", 28), Case.Valeur(TexteDuMonde.Nombre(a.Hommes), Ton.Titre, -1, Pieces.TITRE), Case.Icone("ModesDeCarte/vivres", 28), Case.Valeur(MotsDuPays.Duree(jours), ton == Ton.Normal ? Ton.Titre : ton, -1, Pieces.TITRE), Case.Jauge(jours is double j ? (float)(j / TROIS_MOIS) : 0, 80, ton), Case.Libelle(""), Case.Bouton(marcher, LARGE, COTE), Case.Bouton(assieger, LARGE, COTE), Case.Bouton(renvoyer, LARGE, COTE), Case.Bouton(new Geste(CENTRER, "Cabinet/centrer", () => m.Voir(ici), "Ramène la vue sur cette armée."), LARGE, COTE));
-            Route(f, a, jours); Cadre.sizeDelta = new Vector2(LARGEUR, Pieces.ENTETE + 2 + f.Finir(6));
+            Route(f, a, jours); Siege(f, a); Cadre.sizeDelta = new Vector2(LARGEUR, Pieces.ENTETE + 2 + f.Finir(6));
         }
 
-        // Où va l'armée : la terre qu'on désigne, sinon l'ordre du jour, sinon ce qu'elle fait déjà. Au camp et sans ordre, rien ne s'écrit. Une route se dit en jours : les km que
+        // Où va l'armée : la terre qu'on désigne, sinon la bataille qui l'attend, l'ordre du jour, ou ce qu'elle fait déjà. Au camp et sans ordre, rien ne s'écrit. Une route se dit en jours : les km que
         // le monde en sert sont freinés par le relief, trois ou quatre fois ce que la carte montre en montagne.
         void Route(Feuille f, OrdresDUneArmee a, double? jours)
         {
@@ -129,10 +132,21 @@ namespace Forge.Interface
                 else if (aDonner || !Courts(a, Marche)) Dire("AlertesEtOrdres/marche", "Vers " + nom, TexteDuMonde.Jours(Marche.Jours), Ton.Titre, DeLaMarche(nom, Marche.Jours));
                 else Dire("AlertesEtOrdres/marche", "Vers " + nom, TexteDuMonde.Jours(Marche.Jours) + ", vivres pour " + MotsDuPays.Duree(jours), Ton.Mauvais, DeLaMarche(nom, Marche.Jours), Case.Bouton(new Geste(CONFIRMER, "AlertesEtOrdres/coche", () => Confirmer(), new Bulle(CONFIRMER, null, "Entrée")).Grave(), 34, 16), renoncer);
             }
+            else if (EnBataille(a) is EngagementLu bataille) { long id = bataille.Identifiant; var dite = MotsDeLaGuerre.DeLaBataille(e, bataille); Dire(MotsDeLaGuerre.ENGAGER, MotsDeLaGuerre.Titre(e, bataille), "à livrer", Ton.Mauvais, dite, Case.Bouton(new Geste(VOIR_LA_BATAILLE, MotsDeLaGuerre.ENGAGER, () => m.Bataille(id), dite).Grave(), 34, 16)); }
             else if (Vers is long demain) { string nom = e.NomDuLieu(demain); Dire("AlertesEtOrdres/marche", "Vers " + nom, Marche == null || Marche.Refus != null ? DEMAIN : TexteDuMonde.Jours(Marche.Jours) + " · " + DEMAIN, Ton.Titre, Marche == null || Marche.Refus != null ? null : DeLaMarche(nom, Marche.Jours)); }
-            else if (a.Ordre != null) { bool siege = a.Ordre.Type == OrdreDuJour.ASSIEGER; Dire(siege ? "AlertesEtOrdres/siege" : "AlertesEtOrdres/renvoyer", siege ? "Siège " + DossierTerritoire.De(e.NomDuLieu(a.CellId)) : "Renvoi", siege ? "commence demain" : "demain"); }
+            else if (a.Ordre != null) { string ici = DossierTerritoire.De(e.NomDuLieu(a.CellId)); if (a.Ordre.Type == OrdreDuJour.ASSIEGER) Dire("AlertesEtOrdres/siege", "Siège " + ici, "commence demain"); else if (a.Ordre.Type == OrdreDuJour.DONNER_L_ASSAUT) Dire(MotsDeLaGuerre.ECHELLE, "Assaut " + ici, "demain"); else Dire("AlertesEtOrdres/renvoyer", "Renvoi", "demain"); }
             else if (a.Destination != null) { string nom = e.NomDuLieu(a.Destination.CellId); Dire("AlertesEtOrdres/marche", "Vers " + nom, a.Arrivee == null ? MotsDuPays.ABSENTE : "encore " + TexteDuMonde.Jours(a.Arrivee.Jours), jours < a.Arrivee?.Jours ? Ton.Mauvais : Ton.Titre, a.Arrivee == null ? null : DeLaMarche(nom, a.Arrivee.Jours)); }
-            else if (a.Siege is long place) { var siege = e.Sieges.FirstOrDefault(s => s.CellId == place); Dire("AlertesEtOrdres/siege", "Siège " + DossierTerritoire.De(e.NomDuLieu(place)), siege == null ? "" : "depuis " + TexteDuMonde.Jours(Math.Max(0, e.Tick - siege.Debut))); }
+            else if (a.Siege is long place) { var siege = e.SiegeDevant(place); Dire("AlertesEtOrdres/siege", "Siège " + DossierTerritoire.De(e.NomDuLieu(place)), siege == null ? "" : "depuis " + PagesDuPays.Depuis(e, siege), Ton.Titre, siege == null ? null : PagesDuPays.DuSiege(e, siege)); }
+        }
+
+        // La place devant laquelle elle campe : ce qui la défend et ce qu'on a bâti contre elle, le prochain ouvrage, puis l'assaut, tel que le capitaine le juge. Une armée qu'une
+        // bataille attend n'a pas d'assaut à donner : elle la livre d'abord.
+        void Siege(Feuille f, OrdresDUneArmee a)
+        {
+            if (!(a.Siege is long place) || !(e.SiegeDevant(place) is SiegeLu s)) return; f.Piece(duSiege.Cadre, PiecesDeProvince.RangeeDeChiffres.HAUTEUR); duSiege.Ecrire(MotsDeLaGuerre.DuSiege(s, false));
+            if (MotsDeLaGuerre.Prochain(s.Travaux) is (string signe, string nom)) f.Rangee(OUVRAGE, 28, MotsDeLaGuerre.DuProchain(s.Travaux), null, false, Case.Icone(signe), Case.Libelle(nom), Case.Valeur(MotsDeLaGuerre.Dans(s.Travaux.JoursRestants), Ton.Titre));
+            if (a.Assaut == null || EnBataille(a) != null) return; long id = a.Identifiant; string ici = DossierTerritoire.De(e.NomDuLieu(place)); var donner = new Geste(DONNER_L_ASSAUT, MotsDeLaGuerre.ECHELLE, () => { Renoncer(); m.Ordonner(IntentionsDeGuerre.DonnerLAssaut(e.Maison, id), "Assaut " + ici); }, new Bulle("Assaut " + ici, "Demain, vos hommes montent aux murs.")).Avec(DONNER_L_ASSAUT).Si(MotsDuPays.Raison(a.Assaut.Refus, e.Maison)).Tenu(a.Ordre?.Type == OrdreDuJour.DONNER_L_ASSAUT).Grave();
+            var avis = a.Assaut.Avis; f.Rangee(AVIS, 42, avis == null ? null : MotsDeLaGuerre.Dire(avis), null, false, Case.Icone(MotsDeLaGuerre.CAPITAINE, 26), Case.Valeur(avis == null ? "" : "Un assaut serait"), Case.Valeur(avis?.Mot, avis == null ? Ton.Normal : MotsDeLaGuerre.DeLAvis(avis.Cle)), Case.Libelle(""), Case.Bouton(donner, 176, 22));
         }
     }
 }

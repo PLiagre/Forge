@@ -31,6 +31,8 @@ namespace Forge.Interface
         public Lecture<AffairesDeGuerre> Affaires { get; private set; }
         // Les armes des pays : une table, lue une fois ; une lecture manquée se relit au passage suivant.
         public Lecture<ArmesLues> Armes { get; private set; }
+        // Ce que les écrans demandent au monde de lui-même, pour une bataille ou des murs ; nul, ils s'en passent et les gestes qui en dépendent sont éteints.
+        public ServiceDeBataille Batailles { get; set; }
         // Un numéro de plus à chaque passage : un écran ne se récrit que s'il a changé.
         public int Version { get; private set; }
         // Les maisons que le joueur peut prendre (`/jouables`). Sans maison du joueur, relues à chaque jour servi ; avec une maison,
@@ -100,7 +102,7 @@ namespace Forge.Interface
             id => { using var c = new ClientRegistre(port, TimeSpan.FromSeconds(10)); return c.Lire(id); },
             id => { using var c = new ClientEvenement(port, TimeSpan.FromSeconds(10)); return c.Lire(id); },
             () => { using var c = new ClientAffaires(port, TimeSpan.FromSeconds(10)); return c.Lire(); },
-            () => { using var c = new ClientArmes(port, TimeSpan.FromSeconds(10)); return c.Lire(); });
+            () => { using var c = new ClientArmes(port, TimeSpan.FromSeconds(10)); return c.Lire(); }) { Batailles = ServiceDeBataille.Local(port) };
 
         public Task Actualiser() => Occupee ? Task.CompletedTask : enVol = Relire();
         async Task Relire()

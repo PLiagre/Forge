@@ -11,7 +11,8 @@ namespace Forge.Pont
     public enum Gravite { Danger, Attention, Information, Bonne }
 
     // Un cas d'une alerte. `Cle` ne change pas tant que sa cause dure ; `Dit` est la phrase entière, `Lieu` et `Mesure` la même chose en deux mots.
-    // `Tenue` : à qui est le lieu, nul quand le cas n'en vise aucun des siens. `CellId` et `Rang` : où il mène, nuls d'un fait sans lieu.
+    // `Tenue` : à qui est le lieu, nul quand le cas n'en vise aucun des siens. `CellId` et `Rang` : où il mène, nuls d'un fait sans lieu. `Depuis` : le jour du monde où il a
+    // commencé, négatif s'il a précédé le premier.
     public sealed class CasDAlerte { public string Cle, Dit, Lieu, Mesure, Tenue; public long? CellId, Rang, Depuis, Armee, Bataille, Guerre, Proposition, Lot; }
 
     // Une sorte d'alerte et ses cas, du plus au moins pressant. `Nombre` les compte tous, même ceux que la réponse ne porte pas.
@@ -49,7 +50,7 @@ namespace Forge.Pont
                 foreach (var (x, p) in Objets(o, c + ".cas"))
                     a.Cas.Add(new CasDAlerte
                     {
-                        Cle = Texte(x, p + ".cle"), Dit = Texte(x, p + ".dit"), Lieu = Texte(x, p + ".lieu"), Mesure = Texte(x, p + ".mesure"), CellId = CompteOuNul(x, p + ".cell_id"), Rang = CompteOuNul(x, p + ".rang"), Depuis = CompteOuNul(x, p + ".depuis"),
+                        Cle = Texte(x, p + ".cle"), Dit = Texte(x, p + ".dit"), Lieu = Texte(x, p + ".lieu"), Mesure = Texte(x, p + ".mesure"), CellId = CompteOuNul(x, p + ".cell_id"), Rang = CompteOuNul(x, p + ".rang"), Depuis = Nul(x, p + ".depuis") ? (long?)null : ServiceLocal.Entier(x, p + ".depuis", long.MinValue),
                         Tenue = x.ContainsKey("tenue") ? TexteOuNul(x, p + ".tenue") : null, Armee = Visee(x, p, "armee"), Bataille = Visee(x, p, "bataille"), Guerre = Visee(x, p, "guerre"), Proposition = Visee(x, p, "proposition"), Lot = Visee(x, p, "lot"),
                     });
                 if (a.Cas.Count == 0 || a.Cas.Count > a.Nombre) throw ServiceLocal.Refus(c + ".cas", "de un à " + a.Nombre + " cas", (double)a.Cas.Count);

@@ -41,6 +41,8 @@ namespace Forge.Interface
         public GuerresLues Armees { get; private set; }
         // Le nom d'un lieu que le registre ne nomme pas ; nul tant qu'il n'est pas lu.
         public Func<long, long, string> LireLeNom;
+        // Le nom d'une maison que ni la carte ni le registre ne nomment ; nul tant qu'il n'est pas lu.
+        public Func<string, string> LireLeSeigneur;
 
         public string Nom => Registre?.Nom ?? NomDe(Maison) ?? Fiche?.Nom;
         // La clé du pays du joueur, celle de ses armes et de sa couleur sur la carte ; nulle tant qu'il n'en a pas pris.
@@ -52,6 +54,13 @@ namespace Forge.Interface
         public IEnumerable<PropositionLue> Offres => Affaires == null || Maison == null ? Enumerable.Empty<PropositionLue>() : Affaires.Propositions.Where(p => p.EnAttente && (p.A == Maison || p.De == Maison));
         // Les sièges qui la regardent : elle ou un des siens assiège, ou est assiégé.
         public IEnumerable<SiegeLu> Sieges => Affaires == null || Maison == null ? Enumerable.Empty<SiegeLu>() : Affaires.Sieges.Where(s => EstDesSiens(s.Assiegeant) || EstDesSiens(s.Defenseur));
+        public SiegeLu SiegeDevant(long cellule) => Affaires?.Sieges.FirstOrDefault(s => s.CellId == cellule);
+        // Les batailles où elle ou un des siens se bat, ou s'est battu ; celle qui arrête les jours du monde, la première s'il y en a plusieurs ; et son camp : celui de sa maison, sinon
+        // celui d'un des siens, nul quand les deux lui sont étrangers.
+        public IEnumerable<EngagementLu> Batailles => Affaires == null || Maison == null ? Enumerable.Empty<EngagementLu>() : Affaires.Batailles.Where(b => MonCamp(b) != null);
+        public EngagementLu Bataille(long identifiant) => Affaires?.Batailles.FirstOrDefault(b => b.Identifiant == identifiant);
+        public EngagementLu QuiAttend => Affaires?.Batailles.FirstOrDefault(b => b.Retient);
+        public CampEngage MonCamp(EngagementLu b) => b.CampDe(Maison) ?? b.Camps.FirstOrDefault(c => EstDesSiens(c.Maison));
         public bool EstDesSiens(string maison) => maison != null && (maison == Maison || Terres != null && Terres.VassauxTous.Contains(maison));
 
         int vue = -1; LecturePartie lue; readonly Dictionary<string, string> noms = new Dictionary<string, string>(); readonly Dictionary<string, long> sieges = new Dictionary<string, long>(); JouablesLus jouables;
@@ -90,8 +99,11 @@ namespace Forge.Interface
             if (Carte != null) foreach (var p in Carte.Pays) if (p.Maison != null && p.Nom != null && !noms.ContainsKey(p.Maison.Id)) noms[p.Maison.Id] = p.Nom;
             if (Registre != null) noms[Registre.Maison] = Registre.Nom;
         }
-        public string NomDe(string maison) => maison == null ? null : noms.TryGetValue(maison, out var nom) ? nom : SEIGNEUR_SANS_NOM;
+        public string NomDe(string maison) => maison == null ? null : noms.TryGetValue(maison, out var nom) ? nom : LireLeSeigneur?.Invoke(maison) ?? SEIGNEUR_SANS_NOM;
         public string NomDuLieu(long cellule, long rang = 0) => (rang == 0 ? Registre?.Terre(cellule)?.Nom : null) ?? LireLeNom?.Invoke(cellule, rang) ?? TERRE_SANS_NOM;
+
+        // Où se livre une bataille : le lieu tel que l'alerte du monde le nomme, sinon son nom sur la carte.
+        public string NomDuLieu(EngagementLu b) => Alertes?.Alertes.SelectMany(a => a.Cas).FirstOrDefault(c => c.Bataille == b.Identifiant && c.Lieu != null)?.Lieu ?? NomDuLieu(b.CellId, b.Rang);
 
         // Ce qu'une maison tient dans une terre, nommé : la terre elle-même si son bourg est de son pays, ses campagnes sinon.
         public string NomDeLaPart(long cellule, string maison) { string nom = NomDuLieu(cellule); return Carte == null || MaisonDuPays(Carte.PaysDuLieu(cellule, 0)) == maison ? nom : "Campagnes " + DossierTerritoire.De(nom); }

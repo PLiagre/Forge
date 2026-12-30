@@ -27,8 +27,10 @@ namespace Forge.Interface
 
         void Montrer(string cle, string nom, string signe, Func<Feuille, bool> page, Geste valide = null) { Cle = cle; ecrire = page; principal = valide; icone.texture = SocleInterface.Planche(signe); Pieces.Couper(titre, nom, LARGEUR - 96); Cadre.SetAsLastSibling(); Cadre.gameObject.SetActive(true); Ecrire(); }
         public void Fermer() { Cle = null; ecrire = null; principal = null; Cadre.gameObject.SetActive(false); }
-        // La touche Entrée : le geste d'une confirmation. Un événement et une paix se tranchent à la souris, pour qu'aucune touche ne décide par mégarde.
-        public bool Valider() { var g = principal; if (g == null || g.Refus != null) return false; Fermer(); g.Agir(); return true; }
+        // La touche Entrée : le geste d'une confirmation. Un événement et une paix se tranchent à la souris, pour qu'aucune touche ne décide par mégarde. Fermée, elle laisse la touche à
+        // la fenêtre de derrière.
+        public Func<bool> Derriere = () => false;
+        public bool Valider() { if (!Ouverte) return Derriere(); var g = principal; if (g == null || g.Refus != null) return false; Fermer(); g.Agir(); return true; }
 
         // À chaque image.
         public void Afficher() { if (Ouverte && version != e.Version) Ecrire(); }

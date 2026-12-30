@@ -58,6 +58,8 @@ namespace Forge.Interface.Editor
         public static Lecture<ArmesLues> Armes() => ClientArmes.Relire(File.ReadAllText(DOSSIER + "armes.json"));
         // Une province figée : « chambery », « france » (Paris), « vassal » (Bourg-en-Bresse) ou « sans_maison ».
         public static Lecture<ProvinceLue> Province(string nom) { var d = (Dictionary<string, object>)Document("provinces-savoie")[nom]; return ClientProvince.Relire(Ecrire(d), (long)(double)d["cell_id"]); }
+        // Les lieux qu'elle nomme et que le registre de la Savoie ne nomme pas.
+        public static string NomDuLieu(long cellule, long rang) => cellule == 10322 ? "Paris" : cellule == 10434 ? "Bourg-en-Bresse" : cellule == BatailleFigee.LYON ? "Lyon" : cellule == CHAMBERY ? "Chambéry" : null;
         // Un écran lit hors du fil principal : attend qu'il ait ramassé sa lecture.
         public static void Attendre(Func<bool> pret) { for (int i = 0; i < 400; i++) { if (pret()) return; Thread.Sleep(5); } throw new TimeoutException("la lecture n'arrive pas"); }
         // Des flux d'un mois de jeu : la partie figée, au jour où elle est prise, n'en a encore aucun.
@@ -65,7 +67,7 @@ namespace Forge.Interface.Editor
 
         public static EtatDuPays Etat(Action<Dictionary<string, object>> changer = null, Dictionary<string, object> alertes = null)
         {
-            var etat = new EtatDuPays { LireLeNom = (cellule, rang) => cellule == 10322 ? "Paris" : cellule == 10434 ? "Bourg-en-Bresse" : cellule == CHAMBERY ? "Chambéry" : null }; etat.Lire(Lire(Lecture(changer, alertes, Flux)), Carte(), Armees()); return etat;
+            var etat = new EtatDuPays { LireLeNom = NomDuLieu }; etat.Lire(Lire(Lecture(changer, alertes, Flux)), Carte(), Armees()); return etat;
         }
     }
 }

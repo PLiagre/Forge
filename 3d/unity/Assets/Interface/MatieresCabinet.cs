@@ -9,7 +9,7 @@ namespace Forge.Interface
     public enum Plaque
     {
         Panneau, Bandeau, Entete, Infobulle, Bouton, Survol, Presse, Choisi, Eteint, Engagement, EngagementSurvol, Foyer, Ombre, Rail, Plein, Filet, Degrade, Trame,
-        FanionDanger, FanionAttention, FanionInformation, FanionBonne, FanionSurvol, Pastille, Pointe, Jour, Voile
+        FanionDanger, FanionAttention, FanionInformation, FanionBonne, FanionSurvol, Pastille, Pointe, Jour, Voile, Lavis
     }
 
     // Matières de présentation déterministes, sans donnée ni aléa du monde.
@@ -31,7 +31,7 @@ namespace Forge.Interface
 
         // La taille d'une plaque en points, et la largeur de ses bords qui ne s'étirent pas.
         static (int largeur, int hauteur, int bord) Mesures(Plaque p) =>
-            p == Plaque.Panneau || p == Plaque.Infobulle ? (64, 64, 16) : p == Plaque.Ombre ? (64, 64, 28) : p == Plaque.Rail ? (12, 7, 2) : p == Plaque.Plein ? (12, 5, 1) : p == Plaque.Filet ? (96, 1, 0) : p == Plaque.Degrade ? (4, 16, 0) : p == Plaque.Voile ? (4, 48, 0) : p == Plaque.Trame ? (64, 64, 0)
+            p == Plaque.Panneau || p == Plaque.Infobulle ? (64, 64, 16) : p == Plaque.Ombre ? (64, 64, 28) : p == Plaque.Rail ? (12, 7, 2) : p == Plaque.Plein ? (12, 5, 1) : p == Plaque.Filet ? (96, 1, 0) : p == Plaque.Degrade ? (4, 16, 0) : p == Plaque.Voile ? (4, 48, 0) : p == Plaque.Lavis ? (96, 4, 0) : p == Plaque.Trame ? (64, 64, 0)
             : p == Plaque.Bandeau || p == Plaque.Entete ? (8, 32, 2) : p == Plaque.Pastille ? ((int)PASTILLE.x, (int)PASTILLE.y, 0) : p == Plaque.Pointe ? ((int)POINTE.x, (int)POINTE.y, 0) : p == Plaque.Jour ? ((int)JOUR.x, (int)JOUR.y, 0)
             : p >= Plaque.FanionDanger && p <= Plaque.FanionSurvol ? ((int)FANION.x, (int)FANION.y, 0) : (32, 32, 6);
 
@@ -75,6 +75,8 @@ namespace Forge.Interface
                 case Plaque.Degrade: return new Color(1, 1, 1, Mathf.Lerp(.92f, .58f, y / h));
                 // Au pied d'une image, l'ombre où s'écrit ce qu'elle montre.
                 case Plaque.Voile: { var c = Teindre("#100D0A"); float b = y / h; c.a = .90f * b * b * (3 - 2 * b); return c; }
+                // Une couleur posée au bord, qui se fond vers le milieu : le côté d'un camp.
+                case Plaque.Lavis: { float loin = x / l; return new Color(1, 1, 1, 1 - loin * loin * (3 - 2 * loin)); }
                 case Plaque.Trame: { float g = ((Mathf.FloorToInt(x * DENSITE) * 73 + Mathf.FloorToInt(y * DENSITE) * 151 + Mathf.FloorToInt(y * DENSITE) / 3 * 41) % 31 - 15) / 15f; return new Color(g > 0 ? 1 : 0, g > 0 ? .93f : 0, g > 0 ? .8f : 0, Mathf.Abs(g) * (g > 0 ? .018f : .05f)); }
                 case Plaque.Ombre: { float d = Mathf.Min(1, Coin(x, y, l, h, 20) / 20f); return new Color(0, 0, 0, .52f * d * d * (3 - 2 * d)); }
                 case Plaque.Pastille: return Contour(l / 2 - 1 - Vector2.Distance(new Vector2(x, y), new Vector2(l / 2, h / 2)), Teindre("#14110E"), Color.white);

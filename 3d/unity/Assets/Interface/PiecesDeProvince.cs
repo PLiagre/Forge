@@ -61,7 +61,8 @@ namespace Forge.Interface
         {
             internal const float HAUTEUR = 34; const float ICONE = 22, ENTRE = 6;
             internal readonly RectTransform Cadre; readonly float largeur; readonly List<(RectTransform cadre, RawImage icone, Text valeur, Infobulle bulle, Image trait)> cases = new List<(RectTransform, RawImage, Text, Infobulle, Image)>();
-            internal RangeeDeChiffres(RectTransform parent, float largeur) { this.largeur = largeur; Cadre = SocleInterface.Cadre(parent, "Chiffres", 0, 0, largeur, HAUTEUR); Pieces.Habiller(Cadre, Plaque.Rail); }
+            // Cachée tant que son écran ne la pose pas.
+            internal RangeeDeChiffres(RectTransform parent, float largeur) { this.largeur = largeur; Cadre = SocleInterface.Cadre(parent, "Chiffres", 0, 0, largeur, HAUTEUR); Pieces.Habiller(Cadre, Plaque.Rail); Cadre.gameObject.SetActive(false); }
             internal void Ecrire(params (string icone, string valeur, Ton ton, Bulle bulle)[] chiffres)
             {
                 while (cases.Count < chiffres.Length)
@@ -70,7 +71,8 @@ namespace Forge.Interface
                     var trait = SocleInterface.Cadre(c, "Trait", 0, 7, 1, HAUTEUR - 14).gameObject.AddComponent<Image>(); trait.color = SocleInterface.Couleur("trait"); trait.raycastTarget = false; trait.enabled = cases.Count > 0; cases.Add((c, icone, valeur, c.gameObject.AddComponent<Infobulle>(), trait));
                 }
                 float prise = 0; for (int k = 0; k < chiffres.Length; k++) { var (_, icone, valeur, bulle, _) = cases[k]; var (signe, dit, ton, contenu) = chiffres[k]; Montrer(icone, SocleInterface.Planche(signe)); PiecesDeProvince.Ecrire(valeur, dit, ton); bulle.contenu = contenu; prise += ICONE + ENTRE + Mathf.Ceil(valeur.preferredWidth); }
-                float marge = Mathf.Max(0, largeur - prise) / (2 * chiffres.Length), x = 0;
+                // Des places entières : posés entre deux points, un signe et un nombre se flouent.
+                float marge = Mathf.Floor(Mathf.Max(0, largeur - prise) / (2 * chiffres.Length)), x = Mathf.Max(0, Mathf.Floor((largeur - prise) / 2 - marge * chiffres.Length));
                 for (int k = 0; k < cases.Count; k++)
                 {
                     var (c, icone, valeur, _, _) = cases[k]; bool sert = k < chiffres.Length; if (c.gameObject.activeSelf != sert) c.gameObject.SetActive(sert); if (!sert) continue; float ecrit = Mathf.Ceil(valeur.preferredWidth), l = 2 * marge + ICONE + ENTRE + ecrit;

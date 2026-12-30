@@ -15,7 +15,7 @@ namespace Forge.Interface
         // La plus forte part que le monde accepte (`PART_MAXIMALE`), en pour cent ; une réserve se jauge sur une année.
         const float PART_MAXIMALE = 60, ANNEE = 365;
 
-        const int PAYS_AU_PLUS = 40;
+        const int PAYS_AU_PLUS = 40, BATAILLES = 6;
 
         readonly EtatDuPays e; readonly MainDuJoueur m; readonly Func<string, Color> couleur; float? part, hommes, vivres; float ouvrir;
         public readonly IReadOnlyList<Page> Pages;
@@ -96,7 +96,7 @@ namespace Forge.Interface
         // Une terre du pays : à qui est son bourg, ses habitants, et ce que ses gens ont à manger. Le monde dit laquelle est en danger.
         void Reserve(Feuille f, TerreDuRegistre t, bool habitants)
         {
-            var faim = e.Cas("famine", t.CellId); var courte = e.Cas("reserve", t.CellId); var ton = faim != null ? Ton.Mauvais : courte != null ? Ton.Attention : Ton.Normal; string qui = t.Seigneur == null ? null : e.NomDe(t.Seigneur);
+            var faim = e.Cas("famine", t.CellId); var courte = e.Cas("reserve", t.CellId); var ton = faim != null ? Ton.Mauvais : courte != null ? Ton.Attention : Ton.Normal; string qui = t.Seigneur;
             var b = new Bulle(t.Nom, t.Tenue == "vous" ? "Chez vous" : t.Tenue == "vassal" ? "Bourg d'un de vos vassaux" : t.Tenue == "personne" ? "Bourg sans seigneur" : "Bourg d'un autre pays").Ligne("Seigneur", qui ?? "aucun").Ligne("Habitants", TexteDuMonde.Nombre(t.Habitants)).Ligne("Lieux du pays", TexteDuMonde.Nombre(t.Lieux)).Ligne("Réserve", MotsDuPays.Masse(t.ReserveKg)).Ligne("À manger pour", MotsDuPays.Duree(t.ReserveJours), ton).Ligne("Récolte en trente jours", MotsDuPays.Masse(t.Recolte30jKg));
             if (faim != null) b.Ligne("Famine", faim.Mesure, Ton.Mauvais); string icone = faim != null ? "AlertesEtOrdres/famine" : t.CellId == e.Siege ? "Cabinet/capitale" : t.Tenue == "vous" ? "Cabinet/bourg" : t.Tenue == "vassal" ? "Cabinet/ecu" : "Cabinet/maisons"; float pleine = t.ReserveJours is double jours ? (float)(jours / ANNEE) : 0; void Clic() => m.Garder(t.CellId);
             if (habitants) f.Rangee(t.Nom, b, Clic, Case.Icone(icone), Case.Libelle(t.Nom), Case.Valeur(TexteDuMonde.Nombre(t.Habitants), Ton.Sourd, 66), Case.Jauge(pleine, 66, ton), Case.Valeur(MotsDuPays.Duree(t.ReserveJours), ton, 62)); else f.Jauge(icone, t.Nom, pleine, MotsDuPays.Duree(t.ReserveJours), ton, b, Clic, 62);
@@ -124,8 +124,15 @@ namespace Forge.Interface
         void Armees(Feuille f)
         {
             if (Absente(f, e.Ordres)) return; var o = e.Ordres; f.Section("Armées", TexteDuMonde.Nombre(o.Armees.Sum(a => a.Hommes)) + " sous les armes"); foreach (var a in o.Armees) { long id = a.Identifiant; f.Rangee(NomDArmee(e, a), DArmee(e, a), () => m.Armee(id), Case.Icone(IconeDArmee(a)), Case.Libelle(NomDArmee(e, a)), Case.Valeur(TexteDuMonde.Nombre(a.Hommes), Ton.Titre, 52), Case.Valeur(Vivres(e, a), Ton.Sourd, 66)); } if (o.Armees.Count == 0) f.Note("Aucune armée levée.");
-            Lever(f, o.Levee); var guerres = e.Guerres.ToList(); if (guerres.Count > 0) { f.Section("Guerres"); foreach (var g in guerres) Guerre(f, g); }
+            Lever(f, o.Levee); Batailles(f); var guerres = e.Guerres.ToList(); if (guerres.Count > 0) { f.Section("Guerres"); foreach (var g in guerres) Guerre(f, g); }
             var sieges = e.Sieges.ToList(); if (sieges.Count > 0) { f.Section("Sièges", "habitants restés"); foreach (var s in sieges) f.Jauge("AlertesEtOrdres/siege", e.NomDuLieu(s.CellId), s.Habitants > 0 ? (float)s.Restent / s.Habitants : 0, TexteDuMonde.Nombre(s.Restent), e.EstDesSiens(s.Defenseur) ? Ton.Mauvais : Ton.Normal, DuSiege(e, s), () => m.Garder(s.CellId), 62); }
+        }
+
+        // Celle qui attend, puis les dernières livrées : un clic la rouvre, ou en rouvre le bilan.
+        void Batailles(Feuille f)
+        {
+            var livrees = e.Batailles.Where(b => b.Retient || b.Issue != null).OrderByDescending(b => b.Retient).ThenByDescending(b => b.Tick).ThenByDescending(b => b.Identifiant).Take(BATAILLES).ToList(); if (livrees.Count == 0) return; f.Section("Batailles");
+            foreach (var b in livrees) { long id = b.Identifiant; string nom = MotsDeLaGuerre.Titre(e, b); f.Ligne(MotsDeLaGuerre.Signe(MotsDeLaGuerre.Issue(e, b)), nom, b.Retient ? "à livrer" : MotsDuPays.Date(b.Date, true), b.Retient ? Ton.Mauvais : Ton.Sourd, MotsDeLaGuerre.DeLaBataille(e, b), () => m.Bataille(id)); }
         }
 
         void Lever(Feuille f, LeveeLue l)
@@ -153,7 +160,12 @@ namespace Forge.Interface
         }
         static string Vivres(EtatDuPays e, OrdresDUneArmee a) => MotsDuPays.Duree(JoursDeVivres(e, a));
         public static Bulle DArmee(EtatDuPays e, OrdresDUneArmee a) => new Bulle(NomDArmee(e, a)).Ligne("Hommes", TexteDuMonde.Nombre(a.Hommes)).Ligne("Vivres", MotsDuPays.Masse(a.VivresKg)).Ligne("Pour", Vivres(e, a)).Ligne("Près de", e.NomDuLieu(a.CellId, a.Rang));
-        public static Bulle DuSiege(EtatDuPays e, SiegeLu s) => new Bulle("Siège " + DossierTerritoire.De(e.NomDuLieu(s.CellId))).Ligne("Assiégeant", e.NomDe(s.Assiegeant)).Ligne("Défenseur", s.Defenseur == null ? "aucun" : e.NomDe(s.Defenseur)).Ligne("Depuis", TexteDuMonde.Jours(Math.Max(0, e.Tick - s.Debut))).Ligne("Habitants restés", TexteDuMonde.Nombre(s.Restent) + " sur " + TexteDuMonde.Nombre(s.Habitants));
+        public static string Depuis(EtatDuPays e, SiegeLu s) => TexteDuMonde.Jours(Math.Max(0, e.Tick - s.Debut));
+        public static Bulle DuSiege(EtatDuPays e, SiegeLu s)
+        {
+            var b = new Bulle("Siège " + DossierTerritoire.De(e.NomDuLieu(s.CellId))).Ligne("Assiégeant", e.NomDe(s.Assiegeant)).Ligne("Défenseur", s.Defenseur == null ? "aucun" : e.NomDe(s.Defenseur)).Ligne("Depuis", Depuis(e, s)).Ligne("Habitants restés", TexteDuMonde.Nombre(s.Restent) + " sur " + TexteDuMonde.Nombre(s.Habitants)).Ligne("Garnison", TexteDuMonde.Nombre(s.Garnison));
+            if (s.Muree) b.Ligne("Brèches", TexteDuMonde.Nombre(s.Breches), s.Breches == 0 ? Ton.Normal : e.EstDesSiens(s.Defenseur) ? Ton.Mauvais : Ton.Bon); else b.Ligne("Murs", "aucun"); return s.Travaux.DernierAssaut is long t ? b.Ligne("Dernier assaut", MotsDeLaGuerre.IlYA(e.Tick - t)) : b;
+        }
 
         // --- La diplomatie -------------------------------------------------------------------------------------------------------------------------
 
@@ -202,7 +214,7 @@ namespace Forge.Interface
             var batis = e.Terres?.Batiments.Where(b => !b.EnChantier).ToList(); if (batis == null || batis.Count == 0) return; f.Section("Bâtis"); foreach (var b in batis) { long cellule = b.CellId; string lieu = e.NomDuLieu(cellule); f.Ligne(MotsDuPays.IconeDuBatiment(b.Nature), b.Nom, lieu, Ton.Sourd, new Bulle(b.Nom).Ligne("À", lieu), () => m.Garder(cellule)); }
         }
         // Par ce qui s'y bâtit : le château, les murs, une maison par son usage, un bâtiment de province par sa nature.
-        public static string IconeDeChantier(ChantierDuRegistre c) => c.Ouvrage == ClientCite.FORTERESSE ? "Cabinet/chateau" : c.Ouvrage == ClientCite.ENCEINTE ? "Cabinet/murs" : c.Lot != null ? "Cabinet/" + c.Ouvrage : MotsDuPays.IconeDuBatiment(c.Ouvrage);
+        public static string IconeDeChantier(ChantierDuRegistre c) => c.Ouvrage == ClientCite.FORTERESSE ? "Cabinet/chateau" : c.Ouvrage == ClientCite.ENCEINTE ? "Cabinet/murs" : c.Ouvrage == ClientCite.REPARATION ? MotsDeLaGuerre.RELEVER : c.Lot != null ? "Cabinet/" + c.Ouvrage : MotsDuPays.IconeDuBatiment(c.Ouvrage);
         public static Bulle DuChantier(ChantierDuRegistre c) => new Bulle(c.Nom).Ligne("À", c.Lieu).Ligne("Fait", MotsDuPays.Part(c.Part)).Ligne("Reste", TexteDuMonde.Jours(c.Jours)).Non(c.Arret == null ? null : "Arrêté : " + c.Arret + ".");
 
         void Chronique(Feuille f, bool chezVous)

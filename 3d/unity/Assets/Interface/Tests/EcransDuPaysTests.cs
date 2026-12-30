@@ -121,7 +121,7 @@ namespace Forge.Interface.Tests
         [Test] public void Les_terres_et_les_vassaux_sont_ceux_du_registre()
         {
             var etat = PartieFigee.Etat(); var r = etat.Registre; Assert.That(r.Terres, Is.Not.Empty); Assert.That(r.Vassaux, Is.Not.Empty); Page(etat, PagesDuPays.TERRES); foreach (var t in r.Terres) Assert.That(Ligne(t.Nom), Is.EqualTo(new[] { t.Nom, TexteDuMonde.Nombre(t.Habitants), MotsDuPays.Duree(t.ReserveJours) }));
-            Cliquer(r.Terres[1].Nom); Assert.That(gardees, Is.EqualTo(new[] { r.Terres[1].CellId })); Assert.That(Bulle(r.Terres[1].Nom), Does.Contain(r.Terres[1].Seigneur == null ? "sans seigneur" : etat.NomDe(r.Terres[1].Seigneur)));
+            Cliquer(r.Terres[1].Nom); Assert.That(gardees, Is.EqualTo(new[] { r.Terres[1].CellId })); Assert.That(Bulle(r.Terres[1].Nom), Does.Contain(r.Terres[1].Seigneur ?? "sans seigneur"));
             Fermer(); Ouvrir(); var volet = Page(etat, PagesDuPays.TERRES, 1); Assert.That(DefautsDeLEcran.Textes(volet.Cadre).Count(t => r.Vassaux.Any(v => v.Nom == t.transform.parent.name) && t.text == TexteDuMonde.Nombre(r.Vassaux.First(v => v.Nom == t.transform.parent.name).Habitants)), Is.EqualTo(r.Vassaux.Count));
         }
 

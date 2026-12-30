@@ -27,7 +27,7 @@ namespace Forge.Pont.Tests {
             void Traiter(HttpListenerContext ctx) { bool enPanne; int delai; string corps; lock (recues) {
                     recues.Add(ctx.Request.HttpMethod + " " + ctx.Request.Url.PathAndQuery); (enPanne, delai) = (panne, delaiMs);
                     if (ctx.Request.HttpMethod == "POST" && ctx.Request.Url.AbsolutePath == "/vitesse") vitesse = double.Parse(ctx.Request.QueryString["jours_par_seconde"], CultureInfo.InvariantCulture);
-                    corps = "{\"tick\":5,\"date\":{\"annee\":1400,\"jour_de_l_annee\":6},\"jours_par_seconde\":" + vitesse.ToString("R", CultureInfo.InvariantCulture) + "}";
+                    corps = "{\"tick\":5,\"date\":{\"annee\":1400,\"jour_de_l_annee\":6},\"jours_par_seconde\":" + vitesse.ToString("R", CultureInfo.InvariantCulture) + ",\"bataille\":null}";
                 }
                 if (delai > 0) Thread.Sleep(delai); porte.Wait(ATTENTE_MS);
                 try { ctx.Response.StatusCode = enPanne ? 500 : 200; ctx.Response.Close(Encoding.UTF8.GetBytes(enPanne ? "{\"erreur\":\"panne\"}" : corps), true); } catch (Exception) { } }

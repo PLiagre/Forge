@@ -35,13 +35,14 @@ namespace Forge.Interface
         }
     }
 
-    // La page de la province choisie : la vue de son bourg avec les armes de son pays, ses gens et ce qu'ils ont à manger, les gestes que le joueur peut y faire, ses lieux,
+    // La page de la province choisie : la vue de son bourg avec les armes de son pays, ses gens et ce qu'ils ont à manger, les gestes que le joueur peut y faire, le siège qui la
+    // tient, ses lieux,
     // ses bâtiments, son grain et ce qui la modifie. Un geste impossible est éteint, et son infobulle dit pourquoi. Un lieu que le monde ne nomme pas ne porte pas de nom :
     // sa place autour du bourg suffit.
     public sealed class PageDeProvince
     {
-        public const string NOM = "Province", AMELIORER = "Améliorer la province", LEVER = "Lever l'ost", DECLARER = "Déclarer la guerre", PAIX = "Proposer la paix", VILLE = "Entrer dans la ville", PLAN = "Plan du bourg", CENTRER = "Centrer la carte", FERMER = "Fermer la province", ROUVRIR = "Rouvrir la province";
-        readonly EtatDuPays e; readonly MainDuJoueur m; readonly LectureDeProvince lecture; readonly Func<long, string> relief; readonly Func<string, Color> couleur; readonly Func<long, CelluleDuPaysage> paysage; readonly PhotosDeProvince photos; PiecesDeProvince pieces;
+        public const string NOM = "Province", AMELIORER = "Améliorer la province", LEVER = "Lever l'ost", DECLARER = "Déclarer la guerre", PAIX = "Proposer la paix", VILLE = "Entrer dans la ville", PLAN = "Plan du bourg", CENTRER = "Centrer la carte", FERMER = "Fermer la province", ROUVRIR = "Rouvrir la province", REPARER = "Réparer les murs", ASSIEGEANT = "Assiégeant", DEMAIN = "C'est ordonné pour demain.";
+        readonly EtatDuPays e; readonly MainDuJoueur m; readonly LectureDeProvince lecture; readonly Func<long, string> relief; readonly Func<string, Color> couleur; readonly Func<long, CelluleDuPaysage> paysage; readonly PhotosDeProvince photos; PiecesDeProvince pieces; PiecesDeProvince.RangeeDeChiffres duSiege; (long cellule, long jour)? reparee;
         public readonly Page Page;
         // Le lieu dont la souris survole la carte, terre et rang ; nul sinon. La carte de la province l'entoure.
         public (long cellule, long rang)? Survole { get; private set; }
@@ -60,8 +61,8 @@ namespace Forge.Interface
         void Province(Feuille f)
         {
             if (Absente(f)) return; var p = P; string pays = e.Carte?.PaysDuLieu(p.CellId, 0);
-            if (pieces == null || pieces.Parent != f.Cadre) pieces = new PiecesDeProvince(f.Cadre, f.Largeur, photos, rang => Survole = rang is int r && P != null ? (P.CellId, r) : ((long, long)?)null, rang => { if (P != null) m.Lieu(P.CellId, rang); });
-            photos?.Montrer(p.CellId); Tete(p, pays); f.Piece(pieces.Vue.Cadre, PiecesDeProvince.VueDeProvince.HAUTEUR); Chiffres(p); f.Piece(pieces.Chiffres.Cadre, PiecesDeProvince.RangeeDeChiffres.HAUTEUR); Alertes(f, p); f.Gestes(Gestes(p, pays));
+            if (duSiege == null || pieces.Parent != f.Cadre) duSiege = new PiecesDeProvince.RangeeDeChiffres(f.Cadre, f.Largeur); if (pieces == null || pieces.Parent != f.Cadre) pieces = new PiecesDeProvince(f.Cadre, f.Largeur, photos, rang => Survole = rang is int r && P != null ? (P.CellId, r) : ((long, long)?)null, rang => { if (P != null) m.Lieu(P.CellId, rang); });
+            photos?.Montrer(p.CellId); Tete(p, pays); f.Piece(pieces.Vue.Cadre, PiecesDeProvince.VueDeProvince.HAUTEUR); Chiffres(p); f.Piece(pieces.Chiffres.Cadre, PiecesDeProvince.RangeeDeChiffres.HAUTEUR); Alertes(f, p); f.Gestes(Gestes(p, pays)); Siege(f, p);
             f.Section("Lieux", TexteDuMonde.Nombre(p.Lieux.Count)); f.Piece(pieces.Lieux.Cadre, pieces.Lieux.Ecrire(Lieux(p, pays)));
             f.Section("Bâtiments"); f.Cartes(p.Batiments.Select(b => Batiment(p, b)).ToList()); f.Section("Grain", "par jour"); Grain(p.Grain); f.Piece(pieces.Grain.Cadre, PiecesDeProvince.BarresDuGrain.HAUTEUR);
             f.Section("Modificateurs"); if (p.Modificateurs.Count == 0) f.Note("Aucun."); else f.Piece(pieces.Modificateurs.Cadre, pieces.Modificateurs.Ecrire(p.Modificateurs.Select(s => Modificateur(p, s)).ToList()));
@@ -92,14 +93,23 @@ namespace Forge.Interface
             pieces.Chiffres.Ecrire(("ModesDeCarte/population", TexteDuMonde.Nombre(p.Habitants), Ton.Titre, DesHabitants(p)), ("ModesDeCarte/vivres", MotsDuPays.Duree(jours), ton, new Bulle("Réserve des habitants").Ligne("Grain", MotsDuPays.Masse(p.Grain.ReserveKg)).Ligne("À manger pour", MotsDuPays.Duree(jours), ton)),
                 ("BarreDuPays/grain", p.Grain.RecolteKg is double r ? MotsDuPays.Masse(r) : MotsDuPays.ABSENTE, Ton.Titre, recolte), ("ModesDeCarte/relief", dit, Ton.Titre, new Bulle("Relief").Ligne("Le plus présent", dit).Ligne("Surface", TexteDuMonde.Nombre((long)Math.Round(p.SurfaceKm2)) + " km²")));
         }
-        // Ce que le monde signale sur cette terre, du plus grave au moins grave, une ligne par sorte : plusieurs cas se comptent, et l'infobulle les nomme.
+        // Ce que le monde signale sur cette terre, du plus grave au moins grave, une ligne par sorte : plusieurs cas se comptent, et l'infobulle les nomme. Un
+        // siège a sa partie plus bas ; une bataille s'ouvre d'un clic.
         void Alertes(Feuille f, ProvinceLue p)
         {
             if (e.Alertes != null) foreach (var a in e.Alertes.Alertes)
             {
+                if (a.Sorte == "siege" && e.SiegeDevant(p.CellId) != null) continue;
                 var ici = a.Cas.Where(c => c.CellId == p.CellId).ToList(); if (ici.Count == 0) continue; var b = ici.Count == 1 ? new Bulle(a.Nom, MotsDuPays.Phrase(ici[0].Dit)) : new Bulle(a.Nom); if (ici.Count > 1) foreach (var c in ici) b.Ligne(Court(c.Lieu, p.Nom), c.Mesure);
-                f.Ligne(MotsDuPays.IconeDAlerte(a.Sorte), ici.Count == 1 ? Signalee(a, ici[0], p) : a.Nom, ici.Count == 1 ? ici[0].Mesure : TexteDuMonde.Nombre(ici.Count) + " cas", MotsDuPays.TonDe(a.Gravite), b);
+                f.Ligne(MotsDuPays.IconeDAlerte(a.Sorte), ici.Count == 1 ? Signalee(a, ici[0], p) : a.Nom, ici.Count == 1 ? ici[0].Mesure : TexteDuMonde.Nombre(ici.Count) + " cas", MotsDuPays.TonDe(a.Gravite), b, ici[0].Bataille is long bataille && e.Bataille(bataille) != null ? () => m.Bataille(bataille) : (Action)null);
             }
+        }
+        // Un siège devant cette terre : qui l'assiège et avec combien d'hommes, ce qui la défend, et ce qu'on bâtit contre elle.
+        void Siege(Feuille f, ProvinceLue p)
+        {
+            if (!(e.SiegeDevant(p.CellId) is SiegeLu s)) return; bool mienne = e.EstDesSiens(s.Defenseur); long? sienne = e.Ordres?.Armees.FirstOrDefault(a => a.Siege == p.CellId)?.Identifiant; var devant = e.Armees?.Armees.Where(a => a.Siege == p.CellId).ToList(); f.Section("Siège", "depuis " + PagesDuPays.Depuis(e, s));
+            f.Rangee(ASSIEGEANT, 30, PagesDuPays.DuSiege(e, s), sienne is long armee ? () => m.Armee(armee) : (Action)null, false, Case.Ecu(Ecu(CarteDeLaGuerre.PaysDeLaMaison(e.Carte, s.Assiegeant)), 18), Case.Libelle(e.NomDe(s.Assiegeant)), Case.Icone("BarreDuPays/hommes"), Case.Valeur(devant == null ? MotsDuPays.ABSENTE : TexteDuMonde.Nombre(devant.Sum(a => a.Hommes)), mienne ? Ton.Mauvais : Ton.Titre));
+            f.Piece(duSiege.Cadre, PiecesDeProvince.RangeeDeChiffres.HAUTEUR); duSiege.Ecrire(MotsDeLaGuerre.DuSiege(s, mienne)); if (MotsDeLaGuerre.Prochain(s.Travaux) is (string signe, string nom)) f.Ligne(signe, nom, MotsDeLaGuerre.Dans(s.Travaux.JoursRestants), Ton.Normal, MotsDeLaGuerre.DuProchain(s.Travaux));
         }
         // La faim et une réserve basse sont d'un seul lieu, quand le grain de la page est celui de toute la terre : la ligne nomme ce lieu.
         static readonly string[] D_UN_LIEU = { "famine", "reserve" };
@@ -119,7 +129,7 @@ namespace Forge.Interface
             var gestes = new List<Geste>(); long cellule = p.CellId; bool capitale = e.Maison != null && cellule == e.Siege; string tete = e.TeteDuPays(pays), adverse = e.MaisonDuPays(tete), nom = e.Carte?.NomDuPays(tete) ?? p.Nom;
             if (p.Amelioration != null) { var a = p.Amelioration; gestes.Add(new Geste(AMELIORER, "Cabinet/ameliorer", () => m.Ordonner(ClientProvince.Ameliorer(e.Maison, cellule), "Amélioration " + DossierTerritoire.De(p.Nom)), DeLAmelioration(a)).Si(MotsDuPays.Raison(a.Refus, e.Maison))); }
             if (capitale) { gestes.Add(new Geste(VILLE, "Cabinet/ville", () => m.Ville(), new Bulle(VILLE)).Si(m.RefusDeLaVille())); gestes.Add(new Geste(LEVER, "AlertesEtOrdres/camp", () => m.Ouvrir(PagesDuPays.ARMEES), new Bulle(LEVER, null, "F4"))); }
-            if (p.Peste != null && p.Tenue == TenueDuBourg.Vous) gestes.Add(Barrieres(p.Peste, cellule, p.Nom));
+            if (p.Peste != null && p.Tenue == TenueDuBourg.Vous) gestes.Add(Barrieres(p.Peste, cellule, p.Nom)); if (p.Tenue == TenueDuBourg.Vous && m.Reparation(cellule) is DevisDeChantier murs && murs.Chiffre) gestes.Add(Reparer(murs, cellule));
             if (e.GuerreAvec(adverse) != null) gestes.Add(new Geste(PAIX, "AlertesEtOrdres/paix", () => m.Paix(adverse), new Bulle(PAIX).Ligne("À", nom)));
             else if (p.Declaration != null && p.Seigneur != null)
             {
@@ -132,7 +142,13 @@ namespace Forge.Interface
         Geste Barrieres(PesteLue s, long cellule, string nom)
         {
             string titre = s.Fermee ? ROUVRIR : FERMER; var b = new Bulle(titre).Ligne("Commerce", s.Fermee ? "reprend" : "arrêté", s.Fermee ? Ton.Bon : Ton.Mauvais).Ligne("Récolte", MotsDuPays.PourCent(s.Fermee ? -s.Recolte : s.Recolte), s.Fermee ? Ton.Bon : Ton.Mauvais); if (s.JoursAvantOuverture is long j) b.Ligne("Sinon, rouvre dans", TexteDuMonde.Jours(j));
-            return new Geste(titre, s.Fermee ? "Cabinet/chemins" : "AlertesEtOrdres/cadenas", () => m.Ordonner(ClientProvince.Fermer(e.Maison, cellule, !s.Fermee), (s.Fermee ? "Réouverture " : "Fermeture ") + DossierTerritoire.De(nom)), b).Si(s.Commandee == !s.Fermee ? "C'est ordonné pour demain." : MotsDuPays.Raison(s.Refus, e.Maison));
+            return new Geste(titre, s.Fermee ? "Cabinet/chemins" : "AlertesEtOrdres/cadenas", () => m.Ordonner(ClientProvince.Fermer(e.Maison, cellule, !s.Fermee), (s.Fermee ? "Réouverture " : "Fermeture ") + DossierTerritoire.De(nom)), b).Si(s.Commandee == !s.Fermee ? DEMAIN : MotsDuPays.Raison(s.Refus, e.Maison));
+        }
+        // Relever ce qu'un assaut a percé, au prix que le monde en dit. Il n'en dit un que d'une place abîmée où personne n'y travaille : ouvert, le chantier se lit parmi les autres.
+        Geste Reparer(DevisDeChantier d, long cellule)
+        {
+            var b = new Bulle(REPARER, d.Dit).Ligne("Durée", TexteDuMonde.Jours(d.Jours)).Ligne("Ouvriers", TexteDuMonde.Nombre(d.BrasParJour) + " par jour").Ligne("Grain des journées", MotsDuPays.Masse(d.GrainKg)); if (d.PierreKg > 0) b.Ligne("Pierre", MotsDuPays.Masse(d.PierreKg)); if (d.BoisKg > 0) b.Ligne("Bois", MotsDuPays.Masse(d.BoisKg)); if (d.PlanchesKg > 0) b.Ligne("Planches", MotsDuPays.Masse(d.PlanchesKg));
+            return new Geste(REPARER, MotsDeLaGuerre.RELEVER, () => m.Ordonner(ClientCite.Reparer(e.Maison, cellule), d.Nom, () => { reparee = (cellule, e.Tick); m.Recrire(); }), b).Si(reparee == (cellule, e.Tick) ? DEMAIN : MotsDuPays.Raison(d.Refus, e.Maison));
         }
         static Bulle DeLAmelioration(AmeliorationLue a)
         {
