@@ -157,7 +157,7 @@ class Mannequin:
             r.append([x * large, y * large, z])
         return np.array(r)
 
-    def visage(self, p):
+    def part_du_visage(self, p):
         """Ce que chaque point a de part au visage, de 0 à 1 : le devant de la tête, sa barbe et le bord de sa coiffe."""
         q, _ = self.au_repere(p)
         return marche(-0.015, -0.045, q[:, 1]) * marche(1.445, 1.470, q[:, 2]) * marche(1.69, 1.66, q[:, 2])

@@ -168,7 +168,7 @@ def peindre(m, fiche, tab, range_, n):
     qui, (ou, normale, tangente) = lever(n, uv, *attributs)
     # Un point de l'atlas fait `pas` mètres, moins au visage qu'ailleurs.
     aires = np.linalg.norm(np.cross(place[:, 1] - place[:, 0], place[:, 2] - place[:, 0]), axis=1)
-    au_visage = m.visage(place.mean(1)) > 0.5 if "visage" in fiche else np.zeros(len(place), bool)
+    au_visage = m.part_du_visage(place.mean(1)) > 0.5 if "visage" in fiche else np.zeros(len(place), bool)
     pas = {bool(k): math.sqrt(aires[au_visage == k].sum() / 2 / (au_visage[qui[qui >= 0]] == k).sum()) for k in np.unique(au_visage)}
     if "visage" in fiche:
         deborder(qui, (ou, normale, tangente), uv, *attributs)
@@ -390,13 +390,13 @@ def faconner(fiche):
     points, faces = mannequin.envelopper(m)
     dense = objet(fiche["id"] + " dense", points, faces)
     if "visage" in fiche:
-        garder(dense, m.visage(points))
+        garder(dense, m.part_du_visage(points))
     fin = alleger(dense, fiche["niveaux"][0])
     colles = mannequin.coller(m, sommets(fin))
     fin.data.vertices.foreach_set("co", colles.astype(np.float64).ravel())
     fin.data.update()
     if "visage" in fiche:
-        deplier(fin, m.visage(np.array([colles[list(f.vertices)].mean(0) for f in fin.data.polygons])) > 0.5, fiche["visage"])
+        deplier(fin, m.part_du_visage(np.array([colles[list(f.vertices)].mean(0) for f in fin.data.polygons])) > 0.5, fiche["visage"])
     else:
         deplier(fin)
     return m, [fin, *(alleger(fin, n, 0.06) for n in fiche["niveaux"][1:])]
