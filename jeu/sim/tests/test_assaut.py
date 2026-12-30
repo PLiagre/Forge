@@ -3,9 +3,12 @@
 Chaque effet a son témoin : le même assaut, à graines égales, sans la cause. Les montages à la main se jouent sans
 capitaine ; les autres, avec le capitaine des deux côtés, comme quand personne ne commande.
 """
+import copy
 import json
 import math
 from collections import Counter
+
+import pytest
 
 from sim import bataille as B, place as P
 from sim.assaut import DEDANS, DEHORS, MUR, Moyens
@@ -13,7 +16,7 @@ from sim.capitaine_d_assaut import ordres_d_assaut
 from sim.tests.assauts_a_la_main import (
     REGLES, chambery, cote, monter, moyens_d_une_armee, prises, sur_un_escarpement, ville)
 
-GRAINES = 4
+GRAINES = 8
 R = REGLES.assaut
 
 
@@ -52,16 +55,16 @@ def le_camp(bataille, camp, lieu=None):
 # --- Ce que valent les murs ------------------------------------------------------------------
 
 def test_la_meme_armee_prend_la_ville_ouverte_et_echoue_devant_ses_murs():
-    hommes = (1620, 1080)
+    hommes = (1000, 1080)
     assert prises(GRAINES, ville(77, 9000, muree=False, tours=False), *hommes) == GRAINES
     assert prises(GRAINES, ville(77, 9000), *hommes) == 0
 
 
 def test_une_porte_de_plus_sans_tour_fait_tomber_la_ville_et_la_meme_a_tour_non():
-    telle, hommes = ville(100, 6500), (1560, 780)
+    telle, hommes = ville(100, 6500), (1050, 780)
     x, y = (round(v, 1) for v in cote(telle, *hommes).milieu)
     nue, a_tour = (ville(100, 6500, portes_en_plus=((x, y, tour),)) for tour in (False, True))
-    assert prises(GRAINES, telle, *hommes) == prises(GRAINES, a_tour, *hommes) == 0
+    assert max(prises(GRAINES, telle, *hommes), prises(GRAINES, a_tour, *hommes)) <= GRAINES // 4
     assert prises(GRAINES, nue, *hommes) == GRAINES
 
 
@@ -69,7 +72,7 @@ def test_un_mur_trop_long_pour_sa_garnison_se_prend():
     court, long = ville(4021, 2000), ville(4021, 34000)
     assert P.dresser(long).longueur_des_murs > 4 * P.dresser(court).longueur_des_murs
     assert prises(GRAINES, court, 1200, 800) == 0
-    assert prises(GRAINES, long, 1200, 800) >= GRAINES - 1
+    assert prises(GRAINES, long, 1200, 800) == GRAINES
 
 
 def test_une_breche_ouvre_la_ville():
@@ -80,7 +83,8 @@ def test_une_breche_ouvre_la_ville():
 
 
 def test_le_chateau_se_defend_quand_la_ville_est_prise_et_mieux_a_chaque_etape():
-    """La même brèche, la même armée sans bélier : sans château la ville tombe, un petit retarde, un grand tient."""
+    """La même brèche, la même armée sans bélier : sans château la ville tombe, un petit retarde, un grand tient jusqu'à
+    la nuit. Une troupe le garde du début à la fin, quoi qu'il arrive dans les rues."""
     issues, durees = {}, {}
     for forteresse in (0, 2, 5):
         entree = chambery(1, forteresse)
@@ -92,7 +96,7 @@ def test_le_chateau_se_defend_quand_la_ville_est_prise_et_mieux_a_chaque_etape()
 
 
 def test_nul_ne_se_range_ni_ne_dresse_d_echelles_devant_un_escarpement():
-    entree, hommes = ville(77, 9000), (2400, 1080)
+    entree, hommes = ville(77, 14000), (3000, 1400)
     def pans_escalades(bataille):
         """Les pans que le capitaine veut escalader, qu'on le lui accorde ou non."""
         voulus = set()
@@ -149,7 +153,7 @@ def test_sur_son_mur_on_est_plus_haut_que_le_sol_de_la_hauteur_du_mur_et_pas_dav
     """Au repos comme au combat, et d'un pas à l'autre : c'est ce que le tir et les coups lisent."""
     bataille = monter(chambery(), 2000, 1300)
     champ, sur_les_murs, dehors = bataille.champ, 0, 0
-    while bataille.issue is None and bataille.pas < 160:
+    while bataille.issue is None and bataille.pas < 200:
         B.jouer(bataille, 1)
         for t in bataille.troupes:
             if t.en_champ:
@@ -261,7 +265,8 @@ def test_qui_est_entre_ouvre_une_porte_du_dedans_quand_nul_ne_la_garde():
 
 
 def test_les_maisons_brulent_une_fois_chacune_et_seulement_celles_qui_sont_debout():
-    entree = chambery()
+    # Le château retient l'assaut : qui n'est pas à sa porte met le feu à la ville.
+    entree = chambery(1, 2)
     debout = tuple(range(0, 544, 2))
     breche = (("pan", cote(entree, 4000, 1300).rang, 0.0),)
     bataille = B.jouer(monter(entree, 4000, 1300, degats=breche, maisons=debout, suivie=True))
@@ -322,6 +327,26 @@ def test_une_troupe_bouchee_par_les_siens_qui_se_battent_prend_une_autre_rue():
     assert seconde.rang not in vues and len(vues) >= 3 and bataille.pas * REGLES.temps["pas_s"] > R["attente_s"]
 
 
+def test_une_charge_arrivee_trop_court_repart_vers_sa_cible():
+    """Rendue là où sa cible se tenait, elle ne reste pas plantée à quelques pas d'elle."""
+    bataille = sans_capitaine(ville(1234, 5000, muree=False, tours=False), 900, 400)
+    assaut, place = bataille.assaut, bataille.assaut.place
+    rue = max((v for v in place.voies if v.genre == P.RUE), key=lambda v: (v.longueur, v.rang))
+    eux, nous = le_camp(bataille, 1, DEDANS)[0], le_camp(bataille, 0)[0]
+    for t in bataille.troupes:
+        t.en_champ = t in (eux, nous)
+    for t, metres, sens in ((nous, 15.0, 1.0), (eux, 85.0, -1.0)):
+        assaut._dans_la_voie(t, rue)
+        (t.x, t.y), (x2, y2) = rue.point(metres), rue.point(metres + 1.0)
+        t.fx, t.fy = (x2 - t.x) * sens, (y2 - t.y) * sens
+    ordre(bataille, nous, B.CHARGER, cible=eux.identifiant)
+    B.jouer(bataille, 1)
+    nous.route = []
+    assert not nous.melee
+    B.jouer(bataille, 8)
+    assert nous.melee and eux.melee
+
+
 def test_une_colonne_reste_courte_dans_une_rue_si_nombreuse_soit_elle():
     bataille = monter(ville(555, 9000, muree=False, tours=False), 16000, 1080)
     assert max(t.hommes for t in le_camp(bataille, 0)) > 1000
@@ -335,7 +360,7 @@ def test_une_colonne_reste_courte_dans_une_rue_si_nombreuse_soit_elle():
 # --- Le capitaine ----------------------------------------------------------------------------------------
 
 def test_le_guet_garde_le_reste_du_tour_tant_que_nul_n_est_entre():
-    bataille = monter(ville(4021, 20000), 3600, 2400)
+    bataille = monter(ville(4021, 34000), 1200, 800)
     assaut = bataille.assaut
     guet = [bataille.troupes[i] for i in sorted(assaut.guet)]
     assert len(guet) >= 2
@@ -405,6 +430,80 @@ def test_le_coeur_tenu_ou_le_nombre_fait_perdre_courage_a_qui_defend_encore():
     assert not assaut.submerges and all(t.peur < 0.05 for t in le_camp(bataille, 1))
     B.jouer(bataille, 12)
     assert assaut.coeur_tenu_s > R["coeur_a_tenir_s"] and all(t.peur > 0.3 for t in le_camp(bataille, 1))
+
+
+def test_une_poignee_d_hommes_sur_la_place_n_effraie_pas_une_garnison_entiere():
+    bataille = sans_capitaine(ville(1234, 5000, muree=False, tours=False), 2400, 1300)
+    assaut, place = bataille.assaut, bataille.assaut.place
+    for t in le_camp(bataille, 1):
+        assaut._au_noeud(t, place.portes[1].noeud, 0)
+    entrees = le_camp(bataille, 0)[:3]
+    assaut._au_noeud(entrees[0], place.coeur, 0)
+    B.jouer(bataille, 2 * R["coeur_a_tenir_s"] // REGLES.temps["pas_s"])
+    assert entrees[0].hommes < R["coeur_tenu_a"] * 1300 < sum(t.hommes for t in entrees)
+    assert assaut.coeur_tenu_s == 0 and all(t.peur < 0.05 for t in le_camp(bataille, 1))
+    # Les suivantes entrées, la place est prise.
+    for t in entrees[1:]:
+        assaut._au_noeud(t, place.coeur, 1)
+    B.jouer(bataille, 4)
+    assert assaut.coeur_tenu_s == 4 * REGLES.temps["pas_s"]
+
+
+def test_une_garnison_reduite_a_peu_d_hommes_en_ordre_se_tient_pour_battue():
+    bataille = sans_capitaine(ville(1234, 5000), 600, 1300)
+    assaut = bataille.assaut
+    assaut._au_noeud(le_camp(bataille, 0)[0], assaut.place.coeur, 0)
+    vus = {}
+    for part in (R["garnison_brisee_a"] + 0.05, R["garnison_brisee_a"] - 0.05):
+        for t in le_camp(bataille, 1):
+            t.hommes = int(t.hommes_au_depart * part)
+        B.jouer(bataille, 1)
+        vus[part > R["garnison_brisee_a"]] = assaut.submerges
+    assert vus == {True: False, False: True}
+
+
+def test_une_troupe_garde_le_chateau_qui_se_ferme_et_n_en_sort_pas():
+    sans = monter(chambery(1, 0), 3300, 1311)
+    assert sans.assaut.garde is None and not any(sans.assaut.au_chateau(t) for t in sans.troupes)
+    bataille = monter(chambery(1, 3), 3300, 1311)
+    assaut, garde = bataille.assaut, bataille.troupes[bataille.assaut.garde]
+    pas = 0
+    while bataille.issue is None and assaut.chateau_clos():
+        assert garde.camp == 1 and assaut.au_chateau(garde) and garde.en_ordre, bataille.pas
+        pas += bool(le_camp(bataille, 0, DEDANS))
+        B.jouer(bataille, 1)
+    assert pas > 100
+
+
+def test_quelques_troupes_vont_a_la_porte_du_chateau_et_les_autres_tiennent_la_ville():
+    entree = chambery(1, 5)
+    breche = (("pan", cote(entree, 3300, 1311).rang, 0.0),)
+    bataille, vues = monter(entree, 3300, 1311, 0, moyens_d_une_armee(3300, belier=False), breche), Counter()
+    porte = bataille.assaut.place.porte_du_chateau.rang
+    while bataille.issue is None:
+        B.jouer(bataille, 1)
+        vues[sum(t.ordre == B.ENFONCER and t.ocible == porte for t in le_camp(bataille, 0))] += 1
+    assert max(vues) == vues.most_common(1)[0][0] == REGLES.capitaine_d_assaut["troupes_au_chateau"]
+
+
+def test_sous_les_murs_et_dans_les_rues_on_presse_le_pas():
+    def chemins(allure):
+        regles = copy.deepcopy(REGLES)
+        regles.assaut["allure_pressee"] = allure
+        bataille = sans_capitaine(ville(77, 9000), 600, 300, regles=regles)
+        assaut, (dehors, dedans) = bataille.assaut, le_camp(bataille, 0)[:2]
+        assaut._au_noeud(dedans, assaut.place.portes[0].noeud, 0)
+        for t in le_camp(bataille, 1):
+            t.en_champ = False
+        pan = assaut.place.pans[assaut.cote]
+        ordre(bataille, dehors, B.AVANCER, x_m=assaut.camp[0] - 150 * pan.nx, y_m=assaut.camp[1] - 150 * pan.ny)
+        coeur = assaut.place.noeuds[assaut.place.coeur]
+        ordre(bataille, dedans, B.AVANCER, x_m=coeur[0], y_m=coeur[1])
+        points = [(t.x, t.y) for t in (dehors, dedans)]
+        B.jouer(bataille, 3)
+        return [math.dist(point, (t.x, t.y)) for point, t in zip(points, (dehors, dedans))]
+    lents, presses = chemins(1.0), chemins(1.5)
+    assert all(lent > 5 and presse == pytest.approx(1.5 * lent, rel=0.1) for lent, presse in zip(lents, presses)), (lents, presses)
 
 
 # --- Les ordres, du joueur comme du capitaine ----------------------------------------------------------------

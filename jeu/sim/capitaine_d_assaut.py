@@ -423,9 +423,6 @@ def _defendre(plan):
             plan.aller(t, p.noeud)
     if assaut.muree:
         _tenir_les_murs(plan, menaces)
-    for t in plan.libres():
-        if t.ordre == CHARGER and plan.bataille.troupes[t.ocible].lieu == DEHORS:
-            plan.aller(t, place.coeur)
 
 
 def _menaces(plan) -> dict:

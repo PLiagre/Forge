@@ -231,7 +231,7 @@ guet_au_dela_m = 420
 tir_a_la_part_de_portee = 0.6
 # Dans une rue et sur un mur, on se bat de plus près qu'en ligne : ce que valent tous les coups.
 acharnement = 1.5
-# Dans les rues, ou quand on se replie sous les traits des murs, on presse le pas : tant de fois celui de la plaine.
+# Sous les traits des murs et dans les rues, on presse le pas : tant de fois la marche de la plaine.
 allure_pressee = 1.5
 # Qui attend tant de secondes derrière les siens cherche une autre rue, pour un détour au plus de tant de fois sa route.
 attente_s = 20
