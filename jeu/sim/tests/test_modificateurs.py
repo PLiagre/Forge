@@ -104,8 +104,10 @@ NOURRITURE = c.MARCHANDISE_NOURRITURE
 # que cette année joue seul) ; l'argent et l'or, que la frappe attend, ne se façonnent plus : au monde comme dans la
 # photographie, sept cellules à mine gardent leur minerai et n'ont plus d'objets. Rien d'autre ne change : la population
 # reste 65 270 697.
+# Les alliances ajoutent leur clé `alliances` au monde, les sept de 1400, et à chaque guerre la liste de ses alliés,
+# vide dans une année sans geste. Rien d'autre ne change, ni dans la photographie : la population reste 65 270 697.
 EMPREINTES_365 = {
-    "linux": ("1a67ed4bdd7443cac570ae7f80845c88c037af5aa3230e904e4bf151b2239009",
+    "linux": ("98f8ee70418eeb0e9b01da85ad06390c938ab0bf28ab5a4f1c134a8f2a30678a",
               "9e2558a7a6b43cf21a72f35313f7a37e9cae38105c5ad402b3a73c8dc1f12a96"),
 }
 

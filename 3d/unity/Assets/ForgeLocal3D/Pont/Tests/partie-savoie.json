@@ -408,6 +408,7 @@
   "guerres": [
    {
     "agresseur": "grande-16",
+    "allies": [],
     "debut": 0,
     "defenseur": "grande-15",
     "derniere_avancee": 0,
@@ -427,6 +428,7 @@
    },
    {
     "agresseur": "grande-10",
+    "allies": [],
     "debut": 0,
     "defenseur": "institution-15",
     "derniere_avancee": 0,
@@ -446,6 +448,7 @@
    },
    {
     "agresseur": "grande-58",
+    "allies": [],
     "debut": 0,
     "defenseur": "grande-6",
     "derniere_avancee": 0,
@@ -465,6 +468,7 @@
    },
    {
     "agresseur": "grande-4",
+    "allies": [],
     "debut": 0,
     "defenseur": "grande-5",
     "derniere_avancee": 0,
@@ -484,6 +488,7 @@
    },
    {
     "agresseur": "grande-16",
+    "allies": [],
     "debut": 0,
     "defenseur": "grande-19",
     "derniere_avancee": 0,
@@ -503,6 +508,7 @@
    },
    {
     "agresseur": "grande-3",
+    "allies": [],
     "debut": 55,
     "defenseur": "grande-12",
     "derniere_avancee": 55,
@@ -846,7 +852,7 @@
      "nom": "Rapport des forces",
      "points": -8.256503879507074,
      "regle": "hommes",
-     "texte": "Sous les armes, ce pays peut tenir 20 000 hommes, l'adversaire 1 910 hommes.",
+     "texte": "Sous les armes, ce camp peut tenir 20 000 hommes, l'adversaire 1 910 hommes.",
      "valeur": {
       "miens": 20000,
       "siens": 1910
@@ -876,6 +882,7 @@
   },
   "guerre": {
    "agresseur": "grande-3",
+   "allies": [],
    "debut": 55,
    "defenseur": "grande-12",
    "identifiant": 90,
@@ -909,7 +916,7 @@
      "nom": "Rapport des forces",
      "points": 8.256503879507074,
      "regle": "hommes",
-     "texte": "Sous les armes, ce pays peut tenir 1 910 hommes, l'adversaire 20 000 hommes.",
+     "texte": "Sous les armes, ce camp peut tenir 1 910 hommes, l'adversaire 20 000 hommes.",
      "valeur": {
       "miens": 1910,
       "siens": 20000

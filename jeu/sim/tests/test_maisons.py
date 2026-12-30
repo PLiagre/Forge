@@ -1035,7 +1035,7 @@ def test_grenier_serialisation():
     assert all(p == {} for p in monde.greniers.values()) and monde.pertes_kg == 0.0
     _verifier_grenier_serialise(monde.to_dict(), monde)
     assert set(monde.to_dict()) == {"cells", "plans", "ticks_ecoules", "maisons", "personnages", "chefs",
-                                    "guerres", "treves", "metiers", "modificateurs", "monnaie"}
+                                    "guerres", "treves", "alliances", "metiers", "modificateurs", "monnaie"}
     nourriture = constantes.MARCHANDISE_NOURRITURE
     choisis = [m for m in monde.maisons if m.cell_id in monde.cells][:2]
     assert len(choisis) == 2

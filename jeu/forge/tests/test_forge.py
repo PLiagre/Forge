@@ -333,6 +333,8 @@ def test_forge_ia_sans(tmp_path, monkeypatch, ticks, empreinte):
     # nom de 2 750 et les noms de 196 cellules : aucun maître, et ni population, ni stocks, ni flux.
     # L'argent et l'or, que l'atelier monétaire frappe, ne se façonnent plus : au 30e jour (rien au jour 0), sept cellules à
     # mine gardent leur minerai et n'ont plus d'objets. Les pièces n'entrent pas dans la photographie.
+    # Les alliances n'y ajoutent que la liste des alliés de chaque guerre (`allies`, vide) : sans elle, la photographie
+    # est celle d'avant, au jour 0 comme au 30e.
     from sim.tests.amorcage_d_avant import amorcer_comme_avant_la_soudure
     amorcer_comme_avant_la_soudure(monkeypatch)
     import hashlib
@@ -349,7 +351,7 @@ def test_forge_ia_sans(tmp_path, monkeypatch, ticks, empreinte):
         chemin, mesures = _simuler(ticks, 0, tmp_path / 'sans.json')
     assert 'ia' not in mesures and 'ia' not in json.loads(chemin.read_bytes())
     # Chaque lieu porte son point ; sans lui, c'est exactement la photographie d'avant.
-    assert hashlib.sha256(chemin.read_bytes()).hexdigest() == {0: '5ead8a12388fad2635b3eebe587a60df05f53630cdb6694be5ab526dd8c63344', 30: 'e026f9d5db9c11038d65714aac7ae24b04731d318b8233c28585b4d6589ca79d'}[ticks]
+    assert hashlib.sha256(chemin.read_bytes()).hexdigest() == {0: '14bdfe98e51f01f48f9d9f52d7be602ad19332488b1cef4cdbcc10854653d9e6', 30: '0cc1d120bb9646ba72a010aad2f3bd9d496ddf0409a082602bbd3925fd5d9106'}[ticks]
     photo_noms = json.loads(chemin.read_bytes())
     assert photo_noms.pop('guerres') and photo_noms.pop('treves')
     faux_flux = json.loads(chemin.read_bytes()); faux_flux['cells'][0]['lieux'][0]['flux_30j']['preleve_kg'] += 1
@@ -381,7 +383,7 @@ def test_forge_ia_sans(tmp_path, monkeypatch, ticks, empreinte):
     if ticks == 30:
         normal, _ = _simuler(ticks, 0, tmp_path / 'normal.json')
         def controler(octets):
-            assert hashlib.sha256(octets).hexdigest() == '8902daccd4ea17d9ab29ecbdbe06aa0d6f7f5b5f9591ffd5f14c70f7093f6f29'
+            assert hashlib.sha256(octets).hexdigest() == '7e7c408569e20c9a25ed42073b065ed52383702b79dd4ad56b06ee987a2335c3'
         controler(normal.read_bytes())
         avant = json.loads(normal.read_bytes()); assert avant.pop('guerres') and avant.pop('treves')
         assert hashlib.sha256(serialize_snapshot(avant)).hexdigest() == '3e005172693d0c0376a663e98cbbb3024f832cbae7512d8909695704012055bf'

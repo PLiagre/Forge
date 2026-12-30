@@ -1,7 +1,7 @@
 {
-  "description": "Les guerres et les trêves en cours au 1er janvier 1400, et les revendications ouvertes ce jour-là, entre les puissances de data/puissances-1400.json. Chaque ligne pose un fait, jamais son issue.",
+  "description": "Les guerres, les trêves et les alliances en cours au 1er janvier 1400, et les revendications ouvertes ce jour-là, entre les puissances de data/puissances-1400.json. Chaque ligne pose un fait, jamais son issue.",
   "date": "1400-01-01",
-  "fidelite": "Niveau 1, d'après des sources publiques : qui est en guerre, en trêve ou réclame quoi, et depuis quand. Une guerre sans traité est en cours même quand aucune bataille n'est livrée au jour de la table. Le terme d'une trêve que la source ne donne pas est plausible et le dit.",
+  "fidelite": "Niveau 1, d'après des sources publiques : qui est en guerre, en trêve, allié ou réclame quoi, et depuis quand. Une guerre sans traité est en cours même quand aucune bataille n'est livrée au jour de la table. Le terme d'une trêve que la source ne donne pas est plausible et le dit.",
   "guerres": [
     {
       "id": 1,
@@ -105,6 +105,64 @@
       "depuis": 1394,
       "raison": "Le marquis Thomas de Saluces a refusé son hommage au jeune comte de Savoie ; pris les armes à la main et rançonné, il se dit toujours l'homme du dauphin de France.",
       "source": "Wikipédia en italien, article Amedeo di Savoia-Acaia : en 1394, Thomas III n'avait pas voulu rendre hommage au nouveau comte de Savoie, est battu et emprisonné à Turin (https://it.wikipedia.org/wiki/Amedeo_di_Savoia-Acaia) ; Wikipédia, article Marquisat de Saluces : les marquis ont prêté hommage au comte dès le XIIe siècle, et Amédée VIII l'obtient en 1413 (https://fr.wikipedia.org/wiki/Marquisat_de_Saluces)"
+    }
+  ],
+  "alliances": [
+    {
+      "id": 1,
+      "nom": "L'Auld Alliance",
+      "parties": [3, 2],
+      "depuis": 1371,
+      "raison": "La France et l'Écosse se sont promis de se secourir contre l'Angleterre.",
+      "source": "Wikipédia en anglais, articles Treaty of Vincennes-Edinburgh et Auld Alliance : alliance de 1371 entre Charles V et Robert II, renouvelée ensuite (https://en.wikipedia.org/wiki/Treaty_of_Vincennes-Edinburgh ; https://en.wikipedia.org/wiki/Auld_Alliance)"
+    },
+    {
+      "id": 2,
+      "nom": "Le traité de Windsor",
+      "parties": [1, 4],
+      "depuis": 1386,
+      "raison": "L'Angleterre et le Portugal se sont juré une ligue perpétuelle ; Jean Ier a épousé Philippa de Lancastre.",
+      "source": "Wikipédia en anglais, article Treaty of Windsor (1386) (https://en.wikipedia.org/wiki/Treaty_of_Windsor_(1386)) ; Foreign and Commonwealth Office, History's unparalleled alliance (https://history.blog.gov.uk/2016/05/09/historys-unparalleled-alliance-the-anglo-portuguese-treaty-of-windsor-9th-may-1386/)"
+    },
+    {
+      "id": 3,
+      "nom": "L'alliance de France et de Castille",
+      "parties": [3, 5],
+      "depuis": 1368,
+      "raison": "Les Trastamare doivent leur trône à la France, qui compte sur leurs galères ; l'alliance est jurée de nouveau en 1394.",
+      "source": "Monasterium, charte du 16 janvier 1394 à Paris, renouvellement de l'alliance entre Charles VI et Henri III (https://www.monasterium.net/mom/IlluminierteUrkunden/1394-01-16_Paris/charter)"
+    },
+    {
+      "id": 4,
+      "nom": "Le mariage de Bourgogne",
+      "parties": [20, 40],
+      "depuis": 1393,
+      "raison": "Le comte Amédée VIII a épousé Marie, fille du duc de Bourgogne Philippe le Hardi, qui a veillé sur sa minorité.",
+      "source": "Wikipédia en anglais, article Mary of Burgundy, Duchess of Savoy : contrat de 1386, mariage de 1393 (https://en.wikipedia.org/wiki/Mary_of_Burgundy,_Duchess_of_Savoy). Que le mariage vaille un secours à la guerre est plausible (niveau 2)."
+    },
+    {
+      "id": 5,
+      "nom": "La ligue de Bologne",
+      "parties": [15, 84],
+      "depuis": 1392,
+      "raison": "Florence et Bologne se sont liguées contre le duc de Milan.",
+      "source": "Wikipédia en anglais, articles League of Bologna et Florentine–Milanese Wars (https://en.wikipedia.org/wiki/League_of_Bologna ; https://en.wikipedia.org/wiki/Florentine%E2%80%93Milanese_Wars)"
+    },
+    {
+      "id": 6,
+      "nom": "Le traité de Brașov",
+      "parties": [24, 29],
+      "depuis": 1395,
+      "raison": "Le roi Sigismond de Hongrie et le voïvode Mircea de Valachie se sont alliés contre les Ottomans.",
+      "source": "Wikipédia en anglais, article Mircea the Elder : traité du 7 mars 1395 à Brașov (https://en.wikipedia.org/wiki/Mircea_the_Elder)"
+    },
+    {
+      "id": 7,
+      "nom": "Le traité de Salynas",
+      "parties": [22, 82],
+      "depuis": 1398,
+      "raison": "L'Ordre teutonique et le grand-duc Vytautas ont fait la paix et se sont promis leur aide.",
+      "source": "Wikipédia en anglais, article Treaty of Salynas : traité du 12 octobre 1398 (https://en.wikipedia.org/wiki/Treaty_of_Salynas)"
     }
   ]
 }

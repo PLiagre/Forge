@@ -6,7 +6,7 @@ Montferrat.
   Sion restent aux vassaux de la Savoie, et ces deux sièges ne lèvent pas d'armée et ne s'assiègent pas.
 - Chaque lieu des cellules autour de la Savoie a un maître et un seul, et le pays de sa ville de partage.
 - La Savoie a une raison de guerre contre Saluces, plus faible qu'elle ; une trêve la retient devant le Montferrat ;
-  le comté de Genève et l'évêque de Sion sont comme elle du Saint-Empire.
+  le comté de Genève et l'évêque de Sion sont comme elle du Saint-Empire : les attaquer en rompt la paix.
 """
 import copy
 import dataclasses
@@ -16,7 +16,7 @@ import random
 
 import pytest
 
-from sim import guerre as G, province_servie as P, raisons as R
+from sim import diplomatie as D, diplomatie_ia as DIA, guerre as G, jauges as J, province_servie as P, raisons as R
 from sim.engine import tick
 from sim.frontieres import charger_frontieres, puissances_des_lieux
 from sim.intentions import recevoir_intention
@@ -422,14 +422,25 @@ def test_la_treve_de_piemont_retient_la_savoie_jusqu_a_son_terme(depart):
     assert G.verifier_declaration(libre, SAVOIE, MONTFERRAT) is None
 
 
-# --- Genève et Sion : le même ensemble --------------------------------------------
+# --- Genève et Sion : la paix de l'Empire -----------------------------------------
 
 @pytest.mark.parametrize("voisin", [GENEVE, SION])
-def test_un_voisin_du_saint_empire_n_est_pas_un_rival(depart, voisin):
-    assert voisin not in R.rivaux(depart, SAVOIE)
-    assert G.verifier_declaration(depart, SAVOIE, voisin) == (
-        "cette maison est comme vous du Saint-Empire : ses membres ne se font pas la guerre")
-    # Contre-épreuve : hors de l'ensemble, la terre partagée en fait un rival.
+def test_attaquer_un_voisin_du_saint_empire_en_rompt_la_paix(depart, voisin):
+    """La terre partagée en fait un rival ; la rupture se paie en Droit, et l'IA qui en a trop peu s'en garde."""
+    regles, seuil = D.charger_regles(), D.charger_regles().ia["droit_pour_rompre_la_paix"]
+
+    def juger(monde):
+        raison = R.rivaux(monde, SAVOIE)[voisin]
+        assert raison.regle == "terre_disputee" and G.verifier_declaration(monde, SAVOIE, voisin) is None
+        attaque = copy.deepcopy(monde)
+        attaque.jauges = {**attaque.jauges, SAVOIE: J.etat(attaque, SAVOIE, J.charger_regles()) | {"droit": seuil - 1}}
+        retenues = [r["regle"] for r in DIA.retenues(D.Lecture(attaque), SAVOIE, voisin, raison)]
+        G.declarer(attaque, SAVOIE, voisin)
+        return "droit" in retenues, J.etat(attaque, SAVOIE, J.charger_regles())["droit"] - (seuil - 1)
+
+    prix = regles.gestes["empire_droit"]
+    assert prix < 0 and juger(depart) == (True, prix)
+    # Contre-épreuve : hors de l'Empire, la même terre partagée ne coûte rien et ne retient personne.
     hors = copy.copy(depart)
     hors.liens_des_maisons = {m: lien for m, lien in depart.liens_des_maisons.items() if m != voisin}
-    assert R.rivaux(hors, SAVOIE)[voisin].regle == "terre_disputee"
+    assert juger(hors) == (False, 0)

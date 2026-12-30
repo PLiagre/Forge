@@ -19,7 +19,8 @@ import time
 
 import pytest
 
-from sim import cite as C, engine, guerre as G, montages as M, paix, quartiers as Q, rencontres as R, sauvegarde as S
+from sim import (cite as C, diplomatie, engine, guerre as G, montages as M, paix, quartiers as Q, rencontres as R,
+                 sauvegarde as S)
 from sim import bataille as B
 from sim import flux as F
 from sim.intentions import recevoir_intention
@@ -122,7 +123,8 @@ def _instances(racine):
 
 
 def _etat(monde, rng, releve) -> dict:
-    return {"monde": vars(monde), "rng": rng, "releve": releve}
+    """L'état entier. Les caches se posent à la demande : l'ordre des attributs du monde ne décide de rien."""
+    return {"monde": dict(sorted(vars(monde).items())), "rng": rng, "releve": releve}
 
 
 def _sauve(monde, rng, releve) -> dict:
@@ -357,14 +359,21 @@ def test_un_autre_processus_reprend_la_meme_partie(grande, jouee, tmp_path):
 def test_ce_qui_ne_se_sauve_pas_se_recalcule(jouee, autre_socle):
     neuf = copy.copy(autre_socle)
     caches = {nom for nom, raison in S.DERIVES.items() if nom not in vars(World({}, []))}
-    assert caches == {"_topologie_de_la_carte", "_index_aretes_par_cellule"} and caches <= set(vars(jouee))
+    # Les promesses déjà jugées sont des listes de la partie, sans pareilles dans un monde neuf : la partie relue les rejuge.
+    jugees = {"_promesses_jugees"}
+    assert caches == {"_topologie_de_la_carte", "_index_aretes_par_cellule", "_jours_de_marche", "_registre_lu"} | jugees
+    diplomatie.Lecture(jouee).menaces("grande-12")
+    assert caches <= set(vars(jouee)) and jouee._jours_de_marche
     for nom in S.DERIVES.keys() - caches:
         assert getattr(jouee, nom), nom
         assert _difference(getattr(jouee, nom), getattr(neuf, nom)) is None, nom
     engine._topologie(neuf)
     engine._aretes_maritimes_gardees(neuf)
     engine._aretes_par_cellule(neuf)
-    for nom in sorted(caches):
+    diplomatie.Lecture(neuf).tete("grande-12")
+    for depart in jouee._jours_de_marche:
+        diplomatie._jours_depuis(neuf, depart)
+    for nom in sorted(caches - jugees):
         assert _difference(getattr(jouee, nom), getattr(neuf, nom)) is None, nom
     # La contre-épreuve : ce qui suit la graine ne passe pas la même comparaison.
     assert _difference(jouee.populations_bourg_amorcage, neuf.populations_bourg_amorcage) is not None

@@ -178,12 +178,11 @@ def test_la_treve_de_france_et_d_angleterre_refuse_puis_expire(depart):
     assert _refus(monde, FRANCE, ANGLETERRE).startswith(SANS_RAISON[1:])
 
 
-def test_ni_suzerain_ni_vassal_ni_meme_suzerain_ni_meme_ensemble(depart):
+def test_ni_suzerain_ni_vassal_ni_meme_suzerain(depart):
     cas = [
         (BAR, FRANCE, "cette maison est votre suzerain : on ne lui déclare pas la guerre"),
         (FRANCE, BAR, "cette maison est votre vassale : on ne lui déclare pas la guerre"),
         ("seigneurie-4", "seigneurie-5", "cette maison sert le même suzerain que vous : on ne lui déclare pas la guerre"),
-        ("seigneurie-2", "grande-38", "cette maison est comme vous du Saint-Empire : ses membres ne se font pas la guerre"),
     ]
     for maison, cible, texte in cas:
         assert R.verifier_paix_interieure(depart, maison, cible) == texte == _refus(depart, maison, cible)
@@ -195,10 +194,10 @@ def test_ni_suzerain_ni_vassal_ni_meme_suzerain_ni_meme_ensemble(depart):
     with pytest.raises(AssertionError):
         assert _refus(depart, BAR, LORRAINE) is None
     assert _refus(depart, BAR, LORRAINE).startswith(SANS_RAISON[1:])
-    # Contre-épreuve : sans les liens des puissances, l'ensemble ne retient plus personne.
-    sans_liens = copy.copy(depart)
-    sans_liens.liens_des_maisons = {}
-    assert R.verifier_paix_interieure(sans_liens, "seigneurie-2", "grande-38") is None
+    # Le Saint-Empire ne l'interdit pas à ses membres : ce que la guerre y coûte est dans test_diplomatie.py.
+    assert "Saint-Empire" in R.ensembles(depart, R.chaine(depart, par_id, "seigneurie-2"))
+    assert R.ensembles(depart, R.chaine(depart, par_id, "seigneurie-2")) == R.ensembles(depart, R.chaine(depart, par_id, "grande-38"))
+    assert R.verifier_paix_interieure(depart, "seigneurie-2", "grande-38") is None
 
 
 def test_un_seigneur_ne_declare_pas_sans_son_suzerain_et_la_cible_doit_tenir_un_lieu(depart):

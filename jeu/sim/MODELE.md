@@ -1895,7 +1895,8 @@ l'hommage reste de **niveau 3**. Une puissance peut aussi déclarer l'`ensemble`
 dont elle est membre (« Saint-Empire »), un texte, avec sa `source_ensemble` ; un
 texte vide, une source absente ou vide, une source sans ensemble sont refusés en
 nommant la puissance et le champ. L'ensemble se sert dans la fiche du pays et
-n'entre ni dans le registre, ni dans la vue des puissances, ni dans le tick. Les
+n'entre ni dans le registre, ni dans la vue des puissances ; il pèse dans l'opinion
+de ses membres et dans la guerre qu'ils se font (« L'opinion et les alliances »). Les
 princes d'Empire, la Bohême, Trèves, les cantons, Milan, la Savoie, le comté de Genève et l'évêché de
 Sion le déclarent :
 ce sont des racines sans suzerain, et l'élection du roi des Romains, la diète et le
@@ -2095,7 +2096,8 @@ Sion (« Le siège hors du bourg »). Saluces et le Montferrat tiennent leur bou
 sont eux qui se prennent.
 
 - Le comté de Genève, l'évêque de Sion et la Savoie sont du même ensemble, le
-  Saint-Empire : ils ne se font pas la guerre.
+  Saint-Empire : une guerre entre eux coûte du Droit et l'estime de l'empereur
+  (« L'opinion et les alliances »).
 - Le comté de Genève et l'évêché de Sion n'ont le bourg d'aucune terre : la carte
   ne sert aucune terre à leur pays, seulement des lieux (**niveau 3**).
 - Saluces et le Montferrat sont des fiefs du royaume d'Italie. Comme Florence ou
@@ -2816,6 +2818,10 @@ quart vers son suzerain, aux jours de `dus_des_vassaux`, ou par la mer (`JOURS_D
 quand il siège hors de la carte ; le suzerain, vassal à son tour, fait de même. Le butin
 n'est pas ordinaire : il ne se partage pas.
 
+**Un cadeau** (« L'opinion et les alliances ») quitte le trésor de qui l'envoie (ligne
+« Cadeaux ») et voyage jusqu'au siège de qui le reçoit (`convois.jours_entre_sieges`). Il
+n'est pas ordinaire non plus.
+
 **Une place prise** se pille : un quart de la bourse du bourg et, si le vaincu y siège,
 la moitié de son trésor partent chez le vainqueur.
 
@@ -2867,8 +2873,8 @@ gestes de la guerre (`declarer_guerre`, `lever_armee`, `marcher`, `assieger`, `r
 sont décrits dans « La guerre » ; HTTP ne les accepte que pour `maison_du_joueur`, après un départ appliqué. Les
 cinq gestes d'une bataille (« La bataille ») suivent la même règle, mais s'appliquent au dépôt, sans entrer dans la
 file du tick : le jour est arrêté.
-`fermer_une_province` (« La peste »), `fixer_impot` et `tenir_la_cour` (« La monnaie et le trésor ») suivent la même
-règle que la paix et la guerre. Un geste qui coûte des pièces les prend au tick, si le trésor les a encore :
+`fermer_une_province` (« La peste »), `fixer_impot` et `tenir_la_cour` (« La monnaie et le trésor »), et les sept
+gestes de « L'opinion et les alliances » suivent la même règle que la paix et la guerre. Un geste qui coûte des pièces les prend au tick, si le trésor les a encore :
 d'ici là, `intentions.pieces_engagees` les garde de la cour, de la solde et des autres gestes.
 Le grain libre d'une maison (`intentions.grain_libre`) retire de son grenier les ouvertures, les réponses
 et les vivres des levées déjà déposés pour le tick : le grenier ne paie jamais deux fois.
@@ -3244,8 +3250,8 @@ table déclare ; il garde ses lieux et son nom. Une puissance qui déclare un
 `ensemble` (avec sa `source_ensemble`)
 le porte dans sa fiche : un prince d'Empire dit « Saint-Empire » sans relever
 d'aucun suzerain ; sans déclaration, et pour une terre de départ ou une terre
-sans État, `ensemble` vaut `null`. L'ensemble n'a aucun effet dans le moteur : ni
-maître, ni pays, ni suzerain n'en dépendent (le lien d'Empire est de **niveau 3**).
+sans État, `ensemble` vaut `null`. Ni maître, ni pays, ni suzerain ne dépendent de
+l'ensemble ; il ne pèse que dans l'opinion et la guerre (« L'opinion et les alliances »).
 Une république, une Église ou un ordre a pour maison son institution.
 
 `habitants_des_pays` donne, pour chaque pays de la liste `pays`, la somme des
@@ -4069,8 +4075,10 @@ maison de l'IA n'a une place à prendre que dans deux cas (`ia._place_de_guerre`
   qu'elle est en guerre, elle n'en déclare pas d'autre ;
 - **en paix depuis assez longtemps** : le bourg le plus proche que tient le pays
   d'un de ses rivaux (`raisons.rivaux`, ceux à qui le dépôt laisserait déclarer
-  la guerre, avec leur raison), sous la raison `guerre_pour_une_raison`. Sa paix
-  est mûre `ia.annees_de_paix` années après sa dernière guerre : la dernière
+  la guerre, avec leur raison) que rien ne la retient d'attaquer
+  (`diplomatie_ia.rivaux_sans_retenue`, « L'opinion et les alliances »), sous la
+  raison `guerre_pour_une_raison`. Sa paix est mûre `ia.annees_de_paix` années
+  après sa dernière guerre, trois contre une proie que nul ne défendrait : la dernière
   guerre finie de `World.paix` qui l'engageait, elle ou un de ses suzerains. Le
   monde de 1400 ne dit pas quand finit la dernière guerre d'une maison en paix à
   l'ouverture : sans guerre finie, le jour où sa paix est mûre est `crc32` de sa clé modulo ces années, compté du
@@ -4113,7 +4121,7 @@ jour de sa part, si elle ne trace pas de route, n'ouvre pas son grenier, ne
 répond pas à un événement et ne bâtit pas, une maison dont la caserne est
 achevée dans sa capitale tenue, sans armée en campagne ni levée déposée, lève,
 pour secourir ou pour prendre, sur ses lieux de la cellule de sa capitale, chacun à sa part maximale, autant
-d'd'hommes que son grenier en nourrit au-delà de sa réserve voulue pour la marche
+d'hommes que son grenier en nourrit au-delà de sa réserve voulue pour la marche
 et `ia.jours_de_siege_voulus` jours de siège, jamais plus que la borne de son
 pays ni que ce que son trésor paie six mois, jamais moins que `ia.hommes_minimum`. Une maison qui bâtit, répond ou
 ouvre son grenier ce jour-là ne lève pas, fût-ce pour secourir. Pour une guerre neuve elle dépose
@@ -5807,13 +5815,14 @@ jamais leur issue, entre les puissances de `data/puissances-1400.json`, chaque
 ligne avec sa source : cinq guerres en cours (le blocus de Constantinople, Milan
 contre Florence, la Sardaigne, la Castille et le Portugal, la Valachie), trois
 trêves (la France et l'Angleterre, la Castille et Grenade, la Savoie et le
-Montferrat) et trois revendications (l'hommage de l'Écosse, la couronne de
-Naples, l'hommage de Saluces). Les termes des trêves de Grenade et de Piémont ne
+Montferrat), trois revendications (l'hommage de l'Écosse, la couronne de
+Naples, l'hommage de Saluces) et sept alliances (« L'opinion et les alliances »). Les termes des trêves de Grenade et de Piémont ne
 sont pas dans les sources : ils sont plausibles et le disent. Au
 chargement (`raisons.poser_la_table_de_1400`), chaque puissance devient la maison
 qui règne sur elle ; les guerres entrent dans `World.guerres` au tick 0, les
-trêves dans `World.treves` avec le tick où elles finissent, les revendications
-dans `World.revendications`, hors de `to_dict()` comme les liens. Une puissance
+trêves dans `World.treves` avec le tick où elles finissent, les alliances dans
+`World.alliances`, les revendications dans `World.revendications`, hors de
+`to_dict()` comme les liens. Une puissance
 inconnue est refusée en la nommant, une table sans guerre aussi. Une guerre de la
 table se mène ensuite par les mêmes gestes que les autres, du joueur ou de l'IA.
 
@@ -5826,7 +5835,9 @@ registre puis, à la racine, ceux que la table des puissances déclare
 Pologne). **Les vassaux suivent leur suzerain** : deux maisons sont en guerre, ou
 en trêve, quand une guerre ou une trêve oppose une maison de la chaîne de l'une à
 une maison de la chaîne de l'autre ; la guerre d'un vassal n'engage pas son
-suzerain.
+suzerain. Une guerre peut porter des **alliés** (`Guerre.allies` : l'allié, la tête
+qu'il aide, le tick de son entrée) : chacun combat le camp d'en face, vassaux compris,
+et aucun de ceux de son côté (`raisons.camps`, `raisons.couples`).
 
 **La raison d'une guerre** (`raisons.raison_de_guerre`), la première qui tient :
 
@@ -5861,7 +5872,7 @@ milliers séparés, virgule décimale, deux décimales au plus). Un refus de for
   maison ou une cible inconnue ; un seigneur qui n'est pas la tête de son pays ;
   son propre pays ; un pays avec qui l'on est déjà en guerre (déclarée ou
   déposée, dans un sens ou dans l'autre) ; son suzerain, son vassal, une maison
-  du même suzerain, un membre du même ensemble (le Saint-Empire) ; un pays avec
+  du même suzerain ; un allié, ou un pays qu'elle garantit ; un pays avec
   qui court une trêve, dont le refus dit le terme ; un pays qui ne tient aucun
   lieu, vassaux compris ; et sans raison de guerre. Une guerre (`World.guerres`)
   porte son agresseur, son défenseur (la tête du pays visé), son tick et sa
@@ -6138,7 +6149,8 @@ armée d'en face et marche vers son refuge dès le lendemain. L'engagement finit
 
 **Le refuge** d'une armée est le bourg le plus proche par les routes terrestres
 (égalités par `cell_id`), hors du lieu de la rencontre, tenu par une maison de sa
-chaîne ou de son pays avec qui elle n'est pas en guerre, que personne n'assiège
+chaîne, de son pays ou d'un pays qui combat à ses côtés, avec qui elle n'est pas en
+guerre, que personne n'assiège
 et où ne se tient aucune ennemie.
 
 **Après la bataille**, pour chaque armée, par arme et à proportion de ce que
@@ -6252,7 +6264,8 @@ sac_kg`). Dans `/guerres/ordres`, chaque armée porte `assaut: {refus, avis}`, `
 ### La paix
 
 `sim/paix.py` et `data/paix.toml`. Seules les deux maisons qu'une guerre oppose
-directement, son agresseur et son défenseur, traitent ; chacune pour son pays.
+directement, son agresseur et son défenseur, traitent ; chacune pour son pays et
+pour ses alliés, que la paix sort de la guerre avec elle.
 
 **Les termes**, vus de la maison qui les dépose :
 `{"donne": {"terres": [cell_id, …], "grain_kg": x, "hommage": bool}, "recoit": {…},
@@ -6313,8 +6326,8 @@ pose pas.
    registre ne change pas : comme la Bourgogne envers la France, le vassal garde
    son pays, ne déclare plus la guerre à son suzerain et le suit dans les
    siennes ;
-4. une trêve (`raisons.Treve`, règle `traite_de_paix`) lie les deux maisons
-   jusqu'à `tick + treve_annees × 365` jours ;
+4. une trêve (`raisons.Treve`, règle `traite_de_paix`) lie chaque maison d'un camp à
+   chacune de l'autre jusqu'à `tick + treve_annees × 365` jours ;
 5. la guerre sort de `World.guerres` et ses propositions de `World.propositions` ;
    `World.paix` reçoit `{tick, issue: "traite", guerre, proposition, terres:
    [{cell_id, rangs, de, a}], treve}`. Les sièges entre les deux se lèvent au
@@ -6346,7 +6359,7 @@ de termes qu'on veut.
 |---|---|
 | `guerre_en_cours` | `guerre_en_cours` |
 | `sans_avancer` | `sans_avancer_par_an` × jours depuis la dernière place prise de cette guerre ou son début (les sièges ne comptent pas) / 365 |
-| `hommes` | `hommes` × (les leurs − les miens) / leur somme, sur ce que chaque pays peut tenir sous les armes |
+| `hommes` | `hommes` × (les leurs − les miens) / leur somme, sur ce que chaque camp, alliés compris, peut tenir sous les armes |
 | `grenier` | `grenier` × max(0, 1 − grenier / réserve voulue), la réserve que l'IA garde |
 | `places_perdues`, `places_prises` | `place_perdue` ou `place_prise` × min(places, `places_maximum`) : une place perdue presse, une place prise contente, moins, car le vainqueur en veut plus. Elle compte si une prise de cette guerre l'a fait changer de camp et que son bourg y est encore |
 | `terres_recues` (+), `terres_cedees` (−) | `terre` × terres + `part_du_pays` × habitants de leurs lieux / habitants du pays de la maison |
@@ -6441,14 +6454,170 @@ avec la trêve la plus courte. Une maison inconnue rend 404, un JSON illisible 4
 **L'IA**, par les mêmes gestes (« Les décisions et les gestes de l'IA ») :
 le jour de sa part, une maison dont la caserne est achevée lève pour secourir une
 place de son pays ou contre un ennemi, ou, après des années de paix, déclare la
-guerre à un pays contre qui elle a une raison ; chaque jour, ses armées
+guerre à un pays contre qui elle a une raison et que rien ne la retient d'attaquer
+(`diplomatie_ia.retenues`, « L'opinion et les alliances ») ; chaque jour, ses armées
 secourent, marchent, assiègent ou rentrent, sans buter sur une armée plus forte ;
 en guerre, elle propose la paix et y répond (« La paix »).
 
 **Niveau 3, pas simulé** : le chemin du rassemblement à la levée et du retour
-au renvoi (le jour même), le retour des réfugiés après le siège, les alliés, les
-conditions d'un traité autres que les terres, le grain, l'hommage et la trêve.
+au renvoi (le jour même), le retour des réfugiés après le siège, ce qu'un allié
+gagnerait à la paix, les conditions d'un traité autres que les terres, le grain, l'hommage et la trêve.
 La solde, la désertion et le butin en pièces : « La monnaie et le trésor ».
+
+## L'opinion et les alliances
+
+`sim/diplomatie.py`, `sim/diplomatie_ia.py` et `data/diplomatie.toml` (niveau 2 : plausible, jamais
+sourcé) ; les alliances de 1400 sont dans `data/guerres-1400.json` (niveau 1). Un monde sans
+`liens_des_maisons`, construit à la main, n'a pas de diplomatie : rien n'y est lu ni écrit.
+
+**Qui traite** (`Lecture.traite`) : la tête d'un pays que le registre nomme, tant que ce pays tient un
+lieu ; 102 le premier jour. Un vassal du registre suit son suzerain, un seigneur plausible n'a pas de
+chancellerie. Un vassal de la table des puissances (la Bourgogne) est un pays : il traite.
+
+**L'opinion** de A sur B est la somme, bornée à −100 et 100, de raisons qui ont chacune un nom, des
+points et une cause (`Lecture.raisons`). Les unes durent autant que leur fait et se lisent sur le
+monde, sans y être gardées :
+
+| raison | points | tant que |
+|---|---|---|
+| `alliance` | 25 | A et B sont alliés |
+| `protection` | 15 | B garantit A |
+| `vassalite` | 10 | l'hommage lie l'un à l'autre |
+| `ami_d_un_proche` | 25 | B est l'allié d'un pays que l'hommage lie à A, son vassal ou son suzerain |
+| `meme_ensemble` | 5 | A et B sont du même ensemble (le Saint-Empire) |
+| `ennemi_commun` | 20 | A et B combattent un même pays |
+| `renom` | 0,15 par point | le Renom de B, de −100 à 100 |
+| `autre_foi` | −15 | leurs pays n'ont pas la même religion |
+| `voisin_plus_fort` | −25 × l'écart | B borde A et peut tenir plus d'hommes que lui ; l'écart est la différence sur la somme |
+| `terre_disputee` | −15 | A et B tiennent des lieux d'une même cellule |
+| `revendication_faite`, `revendication_subie` | −10, −30 | A réclame quelque chose à B, B à A |
+| `place_perdue` | −25 | B tient le bourg d'une place prise à A |
+| `ami_de_l_ennemi` | −15 | un allié de B combat A |
+| `guerre` | −60 | A et B se combattent |
+
+Les autres sont des **souvenirs** (`World.souvenirs` : `de`, `vers`, `regle`, `points`, `debut`, `fin`),
+qui s'effacent jour après jour : `points × (fin − tick) / (fin − debut)`. Le même acte répété s'ajoute à
+ce qui en reste, jusqu'à sa borne, et repart pour toute sa durée.
+
+| souvenir | points | années | borne | qui s'en souvient |
+|---|---|---|---|---|
+| `cadeau` | 20 | 5 | 50 | qui le reçoit, dès son départ |
+| `appel_honore`, `appel_refuse` | 30, −40 | 20, 10 | 60 | le pays attaqué, de son allié |
+| `appel_decline` | −15 | 5 | 30 | l'agresseur, de l'allié resté chez lui |
+| `alliance_rompue`, `guerre_abandonnee` | −30 | 10 | 60 | l'allié quitté |
+| `guerre_declaree` | −40 | 15 | 80 | le pays attaqué |
+| `guerre_voisine` | −10 | 10 | 30 | ses voisins |
+| `place_prise`, `terre_cedee` | −20, −15 | 25, 15 | 60, 45 | le pays qui la perd |
+| `conquete_voisine` | −6 | 15 | 48 | les pays qui bordent la terre prise ou cédée |
+| `paix_de_l_empire`, `paix_du_chef` | −10, −30 | 10 | 40, 60 | les autres membres de l'ensemble, et celui qui le mène |
+
+Un voisin ne s'inquiète pas de ce que fait son allié, son suzerain ou son vassal, ni du sort d'un pays
+qu'il combat.
+
+**Ce que deux pays se promettent** (`World.alliances` : `a`, `b`, `sorte`, `debut`, `raison`). Une
+**alliance** lie les deux : l'un attaqué, l'autre est appelé aux armes. Une **garantie** ne lie que celui
+qui la donne. Le suzerain de la table doit la même aide à son vassal. Sept alliances courent en 1400 : la
+France et l'Écosse, l'Angleterre et le Portugal, la France et la Castille, la Savoie et la Bourgogne,
+Florence et Bologne, la Hongrie et la Valachie, l'Ordre teutonique et la Lituanie.
+
+**Les gestes**, par `recevoir_intention` ; `verifier_diplomatie` dit le refus au dépôt et à l'écran :
+
+| geste | ce qu'il coûte | ce qu'il fait |
+|---|---|---|
+| `envoyer_un_cadeau` (`maison`, `cible`) | `1,5 × √habitants` du pays qui le reçoit, 100 florins au moins | le souvenir `cadeau` ; un par an et par pays |
+| `proposer_alliance` (`maison`, `cible`) | 20 de Sceau, quelle que soit la réponse | une demande (`World.demandes`) |
+| `garantir` (`maison`, `cible`) | 15 de Sceau | la garantie, donnée à un pays qui ne peut pas tenir plus d'hommes que soi |
+| `rompre_alliance` (`maison`, `cible`) | 10 de Renom | l'alliance ou la garantie finit ; un souvenir, et une trêve d'un an |
+| `appeler_aux_armes` (`maison`, `cible`, `guerre`) | rien | une demande à un allié ; un appel par allié et par guerre |
+| `se_retirer` (`maison`, `guerre`) | 10 de Renom | un allié quitte la guerre : son alliance finit, une trêve de cinq ans le lie à chaque ennemi |
+| `repondre_a_une_demande` (`maison`, `demande`, `accepte`) | | la réponse, acceptée ou refusée |
+
+Les points de Sceau et les florins d'un geste déposé sont gardés jusqu'au tick
+(`intentions.sceau_libre`, `intentions.pieces_libres`). Une demande sans réponse après vingt jours vaut un
+refus ; close, elle reste un an.
+
+**Une guerre déclarée** (`la_guerre_est_declaree`) :
+
+1. laisse son souvenir au pays attaqué et l'inquiétude à ses voisins ;
+2. entre deux membres d'un même ensemble, coûte 15 de Droit à l'agresseur et l'estime des autres membres,
+   surtout de celui qui le mène (l'empereur) ;
+3. appelle aussitôt les alliés, les garants et le suzerain du pays attaqué, sauf ceux qui ne peuvent pas
+   venir : déjà dans cette guerre, liés à l'ennemi par l'hommage, par un même suzerain ou par une trêve, ou
+   qu'aucune route n'y mène (la mer ne se passe pas).
+
+L'allié qui accepte entre dans la guerre. Celui qui refuse, ou se tait, perd 10 de Renom et l'alliance.
+**L'agresseur** appelle qui il veut de ses alliés : aucun n'a promis d'attaquer, et celui qui reste chez
+lui ne perd qu'un peu d'estime. Une demande qui ne tient plus quand la réponse arrive se refuse sans rien
+coûter.
+
+**Une promesse finit d'elle-même** (`avancer`) quand la guerre oppose les deux pays, quand l'un prête
+hommage à l'autre, quand l'un ne tient plus aucun lieu, ou quand un pays a promis aux deux camps d'une
+guerre : il garde la promesse faite au camp attaqué. Tant qu'un appel attend sa réponse, il n'a pas choisi.
+On ne s'allie pas à qui combat un pays qu'on a promis de défendre. `World.alliances_finies` garde un an
+quand, pourquoi et par qui (`maisons`, `sorte`, `debut`, `fin`, `cause`, `par`).
+
+**Ce que pèse une alliance** pour celui à qui on la propose (`peser_une_alliance`, `{accepte, total,
+raisons}`) : il accepte à partir de 0.
+
+| raison | points |
+|---|---|
+| `engagement` | −25 |
+| `opinion` | 0,6 × ce qu'il pense de l'autre |
+| `menace_commune` | 25 si un pays menace les deux, ou si l'autre combat une de ses menaces |
+| `forces` | 15 × l'écart des hommes que chacun peut tenir |
+| `eloignement` | −1,5 par jour de marche au-delà de dix, −45 au plus |
+| `alliances` | −15 par allié qu'il a déjà, −8 par allié de l'autre |
+| `guerres` | −30 par guerre que l'autre mène contre d'autres ennemis que les siens |
+| `ennemi_d_un_proche` | −60 si l'autre combat son suzerain ou un de ses alliés |
+
+**Ce que pèse un appel aux armes** (`peser_un_appel`) :
+
+| raison | points |
+|---|---|
+| `parole_en_defense`, `parole_en_attaque` | 40 pour défendre, 10 pour attaquer |
+| `opinion`, `opinion_de_l_ennemi` | 0,5 et −0,3 × ce qu'il pense de l'un et de l'autre |
+| `forces` | 30 × l'écart des hommes des deux camps, lui compris |
+| `eloignement` | −1 par jour de marche au-delà de quinze, −60 au plus : jusqu'à l'ennemi pour attaquer, jusqu'au plus proche de l'ami ou de l'ennemi pour défendre |
+| `guerres` | −30 par autre guerre où il combat |
+| `ami_de_l_ennemi` | −40 si l'ennemi est aussi son allié |
+| `sans_pieces` | −20 si son trésor ne paie pas six mois deux cents hommes en plus de ses dépenses |
+
+**Une menace** (`Lecture.menaces`) est un pays plus fort, à moins de 25 jours de marche, qui combat le sien
+ou aurait une raison de l'attaquer, hors de ses alliés, de son suzerain et de ses vassaux.
+
+**Ce qui retient l'IA d'attaquer** (`diplomatie_ia.retenues`). Un pays qui a une raison de guerre ne la
+déclare que si aucune de ces réponses n'est oui ; l'écran lit la même liste, avec les noms de ceux qui
+viendraient :
+
+| retenue | oui quand |
+|---|---|
+| `alliance`, `treve`, `suzerain` | une promesse, une trêve ou l'hommage lie les deux pays |
+| `guerre` | il fait déjà une guerre |
+| `distance` | aucune place de l'autre n'est à moins de 25 jours de marche |
+| `opinion` | il pense au moins 10 de l'autre |
+| `forces` | ses hommes et ceux des alliés qui viendraient ne font pas 1,3 fois ceux de l'autre |
+| `defenseurs` | ni 1,3 fois ceux de l'autre et de ceux qui viendraient le défendre |
+| `droit` | tous deux sont du même ensemble, et son Droit est sous 50 |
+| `paix` | sa dernière guerre est trop récente : `ia.annees_de_paix` (« La guerre »), trois ans contre un pays que nul ne défendrait et deux fois plus faible ; une revendication n'attend pas |
+
+**L'IA** (`diplomatie_ia.decider`) parcourt les pays qui traitent, jamais celui du joueur. Le lendemain
+d'une demande, un pays accepte ce qui pèse au moins 0. En guerre, il appelle un allié par jour, s'il
+viendrait. Une fois par mois, au jour de sa part, il fait au plus un geste, le premier qui a une raison :
+rompre avec un allié dont il pense moins de −25 ; quitter une guerre où l'appel ne pèserait plus que −40 ;
+garantir un voisin plus faible que menace le même pays que lui ; proposer une alliance au plus fort de ceux
+que tous deux voudraient (trois au plus) ; envoyer un cadeau, avec ce qui dépasse sa réserve, à celui dont
+il ne manque que l'estime, pour une alliance ou pour la paix. Il ne propose rien au joueur moins de six
+mois après sa dernière demande.
+
+**Mesuré** (dix ans avec l'IA, graines 0 et 1) : les 7 alliances de 1400 sont 19 ou 20 dix ans plus tard,
+avec 9 à 11 garanties ; aucun pays n'a plus de deux alliés, le plus grand groupe en compte trois, et nul
+n'est lié aux deux camps d'une guerre. Aux 5 guerres de 1400 s'en ajoutent 10 ou 11, une demi-douzaine
+d'alliés y entrent. La Savoie qui ne fait rien garde ses 31 terres tant que la Bourgogne est son alliée ;
+sans elle, la France l'attaque en novembre 1403, la Castille la suit, 8 terres tombent en 1404 et la guerre
+s'épuise en 1406. L'IA prend 22 à 29 ms par jour, contre 14 à 18 sans la diplomatie.
+
+**Niveau 3**, pas simulé : les clauses secrètes, les otages, les ambassades en route (un cadeau fait plaisir
+dès son départ), la part de butin d'un allié, l'arbitrage d'un tiers. Les mariages viennent avec la dynastie.
 
 ## La bataille
 
@@ -6784,7 +6953,7 @@ monde sans être déclaré dans `__init__` est refusé à l'écriture.
 | attribut | d'où il revient |
 |---|---|
 | `adjacency`, `carte`, `carte_meta`, `attribution_villes`, `parts_cultivees`, `populations_soutenables` | d'un monde chargé de la même carte (le socle), quelle que soit sa graine : la carte et les tables les disent, et le jeu ne les écrit jamais |
-| `_topologie_de_la_carte`, `_index_aretes_par_cellule` | caches que le moteur refait à la demande |
+| `_topologie_de_la_carte`, `_index_aretes_par_cellule`, `_registre_lu`, `_jours_de_marche` | caches que le moteur refait à la demande |
 
 `populations_bourg_amorcage`, `maisons`, `personnages` ou `routes_des_lieux`
 suivent la graine ou le jeu : ils se sauvent.
@@ -6932,3 +7101,6 @@ Les paramètres du tick sont définis comme constantes nommées dans
 `sim/constants.py`. Aucun littéral numérique de ces valeurs n'apparaît dans
 les fonctions de calcul de `sim/engine.py` ou `sim/world.py` (vérifiable
 via `sim/tests/test_no_hardcoded.py`).
+
+L'opinion, les promesses et leurs gestes se calculent dans `sim/diplomatie.py`,
+ce qu'en fait l'IA dans `sim/diplomatie_ia.py`, d'après `data/diplomatie.toml`.
