@@ -742,8 +742,8 @@ def test_le_service_sert_le_siege_l_assaut_et_ce_qui_en_reste():
 
 
 def _jours_d_assaut(assauts=True):
-    """Les durées des jours entiers du service avec l'IA, après le rodage ; `assauts` : chaque jour, 2 000 hommes d'une
-    institution que l'IA ne mène pas donnent l'assaut à Chambéry, que ses habitants défendent."""
+    """Les durées des jours entiers du service avec l'IA, après le rodage ; `assauts` : chaque jour, une institution que
+    l'IA ne mène pas donne à Chambéry, que ses habitants défendent, un assaut tel que l'IA en donne."""
     import gc
     from sim import service
     from sim.tests.mesure_du_tick import MESURES, RODAGE
@@ -762,9 +762,11 @@ def _jours_d_assaut(assauts=True):
                 bourg.population, monde.cells[CHAMBERY].population = 10925, monde.cells[CHAMBERY].population - bourg.population + 10925
                 if all(g.identifiant != 91 for g in monde.guerres):
                     monde.guerres = [*monde.guerres, G.Guerre(91, ASSIEGEANT, SAVOIE, jour)]
-                armee = _lever(monde, ASSIEGEANT, 2000, (CHAMBERY, 0), siege=CHAMBERY)
-                monde.sieges[CHAMBERY] = G.Siege(CHAMBERY, ASSIEGEANT, SAVOIE, jour - 1, 10925, travaux=Travaux(100, 2))
+                armee = _lever(monde, ASSIEGEANT, 4000, (CHAMBERY, 0), siege=CHAMBERY)
+                monde.sieges[CHAMBERY] = G.Siege(CHAMBERY, ASSIEGEANT, SAVOIE, jour - 1, 10925, travaux=Travaux(200, 2))
                 monde.assauts_ordonnes = [armee]
+                avis = S.avis(monde, _armee(monde, armee))
+                assert avis["pret"] and avis["rapport"] > REGLES.avis["rapport_de_l_ia"], avis
             serveur.jouer_un_tick()
             if assauts:
                 assert any(e.tick == jour and e.etat == "finie" and e.assaut is not None for e in monde.batailles), f"aucun assaut au jour {jour}"

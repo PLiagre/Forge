@@ -19,7 +19,7 @@ namespace Forge.Montagne
         public Func<int, LotDuSite> MaisonSur = _ => null; public Func<int, RuineLue> RuineSur = _ => null; public Func<LotDuSite, bool> Libre = _ => false; public Func<int, IReadOnlyList<(string metier, int ouvrage, int foyers)>> Foyers = _ => null;
         public Func<int, IReadOnlyList<(Personne p, string dit)>> Dehors = _ => new (Personne, string)[0]; public Func<long, (Personne p, string dit)> Suivi = _ => default;
 
-        public (string ouvrage, int lot)? Cible { get; private set; } // ce que le joueur a choisi ; `lot` : -1 du château et des murs
+        public (string ouvrage, int lot)? Cible { get; private set; } // ce que le joueur a choisi ; `lot` : -1 du château, des murs et de leur réparation
         public string Usage { get; private set; }                    // ce qu'il ferait de cette maison ; le sien, il l'améliore telle qu'elle est
         public long? Passant { get; private set; }                   // la clé de celui qu'il suit
         public int Version { get; private set; }                     // change avec tout ce qui s'écrit
@@ -43,8 +43,8 @@ namespace Forge.Montagne
         public void Suivre(long? passant) { Cible = null; Usage = null; Passant = passant; Changer(); }
         public void Choisir(string usage) { Usage = usage; Changer(); }
 
-        // Ce que l'ordre ferait de la cible : l'agrandir, y bâtir, l'améliorer telle qu'elle est, ou en changer le métier.
-        public string Ordre { get { if (!Maison) return MotsDesTravaux.AGRANDIR; var l = MaisonSur(Cible.Value.lot); return l == null ? MotsDesTravaux.BATIR : l.Usage == Usage ? MotsDesTravaux.AMELIORER : MotsDesTravaux.AMENAGER; } }
+        // Ce que l'ordre ferait de la cible : l'agrandir, la réparer, y bâtir, l'améliorer telle qu'elle est, ou en changer le métier.
+        public string Ordre { get { if (!Maison) return Cible?.ouvrage == ClientCite.REPARATION ? MotsDesTravaux.REPARER : MotsDesTravaux.AGRANDIR; var l = MaisonSur(Cible.Value.lot); return l == null ? MotsDesTravaux.BATIR : l.Usage == Usage ? MotsDesTravaux.AMELIORER : MotsDesTravaux.AMENAGER; } }
         // Le mot du bouton : un puits se creuse, une ruine se relève.
         public string NomDeLOrdre => Ordre != MotsDesTravaux.BATIR ? Ordre : Usage == ClientCite.PUITS ? MotsDesTravaux.CREUSER : RuineSur(Cible.Value.lot) != null ? MotsDesTravaux.RELEVER : MotsDesTravaux.BATIR;
         // Ce qu'il faut demander au monde pour chiffrer l'ordre ; nul s'il n'y a rien à chiffrer.
@@ -56,7 +56,7 @@ namespace Forge.Montagne
             get
             {
                 var (ouvrage, lot) = Cible.Value; string maison = Cite.Joueur; long cellule = Cite.CellId;
-                return Ordre == MotsDesTravaux.AGRANDIR ? ClientCite.Agrandir(maison, cellule, ouvrage) : Ordre == MotsDesTravaux.BATIR ? ClientCite.Batir(maison, cellule, lot, Usage) : Ordre == MotsDesTravaux.AMELIORER ? ClientCite.Ameliorer(maison, cellule, lot) : ClientCite.Amenager(maison, cellule, lot, Usage);
+                return Ordre == MotsDesTravaux.REPARER ? ClientCite.Reparer(maison, cellule) : Ordre == MotsDesTravaux.AGRANDIR ? ClientCite.Agrandir(maison, cellule, ouvrage) : Ordre == MotsDesTravaux.BATIR ? ClientCite.Batir(maison, cellule, lot, Usage) : Ordre == MotsDesTravaux.AMELIORER ? ClientCite.Ameliorer(maison, cellule, lot) : ClientCite.Amenager(maison, cellule, lot, Usage);
             }
         }
     }

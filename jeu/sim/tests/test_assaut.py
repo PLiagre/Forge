@@ -7,6 +7,8 @@ import copy
 import json
 import math
 from collections import Counter
+from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
@@ -16,6 +18,7 @@ from sim.capitaine_d_assaut import ordres_d_assaut
 from sim.tests.assauts_a_la_main import (
     REGLES, chambery, cote, monter, moyens_d_une_armee, prises, sur_un_escarpement, ville)
 
+FIGEE = Path(__file__).resolve().parents[3] / "3d/unity/Assets/ForgeLocal3D/Pont/Tests/assaut-chambery.json"
 GRAINES = 8
 R = REGLES.assaut
 
@@ -586,3 +589,42 @@ def test_sans_place_le_document_ne_dit_rien_d_un_assaut():
     assert "place" not in lu["champ"] and "place" not in lu["deroulement"][0]
     assert not {"lieu", "voie", "pan", "echelles", "franchis"} & set(lu["deroulement"][0]["troupes"][0])
     assert "origine" not in lu["troupes"][0]
+
+
+# --- La réponse figée ------------------------------------------------------------------------
+
+def reponse_figee():
+    """Un assaut de Chambéry où tout arrive : le pan 9 près de tomber, la Porte Reine entamée, une maison sur deux debout.
+    Le joueur place deux de ses troupes, puis rend la défense à son capitaine."""
+    porte = next(p for p in P.dresser(chambery()).portes if p.nom == "Porte Reine")
+    bataille = monter(chambery(), 2000, 900, 6, moyens_d_une_armee(2000, machines=(9, 9)), (("pan", 9, 0.0015), ("porte", porte.rang, 0.15)),
+                      tuple(range(0, 544, 2)), ("capitaine", "joueur"), suivie=True)
+    a_pied = [t for t in bataille.camp_de(1) if t.arme == B.PIETONS]
+    ordre(bataille, a_pied[0], "garnir", cible=10)
+    x, y = bataille.champ.place.noeuds[bataille.champ.place.coeur]
+    ordre(bataille, a_pied[-1], "avancer", x_m=x, y_m=y)
+    B.jouer(bataille, 30)
+    bataille.camps = tuple(replace(camp, commande=B.CAPITAINE) for camp in bataille.camps)
+    for t in bataille.camp_de(1):
+        t.du_joueur = False
+    return B.document_de_la_bataille(B.jouer(bataille))
+
+
+def _figer_en_texte():
+    return json.dumps(reponse_figee(), ensure_ascii=False, separators=(",", ":"), sort_keys=True) + "\n"
+
+
+def test_la_reponse_figee_est_celle_du_moteur():
+    """Elle se refait par `python3 -c "from sim.tests.test_assaut import figer; figer()"`, depuis `jeu/`."""
+    assert FIGEE.stat().st_size <= 1_000_000
+    figee = json.loads(FIGEE.read_text(encoding="utf-8"))
+    assert figee == json.loads(_figer_en_texte())
+    assert figee["etat"] == "finie" and figee["issue"]["vainqueur"] == 0 and figee["champ"]["place"]["nom"] == "Chambéry"
+    assert {f["genre"] for p in figee["deroulement"] for f in p["faits"]} >= {
+        "escalade", "breche", "porte_brisee", "porte_ouverte", "feu", "deroute", "ralliement", "sortie"}
+    assert {o["ordre"] for o in figee["ordres"]} >= {"garnir", "escalader", "enfoncer", "avancer"}
+    assert {o["de"] for o in figee["ordres"]} == {"joueur", "capitaine"}
+
+
+def figer():
+    FIGEE.write_text(_figer_en_texte(), encoding="utf-8", newline="\n")

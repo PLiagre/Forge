@@ -10,7 +10,7 @@ namespace Forge.Montagne
     // Chaque nombre vient du devis ou du chantier servis.
     public static class MotsDesTravaux
     {
-        public const string BATIR = "Bâtir", AMELIORER = "Améliorer", AMENAGER = "Aménager", AGRANDIR = "Agrandir", RELEVER = "Relever", CREUSER = "Creuser";
+        public const string BATIR = "Bâtir", AMELIORER = "Améliorer", AMENAGER = "Aménager", AGRANDIR = "Agrandir", RELEVER = "Relever", CREUSER = "Creuser", REPARER = "Réparer", REPARATION = "Réparation des murs";
 
         // ---------- Ce qu'on a choisi ----------
 
@@ -24,7 +24,21 @@ namespace Forge.Montagne
         // Une maison par son niveau et ce qu'on y fait.
         public static string Nommer(CiteLue c, int niveau, string usage) => usage == ClientCite.PUITS ? c.Usages[usage] : c.Niveaux[niveau - 1] + ", " + c.Usages[usage].ToLowerInvariant();
         // Ce qu'un chantier bâtit.
-        public static string Nommer(ChantierLu c, CiteLue cite, SiteLu s) => c.Ouvrage == ClientCite.FORTERESSE ? "Château : " + MotsDuPlan.EnMinuscule(s.EtapesDeLaForteresse[c.Vers - 1]) : c.Ouvrage == ClientCite.ENCEINTE ? s.Enceintes[c.Vers - 1].Nom : Nommer(cite, c.Vers, c.Usage);
+        public static string Nommer(ChantierLu c, CiteLue cite, SiteLu s) => c.Ouvrage == ClientCite.FORTERESSE ? "Château : " + MotsDuPlan.EnMinuscule(s.EtapesDeLaForteresse[c.Vers - 1]) : c.Ouvrage == ClientCite.ENCEINTE ? s.Enceintes[c.Vers - 1].Nom : c.Ouvrage == ClientCite.REPARATION ? REPARATION : Nommer(cite, c.Vers, c.Usage);
+
+        // ---------- Les murs abîmés ----------
+
+        // Où est un pan de mur : près de la porte la plus proche de son milieu.
+        public static string Situer(DegatLu d, CiteLue c, SiteLu s)
+        {
+            if (d.Genre == ClientCite.PORTE) return d.Nom ?? "Porte du château"; string pres = null; double loin = double.MaxValue; foreach (var (nom, ou) in s.Enceintes[c.Enceinte - 1].Portes) { double x = ou.x - d.X, y = ou.y - d.Y, m = x * x + y * y; if (m < loin) { loin = m; pres = nom; } } return pres == null ? "Mur" : "Mur, près de : " + pres;
+        }
+        public static string Etat(DegatLu d) => d.Reste > 0 ? d.Genre == ClientCite.PORTE ? "entamée" : "entamé" : d.Genre == ClientCite.PORTE ? "brisée" : "percé";
+        // Les pires d'abord : ce qui est ouvert, puis ce qui en tient le moins.
+        public static List<LigneDite> DesDegats(CiteLue c, SiteLu s) => c.Degats.OrderBy(d => d.Reste).ThenBy(d => d.Genre, StringComparer.Ordinal).ThenBy(d => d.Rang).Select(d => new LigneDite
+        {
+            Cle = "degat:" + d.Genre + ":" + d.Rang, Icone = SignesDeLaVille.MURS, Libelle = Situer(d, c, s), Mesures = new[] { Etat(d) }, Part = (float)d.Reste, Ton = d.Reste > 0 ? Ton.Attention : Ton.Mauvais, Note = "Abîm" + (d.Genre == ClientCite.PORTE ? "ée " : "é ") + IlYA(d.IlYAJours) + ". Il en tient encore " + MotsDuLivre.Centieme(d.Reste) + ".",
+        }).ToList();
 
         // ---------- Un devis ----------
 

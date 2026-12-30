@@ -369,14 +369,20 @@ def travailler(monde) -> None:
     if not monde.carte:
         return
     for cell_id, siege in sorted(monde.sieges.items()):
-        armees = assiegeantes(monde, cell_id)
-        if not armees or siege.debut >= monde.ticks_ecoules or not entree_de(monde, cell_id).muree:
-            continue
-        regles, avant = charger_regles(), siege.travaux or Travaux()
-        travaux = _batir(monde, cell_id, avant, sum(a.hommes for a in armees), regles)
-        if avant.machines:
-            travaux = _battre(monde, cell_id, travaux, regles)
-        monde.sieges[cell_id] = replace(monde.sieges[cell_id], travaux=travaux)
+        if siege.debut < monde.ticks_ecoules:
+            travailler_devant(monde, cell_id)
+
+
+def travailler_devant(monde, cell_id) -> None:
+    """Le jour de travail d'une seule place."""
+    armees = assiegeantes(monde, cell_id)
+    if not armees or not entree_de(monde, cell_id).muree:
+        return
+    regles, avant = charger_regles(), monde.sieges[cell_id].travaux or Travaux()
+    travaux = _batir(monde, cell_id, avant, sum(a.hommes for a in armees), regles)
+    if avant.machines:
+        travaux = _battre(monde, cell_id, travaux, regles)
+    monde.sieges[cell_id] = replace(monde.sieges[cell_id], travaux=travaux)
 
 
 # --- L'assaut ------------------------------------------------------------------------------

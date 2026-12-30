@@ -26,6 +26,7 @@ from sim.model import (contenus_des_paniers, ecrire_habitants_par_metier, efface
                        lire_habitants_par_metier)
 from sim.plan import Plan, Rue
 from sim.service import ServeurMonde
+from sim.siege import Degat
 from sim.site1400 import site_de, villes_dessinees
 from sim.tests.test_monde import requete_service
 from sim.world import World
@@ -745,7 +746,8 @@ def _arrondi(valeur):
 
 
 def reponses_figees():
-    """nom → réponse : une cité où tout arrive à la fois, un puits creusé, une maison brûlée et deux fièvres comprises, et les neuf sortes de devis."""
+    """nom → réponse : une cité où tout arrive à la fois, un puits creusé, une maison brûlée, deux fièvres et un mur percé compris, et les dix
+    sortes de devis."""
     monde = World.charger(rng_seed=0)
     monde.greniers[SAVOIE][NOURRITURE] = 1e6
     monde.maison_du_joueur = SAVOIE
@@ -767,6 +769,10 @@ def reponses_figees():
         _jour(monde)
     fermee = _fermee(monde)
     recevoir_intention(monde, _amenager(fermee, "tannerie"))
+    # Un assaut a percé le mur au levant de la Porte Reine, et entamé cette porte.
+    monde.degats = {CHAMBERY: (Degat("pan", 48.0, -187.0, 0.0, monde.ticks_ecoules), Degat("porte", 12.0, -190.0, 0.4, monde.ticks_ecoules))}
+    reparation = C.devis(monde, SAVOIE, CHAMBERY, C.REPARATION)
+    recevoir_intention(monde, {"type": "reparer_les_murs", "maison": SAVOIE, "cell": CHAMBERY})
     for _ in range(2):
         _jour(monde)
     recevoir_intention(monde, _batir(deuxieme, "etable"))
@@ -775,7 +781,7 @@ def reponses_figees():
     pres_du_puits = min(_nus(monde), key=lambda lot: math.dist(T.facade(lots[lot]), (place["x"], place["y"])))
     cite = C.document_de_la_cite(monde, CHAMBERY)
     maison, murs = ("maison", troisieme, "logis"), ("enceinte",)
-    devis = {"accepte": C.devis(monde, SAVOIE, CHAMBERY, *maison), "ouvrage": C.devis(monde, SAVOIE, CHAMBERY, *murs),
+    devis = {"reparation": reparation, "accepte": C.devis(monde, SAVOIE, CHAMBERY, *maison), "ouvrage": C.devis(monde, SAVOIE, CHAMBERY, *murs),
              "sans_place": C.devis(monde, SAVOIE, CHAMBERY, "maison", premier),
              "atelier": C.devis(monde, SAVOIE, CHAMBERY, "maison", troisieme, "forge"),
              "salissant": C.devis(monde, SAVOIE, CHAMBERY, "maison", pres_du_puits, "tannerie"),
@@ -791,9 +797,11 @@ def test_les_reponses_figees_des_tests_d_unity_sont_celles_du_service():
     """Elles se refont par `py -c "from sim.tests.test_cite import figer; figer()"`, depuis `jeu/`."""
     reponses = reponses_figees()
     cite, devis = reponses["cite-chambery.json"], reponses["cite-chambery-devis.json"]
-    assert [(c["ouvrage"], c["amenagement"]) for c in cite["chantiers"]] == [("maison", False), ("forteresse", False), ("maison", True)] and cite["promis"] and cite["effets"]
+    assert [(c["ouvrage"], c["amenagement"]) for c in cite["chantiers"]] == [("maison", False), ("forteresse", False), ("maison", True), ("reparation", False)] and cite["promis"] and cite["effets"]
     assert {nom: d["geste"] for nom, d in devis.items()} == {"accepte": "batir", "atelier": "batir", "salissant": "batir", "puits": "batir", "ruine": "batir", "sans_grain": "batir",
-                                                             "ouvrage": "ameliorer", "sans_place": "ameliorer", "amenagement": "amenager"}
+                                                             "ouvrage": "ameliorer", "sans_place": "ameliorer", "amenagement": "amenager", "reparation": "reparer"}
+    assert [(d["genre"], d["rang"], d["nom"], d["il_y_a_jours"]) for d in cite["degats"]] == [("pan", 9, None, 2), ("porte", 2, "Porte Reine", 2)]
+    assert devis["reparation"]["refus"] is None and devis["reparation"]["pierre_kg"] > devis["reparation"]["bois_kg"] > 0 and not devis["reparation"]["effets"]
     (ruine,), (puits,) = cite["ruines"], cite["puits"]
     assert ruine["etages"] > 0 < ruine["il_y_a_jours"] and puits not in {m["lot"] for m in cite["maisons"]} and ruine["lot"] == devis["ruine"]["lot"]
     assert [(a["sorte"], a["lots"], a["nombre"]) for a in cite["avis"]] == [("feu", [ruine["lot"]], 1), ("fievre", [], 1), ("fievre", [puits], 12)]

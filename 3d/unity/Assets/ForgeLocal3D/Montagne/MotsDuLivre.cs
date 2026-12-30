@@ -178,7 +178,7 @@ namespace Forge.Montagne
         {
             switch (g.Geste)
             {
-                case "ameliorer_une_maison": return "Cabinet/ameliorer"; case "agrandir_la_ville": return SignesDeLaVille.Ouvrage(g.Ouvrage, null); case "ouvrir_grenier": return SignesDeLaVille.GRENIER; case "donner_une_consigne": return SignesDeLaVille.CONSIGNE; default: return SignesDeLaVille.Usage(g.Usage);
+                case "ameliorer_une_maison": return "Cabinet/ameliorer"; case "agrandir_la_ville": return SignesDeLaVille.Ouvrage(g.Ouvrage, null); case "reparer_les_murs": return SignesDeLaVille.MURS; case "ouvrir_grenier": return SignesDeLaVille.GRENIER; case "donner_une_consigne": return SignesDeLaVille.CONSIGNE; default: return SignesDeLaVille.Usage(g.Usage);
             }
         }
         static string LeGeste(GesteDuLivre g, CiteLue c)
@@ -187,7 +187,7 @@ namespace Forge.Montagne
             switch (g.Geste)
             {
                 case "batir_sur_un_lot": return g.Usage == ClientCite.PUITS ? "Creuser un puits" : "Bâtir : " + (usage ?? "maison"); case "amenager_une_maison": return "Aménager : " + (usage ?? "maison"); case "ameliorer_une_maison": return "Améliorer une maison";
-                case "agrandir_la_ville": return g.Ouvrage == ClientCite.FORTERESSE ? "Agrandir le château" : "Agrandir les murs"; case "ouvrir_grenier": return "Ouvrir le grenier" + (g.Kg > 0 ? " : " + Peser(g.Kg) : "");
+                case "agrandir_la_ville": return g.Ouvrage == ClientCite.FORTERESSE ? "Agrandir le château" : "Agrandir les murs"; case "reparer_les_murs": return "Réparer les murs"; case "ouvrir_grenier": return "Ouvrir le grenier" + (g.Kg > 0 ? " : " + Peser(g.Kg) : "");
                 case "donner_une_consigne":
                     if (g.Reserve >= 0) return g.Reserve == 0 ? "Consigne : aucune réserve" : "Consigne : garder " + TexteDuMonde.Jours(g.Reserve) + " de grain"; if (g.Confies != null) return "Consigne aux syndics";
                     return string.IsNullOrEmpty(g.DAbord) ? "Consigne : aucun métier d'abord" : "Consigne : " + (c.Usages.TryGetValue(g.DAbord, out string d) ? d.ToLowerInvariant() : "un atelier") + " d'abord";
@@ -201,7 +201,7 @@ namespace Forge.Montagne
             {
                 case "atelier_du_bien_qui_manque": case "metier_du_bien_qui_manque": return "Pour le bien qui manquait le plus."; case "forteresse_quand_le_grenier_deborde": case "enceinte_quand_le_grenier_deborde": return "Le grenier débordait.";
                 case "maison_neuve_quand_les_gens_arrivent": return "Des gens arrivaient, sans logis."; case "la_plus_pauvre_maison_s_ameliore": return "C'était la plus pauvre."; case "secours_apres_faim": return "La ville avait faim.";
-                case "maison_brulee_se_releve": return "Elle avait brûlé."; case "puits_ou_l_eau_est_loin": return "Trop de foyers y allaient loin chercher l'eau."; default: return null;
+                case "murs_perces_se_reparent": return "Un assaut les avait ouverts."; case "maison_brulee_se_releve": return "Elle avait brûlé."; case "puits_ou_l_eau_est_loin": return "Trop de foyers y allaient loin chercher l'eau."; default: return null;
             }
         }
 
