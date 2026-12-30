@@ -179,6 +179,7 @@ class World:
         maisons    : tuple initial de fiches gelées, jamais consulté au tick.
         greniers   : identifiant de maison → panier (marchandise → kg), vide au chargement.
         parts      : identifiant de maison → fraction commune à ses lieux.
+        monnaie    : les pièces du monde, `sim.monnaie.Monnaie` ; None pour un monde construit à la main.
         pertes_kg  : cumul des kilogrammes retirés des greniers, 0 tant qu'aucune perte.
         routes_des_lieux : (cell_id, rang) → route jusqu'au siège du maître.
                      Calculée une fois au chargement, absente de to_dict,
@@ -224,6 +225,17 @@ class World:
         liens_des_maisons : id de maison → `sim.raisons.Lien` (suzerain et ensembles que disent
                      ses puissances), dérivé au chargement, hors de to_dict ; {} à la main. Un
                      hommage y ajoute son suzerain.
+        alliances  : ce que les pays se sont promis (`sim.diplomatie.Alliance`) : les alliances de 1400 posées
+                     au chargement, puis celles qu'ils jurent et les garanties qu'ils donnent ; dans
+                     to_dict s'il y en a une.
+        alliances_finies : les promesses finies depuis moins d'un an : `{maisons, sorte, debut, fin, cause, par}` ;
+                     dans to_dict s'il y en a une.
+        souvenirs  : ce que chaque pays retient des actes d'un autre (`sim.diplomatie.Souvenir`), jusqu'à
+                     ce qu'ils s'effacent ; dans to_dict s'il y en a un.
+        demandes   : les alliances proposées et les appels aux armes (`sim.diplomatie.Demande`), avec leur
+                     réponse ; dans to_dict s'il y en a une.
+        demandes_deposees : le nombre de demandes faites depuis le départ, qui numérote la suivante ;
+                     dans to_dict s'il n'est pas nul.
         propositions : les paix proposées des guerres ouvertes (`sim.paix.Proposition`), par
                      identifiant ; dans to_dict s'il y en a une.
         propositions_deposees : le nombre de propositions entrées depuis le départ, qui numérote
@@ -279,6 +291,7 @@ class World:
         self.chefs = {}
         self.greniers = {}
         self.parts = {}
+        self.monnaie = None
         self.pertes_kg = 0.0
         self.routes_des_lieux = {}
         from sim.convois import TableDus
@@ -303,6 +316,11 @@ class World:
         self.treves = []
         self.revendications = ()
         self.liens_des_maisons = {}
+        self.alliances = []
+        self.alliances_finies = []
+        self.souvenirs = []
+        self.demandes = []
+        self.demandes_deposees = 0
         self.armees = []
         self.armees_levees = 0
         self.prises = []
@@ -481,6 +499,9 @@ class World:
         monde.dus_des_vassaux = dus_des_vassaux(monde, places)
         monde.greniers = {maison.id: {} for maison in monde.maisons}
         monde.parts = {maison.id: constantes.PART_COUTUMIERE for maison in monde.maisons}
+        from sim import monnaie
+
+        monnaie.installer(monde)
         from sim.places import ancres_des_bourgs
 
         monde.ancres_des_bourgs = ancres_des_bourgs(monde)
@@ -526,6 +547,8 @@ class World:
         parts = {i: p for i, p in sorted(self.parts.items()) if p != constantes.PART_COUTUMIERE}
         if parts:
             document["parts"] = parts
+        if self.monnaie is not None:
+            document["monnaie"] = self.monnaie.en_document()
         if self.convois:
             from sim import prelevement
             document["convois"] = prelevement.charges_en_route(self)
@@ -563,6 +586,16 @@ class World:
             document["guerres"] = [g.en_document() for g in self.guerres]
         if self.treves:
             document["treves"] = [t.en_document() for t in self.treves]
+        if self.alliances:
+            document["alliances"] = [a.en_document() for a in self.alliances]
+        if self.alliances_finies:
+            document["alliances_finies"] = [dict(finie) for finie in self.alliances_finies]
+        if self.souvenirs:
+            document["souvenirs"] = [s.en_document() for s in self.souvenirs]
+        if self.demandes:
+            document["demandes"] = [d.en_document() for d in self.demandes]
+        if self.demandes_deposees:
+            document["demandes_deposees"] = self.demandes_deposees
         if self.armees:
             document["armees"] = [a.en_document() for a in self.armees]
         if self.armees_levees:

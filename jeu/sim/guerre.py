@@ -6,8 +6,9 @@ qu'elle écrit au monde quand elle s'applique. Les chiffres vivent dans
 `data/guerre.toml` (niveau 2) ; les raisons de guerre, la paix entre maisons
 liées et la table de 1400 sont dans `sim/raisons.py`.
 
-Une guerre oppose deux pays, et les vassaux suivent leur suzerain. Ce qu'une maison
-tient sous les armes se borne à une part des habitants de son pays.
+Une guerre oppose deux pays et ceux qui viennent les aider (`sim/diplomatie.py`), et les
+vassaux suivent leur suzerain. Ce qu'une maison tient sous les armes se borne à une part
+des habitants de son pays.
 
 Les soldats sont des habitants : la levée les retire de leurs lieux et des
 paysans de leur cellule, le renvoi les rend à leur lieu d'origine, comme
@@ -20,6 +21,7 @@ ouverts, et le monde tient le compte du siège (`Siege`) jusqu'à sa levée ou l
 chute.
 """
 from dataclasses import dataclass, replace
+import functools
 import heapq
 import math
 from pathlib import Path
@@ -27,10 +29,11 @@ from pathlib import Path
 import sim.constants as _constantes
 from sim import flux as _flux
 from sim import modificateurs as _modificateurs
+from sim import monnaie as _monnaie
 from sim.lecture_toml import lire_toml
 from sim.model import (_NoBadSpatialField, ecrire_habitants_par_metier, ecrire_maitre, ecrire_stock_marchandise,
                        lire_habitants_par_metier, lire_stock_marchandise)
-from sim.raisons import (GuerreInvalide, Raison, chaine, en_conflit, index_des_maisons,
+from sim.raisons import (GuerreInvalide, Raison, chaine, couples, en_conflit, index_des_maisons,
                          lire_le_dossier, pays_du_registre, tete_du_pays, treve_entre, verifier_paix_interieure)
 
 _CHEMIN = Path(__file__).parents[1] / "data" / "guerre.toml"
@@ -38,7 +41,7 @@ GRANDEUR_LEVEE = "levee"
 GRANDEUR_SIEGE = "siege"
 _SECTIONS = {
     "levee": {"part_maximale", "batiment", "part_du_pays", "hommes_maximum"},
-    "marche": {"km_par_jour"},
+    "marche": {"km_par_jour", "relief"},
     "vivres": {"ration_kg_par_homme_par_jour", "part_prise_par_jour"},
     "siege": {"jours_de_faim_avant_la_chute", "dette_maximale_rations", "fuite_a_l_arrivee",
               "fuite_par_jour_de_faim"},
@@ -71,6 +74,8 @@ class Regles:
     part_maximale_levee: float
     batiment_de_levee: str
     vitesse_marche_km_par_jour: float
+    # relief → ce qu'une armée y garde de son allure de plaine.
+    relief_de_marche: dict
     ration_kg_par_homme_par_jour: float
     part_prise_par_jour: float
     jours_de_faim_avant_la_chute: int
@@ -88,18 +93,24 @@ class Regles:
 
 @dataclass(frozen=True)
 class Guerre(_NoBadSpatialField):
-    """Une guerre : la maison qui l'a déclarée, celle qu'elle vise, son tick et sa raison."""
+    """Une guerre : la maison qui l'a déclarée, celle qu'elle vise, son tick et sa raison.
+
+    `allies` : `(maison, tête du camp qu'elle aide, tick de son entrée)`, dans l'ordre de leur entrée. Seules les
+    deux têtes traitent la paix, pour tout leur camp (`sim/paix.py`).
+    """
 
     identifiant: int
     agresseur: str
     defenseur: str
     debut: int
     raison: Raison | None = None
+    allies: tuple = ()
 
     def en_document(self) -> dict:
         return {"identifiant": self.identifiant, "agresseur": self.agresseur,
                 "defenseur": self.defenseur, "debut": self.debut,
-                "raison": None if self.raison is None else self.raison.en_document()}
+                "raison": None if self.raison is None else self.raison.en_document(),
+                "allies": [{"maison": maison, "tete": tete, "depuis": depuis} for maison, tete, depuis in self.allies]}
 
 
 @dataclass(frozen=True)
@@ -187,6 +198,14 @@ def _nombre(valeur, ou, minimum, maximum=None, strict=True):
     return float(valeur)
 
 
+def _lire_le_relief(brute) -> dict:
+    """relief → part de l'allure de plaine : tous les reliefs de la carte, et eux seuls."""
+    connus = _constantes.facteurs_transport_par_relief()
+    if not isinstance(brute, dict) or set(brute) != set(connus):
+        raise GuerreInvalide(f"marche.relief : {sorted(connus)} attendus, reçu {brute!r}")
+    return {relief: _nombre(brute[relief], f"marche.relief.{relief}", 0, 1) for relief in sorted(brute)}
+
+
 def lire_regles(document, types=None) -> Regles:
     """Valide un document déjà lu ; le bâtiment de la levée existe dans les bâtiments de province."""
     if not isinstance(document, dict):
@@ -217,6 +236,7 @@ def lire_regles(document, types=None) -> Regles:
         _nombre(document["levee"]["part_maximale"], "levee.part_maximale", 0, 1),
         batiment,
         _nombre(document["marche"]["km_par_jour"], "marche.km_par_jour", 0),
+        _lire_le_relief(document["marche"]["relief"]),
         _nombre(document["vivres"]["ration_kg_par_homme_par_jour"], "vivres.ration_kg_par_homme_par_jour", 0),
         _nombre(document["vivres"]["part_prise_par_jour"], "vivres.part_prise_par_jour", 0, 1, strict=False),
         entiers["siege", "jours_de_faim_avant_la_chute"], entiers["ia", "jours_de_marche_max"],
@@ -231,6 +251,29 @@ def lire_regles(document, types=None) -> Regles:
 
 def charger_regles(chemin=None) -> Regles:
     return lire_regles(lire_toml(chemin if chemin is not None else _CHEMIN))
+
+
+# --- L'allure d'une armée ---------------------------------------------------------
+
+@functools.lru_cache(maxsize=None)
+def _allures_par_relief() -> dict:
+    """`Regles.relief_de_marche`, lue une fois : chaque arête d'une route la demande."""
+    return charger_regles().relief_de_marche
+
+
+def _allure(carte, cell_id) -> float:
+    """Ce que le relief de la cellule laisse à une armée de son allure de plaine."""
+    relief = (carte.get(cell_id) or {}).get("relief")
+    allures = _allures_par_relief()
+    if relief not in allures:
+        raise GuerreInvalide(f"cellule {cell_id} : relief {relief!r} inconnu")
+    return allures[relief]
+
+
+def longueur_de_marche(monde, a, b) -> float:
+    """Les kilomètres freinés d'une arête pour une armée : sa longueur, à l'allure du plus rude des deux reliefs."""
+    from sim.convois import _longueur_arete
+    return _longueur_arete(monde, a, b, _allure)
 
 
 # --- Lire le monde --------------------------------------------------------------
@@ -252,9 +295,10 @@ def _paysans(cellule) -> int:
 
 def en_guerre(monde, a, b, declarees=(), par_id=None) -> bool:
     """Vrai si une guerre, déclarée ou déposée (`declarees` : couples en attente), oppose une maison de
-    la chaîne de `a` à une maison de la chaîne de `b` : les vassaux suivent leur suzerain, et la guerre
-    d'un vassal n'engage pas son suzerain. `par_id` (id → fiche) se donne quand on appelle en boucle."""
-    paires = [(g.agresseur, g.defenseur) for g in monde.guerres]
+    la chaîne de `a` à une maison de la chaîne de `b` : les vassaux suivent leur suzerain, les alliés le camp
+    qu'ils aident, et la guerre d'un vassal n'engage pas son suzerain. `par_id` (id → fiche) se donne quand on
+    appelle en boucle."""
+    paires = couples(monde.guerres)
     if not paires and not declarees:
         return False
     par_id = index_des_maisons(monde) if par_id is None else par_id
@@ -328,7 +372,7 @@ def chemin(monde, depart, arrivee) -> tuple | None:
     """
     if depart == arrivee:
         return ()
-    from sim.convois import _longueur_arete, _voisins_terrestres
+    from sim.convois import _voisins_terrestres
     voisins = _voisins_terrestres(monde)
     dist, precedent = {depart: 0.0}, {}
     file = [(0.0, depart)]
@@ -339,7 +383,7 @@ def chemin(monde, depart, arrivee) -> tuple | None:
         if cout > dist[noeud]:
             continue
         for voisin in voisins.get(noeud, ()):
-            nouveau = cout + _longueur_arete(monde, noeud, voisin)
+            nouveau = cout + longueur_de_marche(monde, noeud, voisin)
             if nouveau < dist.get(voisin, math.inf):
                 dist[voisin], precedent[voisin] = nouveau, noeud
                 heapq.heappush(file, (nouveau, voisin))
@@ -386,6 +430,10 @@ def lire_declaration(monde, maison, cible, declarees=(), par_id=None) -> tuple:
     adversaire = tete_du_pays(par_id, cible)
     if adversaire == maison:
         return "on ne se déclare pas la guerre à soi-même", None
+    from sim.diplomatie import refus_d_attaquer
+    promesse = refus_d_attaquer(monde, maison, adversaire)
+    if promesse is not None:
+        return promesse, None
     if en_guerre(monde, maison, adversaire, declarees, par_id):
         return "vous êtes déjà en guerre avec cette maison", None
     paix = verifier_paix_interieure(monde, maison, adversaire, par_id)
@@ -541,6 +589,8 @@ def declarer(monde, maison, cible) -> Guerre | None:
     numeros += [p["guerre"]["identifiant"] for p in getattr(monde, "paix", ())]
     guerre = Guerre(max(numeros, default=-1) + 1, maison, tete_du_pays(par_id, cible), monde.ticks_ecoules, raison)
     monde.guerres = [*monde.guerres, guerre]
+    from sim import diplomatie
+    diplomatie.la_guerre_est_declaree(monde, guerre, par_id)
     return guerre
 
 
@@ -619,14 +669,35 @@ def renvoyer(monde, identifiant):
     _dissoudre(monde, next(a for a in monde.armees if a.identifiant == identifiant))
 
 
+def _rendre_au_lieu(monde, cid, rang, hommes):
+    """Des hommes sous les armes redeviennent les habitants du lieu d'où ils venaient."""
+    cellule = monde.cells[cid]
+    cellule.lieux[rang].population += hommes
+    _changer_paysans(cellule, hommes)
+    _compter_les_leves(monde, cid, rang, -hommes)
+
+
+def deserter(monde, armee, hommes) -> None:
+    """`hommes` de l'armée rentrent chez eux, chaque lieu à sa part ; une armée que tous quittent se dissout."""
+    from sim.lieux import partager
+    restent = []
+    for (cid, rang, leves), partent in zip(armee.effectifs, partager(hommes, [h for _c, _r, h in armee.effectifs])):
+        if partent:
+            _rendre_au_lieu(monde, cid, rang, int(partent))
+        if leves > partent:
+            restent.append((cid, rang, leves - int(partent)))
+    armee = replace(armee, effectifs=tuple(restent))
+    if restent:
+        _remplacer(monde, armee)
+    else:
+        _dissoudre(monde, armee)
+
+
 def _dissoudre(monde, armee):
     """Rend les hommes de l'armée à leurs lieux et ses vivres au grenier, puis la retire."""
     identifiant = armee.identifiant
     for cid, rang, hommes in armee.effectifs:
-        cellule = monde.cells[cid]
-        cellule.lieux[rang].population += hommes
-        _changer_paysans(cellule, hommes)
-        _compter_les_leves(monde, cid, rang, -hommes)
+        _rendre_au_lieu(monde, cid, rang, hommes)
     if armee.vivres_kg > 0:
         nourriture = _constantes.MARCHANDISE_NOURRITURE
         panier = monde.greniers[armee.maison]
@@ -748,14 +819,13 @@ def _places_de_la_cellule(monde, cell_id):
 
 def _troncon_km(monde, armee):
     """La longueur du prochain tronçon : vers le bourg, la cellule suivante, ou le lieu visé dans la cellule."""
-    from sim.convois import _longueur_arete
     from sim.places import distance_km
     if armee.route:
         if armee.rang != 0:
             places = _places_de_la_cellule(monde, armee.cell_id)
             return distance_km(places[armee.rang], places[0]), (armee.cell_id, 0, armee.route)
         suivante = armee.route[0]
-        return _longueur_arete(monde, armee.cell_id, suivante), (suivante, 0, armee.route[1:])
+        return longueur_de_marche(monde, armee.cell_id, suivante), (suivante, 0, armee.route[1:])
     places = _places_de_la_cellule(monde, armee.cell_id)
     rang = armee.destination[1]
     return distance_km(places[armee.rang], places[rang]), (armee.cell_id, rang, ())
@@ -900,15 +970,19 @@ def transmettre(monde, cell_id, ancien, maison) -> list:
 
 
 def tomber(monde, armee):
-    """La place tombe : les lieux de la cellule que tenait le maître du bourg passent à l'assiégeant."""
+    """La place tombe : les lieux de la cellule que tenait le maître du bourg passent à l'assiégeant, avec son butin."""
     cid = armee.siege
     defenseur = _bourg(monde.cells[cid]).maitre
+    siegeait = any(m.id == defenseur and m.cell_id == cid for m in monde.maisons)
     rangs = transmettre(monde, cid, defenseur, armee.maison)
+    _monnaie.prendre_le_butin(monde, cid, defenseur, armee.maison, siegeait)
     siege = getattr(monde, "sieges", {}).pop(cid, None)
     monde.prises = [*monde.prises, {"tick": monde.ticks_ecoules, "cell_id": cid, "de": defenseur,
                                     "a": armee.maison, "armee": armee.identifiant, "rangs": rangs,
                                     "siege": None if siege is None else _siege_servi(monde, siege)}]
     monde.armees = [replace(a, siege=None) if a.siege == cid else a for a in monde.armees]
+    from sim import diplomatie
+    diplomatie.la_place_est_prise(monde, cid, defenseur, armee.maison)
 
 
 def avancer(monde, regles=None) -> None:
@@ -1088,8 +1162,7 @@ def document_servi_de_la_guerre(monde, places) -> dict:
 
 def km_de_marche(monde, armee, route) -> float:
     """Les kilomètres freinés de la marche par `route` vers un bourg, comme le maillon les fait : de son lieu
-    au bourg de sa cellule, puis d'arête en arête (`convois._longueur_arete`)."""
-    from sim.convois import _longueur_arete
+    au bourg de sa cellule, puis d'arête en arête (`longueur_de_marche`)."""
     from sim.places import distance_km
     km = 0.0
     if armee.rang != 0:
@@ -1097,7 +1170,7 @@ def km_de_marche(monde, armee, route) -> float:
         km += distance_km(places[armee.rang], places[0])
     depart = armee.cell_id
     for cid in route:
-        km += _longueur_arete(monde, depart, cid)
+        km += longueur_de_marche(monde, depart, cid)
         depart = cid
     return km
 
@@ -1197,7 +1270,7 @@ def jours_de_marche(monde, depart, regles, precedents=None) -> dict:
     """
     from sim.convois import _plus_court
     jours = {}
-    for cid, km in _plus_court(monde, depart, precedents).items():
+    for cid, km in _plus_court(monde, depart, precedents, _allure).items():
         n = 0 if cid == depart else max(1, math.ceil(km / regles.vitesse_marche_km_par_jour))
         if n <= regles.ia_jours_de_marche_max:
             jours[cid] = n

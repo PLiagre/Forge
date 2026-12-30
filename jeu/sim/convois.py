@@ -195,11 +195,14 @@ def changer_de_maitre(monde, cell_id, rangs, maitre) -> None:
 
 @dataclasses.dataclass
 class TableDus:
-    """Routes des vassaux, raisons des retenues et index dense pour le tick."""
+    """Routes des vassaux, raisons des retenues et index dense pour le tick.
+
+    `par_mer` : le suzerain hors carte de chaque vassal retenu ; son grain ne l'atteint pas, ses pièces oui."""
 
     routes: dict = dataclasses.field(default_factory=dict)
     retenus: dict = dataclasses.field(default_factory=dict)
     par_indice: list = dataclasses.field(default_factory=list)
+    par_mer: dict = dataclasses.field(default_factory=dict)
 
 
 def dus_des_vassaux(monde, places) -> TableDus:
@@ -218,6 +221,7 @@ def dus_des_vassaux(monde, places) -> TableDus:
             if not suzerain.hors_carte:
                 raise RouteInvalide(f"vassal {vassal.id} : suzerain hors carte sans raison")
             table.retenus[vassal.id] = suzerain.hors_carte
+            table.par_mer[vassal.id] = suzerain.id
             continue
         if suzerain.id not in indices:
             raise RouteInvalide(f"vassal {vassal.id} : suzerain {suzerain.id!r} absent des routes")
@@ -254,6 +258,20 @@ def _avec_jours(monde, places, entrees):
     return resultat
 
 
+def jours_entre_sieges(monde, depart, arrivee) -> int:
+    """Les jours d'un convoi du siège d'une maison à celui d'une autre (leurs fiches) ; par la mer quand l'un des deux
+    est hors de la carte ou sans route de terre."""
+    if depart.cell_id is None or arrivee.cell_id is None:
+        return max(1, _constantes.JOURS_DE_MER)
+    places = {}
+    if depart.cell_id == arrivee.cell_id:
+        from sim.routes_interieures import _places_de
+        places[depart.cell_id] = _places_de(monde, depart.cell_id)
+    [(*_route, jours)] = _avec_jours(monde, places, [(depart.cell_id, depart.rang, arrivee.id,
+                                                      arrivee.cell_id, arrivee.rang)])
+    return jours
+
+
 def _jours(distance) -> int:
     """Au moins un jour, même quand le lieu est le siège."""
     return max(1, math.ceil(distance / _constantes.VITESSE_CONVOI_KM_PAR_JOUR))
@@ -267,12 +285,13 @@ def _distance_dans_la_cellule(places, cid, rang, rang_siege) -> float:
         raise RouteInvalide(f"lieu ({cid}, {rang}) : place absente") from erreur
 
 
-def _plus_court(monde, origine, precedents=None) -> dict[int, float]:
+def _plus_court(monde, origine, precedents=None, facteur=None) -> dict[int, float]:
     """Kilomètres freinés depuis la cellule du siège, arêtes terrestres seulement. `precedents`, un dictionnaire
-    de l'appelant, reçoit pour chaque cellule atteinte celle d'où on y arrive."""
+    de l'appelant, reçoit pour chaque cellule atteinte celle d'où on y arrive. `facteur(carte, cell_id)` : ce que le
+    relief laisse de l'allure de plaine, celui d'un convoi quand il n'est pas donné."""
     voisins = _voisins_terrestres(monde)
     # Le centre et le relief de chaque cellule se lisent une fois par recherche.
-    centres, facteurs = _Lectures(_centroide, monde.carte), _Lectures(_facteur, monde.carte)
+    centres, facteurs = _Lectures(_centroide, monde.carte), _Lectures(facteur or _facteur, monde.carte)
     dist = {origine: 0.0}
     file = [(0.0, origine)]
     while file:
@@ -313,8 +332,8 @@ class _Lectures(dict):
         return lu
 
 
-def _longueur_arete(monde, a, b) -> float:
-    return _longueur(a, b, _Lectures(_centroide, monde.carte), _Lectures(_facteur, monde.carte))
+def _longueur_arete(monde, a, b, facteur=None) -> float:
+    return _longueur(a, b, _Lectures(_centroide, monde.carte), _Lectures(facteur or _facteur, monde.carte))
 
 
 def _longueur(a, b, centres, facteurs) -> float:

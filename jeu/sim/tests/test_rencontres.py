@@ -146,8 +146,7 @@ def test_deux_armees_ennemies_au_meme_lieu_se_battent_et_deux_neutres_non(depart
 def _sur_l_arete(depart, adversaire):
     """Milan marche de sa capitale vers la terre voisine, `adversaire` en sens contraire ; il leur reste 10 km."""
     monde = copy.deepcopy(depart)
-    from sim.convois import _longueur_arete
-    longueur = _longueur_arete(monde, CAPITALE_DE_MILAN, ENTRE_LES_DEUX)
+    longueur = G.longueur_de_marche(monde, CAPITALE_DE_MILAN, ENTRE_LES_DEUX)
     for maison, depuis, vers, avance in ((MILAN, CAPITALE_DE_MILAN, ENTRE_LES_DEUX, 70.0),
                                          (adversaire, ENTRE_LES_DEUX, CAPITALE_DE_MILAN, longueur - 80.0)):
         numero = _lever(monde, maison, 1000, (depuis, 0))
@@ -173,11 +172,10 @@ def test_deux_armees_qui_se_croisent_sur_une_arete_se_battent(depart):
 
 
 def test_une_armee_qui_arrive_sur_une_ennemie_s_arrete(depart):
-    from sim.convois import _longueur_arete
     resultats = {}
     for maison in (FLORENCE, PORTUGAL):
         monde = copy.deepcopy(depart)
-        longueur = _longueur_arete(monde, CAPITALE_DE_MILAN, ENTRE_LES_DEUX)
+        longueur = G.longueur_de_marche(monde, CAPITALE_DE_MILAN, ENTRE_LES_DEUX)
         milan = _lever(monde, MILAN, 1000, (CAPITALE_DE_MILAN, 0))
         G.marcher(monde, milan, CAPITALE_DE_FLORENCE, 0)
         G._remplacer(monde, replace(_armee(monde, milan), avance_km=longueur - 5.0))
@@ -196,9 +194,8 @@ def test_une_armee_qui_arrive_sur_une_ennemie_s_arrete(depart):
 
 @pytest.mark.parametrize("vers, batailles", [(CAPITALE_DE_MILAN, 1), (CAPITALE_DE_FLORENCE, 0)])
 def test_une_ennemie_arrivee_ce_jour_par_l_arete_retient_qui_vient_en_face(depart, vers, batailles):
-    from sim.convois import _longueur_arete
     monde = copy.deepcopy(depart)
-    longueur = _longueur_arete(monde, CAPITALE_DE_MILAN, ENTRE_LES_DEUX)
+    longueur = G.longueur_de_marche(monde, CAPITALE_DE_MILAN, ENTRE_LES_DEUX)
     milan = _lever(monde, MILAN, 1000, (CAPITALE_DE_MILAN, 0))
     G.marcher(monde, milan, ENTRE_LES_DEUX, 0)
     G._remplacer(monde, replace(_armee(monde, milan), avance_km=longueur - 5.0))

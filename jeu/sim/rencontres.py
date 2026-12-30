@@ -25,7 +25,7 @@ from sim import siege as _siege
 from sim.lieux import partager
 from sim.model import _NoBadSpatialField
 from sim.place import PAN
-from sim.raisons import chaine, en_conflit, index_des_maisons, tete_du_pays
+from sim.raisons import chaine, couples, en_conflit, index_des_maisons, tete_du_pays
 
 RENCONTRE, EN_COURS, FINIE, DEROBEE = "rencontre", "en_cours", "finie", "derobee"
 AUCUN_REFUGE = "l'ennemi vous serre : aucun refuge n'est à portée"
@@ -191,9 +191,8 @@ def _sur_une_arete(armee) -> bool:
 
 def _se_croisent(monde, a, b) -> bool:
     """Vrai si `a` et `b`, sur la même arête en sens contraire, sont allées l'une jusqu'à l'autre."""
-    from sim.convois import _longueur_arete
     return (a.cell_id == b.route[0] and b.cell_id == a.route[0]
-            and a.avance_km + b.avance_km >= _longueur_arete(monde, a.cell_id, b.cell_id) - _TOLERANCE_KM)
+            and a.avance_km + b.avance_km >= _guerre.longueur_de_marche(monde, a.cell_id, b.cell_id) - _TOLERANCE_KM)
 
 
 def _former_les_camps(armees, hostiles, se_joignent) -> tuple | None:
@@ -218,7 +217,6 @@ def _former_les_camps(armees, hostiles, se_joignent) -> tuple | None:
 def _rencontres_du_jour(monde, par_id) -> list:
     """Les `(cell_id, rang, camps)` du jour, une seule rencontre par lieu : d'abord aux lieux, puis sur les
     arêtes, au bourg le plus proche du point de rencontre."""
-    from sim.convois import _longueur_arete
     presentes = sorted((a for a in monde.armees if a.hommes), key=lambda a: a.identifiant)
 
     def hostiles(a, b):
@@ -240,7 +238,7 @@ def _rencontres_du_jour(monde, par_id) -> list:
         camps = _former_les_camps(sur_l_arete, hostiles, lambda a, b: _se_croisent(monde, a, b))
         if camps is None:
             continue
-        longueur = _longueur_arete(monde, bas, haut)
+        longueur = _guerre.longueur_de_marche(monde, bas, haut)
         depuis_le_bas = [camp[0].avance_km if camp[0].cell_id == bas else longueur - camp[0].avance_km
                          for camp in camps]
         lieu = (bas if sum(depuis_le_bas) <= longueur else haut, _BOURG)
@@ -324,7 +322,7 @@ def _commande(monde, camp) -> str:
 def _guerre_entre(monde, par_id, une, autre) -> int:
     """Le numéro de la guerre qui oppose ces deux maisons, la plus ancienne s'il y en a plusieurs."""
     return min(g.identifiant for g in monde.guerres if en_conflit(
-        [(g.agresseur, g.defenseur)], set(chaine(monde, par_id, une)), set(chaine(monde, par_id, autre))))
+        couples((g,)), set(chaine(monde, par_id, une)), set(chaine(monde, par_id, autre))))
 
 
 def chercher(monde, regles_guerre, par_id, arrivees, marcheuses) -> None:
@@ -476,10 +474,12 @@ def _livre(monde, engagement, numero, regles, par_id) -> bool:
 
 def refuge(monde, armee, lieu, par_id) -> int | None:
     """La cellule du bourg le plus proche par les routes terrestres (égalités par `cell_id`) où `armee` peut se
-    retirer, ou None : hors du `lieu` `(cell_id, rang)` de la rencontre, tenu par sa chaîne ou son pays sans
-    être en guerre avec elle, ni assiégé, ni occupé par une ennemie."""
-    from sim.convois import _longueur_arete, _voisins_terrestres
-    siennes, pays = set(chaine(monde, par_id, armee.maison)), tete_du_pays(par_id, armee.maison)
+    retirer, ou None : hors du `lieu` `(cell_id, rang)` de la rencontre, tenu par sa chaîne, son pays ou un pays
+    qui fait la guerre à ses côtés, sans être en guerre avec elle, ni assiégé, ni occupé par une ennemie."""
+    from sim.convois import _voisins_terrestres
+    from sim.diplomatie import compagnons_d_armes
+    siennes = set(chaine(monde, par_id, armee.maison))
+    amis = {tete_du_pays(par_id, armee.maison)} | compagnons_d_armes(monde, siennes)
     fermees = _guerre.places_assiegees(monde) | {
         a.cell_id for a in ennemies(monde, armee, par_id) if a.rang == _BOURG and not a.avance_km}
     voisins = _voisins_terrestres(monde)
@@ -492,11 +492,11 @@ def refuge(monde, armee, lieu, par_id) -> int | None:
         bourg = _guerre._bourg(monde.cells[cid])
         maitre = None if bourg is None else bourg.maitre
         if (maitre is not None and (cid, _BOURG) != lieu and cid not in fermees
-                and (maitre in siennes or tete_du_pays(par_id, maitre) == pays)
+                and (maitre in siennes or tete_du_pays(par_id, maitre) in amis)
                 and not _guerre.en_guerre(monde, armee.maison, maitre, par_id=par_id)):
             return cid
         for voisin in voisins.get(cid, ()):
-            nouveau = cout + _longueur_arete(monde, cid, voisin)
+            nouveau = cout + _guerre.longueur_de_marche(monde, cid, voisin)
             if voisin not in dist or nouveau < dist[voisin]:
                 dist[voisin] = nouveau
                 heapq.heappush(file, (nouveau, voisin))

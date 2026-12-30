@@ -76,7 +76,7 @@ def _ennemie(monde, joueur, hommes, voulue) -> str:
 
 def _bourgs_de_proche_en_proche(monde, joueur) -> list:
     """`(cellule, maître du bourg)`, par les routes de terre depuis la capitale du joueur."""
-    km = _plus_court(monde, _capitale(monde, joueur))
+    km = _plus_court(monde, _capitale(monde, joueur), facteur=_guerre._allure)
     bourgs = ((cid, _guerre._bourg(monde.cells[cid])) for cid in sorted(km, key=lambda cid: (km[cid], cid)))
     return [(cid, bourg.maitre) for cid, bourg in bourgs if bourg is not None and bourg.maitre is not None]
 

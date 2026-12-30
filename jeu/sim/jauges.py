@@ -12,6 +12,8 @@ du tick, par :
   famine (plus d'une part de ses lieux affamés) ôte un point de Concorde ;
   chaque ouvrage achevé dans ses bourgs ajoute du Renom, qui s'efface peu à
   peu ;
+- son **impôt et sa cour** (`sim.monnaie`) : un niveau lourd use la Concorde,
+  un léger la raffermit ; une cour fastueuse ajoute du Renom, une modeste en ôte ;
 - les **gestes** qui les dépensent (`depenser_jauge`), du joueur ou de l'IA,
   par le même chemin ;
 - l'**amélioration d'une province** (`ameliorer_une_province`) : de la Plume
@@ -225,12 +227,14 @@ def avant_le_tick(monde, regles=None):
     maîtres des lieux, que le tick ne lit jamais (MODELE.md, « Les maisons du
     monde », « Les personnes »). Les trois boucles — le service, `python -m sim`
     et `python -m forge` — l'appellent avant `jouer_ia`, IA ou non, rejeu compris.
+    Avant la mise à jour, les comptes du mois (`monnaie.au_mois`), qui ne se font qu'une fois par tick.
     Juste après la mise à jour, les événements à choix du mois (`evenements.au_mois`) :
     ils se ferment par défaut ou s'ouvrent sur la cause que le mois vient de lire.
     """
     if mois_ecoule(monde):
-        from sim import evenements
+        from sim import evenements, monnaie
         regles = charger_regles() if regles is None else regles
+        monnaie.au_mois(monde)
         mettre_a_jour(monde, regles)
         evenements.au_mois(monde, regles)
 
@@ -247,6 +251,8 @@ def mettre_a_jour(monde, regles=None, raisons=None):
     for jour in _jours_de_fenetre(monde):
         affames |= jour.affames
     causes = regles.causes
+    from sim import monnaie
+    comptes = None if monnaie.monnaie_de(monde) is None else monnaie.charger_regles()
     for maison in sorted(monde.maisons, key=lambda m: m.id):
         valeurs = etat(monde, maison.id, regles)
         avant = dict(valeurs)
@@ -265,6 +271,8 @@ def mettre_a_jour(monde, regles=None, raisons=None):
         valeurs["ouvrages"] = acheves
         renom = valeurs["renom"] * (1 - causes["renom_effacement_par_mois"]) + nouveaux * causes["renom_par_ouvrage"]
         valeurs["renom"] = _borner(regles, "renom", renom)
+        if comptes is not None:
+            _deplacer(regles, valeurs, monnaie.derives_du_mois(monde, maison.id, comptes))
         _ecrire(monde, maison.id, valeurs, regles)
         if raisons is not None and valeurs != avant:
             raisons[maison.id] = {"avant": avant, "apres": valeurs, "competences": comp,
@@ -323,7 +331,23 @@ def _deplacer(regles, valeurs, ecarts):
         valeurs[nom] = _borner(regles, nom, valeurs[nom] + ecart)
 
 
-def verifier_geste(monde, maison_id, geste, regles, engages=None, registre=True, ameliorations=(), effets=()):
+def refus_faute_de_points(regles, nom, voulus, libres) -> str:
+    """Pourquoi un geste que la réserve ne paie pas est refusé, tel que le joueur le lit."""
+    return (f"pas assez de points de {regles.points[nom]['nom']} : {_points(voulus)} {_accord(voulus, 'demandé')}, "
+            f"{_points(libres)} {_accord(libres, 'disponible')}")
+
+
+def depenser(monde, maison_id, points, regles):
+    """Ôte des points aux réserves d'une maison (`{réserve: points}`) pour un geste qui n'est pas une jauge ;
+    l'appelant a vérifié qu'elle les a."""
+    valeurs = etat(monde, maison_id, regles)
+    for nom, cout in points.items():
+        valeurs[nom] -= cout
+    _ecrire(monde, maison_id, valeurs, regles)
+
+
+def verifier_geste(monde, maison_id, geste, regles, engages=None, registre=True, ameliorations=(), effets=(),
+                   depenses=None):
     """La raison du refus d'un geste, ou None : maison connue, points suffisants, jauge pas à sa borne.
 
     `registre=False` : la maison a été vérifiée au dépôt ; au tick, le registre ne se lit pas.
@@ -332,6 +356,7 @@ def verifier_geste(monde, maison_id, geste, regles, engages=None, registre=True,
     `effets` : les écarts de jauge des réponses à un événement déjà déposées pour le tick, chacun
     avec son rang `(rang, écarts)` : le nombre d'`engages` déposés avant elle. Ils se jouent dans
     l'ordre du dépôt, comme au tick, pour que l'étape des intentions ne lève jamais `JaugeInvalide`.
+    `depenses` : les points, par réserve, qu'engagent les autres gestes déjà déposés.
     """
     if not isinstance(maison_id, str) or (registre and not any(m.id == maison_id for m in monde.maisons)):
         return f"maison inconnue ou mal formée : {maison_id!r}"
@@ -349,11 +374,11 @@ def verifier_geste(monde, maison_id, geste, regles, engages=None, registre=True,
                 valeurs[nom] -= cout
             _deplacer(regles, valeurs, regles.gestes[precedent]["effet"])
     valeurs[regles.amelioration["reserve"]] -= _cout_des_ameliorations(monde, regles, ameliorations)
+    for nom, cout in (depenses or {}).items():
+        valeurs[nom] -= cout
     for nom, cout in regles.gestes[geste]["cout"].items():
         if valeurs[nom] < cout:
-            return (f"pas assez de points de {regles.points[nom]['nom']} : "
-                    f"{_points(cout)} {_accord(cout, 'demandé')}, "
-                    f"{_points(valeurs[nom])} {_accord(valeurs[nom], 'disponible')}")
+            return refus_faute_de_points(regles, nom, cout, valeurs[nom])
     for nom, ecart in regles.gestes[geste]["effet"].items():
         if _borner(regles, nom, valeurs[nom] + ecart) == valeurs[nom]:
             return f"{regles.jauges[nom]['nom']} déjà à sa borne : {_points(valeurs[nom])}"
@@ -447,9 +472,7 @@ def verifier_amelioration(monde, maison_id, cell_id, regles, gestes=(), cellules
                   - _cout_des_ameliorations(monde, regles, cellules))
     cout = cout_du_niveau_suivant(monde, cell_id, regles, list(cellules).count(cell_id))
     if disponible < cout:
-        return (f"pas assez de points de {regles.points[reserve]['nom']} : "
-                f"{_points(cout)} {_accord(cout, 'demandé')}, "
-                f"{_points(disponible)} {_accord(disponible, 'disponible')}")
+        return refus_faute_de_points(regles, reserve, cout, disponible)
     return None
 
 

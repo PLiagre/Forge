@@ -69,6 +69,8 @@ part. À chaque tick, dans cet ordre :
    bourg passe aux vivres de l'assiégeant (`guerre.prendre_la_recolte`).
 8. **Prélèvement** (`prelevement.prelever`) — perte des charges en route,
    arrivée au grenier, puis départ de la part de la récolte fraîche.
+   **Trésor** (`monnaie.avancer`) — les coffres de pièces arrivés du jour entrent au trésor de leur maison, et la
+   part du suzerain en repart (« La monnaie et le trésor »).
 9. **Commerce** — prépare d'abord les **chemins intérieurs**
    (`_remplir_chemins_interieurs`) : seulement si une route achevée sans porte
    atteint un lieu, initialise les capacités par rang avec les facteurs des
@@ -171,8 +173,8 @@ Ce que le monde ne sait toujours pas faire, et qu'aucun lot n'a encore ouvert :
 - **naviguer.** Voir « La mer : la façade que le moteur ne lit pas ».
 - **investir.** Une route se bâtit à la journée ; achevée avec porte, elle
   augmente la capacité de transport terrestre ; ponts et ports restent non simulés.
-- **tenir un prix.** Il n'y a ni monnaie, ni marché, ni salaire, ni propriété.
-  Le commerce déplace des kilogrammes vers qui en manque, gratuitement.
+- **tenir un prix.** Les pièces existent (« La monnaie et le trésor »), mais rien ne se vend : le commerce déplace
+  des kilogrammes vers qui en manque, gratuitement, et les journées se paient en grain.
 - **descendre sous les lieux pour les calculs.** Les lieux portent habitants
   et paniers ; à la consommation, les paniers, habitants et chemins déterminent
   ce que chaque lieu mange. Pas de mouvement propre aux lieux, de familles,
@@ -917,7 +919,9 @@ vit », plus bas, et `py -m sim --ticks 20 --json` pour l'état du jour.
 ## La fabrication
 
 Au début du tick, sur le panier d'ouverture, chaque marchandise présente autre
-que la `nourriture` et l'`objet` est une matière première à façonner.
+que la `nourriture`, l'`objet`, l'argent et l'or est une matière première à
+façonner. Les métaux de `MARCHANDISES_MONNAYEES` attendent dans leur panier : ils
+deviennent des pièces aux comptes du mois (« La monnaie et le trésor »).
 
 ```
 matiere_consommee = stock_ouverture × TAUX_FABRICATION_PAR_TICK
@@ -977,8 +981,8 @@ gisements de fer alimentent la même entrée du panier.
 
 L'extraction est calculée sur la **population entière** : personne n'est
 affecté à la mine, elle tourne en plus des champs. C'est exactement ce que la
-division du travail doit défaire. Et ce que la mine sort ne va nulle part : voir la fin de « Le commerce
-entre cellules ».
+division du travail doit défaire. Et ce que la mine sort ne va nulle part, sauf l'argent et l'or, que la frappe
+prend chaque mois : voir la fin de « Le commerce entre cellules » et « La monnaie et le trésor ».
 
 ---
 
@@ -1891,7 +1895,8 @@ l'hommage reste de **niveau 3**. Une puissance peut aussi déclarer l'`ensemble`
 dont elle est membre (« Saint-Empire »), un texte, avec sa `source_ensemble` ; un
 texte vide, une source absente ou vide, une source sans ensemble sont refusés en
 nommant la puissance et le champ. L'ensemble se sert dans la fiche du pays et
-n'entre ni dans le registre, ni dans la vue des puissances, ni dans le tick. Les
+n'entre ni dans le registre, ni dans la vue des puissances ; il pèse dans l'opinion
+de ses membres et dans la guerre qu'ils se font (« L'opinion et les alliances »). Les
 princes d'Empire, la Bohême, Trèves, les cantons, Milan, la Savoie, le comté de Genève et l'évêché de
 Sion le déclarent :
 ce sont des racines sans suzerain, et l'élection du roi des Romains, la diète et le
@@ -2091,7 +2096,8 @@ Sion (« Le siège hors du bourg »). Saluces et le Montferrat tiennent leur bou
 sont eux qui se prennent.
 
 - Le comté de Genève, l'évêque de Sion et la Savoie sont du même ensemble, le
-  Saint-Empire : ils ne se font pas la guerre.
+  Saint-Empire : une guerre entre eux coûte du Droit et l'estime de l'empereur
+  (« L'opinion et les alliances »).
 - Le comté de Genève et l'évêché de Sion n'ont le bourg d'aucune terre : la carte
   ne sert aucune terre à leur pays, seulement des lieux (**niveau 3**).
 - Saluces et le Montferrat sont des fiefs du royaume d'Italie. Comme Florence ou
@@ -2642,7 +2648,8 @@ subit exactement `jours` pertes de `PERTE_CONVOI_PAR_JOUR`, ajoutées à
 `mange_convois_kg`. Le suzerain lui-même vassal paie à son tour sa part.
 `to_dict()` montre cette charge sous le nom du suzerain destinataire.
 Les secours, les achats et les greniers remplis à la main ne paient pas de dû.
-L'hommage en hommes, en argent et en service : niveau 3, pas simulé.
+Le dû en pièces suit sa propre règle (« La monnaie et le trésor »). L'hommage en
+hommes et en service : niveau 3, pas simulé.
 
 `World.dus_des_vassaux` est calculée une fois, juste après les routes des
 lieux, avec les mêmes places et le même calcul des jours : distance des
@@ -2650,7 +2657,7 @@ places dans une cellule, sinon plus court chemin terrestre depuis le siège
 du suzerain, ou `JOURS_DE_MER` sans chemin, au moins un jour.
 `routes` associe chaque vassal routé au suzerain et aux jours ; `retenus`
 porte la raison `hors_carte` du suzerain hors carte : ce dû reste chez le
-vassal. `par_indice`, alignée sur les noms des routes des lieux, donne
+vassal, et `par_mer` nomme ce suzerain, que les pièces, elles, atteignent par la mer. `par_indice`, alignée sur les noms des routes des lieux, donne
 l'indice du suzerain et les jours, ou `None`. Un suzerain inconnu, ou sur
 carte mais absent des noms, lève `RouteInvalide` en nommant le vassal.
 Un `World(...)` d'épreuve porte une table vide ; cette table reste hors de
@@ -2752,6 +2759,106 @@ Chaque processus de la seconde comparaison importe ses propres fichiers,
 puis joue seul les mêmes vingt ticks mesurés ; leurs `to_dict()` finaux
 ont la même empreinte. Les médianes varient entre les passages.
 
+## La monnaie et le trésor
+
+`sim/monnaie.py` et `data/monnaie.toml`. **Niveau 2** en entier : plausible,
+jamais sourcé, hors l'emplacement des mines (niveau 1, les gisements de la carte).
+L'unité est le **florin** ; une monnaie d'argent se compte à sa valeur en florins.
+
+**Une pièce est à un seul endroit** : la bourse des gens d'un lieu
+(`World.monnaie.bourses`, `cell_id` → une bourse par rang), le trésor d'une maison
+(`tresors`), ou un coffre en route vers un trésor (`en_route`, tick d'arrivée →
+(maison, ligne) → pièces). Ce n'est pas une marchandise : elle n'entre dans aucun
+panier et aucun convoi de grain ne la porte. À tout instant :
+
+```
+bourses + trésors + coffres en route = depart + frappe − perdu
+```
+
+`depart` est ce que le monde portait le premier jour ; `frappe`, ce que les mines ont
+donné depuis ; `perdu`, l'usure. `test_monnaie.py` le vérifie chaque jour de deux mois
+joués avec l'IA, et vérifie que le trésor de chaque maison bouge exactement de la somme
+de ses lignes. Un monde construit à la main (`World(…)`) porte `monnaie = None` : rien
+ne s'y paie, rien ne s'y refuse faute de pièces.
+
+**Le premier jour** (`installer`, sans aléa) : chaque villageois porte 0,75 florin, un
+habitant d'un bourg trois fois plus. Un dixième de la bourse d'un lieu est au trésor de
+son maître, un vingtième à celui de chaque suzerain au-dessus de lui. Le monde porte
+alors 57,5 millions de florins, dont 7,9 dans les trésors.
+
+**Les comptes du mois** (`au_mois`, appelé par `jauges.avant_le_tick`, hors du tick) se
+font dans cet ordre, une seule fois par tick (`compte_le`), même quand un jour se rejoue
+après une erreur :
+
+1. **La frappe.** Le minerai d'argent et d'or des paniers devient des pièces : `kg ×
+   teneur × 1000 / grammes par florin`. Un cinquième part au trésor du maître du bourg
+   (ligne « Mines »), le reste paie les gens du bourg.
+2. **L'usure et la circulation.** Deux pour cent des bourses se perdent par an. Puis les
+   pièces vont où elles manquent : entre deux provinces voisines par la terre, `0,02 ×
+   (le plus petit des deux poids) × (l'écart de ce que chacun y porte)` ; dans une
+   province, un cinquième de l'écart entre ses lieux s'efface. Le poids d'un lieu est
+   ses habitants, triplés au bourg. Entre deux maisons, rien ne circule tout seul.
+3. **L'impôt.** Chaque lieu tenu donne à son maître la part de sa bourse que dit le
+   niveau choisi, multipliée par la grandeur `impot` des modificateurs ; elle voyage aux
+   jours de la route du lieu (`routes_des_lieux`). Un bourg assiégé ne donne rien.
+4. **L'hôtel du prince.** Chaque maison dépense une part de ses recettes ordinaires du
+   dernier mois fini et une part de son trésor, au lieu où elle siège ; Venise et la
+   Horde d'Or, qui siègent hors de la carte, au plus peuplé des sièges de leurs vassaux.
+5. **La solde.** Deux florins par homme et par mois, dépensés au lieu où l'armée se
+   tient ; devant une place, aux champs. D'une armée que le trésor ne paie qu'en partie,
+   le quart des hommes impayés rentre chez lui (`guerre.deserter`), sauf pendant une
+   bataille ouverte.
+
+Ce que des gestes déposés prendront au trésor (`intentions.pieces_engagees`) leur est
+gardé : ni la cour ni la solde n'y touchent.
+
+**Le jour** (`avancer`, après le prélèvement). Les coffres du jour entrent au trésor.
+D'une recette ordinaire (impôt, vassaux, mines), un vassal fait aussitôt repartir le
+quart vers son suzerain, aux jours de `dus_des_vassaux`, ou par la mer (`JOURS_DE_MER`)
+quand il siège hors de la carte ; le suzerain, vassal à son tour, fait de même. Le butin
+n'est pas ordinaire : il ne se partage pas.
+
+**Un cadeau** (« L'opinion et les alliances ») quitte le trésor de qui l'envoie (ligne
+« Cadeaux ») et voyage jusqu'au siège de qui le reçoit (`convois.jours_entre_sieges`). Il
+n'est pas ordinaire non plus.
+
+**Une place prise** se pille : un quart de la bourse du bourg et, si le vaincu y siège,
+la moitié de son trésor partent chez le vainqueur.
+
+**Les choix d'une maison**, par `recevoir_intention`, du joueur ou de l'IA :
+
+| geste | choix | ce qu'il change |
+|---|---|---|
+| `fixer_impot` (`maison`, `niveau`) | franchises, léger, coutumier, lourd, écrasant : 0 à 4 % des bourses par mois | les départs du pays (−10 % à +25 %, source `impot:<maison>`) et la Concorde (+0,05 à −0,12 par mois) |
+| `tenir_la_cour` (`maison`, `train`) | modeste, tenue, fastueuse | la dépense du mois et le Renom (−0,5, 0 ou +1 par mois) |
+
+Le dernier choix déposé remplace le précédent ; il vaut dès les prochains comptes.
+
+**L'IA**, le jour de sa part, compte en mois de ses dépenses (cour et soldes) et dépose
+au plus un choix d'impôt et un de cour : sous deux mois (`comptes_a_court`), un impôt
+lourd, écrasant si elle a une armée, et une cour modeste, sans alourdir l'impôt d'un pays
+dont la Concorde est à −1 ou plus bas ; revenue à six mois de réserve
+(`comptes_en_ordre`), la coutume, ou un impôt léger si sa Concorde est sous son neutre ;
+au-delà de vingt-quatre mois (`comptes_abondants`), une cour fastueuse. Elle ne bâtit
+qu'avec ce qui dépasse sa réserve, et ne lève que les hommes que son trésor paie six
+mois.
+
+**Mesuré** sur le monde livré, avec l'IA, un an, graine 0 : les mines frappent 1,35 million de
+florins, l'usure en prend 0,93, et l'écart des pièces à leur compte reste sous un dix-millionième
+de florin ; les trésors passent de 7,9 à 12,4 millions ; la France, les Mamelouks et les
+Ottomans sont les plus riches. La Savoie ouvre avec 15 500 florins et gagne environ 820 florins par
+mois ; mille hommes sous les armes lui en coûtent 2 000.
+
+`GET /tresor?maison=` sert le trésor, ce que des gestes déposés en laissent (`libres`),
+ce qui est en route, le mois en cours et le dernier fini ligne par ligne, le mois à venir
+si rien ne change (`prevu`, `solde_prevu`), et ce que chaque niveau d'impôt et chaque
+train de cour y changeraient. `prevu` compte les bourses d'aujourd'hui : la circulation
+du mois l'en écarte de quelques pour cent.
+
+**Niveau 3**, pas simulé : les ateliers monétaires et leur seigneuriage, le cours des
+monnaies, les changeurs ; l'attaque d'un coffre en route ; les pièces qu'emporte un
+partant.
+
 ## Les intentions du joueur
 
 Les trois constructions exigent `maison`, identifiant texte de `World.maisons`.
@@ -2766,7 +2873,9 @@ gestes de la guerre (`declarer_guerre`, `lever_armee`, `marcher`, `assieger`, `r
 sont décrits dans « La guerre » ; HTTP ne les accepte que pour `maison_du_joueur`, après un départ appliqué. Les
 cinq gestes d'une bataille (« La bataille ») suivent la même règle, mais s'appliquent au dépôt, sans entrer dans la
 file du tick : le jour est arrêté.
-`fermer_une_province` (« La peste ») suit la même règle que la paix et la guerre.
+`fermer_une_province` (« La peste »), `fixer_impot` et `tenir_la_cour` (« La monnaie et le trésor »), et les sept
+gestes de « L'opinion et les alliances » suivent la même règle que la paix et la guerre. Un geste qui coûte des pièces les prend au tick, si le trésor les a encore :
+d'ici là, `intentions.pieces_engagees` les garde de la cour, de la solde et des autres gestes.
 Le grain libre d'une maison (`intentions.grain_libre`) retire de son grenier les ouvertures, les réponses
 et les vivres des levées déjà déposés pour le tick : le grenier ne paie jamais deux fois.
 
@@ -3141,8 +3250,8 @@ table déclare ; il garde ses lieux et son nom. Une puissance qui déclare un
 `ensemble` (avec sa `source_ensemble`)
 le porte dans sa fiche : un prince d'Empire dit « Saint-Empire » sans relever
 d'aucun suzerain ; sans déclaration, et pour une terre de départ ou une terre
-sans État, `ensemble` vaut `null`. L'ensemble n'a aucun effet dans le moteur : ni
-maître, ni pays, ni suzerain n'en dépendent (le lien d'Empire est de **niveau 3**).
+sans État, `ensemble` vaut `null`. Ni maître, ni pays, ni suzerain ne dépendent de
+l'ensemble ; il ne pèse que dans l'opinion et la guerre (« L'opinion et les alliances »).
 Une république, une Église ou un ordre a pour maison son institution.
 
 `habitants_des_pays` donne, pour chaque pays de la liste `pays`, la somme des
@@ -3966,8 +4075,10 @@ maison de l'IA n'a une place à prendre que dans deux cas (`ia._place_de_guerre`
   qu'elle est en guerre, elle n'en déclare pas d'autre ;
 - **en paix depuis assez longtemps** : le bourg le plus proche que tient le pays
   d'un de ses rivaux (`raisons.rivaux`, ceux à qui le dépôt laisserait déclarer
-  la guerre, avec leur raison), sous la raison `guerre_pour_une_raison`. Sa paix
-  est mûre `ia.annees_de_paix` années après sa dernière guerre : la dernière
+  la guerre, avec leur raison) que rien ne la retient d'attaquer
+  (`diplomatie_ia.rivaux_sans_retenue`, « L'opinion et les alliances »), sous la
+  raison `guerre_pour_une_raison`. Sa paix est mûre `ia.annees_de_paix` années
+  après sa dernière guerre, trois contre une proie que nul ne défendrait : la dernière
   guerre finie de `World.paix` qui l'engageait, elle ou un de ses suzerains. Le
   monde de 1400 ne dit pas quand finit la dernière guerre d'une maison en paix à
   l'ouverture : sans guerre finie, le jour où sa paix est mûre est `crc32` de sa clé modulo ces années, compté du
@@ -4012,7 +4123,7 @@ achevée dans sa capitale tenue, sans armée en campagne ni levée déposée, l�
 pour secourir ou pour prendre, sur ses lieux de la cellule de sa capitale, chacun à sa part maximale, autant
 d'hommes que son grenier en nourrit au-delà de sa réserve voulue pour la marche
 et `ia.jours_de_siege_voulus` jours de siège, jamais plus que la borne de son
-pays, jamais moins que `ia.hommes_minimum`. Une maison qui bâtit, répond ou
+pays ni que ce que son trésor paie six mois, jamais moins que `ia.hommes_minimum`. Une maison qui bâtit, répond ou
 ouvre son grenier ce jour-là ne lève pas, fût-ce pour secourir. Pour une guerre neuve elle dépose
 `declarer_guerre` à la tête du pays, puis `lever_armee` ; en guerre,
 `lever_armee` seul. La raison des deux porte `cible` (la tête du pays ennemi),
@@ -4483,7 +4594,7 @@ Le registre des modificateurs :
 **taux** que le moteur lit déjà ; il ne crée jamais un kilo ni une pièce.
 
 **Les données.** `data/modificateurs.toml` déclare les sources admises
-(`batiment`, `loi`, `idee`, `conseiller`, `evenement`, `jauge`, `atelier`), les grandeurs
+(`batiment`, `loi`, `idee`, `conseiller`, `evenement`, `jauge`, `atelier`, `impot`), les grandeurs
 du moteur (chacune avec son nom et ce qu'elle dit ; `lue = false` et sa raison
 pour une grandeur que le moteur ne lirait pas encore : aucune aujourd'hui) et les définitions : nom,
 grandeur, valeur (une fraction : 0,10 vaut +10 %), portée (`pays`, `cellule`
@@ -4528,6 +4639,7 @@ directement.
 |---|---|---|
 | `recolte` | `engine._apply_production`, `_verser_recolte` | la part de récolte de chaque lieu ; le grain en plus entre aux paniers, se prélève, voyage et se mange ; la récolte perdue aux chantiers se mesure au même facteur |
 | `prelevement` | `prelevement.prelever` | la part du maître sur la récolte du lieu, jamais plus que la récolte |
+| `impot` | `monnaie._lever_l_impot`, aux comptes du mois | la part de la bourse du lieu que prend l'impôt en pièces, jamais plus que la bourse |
 | `natalite` | `engine._apply_natalite` | le taux de naissances d'un lieu nourri |
 | `mortalite` | `engine._apply_mortality` | le taux de morts de faim d'un lieu endetté, sous `MAX_DEATH_RATE_PER_TICK` |
 | `mort_ordinaire` | `engine._apply_mortality` | le taux de morts d'un lieu, faim non comprise |
@@ -4791,7 +4903,7 @@ maison, et seulement s'il diffère du départ ; `to_dict()` le porte sous
   après lui, le service le défait avec les intentions. `mettre_a_jour` : chaque réserve reçoit la compétence de son domaine fois
   son taux (0,5 point par point de compétence), jusqu'à son plafond ; un pays
   dont plus de 10 % des lieux ont eu faim dans le mois perd un point de
-  Concorde ; chaque ouvrage achevé dans ses bourgs pendant le mois ajoute un
+  Concorde ; son impôt et sa cour y ajoutent ou en ôtent (« La monnaie et le trésor ») ; chaque ouvrage achevé dans ses bourgs pendant le mois ajoute un
   point de Renom, qui s'efface de 2 % par mois ; le Droit ne bouge pas encore
   de lui-même (la succession contestée n'est pas simulée).
 - **Les modificateurs.** Chaque jauge pose au pays, dans le registre des
@@ -4892,21 +5004,26 @@ cellule — la province, à l'échelle d'EU4 — depuis la carte, sans descendre
 plus bas).
 
 **Les données.** Chaque bâtiment dit ses journées de travail (une personne,
-un jour), ses bras par jour au plus, son coût en pièces, ses modificateurs et
+un jour), ses bras par jour au plus, son prix en florins (`pieces`, et
+`pieces_par_millier` d'habitants de la province), ses modificateurs et
 s'il est seul de sa sorte dans une province. Un champ optionnel `genre`
 (« m » par défaut, ou « f ») accorde le refus du doublon (« un seul moulin »,
 « une seule grange »). `lire_types` refuse un champ inconnu, un `genre` qui
 n'est ni « m » ni « f », un modificateur absent de `data/modificateurs.toml`
-ou qui ne se pose pas sur une cellule, et tout coût en pièces : le moteur n'en
-porte pas encore. Quatre bâtiments, un seul grenier pour les payer
-(niveau 2, plausibles, non sourcés) :
+ou qui ne se pose pas sur une cellule, et un prix négatif. Quatre bâtiments, un
+seul grenier et un seul trésor pour les payer (niveau 2, plausibles, non sourcés) :
 
-| bâtiment | journées | bras par jour | coût au salaire de base | modificateur |
-|---|---|---|---|---|
-| le moulin | 600 | 20 | 1 800 kg | `moulin` : récolte +0,10 |
-| le marché | 900 | 30 | 2 700 kg | `marche` : commerce +0,20 |
-| la grange | 400 | 20 | 1 200 kg | `grange` : départs −0,25 |
-| la caserne | 800 | 25 | 2 400 kg | aucun : achevée dans la capitale, elle ouvre la levée (« La guerre ») |
+| bâtiment | journées | bras par jour | coût au salaire de base | florins | modificateur |
+|---|---|---|---|---|---|
+| le moulin | 600 | 20 | 1 800 kg | 80, et 3 par millier d'habitants | `moulin` : récolte +0,10 |
+| le marché | 900 | 30 | 2 700 kg | 150, et 7 | `marche` : commerce +0,20 |
+| la grange | 400 | 20 | 1 200 kg | 50, et 2 | `grange` : départs −0,25 |
+| la caserne | 800 | 25 | 2 400 kg | 100, et 5,5 | aucun : achevée dans la capitale, elle ouvre la levée (« La guerre ») |
+
+Les florins paient la pierre, le bois et les maîtres d'œuvre d'un bâtiment qui sert
+toute la province : ils passent d'un coup, le jour où le chantier s'ouvre, du trésor à la
+bourse du bourg (« La monnaie et le trésor »). Le grain paie les journées, au fil du
+chantier. `cout_pieces` dit le prix du jour, arrondi au florin.
 
 Le marché ne crée aucun kilo : il multiplie par 1,20 la capacité de chaque
 arête terrestre qui touche sa cellule (`_capacite_modifiee`, lue au bourg) ;
@@ -4922,7 +5039,8 @@ ou de l'IA, se refuse avec sa raison : bâtiment ou maison inconnus, cellule
 inconnue, bourg tenu par une autre maison (« pas sur vos terres »), un second
 bâtiment de la même sorte dans la province (déposé ou bâti), un grenier qui ne paie pas toutes
 ses journées au salaire du bourg (coût et durée modifiés compris, en comptant
-les bâtiments déjà déposés pour le tick), ou moins de paysans dans la cellule
+les bâtiments déjà déposés pour le tick), un trésor qui n'a pas son prix (« le trésor ne
+suffit pas », ce que les gestes déposés ont engagé ôté), ou moins de paysans dans la cellule
 que ses bras d'un jour (« pas assez de bras »). À l'étape des intentions, `poser` ouvre le chantier
 dans `World.batiments_de_province`, ses journées comptées par
 `ajuster_journees`. Le service n'accepte ce geste du joueur que pour sa
@@ -4970,8 +5088,9 @@ quatre bâtiments pour la cellule de sa capitale, en cinq règles :
 1. elle n'a aucun bâtiment de province en chantier (ni déposé en attente) :
    un chantier à la fois ;
 2. elle ne trace pas de route et n'ouvre pas son grenier ce jour-là ;
-3. le bâtiment n'est pas encore bâti ni déposé, et son grenier dépasse sa
-   réserve voulue plus le coût de ce bâtiment ;
+3. le bâtiment n'est pas encore bâti ni déposé, son grenier dépasse sa
+   réserve voulue plus le coût de ce bâtiment, et son trésor sa réserve de pièces plus
+   son prix (« La monnaie et le trésor ») ;
 4. elle prend le premier dont la raison tient, dans cet ordre : le **moulin**
    (`moulin_quand_le_grenier_le_permet`, le grain nourrit tout le reste) ; la
    **caserne**, si une place est à prendre (`caserne_pour_la_guerre` : le bourg
@@ -5286,7 +5405,7 @@ compte »). Une cellule sans ville dessinée reçoit 404. Les deux se lisent sou
 ils logent dans leur atelier, quittent les champs les jours où il ouvre, tirent leur matière du pays,
 et leur bien sert aux habitants, puis s'use. Chambéry est la seule ; partout ailleurs, rien ne change.
 Une ville de ce rang avait ces métiers en 1400 (**niveau 1**) ; leur nombre, leurs rendements et leurs
-effets sont plausibles (**niveau 2**). Il n'y a pas de monnaie : tout se compte en journées et en grain.
+effets sont plausibles (**niveau 2**). Rien ne s'y paie en pièces : tout se compte en journées et en grain.
 
 **Les chaînes.** Chacune part d'une matière et finit par un usage ; `lire_regles` refuse un bien que ni
 un habitant ni un atelier n'emploie, une matière qui ne vient de nulle part, un effet que le moteur ne
@@ -5673,7 +5792,8 @@ rencontrent se battent, sauf si l'une se dérobe (« La rencontre »).
 | `levee.batiment` | `caserne` | le bâtiment de province qui, achevé dans la capitale, ouvre la levée |
 | `levee.part_du_pays` | 0,006 | la part des habitants de son pays qu'une maison tient sous les armes au plus |
 | `levee.hommes_maximum` | 20 000 | les hommes qu'une maison tient sous les armes au plus, si grand que soit son pays |
-| `marche.km_par_jour` | 20 | la marche d'une armée, sur les longueurs d'arête freinées par le relief |
+| `marche.km_par_jour` | 20 | la marche d'une armée en plaine |
+| `marche.relief` | plaine 1, colline 0,85, montagne 0,7, marais 0,6, haute montagne 0,5 | ce que le relief laisse de cette allure : une arête suit la plus rude de ses deux terres |
 | `vivres.ration_kg_par_homme_par_jour` | 2,5 | ce qu'un homme sous les armes mange par jour |
 | `vivres.part_prise_par_jour` | 0,05 | au plus cette part du stock du lieu, prise pour ce qui manque à la ration |
 | `siege.jours_de_faim_avant_la_chute` | 30 | les jours de faim du bourg assiégé avant qu'il tombe |
@@ -5696,13 +5816,14 @@ jamais leur issue, entre les puissances de `data/puissances-1400.json`, chaque
 ligne avec sa source : cinq guerres en cours (le blocus de Constantinople, Milan
 contre Florence, la Sardaigne, la Castille et le Portugal, la Valachie), trois
 trêves (la France et l'Angleterre, la Castille et Grenade, la Savoie et le
-Montferrat) et trois revendications (l'hommage de l'Écosse, la couronne de
-Naples, l'hommage de Saluces). Les termes des trêves de Grenade et de Piémont ne
+Montferrat), trois revendications (l'hommage de l'Écosse, la couronne de
+Naples, l'hommage de Saluces) et sept alliances (« L'opinion et les alliances »). Les termes des trêves de Grenade et de Piémont ne
 sont pas dans les sources : ils sont plausibles et le disent. Au
 chargement (`raisons.poser_la_table_de_1400`), chaque puissance devient la maison
 qui règne sur elle ; les guerres entrent dans `World.guerres` au tick 0, les
-trêves dans `World.treves` avec le tick où elles finissent, les revendications
-dans `World.revendications`, hors de `to_dict()` comme les liens. Une puissance
+trêves dans `World.treves` avec le tick où elles finissent, les alliances dans
+`World.alliances`, les revendications dans `World.revendications`, hors de
+`to_dict()` comme les liens. Une puissance
 inconnue est refusée en la nommant, une table sans guerre aussi. Une guerre de la
 table se mène ensuite par les mêmes gestes que les autres, du joueur ou de l'IA.
 
@@ -5715,7 +5836,9 @@ registre puis, à la racine, ceux que la table des puissances déclare
 Pologne). **Les vassaux suivent leur suzerain** : deux maisons sont en guerre, ou
 en trêve, quand une guerre ou une trêve oppose une maison de la chaîne de l'une à
 une maison de la chaîne de l'autre ; la guerre d'un vassal n'engage pas son
-suzerain.
+suzerain. Une guerre peut porter des **alliés** (`Guerre.allies` : l'allié, la tête
+qu'il aide, le tick de son entrée) : chacun combat le camp d'en face, vassaux compris,
+et aucun de ceux de son côté (`raisons.camps`, `raisons.couples`).
 
 **La raison d'une guerre** (`raisons.raison_de_guerre`), la première qui tient :
 
@@ -5750,7 +5873,7 @@ milliers séparés, virgule décimale, deux décimales au plus). Un refus de for
   maison ou une cible inconnue ; un seigneur qui n'est pas la tête de son pays ;
   son propre pays ; un pays avec qui l'on est déjà en guerre (déclarée ou
   déposée, dans un sens ou dans l'autre) ; son suzerain, son vassal, une maison
-  du même suzerain, un membre du même ensemble (le Saint-Empire) ; un pays avec
+  du même suzerain ; un allié, ou un pays qu'elle garantit ; un pays avec
   qui court une trêve, dont le refus dit le terme ; un pays qui ne tient aucun
   lieu, vassaux compris ; et sans raison de guerre. Une guerre (`World.guerres`)
   porte son agresseur, son défenseur (la tête du pays visé), son tick et sa
@@ -5807,8 +5930,10 @@ n'écrit rien :
    armée au monde ;
 2. **la marche** — l'armée fait `km_par_jour`, tronçon par tronçon : de son
    lieu au bourg de sa cellule (distance des places), d'une cellule à la
-   suivante (`convois._longueur_arete`, le plus court chemin terrestre posé par
-   `marcher`, égalités par `cell_id`), puis du bourg au lieu visé ; arrivée, sa
+   suivante (`guerre.longueur_de_marche` : l'arête, à l'allure que `marche.relief`
+   laisse dans la plus rude des deux terres ; un convoi de charrettes, lui, suit les
+   facteurs du transport), par le plus court chemin terrestre posé par
+   `marcher`, égalités par `cell_id`, puis du bourg au lieu visé ; arrivée, sa
    destination s'efface. Les places sont celles du chargement
    (`World.ancres_des_bourgs`) : une conquête ne déplace pas un bourg, et
    `places_du_monde` les lit aussi ;
@@ -6025,7 +6150,8 @@ armée d'en face et marche vers son refuge dès le lendemain. L'engagement finit
 
 **Le refuge** d'une armée est le bourg le plus proche par les routes terrestres
 (égalités par `cell_id`), hors du lieu de la rencontre, tenu par une maison de sa
-chaîne ou de son pays avec qui elle n'est pas en guerre, que personne n'assiège
+chaîne, de son pays ou d'un pays qui combat à ses côtés, avec qui elle n'est pas en
+guerre, que personne n'assiège
 et où ne se tient aucune ennemie.
 
 **Après la bataille**, pour chaque armée, par arme et à proportion de ce que
@@ -6147,7 +6273,8 @@ dresse le camp et poste des guetteurs aux murs ; le camp de l'assaut est au mêm
 ### La paix
 
 `sim/paix.py` et `data/paix.toml`. Seules les deux maisons qu'une guerre oppose
-directement, son agresseur et son défenseur, traitent ; chacune pour son pays.
+directement, son agresseur et son défenseur, traitent ; chacune pour son pays et
+pour ses alliés, que la paix sort de la guerre avec elle.
 
 **Les termes**, vus de la maison qui les dépose :
 `{"donne": {"terres": [cell_id, …], "grain_kg": x, "hommage": bool}, "recoit": {…},
@@ -6208,8 +6335,8 @@ pose pas.
    registre ne change pas : comme la Bourgogne envers la France, le vassal garde
    son pays, ne déclare plus la guerre à son suzerain et le suit dans les
    siennes ;
-4. une trêve (`raisons.Treve`, règle `traite_de_paix`) lie les deux maisons
-   jusqu'à `tick + treve_annees × 365` jours ;
+4. une trêve (`raisons.Treve`, règle `traite_de_paix`) lie chaque maison d'un camp à
+   chacune de l'autre jusqu'à `tick + treve_annees × 365` jours ;
 5. la guerre sort de `World.guerres` et ses propositions de `World.propositions` ;
    `World.paix` reçoit `{tick, issue: "traite", guerre, proposition, terres:
    [{cell_id, rangs, de, a}], treve}`. Les sièges entre les deux se lèvent au
@@ -6241,7 +6368,7 @@ de termes qu'on veut.
 |---|---|
 | `guerre_en_cours` | `guerre_en_cours` |
 | `sans_avancer` | `sans_avancer_par_an` × jours depuis la dernière place prise de cette guerre ou son début (les sièges ne comptent pas) / 365 |
-| `hommes` | `hommes` × (les leurs − les miens) / leur somme, sur ce que chaque pays peut tenir sous les armes |
+| `hommes` | `hommes` × (les leurs − les miens) / leur somme, sur ce que chaque camp, alliés compris, peut tenir sous les armes |
 | `grenier` | `grenier` × max(0, 1 − grenier / réserve voulue), la réserve que l'IA garde |
 | `places_perdues`, `places_prises` | `place_perdue` ou `place_prise` × min(places, `places_maximum`) : une place perdue presse, une place prise contente, moins, car le vainqueur en veut plus. Elle compte si une prise de cette guerre l'a fait changer de camp et que son bourg y est encore |
 | `terres_recues` (+), `terres_cedees` (−) | `terre` × terres + `part_du_pays` × habitants de leurs lieux / habitants du pays de la maison |
@@ -6336,14 +6463,170 @@ avec la trêve la plus courte. Une maison inconnue rend 404, un JSON illisible 4
 **L'IA**, par les mêmes gestes (« Les décisions et les gestes de l'IA ») :
 le jour de sa part, une maison dont la caserne est achevée lève pour secourir une
 place de son pays ou contre un ennemi, ou, après des années de paix, déclare la
-guerre à un pays contre qui elle a une raison ; chaque jour, ses armées
+guerre à un pays contre qui elle a une raison et que rien ne la retient d'attaquer
+(`diplomatie_ia.retenues`, « L'opinion et les alliances ») ; chaque jour, ses armées
 secourent, marchent, assiègent ou rentrent, sans buter sur une armée plus forte ;
 en guerre, elle propose la paix et y répond (« La paix »).
 
 **Niveau 3, pas simulé** : le chemin du rassemblement à la levée et du retour
-au renvoi (le jour même), le retour des réfugiés après le siège, le butin autre
-que la récolte du bourg, les alliés, la solde en pièces, les
-conditions d'un traité autres que les terres, le grain, l'hommage et la trêve.
+au renvoi (le jour même), le retour des réfugiés après le siège, ce qu'un allié
+gagnerait à la paix, les conditions d'un traité autres que les terres, le grain, l'hommage et la trêve.
+La solde, la désertion et le butin en pièces : « La monnaie et le trésor ».
+
+## L'opinion et les alliances
+
+`sim/diplomatie.py`, `sim/diplomatie_ia.py` et `data/diplomatie.toml` (niveau 2 : plausible, jamais
+sourcé) ; les alliances de 1400 sont dans `data/guerres-1400.json` (niveau 1). Un monde sans
+`liens_des_maisons`, construit à la main, n'a pas de diplomatie : rien n'y est lu ni écrit.
+
+**Qui traite** (`Lecture.traite`) : la tête d'un pays que le registre nomme, tant que ce pays tient un
+lieu ; 102 le premier jour. Un vassal du registre suit son suzerain, un seigneur plausible n'a pas de
+chancellerie. Un vassal de la table des puissances (la Bourgogne) est un pays : il traite.
+
+**L'opinion** de A sur B est la somme, bornée à −100 et 100, de raisons qui ont chacune un nom, des
+points et une cause (`Lecture.raisons`). Les unes durent autant que leur fait et se lisent sur le
+monde, sans y être gardées :
+
+| raison | points | tant que |
+|---|---|---|
+| `alliance` | 25 | A et B sont alliés |
+| `protection` | 15 | B garantit A |
+| `vassalite` | 10 | l'hommage lie l'un à l'autre |
+| `ami_d_un_proche` | 25 | B est l'allié d'un pays que l'hommage lie à A, son vassal ou son suzerain |
+| `meme_ensemble` | 5 | A et B sont du même ensemble (le Saint-Empire) |
+| `ennemi_commun` | 20 | A et B combattent un même pays |
+| `renom` | 0,15 par point | le Renom de B, de −100 à 100 |
+| `autre_foi` | −15 | leurs pays n'ont pas la même religion |
+| `voisin_plus_fort` | −25 × l'écart | B borde A et peut tenir plus d'hommes que lui ; l'écart est la différence sur la somme |
+| `terre_disputee` | −15 | A et B tiennent des lieux d'une même cellule |
+| `revendication_faite`, `revendication_subie` | −10, −30 | A réclame quelque chose à B, B à A |
+| `place_perdue` | −25 | B tient le bourg d'une place prise à A |
+| `ami_de_l_ennemi` | −15 | un allié de B combat A |
+| `guerre` | −60 | A et B se combattent |
+
+Les autres sont des **souvenirs** (`World.souvenirs` : `de`, `vers`, `regle`, `points`, `debut`, `fin`),
+qui s'effacent jour après jour : `points × (fin − tick) / (fin − debut)`. Le même acte répété s'ajoute à
+ce qui en reste, jusqu'à sa borne, et repart pour toute sa durée.
+
+| souvenir | points | années | borne | qui s'en souvient |
+|---|---|---|---|---|
+| `cadeau` | 20 | 5 | 50 | qui le reçoit, dès son départ |
+| `appel_honore`, `appel_refuse` | 30, −40 | 20, 10 | 60 | le pays attaqué, de son allié |
+| `appel_decline` | −15 | 5 | 30 | l'agresseur, de l'allié resté chez lui |
+| `alliance_rompue`, `guerre_abandonnee` | −30 | 10 | 60 | l'allié quitté |
+| `guerre_declaree` | −40 | 15 | 80 | le pays attaqué |
+| `guerre_voisine` | −10 | 10 | 30 | ses voisins |
+| `place_prise`, `terre_cedee` | −20, −15 | 25, 15 | 60, 45 | le pays qui la perd |
+| `conquete_voisine` | −6 | 15 | 48 | les pays qui bordent la terre prise ou cédée |
+| `paix_de_l_empire`, `paix_du_chef` | −10, −30 | 10 | 40, 60 | les autres membres de l'ensemble, et celui qui le mène |
+
+Un voisin ne s'inquiète pas de ce que fait son allié, son suzerain ou son vassal, ni du sort d'un pays
+qu'il combat.
+
+**Ce que deux pays se promettent** (`World.alliances` : `a`, `b`, `sorte`, `debut`, `raison`). Une
+**alliance** lie les deux : l'un attaqué, l'autre est appelé aux armes. Une **garantie** ne lie que celui
+qui la donne. Le suzerain de la table doit la même aide à son vassal. Sept alliances courent en 1400 : la
+France et l'Écosse, l'Angleterre et le Portugal, la France et la Castille, la Savoie et la Bourgogne,
+Florence et Bologne, la Hongrie et la Valachie, l'Ordre teutonique et la Lituanie.
+
+**Les gestes**, par `recevoir_intention` ; `verifier_diplomatie` dit le refus au dépôt et à l'écran :
+
+| geste | ce qu'il coûte | ce qu'il fait |
+|---|---|---|
+| `envoyer_un_cadeau` (`maison`, `cible`) | `1,5 × √habitants` du pays qui le reçoit, 100 florins au moins | le souvenir `cadeau` ; un par an et par pays |
+| `proposer_alliance` (`maison`, `cible`) | 20 de Sceau, quelle que soit la réponse | une demande (`World.demandes`) |
+| `garantir` (`maison`, `cible`) | 15 de Sceau | la garantie, donnée à un pays qui ne peut pas tenir plus d'hommes que soi |
+| `rompre_alliance` (`maison`, `cible`) | 10 de Renom | l'alliance ou la garantie finit ; un souvenir, et une trêve d'un an |
+| `appeler_aux_armes` (`maison`, `cible`, `guerre`) | rien | une demande à un allié ; un appel par allié et par guerre |
+| `se_retirer` (`maison`, `guerre`) | 10 de Renom | un allié quitte la guerre : son alliance finit, une trêve de cinq ans le lie à chaque ennemi |
+| `repondre_a_une_demande` (`maison`, `demande`, `accepte`) | | la réponse, acceptée ou refusée |
+
+Les points de Sceau et les florins d'un geste déposé sont gardés jusqu'au tick
+(`intentions.sceau_libre`, `intentions.pieces_libres`). Une demande sans réponse après vingt jours vaut un
+refus ; close, elle reste un an.
+
+**Une guerre déclarée** (`la_guerre_est_declaree`) :
+
+1. laisse son souvenir au pays attaqué et l'inquiétude à ses voisins ;
+2. entre deux membres d'un même ensemble, coûte 15 de Droit à l'agresseur et l'estime des autres membres,
+   surtout de celui qui le mène (l'empereur) ;
+3. appelle aussitôt les alliés, les garants et le suzerain du pays attaqué, sauf ceux qui ne peuvent pas
+   venir : déjà dans cette guerre, liés à l'ennemi par l'hommage, par un même suzerain ou par une trêve, ou
+   qu'aucune route n'y mène (la mer ne se passe pas).
+
+L'allié qui accepte entre dans la guerre. Celui qui refuse, ou se tait, perd 10 de Renom et l'alliance.
+**L'agresseur** appelle qui il veut de ses alliés : aucun n'a promis d'attaquer, et celui qui reste chez
+lui ne perd qu'un peu d'estime. Une demande qui ne tient plus quand la réponse arrive se refuse sans rien
+coûter.
+
+**Une promesse finit d'elle-même** (`avancer`) quand la guerre oppose les deux pays, quand l'un prête
+hommage à l'autre, quand l'un ne tient plus aucun lieu, ou quand un pays a promis aux deux camps d'une
+guerre : il garde la promesse faite au camp attaqué. Tant qu'un appel attend sa réponse, il n'a pas choisi.
+On ne s'allie pas à qui combat un pays qu'on a promis de défendre. `World.alliances_finies` garde un an
+quand, pourquoi et par qui (`maisons`, `sorte`, `debut`, `fin`, `cause`, `par`).
+
+**Ce que pèse une alliance** pour celui à qui on la propose (`peser_une_alliance`, `{accepte, total,
+raisons}`) : il accepte à partir de 0.
+
+| raison | points |
+|---|---|
+| `engagement` | −25 |
+| `opinion` | 0,6 × ce qu'il pense de l'autre |
+| `menace_commune` | 25 si un pays menace les deux, ou si l'autre combat une de ses menaces |
+| `forces` | 15 × l'écart des hommes que chacun peut tenir |
+| `eloignement` | −1,5 par jour de marche au-delà de dix, −45 au plus |
+| `alliances` | −15 par allié qu'il a déjà, −8 par allié de l'autre |
+| `guerres` | −30 par guerre que l'autre mène contre d'autres ennemis que les siens |
+| `ennemi_d_un_proche` | −60 si l'autre combat son suzerain ou un de ses alliés |
+
+**Ce que pèse un appel aux armes** (`peser_un_appel`) :
+
+| raison | points |
+|---|---|
+| `parole_en_defense`, `parole_en_attaque` | 40 pour défendre, 10 pour attaquer |
+| `opinion`, `opinion_de_l_ennemi` | 0,5 et −0,3 × ce qu'il pense de l'un et de l'autre |
+| `forces` | 30 × l'écart des hommes des deux camps, lui compris |
+| `eloignement` | −1 par jour de marche au-delà de quinze, −60 au plus : jusqu'à l'ennemi pour attaquer, jusqu'au plus proche de l'ami ou de l'ennemi pour défendre |
+| `guerres` | −30 par autre guerre où il combat |
+| `ami_de_l_ennemi` | −40 si l'ennemi est aussi son allié |
+| `sans_pieces` | −20 si son trésor ne paie pas six mois deux cents hommes en plus de ses dépenses |
+
+**Une menace** (`Lecture.menaces`) est un pays plus fort, à moins de 25 jours de marche, qui combat le sien
+ou aurait une raison de l'attaquer, hors de ses alliés, de son suzerain et de ses vassaux.
+
+**Ce qui retient l'IA d'attaquer** (`diplomatie_ia.retenues`). Un pays qui a une raison de guerre ne la
+déclare que si aucune de ces réponses n'est oui ; l'écran lit la même liste, avec les noms de ceux qui
+viendraient :
+
+| retenue | oui quand |
+|---|---|
+| `alliance`, `treve`, `suzerain` | une promesse, une trêve ou l'hommage lie les deux pays |
+| `guerre` | il fait déjà une guerre |
+| `distance` | aucune place de l'autre n'est à moins de 25 jours de marche |
+| `opinion` | il pense au moins 10 de l'autre |
+| `forces` | ses hommes et ceux des alliés qui viendraient ne font pas 1,3 fois ceux de l'autre |
+| `defenseurs` | ni 1,3 fois ceux de l'autre et de ceux qui viendraient le défendre |
+| `droit` | tous deux sont du même ensemble, et son Droit est sous 50 |
+| `paix` | sa dernière guerre est trop récente : `ia.annees_de_paix` (« La guerre »), trois ans contre un pays que nul ne défendrait et deux fois plus faible ; une revendication n'attend pas |
+
+**L'IA** (`diplomatie_ia.decider`) parcourt les pays qui traitent, jamais celui du joueur. Le lendemain
+d'une demande, un pays accepte ce qui pèse au moins 0. En guerre, il appelle un allié par jour, s'il
+viendrait. Une fois par mois, au jour de sa part, il fait au plus un geste, le premier qui a une raison :
+rompre avec un allié dont il pense moins de −25 ; quitter une guerre où l'appel ne pèserait plus que −40 ;
+garantir un voisin plus faible que menace le même pays que lui ; proposer une alliance au plus fort de ceux
+que tous deux voudraient (trois au plus) ; envoyer un cadeau, avec ce qui dépasse sa réserve, à celui dont
+il ne manque que l'estime, pour une alliance ou pour la paix. Il ne propose rien au joueur moins de six
+mois après sa dernière demande.
+
+**Mesuré** (dix ans avec l'IA, graines 0 et 1) : les 7 alliances de 1400 sont 19 ou 20 dix ans plus tard,
+avec 9 à 11 garanties ; aucun pays n'a plus de deux alliés, le plus grand groupe en compte trois, et nul
+n'est lié aux deux camps d'une guerre. Aux 5 guerres de 1400 s'en ajoutent 10 ou 11, une demi-douzaine
+d'alliés y entrent. La Savoie qui ne fait rien garde ses 31 terres tant que la Bourgogne est son alliée ;
+sans elle, la France l'attaque en novembre 1403, la Castille la suit, 8 terres tombent en 1404 et la guerre
+s'épuise en 1406. L'IA prend 22 à 29 ms par jour, contre 14 à 18 sans la diplomatie.
+
+**Niveau 3**, pas simulé : les clauses secrètes, les otages, les ambassades en route (un cadeau fait plaisir
+dès son départ), la part de butin d'un allié, l'arbitrage d'un tiers. Les mariages viennent avec la dynastie.
 
 ## La bataille
 
@@ -6680,7 +6963,7 @@ monde sans être déclaré dans `__init__` est refusé à l'écriture.
 | attribut | d'où il revient |
 |---|---|
 | `adjacency`, `carte`, `carte_meta`, `attribution_villes`, `parts_cultivees`, `populations_soutenables` | d'un monde chargé de la même carte (le socle), quelle que soit sa graine : la carte et les tables les disent, et le jeu ne les écrit jamais |
-| `_topologie_de_la_carte`, `_index_aretes_par_cellule` | caches que le moteur refait à la demande |
+| `_topologie_de_la_carte`, `_index_aretes_par_cellule`, `_registre_lu`, `_jours_de_marche` | caches que le moteur refait à la demande |
 
 `populations_bourg_amorcage`, `maisons`, `personnages` ou `routes_des_lieux`
 suivent la graine ou le jeu : ils se sauvent.
@@ -6828,3 +7111,6 @@ Les paramètres du tick sont définis comme constantes nommées dans
 `sim/constants.py`. Aucun littéral numérique de ces valeurs n'apparaît dans
 les fonctions de calcul de `sim/engine.py` ou `sim/world.py` (vérifiable
 via `sim/tests/test_no_hardcoded.py`).
+
+L'opinion, les promesses et leurs gestes se calculent dans `sim/diplomatie.py`,
+ce qu'en fait l'IA dans `sim/diplomatie_ia.py`, d'après `data/diplomatie.toml`.

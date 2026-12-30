@@ -12,7 +12,7 @@
 
 # Ce qui peut poser un modificateur. Une pose sans l'une de ces sources est
 # refusée : un modificateur qui ne dit pas d'où il vient n'existe pas.
-sources = ["batiment", "loi", "idee", "conseiller", "evenement", "jauge", "atelier", "incendie", "maladie", "plan"]
+sources = ["batiment", "loi", "idee", "conseiller", "evenement", "jauge", "impot", "atelier", "incendie", "maladie", "plan"]
 
 # Le mot de chaque sorte de source, que l'infobulle dit au joueur (« Moulin ·
 # bâtiment · … ») : chaque source admise en a un, et seulement elles. Niveau 2.
@@ -23,6 +23,7 @@ idee = "idée"
 conseiller = "conseiller"
 evenement = "événement"
 jauge = "jauge du pays"
+impot = "impôt"
 atelier = "atelier"
 incendie = "incendie"
 maladie = "maladie"
@@ -38,6 +39,11 @@ lue = true
 [grandeurs.prelevement]
 nom = "Prélèvement"
 dit = "la part de la récolte du lieu que son maître prend, jamais plus que la récolte"
+lue = true
+
+[grandeurs.impot]
+nom = "Impôt"
+dit = "les pièces que son maître prend chaque mois à la bourse du lieu, jamais plus qu'elle ne porte"
 lue = true
 
 [grandeurs.natalite]

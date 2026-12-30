@@ -5,12 +5,17 @@ des ruelles, des maisons individuelles ou des îlots. Le monde ne la stocke pas.
 Une cellule qui a son site (`site1400`) prend la ville dessinée à sa place.
 """
 
+import functools
 import math
 from types import SimpleNamespace
 
 import sim.constants as _constantes
 from sim.foyers import ranger_en_foyers
 from sim.site1400 import site_de
+
+
+# Les villes dont la garde des tracés retient les maisons : l'IA essaie plusieurs routes par jour dans les mêmes.
+_VILLES_RETENUES = 48
 
 
 class BaseAbsente(LookupError):
@@ -508,17 +513,41 @@ def base_dense_de_cellule(monde, cell_id, n_maisons):
     return base
 
 
-def maison_touchee(base, emprises):
-    """Premier rang touché, après recherche des voisines dans la grille."""
-    grille = _Grille(_constantes.PAS_GRILLE_VILLE_1400_M)
-    rangs = {}
-    for rang, maison in enumerate(base["maisons"]):
+def _ranger(maisons) -> tuple:
+    """`(la grille des maisons, l'identité de chaque forme → son rang)`."""
+    grille, rangs = _Grille(_constantes.PAS_GRILLE_VILLE_1400_M), {}
+    for rang, maison in enumerate(maisons):
         forme = _Forme(maison["emprise"])
         rangs[id(forme)] = rang
         grille.ajouter(forme)
+    return grille, rangs
+
+
+def _premier_rang_touche(rangees, emprises):
+    """La recherche ne marque rien : les mêmes maisons rangées servent plusieurs lecteurs."""
+    grille, rangs = rangees
     touches = []
-    for emprise in emprises:
-        forme = _Forme(emprise)
-        touches.extend(rangs[id(autre)] for autre in grille.proches(forme)
-                       if _recouvrent(forme, autre, _constantes.TOLERANCE_CHEVAUCHEMENT_M))
+    for forme in map(_Forme, emprises):
+        for cle in grille._cles(forme):
+            touches.extend(rangs[id(autre)] for autre in grille.cases.get(cle, ())
+                           if _recouvrent(forme, autre, _constantes.TOLERANCE_CHEVAUCHEMENT_M))
     return min(touches, default=None)
+
+
+def maison_touchee(base, emprises):
+    """Premier rang touché, après recherche des voisines dans la grille."""
+    return _premier_rang_touche(_ranger(base["maisons"]), emprises)
+
+
+@functools.lru_cache(maxsize=_VILLES_RETENUES)
+def _maisons_retenues(entree) -> tuple:
+    """`(les maisons rangées, les foyers de chacune)` : la même entrée rend la même ville."""
+    maisons = base_de_l_entree(*entree)["maisons"]
+    return _ranger(maisons), tuple(maison["foyers"] for maison in maisons)
+
+
+def maison_de_1400_touchee(monde, cell_id, emprises) -> tuple | None:
+    """`(rang, foyers)` de la première maison de la ville de 1400 que ces emprises touchent, ou None."""
+    rangees, foyers = _maisons_retenues(entree_de_la_base(monde, cell_id))
+    rang = _premier_rang_touche(rangees, emprises)
+    return None if rang is None else (rang, foyers[rang])

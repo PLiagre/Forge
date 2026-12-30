@@ -9,7 +9,7 @@ from sim.intentions import (
     BatirDansUneProvince, IntentionRefusee, LeverArmee, RepondreEvenement, TYPE_AGRANDIR_LA_VILLE,
     TYPE_AMELIORER_UNE_MAISON, TYPE_AMENAGER_UNE_MAISON, TYPE_ASSIEGER, TYPE_BATIR_SUR_UN_LOT,
     TYPE_BATIR_DANS_UNE_PROVINCE, TYPE_DECLARER_GUERRE, TYPE_DEPENSER_JAUGE, TYPE_DONNER_L_ASSAUT, TYPE_DONNER_UNE_CONSIGNE,
-    TYPE_FIXER_PART, TYPE_LEVER_ARMEE,
+    TYPE_FIXER_IMPOT, TYPE_FIXER_PART, TYPE_LEVER_ARMEE, TYPE_TENIR_LA_COUR,
     TYPE_MARCHER, TYPE_OUVRIR_GRENIER, TYPE_RENVOYER_ARMEE, TYPE_REPARER_LES_MURS, TYPE_REPONDRE_EVENEMENT,
     _lieux_de_la_maison, chantiers_deposes, grain_libre, maison_choisie, recevoir_intention,
 )
@@ -192,6 +192,63 @@ def _proposition_de_part(monde, maison, cle):
     }
 
 
+def _aisance(mois, regles, avant):
+    """Ce que valent tant de mois de dépenses au trésor : −1 à court, 1 dans l'abondance, 0 entre les deux.
+
+    `avant` : l'aisance d'hier ; on ne quitte la gêne ou l'abondance qu'en repassant par la réserve voulue."""
+    if mois < regles['mois_a_court']:
+        return -1
+    if mois > regles['mois_d_abondance']:
+        return 1
+    if (avant < 0 and mois < regles['mois_de_reserve']) or (avant > 0 and mois > regles['mois_de_reserve']):
+        return avant
+    return 0
+
+
+def _propositions_de_comptes(monde, maison, cle, regles_des_jauges, comptes):
+    """Son impôt et le train de sa cour, selon les mois de dépenses que tient son trésor (data/monnaie.toml, [ia]).
+
+    À court, elle réduit sa cour et alourdit l'impôt d'un cran au-dessus de la coutume, de deux avec une armée à
+    payer, sauf quand sa Concorde est déjà basse. Dans l'abondance, elle tient une cour plus fastueuse. Sa réserve
+    faite, elle allège l'impôt d'un cran si son pays n'est pas en paix avec lui-même. Une maison qui ne dépense rien
+    garde ses réglages.
+    """
+    from sim import jauges, monnaie
+    if monnaie.monnaie_de(monde) is None:
+        return []
+    depenses = monnaie.depenses_courantes(monde, cle, comptes)
+    if depenses <= 0:
+        return []
+    niveaux, trains = list(comptes.niveaux), list(comptes.trains)
+    niveau = monnaie.niveau_d_impot(monde, cle, comptes).id
+    train = monnaie.train_de_la_cour(monde, cle, comptes).id
+    coutume, tenue = niveaux.index(comptes.impot['par_defaut']), trains.index(comptes.cour['par_defaut'])
+    tresor = monnaie.tresor_de(monde, cle)
+    aisance = _aisance(tresor / depenses, comptes.ia, max(-1, min(1, trains.index(train) - tenue)))
+    concorde = jauges.etat(monde, cle, regles_des_jauges)['concorde']
+    crans = 0
+    if aisance < 0 and concorde > comptes.ia['concorde_basse']:
+        crans = 1 + any(a.maison == cle for a in monde.armees)
+    elif tresor / depenses >= comptes.ia['mois_de_reserve'] and concorde < regles_des_jauges.jauges['concorde']['neutre']:
+        crans = -1
+    voulus = {'niveau': niveaux[max(0, min(len(niveaux) - 1, coutume + crans))],
+              'train': trains[max(0, min(len(trains) - 1, tenue + aisance))]}
+    raison = {'regle': ('comptes_a_court', 'comptes_en_ordre', 'comptes_abondants')[1 + aisance],
+              'tresor_florins': tresor, 'depenses_florins': depenses, 'concorde': concorde}
+    return [_proposition(maison, {'type': type_, 'maison': cle, champ: voulus[champ]}, {**raison, 'avant': present})
+            for type_, champ, present in ((TYPE_FIXER_IMPOT, 'niveau', niveau), (TYPE_TENIR_LA_COUR, 'train', train))
+            if voulus[champ] != present]
+
+
+def _pieces_au_dela_de_la_reserve(monde, cle, comptes):
+    """Les pièces libres de la maison au-delà des mois de dépenses qu'elle garde ; None dans un monde sans monnaie."""
+    from sim import intentions, monnaie
+    if monnaie.monnaie_de(monde) is None:
+        return None
+    reserve = comptes.ia['mois_de_reserve'] * monnaie.depenses_courantes(monde, cle, comptes)
+    return intentions.pieces_libres(monde, cle) - reserve
+
+
 def _payable(monde, cle, geste, regles):
     """Vrai si les points de la maison paient le geste et que sa jauge n'est pas à sa borne (le dépôt vérifie à son tour)."""
     from sim import jauges
@@ -296,26 +353,32 @@ def _commerce_30j_kg(monde, cell_id):
 
 
 def _en_campagne(monde, cle, par_id):
-    """Vrai si une guerre du monde engage la maison ou un de ses suzerains."""
+    """Vrai si une guerre du monde engage la maison ou un de ses suzerains, en tête d'un camp ou à ses côtés."""
     from sim import raisons
+    if not monde.guerres:
+        return False
     chaine = set(raisons.chaine(monde, par_id, cle))
-    return any(g.agresseur in chaine or g.defenseur in chaine for g in monde.guerres)
+    return any(m in chaine for g in monde.guerres for cote in raisons.camps(g) for m in cote)
 
 
-def _paix_assez_longue(monde, cle, regles, par_id):
-    """La paix a assez duré `annees_de_paix` années après la dernière guerre finie qui engageait la maison
-    ou un de ses suzerains. Sans guerre finie au monde, à un jour dérivé de son identifiant, sans
-    tirage : les maisons ne se réveillent pas toutes la même année."""
-    delai = regles.ia_annees_de_paix * _constantes.CALENDAR_DAYS_PER_YEAR
+def _paix_assez_longue(monde, cle, regles, par_id, annees=None):
+    """La paix a assez duré `annees` années (`annees_de_paix` des règles de la guerre, sans elles) après la dernière
+    guerre finie qui engageait la maison ou un de ses suzerains. Sans guerre finie au monde, à un jour dérivé de son
+    identifiant, sans tirage, et d'autant plus tôt que `annees` est court : les maisons ne se réveillent pas toutes la
+    même année."""
+    annees = regles.ia_annees_de_paix if annees is None else annees
+    delai = annees * _constantes.CALENDAR_DAYS_PER_YEAR
     finies = []
     if getattr(monde, 'paix', None):
         from sim import raisons
         chaine = set(raisons.chaine(monde, par_id, cle))
         finies = [p['tick'] for p in monde.paix
-                  if chaine & {p['guerre']['agresseur'], p['guerre']['defenseur']}]
+                  if chaine & {p['guerre']['agresseur'], p['guerre']['defenseur'],
+                               *(allie['maison'] for allie in p['guerre']['allies'])}]
     if finies:
         return (monde.ticks_ecoules - max(finies)) * _constantes.TICK_DURATION_DAYS >= delai
-    jour = zlib.crc32(cle.encode('utf-8')) % delai
+    jour = zlib.crc32(cle.encode('utf-8')) % (regles.ia_annees_de_paix * _constantes.CALENDAR_DAYS_PER_YEAR)
+    jour = jour * annees // regles.ia_annees_de_paix
     return monde.ticks_ecoules * _constantes.TICK_DURATION_DAYS >= jour
 
 
@@ -359,22 +422,25 @@ class _Ennemies:
 
 
 def _place_a_secourir(monde, cle, par_id, ennemies, capitale, depart, notre_force, seulement=None):
-    """La plus proche place de son pays qu'une armée ennemie assiège et que sa force peut secourir, ou None :
-    à elle, à une maison de sa chaîne ou à un de ses vassaux, à portée de marche de sa `capitale` comme de
-    `depart`, les assiégeants réunis ne valant pas plus de `notre_force / rapport_pour_secourir`, la route libre.
+    """La plus proche place de son camp qu'une armée ennemie assiège et que sa force peut secourir, ou None :
+    à elle, à une maison de sa chaîne, à un de ses vassaux ou à qui fait la guerre à ses côtés, à portée de marche
+    de sa `capitale` comme de `depart`, les assiégeants réunis ne valant pas plus de
+    `notre_force / rapport_pour_secourir`, la route libre.
     `seulement` : la seule cellule à considérer. La forme est celle de `_place_de_guerre`."""
     from sim import guerre, raisons
     assiegees = [cid for cid in ennemies.assiegees() if seulement is None or cid == seulement]
     if not assiegees:
         return None
+    from sim import diplomatie
     siens, precedents, candidates = set(raisons.chaine(monde, par_id, cle)), {}, []
+    a_secourir = {cle} | diplomatie.compagnons_d_armes(monde, siens)
     jours_de_marche = guerre.jours_de_marche(monde, depart, ennemies.regles_guerre, precedents)
     a_portee = (jours_de_marche if depart == capitale
                 else guerre.jours_de_marche(monde, capitale, ennemies.regles_guerre))
     for cid in assiegees:
         bourg = guerre._bourg(monde.cells[cid])
         if cid in jours_de_marche and cid in a_portee and (
-                bourg.maitre in siens or cle in raisons.chaine(monde, par_id, bourg.maitre)):
+                bourg.maitre in siens or not a_secourir.isdisjoint(raisons.chaine(monde, par_id, bourg.maitre))):
             candidates.append((jours_de_marche[cid], bourg.population, cid, bourg.maitre))
     barree = ennemies.barrage(depart, notre_force)
     for jours, _population, cid, maitre in sorted(candidates):
@@ -418,15 +484,16 @@ def _proposition_de_fermeture(monde, maison, cle):
                          'reserve_jours': reserve, 'reserve_voulue_jours': voulue})
 
 
-def _place_de_guerre(monde, maison, cle, regles, par_id, barree=None):
+def _place_de_guerre(monde, maison, cle, regles, par_id, lecture=None, barree=None):
     """La place à prendre et pourquoi, ou None : `regle`, `place`, `jours`, `maitre`, `cible` (la tête
     du pays du maître) et `raison` (la `Raison` d'une guerre neuve, None en campagne).
 
     En guerre, la plus proche place d'un ennemi. Sinon la plus proche place d'un pays à qui la guerre
-    peut être déclarée, une fois la paix assez longue ; avant, pour une revendication seule. Les rivaux
-    ne se lisent que pour une maison prête. `barree` écarte les places au bout d'une route barrée.
+    peut être déclarée et que rien ne la retient d'attaquer (`diplomatie_ia.retenues`) : la paix trop jeune la
+    retient, sauf pour une revendication. Les rivaux ne se lisent que pour une maison qui pourrait être prête.
+    `lecture` : le monde du jour lu pour la diplomatie. `barree` écarte les places au bout d'une route barrée.
     """
-    from sim import guerre, raisons
+    from sim import diplomatie, diplomatie_ia, guerre, raisons
     if maison.cell_id is None:
         return None
     rivaux = None
@@ -434,12 +501,12 @@ def _place_de_guerre(monde, maison, cle, regles, par_id, barree=None):
         def vise(maitre):
             return guerre.en_guerre(monde, cle, maitre, par_id=par_id)
     else:
-        mure = _paix_assez_longue(monde, cle, regles, par_id)
-        if not mure and not any(r.maison == cle for r in monde.revendications):
+        lecture = diplomatie.Lecture(monde, par_id, regles_de_guerre=regles) if lecture is None else lecture
+        au_plus_tot = min(regles.ia_annees_de_paix, lecture.regles.ia['annees_de_paix_d_une_proie'])
+        if (not _paix_assez_longue(monde, cle, regles, par_id, au_plus_tot)
+                and not any(r.maison == cle for r in monde.revendications)):
             return None
-        rivaux = raisons.rivaux(monde, cle, par_id)
-        if not mure:
-            rivaux = {pays: r for pays, r in rivaux.items() if r.regle == raisons.REGLE_REVENDICATION}
+        rivaux = diplomatie_ia.rivaux_sans_retenue(lecture, cle, raisons.rivaux(monde, cle, par_id))
         if not rivaux:
             return None
 
@@ -458,10 +525,10 @@ def _proposition_de_batiment(monde, maison, cle, types, guerre_=None):
     """Un bâtiment dans la cellule de sa capitale : le moulin, puis la caserne, la grange et le marché.
 
     Un chantier à la fois : rien tant que la maison en a un en cours ou déposé.
-    Un bâtiment qui n'est ni bâti ni déposé, que le grenier paie au-delà de la
-    réserve voulue, se propose pour sa raison, la première qui tient, dans cet
+    Un bâtiment qui n'est ni bâti ni déposé, que le grenier et le trésor paient au-delà
+    de la réserve voulue, se propose pour sa raison, la première qui tient, dans cet
     ordre (le grain nourrit tout le reste). La caserne se bâtit quand une place
-    de guerre est à prendre (`guerre_` : les règles de la guerre et l'index du registre).
+    de guerre est à prendre (`guerre_` : les règles de la guerre, l'index du registre et la lecture du jour).
     Un bâtiment déjà déposé en attente arrête la maison : jamais un grenier payé
     deux fois.
     """
@@ -473,12 +540,16 @@ def _proposition_de_batiment(monde, maison, cle, types, guerre_=None):
     if any(isinstance(i, BatirDansUneProvince) and i.maison == cle for i in monde.intentions_en_attente):
         return None
     grenier = monde.greniers[cle].get(_constantes.MARCHANDISE_NOURRITURE, 0)
+    from sim import monnaie
+    pieces = _pieces_au_dela_de_la_reserve(monde, cle, monnaie.charger_regles())
     reserve = None
     for nature, regle in (('moulin', 'moulin_quand_le_grenier_le_permet'),
                           ('caserne', 'caserne_pour_la_guerre'),
                           ('grange', 'grange_quand_les_gens_partent'),
                           ('marche', 'marche_quand_la_province_commerce')):
         if nature not in types or batiments.verifier(monde, cle, maison.cell_id, nature, types) is not None:
+            continue
+        if pieces is not None and pieces < batiments.cout_pieces(monde, types[nature], maison.cell_id):
             continue
         if reserve is None:
             reserve = _reserve_voulue(monde, _lieux_de_la_maison(monde, cle))['reserve_voulue_kg']
@@ -669,12 +740,13 @@ def _proposition(maison, intention, raison):
     return {'maison': {'sorte': maison.sorte, 'id': maison.id}, 'intention': intention, 'raison': raison}
 
 
-def _propositions_de_guerre(monde, maison, cle, regles, par_id):
+def _propositions_de_guerre(monde, maison, cle, regles, par_id, lecture=None):
     """Lever l'armée qui secourra ou prendra une place, et d'abord déclarer la guerre si elle est neuve ; ou rien.
 
     La caserne achevée dans sa capitale tenue, sans armée en campagne ni levée déposée, la maison lève
     sur ses lieux de la cellule de sa capitale, chacun à sa part, autant d'hommes que son grenier en
-    nourrit au-delà de sa réserve voulue, pour la marche et `ia_jours_de_siege_voulus` jours de siège ;
+    nourrit au-delà de sa réserve voulue, pour la marche et `ia_jours_de_siege_voulus` jours de siège, et
+    que son trésor en paie `mois_de_solde` mois (data/monnaie.toml) ;
     jamais plus que son pays n'en tient, jamais moins que `ia_hommes_minimum`. La levée se vérifie par
     la règle du dépôt.
 
@@ -682,7 +754,7 @@ def _propositions_de_guerre(monde, maison, cle, regles, par_id):
     prendre. Sa capitale assiégée et elle trop faible pour la secourir, elle ne lève pas : les murs valent
     mieux. Une place au bout d'une route barrée (`_Ennemies.barrage`) n'est pas à prendre.
     """
-    from sim import guerre, rencontres
+    from sim import guerre, intentions, monnaie, rencontres
     if any(a.maison == cle for a in monde.armees) or any(
             isinstance(i, LeverArmee) and i.maison == cle for i in monde.intentions_en_attente):
         return []
@@ -702,6 +774,12 @@ def _propositions_de_guerre(monde, maison, cle, regles, par_id):
             moyens['reserve'] = _reserve_voulue(monde, _lieux_de_la_maison(monde, cle))['reserve_voulue_kg']
             moyens['au_plus'] = min(sum(n for _c, _r, n in moyens['lieux']), guerre._paysans(capitale),
                                     guerre.hommes_du_pays_maximum(monde, cle, regles, par_id))
+            if monnaie.monnaie_de(monde) is not None:
+                comptes = monnaie.charger_regles()
+                par_homme = comptes.solde['par_homme_et_par_mois'] * comptes.ia['mois_de_solde']
+                if par_homme:
+                    moyens['au_plus'] = min(moyens['au_plus'],
+                                            int(max(0.0, intentions.pieces_libres(monde, cle)) // par_homme))
         return moyens
 
     def par_homme(jours):
@@ -727,7 +805,8 @@ def _propositions_de_guerre(monde, maison, cle, regles, par_id):
     if place is None:
         if maison.cell_id in ennemies.assiegees():
             return []
-        place = _place_de_guerre(monde, maison, cle, regles, par_id, ennemies.barrage(maison.cell_id, notre_force))
+        place = _place_de_guerre(monde, maison, cle, regles, par_id, lecture,
+                                 ennemies.barrage(maison.cell_id, notre_force))
     if place is None or grain_libre(monde, cle) != lire_les_moyens()['grenier']:
         return []
     cid_place, jours, maitre = place['place'], place['jours'], place['maitre']
@@ -757,7 +836,7 @@ def _propositions_de_guerre(monde, maison, cle, regles, par_id):
     return propositions
 
 
-def _propositions_des_armees(monde, maison, cle, regles, par_id=None):
+def _propositions_des_armees(monde, maison, cle, regles, par_id=None, _lecture=None):
     """Chaque jour, pour chaque armée de la maison, au plus un geste : rentrer, secourir, assiéger ou marcher.
 
     1. la place qu'elle a prise : elle rentre (`place_prise`) ;
@@ -858,7 +937,14 @@ def decider_intentions(monde, releve, maisons=None):
     pleine = _fenetre_pleine(monde)
     t = monde.ticks_ecoules
     propositions = []
-    regles = types = guerre_ = None
+    regles = types = guerre_ = comptes = None
+
+    def lire_la_guerre():
+        """Les règles de la guerre, l'index du registre et le monde du jour lu pour la diplomatie."""
+        from sim import diplomatie, guerre
+        regles_de_guerre, par_id = guerre.charger_regles(), {m.id: m for m in monde.maisons}
+        return regles_de_guerre, par_id, diplomatie.Lecture(monde, par_id, regles_de_guerre=regles_de_guerre)
+
     # Le maître de chaque ville dessinée qui a des ruines, ou des murs percés, et cette ville.
     brulees = {lieu.maitre: cell_id for cell_id in sorted(getattr(monde, 'cites', {})) if _a_des_ruines(monde, cell_id)
                for lieu in monde.cells[cell_id].lieux if lieu.rang == 0}
@@ -903,6 +989,11 @@ def decider_intentions(monde, releve, maisons=None):
             jauge = _proposition_de_jauge(monde, maison, cle, regles)
             if jauge is not None:
                 propositions.append(jauge)
+            # Ses comptes : l'impôt en pièces et le train de sa cour.
+            if comptes is None:
+                from sim import monnaie
+                comptes = monnaie.charger_regles()
+            propositions.extend(_propositions_de_comptes(monde, maison, cle, regles, comptes))
             # La réponse à son événement à choix, après le geste de jauge du jour.
             reponse = _proposition_de_reponse(monde, maison, cle, regles)
             if reponse is not None:
@@ -913,9 +1004,7 @@ def decider_intentions(monde, releve, maisons=None):
                 types = batiments.charger_types()
             # Un chantier à la fois : pas de bâtiment le jour où la maison trace une
             # route ou ouvre son grenier (le grenier ne paie pas deux projets).
-            if guerre_ is None:
-                from sim import guerre
-                guerre_ = (guerre.charger_regles(), {m.id: m for m in monde.maisons})
+            guerre_ = lire_la_guerre() if guerre_ is None else guerre_
             batiment = None if route is not None or secours is not None else _proposition_de_batiment(
                 monde, maison, cle, types, guerre_)
             if batiment is not None:
@@ -942,14 +1031,17 @@ def decider_intentions(monde, releve, maisons=None):
                 propositions.append(relevee)
         # Les armées en campagne, chaque jour.
         if isinstance(cle, str) and getattr(monde, 'armees', None) and any(a.maison == cle for a in monde.armees):
-            if guerre_ is None:
-                from sim import guerre
-                guerre_ = (guerre.charger_regles(), {m.id: m for m in monde.maisons})
+            guerre_ = lire_la_guerre() if guerre_ is None else guerre_
             propositions.extend(_propositions_des_armees(monde, maison, cle, *guerre_))
     # La paix, guerre par guerre : les institutions et les maisons hors carte traitent aussi.
     if getattr(monde, 'guerres', None):
         from sim import paix_ia
         propositions.extend(paix_ia.decider(monde, maisons, choix, propositions))
+    # La diplomatie de même. Un monde sans les liens de 1400 n'en a pas.
+    if getattr(monde, 'liens_des_maisons', None) and (pleine or getattr(monde, 'demandes', None)):
+        from sim import diplomatie_ia
+        guerre_ = lire_la_guerre() if guerre_ is None else guerre_
+        propositions.extend(diplomatie_ia.decider(guerre_[-1], maisons, choix, pleine))
     return propositions
 
 

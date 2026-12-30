@@ -19,6 +19,8 @@ from sim.seigneuries import cellule_du_siege, charger_seigneuries, identifiant_d
 
 TYPE_CHOISIR_DEPART = "choisir_depart"
 TYPE_FIXER_PART = "fixer_part"
+TYPE_FIXER_IMPOT = "fixer_impot"
+TYPE_TENIR_LA_COUR = "tenir_la_cour"
 TYPE_OUVRIR_GRENIER = "ouvrir_grenier"
 TYPE_TRACER_ROUTE = "tracer_route"
 TYPE_DECOUPER_PARCELLE = "decouper_parcelle"
@@ -38,6 +40,13 @@ TYPE_RENVOYER_ARMEE = "renvoyer_armee"
 TYPE_PROPOSER_PAIX = "proposer_paix"
 TYPE_ACCEPTER_PAIX = "accepter_paix"
 TYPE_REFUSER_PAIX = "refuser_paix"
+TYPE_ENVOYER_UN_CADEAU = "envoyer_un_cadeau"
+TYPE_PROPOSER_ALLIANCE = "proposer_alliance"
+TYPE_GARANTIR = "garantir"
+TYPE_ROMPRE_ALLIANCE = "rompre_alliance"
+TYPE_APPELER_AUX_ARMES = "appeler_aux_armes"
+TYPE_SE_RETIRER = "se_retirer"
+TYPE_REPONDRE_A_UNE_DEMANDE = "repondre_a_une_demande"
 TYPE_BATIR_SUR_UN_LOT = "batir_sur_un_lot"
 TYPE_AMELIORER_UNE_MAISON = "ameliorer_une_maison"
 TYPE_AGRANDIR_LA_VILLE = "agrandir_la_ville"
@@ -58,6 +67,8 @@ NATURES_BATIMENT = ("maison", "scierie", "four")
 CHAMPS_OBLIGATOIRES = {
     TYPE_OUVRIR_GRENIER: ("type", "maison", "kg"),
     TYPE_FIXER_PART: ("type", "maison", "part"),
+    TYPE_FIXER_IMPOT: ("type", "maison", "niveau"),
+    TYPE_TENIR_LA_COUR: ("type", "maison", "train"),
     TYPE_TRACER_ROUTE: ("type", "cell", "points", "largeur_m", "maison"),
     TYPE_DECOUPER_PARCELLE: ("type", "cell", "rue", "segment", "debut_m", "facade_m", "profondeur_m", "cote", "maison"),
     TYPE_POSER_BATIMENT: ("type", "cell", "parcelle", "nature", "maison"),
@@ -76,6 +87,13 @@ CHAMPS_OBLIGATOIRES = {
     TYPE_PROPOSER_PAIX: ("type", "maison", "cible", "termes"),
     TYPE_ACCEPTER_PAIX: ("type", "maison", "proposition"),
     TYPE_REFUSER_PAIX: ("type", "maison", "proposition"),
+    TYPE_ENVOYER_UN_CADEAU: ("type", "maison", "cible"),
+    TYPE_PROPOSER_ALLIANCE: ("type", "maison", "cible"),
+    TYPE_GARANTIR: ("type", "maison", "cible"),
+    TYPE_ROMPRE_ALLIANCE: ("type", "maison", "cible"),
+    TYPE_APPELER_AUX_ARMES: ("type", "maison", "cible", "guerre"),
+    TYPE_SE_RETIRER: ("type", "maison", "guerre"),
+    TYPE_REPONDRE_A_UNE_DEMANDE: ("type", "maison", "demande", "accepte"),
     TYPE_BATIR_SUR_UN_LOT: ("type", "maison", "cell", "lot", "usage"),
     TYPE_AMELIORER_UNE_MAISON: ("type", "maison", "cell", "lot"),
     TYPE_AMENAGER_UNE_MAISON: ("type", "maison", "cell", "lot", "usage"),
@@ -118,6 +136,28 @@ class FixerPart:
 
     def appliquer(self, monde):
         monde.parts[self.maison] = self.part
+
+
+@dataclass(frozen=True)
+class FixerImpot:
+    maison: str
+    niveau: str
+
+    def appliquer(self, monde):
+        """L'impôt en pièces de la maison (sim.monnaie), au tick suivant le dépôt."""
+        from sim import monnaie
+        monnaie.fixer_impot(monde, self.maison, self.niveau)
+
+
+@dataclass(frozen=True)
+class TenirLaCour:
+    maison: str
+    train: str
+
+    def appliquer(self, monde):
+        """Le train de l'hôtel du prince (sim.monnaie), au tick suivant le dépôt."""
+        from sim import monnaie
+        monnaie.tenir_la_cour(monde, self.maison, self.train)
 
 
 def _lieux_de_la_maison(monde, maison, indice=None):
@@ -174,6 +214,26 @@ def grain_libre(monde, maison):
     return reste
 
 
+def pieces_engagees(monde) -> dict:
+    """maison → les pièces que ses gestes déjà déposés pour le tick prendront à son trésor."""
+    from sim import batiments
+    types, engagees = None, {}
+    for depose in monde.intentions_en_attente:
+        if isinstance(depose, BatirDansUneProvince):
+            types = batiments.charger_types() if types is None else types
+            prix = batiments.cout_pieces(monde, types[depose.nature], depose.cell_id)
+            engagees[depose.maison] = engagees.get(depose.maison, 0) + prix
+        elif isinstance(depose, EnvoyerUnCadeau):
+            engagees[depose.maison] = engagees.get(depose.maison, 0) + depose.florins
+    return engagees
+
+
+def pieces_libres(monde, maison) -> float:
+    """Les pièces au trésor de la maison que rien n'engage encore : le trésor ne paie jamais deux fois."""
+    from sim import monnaie
+    return monnaie.tresor_de(monde, maison) - pieces_engagees(monde).get(maison, 0)
+
+
 def kilos_du_grenier(monde, maison, part):
     """Les kilos que verserait une ouverture de `part` du grain libre ; refuse une maison que le secours ne sert pas."""
     if maison not in getattr(monde.routes_des_lieux, "noms", ()):
@@ -227,7 +287,8 @@ def _depenser_jauge(monde, intention):
     ameliorations = [i.cell_id for i in monde.intentions_en_attente
                      if isinstance(i, AmeliorerUneProvince) and i.maison == maison]
     raison = jauges.verifier_geste(monde, maison, geste, jauges.charger_regles(), engages,
-                                   ameliorations=ameliorations, effets=effets)
+                                   ameliorations=ameliorations, effets=effets,
+                                   depenses=points_de_la_diplomatie(monde, maison))
     if raison is not None:
         raise IntentionRefusee(raison)
     depense = DepenserJauge(maison, geste)
@@ -618,6 +679,81 @@ class RefuserPaix:
         paix.refuser(monde, self.maison, self.proposition)
 
 
+@dataclass(frozen=True)
+class EnvoyerUnCadeau:
+    maison: str
+    cible: str
+    florins: int  # comptés au dépôt
+
+    def appliquer(self, monde):
+        """Les florins partent (sim.diplomatie), au tick suivant le dépôt."""
+        from sim import diplomatie
+        diplomatie.envoyer_un_cadeau(monde, self.maison, self.cible, self.florins)
+
+
+@dataclass(frozen=True)
+class ProposerAlliance:
+    maison: str
+    cible: str
+
+    def appliquer(self, monde):
+        from sim import diplomatie
+        diplomatie.proposer_alliance(monde, self.maison, self.cible)
+
+
+@dataclass(frozen=True)
+class Garantir:
+    maison: str
+    cible: str
+
+    def appliquer(self, monde):
+        from sim import diplomatie
+        diplomatie.garantir(monde, self.maison, self.cible)
+
+
+@dataclass(frozen=True)
+class RompreAlliance:
+    """Une alliance, ou la garantie que la maison donne."""
+    maison: str
+    cible: str
+
+    def appliquer(self, monde):
+        from sim import diplomatie
+        diplomatie.rompre(monde, self.maison, self.cible)
+
+
+@dataclass(frozen=True)
+class AppelerAuxArmes:
+    maison: str
+    cible: str
+    guerre: int
+
+    def appliquer(self, monde):
+        from sim import diplomatie
+        diplomatie.appeler(monde, self.maison, self.cible, self.guerre)
+
+
+@dataclass(frozen=True)
+class SeRetirer:
+    maison: str
+    guerre: int
+
+    def appliquer(self, monde):
+        from sim import diplomatie
+        diplomatie.se_retirer(monde, self.maison, self.guerre)
+
+
+@dataclass(frozen=True)
+class RepondreAUneDemande:
+    maison: str
+    demande: int
+    accepte: bool
+
+    def appliquer(self, monde):
+        from sim import diplomatie
+        diplomatie.repondre(monde, self.maison, self.demande, self.accepte)
+
+
 _GESTES_D_UNE_ARMEE = (Marcher, Assieger, DonnerLAssaut, RenvoyerArmee)
 
 
@@ -639,6 +775,74 @@ def declarations_en_attente(monde):
 def levees_en_attente(monde):
     """Les `(cell_id, rang, hommes)` des levées déposées pour le tick."""
     return [entree for i in monde.intentions_en_attente if isinstance(i, LeverArmee) for entree in i.lieux]
+
+
+def gestes_de_diplomatie(monde, maison, classe) -> list:
+    """Les gestes de diplomatie de cette sorte que la maison a déposés pour le tick."""
+    return [i for i in monde.intentions_en_attente if isinstance(i, classe) and i.maison == maison]
+
+
+def points_de_la_diplomatie(monde, maison) -> dict:
+    """Les points de Sceau que les gestes de diplomatie déjà déposés par la maison prendront à sa réserve."""
+    from sim import diplomatie
+    couts = diplomatie.charger_regles().gestes
+    return {diplomatie.SCEAU: couts["alliance_sceau"] * len(gestes_de_diplomatie(monde, maison, ProposerAlliance))
+            + couts["garantie_sceau"] * len(gestes_de_diplomatie(monde, maison, Garantir))}
+
+
+def sceau_libre(monde, maison) -> float:
+    """Les points de Sceau de la maison qu'aucun geste déjà déposé n'engage."""
+    from sim import diplomatie, jauges
+    regles = jauges.charger_regles()
+    des_jauges = sum(regles.gestes[i.geste]["cout"].get(diplomatie.SCEAU, 0)
+                     for i in gestes_de_diplomatie(monde, maison, DepenserJauge))
+    return (jauges.etat(monde, maison, regles)[diplomatie.SCEAU] - des_jauges
+            - points_de_la_diplomatie(monde, maison)[diplomatie.SCEAU])
+
+
+def verifier_diplomatie(monde, intention, lecture=None) -> tuple:
+    """`(refus, geste)` d'une intention de diplomatie, ses champs déjà lus : le dépôt et l'écran la jugent à l'identique."""
+    from sim import diplomatie
+    lecture = diplomatie.Lecture(monde) if lecture is None else lecture
+    type_intention, maison = intention["type"], intention["maison"]
+
+    def deposes(classe) -> list:
+        return gestes_de_diplomatie(monde, maison, classe)
+
+    if type_intention == TYPE_REPONDRE_A_UNE_DEMANDE:
+        accepte = _booleen(intention, "accepte")
+        refus, _demande = diplomatie.verifier_reponse(monde, maison, intention["demande"],
+                                                      [i.demande for i in deposes(RepondreAUneDemande)])
+        return refus, RepondreAUneDemande(maison, intention["demande"], accepte)
+    if type_intention == TYPE_SE_RETIRER:
+        refus = diplomatie.verifier_retrait(lecture, maison, intention["guerre"], [i.guerre for i in deposes(SeRetirer)])
+        return refus, SeRetirer(maison, intention["guerre"])
+    cible = intention["cible"]
+    if type_intention == TYPE_ENVOYER_UN_CADEAU:
+        libres = pieces_libres(monde, maison) if isinstance(maison, str) else 0
+        refus, florins = diplomatie.verifier_cadeau(lecture, maison, cible, libres, [i.cible for i in deposes(EnvoyerUnCadeau)])
+        return refus, EnvoyerUnCadeau(maison, cible, florins)
+    if type_intention == TYPE_ROMPRE_ALLIANCE:
+        refus = diplomatie.verifier_rupture(lecture, maison, cible, [i.cible for i in deposes(RompreAlliance)])
+        return refus, RompreAlliance(maison, cible)
+    if type_intention == TYPE_APPELER_AUX_ARMES:
+        refus = diplomatie.verifier_appel(lecture, maison, cible, intention["guerre"],
+                                          [(i.cible, i.guerre) for i in deposes(AppelerAuxArmes)])
+        return refus, AppelerAuxArmes(maison, cible, intention["guerre"])
+    classe, verifier = ((ProposerAlliance, diplomatie.verifier_alliance) if type_intention == TYPE_PROPOSER_ALLIANCE
+                        else (Garantir, diplomatie.verifier_garantie))
+    refus = verifier(lecture, maison, cible, sceau_libre(monde, maison) if isinstance(maison, str) else 0,
+                     [i.cible for i in deposes(classe)])
+    return refus, classe(maison, cible)
+
+
+def _geste_de_diplomatie(monde, intention):
+    """Les gestes de la diplomatie : refusés avec leur raison, sans rien écrire, ou mis en attente."""
+    refus, geste = verifier_diplomatie(monde, intention)
+    if refus is not None:
+        raise IntentionRefusee(refus)
+    monde.intentions_en_attente.append(geste)
+    return geste
 
 
 def grain_libre_de(monde, maison):
@@ -732,6 +936,8 @@ def _geste_de_guerre(monde, intention):
 _TYPES_DE_PAIX = (TYPE_PROPOSER_PAIX, TYPE_ACCEPTER_PAIX, TYPE_REFUSER_PAIX)
 _TYPES_DE_GUERRE = (TYPE_DECLARER_GUERRE, TYPE_LEVER_ARMEE, TYPE_MARCHER, TYPE_ASSIEGER, TYPE_DONNER_L_ASSAUT, TYPE_RENVOYER_ARMEE,
                     *_TYPES_DE_PAIX)
+TYPES_DE_DIPLOMATIE = (TYPE_ENVOYER_UN_CADEAU, TYPE_PROPOSER_ALLIANCE, TYPE_GARANTIR, TYPE_ROMPRE_ALLIANCE, TYPE_APPELER_AUX_ARMES,
+                       TYPE_SE_RETIRER, TYPE_REPONDRE_A_UNE_DEMANDE)
 
 
 # Les gestes d'une bataille s'appliquent au dépôt et n'entrent pas dans la file du tick : la bataille retient le
@@ -813,6 +1019,29 @@ def _fixer_part(monde, intention):
     geste = FixerPart(maison, part)
     for rang, precedent in enumerate(monde.intentions_en_attente):
         if isinstance(precedent, FixerPart) and precedent.maison == maison:
+            monde.intentions_en_attente[rang] = geste
+            return geste
+    monde.intentions_en_attente.append(geste)
+    return geste
+
+
+def _regler_les_comptes(monde, intention):
+    """L'impôt ou le train de la cour d'une maison ; redonné avant le tick, le réglage remplace celui qui attend."""
+    from sim import monnaie
+    maison = intention["maison"]
+    if not isinstance(maison, str) or not any(m.id == maison for m in monde.maisons):
+        raise IntentionRefusee(f"maison inconnue ou mal formée : {maison!r}")
+    if monnaie.monnaie_de(monde) is None:
+        raise IntentionRefusee("ce monde n'a pas de monnaie")
+    regles = monnaie.charger_regles()
+    classe, champ, choix = ((FixerImpot, "niveau", regles.niveaux) if intention["type"] == TYPE_FIXER_IMPOT
+                            else (TenirLaCour, "train", regles.trains))
+    voulu = intention[champ]
+    if not isinstance(voulu, str) or voulu not in choix:
+        raise IntentionRefusee(f"{champ} invalide : {', '.join(choix)} attendu, reçu {voulu!r}")
+    geste = classe(maison, voulu)
+    for rang, precedent in enumerate(monde.intentions_en_attente):
+        if isinstance(precedent, classe) and precedent.maison == maison:
             monde.intentions_en_attente[rang] = geste
             return geste
     monde.intentions_en_attente.append(geste)
@@ -1042,19 +1271,18 @@ def _tracer_enceinte(monde, intention):
 
 
 def verifier_base(monde, cell_id, points=None, largeur_m=None, contour=None):
-    """Garde commune du dépôt et de l'IA, sans cache ni écriture au monde."""
+    """Garde commune du dépôt et de l'IA, sans écriture au monde."""
     if monde.populations_bourg_amorcage is None:
         return
-    try:
-        base = _ville1400.base_de_cellule(monde, cell_id)
-    except _ville1400.BaseAbsente as exc:
-        raise IntentionRefusee(str(exc)) from exc
     emprises = [contour] if contour is not None else [
         _ville1400.emprise_de_rue((a, b), largeur_m)
         for a, b in zip(points, points[1:]) if a != b]
-    rang = _ville1400.maison_touchee(base, emprises)
-    if rang is not None:
-        foyers = base["maisons"][rang]["foyers"]
+    try:
+        touchee = _ville1400.maison_de_1400_touchee(monde, cell_id, emprises)
+    except _ville1400.BaseAbsente as exc:
+        raise IntentionRefusee(str(exc)) from exc
+    if touchee is not None:
+        rang, foyers = touchee
         raise IntentionRefusee(f"cellule {cell_id} : maison de 1400 {rang} ({foyers} foyers) touchée")
     from sim.cite import lots_pris
     neuves = lots_pris(monde, cell_id, chantiers_deposes(monde))
@@ -1098,6 +1326,8 @@ def recevoir_intention(monde, intention):
             raise IntentionRefusee(f"champ inconnu : {champ}")
     if type_intention == TYPE_FIXER_PART:
         return _fixer_part(monde, intention)
+    if type_intention in (TYPE_FIXER_IMPOT, TYPE_TENIR_LA_COUR):
+        return _regler_les_comptes(monde, intention)
     if type_intention == TYPE_OUVRIR_GRENIER:
         return _ouvrir_grenier(monde, intention)
     if type_intention == TYPE_DEPENSER_JAUGE:
@@ -1112,6 +1342,8 @@ def recevoir_intention(monde, intention):
         return _fermer_une_province(monde, intention)
     if type_intention in _TYPES_DE_GUERRE:
         return _geste_de_guerre(monde, intention)
+    if type_intention in TYPES_DE_DIPLOMATIE:
+        return _geste_de_diplomatie(monde, intention)
     if type_intention in TYPES_DE_LA_CITE:
         return _ouvrir_un_chantier(monde, intention)
     if type_intention == TYPE_DONNER_UNE_CONSIGNE:

@@ -40,6 +40,7 @@ VENISE = "institution-13"
 MILAN = "grande-10"
 PORTUGAL = "grande-4"
 POMERANIE = "grande-51"
+BRUNSWICK = "grande-49"
 LORRAINE = "grande-45"
 
 
@@ -120,7 +121,7 @@ def test_les_regles_viennent_des_donnees(regles):
     with open(G._CHEMIN, "rb") as fichier:
         brut = tomllib.load(fichier)
     assert regles == G.Regles(brut["levee"]["part_maximale"], brut["levee"]["batiment"], brut["marche"]["km_par_jour"],
-                              brut["vivres"]["ration_kg_par_homme_par_jour"], brut["vivres"]["part_prise_par_jour"],
+                              brut["marche"]["relief"], brut["vivres"]["ration_kg_par_homme_par_jour"], brut["vivres"]["part_prise_par_jour"],
                               brut["siege"]["jours_de_faim_avant_la_chute"], brut["ia"]["jours_de_marche_max"],
                               brut["ia"]["jours_de_siege_voulus"], brut["ia"]["hommes_minimum"],
                               brut["levee"]["part_du_pays"], brut["levee"]["hommes_maximum"],
@@ -128,7 +129,7 @@ def test_les_regles_viennent_des_donnees(regles):
                               brut["siege"]["fuite_a_l_arrivee"], brut["siege"]["fuite_par_jour_de_faim"],
                               brut["ia"]["rapport_pour_secourir"])
     caserne = B.charger_types()[regles.batiment_de_levee]
-    assert caserne.modificateurs == () and caserne.pieces == 0 and caserne.un_par_cellule
+    assert caserne.modificateurs == () and caserne.pieces > 0 and caserne.un_par_cellule
     assert M.charger_donnees().grandeurs[G.GRANDEUR_LEVEE].lue
 
 
@@ -138,6 +139,9 @@ def test_les_regles_viennent_des_donnees(regles):
     (("levee", "part_maximale"), True, "nombre fini"),
     (("levee", "batiment"), "donjon", "absent des bâtiments"),
     (("marche", "km_par_jour"), -2, "km_par_jour"),
+    (("marche", "relief"), {"plaine": 1.0}, "marche.relief"),
+    (("marche", "relief"), dict.fromkeys(c.facteurs_transport_par_relief(), 1.0) | {"montagne": 0}, "marche.relief.montagne"),
+    (("marche", "relief"), dict.fromkeys(c.facteurs_transport_par_relief(), 1.0) | {"plaine": 1.5}, "marche.relief.plaine"),
     (("vivres", "part_prise_par_jour"), 2, "part_prise_par_jour"),
     (("siege", "jours_de_faim_avant_la_chute"), 0, "entier au moins égal à 1"),
     (("siege", "jours_de_faim_avant_la_chute"), 2.5, "entier au moins égal à 1"),
@@ -313,7 +317,7 @@ def test_la_guerre_se_declare_puis_l_armee_marche_et_assiege(depart):
     nouvelles = [g.en_document() for g in monde.guerres[len(depart.guerres):]]
     assert nouvelles == [
         {"identifiant": len(depart.guerres), "agresseur": MOREE, "defenseur": VENISE, "debut": monde.ticks_ecoules,
-         "raison": R.raison_de_guerre(depart, MOREE, cible).en_document()}]
+         "raison": R.raison_de_guerre(depart, MOREE, cible).en_document(), "allies": []}]
     assert nouvelles[0]["raison"]["regle"] == "terre_disputee"
     assert monde.armees[0].siege == voisine
     with pytest.raises(IntentionRefusee, match="^l'armée assiège déjà cette place$"):
@@ -388,11 +392,41 @@ def _places_depuis_biskra(monde, regles):
     par_id = {m.id: m for m in monde.maisons}
     sienne = G.racine(par_id, ZAB)
     places = {}
-    for cid, km in _plus_court(monde, _capitale(monde, ZAB)).items():
+    for cid, km in _plus_court(monde, _capitale(monde, ZAB), facteur=G._allure).items():
         bourg = G._bourg(monde.cells[cid])
         if bourg is not None and bourg.maitre is not None and G.racine(par_id, bourg.maitre) != sienne:
             places[cid] = max(1, math.ceil(km / regles.vitesse_marche_km_par_jour))
     return places
+
+
+def test_le_relief_freine_une_armee_moins_qu_un_convoi(depart, regles):
+    from sim.convois import _longueur_arete
+    plaine = max(regles.relief_de_marche, key=regles.relief_de_marche.get)
+    vus = set()
+    for arete in depart.adjacency:
+        a, b = arete["a"], arete["b"]
+        if arete["kind"] != "land-land" or a not in depart.cells or b not in depart.cells:
+            continue
+        reliefs = [depart.carte[cid]["relief"] for cid in (a, b)]
+        rude = min(reliefs, key=regles.relief_de_marche.get)
+        # L'arête nue, puis à l'allure du plus rude des deux bouts, dans les deux sens.
+        nue = _longueur_arete(depart, a, b, lambda _carte, _cid: 1.0)
+        assert G.longueur_de_marche(depart, a, b) == G.longueur_de_marche(depart, b, a) == pytest.approx(nue / regles.relief_de_marche[rude])
+        if rude != plaine:
+            assert nue < G.longueur_de_marche(depart, a, b) < _longueur_arete(depart, a, b)
+        vus.add(rude)
+    assert vus == set(regles.relief_de_marche), "un relief sans arête : échantillon incomplet"
+
+
+def test_les_grands_voisins_de_la_savoie_peuvent_l_atteindre(depart, regles):
+    """Dijon et Milan ont chacun une terre de la Savoie à la portée que l'IA se donne : le pays est exposé des deux côtés."""
+    par_id = R.index_des_maisons(depart)
+    des_siens = {cid for cid, cellule in depart.cells.items()
+                 if G._bourg(cellule) is not None and "grande-12" in R.chaine(depart, par_id, G._bourg(cellule).maitre)}
+    assert _capitale(depart, "grande-12") in des_siens and len(des_siens) > 1
+    for voisin in ("grande-27", "grande-10"):
+        a_portee = des_siens & set(G.jours_de_marche(depart, _capitale(depart, voisin), regles))
+        assert a_portee, f"{par_id[voisin].nom} n'atteint aucune terre de la Savoie"
 
 
 def test_depuis_biskra_une_place_d_un_autre_maitre_reste_a_portee_de_marche(depart, regles):
@@ -1034,10 +1068,10 @@ def test_les_refus_de_guerre_se_lisent_au_joueur(depart):
     recevoir_intention(monde, {"type": "declarer_guerre", "maison": MOREE, "cible": cible})
     refus.append(_refus(monde, {"type": "declarer_guerre", "maison": MOREE, "cible": cible}))
     assert all(refus) and len(set(refus)) == len(refus), refus
-    # Les refus de la règle : le seigneur sans son suzerain, le suzerain, le vassal, le même suzerain, le même
-    # ensemble et l'absence de raison.
+    # Les refus de la règle : le seigneur sans son suzerain, le suzerain, le vassal, le même suzerain, l'allié et
+    # l'absence de raison.
     for maison, vise in ((cible, MOREE), (BAR, "grande-3"), ("grande-3", BAR), ("seigneurie-4", "seigneurie-5"),
-                         ("seigneurie-2", "grande-38"), (BAR, "grande-45")):
+                         ("grande-12", "grande-27"), (BAR, "grande-45")):
         refus.append(_refus(depart, {"type": "declarer_guerre", "maison": maison, "cible": vise}))
     # La trêve, qui nomme le jour où elle finit, et la borne du pays, avant puis après une levée.
     refus.append(_refus(depart, {"type": "declarer_guerre", "maison": "grande-3", "cible": "grande-1"}))
@@ -1122,8 +1156,7 @@ def test_le_devis_dit_le_refus_du_depot(depart, regles):
     marcher = {"type": "marcher", "maison": MOREE, "armee": armee["identifiant"], "cell": voisine, "rang": 0}
     assert armee["marche"]["refus"] is None and _refus(monde, marcher) is None
     assert armee["marche"]["route"] == list(G.chemin(monde, cid, voisine)) == [voisine]
-    from sim.convois import _longueur_arete
-    assert armee["marche"]["km"] == _longueur_arete(monde, cid, voisine) > 0
+    assert armee["marche"]["km"] == G.longueur_de_marche(monde, cid, voisine) > 0
     assert armee["marche"]["jours"] == max(1, math.ceil(armee["marche"]["km"] / regles.vitesse_marche_km_par_jour))
     # La route visée passe par les places que l'armée suivra une fois l'ordre donné : son bourg d'abord si elle part d'un autre lieu.
     from sim.places import places_du_monde
@@ -1166,9 +1199,13 @@ def test_le_devis_dit_le_prix_de_la_caserne_et_le_refus_de_son_depot(depart, reg
     # Son prix est celui du dépôt : ses journées au salaire du bourg ; sans grain, le refus du dépôt.
     cout = B.cout_kg(monde, caserne, cid)
     grenier = (monde.greniers.get(BAR) or {}).get(NOURRITURE, 0.0)
+    # Ses pièces sont au trésor de Bar : seul le grain manque.
+    florins = B.cout_pieces(monde, caserne, cid)
+    assert 0 < florins < monde.monnaie.tresors[BAR]
     # Le grain qui manque : le coût moins le grenier.
     attendu = {"nature": "caserne", "nom": caserne.nom, "cell_id": cid, "journees": caserne.journees,
-               "bras_par_jour": caserne.bras_par_jour, "cout_kg": cout, "manque_kg": cout - grenier}
+               "bras_par_jour": caserne.bras_par_jour, "cout_kg": cout, "manque_kg": cout - grenier,
+               "florins": florins, "manque_florins": 0.0}
     assert {k: v for k, v in batiment.items() if k != "refus"} == attendu and attendu["cout_kg"] > 0
     assert batiment["manque_kg"] > 0
     depot = {"type": "batir_dans_une_province", "maison": BAR, "cell": cid, "nature": "caserne"}
@@ -1185,6 +1222,9 @@ def test_le_devis_dit_le_prix_de_la_caserne_et_le_refus_de_son_depot(depart, reg
     monde.greniers[BAR][NOURRITURE] = 1.5 * cout
     manque = G.devis_des_ordres(monde, BAR)["levee"]["batiment"]["manque_kg"]
     assert manque == pytest.approx(cout / 2) and manque > 0
+    # De même pour les pièces : la caserne déposée a déjà pris les siennes.
+    monde.monnaie.tresors[BAR] = 1.5 * florins
+    assert G.devis_des_ordres(monde, BAR)["levee"]["batiment"]["manque_florins"] == pytest.approx(florins / 2)
 
 
 def test_le_pays_d_une_terre_change_a_la_chute_et_pas_sans_elle(campagne, depart):
@@ -1418,14 +1458,19 @@ def test_l_ia_sans_raison_ne_propose_ni_declaration_ni_levee(depart, regles):
         types = {"caserne": B.charger_types()["caserne"]}
         assert ia._proposition_de_batiment(monde, _maison_ia(monde, BAR), BAR, types,
                                            (regles, R.index_des_maisons(monde))) is None
-    # Contre-épreuve : une revendication contre le maître d'une voisine, et Bar déclare, lève et bâtirait.
+    # Une revendication contre le maître d'une voisine ne suffit pas : la Lorraine a plus d'hommes. Contre-épreuve :
+    # la Lorraine dépeuplée, Bar déclare, lève et bâtirait.
     monde = _prete(depart, BAR)
-    monde.revendications = (*monde.revendications, R.Revendication(BAR, "grande-45", depart.revendications[0].raison))
+    monde.revendications = (*monde.revendications, R.Revendication(BAR, LORRAINE, depart.revendications[0].raison))
+    assert _guerre_proposee(monde, BAR, regles) == []
+    lorraine = R.pays_du_registre(R.index_des_maisons(monde), LORRAINE)
+    for lieu in (l for cellule in monde.cells.values() for l in cellule.lieux if l.maitre in lorraine):
+        lieu.population //= 5
     assert _types(_guerre_proposee(monde, BAR, regles)) == ["declarer_guerre", "lever_armee"]
     monde.batiments_de_province = []
     caserne = ia._proposition_de_batiment(monde, _maison_ia(monde, BAR), BAR, types,
                                           (regles, R.index_des_maisons(monde)))
-    assert (caserne["raison"]["regle"], caserne["raison"]["cible"]) == ("caserne_pour_la_guerre", "grande-45")
+    assert (caserne["raison"]["regle"], caserne["raison"]["cible"]) == ("caserne_pour_la_guerre", LORRAINE)
 
 
 def test_l_ia_en_guerre_leve_sans_declarer_pour_la_raison_de_sa_campagne(depart, regles):
@@ -1460,9 +1505,15 @@ def test_l_ia_ne_prend_jamais_les_armes_contre_son_suzerain_quelle_que_soit_sa_r
         if propositions and len(R.chaine(monde, par_id, cle)) > 1:
             vassales.append(cle)
     assert vassales, "aucune maison vassale en armes : échantillon vide"
-    # Contre-épreuve : la place la plus proche de Bar est à son suzerain, et la règle seule la lui refuse.
-    plus_proche = G.place_a_prendre(monde, BAR, _capitale(monde), regles, lambda maitre: maitre != BAR)
-    assert "grande-3" in R.chaine(monde, par_id, plus_proche[2]) and _guerre_proposee(monde, BAR, regles) == []
+    # Contre-épreuve : la place la plus proche de plusieurs vassales est à leur suzerain ou chez lui, et la règle seule
+    # la leur refuse.
+    chez_leur_suzerain = {}
+    for cle in cles:
+        plus_proche = G.place_a_prendre(monde, cle, _capitale(monde, cle), regles, lambda maitre: maitre != cle)
+        if plus_proche is not None and set(R.chaine(monde, par_id, cle)[1:]) & set(R.chaine(monde, par_id, plus_proche[2])):
+            chez_leur_suzerain[cle] = plus_proche[0]
+    assert chez_leur_suzerain, "aucune place d'un suzerain à portée : échantillon vide"
+    assert not [cle for cle, place in chez_leur_suzerain.items() for p in _guerre_proposee(monde, cle, regles) if p["raison"]["place"] == place]
 
 
 def test_l_ia_dont_la_paix_n_est_pas_mure_se_tait_puis_donne_sa_raison(depart, regles):
@@ -1480,12 +1531,11 @@ def test_l_ia_dont_la_paix_n_est_pas_mure_se_tait_puis_donne_sa_raison(depart, r
         recevoir_intention(monde, proposition["intention"])
     # La donnée règle le délai : avec une paix d'un an, une maison sans guerre est prête la première année.
     court = replace(regles, ia_annees_de_paix=1)
-    tot = _jour_de_paix(PORTUGAL, court)
-    assert tot < c.CALENDAR_DAYS_PER_YEAR < _jour_de_paix(PORTUGAL, regles)
-    sans_guerre = _prete(depart, PORTUGAL, tick=tot)
-    sans_guerre.guerres = []
-    assert _guerre_proposee(sans_guerre, PORTUGAL, regles) == []
-    assert _types(_guerre_proposee(sans_guerre, PORTUGAL, court)) == ["declarer_guerre", "lever_armee"]
+    tot = _jour_de_paix(BRUNSWICK, court)
+    assert tot < c.CALENDAR_DAYS_PER_YEAR < _jour_de_paix(BRUNSWICK, regles)
+    en_paix = _prete(depart, BRUNSWICK, tick=tot)
+    assert _guerre_proposee(en_paix, BRUNSWICK, regles) == []
+    assert _types(_guerre_proposee(en_paix, BRUNSWICK, court)) == ["declarer_guerre", "lever_armee"]
     # Une revendication n'attend pas.
     tot = _prete(depart, POMERANIE)
     tot.revendications = (R.Revendication(POMERANIE, raison["cible"], depart.revendications[0].raison),)
@@ -1692,20 +1742,20 @@ def _secours_lu(monde, cle, depart, notre_force, regles, seulement=None):
 def _place_de_guerre_lue(monde, cle, regles, barree=None):
     """La place que la maison a à prendre et pourquoi, lue sur le monde au tick, sans sim/ia.py ; ou None.
 
-    En guerre (elle ou un suzerain), la plus proche place d'un ennemi ; sinon la plus proche d'un de ses
-    rivaux, une fois sa paix mûre ou pour une revendication. Une route barrée l'écarte.
+    En guerre (elle, un suzerain ou un camp qu'ils aident), la plus proche place d'un ennemi ; sinon la plus proche
+    d'un de ses rivaux que rien ne la retient d'attaquer (`diplomatie_ia.retenues`, jugée dans test_diplomatie.py).
+    Une route barrée l'écarte.
     """
+    from sim import diplomatie, diplomatie_ia
     par_id = {m.id: m for m in monde.maisons}
     chaine = R.chaine(monde, par_id, cle)
     rivaux = None
-    if any(g.agresseur in chaine or g.defenseur in chaine for g in monde.guerres):
+    if any(m in chaine for g in monde.guerres for cote in R.camps(g) for m in cote):
         def vise(maitre):
             return G.en_guerre(monde, cle, maitre, par_id=par_id)
     else:
-        mure = monde.ticks_ecoules * c.TICK_DURATION_DAYS >= _jour_de_paix(cle, regles)
-        reclame = any(r.maison == cle for r in monde.revendications)
-        rivaux = {} if not mure and not reclame else {
-            t: r for t, r in R.rivaux(monde, cle).items() if mure or r.regle == "revendication"}
+        lecture = diplomatie.Lecture(monde, par_id)
+        rivaux = {t: r for t, r in R.rivaux(monde, cle).items() if not diplomatie_ia.retenues(lecture, cle, t, r)}
 
         def vise(maitre):
             return R.tete_du_pays(par_id, maitre) in rivaux
@@ -1721,6 +1771,15 @@ def _place_de_guerre_lue(monde, cle, regles, barree=None):
     return lue
 
 
+def _hommes_payes_lus(monde, cle):
+    """Les hommes que le trésor de `cle` paie le temps que l'IA veut tenir, lus sur les données de la monnaie."""
+    from sim import monnaie
+    with open(monnaie._CHEMIN, "rb") as fichier:
+        brut = tomllib.load(fichier)
+    par_homme = brut["solde"]["par_homme_et_par_mois"] * brut["ia"]["mois_de_solde"]
+    return int(monde.monnaie.tresors.get(cle, 0.0) // par_homme)
+
+
 def _lire_guerre(monde, cle, regles):
     """La raison de la levée, lue sur le monde au tick, sans sim/ia.py : une place à secourir d'abord."""
     from sim.tests.test_monde import _reserve_lue
@@ -1728,7 +1787,8 @@ def _lire_guerre(monde, cle, regles):
     capitale = par_id[cle].cell_id
     parts = [G.levee_maximale(monde, capitale, l.rang, regles) for l in monde.cells[capitale].lieux if l.maitre == cle]
     grenier, reserve = monde.greniers[cle].get(NOURRITURE, 0), _reserve_lue(monde, cle)
-    au_plus = min(sum(parts), G._paysans(monde.cells[capitale]), _borne_lue(monde, cle, regles))
+    au_plus = min(sum(parts), G._paysans(monde.cells[capitale]), _borne_lue(monde, cle, regles),
+                  _hommes_payes_lus(monde, cle))
 
     def par_homme(jours):
         return regles.ration_kg_par_homme_par_jour * c.TICK_DURATION_DAYS * (jours + regles.ia_jours_de_siege_voulus)
