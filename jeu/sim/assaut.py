@@ -122,7 +122,8 @@ class Assaut:
     """L'état de la place pendant l'assaut.
 
     `pans`, `portes` : ce qui reste de chacun, de 1 à 0 ; à 0, un pan est percé et une porte brisée. `ouvertes` : les
-    portes qu'on a ouvertes du dedans. `au_pied` : par pan, les échelles dressées. `camp` : où l'assaillant s'est
+    portes qu'on a ouvertes du dedans. `moyens` : ce que l'assiégeant avait bâti en se rangeant ; `echelles`, `beliers` :
+    ce qui lui en reste. `au_pied` : par pan, les échelles dressées. `camp` : où l'assaillant s'est
     rangé. `guet` : les troupes de la garnison qui gardent le reste du tour ; `garde` : celle qui ne quitte pas le château
     qui se ferme. `coeur_tenu_s` : depuis quand l'assaillant tient la place en nombre. `submerges` : vrai quand ceux qui défendent encore les rues y sont trop peu contre qui est entré.
     `brulees` : les maisons brûlées, dans l'ordre.
@@ -130,7 +131,7 @@ class Assaut:
 
     __slots__ = (
         "place", "r", "pas_s", "muree", "acharnement", "hauteur_du_mur_m", "pans", "portes", "ouvertes", "ouvre_s",
-        "assaillants", "defenseurs", "garnison", "echelles", "beliers", "machines", "au_pied", "debout", "brulees",
+        "assaillants", "defenseurs", "garnison", "moyens", "echelles", "beliers", "machines", "au_pied", "debout", "brulees",
         "coeur_tenu_s", "submerges", "couloirs", "_tous", "_breches", "guet", "garde", "perces", "passages", "cote", "camp",
     )
 

@@ -103,6 +103,9 @@ jeu) écoute sur `127.0.0.1`. Tout ce qu'Unity sait du monde vient de lui.
 | `GET /maisons`, `GET /ia`, `GET /modificateurs` | lit | toutes les maisons, le relevé des décisions de l'IA, les modificateurs et leur détail | lus par les écrans de `Forge.Interface` (dossiers du pays et des voisins, infobulle) |
 | `GET /jouables`, `GET /evenement` | lit | les pays jouables, chacun avec son pays, ses règnes, son siège, son suzerain et sa ville en 3D ; l'événement en attente | pas encore de client |
 | `GET /horloge` | lit | la vitesse, la pause, la durée du dernier tick | `ClientHorloge` |
+| `GET /guerres`, `GET /guerres/ordres?maison=` | lit | les guerres, les armées, les sièges et les batailles du monde ; ce que chaque armée d'une maison peut faire, avec son refus ou l'avis de son capitaine | `ClientGuerre`, `ClientAffaires` |
+| `GET /bataille?id=&depuis=` | lit | une bataille : ses camps, son champ, ses troupes, les ordres reçus, son déroulement pas à pas (depuis un pas donné) et son issue ; d'un assaut, la place et ce qu'il en reste | `ClientBataille` |
+| `POST /bataille/avancer?id=&pas=` | écrit | joue des pas d'une bataille engagée | `ClientBataille` |
 | `GET /parties` | lit | les parties du joueur, la plus récente d'abord, chacune avec sa fiche (nom, jour, maison, taille) ou son refus ; l'état de la sauvegarde automatique | pas encore de client |
 | `POST /parties/sauver?nom=`, `POST /parties/reprendre?id=&jours_par_seconde=`, `POST /parties/effacer?id=` | écrit | sauver sous un nom (le même nom remplace) ; reprendre, qui rend la fiche et l'horloge ; effacer | pas encore de client |
 | `POST /intention` | écrit | un geste du joueur ; rend un reçu : accepté, ou refusé avec sa raison | `ClientIntention` |
@@ -122,7 +125,8 @@ Ce que les deux côtés se promettent :
   `intentions.py` (choisir son départ, fixer la part, ouvrir le grenier,
   tracer une route, découper une parcelle, poser un bâtiment, tracer une
   enceinte, dépenser une jauge, bâtir ou améliorer dans une province,
-  bâtir, améliorer et agrandir une ville dessinée, répondre à un événement).
+  bâtir, améliorer et agrandir une ville dessinée, répondre à un événement,
+  livrer une bataille, commander ses troupes, la confier à son capitaine).
   L'IA dépose les mêmes.
 - **Une absence se dit.** Une cellule sans ville, une maison sans pays, un
   service qui ne répond pas : la réponse le dit, et l'écran l'affiche ; le
@@ -135,9 +139,15 @@ Ce que les deux côtés se promettent :
 
 ## Unity : `3d/unity/`
 
-Un seul projet. Quatre assemblies, et le reste dans l'assembly par défaut :
+Un seul projet. Ses assemblies, et le reste dans l'assembly par défaut :
 
 ```
+ Forge.Bataille   (Assets/ForgeLocal3D/Bataille/) le champ de bataille : ses hommes, la main du joueur, son écran
+        │ dépend de
+        ▼
+ Forge.Montagne   (Assets/ForgeLocal3D/Montagne/) la ville dessinée : son sol, ses maisons, ses gens, ses travaux
+        │ dépend de
+        ▼
  Forge.Interface  (Assets/Interface/)        les écrans de la carte : cabinet, barre du pays, dossiers
         │ dépend de
         ▼
@@ -150,6 +160,8 @@ Un seul projet. Quatre assemblies, et le reste dans l'assembly par défaut :
 |---|---|
 | `Pont/` | ce qui lit le service et le montre ; aucune règle du monde |
 | `Carte/` | la vue de la carte : parcours, survol, commandes du temps |
+| `Montagne/` | Chambéry et les villes de montagne : le kit sorti de Blender, le terrain, les maisons, les murs, les habitants, les travaux |
+| `Bataille/` | la bataille en 3D : le film rejoué d'après les pas servis (`Film`, `MiseEnScene`), la foule des soldats, les ordres à la souris, l'écran |
 | `Desert/` | la ville du désert bâtie à la main : terrain, routes, parcelles, bâtiments, enceinte, caméra |
 | `Editor/` | les constructeurs de scènes, le build (`Build.Nuit`), la capture (`Capture.Photographier`) et les épreuves jouées sans écran |
 | `Editor/Captures/` | les scénarios de capture (`[ScenarioDeCapture("groupe", "nom")]`), joués par `-forgeScenario groupe`, et leurs aides (`GestesDeCapture`, `AttentesDeCapture`) |

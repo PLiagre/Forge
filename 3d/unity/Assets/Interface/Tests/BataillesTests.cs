@@ -63,7 +63,7 @@ namespace Forge.Interface.Tests
         {
             Ecran("place"); Images(); JugesDeLEcran.Juger(Cadre, IDENTIFIANTS); Assert.That(Titre, Is.EqualTo("Assaut de Lyon")); Assert.That(Camp("droite"), Is.EqualTo(new[] { "Seigneur de Lyon", "Guilhem", "Défenseur" })); Assert.That(Dits(0), Is.EqualTo(new[] { "Colline", "Hiver", "Boue", "Rivière", "2 bois" })); Assert.That(Dits(1), Is.EqualTo(new[] { "Murée", "1 brèche", "175 échelles", "1 bélier", "2 machines" }));
             // Chez soi, on ne se dérobe pas de ses murs : le geste s'éteint, et dit la raison du monde.
-            Ecran("defense"); Images(); JugesDeLEcran.Juger(Cadre, IDENTIFIANTS); Assert.That(Camp("gauche")[2], Is.EqualTo("Défenseur")); Assert.That(Dits(1)[1], Is.EqualTo("2 brèches")); Eteinte(Cadre, FenetreDeBataille.SE_DEROBER, "Vos gens défendent leur ville : on ne se dérobe pas de ses murs"); Assert.That(JugesDeLEcran.Commande(Cadre, FenetreDeBataille.MENER).interactable, Is.True);
+            Ecran("defense"); Images(); JugesDeLEcran.Juger(Cadre, IDENTIFIANTS); Assert.That(Camp("gauche")[2], Is.EqualTo("Défenseur")); Assert.That(Dits(1)[1], Is.EqualTo("2 brèches")); Eteinte(Cadre, FenetreDeBataille.SE_DEROBER, "Vos gens défendent leur ville : on ne se dérobe pas de ses murs"); Eteinte(Cadre, FenetreDeBataille.MENER, FenetreDeBataille.ASSAUT); Assert.That(JugesDeLEcran.Commande(Cadre, FenetreDeBataille.CONFIER).interactable, Is.True);
         }
 
         // --- Les trois gestes ----------------------------------------------------------------------------------------------------------------------

@@ -103,7 +103,7 @@ namespace ForgeLocal3D.Captures
         [ScenarioDeCapture("bataille", "7-carte", Largeur = LARGE, Hauteur = HAUT)]
         static IEnumerator Retour(Camera camera)
         {
-            long id = champ.Bataille.Identifiant; int mien = champ.Camp; for (var e = Presser(FinDeBataille.CARTE); e.MoveNext();) yield return null; for (var e = AttentesDeCapture.Jusqua(() => SceneManager.GetActiveScene().name == OuvertureDeLaCarte.SCENE, () => "la carte ne revient pas"); e.MoveNext();) yield return null;
+            long id = champ.Bataille.Identifiant; int mien = champ.Camp; for (var e = Presser(FinDeBataille.CARTE, poste.Fin.Cadre); e.MoveNext();) yield return null; for (var e = AttentesDeCapture.Jusqua(() => SceneManager.GetActiveScene().name == OuvertureDeLaCarte.SCENE, () => "la carte ne revient pas"); e.MoveNext();) yield return null;
             for (var e = ScenarioAccueil.SuivreLaCarte(false); e.MoveNext();) yield return null; var (carte, cabinet, guerre) = ScenarioAccueil.Lire(); var fenetre = cabinet.Ecran.Bataille; for (var e = AttentesDeCapture.Jusqua(() => fenetre.Montree == id, () => "la fenêtre montre la bataille " + fenetre.Montree + ", pas la " + id); e.MoveNext();) yield return null;
             // La vue s'est posée d'elle-même sur la terre où l'on s'est battu.
             var b = Engagee(id); Vector2 ou = SurLaCarte(carte, b); if (Vector2.Distance(carte.Vue.Vise, ou) > DEMI_KM) throw Faux("la carte revient à " + carte.Vue.Vise + ", la bataille était en " + ou); for (var e = Attendre(3); e.MoveNext();) yield return null;
@@ -184,9 +184,9 @@ namespace ForgeLocal3D.Captures
         {
             for (int i = 0; i < 3; i++) { Etat(de(), false); yield return null; } for (int i = 0; i <= 14; i++) { Etat(Vector2.Lerp(de(), a(), Mathf.Clamp01((i - 1) / 12f)), true, bouton); yield return null; } for (int i = 0; i < 3; i++) { Etat(a(), false); yield return null; }
         }
-        static IEnumerator Presser(string nom)
+        static IEnumerator Presser(string nom, Component dans = null)
         {
-            var tous = poste.Toile.GetComponentsInChildren<Button>(); var b = tous.Where(x => x.name == nom).ToArray(); if (b.Length != 1) throw Faux("« " + nom + " » : " + b.Length + " commandes parmi " + string.Join(", ", tous.Select(x => x.name))); if (!b[0].interactable) throw Faux("« " + nom + " » est inactif");
+            var tous = (dans != null ? dans : poste.Toile).GetComponentsInChildren<Button>(); var b = tous.Where(x => x.name == nom).ToArray(); if (b.Length != 1) throw Faux("« " + nom + " » : " + b.Length + " commandes parmi " + string.Join(", ", tous.Select(x => x.name))); if (!b[0].interactable) throw Faux("« " + nom + " » est inactif");
             Vector2 Milieu() { Canvas.ForceUpdateCanvases(); var coins = new Vector3[4]; ((RectTransform)b[0].transform).GetWorldCorners(coins); return RectTransformUtility.WorldToScreenPoint(vitre, (coins[0] + coins[2]) / 2); } for (var c = Cliquer(Milieu); c.MoveNext();) yield return null;
         }
     }

@@ -677,6 +677,22 @@ MonoBehaviour:
     - {fileID: -2690134041887661239, guid: b39bef856e053c14f9478262ff962d9a, type: 3}
     bas: {x: -0.011, y: -0.62, z: -0.01}
     haut: {x: 0.011, y: 0.62, z: 0.01}
+  - nom: courtine_abimee_0
+    travees: 2
+    maillages:
+    - {fileID: 4587631493651106251, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
+    - {fileID: -4982654932088551983, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
+    - {fileID: 3998007470558167975, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
+    bas: {x: -0.005, y: -7, z: -0.95}
+    haut: {x: 3.005, y: 9.273, z: 1.864}
+  - nom: courtine_abimee_1
+    travees: 2
+    maillages:
+    - {fileID: 6635867846864786067, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
+    - {fileID: -6727160538366298305, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
+    - {fileID: 7793410616078907554, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
+    bas: {x: -0.006, y: -7, z: -0.95}
+    haut: {x: 3.005, y: 9.274, z: 1.863}
   - nom: courtine_archere
     travees: 2
     maillages:
@@ -1077,6 +1093,14 @@ MonoBehaviour:
     - {fileID: -4187524827597607614, guid: 81af4c5287177f2469fff162765a1d89, type: 3}
     bas: {x: -1.541, y: -1.603, z: -0.104}
     haut: {x: 1.544, y: 1.822, z: 3.104}
+  - nom: escalier_de_siege
+    travees: 0
+    maillages:
+    - {fileID: -177391408646459133, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
+    - {fileID: 3188810619457229473, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
+    - {fileID: -5623693697254516520, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
+    bas: {x: -0.126, y: -0.462, z: -0.568}
+    haut: {x: 7.96, y: 8.046, z: 0.57}
   - nom: espalier
     travees: 0
     maillages:

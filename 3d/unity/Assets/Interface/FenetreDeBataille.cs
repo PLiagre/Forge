@@ -12,7 +12,7 @@ namespace Forge.Interface
     // carte. Son camp est toujours à gauche.
     public sealed class FenetreDeBataille
     {
-        public const string NOM = "Bataille", MENER = "Mener la bataille", REPRENDRE = "Reprendre la bataille", CONFIER = "Confier à mon capitaine", SE_DEROBER = "Se dérober", FERMER = "Fermer le bilan"; public const float LARGEUR = 760;
+        public const string NOM = "Bataille", MENER = "Mener la bataille", REPRENDRE = "Reprendre la bataille", CONFIER = "Confier à mon capitaine", SE_DEROBER = "Se dérober", FERMER = "Fermer le bilan", ASSAUT = "Un assaut se confie à votre capitaine."; public const float LARGEUR = 760;
         const float MARGE = 14, PAGE = LARGEUR - 2 * MARGE, ENTRE = 8, HAUT_DU_GESTE = 44, ENTRE_GESTES = 12, GESTE = (PAGE - 2 * ENTRE_GESTES) / 3, ICONE = 26, DATE = 170; const double ATTENTE_S = 8;
         // Ce que fait un geste parti, tel que la fenêtre le dit à la place des boutons.
         const string PREND_PLACE = "Vos hommes prennent place…", LIVRE = "Votre capitaine livre bataille…", SE_RETIRE = "Vos hommes se retirent…";
@@ -81,9 +81,10 @@ namespace Forge.Interface
         Geste[] Gestes(EngagementLu b, CampEngage mien)
         {
             if (b.Etat == EngagementLu.FINIE) return new[] { new Geste(FERMER, "AlertesEtOrdres/coche", Fermer, new Bulle(FERMER, null, "Entrée")).Avec("Fermer") }; if (!b.Retient || mien == null) return new Geste[0];
-            string sourd = service() == null ? CabinetDeCarte.SANS_MONDE : null; var confier = new Geste(CONFIER, MotsDeLaGuerre.CAPITAINE, () => Confier(b, mien), "Il la livre jusqu'au bout.").Avec(CONFIER).Si(sourd);
-            if (b.Etat == EngagementLu.EN_COURS) return new[] { new Geste(REPRENDRE, MotsDeLaGuerre.ENGAGER, () => Mener(b, mien), "Vous commandez sur le champ, là où elle en est.", "Entrée").Avec(REPRENDRE).Si(sourd).Grave(), confier };
-            bool assaut = b.Assaut != null && mien.Assaillant; return new[] { new Geste(MENER, MotsDeLaGuerre.ENGAGER, () => Mener(b, mien), "Vous commandez sur le champ.").Avec(MENER).Si(sourd).Grave(), confier,
+            // Un assaut se livre par le capitaine : le champ de bataille ne montre pas encore une place à prendre.
+            string sourd = service() == null ? CabinetDeCarte.SANS_MONDE : null, murs = sourd ?? (b.Assaut != null ? ASSAUT : null); var confier = new Geste(CONFIER, MotsDeLaGuerre.CAPITAINE, () => Confier(b, mien), "Il la livre jusqu'au bout.").Avec(CONFIER).Si(sourd);
+            if (b.Etat == EngagementLu.EN_COURS) return new[] { new Geste(REPRENDRE, MotsDeLaGuerre.ENGAGER, () => Mener(b, mien), "Vous commandez sur le champ, là où elle en est.", "Entrée").Avec(REPRENDRE).Si(murs).Grave(), confier };
+            bool assaut = b.Assaut != null && mien.Assaillant; return new[] { new Geste(MENER, MotsDeLaGuerre.ENGAGER, () => Mener(b, mien), "Vous commandez sur le champ.").Avec(MENER).Si(murs).Grave(), confier,
                 new Geste(SE_DEROBER, "Bataille/replier", () => SeDerober(b), assaut ? "Vos hommes renoncent à l'assaut ; le siège continue." : "Vos hommes marchent vers un refuge et laissent une part de leurs vivres.").Avec(SE_DEROBER).Si(MotsDuPays.Raison(b.RefusDeSeDerober, e.Maison)) };
         }
 
