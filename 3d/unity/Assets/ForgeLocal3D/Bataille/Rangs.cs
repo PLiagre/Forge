@@ -40,6 +40,12 @@ namespace Forge.Bataille
                 int n = math.min(files, hommes - r); for (int k = 0; k < n; k++) cles[r + k] = math.dot(ou(ordre[debut + r + k]) - centre, droite); Trier(ordre, debut, r, n);
             }
         }
+        // Range des hommes le long d'une ligne, de gauche à droite : un devant, un derrière, et ainsi de suite. Sur un chemin de ronde, personne ne se croise.
+        public static void Etaler(int[] ordre, int debut, int hommes, int files, Func<int, float> droite)
+        {
+            if (hommes <= 1) return; if (cles == null || cles.Length < hommes) cles = new float[math.max(hommes, 256)]; for (int k = 0; k < hommes; k++) cles[k] = droite(ordre[debut + k]); Trier(ordre, debut, 0, hommes); int rangs = Nombre(hommes, files); if (rangs == 1) return;
+            var suite = new int[hommes]; for (int k = 0; k < hommes; k++) suite[k] = ordre[debut + k]; int pris = 0; for (int f = 0; f < files && pris < hommes; f++) for (int r = 0; r < rangs && pris < hommes; r++) { int p = r * files + f; if (p < hommes) ordre[debut + p] = suite[pris++]; }
+        }
         // Trie `n` hommes par leur clé ; à clé égale, par leur rang : deux machines rangent pareil.
         static void Trier(int[] ordre, int debut, int de, int n)
         {

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Forge.Pont;
 using Unity.Collections;
@@ -19,14 +20,15 @@ namespace Forge.Bataille
         public FouleDeSoldats Foule { get; private set; }
         public Enseignes Enseignes { get; private set; }
         public Traits Traits { get; private set; }
+        public EnginsDeSiege Engins { get; private set; }      // nuls en rase campagne
         public Livree[] Livrees { get; private set; }
 
-        ReglagesDeBataille reglages; TerrainDeBataille terrain; Poussiere poussiere; Pietinement pietinement; Texture2DArray armes; GesteCuit[] table; NativeArray<GesteCuit> gestes; NativeArray<float> lueurs; int[] sortes; Random alea = new Random(1234); uint graine;
+        ReglagesDeBataille reglages; DecorDeBataille terrain; double cede; int cedant = -1; Poussiere poussiere; Pietinement pietinement; Texture2DArray armes; GesteCuit[] table; NativeArray<GesteCuit> gestes; NativeArray<float> lueurs; int[] sortes; Random alea = new Random(1234); uint graine;
 
         // Sans armes connues, un camp porte le gueules et l'argent, l'autre l'azur et l'or.
         public static Livree[] ParDefaut() => new[] { HabitsDeBataille.Du(null, "un", new Color(0.72f, 0.16f, 0.13f)), HabitsDeBataille.Du(null, "deux", new Color(0.2f, 0.36f, 0.62f)) };
 
-        public void Lever(ReglagesDeBataille reglages, BatailleLue bataille, TerrainDeBataille terrain, Livree[] livrees = null, double temps = 0)
+        public void Lever(ReglagesDeBataille reglages, BatailleLue bataille, DecorDeBataille terrain, Livree[] livrees = null, double temps = 0)
         {
             Congedier(); this.reglages = reglages; this.terrain = terrain; Bataille = bataille; Film = new Film(bataille); Livrees = livrees ?? ParDefaut(); graine = math.hash(new uint2((uint)bataille.CellId, (uint)bataille.Identifiant + 1)) | 1;
             table = Soldats.Table(reglages.corps); gestes = new NativeArray<GesteCuit>(table, Allocator.Persistent); lueurs = new NativeArray<float>(math.max(1, bataille.Troupes.Length), Allocator.Persistent); armes = Tisser(Livrees);
@@ -41,14 +43,21 @@ namespace Forge.Bataille
         public void AllerA(double temps)
         {
             Scene?.Dispose(); Film.AllerA(temps); bool Ville(TroupeDeBataille t) => Bataille.Champ.Place != null && !Bataille.Camps[t.Camp].Assaillant; int premier = 0; var premiers = new int[Bataille.Troupes.Length]; for (int i = 0; i < premiers.Length; i++) { premiers[i] = premier; premier += Bataille.Troupes[i].HommesAuDepart; }
-            Scene = new MiseEnScene(Film, new HommesDeBataille(Bataille, table, (i, rang) => HabitsDeBataille.Corps(Bataille.Troupes[i], rang, sortes[i], Ville(Bataille.Troupes[i]), math.hash(new uint3((uint)i + 1, (uint)rang + 1, graine))), graine), graine); Traits.Oublier(); poussiere.Oublier(); pietinement.Refaire(Film, Scene.Hommes);
+            cedant = -1; if (Film.Pas(Film.Intervalle).Place is EtatDePlace etat) terrain.Reprendre(etat, Enumerable.Range(0, Film.Intervalle + 1).SelectMany(Feux)); Scene = new MiseEnScene(Film, new HommesDeBataille(Bataille, table, (i, rang) => HabitsDeBataille.Corps(Bataille.Troupes[i], rang, sortes[i], Ville(Bataille.Troupes[i]), math.hash(new uint3((uint)i + 1, (uint)rang + 1, graine))), graine), graine, terrain.Place, terrain.Relief) { AuPas = AuPas }; Traits.Oublier(); poussiere.Oublier(); pietinement.Refaire(Film, Scene.Hommes);
+            if (Scene.Assaut != null) { if (Engins == null) Engins = Enfant("Engins").AddComponent<EnginsDeSiege>(); Engins.Reprendre(terrain.Ville, terrain.Hauteur, Scene); }
         }
 
         // Joue `duree` secondes de bataille ; rend ce que le film en avait.
         public double Avancer(float duree)
         {
-            if (Scene == null) return 0; double joue = Scene.Avancer(duree); Tirer(); poussiere.Lever(Scene, terrain.Relief, Bataille.Troupes, Film.Temps, duree); pietinement.Marquer(Scene.Hommes, duree); Montrer(duree); return joue;
+            if (Scene == null) return 0; double joue = Scene.Avancer(duree); if (cedant >= 0 && Film.Temps >= cede) Ceder(); Tirer(); poussiere.Lever(Scene, terrain.Relief, Bataille.Troupes, Film.Temps, duree); pietinement.Marquer(Scene.Hommes, duree); if (Engins != null) Engins.Montrer(duree); Montrer(duree); return joue;
         }
+
+        // Ce que cet intervalle fait à la place, au moment où cela se voit : une pierre met un temps à arriver, un bélier à frapper.
+        const float CEDE = 0.35f;
+        void AuPas(int k) { if (cedant >= 0) Ceder(); if (Film.Dernier <= k || Film.Pas(k + 1).Place == null) return; cedant = k + 1; cede = (k + CEDE) * (double)Film.PasS; }
+        void Ceder() { int k = cedant; cedant = -1; terrain.Abimer(Film.Pas(k).Place, Feux(k)); }
+        IEnumerable<int> Feux(int k) => Film.Pas(k).Faits.Where(f => f.Genre == FaitDeBataille.FEU).Select(f => f.Cible); // les lots où une maison a pris feu à ce pas
 
         // La lueur de chaque troupe, de 0 à 1 : celles qu'on a choisies, celle qu'on survole.
         public void Eclairer(int troupe, float lueur) => lueurs[troupe] = lueur;
@@ -62,6 +71,8 @@ namespace Forge.Bataille
             foreach (int i in hommes.Traits)
             {
                 var h = tous[i]; var vue = Scene.Vues[h.troupe]; math.sincos(h.cap, out float s, out float c); float3 m = table[h.corps * HommesDeBataille.GESTES + (int)Mouvement.Tire].main; float3 main = new float3(h.ou.x + m.x * c + m.z * s, relief.Lire(h.ou).x + h.hauteur + m.y, h.ou.y - m.x * s + m.z * c); float2 but;
+                // Dans une place, on vise un homme : ceux d'une troupe y sont sur un mur ou dans une rue, pas en rectangle.
+                if (Scene.Assaut != null) { int vise = vue.cible >= 0 ? hommes.Un(vue.cible, alea.NextFloat()) : -1; if (vise < 0) continue; var v = tous[vise]; float2 ecart = alea.NextFloat2(-1.1f, 1.1f); but = v.ou + ecart; Traits.Tirer(main, new float3(but.x, relief.Lire(but).x + v.hauteur + alea.NextFloat(0.1f, 1.9f), but.y), Film.Temps, h.corps == arbalete); continue; }
                 if (vue.cible >= 0 && vue.cible < Scene.Vues.Count) { var v = Scene.Vues[vue.cible]; float2 local = new float2((alea.NextFloat() + alea.NextFloat() - 1) * 0.55f * (v.front + 6), (alea.NextFloat() + alea.NextFloat() - 1) * 0.6f * (v.profondeur + 9)); but = Rangs.AuMonde(local, v.centre, v.face); } else but = h.ou + new float2(s, c) * alea.NextFloat(120, 180);
                 Traits.Tirer(main, new float3(but.x, relief.Lire(but).x + alea.NextFloat(0, 0.9f), but.y), Film.Temps, h.corps == arbalete);
             }
@@ -76,7 +87,7 @@ namespace Forge.Bataille
         GameObject Enfant(string nom) { var go = new GameObject(nom); go.transform.SetParent(transform, false); go.layer = gameObject.layer; return go; }
         void Congedier()
         {
-            Scene?.Dispose(); Scene = null; if (gestes.IsCreated) gestes.Dispose(); if (lueurs.IsCreated) lueurs.Dispose(); if (armes != null) Destroy(armes); foreach (Transform t in transform) Destroy(t.gameObject);
+            Scene?.Dispose(); Scene = null; Engins = null; if (gestes.IsCreated) gestes.Dispose(); if (lueurs.IsCreated) lueurs.Dispose(); if (armes != null) Destroy(armes); foreach (Transform t in transform) Destroy(t.gameObject);
         }
         void OnDestroy() => Congedier();
     }

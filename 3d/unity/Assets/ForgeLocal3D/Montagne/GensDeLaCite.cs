@@ -27,6 +27,8 @@ namespace Forge.Montagne
         // les places et les chemins ne sont plus les mêmes.
         public int Version { get; private set; }
         public bool Posee => Batie && accordee; // le décor ne bouge pas : il peut se relever
+        // Le terrain tel qu'il est posé : une altitude au milieu de chaque maille, vers l'est puis vers le nord.
+        public (float[] hauteurs, float2 coin, float largeur, int cote) Terrain => (releve.hauteurs, releve.coin, releve.largeur, ReliefDuSite.COTE);
 
         // L'étape d'un chantier et ses tas, tels qu'on les voit : vrai s'ils ont changé.
         static bool Bouge(Ouvert o)

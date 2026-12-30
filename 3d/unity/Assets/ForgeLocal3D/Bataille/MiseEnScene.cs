@@ -12,14 +12,16 @@ namespace Forge.Bataille
         const float TOUT_PRES = 8;                                      // à moins de tant de mètres, deux troupes s'affrontent
         static readonly float[] DESORDRE = { 0.17f, 0.26f, 0.32f };     // par arme, ce que chacun s'écarte de sa place, en mètres
 
-        public readonly Film Film; public readonly HommesDeBataille Hommes; readonly TroupeDeBataille[] troupes;
+        public readonly Film Film; public readonly HommesDeBataille Hommes; public readonly AssautEnScene Assaut; readonly TroupeDeBataille[] troupes; // `Assaut` : nul en rase campagne
         struct Depart { public double quand; public int troupe; public bool tombe; }
-        readonly List<Depart> departs = new List<Depart>(); int prochain, prepare = -1; Unity.Mathematics.Random alea; readonly float2[] arrieres = new float2[2];
+        readonly List<Depart> departs = new List<Depart>(); int prochain, prepare = -1; Unity.Mathematics.Random alea; readonly float2[] arrieres = new float2[2]; readonly Relief relief;
         readonly TroupeAuFilm[] vues; public IReadOnlyList<TroupeAuFilm> Vues => vues;
         public readonly List<int> Tombes = new List<int>();             // ceux qui sont tombés à la dernière image
+        public Action<int> AuPas = _ => { };                            // le film passe à cet intervalle : le décor montre ce que le pas d'où il part dit de la place
 
-        public MiseEnScene(Film film, HommesDeBataille hommes, uint graine = 1)
+        public MiseEnScene(Film film, HommesDeBataille hommes, uint graine = 1, PlaceDeCombat place = null, Relief relief = default)
         {
+            this.relief = relief; if (place != null) { Assaut = new AssautEnScene(film, place); hommes.Fouler(place.Foulee, relief); }
             Film = film; Hommes = hommes; troupes = film.Bataille.Troupes; vues = new TroupeAuFilm[troupes.Length]; alea = new Unity.Mathematics.Random(math.max(1, graine));
             // Les fuyards s'en vont du côté d'où leur armée est venue.
             var milieux = new float2[2]; var poids = new float[2]; var depart = film.Pas(0).Troupes; for (int i = 0; i < troupes.Length; i++) { int c = troupes[i].Camp; milieux[c] += (float2)depart[i].Place * math.max(1, depart[i].Hommes); poids[c] += math.max(1, depart[i].Hommes); }
@@ -31,26 +33,27 @@ namespace Forge.Bataille
         // Entre dans la bataille au moment du film : ceux qui sont tombés avant sont déjà à terre, là où leur troupe se battait.
         void Entrer()
         {
-            int k0 = Film.Intervalle; for (int i = 0; i < troupes.Length; i++) { vues[i] = Film.Troupe(i); Hommes.Placer(i, EnMarche(i, Film.Pas(0).Troupes[i]), troupes[i].HommesAuDepart); }
+            int k0 = Film.Intervalle; Assaut?.Reprendre(k0); for (int i = 0; i < troupes.Length; i++) vues[i] = Film.Troupe(i); for (int i = 0; i < troupes.Length; i++) Hommes.Placer(i, EnMarche(i, Film.Pas(k0).Troupes[i]), troupes[i].HommesAuDepart);
             for (int k = 0; k < k0; k++)
                 for (int i = 0; i < troupes.Length; i++)
                 {
                     var a = Film.Pas(k).Troupes[i]; var b = Film.Pas(k + 1).Troupes[i]; float2 centre = b.Place, face = math.normalizesafe(b.Face, new float2(0, 1));
-                    for (int n = b.Morts + b.Blesses - a.Morts - a.Blesses; n > 0; n--) { var local = new float2((alea.NextFloat() - 0.5f) * b.Front, (0.5f - alea.NextFloat() * alea.NextFloat()) * b.Profondeur + 0.8f); Hommes.Gesir(i, Rangs.AuMonde(local, centre, face), alea.NextFloat(-math.PI, math.PI)); }
+                    for (int n = b.Morts + b.Blesses - a.Morts - a.Blesses; n > 0; n--) { var local = new float2((alea.NextFloat() - 0.5f) * b.Front, (0.5f - alea.NextFloat() * alea.NextFloat()) * b.Profondeur + 0.8f); float cap = alea.NextFloat(-math.PI, math.PI); if (Assaut != null) Assaut.Gesir(i, b, local, cap, Hommes); else Hommes.Gesir(i, Rangs.AuMonde(local, centre, face), cap); }
                     for (int n = b.Fuyards - a.Fuyards; n > 0; n--) Hommes.Oublier(i);
                 }
             for (int i = 0; i < troupes.Length; i++) Hommes.Placer(i, EnMarche(i, Film.Pas(k0).Troupes[i]), Hommes.Debout(i)); prepare = k0 - 1; Voir();
         }
 
-        TroupeEnMarche EnMarche(int i, in EtatDeTroupe e) => EnMarche(i, new TroupeAuFilm { centre = e.Place, face = math.normalizesafe(e.Face, new float2(0, 1)), front = e.Front, profondeur = e.Profondeur, attitude = e.Attitude, lieu = e.Lieu, voie = e.Voie, pan = e.Pan, cible = e.Cible, hommes = e.Hommes }, 1e3f, false);
+        TroupeEnMarche EnMarche(int i, in EtatDeTroupe e) => EnMarche(i, new TroupeAuFilm { centre = e.Place, face = math.normalizesafe(e.Face, new float2(0, 1)), front = e.Front, profondeur = e.Profondeur, attitude = e.Attitude, lieu = e.Lieu, voie = e.Voie, pan = e.Pan, echelles = e.Echelles, passes = e.Franchis, cible = e.Cible, hommes = e.Hommes }, 1e3f, false);
         TroupeEnMarche EnMarche(int i, in TroupeAuFilm v, float distance, bool victoire)
         {
             var t = troupes[i]; int files = math.max(1, (int)math.round(v.front / t.Espacement)); bool pres = distance < TOUT_PRES;
-            return new TroupeEnMarche
+            var m = new TroupeEnMarche
             {
                 camp = t.Camp, files = files, espacement = t.Espacement, ecart = t.EcartDesRangs, centre = v.centre, face = v.face, elan = v.elan, arriere = arrieres[t.Camp], attitude = v.attitude, lieu = v.lieu, engagee = pres || v.attitude == Attitude.Melee, distance = distance,
-                tireurs = t.Arme == ArmeDeTroupe.Tireurs, montee = t.Arme == ArmeDeTroupe.Cavaliers, victoire = victoire, desordre = DESORDRE[(int)t.Arme] * (v.attitude == Attitude.Melee ? 1.6f : 1),
+                tireurs = t.Arme == ArmeDeTroupe.Tireurs, montee = t.Arme == ArmeDeTroupe.Cavaliers, victoire = victoire, desordre = DESORDRE[(int)t.Arme] * (v.attitude == Attitude.Melee ? 1.6f : 1), pan = -1, franchi = -1, grimpe = -1,
             };
+            return Assaut == null ? m : Assaut.Ranger(i, v, m, Hommes, vues);
         }
 
         // D'un bord à l'autre, la distance entre deux troupes en rectangle.
@@ -79,7 +82,7 @@ namespace Forge.Bataille
                 int k = Film.Intervalle; if (prepare != k && Film.Dernier > 0) { Tout(); Preparer(k); } double jusque = Math.Min(Film.Fin, (k + 1) * (double)Film.PasS), pas = Math.Min(reste, jusque - Film.Temps); if (pas <= 0) break;
                 Film.Avancer(pas); joue += pas; reste -= pas; Partir(Film.Temps);
             }
-            Voir(); Hommes.Avancer((float)duree); return joue;
+            if (Assaut != null) { Assaut.Lever(Film.Temps, (float)duree); Hommes.Fouler(Assaut.Place.Foulee, relief); } Voir(); Hommes.Avancer((float)duree); return joue;
         }
 
         // Ceux dont l'heure est passée.
@@ -89,7 +92,7 @@ namespace Forge.Bataille
         // Qui quittera les rangs entre ce pas et le suivant, et quand. Un choc fait ses morts à la fin du pas où deux troupes se joignent ; une mêlée, tout du long.
         void Preparer(int k)
         {
-            departs.Clear(); prochain = 0; prepare = k; double debut = k * (double)Film.PasS; var avant = Film.Pas(k); var apres = Film.Pas(k + 1);
+            departs.Clear(); prochain = 0; prepare = k; AuPas(k); Assaut?.Preparer(k); double debut = k * (double)Film.PasS; var avant = Film.Pas(k); var apres = Film.Pas(k + 1);
             for (int i = 0; i < troupes.Length; i++)
             {
                 var a = avant.Troupes[i]; var b = apres.Troupes[i]; bool vientAuContact = b.Attitude == Attitude.Melee && a.Attitude != Attitude.Melee; int tombes = b.Morts + b.Blesses - a.Morts - a.Blesses, partis = b.Fuyards - a.Fuyards;

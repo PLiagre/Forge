@@ -12,6 +12,7 @@ struct Soldat
     float4 drap;     // celle de son second drap ; le sang
     float4 chausses; // celle de ses chausses ; un hasard à lui
     float4 marque;   // le rang de ses armes dans la planche ; la pente du sol vers l'est, vers le nord ; la lueur de qui est choisi
+    float4 tenue;    // de combien il penche vers l'est et vers le nord, par mètre de haut
 };
 struct Montre { uint rang; float fondu; };
 StructuredBuffer<Soldat> _Soldats; // tous, dans l'ordre de la bataille
@@ -43,7 +44,7 @@ float3x3 Tourner(float cap) { float s, c; sincos(cap, s, c); return float3x3(c, 
 void Placer(Soldat q, float3 position, float3 normale, float3 tangente, uint4 os, half4 poids, out float3 p, out float3 n, out float3 t)
 {
     float3x4 m = Plier(os, poids, q.geste); if (q.avant.w < 0.999) m = Plier(os, poids, q.avant) * (1 - q.avant.w) + m * q.avant.w;
-    float3x3 r = Tourner(q.place.w); p = mul(r, mul(m, float4(position, 1))) * q.geste.w; p.y += dot(p.xz, q.marque.yz); p += q.place.xyz;
+    float3x3 r = Tourner(q.place.w); p = mul(r, mul(m, float4(position, 1))) * q.geste.w; p.xz += p.y * q.tenue.xy; p.y += dot(p.xz, q.marque.yz); p += q.place.xyz;
     n = normalize(mul(r, mul((float3x3)m, normale))); t = normalize(mul(r, mul((float3x3)m, tangente)));
 }
 #endif

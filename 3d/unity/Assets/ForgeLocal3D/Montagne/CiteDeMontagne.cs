@@ -29,6 +29,7 @@ namespace Forge.Montagne
         public CiteLue Etat { get; private set; }       // la cité telle que le monde la dit ; le décor la rejoint
         public string Absence { get; private set; }     // pourquoi la cité ne s'est pas dressée, ou ne suit plus le monde ; null tant que tout va bien
         public bool Batie { get; private set; }
+        public bool EnArmes { get; private set; }       // une bataille s'y livre : personne dans ses rues, et rien n'y change que ce que la bataille en dit
         public int EtapeDeLaForteresse { get; private set; }
         public int EtapeDeLEnceinte { get; private set; }
         public readonly Dictionary<int, Batiment> Maisons = new Dictionary<int, Batiment>(); // par rang de lot
@@ -49,13 +50,19 @@ namespace Forge.Montagne
         public bool Libre(LotDuSite l) => !debout.ContainsKey(l.Rang) && !ouverts.ContainsKey((ClientCite.MAISON, l.Rang)) && !Etat.Puits.Contains(l.Rang) && !Promis(ClientCite.MAISON, l.Rang) && (l.Quartier != "village" || Site.Parties.Contains("village"));
         public bool Promis(string ouvrage, int lot = -1) => Etat.Promis.Contains((ouvrage, lot));
 
+        // La cité de cette cellule, dressée dans une ville encore vide pour qu'une bataille s'y livre.
+        public static CiteDeMontagne PourUnAssaut(VilleDeMontagne ville, int port, long cellule) { var c = ville.gameObject.AddComponent<CiteDeMontagne>(); c.port = port; c.cellule = cellule; c.EnArmes = true; return c; }
+
         void Start()
         {
-            ville = GetComponent<VilleDeMontagne>(); ville.Preparer(); ville.Ambiance.AltitudeDuSol = 275; ville.Ambiance.Appliquer(Saison.Hiver);
+            ville = GetComponent<VilleDeMontagne>(); ville.Preparer(); ville.Ambiance.AltitudeDuSol = 275; ville.Ambiance.Appliquer(Saison.Hiver); if (EnArmes) { Lire(); return; }
             long? remise = PassageALaCapitale.PrendreCelluleRemise(gameObject.scene.name); if (remise != null) cellule = remise.Value;
             else if (Array.IndexOf(Environment.GetCommandLineArgs(), PanneauLieu.ARGUMENT_CELLULE) >= 0) { cellule = PanneauLieu.LireCellule(Environment.GetCommandLineArgs(), cellule, out string erreur); if (erreur != null) { Manquer(erreur); return; } }
             if (!SaisonDeLaCite.Suspendues) { saison = gameObject.AddComponent<SaisonDeLaCite>(); saison.Suivre(port, ville.Ambiance); }
-            Rues = gameObject.AddComponent<RuesDeLaCite>(); Rues.Suivre(this, ville);
+            Rues = gameObject.AddComponent<RuesDeLaCite>(); Rues.Suivre(this, ville); Lire();
+        }
+        void Lire()
+        {
             int p = port; long c = cellule;
             lecture = Task.Run(() => { using (var sites = new ClientSite(p, DELAI)) using (var plans = new ClientPlan(p, DELAI)) using (var cites = new ClientCite(p, DELAI)) return (sites.Lire(c), plans.Lire(c), cites.Lire(c)); });
         }
@@ -64,7 +71,7 @@ namespace Forge.Montagne
         {
             if (Rangement != null) Entasser(ville.Ambiance.Actuelle.meules);
             if (fumees != null) { fumees.Fument = ville.Ambiance.Actuelle.feux; fumees.Brulent = Mathf.InverseLerp(0.08f, 0.45f, ville.Ambiance.Actuelle.fenetres); }
-            Monter(Time.unscaledDeltaTime); Bruler(Time.unscaledDeltaTime); if (Batie) Suivre();
+            Monter(Time.unscaledDeltaTime); Bruler(Time.unscaledDeltaTime); if (Batie && !EnArmes) Suivre();
             if (lecture == null || !lecture.IsCompleted) return;
             var fini = lecture; lecture = null;
             if (fini.IsFaulted) { Manquer("cité : " + fini.Exception.GetBaseException().Message); return; }
@@ -108,7 +115,7 @@ namespace Forge.Montagne
                 var l = Site.Lots[(int)m.Lot]; premiers.Add(l.Rang); debout[l.Rang] = l;
             }
             foreach (var m in Etat.Maisons) debout[m.Lot] = Bati(m.Lot, m.Usage, m.Niveau, m.Etages); foreach (var r in Etat.Ruines) debout.Remove(r.Lot);
-            enseignes = Enseignes(Site.Lots); EtapeDeLaForteresse = Etat.Forteresse; EtapeDeLEnceinte = Etat.Enceinte; Recenser(); var batis = Batis();
+            remparts = new Remparts(ville, Sol); enseignes = Enseignes(Site.Lots); EtapeDeLaForteresse = Etat.Forteresse; EtapeDeLEnceinte = Etat.Enceinte; Recenser(); var batis = Batis();
             scenes = new ScenesDeLaCite(Site, l => premiers.Contains(l.Rang)); Enfricher(); releve = ReliefDuSite.Faire(Site, batis, Travailles(), scenes.Sentiers); ville.Sol.Poser(releve.coin, releve.largeur, releve.hauteurs, ReliefDuSite.COTE, releve.masques, ReliefDuSite.COTE, releve.cultures, releve.roches);
             lointain = Enfant("Lointain").AddComponent<Lointain>(); lointain.Preparer(ville.reglages); lointain.Poser(releve.largeur / 2, Sol, Couvert);
             Enfant("Rivière").AddComponent<Riviere>().Poser(ville.reglages, Site.Eau, Site.LargeurDeLEau);
@@ -124,8 +131,8 @@ namespace Forge.Montagne
                 if (Time.realtimeSinceStartupAsDouble - debut > 0.03) { yield return null; debut = Time.realtimeSinceStartupAsDouble; }
             }
             foreach (var pont in Site.Ponts) Pont(new float2(pont.Milieu.x, pont.Milieu.y), pont.Milieu.z, pont.Cap, pont.Arches, Graine(pont.Arches, 5));
-            enceinte.AddRange(Murailles(EtapeDeLEnceinte)); yield return null;
-            chateau.AddRange(Forteresse(EtapeDeLaForteresse)); yield return null;
+            enceinte.AddRange(Murailles(EtapeDeLEnceinte, debout: true)); yield return null;
+            chateau.AddRange(Forteresse(EtapeDeLaForteresse, debout: true)); yield return null;
             Terrasses(); Communs(); Carriere(); yield return null;
             Rocher(); yield return null;
             for (var m = Meubler(); m.MoveNext();) yield return m.Current;
@@ -221,21 +228,12 @@ namespace Forge.Montagne
 
         void Pont(float2 milieu, float niveau, float cap, int arches, uint graine) => Poser(Ouvrages.Pont(ville.Kit, graine, arches), milieu, cap, "Pont", niveau);
 
-        // Un mur droit de `a` vers `b`, dehors à droite : des modules de trois mètres environ, chacun à la hauteur de son sol, par
-        // ressauts d'un demi-mètre. Nul s'il ne reste rien entre ses deux bouts.
-        Batiment Courir(float2 a, float2 b, float debut, float fin, uint graine, bool hourdee, string nom)
-        {
-            float2 d = math.normalize(b - a); float long_ = math.distance(a, b) - debut - fin; int n = (int)math.ceil(long_ / Ouvrages.COURTINE); if (long_ < 0.8f) return null;
-            float pas = long_ / n; float2 o = a + d * debut;
-            float Haut(int k) { float2 p = o + d * (pas * (k + 0.5f)); return math.round(math.max(Sol(p), (Sol(p - d * pas / 2) + Sol(p + d * pas / 2)) / 2) * 2) / 2; }
-            float y0 = Haut(0); var m = Ouvrages.Courtine(ville.Kit, n, graine, k => Haut(k) - y0, hourdee);
-            var mur = ville.Elever(m, new float4(-1, -1, 0, 0), new Vector3(o.x, y0, o.y), Lacet(d), nom, true); mur.objet.transform.localScale = new Vector3(pas / Ouvrages.COURTINE, 1, 1); return mur;
-        }
-
         // L'enceinte du bourg à cette étape : une tour à chaque angle, une porte où une rue sort, un pan de mur entre deux. `neufs` : ce que
-        // l'étape d'avant n'avait pas. Une tour tient sa graine de sa place : elle reste la même quand les murs s'étendent.
-        IEnumerable<(int rang, Batiment b)> Murailles(int etape, bool neufs = false)
+        // l'étape d'avant n'avait pas. `debout` : ce sont désormais les murs de la ville ; leurs portes ont des vantaux, et un assaut peut les
+        // percer. Une tour tient sa graine de sa place : elle reste la même quand les murs s'étendent.
+        IEnumerable<(int rang, Batiment b)> Murailles(int etape, bool neufs = false, bool debout = false)
         {
+            if (debout) { pans.Clear(); portes.RemoveAll(q => q.ouvrage == ClientCite.ENCEINTE); }
             if (etape == 0) yield break;
             var e = Site.Enceintes[etape - 1]; var avant = neufs && etape > 1 ? Site.Enceintes[etape - 2] : null; var c = e.Contour; float r = Ouvrages.RAYON_DE_TOUR * 0.6f; const float PORTE = 3.6f;
             bool EstPorte(EnceinteDuSite x, Vector2 v) => x.Portes.Any(p => Vector2.Distance(p.ou, v) < 1);
@@ -245,14 +243,23 @@ namespace Forge.Montagne
             for (int i = 0; i < c.Length; i++)
             {
                 uint g = Graine(Mathf.RoundToInt(c[i].x) * 4099 + Mathf.RoundToInt(c[i].y), 40); float2 p = P(c[i]), precedent = P(c[math.max(i - 1, 0)]), apres = P(c[math.min(i + 1, c.Length - 1)]), d = math.normalize(apres - precedent);
-                if (!Deja(c[i])) yield return (i, Des(EstPorte(e, c[i]) ? Poser(Ouvrages.Porte(ville.Kit, g, 3, false, true), p - new float2(-d.y, d.x) * -1.4f, Lacet(d), "Porte " + i, Sol(p) + 0.05f) : Poser(Ouvrages.TourRonde(ville.Kit, g, 3 + (int)(g % 2), false, g % 5 != 0), p, Lacet(d), "Tour des murs " + i)));
+                if (!Deja(c[i]))
+                {
+                    if (!EstPorte(e, c[i])) yield return (i, Des(Poser(Ouvrages.TourRonde(ville.Kit, g, 3 + (int)(g % 2), false, g % 5 != 0), p, Lacet(d), "Tour des murs " + i)));
+                    else
+                    {
+                        var corps = Des(Poser(Ouvrages.Porte(ville.Kit, g, 3, false, true, !debout), p - new float2(-d.y, d.x) * -1.4f, Lacet(d), "Porte " + i, Sol(p) + 0.05f)); yield return (i, corps);
+                        if (debout) { var q = remparts.Garnir(corps, p, g, e.Portes.Find(x => Vector2.Distance(x.ou, c[i]) < 1).nom); portes.Add(q); yield return (i, q.vantaux); }
+                    }
+                }
                 if (i + 1 >= c.Length || DejaUnPan(c[i], c[i + 1])) continue;
-                var pan = Des(Courir(p, apres, EstPorte(e, c[i]) ? PORTE : r, EstPorte(e, c[i + 1]) ? PORTE : r, g + 7, false, "Mur " + i)); if (pan != null) yield return (i, pan);
+                var pan = remparts.Courir(p, apres, EstPorte(e, c[i]) ? PORTE : r, EstPorte(e, c[i + 1]) ? PORTE : r, g + 7, false, "Mur " + i, ClientCite.ENCEINTE); if (pan == null) continue; if (debout) { pan.rang = i; pans.Add(pan); } yield return (i, pan.mur);
             }
         }
 
         // Un ouvrage du site, composé d'après sa sorte, et le milieu de son emprise dans son repère. Nul pour un mur, qui suit ses points.
-        public static MaisonComposee Ouvrage(KitCharge kit, OuvrageDuSite o, uint graine, out float2? milieu)
+        // `vantaux` : ceux d'une porte sont de la pièce.
+        public static MaisonComposee Ouvrage(KitCharge kit, OuvrageDuSite o, uint graine, out float2? milieu, bool vantaux = true)
         {
             milieu = null;
             switch (o.Sorte)
@@ -262,7 +269,7 @@ namespace Forge.Montagne
                 case "logis": milieu = new float2(o.Travees * KitDeMontagne.TRAVEE / 2, 3.75f); return Ouvrages.Logis(kit, graine, o.Travees, o.Niveaux, o.Tourelle);
                 case "chapelle": case "eglise": return Ouvrages.Chapelle(kit, graine, o.Travees, true);
                 case "tour_ronde": case "grosse_tour": return Ouvrages.TourRonde(kit, graine, o.Niveaux, o.Sorte == "grosse_tour", true);
-                case "porte": milieu = new float2(3.75f, 3); return Ouvrages.Porte(kit, graine, o.Niveaux, o.Flanquee, true);
+                case "porte": milieu = new float2(3.75f, 3); return Ouvrages.Porte(kit, graine, o.Niveaux, o.Flanquee, true, vantaux);
                 case "pont": return Ouvrages.Pont(kit, graine, o.Arches);
                 case "halle": return Ouvrages.Halle(kit, graine, o.Fermes);
                 case "grenier": return Ouvrages.Grenier(kit, graine);
@@ -271,9 +278,11 @@ namespace Forge.Montagne
             }
         }
 
-        // Le château à cette étape, chaque pièce avec le rang de son ouvrage. `neufs` : ce que l'étape ajoute.
-        IEnumerable<(int rang, Batiment b)> Forteresse(int etape, bool neufs = false)
+        // Le château à cette étape, chaque pièce avec le rang de son ouvrage. `neufs` : ce que l'étape ajoute. `debout` : c'est désormais celui
+        // de la ville, et les vantaux de sa porte jouent.
+        IEnumerable<(int rang, Batiment b)> Forteresse(int etape, bool neufs = false, bool debout = false)
         {
+            if (debout) portes.RemoveAll(q => q.ouvrage == ClientCite.FORTERESSE);
             Batiment Du(Batiment b) { if (b != null) b.ouvrage = ClientCite.FORTERESSE; return b; }
             for (int i = 0; i < Site.Ouvrages.Count; i++)
             {
@@ -281,8 +290,8 @@ namespace Forge.Montagne
                 uint g = Graine(i, 60); string nom = "Château " + o.Sorte + " " + i; float2 p = P(o.Milieu);
                 if (o.Points == null)
                 {
-                    float? niveau = o.Sorte == "pont" ? Site.NiveauDeLaForteresse : o.Sorte == "porte" ? Sol(p) + 0.05f : (float?)null;
-                    yield return (i, Du(Poser(Ouvrage(ville.Kit, o, g, out var milieu), p, o.Cap, nom, niveau, milieu))); continue;
+                    float? niveau = o.Sorte == "pont" ? Site.NiveauDeLaForteresse : o.Sorte == "porte" ? Sol(p) + 0.05f : (float?)null; var m = Ouvrage(ville.Kit, o, g, out var milieu, !debout);
+                    var corps = Du(Poser(m, p, o.Cap, nom, niveau, milieu)); yield return (i, corps); if (debout && o.Sorte == "porte") { var q = remparts.Garnir(corps, p, g, nom); portes.Add(q); yield return (i, q.vantaux); } continue;
                 }
                 bool Tenu(Vector2 v) => Site.Ouvrages.Any(t => t.Tient(etape) && (t.Sorte == "tour_ronde" || t.Sorte == "grosse_tour") && Vector2.Distance(t.Milieu, v) < 1);
                 for (int k = 1; k + 1 < o.Points.Length; k++) if (!Tenu(o.Points[k])) yield return (i, Du(Poser(Ouvrages.Pilier(ville.Kit, g + 30 + (uint)k), P(o.Points[k]), 0, nom + ".angle " + k)));
@@ -290,7 +299,7 @@ namespace Forge.Montagne
                 {
                     // Une courtine s'arrête dans la tour ou le pilier qui tient son bout, à son bout sinon.
                     float Tour(Vector2 v) => Tenu(v) ? Ouvrages.RAYON_DE_TOUR * 0.6f : Array.IndexOf(o.Points, v) % (o.Points.Length - 1) != 0 ? 0.3f : -0.4f;
-                    var pan = Du(Courir(P(o.Points[k]), P(o.Points[k + 1]), Tour(o.Points[k]), Tour(o.Points[k + 1]), g + (uint)k, o.Hourdee, nom + "." + k)); if (pan != null) yield return (i, pan);
+                    var pan = remparts.Courir(P(o.Points[k]), P(o.Points[k + 1]), Tour(o.Points[k]), Tour(o.Points[k + 1]), g + (uint)k, o.Hourdee, nom + "." + k, ClientCite.FORTERESSE); if (pan != null) yield return (i, pan.mur);
                 }
             }
         }

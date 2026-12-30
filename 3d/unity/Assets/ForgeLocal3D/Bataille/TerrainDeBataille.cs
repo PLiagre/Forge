@@ -12,19 +12,16 @@ namespace Forge.Bataille
 {
     // Le champ de bataille dressé dans la ville de montagne : le sol, l'eau, les bois, les alentours et la saison du jour. Il emprunte à Chambéry sa
     // terre, ses arbres et sa lumière ; il n'a ni rue ni maison.
-    public sealed class TerrainDeBataille : MonoBehaviour
+    public sealed class TerrainDeBataille : DecorDeBataille
     {
         const float ECART = 9.5f, AU_LOIN = 2700;   // entre deux arbres d'un bois d'alentour ; jusqu'où l'horizon est fait d'arbres
         const float SERRE = 5.1f;                   // entre deux arbres d'un bois du champ
 
         public ReliefDeBataille.Terre Terre { get; private set; }
-        public Saison Saison { get; private set; }
-        public bool Pret { get; private set; }
         NativeArray<float> hauteurs; Texture2D alentours; ReglagesDeMontagne reglages; VilleDeMontagne ville; Lointain lointain;
 
-        // Ce que les hommes ont sous les pieds. Le terrain le garde : il ne sert plus après lui.
-        public Relief Relief => new Relief { hauteurs = hauteurs, coin = Terre.coin, maille = ReliefDeBataille.LARGEUR / ReliefDeBataille.COTE, cote = ReliefDeBataille.COTE };
-        public float Hauteur(float x, float z) => Terre.Hauteur(new float2(x, z));
+        public override Relief Relief => new Relief { hauteurs = hauteurs, coin = Terre.coin, maille = ReliefDeBataille.LARGEUR / ReliefDeBataille.COTE, cote = ReliefDeBataille.COTE };
+        public override float Hauteur(float x, float z) => Terre.Hauteur(new float2(x, z));
 
         // Le décor d'un jour, tel que le monde dit le sol : la neige n'y est que s'il en compte, la boue de même.
         public static Saison SaisonDuChamp(float jour, string sol)
@@ -42,10 +39,9 @@ namespace Forge.Bataille
         // On se bat quand la brume du matin est levée : d'un bout du champ on voit l'autre. Le pré est pâturé, l'herbe n'y monte pas aux genoux.
         static Saison Lever(Saison s) { s.nappe *= 0.12f; s.densite *= 0.62f; s.tonte = 1; return s; }
 
-        // Dresse le champ, une image après l'autre : la fenêtre ne se fige pas.
-        public IEnumerator Batir(VilleDeMontagne ville, BatailleLue b)
+        public override IEnumerator Batir(VilleDeMontagne ville, BatailleLue b, int port)
         {
-            this.ville = ville; Pret = false; Defaire(); var champ = b.Champ; uint graine = math.hash(new int3((int)b.CellId, (int)b.Rang, 77)) | 1;
+            Ville = this.ville = ville; Pret = false; Defaire(); var champ = b.Champ; uint graine = math.hash(new int3((int)b.CellId, (int)b.Rang, 77)) | 1;
             alentours = Alentours.Image(champ.Relief, (int)b.CellId, (int)b.Rang, ville.reglages.lointain); yield return null;
             Terre = ReliefDeBataille.Faire(champ, alentours, graine); hauteurs = new NativeArray<float>(Terre.hauteurs, Allocator.Persistent); yield return null;
             ville.Sol.Poser(Terre.coin, ReliefDeBataille.LARGEUR, Terre.hauteurs, ReliefDeBataille.COTE, Terre.masques, ReliefDeBataille.COTE, Terre.cultures, cheminsNets: true); yield return null;
@@ -55,7 +51,6 @@ namespace Forge.Bataille
             ville.RefaireLeCiel(new Vector2(-32, -32), 64, 64); ville.Ambiance.AltitudeDuSol = Terre.altitude; Saison = SaisonDuChamp(b.Date.JourDeLAnnee, champ.Sol); ville.Ambiance.Appliquer(Saison); Pret = true;
         }
 
-        GameObject Enfant(string nom) { var go = new GameObject(nom); go.transform.SetParent(transform, false); return go; }
         void Defaire()
         {
             if (ville != null) ville.Vider();

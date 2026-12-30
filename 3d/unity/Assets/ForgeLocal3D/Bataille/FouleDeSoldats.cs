@@ -20,7 +20,7 @@ namespace Forge.Bataille
     // et leurs habits, et ne sait rien de la bataille.
     public sealed class FouleDeSoldats : MonoBehaviour
     {
-        [StructLayout(LayoutKind.Sequential)] struct Soldat { public float4 place, geste, avant, livree, drap, chausses, marque; }
+        [StructLayout(LayoutKind.Sequential)] struct Soldat { public float4 place, geste, avant, livree, drap, chausses, marque, tenue; }
         [StructLayout(LayoutKind.Sequential)] struct Montre { public uint rang; public float fondu; }
         struct Classe { public sbyte niveau, ombre; public float fondu; } // −1 : pas dessiné ; un fondu sous 1 le dessine aussi au niveau suivant
         struct Boite { public float3 bas, haut; }
@@ -84,7 +84,7 @@ namespace Forge.Bataille
                 soldats[i] = new Soldat
                 {
                     place = new float4(h.ou.x, h.etat == EtatDHomme.Absent || h.presence <= 0 ? -1e6f : sol.x + h.hauteur, h.ou.y, h.cap), geste = Image(gestes[r + h.geste], h.temps, v.taille), avant = Image(gestes[r + h.avant], h.tempsAvant, h.fondu),
-                    livree = new float4(v.livree, part ? -h.presence : tombe ? 1 : v.boue), drap = new float4(v.drap, tombe ? math.saturate(h.temps - 0.4f) : 0), chausses = new float4(v.chausses, v.hasard), marque = new float4(v.armes, h.hauteur > 0.5f ? 0 : sol.yz, tombe || h.etat != EtatDHomme.EnRang ? 0 : lueurs[h.troupe]),
+                    livree = new float4(v.livree, part ? -h.presence : tombe ? 1 : v.boue), drap = new float4(v.drap, tombe ? math.saturate(h.temps - 0.4f) : 0), chausses = new float4(v.chausses, v.hasard), marque = new float4(v.armes, h.hauteur > 0.5f ? 0 : sol.yz, tombe || h.etat != EtatDHomme.EnRang ? 0 : lueurs[h.troupe]), tenue = new float4(h.penche, 0, 0),
                 };
             }
         }

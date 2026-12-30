@@ -13,7 +13,7 @@ namespace Forge.Bataille
     public sealed class CameraDeBataille : MonoBehaviour
     {
         public const float PRES = 5, LOIN = 420, BAS = 3, HAUT = 80, MARGE = 1.3f, CHAMP = 45, TOUR = 85; const float SOUPLESSE = 10;
-        public Func<float, float, float> sol;   // la hauteur du terrain
+        public Func<float, float, float> sol, faite; // la hauteur du terrain ; celle du plus haut de ce qui s'y dresse, nulle quand rien ne s'y dresse
         public float2 portee = new float2(700, 500);
         public bool automatique;                // menée par une capture : ni clavier ni souris
         public Vector2 Vise { get; private set; } public float Cap { get; private set; } public float Distance { get; private set; } public float Penche { get; private set; }
@@ -28,17 +28,18 @@ namespace Forge.Bataille
             viseVoulu = new Vector2(Mathf.Clamp(vise.x, -portee.x, portee.x), Mathf.Clamp(vise.y, -portee.y, portee.y)); capVoulu = cap; distanceVoulue = Mathf.Clamp(distance, PRES, LOIN); if (penche is float p) pencheVoulu = Mathf.Clamp(p, -40, 45);
             if (tout_de_suite) { Vise = viseVoulu; Cap = capVoulu; Distance = distanceVoulue; Penche = pencheVoulu; placee = false; }
         }
-        float Sol(float x, float z) => sol != null ? sol(x, z) : 0;
+        float Sol(float x, float z) => sol != null ? sol(x, z) : 0; float Faite(float x, float z) => faite != null ? faite(x, z) : Sol(x, z);
+        const float TOITS = 30, DU_TOIT = 0.7f; // plus haut que tout ce qui se dresse, et ce que le regard y avance d'un coup : une maison ou un mur mince ne se traverse pas
 
-        // Le point du terrain sous la souris, à cette hauteur au-dessus de lui : on suit le rayon jusqu'à passer dessous.
+        // Ce que la souris montre du terrain ou de ce qui s'y dresse, à cette hauteur au-dessus de lui : on suit le rayon jusqu'à passer dessous.
         public bool SousLaSouris(Vector2 ecran, out Vector3 point, float hauteur = 0)
         {
             var rayon = vue.ScreenPointToRay(ecran); float avant = 0, d = 0.5f; point = default;
-            for (int i = 0; i < 400 && d < 2600; i++)
+            for (int i = 0; i < 1500 && d < 2600; i++)
             {
-                var p = rayon.GetPoint(d); float reste = p.y - Sol(p.x, p.z) - hauteur;
-                if (reste < 0) { for (int k = 0; k < 12; k++) { float m = (avant + d) / 2; var q = rayon.GetPoint(m); if (q.y < Sol(q.x, q.z) + hauteur) d = m; else avant = m; } point = rayon.GetPoint(d); return true; }
-                avant = d; d += Mathf.Max(0.25f, reste * 0.4f);
+                var p = rayon.GetPoint(d); float reste = p.y - Faite(p.x, p.z) - hauteur;
+                if (reste < 0) { for (int k = 0; k < 12; k++) { float m = (avant + d) / 2; var q = rayon.GetPoint(m); if (q.y < Faite(q.x, q.z) + hauteur) d = m; else avant = m; } point = rayon.GetPoint(d); return true; }
+                avant = d; float libre = faite == null ? reste : p.y - Sol(p.x, p.z) - TOITS; d += Mathf.Max(faite == null ? 0.25f : DU_TOIT, libre * 0.4f);
             }
             return false;
         }
@@ -76,7 +77,7 @@ namespace Forge.Bataille
         void Poser(float dt)
         {
             float ici = Sol(Vise.x, Vise.y); solVise = placee ? Mathf.Lerp(solVise, ici, 1 - Mathf.Exp(-6 * dt)) : ici; var tour = Quaternion.Euler(Inclinaison(Distance), Cap, 0); var p = new Vector3(Vise.x, solVise + 1.6f, Vise.y) + tour * Vector3.back * Distance;
-            float manque = 0; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) manque = Mathf.Max(manque, Sol(p.x + i * 1.5f, p.z + j * 1.5f) + MARGE - p.y); dessus = placee ? Mathf.Max(manque, Mathf.Lerp(dessus, manque, 1 - Mathf.Exp(-5 * dt))) : manque; p.y += dessus; placee = true;
+            float manque = 0; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) manque = Mathf.Max(manque, Faite(p.x + i * 1.5f, p.z + j * 1.5f) + MARGE - p.y); dessus = placee ? Mathf.Max(manque, Mathf.Lerp(dessus, manque, 1 - Mathf.Exp(-5 * dt))) : manque; p.y += dessus; placee = true;
             transform.SetPositionAndRotation(p, tour); vue.fieldOfView = CHAMP;
         }
     }

@@ -43,14 +43,21 @@ namespace Forge.Montagne
 
         // Un pan de courtine droit, de `modules` fois trois mètres. `pas(k)` donne la hauteur du module k : la courtine descend une
         // pente par ressauts, comme on la bâtissait.
-        public static MaisonComposee Courtine(KitCharge kit, int modules, uint graine, Func<int, float> pas, bool hourdee = false)
+        // `premier` : le rang de son premier module, quand elle n'est qu'un bout d'une plus longue.
+        public static MaisonComposee Courtine(KitCharge kit, int modules, uint graine, Func<int, float> pas, bool hourdee = false, int premier = 0)
         {
-            var p = new Composeur(kit, graine);
-            for (int k = 0; k < modules; k++)
-            {
-                string sorte = hourdee ? "hourd" : k % 4 == 2 ? "contrefort" : k % 3 == 1 ? "archere" : "plein";
-                p.Poser("courtine_" + sorte, new float3(k * COURTINE, pas(k), 0));
-            }
+            var p = new Composeur(kit, graine); for (int k = 0; k < modules; k++) p.Poser(Module(premier + k, hourdee), new float3(k * COURTINE, pas(k), 0));
+            return p.Finir(new float4(0, 0, modules * COURTINE, EPAISSEUR), CHEMIN, CHEMIN + 2);
+        }
+        static string Module(int k, bool hourdee) => "courtine_" + (hourdee ? "hourd" : k % 4 == 2 ? "contrefort" : k % 3 == 1 ? "archere" : "plein");
+
+        // La même, percée : le module `gauche` et le module `droite` sont rompus du côté de la brèche, et rien ne tient entre eux. Hors du
+        // pan, ils n'y sont pas.
+        public static MaisonComposee CourtineBrisee(KitCharge kit, int modules, uint graine, Func<int, float> pas, bool hourdee, int gauche, int droite)
+        {
+            var p = new Composeur(kit, graine); for (int k = 0; k < modules; k++) if (k <= gauche || k >= droite) p.Poser(k == gauche && kit.Connait("courtine_brisee_g") ? "courtine_brisee_g" : k == droite && kit.Connait("courtine_brisee_d") ? "courtine_brisee_d" : Module(k, hourdee), new float3(k * COURTINE, pas(k), 0));
+            // On passe entre les deux moignons : chacun n'arrête que jusqu'au milieu de son module rompu.
+            p.m.pleins = new[] { new float4(0, 0, math.max(0, gauche + 0.45f) * COURTINE, EPAISSEUR), new float4(math.min(modules, droite + 0.55f) * COURTINE, 0, modules * COURTINE, EPAISSEUR) };
             return p.Finir(new float4(0, 0, modules * COURTINE, EPAISSEUR), CHEMIN, CHEMIN + 2);
         }
 
@@ -171,9 +178,10 @@ namespace Forge.Montagne
             return p.Finir(new float4(0, 0, w, w), y, y + (toit ? 1.5f + 1.2f * w : 2.2f));
         }
 
+        public const float PORTE_LARGE = 5 * T, PORTE_PROFONDE = 4 * T; // le corps d'une porte
         // La porte : une tour de cinq travées sur quatre, percée de part en part, sa herse et ses vantaux ; deux tours rondes la
-        // flanquent quand la place est forte.
-        public static MaisonComposee Porte(KitCharge kit, uint graine, int etages, bool flanquee, bool toit)
+        // flanquent quand la place est forte. `vantaux` : faux quand ils se posent à part, parce qu'ils se ferment ou se brisent.
+        public static MaisonComposee Porte(KitCharge kit, uint graine, int etages, bool flanquee, bool toit, bool vantaux = true)
         {
             const int nx = 5, nz = 4; var p = new Composeur(kit, graine); float w = nx * T, d = nz * T, y = etages * N;
             Murer(p, nx, nz, etages, (f, k, e) =>
@@ -190,12 +198,22 @@ namespace Forge.Montagne
                 for (int k = 0; k < n; k++) p.Poser("fort_pied_" + (k & 1), o + le * (k * T) - new float3(0, f % 2 == 0 && k >= 1 && k <= 3 ? 0.05f : 0, 0), angle);
                 p.Poser("fort_pied_angle", o, angle);
             }
-            Couronner(p, nx, nz, y);
+            if (vantaux) Vantaux(p, EtatDePorte.Ouverte); Couronner(p, nx, nz, y);
             if (toit) p.Poser("pavillon_5", new float3(w / 2, y, d / 2), 0, new float3(1, 0.85f, (nz * T - 0.7f) / (nx * T - 0.7f)));
             float faite = y + (toit ? 1.5f + 1.0f * w : 2.2f);
             if (flanquee) foreach (float x in new[] { -1.6f, w + 1.6f }) faite = math.max(faite, EleverTourRonde(p, new float3(x, 0, 1.0f), 0, etages, false, true));
             float r = flanquee ? 1.6f + RAYON_DE_TOUR : 0; float z0 = flanquee ? 1 - RAYON_DE_TOUR : 0; p.m.pleins = new[] { new float4(-r, z0, T, d), new float4(w - T, z0, w + r, d) }; // on passe entre ses deux murs
             return p.Finir(new float4(-r, z0, w + r, d), y, faite);
+        }
+
+        // Les vantaux des deux bouts de son passage, seuls, dans le repère de la porte.
+        public static MaisonComposee Vantaux(KitCharge kit, uint graine, EtatDePorte etat)
+        {
+            var p = new Composeur(kit, graine); Vantaux(p, etat); p.m.pleins = etat == EtatDePorte.Close ? new[] { new float4(T, 2.4f, PORTE_LARGE - T, PORTE_PROFONDE - 2.4f) } : new float4[0]; return p.Finir(new float4(T, 0, PORTE_LARGE - T, PORTE_PROFONDE), 3, 3.4f);
+        }
+        static void Vantaux(Composeur p, EtatDePorte etat)
+        {
+            string piece = etat == EtatDePorte.Ouverte ? "fort_vantaux_ouverts" : etat == EtatDePorte.Close ? "fort_vantaux_clos" : "fort_vantaux_brises"; if (!p.kit.Connait(piece)) { p.Poser("tonneau", new float3(PORTE_LARGE / 2, -30, 2)); return; } p.Poser(piece, new float3(T, 0, 0)); p.Poser(piece, new float3(PORTE_LARGE - T, 0, PORTE_PROFONDE), math.PI);
         }
 
         // Le logis du seigneur : une longue salle de pierre à croisées, son toit d'ardoise entre deux pignons, ses souches, et une

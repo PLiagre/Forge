@@ -43,6 +43,6 @@ namespace Forge.Bataille
             if (lu == null || !lu.Presente) { Absence = fini.IsFaulted ? fini.Exception.GetBaseException().Message : lu.Absence; muetJusque = maintenant + REPIT; return; } Absence = null; Recevoir(lu.Donnees);
         }
         // Le monde a joué : ses pas neufs vont au film, le reste dit où en est la bataille.
-        public void Recevoir(BatailleLue suite) { film.Ajouter(suite.Deroulement, suite.Issue); Lue = suite; }
+        public void Recevoir(BatailleLue suite) { film.Ajouter(suite.Deroulement, suite.Issue, suite.Ordres); Lue = suite; }
     }
 }

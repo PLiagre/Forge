@@ -9,7 +9,7 @@ namespace Forge.Bataille
     // Les marques posées au sol pour cette image : qui les veut les redemande à chaque fois. Un rond, un trait, des tirets qui courent, la place d'une troupe, une flèche, un arc.
     public sealed class Marques : DessinDeBataille
     {
-        [StructLayout(LayoutKind.Sequential)] struct Marque { public float4 forme, trace, couleur; }
+        [StructLayout(LayoutKind.Sequential)] struct Marque { public float4 forme, trace, couleur, leve; }
         const int CARRES = 16 * 4; const float LONGUEUR = 36; const float TRAIT = 0, TIRETS = 1, SURFACE = 2, POINTE = 3; // la longueur au plus d'un trait d'un seul tenant : au-delà, il ne suivrait plus le terrain
         static readonly int LISTE = Shader.PropertyToID("_Marques"), RONDE = Shader.PropertyToID("_MarqueRonde"), POINT = Shader.PropertyToID("_PointDEcran"), HEURE = Shader.PropertyToID("_HeureDesMarques");
 
@@ -31,12 +31,14 @@ namespace Forge.Bataille
 
         static float4 Teinte(Color c, float part) { c = c.linear; return new float4(c.r, c.g, c.b, c.a * part); }
         // `anneau` : un cercle ; sinon, une pastille. `leve` : ce qui le porte au-dessus du sol.
-        public void Rond(float2 ou, float rayon, Color c, float part = 1, bool anneau = true, float leve = 0) => ronds.liste.Add(new Marque { forme = new float4(ou, rayon, anneau ? 1 : 0), trace = new float4(leve, 0, 0, 0), couleur = Teinte(c, part) });
+        public void Rond(float2 ou, float rayon, Color c, float part = 1, bool anneau = true, float leve = 0) => ronds.liste.Add(new Marque { forme = new float4(ou, rayon, anneau ? 1 : 0), couleur = Teinte(c, part), leve = new float4(leve, 0, 0, 0) });
         public void Trait(float2 a, float2 b, float demi, float points, Color c, float part = 1, bool tirets = false)
         {
             float loin = math.distance(a, b); if (loin < 0.01f) return; int n = math.max(1, (int)math.ceil(loin / LONGUEUR)); var teinte = Teinte(c, part);
             for (int i = 0; i < n; i++) traits.liste.Add(new Marque { forme = new float4(math.lerp(a, b, i / (float)n), math.lerp(a, b, (i + 1) / (float)n)), trace = new float4(demi, points, tirets ? TIRETS : TRAIT, loin * i / n), couleur = teinte });
         }
+        // Un trait en l'air, d'une altitude à l'autre : la crête d'un mur.
+        public void EnHaut(float2 a, float2 b, float ya, float yb, float demi, float points, Color c, float part) => traits.liste.Add(new Marque { forme = new float4(a, b), trace = new float4(demi, points, TRAIT, 0), couleur = Teinte(c, part), leve = new float4(ya, yb, 1, 0) });
         // Une flèche en tirets jusqu'à sa pointe.
         public void Fleche(float2 a, float2 b, Color c, float part, float demi = 0.26f, float points = 3.4f)
         {

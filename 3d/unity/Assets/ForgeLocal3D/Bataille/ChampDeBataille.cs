@@ -19,13 +19,13 @@ namespace Forge.Bataille
         public ReglagesDeBataille reglages;
 
         public BatailleLue Bataille { get; private set; }
-        public VilleDeMontagne Ville { get; private set; } public TerrainDeBataille Terrain { get; private set; } public ArmeesDeBataille Armees { get; private set; }
+        public VilleDeMontagne Ville { get; private set; } public DecorDeBataille Terrain { get; private set; } public ArmeesDeBataille Armees { get; private set; }
         public Livree[] Livrees { get; set; }                       // les couleurs des camps ; nul : celles de deux inconnus
         public bool Pret { get; private set; }
 
         // Ce qui n'existe que pour une bataille menée avec le monde.
         public DossierDeBataille Dossier { get; private set; } public Meneur Meneur { get; private set; } public MainDeBataille Main { get; private set; } public CameraDeBataille Oeil { get; private set; }
-        public int Port { get; private set; } = PanneauLieu.DEFAULT_SERVICE_PORT; public int Camp { get; private set; } = -1;   // celui du joueur ; −1, il regarde
+        public int Port { get; set; } = PanneauLieu.DEFAULT_SERVICE_PORT; public int Camp { get; private set; } = -1;   // celui du joueur ; −1, il regarde
         public string Absence { get; private set; }                 // pourquoi le champ ne s'ouvre pas ; nul tant qu'il s'ouvre
         public bool Menee { get; private set; }                     // le joueur donne les ordres ; sinon, son capitaine
         public bool Confiante => confies > 0;                       // le monde n'a pas encore dit qui mène
@@ -49,21 +49,21 @@ namespace Forge.Bataille
             var vol = Task.Run(lire); while (!vol.IsCompleted) yield return null; var d = vol.IsFaulted ? DossierDeBataille.Manque(vol.Exception.GetBaseException().Message) : vol.Result; if (d.Absence != null) { Absence = d.Absence; yield break; }
             Dossier = d; Camp = d.Maison == null ? -1 : d.Bataille.CampDe(d.Maison)?.Numero ?? -1; Livrees = d.Livrees(Camp);
             // Une bataille en cours se prend où elle en est ; une bataille finie se revoit depuis le début.
-            yield return Dresser(d.Bataille, d.Bataille.Etat == BatailleLue.EN_COURS ? double.MaxValue : 0); Mener();
+            yield return Dresser(d.Bataille, d.Bataille.Etat == BatailleLue.EN_COURS ? double.MaxValue : 0); if (Pret) Mener();
         }
 
         // Dresse le champ de cette bataille, puis ses armées, sans rien demander au monde.
         public void Montrer(BatailleLue bataille) { if (bataille == null) throw new ArgumentNullException(nameof(bataille)); StopAllCoroutines(); StartCoroutine(Dresser(bataille, 0)); }
         IEnumerator Dresser(BatailleLue bataille, double temps)
         {
-            Pret = false; Bataille = bataille; if (Terrain == null) Terrain = Enfant<TerrainDeBataille>("Champ"); yield return Terrain.Batir(Ville, bataille); if (Armees == null) Armees = Enfant<ArmeesDeBataille>("Armées"); Armees.Lever(reglages, bataille, Terrain, Livrees, temps); Pret = true;
+            Pret = false; Bataille = bataille; if (Terrain == null) Terrain = bataille.Champ.Place is PlaceAssaillie place && place.Dessinee ? Enfant<CiteAssaillie>("Ville") : (DecorDeBataille)Enfant<TerrainDeBataille>("Champ"); yield return Terrain.Batir(Ville, bataille, Port); if (Terrain.Absence != null) { Absence = Terrain.Absence; yield break; } if (Armees == null) Armees = Enfant<ArmeesDeBataille>("Armées"); Armees.Lever(reglages, bataille, Terrain, Livrees, temps); Pret = true;
         }
         T Enfant<T>(string nom) where T : Component { var go = new GameObject(nom); go.transform.SetParent(transform, false); return go.AddComponent<T>(); }
 
         void Mener()
         {
             long id = Bataille.Identifiant; client = new ClientBataille(Port, DELAI); Meneur = new Meneur(Bataille, Armees.Film, pas => client.Avancer(id, pas), duree => Armees.Avancer((float)duree)); if (Camp >= 0 && Bataille.Etat == BatailleLue.EN_COURS) liaison = LiaisonDuChamp.Locale(Port, Dossier.Maison, id);
-            if (!Ville.vue.TryGetComponent<CameraDeBataille>(out var oeil)) oeil = Ville.vue.gameObject.AddComponent<CameraDeBataille>(); Oeil = oeil; Oeil.sol = Terrain.Hauteur; Oeil.portee = new float2(Bataille.Champ.Largeur, Bataille.Champ.Profondeur) / 2; var marques = Enfant<Marques>("Marques"); marques.Preparer(reglages.shaderMarques);
+            if (!Ville.vue.TryGetComponent<CameraDeBataille>(out var oeil)) oeil = Ville.vue.gameObject.AddComponent<CameraDeBataille>(); Oeil = oeil; Oeil.sol = Terrain.Hauteur; Oeil.faite = Bataille.Champ.Place != null ? Terrain.Faite : (Func<float, float, float>)null; Oeil.portee = new float2(Bataille.Champ.Largeur, Bataille.Champ.Profondeur) / 2; var marques = Enfant<Marques>("Marques"); marques.Preparer(reglages.shaderMarques);
             Main = gameObject.AddComponent<MainDeBataille>(); Main.Prendre(Armees, Oeil, marques, Camp); Main.Mene = () => Menee; Main.EnCours = OrdreDe; Main.Donner = Donner; Main.Dire = dit => Refuse(dit); Recevoir(); SePlacer(true);
         }
 

@@ -56,24 +56,27 @@ namespace Forge.Bataille
     // Ce qu'on ordonne aux troupes choisies, et qui mène : le joueur ou son capitaine. Aller, attaquer et ranger la ligne se font à la souris, sur le champ.
     public sealed class BarreDesOrdres
     {
-        public const string NOM = "Ordres", CONFIER = "Confier au capitaine", REPRENDRE = "Reprendre la main", TOUTES = "Toutes les troupes", HALTE = "Halte", CHARGER = "Charger", REPLIER = "Se replier", AIDE = "À la souris"; const float COTE = 40, ENTRE = 4, MARGE = 6, LIBELLE = 210; const string RIEN = "Aucune troupe choisie.";
-        public readonly RectTransform Cadre; readonly MainDeBataille main; readonly BoutonIcone toutes, halte, charger, replier, capitaine, aide; readonly Action confier; (bool, bool, string)? montre;
+        public const string NOM = "Ordres", CONFIER = "Confier au capitaine", REPRENDRE = "Reprendre la main", TOUTES = "Toutes les troupes", HALTE = "Halte", CHARGER = "Charger", REPLIER = "Se replier", AIDE = "À la souris", GARNIR = "Garnir un mur", ESCALADER = "Escalader un mur", ENFONCER = "Enfoncer une porte"; const float COTE = 40, ENTRE = 4, MARGE = 6, LIBELLE = 210; const string RIEN = "Aucune troupe choisie.";
+        public readonly RectTransform Cadre; readonly MainDeBataille main; readonly BoutonIcone toutes, halte, charger, replier, capitaine, aide, mur, porte; readonly Action confier; (bool, bool, string)? montre;
 
         public BarreDesOrdres(Transform toile, MainDeBataille main, Action confier, float dessus)
         {
-            this.main = main; this.confier = confier; const int N = 5; Cadre = Pieces.Panneau(toile, NOM, Pieces.BAS_MILIEU, 0, dessus, 2 * MARGE + N * (COTE + ENTRE) + 8 + LIBELLE, COTE + 2 * MARGE, Plaque.Entete); float x = MARGE; BoutonIcone Un(float large) { var b = new BoutonIcone(Cadre, large, COTE, 28).Placer(x, MARGE); x += large + ENTRE; return b; }
-            aide = Un(COTE); toutes = Un(COTE); halte = Un(COTE); charger = Un(COTE); replier = Un(COTE); x += 8; capitaine = Un(LIBELLE);
+            this.main = main; this.confier = confier; int N = 5 + (main.Murs == null ? 0 : main.Murs.Assaille ? 2 : 1); Cadre = Pieces.Panneau(toile, NOM, Pieces.BAS_MILIEU, 0, dessus, 2 * MARGE + N * (COTE + ENTRE) + 8 + LIBELLE, COTE + 2 * MARGE, Plaque.Entete); float x = MARGE; BoutonIcone Un(float large) { var b = new BoutonIcone(Cadre, large, COTE, 28).Placer(x, MARGE); x += large + ENTRE; return b; }
+            aide = Un(COTE); toutes = Un(COTE); halte = Un(COTE); charger = Un(COTE); if (main.Murs != null) { mur = Un(COTE); if (main.Murs.Assaille) porte = Un(COTE); } replier = Un(COTE); x += 8; capitaine = Un(LIBELLE);
             var gestes = new Bulle(AIDE).Ligne("Choisir", "clic, ou un cadre").Ligne("Toutes celles d'une arme", "deux clics").Ligne("Aller, attaquer", "clic droit").Ligne("Ranger en ligne", "tirer au clic droit").Ligne("Se tourner, se pencher", "bouton du milieu").Ligne("Approcher", "molette").Ligne("Glisser", "Z Q S D").Ligne("Former un groupe", "Ctrl + 1 à 9").Ligne("Le reprendre", "1 à 9").Ligne("Cacher l'écran", "H"); aide.Regler(new Geste(AIDE, "Bataille/souris", () => { }, gestes));
         }
 
         // L'écran a changé de taille : les libellés se mesurent de nouveau.
-        public void Remesurer() { foreach (var b in new[] { aide, toutes, halte, charger, replier, capitaine }) if (b.Geste != null) b.Regler(b.Geste); }
+        public void Remesurer() { foreach (var b in new[] { aide, toutes, halte, charger, mur, porte, replier, capitaine }) if (b?.Geste != null) b.Regler(b.Geste); }
 
         // `menee` : le joueur donne les ordres ; `refus` : pourquoi personne n'en donne plus.
         public void Afficher(bool menee, string refus)
         {
             bool tenues = main.Choisies.Count > 0; var neuf = (menee, tenues, refus + main.Attente); if (montre == neuf) return; montre = neuf; string non = refus ?? (!menee ? "Votre capitaine mène la bataille." : tenues ? null : RIEN);
-            toutes.Regler(new Geste(TOUTES, "BarreDuPays/hommes", main.ToutPrendre, "Les choisit toutes.", "Ctrl + A")); halte.Regler(new Geste(HALTE, "Bataille/tenir", main.Tenir, "Tenir sur place, face à l'ennemi.", "Retour arrière").Si(non)); charger.Regler(new Geste(CHARGER, "Bataille/charger", main.Viser, "Au contact de l'ennemi qu'on montrera, tireurs compris.").Si(non).Tenu(main.Attente != null)); replier.Regler(new Geste(REPLIER, "Bataille/replier", main.SeReplier, "Quitter le champ en bon ordre.").Si(non));
+            toutes.Regler(new Geste(TOUTES, "BarreDuPays/hommes", main.ToutPrendre, "Les choisit toutes.", "Ctrl + A")); halte.Regler(new Geste(HALTE, "Bataille/tenir", main.Tenir, "Tenir sur place, face à l'ennemi.", "Retour arrière").Si(non)); charger.Regler(new Geste(CHARGER, "Bataille/charger", () => main.Viser(), "Au contact de l'ennemi qu'on montrera, tireurs compris.").Si(non).Tenu(main.Attente == OrdreDeTroupe.CHARGER));
+            if (mur != null) { bool assaille = main.Murs.Assaille; string ordre = assaille ? OrdreDeTroupe.ESCALADER : OrdreDeTroupe.GARNIR; mur.Regler(new Geste(assaille ? ESCALADER : GARNIR, assaille ? "Bataille/echelle" : "Bataille/garnison", () => main.Viser(ordre), "Celui qu'on montrera.").Si(non).Tenu(main.Attente == ordre)); }
+            if (porte != null) porte.Regler(new Geste(ENFONCER, "Bataille/belier", () => main.Viser(OrdreDeTroupe.ENFONCER), "Celle qu'on montrera.").Si(non).Tenu(main.Attente == OrdreDeTroupe.ENFONCER));
+            replier.Regler(new Geste(REPLIER, "Bataille/replier", main.SeReplier, "Quitter le champ en bon ordre.").Si(non));
             capitaine.Regler(new Geste(menee ? CONFIER : REPRENDRE, "Bataille/capitaine", confier, menee ? "Il donne les ordres à votre place. Vous reprenez la main quand vous voulez." : "Vous donnez de nouveau les ordres.").Avec(menee ? CONFIER : REPRENDRE).Si(refus).Tenu(!menee && refus == null));
         }
     }

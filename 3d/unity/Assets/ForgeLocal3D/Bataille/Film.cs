@@ -13,7 +13,7 @@ namespace Forge.Bataille
         public float front, profondeur, peur, fatigue;
         public int hommes;                      // ceux que le monde compte au bout de cet intervalle
         public int cible; public Attitude attitude;
-        public LieuDeTroupe lieu; public int voie, pan, echelles, franchis;
+        public LieuDeTroupe lieu; public int voie, pan, echelles; public float passes; // `passes` : combien d'hommes ont passé un mur par les échelles, à cet instant
     }
 
     // Les pas servis, joués comme un film : entre deux pas, chaque troupe glisse de l'un à l'autre. Il ne calcule aucune issue : au bout
@@ -27,18 +27,19 @@ namespace Forge.Bataille
         public int Dernier => pas.Count - 1;
         public PasDeBataille Pas(int k) => pas[k];
         public int Intervalle => Mathf.Clamp((int)(Temps / PasS), 0, Mathf.Max(0, pas.Count - 2)); // du pas de ce rang au suivant
+        public IReadOnlyList<OrdreInscrit> Ordres { get; private set; } = Array.Empty<OrdreInscrit>(); // le journal des ordres, comme le monde l'a tenu
         public IssueDeBataille Issue { get; private set; }                 // comment elle finit au dernier pas ; nulle tant que le monde ne l'a pas dit
         public float Part => pas.Count < 2 ? 0 : Mathf.Clamp01((float)(Temps / PasS - Intervalle));
 
         public Film(BatailleLue bataille)
         {
-            Bataille = bataille ?? throw new ArgumentNullException(nameof(bataille)); if (bataille.Deroulement.Count == 0) throw new InvalidOperationException("une bataille sans son premier pas"); Ajouter(bataille.Deroulement, bataille.Issue);
+            Bataille = bataille ?? throw new ArgumentNullException(nameof(bataille)); if (bataille.Deroulement.Count == 0) throw new InvalidOperationException("une bataille sans son premier pas"); Ajouter(bataille.Deroulement, bataille.Issue, bataille.Ordres);
         }
 
         // Les pas qui suivent, tels que le monde vient de les jouer. Un pas déjà connu se passe ; un trou se refuse.
-        public void Ajouter(IReadOnlyList<PasDeBataille> suite, IssueDeBataille issue = null)
+        public void Ajouter(IReadOnlyList<PasDeBataille> suite, IssueDeBataille issue = null, IReadOnlyList<OrdreInscrit> ordres = null)
         {
-            Issue = issue ?? Issue;
+            Issue = issue ?? Issue; Ordres = ordres ?? Ordres;
             foreach (var p in suite)
             {
                 if (pas.Count > 0 && p.Pas <= pas[pas.Count - 1].Pas) continue; int attendu = pas.Count == 0 ? p.Pas : pas[pas.Count - 1].Pas + 1;
@@ -58,7 +59,7 @@ namespace Forge.Bataille
             return new TroupeAuFilm
             {
                 centre = math.lerp(va, vb, t), face = new float2(s, c), elan = pas.Count < 2 || Temps >= Fin ? float2.zero : (vb - va) / PasS, front = math.lerp(a.Front, b.Front, t), profondeur = math.lerp(a.Profondeur, b.Profondeur, t), peur = math.lerp(a.Peur, b.Peur, t), fatigue = math.lerp(a.Fatigue, b.Fatigue, t),
-                hommes = b.Hommes, cible = b.Cible, attitude = b.Attitude, lieu = b.Lieu, voie = b.Voie, pan = b.Pan, echelles = b.Echelles, franchis = b.Franchis,
+                hommes = b.Hommes, cible = b.Cible, attitude = b.Attitude, lieu = b.Lieu, voie = b.Voie, pan = b.Pan, echelles = b.Echelles, passes = b.Echelles == 0 ? 0 : math.lerp(a.Echelles > 0 && a.Pan == b.Pan ? a.Franchis : 0, b.Franchis, t),
             };
         }
     }

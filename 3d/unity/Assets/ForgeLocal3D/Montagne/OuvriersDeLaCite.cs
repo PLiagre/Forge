@@ -52,7 +52,7 @@ namespace Forge.Montagne
 
         public static ChantierVu Placer(ChantierDresse d, KitCharge kit, Func<float2, float> sol)
         {
-            int etape = Array.IndexOf(CiteDeMontagne.ETAPES, d.etape); if (etape < 0) throw new ArgumentException("étape inconnue du décor : " + d.etape); bool maison = d.ouvrage == ClientCite.MAISON && !d.puits;
+            int etape = d.ouvrage == ClientCite.REPARATION ? MURS : Array.IndexOf(CiteDeMontagne.ETAPES, d.etape); if (etape < 0) throw new ArgumentException("étape inconnue du décor : " + d.etape); bool maison = d.ouvrage == ClientCite.MAISON && !d.puits;
             var v = new ChantierVu { ouvrage = d.ouvrage, etape = d.etape, lot = d.lot, identifiant = d.identifiant, debout = d.debout, amenagement = d.amenagement }; v.aires.AddRange(d.aires); var groupes = new List<List<Halte>>();
             Halte A(float2 ou, float2 vers, string geste, string charge) => new Halte { sorte = "chantier", abord = ou, ou = new float3(ou.x, sol(ou), ou.y), cap = LieuxDeLaCite.Cap(vers), geste = geste, charge = charge, lot = d.lot };
             List<Halte> Groupe() { var l = new List<Halte>(); groupes.Add(l); return l; }

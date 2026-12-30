@@ -9,7 +9,7 @@ Shader "Forge/Bataille/Marques"
         #pragma target 4.5
         #include "../../Montagne/Shaders/SolDeMontagne.hlsl"
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
-        struct Marque { float4 forme, trace, couleur; }; // un trait : ses deux bouts ; sa demi-largeur, ses points d'écran au moins, son motif, où en est son compte de mètres. Un rond : son milieu, son rayon, ce qui le lève
+        struct Marque { float4 forme, trace, couleur, leve; }; // un trait : ses deux bouts ; sa demi-largeur, ses points d'écran au moins, son motif, où en est son compte de mètres ; en l'air, l'altitude de ses deux bouts, puis 1. Un rond : son milieu, son rayon ; ce qui le lève
         StructuredBuffer<Marque> _Marques; float _MarqueRonde, _PointDEcran, _HeureDesMarques;
         #define LONG 16
         #define LARGE 4
@@ -23,13 +23,14 @@ Shader "Forge/Bataille/Marques"
             Passage o = (Passage)0; Marque m = _Marques[rang]; o.couleur = m.couleur; float3 p;
             if (_MarqueRonde > 0.5)
             {
-                float2 c = COINS_DU_CARRE[sommet] * 2 - 1; float3 milieu = AuSol(m.forme.xy, m.trace.x); float r = max(m.forme.z, length(_WorldSpaceCameraPos - milieu) * _PointDEcran * 1.7); p = AuSol(m.forme.xy + c * r, m.trace.x); o.dedans = c; o.metres = r; o.motif = float3(m.forme.w, 0, 1);
+                float2 c = COINS_DU_CARRE[sommet] * 2 - 1; float3 milieu = AuSol(m.forme.xy, m.leve.x); float r = max(m.forme.z, length(_WorldSpaceCameraPos - milieu) * _PointDEcran * 1.7); p = AuSol(m.forme.xy + c * r, m.leve.x); o.dedans = c; o.metres = r; o.motif = float3(m.forme.w, 0, 1);
             }
             else
             {
                 uint carre = sommet / 6; float2 c = (float2(carre % LONG, carre / LONG) + COINS_DU_CARRE[sommet % 6]) / float2(LONG, LARGE); float2 a = m.forme.xy, b = m.forme.zw, sens = b - a; float loin = max(1e-3, length(sens)); sens /= loin; float2 milieu = lerp(a, b, c.x);
-                float point_ = _PointDEcran * length(_WorldSpaceCameraPos - AuSol(milieu, 0)), net = max(m.trace.x, m.trace.y * 0.5 * point_), demi = net + (abs(m.trace.z - 2) < 0.5 ? 0 : max(1.3 * point_, 0.03)); float v = c.y * 2 - 1; if (m.trace.z > 2.5) v *= 1 - c.x; // une pointe
-                p = AuSol(milieu + float2(sens.y, -sens.x) * v * demi, 0); o.dedans = float2(c.x, v); o.metres = float2(m.trace.w + c.x * loin, demi); o.motif = float3(m.trace.z, loin, net / demi);
+                bool enLAir = m.leve.z > 0.5; float haut = lerp(m.leve.x, m.leve.y, c.x); p = enLAir ? float3(milieu.x, haut, milieu.y) : AuSol(milieu, 0);
+                float point_ = _PointDEcran * length(_WorldSpaceCameraPos - p), net = max(m.trace.x, m.trace.y * 0.5 * point_), demi = net + (abs(m.trace.z - 2) < 0.5 ? 0 : max(1.3 * point_, 0.03)); float v = c.y * 2 - 1; if (m.trace.z > 2.5) v *= 1 - c.x; // une pointe
+                float2 ou = milieu + float2(sens.y, -sens.x) * v * demi; p = enLAir ? float3(ou.x, haut, ou.y) : AuSol(ou, 0); o.dedans = float2(c.x, v); o.metres = float2(m.trace.w + c.x * loin, demi); o.motif = float3(m.trace.z, loin, net / demi);
             }
             o.clip = TransformWorldToHClip(p); o.bord = distance(p, _WorldSpaceCameraPos); return o;
         }
