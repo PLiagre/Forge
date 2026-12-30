@@ -158,16 +158,22 @@ namespace ForgeLocal3D.Captures
         {
             SceneManager.LoadScene(OuvertureDeLaCarte.SCENE);
             yield return null;
+            for (var e = SuivreLaCarte(true); e.MoveNext();) yield return e.Current;
+        }
+
+        // La carte que l'on vient de charger. `accueil` : son accueil est ouvert ; sinon le joueur a déjà son pays, et la partie libre est l'écran entier.
+        internal static IEnumerator SuivreLaCarte(bool accueil)
+        {
             CarteDessinee carte = null; CabinetDeCarte cabinet = null; CarteDeLaGuerre guerre = null;
             for (var a = AttentesDeCapture.Jusqua(() => (carte = Object.FindFirstObjectByType<CarteDessinee>()) != null && carte.Vue != null && carte.camera != null
-                && (cabinet = carte.GetComponent<CabinetDeCarte>()) != null && cabinet.Partie?.Monde?.Presente == true && cabinet.Partie.Jouables?.Presente == true
+                && (cabinet = carte.GetComponent<CabinetDeCarte>()) != null && cabinet.Partie?.Monde?.Presente == true && (cabinet.Partie.Jouables?.Presente == true || !accueil && cabinet.Partie.Maison?.Presente == true)
                 && (guerre = carte.GetComponent<CarteDeLaGuerre>()) != null && guerre.Terres != null && guerre.NomsDesPays.Count > 0,
                 () => "carte ou accueil non prêts (" + (cabinet == null ? "pas de cabinet" : cabinet.Partie?.Monde?.Absence ?? cabinet.Partie?.Jouables?.Absence ?? (guerre?.AbsenceDesTerres ?? "terres ou noms en attente")) + ")"); a.MoveNext();) yield return null;
-            if (!cabinet.Accueil.Ouvert) throw Faux("l'accueil n'est pas ouvert à l'ouverture de la carte");
+            if (cabinet.Accueil.Ouvert != accueil) throw Faux(accueil ? "l'accueil n'est pas ouvert à l'ouverture de la carte" : "l'accueil s'ouvre devant un joueur qui a son pays");
             if (carte.camera.targetTexture == null) carte.camera.targetTexture = new RenderTexture(LARGEUR, HAUTEUR, 24) { name = "Écran de la carte" };
             carte.camera.aspect = (float)LARGEUR / HAUTEUR; var toile = cabinet.Ecran.Toile; toile.renderMode = RenderMode.ScreenSpaceCamera; toile.worldCamera = carte.camera;
             carte.Vue.Changer(carte.camera.aspect); carte.Vue.Poser(carte.camera, carte.transform); suivi = cabinet; Suivre(); Canvas.preWillRenderCanvases -= Suivre; Canvas.preWillRenderCanvases += Suivre;
-            for (var a = AttentesDeCapture.Jusqua(() => carte.Vue.Libre.width < 1f, () => "la partie libre ne compte pas l'accueil : " + carte.Vue.Libre); a.MoveNext();) yield return null;
+            if (accueil) for (var a = AttentesDeCapture.Jusqua(() => carte.Vue.Libre.width < 1f, () => "la partie libre ne compte pas l'accueil : " + carte.Vue.Libre); a.MoveNext();) yield return null;
             yield return carte.camera;
         }
 

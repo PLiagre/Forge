@@ -41,7 +41,7 @@ namespace Forge.Interface
         static (string maison, Vector2 centre, float demi)? quittee; Func<bool> descente;
         // Les dernières couleurs données aux pays : la ville, qui ne dessine pas la carte, montre les mêmes.
         public static CouleursDesPays Couleurs { get; private set; }
-        int version = -1; bool eloigne; Vector2? depart;
+        int version = -1; bool eloigne; Vector2? depart; long? champ; // la terre du champ de bataille d'où l'on revient, jusqu'à ce que la vue s'y pose
 
         void Start() => Construire();
 
@@ -50,8 +50,10 @@ namespace Forge.Interface
             if (Ecran != null) return;
             carte = GetComponent<CarteDessinee>(); horloge = GetComponent<HorlogeDeCarte>(); fiche = GetComponent<FicheDeCellule>(); int port = carte.port; var prototype = GetComponent<ReperesDeDepart>(); if (prototype != null) { prototype.enabled = false; prototype.Arreter(); }
             partie = partie ?? LecturePartie.Locale(port); foreach (var ancien in GetComponentsInChildren<Canvas>()) ancien.gameObject.SetActive(false);
-            var temps = new ReglageDuTemps { Date = () => horloge.Absence == null ? horloge.Lue?.Date : null, JoursParSeconde = () => horloge.Absence == null ? horloge.Lue?.JoursParSeconde : null, Refus = RefusDuTemps, Basculer = horloge.Basculer, Regler = horloge.Regler }; horloge.Refus = RefusDuTemps;
+            var temps = new ReglageDuTemps { Date = () => horloge.Absence == null ? horloge.Lue?.Date : null, JoursParSeconde = () => horloge.Absence == null ? horloge.Lue?.JoursParSeconde : null, Bataille = () => horloge.Absence == null ? horloge.Lue?.Bataille : null, Refus = RefusDuTemps, Basculer = horloge.Basculer, Regler = horloge.Regler }; horloge.Refus = RefusDuTemps;
             Ecran = new EcranDuPays(transform, partie, temps, Depot.Local(port, () => Ecran?.Etat.Maison), NomsDesTerres.Local(port)); var toile = Ecran.Cadre; var pays = Ecran.Etat; var main = Ecran.Main;
+            // Au retour du champ, la bataille se montre : son bilan, ou de quoi la reprendre.
+            if (PassageALaBataille.PrendreLeRetour() is (long livree, long ou)) { champ = ou; Ecran.Bataille.Ouvrir(livree); }
             Feuille = new FeuilleDAttente(toile);
 
             calques = gameObject.AddComponent<CalquesCarte>(); calques.Initialiser(carte, toile); var villes = gameObject.AddComponent<VillesDeCarte>(); villes.Installer(); var lieux = gameObject.AddComponent<LieuxDeCarte>(); lieux.Installer(); var fleches = gameObject.AddComponent<FlechesDeCarte>(); fleches.Installer(lieux);
@@ -69,6 +71,7 @@ namespace Forge.Interface
             main.Armee = Tenir; main.Paix = adverse => { Paix.Ouvrir(adverse); Volet.Montrer(Paix.Page); }; Ecran.Vue.Regler(new Geste(CAPITALE, "Cabinet/centrer", () => CentrerSurLeSiege(true), new Bulle(CAPITALE, "Y ramène la carte.", "C")));
             var bulle = gameObject.AddComponent<InfobulleDeTerre>(); bulle.Initialiser(Ecran.Toile, LectureDossier.Locale(port), () => fiche.Survolee, () => Mouse.current == null ? 0 : RangSous(Mouse.current.position.ReadValue(), fiche.Survolee), () => laGuerre.Terres, Completer, () => pays.Version + calques.Version + Armee.VersionDeLApercu);
             bulle.Armee = () => laGuerre.SousLaSouris is long id ? laGuerre.Guerres?.Armees.FirstOrDefault(a => a.Identifiant == id) : null; bulle.DeLArmee = a => PagesDuPays.DeLArmee(pays, a);
+            bulle.Bataille = () => calques.Batailles.SousLaSouris is long id ? pays.Bataille(id) : null; bulle.DeLaBataille = b => MotsDeLaGuerre.DeLaBataille(pays, b);
             Afficher();
         }
 
@@ -80,9 +83,15 @@ namespace Forge.Interface
         void Update()
         {
             if (Ecran == null) return; double maintenant = Time.realtimeSinceStartupAsDouble; Ecran.Lire(maintenant); if (LectureDeLaProvince.Pas(Ecran.Etat.Maison, maintenant)) Volet.Recrire(); if (Volet.Montree == Paix.Page && Paix.Pas(maintenant)) Volet.Recrire();
-            var souris = Mouse.current; Vector2 ici = souris?.position.ReadValue() ?? Vector2.zero; if (souris != null) laGuerre.SousLaSouris = fiche.Survolee == null || Accueil.Ouvert ? null : laGuerre.ArmeeSous(carte.camera, ici); bool appui = souris?.leftButton.wasPressedThisFrame == true, relache = souris?.leftButton.wasReleasedThisFrame == true, droit = souris?.rightButton.wasPressedThisFrame == true;
+            var souris = Mouse.current; Vector2 ici = souris?.position.ReadValue() ?? Vector2.zero; if (souris != null) Survoler(ici); bool appui = souris?.leftButton.wasPressedThisFrame == true, relache = souris?.leftButton.wasReleasedThisFrame == true, droit = souris?.rightButton.wasPressedThisFrame == true;
             bool hors = (appui || relache || droit) && HorsCarte(ici); if ((relache || droit) && !hors) fiche.Survoler(ici); Noter(ici, appui, relache, hors, relache && !hors ? fiche.Survolee : null); if (droit && !hors) Diriger(fiche.Survolee);
             Ecouter(Keyboard.current); Afficher();
+        }
+        // Le signe d'une bataille passe devant une armée. Il peut flotter au-dessus de la mer, où aucune terre ne dit que la souris est bien sur la carte.
+        void Survoler(Vector2 ici)
+        {
+            long? bataille = Accueil.Ouvert ? null : calques.Batailles.Sous(ici); if (bataille != null && fiche.Survolee == null && HorsCarte(ici)) bataille = null; calques.Batailles.SousLaSouris = bataille;
+            laGuerre.SousLaSouris = bataille != null || fiche.Survolee == null || Accueil.Ouvert ? null : laGuerre.ArmeeSous(carte.camera, ici);
         }
         void OnDestroy() { Eteindre(); if (horloge != null) horloge.Refus = null; Ecran?.Detruire(); }
 
@@ -94,7 +103,7 @@ namespace Forge.Interface
             Accueil.Afficher(); bool accueil = Accueil.Ouvert;
             if (laGuerre.Couleurs != null) Couleurs = laGuerre.Couleurs; string pays = Partie?.Jouable?.Pays.Id; Ecran.Afficher(laGuerre.Terres, laGuerre.Guerres, pays != null && laGuerre.Terres != null ? laGuerre.CouleurDuPays(pays) : (Color?)null, Accueil.Choisi);
             Feuille.Afficher(carte.CellulesServies >= 0, laGuerre.Coloriee, carte.Absence, Time.realtimeSinceStartupAsDouble); if (Volet.Rail.gameObject.activeSelf == accueil) Volet.Rail.gameObject.SetActive(!accueil);
-            if (version != Ecran.Etat.Version) { version = Ecran.Etat.Version; Volet.Recrire(); } Volet.Afficher(); Affaires.Afficher(Armee.Choisie); Armee.Afficher(); laGuerre.Tenue = Armee.Choisie; laGuerre.Viser(Armee.Choisie, Armee.Marche); Bourg.Afficher(Time.realtimeSinceStartupAsDouble); Ville.Afficher();
+            if (version != Ecran.Etat.Version) { version = Ecran.Etat.Version; Volet.Recrire(); calques.Batailles.Lire(Ecran.Etat); } Volet.Afficher(); Affaires.Afficher(Armee.Choisie); Armee.Afficher(); laGuerre.Tenue = Armee.Choisie; laGuerre.Viser(Armee.Choisie, Armee.Marche); Bourg.Afficher(Time.realtimeSinceStartupAsDouble); Ville.Afficher();
             if (horloge.Lue != null) carte.Dater(horloge.Lue.Date, horloge.Lue.Tick);
             Ecran.Vue.Montrer(!accueil && carte.Vue != null && carte.camera != null && SiegePlace() != null); Liberer(); CentrerSurLeSiege(false); Eclairer();
             descente ??= BoutonDeLaVille.Descente(gameObject); if (descente() && centreSur != null && carte.Vue != null) quittee = (centreSur, carte.Vue.Centre, carte.Vue.Demi);
@@ -106,9 +115,10 @@ namespace Forge.Interface
         public bool Noter(Vector2 ici, bool appui, bool relache, bool horsCarte, CelluleDeCarte sous)
         {
             if (appui) { depart = horsCarte ? (Vector2?)null : ici; eloigne = false; } if (depart is Vector2 d && (ici - d).magnitude > SEUIL_CLIC_PX) eloigne = true;
-            bool clic = relache && depart != null && !eloigne && !horsCarte && sous != null; if (relache) depart = null; if (clic) Choisir(sous, ici); return clic;
+            bool clic = relache && depart != null && !eloigne && !horsCarte; if (relache) depart = null; if (!clic) return false; if (!Accueil.Ouvert && !Armee.EnVisee && calques.Batailles.Sous(ici) is long bataille) { Ecran.Bataille.Ouvrir(bataille); return true; }
+            if (sous == null) return false; Choisir(sous, ici); return true;
         }
-        // La terre où l'armée doit marcher passe d'abord ; puis une armée du joueur sous la souris, une terre à mettre dans la paix, et la province.
+        // La terre où l'armée doit marcher passe d'abord ; puis le signe d'une bataille (`Noter`), une armée du joueur sous la souris, une terre à mettre dans la paix, et la province.
         void Choisir(CelluleDeCarte sous, Vector2 ici)
         {
             if (Accueil.Ouvert) { Garder(sous); return; } if (Armee.EnVisee) { Armee.Viser(sous.CellId); return; }
@@ -186,6 +196,8 @@ namespace Forge.Interface
         void CentrerSurLeSiege(bool forcer)
         {
             var lue = Partie?.Maison; if (lue == null || !lue.Presente || !forcer && lue.Donnees.Id == centreSur || carte.Vue == null || carte.camera == null || !(SiegePlace() is Vector3 ici)) return; centreSur = lue.Donnees.Id; var vue = quittee; quittee = null;
+            // Du champ de bataille, on revient à sa terre.
+            long? revenu = champ; champ = null; if (!forcer && revenu is long terre && CelluleDe(terre) is CelluleDeCarte livree && carte.PositionSurLaCarte(Milieu(livree), 0f) is Vector3 la) { Destination = null; Viser(la, DEMI_SUR_UN_LIEU_KM); return; }
             if (Destination is long ailleurs && CelluleDe(ailleurs) != null) { Destination = null; Viser(ici, DEMI_SUR_LE_SIEGE_KM); Ecran.Main.Garder(ailleurs); return; } Destination = null;
             if (!forcer && vue is (string maison, Vector2 centre, float demi) && maison == centreSur) { carte.Vue.Changer(carte.camera.aspect); carte.Vue.Centrer(centre, demi); carte.Vue.Poser(carte.camera, carte.transform); return; } Viser(ici, DEMI_SUR_LE_SIEGE_KM);
         }
@@ -223,10 +235,10 @@ namespace Forge.Interface
         }
         // La surbrillance est une teinte du terrain lui-même : le relief et les frontières s'y lisent toujours. Reposée seulement si l'ensemble, ou la carte, change ; une terre
         // que la carte ne dessine pas n'en a pas.
-        // La terre sous la souris s'éclaircit, sauf sous une armée, qui passe devant elle ; à l'accueil, tout le pays montré se cerne.
+        // La terre sous la souris s'éclaircit, sauf sous une armée ou le signe d'une bataille, qui passent devant elle ; à l'accueil, tout le pays montré se cerne.
         void Eclairer()
         {
-            long? souris = laGuerre.SousLaSouris != null ? null : fiche.Survolee?.CellId; carte.Survoler(souris); Armee.Apercevoir(souris, Time.realtimeSinceStartupAsDouble); carte.Designer(Accueil.Ouvert ? Accueil.Terre : null, SocleInterface.Couleur(CalquesCarte.MARQUE));
+            long? souris = laGuerre.SousLaSouris != null || calques.Batailles.SousLaSouris != null ? null : fiche.Survolee?.CellId; carte.Survoler(souris); Armee.Apercevoir(souris, Time.realtimeSinceStartupAsDouble); carte.Designer(Accueil.Ouvert ? Accueil.Terre : null, SocleInterface.Couleur(CalquesCarte.MARQUE));
             // Le lieu que la souris désigne, sur la carte ou dans la page de sa province, s'entoure et s'allume des deux côtés.
             var designe = Province.Survole ?? (souris != null && !Accueil.Ouvert && Mouse.current != null ? LieuDessine(Mouse.current.position.ReadValue()) : null); carte.DesignerLeLieu(designe); Province.Eclairer(designe, carte.LieuChoisi);
             var terres = AEclairer().OrderBy(t => t.terre).ToArray(); string cle = string.Join(",", terres) + "|" + carte.CellulesServies; if (cle == ensembleEclaire) return; Eteindre(); ensembleEclaire = cle; foreach (var (terre, pays) in terres) if (carte.Eclairer(terre, SocleInterface.Couleur("or"), pays)) eclairees.Add(terre);

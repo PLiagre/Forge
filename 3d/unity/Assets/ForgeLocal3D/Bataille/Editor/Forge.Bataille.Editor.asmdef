@@ -1,0 +1,21 @@
+{
+    "name": "Forge.Bataille.Editor",
+    "rootNamespace": "Forge.Bataille",
+    "references": [
+        "Forge.Bataille",
+        "Forge.Montagne",
+        "Forge.Montagne.Editor",
+        "Forge.Pont",
+        "Forge.Interface",
+        "Forge.Interface.Editor",
+        "UnityEngine.UI",
+        "Unity.Mathematics",
+        "Unity.Collections",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": true
+}

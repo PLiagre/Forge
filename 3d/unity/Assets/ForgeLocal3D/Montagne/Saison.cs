@@ -12,6 +12,8 @@ namespace Forge.Montagne
         public float feuillage, verdure, branches;              // les arbres : feuilles encore tenues, leur vert, neige sur les branches
         public float epis, blondeur, moisson;                   // les blés : leur hauteur, leur or, la part des lanières déjà fauchées
         public float labours, meules, fleurs;                   // les lanières labourées et semées depuis la moisson, les meules dehors, les fleurs des prés
+        public float tonte;                                     // ce que les bêtes ont tondu des hautes herbes
+        public float pleine;                                    // la neige tient jusque sur les prés que le vent balaie
         public float ciel;                                      // 0, le ciel d'hiver ; 1, celui d'automne
         public float clarteDuCiel;                              // ce que vaut sa lumière moyenne
         public Color soleil; public float force, elevation, azimut; // le soleil : couleur, éclairement, hauteur, direction d'où il vient
@@ -110,7 +112,7 @@ namespace Forge.Montagne
                 couverture = L(a.couverture, b.couverture), epaisseur = L(a.epaisseur, b.epaisseur), fonte = L(a.fonte, b.fonte), givre = L(a.givre, b.givre),
                 humidite = L(a.humidite, b.humidite), feuilles = L(a.feuilles, b.feuilles), verdeur = L(a.verdeur, b.verdeur), fenetres = L(a.fenetres, b.fenetres), feux = L(a.feux, b.feux),
                 feuillage = L(a.feuillage, b.feuillage), verdure = L(a.verdure, b.verdure), branches = L(a.branches, b.branches),
-                epis = L(a.epis, b.epis), blondeur = L(a.blondeur, b.blondeur), moisson = L(a.moisson, b.moisson), labours = L(a.labours, b.labours), meules = L(a.meules, b.meules), fleurs = L(a.fleurs, b.fleurs),
+                epis = L(a.epis, b.epis), blondeur = L(a.blondeur, b.blondeur), moisson = L(a.moisson, b.moisson), labours = L(a.labours, b.labours), meules = L(a.meules, b.meules), fleurs = L(a.fleurs, b.fleurs), tonte = L(a.tonte, b.tonte), pleine = L(a.pleine, b.pleine),
                 ciel = L(a.ciel, b.ciel), clarteDuCiel = L(a.clarteDuCiel, b.clarteDuCiel), soleil = Color.Lerp(a.soleil, b.soleil, t), force = L(a.force, b.force),
                 elevation = L(a.elevation, b.elevation), azimut = L(a.azimut, b.azimut), sol = Color.Lerp(a.sol, b.sol, t), brume = Color.Lerp(a.brume, b.brume, t),
                 densite = L(a.densite, b.densite), chute = L(a.chute, b.chute), fond = L(a.fond, b.fond), opacite = L(a.opacite, b.opacite), nappe = L(a.nappe, b.nappe), halo = Color.Lerp(a.halo, b.halo, t),

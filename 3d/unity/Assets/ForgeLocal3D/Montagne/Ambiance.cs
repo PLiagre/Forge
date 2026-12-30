@@ -48,7 +48,7 @@ namespace Forge.Montagne
             Shader.SetGlobalVector(NEIGE, new Vector4(s.couverture, s.epaisseur, s.fonte, s.givre));
             Shader.SetGlobalVector(SAISON, new Vector4(s.humidite, s.feuilles, s.verdeur, s.fenetres));
             Shader.SetGlobalVector(ARBRES, new Vector4(s.feuillage, s.verdure, s.givre, s.branches));
-            Shader.SetGlobalVector(CHAMPS, new Vector4(s.epis, s.blondeur, s.moisson, s.labours)); Shader.SetGlobalVector(TERRES, new Vector4(s.fleurs, 0, 0, 0));
+            Shader.SetGlobalVector(CHAMPS, new Vector4(s.epis, s.blondeur, s.moisson, s.labours)); Shader.SetGlobalVector(TERRES, new Vector4(s.fleurs, s.tonte, s.pleine, 0));
             Souffler();
 
             // Le soleil vient d'où l'image du ciel est claire : on tourne le ciel, pas la lumière.

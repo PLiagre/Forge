@@ -14,10 +14,20 @@ float4 _SolCouches[32];
 TEXTURE2D_FLOAT(_SolHauteur);
 TEXTURE2D(_SolMasques); // passage ; pavé ; distance à l'axe de la rue, sur 6 m, ou, au-delà de 1, le tirage de la lanière ; terre travaillée
 TEXTURE2D(_SolCultures); // chaume ; semis ; sous-bois ; sens des sillons, sur un demi-tour
+TEXTURE2D(_Pietine);     // là où une armée a passé : ses pas ; son sang (`Pietinement`)
+float _SolCheminsNets;    // 1 quand la distance à l'axe porte son côté : elle seule dessine alors le bord d'un chemin
+float4 _PietineCadre;    // coin x, coin z, un sur la largeur, un sur la profondeur ; nul hors d'une bataille
 float4 _MontChamps;      // hauteur des blés ; leur or ; la part des lanières fauchées ; la part labourée et semée depuis
-float4 _MontTerres;      // les fleurs des prés ; libre
+float4 _MontTerres;      // les fleurs des prés ; ce que les bêtes ont tondu des hautes herbes ; la neige que le vent n'a pas prise aux prés
 
 float2 CoordonneeDuSol(float2 xz) { return (xz - _SolCadre.xy) * _SolCadre.z; }
+
+// Ce qu'une armée a laissé ici : ses pas, puis son sang, de 0 à 1.
+half2 Pietine(float2 xz)
+{
+    float2 uv = (xz - _PietineCadre.xy) * _PietineCadre.zw; if (_PietineCadre.z <= 0 || any(uv != saturate(uv))) return 0;
+    return SAMPLE_TEXTURE2D_LOD(_Pietine, sampler_LinearClamp, uv, 0).rg;
+}
 
 float HauteurDuSol(float2 xz) { return SAMPLE_TEXTURE2D_LOD(_SolHauteur, sampler_LinearClamp, CoordonneeDuSol(xz), 0).r; }
 
@@ -38,6 +48,13 @@ half3 TeinteDeLHerbe(half vert, half haut)
     return lerp(lerp(half3(0.135, 0.105, 0.055), half3(0.265, 0.212, 0.112), haut), lerp(half3(0.052, 0.078, 0.019), half3(0.135, 0.165, 0.045), haut), vert);
 }
 half VerdeurIci(half4 large, half4 moyen) { return saturate(_MontSaison.z * 1.5 + (large.g - 0.5) * 1.1 + (moyen.r - 0.5) * 0.7); }
+
+// Le passage d'un chemin, taillé par sa distance à l'axe, `flou` en déplaçant le bord. Lue telle quelle, une image d'un point tous les
+// mètre et demi lui ferait des dents.
+half PassageNet(half4 m, float flou)
+{
+    float d = abs(m.b) * 6; return m.r * lerp(1, lerp(smoothstep(2.4, 1.4, d + flou), 1, smoothstep(5.2, 5.8, d)), _SolCheminsNets);
+}
 
 // ---------- Un champ, lanière par lanière ; `m` et `k` : les masques et les cultures à cet endroit ----------
 half Cultive(half4 m, half4 k) { return saturate((m.b - 1) * 40) * max(max(k.r, k.g), m.a) * saturate(1 - m.r * 6); }
@@ -60,6 +77,7 @@ struct Pas
     half passage, pave, labour, orniere, neige, tasse, exposition, chaume, semis, sousBois;
     half cultive, laniere; // la force d'un champ, son tirage
     half rang; // 1 sur la crête d'un rang de culture, 0 au creux
+    half foule, sang; // là où une armée a passé ; là où l'on est tombé
     float leve; // ce que le relief fin ajoute au sol, en mètres
 };
 
@@ -71,7 +89,9 @@ Pas Fouler(float2 xz, float y, float finesse)
     float niveau = log2(max(finesse, 0.001) * 256);
     half4 m = SAMPLE_TEXTURE2D_LOD(_SolMasques, sampler_LinearClamp, CoordonneeDuSol(xz), 0);
     half4 large = BruitNiveau(xz, 13, niveau - 3.7), moyen = BruitNiveau(xz, 3.4, niveau - 1.77), fin = BruitNiveau(xz, 0.95, niveau + 0.07);
-    s.cultive = Cultive(m, SAMPLE_TEXTURE2D_LOD(_SolCultures, sampler_LinearClamp, CoordonneeDuSol(xz), 0)); s.laniere = Laniere(m); m.b = min(m.b, 1);
+    s.cultive = Cultive(m, SAMPLE_TEXTURE2D_LOD(_SolCultures, sampler_LinearClamp, CoordonneeDuSol(xz), 0)); s.laniere = Laniere(m); m.r = PassageNet(m, (moyen.g - 0.5) * 0.9 + (fin.r - 0.5) * 0.4); m.b = min(abs(m.b), 1);
+    // Les pas d'une armée, à peine plus lourds ici que là ; ce qu'ils font de l'herbe, `Sol.shader` le dit.
+    half2 pas = Pietine(xz); s.foule = saturate(pas.x + (moyen.r - 0.5) * 0.3 * saturate(pas.x * 4)); s.sang = smoothstep(0.24, 0.8, pas.y + (fin.g - 0.5) * 0.5 * saturate(pas.y * 6)) * 0.8;
     // Un chemin de campagne se reconnaît à son passage, la moitié de celui d'une rue : on y trace deux roues, l'herbe reste entre.
     float axe = m.b * 6 + (moyen.r - 0.5) * 0.35, roue = (axe - 0.8) / 0.36;
     half chemin = smoothstep(0.24, 0.4, m.r) * smoothstep(0.66, 0.56, m.r) * smoothstep(3.6, 2.8, axe) * smoothstep(0.1, 0, m.g);
@@ -94,19 +114,21 @@ Pas Fouler(float2 xz, float y, float finesse)
     s.exposition = Exposition(float3(xz.x, y, xz.y), moyen.g);
     // La neige : intacte loin des pas, repoussée au bord du chemin, tassée et trouée là où l'on marche.
     half bord = smoothstep(0.08, 0.3, s.passage) * (1 - smoothstep(0.35, 0.65, s.passage));
-    s.tasse = smoothstep(0.2, 0.62, s.passage);
+    half marche = max(s.passage, s.foule); s.tasse = smoothstep(0.2, 0.62, marche + (fin.g - 0.5) * 0.4 * saturate(s.foule * 4));
     half trouee = smoothstep(0.38, 0.6, large.r * 0.42 + large.g * 0.2 + moyen.r * 0.3 + moyen.g * 0.08);
-    half epaisse = lerp((1 + 0.28 * bord) * (0.72 + 0.56 * large.r), 0.5 * trouee * (1.15 - 0.55 * s.passage), s.tasse) * s.exposition;
+    half epaisse = lerp((1 + 0.28 * bord) * (0.72 + 0.56 * large.r), 0.5 * trouee * (1.15 - 0.55 * marche), s.tasse) * s.exposition;
     epaisse *= 1 - 0.85 * s.orniere;
+    // Une neige pleine a reneigé sur les roues : le chemin se devine par bouts.
+    epaisse = max(epaisse, chemin * _MontTerres.z * 0.85 * smoothstep(0.42, 0.56, large.g * 0.6 + moyen.b * 0.4) * s.exposition);
     // Le vent la prend aux prés découverts et la pose dans les creux : par endroits l'herbe et les sillons percent.
     // Deux échelles tournées l'une contre l'autre : vues de haut, les plaques ne se répètent pas.
     half vent = BruitNiveau(xz, 83, niveau - 6.4).r * 0.5 + BruitNiveau(float2(dot(xz, float2(0.81, 0.59)), dot(xz, float2(-0.59, 0.81))), 137, niveau - 7.1).g * 0.5;
     half autre = BruitNiveau(float2(dot(xz, float2(0.34, -0.94)), dot(xz, float2(0.94, 0.34))), 31, niveau - 4.9).r;
-    half nu = smoothstep(0.47, 0.62, vent * 0.5 + autre * 0.18 + large.g * 0.17 + moyen.r * 0.15 + 0.1 * s.passage);
+    half nu = smoothstep(0.47, 0.62, vent * 0.5 + autre * 0.18 + large.g * 0.17 + moyen.r * 0.15 + 0.1 * s.passage - 0.075 * _MontTerres.z);
     epaisse *= 1 - 0.93 * nu * (1 - s.tasse);
     s.neige = saturate(epaisse * smoothstep(0, 0.65, _MontNeige.x));
     float foulees = ((fin.g - 0.5) * 0.035 + (moyen.b - 0.5) * 0.03) * s.tasse;
-    s.leve = _MontNeige.y * s.neige * lerp(0.85 + 0.3 * moyen.r, 0.5, s.tasse) - 0.08 * s.orniere - 0.03 * s.passage * (1 - s.pave) + foulees * (1 - 0.8 * s.pave)
+    s.leve = _MontNeige.y * s.neige * lerp(0.85 + 0.3 * moyen.r, 0.5, s.tasse) - 0.08 * s.orniere - 0.03 * marche * (1 - s.pave) + foulees * (1 - 0.8 * s.pave)
            + 0.09 * s.labour * s.rang + 0.05 * s.sousBois * (moyen.b - 0.3);
     return s;
 }

@@ -15,19 +15,20 @@ namespace Forge.Pont
         public string Adversaire(string maison) => Agresseur == maison ? Defenseur : Defenseur == maison ? Agresseur : null;
     }
     public sealed class TreveLue { public long Identifiant; public string Une, Autre, Cause; public DateDuMonde Fin; public string Avec(string maison) => Une == maison ? Autre : Autre == maison ? Une : null; }
-    // Un siège : la place, qui l'assiège, qui la tient, le tick où il s'est ouvert, ses habitants d'alors et ceux qui restent.
-    public sealed class SiegeLu { public long CellId, Debut, Habitants, Restent; public string Assiegeant, Defenseur; }
+    // Un siège : la place, qui l'assiège, qui la tient, le tick où il s'est ouvert, ses habitants d'alors et ceux qui restent ; puis ses défenseurs, ses murs, ses brèches et
+    // ce que les assiégeants bâtissent.
+    public sealed class SiegeLu { public long CellId, Debut, Habitants, Restent, Garnison, MursM, Breches; public bool Muree; public string Assiegeant, Defenseur; public TravauxDuSiege Travaux; }
     // Ce qu'un côté cède dans une paix : des terres, du grain, son hommage.
     public sealed class PartDePaix { public List<int> Terres = new List<int>(); public double GrainKg; public bool Hommage; public bool Vide => Terres.Count == 0 && GrainKg <= 0 && !Hommage; }
     // Une paix proposée par `De` à `A`. `Donne` et `Recoit` sont vus de son auteur.
     public sealed class PropositionLue { public long Identifiant, Guerre, Tick, TreveAnnees; public string De, A, Etat; public PartDePaix Donne, Recoit; public bool EnAttente => Etat == "en_attente"; }
 
-    // Les affaires de guerre du monde au jour servi (`GET /guerres`) : les guerres, les sièges, les trêves et les paix proposées. La carte lit de la même
-    // réponse les armées et les places prises (`ClientGuerre`).
+    // Les affaires de guerre du monde au jour servi (`GET /guerres`) : les guerres, les sièges, les batailles, les trêves et les paix proposées. La carte lit de la
+    // même réponse les armées et les places prises (`ClientGuerre`).
     public sealed class AffairesDeGuerre
     {
         public long Tick; public DateDuMonde Date;
-        public List<GuerreEnCours> Guerres = new List<GuerreEnCours>(); public List<TreveLue> Treves = new List<TreveLue>(); public List<SiegeLu> Sieges = new List<SiegeLu>(); public List<PropositionLue> Propositions = new List<PropositionLue>();
+        public List<GuerreEnCours> Guerres = new List<GuerreEnCours>(); public List<TreveLue> Treves = new List<TreveLue>(); public List<SiegeLu> Sieges = new List<SiegeLu>(); public List<PropositionLue> Propositions = new List<PropositionLue>(); public List<EngagementLu> Batailles = new List<EngagementLu>();
     }
 
     // Une raison d'accepter ou de refuser une paix, et ce qu'elle pèse.
@@ -69,15 +70,21 @@ namespace Forge.Pont
             foreach (var (o, c) in Objets(r, "guerres"))
             {
                 var (cause, texte) = Raison(o, c + ".raison");
-                lues.Guerres.Add(new GuerreEnCours { Identifiant = ServiceLocal.Entier(o, c + ".identifiant", 0), Agresseur = Texte(o, c + ".agresseur"), Defenseur = Texte(o, c + ".defenseur"), Debut = ServiceLocal.Entier(o, c + ".debut", 0), Cause = cause, Texte = texte, Epuisement = Jour(o, c + ".s_epuise_le") });
+                lues.Guerres.Add(new GuerreEnCours { Identifiant = ServiceLocal.Entier(o, c + ".identifiant", 0), Agresseur = Texte(o, c + ".agresseur"), Defenseur = Texte(o, c + ".defenseur"), Debut = ServiceLocal.Entier(o, c + ".debut", 0), Cause = cause, Texte = texte, Epuisement = LecteurDesEngagements.Jour(o, c + ".s_epuise_le") });
             }
             foreach (var (o, c) in Objets(r, "treves"))
             {
                 var maisons = Textes(o, c + ".maisons"); if (maisons.Count != 2) throw ServiceLocal.Refus(c + ".maisons", "deux maisons", (double)maisons.Count);
-                lues.Treves.Add(new TreveLue { Identifiant = ServiceLocal.Entier(o, c + ".identifiant", 0), Une = maisons[0], Autre = maisons[1], Cause = Raison(o, c + ".raison").cause, Fin = Jour(o, c + ".date_de_fin") });
+                lues.Treves.Add(new TreveLue { Identifiant = ServiceLocal.Entier(o, c + ".identifiant", 0), Une = maisons[0], Autre = maisons[1], Cause = Raison(o, c + ".raison").cause, Fin = LecteurDesEngagements.Jour(o, c + ".date_de_fin") });
             }
+            // Un siège peut s'être ouvert avant le premier jour du monde : son tick est alors négatif.
             foreach (var (o, c) in Objets(r, "sieges"))
-                lues.Sieges.Add(new SiegeLu { CellId = ServiceLocal.Entier(o, c + ".cell_id", 0), Assiegeant = Texte(o, c + ".assiegeant"), Defenseur = TexteOuNul(o, c + ".defenseur"), Debut = ServiceLocal.Entier(o, c + ".debut", 0), Habitants = ServiceLocal.Entier(o, c + ".habitants", 0), Restent = ServiceLocal.Entier(o, c + ".restent", 0) });
+                lues.Sieges.Add(new SiegeLu
+                {
+                    CellId = ServiceLocal.Entier(o, c + ".cell_id", 0), Assiegeant = Texte(o, c + ".assiegeant"), Defenseur = TexteOuNul(o, c + ".defenseur"), Debut = ServiceLocal.Entier(o, c + ".debut", long.MinValue), Habitants = ServiceLocal.Entier(o, c + ".habitants", 0), Restent = ServiceLocal.Entier(o, c + ".restent", 0),
+                    Garnison = ServiceLocal.Entier(o, c + ".garnison", 0), Muree = Vrai(o, c + ".muree"), MursM = ServiceLocal.Entier(o, c + ".murs_m", 0), Breches = ServiceLocal.Entier(o, c + ".breches", 0), Travaux = LecteurDesEngagements.Travaux(Objet(o, c + ".travaux"), c + ".travaux"),
+                });
+            foreach (var (o, c) in Objets(r, "batailles")) lues.Batailles.Add(LecteurDesEngagements.Engagement(o, c));
             foreach (var (o, c) in Objets(r, "propositions"))
             {
                 var t = Objet(o, c + ".termes"); string etat = Texte(o, c + ".etat"); if (!ETATS.Contains(etat)) throw ServiceLocal.Refus(c + ".etat", string.Join(", ", ETATS), etat);
@@ -99,7 +106,6 @@ namespace Forge.Pont
 
         static List<TerreACeder> ACeder(Dictionary<string, object> r, string chemin) => Objets(r, chemin).Select(t => new TerreACeder { CellId = ServiceLocal.Entier(t.objet, t.chemin + ".cell_id", 0), Habitants = ServiceLocal.Entier(t.objet, t.chemin + ".habitants", 0) }).ToList();
         static (string cause, string texte) Raison(Dictionary<string, object> o, string chemin) { if (Nul(o, chemin)) return (null, null); var r = Objet(o, chemin); return (TexteOuNul(r, chemin + ".nom"), Texte(r, chemin + ".texte")); }
-        static DateDuMonde Jour(Dictionary<string, object> o, string chemin) { var d = Objet(o, chemin); return new DateDuMonde(ServiceLocal.Entier(d, chemin + ".annee", 1), ServiceLocal.Entier(d, chemin + ".jour_de_l_annee", 1)); }
         static PartDePaix Cede(Dictionary<string, object> o, string chemin) { var p = Objet(o, chemin); return new PartDePaix { Terres = Lots(p, chemin + ".terres"), GrainKg = Kilos(p, chemin + ".grain_kg"), Hommage = Vrai(p, chemin + ".hommage") }; }
     }
 }

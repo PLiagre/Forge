@@ -1333,7 +1333,7 @@ def _photo(bataille) -> tuple:
     """L'état d'un pas, sans arrondi : `(pas, faits, troupes)`, et dans un assaut celui de la place."""
     photo = (bataille.pas, tuple(bataille.faits),
              tuple((t.identifiant, t.x, t.y, t.fx, t.fy, t.front, t.profondeur, t.hommes, t.morts, t.blesses,
-                    t.fuyards, t.peur, t.fatigue, t.attitude, t.cible) for t in bataille.troupes))
+                    t.fuyards, t.peur, t.fatigue, t.attitude, t.cible, t.traits) for t in bataille.troupes))
     return photo if bataille.assaut is None else (*photo, bataille.assaut.photo(bataille))
 
 
@@ -1371,8 +1371,8 @@ def _pas_en_document(photo) -> dict:
             "troupe": i, "x_m": _net(x, _METRES), "y_m": _net(y, _METRES), "face": [_net(fx, _FACE), _net(fy, _FACE)],
             "front_m": _net(front, _METRES), "profondeur_m": _net(profondeur, _METRES), "hommes": hommes,
             "morts": morts, "blesses": blesses, "fuyards": fuyards, "peur": _net(peur, _PARTS),
-            "fatigue": _net(fatigue, _PARTS), "attitude": attitude, "cible": cible,
-        } for i, x, y, fx, fy, front, profondeur, hommes, morts, blesses, fuyards, peur, fatigue, attitude, cible
+            "fatigue": _net(fatigue, _PARTS), "attitude": attitude, "cible": cible, "traits": _net(traits, _METRES),
+        } for (i, x, y, fx, fy, front, profondeur, hommes, morts, blesses, fuyards, peur, fatigue, attitude, cible, traits)
             in troupes],
         "faits": [{"genre": genre, "troupe": troupe, "cible": cible, "hommes": hommes}
                   for genre, troupe, cible, hommes in faits],
@@ -1412,10 +1412,12 @@ def document_de_la_bataille(bataille, depuis=0) -> dict:
         "pas_s": bataille.regles.temps["pas_s"], "pas": bataille.pas,
         "duree_maximale_s": bataille.regles.temps["duree_maximale_s"],
         "champ": bataille.champ.en_document(),
+        **({} if bataille.assaut is None else {"assaut": bataille.assaut.en_document()}),
         "camps": [_camp_en_document(bataille, numero) for numero in range(len(bataille.camps))],
         "troupes": [{"identifiant": t.identifiant, "camp": t.camp, "armee": t.armee, "arme": ARMES[t.arme],
                      "hommes_au_depart": t.hommes_au_depart, "files": t.files_au_depart,
                      "espacement_m": t.espacement, "ecart_des_rangs_m": t.ecart_rangs,
+                     "portee_m": bataille.regles.tir["portee_m"] if t.arme == TIREURS else 0,
                      **({} if bataille.assaut is None else {"origine": ARMES[t.origine]})} for t in bataille.troupes],
         "deroulement": [_pas_en_document(p) for p in photos if not depuis or p[0] > depuis],
         "ordres": [dict(ligne) for ligne in bataille.ordres],

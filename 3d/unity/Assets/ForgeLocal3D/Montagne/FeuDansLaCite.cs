@@ -83,6 +83,12 @@ namespace Forge.Montagne
             q.brasier = new Brasier(ville.reglages, transform, foyers, panaches, eclats, y + 0.35f);
         }
 
+        // Une maison qu'un assaut vient d'incendier : elle flambe tant qu'on se bat. `dAvance` : elle brûlait déjà quand on est arrivé.
+        public void Embraser(int lot, bool dAvance)
+        {
+            if (brulees.ContainsKey(lot) || !debout.TryGetValue(lot, out var l)) return; var q = brulees[lot] = new Brulee { lue = new RuineLue { Lot = lot, Usage = l.Usage, Niveau = l.Niveau, Etages = l.Etages, IlYAJours = DU_JOUR }, lot = l, aire = AireDUneMaison(l) }; debout.Remove(lot); Incendier(q, dAvance); Oter(lot);
+        }
+
         static float Fumante(Brulee q) => q.chute < 1 ? 1 : 0.85f * math.saturate(1 - (q.lue.IlYAJours - DU_JOUR) / FUME);
         // De 0, noire comme au lendemain du feu, à 1, grise et prise par l'herbe.
         public static float Age(double jours) => math.smoothstep(VERDIT, ENVAHIE, (float)jours);

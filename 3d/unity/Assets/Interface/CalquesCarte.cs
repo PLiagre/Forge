@@ -295,6 +295,8 @@ namespace Forge.Interface
         AtlasDeCarte atlas; VillesDeCarte villesDeCarte; int versionDesTextes = -1; CarteDeLaGuerre guerre; int versionDesPays = -1, coloriageDesPays = -1; // les pays servis des terres, leur version et celle de leurs couleurs au dernier passage
         bool changement = true;
         public ModeDeCarte Mode { get; private set; }
+        // Les batailles du monde, au-dessus des armées et avant tout nom.
+        public SignesDeBataille Batailles { get; } = new SignesDeBataille();
         public LegendeDeCarte Legende { get; private set; }
 
         public void Initialiser(CarteDessinee carte, Transform toile) { this.carte = carte; Legende = new LegendeDeCarte(toile, Choisir, Dire); }
@@ -444,7 +446,7 @@ namespace Forge.Interface
             float pres = carte.camera.nearClipPlane; if (toileDesEtiquettes != null) toileDesEtiquettes.planeDistance = pres * 1.5f;
             nombres.Clear(); villes.Clear(); capitales.Clear();
             // Les textes posés le sont dans le monde : le regard s'y prend, et une seule fois pour tous.
-            var regard = new Regard(carte.camera, null); if (guerre != null) { Plaquer(regard, pres); nombres.AddRange(etiquettes); guerre.ReserverLesNoms(carte.camera, etiquettes); }
+            var regard = new Regard(carte.camera, null); if (guerre != null) { Plaquer(regard, pres); nombres.AddRange(etiquettes); Batailles.Poser(toileDesEtiquettes.transform, carte, guerre, carte.camera.pixelHeight / ECRAN_DE_REFERENCE_PX, etiquettes); guerre.ReserverLesNoms(carte.camera, etiquettes); }
             // Les capitales passent avant l'atlas et les autres villes : seuls un nombre d'armée ou un nom de pays lisible les cachent.
             int points = Mathf.Max(POINTS_MIN, Mathf.RoundToInt(CORPS_DE_VILLE_PX * regard.Hauteur / ECRAN_DE_REFERENCE_PX)); float encre = villesDeCarte == null ? 1f : villesDeCarte.ForceDesNoms;
             foreach (TextePose nom in noms) if (nom.Capitale && Espacer(regard, pres, nom, points, encre)) capitales.Add(etiquettes[etiquettes.Count - 1]);

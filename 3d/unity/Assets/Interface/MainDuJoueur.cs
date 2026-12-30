@@ -8,7 +8,7 @@ namespace Forge.Interface
     // une intention acceptée s'applique au jour suivant du monde.
     public sealed class Depot
     {
-        readonly Func<string, RecuIntention> deposer; readonly Func<string> maison; Task<RecuIntention> vol; string nom; Action reussi;
+        readonly Func<string, RecuIntention> deposer; readonly Func<string> maison; Task<RecuIntention> vol; string nom; Action reussi, refuse; bool muet;
         public Depot(Func<string, RecuIntention> deposer, Func<string> maison) { this.deposer = deposer ?? throw new ArgumentNullException(nameof(deposer)); this.maison = maison ?? (() => null); }
         public static Depot Local(int port, Func<string> maison) => new Depot(json => { using (var c = new ClientIntention(port, TimeSpan.FromSeconds(10))) return c.Deposer(json); }, maison);
 
@@ -19,15 +19,16 @@ namespace Forge.Interface
         // Appelé quand un ordre est accepté : le monde se relit tout de suite.
         public Action Accepte;
 
-        // `nom` : ce que l'ordre fait, tel que le reçu le redira. Rend faux si un ordre attend encore son reçu : le même clic répété n'en part pas deux.
-        public bool Envoyer(string json, string nom, Action reussi = null) { if (vol != null || json == null) return false; this.nom = nom; this.reussi = reussi; Envoye = json; Recu = null; vol = Task.Run(() => deposer(json)); return true; }
+        // `nom` : ce que l'ordre fait, tel que le reçu le redira. `muet` : accepté, il ne se redit pas, parce que l'écran d'où il part en montre déjà la suite ; un refus se dit
+        // toujours. `refuse` : appelé quand le monde n'en veut pas, ou ne répond pas. Rend faux si un ordre attend encore son reçu : le même clic répété n'en part pas deux.
+        public bool Envoyer(string json, string nom, Action reussi = null, bool muet = false, Action refuse = null) { if (vol != null || json == null) return false; this.nom = nom; this.reussi = reussi; this.muet = muet; this.refuse = refuse; Envoye = json; Recu = null; vol = Task.Run(() => deposer(json)); return true; }
 
         // Ramasse le reçu, du fil principal.
         public void Pas()
         {
             if (vol == null || !vol.IsCompleted) return; var fini = vol; vol = null; var recu = Recu = fini.IsFaulted ? RecuIntention.Absente(fini.Exception.GetBaseException().Message) : fini.Result;
-            if (recu.Acceptee) { Dire(nom + " : ordre donné.", Ton.Bon); var suite = reussi; reussi = null; suite?.Invoke(); Accepte?.Invoke(); }
-            else if (recu.Presente) Dire(nom + " : " + MotsDuPays.Raison(recu.Erreur, maison()), Ton.Mauvais); else Dire(nom + " : le monde n'a pas reçu l'ordre.", Ton.Mauvais);
+            Action suite = reussi, retour = refuse; reussi = refuse = null; if (recu.Acceptee) { if (!muet) Dire(nom + " : ordre donné.", Ton.Bon); suite?.Invoke(); Accepte?.Invoke(); return; }
+            Dire(nom + " : " + (recu.Presente ? MotsDuPays.Raison(recu.Erreur, maison()) : "le monde n'a pas reçu l'ordre."), Ton.Mauvais); retour?.Invoke();
         }
         public void Dire(string phrase, Ton ton = Ton.Normal) { Dit = phrase; Ton = ton; Numero++; }
     }
@@ -57,6 +58,8 @@ namespace Forge.Interface
         public Action<long> Bourg = _ => { };         // ouvre le plan du bourg de cette terre
         public Action<string> Paix = _ => { };        // ouvre la paix qu'on peut proposer à cette maison
         public Action<PropositionLue> Offre = _ => { }; // ouvre une paix proposée
+        public Action<long> Bataille = _ => { };      // ouvre une bataille : ce qu'on peut en faire, ou ce qu'elle a coûté
+        public Func<long, DevisDeChantier> Reparation = _ => null; // ce que coûte de relever les murs d'une de ses terres ; nul tant que le monde ne l'a pas dit
         public Action<int> Onglet = _ => { };         // montre un autre onglet de la page ouverte
         public Action Recrire = () => { };            // le joueur vient de régler quelque chose : la page se récrit
 

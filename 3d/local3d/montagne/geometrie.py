@@ -165,10 +165,11 @@ class Forme:
 # ---------- Le bois ----------
 
 def poutre(F: Forme, a, b, largeur, epaisseur, n=0, graine=0, dehors=(0, -1, 0), biseau=0.014, couche="poutre",
-           jeu=1.0, bouts=(True, True), dos=False, arc=0.0, usure=0.12, variation=None):
+           jeu=1.0, bouts=(True, True), dos=False, arc=0.0, usure=0.12, variation=None, pas=0.5):
     """Une pièce de bois d'axe a→b. `largeur` se mesure dans le plan de la façade, `epaisseur` vers `dehors`. Sans
     `dos`, la face cachée contre le mur n'existe pas. Les bouts restent justes : deux poutres se joignent ; entre
-    eux, la section respire et l'axe s'écarte d'un rien. `arc` courbe l'axe dans le plan de la façade, en mètres."""
+    eux, la section respire et l'axe s'écarte d'un rien, tous les `pas` mètres. `arc` courbe l'axe dans le plan de la
+    façade, en mètres."""
     a, b = np.asarray(a, float), np.asarray(b, float)
     longueur = float(np.linalg.norm(b - a))
     if longueur < 1e-6:
@@ -191,7 +192,7 @@ def poutre(F: Forme, a, b, largeur, epaisseur, n=0, graine=0, dehors=(0, -1, 0),
     ferme = dos
     segments = 1
     if n == 0:
-        segments = max(1, min(7, round(longueur / 0.5)))
+        segments = max(1, min(7, round(longueur / pas)))
     if arc and n < 2:
         segments = max(segments, 6 if n == 0 else 3)
     v = tirage.random() if variation is None else variation
@@ -229,6 +230,52 @@ def planche(F, a, b, largeur, epaisseur, n=0, graine=0, dehors=(0, -1, 0), couch
     options.setdefault("biseau", 0.006)
     options.setdefault("jeu", 0.5)
     poutre(F, a, b, largeur, epaisseur, n, graine, dehors, couche=couche, **options)
+
+
+def bois_rompu(F, a, b, largeur, epaisseur, n=0, graine=0, dehors=(0, -1, 0), couche="poutre", rompus=(False, True), eclats=0.22,
+               usure=0.15, variation=None):
+    """Une planche ou une poutre d'axe a→b, arrachée à ses bouts `rompus` : il en sort des éclats inégaux, longs de `eclats` au
+    plus, dont la tranche est de bois clair. Rien ne dépasse a ni b."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    longueur = float(np.linalg.norm(b - a))
+    tirage = random.Random(graine * 7907 + int(longueur * 1000))
+    d = (b - a) / longueur
+    e2 = np.asarray(dehors, float)
+    e2 = unitaire(e2 - d * float(e2 @ d))
+    e1 = np.cross(e2, d)
+    m = (max(2, min(5, round(largeur / 0.05))), 2, 1)[n]
+    v = tirage.random() if variation is None else variation
+    du, dv, eclats = tirage.uniform(0, 3), tirage.uniform(0, 3), min(eclats, longueur * 0.45)
+
+    def dents(rompu):
+        """De combien chaque fil du bois s'arrête avant le bout, dessus puis dessous : une pointe, un creux, une pointe."""
+        if not rompu:
+            return [(0.0, 0.0)] * (m + 1)
+        sens = tirage.randrange(2)
+        dessus = [eclats * (tirage.uniform(0.0, 0.35) if (j + sens) % 2 else tirage.uniform(0.45, 1.0)) for j in range(m + 1)]
+        return [(r, max(0.0, r + tirage.uniform(-0.35, 0.35) * eclats * 0.5)) for r in dessus]
+    dents_ = dents(rompus[0]), dents(rompus[1])
+    travers = [largeur * (j / m - 0.5) for j in range(m + 1)]
+    place = {}
+    for bout in (0, 1):
+        for face in (0, 1):
+            for j in range(m + 1):
+                s = longueur - dents_[1][j][face] if bout else dents_[0][j][face]
+                place[bout, face, j] = F.sommet(a + d * s + e1 * travers[j] + e2 * (epaisseur * (0.5 - face))), s
+    pose = lambda cles, uv, matiere, u: F.face([place[c][0] for c in cles], matiere, uv, v, u, False)
+    for j in range(m):
+        dessus = ((0, 0, j), (1, 0, j), (1, 0, j + 1), (0, 0, j + 1))
+        for face, cles in ((0, dessus), (1, tuple((q, 1, i) for q, _, i in dessus[::-1]))):
+            pose(cles, [(travers[c[2]] + du + face * largeur, place[c][1] + dv) for c in cles], couche, usure)
+        for bout in (0, 1):
+            cles = ((bout, 0, j), (bout, 1, j), (bout, 1, j + 1), (bout, 0, j + 1))[::1 if bout else -1]
+            if rompus[bout]:
+                uv, matiere = [(place[c][1] + dv, 0.075 + 0.08 * c[1]) for c in cles], "bois_clair"
+            else:
+                uv, matiere = [(travers[c[2]] + du, epaisseur * c[1] + dv) for c in cles], couche
+            pose(cles, uv, matiere, 0.35)
+    for cles in (((0, 0, 0), (0, 1, 0), (1, 1, 0), (1, 0, 0)), ((0, 1, m), (0, 0, m), (1, 0, m), (1, 1, m))):
+        pose(cles, [(epaisseur * c[1] + du, place[c][1] + dv) for c in cles], couche, 0.3)
 
 
 # ---------- Les surfaces ----------

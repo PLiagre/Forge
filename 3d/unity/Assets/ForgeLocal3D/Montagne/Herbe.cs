@@ -63,11 +63,12 @@ namespace Forge.Montagne
             if (!isActiveAndEnabled || sol == null || sol.Largeur <= 0 || camera.cameraType == CameraType.Preview || camera.cameraType == CameraType.Reflection) return;
             Vector3 oeil = camera.transform.position; float dessus = oeil.y - sol.Hauteur(oeil.x, oeil.z);
             GeometryUtility.CalculateFrustumPlanes(camera, plans);
-            if (dessus < ANNEAUX[ANNEAUX.Length - 1].anneau.w) Semer(camera, oeil, ANNEAUX, materiau, touffe, CARREAU);
-            if (dessus < ANNEAUX_HAUTS[ANNEAUX_HAUTS.Length - 1].anneau.w) Semer(camera, oeil, ANNEAUX_HAUTS, haute, croix, CARREAU * 2);
+            if (dessus < ANNEAUX[ANNEAUX.Length - 1].anneau.w) Semer(camera, oeil, dessus, ANNEAUX, materiau, touffe, CARREAU);
+            if (dessus < ANNEAUX_HAUTS[ANNEAUX_HAUTS.Length - 1].anneau.w) Semer(camera, oeil, 0, ANNEAUX_HAUTS, haute, croix, CARREAU * 2);
         }
 
-        void Semer(Camera camera, Vector3 oeil, (float pas, Vector4 anneau)[] anneaux, Material materiau, Mesh touffe, float CARREAU)
+        // `dessus` : la hauteur de l'œil, pour l'herbe dont l'anneau se compte à vol d'oiseau.
+        void Semer(Camera camera, Vector3 oeil, float dessus, (float pas, Vector4 anneau)[] anneaux, Material materiau, Mesh touffe, float CARREAU)
         {
             foreach (var (pas, anneau) in anneaux)
             {
@@ -80,7 +81,7 @@ namespace Forge.Montagne
                         float x = (ci + i) * vrai, z = (cj + j) * vrai;
                         float dx = Mathf.Max(x - oeil.x, oeil.x - x - vrai, 0), dz = Mathf.Max(z - oeil.z, oeil.z - z - vrai, 0);
                         float fx = Mathf.Max(Mathf.Abs(x - oeil.x), Mathf.Abs(x + vrai - oeil.x)), fz = Mathf.Max(Mathf.Abs(z - oeil.z), Mathf.Abs(z + vrai - oeil.z));
-                        if (dx * dx + dz * dz > anneau.w * anneau.w || fx * fx + fz * fz < anneau.x * Mathf.Abs(anneau.x)) continue;
+                        if (dx * dx + dz * dz > anneau.w * anneau.w || fx * fx + fz * fz + dessus * dessus < anneau.x * Mathf.Abs(anneau.x)) continue;
                         float y0 = float.MaxValue, y1 = float.MinValue;
                         for (int q = 0; q < 9; q++) { float y = sol.Hauteur(x + q % 3 * vrai / 2, z + q / 3 * vrai / 2); y0 = Mathf.Min(y0, y); y1 = Mathf.Max(y1, y); }
                         var boite = new Bounds(new Vector3(x + vrai / 2, (y0 + y1) / 2 + 0.2f, z + vrai / 2), new Vector3(vrai + 1, y1 - y0 + 1.5f, vrai + 1));

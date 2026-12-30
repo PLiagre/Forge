@@ -5,14 +5,16 @@ using System.Net.Http;
 
 namespace Forge.Pont
 {
-    // L'horloge telle que le service la tient : le tick, la date et la vitesse en jours par seconde (0 : en pause).
+    // L'horloge telle que le service la tient : le tick, la date et la vitesse en jours par seconde (0 : en pause). `Bataille` : celle que le joueur doit régler avant qu'un jour
+    // de plus se joue, quelle que soit la vitesse ; nulle quand rien n'attend.
     // Les mesures de diagnostic (`duree_dernier_tick_ms`, `budget_tick_ms`) ne sont pas relues.
     public sealed class HorlogeLue
     {
         public long Tick { get; }
         public DateDuMonde Date { get; }
         public double JoursParSeconde { get; }
-        public HorlogeLue(long tick, DateDuMonde date, double joursParSeconde) { Tick = tick; Date = date; JoursParSeconde = joursParSeconde; }
+        public long? Bataille { get; }
+        public HorlogeLue(long tick, DateDuMonde date, double joursParSeconde, long? bataille = null) { Tick = tick; Date = date; JoursParSeconde = joursParSeconde; Bataille = bataille; }
     }
 
     // Le jour où en est le monde après les jours joués à la demande.
@@ -33,6 +35,7 @@ namespace Forge.Pont
         public void Dispose() => service.Dispose();
 
         public Lecture<HorlogeLue> Lire() => service.Demander(HttpMethod.Get, "/horloge", Horloge);
+        public static Lecture<HorlogeLue> Relire(string json) => Champs.Relire(json, "horloge : ", Horloge);
 
         // 0 met le monde en pause. Une vitesse négative, NaN ou infinie lève avant tout envoi.
         public Lecture<HorlogeLue> Regler(double joursParSeconde)
@@ -55,7 +58,7 @@ namespace Forge.Pont
         {
             double vitesse = ServiceLocal.Nombre(ServiceLocal.Valeur(racine, "jours_par_seconde"), "jours_par_seconde");
             if (vitesse < 0) throw ServiceLocal.Refus("jours_par_seconde", "un nombre ≥ 0", vitesse);
-            return new HorlogeLue(ServiceLocal.Entier(racine, "tick", 0), ServiceLocal.Date(racine), vitesse);
+            return new HorlogeLue(ServiceLocal.Entier(racine, "tick", 0), ServiceLocal.Date(racine), vitesse, ServiceLocal.Valeur(racine, "bataille") == null ? (long?)null : ServiceLocal.Entier(racine, "bataille", 0));
         }
     }
 }

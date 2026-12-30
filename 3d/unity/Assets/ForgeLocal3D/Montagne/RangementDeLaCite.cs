@@ -430,6 +430,7 @@ namespace Forge.Montagne
                 foreach (bool dehors in new[] { false, true })
                     for (float x = 5.4f + r.NextFloat(); x < long_ - 5.4f; x += r.NextFloat(0.7f, 1.9f))
                     {
+                        if (math.abs(x - long_ / 2) < Remparts.BRECHE / 2f + 1.5f) continue; // là où un assaut l'ouvrirait, le mur est nu : rien n'y resterait pendu dans le vide
                         float2 q = a + d * x; float vient = noise.snoise(q * 0.045f + (dehors ? 40 : 0)) + 0.35f * noise.snoise(q * 0.27f) - (dehors ? 0.5f : 0.08f); if (vient < 0) continue;
                         float taille = math.min(1.8f, r.NextFloat(0.5f, 0.95f) + r.NextFloat(0.4f, 1.3f) * math.saturate(vient * 1.7f)), etire = r.NextFloat(0.95f, 1.8f), enfoui = 0.1f + r.NextFloat(0, 0.6f) * taille;
                         float2 mur = q + dedans * (dehors ? 0 : Ouvrages.EPAISSEUR), pied = mur + dedans * (dehors ? -0.5f : 0.5f); Pendre("lierre_" + r.NextInt(2), new float3(mur.x, sol(pied.x, pied.y) - enfoui, mur.y), Cap(dehors ? d : -d), "murs", taille, etire);

@@ -26,6 +26,7 @@ Les mesures sont en points d’une toile de 1920 × 1080, qui s’étire avec l�
 | Armée choisie (`FicheDArmee`) | en bas au milieu, 560 de large | ses hommes, ses vivres, ses ordres, la route visée et ses jours |
 | Modes et légende (`LegendeDeCarte`) | en bas à droite | les cinq modes de la carte, l’échelle du mode montré, l’entrée de la ville |
 | Petite fenêtre (`FenetreAChoix`) | au centre, 460 de large | un événement à trancher, une offre de paix, un geste à confirmer ; une à la fois |
+| Bataille (`FenetreDeBataille`) | au centre, 760 de large | une bataille qui attend le joueur : les deux camps face à face, leurs hommes par arme, le lieu, la saison et le sol ; mener, confier, se dérober ; puis son bilan |
 | Plaque d’une armée (`PlaqueDArmee`) | sur la carte, au-dessus d’elle | les armes de son pays, le signe de ce qu’elle fait, ses hommes |
 
 Sur la carte, la route d’une armée en marche garde la couleur de son pays ; celle que le joueur vise se trace à l’or, une pointe au bout, et sa terre s’éclaire. Une route se dit en jours : les km du monde sont freinés par le relief, et ne se lisent pas sur la carte.
@@ -36,7 +37,21 @@ Sur la carte, la route d’une armée en marche garde la couleur de son pays ; c
 
 **En ville**, l’écran est le même : bandeau, temps, alertes, affaires et menu ne bougent pas, et une alerte de la carte se lit où elle se lisait. Le rail porte un second groupe de pages, celui de la ville (la ville, métiers, grain, consignes, plan, travaux ; 1 à 4, V et B). En bas à droite, à la place des modes de la carte (`BarreDeLaCite`) : la ville où l’on est, le retour à la carte, bâtir, le plan, descendre dans la rue. Une maison, une parcelle, un passant ou un ouvrage du château s’ouvre dans le même volet qu’une province. Ce qui se bâtit part d’une carte à icône, sans fenêtre de confirmation : le devis est sous les yeux.
 
-Échap ferme ce qui est devant, une chose à la fois, puis ouvre le menu. Rien ne s’ouvre de soi-même, sauf un événement que le joueur doit trancher.
+**Sur le champ de bataille**, l’écran est à la bataille seule, et il tient les mêmes bords ([references/bataille/](references/bataille/)).
+
+| Pièce | Place | Ce qu’elle porte |
+|---|---|---|
+| Forces (`BalanceDesForces`) | en haut au milieu, 700 de large | les deux pays et leurs armes, leurs hommes debout, leurs morts, la barre qui penche vers le plus fort, le temps qui reste avant la nuit |
+| Temps (`TempsDeBataille`) | en haut à droite | la pause et quatre allures, le retour à la carte, le menu |
+| Avis (`AvisDeBataille`) | en haut à gauche, quelques secondes | ce qui vient d’arriver, d’une ligne : en rouge ce qui coûte, en vert ce qui sert |
+| Troupes (`CartesDesTroupes`) | en bas au milieu | une carte par troupe : son arme, ses hommes, son courage et ses traits en deux jauges, un petit signe pour ce qu’elle fait ; éteinte quand elle a quitté le champ |
+| Ordres (`BarreDesOrdres`) | au-dessus des troupes | ce qu’on commande aux troupes choisies, et « Confier au capitaine », offert à tout moment |
+| Fanion (`FanionsDeBataille`) | au-dessus de chaque troupe | la couleur de son pays, son arme, ses hommes ; il pâlit de près, où l’on voit les hommes eux-mêmes |
+| Fin (`FinDeBataille`) | au centre, 520 de large | ce qui a décidé, et de chaque camp les debout, les morts, les blessés, les fuyards |
+
+La main y est celle de la carte : le clic choisit, le clic droit envoie. Un ennemi visé s’attaque ; un trait tiré au clic droit range les troupes sur ce front, et l’herbe montre d’avance la place de chaque homme. Un ordre donné se trace à l’or jusqu’à ce qu’il soit suivi. Les hommes portent les couleurs et les armes de leur pays : on reconnaît son camp sans lire un seul mot.
+
+Échap ferme ce qui est devant, une chose à la fois, puis ouvre le menu. Rien ne s’ouvre de soi-même, sauf un événement que le joueur doit trancher et une bataille qui l’attend ; elle arrête le temps, et ne s’ouvre seule qu’une fois.
 
 **Mesures.** Corps 14, petit 12, valeur 16, titre 18, grand titre 21, annonce 28, pour la feuille d’attente seule ; ligne de 24, icône de 20 dans une ligne et de 24 à 28 dans une commande, bouton de 34, marge de 10. Titres en Noto Serif, texte et chiffres en Noto Sans ([TYPOGRAPHIE.md](TYPOGRAPHIE.md)). Aucune lettre brisée.
 

@@ -23,7 +23,7 @@ namespace Forge.Pont.Tests
         private const string CELLULE_B = "{\"cell_id\":10417,\"population\":0,\"hunger_ticks\":-1,\"food_deficit_kg\":-1}";
         private const string CELLULES = "\"cell_count\":2,\"cells\":[" + CELLULE_A + "," + CELLULE_B + "]";
         private const string MONDE = "{\"tick\":5,\"date\":{\"annee\":1400,\"jour_de_l_annee\":6}," + CELLULES + "}";
-        private const string HORLOGE = "{\"tick\":5,\"date\":{\"annee\":1400,\"jour_de_l_annee\":6},\"jours_par_seconde\":2.5,\"duree_dernier_tick_ms\":42.25,\"budget_tick_ms\":100}";
+        private const string HORLOGE = "{\"tick\":5,\"date\":{\"annee\":1400,\"jour_de_l_annee\":6},\"jours_par_seconde\":2.5,\"bataille\":null,\"duree_dernier_tick_ms\":42.25,\"budget_tick_ms\":100}";
         private const int Muet = -1; // statut fictif : le faux service reçoit la requête et ne répond jamais
         public enum Operation { Monde, Horloge, Regler }
 
@@ -165,8 +165,8 @@ namespace Forge.Pont.Tests
         }
 
         // La vitesse part en culture invariante même sous fr-FR ; la lecture rendue est celle du service (1.25 au tick 8 pour 2.5 demandé).
-        [TestCase(0.0, "POST /vitesse?jours_par_seconde=0 []", "{\"tick\":5,\"date\":{\"annee\":1400,\"jour_de_l_annee\":6},\"jours_par_seconde\":0,\"duree_dernier_tick_ms\":42.25,\"budget_tick_ms\":100}", 5L, 6L, 0.0)]
-        [TestCase(2.5, "POST /vitesse?jours_par_seconde=2.5 []", "{\"tick\":8,\"date\":{\"annee\":1400,\"jour_de_l_annee\":9},\"jours_par_seconde\":1.25}", 8L, 9L, 1.25)]
+        [TestCase(0.0, "POST /vitesse?jours_par_seconde=0 []", "{\"tick\":5,\"date\":{\"annee\":1400,\"jour_de_l_annee\":6},\"jours_par_seconde\":0,\"bataille\":null,\"duree_dernier_tick_ms\":42.25,\"budget_tick_ms\":100}", 5L, 6L, 0.0)]
+        [TestCase(2.5, "POST /vitesse?jours_par_seconde=2.5 []", "{\"tick\":8,\"date\":{\"annee\":1400,\"jour_de_l_annee\":9},\"jours_par_seconde\":1.25,\"bataille\":3}", 8L, 9L, 1.25)]
         public void ReglerTransmetLaVitesseEtRelitLaReponse(double demandee, string requete, string reponse, long tick, long jour, double rendue)
         {
             Servir((200, reponse));
@@ -257,6 +257,8 @@ namespace Forge.Pont.Tests
         [TestCase(false, "\"jours_par_seconde\":2.5", "\"jours_par_seconde\":null", "clé jours_par_seconde", "reçu null")]
         [TestCase(false, "\"jours_par_seconde\":2.5", "\"jours_par_seconde\":\"2.5\"", "clé jours_par_seconde", "un nombre fini")]
         [TestCase(false, "\"jours_par_seconde\":2.5", "\"jours_par_seconde\":-0.5", "clé jours_par_seconde", "un nombre ≥ 0")]
+        [TestCase(false, ",\"bataille\":null", "", "clé absente : bataille", "absente")]
+        [TestCase(false, "\"bataille\":null", "\"bataille\":-1", "clé bataille", "un entier ≥ 0")]
         [TestCase(false, "\"tick\":5", "\"tick\":9007199254740992", "clé tick", "sous 2^53")]
         [TestCase(false, "\"jour_de_l_annee\":6", "\"jour_de_l_annee\":-6", "clé date.jour_de_l_annee", "un entier ≥ 1")]
         public void UneReponseFautiveEstRefuseeEnNommantSonChemin(bool monde, string ancien, string nouveau, string chemin, string precision)

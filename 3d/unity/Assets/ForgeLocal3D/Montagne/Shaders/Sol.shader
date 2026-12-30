@@ -128,11 +128,20 @@ Shader "Forge/Montagne/Sol"
                 half rase = smoothstep(0.02, 0.2, s.passage + (moyen.g - 0.5) * 0.12);
                 [branch] if (rase > 0.01) { Couche seche = Lire(HERBE_SECHE, p, dx, dy); seche.couleur.rgb *= half3(0.52, 0.53, 0.43); Meler(c, seche, rase * 0.8); }
                 Couche terre = Lire(TERRE, p, dx, dy);
-                [branch] if (s.passage * humide > 0.02) Meler(terre, Lire(BOUE, p.yx, dy.yx, dx.yx), saturate(s.passage * 1.2 * humide + (moyen.g - 0.5) * 0.7 + s.orniere * 0.3));
+                half battu = max(s.passage, s.foule);
+                [branch] if (battu * humide > 0.02) Meler(terre, Lire(BOUE, p.yx, dy.yx, dx.yx), saturate(battu * 1.2 * humide + (moyen.g - 0.5) * 0.7 + s.orniere * 0.3));
                 // Des cailloux affleurent par plaques là où les roues passent.
                 half caillou = smoothstep(0.52, 0.7, large.g * 0.6 + moyen.r * 0.4) * s.passage;
                 [branch] if (caillou > 0.02) Meler(terre, Lire(GRAVIER, p, dx, dy), caillou * 0.85);
                 Meler(c, terre, saturate(smoothstep(0.08, 0.42, s.passage) + s.labour + (1 - s.exposition) * 0.75 + (moyen.r - 0.72) * 0.9));
+                // Là où une armée a passé, l'herbe se couche et se salit ; la terre paraît par empreintes, puis partout.
+                [branch] if (s.foule > 0.01)
+                {
+                    half pied = Bruit(p, 0.61).g * 0.55 + menu.r * 0.45;
+                    c.couleur.rgb *= lerp(1, half3(0.84, 0.77, 0.64), saturate(s.foule * 2.4));
+                    Couche foulee = terre; foulee.couleur.rgb *= half3(1.10, 0.95, 0.76);
+                    Meler(c, foulee, smoothstep(0.32, 0.88, s.foule * 1.1 + (pied - 0.5) * 0.95 + (moyen.g - 0.5) * 0.25) * 0.94);
+                }
                 [branch] if (s.labour > 0.01) { Couche sillons = Lire(LABOUR, p, dx, dy); sillons.couleur.rgb = lerp(sillons.couleur.rgb, dot(sillons.couleur.rgb, 0.333) * half3(1.12, 0.98, 0.84), 0.6) * lerp(0.62, 1.05, s.rang) * lerp(0.85, 1.12, large.r); Meler(c, sillons, saturate(s.labour * 1.15)); }
                 // Le chaume : des rangs de paille coupée. Le semis : des pousses courtes, vertes en automne comme sous la neige mince.
                 [branch] if (s.chaume > 0.01)
@@ -155,7 +164,8 @@ Shader "Forge/Montagne/Sol"
                     half semee = smoothstep(0.80, 0.88, Bruit(p, 0.83).a) * saturate(1.7 - loin / 26);
                     c.couleur.rgb = lerp(lerp(c.couleur.rgb, moyen.b > 0.52 ? half3(0.62, 0.45, 0.03) : half3(0.62, 0.62, 0.56), semee * pre), half3(0.34, 0.30, 0.03), 0.10 * saturate(loin / 30 - 0.3) * pre);
                 }
-                [branch] if (s.sousBois > 0.02) { Couche bois = Lire(SOUS_BOIS, p, dx, dy); Meler(c, bois, s.sousBois * 0.9); }
+                // Au loin les arbres ne portent plus d'ombre : le sol d'un bois la garde.
+                [branch] if (s.sousBois > 0.02) { Couche bois = Lire(SOUS_BOIS, p, dx, dy); bois.couleur.rgb *= lerp(1, 0.34, smoothstep(50, 170, loin)); Meler(c, bois, s.sousBois * 0.9); }
                 half feuilles = _MontSaison.y * saturate((large.r - 0.5) * 2.6 + (moyen.g - 0.5) * 1.6 + s.sousBois * 0.5) * (1 - s.passage * 0.75) * (1 - saturate(s.labour + s.chaume + s.semis));
                 [branch] if (feuilles > 0.02) Meler(c, Lire(FEUILLES, p, dx, dy), feuilles);
                 [branch] if (s.pave > 0.01)
@@ -181,7 +191,7 @@ Shader "Forge/Montagne/Sol"
                 m.rugosite = 0.45 + 0.55 * c.relief.z;
                 m.occlusion = c.relief.w;
                 // L'eau reste dans les ornières et les creux.
-                half flaque = humide * saturate(s.orniere * 1.4 + s.passage * 0.7 * smoothstep(0.56, 0.7, moyen.g) - c.couleur.a * 0.8) * (1 - s.pave * 0.6) * s.exposition;
+                half flaque = humide * saturate(s.orniere * 1.4 + battu * 0.7 * smoothstep(0.56, 0.7, moyen.g) - c.couleur.a * 0.8) * (1 - s.pave * 0.6) * s.exposition;
                 m.couleur *= 1 - 0.5 * flaque - 0.2 * humide * s.exposition;
                 m.rugosite = lerp(lerp(m.rugosite, m.rugosite * 0.8, humide), 0.07, smoothstep(0.45, 0.75, flaque));
                 m.normale = normalize(lerp(m.normale, half3(0, 1, 0), smoothstep(0.35, 0.75, flaque) * 0.92));
@@ -209,6 +219,7 @@ Shader "Forge/Montagne/Sol"
                     m.rugosite = lerp(m.rugosite, lerp(0.74, 0.62, s.tasse), couvre);
                     m.occlusion = lerp(m.occlusion, 1, couvre * 0.8);
                 }
+                m.couleur = lerp(m.couleur, half3(0.10, 0.013, 0.009), s.sang); m.rugosite = lerp(m.rugosite, 0.4, s.sang * 0.6);
                 half ouverture = Ouverture(float3(p.x, y0, p.y), half3(0, 1, 0));
                 half3 lueur = Eclairer(m, i.monde, i.clip, ouverture);
                 [branch] if (_SolConstruire > 0.001)

@@ -30,6 +30,16 @@ namespace Forge.Interface
         public static string OuvrirLeGrenier(string maison, long kg) => kg <= 0 ? throw new ArgumentOutOfRangeException(nameof(kg), kg, "un poids de grain supérieur à zéro attendu") : Intention.De("ouvrir_grenier", maison) + ",\"kg\":" + Intention.N(kg) + "}";
     }
 
+    // Les batailles du joueur : dire si le monde l'attend pour les livrer, en mener une, la remettre à son capitaine, ou s'y dérober.
+    public static class IntentionsDeBataille
+    {
+        public static string Commander(string maison, bool lesSiennes) => Intention.De("commander_ses_batailles", maison) + ",\"valeur\":" + (lesSiennes ? "true" : "false") + "}";
+        public static string Livrer(string maison, long bataille) => Intention.De("livrer_bataille", maison) + ",\"bataille\":" + Intention.N(bataille) + "}";
+        // `confiee` fausse, le joueur la reprend à son capitaine.
+        public static string Confier(string maison, long bataille, bool confiee = true) => Intention.De("confier_bataille", maison) + ",\"bataille\":" + Intention.N(bataille) + ",\"confiee\":" + (confiee ? "true" : "false") + "}";
+        public static string SeDerober(string maison, long bataille) => Intention.De("se_derober", maison) + ",\"bataille\":" + Intention.N(bataille) + "}";
+    }
+
     // Déclarer une guerre, et mener ses armées. La levée se répartit dans l'ordre des lieux servis, chacun jusqu'à sa part servie.
     public static class IntentionsDeGuerre
     {
@@ -41,6 +51,7 @@ namespace Forge.Interface
         }
         public static string Marcher(string maison, long armee, long cell) => Intention.De("marcher", maison) + ",\"armee\":" + Intention.N(armee) + ",\"cell\":" + Intention.N(cell) + ",\"rang\":0}";
         public static string Assieger(string maison, long armee) => Intention.De("assieger", maison) + ",\"armee\":" + Intention.N(armee) + "}";
+        public static string DonnerLAssaut(string maison, long armee) => Intention.De("donner_l_assaut", maison) + ",\"armee\":" + Intention.N(armee) + "}";
         public static string Renvoyer(string maison, long armee) => Intention.De("renvoyer_armee", maison) + ",\"armee\":" + Intention.N(armee) + "}";
         // Le plus d'hommes que la levée peut demander : la somme des parts des lieux, au plus les paysans libres servis.
         public static long Maximum(LeveeLue levee) => Math.Min(levee.Lieux.Sum(l => l.HommesMax), levee.Paysans);

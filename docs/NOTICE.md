@@ -335,10 +335,12 @@ reprennent le **SRTM**, relevé par la NASA et diffusé par l'U.S. Geological
 Survey : domaine public, source à citer. L'éperon du château, la rivière et les
 rues sont dessinés ici par-dessus.
 
-**Les gens** de Chambéry, leurs habits, leurs gestes et ce qu'ils portent sont façonnés ici,
-par script ([3d/local3d/gens/](../3d/local3d/gens/README.md)) : aucun corps, aucun geste n'est
-acheté, numérisé ni tiré d'une personne. Leurs étoffes reprennent la trame de `rough_linen`,
-nommée plus haut.
+**Les gens** de Chambéry, **les soldats des batailles** et leurs chevaux, leurs habits, leurs
+armes, leurs gestes et ce qu'ils portent sont façonnés ici, par script
+([3d/local3d/gens/](../3d/local3d/gens/README.md)) : aucun corps, aucun geste n'est acheté,
+numérisé ni tiré d'une personne. Leurs étoffes reprennent la trame de `rough_linen`, nommée
+plus haut. Les engins de siège sont de la même main
+([3d/local3d/montagne/siege.py](../3d/local3d/montagne/siege.py)).
 
 **Peint ici, sans source :** la planche des étoffes, des denrées, des enseignes et de
 la croix de Savoie (`couleurs.py`), le fer et le vitrage (`matieres.py`), la fumée et la

@@ -241,6 +241,46 @@
     {
       "dimensions": "128x128",
       "fichiers": [
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Bataille/belier.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Bataille/blesse.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Bataille/bois.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Bataille/breche.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Bataille/capitaine.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Bataille/cavaliers.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Bataille/charger.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Bataille/defaite.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Bataille/deroute.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Bataille/echelle.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Bataille/fuyard.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Bataille/garnison.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Bataille/machine.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Bataille/melee.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Bataille/moral.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Bataille/nuit.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Bataille/pietons.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Bataille/porte.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Bataille/reparer.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Bataille/replier.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Bataille/riviere.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Bataille/souris.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Bataille/tenir.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Bataille/tirer.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Bataille/tireurs.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Bataille/traits.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Bataille/victoire.png"
+      ],
+      "id": "icones-bataille",
+      "raccordable": false,
+      "references_da": [
+        "docs/interface/DA.md",
+        "docs/interface/references/09_armees.jpg"
+      ],
+      "transparent": true,
+      "type": "icone"
+    },
+    {
+      "dimensions": "128x128",
+      "fichiers": [
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/couronne.png",
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/ecu.png",
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Cabinet/coffre.png",

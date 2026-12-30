@@ -573,6 +573,8 @@ def test_la_ville_dessinee_suit_ses_etapes_et_les_autres_leurs_habitants(depart)
         assert (entree.muree, entree.tours, all(tour for *_p, tour in entree.portes)) == (muree, tours, tours)
     _bourg(monde, FLORENCE).population = 100
     assert S.entree_de(monde, FLORENCE) == entree
+    # Une ville que rien ne dessine n'a pas de nom ici : le document le déclare nul au lieu de servir un nom vide.
+    assert (dresser(entree).en_document((), ())["nom"], dresser(S.entree_de(monde, CHAMBERY)).en_document((), ())["nom"]) == (None, "Chambéry")
 
 
 # --- Le joueur --------------------------------------------------------------------------------------

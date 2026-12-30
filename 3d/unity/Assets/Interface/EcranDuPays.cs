@@ -9,8 +9,8 @@ using UnityEngine.UI;
 namespace Forge.Interface
 {
     // L'écran du pays, le même sur la carte et dans la ville : sa toile, le bandeau, le temps, les alertes, la petite fenêtre et le menu, avec ce qu'ils lisent et
-    // ce qu'ils ordonnent. Il relit le monde chaque seconde, et aussitôt après un ordre reçu. Un événement neuf s'ouvre une fois et arrête le temps ; remis à
-    // plus tard, il attend parmi les alertes. Celui qui porte l'écran (la carte, la ville) dit où mènent une terre, une armée et une page.
+    // ce qu'ils ordonnent. Il relit le monde chaque seconde, et aussitôt après un ordre reçu. Une bataille qui attend et un événement neuf s'ouvrent une fois et arrêtent
+    // le temps ; remis à plus tard, ils attendent parmi les alertes. Celui qui porte l'écran (la carte, la ville) dit où mènent une terre, une armée et une page.
     public sealed class EcranDuPays
     {
         public const string NOM = "Cabinet"; public const double PERIODE_S = 1, PERIODE_DES_NOMS_S = .25;
@@ -19,12 +19,14 @@ namespace Forge.Interface
 
         public readonly GameObject Objet; public readonly Canvas Toile; public readonly RectTransform Cadre; readonly CanvasScaler echelle; readonly ReglageDuTemps temps; readonly NomsDesTerres noms;
         public LecturePartie Partie; public readonly EtatDuPays Etat = new EtatDuPays(); public readonly MainDuJoueur Main = new MainDuJoueur();
-        public readonly BandeauDuMonde Bandeau; public readonly BlocDuTemps Temps; public readonly RangeeDAlertes Alertes; public readonly FenetreAChoix Fenetre; public readonly MenuDuJeu Menu;
+        public readonly BandeauDuMonde Bandeau; public readonly BlocDuTemps Temps; public readonly RangeeDAlertes Alertes; public readonly FenetreAChoix Fenetre; public readonly FenetreDeBataille Bataille; public readonly MenuDuJeu Menu;
         // À gauche du menu, le geste de la vue : revenir sur sa capitale, ou de la ville à la carte. Caché tant que rien ne lui est donné.
         public readonly BoutonIcone Vue; readonly BoutonIcone duMenu;
 
-        // Le dernier événement ouvert de lui-même : il ne se rouvre pas en passant de la carte à la ville.
-        static string ouvert;
+        // Le dernier événement et la dernière bataille ouverts d'eux-mêmes : ils ne se rouvrent pas en passant de la carte à la ville.
+        static string ouvert, engagee;
+        // Ce que le monde dit d'une bataille, d'une maison et des murs d'une terre, quand un écran le demande ; et le choix du joueur de mener ses batailles, à lui dire.
+        readonly LecturesGardees<long, LieuDeBataille> champs; readonly LecturesGardees<string, MaisonLue> maisons; readonly LecturesGardees<(long cellule, string maison), DevisDeChantier> murs; readonly CommandementDesBatailles commandement; int lues; long? annoncee;
         readonly HashSet<long> attendus = new HashSet<long>(); double maintenant, prochaine, prochainNom; int nommes, marquee = -1;
         // L'échelle de la toile à la dernière écriture : la largeur d'un texte change avec elle, et une boîte prise à la mesure d'avant ne le tient plus.
         float mesuree;
@@ -35,9 +37,11 @@ namespace Forge.Interface
             this.temps = temps; this.noms = noms; Partie = partie; Objet = new GameObject(NOM, typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster)); Objet.transform.SetParent(parent, false); Cadre = (RectTransform)Objet.transform;
             Toile = Objet.GetComponent<Canvas>(); Toile.renderMode = RenderMode.ScreenSpaceOverlay; Toile.sortingOrder = 10; echelle = Objet.GetComponent<CanvasScaler>(); echelle.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; echelle.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
             MenuDuJeu.Rappeler(); Tailler(MenuDuJeu.Taille);
-            Etat.LireLeNom = LireLeNom; Main.Depot = depot; if (depot != null) depot.Accepte = () => prochaine = 0;
-            Bandeau = new BandeauDuMonde(Cadre, Etat, Main); Temps = new BlocDuTemps(Cadre, Etat, temps); Alertes = new RangeeDAlertes(Cadre, Etat, Main, Suivre); Fenetre = new FenetreAChoix(Cadre, Etat, Main); Menu = new MenuDuJeu(Cadre, Tailler, Quitter);
-            Main.Demander = Fenetre.Demander; Main.Offre = Fenetre.Repondre;
+            Etat.LireLeNom = LireLeNom; Etat.LireLeSeigneur = maison => MotsDeLaGuerre.NomDuSeigneur(maisons.De(maison)); Main.Depot = depot; if (depot != null) depot.Accepte = () => prochaine = 0;
+            champs = new LecturesGardees<long, LieuDeBataille>(id => Demander(s => s.Lieu(id))); maisons = new LecturesGardees<string, MaisonLue>(id => Demander(s => s.Maison(id))); murs = new LecturesGardees<(long cellule, string maison), DevisDeChantier>(x => Demander(s => s.Reparation(x.cellule, x.maison))); commandement = new CommandementDesBatailles(json => Partie.Batailles.Deposer(json));
+            Bandeau = new BandeauDuMonde(Cadre, Etat, Main); Temps = new BlocDuTemps(Cadre, Etat, temps) { Attend = () => QuiRetient, Mener = id => Bataille.Ouvrir(id) }; Alertes = new RangeeDAlertes(Cadre, Etat, Main, Suivre); Fenetre = new FenetreAChoix(Cadre, Etat, Main); Menu = new MenuDuJeu(Cadre, Tailler, Quitter);
+            Bataille = new FenetreDeBataille(Cadre, Etat, Main, () => Partie?.Batailles, id => champs.De(id), id => maisons.De(id), Relire); Fenetre.Derriere = Bataille.Valider; TouchesDuTemps.Detour = () => { if (Objet == null || !(QuiRetient is long id)) return false; Bataille.Ouvrir(id); return true; };
+            Main.Demander = Fenetre.Demander; Main.Offre = Fenetre.Repondre; Main.Bataille = Bataille.Ouvrir; Main.Reparation = cellule => Etat.Maison == null ? null : murs.De((cellule, Etat.Maison), Etat.Tick);
             Vue = new BoutonIcone(Temps.Droite, 36, 32, 20); Vue.Montrer(false); duMenu = new BoutonIcone(Temps.Droite, 36, 32, 20).Placer(40, 0); DuMenu();
         }
 
@@ -53,11 +57,20 @@ namespace Forge.Interface
         // À chaque image, avant d'afficher : relit le monde quand son tour vient, et ramasse les reçus et les noms.
         public void Lire(double t)
         {
-            maintenant = t; if (Partie != null && !Partie.Occupee && t >= prochaine) { prochaine = t + PERIODE_S; _ = Partie.Actualiser(); } Main.Depot?.Pas(); if (noms == null) return;
+            maintenant = t; if (Partie != null && !Partie.Occupee && t >= prochaine) { prochaine = t + PERIODE_S; _ = Partie.Actualiser(); } Main.Depot?.Pas(); if (Partie?.Batailles != null) DesBatailles(t); if (noms == null) return;
             // Une terre à la fois : la première attendue se lit, puis la suivante. Une terre que le monde refuse n'attend plus ; l'écran la redemandera.
             while (attendus.Count > 0) { long cellule = attendus.First(); noms.Nom(cellule, 0, t); if (noms.Raison(cellule, 0) == NomsDesTerres.NomEnLecture) break; attendus.Remove(cellule); }
             if (noms.Version != nommes && t >= prochainNom) { nommes = noms.Version; prochainNom = t + PERIODE_DES_NOMS_S; Etat.Recrire(); }
         }
+        void DesBatailles(double t)
+        {
+            commandement.Pas(Etat.Maison, Etat.Tick, t); champs.Pas(t); maisons.Pas(t); murs.Pas(t); int n = champs.Version + maisons.Version + murs.Version; if (n != lues) { lues = n; Etat.Recrire(); }
+            // L'horloge se lit plus souvent que le pays : une bataille qu'elle annonce fait relire le reste.
+            long? neuve = temps.Bataille(); if (neuve == annoncee) return; annoncee = neuve; Relire();
+        }
+        Lecture<T> Demander<T>(Func<ServiceDeBataille, Lecture<T>> quoi) where T : class => Partie?.Batailles is ServiceDeBataille s ? quoi(s) : Lecture<T>.Absent(CabinetDeCarte.SANS_MONDE);
+        // La bataille qui retient les jours du monde : celle que l'état du pays connaît, sinon celle que l'horloge vient d'annoncer.
+        long? QuiRetient => Etat.QuiAttend?.Identifiant ?? (temps.Bataille() is long id && Etat.Maison != null && Etat.Bataille(id) == null ? id : (long?)null);
         // Relit le monde sans attendre la seconde : le joueur vient d'agir.
         public void Relire() => prochaine = 0;
 
@@ -69,7 +82,7 @@ namespace Forge.Interface
         public void Afficher(TerresDeLaCarte terres = null, GuerresLues guerres = null, Color? couleur = null, string choisi = null)
         {
             if (mesuree != Toile.scaleFactor) { mesuree = Toile.scaleFactor; Etat.Recrire(); }
-            Etat.Lire(Partie, terres, guerres); Bandeau.Afficher(couleur, choisi); if (marquee != Etat.Version) { marquee = Etat.Version; Temps.Marquer(Echeances()); } Temps.Afficher(); Alertes.Afficher(maintenant); Ouvrir(); Fenetre.Afficher(); DuMenu();
+            Etat.Lire(Partie, terres, guerres); Bandeau.Afficher(couleur, choisi); if (marquee != Etat.Version) { marquee = Etat.Version; Temps.Marquer(Echeances()); } Temps.Afficher(); Alertes.Afficher(maintenant); Ouvrir(); Bataille.Afficher(maintenant); Fenetre.Afficher(); DuMenu();
         }
 
         // Ce que l'année réserve au pays : ses chantiers, ce qu'il doit trancher, ses trêves qui finissent.
@@ -80,18 +93,21 @@ namespace Forge.Interface
             if (Etat.Date is DateDuMonde ici) foreach (var t in Etat.Treves) yield return new Echeance { Icone = "AlertesEtOrdres/paix", Dit = "Fin de la trêve : " + Etat.NomDe(t.Avec(Etat.Maison)), Jours = BlocDuTemps.Entre(ici, t.Fin), Clic = () => Main.Ouvrir(PagesDuPays.DIPLOMATIE) };
         }
 
-        // Un événement neuf s'ouvre dès que la petite fenêtre est libre, et le temps s'arrête : il se tranche, ou se remet à plus tard.
+        // La bataille qui attend s'ouvre d'elle-même, puis un événement neuf, chacun une fois et dès que rien d'autre n'est ouvert ; le temps s'arrête : ils se tranchent, ou se
+        // remettent à plus tard.
         void Ouvrir()
         {
-            var x = Etat.Evenement; if (x == null || x.Cle == ouvert || Fenetre.Ouverte) return; ouvert = x.Cle; Fenetre.Trancher(x); if (temps.JoursParSeconde() > 0) temps.Regler(0);
+            if (Fenetre.Ouverte || Bataille.Occupee) return; if (Etat.QuiAttend is EngagementLu b && Etat.Maison + ":" + b.Identifiant + ":" + b.Tick is string cle && cle != engagee) { engagee = cle; Bataille.Ouvrir(b.Identifiant); Arreter(); return; }
+            var x = Etat.Evenement; if (x == null || x.Cle == ouvert) return; ouvert = x.Cle; Fenetre.Trancher(x); Arreter();
         }
+        void Arreter() { if (temps.JoursParSeconde() > 0) temps.Regler(0); }
 
         // Celui qui porte l'écran y mène lui-même les alertes de son ressort : dans la ville, là où le feu a pris. Rend faux pour les autres.
         public Func<AlerteLue, CasDAlerte, bool> Mener = (a, c) => false;
         // Un clic sur une alerte mène là où l'on y répond ; sa terre est déjà au milieu de la carte.
         void Suivre(AlerteLue a, CasDAlerte c)
         {
-            if (Mener(a, c)) return;
+            if (c.Bataille is long bataille && Etat.Bataille(bataille) != null) { Bataille.Ouvrir(bataille); return; } if (Mener(a, c)) return;
             if (a.Sorte == "evenement" && Etat.Evenement != null) { Fenetre.Trancher(Etat.Evenement); return; }
             if (c.Proposition is long id && Etat.Offres.FirstOrDefault(o => o.Identifiant == id) is PropositionLue offre) { Fenetre.Repondre(offre); return; }
             if (c.Armee is long armee && Etat.Ordres != null && Etat.Ordres.Armees.Any(o => o.Identifiant == armee)) { Main.Armee(armee); return; }
@@ -101,17 +117,17 @@ namespace Forge.Interface
 
         // --- Le clavier ----------------------------------------------------------------------------------------------------------------------------
 
-        // Échap ferme ce qui est devant : la petite fenêtre, puis le menu. Rend faux s'il ne restait rien à fermer.
-        public bool Reculer() { if (Fenetre.Ouverte) { Fenetre.Fermer(); return true; } if (Menu.Ouvert) { Menu.Fermer(); return true; } return false; }
+        // Échap ferme ce qui est devant : la petite fenêtre, la bataille, puis le menu. Rend faux s'il ne restait rien à fermer.
+        public bool Reculer() { if (Fenetre.Ouverte) { Fenetre.Fermer(); return true; } if (Bataille.Ouverte) { Bataille.Fermer(); return true; } if (Menu.Ouvert) { Menu.Fermer(); return true; } return false; }
 
         // Le clavier appartient à une saisie en cours ; une commande choisie par la touche Tab garde Entrée pour elle.
         public static bool Saisie => EventSystem.current != null && EventSystem.current.currentSelectedGameObject is GameObject choisi && choisi != null && choisi.TryGetComponent<InputField>(out var champ) && champ.isFocused;
         public static bool CommandeChoisie => EventSystem.current != null && EventSystem.current.currentSelectedGameObject != null;
 
-        // La touche Tab passe d'une commande à la suivante, dans la petite fenêtre ou le menu quand l'un d'eux est ouvert, sur tout l'écran sinon.
+        // La touche Tab passe d'une commande à la suivante, dans la fenêtre ou le menu ouvert, sur tout l'écran sinon.
         public void Parcourir(bool inverse)
         {
-            if (EventSystem.current == null) return; Transform ou = Fenetre.Ouverte ? Fenetre.Cadre : Menu.Ouvert ? Menu.Cadre : (Transform)Cadre; var choix = ou.GetComponentsInChildren<Selectable>().Where(s => s.IsActive() && s.IsInteractable()).ToArray(); if (choix.Length == 0) return;
+            if (EventSystem.current == null) return; Transform ou = Fenetre.Ouverte ? Fenetre.Cadre : Bataille.Ouverte ? Bataille.Cadre : Menu.Ouvert ? Menu.Cadre : (Transform)Cadre; var choix = ou.GetComponentsInChildren<Selectable>().Where(s => s.IsActive() && s.IsInteractable()).ToArray(); if (choix.Length == 0) return;
             int ici = Array.FindIndex(choix, s => s.gameObject == EventSystem.current.currentSelectedGameObject), suivant = ici < 0 ? inverse ? choix.Length - 1 : 0 : (ici + (inverse ? -1 : 1) + choix.Length) % choix.Length; EventSystem.current.SetSelectedGameObject(choix[suivant].gameObject);
         }
 

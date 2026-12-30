@@ -6463,11 +6463,12 @@ revient pas sur ce repli.
 | `pas_s`, `pas`, `duree_maximale_s` | le temps de la bataille |
 | `champ` | `largeur_m, profondeur_m, saison, sol, relief, pas_m, colonnes, lignes, altitudes_m` (ligne par ligne depuis le sud-ouest), `collines, bois, eau` |
 | `camps` | `camp, role, maison, commande, chef {personnage, guerre}, armees, hommes, pietons, tireurs, cavaliers, bilan {morts, blesses, fuyards, restent}` |
-| `troupes` | `identifiant, camp, armee, arme, hommes_au_depart, files, espacement_m, ecart_des_rangs_m` |
-| `deroulement` | par pas : `troupes` (`troupe, x_m, y_m, face, front_m, profondeur_m, hommes, morts, blesses, fuyards, peur, fatigue, attitude, cible`) et `faits` (`genre, troupe, cible, hommes`) |
+| `troupes` | `identifiant, camp, armee, arme, hommes_au_depart, files, espacement_m, ecart_des_rangs_m, portee_m` (0 pour qui ne tire pas) |
+| `deroulement` | par pas : `troupes` (`troupe, x_m, y_m, face, front_m, profondeur_m, hommes, morts, blesses, fuyards, peur, fatigue, attitude, cible, traits`) et `faits` (`genre, troupe, cible, hommes`) |
 | `ordres` | le journal entier |
 | `issue` | `null`, ou `{vainqueur, regle, pas}` |
 
+`traits` : ce qu'il en reste à chaque homme de la troupe, au dixième.
 `attitude` : `immobile, marche, charge, tir, melee, deroute, partie` (sortie en
 fuite), `retiree` (sortie par ordre). `genre` : `choc, piques, deroute,
 ralliement, sortie, retrait`. Les mètres sont au décimètre, la peur et la fatigue
@@ -6593,8 +6594,9 @@ Trois ordres de plus, du joueur comme du capitaine : `garnir` un pan, `escalader
 
 | champ | contenu |
 |---|---|
-| `champ.place` | `nom, dessinee, muree, habitants, contour, pans [{pan, a, b, tours, abordable}], portes [{porte, x_m, y_m, nom, tour, chateau, face}], voies [{voie, genre, largeur_m, points}], coeur, refuge, maisons`, et `degats` au départ, `[genre, rang, reste]` |
-| `troupes[].origine` | le lieu dont viennent ses hommes |
+| `champ.place` | `nom` (nul d'une ville que rien ne dessine)`, dessinee, muree, habitants, contour, pans [{pan, a, b, tours, abordable}], portes [{porte, x_m, y_m, nom, tour, chateau, face}], voies [{voie, genre, largeur_m, points}], coeur, refuge, maisons`, et `degats` au départ, `[genre, rang, reste]` |
+| `assaut` | ce que l'assiégeant avait bâti : `echelles, beliers, machines` (par machine, le pan qu'elle bat), et `coeur_a_tenir_s` |
+| `troupes[].origine` | l'arme dont viennent ses hommes : un cavalier met pied à terre |
 | `deroulement[].place` | `degats, ouvertes` (les portes ouvertes du dedans), `echelles` qui restent, `brulees`, leur nombre, `coeur_tenu_s` |
 | `deroulement[].troupes[]` | en plus, `lieu, voie, pan, echelles, franchis` |
 | `faits` | en plus, `escalade, porte_brisee, breche, porte_ouverte, feu` |

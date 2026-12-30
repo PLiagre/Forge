@@ -41,7 +41,7 @@ namespace Forge.Pont.Tests {
                             vitesse = double.Parse(ctx.Request.QueryString["jours_par_seconde"], CultureInfo.InvariantCulture);
                     }
                     string corps = "{\"tick\":" + tick + ",\"date\":{\"annee\":1400,\"jour_de_l_annee\":" + jour + "},\"jours_par_seconde\":"
-                        + vitesse.ToString("R", CultureInfo.InvariantCulture) + ",\"duree_dernier_tick_ms\":42.25,\"budget_tick_ms\":100}";
+                        + vitesse.ToString("R", CultureInfo.InvariantCulture) + ",\"bataille\":null,\"duree_dernier_tick_ms\":42.25,\"budget_tick_ms\":100}";
                     bool enPanne; lock (recues) enPanne = panne;
                     ctx.Response.StatusCode = enPanne ? 500 : 200; ctx.Response.Close(Encoding.UTF8.GetBytes(enPanne ? "{\"erreur\":\"panne\"}" : corps), true);
                 } } catch (Exception) { }

@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Forge.Interface
 {
-    // À droite, ce que le pays a en cours : ses armées, les sièges, ses chantiers, ses guerres. Une ligne chacun, avec ce qui avance à son pied ; un clic y
+    // À droite, ce que le pays a en cours : la bataille qui l'attend, ses armées, les sièges, ses chantiers, ses guerres. Une ligne chacun, avec ce qui avance à son pied ; un clic y
     // mène. Au-delà de quelques lignes, la suite se lit à la page qui la détaille. Sans rien en cours, la liste ne se montre pas.
     public sealed class ListeDesAffaires
     {
@@ -32,6 +32,7 @@ namespace Forge.Interface
                 if (tous.Count == 0) return; vide = false; f.Section(titre, TexteDuMonde.Nombre(tous.Count)); foreach (var x in tous.Take(AU_PLUS)) ligne(x);
                 int reste = tous.Count - AU_PLUS; if (reste > 0) f.Rangee(titre + " : la suite", PagesDuPays.Vers(page), () => m.Ouvrir(page), Case.Libelle("et " + TexteDuMonde.Nombre(reste) + (reste > 1 ? " autres" : " autre"), Ton.Sourd));
             }
+            Partie("Batailles", PagesDuPays.ARMEES, e.Batailles.Where(b => b.Retient).ToList(), b => f.Rangee(MotsDeLaGuerre.Titre(e, b), MotsDeLaGuerre.DeLaBataille(e, b), () => m.Bataille(b.Identifiant), Case.Icone(MotsDeLaGuerre.ENGAGER), Case.Libelle(e.NomDuLieu(b)), Case.Valeur(TexteDuMonde.Nombre(e.MonCamp(b).Hommes) + " contre " + TexteDuMonde.Nombre(b.Contre(e.MonCamp(b)).Hommes), Ton.Mauvais)));
             if (e.Ordres != null) Partie("Armées", PagesDuPays.ARMEES, e.Ordres.Armees, a => f.Rangee(PagesDuPays.NomDArmee(e, a), Pieces.LIGNE, PagesDuPays.DArmee(e, a), () => m.Armee(a.Identifiant), armee == a.Identifiant, Case.Icone(PagesDuPays.IconeDArmee(a)), Case.Libelle(PagesDuPays.NomDArmee(e, a)), Case.Valeur(TexteDuMonde.Nombre(a.Hommes), Ton.Sourd)));
             Partie("Sièges", PagesDuPays.ARMEES, e.Sieges.ToList(), s => f.Rangee(e.NomDuLieu(s.CellId), PagesDuPays.DuSiege(e, s), () => m.Garder(s.CellId), Case.Icone("AlertesEtOrdres/siege"), Case.Libelle(e.NomDuLieu(s.CellId)), Case.Valeur(TexteDuMonde.Nombre(s.Restent), e.EstDesSiens(s.Defenseur) ? Ton.Mauvais : Ton.Sourd), Case.Avance(s.Habitants > 0 ? (float)s.Restent / s.Habitants : 0, e.EstDesSiens(s.Defenseur) ? Ton.Mauvais : Ton.Normal)));
             if (e.Registre != null) Partie("Chantiers", PagesDuPays.CHANTIERS, e.Registre.Chantiers, c => f.Rangee(c.Nom, PagesDuPays.DuChantier(c), () => m.Chantier(c), Case.Icone(PagesDuPays.IconeDeChantier(c)), Case.Libelle(Court(c.Nom)), Case.Valeur(c.Arret == null ? TexteDuMonde.Jours(c.Jours) : "arrêté", c.Arret == null ? Ton.Sourd : Ton.Mauvais), Case.Avance((float)c.Part, c.Arret == null ? Ton.Normal : Ton.Mauvais)));

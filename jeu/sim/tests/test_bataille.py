@@ -528,5 +528,20 @@ def test_la_reponse_figee_est_celle_du_moteur():
     assert {"tir", "melee", "deroute"} <= {t["attitude"] for p in figee["deroulement"] for t in p["troupes"]}
 
 
+def test_le_document_dit_la_portee_et_les_traits_qui_restent():
+    figee = json.loads(FIGEE.read_text(encoding="utf-8"))
+    tireurs = {t["identifiant"] for t in figee["troupes"] if t["arme"] == "tireurs"}
+    assert tireurs and len(tireurs) < len(figee["troupes"])
+    for t in figee["troupes"]:
+        assert t["portee_m"] == (REGLES.tir["portee_m"] if t["identifiant"] in tireurs else 0)
+    par_troupe = {i: [p["troupes"][i]["traits"] for p in figee["deroulement"]] for i in range(len(figee["troupes"]))}
+    for i, restes in par_troupe.items():
+        assert restes[0] == (REGLES.tir["traits"] if i in tireurs else 0)
+        assert all(apres <= avant for avant, apres in zip(restes, restes[1:]))
+        a_tire = any(p["troupes"][i]["attitude"] == "tir" for p in figee["deroulement"])
+        assert (restes[-1] < restes[0]) == a_tire
+    assert any(restes[-1] < restes[0] for restes in par_troupe.values())
+
+
 def figer():
     FIGEE.write_text(_figer_en_texte(), encoding="utf-8", newline="\n")

@@ -8,11 +8,12 @@ from dataclasses import replace
 
 from sim import bataille as B, champ as C, place as P
 from sim.assaut import Moyens
+from sim.constants import date_de_tick
 from sim.site1400 import site_de
 
 CHAMBERY = 10433
 REGLES = B.charger_regles()
-CONTEXTE = {"identifiant": 7, "tick": 200, "date": "1400", "cell_id": 0, "rang": 0, "guerre": 1}
+CONTEXTE = {"identifiant": 7, "tick": 200, "date": date_de_tick(200), "cell_id": 0, "rang": 0, "guerre": 1}
 # La fiche d'une plaine : ce que `sim/champ.py` lit d'une cellule.
 PLAINE = {"relief": "plaine", "climat": {"duree_jour_solstice_ete_h": 15.5}, "pluie_mm_par_an": 600, "crue_mm_par_an": 10,
           "part_cultivee": 0.4}

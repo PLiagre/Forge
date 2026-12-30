@@ -15,7 +15,7 @@ namespace Forge.Montagne
         public const float MAILLE = 0.12f;      // la plus fine, en mètres
         public const float PORTEE_DU_DETAIL = 90f; // au-delà, le relief fin s'efface
 
-        static readonly int CADRE = Shader.PropertyToID("_SolCadre"), GRILLE = Shader.PropertyToID("_SolGrille"), HAUTEUR = Shader.PropertyToID("_SolHauteur"), MASQUES = Shader.PropertyToID("_SolMasques"), CULTURES = Shader.PropertyToID("_SolCultures");
+        static readonly int CADRE = Shader.PropertyToID("_SolCadre"), GRILLE = Shader.PropertyToID("_SolGrille"), HAUTEUR = Shader.PropertyToID("_SolHauteur"), MASQUES = Shader.PropertyToID("_SolMasques"), CULTURES = Shader.PropertyToID("_SolCultures"), NETS = Shader.PropertyToID("_SolCheminsNets");
 
         Material materiau; Texture2D textureHauteur, textureMasques, textureCultures;
         readonly List<Transform> anneaux = new List<Transform>();
@@ -44,8 +44,9 @@ namespace Forge.Montagne
         // La hauteur en mètres, rangée par z croissant puis x croissant, sur `cote` × `cote` points au milieu de leur carreau,
         // et les masques, de même disposition : passage, pavé, distance à l'axe de la rue sur 6 m, terre travaillée. `cultures`,
         // sur le même côté que les masques : chaume, semis, sous-bois, sens des sillons sur un demi-tour ; sans elles, rien ne pousse.
-        // `roches`, sur le même côté que la hauteur : là où une falaise la recouvre (`ReliefDuSite.Sol`).
-        public void Poser(Vector2 coin, float largeur, float[] hauteurs, int cote, half4[] masques, int coteDesMasques, Color32[] cultures = null, ReliefDuSite.Roc[] roches = null)
+        // `roches`, sur le même côté que la hauteur : là où une falaise la recouvre (`ReliefDuSite.Sol`). `cheminsNets` : la distance à
+        // l'axe porte son côté, et le bord d'un chemin se lit d'elle.
+        public void Poser(Vector2 coin, float largeur, float[] hauteurs, int cote, half4[] masques, int coteDesMasques, Color32[] cultures = null, ReliefDuSite.Roc[] roches = null, bool cheminsNets = false)
         {
             if (hauteurs.Length != cote * cote) throw new ArgumentException("hauteurs : " + hauteurs.Length + " valeurs pour un côté de " + cote);
             if (masques.Length != coteDesMasques * coteDesMasques) throw new ArgumentException("masques : " + masques.Length + " valeurs pour un côté de " + coteDesMasques);
@@ -64,7 +65,7 @@ namespace Forge.Montagne
             textureCultures.SetPixelData(cultures ?? new[] { new Color32(0, 0, 0, 102) }, 0); textureCultures.Apply(false, true);
             Shader.SetGlobalTexture(HAUTEUR, textureHauteur); Shader.SetGlobalTexture(MASQUES, textureMasques); Shader.SetGlobalTexture(CULTURES, textureCultures);
             Shader.SetGlobalVector(CADRE, new Vector4(coin.x, coin.y, 1 / largeur, largeur));
-            Shader.SetGlobalVector(GRILLE, new Vector4(cote, PORTEE_DU_DETAIL, 0, 0));
+            Shader.SetGlobalVector(GRILLE, new Vector4(cote, PORTEE_DU_DETAIL, 0, 0)); Shader.SetGlobalFloat(NETS, cheminsNets ? 1 : 0);
         }
 
         // Le même sol, où seul ce rectangle de points a changé : rien d'autre ne remonte à la carte graphique.

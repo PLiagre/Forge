@@ -25,14 +25,14 @@ namespace Forge.Montagne
 
             foreach (var l in s.Lots) { Cadre(P(l.A), P(l.Vers), -1, l.Largeur + 1, -1.5f, l.Fond + 1); Cadre(P(l.A), P(l.Vers), -0.3f, l.Largeur + 0.3f, 0, l.Fond + 0.3f, PLEIN); }
             if (s.Cour != null) Contour(s.Cour, 2, PLEIN); foreach (var c in s.Champs) Contour(c.Contour, 1, PLEIN);
-            // Un mur prend son épaisseur du côté de la ville. Celui qui reste à bâtir garde aussi la place de ses échafaudages.
+            // Un mur prend son épaisseur du côté de la ville, et le couloir de ses défenseurs. Celui qui reste à bâtir garde la place de ses échafaudages.
             for (int k = 0; k < s.Enceintes.Count; k++)
             {
                 var c = s.Enceintes[k].Contour; var avant = k > 0 ? s.Enceintes[k - 1].Contour : null;
                 for (int i = 0; i + 1 < c.Length; i++)
                 {
                     float2 a = P(c[i]), b = P(c[i + 1]), d = math.normalize(b - a); int deja = avant == null ? 0 : Array.IndexOf(avant, c[i]); bool debout = avant == null || deja >= 0 && deja + 1 < avant.Length && avant[deja + 1] == c[i + 1];
-                    Cadre(a, d, -1, math.distance(a, b) + 1, -3.5f, debout ? AU_PIED_DU_MUR - 0.05f : 6); if (debout) Cadre(a, d, -1, math.distance(a, b) + 1, -0.6f, Ouvrages.EPAISSEUR, PLEIN);
+                    Cadre(a, d, -1, math.distance(a, b) + 1, -3.5f, debout ? COULOIR : 6); if (debout) Cadre(a, d, -1, math.distance(a, b) + 1, -0.6f, Ouvrages.EPAISSEUR, PLEIN);
                 }
                 foreach (var p in c) Fermer(P(p), s.Enceintes[k].Portes.Any(q => UnityEngine.Vector2.Distance(q.ou, p) < 1) ? 8 : 4.6f);
             }
@@ -74,7 +74,8 @@ namespace Forge.Montagne
         // D'où l'on vient à lui : devant sa porte, ou de n'importe quel côté d'un puits ; et à quelle distance de là chercher un sol où marcher.
         public static (float2 ou, float autour) Abord(OuvrageDuSite o) { var (_, z, demi) = Assiette(o); return Ouvre(o) ? (P(o.Milieu) - z * (demi.y + 1.2f), 2.5f) : (P(o.Milieu), 5); }
 
-        public const float AU_PIED_DU_MUR = Ouvrages.EPAISSEUR + 0.15f; // où commence le sol, depuis le contour d'un mur debout
+        // Derrière un mur debout, depuis son contour, la bande où rien ne s'installe : ses défenseurs y courent d'un pan à l'autre, et `sim/place.py` y fait passer les troupes.
+        public const float COULOIR = 8.6f;
         public const float RIVE = 7.5f;                                 // ce que la berge garde : la rivière monte
 
         static float2 P(UnityEngine.Vector2 v) => new float2(v.x, v.y);
