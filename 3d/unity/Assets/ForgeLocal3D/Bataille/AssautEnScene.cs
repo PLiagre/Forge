@@ -43,8 +43,8 @@ namespace Forge.Bataille
         }
         static bool Tient(EtatDePlace etat, int porte) => Array.IndexOf(etat.Ouvertes, porte) < 0 && !etat.Degats.Any(d => !d.EstUnPan && d.Rang == porte && d.Reste <= 0);
 
-        // Prend l'assaut où il en est : ce qui a été dressé avant tient déjà debout.
-        public void Reprendre(int k0) { Place.Coucher(); Echelles.Clear(); Beliers.Clear(); for (int i = 0; i < dressees.Length; i++) dressees[i] = new Dressees { pan = -1 }; for (int k = 0; k <= k0; k++) Dresser(k, -1e3); for (int k = 0; k <= k0; k++) Pousser(k); colonnes.Preparer(math.max(0, k0)); Array.Clear(postes, 0, postes.Length); seuils.Preparer(math.max(0, k0)); instant = k0 * (double)film.PasS; Lever(instant, 0); }
+        // Prend l'assaut où il en est : ce qui a été dressé avant tient déjà debout, ce qu'on dresse à cet instant est encore à terre.
+        public void Reprendre(int k0) { Place.Coucher(); Echelles.Clear(); Beliers.Clear(); for (int i = 0; i < dressees.Length; i++) dressees[i] = new Dressees { pan = -1 }; for (int k = 0; k <= k0; k++) Dresser(k, -1e3); Dresser(math.min(k0 + 1, film.Dernier), k0 * (double)film.PasS); for (int k = 0; k <= k0; k++) Pousser(k); colonnes.Preparer(math.max(0, k0)); Array.Clear(postes, 0, postes.Length); seuils.Preparer(math.max(0, k0)); instant = k0 * (double)film.PasS; Lever(instant, 0); }
 
         // Avant l'intervalle qui part du pas `k` : les échelles qu'on y pose, le chemin de chacune.
         public void Preparer(int k) { Dresser(math.min(k + 1, film.Dernier), k * (double)film.PasS); Pousser(k); colonnes.Preparer(k); seuils.Preparer(k); }
@@ -96,7 +96,7 @@ namespace Forge.Bataille
             {
                 float large = math.min(math.max(4, v.front), mur.Fin - mur.debut); t.disposition = Disposition.Mur; t.pan = v.pan; t.files = n <= large / 1.35f ? n : math.clamp((n + 1) / 2, 1, math.max(1, (int)(large / 0.62f))); t.espacement = large / t.files; return t;
             }
-            if (v.echelles > 0 && v.pan >= 0 && d.pan == v.pan && d.nombre > 0) { t.disposition = Disposition.Echelles; t.pan = v.pan; t.echelles = t.files = d.nombre; t.passes = v.passes; t.elan = 0; return t; }
+            if (v.echelles > 0 && v.pan >= 0 && d.pan == v.pan && d.nombre > 0) { t.disposition = Disposition.Echelles; t.pan = t.franchi = v.pan; t.echelles = t.files = d.nombre; t.passes = v.passes; t.elan = 0; return t; }
             if (seuils.De(i) is Seuil s)
             {
                 // De part et d'autre de l'ouverture, ses hommes se serrent là où il y a la place, et la ligne va et vient avec ce que chacun perd.
@@ -127,7 +127,7 @@ namespace Forge.Bataille
         public void Gesir(int i, int k, float2 local, float cap, HommesDeBataille hommes)
         {
             var e = film.Pas(k + 1).Troupes[i];
-            if (e.Lieu == LieuDeTroupe.Mur && e.Pan >= 0 && Place.Pans[e.Pan] is PanDeMur p) { var r = Place.Ronde(e.Pan); float s = math.clamp(math.dot(P(e.Place) - p.a, p.Sens) + local.x, r.debut + 0.4f, r.fin - 0.4f); bool tombe = r.perce && math.abs(s - r.milieu) < r.breche; hommes.Gesir(i, r.Ou(s, tombe ? local.y : 1.1f), cap, tombe ? -1 : e.Pan); return; }
+            if (e.Lieu == LieuDeTroupe.Mur && e.Pan >= 0 && Place.Pans[e.Pan] is PanDeMur p) { var r = Place.Ronde(e.Pan); float s = math.clamp(math.dot(P(e.Place) - p.a, p.Sens) + local.x, r.debut + 0.4f, r.fin - 0.4f); bool tombe = r.perce && math.abs(s - r.milieu) < r.breche; hommes.Gesir(i, r.Ou(s, tombe ? local.y : 1.1f), tombe ? cap : math.atan2(r.sens.x, r.sens.y) + (cap < 0 ? math.PI : 0), tombe ? -1 : e.Pan); return; }
             float2 face = math.normalizesafe(P(e.Face), new float2(0, 1)), ou = Rangs.AuMonde(local, P(e.Place), face);
             if (seuils.Alors(i, k) is Seuil la) { float2 vers = assaillant[i] ? la.Entree.vers : -la.Entree.vers; float x = math.frac(math.abs(local.x) * 1.7f) * 2 - 1, z = math.frac(math.abs(local.y) * 2.3f); ou = la.Entree.ligne + Rangs.Droite(vers) * (x * la.Entree.demi) - vers * (z * z * 5); }
             else if (e.Lieu == LieuDeTroupe.Dedans && e.Voie >= 0) { var pres = Place.Voirie.Pres(ou, e.Voie); float2 q = Place.Voirie.Ou(e.Voie, pres.s); ou = q + math.normalizesafe(ou - q) * math.min(pres.loin, Place.Voirie.Largeur(e.Voie) * 0.4f); }

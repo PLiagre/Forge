@@ -119,6 +119,55 @@ namespace Forge.Bataille.Tests
             }
         }
 
+        // ---------- Les échelles et les escaliers ----------
+
+        // Le monde compte les premiers passés dès que les échelles touchent le mur, quand à l'écran ils sont encore à terre : ils n'entrent que par une échelle, et nul ne les attend contre la pierre.
+        [TestCase(1, 12, 51)] [TestCase(3, 12, 50)] public void On_n_entre_que_par_les_echelles(int troupe, int pan, int pas)
+        {
+            const int DUREE = 20; var b = ClientBatailleTests.Assaut; Assert.AreEqual((0, 7), (b.Deroulement[pas].Troupes[troupe].Echelles, b.Deroulement[pas + 1].Troupes[troupe].Echelles)); using (var nue = new PlaceNue(b)) using (var s = nue.Jouer(b, pas))
+            {
+                var h = s.Hommes; var r = nue.Place.Ronde(pan); var montes = new HashSet<int>(); var egares = new HashSet<int>(); var entres = new HashSet<int>(); while (s.Film.Temps < (pas + DUREE) * (double)b.PasS)
+                {
+                    s.Avancer(IMAGE); var t = h.Troupes[troupe]; for (int p = 0; p < h.Debout(troupe); p++)
+                    {
+                        int k = h.Homme(troupe, p); var un = h.Tous[k]; if (un.niveau == Niveau.Rampe && nue.Place.Rampe(un.appui).genre == GenreDeRampe.Echelle) montes.Add(k); float2 q = r.Vers(un.ou); if (un.niveau != Niveau.Sol || q.x < r.debut || q.x > r.fin) continue; if (q.y > Ouvrages.EPAISSEUR) { entres.Add(k); Assert.IsTrue(montes.Contains(k), "à " + s.Film.Temps.ToString("0.0") + " s, l'homme " + p + " est derrière le mur sans être monté à une échelle"); }
+                        else if (q.y > -1.2f && Enumerable.Range(t.premiere, t.dressees).Min(l => math.distance(nue.Place.Rampe(l).pied, un.ou)) > 4) egares.Add(k);
+                    }
+                }
+                Assert.IsEmpty(egares, egares.Count + " hommes attendent contre le mur, loin des échelles"); Assert.Greater(entres.Count, 20, "presque personne n'est entré");
+            }
+        }
+
+
+        // Le capitaine envoie dans les rues ceux qui tenaient un mur : la troupe 11 quitte le pan 8 au pas 1, la troupe 13 le pan 21 au pas 61. Tous descendent, chacun par un escalier, sans sauter.
+        [TestCase(11, 8, 1)] [TestCase(13, 21, 61)] public void Une_troupe_descend_de_son_mur(int troupe, int pan, int pas)
+        {
+            const float EN_BAS = 75; var b = ClientBatailleTests.Assaut; Assert.AreEqual((LieuDeTroupe.Mur, pan), (b.Deroulement[pas - 1].Troupes[troupe].Lieu, b.Deroulement[pas - 1].Troupes[troupe].Pan)); Assert.AreEqual(LieuDeTroupe.Dedans, b.Deroulement[pas].Troupes[troupe].Lieu); using (var nue = new PlaceNue(b)) using (var s = nue.Jouer(b, pas - 1))
+            {
+                var h = s.Hommes; var eux = Enumerable.Range(0, h.Debout(troupe)).Select(p => h.Homme(troupe, p)).ToList(); Assert.Greater(eux.Count(k => h.Tous[k].niveau == Niveau.Ronde), eux.Count / 2, "personne n'est sur le mur"); var descendus = new HashSet<int>(); var avant = eux.ToDictionary(k => k, k => h.Tous[k].hauteur);
+                for (float t = 0; t < EN_BAS; t += IMAGE)
+                {
+                    s.Avancer(IMAGE); foreach (int k in eux) { var un = h.Tous[k]; if (un.niveau == Niveau.Rampe && nue.Place.Rampe(un.appui).genre == GenreDeRampe.Escalier) descendus.Add(k); if (un.etat == EtatDHomme.EnRang) Assert.Less(math.abs(un.hauteur - avant[k]), 0.6f, "il saute"); avant[k] = un.hauteur; }
+                }
+                var restent = eux.Where(k => h.Tous[k].etat == EtatDHomme.EnRang && h.Tous[k].niveau != Niveau.Sol).ToList(); Assert.IsEmpty(restent, restent.Count + " sur " + eux.Count + " sont encore en haut après " + EN_BAS + " s"); Assert.Greater(descendus.Count, eux.Count / 2, "ils ne sont pas passés par les escaliers");
+            }
+        }
+
+        // Un chemin de ronde n'a pas la largeur d'un homme couché : ceux qui y tombent s'y couchent en long, et rien d'eux ne dépasse du parapet. De même ceux qui y étaient tombés avant qu'on arrive.
+        [TestCase(40, 75)] [TestCase(90, 90)] public void Les_morts_d_un_mur_s_y_couchent_en_long(int de, int a)
+        {
+            var b = ClientBatailleTests.Assaut; int vus = 0; using (var nue = new PlaceNue(b)) using (var s = nue.Jouer(b, de))
+            {
+                while (s.Film.Temps < a * (double)b.PasS) s.Avancer(IMAGE); foreach (var h in s.Hommes.Tous.ToArray().Where(h => h.etat == EtatDHomme.Tombe && h.niveau == Niveau.Ronde && (h.depuis > 2 || de == a)))
+                {
+                    var r = nue.Place.Ronde(h.appui); vus++; math.sincos(h.cap, out float x, out float y); Assert.Greater(math.abs(math.dot(new float2(x, y), r.sens)), 0.97f, "il est en travers du mur " + h.appui); float z = r.Vers(h.ou).y; Assert.That(z, Is.InRange(0.9f, 1.4f), "il est trop près d'un bord");
+                }
+            }
+            Assert.Greater(vus, 10, "presque personne n'est tombé sur un mur");
+        }
+
+        // ---------- Ceux qui attendent ----------
+
         // Celles qui attendent leur tour sont derrière celle qui s'y bat : leurs hommes ne se mêlent pas aux siens.
         [Test] public void Les_autres_attendent_derriere()
         {

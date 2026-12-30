@@ -51,7 +51,7 @@ namespace Forge.Bataille
         // Devant une place, et dedans.
         public Disposition disposition; public bool dedans; public int ordre;   // `dedans` : elle est dans les murs ; `ordre` change quand ses rangs se refont
         public int pan, echelles, premiere; public float passes; // le pan qu'elle tient ou qu'elle escalade ; ses échelles, la première d'entre elles, et combien d'hommes ont passé
-        public int franchi, dressees;                       // le pan par-dessus lequel elle est entrée, −1 sinon, et les échelles qu'elle y a laissées
+        public int franchi, dressees;                       // le pan par-dessus lequel elle entre ou est entrée, −1 sinon, et les échelles qu'elle y a dressées
         public int grimpe;                                  // le mur que sa tête prend par ses escaliers, −1 sinon
         public float2 engin, vers; public int pousseurs;    // le milieu de son bélier, où il va, et combien le poussent ; dans un passage, le milieu de la ligne où l'on se joint, et vers où est l'ennemi
     }
