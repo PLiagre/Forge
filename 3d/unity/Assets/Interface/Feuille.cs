@@ -89,11 +89,15 @@ namespace Forge.Interface
             else Rangee(libelle, bulle, clic, Case.Icone(icone), Case.Libelle(libelle), Case.Jauge(part, largeurDeLaJauge, ton), Case.Valeur(valeur, ton, largeurDeLaValeur));
         }
 
-        // La valeur principale d'une page : une grande icône, ou l'écu d'un pays, un grand nombre, sa variation, et une jauge quand elle a une limite.
-        public void Mesure(string nom, string icone, string valeur, string variation = null, Ton ton = Ton.Sourd, float? part = null, Bulle bulle = null, Texture armes = null)
+        // La valeur principale d'une page : une grande icône, ou l'écu d'un pays, un grand nombre, sa variation, et une jauge quand elle a une limite. `ton` est celui de la variation,
+        // `deLaValeur` celui du nombre.
+        public void Mesure(string nom, string icone, string valeur, string variation = null, Ton ton = Ton.Sourd, float? part = null, Bulle bulle = null, Texture armes = null, Ton deLaValeur = Ton.Titre)
         {
-            var m = mesures.Prendre(); Poser(m.Cadre, 0); m.Ecrire(nom, icone, valeur, variation, ton, part, bulle, armes); y += part == null ? 40 : 46; zebre = 0;
+            var m = mesures.Prendre(); Poser(m.Cadre, 0); m.Ecrire(nom, icone, valeur, variation, ton, part, bulle, armes, deLaValeur); y += part == null ? 40 : 46; zebre = 0;
         }
+
+        // La largeur que prend un texte dans une rangée : les cases de plusieurs rangées s'alignent sur la plus large.
+        public float Mesurer(string texte) => Pieces.Mesurer(mesure, texte);
 
         // Quelques mots, quand une ligne ne suffit pas : une absence, un avis. Jamais un mode d'emploi.
         public void Note(string texte, Ton ton = Ton.Sourd)
@@ -246,9 +250,9 @@ namespace Forge.Interface
                 icone = SocleInterface.Cadre(Cadre, "Icône", 6, 2, HAUT_DE_L_ICONE, HAUT_DE_L_ICONE).gameObject.AddComponent<RawImage>(); icone.raycastTarget = false; valeur = Pieces.Ecrire(Cadre, "Valeur", "", 54, 2, 0, 26, Pieces.GRAND, Ton.Titre); variation = Pieces.Ecrire(Cadre, "Variation", "", 0, 4, 0, 24, Pieces.CORPS);
                 (rail, plein) = PoserUneJauge(Cadre); rail.rectTransform.anchoredPosition = new Vector2(54, -31); rail.rectTransform.sizeDelta = new Vector2(largeur - 60, 7);
             }
-            internal void Ecrire(string nom, string image, string texte, string change, Ton ton, float? part, Bulle contenu, Texture armes)
+            internal void Ecrire(string nom, string image, string texte, string change, Ton ton, float? part, Bulle contenu, Texture armes, Ton deLaValeur)
             {
-                Cadre.name = nom; if (armes != null) { chemin = null; icone.texture = armes; } else if (chemin != image) { chemin = image; icone.texture = SocleInterface.Planche(image); } icone.rectTransform.sizeDelta = new Vector2(armes != null ? HAUT_DE_L_ICONE / Blasons.PROPORTION : HAUT_DE_L_ICONE, HAUT_DE_L_ICONE); valeur.text = texte; float y = part == null ? -8 : -2; valeur.rectTransform.anchoredPosition = new Vector2(54, y); variation.text = change ?? ""; variation.color = Pieces.Couleur(ton);
+                Cadre.name = nom; if (armes != null) { chemin = null; icone.texture = armes; } else if (chemin != image) { chemin = image; icone.texture = SocleInterface.Planche(image); } icone.rectTransform.sizeDelta = new Vector2(armes != null ? HAUT_DE_L_ICONE / Blasons.PROPORTION : HAUT_DE_L_ICONE, HAUT_DE_L_ICONE); valeur.text = texte; valeur.color = Pieces.Couleur(deLaValeur); float y = part == null ? -8 : -2; valeur.rectTransform.anchoredPosition = new Vector2(54, y); variation.text = change ?? ""; variation.color = Pieces.Couleur(ton);
                 variation.rectTransform.anchoredPosition = new Vector2(54 + Mathf.Ceil(valeur.preferredWidth) + 9, y - 2); rail.gameObject.SetActive(part != null); if (part is float p) Remplir(plein, largeur - 60, p, Ton.Normal); bulle.contenu = contenu;
             }
         }

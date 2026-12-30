@@ -24,7 +24,10 @@ namespace Forge.Pont.Tests
             var attaque = tout.Alertes.Single(a => a.Sorte == "attaque").Cas[0]; Assert.AreEqual((10433L, 0L, 8L), (attaque.CellId.Value, attaque.Rang.Value, attaque.Armee.Value)); Assert.IsNull(attaque.Depuis);
             var peste = tout.Alertes.Single(a => a.Sorte == "peste").Cas[0]; Assert.AreEqual(("Chambéry", 10433L, "vous"), (peste.Lieu, peste.CellId.Value, peste.Tenue)); StringAssert.EndsWith(" malades", peste.Mesure);
             var arretes = tout.Alertes.Single(a => a.Sorte == "chantier"); Assert.AreEqual(2, arretes.Cas.Count); Assert.IsTrue(arretes.Cas.All(c => c.Lot != null)); Assert.AreEqual(2, arretes.Cas.Select(c => c.Cle).Distinct().Count());
-            Assert.IsNotNull(tout.Alertes.Single(a => a.Sorte == "offre").Cas[0].Proposition); Assert.IsNotNull(tout.Alertes.Single(a => a.Sorte == "guerre").Cas[0].Guerre);
+            Assert.IsNotNull(tout.Alertes.Single(a => a.Sorte == "guerre").Cas[0].Guerre);
+            // Où l'on y répond : une décision, un volet, la page d'un pays ; une terre se suffit.
+            (string, string, string)? Mene(string sorte) { var v = tout.Alertes.Single(a => a.Sorte == sorte).Cas[0].Vers; return v == null ? ((string, string, string)?)null : (v.Ou, v.Quoi, v.Sujet); }
+            Assert.AreEqual((Destination.DECISION, "offre:0", (string)null), Mene("offre")); Assert.AreEqual((Destination.VOLET, Destination.DIPLOMATIE, (string)null), Mene("guerre")); Assert.AreEqual((Destination.PAGE, PageServie.PAYS, "grande-10"), Mene("menace")); Assert.IsNull(Mene("famine"));
         }
 
         [Test] public void Les_nouvelles_vont_de_la_plus_recente_a_la_plus_ancienne_et_un_jour_calme_n_a_rien()
@@ -47,6 +50,7 @@ namespace Forge.Pont.Tests
             foreach (string cle in nouvelle.Keys) Refuse(Avec("nouvelles", new List<object> { Sans(nouvelle, cle) }), cle);
             Refuse(Avec("alertes", new List<object> { new Dictionary<string, object>(alerte) { ["sorte"] = "lepre" } }), "sorte"); Refuse(Avec("alertes", new List<object> { new Dictionary<string, object>(alerte) { ["gravite"] = "grave" } }), "gravite");
             Refuse(Avec("alertes", new List<object> { new Dictionary<string, object>(alerte) { ["cas"] = new List<object>() } }), "cas");
+            Refuse(Avec("alertes", new List<object> { new Dictionary<string, object>(alerte) { ["cas"] = new List<object> { new Dictionary<string, object>(cas) { ["vers"] = new Dictionary<string, object> { ["ou"] = "nulle part", ["quoi"] = "x", ["sujet"] = null } } } } }), "vers.ou");
             Assert.IsTrue(essais >= 30); Assert.IsFalse(ClientAlertes.Relire(ClientProvinceTests.Ecrire(brute), "grande-3").Presente, "les alertes d'une autre maison sont lues");
         }
     }

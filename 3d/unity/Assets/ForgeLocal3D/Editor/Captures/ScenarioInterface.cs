@@ -45,12 +45,13 @@ namespace ForgeLocal3D.Captures
         }
 
         [ScenarioDeCapture(GROUPE, "03-pays", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P03(Camera c) => Page(PagesDuPays.PAYS);
-        [ScenarioDeCapture(GROUPE, "04-economie", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P04(Camera c) => Page(PagesDuPays.ECONOMIE);
+        [ScenarioDeCapture(GROUPE, "04-economie", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P04(Camera c) => Page(PagesDuPays.ECONOMIE, PagesDuPays.RESERVES);
+        [ScenarioDeCapture(GROUPE, "04-tresor", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P04b(Camera c) => Page(PagesDuPays.ECONOMIE, PagesDuPays.TRESOR);
         [ScenarioDeCapture(GROUPE, "05-terres", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P05(Camera c) => Page(PagesDuPays.TERRES, "Vos terres");
         [ScenarioDeCapture(GROUPE, "06-vassaux", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P06(Camera c) => Page(PagesDuPays.TERRES, "Vos vassaux");
         [ScenarioDeCapture(GROUPE, "07-armees", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P07(Camera c) => Page(PagesDuPays.ARMEES);
-        [ScenarioDeCapture(GROUPE, "08-diplomatie", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P08(Camera c) => Page(PagesDuPays.DIPLOMATIE, "Vos affaires");
-        [ScenarioDeCapture(GROUPE, "09-les-pays", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P09(Camera c) => Page(PagesDuPays.DIPLOMATIE, "Les pays");
+        [ScenarioDeCapture(GROUPE, "08-diplomatie", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P08(Camera c) => Page(PagesDuPays.DIPLOMATIE, PagesDuPays.AFFAIRES);
+        [ScenarioDeCapture(GROUPE, "09-les-pays", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P09(Camera c) => Page(PagesDuPays.DIPLOMATIE, PagesDuPays.LES_PAYS);
         [ScenarioDeCapture(GROUPE, "10-chantiers", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P10(Camera c) => Page(PagesDuPays.CHANTIERS);
         [ScenarioDeCapture(GROUPE, "11-chronique-chez-vous", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P11(Camera c) => Page(PagesDuPays.CHRONIQUE, "Chez vous");
         [ScenarioDeCapture(GROUPE, "12-chronique-le-monde", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P12(Camera c) => Page(PagesDuPays.CHRONIQUE, "Le monde");
@@ -147,7 +148,7 @@ namespace ForgeLocal3D.Captures
         [ScenarioDeCapture(GROUPE, "26-paix", Largeur = LARGEUR, Hauteur = HAUTEUR)]
         static IEnumerator Paix(Camera camera)
         {
-            var (_, cabinet, _) = ScenarioAccueil.Lire(); cabinet.Armee.Choisir(null); for (var p = Page(PagesDuPays.DIPLOMATIE, "Vos affaires"); p.MoveNext();) yield return p.Current;
+            var (_, cabinet, _) = ScenarioAccueil.Lire(); cabinet.Armee.Choisir(null); for (var p = Page(PagesDuPays.DIPLOMATIE, PagesDuPays.AFFAIRES); p.MoveNext();) yield return p.Current;
             Cliquer(Bouton(cabinet.Volet.Cadre, PageDeProvince.PAIX)); for (var a = AttentesDeCapture.Jusqua(() => cabinet.Volet.Montree == cabinet.Paix.Page && cabinet.Paix.Devis != null, () => "la paix ne s'ouvre pas au volet, sur « " + cabinet.Volet.Montree?.Nom + " »"); a.MoveNext();) yield return null;
             for (var f = Finir("la paix"); f.MoveNext();) yield return f.Current;
         }
@@ -168,10 +169,10 @@ namespace ForgeLocal3D.Captures
             var (_, cabinet, _) = ScenarioAccueil.Lire(); string adverse = cabinet.Paix.Adverse; for (var o = Ordonner(cabinet.Volet.Cadre, PageDePaix.PROPOSER); o.MoveNext();) yield return o.Current;
             // La paix part le lendemain, l'autre y répond le jour d'après, et sa réponse vaut le suivant.
             for (var p = Passer(3); p.MoveNext();) yield return p.Current;
-            for (var a = AttentesDeCapture.Jusqua(() => !Etat().Guerres.Any() && Etat().Treves.Any(t => t.Avec(Etat().Maison) == adverse), () => "la paix n'est pas signée : " + Etat().Guerres.Count() + " guerre, " + Etat().Offres.Count() + " offre en attente"); a.MoveNext();) yield return null;
+            for (var a = AttentesDeCapture.Jusqua(() => !Etat().Guerres.Any() && Etat().Treves.Any(t => t.Avec(Etat().Maison) == adverse), () => "la paix n'est pas signée : " + Etat().Guerres.Count() + " guerre"); a.MoveNext();) yield return null;
             // L'hommage prêté lie les deux pays : la carte et la page le disent.
             for (var a = AttentesDeCapture.Jusqua(() => Etat().Suzerain?.Maison == adverse, () => "l'hommage prêté ne donne pas de suzerain : " + Etat().Suzerain); a.MoveNext();) yield return null;
-            for (var p = Page(PagesDuPays.DIPLOMATIE, "Vos affaires"); p.MoveNext();) yield return p.Current;
+            for (var p = Page(PagesDuPays.DIPLOMATIE, PagesDuPays.AFFAIRES); p.MoveNext();) yield return p.Current;
         }
         static string Avis(PageDePaix paix) => paix.Devis.Accepte + ", " + paix.Devis.Total.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + " points, refus « " + paix.Devis.Refus + " »";
 

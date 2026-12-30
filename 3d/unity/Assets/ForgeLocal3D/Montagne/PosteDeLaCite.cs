@@ -42,10 +42,10 @@ namespace Forge.Montagne
             Ecran = new EcranDuPays(transform, LecturePartie.Locale(port), temps, Depot.Local(port, () => Ecran?.Etat.Maison), NomsDesTerres.Local(port)); var toile = Ecran.Cadre; var main = Ecran.Main; if (FindFirstObjectByType<EventSystem>() == null) new GameObject("Événements de la cité", typeof(EventSystem), typeof(InputSystemUIInputModule));
 
             Pages = new PagesDeLaVille(Etat, new MainDansLaVille { Suivre = Parcourir, Viser = Mener, Passant = Suivre, Choisir = Etat.Choisir, Ordonner = Ordonner, Consigner = (json, nom) => consignes.Enqueue((json, nom)), Ouvrir = nom => Volet.Ouvrir(nom) });
-            duPays = new PagesDuPays(Ecran.Etat, main, Couleur).Pages; Volet = new Volet(toile, duPays, Pages.Pages) { Change = Tourner }; Paix = new PageDePaix(Ecran.Etat, main, PageDePaix.Locale(port)); Affaires = new ListeDesAffaires(toile, Ecran.Etat, main);
+            var pages = new PagesDuPays(Ecran.Etat, main); duPays = pages.Pages; Volet = new Volet(toile, duPays, Pages.Pages) { Change = Tourner }; Paix = new PageDePaix(Ecran.Etat, main, PageDePaix.Locale(port)); Affaires = new ListeDesAffaires(toile, Ecran.Etat, main);
             Barre = new BarreDeLaCite(toile, () => Volet.Basculer(PagesDeLaVille.VILLE), Revenir, Construire, Regarder, () => camera.Basculer());
 
-            main.Voir = null; main.Garder = Garder; main.Ouvrir = nom => Volet.Ouvrir(nom); main.Onglet = Volet.Choisir; main.Recrire = Volet.Recrire; main.Paix = adverse => { Paix.Ouvrir(adverse); Volet.Montrer(Paix.Page); }; main.Chantier = MenerAuChantier;
+            main.Voir = null; main.Garder = Garder; main.Ouvrir = Volet.Ouvrir; main.Pays = maison => Volet.Montrer(pages.Regarder(maison), true); main.Onglet = Volet.Choisir; main.Recrire = Volet.Recrire; main.Paix = adverse => { Paix.Ouvrir(adverse); Volet.Montrer(Paix.Page); }; main.Chantier = MenerAuChantier;
             main.Armee = id => { var a = Ecran.Etat.Ordres?.Armees.FirstOrDefault(x => x.Identifiant == id); if (a != null) Garder(a.CellId); }; Ecran.Mener = Repondre;
             Ecran.Vue.Regler(new Geste(ENSEMBLE, "Cabinet/centrer", () => camera.VueDEnsemble(false), new Bulle(ENSEMBLE, "Montre la ville entière, son château et la vallée.", "F"))); Voiler(); Afficher();
         }

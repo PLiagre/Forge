@@ -8,7 +8,9 @@ import json
 from pathlib import Path
 
 from sim import batiments as B, guerre as G, jauges as J, paix as P, raisons as R
-from sim.tests.test_alertes import CHAMBERY, FRANCE, JOUR, NOURRITURE, PARIS, SAVOIE, _affamee, _assiegee, _calme, _chantier, _evenement, _malade
+from sim.pages import noms_des_pages
+from sim.tests.test_alertes import (CHAMBERY, FRANCE, JOUR, MILAN, PARIS, SAVOIE, _affamee, _appelee, _assiegee, _calme, _chantier,
+                                    _evenement, _malade)
 from sim.tests.test_carte_servie import _service_local
 from sim.tests.test_monde import requete_service
 from sim.tests.test_registre import _mur_en_chantier
@@ -20,16 +22,22 @@ CIBLES = {
     "guerres": "/guerres",
     "ordres": f"/guerres/ordres?maison={SAVOIE}&cell={PARIS}",
     "paix": f"/guerres/paix?maison={SAVOIE}&cible={FRANCE}",
-    "evenement": f"/evenement?maison={SAVOIE}",
+    "decisions": f"/decisions?maison={SAVOIE}",
     "alertes": f"/alertes?maison={SAVOIE}",
     "registre": f"/registre?maison={SAVOIE}",
     "temps": f"/temps?cell={CHAMBERY}",
+    "page_affaires": f"/page?maison={SAVOIE}&nom=affaires",
+    "page_pays_du_monde": f"/page?maison={SAVOIE}&nom=pays_du_monde",
+    "page_pays": f"/page?maison={SAVOIE}&nom=pays&sujet={MILAN}",
+    "page_tresor": f"/page?maison={SAVOIE}&nom=tresor",
+    "page_bandeau": f"/page?maison={SAVOIE}&nom=bandeau",
 }
 
 
 def _partie(depart):
     """Une caserne debout, une armée levée, des points à dépenser ; la France, en guerre pour une terre disputée, assiège un vassal,
-    marche sur Chambéry et offre la paix ; Chambéry a faim et la fièvre court ; le mur du château monte, une forge attend des bras."""
+    marche sur Chambéry et offre la paix ; la Bourgogne, alliée, appelle contre Milan ; Chambéry a faim et la fièvre court ; le mur du
+    château monte, une forge attend des bras."""
     monde = _calme(depart)
     monde.maison_du_joueur = SAVOIE
     regles = J.charger_regles()
@@ -41,6 +49,7 @@ def _partie(depart):
     monde.armees = [*monde.armees, G.Armee(8, FRANCE, PARIS, 0, ((PARIS, 0, 2500),), 1e5, 50, (CHAMBERY, 0), G.chemin(monde, PARIS, CHAMBERY)),
                     G.Armee(9, SAVOIE, CHAMBERY, 0, ((CHAMBERY, 0, 1400),), 1400 * 2.5 * 18, 50)]
     monde.propositions = [P.Proposition(0, 90, FRANCE, SAVOIE, P.Termes(P.Part(grain_kg=30000.0), P.Part(), 5), JOUR - 3)]
+    _appelee(monde)
     _malade(monde)
     _mur_en_chantier(monde)
     _chantier(monde, "sans_bras")
@@ -69,10 +78,15 @@ def test_les_reponses_figees_des_tests_d_unity_sont_celles_du_service():
     assert [(p["de"], p["a"], p["etat"]) for p in guerres["propositions"]] == [(FRANCE, SAVOIE, P.EN_ATTENTE)]
     # Une guerre déclarée en jeu n'a pas de nom, seulement une raison : la table de 1400 nomme les siennes.
     assert [(g["raison"]["nom"], g["raison"]["regle"]) for g in guerres["guerres"] if g["defenseur"] == SAVOIE] == [(None, R.REGLE_TERRE_DISPUTEE)]
-    assert guerres["treves"] and lues["evenement"]["evenement"]["choix"] and lues["paix"]["avis"]["raisons"]
+    assert guerres["treves"] and lues["paix"]["avis"]["raisons"]
+    decisions = {d["cle"].partition(":")[0]: d for d in lues["decisions"]["decisions"]}
+    assert set(decisions) == {"evenement", "offre", "demande", "guerre"} and all(len(d["choix"]) > 1 for d in decisions.values())
+    assert {lues[p]["page"] for p in lues if p.startswith("page_")} == set(noms_des_pages())
+    for nom in (p for p in lues if p.startswith("page_")):
+        assert any(s["rangees"] for s in lues[nom]["sections"]), nom
     assert ordres["levee"]["refus"] is None and ordres["armees"][0]["marche"]["refus"] is None
     assert {x["arret"] for x in lues["registre"]["chantiers"]} == {None, "sans bras"}
-    assert {"siege", "attaque", "famine", "fievre", "chantier", "offre", "evenement"} <= {a["sorte"] for a in lues["alertes"]["alertes"]}
+    assert {"siege", "attaque", "famine", "fievre", "chantier", "offre", "evenement", "appel"} <= {a["sorte"] for a in lues["alertes"]["alertes"]}
     assert json.loads(FIGEE.read_text(encoding="utf-8")) == lues
 
 

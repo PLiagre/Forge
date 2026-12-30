@@ -7,12 +7,20 @@ using static Forge.Pont.Champs;
 
 namespace Forge.Pont
 {
-    // Une guerre déclarée : sa cause telle que le monde la dit (nulle : aucune ne lui est connue) et le jour où elle s'épuiserait sans nouvelle avancée.
+    // Un allié entré dans une guerre : la tête du camp qu'il a rejoint, et depuis quel jour du monde.
+    public sealed class AllieEnGuerre { public string Maison, Tete; public long Depuis; }
+    // Une guerre déclarée : sa cause telle que le monde la dit (nulle : aucune ne lui est connue), ceux qui l'ont rejointe, et le jour où elle s'épuiserait sans nouvelle avancée.
+    // L'agresseur et le défenseur mènent chacun leur camp : la paix se fait entre eux.
     public sealed class GuerreEnCours
     {
-        public long Identifiant, Debut; public string Agresseur, Defenseur, Cause, Texte; public DateDuMonde Epuisement;
-        // L'autre camp, vu de cette maison ; nul si elle n'est ni l'un ni l'autre.
-        public string Adversaire(string maison) => Agresseur == maison ? Defenseur : Defenseur == maison ? Agresseur : null;
+        public long Identifiant, Debut; public string Agresseur, Defenseur, Cause, Texte; public DateDuMonde Epuisement; public List<AllieEnGuerre> Allies = new List<AllieEnGuerre>();
+        // La tête du camp où cette maison se bat ; nulle si elle n'est d'aucun.
+        public string Tete(string maison) => maison == null ? null : maison == Agresseur || maison == Defenseur ? maison : Allies.FirstOrDefault(a => a.Maison == maison)?.Tete;
+        // La tête de l'autre camp, vue de cette maison ; nulle si elle n'est d'aucun.
+        public string Adversaire(string maison) { string tete = Tete(maison); return tete == null ? null : tete == Agresseur ? Defenseur : Agresseur; }
+        public bool Mene(string maison) => maison != null && (maison == Agresseur || maison == Defenseur);
+        // Ces deux maisons s'y battent l'une contre l'autre.
+        public bool Oppose(string une, string autre) => Tete(une) is string ici && Tete(autre) is string la && ici != la;
     }
     public sealed class TreveLue { public long Identifiant; public string Une, Autre, Cause; public DateDuMonde Fin; public string Avec(string maison) => Une == maison ? Autre : Autre == maison ? Une : null; }
     // Un siège : la place, qui l'assiège, qui la tient, le tick où il s'est ouvert, ses habitants d'alors et ceux qui restent ; puis ses défenseurs, ses murs, ses brèches et
@@ -20,15 +28,13 @@ namespace Forge.Pont
     public sealed class SiegeLu { public long CellId, Debut, Habitants, Restent, Garnison, MursM, Breches; public bool Muree; public string Assiegeant, Defenseur; public TravauxDuSiege Travaux; }
     // Ce qu'un côté cède dans une paix : des terres, du grain, son hommage.
     public sealed class PartDePaix { public List<int> Terres = new List<int>(); public double GrainKg; public bool Hommage; public bool Vide => Terres.Count == 0 && GrainKg <= 0 && !Hommage; }
-    // Une paix proposée par `De` à `A`. `Donne` et `Recoit` sont vus de son auteur.
-    public sealed class PropositionLue { public long Identifiant, Guerre, Tick, TreveAnnees; public string De, A, Etat; public PartDePaix Donne, Recoit; public bool EnAttente => Etat == "en_attente"; }
 
-    // Les affaires de guerre du monde au jour servi (`GET /guerres`) : les guerres, les sièges, les batailles, les trêves et les paix proposées. La carte lit de la
-    // même réponse les armées et les places prises (`ClientGuerre`).
+    // Les affaires de guerre du monde au jour servi (`GET /guerres`) : les guerres, les sièges, les batailles et les trêves. La carte lit de la même réponse les armées et
+    // les places prises (`ClientGuerre`) ; une paix proposée se lit parmi les décisions du pays (`ClientPage`).
     public sealed class AffairesDeGuerre
     {
         public long Tick; public DateDuMonde Date;
-        public List<GuerreEnCours> Guerres = new List<GuerreEnCours>(); public List<TreveLue> Treves = new List<TreveLue>(); public List<SiegeLu> Sieges = new List<SiegeLu>(); public List<PropositionLue> Propositions = new List<PropositionLue>(); public List<EngagementLu> Batailles = new List<EngagementLu>();
+        public List<GuerreEnCours> Guerres = new List<GuerreEnCours>(); public List<TreveLue> Treves = new List<TreveLue>(); public List<SiegeLu> Sieges = new List<SiegeLu>(); public List<EngagementLu> Batailles = new List<EngagementLu>();
     }
 
     // Une raison d'accepter ou de refuser une paix, et ce qu'elle pèse.
@@ -54,7 +60,6 @@ namespace Forge.Pont
     // Lit GET /guerres et GET /guerres/paix. Une clé absente ou mal formée refuse la réponse en la nommant.
     public sealed class ClientAffaires : IDisposable
     {
-        static readonly string[] ETATS = { "en_attente", "acceptee", "refusee", "caduque" };
         readonly ServiceLocal guerres, paix;
         public ClientAffaires(int port, TimeSpan delai) { guerres = new ServiceLocal(port, delai, "guerres : "); paix = new ServiceLocal(port, delai, "paix : "); }
         public void Dispose() { guerres.Dispose(); paix.Dispose(); }
@@ -70,7 +75,12 @@ namespace Forge.Pont
             foreach (var (o, c) in Objets(r, "guerres"))
             {
                 var (cause, texte) = Raison(o, c + ".raison");
-                lues.Guerres.Add(new GuerreEnCours { Identifiant = ServiceLocal.Entier(o, c + ".identifiant", 0), Agresseur = Texte(o, c + ".agresseur"), Defenseur = Texte(o, c + ".defenseur"), Debut = ServiceLocal.Entier(o, c + ".debut", 0), Cause = cause, Texte = texte, Epuisement = LecteurDesEngagements.Jour(o, c + ".s_epuise_le") });
+                var g = new GuerreEnCours { Identifiant = ServiceLocal.Entier(o, c + ".identifiant", 0), Agresseur = Texte(o, c + ".agresseur"), Defenseur = Texte(o, c + ".defenseur"), Debut = ServiceLocal.Entier(o, c + ".debut", 0), Cause = cause, Texte = texte, Epuisement = LecteurDesEngagements.Jour(o, c + ".s_epuise_le") };
+                foreach (var (a, p) in Objets(o, c + ".allies"))
+                {
+                    var allie = new AllieEnGuerre { Maison = Texte(a, p + ".maison"), Tete = Texte(a, p + ".tete"), Depuis = ServiceLocal.Entier(a, p + ".depuis", 0) }; if (!g.Mene(allie.Tete)) throw ServiceLocal.Refus(p + ".tete", "l'agresseur ou le défenseur", allie.Tete); g.Allies.Add(allie);
+                }
+                lues.Guerres.Add(g);
             }
             foreach (var (o, c) in Objets(r, "treves"))
             {
@@ -85,11 +95,6 @@ namespace Forge.Pont
                     Garnison = ServiceLocal.Entier(o, c + ".garnison", 0), Muree = Vrai(o, c + ".muree"), MursM = ServiceLocal.Entier(o, c + ".murs_m", 0), Breches = ServiceLocal.Entier(o, c + ".breches", 0), Travaux = LecteurDesEngagements.Travaux(Objet(o, c + ".travaux"), c + ".travaux"),
                 });
             foreach (var (o, c) in Objets(r, "batailles")) lues.Batailles.Add(LecteurDesEngagements.Engagement(o, c));
-            foreach (var (o, c) in Objets(r, "propositions"))
-            {
-                var t = Objet(o, c + ".termes"); string etat = Texte(o, c + ".etat"); if (!ETATS.Contains(etat)) throw ServiceLocal.Refus(c + ".etat", string.Join(", ", ETATS), etat);
-                lues.Propositions.Add(new PropositionLue { Identifiant = ServiceLocal.Entier(o, c + ".identifiant", 0), Guerre = ServiceLocal.Entier(o, c + ".guerre", 0), Tick = ServiceLocal.Entier(o, c + ".tick", 0), De = Texte(o, c + ".de"), A = Texte(o, c + ".a"), Etat = etat, TreveAnnees = ServiceLocal.Entier(t, c + ".termes.treve_annees", 0), Donne = Cede(t, c + ".termes.donne"), Recoit = Cede(t, c + ".termes.recoit") });
-            }
             return lues;
         }
 
@@ -106,6 +111,5 @@ namespace Forge.Pont
 
         static List<TerreACeder> ACeder(Dictionary<string, object> r, string chemin) => Objets(r, chemin).Select(t => new TerreACeder { CellId = ServiceLocal.Entier(t.objet, t.chemin + ".cell_id", 0), Habitants = ServiceLocal.Entier(t.objet, t.chemin + ".habitants", 0) }).ToList();
         static (string cause, string texte) Raison(Dictionary<string, object> o, string chemin) { if (Nul(o, chemin)) return (null, null); var r = Objet(o, chemin); return (TexteOuNul(r, chemin + ".nom"), Texte(r, chemin + ".texte")); }
-        static PartDePaix Cede(Dictionary<string, object> o, string chemin) { var p = Objet(o, chemin); return new PartDePaix { Terres = Lots(p, chemin + ".terres"), GrainKg = Kilos(p, chemin + ".grain_kg"), Hommage = Vrai(p, chemin + ".hommage") }; }
     }
 }

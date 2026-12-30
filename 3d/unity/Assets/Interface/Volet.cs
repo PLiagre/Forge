@@ -13,10 +13,10 @@ namespace Forge.Interface
         public Onglet(string nom, string icone, Action<Feuille> ecrire) { Nom = nom; Icone = icone; Ecrire = ecrire; }
     }
 
-    // Une page du volet : son titre, son icône, sa touche au rail, et ses onglets. Un onglet seul ne se montre pas : la page est lui.
+    // Une page du volet : son titre, son icône ou les armes d'un pays, sa touche au rail, et ses onglets. Un onglet seul ne se montre pas : la page est lui.
     public sealed class Page
     {
-        public readonly string Nom, Touche; public readonly IReadOnlyList<Onglet> Onglets; public Func<string> Titre, Icone;
+        public readonly string Nom, Touche; public readonly IReadOnlyList<Onglet> Onglets; public Func<string> Titre, Icone; public Func<Texture> Armes = () => null;
         public Page(string nom, string icone, string touche, params Onglet[] onglets) { Nom = nom; Touche = touche; Onglets = onglets; Titre = () => nom; Icone = () => icone; }
     }
 
@@ -27,7 +27,7 @@ namespace Forge.Interface
     {
         public const string NOM = "Volet", RAIL = "Rail";
         public const float X = 50, Y = 84, LARGEUR = 420, LARGEUR_DU_RAIL = 46, BAS = 12;
-        const float MARGE = 10, PAGE = LARGEUR - 2 * MARGE, BANDE_DES_ONGLETS = 40, PAS_DU_RAIL = 46, ENTRE_DEUX_GROUPES = 8;
+        const float MARGE = 10, PAGE = LARGEUR - 2 * MARGE, BANDE_DES_ONGLETS = 40, PAS_DU_RAIL = 46, ENTRE_DEUX_GROUPES = 8, COTE_DU_SIGNE = Pieces.ENTETE - 12;
 
         public readonly RectTransform Rail, Cadre; readonly RectTransform toile, defilement, contenu, bande; readonly ScrollRect glisse; readonly Feuille feuille; readonly Text titre; readonly RawImage icone; readonly IReadOnlyList<Page> pages;
         readonly List<BoutonIcone> boutons = new List<BoutonIcone>(), onglets = new List<BoutonIcone>(); readonly Dictionary<string, int> choisis = new Dictionary<string, int>(); string iconeMontree; bool aRecrire; float hauteurDeLaToile, echelle;
@@ -69,8 +69,8 @@ namespace Forge.Interface
         {
             var page = pages.First(p => p.Nom == nom); if (onglet != null) for (int i = 0; i < page.Onglets.Count; i++) if (page.Onglets[i].Nom == onglet) choisis[nom] = i; Montrer(page);
         }
-        // Montre une page que le rail ne porte pas : la province choisie, une maison de la ville.
-        public void Montrer(Page page) { if (page == null) throw new ArgumentNullException(nameof(page)); var avant = Montree; Montree = page; if (avant != page) { contenu.anchoredPosition = new Vector2(MARGE, 0); Change(avant); } Cadre.gameObject.SetActive(true); Allumer(); Ecrire(); }
+        // Montre une page que le rail ne porte pas : la province choisie, une maison de la ville. `duHaut` : ce qu'elle regarde a changé, elle se relit depuis son début.
+        public void Montrer(Page page, bool duHaut = false) { if (page == null) throw new ArgumentNullException(nameof(page)); var avant = Montree; Montree = page; if (avant != page || duHaut) contenu.anchoredPosition = new Vector2(MARGE, 0); if (avant != page) Change(avant); Cadre.gameObject.SetActive(true); Allumer(); Ecrire(); }
         public void Fermer() { if (Montree == null) return; var avant = Montree; Montree = null; Cadre.gameObject.SetActive(false); Allumer(); Change(avant); }
         public void Choisir(int onglet) { if (Montree == null || onglet < 0 || onglet >= Montree.Onglets.Count) return; choisis[Montree.Nom] = onglet; contenu.anchoredPosition = new Vector2(MARGE, 0); Ecrire(); }
 
@@ -82,7 +82,8 @@ namespace Forge.Interface
 
         void Ecrire()
         {
-            aRecrire = false; hauteurDeLaToile = toile.rect.height; echelle = titre.pixelsPerUnit; if (Montree == null) return; var page = Montree; string signe = page.Icone(); if (signe != iconeMontree) { iconeMontree = signe; icone.texture = SocleInterface.Planche(signe); } Pieces.Couper(titre, page.Titre(), LARGEUR - 90);
+            aRecrire = false; hauteurDeLaToile = toile.rect.height; echelle = titre.pixelsPerUnit; if (Montree == null) return; var page = Montree; string signe = page.Icone(); var armes = page.Armes(); if (armes != null) { iconeMontree = null; icone.texture = armes; } else if (signe != iconeMontree) { iconeMontree = signe; icone.texture = SocleInterface.Planche(signe); }
+            icone.rectTransform.sizeDelta = new Vector2(armes == null ? COTE_DU_SIGNE : COTE_DU_SIGNE / Blasons.PROPORTION, COTE_DU_SIGNE); Pieces.Couper(titre, page.Titre(), LARGEUR - 90);
             int n = page.Onglets.Count, rang = Rang(page); bool plusieurs = n > 1; if (bande.gameObject.activeSelf != plusieurs) bande.gameObject.SetActive(plusieurs); while (plusieurs && onglets.Count < n) onglets.Add(new BoutonIcone(bande, 40, 32, 22).Placer(onglets.Count * 42, 0));
             for (int i = 0; i < onglets.Count; i++) { int ici = i; onglets[i].Montrer(i < n); if (i < n) onglets[i].Regler(new Geste(page.Onglets[i].Nom, page.Onglets[i].Icone, () => Choisir(ici), new Bulle(page.Onglets[i].Nom)).Tenu(i == rang)); }
             float haut = Pieces.ENTETE + 4 + (plusieurs ? BANDE_DES_ONGLETS : 0); feuille.Commencer(); page.Onglets[rang].Ecrire(feuille); float h = feuille.Finir(8), place = Mathf.Max(160, hauteurDeLaToile - Y - BAS - haut - 2), vue = Mathf.Min(h, place);

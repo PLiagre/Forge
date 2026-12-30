@@ -5187,10 +5187,10 @@ sortes vont de la plus grave à la moins grave :
 
 | gravité | sortes |
 |---|---|
-| `danger` | `siege`, `attaque` (une armée ennemie marche sur un lieu ou s'y tient), `bataille`, `peste`, `famine`, `fievre`, `incendie`, `guerre`, `perte`, `defaite` |
-| `attention` | `evenement`, `vivres`, `grenier` (vide, ou trop bas pour les chantiers ouverts), `reserve`, `chantier` |
-| `information` | `offre` (une paix proposée) |
-| `bonne` | `victoire`, `prise`, `acheve` |
+| `danger` | `siege`, `attaque` (une armée ennemie marche sur un lieu ou s'y tient), `bataille`, `peste`, `famine`, `fievre`, `incendie`, `guerre`, `appel` (un allié attaqué, un protégé), `perte`, `defaite` |
+| `attention` | `evenement`, `menace` (un pays qui convoite une terre et que rien ne retient plus), `vivres`, `grenier` (vide, ou trop bas pour les chantiers ouverts), `reserve`, `chantier`, `rupture` (une promesse finie) |
+| `information` | `offre` (une paix proposée), `pacte` (une alliance proposée) |
+| `bonne` | `alliance`, `cadeau`, `victoire`, `prise`, `acheve` |
 
 Chaque sorte présente porte son nombre de cas et les cas eux-mêmes, le plus
 pressant d'abord : la phrase entière (`dit`), la même chose en deux mots
@@ -5198,6 +5198,9 @@ pressant d'abord : la phrase entière (`dit`), la même chose en deux mots
 la cause dure. Un compte nul s'y dit en mots (« vide », « aujourd'hui »,
 « dernier jour »), jamais « 0 jour ». La guerre, la peste et la famine se signalent aussi chez les vassaux
 (`tenue`) ; le grain, les chantiers et les armées, chez la maison seule.
+
+Un cas qui mène ailleurs qu'à une terre porte `vers` : `{ou, quoi, sujet}`, la même
+destination qu'une page servie (« Les pages servies »).
 
 Une phrase donne à un pays son article (« la France déclare la guerre au
 Portugal ») : celui de son premier mot dans `data/articles.toml`
@@ -5235,6 +5238,43 @@ Une ville dessinée est la seule à avoir la fièvre et à brûler.
   les provinces : ce qui s'y bâtit (`ouvrage`, son code), la part faite, les
   jours qui restent avec tous leurs bras, et ce qui les a arrêtés au dernier
   jour. Les alertes lisent la même liste.
+
+## Les pages servies et les décisions, vue dérivée
+
+Une page du pays est écrite par le monde et dessinée par l'écran : la vue n'y décide ni un
+nombre, ni un mot, ni un refus. `sim/pages.py` en tient le vocabulaire et la lecture ; chaque
+matière a son module (`diplomatie_servie.py`, `tresor_servi.py`, `decisions_servies.py`). Lire
+une page ne change rien au monde.
+
+`GET /page?maison=M&nom=N[&sujet=S]` : `{maison, tick, date, page, sujet, titre, icone, ecu,
+sections}`. Les pages : `affaires` (ce qui attend une réponse, les guerres et leurs camps, les
+alliés qu'on peut appeler, qui convoite le pays et ce qui l'en retient, les promesses, les
+trêves), `pays_du_monde`, `pays` (`sujet`, la maison lue : ce qu'elle pense de vous et pourquoi,
+ses forces, ses liens, qui viendrait si l'un attaquait l'autre), `tresor` (« La monnaie »), `bandeau` (une
+rangée par case du haut de l'écran). Une page inconnue, une maison ou un sujet inconnus
+reçoivent 404 ; un paramètre de trop, double ou absent, 400.
+
+- **Une section** : `titre`, `droite` (ce que sa dernière colonne compte), `vide` (ce qu'on y lit
+  sans rangée), `forme` (`liste` ; `mesure`, un grand chiffre ; `reglage`, un choix parmi
+  plusieurs), `rangees`, `gestes`.
+- **Une rangée** : `cle` (elle ne change pas tant que la chose dure), `icone` ou `ecu`, `nom`,
+  `ton`, `cases` (`{icone, texte, ton}`), `part` (une jauge, de 0 à 1), `bulle` (`{titre, phrase,
+  lignes}`), `vers`, `agir` (le geste d'un clic sur la rangée), `gestes`, `choisie`.
+- **Un ton** dit ce qu'un chiffre veut dire, jamais une couleur : `normal`, `bon`, `mauvais`,
+  `attention`, `sourd`, `titre`.
+- **Un geste** : `nom`, `icone`, `libelle`, `bulle`, `refus`, `engage` (l'écran demande
+  confirmation), et soit `intention`, le JSON à déposer tel quel, soit `vers`. Son `refus` vient
+  des mêmes contrôles que le dépôt : ce que la page offre, le dépôt l'accepte.
+- **Une destination** (`vers`) : `{ou, quoi, sujet}`, `ou` valant `page`, `terre` (un `cell_id`),
+  `paix` (composer une paix avec cette maison), `decision` (sa clé) ou `volet` (`armees`,
+  `diplomatie`).
+
+`GET /decisions?maison=M` : tout ce que la maison doit trancher, le plus pressé d'abord, sous
+une seule forme : un événement, une paix proposée, une alliance proposée ou un appel aux armes,
+une guerre qu'on vient de lui déclarer. Chacune porte `cle` (l'écran ne l'ouvre qu'une fois),
+`titre`, `dit`, `jours` (ce qu'il reste pour répondre), `sinon` (ce qui se fait sans réponse),
+ses `rangees`, et ses `choix`, `{geste, cases}`, les cases disant ce que la réponse change :
+les effets annoncés sont ceux du dépôt.
 
 ## La cité
 

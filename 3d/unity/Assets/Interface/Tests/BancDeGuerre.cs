@@ -39,7 +39,7 @@ namespace Forge.Interface.Tests
             foreach (var o in aJeter) if (o != null) Object.DestroyImmediate(o); aJeter.Clear(); ecran = null; Oublier(); if (regle) PlayerPrefs.SetInt(CLE, mener); else PlayerPrefs.DeleteKey(CLE);
         }
         // Ce qui s'est ouvert de lui-même se retient d'un écran à l'autre, et les touches du temps aussi : chaque test repart sans.
-        static void Oublier() { foreach (string champ in new[] { "ouvert", "engagee" }) typeof(EcranDuPays).GetField(champ, BindingFlags.NonPublic | BindingFlags.Static).SetValue(null, null); TouchesDuTemps.Detour = null; }
+        static void Oublier() { FieldInfo Champ(string nom) => typeof(EcranDuPays).GetField(nom, BindingFlags.NonPublic | BindingFlags.Static); Champ("engagee").SetValue(null, null); ((HashSet<string>)Champ("ouvertes").GetValue(null)).Clear(); TouchesDuTemps.Detour = null; }
         protected static Lecture<BatailleLue> Finie(string etat) => Lecture<BatailleLue>.De(new BatailleLue { Etat = etat });
 
         // --- L'écran et le monde -------------------------------------------------------------------------------------------------------------------
@@ -55,7 +55,7 @@ namespace Forge.Interface.Tests
         // Le monde en est là : l'écran le lira à sa prochaine image.
         protected void Monde(string moment, Action<Dictionary<string, object>> changer = null)
         {
-            var partie = BatailleFigee.Partie(moment, changer); var s = partie.Batailles; s.Deposer = json => { Inscrire(commandements, Dire(json)); return repondre(json); };
+            var partie = BatailleFigee.Partie(moment, changer); var s = partie.Service; s.Deposer = json => { Inscrire(commandements, Dire(json)); return repondre(json); };
             s.Achever = id => { Inscrire(demandes, "achever " + id); return achever(id); }; s.Entrer = id => { Inscrire(demandes, "entrer " + id); return entrer(id); }; ecran.Partie = PartieFigee.Lire(partie); armees = BatailleFigee.Armees(moment);
         }
         static void Inscrire(List<string> liste, string quoi) { lock (liste) liste.Add(quoi); }

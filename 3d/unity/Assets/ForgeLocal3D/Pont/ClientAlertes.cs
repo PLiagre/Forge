@@ -12,8 +12,8 @@ namespace Forge.Pont
 
     // Un cas d'une alerte. `Cle` ne change pas tant que sa cause dure ; `Dit` est la phrase entière, `Lieu` et `Mesure` la même chose en deux mots.
     // `Tenue` : à qui est le lieu, nul quand le cas n'en vise aucun des siens. `CellId` et `Rang` : où il mène, nuls d'un fait sans lieu. `Depuis` : le jour du monde où il a
-    // commencé, négatif s'il a précédé le premier.
-    public sealed class CasDAlerte { public string Cle, Dit, Lieu, Mesure, Tenue; public long? CellId, Rang, Depuis, Armee, Bataille, Guerre, Proposition, Lot; }
+    // commencé, négatif s'il a précédé le premier. `Vers` : où l'on y répond, quand ce n'est pas une terre.
+    public sealed class CasDAlerte { public string Cle, Dit, Lieu, Mesure, Tenue; public long? CellId, Rang, Depuis, Armee, Bataille, Guerre, Lot; public Destination Vers; }
 
     // Une sorte d'alerte et ses cas, du plus au moins pressant. `Nombre` les compte tous, même ceux que la réponse ne porte pas.
     public sealed class AlerteLue { public string Sorte, Nom; public Gravite Gravite; public long Nombre; public List<CasDAlerte> Cas = new List<CasDAlerte>(); }
@@ -32,8 +32,8 @@ namespace Forge.Pont
     public sealed class ClientAlertes : IDisposable
     {
         // Les sortes servies : chacune a son icône dans le cabinet.
-        public static readonly IReadOnlyList<string> SORTES = new[] { "siege", "attaque", "bataille", "peste", "famine", "fievre", "incendie", "guerre", "perte", "defaite", "evenement", "vivres", "grenier", "reserve", "chantier",
-            "offre", "paix", "hommage", "victoire", "prise", "acheve" };
+        public static readonly IReadOnlyList<string> SORTES = new[] { "siege", "attaque", "bataille", "peste", "famine", "fievre", "incendie", "guerre", "appel", "perte", "defaite", "evenement", "menace", "vivres", "grenier", "reserve", "chantier",
+            "pacte", "offre", "rupture", "paix", "hommage", "alliance", "cadeau", "victoire", "prise", "acheve" };
         readonly ServiceLocal service;
         public ClientAlertes(int port, TimeSpan delai) { service = new ServiceLocal(port, delai, "alertes : "); }
         public void Dispose() => service.Dispose();
@@ -51,7 +51,7 @@ namespace Forge.Pont
                     a.Cas.Add(new CasDAlerte
                     {
                         Cle = Texte(x, p + ".cle"), Dit = Texte(x, p + ".dit"), Lieu = Texte(x, p + ".lieu"), Mesure = Texte(x, p + ".mesure"), CellId = CompteOuNul(x, p + ".cell_id"), Rang = CompteOuNul(x, p + ".rang"), Depuis = Nul(x, p + ".depuis") ? (long?)null : ServiceLocal.Entier(x, p + ".depuis", long.MinValue),
-                        Tenue = x.ContainsKey("tenue") ? TexteOuNul(x, p + ".tenue") : null, Armee = Visee(x, p, "armee"), Bataille = Visee(x, p, "bataille"), Guerre = Visee(x, p, "guerre"), Proposition = Visee(x, p, "proposition"), Lot = Visee(x, p, "lot"),
+                        Tenue = x.ContainsKey("tenue") ? TexteOuNul(x, p + ".tenue") : null, Armee = Visee(x, p, "armee"), Bataille = Visee(x, p, "bataille"), Guerre = Visee(x, p, "guerre"), Lot = Visee(x, p, "lot"), Vers = x.ContainsKey("vers") ? ClientPage.Vers(x, p + ".vers") : null,
                     });
                 if (a.Cas.Count == 0 || a.Cas.Count > a.Nombre) throw ServiceLocal.Refus(c + ".cas", "de un à " + a.Nombre + " cas", (double)a.Cas.Count);
                 lues.Alertes.Add(a);

@@ -248,6 +248,21 @@ def test_la_page_d_un_pays_dit_ce_que_l_ia_y_lit(affaire, lus):
     assert retenus > 4
 
 
+def test_les_voisins_passent_devant_puis_les_plus_forts(depart, lus):
+    """Un petit voisin compte plus qu'un grand lointain ; dans chaque liste, les plus nombreux en hommes d'abord."""
+    lecture = D.Lecture(depart)
+    page = _document(depart, "pays_du_monde", lus)
+    voisins, grands = ([r["vers"]["sujet"] for r in _section(page, titre)["rangees"]] for titre in ("Vos voisins", "Les grands pays"))
+    assert set(voisins) == {m for m in lecture.pays if m != SAVOIE and lecture.se_touchent(SAVOIE, m)} and len(voisins) > 5
+    for rang in (voisins, grands):
+        assert [lecture.hommes(m) for m in rang] == sorted((lecture.hommes(m) for m in rang), reverse=True)
+    oublies = set(lecture.pays) - {SAVOIE, *voisins, *grands}
+    assert oublies and max(map(lecture.hommes, oublies)) <= lecture.hommes(grands[-1]) and lecture.hommes(voisins[-1]) < lecture.hommes(grands[0])
+    # Ce que chacun écrit est ce qu'il pense du joueur et ses hommes.
+    (milan,) = [r for r in _rangees(page) if r["vers"]["sujet"] == MILAN]
+    assert _nombre(milan["cases"][-2]["texte"]) == round(lecture.opinion(MILAN, SAVOIE)) and _nombre(milan["cases"][-1]["texte"]) == lecture.hommes(MILAN)
+
+
 def test_les_affaires_rassemblent_ce_qui_se_passe(affaire, lus):
     page = _document(affaire, "affaires", lus)
     assert [s["titre"] for s in page["sections"]] == ["À répondre", "Guerres", "Vos alliés et vos guerres", "Qui vous convoite", "Alliances et garanties", "Trêves",

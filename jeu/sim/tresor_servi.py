@@ -37,7 +37,7 @@ def _mesure(lu) -> dict:
 
 
 def _mois(lu) -> dict:
-    """Les lignes du mois passé et celles d'un mois ordinaire, côte à côte, puis leur solde."""
+    """Les lignes du mois passé et celles d'un mois ordinaire, côte à côte, puis ce qui en reste."""
     clos, prevu = ({l["ligne"]: l["florins"] for l in lu[cle]} for cle in ("clos", "prevu"))
     noms = {l["ligne"]: l["nom"] for cle in ("clos", "prevu") for l in lu[cle]}
 
@@ -46,7 +46,7 @@ def _mois(lu) -> dict:
                       infobulle=bulle(nom, compte("Le mois passé", passe, " florins"), compte("Un mois ordinaire", ordinaire, " florins")), **plus)
 
     rangees = [comptes(cle, noms[cle], _ICONES[cle], clos.get(cle, 0), prevu.get(cle, 0)) for cle in _monnaie.LIGNES if cle in noms]
-    rangees.append(comptes("solde", "Solde", I_FLORINS, sum(clos.values()), sum(prevu.values()), ton=TITRE))
+    rangees.append(comptes("reste", "Reste", I_FLORINS, sum(clos.values()), sum(prevu.values()), ton=TITRE))
     return section("Recettes et dépenses", rangees, droite="mois passé · ordinaire")
 
 

@@ -36,8 +36,10 @@ namespace Forge.Interface.Tests
         RectTransform Toile => cabinet.Ecran.Cadre;
         // Le monde a servi la maison du joueur : l'accueil est fermé, l'écran du pays est ouvert.
         void Jouer() { Publier(JOUEUR, new LieuTenu(10, 0)); cabinet.Afficher(); Assert.That(cabinet.Accueil.Ouvert, Is.False, "l'accueil reste ouvert sur une maison servie"); }
-        // La Savoie telle que le vrai service la rend. L'événement qu'elle porte s'ouvre de lui-même ; il se remet à plus tard.
-        void JouerLaSavoie() { cabinet.Partie = PartieFigee.Lire(PartieFigee.Lecture(null, null, PartieFigee.Flux)); cabinet.Afficher(); cabinet.Ecran.Fenetre.Fermer(); cabinet.Afficher(); Assert.That(cabinet.Ecran.Etat.Maison, Is.EqualTo(PartieFigee.SAVOIE)); }
+        // La Savoie telle que le vrai service la rend. Ses décisions s'ouvrent d'elles-mêmes, l'une après l'autre ; elles se remettent à plus tard.
+        void JouerLaSavoie() { cabinet.Partie = PartieFigee.Lire(PartieFigee.Lecture(null, null, PartieFigee.Flux)); PartieFigee.Remettre(cabinet.Ecran, cabinet.Afficher); Assert.That(cabinet.Ecran.Etat.Maison, Is.EqualTo(PartieFigee.SAVOIE)); }
+        // Ce que l'écran a demandé au monde en s'écrivant lui revient, une réponse par image.
+        void Ramasser(Func<bool> pret) { double t = 1; var avant = System.Threading.SynchronizationContext.Current; System.Threading.SynchronizationContext.SetSynchronizationContext(null); try { PartieFigee.Attendre(() => { cabinet.Ecran.Lire(t += .001); cabinet.Afficher(); return pret(); }); } finally { System.Threading.SynchronizationContext.SetSynchronizationContext(avant); } }
         static object VitesseDemandee(HorlogeDeCarte horloge) => typeof(HorlogeDeCarte).GetField("vitesseDemandee", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(horloge);
         RectTransform[] Feuillets() => Toile.GetComponentsInChildren<RectTransform>().Where(t => t.name == "Infobulle").ToArray();
         static void Survoler(Component sur, Vector2 point) => ExecuteEvents.Execute(sur.gameObject, new PointerEventData(null) { position = point }, ExecuteEvents.pointerEnterHandler);
@@ -390,7 +392,7 @@ namespace Forge.Interface.Tests
         // Le bandeau nomme le pays comme le monde le nomme, et chaque cellule porte une valeur servie ; ce qui n'est pas servi s'écrit « — ».
         [Test] public void Le_bandeau_dit_le_pays_et_ce_qu_il_possede()
         {
-            JouerLaSavoie(); var bandeau = cabinet.Ecran.Bandeau; var etat = cabinet.Ecran.Etat; Assert.That(etat.Nom, Is.Not.Null.And.Not.Empty); Assert.That(bandeau.NomEcrit, Is.EqualTo(etat.Nom)); Assert.That(BandeauDuMonde.CELLULES.Count(), Is.EqualTo(9));
+            JouerLaSavoie(); var bandeau = cabinet.Ecran.Bandeau; var etat = cabinet.Ecran.Etat; Assert.That(etat.Nom, Is.Not.Null.And.Not.Empty); Assert.That(bandeau.NomEcrit, Is.EqualTo(etat.Nom)); Assert.That(BandeauDuMonde.CELLULES.Count(), Is.EqualTo(10)); Ramasser(() => bandeau.Valeur("Trésor") != MotsDuPays.ABSENTE);
             foreach (string cellule in BandeauDuMonde.CELLULES) Assert.That(bandeau.Valeur(cellule), Is.Not.EqualTo(MotsDuPays.ABSENTE).And.Not.Empty, cellule + " sans valeur"); Assert.That(bandeau.Valeur("Habitants"), Is.EqualTo(TexteDuMonde.Nombre(etat.Terres.Habitants)));
             Jouer(); foreach (string cellule in BandeauDuMonde.CELLULES) Assert.That(bandeau.Valeur(cellule), Is.EqualTo(MotsDuPays.ABSENTE), cellule + " garde la valeur d'un autre pays");
         }

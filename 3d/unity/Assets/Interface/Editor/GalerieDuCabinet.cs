@@ -88,7 +88,7 @@ namespace Forge.Interface.Editor
         public static EcranDuPays Poser(RectTransform toile, LecturePartie partie, double vitesse, int taille = 100)
         {
             Fond(toile); var ecran = new EcranDuPays(null, partie, Temps(vitesse)); var ici = toile.GetComponent<Canvas>(); ecran.Toile.renderMode = RenderMode.ScreenSpaceCamera; ecran.Toile.worldCamera = ici.worldCamera; ecran.Toile.planeDistance = ici.planeDistance / 2; var echelle = ecran.Objet.GetComponent<CanvasScaler>(); echelle.enabled = false; echelle.referenceResolution = EcranDuPays.REFERENCE * 100 / taille; echelle.enabled = true; Canvas.ForceUpdateCanvases();
-            ecran.Etat.LireLeNom = PartieFigee.NomDuLieu; ecran.Vue.Regler(new Geste("Ma capitale", "Cabinet/centrer", () => { }, "x")); ecran.Vue.Montrer(true); return ecran;
+            ecran.Etat.LireLeNom = PartieFigee.NomDuLieu; ecran.Vue.Regler(new Geste("Ma capitale", "Cabinet/centrer", () => { }, "x")); ecran.Vue.Montrer(true); ecran.Main.Page = PartieFigee.Page; return ecran;
         }
 
         // Le choix du pays, avant toute partie.
@@ -101,7 +101,7 @@ namespace Forge.Interface.Editor
         // La carte au jeu : l'écran du pays et une page, les affaires en cours, l'armée tenue, la légende du mode et la ville ; à sa taille ordinaire, et à la plus grande du menu.
         static void LaCarte(RectTransform toile, int taille)
         {
-            var partie = PartieFigee.Lire(PartieFigee.Lecture(null, null, PartieFigee.Flux)); var (ecran, volet) = Ecran(toile, partie, 2, taille); ecran.Afficher(PartieFigee.Carte(), PartieFigee.Armees(), DU_PAYS); ecran.Fenetre.Fermer(); ecran.Afficher(PartieFigee.Carte(), PartieFigee.Armees(), DU_PAYS);
+            var partie = PartieFigee.Lire(PartieFigee.Lecture(null, null, PartieFigee.Flux)); var (ecran, volet) = Ecran(toile, partie, 2, taille); var terres = PartieFigee.Carte(); var armees = PartieFigee.Armees(); PartieFigee.Remettre(ecran, () => ecran.Afficher(terres, armees, DU_PAYS));
             ecran.Alertes.Annoncer("AlertesEtOrdres/incendie", "Incendie", "Incendie à Chambéry : 3 maisons brûlées", Ton.Mauvais, null); ecran.Alertes.Afficher(1); volet.Ouvrir(PagesDuPays.PAYS); new ListeDesAffaires(ecran.Cadre, ecran.Etat, ecran.Main).Afficher();
             var legende = new LegendeDeCarte(ecran.Cadre, _ => { }, m => new Bulle(m.ToString())); legende.Tenir(ModeDeCarte.Vivres); legende.Ecrire(ModeDeCarte.Vivres, new EchelleDuMode(true, new[] { SocleInterface.Couleur("braise"), SocleInterface.Couleur("ambre"), SocleInterface.Couleur("mousse") }, "0", "6 mois", "1 an"), null); new BoutonDeLaVille(ecran.Cadre, () => partie, (_, __) => true).Afficher();
             if (taille > 100) { var fiche = new FicheDArmee(ecran.Cadre, ecran.Etat, ecran.Main, (maison, cellule) => PartieFigee.Ordres()); fiche.Choisir(9); fiche.Afficher(); }
@@ -125,19 +125,19 @@ namespace Forge.Interface.Editor
         // La province de la capitale et une terre d'ailleurs, l'armée tenue et sa marche, les affaires en cours.
         static void LaProvince(RectTransform toile)
         {
-            Fond(toile); var etat = PartieFigee.Etat(); var main = new MainDuJoueur(); new BandeauDuMonde(toile, etat, main).Afficher(new Color(.56f, .53f, .72f)); new BlocDuTemps(toile, etat, Temps(0)).Afficher(); new ListeDesAffaires(toile, etat, main).Afficher(9);
+            Fond(toile); var etat = PartieFigee.Etat(); var main = PartieFigee.Main(); new BandeauDuMonde(toile, etat, main).Afficher(new Color(.56f, .53f, .72f)); new BlocDuTemps(toile, etat, Temps(0)).Afficher(); new ListeDesAffaires(toile, etat, main).Afficher(9);
             Page Province(string nom) { var lecture = new LectureDeProvince((c, m) => PartieFigee.Province(nom)); lecture.Choisir(PartieFigee.Province(nom).Donnees.CellId); PartieFigee.Attendre(() => { lecture.Pas(PartieFigee.SAVOIE, 0); return lecture.Montree != null; }); return new PageDeProvince(etat, main, lecture, _ => "montagne", _ => new Color(.56f, .53f, .72f)).Page; }
             new Volet(toile, new PagesDuPays(etat, main).Pages).Montrer(Province("chambery")); var autre = SocleInterface.Cadre(toile, "Ailleurs", 440, 0, 470, HAUTEUR); var seconde = Province("france"); new Volet(autre, new[] { seconde }).Montrer(seconde);
             var troisieme = SocleInterface.Cadre(toile, "Ses lieux", 880, 0, 470, HAUTEUR); var lieux = Province("vassal"); var volet = new Volet(troisieme, new[] { lieux }); volet.Montrer(lieux); volet.Choisir(1);
             var fiche = new FicheDArmee(toile, etat, main, (maison, cellule) => PartieFigee.Ordres()); fiche.Choisir(9); fiche.Viser(10322); PartieFigee.Attendre(() => { fiche.Afficher(); return fiche.Marche != null; });
         }
 
-        // Ce qui se décide dans la petite fenêtre : un événement, une paix reçue, une guerre à confirmer ; et le menu.
+        // Ce qui se décide dans la petite fenêtre : tout ce que le pays doit trancher, et une guerre à confirmer ; et le menu.
         static void LesDecisions(RectTransform toile)
         {
-            Fond(toile); var etat = PartieFigee.Etat(); var main = new MainDuJoueur(); RectTransform Coin(string nom, float x, float y) => SocleInterface.Cadre(toile, nom, x, y, 480, 420);
-            new FenetreAChoix(Coin("Événement", 40, 60), etat, main).Trancher(etat.Evenement); new FenetreAChoix(Coin("Paix reçue", 540, 60), etat, main).Repondre(etat.Offres.First());
-            var guerre = new FenetreAChoix(Coin("Guerre", 40, 480), etat, main); main.Demander = guerre.Demander; main.Confirmer("g", PageDeProvince.DECLARER, "AlertesEtOrdres/defi", null, "{}", "Guerre", null, new Bulle("Milan").Ligne("Habitants", "1 210 400").Ligne("Hommes à lever", "9 800"));
+            Fond(toile); var etat = PartieFigee.Etat(); var main = PartieFigee.Main(); RectTransform Coin(string nom, float x, float y) => SocleInterface.Cadre(toile, nom, x, y, 470, 520); int i = 0;
+            foreach (var d in etat.Decisions.Decisions) { new FenetreAChoix(Coin(d.Titre, 5 + i % 4 * 478, 5 + i / 4 * 540), etat, main).Decider(d.Cle); i++; }
+            var guerre = new FenetreAChoix(Coin("Guerre", 5, 560), etat, main); main.Demander = guerre.Demander; main.Confirmer("g", PageDeProvince.DECLARER, "AlertesEtOrdres/defi", null, "{}", "Guerre", null, new Bulle("Milan").Ligne("Habitants", "1 210 400").Ligne("Hommes à lever", "9 800"));
             var menu = new MenuDuJeu(toile, _ => { }, () => { }); menu.Ouvrir();
         }
 
@@ -150,7 +150,7 @@ namespace Forge.Interface.Editor
         // Quatre pages côte à côte, chacune dans une toile de sa largeur.
         static void LesPages(RectTransform toile, int premiere)
         {
-            Fond(toile); var etat = PartieFigee.Etat(); var tout = new PagesDuPays(etat, new MainDuJoueur()).Pages.SelectMany(p => p.Onglets.Select(o => (p, o))).Skip(premiere).Take(4).ToList();
+            Fond(toile); var etat = PartieFigee.Etat(); var pages = new PagesDuPays(etat, PartieFigee.Main()); var tout = pages.Pages.Append(pages.Regarder(PartieFigee.MILAN)).SelectMany(p => p.Onglets.Select(o => (p, o))).Skip(premiere).Take(4).ToList();
             for (int i = 0; i < tout.Count; i++) { var (page, onglet) = tout[i]; var cadre = SocleInterface.Cadre(toile, page.Nom, i * 478, 0, 470, HAUTEUR); new Volet(cadre, new[] { page }).Ouvrir(page.Nom, onglet.Nom); }
         }
 
