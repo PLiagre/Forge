@@ -227,6 +227,12 @@ class Place:
     replient, la cour du château, sinon la place. `maisons` : le milieu de chaque lot d'une ville dessinée.
     """
 
+    __slots__ = (
+        "entree", "cloture", "anneau", "pans", "portes", "noeuds", "voies", "coeur", "refuge", "demi_place", "maisons",
+        "rayon", "longueur_des_murs", "rang_du_noeud", "voisins", "se_voient", "_arbres", "_cotes", "porte_du_chateau",
+        "voie_du_chateau", "voies_du_chateau", "_seuil_du_chateau",
+    )
+
     def __init__(self, entree, cloture, anneau, pans, portes, noeuds, voies, coeur, refuge, demi_place, maisons):
         self.entree, self.cloture, self.anneau, self.pans, self.portes = entree, cloture, anneau, pans, portes
         self.noeuds, self.voies, self.coeur, self.refuge = noeuds, voies, coeur, refuge

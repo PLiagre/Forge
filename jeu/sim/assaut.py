@@ -128,6 +128,12 @@ class Assaut:
     `brulees` : les maisons brûlées, dans l'ordre.
     """
 
+    __slots__ = (
+        "place", "r", "pas_s", "muree", "acharnement", "hauteur_du_mur_m", "pans", "portes", "ouvertes", "ouvre_s",
+        "assaillants", "defenseurs", "garnison", "echelles", "beliers", "machines", "au_pied", "debout", "brulees",
+        "coeur_tenu_s", "submerges", "couloirs", "_tous", "_breches", "guet", "garde", "perces", "passages", "cote", "camp",
+    )
+
     def __init__(self, bataille):
         champ, place = bataille.champ, bataille.champ.place
         self.place, self.r, self.pas_s = place, bataille.regles.assaut, bataille.regles.temps["pas_s"]

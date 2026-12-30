@@ -6651,6 +6651,62 @@ appel, jamais par un dictionnaire construit au chargement du module.
 
 ---
 
+## La partie sauvée
+
+`sim/sauvegarde.py` met le monde en octets et le reprend. Il n'ouvre aucun
+fichier et ne connaît aucun service.
+
+**Ce qui se sauve.** Tout attribut de `World`, par défaut : un attribut ajouté
+dans `World.__init__` se sauve sans qu'on touche à la sauvegarde. Avec lui,
+dans le même pickle, ce que le service tient à côté du monde (le générateur, le
+relevé) : les objets partagés le restent. Une bataille ouverte se sauve telle
+quelle, ses troupes, sa place et son générateur compris. Un attribut posé sur le
+monde sans être déclaré dans `__init__` est refusé à l'écriture.
+
+**Ce qui se recalcule** (`DERIVES`, chacun avec sa raison) :
+
+| attribut | d'où il revient |
+|---|---|
+| `adjacency`, `carte`, `carte_meta`, `attribution_villes`, `parts_cultivees`, `populations_soutenables` | d'un monde chargé de la même carte (le socle), quelle que soit sa graine : la carte et les tables les disent, et le jeu ne les écrit jamais |
+| `_topologie_de_la_carte`, `_index_aretes_par_cellule` | caches que le moteur refait à la demande |
+
+`populations_bourg_amorcage`, `maisons`, `personnages` ou `routes_des_lieux`
+suivent la graine ou le jeu : ils se sauvent.
+
+**Le format.** Trois parties :
+
+1. `FORGE-PARTIE <version> <sha256 de l'en-tête>` ;
+2. l'en-tête, un JSON canonique d'une ligne : `carte` (sha256 de la carte
+   figée), `attributs`, `classes` (les champs de chaque classe nommée, dans
+   l'ordre), `corps` (taille et sha256), `fiche` (le dictionnaire de l'appelant,
+   porté sans être lu) ;
+3. le corps : le pickle (protocole 5), compressé par zlib au niveau 1.
+
+`lire_entete` ne lit que les deux premières lignes et vérifie la taille du
+fichier : de quoi lister des parties sans les charger.
+
+**La version et les refus.** `relire` juge dans cet ordre : la version, la
+carte, les attributs, les champs des classes, la taille et le sha256 du corps,
+puis dépickle. Chaque refus est une `PartieIllisible` au texte montrable : pas
+une partie de Forge ; écrite par une autre version du jeu ; écrite sur une autre
+carte ; fichier abîmé ou incomplet. La version se juge avant tout : le reste
+d'un format à venir n'est pas connu. Des attributs ou des champs qui changent se
+refusent d'eux-mêmes ; `VERSION` se monte quand le sens d'une donnée change sans
+que ses champs changent (le contenu d'un dictionnaire, une unité).
+
+Un fichier de partie peut venir d'un autre joueur : le dépickle ne nomme que les
+classes de l'en-tête, qui doivent être des dataclasses, des NamedTuple ou des
+classes à `__slots__` d'un module du moteur, et `random.Random` et les tableaux
+de `array`. Les attributs de ces classes sont comparés après la lecture : un
+pickle qui écrit sur une classe est refusé, et la classe remise.
+
+**Ce que garde la reprise.** L'identité au bit près : le monde repris, joué
+comme celui qui a continué, garde le même état entier (générateurs, ordre des
+dictionnaires, objets partagés) et publie les mêmes octets, dans le même
+processus ou dans un autre.
+
+---
+
 ## Le monde d'épreuve, et pourquoi certaines constantes se cachent
 
 `sim/tests/test_write_coverage.py` porte deux contrôles jumeaux qu'il faut
