@@ -37,6 +37,7 @@ from sim import cite as _cite
 from sim import livre as _livre
 from sim import metiers as _metiers
 from sim import quartiers as _quartiers
+from sim import siege as _siege
 from sim import peste as _peste
 from sim import guerre as _guerre
 from sim import paix as _paix
@@ -2338,10 +2339,12 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
            Ateliers    (_affecter_artisans) — emploi dans les scieries et fours achevés
            Bâtiments   (batiments.avancer) — les chantiers de province
            Cité        (cite.avancer) — les chantiers des villes dessinées, lot par lot
+           Murs        (siege.relever_les_murs) — la réparation des autres villes assaillies
            Quartiers   (quartiers.avancer) — le feu et la fièvre que leur plan leur vaut
            Peste       (peste.avancer) — sa naissance, son passage de terre en terre, les provinces fermées
            Métiers     (metiers.avancer) — leurs ateliers, leur halle et leurs marchands
-           Guerre      (guerre.avancer) — chute des places, marche, ration et morts des armées, rencontres
+           Guerre      (guerre.avancer) — chute des places, marche, ration et morts des armées, rencontres,
+                       assauts, travaux devant les places
            Paix        (paix.avancer) — propositions caduques, guerres finies par conquête ou épuisement
            Reprise     (repartir_sur_les_lieux) — seules écritures extérieures
         5. Fabrication (_apply_fabrication)  — pour chaque cellule
@@ -2387,6 +2390,8 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
     _batiments.avancer(world)
     # La cité, de même : ses chantiers, puis les modificateurs de ce qui s'achève.
     _cite.avancer(world)
+    # Les murs qu'un assaut a percés dans les autres villes, relevés par des paysans payés comme ceux d'un chantier.
+    _siege.relever_les_murs(world)
     pesee.noter(_livre.SALAIRES)
     # Le feu et la fièvre des villes dessinées, avant les métiers : une maison brûlée n'ouvre pas, un malade ne travaille pas.
     _quartiers.avancer(world)

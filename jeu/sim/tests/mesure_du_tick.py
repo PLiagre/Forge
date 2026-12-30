@@ -26,7 +26,7 @@ MS = 1000
 # La médiane du jour nu (sans IA, sans publication) sur le PC, la plus haute de celles que ses tests de budget y
 # donnent. Le budget est celui du PC, la machine où l'on joue ; un runner de la CI va du simple au double d'un
 # passage à l'autre. Le jour nu a son propre budget, absolu (`test_tick_sous_le_budget_du_service`).
-JOUR_NU_SUR_LE_PC_MS = 37
+JOUR_NU_SUR_LE_PC_MS = 35
 
 
 def _jouer_un_tick(monde, rng, numero):

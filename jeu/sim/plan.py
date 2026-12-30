@@ -181,6 +181,9 @@ class Plan:
 
     def to_dict(self) -> dict:
         """Copie canonique triée ; refuse aussi une liste altérée après construction."""
+        if self.rues == self.parcelles == self.batiments == [] and self.enceinte is None:
+            # Le plan de presque toutes les cellules : rien à trier ni à vérifier.
+            return {"rues": [], "parcelles": [], "batiments": []}
         document = {}
         for nom, elements in self._listes_validees().items():
             document[nom] = []

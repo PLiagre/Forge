@@ -26,6 +26,6 @@ namespace Forge.Montagne
         // Un métier a l'icône de l'atelier où il travaille ; ceux qui n'en ont pas, la leur.
         public static string Metier(string code, string usage) => usage != null ? Usage(usage) : code == "ouvriers" ? CHANTIER : code == "malades" ? FIEVRE : code == "paysans" ? GRAIN : HABITANTS;
         // Ce qu'on bâtit ou qu'on a choisi : le château, les murs, ou la maison par ce qu'on y fait.
-        public static string Ouvrage(string ouvrage, string usage) => ouvrage == ClientCite.FORTERESSE ? CHATEAU : ouvrage == ClientCite.ENCEINTE ? MURS : Usage(usage);
+        public static string Ouvrage(string ouvrage, string usage) => ouvrage == ClientCite.FORTERESSE ? CHATEAU : ouvrage == ClientCite.ENCEINTE || ouvrage == ClientCite.REPARATION ? MURS : Usage(usage);
     }
 }

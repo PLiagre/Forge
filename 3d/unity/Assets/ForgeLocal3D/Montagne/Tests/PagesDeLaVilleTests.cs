@@ -118,7 +118,7 @@ namespace Forge.Montagne.Tests
 
         [Test] public void Les_travaux_disent_ce_qui_monte_et_ce_qui_attend()
         {
-            var v = VilleFigee.Etat(); var c = v.Cite; c.Chantiers[2].Arret = "sans_grain"; Page(v, PagesDeLaVille.TRAVAUX); Assert.AreEqual(3, c.Chantiers.Count);
+            var v = VilleFigee.Etat(); var c = v.Cite; c.Chantiers[2].Arret = "sans_grain"; Page(v, PagesDeLaVille.TRAVAUX); Assert.AreEqual(4, c.Chantiers.Count);
             foreach (var x in c.Chantiers) { string nom = MotsDesTravaux.Nommer(x, c, v.Site); CollectionAssert.AreEqual(new[] { nom, x.Arret == null ? TexteDuMonde.Jours(x.JoursRestants) : "arrêté" }, Ligne(nom)); StringAssert.Contains(x.Arret == null ? x.EtapeDite : "le grenier n'a plus de quoi payer", Bulle(nom)); Assert.AreEqual("viser " + x.Ouvrage + " " + x.Lot, Cliquer(nom)); }
             Assert.AreEqual("Château : l'enceinte", MotsDesTravaux.Nommer(c.Chantiers.Single(x => x.Ouvrage == ClientCite.FORTERESSE), c, v.Site)); CollectionAssert.AreEqual(new[] { "Maison", "dès demain" }, Ligne("Maison")); Assert.AreEqual("viser maison " + c.Promis[0].lot, Cliquer("Maison")); Assert.AreEqual("viser forteresse -1", Cliquer(PagesDeLaVille.CHATEAU)); Assert.AreEqual("viser enceinte -1", Cliquer(PagesDeLaVille.MURS)); v.Construit = true; Page(v, PagesDeLaVille.TRAVAUX); Assert.IsFalse(Bouton("Parcelles libres").interactable, "on y est déjà");
             c.Chantiers.Clear(); c.Promis.Clear(); Page(v, PagesDeLaVille.TRAVAUX); Assert.IsTrue(Montre("Aucun chantier."));
@@ -147,6 +147,15 @@ namespace Forge.Montagne.Tests
             v = VilleFigee.Etat(); v.Viser((ClientCite.FORTERESSE, -1)); Choix(v); CollectionAssert.AreEqual(new[] { "debout", "en chantier", "plus tard", "plus tard", "plus tard" }, v.Site.EtapesDeLaForteresse.Select(e => Ligne(e)[1])); Assert.IsTrue(Montre(MotsDuLivre.Centieme(v.Chantier.Part)));
         }
 
+        // Les murs qu'un assaut a abîmés se disent, les pires d'abord, et un seul ordre les répare tous ; quand tout tient, rien ne s'ordonne.
+        [Test] public void Les_murs_abimes_se_disent_et_se_reparent()
+        {
+            const string MUR = "Mur, près de : Porte Reine"; var v = VilleFigee.Choisir("reparation"); Assert.IsNotNull(v.Chantier, "le monde y travaille"); Choix(v); Assert.IsTrue(Montre(MotsDuLivre.Centieme(v.Chantier.Part))); v.Cite.Chantiers.RemoveAll(x => x.Ouvrage == ClientCite.REPARATION);
+            Page(v, PagesDeLaVille.TRAVAUX); CollectionAssert.AreEqual(new[] { MUR, "percé" }, Ligne(MUR)); CollectionAssert.AreEqual(new[] { "Porte Reine", "entamée" }, Ligne("Porte Reine")); StringAssert.Contains("il y a 2 jours. Il en tient encore 40", Bulle("Porte Reine")); Assert.AreEqual("viser reparation -1", Cliquer(MUR));
+            Choix(v); Assert.IsTrue(Montre("Murs abîmés")); Assert.IsTrue(Montre("Réparer les murs")); CollectionAssert.AreEqual(new[] { "Pierre à tirer", TexteDuMonde.Masse(v.Devis.PierreKg) }, Ligne("Pierre à tirer")); Assert.AreEqual("ordonner", Cliquer(MotsDesTravaux.REPARER));
+            v.Cite.Degats.Clear(); Choix(v); Assert.IsTrue(Montre("Les murs et les portes tiennent.")); Assert.IsFalse(volet.Cadre.GetComponentsInChildren<Button>(false).Any(b => b.name == MotsDesTravaux.REPARER)); Page(v, PagesDeLaVille.TRAVAUX); Assert.IsFalse(Montre("Murs abîmés"));
+        }
+
         // ---------- Ce qu'on a choisi ----------
 
         [Test] public void Une_maison_dit_ses_habitants_et_sa_place()
@@ -171,6 +180,7 @@ namespace Forge.Montagne.Tests
             EtatDeLaVille De(string cas) { var x = VilleFigee.Choisir(cas); x.Cite.Joueur = x.Cite.Maitre = JOUEUR; return x; }
             const long ICI = 10433; var v = De("accepte"); int libre = v.Devis.Lot; Assert.IsTrue(v.Libre(v.Site.Lots[libre])); Assert.AreEqual((MotsDesTravaux.BATIR, "maison " + libre + " Bâtir logis", ClientCite.Batir(JOUEUR, ICI, libre, "logis"), "logis"), (v.NomDeLOrdre, v.Sujet, v.Intention, v.UsageDuDevis)); v = De("puits"); Assert.AreEqual((MotsDesTravaux.CREUSER, ClientCite.Batir(JOUEUR, ICI, v.Devis.Lot, ClientCite.PUITS)), (v.NomDeLOrdre, v.Intention)); v = De("ruine"); Assert.AreEqual((MotsDesTravaux.RELEVER, MotsDesTravaux.BATIR, ClientCite.Batir(JOUEUR, ICI, v.Devis.Lot, "logis")), (v.NomDeLOrdre, v.Ordre, v.Intention));
             v = De("amenagement"); int bati = v.Devis.Lot; Assert.AreEqual((MotsDesTravaux.AMENAGER, ClientCite.Amenager(JOUEUR, ICI, bati, "four"), "four"), (v.NomDeLOrdre, v.Intention, v.UsageDuDevis)); v.Choisir(v.MaisonSur(bati).Usage); Assert.AreEqual((MotsDesTravaux.AMELIORER, ClientCite.Ameliorer(JOUEUR, ICI, bati), (string)null), (v.NomDeLOrdre, v.Intention, v.UsageDuDevis)); v = De("ouvrage"); Assert.AreEqual((MotsDesTravaux.AGRANDIR, "enceinte -1", ClientCite.Agrandir(JOUEUR, ICI, ClientCite.ENCEINTE)), (v.NomDeLOrdre, v.Sujet, v.Intention));
+            v = De("reparation"); v.Cite.Chantiers.RemoveAll(x => x.Ouvrage == ClientCite.REPARATION); Assert.AreEqual((MotsDesTravaux.REPARER, "reparation -1", ClientCite.Reparer(JOUEUR, ICI)), (v.NomDeLOrdre, v.Sujet, v.Intention));
             // Un chantier ouvert, un ordre déposé, rien de choisi : rien à chiffrer.
             v = De("accepte"); v.Viser((ClientCite.MAISON, v.Cite.Chantiers[0].Lot)); Assert.IsNotNull(v.Chantier); Assert.IsNull(v.Sujet); v.Viser(v.Cite.Promis[0]); Assert.IsTrue(v.Promis); Assert.IsNull(v.Sujet); v.Viser(null); Assert.IsNull(v.Sujet); Assert.IsNull(new PagesDeLaVille(v, main).Choisie);
             // La maison change sous le choix du joueur : ce qu'il en ferait repart de ce qu'elle est devenue.

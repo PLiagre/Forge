@@ -33,6 +33,7 @@ TYPE_DECLARER_GUERRE = "declarer_guerre"
 TYPE_LEVER_ARMEE = "lever_armee"
 TYPE_MARCHER = "marcher"
 TYPE_ASSIEGER = "assieger"
+TYPE_DONNER_L_ASSAUT = "donner_l_assaut"
 TYPE_RENVOYER_ARMEE = "renvoyer_armee"
 TYPE_PROPOSER_PAIX = "proposer_paix"
 TYPE_ACCEPTER_PAIX = "accepter_paix"
@@ -41,6 +42,7 @@ TYPE_BATIR_SUR_UN_LOT = "batir_sur_un_lot"
 TYPE_AMELIORER_UNE_MAISON = "ameliorer_une_maison"
 TYPE_AGRANDIR_LA_VILLE = "agrandir_la_ville"
 TYPE_AMENAGER_UNE_MAISON = "amenager_une_maison"
+TYPE_REPARER_LES_MURS = "reparer_les_murs"
 TYPE_DONNER_UNE_CONSIGNE = "donner_une_consigne"
 TYPE_COMMANDER_SES_BATAILLES = "commander_ses_batailles"
 TYPE_LIVRER_BATAILLE = "livrer_bataille"
@@ -49,7 +51,8 @@ TYPE_ORDONNER_AUX_TROUPES = "ordonner_aux_troupes"
 TYPE_CONFIER_BATAILLE = "confier_bataille"
 TYPES_DE_BATAILLE = (TYPE_COMMANDER_SES_BATAILLES, TYPE_LIVRER_BATAILLE, TYPE_SE_DEROBER, TYPE_ORDONNER_AUX_TROUPES,
                      TYPE_CONFIER_BATAILLE)
-TYPES_DE_LA_CITE = (TYPE_BATIR_SUR_UN_LOT, TYPE_AMELIORER_UNE_MAISON, TYPE_AMENAGER_UNE_MAISON, TYPE_AGRANDIR_LA_VILLE)
+TYPES_DE_LA_CITE = (TYPE_BATIR_SUR_UN_LOT, TYPE_AMELIORER_UNE_MAISON, TYPE_AMENAGER_UNE_MAISON, TYPE_AGRANDIR_LA_VILLE,
+                    TYPE_REPARER_LES_MURS)
 NATURES_BATIMENT = ("maison", "scierie", "four")
 
 CHAMPS_OBLIGATOIRES = {
@@ -68,6 +71,7 @@ CHAMPS_OBLIGATOIRES = {
     TYPE_LEVER_ARMEE: ("type", "maison", "lieux", "vivres_kg"),
     TYPE_MARCHER: ("type", "maison", "armee", "cell", "rang"),
     TYPE_ASSIEGER: ("type", "maison", "armee"),
+    TYPE_DONNER_L_ASSAUT: ("type", "maison", "armee"),
     TYPE_RENVOYER_ARMEE: ("type", "maison", "armee"),
     TYPE_PROPOSER_PAIX: ("type", "maison", "cible", "termes"),
     TYPE_ACCEPTER_PAIX: ("type", "maison", "proposition"),
@@ -76,6 +80,7 @@ CHAMPS_OBLIGATOIRES = {
     TYPE_AMELIORER_UNE_MAISON: ("type", "maison", "cell", "lot"),
     TYPE_AMENAGER_UNE_MAISON: ("type", "maison", "cell", "lot", "usage"),
     TYPE_AGRANDIR_LA_VILLE: ("type", "maison", "cell", "ouvrage"),
+    TYPE_REPARER_LES_MURS: ("type", "maison", "cell"),
     TYPE_DONNER_UNE_CONSIGNE: ("type", "maison", "cell", "consigne", "valeur"),
     TYPE_COMMANDER_SES_BATAILLES: ("type", "maison", "valeur"),
     TYPE_LIVRER_BATAILLE: ("type", "maison", "bataille"),
@@ -459,7 +464,8 @@ def le_plan_touche(monde, cell_id, emprise) -> bool:
 
 
 def _ouvrir_un_chantier(monde, intention):
-    """Bâtir sur un lot, améliorer ou aménager une maison, agrandir la forteresse ou l'enceinte : refusé avec sa raison, sans rien écrire."""
+    """Bâtir sur un lot, améliorer ou aménager une maison, agrandir la forteresse ou l'enceinte, réparer les murs : refusé avec
+    sa raison, sans rien écrire."""
     from sim import cite
     type_intention, maison, cell_id = intention["type"], intention["maison"], intention["cell"]
     ouvrage, lot, usage = cite.MAISON, intention.get("lot"), intention.get("usage")
@@ -468,6 +474,8 @@ def _ouvrir_un_chantier(monde, intention):
         ouvrage = intention["ouvrage"]
         if ouvrage not in cite.OUVRAGES:
             raise IntentionRefusee(f"ouvrage inconnu : {ouvrage!r} ({', '.join(cite.OUVRAGES)})")
+    elif type_intention == TYPE_REPARER_LES_MURS:
+        ouvrage = cite.REPARATION
     refus, projet = cite.juger(monde, maison, cell_id, ouvrage, lot, usage, geste, chantiers_deposes(monde))
     if refus is not None:
         raise IntentionRefusee(refus)
@@ -555,6 +563,16 @@ class Assieger:
 
 
 @dataclass(frozen=True)
+class DonnerLAssaut:
+    maison: str
+    armee: int
+
+    def appliquer(self, monde):
+        """L'assaut se donne après la marche et les rencontres du jour (`guerre.avancer`), s'il tient encore."""
+        monde.assauts_ordonnes = [*monde.assauts_ordonnes, self.armee]
+
+
+@dataclass(frozen=True)
 class RenvoyerArmee:
     maison: str
     armee: int
@@ -600,7 +618,7 @@ class RefuserPaix:
         paix.refuser(monde, self.maison, self.proposition)
 
 
-_GESTES_D_UNE_ARMEE = (Marcher, Assieger, RenvoyerArmee)
+_GESTES_D_UNE_ARMEE = (Marcher, Assieger, DonnerLAssaut, RenvoyerArmee)
 
 
 def propositions_en_attente(monde):
@@ -641,7 +659,8 @@ def document_de_l_ordre(monde, identifiant) -> dict | None:
         return None
     if isinstance(geste, Marcher):
         return {"type": TYPE_MARCHER, "destination": [geste.cell_id, geste.rang]}
-    return {"type": TYPE_ASSIEGER if isinstance(geste, Assieger) else TYPE_RENVOYER_ARMEE, "destination": None}
+    types = {Assieger: TYPE_ASSIEGER, DonnerLAssaut: TYPE_DONNER_L_ASSAUT, RenvoyerArmee: TYPE_RENVOYER_ARMEE}
+    return {"type": types[type(geste)], "destination": None}
 
 
 def _geste_de_paix(monde, intention):
@@ -692,6 +711,9 @@ def _geste_de_guerre(monde, intention):
         elif type_intention == TYPE_ASSIEGER:
             raison = guerre.verifier_siege(monde, maison, identifiant, declarations_en_attente(monde))
             geste = None if raison is not None else Assieger(maison, identifiant)
+        elif type_intention == TYPE_DONNER_L_ASSAUT:
+            raison = guerre.verifier_assaut(monde, maison, identifiant)
+            geste = None if raison is not None else DonnerLAssaut(maison, identifiant)
         else:
             raison = guerre.verifier_renvoi(monde, maison, identifiant)
             geste = None if raison is not None else RenvoyerArmee(maison, identifiant)
@@ -708,7 +730,7 @@ def _geste_de_guerre(monde, intention):
 
 
 _TYPES_DE_PAIX = (TYPE_PROPOSER_PAIX, TYPE_ACCEPTER_PAIX, TYPE_REFUSER_PAIX)
-_TYPES_DE_GUERRE = (TYPE_DECLARER_GUERRE, TYPE_LEVER_ARMEE, TYPE_MARCHER, TYPE_ASSIEGER, TYPE_RENVOYER_ARMEE,
+_TYPES_DE_GUERRE = (TYPE_DECLARER_GUERRE, TYPE_LEVER_ARMEE, TYPE_MARCHER, TYPE_ASSIEGER, TYPE_DONNER_L_ASSAUT, TYPE_RENVOYER_ARMEE,
                     *_TYPES_DE_PAIX)
 
 

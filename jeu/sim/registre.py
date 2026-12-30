@@ -8,7 +8,7 @@ import math
 from typing import NamedTuple
 
 import sim.constants as _constantes
-from sim import batiments as _batiments, cite as _cite, guerre as _guerre, quartiers as _quartiers
+from sim import batiments as _batiments, cite as _cite, guerre as _guerre, quartiers as _quartiers, siege as _siege
 from sim.chantiers import salaire_journee_kg
 from sim.departs import ration_journaliere, reserve_en_jours
 from sim.model import lire_stock_marchandise
@@ -69,7 +69,7 @@ class Releve:
 class ChantierOuvert(NamedTuple):
     """Un chantier de la maison : ce qui s'y bâtit et où, la part faite, les jours qui restent avec tous ses bras, et ce
     qui l'a arrêté au dernier jour (`None` : on y travaille). `ouvrage` : l'usage d'une maison, le château ou les murs
-    d'une ville dessinée, la nature d'un bâtiment de province. `lot` : la parcelle d'une ville dessinée."""
+    d'une ville dessinée ou leur réparation, la nature d'un bâtiment de province. `lot` : la parcelle d'une ville dessinée."""
 
     cle: str
     identifiant: int
@@ -87,9 +87,11 @@ class ChantierOuvert(NamedTuple):
 
 
 def _ce_qui_se_batit(site, chantier) -> str:
-    """Une maison par son usage, des murs par leur nom, un château par le sien et celui de l'étape qui monte."""
+    """Une maison par son usage, des murs par leur nom, un château par le sien et celui de l'étape qui monte ; des murs qu'on répare, par ce mot."""
     if chantier.ouvrage == _cite.MAISON:
         return _cite.usages()[chantier.usage]["nom"]
+    if chantier.ouvrage == _cite.REPARATION:
+        return _siege.charger_regles().reparation["nom"]
     etape = _cite._nom_de_l_etape(site, chantier.ouvrage, chantier.vers)
     if chantier.ouvrage != _cite.FORTERESSE:
         return etape

@@ -151,6 +151,7 @@ class Siege(_NoBadSpatialField):
     `refuges` : `((cell_id, rang, personnes), …)` triés, les fuyards cumulés par lieu
     d'accueil ; `reste_fuite` : la fraction d'habitant qui attend de fuir. Chaque jour,
     `habitants + naissances − morts − leves − fuyards` est la population du bourg.
+    `travaux` : ce que l'assiégeant a bâti devant les murs (`sim.siege.Travaux`), ou None.
     """
 
     cell_id: int
@@ -163,6 +164,7 @@ class Siege(_NoBadSpatialField):
     leves: int = 0
     refuges: tuple = ()
     reste_fuite: float = 0.0
+    travaux: object = None
 
     @property
     def fuyards(self) -> int:
@@ -172,7 +174,8 @@ class Siege(_NoBadSpatialField):
         return {"cell_id": self.cell_id, "assiegeant": self.assiegeant, "defenseur": self.defenseur,
                 "debut": self.debut, "habitants": self.habitants, "morts": self.morts,
                 "naissances": self.naissances, "leves": self.leves, "fuyards": self.fuyards,
-                "refuges": [list(r) for r in self.refuges], "reste_fuite": self.reste_fuite}
+                "refuges": [list(r) for r in self.refuges], "reste_fuite": self.reste_fuite,
+                "travaux": None if self.travaux is None else self.travaux.en_document()}
 
 
 def _nombre(valeur, ou, minimum, maximum=None, strict=True):
@@ -508,6 +511,14 @@ def verifier_siege(monde, maison, identifiant, declarees=()) -> str | None:
     if not en_guerre(monde, maison, maitre, declarees):
         return "vous n'êtes pas en guerre avec le maître de cette place"
     return None
+
+
+def verifier_assaut(monde, maison, identifiant) -> str | None:
+    armee, refus = _armee(monde, maison, identifiant)
+    if refus is not None:
+        return refus
+    from sim.siege import refus_de_l_assaut
+    return refus_de_l_assaut(monde, armee)
 
 
 def verifier_renvoi(monde, maison, identifiant) -> str | None:
@@ -902,7 +913,8 @@ def tomber(monde, armee):
 
 def avancer(monde, regles=None) -> None:
     """Un jour de guerre, armée par armée, par identifiant : la chute, la marche, la ration et les morts ; puis
-    les rencontres des armées ennemies (`sim.rencontres.chercher`).
+    les rencontres des armées ennemies (`sim.rencontres.chercher`), les assauts ordonnés et une journée de travail
+    devant les places assiégées (`sim.siege.travailler`).
 
     Une place assiégée qui a faim depuis `jours_de_faim_avant_la_chute` jours (murs compris), ou dont
     le bourg est vide, tombe. Le compte d'un siège levé s'efface ; sans armée, rien d'autre n'est lu ni écrit.
@@ -910,6 +922,9 @@ def avancer(monde, regles=None) -> None:
     if not getattr(monde, "armees", None):
         _clore_les_sieges_leves(monde)
         return
+    assauts = getattr(monde, "assauts_ordonnes", None)
+    if assauts:
+        monde.assauts_ordonnes = []
     regles = charger_regles() if regles is None else regles
     # Seule une seconde armée peut en arrêter une ou la combattre.
     par_id = None
@@ -943,6 +958,12 @@ def avancer(monde, regles=None) -> None:
     if par_id is not None and len(monde.armees) > 1:
         rencontres.chercher(monde, regles, par_id, arrivees, marcheuses)
     _clore_les_sieges_leves(monde)
+    if getattr(monde, "sieges", None):
+        from sim import siege
+        if assauts:
+            from sim import rencontres
+            rencontres.donner_les_assauts(monde, regles, assauts)
+        siege.travailler(monde)
 
 
 def prendre_la_recolte(monde, recoltes) -> None:
@@ -1032,7 +1053,8 @@ def _bourgs_de_la_route(armee, route, places) -> list:
 
 def document_servi_de_la_guerre(monde, places) -> dict:
     """`document_de_la_guerre`, où chaque armée porte en plus sa place (`point`) et celles de sa route (`etapes`),
-    chaque bataille la place de son lieu (`point`), et chaque guerre sa dernière avancée (`derniere_avancee`) et le jour où elle s'épuiserait (`s_epuise_le`).
+    chaque bataille la place de son lieu (`point`), chaque guerre sa dernière avancée (`derniere_avancee`) et le jour où elle s'épuiserait (`s_epuise_le`),
+    et chaque siège sa garnison, son mur et ses travaux (`sim.siege.document_du_siege`).
 
     `point` est la place de son lieu, avancée sur le tronçon en cours de la part qu'elle en a faite
     (`avance_km` sur la longueur de `_troncon_km`) : la carte la dessine où elle marche, sans rien recalculer.
@@ -1045,6 +1067,10 @@ def document_servi_de_la_guerre(monde, places) -> dict:
         servie.update(avancees[servie["identifiant"]])
     for servie in document["batailles"]:
         servie["point"] = places[servie["cell_id"]][servie["rang"]].en_document()
+    if document["sieges"]:
+        from sim.siege import document_du_siege
+        for servie in document["sieges"]:
+            servie.update(document_du_siege(monde, monde.sieges[servie["cell_id"]]))
     par_id = {a.identifiant: a for a in getattr(monde, "armees", ())}
     for servie in document["armees"]:
         armee = par_id[servie["identifiant"]]
@@ -1087,6 +1113,7 @@ def devis_des_ordres(monde, maison, cell_id=None, regles=None) -> dict:
     tiennent ensemble, servis dans l'ordre.
     """
     from sim import batiments as _batiments, intentions as _intentions
+    from sim.siege import avis as avis_d_assaut
     regles = charger_regles() if regles is None else regles
     fiche = _maison(monde, maison)
     if fiche is None:
@@ -1143,6 +1170,7 @@ def devis_des_ordres(monde, maison, cell_id=None, regles=None) -> dict:
             "ordre": _intentions.document_de_l_ordre(monde, armee.identifiant),
             "marche": marche,
             "assieger": {"refus": verifier_siege(monde, maison, armee.identifiant, declarees)},
+            "assaut": {"refus": verifier_assaut(monde, maison, armee.identifiant), "avis": avis_d_assaut(monde, armee)},
             "renvoyer": {"refus": verifier_renvoi(monde, maison, armee.identifiant),
                          "hommes": armee.hommes, "vivres_kg": armee.vivres_kg},
         })

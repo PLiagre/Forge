@@ -6,6 +6,7 @@ tireurs s'avancent à portée puis se retirent derrière la ligne ; les piétons
 avancent en ligne et chargent de près ; la seconde ligne prend de flanc un ennemi
 engagé ; les cavaliers vont aux tireurs, aux flancs et aux fuyards, jamais sur des
 piques arrêtées de front. Les seuils sont dans `[capitaine]` de `data/bataille.toml`.
+Devant une place, c'est `sim/capitaine_d_assaut.py` qui décide.
 
 Il ne mène que les troupes auxquelles le joueur n'a rien ordonné, et ne redonne
 pas un ordre identique à l'ordre en cours.
@@ -13,6 +14,7 @@ pas un ordre identique à l'ordre en cours.
 import math
 
 from sim.bataille import (AVANCER, CAVALIERS, CHARGER, JOUEUR, PIETONS, ROLES, SE_REPLIER, TENIR, TIREURS, TIRER, Ordre)
+from sim.capitaine_d_assaut import ordres_d_assaut
 
 # Le capitaine vise à tant de mètres près : en deçà, son ordre ne change pas.
 _MAILLE_M = 20.0
@@ -66,6 +68,8 @@ class _Plan:
 
 def ordres_du_capitaine(bataille, camp) -> list:
     """Les ordres que le capitaine du camp `camp` (0 ou 1) donne à ses troupes à ce pas."""
+    if bataille.assaut is not None:
+        return ordres_d_assaut(bataille, camp)
     regles = bataille.regles.capitaine
     du_joueur = {ligne["troupe"] for ligne in bataille.ordres[bataille.lus:] if ligne["de"] == JOUEUR}
     siennes, adverses, ennemis = [], [], []

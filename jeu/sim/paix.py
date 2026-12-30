@@ -622,15 +622,14 @@ def _finir_les_conquetes(monde) -> None:
     plus aucun lieu finit."""
     if not monde.prises or monde.prises[-1]["tick"] != monde.ticks_ecoules:
         return
-    par_id = index_des_maisons(monde)
-    tenants, lus = set(), set()
-    for cellule in monde.cells.values():
-        for lieu in cellule.lieux:
-            if lieu.maitre is not None and lieu.maitre not in lus:
-                lus.add(lieu.maitre)
-                tenants.update(chaine(monde, par_id, lieu.maitre))
+    par_id, sans_terre = index_des_maisons(monde), {m for g in monde.guerres for m in (g.agresseur, g.defenseur)}
+    for maitre in dict.fromkeys(lieu.maitre for cellule in monde.cells.values() for lieu in cellule.lieux):
+        if not sans_terre:
+            return
+        if maitre is not None:
+            sans_terre.difference_update(chaine(monde, par_id, maitre))
     for guerre in monde.guerres:
-        if guerre.agresseur not in tenants or guerre.defenseur not in tenants:
+        if guerre.agresseur in sans_terre or guerre.defenseur in sans_terre:
             _finir(monde, guerre, CONQUETE)
 
 

@@ -76,6 +76,15 @@ def ranger_en_foyers(personnes):
     return Foyers(taille, complets, dernier)
 
 
+def nombre_de_foyers(personnes) -> int:
+    """`ranger_en_foyers(personnes).nombre`, sans les ranger."""
+    _entier(personnes, "Nombre de personnes")
+    taille = _constantes.TAILLE_FOYER
+    _entier(taille, "taille du foyer", minimum=1)
+    complets, dernier = divmod(personnes, taille)
+    return complets + 1 if dernier else complets
+
+
 def rendre_les_personnes(foyers):
     """Désagrège sans perdre les personnes du dernier foyer."""
     return foyers.complets * foyers.taille + foyers.dernier

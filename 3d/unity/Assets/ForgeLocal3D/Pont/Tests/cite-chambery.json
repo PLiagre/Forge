@@ -29,8 +29,8 @@
    "tick": 9
   }
  ],
- "bois_coupe_kg": 28746.630168,
- "bois_sur_pied_kg": 34230808.925387,
+ "bois_coupe_kg": 29666.579757,
+ "bois_sur_pied_kg": 34229888.975798,
  "cell_id": 10433,
  "chantiers": [
   {
@@ -230,13 +230,111 @@
    "travail": "pose",
    "usage": "tannerie",
    "vers": 3
+  },
+  {
+   "amenagement": false,
+   "arret": null,
+   "bois_kg": 2760.0,
+   "bois_livre_kg": 920.0,
+   "bois_sur_place_kg": 575.0,
+   "bras": 40,
+   "etages": null,
+   "etape": "fondations",
+   "etape_dite": "Réparation des murs",
+   "etapes": [
+    {
+     "dite": "Réparation des murs",
+     "etape": "fondations",
+     "monte": 0.125,
+     "part": 0.190476,
+     "prevue": true
+    },
+    {
+     "dite": "Charpente",
+     "etape": "charpente",
+     "monte": 0.0,
+     "part": 0.0,
+     "prevue": false
+    },
+    {
+     "dite": "Échafaudage",
+     "etape": "echafaudage",
+     "monte": 0.0,
+     "part": 0.0,
+     "prevue": false
+    },
+    {
+     "dite": "Murs",
+     "etape": "murs",
+     "monte": 0.0,
+     "part": 0.0,
+     "prevue": false
+    },
+    {
+     "dite": "Toit",
+     "etape": "toit",
+     "monte": 0.0,
+     "part": 0.0,
+     "prevue": false
+    }
+   ],
+   "grain_restant_kg": 1020,
+   "identifiant": 5,
+   "journees": 420,
+   "journees_faites": 80,
+   "jours_restants": 9,
+   "lot": null,
+   "maison": "grande-12",
+   "ouvrage": "reparation",
+   "part": 0.190476,
+   "pierre_kg": 95200.0,
+   "pierre_livre_kg": 31733.333333,
+   "pierre_sur_place_kg": 19833.333333,
+   "planches_kg": 0.0,
+   "planches_livre_kg": 0.0,
+   "planches_sur_place_kg": 0.0,
+   "travail": "pose",
+   "usage": null,
+   "vers": 1
   }
  ],
- "coupe_m2": 1437.331508,
+ "coupe_m2": 1483.328988,
  "date": {
   "annee": 1400,
   "jour_de_l_annee": 31
  },
+ "degats": [
+  {
+   "a": [
+    12.0,
+    -190.0
+   ],
+   "b": [
+    84.0,
+    -184.0
+   ],
+   "genre": "pan",
+   "il_y_a_jours": 2,
+   "nom": null,
+   "rang": 9,
+   "reste": 0.0,
+   "tick": 28,
+   "x_m": 48.0,
+   "y_m": -187.0
+  },
+  {
+   "a": null,
+   "b": null,
+   "genre": "porte",
+   "il_y_a_jours": 2,
+   "nom": "Porte Reine",
+   "rang": 2,
+   "reste": 0.4,
+   "tick": 28,
+   "x_m": 12.0,
+   "y_m": -190.0
+  }
+ ],
  "effets": [
   {
    "grandeur": "commerce",
@@ -256,7 +354,7 @@
  "enceinte": 1,
  "forteresse": 1,
  "foyers": 2185,
- "grenier_kg": 998457.500806,
+ "grenier_kg": 998217.500806,
  "habitants": 10925,
  "maison_du_joueur": "grande-12",
  "maisons": [
@@ -660,14 +758,14 @@
   "Maison de pierre et d'ardoise"
  ],
  "nom": "Chambéry",
- "pierre_en_place_kg": 379446369.25,
+ "pierre_en_place_kg": 379414635.916667,
  "promis": [
   {
    "lot": 551,
    "ouvrage": "maison"
   }
  ],
- "promis_kg": 23274.0,
+ "promis_kg": 24294.0,
  "puits": [
   764
  ],

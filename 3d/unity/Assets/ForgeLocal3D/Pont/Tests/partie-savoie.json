@@ -552,17 +552,34 @@
   "sieges": [
    {
     "assiegeant": "grande-3",
+    "breches": 0,
     "cell_id": 10434,
     "debut": 48,
     "defenseur": "plausible-10434-0",
     "fuyards": 0,
+    "garnison": 1387,
     "habitants": 900,
     "leves": 0,
     "morts": 0,
+    "muree": true,
+    "murs_m": 1795,
     "naissances": 0,
     "refuges": [],
     "reste_fuite": 0.0,
-    "restent": 11562
+    "restent": 11562,
+    "travaux": {
+     "beliers": 0,
+     "bois_kg": 0.0,
+     "bras": 200,
+     "dernier_assaut": null,
+     "echelles": 0,
+     "faites": 0.0,
+     "jours_restants": 1,
+     "machines": 0,
+     "ouvrage": "echelle",
+     "x_m": null,
+     "y_m": null
+    }
    }
   ],
   "tick": 60,
@@ -694,6 +711,10 @@
   "armees": [
    {
     "arrivee": null,
+    "assaut": {
+     "avis": null,
+     "refus": "l'armée n'assiège aucune place"
+    },
     "assieger": {
      "refus": "cette place est à vous"
     },

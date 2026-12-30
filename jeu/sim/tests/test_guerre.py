@@ -747,8 +747,8 @@ def test_le_siege_leve_sans_chute_efface_le_compte(assiegee, geste):
     siege = monde.sieges[voisine]
     (servi,) = G.document_de_la_guerre(monde)["sieges"]
     assert set(servi) == {"cell_id", "assiegeant", "defenseur", "debut", "habitants", "morts", "naissances", "leves",
-                          "fuyards", "refuges", "reste_fuite", "restent"}
-    assert servi["restent"] == monde.cells[voisine].lieux[0].population
+                          "fuyards", "refuges", "reste_fuite", "restent", "travaux"}
+    assert servi["restent"] == monde.cells[voisine].lieux[0].population and servi["travaux"]["echelles"] > 0
     assert monde.to_dict()["sieges"] == [siege.en_document()] == [{k: v for k, v in servi.items() if k != "restent"}]
     assert build_snapshot_document(monde, 0, monde.ticks_ecoules)["sieges"] == [servi]
     # Le témoin : sans geste, le compte court toujours le lendemain.
@@ -1865,11 +1865,13 @@ GUERRES_AU_PLUS = 10
 
 
 def _controler_l_europe(document, monde, de_1400):
-    """Les guerres servies au jour jugé : celles de 1400 et une née du jeu au moins, dix au plus, chacune avec
-    sa raison ; aucune entre maisons liées ni sous une trêve."""
+    """Les guerres servies au jour jugé : celles de 1400 qu'aucun traité n'a closes et une née du jeu au moins, dix
+    au plus, chacune avec sa raison ; aucune entre maisons liées ni sous une trêve."""
     par_id = R.index_des_maisons(monde)
     couples = [(g["agresseur"], g["defenseur"]) for g in document["guerres"]]
-    assert set(de_1400) < set(couples) and len(couples) == len(set(couples)) <= GUERRES_AU_PLUS
+    closes = set(de_1400) - set(couples)
+    assert closes < set(de_1400) and all(R.treve_entre(monde, a, b, par_id) is not None for a, b in closes)
+    assert set(couples) - set(de_1400) and len(couples) == len(set(couples)) <= GUERRES_AU_PLUS
     assert document["treves"]
     for guerre in document["guerres"]:
         raison = guerre["raison"]
@@ -1908,13 +1910,17 @@ def test_au_jour_243_l_europe_n_est_pas_toute_en_guerre(monkeypatch, regles):
           f"{[(g['agresseur'], g['defenseur'], g['debut'], g['raison']['regle']) for g in document['guerres']]} ; "
           f"levées (jour, maison, hommes, borne) : {levees}", flush=True)
     assert document["tick"] == JOUR_DE_L_EUROPE and levees
-    assert len(levees) == monde.armees_levees and all(hommes <= borne for _j, _m, hommes, borne in levees)
+    # Les autres armées sont les habitants d'une place assaillie, sous les armes le temps de l'assaut.
+    assauts = sum(e.assaut is not None for e in monde.batailles)
+    assert len(levees) + assauts == monde.armees_levees and all(hommes <= borne for _j, _m, hommes, borne in levees)
     _controler_l_europe(document, monde, de_1400)
-    # Contre-épreuves : une guerre muette, et une Europe toute en guerre, ne passent pas.
+    # Contre-épreuves : une guerre muette, une guerre de 1400 disparue sans traité, et une Europe toute en guerre ne passent pas.
     muette = copy.deepcopy(document)
     muette["guerres"][-1]["raison"]["texte"] = ""
+    escamotee = copy.deepcopy(document)
+    escamotee["guerres"].remove(next(g for g in escamotee["guerres"] if (g["agresseur"], g["defenseur"]) in de_1400))
     embrasee = copy.deepcopy(document)
     embrasee["guerres"] += [dict(document["guerres"][0], agresseur=f"grande-{n}") for n in range(GUERRES_AU_PLUS)]
-    for faux in (muette, embrasee):
+    for faux in (muette, escamotee, embrasee):
         with pytest.raises(AssertionError):
             _controler_l_europe(faux, monde, de_1400)

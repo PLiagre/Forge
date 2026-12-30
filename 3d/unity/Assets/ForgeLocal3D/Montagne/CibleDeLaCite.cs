@@ -49,7 +49,7 @@ namespace Forge.Montagne
         static bool Dedans(Vector2[] c, Vector2 p) { bool d = false; for (int i = 0, j = c.Length - 1; i < c.Length; j = i++) if (c[i].y > p.y != c[j].y > p.y && p.x < (c[j].x - c[i].x) * (p.y - c[i].y) / (c[j].y - c[i].y) + c[i].x) d = !d; return d; }
 
         // Les traits qui montrent une cible au sol : le lot et sa maison ; du château et des murs, ce que l'étape suivante bâtirait, et ce
-        // qui se tient quand il ne reste rien à bâtir.
+        // qui se tient quand il ne reste rien à bâtir ; de leur réparation, les pans et les portes abîmés.
         public List<Vector2[]> Contours(string ouvrage, int lot)
         {
             var traits = new List<Vector2[]>();
@@ -60,6 +60,11 @@ namespace Forge.Montagne
             if (ouvrage == ClientCite.ENCEINTE)
             {
                 if (EtapeDeLEnceinte >= Site.Enceintes.Count) traits.Add(Site.Enceintes[EtapeDeLEnceinte - 1].Contour); else foreach (var (a, b) in PansNeufs(Site, EtapeDeLEnceinte + 1)) traits.Add(new[] { new Vector2(a.x, a.y), new Vector2(b.x, b.y) });
+                return traits;
+            }
+            if (ouvrage == ClientCite.REPARATION)
+            {
+                foreach (var d in Etat.Degats) { if (d.A is (double, double) a && d.B is (double, double) b) traits.Add(new[] { new Vector2((float)a.Item1, (float)a.Item2), new Vector2((float)b.Item1, (float)b.Item2) }); else traits.Add(Cerne(new Vector2((float)d.X, (float)d.Y))); }
                 return traits;
             }
             bool reste = Site.Ouvrages.Any(g => g.Etape == EtapeDeLaForteresse + 1);

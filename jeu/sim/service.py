@@ -23,13 +23,13 @@ from sim import engine
 from sim.constants import DEFAULT_CLI_SEED
 from sim.engine import tick
 from sim.departs import ration_journaliere, reserve_en_jours
-from sim.foyers import ranger_en_foyers
+from sim.foyers import nombre_de_foyers
 from sim.logement import logement_de
 from sim.ia import jouer_ia, maisons_actives_30j
 from sim.modificateurs import document_des_modificateurs
 from sim.guerre import GuerreInvalide, devis_des_ordres, document_servi_de_la_guerre
 from sim.paix import devis_de_la_paix
-from sim import rencontres
+from sim import montages, rencontres
 from sim.pays import PaysInconnu, pays
 from sim.province_servie import document_de_la_province
 from sim.jauges import avant_le_tick, document_des_jauges
@@ -266,7 +266,7 @@ def _foyers_du_lieu(cellule) -> dict | int:
     if metiers == -1:
         return -1
     return {
-        metier: {"personnes": personnes, "foyers": ranger_en_foyers(personnes).nombre}
+        metier: {"personnes": personnes, "foyers": nombre_de_foyers(personnes)}
         for metier, personnes in sorted(metiers.items())
     }
 
@@ -463,7 +463,7 @@ class ServeurMonde(ThreadingHTTPServer):
         self._generation_vitesse = 0
         self._arret_horloge = False
         self._tick_en_cours = False
-        self._signature_noms = lambda: (self.world.maisons, tuple((cid, c.area_km2, tuple((l.rang, l.maitre) for l in c.lieux)) for cid, c in sorted(self.world.cells.items())))
+        self._signature_noms = lambda: (self.world.maisons, [(cid, c.area_km2, [(l.rang, l.maitre) for l in c.lieux]) for cid, c in sorted(self.world.cells.items())])
         self._empreinte_noms = self._signature_noms(); self._noms = noms_depuis_monde(self.world, *self._sources_des_noms(), places=self._places_des_lieux())
         self.etat_publie = self._construire_etat(jours_par_seconde, -1)
         self._fil_horloge = threading.Thread(
@@ -1452,8 +1452,45 @@ class RequetesMonde(BaseHTTPRequestHandler):
                 duree_dernier_jour_ms=etat.duree_dernier_jour_ms)
             self._repondre(HTTPStatus.OK, dict(cell_id=cell_id, tick=serveur.etat_publie.tick))
 
+    def _monter_la_guerre(self, cible) -> None:
+        """Met deux armées face à face, ou pose un siège (`sim/montages.py`), et sert ce qui a été monté."""
+        serveur = self.server
+        with serveur.verrou_tick, serveur.condition_vitesse:
+            etat = serveur.etat_publie
+            if etat.jours_par_seconde != 0:
+                self._refuser(HTTPStatus.CONFLICT, "l'horloge doit être à l'arrêt")
+                return
+            demande = parse_qs(cible.query)
+            try:
+                options = {"ennemie": demande["ennemie"][0] if "ennemie" in demande else None}
+                if "cell" in demande:
+                    options["cell_id"] = _parametre_entier(cible.query, "cell")
+                if "role" in demande:
+                    options["role"] = demande["role"][0]
+                    if options["role"] not in montages.ROLES:
+                        raise ValueError(f"role invalide : {options['role']!r}, attendu {' ou '.join(montages.ROLES)}")
+                if cible.path == "/epreuve/bataille":
+                    monter = montages.monter_une_bataille
+                    combien = [_parametre_entier(cible.query, nom, 1) for nom in ("hommes", "adversaires")]
+                else:
+                    monter = montages.monter_un_siege
+                    combien = [_parametre_entier(cible.query, nom, 1) for nom in ("assaillants", "jours")]
+                    if "defenseurs" in demande:
+                        options["defenseurs"] = _parametre_entier(cible.query, "defenseurs", 1)
+                fait = monter(serveur.world, *combien, **options)
+            except ValueError as exc:
+                self._refuser(HTTPStatus.BAD_REQUEST, str(exc))
+                return
+            serveur.etat_publie = replace(serveur._construire_etat(
+                etat.jours_par_seconde, etat.duree_dernier_tick_ms),
+                duree_dernier_jour_ms=etat.duree_dernier_jour_ms)
+            self._repondre(HTTPStatus.OK, dict(fait, tick=serveur.etat_publie.tick))
+
     def do_POST(self) -> None:
         cible = urlsplit(self.path)
+        if cible.path in ("/epreuve/bataille", "/epreuve/siege") and self.server.epreuve:
+            self._monter_la_guerre(cible)
+            return
         if cible.path == "/epreuve/ville-dense" and self.server.epreuve:
             self._monter_ville_dense(cible)
             return

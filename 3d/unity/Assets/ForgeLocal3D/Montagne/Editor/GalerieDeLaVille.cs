@@ -15,7 +15,7 @@ namespace Forge.Montagne
         const int PAR_PLANCHE = 4, PAS = 478;
         static readonly Dictionary<string, Action<RectTransform>> Planches = new Dictionary<string, Action<RectTransform>>
         {
-            { "ville-ecran", LEcran }, { "ville-pages-1", t => LesPages(t, 0) }, { "ville-pages-2", t => LesPages(t, 1) }, { "ville-pages-3", t => LesPages(t, 2) }, { "ville-pages-4", t => LesPages(t, 3) }, { "ville-choix-1", t => LesChoix(t, 0) }, { "ville-choix-2", t => LesChoix(t, 1) }, { "ville-choix-3", t => LesChoix(t, 2) }, { "ville-choix-4", t => LesChoix(t, 3) },
+            { "ville-ecran", LEcran }, { "ville-pages-1", t => LesPages(t, 0) }, { "ville-pages-2", t => LesPages(t, 1) }, { "ville-pages-3", t => LesPages(t, 2) }, { "ville-pages-4", t => LesPages(t, 3) }, { "ville-choix-1", t => LesChoix(t, 0) }, { "ville-choix-2", t => LesChoix(t, 1) }, { "ville-choix-3", t => LesChoix(t, 2) }, { "ville-choix-4", t => LesChoix(t, 3) }, { "ville-choix-5", t => LesChoix(t, 4) },
         };
         public static void Photographier() => GalerieDuCabinet.Photographier(Planches);
 
@@ -29,6 +29,7 @@ namespace Forge.Montagne
             ("le château en chantier", () => { var v = VilleFigee.Etat(); v.Viser((ClientCite.FORTERESSE, -1)); return v; }, PagesDeLaVille.TRAVAUX), ("un chantier arrêté", () => { var v = VilleFigee.Etat(); v.Cite.Chantiers[2].Arret = "sans_grain"; v.Cite.Chantiers[2].Bras = 0; v.Viser((ClientCite.MAISON, v.Cite.Chantiers[2].Lot)); return v; }, PagesDeLaVille.TRAVAUX),
             ("un ordre donné", () => { var v = VilleFigee.Etat(); v.Suspendu = true; v.Viser(v.Cite.Promis[0]); return v; }, PagesDeLaVille.TRAVAUX), ("ses habitants", () => { var v = VilleFigee.Etat(); v.Viser((ClientCite.MAISON, VilleFigee.Forge(v))); return v; }, PagesDeLaVille.HABITANTS),
             ("sa place", () => VilleFigee.Choisir("amenagement"), PagesDeLaVille.PLACE), ("la place d'un puits", () => VilleFigee.Choisir("puits"), PagesDeLaVille.PLACE), ("un passant", () => { var v = VilleFigee.Etat(); v.Suivre(VilleFigee.Passant(v)); return v; }, PagesDeLaVille.PASSANT), ("un devis en chemin", () => { var v = VilleFigee.Choisir("atelier"); v.Devis = null; return v; }, PagesDeLaVille.TRAVAUX),
+            ("des murs à réparer", () => { var v = VilleFigee.Choisir("reparation"); v.Cite.Chantiers.RemoveAll(c => c.Ouvrage == ClientCite.REPARATION); return v; }, PagesDeLaVille.TRAVAUX), ("des murs qu'on répare", () => VilleFigee.Choisir("reparation"), PagesDeLaVille.TRAVAUX),
         };
 
         static void LesPages(RectTransform toile, int planche)

@@ -234,6 +234,10 @@ class World:
                      s'il y en a un.
         batailles  : les engagements (`sim.rencontres.Engagement`), ouverts et finis, par
                      identifiant ; dans to_dict s'il y en a un.
+        degats     : cell_id → les pans de mur et les portes que des assauts ont abîmés
+                     (`sim.siege.Degat`), jusqu'à leur réparation ; dans to_dict s'il y en a un.
+        assauts_ordonnes : les armées à qui l'on a donné l'ordre d'assaut, que `guerre.avancer`
+                     sert le jour même ; toujours vide entre deux ticks.
         commande_ses_batailles : la maison du joueur mène ses batailles, qui retiennent alors
                      le jour ; faux au départ, dans to_dict s'il est vrai.
         graine     : la graine du chargement, dont se tire le hasard des batailles ; 0 pour un
@@ -310,6 +314,8 @@ class World:
         self.paix = []
         self.hommages = []
         self.batailles = []
+        self.degats = {}
+        self.assauts_ordonnes = []
         self.commande_ses_batailles = False
         self.graine = 0
 
@@ -579,6 +585,10 @@ class World:
             document["hommages"] = copy.deepcopy(self.hommages)
         if self.batailles:
             document["batailles"] = [e.en_document() for e in self.batailles]
+        if self.degats:
+            document["degats"] = {str(cid): [d.en_document() for d in degats] for cid, degats in sorted(self.degats.items())}
+        if self.assauts_ordonnes:
+            document["assauts_ordonnes"] = list(self.assauts_ordonnes)
         if self.commande_ses_batailles:
             document["commande_ses_batailles"] = True
         if self.graine:

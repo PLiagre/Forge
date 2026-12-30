@@ -86,7 +86,8 @@ namespace Forge.Montagne
             }
             foreach (var c in neuve.Chantiers)
             {
-                if (ouverts.ContainsKey((c.Ouvrage, c.Lot))) continue;
+                // Une réparation ne dresse rien de neuf : les murs qu'elle relève sont ceux qui se tiennent déjà là.
+                if (c.Ouvrage == ClientCite.REPARATION || ouverts.ContainsKey((c.Ouvrage, c.Lot))) continue;
                 var o = new Ouvert { lu = c }; ouverts.Add(o.Cle, o); neufs = true; if (o.Maison) leves[c.Lot] = Bati(c.Lot, c.Usage, c.Vers, c.Etages);
                 if (dAvance) for (int e = 0; e < o.monte.Length; e++) o.monte[e] = o.Voulu(e);
             }

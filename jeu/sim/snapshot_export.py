@@ -97,6 +97,11 @@ def _round_float(value: Any) -> Any:
 
 
 def _round_tree(value: Any) -> Any:
+    genre = type(value)
+    if genre is float:
+        return round(value, SNAPSHOT_FLOAT_DECIMALS)
+    if genre is int or genre is str:
+        return value
     if isinstance(value, dict):
         return {key: _round_tree(value[key]) for key in value}
     if isinstance(value, list):

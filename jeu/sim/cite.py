@@ -38,6 +38,8 @@ from sim.site1400 import site_de
 _CHEMIN = Path(__file__).parents[1] / "data" / "cite.toml"
 MAISON, FORTERESSE, ENCEINTE = "maison", "forteresse", "enceinte"
 OUVRAGES = (FORTERESSE, ENCEINTE)
+# Remettre debout, d'un seul chantier, tous les pans et les portes que des assauts ont abîmés (`sim.siege`).
+REPARATION, REPARER = "reparation", "reparer"
 # Ce qu'on fait d'un lot : une maison neuve, son niveau suivant, ou un autre usage.
 BATIR, AMELIORER, AMENAGER = "batir", "ameliorer", "amenager"
 MATIERES = ("bois", "planches", "pierre")
@@ -177,7 +179,7 @@ class Tache:
 
 @dataclass(frozen=True)
 class Chantier(_NoBadSpatialField):
-    """Un chantier ouvert. `vers` : le niveau de la maison, ou l'étape de l'ouvrage, une fois achevé.
+    """Un chantier ouvert. `vers` : le niveau de la maison, ou l'étape de l'ouvrage, une fois achevé ; 1 pour une réparation.
 
     `fourni` : les journées déjà faites, dans l'ordre des tâches ; tout le reste s'en déduit. `bras` et
     `arret` : combien y ont travaillé le dernier jour, et sinon pourquoi personne.
@@ -468,6 +470,12 @@ def projeter(monde, ville, cell_id, ouvrage, lot=None, usage=None, planches_prom
             parts, usage = regles.niveaux[de], usage if debout is None else debout.usage
         nom = regles.puits["nom"] if usage == PUITS else regles.niveaux[vers - 1]["nom"]
         lieu, bras = (terrain.ax, terrain.ay), regles.chantiers["bras_d_une_maison"]
+    elif ouvrage == REPARATION:
+        from sim import siege
+        de, vers, besoin = 0, 1, siege.besoin_de_la_reparation(monde, cell_id)
+        parts, nom, bras = dict.fromkeys(besoin, [1.0]), siege.charger_regles().reparation["nom"], _bras_de(ouvrage)
+        lieu = siege.lieu_des_degats(monde, cell_id)
+        lot = usage = None
     else:
         de = ville.etapes[ouvrage]
         vers = de + 1
@@ -491,8 +499,8 @@ def _refus_de_la_place(monde, regles, ville, cell_id, ouvrage, lot, usage, promi
 
     `promis` : les (ouvrage, lot) déposés pour le tick suivant. `geste` : ce qu'on veut faire d'un lot.
     """
-    if ouvrage not in (MAISON, *OUVRAGES):
-        return f"ouvrage inconnu : {ouvrage!r} ({', '.join((MAISON, *OUVRAGES))})"
+    if ouvrage not in (MAISON, *OUVRAGES, REPARATION):
+        return f"ouvrage inconnu : {ouvrage!r} ({', '.join((MAISON, *OUVRAGES, REPARATION))})"
     if ouvrage == MAISON and (isinstance(lot, bool) or not isinstance(lot, int) or lot not in ville.lots):
         return f"lot inconnu de cette ville : {lot!r}"
     if (ouvrage, lot) in promis:
@@ -503,6 +511,9 @@ def _refus_de_la_place(monde, regles, ville, cell_id, ouvrage, lot, usage, promi
         if ville.etapes[ouvrage] >= _derniere_etape(ville.site, ouvrage):
             return f"{regles.agrandir[ouvrage]['nom']} est achevée : elle ne s'agrandit plus"
         return None
+    if ouvrage == REPARATION:
+        from sim.siege import besoin_de_la_reparation
+        return None if besoin_de_la_reparation(monde, cell_id) is not None else "les murs et les portes tiennent : rien à réparer"
     if lot in ville.puits:
         return "ce lot porte un puits"
     debout = ville.maisons.get(lot)
@@ -538,6 +549,10 @@ def salaires_promis_kg(monde, maison, engages=()):
 
 
 def _bras_de(ouvrage):
+    """Les hommes qu'un chantier de cet ouvrage emploie au plus chaque jour."""
+    if ouvrage == REPARATION:
+        from sim import siege
+        return siege.charger_regles().reparation["bras"]
     return charger_regles().chantiers["bras_d_une_maison" if ouvrage == MAISON else "bras_d_un_ouvrage"]
 
 
@@ -608,6 +623,7 @@ def avancer(monde):
     if not cites:
         return
     from sim.guerre import places_assiegees
+    from sim.siege import reparer
     regles, assiegees = charger_regles(), places_assiegees(monde)
     nouvelles = {}
     for cell_id, cite in sorted(cites.items()):
@@ -624,6 +640,8 @@ def avancer(monde):
                 acheves.append(suite)
         for chantier in acheves:
             cite = _achever(cite, chantier)
+            if chantier.ouvrage == REPARATION:
+                reparer(monde, cell_id, chantier.debut)
         nouvelles[cell_id] = cite
         if acheves:
             monde.cites = {**cites, **nouvelles}
@@ -646,6 +664,8 @@ def _travailler(monde, cell_id, chantier, assiegee):
 
 def _achever(cite, chantier):
     restants = tuple(c for c in cite.chantiers if c.identifiant != chantier.identifiant)
+    if chantier.ouvrage == REPARATION:
+        return replace(cite, chantiers=restants)
     if chantier.ouvrage != MAISON:
         return replace(cite, chantiers=restants, **{chantier.ouvrage: chantier.vers})
     maisons = {m.lot: m for m in cite.maisons}
@@ -712,11 +732,14 @@ def poser_les_effets(monde, cell_id):
 # ---------- Ce que le service donne ----------
 
 def _chantier_servi(regles, site, chantier):
-    """Le chantier et ses étapes, toutes nommées. `amenagement` : la maison reste debout, et seule la première étape est prévue."""
-    etat, puits = avancement(chantier), chantier.usage == PUITS
+    """Le chantier et ses étapes, toutes nommées. `amenagement` : la maison reste debout, et seule la première étape est prévue,
+    comme d'un puits ou d'une réparation."""
+    from sim.siege import charger_regles as regles_du_siege
+    etat, puits, reparation = avancement(chantier), chantier.usage == PUITS, chantier.ouvrage == REPARATION
     reste, d_un_coup = chantier.journees - chantier.fourni, len(etat.par_etape) < len(regles.etapes)
-    amenagement = d_un_coup and not puits
-    mots = {**regles.mots_des_etapes, **({etat.etape: regles.puits["etape"] if puits else regles.amenager["nom"]} if d_un_coup else {})}
+    amenagement = d_un_coup and not puits and not reparation
+    seule = regles.puits["etape"] if puits else regles_du_siege().reparation["nom"] if reparation else regles.amenager["nom"]
+    mots = {**regles.mots_des_etapes, **({etat.etape: seule} if d_un_coup else {})}
     return {
         "identifiant": chantier.identifiant, "ouvrage": chantier.ouvrage, "lot": chantier.lot, "usage": chantier.usage,
         "vers": chantier.vers, "etages": None if chantier.lot is None else 0 if puits else etages_de(site.lots[chantier.lot], chantier.vers),
@@ -737,9 +760,9 @@ def document_de_la_cite(monde, cell_id):
     atelier de 1400. `ruines` : celles qui ont brûlé, telles qu'elles étaient ; le dessin ne les montre plus. `puits` : les
     lots où l'on en a creusé un. `promis` : les chantiers déposés, qui s'ouvrent au tick suivant.
     `niveaux` et `usages` : comment une maison se nomme, du plus pauvre niveau au plus riche. `avis` : le feu et la fièvre
-    qui viennent d'arriver (`sim.quartiers`).
+    qui viennent d'arriver (`sim.quartiers`). `degats` : les pans et les portes qu'un assaut a abîmés (`sim.siege`).
     """
-    from sim import quartiers
+    from sim import quartiers, siege
     from sim.batiments import grain_du_grenier_kg
     from sim.intentions import chantiers_deposes
     regles, ville, deposes = charger_regles(), lire_cite(monde, cell_id), chantiers_deposes(monde)
@@ -757,7 +780,7 @@ def document_de_la_cite(monde, cell_id):
                     for lot, m in sorted(ville.maisons.items()) if lot in changees or m.usage != ville.site.lots[lot].usage],
         "ruines": [r.en_document() | {"etages": etages_de(ville.site.lots[r.lot], r.niveau),
                                       "il_y_a_jours": (monde.ticks_ecoules - r.tick) * _constantes.TICK_DURATION_DAYS} for r in ville.cite.ruines],
-        "puits": list(ville.puits),
+        "puits": list(ville.puits), "degats": siege.document_des_degats(monde, cell_id),
         **{o: ville.etapes[o] for o in OUVRAGES},
         "chantiers": [_chantier_servi(regles, ville.site, c) | {"grain_restant_kg": salaire * (c.journees - c.fourni)} for c in ville.cite.chantiers],
         "promis": [{"ouvrage": d.ouvrage, "lot": d.lot} for d in deposes if d.cell_id == cell_id],
@@ -777,19 +800,20 @@ def devis(monde, maison, cell_id, ouvrage, lot=None, usage=None):
     """Ce que coûterait ce chantier aujourd'hui, ce qu'il changerait, et pourquoi le dépôt le refuserait (ou None).
 
     Sur un lot nu, `usage` dit ce qu'on y bâtit ; sur un lot bâti, un autre usage que le sien l'aménage, et sans usage,
-    ou avec le sien, elle s'améliore. `geste` dit lequel des trois. `atelier` : ce qu'il ferait à cette place, pour un
+    ou avec le sien, elle s'améliore ; les murs se réparent. `geste` dit lequel. `atelier` : ce qu'il ferait à cette place, pour un
     usage de métier. `endroit` : ce que la place y gagne et y risque, et ce qu'elle change autour (`sim.quartiers`). Rien n'est écrit.
     """
-    from sim import quartiers
+    from sim import quartiers, siege
     from sim.intentions import chantiers_deposes
     regles, ville = charger_regles(), lire_cite(monde, cell_id)
     debout = None if ouvrage != MAISON or ville is None else ville.maisons.get(lot)
-    geste = AMELIORER if ouvrage != MAISON else BATIR if debout is None else AMELIORER if usage in (None, debout.usage) else AMENAGER
+    geste = REPARER if ouvrage == REPARATION else AMELIORER if ouvrage != MAISON else BATIR if debout is None else AMELIORER if usage in (None, debout.usage) else AMENAGER
     refus, projet = juger(monde, maison, cell_id, ouvrage, lot, usage, geste, chantiers_deposes(monde))
     document = {"cell_id": cell_id, "ouvrage": ouvrage, "lot": lot, "geste": geste, "refus": refus}
     if projet is None:
         return document
-    chiffres = usages()[projet.usage] if ouvrage == MAISON else regles.agrandir[ouvrage]
+    chiffres = (usages()[projet.usage] if ouvrage == MAISON else siege.charger_regles().reparation if ouvrage == REPARATION
+                else regles.agrandir[ouvrage])
     apres = _achever(ville.cite, Chantier(-1, ouvrage, projet.lot, projet.usage, projet.vers, maison, 0, projet.taches))
     etapes = {o: ville.etapes[o] if getattr(apres, o) is None else getattr(apres, o) for o in OUVRAGES}
     deja = {(quoi, grandeur): valeur for _n, quoi, grandeur, valeur in effets(ville)}

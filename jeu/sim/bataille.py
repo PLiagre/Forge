@@ -5,6 +5,9 @@ les règles (`data/bataille.toml`, niveau 2) et ne touche à rien d'autre. Les
 ordres du joueur et ceux des capitaines (`sim/capitaine.py`) passent par la même
 vérification et le même journal : l'entrée et le journal rejouent la bataille.
 
+Un champ qui porte une place (`champ.place`) fait de la bataille un assaut : `sim/assaut.py` y dit
+où chacun se tient et par où il passe, et tout le reste se calcule ici, de la même façon.
+
 Chaque pas se calcule sur l'état de son début puis s'applique d'un coup : aucun
 camp n'agit le premier. Le hasard est celui d'un `random.Random` propre à la
 bataille, et aucune fonction transcendante n'entre dans le calcul (`math.sqrt`
@@ -26,15 +29,18 @@ PIETONS, TIREURS, CAVALIERS = range(len(ARMES))
 ROLES = ("assaillant", "defenseur")
 COMMANDES = ("joueur", "capitaine")
 JOUEUR, CAPITAINE = COMMANDES
-ORDRES = ("tenir", "avancer", "charger", "tirer", "se_replier")
+ORDRES = ("tenir", "avancer", "charger", "tirer", "se_replier", "garnir", "escalader", "enfoncer")
 ATTITUDES = ("immobile", "marche", "charge", "tir", "melee", "deroute", "partie", "retiree")
-TENIR, AVANCER, CHARGER, TIRER, SE_REPLIER = ORDRES
+TENIR, AVANCER, CHARGER, TIRER, SE_REPLIER, GARNIR, ESCALADER, ENFONCER = ORDRES
+# Ceux qui visent un pan de mur ou une porte, et ne se donnent que devant une place.
+_ORDRES_D_ASSAUT = (GARNIR, ESCALADER, ENFONCER)
 IMMOBILE, MARCHE, CHARGE, TIR, MELEE, DEROUTE, PARTIE, RETIREE = ATTITUDES
 # De quel côté une troupe est prise.
 FRONT, FLANC, DOS = range(len(("front", "flanc", "dos")))
 _CHAMPS_D_UN_ORDRE = ("troupe", "ordre", "x_m", "y_m", "face", "front_m", "cible")
 _CHAMPS_PERMIS = {"tenir": ("face", "front_m"), "avancer": ("x_m", "y_m", "face", "front_m"),
-                  "charger": ("cible",), "tirer": ("cible",), "se_replier": ()}
+                  "charger": ("cible",), "tirer": ("cible",), "se_replier": (),
+                  "garnir": ("cible",), "escalader": ("cible",), "enfoncer": ("cible",)}
 _COMPTES = ("morts", "blesses", "fuyards", "restent")
 _COMPETENCE_MAXIMALE = 10
 _MOITIE = 0.5
@@ -110,6 +116,22 @@ _FORMES = {
     "rencontre": {"jours_de_faim_pleine": "i", "fatigue_de_la_marche": "u", "force_perdue_par_faim": "u",
                   "force_perdue_par_fatigue": "u", "force_par_competence": "z", "rapport_pour_livrer": "z",
                   "vivres_laisses": "u", "vivres_perdus": "u"},
+    "assaut": {"troupes_maximum": "i", "hommes_par_troupe_dehors": "3i", "hommes_par_troupe_dedans": "3i", "marge_du_champ_m": "p",
+               "deploiement_m": "p", "metres_par_guetteur": "p", "guet_au_plus": "u", "guet_au_dela_m": "p", "tir_a_la_part_de_portee": "u", "acharnement": "p", "allure_pressee": "p", "attente_s": "p", "detour_au_plus": "p", "colonne_au_plus_m": "p", "breche_m": "p", "porte_m": "p", "hauteur_du_mur_m": "p",
+               "front_au_mur_m": "p", "metres_par_echelle": "p", "hommes_par_echelle_et_s": "p",
+               "defenseurs_par_echelle": "i", "avantage_du_parapet": "z", "avantage_d_une_tour": "z", "coup_a_l_echelle": "u",
+               "couverture_des_creneaux": "u", "traits_d_une_tour": "z", "porte_resiste": "p", "porte_sans_tour": "u",
+               "porte_du_chateau": "p",
+               "hommes_au_belier": "i", "aux_haches": "u", "defenseurs_a_la_porte": "i", "front_aux_escaliers": "p",
+               "ouvrir_une_porte_s": "p", "pres_d_une_porte_m": "p", "machine_tire_tous_les_pas": "i", "machine_use": "u",
+               "machine_tue": "z", "machine_effraie": "z", "maisons_brulees_par_s": "z", "torche_m": "p",
+               "coeur_a_tenir_s": "p", "coeur_tenu_a": "p", "submerges_a": "p", "garnison_brisee_a": "u", "peur_du_coeur_par_s": "z"},
+    "capitaine_d_assaut": {"renonce_si_pertes": "u", "renonce_au_plus_tard": "u", "part_a_l_echelle": "u", "ecart_des_attaques_m": "p", "peur_qui_appelle": "u",
+                           "secteur_m": "p", "reserve_au_mur_m": "p", "ligne_de_reserve_m": "p", "ecart_des_tireurs_m": "p", "hommes_qui_doublent_une_porte": "p",
+                           "detour_qui_double_m": "p", "hommes_par_metre_ouvert": "p", "charge_en_vue_m": "p", "contre_une_troupe": "i", "troupes_au_chateau": "i",
+                           "repli_au_chateau": "p", "porte_a_garder": "u", "entree_menacee_m": "p", "par_passage": "i",
+                           "pres_du_passage_m": "p", "menace_a_m": "p", "menace_entiere_m": "p",
+                           "assaillants_par_garde": "p", "contre_attaque_a": "p"},
 }
 
 
@@ -129,6 +151,8 @@ class Regles:
     marche: dict
     capitaine: dict
     rencontre: dict
+    assaut: dict
+    capitaine_d_assaut: dict
 
 
 def _valeur(forme, brute, ou):
@@ -183,12 +207,14 @@ def charger_regles(chemin=None) -> Regles:
 
 @dataclass(frozen=True)
 class ArmeeEngagee:
-    """Une armée qui entre en bataille : ses hommes par arme, sa faim et sa fatigue."""
+    """Une armée qui entre en bataille : ses hommes par arme, sa faim, sa fatigue et ce que vaut son courage auprès
+    de celui d'une levée (la milice d'une ville en a moins)."""
 
     identifiant: int
     effectifs_par_arme: dict
     faim: float = 0.0
     fatigue: float = 0.0
+    courage: float = 1.0
 
 
 @dataclass(frozen=True)
@@ -204,6 +230,8 @@ class Camp:
     competence: float
     armees: tuple
     commande: str = "capitaine"
+    # Ce que l'assiégeant a bâti pour l'assaut (`assaut.Moyens`).
+    moyens: tuple | None = None
 
 
 @dataclass(frozen=True)
@@ -252,6 +280,7 @@ def _verifier_les_camps(camps) -> tuple:
             hommes += sum(entier(par_arme[arme], f"effectifs_par_arme.{arme}", 0) for arme in ARMES)
             nombre(armee.faim, "faim", 0, 1, strict=False)
             nombre(armee.fatigue, "fatigue", 0, 1, strict=False)
+            nombre(armee.courage, "courage")
         if not hommes:
             raise BatailleInvalide("camps : chaque camp a au moins un homme")
     return camps
@@ -274,6 +303,10 @@ class Troupe:
         # Ce que le pas en cours calcule.
         "amis", "ennemi", "distance", "bornes", "perte", "perte_au_tir", "dpeur", "effroi", "melee", "de_front", "adversaire",
         "h", "terrain", "nx", "ny", "nfx", "nfy", "px", "py", "pas_m", "allure",
+        # L'arme dont elle vient, qui combat à pied devant une place, et ce que vaut son coup là où elle est.
+        "origine", "avantage", "ancree",
+        # Dans un assaut (`sim/assaut.py`) : où elle est, par où elle va, et son ouvrage.
+        "lieu", "voie", "route", "pan", "etendue", "colonne", "echelles", "franchis", "entree", "u_du_pan", "torche", "attente", "but",
     )
 
     def __init__(self):
@@ -292,17 +325,28 @@ class Troupe:
         self.melee = self.de_front = False
         self.terrain = 0
         self.allure = IMMOBILE
+        self.avantage, self.ancree = 1.0, False
+        self.lieu = self.voie = self.route = self.pan = self.entree = self.u_du_pan = self.but = None
+        self.etendue = self.colonne = self.franchis = self.torche = self.attente = 0.0
+        self.echelles = 0
 
     @property
     def en_ordre(self) -> bool:
         return self.en_champ and not self.en_deroute and self.hommes > 0
 
     def former(self):
-        """Le front et la profondeur d'après les hommes : les rangs se resserrent quand les hommes tombent."""
+        """Le front et la profondeur d'après les hommes : les rangs se resserrent quand les hommes tombent. Sur un
+        pan de mur (`etendue`), ils se répandent sur deux rangs au plus ; dans une rue, la file s'arrête à `colonne`
+        mètres, et le reste prend les rues voisines."""
         hommes = self.hommes
         files = self.files if self.files < hommes else (hommes or 1)
         self.front = files * self.espacement
         self.profondeur = -(-hommes // files) * self.ecart_rangs
+        if self.etendue:
+            self.front = min(self.etendue, (hommes or 1) * self.espacement)
+            self.profondeur = self.ecart_rangs + self.ecart_rangs
+        elif self.colonne and self.profondeur > self.colonne:
+            self.profondeur = self.colonne
         self.demi_front = self.front * _MOITIE
         self.demi_profondeur = self.profondeur * _MOITIE
         self.rayon = self.demi_front + self.demi_profondeur
@@ -333,17 +377,20 @@ class Bataille:
     paires: list = field(default_factory=list)
     paires_amies: list = field(default_factory=list)
     au_contact: dict = field(default_factory=dict)
+    # Les tables de la marche, dans l'ordre où `allonge` les lit, et la place qu'on assaille.
+    allures: tuple = ()
+    assaut: object = None
+    tireurs: tuple = ()
 
     def camp_de(self, identifiant) -> list:
         return [t for t in self.troupes if t.camp == identifiant]
 
 
-def _nombre_de_troupes(hommes_par_arme, regles) -> list:
+def _nombre_de_troupes(hommes_par_arme, par_troupe, maximum) -> list:
     """Par `(armée, arme)`, le nombre de troupes : la taille voulue, grossie au-delà du maximum du camp."""
-    par_troupe = regles.troupes["hommes_par_troupe"]
     comptes = [max(1, min(hommes, int(hommes / par_troupe[arme] + _MOITIE)))
                for _armee, arme, hommes in hommes_par_arme]
-    while sum(comptes) > regles.troupes["troupes_maximum"]:
+    while sum(comptes) > maximum:
         choix = [(hommes / compte / par_troupe[arme], i)
                  for i, ((_armee, arme, hommes), compte) in enumerate(zip(hommes_par_arme, comptes)) if compte > 1]
         if not choix:
@@ -352,8 +399,13 @@ def _nombre_de_troupes(hommes_par_arme, regles) -> list:
     return comptes
 
 
-def _lever_les_troupes(camps, regles, rng) -> list:
-    r = regles.troupes
+def _lever_les_troupes(camps, regles, rng, a_l_assaut) -> list:
+    """Les troupes des deux camps. À l'assaut, elles sont plus petites derrière les murs, et les cavaliers ont mis pied
+    à terre : ils gardent leur courage et combattent en piétons."""
+    r, a = regles.troupes, regles.assaut
+    tailles, maximum = (r["hommes_par_troupe"], r["hommes_par_troupe"]), r["troupes_maximum"]
+    if a_l_assaut:
+        tailles, maximum = (a["hommes_par_troupe_dehors"], a["hommes_par_troupe_dedans"]), a["troupes_maximum"]
     troupes = []
     for numero, camp in enumerate(camps):
         hommes_par_arme = [(armee, arme, armee.effectifs_par_arme[nom]) for armee in camp.armees
@@ -361,18 +413,19 @@ def _lever_les_troupes(camps, regles, rng) -> list:
         competence = 1.0 + r["courage_par_competence"] * (camp.competence - r["competence_moyenne"])
         # L'humeur du camp ce jour-là, la même pour toutes ses troupes.
         du_jour = rng.uniform(-r["courage_du_camp_alea"], r["courage_du_camp_alea"])
-        for (armee, arme, hommes), compte in zip(hommes_par_arme, _nombre_de_troupes(hommes_par_arme, regles)):
+        for (armee, origine, hommes), compte in zip(hommes_par_arme, _nombre_de_troupes(hommes_par_arme, tailles[numero], maximum)):
             base, reste = divmod(hommes, compte)
+            arme = PIETONS if a_l_assaut and origine == CAVALIERS else origine
             for i in range(compte):
                 t = Troupe()
-                t.identifiant, t.camp, t.armee, t.arme = len(troupes), numero, armee.identifiant, arme
+                t.identifiant, t.camp, t.armee, t.arme, t.origine = len(troupes), numero, armee.identifiant, arme, origine
                 t.hommes = t.hommes_au_depart = base + (1 if i < reste else 0)
                 rangs = r["rangs"][arme]
                 t.files = t.files_au_depart = -(-t.hommes // rangs)
                 t.espacement, t.ecart_rangs = r["espacement_m"][arme], r["ecart_des_rangs_m"][arme]
-                t.courage = (r["courage"][arme] * competence
+                t.courage = (r["courage"][origine] * competence
                              * (1.0 + rng.uniform(-r["courage_alea"], r["courage_alea"]) + du_jour)
-                             * (1.0 - r["courage_perdu_par_faim"] * armee.faim))
+                             * (1.0 - r["courage_perdu_par_faim"] * armee.faim) * armee.courage)
                 t.fatigue = float(armee.fatigue)
                 t.traits = float(regles.tir["traits"]) if arme == TIREURS else 0.0
                 troupes.append(t)
@@ -389,7 +442,7 @@ def _ranger(troupes, intervalle) -> list:
     return places
 
 
-def _placements(troupes, r) -> list:
+def placements(troupes, r) -> list:
     """Le déploiement d'un camp dans son propre repère : `(troupe, latéral, recul derrière la ligne)`."""
     pietons = [t for t in troupes if t.arme == PIETONS]
     tireurs = [t for t in troupes if t.arme == TIREURS]
@@ -418,14 +471,14 @@ def _deployer(troupes, regles, champ):
     demi = champ.largeur_m * _MOITIE * _PART_DEPLOYEE
     for numero, sens in enumerate((1.0, -1.0)):
         camp = [t for t in troupes if t.camp == numero]
-        places = _placements(camp, r)
+        places = placements(camp, r)
         large = max(abs(u) + t.demi_front for t, u, _d in places)
         while large > demi and any(t.files > 1 for t in camp):
             # Trop large pour le champ : les troupes rétrécissent leur front et s'approfondissent.
             for t in camp:
                 t.files = t.files_au_depart = max(1, int(t.files * demi / large))
                 t.former()
-            places = _placements(camp, r)
+            places = placements(camp, r)
             large = max(abs(u) + t.demi_front for t, u, _d in places)
         for t, u, recul in places:
             t.x = sens * u
@@ -438,14 +491,29 @@ def preparer(contexte, camps, champ, graine, regles, suivie=False) -> Bataille:
     et au besoin `etat` et `chef` (le personnage à la tête de chaque camp, ou None)."""
     camps = _verifier_les_camps(camps)
     rng = random.Random(graine)
-    troupes = _lever_les_troupes(camps, regles, rng)
-    _deployer(troupes, regles, champ)
-    for t in troupes:
-        noeud = champ.noeud(t.x, t.y)
-        t.terrain, t.h = champ.terrain[noeud], champ.hauteurs[noeud]
+    troupes = _lever_les_troupes(camps, regles, rng, champ.place is not None)
     bataille = Bataille(dict(contexte), camps, champ, graine, regles, bool(suivie), rng, troupes)
+    bataille.allures = _tables_de_la_marche(regles, champ)
+    bataille.tireurs = tuple(t for t in troupes if t.arme == TIREURS)
+    if champ.place is None:
+        _deployer(troupes, regles, champ)
+    else:
+        from sim.assaut import Assaut
+        bataille.assaut = Assaut(bataille)
+        bataille.assaut.deployer(bataille)
+    for t in troupes:
+        a_sa_hauteur(bataille, t)
     bataille.deroulement.append(_photo(bataille))
     return bataille
+
+
+def a_sa_hauteur(bataille, t):
+    """Le sol sous une troupe qu'on vient de poser, et sa hauteur : celle du mur en plus pour qui se tient dessus."""
+    champ = bataille.champ
+    noeud = champ.noeud(t.x, t.y)
+    t.terrain, t.h = champ.terrain[noeud], champ.hauteurs[noeud]
+    if t.etendue:
+        t.h += bataille.assaut.hauteur_du_mur_m
 
 
 # --- Les ordres ---------------------------------------------------------------------
@@ -512,15 +580,24 @@ def verifier_ordre(bataille, camp, brut) -> tuple:
                 or not any(face)):
             return f"face : un vecteur [x, y] non nul attendu, reçu {face!r}", None
         donnes["face"] = tuple(float(v) for v in face)
-    if ordre == CHARGER and "cible" not in donnes:
-        return "charger : cible attendue", None
+    if (ordre == CHARGER or ordre in _ORDRES_D_ASSAUT) and "cible" not in donnes:
+        return f"{ordre} : cible attendue", None
     if ordre == TIRER:
         if troupe.arme != TIREURS:
             return "seuls des tireurs tirent", None
         if troupe.traits <= 0:
             return "cette troupe n'a plus de traits", None
-    if "cible" in donnes:
+    if ordre in _ORDRES_D_ASSAUT:
+        if bataille.assaut is None:
+            return "il n'y a ici ni mur ni porte", None
+        if not _est_un_entier(donnes["cible"]):
+            return f"cible : entier attendu, reçu {donnes['cible']!r}", None
+    elif "cible" in donnes:
         refus = _refus_de_cible(bataille, camp, donnes["cible"])
+        if refus is not None:
+            return refus, None
+    if bataille.assaut is not None:
+        refus = bataille.assaut.refuser(bataille, troupe, ordre, donnes)
         if refus is not None:
             return refus, None
     return None, Ordre(identifiant, ordre, **donnes)
@@ -565,11 +642,13 @@ def _appliquer_les_ordres(bataille):
         else:
             norme = math.sqrt(face[0] * face[0] + face[1] * face[1])
             t.oface = (face[0] / norme, face[1] / norme)
-        if t.ordre != AVANCER:
-            _former_au_front(t)
+        if bataille.assaut is not None:
+            bataille.assaut.recevoir(t)
+        elif t.ordre != AVANCER:
+            former_au_front(t)
 
 
-def _former_au_front(t):
+def former_au_front(t):
     """Prend le front demandé par l'ordre, s'il y en a un."""
     if t.ofront is not None:
         t.files = max(1, min(t.hommes, int(t.ofront / t.espacement + _MOITIE)))
@@ -607,7 +686,7 @@ def _voisinage(bataille):
     bataille.paires_amies = voisines
 
 
-def _contacts(bataille, contact) -> list:
+def contacts_des_rectangles(bataille, contact) -> list:
     """Les couples de rectangles qui se touchent : `(a, b, côté de a, longueur de a, côté de b, longueur de b)`.
 
     Le côté dit où est l'autre : 0 de front, 1 de flanc, 2 de dos. Note au passage l'ennemi en ordre le plus
@@ -692,7 +771,7 @@ def _melee(bataille, contacts, faits):
             hauteur = pente * (t.h - autre.h)
             hauteur = pente_max if hauteur > pente_max else -pente_max if hauteur < -pente_max else hauteur
             coup = (hommes * coups[t.arme][autre.arme] * (1.0 - vigueur * t.fatigue) * facteurs[cote_autre]
-                    * (1.0 + hauteur) * dt)
+                    * (1.0 + hauteur) * dt * t.avantage)
             if cote:
                 coup *= riposte
             if t.ardeur > 0:
@@ -701,7 +780,7 @@ def _melee(bataille, contacts, faits):
         if cle not in avant:
             _choc(a, b, long_a, cote_b, charge, melee, faits)
             _choc(b, a, long_b, cote_a, charge, melee, faits)
-        if cote_a or cote_b or a.en_deroute or b.en_deroute:
+        if cote_a or cote_b or a.en_deroute or b.en_deroute or a.ancree or b.ancree:
             continue
         force_a = min(a.hommes / min(a.files, a.hommes or 1), rangs_max) * masse[a.arme] * (1.0 - vigueur * a.fatigue)
         force_b = min(b.hommes / min(b.files, b.hommes or 1), rangs_max) * masse[b.arme] * (1.0 - vigueur * b.fatigue)
@@ -744,18 +823,21 @@ def _choc(t, autre, longueur, cote_autre, charge, melee, faits):
 
 def _tir(bataille) -> dict:
     """Les volées des tireurs arrêtés, hors du contact, face à leur cible ; rend qui a tiré sur qui."""
-    tir = bataille.regles.tir
+    tir, assaut = bataille.regles.tir, bataille.assaut
     dt = bataille.regles.temps["pas_s"]
     portee, cadence = tir["portee_m"], tir["cadence_par_s"]
     bout, loin = tir["precision_a_bout_portant"], tir["precision_a_portee"]
     hauteur_par_m, hauteur_max = tir["bonus_par_m_de_hauteur"], tir["hauteur_maximale"]
     tirs = {}
-    for t in bataille.troupes:
-        if t.arme != TIREURS or t.melee or t.en_marche or t.en_deroute or not t.en_champ or t.traits <= 0 or t.ordre == SE_REPLIER:
+    for t in bataille.tireurs:
+        if t.melee or t.en_marche or t.en_deroute or not t.en_champ or t.traits <= 0 or t.ordre == SE_REPLIER:
             continue
-        cible = None if t.ocible is None else bataille.troupes[t.ocible]
-        if cible is None or not cible.en_champ or (cible.x - t.x) * (cible.x - t.x) + (cible.y - t.y) * (cible.y - t.y) > portee * portee:
-            cible = t.ennemi
+        if assaut is not None:
+            cible = assaut.cible_du_tir(bataille, t)
+        else:
+            cible = None if t.ocible is None else bataille.troupes[t.ocible]
+            if cible is None or not cible.en_champ or (cible.x - t.x) * (cible.x - t.x) + (cible.y - t.y) * (cible.y - t.y) > portee * portee:
+                cible = t.ennemi
         if cible is None:
             continue
         dx, dy = cible.x - t.x, cible.y - t.y
@@ -775,6 +857,8 @@ def _tir(bataille) -> dict:
             precision *= 1.0 - tir["couverture_des_pavois"]
         if cible.terrain & BOIS:
             precision *= 1.0 - tir["couverture_du_bois"]
+        if assaut is not None:
+            precision *= assaut.abri(t, cible)
         hauteur = hauteur_par_m * (t.h - cible.h)
         hauteur = hauteur_max if hauteur > hauteur_max else -hauteur_max if hauteur < -hauteur_max else hauteur
         for ami in t.amis:
@@ -802,7 +886,7 @@ def _intention(bataille, t, sens):
         dx, dy = t.ox - t.x, t.oy - t.y
         if dx * dx + dy * dy > _ARRIVE_M:
             return (t.ox, t.oy, MARCHE), (dx, dy)
-        _former_au_front(t)
+        former_au_front(t)
         t.ofront = None
         return None, face
     if ordre == SE_REPLIER:
@@ -829,28 +913,70 @@ def _intention(bataille, t, sens):
     return (cible.x, cible.y, CHARGE if reste < elan else MARCHE), (dx, dy)
 
 
+def _tables_de_la_marche(regles, champ) -> tuple:
+    """Ce que `allonge` lit, dans son ordre."""
+    marche, charge = regles.marche, regles.charge
+    sol = marche["dans_la_boue"] if champ.sol == "boue" else marche["dans_la_neige"] if champ.sol == "neige" else None
+    return (regles.temps["pas_s"], marche["vitesse_m_par_s"], marche["vitesse_de_fuite_m_par_s"],
+            (charge["vitesse_de_course_m_par_s"], charge["vitesse_de_course_m_par_s"], charge["vitesse_de_galop_m_par_s"]),
+            marche["perte_par_fatigue"], marche["pente_par_m"], marche["vitesse_minimale_en_montee"], marche["dans_les_bois"],
+            marche["dans_l_eau"], sol, champ.largeur_m * _MOITIE, champ.profondeur_m * _MOITIE, champ.pas_fin_m, 1.0 / champ.pas_fin_m,
+            champ.colonnes_fines, champ.hauteurs)
+
+
+def allonge(bataille, t, allure, dx, dy) -> float:
+    """Ce qu'une troupe parcourt en un pas, à cette allure, vers (dx, dy), de longueur 1 : la fatigue, les bois, l'eau,
+    le sol et la montée la ralentissent."""
+    (dt, vitesses, fuite, course, perte, pente, minimum, bois, eau, sol, demi_l, demi_p, sonde, inverse, colonnes,
+     hauteurs) = bataille.allures
+    arme = t.arme
+    vitesse = fuite[arme] if allure == DEROUTE else course[arme] if allure == CHARGE else vitesses[arme]
+    vitesse *= 1.0 - perte * t.fatigue
+    if t.terrain & BOIS:
+        vitesse *= bois[arme]
+    if t.terrain & EAU:
+        vitesse *= eau[arme]
+    if sol is not None:
+        vitesse *= sol[arme]
+    px, py = t.x + dx * sonde, t.y + dy * sonde
+    px = -demi_l if px < -demi_l else demi_l if px > demi_l else px
+    py = -demi_p if py < -demi_p else demi_p if py > demi_p else py
+    devant = hauteurs[int((py + demi_p) * inverse + _MOITIE) * colonnes + int((px + demi_l) * inverse + _MOITIE)]
+    if devant > t.h:
+        frein = 1.0 - pente * (devant - t.h) / sonde
+        vitesse *= frein if frein > minimum else minimum
+    return vitesse * dt
+
+
+def pivoter(t, wx, wy, rotation):
+    """La face du prochain pas : une part du chemin vers (wx, wy), par le flanc quand c'est à l'opposé."""
+    fx, fy = t.fx, t.fy
+    norme = math.sqrt(wx * wx + wy * wy)
+    if norme > 0:
+        wx, wy = wx / norme, wy / norme
+        if wx * fx + wy * fy < _COSINUS_OPPOSE:
+            wx, wy = fy, -fx
+        wx, wy = fx + (wx - fx) * rotation, fy + (wy - fy) * rotation
+        norme = math.sqrt(wx * wx + wy * wy)
+        fx, fy = wx / norme, wy / norme
+    t.nfx, t.nfy = fx, fy
+
+
+def tenir_dans(valeur, borne) -> float:
+    return -borne if valeur < -borne else borne if valeur > borne else valeur
+
+
 def _marches(bataille):
     """La marche et le pivot de chaque troupe, d'après l'état du début du pas."""
     r = bataille.regles
-    marche, champ = r.marche, bataille.champ
-    dt = r.temps["pas_s"]
-    vitesses, fuite = marche["vitesse_m_par_s"], marche["vitesse_de_fuite_m_par_s"]
-    course = (r.charge["vitesse_de_course_m_par_s"], r.charge["vitesse_de_course_m_par_s"],
-              r.charge["vitesse_de_galop_m_par_s"])
-    perte, pente = marche["perte_par_fatigue"], marche["pente_par_m"]
-    minimum = marche["vitesse_minimale_en_montee"]
-    bois, eau = marche["dans_les_bois"], marche["dans_l_eau"]
-    sol = marche["dans_la_boue"] if champ.sol == "boue" else marche["dans_la_neige"] if champ.sol == "neige" else None
-    rotation = min(1.0, marche["rotation_par_s"] * dt)
+    rotation = min(1.0, r.marche["rotation_par_s"] * r.temps["pas_s"])
     contact = r.melee["contact_m"] * _MOITIE
-    demi_l, demi_p = champ.largeur_m * _MOITIE, champ.profondeur_m * _MOITIE
-    sonde = champ.pas_fin_m
-    inverse, colonnes, hauteurs = 1.0 / sonde, champ.colonnes_fines, champ.hauteurs
+    demi_p = bataille.champ.profondeur_m * _MOITIE
     for t in bataille.troupes:
         if not t.en_champ:
             continue
         sens = -1.0 if t.camp else 1.0
-        x, y, arme = t.x, t.y, t.arme
+        x, y = t.x, t.y
         if t.en_deroute:
             but, face, limite = (x, -sens * demi_p, DEROUTE), (0.0, -sens), False
         else:
@@ -871,22 +997,7 @@ def _marches(bataille):
             reste = math.sqrt(dx * dx + dy * dy)
             if reste > 0:
                 dx, dy = dx / reste, dy / reste
-                vitesse = fuite[arme] if allure == DEROUTE else course[arme] if allure == CHARGE else vitesses[arme]
-                vitesse *= 1.0 - perte * t.fatigue
-                if t.terrain & BOIS:
-                    vitesse *= bois[arme]
-                if t.terrain & EAU:
-                    vitesse *= eau[arme]
-                if sol is not None:
-                    vitesse *= sol[arme]
-                px, py = x + dx * sonde, y + dy * sonde
-                px = -demi_l if px < -demi_l else demi_l if px > demi_l else px
-                py = -demi_p if py < -demi_p else demi_p if py > demi_p else py
-                devant = hauteurs[int((py + demi_p) * inverse + _MOITIE) * colonnes + int((px + demi_l) * inverse + _MOITIE)]
-                if devant > t.h:
-                    frein = 1.0 - pente * (devant - t.h) / sonde
-                    vitesse *= frein if frein > minimum else minimum
-                longueur = vitesse * dt
+                longueur = allonge(bataille, t, allure, dx, dy)
                 if longueur > reste:
                     longueur = reste
                 if limite:
@@ -897,18 +1008,10 @@ def _marches(bataille):
                                 longueur = max(0.0, libre)
                 nx, ny = x + dx * longueur, y + dy * longueur
         t.nx, t.ny, t.pas_m, t.allure = nx, ny, longueur, allure
-        fx, fy = t.fx, t.fy
         if face is not None and not (t.de_front and not t.en_deroute):
-            wx, wy = face
-            norme = math.sqrt(wx * wx + wy * wy)
-            if norme > 0:
-                wx, wy = wx / norme, wy / norme
-                if wx * fx + wy * fy < _COSINUS_OPPOSE:
-                    wx, wy = fy, -fx
-                wx, wy = fx + (wx - fx) * rotation, fy + (wy - fy) * rotation
-                norme = math.sqrt(wx * wx + wy * wy)
-                fx, fy = wx / norme, wy / norme
-        t.nfx, t.nfy = fx, fy
+            pivoter(t, *face, rotation)
+        else:
+            t.nfx, t.nfy = t.fx, t.fy
 
 
 def _ecarter_les_amis(bataille):
@@ -951,15 +1054,28 @@ def _appliquer(bataille, faits):
     poids_du_tir, a_la_deroute = peur["poids_des_pertes_au_tir"], pertes["part_prise_a_la_deroute"]
     repos, loin2 = peur["repos_par_s"] * dt, peur["loin_m"] * peur["loin_m"]
     melee_peur = peur["melee_par_s"] * dt
+    au_combat, au_repos = fatigue["melee_par_s"] * dt, fatigue["repos_par_s"] * dt
+    en_marchant, en_courant = fatigue["marche_par_s"] * dt, fatigue["course_par_s"] * dt
     demi_l, demi_p = champ.largeur_m * _MOITIE, champ.profondeur_m * _MOITIE
     inverse, colonnes = 1.0 / champ.pas_fin_m, champ.colonnes_fines
     terrain, hauteurs = champ.terrain, champ.hauteurs
-    boue = champ.sol == "boue"
+    boue, assaut = champ.sol == "boue", bataille.assaut
+    mur, montee = 0.0 if assaut is None else assaut.hauteur_du_mur_m, fatigue["montee_par_m"]
     rompues = []
     for t in bataille.troupes:
         if not t.en_champ:
             continue
-        deroute, avant = t.en_deroute, t.hommes
+        longueur, melee, deroute = t.pas_m, t.melee, t.en_deroute
+        if (assaut is not None and not (longueur or melee or deroute or t.perte_au_tir or t.dpeur or t.elan or t.ardeur)
+                and t.peur < 1 and (t.camp or t.ordre != SE_REPLIER)):
+            # Devant une place, qui attend sans rien recevoir se repose et tourne la tête : rien d'autre ne change.
+            t.fx, t.fy, t.en_marche = t.nfx, t.nfy, False
+            if t.fatigue:
+                t.fatigue = t.fatigue - au_repos if t.fatigue > au_repos else 0.0
+            if t.peur and t.distance > loin2:
+                t.peur = t.peur - repos if t.peur > repos else 0.0
+            continue
+        avant = t.hommes
         if t.perte or t.perte_au_tir:
             attendu = t.perte + t.perte_au_tir
             total = attendu * uniforme(bas, haut) + t.reste_pertes
@@ -970,7 +1086,7 @@ def _appliquer(bataille, faits):
             if touches:
                 t.dpeur += par_part * touches / t.hommes * (t.perte + t.perte_au_tir * poids_du_tir) / attendu
                 _toucher(t, touches, des_fuyards if deroute else part_des_morts)
-        calme = not t.melee and t.distance > loin2
+        calme = not melee and t.distance > loin2
         if deroute:
             total = peur["fuyards_par_s" if calme else "poursuite_par_s"] * t.hommes * dt + t.reste_fuite
             fuyards = int(total)
@@ -984,10 +1100,10 @@ def _appliquer(bataille, faits):
                 if t.peur < peur["ralliement_peur"] and t.ralliements < peur["ralliements_maximum"] and t.hommes:
                     t.ralliements += 1
                     t.en_deroute, t.peur = False, peur["peur_apres_ralliement"]
-                    t.ordre, t.ocible, t.oface = TENIR, None, None
+                    t.ordre, t.ocible, t.oface, t.route = TENIR, None, None, None
                     faits.append(("ralliement", t.identifiant, None, t.hommes))
         else:
-            if t.melee:
+            if melee:
                 t.dpeur += melee_peur
             monte = t.dpeur * (1.0 + amplification * t.fatigue) / t.courage + t.effroi
             if calme:
@@ -995,42 +1111,42 @@ def _appliquer(bataille, faits):
             monte += t.peur
             t.peur = 0.0 if monte < 0 else 1.0 if monte > 1 else monte
 
-        longueur = t.pas_m
-        if t.melee:
-            t.fatigue += fatigue["melee_par_s"] * dt
+        las = t.fatigue
+        if melee:
+            las += au_combat
         elif longueur > _ARRIVE_M:
-            t.fatigue += fatigue["marche_par_s" if t.allure == MARCHE else "course_par_s"] * dt
+            las += en_marchant if t.allure == MARCHE else en_courant
         else:
-            t.fatigue -= fatigue["repos_par_s"] * dt
+            las -= au_repos
         x = t.nx + t.px
         y = t.ny + t.py
         x = -demi_l if x < -demi_l else demi_l if x > demi_l else x
         y = -demi_p if y < -demi_p else demi_p if y > demi_p else y
         noeud = int((y + demi_p) * inverse + _MOITIE) * colonnes + int((x + demi_l) * inverse + _MOITIE)
-        hauteur = hauteurs[noeud]
+        hauteur = hauteurs[noeud] + mur if t.etendue else hauteurs[noeud]
         if hauteur > t.h and longueur:
-            t.fatigue += fatigue["montee_par_m"] * (hauteur - t.h)
-        t.fatigue = 0.0 if t.fatigue < 0 else 1.0 if t.fatigue > 1 else t.fatigue
+            las += montee * (hauteur - t.h)
+        t.fatigue = 0.0 if las < 0 else 1.0 if las > 1 else las
         t.x, t.y, t.fx, t.fy, t.h, t.terrain = x, y, t.nfx, t.nfy, hauteur, terrain[noeud]
         t.en_marche = longueur > _ARRIVE_M
         # L'élan : la course vers l'ennemi, que les bois, l'eau et la boue cassent aux chevaux.
         if t.ardeur:
             t.ardeur = t.ardeur - dt if t.ardeur > dt else 0.0
-        if not t.melee:
-            casse = t.arme == CAVALIERS and (boue or t.terrain)
-            t.elan = t.elan + longueur if t.allure == CHARGE and not casse else 0.0
+        if t.allure == CHARGE and not melee and not (t.arme == CAVALIERS and (boue or t.terrain)):
+            t.elan += longueur
         else:
             t.elan = 0.0
 
         if not t.en_deroute and t.peur >= 1 and t.hommes:
-            t.en_deroute, t.ordre, t.ocible, t.oface = True, TENIR, None, None
+            t.en_deroute, t.ordre, t.ocible, t.oface, t.route = True, TENIR, None, None, None
             t.elan = t.ardeur = 0.0
             bataille.dernier_depart[t.camp] = "deroute"
             rompues.append(t)
             faits.append(("deroute", t.identifiant, None, t.hommes))
-            if t.melee:
+            if melee:
                 _toucher(t, int(t.hommes * a_la_deroute), des_fuyards)
-        _sortir(bataille, t, demi_l, demi_p, faits)
+        if t.en_deroute or t.ordre == SE_REPLIER or not t.hommes:
+            _sortir(bataille, t, demi_l, demi_p, faits)
         if t.hommes != avant:
             t.former()
     rayon2 = peur["rayon_des_amis_m"] * peur["rayon_des_amis_m"]
@@ -1052,12 +1168,16 @@ def _toucher(t, hommes, part_des_morts):
 
 
 def _sortir(bataille, t, demi_l, demi_p, faits):
-    """La sortie du champ : en fuite au bord, ou en ordre à son propre bord."""
-    sens = -1.0 if t.camp else 1.0
-    au_bord = -sens * t.y >= demi_p - _ARRIVE_M
+    """La sortie du champ : en fuite au bord, ou en ordre à son propre bord. D'une place, seul l'assaillant sort."""
+    if bataille.assaut is None:
+        sens = -1.0 if t.camp else 1.0
+        au_bord = -sens * t.y >= demi_p - _ARRIVE_M
+        dehors = au_bord or abs(t.x) >= demi_l - _ARRIVE_M
+    else:
+        au_bord = dehors = bataille.assaut.sortir(bataille, t)
     if not t.hommes:
         t.en_champ, t.attitude = False, PARTIE
-    elif t.en_deroute and (au_bord or abs(t.x) >= demi_l - _ARRIVE_M):
+    elif t.en_deroute and dehors:
         faits.append(("sortie", t.identifiant, None, t.hommes))
         _fuir(t)
     elif not t.en_deroute and t.ordre == SE_REPLIER and au_bord:
@@ -1070,15 +1190,28 @@ def _fuir(t):
     t.en_champ, t.attitude = False, PARTIE
 
 
-def _retirer_qui_n_est_plus_suivi(bataille):
+def _en_ordre_par_camp(bataille) -> tuple:
+    """`(hommes en ordre, camp debout, quelqu'un se replie)` : les deux premiers par camp."""
+    ordonnes, debout, repli = [0, 0], [False, False], False
+    for t in bataille.troupes:
+        if t.en_champ and not t.en_deroute and t.hommes:
+            debout[t.camp] = True
+            ordonnes[t.camp] += t.hommes
+            repli = repli or t.ordre == SE_REPLIER
+    return ordonnes, debout, repli
+
+
+def _retirer_qui_n_est_plus_suivi(bataille) -> bool:
     """Un camp dont toutes les troupes en ordre se replient hors de portée de l'ennemi a quitté le combat : on
-    n'attend pas qu'il atteigne son bord."""
-    portee = bataille.regles.tir["portee_m"]
-    for camp in range(len(ROLES)):
+    n'attend pas qu'il atteigne son bord. Vrai si l'un vient de partir."""
+    portee, parti = bataille.regles.tir["portee_m"], False
+    for camp in range(len(ROLES) if bataille.assaut is None else 1):
         en_ordre = [t for t in bataille.troupes if t.camp == camp and t.en_ordre]
         if en_ordre and all(t.ordre == SE_REPLIER and not t.melee and t.distance > portee * portee for t in en_ordre):
+            parti = True
             for t in en_ordre:
                 _retirer(bataille, t)
+    return parti
 
 
 def _retirer(bataille, t):
@@ -1088,14 +1221,10 @@ def _retirer(bataille, t):
 
 
 def _juger(bataille):
-    """La fin : un camp sans troupe en ordre, ou la nuit. Il y a toujours un vainqueur."""
-    _retirer_qui_n_est_plus_suivi(bataille)
-    ordonnes = [0, 0]
-    debout = [False, False]
-    for t in bataille.troupes:
-        if t.en_ordre:
-            debout[t.camp] = True
-            ordonnes[t.camp] += t.hommes
+    """La fin : un camp sans troupe en ordre, ou la nuit, qui sauve la place assaillie. Il y a toujours un vainqueur."""
+    ordonnes, debout, repli = _en_ordre_par_camp(bataille)
+    if repli and _retirer_qui_n_est_plus_suivi(bataille):
+        ordonnes, debout, _repli = _en_ordre_par_camp(bataille)
     temps = bataille.regles.temps
     nuit = bataille.pas * temps["pas_s"] >= temps["duree_maximale_s"]
     if all(debout) and not nuit:
@@ -1108,7 +1237,7 @@ def _juger(bataille):
         if not any(debout):
             # Les deux rompent au même pas : les hommes qui restent départagent.
             ordonnes = [sum(t.hommes for t in bataille.troupes if t.camp == camp) for camp in (0, 1)]
-        vainqueur = 0 if ordonnes[0] * departs[1] > ordonnes[1] * departs[0] else 1
+        vainqueur = 0 if ordonnes[0] * departs[1] > ordonnes[1] * departs[0] and bataille.assaut is None else 1
         regle = "nuit" if nuit else bataille.dernier_depart[1 - vainqueur]
     bataille.issue = {"vainqueur": vainqueur, "regle": regle, "pas": bataille.pas}
     for t in bataille.troupes:
@@ -1124,27 +1253,42 @@ def _un_pas(bataille):
         for camp, ordres in enumerate(decides):
             ordonner(bataille, camp, ordres, CAPITAINE)
     _appliquer_les_ordres(bataille)
+    assaut = bataille.assaut
     if not bataille.pas % _PAS_DU_VOISINAGE:
-        _voisinage(bataille)
+        if assaut is None:
+            _voisinage(bataille)
+        else:
+            assaut.voisinage(bataille)
     bataille.pas += 1
     faits = bataille.faits = []
-    for t in bataille.troupes:
-        t.ennemi, t.adversaire, t.distance = None, None, _HORS_ATTEINTE
+    # Dans un assaut, qui a quitté le champ ne compte plus pour personne.
+    troupes = bataille.troupes if assaut is None else [t for t in bataille.troupes if t.en_champ]
+    for t in troupes:
+        t.adversaire = None
+        if assaut is None:
+            t.ennemi, t.distance = None, _HORS_ATTEINTE
+        else:
+            t.avantage, t.ancree = assaut.acharnement, False
         t.perte = t.perte_au_tir = t.dpeur = t.effroi = t.px = t.py = 0.0
         t.melee = t.de_front = False
         t.allure = IMMOBILE
         if t.bornes:
             t.bornes = []
-    contacts = _contacts(bataille, r.melee["contact_m"])
+    contacts = (contacts_des_rectangles if assaut is None else assaut.contacts)(bataille, r.melee["contact_m"])
     if contacts:
         _melee(bataille, contacts, faits)
     elif bataille.au_contact:
         bataille.au_contact = {}
-    _marches(bataille)
-    _ecarter_les_amis(bataille)
+    if assaut is None:
+        _marches(bataille)
+        _ecarter_les_amis(bataille)
+    else:
+        assaut.marcher(bataille)
     tirs = _tir(bataille)
     _appliquer(bataille, faits)
-    for t in bataille.troupes:
+    if assaut is not None:
+        assaut.apres(bataille, faits)
+    for t in troupes:
         if not t.en_champ:
             t.cible = None
             continue
@@ -1186,10 +1330,11 @@ def rejouer(bataille) -> Bataille:
 # --- Le bilan et le document servi ---------------------------------------------------------
 
 def _photo(bataille) -> tuple:
-    """L'état d'un pas, sans arrondi : `(pas, faits, troupes)`."""
-    return (bataille.pas, tuple(bataille.faits),
-            tuple((t.identifiant, t.x, t.y, t.fx, t.fy, t.front, t.profondeur, t.hommes, t.morts, t.blesses,
-                   t.fuyards, t.peur, t.fatigue, t.attitude, t.cible) for t in bataille.troupes))
+    """L'état d'un pas, sans arrondi : `(pas, faits, troupes)`, et dans un assaut celui de la place."""
+    photo = (bataille.pas, tuple(bataille.faits),
+             tuple((t.identifiant, t.x, t.y, t.fx, t.fy, t.front, t.profondeur, t.hommes, t.morts, t.blesses,
+                    t.fuyards, t.peur, t.fatigue, t.attitude, t.cible) for t in bataille.troupes))
+    return photo if bataille.assaut is None else (*photo, bataille.assaut.photo(bataille))
 
 
 def _comptes(troupes) -> dict:
@@ -1205,7 +1350,7 @@ def bilan(bataille) -> dict:
         for armee in camp.armees:
             d_elle = [t for t in siennes if t.armee == armee.identifiant]
             armees.append({"armee": armee.identifiant, **_comptes(d_elle),
-                           "armes": {nom: _comptes([t for t in d_elle if t.arme == arme])
+                           "armes": {nom: _comptes([t for t in d_elle if t.origine == arme])
                                      for arme, nom in enumerate(ARMES)}})
         camps.append({"camp": numero, **_comptes(siennes), "armees": armees})
     return {"camps": camps}
@@ -1219,8 +1364,8 @@ def _net(valeur, decimales):
 
 
 def _pas_en_document(photo) -> dict:
-    pas, faits, troupes = photo
-    return {
+    pas, faits, troupes, *place = photo
+    document = {
         "pas": pas,
         "troupes": [{
             "troupe": i, "x_m": _net(x, _METRES), "y_m": _net(y, _METRES), "face": [_net(fx, _FACE), _net(fy, _FACE)],
@@ -1232,6 +1377,11 @@ def _pas_en_document(photo) -> dict:
         "faits": [{"genre": genre, "troupe": troupe, "cible": cible, "hommes": hommes}
                   for genre, troupe, cible, hommes in faits],
     }
+    for etat, ou_elles_sont in place:
+        document["place"] = etat
+        for troupe, ou in zip(document["troupes"], ou_elles_sont):
+            troupe.update(ou)
+    return document
 
 
 def _camp_en_document(bataille, numero) -> dict:
@@ -1243,7 +1393,7 @@ def _camp_en_document(bataille, numero) -> dict:
         "chef": {"personnage": chefs[numero], "guerre": camp.competence},
         "armees": [armee.identifiant for armee in camp.armees],
         "hommes": sum(t.hommes_au_depart for t in siennes),
-        **{nom: sum(t.hommes_au_depart for t in siennes if t.arme == arme) for arme, nom in enumerate(ARMES)},
+        **{nom: sum(t.hommes_au_depart for t in siennes if t.origine == arme) for arme, nom in enumerate(ARMES)},
         "bilan": _comptes(siennes),
     }
 
@@ -1265,7 +1415,8 @@ def document_de_la_bataille(bataille, depuis=0) -> dict:
         "camps": [_camp_en_document(bataille, numero) for numero in range(len(bataille.camps))],
         "troupes": [{"identifiant": t.identifiant, "camp": t.camp, "armee": t.armee, "arme": ARMES[t.arme],
                      "hommes_au_depart": t.hommes_au_depart, "files": t.files_au_depart,
-                     "espacement_m": t.espacement, "ecart_des_rangs_m": t.ecart_rangs} for t in bataille.troupes],
+                     "espacement_m": t.espacement, "ecart_des_rangs_m": t.ecart_rangs,
+                     **({} if bataille.assaut is None else {"origine": ARMES[t.origine]})} for t in bataille.troupes],
         "deroulement": [_pas_en_document(p) for p in photos if not depuis or p[0] > depuis],
         "ordres": [dict(ligne) for ligne in bataille.ordres],
         "issue": None if bataille.issue is None else dict(bataille.issue),

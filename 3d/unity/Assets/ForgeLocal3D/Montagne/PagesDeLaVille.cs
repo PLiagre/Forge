@@ -159,12 +159,16 @@ namespace Forge.Montagne
                 var ouvert = c.Chantiers.FirstOrDefault(x => x.Ouvrage == ouvrage); return new Carte { Geste = new Geste(nom, icone, () => m.Viser(ouvrage, -1), new Bulle(nom, ouvert != null ? "En chantier." : etape >= toutes ? "Il ne reste rien à y bâtir." : null)), Etat = Etape(etape, toutes), Part = ouvert == null ? (float?)null : (float)ouvert.Part };
             }
             f.Cartes(new[] { Grand(CHATEAU, SignesDeLaVille.CHATEAU, ClientCite.FORTERESSE, c.Forteresse, s.EtapesDeLaForteresse.Length), Grand(MURS, SignesDeLaVille.MURS, ClientCite.ENCEINTE, c.Enceinte, s.Enceintes.Count) }, 2);
+            if (c.Degats.Count > 0)
+            {
+                f.Section("Murs abîmés"); foreach (var l in MotsDesTravaux.DesDegats(c, s)) f.Rangee(l.Libelle, new Bulle(l.Libelle, l.Note), () => m.Viser(ClientCite.REPARATION, -1), Case.Icone(l.Icone), Case.Libelle(l.Libelle), Case.Valeur(l.Mesures[0], l.Ton));
+            }
             f.Section("En chantier", c.Chantiers.Count + c.Promis.Count > 0 ? "reste" : null); foreach (var x in c.Chantiers)
             {
                 string nom = MotsDesTravaux.Nommer(x, c, s); bool arrete = x.Arret != null; var b = new Bulle(nom, arrete ? null : x.EtapeDite + ".").Ligne("Fait", MotsDuLivre.Centieme(x.Part)).Ligne("Au travail hier", TexteDuMonde.Nombre(x.Bras) + " bras").Non(arrete ? MotsDesTravaux.Arret(x.Arret) : null);
                 f.Rangee(nom, b, () => m.Viser(x.Ouvrage, x.Lot), Case.Icone(SignesDeLaVille.Ouvrage(x.Ouvrage, x.Usage)), Case.Libelle(nom), Case.Valeur(arrete ? "arrêté" : TexteDuMonde.Jours(x.JoursRestants), arrete ? Ton.Mauvais : Ton.Sourd), Case.Avance((float)x.Part, arrete ? Ton.Mauvais : Ton.Normal));
             }
-            foreach (var (ouvrage, lot) in c.Promis) { string nom = ouvrage == ClientCite.FORTERESSE ? CHATEAU : ouvrage == ClientCite.ENCEINTE ? MURS : MAISON; f.Rangee(nom, new Bulle(nom, "Le chantier s'ouvre au jour suivant."), () => m.Viser(ouvrage, lot), Case.Icone(SignesDeLaVille.Ouvrage(ouvrage, null)), Case.Libelle(nom), Case.Valeur("dès demain", Ton.Sourd)); }
+            foreach (var (ouvrage, lot) in c.Promis) { string nom = ouvrage == ClientCite.FORTERESSE ? CHATEAU : ouvrage == ClientCite.ENCEINTE ? MURS : ouvrage == ClientCite.REPARATION ? MotsDesTravaux.REPARATION : MAISON; f.Rangee(nom, new Bulle(nom, "Le chantier s'ouvre au jour suivant."), () => m.Viser(ouvrage, lot), Case.Icone(SignesDeLaVille.Ouvrage(ouvrage, null)), Case.Libelle(nom), Case.Valeur("dès demain", Ton.Sourd)); }
             if (c.Chantiers.Count == 0 && c.Promis.Count == 0) f.Note("Aucun chantier.");
         }
 
@@ -178,6 +182,7 @@ namespace Forge.Montagne
         void Situer(Feuille f)
         {
             var (ouvrage, lot) = v.Cible.Value; var s = v.Site; var c = v.Cite;
+            if (ouvrage == ClientCite.REPARATION) { f.Section("Murs abîmés"); if (c.Degats.Count == 0) f.Note("Les murs et les portes tiennent."); Ecrire(f, MotsDesTravaux.DesDegats(c, s), 64); return; }
             if (ouvrage != ClientCite.MAISON)
             {
                 bool fort = ouvrage == ClientCite.FORTERESSE; int debout = fort ? c.Forteresse : c.Enceinte; var etapes = fort ? s.EtapesDeLaForteresse : s.Enceintes.Select(e => e.Nom).ToArray(); f.Section(fort ? s.NomDeLaForteresse : "Murs du bourg");
@@ -206,14 +211,14 @@ namespace Forge.Montagne
         // Le nom entier de l'ordre : « Bâtir une forge », « Agrandir le château ».
         public string Intitule()
         {
-            string ordre = v.NomDeLOrdre; if (ordre == MotsDesTravaux.AGRANDIR) return ordre + (Forteresse ? " le château" : " les murs"); if (ordre == MotsDesTravaux.AMELIORER) return ordre + " la maison"; return ordre + (AU_FEMININ.Contains(v.Usage) ? " une " : " un ") + v.Cite.Usages[v.Usage].ToLowerInvariant();
+            string ordre = v.NomDeLOrdre; if (ordre == MotsDesTravaux.REPARER) return ordre + " les murs"; if (ordre == MotsDesTravaux.AGRANDIR) return ordre + (Forteresse ? " le château" : " les murs"); if (ordre == MotsDesTravaux.AMELIORER) return ordre + " la maison"; return ordre + (AU_FEMININ.Contains(v.Usage) ? " une " : " un ") + v.Cite.Usages[v.Usage].ToLowerInvariant();
         }
         // L'ordre, sa durée et son grain sur le bouton ; le refus du monde, en clair ; puis ce qu'il coûte, ce qu'il change, ce qu'un atelier y ferait. Pendant que le monde chiffre un autre usage, les lignes d'avant tiennent leur place, sans leurs nombres.
         void LOrdre(Feuille f)
         {
-            if (!v.Maison && (Forteresse ? v.Cite.Forteresse >= v.Site.EtapesDeLaForteresse.Length : v.Cite.Enceinte >= v.Site.Enceintes.Count)) return;
+            if (v.Cible.Value.ouvrage == ClientCite.REPARATION ? v.Cite.Degats.Count == 0 : !v.Maison && (Forteresse ? v.Cite.Forteresse >= v.Site.EtapesDeLaForteresse.Length : v.Cite.Enceinte >= v.Site.Enceintes.Count)) return;
             var d = v.Devis; bool pret = d != null && (!v.Maison || d.Usage == null || d.Usage == v.Usage); string refus = v.EnChemin ? "Un ordre est en chemin." : !pret ? v.SansDevis == null ? ATTENTE : TexteDuMonde.Absence(v.SansDevis) : MotsDesTravaux.Refus(d.Refus), nom = Intitule(), ordre = v.NomDeLOrdre;
-            string icone = ordre == MotsDesTravaux.AMELIORER ? "Cabinet/ameliorer" : ordre == MotsDesTravaux.AGRANDIR ? SignesDeLaVille.Ouvrage(v.Cible.Value.ouvrage, null) : ordre == MotsDesTravaux.BATIR || ordre == MotsDesTravaux.RELEVER ? "Cabinet/construire" : SignesDeLaVille.Usage(v.Usage); bool chiffre = pret && d.Chiffre;
+            string icone = ordre == MotsDesTravaux.AMELIORER ? "Cabinet/ameliorer" : ordre == MotsDesTravaux.AGRANDIR || ordre == MotsDesTravaux.REPARER ? SignesDeLaVille.Ouvrage(v.Cible.Value.ouvrage, null) : ordre == MotsDesTravaux.BATIR || ordre == MotsDesTravaux.RELEVER ? "Cabinet/construire" : SignesDeLaVille.Usage(v.Usage); bool chiffre = pret && d.Chiffre;
             f.Espace(4); f.Choix(new Geste(ordre, icone, m.Ordonner, new Bulle(nom, chiffre ? MotsDuLivre.Phrase(d.Dit) : null)).Avec(nom).Si(refus).Grave(), chiffre ? new[] { Case.Icone(SignesDeLaVille.JOURS, 16), Case.Valeur(TexteDuMonde.Jours(d.Jours)), Case.Icone(SignesDeLaVille.GRAIN, 16), Case.Valeur(TexteDuMonde.Masse(d.GrainKg)) } : new Case[0]);
             if (refus != null && (pret || v.SansDevis != null) && !v.EnChemin) f.Note(refus, Ton.Mauvais); if (pret && !d.Chiffre) return; if (pret) dernier = d; else if (dernier == null) return; IEnumerable<LigneDite> Taire(List<LigneDite> lignes) => pret ? lignes : lignes.Select(l => new LigneDite { Icone = l.Icone, Libelle = l.Libelle, Mesures = l.Mesures.Select(x => "…").ToArray() });
             f.Section("Coût"); Ecrire(f, Taire(MotsDesTravaux.DuCout(dernier, v.Cite)), -1); if (dernier.Effets.Count > 0) { f.Section("Ce que la ville y gagne"); Ecrire(f, Taire(MotsDesTravaux.DesEffets(dernier.Effets)), -1); } if (dernier.Atelier != null) { f.Section("L'atelier"); Ecrire(f, Taire(MotsDesTravaux.DeLAtelier(dernier.Atelier)), -1); }

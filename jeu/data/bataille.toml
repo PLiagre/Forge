@@ -213,3 +213,111 @@ rapport_pour_livrer = 0.7
 # La part de ses vivres qu'un camp laisse en se dérobant, et celle que le vaincu perd.
 vivres_laisses = 0.25
 vivres_perdus = 0.5
+
+# L'assaut d'une ville (sim/assaut.py) : ce que ses murs, ses portes et ses rues changent à la bataille.
+[assaut]
+troupes_maximum = 10
+# Plus nombreux par troupe devant les murs que derrière ; les cavaliers mettent pied à terre.
+hommes_par_troupe_dehors = [140, 90, 90]
+hommes_par_troupe_dedans = [60, 45, 60]
+# La campagne autour de la ville, et la distance au mur où l'assaillant se range.
+marge_du_champ_m = 450
+deploiement_m = 230
+# Tout le tour se garde : le guet prend un homme par tant de mètres de mur, jusqu'à cette part de ceux qu'on a mis
+# aux murs, et se tient sur les pans à plus de tant de mètres du camp ennemi.
+metres_par_guetteur = 10
+guet_au_plus = 0.6
+guet_au_dela_m = 420
+tir_a_la_part_de_portee = 0.6
+# Dans une rue et sur un mur, on se bat de plus près qu'en ligne : ce que valent tous les coups.
+acharnement = 1.5
+# Sous les traits des murs et dans les rues, on presse le pas : tant de fois la marche de la plaine.
+allure_pressee = 1.5
+# Qui attend tant de secondes derrière les siens cherche une autre rue, pour un détour au plus de tant de fois sa route.
+attente_s = 20
+detour_au_plus = 2.5
+# Une troupe en colonne tient tant de mètres de rue au plus ; plus nombreuse, elle prend aussi les rues voisines.
+colonne_au_plus_m = 45
+# La largeur d'une brèche et celle d'une porte.
+breche_m = 14
+porte_m = 4
+hauteur_du_mur_m = 8
+# Au pied d'un pan : ce qu'une troupe y prend de large, et l'écart de deux échelles.
+front_au_mur_m = 30
+metres_par_echelle = 4
+hommes_par_echelle_et_s = 0.2
+# En haut de chaque échelle, un homme contre tant de défenseurs ; ce que le parapet et chaque tour ajoutent à
+# leurs coups, et ce que vaut celui de qui monte.
+defenseurs_par_echelle = 2
+avantage_du_parapet = 2.0
+avantage_d_une_tour = 1.0
+coup_a_l_echelle = 0.4
+# La part des traits que les créneaux arrêtent, et ce que chaque tour ajoute à ceux du mur.
+couverture_des_creneaux = 0.7
+traits_d_une_tour = 0.5
+# Une porte résiste à tant de secondes d'un homme au bélier ; sans tour, à cette part seulement.
+porte_resiste = 36000
+porte_sans_tour = 0.3
+# Celle du château, elle, vaut tant de portes de la ville par étape de la forteresse.
+porte_du_chateau = 0.5
+hommes_au_belier = 40
+# Sans bélier, les haches valent cette part de l'effort.
+aux_haches = 0.25
+defenseurs_a_la_porte = 20
+front_aux_escaliers = 8
+# Qui arrive derrière une porte que nul ne garde l'ouvre aux siens.
+ouvrir_une_porte_s = 20
+pres_d_une_porte_m = 14
+# Une machine tire toutes les cinq minutes ; la part d'un pan que chaque pierre use, et ce qu'elle fait à sa garde.
+machine_tire_tous_les_pas = 60
+machine_use = 0.0008
+machine_tue = 1.0
+machine_effraie = 0.02
+# Le feu que met une troupe libre dans la ville.
+maisons_brulees_par_s = 0.004
+torche_m = 25
+# L'ennemi entré, la garnison perd courage quand il tient la place assez longtemps avec tant d'hommes dans la ville pour
+# un des siens, quand il en a tant qu'elle est submergée, ou quand il ne lui reste en ordre que cette part de ses
+# hommes ; pas derrière la porte close du château.
+coeur_a_tenir_s = 60
+coeur_tenu_a = 0.5
+submerges_a = 5
+garnison_brisee_a = 0.4
+peur_du_coeur_par_s = 0.02
+
+# Ce que le capitaine compte devant une place (sim/capitaine_d_assaut.py).
+[capitaine_d_assaut]
+# L'assaillant renonce à ces pertes si rien n'est ouvert, et à celles-ci dans tous les cas s'il n'a plus le nombre.
+renonce_si_pertes = 0.35
+renonce_au_plus_tard = 0.5
+# La part de son infanterie qui monte à la fois ; le reste attend hors de portée.
+part_a_l_echelle = 0.6
+# Deux points d'attaque se gênent en dessous de tant de mètres : plus loin, la garnison doit se partager.
+ecart_des_attaques_m = 200
+# Au-delà de cette peur, une troupe au pied du mur appelle la suivante.
+peur_qui_appelle = 0.5
+secteur_m = 420
+reserve_au_mur_m = 110
+ligne_de_reserve_m = 90
+ecart_des_tireurs_m = 40
+# Tant d'hommes sur ses pans, ou tant de mètres de détour, rendent une porte deux fois plus dure à ses yeux.
+hommes_qui_doublent_une_porte = 150
+detour_qui_double_m = 500
+# Ce qu'un passage prend d'hommes en marche, par mètre de large.
+hommes_par_metre_ouvert = 40
+charge_en_vue_m = 90
+contre_une_troupe = 2
+# La place prise, tant de troupes montent à la porte du château ; les autres tiennent la ville.
+troupes_au_chateau = 3
+# Le défenseur gagne le château quand il y a dans la ville tant d'ennemis pour un des siens.
+repli_au_chateau = 0.7
+# Une porte enfoncée jusqu'à cette part se garde du dedans, comme une brèche, par tant de troupes.
+porte_a_garder = 0.4
+par_passage = 2
+pres_du_passage_m = 30
+entree_menacee_m = 200
+# Un ennemi menace un pan à moins de tant de mètres, entièrement à moins de tant.
+menace_a_m = 130
+menace_entiere_m = 45
+assaillants_par_garde = 3
+contre_attaque_a = 0.7

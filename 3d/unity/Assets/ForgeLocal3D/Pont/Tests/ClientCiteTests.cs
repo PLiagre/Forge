@@ -48,10 +48,21 @@ namespace Forge.Pont.Tests
             var inconnu = ClientCite.Relire(Cite.Replace("\"sorte\": \"feu\"", "\"sorte\": \"peste\"")); Assert.IsFalse(inconnu.Presente); StringAssert.Contains("avis", inconnu.Absence);
         }
 
+        // Ce qu'un assaut a laissé : un pan percé, entre ses deux bouts, et une porte entamée, par son nom.
+        [Test]
+        public void Un_mur_perce_et_une_porte_entamee_se_lisent()
+        {
+            var c = ClientCite.Relire(Cite).Donnees; var brutes = ((List<object>)Brute["degats"]).Cast<Dictionary<string, object>>().ToArray(); Assert.AreEqual(2, brutes.Length);
+            CollectionAssert.AreEqual(brutes.Select(d => (d["genre"], d["nom"], d["rang"], d["x_m"], d["y_m"], d["reste"], d["tick"], d["il_y_a_jours"])), c.Degats.Select(d => ((object)d.Genre, (object)d.Nom, (object)(double)d.Rang, (object)d.X, (object)d.Y, (object)d.Reste, (object)(double)d.Tick, (object)(double)d.IlYAJours)));
+            var (pan, porte) = (c.Degats[0], c.Degats[1]); Assert.AreEqual((ClientCite.PAN, (string)null, 0.0), (pan.Genre, pan.Nom, pan.Reste)); CollectionAssert.AreEqual((List<object>)brutes[0]["a"], new[] { pan.A.Value.x, pan.A.Value.y }); CollectionAssert.AreEqual((List<object>)brutes[0]["b"], new[] { pan.B.Value.x, pan.B.Value.y });
+            Assert.AreEqual((ClientCite.PORTE, "Porte Reine"), (porte.Genre, porte.Nom)); Assert.IsNull(porte.A); Assert.IsNull(porte.B); Assert.Greater(porte.Reste, 0);
+            foreach (var (vrai, faux, dit) in new[] { ("\"genre\": \"pan\"", "\"genre\": \"fosse\"", "genre"), ("\"reste\": 0.4", "\"reste\": 1.4", "reste") }) { Assert.IsTrue(Cite.Contains(vrai), vrai); var l = ClientCite.Relire(Cite.Replace(vrai, faux)); Assert.IsFalse(l.Presente, faux); StringAssert.Contains(dit, l.Absence); }
+        }
+
         [Test]
         public void Un_chantier_dit_ses_etapes_ses_kilos_et_ses_bras()
         {
-            var c = ClientCite.Relire(Cite).Donnees; var brutes = ((List<object>)Brute["chantiers"]).Cast<Dictionary<string, object>>().ToArray(); Assert.AreEqual(3, brutes.Length); Assert.AreEqual(3, c.Chantiers.Count);
+            var c = ClientCite.Relire(Cite).Donnees; var brutes = ((List<object>)Brute["chantiers"]).Cast<Dictionary<string, object>>().ToArray(); Assert.AreEqual(4, brutes.Length); Assert.AreEqual(4, c.Chantiers.Count);
             for (int i = 0; i < brutes.Length; i++)
             {
                 var (lu, b) = (c.Chantiers[i], brutes[i]); double N(string cle) => (double)b[cle];
@@ -64,17 +75,20 @@ namespace Forge.Pont.Tests
             Assert.AreEqual(brutes[0]["etages"], (double)c.Chantiers[0].Etages); Assert.AreEqual(c.Maisons.Single(m => m.Lot == c.Chantiers[0].Lot).Etages + 1, c.Chantiers[0].Etages); Assert.IsNull(c.Chantiers[1].Usage); Assert.AreEqual((-1, ClientCite.FORTERESSE), (c.Chantiers[1].Lot, c.Chantiers[1].Ouvrage)); Assert.Greater(c.Chantiers[1].PierreSurPlaceKg, 0);
             // Refaire le dedans d'une maison ne passe que sa première étape ; elle garde son lot, ses étages et son niveau.
             var dedans = c.Chantiers[2]; Assert.IsTrue(dedans.Amenagement); Assert.IsFalse(c.Chantiers[0].Amenagement); CollectionAssert.AreEqual(new[] { true, false, false, false, false }, dedans.Etapes.Select(e => e.Prevue)); Assert.IsTrue(c.Chantiers[0].Etapes.All(e => e.Prevue)); Assert.AreEqual((ClientCite.MAISON, "tannerie"), (dedans.Ouvrage, dedans.Usage)); Assert.GreaterOrEqual(dedans.Lot, 0);
+            // La réparation des murs n'a ni lot ni usage, et ne passe qu'une étape.
+            var murs = c.Chantiers[3]; Assert.AreEqual((ClientCite.REPARATION, -1, (string)null, 0), (murs.Ouvrage, murs.Lot, murs.Usage, murs.Etages)); CollectionAssert.AreEqual(new[] { true, false, false, false, false }, murs.Etapes.Select(e => e.Prevue)); Assert.Greater(murs.PierreKg, 0);
             // La halle a donné ses planches au premier chantier, et n'en avait plus pour le second.
             Assert.Greater(c.Chantiers[0].PlanchesKg, c.Chantiers[0].PlanchesLivreesKg); Assert.Greater(c.Chantiers[0].PlanchesLivreesKg, 0); Assert.AreEqual(0, c.Chantiers[1].PlanchesKg);
         }
 
         [Test]
-        public void Les_huit_devis_se_lisent()
+        public void Les_devis_se_lisent()
         {
             DevisDeChantier Lire(string nom) { var l = ClientCite.RelireUnDevis(Devis(nom)); Assert.IsTrue(l.Presente, nom + " : " + l.Absence); return l.Donnees; }
             var d = Lire("accepte"); Assert.IsNull(d.Refus); Assert.IsTrue(d.Chiffre); Assert.AreEqual(("maison", 0, 1, "logis", "Maison de bois et de chaume"), (d.Ouvrage, d.De, d.Vers, d.Usage, d.Nom)); Assert.GreaterOrEqual(d.Lot, 0); Assert.AreEqual(d.GrainKg, d.AvanceKg); Assert.Greater(d.BoisKg, 1000); Assert.Greater(d.PierreKg, 1000);
             Assert.AreEqual((d.Journees + d.BrasParJour - 1) / d.BrasParJour, d.Jours); Assert.AreEqual("Natalité", d.Effets.Single().GrandeurDite);
             var m = Lire("ouvrage"); Assert.IsNull(m.Usage); Assert.AreEqual((ClientCite.ENCEINTE, -1), (m.Ouvrage, m.Lot)); Assert.Less(m.AvanceKg, m.GrainKg); Assert.AreEqual(2, m.Effets.Count);
+            var murs = Lire("reparation"); Assert.AreEqual((ClientCite.REPARER, ClientCite.REPARATION, -1, (string)null, (string)null), (murs.Geste, murs.Ouvrage, murs.Lot, murs.Usage, murs.Refus)); Assert.Greater(murs.PierreKg, murs.BoisKg); Assert.Greater(murs.BoisKg, 0); Assert.IsEmpty(murs.Effets); Assert.IsNull(murs.Endroit);
             var g = Lire("sans_grain"); Assert.IsTrue(g.Chiffre); StringAssert.StartsWith("grenier insuffisant", g.Refus); Assert.AreEqual(d.Journees, g.Journees);
             var p = Lire("sans_place"); Assert.IsFalse(p.Chiffre); Assert.AreEqual("un chantier y est déjà ouvert", p.Refus); Assert.AreEqual(0, p.Journees);
             var r = Lire("amenagement"); Assert.AreEqual((ClientCite.BATIR, ClientCite.AMELIORER, ClientCite.AMENAGER, ClientCite.AMELIORER), (d.Geste, m.Geste, r.Geste, p.Geste)); Assert.AreEqual((r.De, "four"), (r.Vers, r.Usage)); Assert.Less(r.GrainKg, d.GrainKg); // ni son niveau, ni son toit ne changent
@@ -115,7 +129,7 @@ namespace Forge.Pont.Tests
         [Test]
         public void Une_cle_qui_manque_ou_se_trompe_refuse_la_reponse_en_la_nommant()
         {
-            foreach (string cle in new[] { "maitre", "maison_du_joueur", "habitants", "forteresse", "enceinte", "tick", "date", "grenier_kg", "promis_kg", "bois_sur_pied_kg", "coupe_m2", "pierre_en_place_kg", "niveaux", "usages", "maisons", "chantiers", "promis", "effets", "etages", "monte", "bras", "arret", "jours_restants", "pierre_sur_place_kg", "planches_kg", "planches_livre_kg", "planches_sur_place_kg", "grandeur_dite", "amenagement", "prevue", "ruines", "puits", "il_y_a_jours" })
+            foreach (string cle in new[] { "degats", "genre", "rang", "reste", "x_m", "y_m", "maitre", "maison_du_joueur", "habitants", "forteresse", "enceinte", "tick", "date", "grenier_kg", "promis_kg", "bois_sur_pied_kg", "coupe_m2", "pierre_en_place_kg", "niveaux", "usages", "maisons", "chantiers", "promis", "effets", "etages", "monte", "bras", "arret", "jours_restants", "pierre_sur_place_kg", "planches_kg", "planches_livre_kg", "planches_sur_place_kg", "grandeur_dite", "amenagement", "prevue", "ruines", "puits", "il_y_a_jours" })
             {
                 Assert.IsTrue(Cite.Contains("\"" + cle + "\""), cle + " n'est pas dans la réponse : rien n'est prouvé"); var l = ClientCite.Relire(Cite.Replace("\"" + cle + "\"", "\"autre\"")); Assert.IsFalse(l.Presente, "sans " + cle); StringAssert.Contains(cle, l.Absence);
             }
@@ -139,6 +153,7 @@ namespace Forge.Pont.Tests
             Egal(ClientCite.Ameliorer("grande-12", 10433, 604), ("type", "ameliorer_une_maison"), ("maison", "grande-12"), ("cell", 10433.0), ("lot", 604.0));
             Egal(ClientCite.Amenager("grande-12", 10433, 604, "four"), ("type", "amenager_une_maison"), ("maison", "grande-12"), ("cell", 10433.0), ("lot", 604.0), ("usage", "four"));
             Egal(ClientCite.Agrandir("maison \"à part\"", 10433, ClientCite.ENCEINTE), ("type", "agrandir_la_ville"), ("maison", "maison \"à part\""), ("cell", 10433.0), ("ouvrage", "enceinte"));
+            Egal(ClientCite.Reparer("grande-12", 10433), ("type", "reparer_les_murs"), ("maison", "grande-12"), ("cell", 10433.0));
         }
     }
 }
