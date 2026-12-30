@@ -111,7 +111,7 @@ namespace Forge.Interface.Tests
         // Sans service, on ne mène ni ne confie : les gestes le disent.
         [Test] public void Sans_monde_les_gestes_s_eteignent()
         {
-            Ecran("rase_campagne"); Images(); ecran.Partie.Batailles = null; ecran.Etat.Renommer(); Images(1); foreach (string g in new[] { FenetreDeBataille.MENER, FenetreDeBataille.CONFIER }) Eteinte(Cadre, g, CabinetDeCarte.SANS_MONDE); Assert.That(demandes, Is.Empty);
+            Ecran("rase_campagne"); Images(); ecran.Partie.Batailles = null; ecran.Etat.Recrire(); Images(1); foreach (string g in new[] { FenetreDeBataille.MENER, FenetreDeBataille.CONFIER }) Eteinte(Cadre, g, CabinetDeCarte.SANS_MONDE); Assert.That(demandes, Is.Empty);
         }
 
         // --- Le bilan ------------------------------------------------------------------------------------------------------------------------------

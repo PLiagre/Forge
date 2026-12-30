@@ -76,9 +76,11 @@ Shader "Forge/Bataille/Soldats"
                 half3 fin = half3(relief.xy * 2 - 1, 0); fin.z = sqrt(saturate(1 - dot(fin.xy, fin.xy))); if (ecu) { fin = half3(0, 0, 1); etoffe = 0; relief = half4(0.5, 0.5, 0.55, 1); }
                 half4 grain = Bruit(i.uv.xy * 3 + q.chausses.w * 7, 1);
 
-                Matiere m = (Matiere)0; m.normale = normalize(t * fin.x + b * fin.y + nGrand * fin.z); half metal = etoffe.a; m.metal = metal * 0.92;
+                Matiere m = (Matiere)0; m.normale = normalize(t * fin.x + b * fin.y + nGrand * fin.z); half metal = etoffe.a; m.metal = metal * 0.6;
                 m.rugosite = lerp(0.62 + 0.38 * relief.z, clamp(relief.z, 0.2, 0.75), metal); m.occlusion = lerp(0.35, 1, relief.w);
                 m.couleur = image.rgb * (1 + etoffe.r * (q.livree.rgb - 1)) * (1 + etoffe.g * (q.drap.rgb - 1)) * (1 + etoffe.b * (q.chausses.rgb - 1));
+                // Le fer forgé n'est pas un miroir : il garde son gris, un peu chaud, sous le bleu du ciel qu'il renvoie.
+                m.couleur *= lerp(1, half3(1.04, 0.98, 0.88), metal);
                 // Un écu peint a pris des coups : la peinture s'écaille sur le bois, davantage sur les uns que sur les autres.
                 if (ecu) { half usure = smoothstep(0.62, 0.8, grain.b * 0.6 + grain.g * 0.4 + 0.12 * q.chausses.w); m.couleur = lerp(armes.rgb * lerp(0.72, 0.95, grain.r), half3(0.16, 0.115, 0.075), usure * 0.8); }
                 half3 oeil = GetWorldSpaceNormalizeViewDir(i.monde); m.normale = normalize(m.normale + oeil * max(0, 0.18 - dot(m.normale, oeil)));
