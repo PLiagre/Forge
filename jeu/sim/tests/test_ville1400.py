@@ -13,6 +13,7 @@ from types import SimpleNamespace
 import pytest
 
 import sim.constants as _constantes
+from sim import ville1400
 from sim.engine import tick
 from sim.foyers import ranger_en_foyers
 from sim.model import Cell
@@ -624,6 +625,33 @@ def test_ilots_petites_bases_identiques(campagne, monkeypatch):
     assert avant == "266349f3a63e4382d8caa7df5d3ebc524c57dcf44bad7313ecb07f1c9d914aeb"
     monkeypatch.setattr(_constantes, "FOYERS_SANS_ILOTS", 0)
     assert empreinte() != avant
+
+
+def test_la_garde_des_traces_dessine_chaque_ville_une_fois(monkeypatch):
+    """L'IA essaie chaque jour plusieurs routes dans les mêmes villes : la garde relit les maisons sans refaire la ville,
+    et trouve ce que trouverait la ville refaite."""
+    monde = World.charger(0)
+    populations, cellules = monde.populations_bourg_amorcage, (_PARIS, _ISOLEE, 10103)
+    bases, dessiner, dessinees = {cid: base_de_cellule(monde, cid) for cid in cellules}, ville1400.base_de_l_entree, []
+    monkeypatch.setattr(ville1400, "base_de_l_entree", lambda *entree: dessinees.append(entree) or dessiner(*entree))
+    ville1400._maisons_retenues.cache_clear()
+    traces = [emprise_de_rue(((0, 0), (300 * math.cos(angle), 300 * math.sin(angle))), 4)
+              for angle in (rang * math.tau / 24 for rang in range(24))]
+
+    def chercher(monde_, cid):
+        return [ville1400.maison_de_1400_touchee(monde_, cid, [trace]) for trace in traces]
+
+    trouvees = {cid: chercher(monde, cid) for cid in cellules}
+    assert len(dessinees) == len(cellules)
+    for cid in cellules:
+        maisons = bases[cid]["maisons"]
+        rangs = [ville1400.maison_touchee(bases[cid], [trace]) for trace in traces]
+        assert trouvees[cid] == [None if rang is None else (rang, maisons[rang]["foyers"]) for rang in rangs]
+    assert any(None in lues for lues in trouvees.values()) and any(any(lues) for lues in trouvees.values())
+    # Une autre population de départ est une autre ville, jamais celle qu'on a gardée.
+    autre = copy.copy(monde)
+    autre.populations_bourg_amorcage = {**populations, _PARIS: populations[_ISOLEE]}
+    assert chercher(autre, _PARIS) != trouvees[_PARIS] and len(dessinees) == len(cellules) + 1
 
 
 def test_ilots_chevauchement_detecte(campagne):
