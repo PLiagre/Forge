@@ -19,6 +19,7 @@ from sim.tests.assauts_a_la_main import (
     REGLES, chambery, cote, monter, moyens_d_une_armee, prises, sur_un_escarpement, ville)
 
 FIGEE = Path(__file__).resolve().parents[3] / "3d/unity/Assets/ForgeLocal3D/Pont/Tests/assaut-chambery.json"
+TRACEE = FIGEE.with_name("assaut-ville-tracee.json")
 GRAINES = 8
 R = REGLES.assaut
 
@@ -634,7 +635,7 @@ def test_sans_place_le_document_ne_dit_rien_d_un_assaut():
     assert "origine" not in lu["troupes"][0] and "assaut" not in lu
 
 
-# --- La réponse figée ------------------------------------------------------------------------
+# --- Les réponses figées ---------------------------------------------------------------------
 
 def reponse_figee():
     """Un assaut de Chambéry où tout arrive : le pan 9 près de tomber, la Porte Reine entamée, une maison sur deux debout.
@@ -653,8 +654,14 @@ def reponse_figee():
     return B.document_de_la_bataille(B.jouer(bataille))
 
 
-def _figer_en_texte():
-    return json.dumps(reponse_figee(), ensure_ascii=False, separators=(",", ":"), sort_keys=True) + "\n"
+def ville_tracee_figee():
+    """Devant une ville que le jeu ne dessine pas, un assaut qui va commencer, un mur déjà par terre : tout ce que
+    l'écran a pour la dresser."""
+    return B.document_de_la_bataille(monter(replace(ville(77, 5000), nom=None), 1200, 700, degats=(("pan", 3, 0.0),)))
+
+
+def _figer_en_texte(reponse=reponse_figee):
+    return json.dumps(reponse(), ensure_ascii=False, separators=(",", ":"), sort_keys=True) + "\n"
 
 
 def test_la_reponse_figee_est_celle_du_moteur():
@@ -669,5 +676,17 @@ def test_la_reponse_figee_est_celle_du_moteur():
     assert {o["de"] for o in figee["ordres"]} == {"joueur", "capitaine"}
 
 
+def test_la_ville_tracee_figee_est_celle_du_moteur():
+    """Elle se refait avec l'autre. Elle a de tout ce qu'une telle ville peut avoir : des maisons, un ruisseau, une
+    colline, un bois."""
+    figee = json.loads(TRACEE.read_text(encoding="utf-8"))
+    assert figee == json.loads(_figer_en_texte(ville_tracee_figee))
+    champ = figee["champ"]
+    place = champ["place"]
+    assert place["nom"] is None and not place["dessinee"] and place["muree"] and len(place["maisons"]) > 100
+    assert champ["eau"] and champ["collines"] and champ["bois"] and figee["etat"] == "rencontre"
+
+
 def figer():
     FIGEE.write_text(_figer_en_texte(), encoding="utf-8", newline="\n")
+    TRACEE.write_text(_figer_en_texte(ville_tracee_figee), encoding="utf-8", newline="\n")

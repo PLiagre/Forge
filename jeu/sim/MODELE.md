@@ -6555,7 +6555,8 @@ qui porte une `place` en fait un assaut ; sans place, pas un pas ne diffère.
 
 Une ville dessinée donne son contour, ses portes, ses rues, ses maisons et son relief. Les autres prennent un tracé
 simple, le même à chaque fois : 450 habitants par hectare, un sommet tous les 90 m, de deux à cinq portes, une rue de
-la place à chacune, une ou deux rues en anneau, et des maisons qui les bordent.
+la place à chacune, une ou deux rues en anneau, et des maisons qui les bordent sans mordre dessus ; deux voisines n'ont
+en commun qu'un mur. Ces maisons ne servent qu'à l'écran.
 
 Le champ est la ville et 450 m de campagne autour. Le relief, les bois et l'eau d'une ville sans site sont ceux de
 son lieu (« Le champ »), tenus hors des murs.
