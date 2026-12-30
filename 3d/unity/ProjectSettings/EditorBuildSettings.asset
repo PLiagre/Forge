@@ -32,5 +32,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/ForgeLocal3D/Bataille/Scenes/Forge_Montagne_Bataille.unity
     guid: 7f8d6998e65b1a24282cb69fef42e7f1
+  - enabled: 1
+    path: Assets/ForgeLocal3D/Montagne/Scenes/Forge_Montagne_Destruction.unity
+    guid: 9367093c5a7801249b48ccef13438dee
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

@@ -26,12 +26,12 @@ Shader "Forge/Bataille/Traits"
             {
                 Passage o = (Passage)0; Trait q = _Traits[rang]; float t = _InstantDesTraits - q.depart.w, vol = q.vitesse.w; bool fiche = t >= vol; o.clip = float4(2, 2, 2, 1);
                 if (t < 0 || (fiche && q.sorte.y > 0.5)) return o; t = min(t, vol); float3 v = q.vitesse.xyz - float3(0, 9.81 * t, 0), sens = normalize(v), pointe = q.depart.xyz + q.vitesse.xyz * t - float3(0, 4.905 * t * t, 0);
-                float loin = length(pointe - _WorldSpaceCameraPos); if (fiche && loin > 130) return o;
+                float loin = length(pointe - _WorldSpaceCameraPos); if (fiche && loin > 75) return o;
                 // Une rangée le long du bois, puis deux pour l'empennage, croisées.
                 uint piece = sommet / 6; float2 c = COINS[sommet % 6]; float long_ = q.sorte.x; if (fiche) pointe += sens * long_ * (0.18 + 0.2 * q.sorte.z); else long_ = max(long_, length(v) * 0.022 * saturate(loin / 60));
                 float3 vers = normalize(_WorldSpaceCameraPos - pointe), travers = normalize(cross(sens, vers)); float point_ = loin * 2 / (_ScreenParams.y * UNITY_MATRIX_P._m11), vrai = piece == 0 ? 0.0065 : 0.014, demi = max(vrai, point_ * 0.62); if (piece == 0 && UNITY_MATRIX_P._m11 < 0) demi = abs(demi);
                 if (piece > 0) { float3 autre = normalize(cross(travers, sens)); travers = piece == 1 ? normalize(travers + autre) : normalize(travers - autre); if (loin > 60) return o; }
-                float part = piece == 0 ? c.x : lerp(0.72, 0.97, c.x); o.monde = pointe - sens * long_ * part + travers * c.y * demi; o.uv = float2(part, piece); o.vu = float2(saturate(vrai / demi) * (fiche ? 0.8 * smoothstep(130, 40, loin) : 1), q.sorte.z); if (!fiche) o.vu.x = max(o.vu.x, 0.34); o.clip = TransformWorldToHClip(o.monde); return o;
+                float part = piece == 0 ? c.x : lerp(0.72, 0.97, c.x); o.monde = pointe - sens * long_ * part + travers * c.y * demi; o.uv = float2(part, piece); o.vu = float2(saturate(vrai / demi) * (fiche ? 0.8 * smoothstep(75, 25, loin) : 1), q.sorte.z); if (!fiche) o.vu.x = max(o.vu.x, 0.34); o.clip = TransformWorldToHClip(o.monde); return o;
             }
             half4 Pixel(Passage i) : SV_Target
             {
