@@ -21,15 +21,16 @@ namespace Forge.Pont
     // Un texte cassé lève ErreurJson ; rien n'est deviné, rien n'est rendu vide.
     public static class LecteurJson
     {
-        public static object Lire(string texte) => Racine(texte, false);
+        public static object Lire(string texte) => Racine(texte, false, false);
 
-        public static Dictionary<string, object> LireObjet(string texte) =>
-            (Dictionary<string, object>)Racine(texte, true);
+        // `points` : un tableau de deux nombres se rend en `PointCarte`. Un contour se lit alors en une case par point au lieu de quatre, et les formes en ont un million.
+        public static Dictionary<string, object> LireObjet(string texte, bool points = false) =>
+            (Dictionary<string, object>)Racine(texte, true, points);
 
-        private static object Racine(string texte, bool exigerObjet)
+        private static object Racine(string texte, bool exigerObjet, bool points)
         {
             if (texte == null) throw new ArgumentNullException(nameof(texte));
-            var lecteur = new Curseur(texte);
+            var lecteur = new Curseur(texte, points);
             lecteur.Blancs();
             if (exigerObjet && (lecteur.I >= texte.Length || texte[lecteur.I] != '{'))
                 throw new ErreurJson(lecteur.I, "un objet '{' à la racine");
@@ -42,9 +43,10 @@ namespace Forge.Pont
         private sealed class Curseur
         {
             private readonly string t;
+            private readonly bool points;
             public int I;
 
-            public Curseur(string texte) { t = texte; }
+            public Curseur(string texte, bool points) { t = texte; this.points = points; }
 
             public void Blancs()
             {
@@ -106,12 +108,13 @@ namespace Forge.Pont
                 }
             }
 
-            private List<object> Tableau()
+            private object Tableau()
             {
-                var liste = new List<object>();
                 Exiger('[');
                 Blancs();
-                if (Courant("une valeur ou ']'") == ']') { I++; return liste; }
+                if (Courant("une valeur ou ']'") == ']') { I++; return new List<object>(); }
+                if (points && UnPoint(out PointCarte point)) return point;
+                var liste = new List<object>();
                 while (true)
                 {
                     Blancs();
@@ -122,10 +125,22 @@ namespace Forge.Pont
                 }
             }
 
+            // Deux nombres et rien d'autre, depuis ici ; sinon rien n'est lu.
+            private bool UnPoint(out PointCarte point)
+            {
+                int ici = I; point = default; bool Chiffre() => I < t.Length && (t[I] == '-' || t[I] >= '0' && t[I] <= '9');
+                if (!Chiffre()) return false; double x = Nombre(); Blancs(); if (I >= t.Length || t[I] != ',') { I = ici; return false; }
+                I++; Blancs(); if (!Chiffre()) { I = ici; return false; } double y = Nombre(); Blancs(); if (I >= t.Length || t[I] != ']') { I = ici; return false; }
+                I++; point = new PointCarte(x, y); return true;
+            }
+
             private string Chaine()
             {
                 Exiger('"');
-                var sortie = new System.Text.StringBuilder();
+                // Un texte sans échappement se prend d'un bloc.
+                int debut = I; while (I < t.Length && t[I] != '"' && t[I] != '\\' && t[I] >= ' ') I++;
+                if (I < t.Length && t[I] == '"') return t.Substring(debut, I++ - debut);
+                var sortie = new System.Text.StringBuilder(t, debut, I - debut, 64);
                 while (true)
                 {
                     char c = Courant("'\"' fermant");
@@ -157,6 +172,10 @@ namespace Forge.Pont
                 }
             }
 
+            // Les puissances de dix que porte un double sans rien perdre : un nombre d'au plus `CHIFFRES_SURS` chiffres, divisé par l'une d'elles, est au plus près.
+            private static readonly double[] DIX = { 1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12, 1e13, 1e14, 1e15 };
+            private const int CHIFFRES_SURS = 15;
+
             private double Nombre()
             {
                 int debut = I;
@@ -170,7 +189,17 @@ namespace Forge.Pont
                     if (I < t.Length && (t[I] == '+' || t[I] == '-')) I++;
                     Chiffres();
                 }
-                if (!double.TryParse(t.Substring(debut, I - debut), NumberStyles.Float, CultureInfo.InvariantCulture, out double valeur)
+                if (I - debut <= CHIFFRES_SURS)
+                {
+                    long entier = 0; int decimales = -1, k = t[debut] == '-' ? debut + 1 : debut;
+                    for (; k < I; k++)
+                    {
+                        char c = t[k];
+                        if (c == '.') decimales = 0; else if (c < '0' || c > '9') break; else { entier = 10 * entier + (c - '0'); if (decimales >= 0) decimales++; }
+                    }
+                    if (k == I) { double lu = entier / DIX[Math.Max(0, decimales)]; return t[debut] == '-' ? -lu : lu; }
+                }
+                if (!double.TryParse(t.AsSpan(debut, I - debut), NumberStyles.Float, CultureInfo.InvariantCulture, out double valeur)
                     || double.IsInfinity(valeur))
                     throw new ErreurJson(debut, "un nombre représentable en double");
                 return valeur;

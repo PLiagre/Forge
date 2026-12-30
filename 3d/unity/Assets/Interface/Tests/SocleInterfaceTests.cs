@@ -222,6 +222,13 @@ namespace Forge.Interface.Tests
             foreach (var (nom, hex, _) in lus) { ColorUtility.TryParseHtmlString(hex, out var attendue); Assert.That(SocleInterface.Couleur(nom), Is.EqualTo(attendue), nom); }
         }
 
+        // Les écus et les couleurs des pays se composent hors du fil de l'écran : leurs teintes s'y lisent, les mêmes qu'ici.
+        [Test] public void Une_teinte_se_lit_hors_du_fil_de_l_ecran()
+        {
+            (Color, Color, Color, Color) Teintes() => (SocleInterface.Couleur("or"), CalquesCarte.LisereDuPigment(SocleInterface.PigmentsDesPays[0]), SocleInterface.LisereDeLEnsemble("Saint-Empire"), CouleursDesPays.SansPays);
+            Assert.That(System.Threading.Tasks.Task.Run(Teintes).Result, Is.EqualTo(Teintes()));
+        }
+
         [Test] public void ChaquePaireDeclareeTientSonSeuil()
         {
             Assert.That(SocleInterface.Refuse(SocleInterface.Paires), Is.Null);

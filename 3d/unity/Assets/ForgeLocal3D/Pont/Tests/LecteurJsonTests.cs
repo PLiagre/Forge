@@ -212,6 +212,32 @@ namespace Forge.Pont.Tests
             Assert.IsTrue((double)LecteurJson.Lire("-2.5e3") == -2500.0);
         }
 
+        // Deux chiffres ou vingt, une décimale ou huit, un exposant ou non : le nombre lu est le plus proche de celui qui est écrit.
+        [Test]
+        public void UnNombreSeLitAuPlusPres()
+        {
+            var hasard = new System.Random(7); var courts = 0; var longs = 0;
+            for (int k = 0; k < 20000; k++)
+            {
+                double v = (hasard.NextDouble() - 0.5) * Math.Pow(10, hasard.Next(-6, 12));
+                string ecrit = v.ToString(k % 3 == 0 ? "R" : k % 3 == 1 ? "F" + hasard.Next(0, 9) : "0.######e+0", CultureInfo.InvariantCulture); if (ecrit.Length > 15) longs++; else courts++;
+                double lu = (double)LecteurJson.Lire(ecrit); Assert.IsTrue(lu == Nombre(ecrit), ecrit + " : lu " + lu.ToString("R", CultureInfo.InvariantCulture));
+            }
+            Assert.Greater(courts, 1000, "échantillon vide"); Assert.Greater(longs, 1000, "échantillon vide");
+        }
+
+        [Test]
+        public void DeuxNombresFontUnPointQuandOnLeDemande()
+        {
+            const string TEXTE = "{\"anneau\":[[1,2],[ -3.5 , 4e1 ]],\"trois\":[1,2,3],\"seul\":[1],\"mots\":[\"1\",2],\"vide\":[]}";
+            var avec = LecteurJson.LireObjet(TEXTE, points: true); var anneau = (List<object>)avec["anneau"];
+            CollectionAssert.AreEqual(new object[] { new PointCarte(1, 2), new PointCarte(-3.5, 40) }, anneau);
+            CollectionAssert.AreEqual(new object[] { 1.0, 2.0, 3.0 }, (List<object>)avec["trois"]); CollectionAssert.AreEqual(new object[] { 1.0 }, (List<object>)avec["seul"]);
+            CollectionAssert.AreEqual(new object[] { "1", 2.0 }, (List<object>)avec["mots"]); Assert.IsEmpty((List<object>)avec["vide"]);
+            CollectionAssert.AreEqual(new object[] { 1.0, 2.0 }, (List<object>)((List<object>)LecteurJson.LireObjet(TEXTE)["anneau"])[0], "sans l'avoir demandé, deux nombres sont une liste");
+            foreach (string faux in new[] { "{\"a\":[1,2", "{\"a\":[1,", "{\"a\":[1,2}", "{\"a\":[1 2]}" }) Refus(() => LecteurJson.LireObjet(faux, points: true));
+        }
+
         [Test]
         public void LesChainesEtLitterauxSontRelus()
         {

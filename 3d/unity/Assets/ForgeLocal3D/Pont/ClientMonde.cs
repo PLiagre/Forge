@@ -115,6 +115,28 @@ namespace Forge.Pont
         }
     }
 
+    // La dernière réponse d'une route, et ce qui en a été lu : tant que le service rend les mêmes octets, c'est le même objet qui revient, sans que rien ne se relise,
+    // et un écran voit d'un coup d'œil que rien n'a changé. Ce qui se lit ne se modifie jamais : deux scènes peuvent le partager.
+    internal sealed class DejaLu<T> where T : class
+    {
+        // Les dernières routes demandées, la plus récente à la fin : celle d'une province que personne ne regarde plus s'oublie.
+        private const int ROUTES_MAX = 8; private static readonly List<(string route, DejaLu<T> deja)> ROUTES = new List<(string, DejaLu<T>)>();
+        internal static DejaLu<T> De(string route)
+        {
+            lock (ROUTES)
+            {
+                int i = ROUTES.FindIndex(r => r.route == route); var ici = i < 0 ? (route, new DejaLu<T>()) : ROUTES[i];
+                if (i >= 0) ROUTES.RemoveAt(i); else if (ROUTES.Count == ROUTES_MAX) ROUTES.RemoveAt(0); ROUTES.Add(ici); return ici.Item2;
+            }
+        }
+
+        private sealed class Paire { public byte[] Corps; public T Lu; }
+        private volatile Paire derniere; // remplacée d'un bloc : deux fils peuvent lire
+        internal T De(byte[] corps) { Paire p = derniere; return p != null && p.Corps.AsSpan().SequenceEqual(corps) ? p.Lu : null; }
+        // Garde ce qui vient d'être lu et le rend. Si un autre fil a lu entre-temps la même réponse, c'est son objet qui vaut pour tous.
+        internal T Garder(byte[] corps, T lu) { lock (this) { if (De(corps) is T pareil) return pareil; derniere = new Paire { Corps = corps, Lu = lu }; return lu; } }
+    }
+
     // Ce que ClientMonde et ClientHorloge partagent : un HttpClient réutilisé, sans redirection suivie, une minuterie qui couvre
     // toute la réponse, et la lecture des clés qui nomme le chemin fautif.
     internal sealed class ServiceLocal : IDisposable
@@ -137,11 +159,11 @@ namespace Forge.Pont
 
         public void Dispose() => http.Dispose();
 
-        // `cible` : le chemin et sa requête. Un POST part avec un corps vide (Content-Length: 0).
+        // `cible` : le chemin et sa requête. Un POST part avec un corps vide (Content-Length: 0) ; sa réponse se relit toujours, celle d'un GET seulement quand elle a changé.
         internal Lecture<T> Demander<T>(HttpMethod methode, string cible, Func<Dictionary<string, object>, T> lire) where T : class
         {
-            int statut;
-            string corps;
+            DejaLu<T> deja = methode == HttpMethod.Get ? DejaLu<T>.De(adresse + cible) : null; int statut;
+            byte[] corps;
             using (var minuterie = new CancellationTokenSource())
             using (var requete = new HttpRequestMessage(methode, "http://" + adresse + cible))
             {
@@ -150,7 +172,7 @@ namespace Forge.Pont
                 {
                     minuterie.CancelAfter(delai);
                     using (HttpResponseMessage reponse = http.SendAsync(requete, HttpCompletionOption.ResponseContentRead, minuterie.Token).GetAwaiter().GetResult())
-                        (statut, corps) = ((int)reponse.StatusCode, Encoding.UTF8.GetString(reponse.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult()));
+                        (statut, corps) = ((int)reponse.StatusCode, reponse.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult());
                 }
                 catch (Exception erreur)
                 {
@@ -160,8 +182,9 @@ namespace Forge.Pont
                         : "service absent sur " + adresse + " (" + erreur.GetBaseException().Message + ")"));
                 }
             }
-            if (statut != 200) return Lecture<T>.Absent(prefixe + "statut " + statut + ", corps reçu : " + corps);
-            try { return Lecture<T>.De(lire(LecteurJson.LireObjet(corps))); }
+            if (statut != 200) return Lecture<T>.Absent(prefixe + "statut " + statut + ", corps reçu : " + Encoding.UTF8.GetString(corps));
+            if (deja?.De(corps) is T pareil) return Lecture<T>.De(pareil);
+            try { T lu = lire(LecteurJson.LireObjet(Encoding.UTF8.GetString(corps))); return Lecture<T>.De(deja == null ? lu : deja.Garder(corps, lu)); }
             catch (ErreurJson erreur) { return Lecture<T>.Absent(prefixe + "JSON invalide à la position " + erreur.Position + " (" + erreur.Message + ")"); }
             catch (Refusee refus) { return Lecture<T>.Absent(prefixe + refus.Message); }
         }

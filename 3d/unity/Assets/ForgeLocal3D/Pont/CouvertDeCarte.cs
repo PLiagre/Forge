@@ -25,6 +25,7 @@ namespace Forge.Pont {
         private readonly float[] notes; private readonly int[] debuts;
         private readonly int[][] parts; // les parts de chaque lieu, au dernier partage
         private readonly float[] parLieu; // les seuils de chaque lieu
+        private float[] poids; private float[][] grilles; // ce qui sert à les étaler, gardé d'un partage à l'autre
         // La distance au plus proche bourg, un octet par texel du large, de 0 sur lui à 255 à la portée.
         internal byte[] VersLeBourg { get; }
         // Les seuils sur leur grille : (sec, écart, herbe, bois) puis (landes), un octet double chacun.
@@ -94,7 +95,7 @@ namespace Forge.Pont {
                 var copie = new int[PARTS]; for (int p = 0; p < PARTS; p++) copie[p] = neuves[p]; parts[l] = copie; changes.Add(l);
             }
             if (changes.Count == 0) return false;
-            Parallel.ForEach(changes, new ParallelOptions { MaxDegreeOfParallelism = changes.Count > parts.Length / 2 ? -1 : 2 }, Seuiller); Etaler(); return true;
+            var fils = new ParallelOptions { MaxDegreeOfParallelism = changes.Count > parts.Length / 2 ? -1 : CarteDessinee.FILS_EN_JEU }; Parallel.ForEach(changes, fils, Seuiller); Etaler(fils); return true;
         }
         private void Seuiller(int lieu) {
             int n = (debuts[lieu + 1] - debuts[lieu]) / NOTES, debut = debuts[lieu]; int[] p = parts[lieu]; double tout = PaysageLu.MILLIEMES;
@@ -114,14 +115,15 @@ namespace Forge.Pont {
             parLieu[o + 3] = Seuil(sauvages, NU, p[BOIS] / Math.Max(sauvage, 1)); parLieu[o + 4] = Seuil(sauvages, NU, (p[BOIS] + p[LANDES]) / Math.Max(sauvage, 1));
         }
         // Les seuils de chaque lieu, posés sur leur grille et étalés d'un lieu à l'autre, un peu au large des côtes.
-        private void Etaler() {
-            int l = Largeur, h = Hauteur; ushort[] lieux = terrain.TexelsDesLieux; var poids = new float[l * h]; var grilles = new float[SEUILS][]; for (int s = 0; s < SEUILS; s++) grilles[s] = new float[l * h];
+        private void Etaler(ParallelOptions fils) {
+            int l = Largeur, h = Hauteur; ushort[] lieux = terrain.TexelsDesLieux; if (poids == null) { poids = new float[l * h]; grilles = new float[SEUILS][]; for (int s = 0; s < SEUILS; s++) grilles[s] = new float[l * h]; }
+            else { Array.Clear(poids, 0, poids.Length); foreach (float[] g in grilles) Array.Clear(g, 0, g.Length); }
             for (int j = 0; j < h; j++) for (int i = 0; i < l; i++) for (int dj = 1; dj < TEXELS_PAR_SEUIL; dj += 2) for (int di = 1; di < TEXELS_PAR_SEUIL; di += 2) {
                 int lieu = lieux[(j * TEXELS_PAR_SEUIL + dj) * terrain.Largeur + i * TEXELS_PAR_SEUIL + di] - 1; if (lieu < 0) continue;
                 poids[j * l + i] += 1f; for (int s = 0; s < SEUILS; s++) grilles[s][j * l + i] += parLieu[lieu * SEUILS + s];
             }
             void Flouter(float[] g) { for (int p = 0; p < PASSES; p++) { Glisser(g, l, h, 1, l); Glisser(g, h, l, l, 1); } }
-            Flouter(poids); Parallel.For(0, SEUILS, s => Flouter(grilles[s]));
+            Flouter(poids); Parallel.For(0, SEUILS, fils, s => Flouter(grilles[s]));
             var quatre = new ushort[l * h * 4]; var cinquieme = new ushort[l * h];
             for (int k = 0; k < poids.Length; k++) {
                 if (poids[k] < 1e-3f) continue;

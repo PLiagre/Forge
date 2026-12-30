@@ -72,7 +72,9 @@ namespace Forge.Interface.Tests
             {
                 camera.orthographicSize = demi; villes.Pas(); Transform alba = Figurine("Alba"), nom = Nom("Alba"); float kmParPixel = 2f * demi / ECRAN_PX, cotePx = alba.localScale.x / kmParPixel; vues++;
                 Assert.That(cotePx, Is.EqualTo(VillesDeCarte.CotePx(1, false) * ECRAN * part).Within(1e-2f), "à " + demi + " km de demi-hauteur, la ville n'a pas sa taille à l'écran");
-                Assert.That(nom, Is.Not.Null, "la carte n'a pas nommé Alba"); Assert.That(nom.localPosition.x, Is.EqualTo(alba.localPosition.x).Within(1e-4f));
+                // De très loin, la ville se cache, et son nom avec elle : rien ne le range.
+                Assert.That(nom, Is.Not.Null, "la carte n'a pas nommé Alba"); if (demi > VillesDeCarte.KM_PAR_PIXEL_DES_VILLES * CalquesCarte.ECRAN_DE_REFERENCE_PX / 2f) { Assert.That(nom.gameObject.activeSelf, Is.False); continue; }
+                Assert.That(nom.localPosition.x, Is.EqualTo(alba.localPosition.x).Within(1e-4f));
                 Assert.That(alba.localPosition.z - nom.localPosition.z, Is.EqualTo((pied * cotePx + VillesDeCarte.MARGE_DU_NOM_PX * ECRAN) * kmParPixel).Within(1e-3f * demi), "à " + demi + " km, le nom n'est pas rangé sous la ville");
                 Assert.That(nom.localPosition.y, Is.EqualTo(carte.SurLeSol(nom.localPosition.x, nom.localPosition.z, 0f).y).Within(1e-4f), "le nom n'est pas sur le sol");
             }

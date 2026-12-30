@@ -283,9 +283,11 @@ namespace Forge.Interface
         // Les lieux servis, la lecture en vol, et la prochaine ; nulles tant qu'aucune n'a rendu.
         public Func<Lecture<LieuxLus>> LecteurDesLieux; public bool LieuxEnVol => volDesLieux != null && !volDesLieux.IsCompleted; public Lecture<LieuxLus> LieuxLus { get; private set; }
         System.Threading.Tasks.Task<Lecture<LieuxLus>> volDesLieux; double prochaineDesLieux; Lecture<LieuxLus> lieuxPeints; int alertesPeintes = -1;
-        TextMesh[] noms;
+        // Un texte posé sur la carte : ce qu'il dit, relevé une fois, ce qui le dessine, et l'étiquette d'écran qui le montre.
+        sealed class TextePose { public TextMesh Nom; public Transform Place; public GameObject Objet; public MeshRenderer Rendu; public string Dit; public bool Capitale; public Text Etiquette; public int Points; public float Largeur; }
+        TextePose[] noms;
         // L'étiquette d'écran de chaque texte posé sur la carte, et la toile qui les porte, sur la caméra de la carte.
-        readonly Dictionary<TextMesh, Text> ecrites = new Dictionary<TextMesh, Text>(); readonly Dictionary<Text, (string texte, int points, float largeur)> largeurs = new Dictionary<Text, (string, int, float)>();
+        readonly Dictionary<TextMesh, Text> ecrites = new Dictionary<TextMesh, Text>();
         Canvas toileDesEtiquettes; readonly List<PlaqueDArmee> plaques = new List<PlaqueDArmee>();
         readonly List<Rect> etiquettes = new List<Rect>(), nombres = new List<Rect>(), villes = new List<Rect>(), capitales = new List<Rect>();
         LieuxDeCarte lieux; FlechesDeCarte fleches; LectureDuMode peinte; string absence; // la lecture peinte, ou ce qui manque au mode choisi
@@ -409,7 +411,7 @@ namespace Forge.Interface
         {
             var police = SocleInterface.Police(titre: true); versionDesTextes = villesDeCarte != null ? villesDeCarte.VersionDesTextes : -1;
             var poses = carte.GetComponentsInChildren<TextMesh>(true).Where(n => guerre == null || !guerre.Possede(n.transform)).ToArray();
-            noms = poses.OrderBy(n => n.text, StringComparer.Ordinal).ToArray();
+            noms = poses.Select(n => new TextePose { Nom = n, Place = n.transform, Objet = n.gameObject, Rendu = n.GetComponent<MeshRenderer>(), Dit = n.text, Capitale = villesDeCarte != null && villesDeCarte.EstCapitale(n) }).OrderBy(p => p.Dit, StringComparer.Ordinal).ToArray();
             foreach (var nom in poses)
             {
                 nom.font = police; nom.fontSize = 16;
@@ -429,25 +431,27 @@ namespace Forge.Interface
         // quand la vue s'approche et que le nom du pays s'efface.
         void EspacerLesNoms()
         {
-            if (noms == null) return;
+            if (noms == null || carte.camera == null) return;
             if (villesDeCarte != null && villesDeCarte.VersionDesTextes != versionDesTextes) ReleverLesNoms();
             etiquettes.Clear();
             // Un texte retiré de la carte emporte son étiquette.
             bool parti = false; foreach (var paire in ecrites) if (paire.Key == null) { parti = true; break; }
             if (parti)
             {
-                var gardees = ecrites.Where(p => p.Key != null).ToList(); foreach (var paire in ecrites) if (paire.Key == null && paire.Value != null) { largeurs.Remove(paire.Value); Detruire(paire.Value.gameObject); }
+                var gardees = ecrites.Where(p => p.Key != null).ToList(); foreach (var paire in ecrites) if (paire.Key == null && paire.Value != null) Detruire(paire.Value.gameObject);
                 ecrites.Clear(); foreach (var paire in gardees) ecrites.Add(paire.Key, paire.Value);
             }
-            if (toileDesEtiquettes != null && carte.camera != null) toileDesEtiquettes.planeDistance = carte.camera.nearClipPlane * 1.5f;
+            float pres = carte.camera.nearClipPlane; if (toileDesEtiquettes != null) toileDesEtiquettes.planeDistance = pres * 1.5f;
             nombres.Clear(); villes.Clear(); capitales.Clear();
-            if (guerre != null) { Plaquer(); nombres.AddRange(etiquettes); guerre.ReserverLesNoms(carte.camera, etiquettes); }
+            // Les textes posés le sont dans le monde : le regard s'y prend, et une seule fois pour tous.
+            var regard = new Regard(carte.camera, null); if (guerre != null) { Plaquer(regard, pres); nombres.AddRange(etiquettes); guerre.ReserverLesNoms(carte.camera, etiquettes); }
             // Les capitales passent avant l'atlas et les autres villes : seuls un nombre d'armée ou un nom de pays lisible les cachent.
-            foreach (var nom in noms) if (villesDeCarte != null && villesDeCarte.EstCapitale(nom)) { int avant = etiquettes.Count; Espacer(nom, CORPS_DE_VILLE_PX); if (etiquettes.Count > avant) capitales.Add(etiquettes[etiquettes.Count - 1]); }
+            int points = Mathf.Max(POINTS_MIN, Mathf.RoundToInt(CORPS_DE_VILLE_PX * regard.Hauteur / ECRAN_DE_REFERENCE_PX)); float encre = villesDeCarte == null ? 1f : villesDeCarte.ForceDesNoms;
+            foreach (TextePose nom in noms) if (nom.Capitale && Espacer(regard, pres, nom, points, encre)) capitales.Add(etiquettes[etiquettes.Count - 1]);
             atlas?.Ecriture?.Reserver(carte.camera, etiquettes); // les noms de l'atlas lisibles aussi
-            foreach (var nom in noms) if (villesDeCarte == null || !villesDeCarte.EstCapitale(nom)) Espacer(nom, CORPS_DE_VILLE_PX);
+            foreach (TextePose nom in noms) if (!nom.Capitale) Espacer(regard, pres, nom, points, encre);
             // De près, chaque lieu nommé dit son nom sous son bourg.
-            desLieux ??= new NomsDesLieux(carte, () => { Toile(); return toileDesEtiquettes.transform; }); if (carte.camera != null) desLieux.Ecrire(carte.camera, etiquettes);
+            desLieux ??= new NomsDesLieux(carte, () => { Toile(); return toileDesEtiquettes.transform; }); desLieux.Ecrire(carte.camera, etiquettes);
         }
         NomsDesLieux desLieux; public NomsDesLieux NomsDesLieux => desLieux;
         // Les places, en pixels de l'écran, des nombres des armées montrés à la dernière image.
@@ -478,42 +482,39 @@ namespace Forge.Interface
         }
         // Aucune étiquette déjà montrée, ni aucune lettre d'un pays, n'est sous cette place.
         bool Libre(Rect place) { for (int k = 0; k < etiquettes.Count; k++) if (etiquettes[k].Overlaps(place)) return false; return true; }
-        float Largeur(Text texte)
-        {
-            if (largeurs.TryGetValue(texte, out var connue) && connue.texte == texte.text && connue.points == texte.fontSize) return connue.largeur;
-            float largeur = texte.preferredWidth; largeurs[texte] = (texte.text, texte.fontSize, largeur); return largeur;
-        }
         static void Detruire(UnityEngine.Object o) { if (Application.isPlaying) Destroy(o); else DestroyImmediate(o); }
         // La plaque de chaque armée, sur le point de son nombre ; de deux armées au même endroit, la seconde se range au-dessus de la première.
-        void Plaquer()
+        void Plaquer(in Regard regard, float pres)
         {
-            Camera camera = carte.camera; Toile(); float k = camera.pixelHeight / ECRAN_DE_REFERENCE_PX; int points = Mathf.Max(POINTS_MIN, Mathf.RoundToInt(CORPS_DE_NOMBRE_PX * k)); var poses = guerre.ArmeesPosees; guerre.Plaques.Clear();
+            Toile(); float k = regard.Hauteur / ECRAN_DE_REFERENCE_PX; int points = Mathf.Max(POINTS_MIN, Mathf.RoundToInt(CORPS_DE_NOMBRE_PX * k)); var poses = guerre.ArmeesPosees; guerre.Plaques.Clear();
             for (int i = 0; i < Mathf.Max(poses.Count, plaques.Count); i++)
             {
                 if (i >= plaques.Count) plaques.Add(new PlaqueDArmee(toileDesEtiquettes.transform)); PlaqueDArmee plaque = plaques[i]; if (i >= poses.Count || poses[i].Nombre == null) { plaque.Montree = false; continue; }
-                var armee = poses[i]; var rendu = armee.Nombre.GetComponent<MeshRenderer>(); rendu.forceRenderingOff = true; Vector3 ecran = camera.WorldToScreenPoint(armee.Nombre.transform.position); bool visible = ecran.z > camera.nearClipPlane; rendu.enabled = visible; plaque.Montree = visible; if (!visible) continue;
-                float large = plaque.Ecrire(armee.Nombre.text, armee.Pays, armee.Armes, armee.Signe, guerre.Tenue == armee.Id || guerre.SousLaSouris == armee.Id, k, points), haut = PlaqueDArmee.HAUTEUR * k; var place = new Rect(ecran.x - large / 2f, ecran.y - haut / 2f, large, haut); while (!Libre(place)) place.y += haut + 2f;
-                plaque.Cadre.anchoredPosition = place.center - camera.pixelRect.min; etiquettes.Add(place); guerre.Plaques[armee.Id] = place;
+                var armee = poses[i]; MeshRenderer rendu = armee.RenduDuNombre; rendu.forceRenderingOff = true; Vector3 ecran = regard.Place(armee.Nombre.transform.position); bool visible = ecran.z > pres; rendu.enabled = visible; plaque.Montree = visible; if (!visible) continue;
+                float large = plaque.Ecrire(armee.Compte, armee.Pays, armee.Armes, armee.Signe, guerre.Tenue == armee.Id || guerre.SousLaSouris == armee.Id, k, points), haut = PlaqueDArmee.HAUTEUR * k; var place = new Rect(ecran.x - large / 2f, ecran.y - haut / 2f, large, haut); while (!Libre(place)) place.y += haut + 2f;
+                plaque.Cadre.anchoredPosition = place.center - regard.Ecran.min; etiquettes.Add(place); guerre.Plaques[armee.Id] = place;
             }
         }
         // La plaque de cette armée ; nulle si elle n'est pas montrée.
         public PlaqueDArmee PlaqueDe(long armee) { if (guerre != null) for (int i = 0; i < Mathf.Min(plaques.Count, guerre.ArmeesPosees.Count); i++) if (guerre.ArmeesPosees[i].Id == armee) return plaques[i].Montree ? plaques[i] : null; return null; }
-        void Espacer(TextMesh nom, float corpsPx)
+        // Montre l'étiquette de ce texte, à ce corps et de cette force d'encre, si rien n'est déjà sous elle ; vrai si elle se montre.
+        bool Espacer(in Regard regard, float pres, TextePose nom, int points, float encre)
         {
-            if (nom == null) return;
-            Camera camera = carte.camera; var rendu = nom.GetComponent<MeshRenderer>(); rendu.forceRenderingOff = true; Text texte = Etiqueter(nom);
-            // Un texte posé qu'on a éteint (une ville cachée derrière une plus grande) n'a pas d'étiquette.
-            if (!nom.gameObject.activeInHierarchy) { rendu.enabled = false; texte.enabled = false; return; }
-            int points = Mathf.Max(POINTS_MIN, Mathf.RoundToInt(corpsPx * camera.pixelHeight / ECRAN_DE_REFERENCE_PX));
-            if (texte.text != nom.text) texte.text = nom.text; if (texte.fontSize != points) texte.fontSize = points;
-            Vector3 ecran = camera.WorldToScreenPoint(nom.transform.position); float largeur = Largeur(texte), hauteur = 1.3f * points;
-            var rect = new Rect(ecran.x - largeur / 2f - 3f, ecran.y - hauteur / 2f - 2f, largeur + 6f, hauteur + 4f);
-            // Derrière la caméra, rien ne se montre.
-            bool visible = ecran.z > camera.nearClipPlane && camera.pixelRect.Contains(rect.center) && Libre(rect);
-            rendu.enabled = visible; texte.enabled = visible;
-            if (!visible) return;
-            Color encre = texte.color; encre.a = villesDeCarte == null ? 1f : villesDeCarte.ForceDesNoms; if (texte.color != encre) texte.color = encre;
-            etiquettes.Add(rect); villes.Add(rect); texte.rectTransform.anchoredPosition = (Vector2)ecran - camera.pixelRect.min;
+            if (nom.Nom == null) return false; if (nom.Etiquette == null) { nom.Etiquette = Etiqueter(nom.Nom); nom.Etiquette.text = nom.Dit; nom.Points = 0; nom.Rendu.forceRenderingOff = true; }
+            // Un texte posé qu'on a éteint (une ville cachée derrière une plus grande) n'a pas d'étiquette ; derrière la caméra, rien ne se montre.
+            Text texte = nom.Etiquette; bool visible = nom.Objet.activeInHierarchy;
+            if (visible)
+            {
+                if (nom.Points != points) { texte.fontSize = nom.Points = points; nom.Largeur = texte.preferredWidth; }
+                Vector3 ecran = regard.Place(nom.Place.position); float hauteur = 1.3f * points; var rect = new Rect(ecran.x - nom.Largeur / 2f - 3f, ecran.y - hauteur / 2f - 2f, nom.Largeur + 6f, hauteur + 4f);
+                visible = ecran.z > pres && regard.Ecran.Contains(rect.center) && Libre(rect);
+                if (visible)
+                {
+                    etiquettes.Add(rect); villes.Add(rect); Vector2 ici = (Vector2)ecran - regard.Ecran.min; if (texte.rectTransform.anchoredPosition != ici) texte.rectTransform.anchoredPosition = ici;
+                    Color teinte = texte.color; if (teinte.a != encre) { teinte.a = encre; texte.color = teinte; }
+                }
+            }
+            if (nom.Rendu.enabled != visible) nom.Rendu.enabled = visible; if (texte.enabled != visible) texte.enabled = visible; return visible;
         }
     }
 }

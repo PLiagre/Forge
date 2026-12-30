@@ -53,6 +53,9 @@ namespace Forge.Pont {
             Longueur = arcs[PAS_DE_L_ARC];
         }
 
+        // Le même arc, sur la même terre : un nom s'y écrirait pareil.
+        public bool Vaut(TraceDeNom t) => t != null && Centre.Equals(t.Centre) && Axe.Equals(t.Axe) && Debut == t.Debut && Fin == t.Fin && a == t.a && b == t.b && c == t.c && Largeur == t.Largeur;
+
         // Le même arc, descendu de `ecart` km sous le pied des lettres (à l'opposé de `Travers`), sur une largeur donnée :
         // la ligne d'un second nom, plus petit, écrit sous le premier.
         public TraceDeNom Dessous(float ecart, float largeur) => new TraceDeNom(Centre, Axe, Debut, Fin, a - ecart, b, c, largeur, Echantillons);

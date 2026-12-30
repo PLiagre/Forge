@@ -43,6 +43,22 @@ namespace Forge.Pont.Tests {
             camera.orthographic = true; camera.orthographicSize = 450f; Assert.AreEqual(1f, FormesDeCarte.KmParPixel(camera, Vector3.zero), 1e-5f); Assert.AreEqual(3f, FormesDeCarte.EchellePourLEcran(camera, Vector3.zero, RAYON, MIN), 1e-4f);
         }
 
+        // Lu une fois par image, le regard dit de chaque point la même place que la caméra, penchée ou à plat, dans un cadre qui ne prend pas tout l'écran et sur une racine posée de travers.
+        [Test] public void Le_regard_dit_les_memes_places_que_la_camera() {
+            Camera camera = new GameObject("Caméra témoin").AddComponent<Camera>(); crees.Add(camera.gameObject); var ecran = new RenderTexture(1600, 900, 16); crees.Add(ecran); camera.targetTexture = ecran;
+            camera.rect = new Rect(0.1f, 0.2f, 0.7f, 0.6f); camera.fieldOfView = 30f; camera.nearClipPlane = 1f; camera.farClipPlane = 20000f; camera.transform.SetPositionAndRotation(new Vector3(20f, 900f, -400f), Quaternion.Euler(60f, 12f, 0f));
+            Transform racine = new GameObject("Racine témoin").transform; crees.Add(racine.gameObject); racine.SetPositionAndRotation(new Vector3(30f, -12f, 45f), Quaternion.Euler(10f, 35f, -5f)); racine.localScale = Vector3.one * 1.5f; int devant = 0, derriere = 0;
+            foreach (bool plate in new[] { false, true }) {
+                camera.orthographic = plate; camera.orthographicSize = 300f; Regard regard = new Regard(camera, racine), duMonde = new Regard(camera, null); Assert.AreEqual(camera.pixelRect, regard.Ecran); Assert.AreEqual(camera.pixelHeight, regard.Hauteur);
+                for (float x = -900f; x <= 900f; x += 300f) for (float y = -50f; y <= 1450f; y += 500f) for (float z = -900f; z <= 900f; z += 300f) {
+                    var p = new Vector3(x, y, z); Vector3 monde = racine.TransformPoint(p), attendue = camera.WorldToScreenPoint(monde), lue = regard.Place(p); Assert.AreEqual(attendue.z, lue.z, 1e-2f, "la profondeur de " + p);
+                    Assert.AreEqual(FormesDeCarte.KmParPixel(camera, monde), regard.KmParPixel(p), 1e-4f, "les km d'un pixel en " + p); if (attendue.z <= camera.nearClipPlane) { derriere++; continue; }
+                    devant++; float jeu = 0.02f + 1e-4f * ((Vector2)attendue).magnitude; Assert.Less(((Vector2)(attendue - lue)).magnitude, jeu, "la place de " + p); Assert.Less(((Vector2)(attendue - duMonde.Place(monde))).magnitude, jeu, "la place dans le monde de " + p);
+                }
+            }
+            Assert.Greater(devant, 100, "échantillon vide : rien devant la caméra"); Assert.Greater(derriere, 20, "échantillon vide : rien derrière elle");
+        }
+
         [Test] public void Le_materiau_d_une_figurine_porte_sa_teinte() {
             var teinte = new Color(0.6f, 0.2f, 0.4f, 0.3f); Material m = FormesDeCarte.Matiere(teinte); crees.Add(m);
             Assert.AreEqual(FormesDeCarte.SHADER, m.shader.name, "le matériau n'est pas celui des figurines"); Assert.AreEqual((Color32)new Color(0.6f, 0.2f, 0.4f, 1f), (Color32)m.color, "la teinte du matériau, opaque");

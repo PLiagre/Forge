@@ -73,8 +73,8 @@ namespace Forge.Interface
             Nommer(); return true;
         }
 
-        // Un nom que l'état attendait vient d'être lu : les écrans se récrivent.
-        public void Renommer() => Version++;
+        // Un nom que l'état attendait vient d'être lu, ou la toile a changé d'échelle : les écrans se récrivent.
+        public void Recrire() => Version++;
 
         // Une lecture d'une autre maison ne se montre pas ; une absence efface la valeur d'avant, une lecture en cours non.
         T Reprendre<T>(Lecture<T> lue, T avant, Func<T, bool> sienne) where T : class

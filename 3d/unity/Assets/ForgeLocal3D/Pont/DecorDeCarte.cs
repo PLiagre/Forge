@@ -5,7 +5,8 @@ namespace Forge.Pont {
     // Ce que la carte reprend de Chambéry, pour que la carte et la ville soient le même pays : les matières de son sol et de ses murs, et
     // les arbres faits de ses rameaux. Rempli par `FabriqueDuDecor` et `FabriqueDesBatis`, à refaire quand les matières ou les arbres changent.
     public sealed class DecorDeCarte : ScriptableObject {
-        public const string RESSOURCE = "Forge/DecorDeCarte";
+        // Ce décor, et la planche des ornements de la mer, qui se lit aussi seule.
+        public const string RESSOURCE = "Forge/DecorDeCarte", ORNEMENTS = "Forge/ornements-de-carte";
         // Les matières que le sol emploie, dans l'ordre où `Terre.hlsl` les nomme.
         public static readonly string[] MATIERES = { "labour", "herbe_seche", "pre", "sous_bois", "falaise", "roche", "gravier", "boue", "neige" };
         // Les couches des matières de Chambéry, la couleur et la normale ; et pour chacune de `MATIERES`, l'inverse de sa couleur moyenne en lumière, puis sa couche.

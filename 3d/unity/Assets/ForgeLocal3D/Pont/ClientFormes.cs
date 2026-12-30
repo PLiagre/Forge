@@ -75,6 +75,7 @@ namespace Forge.Pont
         private readonly int port;
         private readonly TimeSpan delai;
         private readonly HttpClient http;
+        private static readonly DejaLu<FormesLues> DEJA = new DejaLu<FormesLues>();
 
         public ClientFormes(int port, TimeSpan delai)
         {
@@ -92,7 +93,7 @@ namespace Forge.Pont
         public LectureFormes Lire()
         {
             HttpStatusCode statut;
-            string corps;
+            byte[] corps;
             using (var minuterie = new CancellationTokenSource())
             {
                 try
@@ -101,7 +102,7 @@ namespace Forge.Pont
                     using (HttpResponseMessage reponse = http.GetAsync("http://" + Hote + ":" + port.ToString(CultureInfo.InvariantCulture) + "/formes", minuterie.Token).GetAwaiter().GetResult())
                     {
                         statut = reponse.StatusCode;
-                        corps = Encoding.UTF8.GetString(reponse.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult());
+                        corps = reponse.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult();
                     }
                 }
                 catch (Exception erreur)
@@ -112,8 +113,10 @@ namespace Forge.Pont
                     return LectureFormes.Absent(Prefixe + "service absent sur " + Hote + ":" + port + " (" + erreur.GetBaseException().Message + ")");
                 }
             }
-            if (statut != HttpStatusCode.OK) return LectureFormes.Absent(Prefixe + "statut " + (int)statut + ", corps reçu : " + corps);
-            try { return LectureFormes.De(Formes(LecteurJson.LireObjet(corps))); }
+            if (statut != HttpStatusCode.OK) return LectureFormes.Absent(Prefixe + "statut " + (int)statut + ", corps reçu : " + Encoding.UTF8.GetString(corps));
+            // La même réponse rend la même lecture : rouverte sur le même monde, la carte ne relit ni ne relève rien (`CarteDessinee`).
+            if (DEJA.De(corps) is FormesLues pareille) return LectureFormes.De(pareille);
+            try { return LectureFormes.De(DEJA.Garder(corps, Formes(LecteurJson.LireObjet(Encoding.UTF8.GetString(corps), points: true)))); }
             catch (ErreurJson erreur) { return LectureFormes.Absent(Prefixe + "JSON invalide à la position " + erreur.Position + " (" + erreur.Message + ")"); }
             catch (CleRefusee refus) { return LectureFormes.Absent(Prefixe + refus.Message); }
         }
@@ -171,11 +174,14 @@ namespace Forge.Pont
         // Un anneau : au moins 4 points de exactement 2 nombres, le dernier égal au premier.
         private static List<PointCarte> Anneau(object valeur, string chemin)
         {
-            List<PointCarte> points = Liste(valeur, chemin, 4, (brut, cheminPoint) =>
+            List<object> bruts = Tableau(valeur, chemin, 4); var points = new List<PointCarte>(bruts.Count);
+            for (int i = 0; i < bruts.Count; i++)
             {
-                if (!(brut is List<object> paire) || paire.Count != 2) throw Refus(cheminPoint, "un tableau de exactement 2 nombres", brut);
-                return new PointCarte(Nombre(paire[0], cheminPoint), Nombre(paire[1], cheminPoint));
-            });
+                if (bruts[i] is PointCarte point) { points.Add(point); continue; }
+                // Les points se comptent par centaines de mille : le chemin de l'un d'eux ne s'écrit que s'il est refusé.
+                string fautif = chemin + "[" + i.ToString(CultureInfo.InvariantCulture) + "]"; if (!(bruts[i] is List<object> lus) || lus.Count != 2) throw Refus(fautif, "un tableau de exactement 2 nombres", bruts[i]);
+                throw Refus(fautif, "un nombre", lus[0] is double ? lus[1] : lus[0]);
+            }
             if (points[0].X != points[points.Count - 1].X || points[0].Y != points[points.Count - 1].Y)
                 throw new CleRefusee("clé " + chemin + " : un anneau fermé attendu (dernier point égal au premier)");
             return points;
@@ -194,11 +200,14 @@ namespace Forge.Pont
         // Un tableau d'au moins `min` éléments, chacun lu avec son chemin indicé.
         private static List<T> Liste<T>(object valeur, string chemin, int min, Func<object, string, T> lire)
         {
-            var tableau = valeur as List<object> ?? throw Refus(chemin, "un tableau", valeur);
-            if (tableau.Count < min) throw new CleRefusee("clé " + chemin + " : au moins " + min + (min > 1 ? " éléments attendus" : " élément attendu") + ", reçu " + tableau.Count);
-            var lues = new List<T>(tableau.Count);
+            List<object> tableau = Tableau(valeur, chemin, min); var lues = new List<T>(tableau.Count);
             for (int i = 0; i < tableau.Count; i++) lues.Add(lire(tableau[i], chemin + "[" + i.ToString(CultureInfo.InvariantCulture) + "]"));
             return lues;
+        }
+        private static List<object> Tableau(object valeur, string chemin, int min)
+        {
+            var tableau = valeur as List<object> ?? throw Refus(chemin, "un tableau", valeur);
+            return tableau.Count >= min ? tableau : throw new CleRefusee("clé " + chemin + " : au moins " + min + (min > 1 ? " éléments attendus" : " élément attendu") + ", reçu " + tableau.Count);
         }
 
         private static double Nombre(object valeur, string chemin) => valeur is double nombre ? nombre : throw Refus(chemin, "un nombre", valeur);
