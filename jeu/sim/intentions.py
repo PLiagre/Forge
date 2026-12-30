@@ -867,6 +867,16 @@ def document_de_l_ordre(monde, identifiant) -> dict | None:
     return {"type": types[type(geste)], "destination": None}
 
 
+def verifier_reponse_a_la_paix(monde, maison, identifiant, accepte) -> tuple:
+    """`(refus, proposition)` d'une réponse à une paix proposée : le dépôt et l'écran la jugent à l'identique."""
+    from sim import paix
+    refus, proposition = paix.verifier_reponse(monde, maison, identifiant, reponses_en_attente(monde))
+    if accepte and refus is None:
+        # Le grain que le payeur a déjà engagé pour le tick ne paie pas la rançon.
+        refus = paix.verifier_acceptation(monde, proposition, lambda m: grain_libre_de(monde, m))
+    return refus, proposition
+
+
 def _geste_de_paix(monde, intention):
     """Proposer, accepter, refuser une paix : refusés avec leur raison, sans rien écrire, ou mis en attente."""
     from sim import paix
@@ -878,14 +888,10 @@ def _geste_de_paix(monde, intention):
         geste = None if raison is not None else ProposerPaix(maison, intention["cible"], termes)
     else:
         identifiant = intention["proposition"]
-        raison, proposition = paix.verifier_reponse(monde, maison, identifiant, reponses_en_attente(monde))
-        if type_intention == TYPE_REFUSER_PAIX:
-            geste = None if raison is not None else RefuserPaix(maison, identifiant)
-        else:
-            if raison is None:
-                # Le grain que le payeur a déjà engagé pour le tick ne paie pas la rançon.
-                raison = paix.verifier_acceptation(monde, proposition, lambda m: grain_libre_de(monde, m))
-            geste = None if raison is not None else AccepterPaix(maison, identifiant, *paix.paiement(proposition))
+        accepte = type_intention == TYPE_ACCEPTER_PAIX
+        raison, proposition = verifier_reponse_a_la_paix(monde, maison, identifiant, accepte)
+        geste = (None if raison is not None else AccepterPaix(maison, identifiant, *paix.paiement(proposition)) if accepte
+                 else RefuserPaix(maison, identifiant))
     if raison is not None:
         raise IntentionRefusee(raison)
     monde.intentions_en_attente.append(geste)

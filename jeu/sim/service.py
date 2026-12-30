@@ -41,13 +41,14 @@ from sim.temps import document_du_temps
 from sim import paysage as _paysage
 from sim.batiments import document_des_batiments, documents_des_plans
 from sim.monnaie import document_du_tresor
+from sim.pages import PageInconnue, document_de_la_page, document_des_decisions
 from sim.cite import devis as devis_de_la_cite, document_de_la_cite
 from sim.livre import document_du_livre
 from sim.metiers import document_des_metiers
 from sim.quartiers import document_des_quartiers
 from sim.capitales import toutes_les_maisons_de_l_ia
 from sim.jouables import maisons_jouables
-from sim.pays_servis import SourcesDesPays, noms_des_pays_tenus, sources_des_pays
+from sim.pays_servis import SourcesDesPays, noms_des_pays_tenus, pays_tenus, sources_des_pays
 from sim.villes_3d import charger_villes_3d
 from sim.intentions import IntentionRefusee, TYPE_TRACER_ROUTE, TYPE_DECOUPER_PARCELLE, TYPE_POSER_BATIMENT, TYPE_TRACER_ENCEINTE, TYPE_BATIR_DANS_UNE_PROVINCE, TYPE_FIXER_PART, TYPE_OUVRIR_GRENIER, TYPE_FERMER_UNE_PROVINCE, TYPE_REPONDRE_EVENEMENT, TYPE_DECLARER_GUERRE, TYPE_LEVER_ARMEE, TYPE_MARCHER, TYPE_ASSIEGER, TYPE_RENVOYER_ARMEE, TYPE_PROPOSER_PAIX, TYPE_ACCEPTER_PAIX, TYPE_REFUSER_PAIX, TYPE_DONNER_UNE_CONSIGNE, TYPES_DE_BATAILLE, TYPES_DE_LA_CITE, recevoir_intention
 from sim.maisons import charger_maisons
@@ -960,6 +961,25 @@ class ServeurMonde(ThreadingHTTPServer):
                 raise MaisonInconnue(maison_id)
             return _serialiser(document_du_tresor(self.world, maison_id))
 
+    def _lus_des_pages(self) -> dict:
+        """Ce qu'une page lit de plus que le monde : les noms des lieux, ceux des pays et leurs écus."""
+        sources = self._sources_des_pays()
+        return {"noms": self._noms, "pays": noms_des_pays_tenus(self.world, sources), "ecus": pays_tenus(self.world, sources)}
+
+    def octets_de_la_page(self, maison_id, nom, sujet=None):
+        """`/page` : une page du pays de la maison, sous le verrou du tick, au tick publié. Lève `PageInconnue`."""
+        with self.verrou_tick:
+            if not any(m.id == maison_id for m in self.world.maisons):
+                raise MaisonInconnue(maison_id)
+            return _serialiser(document_de_la_page(self.world, maison_id, nom, sujet, **self._lus_des_pages()))
+
+    def octets_des_decisions(self, maison_id):
+        """`/decisions` : ce que la maison doit trancher, sous le verrou du tick, au tick publié."""
+        with self.verrou_tick:
+            if not any(m.id == maison_id for m in self.world.maisons):
+                raise MaisonInconnue(maison_id)
+            return _serialiser(document_des_decisions(self.world, maison_id, **self._lus_des_pages()))
+
     def octets_des_alertes(self, maison_id):
         """`/alertes` : ce qui réclame l'œil de la maison et les nouvelles de son année, sous le verrou du tick."""
         with self.verrou_tick:
@@ -1410,9 +1430,27 @@ class RequetesMonde(BaseHTTPRequestHandler):
                 return
             self._repondre_octets(HTTPStatus.OK, corps)
             return
-        if cible.path in ("/alertes", "/registre", "/tresor"):
+        if cible.path == "/page":
+            # Une page du pays, telle que l'écran la dessine : `nom` la choisit, `sujet` dit de qui elle parle.
+            requete = parse_qs(cible.query, keep_blank_values=True)
+            seule = {cle: requete[cle][0] for cle in ("maison", "nom", "sujet") if len(requete.get(cle, ())) == 1 and requete[cle][0]}
+            if not {"maison", "nom"} <= set(seule) or set(requete) - set(seule):
+                self._refuser(HTTPStatus.BAD_REQUEST, f"paramètres invalides : reçu {requete!r}, attendu maison, nom et, "
+                                                      "pour la page qui en a un, sujet, une fois chacun")
+                return
+            try:
+                corps = self.server.octets_de_la_page(seule["maison"], seule["nom"], seule.get("sujet"))
+            except MaisonInconnue:
+                self._refuser(HTTPStatus.NOT_FOUND, f"maison inconnue : reçu {seule['maison']!r}")
+                return
+            except PageInconnue as exc:
+                self._refuser(HTTPStatus.NOT_FOUND, str(exc))
+                return
+            self._repondre_octets(HTTPStatus.OK, corps)
+            return
+        if cible.path in ("/alertes", "/registre", "/tresor", "/decisions"):
             # Ce qui réclame l'œil de la maison et les nouvelles de son année ; ses terres, ses vassaux et ses
-            # chantiers ; ou ses pièces et ses comptes. Au tick du monde.
+            # chantiers ; ses pièces et ses comptes ; ou ce qu'elle doit trancher. Au tick du monde.
             valeurs = parse_qs(cible.query, keep_blank_values=True).get("maison")
             recue = None if valeurs is None else valeurs if len(valeurs) != 1 else valeurs[0]
             if not isinstance(recue, str) or not recue:
@@ -1421,7 +1459,8 @@ class RequetesMonde(BaseHTTPRequestHandler):
                 return
             try:
                 corps = {"/alertes": self.server.octets_des_alertes, "/registre": self.server.octets_du_registre,
-                         "/tresor": self.server.octets_du_tresor}[cible.path](recue)
+                         "/tresor": self.server.octets_du_tresor,
+                         "/decisions": self.server.octets_des_decisions}[cible.path](recue)
             except MaisonInconnue:
                 self._refuser(HTTPStatus.NOT_FOUND, f"maison inconnue : reçu {recue!r}")
                 return

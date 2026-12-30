@@ -20,6 +20,8 @@ defaite = 10
 victoire = 10
 prise = 10
 acheve = 10
+rupture = 30
+cadeau = 10
 
 # Au plus tant de cas servis par sorte, les pires d'abord ; leur nombre, lui, est entier.
 [cas]
@@ -63,6 +65,10 @@ gravite = "danger"
 nom = "Guerre déclarée"
 gravite = "danger"
 
+[sortes.appel]
+nom = "Appel aux armes"
+gravite = "danger"
+
 [sortes.perte]
 nom = "Place perdue"
 gravite = "danger"
@@ -73,6 +79,14 @@ gravite = "danger"
 
 [sortes.evenement]
 nom = "Décision attendue"
+gravite = "attention"
+
+[sortes.menace]
+nom = "Un pays vous convoite"
+gravite = "attention"
+
+[sortes.rupture]
+nom = "Promesse rompue"
 gravite = "attention"
 
 [sortes.vivres]
@@ -91,6 +105,10 @@ gravite = "attention"
 nom = "Chantier arrêté"
 gravite = "attention"
 
+[sortes.pacte]
+nom = "Alliance proposée"
+gravite = "information"
+
 [sortes.offre]
 nom = "Offre de paix"
 gravite = "information"
@@ -102,6 +120,14 @@ gravite = "information"
 [sortes.hommage]
 nom = "Hommage"
 gravite = "information"
+
+[sortes.alliance]
+nom = "Alliance"
+gravite = "bonne"
+
+[sortes.cadeau]
+nom = "Cadeau"
+gravite = "bonne"
 
 [sortes.victoire]
 nom = "Victoire"

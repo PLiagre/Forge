@@ -114,6 +114,19 @@ def rivaux_sans_retenue(lecture, maison, rivaux) -> dict:
     return libres
 
 
+def convoitises(lecture, maison) -> list:
+    """`(pays, sa raison, ce qui le retient)` de ceux qui auraient une raison d'attaquer la maison et une armée à portée ;
+    d'abord ceux que rien ne retient, puis les plus forts."""
+    trouvees = []
+    for pays in lecture.pays:
+        if pays == maison or lecture.lies(pays, maison) or pays in lecture.ennemis(maison):
+            continue
+        raison = lecture.raison_de_guerre(pays, maison)
+        if raison is not None and lecture.a_portee(pays, maison):
+            trouvees.append((pays, raison, retenues(lecture, pays, maison, raison)))
+    return sorted(trouvees, key=lambda t: (bool(t[-1]), -lecture.hommes(t[0]), t[0]))
+
+
 # --- Les gestes d'un pays --------------------------------------------------------------
 
 def _voir(lecture, geste, maison, **champs):
