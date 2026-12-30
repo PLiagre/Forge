@@ -4,8 +4,8 @@
   "toile_m": 0.9,
   "relief_du_fil_m": 0.0011,
   "mannequins": [
-    {"id": "homme", "dit": "un homme du bourg, chaperon et cotte ceinturée", "taille_m": 1.70, "coiffe": "chaperon", "barbe": true, "ourlet_m": 0.50},
-    {"id": "ouvrier", "dit": "un homme de métier, cale de lin, manches retroussées, tablier de cuir", "taille_m": 1.68, "carrure": 1.04, "coiffe": "cale", "barbe": true, "manches": "retroussees", "ourlet_m": 0.60, "tablier": {"de": "cuir", "bas_m": 0.53, "haut_m": 1.30}},
+    {"id": "homme", "dit": "un homme du bourg, chaperon et cotte ceinturée", "taille_m": 1.70, "coiffe": "chaperon", "barbe": true, "visage": 2.4, "niveaux": [9000, 2800, 1000], "ourlet_m": 0.50},
+    {"id": "ouvrier", "dit": "un homme de métier, cale de lin, manches retroussées, tablier de cuir", "taille_m": 1.68, "carrure": 1.04, "coiffe": "cale", "barbe": true, "visage": 2.4, "manches": "retroussees", "ourlet_m": 0.60, "tablier": {"de": "cuir", "bas_m": 0.53, "haut_m": 1.30}},
     {"id": "femme", "dit": "une femme, voile, robe longue et tablier de toile", "taille_m": 1.60, "carrure": 0.97, "femme": true, "coiffe": "voile", "barbe": false, "ourlet_m": 0.075, "tablier": {"de": "toile", "bas_m": 0.30}},
     {"id": "enfant", "dit": "un enfant d'une dizaine d'années, tête nue", "taille_m": 1.24, "tete": 1.20, "jambes": 0.95, "carrure": 0.96, "coiffe": "cheveux", "barbe": false, "ourlet_m": 0.50}
   ],
