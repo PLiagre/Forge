@@ -152,17 +152,20 @@ namespace Forge.Interface
         }
         void Regler(string refus) => commencer.Regler(new Geste(COMMENCER, "AlertesEtOrdres/vitesse", () => _ = Lancer(), new Bulle(COMMENCER, montree == null ? null : "Vous jouez " + Nom() + ".", "Entrée")).Avec(COMMENCER).Si(refus).Grave());
 
+        // Les armes d'un pays, ou un écu à sa couleur tant qu'elles ne sont pas connues.
+        Texture Ecu(string pays) => Blasons.De(partie()?.Armes?.Donnees, pays, couleur(pays) ?? SocleInterface.Couleur("metal"));
+
         void Depart(Feuille f, FicheJouable x)
         {
             string nom = x.Pays.Nom ?? SANS_NOM; var lues = terres(); var b = new Bulle(nom); if (x.Siege.Nom != null) b.Ligne(SIEGE, x.Siege.Nom); b.Ligne(VILLE, x.Ville.Batie ? BATIE : PAS_BATIE, x.Ville.Batie ? Ton.Bon : Ton.Sourd);
-            var cases = new List<Case> { Case.Icone("Cabinet/ecu", 22, couleur(x.Pays.Id)), Case.Libelle(nom) }; if (x.Ville.Batie) cases.Add(Case.Icone("Cabinet/ville", 18)); cases.Add(Case.Valeur(lues?.HabitantsDu(x.Pays.Id) is long n ? TexteDuMonde.Nombre(n) : MotsDuPays.ABSENTE, Ton.Sourd, 82));
+            var cases = new List<Case> { Case.Ecu(Ecu(x.Pays.Id), 18), Case.Libelle(nom) }; if (x.Ville.Batie) cases.Add(Case.Icone("Cabinet/ville", 18)); cases.Add(Case.Valeur(lues?.HabitantsDu(x.Pays.Id) is long n ? TexteDuMonde.Nombre(n) : MotsDuPays.ABSENTE, Ton.Sourd, 82));
             f.Rangee(nom, 28, b, () => { Prendre(x); if (x.Siege.CellId is long siege) voir(siege); }, designe && paysMontre == x.Pays.Id, cases.ToArray());
         }
 
         // La fiche du pays montré : son écu et sa maison, puis une ligne par chose à savoir avant de le prendre.
         void Fiche(Feuille f)
         {
-            string maison = montree == null ? maisonMontree?.Nom : montree.Nom ?? maisonMontree?.Nom; f.Section("Votre pays"); f.Mesure(Nom(), "Cabinet/ecu", Nom(), maison == null ? MAISON_SANS_NOM : "Maison " + DossierTerritoire.De(maison), Ton.Sourd, null, null, couleur(paysMontre));
+            string maison = montree == null ? maisonMontree?.Nom : montree.Nom ?? maisonMontree?.Nom; f.Section("Votre pays"); f.Mesure(Nom(), "Cabinet/ecu", Nom(), maison == null ? MAISON_SANS_NOM : "Maison " + DossierTerritoire.De(maison), Ton.Sourd, null, null, Ecu(paysMontre));
             void Ligne(string icone, string libelle, string valeur, Ton ton = Ton.Normal, Bulle bulle = null, Action clic = null) { f.Ligne(icone, libelle, valeur, ton, bulle, clic); lignes.Add(libelle + " : " + valeur); }
             var lues = terres(); Ligne("ModesDeCarte/population", DU_PAYS, lues == null ? "en lecture…" : lues.HabitantsDu(paysMontre) is long n ? TexteDuMonde.Nombre(n) : MotsDuPays.ABSENTE); if (montree == null) return;
             var (avec, vassaux) = AvecSesVassaux(); if (avec != null) Ligne("Cabinet/ecu", AVEC_LES_VASSAUX, avec, Ton.Normal, vassaux > 0 ? new Bulle(AVEC_LES_VASSAUX).Ligne("Vassaux", TexteDuMonde.Nombre(vassaux)) : null);

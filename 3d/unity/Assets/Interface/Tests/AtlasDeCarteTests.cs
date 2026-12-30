@@ -18,17 +18,23 @@ namespace Forge.Interface.Tests
         IEnumerable<NomCourbe> DeSorte(string sorte) => europe.Atlas.Noms.Where(n => europe.Atlas.SorteDe(n) == sorte);
         NomCourbe Nom(string sorte, string texte) => europe.Atlas.Noms.Single(n => europe.Atlas.SorteDe(n) == sorte && n.Texte == texte);
 
+        // Un nom servi dont le point est hors de la carte se tait : la mer d'Azov ne s'écrit pas sur le papier d'au-delà.
+        bool Montre(NomDeLAtlas n) { Vector2 p = europe.Ici(n.Point); return !europe.Carte.Terrain.HorsCarteEn(p.x, p.y); }
+
         [Test] public void Chaque_nom_de_l_atlas_est_pose_en_italique_pres_de_ce_qu_il_nomme()
         {
             Assert.That(Servi.Mers.Count > 0 && Servi.Regions.Count > 0 && Servi.Fleuves.Count > 0, Is.True, "échantillon vide : l'atlas servi n'a pas ses trois sortes");
-            Assert.That(DeSorte(AtlasDeCarte.MER).Select(n => n.Texte), Is.EquivalentTo(Servi.Mers.Select(m => m.Nom)), "une mer servie n'est pas nommée");
-            Assert.That(DeSorte(AtlasDeCarte.REGION).Select(n => n.Texte), Is.EquivalentTo(Servi.Regions.Select(r => r.Nom)), "une région servie n'est pas nommée");
+            var mers = Servi.Mers.Where(Montre).ToList(); var regions = Servi.Regions.Where(Montre).ToList();
+            Assert.That(mers.Count > 12 && regions.Count > 50, Is.True, "échantillon vide : la carte ne montre que " + mers.Count + " mers et " + regions.Count + " régions");
+            Assert.That(Servi.Mers.Where(m => !Montre(m)).Select(m => m.Nom), Does.Contain("Mer d'Azov"), "échantillon faussé : la mer d'Azov est sur la carte");
+            Assert.That(DeSorte(AtlasDeCarte.MER).Select(n => n.Texte), Is.EquivalentTo(mers.Select(m => m.Nom)), "une mer de la carte n'est pas nommée, ou une autre l'est");
+            Assert.That(DeSorte(AtlasDeCarte.REGION).Select(n => n.Texte), Is.EquivalentTo(regions.Select(r => r.Nom)), "une région de la carte n'est pas nommée, ou une autre l'est");
             Assert.That(DeSorte(AtlasDeCarte.FLEUVE).Select(n => n.Texte), Is.EquivalentTo(Servi.Fleuves.Select(f => f.Nom)), "un fleuve servi n'est pas nommé");
             foreach (NomCourbe nom in europe.Atlas.Noms)
                 Assert.That((nom.Style, nom.Ecrit), Is.EqualTo((StyleDeNom.Italique, nom.Texte)), nom.Texte + " n'est pas écrit en italique, tel que servi");
             // Une mer et une région au point servi.
-            foreach (NomDeLAtlas mer in Servi.Mers) Assert.That((Nom(AtlasDeCarte.MER, mer.Nom).Trace.Centre - europe.Ici(mer.Point)).magnitude, Is.LessThan(1e-2f), mer.Nom + " n'est pas à son point");
-            foreach (NomDeLAtlas region in Servi.Regions) Assert.That((Nom(AtlasDeCarte.REGION, region.Nom).Trace.Centre - europe.Ici(region.Point)).magnitude, Is.LessThan(1e-2f), region.Nom + " n'est pas à son point");
+            foreach (NomDeLAtlas mer in mers) Assert.That((Nom(AtlasDeCarte.MER, mer.Nom).Trace.Centre - europe.Ici(mer.Point)).magnitude, Is.LessThan(1e-2f), mer.Nom + " n'est pas à son point");
+            foreach (NomDeLAtlas region in regions) Assert.That((Nom(AtlasDeCarte.REGION, region.Nom).Trace.Centre - europe.Ici(region.Point)).magnitude, Is.LessThan(1e-2f), region.Nom + " n'est pas à son point");
             // Le nom d'un fleuve se tient près de son cours.
             foreach (FleuveDeLAtlas fleuve in Servi.Fleuves)
             {

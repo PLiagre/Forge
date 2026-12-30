@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Forge.Pont {
@@ -28,6 +29,8 @@ namespace Forge.Pont {
         // `INTERLETTRE_MAX` corps ; et le rayon de l'arc ne descend pas sous `RAYON_MIN` corps, où les lettres se
         // toucheraient du côté creux.
         public const float PART_DE_LA_LONGUEUR = 0.8f, PART_DE_LA_LARGEUR = 0.46f, ETALEMENT = 0.55f, INTERLETTRE_MAX = 0.8f, RAYON_MIN = 1.25f;
+        // D'un nom coupé en deux lignes : ce que chacune prend de la largeur qu'une seule aurait prise, et l'écart de leurs pieds, en corps.
+        public const float PART_SUR_DEUX_LIGNES = 0.6f, INTERLIGNE = 1.05f;
         private const int PAS_DE_L_ARC = 48;
         private readonly float a, b, c; private readonly float[] arcs;
 
@@ -68,22 +71,27 @@ namespace Forge.Pont {
 
         // Compose un nom sur le tracé, d'après ce que chaque lettre avance, en corps. Le corps est le plus grand que
         // permettent la longueur du tracé, la largeur du territoire et le creux de l'arc ; le nom est centré sur le
-        // tracé. Null quand il n'y a rien à écrire ou nulle part où l'écrire.
-        public NomCompose Composer(IReadOnlyList<float> avances) {
+        // tracé. Coupé à la lettre de rang `coupe` (l'espace entre deux mots, qui ne s'écrit pas), il se met sur deux lignes du même corps, la première
+        // au-dessus du tracé, la seconde au-dessous. Null quand il n'y a rien à écrire ou nulle part où l'écrire.
+        public NomCompose Composer(IReadOnlyList<float> avances, int coupe = -1) {
             if (avances == null || avances.Count == 0 || Longueur <= 0f || Largeur <= 0f) return null;
-            float naturel = 0f; foreach (float avance in avances) naturel += avance;
+            bool deux = coupe > 0 && coupe < avances.Count - 1; float Naturel(int de, int a) { float n = 0f; for (int i = de; i < a; i++) n += avances[i]; return n; }
+            float haut = deux ? Naturel(0, coupe) : 0f, bas = Naturel(deux ? coupe + 1 : 0, avances.Count), naturel = Mathf.Max(haut, bas);
             if (naturel <= 0f) return null;
-            float corps = Mathf.Min(PART_DE_LA_LARGEUR * Largeur, PART_DE_LA_LONGUEUR * Longueur / naturel);
+            float corps = Mathf.Min(PART_DE_LA_LARGEUR * Largeur * (deux ? PART_SUR_DEUX_LIGNES : 1f), PART_DE_LA_LONGUEUR * Longueur / naturel);
             if (Mathf.Abs(c) > 0f) corps = Mathf.Min(corps, 1f / (2f * RAYON_MIN * Mathf.Abs(c)));
-            int ecarts = avances.Count - 1; float large = corps * naturel, inter = 0f;
+            int ecarts = (haut > bas ? coupe : avances.Count - (deux ? coupe + 1 : 0)) - 1; float large = corps * naturel, inter = 0f;
             if (ecarts > 0 && large < ETALEMENT * Longueur) inter = Mathf.Min((ETALEMENT * Longueur - large) / ecarts, INTERLETTRE_MAX * corps);
-            float etendue = large + inter * ecarts, arc = (Longueur - etendue) / 2f;
             var lettres = new PlaceDeLettre[avances.Count];
-            for (int i = 0; i < lettres.Length; i++) {
-                float s = Abscisse(arc + avances[i] * corps / 2f); lettres[i] = new PlaceDeLettre(Point(s), Sens(s));
-                arc += avances[i] * corps + inter;
+            void Ligne(TraceDeNom sur, int de, int a, float longueur) {
+                float arc = (sur.Longueur - longueur * corps - inter * (a - de - 1)) / 2f;
+                for (int i = de; i < a; i++) { float s = sur.Abscisse(arc + avances[i] * corps / 2f); lettres[i] = new PlaceDeLettre(sur.Point(s), sur.Sens(s)); arc += avances[i] * corps + inter; }
             }
-            return new NomCompose(corps, inter, etendue, lettres);
+            if (deux) {
+                float s = Abscisse(Longueur / 2f); lettres[coupe] = new PlaceDeLettre(Point(s), Sens(s));
+                Ligne(Dessous(-INTERLIGNE * corps / 2f, Largeur), 0, coupe, haut); Ligne(Dessous(INTERLIGNE * corps / 2f, Largeur), coupe + 1, avances.Count, bas);
+            } else Ligne(this, 0, avances.Count, bas);
+            return new NomCompose(corps, inter, large + inter * ecarts, lettres);
         }
     }
 
@@ -94,12 +102,14 @@ namespace Forge.Pont {
     // les points s'étalent le plus, et l'arc est la parabole qui passe au plus près d'eux. Un territoire à peu près
     // rond n'a pas de grand axe : son nom s'écrit d'ouest en est. Là où l'arc sort de la terre du pays (une baie, un
     // voisin enclavé, un territoire trop tordu pour une parabole), le tracé n'en garde que la plus longue portion qui
-    // tient sur elle. Ne dépend que du terrain et des pays donnés : deux tracés des mêmes pays sont égaux.
+    // tient sur elle. La terre qui s'efface dans le papier, au bord de la carte, ne porte pas de nom, sauf celui d'un pays à qui il
+    // n'en resterait presque plus. Un royaume, vu de très loin, écrit son nom par-dessus un détroit ou un golfe, jamais par-dessus un voisin. Ne dépend que du
+    // terrain et des pays donnés : deux tracés des mêmes pays sont égaux.
     public static class TraceDesNoms {
         // Assez d'échantillons pour toute la carte ; un pays qui en reçoit moins que `PETIT_PAYS` est relu texel par texel.
         public const int ECHANTILLONS_VISES = 150000, PETIT_PAYS = 400, ECHANTILLONS_D_UN_PETIT_PAYS = 400000;
-        // En deçà de ce rapport entre son étalement en long et en travers, un territoire n'a pas de grand axe.
-        public const float ALLONGEMENT_MIN = 1.25f;
+        // En deçà de ce rapport entre son étalement en long et en travers, un territoire n'a pas de grand axe. Un royaume, plus grand, ne penche son nom que s'il est bien plus allongé.
+        public const float ALLONGEMENT_MIN = 1.5f, ALLONGEMENT_D_UN_ROYAUME = 1.9f;
         // L'arc ne penche jamais, à ses bouts, de plus de cette pente par rapport au grand axe.
         public const float PENTE_MAX = 1.1f;
         // Les bouts du tracé laissent hors du nom cette part des points, de chaque côté.
@@ -107,10 +117,14 @@ namespace Forge.Pont {
         // Le tracé est sondé en autant de points ; un trou d'au plus `TROU` sondes hors de la terre (un lac, un bras de
         // mer) ne le coupe pas.
         public const int SONDES = 48, TROU = 2;
+        // Au-delà de cette part d'estompe, la terre du bord de la carte est du papier ; un pays à qui il resterait, hors d'elle, moins que cette
+        // part de sa terre s'écrit sur sa terre entière.
+        public const float ESTOMPE_MAX = 0.4f, PART_PLEINE_MIN = 1f / 3f;
 
         // `paysDesLieux` dit le pays de chaque lieu du terrain, dans l'ordre de ses lieux ; un pays négatif n'a pas de nom.
-        // Rend le tracé de chaque pays qui tient au moins un texel du terrain.
-        public static Dictionary<int, TraceDeNom> Tracer(TerrainDeCarte terrain, IReadOnlyList<int> paysDesLieux) {
+        // Rend le tracé de chaque pays qui tient au moins un texel du terrain. `allongement` : à partir de quel rapport un territoire a un grand axe ;
+        // `parLaMer` : le tracé se poursuit sur l'eau.
+        public static Dictionary<int, TraceDeNom> Tracer(TerrainDeCarte terrain, IReadOnlyList<int> paysDesLieux, float allongement = ALLONGEMENT_MIN, bool parLaMer = false) {
             if (terrain == null) throw new ArgumentNullException(nameof(terrain));
             if (paysDesLieux == null) throw new ArgumentNullException(nameof(paysDesLieux));
             if (paysDesLieux.Count != terrain.NombreDeLieux) throw new ArgumentException(paysDesLieux.Count + " pays pour " + terrain.NombreDeLieux + " lieux du terrain", nameof(paysDesLieux));
@@ -126,13 +140,14 @@ namespace Forge.Pont {
             var traces = new Dictionary<int, TraceDeNom>();
             if (terre == 0) return traces;
             int saut = Math.Max(1, (int)Math.Ceiling(Math.Sqrt(terre / (double)ECHANTILLONS_VISES)));
-            Dictionary<int, List<int>> morceaux = Morceaux(terrain, parNumero, terrain.Tout, saut, -1, out int largeur);
+            HashSet<int> pleins = Pleins(terrain, parNumero, saut);
+            Dictionary<int, List<int>> morceaux = Morceaux(terrain, parNumero, pleins, terrain.Tout, saut, -1, out int largeur);
             var cles = new List<int>(zones.Keys); cles.Sort();
             foreach (int cle in cles) {
                 morceaux.TryGetValue(cle, out List<int> points); int sautDuPays = saut, largeurDuPays = largeur; RectInt zone = terrain.Tout;
                 if (saut > 1 && (points == null || points.Count < PETIT_PAYS)) {
                     zone = zones[cle]; sautDuPays = Math.Max(1, (int)Math.Ceiling(Math.Sqrt(zone.width * (double)zone.height / ECHANTILLONS_D_UN_PETIT_PAYS)));
-                    Morceaux(terrain, parNumero, zone, sautDuPays, cle, out largeurDuPays).TryGetValue(cle, out points);
+                    Morceaux(terrain, parNumero, pleins, zone, sautDuPays, cle, out largeurDuPays).TryGetValue(cle, out points);
                 }
                 if (points == null || points.Count == 0) continue;
                 var km = new Vector2[points.Count]; Vector2 coin = terrain.Coin;
@@ -140,8 +155,8 @@ namespace Forge.Pont {
                     int i = zone.xMin + Texel(points[k] % largeurDuPays, sautDuPays, zone.width), j = zone.yMin + Texel(points[k] / largeurDuPays, sautDuPays, zone.height);
                     km[k] = new Vector2(coin.x + (i + 0.5f) * terrain.Pas, coin.y + (j + 0.5f) * terrain.Pas);
                 }
-                int lePays = cle;
-                traces[cle] = Ajuster(km, sautDuPays * terrain.Pas, p => { ushort n = terrain.LieuEn(p.x, p.y); return n != 0 && parNumero[n] == lePays; });
+                int lePays = cle; bool plein = pleins.Contains(cle);
+                traces[cle] = Ajuster(km, sautDuPays * terrain.Pas, p => { ushort n = terrain.LieuEn(p.x, p.y); if (n == 0) return parLaMer; return parNumero[n] == lePays && !(plein && terrain.EstompeEn(p.x, p.y) > ESTOMPE_MAX); }, allongement);
             }
             return traces;
         }
@@ -152,17 +167,33 @@ namespace Forge.Pont {
         }
         // Le texel lu pour l'échantillon de ce rang : le milieu de son pavé, sans sortir de la zone.
         private static int Texel(int rang, int saut, int cote) => Math.Min(rang * saut + saut / 2, cote - 1);
+        // La terre de ce texel s'efface-t-elle dans le papier du bord ?
+        private static bool SEfface(TerrainDeCarte terrain, int x, int y) => terrain.EstompeEn(terrain.Coin.x + (x + 0.5f) * terrain.Pas, terrain.Coin.y + (y + 0.5f) * terrain.Pas) > ESTOMPE_MAX;
+
+        // Les pays qui s'écrivent sur leur seule terre pleine : ceux à qui il en reste assez, hors de la terre qui s'efface.
+        private static HashSet<int> Pleins(TerrainDeCarte terrain, int[] parNumero, int saut) {
+            var comptes = new Dictionary<int, (int tout, int efface)>(); ushort[] lieux = terrain.TexelsDesLieux;
+            for (int y = saut / 2; y < terrain.Hauteur; y += saut)
+                for (int x = saut / 2; x < terrain.Largeur; x += saut) {
+                    int p = parNumero[lieux[y * terrain.Largeur + x]]; if (p < 0) continue;
+                    comptes.TryGetValue(p, out var compte); comptes[p] = (compte.tout + 1, compte.efface + (SEfface(terrain, x, y) ? 1 : 0));
+                }
+            return new HashSet<int>(comptes.Where(c => c.Value.tout - c.Value.efface >= PART_PLEINE_MIN * c.Value.tout).Select(c => c.Key));
+        }
 
         // Les échantillons du plus grand morceau d'un seul tenant de chaque pays (ou du seul pays demandé), dans la
-        // zone, un texel tous les `saut` ; deux échantillons voisins, même par un coin, sont du même morceau. Chaque
-        // échantillon est rendu par son rang dans la zone, `largeur` par ligne. À taille égale, le premier morceau
-        // rencontré du sud-ouest au nord-est est gardé.
-        private static Dictionary<int, List<int>> Morceaux(TerrainDeCarte terrain, int[] parNumero, RectInt zone, int saut, int seul, out int largeur) {
+        // zone, un texel tous les `saut`, sans la terre qui s'efface pour les pays `pleins` ; deux échantillons voisins, même par un coin,
+        // sont du même morceau. Chaque échantillon est rendu par son rang dans la zone, `largeur` par ligne. À taille égale, le premier
+        // morceau rencontré du sud-ouest au nord-est est gardé.
+        private static Dictionary<int, List<int>> Morceaux(TerrainDeCarte terrain, int[] parNumero, HashSet<int> pleins, RectInt zone, int saut, int seul, out int largeur) {
             ushort[] lieux = terrain.TexelsDesLieux; int l = (zone.width + saut - 1) / saut, h = (zone.height + saut - 1) / saut; largeur = l;
             var grille = new int[l * h];
             for (int j = 0; j < h; j++) {
-                int ligne = (zone.yMin + Texel(j, saut, zone.height)) * terrain.Largeur + zone.xMin;
-                for (int i = 0; i < l; i++) { int p = parNumero[lieux[ligne + Texel(i, saut, zone.width)]]; grille[j * l + i] = p >= 0 && (seul < 0 || p == seul) ? p : -1; }
+                int y = zone.yMin + Texel(j, saut, zone.height);
+                for (int i = 0; i < l; i++) {
+                    int x = zone.xMin + Texel(i, saut, zone.width), p = parNumero[lieux[y * terrain.Largeur + x]];
+                    grille[j * l + i] = p >= 0 && (seul < 0 || p == seul) && !(pleins.Contains(p) && SEfface(terrain, x, y)) ? p : -1;
+                }
             }
             var grands = new Dictionary<int, List<int>>(); var pile = new Stack<int>(); var morceau = new List<int>();
             for (int depart = 0; depart < grille.Length; depart++) {
@@ -184,7 +215,7 @@ namespace Forge.Pont {
 
         // Le tracé qui passe au plus près des points d'un territoire, espacés de `pas` km ; `dedans` dit si un point
         // est sur la terre du pays.
-        private static TraceDeNom Ajuster(Vector2[] points, float pas, Func<Vector2, bool> dedans) {
+        private static TraceDeNom Ajuster(Vector2[] points, float pas, Func<Vector2, bool> dedans, float allongement) {
             int n = points.Length; double mx = 0, mz = 0;
             foreach (Vector2 p in points) { mx += p.x; mz += p.y; }
             mx /= n; mz /= n; double xx = 0, zz = 0, xz = 0;
@@ -193,7 +224,7 @@ namespace Forge.Pont {
             double angle = 0.5 * Math.Atan2(2 * xz, xx - zz), demi = (xx + zz) / 2, ecart = Math.Sqrt((xx - zz) * (xx - zz) / 4 + xz * xz);
             double long2 = demi + ecart, travers2 = Math.Max(demi - ecart, 0);
             var axe = new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle));
-            if (long2 < ALLONGEMENT_MIN * ALLONGEMENT_MIN * travers2 || long2 <= 0) axe = Vector2.right;
+            if (long2 < allongement * allongement * travers2 || long2 <= 0) axe = Vector2.right;
             else if (axe.x < 0f || (axe.x == 0f && axe.y < 0f)) axe = -axe;
             var centre = new Vector2((float)mx, (float)mz); var enTravers = new Vector2(-axe.y, axe.x);
             var s = new float[n]; var t = new float[n];

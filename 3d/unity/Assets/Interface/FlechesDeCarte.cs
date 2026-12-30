@@ -14,7 +14,9 @@ namespace Forge.Interface
     {
         public const string RACINE = "Flèches de la carte", DU = "Flèche du dû", ENTETE = "Orange : prélevé vers votre siège. Violet : dû au suzerain.";
         public const float KG_PAR_KM = 50000f, EPAISSEUR_MIN_KM = 4f, EPAISSEUR_MAX_KM = 8f, PERIODE_S = 2f, HAUTEUR = 0.56f; // au-dessus du sol, où le ruban se pose
-        public static readonly Color ORANGE = Color.HSVToRGB(0.08f, 0.9f, 0.95f), VIOLET = Color.HSVToRGB(0.8f, 0.9f, 0.7f);
+        // De près, la plus grosse flèche a cette largeur à l'écran, et les autres en proportion ; chacune part et s'arrête à `RETRAIT_PX` pixels de ses deux lieux.
+        public const float EPAISSEUR_MAX_PX = 13f, RETRAIT_PX = 12f;
+        public static readonly Color ORANGE = Color.HSVToRGB(0.07f, 0.74f, 0.86f), VIOLET = Color.HSVToRGB(0.8f, 0.55f, 0.62f);
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         // La largeur d'une flèche : ce qui est envoyé, à l'échelle de la légende ; jamais sous `EPAISSEUR_MIN_KM`, qu'on ne verrait
         // pas de la vue sur la capitale ; rien d'envoyé, pas de flèche.
@@ -24,10 +26,15 @@ namespace Forge.Interface
         public bool Visibles => calques != null && calques.Mode == ModeDeCarte.Vivres; // calculées dans tous les modes, montrées en Vivres seulement
         public bool LectureEnVol => vol != null && !vol.IsCompleted;
         CarteDessinee carte; CabinetDeCarte cabinet; LieuxDeCarte lieux; CalquesCarte calques; Transform racine; string lignesLieux = "", ligneDu = "", duDe;
-        readonly Dictionary<Color, Material> mats = new Dictionary<Color, Material>();
+        readonly Dictionary<Color, Material> mats = new Dictionary<Color, Material>(); readonly Dictionary<string, RouteDeCarte> fleches = new Dictionary<string, RouteDeCarte>();
         Task<(string maison, Lecture<ComptesDeMaison> joueur, Lecture<ComptesDeMaison> suzerain)> vol; double prochaine;
         public void Installer(LieuxDeCarte vue) { carte = GetComponent<CarteDessinee>(); cabinet = GetComponent<CabinetDeCarte>(); calques = GetComponent<CalquesCarte>(); lieux = vue; lieux.Applique += Lieux; }
         void Update() => Pas(Time.realtimeSinceStartupAsDouble);
+        void LateUpdate() { if (Visibles) SuivreLaVue(); }
+        // Les flèches se règlent sur la vue du moment, une fois la caméra posée pour l'image.
+        public void SuivreLaVue() { foreach (var fleche in fleches.Values) Suivre(fleche); }
+        // La flèche de ce nom ; nulle si rien ne s'envoie sous ce nom.
+        public RouteDeCarte FlecheDe(string nom) => fleches.TryGetValue(nom, out var fleche) ? fleche : null;
         void OnDestroy() { if (lieux != null) lieux.Applique -= Lieux; Retirer(_ => true); if (racine != null) Detruire(racine.gameObject); foreach (var m in mats.Values) Detruire(m); mats.Clear(); }
         // Les flèches des lieux suivent la réponse que la lecture des lieux vient d'appliquer : même lecture, même tick.
         void Lieux(string maison, IReadOnlyList<(long cell, LectureLieu lieu)> lus)
@@ -63,34 +70,25 @@ namespace Forge.Interface
             Retirer(n => n == DU && !garder.Contains(n));
         }
         static string Raison(MaisonLue m) => m.Absents.TryGetValue("siege", out var r) ? " : " + TexteDuMonde.Absence(r, m.Id) : "";
-        // Une hampe large de l'épaisseur, une pointe de deux épaisseurs sur trois de long (au plus la moitié de la flèche), du point du lieu au point du siège, la pointe sur le siège.
-        // La flèche est un ruban drapé sur le sol : une tranche tous les `CarteDessinee.PAS_DU_DRAPE_KM` au plus, chaque bord à sa hauteur au-dessus de lui.
+        // Un trait fléché du lieu au siège, large de l'épaisseur sur le sol, et de près de sa part de `EPAISSEUR_MAX_PX` à l'écran.
         string Fleche(string nom, Vector3 a, Vector3 b, double kg, Color couleur, HashSet<string> garder)
         {
             a.y = b.y = 0f; float w = Epaisseur(kg); if (Vector3.Distance(a, b) <= ReperesDeDepart.DIAMETRE_BORD_KM) return " (trop près du siège : pas de flèche)"; if (!(w > 0f)) return "";
             if (racine == null) { racine = new GameObject(RACINE).transform; racine.SetParent(transform, false); racine.gameObject.SetActive(Visibles); }
-            garder.Add(nom); var o = racine.Find(nom); if (o == null) { o = new GameObject(nom, typeof(MeshFilter), typeof(MeshRenderer)).transform; o.SetParent(racine, false); o.GetComponent<MeshFilter>().sharedMesh = new Mesh { name = nom }; }
-            o.GetComponent<MeshRenderer>().sharedMaterial = Mat(couleur); Vector3 u = (b - a).normalized, travers = new Vector3(u.z, 0f, -u.x), s = a, t = b, e = t - u * Mathf.Min(3f * w, Vector3.Distance(s, t) / 2f);
-            var sommets = new List<Vector3>(); var triangles = new List<int>();
-            Bande(s, e, w / 2f, w / 2f, travers, sommets, triangles); Bande(e, t, w, 0f, travers, sommets, triangles);
-            var m = o.GetComponent<MeshFilter>().sharedMesh; m.Clear(); m.SetVertices(sommets); m.SetTriangles(triangles, 0); m.RecalculateNormals(); m.RecalculateBounds(); return "";
+            garder.Add(nom); if (!fleches.TryGetValue(nom, out var fleche)) fleches.Add(nom, fleche = new RouteDeCarte(carte, racine, nom, HAUTEUR, 0f, RETRAIT_PX, RETRAIT_PX, SocleInterface.Couleur("encre")));
+            fleche.AuPlusKm = w; fleche.LargeurPx = EPAISSEUR_MAX_PX * w / EPAISSEUR_MAX_KM; fleche.Poser(Vector3.zero, new[] { a, b }, Mat(couleur)); Suivre(fleche); return "";
         }
-        // Une bande du ruban, de `de` à `vers`, sa demi-largeur allant de l'une à l'autre : deux sommets par tranche, à gauche puis à droite.
-        void Bande(Vector3 de, Vector3 vers, float demiDe, float demiVers, Vector3 travers, List<Vector3> sommets, List<int> triangles)
+        void Suivre(RouteDeCarte fleche)
         {
-            int pas = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(de, vers) / CarteDessinee.PAS_DU_DRAPE_KM)), premier = sommets.Count;
-            for (int k = 0; k <= pas; k++)
-            {
-                Vector3 centre = Vector3.Lerp(de, vers, k / (float)pas), demi = travers * Mathf.Lerp(demiDe, demiVers, k / (float)pas);
-                sommets.Add(carte.SurLeSol(centre.x - demi.x, centre.z - demi.z, HAUTEUR)); sommets.Add(carte.SurLeSol(centre.x + demi.x, centre.z + demi.z, HAUTEUR));
-            }
-            for (int k = 0; k < pas; k++) { int i = premier + 2 * k; triangles.Add(i); triangles.Add(i + 2); triangles.Add(i + 3); triangles.Add(i); triangles.Add(i + 3); triangles.Add(i + 1); }
+            if (!fleche.Montree || carte.camera == null) return; carte.Sol?.Regler(carte.camera); fleche.Suivre(carte.camera, CouvertPar(fleche.Point(0f)), CouvertPar(fleche.Point(fleche.Longueur)));
         }
-        void Retirer(Func<string, bool> quoi) { if (racine == null) return; for (int i = racine.childCount - 1; i >= 0; i--) { var e = racine.GetChild(i); if (quoi(e.name)) { Detruire(e.GetComponent<MeshFilter>().sharedMesh); Detruire(e.gameObject); } } }
+        // Ce que couvre du sol le bourg dessiné là, en km ; zéro là où la vue n'en montre aucun.
+        float CouvertPar(Vector2 place) => carte.BourgDessineEn(place.x, place.y) is (PlanDeBourg _, float rayon) ? rayon : 0f;
+        void Retirer(Func<string, bool> quoi) { foreach (string nom in new List<string>(fleches.Keys)) if (quoi(nom)) { Detruire(fleches[nom].Maillage); Detruire(fleches[nom].Objet.gameObject); fleches.Remove(nom); } }
         string Maison() { var p = cabinet != null ? cabinet.Partie : null; var m = p != null ? p.Monde : null; var h = p != null ? p.Maison : null; return m == null || !m.Presente || string.IsNullOrEmpty(m.Donnees.MaisonDuJoueur) || h == null || !h.Presente || h.Donnees.Id != m.Donnees.MaisonDuJoueur ? null : h.Donnees.Id; }
         Lecture<ComptesDeMaison> Lire(string id) { using (var c = new ClientMaison(carte.port, ClientDeparts.DelaiMinimal)) return c.LireComptes(id); }
         static Lecture<ComptesDeMaison> SansFaute(Func<string, Lecture<ComptesDeMaison>> lire, string id) { try { return lire(id) ?? Lecture<ComptesDeMaison>.Absent("maison " + id + " : aucune réponse"); } catch (Exception e) { return Lecture<ComptesDeMaison>.Absent("maison " + id + " : " + e.GetBaseException().Message); } }
-        Material Mat(Color couleur) { if (!mats.TryGetValue(couleur, out var mat)) { mat = new Material(MateriauDeBase.Prendre()) { color = couleur }; mats.Add(couleur, mat); } return mat; }
+        Material Mat(Color couleur) { if (!mats.TryGetValue(couleur, out var mat)) { mat = FormesDeCarte.Ruban(couleur); mats.Add(couleur, mat); } return mat; }
         static void Detruire(UnityEngine.Object o) { if (o == null) return; if (Application.isPlaying) UnityEngine.Object.Destroy(o); else DestroyImmediate(o); }
     }
 }

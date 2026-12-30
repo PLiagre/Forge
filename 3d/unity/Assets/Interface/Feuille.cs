@@ -10,8 +10,10 @@ namespace Forge.Interface
     public sealed class Case
     {
         internal enum Matiere { Icone, Texte, Jauge, Bouton, Avance }
-        internal Matiere De; internal string Contenu; internal float Largeur; internal Ton Ton; internal TextAnchor Place = TextAnchor.MiddleLeft; internal int Taille = Pieces.CORPS; internal float Part; internal Geste Geste; internal bool Serif, Plie; internal Color? Teinte; internal float Cote;
+        internal Matiere De; internal string Contenu; internal float Largeur; internal Ton Ton; internal TextAnchor Place = TextAnchor.MiddleLeft; internal int Taille = Pieces.CORPS; internal float Part; internal Geste Geste; internal bool Serif, Plie; internal Color? Teinte; internal float Cote; internal Texture Armes;
         public static Case Icone(string chemin, float cote = Pieces.ICONE, Color? teinte = null) => new Case { De = Matiere.Icone, Contenu = chemin, Largeur = cote, Teinte = teinte };
+        // L'écu d'un pays (`Blasons`), large de tant.
+        public static Case Ecu(Texture armes, float largeur) => new Case { De = Matiere.Icone, Armes = armes, Largeur = largeur };
         public static Case Libelle(string texte, Ton ton = Ton.Normal, int taille = Pieces.CORPS, bool serif = false) => new Case { De = Matiere.Texte, Contenu = texte, Ton = ton, Taille = taille, Serif = serif, Largeur = 0 };
         // Sans largeur donnée, la case prend celle de son texte.
         public static Case Valeur(string texte, Ton ton = Ton.Normal, float largeur = -1, int taille = Pieces.CORPS) => new Case { De = Matiere.Texte, Contenu = texte ?? "", Ton = ton, Taille = taille, Largeur = largeur, Place = TextAnchor.MiddleRight };
@@ -33,6 +35,7 @@ namespace Forge.Interface
         const float ENTRE = 7, RETRAIT = 6;
         float y; int zebre;
         readonly Pile<Rang> rangs; readonly Pile<Titre> titres; readonly Pile<Mesuree> mesures; readonly Pile<Text> notes; readonly Pile<BoutonIcone> boutons; readonly Pile<CarteDePage> cartes; readonly Pile<Glissiere> glissieres; readonly Pile<ChoixDePage> choix; readonly Text mesure;
+        readonly HashSet<RectTransform> apart = new HashSet<RectTransform>(), posees = new HashSet<RectTransform>();
 
         public Feuille(RectTransform cadre, float largeur)
         {
@@ -43,14 +46,17 @@ namespace Forge.Interface
         }
 
         public float Hauteur => y;
-        public void Commencer(float haut = 0) { y = haut; zebre = 0; rangs.Commencer(); titres.Commencer(); mesures.Commencer(); notes.Commencer(); boutons.Commencer(); cartes.Commencer(); glissieres.Commencer(); choix.Commencer(); }
+        public void Commencer(float haut = 0) { y = haut; zebre = 0; rangs.Commencer(); titres.Commencer(); mesures.Commencer(); notes.Commencer(); boutons.Commencer(); cartes.Commencer(); glissieres.Commencer(); choix.Commencer(); posees.Clear(); }
         // Cache ce que ce passage n'a pas repris, et rend la hauteur de la page.
         public float Finir(float bas = 0)
         {
-            rangs.Finir(); titres.Finir(); mesures.Finir(); notes.Finir(); boutons.Finir(); cartes.Finir(); glissieres.Finir(); choix.Finir(); y += bas; Cadre.sizeDelta = new Vector2(Cadre.sizeDelta.x, y); return y;
+            rangs.Finir(); titres.Finir(); mesures.Finir(); notes.Finir(); boutons.Finir(); cartes.Finir(); glissieres.Finir(); choix.Finir(); foreach (var c in apart) if (!posees.Contains(c) && c.gameObject.activeSelf) c.gameObject.SetActive(false); y += bas; Cadre.sizeDelta = new Vector2(Cadre.sizeDelta.x, y); return y;
         }
 
         public void Espace(float hauteur) { y += hauteur; }
+
+        // Une pièce qu'une seule page emploie : cette page la bâtit une fois dans `Cadre` et la garde ; elle se pose ici, haute de tant, et se cache dès qu'un passage ne la pose plus.
+        public void Piece(RectTransform cadre, float hauteur, float apres = 4) { apart.Add(cadre); posees.Add(cadre); if (!cadre.gameObject.activeSelf) cadre.gameObject.SetActive(true); Poser(cadre, 0); y += hauteur + apres; zebre = 0; }
 
         // Le titre d'une partie, un filet, et à droite ce que ses valeurs mesurent.
         public void Section(string titre, string droite = null, Bulle bulle = null)
@@ -83,10 +89,10 @@ namespace Forge.Interface
             else Rangee(libelle, bulle, clic, Case.Icone(icone), Case.Libelle(libelle), Case.Jauge(part, largeurDeLaJauge, ton), Case.Valeur(valeur, ton, largeurDeLaValeur));
         }
 
-        // La valeur principale d'une page : une grande icône, un grand nombre, sa variation, et une jauge quand elle a une limite.
-        public void Mesure(string nom, string icone, string valeur, string variation = null, Ton ton = Ton.Sourd, float? part = null, Bulle bulle = null, Color? teinte = null)
+        // La valeur principale d'une page : une grande icône, ou l'écu d'un pays, un grand nombre, sa variation, et une jauge quand elle a une limite.
+        public void Mesure(string nom, string icone, string valeur, string variation = null, Ton ton = Ton.Sourd, float? part = null, Bulle bulle = null, Texture armes = null)
         {
-            var m = mesures.Prendre(); Poser(m.Cadre, 0); m.Ecrire(nom, icone, valeur, variation, ton, part, bulle, teinte); y += part == null ? 40 : 46; zebre = 0;
+            var m = mesures.Prendre(); Poser(m.Cadre, 0); m.Ecrire(nom, icone, valeur, variation, ton, part, bulle, armes); y += part == null ? 40 : 46; zebre = 0;
         }
 
         // Quelques mots, quand une ligne ne suffit pas : une absence, un avis. Jamais un mode d'emploi.
@@ -187,7 +193,7 @@ namespace Forge.Interface
                 {
                     var c = cases[k]; float l = c.De == Case.Matiere.Texte && c.Largeur == 0 ? reste : larges[k];
                     if (c.De == Case.Matiere.Texte) { var x = textes[t++]; x.horizontalOverflow = c.Plie ? HorizontalWrapMode.Wrap : HorizontalWrapMode.Overflow; if (c.Contenu.Length > 0 && !c.Plie) Pieces.Couper(x, c.Contenu, l + .5f); x.rectTransform.anchoredPosition = new Vector2(ici, 0); x.rectTransform.sizeDelta = new Vector2(l, hauteur); }
-                    else if (c.De == Case.Matiere.Icone) { var x = Icone(i); if (chemins[i] != c.Contenu) { chemins[i] = c.Contenu; x.texture = SocleInterface.Planche(c.Contenu); } x.color = c.Teinte ?? Color.white; Cerner(x, c.Teinte != null); i++; x.rectTransform.anchoredPosition = new Vector2(ici, -(hauteur - l) / 2); x.rectTransform.sizeDelta = new Vector2(l, l); }
+                    else if (c.De == Case.Matiere.Icone) { var x = Icone(i); float haut = c.Armes != null ? l * Blasons.PROPORTION : l; if (c.Armes != null) { chemins[i] = null; x.texture = c.Armes; } else if (chemins[i] != c.Contenu) { chemins[i] = c.Contenu; x.texture = SocleInterface.Planche(c.Contenu); } x.color = c.Teinte ?? Color.white; Cerner(x, c.Teinte != null); i++; x.rectTransform.anchoredPosition = new Vector2(ici, -(hauteur - haut) / 2); x.rectTransform.sizeDelta = new Vector2(l, haut); }
                     else if (c.De == Case.Matiere.Jauge) { var (rail, plein) = Rail(j++); rail.rectTransform.anchoredPosition = new Vector2(ici, -(hauteur - 7) / 2); rail.rectTransform.sizeDelta = new Vector2(l, 7); Remplir(plein, l, c.Part, c.Ton); }
                     else { var x = Bouton(b++); x.Cote = c.Cote; x.Cadre.sizeDelta = new Vector2(l, Mathf.Min(c.Cote + 10, hauteur - 2)); x.Placer(ici, (hauteur - x.Cadre.sizeDelta.y) / 2).Regler(c.Geste); }
                     ici += l + ENTRE;
@@ -233,16 +239,16 @@ namespace Forge.Interface
 
         sealed class Mesuree
         {
-            internal readonly RectTransform Cadre; readonly RawImage icone; readonly Text valeur, variation; readonly Image rail, plein; readonly Infobulle bulle; readonly float largeur; string chemin;
+            internal readonly RectTransform Cadre; readonly RawImage icone; readonly Text valeur, variation; readonly Image rail, plein; readonly Infobulle bulle; readonly float largeur; string chemin; const float HAUT_DE_L_ICONE = 38;
             internal Mesuree(Transform parent, float largeur)
             {
                 this.largeur = largeur; Cadre = SocleInterface.Cadre(parent, "Mesure", 0, 0, largeur, 44); var surface = Cadre.gameObject.AddComponent<Image>(); surface.color = Color.clear; bulle = Cadre.gameObject.AddComponent<Infobulle>();
-                icone = SocleInterface.Cadre(Cadre, "Icône", 6, 2, 38, 38).gameObject.AddComponent<RawImage>(); icone.raycastTarget = false; valeur = Pieces.Ecrire(Cadre, "Valeur", "", 54, 2, 0, 26, Pieces.GRAND, Ton.Titre); variation = Pieces.Ecrire(Cadre, "Variation", "", 0, 4, 0, 24, Pieces.CORPS);
+                icone = SocleInterface.Cadre(Cadre, "Icône", 6, 2, HAUT_DE_L_ICONE, HAUT_DE_L_ICONE).gameObject.AddComponent<RawImage>(); icone.raycastTarget = false; valeur = Pieces.Ecrire(Cadre, "Valeur", "", 54, 2, 0, 26, Pieces.GRAND, Ton.Titre); variation = Pieces.Ecrire(Cadre, "Variation", "", 0, 4, 0, 24, Pieces.CORPS);
                 (rail, plein) = PoserUneJauge(Cadre); rail.rectTransform.anchoredPosition = new Vector2(54, -31); rail.rectTransform.sizeDelta = new Vector2(largeur - 60, 7);
             }
-            internal void Ecrire(string nom, string image, string texte, string change, Ton ton, float? part, Bulle contenu, Color? teinte)
+            internal void Ecrire(string nom, string image, string texte, string change, Ton ton, float? part, Bulle contenu, Texture armes)
             {
-                Cadre.name = nom; if (chemin != image) { chemin = image; icone.texture = SocleInterface.Planche(image); } icone.color = teinte ?? Color.white; valeur.text = texte; float y = part == null ? -8 : -2; valeur.rectTransform.anchoredPosition = new Vector2(54, y); variation.text = change ?? ""; variation.color = Pieces.Couleur(ton);
+                Cadre.name = nom; if (armes != null) { chemin = null; icone.texture = armes; } else if (chemin != image) { chemin = image; icone.texture = SocleInterface.Planche(image); } icone.rectTransform.sizeDelta = new Vector2(armes != null ? HAUT_DE_L_ICONE / Blasons.PROPORTION : HAUT_DE_L_ICONE, HAUT_DE_L_ICONE); valeur.text = texte; float y = part == null ? -8 : -2; valeur.rectTransform.anchoredPosition = new Vector2(54, y); variation.text = change ?? ""; variation.color = Pieces.Couleur(ton);
                 variation.rectTransform.anchoredPosition = new Vector2(54 + Mathf.Ceil(valeur.preferredWidth) + 9, y - 2); rail.gameObject.SetActive(part != null); if (part is float p) Remplir(plein, largeur - 60, p, Ton.Normal); bulle.contenu = contenu;
             }
         }

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace Forge.Pont {
     // Ce que montre la caméra de la carte, et ses bornes. La caméra regarde la carte d'en haut, nord en haut de l'écran, en
     // perspective pour que le relief s'y lise : à la verticale tant que la carte se lit comme une carte, puis de plus en plus de biais
-    // à mesure qu'on s'approche (`Biais`), pour voir la montagne et le bois debout. Elle vise `Centre`, un point du
+    // à mesure qu'on s'approche (`Biais`), pour voir la montagne, le bois et le bourg debout. Elle vise `Centre`, un point du
     // niveau de la mer, et montre autour de lui `Demi` km de haut en bas de l'écran, `DemiLargeur` de gauche à droite.
     // Une part de l'écran peut être prise par l'interface : la vue ne connaît que sa partie libre (`Libre`, en parts de
     // la fenêtre, depuis le bas à gauche ; tout l'écran sans `Liberer`). Le point visé est celui du sol sous le milieu
@@ -20,9 +20,9 @@ namespace Forge.Pont {
     // avant `Poser` : les rayons se calculent de la pose seule.
     // Coordonnées locales de la carte, en km : x vers l'est, y vers le haut, z vers le nord ; `Centre` porte (x, z).
     public sealed class VueDeCarte {
-        public const float DEMI_MIN_KM = 50f; // une centaine de km de haut : une province et ses lieux
+        public const float DEMI_MIN_KM = 12f; // une vingtaine de km de haut : un bourg, ses murs, ses jardins et ses champs
         // De combien de degrés la caméra s'écarte de la verticale au plus près, et entre quelles demi-hauteurs elle s'en écarte : 0 la garde à la verticale.
-        public const float BIAIS_MAX = 34f, DEMI_DU_BIAIS_KM = 50f, DEMI_VERTICALE_KM = 165f;
+        public const float BIAIS_MAX = 50f, DEMI_DU_BIAIS_KM = 24f, DEMI_VERTICALE_KM = 165f;
         public const float MARGE = 1.03f; // celle d'un cadrage demandé autour d'un ensemble de lieux
         public const float PAS_DE_ZOOM = 0.85f; // par cran de molette, comme la caméra de la ville
         public const float CHAMP = 30f; // le champ de la caméra, de haut en bas

@@ -27,15 +27,18 @@ namespace Forge.Pont.Tests {
             var anneau = new[] { new PointCarte(x, y), new PointCarte(x + cote, y), new PointCarte(x + cote, y + cote), new PointCarte(x, y + cote), new PointCarte(x, y) };
             return new CelluleDeCarte(id, new[] { new PolygoneDeCarte(anneau, new IEnumerable<PointCarte>[0]) }, null, null, new VilleDeCarte[0]);
         }
-        // Le terrain de terres carrées et le tracé de leurs pays : `pays[k]` est le pays de la k-ième terre.
+        // Le terrain de terres carrées et le tracé de leurs pays : `pays[k]` est le pays de la k-ième terre. Quatre terres sans pays les
+        // entourent de loin : ce sont elles que le bord de la carte coupe et efface, pas les terres témoins.
         private static Dictionary<int, TraceDeNom> Tracer(out TerrainDeCarte terrain, int[] pays, params (int colonne, int ligne)[] terres) {
-            terrain = FormesDeTest.Lever(new CarteLue(terres.Length, terres.Select((t, k) => Carre(k + 1, t.colonne, t.ligne)).ToArray()));
-            return TraceDesNoms.Tracer(terrain, pays);
+            const int LOIN = 8; int x0 = terres.Min(t => t.colonne) - LOIN, x1 = terres.Max(t => t.colonne) + LOIN, y0 = terres.Min(t => t.ligne) - LOIN, y1 = terres.Max(t => t.ligne) + LOIN, n = terres.Length;
+            var coins = new[] { (x0, y0), (x1, y0), (x0, y1), (x1, y1) }.Select((c, k) => Carre(n + k + 1, c.Item1, c.Item2));
+            terrain = FormesDeTest.Lever(new CarteLue(n + 4, terres.Select((t, k) => Carre(k + 1, t.colonne, t.ligne)).Concat(coins).ToArray()));
+            return TraceDesNoms.Tracer(terrain, pays.Concat(Enumerable.Repeat(-1, 4)).ToArray());
         }
         // Le point local, en km, d'un point donné en dizaines de km des terres témoins.
         private static Vector2 Local(TerrainDeCarte terrain, float colonne, float ligne) =>
             new Vector2((float)((colonne * COTE - terrain.Origine.X) / 1000.0), (float)((ligne * COTE - terrain.Origine.Y) / 1000.0));
-        private static bool Chez(TerrainDeCarte terrain, int[] pays, int lePays, Vector2 p) { ushort n = terrain.CelluleEn(p.x, p.y); return n != 0 && pays[n - 1] == lePays; }
+        private static bool Chez(TerrainDeCarte terrain, int[] pays, int lePays, Vector2 p) { ushort n = terrain.CelluleEn(p.x, p.y); return n != 0 && n <= pays.Length && pays[n - 1] == lePays; }
 
         [Test] public void Le_nom_se_couche_sur_le_grand_axe_de_la_terre() {
             // Trois terres d'ouest en est : 30 km sur 10.
@@ -117,6 +120,28 @@ namespace Forge.Pont.Tests {
             Assert.That(traces[1].Echantillons, Is.EqualTo(100)); Assert.That(traces.Keys, Is.EquivalentTo(new[] { 0, 1 }));
         }
 
+        // Un royaume écrit son nom par-dessus l'eau, que le nom d'un pays n'enjambe pas ; jamais par-dessus un voisin.
+        [Test] public void Un_royaume_enjambe_la_mer_mais_pas_un_voisin() {
+            // Neuf terres sur cinq autour d'une mer de trois sur trois ; puis la même, sa mer tenue par le pays 1.
+            var tout = Enumerable.Range(0, 45).Select(k => (x: k % 9, y: k / 9)).ToArray(); bool AuMilieu((int x, int y) c) => c.x >= 3 && c.x <= 5 && c.y >= 1 && c.y <= 3; var anneau = tout.Where(c => !AuMilieu(c)).ToArray();
+            float pays = Tracer(out TerrainDeCarte percee, new int[anneau.Length], anneau)[0].Longueur, royaume = TraceDesNoms.Tracer(percee, new int[anneau.Length].Concat(Enumerable.Repeat(-1, 4)).ToArray(), parLaMer: true)[0].Longueur;
+            Assert.That(pays, Is.InRange(25f, 32f), "échantillon vide : la mer ne coupe pas le nom du pays"); Assert.That(royaume, Is.GreaterThan(80f), "le royaume n'enjambe pas sa mer");
+            int[] tenus = tout.Select(c => AuMilieu(c) ? 1 : 0).ToArray(); Tracer(out TerrainDeCarte pleine, tenus, tout);
+            Assert.That(TraceDesNoms.Tracer(pleine, tenus.Concat(Enumerable.Repeat(-1, 4)).ToArray(), parLaMer: true)[0].Longueur, Is.InRange(25f, 32f), "le royaume enjambe un voisin");
+        }
+
+        // Un nom coupé entre deux mots se lit sur deux lignes du même corps, chacune centrée sur le tracé, la première au-dessus : plus grand sur une terre courte et large, plus petit sur une longue bande.
+        [Test] public void Un_nom_coupe_s_ecrit_sur_deux_lignes() {
+            var courte = new TraceDeNom(new Vector2(10f, -5f), Vector2.right, -50f, 50f, 0f, 0f, 0f, 80f, 100); var longue = new TraceDeNom(Vector2.zero, Vector2.right, -200f, 200f, 0f, 0f, 0f, 20f, 100); float[] mots = Enumerable.Repeat(0.7f, 15).ToArray(); const int COUPE = 8;
+            NomCompose une = courte.Composer(mots), deux = courte.Composer(mots, COUPE); Assert.That(deux.Corps, Is.GreaterThan(1.5f * une.Corps)); Assert.That(longue.Composer(mots, COUPE).Corps, Is.LessThan(longue.Composer(mots).Corps));
+            var haut = deux.Lettres.Take(COUPE).ToList(); var bas = deux.Lettres.Skip(COUPE + 1).ToList(); Assert.That(deux.Lettres.Count, Is.EqualTo(mots.Length));
+            foreach (var (ligne, y) in new[] { (haut, -5f + TraceDeNom.INTERLIGNE * deux.Corps / 2f), (bas, -5f - TraceDeNom.INTERLIGNE * deux.Corps / 2f) }) {
+                Assert.That(ligne.Select(l => l.Point.y), Is.All.EqualTo(y).Within(0.01f)); Assert.That((ligne[0].Point.x + ligne[ligne.Count - 1].Point.x) / 2f, Is.EqualTo(10f).Within(0.1f), "une ligne n'est pas centrée");
+                for (int k = 1; k < ligne.Count; k++) Assert.That(ligne[k].Point.x - ligne[k - 1].Point.x, Is.EqualTo(0.7f * deux.Corps + deux.Interlettre).Within(0.05f), "les lettres d'une ligne ne se suivent pas à pas égaux");
+            }
+            Assert.That(deux.Etendue, Is.LessThanOrEqualTo(TraceDeNom.PART_DE_LA_LONGUEUR * courte.Longueur + 1e-3f)); Assert.That((TraceDeNom.INTERLIGNE + 1f) * deux.Corps, Is.LessThan(courte.Largeur), "les deux lignes débordent la terre");
+        }
+
         [Test] public void Le_corps_du_nom_suit_l_etendue_de_la_terre() {
             NomCompose petit = Tracer(out _, new[] { 0 }, (0, 0))[0].Composer(SIX_LETTRES);
             NomCompose bande = Tracer(out _, new[] { 0, 0, 0 }, (0, 0), (1, 0), (2, 0))[0].Composer(SIX_LETTRES);
@@ -151,9 +176,26 @@ namespace Forge.Pont.Tests {
             Assert.That(traces[1].Longueur, Is.GreaterThan(2f)); Assert.That(traces[1].Composer(SIX_LETTRES).Corps, Is.GreaterThan(0.2f));
         }
 
+        [Test] public void Un_nom_ne_s_ecrit_pas_sur_la_terre_qui_s_efface() {
+            // Un bloc de 120 km de côté, que le bord de la carte coupe : au sud, un pays large de 60 km et profond de 40, puis un autre, large de 30, qui
+            // n'a que les dix derniers kilomètres ; tout le reste est à un troisième.
+            const int COTES = 12; var terres = Enumerable.Range(0, COTES * COTES).Select(k => (colonne: k % COTES, ligne: k / COTES)).ToArray();
+            TerrainDeCarte terrain = FormesDeTest.Lever(new CarteLue(terres.Length, terres.Select((t, k) => Carre(k + 1, t.colonne, t.ligne)).ToArray()));
+            int[] pays = terres.Select(t => t.ligne < 4 && t.colonne >= 1 && t.colonne < 7 ? 0 : t.ligne < 1 && t.colonne >= 8 && t.colonne < 11 ? 1 : 2).ToArray();
+            Dictionary<int, TraceDeNom> traces = TraceDesNoms.Tracer(terrain, pays); float bord = Local(terrain, 0f, 0f).y;
+            Assert.That(terrain.EstompeEn(Local(terrain, 4f, 1f).x, bord + 10f), Is.GreaterThan(TraceDesNoms.ESTOMPE_MAX), "échantillon vide : le bord du bloc ne s'efface pas");
+            for (int k = 0; k <= 20; k++) {
+                Vector2 p = traces[0].Point(Mathf.Lerp(traces[0].Debut, traces[0].Fin, k / 20f));
+                Assert.That(terrain.EstompeEn(p.x, p.y), Is.LessThanOrEqualTo(TraceDesNoms.ESTOMPE_MAX), "le nom passe sur la terre qui s'efface au point " + k); Assert.That(Chez(terrain, pays, 0, p), Is.True, "le tracé sort de son pays au point " + k);
+            }
+            Assert.That(traces[0].Centre.y - bord, Is.GreaterThan(24f), "le nom n'est pas au milieu de la terre pleine");
+            // Un pays à qui il ne resterait rien garde son nom, sur la terre qu'il a.
+            Assert.That(traces.Keys, Does.Contain(1), "un pays du bord a perdu son nom"); Assert.That(traces[1].Centre.y - bord, Is.EqualTo(5f).Within(1.5f)); Assert.That(traces[1].Composer(SIX_LETTRES), Is.Not.Null);
+        }
+
         [Test] public void Un_pays_sans_terre_n_a_pas_de_trace_et_deux_traces_sont_egaux() {
             int[] pays = { 0, -1, 2 };
-            Dictionary<int, TraceDeNom> un = Tracer(out TerrainDeCarte terrain, pays, (0, 0), (1, 0), (2, 0)), deux = TraceDesNoms.Tracer(terrain, pays);
+            Dictionary<int, TraceDeNom> un = Tracer(out TerrainDeCarte terrain, pays, (0, 0), (1, 0), (2, 0)), deux = Tracer(out _, pays, (0, 0), (1, 0), (2, 0));
             Assert.That(un.Keys, Is.EquivalentTo(new[] { 0, 2 }), "une terre sans pays a un nom, ou un pays sans terre");
             foreach (int cle in un.Keys) {
                 TraceDeNom a = un[cle], b = deux[cle];

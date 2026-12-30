@@ -50,6 +50,50 @@ namespace Forge.Pont.Tests {
                 }
             Assert.Greater(prises.Count, 200, "échantillon vide");
         }
+        // Ce que la plume dessine de loin : toutes les sortes que la carte demande, et la jumelle d'hiver de celles qui perdent leurs feuilles ; chacune tient dans ses cases, à elle seule, et suit
+        // la fiche que `encres.py` écrit à côté de la planche.
+        [Test] public void Chaque_dessin_a_la_plume_tient_dans_ses_cases_et_un_bois_nu_a_perdu_son_ombre() {
+            DecorDeCarte d = Decor; string[] nus = { "futaie", "bosquet", "meles", "verger" }; CollectionAssert.AreEquivalent(DessinsDeCarte.SORTES.Concat(nus.Select(n => n + DessinsDeCarte.EN_HIVER)), d.sortes.Select(s => s.nom), "les sortes que la carte dessine et celles de la planche");
+            var f = (Dictionary<string, object>)LecteurJson.LireObjet(File.ReadAllText(Application.dataPath + FICHE_DES_ENCRES))["encres"]; int N(object x) => (int)(double)x; int cote = N(f["case"]);
+            CollectionAssert.AreEqual(((List<object>)f["dessins"]).Cast<Dictionary<string, object>>().Select(s => ((string)s["nom"], N(s["premiere"]), N(s["nombre"]))), d.sortes.Select(s => (s.nom, s.premiere, s.nombre)), "les dessins d'Unity ne sont pas ceux de la fiche");
+            Assert.AreEqual((cote * d.colonnesDesEncres, cote * d.rangeesDesEncres), (d.encres.width, d.encres.height)); Assert.AreEqual(N(f["pied"]) / (float)cote, d.pied, 1e-6f);
+            Color32[] texels = Lire(d.encres); var prises = new HashSet<int>(); var ombres = new Dictionary<string, double>();
+            foreach (DecorDeCarte.Sorte s in d.sortes) {
+                double ombre = 0; Assert.Greater(s.nombre, 1, s.nom + " : toujours le même dessin");
+                for (int k = s.premiere; k < s.premiere + s.nombre; k++) {
+                    int encre = 0, bord = 0; Assert.IsTrue(k < d.colonnesDesEncres * d.rangeesDesEncres && prises.Add(k), s.nom + ", case " + k + " : hors de la planche, ou déjà prise");
+                    Parcourir(texels, d.encres.width, cote, k % d.colonnesDesEncres, d.rangeesDesEncres - 1 - k / d.colonnesDesEncres, (x, y, c) => { ombre += c.g; if (c.r > 255 * VU) encre++; if ((c.r > 255 * VU || c.a > 255 * VU) && (x == 0 || y == 0 || x == cote - 1 || y == cote - 1)) bord++; });
+                    Assert.Greater(encre, .005f * cote * cote, s.nom + ", case " + k + " : presque aucune encre"); Assert.Zero(bord, s.nom + ", case " + k + " touche le bord de sa case : un morceau s'en verrait chez sa voisine");
+                }
+                ombres[s.nom] = ombre / s.nombre;
+            }
+            Assert.Greater(prises.Count, 150, "échantillon vide"); foreach (string n in nus) Assert.Less(ombres[n + DessinsDeCarte.EN_HIVER], .9 * ombres[n], n + " : sans feuilles, autant d'ombre qu'en été");
+        }
+        private const string FICHE_DES_ENCRES = "/ForgeLocal3D/Montagne/Modeles/encres-de-carte.json";
+
+        // Les villes en miniature : chaque façon de bâtir a les siennes, une ville plus grande tient plus de place, et la place que la carte lui compte est celle de son dessin.
+        [Test] public void Chaque_facon_de_batir_a_ses_villes_et_la_place_qu_on_leur_compte_est_la_leur() {
+            DecorDeCarte d = Decor; Assert.AreEqual((VignettesDeCarte.COUPOLES + 1, VignettesDeCarte.CHATEAU * d.variantes), (d.rangeesDesVilles, d.colonnesDesVilles)); CollectionAssert.AllItemsAreUnique(d.facons); Assert.AreEqual(d.rangeesDesVilles, d.facons.Length); Assert.Greater(d.variantes, 1);
+            Color32[] texels = Lire(d.villes); int cote = d.villes.width / d.colonnesDesVilles; var empreintes = new HashSet<long>(); int jugees = 0;
+            for (int f = 0; f < d.rangeesDesVilles; f++) {
+                int avant = 0;
+                for (int taille = 1; taille <= VignettesDeCarte.CHATEAU; taille++) for (int v = 0; v < d.variantes; v++) {
+                    int plein = 0, bord = 0; float large = 0f, haut = 0f; long empreinte = 17; string quoi = d.facons[f] + ", " + (taille == VignettesDeCarte.CHATEAU ? "château" : "taille " + taille) + ", " + v;
+                    Parcourir(texels, d.villes.width, cote, (taille - 1) * d.variantes + v, d.rangeesDesVilles - 1 - f, (x, y, c) => { empreinte = empreinte * 31 + c.r + 7 * c.g + 13 * c.b; if (c.a <= 255 * VU) return; plein++; large = Mathf.Max(large, Mathf.Abs(x + .5f - cote / 2f) / cote); haut = Mathf.Max(haut, (y + .5f) / cote - d.pied); if (x == 0 || y == 0 || x == cote - 1 || y == cote - 1) bord++; });
+                    Assert.Zero(bord, quoi + " touche le bord de sa case"); Assert.AreEqual(VignettesDeCarte.DemiLargeur(taille), large, .03f, quoi + " : sa demi-largeur"); Assert.IsTrue(haut >= VignettesDeCarte.Hauteur(taille) - .12f && haut <= VignettesDeCarte.Hauteur(taille) + .12f, quoi + " : sa hauteur, " + haut);
+                    if (taille <= VignettesDeCarte.TAILLE_MAX && v == 0) { Assert.Greater(plein, avant, quoi + " n'est pas plus grande que celle d'avant"); avant = plein; }
+                    Assert.IsTrue(empreintes.Add(empreinte), quoi + " est le dessin d'une autre"); jugees++;
+                }
+            }
+            Assert.AreEqual(5 * 4 * 2, jugees, "échantillon vide");
+        }
+        // Une ville est bâtie à la façon de sa terre : des coupoles chez les orthodoxes, un minaret et des terrasses chez les musulmans, sous tous les ciels ; chez les catholiques, celle de leur climat.
+        [TestCase(PaysageLu.CATHOLIQUE, 1200, 10.0, PlanDeBourg.TEMPERE)] [TestCase(PaysageLu.CATHOLIQUE, 820, 14.5, PlanDeBourg.MIDI)] [TestCase(PaysageLu.CATHOLIQUE, 760, 3.0, PlanDeBourg.NORD)] [TestCase(PaysageLu.CATHOLIQUE, 90, 21.0, PlanDeBourg.MIDI)]
+        [TestCase(PaysageLu.ORTHODOXE, 600, 11.0, VignettesDeCarte.COUPOLES)] [TestCase(PaysageLu.ORTHODOXE, 90, 21.0, VignettesDeCarte.COUPOLES)] [TestCase(PaysageLu.MUSULMANE, 700, 11.0, PlanDeBourg.ARIDE)] [TestCase(PaysageLu.MUSULMANE, 90, 21.0, PlanDeBourg.ARIDE)]
+        public void Une_ville_est_batie_a_la_facon_de_sa_terre(string culte, int pluieMm, double moyenneC, int facon) => Assert.AreEqual(facon, VignettesDeCarte.FaconDe(PaysageDeTest.De(culte, pluieMm, moyenneC, new PaysageDeTest.Lieu(7, 5000, 5000)).De(7)));
+
+        // Chaque texel d'une case, compté depuis son coin du bas ; `rangee` se compte depuis le bas de la planche.
+        private static void Parcourir(Color32[] texels, int large, int cote, int colonne, int rangee, Action<int, int, Color32> voir) { for (int y = 0; y < cote; y++) for (int x = 0; x < cote; x++) voir(x, y, texels[(rangee * cote + y) * large + colonne * cote + x]); }
         // Les texels d'une planche que le processeur ne garde pas.
         private static Color32[] Lire(Texture2D t) {
             var cible = RenderTexture.GetTemporary(t.width, t.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear); var avant = RenderTexture.active; var copie = new Texture2D(t.width, t.height, TextureFormat.RGBA32, false, true);

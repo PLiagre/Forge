@@ -3389,13 +3389,40 @@ désignation comme « campagne de… » n'en est pas un), `sorte`, `chateau`, `m
 **Quand et par qui.** La terre des cellules se lit une fois par monde, le bâti ne se
 relit que si un nom ou un siège a changé ; le tick publié ne fait que copier les
 habitants et les états, et le document se calcule à sa première lecture, hors du
-verrou du tick. La carte d'Unity (`ClientPaysage`) peint le sol et sème les champs et
-les bois d'après lui.
+verrou du tick. La carte d'Unity (`ClientPaysage`) peint le sol, sème les champs et les
+bois, et bâtit chaque lieu d'après lui.
 
 **Niveau 1 :** la place des lieux nommés, la pluie et la température, celles de la
 carte figée. **Niveau 2, plausible :** les parts du couvert, le compte des maisons, la
 sorte des lieux sans nom. **Niveau 3, pas simulé :** l'assolement, l'essence des bois,
 le défrichement comme un geste.
+
+## Les armes des pays, vue dérivée
+
+`GET /armes` sert `{armes: [{pays, blason, ecu}]}` : les armes que portait vers 1400
+la maison ou l'institution qui tient chaque pays, son blason en toutes lettres et
+l'écu à dessiner. La table est `data/armes-1400.json`, sa lecture `sim/armes.py`. Un
+pays dont les armes ou les émaux ne sont pas sûrs n'a pas de ligne : la vue lui laisse
+un écu uni. 82 pays sur 107 en ont une.
+
+**Un écu** est `{partition, emaux, nombre, pieces, quartiers, sur_le_tout}`. Une
+partition de `PARTITIONS` (plein, fascé, bandé, fuselé, points équipolés) a ses émaux,
+parmi les sept de `EMAUX`, puis ses pièces, de la première posée à la dernière : les
+unes sont des formes de l'écu (`PIECES`), les autres des meubles (`MEUBLES`), avec leur
+nombre, leur place (`PLACES`) et le côté qu'elles regardent (`contourne`). Une partition
+de `A_QUARTIERS` (écartelé, écartelé en sautoir, parti, coupé) a les siens, dans l'ordre
+du blason ; un écartelé qui n'en a que deux les répète. `sur_le_tout` est un petit écu
+posé au cœur du grand, ou `null`.
+
+Chaque ligne nomme son pays comme `/terres` le sert et répète son nom, qui doit être
+celui de sa table ; `reperes` dit d'où elles viennent et ce qui en est laissé de côté.
+Un mot que la vue ne saurait pas dessiner est refusé en nommant la ligne
+(`ArmesInvalides`). Le document se lit une fois pour la partie ; ni le tick, ni l'IA, ni
+une règle ne le lisent. La carte d'Unity (`ClientArmes`, `Blasons`) en peint l'écu des
+capitales, du bandeau et des fenêtres, et la bannière des armées.
+
+**Niveau 1 :** les armes, justes dans les grandes lignes. Les écus composés sont réduits à
+leurs quartiers principaux.
 
 ## Les maisons servies, vue dérivée
 

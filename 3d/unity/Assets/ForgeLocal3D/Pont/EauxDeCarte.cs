@@ -21,8 +21,11 @@ namespace Forge.Pont {
         // la racine de la distance à la plus proche eau douce (255 à la portée).
         public byte[] Rives { get; }
         public Point[] Points { get; }
+        // Un octet par texel du large : la part qu'en couvre une eau fermée, de 0 à 255. C'est un lac, ou une mer que la terre enferme : le Léman est découpé dans la
+        // terre servie, comme une mer.
+        public byte[] Fermees { get; }
 
-        private EauxDeCarte(ushort[] proches, byte[] rives, Point[] points) { Proches = proches; Rives = rives; Points = points; }
+        private EauxDeCarte(ushort[] proches, byte[] rives, Point[] points, byte[] fermees) { Proches = proches; Rives = rives; Points = points; Fermees = fermees; }
 
         // La distance à la plus proche eau douce que dit son octet, en km.
         public static double Distance(byte octet) => PORTEE_KM * (octet / 255.0) * (octet / 255.0);
@@ -76,7 +79,36 @@ namespace Forge.Pont {
                 }
                 for (int k = 0; k < loin.Length; k++) rives[2 * (j0 * largeur + k) + 1] = (byte)Math.Round(255 * Math.Sqrt(Math.Min(loin[k] / PORTEE_KM, 1)));
             });
-            return new EauxDeCarte(proches, rives, pts);
+            return new EauxDeCarte(proches, rives, pts, Fermer(terrain, rives));
+        }
+        // Une mer est fermée quand aucune eau ne la relie au bord de la grille. Chaque rangée d'eau d'un seul tenant rejoint celles qu'elle touche à la ligne d'avant ; la rangée 0 est la mer du bord.
+        private static byte[] Fermer(TerrainDeCarte terrain, byte[] rives) {
+            const int COTE = TerrainDeCarte.TEXELS_PAR_LARGE; int largeur = terrain.Largeur, hauteur = terrain.Hauteur, l = terrain.LargeurDuLarge, h = terrain.HauteurDuLarge; ushort[] lieux = terrain.TexelsDesLieux;
+            var lignes = new List<(int de, int a)>[hauteur];
+            Parallel.For(0, hauteur, j => {
+                var ici = lignes[j] = new List<(int, int)>(); int k = j * largeur;
+                for (int i = 0; i < largeur; i++) { if (lieux[k + i] != 0) continue; int de = i; while (i < largeur && lieux[k + i] == 0) i++; ici.Add((de, i)); }
+            });
+            var premieres = new int[hauteur + 1]; premieres[0] = 1; for (int j = 0; j < hauteur; j++) premieres[j + 1] = premieres[j] + lignes[j].Count;
+            var vers = new int[premieres[hauteur]]; for (int r = 0; r < vers.Length; r++) vers[r] = r;
+            int Racine(int r) { while (vers[r] != r) r = vers[r] = vers[vers[r]]; return r; }
+            void Unir(int r, int s) { r = Racine(r); s = Racine(s); vers[Math.Max(r, s)] = Math.Min(r, s); }
+            for (int j = 0; j < hauteur; j++)
+                for (int n = 0, p = 0; n < lignes[j].Count; n++) {
+                    var (de, a) = lignes[j][n]; int r = premieres[j] + n; if (j == 0 || j == hauteur - 1 || de == 0 || a == largeur) Unir(r, 0); if (j == 0) continue;
+                    var avant = lignes[j - 1]; while (p < avant.Count && avant[p].a <= de) p++; for (int q = p; q < avant.Count && avant[q].de < a; q++) Unir(r, premieres[j - 1] + q);
+                }
+            for (int r = 0; r < vers.Length; r++) vers[r] = vers[vers[r]]; // une rangée rejoint toujours une plus petite, déjà menée au bout
+            var fermees = new byte[l * h];
+            Parallel.For(0, h, v => {
+                var comptes = new int[l + 1];
+                for (int j = v * COTE; j < (v + 1) * COTE; j++) {
+                    for (int n = 0; n < lignes[j].Count; n++) if (vers[premieres[j] + n] != 0) for (int i = lignes[j][n].de; i < lignes[j][n].a; i++) comptes[i / COTE]++;
+                    for (int i = 0, k = j * largeur; i < largeur; i++, k++) if (rives[2 * k] >= 128 && lieux[k] != 0) comptes[i / COTE]++;
+                }
+                for (int u = 0; u < l; u++) fermees[v * l + u] = (byte)(255 * comptes[u] / (COTE * COTE));
+            });
+            return fermees;
         }
         // La distance en km d'un point au bord du plus proche cours d'eau, négative dedans ; au loin, la portée : ce que `Terre.hlsl` en mesure.
         public double AuCours(TerrainDeCarte terrain, double x, double z) {

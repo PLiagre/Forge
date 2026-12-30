@@ -113,9 +113,11 @@ namespace Forge.Interface.Tests
             Servir(cell => { vus.Add(cell); return Reponse(cell, 4, false, 3); }); Assert.That(vus, Is.EquivalentTo(new[] { 10L, 20L }), lieux.TexteLegende); Assert.That(lieux.TexteLegende, Does.Contain("\nAlba · relevé au 5 janvier 1400").And.Contain("\nDara · relevé au 5 janvier 1400").And.Contain(LieuxDeCarte.ENTETE));
             // Les lieux du joueur (10-0 et 20-1) voient partir plus de gens qu'il n'en arrive : eux seuls sont en alerte, pas ceux de B ni de C ; et rien n'est posé sur la carte.
             Assert.That(Alertes(), Is.EqualTo("10-0,20-1")); Assert.That(lieux.VersionDesAlertes, Is.EqualTo(1)); Assert.That(Posees(), Is.Empty, "la lecture des lieux a posé quelque chose sur la carte");
-            // Chaque lieu en alerte porte une marque, une seule, à sa place servie ; elle se cache hors de la carte politique.
+            // Chaque lieu en alerte porte une marque, une seule, à côté de sa place servie pour ne pas cacher ce qui y est bâti ; elle se cache hors de la carte politique.
             Assert.That(Marques(), Is.EqualTo("10-0,20-1"), "les marques des départs ne sont pas celles des lieux en alerte");
             foreach (var paire in lieux.Marques) Assert.That(paire.Value.GetComponent<MeshFilter>().sharedMesh.name, Is.EqualTo("Marque des départs"));
+            Voir(60f); lieux.SuivreLaVue(); Vector2 marque = camera.WorldToScreenPoint(lieux.Marques[(10, 0)].position), place = camera.WorldToScreenPoint(carte.PositionSurLaCarte(new PointCarte(1000, 2000), LieuxDeCarte.HAUTEUR_DE_LA_MARQUE).Value);
+            Assert.That(marque.x - place.x, Is.EqualTo(LieuxDeCarte.A_COTE_PX.x).Within(.5f), "la marque n'est pas à droite de son lieu"); Assert.That(marque.y - place.y, Is.EqualTo(LieuxDeCarte.A_COTE_PX.y).Within(.5f), "la marque n'est pas au-dessus de son lieu");
             lieux.MontrerLesMarques(false); Assert.That(lieux.Marques.Values.All(m => !m.gameObject.activeInHierarchy), Is.True, "une marque se montre hors de la carte politique"); lieux.MontrerLesMarques(true);
             // Servie renversée, la même réponse donne le même ensemble trié et la même version.
             Servir(cell => Reponse(cell, 11, true, 3)); Assert.That(lieux.TexteLegende, Does.Contain("relevé au 12 janvier 1400")); Assert.That(Alertes(), Is.EqualTo("10-0,20-1")); Assert.That(lieux.VersionDesAlertes, Is.EqualTo(1), "une relecture identique change la version"); Assert.That(Posees(), Is.Empty);
@@ -254,17 +256,20 @@ namespace Forge.Interface.Tests
         string[] Fleches() { var r = racine.transform.Find(FlechesDeCarte.RACINE); return r == null ? new string[0] : r.Cast<Transform>().Select(e => e.name).ToArray(); }
         void Fleche(string nom, PointCarte depart, double kg, PointCarte? arrivee = null)
         {
-            var f = racine.transform.Find(FlechesDeCarte.RACINE + "/Flèche " + nom); var v = f.GetComponent<MeshFilter>().sharedMesh.vertices; Vector3 a = carte.PositionSurLaCarte(depart, FlechesDeCarte.HAUTEUR).Value, b = carte.PositionSurLaCarte(arrivee ?? new PointCarte(1, 2), FlechesDeCarte.HAUTEUR).Value, pied = (v[0] + v[1]) / 2f, pointe = v[v.Length - 1];
-            // La flèche est un ruban drapé : sa première tranche est son pied, sa dernière sa pointe, et chaque sommet est à sa hauteur au-dessus du sol.
-            float APlat(Vector3 p, Vector3 q) => new Vector2(p.x - q.x, p.z - q.z).magnitude;
-            Assert.That(APlat(pied, a) < 1e-2f && APlat(pointe, b) < 1e-2f && Vector3.Dot(pointe - pied, b - a) > 0f && f.GetComponent<Collider>() == null, Is.True, nom + " pied " + pied + " pointe " + pointe);
-            Assert.That(v.All(p => Mathf.Abs(p.y - carte.SurLeSol(p.x, p.z, FlechesDeCarte.HAUTEUR).y) < 1e-4f), Is.True, nom + " : un sommet de la flèche n'est pas posé sur le sol");
-            Assert.That(v.Length % 2 == 0 && v.Length >= 8, Is.True, nom + " : " + v.Length + " sommets, deux par tranche de la hampe et de la pointe");
-            // Deux tranches qui se suivent ne sont jamais à plus d'un pas de drapé l'une de l'autre : entre elles, le ruban ne peut pas couper le relief.
-            float plusLong = 0f; for (int k = 2; k < v.Length; k += 2) plusLong = Mathf.Max(plusLong, APlat((v[k] + v[k + 1]) / 2f, (v[k - 2] + v[k - 1]) / 2f));
-            Assert.That(plusLong, Is.LessThanOrEqualTo(CarteDessinee.PAS_DU_DRAPE_KM + 1e-3f), nom + " : deux tranches du ruban à " + plusLong + " km l'une de l'autre");
-            Assert.That(APlat(pied, pointe), Is.GreaterThan(CarteDessinee.PAS_DU_DRAPE_KM), "échantillon vide : la flèche " + nom + " tient dans un seul pas");
-            Assert.That(APlat(v[0], v[1]), Is.EqualTo(FlechesDeCarte.Epaisseur(kg)).Within(1e-2f), nom + " : la hampe n'a pas l'épaisseur de ce qui est envoyé"); Assert.That((Color32)f.GetComponent<MeshRenderer>().sharedMaterial.color, Is.EqualTo((Color32)(nom == "du dû" ? FlechesDeCarte.VIOLET : FlechesDeCarte.ORANGE)));
+            var f = fleches.FlecheDe("Flèche " + nom); Assert.That(f != null && f.Montree, Is.True, nom + " n'est pas dessinée"); Vector3[] v = f.Maillage.vertices; Vector3 a = carte.PositionSurLaCarte(depart, FlechesDeCarte.HAUTEUR).Value, b = carte.PositionSurLaCarte(arrivee ?? new PointCarte(1, 2), FlechesDeCarte.HAUTEUR).Value;
+            // Du lieu au siège, posée sur le sol, elle s'arrête au bord de leurs signes : un trait plus court que sa pointe n'est que sa pointe.
+            Assert.That((f.Point(0f) - new Vector2(a.x, a.z)).magnitude + (f.Point(f.Longueur) - new Vector2(b.x, b.z)).magnitude, Is.LessThan(1e-2f), nom + " ne va pas du lieu au siège"); Assert.That(f.Objet.GetComponent<Collider>(), Is.Null);
+            // De près puis de loin : l'épaisseur de ce qui est envoyé, en km, et jamais plus que sa part de la plus grosse flèche, en pixels.
+            float epaisseur = FlechesDeCarte.Epaisseur(kg); var larges = new List<float>();
+            foreach (float demi in new[] { 40f, 400f })
+            {
+                Voir(demi); fleches.SuivreLaVue(); v = f.Maillage.vertices; float km = FormesDeCarte.KmParPixel(carte.camera, a), retrait = FlechesDeCarte.RETRAIT_PX * km, dePres = FlechesDeCarte.EPAISSEUR_MAX_PX * epaisseur / FlechesDeCarte.EPAISSEUR_MAX_KM * km; larges.Add(f.Largeur);
+                Assert.That(f.Largeur, Is.EqualTo(Mathf.Min(epaisseur, dePres)).Within(1e-2f), nom + " : la hampe n'a pas l'épaisseur de ce qui est envoyé"); Assert.That(f.Debut >= 0f && f.Fin > f.Debut && f.Fin <= f.Longueur, Is.True, nom + " de " + f.Debut + " à " + f.Fin + " sur " + f.Longueur);
+                if (f.Longueur - 2f * retrait > RouteDeCarte.LONGUEUR_DE_POINTE * f.Largeur) Assert.That((Mathf.Abs(f.Debut - retrait) < 1e-2f, Mathf.Abs(f.Longueur - f.Fin - retrait) < 1e-2f), Is.EqualTo((true, true)), nom + " ne s'arrête pas au bord des deux signes");
+                Assert.That(v, Is.Not.Empty); Assert.That(v.All(p => Mathf.Abs(p.y - carte.SurLeSol(p.x, p.z, FlechesDeCarte.HAUTEUR).y) < 1e-4f), Is.True, nom + " : un sommet de la flèche n'est pas posé sur le sol");
+            }
+            Assert.That((larges[0] < epaisseur, Mathf.Abs(larges[1] - epaisseur) < 1e-2f), Is.EqualTo((true, true)), "échantillon vide : les deux vues donnent la même épaisseur");
+            Assert.That((Color32)f.Objet.GetComponent<MeshRenderer>().sharedMaterial.color, Is.EqualTo((Color32)(nom == "du dû" ? FlechesDeCarte.VIOLET : FlechesDeCarte.ORANGE)));
         }
         // L'alerte se lit sur les lieux servis : de près, de loin, sous une armée ou sous le nombre de ses hommes, c'est le même ensemble trié et la même version.
         [Test] public void L_alerte_ne_depend_ni_de_la_vue_ni_des_armees()

@@ -35,20 +35,23 @@ namespace Forge.Interface
         }
     }
 
-    // La page de la province choisie : à qui elle est, ses gens et ce qu'ils ont à manger, ce qu'elle récolte face à ce qu'elle mange, ses bâtiments, ce qui la
-    // modifie, et les gestes que le joueur peut y faire. Un geste impossible est éteint, et son infobulle dit pourquoi.
+    // La page de la province choisie : la vue de son bourg avec les armes de son pays, ses gens et ce qu'ils ont à manger, les gestes que le joueur peut y faire, ses lieux,
+    // ses bâtiments, son grain et ce qui la modifie. Un geste impossible est éteint, et son infobulle dit pourquoi. Un lieu que le monde ne nomme pas ne porte pas de nom :
+    // sa place autour du bourg suffit.
     public sealed class PageDeProvince
     {
         public const string NOM = "Province", AMELIORER = "Améliorer la province", LEVER = "Lever l'ost", DECLARER = "Déclarer la guerre", PAIX = "Proposer la paix", VILLE = "Entrer dans la ville", PLAN = "Plan du bourg", CENTRER = "Centrer la carte", FERMER = "Fermer la province", ROUVRIR = "Rouvrir la province";
-        const double ANNEE = 365;
-        readonly EtatDuPays e; readonly MainDuJoueur m; readonly LectureDeProvince lecture; readonly Func<long, string> relief; readonly Func<string, Color> couleur;
+        readonly EtatDuPays e; readonly MainDuJoueur m; readonly LectureDeProvince lecture; readonly Func<long, string> relief; readonly Func<string, Color> couleur; readonly Func<long, CelluleDuPaysage> paysage; readonly PhotosDeProvince photos; PiecesDeProvince pieces;
         public readonly Page Page;
+        // Le lieu dont la souris survole la carte, terre et rang ; nul sinon. La carte de la province l'entoure.
+        public (long cellule, long rang)? Survole { get; private set; }
 
-        // `relief` : la classe de relief servie d'une terre ; `couleur` : celle que la carte donne à un pays.
-        public PageDeProvince(EtatDuPays etat, MainDuJoueur main, LectureDeProvince lecture, Func<long, string> relief = null, Func<string, Color> couleur = null)
+        // `relief` : la classe de relief servie d'une terre ; `couleur` : celle que la carte donne à un pays ; `paysage` : ce qui y est bâti ; `photos` : les images prises dans la carte.
+        // Sans eux, la page garde ses places et ne montre pas ce qu'elle ignore.
+        public PageDeProvince(EtatDuPays etat, MainDuJoueur main, LectureDeProvince lecture, Func<long, string> relief = null, Func<string, Color> couleur = null, Func<long, CelluleDuPaysage> paysage = null, PhotosDeProvince photos = null)
         {
-            e = etat; m = main; this.lecture = lecture; this.relief = relief ?? (_ => null); this.couleur = couleur ?? (_ => SocleInterface.Couleur("papier"));
-            Page = new Page(NOM, "Cabinet/bourg", null, new Onglet("La province", "Cabinet/bourg", Province), new Onglet("Ses lieux", "Cabinet/maisons", Lieux)) { Titre = () => P?.Nom ?? (lecture.Cellule is long c ? e.NomDuLieu(c) : NOM), Icone = () => P == null ? "Cabinet/bourg" : P.CellId == e.Siege ? "Cabinet/capitale" : P.Tenue == TenueDuBourg.Vassal ? "Cabinet/ecu" : "Cabinet/bourg" };
+            e = etat; m = main; this.lecture = lecture; this.relief = relief ?? (_ => null); this.couleur = couleur ?? (_ => SocleInterface.Couleur("papier")); this.paysage = paysage ?? (_ => null); this.photos = photos;
+            Page = new Page(NOM, "Cabinet/bourg", null, new Onglet("La province", "Cabinet/bourg", Province)) { Titre = () => P?.Nom ?? (lecture.Cellule is long c ? e.NomDuLieu(c) : NOM), Icone = () => P == null ? "Cabinet/bourg" : P.CellId == e.Siege ? "Cabinet/capitale" : P.Tenue == TenueDuBourg.Vassal ? "Cabinet/ecu" : "Cabinet/bourg" };
         }
 
         ProvinceLue P => lecture.Montree;
@@ -56,25 +59,38 @@ namespace Forge.Interface
 
         void Province(Feuille f)
         {
-            if (Absente(f)) return; var p = P; string pays = e.Carte?.PaysDuLieu(p.CellId, 0); DuPays(f, p, pays); Alertes(f, p);
-            f.Ligne("ModesDeCarte/population", "Habitants", TexteDuMonde.Nombre(p.Habitants), Ton.Normal, DesHabitants(p)); var jours = p.Grain.ReserveJours; var ton = e.Cas("famine", p.CellId) != null ? Ton.Mauvais : e.Cas("reserve", p.CellId) != null ? Ton.Attention : Ton.Normal;
-            f.Jauge("ModesDeCarte/vivres", "Réserve", jours is double j ? (float)(j / ANNEE) : 0, MotsDuPays.Duree(jours), ton, new Bulle("Réserve des habitants").Ligne("Grain", MotsDuPays.Masse(p.Grain.ReserveKg)).Ligne("À manger pour", MotsDuPays.Duree(jours), ton), null, 62, 110);
-            string classe = relief(p.CellId); f.Ligne("ModesDeCarte/relief", classe == null ? "Relief non servi" : MotsDuPays.Phrase(classe.Replace('_', ' ')).TrimEnd('.'), TexteDuMonde.Nombre((long)Math.Round(p.SurfaceKm2)) + " km²", Ton.Sourd);
-            f.Gestes(Gestes(p, pays)); Grain(f, p.Grain);
-            f.Section("Bâtiments"); f.Cartes(p.Batiments.Select(b => Batiment(p, b)).ToList()); f.Section("Modificateurs"); foreach (var s in p.Modificateurs) Modificateur(f, p, s); if (p.Modificateurs.Count == 0) f.Note("Aucun.");
+            if (Absente(f)) return; var p = P; string pays = e.Carte?.PaysDuLieu(p.CellId, 0);
+            if (pieces == null || pieces.Parent != f.Cadre) pieces = new PiecesDeProvince(f.Cadre, f.Largeur, photos, rang => Survole = rang is int r && P != null ? (P.CellId, r) : ((long, long)?)null, rang => { if (P != null) m.Lieu(P.CellId, rang); });
+            photos?.Montrer(p.CellId); Tete(p, pays); f.Piece(pieces.Vue.Cadre, PiecesDeProvince.VueDeProvince.HAUTEUR); Chiffres(p); f.Piece(pieces.Chiffres.Cadre, PiecesDeProvince.RangeeDeChiffres.HAUTEUR); Alertes(f, p); f.Gestes(Gestes(p, pays));
+            f.Section("Lieux", TexteDuMonde.Nombre(p.Lieux.Count)); f.Piece(pieces.Lieux.Cadre, pieces.Lieux.Ecrire(Lieux(p, pays)));
+            f.Section("Bâtiments"); f.Cartes(p.Batiments.Select(b => Batiment(p, b)).ToList()); f.Section("Grain", "par jour"); Grain(p.Grain); f.Piece(pieces.Grain.Cadre, PiecesDeProvince.BarresDuGrain.HAUTEUR);
+            f.Section("Modificateurs"); if (p.Modificateurs.Count == 0) f.Note("Aucun."); else f.Piece(pieces.Modificateurs.Cadre, pieces.Modificateurs.Ecrire(p.Modificateurs.Select(s => Modificateur(p, s)).ToList()));
         }
+        // Le rang du lieu dont la carte est allumée comme choisie ; nul sans.
+        public int? LieuAllume => pieces?.Lieux.Choisi;
+        // Le lieu que la carte désigne et celui qu'elle a choisi, terre et rang : leurs cartes s'allument. À chaque image.
+        public void Eclairer((long cellule, long rang)? designe, (long cellule, long rang)? choisi) { if (pieces == null || P == null) return; int? Ici((long cellule, long rang)? l) => l is (long c, long r) && c == P.CellId ? (int)r : (int?)null; pieces.Lieux.Eclairer(Ici(designe), Ici(choisi)); }
 
-        void DuPays(Feuille f, ProvinceLue p, string pays)
+        // --- La tête : à qui est la province, et ses chiffres ----------------------------------------------------------------------------------------
+
+        void Tete(ProvinceLue p, string pays)
         {
-            string seigneur = MotsDuPays.Seigneur(p.Seigneur), nom = e.Carte?.NomDuPays(pays) ?? "Sans pays", suzerain = e.Carte?.SuzerainDe(pays);
-            var b = new Bulle(nom); if (suzerain != null) b.Ligne("Vassal de", e.Carte.NomDuPays(suzerain) ?? "un pays sans nom"); if (e.Carte?.HabitantsDu(pays) is long n) b.Ligne("Habitants du pays", TexteDuMonde.Nombre(n)); b.Ligne("Seigneur du bourg", seigneur);
-            f.Rangee("Pays", b, null, Case.Icone("Cabinet/ecu", Pieces.ICONE, pays == null ? (Color?)null : couleur(pays)), Case.Libelle(e.Carte == null ? MotsDuPays.EN_LECTURE : nom), Case.Valeur(seigneur, Ton.Sourd));
-            string autres = DossierTerritoire.Autres(e.Carte, p.CellId, pays); if (autres != null) f.Ligne("Cabinet/terres", DossierTerritoire.PARTAGEE, autres, Ton.Normal, DuPartage(p, pays), () => m.Onglet(1));
+            string seigneur = MotsDuPays.Seigneur(p.Seigneur), suzerain = e.Carte?.SuzerainDe(pays); var b = DuPays(pays); if (suzerain != null) b.Ligne("Vassal de", e.Carte.NomDuPays(suzerain) ?? "un pays sans nom"); if (e.Carte?.HabitantsDu(pays) is long n) b.Ligne("Habitants du pays", TexteDuMonde.Nombre(n)); b.Ligne("Seigneur du bourg", seigneur);
+            // Les autres pays de la province, chacun avec les lieux qu'il y tient et leurs habitants.
+            var autres = new List<(Texture, Bulle)>(); if (e.Carte != null) foreach (var siens in p.Lieux.GroupBy(l => e.Carte.PaysDuLieu(p.CellId, l.Rang) ?? "").Where(g => g.Key != (pays ?? "")).OrderByDescending(g => g.Sum(l => l.Habitants)))
+                autres.Add((Ecu(siens.Key), (siens.Key.Length == 0 ? new Bulle(MotsDuPays.Phrase(DossierTerritoire.LIEUX_SANS_MAITRE).TrimEnd('.')) : DuPays(siens.Key)).Ligne("Ses lieux ici", TexteDuMonde.Nombre(siens.Count())).Ligne("Leurs habitants", TexteDuMonde.Nombre(siens.Sum(l => l.Habitants)))));
+            pieces.Vue.Ecrire(b.Titre, seigneur, pays == null ? null : Ecu(pays), b, autres);
         }
-        // Les autres pays de la province, chacun avec les habitants des lieux qu'il y tient.
-        Bulle DuPartage(ProvinceLue p, string pays)
+        // Le nom d'un pays et son blason.
+        Bulle DuPays(string pays) => new Bulle(e.Carte == null ? DossierTerritoire.PAYS_EN_LECTURE : e.Carte.NomDuPays(pays) ?? DossierTerritoire.SANS_ETAT, e.Armes?.De(pays)?.Blason is string dit ? MotsDuPays.Phrase(dit) : null);
+        Texture Ecu(string pays) => string.IsNullOrEmpty(pays) ? Blasons.Uni(SocleInterface.Couleur("metal")) : Blasons.De(e.Armes, pays, couleur(pays));
+
+        void Chiffres(ProvinceLue p)
         {
-            var b = new Bulle(DossierTerritoire.PARTAGEE); foreach (var siens in p.Lieux.GroupBy(l => e.Carte.PaysDuLieu(p.CellId, l.Rang)).Where(g => g.Key != pays)) b.Ligne(e.Carte.NomDuPays(siens.Key) ?? DossierTerritoire.LIEUX_SANS_MAITRE, TexteDuMonde.Nombre(siens.Sum(l => l.Habitants)) + " habitants"); return b;
+            var jours = p.Grain.ReserveJours; var ton = e.Cas("famine", p.CellId) != null ? Ton.Mauvais : e.Cas("reserve", p.CellId) != null ? Ton.Attention : Ton.Titre; string classe = relief(p.CellId), dit = classe == null ? MotsDuPays.ABSENTE : MotsDuPays.Phrase(classe.Replace('_', ' ')).TrimEnd('.');
+            var recolte = new Bulle("Récolte"); if (p.Grain.RecolteKg is double kg) recolte.Ligne("Par jour", MotsDuPays.Masse(kg)).Ligne("Moyenne de", TexteDuMonde.Jours(p.Grain.Jours)); else recolte.Non(MotsDuPays.NON_COMMENCE);
+            pieces.Chiffres.Ecrire(("ModesDeCarte/population", TexteDuMonde.Nombre(p.Habitants), Ton.Titre, DesHabitants(p)), ("ModesDeCarte/vivres", MotsDuPays.Duree(jours), ton, new Bulle("Réserve des habitants").Ligne("Grain", MotsDuPays.Masse(p.Grain.ReserveKg)).Ligne("À manger pour", MotsDuPays.Duree(jours), ton)),
+                ("BarreDuPays/grain", p.Grain.RecolteKg is double r ? MotsDuPays.Masse(r) : MotsDuPays.ABSENTE, Ton.Titre, recolte), ("ModesDeCarte/relief", dit, Ton.Titre, new Bulle("Relief").Ligne("Le plus présent", dit).Ligne("Surface", TexteDuMonde.Nombre((long)Math.Round(p.SurfaceKm2)) + " km²")));
         }
         // Ce que le monde signale sur cette terre, du plus grave au moins grave, une ligne par sorte : plusieurs cas se comptent, et l'infobulle les nomme.
         void Alertes(Feuille f, ProvinceLue p)
@@ -125,13 +141,12 @@ namespace Forge.Interface
 
         // --- Le grain ------------------------------------------------------------------------------------------------------------------------------
 
-        // La récolte et ce qui se mange, à la même échelle : la plus longue des deux remplit sa jauge.
-        static void Grain(Feuille f, GrainDeProvince g)
+        // Ce qui entre et ce qui sort, à la même échelle. Avant le premier jour joué, seul ce que les habitants mangent est connu.
+        void Grain(GrainDeProvince g)
         {
-            f.Section("Grain", "par jour"); double recolte = g.RecolteKg ?? 0, mange = g.MangeKg, max = Math.Max(recolte, mange); bool lue = g.RecolteKg != null; float Part(double kg) => max <= 0 ? 0 : (float)(kg / max);
-            f.Jauge("BarreDuPays/grain", "Récolté", Part(recolte), lue ? MotsDuPays.Flux(recolte) : MotsDuPays.ABSENTE, Ton.Bon, null, null, 72, 110); f.Jauge("AlertesEtOrdres/famine", "Mangé", Part(mange), MotsDuPays.Flux(-mange), Ton.Normal, null, null, 72, 110); if (!lue) return;
-            void Flux(string icone, string libelle, double kg) { if (Math.Round(kg) != 0) f.Ligne(icone, libelle, MotsDuPays.Flux(kg), MotsDuPays.TonDuFlux(kg)); }
-            Flux("Cabinet/couronne", "Pris par ses seigneurs", -(g.PreleveKg ?? 0)); Flux("Cabinet/charrette", "Reçu des voisines", g.RecuKg ?? 0); Flux("Cabinet/chemins", "Envoyé aux voisines", -(g.EnvoyeKg ?? 0));
+            bool lue = g.RecolteKg != null; double recolte = g.RecolteKg ?? 0, recu = g.RecuKg ?? 0, mange = g.MangeKg, pris = g.PreleveKg ?? 0, envoye = g.EnvoyeKg ?? 0, entre = recolte + recu, sort = mange + pris + envoye, echelle = Math.Max(entre, sort); string Dit(double kg) => lue ? MotsDuPays.Flux(kg) : MotsDuPays.ABSENTE;
+            pieces.Grain.Ecrire(0, echelle, Dit(entre), Ton.Bon, new Bulle("Ce qui entre").Ligne("Récolté", Dit(recolte)).Ligne("Reçu des voisines", Dit(recu)), new PartDeBarre(recolte, "mousse"), new PartDeBarre(recu, "vert-de-gris"));
+            pieces.Grain.Ecrire(1, echelle, MotsDuPays.Flux(-sort), sort > entre && lue ? Ton.Mauvais : Ton.Normal, new Bulle("Ce qui sort").Ligne("Mangé", MotsDuPays.Flux(-mange)).Ligne("Pris par ses seigneurs", Dit(-pris)).Ligne("Envoyé aux voisines", Dit(-envoye)), new PartDeBarre(mange, "or-clair"), new PartDeBarre(pris, "cuivre"), new PartDeBarre(envoye, "accent"));
         }
 
         // --- Les bâtiments et les modificateurs ----------------------------------------------------------------------------------------------------
@@ -140,7 +155,8 @@ namespace Forge.Interface
         {
             bool absent = b.Etat == EtatDuBatiment.Absent, chantier = b.Etat == EtatDuBatiment.Chantier && b.TravailRequis > 0; string refus = !absent ? null : MotsDuPays.Raison(b.Refus, e.Maison) ?? (b.CoutKg == null ? MotsDuPays.NON_COMMENCE : null); string nature = b.Nature; long cellule = p.CellId;
             return new Carte { Geste = new Geste(b.Nom, MotsDuPays.IconeDuBatiment(nature), absent ? () => m.Ordonner(ClientProvince.Batir(e.Maison, cellule, nature), b.Nom + " à " + p.Nom) : (Action)null, DuBatiment(b)).Si(refus).Tenu(b.Etat == EtatDuBatiment.Bati),
-                Etat = b.Etat == EtatDuBatiment.Bati ? "bâti" : b.Etat == EtatDuBatiment.Commande ? "commandé" : b.CoutKg is double kg ? MotsDuPays.Masse(kg) : "", Ton = b.Etat == EtatDuBatiment.Bati ? Ton.Bon : absent ? Ton.Sourd : Ton.Section, Part = chantier ? (float)b.TravailFourni.Value / b.TravailRequis.Value : (float?)null };
+                // Un bâtiment bâti écrit ce qu'il donne ; à l'étroit, son seul effet.
+                Etat = b.Etat == EtatDuBatiment.Bati ? b.Effets.Count > 0 ? b.Effets[0].Grandeur + " " + MotsDuPays.PourCent(b.Effets[0].Valeur) : "bâti" : b.Etat == EtatDuBatiment.Commande ? "commandé" : b.CoutKg is double kg ? MotsDuPays.Masse(kg) : "", Ton = b.Etat == EtatDuBatiment.Bati ? Ton.Bon : absent ? Ton.Sourd : Ton.Section, Court = b.Etat == EtatDuBatiment.Bati && b.Effets.Count > 0 ? MotsDuPays.PourCent(b.Effets[0].Valeur) : null, Part = chantier ? (float)b.TravailFourni.Value / b.TravailRequis.Value : (float?)null };
         }
         static Bulle DuBatiment(BatimentServi b)
         {
@@ -148,27 +164,33 @@ namespace Forge.Interface
             if (b.Etat == EtatDuBatiment.Chantier && b.TravailRequis > 0) d.Ligne("Fait", MotsDuPays.Part((double)b.TravailFourni.Value / b.TravailRequis.Value)); else if (b.Etat == EtatDuBatiment.Commande) d.Ligne("Chantier", "ouvre demain"); else if (b.Etat == EtatDuBatiment.Absent && b.CoutKg is double kg) d.Ligne("Coûte", MotsDuPays.Masse(kg) + " de grain").Ligne("Durée", TexteDuMonde.Jours(b.Jours ?? 0)); return d;
         }
 
-        static void Modificateur(Feuille f, ProvinceLue p, ModificateurDeProvince s)
+        static (string icone, Ton ton, Bulle bulle) Modificateur(ProvinceLue p, ModificateurDeProvince s)
         {
             var b = new Bulle(s.Nom, MotsDuPays.Phrase(s.Source)); foreach (var x in s.Effets) { if (x.Bourg is double v) b.Ligne(x.Grandeur + " au bourg", MotsDuPays.PourCent(v), MotsDuPays.TonDuModificateur(x.Cle, v)); if (x.AilleursMin is double bas && x.AilleursMax is double haut) b.Ligne(x.Grandeur + " autour", bas == haut ? MotsDuPays.PourCent(bas) : MotsDuPays.PourCent(bas) + " à " + MotsDuPays.PourCent(haut), MotsDuPays.TonDuModificateur(x.Cle, haut)); }
             if (s.ResteJours is long reste) b.Ligne("Encore", TexteDuMonde.Jours(reste)); var bati = p.Batiments.FirstOrDefault(x => x.Nom == s.Nom); var premier = s.Effets.FirstOrDefault(); double Valeur(EffetDeProvince x) => x?.Bourg ?? x?.AilleursMax ?? 0;
-            // Deux effets se lisent sur la ligne ; au-delà, leur nombre, et l'infobulle les dit tous.
-            string dit = string.Join(", ", s.Effets.Take(2).Select(x => x.Grandeur + " " + MotsDuPays.PourCent(Valeur(x)))) + (s.Effets.Count > 2 ? " et " + (s.Effets.Count - 2) + " de plus" : "");
-            f.Ligne(bati == null ? MotsDuPays.IconeDuModificateur(premier?.Cle) : MotsDuPays.IconeDuBatiment(bati.Nature), s.Nom, dit, premier == null ? Ton.Sourd : MotsDuPays.TonDuModificateur(premier.Cle, Valeur(premier)), b);
+            return (bati == null ? MotsDuPays.IconeDuModificateur(premier?.Cle) : MotsDuPays.IconeDuBatiment(bati.Nature), premier == null ? Ton.Sourd : MotsDuPays.TonDuModificateur(premier.Cle, Valeur(premier)), b);
         }
 
         // Le nom d'une campagne répète celui de son bourg, que la page porte déjà en titre.
-        static string Court(string nom, string bourg) { string s = MotsDuPays.Phrase(nom).TrimEnd('.'), debut = "Campagne de " + bourg; return s.StartsWith(debut, StringComparison.Ordinal) && s.Length > debut.Length ? "Campagne" + s.Substring(debut.Length) : s; }
+        static string Court(string nom, string bourg) { string s = MotsDuPays.Phrase(nom).TrimEnd('.'), debut = "Campagne " + DossierTerritoire.De(bourg); return s.StartsWith(debut, StringComparison.OrdinalIgnoreCase) && s.Length > debut.Length ? "Campagne" + s.Substring(debut.Length) : s; }
 
         // --- Les lieux -----------------------------------------------------------------------------------------------------------------------------
 
-        void Lieux(Feuille f)
+        // Ce qui est bâti dans un lieu, par la sorte que sert le paysage.
+        static (string icone, string mot) Bati(string sorte) => sorte == PaysageLu.VILLE ? ("Cabinet/murs", "Ville close") : sorte == PaysageLu.BOURG ? ("Cabinet/bourg", "Bourg") : ("Cabinet/maisons", "Village");
+
+        List<LieuMontre> Lieux(ProvinceLue p, string duBourg)
         {
-            if (Absente(f)) return; var p = P; string bourg = e.Carte?.PaysDuLieu(p.CellId, 0); f.Section("Lieux", "habitants · réserve"); foreach (var l in p.Lieux)
+            var lieux = new List<LieuMontre>(p.Lieux.Count); var cellule = paysage(p.CellId);
+            foreach (var l in p.Lieux)
             {
-                string pays = e.Carte?.PaysDuLieu(p.CellId, l.Rang); var b = new Bulle(l.Nom, e.Carte?.NomDuPays(pays)).Ligne("Habitants", TexteDuMonde.Nombre(l.Habitants)).Ligne("À manger pour", MotsDuPays.Duree(l.ReserveJours));
-                f.Rangee(l.Nom, b, null, Case.Icone(l.Rang == 0 ? "Cabinet/bourg" : "Cabinet/maisons", Pieces.ICONE, pays == null || pays == bourg ? (Color?)null : couleur(pays)), Case.Libelle(Court(l.Nom, p.Nom)), Case.Valeur(TexteDuMonde.Nombre(l.Habitants), Ton.Sourd, 66), Case.Valeur(MotsDuPays.Duree(l.ReserveJours), Ton.Normal, 62));
+                var vu = cellule != null && l.Rang < cellule.Lieux.Count ? cellule.Lieux[(int)l.Rang] : null; string pays = e.Carte?.PaysDuLieu(p.CellId, l.Rang), place = MotsDuPays.PlaceAuPays(l.Nom); var (icone, mot) = Bati(vu != null ? vu.Sorte : l.Rang == 0 ? PaysageLu.BOURG : PaysageLu.VILLAGE); if (vu != null && vu.Chateau) mot += " et château";
+                var b = place == null ? new Bulle(MotsDuPays.Phrase(l.Nom).TrimEnd('.'), mot + ".") : new Bulle(mot, MotsDuPays.Phrase(place)); if (e.Carte != null) b.Ligne("Pays", e.Carte.NomDuPays(pays) ?? DossierTerritoire.SANS_ETAT); b.Ligne("Habitants", TexteDuMonde.Nombre(l.Habitants)).Ligne("À manger pour", MotsDuPays.Duree(l.ReserveJours));
+                var montre = new LieuMontre { Rang = (int)l.Rang, Nom = place == null ? b.Titre : MotsDuPays.PlaceCourte(place), Habitants = TexteDuMonde.Nombre(l.Habitants), Reserve = MotsDuPays.Duree(l.ReserveJours), Ton = Ton.Sourd, Ecu = e.Carte == null || pays == duBourg ? null : Ecu(pays), Bulle = b };
+                montre.Signes.Add(icone); if (vu != null) { if (vu.Chateau) montre.Signes.Add("Cabinet/chateau"); foreach (string etat in vu.Etats) { montre.Faits.Add(MotsDuPays.IconeDAlerte(etat)); b.Ligne(MotsDuPays.EtatDuLieu(etat), null, etat == PaysageLu.CHANTIER ? Ton.Normal : Ton.Mauvais); } }
+                lieux.Add(montre);
             }
+            return lieux;
         }
     }
 }

@@ -363,7 +363,7 @@ namespace Forge.Interface
                     // Au-delà d'une coupe de la carte, le papier du socle.
                     carte.PeindreHorsCarte(papier);
                     // Les traits du terrain à l'encre ; les lignes d'eau, une mer tirée vers le papier.
-                    Color encre = SocleInterface.Couleur("encre"); carte.Encrer(encre, encre, encre, Color.Lerp(mer, papier, .45f));
+                    Color encre = SocleInterface.Couleur("encre"); carte.Encrer(encre, encre, encre, Color.Lerp(mer, papier, .45f)); carte.EncrerLesCercles(SocleInterface.Couleur(MARQUE));
                     ReleverLesNoms();
                 }
                 ModeDeCarte mode = Mode; var lecture = LectureDuMode.Lire(mode, lieuxLus, carte.Lue, guerre, lieux?.EnAlerte);
@@ -398,7 +398,7 @@ namespace Forge.Interface
                     carte.TeinterLieu(cell, rang, lecture.Teinte(cell, rang, duLieu, teinte));
                 }
             }
-            bool nu = lecture.Mode == ModeDeCarte.Relief; carte.MontrerLesPays(!nu); guerre?.MontrerLesNoms(!nu); carte.CouvrirLaTerre(lecture.Mode != ModeDeCarte.Politique);
+            bool nu = lecture.Mode == ModeDeCarte.Relief; carte.MontrerLesPays(!nu); guerre?.MontrerLesNoms(!nu); carte.CouvrirLaTerre(lecture.Mode != ModeDeCarte.Politique, lecture.Mode != ModeDeCarte.Population);
             // Le liseré teint chaque pays de sa couleur le long de sa frontière : hors de la carte politique, il couvrirait la teinte du mode.
             // Les marques des départs ne se lisent que sur la carte politique, dont la légende les dit.
             carte.MontrerLesLiseres(lecture.Mode == ModeDeCarte.Politique); if (lieux != null) lieux.MontrerLesMarques(lecture.Mode == ModeDeCarte.Politique);
@@ -446,7 +446,10 @@ namespace Forge.Interface
             foreach (var nom in noms) if (villesDeCarte != null && villesDeCarte.EstCapitale(nom)) { int avant = etiquettes.Count; Espacer(nom, CORPS_DE_VILLE_PX); if (etiquettes.Count > avant) capitales.Add(etiquettes[etiquettes.Count - 1]); }
             atlas?.Ecriture?.Reserver(carte.camera, etiquettes); // les noms de l'atlas lisibles aussi
             foreach (var nom in noms) if (villesDeCarte == null || !villesDeCarte.EstCapitale(nom)) Espacer(nom, CORPS_DE_VILLE_PX);
+            // De près, chaque lieu nommé dit son nom sous son bourg.
+            desLieux ??= new NomsDesLieux(carte, () => { Toile(); return toileDesEtiquettes.transform; }); if (carte.camera != null) desLieux.Ecrire(carte.camera, etiquettes);
         }
+        NomsDesLieux desLieux; public NomsDesLieux NomsDesLieux => desLieux;
         // Les places, en pixels de l'écran, des nombres des armées montrés à la dernière image.
         public IReadOnlyList<Rect> PlacesDesNombres => nombres;
         // Les places, en pixels de l'écran, des noms de villes montrés à la dernière image.
@@ -467,7 +470,7 @@ namespace Forge.Interface
         {
             if (ecrites.TryGetValue(nom, out Text deja) && deja != null) return deja; Toile();
             var texte = new GameObject(nom.name, typeof(RectTransform)).AddComponent<Text>(); texte.transform.SetParent(toileDesEtiquettes.transform, false);
-            texte.font = SocleInterface.Police(titre: true); texte.color = SocleInterface.Couleur("encre"); texte.alignment = TextAnchor.MiddleCenter; texte.raycastTarget = false; texte.supportRichText = false;
+            texte.font = SocleInterface.Police(titre: true); texte.fontStyle = FontStyle.Bold; texte.color = SocleInterface.Couleur("encre"); texte.alignment = TextAnchor.MiddleCenter; texte.raycastTarget = false; texte.supportRichText = false;
             texte.horizontalOverflow = HorizontalWrapMode.Overflow; texte.verticalOverflow = VerticalWrapMode.Overflow;
             var cadre = texte.rectTransform; cadre.anchorMin = cadre.anchorMax = Vector2.zero; cadre.pivot = new Vector2(.5f, .5f); cadre.sizeDelta = Vector2.zero;
             var lisere = texte.gameObject.AddComponent<Outline>(); Color papier = SocleInterface.Couleur("papier"); papier.a = FORCE_DU_PAPIER; lisere.effectColor = papier; lisere.effectDistance = new Vector2(LISERE_PX, -LISERE_PX);
@@ -489,7 +492,7 @@ namespace Forge.Interface
             {
                 if (i >= plaques.Count) plaques.Add(new PlaqueDArmee(toileDesEtiquettes.transform)); PlaqueDArmee plaque = plaques[i]; if (i >= poses.Count || poses[i].Nombre == null) { plaque.Montree = false; continue; }
                 var armee = poses[i]; var rendu = armee.Nombre.GetComponent<MeshRenderer>(); rendu.forceRenderingOff = true; Vector3 ecran = camera.WorldToScreenPoint(armee.Nombre.transform.position); bool visible = ecran.z > camera.nearClipPlane; rendu.enabled = visible; plaque.Montree = visible; if (!visible) continue;
-                float large = plaque.Ecrire(armee.Nombre.text, armee.Pays, armee.Signe, guerre.Tenue == armee.Id || guerre.SousLaSouris == armee.Id, k, points), haut = PlaqueDArmee.HAUTEUR * k; var place = new Rect(ecran.x - large / 2f, ecran.y - haut / 2f, large, haut); while (!Libre(place)) place.y += haut + 2f;
+                float large = plaque.Ecrire(armee.Nombre.text, armee.Pays, armee.Armes, armee.Signe, guerre.Tenue == armee.Id || guerre.SousLaSouris == armee.Id, k, points), haut = PlaqueDArmee.HAUTEUR * k; var place = new Rect(ecran.x - large / 2f, ecran.y - haut / 2f, large, haut); while (!Libre(place)) place.y += haut + 2f;
                 plaque.Cadre.anchoredPosition = place.center - camera.pixelRect.min; etiquettes.Add(place); guerre.Plaques[armee.Id] = place;
             }
         }
@@ -509,6 +512,7 @@ namespace Forge.Interface
             bool visible = ecran.z > camera.nearClipPlane && camera.pixelRect.Contains(rect.center) && Libre(rect);
             rendu.enabled = visible; texte.enabled = visible;
             if (!visible) return;
+            Color encre = texte.color; encre.a = villesDeCarte == null ? 1f : villesDeCarte.ForceDesNoms; if (texte.color != encre) texte.color = encre;
             etiquettes.Add(rect); villes.Add(rect); texte.rectTransform.anchoredPosition = (Vector2)ecran - camera.pixelRect.min;
         }
     }

@@ -1,0 +1,144 @@
+{
+ "encres": {
+  "colonnes": 16,
+  "rangees": 11,
+  "case": 256,
+  "pied": 26,
+  "dessins": [
+   {
+    "nom": "alpe",
+    "premiere": 0,
+    "nombre": 10
+   },
+   {
+    "nom": "mont",
+    "premiere": 10,
+    "nombre": 10
+   },
+   {
+    "nom": "colline",
+    "premiere": 20,
+    "nombre": 8
+   },
+   {
+    "nom": "futaie",
+    "premiere": 28,
+    "nombre": 12
+   },
+   {
+    "nom": "bosquet",
+    "premiere": 40,
+    "nombre": 10
+   },
+   {
+    "nom": "sapins",
+    "premiere": 50,
+    "nombre": 10
+   },
+   {
+    "nom": "meles",
+    "premiere": 60,
+    "nombre": 8
+   },
+   {
+    "nom": "midi",
+    "premiere": 68,
+    "nombre": 6
+   },
+   {
+    "nom": "palmes",
+    "premiere": 74,
+    "nombre": 3
+   },
+   {
+    "nom": "dunes",
+    "premiere": 77,
+    "nombre": 3
+   },
+   {
+    "nom": "marais",
+    "premiere": 80,
+    "nombre": 3
+   },
+   {
+    "nom": "champs",
+    "premiere": 83,
+    "nombre": 8
+   },
+   {
+    "nom": "vignes",
+    "premiere": 91,
+    "nombre": 3
+   },
+   {
+    "nom": "verger",
+    "premiere": 94,
+    "nombre": 3
+   },
+   {
+    "nom": "troupeau",
+    "premiere": 97,
+    "nombre": 5
+   },
+   {
+    "nom": "lande",
+    "premiere": 102,
+    "nombre": 4
+   },
+   {
+    "nom": "moulin",
+    "premiere": 106,
+    "nombre": 2
+   },
+   {
+    "nom": "village",
+    "premiere": 108,
+    "nombre": 20
+   },
+   {
+    "nom": "futaie en hiver",
+    "premiere": 128,
+    "nombre": 12
+   },
+   {
+    "nom": "bosquet en hiver",
+    "premiere": 140,
+    "nombre": 10
+   },
+   {
+    "nom": "meles en hiver",
+    "premiere": 150,
+    "nombre": 8
+   },
+   {
+    "nom": "verger en hiver",
+    "premiere": 158,
+    "nombre": 3
+   }
+  ]
+ },
+ "villes": {
+  "colonnes": 8,
+  "rangees": 5,
+  "case": 256,
+  "pied": 26,
+  "facons": [
+   "tempere",
+   "midi",
+   "nord",
+   "aride",
+   "coupoles"
+  ],
+  "variantes": 2
+ },
+ "ornements": {
+  "rose": 1024,
+  "case": 512,
+  "dessins": [
+   "nef",
+   "galere",
+   "serpent",
+   "baleine"
+  ]
+ }
+}

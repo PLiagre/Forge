@@ -58,10 +58,17 @@ namespace Forge.Interface
         public static string Gens(long n) => TexteDuMonde.Nombre(n) + (n > 1 ? " habitants" : " habitant");
         public static string Hommes(long n) => TexteDuMonde.Nombre(n) + (n > 1 ? " hommes" : " homme");
         public static string Lieux(long n) => TexteDuMonde.Nombre(n) + (n > 1 ? " lieux" : " lieu");
-        // Un lieu de campagne se nomme d'après son bourg : « campagne de Chambéry, au nord-est ». Dans une liste, son icône dit déjà la campagne.
-        static readonly string[] DE_LA_CAMPAGNE = { "campagne de ", "campagne d'", "campagne d’" };
-        public static bool EnCampagne(string lieu) => DE_LA_CAMPAGNE.Any(d => lieu.StartsWith(d, StringComparison.OrdinalIgnoreCase));
-        public static string LieuCourt(string lieu) { foreach (var d in DE_LA_CAMPAGNE) if (lieu.StartsWith(d, StringComparison.OrdinalIgnoreCase)) return lieu.Substring(d.Length); return Phrase(lieu).TrimEnd('.'); }
+        // Un lieu de campagne se nomme d'après son bourg : « campagne de Chambéry, au nord-est », « campagne du Souf ». Dans une liste, son icône dit déjà la campagne : reste le nom
+        // du bourg, avec l'article qu'il avait perdu.
+        static readonly (string debut, string article)[] DE_LA_CAMPAGNE = { ("campagne de ", ""), ("campagne d'", ""), ("campagne d’", ""), ("campagne du ", "Le "), ("campagne des ", "Les ") };
+        public static bool EnCampagne(string lieu) => DE_LA_CAMPAGNE.Any(d => lieu.StartsWith(d.debut, StringComparison.OrdinalIgnoreCase));
+        public static string LieuCourt(string lieu) { foreach (var (debut, article) in DE_LA_CAMPAGNE) if (lieu.StartsWith(debut, StringComparison.OrdinalIgnoreCase)) return article + lieu.Substring(debut.Length); return Phrase(lieu).TrimEnd('.'); }
+        // La place d'un lieu sans nom autour de son bourg, « à 69 km au sud-ouest », telle que le monde la dit ; nulle quand le lieu a un nom.
+        public static string PlaceAuPays(string lieu) { if (!EnCampagne(lieu)) return null; int v = lieu.IndexOf(", ", StringComparison.Ordinal); return v < 0 ? "autour du bourg" : lieu.Substring(v + 2); }
+        // La même, à l'étroit : « 69 km sud-ouest », « À l'est ».
+        public static string PlaceCourte(string place) => place.StartsWith("à ", StringComparison.Ordinal) && place.Length > 2 && char.IsDigit(place[2]) ? place.Substring(2).Replace(" au ", " ").Replace(" à l'", " ").Replace(" à l’", " ") : Phrase(place).TrimEnd('.');
+        // Ce qui arrive à un lieu, d'après le paysage servi.
+        public static string EtatDuLieu(string etat) => etat == PaysageLu.SIEGE ? "Assiégé" : etat == PaysageLu.INCENDIE ? "En feu" : etat == PaysageLu.CHANTIER ? "En chantier" : throw new ArgumentException("état inconnu : " + etat);
         // Un nombre entier, arrondi vers le bas : 5,9 points n'en paient pas six.
         public static string Entier(double v) => Math.Floor(v + 1e-9).ToString("0", Fr);
         public static string Signe(double v) => (v > 0 ? "+" : "") + v.ToString("0.#", Fr);

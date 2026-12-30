@@ -62,6 +62,47 @@ namespace Forge.Interface.Tests
             Assert.That(guyenne.Vassalite.Rendu.enabled, Is.True);
         }
 
+        // Quand la vue monte encore, les noms des vassaux s'effacent, puis celui de leur suzerain se couche sur toutes les terres qui relèvent de lui, jamais les deux à la fois ; et les capitales des
+        // vassaux partent avec leurs noms. Un souverain que rien n'agrandit garde le sien.
+        [Test] public void De_tres_loin_on_ne_lit_que_les_royaumes_et_leurs_capitales()
+        {
+            float Demi(float kmParPixel) => kmParPixel * CalquesCarte.ECRAN_DE_REFERENCE_PX / 2f; string Suzerain(string pays) => Terres.SuzerainDe(pays); const string FRANCE = "puissance-3";
+            NomCourbe france = europe.Guerre.NomsDesPays.Single(n => n.Pays == FRANCE), royaume = europe.Guerre.NomsDesRoyaumes.Single(n => n.Pays == FRANCE); Assert.That(royaume.Corps, Is.GreaterThan(france.Corps), "le royaume, avec ses vassaux, n'écrit pas plus grand que le pays seul");
+            var vassaux = europe.Guerre.NomsDesPays.Where(n => Suzerain(n.Pays) != null).ToList(); var seuls = europe.Guerre.NomsDesPays.Where(n => Suzerain(n.Pays) == null && europe.Guerre.NomsDesRoyaumes.All(r => r.Pays != n.Pays)).ToList(); Assert.That(vassaux.Count > 10 && seuls.Count > 10, Is.True, "échantillon vide");
+            bool Lisible(NomCourbe n) => n.Opacite > 0f && !n.Masque; int Capitales(bool deVassaux) => europe.Villes.Capitales.Count(c => c.figurine.gameObject.activeSelf && c.pays.All(p => Suzerain(p) != null) == deVassaux);
+            try
+            {
+                europe.Voir(france.Trace.Centre, Demi(CarteDeLaGuerre.ROYAUMES_DE) - 5f); Assert.That(europe.Guerre.DeTresLoin, Is.Zero); Assert.That(vassaux.Count(Lisible), Is.GreaterThan(3), "échantillon vide : aucun vassal ne se lit sous le seuil"); Assert.That(Capitales(true), Is.GreaterThan(3), "échantillon vide"); Assert.That(europe.Guerre.NomsDesRoyaumes.Where(Lisible), Is.Empty, "un royaume se lit avant que la vue ne monte");
+                for (int k = 0; k <= 10; k++) { europe.Voir(france.Trace.Centre, Mathf.Lerp(Demi(CarteDeLaGuerre.ROYAUMES_DE), Demi(CarteDeLaGuerre.ROYAUMES_A), k / 10f)); Assert.That(Lisible(royaume) && (Lisible(france) || vassaux.Any(v => Suzerain(v.Pays) == FRANCE && Lisible(v))), Is.False, "au pas " + k + ", la France s'écrit deux fois"); }
+                europe.Voir(france.Trace.Centre, Demi(CarteDeLaGuerre.ROYAUMES_A) + 5f); Assert.That(europe.Guerre.DeTresLoin, Is.EqualTo(1f)); Assert.That(vassaux.Where(Lisible).Select(n => n.Texte), Is.Empty, "un vassal se lit encore"); Assert.That((Lisible(royaume), Lisible(france)), Is.EqualTo((true, false)));
+                Assert.That(Capitales(true), Is.Zero, "la capitale d'un vassal reste"); Assert.That(Capitales(false), Is.GreaterThan(5), "les capitales des souverains sont parties"); Assert.That(seuls.Count(Lisible), Is.GreaterThan(0), "un souverain sans vassal a perdu son nom");
+            }
+            finally { europe.Voir(Vector2.zero, 1500f); }
+        }
+
+        // La vue la plus lointaine montre toute la carte : les dix plus grands royaumes s'y lisent, chacun d'un seul nom, écrit
+        // plus sur ses terres que sur la mer, et aucune capitale montrée ne le couvre.
+        [Test] public void Vus_de_tout_en_haut_les_plus_grands_royaumes_se_lisent()
+        {
+            TerrainDeCarte t = europe.Carte.Terrain; var tailles = new Dictionary<string, long>(); string Tete(string id) { for (string s = Terres.SuzerainDe(id); s != null; s = Terres.SuzerainDe(s)) id = s; return id; }
+            for (int l = 0; l < t.NombreDeLieux; l++) { string id = Terres.PaysDuLieu(europe.Carte.Lue.Cellules[t.CelluleDuLieu(l)].CellId, t.RangDuLieu(l)); if (id == null) continue; id = Tete(id); tailles.TryGetValue(id, out long n); tailles[id] = n + t.TexelsDuLieu(l); }
+            var grands = tailles.OrderByDescending(x => x.Value).Take(10).Select(x => x.Key).ToList(); Assert.That(grands.Select(Terres.NomDuPays), Has.Member("Union de Kalmar").And.Member("Ottomans").And.Member("France"), "échantillon vide");
+            var boite = new Bounds(); boite.SetMinMax(new Vector3(t.Coin.x, 0f, t.Coin.y), new Vector3(t.Coin.x + t.Largeur * t.Pas, 0f, t.Coin.y + t.Hauteur * t.Pas)); var vue = new VueDeCarte(boite, 16f / 9f);
+            try
+            {
+                europe.Voir(vue.Centre, vue.DemiMax); Assert.That(europe.Guerre.DeTresLoin, Is.EqualTo(1f));
+                var lus = grands.Select(p => europe.Guerre.NomLu(p)).ToList(); TestContext.Out.WriteLine(string.Join(", ", lus.Select(n => n.Texte + " " + n.CorpsPx.ToString("0.0") + " px")));
+                Assert.That(lus.Where(n => n.Opacite < 0.5f || n.Masque).Select(n => n.Texte + " (" + n.CorpsPx.ToString("0.0") + " px)"), Is.Empty, "un grand royaume ne se lit pas");
+                Assert.That(grands.Where(p => europe.Guerre.NomsDesPays.Concat(europe.Guerre.NomsDesRoyaumes).Count(n => n.Pays == p && n.Opacite > 0f) != 1).Select(Terres.NomDuPays), Is.Empty, "un royaume s'écrit deux fois");
+                bool ChezLui(string pays, Vector2 p) { ushort n = t.LieuEn(p.x, p.y); if (n == 0) return false; string id = Terres.PaysDuLieu(europe.Carte.Lue.Cellules[t.CelluleDuLieu(n - 1)].CellId, t.RangDuLieu(n - 1)); return id != null && Tete(id) == pays; }
+                (int chezLui, int toutes) SurSesTerres(NomCourbe nom) { var ecrites = nom.Compose.Lettres.Where((l, i) => !char.IsWhiteSpace(nom.Ecrit[i])).ToList(); return (ecrites.Count(l => ChezLui(nom.Pays, l.Point)), ecrites.Count); }
+                Assert.That(lus.Select(n => (n.Texte, ou: SurSesTerres(n))).Where(n => 2 * n.ou.chezLui < n.ou.toutes).Select(n => n.Texte + " (" + n.ou.chezLui + " lettres sur " + n.ou.toutes + ")"), Is.Empty, "un royaume s'écrit hors de ses terres");
+                var lettres = new List<Rect>(); foreach (NomCourbe nom in lus) europe.Guerre.Ecriture.Places(europe.Carte.camera, nom, lettres); var capitales = europe.Villes.EmprisesDesCapitales; Assert.That(capitales.Count, Is.GreaterThan(10), "échantillon vide : plus de capitale");
+                Assert.That(capitales.Count(c => lettres.Any(l => l.Overlaps(c))), Is.Zero, "une capitale montrée couvre le nom d'un royaume");
+            }
+            finally { europe.Voir(Vector2.zero, 1500f); }
+        }
+
         // Le nom du pays du joueur se lit de la vue de l'Europe entière, où un pays aussi petit se cache : le Duché de Bar, joué, s'agrandit
         // jusqu'à un corps lisible ; sans joueur, il se cache comme les autres.
         [Test] public void Le_nom_du_pays_du_joueur_se_lit_sur_toute_l_Europe()

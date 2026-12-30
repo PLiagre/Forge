@@ -26,11 +26,13 @@ Les mesures sont en points d’une toile de 1920 × 1080, qui s’étire avec l�
 | Armée choisie (`FicheDArmee`) | en bas au milieu, 560 de large | ses hommes, ses vivres, ses ordres, la route visée et ses jours |
 | Modes et légende (`LegendeDeCarte`) | en bas à droite | les cinq modes de la carte, l’échelle du mode montré, l’entrée de la ville |
 | Petite fenêtre (`FenetreAChoix`) | au centre, 460 de large | un événement à trancher, une offre de paix, un geste à confirmer ; une à la fois |
-| Plaque d’une armée (`PlaqueDArmee`) | sur la carte, au-dessus d’elle | la bande de son pays, le signe de ce qu’elle fait, ses hommes |
+| Plaque d’une armée (`PlaqueDArmee`) | sur la carte, au-dessus d’elle | les armes de son pays, le signe de ce qu’elle fait, ses hommes |
 
 Sur la carte, la route d’une armée en marche garde la couleur de son pays ; celle que le joueur vise se trace à l’or, une pointe au bout, et sa terre s’éclaire. Une route se dit en jours : les km du monde sont freinés par le relief, et ne se lisent pas sur la carte.
 
 **Sous la souris**, rien n’attend un clic pour se nommer. Sur la carte, la terre s’éclaircit et l’infobulle dit le lieu, son pays et l’armée qui s’y tient ; la terre gardée est cernée d’ivoire, car l’or y dit le liseré du Saint-Empire. En ville, la maison, le chantier ou l’ouvrage s’entoure d’un trait d’or bordé d’encre, lisible sur la neige comme sur le pavé, et se nomme quand la souris s’arrête. Le clic choisit ce qui est éclairé, jamais ce qui est caché derrière ; le clic droit envoie l’armée tenue là où l’on pointe.
+
+**Une province** tient dans le volet sur une seule page, sans onglet, et sans défiler à 1920 × 1080 quand on y joue. En tête, une vue de son bourg prise dans la carte elle-même, à la saison du jour, avec ses armes et la maison qui la tient. Puis ses chiffres en une rangée d’icônes, ses lieux en petites cartes (ce qui y est bâti, son nom, ses habitants, sa réserve, les armes de son maître s’il est d’un autre pays), ses bâtiments en cases, son grain en deux barres, ce qui la modifie en petites icônes. Un lieu survolé ou choisi dans le volet s’entoure sur la carte, et l’inverse.
 
 **En ville**, l’écran est le même : bandeau, temps, alertes, affaires et menu ne bougent pas, et une alerte de la carte se lit où elle se lisait. Le rail porte un second groupe de pages, celui de la ville (la ville, métiers, grain, consignes, plan, travaux ; 1 à 4, V et B). En bas à droite, à la place des modes de la carte (`BarreDeLaCite`) : la ville où l’on est, le retour à la carte, bâtir, le plan, descendre dans la rue. Une maison, une parcelle, un passant ou un ouvrage du château s’ouvre dans le même volet qu’une province. Ce qui se bâtit part d’une carte à icône, sans fenêtre de confirmation : le devis est sous les yeux.
 
@@ -109,14 +111,27 @@ Les couleurs des pays et des calques sont des données servies : le thème garde
 
 ## La carte
 
-La carte prend celle de Crusader Kings III pour modèle, avec nos matières et sans rien d’elle (décision 79 de [VISION.md](../VISION.md)).
+La carte prend celle de Crusader Kings III pour modèle, avec nos matières et sans rien d’elle (décision 79 de [VISION.md](../VISION.md)). De près, on voit la terre et ce qui y vit ; de loin, on lit les royaumes. Elle a trois hauteurs :
 
+| Hauteur | Ce qu’on voit | Ce qui se lit |
+|---|---|---|
+| la terre, jusqu’à 88 km de demi-hauteur | le vrai relief, l’eau, les champs, les bois, chaque lieu bâti ; la couleur du pays tient en bande le long de sa frontière | les noms des lieux |
+| les pays, dès 112 km | une feuille de papier : lavis à la couleur du pays, montagnes, bois et villages à la plume, villes en miniature | les noms courbes des pays, leurs armes sur la capitale |
+| les royaumes, au-delà de 800 km | la même feuille, une seule teinte par suzerain et ses vassaux, la mer ornée | les seuls souverains |
+
+- **On passe de la terre au papier d’un seul geste** : la molette glisse, et ne laisse jamais la vue entre les deux.
 - **Le relief est le vrai.** Il se dresse deux fois et demie plus haut qu’il n’est large, et s’aplatit de loin. De près, la vue se penche pour qu’une montagne se lise debout ; de loin, elle regarde d’aplomb, le nord en haut.
 - **Une seule lumière**, toujours du même côté : de l’ouest, un peu du sud. Un versant est au soleil ou à l’ombre, jamais cerné d’un trait.
 - **L’eau est dans le sol.** Un fleuve descend au fond de sa vallée, aussi large que son eau, et rejoint un autre cours, un lac ou la mer : jamais un trait posé par-dessus la carte.
-- **De près, on voit la terre.** Les champs, les prés, les bois, la lande, le marais et la roche y tiennent la part que le monde leur sert, et chaque arbre a l’essence de son climat. La couleur du pays ne remplit plus la terre : elle tient en bande le long de sa frontière.
-- **Plus haut, la couleur d’un pays est un voile** : le relief et les bois se lisent dessous. Les quatre autres modes (relief, population, vivres, guerres) la remplacent par des teintes pleines, à toute hauteur.
+- **De près, on voit la terre.** Les champs, les prés, les bois, la lande, le marais et la roche y tiennent la part que le monde leur sert, et chaque arbre a l’essence de son climat.
+- **Chaque lieu est bâti à sa place** : autant de maisons que le monde lui en sert, autour de son église ou de sa mosquée, avec ses rues, ses murs et son château s’il en a. On bâtit selon son ciel : pans de bois, toits bas du Midi, planches du Nord, terrasses des pays secs. Un siège, un chantier, un incendie se voient sur place.
+- **Un bourg reste un bourg.** Plus la vue monte, moins il montre de maisons, mais chacune est plus grosse : on n’y voit jamais une poussière de toits. Son nom s’écrit dessous ; un lieu que le monde ne nomme pas n’en a pas.
 - **La saison se voit** d’après le jour et la température servis : la neige descend des hauteurs, les blés dorent, les feuillages roussissent, les branches se dénudent.
+- **Le papier est à l’encre.** Un dessin a un trait franc et un lavis d’ombre, jamais un aplat gris ; il laisse la place aux noms et aux villes. Un trait sombre posé sur le papier est opaque : à demi transparent, il devient gris.
+- **Rien n’y est un signe abstrait.** Une ville est une ville en miniature, dessinée à la façon de son pays ; une armée est faite de soldats qui marchent, campent ou assiègent, sous la bannière de leur pays.
+- **Les quatre autres modes** (relief, population, vivres, guerres) posent leur teinte sur la même terre et le même papier.
+
+**Les émaux des écus** (`MatieresCabinet.Email`) sont les mêmes partout où un écu se montre : or `#D9AE4A`, argent `#E6DFD0`, gueules `#96281F`, azur `#2F5486`, sable `#26221F`, sinople `#3D6B40`, pourpre `#6E3557` ; le cerne est `#0D0B09`. Un pays dont les armes ne sont pas connues porte un écu uni, à sa couleur : on n’en invente pas.
 
 ## Les états
 
