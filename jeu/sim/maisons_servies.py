@@ -5,7 +5,7 @@ from functools import cached_property, reduce
 from operator import add
 
 from sim import constants as constantes
-from sim.flux import _jours_de_fenetre
+from sim.flux import _jours_de_fenetre, est_clos
 from sim.vassaux import identifiant_de_vassal
 
 
@@ -19,7 +19,7 @@ class MaisonInconnue(KeyError):
 
 @dataclass(frozen=True)
 class JourDesMaisons:
-    """Ce qu'un jour de la fenêtre dit des maisons, copié à la publication."""
+    """Ce qu'un jour de la fenêtre dit des maisons : partagé s'il est clos, copié à la publication s'il court encore."""
 
     vecteurs: tuple
     salaires: dict
@@ -98,6 +98,13 @@ class MatiereMaisons:
         return self._mouvements[1]
 
 
+def _jour_des_maisons(monde, jour) -> JourDesMaisons:
+    vecteurs, tables = tuple(getattr(jour, champ) for champ in _VECTEURS_FLUX), (jour.salaires, jour.partis, jour.arrives)
+    if not est_clos(monde, jour):
+        vecteurs, tables = tuple(v[:] for v in vecteurs), tuple(dict(t) for t in tables)
+    return JourDesMaisons(vecteurs, *tables)
+
+
 def matiere_des_maisons(monde, noms, places) -> MatiereMaisons:
     """Copie ce que les fiches liront ; les sommes des trente jours attendent la première fiche."""
     registre = monde.maisons
@@ -116,10 +123,7 @@ def matiere_des_maisons(monde, noms, places) -> MatiereMaisons:
         tenus={identifiant: tuple(sorted(lieux)) for identifiant, lieux in tenus.items()},
         parts=dict(monde.parts),
         greniers={identifiant: dict(panier) for identifiant, panier in monde.greniers.items()},
-        jours=tuple(JourDesMaisons(
-            vecteurs=tuple(getattr(jour, champ)[:] for champ in _VECTEURS_FLUX),
-            salaires=dict(jour.salaires), partis=dict(jour.partis), arrives=dict(jour.arrives),
-        ) for jour in _jours_de_fenetre(monde)),
+        jours=tuple(_jour_des_maisons(monde, jour) for jour in _jours_de_fenetre(monde)),
         maitres=maitres, routes=tuple(getattr(routes, 'noms', ())),
         chefs=dict(monde.chefs), personnages=monde.personnages,
     )

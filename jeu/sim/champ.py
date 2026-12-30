@@ -230,11 +230,16 @@ _RELIEFS_GARDES = 8
 
 
 @functools.lru_cache(maxsize=_RELIEFS_GARDES)
-def _relief_d_un_site(cell_id, demi, pas) -> tuple:
+def _sol_d_un_site(cell_id, demi, pas) -> tuple:
+    """`(eau, colonnes, terrain, hauteurs)` d'un site dessiné : ils ne changent pas d'un assaut à l'autre."""
     from sim.site1400 import site_de
     site = site_de(cell_id)
-    n, place = int((demi + demi) / pas) + 1, site.hauteur(0.0, 0.0)
-    return tuple(site.hauteur(i * pas - demi, j * pas - demi) - place for j in range(n) for i in range(n))
+    cours = site.document["eau"]
+    eau = (float(cours["largeur_m"]), tuple((float(p[0]), float(p[1])) for p in cours["axe"]))
+    colonnes, terrain, _plat = _grille_fine(demi + demi, demi + demi, pas, (), (), eau)
+    place = site.hauteur(0.0, 0.0)
+    return eau, colonnes, terrain, tuple(
+        site.hauteur(i * pas - demi, j * pas - demi) - place for j in range(colonnes) for i in range(colonnes))
 
 
 def champ_d_une_place(place, fiche_de_carte, jour_de_l_annee, marge_m, degats=(), maisons=(), regles=None) -> Champ:
@@ -243,27 +248,24 @@ def champ_d_une_place(place, fiche_de_carte, jour_de_l_annee, marge_m, degats=()
     regles = charger_regles_du_champ() if regles is None else regles
     entree, pas = place.entree, _PAS_D_UNE_PLACE_M
     demi = math.ceil((place.rayon + marge_m) / _MULTIPLE_M) * _MULTIPLE_M
-    lieu = champ_du_lieu(fiche_de_carte, entree.cell_id, 0, jour_de_l_annee, regles)
+    lieu = _formes_du_lieu(fiche_de_carte, entree.cell_id, 0, jour_de_l_annee, regles)
     if entree.dessinee:
-        from sim.site1400 import site_de
-        cours = site_de(entree.cell_id).document["eau"]
         collines, bois = (), ()
-        eau = (float(cours["largeur_m"]), tuple((float(p[0]), float(p[1])) for p in cours["axe"]))
-        colonnes, terrain, _plat = _grille_fine(demi + demi, demi + demi, pas, collines, bois, eau)
-        hauteurs = _relief_d_un_site(entree.cell_id, demi, pas)
+        eau, colonnes, terrain, hauteurs = _sol_d_un_site(entree.cell_id, demi, pas)
     else:
-        rayon, collines = place.rayon, lieu.collines
-        bois = tuple(b for b in (_ecarter(b, rayon) for b in lieu.bois) if max(abs(b[0]), abs(b[1])) <= demi)
-        eau = None if lieu.eau is None else (lieu.eau[0], tuple(
-            (round(x + (rayon if x > 0 else -rayon), _DECIMALES), round(y * demi / (lieu.profondeur_m / _DEUX), _DECIMALES)) for x, y in lieu.eau[1]))
+        rayon, collines, ruisseau = place.rayon, lieu["collines"], lieu["eau"]
+        bois = tuple(b for b in (_ecarter(b, rayon) for b in lieu["bois"]) if max(abs(b[0]), abs(b[1])) <= demi)
+        eau = None if ruisseau is None else (ruisseau[0], tuple(
+            (round(x + (rayon if x > 0 else -rayon), _DECIMALES), round(y * demi / (regles["profondeur_m"] / _DEUX), _DECIMALES))
+            for x, y in ruisseau[1]))
         colonnes, terrain, hauteurs = _grille_fine(demi + demi, demi + demi, pas, collines, bois, eau)
         for n, haut in enumerate(hauteurs):
             x, y = n % colonnes * pas - demi, n // colonnes * pas - demi
             part = max(0.0, min(1.0, (math.sqrt(x * x + y * y) - rayon) / _RAMPE_M))
             hauteurs[n] = haut * part
         hauteurs = tuple(hauteurs)
-    return Champ(demi + demi, demi + demi, lieu.saison, lieu.sol, lieu.relief, _PAS_SERVI_M, collines, bois, eau, pas,
-                 colonnes, terrain, hauteurs, place, tuple(degats), tuple(maisons))
+    return Champ(demi + demi, demi + demi, lieu["saison"], lieu["sol"], lieu["relief"], _PAS_SERVI_M, collines, bois,
+                 eau, pas, colonnes, terrain, hauteurs, place, tuple(degats), tuple(maisons))
 
 
 def _ecarter(bois, rayon) -> tuple:
@@ -308,6 +310,11 @@ def _sol(fiche, cell_id, rang, jour, saison, regles) -> str:
 def champ_du_lieu(fiche_de_carte, cell_id, rang, jour_de_l_annee, regles=None) -> Champ:
     """Le champ du lieu `(cell_id, rang)` au jour donné, d'après la fiche de carte de sa cellule."""
     regles = charger_regles_du_champ() if regles is None else regles
+    return faire_champ(**_formes_du_lieu(fiche_de_carte, cell_id, rang, jour_de_l_annee, regles), regles=regles)
+
+
+def _formes_du_lieu(fiche_de_carte, cell_id, rang, jour_de_l_annee, regles) -> dict:
+    """Les collines, les bois, l'eau et le temps d'un lieu : ce que `faire_champ` met en grille."""
     relief = fiche_de_carte["relief"]
     if relief not in RELIEFS:
         raise BatailleInvalide(f"relief inconnu : {relief!r}")
@@ -329,7 +336,7 @@ def champ_du_lieu(fiche_de_carte, cell_id, rang, jour_de_l_annee, regles=None) -
         eau = _ruisseau(rng, regles, demi_p)
     saison = saison_du_jour(jour_de_l_annee)
     sol = _sol(fiche_de_carte, cell_id, rang, jour_de_l_annee, saison, regles)
-    return faire_champ(collines=collines, bois=bois, eau=eau, saison=saison, sol=sol, relief=relief, regles=regles)
+    return {"collines": collines, "bois": bois, "eau": eau, "saison": saison, "sol": sol, "relief": relief}
 
 
 def _ruisseau(rng, regles, demi_p) -> tuple:

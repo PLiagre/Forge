@@ -109,6 +109,12 @@ def _droits_du_bourg(jour, cell_id):
     return math.fsum(jour.metiers.get(cell_id, {}).get('droits', {}).values())
 
 
+def est_clos(monde, jour) -> bool:
+    """Vrai si le tick de ce jour est passé : seul `jour_courant` écrit, et il n'écrit que le tick en cours. Un jour
+    clos se partage donc sans copie."""
+    return jour.tick < monde.ticks_ecoules
+
+
 def _jours_de_fenetre(monde):
     """Filtre aussi à la lecture : le compteur peut avancer sans écriture."""
     debut = monde.ticks_ecoules - _constantes.FENETRE_FLUX_TICKS
@@ -160,8 +166,9 @@ def flux_de_lieu(monde, cell_id, rang) -> dict:
 class FluxDesLieux(Mapping):
     """cell_id → les mesures de chaque lieu de la cellule sur la fenêtre, par rang.
 
-    La vue copie à sa construction les routes et, de chaque jour de la fenêtre, les parts, la table
-    des récoltes et les déplacements : elle ne suit plus le monde. Les récoltes d'une cellule, elles,
+    La vue copie à sa construction les routes et, du jour en cours, les parts, la table des récoltes et
+    les déplacements ; un jour clos (`est_clos`) ne change plus et se partage : elle ne suit plus le
+    monde. Les récoltes d'une cellule, elles,
     sont partagées avec le jour : le moteur pose une liste neuve par cellule et par tick, et ne la
     réécrit jamais en place. Les trente jours d'une cellule ne se somment qu'à sa première lecture,
     et la somme se garde avec la vue : une publication dont on ne lit qu'une cellule ne paie que
@@ -171,13 +178,14 @@ class FluxDesLieux(Mapping):
         self._lieux = {cid: len(cell.lieux) for cid, cell in monde.cells.items()}
         routes = getattr(getattr(monde, 'routes_des_lieux', None), 'par_cellule', {})
         self._indices = {cid: tuple(entree[0]) for cid, entree in routes.items() if cid in self._lieux}
-        self._jours = tuple(
-            (None if jour.taux is None or jour.recoltes is None
-             else (list(jour.taux), dict(jour.recoltes)),
-             {cid: _droits_du_bourg(jour, cid) for cid in jour.metiers},
-             dict(jour.partis), dict(jour.arrives))
-            for jour in _jours_de_fenetre(monde))
+        self._jours = tuple(self._lire_le_jour(jour, est_clos(monde, jour)) for jour in _jours_de_fenetre(monde))
         self._lus = {}
+
+    @staticmethod
+    def _lire_le_jour(jour, clos) -> tuple:
+        liste, table = (lambda x: x, lambda x: x) if clos else (list, dict)
+        return (None if jour.taux is None or jour.recoltes is None else (liste(jour.taux), table(jour.recoltes)),
+                {cid: _droits_du_bourg(jour, cid) for cid in jour.metiers}, table(jour.partis), table(jour.arrives))
 
     def __getitem__(self, cell_id):
         lignes = self._lus.get(cell_id)

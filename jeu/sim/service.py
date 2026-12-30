@@ -23,7 +23,7 @@ from sim import engine
 from sim.constants import DEFAULT_CLI_SEED
 from sim.engine import tick
 from sim.departs import ration_journaliere, reserve_en_jours
-from sim.foyers import ranger_en_foyers
+from sim.foyers import nombre_de_foyers
 from sim.logement import logement_de
 from sim.ia import jouer_ia, maisons_actives_30j
 from sim.modificateurs import document_des_modificateurs
@@ -266,7 +266,7 @@ def _foyers_du_lieu(cellule) -> dict | int:
     if metiers == -1:
         return -1
     return {
-        metier: {"personnes": personnes, "foyers": ranger_en_foyers(personnes).nombre}
+        metier: {"personnes": personnes, "foyers": nombre_de_foyers(personnes)}
         for metier, personnes in sorted(metiers.items())
     }
 
@@ -463,7 +463,7 @@ class ServeurMonde(ThreadingHTTPServer):
         self._generation_vitesse = 0
         self._arret_horloge = False
         self._tick_en_cours = False
-        self._signature_noms = lambda: (self.world.maisons, tuple((cid, c.area_km2, tuple((l.rang, l.maitre) for l in c.lieux)) for cid, c in sorted(self.world.cells.items())))
+        self._signature_noms = lambda: (self.world.maisons, [(cid, c.area_km2, [(l.rang, l.maitre) for l in c.lieux]) for cid, c in sorted(self.world.cells.items())])
         self._empreinte_noms = self._signature_noms(); self._noms = noms_depuis_monde(self.world, *self._sources_des_noms(), places=self._places_des_lieux())
         self.etat_publie = self._construire_etat(jours_par_seconde, -1)
         self._fil_horloge = threading.Thread(

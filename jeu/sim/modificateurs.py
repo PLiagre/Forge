@@ -350,8 +350,9 @@ def _grandeurs_d_un_lieu(lignes: dict) -> dict:
 def document_des_modificateurs(monde) -> dict:
     """Pour le service et la photographie : les poses, et le détail de chaque lieu touché."""
     poses = sorted(getattr(monde, "modificateurs", ()), key=_ordre)
-    # Les maîtres se lisent une seule fois, et seulement si une pose vise un pays.
-    tenus = _tenus(monde) if any(p.cible[0] == "pays" for p in poses) else None
+    # Les lieux des pays visés se lisent une seule fois, et seulement si une pose en vise un.
+    vises = {p.cible[1] for p in poses if p.cible[0] == "pays"}
+    tenus = _tenus_par(monde, vises) if vises else None
     # Une seule passe sur les poses triées : chaque lieu touché reçoit ses lignes dans l'ordre de
     # l'addition, comme `detail` les lui donnerait, sans retrier les poses pour chacun.
     lignes = {}

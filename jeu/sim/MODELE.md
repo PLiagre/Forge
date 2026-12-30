@@ -25,7 +25,7 @@ part. À chaque tick, dans cet ordre :
 2. **Intentions** (`_appliquer_intentions`) — les intentions en attente
    s'appliquent dans l'ordre du dépôt : un choix de départ devient la maison
    du joueur, une route, une parcelle ou un bâtiment entre au plan en chantier,
-   une guerre se déclare, une armée se lève, reçoit sa route, assiège ou rentre, une paix se
+   une guerre se déclare, une armée se lève, reçoit sa route, assiège, donne l'assaut ou rentre, une paix se
    propose, s'accepte ou se refuse ; une ville
    reçoit sa consigne ; sans cellule ni aléa. Les gestes d'une bataille n'attendent pas le tick : ils
    s'appliquent au dépôt.
@@ -45,7 +45,7 @@ part. À chaque tick, dans cet ordre :
    biens (« Les métiers », « Les consignes »).
    **Guerre** (`guerre.avancer`) — la place assiégée et affamée tombe, les armées
    marchent, mangent et meurent de faim (« La guerre »), puis les armées ennemies qui se rencontrent se
-   battent ou se dérobent (« La rencontre »).
+   battent ou se dérobent (« La rencontre »), et les assauts ordonnés se livrent (« Le siège et l'assaut »).
    **Paix** (`paix.avancer`) — les propositions sans réponse deviennent caduques, les
    guerres finies par conquête ou épuisement sortent du monde (« La paix »).
    **Reprise des écritures extérieures** (`repartir_sur_les_lieux`) — avant le
@@ -180,7 +180,7 @@ Ce que le monde ne sait toujours pas faire, et qu'aucun lot n'a encore ouvert :
   ne font rien une fois achevés ; un bâtiment posé se bâtit à la journée.
 - **décrire un calendrier complet.** La date dérivée ne dit que l'année et le
   rang du jour dans cette année : elle ne porte ni mois, ni semaine, ni fête.
-- **s'allier.** Une maison lève, déclare, marche, assiège, se bat, prend une
+- **s'allier.** Une maison lève, déclare, marche, assiège, se bat, monte à l'assaut, prend une
   place et traite (« La guerre »), mais nul allié n'entre dans une guerre.
 - **vivre le temps qu'il fait.** Le service dit la neige et l'orage (« La saison
   et le temps qu'il fait »), mais ils ne gâtent ni une récolte ni une marche, et
@@ -2668,10 +2668,11 @@ par `World.charger(0)`, jamais une copie, figé hors du ramasse-miettes comme
 `main()` le fait au lancement du service (`regler_le_ramasse_miettes`) : 5
 jours de rodage, 20 chronométrés, puis le réglage est défait. Médiane du tick
 du test du flux sur srv1914711 : 89 à 91 ms, sous 100 ms.
-Un cinquième mesure le jour entier du service, IA et publication comprises, avec
-une bataille de mille contre mille chaque jour, et le rapporte à la vitesse du PC
-par le jour nu joué à côté (`rapport_au_pc`) : 68 à 75 ms, dont une dizaine pour
-la bataille.
+Deux autres mesurent le jour entier du service, IA et publication comprises, et le
+rapportent à la vitesse du PC par le jour nu joué à côté (`rapport_au_pc`) : l'un
+avec une bataille de mille contre mille chaque jour, 77 à 86 ms ; l'autre avec un
+assaut de Chambéry par 5 000 hommes, 81 à 87 ms, dont une trentaine pour l'assaut,
+le sac et le changement de maître.
 Les départs ajoutent leur total une seule fois
 par groupe. La production et le prélèvement lisent et écrivent les paniers
 par les fonctions de `model.py` ;
@@ -4023,7 +4024,10 @@ place (`place_prise`), si, sans vivres, elle a une dette (`armee_affamee`), ou
 si elle a été vaincue ou s'est dérobée à son dernier engagement
 (`armee_battue`, `rencontres.battue`) : renvoyée dès le lendemain, elle ne se
 relève pas tant que la même armée, plus forte, barre la route. Elle marche au
-secours d'une place (`secours_d_une_place`) ; elle ne fait rien quand elle
+secours d'une place (`secours_d_une_place`) ; elle donne l'assaut à la place qu'elle
+assiège (`assaut_d_une_place`), une armée par place, quand ses échelles et ses béliers sont
+prêts et que son capitaine compte au moins `[avis] rapport_de_l_ia` fois ce qui donnerait une
+chance sur deux (« Le siège et l'assaut ») ; elle ne fait rien quand elle
 assiège, ou qu'elle marche par une route libre, tant qu'une guerre l'engage ; à
 un bourg ennemi, elle
 l'assiège (`place_ennemie`) ; sinon elle marche vers la plus proche place
@@ -4034,20 +4038,23 @@ dans le choix : une armée détournée loin peut finir affamée.
 Chaque raison porte
 l'armée, son lieu, ses hommes, ses vivres et sa dette. Les vérifications sont
 celles du dépôt (`verifier_levee`, `lire_declaration`, `verifier_siege`,
-`verifier_marche`) : l'IA ne dépose pas un geste refusé. Un jour sans armée au
+`verifier_marche`, `verifier_assaut`) : l'IA ne dépose pas un geste refusé. Un jour sans armée au
 monde ne lit rien de plus. Mesuré sur la graine
-0, sans joueur : au jour 243, sept guerres, les cinq de 1400, l'Angleterre
+0, sans joueur : au jour 243, six guerres, quatre des cinq de 1400, l'Angleterre
 contre l'Écosse (jour 138, l'hommage réclamé) et la Poméranie contre l'Ordre
-teutonique (jour 196, une terre disputée) ; sept armées levées, de 2 400 hommes
-(la Valachie) à 17 500 (les Ottomans) ; huit guerres au jour 330.
+teutonique (jour 196, une terre disputée). Une armée qui prend sa place par
+l'assaut tient la campagne une dizaine de jours, plus des mois entiers : sept
+assauts sont donnés avant ce jour, par 2 400 hommes (la Valachie) à 17 500 (les
+Ottomans), et il ne reste que deux armées levées.
 
 **La paix** se fait par les trois gestes du joueur (« La paix », décision de
 `sim/paix_ia.py`). Mesuré sur la graine 0, sans joueur, sur 900 jours : le
-premier traité est du jour 407 : la Poméranie, qui a pris des places à l'Ordre
-teutonique, en obtient la terre disputée qui avait ouvert leur guerre.
-L'Angleterre bat l'Écosse au jour 573, la seule bataille livrée, et les deux
-traitent au jour 587, contre du grain. Sept traités s'étalent jusqu'au jour 866 ;
-quatre guerres courent au jour 900.
+premier traité est du jour 211 : la Valachie, qui a pris deux places d'assaut, en
+garde une et reçoit du grain des Ottomans. Au jour 257, la Poméranie garde la
+terre disputée qui avait ouvert sa guerre à l'Ordre teutonique, et l'Angleterre et
+l'Écosse, qui se sont repris la même place, traitent sans rien se céder. Neuf
+traités s'étalent jusqu'au jour 748, quatorze assauts sont donnés, aucune bataille
+rangée ; deux guerres courent au jour 900.
 
 `python3 -m sim.service --ia` (ou `ServeurMonde(…, ia=True)`) active un relevé
 neuf hors de `World`. Sous `verrou_tick`, `jouer_ia` précède chaque tick,
@@ -5115,7 +5122,7 @@ dessinée ») se bâtit lot par lot, depuis la ville elle-même. Chambéry est l
 autre cellule refuse ces gestes. Le château et la ville existent en 1400 (**niveau 1**) ;
 les coûts, les durées, les effets et la carrière sont plausibles (**niveau 2**).
 
-**Quatre gestes**, du joueur ou de l'IA, par le même chemin :
+**Cinq gestes**, du joueur ou de l'IA, par le même chemin :
 
 | intention | champs | ce qu'elle fait |
 |---|---|---|
@@ -5123,6 +5130,7 @@ les coûts, les durées, les effets et la carrière sont plausibles (**niveau 2*
 | `ameliorer_une_maison` | `maison`, `cell`, `lot` | un niveau de plus, sur le même lot, au même usage |
 | `amenager_une_maison` | `maison`, `cell`, `lot`, `usage` | un autre usage pour une maison debout, au même niveau |
 | `agrandir_la_ville` | `maison`, `cell`, `ouvrage` | l'étape suivante de la `forteresse` ou de l'`enceinte` |
+| `reparer_les_murs` | `maison`, `cell` | relever tous les pans et toutes les portes qu'un assaut a abîmés (« Le siège et l'assaut ») |
 
 `cite.juger` dit pourquoi un geste se refuse, dans cet ordre : maison inconnue, cellule sans
 ville dessinée, bourg tenu par une autre maison, ouvrage, lot ou usage inconnu, chantier
@@ -5141,6 +5149,9 @@ ne bâtit ni ne brûle n'y a que le bois que sa scierie a coupé.
 **Une maison brûlée** (`Ruine`) garde son lot, l'usage et le niveau qu'elle avait, et le jour. Personne n'y vit ;
 son effet s'en va avec elle. Son lot se rebâtit comme un lot nu : le bois est à apporter en entier, une part de la
 pierre ressert.
+
+**Une réparation** est un seul chantier pour tous les murs abîmés, en une étape, avec les bras que dit `data/siege.toml`. Elle se
+refuse quand tout tient.
 
 **Un puits** se creuse et se maçonne en un seul chantier (`[puits]`). On n'y loge pas et rien ne s'y bâtit plus. Ce
 qu'il change se lit dans « Le plan compte ».
@@ -5245,7 +5256,8 @@ d'assez de foyers (« Le plan compte ») ; la
 forteresse puis l'enceinte, si le grain couvre une fois et demie tout l'ouvrage ; l'atelier d'un bien
 qui manque un peu ; une maison
 neuve sur le premier lot nu qui n'a pas brûlé, à l'usage que dit le site, si plus de gens arrivent qu'il n'en
-part ; sinon la plus pauvre maison de la ville, et parmi elles la plus exposée au feu. Les autres jours, elle relève
+part ; sinon la plus pauvre maison de la ville, et parmi elles la plus exposée au feu. Les autres jours, elle répare
+ses murs percés (`murs_perces_se_reparent`), puis relève
 ses maisons brûlées à l'usage qu'elles avaient, une par jour et quatre à la fois au plus (`[ia] ruines_a_la_fois`) :
 ces chantiers-là ne comptent pas pour celui du mois. Sa réserve compte les salaires qui restent. Dans la ville du
 joueur, ses syndics suivent les mêmes règles, pour ce qu'il leur a confié (« Les consignes »).
@@ -5257,11 +5269,11 @@ de 1400) et leurs étages, étapes, chantiers (étape en cours, part faite de ch
 arrêt, kilos livrés et sur place, jours et grain qui restent ; `amenagement`, et de chaque étape si elle est
 `prevue`), chantiers déposés, grenier du
 maître et ce qui en est promis, bois et pierre qui restent, effets, `puits` creusés et `ruines` (l'usage, les étages
-qu'elles avaient, depuis combien de jours), `avis` (le feu et la fièvre qui viennent d'arriver, « Le plan compte »).
+qu'elles avaient, depuis combien de jours), `degats` (chaque pan et chaque porte qu'un assaut a abîmés, ce qui en tient encore), `avis` (le feu et la fièvre qui viennent d'arriver, « Le plan compte »).
 `GET /cite/devis?cell=X&maison=M&ouvrage=O[&lot=L][&usage=U]` dit ce que
 coûterait un chantier, ce qu'il changerait et le refus que rendrait le dépôt, ou `null`. `geste` dit
 lequel c'est : `batir` sur un lot nu ; sur un lot bâti, `amenager` si l'usage demandé n'est pas le sien,
-`ameliorer` sinon. Pour un atelier, `atelier` dit ce qu'il ferait à cette place (« Les métiers ») ; pour une
+`ameliorer` sinon ; `reparer` pour les murs (`ouvrage=reparation`). Pour un atelier, `atelier` dit ce qu'il ferait à cette place (« Les métiers ») ; pour une
 maison ou un puits, `endroit` dit ce que cette place vaut et ce que le chantier change autour de lui (« Le plan
 compte »). Une cellule sans ville dessinée reçoit 404. Les deux se lisent sous le verrou du tick.
 
@@ -5600,7 +5612,7 @@ que sa matière, la place ou les bras retiennent.
 
 `sim/livre.py`. `GET /cite/livre?cell=X` rend, au soir du dernier jour, tout ce qu'il faut pour gérer une ville
 dessinée ; il lit, et ne change rien au monde. Chaque ligne porte `lieux`, les endroits dont elle parle : un lot, un
-commun, une porte, un champ, le château. Seuls les bras des champs n'en ont pas.
+commun, une porte, un champ, le château, le pire des murs qu'on répare. Seuls les bras des champs n'en ont pas.
 
 - `bras` : une ligne par métier, puis les chantiers, les malades au lit, et les champs. Leur somme est la population du
   bourg. `renfort` : les foyers que la ville prête à ses ateliers.
@@ -5721,7 +5733,7 @@ sous les armes, toutes armées et levées déposées comptées, plus que
 leurs hommes déjà levés)⌋`, ni plus que `hommes_maximum`. C'est l'échelle de
 1400 : Bar 484 hommes, la Bourgogne 6 900, l'Angleterre 12 500, la France 20 000.
 
-**Les cinq gestes.** Chacun se refuse avec sa raison, sans rien écrire ; un
+**Les gestes.** Chacun se refuse avec sa raison, sans rien écrire ; un
 seul geste par armée et par jour, le dernier donné : déposé avant le tick, un
 ordre remplace celui qui attendait pour la même armée et passe en fin de file,
 pour qu'un siège suive la déclaration de guerre qui l'ouvre. Un refus d'un geste bien formé se lit tel
@@ -5762,6 +5774,8 @@ milliers séparés, virgule décimale, deux décimales au plus). Un refus de for
 - `assieger` (`maison`, `armee`) : refusée pour une armée qui marche encore,
   hors d'un bourg (« pas une place »), devant sa propre place, qui assiège
   déjà, ou si la maison n'est pas en guerre avec le maître du bourg.
+- `donner_l_assaut` (`maison`, `armee`) : l'armée qui assiège une place y monte
+  au tick suivant (« Le siège et l'assaut »).
 - `renvoyer_armee` (`maison`, `armee`) : les vivants rentrent dans leurs lieux
   d'origine, comme paysans, et les vivres restants au grenier.
 
@@ -5807,7 +5821,9 @@ n'écrit rien :
    rentrent pas.
 
 Après la dernière armée, s'il en reste au moins deux, viennent les rencontres
-(« La rencontre »), puis les comptes des sièges levés s'effacent.
+(« La rencontre »), puis les comptes des sièges levés s'effacent. Viennent enfin les
+assauts ordonnés et la journée de travail devant chaque place assiégée (« Le siège et
+l'assaut »).
 
 **Le siège ferme la place.** Tant qu'il tient, aucun grain n'entre dans la
 cellule assiégée (`guerre.places_assiegees`) :
@@ -5895,7 +5911,7 @@ dans l'ordre du maillon (avec une route : son bourg si elle part d'un autre
 lieu, le bourg de chaque cellule de sa route, puis le lieu visé s'il n'est pas
 un bourg ; sans route, le lieu visé dans sa cellule ; vide sans destination),
 à chaque guerre `derniere_avancee` et `s_epuise_le` (« La paix »),
-à chaque bataille le `point` de son lieu,
+à chaque bataille le `point` de son lieu, à chaque siège sa garnison, ses murs et ses travaux (« Le siège et l'assaut »),
 et `point` : la place de son lieu, avancée vers la première étape de la part
 du tronçon déjà faite (`avance_km` sur la longueur de `_troncon_km`, au plus
 toute). La carte la dessine où elle marche sans rien recalculer
@@ -5931,7 +5947,7 @@ refus, sa route, ses `etapes` (les places des bourgs qu'elle traverserait, celle
 que `/guerres` sert une fois l'ordre donné ; vides avec un refus), ses `km` freinés
 de son lieu au bourg de sa cellule puis d'arête en arête, et
 `jours = max(1, ⌈km / km_par_jour⌉)`) ; `assieger` (son
-refus) ; `renvoyer` (son refus, les hommes et les vivres rendus). Une maison
+refus) ; `assaut` (son refus, et l'avis du capitaine) ; `renvoyer` (son refus, les hommes et les vivres rendus). Une maison
 inconnue rend 404, une cellule inconnue 404, une cellule mal écrite 400.
 **Niveau 2** : les jours de marche sont une estimation qui part du lieu de
 l'armée, sans le chemin déjà fait vers sa prochaine étape.
@@ -5943,6 +5959,7 @@ porte de même `guerres`, `treves`, `armees`, `armees_levees`, `prises`,
 `morts_des_armees`, `mange_par_les_armees_kg`, `sieges` (sans `restent`),
 `propositions`, `propositions_deposees`, `paix`, `hommages`, `batailles` (chaque
 résumé avec sa composition, son journal et, ouverte, son pas et ses ordres),
+`degats` (les murs abîmés), `assauts_ordonnes`,
 `commande_ses_batailles` s'il est vrai et `graine`, celle du chargement, si elle
 n'est pas nulle. Un monde chargé porte dès le tick 0 les guerres et les trêves de 1400.
 
@@ -6042,6 +6059,79 @@ les rencontres, la place tombe et la guerre dure. Une preuve `chronometre` :
 `jouer_un_tick()` entier avec l'IA, une bataille de mille contre mille chaque
 jour mesuré, sous `BUDGET_TICK_MS`. Sur le VPS, une bataille de cette taille
 coûte environ 45 ms, dont 38 au pas de la bataille.
+
+### Le siège et l'assaut
+
+`sim/siege.py` et `data/siege.toml` (**niveau 2**). Un siège affame la place ; l'assiégeant peut aussi y monter.
+Le combat est celui de « La bataille », dans la ville même (« L'assaut d'une place »).
+
+**La place** (`siege.entree_de`, le seul endroit qui lise ses murs) est murée par, dans cet ordre : le mur que son
+maître a tracé et achevé, nu, percé d'une porte où passe chaque rue ; dans une ville dessinée, l'étape où en est son
+enceinte, une tour à chaque angle et à chaque porte ; ailleurs, le vieux mur de toute ville de
+`habitants_d_une_ville_muree` habitants au premier jour, avec des tours à partir de
+`habitants_d_une_ville_a_tours`. Les autres sont ouvertes. La forteresse d'une ville dessinée se ferme à partir de
+son étape `forteresse_close`.
+
+**La garnison** est faite de gens du bourg : `part_des_habitants` × habitants × le facteur `levee` du lieu, au plus
+ses paysans ; `part_des_tireurs` tirent, les autres tiennent le mur, avec le courage `courage` et la faim du bourg
+(sa dette, 1 au plafond d'un siège). Le jour de l'assaut, elle quitte le bourg et ses paysans pour une armée de son
+maître (`lever_la_garnison`) ; l'assaut fini, les vivants rentrent chez eux. L'habitant perdu est l'homme tombé.
+
+**Les travaux** (`Siege.travaux`). Depuis le lendemain de la pose du siège, `part_des_hommes` des assiégeants,
+`bras_au_plus` au plus, bâtissent chaque jour devant une ville murée : une échelle pour `hommes_par_echelle`
+hommes, puis un bélier pour `hommes_par_belier` (un au moins), puis une machine pour `hommes_par_machine` (une au
+moins, `machines_au_plus` au plus). Chaque ouvrage demande son bois et ses journées (`[ouvrages]`) ; le bois d'une
+ville dessinée sort de sa futaie, et s'y arrête. Une machine tire `tirs_par_jour` fois par jour sur le pan devant
+lequel l'assaut se rangerait ; percé, elle passe au voisin, jusqu'à `breches_au_plus` brèches.
+
+| ouvrage | bois | journées |
+|---|---|---|
+| échelle | 60 kg | 4 |
+| bélier | 3,5 t | 100 |
+| machine | 14 t | 900 |
+
+**Donner l'assaut** (`donner_l_assaut` : `maison`, `armee`). Se refuse à une armée qui n'assiège rien ; le jour où
+le siège se pose ; `repos_jours` jours après un assaut repoussé ; sans échelle, ni bélier, ni brèche devant un mur
+entier. L'assaut se livre dans le tick, après les rencontres (`rencontres.donner_les_assauts`), un par place :
+toutes les armées qui l'assiègent sans être en guerre avec celle-là y montent. C'est un engagement
+comme un autre (« La rencontre »), qui garde en plus la place telle qu'il l'a trouvée (`Engagement.assaut`) pour
+qu'on le rejoue. Il retient le jour pour un joueur qui commande ses batailles, qu'il attaque ou qu'il défende ; un
+défenseur ne se dérobe pas de ses murs, un assaillant peut renoncer. Une place que personne ne peut garder tombe
+sans combat.
+
+**L'avis du capitaine** (`siege.avis`) dit ce que vaudrait l'assaut avant de le donner : la force menée
+(`rencontres.force_des_armees`), divisée par celle qui donnerait une chance sur deux,
+
+```
+besoin = force de la garnison × hommes pour un défenseur × max(1, (défenseurs / garnison_ordinaire) ^ ¼)
+```
+
+où les hommes pour un défenseur (`[avis]`) valent 0,6 devant une ville ouverte, 1,4 devant un mur entier, 0,65 et 0,4
+devant une et deux brèches (une porte brisée en est une) ; les échelles ou le bélier qui manquent en demandent plus,
+bien plus devant un château qui se ferme, une porte entamée moins. Ces chiffres sont tirés de 7 000 assauts joués sur
+des villes de toutes tailles : au rapport 1, l'assaillant l'emporte une fois sur deux ; à 1,8, neuf fois sur dix.
+Le mot va de « perdu d'avance » à « gagné d'avance ».
+
+**Après l'assaut** (`siege.rendre_la_place`) :
+
+- les pans et les portes abîmés restent dans le monde (`World.degats`, cellule → `Degat` : `genre`, le point,
+  `reste` de 1 à 0, le tick) : un pan de mur percé, une porte brisée ;
+- les maisons brûlées sont des ruines (« La cité »), avec le feu que les fléaux connaissent (« Le plan compte ») ;
+- une place prise passe à l'assiégeant comme par la faim (**la chute**), et `part_du_sac` du grain de son bourg
+  passe dans les chariots de sa plus grosse armée ;
+- un assaut repoussé laisse le siège en place ; les échelles dressées et les béliers menés aux portes sont perdus.
+
+**Réparer** (`reparer_les_murs` : `maison`, `cell`). Dans une ville dessinée, c'est un chantier de plus de « La
+cité », l'ouvrage `reparation` : `breche_m` mètres de courtine par pan percé, `porte_bois_kg` et `porte_journees`
+par porte brisée, à proportion de ce qui manque, la pierre tombée resservant (`ressert`). Un pan abîmé après
+l'ouverture du chantier attend le suivant. Ailleurs, le bourg relève seul ses murs, `bras` paysans par jour payés au
+grenier de son maître. Une place assiégée attend.
+
+**Ce que `/guerres` en sert** : chaque siège porte en plus `garnison`, `muree`, `murs_m`, `breches` et `travaux`
+(`echelles, beliers, machines, faites, bois_kg, x_m, y_m, dernier_assaut, ouvrage, bras, jours_restants`) ; un
+engagement porte `assaut` (`muree, echelles, beliers, machines, breches`, puis `dommages` : `pans, portes, brulees,
+sac_kg`). Dans `/guerres/ordres`, chaque armée porte `assaut: {refus, avis}`, `avis` valant `null` hors d'un siège ou
+`{cle, mot, rapport, hommes, garnison, pret}`.
 
 ### La paix
 
@@ -6417,10 +6507,118 @@ change pas d'un pas à l'autre : seul `/bataille` suit les pas.
 | `ordonner_aux_troupes` (`maison`, `bataille`, `ordres`) | `ordres` : `[{troupe, ordre, x_m, y_m, face, front_m, cible}]`, appliqués au pas suivant ; tout ou rien, le refus dit lequel (« ordre 2 : … ») ; refusé tant que la bataille est confiée |
 | `confier_bataille` (`maison`, `bataille`, `confiee`) | vrai : le capitaine reprend toutes les troupes, et les ordres qu'aucun pas n'a joués s'oublient ; faux : le joueur les reprend |
 
+Avec `--epreuve`, horloge arrêtée, le service monte de quoi essayer un combat sans attendre une guerre
+(`sim/montages.py`) ; la suite se joue au jour suivant par les règles du monde. Les hommes se lèvent parmi les
+habitants, leurs vivres sortent du grenier de leur maison, et rien ne s'écrit quand le montage se refuse (400, et sa
+raison) :
+
+| route | ce qu'elle monte |
+|---|---|
+| `POST /epreuve/bataille?hommes=N&adversaires=M[&role=assaillant\|defenseur][&cell=C][&ennemie=H]` | une armée du joueur et une armée ennemie au même bourg |
+| `POST /epreuve/siege?assaillants=N&jours=J[&role=…][&cell=C][&defenseurs=D][&ennemie=H]` | un siège vieux de `J` jours, avec ce qu'on y aurait bâti ; défenseur, le joueur reçoit l'assaut au jour suivant |
+
 **Niveau 3, pas simulé** : l'homme seul et son arme, les chefs sur le champ et
 leur mort, les renforts, la poursuite au-delà du champ, les prisonniers, le
 camp et les bagages, la météo qui change pendant la bataille, les munitions
-qu'on va chercher, les villes et les fortifications.
+qu'on va chercher.
+
+## L'assaut d'une place
+
+`sim/place.py` (la ville vue de l'assaillant), `sim/assaut.py` (ce qu'elle change au combat),
+`sim/capitaine_d_assaut.py` (les ordres de l'IA) et les sections `[assaut]` et `[capitaine_d_assaut]` de
+`data/bataille.toml` (**niveau 2**).
+
+C'est la même bataille : mêmes troupes, mêmes coups, mêmes traits, même peur, même journal, même document. Un champ
+qui porte une `place` en fait un assaut ; sans place, pas un pas ne diffère.
+
+### La place
+
+`place.dresser(Entree)` fait d'une ville ce qu'un assaut trouve devant lui :
+
+- des **pans** de mur, d'un sommet du contour au suivant, avec leurs tours. On n'aborde pas un pan devant lequel le
+  sol monte de plus de 35 % ;
+- des **portes**, avec ou sans tour, et celle du château qui se ferme ;
+- des **voies** : les rues du plan, le couloir au pied du mur, dedans, et l'anneau, dehors. Une rue qui finit près du
+  mur rejoint le couloir ; aucun couloir ne traverse une maison.
+
+Une ville dessinée donne son contour, ses portes, ses rues, ses maisons et son relief. Les autres prennent un tracé
+simple, le même à chaque fois : 450 habitants par hectare, un sommet tous les 90 m, de deux à cinq portes, une rue de
+la place à chacune, une ou deux rues en anneau, et des maisons qui les bordent.
+
+Le champ est la ville et 450 m de campagne autour. Le relief, les bois et l'eau d'une ville sans site sont ceux de
+son lieu (« Le champ »), tenus hors des murs.
+
+### Où l'on se tient, par où l'on passe
+
+Une troupe est `dehors`, où elle marche où elle veut sans traverser la ville ; `dedans`, en colonne large comme sa rue
+et longue de 45 m au plus ; ou sur un `mur`, étendue sur son pan. On presse le pas (× 1,5).
+
+- **L'échelle.** Une troupe au pied d'un pan en dresse une tous les 4 m. En haut de chacune, un homme fait face à deux
+  défenseurs que le parapet triple et que chaque tour renforce encore ; ses coups valent 0,4. Pan vide, il passe
+  0,2 homme par échelle et par seconde.
+- **La porte** résiste à 36 000 secondes d'un homme au bélier, 40 y poussent ; à 30 % de cela sans tour ; quatre fois
+  plus longtemps à la hache. Vingt défenseurs au plus la gardent du dessus.
+- **Du dedans**, qui atteint une porte que nul ne garde l'ouvre aux siens en 20 s.
+- **La brèche** s'ouvre d'un bloc quand le pan ne vaut plus rien. Les machines tirent aussi pendant l'assaut, une
+  pierre toutes les cinq minutes : elle use le mur, tue et effraie sur le pan.
+- **Les traits.** Les créneaux en arrêtent 70 %, chaque tour ajoute aux siens, et le mur (8 m) donne sa hauteur.
+- **Le feu.** Une troupe libre brûle une maison toutes les 250 s, debout et à moins de 25 m d'elle.
+
+### Quand la ville tombe
+
+La garnison s'effraie, 2 % par seconde, quand l'ennemi tient la place depuis 60 s avec au moins un homme dans la ville
+pour deux défenseurs ; quand il en a cinq pour un ; ou quand il ne reste en ordre que 40 % de ses hommes. Qui est
+derrière la porte close du château ne s'effraie pas : il faut encore l'enfoncer, elle vaut une demi-porte de ville
+par étape de la forteresse. La nuit sauve la place.
+
+### Le capitaine devant une place
+
+- **L'assaillant** se range devant le pan le plus abîmé, le plus près d'une porte faible, en terrain plat. Rien
+  d'ouvert : le bélier à la porte la plus faible, 60 % de son infanterie aux échelles, en deux points qui obligent la
+  garnison à se partager, ses tireurs en face, le reste hors de portée. Dès qu'un passage s'ouvre, il y entre ;
+  dedans, il charge ce qu'il voit, ouvre une porte aux siens, prend la place, puis trois troupes vont à la porte du
+  château et les autres tiennent la ville. Il renonce à 35 % de pertes si rien n'est ouvert, à 50 % s'il n'a plus le
+  nombre.
+- **Le défenseur** garnit les pans devant l'ennemi, laisse un guet sur le reste du tour (un homme pour 10 m de mur),
+  garde un quart de ses piétons en réserve, une troupe au château qui se ferme. Il porte la réserve aux pans menacés,
+  ferme les brèches et les portes à demi enfoncées, contre-attaque dans les rues, et gagne le château quand il y a dans
+  la ville sept ennemis pour dix des siens. Il ne poursuit personne dans la campagne.
+
+Trois ordres de plus, du joueur comme du capitaine : `garnir` un pan, `escalader` un pan, `enfoncer` une porte
+(`cible` : son rang). `refus` dit pourquoi un ordre ne se peut pas.
+
+### Ce que le document ajoute
+
+| champ | contenu |
+|---|---|
+| `champ.place` | `nom, dessinee, muree, habitants, contour, pans [{pan, a, b, tours, abordable}], portes [{porte, x_m, y_m, nom, tour, chateau, face}], voies [{voie, genre, largeur_m, points}], coeur, refuge, maisons`, et `degats` au départ, `[genre, rang, reste]` |
+| `troupes[].origine` | le lieu dont viennent ses hommes |
+| `deroulement[].place` | `degats, ouvertes` (les portes ouvertes du dedans), `echelles` qui restent, `brulees`, leur nombre, `coeur_tenu_s` |
+| `deroulement[].troupes[]` | en plus, `lieu, voie, pan, echelles, franchis` |
+| `faits` | en plus, `escalade, porte_brisee, breche, porte_ouverte, feu` |
+
+**Ce que les murs valent**, sur 7 000 assauts : la part des prises selon le nombre d'assaillants pour un défenseur.
+
+| devant | de 0,6 à 1 | de 1 à 1,5 | de 1,5 à 2 | de 2 à 3 | de 3 à 4 | de 4 à 6 | de 6 à 9 |
+|---|---|---|---|---|---|---|---|
+| un mur à tours | 5 % | 21 % | 52 % | 84 % | 96 % | 95 % | 100 % |
+| un mur nu | 5 % | 29 % | 49 % | 90 % | 100 % | 98 % | 100 % |
+| une brèche ouverte | 39 % | 76 % | 98 % | 98 % | 100 % | 100 % | 100 % |
+| deux brèches | 82 % | 94 % | 100 % | 99 % | 100 % | 100 % | 100 % |
+| Chambéry, les murs de 1400 | 26 % | 46 % | 64 % | 81 % | 92 % | 84 % | 87 % |
+| Chambéry, les faubourgs murés | 0 % | 0 % | 20 % | 18 % | 46 % | 48 % | 80 % |
+
+Le château compte : 3 300 hommes sans bélier, par une brèche ouverte, contre 1 311 défenseurs, prennent Chambéry à chaque
+fois, en treize minutes si le château ne se ferme pas, en cinquante s'il se ferme (étape 2), et jamais quand il est achevé
+(étape 5).
+
+**Les preuves** : `sim/tests/test_place.py`, `sim/tests/test_assaut.py`, `sim/tests/test_siege.py`,
+`sim/tests/test_montages.py`. Un jour d'assaut de Chambéry tient le budget du jour (`test_un_jour_d_assaut_tient_le_budget`).
+
+**Niveau 3, pas simulé** : la mine et la sape, l'huile et la poix, la barbacane et le fossé, les sorties d'une
+garnison pendant le siège, la tour roulante, le canon qui n'est qu'une machine, l'eau et les vivres du château, le
+pillage maison par maison, les prisonniers, les femmes et les enfants pendant l'assaut, l'homme qui tombe de
+l'échelle.
 
 ## Le moteur sans état caché
 
