@@ -41,6 +41,8 @@ OUVRAGES = ECHELLE, BELIER, MACHINE = ("echelle", "belier", "machine")
 _MEME_ENDROIT_M = 2.0
 # Une porte prend le nom du côté où elle regarde : du biais, quand l'autre côté compte pour plus de tant.
 _DE_BIAIS = 0.42
+# Combien de murs tracés gardent leurs portes d'une lecture à l'autre.
+_MURS_GARDES = 64
 
 
 def _texte(valeur, ou):
@@ -120,15 +122,24 @@ def _nom_de_porte(x, y) -> str:
     return f"Porte {ns}-{'Est' if x > 0 else 'Ouest'}"
 
 
+@functools.lru_cache(maxsize=_MURS_GARDES)
+def _portes_du_trace(contour, rues, premiere) -> tuple:
+    """Les portes d'un mur tracé : un point par rue qui le passe, celles du plan et celles de la ville de 1400, dont
+    `premiere` est l'entrée. Bâtir cette ville est long : la même entrée ne se relit pas."""
+    de_1400 = () if premiere is None else _ville1400.base_de_l_entree(*premiere)["rues"]
+    portes = portes_de_l_enceinte(contour, (), [*({"largeur_m": None, "points": points} for points in rues), *de_1400])
+    return tuple((x, y, _nom_de_porte(x, y), False) for x, y in dict.fromkeys(tuple(p["point"]) for p in portes))
+
+
 def _mur_trace(monde, cell_id) -> tuple | None:
     """Le mur que le maître de la ville a tracé et achevé : nu, percé d'une porte où passe chaque rue."""
     plan = monde.plans.get(cell_id)
     trace = None if plan is None else plan.enceinte
     if trace is None or trace.en_chantier:
         return None
-    portes = portes_de_l_enceinte(trace.contour, plan.rues, _ville1400.base_de_cellule(monde, cell_id)["rues"])
-    points = dict.fromkeys(tuple(p["point"]) for p in portes)
-    return tuple(tuple(p) for p in trace.contour), True, False, tuple((x, y, _nom_de_porte(x, y), False) for x, y in points)
+    contour, rues = tuple(map(tuple, trace.contour)), tuple(tuple(map(tuple, rue.points)) for rue in plan.rues)
+    premiere = None if monde.populations_bourg_amorcage is None else _ville1400.entree_de_la_base(monde, cell_id)
+    return contour, True, False, _portes_du_trace(contour, rues, premiere)
 
 
 def _mur_du_site(ville, etape) -> tuple:
@@ -153,7 +164,7 @@ def entree_de(monde, cell_id) -> Entree:
     maisons, ouverte de partout.
     """
     regles, ville = charger_regles(), _cite.lire_cite(monde, cell_id)
-    habitants = max(regles.place["habitants_au_moins"], monde.populations_bourg_amorcage.get(cell_id, 0))
+    habitants = max(regles.place["habitants_au_moins"], (monde.populations_bourg_amorcage or {}).get(cell_id, 0))
     mur = _mur_trace(monde, cell_id)
     muree = mur is not None
     if mur is None and ville is not None:

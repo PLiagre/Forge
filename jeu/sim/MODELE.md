@@ -4230,9 +4230,10 @@ pour chaque cellule, la population du lieu de rang 0 juste après
 `cell_id → entier`. Cette population dépend de la graine, parce que
 `_seed_population` tire sa variation au fil des cellules ; sans la garder,
 rien ne se recalcule à l'identique. L'attribut est posé comme
-`attribution_villes` : hors de `to_dict`, jamais lu par le tick, ni par
+`attribution_villes` : hors de `to_dict`, jamais lu par
 Chantiers, Ateliers, le logement ou les empreintes. Intentions la lit pour le
-refus des gestes, et le service la sert dans `/plan`.
+refus des gestes, le service la sert dans `/plan`, et le siège y prend la taille
+du vieux mur et les rues qui percent un mur tracé (`siege.entree_de`).
 Un `World` construit à la main le porte à `None`. `base_de_cellule` lève
 alors `BaseAbsente`, qui nomme la cause et la cellule : la base est
 déclarée absente, jamais devinée. Dans ce monde sans amorçage, le dépôt
@@ -4255,7 +4256,8 @@ L'IA éprouve sa route par la même garde avant de proposer, sans écrire au
 monde ni tirer d'aléa. Le dépôt ne garde aucun cache dans le monde.
 Le service calcule et sérialise la base une fois par cellule à sa première
 lecture, sous un verrou distinct du tick, puis assemble ses octets figés
-avec ceux des gestes. Le tick ne calcule ni ne sérialise de maison de base.
+avec ceux des gestes. Le tick ne sérialise aucune maison de base, et n'en calcule
+que pour assiéger une ville au mur tracé, une fois par mur (`_portes_du_trace`).
 Le même cache prépare `occupation.base` : `{rang, foyers}` dans l'ordre de `base.maisons`. Toutes les places initiales sont habitées dernier foyer incomplet compris, sans réaffectation selon la population courante ni changement du logement ou des sans-logis.
 `/occupation` refuse un `cell` absent, vide, répété ou non entier (400), inconnu (404), et une base absente par `BaseAbsente`, avec cellule et cause (500). Une cellule valide sans habitants peut publier des listes vides et des zéros mesurés.
 Restent de niveau 3 : découper le long d'une rue de base, démolir ou déplacer

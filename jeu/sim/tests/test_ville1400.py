@@ -666,7 +666,7 @@ def test_base_lecteurs_et_regle_de_refus():
     def verifier(liste):
         modules, lecteurs, _, importeurs = _parcourir(liste)
         assert modules > 0, "échantillon vide"
-        assert set(lecteurs + importeurs) == {"ville1400.py", "intentions.py", "service.py"}
+        assert set(lecteurs + importeurs) == {"ville1400.py", "intentions.py", "service.py", "siege.py"}
     verifier(sources)
     with pytest.raises(AssertionError):
         verifier([*sources, ("engine.py", "from sim.ville1400 import base_de_cellule\n")])

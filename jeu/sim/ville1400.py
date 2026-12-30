@@ -472,8 +472,9 @@ def _directions_terre(monde, cell_id):
     return tuple(voisines.items())
 
 
-def base_de_cellule(monde, cell_id):
-    """Ville de 1400 de la cellule, lue sur l'amorçage et l'adjacence."""
+def entree_de_la_base(monde, cell_id) -> tuple:
+    """`(cell_id, population, directions)` : tout ce dont la ville de 1400 dépend, lu sur l'amorçage et l'adjacence ;
+    une ville dessinée ne dépend pas de ses voisines."""
     populations = monde.populations_bourg_amorcage
     if populations is None:
         raise BaseAbsente(
@@ -482,13 +483,22 @@ def base_de_cellule(monde, cell_id):
         )
     if cell_id not in populations:
         raise BaseAbsente(f"cellule {cell_id} : inconnue du monde amorcé")
-    site = site_de(cell_id)
-    if site is None:
-        base = base_d_une_population(populations[cell_id], _directions_terre(monde, cell_id))
+    return cell_id, populations[cell_id], _directions_terre(monde, cell_id) if site_de(cell_id) is None else None
+
+
+def base_de_l_entree(cell_id, population, directions):
+    """Ville de 1400 d'après son entrée : la même entrée rend la même ville."""
+    if directions is None:
+        base = site_de(cell_id).base(ranger_en_foyers(population).nombre)
     else:
-        base = site.base(ranger_en_foyers(populations[cell_id]).nombre)
+        base = base_d_une_population(population, directions)
     base["cell_id"] = cell_id
     return base
+
+
+def base_de_cellule(monde, cell_id):
+    """Ville de 1400 de la cellule, lue sur l'amorçage et l'adjacence."""
+    return base_de_l_entree(*entree_de_la_base(monde, cell_id))
 
 
 def base_dense_de_cellule(monde, cell_id, n_maisons):

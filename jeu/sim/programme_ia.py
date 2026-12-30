@@ -18,7 +18,7 @@ def _sortie(angle, demi):
     """Point du bord de la place carrée et sa direction.
 
     Même construction que ``ville1400._sortie``. Ce module ne l'importe pas :
-    le plan de base n'admet comme importeurs que ville1400, intentions et service.
+    le plan de base n'admet comme importeurs que ville1400, intentions, siege et service.
     """
     ux, uy = math.cos(angle), math.sin(angle)
     portee = max(abs(ux), abs(uy))

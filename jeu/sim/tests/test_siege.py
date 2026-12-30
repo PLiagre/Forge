@@ -21,7 +21,7 @@ from dataclasses import replace
 import pytest
 
 import sim.constants as c
-from sim import bataille as B, cite as C, engine, guerre as G, ia, modificateurs as M, rencontres as R, siege as S
+from sim import bataille as B, cite as C, engine, guerre as G, ia, modificateurs as M, rencontres as R, siege as S, ville1400 as _ville1400
 from sim.intentions import IntentionRefusee, recevoir_intention
 from sim.model import lire_stock_marchandise
 from sim.place import PAN, PORTE, dresser
@@ -524,7 +524,7 @@ def test_un_monde_sans_siege_n_en_porte_rien(depart, repoussee):
 
 # --- Quels murs ---------------------------------------------------------------------------------
 
-def test_le_mur_que_le_joueur_a_trace_est_celui_qu_on_assaille(depart):
+def test_le_mur_que_le_joueur_a_trace_est_celui_qu_on_assaille(depart, monkeypatch):
     monde = copy.deepcopy(depart)
     carre = [[-86, -86], [86, -86], [86, 86], [-86, 86]]
     vieux = S.entree_de(monde, ZAB)
@@ -544,6 +544,14 @@ def test_le_mur_que_le_joueur_a_trace_est_celui_qu_on_assaille(depart):
     assert all(nom.startswith("Porte de") or nom.startswith("Porte du") for _x, _y, nom, _tour in entree.portes)
     place = dresser(entree)
     assert place.longueur_des_murs == pytest.approx(4 * 172) and not any(p.tours for p in place.pans)
+    # Bâtir la ville de 1400 pour y lire ses rues est long : un siège la relit chaque jour sans la rebâtir ; une rue de
+    # plus perce le mur, et la fait relire.
+    vrai, lues = _ville1400.base_de_l_entree, []
+    monkeypatch.setattr(_ville1400, "base_de_l_entree", lambda *premiere: lues.append(premiere) or vrai(*premiere))
+    assert S.entree_de(monde, ZAB) == entree and not lues
+    plan = monde.plans[ZAB]
+    monde.plans[ZAB] = replace(plan, rues=[*plan.rues, replace(plan.rues[0], identifiant=plan.rues[0].identifiant + 1, points=[(10.0, 0.0), (10.0, 120.0)])])
+    assert set(S.entree_de(monde, ZAB).portes) == {*entree.portes, (10.0, 86.0, "Porte du Nord", False)} and len(lues) == 1
 
 
 def test_la_ville_dessinee_suit_ses_etapes_et_les_autres_leurs_habitants(depart):

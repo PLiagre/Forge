@@ -21,21 +21,33 @@ def _croisement(a, b, p, q):
     return t if 0 <= t <= 1 and 0 <= u <= 1 else None
 
 
+def _boite(a, b) -> tuple:
+    """`(ouest, est, sud, nord)` d'un segment."""
+    (ax, ay), (bx, by) = a, b
+    return (ax, bx, *((ay, by) if ay < by else (by, ay))) if ax < bx else (bx, ax, *((ay, by) if ay < by else (by, ay)))
+
+
+def _exact(point) -> tuple:
+    return Fraction(point[0]), Fraction(point[1])
+
+
 def _segments(points):
-    exacts = [(Fraction(x), Fraction(y)) for x, y in points]
-    return [(a, b) for a, b in zip(exacts, exacts[1:]) if a != b]
+    return [(*_boite(a, b), a, b) for a, b in zip(points, points[1:]) if a[0] != b[0] or a[1] != b[1]]
 
 
 def portes_de_l_enceinte(contour, rues_du_plan, rues_de_base):
     """Portes triées : un point par croisement du contour bouclé avec l'axe d'une rue."""
-    sommets = [(Fraction(x), Fraction(y)) for x, y in contour]
     axes = [("plan", rue.identifiant, rue.largeur_m, _segments(rue.points)) for rue in rues_du_plan]
     axes += [("base", rang, rue["largeur_m"], _segments(rue["points"])) for rang, rue in enumerate(rues_de_base)]
     trouvees = {}
-    for rang_cote, (a, b) in enumerate(zip(sommets, (*sommets[1:], sommets[0]))):
+    for rang_cote, (depart, bout) in enumerate(zip(contour, (*contour[1:], contour[0]))):
+        (ouest, est, sud, nord), a, b = _boite(depart, bout), _exact(depart), _exact(bout)
         for source, identifiant, largeur, segments in axes:
-            for p, q in segments:
-                t = _croisement(a, b, p, q)
+            for gauche, droite, bas, haut, p, q in segments:
+                # Deux boîtes séparées n'ont aucun point commun : l'exact ne se calcule qu'entre voisins.
+                if gauche > est or droite < ouest or bas > nord or haut < sud:
+                    continue
+                t = _croisement(a, b, _exact(p), _exact(q))
                 if t is None:
                     continue
                 x, y = a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])
