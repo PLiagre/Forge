@@ -83,6 +83,44 @@ def marche(bas, haut, x):
     return t * t * (3 - 2 * t)
 
 
+# ---------- La barbe ----------
+
+# Ses bords, en degrés autour de la tête, du milieu du visage (0) à l'oreille : en haut, sous le nez, au coin de la bouche, sur la joue
+# puis à la patte ; en bas, sur le cou, sous la mâchoire.
+TOUR = (0, 6, 11, 17, 24, 32, 45, 60, 75, 90, 110)
+HAUT = (1.5605, 1.5620, 1.5610, 1.5580, 1.5550, 1.5555, 1.5625, 1.5755, 1.5950, 1.6200, 1.6300)
+BAS = (1.4720, 1.4720, 1.4725, 1.4740, 1.4775, 1.4830, 1.4950, 1.5110, 1.5280, 1.5450, 1.5650)
+
+
+def meches(p, *finesses):
+    """Le relief de mèches, de −1 à 1 : elles tombent sur les joues et le menton, et partent du nez dans la moustache. `finesses` :
+    pour chacune, sa part, ses mailles par mètre en travers et le long d'une mèche."""
+    x, z, angle = np.abs(p[:, 0]), p[:, 2], np.arctan2(p[:, 0], -p[:, 1])
+    tour, zero, ondule = np.abs(angle), np.zeros(len(p), np.float32), 0.0034 * bruit(p, (34, 34, 52), 0)
+    tombent = np.column_stack([angle * 0.075 - np.sign(p[:, 0]) * 0.45 * (z - 1.54) * marche(0.35, 1.0, tour) + ondule, zero, z])
+    partent = np.column_stack([z + 0.42 * x + 0.5 * ondule, zero, p[:, 0]])
+    ici = marche(1.546, 1.552, z) * marche(0.46, 0.30, tour)
+    return sum(k * ((1 - ici) * bruit(tombent, (large, 1, long_), n % 4) + ici * bruit(partent, (large, 1, long_), n % 4)) for n, (k, large, long_) in enumerate(finesses, 1))
+
+
+def barbe(p, s, peau):
+    """La distance d'une barbe courte : des poils de plus en plus épais de ses bords au menton, d'où ils pendent, et une moustache qui
+    couvre la lèvre d'en haut. La lèvre d'en bas reste nue."""
+    x, y, z = s.T
+    tour = np.abs(np.arctan2(p[:, 0], -y))
+    degres, m = np.degrees(tour), meches(p, (0.55, 130, 15), (0.33, 290, 32), (0.22, 560, 50))
+    touffes = bruit(p, (38, 38, 24), 3)
+    levre = np.where(y < -0.055, (np.hypot(x / 0.0165, (z - 1.5412) / 0.0044) - 1) * 0.0044, 1)
+    bord = np.minimum(np.minimum(np.interp(degres, TOUR, HAUT) - z, z - np.interp(degres, TOUR, BAS)), (1.72 - tour) * 0.07) + 0.0035 * m + 0.0020 * touffes
+    bord = np.minimum(bord, levre + 0.0006 * m).astype(np.float32)
+    epais = 0.0060 + 0.0050 * marche(1.565, 1.520, z) + 0.0012 * touffes
+    poils = peau - fondre(epais * (1 + 0.20 * m), 0.55 * bord, 0.012)
+    pend = boule(s, (0, -0.0580, 1.503), (0.0390, 0.0415, 0.0380)) - 0.0020 * m - 0.0024 * touffes + 0.007 * np.maximum(m, 0) * marche(1.488, 1.468, z)
+    poils = fondre(poils, pend, 0.020)
+    moustache = np.minimum(boudin(s, (0.0035, -0.0945, 1.5575), (0.0205, -0.0885, 1.5515), 0.0042, 0.0060), boudin(s, (0.0205, -0.0885, 1.5515), (0.0335, -0.0765, 1.5375), 0.0060, 0.0042))
+    return fondre(poils, moustache - 0.0012 * m, 0.005)
+
+
 # ---------- Le corps ----------
 
 class Mannequin:
@@ -119,6 +157,11 @@ class Mannequin:
             r.append([x * large, y * large, z])
         return np.array(r)
 
+    def part_du_visage(self, p):
+        """Ce que chaque point a de part au visage, de 0 à 1 : le devant de la tête, sa barbe et le bord de sa coiffe."""
+        q, _ = self.au_repere(p)
+        return marche(-0.015, -0.045, q[:, 1]) * marche(1.445, 1.470, q[:, 2]) * marche(1.69, 1.66, q[:, 2])
+
     def champ(self, p, fin=True):
         """La distance de chaque point à la surface, et la matière qu'on y trouve. `fin` : avec les petits plis."""
         q, large = self.au_repere(p)
@@ -153,7 +196,7 @@ class Mannequin:
         if f["coiffe"] == "cheveux":
             visage = fondre(visage, boule(s, (0.0755, 0.012, 1.590), (0.0085, 0.017, 0.028)), 0.008)
         cou = boudin(s, (0, 0.020, 1.38), (0, 0.004, 1.54), 0.056 if not femme else 0.049, 0.050 if not femme else 0.044)
-        peau = fondre(visage, cou, 0.022)
+        peau = tete_nue = fondre(visage, cou, 0.022)
         devant = gestes.unite(np.array([0, -1.0, 0]) + main * main[1]).astype(np.float32)
         dehors = np.cross(devant, main).astype(np.float32)  # le dos de la main
         paume = bloc(s, bras[2] + main * 0.050, (main, devant, dehors), (0.047, 0.040, 0.0135), 0.012)
@@ -258,10 +301,16 @@ class Mannequin:
         # ---------- La tête : chaperon, voile, cale, cheveux ----------
         ouvert = boule(s, (0, -0.122, 1.578), (0.066, 0.086, 0.086))
         chaperon, cheveux = loin, loin
+        poils = loin
+        if f["barbe"]:
+            poils = barbe(p, s, tete_nue)
+            ouvert = fondre(ouvert, boudin(s, (0, -0.098, 1.536), (0, -0.100, 1.484), 0.060, 0.042), 0.02)
         if f["coiffe"] == "chaperon":
             tete = boule(s, (0, 0.022, 1.622), (0.096, 0.118, 0.116))
             tete = fondre(tete, boudin(p, (0, 0.10, 1.690), (0.012, 0.155, 1.655), 0.040, 0.026), 0.05)
             tete = fondre(tete, boudin(s, (0, 0.022, 1.42), (0, 0.010, 1.55), 0.092, 0.086), 0.04)
+            # Il couvre les joues et leur barbe, qui sort par son ouverture.
+            tete = fondre(tete, np.minimum(tete_nue, poils) - 0.005, 0.010)
             tete = np.maximum(tete, -ouvert + 0.0)
             tete = fondre(tete, np.maximum(np.abs(ouvert) - 0.008, boule(s, (0, 0.022, 1.622), (0.106, 0.128, 0.122))), 0.008)  # l'ourlet du visage
             cornette = np.minimum(boudin(p, (0.012, 0.155, 1.655), (0.030, 0.168, 1.52), 0.026, 0.017), boudin(p, (0.030, 0.168, 1.52), (0.034, 0.158, 1.33), 0.017, 0.013))
@@ -303,11 +352,7 @@ class Mannequin:
                 cale = np.maximum(cale, 1.548 - z + 0.25 * np.maximum(0, -y - 0.01))
                 cale = np.minimum(cale, np.maximum(np.abs(boule(s, (0, -0.020, 1.590), (0.080, 0.062, 0.088))) - 0.0035, np.maximum(np.abs(y + 0.022) - 0.006, z - 1.60)))  # les deux brides, nouées sous le menton
                 chaperon = cale + 0.0014 * bruit(p, (18, 18, 18), 3)
-        if f["barbe"]:
-            poils = fondre(boule(s, (0, -0.050, 1.528), (0.050, 0.050, 0.044)), boule(s, (0.034, -0.020, 1.545), (0.030, 0.045, 0.040)), 0.02)
-            poils = np.maximum(poils, -boule(s, (0, -0.105, 1.553), (0.024, 0.032, 0.0115)))
-            poils = np.minimum(np.maximum(poils, z - 1.556), boudin(s, (0, -0.0915, 1.5575), (0.024, -0.081, 1.5490), 0.0052, 0.0042))
-            cheveux = np.minimum(cheveux, poils + 0.0022 * bruit(p, (70, 70, 28), 1) + 0.0015)
+        cheveux = np.minimum(cheveux, poils)
         return [peau, cheveux, chaperon, robe, chausses, cuir, laiton]
 
     # ---------- Les os de chaque sommet ----------
@@ -344,6 +389,8 @@ class Mannequin:
             nom, ou = etages[k]
             demi = 0.025 if nom in ("Head", "Neck") else 0.06
             la = marche(ou - demi, ou + demi, z)
+            if nom == "Head" and self.fiche["barbe"]:  # une barbe suit la tête, plus bas que le menton, et le bord du chaperon la suit
+                la = np.maximum(la, marche(-0.030, -0.060, p[:, 1]) * np.where(qui == CHEVEUX, 1, marche(1.450, 1.480, z)))
             tronc[:, RANG[nom]] = reste * la
             reste = reste * (1 - la)
         tronc[:, RANG["Hips"]] = reste
@@ -473,8 +520,8 @@ PEINTURE = {PEAU: (0.560, 0.380, 0.285), CHEVEUX: (0.045,) * 3, CHAPERON: (0.214
 
 
 def peindre(m: Mannequin, p, fil):
-    """La couleur, la normale, la rugosité et l'occlusion de points de la surface, et la matière de chacun. `fil` : la trame du
-    drap en ces points, autour de 1."""
+    """La couleur, la normale, la rugosité et l'occlusion de points de la surface, la matière de chacun, et ce que ses poils ont de part
+    dans sa couleur. `fil` : la trame du drap en ces points, autour de 1."""
     q, _ = m.au_repere(p)
     s = np.column_stack([np.abs(q[:, 0]), q[:, 1], q[:, 2]])
     qui = m.champ(p)[1]
@@ -512,6 +559,22 @@ def peindre(m: Mannequin, p, fil):
     rugosite = np.where(peau & (blanc[:, 0] > 0.5), 0.25, rugosite)
     meche = 1 + 0.45 * np.sin(np.arctan2(q[:, 0], -q[:, 1]) * 70 + 16 * bruit(q, 14, 1)) * 0.6 + 0.3 * bruit(q, (160, 160, 30), 2)
     c = np.where((qui == CHEVEUX)[:, None], c * np.clip(meche, 0.35, 1.9)[:, None] * (0.5 + 0.5 * ombre)[:, None], c)
+    poils = (qui == CHEVEUX).astype(np.float32)
+    if m.fiche["barbe"]:
+        # Vers ses bords une barbe s'éclaircit : la peau se voit entre les mèches, puis sous des poils ras.
+        la = np.isin(qui, (PEAU, CHEVEUX)) & (q[:, 1] < 0.02) & (q[:, 2] > 1.44) & (q[:, 2] < 1.61)
+        n[la] = gradient(m, p[la], 0.0005)
+        parts, brins = m.parts(q[la], True), meches(q[la], (0.5, 290, 32), (0.5, 560, 50))
+        epais = parts[PEAU] - parts[CHEVEUX]
+        levre = np.exp(-(np.linalg.norm((s[la][:, [0, 2]] - v(0, 1.5412)) / v(0.0180, 0.0058), axis=1)) ** 4)
+        nue = visage[la] * (1 - 0.85 * levre)[:, None] + v(0.290, 0.112, 0.085) * (0.85 * levre * (0.5 + 0.5 * ombre[la]))[:, None]
+        en_bas = marche(1.608, 1.590, q[la, 2])  # plus haut, ce sont des cheveux
+        part = np.maximum(marche(-0.0026, 0.0030, epais + 0.0026 * brins * (1 - levre)), 0.30 * marche(-0.012, -0.001, epais) * (1 - levre))
+        part = np.clip(en_bas * part + (1 - en_bas) * (qui[la] == CHEVEUX), 0, 1)
+        part = (1 - (1 - part) ** 2.2)[:, None]  # l'œil juge un mélange à sa clarté, pas à sa lumière
+        mele = PEINTURE[CHEVEUX] * np.clip(1 + 1.1 * brins + 0.25 * bruit(q[la], 45, 0), 0.30, 2.0)[:, None] * (0.5 + 0.5 * ombre[la])[:, None]
+        c[la] = nue * (1 - part) + mele * part
+        poils[la] = part[:, 0] * mele.mean(1) / c[la].mean(1)
     use = 1 + 0.35 * bruit(q, 30, 0) + 0.25 * bruit(q, 90, 3)
     c = np.where((qui == CUIR)[:, None], c * np.clip(use, 0.4, 1.8)[:, None] * (0.6 + 0.4 * ombre)[:, None], c)
-    return c, n, rugosite + 0.05 * bruit(q, 30, 2), ombre, qui
+    return c, n, rugosite + 0.05 * bruit(q, 30, 2), ombre, qui, poils
