@@ -573,6 +573,9 @@ def test_nul_homme_ne_se_perd_et_le_document_dit_ou_est_chacun():
             assert min(hommes, morts, blesses, fuyards) >= 0 and hommes + morts + blesses + fuyards == t.hommes_au_depart
     document = json.loads(texte(bataille))
     assert document["champ"]["place"]["pans"] and {t["origine"] for t in document["troupes"]} == set(B.ARMES)
+    moyens = moyens_d_une_armee(1800)
+    assert document["assaut"] == {"echelles": moyens.echelles, "beliers": moyens.beliers, "machines": list(moyens.machines),
+                                  "coeur_a_tenir_s": bataille.regles.assaut["coeur_a_tenir_s"]}
     lieux = Counter()
     for pas in document["deroulement"]:
         assert set(pas["place"]) == {"degats", "ouvertes", "echelles", "brulees", "coeur_tenu_s"}
@@ -588,7 +591,7 @@ def test_sans_place_le_document_ne_dit_rien_d_un_assaut():
     lu = json.loads(document(B.jouer(en_campagne(2, suivie=True))))
     assert "place" not in lu["champ"] and "place" not in lu["deroulement"][0]
     assert not {"lieu", "voie", "pan", "echelles", "franchis"} & set(lu["deroulement"][0]["troupes"][0])
-    assert "origine" not in lu["troupes"][0]
+    assert "origine" not in lu["troupes"][0] and "assaut" not in lu
 
 
 # --- La réponse figée ------------------------------------------------------------------------

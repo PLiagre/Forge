@@ -34,6 +34,9 @@ namespace Forge.Pont
         public int[] Lots = new int[0]; public MaisonTracee[] Maisons = new MaisonTracee[0]; public DegatDePlace[] Degats;
     }
 
+    // Ce que l'assiégeant avait bâti en se rangeant : ses échelles, ses béliers et, par machine, le pan qu'elle bat ; et les secondes qu'il lui faut tenir le cœur de la place.
+    public sealed class MoyensDAssaut { public int Echelles, Beliers; public int[] Machines; public float CoeurATenirS; }
+
     // Le champ, en mètres autour de son milieu : x vers l'est, y vers le nord, et une altitude tous les `PasM`, du sud-ouest au nord-est, rang par rang.
     public sealed class ChampDeCombat
     {
@@ -95,6 +98,7 @@ namespace Forge.Pont
         public const string RENCONTRE = "rencontre", EN_COURS = "en_cours", FINIE = "finie";
         public long Identifiant, Tick, CellId, Rang, Guerre; public DateDuMonde Date; public string Etat; public float PasS, DureeMaximaleS; public int Pas;
         public ChampDeCombat Champ; public CampDeBataille[] Camps; public TroupeDeBataille[] Troupes; public List<PasDeBataille> Deroulement; public List<OrdreInscrit> Ordres; public IssueDeBataille Issue;
+        public MoyensDAssaut Moyens;                        // nuls en rase campagne
         public CampDeBataille CampDe(string maison) => Camps.FirstOrDefault(c => c.Maison == maison);
     }
 
@@ -165,7 +169,8 @@ namespace Forge.Pont
             if (b.PasS <= 0) throw ServiceLocal.Refus("pas_s", "une durée > 0", b.PasS); if (b.Camps.Length != 2) throw ServiceLocal.Refus("camps", "deux camps", (double)b.Camps.Length);
             // Le rang d'une troupe dans la liste est son identifiant : les photographies la retrouvent sans la chercher.
             for (int i = 0; i < b.Troupes.Length; i++) if (b.Troupes[i].Identifiant != i || b.Troupes[i].Camp > 1) throw new ServiceLocal.Refusee("clé troupes[" + i + "] : la troupe " + i + " d'un des deux camps attendue");
-            bool place = b.Champ.Place != null; b.Deroulement = Objets(r, "deroulement").Select(p => Pas(p.objet, p.chemin, b.Troupes.Length, place)).ToList();
+            bool place = b.Champ.Place != null; if (place) { const string A = "assaut."; var a = Objet(r, "assaut"); b.Moyens = new MoyensDAssaut { Echelles = E(a, A + "echelles"), Beliers = E(a, A + "beliers"), CoeurATenirS = F(a, A + "coeur_a_tenir_s"), Machines = Lots(a, A + "machines").ToArray() }; if (b.Moyens.Machines.Any(m => m >= b.Champ.Place.Pans.Length)) throw ServiceLocal.Refus("assaut.machines", "le rang d'un pan", (double)b.Moyens.Machines.Max()); }
+            b.Deroulement = Objets(r, "deroulement").Select(p => Pas(p.objet, p.chemin, b.Troupes.Length, place)).ToList();
             b.Ordres = Objets(r, "ordres").Select(o => Ordre(o.objet, o.chemin)).ToList();
             if (!Nul(r, "issue")) { var i = Objet(r, "issue"); b.Issue = new IssueDeBataille { Vainqueur = EntierOuRien(i, "issue.vainqueur"), Regle = Texte(i, "issue.regle"), Pas = E(i, "issue.pas") }; } return b;
         }
@@ -183,7 +188,7 @@ namespace Forge.Pont
 
         static PlaceAssaillie Place(Dictionary<string, object> r)
         {
-            const string P = "champ.place."; var p = new PlaceAssaillie { Nom = Texte(r, P + "nom"), Dessinee = Vrai(r, P + "dessinee"), Muree = Vrai(r, P + "muree"), Habitants = ServiceLocal.Entier(r, P + "habitants", 0), Contour = Points(r, P + "contour"), Coeur = Point(r, P + "coeur"), Refuge = Point(r, P + "refuge") };
+            const string P = "champ.place."; var p = new PlaceAssaillie { Nom = TexteOuNul(r, P + "nom"), Dessinee = Vrai(r, P + "dessinee"), Muree = Vrai(r, P + "muree"), Habitants = ServiceLocal.Entier(r, P + "habitants", 0), Contour = Points(r, P + "contour"), Coeur = Point(r, P + "coeur"), Refuge = Point(r, P + "refuge") };
             p.Pans = Objets(r, P + "pans").Select(o => new PanDePlace { Rang = E(o.objet, o.chemin + ".pan"), A = Point(o.objet, o.chemin + ".a"), B = Point(o.objet, o.chemin + ".b"), Tours = E(o.objet, o.chemin + ".tours"), Abordable = Vrai(o.objet, o.chemin + ".abordable") }).ToArray();
             p.Portes = Objets(r, P + "portes").Select(o => new PorteDePlace { Rang = E(o.objet, o.chemin + ".porte"), Point = new Vector2(F(o.objet, o.chemin + ".x_m"), F(o.objet, o.chemin + ".y_m")), Face = Point(o.objet, o.chemin + ".face"), Nom = TexteOuNul(o.objet, o.chemin + ".nom"), Tour = Vrai(o.objet, o.chemin + ".tour"), Chateau = Vrai(o.objet, o.chemin + ".chateau") }).ToArray();
             p.Voies = Objets(r, P + "voies").Select(o => new VoieDePlace { Rang = E(o.objet, o.chemin + ".voie"), Genre = (GenreDeVoie)Rang(o.objet, o.chemin + ".genre", VOIES), Largeur = F(o.objet, o.chemin + ".largeur_m"), Points = Points(o.objet, o.chemin + ".points") }).ToArray();

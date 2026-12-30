@@ -143,7 +143,7 @@ class Assaut:
         self.assaillants, self.defenseurs = bataille.camp_de(_ASSAILLANT), bataille.camp_de(_DEFENSEUR)
         self.garnison = sum(t.hommes_au_depart for t in self.defenseurs)
         moyens = bataille.camps[_ASSAILLANT].moyens or Moyens()
-        self.echelles, self.beliers, self.machines = moyens.echelles, moyens.beliers, moyens.machines
+        self.moyens, self.echelles, self.beliers, self.machines = moyens, moyens.echelles, moyens.beliers, moyens.machines
         self.au_pied = [0] * len(place.pans)
         self.debout = dict.fromkeys(champ.maisons)
         self.brulees, self.coeur_tenu_s, self.submerges = [], 0.0, False
@@ -1035,6 +1035,12 @@ class Assaut:
             faits.append(("feu", t.identifiant, proche[1], 0))
 
     # --- La fin et le document ---
+
+    def en_document(self) -> dict:
+        """Ce que l'assiégeant avait bâti en se rangeant, et combien de temps il doit tenir le cœur de la place."""
+        moyens = self.moyens
+        return {"echelles": moyens.echelles, "beliers": moyens.beliers, "machines": list(moyens.machines),
+                "coeur_a_tenir_s": self.r["coeur_a_tenir_s"]}
 
     def photo(self, bataille) -> tuple:
         """`(l'état de la place, où est chaque troupe)`, prêts à servir : seuls les pans et les portes abîmés y sont."""

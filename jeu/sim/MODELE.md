@@ -6594,8 +6594,9 @@ Trois ordres de plus, du joueur comme du capitaine : `garnir` un pan, `escalader
 
 | champ | contenu |
 |---|---|
-| `champ.place` | `nom, dessinee, muree, habitants, contour, pans [{pan, a, b, tours, abordable}], portes [{porte, x_m, y_m, nom, tour, chateau, face}], voies [{voie, genre, largeur_m, points}], coeur, refuge, maisons`, et `degats` au départ, `[genre, rang, reste]` |
-| `troupes[].origine` | le lieu dont viennent ses hommes |
+| `champ.place` | `nom` (nul d'une ville que rien ne dessine)`, dessinee, muree, habitants, contour, pans [{pan, a, b, tours, abordable}], portes [{porte, x_m, y_m, nom, tour, chateau, face}], voies [{voie, genre, largeur_m, points}], coeur, refuge, maisons`, et `degats` au départ, `[genre, rang, reste]` |
+| `assaut` | ce que l'assiégeant avait bâti : `echelles, beliers, machines` (par machine, le pan qu'elle bat), et `coeur_a_tenir_s` |
+| `troupes[].origine` | l'arme dont viennent ses hommes : un cavalier met pied à terre |
 | `deroulement[].place` | `degats, ouvertes` (les portes ouvertes du dedans), `echelles` qui restent, `brulees`, leur nombre, `coeur_tenu_s` |
 | `deroulement[].troupes[]` | en plus, `lieu, voie, pan, echelles, franchis` |
 | `faits` | en plus, `escalade, porte_brisee, breche, porte_ouverte, feu` |

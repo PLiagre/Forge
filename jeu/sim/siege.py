@@ -174,7 +174,7 @@ def entree_de(monde, cell_id) -> Entree:
         muree, mur = habitants >= regles.place["habitants_d_une_ville_muree"], _mur_ancien(cell_id, habitants, regles)
     contour, ferme, tours, portes = mur
     forteresse = 0 if ville is None else ville.etapes[_cite.FORTERESSE]
-    return Entree(cell_id, "" if ville is None else ville.site.document["nom"], ville is not None, habitants, muree, contour,
+    return Entree(cell_id, None if ville is None else ville.site.document["nom"], ville is not None, habitants, muree, contour,
                   ferme, tours, portes, forteresse if forteresse >= regles.place["forteresse_close"] else 0)
 
 
