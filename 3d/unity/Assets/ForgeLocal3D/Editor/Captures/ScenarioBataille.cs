@@ -187,9 +187,10 @@ namespace ForgeLocal3D.Captures
             float Loin(int i) => math.distance(champ.Oeil.Vise, champ.Armees.Scene.Vues[i].centre); var montres = new HashSet<string>(poste.Toile.GetComponentsInChildren<RectTransform>().Select(r => r.name));
             foreach (int i in Enumerable.Range(0, champ.Bataille.Troupes.Length).Where(i => !champ.Main.ALui(i) && montres.Contains("Fanion " + champ.Bataille.Troupes[i].Identifiant)))
             {
-                for (int k = 0; k < 4; k++) { Etat(Fanion(i), false); yield return null; } if (champ.Main.Designee != i) continue; float avant = Loin(i);
-                for (int cran = 0; cran < 4; cran++) { InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = Fanion(i), scroll = new Vector2(0, 120) }); yield return null; for (int k = 0; k < 4; k++) { Etat(Fanion(i), false); yield return null; } }
-                for (var e = Attendre(1); e.MoveNext();) yield return null; if (avant < 60 || Loin(i) > avant * 0.6f) throw Faux("la molette sur l'étiquette de la troupe " + i + " mène de " + avant + " m à " + Loin(i) + " m d'elle"); yield break;
+                // La main reste où était l'étiquette au premier cran, qui glisse dessous.
+                for (int k = 0; k < 4; k++) { Etat(Fanion(i), false); yield return null; } if (champ.Main.Designee != i) continue; float avant = Loin(i); var ici = Fanion(i);
+                for (int cran = 0; cran < 7; cran++) { InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = ici, scroll = new Vector2(0, 120) }); yield return null; for (int k = 0; k < 4; k++) { Etat(ici, false); yield return null; } }
+                for (var e = Attendre(1); e.MoveNext();) yield return null; if (avant < 60 || Loin(i) > avant * 0.35f) throw Faux("la molette sur l'étiquette de la troupe " + i + " mène de " + avant + " m à " + Loin(i) + " m d'elle"); yield break;
             }
             throw Faux("aucune étiquette ennemie ne se laisse montrer");
         }

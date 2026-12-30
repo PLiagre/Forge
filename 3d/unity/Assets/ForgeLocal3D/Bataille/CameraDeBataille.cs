@@ -31,6 +31,16 @@ namespace Forge.Bataille
         }
         // La molette, un cran ou une part de cran : elle approche de ce qu'on montre, et y avance encore quand la caméra est au plus près ; elle s'éloigne tout droit.
         public void Approcher(float crans, Vector2? montre, bool tout_de_suite = false) { float part = Mathf.Pow(0.82f, crans); Aller(crans > 0 && montre is Vector2 p ? Vector2.Lerp(p, viseVoulu, part) : viseVoulu, capVoulu, distanceVoulue * part, tout_de_suite); }
+        // Tous les crans d'une main immobile approchent de ce que la souris montrait au premier : l'image glisse sous elle à mesure qu'on descend, et ce qui s'y trouve ensuite est bien plus loin.
+        const float IMMOBILE = 8, ELAN = 0.8f; Vector2? but; Vector2 prise; float dernier = float.NegativeInfinity; // en points de l'écran, en secondes
+        public void Rouler(float crans, Vector2 ici, float instant, bool tout_de_suite = false)
+        {
+            if (crans < 0 || but == null || instant - dernier > ELAN || Vector2.Distance(ici, prise) > IMMOBILE)
+            {
+                bool surLInterface = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(); but = surLInterface ? designe?.Invoke() : SousLaSouris(ici, out var p) ? new Vector2(p.x, p.z) : (Vector2?)null; prise = ici; if (surLInterface && but == null) return;
+            }
+            dernier = instant; Approcher(crans, but, tout_de_suite);
+        }
         float Sol(float x, float z) => sol != null ? sol(x, z) : 0; float Faite(float x, float z) => faite != null ? faite(x, z) : Sol(x, z);
         const float TOITS = 30, DU_TOIT = 0.7f; // plus haut que tout ce qui se dresse, et ce que le regard y avance d'un coup : une maison ou un mur mince ne se traverse pas
 
@@ -67,9 +77,7 @@ namespace Forge.Bataille
                 var d = souris.delta.ReadValue(); if (souris.middleButton.isPressed) { cap += d.x * 0.17f; penche -= d.y * 0.13f; }
                 float molette = souris.scroll.ReadValue().y; crans = Mathf.Abs(molette) >= 20 ? molette / 120 : molette;
             }
-            Aller(vise, cap, distance, false, penche); if (crans == 0) return;
-            bool surLInterface = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(); var montre = surLInterface ? designe?.Invoke() : null; if (surLInterface && montre == null) return;
-            if (montre == null && SousLaSouris(souris.position.ReadValue(), out var p)) montre = new Vector2(p.x, p.z); Approcher(crans, montre);
+            Aller(vise, cap, distance, false, penche); if (glisse != Vector2.zero || tourne != 0) but = null; if (crans != 0) Rouler(crans, souris.position.ReadValue(), Time.unscaledTime);
         }
         static void Glisser(ref Vector2 vise, float cap, Vector2 pas) { float a = cap * Mathf.Deg2Rad, s = Mathf.Sin(a), c = Mathf.Cos(a); vise += new Vector2(pas.x * c + pas.y * s, -pas.x * s + pas.y * c); }
 
