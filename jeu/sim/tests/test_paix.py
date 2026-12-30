@@ -1206,7 +1206,15 @@ def _controler_la_paix(paix, prises, releve, monde):
                        and e["intention"]["proposition"] == proposition["identifiant"]]
         assert proposee["intention"]["cible"] == proposition["a"] == acceptee["intention"]["maison"]
         assert proposee["raison"]["total"] >= 0 and proposee["raison"]["raisons"]
-        assert acceptee["raison"]["total"] >= 0 and acceptee["raison"]["raisons"] == proposition["reponse"]["raisons"]
+        assert acceptee["raison"]["total"] >= 0
+        pesees, repondues = acceptee["raison"]["raisons"], proposition["reponse"]["raisons"]
+        if pesees != repondues:
+            # Un siège posé le même jour, avant la réponse, a fait fuir des habitants d'une terre à l'autre : les mêmes
+            # règles, à un centième près.
+            assert any(e["tick"] == acceptee["tick"] and e["intention"]["type"] == "assieger" and "refus" not in e
+                       for e in releve)
+            assert [r["regle"] for r in pesees] == [r["regle"] for r in repondues]
+            assert [r["points"] for r in pesees] == pytest.approx([r["points"] for r in repondues], rel=0.01)
     cedees = [(t, terre) for t in traites for terre in t["terres"]]
     assert cedees
     # Une au moins n'est pas une place rendue : le traité donne une terre que les armes n'avaient pas prise.
@@ -1240,10 +1248,11 @@ def test_une_guerre_entre_deux_pays_de_l_ia_finit_seule_par_un_traite(monkeypatc
     print([(p["tick"], p["issue"], p["guerre"]["agresseur"], p["guerre"]["defenseur"], p["terres"])
            for p in monde.paix], flush=True)
     _controler_la_paix(monde.paix, monde.prises, releve, monde)
-    # Contre-épreuves : un monde sans paix, et une prise au compte faussé, ne passent pas.
-    faussees = copy.deepcopy(monde.prises)
+    # Contre-épreuves : un monde sans paix, une prise au compte faussé, et une réponse qui pèse autrement, ne passent pas.
+    faussees, autrement = copy.deepcopy(monde.prises), copy.deepcopy(monde.paix)
     faussees[0]["siege"]["morts"] += 1
-    for paix, prises in (([], monde.prises), (monde.paix, faussees)):
+    next(p for p in autrement if p["issue"] == "traite")["proposition"]["reponse"]["raisons"][0]["points"] -= 1
+    for paix, prises in (([], monde.prises), (monde.paix, faussees), (autrement, monde.prises)):
         with pytest.raises(AssertionError):
             _controler_la_paix(paix, prises, releve, monde)
     par_tick = {}
