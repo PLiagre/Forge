@@ -1247,6 +1247,7 @@ import forteresse  # noqa: E402
 import jardins  # noqa: E402
 import murets  # noqa: E402
 import rues  # noqa: E402
+import siege  # noqa: E402
 import toitures  # noqa: E402
 
 communs.inscrire(_inscrire)
@@ -1261,11 +1262,17 @@ murets.inscrire(_inscrire)
 rues.inscrire(_inscrire)
 toitures.inscrire(_inscrire)
 attelages.inscrire(_inscrire)
+siege.inscrire(_inscrire)
+
+
+def graine_de(nom: str) -> int:
+    """La graine d'une pièce vient de son nom : la même pièce est toujours la même."""
+    return sum(ord(c) * (k + 3) for k, c in enumerate(nom)) % 9973
 
 
 def dessiner(nom: str, n: int) -> Forme:
-    """La pièce au niveau de détail n. Sa graine vient de son nom : la même pièce est toujours la même."""
+    """La pièce au niveau de détail n."""
     fonction, _famille, _travees, options = PIECES[nom]
     F = Forme()
-    fonction(F, n, sum(ord(c) * (k + 3) for k, c in enumerate(nom)) % 9973, **options)
+    fonction(F, n, graine_de(nom), **options)
     return F.nettoyer()

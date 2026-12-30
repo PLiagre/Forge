@@ -1,0 +1,19 @@
+{
+  "texture": 1024,
+  "commun": {
+    "taille_m": 1.70,
+    "niveaux": [10000, 3200, 900, 260],
+    "toile_m": 0.62,
+    "relief_du_fil_m": 0.0011,
+    "crasse": 0.6,
+    "boue": 0.8
+  },
+  "soldats": [
+    {"id": "milicien", "dit": "un homme de commune : gambison, chaperon rabattu, chapel de fer, pique et grand écu", "tient": "pique_et_ecu", "chaperon": "rabattu", "casque": "chapel", "arme": "pique", "ecu": "grand", "barbe": true, "ourlet_m": 0.63, "bottes_m": 0.30},
+    {"id": "arbaletrier", "dit": "un homme de trait : corazzina à la livrée sur une cotte de toile, bassinet léger, arbalète à étrier, trousse, épée courte", "tient": "arbalète", "habit": "corazzina", "chaperon": "court", "casque": "bascinet", "arme": "arbalète", "arme2": "épée courte", "porte": ["trousse", "crochet"], "os_de_plus": ["Corde", "Trait", "Bras1", "Bras2", "Fourreau"], "bourse": false, "barbe": false, "ourlet_m": 0.70, "bottes_m": 0.22},
+    {"id": "homme_d_armes", "dit": "un homme d'armes à pied : plates, jupon à la livrée, camail, bassinet à bec, hache d'armes, l'épée au côté", "tient": "hache d'armes", "habit": "harnois", "arme": "hache d'armes", "arme2": "épée au fourreau", "os_de_plus": ["Fourreau"], "ourlet_m": 0.80, "crasse": 0.45, "boue": 0.45},
+    {"id": "archer", "dit": "un archer : jaque piquée sans manches à la livrée sur une cotte de laine, chaperon relevé à cornette, arc long, trousse de flèches, dague", "tient": "arc", "habit": "jaque", "piqure": "colonnes", "chaperon": "relevé", "arme": "arc", "arme2": "dague", "porte": ["trousse de flèches", "garde-bras"], "os_de_plus": ["Corde", "Trait", "Bras1", "Bras2", "Fourreau", "Corde1", "Corde2"], "jugulaire": false, "bourse": false, "barbe": true, "poil": [0.150, 0.080, 0.034], "ourlet_m": 0.66, "bottes_m": 0.17},
+    {"id": "sergent", "dit": "un sergent : haubergeon et camail de mailles, surcot sans manches à la livrée, bassinet ouvert, épée et écu", "tient": "épée et écu", "habit": "haubergeon", "casque": "bascinet", "arme": "épée", "ecu": "petit", "os_de_plus": ["Fourreau"], "dessous": "mailles", "barbe": false, "jugulaire": false, "bourse": false, "ourlet_m": 0.625, "bottes_m": 0.26, "crasse": 0.45},
+    {"id": "vougier", "dit": "un homme de pied : gambison piqué en losanges, coiffe de mailles sous une cervelière, genouillères, vouge", "tient": "vouge", "piqure": "losanges", "chaperon": "mailles", "dessous": "mailles", "casque": "cervelière", "arme": "vouge", "porte": ["genouillères"], "barbe": "moustache", "jugulaire": false, "ourlet_m": 0.68, "bottes_m": 0.24, "crasse": 0.55}
+  ]
+}
