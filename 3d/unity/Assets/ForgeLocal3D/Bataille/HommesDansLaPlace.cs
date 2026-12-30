@@ -1,3 +1,4 @@
+using System;
 using Forge.Montagne;
 using Forge.Pont;
 using Unity.Collections;
@@ -5,7 +6,7 @@ using Unity.Mathematics;
 
 namespace Forge.Bataille
 {
-    // Des hommes devant une ville et dedans : leur place sur un mur, à une échelle, autour d'un bélier, dans la file d'une rue ; et par où chacun la rejoint, d'un niveau à l'autre, sans
+    // Des hommes devant une ville et dedans : leur place sur un mur, à une échelle, autour d'un bélier, dans une brèche, dans la file d'une rue ; et par où chacun la rejoint, d'un niveau à l'autre, sans
     // traverser une maison. Qui tient un pan, qui passe, combien, quand : le monde l'a dit.
     public sealed partial class HommesDeBataille
     {
@@ -18,12 +19,13 @@ namespace Forge.Bataille
         static float Cap(float2 d) => math.atan2(d.x, d.y);
         static float2 Ecarts(in Homme h, float desordre) => (new float2(Tirage(h.hasard, 1), Tirage(h.hasard, 2)) - 0.5f) * 2 * desordre; // une ligne d'hommes n'est jamais tirée au cordeau
 
-        static But Viser(in Homme h, in TroupeEnMarche t, in PlaceFoulee f, NativeArray<float3> chemins)
+        static But Viser(in Homme h, in TroupeEnMarche t, in PlaceFoulee f, NativeArray<float3> chemins, NativeArray<float3> postes)
         {
             int p = math.max(0, h.place), n = math.max(1, t.debout); float2 ecart = Ecarts(h, t.desordre);
             switch (t.disposition)
             {
                 case Disposition.Mur: return AuMur(p, n, ecart, t, f);
+                case Disposition.Passage: { float3 q = postes[t.premiere + p]; return new But { ou = t.engin + q.xy + ecart, cap = q.z, dedans = t.dedans }; }
                 case Disposition.Echelles:
                 {
                     // Chacun à son échelle : ceux qui ont passé se rangent dans la rue, quatre montent, les autres se pressent au pied. Une échelle n'avance pas du même pas que sa voisine.
@@ -69,6 +71,25 @@ namespace Forge.Bataille
         // Sur ce chemin de ronde, et pas au-dessus de sa brèche.
         static float Garder(in Ronde r, float s) { s = math.clamp(s, r.debut + 0.25f, r.fin - 0.25f); return r.perce && math.abs(s - r.milieu) < r.breche ? s < r.milieu ? math.max(r.debut, r.milieu - r.breche) : math.min(r.fin, r.milieu + r.breche) : s; }
 
+        // Le milieu de ceux d'une troupe qui sont debout. Dans une ville, ce n'est pas toujours là où le monde met le sien.
+        public float2 Milieu(int troupe) { float2 somme = 0; int n = Debout(troupe); for (int p = 0; p < n; p++) somme += tous[Homme(troupe, p)].ou; return somme / math.max(1, n); }
+
+        // L'homme debout que montre un regard, parmi ces troupes : le premier qu'il touche, sinon celui qu'il frôle de plus près. −1, aucun. `sol` : l'altitude du terrain ; `jusque` : où le regard s'arrête.
+        const float TOUCHE = 0.5f, FROLE = 0.8f, DE_LOIN = 0.01f, POITRINE = 1; // à combien de lui l'on touche un homme, à combien on le frôle, ce qui s'y ajoute par mètre de distance ; la hauteur où on le vise
+        public int Sous(float3 oeil, float3 sens, Func<float, float, float> sol, Func<int, bool> compte, float jusque)
+        {
+            int trouve = -1; float mieux = float.MaxValue; float2 a = oeil.xz, d = sens.xz; float plat = math.length(d);
+            for (int i = 0; i < troupes.Length; i++)
+            {
+                if (!compte(i)) continue; int n = Debout(i); for (int p = 0; p < n; p++)
+                {
+                    int k = Homme(i, p); var h = tous[k]; float2 e = h.ou - a; if (plat > 0.05f && math.abs(e.x * d.y - e.y * d.x) / plat > FROLE + DE_LOIN * (math.length(e) + 60)) continue; // vu de dessus, le regard passe au large
+                    float3 q = new float3(h.ou.x, sol(h.ou.x, h.ou.y) + h.hauteur + POITRINE, h.ou.y) - oeil; float t = math.dot(q, sens), ecart = math.length(q - t * sens), large = FROLE + DE_LOIN * t; if (t <= 0 || t > jusque || ecart > large) continue; float note = ecart < TOUCHE ? t : 1e4f * ecart / large; if (note < mieux) { mieux = note; trouve = k; }
+                }
+            }
+            return trouve;
+        }
+
         // Pose les pieds d'un homme sur ce qui le porte.
         static void Asseoir(ref Homme h, in PlaceFoulee f, in Relief relief)
         {
@@ -108,8 +129,12 @@ namespace Forge.Bataille
                     // L'escalier est loin : on le rejoint par les rues.
                     float2 moi = CheminDeTroupe.Vers(chemins, t.chemin, t.bornes, h.ou); float but_ = CheminDeTroupe.Vers(chemins, t.chemin, t.bornes, pied).y; if (math.abs(but_ - moi.y) < 3) { Prendre(ref a, monte, false, h.ou); return a; } Longer(ref a, t, moi, but_, 0); return a;
                 }
-                if (suit && but.dedans && (t.disposition == Disposition.File || t.disposition == Disposition.Echelles)) Longer(ref a, t, CheminDeTroupe.Vers(chemins, t.chemin, t.bornes, h.ou), but.s, but.cote); return a;
+                if (suit && but.dedans && (t.disposition == Disposition.File || t.disposition == Disposition.Echelles)) Longer(ref a, t, CheminDeTroupe.Vers(chemins, t.chemin, t.bornes, h.ou), but.s, but.cote);
+                // Loin de la brèche qu'il va garder, il la rejoint par les rues.
+                else if (suit && but.dedans && t.disposition == Disposition.Passage && math.distance(but.ou, h.ou) > PAR_LES_RUES) { float2 moi = CheminDeTroupe.Vers(chemins, t.chemin, t.bornes, h.ou); float la = CheminDeTroupe.Vers(chemins, t.chemin, t.bornes, but.ou).y; if (math.abs(la - moi.y) > 3) Longer(ref a, t, moi, la, math.clamp(moi.x, -2, 2)); }
+                return a;
             }
+            const float PAR_LES_RUES = 9;
 
             // Le long de la rue, un bout après l'autre : on ne coupe pas par les maisons.
             void Longer(ref Allure a, in TroupeEnMarche t, float2 moi, float s, float cote)

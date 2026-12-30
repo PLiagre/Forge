@@ -47,8 +47,8 @@ namespace Forge.Bataille
             Border(); Percer(); Ceindre(); Boiser(); Cultiver(); var maisons = Batir();
             var place_ = Site.Place.Select(p => new PointLocal(p.x, p.y)).ToList();
             Plan = new PlanLu(b.CellId, b.Tick, new List<RueDuPlan>(), new List<ParcelleDuPlan>(), new List<BatimentDuPlan>(), new BaseDuPlan(place_, new List<RueDeBase>(), maisons));
-            Cite = new CiteLue { CellId = b.CellId, Habitants = place.Habitants, Tick = b.Tick, Nom = Site.Nom, Date = b.Date, Enceinte = Site.EtapeDeLEnceinte };
-            Cadrage = new Cadrage { Altitude = altitude, CoinDuCiel = new Vector2(-rayon - 60, -rayon - 60), CoteDuCiel = 2 * (rayon + 60), Milieu = place.Coeur, Rayon = rayon + 12, Rives = rayon + 420, SansHaie = rayon + SANS_HAIE, Horizon = alentours };
+            Cite = new CiteLue { CellId = b.CellId, Habitants = place.Habitants, Tick = b.Tick, Nom = Site.Nom, Date = b.Date, Enceinte = Site.EtapeDeLEnceinte, Maitre = b.Camps.First(c => !c.Assaillant).Maison };
+            Cadrage = new Cadrage { Altitude = altitude, CoinDuCiel = new Vector2(-rayon - 60, -rayon - 60), CoteDuCiel = 2 * (rayon + 60), Milieu = place.Coeur, Rayon = rayon + 12, MilieuDesRives = place.Coeur, Rives = rayon + 420, SansHaie = rayon + SANS_HAIE, Horizon = alentours };
         }
 
         // ---------- Le relief ----------

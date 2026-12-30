@@ -38,7 +38,7 @@ namespace Forge.Bataille
                 for (int i = 0; i < troupes.Length; i++)
                 {
                     var a = Film.Pas(k).Troupes[i]; var b = Film.Pas(k + 1).Troupes[i]; float2 centre = b.Place, face = math.normalizesafe(b.Face, new float2(0, 1));
-                    for (int n = b.Morts + b.Blesses - a.Morts - a.Blesses; n > 0; n--) { var local = new float2((alea.NextFloat() - 0.5f) * b.Front, (0.5f - alea.NextFloat() * alea.NextFloat()) * b.Profondeur + 0.8f); float cap = alea.NextFloat(-math.PI, math.PI); if (Assaut != null) Assaut.Gesir(i, b, local, cap, Hommes); else Hommes.Gesir(i, Rangs.AuMonde(local, centre, face), cap); }
+                    for (int n = b.Morts + b.Blesses - a.Morts - a.Blesses; n > 0; n--) { var local = new float2((alea.NextFloat() - 0.5f) * b.Front, (0.5f - alea.NextFloat() * alea.NextFloat()) * b.Profondeur + 0.8f); float cap = alea.NextFloat(-math.PI, math.PI); if (Assaut != null) Assaut.Gesir(i, k, local, cap, Hommes); else Hommes.Gesir(i, Rangs.AuMonde(local, centre, face), cap); }
                     for (int n = b.Fuyards - a.Fuyards; n > 0; n--) Hommes.Oublier(i);
                 }
             for (int i = 0; i < troupes.Length; i++) Hommes.Placer(i, EnMarche(i, Film.Pas(k0).Troupes[i]), Hommes.Debout(i)); prepare = k0 - 1; Voir();

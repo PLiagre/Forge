@@ -6,18 +6,19 @@ using UnityEngine;
 
 namespace Forge.Pont.Tests
 {
-    // `/bataille`, telle que le service la rend pour une bataille en rase campagne et pour un assaut de Chambéry (`jeu/sim/tests/test_rencontres.py` et `test_assaut.py` prouvent
-    // que ces réponses sont les siennes) : le champ, les camps, les troupes, chaque pas, les murs, et chaque clé qui manque est nommée.
+    // `/bataille`, telle que le service la rend pour une bataille en rase campagne, pour un assaut de Chambéry et devant une ville que le jeu ne dessine pas (`jeu/sim/tests/test_rencontres.py` et
+    // `test_assaut.py` prouvent que ces réponses sont les siennes) : le champ, les camps, les troupes, chaque pas, les murs, et chaque clé qui manque est nommée.
     public sealed class ClientBatailleTests
     {
         const string DOSSIER = "Assets/ForgeLocal3D/Pont/Tests/";
-        static string rase, assaut; static BatailleLue enRaseCampagne, devantChambery;
+        static string rase, assaut; static BatailleLue enRaseCampagne, devantChambery, devantUneTracee;
         static Dictionary<string, object> Brute(string nom) => LecteurJson.LireObjet(File.ReadAllText(DOSSIER + nom));
         static Dictionary<string, object> O(object v) => (Dictionary<string, object>)v;
         static List<object> L(object v) => (List<object>)v;
         static BatailleLue Lue(string json) { var lu = ClientBataille.Relire(json); Assert.IsTrue(lu.Presente, lu.Absence); return lu.Donnees; }
         public static BatailleLue RaseCampagne => enRaseCampagne ??= Lue(rase ??= File.ReadAllText(DOSSIER + "bataille-graine0.json"));
         public static BatailleLue Assaut => devantChambery ??= Lue(assaut ??= File.ReadAllText(DOSSIER + "assaut-chambery.json"));
+        public static BatailleLue VilleTracee => devantUneTracee ??= Lue(File.ReadAllText(DOSSIER + "assaut-ville-tracee.json"));
 
         [Test] public void Une_bataille_en_rase_campagne_se_lit_en_entier()
         {

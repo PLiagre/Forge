@@ -19,10 +19,10 @@ namespace Forge.Bataille
             if (main == null || main.automatique || e.button == PointerEventData.InputButton.Middle) return; bool ordonne = e.button == PointerEventData.InputButton.Right || !ouvrage.Rien && main.Attente != null && main.Attente != OrdreDeTroupe.CHARGER;
             if (!ordonne) mener(ou); else if (ouvrage.Rien) main.Aller(ou); else main.Ordonner(ouvrage);
         }
-        public void OnPointerEnter(PointerEventData _) { if (main != null) main.Montre = ouvrage; }
+        public void OnPointerEnter(PointerEventData _) { if (main != null) { main.Montre = ouvrage; main.Lieu = ou; } }
         public void OnPointerExit(PointerEventData _) => Quitter();
         void OnDisable() => Quitter();
-        void Quitter() { if (main != null && main.Montre == ouvrage) main.Montre = default; }
+        void Quitter() { if (main != null && main.Montre == ouvrage) { main.Montre = default; main.Lieu = null; } }
     }
 
     // Au-dessus de chaque porte, de chaque mur que les pierres entament, de chaque brèche et de la grand-place, un signe : ce qu'il en reste, et si l'on y passe. Un clic y mène la caméra ;
@@ -33,6 +33,7 @@ namespace Forge.Bataille
         sealed class Repere { public RectTransform cadre; public CanvasGroup voile; public Image fond; public RawImage signe; public JaugeDeBataille jauge; public OuvrageVise ouvrage; public PieceDePlace piece; public Vector3 ou; public string icone, montree; public bool la, vise; public Color teinte; }
 
         readonly RectTransform toile; readonly List<Repere> reperes = new List<Repere>(); readonly ArmeesDeBataille armees; readonly MainDeBataille main; readonly DecorDeBataille terrain; readonly Action<Vector2> mener; readonly Repere coeur; readonly float aTenir;
+        public readonly List<Rect> Pris = new List<Rect>(); // les signes montrés, en points de la toile
         public static string Nom(OuvrageVise v) => v.Rien ? "La grand-place" : (v.EstUnPan ? "Mur " : "Porte ") + v.Rang;
 
         public ReperesDeLaPlace(Transform parent, ArmeesDeBataille armees, MainDeBataille main, DecorDeBataille terrain, float aTenir, Action<Vector2> mener)
@@ -60,11 +61,11 @@ namespace Forge.Bataille
         // Après la caméra : chacun à sa place, au-dessus de ce qu'il nomme. `echelle` : les pixels d'un point de la toile.
         public void Suivre(Camera camera, float echelle)
         {
-            var etat = Etat; var oeil = camera.transform.position; foreach (var r in reperes)
+            var etat = Etat; var oeil = camera.transform.position; Pris.Clear(); foreach (var r in reperes)
             {
                 float reste = r.ouvrage.Rien ? 1 : MainSurLaPlace.Reste(etat, r.ouvrage); bool passe = MainSurLaPlace.Passe(etat, r.ouvrage); if (r.ouvrage.EstUnPan && reste >= 1) { Montrer(r, false); continue; }
                 var ou = r.ou; if (r.ouvrage.EstUnPan && passe) ou.y = terrain.Hauteur(ou.x, ou.z) + SUR_LA_BRECHE; var ecran = camera.WorldToScreenPoint(ou); float clair = math.smoothstep(DEDANS, DEHORS, Vector3.Distance(oeil, ou)); bool la = ecran.z > 0 && clair > 0.02f && ecran.x > -30 && ecran.y > -40 && ecran.x < camera.pixelWidth + 30 && ecran.y < camera.pixelHeight + 10;
-                Montrer(r, la); if (!la) continue; r.voile.alpha = clair; r.cadre.anchoredPosition = new Vector2(math.round(ecran.x / echelle), math.round(ecran.y / echelle)); Ecrire(r, reste, passe);
+                Montrer(r, la); if (!la) continue; r.voile.alpha = clair; var pied = r.cadre.anchoredPosition = new Vector2(math.round(ecran.x / echelle), math.round(ecran.y / echelle)); Pris.Add(new Rect(pied.x - COTE / 2, pied.y, COTE, COTE)); Ecrire(r, reste, passe);
             }
         }
         static void Montrer(Repere r, bool la) { if (r.la == la) return; r.la = la; r.cadre.gameObject.SetActive(la); }

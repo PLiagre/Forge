@@ -11,18 +11,19 @@ namespace Forge.Bataille
     // d'échelles sont posées, combien d'hommes ont passé ; ici on leur donne une place et un moment.
     public sealed class AssautEnScene
     {
-        const float ENTRE_ECHELLES = 4, LEVER_S = 5.2f, POUSSER = 1.1f; const int POUSSEURS = 14; // `metres_par_echelle` de data/bataille.toml ; ce que dure le lever d'une échelle ; à quelle allure un bélier s'écarte ; combien le poussent
+        public const float ENTRE_ECHELLES = 4; const float LEVER_S = 5.2f, POUSSER = 1.1f; const int POUSSEURS = 14; // `metres_par_echelle` de data/bataille.toml ; ce que dure le lever d'une échelle ; à quelle allure un bélier s'écarte ; combien le poussent
+        const float SERRES = 0.95f, ENTRE_TROUPES = 2.5f, DE_BIAIS = 12; // d'un homme à l'autre dans une brèche ; de la dernière place d'une troupe à la première de celle qui attend derrière, et de combien elle est de côté, au plus
         public const float DEMI_BELIER = 3.4f;
 
         public sealed class Belier { public int troupe, porte; public float2 ou, vers; public bool frappe, laisse; public float range; } // `frappe` : il bat sa porte ; `laisse` : la porte est tombée, on l'a poussé de côté
         struct Dressees { public int pan, premiere, nombre; }
 
         public readonly PlaceDeCombat Place; public readonly List<Belier> Beliers = new List<Belier>(); public readonly List<(int rampe, int troupe, double quand)> Echelles = new List<(int, int, double)>();
-        readonly Film film; readonly Colonnes colonnes; readonly TroupeDeBataille[] troupes; readonly Dressees[] dressees; readonly bool[] assaillant; readonly float3[] points = new float3[CheminDeTroupe.POINTS]; double instant;
+        readonly Film film; readonly Colonnes colonnes; readonly Seuils seuils; readonly Seuil[] postes; readonly (int front, float fond)[] serres; readonly TroupeDeBataille[] troupes; readonly Dressees[] dressees; readonly bool[] assaillant; readonly float3[] points = new float3[CheminDeTroupe.POINTS]; double instant;
 
         public AssautEnScene(Film film, PlaceDeCombat place)
         {
-            this.film = film; Place = place; troupes = film.Bataille.Troupes; dressees = new Dressees[troupes.Length]; for (int i = 0; i < dressees.Length; i++) dressees[i].pan = -1; assaillant = troupes.Select(t => film.Bataille.Camps[t.Camp].Assaillant).ToArray(); colonnes = new Colonnes(film, place) { But = Destination }; place.Coucher();
+            this.film = film; Place = place; troupes = film.Bataille.Troupes; dressees = new Dressees[troupes.Length]; for (int i = 0; i < dressees.Length; i++) dressees[i].pan = -1; assaillant = troupes.Select(t => film.Bataille.Camps[t.Camp].Assaillant).ToArray(); colonnes = new Colonnes(film, place) { But = Destination }; seuils = new Seuils(film, place, assaillant); postes = new Seuil[troupes.Length]; serres = new (int, float)[troupes.Length]; place.Coucher();
         }
 
         static float2 P(UnityEngine.Vector2 v) => new float2(v.x, v.y);
@@ -43,10 +44,10 @@ namespace Forge.Bataille
         static bool Tient(EtatDePlace etat, int porte) => Array.IndexOf(etat.Ouvertes, porte) < 0 && !etat.Degats.Any(d => !d.EstUnPan && d.Rang == porte && d.Reste <= 0);
 
         // Prend l'assaut où il en est : ce qui a été dressé avant tient déjà debout.
-        public void Reprendre(int k0) { Place.Coucher(); Echelles.Clear(); Beliers.Clear(); for (int i = 0; i < dressees.Length; i++) dressees[i] = new Dressees { pan = -1 }; for (int k = 0; k <= k0; k++) Dresser(k, -1e3); for (int k = 0; k <= k0; k++) Pousser(k); colonnes.Preparer(math.max(0, k0)); instant = k0 * (double)film.PasS; Lever(instant, 0); }
+        public void Reprendre(int k0) { Place.Coucher(); Echelles.Clear(); Beliers.Clear(); for (int i = 0; i < dressees.Length; i++) dressees[i] = new Dressees { pan = -1 }; for (int k = 0; k <= k0; k++) Dresser(k, -1e3); for (int k = 0; k <= k0; k++) Pousser(k); colonnes.Preparer(math.max(0, k0)); Array.Clear(postes, 0, postes.Length); seuils.Preparer(math.max(0, k0)); instant = k0 * (double)film.PasS; Lever(instant, 0); }
 
         // Avant l'intervalle qui part du pas `k` : les échelles qu'on y pose, le chemin de chacune.
-        public void Preparer(int k) { Dresser(math.min(k + 1, film.Dernier), k * (double)film.PasS); Pousser(k); colonnes.Preparer(k); }
+        public void Preparer(int k) { Dresser(math.min(k + 1, film.Dernier), k * (double)film.PasS); Pousser(k); colonnes.Preparer(k); seuils.Preparer(k); }
 
         void Dresser(int k, double quand)
         {
@@ -96,6 +97,13 @@ namespace Forge.Bataille
                 float large = math.min(math.max(4, v.front), mur.Fin - mur.debut); t.disposition = Disposition.Mur; t.pan = v.pan; t.files = n <= large / 1.35f ? n : math.clamp((n + 1) / 2, 1, math.max(1, (int)(large / 0.62f))); t.espacement = large / t.files; return t;
             }
             if (v.echelles > 0 && v.pan >= 0 && d.pan == v.pan && d.nombre > 0) { t.disposition = Disposition.Echelles; t.pan = v.pan; t.echelles = t.files = d.nombre; t.passes = v.passes; t.elan = 0; return t; }
+            if (seuils.De(i) is Seuil s)
+            {
+                // De part et d'autre de l'ouverture, ses hommes se serrent là où il y a la place, et la ligne va et vient avec ce que chacun perd.
+                var e = s.Entree; t.vers = defend ? -e.vers : e.vers; if (postes[i] != s) { postes[i] = s; serres[i] = hommes.Poster(i, Place.Foulee.ville, e.ligne, t.vers, e.demi, math.min(t.espacement, SERRES), math.min(t.ecart, SERRES + 0.1f)); }
+                t.disposition = Disposition.Passage; t.premiere = hommes.Premier(i); t.files = math.min(serres[i].front, n); t.engin = e.ligne + e.vers * s.Recul(film.Part); t.ordre = -1 - 2 * e.rang - (e.breche ? 1 : 0); return t;
+            }
+            postes[i] = null;
             if (colonnes.EnFile(i))
             {
                 t.disposition = Disposition.File; if (colonnes.ParLeMur(i)) t.franchi = d.pan; t.files = math.clamp(t.files, 3, n); int rangs = Rangs.Nombre(n, t.files); t.ecart = math.clamp(rangs > 1 ? v.profondeur / (rangs - 1) : t.ecart, 0.68f, t.ecart);
@@ -105,14 +113,24 @@ namespace Forge.Bataille
             {
                 Rouler(b, v.centre, v.face); t.disposition = Disposition.Belier; t.pousseurs = math.min(POUSSEURS, n); t.engin = b.ou; t.vers = b.vers; t.files = math.max(1, math.min(t.files, 14)); float profond = (Rangs.Nombre(math.max(1, n - t.pousseurs), t.files) - 1) * t.ecart; t.centre = b.ou - b.vers * (DEMI_BELIER + 1.6f + profond / 2); return t;
             }
-            t.disposition = Disposition.Bloc; t.centre = Reculer(v.centre, v.profondeur, v.lieu); return t;
+            t.disposition = Disposition.Bloc; t.centre = Reculer(v.centre, v.profondeur, v.lieu); int rang = seuils.Rang(i, out var ouverture); if (rang > 0) Attendre(ref t, rang, ouverture, v.profondeur, vues); return t;
         }
 
-        // Un homme tombé avant qu'on arrive, là où sa troupe se battait alors : sur son mur, au pied de ses échelles, dans sa rue.
-        public void Gesir(int i, in EtatDeTroupe e, float2 local, float cap, HommesDeBataille hommes)
+        // Celles qui attendent leur tour devant une ouverture lui font face l'une derrière l'autre, toutes derrière ceux qui s'y pressent : au monde, leurs rectangles s'y recouvrent.
+        void Attendre(ref TroupeEnMarche t, int rang, Seuil s, float profondeur, IReadOnlyList<TroupeAuFilm> vues)
         {
+            float fond = serres[s.Dehors[0]].fond + ENTRE_TROUPES + profondeur / 2; for (int j = 1; j < rang; j++) fond += vues[s.Dehors[j]].profondeur + ENTRE_TROUPES;
+            t.face = s.Entree.vers; float2 droite = Rangs.Droite(t.face); t.centre = s.Entree.ligne + droite * math.clamp(math.dot(t.centre - s.Entree.ligne, droite), -DE_BIAIS, DE_BIAIS) - t.face * fond;
+        }
+
+        // Un homme tombé avant qu'on arrive, entre le pas `k` et le suivant, là où sa troupe se battait alors : sur son mur, au pied de ses échelles, dans sa rue, dans la brèche.
+        public void Gesir(int i, int k, float2 local, float cap, HommesDeBataille hommes)
+        {
+            var e = film.Pas(k + 1).Troupes[i];
             if (e.Lieu == LieuDeTroupe.Mur && e.Pan >= 0 && Place.Pans[e.Pan] is PanDeMur p) { var r = Place.Ronde(e.Pan); float s = math.clamp(math.dot(P(e.Place) - p.a, p.Sens) + local.x, r.debut + 0.4f, r.fin - 0.4f); bool tombe = r.perce && math.abs(s - r.milieu) < r.breche; hommes.Gesir(i, r.Ou(s, tombe ? local.y : 1.1f), cap, tombe ? -1 : e.Pan); return; }
-            float2 face = math.normalizesafe(P(e.Face), new float2(0, 1)), ou = Rangs.AuMonde(local, P(e.Place), face); if (e.Lieu == LieuDeTroupe.Dedans && e.Voie >= 0) { var pres = Place.Voirie.Pres(ou, e.Voie); float2 q = Place.Voirie.Ou(e.Voie, pres.s); ou = q + math.normalizesafe(ou - q) * math.min(pres.loin, Place.Voirie.Largeur(e.Voie) * 0.4f); }
+            float2 face = math.normalizesafe(P(e.Face), new float2(0, 1)), ou = Rangs.AuMonde(local, P(e.Place), face);
+            if (seuils.Alors(i, k) is Seuil la) { float2 vers = assaillant[i] ? la.Entree.vers : -la.Entree.vers; float x = math.frac(math.abs(local.x) * 1.7f) * 2 - 1, z = math.frac(math.abs(local.y) * 2.3f); ou = la.Entree.ligne + Rangs.Droite(vers) * (x * la.Entree.demi) - vers * (z * z * 5); }
+            else if (e.Lieu == LieuDeTroupe.Dedans && e.Voie >= 0) { var pres = Place.Voirie.Pres(ou, e.Voie); float2 q = Place.Voirie.Ou(e.Voie, pres.s); ou = q + math.normalizesafe(ou - q) * math.min(pres.loin, Place.Voirie.Largeur(e.Voie) * 0.4f); }
             else if (e.Lieu == LieuDeTroupe.Dehors) ou = Rangs.AuMonde(local, Reculer(P(e.Place), e.Profondeur, e.Lieu), face); var f = Place.Foulee; float loin = f.Loin(ou, out var dehors); if (loin < 0.5f) ou += dehors * (0.5f - loin); hommes.Gesir(i, ou, cap);
         }
 

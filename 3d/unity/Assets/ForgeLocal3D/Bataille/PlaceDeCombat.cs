@@ -9,8 +9,9 @@ using Unity.Mathematics;
 
 namespace Forge.Bataille
 {
-    // Par où l'on entre dans une place : une porte ouverte ou brisée, une brèche. Un point devant, un point derrière, et la place qu'on y a de part et d'autre.
-    public struct Entree { public float2 dehors, dedans; public float demi; }
+    // Par où l'on entre dans une place : une porte ouverte ou brisée, une brèche. Un point devant, un point derrière, et la place qu'on y a de part et d'autre ; le milieu de la ligne où l'on s'y joint,
+    // en haut de l'éboulis ou au bout du passage, et vers où est la ville.
+    public struct Entree { public bool breche; public int rang; public float2 dehors, dedans, ligne, vers; public float demi; }
 
     // La place d'un assaut telle que la foulent ceux qui s'y battent : ses chemins de ronde et leurs escaliers, ses portes, ses rues, et tout ce qui y arrête un homme. Un décor la
     // dresse ; elle ne sait ni qui l'attaque ni qui la tient. Ce qui s'y ouvre et s'y effondre lui vient du monde.
@@ -101,8 +102,8 @@ namespace Forge.Bataille
         // Par où l'on passe quand les portes et les pans sont dans cet état.
         public List<Entree> Entrees(EtatDePlace etat)
         {
-            var l = new List<Entree>(); foreach (var d in etat.Degats) if (d.EstUnPan && d.Reste <= 0 && Pans[d.Rang] is PanDeMur p) l.Add(new Entree { dehors = p.Ou(p.Longueur / 2, -7.5f), dedans = p.Ou(p.Longueur / 2, 6), demi = Remparts.BRECHE / 2 - 1.6f });
-            for (int k = 0; k < Portes.Length; k++) { if (Portes[k] == null || Portes[k].ouvrage == ClientCite.FORTERESSE) continue; int rang = k; if (Array.IndexOf(etat.Ouvertes, rang) < 0 && !etat.Degats.Any(d => !d.EstUnPan && d.Rang == rang && d.Reste <= 0)) continue; float2 m = Portes[k].Milieu, n = Portes[k].Dehors; l.Add(new Entree { dehors = m + n * (Ouvrages.PORTE_PROFONDE / 2 + 1.2f), dedans = m - n * (Ouvrages.PORTE_PROFONDE / 2 + 1.2f), demi = 1.15f }); }
+            var l = new List<Entree>(); foreach (var d in etat.Degats) if (d.EstUnPan && d.Reste <= 0 && Pans[d.Rang] is PanDeMur p) l.Add(new Entree { breche = true, rang = d.Rang, dehors = p.Ou(p.Longueur / 2, -7.5f), dedans = p.Ou(p.Longueur / 2, 6), ligne = p.Ou(p.Longueur / 2, Ouvrages.EPAISSEUR / 2), vers = p.Dedans, demi = Remparts.BRECHE / 2 - 1.6f });
+            for (int k = 0; k < Portes.Length; k++) { if (Portes[k] == null || Portes[k].ouvrage == ClientCite.FORTERESSE) continue; int rang = k; if (Array.IndexOf(etat.Ouvertes, rang) < 0 && !etat.Degats.Any(d => !d.EstUnPan && d.Rang == rang && d.Reste <= 0)) continue; float2 m = Portes[k].Milieu, n = Portes[k].Dehors; l.Add(new Entree { rang = k, dehors = m + n * (Ouvrages.PORTE_PROFONDE / 2 + 1.2f), dedans = m - n * (Ouvrages.PORTE_PROFONDE / 2 + 1.2f), ligne = m - n * (Ouvrages.PORTE_PROFONDE / 2 + 0.3f), vers = -n, demi = 1.15f }); }
             return l;
         }
     }

@@ -67,8 +67,9 @@ namespace Forge.Bataille
         {
             if (cite.Siege == null) yield break; var kit = ville.Kit; var plan = cite.Siege.Plan; foreach (var d in plan.Tentes.Concat(plan.Objets)) if (Arret(kit, d.piece, d.ou, d.cap, d.taille) is Emprise e) yield return e; foreach (var m in plan.Engins) if (Arret(kit, "terre_plein", m.ou, m.cap, 1) is Emprise e) yield return e;
         }
-        // La place qu'une pièce tient au sol ; rien quand on l'enjambe.
-        static Emprise? Arret(KitCharge kit, string piece, float3 ou, float cap, float taille) { var p = kit.Piece(kit.Rang(piece)); if (taille <= 0) taille = 1; if (p.haut.y * taille <= 0.35f) return null; return Emprise.De(ou.xz, cap, new float2(p.bas.x, p.bas.z) * taille, new float2(p.haut.x, p.haut.z) * taille); }
+        // La place qu'une pièce tient au sol ; rien quand un soldat l'enjambe ou la foule : il passe dans les fèves comme dans la vigne.
+        static readonly string[] FOULEES = { "planche_", "vigne", "carre_de_simples", "rosiers" };
+        public static Emprise? Arret(KitCharge kit, string piece, float3 ou, float cap, float taille) { var p = kit.Piece(kit.Rang(piece)); if (taille <= 0) taille = 1; if (p.haut.y * taille <= 0.35f) return null; foreach (string f in FOULEES) if (piece.StartsWith(f, StringComparison.Ordinal)) return null; return Emprise.De(ou.xz, cap, new float2(p.bas.x, p.bas.z) * taille, new float2(p.haut.x, p.haut.z) * taille); }
 
         public override PanDeMur Pan(int rang) => pans[rang];
 

@@ -19,7 +19,8 @@ namespace Forge.Bataille
         public float2 portee = new float2(700, 500);
         public bool automatique;                // menée par une capture : ni clavier ni souris
         public Vector2 Vise { get; private set; } public float Cap { get; private set; } public float Distance { get; private set; } public float Penche { get; private set; }
-        public float Inclinaison(float distance) => Mathf.Clamp(Mathf.Lerp(9, 42, Mathf.Pow(Mathf.InverseLerp(PRES, 300, distance), 1.35f)) + Penche, BAS, HAUT);
+        public float Inclinaison(float distance) => Inclinaison(distance, Penche);
+        static float Inclinaison(float distance, float penche) => Mathf.Clamp(Mathf.Lerp(9, 42, Mathf.Pow(Mathf.InverseLerp(PRES, 300, distance), 1.35f)) + penche, BAS, HAUT);
 
         Camera vue; Vector2 viseVoulu; float capVoulu, distanceVoulue, pencheVoulu, solVise, dessus; bool placee;
         void Awake() { vue = GetComponent<Camera>(); if (Distance == 0) Aller(Vector2.zero, 0, 160, true); }
@@ -30,6 +31,27 @@ namespace Forge.Bataille
             viseVoulu = new Vector2(Mathf.Clamp(vise.x, -portee.x, portee.x), Mathf.Clamp(vise.y, -portee.y, portee.y)); capVoulu = cap; distanceVoulue = Mathf.Clamp(distance, PRES, LOIN); if (penche is float p) pencheVoulu = Mathf.Clamp(p, -40, 45);
             if (tout_de_suite) { Vise = viseVoulu; Cap = capVoulu; Distance = distanceVoulue; Penche = pencheVoulu; placee = false; }
         }
+        // Va voir cet endroit, du cap et de l'inclinaison les plus proches des siens d'où ni toit ni mur ne le cachent.
+        const float ABORDS = 5, PAR_DEGRE_TOURNE = 0.02f, PAR_DEGRE_PENCHE = 0.03f, CACHE = 10; // les abords à voir aussi, en mètres ; ce que coûte de tourner, de pencher, et de ne rien voir
+        public void Montrer(Vector2 ou, float distance, bool tout_de_suite = false)
+        {
+            float cap = capVoulu, penche = pencheVoulu, moindre = float.PositiveInfinity; distance = Mathf.Clamp(distance, PRES, LOIN);
+            if (faite != null) foreach (float p in new[] { pencheVoulu, 0, 12, 24, 36, 45 }) for (int k = 0; k < 24; k++) { float tourne = (k + 1) / 2 * (k % 2 == 0 ? 15 : -15), cout = Mathf.Abs(tourne) * PAR_DEGRE_TOURNE + Mathf.Abs(p - pencheVoulu) * PAR_DEGRE_PENCHE; if (cout >= moindre) continue; cout += CACHE * Cachee(ou, capVoulu + tourne, distance, p); if (cout < moindre) { moindre = cout; cap = capVoulu + tourne; penche = p; } }
+            Aller(ou, cap, distance, tout_de_suite, penche);
+        }
+        // La part de cet endroit et de ses abords que cacherait, vue de là, ce qui se dresse. Lui compte autant qu'eux.
+        float Cachee(Vector2 ou, float cap, float distance, float penche)
+        {
+            var tour = Quaternion.Euler(Inclinaison(distance, penche), cap, 0); var oeil = Au(ou, tour, distance); oeil.y = Mathf.Max(oeil.y, Faite(oeil.x, oeil.z) + MARGE); float cachee = 0;
+            for (int k = 0; k < 5; k++)
+            {
+                float a = k * Mathf.PI / 2, x = ou.x + (k < 4 ? ABORDS * Mathf.Cos(a) : 0), z = ou.y + (k < 4 ? ABORDS * Mathf.Sin(a) : 0); var but = new Vector3(x, Faite(x, z) + 1, z); float loin = Vector3.Distance(oeil, but);
+                for (float d = 0; d < loin - 2;) { var p = Vector3.Lerp(oeil, but, d / loin); if (p.y < Faite(p.x, p.z)) { cachee += k < 4 ? 0.125f : 0.5f; break; } d += Mathf.Max(DU_TOIT, (p.y - Sol(p.x, p.z) - TOITS) * 0.4f); }
+            }
+            return cachee;
+        }
+        Vector3 Au(Vector2 ou, Quaternion tour, float distance) => new Vector3(ou.x, Sol(ou.x, ou.y) + 1.6f, ou.y) + tour * Vector3.back * distance;
+
         // La molette, un cran ou une part de cran : elle approche de ce qu'on montre, et y avance encore quand la caméra est au plus près ; elle s'éloigne tout droit.
         public void Approcher(float crans, Vector2? montre, bool tout_de_suite = false) { float part = Mathf.Pow(0.82f, crans); Aller(crans > 0 && montre is Vector2 p ? Vector2.Lerp(p, viseVoulu, part) : viseVoulu, capVoulu, distanceVoulue * part, tout_de_suite); }
         // Tous les crans d'une main immobile approchent de ce que la souris montrait au premier : l'image glisse sous elle à mesure qu'on descend, et ce qui s'y trouve ensuite est bien plus loin.

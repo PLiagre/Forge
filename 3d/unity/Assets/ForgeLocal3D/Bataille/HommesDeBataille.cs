@@ -35,8 +35,8 @@ namespace Forge.Bataille
         }
     }
 
-    // Comment une troupe se range : en bloc, en file dans une rue, le long d'un chemin de ronde, au pied de ses échelles, autour d'un bélier.
-    public enum Disposition : byte { Bloc, File, Mur, Echelles, Belier }
+    // Comment une troupe se range : en bloc, en file dans une rue, le long d'un chemin de ronde, au pied de ses échelles, autour d'un bélier, serrée dans une brèche ou dans une porte.
+    public enum Disposition : byte { Bloc, File, Mur, Echelles, Belier, Passage }
 
     // Une troupe telle que ses hommes la voient à cette image.
     public struct TroupeEnMarche
@@ -53,7 +53,7 @@ namespace Forge.Bataille
         public int pan, echelles, premiere; public float passes; // le pan qu'elle tient ou qu'elle escalade ; ses échelles, la première d'entre elles, et combien d'hommes ont passé
         public int franchi, dressees;                       // le pan par-dessus lequel elle est entrée, −1 sinon, et les échelles qu'elle y a laissées
         public int grimpe;                                  // le mur que sa tête prend par ses escaliers, −1 sinon
-        public float2 engin, vers; public int pousseurs;    // le milieu de son bélier, où il va, et combien le poussent
+        public float2 engin, vers; public int pousseurs;    // le milieu de son bélier, où il va, et combien le poussent ; dans un passage, le milieu de la ligne où l'on se joint, et vers où est l'ennemi
     }
 
     // Un trait qui part : qui l'a tiré.
@@ -74,7 +74,7 @@ namespace Forge.Bataille
         public int Un(int troupe, float alea) { int n = troupes[troupe].debout; return n == 0 ? -1 : Homme(troupe, math.min(n - 1, (int)(alea * n))); } // l'un de ceux qui sont debout, −1 s'il n'en reste pas
         public readonly List<int> Traits = new List<int>();                          // ceux qui ont tiré à la dernière image
 
-        NativeArray<Homme> tous, autres; NativeArray<TroupeEnMarche> troupes; NativeArray<GesteCuit> gestes; NativeArray<int> tetes, suivants; NativeArray<Voisin> voisins; NativeQueue<TraitTire> tires; NativeArray<float3> chemins; PlaceFoulee place, vide; Relief relief, plat;
+        NativeArray<Homme> tous, autres; NativeArray<TroupeEnMarche> troupes; NativeArray<GesteCuit> gestes; NativeArray<int> tetes, suivants; NativeArray<Voisin> voisins; NativeQueue<TraitTire> tires; NativeArray<float3> chemins, postes; PlaceFoulee place, vide; Relief relief, plat;
         readonly int[] ordre, premiers; readonly float2[] dernieresFaces; readonly float2 coin; readonly int2 cases;
 
         // Ce que ses voisins lisent d'un homme.
@@ -85,7 +85,7 @@ namespace Forge.Bataille
         {
             int n = 0; premiers = new int[b.Troupes.Length]; for (int i = 0; i < b.Troupes.Length; i++) { premiers[i] = n; n += b.Troupes[i].HommesAuDepart; }
             tous = new NativeArray<Homme>(n, Allocator.Persistent); autres = new NativeArray<Homme>(n, Allocator.Persistent, NativeArrayOptions.UninitializedMemory); troupes = new NativeArray<TroupeEnMarche>(b.Troupes.Length, Allocator.Persistent); gestes = new NativeArray<GesteCuit>(table, Allocator.Persistent);
-            suivants = new NativeArray<int>(n, Allocator.Persistent); voisins = new NativeArray<Voisin>(n, Allocator.Persistent); tires = new NativeQueue<TraitTire>(Allocator.Persistent); chemins = new NativeArray<float3>(math.max(1, b.Troupes.Length) * CheminDeTroupe.POINTS, Allocator.Persistent);
+            suivants = new NativeArray<int>(n, Allocator.Persistent); voisins = new NativeArray<Voisin>(n, Allocator.Persistent); tires = new NativeQueue<TraitTire>(Allocator.Persistent); chemins = new NativeArray<float3>(math.max(1, b.Troupes.Length) * CheminDeTroupe.POINTS, Allocator.Persistent); postes = new NativeArray<float3>(math.max(1, n), Allocator.Persistent);
             plat = relief = new Relief { hauteurs = new NativeArray<float>(4, Allocator.Persistent), maille = 1e5f, cote = 2 }; vide = place = PlaceFoulee.Vide();
             float marge = 160; coin = new float2(-b.Champ.Largeur, -b.Champ.Profondeur) / 2 - marge; cases = (int2)math.ceil((new float2(b.Champ.Largeur, b.Champ.Profondeur) + 2 * marge) / CASE); tetes = new NativeArray<int>(cases.x * cases.y, Allocator.Persistent);
             ordre = new int[n]; dernieresFaces = new float2[b.Troupes.Length];
@@ -99,7 +99,7 @@ namespace Forge.Bataille
 
         public void Dispose()
         {
-            if (tous.IsCreated) tous.Dispose(); if (autres.IsCreated) autres.Dispose(); if (troupes.IsCreated) troupes.Dispose(); if (gestes.IsCreated) gestes.Dispose(); if (tetes.IsCreated) tetes.Dispose(); if (suivants.IsCreated) suivants.Dispose(); if (voisins.IsCreated) voisins.Dispose(); if (tires.IsCreated) tires.Dispose(); if (chemins.IsCreated) chemins.Dispose(); if (plat.hauteurs.IsCreated) plat.hauteurs.Dispose(); vide.Rendre();
+            if (tous.IsCreated) tous.Dispose(); if (autres.IsCreated) autres.Dispose(); if (troupes.IsCreated) troupes.Dispose(); if (gestes.IsCreated) gestes.Dispose(); if (tetes.IsCreated) tetes.Dispose(); if (suivants.IsCreated) suivants.Dispose(); if (voisins.IsCreated) voisins.Dispose(); if (tires.IsCreated) tires.Dispose(); if (chemins.IsCreated) chemins.Dispose(); if (postes.IsCreated) postes.Dispose(); if (plat.hauteurs.IsCreated) plat.hauteurs.Dispose(); vide.Rendre();
         }
 
         // La place où ils se battent, telle qu'elle est à cette image, et le sol qu'elle a.
@@ -123,7 +123,7 @@ namespace Forge.Bataille
             var u = t; u.debout = debout; u.files = math.max(1, math.min(t.files, math.max(1, debout))); troupes[i] = u; dernieresFaces[i] = u.face;
             for (int p = 0; p < debout; p++)
             {
-                int k = ordre[premiers[i] + p]; var h = tous[k]; h.place = p; h.elan = 0; h.etat = EtatDHomme.EnRang; var b = Viser(h, u, place, chemins); h.ou = b.ou; h.cap = b.cap; h.niveau = b.niveau; h.appui = (short)b.appui; h.avancee = b.avancee; h.sens = 0; Asseoir(ref h, place, relief); tous[k] = h;
+                int k = ordre[premiers[i] + p]; var h = tous[k]; h.place = p; h.elan = 0; h.etat = EtatDHomme.EnRang; var b = Viser(h, u, place, chemins, postes); h.ou = b.ou; h.cap = b.cap; h.niveau = b.niveau; h.appui = (short)b.appui; h.avancee = b.avancee; h.sens = 0; Asseoir(ref h, place, relief); tous[k] = h;
             }
         }
 
@@ -132,12 +132,16 @@ namespace Forge.Bataille
             var t = troupes[i]; int d = i * CheminDeTroupe.POINTS;
             if (t.disposition == Disposition.File && t.bornes > 1) Rangs.Ranger(ordre, premiers[i], t.debout, t.files, h => CheminDeTroupe.Vers(chemins, d, t.bornes, tous[h].ou), 0, new float2(0, 1));
             else if (t.disposition == Disposition.Mur) { var r = place.rondes[t.pan]; Rangs.Etaler(ordre, premiers[i], t.debout, t.files, h => -r.Vers(tous[h].ou).x); }
+            else if (t.disposition == Disposition.Passage) Rangs.Ranger(ordre, premiers[i], t.debout, t.files, h => Postes.Devant(tous[h].ou - t.engin, t.vers), 0, new float2(0, 1));
             else Rangs.Ranger(ordre, premiers[i], t.debout, t.files, h => tous[h].ou, t.centre, t.face); Numeroter(i, 0);
         }
         void Numeroter(int i, int depuis) { for (int p = depuis; p < troupes[i].debout; p++) { int k = ordre[premiers[i] + p]; var h = tous[k]; if (h.place != p) { h.place = p; tous[k] = h; } } }
 
         // Le chemin que suit la file d'une troupe dans les rues, de sa queue à sa tête, et ce qu'on a de place de part et d'autre de chacun de ses points.
         public void Tracer(int i, float3[] points, int nombre) { for (int k = 0; k < math.min(nombre, CheminDeTroupe.POINTS); k++) chemins[i * CheminDeTroupe.POINTS + k] = points[k]; }
+
+        // Les places qu'une troupe prend de part et d'autre de cette ligne, pour qui regarde vers `vers`. Rend combien se tiennent de front, et à combien de la ligne est le dernier.
+        public (int front, float fond) Poster(int i, in Ecarts sol, float2 ligne, float2 vers, float demi, float entre, float ecart) { int premier = premiers[i], front = Postes.Ranger(sol, ligne, vers, demi, entre, ecart, Effectif(i), (k, p) => postes[premier + k] = p, out float fond); return (front, fond); }
 
         // Un homme quitte les rangs : il tombe, ou il s'enfuit. Ceux de derrière avancent. Rend son rang dans la bataille, −1 s'il n'en reste pas.
         public int Perdre(int i, bool tombe, float alea)
@@ -194,7 +198,7 @@ namespace Forge.Bataille
             {
                 fil = new Reperer { tous = tous, troupes = troupes, voisins = voisins, relief = relief, dansUnePlace = place.presente }.Schedule(tous.Length, 512, fil);
                 fil = new Quadriller { voisins = voisins, tetes = tetes, suivants = suivants, coin = coin, cases = cases }.Schedule(fil);
-                fil = new Mouvoir { dt = duree / n, avant = tous, apres = autres, troupes = troupes, gestes = gestes, voisins = voisins, tetes = tetes, suivants = suivants, coin = coin, cases = cases, tires = tires.AsParallelWriter(), chemins = chemins, place = place, relief = relief }.Schedule(tous.Length, 64, fil);
+                fil = new Mouvoir { dt = duree / n, avant = tous, apres = autres, troupes = troupes, gestes = gestes, voisins = voisins, tetes = tetes, suivants = suivants, coin = coin, cases = cases, tires = tires.AsParallelWriter(), chemins = chemins, postes = postes, place = place, relief = relief }.Schedule(tous.Length, 64, fil);
                 (tous, autres) = (autres, tous);
             }
             fil.Complete(); while (tires.TryDequeue(out var t)) Traits.Add(t.homme); Traits.Sort();
@@ -224,7 +228,7 @@ namespace Forge.Bataille
         {
             const float A_PORTEE = 1.35f, A_PORTEE_A_CHEVAL = 1.9f, CHERCHER = 3.4f, CHERCHER_A_CHEVAL = 4.6f, SORTIR_DES_RANGS = 2.4f;
             public float dt; [ReadOnly] public NativeArray<Homme> avant; [WriteOnly] public NativeArray<Homme> apres; [ReadOnly] public NativeArray<TroupeEnMarche> troupes; [ReadOnly] public NativeArray<GesteCuit> gestes; [ReadOnly] public NativeArray<Voisin> voisins;
-            [ReadOnly] public NativeArray<int> tetes, suivants; public float2 coin; public int2 cases; public NativeQueue<TraitTire>.ParallelWriter tires; [ReadOnly] public NativeArray<float3> chemins; [ReadOnly] public PlaceFoulee place; [ReadOnly] public Relief relief;
+            [ReadOnly] public NativeArray<int> tetes, suivants; public float2 coin; public int2 cases; public NativeQueue<TraitTire>.ParallelWriter tires; [ReadOnly] public NativeArray<float3> chemins, postes; [ReadOnly] public PlaceFoulee place; [ReadOnly] public Relief relief;
 
             static float Alea(ref uint tirage) { tirage ^= tirage << 13; tirage ^= tirage >> 17; tirage ^= tirage << 5; return (tirage >> 8) / 16777216f; }
             static float Ecart(float de, float vers) { float d = vers - de; return d - 2 * math.PI * math.round(d / (2 * math.PI)); }
@@ -236,7 +240,7 @@ namespace Forge.Bataille
                 if (h.etat == EtatDHomme.Tombe) { h.temps += dt; h.elan *= math.exp(-dt * (monte ? 1.6f : 3.5f)); h.ou += h.elan * dt; if (place.presente) Choir(ref h); apres[i] = h; return; }
 
                 bool fuit = h.etat == EtatDHomme.Fuyard || t.attitude == Attitude.Deroute || t.attitude == Attitude.Partie; float allure = t.disposition == Disposition.File ? t.allure : math.length(t.elan), max; But but;
-                if (h.etat == EtatDHomme.Fuyard) but = Fuir(h, t); else { var u = t; if (fuit && !t.dedans) { u.desordre = 3.2f; u.espacement *= 1.5f; u.ecart *= 1.8f; } but = Viser(h, u, place, chemins); }
+                if (h.etat == EtatDHomme.Fuyard) but = Fuir(h, t); else { var u = t; if (fuit && !t.dedans) { u.desordre = 3.2f; u.espacement *= 1.5f; u.ecart *= 1.8f; } but = Viser(h, u, place, chemins, postes); }
                 var va = Aller(h, t, but); float2 vise = va.vise, avec = va.avec, vers = vise - h.ou; float d = math.max(math.length(vers), va.reste), monteeLibre = va.rampe >= 0 ? place.rampes[va.rampe].Longueur : 0, libre = 1e3f, pied = place.presente ? relief.Lire(h.ou).x + h.hauteur : 0; bool surUneRampe = h.niveau == Niveau.Rampe;
                 max = monte ? math.max(2.6f, allure * 1.35f + 0.8f) : math.max(1.5f, allure * 1.35f + 0.5f); if (d > 7) max = math.max(max, monte ? 7f : 3.1f); if (fuit) max = (monte ? 7.4f : 3.3f) * (0.85f + 0.3f * Tirage(h.hasard, 3)); bool cede = h.niveau == Niveau.Ronde && place.rondes[h.appui].cede && d > 0.5f; if (cede) max = EN_COURANT;
 

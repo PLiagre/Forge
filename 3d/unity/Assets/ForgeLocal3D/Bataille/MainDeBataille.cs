@@ -30,6 +30,7 @@ namespace Forge.Bataille
         public MainSurLaPlace Murs { get; private set; }                            // ce qu'on fait des murs et des portes ; nul en rase campagne
         public OuvrageVise Vise { get; private set; }                               // le pan ou la porte sous la souris
         public OuvrageVise Montre;                                                  // celui que montre une pièce de l'écran sous la souris
+        public float2? Lieu;                                                        // l'endroit dont parle cette pièce : un ouvrage, la grand-place
         public Rect? Cadre { get; private set; }                                    // le rectangle qu'on tire, en pixels
         public event Action Change = () => { };                                     // le choix a changé
 
@@ -37,7 +38,7 @@ namespace Forge.Bataille
 
         public void Prendre(ArmeesDeBataille armees, CameraDeBataille oeil, Marques marques, int camp)
         {
-            Armees = armees; Oeil = oeil; Marques = marques; Camp = camp; choisies.Clear(); foreach (var g in groupes) g.Clear(); Attente = null; Survolee = -1; Vise = Montre = default; oeil.designe = MontreParLEcran; Murs = armees.Scene.Assaut != null ? new MainSurLaPlace(armees.Scene.Assaut.Place, armees.Film, camp >= 0 && armees.Bataille.Camps[camp].Assaillant) : null; or = SocleInterface.Couleur("or-clair"); ivoire = SocleInterface.Couleur("titre"); rouge = Color.Lerp(SocleInterface.Couleur("braise"), Color.red, 0.55f); Change();
+            Armees = armees; Oeil = oeil; Marques = marques; Camp = camp; choisies.Clear(); foreach (var g in groupes) g.Clear(); Attente = null; Survolee = -1; Vise = Montre = default; Lieu = null; oeil.designe = MontreParLEcran; Murs = armees.Scene.Assaut != null ? new MainSurLaPlace(armees.Scene.Assaut.Place, armees.Film, camp >= 0 && armees.Bataille.Camps[camp].Assaillant) : null; or = SocleInterface.Couleur("or-clair"); ivoire = SocleInterface.Couleur("titre"); rouge = Color.Lerp(SocleInterface.Couleur("braise"), Color.red, 0.55f); Change();
         }
 
         // ---------- Les troupes ----------
@@ -82,20 +83,21 @@ namespace Forge.Bataille
         // La troupe que montre ce point de l'écran : la première boîte d'hommes que le regard traverse. −1, aucune.
         public int SousLaSouris(Vector2 ecran)
         {
-            // Dans une ville, une maison ou un mur cache ce qui est derrière lui.
-            var rayon = Oeil.GetComponent<Camera>().ScreenPointToRay(ecran); int trouvee = -1; float pres = Oeil.faite != null && Oeil.SousLaSouris(ecran, out var mur) ? Vector3.Distance(rayon.origin, mur) + 3 : 1e9f;
+            var rayon = Oeil.GetComponent<Camera>().ScreenPointToRay(ecran); int trouvee = -1; float pres = 1e9f;
+            // Dans une ville, une maison ou un mur cache ce qui est derrière lui, et une troupe est où sont ses hommes : pressés dans une brèche, étirés dans une rue, en deux rangs sur un mur.
+            if (Murs != null) { int h = Armees.Hommes.Sous(rayon.origin, rayon.direction, Oeil.sol, Presente, Oeil.SousLaSouris(ecran, out var mur) ? Vector3.Distance(rayon.origin, mur) + 3 : pres); return h < 0 ? -1 : Armees.Hommes.Tous[h].troupe; }
             for (int i = 0; i < Bataille.Troupes.Length; i++)
             {
                 if (!Presente(i)) continue; var v = Armees.Scene.Vues[i]; float2 droite = Rangs.Droite(v.face); float haut = Bataille.Troupes[i].Arme == ArmeDeTroupe.Cavaliers ? HAUT_A_CHEVAL : HAUT, x = v.front / 2 + AUTOUR, z = v.profondeur / 2 + AUTOUR;
                 // Le sol sous elle, de son plus bas à son plus haut : sur une pente, sa boîte est plus haute.
-                float bas = 1e9f, sommet = -1e9f; for (int c = 0; c < 5; c++) { float2 p = c == 4 ? v.centre : v.centre + droite * (c % 2 == 0 ? -x : x) + v.face * (c < 2 ? -z : z); float h = Oeil.sol(p.x, p.y); bas = math.min(bas, h); sommet = math.max(sommet, h); } float leve = Leve(i); sommet += haut + leve; bas += leve;
+                float bas = 1e9f, sommet = -1e9f; for (int c = 0; c < 5; c++) { float2 p = c == 4 ? v.centre : v.centre + droite * (c % 2 == 0 ? -x : x) + v.face * (c < 2 ? -z : z); float h = Oeil.sol(p.x, p.y); bas = math.min(bas, h); sommet = math.max(sommet, h); } sommet += haut;
                 float2 o = new float2(rayon.origin.x, rayon.origin.z) - v.centre, s = new float2(rayon.direction.x, rayon.direction.z); var origine = new float3(math.dot(o, droite), rayon.origin.y, math.dot(o, v.face)); var sens = new float3(math.dot(s, droite), rayon.direction.y, math.dot(s, v.face));
                 float3 inverse = 1 / math.select(sens, 1e-6f, math.abs(sens) < 1e-6f), a = (new float3(-x, bas, -z) - origine) * inverse, b = (new float3(x, sommet, z) - origine) * inverse; float entre = math.cmax(math.min(a, b)), sort = math.cmin(math.max(a, b)); if (sort < math.max(entre, 0) || entre >= pres) continue; pres = entre; trouvee = i;
             }
             return trouvee;
         }
-        // Ce qui la porte au-dessus du sol : un chemin de ronde, quand elle est sur un mur.
-        float Leve(int i) { if (Armees.Scene.Vues[i].lieu != LieuDeTroupe.Mur) return 0; int n = Armees.Hommes.Debout(i); return n > 0 ? Armees.Hommes.Tous[Armees.Hommes.Homme(i, n / 2)].hauteur : 0; }
+        // Où est cette troupe telle qu'on la voit.
+        float2 Ou(int i) => Murs != null && Armees.Hommes.Debout(i) > 0 ? Armees.Hommes.Milieu(i) : Armees.Scene.Vues[i].centre;
 
         // Les siennes dont un homme au moins est dans ce rectangle de l'écran.
         List<int> Dans(Rect r)
@@ -115,6 +117,8 @@ namespace Forge.Bataille
         public void Ordonner(OuvrageVise v) { if (Murs == null || v.Rien || !Peut(out var t)) return; Attente = null; Donner(Murs.Ordonner(t, v), Murs.Geste(v).dit); Change(); }
         // L'ouvrage où se tient cette troupe, quand elle est sur un mur.
         OuvrageVise SousElle(int i) { var v = Armees.Scene.Vues[i]; return Murs != null && v.lieu == LieuDeTroupe.Mur && v.pan >= 0 ? OuvrageVise.Pan(v.pan) : default; }
+        // Le mur où un clic droit sur elle enverrait celles qu'on tient : le rejoindre quand elle est des nôtres, l'escalader quand elle le défend.
+        OuvrageVise ParElle(int i) => Murs == null || choisies.Count == 0 || choisies.Contains(i) || !ALui(i) && !Murs.Assaille ? default : SousElle(i);
         public void Ranger(float2 a, float2 b) { if (Peut(out var t)) Donner(Ordonnance.Aller(Ordonnance.Aligner(t, a, b), Demi), "En ligne"); }
         // `melee` : même les tireurs vont au contact.
         public void Attaquer(int cible, bool melee = false)
@@ -145,7 +149,7 @@ namespace Forge.Bataille
         void Souris()
         {
             var s = Mouse.current; if (s == null) return; Vector2 ici = s.position.ReadValue(); bool dessus = SurLInterface, plusieurs = Keyboard.current != null && (Keyboard.current.shiftKey.isPressed || Keyboard.current.ctrlKey.isPressed);
-            if (!aGauche && !aDroite) { bool champ = !dessus && Oeil.GetComponent<Camera>().pixelRect.Contains(ici); Survolee = dessus ? Designee : champ ? SousLaSouris(ici) : -1; Vise = dessus ? Montre : champ && Survolee < 0 ? Ouvrage(ici) : default; }
+            if (!aGauche && !aDroite) { bool champ = !dessus && Oeil.GetComponent<Camera>().pixelRect.Contains(ici); Survolee = dessus ? Designee : champ ? SousLaSouris(ici) : -1; Vise = dessus ? Montre : !champ ? default : Survolee < 0 ? Ouvrage(ici) : ParElle(Survolee); }
             if (s.leftButton.wasPressedThisFrame && !dessus && !aDroite) { aGauche = true; pose = ici; }
             if (aGauche)
             {
@@ -169,10 +173,10 @@ namespace Forge.Bataille
             var k = Keyboard.current; if (k == null || EcranDuPays.Saisie || k.altKey.isPressed) return; bool ctrl = k.ctrlKey.isPressed; if (ctrl && k.FindKeyOnCurrentKeyboardLayout("a")?.wasPressedThisFrame == true) ToutPrendre(); if (k.backspaceKey.wasPressedThisFrame) Tenir(); if (k.fKey.wasPressedThisFrame && choisies.Count > 0) Rejoindre();
             for (int n = 0; n < 10; n++) if (k[Key.Digit1 + n].wasPressedThisFrame) { if (ctrl) Grouper(n); else Rappeler(n); }
         }
-        // Où est, sur le champ, la troupe dont la souris touche l'étiquette ou la carte.
-        Vector2? MontreParLEcran() { if (Designee < 0 || !Presente(Designee)) return null; var c = Armees.Scene.Vues[Designee].centre; return new Vector2(c.x, c.y); }
+        // Où est, sur le champ, ce dont la souris touche l'étiquette, la carte ou le signe.
+        Vector2? MontreParLEcran() { var c = Designee >= 0 && Presente(Designee) ? Ou(Designee) : Lieu; return c is float2 p ? new Vector2(p.x, p.y) : (Vector2?)null; }
         // La caméra va aux troupes choisies.
-        public void Rejoindre() { if (choisies.Count == 0) return; float2 m = 0; foreach (int i in choisies) m += Armees.Scene.Vues[i].centre; m /= choisies.Count; Oeil.Aller(new Vector2(m.x, m.y), Oeil.Cap, math.min(Oeil.Distance, 90)); }
+        public void Rejoindre() { if (choisies.Count == 0) return; float2 m = 0; foreach (int i in choisies) m += Ou(i); m /= choisies.Count; Oeil.Montrer(new Vector2(m.x, m.y), math.min(Oeil.Distance, 90)); }
 
         // ---------- Ce qui se voit ----------
 
@@ -190,20 +194,20 @@ namespace Forge.Bataille
         // Un cercle sous chacun de ses hommes.
         void SousLesPieds(int i, Color c, float part)
         {
-            var v = Armees.Scene.Vues[i]; float large = math.length(new float2(v.front, v.profondeur)) + 12; if (!GeometryUtility.TestPlanesAABB(plans, new Bounds(new Vector3(v.centre.x, Oeil.sol(v.centre.x, v.centre.y), v.centre.y), new Vector3(large, 60, large)))) return;
+            var v = Armees.Scene.Vues[i]; float2 ici = Ou(i); float large = math.length(new float2(v.front, v.profondeur)) + (Murs != null ? 40 : 12); if (!GeometryUtility.TestPlanesAABB(plans, new Bounds(new Vector3(ici.x, Oeil.sol(ici.x, ici.y), ici.y), new Vector3(large, 60, large)))) return;
             var tous = Armees.Hommes.Tous; int n = Armees.Hommes.Debout(i); bool monte = Bataille.Troupes[i].Arme == ArmeDeTroupe.Cavaliers; for (int p = 0; p < n; p++) { var h = tous[Armees.Hommes.Homme(i, p)]; Marques.Rond(h.ou, monte ? 0.85f : 0.42f, c, part, true, h.hauteur); }
         }
 
         // L'ordre qu'elle suit : où elle va et comment elle s'y rangera, ou l'ennemi qu'elle vise.
         void Suivre(int i, float part)
         {
-            var o = Ecoute(i) ? EnCours(i) : null; if (o == null) return; var v = Armees.Scene.Vues[i]; if (Murs != null && Vers(o) is OuvrageVise ouvrage) { SuivreAuMur(v, ouvrage, part); return; }
+            var o = Ecoute(i) ? EnCours(i) : null; if (o == null) return; var v = Armees.Scene.Vues[i]; v.centre = Ou(i); if (Murs != null && Vers(o) is OuvrageVise ouvrage) { SuivreAuMur(v, ouvrage, part); return; }
             if (o.Ordre == OrdreDeTroupe.AVANCER && o.Vers is Vector2 vers)
             {
                 float2 but = vers; float loin = math.distance(but, v.centre); if (loin < 3) return; float2 face = o.Face is Vector2 f ? math.normalizesafe((float2)f, v.face) : math.normalizesafe(but - v.centre, v.face); var t = EnMain(i); float front = o.Front ?? v.front; int files = math.clamp((int)(front / t.espacement + 0.5f), 1, t.hommes);
                 Montrer(new Rendezvous { troupe = i, centre = but, face = face, front = front, profondeur = Rangs.Nombre(t.hommes, files) * t.ecart }, or, 0.85f * part, true); float2 sens = (but - v.centre) / loin; float depart = v.profondeur / 2 + 2, arrivee = 4; if (loin > depart + arrivee + 6) Marques.Fleche(v.centre + sens * depart, but - sens * arrivee, or, 0.9f * part);
             }
-            else if ((o.Ordre == OrdreDeTroupe.CHARGER || o.Ordre == OrdreDeTroupe.TIRER) && o.Cible is int cible && cible >= 0 && cible < Bataille.Troupes.Length && Presente(cible) && v.attitude != Attitude.Melee) { float2 but = Armees.Scene.Vues[cible].centre, sens = math.normalizesafe(but - v.centre, v.face); if (math.distance(but, v.centre) > 24) Marques.Fleche(v.centre + sens * 6, but - sens * 6, rouge, 0.95f * part); }
+            else if ((o.Ordre == OrdreDeTroupe.CHARGER || o.Ordre == OrdreDeTroupe.TIRER) && o.Cible is int cible && cible >= 0 && cible < Bataille.Troupes.Length && Presente(cible) && v.attitude != Attitude.Melee) { float2 but = Ou(cible), sens = math.normalizesafe(but - v.centre, v.face); if (math.distance(but, v.centre) > 24) Marques.Fleche(v.centre + sens * 6, but - sens * 6, rouge, 0.95f * part); }
         }
 
         // L'ouvrage qu'un ordre lui donne à prendre ou à tenir.
@@ -221,7 +225,7 @@ namespace Forge.Bataille
         }
 
         // Jusqu'où portent des tireurs qui ont encore des traits.
-        void Portee(int i, Color c, float part) { var t = Bataille.Troupes[i]; if (t.Portee > 0 && Derniere(i).Traits > 0) { var v = Armees.Scene.Vues[i]; Marques.Arc(v.centre, v.face, t.Portee, OUVERTURE, c, part); } }
+        void Portee(int i, Color c, float part) { var t = Bataille.Troupes[i]; if (t.Portee > 0 && Derniere(i).Traits > 0) Marques.Arc(Ou(i), Armees.Scene.Vues[i].face, t.Portee, OUVERTURE, c, part); }
 
         void OnDisable() { if (Marques != null) { Marques.Effacer(); Marques.Envoyer(); } }
     }
