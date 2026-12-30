@@ -54,6 +54,8 @@ joue une soirée entière :
 - on bâtit Chambéry, sous la neige comme à la moisson, et sa façon d'être
   tracée compte ;
 - on mène le pays sur la carte, avec ses vrais voisins ;
+- on remplit un trésor, on s'allie, on tient ses vassaux, et un arbre de
+  missions propose où mener la maison (décisions 80 et 84) ;
 - la famille naît, grandit, se marie, intrigue et meurt ;
 - on fait une guerre qui a une raison, et qui finit par une paix ;
 - on livre une bataille et un siège en 3D, devant ses propres murs ;
@@ -141,11 +143,13 @@ Aucun ne les fait tenir dans **un seul monde simulé** :
   sans devenir une liste de clics : un mariage, un tuteur, un pardon ou une
   arrestation engagent des années (principe 6).
 - **La défaite** : la dynastie n'a plus de terre.
-- **Le but.** Rien n'est imposé. Chaque héritier porte ses ambitions
-  (devenir duc, roi, finir la cathédrale), et les accomplir s'écrit dans la
-  chronique de la dynastie ; un score de dynastie (renom, terres, richesse, sur
-  cinq siècles) permet de comparer deux parties. Qui veut jouer sans but le
-  peut.
+- **Le but.** Rien n'est imposé. Un **arbre de missions**, écrit à la main
+  pour chaque pays et visible dès le premier jour, propose où le mener : du
+  comté au duché pour la Savoie, puis les cols, l'Italie, une belle capitale
+  (décision 84). Une mission dit ce qu'elle demande au monde et ce qu'elle
+  donne ; l'accomplir s'écrit dans la chronique de la dynastie ; un score de
+  dynastie (renom, terres, richesse, sur cinq siècles) permet de comparer deux
+  parties. Qui veut jouer sans but le peut.
 
 ## Les trois piliers : la carte, la ville, la bataille
 
@@ -211,6 +215,9 @@ amène des bras et de la pierre à la ville.
   et le monde continue.
 - **Une bataille tient dans un jour** : ce jour finit quand elle finit.
 - Hors de là, le monde ne s'arrête que quand le joueur le met en pause.
+- **Une soirée traverse un règne** : vingt à trente ans en deux ou trois
+  heures (décision 81). Les prix et les durées se règlent là-dessus : une dette
+  se rembourse, une alliance mûrit et un héritier grandit dans la soirée.
 - **Cinq siècles ne se jouent pas en une soirée** : une partie se sauve et se
   reprend.
 
@@ -224,6 +231,11 @@ une révolte, une succession contestée, une querelle de famille — ouvrent un
 **événement à choix** : deux ou trois réponses, chacune pose des modificateurs
 ou dépense une jauge, aucune n'impose une issue ; l'IA y répond par le même
 chemin (décision 41).
+
+Le jeu n'arrête le joueur pour le faire trancher que **quatre à six fois par
+an**, toutes causes comprises : une offre d'alliance, un vassal mécontent, une
+dette, une affaire de famille (décision 82). Le reste passe en alertes qu'il
+peut ignorer, et lui agit quand il veut.
 
 ## Les gestes du joueur
 
@@ -240,11 +252,13 @@ modificateurs.
 | la ville | tracer une rue, une parcelle, un mur ; bâtir et améliorer une maison ; agrandir le château ; donner une consigne à une ville qu'on ne bâtit pas soi-même |
 | la famille | marier, élever, nommer au conseil, pardonner, éloigner, arrêter ; changer la loi de succession |
 | la terre et ses gens | fixer la part qu'on prend (l'impôt), ouvrir un grenier, poser un bâtiment dans une province, tracer une route |
-| la guerre et les alliés | revendiquer, lever, marcher, assiéger, livrer bataille, faire la paix ; s'allier, appeler ses alliés |
+| la guerre | revendiquer, lever, marcher, assiéger, livrer bataille, faire la paix |
+| les voisins | envoyer un cadeau, s'allier, garantir un plus faible, appeler ses alliés ; espionner, brouiller deux alliés |
 | la bataille | ranger ses troupes, les envoyer, charger, tirer, tenir, se replier |
 | les jauges | dépenser la Plume, le Sceau ou l'Épée pour un geste ; répondre à un événement à choix |
-| l'argent | frapper, emprunter, mettre en gage, dévaluer, acheter une terre |
-| le gouvernement | inféoder, nommer des intendants, passer une loi, choisir une idée |
+| l'argent | régler l'impôt et les péages, frapper, emprunter, mettre en gage, dévaluer, acheter une terre |
+| le gouvernement | inféoder, ménager ou presser un vassal, nommer des conseillers, accorder un privilège à un ordre, passer une loi, choisir une idée |
+| les missions | choisir la branche qu'on poursuit, et recevoir ce qu'elle donne une fois tenue |
 
 L'ordre dans lequel ils arrivent est celui de [CAP.md](../CAP.md). Chaque geste
 existe aussi pour l'IA, par le même chemin, avec les mêmes modificateurs et les
@@ -332,6 +346,10 @@ Sur la carte, tout tourne autour d'une question : **qui tient quel lieu**.
   marchant, meurent ou reviennent ; leurs morts manquent ensuite aux champs.
 - **Elle a une raison, et une fin.** Une revendication, une place perdue, une
   terre disputée, un héritage ; puis une paix, avec ses termes.
+- **On ne reste pas seul sans danger.** Les grands convoitent les petits ; un
+  allié, un mariage ou un protecteur tient la menace à distance, et qui grandit
+  trop vite ligue ses voisins contre lui (décision 83). Être de l'Empire n'en
+  protège pas : la guerre entre ses membres est permise, et elle coûte.
 - **Elle se conduit sur la carte.** Les armées marchent de lieu en lieu,
   mangent, se rencontrent. Le joueur choisit où marcher, quand livrer bataille
   et quand traiter.
@@ -499,7 +517,8 @@ la même bataille rejouée tour après tour.
 | un vassal joué peut-il refuser l'hommage dès le départ | tous ceux qui tiennent de la terre sont jouables, vassaux compris (décision 26) |
 | quels événements à choix, et lesquels d'abord | ils naissent d'une cause du monde et posent des modificateurs ou dépensent une jauge (décision 41) ; seule la famine en ouvre un aujourd'hui ; ceux de la famille viennent avec elle |
 | les valeurs des modificateurs et des bâtiments | niveau 2, dans `jeu/data/` ; un réel sourcé (un moulin de 1400, ce qu'il rendait) les remplace quand on le sait |
-| les idées et les lois | des sources de modificateurs (décision 34) ; leur liste et leur prix restent à écrire |
+| les idées et les lois | des sources de modificateurs (décision 34) ; leur liste et leur prix s'écrivent avec les vassaux, les ordres et le conseil (décision 80) |
+| les missions des autres pays | celles de la Savoie s'écrivent à la main (décision 84) ; ce qui guide un autre pays, et l'IA qui le mène, reste à écrire |
 
 ## Les décisions du 29 septembre 2026
 
@@ -524,7 +543,7 @@ change.
 | 14 | la monnaie est physique et les prix émergent | une monnaie de compte ; pas de monnaie |
 | 15 | batailles tactiques obligatoires, jouées ou déléguées au même moteur (**reprise** par les décisions 69 et 75) | une résolution abstraite à part |
 | 16 | le chef de la dynastie est en personne : en ville, à la guerre, et il peut y mourir | — |
-| 17 | défaite : plus de terre ; pas de victoire imposée, des ambitions et un score de dynastie (**précisée** par la décision 68) | une condition de victoire unique |
+| 17 | défaite : plus de terre ; pas de victoire imposée, des ambitions et un score de dynastie (**précisée** par les décisions 68 et 84) | une condition de victoire unique |
 | 18 | le reste du monde sera jouable un jour | un jeu borné à l'Europe |
 | 19 | pas de multijoueur pour l'instant | — |
 | 20 | un projet personnel, sans date | une sortie à date |
@@ -689,3 +708,27 @@ Crusader Kings 3 », et une fenêtre de province qui se lise d'un coup d'œil.
 | # | décision | ce qu'elle a écarté |
 |---|---|---|
 | 79 | l'image de la carte et la fenêtre d'une province prennent Crusader Kings III pour modèle : de près, on voit la terre et ce qui y vit ; de loin, on lit les royaumes. Ce qu'on y joue ne change pas : Europa Universalis IV reste le modèle du jeu sur la carte (précise la décision 24) | une province en aplat de la couleur de son pays, des villes en silhouettes, une fenêtre en liste ; une image, une icône, une police ou un son pris à Crusader Kings III |
+
+## Les décisions du 30 décembre 2026
+
+Le propriétaire trouve que le monde vit et évolue, et veut maintenant du jeu :
+« un monde vivant qui vit, mais aussi du gameplay de développement », avec ce
+que font Europa Universalis IV et Crusader Kings III, « sur le plan diplomatique,
+mais aussi économique ». Quatre ans joués sans joueur montrent pourquoi : les
+gens et le grain tiennent, mais les maisons qui agissent passent de 79 à moins
+de 30, les guerres en cours de cinq à une, et les points de la Savoie
+s'accumulent sans servir. Les décisions 80 à 85 sont ses réponses, données par
+un questionnaire. Les décisions 86 à 88 sont la manière de les tenir, et il les
+corrige s'il le veut.
+
+| # | décision | ce qu'elle a écarté |
+|---|---|---|
+| 80 | la diplomatie et l'économie avancent ensemble, dès maintenant : d'abord un trésor et un budget, l'opinion entre pays et les alliances ; puis le commerce, les prix et la dette ; puis les missions et les provinces, les vassaux, les ordres, le conseil et les lois, les revendications et l'intrigue, l'empereur, le pape et les titres | la diplomatie seule, l'économie seule ou la famille d'abord |
+| 81 | une soirée de deux à trois heures traverse vingt à trente ans, un règne ; les prix et les durées se règlent là-dessus | une dizaine d'années ; un demi-siècle et plus |
+| 82 | le jeu arrête le joueur pour le faire trancher quatre à six fois par an, toutes causes comprises ; chaque choix engage des années, et le reste passe en alertes | une fenêtre par mois ; une ou deux par an |
+| 83 | le monde est dangereux pour qui reste seul : Milan, la France et la Bourgogne convoitent les terres de la Savoie ; un allié ou un mariage tient la menace à distance ; s'isoler ou grandir trop vite se paie | un monde rude dès le départ ; des voisins paisibles |
+| 84 | les buts que le jeu propose sont un arbre de missions écrit à la main, visible dès le premier jour ; la Savoie d'abord, et sa branche « du comté au duché » en premier, la plus fournie ; aucune mission n'est obligatoire (précise la décision 17) | trois ambitions proposées à chaque prince ; un arbre et des ambitions |
+| 85 | tout se construit en direct, dans la session du propriétaire, le monde et son écran ensemble, pendant que la chaîne du serveur fait la famille ; il juge l'ensemble à la fin | tout confier aux chaînes ; arrêter la chaîne du serveur ; un essai après chaque version |
+| 86 | la paix entre membres de l'Empire n'est plus une interdiction : l'agresseur y perd du Droit et l'estime de l'empereur et des autres membres | un Empire où Milan ne peut jamais menacer la Savoie |
+| 87 | les ordres ne sont pas des jauges à part : la loyauté des nobles se lit sur les vassaux réels, celle des villes et du clergé sur leurs lieux et leurs évêques ; un privilège est un modificateur qui a sa source | trois compteurs sans lien avec le monde |
+| 88 | une mission demande un état du monde, et donne ce qu'un modificateur, une jauge ou une revendication sait déjà donner ; elle ne crée ni kilo, ni pièce, ni issue ; l'IA qui mène la Savoie a le même arbre | des récompenses en argent sorti de nulle part |
