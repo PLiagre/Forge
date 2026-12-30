@@ -5271,7 +5271,8 @@ de 1400) et leurs étages, étapes, chantiers (étape en cours, part faite de ch
 arrêt, kilos livrés et sur place, jours et grain qui restent ; `amenagement`, et de chaque étape si elle est
 `prevue`), chantiers déposés, grenier du
 maître et ce qui en est promis, bois et pierre qui restent, effets, `puits` creusés et `ruines` (l'usage, les étages
-qu'elles avaient, depuis combien de jours), `degats` (chaque pan et chaque porte qu'un assaut a abîmés, ce qui en tient encore), `avis` (le feu et la fièvre qui viennent d'arriver, « Le plan compte »).
+qu'elles avaient, depuis combien de jours), `degats` (chaque pan et chaque porte qu'un assaut a abîmés, ce qui en tient encore), `siege` (qui campe devant ses murs, ou
+`null`, « Le siège »), `avis` (le feu et la fièvre qui viennent d'arriver, « Le plan compte »).
 `GET /cite/devis?cell=X&maison=M&ouvrage=O[&lot=L][&usage=U]` dit ce que
 coûterait un chantier, ce qu'il changerait et le refus que rendrait le dépôt, ou `null`. `geste` dit
 lequel c'est : `batir` sur un lot nu ; sur un lot bâti, `amenager` si l'usage demandé n'est pas le sien,
@@ -6135,6 +6136,11 @@ engagement porte `assaut` (`muree, echelles, beliers, machines, breches`, puis `
 sac_kg`). Dans `/guerres/ordres`, chaque armée porte `assaut: {refus, avis}`, `avis` valant `null` hors d'un siège ou
 `{cle, mot, rapport, hommes, garnison, pret}`.
 
+**Ce que `/cite` en sert** : `siege`, `null` quand personne n'assiège la ville, sinon `{maison, hommes, jours, cote,
+battu, echelles, beliers, machines}` : la maison de l'assiégeant, ses hommes sous les murs, depuis combien de jours, le
+pan devant lequel il se rangerait aujourd'hui pour l'assaut, celui que battent ses machines (`null` sans machine, ou le
+jour où il vient de tomber), et ce qu'il a bâti. L'écran y dresse le camp, du même côté que l'assaut.
+
 ### La paix
 
 `sim/paix.py` et `data/paix.toml`. Seules les deux maisons qu'une guerre oppose
@@ -6595,7 +6601,7 @@ Trois ordres de plus, du joueur comme du capitaine : `garnir` un pan, `escalader
 | champ | contenu |
 |---|---|
 | `champ.place` | `nom` (nul d'une ville que rien ne dessine)`, dessinee, muree, habitants, contour, pans [{pan, a, b, tours, abordable}], portes [{porte, x_m, y_m, nom, tour, chateau, face}], voies [{voie, genre, largeur_m, points}], coeur, refuge, maisons`, et `degats` au départ, `[genre, rang, reste]` |
-| `assaut` | ce que l'assiégeant avait bâti : `echelles, beliers, machines` (par machine, le pan qu'elle bat) ; `machine_tire_tous_les_pas` : leurs pierres tombent toutes au même pas, un multiple de celui-là ; et `coeur_a_tenir_s` |
+| `assaut` | `cote`, le pan devant lequel l'assiégeant s'est rangé ; ce qu'il avait bâti : `echelles, beliers, machines` (par machine, le pan qu'elle bat) ; `machine_tire_tous_les_pas` : leurs pierres tombent toutes au même pas, un multiple de celui-là ; et `coeur_a_tenir_s` |
 | `troupes[].origine` | l'arme dont viennent ses hommes : un cavalier met pied à terre |
 | `deroulement[].place` | `degats, ouvertes` (les portes ouvertes du dedans), `echelles` qui restent, `brulees`, leur nombre, `coeur_tenu_s` |
 | `deroulement[].troupes[]` | en plus, `lieu, voie, pan, echelles, franchis` |

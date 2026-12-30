@@ -22,6 +22,7 @@ import sim.constants as c
 from sim import cite as C, consignes as K, engine, guerre, ia, metiers as T, modificateurs as M, quartiers as Q
 from sim.batiments import embaucher
 from sim.intentions import IntentionRefusee, recevoir_intention
+from sim.montages import monter_un_siege
 from sim.model import (contenus_des_paniers, ecrire_habitants_par_metier, effacer_ouvriers_des_lieux,
                        lire_habitants_par_metier)
 from sim.plan import Plan, Rue
@@ -746,8 +747,8 @@ def _arrondi(valeur):
 
 
 def reponses_figees():
-    """nom → réponse : une cité où tout arrive à la fois, un puits creusé, une maison brûlée, deux fièvres et un mur percé compris, et les dix
-    sortes de devis."""
+    """nom → réponse : une cité où tout arrive à la fois, un puits creusé, une maison brûlée, deux fièvres et un mur percé compris, les dix
+    sortes de devis, et l'assiégeant de la même ville un autre jour."""
     monde = World.charger(rng_seed=0)
     monde.greniers[SAVOIE][NOURRITURE] = 1e6
     monde.maison_du_joueur = SAVOIE
@@ -790,17 +791,22 @@ def reponses_figees():
              "amenagement": C.devis(monde, SAVOIE, CHAMBERY, "maison", fermee, "four")}
     monde.greniers[SAVOIE][NOURRITURE] = 0
     devis["sans_grain"] = C.devis(monde, SAVOIE, CHAMBERY, *maison)
-    return {"cite-chambery.json": _arrondi(cite), "cite-chambery-devis.json": _arrondi(devis)}
+    assiegee = World.charger(rng_seed=0)
+    assiegee.maison_du_joueur = SAVOIE
+    monter_un_siege(assiegee, 2500, 12, cell_id=CHAMBERY)
+    return {"cite-chambery.json": _arrondi(cite), "cite-chambery-devis.json": _arrondi(devis),
+            "cite-chambery-siege.json": C.document_de_la_cite(assiegee, CHAMBERY)["siege"]}
 
 
 def test_les_reponses_figees_des_tests_d_unity_sont_celles_du_service():
     """Elles se refont par `py -c "from sim.tests.test_cite import figer; figer()"`, depuis `jeu/`."""
     reponses = reponses_figees()
-    cite, devis = reponses["cite-chambery.json"], reponses["cite-chambery-devis.json"]
+    cite, devis, siege = (reponses[f"cite-chambery{nom}.json"] for nom in ("", "-devis", "-siege"))
     assert [(c["ouvrage"], c["amenagement"]) for c in cite["chantiers"]] == [("maison", False), ("forteresse", False), ("maison", True), ("reparation", False)] and cite["promis"] and cite["effets"]
     assert {nom: d["geste"] for nom, d in devis.items()} == {"accepte": "batir", "atelier": "batir", "salissant": "batir", "puits": "batir", "ruine": "batir", "sans_grain": "batir",
                                                              "ouvrage": "ameliorer", "sans_place": "ameliorer", "amenagement": "amenager", "reparation": "reparer"}
     assert [(d["genre"], d["rang"], d["nom"], d["il_y_a_jours"]) for d in cite["degats"]] == [("pan", 9, None, 2), ("porte", 2, "Porte Reine", 2)]
+    assert cite["siege"] is None and siege["hommes"] > 0 < siege["machines"] and siege["battu"] == siege["cote"] and siege["echelles"] > 0 < siege["beliers"]
     assert devis["reparation"]["refus"] is None and devis["reparation"]["pierre_kg"] > devis["reparation"]["bois_kg"] > 0 and not devis["reparation"]["effets"]
     (ruine,), (puits,) = cite["ruines"], cite["puits"]
     assert ruine["etages"] > 0 < ruine["il_y_a_jours"] and puits not in {m["lot"] for m in cite["maisons"]} and ruine["lot"] == devis["ruine"]["lot"]

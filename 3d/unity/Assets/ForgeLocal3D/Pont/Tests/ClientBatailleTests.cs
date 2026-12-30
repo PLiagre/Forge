@@ -42,7 +42,7 @@ namespace Forge.Pont.Tests
             Assert.IsTrue(b.Deroulement.All(d => d.Place != null)); foreach (var lieu in new[] { LieuDeTroupe.Dehors, LieuDeTroupe.Dedans, LieuDeTroupe.Mur }) Assert.IsTrue(b.Deroulement.Any(d => d.Troupes.Any(t => t.Lieu == lieu)), lieu.ToString());
             Assert.IsTrue(b.Deroulement.Any(d => d.Troupes.Any(t => t.Echelles > 0 && t.Pan >= 0)), "des échelles contre un pan"); Assert.IsTrue(b.Deroulement.Any(d => d.Troupes.Any(t => t.Voie >= 0)), "une troupe dans une rue");
             // Les pierres des machines n'usent leur mur qu'à leurs pas.
-            Assert.AreEqual((double)O(Brute("assaut-chambery.json")["assaut"])["machine_tire_tous_les_pas"], b.Moyens.TirTousLesPas); Assert.IsNotEmpty(b.Moyens.Machines); int coups = 0;
+            Assert.AreEqual((double)O(Brute("assaut-chambery.json")["assaut"])["machine_tire_tous_les_pas"], b.Moyens.TirTousLesPas); Assert.AreEqual((double)O(Brute("assaut-chambery.json")["assaut"])["cote"], b.Moyens.Cote); Assert.IsNotEmpty(b.Moyens.Machines); int coups = 0;
             for (int k = 1; k < b.Deroulement.Count; k++) foreach (int pan in b.Moyens.Machines.Distinct()) { float Reste(int pas) => b.Deroulement[pas].Place.Degats.Single(x => x.EstUnPan && x.Rang == pan).Reste; if (Reste(k) < Reste(k - 1)) { coups++; Assert.AreEqual(0, k % b.Moyens.TirTousLesPas); } }
             Assert.Greater(coups, 0);
             // Un mur ne se relève pas pendant l'assaut.

@@ -99,6 +99,15 @@ def _tenue(place, portes, rang, r) -> float:
     return portes[rang] * _force_d_une_porte(place, rang, r)
 
 
+def ce_qui_tient(place, degats) -> tuple:
+    """`(pans, portes)` : ce qui reste de chacun, de 1 à 0. Une ville ouverte n'a de clos que son château."""
+    entier = 1.0 if place.entree.muree else 0.0
+    pans, portes = [entier] * len(place.pans), [1.0 if p.chateau else entier for p in place.portes]
+    for genre, rang, reste in degats:
+        (pans if genre == PAN else portes)[rang] = reste
+    return pans, portes
+
+
 def cote_a_assaillir(place, champ, pans, portes, r) -> int:
     """Le pan devant lequel l'assaillant se range : le plus abîmé, le plus près d'une porte faible, en terrain plat.
 
@@ -140,11 +149,7 @@ class Assaut:
         self.place, self.r, self.pas_s = place, bataille.regles.assaut, bataille.regles.temps["pas_s"]
         self.muree, self.acharnement = place.entree.muree, self.r["acharnement"]
         self.hauteur_du_mur_m = self.r["hauteur_du_mur_m"]
-        entier = 1.0 if self.muree else 0.0
-        self.pans = [entier] * len(place.pans)
-        self.portes = [1.0 if p.chateau else entier for p in place.portes]
-        for genre, rang, reste in champ.degats:
-            (self.pans if genre == PAN else self.portes)[rang] = reste
+        self.pans, self.portes = ce_qui_tient(place, champ.degats)
         self.ouvertes = [False] * len(place.portes)
         self.ouvre_s = [0.0] * len(place.portes)
         self.assaillants, self.defenseurs = bataille.camp_de(_ASSAILLANT), bataille.camp_de(_DEFENSEUR)
@@ -1044,10 +1049,10 @@ class Assaut:
     # --- La fin et le document ---
 
     def en_document(self) -> dict:
-        """Ce que l'assiégeant avait bâti en se rangeant, tous les combien de pas ses machines tirent, et combien de temps il doit tenir
-        le cœur de la place."""
+        """Le pan devant lequel l'assiégeant s'est rangé, ce qu'il avait bâti, tous les combien de pas ses machines tirent, et combien de
+        temps il doit tenir le cœur de la place."""
         moyens = self.moyens
-        return {"echelles": moyens.echelles, "beliers": moyens.beliers, "machines": list(moyens.machines),
+        return {"cote": self.cote, "echelles": moyens.echelles, "beliers": moyens.beliers, "machines": list(moyens.machines),
                 "machine_tire_tous_les_pas": self.r["machine_tire_tous_les_pas"], "coeur_a_tenir_s": self.r["coeur_a_tenir_s"]}
 
     def photo(self, bataille) -> tuple:

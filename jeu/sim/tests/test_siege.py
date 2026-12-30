@@ -220,6 +220,34 @@ def test_les_machines_battent_un_pan_jusqu_a_la_breche_puis_le_suivant(depart):
     assert S.document_du_siege(monde, monde.sieges[CHAMBERY])["breches"] == percees
 
 
+def test_la_cite_dit_qui_campe_devant_ses_murs_et_de_quel_cote(depart, murs_battus):
+    def servi(monde):
+        return C.document_de_la_cite(monde, CHAMBERY)["siege"]
+    assert servi(depart) is None
+    monde, _a = _assieger(depart, 2500, 2)
+    place, batis = dresser(S.entree_de(monde, CHAMBERY)), _travaux(monde)
+    cote_des_murs_entiers = servi(monde)["cote"]
+    assert servi(monde) == {"maison": MILAN, "hommes": 2500, "jours": 2, "cote": cote_des_murs_entiers, "battu": None,
+                            "echelles": batis.echelles, "beliers": batis.beliers, "machines": 0} and batis.echelles > 0
+    # Ses machines dressées, on voit quel pan elles battent ; tombé, elles n'en battent plus aucun jusqu'au lendemain.
+    _donner_ses_travaux(monde, Travaux(125, 1, 2))
+    _jour(monde)
+    (((_genre, battu), reste),) = _restes(monde).items()
+    assert 0 < reste < 1 and (servi(monde)["battu"], servi(monde)["machines"]) == (battu, 2)
+    S.noter_les_degats(monde, CHAMBERY, place, ((PAN, battu, 0.0),))
+    assert servi(monde)["battu"] is None and servi(murs_battus[0])["battu"] is None
+    # Le côté suit les murs : une brèche à l'opposé y mène le camp.
+    loin = max((p for p in place.pans if p.abordable), key=lambda p: math.dist(p.milieu, place.pans[battu].milieu)).rang
+    monde.degats = {}
+    S.noter_les_degats(monde, CHAMBERY, place, ((PAN, loin, 0.0),))
+    assert servi(monde)["cote"] != cote_des_murs_entiers
+    # Une seconde armée qui se joint au siège se compte avec la première.
+    renfort = _lever(monde, MILAN, 700, (CHAMBERY, 0), VIVRES)
+    _geste(monde, "assieger", armee=renfort)
+    _jour(monde)
+    assert servi(monde)["hommes"] == sum(a.hommes for a in monde.armees if a.siege == CHAMBERY) > 3000
+
+
 # --- L'ordre et ses refus ------------------------------------------------------------------
 
 def test_chaque_refus_de_l_assaut_dit_sa_raison(depart):
@@ -593,6 +621,8 @@ def test_le_joueur_qui_assiege_mene_son_assaut_ou_y_renonce(murs_battus):
     assert _bourg(monde).population == _bourg(avant).population - garnison and garnison == S.garnison(avant, CHAMBERY)
     document = R.document_de(monde, ouvert.identifiant)
     assert document["champ"]["place"]["nom"] == "Chambéry" and document["deroulement"][0]["place"]["echelles"] == 125
+    # L'assaut part du côté où la cité montrait le camp.
+    assert document["assaut"]["cote"] == C.document_de_la_cite(avant, CHAMBERY)["siege"]["cote"]
     # Il y renonce : chacun rentre chez soi, et le siège continue sans qu'on ait à se reposer.
     renonce = copy.deepcopy(monde)
     _geste(renonce, "se_derober", bataille=ouvert.identifiant)
