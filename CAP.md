@@ -29,7 +29,8 @@ guerre, une bataille et un siège en 3D
 | Chambéry se visite et se bâtit | la ville se dresse, se bâtit maison par maison, agrandit son château et vit de ses métiers, du grain au pain et du fer aux outils ; ses habitants vont au travail que le monde leur donne ; un livre dit ce qui y manque et pourquoi, trois consignes la font tourner sans nous, et elle prévient du feu et de la fièvre ; ses rues sont données d'avance | V14, V5 |
 | le plan de la ville compte | l'eau, la foule, la fièvre, le feu et les chemins suivent le plan : en dix ans, un mauvais plan voit brûler des centaines de maisons et finit avec près de deux mille habitants de moins qu'un bon ; cinq vues le montrent, et chaque place dit ce qu'elle vaut avant qu'on y bâtisse ; une belle ville ne fait encore rien au rang de sa maison | V5, V15 |
 | la carte se comprend | un écran de gestion en icônes : le jour, la saison et le ciel, des alertes qui mènent au lieu, un volet pour le pays, son grain, ses terres, ses armées et sa diplomatie, un panneau par province ; la famille n'y est pas encore | V11 |
-| des voisins à sa taille | plusieurs manquent au monde, et la Savoie n'a de raison de guerre que contre la France | S8 |
+| des voisins à sa taille | Genève, Sion, Saluces et le Montferrat sont là, avec trois vassaux qui ont un nom | S8 |
+| un pays à gouverner | ni argent, ni alliés, ni vassal qui ait une humeur ; en quatre ans la Savoie amasse 240 points de Plume et 168 d'Épée, et rien ne dépense l'Épée | S15, menée en direct |
 | une guerre qui commence et finit | dans le monde et à l'écran : la raison, la levée, la marche au clic droit, le siège, la paix que l'on compose ou que l'on reçoit ; une bataille se décide sans nous | la bataille, menée en direct |
 | la bataille et le siège en 3D | la bataille et l'assaut d'une ville se calculent et se commandent par le service : les échelles, le bélier, la brèche, les rues, et des murs qui gardent leurs plaies ; rien à l'écran encore ; un prototype à part tient 10 000 hommes | la bataille, menée en direct |
 | une famille qui vit | des personnes et leurs liens en 1400, figés, et que le service ne montre pas | S6, S13, V11 |
@@ -169,6 +170,12 @@ Ce que le joueur a de plus : ses enfants naissent, grandissent et tombent malade
 il les marie, choisit qui les élève, nomme son conseil ; quand le chef meurt, il
 joue l'héritier, et une succession mal préparée peut lui coûter des terres.
 
+S15 avance en direct au même moment, dans les mêmes fichiers (`jauges.py`, `raisons.py`,
+`ia.py`, `intentions.py`, `service.py`) : regarde `gh pr list`, livre par petites PR et reprends
+master souvent. L'argent, l'opinion entre pays, les alliances et les privilèges sont à elle. S'ils
+sont déjà dans master, la dot se paie aussi en pièces et un mariage pose une cause d'opinion entre
+les deux pays ; sinon, laisse-les-lui.
+
 Lis d'abord ce qui existe, et ne refais rien. Livre dans ta première PR le contrat de la
 famille : ce que le service sert d'une personne (nom, âge, sexe, parents, conjoint, enfants,
 traits, compétences, santé, charge), d'une maison entière et des partis à marier, avec la
@@ -228,13 +235,14 @@ qu'une cause possible, la famine, et une maison n'en a qu'un en attente : ouvre-
 causes de la cour sans changer ce que la famine fait. Le service sert ce que chacun pense de
 chacun, avec ses causes ligne par ligne, et une réponse figée pour l'écran (V11).
 
-La mesure à garder : une décision de famille engage des années. Au-delà de quatre
-sollicitations par an en moyenne, c'est du bruit.
+La mesure à garder : une décision de famille engage des années. Le jeu n'arrête le joueur que
+quatre à six fois par an, toutes causes comprises (décision 82 de VISION) : la famille y prend
+sa part, pas tout.
 
 **Fini quand**, dans la preuve `longue` de vingt ans que S6 a posée, des complots naissent,
 échouent et réussissent, chacun avec ses causes servies ; qu'une cour bien traitée en
 voit nettement moins qu'une cour négligée ; que le joueur n'est pas sollicité plus de
-quatre fois par an en moyenne ; et que `jeu/sim/MODELE.md` le décrit.
+six fois par an en moyenne, toutes causes comprises ; et que `jeu/sim/MODELE.md` le décrit.
 
 ### S4 — Le monde tient dix ans sans joueur
 
@@ -262,7 +270,8 @@ guerres et leur issue, les pays disparus, les maisons muettes, les greniers. Cor
 causes dans le moteur, l'IA (`ia.py`, `paix_ia.py`) ou `jeu/data/`, une par PR, de la plus
 visible depuis la Savoie à la moins visible. Ne pose jamais un plancher ni une guerre à
 date fixe qui cacherait la cause. Niveau 1 pour l'ordre de grandeur des populations, niveau
-2 pour le reste. L'argent et les alliances restent dehors (S5, S7).
+2 pour le reste. L'argent, les alliances, les revendications et la paix d'Empire se mènent en
+direct (S15) : mesure le monde qu'elle a laissé, et ne refais pas ce qu'elle a fait.
 
 **Fini quand** une preuve `longue` de dix ans garde, pour les deux graines : la population de
 chaque grande région à moins de 15 % de son départ hors famine nommée, neuf des dix plus
@@ -430,6 +439,23 @@ Unity sont verts.
 Ce que le propriétaire a confié à une session qu'il ouvre lui-même : aucune chaîne ne le
 prend. Rien ici ne porte donc de titre « ### », le seul que la feuille lise.
 
+**S15 — Le pays se gouverne** (branches `direct/pays-…`) : de l'argent, des voisins qui ont une
+opinion, des alliés, des vassaux à tenir, des lois et des missions, à la manière d'Europa
+Universalis IV et de Crusader Kings III (décisions 80 à 88 de
+[docs/VISION.md](docs/VISION.md)). Elle reprend S5 et S7. Le monde et son écran avancent
+ensemble, et le propriétaire juge le tout à la fin. Six versions, chacune jouable :
+
+1. un trésor et des voisins : les pièces des mines, de l'impôt et des péages, la solde, les
+   chantiers et le bilan du mois ; ce que chaque pays pense des autres, raison par raison ; le
+   cadeau, l'alliance, la garantie, l'appel aux armes, et la fin de la paix d'Empire obligée ;
+2. le commerce, les prix et la dette : un prix par lieu, les foires, l'emprunt, le gage, l'achat
+   d'une terre ;
+3. les missions et les provinces : l'arbre de la Savoie, du comté au duché d'abord ; plus de
+   bâtiments, et des terres qui se spécialisent ;
+4. les vassaux, les ordres, le conseil et les lois ; le conseil prend les personnes de S6 ;
+5. les revendications et l'intrigue ;
+6. l'empereur, le pape et les titres.
+
 **V14 — Chambéry travaille et vit** (branches `direct/v14-…`) : la gestion, la
 construction et l'économie de la ville, avec ses habitants à l'écran. Six étapes, une PR
 chacune :
@@ -494,9 +520,6 @@ reprend S11, V10 et V12, sorties des deux files : leurs prompts se relisent par
 
 Dans cet ordre, dès qu'une place se libère. Leur clé leur reste.
 
-- **S5 — L'argent circule** : la monnaie, les prix, l'impôt, la solde, la dette.
-- **S7 — Les alliés et les voisins comptent** : l'opinion entre pays, l'alliance, l'appel
-  aux armes.
 - **V13 — Une deuxième ville de Savoie** : son plan se calcule d'après le relief, l'eau, les
   routes et les habitants, et l'on passe d'une ville à l'autre sans revenir par la carte.
   C'est la preuve que « toutes mes villes » se tient.
@@ -511,12 +534,12 @@ Dans cet ordre, dès qu'une place se libère. Leur clé leur reste.
 - **V3 — Biskra en entier** : la ville du désert reste jouable et juste (V1), et n'avance
   plus d'ici là.
 
-Les prompts déjà écrits de S5, S7, V3 et V8 se relisent par
-`git show c1a5e271:CAP.md`, à adapter à la vision d'aujourd'hui.
+Les prompts déjà écrits de V3 et V8, et ceux de S5 et S7 que S15 reprend, se relisent
+par `git show c1a5e271:CAP.md`, à adapter à la vision d'aujourd'hui.
 
 Livrées, clés à ne plus prendre : S1 (la nuit de 1400), S2 (l'Europe n'est pas toute en
 guerre), S3 (la paix, #1269 à #1271), S9 (la bataille, #1274 à #1278), V1 (Biskra juste,
 #1263 et #1265), V2 (la carte et le panneau de province, #1273 à #1283), et V9, le nom donné
 hors de cette feuille à la cité de Chambéry (PR #1250 à #1254 et #1256). V7 et S12 sont
 reprises par V14, S11, V10 et V12 par la bataille, menées en direct ; V16, la carte de près, l'a
-été aussi (#1306 à #1310 et #1312). Une fonctionnalité neuve prend S15 ou V17, puis la suite.
+été aussi (#1306 à #1310 et #1312). Une fonctionnalité neuve prend S16 ou V17, puis la suite.
