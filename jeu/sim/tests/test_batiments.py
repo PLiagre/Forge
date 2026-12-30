@@ -1,7 +1,8 @@
 """Les bâtiments de province (`sim/batiments.py`, `data/batiments.toml`).
 
 - Les données : un bâtiment nomme des modificateurs qui existent et se posent
-  sur une cellule ; un coût en pièces, que le moteur ne porte pas, se refuse.
+  sur une cellule ; un prix en pièces est un nombre positif, payé par le trésor
+  (`test_monnaie.py`).
 - Le geste : « batir_dans_une_province », refusé avec sa raison hors de ses
   terres, sans grain pour le payer, en double ; même graine et mêmes gestes,
   même monde.
@@ -55,13 +56,17 @@ def _octets(monde):
 def test_les_donnees_des_batiments():
     types = B.charger_types()
     moulin = types["moulin"]
-    assert (moulin.journees, moulin.bras_par_jour, moulin.pieces, moulin.modificateurs, moulin.un_par_cellule) == (
-        600, 20, 0, ("moulin",), True)
+    assert (moulin.journees, moulin.bras_par_jour, moulin.pieces, moulin.pieces_par_millier, moulin.modificateurs,
+            moulin.un_par_cellule) == (600, 20, 80, 3, ("moulin",), True)
     assert M.charger_donnees().definitions["moulin"].portee == "cellule"
 
 
 @pytest.mark.parametrize("champs, motif", [
-    ({"pieces": 40}, "pièces"),
+    ({"pieces": -1}, "pieces"),
+    ({"pieces": 40.5}, "pieces"),
+    ({"pieces_par_millier": -0.5}, "pieces_par_millier"),
+    ({"pieces_par_millier": float("inf")}, "pieces_par_millier"),
+    ({"pieces_par_millier": True}, "pieces_par_millier"),
     ({"modificateurs": ["moulin-inventé"]}, "inconnu des données"),
     ({"journees": 0}, "journees"),
     ({"bras_par_jour": True}, "bras_par_jour"),
@@ -530,9 +535,9 @@ def test_les_donnees_des_quatre_batiments():
     types = B.charger_types()
     assert sorted(types) == ["caserne", "grange", "marche", "moulin"]
     # La caserne ne pose aucun modificateur : achevée dans la capitale, elle ouvre la levée (sim/guerre.py).
-    attendu = {"moulin": (600, 20, 0, ("moulin",), True, "m"), "marche": (900, 30, 0, ("marche",), True, "m"),
-               "grange": (400, 20, 0, ("grange",), True, "f"), "caserne": (800, 25, 0, (), True, "f")}
-    assert {n: (t.journees, t.bras_par_jour, t.pieces, t.modificateurs, t.un_par_cellule, t.genre)
+    attendu = {"moulin": (600, 20, 80, 3, ("moulin",), True, "m"), "marche": (900, 30, 150, 7, ("marche",), True, "m"),
+               "grange": (400, 20, 50, 2, ("grange",), True, "f"), "caserne": (800, 25, 100, 5.5, (), True, "f")}
+    assert {n: (t.journees, t.bras_par_jour, t.pieces, t.pieces_par_millier, t.modificateurs, t.un_par_cellule, t.genre)
             for n, t in types.items()} == attendu
     definitions = M.charger_donnees().definitions
     assert [(definitions[n].grandeur, definitions[n].valeur, definitions[n].portee, definitions[n].duree_jours)

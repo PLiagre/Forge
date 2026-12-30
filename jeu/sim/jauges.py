@@ -12,6 +12,8 @@ du tick, par :
   famine (plus d'une part de ses lieux affamés) ôte un point de Concorde ;
   chaque ouvrage achevé dans ses bourgs ajoute du Renom, qui s'efface peu à
   peu ;
+- son **impôt et sa cour** (`sim.monnaie`) : un niveau lourd use la Concorde,
+  un léger la raffermit ; une cour fastueuse ajoute du Renom, une modeste en ôte ;
 - les **gestes** qui les dépensent (`depenser_jauge`), du joueur ou de l'IA,
   par le même chemin ;
 - l'**amélioration d'une province** (`ameliorer_une_province`) : de la Plume
@@ -225,12 +227,14 @@ def avant_le_tick(monde, regles=None):
     maîtres des lieux, que le tick ne lit jamais (MODELE.md, « Les maisons du
     monde », « Les personnes »). Les trois boucles — le service, `python -m sim`
     et `python -m forge` — l'appellent avant `jouer_ia`, IA ou non, rejeu compris.
+    Avant la mise à jour, les comptes du mois (`monnaie.au_mois`), qui ne se font qu'une fois par tick.
     Juste après la mise à jour, les événements à choix du mois (`evenements.au_mois`) :
     ils se ferment par défaut ou s'ouvrent sur la cause que le mois vient de lire.
     """
     if mois_ecoule(monde):
-        from sim import evenements
+        from sim import evenements, monnaie
         regles = charger_regles() if regles is None else regles
+        monnaie.au_mois(monde)
         mettre_a_jour(monde, regles)
         evenements.au_mois(monde, regles)
 
@@ -247,6 +251,8 @@ def mettre_a_jour(monde, regles=None, raisons=None):
     for jour in _jours_de_fenetre(monde):
         affames |= jour.affames
     causes = regles.causes
+    from sim import monnaie
+    comptes = None if monnaie.monnaie_de(monde) is None else monnaie.charger_regles()
     for maison in sorted(monde.maisons, key=lambda m: m.id):
         valeurs = etat(monde, maison.id, regles)
         avant = dict(valeurs)
@@ -265,6 +271,8 @@ def mettre_a_jour(monde, regles=None, raisons=None):
         valeurs["ouvrages"] = acheves
         renom = valeurs["renom"] * (1 - causes["renom_effacement_par_mois"]) + nouveaux * causes["renom_par_ouvrage"]
         valeurs["renom"] = _borner(regles, "renom", renom)
+        if comptes is not None:
+            _deplacer(regles, valeurs, monnaie.derives_du_mois(monde, maison.id, comptes))
         _ecrire(monde, maison.id, valeurs, regles)
         if raisons is not None and valeurs != avant:
             raisons[maison.id] = {"avant": avant, "apres": valeurs, "competences": comp,

@@ -1872,14 +1872,15 @@ def test_fabrication_rendement_strictement_inferieur_a_un():
 
 
 def test_fabrication_deux_matieres_premieres_meme_objet():
-    """Deux ressources distinctes alimentent le même stock d'objet."""
+    """Deux ressources distinctes alimentent le même stock d'objet ; l'argent et l'or, que l'atelier monétaire frappe, non."""
     from sim import constants as _k
     from sim.engine import _apply_fabrication
     from sim.model import ecrire_stock_marchandise, lire_stock_marchandise
 
     _, ressources, _ = _agreger_gisements_carte(World.lire_carte())
-    assert len(ressources) >= 2, "échantillon vide : moins de deux ressources sur la carte"
-    m1, m2 = sorted(ressources)[:2]
+    facon = sorted(set(ressources) - set(_k.MARCHANDISES_MONNAYEES))
+    assert len(facon) >= 2, "échantillon vide : moins de deux ressources à façonner sur la carte"
+    m1, m2 = facon[:2]
     stock = 100.0
     consomme = stock * _k.TAUX_FABRICATION_PAR_TICK
     produit_un = consomme * _k.RENDEMENT_FABRICATION
@@ -1898,6 +1899,13 @@ def test_fabrication_deux_matieres_premieres_meme_objet():
     assert objet_seul == produit_un
     assert objet_double > objet_seul
     assert objet_double == 2.0 * produit_un
+    monnayees = sorted(set(ressources) & set(_k.MARCHANDISES_MONNAYEES))
+    assert monnayees, "échantillon vide : aucun métal à monnayer sur la carte"
+    for metal in monnayees:
+        mine = _cellule_epreuve_fabrication()
+        ecrire_stock_marchandise(mine, metal, stock)
+        _apply_fabrication(mine)
+        assert lire_stock_marchandise(mine, metal) == stock and _k.MARCHANDISE_OBJET not in mine.stocks
 
 
 def test_fabrication_premier_tick_ne_faconne_pas():

@@ -179,6 +179,7 @@ class World:
         maisons    : tuple initial de fiches gelées, jamais consulté au tick.
         greniers   : identifiant de maison → panier (marchandise → kg), vide au chargement.
         parts      : identifiant de maison → fraction commune à ses lieux.
+        monnaie    : les pièces du monde, `sim.monnaie.Monnaie` ; None pour un monde construit à la main.
         pertes_kg  : cumul des kilogrammes retirés des greniers, 0 tant qu'aucune perte.
         routes_des_lieux : (cell_id, rang) → route jusqu'au siège du maître.
                      Calculée une fois au chargement, absente de to_dict,
@@ -279,6 +280,7 @@ class World:
         self.chefs = {}
         self.greniers = {}
         self.parts = {}
+        self.monnaie = None
         self.pertes_kg = 0.0
         self.routes_des_lieux = {}
         from sim.convois import TableDus
@@ -481,6 +483,9 @@ class World:
         monde.dus_des_vassaux = dus_des_vassaux(monde, places)
         monde.greniers = {maison.id: {} for maison in monde.maisons}
         monde.parts = {maison.id: constantes.PART_COUTUMIERE for maison in monde.maisons}
+        from sim import monnaie
+
+        monnaie.installer(monde)
         from sim.places import ancres_des_bourgs
 
         monde.ancres_des_bourgs = ancres_des_bourgs(monde)
@@ -526,6 +531,8 @@ class World:
         parts = {i: p for i, p in sorted(self.parts.items()) if p != constantes.PART_COUTUMIERE}
         if parts:
             document["parts"] = parts
+        if self.monnaie is not None:
+            document["monnaie"] = self.monnaie.en_document()
         if self.convois:
             from sim import prelevement
             document["convois"] = prelevement.charges_en_route(self)
