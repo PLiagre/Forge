@@ -41,7 +41,7 @@ namespace Forge.Montagne
         readonly Dictionary<int2, List<float3>> occupes = new Dictionary<int2, List<float3>>(); readonly Dictionary<int2, List<LotDuSite>> lots = new Dictionary<int2, List<LotDuSite>>(); readonly Dictionary<int2, List<float3>> voies = new Dictionary<int2, List<float3>>();
         const float CASE = 8;
 
-        readonly IReadOnlyList<Scene> scenes; public IReadOnlyList<Scene> Scenes => scenes; readonly bool croix; // celle de Savoie pend aux portes
+        readonly IReadOnlyList<Scene> scenes; public IReadOnlyList<Scene> Scenes => scenes; readonly bool croix; // celle de Savoie pend aux portes et flotte au donjon
 
         // `arbres` : les pieds des arbres que les objets évitent. `scenes` : ce que la ville a fait de ses terrains vides, et des parcelles
         // que personne n'a prises. `sentiers` : les traces qui vont de leurs portes aux rues ; on n'y pose rien non plus.
@@ -349,7 +349,7 @@ namespace Forge.Montagne
 
         // ---------- Les portes et le château ----------
 
-        // De part et d'autre de chaque porte, une torche ; au-dessus, la croix de Savoie, dehors et dedans.
+        // De part et d'autre de chaque porte, une torche ; au-dessus, dehors et dedans, la croix de Savoie quand la ville est à elle.
         void Portes(EnceinteDuSite e)
         {
             for (int i = 0; i < e.Angles; i++)
@@ -382,7 +382,7 @@ namespace Forge.Montagne
                 {
                     case "tour_carree": case "donjon":
                     {
-                        float w = o.Travees * KitDeMontagne.TRAVEE, mur = o.Niveaux * 3; float2 faite = Local(w / 2, w / 2);
+                        if (!croix) break; float w = o.Travees * KitDeMontagne.TRAVEE, mur = o.Niveaux * 3; float2 faite = Local(w / 2, w / 2);
                         Details.Add(new Detail { piece = "drapeau", ou = new float3(faite.x, y + mur + kit.Piece(kit.Rang("pavillon_" + o.Travees)).haut.y - 0.5f, faite.y), cap = SensDuVent, raison = "château", mural = true });
                         for (int f = 0; f < 4; f++) { float2 q = f == 0 ? Local(w / 2, -0.03f) : f == 1 ? Local(w + 0.03f, w / 2) : f == 2 ? Local(w / 2, w + 0.03f) : Local(-0.03f, w / 2); Pendre("etendard", new float3(q.x, y + mur - 1.7f, q.y), o.Cap - 90 * f, "château"); }
                         break;

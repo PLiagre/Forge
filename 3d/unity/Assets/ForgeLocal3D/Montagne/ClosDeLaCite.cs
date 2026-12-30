@@ -36,8 +36,8 @@ namespace Forge.Montagne
         }
 
         // Autour des cours, là où aucune maison ne les ferme, et au bord des rues en surplomb. Ce que porte un même carreau de ville se
-        // fond ensemble.
-        Dictionary<int2, Carreau> Clotures(List<LotDuSite> batis, Voisinage voisins)
+        // fond ensemble. `murs` : ceux qu'on assiège, hors desquels aucune cour n'est plus close ; nuls en paix.
+        Dictionary<int2, Carreau> Clotures(List<LotDuSite> batis, Voisinage voisins, float2[] murs)
         {
             const float CARREAU = CARREAU_DES_CLOTURES, T = KitDeMontagne.TRAVEE; var carreaux = new Dictionary<int2, Carreau>();
             void Poser(string piece, float2 o, float y, float angle, float etire = 1, float pente = 0)
@@ -48,7 +48,7 @@ namespace Forge.Montagne
             }
             foreach (var l in batis)
             {
-                float reste = l.Fond - l.Profondeur; if (reste < 2.5f) continue;
+                float reste = l.Fond - l.Profondeur; if (reste < 2.5f || murs != null && !SolLibre.Dedans(murs, (P(l.A) + P(l.B)) / 2)) continue;
                 uint g = Graine(l.Rang, 21); var (sorte, tete) = Cloture(l, g); if (tete == null && g % 9 == 0) continue; // quelques cours restent ouvertes
                 float2 a = P(l.A), b = P(l.B), v = P(l.VersLeFond);
                 void Ligne(float2 p, float2 q, int portillon)
@@ -74,7 +74,7 @@ namespace Forge.Montagne
                 foreach (var (ou, y) in new[] { (m.a, m.ya), (m.b, m.yb) }) { var cle = (int2)math.round(ou * 20); bouts[cle] = (ou, y, angle, bouts.TryGetValue(cle, out var deja) ? deja.fois + 1 : 1); }
             }
             foreach (var b in bouts.Values) if (b.fois == 1) Poser("tete_de_muret", b.ou, b.y, b.angle); // là où il s'arrête
-            return carreaux;
+            foreach (var q in carreaux.Values) q.Signer(); return carreaux;
         }
 
         // Un bout de muret, de `a` vers `b`, et la hauteur de son pied à chaque bout.

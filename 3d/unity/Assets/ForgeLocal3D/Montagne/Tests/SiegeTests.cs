@@ -120,12 +120,13 @@ namespace Forge.Montagne.Tests
             var c = new Cadence { premiere = 297.1, tour = 300, ecart = 0.7f }; const float VOLE = 7.2f; foreach (int rang in new[] { 0, 1, 4 }) for (int tir = 0; tir < 3; tir++) { double coup = c.premiere - rang * c.ecart + tir * c.tour, t = c.Depuis(rang, coup, VOLE) - tir * c.tour; Assert.AreEqual(TirDeTrebuchet.Part + VOLE, t, 1e-3, "machine " + rang + ", tir " + tir); }
         }
 
-        // Hors les murs d'une ville assiégée ne reste aucune bête ; dedans, et pour tout ce qui n'en est pas une, rien ne change.
-        [Test] public void Nulle_bete_ne_pait_devant_l_ennemi()
+        // Hors les murs d'une ville assiégée ne restent ni bête, ni haie, ni clôture ; dedans, en paix, et pour tout le reste, rien ne change.
+        [Test] public void Devant_l_ennemi_ni_bete_ni_cloture()
         {
             var murs = CiteDeMontagneTests.Site().Enceintes[0].Contour.Select(P).ToArray(); float2 pre = new float2(60, -260), place = 0;
-            foreach (string b in new[] { "vache_0", "mouton_1", "boeufs", "cheval_1", "porcelet", "poule_0", "chevre_0" }) { Assert.IsTrue(kit.Connait(b), b); Assert.IsFalse(CiteDeMontagne.Paissent(b, pre, murs), b + " devant l'ennemi"); Assert.IsTrue(CiteDeMontagne.Paissent(b, place, murs), b + " chassée de la place"); }
-            foreach (string c in new[] { "meule", "charrette", "chevre", "chevalets" }) { Assert.IsTrue(kit.Connait(c), c); Assert.IsTrue(CiteDeMontagne.Paissent(c, pre, murs), c + " n'est pas une bête"); }
+            foreach (string b in new[] { "vache_0", "mouton_1", "boeufs", "cheval_1", "porcelet", "poule_0", "chevre_0" }) { Assert.IsTrue(kit.Connait(b), b); Assert.IsFalse(CiteDeMontagne.Reste(b, pre, murs), b + " devant l'ennemi"); Assert.IsTrue(CiteDeMontagne.Reste(b, place, murs), b + " chassée de la place"); Assert.IsTrue(CiteDeMontagne.Reste(b, pre, null), b + " rentrée en paix"); }
+            foreach (string b in new[] { "cloture_osier_0", "cloture_perches_1", "cloture_pieux_0", "haie_haute", "haie_taillee", "muret_1", "tete_de_muret", "claie", "portillon", "mur_de_clos_0", "pilier_de_clos", "mur_enduit_1" }) { Assert.IsTrue(kit.Connait(b), b); Assert.IsFalse(CiteDeMontagne.Reste(b, pre, murs), b + " devant l'ennemi"); Assert.IsTrue(CiteDeMontagne.Reste(b, place, murs), b + " rasée dans la ville"); }
+            foreach (string c in new[] { "meule", "charrette", "chevre", "chevalets", "mur_rompu_0", "vigne" }) { Assert.IsTrue(kit.Connait(c), c); Assert.IsTrue(CiteDeMontagne.Reste(c, pre, murs), c + " n'est ni une bête ni une clôture"); }
         }
 
         // ---------- Les guetteurs ----------

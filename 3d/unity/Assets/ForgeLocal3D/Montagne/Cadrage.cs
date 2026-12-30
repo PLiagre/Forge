@@ -12,6 +12,5 @@ namespace Forge.Montagne
         public Vector2 MilieuDesRives = new Vector2(0, 100); public float Rives = 520;       // l'eau que bordent des saules
         public float SansHaie;                                                               // un champ plus proche que cela n'a pas de haie
         public Texture2D Horizon;                                                            // les hauteurs au-delà du site, telles que `Lointain` les lit ; nulles, ce sont celles des réglages
-        public bool CroixDeSavoie = true;                                                    // elle pend aux portes des murs
     }
 }

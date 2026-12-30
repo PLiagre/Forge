@@ -17,7 +17,7 @@ namespace Forge.Montagne
     [RequireComponent(typeof(VilleDeMontagne)), DefaultExecutionOrder(-10)]
     public sealed partial class CiteDeMontagne : MonoBehaviour, IVuesDEssai
     {
-        public const string SCENE = "Forge_Montagne_Ville";
+        public const string SCENE = "Forge_Montagne_Ville", SAVOIE = "grande-12"; // la maison dont la croix pend aux portes des villes qu'elle tient
         static readonly TimeSpan DELAI = TimeSpan.FromSeconds(30);
 
         public int port = PanneauLieu.DEFAULT_SERVICE_PORT;
