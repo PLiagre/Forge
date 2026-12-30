@@ -60,8 +60,15 @@ namespace Forge.Bataille
         IEnumerable<Emprise> Obstacles()
         {
             var r = cite.Relever(); foreach (var b in r.batis) foreach (var e in VoiesDeLaCite.Arrets(r.kit, b.maison, new float2(b.ou.x, b.ou.z), b.lacet, b.etire)) yield return e;
-            foreach (var d in r.details) if (!d.mural) { var p = r.kit.Piece(r.kit.Rang(d.piece)); float taille = d.taille > 0 ? d.taille : 1; if (p.haut.y * taille > 0.35f) yield return Emprise.De(new float2(d.ou.x, d.ou.z), d.cap, new float2(p.bas.x, p.bas.z) * taille, new float2(p.haut.x, p.haut.z) * taille); }
+            foreach (var d in r.details) if (!d.mural && Arret(r.kit, d.piece, d.ou, d.cap, d.taille) is Emprise e) yield return e;
         }
+        // Chez l'assiégeant : ses tentes, ses chariots, ses palissades et la terrasse de ses machines.
+        IEnumerable<Emprise> Camp()
+        {
+            if (cite.Siege == null) yield break; var kit = ville.Kit; var plan = cite.Siege.Plan; foreach (var d in plan.Tentes.Concat(plan.Objets)) if (Arret(kit, d.piece, d.ou, d.cap, d.taille) is Emprise e) yield return e; foreach (var m in plan.Engins) if (Arret(kit, "terre_plein", m.ou, m.cap, 1) is Emprise e) yield return e;
+        }
+        // La place qu'une pièce tient au sol ; rien quand on l'enjambe.
+        static Emprise? Arret(KitCharge kit, string piece, float3 ou, float cap, float taille) { var p = kit.Piece(kit.Rang(piece)); if (taille <= 0) taille = 1; if (p.haut.y * taille <= 0.35f) return null; return Emprise.De(ou.xz, cap, new float2(p.bas.x, p.bas.z) * taille, new float2(p.haut.x, p.haut.z) * taille); }
 
         public override PanDeMur Pan(int rang) => pans[rang];
 
@@ -71,7 +78,7 @@ namespace Forge.Bataille
         public override void Reprendre(EtatDePlace etat, IEnumerable<int> brulees)
         {
             for (int k = 0; k < pans.Length; k++) if (pans[k] != null) { double reste = Reste(etat, true, k); cite.Percer(pans[k], reste <= 0); cite.Entamer(pans[k], reste); } for (int k = 0; k < portes.Length; k++) cite.Regler(k, Porte(etat, k)); foreach (int lot in brulees) cite.Embraser(lot, true);
-            Place?.Dispose(); Place = new PlaceDeCombat(lue, pans, portes, Obstacles, cite.Sol, LieuxDeLaCite.Ponts(cite.Site));
+            Place?.Dispose(); Place = new PlaceDeCombat(lue, pans, portes, Obstacles, cite.Sol, LieuxDeLaCite.Ponts(cite.Site), Camp());
         }
 
         public override void Abimer(EtatDePlace etat, IEnumerable<int> brulees)

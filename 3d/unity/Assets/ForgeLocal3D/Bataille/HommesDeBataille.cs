@@ -15,7 +15,7 @@ namespace Forge.Bataille
     public struct Homme
     {
         public float2 ou, elan, penche; public float cap, hauteur; // en mètres et en m/s ; de combien il penche, par mètre de haut ; son cap en radians, 0 vers le nord ; ce qui le lève au-dessus du sol, sur un mur ou une échelle
-        public Niveau niveau; public sbyte sens; public short appui; public float avancee; // dans une place : où il a les pieds, le mur ou la rampe qui le porte, et où il en est de cette rampe, qu'il monte (+1) ou descend (−1)
+        public Niveau niveau; public sbyte sens; public short appui; public float avancee; // dans une place : où il a les pieds, le mur ou la rampe qui le porte, et où il en est de cette rampe, qu'il monte (+1) ou descend (−1) ; au sol, la main dont il longe une tente
         public int troupe, place;                           // sa troupe ; sa place dans ses rangs, tant qu'il en tient une
         public EtatDHomme etat; public byte corps, geste, avant;
         public float temps, tempsAvant, fondu;              // l'instant de son geste, celui du geste qu'il quitte, la part du nouveau
@@ -263,7 +263,7 @@ namespace Forge.Bataille
                 }
                 else if (t.attitude == Attitude.Melee && !fuit && h.place < 2 * t.files && t.disposition <= Disposition.File) { vers += (t.disposition == Disposition.File ? va.sensDeLaRue : t.face) * 0.9f; d = math.length(vers); }
 
-                float2 v = avec + vers / 0.7f; float vif = math.length(v); if (vif > max) v *= max / vif; if (math.lengthsq(avec) < 0.01f && d < (ennemi >= 0 ? 0.3f : 0.22f)) v = 0; float force = math.length(pousse); if (force > 0) v += pousse / force * math.min(force * 3, 1.6f);
+                float2 v = avec + vers / 0.7f; float vif = math.length(v); if (vif > max) v *= max / vif; if (math.lengthsq(avec) < 0.01f && d < (ennemi >= 0 ? 0.3f : 0.22f)) v = 0; if (h.niveau == Niveau.Sol) v = place.Contourner(ref h.sens, h.ou, v, h.elan, h.hasard); float force = math.length(pousse); if (force > 0) v += pousse / force * math.min(force * 3, 1.6f);
                 if (surUneRampe) vif = Gravir(ref h, va, libre, fuit);
                 else
                 {

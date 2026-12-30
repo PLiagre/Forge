@@ -24,13 +24,14 @@ namespace Forge.Bataille
         public PlaceFoulee Foulee => foulee; public int Rampes => foulee.nombreDeRampes; public Rampe Rampe(int k) => foulee.rampes[k]; public Ronde Ronde(int pan) => foulee.rondes[pan];
         PlaceFoulee foulee; int fixes; readonly Func<IEnumerable<Emprise>> obstacles; readonly Func<float, float, float> sol;
 
-        // `obstacles` : tout ce qui se dresse à l'instant où on le demande, les murs et les vantaux clos compris. `ponts` : le milieu d'un tablier, son cap, ses arches.
-        public PlaceDeCombat(PlaceAssaillie lue, PanDeMur[] pans, PorteDeMur[] portes, Func<IEnumerable<Emprise>> obstacles, Func<float, float, float> sol, IEnumerable<PontDuSite> ponts)
+        // `obstacles` : tout ce qui se dresse à l'instant où on le demande, les murs et les vantaux clos compris. `ponts` : le milieu d'un tablier, son cap, ses arches. `camp` : ce que l'assiégeant
+        // a dressé chez lui, que rien ne change de tout l'assaut.
+        public PlaceDeCombat(PlaceAssaillie lue, PanDeMur[] pans, PorteDeMur[] portes, Func<IEnumerable<Emprise>> obstacles, Func<float, float, float> sol, IEnumerable<PontDuSite> ponts, IEnumerable<Emprise> camp)
         {
             Lue = lue; Pans = pans; Portes = portes; this.obstacles = obstacles; this.sol = sol; Voirie = new Voirie(lue.Voies); if (pans.Length != lue.Pans.Length || portes.Length != lue.Portes.Length) throw new InvalidOperationException(pans.Length + " pans et " + portes.Length + " portes dressés pour " + lue.Pans.Length + " et " + lue.Portes.Length + " au monde");
-            float2 bas = float.MaxValue, haut = float.MinValue; foreach (var p in lue.Contour) { bas = math.min(bas, new float2(p.x, p.y)); haut = math.max(haut, new float2(p.x, p.y)); } bas -= MARGE; haut += MARGE; foulee.coin = bas; foulee.cases = (int2)math.ceil((haut - bas) / PlaceFoulee.MAILLE); foulee.presente = true;
-            foulee.distances = new NativeArray<float>(foulee.cases.x * foulee.cases.y, Allocator.Persistent, NativeArrayOptions.UninitializedMemory); foulee.rampes = new NativeArray<Rampe>(RAMPES_AU_PLUS, Allocator.Persistent); foulee.bosses = new NativeArray<Bosse>(BOSSES_AU_PLUS, Allocator.Persistent);
-            var dresses = obstacles().ToArray(); Arpenter(dresses, 0, foulee.cases);
+            float2 bas = float.MaxValue, haut = float.MinValue; foreach (var p in lue.Contour) { bas = math.min(bas, new float2(p.x, p.y)); haut = math.max(haut, new float2(p.x, p.y)); } foulee.ville = Ecarts.Entre(bas - MARGE, haut + MARGE); foulee.camp = Ecarts.Autour(camp.ToArray()); foulee.presente = true;
+            foulee.rampes = new NativeArray<Rampe>(RAMPES_AU_PLUS, Allocator.Persistent); foulee.bosses = new NativeArray<Bosse>(BOSSES_AU_PLUS, Allocator.Persistent);
+            var dresses = obstacles().ToArray(); Etendre.Sur(foulee.ville, dresses, 0, foulee.ville.cases);
 
             var altitudes = new List<float>(); var rondes = new Ronde[pans.Length];
             for (int k = 0; k < pans.Length; k++)
@@ -86,9 +87,8 @@ namespace Forge.Bataille
 
         // ---------- Ce qui s'ouvre ----------
 
-        void Arpenter(Emprise[] dresses, int2 bas, int2 haut) { using (var liste = new NativeArray<Emprise>(dresses, Allocator.TempJob)) new Etendre { obstacles = liste, distances = foulee.distances, coin = foulee.coin, cases = foulee.cases, bas = bas, haut = haut }.Run(); }
         // Quelque chose a changé autour de ce point : les distances s'y refont.
-        public void Refaire(float2 ou, float rayon) { int2 bas = math.clamp((int2)((ou - rayon - foulee.coin) / PlaceFoulee.MAILLE), 0, foulee.cases), haut = math.clamp((int2)((ou + rayon - foulee.coin) / PlaceFoulee.MAILLE) + 1, 0, foulee.cases); float portee = rayon + PlaceFoulee.PORTEE + 1; Arpenter(obstacles().Where(e => e.Distance(ou) < portee * 1.5f).ToArray(), bas, haut); }
+        public void Refaire(float2 ou, float rayon) { var v = foulee.ville; int2 bas = math.clamp((int2)((ou - rayon - v.coin) / Ecarts.MAILLE), 0, v.cases), haut = math.clamp((int2)((ou + rayon - v.coin) / Ecarts.MAILLE) + 1, 0, v.cases); float portee = rayon + Ecarts.PORTEE + 1; Etendre.Sur(v, obstacles().Where(e => e.Distance(ou) < portee * 1.5f).ToArray(), bas, haut); }
 
         void Percee(PanDeMur p) { if (foulee.nombreDeBosses < BOSSES_AU_PLUS) foulee.bosses[foulee.nombreDeBosses++] = new Bosse { milieu = p.Milieu, sens = p.Sens, demi = new float2(8.5f, 8.4f), eboulis = true }; int k = Array.IndexOf(Pans, p); var r = foulee.rondes[k]; r.perce = true; foulee.rondes[k] = r; }
         // Le monde dit que ce pan cède à ce pas : ceux qui sont au milieu s'en écartent.

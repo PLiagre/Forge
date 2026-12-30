@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Forge.Bataille;
+using Forge.Montagne;
 using Forge.Pont;
 using Forge.Pont.Tests;
 using NUnit.Framework;
@@ -50,6 +51,27 @@ namespace Forge.Bataille.Tests
                 var avant = s.Hommes.Tous.ToArray(); float pire = 0, trajet = 0; for (int k = 0; k < 90 * 15; k++) { s.Avancer(IMAGE); var tous = s.Hommes.Tous; for (int i = 0; i < tous.Length; i++) { if (tous[i].etat == EtatDHomme.Absent) continue; float d = math.distance(tous[i].ou, avant[i].ou); trajet += d; pire = math.max(pire, d / IMAGE); } tous.CopyTo(avant); }
                 Assert.Less(pire, GALOP, "le plus rapide, en m/s"); Assert.Greater(trajet / avant.Length, 30, "les armées ont marché");
             }
+        }
+
+        // Un camp est plein de tentes : une troupe le traverse sans qu'un homme passe au travers d'une toile, sans que personne y reste pris, et se retrouve en rangs plus loin.
+        [Test] public void Une_troupe_passe_un_camp_sans_traverser_une_tente()
+        {
+            const int CAMP = 9, APRES = 19; const float IMAGE = 1 / 30f; var b = ClientBatailleTests.RaseCampagne; var tentes = new List<Emprise>(); var passent = new List<int>();
+            for (int i = 0; i < b.Troupes.Length; i++)
+            {
+                float2 ou = b.Deroulement[CAMP].Troupes[i].Place, de = b.Deroulement[0].Troupes[i].Place, vers = b.Deroulement[APRES].Troupes[i].Place; if (math.distance(ou, de) < 30 || math.distance(vers, ou) < 30 || b.Deroulement[APRES].Troupes[i].Attitude != Attitude.Marche) continue; passent.Add(i);
+                float2 sens = math.normalize(vers - ou), cote = new float2(-sens.y, sens.x); for (int k = -4; k <= 4; k++) { var tente = new Emprise { origine = ou + cote * (k * 8.4f), sens = cote, bornes = new float4(-3.1f, -1.6f, 3.1f, 1.6f) }; var allee = tente; allee.bornes += new float4(-2, -2, 2, 2); if (!tentes.Any(q => Emprise.Touchent(q, allee))) tentes.Add(tente); }
+            }
+            Assert.Greater(passent.Count, 2, "des troupes marchent au travers du camp"); var place = PlaceFoulee.Vide(); place.presente = true; place.camp.Rendre(); place.camp = Ecarts.Autour(tentes.ToArray()); var plat = new Relief { hauteurs = new Unity.Collections.NativeArray<float>(4, Unity.Collections.Allocator.Persistent), maille = 1e5f, cote = 2 };
+            try
+            {
+                using (var s = Jouer(b))
+                {
+                    s.Hommes.Fouler(place, plat); int longent = 0; float dedans = float.MaxValue; while (s.Film.Temps < APRES * (double)b.PasS) { s.Avancer(IMAGE); var tous = s.Hommes.Tous; for (int k = 0; k < tous.Length; k++) if (tous[k].etat == EtatDHomme.EnRang) { float d = place.camp.Loin(tous[k].ou, out _); if (d < 1) longent++; dedans = math.min(dedans, d); } }
+                    Assert.Greater(longent, 5000, "ils ont longé les tentes"); Assert.Greater(dedans, 0, "personne n'est passé au travers"); foreach (int i in passent) for (int p = 0; p < s.Hommes.Debout(i); p++) { float2 h = s.Hommes.Tous[s.Hommes.Homme(i, p)].ou, ou = b.Deroulement[APRES].Troupes[i].Place, camp = b.Deroulement[CAMP].Troupes[i].Place; Assert.Greater(math.dot(h - camp, math.normalize(ou - camp)), 6, "troupe " + i + ", homme " + p + " : resté pris dans les tentes"); }
+                }
+            }
+            finally { place.Rendre(); plat.hauteurs.Dispose(); }
         }
 
         // Chacun reste avec sa troupe : l'œil voit les rangs que le monde a posés.
