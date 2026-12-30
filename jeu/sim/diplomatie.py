@@ -16,6 +16,7 @@ plausible n'a pas de chancellerie.
 from dataclasses import dataclass, replace
 import functools
 import math
+import operator
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -1114,28 +1115,41 @@ def _promises_a_l_agresseur(monde) -> set:
     return trouvees
 
 
+def _faits_des_promesses(monde) -> tuple:
+    """Ce dont dépend la fin d'une promesse. Chacun se remplace quand il change, jamais en place."""
+    return monde.alliances, monde.guerres, monde.demandes, monde.liens_des_maisons, monde.prises, monde.paix
+
+
+def noter_les_promesses_jugees(monde) -> None:
+    """Les promesses tiennent devant les faits du jour : elles se rejugent au premier d'entre eux qui change."""
+    vars(monde)["_promesses_jugees"] = _faits_des_promesses(monde)
+
+
+def _promesses_a_rejuger(monde) -> bool:
+    jugees = vars(monde).get("_promesses_jugees")
+    return jugees is None or not all(map(operator.is_, jugees, _faits_des_promesses(monde)))
+
+
 def _defaire_les_promesses_mortes(monde) -> None:
     """Une promesse tombe d'elle-même quand la guerre oppose les deux pays, quand l'un prête hommage à l'autre, quand il
-    a promis aux deux camps d'une guerre (celle faite au camp qui attaque), ou, les jours où une terre a changé de
-    main, quand l'un des deux n'en tient plus."""
-    paires, par_id = couples(monde.guerres), index_des_maisons(monde)
-    combattent, a_l_agresseur = {m for paire in paires for m in paire}, _promises_a_l_agresseur(monde)
-    change = any(faits and faits[-1]["tick"] == monde.ticks_ecoules for faits in (monde.prises, monde.paix))
-    lecture = Lecture(monde, par_id) if change else None
+    a promis aux deux camps d'une guerre (celle faite au camp qui attaque), ou quand l'un des deux ne tient plus de terre."""
+    lecture, paires = Lecture(monde), couples(monde.guerres)
+    a_l_agresseur = _promises_a_l_agresseur(monde)
 
     def cause(lien):
-        une, autre = set(chaine(monde, par_id, lien.a)), set(chaine(monde, par_id, lien.b))
+        une, autre = set(lecture.chaine(lien.a)), set(lecture.chaine(lien.b))
         if lien.a in autre or lien.b in une:
             return FIN_HOMMAGE
-        if not une.isdisjoint(combattent) and not autre.isdisjoint(combattent) and en_conflit(paires, une, autre):
+        if en_conflit(paires, une, autre):
             return FIN_GUERRE
         if id(lien) in a_l_agresseur:
             return FIN_DEUX_CAMPS
-        return FIN_SANS_TERRE if lecture and not (lecture.cellules(lien.a) and lecture.cellules(lien.b)) else None
+        return None if lecture.cellules(lien.a) and lecture.cellules(lien.b) else FIN_SANS_TERRE
 
     fins = [(lien, cause(lien), None) for lien in monde.alliances]
     if any(pourquoi is not None for _lien, pourquoi, _par in fins):
         _finir(monde, [fin for fin in fins if fin[1] is not None])
+    noter_les_promesses_jugees(monde)
 
 
 def avancer(monde) -> None:
@@ -1156,5 +1170,5 @@ def avancer(monde) -> None:
             monde.demandes = gardees
         for demande in [d for d in gardees if d.etat == EN_ATTENTE and tick - d.tick >= attente]:
             _clore(monde, demande, SANS_REPONSE)
-    if monde.alliances:
+    if monde.alliances and _promesses_a_rejuger(monde):
         _defaire_les_promesses_mortes(monde)

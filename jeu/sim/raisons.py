@@ -226,7 +226,7 @@ def liens_des_maisons(table_puissances, maisons) -> dict:
 def poser_la_table_de_1400(monde, table=None) -> None:
     """Pose sur un monde au registre chargé les liens des puissances, les guerres, les trêves, les alliances et
     les revendications de 1400. Une puissance dont la tête manque au registre est refusée en la nommant."""
-    from sim.diplomatie import ALLIANCE, Alliance
+    from sim.diplomatie import ALLIANCE, Alliance, noter_les_promesses_jugees
     from sim.guerre import Guerre
     from sim.pays_servis import tete_de_puissance
     puissances, maisons = charger_table(), charger_maisons()
@@ -250,6 +250,7 @@ def poser_la_table_de_1400(monde, table=None) -> None:
     monde.treves = [Treve(n, *tetes("treves", ligne), ligne.fin, ligne.raison) for n, ligne in enumerate(table.treves)]
     monde.alliances = [Alliance(*sorted(tetes("alliances", ligne)), ALLIANCE, 0, ligne.raison)
                        for ligne in table.alliances]
+    noter_les_promesses_jugees(monde)
     monde.revendications = tuple(Revendication(*tetes("revendications", ligne), ligne.raison)
                                  for ligne in table.revendications)
 

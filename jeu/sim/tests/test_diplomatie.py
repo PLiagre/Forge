@@ -155,6 +155,11 @@ def test_les_alliances_de_1400_lient_des_pays_qui_traitent_et_disent_leur_source
         assert not lecture.lies(lien.a, lien.b) and lien.a not in lecture.ennemis(lien.b), lien
         assert lien.raison.source and lien.raison.depuis <= 1400 and lien.debut == 0, lien
     _nul_n_a_promis_aux_deux_camps(depart)
+    # Les faits de 1400 n'en défont aucune : le chargement les note jugées, et les rejuger n'y change rien.
+    monde = copy.copy(depart)
+    del monde._promesses_jugees
+    D.avancer(monde)
+    assert monde.alliances == depart.alliances and monde.alliances_finies == [] and not D._promesses_a_rejuger(monde)
 
 
 # --- L'opinion -------------------------------------------------------------------------
@@ -640,14 +645,15 @@ def test_une_promesse_tombe_quand_la_guerre_l_hommage_ou_la_ruine_la_defont(mond
     _allier(monde, FRANCE, CASTILLE)
     _guerre(monde, MILAN, FLORENCE)
     monde.liens_des_maisons = {**monde.liens_des_maisons, SION: R.Lien(SAVOIE, ())}
-    for cellule in monde.cells.values():
-        for lieu in cellule.lieux:
-            if lieu.maitre is not None and R.tete_du_pays(R.index_des_maisons(monde), lieu.maitre) == CASTILLE:
-                from sim.model import ecrire_maitre
-                ecrire_maitre(lieu, PORTUGAL)
     D.avancer(monde)
     assert _liens(monde) == {(FRANCE, CASTILLE, D.ALLIANCE)}
-    # Le jour où une terre change de main, un pays qui n'en tient plus perd ses alliances.
+    # Le jour où sa dernière terre change de main, un pays perd ses alliances.
+    par_id = R.index_des_maisons(monde)
+    for cellule in monde.cells.values():
+        for lieu in cellule.lieux:
+            if lieu.maitre is not None and R.tete_du_pays(par_id, lieu.maitre) == CASTILLE:
+                from sim.model import ecrire_maitre
+                ecrire_maitre(lieu, PORTUGAL)
     monde.prises = [{"tick": monde.ticks_ecoules, "cell_id": 10210, "de": CASTILLE, "a": PORTUGAL, "rangs": [], "armee": 0}]
     D.avancer(monde)
     assert _liens(monde) == set()
@@ -769,9 +775,8 @@ def test_une_proie_seule_fait_attendre_moins_longtemps(monde, regles):
         return "paix" in _regles_des_retenues(monde, FRANCE, SAVOIE)
     assert [depuis(annees) for annees in (courte - 1, courte, longue)] == [True, False, False]
     _allier(monde, SAVOIE, CASTILLE)
-    lecture = D.Lecture(monde)
-    if CASTILLE in [m for m, avis in D.defenseurs(lecture, FRANCE, SAVOIE) if avis["accepte"]]:
-        assert depuis(courte)
+    assert [m for m, avis in D.defenseurs(D.Lecture(monde), FRANCE, SAVOIE) if avis["accepte"]] == [CASTILLE]
+    assert [depuis(annees) for annees in (courte, longue)] == [True, False]
 
 
 # --- L'IA ------------------------------------------------------------------------------------------------
@@ -882,6 +887,7 @@ def test_aucun_refus_ne_montre_un_identifiant(monde):
 
 # --- Une année du monde -------------------------------------------------------------------------------------
 
+@pytest.mark.longue
 def test_en_un_an_une_guerre_entraine_un_allie_et_nul_n_est_l_allie_des_deux_camps(depart):
     monde, rng, releve, entres = copy.deepcopy(depart), random.Random(0), [], set()
     maisons, demandes = toutes_les_maisons_de_l_ia(monde), 0

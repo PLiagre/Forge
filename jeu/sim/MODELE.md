@@ -4075,8 +4075,10 @@ maison de l'IA n'a une place à prendre que dans deux cas (`ia._place_de_guerre`
   qu'elle est en guerre, elle n'en déclare pas d'autre ;
 - **en paix depuis assez longtemps** : le bourg le plus proche que tient le pays
   d'un de ses rivaux (`raisons.rivaux`, ceux à qui le dépôt laisserait déclarer
-  la guerre, avec leur raison), sous la raison `guerre_pour_une_raison`. Sa paix
-  est mûre `ia.annees_de_paix` années après sa dernière guerre : la dernière
+  la guerre, avec leur raison) que rien ne la retient d'attaquer
+  (`diplomatie_ia.rivaux_sans_retenue`, « L'opinion et les alliances »), sous la
+  raison `guerre_pour_une_raison`. Sa paix est mûre `ia.annees_de_paix` années
+  après sa dernière guerre, trois contre une proie que nul ne défendrait : la dernière
   guerre finie de `World.paix` qui l'engageait, elle ou un de ses suzerains. Le
   monde de 1400 ne dit pas quand finit la dernière guerre d'une maison en paix à
   l'ouverture : sans guerre finie, le jour où sa paix est mûre est `crc32` de sa clé modulo ces années, compté du
@@ -4119,7 +4121,7 @@ jour de sa part, si elle ne trace pas de route, n'ouvre pas son grenier, ne
 répond pas à un événement et ne bâtit pas, une maison dont la caserne est
 achevée dans sa capitale tenue, sans armée en campagne ni levée déposée, lève,
 pour secourir ou pour prendre, sur ses lieux de la cellule de sa capitale, chacun à sa part maximale, autant
-d'd'hommes que son grenier en nourrit au-delà de sa réserve voulue pour la marche
+d'hommes que son grenier en nourrit au-delà de sa réserve voulue pour la marche
 et `ia.jours_de_siege_voulus` jours de siège, jamais plus que la borne de son
 pays ni que ce que son trésor paie six mois, jamais moins que `ia.hommes_minimum`. Une maison qui bâtit, répond ou
 ouvre son grenier ce jour-là ne lève pas, fût-ce pour secourir. Pour une guerre neuve elle dépose
@@ -7093,3 +7095,6 @@ Les paramètres du tick sont définis comme constantes nommées dans
 `sim/constants.py`. Aucun littéral numérique de ces valeurs n'apparaît dans
 les fonctions de calcul de `sim/engine.py` ou `sim/world.py` (vérifiable
 via `sim/tests/test_no_hardcoded.py`).
+
+L'opinion, les promesses et leurs gestes se calculent dans `sim/diplomatie.py`,
+ce qu'en fait l'IA dans `sim/diplomatie_ia.py`, d'après `data/diplomatie.toml`.

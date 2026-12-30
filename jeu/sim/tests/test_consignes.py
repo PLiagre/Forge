@@ -18,7 +18,7 @@ import sim.constants as c
 from sim import cite as C, consignes as K, engine, guerre, ia, metiers as T, quartiers as Q
 from sim.capitales import toutes_les_maisons_de_l_ia
 from sim.flux import JourDeFlux
-from sim.intentions import DonnerUneConsigne, IntentionRefusee, recevoir_intention
+from sim.intentions import TYPES_DE_DIPLOMATIE, DonnerUneConsigne, IntentionRefusee, recevoir_intention
 from sim.model import lire_habitants_par_metier
 from sim.world import World
 
@@ -377,15 +377,19 @@ def test_les_syndics_batissent_par_le_geste_du_maitre(joue):
     maitre, releve = copy.deepcopy(joue), []
     maisons = [m for m in toutes_les_maisons_de_l_ia(joue) if ia._cle_du_grenier(m) == SAVOIE]
     ia.jouer_ia(joue, releve, maisons)
-    (geste,) = releve
+    (geste,) = [g for g in releve if "syndics" in g]
     assert geste["syndics"] == CHAMBERY and geste["tick"] == joue.ticks_ecoules and "refus" not in geste
-    recevoir_intention(maitre, dict(geste["intention"]))
+    # Les autres pays traitent entre eux le même jour : leurs gestes passent aussi par le dépôt.
+    assert all(g["intention"]["type"] in TYPES_DE_DIPLOMATIE and g["intention"]["maison"] != SAVOIE
+               for g in releve if g is not geste)
+    for depose in releve:
+        recevoir_intention(maitre, dict(depose["intention"]))
     for monde in (joue, maitre):
         engine._appliquer_intentions(monde)
         C.avancer(monde)
     assert _octets(joue) == _octets(maitre) and joue.cites[CHAMBERY].chantiers[0].maison == SAVOIE
     # Ils travaillent pour le joueur : sa maison ne compte pas parmi celles que l'IA joue.
-    assert ia.maisons_actives_30j(joue.ticks_ecoules + 1, releve) == 0
+    assert ia.maisons_actives_30j(joue.ticks_ecoules + 1, [geste]) == 0
     assert ia.maisons_actives_30j(joue.ticks_ecoules + 1, [{k: v for k, v in geste.items() if k != "syndics"}]) == 1
 
 

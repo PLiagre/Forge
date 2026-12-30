@@ -52,6 +52,7 @@ DERIVES = {
     "_index_aretes_par_cellule": _CACHE,
     "_jours_de_marche": _CACHE,
     "_registre_lu": _CACHE,
+    "_promesses_jugees": _CACHE,
 }
 
 _MARQUE = b"FORGE-PARTIE"
