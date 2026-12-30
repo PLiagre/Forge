@@ -1044,10 +1044,11 @@ class Assaut:
     # --- La fin et le document ---
 
     def en_document(self) -> dict:
-        """Ce que l'assiégeant avait bâti en se rangeant, et combien de temps il doit tenir le cœur de la place."""
+        """Ce que l'assiégeant avait bâti en se rangeant, tous les combien de pas ses machines tirent, et combien de temps il doit tenir
+        le cœur de la place."""
         moyens = self.moyens
         return {"echelles": moyens.echelles, "beliers": moyens.beliers, "machines": list(moyens.machines),
-                "coeur_a_tenir_s": self.r["coeur_a_tenir_s"]}
+                "machine_tire_tous_les_pas": self.r["machine_tire_tous_les_pas"], "coeur_a_tenir_s": self.r["coeur_a_tenir_s"]}
 
     def photo(self, bataille) -> tuple:
         """`(l'état de la place, où est chaque troupe)`, prêts à servir : seuls les pans et les portes abîmés y sont."""

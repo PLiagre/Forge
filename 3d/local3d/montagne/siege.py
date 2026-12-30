@@ -1798,21 +1798,16 @@ def _autour_de_la_verge(y, jeu=0.0):
 
 def trebuchet_verge(F, n, graine):
     """La verge d'un trébuchet, couchée le long de y, son essieu à l'origine : le long bras et son ergot vers +y, la huche pleine de pierres prise au
-    bras court, vers -y. La huche est close et fait corps avec elle : elle se tient quel que soit l'angle. La fronde part de l'ergot comme
-    elle est quand la verge est armée, couchée dans la goulotte du bâti."""
+    bras court, vers -y. La huche est close et fait corps avec elle : elle se tient quel que soit l'angle. La fronde, qui fouette, est une
+    pièce à part."""
     tirage = random.Random(graine)
     ys = (-2.80, -1.4, 0.0, 1.3, 2.6, 3.9, 5.1, 6.2, 7.2, 8.02) if n == 0 else (-2.80, 0.0, 3.0, 6.0, 8.02) if n == 1 else (-2.80, 8.1)
     _tube(F, [_verge(y)[0] for y in ys], [_verge(y)[1] * (1 + (tirage.uniform(-0.03, 0.03) if n == 0 else 0)) for y in ys], (10, 6, 4)[n], "poutre", graine=graine, variation=0.5, bouts=(n < 2, True))
     x0, y0, y1, z0, z1 = 0.64, -2.72, -0.98, -0.86, 0.80  # la huche : sa demi-largeur, ses deux bouts, son bas, son haut
     tete = v3(0, BRAS, -SOUS_L_AXE)
-    sens, travers = v3(0, -math.cos(ARMEE), -math.sin(ARMEE)), v3(0, math.sin(ARMEE), -math.cos(ARMEE))  # d'où part la fronde ; ce qui est en bas, armée
-    poche = tete + sens * FRONDE
     if n == 2:
         g.bloc(F, -x0 + 0.04, x0 - 0.04, y0, y1, z0, z1, 2, graine + 1, couche="poutre", faces="agdhfb", variation=0.55)
         _tube(F, [(-1.28, 0, 0), (1.28, 0, 0)], [0.14, 0.14], 4, "poutre", graine=graine + 2, bouts=(False, False))
-        for s in (-1, 1):
-            _tube(F, [tete, poche + (s * 0.2, 0, 0)], [0.028, 0.028], 3, "toile", graine=graine + 3, bouts=(False, False), variation=0.3)
-        g.bloc(F, -0.22, 0.22, poche[1] - 0.2, poche[1] + 0.2, poche[2] - 0.2, poche[2] + 0.2, 2, graine + 4, couche="toile", faces="agdhfb", variation=0.1)
         return
 
     # L'essieu, serré dans le tronc, et ses fusées ferrées là où elles tournent dans les paliers.
@@ -1906,7 +1901,21 @@ def trebuchet_verge(F, n, graine):
         c, r = _verge(7.20)
         _frette(F, c, (0, 1, 0), r - 0.002, 0.09, 0.016, 10, graine + 192)
         _tube(F, [c + (0.0, 0.085 * math.sin(q), -r - 0.075 + 0.085 * math.cos(q)) for q in (2 * math.pi * i / 9 for i in range(10))], [0.013] * 10, 4, "fer", graine=graine + 193, bouts=(False, False), usure=0.5)
-    # La fronde : deux cordes, l'une nouée à la virole, l'autre bouclée sur l'ergot ; au bout, la poche de cuir où l'on couche le boulet.
+    if n == 0:
+        _tour_de_corde(F, 0, _verge(7.63)[0], (0, 1, 0), _verge(7.63)[1] - 0.004, 2, graine + 206, 0.019, cotes=10)
+
+
+def trebuchet_fronde(F, n, graine):
+    """La fronde d'un trébuchet, pendue vers -z au bout de la verge, qui est à l'origine : deux cordes, et la poche de cuir où l'on couche le
+    boulet, son centre à `FRONDE` mètres. Couchée dans la goulotte, son côté +y est dessous."""
+    sens, travers = v3(0, 0, -1), v3(0, 1, 0)
+    poche = sens * FRONDE
+    if n == 2:
+        for s in (-1, 1):
+            _tube(F, [(0, 0, 0), poche + (s * 0.2, 0, 0)], [0.028, 0.028], 3, "toile", graine=graine + 3, bouts=(False, False), variation=0.3)
+        g.bloc(F, -0.22, 0.22, -0.2, 0.2, poche[2] - 0.2, poche[2] + 0.2, 2, graine + 4, couche="toile", faces="agdhfb", variation=0.1)
+        return
+
     def cuir(u, v):
         """La poche : une bande qui fait le tour du boulet par le côté opposé à la verge, plus haute en son milieu."""
         q, bout = math.pi * (u - 0.5) * 1.12, max(0.0, abs(u - 0.5) - 0.36) / 0.14
@@ -1914,14 +1923,18 @@ def trebuchet_verge(F, n, graine):
         serre = 1 - 0.35 * (2 * v - 1) ** 2 * (1 - bout)
         return poche + sens * (rayon * math.cos(q) * serre - 0.22 * bout) + (rayon * math.sin(q) * serre, 0, 0) + travers * ((2 * v - 1) * demi)
     _peau(F, n, "cuir", cuir, (12, 5)[n], (4, 2)[n], None, graine + 210, 0.45, uv=lambda u, v: (0.05 + 0.9 * u, 0.15 + 0.6 * v))
-    for s, depart in ((-1, _verge(7.63)[0] + (-0.075, 0, -0.085)), (1, tete + (0.0, 0.03, 0.0))):
+    for s, depart in ((-1, v3(-0.05, 0, 0.02)), (1, v3(0.012, 0, 0.02))):
         noeud, k = cuir(0.5 + 0.5 * s, 0.5) + sens * 0.03, 7 if n == 0 else 3
         _tube(F, [depart * (1 - q) + noeud * q + travers * (0.36 * q * (1 - q)) + (0.03 * s * math.sin(math.pi * q), 0, 0) for q in (i / k for i in range(k + 1))], [0.018] * (k + 1), (5, 3)[n], "toile", graine=graine + 200 + s, bouts=(False, True), variation=0.35)
         if n == 0:
             _tour_de_corde(F, 0, noeud - sens * 0.07, sens, 0.026, 3, graine + 203 + s, 0.013)
     if n == 0:
-        _tour_de_corde(F, 0, _verge(7.63)[0], (0, 1, 0), _verge(7.63)[1] - 0.004, 2, graine + 206, 0.019, cotes=10)
-        _tube(F, [tete + (0.045 * math.cos(q), 0.03, 0.018 + 0.045 * math.sin(q)) for q in (2 * math.pi * i / 8 for i in range(9))], [0.011] * 9, 4, "fer", graine=graine + 207, bouts=(False, False), usure=0.5)
+        _tube(F, [(0.045 * math.cos(q), 0.03, 0.018 + 0.045 * math.sin(q)) for q in (2 * math.pi * i / 8 for i in range(9))], [0.011] * 9, 4, "fer", graine=graine + 207, bouts=(False, False), usure=0.5)
+
+
+def corde_tendue(F, n, graine):
+    """Un mètre de grosse corde, debout sur l'origine : on l'étire de ce qu'il en faut entre un treuil et ce qu'il tire."""
+    _tube(F, [(0, 0, 0), (0, 0, 1)], [0.024, 0.024], (6, 4, 3)[n], "toile", graine=graine, bouts=(False, False), variation=0.3)
 
 
 # ---------- Les mantelets ----------
@@ -2836,6 +2849,8 @@ def inscrire(inscrire_une):
         inscrire_une(f"gravats_{k}", "siege", 0, gravats, sorte=k)
     inscrire_une("trebuchet_bati", "siege", 0, trebuchet_bati)
     inscrire_une("trebuchet_verge", "siege", 0, trebuchet_verge)
+    inscrire_une("trebuchet_fronde", "siege", 0, trebuchet_fronde)
+    inscrire_une("corde_tendue", "siege", 0, corde_tendue)
     inscrire_une("boulet", "siege", 0, boulet)
     inscrire_une("tas_de_boulets", "siege", 0, tas_de_boulets)
     inscrire_une("mantelet_0", "siege", 0, mantelet)

@@ -725,6 +725,14 @@ MonoBehaviour:
     - {fileID: -2690134041887661239, guid: b39bef856e053c14f9478262ff962d9a, type: 3}
     bas: {x: -0.011, y: -0.62, z: -0.01}
     haut: {x: 0.011, y: 0.62, z: 0.01}
+  - nom: corde_tendue
+    travees: 0
+    maillages:
+    - {fileID: 9085538397075509740, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
+    - {fileID: -8236688218594053881, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
+    - {fileID: 2883142609206775426, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
+    bas: {x: -0.024, y: 0, z: -0.021}
+    haut: {x: 0.024, y: 1, z: 0.021}
   - nom: courtine_abimee_0
     travees: 2
     maillages:
@@ -4685,13 +4693,21 @@ MonoBehaviour:
     - {fileID: 6256093392724299320, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
     bas: {x: -2.091, y: -0.256, z: -4.158}
     haut: {x: 2.091, y: 6.37, z: 4.268}
+  - nom: trebuchet_fronde
+    travees: 0
+    maillages:
+    - {fileID: -9103672997129056185, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
+    - {fileID: -8786526192652141248, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
+    - {fileID: 2936821632660541279, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
+    bas: {x: -0.318, y: -5.478, z: -0.192}
+    haut: {x: 0.309, y: 0.074, z: 0.192}
   - nom: trebuchet_verge
     travees: 0
     maillages:
     - {fileID: 8112937563137812230, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
     - {fileID: 7088635445905803304, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
     - {fileID: 2328785710875501811, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
-    bas: {x: -1.3, y: -3.874, z: -2.801}
+    bas: {x: -1.3, y: -0.9, z: -2.801}
     haut: {x: 1.3, y: 0.841, z: 8.384}
   - nom: treille
     travees: 0

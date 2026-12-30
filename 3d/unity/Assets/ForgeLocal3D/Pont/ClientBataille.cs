@@ -34,8 +34,9 @@ namespace Forge.Pont
         public int[] Lots = new int[0]; public MaisonTracee[] Maisons = new MaisonTracee[0]; public DegatDePlace[] Degats;
     }
 
-    // Ce que l'assiégeant avait bâti en se rangeant : ses échelles, ses béliers et, par machine, le pan qu'elle bat ; et les secondes qu'il lui faut tenir le cœur de la place.
-    public sealed class MoyensDAssaut { public int Echelles, Beliers; public int[] Machines; public float CoeurATenirS; }
+    // Ce que l'assiégeant avait bâti en se rangeant : ses échelles, ses béliers et, par machine, le pan qu'elle bat ; leurs pierres tombent toutes au même
+    // pas, un multiple de `TirTousLesPas` ; et les secondes qu'il lui faut tenir le cœur de la place.
+    public sealed class MoyensDAssaut { public int Echelles, Beliers, TirTousLesPas; public int[] Machines; public float CoeurATenirS; }
 
     // Le champ, en mètres autour de son milieu : x vers l'est, y vers le nord, et une altitude tous les `PasM`, du sud-ouest au nord-est, rang par rang.
     public sealed class ChampDeCombat
@@ -169,7 +170,7 @@ namespace Forge.Pont
             if (b.PasS <= 0) throw ServiceLocal.Refus("pas_s", "une durée > 0", b.PasS); if (b.Camps.Length != 2) throw ServiceLocal.Refus("camps", "deux camps", (double)b.Camps.Length);
             // Le rang d'une troupe dans la liste est son identifiant : les photographies la retrouvent sans la chercher.
             for (int i = 0; i < b.Troupes.Length; i++) if (b.Troupes[i].Identifiant != i || b.Troupes[i].Camp > 1) throw new ServiceLocal.Refusee("clé troupes[" + i + "] : la troupe " + i + " d'un des deux camps attendue");
-            bool place = b.Champ.Place != null; if (place) { const string A = "assaut."; var a = Objet(r, "assaut"); b.Moyens = new MoyensDAssaut { Echelles = E(a, A + "echelles"), Beliers = E(a, A + "beliers"), CoeurATenirS = F(a, A + "coeur_a_tenir_s"), Machines = Lots(a, A + "machines").ToArray() }; if (b.Moyens.Machines.Any(m => m >= b.Champ.Place.Pans.Length)) throw ServiceLocal.Refus("assaut.machines", "le rang d'un pan", (double)b.Moyens.Machines.Max()); }
+            bool place = b.Champ.Place != null; if (place) { const string A = "assaut."; var a = Objet(r, "assaut"); b.Moyens = new MoyensDAssaut { Echelles = E(a, A + "echelles"), Beliers = E(a, A + "beliers"), CoeurATenirS = F(a, A + "coeur_a_tenir_s"), TirTousLesPas = E(a, A + "machine_tire_tous_les_pas", 1), Machines = Lots(a, A + "machines").ToArray() }; if (b.Moyens.Machines.Any(m => m >= b.Champ.Place.Pans.Length)) throw ServiceLocal.Refus("assaut.machines", "le rang d'un pan", (double)b.Moyens.Machines.Max()); }
             b.Deroulement = Objets(r, "deroulement").Select(p => Pas(p.objet, p.chemin, b.Troupes.Length, place)).ToList();
             b.Ordres = Objets(r, "ordres").Select(o => Ordre(o.objet, o.chemin)).ToList();
             if (!Nul(r, "issue")) { var i = Objet(r, "issue"); b.Issue = new IssueDeBataille { Vainqueur = EntierOuRien(i, "issue.vainqueur"), Regle = Texte(i, "issue.regle"), Pas = E(i, "issue.pas") }; } return b;

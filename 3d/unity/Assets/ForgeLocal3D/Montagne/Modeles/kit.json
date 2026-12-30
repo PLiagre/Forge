@@ -1716,6 +1716,25 @@
     0.62
    ]
   },
+  "corde_tendue": {
+   "famille": "siege",
+   "travees": 0,
+   "triangles": [
+    12,
+    8,
+    6
+   ],
+   "bas": [
+    -0.024,
+    -0.021,
+    0.0
+   ],
+   "haut": [
+    0.024,
+    0.021,
+    1.0
+   ]
+  },
   "courtine_abimee_0": {
    "famille": "siege",
    "travees": 2,
@@ -11121,18 +11140,37 @@
     6.37
    ]
   },
+  "trebuchet_fronde": {
+   "famille": "siege",
+   "travees": 0,
+   "triangles": [
+    522,
+    78,
+    24
+   ],
+   "bas": [
+    -0.318,
+    -0.192,
+    -5.478
+   ],
+   "haut": [
+    0.309,
+    0.192,
+    0.074
+   ]
+  },
   "trebuchet_verge": {
    "famille": "siege",
    "travees": 0,
    "triangles": [
-    3502,
-    726,
-    54
+    2980,
+    648,
+    30
    ],
    "bas": [
     -1.3,
     -2.801,
-    -3.874
+    -0.9
    ],
    "haut": [
     1.3,
