@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Forge.Montagne;
 using Forge.Pont;
 using Unity.Collections;
 using Unity.Mathematics;
@@ -27,7 +28,8 @@ namespace Forge.Bataille
         ReglagesDeBataille reglages; DecorDeBataille terrain; double cede; int cedant = -1; Poussiere poussiere; Pietinement pietinement; Texture2DArray armes; GesteCuit[] table; NativeArray<GesteCuit> gestes; NativeArray<float> lueurs; int[] sortes; Random alea = new Random(1234); uint graine;
 
         // Sans armes connues, un camp porte le gueules et l'argent, l'autre l'azur et l'or.
-        public static Livree[] ParDefaut() => new[] { HabitsDeBataille.Du(null, "un", new Color(0.72f, 0.16f, 0.13f)), HabitsDeBataille.Du(null, "deux", new Color(0.2f, 0.36f, 0.62f)) };
+        public static readonly Color GUEULES = new Color(0.72f, 0.16f, 0.13f), AZUR = new Color(0.2f, 0.36f, 0.62f);
+        public static Livree[] ParDefaut() => new[] { HabitsDeBataille.Du(null, "un", GUEULES), HabitsDeBataille.Du(null, "deux", AZUR) };
 
         public void Lever(ReglagesDeBataille reglages, BatailleLue bataille, DecorDeBataille terrain, Livree[] livrees = null, double temps = 0)
         {
@@ -52,13 +54,26 @@ namespace Forge.Bataille
         void Guetter()
         {
             if (Chutes == null) { Chutes = Enfant("Chutes").AddComponent<ChutesDeMur>(); Chutes.Preparer(reglages.shaderFracas, terrain.Ville, terrain.Hauteur, poussiere); terrain.Tombe = pan => Chutes.Tomber(pan, Film.Temps); Engins.Coup = (ou, vers) => Chutes.Frapper(ou, vers, true, 0.35f); }
+            Viser(); if (terrain.Siege != null) terrain.Siege.Montrer(Film.Temps, 0);
             foreach (int rang in Bataille.Moyens.Machines.Concat(Film.Pas(Film.Intervalle).Place.Degats.Where(d => d.EstUnPan && d.Reste > 0).Select(d => d.Rang)).Distinct()) Chutes.Guetter(terrain.Pan(rang));
+        }
+
+        // Les machines tirent au rythme du monde : leur pierre frappe à l'instant où ce qu'elle fait se voit. Le pan tombé, elles se taisent.
+        const float ENTRE_DEUX_PIERRES = 0.7f;
+        void Viser()
+        {
+            var siege = terrain.Siege; if (siege == null) return; var m = Bataille.Moyens; siege.Coup = (ou, vers) => Chutes.Frapper(ou, vers, false, 0.85f); siege.Depart = Chutes.Lancer; siege.Cadence = new Cadence { premiere = (m.TirTousLesPas - 1 + CEDE) * (double)Film.PasS, tour = m.TirTousLesPas * Film.PasS, ecart = ENTRE_DEUX_PIERRES };
+            for (int i = 0; i < math.min(m.Machines.Length, siege.Machines); i++)
+            {
+                if (!(terrain.Pan(m.Machines[i]) is PanDeMur p)) continue; int dernier = int.MaxValue; for (int k = 0; k <= Film.Dernier && dernier == int.MaxValue; k++) if (Film.Pas(k).Place.Degats.Any(d => d.EstUnPan && d.Rang == m.Machines[i] && d.Reste <= 0)) dernier = k / m.TirTousLesPas - 1;
+                siege.Viser(i, new float3(p.Milieu.x, terrain.Hauteur(p.Milieu.x, p.Milieu.y), p.Milieu.y), p.Sens, dernier);
+            }
         }
 
         // Joue `duree` secondes de bataille ; rend ce que le film en avait.
         public double Avancer(float duree)
         {
-            if (Scene == null) return 0; double joue = Scene.Avancer(duree); if (cedant >= 0 && Film.Temps >= cede) Ceder(); Tirer(); poussiere.Lever(Scene, terrain.Relief, Bataille.Troupes, Film.Temps, duree); pietinement.Marquer(Scene.Hommes, duree); if (Engins != null) { Engins.Montrer(duree); Chutes.Avancer(Film.Temps, (float)joue); } Montrer(duree); return joue;
+            if (Scene == null) return 0; double joue = Scene.Avancer(duree); if (cedant >= 0 && Film.Temps >= cede) Ceder(); Tirer(); poussiere.Lever(Scene, terrain.Relief, Bataille.Troupes, Film.Temps, duree); pietinement.Marquer(Scene.Hommes, duree); if (Engins != null) { Engins.Montrer(duree); if (terrain.Siege != null) terrain.Siege.Montrer(Film.Temps, (float)joue); Chutes.Avancer(Film.Temps, (float)joue); } Montrer(duree); return joue;
         }
 
         // Ce que cet intervalle fait à la place, au moment où cela se voit : une pierre met un temps à arriver, un bélier à frapper.
@@ -68,7 +83,7 @@ namespace Forge.Bataille
             if (cedant >= 0) Ceder(); if (Film.Dernier <= k || Film.Pas(k + 1).Place == null) return; cedant = k + 1; cede = (k + CEDE) * (double)Film.PasS;
             foreach (var d in Film.Pas(k + 1).Place.Degats) if (d.EstUnPan && d.Reste <= 0) terrain.Place.Menacer(d.Rang); // la pierre qui l'abattra est en l'air
         }
-        void Ceder() { int k = cedant; cedant = -1; terrain.Abimer(Film.Pas(k).Place, Feux(k)); if (Chutes != null) foreach (var d in Film.Pas(k).Place.Degats) if (d.EstUnPan && d.Reste > 0) Chutes.Guetter(terrain.Pan(d.Rang)); }
+        void Ceder() { int k = cedant; cedant = -1; terrain.Abimer(Film.Pas(k).Place, Feux(k)); if (Chutes != null) foreach (var d in Film.Pas(k).Place.Degats) if (d.EstUnPan && d.Reste > 0) Chutes.Guetter(terrain.Pan(d.Rang)); if (Engins != null) Viser(); }
         IEnumerable<int> Feux(int k) => Film.Pas(k).Faits.Where(f => f.Genre == FaitDeBataille.FEU).Select(f => f.Cible); // les lots où une maison a pris feu à ce pas
 
         // La lueur de chaque troupe, de 0 à 1 : celles qu'on a choisies, celle qu'on survole.

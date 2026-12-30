@@ -26,7 +26,7 @@ from sim import consignes as _consignes
 from sim import guerre as _guerre
 from sim import modificateurs as _modificateurs
 from sim import ville1400 as _ville1400
-from sim.assaut import Moyens, ce_qui_tient, cote_a_assaillir
+from sim.assaut import Moyens, ce_qui_tient, cote_a_assaillir, cote_du_camp
 from sim.bataille import ARMES, PIETONS, TIREURS, ArmeeEngagee
 from sim.bataille import charger_regles as _regles_de_la_bataille
 from sim.champ import BatailleInvalide, champ_d_une_place, entier, nombre, table
@@ -614,7 +614,7 @@ def document_des_degats(monde, cell_id) -> list:
 def document_de_l_assiegeant(monde, cell_id) -> dict | None:
     """Qui campe devant la place et de quel côté, tel que `/cite` le sert ; None quand personne ne l'assiège.
 
-    `cote` : le pan devant lequel il se rangerait aujourd'hui pour l'assaut ; `battu` : celui que battent ses machines,
+    `camp` : le pan devant lequel il campe ; `cote` : celui devant lequel il se rangerait aujourd'hui pour l'assaut ; `battu` : celui que battent ses machines,
     None quand il n'en a pas, ou plus rien devant elles.
     """
     siege = monde.sieges.get(cell_id)
@@ -626,6 +626,7 @@ def document_de_l_assiegeant(monde, cell_id) -> dict | None:
     return {
         "maison": siege.assiegeant, "hommes": sum(a.hommes for a in assiegeantes(monde, cell_id)),
         "jours": (monde.ticks_ecoules - siege.debut) * _constantes.TICK_DURATION_DAYS,
+        "camp": cote_du_camp(champ.place, champ, regles.assaut),
         "cote": cote_a_assaillir(champ.place, champ, pans, portes, regles.assaut),
         "battu": next((rang for rang in moyens.machines if pans[rang] > 0), None),
         "echelles": moyens.echelles, "beliers": moyens.beliers, "machines": len(moyens.machines)}

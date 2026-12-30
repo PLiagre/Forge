@@ -96,13 +96,13 @@ namespace Forge.Montagne
             foreach (var c in anciens.Keys.Where(c => !neufs.ContainsKey(c)).ToList()) { ville.Retirer(anciens[c].objet); anciens.Remove(c); }
         }
 
-        // Les meules d'un champ montent l'une après l'autre avec la moisson, et s'en vont de même dans l'hiver.
+        // Les meules d'un champ montent l'une après l'autre avec la moisson, et s'en vont de même dans l'hiver. Une armée qui campe là les a prises.
         void Entasser(float part)
         {
             if (math.abs(part - entassees) < 0.002f) return; entassees = part;
             foreach (var (objet, rang) in meules)
             {
-                float p = math.saturate((part * 1.15f - rang) / 0.15f); objet.gameObject.SetActive(p > 0.03f); objet.localScale = new Vector3(math.lerp(0.6f, 1, p), p, math.lerp(0.6f, 1, p));
+                float p = math.saturate((part * 1.15f - rang) / 0.15f); objet.gameObject.SetActive(p > 0.03f && !(camp != null && camp.Foule(((float3)objet.position).xz))); objet.localScale = new Vector3(math.lerp(0.6f, 1, p), p, math.lerp(0.6f, 1, p));
             }
         }
     }

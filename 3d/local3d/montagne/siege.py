@@ -2282,7 +2282,7 @@ def tente_longue(F, n, graine, ouverte=False):
     toile = _peau(F, n, "toile", lambda u, v: pan(l - 2 * l * u, rang(v), 1), nu, nv, None, graine, teinte, dessous=n < 2 or ouverte, plis=lambda u, v: eclat(l - 2 * l * u, rang(v)))
     _laizes(F, debut, nu, 2, graine + 1)
     if n == 0:
-        _cousue(F, 0, "toile", toile, 0.31, 0.45, 0.10, 0.16, graine + 60, 0.12)
+        _cousue(F, 0, "toile", toile, *((0.72, 0.30, 0.07, 0.13) if ouverte else (0.31, 0.45, 0.10, 0.16)), graine + 60, 0.08, teinte - 0.22)
     for s in (-1, 1):
         def pignon(u, v, s=s):
             a, b = pan(s * l, rang(v), -s), pan(s * l, rang(v), s)
@@ -2699,6 +2699,32 @@ def faisceau_d_armes(F, n, graine):
         _empile(F, n, "fer", [(x, y, 0.005, 0.185, 0.165), (x, y, 0.035, 0.120, 0.110), (x + 0.01, y, 0.115, 0.108, 0.098), (x + 0.015, y, 0.165, 0.062, 0.058), (x + 0.02, y, 0.180, 0.012, 0.012)], (12, 7, 5), graine + 50, 0.9, usure=0.3)
 
 
+def fanion_du_camp(F, n, graine):
+    """Le fanion d'une compagnie, au bout d'une hampe fichée en terre : un champ uni à la couleur du camp, bordé de toile écrue, qui finit en deux
+    queues. (0, 0, 0) est le pied de la hampe ; l'étoffe flotte vers x."""
+    h, long, haut, bord = 4.2, 1.70, 0.86, 0.085
+    p1 = random.Random(graine).uniform(0, 6.3)
+    _tube(F, [(0, 0, -0.6), (0.015, 0, h * 0.5), (0, 0, h)], [0.036, 0.031, 0.022], (7, 5, 3)[n], "poutre", graine=graine, bouts=(False, False), variation=0.6)
+    _pomme(F, n, (0, 0, h + 0.05), 0.047, graine + 1)
+
+    def f(u, v):
+        fend = -0.44 * long * (1 - abs(2 * v - 1)) * max(0.0, (u - 0.42) / 0.58)
+        x = long * u + fend
+        return v3(0.028 + x, 0.085 * x * math.sin(4.6 * x + p1) + 0.02 * math.sin(9 * v + 3 * u + p1) * u, h - 0.10 - haut * (1 - v) * (1 - 0.30 * u) - 0.10 * u - 0.13 * u * u)
+    plis = lambda u, v: math.sin(4.6 * long * u + p1)
+    # Le champ et son ourlet ont les mêmes rangs : la bande cousue, des deux côtés, est partout à fleur d'étoffe.
+    rangs = ((0.0, bord / haut, 0.3, 0.5, 0.7, 1 - bord / haut, 1.0), (0.0, bord / haut, 0.5, 1 - bord / haut, 1.0), (0.0, 0.5, 1.0))[n]
+    nu, nv = (12, 6, 2)[n], len(rangs) - 1
+    _peau(F, n, "ecru", lambda u, v: f(u, rangs[round(v * nv)]), nu, nv, lambda u, v: 0.9 * u, graine + 2, 0.6, plis=plis)
+    if n == 2:
+        return
+    for sens in (1, -1):
+        le = lambda u, sens=sens: u if sens > 0 else 1 - u
+        for bas, dessus in ((0, 1), (nv - 1, nv)):
+            _peau(F, n, "toile", lambda u, v, bas=bas, dessus=dessus, le=le, sens=sens: f(le(u), rangs[dessus if v > 0.5 else bas]) + v3(0, -0.009 * sens, 0), nu, 1,
+                  lambda u, v, le=le: 0.9 * le(u), graine + 3, 0.5, dessous=False, plis=lambda u, v, le=le: plis(le(u), v))
+
+
 def chaudron_du_camp(F, n, graine):
     """Le foyer du camp : un cercle de pierres noircies, ses braises, un chaudron pendu par sa chaîne à un trépied, une brassée de bûches à côté. Le
     jeu pose la flamme au centre, à ras du bois."""
@@ -2962,6 +2988,7 @@ def inscrire(inscrire_une):
     inscrire_une("chevaux_de_frise", "siege", 0, chevaux_de_frise)
     inscrire_une("faisceau_d_armes", "siege", 0, faisceau_d_armes)
     inscrire_une("chaudron_du_camp", "siege", 0, chaudron_du_camp)
+    inscrire_une("fanion_du_camp", "siege", 0, fanion_du_camp)
     for k in range(2):
         inscrire_une(f"bagages_{k}", "siege", 0, bagages, sorte=k)
     inscrire_une("bombarde", "siege", 0, bombarde)

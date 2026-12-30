@@ -3730,6 +3730,25 @@
     2.909
    ]
   },
+  "fanion_du_camp": {
+   "famille": "siege",
+   "travees": 0,
+   "triangles": [
+    540,
+    204,
+    46
+   ],
+   "bas": [
+    -0.047,
+    -0.158,
+    -0.6
+   ],
+   "haut": [
+    1.729,
+    0.117,
+    4.321
+   ]
+  },
   "ferme_3": {
    "famille": "chantier",
    "travees": 3,

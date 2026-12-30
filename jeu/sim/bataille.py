@@ -1412,7 +1412,7 @@ def document_de_la_bataille(bataille, depuis=0) -> dict:
         "pas_s": bataille.regles.temps["pas_s"], "pas": bataille.pas,
         "duree_maximale_s": bataille.regles.temps["duree_maximale_s"],
         "champ": bataille.champ.en_document(),
-        **({} if bataille.assaut is None else {"assaut": bataille.assaut.en_document()}),
+        **({} if bataille.assaut is None else {"assaut": bataille.assaut.en_document(bataille.champ)}),
         "camps": [_camp_en_document(bataille, numero) for numero in range(len(bataille.camps))],
         "troupes": [{"identifiant": t.identifiant, "camp": t.camp, "armee": t.armee, "arme": ARMES[t.arme],
                      "hommes_au_depart": t.hommes_au_depart, "files": t.files_au_depart,

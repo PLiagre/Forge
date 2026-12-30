@@ -64,7 +64,7 @@ namespace Forge.Pont.Tests
         public void Qui_campe_devant_les_murs_se_lit_et_personne_quand_nul_n_assiege()
         {
             const string PERSONNE = "\"siege\": null"; Assert.IsTrue(Cite.Contains(PERSONNE)); Assert.IsNull(ClientCite.Relire(Cite).Donnees.Siege); string assiegee = Cite.Replace(PERSONNE, "\"siege\": " + Siege); var s = ClientCite.Relire(assiegee).Donnees.Siege; var b = LecteurJson.LireObjet(Siege);
-            Assert.AreEqual((b["maison"], b["hommes"], b["jours"], b["cote"], b["battu"], b["echelles"], b["beliers"], b["machines"]), ((object)s.Maison, (object)(double)s.Hommes, (object)(double)s.Jours, (object)(double)s.Cote, (object)(double)s.Battu, (object)(double)s.Echelles, (object)(double)s.Beliers, (object)(double)s.Machines)); Assert.IsTrue(s.Hommes > 0 && s.Echelles > 0 && s.Machines > 0);
+            Assert.AreEqual((b["maison"], b["hommes"], b["jours"], b["camp"], b["cote"], b["battu"], b["echelles"], b["beliers"], b["machines"]), ((object)s.Maison, (object)(double)s.Hommes, (object)(double)s.Jours, (object)(double)s.Camp, (object)(double)s.Cote, (object)(double)s.Battu, (object)(double)s.Echelles, (object)(double)s.Beliers, (object)(double)s.Machines)); Assert.IsTrue(s.Hommes > 0 && s.Echelles > 0 && s.Machines > 0);
             // Des machines qui ne battent plus rien, ou pas encore de machine.
             Assert.AreEqual(-1, ClientCite.Relire(assiegee.Replace("\"battu\": " + b["battu"], "\"battu\": null")).Donnees.Siege.Battu);
             foreach (string cle in b.Keys) { var l = ClientCite.Relire(Cite.Replace(PERSONNE, "\"siege\": " + Siege.Replace("\"" + cle + "\"", "\"autre\""))); Assert.IsFalse(l.Presente, "sans " + cle); StringAssert.Contains("siege." + cle, l.Absence); }

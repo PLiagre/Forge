@@ -575,7 +575,7 @@ def test_nul_homme_ne_se_perd_et_le_document_dit_ou_est_chacun():
     assert document["champ"]["place"]["pans"] and {t["origine"] for t in document["troupes"]} == set(B.ARMES)
     moyens = moyens_d_une_armee(1800)
     regles = bataille.regles.assaut
-    assert document["assaut"] == {"cote": bataille.assaut.cote, "echelles": moyens.echelles, "beliers": moyens.beliers, "machines": list(moyens.machines),
+    assert document["assaut"] == {"camp": bataille.assaut.cote, "cote": bataille.assaut.cote, "echelles": moyens.echelles, "beliers": moyens.beliers, "machines": list(moyens.machines),
                                   "machine_tire_tous_les_pas": regles["machine_tire_tous_les_pas"], "coeur_a_tenir_s": regles["coeur_a_tenir_s"]}
     lieux = Counter()
     for pas in document["deroulement"]:

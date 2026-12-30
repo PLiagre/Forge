@@ -1573,6 +1573,14 @@ MonoBehaviour:
     - {fileID: 5769563496783313823, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
     bas: {x: -0.75, y: -0.066, z: -0.816}
     haut: {x: 0.78, y: 2.909, z: 0.587}
+  - nom: fanion_du_camp
+    travees: 0
+    maillages:
+    - {fileID: -7591323441066204157, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
+    - {fileID: 7381655071560454540, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
+    - {fileID: -8854175154216868432, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
+    bas: {x: -0.047, y: -0.6, z: -0.158}
+    haut: {x: 1.729, y: 4.321, z: 0.117}
   - nom: ferme_3
     travees: 3
     maillages:

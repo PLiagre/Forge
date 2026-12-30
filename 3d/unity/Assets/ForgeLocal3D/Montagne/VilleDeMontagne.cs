@@ -147,12 +147,12 @@ namespace Forge.Montagne
         }
 
         // Un carreau de petits objets, chacun sur son propre sol. Il disparaît tôt ; son maillage le plus fin se fait à l'approche. `cote` :
-        // le sien, qui règle seul de quelle distance on le voit, qu'il porte dix choses ou une.
-        public Batiment Semer(MaisonComposee m, Vector3 ou, string nom, float cote)
+        // le sien, qui règle seul de quelle distance on le voit, qu'il porte dix choses ou une. `seuils` : ceux de ses niveaux, s'il se voit de plus loin.
+        public Batiment Semer(MaisonComposee m, Vector3 ou, string nom, float cote, float[] seuils = null)
         {
-            var b = new Batiment { maison = m, seuil = SEUILS_DU_SEMIS[0] }; Mesh moyen = null;
+            seuils ??= SEUILS_DU_SEMIS; var b = new Batiment { maison = m, seuil = seuils[0] }; Mesh moyen = null;
             Assemblage.Fusion Fusion(int k) => Assemblage.Commencer(Kit, m.poses, k, m.teintes, m.gauchissement, float4.zero, m.emprise, m.hasard, nom + " " + k, true);
-            b.objet = Dresser(nom, racineDesObjets, ou, 0, b, k => k == 2 ? Fusion(k).Achever() : moyen != null ? moyen : moyen = Fusion(1).Achever(), SEUILS_DU_SEMIS, true);
+            b.objet = Dresser(nom, racineDesObjets, ou, 0, b, k => k == 2 ? Fusion(k).Achever() : moyen != null ? moyen : moyen = Fusion(1).Achever(), seuils, true);
             var groupe = b.objet.GetComponent<LODGroup>(); groupe.size = Mathf.Max(groupe.size, cote); b.detailler = () => Fusion(0); b.rayon = groupe.size / 2; auFil.Add(b); Objets.Add(b); return b;
         }
 

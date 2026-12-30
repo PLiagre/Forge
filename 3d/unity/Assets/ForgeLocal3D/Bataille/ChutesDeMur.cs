@@ -184,6 +184,9 @@ namespace Forge.Bataille
             var p = bois ? MatierePhysique.BoisCharpente : MatierePhysique.PierreRempart; effets.EmettreEclatsImpact(ou, vers, p, MatierePhysique.CoucheInterieure(ville.Kit.Matieres, p), new Color32(190, 180, 165, 255), ville.QuiBouge, (int)math.lerp(2, 9, force)); effets.JouerSonChoc(ou, p.famille, math.lerp(0.5f, 1, force)); effets.AjouterSecousse(ou, 0.12f + 0.4f * force); AuChoc(ou, vers, p.couleurPoussiere, 0.3f + 0.7f * force);
         }
 
+        // Le bras d'une machine s'abat : on l'entend.
+        public void Lancer(Vector3 ou) => effets.EffetTirCatapulte(ou);
+
         void Rendre(Chute c) { if (c.racine != null) Destroy(c.racine.gameObject); foreach (var m in c.mailles) Destroy(m); if (c.relief != null) Destroy(c.relief); }
         void OnDestroy() { foreach (var c in chutes) Rendre(c); chutes.Clear(); if (scene.IsValid() && scene.isLoaded) SceneManager.UnloadSceneAsync(scene); }
     }

@@ -73,9 +73,10 @@ namespace Forge.Montagne
         {
             const float COUPS = 34; float x = math.saturate((moment - TIRE) / (TENU - TIRE)) * COUPS, n = math.floor(x); return math.min(1, (n + math.smoothstep(0, 0.62f, x - n)) / COUPS);
         }
+        // La fronde pend du bras, puis traîne derrière lui : ses servants écartent la poche un peu avant qu'elle ne touche terre, et elle glisse sans à-coup.
         static float Couchee(float bras)
         {
-            float bout = BRAS * math.sin(bras), sol = BRAS * math.sin(ARME); return -2 * math.PI + math.asin(math.clamp((sol - bout) / FRONDE, -1, 0));
+            const float DOUX = 0.35f; float haut = BRAS * (math.sin(bras) - math.sin(ARME)) / FRONDE, pres = math.max(0, DOUX - math.abs(haut - 1)) / DOUX; return -2 * math.PI - math.asin(math.saturate(math.min(1, haut) - pres * pres * DOUX / 4));
         }
 
         // Comment lancer d'ici un boulet à quarante-cinq degrés pour qu'il frappe là ; et combien de temps il vole.

@@ -16,7 +16,7 @@ namespace Forge.Bataille
     {
         const float MAILLE_DES_TOITS = 1, HORS_LES_MURS = 60;  // une altitude de toit par mètre, dans la ville et un peu au-delà
         CiteDeMontagne cite; VilleDeMontagne ville; PlaceAssaillie lue; PanDeMur[] pans; PorteDeMur[] portes; NativeArray<float> hauteurs; float2 coin; float maille; int cote; float[] toits; float2 coinDesToits; int coteDesToits; Texture2D alentours;
-        public CiteDeMontagne Cite => cite;
+        public CiteDeMontagne Cite => cite; public override SiegeDevantLaCite Siege => cite != null ? cite.Siege : null;
 
         public override Relief Relief => new Relief { hauteurs = hauteurs, coin = coin, maille = maille, cote = cote };
         public override float Hauteur(float x, float z) => cite.Sol(x, z);
@@ -31,6 +31,7 @@ namespace Forge.Bataille
                 // Ses alentours sont à la place, pas à la bataille : un second assaut les retrouve.
                 alentours = Alentours.Image(b.Champ.Relief, (int)b.CellId, 0, ville.reglages.lointain); yield return null; var s = new SiteCompose(b, alentours); yield return null; cite = CiteDeMontagne.PourUnAssaut(ville, s.Site, s.Plan, s.Cite, s.Cadrage);
             }
+            cite.Assiegeant = new Assiegeant { maison = b.Camps[0].Maison, camp = b.Moyens.Camp, hommes = b.Camps[0].Hommes, machines = b.Moyens.Machines.Length, couleur = Assaillant };
             while (!cite.Posee) { if (cite.Absence != null) { Absence = cite.Absence; yield break; } yield return null; }
             var t = cite.Terrain; hauteurs = new NativeArray<float>(t.hauteurs, Allocator.Persistent); coin = t.coin; cote = t.cote; maille = t.largeur / t.cote; pans = Enumerable.Range(0, lue.Pans.Length).Select(cite.PanDeVille).ToArray(); portes = Enumerable.Range(0, lue.Portes.Length).Select(cite.PorteDeVille).ToArray(); Accorder();
             Saison = TerrainDeBataille.SaisonDuChamp(b.Date.JourDeLAnnee, b.Champ.Sol); ville.Ambiance.Appliquer(Saison); Couvrir(); yield return null; Pret = true;

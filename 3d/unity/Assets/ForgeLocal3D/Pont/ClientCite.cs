@@ -29,9 +29,9 @@ namespace Forge.Pont
     // Un pan de mur ou une porte qu'un assaut a abîmé, `ClientCite.PAN` ou `PORTE`. `Reste` : ce qui en tient encore, 0 quand il est percé ou brisée. `Rang` : le
     // sien dans l'enceinte debout. (`X`, `Y`) : le milieu du pan ou celui de la porte ; `A`, `B` : les bouts du pan, nuls d'une porte ; `Nom` : celui de la porte.
     public sealed class DegatLu { public string Genre, Nom; public int Rang; public double X, Y, Reste; public (double x, double y)? A, B; public long Tick, IlYAJours; }
-    // L'assiégeant devant ses murs, et ce qu'il a bâti. `Cote` : le rang du pan devant lequel il se rangerait aujourd'hui pour l'assaut ; `Battu` : celui que
-    // battent ses machines, -1 quand elles n'en battent aucun.
-    public sealed class SiegeDeLaCite { public string Maison; public long Hommes, Jours; public int Cote, Battu, Echelles, Beliers, Machines; }
+    // L'assiégeant devant ses murs, et ce qu'il a bâti. `Camp` : le rang du pan devant lequel il campe ; `Cote` : celui devant lequel il se rangerait aujourd'hui
+    // pour l'assaut ; `Battu` : celui que battent ses machines, -1 quand elles n'en battent aucun.
+    public sealed class SiegeDeLaCite { public string Maison; public long Hommes, Jours; public int Camp, Cote, Battu, Echelles, Beliers, Machines; }
     // Un feu ou une fièvre, `ClientQuartiers.FEU` ou `FIEVRE`. `Nom` : la rue où il a pris, ou le point d'eau d'où elle est partie. `Lots` : les
     // maisons brûlées, ou le lot du puits qu'on avait creusé. `Nombre` : ces maisons, ou les malades.
     public sealed class AvisLu { public string Sorte, Nom; public long Tick, IlYAJours, Nombre; public List<int> Lots; }
@@ -136,7 +136,7 @@ namespace Forge.Pont
 
         static SiegeDeLaCite Siege(Dictionary<string, object> o, string p) => new SiegeDeLaCite
         {
-            Maison = Texte(o, p + ".maison"), Hommes = ServiceLocal.Entier(o, p + ".hommes", 0), Jours = ServiceLocal.Entier(o, p + ".jours", 0), Cote = (int)ServiceLocal.Entier(o, p + ".cote", 0), Battu = LotOuRien(o, p + ".battu"),
+            Maison = Texte(o, p + ".maison"), Hommes = ServiceLocal.Entier(o, p + ".hommes", 0), Jours = ServiceLocal.Entier(o, p + ".jours", 0), Camp = (int)ServiceLocal.Entier(o, p + ".camp", 0), Cote = (int)ServiceLocal.Entier(o, p + ".cote", 0), Battu = LotOuRien(o, p + ".battu"),
             Echelles = (int)ServiceLocal.Entier(o, p + ".echelles", 0), Beliers = (int)ServiceLocal.Entier(o, p + ".beliers", 0), Machines = (int)ServiceLocal.Entier(o, p + ".machines", 0),
         };
         static DegatLu Degat(Dictionary<string, object> o, string p)

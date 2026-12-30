@@ -127,6 +127,12 @@ def cote_a_assaillir(place, champ, pans, portes, r) -> int:
     return min(choix)[-1]
 
 
+def cote_du_camp(place, champ, r) -> int:
+    """Le pan devant lequel l'assiégeant a planté ses tentes : celui que des murs entiers lui font choisir. Une brèche déplace
+    l'assaut, pas le camp."""
+    return cote_a_assaillir(place, champ, *ce_qui_tient(place, ()), r)
+
+
 class Assaut:
     """L'état de la place pendant l'assaut.
 
@@ -1048,11 +1054,11 @@ class Assaut:
 
     # --- La fin et le document ---
 
-    def en_document(self) -> dict:
-        """Le pan devant lequel l'assiégeant s'est rangé, ce qu'il avait bâti, tous les combien de pas ses machines tirent, et combien de
-        temps il doit tenir le cœur de la place."""
+    def en_document(self, champ) -> dict:
+        """Le pan devant lequel l'assiégeant campe, celui devant lequel il s'est rangé, ce qu'il avait bâti, tous les combien de pas ses
+        machines tirent, et combien de temps il doit tenir le cœur de la place."""
         moyens = self.moyens
-        return {"cote": self.cote, "echelles": moyens.echelles, "beliers": moyens.beliers, "machines": list(moyens.machines),
+        return {"camp": cote_du_camp(self.place, champ, self.r), "cote": self.cote, "echelles": moyens.echelles, "beliers": moyens.beliers, "machines": list(moyens.machines),
                 "machine_tire_tous_les_pas": self.r["machine_tire_tous_les_pas"], "coeur_a_tenir_s": self.r["coeur_a_tenir_s"]}
 
     def photo(self, bataille) -> tuple:
