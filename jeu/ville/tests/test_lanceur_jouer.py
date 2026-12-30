@@ -84,7 +84,9 @@ for attente in (0, ECART):
     time.sleep(attente)
     with urllib.request.urlopen(f"{base}/horloge") as r:
         ticks.append((horloge := json.loads(r.read()))["tick"])
-resultat = {"forgeCell": cellule, "statut": statut, "cell_id": lieu.get("cell_id"),
+with urllib.request.urlopen(f"{base}/parties") as r:
+    sauve_seul = json.loads(r.read())["automatique"]["active"]
+resultat = {"forgeCell": cellule, "statut": statut, "cell_id": lieu.get("cell_id"), "sauve_seul": sauve_seul,
             "lu": lu, "maison_du_joueur": lieu.get("maison_du_joueur"),
             "ticks": ticks, "refuse_pendant": port_refuse(port),
             "jours_par_seconde": horloge["jours_par_seconde"],
@@ -107,6 +109,12 @@ with open(sortie, "w", encoding="utf-8") as f:
     json.dump(resultat, f)
 sys.exit(code)
 '''.replace("ECART", repr(ECART_ENTRE_HORLOGES_S))
+
+
+@pytest.fixture(autouse=True)
+def parties_hors_de_chez_le_joueur(tmp_path, monkeypatch):
+    """Le service du lanceur garde les parties dans le dossier du joueur : ici, un dossier de l'épreuve."""
+    monkeypatch.setenv("FORGE_PARTIES", str(tmp_path / "parties"))
 
 
 def _port_libre():
@@ -264,6 +272,8 @@ def test_chemin_nominal(faux_jeu, tmp_path):
     assert recu["lu"] == "/monde"
     assert recu["statut"] == HTTPStatus.OK
     assert recu["maison_du_joueur"] is None
+    # La partie du joueur se sauve d'elle-même.
+    assert recu["sauve_seul"] is True
     premier, second, troisieme = recu["ticks"]
     assert premier == second, f"le monde tourne avant la reprise : {recu['ticks']}"
     assert troisieme > second, f"l'horloge ne tourne pas après la reprise : {recu['ticks']}"

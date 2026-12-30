@@ -7,7 +7,8 @@ ouvre sa capitale ou la carte, ou dit l'absence.
 Avec `--carte`, le jeu s'ouvre sur la carte
 de 1400 (`-forgeCarte`) au lieu de la ville, et le service la prépare pendant
 que la fenêtre s'ouvre. Les autres maisons jouent : le
-service démarre avec `--ia`, sauf si `--sans-ia` est donné. Le service s'arrête
+service démarre avec `--ia`, sauf si `--sans-ia` est donné, et avec `--sauver-seul` :
+la partie se sauve d'elle-même dans le dossier du joueur. Le service s'arrête
 quand le jeu se ferme, qu'il plante, ou que le joueur interrompt le lanceur.
 Le monde s'ouvre en pause : le service démarre à 0 jour par seconde,
 et le jeu lance le temps quand le joueur le décide. Le fichier de réglages partagé
@@ -240,7 +241,7 @@ def main(argv: list[str]) -> int:
     attendue = f"service prêt sur {SERVICE_HOST}:{args.port}"
     stderr: collections.deque = collections.deque(maxlen=LIGNES_STDERR_GARDEES)
     service = subprocess.Popen(
-        [sys.executable, "-m", "sim.service", "--port", str(args.port),
+        [sys.executable, "-m", "sim.service", "--port", str(args.port), "--sauver-seul",
          "--jours-par-seconde", repr(PAUSE), *([] if args.sans_ia else ["--ia"])],
         cwd=JEU_PY,
         stdout=subprocess.PIPE,

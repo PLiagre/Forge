@@ -77,7 +77,10 @@ _ABIMEE = "Ce fichier de partie est abîmé ou incomplet."
 
 
 class PartieIllisible(ValueError):
-    """Des octets qui ne se reprennent pas ; le texte, montrable au joueur, dit pourquoi."""
+    """Des octets qui ne se reprennent pas ; le texte, montrable au joueur, dit pourquoi. `fiche` : celle de la partie
+    quand son en-tête se lit, pour la nommer au joueur."""
+
+    fiche = None
 
 
 class NonSauvable(TypeError):
@@ -231,12 +234,27 @@ def _lire_les_lignes(flux) -> tuple:
 
 
 def lire_entete(flux, taille) -> dict:
-    """L'en-tête d'une partie, sans lire son corps. `flux` : un flux binaire au début de la partie, dont seules les
-    deux premières lignes sont lues ; `taille` : celle de la partie entière, qui doit être celle annoncée."""
+    """L'en-tête d'une partie que ce jeu sait reprendre, sans lire son corps. `flux` : un flux binaire au début de la
+    partie, dont seules les deux premières lignes sont lues ; `taille` : celle de la partie entière, qui doit être
+    celle annoncée. Un corps changé sans changer de taille ne se voit qu'à la relecture."""
     entete, lus = _lire_les_lignes(flux)
-    if lus + entete["corps"]["octets"] != taille:
-        raise PartieIllisible(_ABIMEE)
+    try:
+        if lus + entete["corps"]["octets"] != taille:
+            raise PartieIllisible(_ABIMEE)
+        _juger(entete)
+    except PartieIllisible as refus:
+        refus.fiche = entete["fiche"]
+        raise
     return entete
+
+
+def _juger(entete) -> dict:
+    """Refuse une autre carte et un état rangé autrement ; rend les classes que le corps peut nommer."""
+    if entete["carte"] != _empreinte_de_la_carte():
+        raise PartieIllisible(_AUTRE_CARTE)
+    if entete["attributs"] != sorted(_attributs_d_un_monde_neuf()):
+        raise PartieIllisible(f"{_AUTRE_VERSION}.")
+    return _classes_permises(entete)
 
 
 def _classes_permises(entete) -> dict:
@@ -317,18 +335,13 @@ def relire(octets, socle=None) -> tuple:
     d'où viennent les attributs dérivés, qu'il partage avec le monde rendu ; None : `World.charger()`."""
     flux = io.BytesIO(octets)
     entete, lus = _lire_les_lignes(flux)
-    if entete["carte"] != _empreinte_de_la_carte():
-        raise PartieIllisible(_AUTRE_CARTE)
-    attributs = _attributs_d_un_monde_neuf()
-    if entete["attributs"] != sorted(attributs):
-        raise PartieIllisible(f"{_AUTRE_VERSION}.")
-    permises = _classes_permises(entete)
+    permises = _juger(entete)
     corps = memoryview(octets)[lus:]
     if len(corps) != entete["corps"]["octets"] or hashlib.sha256(corps).hexdigest() != entete["corps"]["sha256"]:
         raise PartieIllisible(_ABIMEE)
     try:
         etat, service = _depickler(corps, permises)
-        complet = isinstance(etat, dict) and etat.keys() == attributs and isinstance(service, dict)
+        complet = isinstance(etat, dict) and sorted(etat) == entete["attributs"] and isinstance(service, dict)
     except PartieIllisible:
         raise
     except Exception as erreur:
