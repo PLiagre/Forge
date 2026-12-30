@@ -39,7 +39,7 @@ ne dépend que de couches plus basses, sauf les boucles dites plus bas.
 | le monde | `world` | l'état entier, construit depuis la carte, et sa sérialisation |
 | les gestes | `intentions`, `jauges`, `evenements`, `pays` | ce que le joueur et l'IA déposent ; les jauges du pays ; les événements à choix |
 | l'IA | `ia`, `programme_ia` | les décisions des autres maisons, par les mêmes intentions |
-| les sorties | `snapshot_export`, `carte_servie`, `maisons_servies`, `service`, `__main__` | la photographie d'un tick, et le service local que lit Unity |
+| les sorties | `snapshot_export`, `carte_servie`, `maisons_servies`, `sauvegarde`, `parties`, `service`, `__main__` | la photographie d'un tick, la partie en octets et ses fichiers dans le dossier du joueur, et le service local que lit Unity |
 
 Ce qui pèse : `engine` (2 150 lignes, tout le jour), `service` (1 040),
 `constants` (830, importé par 32 modules), `intentions` (675).
@@ -103,6 +103,8 @@ jeu) écoute sur `127.0.0.1`. Tout ce qu'Unity sait du monde vient de lui.
 | `GET /maisons`, `GET /ia`, `GET /modificateurs` | lit | toutes les maisons, le relevé des décisions de l'IA, les modificateurs et leur détail | lus par les écrans de `Forge.Interface` (dossiers du pays et des voisins, infobulle) |
 | `GET /jouables`, `GET /evenement` | lit | les pays jouables, chacun avec son pays, ses règnes, son siège, son suzerain et sa ville en 3D ; l'événement en attente | pas encore de client |
 | `GET /horloge` | lit | la vitesse, la pause, la durée du dernier tick | `ClientHorloge` |
+| `GET /parties` | lit | les parties du joueur, la plus récente d'abord, chacune avec sa fiche (nom, jour, maison, taille) ou son refus ; l'état de la sauvegarde automatique | pas encore de client |
+| `POST /parties/sauver?nom=`, `POST /parties/reprendre?id=&jours_par_seconde=`, `POST /parties/effacer?id=` | écrit | sauver sous un nom (le même nom remplace) ; reprendre, qui rend la fiche et l'horloge ; effacer | pas encore de client |
 | `POST /intention` | écrit | un geste du joueur ; rend un reçu : accepté, ou refusé avec sa raison | `ClientIntention` |
 | `POST /vitesse?jours_par_seconde=` | écrit | la vitesse de l'horloge ; 0 est la pause | `ClientHorloge` |
 | `POST /tick?n=` | écrit | pousse des jours à la main (les épreuves, les captures) | — |
