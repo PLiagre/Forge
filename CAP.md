@@ -487,7 +487,7 @@ reprend S11, V10 et V12, sorties des deux files : leurs prompts se relisent par
 
 1. le calcul de l'assaut : l'assiégeant bâtit ses échelles, son bélier et ses machines, la garnison
    tient ses murs, et la ville garde ses plaies jusqu'à ce qu'on les répare (S11, **livrée**) ;
-2. la bataille rangée à l'écran, de la carte à la carte (V10) ;
+2. la bataille rangée à l'écran, de la carte à la carte (V10, **livrée**) ;
 3. Chambéry défendue dans ses murs, puis une ville ennemie assaillie (V12).
 
 ## Ce qui attend
