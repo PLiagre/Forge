@@ -6,8 +6,9 @@ qu'elle écrit au monde quand elle s'applique. Les chiffres vivent dans
 `data/guerre.toml` (niveau 2) ; les raisons de guerre, la paix entre maisons
 liées et la table de 1400 sont dans `sim/raisons.py`.
 
-Une guerre oppose deux pays, et les vassaux suivent leur suzerain. Ce qu'une maison
-tient sous les armes se borne à une part des habitants de son pays.
+Une guerre oppose deux pays et ceux qui viennent les aider (`sim/diplomatie.py`), et les
+vassaux suivent leur suzerain. Ce qu'une maison tient sous les armes se borne à une part
+des habitants de son pays.
 
 Les soldats sont des habitants : la levée les retire de leurs lieux et des
 paysans de leur cellule, le renvoi les rend à leur lieu d'origine, comme
@@ -32,7 +33,7 @@ from sim import monnaie as _monnaie
 from sim.lecture_toml import lire_toml
 from sim.model import (_NoBadSpatialField, ecrire_habitants_par_metier, ecrire_maitre, ecrire_stock_marchandise,
                        lire_habitants_par_metier, lire_stock_marchandise)
-from sim.raisons import (GuerreInvalide, Raison, chaine, en_conflit, index_des_maisons,
+from sim.raisons import (GuerreInvalide, Raison, chaine, couples, en_conflit, index_des_maisons,
                          lire_le_dossier, pays_du_registre, tete_du_pays, treve_entre, verifier_paix_interieure)
 
 _CHEMIN = Path(__file__).parents[1] / "data" / "guerre.toml"
@@ -92,18 +93,24 @@ class Regles:
 
 @dataclass(frozen=True)
 class Guerre(_NoBadSpatialField):
-    """Une guerre : la maison qui l'a déclarée, celle qu'elle vise, son tick et sa raison."""
+    """Une guerre : la maison qui l'a déclarée, celle qu'elle vise, son tick et sa raison.
+
+    `allies` : `(maison, tête du camp qu'elle aide, tick de son entrée)`, dans l'ordre de leur entrée. Seules les
+    deux têtes traitent la paix, pour tout leur camp (`sim/paix.py`).
+    """
 
     identifiant: int
     agresseur: str
     defenseur: str
     debut: int
     raison: Raison | None = None
+    allies: tuple = ()
 
     def en_document(self) -> dict:
         return {"identifiant": self.identifiant, "agresseur": self.agresseur,
                 "defenseur": self.defenseur, "debut": self.debut,
-                "raison": None if self.raison is None else self.raison.en_document()}
+                "raison": None if self.raison is None else self.raison.en_document(),
+                "allies": [{"maison": maison, "tete": tete, "depuis": depuis} for maison, tete, depuis in self.allies]}
 
 
 @dataclass(frozen=True)
@@ -288,9 +295,10 @@ def _paysans(cellule) -> int:
 
 def en_guerre(monde, a, b, declarees=(), par_id=None) -> bool:
     """Vrai si une guerre, déclarée ou déposée (`declarees` : couples en attente), oppose une maison de
-    la chaîne de `a` à une maison de la chaîne de `b` : les vassaux suivent leur suzerain, et la guerre
-    d'un vassal n'engage pas son suzerain. `par_id` (id → fiche) se donne quand on appelle en boucle."""
-    paires = [(g.agresseur, g.defenseur) for g in monde.guerres]
+    la chaîne de `a` à une maison de la chaîne de `b` : les vassaux suivent leur suzerain, les alliés le camp
+    qu'ils aident, et la guerre d'un vassal n'engage pas son suzerain. `par_id` (id → fiche) se donne quand on
+    appelle en boucle."""
+    paires = couples(monde.guerres)
     if not paires and not declarees:
         return False
     par_id = index_des_maisons(monde) if par_id is None else par_id
@@ -422,6 +430,10 @@ def lire_declaration(monde, maison, cible, declarees=(), par_id=None) -> tuple:
     adversaire = tete_du_pays(par_id, cible)
     if adversaire == maison:
         return "on ne se déclare pas la guerre à soi-même", None
+    from sim.diplomatie import refus_d_attaquer
+    promesse = refus_d_attaquer(monde, maison, adversaire)
+    if promesse is not None:
+        return promesse, None
     if en_guerre(monde, maison, adversaire, declarees, par_id):
         return "vous êtes déjà en guerre avec cette maison", None
     paix = verifier_paix_interieure(monde, maison, adversaire, par_id)
@@ -577,6 +589,8 @@ def declarer(monde, maison, cible) -> Guerre | None:
     numeros += [p["guerre"]["identifiant"] for p in getattr(monde, "paix", ())]
     guerre = Guerre(max(numeros, default=-1) + 1, maison, tete_du_pays(par_id, cible), monde.ticks_ecoules, raison)
     monde.guerres = [*monde.guerres, guerre]
+    from sim import diplomatie
+    diplomatie.la_guerre_est_declaree(monde, guerre, par_id)
     return guerre
 
 
@@ -967,6 +981,8 @@ def tomber(monde, armee):
                                     "a": armee.maison, "armee": armee.identifiant, "rangs": rangs,
                                     "siege": None if siege is None else _siege_servi(monde, siege)}]
     monde.armees = [replace(a, siege=None) if a.siege == cid else a for a in monde.armees]
+    from sim import diplomatie
+    diplomatie.la_place_est_prise(monde, cid, defenseur, armee.maison)
 
 
 def avancer(monde, regles=None) -> None:

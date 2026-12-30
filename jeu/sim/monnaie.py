@@ -25,7 +25,9 @@ GRAMMES_PAR_KG = 1000
 # Les lignes des comptes. Une recette est positive, une dépense négative.
 IMPOT, VASSAUX, MINES, BUTIN = "impot", "vassaux", "mines", "butin"
 SUZERAIN, COUR, SOLDE, CHANTIERS = "suzerain", "cour", "solde", "chantiers"
-LIGNES = (IMPOT, VASSAUX, MINES, BUTIN, SUZERAIN, COUR, SOLDE, CHANTIERS)
+# Reçu ou envoyé (`sim.diplomatie`).
+CADEAUX = "cadeaux"
+LIGNES = (IMPOT, VASSAUX, MINES, BUTIN, SUZERAIN, COUR, SOLDE, CHANTIERS, CADEAUX)
 # Les recettes qui reviennent chaque mois : le suzerain en a sa part, la cour vit dessus.
 ORDINAIRES = (IMPOT, VASSAUX, MINES)
 # Les comptes d'une maison : le mois en cours et le dernier mois fini.
@@ -265,6 +267,17 @@ def payer(monde, maison, pieces, ligne, cell_id, rang=0) -> float:
         etat.bourses[cell_id][rang] += verse
         _noter(etat, maison, ligne, -verse)
     return verse
+
+
+def offrir(monde, maison, beneficiaire, pieces) -> None:
+    """Un cadeau d'une maison à une autre : les pièces quittent son trésor et voyagent jusqu'au siège qui les reçoit."""
+    from sim.convois import jours_entre_sieges
+    from sim.raisons import index_des_maisons
+    etat, par_id = monnaie_de(monde), index_des_maisons(monde)
+    etat.tresors[maison] -= pieces
+    _noter(etat, maison, CADEAUX, -pieces)
+    jours = jours_entre_sieges(monde, par_id[maison], par_id[beneficiaire])
+    _envoyer(etat, monde.ticks_ecoules + jours, beneficiaire, CADEAUX, pieces)
 
 
 def prendre_le_butin(monde, cell_id, vaincu, vainqueur, sa_capitale, regles=None) -> None:

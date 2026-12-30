@@ -258,6 +258,20 @@ def _avec_jours(monde, places, entrees):
     return resultat
 
 
+def jours_entre_sieges(monde, depart, arrivee) -> int:
+    """Les jours d'un convoi du siège d'une maison à celui d'une autre (leurs fiches) ; par la mer quand l'un des deux
+    est hors de la carte ou sans route de terre."""
+    if depart.cell_id is None or arrivee.cell_id is None:
+        return max(1, _constantes.JOURS_DE_MER)
+    places = {}
+    if depart.cell_id == arrivee.cell_id:
+        from sim.routes_interieures import _places_de
+        places[depart.cell_id] = _places_de(monde, depart.cell_id)
+    [(*_route, jours)] = _avec_jours(monde, places, [(depart.cell_id, depart.rang, arrivee.id,
+                                                      arrivee.cell_id, arrivee.rang)])
+    return jours
+
+
 def _jours(distance) -> int:
     """Au moins un jour, même quand le lieu est le siège."""
     return max(1, math.ceil(distance / _constantes.VITESSE_CONVOI_KM_PAR_JOUR))

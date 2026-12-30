@@ -40,6 +40,7 @@ VENISE = "institution-13"
 MILAN = "grande-10"
 PORTUGAL = "grande-4"
 POMERANIE = "grande-51"
+BRUNSWICK = "grande-49"
 LORRAINE = "grande-45"
 
 
@@ -316,7 +317,7 @@ def test_la_guerre_se_declare_puis_l_armee_marche_et_assiege(depart):
     nouvelles = [g.en_document() for g in monde.guerres[len(depart.guerres):]]
     assert nouvelles == [
         {"identifiant": len(depart.guerres), "agresseur": MOREE, "defenseur": VENISE, "debut": monde.ticks_ecoules,
-         "raison": R.raison_de_guerre(depart, MOREE, cible).en_document()}]
+         "raison": R.raison_de_guerre(depart, MOREE, cible).en_document(), "allies": []}]
     assert nouvelles[0]["raison"]["regle"] == "terre_disputee"
     assert monde.armees[0].siege == voisine
     with pytest.raises(IntentionRefusee, match="^l'armée assiège déjà cette place$"):
@@ -1067,10 +1068,10 @@ def test_les_refus_de_guerre_se_lisent_au_joueur(depart):
     recevoir_intention(monde, {"type": "declarer_guerre", "maison": MOREE, "cible": cible})
     refus.append(_refus(monde, {"type": "declarer_guerre", "maison": MOREE, "cible": cible}))
     assert all(refus) and len(set(refus)) == len(refus), refus
-    # Les refus de la règle : le seigneur sans son suzerain, le suzerain, le vassal, le même suzerain, le même
-    # ensemble et l'absence de raison.
+    # Les refus de la règle : le seigneur sans son suzerain, le suzerain, le vassal, le même suzerain, l'allié et
+    # l'absence de raison.
     for maison, vise in ((cible, MOREE), (BAR, "grande-3"), ("grande-3", BAR), ("seigneurie-4", "seigneurie-5"),
-                         ("seigneurie-2", "grande-38"), (BAR, "grande-45")):
+                         ("grande-12", "grande-27"), (BAR, "grande-45")):
         refus.append(_refus(depart, {"type": "declarer_guerre", "maison": maison, "cible": vise}))
     # La trêve, qui nomme le jour où elle finit, et la borne du pays, avant puis après une levée.
     refus.append(_refus(depart, {"type": "declarer_guerre", "maison": "grande-3", "cible": "grande-1"}))
@@ -1457,14 +1458,19 @@ def test_l_ia_sans_raison_ne_propose_ni_declaration_ni_levee(depart, regles):
         types = {"caserne": B.charger_types()["caserne"]}
         assert ia._proposition_de_batiment(monde, _maison_ia(monde, BAR), BAR, types,
                                            (regles, R.index_des_maisons(monde))) is None
-    # Contre-épreuve : une revendication contre le maître d'une voisine, et Bar déclare, lève et bâtirait.
+    # Une revendication contre le maître d'une voisine ne suffit pas : la Lorraine a plus d'hommes. Contre-épreuve :
+    # la Lorraine dépeuplée, Bar déclare, lève et bâtirait.
     monde = _prete(depart, BAR)
-    monde.revendications = (*monde.revendications, R.Revendication(BAR, "grande-45", depart.revendications[0].raison))
+    monde.revendications = (*monde.revendications, R.Revendication(BAR, LORRAINE, depart.revendications[0].raison))
+    assert _guerre_proposee(monde, BAR, regles) == []
+    lorraine = R.pays_du_registre(R.index_des_maisons(monde), LORRAINE)
+    for lieu in (l for cellule in monde.cells.values() for l in cellule.lieux if l.maitre in lorraine):
+        lieu.population //= 5
     assert _types(_guerre_proposee(monde, BAR, regles)) == ["declarer_guerre", "lever_armee"]
     monde.batiments_de_province = []
     caserne = ia._proposition_de_batiment(monde, _maison_ia(monde, BAR), BAR, types,
                                           (regles, R.index_des_maisons(monde)))
-    assert (caserne["raison"]["regle"], caserne["raison"]["cible"]) == ("caserne_pour_la_guerre", "grande-45")
+    assert (caserne["raison"]["regle"], caserne["raison"]["cible"]) == ("caserne_pour_la_guerre", LORRAINE)
 
 
 def test_l_ia_en_guerre_leve_sans_declarer_pour_la_raison_de_sa_campagne(depart, regles):
@@ -1525,12 +1531,11 @@ def test_l_ia_dont_la_paix_n_est_pas_mure_se_tait_puis_donne_sa_raison(depart, r
         recevoir_intention(monde, proposition["intention"])
     # La donnée règle le délai : avec une paix d'un an, une maison sans guerre est prête la première année.
     court = replace(regles, ia_annees_de_paix=1)
-    tot = _jour_de_paix(PORTUGAL, court)
-    assert tot < c.CALENDAR_DAYS_PER_YEAR < _jour_de_paix(PORTUGAL, regles)
-    sans_guerre = _prete(depart, PORTUGAL, tick=tot)
-    sans_guerre.guerres = []
-    assert _guerre_proposee(sans_guerre, PORTUGAL, regles) == []
-    assert _types(_guerre_proposee(sans_guerre, PORTUGAL, court)) == ["declarer_guerre", "lever_armee"]
+    tot = _jour_de_paix(BRUNSWICK, court)
+    assert tot < c.CALENDAR_DAYS_PER_YEAR < _jour_de_paix(BRUNSWICK, regles)
+    en_paix = _prete(depart, BRUNSWICK, tick=tot)
+    assert _guerre_proposee(en_paix, BRUNSWICK, regles) == []
+    assert _types(_guerre_proposee(en_paix, BRUNSWICK, court)) == ["declarer_guerre", "lever_armee"]
     # Une revendication n'attend pas.
     tot = _prete(depart, POMERANIE)
     tot.revendications = (R.Revendication(POMERANIE, raison["cible"], depart.revendications[0].raison),)
@@ -1737,20 +1742,20 @@ def _secours_lu(monde, cle, depart, notre_force, regles, seulement=None):
 def _place_de_guerre_lue(monde, cle, regles, barree=None):
     """La place que la maison a à prendre et pourquoi, lue sur le monde au tick, sans sim/ia.py ; ou None.
 
-    En guerre (elle ou un suzerain), la plus proche place d'un ennemi ; sinon la plus proche d'un de ses
-    rivaux, une fois sa paix mûre ou pour une revendication. Une route barrée l'écarte.
+    En guerre (elle, un suzerain ou un camp qu'ils aident), la plus proche place d'un ennemi ; sinon la plus proche
+    d'un de ses rivaux que rien ne la retient d'attaquer (`diplomatie_ia.retenues`, jugée dans test_diplomatie.py).
+    Une route barrée l'écarte.
     """
+    from sim import diplomatie, diplomatie_ia
     par_id = {m.id: m for m in monde.maisons}
     chaine = R.chaine(monde, par_id, cle)
     rivaux = None
-    if any(g.agresseur in chaine or g.defenseur in chaine for g in monde.guerres):
+    if any(m in chaine for g in monde.guerres for cote in R.camps(g) for m in cote):
         def vise(maitre):
             return G.en_guerre(monde, cle, maitre, par_id=par_id)
     else:
-        mure = monde.ticks_ecoules * c.TICK_DURATION_DAYS >= _jour_de_paix(cle, regles)
-        reclame = any(r.maison == cle for r in monde.revendications)
-        rivaux = {} if not mure and not reclame else {
-            t: r for t, r in R.rivaux(monde, cle).items() if mure or r.regle == "revendication"}
+        lecture = diplomatie.Lecture(monde, par_id)
+        rivaux = {t: r for t, r in R.rivaux(monde, cle).items() if not diplomatie_ia.retenues(lecture, cle, t, r)}
 
         def vise(maitre):
             return R.tete_du_pays(par_id, maitre) in rivaux

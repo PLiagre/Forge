@@ -1,11 +1,12 @@
-"""Les raisons de guerre, la paix entre maisons liées, et la table de 1400 (`data/guerres-1400.json`).
+"""Les raisons de guerre, les camps d'une guerre, la paix entre maisons liées, et la table de 1400
+(`data/guerres-1400.json`).
 
 Une guerre se déclare entre pays, pour une raison que le monde sert : une revendication de la table,
 une place perdue encore aux mains de l'adversaire, ou une terre dont les lieux obéissent aux deux pays
 (les deux dernières de niveau 2). Elle se refuse contre son suzerain, son vassal, une maison du même
-suzerain, un membre du même ensemble, ou sous une trêve. La table de 1400 pose les guerres et les
-trêves en cours à l'ouverture du monde, et les revendications ouvertes ce jour-là : des faits, jamais
-leur issue.
+suzerain, ou sous une trêve ; entre deux membres du même ensemble, elle se paie (`sim/diplomatie.py`).
+La table de 1400 pose les guerres, les trêves et les alliances en cours à l'ouverture du monde, et les
+revendications ouvertes ce jour-là : des faits, jamais leur issue.
 
 Les suzerains d'une maison sont ceux du registre, puis, à sa racine, ceux des puissances sur
 lesquelles elle règne (`World.liens_des_maisons`). Le pays d'une maison est la première seigneurie de
@@ -25,14 +26,17 @@ from sim.puissances import charger_table
 _CHEMIN_TABLE_DE_1400 = Path(__file__).parents[1] / "data" / "guerres-1400.json"
 _DATE_DE_LA_TABLE = "1400-01-01"
 _SORTE_DEPART = "seigneurie"
-_CHAMPS_DU_DOCUMENT = frozenset({"description", "date", "fidelite", "guerres", "treves", "revendications"})
+_CHAMPS_DU_DOCUMENT = frozenset({"description", "date", "fidelite", "guerres", "treves", "alliances",
+                                 "revendications"})
 _CHAMPS_DES_LIGNES = {
     "guerres": frozenset({"id", "nom", "agresseur", "defenseur", "depuis", "raison", "source"}),
     "treves": frozenset({"id", "nom", "parties", "depuis", "jusqu_au", "raison", "source"}),
+    "alliances": frozenset({"id", "nom", "parties", "depuis", "raison", "source"}),
     "revendications": frozenset({"id", "nom", "puissance", "cible", "depuis", "raison", "source"}),
 }
 REGLE_GUERRE_DE_1400 = "guerre_de_1400"
 REGLE_TREVE_DE_1400 = "treve_de_1400"
+REGLE_ALLIANCE_DE_1400 = "alliance_de_1400"
 REGLE_REVENDICATION = "revendication"
 REGLE_PLACE_PERDUE = "place_perdue"
 REGLE_TERRE_DISPUTEE = "terre_disputee"
@@ -95,7 +99,7 @@ class Lien(_NoBadSpatialField):
 @dataclass(frozen=True)
 class LigneDe1400(_NoBadSpatialField):
     """Une ligne de la table, entre deux puissances : agresseur et défenseur, les deux parties d'une
-    trêve, ou la puissance qui réclame et sa cible. `fin` : le tick où finit une trêve."""
+    trêve ou d'une alliance, ou la puissance qui réclame et sa cible. `fin` : le tick où finit une trêve."""
 
     identifiant: int
     a: int
@@ -109,6 +113,7 @@ class TableDe1400(_NoBadSpatialField):
     guerres: tuple
     treves: tuple
     revendications: tuple
+    alliances: tuple = ()
 
 
 # --- La table de 1400 -----------------------------------------------------------
@@ -157,11 +162,12 @@ def _lire_ligne(section, brute, vus, connues) -> LigneDe1400:
     fin = None
     if section == "guerres":
         belligerants, regle = [brute["agresseur"], brute["defenseur"]], REGLE_GUERRE_DE_1400
-    elif section == "treves":
-        belligerants, regle = brute["parties"], REGLE_TREVE_DE_1400
+    elif section in ("treves", "alliances"):
+        belligerants, regle = brute["parties"], REGLE_TREVE_DE_1400 if section == "treves" else REGLE_ALLIANCE_DE_1400
         if not isinstance(belligerants, list) or len(belligerants) != len(("a", "b")):
             raise GuerreInvalide(f"{ou}, champ parties : deux puissances attendues")
-        fin = _tick_de_date(brute["jusqu_au"], f"{ou}, champ jusqu_au")
+        if section == "treves":
+            fin = _tick_de_date(brute["jusqu_au"], f"{ou}, champ jusqu_au")
     else:
         belligerants, regle = [brute["puissance"], brute["cible"]], REGLE_REVENDICATION
     for puissance in belligerants:
@@ -174,8 +180,8 @@ def _lire_ligne(section, brute, vus, connues) -> LigneDe1400:
 
 
 def charger_table_de_1400(chemin=None, puissances=None) -> TableDe1400:
-    """Lit la table des guerres, des trêves et des revendications de 1400, la valide entièrement et
-    rend ses lignes triées par identifiant. `puissances` : la table des puissances déjà lue."""
+    """Lit la table des guerres, des trêves, des alliances et des revendications de 1400, la valide
+    entièrement et rend ses lignes triées par identifiant. `puissances` : la table des puissances déjà lue."""
     chemin = _CHEMIN_TABLE_DE_1400 if chemin is None else Path(chemin)
     document = json.loads(chemin.read_text(encoding="utf-8"))
     if not isinstance(document, dict):
@@ -195,7 +201,7 @@ def charger_table_de_1400(chemin=None, puissances=None) -> TableDe1400:
         lues[section] = tuple(sorted(lignes, key=lambda ligne: ligne.identifiant))
     if not lues["guerres"]:
         raise GuerreInvalide("champ guerres : liste vide")
-    return TableDe1400(lues["guerres"], lues["treves"], lues["revendications"])
+    return TableDe1400(lues["guerres"], lues["treves"], lues["revendications"], lues["alliances"])
 
 
 def liens_des_maisons(table_puissances, maisons) -> dict:
@@ -218,8 +224,9 @@ def liens_des_maisons(table_puissances, maisons) -> dict:
 
 
 def poser_la_table_de_1400(monde, table=None) -> None:
-    """Pose sur un monde au registre chargé les liens des puissances, les guerres, les trêves et les
-    revendications de 1400. Une puissance dont la tête manque au registre est refusée en la nommant."""
+    """Pose sur un monde au registre chargé les liens des puissances, les guerres, les trêves, les alliances et
+    les revendications de 1400. Une puissance dont la tête manque au registre est refusée en la nommant."""
+    from sim.diplomatie import ALLIANCE, Alliance
     from sim.guerre import Guerre
     from sim.pays_servis import tete_de_puissance
     puissances, maisons = charger_table(), charger_maisons()
@@ -241,6 +248,8 @@ def poser_la_table_de_1400(monde, table=None) -> None:
     monde.liens_des_maisons = liens_des_maisons(puissances, maisons)
     monde.guerres = [Guerre(n, *tetes("guerres", ligne), 0, ligne.raison) for n, ligne in enumerate(table.guerres)]
     monde.treves = [Treve(n, *tetes("treves", ligne), ligne.fin, ligne.raison) for n, ligne in enumerate(table.treves)]
+    monde.alliances = [Alliance(*sorted(tetes("alliances", ligne)), ALLIANCE, 0, ligne.raison)
+                       for ligne in table.alliances]
     monde.revendications = tuple(Revendication(*tetes("revendications", ligne), ligne.raison)
                                  for ligne in table.revendications)
 
@@ -304,12 +313,27 @@ def tete_du_pays(par_id, maison) -> str:
     return _tete(par_id, lignee_du_registre(par_id, maison))
 
 
+def camps(guerre) -> tuple:
+    """`(les maisons du côté de l'agresseur, celles du côté du défenseur)`, la tête de chaque camp la première,
+    puis ses alliés dans l'ordre de leur entrée."""
+    cotes = ([guerre.agresseur], [guerre.defenseur])
+    for maison, tete, _depuis in guerre.allies:
+        cotes[int(tete == guerre.defenseur)].append(maison)
+    return cotes
+
+
+def couples(guerres) -> list:
+    """Les couples qui se font la guerre : chaque maison d'un camp contre chacune de l'autre."""
+    return [(une, autre) for guerre in guerres for cotes in (camps(guerre),) for une in cotes[0] for autre in cotes[1]]
+
+
 def en_conflit(paires, chaine_a, chaine_b) -> bool:
     """Vrai si un des couples oppose une maison de `chaine_a` à une maison de `chaine_b`."""
     return any((x in chaine_a and y in chaine_b) or (y in chaine_a and x in chaine_b) for x, y in paires)
 
 
-def _ensembles(monde, lignee) -> set:
+def ensembles(monde, lignee) -> set:
+    """Les ensembles (le Saint-Empire) dont une maison de cette chaîne est membre."""
     liens = (monde.liens_des_maisons.get(maison) for maison in lignee)
     return {ensemble for lien in liens if lien is not None for ensemble in lien.ensembles}
 
@@ -326,9 +350,6 @@ def verifier_paix_interieure(monde, maison, cible, par_id=None) -> str | None:
         return "cette maison est votre vassale : on ne lui déclare pas la guerre"
     if mienne[-1] == sienne[-1]:
         return "cette maison sert le même suzerain que vous : on ne lui déclare pas la guerre"
-    communs = _ensembles(monde, mienne) & _ensembles(monde, sienne)
-    if communs:
-        return f"cette maison est comme vous du {min(communs)} : ses membres ne se font pas la guerre"
     return None
 
 
@@ -419,7 +440,7 @@ def rivaux(monde, maison, par_id=None) -> dict:
     disputees, tenants = _lire_les_terres(monde, par_id, maison)
     perdues = _places_perdues(monde, par_id, maison)
     reclames = {r.cible for r in monde.revendications if r.maison == maison}
-    paires = [(g.agresseur, g.defenseur) for g in monde.guerres]
+    paires = couples(monde.guerres)
     mienne = set(chaine(monde, par_id, maison))
     trouves = {}
     for pays in sorted(set(disputees) | set(perdues) | reclames):

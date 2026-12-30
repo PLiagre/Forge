@@ -1,6 +1,7 @@
 """La paix : proposer, accepter, refuser, signer, s'épuiser.
 
-Seules les deux maisons qu'une guerre oppose directement traitent. Les gestes sont des intentions
+Seules les deux maisons qu'une guerre oppose directement traitent, chacune pour ceux qui l'aident : la
+trêve lie tout un camp à l'autre, et chacun garde ce qu'il a pris. Les gestes sont des intentions
 (`sim/intentions.py`) que le joueur et l'IA déposent par le même chemin ; ce module dit pourquoi
 elles se refusent, ce qu'un traité écrit au monde, quand une guerre finit d'elle-même et ce que pèse
 une paix. Les chiffres vivent dans `data/paix.toml` (niveau 2).
@@ -16,12 +17,14 @@ from pathlib import Path
 import sys
 
 import sim.constants as _constantes
+from sim import diplomatie as _diplomatie
 from sim import flux as _flux
 from sim import guerre as _guerre
 from sim.lecture_toml import lire_toml
 from sim.lieux import par_rang
 from sim.model import _NoBadSpatialField
-from sim.raisons import GuerreInvalide, Lien, Raison, Treve, chaine, index_des_maisons, pays_du_registre, tete_du_pays
+from sim.raisons import (GuerreInvalide, Lien, Raison, Treve, camps, chaine, couples, index_des_maisons, pays_du_registre,
+                         tete_du_pays)
 from sim.rencontres import FINIE
 
 _CHEMIN = Path(__file__).parents[1] / "data" / "paix.toml"
@@ -255,12 +258,13 @@ def terres_des_pays(monde, par_id, pays) -> dict:
 
 
 def _camps(monde, par_id, guerre):
-    """La lecture maison → le belligérant de `guerre` qu'elle sert (le plus proche dans sa chaîne), ou None."""
-    lus, belligerants = {}, (guerre.agresseur, guerre.defenseur)
+    """La lecture maison → la tête du camp de `guerre` qu'elle sert, par elle-même, par le plus proche de ses suzerains
+    qui y combat ou par le pays qu'il aide ; None pour qui n'y combat pas."""
+    lus, tetes = {}, {maison: cote[0] for cote in camps(guerre) for maison in cote}
 
     def camp(maison):
         if maison not in lus:
-            lus[maison] = next((m for m in chaine(monde, par_id, maison) if m in belligerants), None)
+            lus[maison] = next((tetes[m] for m in chaine(monde, par_id, maison) if m in tetes), None)
         return lus[maison]
     return camp
 
@@ -544,15 +548,11 @@ def _envoyer_la_rancon(monde, payeur, beneficiaire, kg) -> None:
     grenier à l'arrivée. Les flux le comptent au rendu du payeur et à la charge en route vers le
     bénéficiaire.
     """
-    from sim.convois import _avec_jours
+    from sim.convois import jours_entre_sieges
     from sim.prelevement import GroupeArrivee
-    from sim.routes_interieures import _places_de
     nourriture = _constantes.MARCHANDISE_NOURRITURE
     par_id = index_des_maisons(monde)
-    depart, arrivee = par_id[payeur], par_id[beneficiaire]
-    places = {depart.cell_id: _places_de(monde, depart.cell_id)} if depart.cell_id == arrivee.cell_id else {}
-    [(*_route, jours)] = _avec_jours(monde, places, [(depart.cell_id, depart.rang, beneficiaire,
-                                                      arrivee.cell_id, arrivee.rang)])
+    jours = jours_entre_sieges(monde, par_id[payeur], par_id[beneficiaire])
     panier = monde.greniers[payeur]
     panier[nourriture] = panier.get(nourriture, 0.0) - kg
     noms = monde.routes_des_lieux.noms
@@ -576,13 +576,20 @@ def _preter_hommage(monde, vassal, suzerain) -> None:
     monde.hommages = [*monde.hommages, {"vassal": vassal, "suzerain": suzerain, "tick": monde.ticks_ecoules}]
 
 
-def _poser_la_treve(monde, guerre, annees, regle) -> Treve:
+def poser_une_treve(monde, une, autre, annees, regle, texte) -> Treve:
+    """Une trêve de tant d'années entre deux maisons, à compter d'aujourd'hui."""
     fin = monde.ticks_ecoules + annees * _constantes.CALENDAR_DAYS_PER_YEAR // _constantes.TICK_DURATION_DAYS
-    raison = Raison(regle, _TEXTES_DES_TREVES[regle], depuis=_constantes.date_de_tick(monde.ticks_ecoules)["annee"])
-    treve = Treve(max((t.identifiant for t in monde.treves), default=-1) + 1, guerre.agresseur, guerre.defenseur,
-                  fin, raison)
+    raison = Raison(regle, texte, depuis=_constantes.date_de_tick(monde.ticks_ecoules)["annee"])
+    treve = Treve(max((t.identifiant for t in monde.treves), default=-1) + 1, une, autre, fin, raison)
     monde.treves = [*monde.treves, treve]
     return treve
+
+
+def _poser_la_treve(monde, guerre, annees, regle) -> Treve:
+    """La trêve qui suit une guerre lie chaque maison d'un camp à chacune de l'autre ; rend celle des deux têtes."""
+    treves = [poser_une_treve(monde, une, autre, annees, regle, _TEXTES_DES_TREVES[regle])
+              for une, autre in couples((guerre,))]
+    return next(iter(treves))
 
 
 def _finir(monde, guerre, issue, proposition=None, terres=(), treve=None) -> None:
@@ -605,6 +612,7 @@ def signer(monde, guerre, proposition) -> None:
             maitres = sorted({lieu.maitre for lieu in _lieux_du_pays(monde, par_id, cid, cedant)})
             rangs = sorted(rang for maitre in maitres for rang in _guerre.transmettre(monde, cid, maitre, preneur))
             terres.append({"cell_id": cid, "rangs": rangs, "de": cedant, "a": preneur})
+            _diplomatie.la_terre_est_cedee(monde, cid, cedant, preneur)
     rancon = _rancon(de, a, termes)
     if rancon is not None:
         _envoyer_la_rancon(monde, *rancon)
@@ -618,16 +626,17 @@ def signer(monde, guerre, proposition) -> None:
 # --- Le maillon de la paix --------------------------------------------------------
 
 def _finir_les_conquetes(monde) -> None:
-    """Les jours où une place est tombée, une guerre dont un des deux côtés, vassaux compris, ne tient
-    plus aucun lieu finit."""
+    """Les jours où une place est tombée, une guerre dont une des deux têtes, vassaux compris, ne tient
+    plus aucun lieu finit ; un allié qui n'en tient plus la quitte."""
     if not monde.prises or monde.prises[-1]["tick"] != monde.ticks_ecoules:
         return
-    par_id, sans_terre = index_des_maisons(monde), {m for g in monde.guerres for m in (g.agresseur, g.defenseur)}
+    par_id, sans_terre = index_des_maisons(monde), {m for g in monde.guerres for cote in camps(g) for m in cote}
     for maitre in dict.fromkeys(lieu.maitre for cellule in monde.cells.values() for lieu in cellule.lieux):
         if not sans_terre:
             return
         if maitre is not None:
             sans_terre.difference_update(chaine(monde, par_id, maitre))
+    monde.guerres = [replace(g, allies=tuple(a for a in g.allies if a[0] not in sans_terre)) for g in monde.guerres]
     for guerre in monde.guerres:
         if guerre.agresseur in sans_terre or guerre.defenseur in sans_terre:
             _finir(monde, guerre, CONQUETE)
@@ -676,7 +685,8 @@ def _raisons_de_la_guerre(monde, par_id, guerre, maison, autre, regles, reserve_
     ouverte = (monde.ticks_ecoules - guerre.debut) * _constantes.TICK_DURATION_DAYS
     immobile = (monde.ticks_ecoules - _derniere_prise(monde, guerre, camp)) * _constantes.TICK_DURATION_DAYS
     regles_de_guerre = _guerre.charger_regles()
-    miens, siens = (_guerre.hommes_du_pays_maximum(monde, m, regles_de_guerre, par_id) for m in (maison, autre))
+    miens, siens = (sum(_guerre.hommes_du_pays_maximum(monde, m, regles_de_guerre, par_id) for m in cote)
+                    for cote in sorted(camps(guerre), key=lambda cote: maison not in cote))
     ecart = (siens - miens) / (siens + miens) if siens + miens else 0.0
     grenier = _grenier(monde, maison)
     manque = max(0.0, 1.0 - grenier / reserve_kg) if reserve_kg > 0 else 0.0
@@ -684,7 +694,7 @@ def _raisons_de_la_guerre(monde, par_id, guerre, maison, autre, regles, reserve_
         _raison("guerre_en_cours", "La guerre est ouverte : y renoncer coûte.", ouverte, regles.guerre_en_cours),
         _raison("sans_avancer", f"Aucune place prise depuis {ecrire(immobile)} jour{'s' if immobile > 1 else ''}.", immobile,
                 regles.sans_avancer_par_an * immobile / _constantes.CALENDAR_DAYS_PER_YEAR),
-        _raison("hommes", f"Sous les armes, ce pays peut tenir {ecrire(miens)} hommes, l'adversaire "
+        _raison("hommes", f"Sous les armes, ce camp peut tenir {ecrire(miens)} hommes, l'adversaire "
                           f"{ecrire(siens)} hommes.", {"miens": miens, "siens": siens}, regles.hommes * ecart),
         _raison("grenier", f"Au grenier {ecrire_masse(grenier)}, pour une réserve voulue de {ecrire_masse(reserve_kg)}.",
                 {"grenier_kg": grenier, "reserve_voulue_kg": reserve_kg}, regles.grenier * manque),
