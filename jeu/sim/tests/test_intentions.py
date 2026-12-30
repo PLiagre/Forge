@@ -1958,8 +1958,10 @@ def test_terres_ia(request, monkeypatch, regle):
         assert entrees and len({e['maison']['id'] for e in entrees}) > 0
         assert {'tracer_route', 'fixer_part', 'ouvrir_grenier'} <= {e['intention']['type'] for e in entrees}
         for e in entrees:
-            identite = ('grande-' if e['maison']['sorte'] == 'grande maison' else 'seigneurie-') + str(e['maison']['id'])
+            # Une institution signe de son propre nom : attaquée, elle ne fait que traiter.
+            identite = {'grande maison': 'grande-', 'seigneurie': 'seigneurie-', 'institution': ''}[e['maison']['sorte']] + str(e['maison']['id'])
             assert e['intention']['maison'] == identite
+            assert e['maison']['sorte'] != 'institution' or e['intention']['type'] in ('proposer_paix', 'accepter_paix', 'refuser_paix')
     def faux_de(entrees):
         faux = deepcopy(entrees)
         faux[0]['maison']['id'] = next(e['maison']['id'] for e in entrees if e['maison']['id'] != faux[0]['maison']['id'])

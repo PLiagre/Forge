@@ -182,7 +182,7 @@ namespace Forge.Montagne
         void Situer(Feuille f)
         {
             var (ouvrage, lot) = v.Cible.Value; var s = v.Site; var c = v.Cite;
-            if (ouvrage == ClientCite.REPARATION) { f.Section("Murs abîmés"); if (c.Degats.Count == 0) f.Note("Les murs et les portes tiennent."); Ecrire(f, MotsDesTravaux.DesDegats(c, s), 50); return; }
+            if (ouvrage == ClientCite.REPARATION) { f.Section("Murs abîmés"); if (c.Degats.Count == 0) f.Note("Les murs et les portes tiennent."); Ecrire(f, MotsDesTravaux.DesDegats(c, s), 64); return; }
             if (ouvrage != ClientCite.MAISON)
             {
                 bool fort = ouvrage == ClientCite.FORTERESSE; int debout = fort ? c.Forteresse : c.Enceinte; var etapes = fort ? s.EtapesDeLaForteresse : s.Enceintes.Select(e => e.Nom).ToArray(); f.Section(fort ? s.NomDeLaForteresse : "Murs du bourg");

@@ -813,8 +813,9 @@ def _jouer_la_guerre(monde, rng, jours):
 @pytest.mark.longue
 def test_une_guerre_de_l_ia_se_tranche_par_une_bataille(depart, monkeypatch):
     """Graine 0, IA seule : `ASSAILLANT` lève et assiège la place d'un vassal de `SECOURANT`, qui lève, marche à
-    son secours et livre bataille ; la place est sauvée, le vaincu rentre, et un traité finit la guerre, ses
-    batailles perdues au compte du vaincu. Sans les rencontres, la place tombe et la guerre dure."""
+    son secours et livre bataille, autant de fois qu'il faut pour le vaincre. Chaque vaincu rentre le lendemain, la
+    place est sauvée, et un traité finit la guerre, ses batailles perdues au compte du vaincu. Sans les rencontres,
+    la place tombe et la guerre dure."""
     monde, rng = _monter_la_guerre(depart)
     temoin, alea = copy.deepcopy(monde), copy.deepcopy(rng)
     controles = []
@@ -846,15 +847,18 @@ def test_une_guerre_de_l_ia_se_tranche_par_une_bataille(depart, monkeypatch):
           f"paix : {paix['tick']} {paix['issue']}", flush=True)
     premiere = livrees[0]
     assert (premiere.etat, premiere.cell_id) == ("finie", PLACE_SECOURUE)
-    assert [camp.commande for camp in premiere.camps] == ["capitaine", "capitaine"]
-    vainqueur = premiere.camps[premiere.issue["vainqueur"]].maison
-    assert vainqueur == SECOURANT and premiere.tick < paix["tick"]
-    # L'une assiège, l'autre vient au secours, le vaincu rentre le lendemain.
+    assert all([camp.commande for camp in e.camps] == ["capitaine", "capitaine"] for e in livrees)
+    # L'une assiège, l'autre vient au secours, jusqu'à la bataille qui sauve la place.
     assert (ASSAILLANT, "assieger", "place_ennemie") in {g[1:4] for g in gestes if g[0] < premiere.tick}
     assert {(SECOURANT, "lever_armee", "secours_d_une_place", PLACE_SECOURUE),
             (SECOURANT, "marcher", "secours_d_une_place", PLACE_SECOURUE)} <= {
                 g[1:] for g in gestes if g[0] < premiere.tick}
-    assert (premiere.tick + 1, ASSAILLANT, "renvoyer_armee", "armee_battue", None) in gestes
+    decisive = next(e for e in livrees if e.cell_id == PLACE_SECOURUE and e.camps[e.issue["vainqueur"]].maison == SECOURANT)
+    assert decisive.tick < paix["tick"]
+    # Le vaincu de chaque bataille du secours rentre le lendemain.
+    for engagement in livrees[:livrees.index(decisive) + 1]:
+        vaincu = engagement.camps[1 - engagement.issue["vainqueur"]].maison
+        assert (engagement.tick + 1, vaincu, "renvoyer_armee", "armee_battue", None) in gestes
     # La place est sauvée, puis la paix.
     assert not [p for p in monde.prises if p["cell_id"] == PLACE_SECOURUE and p["tick"] <= paix["tick"]]
     assert paix["issue"] == "traite"
@@ -862,10 +866,10 @@ def test_une_guerre_de_l_ia_se_tranche_par_une_bataille(depart, monkeypatch):
                   and e["intention"]["type"] in ("proposer_paix", "accepter_paix") and e["tick"] >= paix["tick"] - 1]
     pesees = {r["regle"]: r["points"] for r in dernier["raison"]["raisons"]}
     assert pesees["batailles_perdues"] > 0
-    # Contre-épreuve : la même guerre où nul ne se rencontre dure plus longtemps, et la place y tombe.
+    # Contre-épreuve : la même guerre où nulle armée n'en rencontre une autre dure plus longtemps, et la place y tombe.
     monkeypatch.setattr(R, "chercher", lambda *args: None)
     _jouer_la_guerre(temoin, alea, JOURS_DE_LA_GUERRE)
-    assert temoin.batailles == []
+    assert all(e.assaut is not None for e in temoin.batailles) and any(e.assaut is None for e in monde.batailles)
     assert all(p["tick"] > paix["tick"] for p in temoin.paix if p["guerre"]["identifiant"] == LA_GUERRE)
     premiere_prise = next(p for p in temoin.prises if p["cell_id"] == PLACE_SECOURUE)
     assert premiere_prise["de"] != ASSAILLANT and premiere_prise["a"] == ASSAILLANT
