@@ -20,6 +20,7 @@ ouverts, et le monde tient le compte du siège (`Siege`) jusqu'à sa levée ou l
 chute.
 """
 from dataclasses import dataclass, replace
+import functools
 import heapq
 import math
 from pathlib import Path
@@ -39,7 +40,7 @@ GRANDEUR_LEVEE = "levee"
 GRANDEUR_SIEGE = "siege"
 _SECTIONS = {
     "levee": {"part_maximale", "batiment", "part_du_pays", "hommes_maximum"},
-    "marche": {"km_par_jour"},
+    "marche": {"km_par_jour", "relief"},
     "vivres": {"ration_kg_par_homme_par_jour", "part_prise_par_jour"},
     "siege": {"jours_de_faim_avant_la_chute", "dette_maximale_rations", "fuite_a_l_arrivee",
               "fuite_par_jour_de_faim"},
@@ -72,6 +73,8 @@ class Regles:
     part_maximale_levee: float
     batiment_de_levee: str
     vitesse_marche_km_par_jour: float
+    # relief → ce qu'une armée y garde de son allure de plaine.
+    relief_de_marche: dict
     ration_kg_par_homme_par_jour: float
     part_prise_par_jour: float
     jours_de_faim_avant_la_chute: int
@@ -188,6 +191,14 @@ def _nombre(valeur, ou, minimum, maximum=None, strict=True):
     return float(valeur)
 
 
+def _lire_le_relief(brute) -> dict:
+    """relief → part de l'allure de plaine : tous les reliefs de la carte, et eux seuls."""
+    connus = _constantes.facteurs_transport_par_relief()
+    if not isinstance(brute, dict) or set(brute) != set(connus):
+        raise GuerreInvalide(f"marche.relief : {sorted(connus)} attendus, reçu {brute!r}")
+    return {relief: _nombre(brute[relief], f"marche.relief.{relief}", 0, 1) for relief in sorted(brute)}
+
+
 def lire_regles(document, types=None) -> Regles:
     """Valide un document déjà lu ; le bâtiment de la levée existe dans les bâtiments de province."""
     if not isinstance(document, dict):
@@ -218,6 +229,7 @@ def lire_regles(document, types=None) -> Regles:
         _nombre(document["levee"]["part_maximale"], "levee.part_maximale", 0, 1),
         batiment,
         _nombre(document["marche"]["km_par_jour"], "marche.km_par_jour", 0),
+        _lire_le_relief(document["marche"]["relief"]),
         _nombre(document["vivres"]["ration_kg_par_homme_par_jour"], "vivres.ration_kg_par_homme_par_jour", 0),
         _nombre(document["vivres"]["part_prise_par_jour"], "vivres.part_prise_par_jour", 0, 1, strict=False),
         entiers["siege", "jours_de_faim_avant_la_chute"], entiers["ia", "jours_de_marche_max"],
@@ -232,6 +244,29 @@ def lire_regles(document, types=None) -> Regles:
 
 def charger_regles(chemin=None) -> Regles:
     return lire_regles(lire_toml(chemin if chemin is not None else _CHEMIN))
+
+
+# --- L'allure d'une armée ---------------------------------------------------------
+
+@functools.lru_cache(maxsize=None)
+def _allures_par_relief() -> dict:
+    """`Regles.relief_de_marche`, lue une fois : chaque arête d'une route la demande."""
+    return charger_regles().relief_de_marche
+
+
+def _allure(carte, cell_id) -> float:
+    """Ce que le relief de la cellule laisse à une armée de son allure de plaine."""
+    relief = (carte.get(cell_id) or {}).get("relief")
+    allures = _allures_par_relief()
+    if relief not in allures:
+        raise GuerreInvalide(f"cellule {cell_id} : relief {relief!r} inconnu")
+    return allures[relief]
+
+
+def longueur_de_marche(monde, a, b) -> float:
+    """Les kilomètres freinés d'une arête pour une armée : sa longueur, à l'allure du plus rude des deux reliefs."""
+    from sim.convois import _longueur_arete
+    return _longueur_arete(monde, a, b, _allure)
 
 
 # --- Lire le monde --------------------------------------------------------------
@@ -329,7 +364,7 @@ def chemin(monde, depart, arrivee) -> tuple | None:
     """
     if depart == arrivee:
         return ()
-    from sim.convois import _longueur_arete, _voisins_terrestres
+    from sim.convois import _voisins_terrestres
     voisins = _voisins_terrestres(monde)
     dist, precedent = {depart: 0.0}, {}
     file = [(0.0, depart)]
@@ -340,7 +375,7 @@ def chemin(monde, depart, arrivee) -> tuple | None:
         if cout > dist[noeud]:
             continue
         for voisin in voisins.get(noeud, ()):
-            nouveau = cout + _longueur_arete(monde, noeud, voisin)
+            nouveau = cout + longueur_de_marche(monde, noeud, voisin)
             if nouveau < dist.get(voisin, math.inf):
                 dist[voisin], precedent[voisin] = nouveau, noeud
                 heapq.heappush(file, (nouveau, voisin))
@@ -770,14 +805,13 @@ def _places_de_la_cellule(monde, cell_id):
 
 def _troncon_km(monde, armee):
     """La longueur du prochain tronçon : vers le bourg, la cellule suivante, ou le lieu visé dans la cellule."""
-    from sim.convois import _longueur_arete
     from sim.places import distance_km
     if armee.route:
         if armee.rang != 0:
             places = _places_de_la_cellule(monde, armee.cell_id)
             return distance_km(places[armee.rang], places[0]), (armee.cell_id, 0, armee.route)
         suivante = armee.route[0]
-        return _longueur_arete(monde, armee.cell_id, suivante), (suivante, 0, armee.route[1:])
+        return longueur_de_marche(monde, armee.cell_id, suivante), (suivante, 0, armee.route[1:])
     places = _places_de_la_cellule(monde, armee.cell_id)
     rang = armee.destination[1]
     return distance_km(places[armee.rang], places[rang]), (armee.cell_id, rang, ())
@@ -1112,8 +1146,7 @@ def document_servi_de_la_guerre(monde, places) -> dict:
 
 def km_de_marche(monde, armee, route) -> float:
     """Les kilomètres freinés de la marche par `route` vers un bourg, comme le maillon les fait : de son lieu
-    au bourg de sa cellule, puis d'arête en arête (`convois._longueur_arete`)."""
-    from sim.convois import _longueur_arete
+    au bourg de sa cellule, puis d'arête en arête (`longueur_de_marche`)."""
     from sim.places import distance_km
     km = 0.0
     if armee.rang != 0:
@@ -1121,7 +1154,7 @@ def km_de_marche(monde, armee, route) -> float:
         km += distance_km(places[armee.rang], places[0])
     depart = armee.cell_id
     for cid in route:
-        km += _longueur_arete(monde, depart, cid)
+        km += longueur_de_marche(monde, depart, cid)
         depart = cid
     return km
 
@@ -1221,7 +1254,7 @@ def jours_de_marche(monde, depart, regles, precedents=None) -> dict:
     """
     from sim.convois import _plus_court
     jours = {}
-    for cid, km in _plus_court(monde, depart, precedents).items():
+    for cid, km in _plus_court(monde, depart, precedents, _allure).items():
         n = 0 if cid == depart else max(1, math.ceil(km / regles.vitesse_marche_km_par_jour))
         if n <= regles.ia_jours_de_marche_max:
             jours[cid] = n

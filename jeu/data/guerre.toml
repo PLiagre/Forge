@@ -24,9 +24,12 @@ part_du_pays = 0.006
 hommes_maximum = 20000
 
 [marche]
-# Une armée à pied, ses chars de vivres compris, sur chemin de terre ; freinée par
-# le relief comme un convoi.
+# Une armée à pied, ses mulets de vivres compris, sur chemin de terre.
 km_par_jour = 20.0
+# Ce que le relief lui laisse de cette allure : l'arête entre deux terres suit la
+# plus rude des deux. Une armée passe un col bien mieux qu'un convoi de charrettes
+# (sim/constants.py) : de Milan à Chambéry, un mois, pas trois.
+relief = { plaine = 1.0, colline = 0.85, marais = 0.6, montagne = 0.7, haute_montagne = 0.5 }
 
 [vivres]
 # Ce qu'un homme sous les armes mange par jour, en kilogrammes de nourriture.

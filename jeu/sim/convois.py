@@ -271,12 +271,13 @@ def _distance_dans_la_cellule(places, cid, rang, rang_siege) -> float:
         raise RouteInvalide(f"lieu ({cid}, {rang}) : place absente") from erreur
 
 
-def _plus_court(monde, origine, precedents=None) -> dict[int, float]:
+def _plus_court(monde, origine, precedents=None, facteur=None) -> dict[int, float]:
     """Kilomètres freinés depuis la cellule du siège, arêtes terrestres seulement. `precedents`, un dictionnaire
-    de l'appelant, reçoit pour chaque cellule atteinte celle d'où on y arrive."""
+    de l'appelant, reçoit pour chaque cellule atteinte celle d'où on y arrive. `facteur(carte, cell_id)` : ce que le
+    relief laisse de l'allure de plaine, celui d'un convoi quand il n'est pas donné."""
     voisins = _voisins_terrestres(monde)
     # Le centre et le relief de chaque cellule se lisent une fois par recherche.
-    centres, facteurs = _Lectures(_centroide, monde.carte), _Lectures(_facteur, monde.carte)
+    centres, facteurs = _Lectures(_centroide, monde.carte), _Lectures(facteur or _facteur, monde.carte)
     dist = {origine: 0.0}
     file = [(0.0, origine)]
     while file:
@@ -317,8 +318,8 @@ class _Lectures(dict):
         return lu
 
 
-def _longueur_arete(monde, a, b) -> float:
-    return _longueur(a, b, _Lectures(_centroide, monde.carte), _Lectures(_facteur, monde.carte))
+def _longueur_arete(monde, a, b, facteur=None) -> float:
+    return _longueur(a, b, _Lectures(_centroide, monde.carte), _Lectures(facteur or _facteur, monde.carte))
 
 
 def _longueur(a, b, centres, facteurs) -> float:

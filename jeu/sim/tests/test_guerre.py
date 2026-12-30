@@ -120,7 +120,7 @@ def test_les_regles_viennent_des_donnees(regles):
     with open(G._CHEMIN, "rb") as fichier:
         brut = tomllib.load(fichier)
     assert regles == G.Regles(brut["levee"]["part_maximale"], brut["levee"]["batiment"], brut["marche"]["km_par_jour"],
-                              brut["vivres"]["ration_kg_par_homme_par_jour"], brut["vivres"]["part_prise_par_jour"],
+                              brut["marche"]["relief"], brut["vivres"]["ration_kg_par_homme_par_jour"], brut["vivres"]["part_prise_par_jour"],
                               brut["siege"]["jours_de_faim_avant_la_chute"], brut["ia"]["jours_de_marche_max"],
                               brut["ia"]["jours_de_siege_voulus"], brut["ia"]["hommes_minimum"],
                               brut["levee"]["part_du_pays"], brut["levee"]["hommes_maximum"],
@@ -138,6 +138,9 @@ def test_les_regles_viennent_des_donnees(regles):
     (("levee", "part_maximale"), True, "nombre fini"),
     (("levee", "batiment"), "donjon", "absent des bâtiments"),
     (("marche", "km_par_jour"), -2, "km_par_jour"),
+    (("marche", "relief"), {"plaine": 1.0}, "marche.relief"),
+    (("marche", "relief"), dict.fromkeys(c.facteurs_transport_par_relief(), 1.0) | {"montagne": 0}, "marche.relief.montagne"),
+    (("marche", "relief"), dict.fromkeys(c.facteurs_transport_par_relief(), 1.0) | {"plaine": 1.5}, "marche.relief.plaine"),
     (("vivres", "part_prise_par_jour"), 2, "part_prise_par_jour"),
     (("siege", "jours_de_faim_avant_la_chute"), 0, "entier au moins égal à 1"),
     (("siege", "jours_de_faim_avant_la_chute"), 2.5, "entier au moins égal à 1"),
@@ -388,11 +391,41 @@ def _places_depuis_biskra(monde, regles):
     par_id = {m.id: m for m in monde.maisons}
     sienne = G.racine(par_id, ZAB)
     places = {}
-    for cid, km in _plus_court(monde, _capitale(monde, ZAB)).items():
+    for cid, km in _plus_court(monde, _capitale(monde, ZAB), facteur=G._allure).items():
         bourg = G._bourg(monde.cells[cid])
         if bourg is not None and bourg.maitre is not None and G.racine(par_id, bourg.maitre) != sienne:
             places[cid] = max(1, math.ceil(km / regles.vitesse_marche_km_par_jour))
     return places
+
+
+def test_le_relief_freine_une_armee_moins_qu_un_convoi(depart, regles):
+    from sim.convois import _longueur_arete
+    plaine = max(regles.relief_de_marche, key=regles.relief_de_marche.get)
+    vus = set()
+    for arete in depart.adjacency:
+        a, b = arete["a"], arete["b"]
+        if arete["kind"] != "land-land" or a not in depart.cells or b not in depart.cells:
+            continue
+        reliefs = [depart.carte[cid]["relief"] for cid in (a, b)]
+        rude = min(reliefs, key=regles.relief_de_marche.get)
+        # L'arête nue, puis à l'allure du plus rude des deux bouts, dans les deux sens.
+        nue = _longueur_arete(depart, a, b, lambda _carte, _cid: 1.0)
+        assert G.longueur_de_marche(depart, a, b) == G.longueur_de_marche(depart, b, a) == pytest.approx(nue / regles.relief_de_marche[rude])
+        if rude != plaine:
+            assert nue < G.longueur_de_marche(depart, a, b) < _longueur_arete(depart, a, b)
+        vus.add(rude)
+    assert vus == set(regles.relief_de_marche), "un relief sans arête : échantillon incomplet"
+
+
+def test_les_grands_voisins_de_la_savoie_peuvent_l_atteindre(depart, regles):
+    """Dijon et Milan ont chacun une terre de la Savoie à la portée que l'IA se donne : le pays est exposé des deux côtés."""
+    par_id = R.index_des_maisons(depart)
+    des_siens = {cid for cid, cellule in depart.cells.items()
+                 if G._bourg(cellule) is not None and "grande-12" in R.chaine(depart, par_id, G._bourg(cellule).maitre)}
+    assert _capitale(depart, "grande-12") in des_siens and len(des_siens) > 1
+    for voisin in ("grande-27", "grande-10"):
+        a_portee = des_siens & set(G.jours_de_marche(depart, _capitale(depart, voisin), regles))
+        assert a_portee, f"{par_id[voisin].nom} n'atteint aucune terre de la Savoie"
 
 
 def test_depuis_biskra_une_place_d_un_autre_maitre_reste_a_portee_de_marche(depart, regles):
@@ -1122,8 +1155,7 @@ def test_le_devis_dit_le_refus_du_depot(depart, regles):
     marcher = {"type": "marcher", "maison": MOREE, "armee": armee["identifiant"], "cell": voisine, "rang": 0}
     assert armee["marche"]["refus"] is None and _refus(monde, marcher) is None
     assert armee["marche"]["route"] == list(G.chemin(monde, cid, voisine)) == [voisine]
-    from sim.convois import _longueur_arete
-    assert armee["marche"]["km"] == _longueur_arete(monde, cid, voisine) > 0
+    assert armee["marche"]["km"] == G.longueur_de_marche(monde, cid, voisine) > 0
     assert armee["marche"]["jours"] == max(1, math.ceil(armee["marche"]["km"] / regles.vitesse_marche_km_par_jour))
     # La route visée passe par les places que l'armée suivra une fois l'ordre donné : son bourg d'abord si elle part d'un autre lieu.
     from sim.places import places_du_monde
@@ -1467,9 +1499,15 @@ def test_l_ia_ne_prend_jamais_les_armes_contre_son_suzerain_quelle_que_soit_sa_r
         if propositions and len(R.chaine(monde, par_id, cle)) > 1:
             vassales.append(cle)
     assert vassales, "aucune maison vassale en armes : échantillon vide"
-    # Contre-épreuve : la place la plus proche de Bar est à son suzerain, et la règle seule la lui refuse.
-    plus_proche = G.place_a_prendre(monde, BAR, _capitale(monde), regles, lambda maitre: maitre != BAR)
-    assert "grande-3" in R.chaine(monde, par_id, plus_proche[2]) and _guerre_proposee(monde, BAR, regles) == []
+    # Contre-épreuve : la place la plus proche de plusieurs vassales est à leur suzerain ou chez lui, et la règle seule
+    # la leur refuse.
+    chez_leur_suzerain = {}
+    for cle in cles:
+        plus_proche = G.place_a_prendre(monde, cle, _capitale(monde, cle), regles, lambda maitre: maitre != cle)
+        if plus_proche is not None and set(R.chaine(monde, par_id, cle)[1:]) & set(R.chaine(monde, par_id, plus_proche[2])):
+            chez_leur_suzerain[cle] = plus_proche[0]
+    assert chez_leur_suzerain, "aucune place d'un suzerain à portée : échantillon vide"
+    assert not [cle for cle, place in chez_leur_suzerain.items() for p in _guerre_proposee(monde, cle, regles) if p["raison"]["place"] == place]
 
 
 def test_l_ia_dont_la_paix_n_est_pas_mure_se_tait_puis_donne_sa_raison(depart, regles):

@@ -26,9 +26,9 @@
       "cell_id": 10433,
       "cle": "attaque:8:10433",
       "depuis": null,
-      "dit": "2 500 hommes de la France marchent sur Chambéry : 43 jours",
+      "dit": "2 500 hommes de la France marchent sur Chambéry : 30 jours",
       "lieu": "Chambéry",
-      "mesure": "43 jours",
+      "mesure": "30 jours",
       "rang": 0,
       "tenue": "vous"
      }
@@ -755,8 +755,8 @@
        "y_m": 2889877.876
       }
      ],
-     "jours": 43,
-     "km": 844.6929388649395,
+     "jours": 30,
+     "km": 590.9792227426703,
      "refus": null,
      "route": [
       10424,
