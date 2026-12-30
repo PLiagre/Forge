@@ -153,6 +153,16 @@ namespace Forge.Bataille.Tests
             }
         }
 
+        // Une brèche s'ouvre, et le capitaine y envoie ceux qui allaient au mur : une échelle de neuf mètres ne les suit pas à travers la ville.
+        [Test] public void Une_troupe_detournee_du_mur_lache_ses_echelles()
+        {
+            const int GRIMPE = 0, PAS = 20; var b = ClientBatailleTests.Assaut; using (var nue = new PlaceNue(b)) using (var s = nue.Jouer(b, PAS))
+            {
+                bool Porte(int i) => s.Assaut.AuxEchelles(i, s.Vues[i]); int BELIER = Enumerable.Range(0, b.Troupes.Length).First(i => s.Assaut.OrdreDe(i, PAS)?.Ordre == OrdreDeTroupe.ENFONCER); Assert.IsTrue(Porte(GRIMPE)); Assert.IsFalse(Porte(BELIER), "le bélier a pris des échelles");
+                s.Film.Ajouter(Array.Empty<PasDeBataille>(), null, s.Film.Ordres.Append(new OrdreInscrit { Pas = PAS, Troupe = GRIMPE, Ordre = OrdreDeTroupe.AVANCER, Vers = new Vector2(48, -187) }).ToArray()); s.Avancer(IMAGE); Assert.IsFalse(Porte(GRIMPE), "elle les emporte à la brèche");
+            }
+        }
+
         // Un chemin de ronde n'a pas la largeur d'un homme couché : ceux qui y tombent s'y couchent en long, et rien d'eux ne dépasse du parapet. De même ceux qui y étaient tombés avant qu'on arrive.
         [TestCase(40, 75)] [TestCase(90, 90)] public void Les_morts_d_un_mur_s_y_couchent_en_long(int de, int a)
         {

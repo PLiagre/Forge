@@ -29,6 +29,8 @@ namespace Forge.Bataille
         static float2 P(UnityEngine.Vector2 v) => new float2(v.x, v.y);
 
         // L'ordre qu'une troupe suit à ce pas ; nul si elle n'en a reçu aucun.
+        // Vrai quand cette troupe va au mur ses échelles à l'épaule : on le lui a ordonné, et rien ne l'en a détournée, ni la peur ni un autre ordre.
+        public bool AuxEchelles(int troupe, in TroupeAuFilm v) => v.hommes > 0 && v.lieu == LieuDeTroupe.Dehors && v.attitude != Attitude.Deroute && v.attitude != Attitude.Partie && v.attitude != Attitude.Retiree && OrdreDe(troupe, film.Intervalle)?.Ordre == OrdreDeTroupe.ESCALADER;
         public OrdreInscrit OrdreDe(int troupe, int pas) { for (int k = film.Ordres.Count - 1; k >= 0; k--) { var o = film.Ordres[k]; if (o.Troupe == troupe && o.Pas <= pas) return o; } return null; }
         float2? Destination(int troupe, int pas)
         {
