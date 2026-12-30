@@ -17,8 +17,9 @@
 // (`_LieuxMarques`, ses numéros de texel) est cernée d'un trait tiré de `_Marque`, la distance à ses côtés, côte
 // comprise, par-dessus tout le reste, et bordé de l'encre des côtes pour se lire sur toute teinte. Elle s'éclaircit, comme la
 // cellule sous la souris (`_LieuxSurvoles`) et le pays désigné (`_PaysDesigne`, son numéro), que cerne aussi une bande le
-// long de sa frontière, bordée de même. Le sol se dessine avant tout le reste de la carte : les noms des pays s'impriment
-// sur lui, puis viennent les objets posés dessus.
+// long de sa frontière, bordée de même : ces traits-là (`Shaders/Traits.hlsl`), les dessins de la feuille de papier les couvriraient, et une
+// passe de plus les pose après eux (`TraitDeCarte.shader`). Le sol se dessine avant tout le reste de la carte : les noms des pays
+// s'impriment sur lui, puis viennent les objets posés dessus.
 Shader "Forge/CarteRelief"
 {
     Properties
@@ -65,15 +66,7 @@ Shader "Forge/CarteRelief"
             float _Pas, _PorteeDesBords, _PorteeDesFrontieres, _TeinteToujours, _ForceDesPays;
             float _ForceDesLiseres, _PorteeDeLaMarque, _PaysDesigne;
         CBUFFER_END
-        struct A { float3 noeud : POSITION; };
-        struct V { float4 clip : SV_POSITION; float2 km : TEXCOORD0; };
-        // Un nœud impair glisse vers son voisin pair à mesure que la vue monte : au moment où le pas double, la grille est déjà la suivante.
-        V Vert(A a)
-        {
-            V o; float2 n = a.noeud.xz, impair = n - 2.0 * floor(n * 0.5); n -= impair * _TerreGrille.w;
-            o.km = _TerreGrille.xy + n * _TerreGrille.z;
-            o.clip = TransformObjectToHClip(float3(o.km.x, _TerreVue.z > 0.0 ? HauteurDuSol(o.km) : 0.0, o.km.y)); return o;
-        }
+        #include "../../Shaders/Traits.hlsl"
         ENDHLSL
         Pass
         {
@@ -83,27 +76,20 @@ Shader "Forge/CarteRelief"
             #pragma target 4.5
             #pragma vertex Vert
             #pragma fragment Frag
-            TEXTURE2D(_Lieux); TEXTURE2D(_Palette);
-            TEXTURE2D(_Bords); TEXTURE2D(_Frontieres); TEXTURE2D(_Pays); TEXTURE2D(_TeintesDesPays); TEXTURE2D(_HorsCarte); TEXTURE2D(_Estompe); TEXTURE2D(_Marque);
-            // En km : sous ce plancher, un texel posé sur un bord ne dit plus de quel côté il est.
-            static const float PLANCHER = 0.02;
-            // La frontière et la côte ont une demi-largeur en km, tenue entre deux demi-largeurs en pixels : au plus près, un trait de plume.
+            TEXTURE2D(_TeintesDesPays); TEXTURE2D(_HorsCarte); TEXTURE2D(_Estompe);
             static const float FORCE_DU_LISERE = 0.8;
             // Sur la feuille de papier, en pixels en deçà d'une frontière : jusqu'où le lavis de son pays se resserre, et le filet qui la double.
             static const float LAVIS_AU_BORD_PX = 30.0, FILET_DU_LISERE_PX = 4.6;
             // Les lignes d'eau de la feuille, en pixels du rivage, et leur force.
             static const float3 EAUX_PX = float3(3.4, 7.2, 11.6), EAUX_DE_LA_FEUILLE = float3(0.62, 0.42, 0.24);
-            static const float FRONTIERE_KM = 0.3, FRONTIERE_PX = 1.0, FRONTIERE_MAX_PX = 1.15, COTE_KM = 0.18, COTE_PX = 0.7, COTE_MAX_PX = 1.4, BORD_PX = 0.5;
+            // La côte, comme une frontière, a une demi-largeur en km tenue entre deux demi-largeurs en pixels ; le bord des lieux n'en a qu'une.
+            static const float COTE_KM = 0.18, COTE_PX = 0.7, COTE_MAX_PX = 1.4, BORD_PX = 0.5;
             // Le bord des lieux : sa force de près, et les km par pixel où il commence à s'effacer, puis a disparu.
             static const float BORD_PRES = 0.32, BORD_PRES_KM = 0.35, BORD_LOIN_KM = 1.4;
             // Les lignes d'eau, en km du rivage, et ce que chacune couvre de la mer ; elles s'effacent quand un pixel
             // dépasse le km, où elles se toucheraient.
             static const float3 EAUX_KM = float3(2.5, 5.5, 9.0), EAUX = float3(0.34, 0.22, 0.12);
 
-            // Ce que couvre le bord d'encre de la marque. La bande du pays désigné, en pixels, en deçà de sa frontière.
-            static const float ENCRE_DE_LA_MARQUE = 0.75, BANDE_PX = 4.0;
-            // La clarté que prend un pays désigné.
-            static const float CLARTE_DU_PAYS = 0.1;
             // Le papier hors de la carte : la part de la mer du large qu'il a pris au plus loin de la coupe.
             static const float PAPIER_AU_LARGE = 0.1;
             // Les km par pixel où la terre commence à se fondre dans sa teinte moyenne, puis s'y est fondue.
@@ -267,20 +253,6 @@ Shader "Forge/CarteRelief"
                 return couleur;
             }
 
-            // Une distance signée lue entre quatre texels : telle que les texels la disent, puis rapportée à sa pente, en
-            // km et en pixels, et ce que vaut un pixel le long de cette pente. Près du bord, la pente redresse ce que les
-            // coins et le plancher faussent, et le trait s'y pose ; au loin elle ne ferait qu'amplifier le grain des
-            // distances, et une bande ou une ligne d'eau se lit sur la distance telle quelle.
-            struct Lecture { float brute, km, px, pixel; };
-            Lecture Lire(float s[4], float poids[4], float2 f, float2 dx, float2 dy)
-            {
-                float v = s[0] * poids[0] + s[1] * poids[1] + s[2] * poids[2] + s[3] * poids[3];
-                float2 g = float2(lerp(s[1] - s[0], s[3] - s[2], f.y), lerp(s[2] - s[0], s[3] - s[1], f.x)) / _Pas;
-                float pente = length(g); float2 n = g / max(pente, 1e-5);
-                Lecture l; l.brute = v; l.km = v / max(pente, 0.2); // une pente de 1 loin des coins ; à plat, le bord est loin
-                l.pixel = max(length(float2(dot(n, dx), dot(n, dy))), 1e-6); l.px = l.km / l.pixel;
-                return l;
-            }
             float Cretes(float2 km, float kmParPixel, float risees)
             {
                 float2 v = float2(dot(km, float2(0.45, 0.89)) + 0.02 * _Time.y, 0.26 * dot(km, float2(-0.89, 0.45))); float4 onde = BruitA(v, 6.7, NiveauDuBruit(6.7, kmParPixel)), rompt = BruitA(km + 3.1, 9.3, NiveauDuBruit(9.3, kmParPixel));
@@ -296,56 +268,16 @@ Shader "Forge/CarteRelief"
                 float risees = BruitA(km + 0.03 * _Time.y, 29.0, 2.0).g - 0.5, rides = Fines(un, 7.3, kmParPixel).x + Fines(deux, 5.1, kmParPixel).x;
                 float3 profonde = lerp(float3(1.34, 1.26, 1.02), float3(0.60, 0.72, 0.80), fond) * (1.0 + 0.16 * risees + houle * rides); return eau * lerp(float3(1, 1, 1), profonde, pres) + pres * TEINTE(140, 156, 160) * (0.4 * saturate(houle * rides - 0.12) + moutons * Cretes(km, kmParPixel, risees));
             }
-            // Ce que couvre un trait de cette demi-largeur, à cette distance de son axe, en pixels.
-            float Trait(float distance, float demi) { return 1.0 - smoothstep(demi - 0.5, demi + 0.5, distance); }
-
-            // La clarté d'un lieu, par son numéro de texel et celui de son pays.
-            float Clarte(float numero, float lePays)
-            {
-                return CLARTE_DU_SURVOL * Parmi(numero, _LieuxSurvoles.xy) + CLARTE_DE_LA_MARQUE * Parmi(numero, _LieuxMarques.xy) + (_PaysDesigne > 0.5 && lePays == _PaysDesigne ? CLARTE_DU_PAYS : 0.0);
-            }
-
             half4 Frag(V i) : SV_Target
             {
-                // Les quatre texels autour du point, le poids de chacun, et ce que chaque grille dit d'eux.
-                float2 km = i.km, uv = VersLeCadre(km), p = uv * _Lieux_TexelSize.zw - 0.5, base = floor(p), f = p - base;
-                int2 dernier = int2(_Lieux_TexelSize.zw) - 1; uint largeurPalette = (uint)_Palette_TexelSize.z;
-                float poids[4] = { (1 - f.x) * (1 - f.y), f.x * (1 - f.y), (1 - f.x) * f.y, f.x * f.y };
-                float numero[4], pays[4], bord[4], cote[4], frontiere[4], marque[4], s[4], vote[4]; float4 teinte[4];
-                int k, a;
-                for (k = 0; k < 4; k++)
-                {
-                    int2 q = clamp(int2(base) + int2(k & 1, k >> 1), int2(0, 0), dernier);
-                    numero[k] = round(LOAD_TEXTURE2D(_Lieux, q).r * 65535.0);
-                    uint n = (uint)numero[k]; int2 rangee = int2(n % largeurPalette, n / largeurPalette);
-                    teinte[k] = LOAD_TEXTURE2D(_Palette, rangee);
-                    pays[k] = round(LOAD_TEXTURE2D(_Pays, rangee).r * 65535.0);
-                    float2 b = LOAD_TEXTURE2D(_Bords, q).rg; float v = LOAD_TEXTURE2D(_Frontieres, q).r;
-                    bord[k] = max(_PorteeDesBords * b.r * b.r, PLANCHER); cote[k] = _PorteeDesBords * b.g * b.g;
-                    frontiere[k] = _PorteeDesFrontieres * v * v;
-                    float m = LOAD_TEXTURE2D(_Marque, q).r; marque[k] = _PorteeDeLaMarque * m * m;
-                }
-                // Une caméra qui montre la terre seule n'en couvre rien : ni teinte, ni trait, ni terre éclaircie.
-                float trace = 1.0 - _TerreSeule, toujours = _TeinteToujours * trace, feuille = _TerreFeuille.x, reste = 1.0 - feuille;
+                float2 km = i.km, uv = VersLeCadre(km); uint largeurPalette = (uint)_Palette_TexelSize.z; Coins c = LireLesCoins(uv);
+                // Une caméra qui montre la terre seule n'en couvre rien : ni teinte, ni trait, ni terre éclaircie. Dès que la feuille paraît, ses dessins couvrent
+                // le sol : la bande du pays désigné, le contour et les cercles se tracent alors après eux.
+                float trace = 1.0 - _TerreSeule, toujours = _TeinteToujours * trace, feuille = _TerreFeuille.x, reste = 1.0 - feuille, auSol = feuille > 0.0 ? 0.0 : trace;
                 // Ce qu'un pixel de l'écran couvre de la carte.
                 float2 dx = ddx(km), dy = ddy(km); float kmParPixel = max(max(length(dx), length(dy)), 1e-6);
-
-                // Le lieu du point : celui dont la distance signée à son bord, lue entre les quatre texels, est la
-                // plus grande ; le suivant est celui d'en face, et quand les quatre texels sont du même lieu, il n'a
-                // pas de voisin ici.
-                for (a = 0; a < 4; a++)
-                {
-                    vote[a] = 0;
-                    for (k = 0; k < 4; k++) vote[a] += poids[k] * bord[k] * (numero[k] == numero[a] ? 1.0 : -1.0);
-                }
-                int ici = 0;
-                for (a = 1; a < 4; a++) if (vote[a] > vote[ici]) ici = a;
-                float leNumero = numero[ici], meilleur = -1e9; int enFace = ici;
-                for (a = 0; a < 4; a++) if (numero[a] != leNumero && vote[a] > meilleur) { enFace = a; meilleur = vote[a]; }
-                bool voisine = enFace != ici;
-                for (k = 0; k < 4; k++) s[k] = bord[k] * (numero[k] == leNumero ? 1.0 : -1.0);
-                Lecture auBord = Lire(s, poids, f, dx, dy);
-                bool terre = teinte[ici].a > 0.5, terreIci = terre || (voisine && teinte[enFace].a > 0.5);
+                int enFace, ici = LeLieu(c, enFace); bool voisine = enFace != ici; float leNumero = c.numero[ici]; Lecture auBord = AuBordDuLieu(c, ici, dx, dy);
+                bool terre = c.teinte[ici].a > 0.5, terreIci = terre || (voisine && c.teinte[enFace].a > 0.5);
 
                 // Le relief et ses ravins ; sa pente dessinée croît quand la vue s'éloigne et le lisse.
                 float2 pente; float arete, h = Relief(km, kmParPixel, pente, arete), pres = 1.0 - smoothstep(0.12, 0.42, kmParPixel);
@@ -371,8 +303,8 @@ Shader "Forge/CarteRelief"
                 // contre la coupe y prend aussi le papier, au lieu d'y tirer un pointillé de rivage.
                 float estompe = smoothstep(0.0, 1.0, SAMPLE_TEXTURE2D(_Estompe, sampler_LinearClamp, uv).r);
                 float2 auDela = SAMPLE_TEXTURE2D(_HorsCarte, sampler_LinearClamp, uv).rg; float hors = max(smoothstep(0.0, 1.0, auDela.r), estompe);
-                for (k = 0; k < 4; k++) s[k] = cote[k] * (numero[k] != 0 ? 1.0 : -1.0);
-                Lecture aLaCote = Lire(s, poids, f, dx, dy);
+                float s[4]; for (int k = 0; k < 4; k++) s[k] = c.cote[k] * (c.numero[k] != 0 ? 1.0 : -1.0);
+                Lecture aLaCote = Lire(s, c, dx, dy);
                 if (aLaCote.px < 1.0) {
                     mer = Rider(mer, 0.85 * smoothstep(0.0, 3.4, -aLaCote.km), 0.26, smoothstep(1.0, 3.0, -aLaCote.km), km, kmParPixel, pres);
                     // Au rivage, la vague blanchit et se retire.
@@ -400,11 +332,11 @@ Shader "Forge/CarteRelief"
                 }
 
                 // La teinte du lieu, fondue sur un pixel dans celle d'en face ; un lieu sans teinte rend la mer.
-                float3 couleur = terre ? Peindre(teinte[ici], paysage, lumiere, papier, grain) : mer;
+                float3 couleur = terre ? Peindre(c.teinte[ici], paysage, lumiere, papier, grain) : mer;
                 if (voisine)
                 {
                     // La terre d'en face, estompée comme elle le sera chez elle : contre la coupe, la mer n'en tire pas un liseré.
-                    float3 autre = teinte[enFace].a > 0.5 ? lerp(Peindre(teinte[enFace], paysage, lumiere, papier, grain), papier, estompe) : mer;
+                    float3 autre = c.teinte[enFace].a > 0.5 ? lerp(Peindre(c.teinte[enFace], paysage, lumiere, papier, grain), papier, estompe) : mer;
                     couleur = lerp(autre, couleur, saturate(0.5 + auBord.px));
                 }
                 couleur = lerp(couleur, onde, mouille * EAU_SUR_TEINTE * max(_TerreVue.w, toujours) * reste);
@@ -416,43 +348,29 @@ Shader "Forge/CarteRelief"
                     couleur = lerp(couleur, ENCRE_DE_LA_MER, 0.85 * feuille * cours * (1.0 + 0.6 * grain)); couleur = lerp(couleur, lavisDeMer, feuille * max(lacPeint, dessine * saturate(dedans - 0.45))); couleur = lerp(couleur, _TerreEncre.rgb, 0.7 * feuille * Trait(abs(rives.x) / kmParPixel, 0.55));
                 }
                 // Ce que le joueur survole, choisit ou désigne s'éclaircit sans changer de teinte ; son bord est fondu comme elle. Une terre nue prend plus de
-                // lumière ; une terre teinte, un peu de blanc.
-                float clarte = terre ? Clarte(leNumero, pays[ici]) : 0.0;
-                if (voisine) clarte = lerp(teinte[enFace].a > 0.5 ? Clarte(numero[enFace], pays[enFace]) : 0.0, clarte, saturate(0.5 + auBord.px));
-                couleur = lerp(couleur * (1.0 + ECLAIRCIE * clarte * trace), lerp(couleur, float3(1.0, 1.0, 1.0), clarte * trace), max(_TerreVue.w, toujours));
+                // lumière ; une terre teinte, un peu de blanc ; la feuille prend ce blanc par-dessus ses dessins.
+                float clarte = ClarteIci(c, ici, enFace, auBord.px) * trace * reste;
+                couleur = lerp(couleur * (1.0 + ECLAIRCIE * clarte), lerp(couleur, float3(1.0, 1.0, 1.0), clarte), max(_TerreVue.w, toujours));
 
-                // La frontière du pays qui tient le point : la mer et les lieux sans teinte ne lui en font pas. Un tel texel n'a pas de
-                // distance à lui, la grille y met sa portée : il prend celle du texel de terre voisin, sans quoi la pente qu'elle ferait au
-                // bord de l'eau y poserait un bout de frontière.
-                float lePays = pays[ici];
-                for (k = 0; k < 4; k++)
-                {
-                    int d = teinte[k].a > 0.5 ? k : teinte[k ^ 1].a > 0.5 ? (k ^ 1) : teinte[k ^ 2].a > 0.5 ? (k ^ 2) : ici;
-                    s[k] = frontiere[d] * ((pays[d] == lePays || teinte[d].a < 0.5) ? 1.0 : -1.0);
-                }
-                Lecture aLaFrontiere = Lire(s, poids, f, dx, dy);
-                uint c = (uint)lePays;
-                float3 teinteDuPays = LOAD_TEXTURE2D(_TeintesDesPays, int2(c % largeurPalette, c / largeurPalette)).rgb;
+                Lecture aLaFrontiere = ALaFrontiereDuPays(c, ici, dx, dy);
+                uint lePays = (uint)c.pays[ici]; float3 teinteDuPays = LOAD_TEXTURE2D(_TeintesDesPays, int2(lePays % largeurPalette, lePays / largeurPalette)).rgb;
                 float surTerre = terre ? 1.0 : 0.0;
                 // Sur la terre nue, la bande porte la couleur du pays elle-même ; sur une terre teinte, celle de son liseré.
-                float montree = surTerre * (c > 0 ? 1.0 : 0.0) * _ForceDesPays * _ForceDesLiseres * trace; float3 deLaBande = lerp(teinte[ici].a < 0.95 ? teinteDuPays : teinte[ici].rgb, teinteDuPays, toujours); float bande = lerp(BandeDuPays(aLaFrontiere.brute, kmParPixel), FORCE_DU_LISERE * saturate(1.0 - aLaFrontiere.brute / LargeurDuLisere(kmParPixel)), toujours);
+                float montree = surTerre * (lePays > 0 ? 1.0 : 0.0) * _ForceDesPays * _ForceDesLiseres * trace; float3 deLaBande = lerp(c.teinte[ici].a < 0.95 ? teinteDuPays : c.teinte[ici].rgb, teinteDuPays, toujours); float bande = lerp(BandeDuPays(aLaFrontiere.brute, kmParPixel), FORCE_DU_LISERE * saturate(1.0 - aLaFrontiere.brute / LargeurDuLisere(kmParPixel)), toujours);
                 float3 peinte = deLaBande * lerp(float3(1, 1, 1), lumiere, 0.7), lavis = Laver(deLaBande, couleur);
                 couleur = lerp(couleur, lerp(lavis, peinte, toujours), lerp(1.0, BANDE_SUR_L_EAU, mouille * (1.0 - toujours)) * bande * montree * reste);
                 // Sur la feuille, le lavis se resserre contre la frontière, et un filet la double à la couleur du liseré.
                 if (feuille > 0.0 && montree > 0.0)
                 {
-                    float px = aLaFrontiere.brute / kmParPixel, serre = saturate(1.0 - px / LAVIS_AU_BORD_PX); couleur *= lerp(float3(1, 1, 1), pow(max(Pigment(teinte[ici].a < 0.95 ? teinteDuPays : teinte[ici].rgb), 0.02), 1.15 * serre * serre * (1.0 + 0.8 * grain)), feuille * montree);
+                    float px = aLaFrontiere.brute / kmParPixel, serre = saturate(1.0 - px / LAVIS_AU_BORD_PX); couleur *= lerp(float3(1, 1, 1), pow(max(Pigment(c.teinte[ici].a < 0.95 ? teinteDuPays : c.teinte[ici].rgb), 0.02), 1.15 * serre * serre * (1.0 + 0.8 * grain)), feuille * montree);
                     couleur = lerp(couleur, teinteDuPays, 0.72 * feuille * montree * Trait(abs(px - FILET_DU_LISERE_PX), 0.6) * (aLaFrontiere.brute < 0.96 * _PorteeDesFrontieres ? 1.0 : 0.0));
                 }
                 // Le bord entre deux lieux de terre, léger de près, effacé de loin.
-                float entreTerres = voisine && teinte[enFace].a > 0.5 ? surTerre : 0.0;
+                float entreTerres = voisine && c.teinte[enFace].a > 0.5 ? surTerre : 0.0;
                 couleur = lerp(couleur, _EncreDesBords.rgb, trace * reste * entreTerres * BORD_PRES * (1.0 - mouille) * (1.0 - smoothstep(BORD_PRES_KM, BORD_LOIN_KM, kmParPixel)) * Trait(auBord.px, BORD_PX));
-                float designe = _PaysDesigne > 0.5 && lePays == _PaysDesigne ? surTerre * trace : 0.0, encre = clamp(FRONTIERE_KM / kmParPixel, FRONTIERE_PX, FRONTIERE_MAX_PX) * (1.0 + 0.5 * feuille * grain);
-                couleur = lerp(couleur, _EncreDesCotes.rgb, designe * ENCRE_DE_LA_MARQUE * Trait(aLaFrontiere.px, encre + BANDE_PX + BORD_DE_LA_MARQUE_PX));
-                couleur = lerp(couleur, _CouleurDuPaysDesigne.rgb, designe * Trait(aLaFrontiere.px, encre + BANDE_PX));
-                couleur = lerp(couleur, _EncreDesFrontieres.rgb, trace * surTerre * _EncreDesFrontieres.a * _ForceDesPays * Trait(aLaFrontiere.px, encre));
+                float4 peint = float4(couleur, 1.0); TracerLaFrontiere(peint, aLaFrontiere.px, kmParPixel, grain, EstDesigne(c, ici) ? auSol : 0.0, trace * surTerre);
                 // Près d'une coupe, la terre, son liseré et ses frontières s'effacent dans le papier d'au-delà : sur la coupe, c'est déjà lui.
-                couleur = lerp(couleur, papier, surTerre * estompe);
+                couleur = lerp(peint.rgb, papier, surTerre * estompe);
 
                 // La côte, et au large les lignes d'eau qui la suivent.
                 float3 desLignes = abs(-aLaCote.brute - EAUX_KM) / aLaCote.pixel;
@@ -466,21 +384,8 @@ Shader "Forge/CarteRelief"
                 float ouverte = saturate(0.5 - auCours / kmParPixel) * smoothstep(0.6, 1.6, demi / kmParPixel);
                 couleur = lerp(couleur, _EncreDesCotes.rgb, _EncreDesCotes.a * pasDeRivage * (1.0 - ouverte) * lerp(1.0, 0.22, pres) * Trait(abs(aLaCote.px), clamp(COTE_KM / kmParPixel, COTE_PX, COTE_MAX_PX)));
 
-                // Le trait de la marque, par-dessus tout : là où s'annule la distance signée au bord de la cellule marquée.
-                for (k = 0; k < 4; k++) s[k] = marque[k] * ((numero[k] >= _LieuxMarques.x && numero[k] <= _LieuxMarques.y) ? 1.0 : -1.0);
-                Lecture aLaMarque = Lire(s, poids, f, dx, dy);
-                float marquee = _LieuxMarques.x > 0.0 ? trace : 0.0, epaisse = clamp(MARQUE_KM / kmParPixel, MARQUE_PX, MARQUE_MAX_PX);
-                couleur = lerp(couleur, _EncreDesCotes.rgb, marquee * ENCRE_DE_LA_MARQUE * Trait(abs(aLaMarque.px), epaisse + BORD_DE_LA_MARQUE_PX));
-                couleur = lerp(couleur, _CouleurDeLaMarque.rgb, marquee * Trait(abs(aLaMarque.px), epaisse));
-                // Le cercle du lieu choisi, puis celui, plus fin, du lieu que la souris désigne : autour du bourg, à l'échelle où il se dessine.
-                for (k = 0; k < 2; k++)
-                {
-                    float4 cercle = _TerreCercles[k]; if (cercle.w * trace <= 0.0) continue;
-                    float2 v = km - cercle.xy; float loin = length(v), auCercle = loin - RayonDuCercle(cercle, kmParPixel); float2 sens = v / max(loin, 1e-4);
-                    float px = abs(auCercle) / max(length(float2(dot(sens, dx), dot(sens, dy))), 1e-6), trait = k == 0 ? 1.7 : 1.0;
-                    couleur = lerp(couleur, _EncreDesCotes.rgb, 0.7 * Trait(px, trait + 1.3)); couleur = lerp(couleur, _CouleurDesCercles.rgb, (k == 0 ? 1.0 : 0.85) * Trait(px, trait));
-                }
-                return half4(couleur, 1);
+                peint = float4(couleur, 1.0); if (auSol > 0.0) { TracerLaMarque(peint, c, dx, dy, kmParPixel, auSol); TracerLesCercles(peint, km, dx, dy, kmParPixel, auSol); }
+                return half4(peint.rgb, 1);
             }
             ENDHLSL
         }

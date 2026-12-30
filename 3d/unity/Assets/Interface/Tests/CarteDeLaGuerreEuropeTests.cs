@@ -36,6 +36,33 @@ namespace Forge.Interface.Tests
             Assert.That(boheme.Maison?.Texte, Is.EqualTo(Terres.MaisonDuPays(boheme.Pays).Nom)); Assert.That(boheme.Maison.Corps, Is.LessThan(boheme.Corps));
         }
 
+        // Une terre prise ne récrit que les noms des deux pays qui la perdent et la gagnent ; et l'image n'attend pas leurs tracés, qui se font à côté.
+        [Test] public void Une_terre_prise_ne_recrit_que_deux_noms_sans_arreter_l_image()
+        {
+            const string PERDANT = "puissance-3", GAGNANT = "puissance-20"; CarteDeLaGuerre guerre = europe.Guerre; TerrainDeCarte terrain = europe.Carte.Terrain; CarteLue lue = europe.Carte.Lue; double t = 1000;
+            // Sert ces terres, attend ce qui s'en tire, et rend les millisecondes que prend l'image où elles se posent.
+            double Servir(TerresDeLaCarte terres)
+            {
+                guerre.LecteurTerres = () => Lecture<TerresDeLaCarte>.De(terres); guerre.Pas(t += CarteDeLaGuerre.PERIODE_S); var fin = System.DateTime.UtcNow.AddSeconds(60); while (guerre.LectureEnVol && System.DateTime.UtcNow < fin) System.Threading.Thread.Sleep(5);
+                Assert.That(guerre.LectureEnVol, Is.False, "les terres ne se lisent pas"); var pose = System.Diagnostics.Stopwatch.StartNew(); guerre.Pas(t); return pose.Elapsed.TotalMilliseconds;
+            }
+            long prise = CouleursDesPays.LieuxQuiSeTouchent(terrain, lue).SelectMany(l => new[] { (l.terre, l.autreTerre), (l.autreTerre, l.terre) }).First(p => Terres.PaysDe(p.Item1) == PERDANT && Terres.PaysDe(p.Item2) == GAGNANT).Item1;
+            var neuves = new TerresDeLaCarte(Terres.Tick + 1, Terres.Date, Terres.Pays, Terres.Terres.Select(x => x.CellId == prise ? new TerreLue(x.CellId, x.Maitre, GAGNANT, x.Maison, x.AutresPays) : x));
+            var avant = guerre.NomsDesPays.ToDictionary(n => n.Pays); var royaumes = guerre.NomsDesRoyaumes.ToDictionary(n => n.Pays); int version = guerre.Version;
+            try
+            {
+                double pose = Servir(neuves); Assert.That(guerre.Version, Is.EqualTo(version + 1), "échantillon vide : la terre prise ne se pose pas"); Assert.That(guerre.Terres, Is.SameAs(neuves));
+                var recrits = guerre.NomsDesPays.Where(n => !avant.TryGetValue(n.Pays, out NomCourbe sien) || !ReferenceEquals(sien, n)).Select(n => n.Pays).ToList(); Assert.That(recrits, Is.SupersetOf(new[] { PERDANT }).And.SubsetOf(new[] { PERDANT, GAGNANT }), "les noms récrits ne sont pas ceux des pays que la terre touche");
+                var tetes = new[] { PERDANT, GAGNANT, Terres.SuzerainDe(PERDANT), Terres.SuzerainDe(GAGNANT) }; Assert.That(royaumes.Count, Is.GreaterThan(10), "échantillon vide"); Assert.That(guerre.NomsDesRoyaumes.Where(n => !royaumes.TryGetValue(n.Pays, out NomCourbe sien) || !ReferenceEquals(sien, n)).Select(n => n.Pays), Is.SubsetOf(tetes), "un royaume que la terre ne touche pas se récrit");
+                // Le tracé des noms, joué ici, dit ce que l'image attendrait s'il se faisait sur son fil.
+                var ids = Terres.Pays.Select(p => p.Id).ToList(); int[] desLieux = Enumerable.Range(0, terrain.NombreDeLieux).Select(l => ids.IndexOf(neuves.PaysDuLieu(lue.Cellules[terrain.CelluleDuLieu(l)].CellId, terrain.RangDuLieu(l)))).ToArray();
+                var montre = System.Diagnostics.Stopwatch.StartNew(); Assert.That(TraceDesNoms.Tracer(terrain, desLieux).Count, Is.GreaterThan(50), "échantillon vide"); double trace = montre.Elapsed.TotalMilliseconds;
+                Assert.That(pose, Is.LessThan(trace / 2), "l'image attend " + pose.ToString("0") + " ms, et le tracé des noms en prend " + trace.ToString("0"));
+            }
+            finally { Servir(Terres); }
+            Assert.That(guerre.NomsDesPays.Select(n => n.Pays), Is.EqualTo(avant.Keys), "la terre rendue, les pays ne se nomment plus pareil");
+        }
+
         // Un vassal servi qui tient une terre écrit sous son nom « vassal de » son suzerain, tel que le monde le nomme ; un pays sans suzerain n'écrit rien.
         // De loin la ligne est trop petite pour se lire ; de près, là où le nom du pays se lit encore, elle se lit.
         [Test] public void Un_vassal_ecrit_sous_son_nom_de_qui_il_releve_et_seulement_de_pres()

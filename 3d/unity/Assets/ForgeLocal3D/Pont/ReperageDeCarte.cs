@@ -8,9 +8,9 @@ namespace Forge.Pont {
     // boîte par lieu écarte vite les autres. Hors de tout lieu, la mer : null. Rien n'est deviné : un lieu sans anneau
     // n'est sous aucun point. Repérée sur les formes servies (`GET /formes`), la carte rend le lieu qui contient le
     // point ; repérée sur les seuls contours de `/carte`, chaque cellule compte pour un lieu de rang 0.
-    // Ce qui est posé sur la carte y répond sur tout ce qu'il couvre : une ancre (le pied d'une figurine et son rayon en km)
-    // tient au lieu de sa cellule le plus proche de son pied. Un point de la mer qui tombe sous une ancre rend ce lieu, celui
-    // de l'ancre dont le pied est le plus proche ; hors de toute ancre, la mer reste la mer, et une ancre ne prend jamais la
+    // Ce qui est posé sur la carte y répond sur tout ce qu'il couvre : une ancre (le pied d'une figurine, le milieu et le rayon
+    // de ce qu'elle couvre, en km) tient au lieu de sa cellule le plus proche de son pied. Un point de la mer qui tombe sous une
+    // ancre rend ce lieu, celui de l'ancre dont le milieu est le plus proche ; hors de toute ancre, la mer reste la mer, et une ancre ne prend jamais la
     // terre d'un autre lieu.
     public sealed class ReperageDeCarte {
         // Le plus loin, en km, où une ancre sans cellule cherche le lieu le plus proche de son pied.
@@ -19,7 +19,7 @@ namespace Forge.Pont {
         private readonly List<long> rangs = new List<long>();
         private readonly List<Rect> boites = new List<Rect>();
         private readonly List<List<Vector2[]>> anneaux = new List<List<Vector2[]>>();
-        private sealed class Ancre { public Vector2 Pied; public float Rayon; public int Indice; }
+        private sealed class Ancre { public Vector2 Pied, Milieu; public float Rayon; public int Indice; }
         private readonly Dictionary<object, Ancre> ancres = new Dictionary<object, Ancre>();
 
         // Sur les contours des cellules de la carte servie.
@@ -56,25 +56,24 @@ namespace Forge.Pont {
         public (CelluleDeCarte cellule, long rang)? LieuSous(float x, float z) { int i = Indice(x, z); return i < 0 ? ((CelluleDeCarte, long)?)null : (cellules[i], rangs[i]); }
 
         // Pose ou règle l'ancre de cette clé : son pied (km locaux), la cellule servie dont elle tient le lieu le plus proche
-        // (sans cellule, le lieu sous son pied, ou le plus proche à moins de `ANCRE_SANS_CELLULE_MAX_KM`), et son rayon ; un
-        // rayon nul ne couvre rien. Le lieu ne se cherche qu'à la pose ou quand le pied bouge. Faux, et sans ancre, si aucun
-        // lieu ne convient.
-        public bool Ancrer(object cle, float x, float z, long? cellId, float rayonKm) {
-            var pied = new Vector2(x, z);
-            if (ancres.TryGetValue(cle, out Ancre deja) && deja.Pied == pied) { deja.Rayon = Mathf.Max(0f, rayonKm); return true; }
-            int indice = PlusProche(x, z, cellId);
+        // (sans cellule, le lieu sous son pied, ou le plus proche à moins de `ANCRE_SANS_CELLULE_MAX_KM`), et ce qu'elle couvre,
+        // un disque autour de `milieu` ; un rayon nul ne couvre rien. Le lieu ne se cherche qu'à la pose ou quand le pied bouge :
+        // ce qu'elle couvre peut suivre la vue à chaque image. Faux, et sans ancre, si aucun lieu ne convient.
+        public bool Ancrer(object cle, Vector2 pied, long? cellId, float rayonKm, Vector2 milieu) {
+            if (ancres.TryGetValue(cle, out Ancre deja) && deja.Pied == pied) { deja.Rayon = Mathf.Max(0f, rayonKm); deja.Milieu = milieu; return true; }
+            int indice = PlusProche(pied.x, pied.y, cellId);
             if (indice < 0) { ancres.Remove(cle); return false; }
-            ancres[cle] = new Ancre { Pied = pied, Rayon = Mathf.Max(0f, rayonKm), Indice = indice }; return true;
+            ancres[cle] = new Ancre { Pied = pied, Milieu = milieu, Rayon = Mathf.Max(0f, rayonKm), Indice = indice }; return true;
         }
         public void Desancrer(object cle) => ancres.Remove(cle);
         public int Ancres => ancres.Count;
 
         private int Indice(float x, float z) {
             int ici = Dans(x, z); if (ici >= 0) return ici;
-            // La mer : sous une ancre, le lieu de celle dont le pied est le plus proche.
+            // La mer : sous une ancre, le lieu de celle dont le milieu est le plus proche.
             float plusPres = float.MaxValue;
             foreach (Ancre a in ancres.Values) {
-                float d = Vector2.Distance(a.Pied, new Vector2(x, z));
+                float d = Vector2.Distance(a.Milieu, new Vector2(x, z));
                 if (d <= a.Rayon && d < plusPres) { plusPres = d; ici = a.Indice; }
             }
             return ici;

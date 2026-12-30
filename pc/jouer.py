@@ -5,10 +5,12 @@
 Sans `--cellule`, aucune cellule n'est imposée : le jeu lit la maison du joueur,
 ouvre sa capitale ou la carte, ou dit l'absence.
 Avec `--carte`, le jeu s'ouvre sur la carte
-de 1400 (`-forgeCarte`) au lieu de la ville. Avec `--bataille`, il s'ouvre sur un
-champ de bataille d'essai : le service part avec son drapeau d'épreuve et met deux
-armées face à face, celle du joueur d'abord. Les autres maisons jouent : le
-service démarre avec `--ia`, sauf si `--sans-ia` est donné. Le service s'arrête
+de 1400 (`-forgeCarte`) au lieu de la ville, et le service la prépare pendant
+que la fenêtre s'ouvre. Avec `--bataille`, il s'ouvre sur un champ de bataille
+d'essai : le service part avec son drapeau d'épreuve et met deux armées face à
+face, celle du joueur d'abord. Les autres maisons jouent : le service démarre avec
+`--ia`, sauf si `--sans-ia` est donné, et avec `--sauver-seul` : la partie se sauve
+d'elle-même dans le dossier du joueur, sauf devant un champ d'essai. Le service s'arrête
 quand le jeu se ferme, qu'il plante, ou que le joueur interrompt le lanceur.
 Le monde s'ouvre en pause : le service démarre à 0 jour par seconde,
 et le jeu lance le temps quand le joueur le décide. Le fichier de réglages partagé
@@ -54,6 +56,8 @@ ARGUMENT_CARTE = "-forgeCarte"  # celui d'OuvertureDeLaCarte.cs
 ARGUMENT_BATAILLE, ARGUMENT_PORT = "-forgeBataille", "-forgePort"  # ceux d'EssaiDeBataille.cs
 ARMEES_D_ESSAI = "1500,1400"  # les hommes du joueur, ceux d'en face
 ARGUMENT_CITE = "-forgeCite"  # celui de CiteDeMontagne.cs : la ville d'une cellule dont le site est dessiné
+# Ce que la carte lit en s'ouvrant : le service calcule chaque réponse une seule fois et la garde.
+LECTURES_DE_LA_CARTE = ("/carte", "/formes", "/atlas", "/armes")
 PAUSE = 0  # jours par seconde à l'ouverture : seul le lanceur arrive avant le premier tick
 OUVERTURE = "le monde s'ouvre en pause : Espace lance le temps"
 SANS_IA = "les autres maisons ne jouent pas (--sans-ia)"
@@ -178,6 +182,19 @@ def _verifier_lieu(port: int, cellule: int, stderr: collections.deque) -> None:
         )
 
 
+def _demander_la_carte(port: int) -> None:
+    """Fait calculer au service ce que la carte lira, pendant que le jeu démarre.
+
+    Un échec ne se dit pas ici : le jeu refait la demande, et c'est lui qui nomme ce qui manque.
+    """
+    try:
+        for chemin in LECTURES_DE_LA_CARTE:
+            with urllib.request.urlopen(f"http://{SERVICE_HOST}:{port}{chemin}", timeout=DELAI_SERVICE_PRET_S) as reponse:
+                reponse.read()
+    except (OSError, http.client.HTTPException):
+        pass
+
+
 def analyseur() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Lance le service de sim/, puis le jeu.")
     parser.add_argument("--port", type=int, default=DEFAULT_SERVICE_PORT)
@@ -230,8 +247,8 @@ def main(argv: list[str]) -> int:
     attendue = f"service prêt sur {SERVICE_HOST}:{args.port}"
     stderr: collections.deque = collections.deque(maxlen=LIGNES_STDERR_GARDEES)
     service = subprocess.Popen(
-        [sys.executable, "-m", "sim.service", "--port", str(args.port),
-         "--jours-par-seconde", repr(PAUSE), *([] if args.sans_ia else ["--ia"]), *(["--epreuve"] if args.bataille else [])],
+        [sys.executable, "-m", "sim.service", "--port", str(args.port), "--jours-par-seconde", repr(PAUSE),
+         *([] if args.sans_ia else ["--ia"]), *(["--epreuve"] if args.bataille else ["--sauver-seul"])],
         cwd=JEU_PY,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -253,6 +270,9 @@ def main(argv: list[str]) -> int:
             return 1
         if Path(commande[0]).exists():
             commande[0] = str(Path(commande[0]).resolve())
+        if args.carte:
+            # Le monde est en pause tant que la carte n'est pas ouverte : ce calcul ne retarde aucun jour.
+            threading.Thread(target=_demander_la_carte, args=(args.port,), daemon=True).start()
         essai = [ARGUMENT_BATAILLE, args.bataille, ARGUMENT_PORT, str(args.port)] if args.bataille else []
         code = subprocess.call(commande + ([ARGUMENT_CARTE] if args.carte else []) + essai,
                                cwd=PROJET_UNITY if PROJET_UNITY.is_dir() else None)

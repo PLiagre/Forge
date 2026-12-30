@@ -64,6 +64,25 @@ namespace Forge.Interface.Tests
             Assert.That(plat.Maillage.vertices.All(p => p.y == NomsCourbes.HAUTEUR), Is.True, "sans sol donné, le nom n'est pas à plat à sa hauteur");
         }
 
+        // Une terre prise ne récrit que les noms qu'elle change : les autres gardent leurs lettres, dans l'ordre donné, et un pays qui s'en va n'en laisse aucune.
+        [Test] public void Un_nom_que_rien_ne_change_garde_ses_lettres()
+        {
+            TraceDeNom Arc(float z, float fin = 200f) => new TraceDeNom(new Vector2(0f, z), Vector2.right, 0f, fin, 0f, 0f, 0f, 80f, 100);
+            noms = new NomsCourbes(racine.transform, SocleInterface.Police(titre: true), SocleInterface.Couleur("encre"), SocleInterface.Couleur("papier"), null); NomCourbe De(string pays) => noms.Noms.Single(n => n.Pays == pays);
+            noms.Ecrire(new (string, string, string, string, TraceDeNom)[] { ("a", "Avalon", "Pendragon", "Brume", Arc(0f)), ("b", "Brume", null, null, Arc(120f)), ("c", "Camelot", null, null, Arc(-120f)) }); Voir(200f);
+            NomCourbe a = De("a"), b = De("b"), maison = a.Maison; Assert.That(a.Maillage.vertexCount, Is.GreaterThan(0), "échantillon vide : rien ne se lit");
+            noms.Ecrire(new (string, string, string, string, TraceDeNom)[] { ("d", "Douvres", null, null, Arc(-120f)), ("b", "Brume", null, null, Arc(120f, 150f)), ("a", "Avalon", "Pendragon", "Brume", Arc(0f)) }); Voir(200f);
+            Assert.That(noms.Noms.Select(n => n.Pays), Is.EqualTo(new[] { "d", "b", "a" }), "les noms ne suivent plus l'ordre des pays"); Assert.That(De("a"), Is.SameAs(a), "un nom que rien ne change s'est récrit"); Assert.That(a.Maison, Is.SameAs(maison));
+            Assert.That(De("b"), Is.Not.SameAs(b), "un tracé neuf garde les vieilles lettres"); Assert.That(racine.GetComponentsInChildren<MeshFilter>(true).Length, Is.EqualTo(noms.Lignes.Count), "un nom retiré laisse ses lettres");
+            Assert.That(noms.Noms.All(n => n.Rendu.enabled && n.Maillage.vertexCount > 0), Is.True, "un nom ne se lit plus");
+            // Un autre nom, une autre maison ou un autre suzerain se récrit.
+            foreach (var (nom, sien, suzerain) in new[] { ("Avallon", "Pendragon", "Brume"), ("Avalon", "Tudor", "Brume"), ("Avalon", null, "Brume"), ("Avalon", "Pendragon", "Douvres"), ("Avalon", "Pendragon", null) })
+            {
+                noms.Ecrire(new (string, string, string, string, TraceDeNom)[] { ("a", "Avalon", "Pendragon", "Brume", Arc(0f)) }); a = De("a"); noms.Ecrire(new (string, string, string, string, TraceDeNom)[] { ("a", nom, sien, suzerain, Arc(0f)) });
+                Assert.That(De("a"), Is.Not.SameAs(a)); Assert.That((De("a").Texte, De("a").Maison?.Texte, De("a").Vassalite?.Texte), Is.EqualTo((nom, sien, NomsCourbes.Vassalite(suzerain))));
+            }
+        }
+
         // Un nom de l'atlas s'écrit tel que servi, espacé, ses lettres penchées vers l'est ; un nom de pays, en capitales droites.
         // Le tracé est la droite d'ouest en est : le haut des lettres est au nord, et le pied d'une lettre est à l'ouest de son haut.
         [Test] public void Un_nom_de_l_atlas_s_ecrit_en_italique_espace_et_un_pays_en_capitales_droites()

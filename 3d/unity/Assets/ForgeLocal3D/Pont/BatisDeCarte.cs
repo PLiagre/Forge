@@ -4,6 +4,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Threading;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -43,12 +44,14 @@ namespace Forge.Pont {
 
         // Les rangs des modèles de cette sorte, à cette façon de bâtir et pour un lieu de ce rang ; à défaut de la façon, ceux de partout.
         public IReadOnlyList<int> De(PieceDeBourg sorte, int facon, Rang rang) {
-            var cle = (sorte, facon, rang); lock (tables) { if (tables.TryGetValue(cle, out var deja)) return deja; }
+            // Plusieurs fils bâtissent à la fois : deux qui cherchent la même réponse trouvent la même.
+            int cle = ((int)sorte * FACONS + facon - PARTOUT) * RANGS + (int)rang; List<int> deja = Volatile.Read(ref tables[cle]); if (deja != null) return deja;
             var trouves = new List<int>(); foreach (int f in new[] { facon, PARTOUT, 0 }) { for (int essai = 0; essai < 2 && trouves.Count == 0; essai++) for (int k = 0; k < modeles.Count; k++) if (modeles[k].Sorte == sorte && modeles[k].Facon == f && (essai == 0 ? modeles[k].Rang == rang : modeles[k].Rang <= rang)) trouves.Add(k); if (trouves.Count > 0) break; }
             if (trouves.Count == 0) for (int k = 0; k < modeles.Count; k++) if (modeles[k].Sorte == sorte) trouves.Add(k);
-            lock (tables) tables[cle] = trouves; return trouves;
+            Volatile.Write(ref tables[cle], trouves); return trouves;
         }
-        private readonly Dictionary<(PieceDeBourg, int, Rang), List<int>> tables = new Dictionary<(PieceDeBourg, int, Rang), List<int>>();
+        // Les réponses déjà données, par sorte, puis par façon depuis `PARTOUT`, puis par rang.
+        private const int FACONS = PlanDeBourg.ARIDE - PARTOUT + 1, RANGS = (int)Rang.Ville + 1; private readonly List<int>[] tables = new List<int>[((int)PieceDeBourg.Meule + 1) * FACONS * RANGS];
 
         // Le contenu du fichier ; nul s'il manque : la carte se dessine sans bourgs. À appeler du fil principal.
         public static byte[] Octets() { var fichier = Resources.Load<TextAsset>(RESSOURCE); if (fichier == null) return null; byte[] octets = fichier.bytes; Resources.UnloadAsset(fichier); return octets; }

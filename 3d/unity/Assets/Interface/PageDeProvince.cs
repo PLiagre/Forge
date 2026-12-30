@@ -28,7 +28,7 @@ namespace Forge.Interface
             if (vol != null && vol.IsCompleted)
             {
                 var fini = vol; vol = null; if (fini.IsFaulted) { Absence = fini.Exception.GetBaseException().Message; change = true; }
-                else if (fini.Result.cellule == Cellule && fini.Result.maison == pour) { var lue = fini.Result.lue; if (lue.Presente) { Montree = lue.Donnees; Absence = null; } else Absence = lue.Absence; change = true; }
+                else if (fini.Result.cellule == Cellule && fini.Result.maison == pour) { var lue = fini.Result.lue; change = Absence != lue.Absence || lue.Presente && !ReferenceEquals(Montree, lue.Donnees); if (lue.Presente) Montree = lue.Donnees; Absence = lue.Absence; }
             }
             if (Cellule is long c && vol == null && (relire || maintenant >= prochaine)) { relire = false; prochaine = maintenant + PERIODE_S; string id = pour; vol = Task.Run(() => (c, id, lire(c, id))); }
             return change;

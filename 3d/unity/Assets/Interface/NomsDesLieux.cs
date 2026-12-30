@@ -40,19 +40,19 @@ namespace Forge.Interface
             {
                 if (!ReferenceEquals(plans, bourgs.Plans)) { plans = bourgs.Plans; Ranger(); }
                 Rect vue = carte.Sol.Empreinte; float echelle = BourgsDeCarte.Echelle(carte.Sol.Demi) * reste, k = camera.pixelHeight / CalquesCarte.ECRAN_DE_REFERENCE_PX;
-                int choisi = Numero(carte.LieuChoisi), designe = Numero(carte.LieuDesigne); if (designe == choisi) designe = -1;
+                int choisi = Numero(carte.LieuChoisi), designe = Numero(carte.LieuDesigne); if (designe == choisi) designe = -1; var regard = new Regard(camera, carte.transform); float pres = camera.nearClipPlane; Color encre = SocleInterface.Couleur("titre"); encre.a = force;
                 for (int n = -2; n < ordre.Length; n++)
                 {
                     int l = n == -2 ? choisi : n == -1 ? designe : ordre[n]; bool cerne = l == choisi || l == designe; if (l < 0 || n >= 0 && cerne) continue;
                     PlanDeBourg plan = plans[l]; if (plan?.Lieu.Nom == null || !vue.Contains(new Vector2(plan.X, plan.Z))) continue; if (montres.Count >= NOMS_MAX) break;
                     // Au pied du bourg, sous sa dernière maison, ou sous le cercle qui l'entoure.
-                    float sud = cerne ? plan.Rayon + CarteDessinee.MARGE_DU_CERCLE_KM : plan.Sud; Vector3 pied = camera.WorldToScreenPoint(carte.transform.TransformPoint(carte.SurLeSol(plan.X, plan.Z - sud * echelle, 0f))); if (pied.z <= camera.nearClipPlane) continue;
+                    float sud = cerne ? plan.Rayon + CarteDessinee.MARGE_DU_CERCLE_KM : plan.Sud; Vector3 pied = regard.Place(carte.SurLeSol(plan.X, plan.Z - sud * echelle, 0f)); if (pied.z <= pres) continue;
                     bool ville = plan.Lieu.Sorte == PaysageLu.VILLE; int points = Mathf.Max(CalquesCarte.POINTS_MIN, Mathf.RoundToInt((ville ? CORPS_DE_VILLE_PX : CORPS_DE_BOURG_PX) * k));
                     Text texte = ecrits.TryGetValue(l, out var deja) ? deja : null; float largeur = Largeur(l, ref texte, points), hauteur = 1.25f * points; var place = new Rect(pied.x - largeur / 2f - 4f, pied.y - MARGE_PX * k - hauteur, largeur + 8f, hauteur);
-                    if (!camera.pixelRect.Overlaps(place) || Prise(place, prises)) continue;
+                    if (!regard.Ecran.Overlaps(place) || Prise(place, prises)) continue;
                     if (texte == null) texte = Prendre(l); if (texte.fontSize != points) texte.fontSize = points; if (texte.text != plan.Lieu.Nom) texte.text = plan.Lieu.Nom;
-                    if (!texte.enabled) texte.enabled = true; Color encre = SocleInterface.Couleur("titre"); encre.a = force; if (texte.color != encre) texte.color = encre;
-                    texte.rectTransform.anchoredPosition = new Vector2(Mathf.Round(place.center.x), Mathf.Round(place.center.y)) - camera.pixelRect.min; prises.Add(place); montres.Add((plan.Lieu.Nom, place)); gardes.Add(l);
+                    if (!texte.enabled) texte.enabled = true; if (texte.color != encre) texte.color = encre;
+                    texte.rectTransform.anchoredPosition = new Vector2(Mathf.Round(place.center.x), Mathf.Round(place.center.y)) - regard.Ecran.min; prises.Add(place); montres.Add((plan.Lieu.Nom, place)); gardes.Add(l);
                 }
             }
             partis.Clear(); foreach (var paire in ecrits) if (!gardes.Contains(paire.Key)) partis.Add(paire.Key);

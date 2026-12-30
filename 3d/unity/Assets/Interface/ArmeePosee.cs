@@ -11,10 +11,12 @@ namespace Forge.Interface
         public const string PREFIXE = "Armée ", FIGURINE = "Figurine", DESSIN = "Dessin", BANNIERE = "Bannière", NOMBRE = "Nombre", ROUTE = "Route";
         const float TAILLE_NOMBRE = 3.5f; const int POLICE = 64; static readonly Quaternion VERS_LE_BAS = Quaternion.Euler(90, 0, 0);
 
-        public readonly long Id; public readonly Transform Objet; public readonly TextMesh Nombre; public readonly RouteDeCarte Route;
+        public readonly long Id; public readonly Transform Objet; public readonly TextMesh Nombre; public readonly MeshRenderer RenduDuNombre; public readonly RouteDeCarte Route;
         // La couleur que la carte donne à son pays, son écu, et le signe de ce qu'elle fait.
         public Color Pays { get; private set; } public Texture Armes { get; private set; } public string Signe { get; private set; }
         public EtatDArmee Etat { get; private set; } public int Force { get; private set; }
+        // Ce que sa plaque écrit : combien ils sont.
+        public string Compte { get; private set; }
         // Le premier point de sa marche, en km locaux ; nul si elle ne marche pas.
         public Vector2? Vers { get; private set; }
         // Ce qu'elle couvre à la dernière vue réglée : son milieu en local de la carte, et son rayon en km ; zéro si elle ne se voit pas.
@@ -28,7 +30,7 @@ namespace Forge.Interface
             Id = id; Objet = objet; Route = route; objet.SetParent(racine, false);
             (figurines, renduDesFigurines) = Piece(FIGURINE, objet, troupes.Figurines); (dessin, renduDuDessin) = Piece(DESSIN, objet, troupes.Dessins); (banniere, renduDeLaBanniere) = Piece(BANNIERE, dessin.transform, troupes.Bannieres);
             var police = SocleInterface.Police(titre: true); Nombre = new GameObject(NOMBRE).AddComponent<TextMesh>(); Nombre.transform.SetParent(objet, false); Nombre.transform.localRotation = VERS_LE_BAS;
-            Nombre.font = police; Nombre.GetComponent<MeshRenderer>().sharedMaterial = police.material; Nombre.fontSize = POLICE; Nombre.characterSize = TAILLE_NOMBRE; Nombre.anchor = TextAnchor.MiddleCenter; Nombre.color = SocleInterface.Couleur("encre");
+            Nombre.font = police; RenduDuNombre = Nombre.GetComponent<MeshRenderer>(); RenduDuNombre.sharedMaterial = police.material; Nombre.fontSize = POLICE; Nombre.characterSize = TAILLE_NOMBRE; Nombre.anchor = TextAnchor.MiddleCenter; Nombre.color = SocleInterface.Couleur("encre");
         }
         static (MeshFilter, MeshRenderer) Piece(string nom, Transform parent, Material matiere)
         {
@@ -38,7 +40,7 @@ namespace Forge.Interface
         // Ce que le monde dit d'elle, et les armes de son pays ; inconnues, sa bannière et son écu sont unis.
         public void Lire(ArmeeLue lue, Color pays, ArmesLues armes, string idDuPays, Vector2? vers)
         {
-            Pays = pays; Armes = Blasons.De(armes, idDuPays, pays); Signe = CarteDeLaGuerre.Signe(lue); Etat = CarteDeLaGuerre.Etat(lue); Force = TroupesDeCarte.Force(lue.Hommes); Vers = vers; Nombre.text = CarteDeLaGuerre.Compte(lue);
+            Pays = pays; Armes = Blasons.De(armes, idDuPays, pays); Signe = CarteDeLaGuerre.Signe(lue); Etat = CarteDeLaGuerre.Etat(lue); Force = TroupesDeCarte.Force(lue.Hommes); Vers = vers; Nombre.text = Compte = CarteDeLaGuerre.Compte(lue);
             Texture2D etoffe = Blasons.Banniere(armes, idDuPays, pays); bloc.Clear(); bloc.SetColor(TroupesDeCarte.LIVREE, Blasons.Livree(armes, idDuPays, pays)); renduDuDessin.SetPropertyBlock(bloc);
             bloc.SetTexture(TroupesDeCarte.ECU, Armes); bloc.SetTexture(TroupesDeCarte.BANNIERE, etoffe); renduDesFigurines.SetPropertyBlock(bloc); bloc.Clear(); bloc.SetTexture(VignettesDeCarte.IMAGE, etoffe); renduDeLaBanniere.SetPropertyBlock(bloc);
         }

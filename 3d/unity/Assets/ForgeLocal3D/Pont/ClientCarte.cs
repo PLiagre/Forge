@@ -103,6 +103,7 @@ namespace Forge.Pont
         private readonly int port;
         private readonly TimeSpan delai;
         private readonly HttpClient http;
+        private static readonly DejaLu<CarteLue> DEJA = new DejaLu<CarteLue>();
 
         public ClientCarte(int port, TimeSpan delai)
         {
@@ -120,7 +121,7 @@ namespace Forge.Pont
         public LectureCarte Lire()
         {
             HttpStatusCode statut;
-            string corps;
+            byte[] corps;
             using (var minuterie = new CancellationTokenSource())
             {
                 try
@@ -129,7 +130,7 @@ namespace Forge.Pont
                     using (HttpResponseMessage reponse = http.GetAsync("http://" + Hote + ":" + port.ToString(CultureInfo.InvariantCulture) + "/carte", minuterie.Token).GetAwaiter().GetResult())
                     {
                         statut = reponse.StatusCode;
-                        corps = Encoding.UTF8.GetString(reponse.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult());
+                        corps = reponse.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult();
                     }
                 }
                 catch (Exception erreur)
@@ -140,8 +141,10 @@ namespace Forge.Pont
                     return LectureCarte.Absent(Prefixe + "service absent sur " + Hote + ":" + port + " (" + erreur.GetBaseException().Message + ")");
                 }
             }
-            if (statut != HttpStatusCode.OK) return LectureCarte.Absent(Prefixe + "statut " + (int)statut + ", corps reçu : " + corps);
-            try { return LectureCarte.De(Carte(LecteurJson.LireObjet(corps))); }
+            if (statut != HttpStatusCode.OK) return LectureCarte.Absent(Prefixe + "statut " + (int)statut + ", corps reçu : " + Encoding.UTF8.GetString(corps));
+            // La même réponse rend la même lecture : rouverte sur le même monde, la carte ne relit ni ne relève rien (`CarteDessinee`).
+            if (DEJA.De(corps) is CarteLue pareille) return LectureCarte.De(pareille);
+            try { return LectureCarte.De(DEJA.Garder(corps, Carte(LecteurJson.LireObjet(Encoding.UTF8.GetString(corps))))); }
             catch (ErreurJson erreur) { return LectureCarte.Absent(Prefixe + "JSON invalide à la position " + erreur.Position + " (" + erreur.Message + ")"); }
             catch (CleRefusee refus) { return LectureCarte.Absent(Prefixe + refus.Message); }
         }

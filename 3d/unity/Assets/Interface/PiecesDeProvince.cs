@@ -40,12 +40,13 @@ namespace Forge.Interface
         // La vue du bourg, et à son pied les armes et le nom de son pays, la maison qui le tient, et les écus des autres pays de la province.
         internal sealed class VueDeProvince
         {
-            internal const float HAUTEUR = 188; const float ECU = 46, PETIT_ECU = 22; const int AUTRES = 6;
+            // `OMBRE` : d'où, depuis le bas, l'image s'assombrit : assez haut pour que le nom du pays se lise sur un sable clair ou sur la neige.
+            internal const float HAUTEUR = 188; const float ECU = 46, PETIT_ECU = 22, OMBRE = 124; const int AUTRES = 6;
             internal readonly RectTransform Cadre; readonly RawImage ecu; readonly Text pays, maison; readonly Infobulle bulle; readonly List<(RawImage image, Infobulle bulle)> autres = new List<(RawImage, Infobulle)>(); readonly float largeur;
             internal VueDeProvince(RectTransform parent, float largeur, PhotosDeProvince photos)
             {
                 this.largeur = largeur; Cadre = SocleInterface.Cadre(parent, "Vue de la province", 0, 0, largeur, HAUTEUR); Pieces.Habiller(Cadre, Plaque.Rail, true); bulle = Cadre.gameObject.AddComponent<Infobulle>(); var image = Fenetre(Cadre, 1); photos?.Vue(image);
-                var ombre = Pieces.Couvrir(Cadre, "Ombre", 1, HAUTEUR - 84, 1, 1); Pieces.Habiller(ombre, Plaque.Voile); float haut = ECU * Blasons.PROPORTION; ecu = Signe(Cadre, "Écu", 10, HAUTEUR - 9 - haut, ECU, haut);
+                var ombre = Pieces.Couvrir(Cadre, "Ombre", 1, HAUTEUR - OMBRE, 1, 1); Pieces.Habiller(ombre, Plaque.Voile); float haut = ECU * Blasons.PROPORTION; ecu = Signe(Cadre, "Écu", 10, HAUTEUR - 9 - haut, ECU, haut);
                 pays = Pieces.Ecrire(Cadre, "Pays", "", ECU + 20, HAUTEUR - 54, 0, 26, Pieces.GRAND, Ton.Titre, serif: true); maison = Pieces.Ecrire(Cadre, "Maison", "", ECU + 20, HAUTEUR - 30, 0, 18, 13); foreach (var t in new[] { pays, maison }) { var o = t.gameObject.AddComponent<Shadow>(); o.effectColor = new Color(0, 0, 0, .8f); o.effectDistance = new Vector2(1, -1); }
             }
             internal void Ecrire(string duPays, string deLaMaison, Texture armes, Bulle dit, IReadOnlyList<(Texture ecu, Bulle dit)> desAutres)

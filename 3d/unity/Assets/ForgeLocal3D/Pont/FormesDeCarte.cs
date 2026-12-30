@@ -3,6 +3,30 @@ using System.Collections.Generic;
 using UnityEngine;
 
 namespace Forge.Pont {
+    // Le regard d'une caméra sur ce qui est posé sous une racine (sur le monde, sans racine), lu une fois par image : où un point est à l'écran, à quelle profondeur, et ce qu'un pixel y couvre de km. Les
+    // mêmes calculs que `Camera.WorldToScreenPoint` et `FormesDeCarte.KmParPixel`, sans interroger la caméra pour chacun des noms et des villes que la carte règle à chaque image.
+    public readonly struct Regard {
+        private readonly Matrix4x4 versLEcran; private readonly Vector4 profond; private readonly float parKm, pres;
+        // Ce que la caméra peint de l'écran, en pixels.
+        public readonly Rect Ecran; public readonly int Hauteur;
+        public Regard(Camera camera, Transform racine) {
+            Ecran = camera.pixelRect; Hauteur = camera.pixelHeight; Matrix4x4 devant = racine != null ? camera.worldToCameraMatrix * racine.localToWorldMatrix : camera.worldToCameraMatrix; profond = -devant.GetRow(2);
+            versLEcran = Matrix4x4.TRS(Ecran.center, Quaternion.identity, new Vector3(Ecran.width / 2f, Ecran.height / 2f, 1f)) * camera.projectionMatrix * devant;
+            bool plate = camera.orthographic; pres = plate ? float.NegativeInfinity : camera.nearClipPlane;
+            parKm = 2f * (plate ? camera.orthographicSize : Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad / 2f)) / Hauteur; perspective = !plate;
+        }
+        private readonly bool perspective;
+        // À quelle distance devant la caméra, le long de son regard ; négative derrière elle.
+        public float Profondeur(Vector3 p) => profond.x * p.x + profond.y * p.y + profond.z * p.z + profond.w;
+        // Sa place à l'écran, en pixels, et sa profondeur en z.
+        public Vector3 Place(Vector3 p) {
+            float w = versLEcran.m30 * p.x + versLEcran.m31 * p.y + versLEcran.m32 * p.z + versLEcran.m33;
+            return new Vector3((versLEcran.m00 * p.x + versLEcran.m01 * p.y + versLEcran.m02 * p.z + versLEcran.m03) / w, (versLEcran.m10 * p.x + versLEcran.m11 * p.y + versLEcran.m12 * p.z + versLEcran.m13) / w, Profondeur(p));
+        }
+        // Ce qu'un pixel couvre de km là où est ce point ; 0 derrière la caméra.
+        public float KmParPixel(Vector3 p) { if (!perspective) return parKm; float loin = Profondeur(p); return loin <= pres ? 0f : loin * parKm; }
+    }
+
     // Les petites formes posées sur la carte, faites par le code : le disque d'une ville sur la carte de la population, et la marque d'un lieu d'où l'on part. Un seul maillage par
     // forme, à facettes, en km de la carte, son centre au pied ; son bord sombre le détache du terrain et descend sous lui pour cacher la pente.
     // La couleur est par sommet, donnée telle quelle ; une couleur absente dit une part teintée, dont les sommets, d'alpha 1, prennent la teinte du matériau. Du décor : aucune

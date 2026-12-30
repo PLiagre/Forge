@@ -11,11 +11,21 @@ namespace Forge.Pont {
     public sealed class MatiereDuSol {
         public TerrainDeCarte Terrain; public EauxDeCarte Eaux; public ClimatDeCarte Climat; public CouvertDeCarte Couvert; public PaysageLu Paysage; public PlanDeBourg[] Bourgs; public BatisDeCarte Batis; public Vector4[] Villages;
         internal List<(int largeur, int hauteur, ushort[] cotes)> Niveaux; internal byte[] Ombres; internal int LargeurDesOmbres, HauteurDesOmbres;
+        // Les réponses dont tout cela est fait.
+        internal CarteLue Carte; internal FormesLues Formes; internal AtlasLu Atlas;
         // La montée de la lumière qui porte les ombres, en mètres par mètre de vrai relief : assez basse pour qu'une vallée des Alpes ait un versant à l'ombre.
         private const double MONTEE_DE_LA_LUMIERE = 0.2;
 
+        // Est-ce la terre que ces réponses disent ? Les mêmes octets servis rendent les mêmes objets (`DejaLu`). Une terre nue ne se garde pas : son paysage peut être revenu.
+        internal bool Vient(CarteLue carte, FormesLues formes, AtlasLu atlas) => ReferenceEquals(Carte, carte) && ReferenceEquals(Formes, formes) && ReferenceEquals(Atlas, atlas) && carte != null && formes != null && atlas != null && Couvert != null;
+        // La même terre à un autre jour : le relief, les eaux et le climat restent, et seuls se refont le couvert et les bourgs des lieux que ce paysage change.
+        internal MatiereDuSol Au(PaysageLu paysage) {
+            var m = (MatiereDuSol)MemberwiseClone(); m.Paysage = paysage; Couvert.Partager(paysage, Carte); m.Villages = DessinsDeCarte.Villages(Terrain, Carte, paysage);
+            if (Batis != null) m.Bourgs = PlanDeBourg.Dresser(Terrain, Carte, Eaux, paysage, Batis, Bourgs); return m;
+        }
+
         public static MatiereDuSol Preparer(TerrainDeCarte terrain, CarteLue carte, AtlasLu atlas, PaysageLu paysage, BatisDeCarte batis = null) {
-            var m = new MatiereDuSol { Terrain = terrain, Paysage = paysage, Batis = batis }; var relief = Task.Run(() => { m.Niveaux = terrain.Relief.Niveaux(); m.Ombres = terrain.Relief.Ombres(m.Niveaux, MONTEE_DE_LA_LUMIERE, out m.LargeurDesOmbres, out m.HauteurDesOmbres); });
+            var m = new MatiereDuSol { Terrain = terrain, Paysage = paysage, Batis = batis, Carte = carte, Atlas = atlas }; var relief = Task.Run(() => { m.Niveaux = terrain.Relief.Niveaux(); m.Ombres = terrain.Relief.Ombres(m.Niveaux, MONTEE_DE_LA_LUMIERE, out m.LargeurDesOmbres, out m.HauteurDesOmbres); });
             var hasard = Task.Run(() => BruitDeCarte.Octets); if (atlas != null) m.Eaux = EauxDeCarte.Ranger(terrain, atlas.Cours, atlas.Lacs);
             if (paysage != null) { m.Climat = ClimatDeCarte.Etendre(terrain, carte, paysage); m.Eaux ??= EauxDeCarte.Ranger(terrain, Array.Empty<CoursDeLAtlas>(), Array.Empty<LacDeLAtlas>()); m.Couvert = CouvertDeCarte.Couvrir(terrain, carte, m.Eaux, m.Climat, paysage); m.Villages = DessinsDeCarte.Villages(terrain, carte, paysage); if (batis != null) m.Bourgs = PlanDeBourg.Dresser(terrain, carte, m.Eaux, paysage, batis); }
             relief.Wait(); hasard.Wait(); return m;
@@ -40,7 +50,7 @@ namespace Forge.Pont {
         public const int COUCHE = 30;
         public const int MAILLES_EN_LARGEUR = 640, MAILLES_EN_HAUTEUR = 400; private const float PAS_DE_BASE_KM = 0.125f, GLISSE_DEPUIS = 0.75f, LOIN_KM = 60000f;
         private static readonly float CIME_KM = ReliefDeCarte.METRES_PLEINS / 1000f * RELEVEMENT;
-        private static readonly Vector2[] COINS = { Vector2.zero, Vector2.right, Vector2.up, Vector2.one };
+        private static readonly Vector2[] COINS = { Vector2.zero, Vector2.right, Vector2.up, Vector2.one }; private static readonly float[] NIVEAUX = { 0f, CIME_KM };
         private static readonly int GRILLE = Shader.PropertyToID("_TerreGrille"), VUE = Shader.PropertyToID("_TerreVue"), DATE = Shader.PropertyToID("_TerreDate"), ETAT = Shader.PropertyToID("_TerreEtat"), SEULE = Shader.PropertyToID("_TerreSeule"), BOURG = Shader.PropertyToID("_TerreBourg"), CERCLES = Shader.PropertyToID("_TerreCercles"), CHOISIS = Shader.PropertyToID("_TerreChoisis"), TRAITS = Shader.PropertyToID("_TerreTraits"), FEUILLE = Shader.PropertyToID("_TerreFeuille"), PAPIER = Shader.PropertyToID("_TerrePapier"), ENCRE = Shader.PropertyToID("_TerreEncre");
         private static SolDeCarte lie; // le sol dont les grilles sont celles des shaders
         private static readonly Vector4[] SANS_MATIERE = new Vector4[DecorDeCarte.MATIERES.Length];
@@ -96,6 +106,17 @@ namespace Forge.Pont {
         // rayon, tenu à une taille lisible, et 1 pour les montrer.
         private readonly Vector4[] cercles = new Vector4[2];
         internal void Cercler(int lequel, Vector2? centre, float rayon) { cercles[lequel] = centre is Vector2 c ? new Vector4(c.x, c.y, rayon, 1f) : Vector4.zero; if (lie == this) Shader.SetGlobalVectorArray(CERCLES, cercles); }
+        // Sur la feuille de papier, les dessins couvrent le sol et ce que l'écran y trace : le même maillage se dessine alors une fois de plus, après eux, et ne porte que ces
+        // traits et les frontières. Sa matière prend à chaque image les réglages de celle du sol.
+        public const string SHADER_DES_TRAITS = "Forge/TraitDeCarte"; private Material duSol, traits;
+        internal void Peindre(Material matiereDuSol) {
+            duSol = matiereDuSol; Shader dessus = Resources.Load<Shader>(SHADER_DES_TRAITS); if (dessus == null) { Debug.LogWarning("CARTE : shader " + SHADER_DES_TRAITS + " absent : de loin, ce que l'écran trace ne se voit pas"); return; }
+            traits = new Material(dessus) { name = "Traits de la carte" }; crees.Add(traits);
+        }
+        private void TracerParDessus(Camera camera) {
+            if (traits == null) return; traits.CopyPropertiesFromMaterial(duSol);
+            Graphics.RenderMesh(new RenderParams(traits) { worldBounds = new Bounds(carte.position, Vector3.one * 1e5f), camera = camera, layer = COUCHE, shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false }, Grille, 0, carte.localToWorldMatrix);
+        }
         // Un paysage relu : le couvert et les bourgs qu'il change, sans rien refaire du relief ni des eaux.
         internal void Repeupler(CouvertDeCarte couvert, PlanDeBourg[] plans, Vector4[] villages) { if (couvert != null) Couvrir(null, couvert); Bourgs?.Poser(plans); if (villages != null) Dessins?.Loger(villages); if (lie == this) lie = null; }
         public void Dispose() {
@@ -164,7 +185,7 @@ namespace Forge.Pont {
             var (vue, demi) = Regler(camera); CommandBuffer ordres = ombrage.Cadrer(camera, carte.worldToLocalMatrix, demi, HauteurDessinee); bool seule = Seule(camera), boisee = lieux != null && (Boisee || seule), batie = lieux != null && (Batie || seule);
             BourgsDeCarte.Lot bourgs = batie ? Bourgs?.Voir(camera, vue, demi) : null;
             if (ordres != null) { if (boisee) arbres?.Porter(ordres, vue, demi); arbres?.PorterLesPlants(ordres, bourgs, demi); if (batie) Bourgs?.Porter(ordres, camera, vue, demi); if (!seule) Dressees?.Invoke(ordres); ombrage.Prendre(contexte); }
-            if (!seule && lieux != null) Dessins?.Dessiner(camera, vue, demi, Feuille(demi), Boisee, carte);
+            if (!seule && lieux != null) { float feuille = Feuille(demi); Dessins?.Dessiner(camera, vue, demi, feuille, Boisee, carte); if (feuille > 0f) TracerParDessus(camera); }
             if (boisee) arbres?.Dessiner(camera, vue, demi, carte); arbres?.DessinerLesPlants(camera, bourgs, demi, carte); if (batie) Bourgs?.Dessiner(camera, vue, demi, 2f * demi / Mathf.Max(1, camera.pixelHeight), carte);
         }
         private float HauteurDessinee(float x, float z) => terrain.Altitude(x, z) * RELEVEMENT / 1000f;
@@ -176,7 +197,7 @@ namespace Forge.Pont {
             Matrix4x4 versLaCarte = carte.worldToLocalMatrix; Vector2 bas = Vector2.positiveInfinity, haut = Vector2.negativeInfinity;
             foreach (Vector2 coin in COINS) {
                 Ray rayon = camera.ViewportPointToRay(coin); Vector3 o = versLaCarte.MultiplyPoint3x4(rayon.origin), d = versLaCarte.MultiplyVector(rayon.direction).normalized;
-                foreach (float niveau in new[] { 0f, CIME_KM }) {
+                foreach (float niveau in NIVEAUX) {
                     float t = d.y < -1e-3f ? Mathf.Clamp((niveau - o.y) / d.y, 0f, LOIN_KM) : LOIN_KM; var p = new Vector2(o.x + d.x * t, o.z + d.z * t); bas = Vector2.Min(bas, p); haut = Vector2.Max(haut, p);
                 }
             }

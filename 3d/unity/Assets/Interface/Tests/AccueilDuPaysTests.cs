@@ -238,6 +238,14 @@ namespace Forge.Interface.Tests
             Assert.That(jours, Is.EqualTo(1), "un refus joue un jour"); Assert.That(accueil.TexteDeLEtat, Does.StartWith("Demande refusée : ")); Assert.That(JugesDeLEcran.Montre(toile.transform, accueil.TexteDeLEtat), Is.True, "le refus ne se lit pas à l'écran"); JugesDeLEcran.Juger(toile.transform, "seigneurie-1");
         }
 
+        // La fenêtre grandit, le monde en pause : rien d'autre ne réveille l'accueil, et la largeur d'un texte change avec l'échelle de l'écran.
+        [Test] public async Task A_une_autre_echelle_l_accueil_se_mesure_a_neuf()
+        {
+            var ecran = toile.GetComponent<Canvas>(); ecran.scaleFactor = 1 / 3f; await Lu(); accueil.Designer(200); Afficher(); Assert.That(DefautsDeLEcran.Debordent(toile.transform), Is.Empty);
+            ecran.scaleFactor = 1; Assert.That(DefautsDeLEcran.Debordent(toile.transform), Is.Not.Empty, "échantillon vide : ces textes gardent leur largeur d'une échelle à l'autre");
+            accueil.Afficher(); Assert.That(DefautsDeLEcran.Debordent(toile.transform), Is.Empty);
+        }
+
         [Test] public async Task Un_pays_que_le_monde_ne_propose_pas_garde_Commencer_grise_avec_sa_raison()
         {
             await Lu(); lectures.Clear(); accueil.Designer(700); Afficher();

@@ -8,6 +8,7 @@ from dataclasses import dataclass, replace
 import gc
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import io
 import json
 import math
 import random
@@ -50,7 +51,8 @@ from sim.villes_3d import charger_villes_3d
 from sim.intentions import IntentionRefusee, TYPE_TRACER_ROUTE, TYPE_DECOUPER_PARCELLE, TYPE_POSER_BATIMENT, TYPE_TRACER_ENCEINTE, TYPE_BATIR_DANS_UNE_PROVINCE, TYPE_FIXER_PART, TYPE_OUVRIR_GRENIER, TYPE_FERMER_UNE_PROVINCE, TYPE_REPONDRE_EVENEMENT, TYPE_DECLARER_GUERRE, TYPE_LEVER_ARMEE, TYPE_MARCHER, TYPE_ASSIEGER, TYPE_RENVOYER_ARMEE, TYPE_PROPOSER_PAIX, TYPE_ACCEPTER_PAIX, TYPE_REFUSER_PAIX, TYPE_DONNER_UNE_CONSIGNE, TYPES_DE_BATAILLE, TYPES_DE_LA_CITE, recevoir_intention
 from sim.maisons import charger_maisons
 from sim.maisons_servies import (
-    MaisonInconnue, MatiereMaisons, avec_les_sources, document_de_maison, liste_des_maisons, matiere_des_maisons,
+    MaisonInconnue, MatiereMaisons, _nom_de_maison, avec_les_sources, document_de_maison, liste_des_maisons,
+    matiere_des_maisons,
 )
 from sim.noms import noms_depuis_monde, sources_des_noms
 from sim.armes import document_des_armes
@@ -59,6 +61,11 @@ from sim.flux import flux_des_lieux
 from sim.formes import FormesInvalides, document_des_formes
 from sim.model import copier_panier, lire_habitants_par_metier, lire_stock_marchandise, ecrire_stock_marchandise
 from sim.lieux import partager, surfaces_des_lieux
+from sim import sauvegarde
+from sim.parties import (
+    NomInvalide, PartieInconnue, Parties, dossier_du_joueur, est_une_marque, fiche_servie, identifiant_de, maintenant,
+    marque_neuve, nom_valide,
+)
 from sim.puissances import PuissanceInvalide, charger_table
 from sim.seigneuries import SeigneurieInconnue, charger_seigneuries, fiche_de_seigneurie
 from sim.places import bourgs_et_maitres, origine_des_places, places_du_monde
@@ -78,6 +85,17 @@ DEFAULT_JOURS_PAR_SECONDE = 1.0
 BUDGET_TICK_MS = 100
 MILLISECONDES_PAR_SECONDE = 1000
 SERVICE_HOST = "127.0.0.1"
+# Quitter ne perd jamais plus d'un mois.
+JOURS_ENTRE_DEUX_SAUVEGARDES = 30
+NOM_DES_AUTOMATIQUES = "Sauvegarde automatique"
+# Ce qu'on attend, à la fermeture, d'une sauvegarde automatique en train de s'écrire.
+DELAI_DE_LA_DERNIERE_ECRITURE_S = 5
+_PARTIE_IMPOSSIBLE = "Cette partie ne se reprend pas : son monde ne se publie pas."
+_PARTIE_ABIMEE = "Ce fichier de partie est abîmé ou incomplet."
+# Ce que l'interpréteur tient déjà hors du ramasse-miettes avant qu'on y fige quoi que ce soit : pas toujours zéro.
+_FIGES_D_ORIGINE = gc.get_freeze_count()
+# Ce qu'une reprise remplace, outre ce que le service a lu du monde.
+_REPRIS = ("world", "rng", "releve", "ia", "partie", "_epoque", "_carte_figee", "_formes_figees")
 
 _CHAMPS_ETAT = ("population", "stocks", "hunger_ticks", "food_deficit_kg")
 
@@ -391,6 +409,8 @@ class EtatPublie:
     duree_dernier_jour_ms: float = -1
     # La bataille qui retient le jour, ou None.
     bataille: int | None = None
+    # Le monde servi qui l'a publié : il change à la reprise d'une partie.
+    epoque: int = 0
 
 
 _TYPES_DE_GUERRE = (TYPE_DECLARER_GUERRE, TYPE_LEVER_ARMEE, TYPE_MARCHER, TYPE_ASSIEGER, TYPE_RENVOYER_ARMEE,
@@ -423,6 +443,8 @@ class ServeurMonde(ThreadingHTTPServer):
         jours_par_seconde: float,
         ia: bool = False,
         epreuve: bool = False,
+        parties: Parties | None = None,
+        sauver_seul: bool = False,
     ):
         super().__init__(adresse, RequetesMonde)
         self.world = World.charger(rng_seed=seed)
@@ -430,41 +452,35 @@ class ServeurMonde(ThreadingHTTPServer):
         self.ia = ia
         self.epreuve = epreuve
         self.releve = []
-        # (monde, liste) : la liste des maisons de l'IA, calculée une fois par
-        # monde servi ; refaite si le monde servi change d'objet.
-        self._maisons_ia = None
-        # (monde, listes de noms, table des puissances, puissance de chaque cellule) : ce que les noms
-        # lisent hors des maîtres, lu une fois par monde servi.
-        self._sources_noms = None
-        # (monde, sources des pays) : les tables et la vue que les pays de `/terres` lisent, une fois par monde servi.
-        self._sources_pays = None
+        self.partie = marque_neuve()  # l'identité de la partie : sauvée et reprise, hors du monde et de son hasard
+        self.parties = parties  # None : ce service ne garde aucune partie
+        self.sauver_seul = sauver_seul
+        self._epoque = 0  # monte à chaque reprise
+        self._sauvee_au_tick = self.world.ticks_ecoules  # le jour d'où se comptent ceux de la sauvegarde automatique
+        self._ecriture = None  # le fil de la sauvegarde automatique en cours d'écriture
+        self._derniere_automatique = None  # son tick, quand elle est écrite
+        self._erreur_automatique = None
         self._villes_3d = None  # la donnée des villes bâties en 3D, lue à la première lecture de `/jouables`
-        self._pays_du_tick = (None, {})
-        self._rejouees = {}  # les dernières batailles finies rejouées, sous le verrou du tick
         self.verrou_tick = threading.Lock()
         self.verrou_carte = threading.Lock()
         self.verrou_formes = threading.Lock()
         self.verrou_atlas = threading.Lock()
-        self.verrou_base = threading.Lock()
+        # Réentrant : une reprise le tient pendant qu'elle remplace le monde et publie, ce qui le reprend.
+        self.verrou_base = threading.RLock()
         self.verrou_maisons = threading.Lock()
-        self._bases = {}
-        self._rues_de_base = {}
-        self._sites = {}
-        self._occupations_base = {}
+        # Figés à la première lecture, de la carte, des tables et des ancres des bourgs.
         self._carte_figee = None
         self._formes_figees = None  # les octets de `/formes`, calculés à la première lecture
         self._atlas_figee = None  # les octets de `/atlas`, calculés à la première lecture
         self._armes_figees = None  # les octets de `/armes`, lus à la première lecture
-        self._places = None  # (maîtres des bourgs, places des lieux) : relu tant que les maîtres ne changent pas
-        self._terres = None  # (maîtres et suzerains, noms, document différé des terres et pays, pays des lieux, pays servis) : refait quand l'un change
-        self._terres_du_paysage = None  # (monde, terre de chaque cellule) : lue une fois par monde servi
-        self._bati = None  # ((noms, maisons), bâti de chaque lieu) : refait quand un nom ou un siège change
         self.condition_vitesse = threading.Condition()
         self._generation_vitesse = 0
         self._arret_horloge = False
         self._tick_en_cours = False
         self._signature_noms = lambda: (self.world.maisons, [(cid, c.area_km2, [(l.rang, l.maitre) for l in c.lieux]) for cid, c in sorted(self.world.cells.items())])
-        self._empreinte_noms = self._signature_noms(); self._noms = noms_depuis_monde(self.world, *self._sources_des_noms(), places=self._places_des_lieux())
+        avant = set(vars(self))
+        self._relire_le_monde()
+        self._lus_du_monde = tuple(sorted(set(vars(self)) - avant))
         self.etat_publie = self._construire_etat(jours_par_seconde, -1)
         self._fil_horloge = threading.Thread(
             target=self._faire_avancer_horloge,
@@ -473,17 +489,46 @@ class ServeurMonde(ThreadingHTTPServer):
         )
         self._fil_horloge.start()
 
+    def _relire_le_monde(self) -> None:
+        """Remet à neuf tout ce que le service a lu du monde servi, à l'ouverture et à la reprise d'une partie. Chaque
+        valeur est un objet neuf : une reprise qui échoue remet les anciens."""
+        # (monde, liste) : la liste des maisons de l'IA, calculée une fois par
+        # monde servi ; refaite si le monde servi change d'objet.
+        self._maisons_ia = None
+        # (monde, listes de noms, table des puissances, puissance de chaque cellule) : ce que les noms
+        # lisent hors des maîtres, lu une fois par monde servi.
+        self._sources_noms = None
+        # (monde, sources des pays) : les tables et la vue que les pays de `/terres` lisent, une fois par monde servi.
+        self._sources_pays = None
+        self._pays_du_tick = (None, {})
+        self._rejouees = {}  # les dernières batailles finies rejouées, sous le verrou du tick
+        self._bases = {}
+        self._rues_de_base = {}
+        self._sites = {}
+        self._occupations_base = {}
+        self._places = None  # (maîtres des bourgs, places des lieux) : relu tant que les maîtres ne changent pas
+        self._terres = None  # (maîtres et suzerains, noms, document différé des terres et pays, pays des lieux, pays servis) : refait quand l'un change
+        self._terres_du_paysage = None  # (monde, terre de chaque cellule) : lue une fois par monde servi
+        self._bati = None  # ((noms, maisons), bâti de chaque lieu) : refait quand un nom ou un siège change
+        self._empreinte_noms = self._signature_noms(); self._noms = noms_depuis_monde(self.world, *self._sources_des_noms(), places=self._places_des_lieux())
+
     def carte_figee(self):
         """Publie une seule fois la géométrie et les tables, à la première lecture."""
-        if self._carte_figee is None:
+        figee = self._carte_figee
+        if figee is None:
             with self.verrou_carte:
-                if self._carte_figee is None:
+                figee = self._carte_figee
+                if figee is None:
                     table = charger_table()
                     maisons = charger_maisons()
                     seigneuries = charger_seigneuries(table=table)
-                    document, vue = document_carte(self.world, table=table, maisons=maisons)
-                    self._carte_figee = (_serialiser(document), vue, seigneuries, table, maisons)
-        return self._carte_figee
+                    monde = self.world
+                    document, vue = document_carte(monde, table=table, maisons=maisons)
+                    figee = (_serialiser(document), vue, seigneuries, table, maisons)
+                    # Une partie reprise pendant le calcul, d'autres ancres : il ne se garde pas.
+                    if monde.ancres_des_bourgs == self.world.ancres_des_bourgs:
+                        self._carte_figee = figee
+        return figee
 
     def formes_figees(self) -> bytes:
         """Publie une seule fois les contours des cellules et des lieux, à la première lecture.
@@ -491,13 +536,19 @@ class ServeurMonde(ThreadingHTTPServer):
         Les places se lisent sous le verrou du tick, qui reste court ; le calcul, long, se fait
         hors de lui : le tick ne lit jamais les contours.
         """
-        if self._formes_figees is None:
+        figees = self._formes_figees
+        if figees is None:
             with self.verrou_formes:
-                if self._formes_figees is None:
+                figees = self._formes_figees
+                if figees is None:
                     with self.verrou_tick:
-                        places = places_du_monde(self.world)
-                    self._formes_figees = _serialiser(document_des_formes(self.world, places))
-        return self._formes_figees
+                        monde = self.world
+                        places = places_du_monde(monde)
+                    figees = _serialiser(document_des_formes(monde, places))
+                    # Une partie reprise pendant le calcul, d'autres ancres : il ne se garde pas.
+                    if monde.ancres_des_bourgs == self.world.ancres_des_bourgs:
+                        self._formes_figees = figees
+        return figees
 
     def atlas_figee(self) -> bytes:
         """Publie une seule fois les noms de l'atlas, à la première lecture, sous un verrou propre.
@@ -522,6 +573,7 @@ class ServeurMonde(ThreadingHTTPServer):
     def octets_plan(self, etat, cell_id):
         """Assemble les octets figés de la base et ceux du plan publié."""
         with self.verrou_base:
+            etat = self._du_monde_servi(etat)
             self._preparer_base(cell_id)
             octets = etat.plans[cell_id]
             if not octets.startswith(b'{"base":'):
@@ -552,8 +604,13 @@ class ServeurMonde(ThreadingHTTPServer):
     def octets_occupation(self, etat, cell_id):
         """Assemble la base immuable et les comptes copiés à la publication."""
         with self.verrou_base:
+            etat = self._du_monde_servi(etat)
             self._preparer_base(cell_id)
             return self._occupations_base[cell_id] + etat.occupations[cell_id][1:]
+
+    def _du_monde_servi(self, etat: EtatPublie) -> EtatPublie:
+        """Sous verrou_base : une lecture commencée avant une reprise ne mêle pas son état à la base du monde neuf."""
+        return etat if etat.epoque == self._epoque else self.etat_publie
 
     def document_departs(self):
         """Lit les fiches actuelles et leur date sous le même verrou que les intentions."""
@@ -744,6 +801,7 @@ class ServeurMonde(ThreadingHTTPServer):
         matiere = matiere_des_maisons(self.world, noms, places)
         retiennent = rencontres.batailles_qui_retiennent(self.world)
         return EtatPublie(
+            epoque=self._epoque,
             bataille=retiennent[0].identifiant if retiennent else None,
             monde=monde,
             lieux=lieux,
@@ -972,11 +1030,123 @@ class ServeurMonde(ThreadingHTTPServer):
                         time.perf_counter() - debut
                     ) * MILLISECONDES_PAR_SECONDE)
                     self.etat_publie = nouvel_etat
+                self._sauver_seule_apres_le_jour()
                 return nouvel_etat
             finally:
                 with self.condition_vitesse:
                     self._tick_en_cours = False
                     self.condition_vitesse.notify_all()
+
+    def _prendre_la_partie(self, identifiant, nom, automatique) -> tuple:
+        """Sous verrou_tick : l'état du monde et du service en un pickle, et sa fiche."""
+        capture = sauvegarde.capturer(self.world, {
+            "rng": self.rng, "releve": self.releve, "ia": self.ia,
+            "jours_par_seconde": self.etat_publie.jours_par_seconde, "partie": self.partie,
+        })
+        joueur = self.world.maison_du_joueur
+        maison = next((m for m in self.world.maisons if m.id == joueur), None)
+        return capture, {
+            "id": identifiant, "nom": nom, "automatique": automatique, "partie": self.partie,
+            "tick": self.world.ticks_ecoules, "date": self.world.date_simulation,
+            "maison": None if maison is None else {"id": joueur, "nom": _nom_de_maison(self.etat_publie.maisons, maison)},
+            "graine": self.world.graine, "ia": self.ia, "jours_par_seconde": self.etat_publie.jours_par_seconde,
+            "ecrite_le": maintenant(),
+        }
+
+    def sauver_la_partie(self, nom) -> dict:
+        """Écrit la partie sous ce nom et rend sa fiche, le fichier durable. Le jour n'est retenu que le temps de la
+        capture : la compression et l'écriture se font hors du verrou."""
+        nom = nom_valide(nom)
+        identifiant = identifiant_de(nom)
+        with self.verrou_tick:
+            capture, fiche = self._prendre_la_partie(identifiant, nom, False)
+        octets = sauvegarde.emballer(capture, fiche)
+        self.parties.ecrire(identifiant, octets)
+        return fiche_servie(identifiant, fiche, len(octets))
+
+    def reprendre_la_partie(self, identifiant, jours_par_seconde=None) -> tuple:
+        """`(fiche, état publié)` d'une partie reprise, à sa vitesse sauvée sauf `jours_par_seconde`. Un refus laisse
+        la partie en cours telle qu'elle était. La lecture et la relecture se font hors des verrous : la carte et ses
+        dérivés viennent du monde servi."""
+        octets = self.parties.lire(identifiant)
+        monde, service = sauvegarde.relire(octets, socle=self.world)
+        fiche = sauvegarde.lire_entete(io.BytesIO(octets), len(octets))["fiche"]
+        try:
+            rng, releve, ia, vitesse, partie = (
+                service[nom] for nom in ("rng", "releve", "ia", "jours_par_seconde", "partie"))
+            vitesse = _lire_vitesse(vitesse)
+        except (KeyError, ValueError) as erreur:
+            raise sauvegarde.PartieIllisible(_PARTIE_ABIMEE) from erreur
+        if not (isinstance(rng, random.Random) and isinstance(releve, list) and isinstance(ia, bool)
+                and est_une_marque(partie)):
+            raise sauvegarde.PartieIllisible(_PARTIE_ABIMEE)
+        with self.verrou_tick:
+            with self.condition_vitesse, self.verrou_base:
+                avant = {nom: getattr(self, nom) for nom in (*self._lus_du_monde, *_REPRIS)}
+                try:
+                    if monde.ancres_des_bourgs != self.world.ancres_des_bourgs:
+                        self._carte_figee = self._formes_figees = None
+                    self.world, self.rng, self.releve, self.ia, self.partie = monde, rng, releve, ia, partie
+                    self._epoque += 1
+                    self._relire_le_monde()
+                    etat = self._construire_etat(vitesse if jours_par_seconde is None else jours_par_seconde, -1)
+                except Exception as erreur:
+                    for nom, valeur in avant.items():
+                        setattr(self, nom, valeur)
+                    raise sauvegarde.PartieIllisible(_PARTIE_IMPOSSIBLE) from erreur
+                self.etat_publie = etat
+                self._sauvee_au_tick = monde.ticks_ecoules
+                self._generation_vitesse += 1
+                self.condition_vitesse.notify_all()
+        # L'ancien monde n'est plus tenu. Figé hors du ramasse-miettes, il ne se rendrait jamais, et le neuf, non
+        # figé, ralentirait chaque passe.
+        del avant
+        if gc.get_freeze_count() > _FIGES_D_ORIGINE:
+            gc.unfreeze()
+            regler_le_ramasse_miettes()
+        return fiche_servie(identifiant, fiche, len(octets)), etat
+
+    def liste_des_parties(self) -> dict:
+        return {
+            "parties": self.parties.lister(),
+            "automatique": {
+                "active": self.sauver_seul, "tous_les_jours": JOURS_ENTRE_DEUX_SAUVEGARDES,
+                "tick": self._derniere_automatique, "erreur": self._erreur_automatique,
+            },
+        }
+
+    def _sauver_seule_apres_le_jour(self) -> None:
+        """La sauvegarde automatique, sous verrou_tick, après la publication : seule la capture retient le jour,
+        l'écriture a son fil. Rien ici n'arrête le temps ; un échec se réessaie un mois plus tard."""
+        if (not self.sauver_seul or self.parties is None or self._arret_horloge
+                or self.world.maison_du_joueur is None
+                or self.world.ticks_ecoules - self._sauvee_au_tick < JOURS_ENTRE_DEUX_SAUVEGARDES
+                # L'écriture d'avant n'est pas finie : au jour suivant.
+                or (self._ecriture is not None and self._ecriture.is_alive())):
+            return
+        self._sauvee_au_tick = self.world.ticks_ecoules
+        try:
+            capture, fiche = self._prendre_la_partie(None, NOM_DES_AUTOMATIQUES, True)
+            self._ecriture = threading.Thread(
+                target=self._ecrire_automatique, args=(capture, fiche), name="sauvegarde-automatique", daemon=True)
+            self._ecriture.start()
+        except Exception as erreur:
+            self._dire_l_echec(erreur)
+
+    def _ecrire_automatique(self, capture, fiche) -> None:
+        try:
+            fiche["id"] = self.parties.prochaine_automatique(fiche["partie"])
+            self.parties.ecrire(fiche["id"], sauvegarde.emballer(capture, fiche))
+        except Exception as erreur:
+            self._dire_l_echec(erreur)
+        else:
+            self._derniere_automatique = fiche["tick"]
+            self._erreur_automatique = None
+
+    def _dire_l_echec(self, erreur) -> None:
+        cause = erreur.strerror if isinstance(erreur, OSError) and erreur.strerror else erreur
+        self._erreur_automatique = f"La sauvegarde automatique n'a pas pu s'écrire : {cause}"
+        print(self._erreur_automatique, file=sys.stderr, flush=True)
 
     def changer_vitesse(self, jours_par_seconde: float) -> EtatPublie:
         """Laisse finir le tick commencé, publie la vitesse et réveille l'horloge."""
@@ -1029,10 +1199,15 @@ class ServeurMonde(ThreadingHTTPServer):
                 echeance = prochaine_echeance(echeance, 1 / vitesse, time.monotonic())
 
     def server_close(self) -> None:
-        """Réveille le fil démon afin qu'il puisse finir proprement."""
+        """Réveille le fil démon afin qu'il puisse finir proprement, et laisse finir une sauvegarde qui s'écrit."""
         with self.condition_vitesse:
             self._arret_horloge = True
             self.condition_vitesse.notify_all()
+        # Le jour en cours lance peut-être la sienne : on le laisse finir avant de la chercher.
+        if self.verrou_tick.acquire(timeout=DELAI_DE_LA_DERNIERE_ECRITURE_S):
+            self.verrou_tick.release()
+        if self._ecriture is not None and self._ecriture.is_alive():
+            self._ecriture.join(DELAI_DE_LA_DERNIERE_ECRITURE_S)
         super().server_close()
 
 
@@ -1068,9 +1243,55 @@ class RequetesMonde(BaseHTTPRequestHandler):
             "bataille": etat.bataille,
         }
 
+    def _repondre_aux_parties(self, cible) -> None:
+        """`/parties` : lister, sauver, reprendre et effacer les parties du joueur."""
+        serveur = self.server
+        if serveur.parties is None:
+            self._refuser(HTTPStatus.NOT_FOUND, "ce service ne garde aucune partie : lancer le service du jeu")
+            return
+        requete = parse_qs(cible.query, keep_blank_values=True)
+        seule = {cle: valeurs[0] for cle, valeurs in requete.items() if len(valeurs) == 1}
+        voulu = {"/parties/sauver": "nom", "/parties/reprendre": "id", "/parties/effacer": "id"}.get(cible.path)
+        if voulu is not None and voulu not in seule:
+            self._refuser(HTTPStatus.BAD_REQUEST,
+                          f"paramètre {voulu} invalide : reçu {requete.get(voulu)!r}, attendu une seule valeur")
+            return
+        try:
+            if cible.path == "/parties":
+                self._repondre(HTTPStatus.OK, serveur.liste_des_parties())
+            elif cible.path == "/parties/sauver":
+                self._repondre(HTTPStatus.OK, {"partie": serveur.sauver_la_partie(seule["nom"])})
+            elif cible.path == "/parties/effacer":
+                serveur.parties.effacer(seule["id"])
+                self._repondre(HTTPStatus.OK, {"efface": seule["id"]})
+            else:
+                vitesse = None
+                if "jours_par_seconde" in requete:
+                    try:
+                        vitesse = _lire_vitesse(seule.get("jours_par_seconde", requete["jours_par_seconde"]))
+                    except ValueError as exc:
+                        self._refuser(HTTPStatus.BAD_REQUEST, str(exc))
+                        return
+                fiche, etat = serveur.reprendre_la_partie(seule["id"], vitesse)
+                self._repondre(HTTPStatus.OK, {"partie": fiche, "horloge": self._document_horloge(etat)})
+        except NomInvalide as exc:
+            self._refuser(HTTPStatus.BAD_REQUEST, str(exc))
+        except PartieInconnue:
+            self._refuser(HTTPStatus.NOT_FOUND, f"partie inconnue : reçu {seule.get('id')!r}")
+        except sauvegarde.PartieIllisible as exc:
+            self._refuser(HTTPStatus.CONFLICT, str(exc))
+        except sauvegarde.NonSauvable as exc:
+            self._refuser(HTTPStatus.INTERNAL_SERVER_ERROR, f"la partie ne se sauve pas : {exc}")
+        except OSError as exc:
+            self._refuser(HTTPStatus.INTERNAL_SERVER_ERROR,
+                          f"le dossier des parties ne répond pas : {exc.strerror or exc}")
+
     def do_GET(self) -> None:
         cible = urlsplit(self.path)
         etat = self.server.etat_publie
+        if cible.path == "/parties":
+            self._repondre_aux_parties(cible)
+            return
         if cible.path in ("/maisons", "/maison"):
             identifiant = None
             if cible.path == "/maison":
@@ -1488,6 +1709,9 @@ class RequetesMonde(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         cible = urlsplit(self.path)
+        if cible.path in ("/parties/sauver", "/parties/reprendre", "/parties/effacer"):
+            self._repondre_aux_parties(cible)
+            return
         if cible.path in ("/epreuve/bataille", "/epreuve/siege") and self.server.epreuve:
             self._monter_la_guerre(cible)
             return
@@ -1704,6 +1928,9 @@ def main(argv: list[str] | None = None) -> None:
         metavar="J",
         help="journées par mètre d'enceinte, réservé à --epreuve",
     )
+    parser.add_argument("--parties", metavar="DOSSIER", help="où garder les parties ; par défaut, le dossier du joueur")
+    parser.add_argument("--sauver-seul", action="store_true",
+                        help=f"sauvegarde automatique tous les {JOURS_ENTRE_DEUX_SAUVEGARDES} jours")
     brut = sys.argv[1:] if argv is None else list(argv)
     # argparse prendrait « -inf » pour une option : on colle la valeur à son option pour la nommer au refus.
     for i in range(len(brut) - 1):
@@ -1721,6 +1948,8 @@ def main(argv: list[str] | None = None) -> None:
         args.jours_par_seconde,
         ia=args.ia,
         epreuve=args.epreuve,
+        parties=Parties(args.parties or dossier_du_joueur()),
+        sauver_seul=args.sauver_seul,
     )
     regler_le_ramasse_miettes()
     port_reel = serveur.server_address[1]

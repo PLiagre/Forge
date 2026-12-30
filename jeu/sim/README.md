@@ -39,6 +39,16 @@ et `maisons_actives_30j` (maisons ayant déposé un geste accepté pendant les t
 Un refus IA annule ses dépôts : le tick manuel rend 500, l'horloge se met en pause.
 La durée publiée inclut l'IA ; les autres routes gardent leur forme.
 
+`GET /parties` liste les parties du joueur et l'état de la sauvegarde
+automatique ; `POST /parties/sauver?nom=X`, `POST /parties/reprendre?id=X`
+(`&jours_par_seconde=Y` remplace la vitesse sauvée) et
+`POST /parties/effacer?id=X` les écrivent, les reprennent et les effacent.
+`--parties DOSSIER` dit où les garder (défaut : `FORGE_PARTIES`, sinon le
+dossier de données du joueur, jamais le dépôt). `--sauver-seul`, que le lanceur
+du jeu donne, sauve d'elle-même la partie tous les 30 jours une fois une maison
+choisie. Le format et les règles : [`MODELE.md`](MODELE.md), « La partie
+sauvée ».
+
 `POST /intention` reçoit `{"type": "choisir_depart", "seigneurie": ID}`,
 `{"type": "tracer_route", "cell": X, "points": [[0, 0], [40, 0]], "largeur_m": 4}`,
 `{"type": "decouper_parcelle", "cell": X, "rue": 0, "segment": 0,
@@ -108,6 +118,8 @@ constantes, limites — dans [`MODELE.md`](MODELE.md).
 | `sim/__main__.py` | `py -m sim` — lance le monde |
 | `sim/snapshot_export.py` | Photographie cellulaire déterministe (`--snapshot-json`) |
 | `sim/service.py` | Service JSON local du monde courant (`127.0.0.1` uniquement) |
+| `sim/sauvegarde.py` | La partie en octets et retour : version, refus, rien à exécuter d'un fichier |
+| `sim/parties.py` | Les fichiers des parties : dossier du joueur, noms et identifiants, écriture entière ou rien, les trois automatiques |
 | `sim/maisons_servies.py` | Matière publiée et documents des maisons, dérivés sans modifier le monde |
 | `sim/MODELE.md` | Comment le monde fonctionne : formules, constantes, limites |
 

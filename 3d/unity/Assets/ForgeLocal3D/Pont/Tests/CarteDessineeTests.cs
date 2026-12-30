@@ -25,20 +25,21 @@ namespace Forge.Pont.Tests {
         private readonly ConcurrentDictionary<string, int> demandes = new ConcurrentDictionary<string, int>(); // les requêtes reçues, par route
         private int Demandes(string route) => demandes.TryGetValue(route, out int n) ? n : 0;
         private void Oublier() { Interlocked.Exchange(ref requetes, 0); demandes.Clear(); }
+        private readonly ConcurrentDictionary<string, byte[]> autres = new ConcurrentDictionary<string, byte[]>(); // ce que le faux service rend aux autres routes ; sans rien ici, 404
         private HttpListener ecoute; private Thread fil; private GameObject objet; private CarteDessinee carte;
         private static byte[] Fixture => File.ReadAllBytes(Application.dataPath + "/ForgeLocal3D/Pont/Tests/carte-graine0.json");
         private static byte[] formesDuFixture; // les formes d'un lieu par cellule de la fixture, tirées une fois
         private static byte[] FormesDuFixture => formesDuFixture ?? (formesDuFixture = FormesDeTest.UnLieuParCelluleServi(Fixture));
         [SetUp] public void PortLibre() {
             var sonde = new TcpListener(IPAddress.Loopback, 0);
-            sonde.Start(); port = ((IPEndPoint)sonde.LocalEndpoint).Port; sonde.Stop(); Oublier(); statutDesFormes = 200; formes = FormesDuFixture;
+            sonde.Start(); port = ((IPEndPoint)sonde.LocalEndpoint).Port; sonde.Stop(); Oublier(); autres.Clear(); statutDesFormes = 200; formes = FormesDuFixture;
         }
         [TearDown] public void Fermer() {
             if (carte != null) carte.Arreter(); if (objet != null) UnityEngine.Object.DestroyImmediate(objet);
             ecoute?.Close(); ecoute = null; fil?.Join(TimeSpan.FromSeconds(5)); fil = null;
         }
         // Rend toujours la même réponse à `/carte`, et `formes` à `/formes` avec `statutDesFormes`, `lenteur` ms après
-        // avoir compté la requête ; à toute autre route, 404.
+        // avoir compté la requête ; à toute autre route, ce que `autres` lui donne, sinon 404.
         private void Servir(int lenteur, int statut, byte[] carteServie) {
             ecoute = new HttpListener(); ecoute.Prefixes.Add("http://127.0.0.1:" + port + "/"); ecoute.Start();
             HttpListener auditeur = ecoute;
@@ -46,8 +47,8 @@ namespace Forge.Pont.Tests {
                 try { while (true) {
                     HttpListenerContext ctx = auditeur.GetContext();
                     string route = ctx.Request.Url.AbsolutePath; demandes.AddOrUpdate(route, 1, (_, n) => n + 1); Interlocked.Increment(ref requetes); Thread.Sleep(lenteur);
-                    bool desLieux = route == "/formes", connue = desLieux || route == "/carte"; byte[] octets = desLieux ? formes : connue ? carteServie : new byte[0];
-                    ctx.Response.StatusCode = desLieux ? statutDesFormes : connue ? statut : 404; ctx.Response.ContentLength64 = octets.Length;
+                    bool desLieux = route == "/formes", connue = desLieux || route == "/carte", autre = autres.TryGetValue(route, out byte[] rendue); byte[] octets = desLieux ? formes : connue ? carteServie : autre ? rendue : new byte[0];
+                    ctx.Response.StatusCode = desLieux ? statutDesFormes : connue ? statut : autre ? 200 : 404; ctx.Response.ContentLength64 = octets.Length;
                     ctx.Response.OutputStream.Write(octets, 0, octets.Length); ctx.Response.Close();
                 } } catch (Exception) { }
             }) { IsBackground = true };
@@ -398,6 +399,43 @@ namespace Forge.Pont.Tests {
                 string dit = "à " + demi + " km : " + couverts + " places d'eau couvertes sur " + vus + ", " + dessines + " pixels dessinés"; TestContext.Out.WriteLine(dit); Assert.IsTrue(vus > 400 && dessines > COTE * COTE / 40, "échantillon faussé ; " + dit); Assert.LessOrEqual(couverts, vus / 50, "la plume couvre un lac ; " + dit);
             } finally { cam.targetTexture = null; UnityEngine.Object.DestroyImmediate(ecran); }
         }
+        // Ce que le joueur choisit, désigne ou survole se lit par-dessus les dessins de la feuille. La plus haute des terres témoins porte des montagnes partout : chaque trait y garde les
+        // pixels qu'il a sur la même feuille sans un dessin, la terre survolée s'éclaircit avec ses montagnes, et une frontière s'y devine.
+        [TestCase(SolDeCarte.DEMI_DE_LA_FEUILLE_KM)] [TestCase(260f)] [TestCase(450f)] public void Ce_que_l_ecran_trace_se_lit_par_dessus_les_dessins_de_la_feuille(float demi) {
+            const int COTE = 900; var ecran = new RenderTexture(COTE, COTE, 24); objet = new GameObject("Carte du test"); carte = objet.AddComponent<CarteDessinee>(); var cam = new GameObject("Caméra du test").AddComponent<Camera>(); cam.transform.SetParent(objet.transform, false);
+            carte.camera = cam; cam.orthographic = true; cam.orthographicSize = demi; cam.nearClipPlane = 1; cam.farClipPlane = 500; cam.targetTexture = ecran; cam.aspect = 1;
+            try {
+                carte.Montrer(FormesDeTest.CarteOuest, FormesDeTest.FormesOuest, ReliefDeCarte.Lire(ReliefDeCarte.Octets()), null, FormesDeTest.PaysageOuest); carte.Dater(new DateDuMonde(1400, 195), 195); TerrainDeCarte t = carte.Terrain;
+                // La cellule la plus haute, et son lieu le plus haut perché.
+                var places = new List<(int cellule, int lieu, float x, float z, float haut)>();
+                for (int j = 0; j < t.Hauteur; j += 3) for (int i = 0; i < t.Largeur; i += 3) { float x = t.Coin.x + (i + .5f) * t.Pas, z = t.Coin.y + (j + .5f) * t.Pas; int n = t.LieuEn(x, z); if (n != 0) places.Add((t.CelluleDuLieu(n - 1), n - 1, x, z, t.Altitude(x, z))); }
+                var haute = places.GroupBy(p => p.cellule).Where(g => g.Count() > 200).OrderByDescending(g => g.Average(p => p.haut)).First(); int perche = haute.GroupBy(p => p.lieu).Where(g => g.Count() > 10).OrderByDescending(g => g.Average(p => p.haut)).First().Key;
+                long terre = carte.Lue.Cellules[haute.Key].CellId; var milieu = new Vector2(haute.Average(p => p.x), haute.Average(p => p.z)); cam.transform.SetPositionAndRotation(new Vector3(milieu.x, 100, milieu.y), Quaternion.Euler(90, 0, 0));
+                Color[] Rendre() {
+                    Verser(); cam.Render(); var lu = new Texture2D(COTE, COTE, TextureFormat.RGBA32, false); RenderTexture.active = ecran;
+                    try { lu.ReadPixels(new Rect(0, 0, COTE, COTE), 0, 0); lu.Apply(); return lu.GetPixels(); } finally { RenderTexture.active = null; UnityEngine.Object.DestroyImmediate(lu); }
+                }
+                // La feuille, puis la même sans un dessin : une ville y tiendrait toute la place.
+                (Color[] dessinee, Color[] nue) Voir() { carte.Sol.Dessins.Reserver(new Vector3[0]); Color[] dessinee = Rendre(); carte.Sol.Dessins.Reserver(new[] { new Vector3(milieu.x, milieu.y, 1e6f) }); return (dessinee, Rendre()); }
+                var (avec, sans) = Voir(); bool Couvert(int k) => Mathf.Abs(avec[k].grayscale - sans[k].grayscale) > .04f; var dit = new List<string>(); var fautes = new List<string>();
+                // Un trait d'une encre franche : le cœur du trait sur la feuille nue, ce qu'un dessin en couvre, et ce qui s'en voit quand la feuille est dessinée.
+                void Juger(string quoi, Color encre, Action tracer, Action effacer, float lisible = .3f) {
+                    float Franchise(Color c) { float porte = 1f, autre = 0f; for (int b = 0; b < 3; b++) if (encre[b] > .5f) porte = Mathf.Min(porte, c[b]); else autre = Mathf.Max(autre, c[b]); return porte - autre; }
+                    tracer(); var (dessinee, nue) = Voir(); effacer(); int traces = 0, dessous = 0, vus = 0; for (int k = 0; k < nue.Length; k++) if (Franchise(nue[k]) > .5f && Franchise(sans[k]) < .3f) { traces++; if (Couvert(k)) dessous++; if (Franchise(dessinee[k]) > Mathf.Max(lisible, Franchise(avec[k]) + .1f)) vus++; }
+                    string compte = quoi + " : " + vus + " pixels vus sur " + traces + ", dont " + dessous + " sous un dessin"; dit.Add(compte); if (traces < 60 || dessous < traces / 8) fautes.Add("échantillon faussé, " + compte); else if (vus < .97f * traces) fautes.Add(compte);
+                }
+                Juger("le contour de la terre choisie", new Color(1, 0, 1), () => carte.Marquer(terre, new Color(1, 0, 1)), carte.Demarquer);
+                Juger("la bande du pays désigné", new Color(0, 1, 0), () => carte.Designer(terre, new Color(0, 1, 0)), () => carte.Designer(null, Color.white));
+                carte.EncrerLesCercles(new Color(0, 1, 1)); Juger("le cercle du lieu survolé", new Color(0, 1, 1), () => carte.DesignerLeLieu((terre, t.RangDuLieu(perche))), () => carte.DesignerLeLieu(null));
+                Color noir = Color.black, rouge = new Color(1, 0, 0); carte.Encrer(noir, noir, noir, noir); (avec, sans) = Voir(); Juger("les frontières", rouge, () => carte.Encrer(noir, noir, rouge, noir), () => carte.Encrer(noir, noir, noir, noir), .2f);
+                // Ce que gagnent en clarté les pixels de la cellule survolée qu'un dessin couvre, et les mêmes sur la feuille nue.
+                carte.Survoler(terre); var (claire, nueClaire) = Voir(); carte.Survoler(null); double gagne = 0, attendu = 0; int pris = 0;
+                for (int k = 0; k < avec.Length; k++) { if (!Couvert(k)) continue; Vector3 p = cam.ScreenToWorldPoint(new Vector3(k % COTE + .5f, k / COTE + .5f, 100)); int n = t.LieuEn(p.x, p.z); if (n == 0 || t.CelluleDuLieu(n - 1) != haute.Key) continue; pris++; gagne += claire[k].grayscale - avec[k].grayscale; attendu += nueClaire[k].grayscale - sans[k].grayscale; }
+                string clarte = "la terre survolée : " + pris + " pixels dessinés, plus clairs de " + (gagne / Math.Max(1, pris)).ToString("0.000") + ", et de " + (attendu / Math.Max(1, pris)).ToString("0.000") + " sans dessin"; dit.Add(clarte);
+                if (pris < 300 || attendu < .02 * pris) fautes.Add("échantillon faussé, " + clarte); else if (gagne < .6 * attendu) fautes.Add(clarte);
+                TestContext.Out.WriteLine(string.Join("\n", dit)); Assert.IsEmpty(fautes, "à " + demi + " km, les dessins couvrent ce que l'écran trace ; " + string.Join(" ; ", fautes));
+            } finally { cam.targetTexture = null; UnityEngine.Object.DestroyImmediate(ecran); }
+        }
         // Des maisons couvrent-elles cette place, ou son bord ?
         private bool SousUnBourg(float x, float z) => carte.BourgDessineEn(x, z) is (PlanDeBourg plan, float rayon) && (new Vector2(plan.X, plan.Z) - new Vector2(x, z)).magnitude < 1.4f * rayon;
         // Au plus près, les labours d'un finage se voient raie par raie sur la carte politique ; sous un mode, ils se liraient comme des courbes de niveau, et la teinte y est unie.
@@ -514,6 +552,7 @@ namespace Forge.Pont.Tests {
         [Test] public void Le_shader_des_fumees_se_compile_sans_erreur() => Compiler(BourgsDeCarte.SHADER_DES_FUMEES, 1);
         [Test] public void Le_shader_des_abords_des_bourgs_se_compile_sans_erreur() => Compiler(BourgsDeCarte.SHADER_DES_ABORDS, 1);
         [Test] public void Le_shader_des_dessins_a_la_plume_se_compile_sans_erreur() => Compiler(DessinsDeCarte.SHADER, 1);
+        [Test] public void Le_shader_des_traits_de_l_ecran_se_compile_sans_erreur() => Compiler(SolDeCarte.SHADER_DES_TRAITS, 1);
         [Test] public void Le_shader_des_villes_en_miniature_se_compile_sans_erreur() => Compiler(VignettesDeCarte.SHADER, 1);
         [Test] public void Le_shader_des_armees_se_compile_sans_erreur() => Compiler(TroupesDeCarte.SHADER, 4);
         // Le terrain se dessine d'abord ; les noms des pays s'impriment sur lui, sans épreuve de profondeur ; puis viennent
@@ -825,6 +864,23 @@ namespace Forge.Pont.Tests {
             string dossier = Application.dataPath + "/ForgeLocal3D/Pont/Tests/";
             formes = File.ReadAllBytes(dossier + FormesDeTest.FORMES); Servir(0, 200, File.ReadAllBytes(dossier + FormesDeTest.CARTE));
         }
+        // Au retour de la ville, la carte se rouvre sur le même monde : elle le redemande, garde la terre qu'elle avait levée tant que les réponses sont les mêmes,
+        // et n'y pose que le paysage du jour. Une seule réponse qui change, et tout se relève.
+        [Test] public void Rouverte_sur_le_meme_monde_la_carte_ne_refait_que_son_paysage() {
+            string plein = EuropeDeTest.Corps(FormesDeTest.PAYSAGE), vide = System.Text.RegularExpressions.Regex.Replace(plein, "\"maisons\":(\\d+)", m => "\"maisons\":" + int.Parse(m.Groups[1].Value) / 2);
+            vide = System.Text.RegularExpressions.Regex.Replace(vide, "\"couvert\":\\[(\\d+),(\\d+),(\\d+),(\\d+),", m => { int champs = int.Parse(m.Groups[1].Value); return "\"couvert\":[" + champs / 2 + "," + m.Groups[2] + "," + m.Groups[3] + "," + (int.Parse(m.Groups[4].Value) + champs - champs / 2) + ","; }).Replace("\"tick\":0", "\"tick\":400"); Assert.AreNotEqual(plein, vide);
+            byte[] Octets(string corps) => System.Text.Encoding.UTF8.GetBytes(corps); ServirOuest(); autres["/atlas"] = Octets(EuropeDeTest.Corps(ATLAS)); autres["/paysage"] = Octets(plein);
+            void Rouvrir() { if (carte != null) { carte.Arreter(); UnityEngine.Object.DestroyImmediate(objet); } Oublier(); Poser(); Lire(1); UneFoisChaqueRoute(); Assert.AreEqual(16, carte.CellulesPosees, carte.TexteAffiche); }
+            int Champs() { TerrainDeCarte t = carte.Terrain; int n = 0; for (int j = 0; j < t.Hauteur; j += 3) for (int i = 0; i < t.Largeur; i += 3) { float x = t.Coin.x + (i + .5f) * t.Pas, z = t.Coin.y + (j + .5f) * t.Pas; if (t.LieuEn(x, z) != 0 && carte.Couvert.En(x, z) == CouvertDeCarte.CHAMPS) n++; } return n; }
+            void Bati(string corps) { var servi = ClientPaysage.Relire(corps).Donnees; for (int l = 0; l < carte.Terrain.NombreDeLieux; l++) Assert.AreEqual(servi.De(carte.Lue.Cellules[carte.Terrain.CelluleDuLieu(l)].CellId).Lieux[carte.Terrain.RangDuLieu(l)].Maisons, carte.Sol.Bourgs.Plans[l].Lieu.Maisons, "lieu " + l + " : les maisons d'un autre jour"); }
+            Rouvrir(); TerrainDeCarte levee = carte.Terrain; EauxDeCarte eaux = carte.Eaux; int champs = Champs(); Assert.Greater(champs, 1000, "échantillon vide"); Assert.AreEqual(0, carte.Paysage.Tick); Bati(plein);
+            autres["/paysage"] = Octets(vide); Rouvrir(); Assert.AreSame(levee, carte.Terrain, "le même monde fait relever la terre"); Assert.AreSame(eaux, carte.Eaux); Assert.AreEqual(400, carte.Paysage.Tick, "le paysage n'est pas celui du jour"); Bati(vide); Assert.Less(Champs(), .7 * champs, "la terre montre les champs d'avant");
+            // Un paysage qui ne vient pas laisse la terre nue, comme à la première ouverture ; revenu, il la recouvre.
+            autres.TryRemove("/paysage", out _); Rouvrir(); Assert.IsNull(carte.Paysage); Assert.IsNull(carte.Couvert, "sans paysage servi, la terre montre celui d'avant"); autres["/paysage"] = Octets(plein); Rouvrir(); Assert.AreEqual(champs, Champs()); Bati(plein); levee = carte.Terrain;
+            autres["/atlas"] = Octets(EuropeDeTest.Corps(ATLAS) + " "); Rouvrir(); Assert.AreNotSame(levee, carte.Terrain, "un atlas qui change ne fait rien relever"); levee = carte.Terrain;
+            var autrement = new byte[formes.Length + 1]; formes.CopyTo(autrement, 0); autrement[formes.Length] = (byte)' '; formes = autrement; Rouvrir(); Assert.AreNotSame(levee, carte.Terrain, "des formes qui changent ne font rien relever");
+        }
+        private const string ATLAS = "atlas-graine0.json";
         private int RangServi(long cellId) { for (int r = 0; r < carte.Lue.Cellules.Count; r++) if (carte.Lue.Cellules[r].CellId == cellId) return r; throw new ArgumentException("cellule " + cellId + " non servie"); }
         // Sans formes, ou avec des formes que le levé refuse, la carte ne se pose pas : elle dit pourquoi elle ne se
         // dessine pas, ne dessine aucune cellule seule, et la lecture repart.

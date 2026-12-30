@@ -30,12 +30,12 @@ namespace Forge.Interface
         };
         public static IReadOnlyList<string> Jetons { get; } = new List<string>(Palette.Keys);
 
-        public static Color Couleur(string nom)
-        {
-            if (!Palette.TryGetValue(nom, out var hex)) throw new ArgumentException("Jeton absent : " + nom);
-            ColorUtility.TryParseHtmlString(hex, out var couleur);
-            return couleur;
-        }
+        // Les jetons, lus une fois. Des écus et les couleurs des pays se composent hors du fil de l'écran : rien n'est demandé au moteur, et rien ne s'y ajoute ensuite.
+        static readonly Dictionary<string, Color> Lus = Palette.ToDictionary(p => p.Key, p => Lire(p.Value));
+        public static Color Couleur(string nom) => Lus.TryGetValue(nom, out Color couleur) ? couleur : throw new ArgumentException("Jeton absent : " + nom);
+        // Une teinte écrite « #RRVVBB », puis son opacité s'il y en a une.
+        internal static Color Lire(string hex) => new Color32(Octet(hex, 1), Octet(hex, 3), Octet(hex, 5), hex.Length > 7 ? Octet(hex, 7) : (byte)255);
+        static byte Octet(string hex, int rang) => (byte)(16 * Chiffre(hex[rang]) + Chiffre(hex[rang + 1])); static int Chiffre(char c) => c <= '9' ? c - '0' : (c | 32) - 'a' + 10;
 
         // Un voile d'or, à cette part d'opacité : la ligne survolée ou choisie.
         public static Color Voile(float part) { var or = Couleur("or-clair"); or.a = part; return or; }
@@ -79,7 +79,7 @@ namespace Forge.Interface
         // Les quatre mots d'une vue du plan d'une ville, du meilleur au pire : une seule teinte de brique, de plus en plus sombre. L'ordre se
         // lit à la clarté, sans les couleurs ; la légende porte les mots.
         public static IReadOnlyList<Color> TeintesDuPlan { get; } = new[] { "#F2CDB4", "#E2946A", "#9E5443", "#5E1512" }
-            .Select(hex => { ColorUtility.TryParseHtmlString(hex, out var teinte); return teinte; }).ToList();
+            .Select(Lire).ToList();
         // Un pigment éclairci de `part` : sa teinte gardée, sa saturation baissée et sa valeur montée de la même part.
         public static Color Eclaircir(Color pigment, float part)
         {

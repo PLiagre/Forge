@@ -4,9 +4,12 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Net;
+using System.Net.Http;
 using System.Net.Sockets;
+using System.Reflection;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using NUnit.Framework;
 
 namespace Forge.Pont.Tests
@@ -124,6 +127,32 @@ namespace Forge.Pont.Tests
                 Assert.IsTrue(seconde.Presente && seconde.Donnees.Tick == 6 && seconde.Donnees.Date.JourDeLAnnee == 7, seconde.Absence);
                 Cellule(seconde.Donnees.Cellules[0], 9922, 120, 4, 20.75);
                 Cellule(seconde.Donnees.Cellules[1], 10417, 0, -1, -1);
+            }
+        }
+
+        // Une réponse qui n'a pas changé d'un octet rend ce qui en a déjà été lu, à un autre client aussi ; celle qui change se relit. Le service est demandé à chaque fois.
+        [Test]
+        public void Une_reponse_inchangee_rend_ce_qui_en_a_ete_lu()
+        {
+            Servir((200, MONDE), (200, MONDE), (200, RemplacerUneFois(MONDE, "\"tick\":5", "\"tick\":6")), (200, MONDE));
+            MondeLu Lire() { using (var client = new ClientMonde(port, TimeSpan.FromSeconds(5))) { Lecture<MondeLu> lu = client.Lire(); Assert.IsTrue(lu.Presente, lu.Absence); return lu.Donnees; } }
+            MondeLu premier = Lire(); Assert.AreEqual(5, premier.Tick); Assert.AreSame(premier, Lire(), "la même réponse se relit");
+            Assert.AreEqual(6, Lire().Tick, "une réponse neuve ne se lit pas"); Assert.AreEqual(5, Lire().Tick, "la réponse d'avant ne revient pas"); Assert.AreEqual(4, Recues().Length, "une lecture ne demande rien au service");
+        }
+
+        // Deux lecteurs qui lisent la même réponse au même moment en rendent un seul objet : à l'ouverture, la carte et ses noms demandent ensemble `/atlas`,
+        // et la carte rouverte ne reconnaît sa terre qu'à cet objet-là. Les deux lectures s'attendent ici l'une l'autre, réponse en main.
+        [Test]
+        public void Deux_lectures_croisees_d_une_reponse_rendent_un_seul_objet()
+        {
+            Servir((200, MONDE), (200, MONDE)); const BindingFlags INTERNES = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+            Type type = typeof(ClientMonde).Assembly.GetType("Forge.Pont.ServiceLocal", true); MethodInfo demander = type.GetMethod("Demander", INTERNES).MakeGenericMethod(typeof(object));
+            using (var croisement = new Barrier(2)) using (var service = (IDisposable)Activator.CreateInstance(type, INTERNES, null, new object[] { port, TimeSpan.FromSeconds(5), "essai : " }, null))
+            {
+                Func<Dictionary<string, object>, object> lire = _ => croisement.SignalAndWait(5000) ? new object() : throw new TimeoutException("une seule lecture : rien ne s'est croisé");
+                Task<Lecture<object>> Lecteur() => Task.Factory.StartNew(() => (Lecture<object>)demander.Invoke(service, new object[] { HttpMethod.Get, "/monde", lire }), TaskCreationOptions.LongRunning);
+                Task<Lecture<object>> un = Lecteur(), deux = Lecteur(); Assert.IsTrue(Task.WaitAll(new Task[] { un, deux }, 15000), "les deux lectures ne finissent pas");
+                Assert.IsTrue(un.Result.Presente && deux.Result.Presente, un.Result.Absence + deux.Result.Absence); Assert.AreSame(un.Result.Donnees, deux.Result.Donnees, "la même réponse a deux objets");
             }
         }
 

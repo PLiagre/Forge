@@ -33,7 +33,7 @@ namespace Forge.Interface
         public Lecture<ArmesLues> Armes { get; private set; }
         // Ce que les écrans demandent au monde de lui-même, pour une bataille ou des murs ; nul, ils s'en passent et les gestes qui en dépendent sont éteints.
         public ServiceDeBataille Batailles { get; set; }
-        // Un numéro de plus à chaque passage : un écran ne se récrit que s'il a changé.
+        // Un numéro de plus à chaque passage qui a lu autre chose : un écran ne se récrit que s'il a changé. Le service qui rend les mêmes octets rend les mêmes objets.
         public int Version { get; private set; }
         // Les maisons que le joueur peut prendre (`/jouables`). Sans maison du joueur, relues à chaque jour servi ; avec une maison,
         // lues une fois pour elle : sa fiche dit le pays pris et la ville de sa capitale. Une lecture manquée se relit au passage suivant.
@@ -107,7 +107,7 @@ namespace Forge.Interface
         public Task Actualiser() => Occupee ? Task.CompletedTask : enVol = Relire();
         async Task Relire()
         {
-            Occupee = true;
+            Occupee = true; bool change = false;
             try
             {
                 var gardes = Jouables; string pour = jouablesPour; var armesGardees = Armes;
@@ -131,17 +131,23 @@ namespace Forge.Interface
                     var armes = lireArmes == null || armesGardees != null && armesGardees.Presente || !monde.Presente ? armesGardees : lireArmes();
                     return (monde, maison, comptes, pays, terres, gestes, ordres, alertes, temps, registre, evenement, affaires, jouables, cle, armes);
                 });
-                Monde = lu.monde; Maison = lu.maison; Comptes = lu.comptes; Pays = lu.pays; Terres = lu.terres; Gestes = lu.gestes; Ordres = lu.ordres;
-                Alertes = lu.alertes; Temps = lu.temps; Registre = lu.registre; Evenement = lu.evenement; Affaires = lu.affaires; Armes = lu.armes;
-                Jouables = lu.jouables; jouablesPour = lu.jouables != null && lu.jouables.Presente ? lu.cle : null;
+                Monde = Garder(Monde, lu.monde, ref change); Maison = Garder(Maison, lu.maison, ref change); Comptes = Garder(Comptes, lu.comptes, ref change); Pays = Garder(Pays, lu.pays, ref change); Terres = Garder(Terres, lu.terres, ref change);
+                Gestes = Garder(Gestes, lu.gestes, ref change); Ordres = Garder(Ordres, lu.ordres, ref change); Alertes = Garder(Alertes, lu.alertes, ref change); Temps = Garder(Temps, lu.temps, ref change); Registre = Garder(Registre, lu.registre, ref change);
+                Evenement = Garder(Evenement, lu.evenement, ref change); Affaires = Garder(Affaires, lu.affaires, ref change); Armes = Garder(Armes, lu.armes, ref change);
+                Jouables = Garder(Jouables, lu.jouables, ref change); jouablesPour = lu.jouables != null && lu.jouables.Presente ? lu.cle : null;
             }
             catch (Exception e)
             {
                 Monde = Lecture<MondeAvecMaisonLu>.Absent("Lecture impossible : " + e.GetBaseException().Message);
                 Maison = null; Comptes = null; Pays = null; Terres = null; Gestes = null; Ordres = null; Jouables = null; jouablesPour = null;
-                Alertes = null; Temps = null; Registre = null; Evenement = null; Affaires = null;
+                Alertes = null; Temps = null; Registre = null; Evenement = null; Affaires = null; change = true;
             }
-            finally { Occupee = false; Version++; }
+            finally { Occupee = false; if (change) Version++; }
+        }
+        // La lecture d'avant si la neuve dit la même chose, sinon la neuve.
+        static Lecture<T> Garder<T>(Lecture<T> avant, Lecture<T> lue, ref bool change) where T : class
+        {
+            if (ReferenceEquals(avant, lue) || avant != null && lue != null && ReferenceEquals(avant.Donnees, lue.Donnees) && avant.Absence == lue.Absence) return avant; change = true; return lue;
         }
 
         public async Task Choisir(string maison)

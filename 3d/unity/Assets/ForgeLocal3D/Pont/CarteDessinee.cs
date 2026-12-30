@@ -78,6 +78,8 @@ namespace Forge.Pont {
         private readonly Dictionary<long, (Color couleur, string pays)> eclats = new Dictionary<long, (Color couleur, string pays)>();
 
         public string TexteAffiche => texte != null ? texte.text : null;
+        // Pourquoi la carte ne se dessine pas, d'après sa dernière lecture ; nul tant qu'elle s'attend, et dès qu'elle est dessinée.
+        public string Absence { get; private set; }
         public int CellulesServies { get; private set; } = -1;
         // Les cellules servies que le terrain dessine : celles qui ont au moins un texel et une teinte, et qu'on n'a pas retirées.
         public int CellulesPosees => nombrePosees;
@@ -150,7 +152,7 @@ namespace Forge.Pont {
         // Ce qui est posé sur la carte répond sur tout ce qu'il couvre : l'ancre de cette clé, son pied en local, la cellule
         // servie dont elle tient le lieu le plus proche (null : le lieu sous son pied, ou le plus proche), et son rayon en km.
         // Sous elle, un point de la mer rend ce lieu (`ReperageDeCarte.Ancrer`). Faux sans carte posée ou sans lieu qui convienne.
-        public bool Ancrer(object cle, Vector3 pied, long? cellId, float rayonKm) => reperage != null && reperage.Ancrer(cle, pied.x, pied.z, cellId, rayonKm);
+        public bool Ancrer(object cle, Vector3 pied, long? cellId, float rayonKm, Vector3? milieu = null) => reperage != null && reperage.Ancrer(cle, new Vector2(pied.x, pied.z), cellId, rayonKm, milieu is Vector3 m ? new Vector2(m.x, m.z) : new Vector2(pied.x, pied.z));
         public void Desancrer(object cle) => reperage?.Desancrer(cle);
         // Le rang servi d'une cellule que le terrain dessine.
         private bool Posee(long cellId, out int rang) {
@@ -256,6 +258,8 @@ namespace Forge.Pont {
         // l'arrêt, la terre montrée est celle du jour.
         public void Dater(DateDuMonde date, long tick) { Jour = (int)date.JourDeLAnnee; if (tick == tickDuMonde) return; tickDuMonde = tick; jourNeuf = true; }
         public const long JOURS_D_UN_PAYSAGE = 10; public const double PERIODE_DU_PAYSAGE_S = 3, ARRET_DU_TEMPS_S = 1.5;
+        // Ce qui se refait en pleine partie n'occupe que tant de fils : à tous les prendre, il volerait au jeu une image toutes les `PERIODE_DU_PAYSAGE_S`.
+        internal const int FILS_EN_JEU = 2;
         private long tickDuMonde = -1; private bool jourNeuf; private double prochainPaysage, depuisCeJour; private Task<(PaysageLu paysage, bool repartage, PlanDeBourg[] plans, Vector4[] villages)> paysageEnVol;
         private void RelireLePaysage(double maintenant) {
             if (paysageEnVol != null && paysageEnVol.IsCompleted) {
@@ -266,7 +270,7 @@ namespace Forge.Pont {
             if (paysageEnVol != null || Paysage == null || Eaux == null || lecteurDuPaysage == null || maintenant < prochainPaysage) return;
             long passes = tickDuMonde - Paysage.Tick; if (passes <= 0 || passes < JOURS_D_UN_PAYSAGE && maintenant - depuisCeJour < ARRET_DU_TEMPS_S) return;
             prochainPaysage = maintenant + PERIODE_DU_PAYSAGE_S; ClientPaysage lecteur = lecteurDuPaysage; CouvertDeCarte couvert = Couvert; var plans = Sol.Bourgs?.Plans as PlanDeBourg[]; BatisDeCarte batis = Sol.Bourgs?.Batis; TerrainDeCarte terrain = Terrain; CarteLue lue = Lue; EauxDeCarte eaux = Eaux;
-            paysageEnVol = Task.Run(() => { Lecture<PaysageLu> lu = lecteur.Lire(); if (!lu.Presente) return (null, false, null, null); return (lu.Donnees, couvert.Partager(lu.Donnees, lue), batis != null ? PlanDeBourg.Dresser(terrain, lue, eaux, lu.Donnees, batis, plans) : null, DessinsDeCarte.Villages(terrain, lue, lu.Donnees)); });
+            paysageEnVol = Task.Run(() => { Lecture<PaysageLu> lu = lecteur.Lire(); if (!lu.Presente) return (null, false, null, null); return (lu.Donnees, couvert.Partager(lu.Donnees, lue), batis != null ? PlanDeBourg.Dresser(terrain, lue, eaux, lu.Donnees, batis, plans) : null, DessinsDeCarte.Villages(terrain, lue, lu.Donnees, FILS_EN_JEU)); });
         }
         // Le lieu choisi et celui que la souris désigne, chacun cerné au sol ; nuls sans eux, ou si le terrain ne les dessine pas.
         public (long cellId, long rang)? LieuChoisi { get; private set; }
@@ -403,7 +407,7 @@ namespace Forge.Pont {
             if (enCours != null && enCours.IsCompleted) {
                 var lu = enCours.Result; enCours = null;
                 if (lu.absence == null) Poser(lu.lue, lu.formes, lu.sol);
-                else { Dire(lu.absence); prochaineLecture = maintenant + PERIODE_RELECTURE_S; }
+                else { Absence = lu.absence; Dire(lu.absence); prochaineLecture = maintenant + PERIODE_RELECTURE_S; }
             }
             Cadrer(); // la fenêtre peut avoir changé de forme
             Verser();
@@ -413,27 +417,35 @@ namespace Forge.Pont {
             ClientCarte lecteur = client; ClientFormes desLieux = lecteurDesFormes; ClientAtlas desEaux = lecteurDeLAtlas; ClientPaysage duPaysage = lecteurDuPaysage; byte[] octets = fichierDuRelief, desBatis = fichierDesBatis;
             enCours = Task.Run(() => Lire(lecteur, desLieux, desEaux, duPaysage, octets, desBatis));
         }
+        // La dernière terre levée. Rouverte sur les mêmes réponses, au retour de la ville, la carte la reprend et n'y pose que le paysage du jour.
+        private static volatile MatiereDuSol levee;
         // Hors du fil principal : la carte servie, la forme de ses lieux, puis son terrain. Sans carte, le monde ne répond
         // pas ; sans formes, ou des formes que le levé refuse, la carte dit pourquoi elle ne se dessine pas, et ne se
         // dessine jamais sans elles. Le relief, les eaux et le paysage se préparent pendant que les formes se lisent ; ce qui manque
         // d'eux manque au dessin, et le journal le dit. Il dit aussi ce qu'a pris chaque temps.
         private static (CarteLue, FormesLues, MatiereDuSol, string) Lire(ClientCarte lecteur, ClientFormes desLieux, ClientAtlas desEaux, ClientPaysage duPaysage, byte[] octets, byte[] desBatis) {
             var montre = System.Diagnostics.Stopwatch.StartNew();
-            Task<ReliefDeCarte> relief = Task.Run(() => octets.Length > 0 ? ReliefDeCarte.Lire(octets) : null); Task<byte[]> hasard = Task.Run(() => BruitDeCarte.Octets); Task<BatisDeCarte> batis = Task.Run(() => desBatis.Length > 0 ? BatisDeCarte.Lire(desBatis) : null);
+            MatiereDuSol gardee = levee; Task<ReliefDeCarte> LeRelief() => Task.Run(() => octets.Length > 0 ? ReliefDeCarte.Lire(octets) : null); Task<BatisDeCarte> LesBatis() => Task.Run(() => desBatis.Length > 0 ? BatisDeCarte.Lire(desBatis) : null);
+            Task<ReliefDeCarte> relief = gardee == null ? LeRelief() : null; Task<BatisDeCarte> batis = gardee == null ? LesBatis() : null; Task<byte[]> hasard = Task.Run(() => BruitDeCarte.Octets);
             LectureCarte lecture = lecteur.Lire();
             if (!lecture.Presente) return (null, null, null, MESSAGE_ABSENCE + "\n" + lecture.Absence);
             long carte = montre.ElapsedMilliseconds; Task<Lecture<AtlasLu>> eaux = Task.Run(desEaux.Lire); Task<Lecture<PaysageLu>> paysage = Task.Run(duPaysage.Lire);
             LectureFormes formes = desLieux.Lire();
             if (!formes.Presente) return (null, null, null, NON_DESSINEE + formes.Absence);
-            long lues = montre.ElapsedMilliseconds;
+            long lues = montre.ElapsedMilliseconds; string temps = "CARTE : /carte lue en " + carte + " ms, /formes en " + (lues - carte) + " ms, ";
             try {
+                if (gardee != null && gardee.Vient(lecture.Carte, formes.Formes, eaux.Result.Donnees) && paysage.Result.Donnees is PaysageLu duJour) {
+                    MatiereDuSol reprise = gardee.Au(duJour); levee = reprise; Debug.Log(temps + "la terre déjà levée, son paysage du jour en " + (montre.ElapsedMilliseconds - lues) + " ms"); return (lecture.Carte, formes.Formes, reprise, null);
+                }
+                relief ??= LeRelief(); batis ??= LesBatis();
                 TerrainDeCarte terrain = TerrainDeCarte.Lever(lecture.Carte, formes.Formes, relief.Result); long leve = montre.ElapsedMilliseconds;
                 if (relief.Result == null) Debug.LogWarning("CARTE : relief absent (" + ReliefDeCarte.RESSOURCE + ") : la terre est plate");
                 if (batis.Result == null) Debug.LogWarning("CARTE : bâtis absents (" + BatisDeCarte.RESSOURCE + ") : aucun bourg ne se dessine");
                 if (eaux.Result.Absence != null) Debug.LogWarning("CARTE : sans cours d'eau : " + eaux.Result.Absence);
                 if (paysage.Result.Absence != null) Debug.LogWarning("CARTE : terre nue : " + paysage.Result.Absence);
                 MatiereDuSol sol = MatiereDuSol.Preparer(terrain, lecture.Carte, eaux.Result.Donnees, paysage.Result.Donnees, batis.Result);
-                Debug.Log("CARTE : /carte lue en " + carte + " ms, /formes en " + (lues - carte) + " ms, terrain de " + terrain.NombreDeLieux + " lieux levé en "
+                sol.Formes = formes.Formes; levee = sol;
+                Debug.Log(temps + "terrain de " + terrain.NombreDeLieux + " lieux levé en "
                     + (leve - lues) + " ms (" + terrain.Largeur + " × " + terrain.Hauteur + " texels au pas de " + terrain.Pas.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " km), son sol en " + (montre.ElapsedMilliseconds - leve) + " ms");
                 return (lecture.Carte, formes.Formes, sol, null);
             }
@@ -442,7 +454,7 @@ namespace Forge.Pont {
         private void Poser(CarteLue lue, FormesLues formes, MatiereDuSol m) {
             close = true; TerrainDeCarte terrain = m.Terrain;
             Shader dessin = Resources.Load<Shader>(SHADER_DU_TERRAIN);
-            if (dessin == null) { Dire(SANS_SHADER); return; }
+            if (dessin == null) { Absence = SANS_SHADER; Dire(SANS_SHADER); return; }
             Sol = new SolDeCarte(transform, m) { Jour = m.Paysage != null ? (int)m.Paysage.Date.JourDeLAnnee : jour }; jour = Sol.Jour; Couvert = m.Couvert; Paysage = m.Paysage; Eaux = m.Eaux;
             // Les numéros des lieux et les distances se lisent au texel près.
             Texture2D lieux = Creer("Lieux de la carte", terrain.Largeur, terrain.Hauteur, TextureFormat.R16, FilterMode.Point, true);
@@ -473,7 +485,7 @@ namespace Forge.Pont {
                 Color teinte = MaillageDeCarte.CouleurDe(cellule); teinte.a = 1f; foreach (int l in LieuxDe(rang)) teintes[l + 1] = teinte; posees[rang] = true; nombrePosees++;
                 if (cellule.Puissance != null) Rattacher(cellule.CellId, PUISSANCE + cellule.Puissance.Id, teinte);
             }
-            matiere = new Material(dessin) { name = TERRAIN }; crees.Add(matiere);
+            matiere = new Material(dessin) { name = TERRAIN }; crees.Add(matiere); Sol.Peindre(matiere);
             matiere.SetTexture("_Lieux", lieux); matiere.SetTexture("_Palette", palette);
             matiere.SetTexture("_Bords", bords); matiere.SetTexture("_Frontieres", frontieres); matiere.SetTexture("_Pays", paysDesLieux); matiere.SetTexture("_TeintesDesPays", teintesDesPays);
             matiere.SetTexture("_HorsCarte", horsCarte); matiere.SetTexture("_Estompe", estompe); matiere.SetTexture("_Marque", marques);
@@ -491,7 +503,7 @@ namespace Forge.Pont {
             boite = new Bounds(); boite.SetMinMax(new Vector3(Cadre.xMin, 0f, Cadre.yMin), new Vector3(Cadre.xMax, 0f, Cadre.yMax));
             origine = terrain.Origine; Nommer(lue, terrain.Origine); reperage = new ReperageDeCarte(lue, formes, terrain.Origine); Lue = lue; Formes = formes;
             if (cameraCreee && camera != null && nombrePosees > 0) Vue = new VueDeCarte(boite, camera.aspect); // la carte qui remplit l'écran
-            CellulesServies = servies; Dire(""); Cadrer();
+            CellulesServies = servies; Absence = null; Dire(""); Cadrer();
         }
         private Texture2D Creer(string nom, int largeur, int hauteur, TextureFormat format, FilterMode filtre, bool lineaire) {
             var texture = new Texture2D(largeur, hauteur, format, false, lineaire) { name = nom, filterMode = filtre, wrapMode = TextureWrapMode.Clamp };

@@ -16,7 +16,7 @@ namespace ForgeLocal3D.Captures
     // que le précédent a laissé : le groupe se joue entier.
     static class ScenarioAlertes
     {
-        const string GROUPE = "alertes", EVENEMENT = "evenement"; const int LARGEUR = ScenarioAccueil.LARGEUR, HAUTEUR = ScenarioAccueil.HAUTEUR, JOUR = 585, RECHERCHE = 60; static readonly TimeSpan DELAI = TimeSpan.FromSeconds(30);
+        const string GROUPE = "alertes", EVENEMENT = "evenement"; const int LARGEUR = ScenarioAccueil.LARGEUR, HAUTEUR = ScenarioAccueil.HAUTEUR, JOUR = 205, RECHERCHE = 60; static readonly TimeSpan DELAI = TimeSpan.FromSeconds(30);
         // Les alertes qui ouvrent une page du pays, et non une terre.
         static readonly string[] SANS_TERRE = { EVENEMENT, "chantier", "acheve", "grenier", "guerre", "paix" };
 

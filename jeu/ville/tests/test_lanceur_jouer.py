@@ -90,13 +90,19 @@ for attente in (0, ECART):
     time.sleep(attente)
     with urllib.request.urlopen(f"{base}/horloge") as r:
         ticks.append((horloge := json.loads(r.read()))["tick"])
-resultat = {"forgeCell": cellule, "statut": statut, "cell_id": lieu.get("cell_id"),
+with urllib.request.urlopen(f"{base}/parties") as r:
+    sauve_seul = json.loads(r.read())["automatique"]["active"]
+resultat = {"forgeCell": cellule, "statut": statut, "cell_id": lieu.get("cell_id"), "sauve_seul": sauve_seul,
             "lu": lu, "maison_du_joueur": lieu.get("maison_du_joueur"),
             "ticks": ticks, "refuse_pendant": port_refuse(port),
             "jours_par_seconde": horloge["jours_par_seconde"],
             "forgeCarte": "-forgeCarte" in sys.argv, "dossier": os.getcwd(), "ia": ia,
             "epreuve": epreuve, "arguments": sys.argv[1:]}
 if reprise is not None:
+    if "-forgeCarte" in sys.argv:
+        # Comme la carte : elle a lu ses contours avant que le joueur puisse lancer le temps.
+        with urllib.request.urlopen(f"{base}/formes") as r:
+            r.read()
     # Comme Unity à la reprise : la vitesse de la vue part au service, puis l'horloge se relit.
     requete = urllib.request.Request(f"{base}/vitesse?jours_par_seconde={reprise}", method="POST")
     with urllib.request.urlopen(requete):
@@ -110,6 +116,12 @@ with open(sortie, "w", encoding="utf-8") as f:
     json.dump(resultat, f)
 sys.exit(code)
 '''.replace("ECART", repr(ECART_ENTRE_HORLOGES_S))
+
+
+@pytest.fixture(autouse=True)
+def parties_hors_de_chez_le_joueur(tmp_path, monkeypatch):
+    """Le service du lanceur garde les parties dans le dossier du joueur : ici, un dossier de l'épreuve."""
+    monkeypatch.setenv("FORGE_PARTIES", str(tmp_path / "parties"))
 
 
 def _port_libre():
@@ -267,6 +279,8 @@ def test_chemin_nominal(faux_jeu, tmp_path):
     assert recu["lu"] == "/monde"
     assert recu["statut"] == HTTPStatus.OK
     assert recu["maison_du_joueur"] is None
+    # La partie du joueur se sauve d'elle-même.
+    assert recu["sauve_seul"] is True
     premier, second, troisieme = recu["ticks"]
     assert premier == second, f"le monde tourne avant la reprise : {recu['ticks']}"
     assert troisieme > second, f"l'horloge ne tourne pas après la reprise : {recu['ticks']}"
@@ -302,6 +316,63 @@ def test_bataille_ouvre_le_jeu_sur_un_champ_d_essai(faux_jeu, tmp_path, options,
     assert recu["epreuve"] == (HTTPStatus.NOT_FOUND if armees is None else HTTPStatus.BAD_REQUEST)
     lus = dict(zip(recu["arguments"], recu["arguments"][1:]))
     assert (lus.get("-forgeBataille"), lus.get("-forgePort")) == ((None, None) if armees is None else (armees, str(port)))
+
+
+def test_la_carte_se_prepare_pendant_que_le_jeu_demarre(monkeypatch):
+    """Avec `--carte`, le service calcule ce que la carte lira sans attendre qu'elle le demande, et sans retenir le jeu."""
+    import sim.service as service
+
+    jouer, port = _charger("jouer", LANCEUR), _port_libre()
+    commence, finir, services = threading.Event(), threading.Event(), []
+
+    def formes(monde, places):
+        commence.set()
+        assert finir.wait(DELAI_LANCEUR_S)
+        return {"cells": []}
+
+    class ServiceDansLeTest:
+        """Le service que `Popen` lancerait, dans ce processus : on y lit ce qu'il garde déjà."""
+
+        def __init__(self, commande, **options):
+            self.serveur = service.ServeurMonde((HOTE, port), 0, 0)
+            self.stdout, self.stderr = [f"service prêt sur {HOTE}:{port}\n"], []
+            threading.Thread(target=self.serveur.serve_forever, daemon=True).start()
+            services.append(self)
+
+        def terminate(self):
+            self.serveur.shutdown()
+            self.serveur.server_close()
+
+        def wait(self, timeout=None):
+            return 0
+
+    def jeu(commande, cwd=None):
+        serveur = services[0].serveur
+        assert commence.wait(MARGE_ECHEANCE_S), "le jeu démarre, et rien ne prépare la carte"
+        assert serveur._formes_figees is None, "le jeu a attendu la carte pour démarrer"
+        finir.set()
+        echeance = time.monotonic() + DELAI_LANCEUR_S
+        gardees = ("_carte_figee", "_formes_figees", "_atlas_figee", "_armes_figees")
+        while manque := [nom for nom in gardees if getattr(serveur, nom) is None]:
+            assert time.monotonic() < echeance, f"jamais préparé : {manque}"
+            time.sleep(PAS_DE_SURVEILLANCE_S)
+        return CODE_DU_JEU_QUI_PLANTE
+
+    monkeypatch.setattr(service, "document_des_formes", formes)
+    monkeypatch.setattr(jouer.subprocess, "Popen", ServiceDansLeTest)
+    monkeypatch.setattr(jouer.subprocess, "call", jeu)
+    try:
+        code = jouer.main(["--port", str(port), "--carte", "--", sys.executable])
+    finally:
+        finir.set()
+    assert code == CODE_DU_JEU_QUI_PLANTE
+    assert port_refuse(port)
+
+
+def test_une_carte_qui_ne_se_prepare_pas_ne_dit_rien(capsys):
+    """Le service parti, le lanceur n'invente pas de panne : le jeu redemande, et c'est lui qui la nomme."""
+    _charger("jouer", LANCEUR)._demander_la_carte(_port_libre())
+    assert capsys.readouterr() == ("", "")
 
 
 @pytest.mark.parametrize("options, cellules", [((), []), (("--cellule", "1175"), [1175])],

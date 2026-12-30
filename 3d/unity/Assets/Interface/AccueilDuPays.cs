@@ -26,7 +26,7 @@ namespace Forge.Interface
         readonly Func<LecturePartie> partie; readonly Func<TerresDeLaCarte> terres; readonly Func<string, Lecture<TerresDuPays>> lireHabitants; readonly Func<Lecture<JourJoue>> jouerUnJour; readonly Func<string, Color?> couleur; readonly Action<long> voir;
         // Le pays montré : sa fiche jouable (nulle pour un pays que le monde ne propose pas), son identifiant, son nom et sa maison servis.
         FicheJouable montree; string paysMontre, nomMontre; IdentiteDeMaison maisonMontree; bool designe;
-        bool maisonVue, recuVu, envoi, aRecrire = true; int version = -1; TerresDeLaCarte terresEcrites; string etat = "", nomEcrit = AUCUN;
+        bool maisonVue, recuVu, envoi, aRecrire = true; int version = -1; float echelle; TerresDeLaCarte terresEcrites; string etat = "", nomEcrit = AUCUN;
         (string maison, Lecture<TerresDuPays> lu) habitants; Task<(string, Lecture<TerresDuPays>)> vol; readonly List<string> lignes = new List<string>();
 
         public RectTransform Panneau => panneau;
@@ -123,9 +123,9 @@ namespace Forge.Interface
             if (!designe) Prendre(Conseilles().FirstOrDefault(f => f.Ville.Batie));
             var lus = lue?.Jouables;
             if (montree != null && lus != null && lus.Presente) montree = lus.Donnees.Fiches.FirstOrDefault(f => f.Id == montree.Id) ?? montree; // la fiche du jour servi
-            LireLesHabitants(); var lues = terres(); int v = lue == null ? -1 : lue.Version;
-            if (!aRecrire && v == version && ReferenceEquals(lues, terresEcrites)) return;
-            aRecrire = false; version = v; terresEcrites = lues; Ecrire(lue);
+            LireLesHabitants(); var lues = terres(); int v = lue == null ? -1 : lue.Version; float ici = commencer.Libelle.pixelsPerUnit; // la largeur d'un texte change avec l'échelle de l'écran
+            if (!aRecrire && v == version && ici == echelle && ReferenceEquals(lues, terresEcrites)) return;
+            aRecrire = false; version = v; echelle = ici; terresEcrites = lues; Ecrire(lue);
         }
 
         string Nom() => nomMontre ?? montree?.Pays.Nom ?? SANS_NOM;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using UnityEngine;
 
@@ -331,8 +332,7 @@ namespace Forge.Pont {
             Enveloppe env = Rentrer(Convexe(polygones), polygones); int n = env.Nombre;
             // Chaque côté extérieur dont les deux bouts sont à moins de l'écart d'une coupe, et entre ses bouts, est de cette coupe.
             var aretes = new List<Droit>(); for (int k = 0; k < n; k++) if (env.Coupee[k]) aretes.Add(new Droit(env.X[k], env.Z[k], env.X[(k + 1) % n], env.Z[(k + 1) % n]));
-            var lesCoupes = new List<Vector4>();
-            if (aretes.Count > 0) foreach (var (ax, az, bx, bz) in Cotes(polygones)) foreach (Droit a in aretes) if (Couvre(a, ax, az, bx, bz, out _, out _)) { lesCoupes.Add(new Vector4((float)ax, (float)az, (float)bx, (float)bz)); break; }
+            var lesCoupes = new List<Vector4>(); foreach (var (_, ax, az, bx, bz, _, _) in Couverts(polygones, aretes)) lesCoupes.Add(new Vector4((float)ax, (float)az, (float)bx, (float)bz));
             // Une suite d'arêtes qu'aucun côté ne couvre, entre deux coupes, plus courte que `COMBLE_MAX_KM`, est au-delà de la carte
             // elle aussi : une terre qui lui manque (le Levant, entre le Sinaï et l'Anatolie), une mer entre deux terres coupées (le golfe de Botnie),
             // ou un creux de la coupe que l'enveloppe enjambe. Sans cela, la mer y rayerait le papier. Une côte, qui court sur des milliers de km, n'en est pas une.
@@ -350,29 +350,40 @@ namespace Forge.Pont {
         private static IEnumerable<(double ax, double az, double bx, double bz)> Cotes(List<List<double[]>>[] polygones) {
             foreach (List<List<double[]>> lieu in polygones) foreach (List<double[]> polygone in lieu) { double[] a = polygone[0]; for (int c = 0; c + 3 < a.Length; c += 2) yield return (a[c], a[c + 1], a[c + 2], a[c + 3]); }
         }
+        // Les côtés extérieurs posés sur l'une de ces arêtes, dans l'ordre des lieux : la première qui convient, le côté, et de où à où il la couvre.
+        private static IEnumerable<(int arete, double ax, double az, double bx, double bz, double debut, double fin)> Couverts(List<List<double[]>>[] polygones, List<Droit> desAretes) {
+            Droit[] aretes = desAretes.ToArray(); if (aretes.Length == 0) return Array.Empty<(int, double, double, double, double, double, double)>(); var parLieu = new List<(int, double, double, double, double, double, double)>[polygones.Length];
+            Parallel.For(0, polygones.Length, l => {
+                foreach (List<double[]> polygone in polygones[l]) {
+                    double[] p = polygone[0]; for (int c = 0; c + 3 < p.Length; c += 2) for (int k = 0; k < aretes.Length; k++)
+                        if (Couvre(aretes[k], p[c], p[c + 1], p[c + 2], p[c + 3], out double debut, out double fin)) { (parLieu[l] ??= new List<(int, double, double, double, double, double, double)>()).Add((k, p[c], p[c + 1], p[c + 2], p[c + 3], debut, fin)); break; }
+                }
+            });
+            return parLieu.Where(l => l != null).SelectMany(l => l);
+        }
         // Un côté est-il posé sur cette arête, et de où à où, de 0 à son départ à 1 à son bout.
-        private static bool Couvre(Droit a, double ax, double az, double bx, double bz, out double debut, out double fin) {
+        private static bool Couvre(in Droit a, double ax, double az, double bx, double bz, out double debut, out double fin) {
             debut = fin = 0; if (Math.Abs(a.Ecart(ax, az)) > ECART_DE_COUPE_KM || Math.Abs(a.Ecart(bx, bz)) > ECART_DE_COUPE_KM) return false;
             double t0 = a.Le(ax, az), t1 = a.Le(bx, bz); debut = Math.Min(t0, t1); fin = Math.Max(t0, t1); return debut >= -0.01 && fin <= 1.01;
         }
         // L'enveloppe convexe, et celles de ses arêtes que des côtés couvrent assez pour être des coupes.
         private static Enveloppe Convexe(List<List<double[]>>[] polygones) {
-            var points = new List<(double x, double z)>();
+            int nombre = 0; foreach (List<List<double[]>> lieu in polygones) foreach (List<double[]> polygone in lieu) nombre += polygone[0].Length / 2;
+            var xs = new double[nombre]; var zs = new double[nombre]; int pris = 0;
             foreach (List<List<double[]>> lieu in polygones)
                 foreach (List<double[]> polygone in lieu)
-                    for (int k = 0; k + 1 < polygone[0].Length; k += 2) points.Add((polygone[0][k], polygone[0][k + 1]));
-            points.Sort();
+                    for (int k = 0; k + 1 < polygone[0].Length; k += 2) { xs[pris] = polygone[0][k]; zs[pris++] = polygone[0][k + 1]; }
+            // D'ouest en est, puis du sud au nord ceux d'un même méridien. Des centaines de milliers de couples se trieraient dix fois plus lentement que ces nombres.
+            Array.Sort(xs, zs); for (int k = 0, s; k < nombre; k = s) { for (s = k + 1; s < nombre && xs[s] == xs[k]; s++) { } if (s - k > 1) Array.Sort(zs, k, s - k); }
             double Croix((double x, double z) o, (double x, double z) a, (double x, double z) b) => (a.x - o.x) * (b.z - o.z) - (a.z - o.z) * (b.x - o.x);
             var bas = new List<(double x, double z)>(); var haut = new List<(double x, double z)>();
-            foreach (var q in points) { while (bas.Count >= 2 && Croix(bas[bas.Count - 2], bas[bas.Count - 1], q) <= 0) bas.RemoveAt(bas.Count - 1); bas.Add(q); }
-            for (int i = points.Count - 1; i >= 0; i--) { var q = points[i]; while (haut.Count >= 2 && Croix(haut[haut.Count - 2], haut[haut.Count - 1], q) <= 0) haut.RemoveAt(haut.Count - 1); haut.Add(q); }
+            for (int i = 0; i < nombre; i++) { var q = (x: xs[i], z: zs[i]); while (bas.Count >= 2 && Croix(bas[bas.Count - 2], bas[bas.Count - 1], q) <= 0) bas.RemoveAt(bas.Count - 1); bas.Add(q); }
+            for (int i = nombre - 1; i >= 0; i--) { var q = (x: xs[i], z: zs[i]); while (haut.Count >= 2 && Croix(haut[haut.Count - 2], haut[haut.Count - 1], q) <= 0) haut.RemoveAt(haut.Count - 1); haut.Add(q); }
             bas.RemoveAt(bas.Count - 1); haut.RemoveAt(haut.Count - 1); bas.AddRange(haut);
             int n = bas.Count; var env = new Enveloppe { X = new double[n], Z = new double[n], Coupee = new bool[n] };
             for (int k = 0; k < n; k++) { env.X[k] = bas[k].x; env.Z[k] = bas[k].z; }
-            var longues = new List<(int k, Droit arete)>(); var couvertes = new List<(double debut, double fin)>[n];
-            for (int k = 0; k < n; k++) if (env.Longueur(k) >= ARETE_MIN_KM) longues.Add((k, new Droit(env.X[k], env.Z[k], env.X[(k + 1) % n], env.Z[(k + 1) % n])));
-            foreach (var (ax, az, bx, bz) in Cotes(polygones))
-                foreach (var (k, arete) in longues) if (Couvre(arete, ax, az, bx, bz, out double debut, out double fin)) { (couvertes[k] ?? (couvertes[k] = new List<(double, double)>())).Add((debut, fin)); break; }
+            var longues = new List<int>(); var couvertes = new List<(double debut, double fin)>[n]; for (int k = 0; k < n; k++) if (env.Longueur(k) >= ARETE_MIN_KM) longues.Add(k);
+            foreach (var (a, _, _, _, _, debut, fin) in Couverts(polygones, longues.ConvertAll(k => new Droit(env.X[k], env.Z[k], env.X[(k + 1) % n], env.Z[(k + 1) % n])))) (couvertes[longues[a]] ??= new List<(double, double)>()).Add((debut, fin));
             for (int k = 0; k < n; k++) {
                 if (couvertes[k] == null) continue;
                 couvertes[k].Sort(); double couvert = 0, jusque = double.NegativeInfinity;

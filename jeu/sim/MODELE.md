@@ -6653,6 +6653,105 @@ appel, jamais par un dictionnaire construit au chargement du module.
 
 ---
 
+## La partie sauvée
+
+`sim/sauvegarde.py` met le monde en octets et le reprend. Il n'ouvre aucun
+fichier et ne connaît aucun service.
+
+**Ce qui se sauve.** Tout attribut de `World`, par défaut : un attribut ajouté
+dans `World.__init__` se sauve sans qu'on touche à la sauvegarde. Avec lui,
+dans le même pickle, ce que le service tient à côté du monde (le générateur, le
+relevé) : les objets partagés le restent. Une bataille ouverte se sauve telle
+quelle, ses troupes, sa place et son générateur compris. Un attribut posé sur le
+monde sans être déclaré dans `__init__` est refusé à l'écriture.
+
+**Ce qui se recalcule** (`DERIVES`, chacun avec sa raison) :
+
+| attribut | d'où il revient |
+|---|---|
+| `adjacency`, `carte`, `carte_meta`, `attribution_villes`, `parts_cultivees`, `populations_soutenables` | d'un monde chargé de la même carte (le socle), quelle que soit sa graine : la carte et les tables les disent, et le jeu ne les écrit jamais |
+| `_topologie_de_la_carte`, `_index_aretes_par_cellule` | caches que le moteur refait à la demande |
+
+`populations_bourg_amorcage`, `maisons`, `personnages` ou `routes_des_lieux`
+suivent la graine ou le jeu : ils se sauvent.
+
+**Le format.** Trois parties :
+
+1. `FORGE-PARTIE <version> <sha256 de l'en-tête>` ;
+2. l'en-tête, un JSON canonique d'une ligne : `carte` (sha256 de la carte
+   figée), `attributs`, `classes` (les champs de chaque classe nommée, dans
+   l'ordre), `corps` (taille et sha256), `fiche` (le dictionnaire de l'appelant,
+   porté sans être lu) ;
+3. le corps : le pickle (protocole 5), compressé par zlib au niveau 1.
+
+`lire_entete` ne lit que les deux premières lignes, vérifie la taille du fichier
+et prononce déjà les refus de version et de carte : de quoi lister des parties
+sans les charger. Un corps changé sans changer de taille ne se voit qu'à la
+reprise.
+
+**La version et les refus.** `relire` juge dans cet ordre : la version, la
+carte, les attributs, les champs des classes, la taille et le sha256 du corps,
+puis dépickle. Chaque refus est une `PartieIllisible` au texte montrable : pas
+une partie de Forge ; écrite par une autre version du jeu ; écrite sur une autre
+carte ; fichier abîmé ou incomplet. La version se juge avant tout : le reste
+d'un format à venir n'est pas connu. Des attributs ou des champs qui changent se
+refusent d'eux-mêmes ; `VERSION` se monte quand le sens d'une donnée change sans
+que ses champs changent (le contenu d'un dictionnaire, une unité).
+
+Un fichier de partie peut venir d'un autre joueur : le dépickle ne nomme que les
+classes de l'en-tête, qui doivent être des dataclasses, des NamedTuple ou des
+classes à `__slots__` d'un module du moteur, et `random.Random` et les tableaux
+de `array`. Les attributs de ces classes sont comparés après la lecture : un
+pickle qui écrit sur une classe est refusé, et la classe remise.
+
+**Ce que garde la reprise.** L'identité au bit près : le monde repris, joué
+comme celui qui a continué, garde le même état entier (générateurs, ordre des
+dictionnaires, objets partagés) et publie les mêmes octets, dans le même
+processus ou dans un autre.
+
+**Ce que le service met dans la partie**, à côté du monde : le générateur
+(`rng`), le relevé de l'IA, l'IA allumée ou non, la vitesse et l'identité de la
+partie (`partie`, huit chiffres hexadécimaux tirés à l'ouverture, hors du monde
+et de son hasard). La fiche de l'en-tête porte `id`, `nom`, `automatique`,
+`partie`, `tick`, `date`, `maison`, `graine`, `ia`, `jours_par_seconde` et
+`ecrite_le` (UTC) ; `GET /parties` la sert avec la taille du fichier et son
+`refus`, sans lire aucun corps.
+
+**Où vivent les parties** (`sim/parties.py`). Un fichier `<identifiant>.forge`
+par partie, dans le dossier de `--parties`, sinon de `FORGE_PARTIES`, sinon du
+joueur : `%LOCALAPPDATA%\Forge\parties` sous Windows,
+`~/Library/Application Support/Forge/parties` sous macOS,
+`$XDG_DATA_HOME/forge/parties` (ou `~/.local/share`) ailleurs. Jamais dans le
+dépôt. L'identifiant vient du nom du joueur (1 à 60 caractères) : ses lettres
+sans accents, puis une empreinte du nom exact. Un identifiant reçu n'est fait
+que de `a-z`, `0-9` et `-` avant de devenir un chemin.
+
+**Un fichier entier ou rien.** La partie s'écrit dans un temporaire du même
+dossier, synchronisé sur le disque, qui prend ensuite la place du fichier d'un
+coup, puis le dossier se synchronise. Un arrêt au milieu laisse l'ancienne
+partie ; le temporaire ne se liste pas et s'ôte, vieux d'une heure, à une
+écriture suivante.
+
+**La sauvegarde automatique** (`--sauver-seul`) : tous les 30 jours
+(`JOURS_ENTRE_DEUX_SAUVEGARDES`), comptés depuis l'ouverture, la reprise ou la
+dernière, une fois la maison du joueur choisie. Le jour ne retient que la
+capture ; la compression et l'écriture ont leur fil. Elle tourne sur trois
+fichiers par partie, `auto-<partie>-1` à `-3` : celui qui manque, sinon le plus
+ancien. Un échec n'arrête pas le temps : il se dit dans `GET /parties` et sur la
+sortie d'erreur, et se réessaie 30 jours plus tard.
+
+**Reprendre.** La partie se lit et se relit hors des verrous, sur la carte du
+monde servi ; le remplacement et la publication se font sous le verrou du tick.
+Le service oublie alors tout ce qu'il avait lu de l'ancien monde
+(`_relire_le_monde` : noms, places, pays, terres, bâti, bases, sites et
+occupations des villes, batailles rejouées). La carte et les contours figés se
+gardent quand les ancres des bourgs sont les mêmes ; l'atlas, les armes et la
+table des villes en 3D se gardent toujours. Une partie qui ne se lit pas, ou
+dont le monde ne se publie pas, est refusée et la partie en cours reste ce
+qu'elle était.
+
+---
+
 ## Le monde d'épreuve, et pourquoi certaines constantes se cachent
 
 `sim/tests/test_write_coverage.py` porte deux contrôles jumeaux qu'il faut
