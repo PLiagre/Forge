@@ -597,6 +597,22 @@ MonoBehaviour:
     - {fileID: -4081254102780614483, guid: 77884132e9858694b9fda546dec71403, type: 3}
     bas: {x: -0.162, y: -0.015, z: -0.614}
     haut: {x: 0.165, y: 1.037, z: 0.45}
+  - nom: chicot_0
+    travees: 0
+    maillages:
+    - {fileID: 302659296158959339, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
+    - {fileID: 1154953633313481305, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
+    - {fileID: -1885706301675548005, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
+    bas: {x: -0.429, y: -0.22, z: -0.652}
+    haut: {x: 0.545, y: 0.573, z: 0.896}
+  - nom: chicot_1
+    travees: 0
+    maillages:
+    - {fileID: 8401959658491753508, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
+    - {fileID: 8777343974789249454, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
+    - {fileID: -7429786858300012399, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
+    bas: {x: -1.27, y: -0.22, z: -1.077}
+    haut: {x: 1.186, y: 0.454, z: 0.97}
   - nom: chien_0
     travees: 0
     maillages:
@@ -3893,6 +3909,14 @@ MonoBehaviour:
     - {fileID: -8562232851134407326, guid: 91d6e17eacc28ce4b951fd2a5e96610a, type: 3}
     bas: {x: -0.576, y: -1.344, z: -0.181}
     haut: {x: 0.576, y: 0.021, z: 0.11}
+  - nom: terre_plein
+    travees: 0
+    maillages:
+    - {fileID: 1250212537323024628, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
+    - {fileID: 532404230173440073, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
+    - {fileID: 4965448940465226165, guid: 445b09b9968a834449ad809a26831b7d, type: 3}
+    bas: {x: -4.192, y: -3.392, z: -6.169}
+    haut: {x: 4.179, y: 0.416, z: 7.195}
   - nom: tete_de_muret
     travees: 0
     maillages:

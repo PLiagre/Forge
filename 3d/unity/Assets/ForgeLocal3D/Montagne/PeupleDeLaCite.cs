@@ -102,7 +102,7 @@ namespace Forge.Montagne
         public const float JOUR = 2520, HEURE = 180, LEVER = 6;  // quatorze heures, de trois minutes chacune ; à ses deux bouts, chacun est chez soi
         public const string PAYSANS = "paysans", MARCHANDS = "marchands", PAIN = "pain", AU_LOGIS = "Au logis";
         public static readonly string[] CORPS = { "homme", "ouvrier", "femme", "enfant" };
-        const int HOMME = 0, OUVRIER = 1, FEMME = 2, ENFANT = 3, MEMBRES = 5;
+        internal const int HOMME = 0, OUVRIER = 1, FEMME = 2, ENFANT = 3, MEMBRES = 5;
         public const float CHARGE_KG = 40;                       // ce qu'un porteur prend sur l'épaule
         const float VOISINAGE = 80, METIER = 190;                // jusqu'où l'on va s'asseoir, causer ou jouer ; jusqu'où l'on va à une cour de son métier, ou au camp des marchands
 

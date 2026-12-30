@@ -1937,6 +1937,101 @@ def corde_tendue(F, n, graine):
     _tube(F, [(0, 0, 0), (0, 0, 1)], [0.024, 0.024], (6, 4, 3)[n], "toile", graine=graine, bouts=(False, False), variation=0.3)
 
 
+# ---------- Ce qu'on fait du terrain ----------
+
+CREUX_DU_SOL = 3.3  # de combien les flancs d'un terre-plein s'enfoncent sous son dessus
+
+
+def terre_plein(F, n, graine):
+    """De quoi asseoir un trébuchet sur une pente : un carré de terre battue que retiennent des troncs couchés, croisés à leurs bouts comme ceux
+    d'une cabane, et des pieux qui les serrent. Son dessus est à z = 0 ; ses flancs descendent assez pour que le sol les rejoigne où il est."""
+    tirage = random.Random(graine)
+    x0, x1, y0, y1, r, rangs = -3.7, 3.7, -5.7, 6.7, 0.165, 10
+    pas = CREUX_DU_SOL / rangs
+    if n == 2:
+        coins = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+        for (ax, ay), (bx, by) in zip(coins, coins[1:] + coins[:1]):
+            long = math.hypot(bx - ax, by - ay)
+            F.plaque([(ax, ay, -CREUX_DU_SOL), (bx, by, -CREUX_DU_SOL), (bx, by, 0.05), (ax, ay, 0.05)], "rondins", [(0, 0), (0, long), (CREUX_DU_SOL, long), (CREUX_DU_SOL, 0)], 0.4)
+    else:
+        for k in range(rangs):
+            for s in (-1, 1):
+                # Ceux des deux longs côtés passent un demi-tronc sous les autres : à chaque coin, l'un couvre l'autre.
+                for sur_y in (True, False):
+                    z = 0.07 - r - pas * k - (0 if sur_y else pas / 2)
+                    a, b = (y0, y1) if sur_y else (x0, x1)
+                    bord, gros = s * x1 if sur_y else (y1 if s > 0 else y0), r * tirage.uniform(0.92, 1.08)
+                    a, b = a - tirage.uniform(0.22, 0.50), b + tirage.uniform(0.22, 0.50)
+                    ou = (lambda t, e, h: (bord + e, t, z + h)) if sur_y else (lambda t, e, h: (t, bord + e, z + h))
+                    axe = [ou(a, 0, 0), ou((a + b) / 2 + tirage.uniform(-0.8, 0.8), tirage.uniform(-0.03, 0.03), tirage.uniform(-0.012, 0.012)), ou(b, 0, 0)] if n == 0 else [ou(a, 0, 0), ou(b, 0, 0)]
+                    fin = tirage.uniform(0.84, 0.94)
+                    rayons = [gros, gros * (1 + fin) / 2, gros * fin] if n == 0 else [gros, gros * fin]
+                    _tube(F, axe[::1 if k % 2 else -1], rayons, (8, 5)[n], "rondins", graine=graine + 8 * k + 2 * s + sur_y, couche_bout="bois_clair", variation=tirage.uniform(0.1, 0.9))
+        for x, y in [(s * (x1 + 2 * r + 0.02), y) for s in (-1, 1) for y in (-4.3, -1.4, 1.7, 4.9)] + [(x, y) for x in (-2.0, 1.9) for y in (y0 - 2 * r - 0.02, y1 + 2 * r + 0.02)]:
+            haut, dx, dy = tirage.uniform(0.24, 0.46), tirage.uniform(-0.04, 0.04), tirage.uniform(-0.04, 0.04)
+            _tube(F, [(x, y, -CREUX_DU_SOL), (x + dx, y + dy, haut)], [0.112, 0.094], (7, 4)[n], "rondins", graine=graine + 200 + int(10 * x + 3 * y), bouts=(False, True), couche_bout="bois_clair")
+    p1, p2 = tirage.uniform(0, 6.3), tirage.uniform(0, 6.3)
+    _terre(F, n, lambda x, y: -0.045 + 0.022 * math.sin(1.7 * x + p1) * math.sin(1.1 * y + p2) + 0.012 * math.sin(3.9 * x - 2.3 * y + p2), y0, y1, x0, x1, ((12, 18), (4, 6), (1, 1)), variation=0.25, bouts=False, grain=0.016, mottes=16, graine=graine)
+    if n == 0:  # la paille qu'on jette sous les pieds, et des éclats de la charpente
+        for k in range(34):
+            x, y, t = tirage.uniform(x0 + 0.4, x1 - 0.4), tirage.uniform(y0 + 0.4, y1 - 0.4), tirage.uniform(0, 3.1)
+            c, s, a, b, z = math.cos(t), math.sin(t), tirage.uniform(0.05, 0.13), tirage.uniform(0.018, 0.04), tirage.uniform(0.0, 0.02)
+            F.plaque([(x - a * c + b * s, y - a * s - b * c, z), (x + a * c + b * s, y + a * s - b * c, z + 0.018), (x + a * c - b * s, y + a * s + b * c, z), (x - a * c - b * s, y - a * s + b * c, z + 0.012)],
+                     "bois_clair", [(0, 0), (2 * a, 0), (2 * a, 2 * b), (0, 2 * b)], tirage.random(), 0.3)
+
+
+def chicot(F, n, graine, gros=False):
+    """Ce qu'une cognée laisse d'un arbre : la souche et ses racines qui plongent, l'entaille du premier côté, la coupe de l'autre un peu plus haut,
+    des copeaux autour."""
+    tirage = random.Random(graine)
+    r, h, k = (0.29, 0.40, (14, 8, 5)[n]) if gros else (0.18, 0.52, (12, 7, 4)[n])
+    # Les racines : des lobes, larges au sol, qui se perdent en montant.
+    racines, p = (5 if gros else 4), tirage.uniform(0, 6.3)
+    profil = ((-0.22, 2.3, 0.75), (-0.03, 1.62, 0.52), (0.08, 1.24, 0.28), (0.20, 1.07, 0.12), (None, 1.0, 0.03)) if n == 0 else ((-0.22, 1.95, 0.4), (0.08, 1.20, 0.15), (None, 1.0, 0.0)) if n == 1 else ((-0.22, 1.7, 0.0), (None, 1.0, 0.0))
+    entaille = tirage.uniform(0, 6.3)
+    tours = []
+    for z, large, lobe in profil:
+        ligne = []
+        for i in range(k):
+            q = 2 * math.pi * i / k
+            e = r * (large + lobe * (max(0.0, math.cos(racines * q + p)) ** 1.5 - 0.35) + (tirage.uniform(-0.03, 0.03) if n == 0 else 0))
+            c = v3(e * math.cos(q), e * math.sin(q), z if z is not None else h)
+            if z is None:
+                cote = math.cos(q - entaille)  # devant, l'entaille descend en biais ; derrière, le trait de coupe
+                c[2] += (-0.10 * cote - 0.02 if cote > 0 else 0.045) + (tirage.uniform(-0.012, 0.012) if n == 0 else 0)
+            ligne.append(F.sommet(c))
+        tours.append(ligne)
+    v, haut = tirage.uniform(0.2, 0.8), 0.0
+    for a, b in zip(tours, tours[1:]):
+        long = math.dist(F.points[a[0]], F.points[b[0]])
+        for i in range(k):
+            j, u0, u1 = (i + 1) % k, 2 * math.pi * r * i / k, 2 * math.pi * r * (i + 1) / k
+            F.face((a[i], a[j], b[j], b[i]), "rondins", ((u0, haut), (u1, haut), (u1, haut + long), (u0, haut + long)), v, 0.2, True)
+        haut += long
+    bord = [F.points[i] for i in tours[-1]]
+    du, dv = tirage.uniform(0, 2), tirage.uniform(0, 2)
+    uv = lambda c: (c[0] + du, c[1] + dv)
+    if n == 2:
+        F.plaque(bord, "bois_clair", [uv(c) for c in bord], 0.5, 0.4)
+    else:  # deux plans, et entre eux la charnière où le fût a rompu
+        d = v3(math.cos(entaille), math.sin(entaille), 0)
+        devant, derriere = [c for c in bord if c @ d > 0], [c for c in bord if c @ d <= 0]
+        for groupe, z in ((devant, h - 0.015), (derriere, h + 0.05)):
+            c0 = d * (0.02 if z < h else -0.02) + (0, 0, z)
+            tri = sorted(groupe, key=lambda c: (math.atan2(c[1], c[0]) - entaille - (0 if z < h else math.pi) + math.pi) % (2 * math.pi))
+            for a, b in zip(tri, tri[1:]):
+                F.plaque([c0, a, b], "bois_clair", [uv(c0), uv(a), uv(b)], 0.5, 0.45)
+        t = v3(-d[1], d[0], 0) * r * 0.96
+        for sens in (1, -1):
+            F.plaque([-t + (0, 0, h - 0.05), t + (0, 0, h - 0.05), t + (0, 0, h + 0.05), -t + (0, 0, h + 0.05)][::sens], "bois_clair", [(0, 0), (0, 2 * r), (0.1, 2 * r), (0.1, 0)][::sens], 0.4, 0.4)
+    if n == 0:
+        for _ in range(18 if gros else 11):
+            q, l, t = tirage.uniform(0, 6.3), r * tirage.uniform(1.9, 4.6), tirage.uniform(0, 3.1)
+            x, y, c, s, a, b, z = l * math.cos(q), l * math.sin(q), math.cos(t), math.sin(t), tirage.uniform(0.04, 0.10), tirage.uniform(0.02, 0.05), tirage.uniform(0.01, 0.035)
+            F.plaque([(x - a * c + b * s, y - a * s - b * c, z), (x + a * c + b * s, y + a * s - b * c, z + 0.02), (x + a * c - b * s, y + a * s + b * c, z), (x - a * c - b * s, y - a * s + b * c, z + 0.015)],
+                     "bois_clair", [(0, 0), (2 * a, 0), (2 * a, 2 * b), (0, 2 * b)], tirage.random(), 0.3)
+
+
 # ---------- Les mantelets ----------
 
 RECUL = 0.20  # ce dont un mantelet penche en arrière, par mètre de hauteur
@@ -2851,6 +2946,9 @@ def inscrire(inscrire_une):
     inscrire_une("trebuchet_verge", "siege", 0, trebuchet_verge)
     inscrire_une("trebuchet_fronde", "siege", 0, trebuchet_fronde)
     inscrire_une("corde_tendue", "siege", 0, corde_tendue)
+    inscrire_une("terre_plein", "siege", 0, terre_plein)
+    for k in range(2):
+        inscrire_une(f"chicot_{k}", "siege", 0, chicot, gros=bool(k))
     inscrire_une("boulet", "siege", 0, boulet)
     inscrire_une("tas_de_boulets", "siege", 0, tas_de_boulets)
     inscrire_une("mantelet_0", "siege", 0, mantelet)
