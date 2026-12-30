@@ -26,7 +26,7 @@ namespace Forge.Bataille
         sealed class Bloc { public GameObject objet; public Rigidbody corps; public Vector3 ou; public float part, repos, bas; public float3 elan, tour; public bool libre, pose, dessous, bois; }
         sealed class Chute
         {
-            public PanDeMur pan; public Transform racine; public Collider[] sol; public Mesh relief; public readonly List<Bloc> blocs = new List<Bloc>(); public readonly List<Mesh> mailles = new List<Mesh>(); public IEnumerator<int> rupture; public bool prete;
+            public PanDeMur pan; public Transform racine; public Collider[] sol; public Mesh relief; public readonly List<Bloc> blocs = new List<Bloc>(); public readonly List<Mesh> mailles = new List<Mesh>(); public IEnumerator<int> rupture; public bool prete; public int entames;
             public double debut = double.NaN; public float fume; public Vector3[] couches; public bool finie; public bool Tombe => !double.IsNaN(debut);
         }
 
@@ -41,8 +41,12 @@ namespace Forge.Bataille
             var go = new GameObject("Fracas") { layer = gameObject.layer }; SceneManager.MoveGameObjectToScene(go, scene); debris = go.AddComponent<GestionnaireDebris>(); effets = go.AddComponent<EffetsDestruction>(); effets.Preparer(effet); effets.Souffle = AuChoc;
         }
 
-        // Le monde bat ce pan, ou l'a entamé : qu'il soit prêt à tomber.
-        public void Guetter(PanDeMur pan) { if (pan == null || pan.Perce || chutes.Exists(c => c.pan == pan)) return; var c = new Chute { pan = pan }; c.rupture = Rompre(c); chutes.Add(c); }
+        // Le monde bat ce pan, ou l'a entamé : qu'il soit prêt à tomber, avec les impacts qu'il porte aujourd'hui.
+        public void Guetter(PanDeMur pan)
+        {
+            if (pan == null || pan.Perce) return; var c = chutes.Find(x => x.pan == pan); if (c != null && (c.Tombe || c.entames == pan.Entames)) return; if (c != null) { Rendre(c); chutes.Remove(c); } Preparer(pan);
+        }
+        Chute Preparer(PanDeMur pan) { var c = new Chute { pan = pan, entames = pan.Entames }; c.rupture = Rompre(c); chutes.Add(c); return c; }
 
         // On change d'instant : ce qui tombait est tombé.
         public void Oublier() { foreach (var c in chutes) { if (c.Tombe && !c.finie) Asseoir(c); Rendre(c); } chutes.Clear(); reste = 0; }
@@ -62,11 +66,11 @@ namespace Forge.Bataille
             foreach (int _ in Terrasser(c, milieu, (gauche * p.pas, (droite + 1) * p.pas))) yield return 0;
             for (int k = gauche; k <= droite; k++)
             {
-                float leve = p.pieds[k] - p.pieds[0]; var module = Ouvrages.Courtine(kit, 1, p.graine, _ => 0, p.hourde, k); yield return 0;
+                float leve = p.pieds[k] - p.pieds[0]; var module = Ouvrages.Courtine(kit, 1, p.graine, _ => 0, p.hourde, k, p.Entame); yield return 0;
                 foreach (var m in MorceauxDeMur.Rompre(kit, module, 0, math.hash(new uint2(p.graine, (uint)k + 1))))
                 {
-                    // Aux deux bords, ce que le moignon garde reste debout : il descend du chemin de ronde au sol, d'un mètre pour trois.
-                    float garde = Ouvrages.COURTINE - 0.32f * m.centre.y + 0.3f; if (m.maille == null || (k == gauche && m.centre.x < garde) || (k == droite && m.centre.x > Ouvrages.COURTINE - garde)) { yield return 0; continue; }
+                    // Aux deux bords, ce que le moignon garde reste debout : il descend par gradins du chemin de ronde au sol.
+                    float garde = 0.45f * m.centre.y + 0.15f; if (m.maille == null || (k == gauche && Ouvrages.COURTINE - m.centre.x > garde) || (k == droite && m.centre.x > garde)) { yield return 0; continue; }
                     for (int i = 0; i < m.maille.sommets.Count; i++) { var s = m.maille.sommets[i]; s.position.x *= etire; m.maille.sommets[i] = s; }
                     var matiere = m.bois ? MatierePhysique.BoisCharpente : MatierePhysique.PierreRempart; float masse = DecoupeMaillage.EstimerMasse(m.maille, matiere); var maille = m.maille.VersMesh("Bloc"); c.mailles.Add(maille); Physics.BakeMesh(maille.GetInstanceID(), true); yield return 0;
                     var b = new Bloc { objet = new GameObject(m.bois ? "Bois" : "Bloc") { layer = gameObject.layer }, bois = m.bois }; var t = b.objet.transform; t.SetParent(c.racine, false); b.ou = new Vector3((k * Ouvrages.COURTINE + m.centre.x) * etire, leve + m.centre.y, m.centre.z); t.localPosition = b.ou;
@@ -108,7 +112,7 @@ namespace Forge.Bataille
         // Ce pan vient de s'ouvrir : ses deux moignons et son éboulis sont dressés, ses blocs prennent la place de ce qui manque.
         public void Tomber(PanDeMur pan, double instant)
         {
-            var c = chutes.Find(x => x.pan == pan); if (c == null) { c = new Chute { pan = pan }; c.rupture = Rompre(c); chutes.Add(c); } if (c.Tombe) return; while (!c.prete) c.prete = !c.rupture.MoveNext();
+            var c = chutes.Find(x => x.pan == pan) ?? Preparer(pan); if (c.Tombe) return; while (!c.prete) c.prete = !c.rupture.MoveNext();
             c.debut = instant; c.racine.gameObject.SetActive(true); c.couches = new Vector3[pan.eboulis.Count]; for (int i = 0; i < c.couches.Length; i++) c.couches[i] = pan.eboulis[i].objet.transform.position; Lever(c, 0);
             float2 m = pan.Milieu; var ou = new Vector3(m.x, sol(m.x, m.y) + 3, m.y); effets.EffetEcroulement(ou, 1); effets.AjouterSecousse(ou, 1.05f);
         }

@@ -62,8 +62,12 @@ namespace Forge.Bataille
         }
 
         // Ce que cet intervalle fait à la place, au moment où cela se voit : une pierre met un temps à arriver, un bélier à frapper.
-        const float CEDE = 0.35f;
-        void AuPas(int k) { if (cedant >= 0) Ceder(); if (Film.Dernier <= k || Film.Pas(k + 1).Place == null) return; cedant = k + 1; cede = (k + CEDE) * (double)Film.PasS; }
+        public const float CEDE = 0.42f;
+        void AuPas(int k)
+        {
+            if (cedant >= 0) Ceder(); if (Film.Dernier <= k || Film.Pas(k + 1).Place == null) return; cedant = k + 1; cede = (k + CEDE) * (double)Film.PasS;
+            foreach (var d in Film.Pas(k + 1).Place.Degats) if (d.EstUnPan && d.Reste <= 0) terrain.Place.Menacer(d.Rang); // la pierre qui l'abattra est en l'air
+        }
         void Ceder() { int k = cedant; cedant = -1; terrain.Abimer(Film.Pas(k).Place, Feux(k)); if (Chutes != null) foreach (var d in Film.Pas(k).Place.Degats) if (d.EstUnPan && d.Reste > 0) Chutes.Guetter(terrain.Pan(d.Rang)); }
         IEnumerable<int> Feux(int k) => Film.Pas(k).Faits.Where(f => f.Genre == FaitDeBataille.FEU).Select(f => f.Cible); // les lots où une maison a pris feu à ce pas
 

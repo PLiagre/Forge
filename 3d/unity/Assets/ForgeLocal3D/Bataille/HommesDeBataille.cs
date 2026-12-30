@@ -238,7 +238,7 @@ namespace Forge.Bataille
                 bool fuit = h.etat == EtatDHomme.Fuyard || t.attitude == Attitude.Deroute || t.attitude == Attitude.Partie; float allure = t.disposition == Disposition.File ? t.allure : math.length(t.elan), max; But but;
                 if (h.etat == EtatDHomme.Fuyard) but = Fuir(h, t); else { var u = t; if (fuit && !t.dedans) { u.desordre = 3.2f; u.espacement *= 1.5f; u.ecart *= 1.8f; } but = Viser(h, u, place, chemins); }
                 var va = Aller(h, t, but); float2 vise = va.vise, avec = va.avec, vers = vise - h.ou; float d = math.max(math.length(vers), va.reste), monteeLibre = va.rampe >= 0 ? place.rampes[va.rampe].Longueur : 0, libre = 1e3f, pied = place.presente ? relief.Lire(h.ou).x + h.hauteur : 0; bool surUneRampe = h.niveau == Niveau.Rampe;
-                max = monte ? math.max(2.6f, allure * 1.35f + 0.8f) : math.max(1.5f, allure * 1.35f + 0.5f); if (d > 7) max = math.max(max, monte ? 7f : 3.1f); if (fuit) max = (monte ? 7.4f : 3.3f) * (0.85f + 0.3f * Tirage(h.hasard, 3));
+                max = monte ? math.max(2.6f, allure * 1.35f + 0.8f) : math.max(1.5f, allure * 1.35f + 0.5f); if (d > 7) max = math.max(max, monte ? 7f : 3.1f); if (fuit) max = (monte ? 7.4f : 3.3f) * (0.85f + 0.3f * Tirage(h.hasard, 3)); bool cede = h.niveau == Niveau.Ronde && place.rondes[h.appui].cede && d > 0.5f; if (cede) max = EN_COURANT;
 
                 // Ses voisins : il s'écarte d'eux tous, et repère le plus proche des ennemis.
                 int ennemi = -1; float pres = monte ? CHERCHER_A_CHEVAL : CHERCHER; float2 pousse = 0, versLui = 0; bool luiMonte = false; int2 ici = math.clamp((int2)((h.ou - coin) / CASE), 0, cases - 1); int autour = t.engagee ? monte ? 3 : 2 : 1;
@@ -267,7 +267,7 @@ namespace Forge.Bataille
                 if (surUneRampe) vif = Gravir(ref h, va, libre, fuit);
                 else
                 {
-                    float2 dv = v - h.elan; float a = (monte ? 4.5f : 5) * dt, n = math.length(dv); h.elan += n > a ? dv * (a / n) : dv; h.ou += h.elan * dt; vif = math.length(h.elan); if (place.presente) Fouler(ref h, va, libre);
+                    float2 dv = v - h.elan; float a = (monte ? 4.5f : cede ? 12 : 5) * dt, n = math.length(dv); h.elan += n > a ? dv * (a / n) : dv; h.ou += h.elan * dt; vif = math.length(h.elan); if (place.presente) Fouler(ref h, va, libre);
                 }
                 if (place.presente) h.penche += (Pencher(h) - h.penche) * (1 - math.exp(-dt * 7));
 

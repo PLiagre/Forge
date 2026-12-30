@@ -10,7 +10,7 @@ namespace Forge.Bataille
     public sealed partial class HommesDeBataille
     {
         const int SUR_L_ECHELLE = 4, SUR_L_ESCALIER = 5;    // combien se suivent sur une échelle, et sur un escalier dont on dispute le haut
-        const float CORPS = 0.34f;                          // la moitié d'un homme : il ne s'approche pas davantage d'un mur
+        const float CORPS = 0.34f, EN_COURANT = 5.4f;       // la moitié d'un homme : il ne s'approche pas davantage d'un mur ; l'allure de qui sent le sien partir
 
         // Où un homme doit être : sa place, le niveau où elle est, ce qui la porte, vers où il regarde.
         struct But { public float2 ou; public float cap, s, cote, avancee; public Niveau niveau; public int appui; public bool dedans; }
@@ -57,8 +57,14 @@ namespace Forge.Bataille
         static But AuMur(int p, int n, float2 ecart, in TroupeEnMarche t, in PlaceFoulee f)
         {
             var r = f.rondes[t.pan]; float2 local = Rangs.Place(p, n, t.files, t.espacement, 1); int rang = p / t.files; float demi = math.min((r.fin - r.debut) / 2, t.files * t.espacement / 2), s = math.clamp(r.Vers(t.centre).x, r.debut + demi, r.fin - demi) - local.x + ecart.x;
-            if (rang < 2) return new But { ou = r.Ou(Garder(r, s), rang == 0 ? Ronde.PARAPET + 0.1f : 1.34f), cap = Cap(-r.dedans), niveau = Niveau.Ronde, appui = t.pan, dedans = true };
+            if (rang < 2) return new But { ou = r.Ou(Partager(r, s), rang == 0 ? Ronde.PARAPET + 0.1f : 1.34f), cap = Cap(-r.dedans), niveau = Niveau.Ronde, appui = t.pan, dedans = true };
             return new But { ou = r.Ou(math.clamp(s, r.debut, r.fin), 3.6f + (rang - 2) * 1.05f), cap = Cap(-r.dedans), dedans = true };
+        }
+        // Où l'on se tient sur un mur qui cède ou qui a cédé : chacun s'écarte du milieu sans dépasser son voisin.
+        static float Partager(in Ronde r, float s)
+        {
+            s = math.clamp(s, r.debut + 0.25f, r.fin - 0.25f); if (!r.perce && !r.cede) return s; bool avant = s < r.milieu; float bout = avant ? r.debut + 0.25f : r.fin - 0.25f, bord = avant ? math.max(bout, r.milieu - r.breche) : math.min(bout, r.milieu + r.breche);
+            return math.lerp(bout, bord, math.saturate((s - bout) / (r.milieu - bout)));
         }
         // Sur ce chemin de ronde, et pas au-dessus de sa brèche.
         static float Garder(in Ronde r, float s) { s = math.clamp(s, r.debut + 0.25f, r.fin - 0.25f); return r.perce && math.abs(s - r.milieu) < r.breche ? s < r.milieu ? math.max(r.debut, r.milieu - r.breche) : math.min(r.fin, r.milieu + r.breche) : s; }
@@ -153,7 +159,7 @@ namespace Forge.Bataille
             {
                 if (h.niveau == Niveau.Ronde)
                 {
-                    var r = place.rondes[h.appui]; float2 q = r.Vers(h.ou), avant_ = r.Vers(h.ou - h.elan * dt); q.x = Garder(r, q.x); q.y = math.clamp(q.y, math.min(Ronde.PARAPET, avant_.y), math.max(Ronde.BORD, avant_.y)); h.ou = r.Ou(q.x, q.y); h.hauteur = place.Chemin(r, q.x) - relief.Lire(h.ou).x;
+                    var r = place.rondes[h.appui]; float2 q = r.Vers(h.ou), avant_ = r.Vers(h.ou - h.elan * dt); float tient = Garder(r, q.x), glisse = EN_COURANT * 1.3f * dt; q.x = r.perce ? q.x + math.clamp(tient - q.x, -glisse, glisse) : tient; q.y = math.clamp(q.y, math.min(Ronde.PARAPET, avant_.y), math.max(Ronde.BORD, avant_.y)); h.ou = r.Ou(q.x, q.y); h.hauteur = place.Chemin(r, q.x) - relief.Lire(h.ou).x;
                 }
                 else
                 {

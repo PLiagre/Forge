@@ -36,7 +36,7 @@ namespace Forge.Bataille
     {
         public const float PARAPET = 0.66f, BORD = 1.62f, MAILLE = 0.5f; // ce qu'on y a de large, depuis la face du mur ; d'une altitude relevée à la suivante
         public float2 a, sens, dedans; public float debut, fin; public int premiere, nombre, escalier, escaliers, avant, suivant; // ses altitudes ; ses escaliers ; les passages vers ses deux voisins, −1 sinon
-        public bool perce; public float milieu, breche;     // percé : on n'y passe plus à moins de `breche` mètres de son milieu
+        public bool perce, cede; public float milieu, breche; // percé : on n'y passe plus à moins de `breche` mètres de son milieu ; il va céder : on en court
         public float2 Ou(float s, float z) => a + sens * s + dedans * z;
         public float2 Vers(float2 p) => new float2(math.dot(p - a, sens), math.dot(p - a, dedans));
     }

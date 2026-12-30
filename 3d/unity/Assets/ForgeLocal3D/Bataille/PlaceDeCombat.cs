@@ -91,6 +91,8 @@ namespace Forge.Bataille
         public void Refaire(float2 ou, float rayon) { int2 bas = math.clamp((int2)((ou - rayon - foulee.coin) / PlaceFoulee.MAILLE), 0, foulee.cases), haut = math.clamp((int2)((ou + rayon - foulee.coin) / PlaceFoulee.MAILLE) + 1, 0, foulee.cases); float portee = rayon + PlaceFoulee.PORTEE + 1; Arpenter(obstacles().Where(e => e.Distance(ou) < portee * 1.5f).ToArray(), bas, haut); }
 
         void Percee(PanDeMur p) { if (foulee.nombreDeBosses < BOSSES_AU_PLUS) foulee.bosses[foulee.nombreDeBosses++] = new Bosse { milieu = p.Milieu, sens = p.Sens, demi = new float2(8.5f, 8.4f), eboulis = true }; int k = Array.IndexOf(Pans, p); var r = foulee.rondes[k]; r.perce = true; foulee.rondes[k] = r; }
+        // Le monde dit que ce pan cède à ce pas : ceux qui sont au milieu s'en écartent.
+        public void Menacer(int pan) { if (Pans[pan] == null || Pans[pan].Perce) return; var r = foulee.rondes[pan]; r.cede = true; foulee.rondes[pan] = r; }
         // Le décor vient de faire tomber ce pan : on passe par-dessus ce qu'il en reste.
         public void Percer(int pan) { var p = Pans[pan]; if (p == null) return; Percee(p); Refaire(p.Milieu, Remparts.BRECHE + 6); }
         // Le décor vient d'ouvrir, de clore ou de briser cette porte.
