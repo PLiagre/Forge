@@ -1686,15 +1686,6 @@ def regler_le_ramasse_miettes() -> None:
     gc.freeze()
 
 
-def _preparer_la_carte(serveur) -> None:
-    """Calcule d'avance ce que la carte demande en premier et qui ne change plus.
-
-    Une requête arrivée entre-temps attend ce calcul sous le même verrou : elle n'en paie pas un second.
-    """
-    for lecture in (serveur.carte_figee, serveur.formes_figees, serveur.atlas_figee, serveur.armes_figees):
-        lecture()
-
-
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Service local du monde Forge")
     parser.add_argument("--seed", type=int, default=DEFAULT_SERVICE_SEED)
@@ -1734,8 +1725,6 @@ def main(argv: list[str] | None = None) -> None:
     regler_le_ramasse_miettes()
     port_reel = serveur.server_address[1]
     print(f"service prêt sur {SERVICE_HOST}:{port_reel}", flush=True)
-    # Le jeu met quelques secondes à s'ouvrir : la carte s'y prépare. Le fil ne retient pas un service qu'on arrête.
-    threading.Thread(target=_preparer_la_carte, args=(serveur,), name="carte", daemon=True).start()
     try:
         serveur.serve_forever()
     except KeyboardInterrupt:

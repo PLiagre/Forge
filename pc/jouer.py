@@ -5,7 +5,8 @@
 Sans `--cellule`, aucune cellule n'est imposée : le jeu lit la maison du joueur,
 ouvre sa capitale ou la carte, ou dit l'absence.
 Avec `--carte`, le jeu s'ouvre sur la carte
-de 1400 (`-forgeCarte`) au lieu de la ville. Les autres maisons jouent : le
+de 1400 (`-forgeCarte`) au lieu de la ville, et le service la prépare pendant
+que la fenêtre s'ouvre. Les autres maisons jouent : le
 service démarre avec `--ia`, sauf si `--sans-ia` est donné. Le service s'arrête
 quand le jeu se ferme, qu'il plante, ou que le joueur interrompt le lanceur.
 Le monde s'ouvre en pause : le service démarre à 0 jour par seconde,
@@ -50,6 +51,8 @@ PROJET_UNITY = RACINE / "3d" / "unity"
 AUCUNE_CELLULE = "aucune cellule imposée : le jeu lit la maison du joueur"
 ARGUMENT_CARTE = "-forgeCarte"  # celui d'OuvertureDeLaCarte.cs
 ARGUMENT_CITE = "-forgeCite"  # celui de CiteDeMontagne.cs : la ville d'une cellule dont le site est dessiné
+# Ce que la carte lit en s'ouvrant : le service calcule chaque réponse une seule fois et la garde.
+LECTURES_DE_LA_CARTE = ("/carte", "/formes", "/atlas", "/armes")
 PAUSE = 0  # jours par seconde à l'ouverture : seul le lanceur arrive avant le premier tick
 OUVERTURE = "le monde s'ouvre en pause : Espace lance le temps"
 SANS_IA = "les autres maisons ne jouent pas (--sans-ia)"
@@ -174,6 +177,19 @@ def _verifier_lieu(port: int, cellule: int, stderr: collections.deque) -> None:
         )
 
 
+def _demander_la_carte(port: int) -> None:
+    """Fait calculer au service ce que la carte lira, pendant que le jeu démarre.
+
+    Un échec ne se dit pas ici : le jeu refait la demande, et c'est lui qui nomme ce qui manque.
+    """
+    try:
+        for chemin in LECTURES_DE_LA_CARTE:
+            with urllib.request.urlopen(f"http://{SERVICE_HOST}:{port}{chemin}", timeout=DELAI_SERVICE_PRET_S) as reponse:
+                reponse.read()
+    except (OSError, http.client.HTTPException):
+        pass
+
+
 def analyseur() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Lance le service de sim/, puis le jeu.")
     parser.add_argument("--port", type=int, default=DEFAULT_SERVICE_PORT)
@@ -247,6 +263,9 @@ def main(argv: list[str]) -> int:
             return 1
         if Path(commande[0]).exists():
             commande[0] = str(Path(commande[0]).resolve())
+        if args.carte:
+            # Le monde est en pause tant que la carte n'est pas ouverte : ce calcul ne retarde aucun jour.
+            threading.Thread(target=_demander_la_carte, args=(args.port,), daemon=True).start()
         code = subprocess.call(commande + ([ARGUMENT_CARTE] if args.carte else []),
                                cwd=PROJET_UNITY if PROJET_UNITY.is_dir() else None)
         print(f"jeu fermé (code {code})", flush=True)
