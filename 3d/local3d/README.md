@@ -6,6 +6,7 @@ Son équivalent chaud est le **ksar du désert** :
 [guide et retouches](desert/README.md), [galerie et visite animée](desert/sorties/index.html).
 L'étude précédente conserve le **kit alpin réutilisable** :
 [guide](alpin/README.md), [galerie et visite animée](alpin/sorties/index.html).
+Les **soldats des batailles** se fabriquent aussi ici : [comment les refaire](#les-soldats).
 La V2 à quatre biomes reste consultable : [guide V2](GUIDE_V2.md),
 [galerie V2](v2/index.html).
 La documentation ci-dessous conserve le mode d'emploi de la première scène.
@@ -87,3 +88,35 @@ Les bibliothèques d'assets conservent des chemins relatifs vers `../textures/`.
 Garder ces dossiers ensemble. La scène principale est autonome grâce aux
 textures embarquées. Les exports sont préparés localement ; aucun envoi vers
 GitHub n'est effectué par ces scripts.
+
+## Les soldats
+
+`gens/` fabrique les six corps à pied des batailles : milicien, arbalétrier, homme d'armes, archer, sergent, vougier.
+`soldats.json` donne la fiche de chacun, `tenues.py` ses habits, `armes.py` ce qu'il porte de dur, `harnois.py` les plates de
+l'homme d'armes, `gestes_de_guerre.py` ses gestes. `soldats.py` cuit le tout pour le jeu, dans
+`unity/Assets/ForgeLocal3D/Bataille/Corps/` (corps et gestes) et `Corps~/` (images).
+
+```powershell
+blender -b --factory-startup -P 3d/local3d/gens/soldats.py                                     # les six : une dizaine de minutes
+blender -b --factory-startup -P 3d/local3d/gens/soldats.py -- --corps archer --vers C:\temp\essai      # un seul, ailleurs que dans le jeu
+blender -b --factory-startup -P 3d/local3d/gens/soldats.py -- --corps archer --gestes          # ses gestes seuls, dans le fichier déjà cuit
+blender -b --factory-startup -P 3d/local3d/gens/planches.py -- --vue gestes --corps archer --de C:\temp\essai --sortie C:\temp\archer.png
+```
+
+`planches.py` montre un corps tel que le jeu le lira : `--vue pres`, `gestes`, `niveaux` ou `rang` ; `--vue controle` écrit ce
+qui se traverse, s'enfonce ou glisse. Les plates sont celles de `cavalier.py`, et les cavaliers prennent ici leur chapel et leur
+écu : une de ces pièces retouchée, on recuit les uns et les autres.
+
+## Les cavaliers
+
+`gens/cavalier.py` façonne, peint et anime les deux corps à cheval, homme et monture d'un seul tenant : `cavalier`, l'homme d'armes en
+plates sous son jupon, sur un cheval à housse et chanfrein ; `cavalier_leger`, un sergent en haubergeon et chapel de fer, sur un cheval
+nu dont le jeu teint la robe. `gens/gestes_de_cheval.py` porte le squelette du cheval, ses allures et l'assiette de l'homme ; les deux
+fiches sont sous `cavaliers` dans `gens/soldats.json`. Ils sortent au même endroit que les soldats, avec quatre niveaux de détail et
+treize gestes. La housse suit un calcul d'étoffe, refait chaque fois qu'on recuit les gestes.
+
+```powershell
+blender -b --factory-startup -P 3d/local3d/gens/cavalier.py                                    # les deux : une dizaine de minutes
+blender -b --factory-startup -P 3d/local3d/gens/cavalier.py -- --corps cavalier_leger --vers C:\temp\essai   # un seul, ailleurs que dans le jeu
+blender -b --factory-startup -P 3d/local3d/gens/cavalier.py -- --corps cavalier --gestes       # ses gestes seuls, dans le fichier déjà cuit
+```

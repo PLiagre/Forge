@@ -95,7 +95,7 @@ namespace Forge.Montagne
         // Ce qu'un pan laisse en tombant : l'éboulis au milieu, des pierres alentour. Le même pan laisse toujours les mêmes.
         IEnumerable<(string piece, Vector3 ou, float lacet, float echelle)> Eboulis(PanDeMur p)
         {
-            var r = new Unity.Mathematics.Random(math.max(1u, p.graine * 747796405u)); float lacet = CiteDeMontagne.Lacet(p.Sens); Vector3 Au(float2 q, float enterre) => new Vector3(q.x, sol(q.x, q.y) - enterre, q.y); if (!ville.Kit.Connait("eboulis_0")) yield break; yield return ("eboulis_" + (p.graine & 1), Au(p.Milieu, 0.05f), lacet, 1);
+            var r = new Unity.Mathematics.Random(math.max(1u, p.graine * 747796405u)); float lacet = CiteDeMontagne.Lacet(p.Sens); Vector3 Au(float2 q, float enterre) => new Vector3(q.x, sol(q.x, q.y) - enterre, q.y); yield return ("eboulis_" + (p.graine & 1), Au(p.Milieu, 0.05f), lacet, 1);
             for (int k = 0; k < 15; k++)
             {
                 float x = r.NextFloat(-1, 1) * (BRECHE / 2 + 3), z = r.NextFloat() < 0.62f ? -r.NextFloat(3.5f, 11.5f) : r.NextFloat(5, 9.5f); if (Hauteur(x, z) > 0.5f) continue; yield return ("gravats_" + r.NextInt(3), Au(p.Milieu + p.Sens * x + p.Dedans * z, 0.04f), r.NextFloat(0, 360), r.NextFloat(0.55f, 1.15f));

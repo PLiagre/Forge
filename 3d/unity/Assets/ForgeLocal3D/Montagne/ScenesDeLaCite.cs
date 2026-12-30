@@ -105,8 +105,8 @@ namespace Forge.Montagne
                 if (!DansLesMurs(z) && foyers.All(f => math.distance(f, ou) > PRES_DES_MAISONS)) return;
                 g.Add(new Germe { ou = ou, sens = sens, zone = z, mur = mur, rang = rang, hasard = Hacher(ou, 100) });
             }
-            // Au pied du mur debout, du côté de la ville.
-            if (site.Enceintes.Count > 0) { var c = site.Enceintes[0].Contour; for (int i = 0; i + 1 < c.Length; i++) { float2 a = P(c[i]), b = P(c[i + 1]), d = math.normalize(b - a); for (float x = 3; x < math.distance(a, b) - 3; x += 3) Semer(a + d * x + new float2(-d.y, d.x) * (SolLibre.AU_PIED_DU_MUR + 0.6f), d, 1, (a, b)); } }
+            // Le long du mur debout, du côté de la ville, passé son couloir.
+            if (site.Enceintes.Count > 0) { var c = site.Enceintes[0].Contour; for (int i = 0; i + 1 < c.Length; i++) { float2 a = P(c[i]), b = P(c[i + 1]), d = math.normalize(b - a); for (float x = 3; x < math.distance(a, b) - 3; x += 3) Semer(a + d * x + new float2(-d.y, d.x) * (SolLibre.COULOIR + 0.6f), d, 1, (a, b)); } }
             // Derrière une cour, puis plus loin.
             foreach (var l in maisons) foreach (float loin in new[] { 0f, 2.5f, 6f }) Semer(P(l.A + l.B) / 2 + P(l.VersLeFond) * (l.Fond + 1.7f + loin), P(l.Vers), 0);
             // Le long d'une rue, des deux côtés.

@@ -17,7 +17,10 @@ Se servir d'un soldat ailleurs, sans rien lancer (un cavalier, par exemple) :
     h.poids(points)          quatre rangs d'os, leur part, et la matière, pour des points de ce corps
     h.pieces(niveau)         ce qu'il porte de dur, à ce niveau de détail : des `armes.Piece`, chacune avec son os
     h.tetes                  la tête de chaque os de `gestes.OS` au repos
-    soldats.peau(h, 8000)    son corps en triangles : sommets, faces
+    soldats.peau(h, 8000)    son corps en 8 000 triangles : un objet de Blender, dont `corps.sommets` lit les points
+    soldats.faconner(h, [10000, 3200, 900, 260])   les noms de ses os, ses quatre niveaux de détail et la place de chaque étoffe
+
+On regarde ce qui sort d'ici par `planches.py`, qui relit le fichier comme le jeu le lira.
 """
 
 from __future__ import annotations
@@ -168,15 +171,18 @@ def tourner(h, niveau, arbres=None):
         for c, s, l in zip(points, sens, np.broadcast_to(loin, len(points))):
             u = gestes.unite(np.cross(Y, s)) if abs(s[1]) < 0.9 else X
             anneaux.append(anneau(h, partie, c, u, np.cross(s, u), n, l, gauche, arbres and arbres[partie]))
+            if partie == "tronc" and (perdus := int((np.linalg.norm(anneaux[-1] - np.asarray(c), axis=1) < 0.06).sum())):
+                print(f"   {h.fiche['id']} : vu de loin, {perdus} points du tronc sur {n} ne trouvent pas d'étoffe à {c[2]:.3f} m")
         tubes.append((anneaux, bouts))
         if partie in ("bras", "jambes"):
             tubes.append(([a * (-1, 1, 1) for a in anneaux], bouts))
-    z = [bas + 0.012, 1.0, 1.29, 1.395, 1.47] if de_loin else [bas + 0.010, (bas + 0.93) / 2, 0.93, 1.045, 1.16, 1.25, 1.32, 1.375, 1.43, 1.475]
+    bas = bas + 0.022  # l'ourlet ondule : plus bas, un rayon passerait sous l'étoffe et le pan rentrerait jusqu'à la jambe
+    z = [bas, 1.0, 1.29, 1.395, 1.47] if de_loin else [bas, (bas + 0.93) / 2, 0.93, 1.045, 1.16, 1.25, 1.32, 1.375, 1.43, 1.475]
     if arbres:
         z = [*z[:-1], 1.505]
     membre("tronc", [(0, 0.008, k) for k in z], [Z] * len(z), 6 if de_loin else 12, 0.36, (True, True))
     if not arbres:
-        if h.fiche["chaperon"] == "relevé":  # rien ne coiffe la capuche : elle finit en rond
+        if h.m.fiche["chaperon"] == "relevé":  # rien ne coiffe la capuche : elle finit en rond
             z = [1.46, 1.545, 1.655, 1.718] if de_loin else [1.46, 1.515, 1.575, 1.635, 1.685, 1.722]
         else:
             z = [1.46, 1.545, 1.66] if de_loin else [1.46, 1.51, 1.555, 1.605, 1.66]
@@ -191,7 +197,7 @@ def tourner(h, niveau, arbres=None):
     def jambe(z):
         a, b = (T.HANCHE, T.GENOU) if z > T.GENOU[2] else (T.GENOU, T.CHEVILLE)
         return a + (b - a) * min(1.0, (z - a[2]) / (b[2] - a[2])) * (1, 1, 0) + (0, 0, z - a[2])
-    haut = min(0.86, bas + 0.13)
+    haut = min(0.86, bas + 0.11)
     z = [haut, T.GENOU[2], 0.30, 0.050] if de_loin else [haut, 0.58 if haut > 0.66 else haut - 0.06, T.GENOU[2], 0.375, 0.245, 0.060]
     # Le bas d'une jambe entre dans son pied : il n'en prend pas le tour.
     membre("jambes", [jambe(k) for k in z], [Z] * len(z), 4 if de_loin else 6, [0.13] * (len(z) - 1) + [0.040], (False, False), True)
@@ -248,7 +254,7 @@ def lire_uv(o):
 
 
 def peau(h, triangles):
-    """Le corps d'un homme en `triangles` triangles : ses sommets et ses faces."""
+    """Le corps d'un homme en `triangles` triangles : un objet de Blender, collé à son champ."""
     d = dense(h)
     p = corps.sommets(d)
     fin = alleger(d, triangles, a_retenir(h, p))

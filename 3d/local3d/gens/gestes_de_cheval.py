@@ -788,7 +788,7 @@ class Gestes:
         "garde": (5.0, 12, 0, True), "pret": (1.8, 20, 0, True), "marche": (C_PAS, 24, V_PAS, True), "trot": (C_TROT, 32, V_TROT, True), "course": (C_GALOP, 40, V_GALOP, True), "charge": (C_GALOP, 40, V_GALOP, True),
         "frappe": (1.15, 24, 0, False), "frappe2": (1.15, 24, 0, False), "pare": (0.90, 24, 0, False), "mort1": (2.0, 24, 0, False), "mort2": (1.9, 24, 0, False), "fuite": (C_GALOP, 40, V_GALOP, True), "joie": (2.4, 20, 0, True),
     }
-    INSTANTS = {"frappe": 0.46, "frappe2": 0.45, "pare": 0.40}
+    INSTANTS = {"frappe": 0.46, "frappe2": 0.50, "pare": 0.40}
 
     def __init__(self, lance=3.6):
         self.longue = lance

@@ -96,7 +96,8 @@ namespace Forge.Montagne
                 var data = sorties[0]; data.subMeshCount = 1; data.SetSubMesh(0, new SubMeshDescriptor(0, indices), SANS);
                 var maillage = new Mesh { name = nom, indexFormat = IndexFormat.UInt32 };
                 Mesh.ApplyAndDisposeWritableMeshData(sorties, maillage, SANS);
-                var boite = new Bounds(); boite.SetMinMax(bornes[0], bornes[1]); maillage.bounds = boite;
+                // De loin, un objet peut ne plus rien avoir à montrer : ses bornes sont alors nulles, et non une boîte à l'envers.
+                var boite = new Bounds(); if (indices > 0) boite.SetMinMax(bornes[0], bornes[1]); maillage.bounds = boite;
                 poses.Dispose(); teintes.Dispose(); bornes.Dispose();
                 return maillage;
             }

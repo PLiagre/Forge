@@ -20,12 +20,14 @@ using Object = UnityEngine.Object;
 
 namespace ForgeLocal3D.Captures
 {
-    // Une bataille du joueur menée à la souris contre le vrai service, qui doit porter son drapeau d'épreuve (`-forgeServiceEpreuve`) : lui seul met deux armées face à face.
-    //   2-champ     les armées sont rangées sur le champ que le monde sert, avant le combat ;
+    // Une bataille du joueur menée à la souris, de la carte à la carte, contre le vrai service, qui doit porter son drapeau d'épreuve (`-forgeServiceEpreuve`) : lui seul met deux armées face à face.
+    //   1-rencontre  sur la carte, le temps lancé par le joueur s'arrête devant deux armées ; la fenêtre s'ouvre d'elle-même et dit leurs forces ;
+    //   2-champ     « Mener la bataille » ouvre le champ que le monde sert, les armées y sont rangées, avant le combat ; joué sans le précédent, il s'ouvre comme `--bataille` ;
     //   3-ordres    un rectangle prend l'aile gauche, un trait tiré à droite la range : le monde a inscrit ces ordres, et personne d'autre n'en a reçu ;
     //   4-melee     les lignes se joignent, vues à mi-hauteur ;
     //   5-rangs     la même mêlée au ras des hommes ;
-    //   6-fin       le capitaine reprend la main et finit ; les pertes écrites sont celles du monde.
+    //   6-fin       le capitaine reprend la main et finit ; les pertes écrites sont celles du monde ;
+    //   7-carte     « Revenir à la carte » ramène au lieu du combat : la fenêtre dit les mêmes pertes, et l'armée du pays n'a plus que ceux qui restent.
     // Chaque scénario compare ce qu'il photographie à une lecture neuve de `/bataille`, et échoue sinon.
     static class ScenarioBataille
     {
@@ -34,10 +36,27 @@ namespace ForgeLocal3D.Captures
         static InvalidOperationException Faux(string raison) => new InvalidOperationException("bataille : " + raison);
         static Camera Vue => champ.Ville.vue;
 
+        [ScenarioDeCapture("bataille", "1-rencontre", Largeur = LARGE, Hauteur = HAUT)]
+        static IEnumerator Rencontre(Camera camera)
+        {
+            Epreuve(); EssaiDeBataille.Voulu = null; CommandementDesBatailles.Mener = true; for (var e = ScenarioAccueil.OuvrirLaCarte(); e.MoveNext();) yield return null; var (carte, cabinet, guerre) = ScenarioAccueil.Lire(); if (carte.port != Port) throw Faux("la carte lit le port " + carte.port + ", l'épreuve " + Port);
+            for (var e = AttentesDeCapture.Jusqua(() => cabinet.Accueil.Montree?.Id == EssaiDeBataille.MAISON && cabinet.Accueil.Commencer.interactable, () => "l'accueil ne propose pas la Savoie d'abord : " + cabinet.Accueil.Montree?.Id); e.MoveNext();) yield return null; for (var e = ScenarioAccueil.Commencer(cabinet); e.MoveNext();) yield return null;
+            // Le menu a dit au monde que le joueur mène ses batailles : ce choix part après celui du pays, et l'épreuve le suit.
+            for (var e = Attendre(1); e.MoveNext();) yield return null; var montee = Demander(() => { using (var c = new ClientBataille(Port, DELAI)) return c.MonterUneBataille(HOMMES, ADVERSAIRES); }); long cellule = montee.CellId;
+            var temps = cabinet.Ecran.Temps.Pause; for (var e = AttentesDeCapture.Jusqua(() => temps.Clic.interactable, () => "le temps ne se lance pas : " + temps.Bulle.Phrase); e.MoveNext();) yield return null; GestesDeCapture.CliquerAuPointeur(cabinet.Ecran.Toile.worldCamera, temps.Clic);
+            var fenetre = cabinet.Ecran.Bataille; for (var e = AttentesDeCapture.Jusqua(() => fenetre.Montree != null, () => "aucune bataille ne s'ouvre d'elle-même au tick " + cabinet.Ecran.Etat.Tick); e.MoveNext();) yield return null; var horloge = cabinet.GetComponent<HorlogeDeCarte>();
+            for (var e = AttentesDeCapture.Jusqua(() => horloge.EnPause, () => "le temps court derrière la fenêtre"); e.MoveNext();) yield return null; var b = Engagee(fenetre.Montree.Value); if (b.Etat != EngagementLu.RENCONTRE || !b.Retient || b.CellId != cellule) throw Faux("la bataille est « " + b.Etat + " » en " + b.CellId + ", attendue en " + cellule);
+            ScenarioAccueil.Viser(carte, guerre, SurLaCarte(carte, b), DEMI_KM); for (var e = Attendre(3); e.MoveNext();) yield return null; Ecrite(cabinet, "la rencontre", b.Camps.SelectMany(c => new[] { c.Hommes, c.Pietons, c.Tireurs, c.Cavaliers }));
+            foreach (string geste in new[] { FenetreDeBataille.MENER, FenetreDeBataille.CONFIER, FenetreDeBataille.SE_DEROBER }) if (Commande(cabinet, geste) == null) throw Faux("la fenêtre n'offre pas « " + geste + " »"); yield return carte.camera;
+        }
+
         [ScenarioDeCapture("bataille", "2-champ", Largeur = LARGE, Hauteur = HAUT)]
         static IEnumerator Champ(Camera camera)
         {
-            Epreuve(); EssaiDeBataille.Voulu = new EssaiDeBataille { Port = Port, Hommes = HOMMES, Adversaires = ADVERSAIRES }; SceneManager.LoadScene(ChampDeBataille.SCENE); yield return null; for (var e = Dresse(); e.MoveNext();) yield return null;
+            Epreuve(); var cabinet = Object.FindFirstObjectByType<CabinetDeCarte>(); long? menee = cabinet == null ? null : cabinet.Ecran.Bataille.Montree;
+            if (menee != null) { GestesDeCapture.CliquerAuPointeur(cabinet.Ecran.Toile.worldCamera, Commande(cabinet, FenetreDeBataille.MENER) ?? throw Faux("« " + FenetreDeBataille.MENER + " » ne se presse pas")); for (var e = AttentesDeCapture.Jusqua(() => SceneManager.GetActiveScene().name == ChampDeBataille.SCENE, () => "le champ ne s'ouvre pas"); e.MoveNext();) yield return null; }
+            else { EssaiDeBataille.Voulu = new EssaiDeBataille { Port = Port, Hommes = HOMMES, Adversaires = ADVERSAIRES }; SceneManager.LoadScene(ChampDeBataille.SCENE); }
+            yield return null; for (var e = Dresse(); e.MoveNext();) yield return null; if (menee != null && champ.Bataille.Identifiant != menee) throw Faux("la carte ouvre la bataille " + menee + ", le champ montre la " + champ.Bataille.Identifiant);
             var b = Lue(); if (b.Etat != BatailleLue.EN_COURS || b.Camps[champ.Camp].Maison != champ.Dossier.Maison) throw Faux("la bataille est « " + b.Etat + " »"); if (!champ.Meneur.EnPause || champ.Armees.Film.Temps > 0) throw Faux("le combat commence sans le joueur"); Compter(b);
             for (var e = Poser(1.5f); e.MoveNext();) yield return null; yield return vitre;
         }
@@ -79,6 +98,32 @@ namespace ForgeLocal3D.Captures
             var b = Lue(); if (b.Etat != BatailleLue.FINIE || b.Issue == null) throw Faux("le monde ne la dit pas finie"); Compter(b); string ecrit = string.Join(" / ", DefautsDeLEcran.Textes(poste.Fin.Cadre).Select(t => t.text));
             foreach (var c in b.Camps) foreach (long n in new[] { c.Bilan.Morts, c.Bilan.Blesses, c.Bilan.Fuyards }) if (!ecrit.Contains(TexteDuMonde.Nombre(n))) throw Faux("la fin ne dit pas « " + n + " » : « " + ecrit + " »");
             Debug.Log("CAPTURE bataille : finie au pas " + b.Issue.Pas + " par « " + b.Issue.Regle + " », vainqueur " + b.Issue.Vainqueur + " ; « " + ecrit + " »"); for (var e = Poser(1); e.MoveNext();) yield return null; yield return vitre;
+        }
+
+        [ScenarioDeCapture("bataille", "7-carte", Largeur = LARGE, Hauteur = HAUT)]
+        static IEnumerator Retour(Camera camera)
+        {
+            long id = champ.Bataille.Identifiant; int mien = champ.Camp; for (var e = Presser(FinDeBataille.CARTE); e.MoveNext();) yield return null; for (var e = AttentesDeCapture.Jusqua(() => SceneManager.GetActiveScene().name == OuvertureDeLaCarte.SCENE, () => "la carte ne revient pas"); e.MoveNext();) yield return null;
+            for (var e = ScenarioAccueil.SuivreLaCarte(false); e.MoveNext();) yield return null; var (carte, cabinet, guerre) = ScenarioAccueil.Lire(); var fenetre = cabinet.Ecran.Bataille; for (var e = AttentesDeCapture.Jusqua(() => fenetre.Montree == id, () => "la fenêtre montre la bataille " + fenetre.Montree + ", pas la " + id); e.MoveNext();) yield return null;
+            // La vue s'est posée d'elle-même sur la terre où l'on s'est battu.
+            var b = Engagee(id); Vector2 ou = SurLaCarte(carte, b); if (Vector2.Distance(carte.Vue.Vise, ou) > DEMI_KM) throw Faux("la carte revient à " + carte.Vue.Vise + ", la bataille était en " + ou); for (var e = Attendre(3); e.MoveNext();) yield return null;
+            if (b.Etat != EngagementLu.FINIE) throw Faux("la bataille est « " + b.Etat + " »"); Ecrite(cabinet, "le bilan", b.Camps.SelectMany(c => new[] { c.Hommes, c.Bilan.Morts, c.Bilan.Blesses, c.Bilan.Fuyards, c.Bilan.Restent }));
+            var armees = Demander(() => { using (var c = new ClientGuerre(Port, DELAI)) return c.LireGuerres(); }).Armees.Where(a => b.Camps[mien].Armees.Contains(a.Identifiant)).ToList(); long restent = armees.Sum(a => a.Hommes); if (restent != b.Camps[mien].Bilan.Restent) throw Faux("l'armée du pays compte " + restent + " hommes, le bilan en laisse " + b.Camps[mien].Bilan.Restent);
+            Debug.Log("CAPTURE bataille : de retour sur la carte, " + restent + " hommes restent de " + b.Camps[mien].Hommes); yield return carte.camera;
+        }
+
+        // ---------- La carte ----------
+
+        const float DEMI_KM = 60;
+        static T Demander<T>(Func<Lecture<T>> lire) where T : class { var l = Task.Run(lire).GetAwaiter().GetResult(); return l.Presente ? l.Donnees : throw Faux(l.Absence); }
+        static EngagementLu Engagee(long id) => Demander(() => { using (var c = new ClientAffaires(Port, DELAI)) return c.Lire(); }).Batailles.SingleOrDefault(b => b.Identifiant == id) ?? throw Faux("le monde ne connaît pas la bataille " + id);
+        static Vector2 SurLaCarte(CarteDessinee carte, EngagementLu b) { var p = carte.PositionSurLaCarte(b.Point, 0) ?? throw Faux("la bataille est hors de la carte"); return new Vector2(p.x, p.z); }
+        static Button Commande(CabinetDeCarte cabinet, string nom) => cabinet.Ecran.Bataille.Cadre.GetComponentsInChildren<Button>().SingleOrDefault(b => b.name == nom && b.interactable);
+        // Chacun de ces nombres du monde est écrit dans la fenêtre, et rien n'y est muet ni coupé.
+        static void Ecrite(CabinetDeCarte cabinet, string quoi, IEnumerable<long> nombres)
+        {
+            var cadre = cabinet.Ecran.Bataille.Cadre; string ecrit = string.Join(" / ", DefautsDeLEcran.Textes(cadre).Select(t => t.text)); foreach (long n in nombres) if (!ecrit.Contains(TexteDuMonde.Nombre(n))) throw Faux(quoi + " ne dit pas « " + TexteDuMonde.Nombre(n) + " » : « " + ecrit + " »");
+            var defauts = DefautsDeLEcran.Tous(cadre, new string[0]).ToArray(); if (defauts.Length > 0) throw Faux(quoi + ", " + defauts.Length + " défauts : " + string.Join(" ; ", defauts.Take(8))); Debug.Log("CAPTURE bataille : " + quoi + " : « " + ecrit + " »");
         }
 
         // ---------- Le monde ----------

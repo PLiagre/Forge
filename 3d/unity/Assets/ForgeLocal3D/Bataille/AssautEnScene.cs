@@ -73,7 +73,7 @@ namespace Forge.Bataille
         float2 Seuil(int porte) => Place.Portes[porte].Milieu + Place.Portes[porte].Dehors * Ouvrages.PORTE_PROFONDE / 2;
         void Rouler(Belier b, float2 centre, float2 face)
         {
-            var porte = Place.Portes[b.porte]; float2 bout = Seuil(b.porte) + porte.Dehors * (DEMI_BELIER + 0.75f); float d = math.distance(centre, porte.Milieu), t = math.smoothstep(34, 7, d); b.ou = math.lerp(centre, bout, t); float2 allant = math.normalizesafe(bout - centre, -porte.Dehors); if (math.distance(bout, centre) < 3) allant = -porte.Dehors; b.vers = math.normalizesafe(math.lerp(allant, -porte.Dehors, t), -porte.Dehors); b.frappe = t > 0.97f;
+            var porte = Place.Portes[b.porte]; float2 bout = Seuil(b.porte) + porte.Dehors * (DEMI_BELIER + 0.02f); float d = math.distance(centre, porte.Milieu), t = math.smoothstep(34, 7, d); b.ou = math.lerp(centre, bout, t); float2 allant = math.normalizesafe(bout - centre, -porte.Dehors); if (math.distance(bout, centre) < 3) allant = -porte.Dehors; b.vers = math.normalizesafe(math.lerp(allant, -porte.Dehors, t), -porte.Dehors); b.frappe = t > 0.97f;
         }
 
         // Les échelles montent contre le mur, le bélier suit sa troupe.

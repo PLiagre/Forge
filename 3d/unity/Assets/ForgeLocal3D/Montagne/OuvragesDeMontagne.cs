@@ -55,9 +55,9 @@ namespace Forge.Montagne
         // pan, ils n'y sont pas.
         public static MaisonComposee CourtineBrisee(KitCharge kit, int modules, uint graine, Func<int, float> pas, bool hourdee, int gauche, int droite)
         {
-            var p = new Composeur(kit, graine); for (int k = 0; k < modules; k++) if (k <= gauche || k >= droite) p.Poser(k == gauche && kit.Connait("courtine_brisee_g") ? "courtine_brisee_g" : k == droite && kit.Connait("courtine_brisee_d") ? "courtine_brisee_d" : Module(k, hourdee), new float3(k * COURTINE, pas(k), 0));
-            // On passe entre les deux moignons : chacun n'arrête que jusqu'au milieu de son module rompu.
-            p.m.pleins = new[] { new float4(0, 0, math.max(0, gauche + 0.45f) * COURTINE, EPAISSEUR), new float4(math.min(modules, droite + 0.55f) * COURTINE, 0, modules * COURTINE, EPAISSEUR) };
+            var p = new Composeur(kit, graine); for (int k = 0; k < modules; k++) if (k <= gauche || k >= droite) p.Poser(k == gauche ? "courtine_brisee_g" : k == droite ? "courtine_brisee_d" : Module(k, hourdee), new float3(k * COURTINE, pas(k), 0));
+            // On passe entre les deux moignons : chacun arrête jusqu'où il dépasse un homme.
+            p.m.pleins = new[] { new float4(0, 0, math.max(0, gauche + 0.8f) * COURTINE, EPAISSEUR), new float4(math.min(modules, droite + 0.2f) * COURTINE, 0, modules * COURTINE, EPAISSEUR) };
             return p.Finir(new float4(0, 0, modules * COURTINE, EPAISSEUR), CHEMIN, CHEMIN + 2);
         }
 
@@ -209,11 +209,11 @@ namespace Forge.Montagne
         // Les vantaux des deux bouts de son passage, seuls, dans le repère de la porte.
         public static MaisonComposee Vantaux(KitCharge kit, uint graine, EtatDePorte etat)
         {
-            var p = new Composeur(kit, graine); Vantaux(p, etat); p.m.pleins = etat == EtatDePorte.Close ? new[] { new float4(T, 2.4f, PORTE_LARGE - T, PORTE_PROFONDE - 2.4f) } : new float4[0]; return p.Finir(new float4(T, 0, PORTE_LARGE - T, PORTE_PROFONDE), 3, 3.4f);
+            var p = new Composeur(kit, graine); Vantaux(p, etat); p.m.pleins = etat == EtatDePorte.Close ? new[] { new float4(T, 0.6f, PORTE_LARGE - T, PORTE_PROFONDE - 0.6f) } : new float4[0]; return p.Finir(new float4(T, 0, PORTE_LARGE - T, PORTE_PROFONDE), 3, 3.4f);
         }
         static void Vantaux(Composeur p, EtatDePorte etat)
         {
-            string piece = etat == EtatDePorte.Ouverte ? "fort_vantaux_ouverts" : etat == EtatDePorte.Close ? "fort_vantaux_clos" : "fort_vantaux_brises"; if (!p.kit.Connait(piece)) { p.Poser("tonneau", new float3(PORTE_LARGE / 2, -30, 2)); return; } p.Poser(piece, new float3(T, 0, 0)); p.Poser(piece, new float3(PORTE_LARGE - T, 0, PORTE_PROFONDE), math.PI);
+            string piece = etat == EtatDePorte.Ouverte ? "fort_vantaux_ouverts" : etat == EtatDePorte.Close ? "fort_vantaux_clos" : "fort_vantaux_brises"; p.Poser(piece, new float3(T, 0, 0)); p.Poser(piece, new float3(PORTE_LARGE - T, 0, PORTE_PROFONDE), math.PI);
         }
 
         // Le logis du seigneur : une longue salle de pierre à croisées, son toit d'ardoise entre deux pignons, ses souches, et une

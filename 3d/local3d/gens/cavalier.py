@@ -6,7 +6,7 @@
     ... --vers <dossier>                                                                         ailleurs que dans le jeu
     ... --image 512                                                                              des images plus petites, pour un essai
 
-`FICHES` dit ce qu'est chacun ; `gestes_de_cheval.py` l'anime. Un cavalier devient `Bataille/Corps/<id>.corps` et quatre images dans
+`soldats.json` donne la fiche de chacun ; `gestes_de_cheval.py` l'anime. Un cavalier devient `Bataille/Corps/<id>.corps` et quatre images dans
 `Bataille/Corps~/`, au format des soldats à pied (`soldats.py`), avec quatre niveaux de détail.
 
 Ses os, dans l'ordre : ceux de l'homme (`gestes.OS`), `Arme` (la lance), `Arme2` (l'épée), `Ecu`, ceux du cheval (`OS_DU_CHEVAL`), les
@@ -1782,12 +1782,14 @@ class Sergent(Gendarme):
 OFF = V(0.0, 0.0, 0.62)  # au repos, l'homme est debout au milieu de son cheval, ses pieds à cette hauteur
 TENUS = ("Arme", "Arme2", "Ecu")
 
-FICHES = {
-    "cavalier": {"id": "cavalier", "dit": "un homme d'armes : plates, jupon, camail, bassinet à bec, lance et petit écu, sur un cheval à housse et chanfrein", "taille_m": 1.72, "barde": True, "lance_m": 3.6,
-                 "niveaux": [19500, 6300, 1780, 510], "toile_m": 0.62, "relief_du_fil_m": 0.0011, "crasse": 0.45, "boue": 0.25, "robe": (0.092, 0.048, 0.024)},
-    "cavalier_leger": {"id": "cavalier_leger", "dit": "un sergent monté : haubergeon, surcot à la livrée, coiffe de mailles, chapel de fer, lance légère et petit écu, sur un cheval dont on voit la robe", "taille_m": 1.70, "barde": False, "lance_m": 2.9,
-                       "niveaux": [19500, 6300, 1780, 510], "toile_m": 0.62, "relief_du_fil_m": 0.0011, "crasse": 0.60, "boue": 0.40},
-}
+def fiches():
+    """Celles des cavaliers dans `soldats.json`, chacune sur le fond commun à tous les soldats. `barde` : une housse au cheval et des plates à
+    l'homme ; `robe` : la couleur propre du cheval, sans laquelle c'est le jeu qui la teint."""
+    r = soldats.recette()
+    return {f["id"]: {**r["commun"], **f} for f in r["cavaliers"]}
+
+
+FICHES = fiches()
 
 
 class Pan:
@@ -2066,7 +2068,11 @@ class Peau:
         p, (t, b) = corps.sommets(self.o), soldats.triangles_de(self.o)
         uv = soldats.lire_uv(self.o)[b]
         rangs, parts = cavalier.quatre(self.os(p), np.abs(p[:, 0]) < 1e-6 if self.moitie else None)
-        reflet, dans = np.zeros(len(t), bool), self.dans
+        dans = self.dans
+        if self.moitie:  # un triangle couché dans le plan du milieu se confondrait avec son reflet, et leurs normales s'annuleraient
+            debout = (np.abs(p[t][:, :, 0]) > 1e-6).any(1)
+            t, uv, dans = t[debout], uv[debout], None if dans is None else dans[debout]
+        reflet = np.zeros(len(t), bool)
         if self.moitie:
             n, m = len(p), len(t)
             p, rangs, parts = np.concatenate([p, p * (-1, 1, 1)]), np.concatenate([rangs, cavalier.reflets[rangs]]), np.concatenate([parts, parts])
@@ -2181,7 +2187,9 @@ def etaler(peaux, dures, lointain):
 # ---------- Les deux derniers niveaux ----------
 
 # Ce que montre chaque feuille lointaine, en mètres, et sa densité : l'homme de face et de dos, moitié gauche ; le cheval de son côté gauche.
-LOIN = {"devant": ((0.0, 0.54), (0.60, 2.46), 0.24), "dos": ((0.0, 0.54), (0.60, 2.46), 0.24), "bete": ((-1.46, -0.03), (1.08, 2.12), 0.21)}
+# Ses jambes et sa queue ont la leur : sur la sienne, la housse les cacherait et leur donnerait sa couleur.
+LOIN = {"devant": ((0.0, 0.54), (0.60, 2.46), 0.24), "dos": ((0.0, 0.54), (0.60, 2.46), 0.24), "bete": ((-1.46, 0.44), (1.08, 2.12), 0.21), "jambes": ((-0.66, -0.03), (0.88, 0.94), 0.21), "queue": ((0.62, 0.42), (0.96, 1.48), 0.21)}
+PROFILS = ("bete", "jambes", "queue")
 
 
 def feuilles_lointaines():
@@ -2190,14 +2198,14 @@ def feuilles_lointaines():
 
 def vue_de_loin(nom, p):
     """Où un point tombe sur une feuille lointaine, en mètres."""
-    return np.stack([p[..., 1] if nom == "bete" else np.abs(p[..., 0]), p[..., 2]], -1)
+    return np.stack([p[..., 1] if nom in PROFILS else np.abs(p[..., 0]), p[..., 2]], -1)
 
 
-def projeter(p, places, groupe):
+def projeter(p, places, profil=None):
     """La place d'un corps lointain dans ses feuilles : l'homme prend la vue que chaque triangle regarde, le cheval son profil."""
     uv = np.empty((len(p), 3, 2))
     devant = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])[:, 1] <= 0
-    for nom, la in (("devant", devant), ("dos", ~devant)) if groupe == HOMME else (("bete", np.ones(len(p), bool)),):
+    for nom, la in ((profil, np.ones(len(p), bool)),) if profil else (("devant", devant), ("dos", ~devant)):
         M = places[("loin", nom)]
         uv[la] = (vue_de_loin(nom, p[la]) * LOIN[nom][2]) @ M[:, :2].T + M[:, 2]
     return uv
@@ -2741,12 +2749,12 @@ def faconner(c, voulus):
     for n in (2, 3):
         gardees = [q for q in pieces[n] if q.nom in GARDEES[n]]
         p, t = homme_au_loin(c, niveaux[0], n)
-        lots = [lot_au_loin(c, p, t, HOMME, places, c.homme_)]
+        lots = [lot_au_loin(c, p, t, HOMME, places, c.homme_, None)]
         fixe = compte(gardees) + len(t)
         jambes = 280 if n == 2 else 90
         bloc, pattes, crins = bete_au_loin(c, niveaux[0], max(120, voulus[n] - fixe - jambes), n)
-        for (p, t), os_ in ((bloc, c.dessus_), (pattes, c.chair), (crins, c.queue)):
-            lots.append(lot_au_loin(c, p, t, BETE, places, os_))
+        for (p, t), groupe, os_, profil in ((bloc, BETE, c.dessus_, "bete"), (pattes, BETE, c.chair, "jambes"), (crins, CRINS, c.queue, "queue")):
+            lots.append(lot_au_loin(c, p, t, groupe, places, os_, profil))
         niveaux.append(joindre(lots + lots_durs(c, gardees, places)))
     dire("niveaux 2 et 3")
     return niveaux, pieces, places
@@ -2756,9 +2764,9 @@ def faconner(c, voulus):
 GARDEES = {2: ("bassinet", "chapel", "écu", "lance", "épée", "selle"), 3: ("bassinet", "chapel", "écu", "lance", "épée")}
 
 
-def lot_au_loin(c, p, t, groupe, places, os_):
+def lot_au_loin(c, p, t, groupe, places, os_, profil):
     rangs, parts = c.quatre(os_(p))
-    return de_peau(p, t, corps.normales(p, t), projeter(p[t], places, groupe), rangs, parts, groupe)
+    return de_peau(p, t, corps.normales(p, t), projeter(p[t], places, profil), rangs, parts, groupe)
 
 
 # ---------- Les images ----------
@@ -3073,21 +3081,23 @@ def peindre_au_loin(images, tab, places, n):
     A, B = np.mgrid[0:n, 0:n]
     libre = np.isin(tab["nom"], ("lance", "épée", "écu", "fourreau", "rênes", "étrier", "éperon"))
     a_l_homme = tab["a_l_homme"] & ~libre & (tab["nom"] != "bassinet") & (tab["nom"] != "chapel")
+    # Sous l'ourlet, la feuille du cheval ne montre ni ses jambes ni l'envers de la housse : elle prolonge l'ourlet.
+    bas = (tab["groupe"] == BETE) & (tab["p"][:, :, 2].min(1) < 0.66) | (tab["groupe"] == DOUBLURE)
+    montrent = {"devant": a_l_homme, "dos": a_l_homme, "bete": ~tab["a_l_homme"] & ~libre & ~bas, "jambes": tab["groupe"] == BETE, "queue": (tab["groupe"] == CRINS) & (tab["p"][:, :, 1].min(1) > 0.3)}
     for nom, ((a, b), (c, d), k) in LOIN.items():
         M = places[("loin", nom)]
         ou = np.linalg.solve(M[:, :2], np.stack([(B.ravel() + 0.5) / n, (A.ravel() + 0.5) / n]) - M[:, 2:]).T / k
         la = np.flatnonzero((ou[:, 0] > a) & (ou[:, 0] < c) & (ou[:, 1] > b) & (ou[:, 1] < d))
         if not len(la):
             raise SystemExit(f"la feuille lointaine {nom} est vide")
-        ceux = ~tab["a_l_homme"] & ~libre if nom == "bete" else a_l_homme
-        p, uv = tab["p"][ceux], tab["uv"][ceux]
+        p, uv = tab["p"][montrent[nom]], tab["uv"][montrent[nom]]
         arbre = arbre_de(p)
-        depart, sens = {"devant": (lambda h, z: (h, -2.0, z), (0.0, 1.0, 0.0)), "dos": (lambda h, z: (h, 2.0, z), (0.0, -1.0, 0.0)), "bete": (lambda h, z: (2.0, h, z), (-1.0, 0.0, 0.0))}[nom]
+        depart, sens = {"devant": (lambda h, z: (h, -2.0, z), (0.0, 1.0, 0.0)), "dos": (lambda h, z: (h, 2.0, z), (0.0, -1.0, 0.0))}.get(nom, (lambda h, z: (2.0, h, z), (-1.0, 0.0, 0.0)))
         places_ = []
         for h, z in ou[la].tolist():
             touche = arbre.ray_cast(depart(h, z), sens, 2.0)
             if touche[2] is None:
-                touche = arbre.find_nearest(depart(h, z) if nom == "bete" else (h, 0.0, z))
+                touche = arbre.find_nearest(depart(h, z) if nom in PROFILS else (h, 0.0, z))
             places_.append(soldats.barycentre(np.array(touche[0]), p[touche[2]]) @ uv[touche[2]])
         q = np.clip(np.array(places_) * n, 0, n - 1).astype(int)
         for c_ in images:
@@ -3110,8 +3120,8 @@ class Drape:
     # Ce qui la pousse : un os, deux points du repos et le rayon à chacun. Le cavalier a sa jambe par-dessus.
     CORPS = [("Dos", (0, -0.52, 1.12), (0, 0.12, 1.08), 0.215, 0.285), ("Croupe", (0, 0.12, 1.08), (0, 0.55, 1.17), 0.285, 0.190),
              ("Dos", (0, -0.42, 1.017), (0, -0.15, 1.036), 0.232, 0.280), ("Dos", (0, -0.15, 1.036), (0, 0.14, 1.084), 0.280, 0.290)]  # le ventre, sur lequel elle se couche quand il tombe
-    JAMBES = [("Epaule", (0.150, -0.560, 1.14), (0.164, -0.420, 0.95), 0.125, 0.105), ("AvantBras", (0.166, -0.420, 0.95), (0.152, -0.436, 0.50), 0.100, 0.056), ("CanonAv", (0.152, -0.438, 0.50), (0.148, -0.446, 0.185), 0.056, 0.050), ("SabotAv", (0.148, -0.460, 0.17), (0.148, -0.540, 0.05), 0.050, 0.064),
-              ("Cuisse", (0.150, 0.560, 1.10), (0.170, 0.440, 0.93), 0.150, 0.115), ("Jambe", (0.172, 0.440, 0.93), (0.154, 0.672, 0.59), 0.110, 0.058), ("CanonAr", (0.153, 0.690, 0.60), (0.150, 0.700, 0.20), 0.056, 0.050), ("SabotAr", (0.150, 0.690, 0.18), (0.150, 0.600, 0.05), 0.050, 0.064)]
+    JAMBES = [("Epaule", (0.150, -0.560, 1.14), (0.164, -0.420, 0.95), 0.125, 0.105), ("AvantBras", (0.166, -0.420, 0.95), (0.152, -0.446, 0.50), 0.105, 0.088), ("CanonAv", (0.152, -0.448, 0.50), (0.148, -0.446, 0.185), 0.088, 0.060), ("SabotAv", (0.148, -0.460, 0.17), (0.148, -0.540, 0.05), 0.050, 0.064),
+              ("Cuisse", (0.150, 0.560, 1.10), (0.170, 0.440, 0.93), 0.150, 0.115), ("Jambe", (0.172, 0.440, 0.93), (0.154, 0.672, 0.59), 0.110, 0.070), ("Jambe", (0.168, 0.600, 0.80), (0.162, 0.740, 0.665), 0.070, 0.070), ("CanonAr", (0.153, 0.700, 0.62), (0.150, 0.700, 0.20), 0.075, 0.060), ("SabotAr", (0.150, 0.690, 0.18), (0.150, 0.600, 0.05), 0.050, 0.064)]
     MARGE = 0.030  # ses plis passent au-dedans de cette grille
     RAIDE = 0.955  # ce qui reste de la distance entre deux points quand l'étoffe plie entre eux : elle s'arrondit et ne se casse pas
 

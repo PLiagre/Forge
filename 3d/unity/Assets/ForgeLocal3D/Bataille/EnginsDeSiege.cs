@@ -27,7 +27,7 @@ namespace Forge.Bataille
         {
             this.ville = ville; this.sol = sol; this.scene = scene; assaut = scene.Assaut; for (int k = transform.childCount - 1; k >= 0; k--) Destroy(transform.GetChild(k).gameObject); levees.Clear(); aTerre.Clear(); truies.Clear(); graine = 1;
             portees = new List<Echelle>[scene.Vues.Count]; for (int i = 0; i < portees.Length; i++) portees[i] = new List<Echelle>();
-            foreach (var e in assaut.Place.Escaliers) { var t = ville.Mouvoir("escalier_de_siege", transform, graine++); t.SetPositionAndRotation(new Vector3(e.pied.x, e.bas, e.pied.y), Quaternion.LookRotation(new Vector3(-e.sens.y, 0, e.sens.x))); t.localScale = new Vector3(1, (e.sommet - e.bas) / ESCALIER_HAUT, 1); }
+            if (ville.Kit.Connait("escalier_de_siege")) foreach (var e in assaut.Place.Escaliers) { var t = ville.Mouvoir("escalier_de_siege", transform, graine++); t.SetPositionAndRotation(new Vector3(e.pied.x, e.bas, e.pied.y), Quaternion.LookRotation(new Vector3(-e.sens.y, 0, e.sens.x))); t.localScale = new Vector3(1, (e.sommet - e.bas) / ESCALIER_HAUT, 1); }
             Montrer(0);
         }
 

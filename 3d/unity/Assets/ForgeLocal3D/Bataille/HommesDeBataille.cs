@@ -65,7 +65,7 @@ namespace Forge.Bataille
     public sealed partial class HommesDeBataille : IDisposable
     {
         public const float CASE = 2, SOUS_PAS = 0.05f, FONDU = 0.2f;
-        public const int GESTES = 17; const int SOUS_PAS_AU_PLUS = 6; // autant que la table de `Soldats`
+        public const int GESTES = (int)Mouvement.Mort2 + 1; const int SOUS_PAS_AU_PLUS = 6; // autant que la table de `Soldats`
 
         public NativeArray<Homme> Tous => tous; public int Nombre => tous.Length; public int Debout(int troupe) => troupes[troupe].debout;
         public NativeArray<TroupeEnMarche> Troupes => troupes;
@@ -288,9 +288,10 @@ namespace Forge.Bataille
                     else if (t.attitude == Attitude.Tir && t.tireurs && !monte)
                     {
                         // Tirer, recharger, viser de nouveau : chacun à son moment, à la cadence que le monde compte.
-                        if (g == Mouvement.Tire) voulu = Mouvement.Recharge; else if (g == Mouvement.Recharge && !fini) voulu = g; else if (h.attente <= 0) { voulu = Mouvement.Tire; float cycle = gestes[rang0 + (int)Mouvement.Tire].duree + gestes[rang0 + (int)Mouvement.Recharge].duree; h.attente = cycle + math.max(0.3f, UN_TRAIT_TOUTES_LES_S - cycle) * (0.4f + 1.2f * Alea(ref h.tirage)); } else voulu = Mouvement.Pret;
+                        if (g == Mouvement.Tire) voulu = Mouvement.Recharge; else if (g == Mouvement.Recharge && !fini) voulu = g; else if (h.attente <= 0) { voulu = Mouvement.Tire; float cycle = gestes[rang0 + (int)Mouvement.Tire].duree + gestes[rang0 + (int)Mouvement.Recharge].duree; h.attente = cycle + math.max(0.3f, UN_TRAIT_TOUTES_LES_S - cycle) * (0.4f + 1.2f * Alea(ref h.tirage)); } else voulu = Mouvement.Vise;
                     }
-                    else if (t.victoire && t.distance > 40) voulu = Tirage(h.hasard, 11) < 0.7f ? Mouvement.Joie : Mouvement.Garde; else voulu = t.distance < 150 || t.engagee ? Mouvement.Pret : Mouvement.Garde;
+                    else if (t.victoire && t.distance > 40) voulu = Tirage(h.hasard, 11) < 0.7f ? Mouvement.Joie : Mouvement.Garde; else if (t.disposition == Disposition.Echelles || t.disposition == Disposition.Belier) voulu = Tirage(h.hasard, 12) < 0.85f ? Mouvement.Garde : Mouvement.Pret;
+                    else voulu = t.distance < (t.tireurs ? AU_COUTEAU : 150) || t.engagee ? Mouvement.Pret : Mouvement.Garde;
                     if (voulu != g || fini) { var nouveau = gestes[rang0 + (int)voulu]; Jouer(ref h, voulu, nouveau.boucle ? Alea(ref h.tirage) * nouveau.duree : 0); cuit = nouveau; g = voulu; }
                 }
                 bool deplace = g >= Mouvement.Marche && g <= Mouvement.Fuite; float rythme = deplace ? math.clamp(vif / cuit.vitesse, 0.55f, 1.7f) : 0.92f + 0.16f * Tirage(h.hasard, 10); if (deplace && !fuit) { math.sincos(h.cap, out float s, out float c); if (h.elan.x * s + h.elan.y * c < -0.1f) rythme = -rythme; }
@@ -303,6 +304,7 @@ namespace Forge.Bataille
                 apres[i] = h;
             }
         }
+        const float AU_COUTEAU = 25; // l'ennemi plus près que cela, un tireur passe son arme dans son dos et tire sa lame
         const float UN_TRAIT_TOUTES_LES_S = 11; // `[tir] cadence_par_s` de data/bataille.toml : 0,09 trait par homme et par seconde
     }
 

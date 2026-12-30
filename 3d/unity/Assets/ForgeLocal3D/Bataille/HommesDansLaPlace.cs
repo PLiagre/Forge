@@ -28,7 +28,7 @@ namespace Forge.Bataille
                 {
                     // Chacun à son échelle : ceux qui ont passé se rangent dans la rue, quatre montent, les autres se pressent au pied. Une échelle n'avance pas du même pas que sa voisine.
                     int l = p % t.echelles; float rang = p / t.echelles - math.max(0, t.passes / t.echelles + (Tirage((uint)(t.premiere + l + 1), 5) - 0.5f) * 0.9f); if (rang < 0) return DansLaFile(Rangs.Place(p, math.max(1, (int)t.passes), 4, 0.95f, 1.05f) + ecart, t, chemins);
-                    var e = f.rampes[t.premiere + l]; float2 dehors = math.normalizesafe(e.pied - e.haut); bool dressee = e.levee >= 1; if (dressee && rang < SUR_L_ECHELLE) return new But { ou = e.pied, cap = Cap(-dehors), niveau = Niveau.Rampe, appui = t.premiere + l, avancee = SurLEchelle(e, rang) };
+                    var e = f.rampes[t.premiere + l]; float2 dehors = math.normalizesafe(e.pied - e.haut); bool dressee = e.levee >= 1; if (dressee && rang < SUR_L_ECHELLE) return new But { ou = e.pied, cap = Cap(-dehors), niveau = Niveau.Rampe, appui = t.premiere + l, avancee = SurLEchelle(e, rang + (Tirage((uint)(t.premiere * 64 + p + 1), 6) - 0.5f) * 0.36f) };
                     int q = (int)rang - (dressee ? SUR_L_ECHELLE : 0), ligne = q / 4; return new But { ou = e.pied + dehors * (1.15f + ligne * 0.92f + ecart.y * 2) + Rangs.Droite(-dehors) * ((q % 4 - 1.5f) * 0.9f + ((ligne & 1) - 0.5f) * 0.4f + ecart.x * 2), cap = Cap(-dehors) };
                 }
                 case Disposition.Belier:
