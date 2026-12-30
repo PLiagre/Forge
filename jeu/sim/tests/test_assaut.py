@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from sim import bataille as B, place as P
+from sim import bataille as B, place as P, siege as S
 from sim.assaut import DEDANS, DEHORS, MUR, Moyens
 from sim.capitaine_d_assaut import ordres_d_assaut
 from sim.tests.assauts_a_la_main import (
@@ -42,6 +42,13 @@ def refus(bataille, troupe, nom, **champs):
 
 def faits(bataille):
     return [(photo[0], *fait) for photo in bataille.deroulement for fait in photo[1]]
+
+
+def dits_tombes(bataille):
+    """Pas après pas, les pans et les portes dont le document ne laisse rien."""
+    deroulement = B.document_de_la_bataille(bataille)["deroulement"]
+    dits = {pas["pas"]: {(genre, rang) for genre, rang, reste in pas["place"]["degats"] if reste <= 0} for pas in deroulement}
+    return {pas: tombes for pas, tombes in dits.items() if tombes}
 
 
 def vider(bataille, pans):
@@ -211,6 +218,38 @@ def test_les_machines_percent_leur_pan_pendant_l_assaut():
     assert bataille.assaut.degats() == (("pan", pan, 0.0),)
     # Qui se tenait dessus est descendu dans la ville.
     assert not [t for t in bataille.troupes if t.lieu == MUR and t.pan == pan]
+
+
+@pytest.mark.parametrize("siege", ((1,) * 13, (1, 2, 2, 2, 2, 2, 2), (3, 3, 3, 3, 1), (5, 5, 3)))
+def test_un_pan_tombe_au_coup_qui_l_acheve_et_n_est_dit_tombe_qu_alors(siege):
+    """`siege` : combien de machines l'ont battu, jour après jour, avant l'assaut."""
+    entree, rythme = ville(1234, 5000), R["machine_tire_tous_les_pas"]
+    pan, reste = cote(entree, 600, 300).rang, 1.0
+    for machines in siege:
+        reste -= machines * S.charger_regles().travaux["tirs_par_jour"] * R["machine_use"]
+    coups = round(reste / R["machine_use"])
+    assert coups > 1
+    bataille = sans_capitaine(entree, 600, 300, moyens=Moyens(0, 0, (pan,)), degats=(("pan", pan, reste),))
+    B.jouer(bataille, rythme * (coups + 2))
+    assert [f[0] for f in faits(bataille) if f[1] == "breche"] == [rythme * coups]
+    assert dits_tombes(bataille) == {pas: {("pan", pan)} for pas in range(rythme * coups, bataille.pas + 1)}
+
+
+def test_ni_mur_ni_porte_n_est_dit_tombe_avant_de_l_etre():
+    """Le document arrondit ce qu'il en reste, jamais jusqu'à dire tombé ce qui tient encore."""
+    vus = Counter()
+    for graine in range(GRAINES):
+        entree = ville(1234 + graine, 5000)
+        pan = cote(entree, 2500, 900).rang
+        entames = (("pan", pan, 0.0021), *(("porte", p.rang, 0.1) for p in P.dresser(entree).portes))
+        bataille = B.jouer(monter(entree, 2500, 900, graine, moyens_d_une_armee(2500, machines=(pan,)), entames, suivie=True))
+        tombes, dits = set(), dits_tombes(bataille)
+        for pas, evenements, *_reste in bataille.deroulement:
+            neufs = {({"breche": "pan", "porte_brisee": "porte"}[f[0]], f[2]) for f in evenements if f[0] in ("breche", "porte_brisee")}
+            vus.update(genre for genre, _rang in neufs)
+            tombes |= neufs
+            assert dits.get(pas, set()) == tombes, (graine, pas)
+    assert vus["pan"] and vus["porte"]
 
 
 # --- Dans les rues ----------------------------------------------------------------------------------
@@ -601,7 +640,7 @@ def reponse_figee():
     """Un assaut de Chambéry où tout arrive : le pan 9 près de tomber, la Porte Reine entamée, une maison sur deux debout.
     Le joueur place deux de ses troupes, puis rend la défense à son capitaine."""
     porte = next(p for p in P.dresser(chambery()).portes if p.nom == "Porte Reine")
-    bataille = monter(chambery(), 2000, 900, 6, moyens_d_une_armee(2000, machines=(9, 9)), (("pan", 9, 0.0015), ("porte", porte.rang, 0.15)),
+    bataille = monter(chambery(), 2000, 900, 6, moyens_d_une_armee(2000, machines=(9, 9)), (("pan", 9, 0.0015), ("porte", porte.rang, 0.152)),
                       tuple(range(0, 544, 2)), ("capitaine", "joueur"), suivie=True)
     a_pied = [t for t in bataille.camp_de(1) if t.arme == B.PIETONS]
     ordre(bataille, a_pied[0], "garnir", cible=10)

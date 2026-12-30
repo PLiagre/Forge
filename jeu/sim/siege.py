@@ -17,6 +17,7 @@ change, et s'oublie avec le mur. Les chiffres sont dans data/siege.toml (niveau 
 """
 from dataclasses import dataclass, replace
 import functools
+import itertools
 import math
 from pathlib import Path
 
@@ -26,7 +27,7 @@ from sim import consignes as _consignes
 from sim import guerre as _guerre
 from sim import modificateurs as _modificateurs
 from sim import ville1400 as _ville1400
-from sim.assaut import Moyens, ce_qui_tient, cote_a_assaillir, cote_du_camp
+from sim.assaut import Moyens, ce_qui_tient, cote_a_assaillir, cote_du_camp, user
 from sim.bataille import ARMES, PIETONS, TIREURS, ArmeeEngagee
 from sim.bataille import charger_regles as _regles_de_la_bataille
 from sim.champ import BatailleInvalide, champ_d_une_place, entier, nombre, table
@@ -368,7 +369,7 @@ def _battre(monde, cell_id, travaux, regles) -> Travaux:
     rang = _pan_battu(monde, cell_id, place, travaux, restes)
     use = (travaux.machines * regles.travaux["tirs_par_jour"] * _constantes.TICK_DURATION_DAYS
            * _regles_de_la_bataille().assaut["machine_use"])
-    degats[PAN, rang] = max(0.0, restes[rang] - use)
+    degats[PAN, rang] = user(restes[rang], use)
     noter_les_degats(monde, cell_id, place, tuple((*cle, reste) for cle, reste in sorted(degats.items())))
     x, y = place.pans[rang].milieu
     return replace(travaux, x_m=x, y_m=y)
@@ -376,11 +377,14 @@ def _battre(monde, cell_id, travaux, regles) -> Travaux:
 
 def travailler(monde) -> None:
     """Un jour devant chaque place assiégée depuis hier au moins : on bâtit, puis les machines battent le mur. Devant une
-    ville ouverte, il n'y a rien à bâtir."""
+    ville ouverte, il n'y a rien à bâtir. Le jour d'un assaut, tous y sont et les machines y tirent : la place ne change
+    que par lui, même quand il attend encore le joueur."""
     if not monde.carte:
         return
+    du_jour = itertools.takewhile(lambda e: e.tick == monde.ticks_ecoules, reversed(monde.batailles))
+    assaillies = {e.cell_id for e in du_jour if e.assaut is not None}
     for cell_id, siege in sorted(monde.sieges.items()):
-        if siege.debut < monde.ticks_ecoules:
+        if siege.debut < monde.ticks_ecoules and cell_id not in assaillies:
             travailler_devant(monde, cell_id)
 
 

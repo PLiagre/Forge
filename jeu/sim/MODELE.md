@@ -6085,7 +6085,8 @@ maître (`lever_la_garnison`) ; l'assaut fini, les vivants rentrent chez eux. L'
 hommes, puis un bélier pour `hommes_par_belier` (un au moins), puis une machine pour `hommes_par_machine` (une au
 moins, `machines_au_plus` au plus). Chaque ouvrage demande son bois et ses journées (`[ouvrages]`) ; le bois d'une
 ville dessinée sort de sa futaie, et s'y arrête. Une machine tire `tirs_par_jour` fois par jour sur le pan devant
-lequel l'assaut se rangerait ; percé, elle passe au voisin, jusqu'à `breches_au_plus` brèches.
+lequel l'assaut se rangerait ; percé, elle passe au voisin, jusqu'à `breches_au_plus` brèches. Le jour d'un assaut,
+tous y sont et les machines y tirent : la place ne change que par lui, même quand il attend encore le joueur.
 
 | ouvrage | bois | journées |
 |---|---|---|
@@ -6605,7 +6606,7 @@ Trois ordres de plus, du joueur comme du capitaine : `garnir` un pan, `escalader
 | `champ.place` | `nom` (nul d'une ville que rien ne dessine)`, dessinee, muree, habitants, contour, pans [{pan, a, b, tours, abordable}], portes [{porte, x_m, y_m, nom, tour, chateau, face}], voies [{voie, genre, largeur_m, points}], coeur, refuge, maisons`, et `degats` au départ, `[genre, rang, reste]` |
 | `assaut` | `camp`, le pan devant lequel l'assiégeant campe ; `cote`, celui devant lequel il s'est rangé ; ce qu'il avait bâti : `echelles, beliers, machines` (par machine, le pan qu'elle bat) ; `machine_tire_tous_les_pas` : leurs pierres tombent toutes au même pas, un multiple de celui-là ; et `coeur_a_tenir_s` |
 | `troupes[].origine` | l'arme dont viennent ses hommes : un cavalier met pied à terre |
-| `deroulement[].place` | `degats, ouvertes` (les portes ouvertes du dedans), `echelles` qui restent, `brulees`, leur nombre, `coeur_tenu_s` |
+| `deroulement[].place` | `degats` (au millième ; 0 veut dire tombé : ce qui tient encore n'est jamais arrondi jusque-là), `ouvertes` (les portes ouvertes du dedans), `echelles` qui restent, `brulees`, leur nombre, `coeur_tenu_s` |
 | `deroulement[].troupes[]` | en plus, `lieu, voie, pan, echelles, franchis` |
 | `faits` | en plus, `escalade, porte_brisee, breche, porte_ouverte, feu` |
 

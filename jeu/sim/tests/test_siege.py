@@ -350,7 +350,7 @@ def test_un_assaut_repousse_laisse_le_siege_ses_morts_et_son_repos(depart):
     assert _bourg(monde).maitre == SAVOIE and _armee(monde, armee).siege == CHAMBERY and monde.sieges[CHAMBERY].debut == debut
     _verifier_les_gens(avant, monde)
     assert _kilos(monde) == pytest.approx(_kilos(avant), abs=1e-3)
-    # Les échelles dressées sont perdues, et l'armée se repose ; la journée même, elle recommence à bâtir.
+    # Les échelles dressées sont perdues, et l'armée se repose ; le lendemain, elle recommence à bâtir.
     travaux = _travaux(monde)
     assert travaux.echelles < 75 and travaux.dernier_assaut == monde.ticks_ecoules
     monde.ticks_ecoules += 1
@@ -664,6 +664,32 @@ def test_le_joueur_assiege_defend_ses_murs_et_ne_s_en_derobe_pas(murs_battus):
     _jour(monde)
     assert not R.batailles_qui_retiennent(monde) and monde.batailles[-1].etat == R.FINIE
     assert any(ligne["de"] == "joueur" for ligne in monde.batailles[-1].journal) and _bourg(avant).maitre == SAVOIE
+
+
+@pytest.mark.parametrize("commande", [True, False])
+def test_le_jour_d_un_assaut_ses_machines_ne_battent_le_mur_que_pendant_l_assaut(depart, commande):
+    """La place que le joueur visite avant de livrer l'assaut est celle où il se livrera, et ce que les machines y font est
+    ce que le monde en garde, que le capitaine ou le joueur le mène."""
+    monde, armee = _assieger(depart, 2500, 1)
+    monde.maison_du_joueur, monde.commande_ses_batailles = SAVOIE, commande
+    _donner_ses_travaux(monde, Travaux(125, 1, 2))
+    _jour(monde)
+    ((cle, hier),) = _restes(monde).items()
+    assert cle[0] == PAN and 0 < hier < 1
+    _ordonner(monde, armee)
+    monde.ticks_ecoules += 1
+    G.avancer(monde)
+    engagement = monde.batailles[-1]
+    trouve = {(genre, rang): reste for genre, rang, reste in engagement.assaut.degats}
+    assert trouve == {cle: hier}
+    if commande:
+        assert engagement.etat == R.RENCONTRE and _restes(monde) == trouve
+        _jour(monde)
+        engagement = monde.batailles[-1]
+    fini = {(genre, rang): reste for genre, rang, reste in R.document_de(monde, engagement.identifiant)["deroulement"][-1]["place"]["degats"]}
+    assert engagement.etat == R.FINIE and fini[cle] < hier
+    if not commande:
+        assert _restes(monde) == {ou: pytest.approx(reste, abs=1e-3) for ou, reste in fini.items()}
 
 
 def test_un_assaut_fini_se_rejoue_pareil_meme_quand_la_ville_a_change(repoussee):

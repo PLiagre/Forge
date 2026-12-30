@@ -44,6 +44,9 @@ _DE_FACE = 0.7
 _DROIT_DEVANT = 0.9999
 _UN_SUR = 4
 _TROIS = 3
+_MILLIEME = 0.001
+# Au-dessous de cette part, ce qui reste d'un pan ou d'une porte n'est que la poussière d'un calcul.
+_POUSSIERE = 1e-9
 
 
 class Passage(NamedTuple):
@@ -106,6 +109,17 @@ def ce_qui_tient(place, degats) -> tuple:
     for genre, rang, reste in degats:
         (pans if genre == PAN else portes)[rang] = reste
     return pans, portes
+
+
+def user(reste, part) -> float:
+    """Ce qu'il reste d'un pan ou d'une porte à qui l'on ôte cette part ; 0, il est tombé."""
+    apres = reste - part
+    return apres if apres > _POUSSIERE else 0.0
+
+
+def _reste_servi(reste) -> float:
+    """Ce qu'il en reste, au millième : 0 veut dire tombé, et ce qui tient encore n'est jamais arrondi jusque-là."""
+    return max(_MILLIEME, round(reste, _TROIS)) if reste else 0.0
 
 
 def cote_a_assaillir(place, champ, pans, portes, r) -> int:
@@ -974,9 +988,8 @@ class Assaut:
             return
         au_belier = rang not in portes and len(set(portes)) < self.beliers
         effort = min(t.hommes, r["hommes_au_belier"]) * dt * (1.0 if au_belier else r["aux_haches"])
-        self.portes[rang] -= effort / (r["porte_resiste"] * _force_d_une_porte(self.place, rang, r))
-        if self.portes[rang] <= 0:
-            self.portes[rang] = 0.0
+        self.portes[rang] = user(self.portes[rang], effort / (r["porte_resiste"] * _force_d_une_porte(self.place, rang, r)))
+        if not self.portes[rang]:
             faits.append(("porte_brisee", t.identifiant, rang, 0))
             t.ordre, t.ocible = TENIR, None
             self._ouvrir()
@@ -994,7 +1007,7 @@ class Assaut:
 
     def battre(self, rang, part, faits):
         """Ôte cette part à un pan ; vide, il tombe d'un bloc."""
-        self.pans[rang] = max(0.0, self.pans[rang] - part)
+        self.pans[rang] = user(self.pans[rang], part)
         if not self.pans[rang]:
             faits.append(("breche", None, rang, 0))
             self._ouvrir()
@@ -1063,7 +1076,7 @@ class Assaut:
 
     def photo(self, bataille) -> tuple:
         """`(l'état de la place, où est chaque troupe)`, prêts à servir : seuls les pans et les portes abîmés y sont."""
-        etat = {"degats": [[genre, rang, round(reste, _TROIS)] for genre, rang, reste in self.degats()],
+        etat = {"degats": [[genre, rang, _reste_servi(reste)] for genre, rang, reste in self.degats()],
                 "ouvertes": [rang for rang, ouverte in enumerate(self.ouvertes) if ouverte],
                 "echelles": self.echelles, "brulees": len(self.brulees), "coeur_tenu_s": round(self.coeur_tenu_s)}
         return etat, tuple({"lieu": t.lieu, "voie": t.voie if t.lieu == DEDANS else None, "pan": self._pan_de(t),
