@@ -37,10 +37,12 @@ namespace Forge.Bataille
         {
             if (crans < 0 || but == null || instant - dernier > ELAN || Vector2.Distance(ici, prise) > IMMOBILE)
             {
-                bool surLInterface = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(); but = surLInterface ? designe?.Invoke() : SousLaSouris(ici, out var p) ? new Vector2(p.x, p.z) : (Vector2?)null; prise = ici; if (surLInterface && but == null) return;
+                bool surLInterface = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(); but = surLInterface ? designe?.Invoke() : SousLaSouris(ici, out var p) ? new Vector2(p.x, p.z) : Devant(ici); prise = ici; if (surLInterface && but == null) return;
             }
             dernier = instant; Approcher(crans, but, tout_de_suite);
         }
+        // La souris est sur le ciel : on va de ce côté-là.
+        Vector2 Devant(Vector2 ecran) { var d = vue.ScreenPointToRay(ecran).direction; return Vise + new Vector2(d.x, d.z).normalized * Mathf.Max(80, 2 * Distance); }
         float Sol(float x, float z) => sol != null ? sol(x, z) : 0; float Faite(float x, float z) => faite != null ? faite(x, z) : Sol(x, z);
         const float TOITS = 30, DU_TOIT = 0.7f; // plus haut que tout ce qui se dresse, et ce que le regard y avance d'un coup : une maison ou un mur mince ne se traverse pas
 

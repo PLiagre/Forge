@@ -34,6 +34,13 @@ namespace Forge.Bataille.Tests
             void Montrer() => Appeler("Poser", 0.1f);
         }
 
+        // Au ras du sol, la moitié de l'écran est du ciel : la molette y avance aussi.
+        [Test] public void Vers_le_ciel_on_va_droit_devant()
+        {
+            var vue = oeil.GetComponent<Camera>(); oeil.sol = (x, z) => 0; oeil.Aller(Vector2.zero, 90, CameraDeBataille.PRES, true); Appeler("Poser", 0.1f); var ciel = new Vector2(vue.pixelWidth * 0.5f, vue.pixelHeight * 0.95f); Assert.IsFalse(oeil.SousLaSouris(ciel, out _));
+            for (int k = 0; k < 7; k++) oeil.Rouler(1, ciel, k * 0.05f, true); Assert.AreEqual(60, oeil.Vise.x, 5, "on regarde vers l'est"); Assert.AreEqual(0, oeil.Vise.y, 1);
+        }
+
         [Test] public void On_s_eloigne_tout_droit_et_sans_rien_montrer_on_approche_sur_place()
         {
             oeil.Aller(new Vector2(10, 20), 0, 100, true); oeil.Approcher(-1, new Vector2(0, 300), true); Assert.Greater(oeil.Distance, 120); Assert.AreEqual(new Vector2(10, 20), oeil.Vise); oeil.Approcher(3, null, true); Assert.Less(oeil.Distance, 70); Assert.AreEqual(new Vector2(10, 20), oeil.Vise);
