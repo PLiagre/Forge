@@ -21,7 +21,6 @@ namespace Forge.Montagne
     // Le monde dit combien de machines tirent, sur quel pan et à quel rythme. Une bataille y donne l'heure ; la ville qu'on visite suit la sienne.
     public sealed class SiegeDevantLaCite : MonoBehaviour
     {
-        const float MARCHE = 1.15f, PRESSE = 2.3f, GESTE = 0.4f;              // le pas d'un homme du camp, celui d'un homme pressé, en m/s ; les secondes qu'il met à passer d'un geste à l'autre
         const float MARCHEPIED = 0.9f; static readonly float4 PLATEFORME = new float4(-3.9f, -5.8f, 3.9f, 6.9f); // ce qu'il faut pour monter sur le terre-plein d'une machine ; son dessus : x0, z0, x1, z1
         const float CREUX = 3.3f;                                              // la hauteur d'un terre-plein : deux s'empilent là où la pente creuse davantage
         const float AU_REPOS = 1e6f, VISE = 5, LARGE = 4.6f, HAUT = 2.1f;      // où une pierre frappe : tant au-dessus du pied du mur, à tant près le long de lui et en hauteur
@@ -32,7 +31,6 @@ namespace Forge.Montagne
             public PlanDuSiege.Engin e; public Transform racine, verge, fronde, corde, pierre; public float3 but, sens, depart; public float vole; public bool visee, muette = true;
             public int tir, dernier = int.MaxValue, frappe = int.MinValue, parti = int.MinValue; public float depuis = AU_REPOS; public double decale; // son tir en cours, et depuis quand il est parti ; de combien son tour s'écarte de la cadence
         }
-        sealed class Gars { public PlanDuSiege.Homme h; public FouleDeMontagne.Passant habit; public float taille, decale; public CorpsDeMontagne.Geste[] ici, pas; public int[] charges, portees; }
 
         public PlanDuSiege Plan { get; private set; }
         public Cadence Cadence = new Cadence { premiere = 60, tour = 150, ecart = 75 };
@@ -42,7 +40,7 @@ namespace Forge.Montagne
         public int Machines => machines.Count;
         public int EnVol { get { int n = 0; foreach (var m in machines) if (m.visee && m.depuis > TirDeTrebuchet.Part && m.depuis < TirDeTrebuchet.Part + m.vole) n++; return n; } }
 
-        VilleDeMontagne ville; readonly List<Machine> machines = new List<Machine>(); readonly List<Batiment> terrePleins = new List<Batiment>(); readonly List<Gars> gens = new List<Gars>(); FouleDeMontagne foule; List<FouleDeMontagne.Montre>[] montres; Fumees feux; double horloge; float dernierTour;
+        VilleDeMontagne ville; readonly List<Machine> machines = new List<Machine>(); readonly List<Batiment> terrePleins = new List<Batiment>(); GensAPoste gens; Fumees feux; double horloge; float dernierTour;
 
         // Dresse les machines et les gens de ce plan. Les tentes et les bagages sont de la ville : ils ne bougent pas.
         public void Dresser(VilleDeMontagne ville, PlanDuSiege plan, Color couleur)
@@ -57,12 +55,7 @@ namespace Forge.Montagne
             }
             foreach (var m in anciennes) { Destroy(m.racine.gameObject); Destroy(m.pierre.gameObject); foreach (var t in terrePleins.Where(t => math.distance(((float3)t.objet.transform.position).xz, m.e.ou.xz) < 0.1f).ToList()) { ville.Retirer(t); terrePleins.Remove(t); } }
 
-            var corps = ville.reglages.corps; if (foule == null) { foule = gameObject.AddComponent<FouleDeMontagne>(); foule.Preparer(ville.reglages.shaderGens, ville.reglages.shaderAccessoires, corps, ville); montres = corps.Select(_ => new List<FouleDeMontagne.Montre>()).ToArray(); }
-            gens.Clear(); for (int k = 0; k < plan.Gens.Count; k++)
-            {
-                var h = plan.Gens[k]; var c = corps[h.corps]; uint graine = math.hash(new float3(h.etapes[0].ou.xz, h.corps)) | 1; var r = new Unity.Mathematics.Random(graine); int Rang(string charge) => charge == null ? -1 : foule.Charge(charge);
-                gens.Add(new Gars { h = h, habit = PeupleDeLaCite.VetirAuCamp(h.corps, couleur, graine), taille = r.NextFloat(0.94f, 1.05f), decale = r.NextFloat(0, 20), ici = h.etapes.Select(e => c.Trouver(e.geste)).ToArray(), pas = h.etapes.Select(e => c.Trouver(e.pas ?? "marche")).ToArray(), charges = h.etapes.Select(e => Rang(e.charge)).ToArray(), portees = h.etapes.Select(e => Rang(e.porte)).ToArray() });
-            }
+            if (gens == null) gens = new GensAPoste(gameObject, ville, ville.reglages.corps, Moment, (h, ou) => h.engin >= 0 ? Hauteur(machines[h.engin].e, ou) : ville.Sol.Hauteur(ou.x, ou.y)); gens.Placer(plan.Gens, (corps, graine) => PeupleDeLaCite.VetirAuCamp(corps, couleur, graine));
             if (feux == null) feux = gameObject.AddComponent<Fumees>(); var foyers = plan.Feux.ConvertAll(f => (Vector3)f); feux.Poser(ville.reglages, foyers, foyers); Montrer(horloge, 0);
         }
 
@@ -81,7 +74,7 @@ namespace Forge.Montagne
         void Update() { if (Menee || Plan == null) return; horloge += Time.deltaTime; Montrer(horloge, Time.deltaTime); }
 
         // Les machines et leurs gens à cet instant, `duree` secondes après la dernière image ; 0 quand on y saute.
-        public void Montrer(double temps, float duree) { for (int k = 0; k < machines.Count; k++) Tirer(machines[k], k, temps, duree); Animer(temps); }
+        public void Montrer(double temps, float duree) { for (int k = 0; k < machines.Count; k++) Tirer(machines[k], k, temps, duree); gens.Animer(temps); }
 
         // ---------- Le tir ----------
 
@@ -110,30 +103,11 @@ namespace Forge.Montagne
 
         // ---------- Les gens ----------
 
-        void Animer(double temps)
+        // Qui sert une machine suit son tour ; les autres ont le leur.
+        GensAPoste.Moment Moment(PlanDuSiege.Homme h, double temps)
         {
-            foreach (var l in montres) l.Clear(); foreach (var g in gens)
-            {
-                var h = g.h; var e = h.etapes; int n = e.Length, j = 0; float s, tour; if (h.engin >= 0) { var m = machines[h.engin]; s = m.muette ? math.min(m.depuis, 1e3f) : m.depuis; tour = m.muette ? 1e6f : Cadence.tour; } else { tour = h.tour; s = (float)(math.frac(temps / tour + h.phase) * tour); }
-                float Debut(int k) => k == 0 ? 0 : h.engin >= 0 ? TirDeTrebuchet.BALANCE + e[k].quand * (tour - TirDeTrebuchet.BALANCE) : e[k].quand * tour; while (j + 1 < n && Debut(j + 1) <= s) j++;
-                // Il vient à pied de là où il était, puis s'y met. Un geste se fond dans le suivant.
-                int avant = j > 0 ? j - 1 : n - 1; float d = s - Debut(j), reste = (j + 1 < n ? Debut(j + 1) : tour) - Debut(j); float2 de = e[avant].ou.xz, a = e[j].ou.xz; float loin = math.distance(de, a), marche = loin < 0.3f ? 0 : math.max(loin / PRESSE, math.min(loin / MARCHE, reste * 0.7f));
-                var p = g.habit; int charge; float2 ou = a; float cap = e[j].cap; float horloge = (float)(temps % 3600) + g.decale;
-                if (d < marche)
-                {
-                    float part = d / marche, vers = math.atan2(a.x - de.x, a.y - de.y); ou = math.lerp(de, a, part); cap = Tourner(e[avant].cap, vers, d / GESTE); var pas = g.pas[j]; p.geste = FouleDeMontagne.Image(pas, pas.vitesse > 0 ? part * loin / pas.vitesse : horloge, g.taille); charge = g.portees[j];
-                    p.avant = d < GESTE ? Fondu(g.ici[avant], horloge, g.taille, d / GESTE) : new Vector4(0, 0, 0, 1);
-                }
-                else
-                {
-                    float la = d - marche; p.geste = FouleDeMontagne.Image(g.ici[j], horloge, g.taille); charge = g.charges[j]; if (marche > 0) cap = Tourner(math.atan2(a.x - de.x, a.y - de.y), cap, la / GESTE); p.avant = marche > 0 && la < GESTE ? Fondu(g.pas[j], 0, g.taille, la / GESTE) : new Vector4(0, 0, 0, 1);
-                }
-                p.place = new Vector4(ou.x, h.engin >= 0 ? Hauteur(machines[h.engin].e, ou) : ville.Sol.Hauteur(ou.x, ou.y), ou.y, cap); montres[h.corps].Add(new FouleDeMontagne.Montre { passant = p, charge = charge });
-            }
-            for (int k = 0; k < montres.Length; k++) foule.Montrer(k, montres[k]);
+            if (h.engin < 0) return GensAPoste.AuTour(h, temps); var m = machines[h.engin]; return m.muette ? new GensAPoste.Moment { s = math.min(m.depuis, 1e3f), tour = 1e6f, prelude = TirDeTrebuchet.BALANCE } : new GensAPoste.Moment { s = m.depuis, tour = Cadence.tour, prelude = TirDeTrebuchet.BALANCE };
         }
-        static Vector4 Fondu(CorpsDeMontagne.Geste g, float temps, float taille, float neuf) { var v = FouleDeMontagne.Image(g, temps, taille); v.w = math.saturate(neuf); return v; }
-        static float Tourner(float de, float a, float part) { float d = a - de; d -= 2 * math.PI * math.round(d / (2 * math.PI)); return de + d * math.smoothstep(0, 1, part); }
         // Autour d'une machine, on marche sur son terre-plein, ou l'on en descend.
         float Hauteur(in PlanDuSiege.Engin e, float2 p)
         {

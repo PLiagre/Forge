@@ -25,7 +25,7 @@ namespace Forge.Bataille
         public ChutesDeMur Chutes { get; private set; }        // de même
         public Livree[] Livrees { get; private set; }
 
-        ReglagesDeBataille reglages; DecorDeBataille terrain; double cede; int cedant = -1; Poussiere poussiere; Pietinement pietinement; Texture2DArray armes; GesteCuit[] table; NativeArray<GesteCuit> gestes; NativeArray<float> lueurs; int[] sortes; Random alea = new Random(1234); uint graine;
+        ReglagesDeBataille reglages; DecorDeBataille terrain; double cede; int cedant = -1; Poussiere poussiere; PoussiereDesPas pas; Pietinement pietinement; Texture2DArray armes; GesteCuit[] table; NativeArray<GesteCuit> gestes; NativeArray<float> lueurs; int[] sortes; Random alea = new Random(1234); uint graine;
 
         // Sans armes connues, un camp porte le gueules et l'argent, l'autre l'azur et l'or.
         public static readonly Color GUEULES = new Color(0.72f, 0.16f, 0.13f), AZUR = new Color(0.2f, 0.36f, 0.62f);
@@ -38,7 +38,7 @@ namespace Forge.Bataille
             // Le rang d'une troupe parmi celles de son arme et de son camp : toute une troupe de tireurs a la même arme.
             sortes = new int[bataille.Troupes.Length]; for (int i = 0; i < sortes.Length; i++) for (int j = 0; j < i; j++) if (bataille.Troupes[j].Camp == bataille.Troupes[i].Camp && bataille.Troupes[j].Arme == bataille.Troupes[i].Arme) sortes[i]++;
             Foule = Enfant("Hommes").AddComponent<FouleDeSoldats>(); Foule.Preparer(reglages.shaderSoldats, reglages.corps, armes); Enseignes = Enfant("Enseignes").AddComponent<Enseignes>(); Enseignes.Preparer(reglages.shaderEnseignes, armes, bataille.Troupes); Traits = Enfant("Traits").AddComponent<Traits>(); Traits.Preparer(reglages.shaderTraits);
-            poussiere = Enfant("Poussière").AddComponent<Poussiere>(); poussiere.Preparer(reglages.shaderPoussiere, bataille.Champ.Sol, bataille.Troupes.Length); pietinement = Enfant("Piétinement").AddComponent<Pietinement>(); pietinement.Preparer(reglages.shaderPietinement, new Vector2(bataille.Champ.Largeur, bataille.Champ.Profondeur), bataille.Troupes.Sum(t => t.HommesAuDepart));
+            poussiere = Enfant("Poussière").AddComponent<Poussiere>(); poussiere.Preparer(reglages.montagne.shaderPoussiere); pas = new PoussiereDesPas(poussiere, bataille.Champ.Sol, bataille.Troupes.Length); pietinement = Enfant("Piétinement").AddComponent<Pietinement>(); pietinement.Preparer(reglages.shaderPietinement, new Vector2(bataille.Champ.Largeur, bataille.Champ.Profondeur), bataille.Troupes.Sum(t => t.HommesAuDepart));
             AllerA(temps); var hommes = Scene.Hommes.Tous; float boue = bataille.Champ.Sol == "boue" ? 1 : bataille.Champ.Sol == "neige" ? 0.4f : 0.3f; Foule.Vetir(Enumerable.Range(0, hommes.Length).Select(i => HabitsDeBataille.Un(hommes[i].corps, bataille.Troupes[hommes[i].troupe].Camp, Livrees[bataille.Troupes[hommes[i].troupe].Camp], hommes[i].hasard, boue)).ToList()); Montrer(0);
         }
 
@@ -53,7 +53,7 @@ namespace Forge.Bataille
         // Les pans que les machines battent, et ceux qu'elles ont entamés, se rompent d'avance : ils peuvent céder d'un pas à l'autre.
         void Guetter()
         {
-            if (Chutes == null) { Chutes = Enfant("Chutes").AddComponent<ChutesDeMur>(); Chutes.Preparer(reglages.shaderFracas, terrain.Ville, terrain.Hauteur, poussiere); terrain.Tombe = pan => Chutes.Tomber(pan, Film.Temps); Engins.Coup = (ou, vers) => Chutes.Frapper(ou, vers, true, 0.35f); }
+            if (Chutes == null) { Chutes = Enfant("Chutes").AddComponent<ChutesDeMur>(); Chutes.Menee = true; Chutes.Preparer(reglages.montagne.shaderFracas, terrain.Ville, terrain.Hauteur, poussiere); terrain.Tombe = pan => Chutes.Tomber(pan, Film.Temps); Engins.Coup = (ou, vers) => Chutes.Frapper(ou, vers, true, 0.35f); }
             Viser(); if (terrain.Siege != null) terrain.Siege.Montrer(Film.Temps, 0);
             foreach (int rang in Bataille.Moyens.Machines.Concat(Film.Pas(Film.Intervalle).Place.Degats.Where(d => d.EstUnPan && d.Reste > 0).Select(d => d.Rang)).Distinct()) Chutes.Guetter(terrain.Pan(rang));
         }
@@ -73,7 +73,7 @@ namespace Forge.Bataille
         // Joue `duree` secondes de bataille ; rend ce que le film en avait.
         public double Avancer(float duree)
         {
-            if (Scene == null) return 0; double joue = Scene.Avancer(duree); if (cedant >= 0 && Film.Temps >= cede) Ceder(); Tirer(); poussiere.Lever(Scene, terrain.Relief, Bataille.Troupes, Film.Temps, duree); pietinement.Marquer(Scene.Hommes, duree); if (Engins != null) { Engins.Montrer(duree); if (terrain.Siege != null) terrain.Siege.Montrer(Film.Temps, (float)joue); Chutes.Avancer(Film.Temps, (float)joue); } Montrer(duree); return joue;
+            if (Scene == null) return 0; double joue = Scene.Avancer(duree); if (cedant >= 0 && Film.Temps >= cede) Ceder(); Tirer(); poussiere.Instant = Film.Temps; pas.Lever(Scene, terrain.Relief, Bataille.Troupes, Film.Temps, duree); pietinement.Marquer(Scene.Hommes, duree); if (Engins != null) { Engins.Montrer(duree); if (terrain.Siege != null) terrain.Siege.Montrer(Film.Temps, (float)joue); Chutes.Avancer(Film.Temps, (float)joue); } Montrer(duree); return joue;
         }
 
         // Ce que cet intervalle fait à la place, au moment où cela se voit : une pierre met un temps à arriver, un bélier à frapper.

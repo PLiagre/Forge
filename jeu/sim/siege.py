@@ -615,7 +615,7 @@ def document_de_l_assiegeant(monde, cell_id) -> dict | None:
     """Qui campe devant la place et de quel côté, tel que `/cite` le sert ; None quand personne ne l'assiège.
 
     `camp` : le pan devant lequel il campe ; `cote` : celui devant lequel il se rangerait aujourd'hui pour l'assaut ; `battu` : celui que battent ses machines,
-    None quand il n'en a pas, ou plus rien devant elles.
+    None quand il n'en a pas, ou plus rien devant elles ; `garnison` : ceux qui tiendraient aujourd'hui les murs contre lui.
     """
     siege = monde.sieges.get(cell_id)
     if siege is None:
@@ -624,7 +624,7 @@ def document_de_l_assiegeant(monde, cell_id) -> dict | None:
     champ, moyens = champ_de_l_assaut(monde, assaillie, monde.date_simulation["jour_de_l_annee"], regles), assaillie.moyens
     pans, portes = ce_qui_tient(champ.place, assaillie.degats)
     return {
-        "maison": siege.assiegeant, "hommes": sum(a.hommes for a in assiegeantes(monde, cell_id)),
+        "maison": siege.assiegeant, "hommes": sum(a.hommes for a in assiegeantes(monde, cell_id)), "garnison": garnison(monde, cell_id),
         "jours": (monde.ticks_ecoules - siege.debut) * _constantes.TICK_DURATION_DAYS,
         "camp": cote_du_camp(champ.place, champ, regles.assaut),
         "cote": cote_a_assaillir(champ.place, champ, pans, portes, regles.assaut),

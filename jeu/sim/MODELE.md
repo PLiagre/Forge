@@ -6136,11 +6136,12 @@ engagement porte `assaut` (`muree, echelles, beliers, machines, breches`, puis `
 sac_kg`). Dans `/guerres/ordres`, chaque armée porte `assaut: {refus, avis}`, `avis` valant `null` hors d'un siège ou
 `{cle, mot, rapport, hommes, garnison, pret}`.
 
-**Ce que `/cite` en sert** : `siege`, `null` quand personne n'assiège la ville, sinon `{maison, hommes, jours, camp,
-cote, battu, echelles, beliers, machines}` : la maison de l'assiégeant, ses hommes sous les murs, depuis combien de
-jours, le pan devant lequel il campe (celui que des murs entiers lui font choisir : il n'en change pas), celui devant
-lequel il se rangerait aujourd'hui pour l'assaut, celui que battent ses machines (`null` sans machine, ou le jour où il
-vient de tomber), et ce qu'il a bâti. L'écran y dresse le camp ; celui de l'assaut est au même endroit.
+**Ce que `/cite` en sert** : `siege`, `null` quand personne n'assiège la ville, sinon `{maison, hommes, garnison, jours,
+camp, cote, battu, echelles, beliers, machines}` : la maison de l'assiégeant, ses hommes sous les murs, ceux qui les
+tiendraient contre lui (la `garnison` de `/guerres`), depuis combien de jours, le pan devant lequel il campe (celui que
+des murs entiers lui font choisir : il n'en change pas), celui devant lequel il se rangerait aujourd'hui pour l'assaut,
+celui que battent ses machines (`null` sans machine, ou le jour où il vient de tomber), et ce qu'il a bâti. L'écran y
+dresse le camp et poste des guetteurs aux murs ; le camp de l'assaut est au même endroit.
 
 ### La paix
 

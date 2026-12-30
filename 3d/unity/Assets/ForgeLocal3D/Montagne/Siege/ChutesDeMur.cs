@@ -1,18 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using Forge.Montagne;
 using Forge.Montagne.Destruction;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Random = Unity.Mathematics.Random;
-using Scene = UnityEngine.SceneManagement.Scene;
+using ScenePhysique = UnityEngine.SceneManagement.Scene;
 
-namespace Forge.Bataille
+namespace Forge.Montagne
 {
     // Un pan de mur qui cède. Le monde a dit lequel, et à quel pas ; ici ses pierres tombent. Ses modules sont rompus d'avance en blocs : quand il s'ouvre, ils se descellent
-    // du milieu vers les bords, versent, se heurtent et roulent dans une physique à eux, qui suit l'heure de la bataille. Il en reste l'éboulis de `Remparts`, celui que la ville gardera, et
+    // du milieu vers les bords, versent, se heurtent et roulent dans une physique à eux, à l'heure de la bataille ou, dans la ville qu'on visite, à la leur. Il en reste l'éboulis de `Remparts`, celui que la ville gardera, et
     // quelques blocs au-dehors, à l'écart du passage.
     public sealed class ChutesDeMur : MonoBehaviour
     {
@@ -30,8 +29,9 @@ namespace Forge.Bataille
             public double debut = double.NaN; public float fume; public Vector3[] couches; public bool finie; public bool Tombe => !double.IsNaN(debut);
         }
 
-        VilleDeMontagne ville; Func<float, float, float> sol; Poussiere poussiere; EffetsDestruction effets; GestionnaireDebris debris; Scene scene; PhysicsScene physique; readonly List<Chute> chutes = new List<Chute>(); Random alea = new Random(90001); float reste; double temps;
+        VilleDeMontagne ville; Func<float, float, float> sol; Poussiere poussiere; EffetsDestruction effets; GestionnaireDebris debris; ScenePhysique scene; PhysicsScene physique; readonly List<Chute> chutes = new List<Chute>(); Random alea = new Random(90001); float reste; double temps;
         static int numero;
+        public bool Menee;                                                  // une bataille donne l'heure par `Avancer`
         public int Preparees { get { int n = 0; foreach (var c in chutes) if (c.prete) n++; return n; } }
         public int EnMouvement { get { int n = 0; foreach (var c in chutes) if (c.Tombe) foreach (var b in c.blocs) if (b.libre && !b.pose) n++; return n; } }
 
@@ -51,9 +51,12 @@ namespace Forge.Bataille
         // On change d'instant : ce qui tombait est tombé.
         public void Oublier() { foreach (var c in chutes) { if (c.Tombe && !c.finie) Asseoir(c); Rendre(c); } chutes.Clear(); reste = 0; }
 
+        // Ce pan se relève : ce qui en était tombé s'en va.
+        public void Oublier(PanDeMur pan) { var c = chutes.Find(x => x.pan == pan); if (c == null) return; Rendre(c); chutes.Remove(c); }
+
         void Update()
         {
-            var montre = Stopwatch.StartNew(); foreach (var c in chutes) while (!c.prete) { c.prete = !c.rupture.MoveNext(); if (montre.Elapsed.TotalMilliseconds > PAR_IMAGE_MS) return; }
+            if (!Menee) Avancer(temps + Time.deltaTime, Time.deltaTime); var montre = Stopwatch.StartNew(); foreach (var c in chutes) while (!c.prete) { c.prete = !c.rupture.MoveNext(); if (montre.Elapsed.TotalMilliseconds > PAR_IMAGE_MS) return; }
         }
 
         // ---------- La rupture ----------
@@ -109,6 +112,7 @@ namespace Forge.Bataille
 
         // ---------- La chute ----------
 
+        public void Tomber(PanDeMur pan) => Tomber(pan, temps);
         // Ce pan vient de s'ouvrir : ses deux moignons et son éboulis sont dressés, ses blocs prennent la place de ce qui manque.
         public void Tomber(PanDeMur pan, double instant)
         {
@@ -117,10 +121,10 @@ namespace Forge.Bataille
             float2 m = pan.Milieu; var ou = new Vector3(m.x, sol(m.x, m.y) + 3, m.y); effets.EffetEcroulement(ou, 1); effets.AjouterSecousse(ou, 1.05f);
         }
 
-        // `duree` secondes de bataille de plus.
+        // `duree` secondes de plus.
         public void Avancer(double instant, float duree)
         {
-            temps = instant; if (duree <= 0) return; bool bouge = false;
+            temps = poussiere.Instant = instant; if (duree <= 0) return; bool bouge = false;
             foreach (var c in chutes) if (c.Tombe && !c.finie) { bouge = true; float t = (float)(instant - c.debut); Desceller(c, t); Fumer(c, t, duree); Lever(c, t); }
             if (!bouge) { reste = 0; return; } reste = math.min(reste + duree, PAS * PAS_PAR_IMAGE); while (reste >= PAS) { reste -= PAS; physique.Simulate(PAS); } foreach (var c in chutes) if (c.Tombe && !c.finie) Poser(c, (float)(instant - c.debut), duree);
         }

@@ -23,11 +23,13 @@ namespace Forge.Montagne
             return rang == (e?.Portes.Count ?? 0) ? portes.Find(q => q.ouvrage == ClientCite.FORTERESSE) : null;
         }
 
-        // Accorde les murs à ce que le monde en dit : vrai si un pan tombe ou se relève, si une porte se brise ou se répare.
+        // Accorde les murs à ce que le monde en dit : vrai si un pan tombe ou se relève, si une porte se brise, se répare, s'ouvre ou se ferme. Celles de la ville restent closes
+        // tant que l'ennemi est devant ; un pan que ses machines battaient tombe sous les yeux de qui la visite.
         bool AccorderLesPlaies(CiteLue neuve)
         {
             bool change = false; double Reste(string genre, int rang) => neuve.Degats.Where(d => d.Genre == genre && d.Rang == rang).Select(d => d.Reste).DefaultIfEmpty(1).Min();
-            foreach (var p in pans) { double reste = Reste(ClientCite.PAN, p.rang); change |= Percer(p, reste <= 0); change |= Entamer(p, reste); } for (int k = 0; k < NombreDePortes; k++) change |= Regler(k, Reste(ClientCite.PORTE, k) <= 0 ? EtatDePorte.Brisee : EtatDePorte.Ouverte); return change;
+            foreach (var p in pans) { double reste = Reste(ClientCite.PAN, p.rang); if (Percer(p, reste <= 0)) { change = true; if (Chutes != null) if (p.Perce) Chutes.Tomber(p); else Chutes.Oublier(p); } change |= Entamer(p, reste); }
+            for (int k = 0; k < NombreDePortes; k++) change |= Regler(k, Reste(ClientCite.PORTE, k) <= 0 ? EtatDePorte.Brisee : neuve.Siege != null && PorteDeVille(k)?.ouvrage == ClientCite.ENCEINTE ? EtatDePorte.Close : EtatDePorte.Ouverte); return change;
         }
 
         // Fait tomber ce pan, ou le relève : vrai s'il a changé.
@@ -39,7 +41,7 @@ namespace Forge.Montagne
         static void Echanger(List<(int rang, Batiment b)> pieces, Batiment avant, Batiment apres) { int k = pieces.FindIndex(p => p.b == avant); if (k < 0) throw new InvalidOperationException("un mur inconnu de la cité : " + avant.objet.name); pieces[k] = (pieces[k].rang, apres); }
 
         // Les éboulis s'en vont avec les vieux murs, quand l'enceinte change d'étape.
-        void Abattre() { foreach (var p in pans) { foreach (var b in p.eboulis) ville.Retirer(b); p.eboulis.Clear(); } }
+        void Abattre() { if (Chutes != null) Chutes.Oublier(); foreach (var p in pans) { foreach (var b in p.eboulis) ville.Retirer(b); p.eboulis.Clear(); } }
 
         // Ce qu'une réparation remonte : les modules tombés de chaque pan percé, à mesure que l'éboulis s'en va, dont les pierres resservent.
         IEnumerable<(int rang, Batiment b)> Remontees() { foreach (var p in pans) if (p.Perce) yield return (p.rang, remparts.Remonter(p)); }

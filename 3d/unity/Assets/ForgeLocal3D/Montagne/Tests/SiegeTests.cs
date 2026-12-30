@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Forge.Pont;
 using NUnit.Framework;
 using Unity.Mathematics;
 using UnityEditor;
@@ -117,6 +118,37 @@ namespace Forge.Montagne.Tests
         [Test] public void Une_pierre_frappe_a_l_heure_dite()
         {
             var c = new Cadence { premiere = 297.1, tour = 300, ecart = 0.7f }; const float VOLE = 7.2f; foreach (int rang in new[] { 0, 1, 4 }) for (int tir = 0; tir < 3; tir++) { double coup = c.premiere - rang * c.ecart + tir * c.tour, t = c.Depuis(rang, coup, VOLE) - tir * c.tour; Assert.AreEqual(TirDeTrebuchet.Part + VOLE, t, 1e-3, "machine " + rang + ", tir " + tir); }
+        }
+
+        // Hors les murs d'une ville assiégée ne reste aucune bête ; dedans, et pour tout ce qui n'en est pas une, rien ne change.
+        [Test] public void Nulle_bete_ne_pait_devant_l_ennemi()
+        {
+            var murs = CiteDeMontagneTests.Site().Enceintes[0].Contour.Select(P).ToArray(); float2 pre = new float2(60, -260), place = 0;
+            foreach (string b in new[] { "vache_0", "mouton_1", "boeufs", "cheval_1", "porcelet", "poule_0", "chevre_0" }) { Assert.IsTrue(kit.Connait(b), b); Assert.IsFalse(CiteDeMontagne.Paissent(b, pre, murs), b + " devant l'ennemi"); Assert.IsTrue(CiteDeMontagne.Paissent(b, place, murs), b + " chassée de la place"); }
+            foreach (string c in new[] { "meule", "charrette", "chevre", "chevalets" }) { Assert.IsTrue(kit.Connait(c), c); Assert.IsTrue(CiteDeMontagne.Paissent(c, pre, murs), c + " n'est pas une bête"); }
+        }
+
+        // ---------- Les guetteurs ----------
+
+        // Une ville ronde, telle que ses murs s'y comptent : dehors est à droite, de `a` vers `b`.
+        static List<PanDeMur> Ronde(int nombre)
+        {
+            float2 Au(int k) { math.sincos(2 * math.PI * k / nombre, out float s, out float c); return 200 * new float2(c, s); }
+            return Enumerable.Range(0, nombre).Select(k => new PanDeMur { rang = k, a = Au(k), b = Au(k + 1), debut = 2, pas = 3, pieds = Enumerable.Range(0, (int)((math.distance(Au(k), Au(k + 1)) - 4) / 3)).Select(i => 280f + i * 0.2f).ToArray(), graine = (uint)k + 1, ouvrage = ClientCite.ENCEINTE }).ToList();
+        }
+
+        // Le guet tient les murs debout, plus serré face au camp ; il quitte le pan que l'on bat et celui qui est tombé, et il ne compte jamais plus d'hommes que la garnison n'en donne.
+        [Test] public void Le_guet_tient_les_murs_debout_et_regarde_le_camp()
+        {
+            var pans = Ronde(16); var camp = new float2(600, 0); int battu = 0; var tombe = pans[1]; typeof(PanDeMur).GetProperty("Perce").SetValue(tombe, true); var postes = GuetteursDeLaCite.Poster(pans, 100000, battu, camp);
+            Assert.Greater(postes.Count, 40); Assert.IsFalse(postes.Any(p => p.pan.rang == battu || p.pan == tombe), "on veille sur un mur que l'ennemi bat, ou qui n'est plus là"); Assert.AreEqual(GuetteursDeLaCite.CORPS, reglages.gardes.Select(c => c.id));
+            foreach (var p in postes) foreach (var e in p.homme.etapes)
+                {
+                    float2 q = e.ou.xz - p.pan.a; float s = math.dot(q, p.pan.Sens), dedans = math.dot(q, p.pan.Dedans); Assert.IsTrue(s > p.pan.debut && s < p.pan.Fin && dedans > 0.6f && dedans < 1.62f, "un guetteur dans le vide : " + s + " et " + dedans); Assert.AreEqual(p.pan.Chemin(s), e.ou.y, 0.001f);
+                    Assert.Greater(math.dot(new float2(math.sin(e.cap), math.cos(e.cap)), -p.pan.Dedans), 0.6f, "il tourne le dos à l'ennemi"); Assert.IsNotNull(reglages.gardes[p.homme.corps].Trouver(e.geste).nom);
+                }
+            float Serre(Func<PanDeMur, bool> ou) => pans.Where(p => p.rang != battu && !p.Perce && ou(p)).Sum(p => p.Longueur) / postes.Count(p => ou(p.pan)); bool Face(PanDeMur p) => math.dot(-p.Dedans, new float2(1, 0)) > 0.75f; bool Dos(PanDeMur p) => math.dot(-p.Dedans, new float2(1, 0)) < -0.5f; Assert.Less(Serre(Face) * 2, Serre(Dos), "face au camp, le guet n'est pas plus serré");
+            Assert.AreEqual(30, GuetteursDeLaCite.Poster(pans, 30 * GuetteursDeLaCite.PAR_GUETTEUR + 1, battu, camp).Count); Assert.IsEmpty(GuetteursDeLaCite.Poster(pans, 0, battu, camp), "une ville sans hommes a des guetteurs"); Assert.IsTrue(GuetteursDeLaCite.Poster(pans, 100000, -1, camp).Any(p => p.pan.rang == battu), "les machines se taisent, et le mur reste désert");
         }
     }
 }

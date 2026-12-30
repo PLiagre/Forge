@@ -151,7 +151,7 @@ namespace Forge.Montagne
             Batie = true;
         }
 
-        GameObject Enfant(string nom) { var go = new GameObject(nom); go.transform.SetParent(transform, false); return go; }
+        GameObject Enfant(string nom) { var go = new GameObject(nom) { layer = gameObject.layer }; go.transform.SetParent(transform, false); return go; }
 
         // ---------- Les maisons ----------
 

@@ -25,7 +25,5 @@ MonoBehaviour:
   shaderSoldats: {fileID: 4800000, guid: 969836943ea7bca438c5a984edbc5022, type: 3}
   shaderEnseignes: {fileID: 4800000, guid: 2d897eeb649faeb4f95af70473228aee, type: 3}
   shaderTraits: {fileID: 4800000, guid: 6a19f0b4e51c2744d87f1f45bae9f8bb, type: 3}
-  shaderPoussiere: {fileID: 4800000, guid: 5ddbde13971d17a4dab54406749a68e7, type: 3}
   shaderPietinement: {fileID: 4800000, guid: 7c4f0f2eed84b3c4dbe31f23860766c1, type: 3}
   shaderMarques: {fileID: 4800000, guid: a59818bae6950694db3727b3f8011674, type: 3}
-  shaderFracas: {fileID: 4800000, guid: f21c4cab65e29fb45939f458dcaebcbf, type: 3}

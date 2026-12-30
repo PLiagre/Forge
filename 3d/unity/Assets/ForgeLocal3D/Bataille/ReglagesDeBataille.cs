@@ -9,6 +9,6 @@ namespace Forge.Bataille
     {
         public ReglagesDeMontagne montagne;
         public CorpsDeMontagne[] corps;     // dans l'ordre de `Soldats.CORPS`
-        public Shader shaderSoldats, shaderEnseignes, shaderTraits, shaderPoussiere, shaderPietinement, shaderMarques, shaderFracas;
+        public Shader shaderSoldats, shaderEnseignes, shaderTraits, shaderPietinement, shaderMarques;
     }
 }

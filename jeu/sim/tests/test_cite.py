@@ -806,7 +806,7 @@ def test_les_reponses_figees_des_tests_d_unity_sont_celles_du_service():
     assert {nom: d["geste"] for nom, d in devis.items()} == {"accepte": "batir", "atelier": "batir", "salissant": "batir", "puits": "batir", "ruine": "batir", "sans_grain": "batir",
                                                              "ouvrage": "ameliorer", "sans_place": "ameliorer", "amenagement": "amenager", "reparation": "reparer"}
     assert [(d["genre"], d["rang"], d["nom"], d["il_y_a_jours"]) for d in cite["degats"]] == [("pan", 9, None, 2), ("porte", 2, "Porte Reine", 2)]
-    assert cite["siege"] is None and siege["hommes"] > 0 < siege["machines"] and siege["battu"] == siege["cote"] and siege["echelles"] > 0 < siege["beliers"]
+    assert cite["siege"] is None and siege["hommes"] > 0 < siege["garnison"] and siege["machines"] > 0 and siege["battu"] == siege["cote"] and siege["echelles"] > 0 < siege["beliers"]
     assert devis["reparation"]["refus"] is None and devis["reparation"]["pierre_kg"] > devis["reparation"]["bois_kg"] > 0 and not devis["reparation"]["effets"]
     (ruine,), (puits,) = cite["ruines"], cite["puits"]
     assert ruine["etages"] > 0 < ruine["il_y_a_jours"] and puits not in {m["lot"] for m in cite["maisons"]} and ruine["lot"] == devis["ruine"]["lot"]

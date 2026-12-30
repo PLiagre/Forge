@@ -227,8 +227,9 @@ def test_la_cite_dit_qui_campe_devant_ses_murs_et_de_quel_cote(depart, murs_batt
     monde, _a = _assieger(depart, 2500, 2)
     place, batis = dresser(S.entree_de(monde, CHAMBERY)), _travaux(monde)
     camp = servi(monde)["camp"]
-    assert servi(monde) == {"maison": MILAN, "hommes": 2500, "jours": 2, "camp": camp, "cote": camp, "battu": None,
-                            "echelles": batis.echelles, "beliers": batis.beliers, "machines": 0} and batis.echelles > 0
+    garnison = S.document_du_siege(monde, monde.sieges[CHAMBERY])["garnison"]
+    assert servi(monde) == {"maison": MILAN, "hommes": 2500, "garnison": garnison, "jours": 2, "camp": camp, "cote": camp, "battu": None,
+                            "echelles": batis.echelles, "beliers": batis.beliers, "machines": 0} and batis.echelles > 0 < garnison
     # Ses machines dressées, on voit quel pan elles battent ; tombé, elles n'en battent plus aucun jusqu'au lendemain.
     _donner_ses_travaux(monde, Travaux(125, 1, 2))
     _jour(monde)
