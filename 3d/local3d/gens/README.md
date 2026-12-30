@@ -13,13 +13,18 @@ geste ne vient d'ailleurs. Unity lit le résultat sous
 | `corps.py` | cuit le tout : trois niveaux de détail, les gestes en matrices, les images |
 
 ```powershell
-blender -b --factory-startup -P corps.py                       # tous les corps, une minute et demie
+blender -b --factory-startup -P corps.py                       # tous les corps, quelques minutes
 blender -b --factory-startup -P corps.py -- --corps femme      # un seul
 blender -b --factory-startup -P corps.py -- --planche C:\temp\gestes.png --gestes "marche:sac,scier:scie" --cap 35
 ```
 
 Le squelette a vingt-deux os et porte les noms de Mixamo : un corps venu d'ailleurs sait donc
 les mêmes gestes, s'il a ces os-là.
+
+Dans `corps.json`, `visage` dit combien de fois la figure est plus grande que le reste dans l'atlas,
+et lui garde des triangles quand le corps s'allège : une barbe s'y peint mèche à mèche, et les yeux
+restent entiers. `niveaux`, les triangles des trois niveaux de détail, vaut pour tous ; un corps peut
+avoir les siens, comme `homme`, dont la cape et le chaperon s'affaissent à 760 triangles.
 
 ## Du corps au passant
 

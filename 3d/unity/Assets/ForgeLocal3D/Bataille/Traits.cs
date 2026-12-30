@@ -11,7 +11,7 @@ namespace Forge.Bataille
     public sealed class Traits : DessinDeBataille
     {
         [StructLayout(LayoutKind.Sequential)] struct Trait { public float4 depart, vitesse, sorte; } // d'où il part et quand ; sa vitesse et la durée de son vol ; sa longueur, s'il se perd dans un corps, un hasard
-        const int TOUS = 24576; const float PESANTEUR = 9.81f, DEDANS = 0.5f; // la part des traits qui frappent un homme ou se brisent, et qu'on ne voit pas fichés en terre
+        const int TOUS = 24576; const float PESANTEUR = 9.81f, DEDANS = 0.66f; // la part des traits qui frappent un homme ou se brisent, et qu'on ne voit pas fichés en terre
         static readonly int LISTE = Shader.PropertyToID("_Traits"), INSTANT = Shader.PropertyToID("_InstantDesTraits");
 
         Material materiau; GraphicsBuffer tampon; MaterialPropertyBlock bloc; readonly Trait[] liste = new Trait[TOUS]; int suivant, premierNeuf, neufs, nombre; Random alea = new Random(77); float instant;

@@ -32,7 +32,7 @@ namespace Forge.Montagne
 
         readonly Relecture<LivreLu> livre = new Relecture<LivreLu>("livre"); readonly Relecture<QuartiersLus> plan = new Relecture<QuartiersLus>("plan"); readonly Relecture<DevisDeChantier> devis = new Relecture<DevisDeChantier>("devis");
         readonly Relecture<TerresDeLaCarte> terres = new Relecture<TerresDeLaCarte>("terres", ENTRE_DEUX_TERRES); readonly Relecture<GuerresLues> guerres = new Relecture<GuerresLues>("guerres", ENTRE_DEUX_GUERRES); readonly Queue<(string json, string nom)> consignes = new Queue<(string, string)>();
-        CiteDeMontagne cite; VilleDeMontagne decor; CameraDeLaCite camera; HorlogeDeCarte horloge; CommandesDeVille commandes; IReadOnlyList<Page> duPays; Image voile; Text annonce; BoutonIcone issue; int refaite, deLaVille = -1, duMonde = -1, rang; string suivie; Dessous survole; Bulle dite; float regard, pose, relue, prochaine, pale; bool trace, retour, enVol; (string vue, QuartiersLus plan, int cite) peinte;
+        CiteDeMontagne cite; VilleDeMontagne decor; CameraDeLaCite camera; HorlogeDeCarte horloge; CommandesDeVille commandes; IReadOnlyList<Page> duPays; Image voile; Text annonce; BoutonIcone issue; int refaite, deLaVille = -1, duMonde = -1, rang; string suivie; Dessous survole; Bulle dite; float regard, pose, relue, prochaine, pale; bool trace, retour, enVol; RecuIntention recu; (string vue, QuartiersLus plan, int cite) peinte;
 
         void Start()
         {
@@ -97,8 +97,8 @@ namespace Forge.Montagne
         void Lire(float t)
         {
             int port = cite.port; long cellule = cite.cellule; terres.Pas("terres", Ecran.Etat.Tick, t, () => { using (var c = new ClientGuerre(port, DELAI)) return c.LireTerres(); }); guerres.Pas("guerres", Ecran.Etat.Tick, t, () => { using (var c = new ClientGuerre(port, DELAI)) return c.LireGuerres(); });
-            // Un ordre vient de recevoir sa réponse : la ville, son livre et le devis se relisent sans attendre.
-            bool vole = Ecran.Main.Depot.EnVol; if (enVol && !vole) { livre.Perimer(); devis.Perimer(); cite.Relire(); } if (enVol != vole) { enVol = vole; Etat.EnChemin = vole; Etat.Changer(); }
+            // Un ordre vient de recevoir sa réponse, parfois avant l'image qui suit son départ : la ville, son livre et le devis se relisent sans attendre.
+            var depot = Ecran.Main.Depot; bool vole = depot.EnVol; if (depot.Recu != null && !ReferenceEquals(depot.Recu, recu)) { recu = depot.Recu; livre.Perimer(); devis.Perimer(); cite.Relire(); } if (enVol != vole) { enVol = vole; Etat.EnChemin = vole; Etat.Changer(); }
             if (consignes.Count > 0 && !vole) { var (json, nom) = consignes.Dequeue(); Ecran.Main.Ordonner(json, nom); } if (cite.Etat == null) return;
 
             long jour = cite.Etat.Tick; bool change = false; if (LitLeLivre || livre.EnVol) change |= livre.Pas("livre", jour, t, () => { using (var c = new ClientLivre(port, DELAI)) return c.Lire(cellule); }); if (LitLePlan || plan.EnVol) change |= plan.Pas("plan", jour, t, () => { using (var c = new ClientQuartiers(port, DELAI)) return c.Lire(cellule); });
