@@ -51,7 +51,7 @@ namespace Forge.Montagne
                     float2 a = P(t.Contour[i]), b = P(t.Contour[(i + 1) % t.Contour.Length]), d = math.normalize(b - a), dedans = new float2(-d.y, d.x); float2 m = t.Contour.Select(P).Aggregate((u, v) => u + v) / t.Contour.Length; bool gauche = math.dot(m - a, dedans) > 0;
                     Cadre(gauche ? a : b, gauche ? d : -d, -9, math.distance(a, b) + 9, -9.5f, 2.4f); Bande(a, b, 1.2f, PLEIN);
                 }
-            { var c = s.Carriere; math.sincos(math.radians(c.Cap), out float si, out float co); float2 x = new float2(co, -si), z = new float2(si, co); Cadre(P(c.Milieu) - x * c.Largeur / 2 - z * c.Profondeur / 2, x, -5, c.Largeur + 5, -5, c.Profondeur + 5, PLEIN); }
+            if (s.Carriere != null) { var c = s.Carriere; math.sincos(math.radians(c.Cap), out float si, out float co); float2 x = new float2(co, -si), z = new float2(si, co); Cadre(P(c.Milieu) - x * c.Largeur / 2 - z * c.Profondeur / 2, x, -5, c.Largeur + 5, -5, c.Profondeur + 5, PLEIN); }
             for (int j = 0; j < cote.y; j++) for (int i = 0; i < cote.x; i++)
                 {
                     int k = j * cote.x + i; if (cases[k] == PLEIN) continue; float2 p = coin + new float2(i, j) + 0.5f; float pente = Pente(p);

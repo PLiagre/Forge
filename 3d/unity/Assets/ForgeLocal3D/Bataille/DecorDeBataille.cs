@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using Forge.Montagne;
@@ -26,6 +27,10 @@ namespace Forge.Bataille
         public virtual void Reprendre(EtatDePlace etat, IEnumerable<int> brulees) { }
         // Ce que le monde dit de la place au bout de cet intervalle, et les maisons qui y ont pris feu : ce qui cède, cède sous nos yeux.
         public virtual void Abimer(EtatDePlace etat, IEnumerable<int> brulees) { }
+
+        // Un pan vient de céder sous nos yeux ; et le pan de ce rang, nul s'il n'est pas dressé.
+        public Action<PanDeMur> Tombe = _ => { };
+        public virtual PanDeMur Pan(int rang) => null;
 
         protected GameObject Enfant(string nom) { var go = new GameObject(nom); go.transform.SetParent(transform, false); return go; }
     }

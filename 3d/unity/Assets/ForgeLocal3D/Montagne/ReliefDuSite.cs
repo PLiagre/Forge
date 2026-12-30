@@ -108,7 +108,7 @@ namespace Forge.Montagne
                     if (math.dot(dehors, a - P(new Vector2(t.Contour.Average(c => c.x), t.Contour.Average(c => c.y)))) < 0) dehors = -dehors;
                     for (int k = 0; k < bouts; k++) { float2 m = a + d * ((k + 0.5f) / bouts) + dehors * RECUL_DE_TERRASSE; Garder(a + d * ((float)k / bouts), a + d * ((k + 1f) / bouts), Servi(m) < t.Niveau - 0.5f ? RECUL_DE_TERRASSE : 1.2f); }
                 }
-            { var c = s.Carriere; math.sincos(math.radians(c.Cap), out float si, out float co); float2 z = new float2(si, co) * c.Profondeur / 2; Garder(P(c.Milieu) - z, P(c.Milieu) + z, c.Largeur / 2 + 3); }
+            if (s.Carriere != null) { var c = s.Carriere; math.sincos(math.radians(c.Cap), out float si, out float co); float2 z = new float2(si, co) * c.Profondeur / 2; Garder(P(c.Milieu) - z, P(c.Milieu) + z, c.Largeur / 2 + 3); }
             return g;
         }
 

@@ -305,17 +305,18 @@ def test_carte_ouvre_le_jeu_sur_la_carte(faux_jeu, tmp_path):
         assert port_refuse(port)
 
 
-@pytest.mark.parametrize("options, armees", [((), None), (("--bataille",), "1500,1400"), (("--bataille", "900,2000,defenseur"), "900,2000,defenseur")],
-                         ids=["sans_option", "armees_par_defaut", "armees_choisies"])
-def test_bataille_ouvre_le_jeu_sur_un_champ_d_essai(faux_jeu, tmp_path, options, armees):
-    """`--bataille` donne au jeu ses armées et son port, et au service le drapeau qui les met en campagne ; sans elle, ni l'un ni l'autre."""
+@pytest.mark.parametrize("options, essai", [((), {}), (("--bataille",), {"-forgeBataille": "1500,1400"}), (("--bataille", "900,2000,defenseur"), {"-forgeBataille": "900,2000,defenseur"}),
+                                            (("--siege",), {"-forgeSiege": "2500,20"}), (("--siege", "3000,12,assaillant"), {"-forgeSiege": "3000,12,assaillant"})],
+                         ids=["sans_option", "armees_par_defaut", "armees_choisies", "siege_par_defaut", "siege_choisi"])
+def test_un_essai_ouvre_le_jeu_sur_sa_bataille(faux_jeu, tmp_path, options, essai):
+    """`--bataille` et `--siege` donnent au jeu leurs armées et son port, et au service le drapeau qui les met en campagne ; sans elles, ni l'un ni l'autre."""
     port, sortie = _port_libre(), tmp_path / "recu.json"
     code, texte = _jouer(port, _commande_du_faux_jeu(faux_jeu, sortie, 0, port), "--sans-ia", *options)
     assert code == 0, texte
     recu = json.loads(sortie.read_text(encoding="utf-8"))
-    assert recu["epreuve"] == (HTTPStatus.NOT_FOUND if armees is None else HTTPStatus.BAD_REQUEST)
+    assert recu["epreuve"] == (HTTPStatus.BAD_REQUEST if essai else HTTPStatus.NOT_FOUND)
     lus = dict(zip(recu["arguments"], recu["arguments"][1:]))
-    assert (lus.get("-forgeBataille"), lus.get("-forgePort")) == ((None, None) if armees is None else (armees, str(port)))
+    assert {k: v for k, v in lus.items() if k in ("-forgeBataille", "-forgeSiege", "-forgePort")} == (essai | {"-forgePort": str(port)} if essai else {})
 
 
 def test_la_carte_se_prepare_pendant_que_le_jeu_demarre(monkeypatch):

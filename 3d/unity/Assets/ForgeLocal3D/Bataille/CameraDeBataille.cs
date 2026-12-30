@@ -1,5 +1,6 @@
 using System;
 using Forge.Interface;
+using Forge.Montagne.Destruction;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -87,6 +88,7 @@ namespace Forge.Bataille
         {
             float ici = Sol(Vise.x, Vise.y); solVise = placee ? Mathf.Lerp(solVise, ici, 1 - Mathf.Exp(-6 * dt)) : ici; var tour = Quaternion.Euler(Inclinaison(Distance), Cap, 0); var p = new Vector3(Vise.x, solVise + 1.6f, Vise.y) + tour * Vector3.back * Distance;
             float manque = 0; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) manque = Mathf.Max(manque, Faite(p.x + i * 1.5f, p.z + j * 1.5f) + MARGE - p.y); dessus = placee ? Mathf.Max(manque, Mathf.Lerp(dessus, manque, 1 - Mathf.Exp(-5 * dt))) : manque; p.y += dessus; placee = true;
+            if (EffetsDestruction.Instance is EffetsDestruction fracas && fracas != null) { p += tour * fracas.DecallageCameraSecousse; tour *= Quaternion.Euler(fracas.RotationCameraSecousse); } // un mur qui tombe se sent
             transform.SetPositionAndRotation(p, tour); vue.fieldOfView = CHAMP;
         }
     }

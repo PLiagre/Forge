@@ -34,7 +34,16 @@ namespace Forge.Pont
 
     public sealed class RueDuSite { public string Nom, Sorte, Quartier; public float LargeurM; public Vector3[] Axe; }
     public sealed class PontDuSite { public string Nom; public Vector3 Milieu; public float Cap; public int Arches; }
-    public sealed class EnceinteDuSite { public string Nom; public Vector2[] Contour; public List<(string nom, Vector2 ou)> Portes = new List<(string, Vector2)>(); }
+    // Un mur qui fait tout le tour redit son premier point au bout ; un autre s'arrête là où le rocher le remplace.
+    public sealed class EnceinteDuSite
+    {
+        public string Nom; public Vector2[] Contour; public List<(string nom, Vector2 ou)> Portes = new List<(string, Vector2)>();
+        public bool Fermee => Contour.Length > 3 && Vector2.Distance(Contour[0], Contour[Contour.Length - 1]) < 0.01f;
+        public int Angles => Fermee ? Contour.Length - 1 : Contour.Length;
+        // Les points voisins d'un angle ; lui-même au bout d'un mur qui s'arrête.
+        public Vector2 Avant(int angle) => Contour[angle > 0 ? angle - 1 : Fermee ? Contour.Length - 2 : 0];
+        public Vector2 Apres(int angle) => Contour[angle + 1 < Contour.Length ? angle + 1 : Fermee ? 1 : angle];
+    }
     public sealed class TerrasseDuSite { public string Nom; public float Niveau; public Vector2[] Contour; }
     public sealed class ChampDuSite { public string Culture; public Vector2[] Contour; }
     public sealed class ZoneDuSite { public string Nom, Classe; public Vector2[] Contour; }

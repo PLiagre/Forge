@@ -211,9 +211,10 @@ namespace Forge.Montagne
         // Un objet du kit qui bouge : il emporte sa patine avec lui, et ne compte pas parmi ceux de la ville. Qui le demande le déplace et le détruit.
         public Transform Mouvoir(string piece, Transform parent, uint graine = 1)
         {
-            if (quiBouge == null) { quiBouge = new Material(Bati) { name = "Bâti qui bouge", enableInstancing = false }; Kit.Matieres.Remplir(quiBouge, "_BatiCouches"); quiBouge.EnableKeyword("_ROULE"); aDetruire.Add(quiBouge); }
-            var mailles = MaillagesDUnObjet(piece, graine); var b = new Batiment(); b.objet = Dresser(piece, parent, Vector3.zero, 0, b, k => mailles[k], new[] { 0.09f, 0.022f, 0.005f }, false); foreach (var r in b.rendus) r.sharedMaterial = quiBouge; b.ombre.sharedMaterial = quiBouge; return b.objet.transform;
+            var mailles = MaillagesDUnObjet(piece, graine); var b = new Batiment(); b.objet = Dresser(piece, parent, Vector3.zero, 0, b, k => mailles[k], new[] { 0.09f, 0.022f, 0.005f }, false); foreach (var r in b.rendus) r.sharedMaterial = QuiBouge; b.ombre.sharedMaterial = QuiBouge; return b.objet.transform;
         }
+        // La matière du kit, pour ce qui bouge : sa patine tient à l'objet, pas au lieu.
+        public Material QuiBouge { get { if (quiBouge == null) { quiBouge = new Material(Bati) { name = "Bâti qui bouge", enableInstancing = false }; Kit.Matieres.Remplir(quiBouge, "_BatiCouches"); quiBouge.EnableKeyword("_ROULE"); aDetruire.Add(quiBouge); } return quiBouge; } }
         Material quiBouge;
 
         GameObject Dresser(string nom, Transform parent, Vector3 ou, float lacet, Batiment b, Func<int, Mesh> maillage, float[] seuils, bool aLui)

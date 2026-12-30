@@ -66,7 +66,8 @@ namespace Forge.Montagne.Destruction
             }
             var tour = Enveloppe(bord); int n = tour.Count; if (n < 3) return; float2 milieu = 0; float aire = 0; for (int i = 0; i < n; i++) { float2 a = tour[i], b = tour[(i + 1) % n]; float w = a.x * b.y - b.x * a.y; aire += w; milieu += (a + b) * w; } if (aire < 0.02f) return; milieu /= 3 * aire;
             float bosse = BOSSE * math.min(1, math.sqrt(aire) / 1.5f); float3 Point(float2 q, float sort) => u * q.x + v * q.y + p.n * (p.d + sort); var dedans = new float3[n]; for (int i = 0; i < n; i++) dedans[i] = Point(math.lerp(milieu, tour[i], r.NextFloat(0.45f, 0.7f)), r.NextFloat(-0.6f, 1) * bosse); float3 coeur = Point(milieu, r.NextFloat(-0.4f, 1) * bosse);
-            var clair = new UnityEngine.Color32(teinte.r, teinte.g, teinte.b, 235); for (int i = 0; i < n; i++) { int s = (i + 1) % n; float3 a = Point(tour[i], 0), b = Point(tour[s], 0); Triangle(m, a, b, dedans[s], u, v, blocage, clair, r.NextFloat()); Triangle(m, a, dedans[s], dedans[i], u, v, blocage, clair, r.NextFloat()); Triangle(m, dedans[i], dedans[s], coeur, u, v, blocage, clair, r.NextFloat()); }
+            var sombre = new UnityEngine.Color32((byte)(teinte.r * 0.84f), (byte)(teinte.g * 0.79f), (byte)(teinte.b * 0.71f), 235); // le mortier du dedans n'a pas blanchi au soleil
+            for (int i = 0; i < n; i++) { int s = (i + 1) % n; float3 a = Point(tour[i], 0), b = Point(tour[s], 0); Triangle(m, a, b, dedans[s], u, v, blocage, sombre, r.NextFloat()); Triangle(m, a, dedans[s], dedans[i], u, v, blocage, sombre, r.NextFloat()); Triangle(m, dedans[i], dedans[s], coeur, u, v, blocage, sombre, r.NextFloat()); }
         }
         static bool Dessus(float3 q, Plan p) => math.abs(math.dot(q, p.n) - p.d) < JOINT;
 

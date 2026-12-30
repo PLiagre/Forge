@@ -31,6 +31,7 @@ namespace Forge.Bataille
 
         // L'état de l'ouvrage au dernier pas que le monde a joué : c'est de lui qu'un ordre doit tenir compte.
         EtatDePlace Etat => film.Pas(film.Dernier).Place;
+        public int Echelles => Etat.Echelles; public int Beliers => film.Bataille.Moyens?.Beliers ?? 0; // ce que l'assaillant a encore d'échelles à dresser, et ce qu'il a bâti de béliers
         public static float Reste(EtatDePlace etat, OuvrageVise v) { float reste = 1; foreach (var d in etat.Degats) if (d.EstUnPan == v.EstUnPan && d.Rang == v.Rang) reste = math.min(reste, d.Reste); return reste; }
         // On y passe : le mur est percé, la porte brisée ou ouverte.
         public static bool Passe(EtatDePlace etat, OuvrageVise v) => !v.Rien && (Reste(etat, v) <= 0 || v.EstUnePorte && Array.IndexOf(etat.Ouvertes, v.Rang) >= 0);

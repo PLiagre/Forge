@@ -27,11 +27,13 @@ namespace Forge.Montagne
         bool AccorderLesPlaies(CiteLue neuve)
         {
             bool change = false; double Reste(string genre, int rang) => neuve.Degats.Where(d => d.Genre == genre && d.Rang == rang).Select(d => d.Reste).DefaultIfEmpty(1).Min();
-            foreach (var p in pans) change |= Percer(p, Reste(ClientCite.PAN, p.rang) <= 0); for (int k = 0; k < NombreDePortes; k++) change |= Regler(k, Reste(ClientCite.PORTE, k) <= 0 ? EtatDePorte.Brisee : EtatDePorte.Ouverte); return change;
+            foreach (var p in pans) { double reste = Reste(ClientCite.PAN, p.rang); change |= Percer(p, reste <= 0); change |= Entamer(p, reste); } for (int k = 0; k < NombreDePortes; k++) change |= Regler(k, Reste(ClientCite.PORTE, k) <= 0 ? EtatDePorte.Brisee : EtatDePorte.Ouverte); return change;
         }
 
         // Fait tomber ce pan, ou le relève : vrai s'il a changé.
         public bool Percer(PanDeMur p, bool perce) { if (p.Perce == perce) return false; var avant = p.mur; if (perce) remparts.Percer(p); else remparts.Relever(p); Echanger(enceinte, avant, p.mur); return true; }
+        // Montre ce qu'il lui reste, tant qu'il tient : vrai s'il a changé.
+        public bool Entamer(PanDeMur p, double reste) { var avant = p.mur; if (!remparts.Entamer(p, reste)) return false; Echanger(enceinte, avant, p.mur); return true; }
         // Ouvre, ferme ou brise cette porte : vrai si elle a changé.
         public bool Regler(int rang, EtatDePorte etat) { var q = PorteDeVille(rang); if (q == null || q.Etat == etat) return false; var avant = q.vantaux; remparts.Regler(q, etat); Echanger(q.ouvrage == ClientCite.FORTERESSE ? chateau : enceinte, avant, q.vantaux); return true; }
         static void Echanger(List<(int rang, Batiment b)> pieces, Batiment avant, Batiment apres) { int k = pieces.FindIndex(p => p.b == avant); if (k < 0) throw new InvalidOperationException("un mur inconnu de la cité : " + avant.objet.name); pieces[k] = (pieces[k].rang, apres); }

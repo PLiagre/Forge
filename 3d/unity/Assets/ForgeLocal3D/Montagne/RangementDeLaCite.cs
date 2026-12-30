@@ -41,13 +41,13 @@ namespace Forge.Montagne
         readonly Dictionary<int2, List<float3>> occupes = new Dictionary<int2, List<float3>>(); readonly Dictionary<int2, List<LotDuSite>> lots = new Dictionary<int2, List<LotDuSite>>(); readonly Dictionary<int2, List<float3>> voies = new Dictionary<int2, List<float3>>();
         const float CASE = 8;
 
-        readonly IReadOnlyList<Scene> scenes; public IReadOnlyList<Scene> Scenes => scenes;
+        readonly IReadOnlyList<Scene> scenes; public IReadOnlyList<Scene> Scenes => scenes; readonly bool croix; // celle de Savoie pend aux portes
 
         // `arbres` : les pieds des arbres que les objets évitent. `scenes` : ce que la ville a fait de ses terrains vides, et des parcelles
         // que personne n'a prises. `sentiers` : les traces qui vont de leurs portes aux rues ; on n'y pose rien non plus.
-        public RangementDeLaCite(SiteLu site, KitCharge kit, IReadOnlyList<LotDuSite> batis, CiteDeMontagne.Voisinage voisins, Func<LotDuSite, MaisonComposee> maison, Func<float, float, float> sol, IEnumerable<float2> arbres, IReadOnlyList<Scene> scenes, Sentiers sentiers = null)
+        public RangementDeLaCite(SiteLu site, KitCharge kit, IReadOnlyList<LotDuSite> batis, CiteDeMontagne.Voisinage voisins, Func<LotDuSite, MaisonComposee> maison, Func<float, float, float> sol, IEnumerable<float2> arbres, IReadOnlyList<Scene> scenes, Sentiers sentiers = null, bool croix = true)
         {
-            this.site = site; this.kit = kit; this.batis = batis; this.voisins = voisins; this.maison = maison; this.sol = sol; this.scenes = scenes; pris = new HashSet<int>(batis.Select(l => l.Rang));
+            this.croix = croix; this.site = site; this.kit = kit; this.batis = batis; this.voisins = voisins; this.maison = maison; this.sol = sol; this.scenes = scenes; pris = new HashSet<int>(batis.Select(l => l.Rang));
             foreach (var l in site.Lots) { float2 a = P(l.A), b = P(l.B), v = P(l.VersLeFond) * l.Fond; float2 bas = math.min(math.min(a, b), math.min(a + v, b + v)) - 2, haut = math.max(math.max(a, b), math.max(a + v, b + v)) + 2; for (int2 c = Case(bas); c.x <= Case(haut).x; c.x++) for (c.y = Case(bas).y; c.y <= Case(haut).y; c.y++) Dans(lots, c).Add(l); }
             foreach (var r in site.Rues) for (int i = 0; i + 1 < r.Axe.Length; i++) { float2 a = new float2(r.Axe[i].x, r.Axe[i].y), b = new float2(r.Axe[i + 1].x, r.Axe[i + 1].y); int n = (int)math.ceil(math.distance(a, b)); for (int k = 0; k <= n; k++) { float2 p = math.lerp(a, b, k / (float)n); Dans(voies, Case(p)).Add(new float3(p, math.min(VOIE, r.LargeurM / 2 - 0.7f))); } }
             if (sentiers != null) foreach (var t in sentiers.Traces) for (int i = 0; i + 1 < t.Length; i++) foreach (float k in new[] { 0f, 0.5f }) { float2 p = math.lerp(t[i].ou, t[i + 1].ou, k); Dans(voies, Case(p)).Add(new float3(p, 0.5f)); }
@@ -352,10 +352,10 @@ namespace Forge.Montagne
         // De part et d'autre de chaque porte, une torche ; au-dessus, la croix de Savoie, dehors et dedans.
         void Portes(EnceinteDuSite e)
         {
-            for (int i = 0; i < e.Contour.Length; i++)
+            for (int i = 0; i < e.Angles; i++)
             {
                 if (!e.Portes.Any(p => UnityEngine.Vector2.Distance(p.ou, e.Contour[i]) < 1)) continue;
-                float2 p0 = P(e.Contour[i]), d = math.normalize(P(e.Contour[math.min(i + 1, e.Contour.Length - 1)]) - P(e.Contour[math.max(i - 1, 0)])), milieu = p0 - new float2(-d.y, d.x) * -1.4f; Parer(milieu, Cap(d), sol(p0.x, p0.y) + 0.05f, false, "porte des murs");
+                float2 p0 = P(e.Contour[i]), d = math.normalize(P(e.Apres(i)) - P(e.Avant(i))), milieu = p0 - new float2(-d.y, d.x) * -1.4f; Parer(milieu, Cap(d), sol(p0.x, p0.y) + 0.05f, false, "porte des murs");
             }
         }
         void Parer(float2 milieu, float cap, float y, bool flanquee, string raison)
@@ -364,7 +364,7 @@ namespace Forge.Montagne
             foreach (int face in new[] { -1, 1 }) // dehors, puis dedans
             {
                 float2 mur = milieu + z * (3.02f * face); float tour = face < 0 ? cap : cap + 180;
-                Pendre("etendard", new float3(mur.x, y + 8.4f, mur.y), tour, raison);
+                if (croix) Pendre("etendard", new float3(mur.x, y + 8.4f, mur.y), tour, raison);
                 // Deux tours rondes cachent la face du dehors : les torches vont sur elles, tournées vers le passage.
                 bool rondes = flanquee && face < 0;
                 foreach (float cote in new[] { -1f, 1f }) { float2 q = mur + (rondes ? x * (cote * 3.68f) - z * 1.86f : x * (cote * 2.75f)); Eclairer(new float3(q.x, y + 2.35f, q.y), rondes ? tour + cote * 30 : tour, raison); }

@@ -131,9 +131,9 @@ namespace Forge.Montagne
             if (change && !dAvance || ouverts.Count > 0 && dAvance)
             {
                 for (var m = Meubler(); m.MoveNext();) yield return null;
-                if (!dAvance) ville.RefaireLeCiel(COIN_DU_CIEL, COTE_DU_CIEL, 4096);
+                if (!dAvance) ville.RefaireLeCiel(Cadrage.CoinDuCiel, Cadrage.CoteDuCiel, 4096);
             }
-            else if (blesses && !dAvance) ville.RefaireLeCiel(COIN_DU_CIEL, COTE_DU_CIEL, 4096);
+            else if (blesses && !dAvance) ville.RefaireLeCiel(Cadrage.CoinDuCiel, Cadrage.CoteDuCiel, 4096);
             bool autrement = change | blesses; foreach (var o in ouverts.Values) { Approvisionner(o); autrement |= Bouge(o); } if (autrement) Version++;
             accordee = true; if (change || promis || blesses) Change?.Invoke();
         }
@@ -218,7 +218,7 @@ namespace Forge.Montagne
 
         // Les sols que des hommes travaillent : le carreau de la carrière, ce que chaque quartier foule ou bêche dans ses terrains vides et
         // ses parcelles libres, et le tour de chaque chantier. Et ce qu'un feu a brûlé, jusqu'à ce qu'une maison s'y relève.
-        List<ReliefDuSite.Aire> Travailles() { var c = Site.Carriere; math.sincos(math.radians(c.Cap), out float s, out float co); float2 x = new float2(co, -s), z = new float2(s, co); var l = new List<ReliefDuSite.Aire> { new ReliefDuSite.Aire { coin = P(c.Milieu) - x * (c.Largeur / 2) - z * (c.Profondeur / 2), sens = x, largeur = c.Largeur, fond = c.Profondeur, passage = 0.75f, niveau = c.Niveau, entaille = true } }; l.AddRange(scenes.Scenes.Concat(Friches).SelectMany(q => q.Aires)); foreach (var o in ouverts.Values) l.AddRange(o.aires); foreach (var q in brulees.Values) l.Add(q.aire); return l; }
+        List<ReliefDuSite.Aire> Travailles() { var l = new List<ReliefDuSite.Aire>(); if (Site.Carriere is CarriereDuSite c) { math.sincos(math.radians(c.Cap), out float s, out float co); float2 x = new float2(co, -s), z = new float2(s, co); l.Add(new ReliefDuSite.Aire { coin = P(c.Milieu) - x * (c.Largeur / 2) - z * (c.Profondeur / 2), sens = x, largeur = c.Largeur, fond = c.Profondeur, passage = 0.75f, niveau = c.Niveau, entaille = true }); } l.AddRange(scenes.Scenes.Concat(Friches).SelectMany(q => q.Aires)); foreach (var o in ouverts.Values) l.AddRange(o.aires); foreach (var q in brulees.Values) l.Add(q.aire); return l; }
         static Rect Autour(ReliefDuSite.Aire a) { float2 v = new float2(-a.sens.y, a.sens.x), p = a.coin + a.sens * a.largeur, q = a.coin + v * a.fond, r = p + v * a.fond, bas = math.min(math.min(a.coin, p), math.min(q, r)) - 7, haut = math.max(math.max(a.coin, p), math.max(q, r)) + 7; return Rect.MinMaxRect(bas.x, bas.y, haut.x, haut.y); }
 
         void Fouler(Ouvert o)
@@ -373,7 +373,7 @@ namespace Forge.Montagne
         // D'où vient la pierre : un carreau taillé dans le coteau, ses blocs, sa grue, une charrette qui attend.
         void Carriere()
         {
-            var c = Site.Carriere; math.sincos(math.radians(c.Cap), out float s, out float co); float2 x = new float2(co, -s), z = new float2(s, co), o = P(c.Milieu); uint g = Graine(0, 55);
+            if (Site.Carriere == null) return; var c = Site.Carriere; math.sincos(math.radians(c.Cap), out float s, out float co); float2 x = new float2(co, -s), z = new float2(s, co), o = P(c.Milieu); uint g = Graine(0, 55);
             Batiment Mettre(string piece, float dx, float dz, float cap, float taille = 1) { float2 p = o + x * dx + z * dz; return ville.Disposer(piece, new Vector3(p.x, Sol(p) - 0.03f, p.y), c.Cap + cap, g++, taille); }
             foreach (var (dx, dz, cap, taille) in new[] { (-13f, 9f, 12f, 1.7f), (-8.5f, 11f, 80f, 1.5f), (-3f, 12.5f, 5f, 1.8f), (6f, 11f, 40f, 1.6f), (12f, 7f, 100f, 1.7f), (-15f, 1f, 65f, 1.3f), (3f, -9f, 20f, 1.2f), (8f, -10.5f, 95f, 1.2f) }) Mettre("blocs", dx, dz, cap, taille);
             Mettre("grue_pied", -1.5f, 4, 20, 1.35f); Mettre("grue_tete", -1.5f, 4, 55, 1.35f); Mettre("charrette", 6.5f, -3, 25); Mettre("charrette", -9, -8, 150); Mettre("chevalets", 13, -5, 75); Mettre("grumes", -16, -9, 15); Mettre("tonneau", 11, -9.5f, 0);

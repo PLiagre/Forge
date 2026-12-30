@@ -1720,8 +1720,8 @@
    "famille": "siege",
    "travees": 2,
    "triangles": [
-    4166,
-    798,
+    4038,
+    802,
     108
    ],
    "bas": [
@@ -1739,8 +1739,8 @@
    "famille": "siege",
    "travees": 2,
    "triangles": [
-    4130,
-    760,
+    4192,
+    764,
     126
    ],
    "bas": [
@@ -1777,7 +1777,7 @@
    "famille": "siege",
    "travees": 2,
    "triangles": [
-    3480,
+    3640,
     634,
     50
    ],
@@ -1796,8 +1796,8 @@
    "famille": "siege",
    "travees": 2,
    "triangles": [
-    3516,
-    632,
+    3686,
+    634,
     50
    ],
    "bas": [

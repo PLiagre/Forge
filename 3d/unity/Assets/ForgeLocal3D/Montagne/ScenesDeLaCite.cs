@@ -62,7 +62,7 @@ namespace Forge.Montagne
         public readonly SolLibre Reste;                          // le sol que les scènes ont laissé
         public readonly Sentiers Sentiers;                       // de leurs portes aux rues
 
-        readonly SiteLu site; readonly float2[][] zones; readonly float2[] foyers; readonly Dictionary<(int, string), int> compte = new Dictionary<(int, string), int>();
+        readonly SiteLu site; readonly Cadrage cadrage; readonly float2[][] zones; readonly float2[] foyers; readonly Dictionary<(int, string), int> compte = new Dictionary<(int, string), int>();
 
         // Où une scène pourrait commencer : le milieu de son devant, le sens de ce devant, le pan de mur derrière elle.
         struct Germe { public float2 ou, sens; public int zone; public (float2, float2)? mur; public int rang; public uint hasard; }
@@ -75,9 +75,9 @@ namespace Forge.Montagne
         }
 
         // `habite` : le lot porte une maison au premier jour ; seuls ceux-là ont des voisins qui jardinent.
-        public ScenesDeLaCite(SiteLu site, Func<LotDuSite, bool> habite)
+        public ScenesDeLaCite(SiteLu site, Func<LotDuSite, bool> habite, Cadrage cadrage = null)
         {
-            this.site = site; Reste = new SolLibre(site); zones = site.Zones.Select(z => z.Contour.Select(P).ToArray()).ToArray(); var maisons = site.Lots.Where(habite).ToList(); foyers = maisons.Select(l => P(l.A + l.B) / 2 + P(l.VersLeFond) * l.Fond / 2).ToArray();
+            this.site = site; this.cadrage = cadrage ?? new Cadrage(); Reste = new SolLibre(site); zones = site.Zones.Select(z => z.Contour.Select(P).ToArray()).ToArray(); var maisons = site.Lots.Where(habite).ToList(); foyers = maisons.Select(l => P(l.A + l.B) / 2 + P(l.VersLeFond) * l.Fond / 2).ToArray();
             Riverains(); Tournants(); var germes = Germes(maisons);
             // D'abord ce qui dit chaque quartier, à la plus belle place ; puis tout le reste, au plus près des maisons.
             for (int z = 0; z < zones.Length; z++) foreach (var (nom, _) in GOUTS[site.Zones[z].Classe].Take(PREMIERS)) Etablir(nom, germes.Where(g => g.zone == z).ToList());
@@ -608,7 +608,7 @@ namespace Forge.Montagne
                 float2 a = P(site.Eau[i]), b = P(site.Eau[i + 1]); float long_ = math.distance(a, b); if (long_ < 0.1f) continue; float2 d = (b - a) / long_;
                 for (float x = 0; x < long_; x += 4.6f) foreach (float cote in new[] { -1f, 1f })
                     {
-                        uint h = Hacher(a + d * x + cote, 113); float2 p = a + d * (x + 3 * Part(h)) + new float2(-d.y, d.x) * (cote * (site.LargeurDeLEau / 2 + 2.6f + 2.4f * Part(math.hash(new uint2(h, 5))))); if (noise.snoise(p * 0.02f + cote * 5) < -0.05f || math.distance(p, new float2(0, 100)) > 520 || Barre(p) || Scenes.Any(q => q.niveau.HasValue && math.distance(q.Milieu, p) < q.largeur / 2 + 2.5f)) continue;
+                        uint h = Hacher(a + d * x + cote, 113); float2 p = a + d * (x + 3 * Part(h)) + new float2(-d.y, d.x) * (cote * (site.LargeurDeLEau / 2 + 2.6f + 2.4f * Part(math.hash(new uint2(h, 5))))); if (noise.snoise(p * 0.02f + cote * 5) < -0.05f || math.distance(p, P(cadrage.MilieuDesRives)) > cadrage.Rives || Barre(p) || Scenes.Any(q => q.niveau.HasValue && math.distance(q.Milieu, p) < q.largeur / 2 + 2.5f)) continue;
                         Arbres.Add(new Pied { espece = Part(math.hash(new uint2(h, 6))) < 0.72f ? "saule" : "buisson", ou = p, taille = 0.75f + 0.45f * Part(math.hash(new uint2(h, 7))) });
                     }
             }

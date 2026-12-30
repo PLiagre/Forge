@@ -56,7 +56,7 @@ namespace Forge.Bataille
         public void Montrer(BatailleLue bataille) { if (bataille == null) throw new ArgumentNullException(nameof(bataille)); StopAllCoroutines(); StartCoroutine(Dresser(bataille, 0)); }
         IEnumerator Dresser(BatailleLue bataille, double temps)
         {
-            Pret = false; Bataille = bataille; if (Terrain == null) Terrain = bataille.Champ.Place is PlaceAssaillie place && place.Dessinee ? Enfant<CiteAssaillie>("Ville") : (DecorDeBataille)Enfant<TerrainDeBataille>("Champ"); yield return Terrain.Batir(Ville, bataille, Port); if (Terrain.Absence != null) { Absence = Terrain.Absence; yield break; } if (Armees == null) Armees = Enfant<ArmeesDeBataille>("Armées"); Armees.Lever(reglages, bataille, Terrain, Livrees, temps); Pret = true;
+            Pret = false; Bataille = bataille; if (Terrain == null) Terrain = bataille.Champ.Place != null ? Enfant<CiteAssaillie>("Ville") : (DecorDeBataille)Enfant<TerrainDeBataille>("Champ"); yield return Terrain.Batir(Ville, bataille, Port); if (Terrain.Absence != null) { Absence = Terrain.Absence; yield break; } if (Armees == null) Armees = Enfant<ArmeesDeBataille>("Armées"); Armees.Lever(reglages, bataille, Terrain, Livrees, temps); Pret = true;
         }
         T Enfant<T>(string nom) where T : Component { var go = new GameObject(nom); go.transform.SetParent(transform, false); return go.AddComponent<T>(); }
 

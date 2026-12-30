@@ -21,6 +21,7 @@ namespace Forge.Bataille
         public Enseignes Enseignes { get; private set; }
         public Traits Traits { get; private set; }
         public EnginsDeSiege Engins { get; private set; }      // nuls en rase campagne
+        public ChutesDeMur Chutes { get; private set; }        // de même
         public Livree[] Livrees { get; private set; }
 
         ReglagesDeBataille reglages; DecorDeBataille terrain; double cede; int cedant = -1; Poussiere poussiere; Pietinement pietinement; Texture2DArray armes; GesteCuit[] table; NativeArray<GesteCuit> gestes; NativeArray<float> lueurs; int[] sortes; Random alea = new Random(1234); uint graine;
@@ -42,21 +43,28 @@ namespace Forge.Bataille
         // Entre dans la bataille à cet instant du film : les hommes à leur place d'alors, les morts où ils sont tombés.
         public void AllerA(double temps)
         {
-            Scene?.Dispose(); Film.AllerA(temps); bool Ville(TroupeDeBataille t) => Bataille.Champ.Place != null && !Bataille.Camps[t.Camp].Assaillant; int premier = 0; var premiers = new int[Bataille.Troupes.Length]; for (int i = 0; i < premiers.Length; i++) { premiers[i] = premier; premier += Bataille.Troupes[i].HommesAuDepart; }
+            Scene?.Dispose(); if (Chutes != null) Chutes.Oublier(); Film.AllerA(temps); bool Ville(TroupeDeBataille t) => Bataille.Champ.Place != null && !Bataille.Camps[t.Camp].Assaillant; int premier = 0; var premiers = new int[Bataille.Troupes.Length]; for (int i = 0; i < premiers.Length; i++) { premiers[i] = premier; premier += Bataille.Troupes[i].HommesAuDepart; }
             cedant = -1; if (Film.Pas(Film.Intervalle).Place is EtatDePlace etat) terrain.Reprendre(etat, Enumerable.Range(0, Film.Intervalle + 1).SelectMany(Feux)); Scene = new MiseEnScene(Film, new HommesDeBataille(Bataille, table, (i, rang) => HabitsDeBataille.Corps(Bataille.Troupes[i], rang, sortes[i], Ville(Bataille.Troupes[i]), math.hash(new uint3((uint)i + 1, (uint)rang + 1, graine))), graine), graine, terrain.Place, terrain.Relief) { AuPas = AuPas }; Traits.Oublier(); poussiere.Oublier(); pietinement.Refaire(Film, Scene.Hommes);
-            if (Scene.Assaut != null) { if (Engins == null) Engins = Enfant("Engins").AddComponent<EnginsDeSiege>(); Engins.Reprendre(terrain.Ville, terrain.Hauteur, Scene); }
+            if (Scene.Assaut != null) { if (Engins == null) Engins = Enfant("Engins").AddComponent<EnginsDeSiege>(); Engins.Reprendre(terrain.Ville, terrain.Hauteur, Scene); Guetter(); }
+        }
+
+        // Les pans que les machines battent, et ceux qu'elles ont entamés, se rompent d'avance : ils peuvent céder d'un pas à l'autre.
+        void Guetter()
+        {
+            if (Chutes == null) { Chutes = Enfant("Chutes").AddComponent<ChutesDeMur>(); Chutes.Preparer(reglages.shaderFracas, terrain.Ville, terrain.Hauteur, poussiere); terrain.Tombe = pan => Chutes.Tomber(pan, Film.Temps); Engins.Coup = (ou, vers) => Chutes.Frapper(ou, vers, true, 0.35f); }
+            foreach (int rang in Bataille.Moyens.Machines.Concat(Film.Pas(Film.Intervalle).Place.Degats.Where(d => d.EstUnPan && d.Reste > 0).Select(d => d.Rang)).Distinct()) Chutes.Guetter(terrain.Pan(rang));
         }
 
         // Joue `duree` secondes de bataille ; rend ce que le film en avait.
         public double Avancer(float duree)
         {
-            if (Scene == null) return 0; double joue = Scene.Avancer(duree); if (cedant >= 0 && Film.Temps >= cede) Ceder(); Tirer(); poussiere.Lever(Scene, terrain.Relief, Bataille.Troupes, Film.Temps, duree); pietinement.Marquer(Scene.Hommes, duree); if (Engins != null) Engins.Montrer(duree); Montrer(duree); return joue;
+            if (Scene == null) return 0; double joue = Scene.Avancer(duree); if (cedant >= 0 && Film.Temps >= cede) Ceder(); Tirer(); poussiere.Lever(Scene, terrain.Relief, Bataille.Troupes, Film.Temps, duree); pietinement.Marquer(Scene.Hommes, duree); if (Engins != null) { Engins.Montrer(duree); Chutes.Avancer(Film.Temps, (float)joue); } Montrer(duree); return joue;
         }
 
         // Ce que cet intervalle fait à la place, au moment où cela se voit : une pierre met un temps à arriver, un bélier à frapper.
         const float CEDE = 0.35f;
         void AuPas(int k) { if (cedant >= 0) Ceder(); if (Film.Dernier <= k || Film.Pas(k + 1).Place == null) return; cedant = k + 1; cede = (k + CEDE) * (double)Film.PasS; }
-        void Ceder() { int k = cedant; cedant = -1; terrain.Abimer(Film.Pas(k).Place, Feux(k)); }
+        void Ceder() { int k = cedant; cedant = -1; terrain.Abimer(Film.Pas(k).Place, Feux(k)); if (Chutes != null) foreach (var d in Film.Pas(k).Place.Degats) if (d.EstUnPan && d.Reste > 0) Chutes.Guetter(terrain.Pan(d.Rang)); }
         IEnumerable<int> Feux(int k) => Film.Pas(k).Faits.Where(f => f.Genre == FaitDeBataille.FEU).Select(f => f.Cible); // les lots où une maison a pris feu à ce pas
 
         // La lueur de chaque troupe, de 0 à 1 : celles qu'on a choisies, celle qu'on survole.
@@ -87,7 +95,7 @@ namespace Forge.Bataille
         GameObject Enfant(string nom) { var go = new GameObject(nom); go.transform.SetParent(transform, false); go.layer = gameObject.layer; return go; }
         void Congedier()
         {
-            Scene?.Dispose(); Scene = null; Engins = null; if (gestes.IsCreated) gestes.Dispose(); if (lueurs.IsCreated) lueurs.Dispose(); if (armes != null) Destroy(armes); foreach (Transform t in transform) Destroy(t.gameObject);
+            Scene?.Dispose(); Scene = null; Engins = null; Chutes = null; if (gestes.IsCreated) gestes.Dispose(); if (lueurs.IsCreated) lueurs.Dispose(); if (armes != null) Destroy(armes); foreach (Transform t in transform) Destroy(t.gameObject);
         }
         void OnDestroy() => Congedier();
     }

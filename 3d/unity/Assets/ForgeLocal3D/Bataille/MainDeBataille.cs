@@ -37,7 +37,7 @@ namespace Forge.Bataille
 
         public void Prendre(ArmeesDeBataille armees, CameraDeBataille oeil, Marques marques, int camp)
         {
-            Armees = armees; Oeil = oeil; Marques = marques; Camp = camp; choisies.Clear(); foreach (var g in groupes) g.Clear(); Attente = null; Survolee = -1; Vise = Montre = default; oeil.designe = MontreParLEcran; Murs = camp >= 0 && armees.Scene.Assaut != null ? new MainSurLaPlace(armees.Scene.Assaut.Place, armees.Film, armees.Bataille.Camps[camp].Assaillant) : null; or = SocleInterface.Couleur("or-clair"); ivoire = SocleInterface.Couleur("titre"); rouge = Color.Lerp(SocleInterface.Couleur("braise"), Color.red, 0.55f); Change();
+            Armees = armees; Oeil = oeil; Marques = marques; Camp = camp; choisies.Clear(); foreach (var g in groupes) g.Clear(); Attente = null; Survolee = -1; Vise = Montre = default; oeil.designe = MontreParLEcran; Murs = armees.Scene.Assaut != null ? new MainSurLaPlace(armees.Scene.Assaut.Place, armees.Film, camp >= 0 && armees.Bataille.Camps[camp].Assaillant) : null; or = SocleInterface.Couleur("or-clair"); ivoire = SocleInterface.Couleur("titre"); rouge = Color.Lerp(SocleInterface.Couleur("braise"), Color.red, 0.55f); Change();
         }
 
         // ---------- Les troupes ----------

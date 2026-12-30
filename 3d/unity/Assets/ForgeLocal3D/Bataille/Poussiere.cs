@@ -33,11 +33,13 @@ namespace Forge.Bataille
                 for (; n > 0; n--)
                 {
                     int place = melee ? alea.NextInt(math.min(t.debout, t.files * 2)) : alea.NextInt(t.debout); var h = tous[scene.Hommes.Homme(i, place)]; float force = t.montee ? 1.5f : 0.85f; float2 p = h.ou + alea.NextFloat2(-0.6f, 0.6f);
-                    liste[suivant] = new Bouffee { ou = new float4(p.x, relief.Lire(p).x + 0.12f, p.y, instant), elan = new float4(h.elan.x * 0.35f, alea.NextFloat(0.25f, 0.7f) * force, h.elan.y * 0.35f, alea.NextFloat(0.9f, 1.7f) * force), sorte = new float4(alea.NextFloat(5, 11) * (t.montee ? 1.25f : 1), math.saturate((t.montee ? 0.30f : 0.17f) * leve * alea.NextFloat(0.6f, 1.2f)), blanche, alea.NextFloat()) };
-                    if (neufs == 0) premierNeuf = suivant; suivant = (suivant + 1) % TOUTES; neufs = math.min(neufs + 1, TOUTES); nombre = math.min(nombre + 1, TOUTES);
+                    Ranger(new Bouffee { ou = new float4(p.x, relief.Lire(p).x + 0.12f, p.y, instant), elan = new float4(h.elan.x * 0.35f, alea.NextFloat(0.25f, 0.7f) * force, h.elan.y * 0.35f, alea.NextFloat(0.9f, 1.7f) * force), sorte = new float4(alea.NextFloat(5, 11) * (t.montee ? 1.25f : 1), math.saturate((t.montee ? 0.30f : 0.17f) * leve * alea.NextFloat(0.6f, 1.2f)), blanche, alea.NextFloat()) });
                 }
             }
         }
+        // Une bouffée que rien de ce qui marche n'a levée : une pierre tombe, un bélier frappe. `blancheur` : 0, de la terre ; 1, de la neige ; entre les deux, du mortier.
+        public void Souffler(float3 ou, float3 elan, float taille, float vie, float epaisseur, float blancheur, double temps) => Ranger(new Bouffee { ou = new float4(ou, (float)temps), elan = new float4(elan, taille), sorte = new float4(vie, epaisseur, blancheur, alea.NextFloat()) });
+        void Ranger(in Bouffee b) { liste[suivant] = b; if (neufs == 0) premierNeuf = suivant; suivant = (suivant + 1) % TOUTES; neufs = math.min(neufs + 1, TOUTES); nombre = math.min(nombre + 1, TOUTES); }
         public void Oublier() { suivant = neufs = nombre = premierNeuf = 0; }
 
         protected override void Dessiner(Camera camera)

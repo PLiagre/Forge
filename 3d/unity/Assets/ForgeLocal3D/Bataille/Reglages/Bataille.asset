@@ -28,3 +28,4 @@ MonoBehaviour:
   shaderPoussiere: {fileID: 4800000, guid: 5ddbde13971d17a4dab54406749a68e7, type: 3}
   shaderPietinement: {fileID: 4800000, guid: 7c4f0f2eed84b3c4dbe31f23860766c1, type: 3}
   shaderMarques: {fileID: 4800000, guid: a59818bae6950694db3727b3f8011674, type: 3}
+  shaderFracas: {fileID: 4800000, guid: f21c4cab65e29fb45939f458dcaebcbf, type: 3}
