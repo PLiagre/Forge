@@ -40,7 +40,8 @@ UNITY = ICI.parents[1] / "unity" / "Assets" / "ForgeLocal3D" / "Montagne"
 VERS_UNITY = np.array([[-1.0, 0, 0], [0, 0, 1], [0, -1, 0]])  # Blender (x à droite, y au fond, z en haut) vers Unity
 PIECE_VERS_UNITY = np.array([[1.0, 0, 0], [0, 0, 1], [0, 1, 0]])  # de même pour une pièce du kit, qui n'a pas de visage
 LUM = np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
-ETOFFES = (mannequin.CHAPERON, mannequin.ROBE, mannequin.CHAUSSES, mannequin.CHEVEUX)  # l'ordre des canaux de `_r.png` et des teintes du jeu
+ETOFFES = (mannequin.CHAPERON, mannequin.ROBE, mannequin.CHAUSSES)  # l'ordre des canaux de `_r.png` et des teintes du jeu ; les cheveux suivent
+AILLEURS = "hors du visage"  # le groupe des sommets qu'on allège comme d'habitude
 
 
 def lineaire(c):
@@ -106,6 +107,26 @@ def lever(n, uv, *attributs):
     return qui, images
 
 
+def deborder(qui, images, uv, *attributs):
+    """Étend chaque triangle d'un point de l'atlas là où aucun autre ne passe : le plus mince a encore sa couleur."""
+    n = len(qui)
+    vide, pres = qui < 0, np.ones((n, n), np.float32)
+    for k, coins in enumerate(uv * n - 0.5):
+        x0, y0 = np.maximum(np.floor(coins.min(0)).astype(int) - 1, 0)
+        x1, y1 = np.minimum(np.ceil(coins.max(0)).astype(int) + 1, n - 1)
+        Y, X = np.nonzero(vide[y0:y1 + 1, x0:x1 + 1])
+        for i in range(3) if len(X) else ():
+            a, b = coins[i], coins[(i + 1) % 3]
+            ab, q = b - a, np.column_stack([X + x0, Y + y0]) - a
+            t = np.clip(q @ ab / max(ab @ ab, 1e-12), 0, 1)
+            loin = np.linalg.norm(q - t[:, None] * ab, axis=1)
+            ici = loin < pres[Y + y0, X + x0]
+            ou, t = (Y[ici] + y0, X[ici] + x0), t[ici, None]
+            pres[ou], qui[ou] = loin[ici], k
+            for image, c in zip(images, attributs):
+                image[ou] = c[k, i] + t * (c[k, (i + 1) % 3] - c[k, i])
+
+
 def combler(image, la):
     """Étend les îlots de l'atlas dans le vide : une réduction n'y mêle jamais le fond."""
     niveaux = [(image * la[..., None], la.astype(np.float32))]
@@ -142,18 +163,25 @@ def tisser(ou, vers, metres):
 def peindre(m, fiche, tab, range_, n):
     """Les quatre images du corps : ce que son champ dit en chaque point de l'atlas."""
     place = tab["v"][tab["t"]]
-    uv = range_["uv"][range_["triangles"][:, ::-1]]
-    qui, (ou, normale, tangente) = lever(n, uv, place, range_["n"][range_["triangles"][:, ::-1]], range_["t"][range_["triangles"][:, ::-1]])
+    coins = range_["triangles"][:, ::-1]
+    uv, attributs = range_["uv"][coins], (place, range_["n"][coins], range_["t"][coins])
+    qui, (ou, normale, tangente) = lever(n, uv, *attributs)
+    # Un point de l'atlas fait `pas` mètres, moins au visage qu'ailleurs.
+    aires = np.linalg.norm(np.cross(place[:, 1] - place[:, 0], place[:, 2] - place[:, 0]), axis=1)
+    au_visage = m.visage(place.mean(1)) > 0.5 if "visage" in fiche else np.zeros(len(place), bool)
+    pas = {bool(k): math.sqrt(aires[au_visage == k].sum() / 2 / (au_visage[qui[qui >= 0]] == k).sum()) for k in np.unique(au_visage)}
+    if "visage" in fiche:
+        deborder(qui, (ou, normale, tangente), uv, *attributs)
     la = qui >= 0
     p = mannequin.coller(m, ou[la])
     hauteur, fil = tisser(p, np.asarray(normale[la] @ VERS_UNITY), fiche["toile_m"])
-    couleur, vers, rugosite, ombre, matiere = mannequin.peindre(m, p, fil)
+    couleur, vers, rugosite, ombre, matiere, poils = mannequin.peindre(m, p, fil)
 
     def poser(valeurs):
         image = np.zeros((n, n, valeurs.shape[1] if valeurs.ndim > 1 else 1), np.float32)
         image[la] = valeurs if valeurs.ndim > 1 else valeurs[:, None]
         return image
-    masque = np.stack([(matiere == k).astype(np.float32) for k in ETOFFES], 1)
+    masque = np.stack([*((matiere == k).astype(np.float32) for k in ETOFFES), poils], 1)
     drap = masque[:, :3].sum(1)
     # La normale du champ, dans le repère que le jeu refait à chaque point : celui de la normale et de la tangente du maillage.
     N = normale[la] / np.maximum(np.linalg.norm(normale[la], axis=1, keepdims=True), 1e-9)
@@ -163,20 +191,25 @@ def peindre(m, fiche, tab, range_, n):
     B = np.cross(N, T) * np.sign(tangente[la][:, 3:])
     dehors = vers @ VERS_UNITY.T
     relief = np.stack([(dehors * T).sum(1), (dehors * B).sum(1), np.maximum((dehors * N).sum(1), 0.05)], 1)
-    # Le fil a son relief : la pente de sa hauteur, lue dans l'atlas, dont un point fait `pas` mètres.
-    aire = np.linalg.norm(np.cross(place[:, 1] - place[:, 0], place[:, 2] - place[:, 0]), axis=1).sum() / 2
-    pas = math.sqrt(aire / la.sum())
+    # Le fil a son relief : la pente de sa hauteur, lue dans l'atlas.
     gy, gx = np.gradient(combler(poser(hauteur), la)[..., 0])
-    force = fiche["relief_du_fil_m"] / pas
+    force = np.where(au_visage[qui[la]], *(fiche["relief_du_fil_m"] / pas.get(k, 1.0) for k in (True, False))).astype(np.float32)
     relief[:, 0] -= gx[la] * force * drap
     relief[:, 1] -= gy[la] * force * drap
     relief /= np.linalg.norm(relief, axis=1, keepdims=True)
+    couleur, masque = combler(poser(couleur), la), combler(poser(masque), la)
+    clarte = couleur.mean(2, keepdims=True) if "visage" in fiche else np.ones((n, n, 1), np.float32)
+
+    def reduire(image):
+        return image.reshape(n // 2, 2, n // 2, 2, -1).mean((1, 3))
+    # Le masque est deux fois moins fin que la couleur. Pesé par elle, il ne donne pas à la peau, au bord d'une barbe, la teinte des poils.
+    masque = reduire(masque * clarte) / np.maximum(reduire(clarte), 1e-9)
     sorties = UNITY / "Corps~"
-    ecrire_image(ecran(combler(poser(couleur), la)), sorties / f"{fiche['id']}_c.jpg")
+    ecrire_image(ecran(couleur), sorties / f"{fiche['id']}_c.jpg")
     ecrire_image(combler(poser(relief), la) * 0.5 + 0.5, sorties / f"{fiche['id']}_n.jpg", 95)
     ecrire_image(combler(poser(np.stack([rugosite, ombre, np.zeros_like(ombre)], 1)), la), sorties / f"{fiche['id']}_s.jpg")
-    ecrire_image(combler(poser(masque), la).reshape(n // 2, 2, n // 2, 2, 4).mean((1, 3)), sorties / f"{fiche['id']}_r.png")
-    print(f"{fiche['id']} : atlas couvert à {la.mean():.0%} ; un point fait {pas * 1000:.2f} mm ; " + ", ".join(f"{nom} {(matiere == k).mean():.0%}" for k, nom in enumerate(mannequin.MATIERES) if (matiere == k).any()))
+    ecrire_image(masque, sorties / f"{fiche['id']}_r.png")
+    print(f"{fiche['id']} : atlas couvert à {la.mean():.0%} ; un point fait " + ", au visage ".join(f"{pas[k] * 1000:.2f} mm" for k in sorted(pas)) + " ; " + ", ".join(f"{nom} {(matiere == k).mean():.0%}" for k, nom in enumerate(mannequin.MATIERES) if (matiere == k).any()))
 
 
 # ---------- Le maillage ----------
@@ -189,14 +222,24 @@ def objet(nom, points, faces):
     return o
 
 
-def alleger(o, triangles):
-    """Une copie réduite à ce nombre de triangles."""
+def garder(o, visage):
+    """Le visage gardera plus de triangles que le reste, dans tous les niveaux tirés de cet objet. `visage` : la part qu'y a chaque sommet."""
+    groupe = o.vertex_groups.new(name=AILLEURS)
+    poids = np.round(1 - 0.99 * visage, 2)
+    for k in np.unique(poids):
+        groupe.add(np.flatnonzero(poids == k).tolist(), float(k), "REPLACE")
+
+
+def alleger(o, triangles, tient=0.01):
+    """Une copie réduite à ce nombre de triangles. `tient` : ce que pèse une arête du visage, s'il faut le garder ; plus on allège, plus il en faut."""
     copie = o.copy()
     copie.data = o.data.copy()
     bpy.context.scene.collection.objects.link(copie)
     d = copie.modifiers.new("alleger", "DECIMATE")
     d.ratio = min(1.0, triangles / sum(len(p.vertices) - 2 for p in o.data.polygons))
     d.use_collapse_triangulate = True
+    if AILLEURS in o.vertex_groups:
+        d.vertex_group, d.vertex_group_factor = AILLEURS, tient
     vue = bpy.context.evaluated_depsgraph_get()
     m = bpy.data.meshes.new_from_object(copie.evaluated_get(vue), preserve_all_data_layers=True, depsgraph=vue)
     copie.modifiers.clear()
@@ -210,15 +253,37 @@ def sommets(o):
     return v.reshape(-1, 3)
 
 
-def deplier(o):
-    """Étale la peau dans l'atlas, à la même échelle partout."""
+def deplier(o, visage=None, fois=1.0):
+    """Étale la peau dans l'atlas, à la même échelle partout, sauf les faces du `visage`, `fois` plus grandes."""
     bpy.ops.object.select_all(action="DESELECT")
     o.select_set(True)
     bpy.context.view_layer.objects.active = o
+
+    def etaler():
+        bpy.ops.uv.smart_project(angle_limit=math.radians(64), island_margin=0.0, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
+
+    if visage is not None:
+        bpy.context.tool_settings.mesh_select_mode = (False, False, True)
+        for faces in (~visage, visage):  # chacun ses îlots
+            o.data.polygons.foreach_set("select", faces)
+            bpy.ops.object.mode_set(mode="EDIT")
+            etaler()
+            bpy.ops.object.mode_set(mode="OBJECT")
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=math.radians(64), island_margin=0.0, area_weight=0.0, correct_aspect=True, scale_to_bounds=False)
+    if visage is None:
+        etaler()
     bpy.ops.uv.select_all(action="SELECT")
+    if visage is not None:
+        bpy.ops.uv.average_islands_scale()
+        bpy.ops.object.mode_set(mode="OBJECT")
+        uv = np.empty(len(o.data.loops) * 2)
+        o.data.uv_layers[0].data.foreach_get("uv", uv)
+        tours = np.empty(len(o.data.polygons), np.int64)
+        o.data.polygons.foreach_get("loop_total", tours)
+        o.data.uv_layers[0].data.foreach_set("uv", uv * np.where(visage, fois, 1.0).repeat(tours).repeat(2))
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.pack_islands(rotate=True, rotate_method="ANY", scale=True, shape_method="CONCAVE", margin_method="FRACTION", margin=0.004)
     bpy.ops.object.mode_set(mode="OBJECT")
 
@@ -324,12 +389,17 @@ def faconner(fiche):
     m = mannequin.Mannequin(fiche)
     points, faces = mannequin.envelopper(m)
     dense = objet(fiche["id"] + " dense", points, faces)
+    if "visage" in fiche:
+        garder(dense, m.visage(points))
     fin = alleger(dense, fiche["niveaux"][0])
     colles = mannequin.coller(m, sommets(fin))
     fin.data.vertices.foreach_set("co", colles.astype(np.float64).ravel())
     fin.data.update()
-    deplier(fin)
-    return m, [fin, *(alleger(fin, n) for n in fiche["niveaux"][1:])]
+    if "visage" in fiche:
+        deplier(fin, m.visage(np.array([colles[list(f.vertices)].mean(0) for f in fin.data.polygons])) > 0.5, fiche["visage"])
+    else:
+        deplier(fin)
+    return m, [fin, *(alleger(fin, n, 0.06) for n in fiche["niveaux"][1:])]
 
 
 def fabriquer(fiche, n):
