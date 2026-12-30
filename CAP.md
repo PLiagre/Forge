@@ -30,8 +30,8 @@ guerre, une bataille et un siège en 3D
 | le plan de la ville compte | l'eau, la foule, la fièvre, le feu et les chemins suivent le plan : en dix ans, un mauvais plan voit brûler des centaines de maisons et finit avec près de deux mille habitants de moins qu'un bon ; cinq vues le montrent, et chaque place dit ce qu'elle vaut avant qu'on y bâtisse ; une belle ville ne fait encore rien au rang de sa maison | V5, V15 |
 | la carte se comprend | un écran de gestion en icônes : le jour, la saison et le ciel, des alertes qui mènent au lieu, un volet pour le pays, son grain, ses terres, ses armées et sa diplomatie, un panneau par province ; la famille n'y est pas encore | V11 |
 | des voisins à sa taille | plusieurs manquent au monde, et la Savoie n'a de raison de guerre que contre la France | S8 |
-| une guerre qui commence et finit | dans le monde et à l'écran : la raison, la levée, la marche au clic droit, le siège, la paix que l'on compose ou que l'on reçoit ; une bataille se décide sans nous | V10 |
-| la bataille et le siège en 3D | la bataille se calcule et se commande par le service ; rien à l'écran ; un prototype à part tient 10 000 hommes ; un siège ne sait qu'affamer | V10, S11, V12 |
+| une guerre qui commence et finit | dans le monde et à l'écran : la raison, la levée, la marche au clic droit, le siège, la paix que l'on compose ou que l'on reçoit ; une bataille se décide sans nous | la bataille, menée en direct |
+| la bataille et le siège en 3D | la bataille et l'assaut d'une ville se calculent et se commandent par le service : les échelles, le bélier, la brèche, les rues, et des murs qui gardent leurs plaies ; rien à l'écran encore ; un prototype à part tient 10 000 hommes | la bataille, menée en direct |
 | une famille qui vit | des personnes et leurs liens en 1400, figés, et que le service ne montre pas | S6, S13, V11 |
 | une partie qui se garde | rien : quitter, c'est tout perdre | S10, V6 |
 | un monde qui tient la soirée | en quatre ans, les habitants se gardent et les grandes villes perdent de 3 à 19 % ; onze guerres finissent par un traité, dont deux cèdent une terre, et une seule bataille se livre | S4 |
@@ -205,44 +205,6 @@ partout à la fois ; que chaque geste est servi, et refusé avec sa raison ; que
 perd son chef continue avec l'héritier ; que le jour du monde avec l'IA reste sous 100 ms
 (`chronometre`) ; et que `jeu/sim/MODELE.md` le décrit.
 
-### S11 — Les murs qu'on a bâtis tiennent ou cèdent
-
-État : à faire
-
-Un siège ne sait qu'affamer. Les murs et le château de Chambéry allongent le temps qu'il
-dure (grandeur `siege`), mais personne n'y monte, et leur tracé n'y change rien. Le moteur de
-bataille, lui, tourne (`jeu/sim/bataille.py`, #1274 à #1276) et ne connaît que le champ
-ouvert.
-
-Ce que le joueur a de plus : il voit sa ville attaquée là où elle est faible, et il
-regrette ou bénit la porte qu'il a percée ; assaillant, il choisit d'affamer, de
-percer ou d'escalader.
-
-L'assaut est un terrain de plus pour ce moteur, jamais un second calcul : `champ.py` y pose
-les murs, les tours, les portes, la pente et les rues ; `capitaine.py` apprend à assaillir
-et à défendre ; `rencontres.py` l'ouvre, le retient pour un joueur qui commande ses
-batailles, et rend ses pertes au monde. Le contrat servi garde sa forme et ne reçoit que des
-champs de plus : l'écran de la bataille (V10) le lit déjà. Pars du siège de
-`jeu/sim/guerre.py`, et du plan que le monde tient (`site1400.py`, `cite.py`, `portes.py`,
-servis par `/site`, `/plan` et `/cite`).
-
-Comptent : la longueur de mur à garder par défenseur, les tours, les portes, la pente devant
-le mur, l'étape du château, les rues derrière la brèche. L'assaillant a des échelles, un
-bélier et des machines qu'il bâtit sur place avec du bois et des journées. Un assaut abîme ce
-qu'il touche : un mur percé, une porte brisée, à réparer comme un chantier de `cite.py` ; une
-maison brûlée est la ruine que l'incendie laisse déjà (`Ruine`), relevée par le même geste.
-Une ville sans plan dessiné prend un tracé simple, déduit de ses habitants et de son
-enceinte. Le joueur pourra bientôt tracer ses murs (V5) : lis le mur tel que le monde le
-tient, jamais les deux étapes dessinées de Chambéry. L'IA assaille et défend par les mêmes
-ordres, et n'assaille que si elle peut l'emporter. Niveau 2.
-
-**Fini quand** la même armée prend une ville sans murs et échoue contre la même ville
-murée ; qu'une porte de plus sans tour, ou un mur trop long pour sa garnison, change
-l'issue dans une preuve ; qu'une brèche et des maisons brûlées restent dans le monde
-le lendemain et se réparent ; que l'habitant perdu est l'homme ou l'habitant tombé ; que le
-service sert l'assaut comme une bataille, avec une réponse figée de Chambéry ; que le jour du
-monde reste sous 100 ms (`chronometre`) ; et que `jeu/sim/MODELE.md` le décrit.
-
 ### S13 — La cour aime, jalouse et complote
 
 État : à faire
@@ -312,46 +274,6 @@ que `jeu/sim/MODELE.md` le dit.
 
 ## La chaîne ville
 
-### V10 — La bataille se mène en 3D
-
-État : à faire
-
-C'est le troisième pilier du jeu, et il n'existe qu'en prototype, dans un projet à part :
-`3d/archives/citadelle-guerre/` (lis son `README.md` et sa `ROADMAP.md`). Dix mille
-hommes animés y tiennent 60 images par seconde.
-
-Ce que le joueur a de plus : quand son armée rencontre l'ennemi, il entre sur le champ de
-bataille, range ses troupes d'un trait de souris, avance, tire, charge, voit une ligne
-plier puis fuir, et retrouve sur la carte les hommes qui lui restent.
-
-Le calcul est livré, dans `jeu/sim/bataille.py` et `rencontres.py` (S9, #1274 à #1278) ;
-aucun code d'Unity ne le lit encore. Le contrat est dans `MODELE.md`, « Le contrat servi » et
-« Ce que le service en fait » : `/guerres` porte les `batailles`, `/bataille` le champ, les
-troupes et le déroulement pas à pas, `POST /bataille/avancer` fait passer le temps au rythme de
-l'écran, et les ordres sont des intentions (`livrer_bataille`, `se_derober`,
-`ordonner_aux_troupes`, `confier_bataille`). `bataille-graine0.json`, dans `Pont/Tests/`, est
-une bataille entière. Tant que le jeu n'a pas déposé `commander_ses_batailles`, le capitaine
-livre tout seul celles du joueur : c'est à toi de l'envoyer, quand l'écran sait les recevoir.
-
-Unity ne décide ni qui tombe ni qui gagne : il place chaque homme dans sa troupe, l'anime et
-fait tomber ceux que le monde a perdus, sans saut entre deux lectures. Reprends du prototype
-les soldats et le cavalier de Blender, leurs animations cuites, la foule, la sélection, les
-tracés et la caméra, pas sa mêlée ni son moral. Ses paquets Unity (`com.unity.entities`) ne
-sont pas dans `3d/unity` : ajoute-les, ou dessine la foule comme la forêt de Chambéry, et dis
-pourquoi dans la PR. Le terrain est celui que le monde sert : le relief, les bois, le
-ruisseau, le sol et la saison. On entre et on sort par la carte ; la rencontre dit les forces
-avant de choisir ; « Confier à mon capitaine » reste possible à tout moment.
-
-Les batailles sont rares dans une partie : donne au service, sous son drapeau d'épreuve, de quoi
-mettre deux armées face à face, pour le scénario et pour le propriétaire qui voudra essayer.
-L'assaut d'une ville est dans V12, la mort du chef dans S6.
-
-**Fini quand** un scénario mène une bataille à la souris, de la carte à la carte, contre
-le vrai service ; que les pertes affichées sont celles du monde ; que la même bataille
-confiée au capitaine passe par le même calcul ; que 5 000 hommes tiennent 60 images par
-seconde au banc ; que tes captures de haut, à mi-hauteur et au ras des rangs tiennent la
-comparaison avec Total War ; et que les tests Unity sont verts.
-
 ### V5 — Chambéry se trace à la souris
 
 État : à faire
@@ -419,34 +341,6 @@ une armée, la fait marcher au clic droit, assiège une place, reçoit une offre
 autre et signe une paix, à la souris seule et contre le vrai service ; que les anciens
 feuillets que ces écrans remplacent ont disparu ; que les captures tiennent la comparaison
 avec Europa ; et que les tests Unity sont verts.
-
-### V12 — Le siège de Chambéry se joue dans ses murs
-
-État : à faire
-
-C'est le moment qui réunit les trois piliers : l'ennemi attaque la ville que le joueur a
-bâtie.
-
-Ce que le joueur a de plus : il voit le camp ennemi s'installer dans sa vallée, place ses
-hommes sur ses propres murs, défend une porte, une brèche, une rue ; le lendemain, il
-retrouve sa ville avec ses plaies et la répare. À l'inverse, il donne l'assaut à une ville
-ennemie.
-
-Pars de la ville (`CiteDeMontagne`, avec ce que le joueur y a bâti et tracé), de la bataille
-(V10) et du calcul de S11, dont le service sert l'assaut comme une bataille. Si S11 n'est pas
-livrée, travaille sur sa réponse figée, et branche le vrai service avant de finir. Le feu et la
-ruine d'une maison existent déjà (`Brasier`, `FeuDansLaCite`), les chemins des passants aussi
-(`VoiesDeLaCite`). Les hommes montent aux échelles, tiennent le chemin de ronde,
-passent les portes et combattent dans les rues sans traverser une maison. Un mur percé, une
-porte brisée et une maison brûlée se voient, pendant l'assaut puis dans la ville, tant que le
-monde les dit abîmés. Le destin d'une pierre après l'autre reste dehors : un pan de mur tombe
-en bloc. Les habitants se cachent ou fuient. L'hiver compte dans l'image comme dans le calcul.
-
-**Fini quand** un scénario défend Chambéry à la souris contre un assaut du vrai service, puis
-le perd avec un mur de moins ; que la brèche est au même endroit dans la bataille, dans la
-ville du lendemain et dans `/cite` ; que l'assaut tient 60 images par seconde au banc avec
-2 500 hommes de chaque côté ; que tes captures sont regardées une à une ; et que les tests
-Unity sont verts.
 
 ### V6 — La partie se garde
 
@@ -586,6 +480,16 @@ vit ; plus haut, les pays ; de loin, une carte de papier où se lisent les royau
 6. les trois hauteurs, avec les armes sur les capitales et la plaque des armées (**livrée**) ;
 7. la vitesse, le chargement, et chaque vue avant et après.
 
+**La bataille, l'assaut et le siège** (branches `direct/bataille…`) : deux armées se rangent, chargent
+et rompent en 3D, une ville se prend par ses murs, et Chambéry se défend dans les siens. Elle
+reprend S11, V10 et V12, sorties des deux files : leurs prompts se relisent par
+`git show c8068bca:CAP.md`, et leur « Fini quand » reste dû. Trois étapes, en petites PR :
+
+1. le calcul de l'assaut : l'assiégeant bâtit ses échelles, son bélier et ses machines, la garnison
+   tient ses murs, et la ville garde ses plaies jusqu'à ce qu'on les répare (S11, **livrée**) ;
+2. la bataille rangée à l'écran, de la carte à la carte (V10) ;
+3. Chambéry défendue dans ses murs, puis une ville ennemie assaillie (V12).
+
 ## Ce qui attend
 
 Dans cet ordre, dès qu'une place se libère. Leur clé leur reste.
@@ -614,5 +518,5 @@ Livrées, clés à ne plus prendre : S1 (la nuit de 1400), S2 (l'Europe n'est pa
 guerre), S3 (la paix, #1269 à #1271), S9 (la bataille, #1274 à #1278), V1 (Biskra juste,
 #1263 et #1265), V2 (la carte et le panneau de province, #1273 à #1283), et V9, le nom donné
 hors de cette feuille à la cité de Chambéry (PR #1250 à #1254 et #1256). V7 et S12 sont
-reprises par V14, menée en direct, et V16 l'est aussi. Une fonctionnalité neuve prend S15 ou
+reprises par V14, S11, V10 et V12 par la bataille, menées en direct comme V16. Une fonctionnalité neuve prend S15 ou
 V17, puis la suite.
