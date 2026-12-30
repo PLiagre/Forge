@@ -24,7 +24,7 @@ namespace Forge.Montagne
         // Une maison par son niveau et ce qu'on y fait.
         public static string Nommer(CiteLue c, int niveau, string usage) => usage == ClientCite.PUITS ? c.Usages[usage] : c.Niveaux[niveau - 1] + ", " + c.Usages[usage].ToLowerInvariant();
         // Ce qu'un chantier bâtit.
-        public static string Nommer(ChantierLu c, CiteLue cite, SiteLu s) => c.Ouvrage == ClientCite.FORTERESSE ? "Château : " + MotsDuPlan.EnMinuscule(s.EtapesDeLaForteresse[c.Vers - 1]) : c.Ouvrage == ClientCite.ENCEINTE ? s.Enceintes[c.Vers - 1].Nom : c.Ouvrage == ClientCite.REPARATION ? REPARATION : Nommer(cite, c.Vers, c.Usage);
+        public static string Nommer(ChantierLu c, CiteLue cite, SiteLu s) => c.Ouvrage == ClientCite.FORTERESSE ? "Château : " + MotsDuPlan.EnMinuscule(s.EtapesDeLaForteresse[c.Vers - 1]) : c.Ouvrage == ClientCite.ENCEINTE ? s.Enceintes[c.Vers - 1].Nom : c.Ouvrage == ClientCite.REPARATION ? c.EtapeDite : Nommer(cite, c.Vers, c.Usage);
 
         // ---------- Les murs abîmés ----------
 

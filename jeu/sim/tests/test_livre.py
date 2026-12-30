@@ -23,6 +23,7 @@ from sim.capitales import toutes_les_maisons_de_l_ia
 from sim.intentions import recevoir_intention
 from sim.model import contenus_des_paniers, ecrire_stock_marchandise
 from sim.service import ServeurMonde
+from sim.siege import Degat
 from sim.site1400 import site_de
 from sim.tests import plans_de_ville
 from sim.tests.test_cite import _arrondi
@@ -289,6 +290,23 @@ def test_chaque_ligne_mene_la_ou_est_la_chose(vecu):
     assert au_panier["ventes"] == [min(portes, key=portes.get)]
     (champ,) = next(p for p in comptes["panier"]["postes"] if p["poste"] == "recolte")["lieux"]
     assert T._metres(CHAMBERY, 1, (champ["x"], champ["y"])).dans_les_murs is False
+
+
+def test_les_murs_qu_on_repare_menent_au_pire_pan(monde):
+    """Le chantier qui répare et l'ordre qui l'a ouvert mènent au pan percé plutôt qu'à la porte entamée ; tout relevé, l'ordre passé mène à
+    la porte de la ville."""
+    monde.degats = {CHAMBERY: (Degat("porte", 12.0, -190.0, 0.4, 0), Degat("pan", 48.0, -187.0, 0.0, 0))}
+    C.ouvrir(monde, SAVOIE, CHAMBERY, C.REPARATION, None, None)
+    releve = [{"maison": {"sorte": "grande maison", "id": 12}, "tick": 0, "intention": {"type": "reparer_les_murs", "maison": SAVOIE, "cell": CHAMBERY},
+               "raison": {"regle": "murs_perces_se_reparent"}}]
+    livre, breche = L.document_du_livre(monde, CHAMBERY, releve), {"lot": None, "nom": None, "x": 48.0, "y": -187.0}
+    (chantiers,) = [b for b in livre["bras"] if b["metier"] == c.METIER_OUVRIERS]
+    assert chantiers["lieux"] == livre["gestes"][0]["lieux"] == [breche]
+    monde.degats = {CHAMBERY: (Degat("porte", 12.0, -190.0, 0.4, 0),)}
+    assert [lieu["nom"] for lieu in L.document_du_livre(monde, CHAMBERY, releve)["gestes"][0]["lieux"]] == ["Porte Reine"]
+    monde.degats = {}
+    (lieu,) = L.document_du_livre(monde, CHAMBERY, releve)["gestes"][0]["lieux"]
+    assert lieu["nom"] in {p["nom"] for p in site_de(CHAMBERY).document["enceintes"][0]["portes"]}
 
 
 # --- Les gestes ---------------------------------------------------------------------

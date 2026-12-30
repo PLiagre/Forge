@@ -12,6 +12,7 @@ from sim import cite as _cite
 from sim import consignes as _consignes
 from sim import metiers as _metiers
 from sim import quartiers as _quartiers
+from sim import siege as _siege
 from sim.batiments import grain_du_grenier_kg
 from sim.flux import _jours_de_fenetre, flux_de_lieu, jour_courant
 from sim.guerre import places_assiegees
@@ -137,13 +138,17 @@ def _au_milieu(points, lot=None, nom=None) -> dict:
 
 
 def _lieu(ville, place) -> dict:
-    """Un lieu de la ville : un lot par son rang, un commun ou une porte par son nom, le château ou les murs par leur ouvrage."""
+    """Un lieu de la ville : un lot par son rang, un commun ou une porte par son nom, le château ou les murs par leur ouvrage ; une
+    réparation, là où les murs en ont le plus besoin."""
     document = ville.site.document
     if isinstance(place, int):
         return _au_milieu(ville.site.emprise(ville.site.lots[place]), lot=place)
     if place == _cite.FORTERESSE:
         return _au_milieu(document["forteresse"]["cour"], nom=document["forteresse"]["nom"])
-    if place == _cite.ENCEINTE:
+    if place == _cite.REPARATION and ville.degats:
+        pire = min(ville.degats, key=lambda d: (d["reste"], d["genre"], d["rang"]))
+        return _au_milieu([(pire["x_m"], pire["y_m"])], nom=pire["nom"])
+    if place in (_cite.ENCEINTE, _cite.REPARATION):
         return _la_porte(ville)
     nomme = next(c for c in (*document["communs"], *(p for e in document["enceintes"] for p in e["portes"])) if c["nom"] == place)
     return _au_milieu([(nomme["x"], nomme["y"])], nom=place)
@@ -244,9 +249,10 @@ def _a_la_halle(nom, stock_kg, du_mois) -> dict:
 def _gestes(monde, cell_id, ville, releve, ateliers):
     """Les derniers gestes que l'IA ou les syndics ont faits pour cette ville, du plus récent au plus ancien, refus compris.
 
-    Un chantier mène à son lot ou à son ouvrage, le secours au château, un métier servi d'abord à ses ateliers.
+    Un chantier mène à son lot ou à son ouvrage, une réparation aux murs, le secours au château, un métier servi d'abord à ses ateliers.
     """
-    from sim.intentions import TYPE_DONNER_UNE_CONSIGNE, TYPE_OUVRIR_GRENIER, TYPES_DE_LA_CITE
+    from sim.intentions import TYPE_DONNER_UNE_CONSIGNE, TYPE_OUVRIR_GRENIER, TYPE_REPARER_LES_MURS, TYPES_DE_LA_CITE
+    toujours = {TYPE_OUVRIR_GRENIER: [_cite.FORTERESSE], TYPE_REPARER_LES_MURS: [_cite.REPARATION]}
     lignes = []
     for ligne in reversed(releve):
         intention = ligne["intention"]
@@ -255,7 +261,7 @@ def _gestes(monde, cell_id, ville, releve, ateliers):
             continue
         lot, ouvrage, valeur = intention.get("lot"), intention.get("ouvrage"), intention.get("valeur")
         places = [p for p in (lot, ouvrage) if p is not None] or (
-            [_cite.FORTERESSE] if intention["type"] == TYPE_OUVRIR_GRENIER else ateliers.get(valeur, ()) if isinstance(valeur, str) else ())
+            toujours.get(intention["type"]) or (ateliers.get(valeur, ()) if isinstance(valeur, str) else ()))
         lignes.append({"tick": ligne["tick"], "il_y_a_jours": (monde.ticks_ecoules - ligne["tick"]) * _constantes.TICK_DURATION_DAYS,
                        "geste": intention["type"], "syndics": "syndics" in ligne, "regle": ligne["raison"].get("regle"), "lot": lot, "ouvrage": ouvrage,
                        "usage": intention.get("usage"), "consigne": intention.get("consigne"), "valeur": valeur, "kg": intention.get("kg"),
@@ -300,6 +306,7 @@ def document_du_livre(monde, cell_id, releve=()):
     if servis is None:
         return None
     regles, du_mois = _metiers.charger_regles(), servis["flux_30j"]
+    ville.degats = _siege.document_des_degats(monde, cell_id)
     populations = [l.population for l in sorted(monde.cells[cell_id].lieux, key=lambda l: l.rang)]
     travail = _metiers.au_travail(ville, servis["foyers"])
     ateliers = {}

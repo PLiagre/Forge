@@ -104,7 +104,7 @@ mot = "gagné d'avance"
 
 [reparation]
 # Les mots du chantier qui répare une ville dessinée, et les maçons et charpentiers qui y travaillent chaque jour.
-nom = "Réparer les murs"
+nom = "Réparation des murs"
 dit = "Les maçons relèvent les pans percés avec leurs pierres tombées, et les charpentiers referment les portes."
 bras = 40
 # Relever une porte brisée : son bois et ses journées. Un pan percé se relève au prix d'autant de mètres de courtine

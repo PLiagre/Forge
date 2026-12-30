@@ -240,10 +240,10 @@
    "bras": 40,
    "etages": null,
    "etape": "fondations",
-   "etape_dite": "Réparer les murs",
+   "etape_dite": "Réparation des murs",
    "etapes": [
     {
-     "dite": "Réparer les murs",
+     "dite": "Réparation des murs",
      "etape": "fondations",
      "monte": 0.125,
      "part": 0.190476,

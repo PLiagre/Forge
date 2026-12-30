@@ -21,6 +21,7 @@ from sim.jouables import maisons_jouables
 from sim.noms import noms_depuis_monde
 from sim.pays import pays
 from sim.pays_servis import noms_des_pays_tenus
+from sim.siege import Degat
 from sim.tests.test_carte_servie import _service_local
 from sim.tests.test_monde import requete_service
 from sim.world import World
@@ -106,6 +107,14 @@ def test_un_chantier_se_lit_tant_qu_il_dure_et_l_alerte_dit_la_meme_chose(monde,
     (alerte,) = [a for a in A.document_des_alertes(monde, SAVOIE, noms)["alertes"] if a["sorte"] == "chantier"]
     assert arretes["Grange"] == "sans grain" and {cas["mesure"] for cas in alerte["cas"]} == set(arretes.values())
     assert R.document_du_registre(monde, FRANCE, noms)["chantiers"] == []
+
+
+def test_des_murs_qu_on_repare_ne_se_disent_pas_des_murs_neufs(monde, noms):
+    monde.degats = {CHAMBERY: (Degat("pan", 48.0, -187.0, 0.0, 0),)}
+    chantier = C.ouvrir(monde, SAVOIE, CHAMBERY, C.REPARATION, None, None)
+    (lu,) = R.document_du_registre(monde, SAVOIE, noms)["chantiers"]
+    assert (lu["ouvrage"], lu["nom"], lu["lot"], lu["part"]) == (C.REPARATION, "Réparation des murs", None, 0)
+    assert lu["jours"] == math.ceil(chantier.journees / C._bras_de(C.REPARATION)) > 0
 
 
 def test_un_pays_garde_le_nom_sous_lequel_on_l_a_choisi(depart, noms):
