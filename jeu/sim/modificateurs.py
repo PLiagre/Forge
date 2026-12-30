@@ -284,11 +284,14 @@ def _tenus_par(monde, pays) -> dict:
     return tenus
 
 
-def facteurs_du_monde(monde, tenus=None) -> dict:
+def facteurs_du_monde(monde, tenus=None, grandeurs=None) -> dict:
     """grandeur → {(cell_id, rang) → facteur} ; vide sans pose. Le tick le calcule une fois.
 
-    `tenus` : les lieux de chaque maître, si l'appelant les a déjà lus ; sans lui, on les lit ici."""
+    `tenus` : les lieux de chaque maître, si l'appelant les a déjà lus ; sans lui, on les lit ici.
+    `grandeurs` : les seules à calculer, ou toutes."""
     poses = getattr(monde, "modificateurs", None)
+    if grandeurs is not None:
+        poses = [p for p in poses or () if p.grandeur in grandeurs]
     if not poses:
         return {}
     if tenus is None:

@@ -1,0 +1,145 @@
+# La monnaie et le trésor (sim/monnaie.py, MODELE.md « La monnaie et le trésor »).
+#
+# Toute pièce naît d'une mine d'argent ou d'or et dort dans une bourse (celle
+# des habitants d'un lieu), dans un trésor (celui d'une maison) ou dans un
+# coffre en route. Rien ne la crée ailleurs, et elle ne se perd que par l'usure.
+#
+# Ce fichier se modifie sans toucher au code. Valeurs de niveau 2 : plausibles,
+# jamais sourcées.
+
+[pieces]
+# Ce que porte un villageois au 1er janvier 1400, en florins. Un habitant d'un
+# bourg en porte `poids_du_bourg` fois plus : on y paie en pièces ce que le
+# village échange.
+par_habitant = 0.75
+poids_du_bourg = 3
+# La part des bourses qui se perd en un an : pièces usées, enfouies, parties en Orient.
+perte_par_an = 0.02
+# La part des bourses d'un lieu qui est au trésor de son maître le premier jour,
+# puis à celui de chaque suzerain au-dessus de lui.
+au_maitre_le_premier_jour = 0.10
+au_suzerain_le_premier_jour = 0.05
+
+# Les pièces vont où l'on vit et où l'on vend. Par mois : la part de l'écart que
+# les marchés d'une province effacent entre ses lieux, puis ce qui passe entre
+# deux provinces voisines, de celle où l'argent abonde à celle où il manque.
+[circulation]
+dans_la_province = 0.20
+entre_voisines = 0.02
+
+# La frappe : la teneur du minerai trié, les grammes de métal fin d'un florin (ou de
+# la monnaie d'argent qui en vaut un), et ce que le maître du bourg de la mine en garde.
+[frappe]
+part_du_maitre = 0.20
+
+[frappe.metaux.argent]
+teneur = 0.04
+grammes_par_florin = 38
+
+[frappe.metaux.or]
+teneur = 0.005
+grammes_par_florin = 3.5
+
+# L'impôt : chaque mois, une part de la bourse de chaque lieu que la maison tient.
+# `departs` se pose au pays, `concorde` s'ajoute à la jauge chaque mois.
+[impot]
+par_defaut = "coutume"
+# La part de ses recettes ordinaires qu'un vassal envoie à son suzerain.
+part_due_au_suzerain = 0.25
+
+[[impot.niveaux]]
+id = "franchises"
+nom = "Franchises"
+par_mois = 0.0
+departs = -0.10
+concorde = 0.05
+
+[[impot.niveaux]]
+id = "leger"
+nom = "Léger"
+par_mois = 0.01
+departs = -0.05
+concorde = 0.02
+
+[[impot.niveaux]]
+id = "coutume"
+nom = "Coutumier"
+par_mois = 0.02
+departs = 0.0
+concorde = 0.0
+
+[[impot.niveaux]]
+id = "lourd"
+nom = "Lourd"
+par_mois = 0.03
+departs = 0.10
+concorde = -0.04
+
+[[impot.niveaux]]
+id = "ecrasant"
+nom = "Écrasant"
+par_mois = 0.04
+departs = 0.25
+concorde = -0.12
+
+# L'hôtel du prince : chaque mois, une part des recettes ordinaires du mois passé
+# et une part du trésor, dépensées au bourg où il siège. `renom` s'ajoute à la
+# jauge chaque mois.
+[cour]
+par_defaut = "tenue"
+
+[[cour.trains]]
+id = "modeste"
+nom = "Modeste"
+des_recettes = 0.25
+du_tresor = 0.005
+renom = -0.5
+
+[[cour.trains]]
+id = "tenue"
+nom = "Tenue"
+des_recettes = 0.40
+du_tresor = 0.01
+renom = 0.0
+
+[[cour.trains]]
+id = "fastueuse"
+nom = "Fastueuse"
+des_recettes = 0.65
+du_tresor = 0.02
+renom = 1.0
+
+# La solde, payée au mois au bourg où l'armée se tient. Sans solde, cette part
+# des hommes impayés rentre chez elle.
+[solde]
+par_homme_et_par_mois = 2
+part_des_deserteurs = 0.25
+
+# Une place prise : la part de la bourse de son bourg que le vainqueur emporte et,
+# si la maison vaincue y siège, la part de son trésor.
+[butin]
+de_la_bourse = 0.25
+du_tresor = 0.50
+
+# Ce que l'IA juge, comme le ferait le joueur. En mois de ses dépenses : la
+# réserve qu'elle garde avant de bâtir ou de donner, celle sous laquelle elle
+# alourdit l'impôt, celle au-dessus de laquelle elle tient une cour fastueuse.
+[ia]
+mois_de_reserve = 6
+mois_a_court = 2
+mois_d_abondance = 24
+# Les mois de solde qu'elle veut au trésor avant de lever des hommes.
+mois_de_solde = 6
+# À cette Concorde ou plus bas, elle n'alourdit plus l'impôt.
+concorde_basse = -1
+
+# Chaque ligne des comptes, en quelques mots.
+[lignes]
+impot = "Impôt des terres"
+vassaux = "Part des vassaux"
+mines = "Mines"
+butin = "Butin"
+suzerain = "Part du suzerain"
+cour = "Hôtel du prince"
+solde = "Solde des armées"
+chantiers = "Chantiers"

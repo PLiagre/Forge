@@ -19,6 +19,8 @@ from sim.seigneuries import cellule_du_siege, charger_seigneuries, identifiant_d
 
 TYPE_CHOISIR_DEPART = "choisir_depart"
 TYPE_FIXER_PART = "fixer_part"
+TYPE_FIXER_IMPOT = "fixer_impot"
+TYPE_TENIR_LA_COUR = "tenir_la_cour"
 TYPE_OUVRIR_GRENIER = "ouvrir_grenier"
 TYPE_TRACER_ROUTE = "tracer_route"
 TYPE_DECOUPER_PARCELLE = "decouper_parcelle"
@@ -58,6 +60,8 @@ NATURES_BATIMENT = ("maison", "scierie", "four")
 CHAMPS_OBLIGATOIRES = {
     TYPE_OUVRIR_GRENIER: ("type", "maison", "kg"),
     TYPE_FIXER_PART: ("type", "maison", "part"),
+    TYPE_FIXER_IMPOT: ("type", "maison", "niveau"),
+    TYPE_TENIR_LA_COUR: ("type", "maison", "train"),
     TYPE_TRACER_ROUTE: ("type", "cell", "points", "largeur_m", "maison"),
     TYPE_DECOUPER_PARCELLE: ("type", "cell", "rue", "segment", "debut_m", "facade_m", "profondeur_m", "cote", "maison"),
     TYPE_POSER_BATIMENT: ("type", "cell", "parcelle", "nature", "maison"),
@@ -120,6 +124,28 @@ class FixerPart:
         monde.parts[self.maison] = self.part
 
 
+@dataclass(frozen=True)
+class FixerImpot:
+    maison: str
+    niveau: str
+
+    def appliquer(self, monde):
+        """L'impôt en pièces de la maison (sim.monnaie), au tick suivant le dépôt."""
+        from sim import monnaie
+        monnaie.fixer_impot(monde, self.maison, self.niveau)
+
+
+@dataclass(frozen=True)
+class TenirLaCour:
+    maison: str
+    train: str
+
+    def appliquer(self, monde):
+        """Le train de l'hôtel du prince (sim.monnaie), au tick suivant le dépôt."""
+        from sim import monnaie
+        monnaie.tenir_la_cour(monde, self.maison, self.train)
+
+
 def _lieux_de_la_maison(monde, maison, indice=None):
     """Relit l'index des routes, dans l'ordre de la table, sans registre."""
     routes = monde.routes_des_lieux
@@ -172,6 +198,24 @@ def grain_libre(monde, maison):
         elif isinstance(precedent, AccepterPaix) and precedent.payeur == maison:
             reste -= precedent.kg
     return reste
+
+
+def pieces_engagees(monde) -> dict:
+    """maison → les pièces que ses gestes déjà déposés pour le tick prendront à son trésor."""
+    from sim import batiments
+    types, engagees = None, {}
+    for depose in monde.intentions_en_attente:
+        if isinstance(depose, BatirDansUneProvince):
+            types = batiments.charger_types() if types is None else types
+            prix = batiments.cout_pieces(monde, types[depose.nature], depose.cell_id)
+            engagees[depose.maison] = engagees.get(depose.maison, 0) + prix
+    return engagees
+
+
+def pieces_libres(monde, maison) -> float:
+    """Les pièces au trésor de la maison que rien n'engage encore : le trésor ne paie jamais deux fois."""
+    from sim import monnaie
+    return monnaie.tresor_de(monde, maison) - pieces_engagees(monde).get(maison, 0)
 
 
 def kilos_du_grenier(monde, maison, part):
@@ -819,6 +863,29 @@ def _fixer_part(monde, intention):
     return geste
 
 
+def _regler_les_comptes(monde, intention):
+    """L'impôt ou le train de la cour d'une maison ; redonné avant le tick, le réglage remplace celui qui attend."""
+    from sim import monnaie
+    maison = intention["maison"]
+    if not isinstance(maison, str) or not any(m.id == maison for m in monde.maisons):
+        raise IntentionRefusee(f"maison inconnue ou mal formée : {maison!r}")
+    if monnaie.monnaie_de(monde) is None:
+        raise IntentionRefusee("ce monde n'a pas de monnaie")
+    regles = monnaie.charger_regles()
+    classe, champ, choix = ((FixerImpot, "niveau", regles.niveaux) if intention["type"] == TYPE_FIXER_IMPOT
+                            else (TenirLaCour, "train", regles.trains))
+    voulu = intention[champ]
+    if not isinstance(voulu, str) or voulu not in choix:
+        raise IntentionRefusee(f"{champ} invalide : {', '.join(choix)} attendu, reçu {voulu!r}")
+    geste = classe(maison, voulu)
+    for rang, precedent in enumerate(monde.intentions_en_attente):
+        if isinstance(precedent, classe) and precedent.maison == maison:
+            monde.intentions_en_attente[rang] = geste
+            return geste
+    monde.intentions_en_attente.append(geste)
+    return geste
+
+
 @dataclass(frozen=True)
 class TraceRoute:
     cell_id: int
@@ -1098,6 +1165,8 @@ def recevoir_intention(monde, intention):
             raise IntentionRefusee(f"champ inconnu : {champ}")
     if type_intention == TYPE_FIXER_PART:
         return _fixer_part(monde, intention)
+    if type_intention in (TYPE_FIXER_IMPOT, TYPE_TENIR_LA_COUR):
+        return _regler_les_comptes(monde, intention)
     if type_intention == TYPE_OUVRIR_GRENIER:
         return _ouvrir_grenier(monde, intention)
     if type_intention == TYPE_DEPENSER_JAUGE:

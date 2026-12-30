@@ -69,6 +69,8 @@ part. À chaque tick, dans cet ordre :
    bourg passe aux vivres de l'assiégeant (`guerre.prendre_la_recolte`).
 8. **Prélèvement** (`prelevement.prelever`) — perte des charges en route,
    arrivée au grenier, puis départ de la part de la récolte fraîche.
+   **Trésor** (`monnaie.avancer`) — les coffres de pièces arrivés du jour entrent au trésor de leur maison, et la
+   part du suzerain en repart (« La monnaie et le trésor »).
 9. **Commerce** — prépare d'abord les **chemins intérieurs**
    (`_remplir_chemins_interieurs`) : seulement si une route achevée sans porte
    atteint un lieu, initialise les capacités par rang avec les facteurs des
@@ -171,8 +173,8 @@ Ce que le monde ne sait toujours pas faire, et qu'aucun lot n'a encore ouvert :
 - **naviguer.** Voir « La mer : la façade que le moteur ne lit pas ».
 - **investir.** Une route se bâtit à la journée ; achevée avec porte, elle
   augmente la capacité de transport terrestre ; ponts et ports restent non simulés.
-- **tenir un prix.** Il n'y a ni monnaie, ni marché, ni salaire, ni propriété.
-  Le commerce déplace des kilogrammes vers qui en manque, gratuitement.
+- **tenir un prix.** Les pièces existent (« La monnaie et le trésor »), mais rien ne se vend : le commerce déplace
+  des kilogrammes vers qui en manque, gratuitement, et les journées se paient en grain.
 - **descendre sous les lieux pour les calculs.** Les lieux portent habitants
   et paniers ; à la consommation, les paniers, habitants et chemins déterminent
   ce que chaque lieu mange. Pas de mouvement propre aux lieux, de familles,
@@ -917,7 +919,9 @@ vit », plus bas, et `py -m sim --ticks 20 --json` pour l'état du jour.
 ## La fabrication
 
 Au début du tick, sur le panier d'ouverture, chaque marchandise présente autre
-que la `nourriture` et l'`objet` est une matière première à façonner.
+que la `nourriture`, l'`objet`, l'argent et l'or est une matière première à
+façonner. Les métaux de `MARCHANDISES_MONNAYEES` attendent dans leur panier : ils
+deviennent des pièces aux comptes du mois (« La monnaie et le trésor »).
 
 ```
 matiere_consommee = stock_ouverture × TAUX_FABRICATION_PAR_TICK
@@ -977,8 +981,8 @@ gisements de fer alimentent la même entrée du panier.
 
 L'extraction est calculée sur la **population entière** : personne n'est
 affecté à la mine, elle tourne en plus des champs. C'est exactement ce que la
-division du travail doit défaire. Et ce que la mine sort ne va nulle part : voir la fin de « Le commerce
-entre cellules ».
+division du travail doit défaire. Et ce que la mine sort ne va nulle part, sauf l'argent et l'or, que la frappe
+prend chaque mois : voir la fin de « Le commerce entre cellules » et « La monnaie et le trésor ».
 
 ---
 
@@ -2642,7 +2646,8 @@ subit exactement `jours` pertes de `PERTE_CONVOI_PAR_JOUR`, ajoutées à
 `mange_convois_kg`. Le suzerain lui-même vassal paie à son tour sa part.
 `to_dict()` montre cette charge sous le nom du suzerain destinataire.
 Les secours, les achats et les greniers remplis à la main ne paient pas de dû.
-L'hommage en hommes, en argent et en service : niveau 3, pas simulé.
+Le dû en pièces suit sa propre règle (« La monnaie et le trésor »). L'hommage en
+hommes et en service : niveau 3, pas simulé.
 
 `World.dus_des_vassaux` est calculée une fois, juste après les routes des
 lieux, avec les mêmes places et le même calcul des jours : distance des
@@ -2650,7 +2655,7 @@ places dans une cellule, sinon plus court chemin terrestre depuis le siège
 du suzerain, ou `JOURS_DE_MER` sans chemin, au moins un jour.
 `routes` associe chaque vassal routé au suzerain et aux jours ; `retenus`
 porte la raison `hors_carte` du suzerain hors carte : ce dû reste chez le
-vassal. `par_indice`, alignée sur les noms des routes des lieux, donne
+vassal, et `par_mer` nomme ce suzerain, que les pièces, elles, atteignent par la mer. `par_indice`, alignée sur les noms des routes des lieux, donne
 l'indice du suzerain et les jours, ou `None`. Un suzerain inconnu, ou sur
 carte mais absent des noms, lève `RouteInvalide` en nommant le vassal.
 Un `World(...)` d'épreuve porte une table vide ; cette table reste hors de
@@ -2752,6 +2757,102 @@ Chaque processus de la seconde comparaison importe ses propres fichiers,
 puis joue seul les mêmes vingt ticks mesurés ; leurs `to_dict()` finaux
 ont la même empreinte. Les médianes varient entre les passages.
 
+## La monnaie et le trésor
+
+`sim/monnaie.py` et `data/monnaie.toml`. **Niveau 2** en entier : plausible,
+jamais sourcé, hors l'emplacement des mines (niveau 1, les gisements de la carte).
+L'unité est le **florin** ; une monnaie d'argent se compte à sa valeur en florins.
+
+**Une pièce est à un seul endroit** : la bourse des gens d'un lieu
+(`World.monnaie.bourses`, `cell_id` → une bourse par rang), le trésor d'une maison
+(`tresors`), ou un coffre en route vers un trésor (`en_route`, tick d'arrivée →
+(maison, ligne) → pièces). Ce n'est pas une marchandise : elle n'entre dans aucun
+panier et aucun convoi de grain ne la porte. À tout instant :
+
+```
+bourses + trésors + coffres en route = depart + frappe − perdu
+```
+
+`depart` est ce que le monde portait le premier jour ; `frappe`, ce que les mines ont
+donné depuis ; `perdu`, l'usure. `test_monnaie.py` le vérifie chaque jour de deux mois
+joués avec l'IA, et vérifie que le trésor de chaque maison bouge exactement de la somme
+de ses lignes. Un monde construit à la main (`World(…)`) porte `monnaie = None` : rien
+ne s'y paie, rien ne s'y refuse faute de pièces.
+
+**Le premier jour** (`installer`, sans aléa) : chaque villageois porte 0,75 florin, un
+habitant d'un bourg trois fois plus. Un dixième de la bourse d'un lieu est au trésor de
+son maître, un vingtième à celui de chaque suzerain au-dessus de lui. Le monde porte
+alors 57,5 millions de florins, dont 7,9 dans les trésors.
+
+**Les comptes du mois** (`au_mois`, appelé par `jauges.avant_le_tick`, hors du tick) se
+font dans cet ordre, une seule fois par tick (`compte_le`), même quand un jour se rejoue
+après une erreur :
+
+1. **La frappe.** Le minerai d'argent et d'or des paniers devient des pièces : `kg ×
+   teneur × 1000 / grammes par florin`. Un cinquième part au trésor du maître du bourg
+   (ligne « Mines »), le reste paie les gens du bourg.
+2. **L'usure et la circulation.** Deux pour cent des bourses se perdent par an. Puis les
+   pièces vont où elles manquent : entre deux provinces voisines par la terre, `0,02 ×
+   (le plus petit des deux poids) × (l'écart de ce que chacun y porte)` ; dans une
+   province, un cinquième de l'écart entre ses lieux s'efface. Le poids d'un lieu est
+   ses habitants, triplés au bourg. Entre deux maisons, rien ne circule tout seul.
+3. **L'impôt.** Chaque lieu tenu donne à son maître la part de sa bourse que dit le
+   niveau choisi, multipliée par la grandeur `impot` des modificateurs ; elle voyage aux
+   jours de la route du lieu (`routes_des_lieux`). Un bourg assiégé ne donne rien.
+4. **L'hôtel du prince.** Chaque maison dépense une part de ses recettes ordinaires du
+   dernier mois fini et une part de son trésor, au lieu où elle siège ; Venise et la
+   Horde d'Or, qui siègent hors de la carte, au plus peuplé des sièges de leurs vassaux.
+5. **La solde.** Deux florins par homme et par mois, dépensés au lieu où l'armée se
+   tient ; devant une place, aux champs. D'une armée que le trésor ne paie qu'en partie,
+   le quart des hommes impayés rentre chez lui (`guerre.deserter`), sauf pendant une
+   bataille ouverte.
+
+Ce que des gestes déposés prendront au trésor (`intentions.pieces_engagees`) leur est
+gardé : ni la cour ni la solde n'y touchent.
+
+**Le jour** (`avancer`, après le prélèvement). Les coffres du jour entrent au trésor.
+D'une recette ordinaire (impôt, vassaux, mines), un vassal fait aussitôt repartir le
+quart vers son suzerain, aux jours de `dus_des_vassaux`, ou par la mer (`JOURS_DE_MER`)
+quand il siège hors de la carte ; le suzerain, vassal à son tour, fait de même. Le butin
+n'est pas ordinaire : il ne se partage pas.
+
+**Une place prise** se pille : un quart de la bourse du bourg et, si le vaincu y siège,
+la moitié de son trésor partent chez le vainqueur.
+
+**Les choix d'une maison**, par `recevoir_intention`, du joueur ou de l'IA :
+
+| geste | choix | ce qu'il change |
+|---|---|---|
+| `fixer_impot` (`maison`, `niveau`) | franchises, léger, coutumier, lourd, écrasant : 0 à 4 % des bourses par mois | les départs du pays (−10 % à +25 %, source `impot:<maison>`) et la Concorde (+0,05 à −0,12 par mois) |
+| `tenir_la_cour` (`maison`, `train`) | modeste, tenue, fastueuse | la dépense du mois et le Renom (−0,5, 0 ou +1 par mois) |
+
+Le dernier choix déposé remplace le précédent ; il vaut dès les prochains comptes.
+
+**L'IA**, le jour de sa part, compte en mois de ses dépenses (cour et soldes) et dépose
+au plus un choix d'impôt et un de cour : sous deux mois (`comptes_a_court`), un impôt
+lourd, écrasant si elle a une armée, et une cour modeste, sans alourdir l'impôt d'un pays
+dont la Concorde est à −1 ou plus bas ; revenue à six mois de réserve
+(`comptes_en_ordre`), la coutume, ou un impôt léger si sa Concorde est sous son neutre ;
+au-delà de vingt-quatre mois (`comptes_abondants`), une cour fastueuse. Elle ne bâtit
+qu'avec ce qui dépasse sa réserve, et ne lève que les hommes que son trésor paie six
+mois.
+
+**Mesuré** sur le monde livré, avec l'IA, un an, graine 0 : les mines frappent 1,35 million de
+florins, l'usure en prend 0,93, et l'écart des pièces à leur compte reste sous un dix-millionième
+de florin ; les trésors passent de 7,9 à 12,4 millions ; la France, les Mamelouks et les
+Ottomans sont les plus riches. La Savoie ouvre avec 15 500 florins et gagne environ 820 florins par
+mois ; mille hommes sous les armes lui en coûtent 2 000.
+
+`GET /tresor?maison=` sert le trésor, ce que des gestes déposés en laissent (`libres`),
+ce qui est en route, le mois en cours et le dernier fini ligne par ligne, le mois à venir
+si rien ne change (`prevu`, `solde_prevu`), et ce que chaque niveau d'impôt et chaque
+train de cour y changeraient. `prevu` compte les bourses d'aujourd'hui : la circulation
+du mois l'en écarte de quelques pour cent.
+
+**Niveau 3**, pas simulé : les ateliers monétaires et leur seigneuriage, le cours des
+monnaies, les changeurs ; l'attaque d'un coffre en route ; les pièces qu'emporte un
+partant.
+
 ## Les intentions du joueur
 
 Les trois constructions exigent `maison`, identifiant texte de `World.maisons`.
@@ -2766,7 +2867,9 @@ gestes de la guerre (`declarer_guerre`, `lever_armee`, `marcher`, `assieger`, `r
 sont décrits dans « La guerre » ; HTTP ne les accepte que pour `maison_du_joueur`, après un départ appliqué. Les
 cinq gestes d'une bataille (« La bataille ») suivent la même règle, mais s'appliquent au dépôt, sans entrer dans la
 file du tick : le jour est arrêté.
-`fermer_une_province` (« La peste ») suit la même règle que la paix et la guerre.
+`fermer_une_province` (« La peste »), `fixer_impot` et `tenir_la_cour` (« La monnaie et le trésor ») suivent la même
+règle que la paix et la guerre. Un geste qui coûte des pièces les prend au tick, si le trésor les a encore :
+d'ici là, `intentions.pieces_engagees` les garde de la cour, de la solde et des autres gestes.
 Le grain libre d'une maison (`intentions.grain_libre`) retire de son grenier les ouvertures, les réponses
 et les vivres des levées déjà déposés pour le tick : le grenier ne paie jamais deux fois.
 
@@ -4010,9 +4113,9 @@ jour de sa part, si elle ne trace pas de route, n'ouvre pas son grenier, ne
 répond pas à un événement et ne bâtit pas, une maison dont la caserne est
 achevée dans sa capitale tenue, sans armée en campagne ni levée déposée, lève,
 pour secourir ou pour prendre, sur ses lieux de la cellule de sa capitale, chacun à sa part maximale, autant
-d'hommes que son grenier en nourrit au-delà de sa réserve voulue pour la marche
+d'd'hommes que son grenier en nourrit au-delà de sa réserve voulue pour la marche
 et `ia.jours_de_siege_voulus` jours de siège, jamais plus que la borne de son
-pays, jamais moins que `ia.hommes_minimum`. Une maison qui bâtit, répond ou
+pays ni que ce que son trésor paie six mois, jamais moins que `ia.hommes_minimum`. Une maison qui bâtit, répond ou
 ouvre son grenier ce jour-là ne lève pas, fût-ce pour secourir. Pour une guerre neuve elle dépose
 `declarer_guerre` à la tête du pays, puis `lever_armee` ; en guerre,
 `lever_armee` seul. La raison des deux porte `cible` (la tête du pays ennemi),
@@ -4483,7 +4586,7 @@ Le registre des modificateurs :
 **taux** que le moteur lit déjà ; il ne crée jamais un kilo ni une pièce.
 
 **Les données.** `data/modificateurs.toml` déclare les sources admises
-(`batiment`, `loi`, `idee`, `conseiller`, `evenement`, `jauge`, `atelier`), les grandeurs
+(`batiment`, `loi`, `idee`, `conseiller`, `evenement`, `jauge`, `atelier`, `impot`), les grandeurs
 du moteur (chacune avec son nom et ce qu'elle dit ; `lue = false` et sa raison
 pour une grandeur que le moteur ne lirait pas encore : aucune aujourd'hui) et les définitions : nom,
 grandeur, valeur (une fraction : 0,10 vaut +10 %), portée (`pays`, `cellule`
@@ -4528,6 +4631,7 @@ directement.
 |---|---|---|
 | `recolte` | `engine._apply_production`, `_verser_recolte` | la part de récolte de chaque lieu ; le grain en plus entre aux paniers, se prélève, voyage et se mange ; la récolte perdue aux chantiers se mesure au même facteur |
 | `prelevement` | `prelevement.prelever` | la part du maître sur la récolte du lieu, jamais plus que la récolte |
+| `impot` | `monnaie._lever_l_impot`, aux comptes du mois | la part de la bourse du lieu que prend l'impôt en pièces, jamais plus que la bourse |
 | `natalite` | `engine._apply_natalite` | le taux de naissances d'un lieu nourri |
 | `mortalite` | `engine._apply_mortality` | le taux de morts de faim d'un lieu endetté, sous `MAX_DEATH_RATE_PER_TICK` |
 | `mort_ordinaire` | `engine._apply_mortality` | le taux de morts d'un lieu, faim non comprise |
@@ -4791,7 +4895,7 @@ maison, et seulement s'il diffère du départ ; `to_dict()` le porte sous
   après lui, le service le défait avec les intentions. `mettre_a_jour` : chaque réserve reçoit la compétence de son domaine fois
   son taux (0,5 point par point de compétence), jusqu'à son plafond ; un pays
   dont plus de 10 % des lieux ont eu faim dans le mois perd un point de
-  Concorde ; chaque ouvrage achevé dans ses bourgs pendant le mois ajoute un
+  Concorde ; son impôt et sa cour y ajoutent ou en ôtent (« La monnaie et le trésor ») ; chaque ouvrage achevé dans ses bourgs pendant le mois ajoute un
   point de Renom, qui s'efface de 2 % par mois ; le Droit ne bouge pas encore
   de lui-même (la succession contestée n'est pas simulée).
 - **Les modificateurs.** Chaque jauge pose au pays, dans le registre des
@@ -4892,21 +4996,26 @@ cellule — la province, à l'échelle d'EU4 — depuis la carte, sans descendre
 plus bas).
 
 **Les données.** Chaque bâtiment dit ses journées de travail (une personne,
-un jour), ses bras par jour au plus, son coût en pièces, ses modificateurs et
+un jour), ses bras par jour au plus, son prix en florins (`pieces`, et
+`pieces_par_millier` d'habitants de la province), ses modificateurs et
 s'il est seul de sa sorte dans une province. Un champ optionnel `genre`
 (« m » par défaut, ou « f ») accorde le refus du doublon (« un seul moulin »,
 « une seule grange »). `lire_types` refuse un champ inconnu, un `genre` qui
 n'est ni « m » ni « f », un modificateur absent de `data/modificateurs.toml`
-ou qui ne se pose pas sur une cellule, et tout coût en pièces : le moteur n'en
-porte pas encore. Quatre bâtiments, un seul grenier pour les payer
-(niveau 2, plausibles, non sourcés) :
+ou qui ne se pose pas sur une cellule, et un prix négatif. Quatre bâtiments, un
+seul grenier et un seul trésor pour les payer (niveau 2, plausibles, non sourcés) :
 
-| bâtiment | journées | bras par jour | coût au salaire de base | modificateur |
-|---|---|---|---|---|
-| le moulin | 600 | 20 | 1 800 kg | `moulin` : récolte +0,10 |
-| le marché | 900 | 30 | 2 700 kg | `marche` : commerce +0,20 |
-| la grange | 400 | 20 | 1 200 kg | `grange` : départs −0,25 |
-| la caserne | 800 | 25 | 2 400 kg | aucun : achevée dans la capitale, elle ouvre la levée (« La guerre ») |
+| bâtiment | journées | bras par jour | coût au salaire de base | florins | modificateur |
+|---|---|---|---|---|---|
+| le moulin | 600 | 20 | 1 800 kg | 80, et 3 par millier d'habitants | `moulin` : récolte +0,10 |
+| le marché | 900 | 30 | 2 700 kg | 150, et 7 | `marche` : commerce +0,20 |
+| la grange | 400 | 20 | 1 200 kg | 50, et 2 | `grange` : départs −0,25 |
+| la caserne | 800 | 25 | 2 400 kg | 100, et 5,5 | aucun : achevée dans la capitale, elle ouvre la levée (« La guerre ») |
+
+Les florins paient la pierre, le bois et les maîtres d'œuvre d'un bâtiment qui sert
+toute la province : ils passent d'un coup, le jour où le chantier s'ouvre, du trésor à la
+bourse du bourg (« La monnaie et le trésor »). Le grain paie les journées, au fil du
+chantier. `cout_pieces` dit le prix du jour, arrondi au florin.
 
 Le marché ne crée aucun kilo : il multiplie par 1,20 la capacité de chaque
 arête terrestre qui touche sa cellule (`_capacite_modifiee`, lue au bourg) ;
@@ -4922,7 +5031,8 @@ ou de l'IA, se refuse avec sa raison : bâtiment ou maison inconnus, cellule
 inconnue, bourg tenu par une autre maison (« pas sur vos terres »), un second
 bâtiment de la même sorte dans la province (déposé ou bâti), un grenier qui ne paie pas toutes
 ses journées au salaire du bourg (coût et durée modifiés compris, en comptant
-les bâtiments déjà déposés pour le tick), ou moins de paysans dans la cellule
+les bâtiments déjà déposés pour le tick), un trésor qui n'a pas son prix (« le trésor ne
+suffit pas », ce que les gestes déposés ont engagé ôté), ou moins de paysans dans la cellule
 que ses bras d'un jour (« pas assez de bras »). À l'étape des intentions, `poser` ouvre le chantier
 dans `World.batiments_de_province`, ses journées comptées par
 `ajuster_journees`. Le service n'accepte ce geste du joueur que pour sa
@@ -4970,8 +5080,9 @@ quatre bâtiments pour la cellule de sa capitale, en cinq règles :
 1. elle n'a aucun bâtiment de province en chantier (ni déposé en attente) :
    un chantier à la fois ;
 2. elle ne trace pas de route et n'ouvre pas son grenier ce jour-là ;
-3. le bâtiment n'est pas encore bâti ni déposé, et son grenier dépasse sa
-   réserve voulue plus le coût de ce bâtiment ;
+3. le bâtiment n'est pas encore bâti ni déposé, son grenier dépasse sa
+   réserve voulue plus le coût de ce bâtiment, et son trésor sa réserve de pièces plus
+   son prix (« La monnaie et le trésor ») ;
 4. elle prend le premier dont la raison tient, dans cet ordre : le **moulin**
    (`moulin_quand_le_grenier_le_permet`, le grain nourrit tout le reste) ; la
    **caserne**, si une place est à prendre (`caserne_pour_la_guerre` : le bourg
@@ -5285,7 +5396,7 @@ compte »). Une cellule sans ville dessinée reçoit 404. Les deux se lisent sou
 ils logent dans leur atelier, quittent les champs les jours où il ouvre, tirent leur matière du pays,
 et leur bien sert aux habitants, puis s'use. Chambéry est la seule ; partout ailleurs, rien ne change.
 Une ville de ce rang avait ces métiers en 1400 (**niveau 1**) ; leur nombre, leurs rendements et leurs
-effets sont plausibles (**niveau 2**). Il n'y a pas de monnaie : tout se compte en journées et en grain.
+effets sont plausibles (**niveau 2**). Rien ne s'y paie en pièces : tout se compte en journées et en grain.
 
 **Les chaînes.** Chacune part d'une matière et finit par un usage ; `lire_regles` refuse un bien que ni
 un habitant ni un atelier n'emploie, une matière qui ne vient de nulle part, un effet que le moteur ne
@@ -6332,9 +6443,9 @@ secourent, marchent, assiègent ou rentrent, sans buter sur une armée plus fort
 en guerre, elle propose la paix et y répond (« La paix »).
 
 **Niveau 3, pas simulé** : le chemin du rassemblement à la levée et du retour
-au renvoi (le jour même), le retour des réfugiés après le siège, le butin autre
-que la récolte du bourg, les alliés, la solde en pièces, les
+au renvoi (le jour même), le retour des réfugiés après le siège, les alliés, les
 conditions d'un traité autres que les terres, le grain, l'hommage et la trêve.
+La solde, la désertion et le butin en pièces : « La monnaie et le trésor ».
 
 ## La bataille
 

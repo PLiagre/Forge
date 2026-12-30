@@ -27,6 +27,7 @@ from pathlib import Path
 import sim.constants as _constantes
 from sim import flux as _flux
 from sim import modificateurs as _modificateurs
+from sim import monnaie as _monnaie
 from sim.lecture_toml import lire_toml
 from sim.model import (_NoBadSpatialField, ecrire_habitants_par_metier, ecrire_maitre, ecrire_stock_marchandise,
                        lire_habitants_par_metier, lire_stock_marchandise)
@@ -619,14 +620,35 @@ def renvoyer(monde, identifiant):
     _dissoudre(monde, next(a for a in monde.armees if a.identifiant == identifiant))
 
 
+def _rendre_au_lieu(monde, cid, rang, hommes):
+    """Des hommes sous les armes redeviennent les habitants du lieu d'où ils venaient."""
+    cellule = monde.cells[cid]
+    cellule.lieux[rang].population += hommes
+    _changer_paysans(cellule, hommes)
+    _compter_les_leves(monde, cid, rang, -hommes)
+
+
+def deserter(monde, armee, hommes) -> None:
+    """`hommes` de l'armée rentrent chez eux, chaque lieu à sa part ; une armée que tous quittent se dissout."""
+    from sim.lieux import partager
+    restent = []
+    for (cid, rang, leves), partent in zip(armee.effectifs, partager(hommes, [h for _c, _r, h in armee.effectifs])):
+        if partent:
+            _rendre_au_lieu(monde, cid, rang, int(partent))
+        if leves > partent:
+            restent.append((cid, rang, leves - int(partent)))
+    armee = replace(armee, effectifs=tuple(restent))
+    if restent:
+        _remplacer(monde, armee)
+    else:
+        _dissoudre(monde, armee)
+
+
 def _dissoudre(monde, armee):
     """Rend les hommes de l'armée à leurs lieux et ses vivres au grenier, puis la retire."""
     identifiant = armee.identifiant
     for cid, rang, hommes in armee.effectifs:
-        cellule = monde.cells[cid]
-        cellule.lieux[rang].population += hommes
-        _changer_paysans(cellule, hommes)
-        _compter_les_leves(monde, cid, rang, -hommes)
+        _rendre_au_lieu(monde, cid, rang, hommes)
     if armee.vivres_kg > 0:
         nourriture = _constantes.MARCHANDISE_NOURRITURE
         panier = monde.greniers[armee.maison]
@@ -900,10 +922,12 @@ def transmettre(monde, cell_id, ancien, maison) -> list:
 
 
 def tomber(monde, armee):
-    """La place tombe : les lieux de la cellule que tenait le maître du bourg passent à l'assiégeant."""
+    """La place tombe : les lieux de la cellule que tenait le maître du bourg passent à l'assiégeant, avec son butin."""
     cid = armee.siege
     defenseur = _bourg(monde.cells[cid]).maitre
+    siegeait = any(m.id == defenseur and m.cell_id == cid for m in monde.maisons)
     rangs = transmettre(monde, cid, defenseur, armee.maison)
+    _monnaie.prendre_le_butin(monde, cid, defenseur, armee.maison, siegeait)
     siege = getattr(monde, "sieges", {}).pop(cid, None)
     monde.prises = [*monde.prises, {"tick": monde.ticks_ecoules, "cell_id": cid, "de": defenseur,
                                     "a": armee.maison, "armee": armee.identifiant, "rangs": rangs,

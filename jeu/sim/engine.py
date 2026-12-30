@@ -9,6 +9,7 @@ cet ordre — l'ordre est la mécanique, pas une convention :
     _apply_extraction  → les gisements rendent des kg dans le panier
     _apply_production  → la nourriture pousse, avec variabilité rng
     prelevement.prelever → la part récoltée voyage et arrive au grenier
+    monnaie.avancer    → les coffres arrivés entrent au trésor
     _apply_commerce    → les marchandises circulent entre cellules voisines
     _apply_consumption → on mange ; ce qui manque devient une dette en kg
     _update_hunger     → la faim suit la pénurie du tick, pas le stock restant
@@ -36,6 +37,7 @@ from sim import batiments as _batiments
 from sim import cite as _cite
 from sim import livre as _livre
 from sim import metiers as _metiers
+from sim import monnaie as _monnaie
 from sim import quartiers as _quartiers
 from sim import siege as _siege
 from sim import peste as _peste
@@ -401,8 +403,9 @@ def _extraction_du_tick_kg(cell: Cell, carte: dict) -> dict[str, float]:
 
 
 def _matieres_premieres_du_panier(cell: Cell) -> list[str]:
-    """Noms des matières premières présentes dans le panier, ordre stable."""
-    return sorted(autres_marchandises(cell, _constantes.MARCHANDISE_NOURRITURE, _constantes.MARCHANDISE_OBJET))
+    """Noms des matières premières à façonner, ordre stable ; le minerai d'argent et d'or attend la frappe."""
+    return sorted(autres_marchandises(cell, _constantes.MARCHANDISE_NOURRITURE, _constantes.MARCHANDISE_OBJET,
+                                      *_constantes.MARCHANDISES_MONNAYEES))
 
 
 def _apply_fabrication(cell: Cell) -> None:
@@ -2352,6 +2355,7 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
         7. Production  (_apply_production)   — pour chaque cellule
            Siège       (guerre.prendre_la_recolte) — la récolte du bourg assiégé à l'assiégeant
         8. Prélèvement (prelevement.prelever) — perte, arrivée puis départ de la récolte
+           Trésor      (monnaie.avancer) — les coffres arrivés, et la part du suzerain qui repart
         9. Chemins intérieurs (_remplir_chemins_interieurs) — capacités avec les routes achevées
            Commerce    (_apply_commerce)     — sur le monde entier (snapshot)
         10. Consommation (_apply_consumption) — pour chaque cellule ; les chemins
@@ -2444,6 +2448,8 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
     pesee.noter(_livre.RECOLTE)
     prelevement.prelever(world, recoltes)
     pesee.noter(_livre.LEVEES)
+    # Les coffres du jour entrent au trésor : des pièces, hors des paniers et du livre du grain.
+    _monnaie.avancer(world)
     assiegees = _guerre.places_assiegees(world)
     facteurs_routes = routes.facteurs_des_routes(world)
     if facteurs_routes:

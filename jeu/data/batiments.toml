@@ -12,6 +12,11 @@
 # `genre` (« m » par défaut, ou « f ») accorde le refus du doublon : « un seul
 # moulin par province », « une seule grange par province ».
 #
+# `pieces` et `pieces_par_millier` : les florins que la maison paie le jour où le
+# chantier s'ouvre (la pierre, le bois, les maîtres d'œuvre), un prix de base et
+# tant par millier d'habitants de la province, que le bâtiment sert tous ; ils
+# passent de son trésor à la bourse du bourg (data/monnaie.toml).
+#
 # Ce fichier se modifie sans toucher au code (`jeu/sim/batiments.py`, MODELE.md
 # « Les bâtiments de province »). Valeurs de niveau 2.
 
@@ -22,8 +27,8 @@ dit = "moud le grain de la province : plus de grain récolté sur chacun de ses 
 journees = 600
 # Au plus tant de bras par jour, pris aux paysans de la cellule.
 bras_par_jour = 20
-# Les pièces arrivent avec l'argent : un coût en pièces se refuse d'ici là.
-pieces = 0
+pieces = 80
+pieces_par_millier = 3
 modificateurs = ["moulin"]
 un_par_cellule = true
 
@@ -32,7 +37,8 @@ nom = "Marché"
 dit = "ouvre la province au commerce : ses frontières terrestres portent un cinquième de grain en plus"
 journees = 900
 bras_par_jour = 30
-pieces = 0
+pieces = 150
+pieces_par_millier = 7
 modificateurs = ["marche"]
 un_par_cellule = true
 
@@ -42,7 +48,8 @@ dit = "garde les gens au pays : un quart de foyers en moins qui partent de ses l
 genre = "f"
 journees = 400
 bras_par_jour = 20
-pieces = 0
+pieces = 50
+pieces_par_millier = 2
 modificateurs = ["grange"]
 un_par_cellule = true
 
@@ -52,7 +59,8 @@ dit = "loge et exerce les hommes levés : achevée dans la capitale, elle ouvre 
 genre = "f"
 journees = 800
 bras_par_jour = 25
-pieces = 0
+pieces = 100
+pieces_par_millier = 5.5
 # Aucun modificateur : la caserne ne change aucun taux, elle ouvre un geste.
 modificateurs = []
 un_par_cellule = true

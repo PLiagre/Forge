@@ -195,11 +195,14 @@ def changer_de_maitre(monde, cell_id, rangs, maitre) -> None:
 
 @dataclasses.dataclass
 class TableDus:
-    """Routes des vassaux, raisons des retenues et index dense pour le tick."""
+    """Routes des vassaux, raisons des retenues et index dense pour le tick.
+
+    `par_mer` : le suzerain hors carte de chaque vassal retenu ; son grain ne l'atteint pas, ses pièces oui."""
 
     routes: dict = dataclasses.field(default_factory=dict)
     retenus: dict = dataclasses.field(default_factory=dict)
     par_indice: list = dataclasses.field(default_factory=list)
+    par_mer: dict = dataclasses.field(default_factory=dict)
 
 
 def dus_des_vassaux(monde, places) -> TableDus:
@@ -218,6 +221,7 @@ def dus_des_vassaux(monde, places) -> TableDus:
             if not suzerain.hors_carte:
                 raise RouteInvalide(f"vassal {vassal.id} : suzerain hors carte sans raison")
             table.retenus[vassal.id] = suzerain.hors_carte
+            table.par_mer[vassal.id] = suzerain.id
             continue
         if suzerain.id not in indices:
             raise RouteInvalide(f"vassal {vassal.id} : suzerain {suzerain.id!r} absent des routes")

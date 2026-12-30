@@ -100,9 +100,13 @@ NOURRITURE = c.MARCHANDISE_NOURRITURE
 # les convois et 586 greniers, avec les cumuls mangé et perdu, et le nom de 850 seigneurs plausibles, désignés d'après
 # leur lieu ; dans la photographie, le point de 1 512 lieux, le nom de 2 750 et les noms de 196 cellules. Aucun maître ni
 # aucune cellule ne change : la population reste 65 270 697.
+# La monnaie ajoute sa clé `monnaie` au monde, avec les pièces du premier jour (les comptes du mois se font hors du tick,
+# que cette année joue seul) ; l'argent et l'or, que la frappe attend, ne se façonnent plus : au monde comme dans la
+# photographie, sept cellules à mine gardent leur minerai et n'ont plus d'objets. Rien d'autre ne change : la population
+# reste 65 270 697.
 EMPREINTES_365 = {
-    "linux": ("3feba7a9488bf8404f31fbad5bbea69f567924817e4620c6952c6b182633761d",
-              "1ae99d64384f057c8b0b150bcc2065fa1447265d8da6dab23b7a54ee7a20e47b"),
+    "linux": ("1a67ed4bdd7443cac570ae7f80845c88c037af5aa3230e904e4bf151b2239009",
+              "9e2558a7a6b43cf21a72f35313f7a37e9cae38105c5ad402b3a73c8dc1f12a96"),
 }
 
 
@@ -168,10 +172,12 @@ def _recoltes_mesurees(monkeypatch):
 
 def test_les_donnees_disent_les_grandeurs_du_moteur(donnees):
     assert set(donnees.grandeurs) == {"recolte", "prelevement", "natalite", "mortalite", "mort_ordinaire", "departs",
-                                      "cout_chantier", "duree_chantier", "levee", "commerce", "siege"}
-    # La levée et la tenue d'un siège sont lues depuis la guerre (sim/guerre.py) : le moteur lit toutes les grandeurs déclarées.
+                                      "cout_chantier", "duree_chantier", "levee", "commerce", "siege", "impot"}
+    # La levée et la tenue d'un siège sont lues depuis la guerre (sim/guerre.py), l'impôt depuis les comptes du mois
+    # (sim/monnaie.py) : le moteur lit toutes les grandeurs déclarées.
     assert {g for g, grandeur in donnees.grandeurs.items() if not grandeur.lue} == set()
-    assert set(donnees.sources) == {"batiment", "loi", "idee", "conseiller", "evenement", "jauge", "atelier", "incendie", "maladie", "plan"}
+    assert set(donnees.sources) == {"batiment", "loi", "idee", "conseiller", "evenement", "jauge", "atelier", "incendie", "maladie", "plan",
+                                    "impot"}
     moulin = donnees.definitions["moulin"]
     assert (moulin.grandeur, moulin.valeur, moulin.portee, moulin.duree_jours) == ("recolte", 0.10, "cellule", 0)
 

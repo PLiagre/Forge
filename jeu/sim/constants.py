@@ -83,6 +83,9 @@ MARCHANDISE_NOURRITURE = "nourriture"
 # Marchandise générique issue de la façonnage des matières premières ; niveau 2.
 MARCHANDISE_OBJET = "objet"
 
+# Les minerais que la frappe attend : ils ne se façonnent pas en objet (sim/monnaie.py).
+MARCHANDISES_MONNAYEES = ("argent", "or")
+
 # Part du stock de matière première façonnée par tick ; niveau 2.
 TAUX_FABRICATION_PAR_TICK = 0.05
 

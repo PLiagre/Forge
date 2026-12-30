@@ -9,7 +9,7 @@ from sim.intentions import (
     BatirDansUneProvince, IntentionRefusee, LeverArmee, RepondreEvenement, TYPE_AGRANDIR_LA_VILLE,
     TYPE_AMELIORER_UNE_MAISON, TYPE_AMENAGER_UNE_MAISON, TYPE_ASSIEGER, TYPE_BATIR_SUR_UN_LOT,
     TYPE_BATIR_DANS_UNE_PROVINCE, TYPE_DECLARER_GUERRE, TYPE_DEPENSER_JAUGE, TYPE_DONNER_L_ASSAUT, TYPE_DONNER_UNE_CONSIGNE,
-    TYPE_FIXER_PART, TYPE_LEVER_ARMEE,
+    TYPE_FIXER_IMPOT, TYPE_FIXER_PART, TYPE_LEVER_ARMEE, TYPE_TENIR_LA_COUR,
     TYPE_MARCHER, TYPE_OUVRIR_GRENIER, TYPE_RENVOYER_ARMEE, TYPE_REPARER_LES_MURS, TYPE_REPONDRE_EVENEMENT,
     _lieux_de_la_maison, chantiers_deposes, grain_libre, maison_choisie, recevoir_intention,
 )
@@ -190,6 +190,63 @@ def _proposition_de_part(monde, maison, cle):
         'intention': {'type': TYPE_FIXER_PART, 'maison': cle, 'part': nouvelle},
         'raison': {'regle': 'part_sur_projets_et_gens', 'part': part, **lecture},
     }
+
+
+def _aisance(mois, regles, avant):
+    """Ce que valent tant de mois de dépenses au trésor : −1 à court, 1 dans l'abondance, 0 entre les deux.
+
+    `avant` : l'aisance d'hier ; on ne quitte la gêne ou l'abondance qu'en repassant par la réserve voulue."""
+    if mois < regles['mois_a_court']:
+        return -1
+    if mois > regles['mois_d_abondance']:
+        return 1
+    if (avant < 0 and mois < regles['mois_de_reserve']) or (avant > 0 and mois > regles['mois_de_reserve']):
+        return avant
+    return 0
+
+
+def _propositions_de_comptes(monde, maison, cle, regles_des_jauges, comptes):
+    """Son impôt et le train de sa cour, selon les mois de dépenses que tient son trésor (data/monnaie.toml, [ia]).
+
+    À court, elle réduit sa cour et alourdit l'impôt d'un cran au-dessus de la coutume, de deux avec une armée à
+    payer, sauf quand sa Concorde est déjà basse. Dans l'abondance, elle tient une cour plus fastueuse. Sa réserve
+    faite, elle allège l'impôt d'un cran si son pays n'est pas en paix avec lui-même. Une maison qui ne dépense rien
+    garde ses réglages.
+    """
+    from sim import jauges, monnaie
+    if monnaie.monnaie_de(monde) is None:
+        return []
+    depenses = monnaie.depenses_courantes(monde, cle, comptes)
+    if depenses <= 0:
+        return []
+    niveaux, trains = list(comptes.niveaux), list(comptes.trains)
+    niveau = monnaie.niveau_d_impot(monde, cle, comptes).id
+    train = monnaie.train_de_la_cour(monde, cle, comptes).id
+    coutume, tenue = niveaux.index(comptes.impot['par_defaut']), trains.index(comptes.cour['par_defaut'])
+    tresor = monnaie.tresor_de(monde, cle)
+    aisance = _aisance(tresor / depenses, comptes.ia, max(-1, min(1, trains.index(train) - tenue)))
+    concorde = jauges.etat(monde, cle, regles_des_jauges)['concorde']
+    crans = 0
+    if aisance < 0 and concorde > comptes.ia['concorde_basse']:
+        crans = 1 + any(a.maison == cle for a in monde.armees)
+    elif tresor / depenses >= comptes.ia['mois_de_reserve'] and concorde < regles_des_jauges.jauges['concorde']['neutre']:
+        crans = -1
+    voulus = {'niveau': niveaux[max(0, min(len(niveaux) - 1, coutume + crans))],
+              'train': trains[max(0, min(len(trains) - 1, tenue + aisance))]}
+    raison = {'regle': ('comptes_a_court', 'comptes_en_ordre', 'comptes_abondants')[1 + aisance],
+              'tresor_florins': tresor, 'depenses_florins': depenses, 'concorde': concorde}
+    return [_proposition(maison, {'type': type_, 'maison': cle, champ: voulus[champ]}, {**raison, 'avant': present})
+            for type_, champ, present in ((TYPE_FIXER_IMPOT, 'niveau', niveau), (TYPE_TENIR_LA_COUR, 'train', train))
+            if voulus[champ] != present]
+
+
+def _pieces_au_dela_de_la_reserve(monde, cle, comptes):
+    """Les pièces libres de la maison au-delà des mois de dépenses qu'elle garde ; None dans un monde sans monnaie."""
+    from sim import intentions, monnaie
+    if monnaie.monnaie_de(monde) is None:
+        return None
+    reserve = comptes.ia['mois_de_reserve'] * monnaie.depenses_courantes(monde, cle, comptes)
+    return intentions.pieces_libres(monde, cle) - reserve
 
 
 def _payable(monde, cle, geste, regles):
@@ -458,8 +515,8 @@ def _proposition_de_batiment(monde, maison, cle, types, guerre_=None):
     """Un bâtiment dans la cellule de sa capitale : le moulin, puis la caserne, la grange et le marché.
 
     Un chantier à la fois : rien tant que la maison en a un en cours ou déposé.
-    Un bâtiment qui n'est ni bâti ni déposé, que le grenier paie au-delà de la
-    réserve voulue, se propose pour sa raison, la première qui tient, dans cet
+    Un bâtiment qui n'est ni bâti ni déposé, que le grenier et le trésor paient au-delà
+    de la réserve voulue, se propose pour sa raison, la première qui tient, dans cet
     ordre (le grain nourrit tout le reste). La caserne se bâtit quand une place
     de guerre est à prendre (`guerre_` : les règles de la guerre et l'index du registre).
     Un bâtiment déjà déposé en attente arrête la maison : jamais un grenier payé
@@ -473,12 +530,16 @@ def _proposition_de_batiment(monde, maison, cle, types, guerre_=None):
     if any(isinstance(i, BatirDansUneProvince) and i.maison == cle for i in monde.intentions_en_attente):
         return None
     grenier = monde.greniers[cle].get(_constantes.MARCHANDISE_NOURRITURE, 0)
+    from sim import monnaie
+    pieces = _pieces_au_dela_de_la_reserve(monde, cle, monnaie.charger_regles())
     reserve = None
     for nature, regle in (('moulin', 'moulin_quand_le_grenier_le_permet'),
                           ('caserne', 'caserne_pour_la_guerre'),
                           ('grange', 'grange_quand_les_gens_partent'),
                           ('marche', 'marche_quand_la_province_commerce')):
         if nature not in types or batiments.verifier(monde, cle, maison.cell_id, nature, types) is not None:
+            continue
+        if pieces is not None and pieces < batiments.cout_pieces(monde, types[nature], maison.cell_id):
             continue
         if reserve is None:
             reserve = _reserve_voulue(monde, _lieux_de_la_maison(monde, cle))['reserve_voulue_kg']
@@ -674,7 +735,8 @@ def _propositions_de_guerre(monde, maison, cle, regles, par_id):
 
     La caserne achevée dans sa capitale tenue, sans armée en campagne ni levée déposée, la maison lève
     sur ses lieux de la cellule de sa capitale, chacun à sa part, autant d'hommes que son grenier en
-    nourrit au-delà de sa réserve voulue, pour la marche et `ia_jours_de_siege_voulus` jours de siège ;
+    nourrit au-delà de sa réserve voulue, pour la marche et `ia_jours_de_siege_voulus` jours de siège, et
+    que son trésor en paie `mois_de_solde` mois (data/monnaie.toml) ;
     jamais plus que son pays n'en tient, jamais moins que `ia_hommes_minimum`. La levée se vérifie par
     la règle du dépôt.
 
@@ -682,7 +744,7 @@ def _propositions_de_guerre(monde, maison, cle, regles, par_id):
     prendre. Sa capitale assiégée et elle trop faible pour la secourir, elle ne lève pas : les murs valent
     mieux. Une place au bout d'une route barrée (`_Ennemies.barrage`) n'est pas à prendre.
     """
-    from sim import guerre, rencontres
+    from sim import guerre, intentions, monnaie, rencontres
     if any(a.maison == cle for a in monde.armees) or any(
             isinstance(i, LeverArmee) and i.maison == cle for i in monde.intentions_en_attente):
         return []
@@ -702,6 +764,12 @@ def _propositions_de_guerre(monde, maison, cle, regles, par_id):
             moyens['reserve'] = _reserve_voulue(monde, _lieux_de_la_maison(monde, cle))['reserve_voulue_kg']
             moyens['au_plus'] = min(sum(n for _c, _r, n in moyens['lieux']), guerre._paysans(capitale),
                                     guerre.hommes_du_pays_maximum(monde, cle, regles, par_id))
+            if monnaie.monnaie_de(monde) is not None:
+                comptes = monnaie.charger_regles()
+                par_homme = comptes.solde['par_homme_et_par_mois'] * comptes.ia['mois_de_solde']
+                if par_homme:
+                    moyens['au_plus'] = min(moyens['au_plus'],
+                                            int(max(0.0, intentions.pieces_libres(monde, cle)) // par_homme))
         return moyens
 
     def par_homme(jours):
@@ -858,7 +926,7 @@ def decider_intentions(monde, releve, maisons=None):
     pleine = _fenetre_pleine(monde)
     t = monde.ticks_ecoules
     propositions = []
-    regles = types = guerre_ = None
+    regles = types = guerre_ = comptes = None
     # Le maître de chaque ville dessinée qui a des ruines, ou des murs percés, et cette ville.
     brulees = {lieu.maitre: cell_id for cell_id in sorted(getattr(monde, 'cites', {})) if _a_des_ruines(monde, cell_id)
                for lieu in monde.cells[cell_id].lieux if lieu.rang == 0}
@@ -903,6 +971,11 @@ def decider_intentions(monde, releve, maisons=None):
             jauge = _proposition_de_jauge(monde, maison, cle, regles)
             if jauge is not None:
                 propositions.append(jauge)
+            # Ses comptes : l'impôt en pièces et le train de sa cour.
+            if comptes is None:
+                from sim import monnaie
+                comptes = monnaie.charger_regles()
+            propositions.extend(_propositions_de_comptes(monde, maison, cle, regles, comptes))
             # La réponse à son événement à choix, après le geste de jauge du jour.
             reponse = _proposition_de_reponse(monde, maison, cle, regles)
             if reponse is not None:

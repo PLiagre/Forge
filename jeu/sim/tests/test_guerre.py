@@ -128,7 +128,7 @@ def test_les_regles_viennent_des_donnees(regles):
                               brut["siege"]["fuite_a_l_arrivee"], brut["siege"]["fuite_par_jour_de_faim"],
                               brut["ia"]["rapport_pour_secourir"])
     caserne = B.charger_types()[regles.batiment_de_levee]
-    assert caserne.modificateurs == () and caserne.pieces == 0 and caserne.un_par_cellule
+    assert caserne.modificateurs == () and caserne.pieces > 0 and caserne.un_par_cellule
     assert M.charger_donnees().grandeurs[G.GRANDEUR_LEVEE].lue
 
 
@@ -1166,9 +1166,13 @@ def test_le_devis_dit_le_prix_de_la_caserne_et_le_refus_de_son_depot(depart, reg
     # Son prix est celui du dépôt : ses journées au salaire du bourg ; sans grain, le refus du dépôt.
     cout = B.cout_kg(monde, caserne, cid)
     grenier = (monde.greniers.get(BAR) or {}).get(NOURRITURE, 0.0)
+    # Ses pièces sont au trésor de Bar : seul le grain manque.
+    florins = B.cout_pieces(monde, caserne, cid)
+    assert 0 < florins < monde.monnaie.tresors[BAR]
     # Le grain qui manque : le coût moins le grenier.
     attendu = {"nature": "caserne", "nom": caserne.nom, "cell_id": cid, "journees": caserne.journees,
-               "bras_par_jour": caserne.bras_par_jour, "cout_kg": cout, "manque_kg": cout - grenier}
+               "bras_par_jour": caserne.bras_par_jour, "cout_kg": cout, "manque_kg": cout - grenier,
+               "florins": florins, "manque_florins": 0.0}
     assert {k: v for k, v in batiment.items() if k != "refus"} == attendu and attendu["cout_kg"] > 0
     assert batiment["manque_kg"] > 0
     depot = {"type": "batir_dans_une_province", "maison": BAR, "cell": cid, "nature": "caserne"}
@@ -1185,6 +1189,9 @@ def test_le_devis_dit_le_prix_de_la_caserne_et_le_refus_de_son_depot(depart, reg
     monde.greniers[BAR][NOURRITURE] = 1.5 * cout
     manque = G.devis_des_ordres(monde, BAR)["levee"]["batiment"]["manque_kg"]
     assert manque == pytest.approx(cout / 2) and manque > 0
+    # De même pour les pièces : la caserne déposée a déjà pris les siennes.
+    monde.monnaie.tresors[BAR] = 1.5 * florins
+    assert G.devis_des_ordres(monde, BAR)["levee"]["batiment"]["manque_florins"] == pytest.approx(florins / 2)
 
 
 def test_le_pays_d_une_terre_change_a_la_chute_et_pas_sans_elle(campagne, depart):
@@ -1721,6 +1728,15 @@ def _place_de_guerre_lue(monde, cle, regles, barree=None):
     return lue
 
 
+def _hommes_payes_lus(monde, cle):
+    """Les hommes que le trésor de `cle` paie le temps que l'IA veut tenir, lus sur les données de la monnaie."""
+    from sim import monnaie
+    with open(monnaie._CHEMIN, "rb") as fichier:
+        brut = tomllib.load(fichier)
+    par_homme = brut["solde"]["par_homme_et_par_mois"] * brut["ia"]["mois_de_solde"]
+    return int(monde.monnaie.tresors.get(cle, 0.0) // par_homme)
+
+
 def _lire_guerre(monde, cle, regles):
     """La raison de la levée, lue sur le monde au tick, sans sim/ia.py : une place à secourir d'abord."""
     from sim.tests.test_monde import _reserve_lue
@@ -1728,7 +1744,8 @@ def _lire_guerre(monde, cle, regles):
     capitale = par_id[cle].cell_id
     parts = [G.levee_maximale(monde, capitale, l.rang, regles) for l in monde.cells[capitale].lieux if l.maitre == cle]
     grenier, reserve = monde.greniers[cle].get(NOURRITURE, 0), _reserve_lue(monde, cle)
-    au_plus = min(sum(parts), G._paysans(monde.cells[capitale]), _borne_lue(monde, cle, regles))
+    au_plus = min(sum(parts), G._paysans(monde.cells[capitale]), _borne_lue(monde, cle, regles),
+                  _hommes_payes_lus(monde, cle))
 
     def par_homme(jours):
         return regles.ration_kg_par_homme_par_jour * c.TICK_DURATION_DAYS * (jours + regles.ia_jours_de_siege_voulus)
