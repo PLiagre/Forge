@@ -5783,7 +5783,8 @@ rencontrent se battent, sauf si l'une se dérobe (« La rencontre »).
 | `levee.batiment` | `caserne` | le bâtiment de province qui, achevé dans la capitale, ouvre la levée |
 | `levee.part_du_pays` | 0,006 | la part des habitants de son pays qu'une maison tient sous les armes au plus |
 | `levee.hommes_maximum` | 20 000 | les hommes qu'une maison tient sous les armes au plus, si grand que soit son pays |
-| `marche.km_par_jour` | 20 | la marche d'une armée, sur les longueurs d'arête freinées par le relief |
+| `marche.km_par_jour` | 20 | la marche d'une armée en plaine |
+| `marche.relief` | plaine 1, colline 0,85, montagne 0,7, marais 0,6, haute montagne 0,5 | ce que le relief laisse de cette allure : une arête suit la plus rude de ses deux terres |
 | `vivres.ration_kg_par_homme_par_jour` | 2,5 | ce qu'un homme sous les armes mange par jour |
 | `vivres.part_prise_par_jour` | 0,05 | au plus cette part du stock du lieu, prise pour ce qui manque à la ration |
 | `siege.jours_de_faim_avant_la_chute` | 30 | les jours de faim du bourg assiégé avant qu'il tombe |
@@ -5917,8 +5918,10 @@ n'écrit rien :
    armée au monde ;
 2. **la marche** — l'armée fait `km_par_jour`, tronçon par tronçon : de son
    lieu au bourg de sa cellule (distance des places), d'une cellule à la
-   suivante (`convois._longueur_arete`, le plus court chemin terrestre posé par
-   `marcher`, égalités par `cell_id`), puis du bourg au lieu visé ; arrivée, sa
+   suivante (`guerre.longueur_de_marche` : l'arête, à l'allure que `marche.relief`
+   laisse dans la plus rude des deux terres ; un convoi de charrettes, lui, suit les
+   facteurs du transport), par le plus court chemin terrestre posé par
+   `marcher`, égalités par `cell_id`, puis du bourg au lieu visé ; arrivée, sa
    destination s'efface. Les places sont celles du chargement
    (`World.ancres_des_bourgs`) : une conquête ne déplace pas un bourg, et
    `places_du_monde` les lit aussi ;
