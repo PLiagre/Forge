@@ -148,6 +148,7 @@ def _personnes_retenues(monde) -> set:
     retenues.update(t["personne"] for places in famille.conseils.values() for t in places.values())
     retenues.update(i for d in famille.demandes for i in (d.personne, d.parti))
     retenues.update(f[champ] for f in famille.chronique for champ in ("personne", "autre"))
+    retenues.update(famille.meneurs.values())
     return retenues
 
 
@@ -302,6 +303,8 @@ def rendre_l_apanage(monde, maison):
     if rendues:
         _noter(monde, RETOUR, apanage["tronc"], defunt.id, cell_id=apanage["cell_id"], terre=apanage["terre"])
     famille.suivies = tuple(m for m in famille.suivies if m != maison)
+    # Parti en exil ou mort, il ne mène plus les armées de la maison.
+    _famille.quitter_l_armee(famille, personne=defunt.id)
     for table in (famille.lois, famille.contestations, famille.conseils):
         table.pop(maison, None)
     fiche = _vie.index_du_registre(monde)[maison]

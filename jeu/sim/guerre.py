@@ -27,6 +27,7 @@ import math
 from pathlib import Path
 
 import sim.constants as _constantes
+from sim import famille as _famille
 from sim import flux as _flux
 from sim import modificateurs as _modificateurs
 from sim import monnaie as _monnaie
@@ -707,6 +708,9 @@ def _dissoudre(monde, armee):
         panier = monde.greniers[armee.maison]
         panier[nourriture] = panier.get(nourriture, 0.0) + armee.vivres_kg
     monde.armees = [a for a in monde.armees if a.identifiant != identifiant]
+    famille = _famille.famille_de(monde)
+    if famille is not None:
+        _famille.quitter_l_armee(famille, armee=identifiant)
 
 
 # --- La place assiégée : la dette bornée, la fuite et le compte -----------------------
@@ -1195,6 +1199,7 @@ def devis_des_ordres(monde, maison, cell_id=None, regles=None) -> dict:
     tiennent ensemble, servis dans l'ordre.
     """
     from sim import batiments as _batiments, intentions as _intentions
+    from sim.gestes_de_la_famille import refus_de_mener
     from sim.siege import avis as avis_d_assaut
     regles = charger_regles() if regles is None else regles
     fiche = _maison(monde, maison)
@@ -1231,8 +1236,9 @@ def devis_des_ordres(monde, maison, cell_id=None, regles=None) -> dict:
         cible = {"cell_id": cell_id, "maitre": maitre, "declaration": {"refus": refus},
                  "defenseur": None if maitre is None else tete_du_pays(par_id, maitre),
                  "raison": None if raison is None else raison.en_document()}
-    armees = []
+    armees, famille = [], _famille.famille_de(monde)
     for armee in sorted((a for a in monde.armees if a.maison == maison), key=lambda a: a.identifiant):
+        meneur = None if famille is None else famille.personnes.get(famille.meneurs.get(armee.identifiant))
         marche = None
         if cell_id is not None:
             refus = verifier_marche(monde, maison, armee.identifiant, cell_id, 0)
@@ -1255,6 +1261,9 @@ def devis_des_ordres(monde, maison, cell_id=None, regles=None) -> dict:
             "assaut": {"refus": verifier_assaut(monde, maison, armee.identifiant), "avis": avis_d_assaut(monde, armee)},
             "renvoyer": {"refus": verifier_renvoi(monde, maison, armee.identifiant),
                          "hommes": armee.hommes, "vivres_kg": armee.vivres_kg},
+            "meneur": None if meneur is None else {"personne": meneur.id, "nom": meneur.nom},
+            "mener": {"refus": refus_de_mener(monde, maison, armee.identifiant, True)},
+            "rentrer": {"refus": refus_de_mener(monde, maison, armee.identifiant, False)},
         })
     return {"tick": monde.ticks_ecoules, "date": _constantes.date_de_tick(monde.ticks_ecoules), "maison": maison,
             "levee": levee, "cible": cible, "armees": armees}
