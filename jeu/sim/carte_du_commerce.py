@@ -31,7 +31,7 @@ def document_du_commerce(monde, places, date, maison=None) -> dict:
     moins de ses routes laisse un péage à `maison`. `places` vient de `places_du_monde`."""
     regles, etat = _negoce.charger_regles(), _negoce.negoce_de(monde)
     jour, par_terre, par_arete = _negoce.Jour(monde, regles), {}, {}
-    for courant in regles.courants:
+    for courant in _negoce.courants_du_monde(monde, regles):
         passage = etat.passages[courant.id]
         for cid in passage.chemin:
             par_terre.setdefault(cid, []).append(passage.florins)

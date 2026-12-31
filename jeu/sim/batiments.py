@@ -1,7 +1,8 @@
 """Les bâtiments de province : poser, payer, bâtir, puis poser leurs modificateurs.
 
 Un bâtiment de province (`data/batiments.toml`) se pose dans une cellule — la
-province — dont la maison tient le bourg, par l'intention
+province — dont la maison tient le bourg, elle ou son vassal quand elle est à la
+tête du pays : le prince bâtit chez les siens à ses frais, par l'intention
 `batir_dans_une_province`, du joueur depuis la carte ou de l'IA, par le même
 chemin. `World.batiments_de_province` garde ses chantiers et ses
 bâtiments ; la cible reste `cell_id`, la seule clé spatiale.
@@ -15,8 +16,14 @@ bras, le chantier attend. La pierre, le bois et les maîtres d'œuvre se paient
 en pièces, d'un coup, le jour où il s'ouvre : elles passent du trésor de la
 maison à la bourse du bourg. Achevé, il pose ses modificateurs sur sa cellule :
 le moulin récolte vraiment 10 % de grain en plus.
+
+Une province ne porte qu'un nombre de bâtiments, qui grandit quand on l'améliore,
+et qu'une spécialité : la vigne, l'alpage, la bergerie, la saline, la mine ou la
+draperie. Achevée, la spécialité ouvre un courant de marchands
+(`sim.negoce.ouvrir_un_courant`) qui porte le bien de la province au loin.
 """
 from dataclasses import dataclass, replace
+import functools
 import math
 from pathlib import Path
 
@@ -25,18 +32,43 @@ from sim import modificateurs as _modificateurs
 from sim import monnaie as _monnaie
 from sim.chantiers import salaire_journee_kg
 from sim.lecture_toml import lire_toml
+from sim.raisons import gouverne
 from sim.model import (contenus_des_paniers, ecrire_habitants_par_metier, ecrire_ouvriers_du_jour,
                        ecrire_stock_marchandise, lire_habitants_par_metier, lire_ouvriers_du_jour)
 
 _CHEMIN = Path(__file__).parents[1] / "data" / "batiments.toml"
 _CHAMPS = {"nom", "dit", "journees", "bras_par_jour", "pieces", "pieces_par_millier", "modificateurs",
-           "un_par_cellule", "genre"}
+           "un_par_cellule", "genre", "groupe", "exige", "faute", "courant"}
+_CONDITIONS = {"relief", "gisements", "terres", "littoral", "insolation_min", "habitants_du_bourg", "batiment"}
+_PLACES = ("de_base", "par_amelioration", "au_plus")
 SOURCE = "batiment"
 MILLIER = 1000
 
 
 class BatimentInvalide(ValueError):
     """Une donnée ou un geste de bâtiment que le monde refuse, avec sa raison."""
+
+
+@dataclass(frozen=True)
+class CourantOuvert:
+    """Le courant qu'un bâtiment achevé ouvre : son bien, ses florins par an et par millier d'habitants, et les places où
+    il peut se vendre (vide : celles qui reçoivent déjà ce bien)."""
+
+    sorte: str
+    florins_par_millier: float
+    marches: tuple = ()
+
+
+@dataclass(frozen=True)
+class Places:
+    """Combien de bâtiments une province porte, selon les niveaux où on l'a améliorée."""
+
+    de_base: int
+    par_amelioration: int
+    au_plus: int
+
+    def dans(self, niveau) -> int:
+        return min(self.au_plus, self.de_base + self.par_amelioration * niveau)
 
 
 @dataclass(frozen=True)
@@ -51,6 +83,10 @@ class TypeDeBatiment:
     modificateurs: tuple
     un_par_cellule: bool
     genre: str = "m"
+    groupe: str | None = None
+    exige: tuple = ()   # des conditions dont une au moins tient toute entière ; vide, toute terre convient
+    faute: str = ""     # ce qui manque à une terre où aucune ne tient
+    courant: CourantOuvert | None = None
 
 
 @dataclass(frozen=True)
@@ -94,6 +130,58 @@ def _positif(valeur, ou):
     return valeur
 
 
+def _lire_condition(brute, ou, natures) -> tuple:
+    """Une condition d'une terre, triée : `((nom, valeur), …)`."""
+    if not isinstance(brute, dict) or not brute or set(brute) - _CONDITIONS:
+        raise BatimentInvalide(f"{ou} : une de {', '.join(sorted(_CONDITIONS))} attendue ; reçu {brute!r}")
+    lues = {}
+    for nom, valeur in brute.items():
+        if nom in ("relief", "gisements", "terres"):
+            attendu = int if nom == "terres" else str
+            if not isinstance(valeur, list) or not valeur or any(type(v) is not attendu for v in valeur):
+                raise BatimentInvalide(f"{ou}.{nom} : une liste non vide attendue ; reçu {valeur!r}")
+            valeur = tuple(valeur)
+        elif nom == "littoral":
+            if not isinstance(valeur, bool):
+                raise BatimentInvalide(f"{ou}.littoral : vrai ou faux attendu")
+        elif nom == "batiment":
+            if valeur not in natures:
+                raise BatimentInvalide(f"{ou}.batiment : {valeur!r} inconnu des données")
+        else:
+            _positif(valeur, f"{ou}.{nom}")
+        lues[nom] = valeur
+    return tuple(sorted(lues.items()))
+
+
+def _lire_courant(brute, ou) -> CourantOuvert | None:
+    if brute is None:
+        return None
+    from sim import negoce
+    if not isinstance(brute, dict) or set(brute) - {"sorte", "florins_par_millier", "marches"}:
+        raise BatimentInvalide(f"{ou} : sorte, florins_par_millier, marches attendus ; reçu {brute!r}")
+    if brute.get("sorte") not in negoce.SORTES:
+        raise BatimentInvalide(f"{ou}.sorte : une de {', '.join(negoce.SORTES)} attendue ; reçu {brute.get('sorte')!r}")
+    marches, places = brute.get("marches", []), negoce.charger_regles().places
+    inconnues = [nom for nom in marches if nom not in places]
+    if not isinstance(marches, list) or inconnues:
+        raise BatimentInvalide(f"{ou}.marches : des places du négoce attendues ; reçu {inconnues or marches!r}")
+    if not marches and not any(c.sorte == brute["sorte"] for c in negoce.charger_regles().courants):
+        raise BatimentInvalide(f"{ou}.marches : aucune place ne reçoit encore {brute['sorte']!r}, dites-en une")
+    return CourantOuvert(brute["sorte"], _positif(brute.get("florins_par_millier"), f"{ou}.florins_par_millier"),
+                         tuple(marches))
+
+
+def lire_places(document) -> Places:
+    """La table `[places]` : des entiers, la première au moins 1, le plafond au moins égal à elle."""
+    brute = document.get("places")
+    if not isinstance(brute, dict) or set(brute) != set(_PLACES):
+        raise BatimentInvalide(f"places : {', '.join(_PLACES)} attendus ; reçu {brute!r}")
+    places = Places(*(_entier(brute[nom], f"places.{nom}", 0) for nom in _PLACES))
+    if places.de_base < 1 or places.au_plus < places.de_base:
+        raise BatimentInvalide(f"places : au moins une place, et le plafond au-dessus ; reçu {brute!r}")
+    return places
+
+
 def lire_types(document, modificateurs=None) -> dict:
     """Valide un document déjà lu ; chaque modificateur nommé existe et se pose sur une cellule."""
     donnees = _modificateurs.charger_donnees() if modificateurs is None else modificateurs
@@ -118,18 +206,38 @@ def lire_types(document, modificateurs=None) -> dict:
         genre = brute.get("genre", "m")
         if genre not in ("m", "f"):
             raise BatimentInvalide(f"batiments.{identifiant}.genre : « m » ou « f » attendu")
+        groupe, faute = brute.get("groupe"), brute.get("faute", "")
+        if groupe is not None and (not isinstance(groupe, str) or not groupe):
+            raise BatimentInvalide(f"batiments.{identifiant}.groupe : texte non vide attendu")
+        conditions = brute.get("exige", [])
+        if not isinstance(conditions, list) or bool(conditions) != (isinstance(faute, str) and bool(faute)):
+            raise BatimentInvalide(f"batiments.{identifiant} : `exige`, une liste, et sa `faute` vont ensemble")
+        exige = tuple(_lire_condition(c, f"batiments.{identifiant}.exige", document["batiments"]) for c in conditions)
         types[identifiant] = TypeDeBatiment(
             identifiant, nom, str(brute.get("dit", "")),
             _entier(brute.get("journees"), f"batiments.{identifiant}.journees", 1),
             _entier(brute.get("bras_par_jour"), f"batiments.{identifiant}.bras_par_jour", 1),
             _entier(brute.get("pieces"), f"batiments.{identifiant}.pieces", 0),
             _positif(brute.get("pieces_par_millier"), f"batiments.{identifiant}.pieces_par_millier"),
-            tuple(noms), un_par_cellule, genre)
+            tuple(noms), un_par_cellule, genre, groupe, exige, faute,
+            _lire_courant(brute.get("courant"), f"batiments.{identifiant}.courant"))
     return types
 
 
+@functools.lru_cache(maxsize=None)
+def _du_jeu() -> tuple:
+    """`data/batiments.toml`, lu une fois par processus : `(types, places)`."""
+    document = lire_toml(_CHEMIN)
+    return lire_types(document), lire_places(document)
+
+
 def charger_types(chemin=None) -> dict:
-    return lire_types(lire_toml(chemin if chemin is not None else _CHEMIN))
+    """nature → son type ; un dictionnaire neuf, que l'appelant peut changer."""
+    return dict(_du_jeu()[0]) if chemin is None else lire_types(lire_toml(chemin))
+
+
+def charger_places() -> Places:
+    return _du_jeu()[1]
 
 
 def journees(monde, type_, cell_id) -> int:
@@ -163,19 +271,86 @@ def pieces_disponibles(monde, maison) -> float | None:
     return None if _monnaie.monnaie_de(monde) is None else pieces_libres(monde, maison)
 
 
+def _tient(monde, cell_id, nom, valeur) -> bool:
+    """Une condition d'une terre tient-elle ? Sans la carte, une condition du terrain ne tient pas."""
+    if nom == "habitants_du_bourg":
+        return monde.cells[cell_id].lieux[0].population >= valeur
+    if nom == "batiment":
+        return any(b.cell_id == cell_id and b.nature == valeur and not b.en_chantier
+                   for b in getattr(monde, "batiments_de_province", ()))
+    if nom == "terres":
+        return cell_id in valeur
+    terrain = (getattr(monde, "carte", None) or {}).get(cell_id)
+    if terrain is None:
+        return False
+    climat = terrain.get("climat") or {}
+    if nom == "relief":
+        return terrain.get("relief") in valeur
+    if nom == "gisements":
+        return any(g["ressource"] in valeur for g in terrain.get("gisements") or ())
+    if nom == "littoral":
+        return climat.get("littoral") is valeur
+    return climat.get("insolation_annuelle_mj_m2", 0) >= valeur  # insolation_min
+
+
+def manque_a_la_terre(monde, type_, cell_id) -> str | None:
+    """Ce qui manque à la province pour ce bâtiment, ou None : une de ses conditions tient toute entière."""
+    if not type_.exige or any(all(_tient(monde, cell_id, nom, valeur) for nom, valeur in condition)
+                              for condition in type_.exige):
+        return None
+    return type_.faute
+
+
+def places_de_la_province(monde, cell_id, engages=()) -> tuple:
+    """`(bâtiments posés, commandés ou en chantier, places)` de cette province ; `engages` : les (cellule, nature) déposés."""
+    from sim.jauges import niveau_de_province
+    pris = (sum(b.cell_id == cell_id for b in getattr(monde, "batiments_de_province", ()))
+            + sum(c == cell_id for c, _nature in engages))
+    return pris, charger_places().dans(niveau_de_province(monde, cell_id))
+
+
+def _dit_d_un_autre(monde, types, cell_id, groupe, engages) -> str | None:
+    """« les vignes y sont déjà bâties » : le bâtiment du même groupe déjà posé, commandé ou en chantier ici."""
+    pose = next((b for b in getattr(monde, "batiments_de_province", ())
+                 if b.cell_id == cell_id and b.nature in types and types[b.nature].groupe == groupe), None)
+    if pose is None:
+        commande = next((n for c, n in engages if c == cell_id and n in types and types[n].groupe == groupe), None)
+        return None if commande is None else f"{types[commande].nom.lower()} : le chantier s'ouvre demain"
+    return f"{types[pose.nature].nom.lower()} : {'le chantier est ouvert' if pose.en_chantier else 'déjà en place'}"
+
+
+def bras_en_trop(monde, type_, cell_id) -> bool:
+    """Vrai si la province n'a pas les paysans qu'un jour de ce chantier demande."""
+    metiers = lire_habitants_par_metier(monde.cells[cell_id])
+    paysans = monde.cells[cell_id].population if metiers == -1 else metiers.get(_constantes.METIER_PAYSANS, 0)
+    return paysans < type_.bras_par_jour
+
+
+# Ce qui manque quand un dépôt est refusé : la terre ou la place, le grain, les pièces, les bras, ou le droit de bâtir là.
+LA_TERRE, LE_GRAIN, LES_PIECES, LES_BRAS, LE_DROIT = "terre", "grain", "pieces", "bras", "droit"
+
+
 def verifier(monde, maison, cell_id, nature, types, engages=()) -> str | None:
     """La raison du refus, ou None. `engages` : les (cellule, nature) déjà déposés par cette maison."""
+    refus = _examiner(monde, maison, cell_id, nature, types, engages)
+    return None if refus is None else refus[1]
+
+
+def _examiner(monde, maison, cell_id, nature, types, engages=()) -> tuple | None:
+    """`(ce qui manque, la raison)` du refus d'un dépôt, ou None s'il serait reçu."""
+    def non(quoi, raison):
+        return quoi, raison
     type_ = types.get(nature)
     if type_ is None:
-        return f"bâtiment inconnu : {nature!r} ({', '.join(sorted(types))})"
+        return non(LE_DROIT, f"bâtiment inconnu : {nature!r} ({', '.join(sorted(types))})")
     if not isinstance(maison, str) or not any(m.id == maison for m in monde.maisons):
-        return f"maison inconnue ou mal formée : {maison!r}"
+        return non(LE_DROIT, f"maison inconnue ou mal formée : {maison!r}")
     cellule = monde.cells.get(cell_id) if not isinstance(cell_id, bool) else None
     if cellule is None:
-        return f"cellule inconnue : {cell_id!r}"
+        return non(LE_DROIT, f"cellule inconnue : {cell_id!r}")
     bourg = next((l for l in cellule.lieux if l.rang == 0), None)
-    if bourg is None or bourg.maitre != maison:
-        return f"pas sur vos terres : le bourg de la cellule {cell_id} est à {getattr(bourg, 'maitre', None)!r}"
+    if not gouverne(monde, maison, cell_id):
+        return non(LE_DROIT, f"pas sur vos terres : le bourg de la cellule {cell_id} est à {getattr(bourg, 'maitre', None)!r}")
     if type_.un_par_cellule:
         deja = next((b for b in getattr(monde, "batiments_de_province", ())
                      if b.cell_id == cell_id and b.nature == nature), None)
@@ -184,18 +359,28 @@ def verifier(monde, maison, cell_id, nature, types, engages=()) -> str | None:
             seul, il, e = ("une seule", "elle", "e") if type_.genre == "f" else ("un seul", "il", "")
             ou_en = (f"commandé{e}, le chantier s'ouvre demain" if deja is None
                      else "en chantier" if deja.en_chantier else f"bâti{e}")
-            return f"{seul} {type_.nom.lower()} par province : {il} est déjà {ou_en}"
+            return non(LA_TERRE, f"{seul} {type_.nom.lower()} par province : {il} est déjà {ou_en}")
+    if type_.groupe is not None:
+        autre = _dit_d_un_autre(monde, types, cell_id, type_.groupe, engages)
+        if autre is not None:
+            return non(LA_TERRE, f"une seule spécialité par province ; {autre}")
+    faute = manque_a_la_terre(monde, type_, cell_id)
+    if faute is not None:
+        return non(LA_TERRE, faute)
+    pris, places = places_de_la_province(monde, cell_id, engages)
+    if pris >= places:
+        return non(LA_TERRE, f"plus de place : {pris} bâtiments sur {places} ; améliorer la province en ouvre d'autres")
     cout = cout_kg(monde, type_, cell_id)
     disponible = grain_disponible_kg(monde, maison, types, engages)
     if disponible < cout:
-        return f"grenier insuffisant : {cout:g} kg de grain demandés, {disponible:g} kg disponibles"
+        return non(LE_GRAIN, f"grenier insuffisant : {cout:g} kg de grain demandés, {disponible:g} kg disponibles")
     prix, pieces = cout_pieces(monde, type_, cell_id), pieces_disponibles(monde, maison)
     if pieces is not None and pieces < prix:
-        return _monnaie.refus_faute_de_pieces(prix, pieces)
-    metiers = lire_habitants_par_metier(cellule)
-    paysans = cellule.population if metiers == -1 else metiers.get(_constantes.METIER_PAYSANS, 0)
-    if paysans < type_.bras_par_jour:
-        return f"pas assez de bras : {type_.bras_par_jour} paysans par jour demandés, {paysans} dans la cellule"
+        return non(LES_PIECES, _monnaie.refus_faute_de_pieces(prix, pieces))
+    if bras_en_trop(monde, type_, cell_id):
+        metiers = lire_habitants_par_metier(cellule)
+        paysans = cellule.population if metiers == -1 else metiers.get(_constantes.METIER_PAYSANS, 0)
+        return non(LES_BRAS, f"pas assez de bras : {type_.bras_par_jour} paysans par jour demandés, {paysans} dans la cellule")
     return None
 
 
@@ -205,7 +390,8 @@ def devis(monde, maison, cell_id, nature, types=None) -> dict:
     Les journées et le grain sont ceux que `poser` et `verifier` comptent (durée et coût modifiés compris) ; le
     refus est celui de `verifier` avec les bâtiments déjà déposés par la maison, sans parcelle ; `manque_kg` est le
     grain qui manque au grenier pour ce dépôt (0 s'il n'en manque pas), `florins` les pièces qu'il coûte le jour où
-    il s'ouvre et `manque_florins` celles qui manquent au trésor. Rien n'est écrit.
+    il s'ouvre et `manque_florins` celles qui manquent au trésor ; `manque` dit ce que le refus nomme (`LA_TERRE`…).
+    Rien n'est écrit.
     """
     from sim.intentions import batiments_engages
     types = charger_types() if types is None else types
@@ -217,7 +403,7 @@ def devis(monde, maison, cell_id, nature, types=None) -> dict:
             "bras_par_jour": type_.bras_par_jour, "cout_kg": cout,
             "manque_kg": max(0.0, cout - grain_disponible_kg(monde, maison, types, engages)),
             "florins": prix, "manque_florins": 0.0 if pieces is None else max(0.0, prix - pieces),
-            "refus": verifier(monde, maison, cell_id, nature, types, engages)}
+            **dict(zip(("manque", "refus"), _examiner(monde, maison, cell_id, nature, types, engages) or (None, None)))}
 
 
 def poser(monde, maison, cell_id, nature, types=None, parcelle=None) -> BatimentDeProvince:
@@ -280,7 +466,7 @@ def avancer(monde, types=None):
         return
     types = charger_types() if types is None else types
     donnees = _modificateurs.charger_donnees()
-    nouveaux = {b.identifiant: b for b in monde.batiments_de_province}
+    nouveaux, ouverts = {b.identifiant: b for b in monde.batiments_de_province}, []
     from sim.guerre import places_assiegees
     assiegees = places_assiegees(monde)
     for batiment in sorted(chantiers, key=lambda b: b.identifiant):
@@ -299,7 +485,21 @@ def avancer(monde, types=None):
             for identifiant in types[batiment.nature].modificateurs:
                 _modificateurs.poser(monde, identifiant, nouveaux[batiment.identifiant].source,
                                      {"cellule": batiment.cell_id}, donnees)
+            if types[batiment.nature].courant is not None:
+                ouverts.append((nouveaux[batiment.identifiant], types[batiment.nature]))
     monde.batiments_de_province = [nouveaux[i] for i in sorted(nouveaux)]
+    if ouverts:
+        from sim import negoce
+        for batiment, type_ in ouverts:
+            negoce.ouvrir_un_courant(monde, batiment.source, type_.courant, batiment.cell_id)
+
+
+def specialite_de_la_province(monde, cell_id, types=None):
+    """La spécialité achevée de cette province : son bâtiment, ou None."""
+    types = charger_types() if types is None else types
+    return next((b for b in getattr(monde, "batiments_de_province", ())
+                 if b.cell_id == cell_id and not b.en_chantier and b.nature in types
+                 and types[b.nature].courant is not None), None)
 
 
 def journees_restantes(monde, maison) -> dict:

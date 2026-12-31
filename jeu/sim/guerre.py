@@ -960,10 +960,12 @@ def transmettre(monde, cell_id, ancien, maison, rangs=None) -> list:
     for rang in rangs:
         ecrire_maitre(cellule.lieux[rang], maison)
     changer_de_maitre(monde, cell_id, rangs, maison)
-    # Les bâtiments et chantiers de province de l'ancien maître dans la cellule passent au nouveau.
+    # Les bâtiments et chantiers de province suivent le bourg, même payés par un autre ; sinon, ceux de l'ancien maître
+    # passent au nouveau quand il ne garde rien.
     if avec_le_bourg or rangs == siens:
-        monde.batiments_de_province = [replace(b, maison=maison) if b.cell_id == cell_id and b.maison == ancien
-                                       else b for b in monde.batiments_de_province]
+        monde.batiments_de_province = [replace(b, maison=maison)
+                                       if b.cell_id == cell_id and (avec_le_bourg or b.maison == ancien) else b
+                                       for b in monde.batiments_de_province]
     if avec_le_bourg:
         from sim.cite import changer_de_maitre as remettre_la_cite
         from sim.consignes import oublier

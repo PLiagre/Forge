@@ -30,6 +30,7 @@ TYPE_TRACER_ENCEINTE = "tracer_enceinte"
 TYPE_DEPENSER_JAUGE = "depenser_jauge"
 TYPE_BATIR_DANS_UNE_PROVINCE = "batir_dans_une_province"
 TYPE_AMELIORER_UNE_PROVINCE = "ameliorer_une_province"
+TYPE_ACCOMPLIR_MISSION = "accomplir_mission"
 TYPE_FERMER_UNE_PROVINCE = "fermer_une_province"
 TYPE_REPONDRE_EVENEMENT = "repondre_evenement"
 TYPE_DECLARER_GUERRE = "declarer_guerre"
@@ -106,6 +107,7 @@ CHAMPS_OBLIGATOIRES = {
     TYPE_SE_DEROBER: ("type", "maison", "bataille"),
     TYPE_ORDONNER_AUX_TROUPES: ("type", "maison", "bataille", "ordres"),
     TYPE_CONFIER_BATAILLE: ("type", "maison", "bataille", "confiee"),
+    TYPE_ACCOMPLIR_MISSION: ("type", "maison", "mission"),
     **_economie.CHAMPS,
 }
 
@@ -368,6 +370,33 @@ class AmeliorerUneProvince:
         """Dépense la Plume, monte le niveau de la cellule et pose son modificateur (sim.jauges), au tick suivant le dépôt."""
         from sim import jauges
         jauges.appliquer_amelioration(monde, self.maison, self.cell_id)
+
+
+@dataclass(frozen=True)
+class AccomplirMission:
+    maison: str
+    mission: str
+
+    def appliquer(self, monde):
+        """Prend la mission et donne sa récompense (sim.missions), si ses buts tiennent encore ce jour-là."""
+        from sim import missions
+        missions.accomplir(monde, self.maison, self.mission)
+
+
+def _accomplir_mission(monde, intention):
+    """Une mission dont les buts sont atteints, refusée avec sa raison sinon ; un seul dépôt par mission."""
+    from sim import missions
+    from sim.diplomatie import Lecture
+    maison, mission = intention["maison"], intention["mission"]
+    raison = missions.verifier(Lecture(monde), maison, mission)
+    if raison is None and any(isinstance(i, AccomplirMission) and (i.maison, i.mission) == (maison, mission)
+                              for i in monde.intentions_en_attente):
+        raison = "cette mission est déjà prise : sa récompense arrive demain"
+    if raison is not None:
+        raise IntentionRefusee(raison)
+    prise = AccomplirMission(maison, mission)
+    monde.intentions_en_attente.append(prise)
+    return prise
 
 
 def _ameliorer_une_province(monde, intention):
@@ -1356,6 +1385,8 @@ def recevoir_intention(monde, intention):
         return _batir_dans_une_province(monde, intention)
     if type_intention == TYPE_AMELIORER_UNE_PROVINCE:
         return _ameliorer_une_province(monde, intention)
+    if type_intention == TYPE_ACCOMPLIR_MISSION:
+        return _accomplir_mission(monde, intention)
     if type_intention == TYPE_FERMER_UNE_PROVINCE:
         return _fermer_une_province(monde, intention)
     if type_intention in _TYPES_DE_GUERRE:

@@ -314,6 +314,14 @@ def tete_du_pays(par_id, maison) -> str:
     return _tete(par_id, lignee_du_registre(par_id, maison))
 
 
+def gouverne(monde, maison, cell_id, par_id=None) -> bool:
+    """Vrai si cette maison commande la province : elle en tient le bourg, ou son vassal, elle étant à la tête du pays."""
+    maitre = next((lieu.maitre for lieu in monde.cells[cell_id].lieux if lieu.rang == 0), None)
+    if maitre is None or maison is None:
+        return False
+    return maitre == maison or tete_du_pays(index_des_maisons(monde) if par_id is None else par_id, maitre) == maison
+
+
 def camps(guerre) -> tuple:
     """`(les maisons du côté de l'agresseur, celles du côté du défenseur)`, la tête de chaque camp la première,
     puis ses alliés dans l'ordre de leur entrée."""

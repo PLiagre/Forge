@@ -27,8 +27,8 @@ from sim.guerre import ecrire_nombre
 NORMAL, BON, MAUVAIS, ATTENTION, SOURD, TITRE = "normal", "bon", "mauvais", "attention", "sourd", "titre"
 TONS = (NORMAL, BON, MAUVAIS, ATTENTION, SOURD, TITRE)
 # Une liste de rangées ; la grande mesure d'une page ; un réglage dont une seule rangée vaut.
-LISTE, MESURE, REGLAGE = "liste", "mesure", "reglage"
-FORMES = (LISTE, MESURE, REGLAGE)
+LISTE, MESURE, REGLAGE, ARBRE = "liste", "mesure", "reglage", "arbre"
+FORMES = (LISTE, MESURE, REGLAGE, ARBRE)
 # Où mène un clic : une autre page servie, une terre de la carte, la paix à proposer à un pays, une décision, un volet de
 # l'écran.
 UNE_PAGE, UNE_TERRE, LA_PAIX, UNE_DECISION, UN_VOLET = "page", "terre", "paix", "decision", "volet"
@@ -45,9 +45,10 @@ _ICONES_DES_GRANDEURS = {
     "recolte": "BarreDuPays/grain", "prelevement": "BarreDuPays/tresor", "natalite": "Grandeurs/berceau",
     "mortalite": "Grandeurs/tombe", "mort_ordinaire": "Grandeurs/tombe", "departs": "Grandeurs/baluchon",
     "cout_chantier": "AlertesEtOrdres/chantier", "duree_chantier": "AlertesEtOrdres/sablier", "commerce": "Cabinet/charrette",
-    "levee": "BarreDuPays/hommes", "siege": "AlertesEtOrdres/siege"}
+    "levee": "BarreDuPays/hommes", "siege": "AlertesEtOrdres/siege", "impot": "Tresor/impot", "voyage": "Cabinet/chemins",
+    "ventes": "Commerce/balance"}
 # Les grandeurs dont le pays gagne à ce qu'elles baissent.
-_MIEUX_BASSES = frozenset({"departs", "mortalite", "mort_ordinaire", "cout_chantier", "duree_chantier"})
+_MIEUX_BASSES = frozenset({"departs", "mortalite", "mort_ordinaire", "cout_chantier", "duree_chantier", "voyage"})
 _POUR_CENT = 100
 
 
@@ -136,11 +137,16 @@ def geste(nom, icone, intention=None, *, libelle=None, refus=None, engage=False,
 
 
 def rangee(cle, nom, *cases, icone=None, ecu=None, ton=NORMAL, part=None, infobulle=None, mene=None, agir=None, gestes=(),
-           choisie=False) -> dict:
-    """`part` : ce qui est rempli d'une jauge, de 0 à 1, au ton de la rangée. `agir` : le geste que fait un clic."""
+           choisie=False, place=None) -> dict:
+    """`part` : ce qui est rempli d'une jauge, de 0 à 1, au ton de la rangée. `agir` : le geste que fait un clic. `place` :
+    dans une section en arbre, sa colonne, sa ligne et les clés des rangées dont elle descend."""
     return {"cle": cle, "icone": icone, "ecu": ecu, "nom": nom, "ton": ton, "cases": list(cases), "part": part,
             "bulle": bulle(nom) if infobulle is None else infobulle, "vers": mene, "agir": agir, "gestes": list(gestes),
-            "choisie": choisie}
+            "choisie": choisie, "place": place}
+
+
+def place_dans_l_arbre(colonne, ligne, apres=()) -> dict:
+    return {"colonne": colonne, "ligne": ligne, "apres": list(apres)}
 
 
 def section(titre, rangees=(), *, droite=None, vide=None, forme=LISTE, gestes=()) -> dict:
@@ -203,8 +209,8 @@ class Lecteur:
 
 
 def _pages() -> dict:
-    from sim import dette_servie, diplomatie_servie, negoce_servi, tresor_servi
-    return {**tresor_servi.PAGES, **negoce_servi.PAGES, **dette_servie.PAGES, **diplomatie_servie.PAGES}
+    from sim import dette_servie, diplomatie_servie, missions_servies, negoce_servi, tresor_servi
+    return {**tresor_servi.PAGES, **negoce_servi.PAGES, **dette_servie.PAGES, **diplomatie_servie.PAGES, **missions_servies.PAGES}
 
 
 def noms_des_pages() -> tuple:

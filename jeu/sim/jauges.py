@@ -464,7 +464,8 @@ def verifier_amelioration(monde, maison_id, cell_id, regles, gestes=(), cellules
         return f"cellule inconnue : {cell_id!r}"
     if registre:
         bourg = next((lieu for lieu in cellule.lieux if lieu.rang == 0), None)
-        if bourg is None or bourg.maitre != maison_id:
+        from sim.raisons import gouverne
+        if not gouverne(monde, maison_id, cell_id):
             return f"pas sur vos terres : le bourg de la cellule {cell_id} est à {getattr(bourg, 'maitre', None)!r}"
     reserve = regles.amelioration["reserve"]
     disponible = (etat(monde, maison_id, regles)[reserve]
