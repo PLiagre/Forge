@@ -32,7 +32,7 @@ namespace Forge.Pont
     // Ce que la province peut porter de bâtiments, et ce qu'elle en porte déjà.
     public sealed class PlacesABatir { public long Prises, Toutes; }
     // Où part ce que fait une spécialité, et ce que ses marchands en vendent.
-    public sealed class VenteLue { public string Marche; public double FlorinsParAn; }
+    public sealed class VenteLue { public string Marche; public double FlorinsParAn, AuTresor; }
     // `CoutKg`, `Florins` et `Jours` ne sont servis que d'un bâtiment absent, à la maison du joueur ; le travail, que d'un chantier ou d'un bâtiment bâti. `Groupe` : nul d'un bâtiment
     // ordinaire ; `Bien` : ce que fait une spécialité ; `Vente` : nulle tant que rien ne s'en vendrait.
     public sealed class BatimentServi
@@ -113,7 +113,7 @@ namespace Forge.Pont
             return p;
         }
 
-        static VenteLue Vente(Dictionary<string, object> o, string c) => new VenteLue { Marche = Texte(o, c + ".marche"), FlorinsParAn = Kilos(o, c + ".florins_par_an") };
+        static VenteLue Vente(Dictionary<string, object> o, string c) => new VenteLue { Marche = Texte(o, c + ".marche"), FlorinsParAn = Kilos(o, c + ".florins_par_an"), AuTresor = Kilos(o, c + ".au_tresor") };
         static EffetServi Effet(Dictionary<string, object> o, string c) => new EffetServi { Nom = Texte(o, c + ".nom"), Cle = Texte(o, c + ".grandeur"), Grandeur = Texte(o, c + ".grandeur_nom"), Valeur = Nombre(o, c + ".valeur") };
         static long Compte(Dictionary<string, object> o, string chemin) => ServiceLocal.Entier(o, chemin, 0);
         static long? CompteOuNul(Dictionary<string, object> o, string chemin) => Nul(o, chemin) ? (long?)null : Compte(o, chemin);

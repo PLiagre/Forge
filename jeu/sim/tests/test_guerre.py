@@ -1199,13 +1199,13 @@ def test_le_devis_dit_le_prix_de_la_caserne_et_le_refus_de_son_depot(depart, reg
     # Son prix est celui du dépôt : ses journées au salaire du bourg ; sans grain, le refus du dépôt.
     cout = B.cout_kg(monde, caserne, cid)
     grenier = (monde.greniers.get(BAR) or {}).get(NOURRITURE, 0.0)
-    # Ses pièces sont au trésor de Bar : seul le grain manque.
+    # Ses pièces sont au trésor de Bar : seul le grain manque, et le devis le dit.
     florins = B.cout_pieces(monde, caserne, cid)
     assert 0 < florins < monde.monnaie.tresors[BAR]
     # Le grain qui manque : le coût moins le grenier.
     attendu = {"nature": "caserne", "nom": caserne.nom, "cell_id": cid, "journees": caserne.journees,
                "bras_par_jour": caserne.bras_par_jour, "cout_kg": cout, "manque_kg": cout - grenier,
-               "florins": florins, "manque_florins": 0.0}
+               "florins": florins, "manque_florins": 0.0, "manque": B.LE_GRAIN}
     assert {k: v for k, v in batiment.items() if k != "refus"} == attendu and attendu["cout_kg"] > 0
     assert batiment["manque_kg"] > 0
     depot = {"type": "batir_dans_une_province", "maison": BAR, "cell": cid, "nature": "caserne"}

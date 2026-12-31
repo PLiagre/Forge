@@ -465,6 +465,23 @@ def _lever_l_impot(monde, etat, regles) -> None:
                 envoyer(etat, monde.ticks_ecoules + jours - 1, noms[indice], IMPOT, pieces)
 
 
+def impot_d_une_rente(monde, maison, cell_id, rang, pieces_par_an, regles=None) -> float:
+    """Ce que la maison tirerait, la première année, de pièces qui entrent mois après mois dans la bourse d'un lieu : l'impôt
+    de son maître au niveau du jour, dont chaque vassal laisse sa part au-dessus de lui. Rien si le lieu n'est pas de son pays."""
+    from sim.raisons import chaine, index_des_maisons
+    regles = charger_regles() if regles is None else regles
+    lignee = chaine(monde, index_des_maisons(monde), monde.cells[cell_id].lieux[rang].maitre)
+    if maison not in lignee:
+        return 0.0
+    taux = min(1, niveau_d_impot(monde, lignee[0], regles).par_mois * _facteurs_de_l_impot(monde).get((cell_id, rang), 1))
+    bourse = leve = 0.0
+    for _mois in range(round(1 / part_du_mois())):
+        bourse += pieces_par_an * part_du_mois()
+        leve += bourse * taux
+        bourse -= bourse * taux
+    return leve * regles.impot["part_due_au_suzerain"] ** lignee.index(maison)
+
+
 def recettes_ordinaires(etat, maison) -> float:
     """Ce que le dernier mois fini a rapporté à la maison de recettes qui reviennent, la part du suzerain ôtée."""
     clos = etat.comptes.get(maison, {}).get(CLOS, {})

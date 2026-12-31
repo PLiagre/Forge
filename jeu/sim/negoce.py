@@ -65,7 +65,7 @@ class Place:
 @dataclass(frozen=True)
 class Courant:
     """Ce que des marchands portent d'une place à une autre ; `florins_par_an` : ce qui s'en vendrait si la route ne
-    coûtait rien."""
+    coûtait rien. `rang` : le lieu des vendeurs, 0 pour le bourg."""
 
     id: str
     nom: str
@@ -73,6 +73,7 @@ class Courant:
     de: int
     a: int
     florins_par_an: float
+    rang: int = 0
 
 
 @dataclass(frozen=True)
@@ -248,7 +249,7 @@ def lire_regles(document) -> Regles:
         if de == a or any(c.id == brut["id"] for c in courants):
             _refuser(ou, "un courant neuf entre deux places", brut)
         courants.append(Courant(brut["id"], _texte(brut["nom"], f"{ou}.nom"), brut["sorte"], de, a,
-                                _nombre(brut["florins_par_an"], f"{ou}.florins_par_an")))
+                                _nombre(brut["florins_par_an"], f"{ou}.florins_par_an"), places[brut["de"]].rang))
     tenues = tuple(_place(places, _champs(f, ("place",), "foires.tenues")["place"], "foires.tenues")
                    for f in document["foires"]["tenues"])
     return Regles(**{section: document[section] for section in _SECTIONS}, niveaux=niveaux, places=places,
@@ -549,13 +550,12 @@ def _livrer(jour, courant, passage) -> None:
     passage.peages = {pays: pieces * permis for pays, pieces in passage.peages.items()}
     garde = 1 - passage.florins * par_florin / fortune
     etat.bourses[courant.a] = [pieces * garde for pieces in acheteurs]
-    vendeurs = rang_de_la_place(jour.regles, courant.de)
-    etat.bourses[courant.de][vendeurs] += passage.florins * aux_vendeurs
+    etat.bourses[courant.de][courant.rang] += passage.florins * aux_vendeurs
     for cid, rang, part in en_route:
         if etat.bourses.get(cid):
             etat.bourses[cid][rang] += passage.florins * part
         else:
-            etat.bourses[courant.de][vendeurs] += passage.florins * part
+            etat.bourses[courant.de][courant.rang] += passage.florins * part
     par_cellule = monde.routes_des_lieux.par_cellule
     for de, a in zip(passage.chemin, passage.chemin[1:]):
         pays = jour.tenants.get(a)
@@ -600,8 +600,8 @@ def debouche(jour, cell_id, bien) -> tuple | None:
 
 
 def ouvrir_un_courant(monde, identifiant, bien, cell_id) -> None:
-    """La province vend désormais son bien au loin : un courant de plus, qui partira chaque mois à son jour. Ses florins
-    suivent ses habitants, comme ceux des autres."""
+    """Le bourg vend désormais au loin le bien de sa province : un courant de plus, qui partira chaque mois à son jour. Ses
+    florins suivent ses habitants, comme ceux des autres."""
     etat = negoce_de(monde)
     if etat is None:
         return

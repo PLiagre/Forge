@@ -126,7 +126,7 @@ def _document_des_batiments(monde, maison, cell_id, tenue, donnees) -> list:
             "travail_fourni": None if bati is None else bati.travail_fourni,
             "cout_kg": None, "florins": None, "jours": None, "refus": None,
             "groupe": type_.groupe, "bien": None if type_.courant is None else _negoce.NOMS_DES_BIENS[type_.courant.sorte],
-            "vente": None if bati is None else _vente_en_cours(monde, bati),
+            "vente": None if bati is None else _vente_en_cours(monde, maison, bati),
         }
         if etat == ABSENT and maison is not None:
             devis = _batiments.devis(monde, maison, cell_id, nature, types)
@@ -137,25 +137,29 @@ def _document_des_batiments(monde, maison, cell_id, tenue, donnees) -> list:
             if (type_.courant is not None and commande and libre and _negoce.negoce_de(monde) is not None
                     and _batiments.manque_a_la_terre(monde, type_, cell_id) is None):
                 jour = _negoce.Jour(monde, _negoce.charger_regles()) if jour is None else jour
-                document["vente"] = _vente(*(_negoce.debouche(jour, cell_id, type_.courant) or (None, 0.0)))
+                document["vente"] = _vente(monde, maison, cell_id, *(_negoce.debouche(jour, cell_id, type_.courant) or (None, 0.0)))
         documents.append(document)
     return documents
 
 
-def _vente(marche, florins_par_an) -> dict | None:
-    """Où une spécialité se vend, et pour combien ; `None` sans marché."""
+def _vente(monde, maison, cell_id, marche, florins_par_an) -> dict | None:
+    """Où une spécialité se vend, pour combien, et ce que l'impôt en porterait en un an au trésor de la maison, sur la part
+    que les vendeurs gardent ; `None` sans marché."""
     if marche is None:
         return None
-    return {"marche": next(p.nom for p in _negoce.charger_regles().places.values() if p.cell_id == marche), "florins_par_an": florins_par_an}
+    regles = _negoce.charger_regles()
+    gardes = florins_par_an * (1 - regles.commerce["retour"])
+    return {"marche": next(p.nom for p in regles.places.values() if p.cell_id == marche), "florins_par_an": florins_par_an,
+            "au_tresor": _monnaie.impot_d_une_rente(monde, maison, cell_id, 0, gardes)}
 
 
-def _vente_en_cours(monde, batiment) -> dict | None:
+def _vente_en_cours(monde, maison, batiment) -> dict | None:
     """Ce que vend une spécialité achevée, au dernier départ de ses marchands ; `None` d'un autre bâtiment ou d'un chantier."""
     etat = _negoce.negoce_de(monde)
     courant = None if etat is None else next((c for c in etat.ouverts if c.id == batiment.source), None)
     if courant is None:
         return None
-    return _vente(courant.a, etat.passages[courant.id].florins / _monnaie.part_du_mois())
+    return _vente(monde, maison, courant.de, courant.a, etat.passages[courant.id].florins / _monnaie.part_du_mois())
 
 
 def _amelioration(monde, maison, cell_id, tenue, donnees) -> dict:

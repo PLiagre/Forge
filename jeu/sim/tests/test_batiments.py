@@ -1112,6 +1112,22 @@ def test_une_specialite_achevee_ouvre_un_courant_de_marchands(depart):
     assert MO.total(monde.monnaie) == pytest.approx(avant, abs=1e-3)
 
 
+def test_le_bourg_vend_la_specialite_de_sa_province_meme_quand_la_grande_place_est_ailleurs(depart):
+    from sim import negoce as N
+    monde, regles, province = _comble(copy.deepcopy(depart)), N.charger_regles(), 10434
+    place = regles.par_terre[province].rang
+    assert place != 0, "échantillon changé : la place de Genève est au bourg de sa province"
+    B.poser(monde, SAVOIE, province, "alpage")
+    _achever(monde, province)
+    [courant] = monde.negoce.ouverts
+    avant = list(monde.monnaie.bourses[province])
+    N._livrer(N.Jour(monde, regles), courant, monde.negoce.passages[courant.id])
+    gagne = [apres - pieces for apres, pieces in zip(monde.monnaie.bourses[province], avant)]
+    assert gagne[0] > 0 == gagne[place]
+    # Les courants des données partent de leur place.
+    assert {c.rang for c in regles.courants if c.de == province} == {place}
+
+
 def test_un_batiment_ordinaire_n_ouvre_aucun_courant(depart):
     monde = _comble(copy.deepcopy(depart))
     B.poser(monde, SAVOIE, CHAMBERY, "halle")

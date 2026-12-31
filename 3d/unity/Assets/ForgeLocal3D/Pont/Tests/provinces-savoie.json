@@ -279,6 +279,7 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
+     "au_tresor": 385.255405,
      "florins_par_an": 12920.43615,
      "marche": "Berne"
     }
@@ -298,6 +299,7 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
+     "au_tresor": 349.258613,
      "florins_par_an": 11713.2,
      "marche": "Genève"
     }
@@ -317,6 +319,7 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
+     "au_tresor": 246.882931,
      "florins_par_an": 8279.793379,
      "marche": "Milan"
     }
@@ -336,6 +339,7 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
+     "au_tresor": 436.573266,
      "florins_par_an": 14641.5,
      "marche": "Genève"
     }
@@ -355,6 +359,7 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
+     "au_tresor": 509.335477,
      "florins_par_an": 17081.75,
      "marche": "Genève"
     }
@@ -871,6 +876,7 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
+     "au_tresor": 385.255405,
      "florins_par_an": 12920.43615,
      "marche": "Berne"
     }
@@ -890,6 +896,7 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
+     "au_tresor": 349.258613,
      "florins_par_an": 11713.2,
      "marche": "Genève"
     }
@@ -909,6 +916,7 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
+     "au_tresor": 246.882931,
      "florins_par_an": 8279.793379,
      "marche": "Milan"
     }
@@ -928,6 +936,7 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
+     "au_tresor": 436.573266,
      "florins_par_an": 14641.5,
      "marche": "Genève"
     }
@@ -947,6 +956,7 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
+     "au_tresor": 509.335477,
      "florins_par_an": 17081.75,
      "marche": "Genève"
     }
@@ -1454,6 +1464,7 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
+     "au_tresor": 385.255405,
      "florins_par_an": 12920.43615,
      "marche": "Berne"
     }
@@ -1473,6 +1484,7 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
+     "au_tresor": 349.258613,
      "florins_par_an": 11713.2,
      "marche": "Genève"
     }
@@ -1492,6 +1504,7 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
+     "au_tresor": 246.882931,
      "florins_par_an": 8279.793379,
      "marche": "Milan"
     }
@@ -1511,6 +1524,7 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
+     "au_tresor": 436.573266,
      "florins_par_an": 14641.5,
      "marche": "Genève"
     }
@@ -1530,6 +1544,7 @@
     "travail_fourni": null,
     "travail_requis": null,
     "vente": {
+     "au_tresor": 509.335477,
      "florins_par_an": 17081.75,
      "marche": "Genève"
     }
@@ -3575,6 +3590,7 @@
     "travail_fourni": 2500,
     "travail_requis": 2500,
     "vente": {
+     "au_tresor": 76.129107,
      "florins_par_an": 10212.666782,
      "marche": "Lyon"
     }

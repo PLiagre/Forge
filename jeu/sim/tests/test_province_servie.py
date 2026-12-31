@@ -22,7 +22,7 @@ from sim.tests.test_monde import requete_service
 from sim.world import World
 
 NOURRITURE = c.MARCHANDISE_NOURRITURE
-SAVOIE, CHAMBERY = "grande-12", 10433
+SAVOIE, CHAMBERY, TERRE_DE_GENEVE = "grande-12", 10433, 10434
 FIGEES = Path(__file__).parents[3] / "3d/unity/Assets/ForgeLocal3D/Pont/Tests"
 FIGEE = "provinces-savoie.json"
 JOURS = 12
@@ -292,7 +292,7 @@ def figer():
 
 
 def test_une_specialite_dit_ou_elle_se_vendrait_et_ce_qu_elle_rapporterait(joue, noms):
-    from sim import negoce as N
+    from sim import monnaie as O, negoce as N
     monde, types = _riche(copy.deepcopy(joue)), B.charger_types()
 
     def ventes(cell_id=CHAMBERY, maison=SAVOIE):
@@ -303,10 +303,26 @@ def test_une_specialite_dit_ou_elle_se_vendrait_et_ce_qu_elle_rapporterait(joue,
     assert offertes and {n for n, vente in lues.items() if vente is not None} == offertes
     for nature in offertes:
         marche, florins = N.debouche(jour, CHAMBERY, types[nature].courant)
-        assert lues[nature] == {"marche": N.charger_regles().par_terre[marche].nom, "florins_par_an": florins} and florins > 0
+        assert (lues[nature]["marche"], lues[nature]["florins_par_an"]) == (N.charger_regles().par_terre[marche].nom, florins) and florins > 0
     # Chez un autre, ou sans maison, rien ne se propose.
     france = next(m.cell_id for m in monde.maisons if m.id == "grande-3")
     assert not any(ventes(france).values()) and not any(ventes(CHAMBERY, None).values())
+    # Le trésor n'en touche que l'impôt : rien sans impôt, moins du double quand il double, jamais plus que ce que les vendeurs gardent.
+    niveaux, au_tresor = O.charger_regles().niveaux, {}
+    for niveau in niveaux.values():
+        monde.monnaie.impots[SAVOIE] = niveau.id
+        au_tresor[niveau.par_mois] = {nature: vente["au_tresor"] for nature, vente in ventes().items() if vente}
+    monde.monnaie.impots.clear()
+    leger = min(taux for taux in au_tresor if taux)
+    assert set(au_tresor[0].values()) == {0} and 2 * leger in au_tresor
+    for nature, florins in au_tresor[leger].items():
+        assert 0 < florins < au_tresor[2 * leger][nature] < 2 * florins < lues[nature]["florins_par_an"] * (1 - N.charger_regles().commerce["retour"])
+    # Chez un vassal, l'impôt est à lui, et le prince en a sa part ; un étranger n'en a rien.
+    maitre = monde.cells[TERRE_DE_GENEVE].lieux[0].maitre
+    assert maitre != SAVOIE
+    rente = {maison: O.impot_d_une_rente(monde, maison, TERRE_DE_GENEVE, 0, 1000) for maison in (maitre, SAVOIE, "grande-3")}
+    assert rente[maitre] > 0 == rente["grande-3"]
+    assert rente[SAVOIE] == pytest.approx(rente[maitre] * O.charger_regles().impot["part_due_au_suzerain"])
     # Bâtie, elle dit ce qu'elle vend ; les autres, que la province ne peut plus avoir, ne disent plus rien.
     promis = lues["vignoble"]
     _achever(monde, CHAMBERY, "vignoble")

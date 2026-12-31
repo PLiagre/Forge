@@ -522,9 +522,14 @@ def _place_de_guerre(monde, maison, cle, regles, par_id, lecture=None, barree=No
             'maitre': maitre, 'cible': cible, 'raison': None if rivaux is None else rivaux[cible]}
 
 
+def _batit_deja(monde, cle) -> bool:
+    """Un chantier de province à la fois : elle en a un en cours, ou déposé pour demain."""
+    return (any(b.en_chantier and b.maison == cle for b in getattr(monde, 'batiments_de_province', ()))
+            or any(isinstance(i, BatirDansUneProvince) and i.maison == cle for i in monde.intentions_en_attente))
+
+
 def _proposition_de_batiment(monde, maison, cle, types, guerre_=None):
-    """Un bâtiment dans la cellule de sa capitale : le moulin, puis la caserne, la grange et le marché ; ensuite, la tête d'un
-    pays bâtit dans ses autres provinces et celles de ses vassaux (`_batiment_du_royaume`).
+    """Un bâtiment dans la cellule de sa capitale : le moulin, puis la caserne, la grange et le marché.
 
     Un chantier à la fois : rien tant que la maison en a un en cours ou déposé.
     Un bâtiment qui n'est ni bâti ni déposé, que le grenier et le trésor paient au-delà
@@ -537,9 +542,7 @@ def _proposition_de_batiment(monde, maison, cle, types, guerre_=None):
     from sim import batiments
     if maison.cell_id is None:
         return None
-    if any(b.en_chantier and b.maison == cle for b in getattr(monde, 'batiments_de_province', ())):
-        return None
-    if any(isinstance(i, BatirDansUneProvince) and i.maison == cle for i in monde.intentions_en_attente):
+    if _batit_deja(monde, cle):
         return None
     grenier = monde.greniers[cle].get(_constantes.MARCHANDISE_NOURRITURE, 0)
     from sim import monnaie
@@ -582,7 +585,16 @@ def _proposition_de_batiment(monde, maison, cle, types, guerre_=None):
                           'nature': nature},
             'raison': raison,
         }
-    return _batiment_du_royaume(monde, maison, cle, types, guerre_, pieces, grenier, reserve)
+    return None
+
+
+def _proposition_du_royaume(monde, maison, cle, types, guerre_):
+    """Ce que la tête d'un pays bâtit au-delà de sa capitale, dans ses provinces et celles de ses vassaux, un chantier à la fois."""
+    from sim import monnaie
+    if maison.cell_id is None or _batit_deja(monde, cle):
+        return None
+    return _batiment_du_royaume(monde, maison, cle, types, guerre_, _pieces_au_dela_de_la_reserve(monde, cle, monnaie.charger_regles()),
+                                monde.greniers[cle].get(_constantes.MARCHANDISE_NOURRITURE, 0), None)
 
 
 # Ce qu'un prince bâtit dans les provinces de son pays, dans cet ordre, et pourquoi ; `None` : la spécialité qui se vend le mieux.
@@ -595,8 +607,8 @@ _FOIS_LE_PRIX = 2
 
 
 def _batiment_du_royaume(monde, maison, cle, types, guerre_, pieces, grenier, reserve):
-    """Ce que la tête d'un pays bâtit au-delà de sa capitale : le premier besoin de la liste qui a sa province, la plus
-    peuplée d'abord. Un seigneur, et un monde sans monnaie, n'en décident pas."""
+    """Le premier besoin de la liste qui a sa province, la plus peuplée d'abord. Un seigneur, et un monde sans monnaie,
+    n'en décident pas."""
     from sim import batiments, negoce, raisons
     if pieces is None or guerre_ is None or negoce.negoce_de(monde) is None:
         return None
@@ -1077,8 +1089,14 @@ def decider_intentions(monde, releve, maisons=None):
             # Un chantier à la fois : pas de bâtiment le jour où la maison trace une
             # route ou ouvre son grenier (le grenier ne paie pas deux projets).
             guerre_ = lire_la_guerre() if guerre_ is None else guerre_
-            batiment = None if route is not None or secours is not None else _proposition_de_batiment(
-                monde, maison, cle, types, guerre_)
+            libre = route is None and secours is None
+            batiment = _proposition_de_batiment(monde, maison, cle, types, guerre_) if libre else None
+            # La guerre, par les gestes du joueur, un jour où le grenier ne paie rien d'autre ; elle passe avant ce que
+            # la maison bâtirait dans ses autres provinces et dans ses villes.
+            campagne = (_propositions_de_guerre(monde, maison, cle, *guerre_)
+                        if libre and reponse is None and batiment is None else [])
+            if libre and batiment is None and not campagne:
+                batiment = _proposition_du_royaume(monde, maison, cle, types, guerre_)
             if batiment is not None:
                 propositions.append(batiment)
             # Ses villes dessinées : le métier à servir d'abord, puis un chantier, quand la province ne lui coûte rien ce jour.
@@ -1087,13 +1105,11 @@ def decider_intentions(monde, releve, maisons=None):
                 consigne = _proposition_de_consigne(monde, maison, cle, cell_id)
                 if consigne is not None:
                     propositions.append(consigne)
-                if cite is None and route is None and secours is None and batiment is None:
+                if cite is None and libre and batiment is None and not campagne:
                     cite = _proposition_de_cite(monde, maison, cle, cell_id, consignes.CONFIES)
             if cite is not None:
                 propositions.append(cite)
-            # La guerre, par les gestes du joueur, un jour où le grenier ne paie rien d'autre.
-            if route is None and secours is None and reponse is None and batiment is None and cite is None:
-                propositions.extend(_propositions_de_guerre(monde, maison, cle, *guerre_))
+            propositions.extend(campagne)
         elif pleine and (cle in percees or cle in brulees) and route is None and secours is None:
             # Les autres jours, elle répare les murs de sa ville, puis relève ses maisons brûlées.
             relevee = _proposition_de_reparer(monde, maison, cle, percees[cle]) if cle in percees else None

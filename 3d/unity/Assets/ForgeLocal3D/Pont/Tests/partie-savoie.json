@@ -7132,7 +7132,7 @@
           "valeur": "Commerce +10 % pendant 10 ans"
          }
         ],
-        "phrase": "Un port à vous : le sel et les épices sans payer le passage.",
+        "phrase": "Nice est à vous, le reste de la côte est à d'autres.",
         "titre": "Une porte sur la mer"
        },
        "engage": false,
@@ -7171,7 +7171,7 @@
          "valeur": "Commerce +10 % pendant 10 ans"
         }
        ],
-       "phrase": "Un port à vous : le sel et les épices sans payer le passage.",
+       "phrase": "Nice est à vous, le reste de la côte est à d'autres.",
        "titre": "Une porte sur la mer"
       },
       "cases": [],
