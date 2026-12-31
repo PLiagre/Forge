@@ -11,6 +11,11 @@
 nom = "Alliance"
 points = 25
 
+# Les deux époux vivent : leurs maisons sont parentes.
+[raisons.mariage]
+nom = "Mariage"
+points = 15
+
 [raisons.protection]
 nom = "Protection reçue"
 points = 15

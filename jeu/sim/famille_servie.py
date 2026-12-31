@@ -1,4 +1,5 @@
-"""La famille servie : `GET /famille`, `/famille/partis` et `/famille/personne`, vues dérivées sans écriture.
+"""La famille servie : `GET /famille`, `/famille/partis`, `/famille/devis` et `/famille/personne`, vues dérivées sans
+écriture.
 
 Aucune mort à venir n'est servie. Une mort d'avant 1400 dont les données ne disent pas la date n'en sert aucune, et
 son âge se déclare absent (`None`). Aucune phrase ne porte d'identifiant.
@@ -6,17 +7,30 @@ son âge se déclare absent (`None`). Aucune phrase ne porte d'identifiant.
 import sim.constants as _constantes
 from sim import famille as _famille
 from sim import famille_vie as _vie
+from sim import foncier as _foncier
 from sim import gestes_de_la_famille as _gestes
 from sim import jauges as _jauges
+from sim.diplomatie import EN_ATTENTE
 from sim import mariage as _mariage
+from sim import monnaie as _monnaie
 from sim import succession as _succession
 from sim.maisons_servies import MaisonInconnue
 from sim.noms import noms_depuis_monde
 from sim.pays_servis import noms_des_pays_tenus
+from sim.province_servie import ecrire_masse
 from sim.raisons import index_des_maisons
-from sim.registre import nom_ecrit
+from sim.registre import Releve, nom_ecrit
 
 SANTE_BONNE, SANTE_MALADE = "bonne", "malade"
+
+
+def dire_la_dot(dot, terre="une terre") -> str:
+    """Ce qu'une dot donne, comme le joueur le lit ; `terre` : le nom de la terre, à qui le sait."""
+    if _mariage.FLORINS in dot:
+        return _monnaie.dire_florins(dot[_mariage.FLORINS])
+    if _mariage.GRAIN in dot:
+        return f"{ecrire_masse(dot[_mariage.GRAIN])} de grain"
+    return terre
 
 
 class PersonneInconnue(KeyError):
@@ -86,6 +100,11 @@ class _Lecture:
     def phrase(self, fait) -> str:
         """Ce qu'un fait de la chronique raconte, avec les noms d'aujourd'hui."""
         personnes = self.famille.personnes
+        if fait["sorte"] == _mariage.MARIAGE:
+            # Un époux sorti du monde garde le nom qu'il avait à ses noces.
+            epoux, epouse = (personnes[i].nom if i in personnes else nom for i, nom in zip(fait["couple"], fait["noms"]))
+            dot = "" if fait["dot"] is None else f" Dot : {dire_la_dot(fait['dot'])}."
+            return f"{epoux} épouse {epouse}.{dot}"
         qui, autre = personnes.get(fait["personne"]), personnes.get(fait["autre"])
         sorte = fait["sorte"]
         if sorte == _vie.NAISSANCE:
@@ -120,7 +139,10 @@ class _Lecture:
                 for p, eleves in _gestes.tuteurs_possibles(self.monde, maison, self.jauges)[:au_plus]]
 
     def personne(self, identifiant) -> dict:
-        p = self.personne_connue(identifiant)
+        return self.fiche(self.personne_connue(identifiant))
+
+    def fiche(self, p) -> dict:
+        """Une personne servie : une du monde, ou un petit parti qui n'y est pas encore."""
         valeur, source = self._sources(p.id)
         datee = p.mort != _famille.MORT_SANS_DATE
         mort = None if p.mort is None else {"date": _famille.date_de(p.mort) if datee else None, "cause": p.cause,
@@ -138,6 +160,23 @@ class _Lecture:
             "charge": self.charge(p), "tuteur": p.tuteur, "enceinte": p.terme is not None, "origine": p.origine,
             "source": source,
         }
+
+    def demandes(self, maison) -> list:
+        """Les demandes en mariage que la maison a reçues ou envoyées et qui attendent."""
+        regles, personnes = self.regles["mariage"], self.famille.personnes
+        lues = []
+        for d in self.famille.demandes:
+            if d.etat != EN_ATTENTE or maison not in (d.de, d.a):
+                continue
+            sujet, parti = personnes[d.personne], personnes[d.parti]
+            donneur = (sujet if sujet.sexe == _famille.FEMME else parti).maison
+            lues.append({
+                "identifiant": d.identifiant, "recue": d.a == maison, "de": d.de, "de_nom": self.nom_de_maison(d.de),
+                "a": d.a, "a_nom": self.nom_de_maison(d.a), "personne": self.fiche(sujet), "parti": self.fiche(parti),
+                "dot": None if d.dot is None else {**d.dot, "donnee_par": donneur, "dit": dire_la_dot(d.dot)},
+                "date": _famille.date_de(d.tick),
+                "jours": max(0, regles["jours_pour_repondre"] - (self.tick - d.tick) * _constantes.TICK_DURATION_DAYS)})
+        return lues
 
     def entete(self) -> dict:
         return {"tick": self.tick, "date": self.monde.date_simulation}
@@ -188,17 +227,74 @@ def document_de_la_famille(monde, maison, noms=None, pays=None) -> dict:
         "competences": dict(regles["competences"]["noms"]),
         "personnes": [lecture.personne(i) for i in sorted(proches)],
         "regne": regne, "chronique": lecture.chronique(maison), "tuteurs": lecture.tuteurs(maison),
-        "absents": absents,
+        "demandes": lecture.demandes(maison), "absents": absents,
     }
 
 
+def _pesee(examen, maison, sujet, parti, dot) -> dict:
+    """`accepterait`, `total` et `raisons` de la maison du parti ; un petit seigneur accepte sans peser."""
+    if parti.id.startswith(_mariage.PETIT):
+        return {"accepterait": True, "total": 0.0, "raisons": []}
+    demande = _famille.DemandeDeMariage(-1, maison, parti.maison, sujet.id, parti.id, dot, examen.tick)
+    pesee = _mariage.peser(examen.monde, examen.lecture, demande, examen)
+    return {"accepterait": pesee["accepte"], "total": pesee["total"], "raisons": pesee["raisons"]}
+
+
 def document_des_partis(monde, maison, identifiant, noms=None, pays=None) -> dict:
-    """`GET /famille/partis?maison=M&personne=P` : qui cette personne pourrait épouser, ou pourquoi personne."""
+    """`GET /famille/partis?maison=M&personne=P` : qui cette personne pourrait épouser, avec la dot de coutume et ce que
+    l'autre maison en dirait ; les petits partis à la fin."""
     lecture = _Lecture(monde, noms, pays)
     if maison not in lecture.par_id:
         raise MaisonInconnue(maison)
     individu = lecture.personne_connue(identifiant)
+    examen = _mariage.Examen(monde)
+    partis = []
+    for parti in (*_mariage.partis(monde, maison, individu, examen), *_mariage.petits_partis(examen, maison, individu)):
+        dot, offre = None, None
+        if not parti.id.startswith(_mariage.PETIT):
+            donneur = (individu if individu.sexe == _famille.FEMME else parti).maison
+            coutume = examen.coutume(donneur)
+            dot = {"donnee_par": donneur, "florins": coutume}
+            offre = None if coutume is None else {_mariage.FLORINS: coutume}
+        refus = _mariage.verifier_proposition(monde, maison, identifiant, parti.id, offre, examen)[0]
+        partis.append({"personne": lecture.fiche(parti), "dot": dot, **_pesee(examen, maison, individu, parti, offre),
+                       "refus": refus})
     return {
         "maison": maison, "personne": identifiant, **lecture.entete(), "refus": _mariage.refus(monde, maison, individu),
-        "partis": [{"personne": lecture.personne(p.id), "refus": None} for p in _mariage.partis(monde, maison, individu)],
+        "partis": partis,
     }
+
+
+def document_du_devis(monde, maison, identifiant, parti, dot, noms=None, pays=None) -> dict:
+    """`GET /famille/devis?maison=M&personne=P&parti=Q[&florins=n|&grain_kg=n|&cell=c]` : la proposition composée, jugée et
+    pesée comme son dépôt."""
+    lecture = _Lecture(monde, noms, pays)
+    if maison not in lecture.par_id:
+        raise MaisonInconnue(maison)
+    individu, examen = lecture.personne_connue(identifiant), _mariage.Examen(monde)
+    if parti.startswith(_mariage.PETIT):
+        conjoint = next((p for p in _mariage.petits_partis(examen, maison, individu) if p.id == parti), None)
+    else:
+        conjoint = lecture.personne_connue(parti)
+    refus = _mariage.verifier_proposition(monde, maison, identifiant, parti, dot, examen)[0]
+    devis = {"maison": maison, "personne": identifiant, "parti": parti, **lecture.entete(), "refus": refus,
+             "donnee_par": None, "dot": dot, "accepterait": False, "total": 0.0, "raisons": [], "terres": [],
+             "florins_au_plus": 0, "grain_kg_au_plus": 0.0}
+    if conjoint is None or conjoint.sexe == individu.sexe:
+        return devis
+    epouse, epoux = (individu, conjoint) if individu.sexe == _famille.FEMME else (conjoint, individu)
+    # Une dot mal formée se refuse et ne se pèse pas.
+    if refus is None or _mariage.dot_bien_formee(monde, dot):
+        devis |= _pesee(examen, maison, individu, conjoint, dot)
+    if not parti.startswith(_mariage.PETIT):
+        from sim.intentions import grain_libre_de, pieces_libres
+
+        donneur, receveur = epouse.maison, epoux.maison
+        releve = Releve(monde, maison, lecture.noms, lecture.pays)
+        devis |= {
+            "donnee_par": donneur,
+            "terres": [{"cell_id": cid, "nom": releve.lieu(cid, min(_foncier.lot(monde, examen.par_id[donneur], cid)))}
+                       for cid in _mariage.terres_a_donner(examen, donneur, receveur)],
+            "florins_au_plus": int(max(0.0, pieces_libres(monde, donneur))),
+            "grain_kg_au_plus": max(0.0, grain_libre_de(monde, donneur))}
+    return devis

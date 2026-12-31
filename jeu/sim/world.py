@@ -304,7 +304,7 @@ class World:
         self.chefs = {}
         self.famille = None
         self.graine_de_la_famille = None  # Tirée au chargement, comme celle des villes.
-        self.aires_des_terres = {}  # cell_id → aire de noms des terres d'un petit seigneur (sim.noms)
+        self.aires_des_terres = {}  # cell_id → aire de noms de chaque terre où siège une maison plausible (sim.noms)
         self.greniers = {}
         self.parts = {}
         self.monnaie = None

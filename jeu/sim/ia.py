@@ -1179,10 +1179,13 @@ def decider_intentions(monde, releve, maisons=None):
         propositions.extend(economie_ia.decider(guerre_[-1], maisons, choix, pleine))
         # Les missions que son pays a accomplies, prises le jour de la part, par le même geste que le joueur.
         propositions.extend(_missions_accomplies(guerre_[-1], maisons, choix, pleine))
-    # La maisonnée en dernier : qui élève les enfants. Un monde sans famille n'en a pas.
-    if pleine and getattr(monde, 'famille', None) is not None:
+    # La maisonnée en dernier : les réponses aux demandes en mariage, chaque jour ; les mariages et qui élève les enfants,
+    # une fois la fenêtre pleine. Un monde sans famille n'en a pas.
+    famille = getattr(monde, 'famille', None)
+    if famille is not None and (pleine or famille.demandes):
         from sim import famille_ia
-        propositions.extend(famille_ia.decider(monde, maisons, choix, pleine))
+        propositions.extend(famille_ia.decider(monde, maisons, choix, pleine,
+                                               None if guerre_ is None else guerre_[-1]))
     return propositions
 
 

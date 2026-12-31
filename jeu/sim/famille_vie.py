@@ -22,6 +22,8 @@ from sim.peste import foyer_actif
 NAISSANCE, MORT, SUCCESSION, MAJORITE, MORT_NE = "naissance", "mort", "succession", "majorite", "mort_ne"
 FONDATEUR, LOINTAIN, ELU, FILS = "fondateur", "lointain", "elu", "fils"
 DU_JEU = "jeu"  # l'origine d'une personne que la partie a fait naître ou paraître
+# Ce qui suit le prénom d'un petit seigneur, et de son enfant tant qu'il ne l'est pas.
+SEIGNEUR, _FILS_DU_SEIGNEUR = ", seigneur ", ", fils du seigneur "
 _PLAUSIBLE = "plausible"  # la sorte d'un petit seigneur au registre
 _PREMIER = "Ier"
 _ROMAINS = (("L", 50), ("XL", 40), ("X", 10), ("IX", 9), ("V", 5), ("IV", 4), ("I", 1))
@@ -48,19 +50,34 @@ def _mois_par_an() -> int:
 
 
 def _registre(monde) -> tuple:
-    """`(registre, id → fiche, fiches par jour du mois)`, gardés au monde avec le registre dont ils sortent."""
+    """`(registre, id → fiche, suzerain → ses vassaux directs, fiches par jour du mois)`, gardés au monde avec le registre
+    dont ils sortent."""
     garde = vars(monde).get("_maisons_par_jour")
     if garde is None or garde[0] is not monde.maisons:
-        jours = [[] for _ in range(_constantes.FENETRE_FLUX_TICKS)]
+        jours, vassaux = [[] for _ in range(_constantes.FENETRE_FLUX_TICKS)], {}
         for fiche in sorted(monde.maisons, key=lambda m: m.id):
             jours[zlib.crc32(fiche.id.encode("utf-8")) % _constantes.FENETRE_FLUX_TICKS].append(fiche)
-        garde = vars(monde)["_maisons_par_jour"] = (monde.maisons, {m.id: m for m in monde.maisons}, jours)
+        for fiche in monde.maisons:
+            if fiche.suzerain is not None:
+                vassaux.setdefault(fiche.suzerain, []).append(fiche)
+        garde = vars(monde)["_maisons_par_jour"] = (monde.maisons, {m.id: m for m in monde.maisons}, vassaux, jours)
     return garde
 
 
 def fiches_du_jour(monde) -> list:
     """Les maisons dont c'est le jour du mois, par identifiant (le même jour que leur part, `ia._jour_de_la_part`)."""
     return _registre(monde)[-1][monde.ticks_ecoules % _constantes.FENETRE_FLUX_TICKS]
+
+
+def index_du_registre(monde) -> dict:
+    """`raisons.index_des_maisons`, gardé avec le registre."""
+    return _registre(monde)[1]
+
+
+def vassaux_directs(monde, maison) -> list:
+    """Les fiches des vassaux directs de la maison, dans l'ordre du registre."""
+    _maisons, _par_id, vassaux, _jours = _registre(monde)
+    return vassaux.get(maison, [])
 
 
 # ---------- Le hasard ----------
@@ -234,6 +251,14 @@ def _traits_du_corps(monde, identifiant, parents, regles) -> list:
     return traits
 
 
+def talents_et_traits(monde, identifiant, regles) -> tuple:
+    """`(talents, traits)` d'un adulte qui paraît sans parents connus."""
+    talents = _talents_neufs(monde, identifiant, [], regles)
+    traits = (_famille.traits_de_competence(talents, regles_des_jauges().domaines, regles)
+              + _traits_du_corps(monde, identifiant, [], regles))
+    return talents, tuple(traits)
+
+
 def _nouvel_identifiant(famille, maison) -> str:
     famille.nes += 1
     return f"personne-{maison}-n{famille.nes}"
@@ -254,9 +279,11 @@ def _accoucher(monde, mere, regles):
     sexe = _choisir(monde, _famille.SEXES, "sexe", identifiant)
     prenom = _prenom_d_enfant(monde, identifiant, maison, sexe, pere, mere, regles)
     parents = [p for p in (pere, mere) if p is not None]
+    sang, donnees = maison if pere is None else pere.maison, _famille.donnees_de_1400()
+    # L'enfant posthume d'une veuve remariée porte le nom de la maison de son père.
     _famille.ecrire(famille, _famille.Personne(
-        identifiant, prenom, _famille.nom_d_enfant(_famille.donnees_de_1400(), maison, sexe, prenom, pere), maison,
-        maison if pere is None else pere.maison, sexe, tick, "jour", None if pere is None else pere.id, mere.id, (),
+        identifiant, prenom, _famille.nom_d_enfant(donnees, sang if sang in donnees["maisons"] else maison, sexe, prenom, pere),
+        maison, sang, sexe, tick, "jour", None if pere is None else pere.id, mere.id, (),
         DU_JEU, tuple(_traits_du_corps(monde, identifiant, parents, regles)),
         _talents_neufs(monde, identifiant, parents, regles)))
     _noter(famille, tick, NAISSANCE, maison, identifiant, mere.id)
@@ -326,8 +353,10 @@ def mourir(monde, identifiant, cause):
     if lien is None or lien.get("personnage") != identifiant:
         return
     succeder(monde, maison)
-    # Un petit seigneur ne laisse pas de trace, sauf s'il élevait l'enfant d'un autre.
-    if _registre(monde)[1][maison].sorte == _PLAUSIBLE and not eleves:
+    # Un petit seigneur ne laisse pas de trace, sauf s'il élevait l'enfant d'un autre ou si une demande en mariage le
+    # nomme encore.
+    if (_registre(monde)[1][maison].sorte == _PLAUSIBLE and not eleves
+            and not any(identifiant in (d.personne, d.parti) for d in famille.demandes)):
         del famille.personnes[identifiant]
         famille.regnes[maison] = {**famille.regnes[maison], "avant": None}
 
@@ -368,11 +397,9 @@ def _adulte_neuf(monde, maison, identifiant, prenom, nom, ages, regles):
     """Un homme que la succession fait paraître, d'un âge tiré, ses talents et ses traits avec."""
     tick = monde.ticks_ecoules
     naissance = tick - _ticks(_entre(monde, ages, "age", identifiant)) - int(_tirage(monde, "jour", identifiant) * _ticks(1))
-    talents = _talents_neufs(monde, identifiant, [], regles)
-    traits = (_famille.traits_de_competence(talents, regles_des_jauges().domaines, regles)
-              + _traits_du_corps(monde, identifiant, [], regles))
+    talents, traits = talents_et_traits(monde, identifiant, regles)
     return _famille.Personne(identifiant, prenom, nom, maison, maison, _famille.HOMME, naissance, _famille.ESTIMEE, None,
-                             None, (), DU_JEU, tuple(traits), talents)
+                             None, (), DU_JEU, traits, talents)
 
 
 def _inconnu(monde, fiche, defunt, regles) -> tuple:
@@ -412,6 +439,8 @@ def succeder(monde, maison):
         nouveau, titre = _inconnu(monde, fiche, defunt, regles)
     if fiche.sorte != _PLAUSIBLE:
         nouveau = replace(nouveau, nom=nom_de_regne(famille, maison, nouveau))
+    else:
+        nouveau = replace(nouveau, nom=nouveau.nom.replace(_FILS_DU_SEIGNEUR, SEIGNEUR))
     _famille.ecrire(famille, nouveau)
     monde.chefs = {**monde.chefs, maison: {"personnage": nouveau.id, "lacune": None}}
     famille.regnes[maison] = {"depuis": monde.ticks_ecoules, "titre": titre, "avant": defunt.id}
@@ -431,6 +460,9 @@ def avancer(monde):
         return
     famille.jour = tick
     regles = _famille.regles_de_la_famille()
+    if famille.demandes:
+        from sim import mariage
+        mariage.avancer(monde)
     for fiche in fiches_du_jour(monde):
         membres = famille.membres.get(fiche.id, ())
         if not membres:

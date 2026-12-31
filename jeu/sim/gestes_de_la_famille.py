@@ -1,7 +1,8 @@
-"""Les gestes d'une maison envers les siens : confier l'éducation d'un enfant.
+"""Les gestes d'une maison envers les siens : confier l'éducation d'un enfant, proposer un mariage et y répondre.
 
-`verifier` juge une intention sans rien écrire : le dépôt, l'écran et l'IA la jugent à l'identique. Un geste redonné pour
-le même enfant avant le tick remplace celui qui attend. Il s'applique au tick suivant, sans lire le registre.
+`verifier` juge une intention sans rien écrire : le dépôt, l'écran et l'IA la jugent à l'identique. Un enfant redonné à un
+autre tuteur avant le tick remplace le geste qui attend. Chaque geste s'applique au tick suivant. Les règles du mariage
+sont dans `sim.mariage`, lu dans les fonctions : il lit la diplomatie, qui se lit d'après ce module.
 """
 from dataclasses import dataclass, replace
 
@@ -9,10 +10,15 @@ from sim import famille as _famille
 from sim.raisons import index_des_maisons
 
 CONFIER_L_EDUCATION = "confier_l_education"
+PROPOSER_UN_MARIAGE = "proposer_un_mariage"
+REPONDRE_A_UN_MARIAGE = "repondre_a_un_mariage"
 
 CHAMPS = {
     # `tuteur` : la personne qui élèvera l'enfant, ou null pour le rendre à ses parents.
     CONFIER_L_EDUCATION: ("type", "maison", "personne", "tuteur"),
+    # `parti` : une personne, ou « petit:<maison> » ; `dot` : null, ou un seul de florins, grain_kg, cell.
+    PROPOSER_UN_MARIAGE: ("type", "maison", "personne", "parti", "dot"),
+    REPONDRE_A_UN_MARIAGE: ("type", "maison", "demande", "accepte"),
 }
 
 
@@ -32,23 +38,55 @@ class ConfierLEducation:
         _famille.ecrire(famille, replace(enfant, tuteur=self.tuteur))
 
 
-def _deposes(monde) -> dict:
+@dataclass(frozen=True)
+class ProposerUnMariage:
+    """`florins` et `kg` : ce que la maison qui propose donne en dot, engagé jusqu'au tick."""
+
+    maison: str
+    personne: str
+    parti: str
+    dot: dict | None
+    florins: int = 0
+    kg: float = 0.0
+
+    def appliquer(self, monde):
+        from sim import mariage
+        mariage.proposer(monde, self.maison, self.personne, self.parti, self.dot)
+
+
+@dataclass(frozen=True)
+class RepondreAUnMariage:
+    """`florins` et `kg` : ce que le oui donne en dot, quand c'est la maison qui répond qui paie."""
+
+    maison: str
+    demande: int
+    accepte: bool
+    florins: int = 0
+    kg: float = 0.0
+
+    def appliquer(self, monde):
+        from sim import mariage
+        mariage.repondre(monde, self.maison, self.demande, self.accepte)
+
+
+def tuteurs_deposes(monde) -> dict:
     """enfant → le tuteur que les gestes en attente lui donneront."""
     return {i.personne: i.tuteur for i in monde.intentions_en_attente if isinstance(i, ConfierLEducation)}
 
 
 def _confies(monde) -> dict:
     """enfant vivant → son tuteur, les gestes en attente compris."""
-    famille = _famille.famille_de(monde)
-    confies = {p.id: p.tuteur for ids in famille.membres.values() for p in (famille.personnes[i] for i in ids)
-               if p.tuteur is not None}
-    return confies | _deposes(monde)
+    confies = {p.id: p.tuteur for p in _famille.famille_de(monde).personnes.values()
+               if p.tuteur is not None and p.mort is None}
+    return confies | tuteurs_deposes(monde)
 
 
 def _a_portee(monde, maison) -> dict:
     """id → personne qui peut élever un enfant de la maison : ses majeurs, et les chefs majeurs de ses vassaux directs."""
     tick, majorite = monde.ticks_ecoules, _famille.regles_de_la_famille()["ages"]["majorite"]
-    chefs = (_famille.chef_de(monde, m.id) for m in monde.maisons if m.suzerain == maison)
+    from sim.famille_vie import vassaux_directs
+
+    chefs = (_famille.chef_de(monde, m.id) for m in vassaux_directs(monde, maison))
     return {p.id: p for p in (*_famille.vivants(monde, maison), *(c for c in chefs if c is not None))
             if p.mort is None and _famille.age(p, tick) >= majorite}
 
@@ -97,8 +135,27 @@ def _refus(monde, maison, identifiant, choisi) -> str | None:
     return None
 
 
+def _verifier_un_mariage(monde, intention) -> tuple:
+    from sim import mariage
+
+    maison = intention["maison"]
+    if intention["type"] == PROPOSER_UN_MARIAGE:
+        personne, parti, dot = intention["personne"], intention["parti"], intention["dot"]
+        refus, florins, kg = mariage.verifier_proposition(monde, maison, personne, parti, dot)
+        if refus is not None:
+            return refus, None
+        return None, ProposerUnMariage(maison, personne, parti, None if dot is None else dict(dot), florins, kg)
+    demande, accepte = intention["demande"], intention["accepte"]
+    if not isinstance(accepte, bool):
+        return f"accepte : vrai ou faux attendu, reçu {accepte!r}", None
+    refus, florins, kg = mariage.verifier_reponse(monde, maison, demande, accepte)
+    return refus, None if refus is not None else RepondreAUnMariage(maison, demande, accepte, florins, kg)
+
+
 def verifier(monde, intention) -> tuple:
     """`(refus, geste)` d'une intention de la maisonnée, ses champs déjà lus."""
+    if intention["type"] != CONFIER_L_EDUCATION:
+        return _verifier_un_mariage(monde, intention)
     maison, personne, tuteur = intention["maison"], intention["personne"], intention["tuteur"]
     refus = _refus(monde, maison, personne, tuteur)
     return refus, None if refus is not None else ConfierLEducation(maison, personne, tuteur)
@@ -110,7 +167,8 @@ def deposer(monde, intention) -> tuple:
     if refus is not None:
         return refus, None
     for rang, precedent in enumerate(monde.intentions_en_attente):
-        if isinstance(precedent, ConfierLEducation) and precedent.personne == geste.personne:
+        if (isinstance(geste, ConfierLEducation) and isinstance(precedent, ConfierLEducation)
+                and precedent.personne == geste.personne):
             monde.intentions_en_attente[rang] = geste
             return None, geste
     monde.intentions_en_attente.append(geste)

@@ -200,14 +200,17 @@ def _incoherences(monde) -> list:
 
 @pytest.fixture(scope="module")
 def vingt_ans(depart):
-    """Vingt ans de familles seules, sans le monde ; avec eux, ceux qui sont morts et les successions, toutes maisons."""
+    """Vingt ans de familles seules, sans le monde, mariages de l'IA compris ; avec eux, ceux qui sont morts et les
+    successions, toutes maisons, et ceux qui élevaient un enfant à leur mort."""
     monde = copy.deepcopy(depart)
-    morts, successions = [], []
+    morts, successions, maitres = [], [], set()
     with pytest.MonkeyPatch.context() as sonde:
         mourir, succeder = V.mourir, V.succeder
 
         def noter_la_mort(monde, identifiant, cause):
             morts.append((monde.famille.personnes[identifiant].maison, cause))
+            if any(p.tuteur == identifiant for p in monde.famille.personnes.values()):
+                maitres.add(identifiant)
             mourir(monde, identifiant, cause)
 
         def noter_la_succession(monde, maison):
@@ -219,11 +222,16 @@ def vingt_ans(depart):
         for tick in range(1, VINGT_ANS + 1):
             monde.ticks_ecoules = tick
             V.avancer(monde)
-    return monde, morts, successions
+            for geste in IAF.decider(monde, [], None):
+                I.recevoir_intention(monde, geste["intention"])
+            for geste in monde.intentions_en_attente:
+                geste.appliquer(monde)
+            monde.intentions_en_attente.clear()
+    return monde, morts, successions, maitres
 
 
 def test_vingt_ans_de_familles_se_tiennent(vingt_ans, depart):
-    monde, morts, successions = vingt_ans
+    monde, morts, successions, maitres = vingt_ans
     famille = monde.famille
     naissances = sum(f["sorte"] == V.NAISSANCE for f in famille.chronique)
     vivants = {m: len(famille.membres.get(m, ())) for m in famille.suivies}
@@ -244,9 +252,12 @@ def test_vingt_ans_de_familles_se_tiennent(vingt_ans, depart):
     assert max(vivants.values()) < 40 and min(vivants.values()) >= 1
     assert _incoherences(monde) == []
     assert len({p.id for p in famille.personnes.values()}) == len(famille.personnes)
-    # Les petits seigneurs ne laissent ni mort dans la table ni chronique.
+    # Les petits seigneurs ne laissent ni mort dans la table, sauf les maîtres d'un enfant et ceux qu'un mariage a liés
+    # à une maison suivie, ni chronique.
     petits = {m.id for m in monde.maisons if m.sorte == "plausible"}
-    assert not [p for p in famille.personnes.values() if p.maison in petits and p.mort is not None]
+    maries = {i for f in famille.chronique if f["sorte"] == "mariage" for i in f["couple"]}
+    assert not [p for p in famille.personnes.values()
+                if p.maison in petits and p.mort is not None and p.id not in maries | maitres]
     assert not [f for f in famille.chronique if f["maison"] in petits]
     # Contre-épreuve : un enfant né avant son père se voit.
     faux = copy.deepcopy(monde)
@@ -512,8 +523,9 @@ def maisonnee(monde):
     monde.ticks_ecoules = c.FENETRE_FLUX_TICKS
     _changer(monde, AMEDEE, talents=(1.0, 1.0, 1.0))
     _ne(monde, "personne-enfant", 8, pere=AMEDEE)
-    _ne(monde, "personne-maitre", 40, talents=(10.0, 10.0, 10.0))
-    _ne(monde, "personne-charge", 40)
+    # Des femmes, sans père ni mère connus : l'IA ne cherche à marier ni l'une ni l'autre avant de confier l'enfant.
+    _ne(monde, "personne-maitre", 40, talents=(10.0, 10.0, 10.0), sexe=F.FEMME)
+    _ne(monde, "personne-charge", 40, sexe=F.FEMME)
     for rang in range(3):
         _ne(monde, f"personne-autre-{rang}", 7)
         _changer(monde, f"personne-autre-{rang}", tuteur="personne-charge")

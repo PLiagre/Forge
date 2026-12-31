@@ -203,11 +203,15 @@ class OuvrirGrenier:
                 charges[cle] = charges.get(cle, 0.0) + part
 
 
+# Les gestes de la maisonnée qui donnent une dot : leurs `florins` et leurs `kg` sont engagés jusqu'au tick.
+_GESTES_A_DOT = (_maisonnee.ProposerUnMariage, _maisonnee.RepondreAUnMariage)
+
+
 def grain_libre(monde, maison):
     """Le grain du grenier de la maison, moins celui que ses ouvertures déjà déposées pour le tick ont engagé.
 
-    Les `OuvrirGrenier`, les `RepondreEvenement`, les vivres des `LeverArmee` et les rançons que les
-    `AccepterPaix` en attente font verser à la maison comptent : le grenier ne paie jamais deux fois.
+    Les `OuvrirGrenier`, les `RepondreEvenement`, les vivres des `LeverArmee`, les rançons que les
+    `AccepterPaix` en attente font verser à la maison et ses dots comptent : le grenier ne paie jamais deux fois.
     """
     reste = monde.greniers[maison].get(_constantes.MARCHANDISE_NOURRITURE, 0.0)
     for precedent in monde.intentions_en_attente:
@@ -216,6 +220,8 @@ def grain_libre(monde, maison):
         elif isinstance(precedent, LeverArmee) and precedent.maison == maison:
             reste -= precedent.vivres_kg
         elif isinstance(precedent, AccepterPaix) and precedent.payeur == maison:
+            reste -= precedent.kg
+        elif isinstance(precedent, _GESTES_A_DOT) and precedent.maison == maison:
             reste -= precedent.kg
     return reste
 
@@ -229,7 +235,7 @@ def pieces_engagees(monde) -> dict:
             types = batiments.charger_types() if types is None else types
             prix = batiments.cout_pieces(monde, types[depose.nature], depose.cell_id)
             engagees[depose.maison] = engagees.get(depose.maison, 0) + prix
-        elif isinstance(depose, (EnvoyerUnCadeau, RepondreAUneDemande)):
+        elif isinstance(depose, (EnvoyerUnCadeau, RepondreAUneDemande, *_GESTES_A_DOT)):
             engagees[depose.maison] = engagees.get(depose.maison, 0) + depose.florins
         elif florins := _economie.florins_engages(depose):
             engagees[depose.maison] = engagees.get(depose.maison, 0) + florins

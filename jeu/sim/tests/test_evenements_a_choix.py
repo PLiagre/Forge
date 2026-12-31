@@ -25,7 +25,7 @@ from types import SimpleNamespace
 import pytest
 
 import sim.constants as c
-from sim import engine, evenements as E, jauges as J, modificateurs as M, monnaie
+from sim import engine, evenements as E, famille_vie, jauges as J, modificateurs as M, monnaie
 from sim.intentions import IntentionRefusee, OuvrirGrenier, DepenserJauge, recevoir_intention
 from sim.tests.amorcage_d_avant import couper_la_famine, couper_l_appel_des_villes
 from sim.tests.disette import poser_la_disette
@@ -1039,9 +1039,10 @@ def test_service_une_ia_qui_echoue_apres_le_mois_defait_les_evenements(monkeypat
         monkeypatch.setattr(service, "jouer_ia", lambda monde, releve, maisons=None: None)
         assert requete_service(port, f"/tick?n={c.FENETRE_FLUX_TICKS}", "POST")[0] == 200
         assert serveur.world.evenements == {}
-        # Les comptes du mois se font avant l'IA, une fois pour ce jour : ils ne se défont pas et ne se refont pas. Un
+        # La vie des familles et les comptes du mois se font avant l'IA, une fois pour ce jour : ils ne se défont pas et ne se refont pas. Un
         # monde qui les a faits est donc celui que la panne doit laisser, et un monde sans panne celui du jour suivant.
         compte, sans_panne, alea = copy.deepcopy(serveur.world), copy.deepcopy(serveur.world), copy.deepcopy(serveur.rng)
+        famille_vie.avancer(compte)
         monnaie.au_mois(compte)
         assert _json(compte) != _json(serveur.world)
         avant = (_json(compte), list(compte.modificateurs), dict(compte.jauges))

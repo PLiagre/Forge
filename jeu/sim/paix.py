@@ -541,8 +541,8 @@ def refuser(monde, maison, identifiant) -> None:
     monde.propositions = [refusee if p.identifiant == identifiant else p for p in monde.propositions]
 
 
-def _envoyer_la_rancon(monde, payeur, beneficiaire, kg) -> None:
-    """Le grain quitte le grenier du payeur en convoi vers le siège du bénéficiaire.
+def envoyer_le_grain(monde, payeur, beneficiaire, kg) -> None:
+    """Le grain d'une rançon ou d'une dot quitte le grenier du payeur en convoi vers le siège du bénéficiaire.
 
     Le prélèvement du même tick lui fait perdre son premier jour, comme à un secours ; il entre au
     grenier à l'arrivée. Les flux le comptent au rendu du payeur et à la charge en route vers le
@@ -615,7 +615,7 @@ def signer(monde, guerre, proposition) -> None:
             _diplomatie.la_terre_est_cedee(monde, cid, cedant, preneur)
     rancon = _rancon(de, a, termes)
     if rancon is not None:
-        _envoyer_la_rancon(monde, *rancon)
+        envoyer_le_grain(monde, *rancon)
     for vassal, suzerain, part in ((de, a, termes.donne), (a, de, termes.recoit)):
         if part.hommage:
             _preter_hommage(monde, vassal, suzerain)

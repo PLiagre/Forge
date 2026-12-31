@@ -21,6 +21,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import sim.constants as _constantes
+from sim import famille as _famille
 from sim import foncier as _foncier
 from sim import guerre as _guerre
 from sim import jauges as _jauges
@@ -59,7 +60,7 @@ TERRE_VENDUE, BANQUEROUTE = "terre_vendue", "banqueroute"
 FIN_ROMPUE, FIN_REFUS, FIN_RETRAIT = "rompue", "appel_refuse", "guerre_quittee"
 FIN_GUERRE, FIN_DEUX_CAMPS, FIN_HOMMAGE, FIN_SANS_TERRE = "en_guerre", "deux_camps", "hommage", "sans_terre"
 
-RAISONS = ("alliance", "protection", "vassalite", "ami_d_un_proche", "meme_ensemble", "ennemi_commun", "renom",
+RAISONS = ("alliance", "mariage", "protection", "vassalite", "ami_d_un_proche", "meme_ensemble", "ennemi_commun", "renom",
            "autre_foi", "voisin_plus_fort", "terre_disputee", "revendication_faite", "revendication_subie",
            "place_perdue", "ami_de_l_ennemi", "guerre")
 SOUVENIRS = (CADEAU, APPEL_HONORE, APPEL_REFUSE, APPEL_DECLINE, ALLIANCE_ROMPUE, GUERRE_ABANDONNEE, GUERRE_DECLAREE,
@@ -526,6 +527,22 @@ class Lecture:
     # L'opinion.
 
     @functools.cached_property
+    def parentes(self) -> frozenset:
+        """Les couples de pays qu'un mariage lie : un des deux époux vivants vit dans une maison de l'un et est né dans
+        une maison de l'autre. Lus en une passe des vivants."""
+        famille = _famille.famille_de(self.monde)
+        if famille is None:
+            return frozenset()
+        personnes, liees = famille.personnes, set()
+        for membres in famille.membres.values():
+            for identifiant in membres:
+                epoux = personnes[identifiant]
+                if epoux.conjoints and epoux.nee is not None and epoux.nee != epoux.maison:
+                    ici, la = self.tete(epoux.maison), self.tete(epoux.nee)
+                    liees.update(((ici, la), (la, ici)))
+        return frozenset(liees)
+
+    @functools.cached_property
     def _souvenirs(self) -> dict:
         lus = {}
         for souvenir in self.monde.souvenirs:
@@ -540,7 +557,8 @@ class Lecture:
         foi, autre_foi, ennemis = _religions().get(de), _religions().get(vers), self.ennemis(de)
         lies = self.lies(de, vers)
         facteurs = {
-            "alliance": vers in self.allies(de), "protection": vers in self.garants(de), "vassalite": lies,
+            "alliance": vers in self.allies(de), "mariage": de != vers and (de, vers) in self.parentes,
+            "protection": vers in self.garants(de), "vassalite": lies,
             "ami_d_un_proche": any(allie != de and self.lies(de, allie) for allie in self.allies(vers)),
             "meme_ensemble": not self.ensembles(de).isdisjoint(self.ensembles(vers)),
             "ennemi_commun": not ennemis.isdisjoint(self.ennemis(vers)), "renom": self.renom(vers),

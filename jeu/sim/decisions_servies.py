@@ -1,5 +1,5 @@
-"""Ce qu'un pays doit trancher : un événement, une paix, une alliance, un appel aux armes, une terre qu'on lui propose, une
-guerre qu'on lui déclare.
+"""Ce qu'un pays doit trancher : un événement, une paix, une alliance, un appel aux armes, une terre qu'on lui propose, un
+mariage qu'on lui demande, une guerre qu'on lui déclare.
 
 Une vue dérivée (`sim/pages.py`) : chaque source écrit ses décisions, et l'écran n'a qu'une fenêtre pour toutes. Une
 réponse est un geste du dépôt, avec ce qu'elle change écrit à côté ; elle se refuse comme lui. Rien n'est décidé ici.
@@ -7,6 +7,7 @@ réponse est un geste du dépôt, avec ce qu'elle change écrit à côté ; elle
 import sim.constants as _constantes
 from sim import diplomatie as _diplomatie
 from sim import evenements as _evenements
+from sim import famille_pages as _famille_pages
 from sim import paix as _paix
 from sim.diplomatie_servie import (I_ALLIANCE, I_APPEL, I_DEFI, I_GUERRE, I_HOMMES, I_MARCHE, I_NON, I_OPINION, I_OUI, I_TREVE, RIEN,
                                    alliances_a_appeler, appeler, ce_qui_se_cede, dire_annees, dire_hommes, dire_la_marche,
@@ -180,7 +181,7 @@ def _guerres_declarees(c):
                        ecu=c.ecus.get(guerre.agresseur), icone=I_GUERRE)
 
 
-SOURCES = (_evenement, _paix_proposees, _demandes, _guerres_declarees)
+SOURCES = (_evenement, _paix_proposees, _demandes, _famille_pages.mariages_proposes, _guerres_declarees)
 
 
 def decisions(c) -> list:

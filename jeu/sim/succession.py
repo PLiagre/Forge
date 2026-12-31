@@ -37,9 +37,9 @@ def _homme(individu) -> bool:
 class _Parente:
     """La parenté d'un chef, telle que les lois la parcourent."""
 
-    def __init__(self, famille, chef, filles):
+    def __init__(self, famille, chef, filles, index=None):
         self.famille, self.chef, self.filles = famille, chef, filles
-        self.index = _famille.index_des_enfants(famille)
+        self.index = _famille.index_des_enfants(famille) if index is None else index
 
     def enfants(self, identifiant) -> list:
         """Les enfants légitimes que la loi suit : les fils d'abord, de l'aîné au plus jeune, puis les filles si elle en veut."""
@@ -92,8 +92,9 @@ class _Parente:
         return "parent"
 
 
-def ordre(monde, maison, regles_jauges=None) -> list:
-    """[(id de personne, titre)], du premier héritier au dernier, chef exclu ; les titres sont ceux de `famille.toml`."""
+def ordre(monde, maison, regles_jauges=None, index=None) -> list:
+    """[(id de personne, titre)], du premier héritier au dernier, chef exclu ; les titres sont ceux de `famille.toml`.
+    `index` : `famille.index_des_enfants`, à qui le lit déjà."""
     famille, chef = _famille.famille_de(monde), _famille.chef_de(monde, maison)
     if chef is None:
         return []
@@ -101,7 +102,7 @@ def ordre(monde, maison, regles_jauges=None) -> list:
     if nom == ELECTION:
         return []
     regles = _famille.regles_de_la_famille()
-    parente = _Parente(famille, chef, regles["lois"][nom]["filles"])
+    parente = _Parente(famille, chef, regles["lois"][nom]["filles"], index)
     ici = [p for p in _famille.vivants(monde, maison) if p.id != chef.id and not _batard(p)]
     sang = set(_lignee_paternelle(famille, chef.id))
     du_sang = [p for p in sorted(ici, key=lambda p: (p.naissance, p.id))
