@@ -2362,8 +2362,8 @@ def tick(world, rng: random.Random, numero_tick: int | None = None) -> float:
         8. Prélèvement (prelevement.prelever) — perte, arrivée puis départ de la récolte
            Trésor      (monnaie.avancer) — les coffres arrivés, et la part du suzerain qui repart
            Négoce      (negoce.avancer) — les courants dont c'est le jour : leur route, leurs péages
-           Marché      (marche.avancer) — un jour par mois, le prix du grain et les greniers des princes
            Terres      (foncier.avancer) — les gages dont le délai est passé
+           Marché      (marche.avancer) — un jour par mois, le prix du grain et les greniers des princes
         9. Chemins intérieurs (_remplir_chemins_interieurs) — capacités avec les routes achevées
            Commerce    (_apply_commerce)     — sur le monde entier (snapshot)
         10. Consommation (_apply_consumption) — pour chaque cellule ; les chemins

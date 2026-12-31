@@ -71,6 +71,11 @@ part. À chaque tick, dans cet ordre :
    arrivée au grenier, puis départ de la part de la récolte fraîche.
    **Trésor** (`monnaie.avancer`) — les coffres de pièces arrivés du jour entrent au trésor de leur maison, et la
    part du suzerain en repart (« La monnaie et le trésor »).
+   **Négoce** (`negoce.avancer`) — les courants de marchands dont c'est le jour du mois choisissent leur route, paient
+   leurs péages et vendent (« Le négoce »).
+   **Terres** (`foncier.avancer`) — un gage à son terme s'éteint (« Le marché des terres »).
+   **Marché du grain** (`marche.avancer`) — au quinzième jour du mois, chaque terre a son prix et chaque prince vend ou
+   achète selon son ordre (« Le prix du grain »).
 9. **Commerce** — prépare d'abord les **chemins intérieurs**
    (`_remplir_chemins_interieurs`) : seulement si une route achevée sans porte
    atteint un lieu, initialise les capacités par rang avec les facteurs des
@@ -78,7 +83,8 @@ part. À chaque tick, dans cet ordre :
    ensuite circuler les surplus vers les voisines en manque, sur les arêtes
    d'adjacence. Un kilogramme ne traverse
    qu'une arête par tick et ne nourrit qu'une fois. Toute marchandise du panier
-   circule, pas seulement la nourriture. Une route achevée avec porte augmente
+   circule, pas seulement la nourriture ; le grain qui arrive d'une voisine lui est payé
+   (`marche.payer_le_grain`). Une route achevée avec porte augmente
    le plafond de sa frontière dès ce tick. Arrivées et départs passent par le
    bourg (rang 0) ; les chemins des champs gardent leur ration et un plafond
    partagé entre destinataires et marchandises, de niveau 2.
@@ -173,8 +179,10 @@ Ce que le monde ne sait toujours pas faire, et qu'aucun lot n'a encore ouvert :
 - **naviguer.** Voir « La mer : la façade que le moteur ne lit pas ».
 - **investir.** Une route se bâtit à la journée ; achevée avec porte, elle
   augmente la capacité de transport terrestre ; ponts et ports restent non simulés.
-- **tenir un prix.** Les pièces existent (« La monnaie et le trésor »), mais rien ne se vend : le commerce déplace
-  des kilogrammes vers qui en manque, gratuitement, et les journées se paient en grain.
+- **vendre ses objets.** Le grain a son prix et se paie d'une province à l'autre (« Le prix du grain »), et les grandes
+  places commercent par les pièces de leurs acheteurs (« Le négoce ») ; mais les autres marchandises des paniers passent
+  d'une terre à l'autre sans se payer, ce que portent les marchands n'est pas compté en kilogrammes, et les journées se
+  paient en grain.
 - **descendre sous les lieux pour les calculs.** Les lieux portent habitants
   et paniers ; à la consommation, les paniers, habitants et chemins déterminent
   ce que chaque lieu mange. Pas de mouvement propre aux lieux, de familles,
@@ -2804,17 +2812,19 @@ après une erreur :
    jours de la route du lieu (`routes_des_lieux`). Un bourg assiégé ne donne rien.
 4. **L'hôtel du prince.** Chaque maison dépense une part de ses recettes ordinaires du
    dernier mois fini et une part de son trésor, au lieu où elle siège ; Venise et la
-   Horde d'Or, qui siègent hors de la carte, au plus peuplé des sièges de leurs vassaux.
+   Horde d'Or, qui siègent hors de la carte, au plus peuplé des sièges de leurs vassaux. Les banquiers passent
+   avant elle : l'intérêt de chaque prêt, puis ceux qui viennent à terme (« La dette »).
 5. **La solde.** Deux florins par homme et par mois, dépensés au lieu où l'armée se
    tient ; devant une place, aux champs. D'une armée que le trésor ne paie qu'en partie,
    le quart des hommes impayés rentre chez lui (`guerre.deserter`), sauf pendant une
    bataille ouverte.
+6. **Les foires** : ce que chacune coûte au mois ; celle que le trésor ne paie pas ferme (« Le négoce »).
 
 Ce que des gestes déposés prendront au trésor (`intentions.pieces_engagees`) leur est
 gardé : ni la cour ni la solde n'y touchent.
 
 **Le jour** (`avancer`, après le prélèvement). Les coffres du jour entrent au trésor.
-D'une recette ordinaire (impôt, vassaux, mines), un vassal fait aussitôt repartir le
+D'une recette ordinaire (impôt, péages, vassaux, mines), un vassal fait aussitôt repartir le
 quart vers son suzerain, aux jours de `dus_des_vassaux`, ou par la mer (`JOURS_DE_MER`)
 quand il siège hors de la carte ; le suzerain, vassal à son tour, fait de même. Le butin
 n'est pas ordinaire : il ne se partage pas.
@@ -2856,9 +2866,147 @@ si rien ne change (`prevu`, `solde_prevu`), et ce que chaque niveau d'impôt et 
 train de cour y changeraient. `prevu` compte les bourses d'aujourd'hui : la circulation
 du mois l'en écarte de quelques pour cent.
 
-**Niveau 3**, pas simulé : les ateliers monétaires et leur seigneuriage, le cours des
+**Niveau 3**, pas simulé : les ateliers monétaires et leur seigneuriage ordinaire, le cours des
 monnaies, les changeurs ; l'attaque d'un coffre en route ; les pièces qu'emporte un
 partant.
+
+## Le négoce
+
+`sim/negoce.py` et `data/negoce.toml`. **Niveau 2** : les places, les biens et les grandes routes sont
+ceux de 1400, leurs montants sont plausibles, jamais sourcés.
+
+**Un courant** porte une sorte de marchandise (draps, épices, laine, métaux, sel, cuirs, vin, poisson,
+bois, bétail) d'une place à une autre : 87 courants, tant de florins par an. Une **place** est un lieu de
+sa province, son bourg le plus souvent ; Venise, Nuremberg et Caffa, que la carte ne porte pas, prennent
+celui de la leur, et `[tenues_par]` dit à qui sont les péages de Venise et de Caffa. Le moteur compte les
+pièces que ce commerce déplace, pas les ballots.
+
+**La route** (`choisir_la_route`). Une fois par mois, chacun son jour, le marchand prend la route la moins
+chère. Entrer dans une terre lui coûte, en part de ce qu'il porte :
+
+- la **journée** : la longueur de l'arête, au pas du mulet que freine la plus rude des deux terres, fois
+  0,3 % ; en mer, le long de lignes déclarées, 0,25 % par jour. La grandeur `voyage` des modificateurs la
+  multiplie ;
+- le **péage**, quand le pays change : ce que le prince du bourg a choisi, 2 % à la coutume ;
+- la **crainte** : une armée étrangère qui campe (5 %), la peste (5 %), une monnaie affaiblie (1 %) ;
+- une **foire** lui rend 3 % : il fait un détour pour elle.
+
+Une place assiégée ou une province fermée contre la peste ne se traverse pas, et un courant évite les
+ennemis des pays d'où il part et où il va. `Passage` garde la route prise, les pays traversés, ce que
+chacun en a eu, et le jour où ces pays ont changé.
+
+**Le mois d'un courant** (`_livrer`). Plus la route coûte, moins il part de marchandise : rien quand elle
+prend toute la marge (45 %). Les acheteurs de la province d'arrivée paient, sur 4 % de leurs bourses au
+plus : un quart de la valeur aux vendeurs du départ (les trois autres rentrent en marchandises achetées sur
+place), les journées aux bourgs où l'on dort et au port où l'on embarque, 1,5 % au lieu de chaque foire
+traversée. Chaque péage voyage de la terre où l'on entre au trésor de son prince. Une ville qui grandit vend
+plus, jusqu'à une fois et demie.
+
+**Les choix d'un prince**, tête d'un pays :
+
+| geste | choix | ce qu'il change |
+|---|---|---|
+| `fixer_peage` (`maison`, `niveau`) | franchise, léger, coutumier, lourd, écrasant : 0 à 5,5 % | la Concorde (+0,04 à −0,10 par mois), et la route de chaque marchand |
+| `tenir_une_foire` (`maison`, `cell`, `ouvre`) | dans un bourg ou une place qu'il tient | 4 000 florins, doublés à chaque foire de plus ; 60 par mois, payés aux gens du lieu ; la fermer ne coûte rien |
+
+**Ce que donnerait un autre choix** (`Prevision`) se calcule comme le fait le mois : chaque courant refait sa
+route sous ce péage, ou avec cette foire. L'écran et l'IA lisent la même prévision.
+
+## Le prix du grain
+
+`sim/marche.py` et `data/marche.toml`. **Niveau 2** : l'ordre de grandeur d'un setier de blé à Paris vers
+1420. Le grain est la seule marchandise à prix, parce qu'il est la seule qui voyage vraiment d'une province à
+l'autre pour y être mangée.
+
+**Le prix** (`etablir_les_prix`, le quinzième jour du mois). Une terre qui a six mois de grain vend la tonne
+10 florins ; quatre fois moins de grain le renchérit deux fois, jamais sous la moitié ni au-delà de quatre fois.
+Le grain d'une voisine y vient au sien, charroi compris (0,8 florin par jour de route, 0,2 par jour de mer) :
+le prix d'une terre est le plus bas des deux, de proche en proche. Rien n'entre dans une place assiégée.
+
+**Ce que mange une voisine se paie** (`payer_le_grain`). Le grain que le commerce déplace est payé au bourg qui
+le cède, à mi-chemin des deux prix, sur un centième des pièces de la province par jour : au-delà, il arrive
+quand même, à crédit ou par charité. Le commerce des kilogrammes ne change pas.
+
+**Le grenier d'un prince** (`regler_le_grain`, `maison`, `ordre`). Chaque maison choisit ce que son grenier
+fait au marché de son siège : le garder, vendre au-delà de douze ou de quatre mois du pain de ses propres
+terres, acheter jusqu'à douze mois. Le grain passe du grenier au panier du lieu, ou l'inverse ; les pièces
+vont à l'opposé, à 5 % près pour les marchands. Une vente ne prend pas plus de 4 % des pièces de la province ; un
+achat, pas plus d'un dixième du trésor ni de 3 % du grain du lieu. Assiégé, ou son siège perdu, le prince n'a
+pas de marché.
+
+## La dette
+
+`sim/dette.py` et `data/dette.toml`. **Niveau 2**, jamais sourcé, hors les places où siègent les banquiers.
+
+**Emprunter** (`emprunter`, `maison`, `cell`, `florins`). Dix-huit places prêtent. Les pièces quittent leur
+bourse et voyagent jusqu'au trésor ; la dette court dès ce jour, pour dix ans.
+
+- Un prince doit au plus quinze mois de ses recettes ordinaires ; une place prête au plus 35 % de ses pièces,
+  jamais moins de 500 florins, et rien à un pays en guerre avec le sien.
+- L'intérêt d'un an est de 8 %, fixé le jour du prêt : jusqu'à 6 de plus à mesure que la dette monte, jusqu'à 10
+  pour un Renom perdu, 4 pour une monnaie affaiblie.
+- Chaque mois l'intérêt part à la place qui a prêté. Un mois de retard ferme le crédit ; six de suite font la
+  **banqueroute** : les banquiers perdent leur principal, le prince vingt de Renom, l'estime des pays de ces
+  places (le souvenir `banqueroute`) et tout crédit pendant douze ans.
+- À l'échéance, le trésor rend le principal, ou garde l'argent trois ans de plus, à 2 % de plus et −4 de Renom.
+- `rembourser` (`maison`, `pret`) rend un prêt entier avant son terme.
+
+**Affaiblir la monnaie** (`affaiblir_la_monnaie`, `maison`). Refondre les pièces du pays, vassaux compris, avec
+moins de métal : un vingtième de chaque bourse part au trésor, comme un impôt. Renom −6 ; pendant cinq ans,
+−0,06 de Concorde par mois, les marchands craignent le pays et les banquiers lui prêtent plus cher. Une fois en
+huit ans.
+
+## Le marché des terres
+
+`sim/foncier.py` et `data/foncier.toml`. **Niveau 2** pour les prix ; le fait de `[[sans_heritier]]` est de
+**niveau 1** : le comté de Genève, vendu à la Savoie en 1401 par Odon de Thoire-Villars
+([Dictionnaire historique de la Suisse](https://hls-dhs-dss.ch/fr/articles/019515/2010-02-11/)).
+
+**Ce qui se vend** : les lieux qu'une maison, tête d'un pays, tient elle-même dans une province, son siège
+excepté (`lot`), à un pays dont une terre la touche. Ni entre ennemis, ni sous un siège, ni la terre qu'on tient
+en gage. Une ville ou une Église ne vend pas : elle engage.
+
+**Le prix demandé** (`prix_demande`) se compte en années de ce que la terre rapporte à l'impôt de coutume :
+douze, et tant de plus ou de moins :
+
+| raison | part du prix |
+|---|---|
+| le bourg est du lot | +25 % |
+| l'estime du vendeur pour l'acheteur | de −40 % à 100 d'opinion à +24 % à −60 ; plus bas, il ne vend pas |
+| rien ne le presse : ni dette, ni trésor vide, ni fin de lignée | +60 % |
+| la terre est d'Empire et l'acheteur n'en est pas : il faut l'investiture | +30 % |
+
+**Ce qu'un acheteur en donne** (`prix_offert`) : dix ans, +20 % quand il y tient déjà des lieux ou la réclame,
+son estime du vendeur (±20 %), −30 % s'il est étranger à l'Empire. Trop court de pièces, il offre ce qu'il peut
+réunir, ses emprunts compris, si c'est au moins la moitié.
+
+**Le marché.** `acheter_une_terre` et `vendre_une_terre` (`maison`, `cible`, `cell`, `rachat`) déposent une
+demande (`World.demandes`, sortes `achat` et `vente`) ; l'autre pays a quatre-vingt-dix jours pour répondre, le
+temps de réunir les pièces. L'accord fait, elles voyagent d'un trésor à l'autre, les lieux changent de maître
+(`guerre.transmettre`), et les deux pays s'en estiment davantage (le souvenir `terre_vendue`). Aucun voisin ne
+s'en inquiète : acheter est la manière paisible de grandir.
+
+**Un gage** (`rachat`) : la terre passe contre 65 % de son prix, et `reprendre_une_terre` (`maison`, `gage`) la
+rend au même prix, pendant vingt ans. Au terme, ou quand un autre la prend, le gage s'éteint et la terre reste.
+
+**Un prince sans héritier** (`[[sans_heritier]]`) cherche un acheteur à partir de son année : il vend jusqu'à son
+siège, au plus offrant de ses voisins. Le fait est posé, pas l'acheteur : la Savoie l'emporte si elle y met le
+prix.
+
+**L'IA** (`sim/economie_ia.py`) parcourt les pays qui traitent, sauf celui du joueur. Au jour de sa part, elle
+règle son grenier : elle vend faute de pièces ou quand le grain vaut 1,6 fois son prix ordinaire, achète quand il
+lui reste moins d'un mois de pain. Puis elle fait au plus un geste d'argent, le premier qui a une raison :
+
+1. en guerre et à court : emprunter de quoi tenir huit mois ; quand nul ne prête, affaiblir sa monnaie ;
+2. chercher un acheteur, sans héritier ; en guerre et à court, engager la moindre de ses terres ;
+3. rendre son prêt le plus cher, s'il lui reste huit mois de dépenses ;
+4. reprendre une terre engagée ;
+5. une fois l'an, chacun son mois : le péage qui rapporte le plus sans fâcher ses gens, s'il rapporte un dixième
+   de plus ; une foire, si ses péages la remboursent en quatre ans ; la terre d'un voisin mêlée aux siennes.
+
+À la terre qu'on lui propose, elle répond quand elle a les pièces, et emprunte ce qui lui manque.
+
+MESURES_ICI
 
 ## Les intentions du joueur
 
@@ -2874,8 +3022,9 @@ gestes de la guerre (`declarer_guerre`, `lever_armee`, `marcher`, `assieger`, `r
 sont décrits dans « La guerre » ; HTTP ne les accepte que pour `maison_du_joueur`, après un départ appliqué. Les
 cinq gestes d'une bataille (« La bataille ») suivent la même règle, mais s'appliquent au dépôt, sans entrer dans la
 file du tick : le jour est arrêté.
-`fermer_une_province` (« La peste »), `fixer_impot` et `tenir_la_cour` (« La monnaie et le trésor »), et les sept
-gestes de « L'opinion et les alliances » suivent la même règle que la paix et la guerre. Un geste qui coûte des pièces les prend au tick, si le trésor les a encore :
+`fermer_une_province` (« La peste »), `fixer_impot` et `tenir_la_cour` (« La monnaie et le trésor »), les neuf gestes
+d'économie (`gestes_d_economie.CHAMPS` : « Le négoce », « Le prix du grain », « La dette », « Le marché des terres »)
+et les sept gestes de « L'opinion et les alliances » suivent la même règle que la paix et la guerre. Un geste qui coûte des pièces les prend au tick, si le trésor les a encore :
 d'ici là, `intentions.pieces_engagees` les garde de la cour, de la solde et des autres gestes.
 Le grain libre d'une maison (`intentions.grain_libre`) retire de son grenier les ouvertures, les réponses
 et les vivres des levées déjà déposés pour le tick : le grenier ne paie jamais deux fois.
@@ -4650,6 +4799,7 @@ directement.
 | `duree_chantier` | `modificateurs.ajuster_journees`, lu au bourg quand l'intention s'applique | les journées requises, arrondies au-dessus, au moins une ; l'IA le lit pour sa route |
 | `commerce` | `engine._capacite_transport_arete_kg`, `_capacites_aretes`, lu au bourg de chaque côté | la capacité d'une frontière terrestre, multipliée par le facteur de chaque cellule |
 | `levee` | `guerre.levee_maximale`, au dépôt d'une levée | la part maximale des habitants d'un lieu sous les armes (« La guerre ») |
+| `voyage` | `negoce.Jour.pas`, lu au bourg | ce que coûtent aux marchands les journées de route de la terre (« Le négoce ») |
 | `siege` | `guerre.jours_de_faim_avant_la_chute`, lu au bourg | les jours de faim qu'une place assiégée endure avant de tomber, arrondis au-dessus |
 
 **L'économie reste physique.** Aucune grandeur n'est un stock : un
@@ -4885,7 +5035,7 @@ grandeur sur laquelle une jauge pose (`data/modificateurs.toml` : « Départs »
 « Commerce », « Prélèvement »), toujours présent, même sans pose active.
 
 **Les jauges** (`sim/jauges.py`, `data/jauges.toml`). Trois jauges — la **Concorde** (de −3 à +3, la stabilité), le
-**Renom** (de 0 à 100, le prestige), le **Droit** (de 0 à 100, la légitimité) —
+**Renom** (de −100 à 100, le prestige ; une parole rompue ou une banqueroute le font passer sous zéro), le **Droit** (de 0 à 100, la légitimité) —
 et trois réserves de points — la **Plume** (administrer), le **Sceau**
 (traiter), l'**Épée** (combattre). `World.jauges` garde l'état de chaque
 maison, et seulement s'il diffère du départ ; `to_dict()` le porte sous
@@ -5190,9 +5340,9 @@ sortes vont de la plus grave à la moins grave :
 | gravité | sortes |
 |---|---|
 | `danger` | `siege`, `attaque` (une armée ennemie marche sur un lieu ou s'y tient), `bataille`, `peste`, `famine`, `fievre`, `incendie`, `guerre`, `appel` (un allié attaqué, un protégé), `perte`, `defaite` |
-| `attention` | `evenement`, `menace` (un pays qui convoite une terre et que rien ne retient plus), `vivres`, `grenier` (vide, ou trop bas pour les chantiers ouverts), `reserve`, `chantier`, `rupture` (une promesse finie) |
-| `information` | `offre` (une paix proposée), `pacte` (une alliance proposée) |
-| `bonne` | `alliance`, `cadeau`, `victoire`, `prise`, `acheve` |
+| `attention` | `evenement`, `menace` (un pays qui convoite une terre et que rien ne retient plus), `vivres`, `grenier` (vide, ou trop bas pour les chantiers ouverts), `reserve`, `dette` (un intérêt impayé, un terme que le trésor ne paiera pas), `chantier`, `route_perdue` (des marchands évitent le pays), `rupture` (une promesse finie) |
+| `information` | `offre` (une paix proposée), `pacte` (une alliance proposée), `terre` (un marché proposé) |
+| `bonne` | `alliance`, `cadeau`, `route_gagnee`, `victoire`, `prise`, `acheve` |
 
 Chaque sorte présente porte son nombre de cas et les cas eux-mêmes, le plus
 pressant d'abord : la phrase entière (`dit`), la même chose en deux mots
@@ -5245,15 +5395,18 @@ Une ville dessinée est la seule à avoir la fièvre et à brûler.
 
 Une page du pays est écrite par le monde et dessinée par l'écran : la vue n'y décide ni un
 nombre, ni un mot, ni un refus. `sim/pages.py` en tient le vocabulaire et la lecture ; chaque
-matière a son module (`diplomatie_servie.py`, `tresor_servi.py`, `decisions_servies.py`). Lire
+matière a son module (`diplomatie_servie.py`, `tresor_servi.py`, `negoce_servi.py`, `dette_servie.py`, `terres_servies.py`,
+`decisions_servies.py`). Lire
 une page ne change rien au monde.
 
 `GET /page?maison=M&nom=N[&sujet=S]` : `{maison, tick, date, page, sujet, titre, icone, ecu,
 sections}`. Les pages : `affaires` (ce qui attend une réponse, les guerres et leurs camps, les
 alliés qu'on peut appeler, qui convoite le pays et ce qui l'en retient, les promesses, les
 trêves), `pays_du_monde`, `pays` (`sujet`, la maison lue : ce qu'elle pense de vous et pourquoi,
-ses forces, ses liens, qui viendrait si l'un attaquait l'autre), `tresor` (« La monnaie »), `bandeau` (une
-rangée par case du haut de l'écran). Une page inconnue, une maison ou un sujet inconnus
+ses forces, ses liens, qui viendrait si l'un attaquait l'autre, les terres qu'il vendrait et celles qu'il
+achèterait, avec leur prix), `tresor` (« La monnaie »), `commerce` (le péage, les foires, les routes qui passent
+chez vous et celles qui vous évitent, le grenier au marché), `dettes` (les prêts, les gages, qui prêterait, la
+monnaie), `bandeau` (une rangée par case du haut de l'écran). Une page inconnue, une maison ou un sujet inconnus
 reçoivent 404 ; un paramètre de trop, double ou absent, 400.
 
 - **Une section** : `titre`, `droite` (ce que sa dernière colonne compte), `vide` (ce qu'on y lit
@@ -5272,8 +5425,8 @@ reçoivent 404 ; un paramètre de trop, double ou absent, 400.
   `diplomatie`).
 
 `GET /decisions?maison=M` : tout ce que la maison doit trancher, le plus pressé d'abord, sous
-une seule forme : un événement, une paix proposée, une alliance proposée ou un appel aux armes,
-une guerre qu'on vient de lui déclarer. Chacune porte `cle` (l'écran ne l'ouvre qu'une fois),
+une seule forme : un événement, une paix proposée, une alliance proposée, un appel aux armes, un marché de
+terre, une guerre qu'on vient de lui déclarer. Chacune porte `cle` (l'écran ne l'ouvre qu'une fois),
 `titre`, `dit`, `jours` (ce qu'il reste pour répondre), `sinon` (ce qui se fait sans réponse),
 ses `rangees`, et ses `choix`, `{geste, cases}`, les cases disant ce que la réponse change :
 les effets annoncés sont ceux du dépôt.
@@ -6552,6 +6705,8 @@ ce qui en reste, jusqu'à sa borne, et repart pour toute sa durée.
 | `place_prise`, `terre_cedee` | −20, −15 | 25, 15 | 60, 45 | le pays qui la perd |
 | `conquete_voisine` | −6 | 15 | 48 | les pays qui bordent la terre prise ou cédée |
 | `paix_de_l_empire`, `paix_du_chef` | −10, −30 | 10 | 40, 60 | les autres membres de l'ensemble, et celui qui le mène |
+| `terre_vendue` | 8 | 10 | 24 | les deux pays d'un marché de terre conclu |
+| `banqueroute` | −25 | 12 | 50 | les pays des places qui avaient prêté |
 
 Un voisin ne s'inquiète pas de ce que fait son allié, son suzerain ou son vassal, ni du sort d'un pays
 qu'il combat.
@@ -6575,8 +6730,8 @@ Florence et Bologne, la Hongrie et la Valachie, l'Ordre teutonique et la Lituani
 | `repondre_a_une_demande` (`maison`, `demande`, `accepte`) | | la réponse, acceptée ou refusée |
 
 Les points de Sceau et les florins d'un geste déposé sont gardés jusqu'au tick
-(`intentions.sceau_libre`, `intentions.pieces_libres`). Une demande sans réponse après vingt jours vaut un
-refus ; close, elle reste un an.
+(`intentions.sceau_libre`, `intentions.pieces_libres`). Une demande sans réponse après vingt jours, ou
+quatre-vingt-dix pour un marché de terre, vaut un refus ; close, elle reste un an.
 
 **Une guerre déclarée** (`la_guerre_est_declaree`) :
 
@@ -6995,7 +7150,7 @@ monde sans être déclaré dans `__init__` est refusé à l'écriture.
 | attribut | d'où il revient |
 |---|---|
 | `adjacency`, `carte`, `carte_meta`, `attribution_villes`, `parts_cultivees`, `populations_soutenables` | d'un monde chargé de la même carte (le socle), quelle que soit sa graine : la carte et les tables les disent, et le jeu ne les écrit jamais |
-| `_topologie_de_la_carte`, `_index_aretes_par_cellule`, `_registre_lu`, `_jours_de_marche` | caches que le moteur refait à la demande |
+| `_topologie_de_la_carte`, `_index_aretes_par_cellule`, `_registre_lu`, `_jours_de_marche`, `_reseau_des_marchands`, `_previsions_du_negoce` | caches que le moteur et ses vues refont à la demande |
 
 `populations_bourg_amorcage`, `maisons`, `personnages` ou `routes_des_lieux`
 suivent la graine ou le jeu : ils se sauvent.
@@ -7146,3 +7301,7 @@ via `sim/tests/test_no_hardcoded.py`).
 
 L'opinion, les promesses et leurs gestes se calculent dans `sim/diplomatie.py`,
 ce qu'en fait l'IA dans `sim/diplomatie_ia.py`, d'après `data/diplomatie.toml`.
+
+Les marchands, le prix du grain, les dettes et les terres ont chacun leur module et leur fichier de données
+(`sim/negoce.py`, `sim/marche.py`, `sim/dette.py`, `sim/foncier.py`) ; leurs neuf gestes se vérifient dans
+`sim/gestes_d_economie.py`, et l'IA les choisit dans `sim/economie_ia.py`.
