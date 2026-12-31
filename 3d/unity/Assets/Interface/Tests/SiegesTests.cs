@@ -27,6 +27,15 @@ namespace Forge.Interface.Tests
         static string[][] Chiffres(Transform racine) => racine.GetComponentsInChildren<RectTransform>(false).Where(t => t.name == "Chiffres").OrderByDescending(t => t.position.y).Select(t => Rangee(t)).ToArray();
         static bool Tenu(Transform racine, string nom) => JugesDeLEcran.Commande(racine, nom).image.sprite == MatieresCabinet.De(Plaque.Choisi);
 
+        // --- Ce qui mène au siège -----------------------------------------------------------------------------------------------------------------
+
+        // Sur la carte, sa ligne garde la terre assiégée ; un écran qui montre le siège lui-même y mène autrement.
+        [Test] public void Sa_ligne_mene_au_siege()
+        {
+            Ecran("siege"); Images(); var gardees = new List<long>(); var menees = new List<long>(); ecran.Main.Garder = gardees.Add; var liste = new ListeDesAffaires(ecran.Cadre, ecran.Etat, ecran.Main); liste.Afficher(); Assert.That(ecran.Etat.Sieges.Select(s => s.CellId), Is.EqualTo(new[] { LYON }), "échantillon vide : aucun siège");
+            Cliquer(liste.Cadre, "Lyon"); Assert.That(gardees, Is.EqualTo(new[] { LYON })); ecran.Main.Siege = menees.Add; Cliquer(liste.Cadre, "Lyon"); Assert.That((gardees.Count, menees.Count), Is.EqualTo((1, 1))); Assert.That(menees[0], Is.EqualTo(LYON));
+        }
+
         // --- L'armée qui assiège -------------------------------------------------------------------------------------------------------------------
 
         [Test] public void La_fiche_dit_ce_qui_defend_la_place_ce_qu_on_batit_et_l_avis_du_capitaine()
@@ -42,6 +51,11 @@ namespace Forge.Interface.Tests
         {
             Tenir("siege"); Assert.That((Tenu(fiche.Cadre, FicheDArmee.DONNER_L_ASSAUT), Tenu(fiche.Cadre, FicheDArmee.ASSIEGER)), Is.EqualTo((false, true))); Assert.That(Ligne(fiche.Cadre, FicheDArmee.ROUTE)[0], Is.EqualTo("Siège de Lyon")); Cliquer(fiche.Cadre, FicheDArmee.DONNER_L_ASSAUT); Attendre(() => demandes.Count > 0 && !ecran.Main.Depot.EnVol); Assert.That(demandes, Is.EqualTo(new[] { "donner_l_assaut 0" }));
             Avancer("ordre_d_assaut"); JugesDeLEcran.Juger(fiche.Cadre, IDENTIFIANTS); Assert.That((Tenu(fiche.Cadre, FicheDArmee.DONNER_L_ASSAUT), Tenu(fiche.Cadre, FicheDArmee.ASSIEGER)), Is.EqualTo((true, true))); Assert.That(Ligne(fiche.Cadre, FicheDArmee.ROUTE), Is.EqualTo(new[] { "Assaut de Lyon", "demain" }));
+        }
+        // L'échelle d'une toile peut trembler d'un cheveu sous 1, où un texte s'écrit un corps plus petit. Revenue à 1, chaque boîte a de nouveau la mesure de ce qui s'y dessine.
+        [Test] public void Une_echelle_qui_tremble_ne_colle_pas_les_mots()
+        {
+            Tenir("siege"); foreach (float echelle in new[] { .99999994f, 1 }) { ecran.Toile.scaleFactor = echelle; Images(); fiche.Afficher(); } Assert.That(DefautsDeLEcran.Textes(fiche.Cadre).Count(), Is.GreaterThan(6), "échantillon vide"); Assert.That(DefautsDeLEcran.Debordent(fiche.Cadre), Is.Empty);
         }
         [Test] public void Un_assaut_refuse_dit_pourquoi()
         {

@@ -25,7 +25,7 @@ namespace ForgeLocal3D.Captures
     {
         const int HOMMES = 1500, ADVERSAIRES = 1400;
 
-        [ScenarioDeCapture("bataille", "1-rencontre", Largeur = LARGE, Hauteur = HAUT)]
+        [ScenarioDeCapture("bataille", "1-rencontre", Largeur = LARGE, Hauteur = HAUT, Ticks = PREMIER_JOUR)]
         static IEnumerator Rencontre(Camera camera)
         {
             for (var e = PrendreLaSavoie(); e.MoveNext();) yield return null; long cellule = Demander(() => { using (var c = new ClientBataille(Port, DELAI)) return c.MonterUneBataille(HOMMES, ADVERSAIRES); }).CellId; EngagementLu b = null; for (var e = Rencontrer(x => b = x); e.MoveNext();) yield return null;

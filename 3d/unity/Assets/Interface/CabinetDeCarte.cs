@@ -63,7 +63,7 @@ namespace Forge.Interface
 
             pages = new PagesDuPays(pays, main, id => laGuerre.CouleurDuPays(id)).Pages; Volet = new Volet(toile, pages) { Change = Tourner }; LectureDeLaProvince = LectureDeProvince.Locale(port);
             var photos = gameObject.AddComponent<PhotosDeProvince>(); photos.Installer(carte); Province = new PageDeProvince(pays, main, LectureDeLaProvince, id => CelluleDe(id)?.Relief, id => laGuerre.CouleurDuPays(id), id => carte.Paysage?.De(id), photos); Paix = new PageDePaix(pays, main, PageDePaix.Locale(port)); Affaires = new ListeDesAffaires(toile, pays, main);
-            Armee = new FicheDArmee(toile, pays, main, (maison, cellule) => { using (var c = new ClientGuerre(port, DELAI)) return c.LireOrdres(maison, cellule); }); Bourg = new DossierBourg(toile, pays, main, LectureDossier.Locale(port)); Ville = new BoutonDeLaVille(toile, () => Partie, BoutonDeLaVille.Par(gameObject));
+            Armee = new FicheDArmee(toile, pays, main, (maison, cellule) => { using (var c = new ClientGuerre(port, DELAI)) return c.LireOrdres(maison, cellule); }); Bourg = new DossierBourg(toile, pays, main, LectureDossier.Locale(port)); Ville = new BoutonDeLaVille(toile, () => Partie, BoutonDeLaVille.Par(gameObject), c => pays.Carte?.MaitreDe(c) is string maitre && maitre != pays.Maison ? pays.NomDe(maitre) : null);
             // L'accueil lit le pays de chaque terre sur la carte de la guerre ; le jour qui applique le choix se joue sans lancer le temps.
             Accueil = new AccueilDuPays(toile, () => Partie, () => laGuerre.Terres, id => { using (var c = new ClientPays(port, DELAI)) return c.LireTerres(id); }, () => { using (var c = new ClientHorloge(port, DELAI)) return c.Jouer(1); }, id => laGuerre.Terres == null ? (Color?)null : laGuerre.CouleurDuPays(id), c => Mener(c));
 
@@ -101,7 +101,7 @@ namespace Forge.Interface
             // La carte couvre tout l'écran, même sous une caméra donnée par la scène qui n'en montrait qu'une part.
             if (carte.camera != null && carte.camera.rect != TOUT_L_ECRAN) carte.camera.rect = TOUT_L_ECRAN;
             Accueil.Afficher(); bool accueil = Accueil.Ouvert;
-            if (laGuerre.Couleurs != null) Couleurs = laGuerre.Couleurs; string pays = Partie?.Jouable?.Pays.Id; Ecran.Afficher(laGuerre.Terres, laGuerre.Guerres, pays != null && laGuerre.Terres != null ? laGuerre.CouleurDuPays(pays) : (Color?)null, Accueil.Choisi);
+            if (laGuerre.Couleurs != null) Couleurs = laGuerre.Couleurs; string pays = Ecran.Etat.Couronne; Ecran.Afficher(laGuerre.Terres, laGuerre.Guerres, pays != null && laGuerre.Terres != null ? laGuerre.CouleurDuPays(pays) : (Color?)null, Accueil.Choisi);
             Feuille.Afficher(carte.CellulesServies >= 0, laGuerre.Coloriee, carte.Absence, Time.realtimeSinceStartupAsDouble); if (Volet.Rail.gameObject.activeSelf == accueil) Volet.Rail.gameObject.SetActive(!accueil);
             if (version != Ecran.Etat.Version) { version = Ecran.Etat.Version; Volet.Recrire(); calques.Batailles.Lire(Ecran.Etat); } Volet.Afficher(); Affaires.Afficher(Armee.Choisie); Armee.Afficher(); laGuerre.Tenue = Armee.Choisie; laGuerre.Viser(Armee.Choisie, Armee.Marche); Bourg.Afficher(Time.realtimeSinceStartupAsDouble); Ville.Afficher();
             if (horloge.Lue != null) carte.Dater(horloge.Lue.Date, horloge.Lue.Tick);

@@ -68,7 +68,7 @@ namespace Forge.Bataille
 
         void LateUpdate() // après la caméra
         {
-            if (Balance == null) return; float k = Toile.scaleFactor; if (k != mesuree) { mesuree = k; Ordres.Remesurer(); engager.Regler(engager.Geste); Fin?.Remesurer(); } reperes?.Suivre(champ.Ville.vue, k); fanions.Suivre(champ.Ville.vue, k, Time.unscaledDeltaTime, reperes?.Pris); bool tire = champ.Main.Cadre != null; if (cadreDuChoix.gameObject.activeSelf != tire) cadreDuChoix.gameObject.SetActive(tire); if (champ.Main.Cadre is Rect r) { cadreDuChoix.anchoredPosition = r.position / k; cadreDuChoix.sizeDelta = r.size / k; } Regarder();
+            if (Balance == null) return; float k = Toile.scaleFactor; if (k != mesuree) { mesuree = k; Pieces.Remesurer(Toile); Ordres.Remesurer(); engager.Regler(engager.Geste); Fin?.Remesurer(); } reperes?.Suivre(champ.Ville.vue, k); fanions.Suivre(champ.Ville.vue, k, Time.unscaledDeltaTime, reperes?.Pris); bool tire = champ.Main.Cadre != null; if (cadreDuChoix.gameObject.activeSelf != tire) cadreDuChoix.gameObject.SetActive(tire); if (champ.Main.Cadre is Rect r) { cadreDuChoix.anchoredPosition = r.position / k; cadreDuChoix.sizeDelta = r.size / k; } Regarder();
         }
 
         // Ce que le monde compte de chaque camp à l'instant montré.

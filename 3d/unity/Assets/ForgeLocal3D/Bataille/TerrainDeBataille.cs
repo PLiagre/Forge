@@ -23,15 +23,16 @@ namespace Forge.Bataille
         public override Relief Relief => new Relief { hauteurs = hauteurs, coin = Terre.coin, maille = ReliefDeBataille.LARGEUR / ReliefDeBataille.COTE, cote = ReliefDeBataille.COTE };
         public override float Hauteur(float x, float z) => Terre.Hauteur(new float2(x, z));
 
-        // Le décor d'un jour, tel que le monde dit le sol : la neige n'y est que s'il en compte, la boue de même.
+        // Le décor d'un jour, tel que le monde dit le sol : une neige qui tient s'il en compte, de la boue s'il en compte. La ville du même jour, elle, suit le calendrier : là où il met de la
+        // neige, un champ boueux ou sec en garde des plaques, et l'on passe de l'une à l'autre sans changer d'hiver.
         public static Saison SaisonDuChamp(float jour, string sol)
         {
             var s = Saison.DuJour(jour);
             if (sol == "neige") { if (s.couverture < 0.7f) s = Saison.Meler(s, Saison.DuJour(20), 0.9f); s.pleine = 1; return Lever(s); }
             if (s.couverture > 0.03f)
             {
-                // Un hiver sans neige : l'herbe est grise, les arbres sont nus, le givre tient à l'ombre.
-                float force = s.force; s = Saison.Meler(Saison.DuJour(326), Saison.DuJour(78), sol == "boue" ? 0.7f : 0.25f); s.couverture = 0; s.epaisseur = 0; s.branches = 0; s.feuillage = 0.05f; s.feuilles = 0.35f; s.verdeur = 0.24f; s.givre = sol == "boue" ? 0 : 0.25f; s.force = math.max(s.force, force);
+                // Le redoux, ou le gel sur un sol que le vent a balayé : l'herbe est grise, les arbres sont nus, la neige ne reste qu'à l'ombre et dans les creux.
+                float force = s.force, reste = (sol == "boue" ? 0.34f : 0.24f) * math.saturate(s.couverture / Saison.Hiver.couverture); s = Saison.Meler(Saison.DuJour(326), Saison.DuJour(78), sol == "boue" ? 0.7f : 0.25f); s.couverture = reste; s.epaisseur = 0.08f * reste; s.fonte = sol == "boue" ? 0.95f : 0.5f; s.branches = 0; s.feuillage = 0.05f; s.feuilles = 0.35f; s.verdeur = 0.24f; s.givre = sol == "boue" ? 0 : 0.25f; s.force = math.max(s.force, force);
             }
             s.humidite = sol == "boue" ? math.max(0.88f, s.humidite) : math.min(0.24f, s.humidite); return Lever(s);
         }

@@ -81,7 +81,7 @@ namespace Forge.Interface
         // `terres` et `guerres` : ce que la carte lit de son côté ; `couleur` : celle qu'elle donne au pays ; `choisi` : le pays pris, tant que le monde n'a pas servi sa maison.
         public void Afficher(TerresDeLaCarte terres = null, GuerresLues guerres = null, Color? couleur = null, string choisi = null)
         {
-            if (mesuree != Toile.scaleFactor) { mesuree = Toile.scaleFactor; Etat.Recrire(); }
+            if (mesuree != Toile.scaleFactor) { mesuree = Toile.scaleFactor; Pieces.Remesurer(Toile); Etat.Recrire(); }
             Etat.Lire(Partie, terres, guerres); Bandeau.Afficher(couleur, choisi); if (marquee != Etat.Version) { marquee = Etat.Version; Temps.Marquer(Echeances()); } Temps.Afficher(); Alertes.Afficher(maintenant); Ouvrir(); Bataille.Afficher(maintenant); Fenetre.Afficher(); DuMenu();
         }
 
@@ -97,6 +97,7 @@ namespace Forge.Interface
         // remettent à plus tard.
         void Ouvrir()
         {
+            if (engagee != null && Etat.Affaires != null && Etat.QuiAttend == null) engagee = null; // elle est finie : un monde repris d'avant elle la redonnera
             if (Fenetre.Ouverte || Bataille.Occupee) return; if (Etat.QuiAttend is EngagementLu b && Etat.Maison + ":" + b.Identifiant + ":" + b.Tick is string cle && cle != engagee) { engagee = cle; Bataille.Ouvrir(b.Identifiant); Arreter(); return; }
             var x = Etat.Evenement; if (x == null || x.Cle == ouvert) return; ouvert = x.Cle; Fenetre.Trancher(x); Arreter();
         }

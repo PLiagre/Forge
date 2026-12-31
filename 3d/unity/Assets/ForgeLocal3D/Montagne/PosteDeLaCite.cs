@@ -19,6 +19,7 @@ namespace Forge.Montagne
     {
         public const string ENSEMBLE = "Vue d'ensemble", VOILE = "Voile", DEPART = "La carte s'ouvre…";
         const float RYTHME = .25f, PALIT = 3.5f, LEVER = .8f, ENTRE_DEUX_TERRES = 5, ENTRE_DEUX_GUERRES = 2; // en secondes : ce qui se relit d'une page qui bouge, les pays, les guerres ; la ville pâlit en 1 / PALIT
+        const float DEVANT_LE_CAMP = 90, PLONGEE_SUR_LE_CAMP = 18, RECUL_DU_CAMP = 215; // en mètres et en degrés : d'où se voient ensemble le camp qui assiège et la ville
         const float REGARD = .06f, POSE = .25f; // en secondes : entre deux regards sous la souris ; ce qu'elle reste sur une chose avant que son infobulle ne s'ouvre
         static readonly TimeSpan DELAI = TimeSpan.FromSeconds(10);
 
@@ -45,7 +46,7 @@ namespace Forge.Montagne
             duPays = new PagesDuPays(Ecran.Etat, main, Couleur).Pages; Volet = new Volet(toile, duPays, Pages.Pages) { Change = Tourner }; Paix = new PageDePaix(Ecran.Etat, main, PageDePaix.Locale(port)); Affaires = new ListeDesAffaires(toile, Ecran.Etat, main);
             Barre = new BarreDeLaCite(toile, () => Volet.Basculer(PagesDeLaVille.VILLE), Revenir, Construire, Regarder, () => camera.Basculer());
 
-            main.Voir = null; main.Garder = Garder; main.Ouvrir = nom => Volet.Ouvrir(nom); main.Onglet = Volet.Choisir; main.Recrire = Volet.Recrire; main.Paix = adverse => { Paix.Ouvrir(adverse); Volet.Montrer(Paix.Page); }; main.Chantier = MenerAuChantier;
+            main.Voir = null; main.Garder = Garder; main.Ouvrir = nom => Volet.Ouvrir(nom); main.Onglet = Volet.Choisir; main.Recrire = Volet.Recrire; main.Paix = adverse => { Paix.Ouvrir(adverse); Volet.Montrer(Paix.Page); }; main.Chantier = MenerAuChantier; main.Siege = c => { if (c != cite.cellule || !MontrerLeCamp()) Garder(c); };
             main.Armee = id => { var a = Ecran.Etat.Ordres?.Armees.FirstOrDefault(x => x.Identifiant == id); if (a != null) Garder(a.CellId); }; Ecran.Mener = Repondre;
             Ecran.Vue.Regler(new Geste(ENSEMBLE, "Cabinet/centrer", () => camera.VueDEnsemble(false), new Bulle(ENSEMBLE, "Montre la ville entière, son château et la vallée.", "F"))); Voiler(); Afficher();
         }
@@ -108,7 +109,7 @@ namespace Forge.Montagne
 
         void Afficher()
         {
-            string pays = Ecran.Partie?.Jouable?.Pays.Id; Ecran.Afficher(terres.Donnees, guerres.Donnees, pays == null ? (Color?)null : Couleur(pays)); Ecran.Vue.Montrer(cite.Batie);
+            string pays = Ecran.Etat.Couronne; Ecran.Afficher(terres.Donnees, guerres.Donnees, pays == null ? (Color?)null : Couleur(pays)); Ecran.Vue.Montrer(cite.Batie);
             var gens = cite.Rues != null ? cite.Rues.Metiers : null; if (!ReferenceEquals(Etat.Cite, cite.Etat) || !ReferenceEquals(Etat.Metiers, gens) || Etat.Suspendu != horloge.EnPause) { Etat.Cite = cite.Etat; Etat.Metiers = gens; Etat.Suspendu = horloge.EnPause; Etat.Changer(); }
             // Celui qu'on suit vit : sa page se relit plusieurs fois par seconde, comme celle des habitants d'une maison. La ville ne le connaît plus : sa page se ferme.
             if (Etat.Passant is long cle && cite.Rues.Peuple != null && Etat.Suivi(cle).p == null) Volet.Fermer(); if (Time.realtimeSinceStartup >= prochaine && Volet.Montree != null && (Volet.Montree == Pages.Passant || Volet.OngletMontre.Nom == PagesDeLaVille.HABITANTS && EstUnChoix(Volet.Montree))) { prochaine = Time.realtimeSinceStartup + RYTHME; Volet.Recrire(); }
@@ -219,7 +220,13 @@ namespace Forge.Montagne
         {
             if (Plan == null || c.CellId != cite.cellule) { Garder(c.CellId); return; } var ici = cite.Etat.Chantiers.Find(x => c.Cle == c.CellId + ":" + x.Identifiant); if (ici != null) Mener(ici.Ouvrage, ici.Lot); else Volet.Ouvrir(PagesDeLaVille.TRAVAUX);
         }
-        // Une alerte de cette ville y mène : là où le feu a pris, d'où la fièvre est partie, au chantier arrêté, au grain. Rend faux pour les autres.
+        // L'ennemi devant la ville, vu de derrière son camp : ses tentes d'abord, puis les murs qu'il bat. Rend faux tant que ce camp n'est pas dressé.
+        bool MontrerLeCamp()
+        {
+            if (cite.Siege == null || cite.Etat.Siege == null) return false; if (EstUnChoix(Volet.Montree)) Volet.Fermer(); suivie = null; if (camera.Marche) camera.Basculer();
+            Vector2 camp = cite.Siege.Plan.Camp, vers = ((Vector2)cite.PanDeVille(cite.Etat.Siege.Camp).Milieu - camp).normalized, vise = camp + vers * DEVANT_LE_CAMP; camera.Aller(new Vector3(vise.x, 0, vise.y), Mathf.Atan2(vers.x, vers.y) * Mathf.Rad2Deg, PLONGEE_SUR_LE_CAMP, RECUL_DU_CAMP); return true;
+        }
+        // Une alerte de cette ville y mène : là où le feu a pris, d'où la fièvre est partie, au chantier arrêté, au grain, au camp de l'ennemi. Rend faux pour les autres.
         bool Repondre(AlerteLue a, CasDAlerte c)
         {
             if (Plan == null || c.CellId != cite.cellule) return false;
@@ -228,6 +235,7 @@ namespace Forge.Montagne
                 case "incendie": case "fievre": { string sorte = a.Sorte == "incendie" ? ClientQuartiers.FEU : ClientQuartiers.FIEVRE; var avis = cite.Etat.Avis.Where(x => x.Sorte == sorte).OrderBy(x => Math.Abs(x.Tick - (c.Depuis ?? x.Tick))).FirstOrDefault(); if (avis == null) return false; if (EstUnChoix(Volet.Montree)) Volet.Fermer(); Montrer(cite.Contours(avis), cite.Face(avis)); return true; }
                 case "chantier": { var arrete = cite.Etat.Chantiers.Find(x => c.Lot != null ? x.Lot == c.Lot : x.Arret != null); if (arrete == null) return false; Mener(arrete.Ouvrage, arrete.Lot); return true; }
                 case "famine": case "vivres": case "reserve": Volet.Ouvrir(PagesDeLaVille.GRAIN); return true;
+                case "siege": return MontrerLeCamp();
                 default: return false;
             }
         }

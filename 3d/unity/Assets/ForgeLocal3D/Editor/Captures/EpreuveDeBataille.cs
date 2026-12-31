@@ -23,7 +23,7 @@ namespace ForgeLocal3D.Captures
     // Ce que partagent les épreuves qui se jouent sur un champ, en rase campagne comme dans une ville : le vrai service, l'écran tel que le joueur le voit, et sa souris.
     static class EpreuveDeBataille
     {
-        internal static int Port = PanneauLieu.DEFAULT_SERVICE_PORT; internal const int LARGE = 1920, HAUT = 1080; internal static readonly TimeSpan DELAI = TimeSpan.FromSeconds(60);
+        internal static int Port = PanneauLieu.DEFAULT_SERVICE_PORT; internal const int LARGE = 1920, HAUT = 1080, PREMIER_JOUR = 0; internal static readonly TimeSpan DELAI = TimeSpan.FromSeconds(60);
         internal static ChampDeBataille champ; internal static PosteDeLaBataille poste; internal static Camera vitre; static RenderTexture vu, photo;
         internal static InvalidOperationException Faux(string raison) => new InvalidOperationException("bataille : " + raison);
         internal static Camera Vue => champ.Ville.vue;
@@ -39,8 +39,11 @@ namespace ForgeLocal3D.Captures
         internal static void Ecrite(CabinetDeCarte cabinet, string quoi, IEnumerable<long> nombres)
         {
             var cadre = cabinet.Ecran.Bataille.Cadre; string ecrit = string.Join(" / ", DefautsDeLEcran.Textes(cadre).Select(t => t.text)); foreach (long n in nombres) if (!ecrit.Contains(TexteDuMonde.Nombre(n))) throw Faux(quoi + " ne dit pas « " + TexteDuMonde.Nombre(n) + " » : « " + ecrit + " »");
-            var defauts = DefautsDeLEcran.Tous(cadre, new string[0]).ToArray(); if (defauts.Length > 0) throw Faux(quoi + ", " + defauts.Length + " défauts : " + string.Join(" ; ", defauts.Take(8))); Debug.Log("CAPTURE bataille : " + quoi + " : « " + ecrit + " »");
+            Lisible(cadre, quoi); Debug.Log("CAPTURE bataille : " + quoi + " : « " + ecrit + " »");
         }
+
+        // Rien sous ce cadre n'est muet, sans icône, coupé ni sorti de sa boîte.
+        internal static void Lisible(Transform cadre, string quoi, params string[] identifiants) { var defauts = DefautsDeLEcran.Tous(cadre, identifiants); if (defauts.Length > 0) throw Faux(quoi + ", " + defauts.Length + " défauts : " + string.Join(" ; ", defauts.Take(12))); }
 
         // La carte s'ouvre sur l'accueil : le joueur y prend la Savoie, et mène ses batailles lui-même. Un jour se joue, le monde attend la suite.
         internal static IEnumerator PrendreLaSavoie()
@@ -141,7 +144,7 @@ namespace ForgeLocal3D.Captures
         // La souris quitte l'écran : ce qu'elle désignait ne se nomme plus sur la photo.
         internal static IEnumerator Poser(float secondes) { Etat(Vector2.one * -1, false); for (var e = Attendre(secondes); e.MoveNext();) yield return null; Lisible(); }
         // Ce que le joueur a sous les yeux se lit en entier : aucune commande muette ou sans icône, aucun texte hors de sa boîte, aucun identifiant du monde.
-        internal static void Lisible() { var defauts = DefautsDeLEcran.Tous(poste.Toile.transform, new[] { champ.Dossier.Maison, champ.Dossier.Pays(0), champ.Dossier.Pays(1) }.Where(i => !string.IsNullOrEmpty(i)).ToArray()).ToArray(); if (defauts.Length > 0) throw Faux(defauts.Length + " défauts à l'écran : " + string.Join(" ; ", defauts.Take(12))); }
+        internal static void Lisible() => Lisible(poste.Toile.transform, "l'écran du champ", new[] { champ.Dossier.Maison, champ.Dossier.Pays(0), champ.Dossier.Pays(1) }.Where(i => !string.IsNullOrEmpty(i)).ToArray());
 
         // ---------- La souris ----------
 

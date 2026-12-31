@@ -50,6 +50,13 @@ namespace Forge.Interface.Tests
             Monde("rase_campagne", m => LaBataille(m)["identifiant"] = 4d); Images(); Assert.That(Fenetre.Montree, Is.EqualTo(4)); Assert.That(reglees, Is.EqualTo(new[] { 0d }));
         }
 
+        // Le monde repris d'avant une bataille finie la redonne au même jour, sous le même numéro.
+        [Test] public void Dans_une_partie_reprise_la_meme_bataille_s_ouvre_encore()
+        {
+            var e = Ecran("rase_campagne"); Images(); Assert.That(Fenetre.Montree, Is.EqualTo(0)); Fenetre.Fermer(); Images(); e.Fenetre.Fermer(); Images(); Assert.That((Fenetre.Ouverte, e.Fenetre.Ouverte), Is.EqualTo((false, false)), "échantillon faussé : elle se rouvre avant la fin");
+            Monde("gagnee"); Images(); e.Fenetre.Fermer(); Images(); Assert.That((e.Etat.Affaires != null, e.Etat.QuiAttend == null, Fenetre.Ouverte, e.Fenetre.Ouverte), Is.EqualTo((true, true, false, false)), "échantillon faussé : elle attend encore, ou une autre fenêtre la cache"); Monde("rase_campagne"); Images(); Assert.That(Fenetre.Montree, Is.EqualTo(0), "la bataille d'une partie reprise attend sans le dire");
+        }
+
         [Test] public void La_rencontre_montre_les_deux_camps_et_le_lieu()
         {
             Ecran("rase_campagne"); Images(); JugesDeLEcran.Juger(Cadre, IDENTIFIANTS); Assert.That((Titre, Jour), Is.EqualTo(("Bataille à Chambéry", "")), "le bloc du temps dit déjà le jour"); Assert.That(Camp("gauche"), Is.EqualTo(new[] { "Savoie", "Amédée VIII de Savoie", "Assaillant" })); Assert.That(Camp("droite"), Is.EqualTo(new[] { "France", "Charles VI de Valois", "Défenseur" }));
@@ -126,6 +133,13 @@ namespace Forge.Interface.Tests
             var b = ecran.Etat.Bataille(0); Assert.That(Jour, Is.EqualTo(TexteDuMonde.Date(b.Date))); var camps = new[] { b.CampDe(SAVOIE), b.Contre(b.CampDe(SAVOIE)) }; string[] Des(Func<CampEngage, long> n) => camps.Select(c => TexteDuMonde.Nombre(n(c))).ToArray(); Assert.That(Hommes, Is.EqualTo(Des(c => c.Hommes))); Assert.That(Nombres("Morts"), Is.EqualTo(Des(c => c.Bilan.Morts))); Assert.That(Nombres("Blessés"), Is.EqualTo(Des(c => c.Bilan.Blesses))); Assert.That(Nombres("Fuyards"), Is.EqualTo(Des(c => c.Bilan.Fuyards))); Assert.That(Nombres("Restent"), Is.EqualTo(Des(c => c.Bilan.Restent)));
             foreach (var c in camps) Assert.That(c.Bilan.Morts + c.Bilan.Blesses + c.Bilan.Fuyards + c.Bilan.Restent, Is.EqualTo(c.Hommes)); Assert.That(Dits(0), Is.Empty, "le lieu se dit encore après la bataille"); Assert.That(Dits(1), Is.EqualTo(place)); if (place.Length > 0) Assert.That(Bulle(Cadre, "Chiffre"), Does.Contain("Pans de mur abattus : 0").And.Contain("Maisons brûlées"));
             Assert.That(Gestes, Is.EqualTo(new[] { FenetreDeBataille.FERMER })); Assert.That(Bulle(Cadre, "Fermer"), Does.Not.Contain("en attente")); Cliquer(Cadre, FenetreDeBataille.FERMER); Images(); Assert.That((Fenetre.Ouverte, Fenetre.Occupee), Is.EqualTo((false, false))); Assert.That(demandes, Is.Empty);
+        }
+        // Le seigneur qui perd sa dernière terre garde au bilan les armes du pays pour qui il se battait ; le joueur, les siennes.
+        [Test] public void Un_seigneur_sans_terre_garde_les_armes_de_son_camp()
+        {
+            string savoie = terres.PaysDe(CHAMBERY), france = terres.PaysDe(LYON); Assert.That(terres.Terres.Where(t => t.Maitre == BatailleFigee.SEIGNEUR_DE_LYON).Select(t => t.Pays).Distinct(), Is.EqualTo(new[] { france }), "échantillon faussé : ses terres ne sont pas d'un seul pays");
+            void Juger(string quand) { Ecran("prise"); Fenetre.Ouvrir(0); Images(); foreach (var (cote, pays) in new[] { ("gauche", savoie), ("droite", france) }) { var siennes = ecran.Etat.Armes.De(pays); Assert.That(siennes, Is.Not.Null, "échantillon vide : " + pays + " n'a pas d'armes"); Assert.That(Cadre.Find("Les deux camps/Camp de " + cote + "/Écu").GetComponent<RawImage>().texture, Is.SameAs(Blasons.De(siennes.Ecu)), quand + ", à " + cote); } }
+            Juger("avant"); terres = new TerresDeLaCarte(terres.Tick, terres.Date, terres.Pays, terres.Terres.Select(t => t.Maitre == BatailleFigee.SEIGNEUR_DE_LYON ? new TerreLue(t.CellId, SAVOIE, savoie, SAVOIE) : t)); Juger("sans terre");
         }
         // Dans un pays étranger à la bataille, l'assaillant est à gauche, et personne n'a gagné ni perdu.
         [Test] public void La_bataille_des_autres_se_lit_sans_victoire()

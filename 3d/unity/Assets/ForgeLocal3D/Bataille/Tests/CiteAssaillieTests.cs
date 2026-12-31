@@ -57,6 +57,17 @@ namespace Forge.Bataille.Tests
             Assert.Greater(Poches(details).Count(p => p.cases >= GRAND), 5, "en paix, aucun pré n'est clos : la preuve ne prouve rien"); var siege = Poches(details.Where(d => CiteDeMontagne.Reste(d.piece, d.ou.xz, murs))).Where(p => p.cases >= GRAND).ToArray(); Assert.IsEmpty(siege, string.Join(" ; ", siege.Select(p => p.ou)));
         }
 
+        // La ville suit le calendrier, le champ suit le sol que le monde y a mis : quand la neige est sur les toits, la boue et le gel en laissent des plaques dans les prés. Aux beaux jours, aucun des deux n'en fait tomber.
+        [Test] public void Le_champ_a_l_hiver_de_la_ville()
+        {
+            foreach (float jour in new[] { 1f, 20, 45, 362 })
+            {
+                Saison ville = Saison.DuJour(jour), neige = TerrainDeBataille.SaisonDuChamp(jour, "neige"), boue = TerrainDeBataille.SaisonDuChamp(jour, "boue"), sec = TerrainDeBataille.SaisonDuChamp(jour, "sec"); Assert.Greater(ville.couverture, 0.7f, "échantillon faussé : la ville n'est pas sous la neige le jour " + jour); Assert.Greater(neige.couverture, 0.7f, "jour " + jour);
+                Assert.That(boue.couverture, Is.InRange(0.2f, 0.45f), "jour " + jour); Assert.That(sec.couverture, Is.InRange(0.1f, boue.couverture - 0.05f), "jour " + jour); Assert.Greater(boue.humidite, 0.8f); Assert.Less(sec.humidite, 0.3f); foreach (var s in new[] { boue, sec }) Assert.Less(s.branches, 0.01f, "les arbres d'un champ sans neige en portent, jour " + jour);
+            }
+            foreach (float jour in new[] { 135f, 172, 232 }) foreach (string sol in new[] { "boue", "sec" }) Assert.AreEqual(0, TerrainDeBataille.SaisonDuChamp(jour, sol).couverture, sol + ", jour " + jour);
+        }
+
         // Ce que l'écran mesure de lui-même vaut ce que le moteur en compte : une brèche plus étroite n'aurait pas la place des hommes qu'il y fait passer.
         [TestCase("breche_m", Remparts.BRECHE)] [TestCase("metres_par_echelle", AssautEnScene.ENTRE_ECHELLES)] public void Une_mesure_du_mur_est_celle_du_moteur(string cle, float ecran)
         {

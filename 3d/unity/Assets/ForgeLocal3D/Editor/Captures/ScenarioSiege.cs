@@ -16,7 +16,7 @@ namespace ForgeLocal3D.Captures
 {
     // Un siège mené à la souris contre le vrai service, qui doit porter son drapeau d'épreuve (`-forgeServiceEpreuve`) : lui seul pose un siège vieux de tant de jours. Trois groupes, chacun sur un
     // monde neuf. Dans les deux premiers, le joueur défend sa capitale contre le même ennemi, avec la même garnison et les mêmes ordres : seul le mur diffère, et il décide de la ville.
-    //   siege         1-ville       le joueur entre dans sa ville : l'ennemi campe devant elle, ses portes sont closes, son guet est sur les murs ;
+    //   siege         1-ville       le joueur entre dans sa ville : ses portes sont closes, son guet est sur les murs, et un clic sur l'alerte du siège mène au camp de l'ennemi, la ville derrière ;
     //                 2-rencontre   de retour sur la carte, le temps lancé s'arrête devant l'assaut ;
     //                 3-murs        « Mener la bataille » ouvre la ville, la garnison sur ses murs ; joué sans la carte, il s'ouvre comme `--siege` ;
     //                 4-ordres      des arbalétriers garnissent un mur, une troupe tient la porte, une autre attend derrière le mur battu : le monde a inscrit ces ordres-là ;
@@ -36,6 +36,7 @@ namespace ForgeLocal3D.Captures
     //                 5-breche      on se bat dans la brèche ;
     //                 6-fin         la ville est prise ;
     //                 7-carte       elle est à lui.
+    // Les trois partent du premier jour du monde, sous la neige : la boue d'un autre jour ralentit l'assaut, et la même ville pourrait tenir deux fois.
     // La carte et la ville lisent le port du jeu ; le champ s'ouvre sur n'importe lequel.
     static class ScenarioSiege
     {
@@ -48,13 +49,13 @@ namespace ForgeLocal3D.Captures
 
         // ---------- Un mur qui tient encore ----------
 
-        [ScenarioDeCapture("siege", "1-ville", Largeur = LARGE, Hauteur = HAUT)]
+        [ScenarioDeCapture("siege", "1-ville", Largeur = LARGE, Hauteur = HAUT, Ticks = PREMIER_JOUR)]
         static IEnumerator Ville(Camera camera)
         {
             for (var e = PrendreLaSavoie(); e.MoveNext();) yield return null; Demander(() => { using (var c = new ClientBataille(Port, DELAI)) return c.MonterUnSiege(ASSAILLANTS, SON_MUR_TIENT, CampDeBataille.DEFENSEUR, null, GARNISON); }); CiteDeMontagne cite = null; for (var e = Entrer(x => cite = x); e.MoveNext();) yield return null;
             var s = Servie().Siege ?? throw Faux("le monde ne dit personne devant la ville"); if (cite.Siege == null || cite.Siege.Machines != s.Machines || cite.Guet == null || cite.Guet.Nombre < 40) throw Faux("devant la ville : " + cite.Siege?.Machines + " machines pour " + s.Machines + ", " + cite.Guet?.Nombre + " guetteurs");
             for (int k = 0; k < cite.NombreDePortes; k++) if (cite.PorteDeVille(k) is PorteDeMur q && q.ouvrage == ClientCite.ENCEINTE && q.Etat != EtatDePorte.Close) throw Faux("la porte « " + q.nom + " » est ouverte devant l'ennemi");
-            Debug.Log("CAPTURE siege : " + s.Hommes + " hommes et " + s.Machines + " machines devant la ville depuis " + s.Jours + " jours, " + s.Garnison + " la gardent, " + cite.Guet.Nombre + " au guet"); for (var e = Regarder(cite, new float2(66, -300), 176, 13, 190); e.MoveNext();) yield return null; yield return Decor(cite).vue;
+            Debug.Log("CAPTURE siege : " + s.Hommes + " hommes et " + s.Machines + " machines devant la ville depuis " + s.Jours + " jours, " + s.Garnison + " la gardent, " + cite.Guet.Nombre + " au guet"); for (var e = SuivreLAlerte(cite); e.MoveNext();) yield return null; float2 camp = cite.Siege.Plan.Camp, mur = cite.PanDeVille(s.Camp).Milieu; if (!Voit(cite, camp) || !Voit(cite, mur)) throw Faux("l'alerte du siège ne montre pas à la fois le camp, en " + camp + ", et le mur qu'il bat, en " + mur); yield return Decor(cite).vue;
         }
 
         [ScenarioDeCapture("siege", "2-rencontre", Largeur = LARGE, Hauteur = HAUT)]
@@ -100,7 +101,7 @@ namespace ForgeLocal3D.Captures
 
         // ---------- Un mur de moins ----------
 
-        [ScenarioDeCapture("siege-breche", "1-murs", Largeur = LARGE, Hauteur = HAUT)]
+        [ScenarioDeCapture("siege-breche", "1-murs", Largeur = LARGE, Hauteur = HAUT, Ticks = PREMIER_JOUR)]
         static IEnumerator MursPerces(Camera camera)
         {
             for (var e = Mener(Essai(UN_MUR_DE_MOINS)); e.MoveNext();) yield return null; Situer(); var dit = Servie().Degats.Where(d => d.Genre == ClientCite.PAN && d.Reste <= 0).ToArray(); if (Reste > 0 || dit.Length != 1 || dit[0].Rang != battu || Loin(dit[0], breche) > AU_MEME_ENDROIT || champ.Terrain.Pan(battu)?.Perce != true) throw Faux("la bataille ne s'ouvre pas sur la brèche que le monde dit");
@@ -128,15 +129,15 @@ namespace ForgeLocal3D.Captures
 
         static int echelles = -1, belier = -1, percee = -1;
 
-        [ScenarioDeCapture("siege-assaut", "1-ordre", Largeur = LARGE, Hauteur = HAUT)]
+        [ScenarioDeCapture("siege-assaut", "1-ordre", Largeur = LARGE, Hauteur = HAUT, Ticks = PREMIER_JOUR)]
         static IEnumerator Ordre(Camera camera)
         {
             // Le siège se pose devant une carte déjà lue : elle le voit au jour suivant.
             for (var e = PrendreLaSavoie(); e.MoveNext();) yield return null; var siege = Demander(() => { using (var c = new ClientBataille(Port, DELAI)) return c.MonterUnSiege(A_SON_TOUR, UN_MUR_DE_MOINS - 1, CampDeBataille.ASSAILLANT); }); Demander(() => { using (var h = new ClientHorloge(Port, DELAI)) return h.Jouer(1); });
-            var (carte, cabinet, guerre) = ScenarioAccueil.Lire(); OrdresDUneArmee Armee() => cabinet.Ecran.Etat.Ordres?.Armees.SingleOrDefault(a => a.Identifiant == siege.Armee); for (var e = AttentesDeCapture.Jusqua(() => Armee()?.Assaut != null, () => "la carte ne voit pas l'armée devant la place"); e.MoveNext();) yield return null;
+            var (carte, cabinet, guerre) = ScenarioAccueil.Lire(); OrdresDUneArmee Armee() => cabinet.Ecran.Etat.Ordres?.Armees.SingleOrDefault(a => a.Identifiant == siege.Armee); for (var e = AttentesDeCapture.Jusqua(() => Armee()?.Assaut != null && guerre.Guerres != null && guerre.Guerres.Armees.Any(a => a.Identifiant == siege.Armee), () => "la carte ne voit pas l'armée devant la place"); e.MoveNext();) yield return null;
             var p = carte.PositionSurLaCarte(guerre.Guerres.Armees.Single(a => a.Identifiant == siege.Armee).Point, 0) ?? throw Faux("l'armée est hors de la carte"); ScenarioAccueil.Viser(carte, guerre, new Vector2(p.x, p.z), DEMI_KM); cabinet.Armee.Choisir(siege.Armee); Button Donner() => cabinet.Armee.Cadre.GetComponentsInChildren<Button>().SingleOrDefault(b => b.name == FicheDArmee.DONNER_L_ASSAUT && b.interactable);
             for (var e = AttentesDeCapture.Jusqua(() => Donner() != null, () => "la fiche n'offre pas l'assaut"); e.MoveNext();) yield return null; GestesDeCapture.CliquerAuPointeur(cabinet.Ecran.Toile.worldCamera, Donner()); for (var e = AttentesDeCapture.Jusqua(() => Armee()?.Ordre?.Type == OrdreDuJour.DONNER_L_ASSAUT, () => "le monde n'a pas reçu l'ordre d'assaut"); e.MoveNext();) yield return null;
-            for (var e = Attendre(3); e.MoveNext();) yield return null; yield return carte.camera;
+            for (var e = Attendre(3); e.MoveNext();) yield return null; Lisible(cabinet.Armee.Cadre, "la fiche de l'armée"); yield return carte.camera;
         }
 
         [ScenarioDeCapture("siege-assaut", "2-devant", Largeur = LARGE, Hauteur = HAUT)]
@@ -224,7 +225,7 @@ namespace ForgeLocal3D.Captures
 
         static IEnumerator LireLeBilan(bool tenue)
         {
-            EngagementLu b = null; for (var e = RevenirALaCarte(x => b = x); e.MoveNext();) yield return null; if (b.PlacePrise == tenue || b.Assaut.Dommages.Pans != 1) throw Faux("le monde dit la place " + (b.PlacePrise ? "prise" : "tenue") + ", " + b.Assaut.Dommages.Pans + " murs percés"); brulees = b.Assaut.Dommages.Brulees;
+            EngagementLu b = null; for (var e = RevenirALaCarte(x => b = x); e.MoveNext();) yield return null; var a = b.Assaut; if (b.PlacePrise == tenue || (a.Breches, a.Dommages.Pans) != (tenue ? (0, 1) : (1, 0))) throw Faux("le monde dit la place " + (b.PlacePrise ? "prise" : "tenue") + ", " + a.Breches + " murs percés avant l'assaut et " + a.Dommages.Pans + " pendant"); brulees = b.Assaut.Dommages.Brulees;
         }
         // Le joueur rentre dans la ville. Ce que le monde y dit abîmé se voit là où il le dit, et rien d'autre ne l'est ; la brèche est celle de la bataille.
         static IEnumerator Retrouver(bool tenue, Action<CiteDeMontagne> rendre)
@@ -244,6 +245,13 @@ namespace ForgeLocal3D.Captures
             var (_, cabinet, _) = ScenarioAccueil.Lire(); for (var e = AttentesDeCapture.Jusqua(() => cabinet.Ville.Actif, () => "on ne peut pas entrer : " + cabinet.Ville.Phrase); e.MoveNext();) yield return null; GestesDeCapture.CliquerAuPointeur(cabinet.Ecran.Toile.worldCamera, cabinet.Ville.Bouton); for (var e = ScenarioChambery.Dressee(); e.MoveNext();) yield return null; var cite = ScenarioChambery.Cite();
             for (var e = AttentesDeCapture.Jusqua(() => cite.Etat != null && (cite.Etat.Siege == null || cite.Siege != null && cite.Guet != null), () => "l'ennemi ne se montre pas devant la ville"); e.MoveNext();) yield return null; for (var e = ScenarioChambery.Montrer(Decor(cite)); e.MoveNext();) yield return null; rendre(cite);
         }
+        // Le fanion rouge du siège, en haut de l'écran de la ville, y mène le regard.
+        static IEnumerator SuivreLAlerte(CiteDeMontagne cite)
+        {
+            var poste_ = cite.GetComponent<PosteDeLaCite>(); var oeil = Decor(cite).vue.GetComponent<CameraDeLaCite>(); AlerteLue alerte = null; for (var e = AttentesDeCapture.Jusqua(() => (alerte = poste_.Ecran.Alertes.Montrees.FirstOrDefault(a => a.Sorte == "siege")) != null, () => "aucune alerte ne dit le siège"); e.MoveNext();) yield return null;
+            oeil.automatique = false; GestesDeCapture.CliquerAuPointeur(poste_.Toile.worldCamera, (RectTransform)poste_.Ecran.Alertes.Cadre.Find(alerte.Nom)); for (var e = Attendre(3); e.MoveNext();) yield return null; oeil.automatique = true; for (var e = Attendre(1); e.MoveNext();) yield return null;
+        }
+        static bool Voit(CiteDeMontagne cite, float2 ou) { var p = Decor(cite).vue.WorldToViewportPoint(new Vector3(ou.x, cite.Sol(ou.x, ou.y), ou.y)); return p.z > 0 && p.x > 0.1f && p.x < 0.9f && p.y > 0.1f && p.y < 0.9f; }
         static IEnumerator Regarder(CiteDeMontagne cite, float2 vise, float cap, float inclinaison, float distance) { var oeil = Decor(cite).vue.GetComponent<CameraDeLaCite>(); oeil.automatique = false; oeil.Aller(new Vector3(vise.x, 0, vise.y), cap, inclinaison, distance, true); yield return null; yield return null; oeil.automatique = true; for (var e = Attendre(2.5f); e.MoveNext();) yield return null; }
     }
 }
