@@ -24,7 +24,7 @@ from dataclasses import replace
 import pytest
 
 import sim.constants as c
-from sim import bataille as BA, conseil, famille as F, jauges as J, siege
+from sim import bataille as BA, conseil, famille as F, jauges as J, lois, rencontres, siege
 from sim import batiments as B, engine, guerre as G, intentions as I, modificateurs as M, paix as P, raisons as R
 from sim.intentions import IntentionRefusee, grain_libre, recevoir_intention
 from sim.model import lire_habitants_par_metier
@@ -1373,20 +1373,23 @@ def test_le_service_sert_les_terres_les_armees_dessinees_et_le_devis():
 # --- La borne du pays ------------------------------------------------------------
 
 def _borne_lue(monde, cle, regles):
-    """Les hommes que le pays de `cle` peut tenir, lus sur le monde sans `guerre.hommes_du_pays_maximum`."""
-    par_id = {m.id: m for m in monde.maisons}
+    """Les hommes que le pays de `cle` peut tenir, relus lieu par lieu sans `guerre.hommes_du_pays_maximum` : ses gens, soldats
+    compris, la levée comme elle y est changée, et de ceux d'un vassal ce qu'il en doit à chaque degré."""
+    from sim import vassalite
+    par_id, doivent = {m.id: m for m in monde.maisons}, vassalite.facteurs(monde, vassalite.HOMMES)
+    levee = M.facteurs_du_monde(monde, (G.GRANDEUR_LEVEE,)).get(G.GRANDEUR_LEVEE, {})
 
-    def sous(maison):
-        while maison is not None:
-            if maison == cle:
-                return True
+    def part(maison):
+        servie = 1
+        while maison is not None and maison != cle:
+            servie *= doivent.get(maison, 1)
             maison = par_id[maison].suzerain if maison in par_id else None
-        return False
+        return 0 if maison is None else servie
 
-    siens = {(cid, l.rang): l.population for cid, cellule in monde.cells.items() for l in cellule.lieux
-             if l.maitre is not None and sous(l.maitre)}
-    leves = sum(h for armee in monde.armees for cid, rang, h in armee.effectifs if (cid, rang) in siens)
-    return min(regles.hommes_maximum, math.floor(regles.part_du_pays * (sum(siens.values()) + leves)))
+    gens = [*((cid, l.rang, l.population) for cid, cellule in monde.cells.items() for l in cellule.lieux),
+            *(effectif for armee in monde.armees for effectif in armee.effectifs)]
+    servent = math.fsum(n * levee.get((cid, rang), 1) * part(monde.cells[cid].lieux[rang].maitre) for cid, rang, n in gens)
+    return min(regles.hommes_maximum, math.floor(regles.part_du_pays * servent))
 
 
 def test_une_maison_ne_tient_pas_plus_d_hommes_que_son_pays_n_en_porte(depart, regles):
@@ -1492,6 +1495,13 @@ def test_l_ia_en_guerre_leve_sans_declarer_pour_la_raison_de_sa_campagne(depart,
     assert levee["raison"]["regle"] == "campagne_contre_l_ennemi"
     assert G.en_guerre(monde, PORTUGAL, levee["raison"]["maitre_de_la_place"])
     assert levee["raison"]["hommes"] <= _borne_lue(monde, PORTUGAL, regles)
+    # Des soldats à gages, mieux payés et mieux menés : elle en lève moins, et chacun vaut plus.
+    a_gages = _prete(depart, PORTUGAL)
+    a_gages.lois.donnees = {PORTUGAL: {"compagnies": 0}}
+    (autre,) = _guerre_proposee(a_gages, PORTUGAL, regles)
+    assert autre["raison"] == _lire_guerre(a_gages, PORTUGAL, regles) and autre["raison"]["hommes"] < levee["raison"]["hommes"]
+    vaut, valait = _force_lue(a_gages, PORTUGAL, 1000), _force_lue(monde, PORTUGAL, 1000)
+    assert vaut == pytest.approx(rencontres.force_d_une_levee(a_gages, PORTUGAL, 1000, BA.charger_regles())) and vaut > valait
     recevoir_intention(monde, levee["intention"])
     # Contre-épreuve : sans la guerre de 1400, sa paix n'est pas mûre et elle se tait.
     paix = _prete(depart, PORTUGAL)
@@ -1558,7 +1568,7 @@ def test_l_ia_dont_la_paix_n_est_pas_mure_se_tait_puis_donne_sa_raison(depart, r
 # --- L'IA fait la guerre par les gestes du joueur ----------------------------------------
 
 JOURS_DE_L_IA = 90  # un mois peut aller à un autre chantier, puis la marche : l'horizon garde de la marge
-GESTES_DE_GUERRE = ("declarer_guerre", "lever_armee", "marcher", "assieger", "renvoyer_armee")
+GESTES_DE_GUERRE = ("declarer_guerre", "lever_armee", "marcher", "assieger", "donner_l_assaut", "renvoyer_armee")
 
 
 @pytest.fixture(scope="module", params=[(PORTUGAL, "campagne_contre_l_ennemi"), (STRAUBING, "guerre_pour_une_raison")],
@@ -1683,7 +1693,7 @@ def test_l_ia_rentre_quand_la_place_est_prise_ou_l_armee_affamee(guerre_de_l_ia,
 
 def _force_lue(monde, maison, hommes, faim=0.0, marche=False, armees=()):
     """Ce que le capitaine compte à `hommes` sous qui commande pour `maison`, relu sur les données de la bataille : son chef
-    s'il mène une de ces `armees`, sinon le meilleur de qui la gouverne et de son maréchal."""
+    s'il mène une de ces `armees`, sinon le meilleur de qui la gouverne et de son maréchal ; et le métier que ses lois donnent."""
     regles = BA.charger_regles()
     reglage, moyenne = regles.rencontre, regles.troupes["competence_moyenne"]
     competences = J.competences(monde, maison, J.charger_regles())
@@ -1696,7 +1706,8 @@ def _force_lue(monde, maison, hommes, faim=0.0, marche=False, armees=()):
     meneur = next((famille.meneurs[a] for a in armees if a in famille.meneurs), None)
     if meneur is not None:
         presence = F.regles_de_la_famille()["a_l_armee"]["presence"]
-        chef = min(lues.competence_max, F.competences(famille.personnes[meneur], monde.ticks_ecoules, lues)["guerre"] + presence)
+        chef = F.competences(famille.personnes[meneur], monde.ticks_ecoules, lues)["guerre"] + presence
+    chef = min(lues.competence_max, chef + lois.metier(monde, maison))
     fatigue = reglage["fatigue_de_la_marche"] if marche else 0.0
     return (hommes * (1 - reglage["force_perdue_par_faim"] * faim) * (1 - reglage["force_perdue_par_fatigue"] * fatigue)
             * (1 + reglage["force_par_competence"] * (chef - moyenne)))
@@ -1795,12 +1806,25 @@ def _place_de_guerre_lue(monde, cle, regles, barree=None):
     return lue
 
 
+def _rebelle_lu(monde, cle, depart, regles):
+    """Le siège du vassal révolté que ce prince irait cerner depuis là (jugé dans test_vassalite.py), les hommes du rebelle et
+    ceux qu'on lève contre lui ; ou None."""
+    from sim import diplomatie, vassalite_ia
+    par_id = {m.id: m for m in monde.maisons}
+    rebelle = vassalite_ia.rebelle_a_soumettre(diplomatie.Lecture(monde, par_id, regles_de_guerre=regles), cle, depart, regles)
+    if rebelle is None:
+        return None
+    return ({"regle": "siege_d_un_vassal_revolte", "place": rebelle["place"], "jours_de_marche": rebelle["jours"],
+             "maitre_de_la_place": rebelle["vassal"]}, rebelle["siens"], rebelle["hommes"])
+
+
 def _hommes_payes_lus(monde, cle):
-    """Les hommes que le trésor de `cle` paie le temps que l'IA veut tenir, lus sur les données de la monnaie."""
+    """Les hommes que le trésor de `cle` paie le temps que l'IA veut tenir, lus sur les données de la monnaie, la solde comme ses
+    lois la changent."""
     from sim import monnaie
     with open(monnaie._CHEMIN, "rb") as fichier:
         brut = tomllib.load(fichier)
-    par_homme = brut["solde"]["par_homme_et_par_mois"] * brut["ia"]["mois_de_solde"]
+    par_homme = brut["solde"]["par_homme_et_par_mois"] * lois.facteur(monde, cle, lois.SOLDE) * brut["ia"]["mois_de_solde"]
     return int(monde.monnaie.tresors.get(cle, 0.0) // par_homme)
 
 
@@ -1825,16 +1849,20 @@ def _lire_guerre(monde, cle, regles):
         return _force_lue(monde, cle, hommes, marche=marche) if hommes >= regles.ia_hommes_minimum else 0.0
 
     secours = _secours_lu(monde, cle, capitale, notre_force, regles)
-    if secours is None:
-        # La capitale assiégée et elle trop faible : aucune levée.
-        assert not any(a.siege == capitale for a in _ennemies_lues(monde, cle).get(capitale, ()))
-        place = _place_de_guerre_lue(monde, cle, regles, _barree_lue(monde, cle, capitale, notre_force, regles))
-    else:
+    # La capitale assiégée et elle trop faible : aucune levée.
+    assert secours or not any(a.siege == capitale for a in _ennemies_lues(monde, cle).get(capitale, ()))
+    rebelle = None if secours else _rebelle_lu(monde, cle, capitale, regles)
+    if secours is not None:
         cid, jours, maitre, assiegeant = secours
         place = {"regle": "secours_d_une_place", "cible": R.tete_du_pays(par_id, assiegeant),
                  "maitre_de_la_place": maitre, "place": cid, "jours_de_marche": jours}
+    elif rebelle is not None:
+        place = rebelle[0] | {"cible": rebelle[0]["maitre_de_la_place"]}
+    else:
+        place = _place_de_guerre_lue(monde, cle, regles, _barree_lue(monde, cle, capitale, notre_force, regles))
     jours = place["jours_de_marche"]
-    hommes = hommes_pour(jours)
+    # Contre un ennemi, tout ce qu'elle peut tenir ; contre un rebelle, de quoi le cerner.
+    hommes = hommes_pour(jours) if rebelle is None else max(regles.ia_hommes_minimum, rebelle[-1])
     return place | {"habitants_de_la_place": monde.cells[place["place"]].lieux[0].population, "hommes": hommes,
                     "grenier_nourriture_kg": grenier, "reserve_voulue_kg": reserve,
                     "vivres_kg": hommes * par_homme(jours)}
@@ -1879,6 +1907,17 @@ def _lire_armee(monde, cle, identifiant, regles):
             return None
         return "marcher", {"regle": "secours_d_une_place", **base, "place": cid, "jours_de_marche": jours,
                            "maitre_de_la_place": maitre}
+    # Ce que le capitaine pense de l'assaut se juge dans test_siege.py.
+    if armee.siege is not None and G.verifier_assaut(monde, cle, identifiant) is None:
+        avis = siege.avis(monde, armee)
+        if not avis["garnison"] or avis["pret"] and avis["rapport"] >= siege.charger_regles().avis["rapport_de_l_ia"]:
+            return "donner_l_assaut", {"regle": "assaut_d_une_place", **base, "place": armee.siege, "garnison": avis["garnison"],
+                                       "rapport": avis["rapport"],
+                                       "maitre_de_la_place": monde.cells[armee.siege].lieux[0].maitre}
+    rebelle = _rebelle_lu(monde, cle, armee.cell_id, regles)
+    if rebelle is not None and armee.hommes > rebelle[1]:
+        ici = armee.destination is None and (armee.cell_id, armee.rang) == (rebelle[0]["place"], 0)
+        return None if ici or armee.destination == (rebelle[0]["place"], 0) else ("marcher", rebelle[0] | base)
     maitre = monde.cells[armee.cell_id].lieux[0].maitre
     if (armee.destination is None and armee.rang == 0 and armee.siege != armee.cell_id and maitre != cle
             and G.en_guerre(monde, cle, maitre)):

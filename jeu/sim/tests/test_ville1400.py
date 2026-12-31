@@ -237,7 +237,18 @@ def _sous_partie(texte, titre):
     return section
 
 
+_AMORCAGE = "populations_bourg_amorcage"
+# Le plan de 1400 est une vue : `intentions` refuse un geste posé sur une de ses maisons, `service` le sert, et `siege` y
+# prend les rues qui percent un mur tracé. Aucun ne le range dans le monde.
+_IMPORTEURS_DU_PLAN = {"intentions.py", "service.py", "siege.py"}
+# Les habitants du premier jour, dont ce plan se tire, ne changent plus de la partie. D'autres les prennent pour repère sans
+# lire le plan : `cite` les foyers d'une ville dessinée, `siege` la taille d'un vieux mur, `negoce` ce que vendait une place
+# marchande.
+_LECTEURS_DE_L_AMORCAGE = {"ville1400.py", "intentions.py", "cite.py", "negoce.py", "siege.py"}
+
+
 def _parcourir(sources):
+    """Qui lit les habitants du premier jour, par l'attribut ou par son nom dans une chaîne, qui les écrit, qui importe le plan."""
     lecteurs, ecrivains, importeurs = [], [], []
     modules = 0
     for nom, texte in sources:
@@ -246,18 +257,31 @@ def _parcourir(sources):
         for noeud in ast.walk(arbre):
             if isinstance(noeud, ast.ImportFrom) and noeud.module and (
                 noeud.module == "sim.ville1400" or noeud.module.startswith("sim.ville1400.")
+                or noeud.module == "sim" and any(alias.name == "ville1400" for alias in noeud.names)
             ):
                 importeurs.append(nom)
             elif isinstance(noeud, ast.Import):
                 for alias in noeud.names:
                     if alias.name == "sim.ville1400" or alias.name.startswith("sim.ville1400."):
                         importeurs.append(nom)
-            if isinstance(noeud, ast.Attribute) and noeud.attr == "populations_bourg_amorcage":
+            if isinstance(noeud, ast.Constant) and noeud.value == _AMORCAGE:
+                lecteurs.append(nom)
+            if isinstance(noeud, ast.Attribute) and noeud.attr == _AMORCAGE:
                 if isinstance(noeud.ctx, ast.Store):
                     ecrivains.append(nom)
                 else:
                     lecteurs.append(nom)
     return modules, lecteurs, ecrivains, importeurs
+
+
+def _controler_les_lecteurs(sources):
+    """Le plan de 1400 et les habitants du premier jour n'ont que leurs lecteurs déclarés ; rend le nombre de modules lus."""
+    modules, lecteurs, ecrivains, importeurs = _parcourir(sources)
+    assert modules > 0, "échantillon vide"
+    assert set(importeurs) == _IMPORTEURS_DU_PLAN
+    assert set(lecteurs) == _LECTEURS_DE_L_AMORCAGE
+    assert set(ecrivains) == {"world.py"}
+    return modules
 
 
 def _sources_moteur():
@@ -455,15 +479,7 @@ def test_rien_n_entre_dans_le_monde(campagne):
     assert "populations_bourg_amorcage" not in campagne.monde.to_dict()
     assert "populations_bourg_amorcage" not in campagne.empreinte
     assert campagne.empreinte == campagne.empreinte_apres
-    modules, lecteurs, ecrivains, importeurs = _parcourir(_sources_moteur())
-    print(f"modules_parcourus={modules}")
-    assert modules > 0
-    assert set(lecteurs + importeurs) == {"ville1400.py", "intentions.py", "service.py"}
-    assert set(ecrivains) == {"world.py"}
-    _modules, _lecteurs, _ecrivains, importeurs_sonde = _parcourir([
-        ("sonde.py", "from sim.ville1400 import base_de_cellule\n"),
-    ])
-    assert importeurs_sonde == ["sonde.py"]
+    print(f"modules_parcourus={_controler_les_lecteurs(_sources_moteur())}")
 
 
 def test_constantes_relues(monkeypatch):
@@ -691,13 +707,14 @@ def test_ilots_modele_et_notice():
 
 def test_base_lecteurs_et_regle_de_refus():
     sources = _sources_moteur()
-    def verifier(liste):
-        modules, lecteurs, _, importeurs = _parcourir(liste)
-        assert modules > 0, "échantillon vide"
-        assert set(lecteurs + importeurs) == {"ville1400.py", "intentions.py", "service.py", "siege.py", "negoce.py"}
-    verifier(sources)
-    with pytest.raises(AssertionError):
-        verifier([*sources, ("engine.py", "from sim.ville1400 import base_de_cellule\n")])
+    _controler_les_lecteurs(sources)
+    with pytest.raises(AssertionError, match="échantillon vide"):
+        _controler_les_lecteurs([])
+    # Un module de plus se voit, de quelque façon qu'il importe le plan, lise ces habitants ou les écrive.
+    for faux in ("from sim.ville1400 import base_de_cellule", "from sim import foyers, ville1400 as plan", "import sim.ville1400",
+                 f"monde.{_AMORCAGE}[0]", f"getattr(monde, '{_AMORCAGE}', None)", f"monde.{_AMORCAGE} = {{}}"):
+        with pytest.raises(AssertionError, match="engine.py"):
+            _controler_les_lecteurs([*sources, ("engine.py", faux)])
     section = _sous_partie((_SIM / "MODELE.md").read_text(encoding="utf-8"), "### Le plan de base")
     assert all(mot in section for mot in ("maison de 1400", "refus", "/plan"))
 
