@@ -39,10 +39,12 @@ _CENT = 100
 
 IMPOT, PEAGES, FOIRES, BATIMENTS, CONCORDE = "impot", "peages", "foires", "batiments", "concorde"
 FAMINE, MONNAIE, BANQUEROUTE, GUERRE, DROIT, EGLISE = "famine", "monnaie", "banqueroute", "guerre", "droit", "eglise"
+SANS_PAPE, EXCOMMUNIE = "sans_pape", "excommunie"
 _RAISONS = {
     VILLES: {IMPOT: ("niveaux",), PEAGES: ("niveaux",), FOIRES: ("points", "au_plus"), BATIMENTS: ("points", "au_plus", "batiments"),
              CONCORDE: ("points",), FAMINE: ("points",), MONNAIE: ("points",), BANQUEROUTE: ("points",), GUERRE: ("points", "au_plus")},
-    CLERGE: {IMPOT: ("niveaux",), DROIT: ("points",), BATIMENTS: ("points", "au_plus", "batiments"), EGLISE: ("points", "maison")}}
+    CLERGE: {IMPOT: ("niveaux",), DROIT: ("points",), BATIMENTS: ("points", "au_plus", "batiments"), EGLISE: ("points", "maison"),
+             SANS_PAPE: ("points",), EXCOMMUNIE: ("points",)}}
 _SEUILS = ("fidele", "mecontent", "colere", "poids_pour_s_opposer")
 _REGLES_DES_PRIVILEGES = ("jours_entre_deux", "annees_avant_de_reprendre", "repris_points", "repris_annees")
 _IA = ("loyaute_a_gagner", "dur", "loyaute_pour_reprendre", "annees_entre_deux_lois", "part_qui_refuserait")
@@ -361,12 +363,14 @@ def _raisons_des_villes(lecture, maison) -> tuple:
 
 
 def _raisons_du_clerge(lecture, maison) -> tuple:
-    from sim import monnaie
+    from sim import monnaie, papes
     monde, regles, (comptes, _du_negoce) = lecture.monde, charger_regles().raisons[CLERGE], _regles_des_comptes()
     return ((IMPOT, regles[IMPOT].niveaux[monnaie.niveau_d_impot(monde, maison, comptes).id]),
             (DROIT, regles[DROIT].points * lecture.ecarts_des_jauges(maison)["droit"]),
             (BATIMENTS, _borne(regles[BATIMENTS], sum(lecture.batis[maison, nature] for nature in regles[BATIMENTS].batiments))),
-            (EGLISE, regles[EGLISE].points * (regles[EGLISE].maison in lecture.ennemis(maison))))
+            (EGLISE, regles[EGLISE].points * (regles[EGLISE].maison in lecture.ennemis(maison))),
+            (SANS_PAPE, regles[SANS_PAPE].points * (papes.obedience_de(monde, maison) == papes.NEUTRE)),
+            (EXCOMMUNIE, regles[EXCOMMUNIE].points * papes.est_excommunie(monde, maison)))
 
 
 def raisons(lecture, maison, ordre) -> tuple:

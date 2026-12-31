@@ -45,8 +45,11 @@ REGLE_PRETENDANT = "pretendant"
 REGLE_HERITAGE = "heritage"
 # Celle que donne une intrigue découverte (`sim.intrigue`) : elle ne réclame aucune terre.
 REGLE_OFFENSE = "offense"
+# Celle qu'on a contre un prince que son pape a excommunié (`sim.papes`) : elle ne réclame aucune terre.
+REGLE_EXCOMMUNIE = "excommunie"
 _TEXTE_PLACE_PERDUE = "Une place perdue est encore aux mains de l'adversaire."
 _TEXTE_TERRE_DISPUTEE = "Des lieux de la même terre obéissent aux deux pays."
+_TEXTE_EXCOMMUNIE = "Le pape de l'un a excommunié le prince de l'autre."
 # Pourquoi un geste se refuse sur la terre d'un autre, tel que le joueur le lit.
 PAS_SUR_VOS_TERRES = "pas sur vos terres : ce bourg a un autre maître"
 SON_SEIGNEUR_SE_REVOLTE = "son seigneur s'est révolté : il ne vous obéit plus"
@@ -138,8 +141,9 @@ def _entier(valeur, ou):
     return valeur
 
 
-def _tick_de_date(valeur, ou) -> int:
-    """Le tick d'une date ISO dans le calendrier de 365 jours : l'inverse de `date_de_tick`."""
+def _tick_de_date(valeur, ou, avant=False) -> int:
+    """Le tick d'une date ISO dans le calendrier de 365 jours : l'inverse de `date_de_tick`. `avant` : un fait d'avant 1400 se lit
+    aussi, son tick est négatif."""
     try:
         jour = date.fromisoformat(valeur)
         # L'an 1 n'est pas bissextile : son ordinal est le rang du jour, et le 29 février s'y refuse.
@@ -147,7 +151,7 @@ def _tick_de_date(valeur, ou) -> int:
     except (TypeError, ValueError) as exc:
         raise GuerreInvalide(f"{ou} : date AAAA-MM-JJ du calendrier de 365 jours attendue, reçu {valeur!r}") from exc
     jours = (jour.year - constantes.ANNEE_INITIALE) * constantes.CALENDAR_DAYS_PER_YEAR + rang
-    if jours <= 0:
+    if jours <= 0 and not avant:
         raise GuerreInvalide(f"{ou} : date après le {_DATE_DE_LA_TABLE} attendue, reçu {valeur!r}")
     return jours // constantes.TICK_DURATION_DAYS
 
@@ -430,7 +434,8 @@ def _places_perdues(monde, par_id, maison) -> dict:
 
 
 def _la_premiere_raison(monde, maison, pays, perdues, disputees) -> Raison | None:
-    """La première raison qui tient contre `pays` : revendication, place perdue, terre disputée."""
+    """La première raison qui tient contre `pays` : revendication, place perdue, terre disputée, prince excommunié."""
+    from sim import papes
     for revendication in monde.revendications:
         if revendication.maison == maison and revendication.cible == pays:
             return revendication.raison
@@ -438,7 +443,7 @@ def _la_premiere_raison(monde, maison, pays, perdues, disputees) -> Raison | Non
         return Raison(REGLE_PLACE_PERDUE, _TEXTE_PLACE_PERDUE, cell_id=perdues[pays])
     if pays in disputees:
         return Raison(REGLE_TERRE_DISPUTEE, _TEXTE_TERRE_DISPUTEE, cell_id=disputees[pays])
-    return None
+    return Raison(REGLE_EXCOMMUNIE, _TEXTE_EXCOMMUNIE) if papes.doit_le_combattre(monde, maison, pays) else None
 
 
 def lire_le_dossier(monde, maison, adversaire, par_id):

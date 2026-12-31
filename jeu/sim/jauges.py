@@ -266,7 +266,7 @@ def mettre_a_jour(monde, regles=None, raisons=None):
     for jour in _jours_de_fenetre(monde):
         affames |= jour.affames
     causes = regles.causes
-    from sim import heritage, lois, monnaie, ordres
+    from sim import empire, heritage, lois, monnaie, ordres
     famille = _famille.famille_de(monde)
     suivies = set() if famille is None else set(famille.suivies)
     comptes = None if monnaie.monnaie_de(monde) is None else monnaie.charger_regles()
@@ -276,8 +276,9 @@ def mettre_a_jour(monde, regles=None, raisons=None):
         comp, gains = gains_du_mois(monde, maison.id, regles)
         for nom, (gain, _du_conseil) in gains.items():
             valeurs[nom] = min(regles.points[nom]["plafond"], _conseil.arrondir_les_points(valeurs[nom] + gain))
-        for nom, gain in lois.points_du_mois(monde, maison.id).items():
-            valeurs[nom] = min(regles.points[nom]["plafond"], _conseil.arrondir_les_points(valeurs[nom] + gain))
+        for verses in (lois.points_du_mois(monde, maison.id), empire.points_du_mois(monde, maison.id)):
+            for nom, gain in verses.items():
+                valeurs[nom] = min(regles.points[nom]["plafond"], _conseil.arrondir_les_points(valeurs[nom] + gain))
         lieux = tenus.get(maison.id, ())
         if lieux:
             part_affamee = sum(cle in affames for cle in lieux) / len(lieux)
@@ -292,7 +293,8 @@ def mettre_a_jour(monde, regles=None, raisons=None):
             valeurs["droit"] = heritage.droit_releve(monde, maison.id, valeurs["droit"], regles)
         if comptes is not None:
             _deplacer(regles, valeurs, monnaie.derives_du_mois(monde, maison.id, comptes))
-        for derives in (ordres.derives_du_mois(monde, maison.id), lois.derives_du_mois(monde, maison.id)):
+        for derives in (ordres.derives_du_mois(monde, maison.id), lois.derives_du_mois(monde, maison.id),
+                        empire.derives_du_mois(monde, maison.id)):
             _deplacer(regles, valeurs, derives)
         _ecrire(monde, maison.id, valeurs, regles)
         if raisons is not None and valeurs != avant:

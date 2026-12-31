@@ -14,14 +14,15 @@ import math
 
 import sim.constants as _constantes
 from sim import diplomatie as _diplomatie
+from sim import empire as _empire
 from sim import jauges as _jauges
 from sim import monnaie as _monnaie
 from sim import vassalite as _vassalite
 from sim.capitales import cle_du_registre
 from sim.ia import _jour_de_la_part, _paix_assez_longue, _pieces_au_dela_de_la_reserve
 from sim.intentions import (TYPE_APPELER_AUX_ARMES, TYPE_ENVOYER_UN_CADEAU, TYPE_GARANTIR, TYPE_PROPOSER_ALLIANCE,
-                            TYPE_REPONDRE_A_UNE_DEMANDE, TYPE_ROMPRE_ALLIANCE, TYPE_SE_RETIRER, pieces_prises,
-                            verifier_diplomatie)
+                            TYPE_REPONDRE_A_UNE_DEMANDE, TYPE_ROMPRE_ALLIANCE, TYPE_SE_RETIRER, pieces_prises, points_d_une_intention,
+                            points_libres, points_pris, verifier_diplomatie)
 from sim.raisons import REGLE_REVENDICATION, camps, treve_entre
 
 
@@ -141,13 +142,15 @@ def _repondre(lecture, demande):
     """`(intention, raison)` : elle accepte ce qui ne pèse pas contre elle."""
     guerre = next((g for g in lecture.monde.guerres if g.identifiant == demande.guerre), None)
     if ((demande.sorte == _diplomatie.APPEL and guerre is None)
-            or (demande.sorte == _vassalite.HOMMAGE and _vassalite.refus_de_l_hommage(lecture, demande.de, demande.a) is not None)):
+            or (demande.sorte == _vassalite.HOMMAGE and _vassalite.refus_de_l_hommage(lecture, demande.de, demande.a) is not None)
+            or (demande.sorte == _empire.TITRE and _empire.refus_de_l_accorder(lecture, demande) is not None)):
         avis = {"accepte": False, "total": 0, "raisons": []}
     else:
         avis = _diplomatie.peser_une_demande(lecture, demande, guerre)
     regles = {(_diplomatie.ALLIANCE, True): "l_alliance_pese_assez", (_diplomatie.ALLIANCE, False): "l_alliance_ne_pese_pas_assez",
               (_diplomatie.APPEL, True): "elle_tient_sa_parole", (_diplomatie.APPEL, False): "elle_ne_vient_pas",
-              (_vassalite.HOMMAGE, True): "elle_recoit_un_hommage", (_vassalite.HOMMAGE, False): "elle_refuse_un_hommage"}
+              (_vassalite.HOMMAGE, True): "elle_recoit_un_hommage", (_vassalite.HOMMAGE, False): "elle_refuse_un_hommage",
+              (_empire.TITRE, True): "elle_accorde_un_titre", (_empire.TITRE, False): "elle_refuse_un_titre"}
     return ({"type": TYPE_REPONDRE_A_UNE_DEMANDE, "maison": demande.a, "demande": demande.identifiant,
              "accepte": avis["accepte"]},
             {"regle": regles[demande.sorte, avis["accepte"]], "cible": demande.de, "guerre": demande.guerre,
@@ -324,9 +327,17 @@ def decider(lecture, maisons, joueur, pleine=True, propositions=()) -> list:
         for maison in (guerre.agresseur, guerre.defenseur):
             if maison != joueur and lecture.traite(maison):
                 noter(maison, _appeler(lecture, guerre, maison, joueur))
-    prises = pieces_prises(monde, propositions, lecture)
+    prises, pris = pieces_prises(monde, propositions, lecture), points_pris(monde, propositions)
+
+    def payable(maison, trouve) -> bool:
+        """Ses points paient ce geste, une fois payé ce qu'elle a déjà décidé ce jour."""
+        libres = points_libres(monde, maison)
+        return all(points <= libres[reserve] - pris.get(maison, {}).get(reserve, 0)
+                   for reserve, points in points_d_une_intention(monde, trouve[0]).items())
+
     for maison in (m.id for m in monde.maisons if _jour_de_la_part(m.id, monde.ticks_ecoules)):
         if maison != joueur and maison in lecture.pays:
-            noter(maison, next(filter(None, (geste(lecture, maison, joueur) for geste in _GESTES_DU_MOIS)), None)
+            trouves = filter(None, (geste(lecture, maison, joueur) for geste in _GESTES_DU_MOIS))
+            noter(maison, next((trouve for trouve in trouves if payable(maison, trouve)), None)
                   or _offrir(lecture, maison, comptes, prises.get(maison, 0)))
     return gestes

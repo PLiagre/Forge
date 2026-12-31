@@ -877,10 +877,13 @@ def test_registre_serialisation(monkeypatch):
 
 def _tick_sans_lecture_registre(monkeypatch, monde, tick, numero):
     """Un tick dont aucun maillon ne lit le registre, sauf celui des marchands (`negoce.avancer`), qui y cherche à qui va
-    chaque péage : pour lui seul, le registre s'ouvre, et le maître d'un lieu quand l'appelant l'a gardé aussi."""
+    chaque péage : pour lui seul, le registre s'ouvre, et le maître d'un lieu quand l'appelant l'a gardé aussi. Un taux posé sur
+    un pays cherche ses terres (`modificateurs.facteurs_du_monde`) : le monde jugé n'en porte aucun."""
     from sim import negoce
     from sim.model import EtatDeLieu
+    from sim.modificateurs import DES_MAITRES
     assert monde.maisons
+    monde.modificateurs = [pose for pose in monde.modificateurs if pose.cible[0] not in DES_MAITRES]
     acces, marchands = [], []
     original, avancer = World.__getattribute__, negoce.avancer
     def intercepter(self, nom):

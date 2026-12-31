@@ -22,12 +22,14 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import sim.constants as _constantes
+from sim import empire as _empire
 from sim import famille as _famille
 from sim import foncier as _foncier
 from sim import guerre as _guerre
 from sim import jauges as _jauges
 from sim import monnaie as _monnaie
 from sim import ordres as _ordres
+from sim import papes as _papes
 from sim import tenures as _tenures
 from sim import vassalite as _vassalite
 from sim.lecture_toml import lire_toml
@@ -66,18 +68,22 @@ FAVEUR, DEMANDE_REFUSEE = "faveur", "demande_refusee"
 CONQUETE_DE_DROIT = "conquete_de_droit"
 INTRIGUE_DECOUVERTE, INTRIGUE_DENONCEE, AGENT_SURPRIS = "intrigue_decouverte", "intrigue_denoncee", "agent_surpris"
 BROUILLE, APPUI_ETRANGER = "brouille", "appui_etranger"
+# Ce que laissent un titre demandé et l'élection d'un empereur (`sim.empire`).
+TITRE_ACCORDE, TITRE_REFUSE, TITRE_ENVIE = "titre_accorde", "titre_refuse", "titre_envie"
+VOIX_DONNEE, VOIX_REFUSEE = "voix_donnee", "voix_refusee"
 
 # Ce qui met fin à une promesse : l'un la reprend, manque à l'appel ou quitte la guerre ; ou les faits la défont.
 FIN_ROMPUE, FIN_REFUS, FIN_RETRAIT = "rompue", "appel_refuse", "guerre_quittee"
 FIN_GUERRE, FIN_DEUX_CAMPS, FIN_HOMMAGE, FIN_SANS_TERRE = "en_guerre", "deux_camps", "hommage", "sans_terre"
 
 RAISONS = ("alliance", "mariage", "protection", "vassalite", "ami_d_un_proche", "meme_ensemble", "ennemi_commun", "renom",
-           "autre_foi", "voisin_plus_fort", "terre_disputee", "revendication_faite", "revendication_subie",
+           "autre_foi", "autre_obedience", "excommunie", "voisin_plus_fort", "terre_disputee", "revendication_faite", "revendication_subie",
            "place_perdue", "ami_de_l_ennemi", "guerre")
 SOUVENIRS = (CADEAU, APPEL_HONORE, APPEL_REFUSE, APPEL_DECLINE, ALLIANCE_ROMPUE, GUERRE_ABANDONNEE, GUERRE_DECLAREE,
              GUERRE_VOISINE, PLACE_PRISE, TERRE_CEDEE, CONQUETE_VOISINE, PAIX_DE_L_EMPIRE, PAIX_DU_CHEF, TERRE_VENDUE,
              BANQUEROUTE, ACCORD, BATI_CHEZ_LUI, PRIVILEGE_REPRIS, VASSAL_ABSORBE, REVOLTE_MATEE, FAVEUR, DEMANDE_REFUSEE, HOMMAGE_DETOURNE,
-             CONQUETE_DE_DROIT, INTRIGUE_DECOUVERTE, INTRIGUE_DENONCEE, AGENT_SURPRIS, BROUILLE, APPUI_ETRANGER)
+             CONQUETE_DE_DROIT, INTRIGUE_DECOUVERTE, INTRIGUE_DENONCEE, AGENT_SURPRIS, BROUILLE, APPUI_ETRANGER, TITRE_ACCORDE, TITRE_REFUSE,
+             TITRE_ENVIE, VOIX_DONNEE, VOIX_REFUSEE)
 _SECTIONS = {
     "gestes": ("cadeau_florins", "cadeau_minimum", "cadeau_jours", "alliance_sceau", "garantie_sceau",
                "jours_pour_repondre", "demandes_gardees_jours", "rupture_renom", "rupture_treve_annees", "refus_renom",
@@ -206,9 +212,9 @@ class Souvenir(_NoBadSpatialField):
 
 @dataclass(frozen=True)
 class Demande(_NoBadSpatialField):
-    """Ce que `de` demande à `a` : son alliance, de venir à la guerre `guerre`, de recevoir son hommage, ou de conclure le
-    marché d'une `terre`, `{cell_id, florins, rachat}`. `reponse` : `{tick, total, raisons}`, ce qu'elle a pesé pour l'IA, None tant qu'elle
-    attend."""
+    """Ce que `de` demande à `a` : son alliance, de venir à la guerre `guerre`, de recevoir son hommage, de conclure le marché
+    d'une `terre`, `{cell_id, florins, rachat}`, ou un `titre`, `{titre, florins}`. `reponse` : `{tick, total, raisons}`, ce qu'elle a
+    pesé pour l'IA, None tant qu'elle attend."""
 
     identifiant: int
     sorte: str
@@ -219,11 +225,13 @@ class Demande(_NoBadSpatialField):
     etat: str = EN_ATTENTE
     reponse: dict | None = None
     terre: dict | None = None
+    titre: dict | None = None
 
     def en_document(self) -> dict:
-        return {"identifiant": self.identifiant, "sorte": self.sorte, "de": self.de, "a": self.a, "tick": self.tick,
-                "guerre": self.guerre, "etat": self.etat, "reponse": None if self.reponse is None else dict(self.reponse),
-                "terre": None if self.terre is None else dict(self.terre)}
+        document = {"identifiant": self.identifiant, "sorte": self.sorte, "de": self.de, "a": self.a, "tick": self.tick,
+                    "guerre": self.guerre, "etat": self.etat, "reponse": None if self.reponse is None else dict(self.reponse),
+                    "terre": None if self.terre is None else dict(self.terre)}
+        return document if self.titre is None else {**document, "titre": dict(self.titre)}
 
 
 # --- Lire le monde ------------------------------------------------------------------
@@ -241,17 +249,6 @@ def _religions() -> dict:
     for terre in charger_seigneuries():
         lues[identifiant_de_seigneurie(terre.id)] = terre.religion
     return lues
-
-
-@functools.lru_cache(maxsize=None)
-def _chefs_des_ensembles() -> dict:
-    """ensemble → la maison qui règne sur la puissance de ce nom : l'empereur pour le Saint-Empire."""
-    from sim.maisons import charger_maisons
-    from sim.pays_servis import tete_de_puissance
-    from sim.puissances import charger_table
-    puissances, maisons = charger_table().puissances, charger_maisons()
-    noms = {p.ensemble for p in puissances if p.ensemble is not None}
-    return {p.nom: tete_de_puissance(p.id, maisons) for p in puissances if p.nom in noms}
 
 
 def _jours_depuis(monde, depart) -> dict:
@@ -664,6 +661,8 @@ class Lecture:
             "meme_ensemble": not self.ensembles(de).isdisjoint(self.ensembles(vers)),
             "ennemi_commun": not ennemis.isdisjoint(self.ennemis(vers)), "renom": self.renom(vers),
             "autre_foi": foi is not None and autre_foi is not None and foi != autre_foi,
+            "autre_obedience": _papes.autre_obedience(self.monde, de, vers),
+            "excommunie": _papes.est_excommunie(self.monde, vers) and _papes.est_catholique(self.monde, de),
             "voisin_plus_fort": (0 if lies or self.hommes(vers) <= self.hommes(de) or not self.se_touchent(de, vers)
                                  else self.ecart(vers, de)),
             "terre_disputee": self.disputee(de, vers) is not None,
@@ -1035,7 +1034,8 @@ def meme_empire(lecture, maison, autre) -> str | None:
 
 def la_guerre_est_declaree(monde, guerre, par_id=None) -> None:
     """Ce qu'une déclaration laisse au monde : la rancune du pays attaqué et l'inquiétude de ses voisins, le prix de la
-    paix de l'Empire quand les deux en sont, et l'appel aux armes du pays attaqué à tous ceux qui lui ont promis."""
+    paix de l'Empire quand les deux en sont, l'appel aux armes du pays attaqué à tous ceux qui lui ont promis, et la colère du
+    pape quand on attaque l'Église."""
     if not getattr(monde, "liens_des_maisons", None):
         return
     lecture, agresseur, defenseur = Lecture(monde, par_id), guerre.agresseur, guerre.defenseur
@@ -1044,11 +1044,12 @@ def la_guerre_est_declaree(monde, guerre, par_id=None) -> None:
     actes += [(m, agresseur, GUERRE_VOISINE) for m in sorted(voisins) if _s_inquiete(lecture, m, agresseur, defenseur)]
     empire = meme_empire(lecture, agresseur, defenseur)
     if empire is not None:
-        regles, chef = _jauges.charger_regles(), _chefs_des_ensembles().get(empire)
+        regles, chef = _jauges.charger_regles(), _empire.empereur_de(monde)
         _jauges.deplacer_les_jauges(monde, agresseur, {DROIT: lecture.regles.gestes["empire_droit"]}, regles)
         actes += [(m, agresseur, PAIX_DU_CHEF if m == chef else PAIX_DE_L_EMPIRE) for m in lecture.pays
                   if m not in (agresseur, defenseur) and (m == chef or empire in lecture.ensembles(m))]
     _retenir(monde, actes)
+    _papes.la_guerre_est_declaree(monde, guerre)
     for protecteur in lecture.protecteurs(defenseur):
         if protecteur != agresseur and refus_d_aider(lecture, protecteur, defenseur, guerre) is None:
             _demander(monde, APPEL, defenseur, protecteur, guerre.identifiant)
@@ -1089,8 +1090,8 @@ def la_terre_est_cedee(monde, cell_id, cedant, preneur) -> None:
 # Le dépôt a tout vérifié, mais un geste s'applique au tick suivant, après ceux déposés avant lui : celui qui ne tient
 # plus ne s'écrit pas.
 
-def _demander(monde, sorte, de, a, guerre=None, terre=None) -> Demande:
-    demande = Demande(monde.demandes_deposees, sorte, de, a, monde.ticks_ecoules, guerre, terre=terre)
+def _demander(monde, sorte, de, a, guerre=None, terre=None, titre=None) -> Demande:
+    demande = Demande(monde.demandes_deposees, sorte, de, a, monde.ticks_ecoules, guerre, terre=terre, titre=titre)
     monde.demandes_deposees += 1
     monde.demandes = [*monde.demandes, demande]
     return demande
@@ -1206,6 +1207,8 @@ def jours_pour_repondre(sorte, regles=None) -> int:
         return _foncier.charger_regles().marche["jours_pour_repondre"]
     if sorte == _vassalite.HOMMAGE:
         return _vassalite.charger_regles().revolte["jours_pour_repondre"]
+    if sorte == _empire.TITRE:
+        return _empire.charger_regles().reponse["jours_pour_repondre"]
     return (charger_regles() if regles is None else regles).gestes["jours_pour_repondre"]
 
 
@@ -1215,6 +1218,8 @@ def peser_une_demande(lecture, demande, guerre=None) -> dict:
         return _foncier.peser_un_marche(lecture, demande)
     if demande.sorte == _vassalite.HOMMAGE:
         return _vassalite.peser_un_hommage(lecture, demande)
+    if demande.sorte == _empire.TITRE:
+        return _empire.peser_un_titre(lecture, demande)
     if demande.sorte == ALLIANCE:
         return peser_une_alliance(lecture, demande.de, demande.a)
     return peser_un_appel(lecture, demande.a, demande.de, guerre)
@@ -1222,7 +1227,7 @@ def peser_une_demande(lecture, demande, guerre=None) -> dict:
 
 def _clore(monde, demande, etat) -> None:
     """La réponse entre au monde, et ce qu'elle change : l'alliance jurée, l'allié en guerre, la terre qui change de
-    maître, le vassal qui change de suzerain, ou la parole manquée.
+    maître, le vassal qui change de suzerain, le prince qu'on élève, ou la parole manquée.
 
     Une demande qui ne tient plus (la guerre finie, une trêve jurée entre-temps) se refuse sans rien coûter.
     L'IA garde ce qu'elle a pesé ; le joueur garde ses raisons pour lui.
@@ -1233,6 +1238,8 @@ def _clore(monde, demande, etat) -> None:
         tient = _foncier.refus_de_conclure(lecture, demande) is None
     elif demande.sorte == _vassalite.HOMMAGE:
         tient = _vassalite.refus_de_l_hommage(lecture, demande.de, demande.a) is None
+    elif demande.sorte == _empire.TITRE:
+        tient = _empire.refus_de_l_accorder(lecture, demande) is None
     elif demande.sorte == ALLIANCE:
         tient = (refus_de_traiter(lecture, demande.de, demande.a) is None and demande.de not in lecture.ennemis(demande.a)
                  and not lecture.lies(demande.de, demande.a)
@@ -1253,6 +1260,11 @@ def _clore(monde, demande, etat) -> None:
     elif demande.sorte == _vassalite.HOMMAGE:
         if etat == ACCEPTEE:
             _vassalite.changer_de_suzerain(monde, demande.de, demande.a)
+    elif demande.sorte == _empire.TITRE:
+        if etat == ACCEPTEE:
+            _empire.accorder(monde, demande)
+        else:
+            _retenir(monde, [(demande.de, demande.a, TITRE_REFUSE)])
     elif demande.sorte == ALLIANCE:
         if etat == ACCEPTEE:
             # L'alliance prend la place d'une garantie ; une alliance jurée entre-temps suffit.

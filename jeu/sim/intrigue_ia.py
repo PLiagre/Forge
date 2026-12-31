@@ -11,6 +11,7 @@ et le risque le permettent. Les seuils vivent dans `data/intrigue.toml`, section
 import zlib
 
 import sim.constants as _constantes
+from sim import empire_ia as _empire_ia
 from sim import famille as _famille
 from sim import gestes_d_intrigue as _gestes
 from sim import intentions as _intentions
@@ -172,7 +173,8 @@ def _une_intrigue(lecture, maison, joueur, comptes, points, pieces) -> tuple | N
     monde, regles = lecture.monde, _intrigue.charger_regles()
     if _intrigue.affaire_de(monde, maison) is not None or not _y_pense(monde, maison, regles.ia):
         return None
-    sceau = _intentions.points_libres(monde, maison)["sceau"] - points.get("sceau", 0) - regles.ia["sceau_garde"]
+    garde = max(regles.ia["sceau_garde"], _empire_ia.a_garder(lecture, maison))
+    sceau = _intentions.points_libres(monde, maison)["sceau"] - points.get("sceau", 0) - garde
     reserve = comptes.ia["mois_de_reserve"] * _monnaie.depenses_courantes(monde, maison, comptes)
     florins = _intentions.pieces_libres(monde, maison) - pieces - reserve
     if sceau < min(sorte.sceau for sorte in regles.sortes.values()) or florins <= 0:

@@ -1,0 +1,239 @@
+# Les titres, l'élection de l'empereur, les papes, l'excommunication et les conciles (sim/empire.py, sim/papes.py,
+# MODELE.md « L'Empire et l'Église »).
+#
+# Qui porte quel titre, qui élit et qui suit quel pape en 1400 : data/chretiente-1400.json, avec les sources. Ici, ce que
+# tout cela coûte et donne. Ce fichier se modifie sans toucher au code. Valeurs de niveau 2 : plausibles, jamais sourcées.
+#
+# Ce que le clergé, les vassaux et les autres pays pensent d'un titre, d'un pape ou d'une excommunication vit avec leurs
+# autres raisons : data/ordres.toml, data/vassalite.toml, data/diplomatie.toml.
+
+# Les titres d'un prince, du plus bas au plus haut degré. Deux titres d'un même degré se valent.
+[titres.seigneur]
+nom = "Seigneur"
+feminin = "Dame"
+degre = 0
+
+[titres.emir]
+nom = "Émir"
+feminin = "Émir"
+degre = 1
+
+[titres.despote]
+nom = "Despote"
+feminin = "Despote"
+degre = 1
+
+[titres.prince]
+nom = "Prince"
+feminin = "Princesse"
+degre = 1
+
+[titres.comte]
+nom = "Comte"
+feminin = "Comtesse"
+degre = 1
+
+[titres.burgrave]
+nom = "Burgrave"
+feminin = "Burgrave"
+degre = 1
+
+[titres.landgrave]
+nom = "Landgrave"
+feminin = "Landgrave"
+degre = 1
+
+[titres.margrave]
+nom = "Margrave"
+feminin = "Margrave"
+degre = 1
+
+[titres.marquis]
+nom = "Marquis"
+feminin = "Marquise"
+degre = 1
+
+[titres.comte_palatin]
+nom = "Comte palatin"
+feminin = "Comtesse palatine"
+degre = 2
+
+[titres.duc]
+nom = "Duc"
+feminin = "Duchesse"
+degre = 2
+
+[titres.grand_duc]
+nom = "Grand-duc"
+feminin = "Grande-duchesse"
+degre = 2
+
+[titres.khan]
+nom = "Khan"
+feminin = "Khan"
+degre = 3
+
+[titres.sultan]
+nom = "Sultan"
+feminin = "Sultane"
+degre = 3
+
+[titres.roi]
+nom = "Roi"
+feminin = "Reine"
+degre = 3
+
+[titres.empereur]
+nom = "Empereur"
+feminin = "Impératrice"
+degre = 3
+
+# Le Renom que chaque degré donne par mois, du premier au dernier.
+[degres]
+renom_par_mois = [0.0, 0.0, 0.15, 0.3]
+
+# Ce qu'il faut pour demander un titre : du Renom, du Droit, des habitants, des provinces tenues par leur bourg ; ce que le
+# prince y met : du Sceau à la demande, et tant de mois ordinaires de recettes à qui l'accorde. Puis ce qu'il donne le jour
+# même, et ce qu'accorder un tel titre pèse pour qui l'accorde.
+[demandes.duc]
+renom = 25
+droit = 55
+habitants = 340000
+provinces = 3
+sceau = 40
+mois = 12
+renom_donne = 15
+droit_donne = 5
+engagement = -40
+
+[demandes.roi]
+renom = 50
+droit = 65
+habitants = 900000
+provinces = 9
+sceau = 80
+mois = 24
+renom_donne = 25
+droit_donne = 10
+engagement = -70
+
+# Ce que pèse un titre demandé, pour l'empereur ou un roi : par point d'opinion et de Renom, puis les florins versés, un
+# voisin qu'on grandit, un prince en guerre avec un allié. Un pape n'élève que celui dont le clergé pense au moins cela.
+[reponse]
+jours_pour_repondre = 40
+jours_entre_demandes = 365
+opinion = 1.0
+renom = 0.25
+florins = 15
+voisin = -10
+ennemi_d_un_allie = -40
+loyaute_du_clerge = 25
+
+# L'élection de l'empereur : quand le trône est vide, les électeurs votent après tant de jours, et autant après un vote sans
+# majorité. Se présenter demande ce degré et ce Sceau ; soutenir un autre coûte moins. La question se pose au joueur tant de
+# jours avant le vote.
+[election]
+jours_de_vacance = 90
+jours_de_la_question = 45
+degre = 2
+sceau = 15
+appui_sceau = 10
+
+# Ce que pèse un candidat pour un électeur : par point d'opinion, de Renom, et de diplomatie au-dessus de l'ordinaire ; un
+# électeur qui se présente vote pour lui ; `trop_fort` : quand le candidat a tous les hommes et lui aucun ; `appui` : par
+# prince de l'Empire qui le soutient, jusqu'à `appuis_au_plus`. Un électeur ne vote pas pour un candidat qui ne pèse rien.
+[voix]
+opinion = 1.0
+renom = 0.25
+talent = 4
+talent_ordinaire = 5
+lui_meme = 60
+couronne = 10
+etranger = -40
+trop_fort = -20
+appui = 3
+appuis_au_plus = 15
+
+# Ce que l'Empire donne chaque mois à celui qu'il a élu.
+[empereur]
+renom_par_mois = 0.4
+sceau_par_mois = 2
+
+# Reconnaître un pape, ou n'en reconnaître aucun : du Sceau, une fois en tant de jours, et un clergé qui s'en souvient.
+# Un pays sans pape garde les taxes que le sien levait.
+[obedience]
+sceau = 20
+jours_entre = 1095
+clerge = -15
+clerge_annees = 5
+sans_pape_impot = 0.05
+
+# L'excommunication : le pape qu'un prince reconnaît le frappe s'il attaque l'Église ou un prince-évêque de son obédience, ou
+# s'il laisse son clergé en colère tant de jours. Elle s'éteint avec lui, chez un autre pape, ou par une pénitence : tant de
+# mois de recettes au siège du pape, et du Renom.
+[excommunication]
+jours_de_colere = 180
+penitence_mois = 3
+penitence_renom = -10
+penitence_clerge = 20
+penitence_clerge_annees = 5
+jours_de_la_question = 40
+
+# Un concile s'ouvre au jour de l'histoire. Chaque pays catholique dit s'il le suit ; il n'élit un pape que si ceux qui le
+# suivent ont cette part des habitants des pays catholiques, et eux seuls le reconnaissent.
+[concile]
+jours_pour_repondre = 90
+jours_de_reflexion = 30
+part_pour_elire = 0.4
+clerge = 10
+clerge_annees = 5
+
+# Ce que pèse un concile pour un pays. `son_siege` : le siège de son pape est sur ses terres ; `conscience` : au plus ce que
+# les scrupules du prince ajoutent ou ôtent ; `traits` : son caractère.
+[poids_du_concile]
+lassitude = 10
+sans_pape = 25
+son_siege = -100
+empereur = 10
+allies = 8
+allies_au_plus = 24
+conscience = 20
+traits = { lettre = 10, eloquent = 5, loyal = -15, craintif = -10 }
+
+# Chaque raison qui pèse un titre, une voix ou un concile, en quelques mots.
+[noms]
+engagement = "Un prince élevé"
+opinion = "Opinion"
+renom = "Renom"
+florins = "Florins versés"
+voisin = "Un voisin plus grand"
+ennemi_d_un_allie = "En guerre avec un allié"
+talent = "Diplomate"
+lui_meme = "Lui-même candidat"
+couronne = "Porte une couronne"
+etranger = "Hors de l'Empire"
+trop_fort = "Trop fort"
+appui = "Princes qui le soutiennent"
+lassitude = "Las du Schisme"
+sans_pape = "Sans pape"
+son_siege = "Son propre siège"
+empereur = "L'empereur le suit"
+allies = "Alliés qui le suivent"
+conscience = "Conscience du prince"
+caractere = "Caractère du prince"
+
+# Ce que fait l'IA.
+[ia]
+# Elle garde ce Sceau quand elle change de pape ou soutient un candidat.
+sceau_garde = 15
+# Tant d'électeurs, lui-même excepté, doivent le vouloir pour qu'un prince se présente.
+voix_au_moins = 2
+# Elle soutient un candidat dont elle pense au moins ce bien.
+opinion_pour_soutenir = 10
+# Elle change de pape quand elle y gagne au moins tant de points d'opinion auprès de ceux qui comptent : ses alliés, les
+# pays qui la menacent et ceux qu'elle borde.
+opinion_gagnee = 60
+# Sans pape, elle revient à celui qu'elle a quitté dès que son clergé pense d'elle moins de bien que cela.
+clerge_sans_pape = 10
+# Les princes qui changent de pape plutôt que de faire pénitence.
+jamais_de_penitence = ["cassant"]

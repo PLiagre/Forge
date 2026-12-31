@@ -17,7 +17,7 @@ _ICONES = {
     _monnaie.BUTIN: "AlertesEtOrdres/attaque", _monnaie.SUZERAIN: "Cabinet/couronne", _monnaie.COUR: I_COUR,
     _monnaie.GAGES: "Etat/conseil", _monnaie.SOLDE: "BarreDuPays/hommes", _monnaie.CHANTIERS: "AlertesEtOrdres/chantier",
     _monnaie.CADEAUX: "Diplomatie/cadeau", _monnaie.DOTS: "Diplomatie/cadeau", _monnaie.SUCCESSION: "AlertesEtOrdres/defi",
-    _monnaie.REQUETES: "Etat/requete", _monnaie.INTRIGUES: "Intrigue/homme",
+    _monnaie.REQUETES: "Etat/requete", _monnaie.INTRIGUES: "Intrigue/homme", _monnaie.HONNEURS: "Missions/eglise",
     _monnaie.PEAGES: "Commerce/peage", _monnaie.FOIRES: "Commerce/foire", _monnaie.GRAIN: "BarreDuPays/grain",
     _monnaie.INTERETS: "Commerce/pret", _monnaie.EMPRUNTS: "Commerce/pret", _monnaie.TERRES: "Cabinet/terres",
     _monnaie.REFONTE: "Commerce/refonte"}
