@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace Forge.Interface
 {
     // Un arbre que le monde écrit : chaque rangée se pose à sa colonne et à sa ligne, et un trait descend de celle d'avant vers celles qui la suivent. Accomplie, une rangée se coche
-    // et ses traits se dorent ; à prendre, elle est cernée et le dit ; ouverte, une jauge dit où elle en est ; fermée, elle s'éteint.
+    // et ses traits se dorent, sans entrer chez la suivante tant qu'une autre lui manque ; à prendre, elle est cernée et le dit ; ouverte, une jauge dit où elle en est ; fermée, elle s'éteint.
     public sealed class ArbreServi
     {
         const float LARGEUR = 92, HAUTEUR = 86, ENTRE_LES_LIGNES = 22, ENTRE_LES_COLONNES = 8, TRAIT = 2, COTE = 34, COCHE = 18, BORD = 3;
@@ -22,17 +22,18 @@ namespace Forge.Interface
             tires = 0; for (int i = 0; i < rangees.Count; i++)
             {
                 var r = rangees[i]; while (noeuds.Count <= i) noeuds.Add(new Noeud(Cadre)); noeuds[i].Bouton.Montrer(true); noeuds[i].Ecrire(r, geste(r), X(r), Y(r), large);
-                foreach (string cle in r.Place.Apres) Relier(places[cle], X(places[cle]) + large / 2, Y(places[cle]) + HAUTEUR, X(r) + large / 2, Y(r));
+                Relier(r.Place.Apres.ConvertAll(cle => places[cle]), a => new Vector2(X(a) + large / 2, Y(a) + HAUTEUR), new Vector2(X(r) + large / 2, Y(r)));
             }
             for (int i = rangees.Count; i < noeuds.Count; i++) noeuds[i].Bouton.Montrer(false); for (int i = 0; i < traits.Count; i++) if (traits[i].gameObject.activeSelf != i < tires) traits[i].gameObject.SetActive(i < tires);
             float h = 2 * BORD + lignes * HAUTEUR + Mathf.Max(0, lignes - 1) * ENTRE_LES_LIGNES; Cadre.sizeDelta = new Vector2(largeur, h); return h;
         }
 
-        // Le trait descend par la colonne de celle d'avant, puis passe à celle d'après juste au-dessus d'elle.
-        void Relier(RangeeServie avant, float x0, float y0, float x1, float y1)
+        // De chacune de celles d'avant, un trait descend par sa colonne et rejoint les autres juste au-dessus de celle d'après ; un seul y entre. Ce qui est doré passe par-dessus.
+        void Relier(List<RangeeServie> avant, Func<RangeeServie, Vector2> pied, Vector2 tete)
         {
-            var teinte = SocleInterface.Couleur(avant.Choisie ? "or-clair" : "metal"); if (x0 == x1) { Tirer(x0, y0, x0, y1, teinte); return; }
-            float yl = y1 - ENTRE_LES_LIGNES / 2; Tirer(x0, y0, x0, yl, teinte); Tirer(x0, yl, x1, yl, teinte); Tirer(x1, yl, x1, y1, teinte);
+            if (avant.Count == 0) return; Color or = SocleInterface.Couleur("or-clair"), metal = SocleInterface.Couleur("metal"); float palier = tete.y - ENTRE_LES_LIGNES / 2;
+            foreach (bool doree in new[] { false, true }) foreach (var a in avant) if (a.Choisie == doree) { var p = pied(a); Tirer(p.x, p.y, p.x, palier, doree ? or : metal); if (p.x != tete.x) Tirer(p.x, palier, tete.x, palier, doree ? or : metal); }
+            Tirer(tete.x, palier, tete.x, tete.y, avant.TrueForAll(a => a.Choisie) ? or : metal);
         }
         void Tirer(float xa, float ya, float xb, float yb, Color teinte)
         {

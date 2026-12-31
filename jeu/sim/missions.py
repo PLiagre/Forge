@@ -13,6 +13,7 @@ from pathlib import Path
 import sim.constants as _constantes
 from sim import modificateurs as _modificateurs
 from sim.lecture_toml import lire_toml
+from sim.phrases import enumerer
 
 _CHEMIN = Path(__file__).parents[1] / "data" / "missions.toml"
 SOURCE = "mission"
@@ -260,7 +261,7 @@ def verifier(lecture, maison, identifiant) -> str | None:
         return "cette mission est déjà accomplie"
     if etat == FERMEE:
         prises, missions = _prises(lecture.monde, maison), missions_de(maison)
-        return "il faut d'abord " + " et ".join(f"« {missions[avant].nom} »" for avant in mission.apres if avant not in prises)
+        return "il faut d'abord " + enumerer([f"« {missions[avant].nom} »" for avant in mission.apres if avant not in prises])
     return None if etat == PRETE else "ses buts ne sont pas encore atteints"
 
 

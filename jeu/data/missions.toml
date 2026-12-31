@@ -214,7 +214,7 @@ recompense = { jauges = { renom = 10 }, points = { plume = 10 }, modificateurs =
 [[arbres.missions]]
 id = "mer"
 nom = "Une porte sur la mer"
-dit = "Un port à vous : le sel et les épices sans payer le passage."
+dit = "Nice est à vous, le reste de la côte est à d'autres."
 icone = "Missions/mer"
 colonne = 3
 ligne = 3

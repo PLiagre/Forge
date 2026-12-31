@@ -12,6 +12,7 @@ from sim import modificateurs as _modificateurs
 from sim.guerre import ecrire_nombre
 from sim.pages import (ARBRE, ATTENTION, BON, MAUVAIS, MESURE, NORMAL, SOURD, TITRE, UN_VOLET, UNE_PAGE, UNE_TERRE,
                        VOLET_DU_GOUVERNEMENT, bulle, case, dire_signe, geste, ligne, place_dans_l_arbre, pour_cent, rangee, section, vers)
+from sim.phrases import de, enumerer
 
 
 I_ARBRE, I_PRENDRE = "Missions/arbre", "AlertesEtOrdres/coche"
@@ -30,18 +31,17 @@ _CHEZ_SOI = ("provinces", "habitants", "batiments", "specialites", "amelioration
 
 
 def _nombre(valeur) -> str:
-    return ecrire_nombre(math.floor(valeur), 0)
+    entier = math.floor(valeur)
+    return dire_signe(entier) if entier < 0 else ecrire_nombre(entier, 0)
 
 
 def _mot_du_but(c, but) -> tuple:
     """`(ce qu'il demande, l'unité de sa mesure)`."""
     from sim.negoce_servi import nommer_la_place
     if but.quoi == "tenir":
-        noms = [c.releve.lieu(cid) for cid in but.terres]
         if but.lieux == "tous":
-            return f"Tenir {', '.join(nommer_la_place(c, cid) for cid in but.terres)}", " lieux"
-        dernier = noms.pop() if len(noms) > 1 else None
-        return "Tenir " + ", ".join(noms) + (f" ou {dernier}" if dernier else ""), ""
+            return f"Tenir {enumerer([nommer_la_place(c, cid) for cid in but.terres])}", " lieux"
+        return f"Tenir {enumerer([c.releve.lieu(cid) for cid in but.terres], 'ou')}", ""
     if but.quoi == "vassal":
         return f"{c.nom(but.maison)}, votre vassal" + (" ou votre terre" if but.terres else ""), ""
     if but.quoi == "opinion":
@@ -56,7 +56,6 @@ def _mot_du_but(c, but) -> tuple:
 
 
 def _de(c, maison) -> str:
-    from sim.phrases import de
     return de(c.nom(maison)) if maison in c.releve.par_id else "d'une maison éteinte"
 
 

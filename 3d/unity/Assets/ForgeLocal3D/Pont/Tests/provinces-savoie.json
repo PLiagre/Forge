@@ -12,6 +12,7 @@
    },
    "niveau": 1,
    "nom": "Améliorer une province",
+   "places": 1,
    "refus": null,
    "reserve": "plume",
    "reserve_nom": "Plume"
@@ -603,6 +604,7 @@
    },
    "niveau": 1,
    "nom": "Améliorer une province",
+   "places": 1,
    "refus": null,
    "reserve": "plume",
    "reserve_nom": "Plume"
@@ -1185,6 +1187,7 @@
    },
    "niveau": 1,
    "nom": "Améliorer une province",
+   "places": 1,
    "refus": null,
    "reserve": "plume",
    "reserve_nom": "Plume"
@@ -1790,6 +1793,7 @@
    },
    "niveau": 0,
    "nom": "Améliorer une province",
+   "places": 1,
    "refus": "ce bourg n'est pas à vous",
    "reserve": "plume",
    "reserve_nom": "Plume"
@@ -2240,6 +2244,7 @@
    },
    "niveau": 0,
    "nom": "Améliorer une province",
+   "places": 1,
    "refus": "ce bourg n'est pas à vous",
    "reserve": "plume",
    "reserve_nom": "Plume"
@@ -3287,6 +3292,7 @@
    },
    "niveau": 0,
    "nom": "Améliorer une province",
+   "places": 1,
    "refus": null,
    "reserve": "plume",
    "reserve_nom": "Plume"

@@ -41,7 +41,8 @@ namespace Forge.Pont
         public string Nature, Nom, Dit, Refus, Groupe, Bien; public EtatDuBatiment Etat; public List<EffetServi> Effets = new List<EffetServi>(); public long? TravailRequis, TravailFourni, Jours; public double? CoutKg, Florins; public VenteLue Vente;
         public bool Specialite => Groupe == SPECIALITE;
     }
-    public sealed class AmeliorationLue { public string Nom, Dit, Reserve, Refus; public long Niveau, Commandees; public double Cout; public EffetServi Effet; }
+    // `Places` : celles à bâtir que l'amélioration suivante ouvre.
+    public sealed class AmeliorationLue { public string Nom, Dit, Reserve, Refus; public long Niveau, Commandees, Places; public double Cout; public EffetServi Effet; }
     // La guerre au pays qui tient le bourg : son refus, ou sa raison.
     public sealed class DeclarationLue { public string Refus, Raison; }
 
@@ -99,7 +100,7 @@ namespace Forge.Pont
             if (!Nul(r, "amelioration"))
             {
                 const string A = "amelioration"; var a = Objet(r, A);
-                p.Amelioration = new AmeliorationLue { Nom = Texte(a, A + ".nom"), Dit = Texte(a, A + ".dit"), Reserve = Texte(a, A + ".reserve_nom"), Refus = TexteOuNul(a, A + ".refus"), Niveau = Compte(a, A + ".niveau"), Commandees = Compte(a, A + ".commandees"),
+                p.Amelioration = new AmeliorationLue { Nom = Texte(a, A + ".nom"), Dit = Texte(a, A + ".dit"), Reserve = Texte(a, A + ".reserve_nom"), Refus = TexteOuNul(a, A + ".refus"), Niveau = Compte(a, A + ".niveau"), Commandees = Compte(a, A + ".commandees"), Places = Compte(a, A + ".places"),
                     Cout = Kilos(a, A + ".cout"), Effet = Effet(Objet(a, A + ".effet"), A + ".effet") };
             }
             if (!Nul(r, "declaration")) { var d = Objet(r, "declaration"); p.Declaration = new DeclarationLue { Refus = TexteOuNul(d, "declaration.refus"), Raison = TexteOuNul(d, "declaration.raison") }; }

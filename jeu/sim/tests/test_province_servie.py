@@ -178,10 +178,21 @@ def test_les_modificateurs_rendent_les_totaux_du_moteur(joue, noms):
 def test_l_amelioration_compte_celles_deja_deposees(joue, noms):
     monde = _riche(joue, plume=6.0)
     avant = _lire(monde, noms, CHAMBERY)["amelioration"]
-    assert (avant["niveau"], avant["commandees"], avant["cout"], avant["refus"]) == (0, 0, 6, None)
+    assert (avant["niveau"], avant["commandees"], avant["cout"], avant["refus"], avant["places"]) == (0, 0, 6, None, 1)
     recevoir_intention(monde, _ameliorer(CHAMBERY))
     apres = _lire(monde, noms, CHAMBERY)["amelioration"]
     assert (apres["commandees"], apres["cout"]) == (1, 9) and apres["refus"].startswith("pas assez de points de Plume")
+
+
+def test_une_amelioration_dit_les_places_qu_elle_ouvre(joue, noms):
+    """Une par niveau, jusqu'au plafond des données : au-delà, elle n'en ouvre plus."""
+    regle, dites = B.charger_places(), []
+    for niveau in range(regle.au_plus - regle.de_base + 1):
+        monde = _riche(joue, plume=1.0)
+        monde.niveaux_de_province = {CHAMBERY: niveau}
+        lue = _lire(monde, noms, CHAMBERY)
+        dites.append((lue["amelioration"]["niveau"], lue["amelioration"]["places"], lue["places"]["toutes"]))
+    assert dites == [(n, int(regle.de_base + n < regle.au_plus), regle.de_base + n) for n in range(len(dites))] and len(dites) > 1
 
 
 def test_lire_ne_change_pas_le_monde_et_le_service_sert_la_province(joue, noms):

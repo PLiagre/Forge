@@ -159,16 +159,18 @@ def _vente_en_cours(monde, batiment) -> dict | None:
 
 
 def _amelioration(monde, maison, cell_id, tenue, donnees) -> dict:
-    """L'amélioration de la province : son niveau, celles déjà commandées, le prix de la suivante et son refus."""
+    """L'amélioration de la province : son niveau, celles déjà commandées, le prix de la suivante, les places à bâtir
+    qu'elle ouvre et son refus."""
     from sim.intentions import AmeliorerUneProvince, DepenserJauge
     regles = _jauges.charger_regles()
     table = regles.amelioration
     gestes = [i.geste for i in monde.intentions_en_attente if isinstance(i, DepenserJauge) and i.maison == maison]
     cellules = [i.cell_id for i in monde.intentions_en_attente
                 if isinstance(i, AmeliorerUneProvince) and i.maison == maison]
-    commandees = cellules.count(cell_id)
+    commandees, niveau, places = cellules.count(cell_id), _jauges.niveau_de_province(monde, cell_id), _batiments.charger_places()
     refus = _jauges.verifier_amelioration(monde, maison, cell_id, regles, gestes, cellules)
-    return {"nom": table["nom"], "dit": table["dit"], "niveau": _jauges.niveau_de_province(monde, cell_id),
+    return {"nom": table["nom"], "dit": table["dit"], "niveau": niveau,
+            "places": places.dans(niveau + commandees + 1) - places.dans(niveau + commandees),
             "commandees": commandees, "reserve": table["reserve"],
             "reserve_nom": regles.points[table["reserve"]]["nom"],
             "cout": _jauges.cout_du_niveau_suivant(monde, cell_id, regles, commandees),

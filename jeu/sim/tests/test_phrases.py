@@ -25,6 +25,13 @@ def test_un_nom_prend_son_article(nom, le, a, de, sujet, verbe):
     assert (F.le(nom), F.a(nom), F.de(nom), F.sujet(nom), F.accorde(nom, "prend", "prennent")) == (le, a, de, sujet, verbe)
 
 
+@pytest.mark.parametrize("mots, lien, dit", [
+    (["Genève"], "et", "Genève"), (["Genève", "Nice"], "ou", "Genève ou Nice"), (["Genève", "Nice", "Turin"], "et", "Genève, Nice et Turin"),
+])
+def test_plusieurs_noms_se_disent_d_une_phrase(mots, lien, dit):
+    assert F.enumerer(mots, lien) == dit
+
+
 def test_chaque_pays_du_monde_a_son_article_declare():
     """Un pays neuf sans article écrirait « France déclare la guerre » : il se déclare, même quand il n'en prend pas."""
     puissances = {p.nom for p in charger_table().puissances}

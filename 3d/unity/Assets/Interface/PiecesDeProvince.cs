@@ -8,6 +8,8 @@ namespace Forge.Interface
 {
     // Un lieu tel que sa carte le montre. `Signes` : ce qui y est bâti ; `Faits` : ce qui y arrive ; `Ecu` : les armes de son pays quand il n'est pas celui du bourg.
     sealed class LieuMontre { internal int Rang; internal string Nom, Habitants, Reserve; internal Ton Ton; internal Texture Ecu; internal Bulle Bulle; internal readonly List<string> Signes = new List<string>(), Faits = new List<string>(); }
+    // Une place à bâtir : ce qui y est, où en est son chantier (`Part`, nul sans), s'il est commandé pour demain, et si c'est la spécialité de la province. Libre, elle n'a que son geste.
+    sealed class PlaceMontree { internal string Nom, Icone; internal Bulle Bulle; internal float? Part; internal bool Commandee, Specialite; internal Geste Libre; }
     // Une part d'une barre : ce qu'elle pèse et sa teinte.
     readonly struct PartDeBarre { internal readonly double Poids; internal readonly string Jeton; internal PartDeBarre(double poids, string jeton) { Poids = poids; Jeton = jeton; } }
 
@@ -21,14 +23,14 @@ namespace Forge.Interface
         void Dire(bool ici) { if (dessus == ici) return; dessus = ici; Change?.Invoke(ici); }
     }
 
-    // Les pièces que la page de la province est seule à employer : la vue et ses armes, la rangée de chiffres, les cartes des lieux, les deux barres du grain, les cases des
-    // modificateurs. Elles se bâtissent une fois dans la feuille qui les montre et se récrivent à chaque lecture ; la page les pose par `Feuille.Piece`.
+    // Les pièces que la page de la province est seule à employer : la vue et ses armes, la rangée de chiffres, les cartes des lieux, les places à bâtir, les deux barres du grain, les
+    // cases des modificateurs. Elles se bâtissent une fois dans la feuille qui les montre et se récrivent à chaque lecture ; la page les pose par `Feuille.Piece`.
     sealed class PiecesDeProvince
     {
-        internal readonly Transform Parent; internal readonly VueDeProvince Vue; internal readonly RangeeDeChiffres Chiffres; internal readonly CartesDesLieux Lieux; internal readonly BarresDuGrain Grain; internal readonly CasesDesModificateurs Modificateurs;
+        internal readonly Transform Parent; internal readonly VueDeProvince Vue; internal readonly RangeeDeChiffres Chiffres; internal readonly CartesDesLieux Lieux; internal readonly CasesDesPlaces Places; internal readonly BarresDuGrain Grain; internal readonly CasesDesModificateurs Modificateurs;
         internal PiecesDeProvince(RectTransform parent, float largeur, PhotosDeProvince photos, Action<int?> survoler, Action<int> choisir)
         {
-            Parent = parent; Vue = new VueDeProvince(parent, largeur, photos); Chiffres = new RangeeDeChiffres(parent, largeur); Lieux = new CartesDesLieux(parent, largeur, photos, survoler, choisir); Grain = new BarresDuGrain(parent, largeur); Modificateurs = new CasesDesModificateurs(parent, largeur);
+            Parent = parent; Vue = new VueDeProvince(parent, largeur, photos); Chiffres = new RangeeDeChiffres(parent, largeur); Lieux = new CartesDesLieux(parent, largeur, photos, survoler, choisir); Places = new CasesDesPlaces(parent, largeur); Grain = new BarresDuGrain(parent, largeur); Modificateurs = new CasesDesModificateurs(parent, largeur);
         }
 
         // Une image derrière laquelle son cadre reste creux, tant qu'elle n'est pas prise.
@@ -124,6 +126,44 @@ namespace Forge.Interface
             }
             // Un contour d'ivoire, comme le cercle de la carte : plein sur le lieu choisi, léger sur celui que la souris désigne.
             internal void Eclairer(bool designe, bool choisi) { contour.enabled = designe || choisi; contour.color = new Color(1, 1, 1, choisi ? 1 : .5f); }
+        }
+
+        // Les places à bâtir de la province, une case chacune : un bâtiment, un chantier et sa jauge, ce qui s'ouvre demain sous un sablier, puis les places libres, qui s'offrent d'un
+        // clic. Un bord d'or désigne la spécialité.
+        internal sealed class CasesDesPlaces
+        {
+            internal const float COTE = 36, ECART = 4; const float ICONE = 28, EN_COURS = 22, SABLIER = 15;
+            internal readonly RectTransform Cadre; readonly float largeur; readonly List<CaseDePlace> prises = new List<CaseDePlace>(); readonly List<BoutonIcone> libres = new List<BoutonIcone>();
+            internal CasesDesPlaces(RectTransform parent, float largeur) { this.largeur = largeur; Cadre = SocleInterface.Cadre(parent, "Places de la province", 0, 0, largeur, COTE); Cadre.gameObject.SetActive(false); }
+            // Pose les cases et rend la hauteur qu'elles prennent.
+            internal float Ecrire(IReadOnlyList<PlaceMontree> places)
+            {
+                int parLigne = Mathf.Max(1, (int)((largeur + ECART) / (COTE + ECART))), p = 0, l = 0;
+                for (int k = 0; k < places.Count; k++)
+                {
+                    float x = k % parLigne * (COTE + ECART), y = k / parLigne * (COTE + ECART); var place = places[k];
+                    if (place.Libre != null) { if (l == libres.Count) libres.Add(new BoutonIcone(Cadre, COTE, COTE, 16)); var libre = libres[l++]; libre.Montrer(true); libre.Placer(x, y).Regler(place.Libre); }
+                    else { if (p == prises.Count) prises.Add(new CaseDePlace(Cadre)); prises[p++].Ecrire(place, x, y); }
+                }
+                for (; p < prises.Count; p++) if (prises[p].Cadre.gameObject.activeSelf) prises[p].Cadre.gameObject.SetActive(false); for (; l < libres.Count; l++) libres[l].Montrer(false);
+                float h = Mathf.Max(1, (places.Count + parLigne - 1) / parLigne) * (COTE + ECART) - ECART; Cadre.sizeDelta = new Vector2(largeur, h); return h;
+            }
+
+            sealed class CaseDePlace
+            {
+                internal readonly RectTransform Cadre; readonly RawImage icone, sablier; readonly Image rail, plein, bord; readonly Infobulle bulle;
+                internal CaseDePlace(RectTransform parent)
+                {
+                    Cadre = SocleInterface.Cadre(parent, "Place", 0, 0, COTE, COTE); Pieces.Habiller(Cadre, Plaque.Rail, true); bulle = Cadre.gameObject.AddComponent<Infobulle>(); icone = Signe(Cadre, "Signe", 0, 0, ICONE); sablier = Signe(Cadre, "Sablier", COTE - SABLIER - 2, COTE - SABLIER - 2, SABLIER);
+                    (rail, plein) = Feuille.PoserUneJauge(Cadre); rail.rectTransform.anchoredPosition = new Vector2(3, -(COTE - 10)); rail.rectTransform.sizeDelta = new Vector2(COTE - 6, 7); bord = Pieces.Habiller(Pieces.Couvrir(Cadre, "Spécialité"), Plaque.Foyer); bord.color = SocleInterface.Couleur("or-clair");
+                }
+                internal void Ecrire(PlaceMontree p, float x, float y)
+                {
+                    if (!Cadre.gameObject.activeSelf) Cadre.gameObject.SetActive(true); Cadre.name = p.Nom; Cadre.anchoredPosition = new Vector2(x, -y); bulle.contenu = p.Bulle; bool enCours = p.Part != null; float cote = enCours ? EN_COURS : ICONE; Montrer(icone, SocleInterface.Planche(p.Icone));
+                    icone.color = new Color(1, 1, 1, p.Commandee ? .5f : enCours ? .8f : 1); icone.rectTransform.sizeDelta = new Vector2(cote, cote); icone.rectTransform.anchoredPosition = new Vector2((COTE - cote) / 2, enCours ? -3 : -(COTE - cote) / 2); Montrer(sablier, p.Commandee ? SocleInterface.Planche("AlertesEtOrdres/sablier") : null);
+                    if (rail.gameObject.activeSelf != enCours) rail.gameObject.SetActive(enCours); if (p.Part is float part) Feuille.Remplir(plein, COTE - 6, part, Ton.Normal); bord.enabled = p.Specialite;
+                }
+            }
         }
 
         // Ce qui entre et ce qui sort, une barre chacun, à la même échelle : la plus longue remplit la sienne. Une barre est faite de ses parts, bout à bout.

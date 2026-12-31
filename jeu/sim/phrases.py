@@ -41,6 +41,12 @@ def charger_articles() -> dict:
         return lire_articles(tomllib.load(fichier))
 
 
+def enumerer(mots, lien="et") -> str:
+    """« Genève », « Genève et Nice », « Genève, Nice et Turin »."""
+    *premiers, dernier = mots
+    return f"{', '.join(premiers)} {lien} {dernier}" if premiers else dernier
+
+
 def article(nom) -> str:
     """L'article de ce nom, ou `AUCUN`."""
     return charger_articles().get(next(iter(nom.split()), ""), AUCUN)

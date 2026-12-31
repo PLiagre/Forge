@@ -396,6 +396,7 @@
       "icone": "BarreDuPays/hommes",
       "nom": "Votre camp",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -420,6 +421,7 @@
       "icone": null,
       "nom": "Savoie",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -444,6 +446,7 @@
       "icone": "BarreDuPays/hommes",
       "nom": "En face",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -468,6 +471,7 @@
       "icone": null,
       "nom": "France",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -574,6 +578,7 @@
       "icone": null,
       "nom": "Bourgogne",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -602,6 +607,7 @@
       "icone": "AlertesEtOrdres/defi",
       "nom": "Terre disputée, Chambéry",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      }
@@ -717,6 +723,7 @@
       "icone": "BarreDuPays/hommes",
       "nom": "Son camp",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -741,6 +748,7 @@
       "icone": null,
       "nom": "Bourgogne",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -765,6 +773,7 @@
       "icone": "BarreDuPays/hommes",
       "nom": "En face",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -789,6 +798,7 @@
       "icone": null,
       "nom": "Milan",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -813,6 +823,7 @@
       "icone": "Diplomatie/opinion",
       "nom": "L'ennemi pense de vous",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      }
@@ -884,6 +895,7 @@
       "icone": "Cabinet/recevoir",
       "nom": "Vous recevez",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -908,6 +920,7 @@
       "icone": "Cabinet/ceder",
       "nom": "Vous cédez",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -932,6 +945,7 @@
       "icone": "AlertesEtOrdres/paix",
       "nom": "Trêve",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      }
@@ -1070,6 +1084,7 @@
       "icone": "Cabinet/bourg",
       "nom": "Chambéry",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
@@ -1200,6 +1215,7 @@
       "icone": "Cabinet/terres",
       "nom": "Genève et 1 lieu",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
@@ -1228,6 +1244,7 @@
       "icone": "BarreDuPays/tresor",
       "nom": "Rapporte par an",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -1257,6 +1274,7 @@
       "icone": "BarreDuPays/tresor",
       "nom": "Prix",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -1281,6 +1299,7 @@
       "icone": "Cabinet/coffre",
       "nom": "Votre trésor",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -1305,6 +1324,7 @@
       "icone": "Commerce/pret",
       "nom": "On vous prêterait",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -1866,6 +1886,7 @@
     "cout_kg": 2400,
     "florins": 637,
     "journees": 800,
+    "manque": "terre",
     "manque_florins": 0.0,
     "manque_kg": 0.0,
     "nature": "caserne",
@@ -1940,6 +1961,7 @@
       "icone": null,
       "nom": "Bourgogne",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "decision",
@@ -1984,6 +2006,7 @@
       "icone": null,
       "nom": "Comté de Genève",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "decision",
@@ -2012,6 +2035,7 @@
       "icone": null,
       "nom": "France",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "decision",
@@ -2089,6 +2113,7 @@
       "icone": null,
       "nom": "France",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -2208,6 +2233,7 @@
       "icone": null,
       "nom": "Bourgogne",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -2276,6 +2302,7 @@
       "icone": null,
       "nom": "Milan",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -2335,6 +2362,7 @@
       "icone": null,
       "nom": "Gênes",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -2394,6 +2422,7 @@
       "icone": null,
       "nom": "Confédération des cantons suisses",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -2458,6 +2487,7 @@
       "icone": null,
       "nom": "Marquisat de Montferrat",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -2522,6 +2552,7 @@
       "icone": null,
       "nom": "Marquisat de Saluces",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -2581,6 +2612,7 @@
       "icone": null,
       "nom": "Évêché de Sion",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -2640,6 +2672,7 @@
       "icone": null,
       "nom": "Comté de Genève",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -2698,6 +2731,7 @@
       "icone": null,
       "nom": "Bourgogne",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -2735,6 +2769,7 @@
       "icone": null,
       "nom": "Marquisat de Montferrat",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -2808,6 +2843,7 @@
       "icone": "BarreDuPays/tresor",
       "nom": "Trésor",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -2876,6 +2912,7 @@
       "icone": "Commerce/balance",
       "nom": "560",
       "part": null,
+      "place": null,
       "ton": "titre",
       "vers": null
      }
@@ -2969,6 +3006,7 @@
       "icone": "Commerce/peage",
       "nom": "Franchise",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -3053,6 +3091,7 @@
       "icone": "Commerce/peage",
       "nom": "Léger",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -3093,6 +3132,7 @@
       "icone": "Commerce/peage",
       "nom": "Coutumier",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -3177,6 +3217,7 @@
       "icone": "Commerce/peage",
       "nom": "Lourd",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -3261,6 +3302,7 @@
       "icone": "Commerce/peage",
       "nom": "Écrasant",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      }
@@ -3346,6 +3388,7 @@
       "icone": "Commerce/foire",
       "nom": "Chambéry",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
@@ -3446,6 +3489,7 @@
       "icone": "Cabinet/bourg",
       "nom": "Turin",
       "part": null,
+      "place": null,
       "ton": "sourd",
       "vers": {
        "ou": "terre",
@@ -3546,6 +3590,7 @@
       "icone": "Cabinet/bourg",
       "nom": "Aoste",
       "part": null,
+      "place": null,
       "ton": "sourd",
       "vers": {
        "ou": "terre",
@@ -3609,6 +3654,7 @@
       "icone": "Matieres/laine",
       "nom": "Laine de Bourgogne",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
@@ -3663,6 +3709,7 @@
       "icone": "Commerce/epices",
       "nom": "Épices de Venise",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
@@ -3722,6 +3769,7 @@
       "icone": "Matieres/fer",
       "nom": "Armures de Milan",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
@@ -3776,6 +3824,7 @@
       "icone": "Commerce/epices",
       "nom": "Épices et soies de Gênes",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
@@ -3830,6 +3879,7 @@
       "icone": "Matieres/drap",
       "nom": "Draps de Flandre",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
@@ -3884,6 +3934,7 @@
       "icone": "Matieres/drap",
       "nom": "Futaines et soies de Milan",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
@@ -3938,6 +3989,7 @@
       "icone": "Matieres/cuir",
       "nom": "Cuirs et safran de Catalogne",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
@@ -3992,6 +4044,7 @@
       "icone": "Matieres/drap",
       "nom": "Toiles de France",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
@@ -4046,6 +4099,7 @@
       "icone": "Matieres/drap",
       "nom": "Futaines de Milan",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
@@ -4100,6 +4154,7 @@
       "icone": "Matieres/fer",
       "nom": "Cuivre de Nuremberg",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
@@ -4154,6 +4209,7 @@
       "icone": "Matieres/drap",
       "nom": "Draps de Fribourg",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
@@ -4208,6 +4264,7 @@
       "icone": "Commerce/sel",
       "nom": "Sel de Provence",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
@@ -4262,6 +4319,7 @@
       "icone": "Matieres/drap",
       "nom": "Mercerie de Lyon",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
@@ -4316,6 +4374,7 @@
       "icone": "Commerce/betail",
       "nom": "Bétail et riz du Piémont",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
@@ -4374,6 +4433,7 @@
       "icone": "Commerce/epices",
       "nom": "Alun et soies du Levant",
       "part": null,
+      "place": null,
       "ton": "sourd",
       "vers": null
      }
@@ -4418,6 +4478,7 @@
       "icone": "BarreDuPays/grain",
       "nom": "Garder",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -4477,6 +4538,7 @@
       "icone": "BarreDuPays/grain",
       "nom": "Vendre au-delà de 12 mois",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -4536,6 +4598,7 @@
       "icone": "BarreDuPays/grain",
       "nom": "Vendre au-delà de 4 mois",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -4610,6 +4673,7 @@
       "icone": "BarreDuPays/grain",
       "nom": "Acheter jusqu'à 12 mois",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      }
@@ -4674,6 +4738,7 @@
       "icone": "Commerce/pret",
       "nom": "3 000",
       "part": null,
+      "place": null,
       "ton": "titre",
       "vers": null
      }
@@ -4759,6 +4824,7 @@
       "icone": "Commerce/pret",
       "nom": "Lyon",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
@@ -4838,6 +4904,7 @@
       "icone": "Commerce/gage",
       "nom": "campagne d'Aoste, à 69 km au nord-ouest",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
@@ -4952,6 +5019,7 @@
       "icone": "Cabinet/coffre",
       "nom": "Milan",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
@@ -5057,6 +5125,7 @@
       "icone": "Cabinet/coffre",
       "nom": "Florence",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
@@ -5162,6 +5231,7 @@
       "icone": "Cabinet/coffre",
       "nom": "Venise",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
@@ -5267,6 +5337,7 @@
       "icone": "Cabinet/coffre",
       "nom": "Gênes",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
@@ -5372,6 +5443,7 @@
       "icone": "Cabinet/coffre",
       "nom": "Bruges",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
@@ -5477,6 +5549,7 @@
       "icone": "Cabinet/coffre",
       "nom": "Barcelone",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
@@ -5591,6 +5664,7 @@
       "icone": "Commerce/refonte",
       "nom": "Affaiblir la monnaie",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      }
@@ -5602,6 +5676,1620 @@
   "sujet": null,
   "tick": 60,
   "titre": "Dettes"
+ },
+ "page_missions": {
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 61
+  },
+  "ecu": null,
+  "icone": "Missions/arbre",
+  "maison": "grande-12",
+  "page": "missions",
+  "sections": [
+   {
+    "droite": null,
+    "forme": "mesure",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Accomplies",
+         "ton": "normal",
+         "valeur": "0"
+        },
+        {
+         "libelle": "À prendre",
+         "ton": "normal",
+         "valeur": "0"
+        }
+       ],
+       "phrase": null,
+       "titre": "Missions"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "missions accomplies",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "avancee",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Missions/arbre",
+      "nom": "0 sur 18",
+      "part": 0.0,
+      "place": null,
+      "ton": "titre",
+      "vers": null
+     }
+    ],
+    "titre": "Où en est votre pays",
+    "vide": null
+   },
+   {
+    "droite": null,
+    "forme": "arbre",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Provinces spécialisées",
+         "ton": "mauvais",
+         "valeur": "0 sur 3"
+        },
+        {
+         "libelle": "Récompense",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Plume",
+         "ton": "bon",
+         "valeur": "+25"
+        },
+        {
+         "libelle": "Des vallées qui travaillent",
+         "ton": "bon",
+         "valeur": "Ventes au loin +10 % pendant 10 ans"
+        }
+       ],
+       "phrase": "Vin, fromages, sel, fer : ce que vos vallées font mieux que d'autres.",
+       "titre": "Des vallées qui travaillent"
+      },
+      "cases": [],
+      "choisie": false,
+      "cle": "vallees",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Missions/vallees",
+      "nom": "Des vallées qui travaillent",
+      "part": 0.0,
+      "place": {
+       "apres": [],
+       "colonne": 0,
+       "ligne": 0
+      },
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10433",
+       "sujet": null
+      }
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Bâtiments de province",
+          "ton": "mauvais",
+          "valeur": "1 sur 12"
+         },
+         {
+          "libelle": "Niveaux d'amélioration",
+          "ton": "mauvais",
+          "valeur": "0 sur 4"
+         },
+         {
+          "libelle": "Récompense",
+          "ton": "titre",
+          "valeur": null
+         },
+         {
+          "libelle": "Renom",
+          "ton": "bon",
+          "valeur": "+5"
+         },
+         {
+          "libelle": "Plume",
+          "ton": "bon",
+          "valeur": "+20"
+         },
+         {
+          "libelle": "Maîtres d'œuvre savoyards",
+          "ton": "bon",
+          "valeur": "Durée d'un chantier −15 % pendant 10 ans"
+         }
+        ],
+        "phrase": "Moulins, halles, hospices et canaux : un pays qui se tient.",
+        "titre": "Bâtir partout"
+       },
+       "engage": false,
+       "icone": "AlertesEtOrdres/coche",
+       "intention": "{\"type\":\"accomplir_mission\",\"maison\":\"grande-12\",\"mission\":\"batir\"}",
+       "libelle": null,
+       "nom": "Prendre « Bâtir partout »",
+       "refus": "il faut d'abord « Des vallées qui travaillent »",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Bâtiments de province",
+         "ton": "mauvais",
+         "valeur": "1 sur 12"
+        },
+        {
+         "libelle": "Niveaux d'amélioration",
+         "ton": "mauvais",
+         "valeur": "0 sur 4"
+        },
+        {
+         "libelle": "Récompense",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Plume",
+         "ton": "bon",
+         "valeur": "+20"
+        },
+        {
+         "libelle": "Maîtres d'œuvre savoyards",
+         "ton": "bon",
+         "valeur": "Durée d'un chantier −15 % pendant 10 ans"
+        }
+       ],
+       "phrase": "Moulins, halles, hospices et canaux : un pays qui se tient.",
+       "titre": "Bâtir partout"
+      },
+      "cases": [],
+      "choisie": false,
+      "cle": "batir",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/construire",
+      "nom": "Bâtir partout",
+      "part": 0.041666666666666664,
+      "place": {
+       "apres": [
+        "vallees"
+       ],
+       "colonne": 0,
+       "ligne": 1
+      },
+      "ton": "sourd",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Concorde",
+          "ton": "mauvais",
+          "valeur": "1 sur 2"
+         },
+         {
+          "libelle": "Récompense",
+          "ton": "titre",
+          "valeur": null
+         },
+         {
+          "libelle": "Sceau",
+          "ton": "bon",
+          "valeur": "+15"
+         },
+         {
+          "libelle": "Épée",
+          "ton": "bon",
+          "valeur": "+20"
+         },
+         {
+          "libelle": "Des vassaux fidèles",
+          "ton": "bon",
+          "valeur": "Levée +5 % pendant 10 ans"
+         }
+        ],
+        "phrase": "Un pays uni : ses seigneurs, ses villes et ses clercs vous suivent.",
+        "titre": "Des vassaux fidèles"
+       },
+       "engage": false,
+       "icone": "AlertesEtOrdres/coche",
+       "intention": "{\"type\":\"accomplir_mission\",\"maison\":\"grande-12\",\"mission\":\"vassaux\"}",
+       "libelle": null,
+       "nom": "Prendre « Des vassaux fidèles »",
+       "refus": "il faut d'abord « Bâtir partout »",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Concorde",
+         "ton": "mauvais",
+         "valeur": "1 sur 2"
+        },
+        {
+         "libelle": "Récompense",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Sceau",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Épée",
+         "ton": "bon",
+         "valeur": "+20"
+        },
+        {
+         "libelle": "Des vassaux fidèles",
+         "ton": "bon",
+         "valeur": "Levée +5 % pendant 10 ans"
+        }
+       ],
+       "phrase": "Un pays uni : ses seigneurs, ses villes et ses clercs vous suivent.",
+       "titre": "Des vassaux fidèles"
+      },
+      "cases": [],
+      "choisie": false,
+      "cle": "vassaux",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/diplomatie",
+      "nom": "Des vassaux fidèles",
+      "part": 0.5,
+      "place": {
+       "apres": [
+        "batir"
+       ],
+       "colonne": 0,
+       "ligne": 2
+      },
+      "ton": "sourd",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Trésor",
+          "ton": "mauvais",
+          "valeur": "15 524 sur 60 000 florins"
+         },
+         {
+          "libelle": "Aucun prêt en cours",
+          "ton": "mauvais",
+          "valeur": "non"
+         },
+         {
+          "libelle": "Récompense",
+          "ton": "titre",
+          "valeur": null
+         },
+         {
+          "libelle": "Droit",
+          "ton": "bon",
+          "valeur": "+5"
+         },
+         {
+          "libelle": "Sceau",
+          "ton": "bon",
+          "valeur": "+20"
+         },
+         {
+          "libelle": "Un trésor bien tenu",
+          "ton": "bon",
+          "valeur": "Coût d'un chantier −10 % pendant 10 ans"
+         }
+        ],
+        "phrase": "Riche assez pour ne dépendre d'aucun banquier.",
+        "titre": "Un trésor pour durer"
+       },
+       "engage": false,
+       "icone": "AlertesEtOrdres/coche",
+       "intention": "{\"type\":\"accomplir_mission\",\"maison\":\"grande-12\",\"mission\":\"tresor\"}",
+       "libelle": null,
+       "nom": "Prendre « Un trésor pour durer »",
+       "refus": "il faut d'abord « Des vassaux fidèles »",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Trésor",
+         "ton": "mauvais",
+         "valeur": "15 524 sur 60 000 florins"
+        },
+        {
+         "libelle": "Aucun prêt en cours",
+         "ton": "mauvais",
+         "valeur": "non"
+        },
+        {
+         "libelle": "Récompense",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Droit",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Sceau",
+         "ton": "bon",
+         "valeur": "+20"
+        },
+        {
+         "libelle": "Un trésor bien tenu",
+         "ton": "bon",
+         "valeur": "Coût d'un chantier −10 % pendant 10 ans"
+        }
+       ],
+       "phrase": "Riche assez pour ne dépendre d'aucun banquier.",
+       "titre": "Un trésor pour durer"
+      },
+      "cases": [],
+      "choisie": false,
+      "cle": "tresor",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/coffre",
+      "nom": "Un trésor pour durer",
+      "part": 0.12937187500000003,
+      "place": {
+       "apres": [
+        "vassaux"
+       ],
+       "colonne": 0,
+       "ligne": 3
+      },
+      "ton": "sourd",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Péages par mois",
+         "ton": "mauvais",
+         "valeur": "559 sur 700 florins"
+        },
+        {
+         "libelle": "Récompense",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Plume",
+         "ton": "bon",
+         "valeur": "+20"
+        },
+        {
+         "libelle": "Gardiens des cols",
+         "ton": "bon",
+         "valeur": "Journées de route −10 % pendant 10 ans"
+        }
+       ],
+       "phrase": "Entre l'Italie et la France, les marchands passent chez vous ou ne passent pas.",
+       "titre": "Maîtres des cols"
+      },
+      "cases": [],
+      "choisie": false,
+      "cle": "cols",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Missions/cols",
+      "nom": "Maîtres des cols",
+      "part": 0.7999916675225703,
+      "place": {
+       "apres": [],
+       "colonne": 1,
+       "ligne": 0
+      },
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "commerce",
+       "sujet": null
+      }
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Une foire à Genève",
+          "ton": "mauvais",
+          "valeur": "non"
+         },
+         {
+          "libelle": "Foires",
+          "ton": "mauvais",
+          "valeur": "1 sur 3"
+         },
+         {
+          "libelle": "Récompense",
+          "ton": "titre",
+          "valeur": null
+         },
+         {
+          "libelle": "Renom",
+          "ton": "bon",
+          "valeur": "+5"
+         },
+         {
+          "libelle": "Sceau",
+          "ton": "bon",
+          "valeur": "+10"
+         },
+         {
+          "libelle": "Les foires de Genève",
+          "ton": "bon",
+          "valeur": "Ventes au loin +20 % pendant 10 ans"
+         }
+        ],
+        "phrase": "Quatre fois l'an, tout ce qui se vend entre Rhin et Rhône.",
+        "titre": "Les foires de Genève"
+       },
+       "engage": false,
+       "icone": "AlertesEtOrdres/coche",
+       "intention": "{\"type\":\"accomplir_mission\",\"maison\":\"grande-12\",\"mission\":\"foires\"}",
+       "libelle": null,
+       "nom": "Prendre « Les foires de Genève »",
+       "refus": "il faut d'abord « Maîtres des cols » et « Acheter Genève »",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Une foire à Genève",
+         "ton": "mauvais",
+         "valeur": "non"
+        },
+        {
+         "libelle": "Foires",
+         "ton": "mauvais",
+         "valeur": "1 sur 3"
+        },
+        {
+         "libelle": "Récompense",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Sceau",
+         "ton": "bon",
+         "valeur": "+10"
+        },
+        {
+         "libelle": "Les foires de Genève",
+         "ton": "bon",
+         "valeur": "Ventes au loin +20 % pendant 10 ans"
+        }
+       ],
+       "phrase": "Quatre fois l'an, tout ce qui se vend entre Rhin et Rhône.",
+       "titre": "Les foires de Genève"
+      },
+      "cases": [],
+      "choisie": false,
+      "cle": "foires",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Commerce/foire",
+      "nom": "Les foires de Genève",
+      "part": 0.16666666666666666,
+      "place": {
+       "apres": [
+        "cols",
+        "geneve"
+       ],
+       "colonne": 1,
+       "ligne": 1
+      },
+      "ton": "sourd",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Opinion de la France",
+          "ton": "mauvais",
+          "valeur": "−47 sur 40"
+         },
+         {
+          "libelle": "Opinion de la Bourgogne",
+          "ton": "mauvais",
+          "valeur": "−32 sur 40"
+         },
+         {
+          "libelle": "Récompense",
+          "ton": "titre",
+          "valeur": null
+         },
+         {
+          "libelle": "Renom",
+          "ton": "bon",
+          "valeur": "+5"
+         },
+         {
+          "libelle": "Sceau",
+          "ton": "bon",
+          "valeur": "+25"
+         }
+        ],
+        "phrase": "La cour de France et celle de Bourgogne vous ouvrent leurs portes.",
+        "titre": "L'estime des voisins"
+       },
+       "engage": false,
+       "icone": "AlertesEtOrdres/coche",
+       "intention": "{\"type\":\"accomplir_mission\",\"maison\":\"grande-12\",\"mission\":\"voisins\"}",
+       "libelle": null,
+       "nom": "Prendre « L'estime des voisins »",
+       "refus": "il faut d'abord « L'amitié de l'empereur »",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Opinion de la France",
+         "ton": "mauvais",
+         "valeur": "−47 sur 40"
+        },
+        {
+         "libelle": "Opinion de la Bourgogne",
+         "ton": "mauvais",
+         "valeur": "−32 sur 40"
+        },
+        {
+         "libelle": "Récompense",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Sceau",
+         "ton": "bon",
+         "valeur": "+25"
+        }
+       ],
+       "phrase": "La cour de France et celle de Bourgogne vous ouvrent leurs portes.",
+       "titre": "L'estime des voisins"
+      },
+      "cases": [],
+      "choisie": false,
+      "cle": "voisins",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Diplomatie/opinion",
+      "nom": "L'estime des voisins",
+      "part": 0.0,
+      "place": {
+       "apres": [
+        "empereur"
+       ],
+       "colonne": 1,
+       "ligne": 2
+      },
+      "ton": "sourd",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Opinion des États de l'Église",
+          "ton": "mauvais",
+          "valeur": "3 sur 40"
+         },
+         {
+          "libelle": "Droit",
+          "ton": "mauvais",
+          "valeur": "56 sur 60"
+         },
+         {
+          "libelle": "Récompense",
+          "ton": "titre",
+          "valeur": null
+         },
+         {
+          "libelle": "Droit",
+          "ton": "bon",
+          "valeur": "+5"
+         },
+         {
+          "libelle": "Renom",
+          "ton": "bon",
+          "valeur": "+10"
+         }
+        ],
+        "phrase": "Deux papes se disputent la chrétienté ; votre parole pèse.",
+        "titre": "Protecteur de l'Église"
+       },
+       "engage": false,
+       "icone": "AlertesEtOrdres/coche",
+       "intention": "{\"type\":\"accomplir_mission\",\"maison\":\"grande-12\",\"mission\":\"eglise\"}",
+       "libelle": null,
+       "nom": "Prendre « Protecteur de l'Église »",
+       "refus": "il faut d'abord « L'estime des voisins »",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Opinion des États de l'Église",
+         "ton": "mauvais",
+         "valeur": "3 sur 40"
+        },
+        {
+         "libelle": "Droit",
+         "ton": "mauvais",
+         "valeur": "56 sur 60"
+        },
+        {
+         "libelle": "Récompense",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Droit",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+10"
+        }
+       ],
+       "phrase": "Deux papes se disputent la chrétienté ; votre parole pèse.",
+       "titre": "Protecteur de l'Église"
+      },
+      "cases": [],
+      "choisie": false,
+      "cle": "eglise",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Missions/eglise",
+      "nom": "Protecteur de l'Église",
+      "part": 0.5079166666666667,
+      "place": {
+       "apres": [
+        "voisins"
+       ],
+       "colonne": 1,
+       "ligne": 3
+      },
+      "ton": "sourd",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Tenir Genève",
+         "ton": "mauvais",
+         "valeur": "5 sur 8 lieux"
+        },
+        {
+         "libelle": "Récompense",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+10"
+        },
+        {
+         "libelle": "Sceau",
+         "ton": "bon",
+         "valeur": "+20"
+        },
+        {
+         "libelle": "Comté de Genève",
+         "ton": "bon",
+         "valeur": "Commerce +10 % pendant 10 ans"
+        }
+       ],
+       "phrase": "Le comté de Genève enserre vos terres, et son comte n'a pas d'héritier sûr.",
+       "titre": "Acheter Genève"
+      },
+      "cases": [],
+      "choisie": false,
+      "cle": "geneve",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Missions/geneve",
+      "nom": "Acheter Genève",
+      "part": 0.625,
+      "place": {
+       "apres": [],
+       "colonne": 2,
+       "ligne": 0
+      },
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10434",
+       "sujet": null
+      }
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Opinion de la Bohême",
+          "ton": "mauvais",
+          "valeur": "8 sur 30"
+         },
+         {
+          "libelle": "Droit",
+          "ton": "bon",
+          "valeur": "56 sur 55"
+         },
+         {
+          "libelle": "Récompense",
+          "ton": "titre",
+          "valeur": null
+         },
+         {
+          "libelle": "Droit",
+          "ton": "bon",
+          "valeur": "+5"
+         },
+         {
+          "libelle": "Sceau",
+          "ton": "bon",
+          "valeur": "+30"
+         }
+        ],
+        "phrase": "Lui seul fait un duc : il faut d'abord qu'il vous estime.",
+        "titre": "L'amitié de l'empereur"
+       },
+       "engage": false,
+       "icone": "AlertesEtOrdres/coche",
+       "intention": "{\"type\":\"accomplir_mission\",\"maison\":\"grande-12\",\"mission\":\"empereur\"}",
+       "libelle": null,
+       "nom": "Prendre « L'amitié de l'empereur »",
+       "refus": "il faut d'abord « Acheter Genève »",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Opinion de la Bohême",
+         "ton": "mauvais",
+         "valeur": "8 sur 30"
+        },
+        {
+         "libelle": "Droit",
+         "ton": "bon",
+         "valeur": "56 sur 55"
+        },
+        {
+         "libelle": "Récompense",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Droit",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Sceau",
+         "ton": "bon",
+         "valeur": "+30"
+        }
+       ],
+       "phrase": "Lui seul fait un duc : il faut d'abord qu'il vous estime.",
+       "titre": "L'amitié de l'empereur"
+      },
+      "cases": [],
+      "choisie": false,
+      "cle": "empereur",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Missions/empereur",
+      "nom": "L'amitié de l'empereur",
+      "part": 0.6383333333333333,
+      "place": {
+       "apres": [
+        "geneve"
+       ],
+       "colonne": 2,
+       "ligne": 1
+      },
+      "ton": "sourd",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Renom",
+          "ton": "mauvais",
+          "valeur": "22 sur 40"
+         },
+         {
+          "libelle": "Provinces",
+          "ton": "mauvais",
+          "valeur": "3 sur 4"
+         },
+         {
+          "libelle": "Habitants",
+          "ton": "mauvais",
+          "valeur": "314 185 sur 450 000"
+         },
+         {
+          "libelle": "Récompense",
+          "ton": "titre",
+          "valeur": null
+         },
+         {
+          "libelle": "Renom",
+          "ton": "bon",
+          "valeur": "+20"
+         },
+         {
+          "libelle": "Droit",
+          "ton": "bon",
+          "valeur": "+5"
+         },
+         {
+          "libelle": "La dignité ducale",
+          "ton": "bon",
+          "valeur": "Impôt +5 % pendant 20 ans"
+         },
+         {
+          "libelle": "Un droit sur",
+          "ton": "bon",
+          "valeur": "Chivasso"
+         }
+        ],
+        "phrase": "Un comte de votre rang et de vos terres porte le titre de duc.",
+        "titre": "Duc de Savoie"
+       },
+       "engage": false,
+       "icone": "AlertesEtOrdres/coche",
+       "intention": "{\"type\":\"accomplir_mission\",\"maison\":\"grande-12\",\"mission\":\"duche\"}",
+       "libelle": null,
+       "nom": "Prendre « Duc de Savoie »",
+       "refus": "il faut d'abord « L'amitié de l'empereur »",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "mauvais",
+         "valeur": "22 sur 40"
+        },
+        {
+         "libelle": "Provinces",
+         "ton": "mauvais",
+         "valeur": "3 sur 4"
+        },
+        {
+         "libelle": "Habitants",
+         "ton": "mauvais",
+         "valeur": "314 185 sur 450 000"
+        },
+        {
+         "libelle": "Récompense",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+20"
+        },
+        {
+         "libelle": "Droit",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "La dignité ducale",
+         "ton": "bon",
+         "valeur": "Impôt +5 % pendant 20 ans"
+        },
+        {
+         "libelle": "Un droit sur",
+         "ton": "bon",
+         "valeur": "Chivasso"
+        }
+       ],
+       "phrase": "Un comte de votre rang et de vos terres porte le titre de duc.",
+       "titre": "Duc de Savoie"
+      },
+      "cases": [],
+      "choisie": false,
+      "cle": "duche",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Missions/duche",
+      "nom": "Duc de Savoie",
+      "part": 0.666062962962963,
+      "place": {
+       "apres": [
+        "empereur"
+       ],
+       "colonne": 2,
+       "ligne": 2
+      },
+      "ton": "sourd",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Droit",
+          "ton": "mauvais",
+          "valeur": "56 sur 65"
+         },
+         {
+          "libelle": "Concorde",
+          "ton": "bon",
+          "valeur": "1 sur 1"
+         },
+         {
+          "libelle": "Récompense",
+          "ton": "titre",
+          "valeur": null
+         },
+         {
+          "libelle": "Droit",
+          "ton": "bon",
+          "valeur": "+10"
+         },
+         {
+          "libelle": "Plume",
+          "ton": "bon",
+          "valeur": "+40"
+         },
+         {
+          "libelle": "Les Statuts de Savoie",
+          "ton": "bon",
+          "valeur": "Prélèvement +5 % pendant 20 ans"
+         }
+        ],
+        "phrase": "Un seul recueil de lois pour toutes vos terres, juges et notaires tenus de le suivre.",
+        "titre": "Donner des lois"
+       },
+       "engage": false,
+       "icone": "AlertesEtOrdres/coche",
+       "intention": "{\"type\":\"accomplir_mission\",\"maison\":\"grande-12\",\"mission\":\"statuts\"}",
+       "libelle": null,
+       "nom": "Prendre « Donner des lois »",
+       "refus": "il faut d'abord « Duc de Savoie »",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Droit",
+         "ton": "mauvais",
+         "valeur": "56 sur 65"
+        },
+        {
+         "libelle": "Concorde",
+         "ton": "bon",
+         "valeur": "1 sur 1"
+        },
+        {
+         "libelle": "Récompense",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Droit",
+         "ton": "bon",
+         "valeur": "+10"
+        },
+        {
+         "libelle": "Plume",
+         "ton": "bon",
+         "valeur": "+40"
+        },
+        {
+         "libelle": "Les Statuts de Savoie",
+         "ton": "bon",
+         "valeur": "Prélèvement +5 % pendant 20 ans"
+        }
+       ],
+       "phrase": "Un seul recueil de lois pour toutes vos terres, juges et notaires tenus de le suivre.",
+       "titre": "Donner des lois"
+      },
+      "cases": [],
+      "choisie": false,
+      "cle": "statuts",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/livre",
+      "nom": "Donner des lois",
+      "part": 0.9307692307692308,
+      "place": {
+       "apres": [
+        "duche"
+       ],
+       "colonne": 2,
+       "ligne": 3
+      },
+      "ton": "sourd",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Renom",
+          "ton": "mauvais",
+          "valeur": "22 sur 75"
+         },
+         {
+          "libelle": "Provinces",
+          "ton": "mauvais",
+          "valeur": "3 sur 9"
+         },
+         {
+          "libelle": "Habitants",
+          "ton": "mauvais",
+          "valeur": "314 185 sur 900 000"
+         },
+         {
+          "libelle": "Tenir Saluces, Gênes ou Draguignan",
+          "ton": "mauvais",
+          "valeur": "0 sur 1"
+         },
+         {
+          "libelle": "Récompense",
+          "ton": "titre",
+          "valeur": null
+         },
+         {
+          "libelle": "Renom",
+          "ton": "bon",
+          "valeur": "+25"
+         },
+         {
+          "libelle": "Le royaume des Alpes",
+          "ton": "bon",
+          "valeur": "Levée +10 %"
+         }
+        ],
+        "phrase": "De la Saône à la mer, un pays assez grand pour une couronne.",
+        "titre": "Un royaume des Alpes"
+       },
+       "engage": false,
+       "icone": "AlertesEtOrdres/coche",
+       "intention": "{\"type\":\"accomplir_mission\",\"maison\":\"grande-12\",\"mission\":\"royaume\"}",
+       "libelle": null,
+       "nom": "Prendre « Un royaume des Alpes »",
+       "refus": "il faut d'abord « Un trésor pour durer », « Protecteur de l'Église » et « Donner des lois »",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "mauvais",
+         "valeur": "22 sur 75"
+        },
+        {
+         "libelle": "Provinces",
+         "ton": "mauvais",
+         "valeur": "3 sur 9"
+        },
+        {
+         "libelle": "Habitants",
+         "ton": "mauvais",
+         "valeur": "314 185 sur 900 000"
+        },
+        {
+         "libelle": "Tenir Saluces, Gênes ou Draguignan",
+         "ton": "mauvais",
+         "valeur": "0 sur 1"
+        },
+        {
+         "libelle": "Récompense",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+25"
+        },
+        {
+         "libelle": "Le royaume des Alpes",
+         "ton": "bon",
+         "valeur": "Levée +10 %"
+        }
+       ],
+       "phrase": "De la Saône à la mer, un pays assez grand pour une couronne.",
+       "titre": "Un royaume des Alpes"
+      },
+      "cases": [],
+      "choisie": false,
+      "cle": "royaume",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Missions/royaume",
+      "nom": "Un royaume des Alpes",
+      "part": 0.24394027777777777,
+      "place": {
+       "apres": [
+        "tresor",
+        "eglise",
+        "statuts"
+       ],
+       "colonne": 1,
+       "ligne": 4
+      },
+      "ton": "sourd",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Alliés",
+         "ton": "mauvais",
+         "valeur": "1 sur 2"
+        },
+        {
+         "libelle": "Récompense",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Sceau",
+         "ton": "bon",
+         "valeur": "+20"
+        }
+       ],
+       "phrase": "Seul, un petit pays entre France et Milan ne dure pas.",
+       "titre": "Des alliés sûrs"
+      },
+      "cases": [],
+      "choisie": false,
+      "cle": "allies",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Diplomatie/alliance",
+      "nom": "Des alliés sûrs",
+      "part": 0.5,
+      "place": {
+       "apres": [],
+       "colonne": 3,
+       "ligne": 0
+      },
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays_du_monde",
+       "sujet": null
+      }
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Marquisat de Saluces, votre vassal ou votre terre",
+          "ton": "mauvais",
+          "valeur": "non"
+         },
+         {
+          "libelle": "Récompense",
+          "ton": "titre",
+          "valeur": null
+         },
+         {
+          "libelle": "Renom",
+          "ton": "bon",
+          "valeur": "+10"
+         },
+         {
+          "libelle": "Épée",
+          "ton": "bon",
+          "valeur": "+20"
+         },
+         {
+          "libelle": "Un droit sur",
+          "ton": "bon",
+          "valeur": "Chivasso"
+         }
+        ],
+        "phrase": "Le marquis vous doit l'hommage, et le rend au roi de France.",
+        "titre": "L'hommage de Saluces"
+       },
+       "engage": false,
+       "icone": "AlertesEtOrdres/coche",
+       "intention": "{\"type\":\"accomplir_mission\",\"maison\":\"grande-12\",\"mission\":\"saluces\"}",
+       "libelle": null,
+       "nom": "Prendre « L'hommage de Saluces »",
+       "refus": "il faut d'abord « Des alliés sûrs »",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Marquisat de Saluces, votre vassal ou votre terre",
+         "ton": "mauvais",
+         "valeur": "non"
+        },
+        {
+         "libelle": "Récompense",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+10"
+        },
+        {
+         "libelle": "Épée",
+         "ton": "bon",
+         "valeur": "+20"
+        },
+        {
+         "libelle": "Un droit sur",
+         "ton": "bon",
+         "valeur": "Chivasso"
+        }
+       ],
+       "phrase": "Le marquis vous doit l'hommage, et le rend au roi de France.",
+       "titre": "L'hommage de Saluces"
+      },
+      "cases": [],
+      "choisie": false,
+      "cle": "saluces",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Missions/saluces",
+      "nom": "L'hommage de Saluces",
+      "part": 0.0,
+      "place": {
+       "apres": [
+        "allies"
+       ],
+       "colonne": 3,
+       "ligne": 1
+      },
+      "ton": "sourd",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Tenir Chivasso",
+          "ton": "mauvais",
+          "valeur": "0 sur 1"
+         },
+         {
+          "libelle": "Récompense",
+          "ton": "titre",
+          "valeur": null
+         },
+         {
+          "libelle": "Renom",
+          "ton": "bon",
+          "valeur": "+10"
+         },
+         {
+          "libelle": "Plume",
+          "ton": "bon",
+          "valeur": "+10"
+         },
+         {
+          "libelle": "Les hommes du Piémont",
+          "ton": "bon",
+          "valeur": "Levée +15 % pendant 10 ans"
+         }
+        ],
+        "phrase": "Vos cousins d'Achaïe tiennent Turin ; Chivasso est aux Montferrat.",
+        "titre": "Turin et le Piémont"
+       },
+       "engage": false,
+       "icone": "AlertesEtOrdres/coche",
+       "intention": "{\"type\":\"accomplir_mission\",\"maison\":\"grande-12\",\"mission\":\"turin\"}",
+       "libelle": null,
+       "nom": "Prendre « Turin et le Piémont »",
+       "refus": "il faut d'abord « L'hommage de Saluces »",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Tenir Chivasso",
+         "ton": "mauvais",
+         "valeur": "0 sur 1"
+        },
+        {
+         "libelle": "Récompense",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+10"
+        },
+        {
+         "libelle": "Plume",
+         "ton": "bon",
+         "valeur": "+10"
+        },
+        {
+         "libelle": "Les hommes du Piémont",
+         "ton": "bon",
+         "valeur": "Levée +15 % pendant 10 ans"
+        }
+       ],
+       "phrase": "Vos cousins d'Achaïe tiennent Turin ; Chivasso est aux Montferrat.",
+       "titre": "Turin et le Piémont"
+      },
+      "cases": [],
+      "choisie": false,
+      "cle": "turin",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Missions/turin",
+      "nom": "Turin et le Piémont",
+      "part": 0.0,
+      "place": {
+       "apres": [
+        "saluces"
+       ],
+       "colonne": 3,
+       "ligne": 2
+      },
+      "ton": "sourd",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Tenir Saluces, Gênes ou Draguignan",
+          "ton": "mauvais",
+          "valeur": "0 sur 1"
+         },
+         {
+          "libelle": "Récompense",
+          "ton": "titre",
+          "valeur": null
+         },
+         {
+          "libelle": "Renom",
+          "ton": "bon",
+          "valeur": "+10"
+         },
+         {
+          "libelle": "Sceau",
+          "ton": "bon",
+          "valeur": "+20"
+         },
+         {
+          "libelle": "Une porte sur la mer",
+          "ton": "bon",
+          "valeur": "Commerce +10 % pendant 10 ans"
+         }
+        ],
+        "phrase": "Un port à vous : le sel et les épices sans payer le passage.",
+        "titre": "Une porte sur la mer"
+       },
+       "engage": false,
+       "icone": "AlertesEtOrdres/coche",
+       "intention": "{\"type\":\"accomplir_mission\",\"maison\":\"grande-12\",\"mission\":\"mer\"}",
+       "libelle": null,
+       "nom": "Prendre « Une porte sur la mer »",
+       "refus": "il faut d'abord « Turin et le Piémont »",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Tenir Saluces, Gênes ou Draguignan",
+         "ton": "mauvais",
+         "valeur": "0 sur 1"
+        },
+        {
+         "libelle": "Récompense",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+10"
+        },
+        {
+         "libelle": "Sceau",
+         "ton": "bon",
+         "valeur": "+20"
+        },
+        {
+         "libelle": "Une porte sur la mer",
+         "ton": "bon",
+         "valeur": "Commerce +10 % pendant 10 ans"
+        }
+       ],
+       "phrase": "Un port à vous : le sel et les épices sans payer le passage.",
+       "titre": "Une porte sur la mer"
+      },
+      "cases": [],
+      "choisie": false,
+      "cle": "mer",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Missions/mer",
+      "nom": "Une porte sur la mer",
+      "part": 0.0,
+      "place": {
+       "apres": [
+        "turin"
+       ],
+       "colonne": 3,
+       "ligne": 3
+      },
+      "ton": "sourd",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Tenir Côme, Milan, Sondrio ou Parme",
+          "ton": "mauvais",
+          "valeur": "0 sur 1"
+         },
+         {
+          "libelle": "Récompense",
+          "ton": "titre",
+          "valeur": null
+         },
+         {
+          "libelle": "Renom",
+          "ton": "bon",
+          "valeur": "+15"
+         },
+         {
+          "libelle": "Épée",
+          "ton": "bon",
+          "valeur": "+30"
+         },
+         {
+          "libelle": "Un droit sur",
+          "ton": "bon",
+          "valeur": "Milan"
+         }
+        ],
+        "phrase": "Le duc de Milan est riche et mal aimé de ses voisins.",
+        "titre": "Au-delà du Tessin"
+       },
+       "engage": false,
+       "icone": "AlertesEtOrdres/coche",
+       "intention": "{\"type\":\"accomplir_mission\",\"maison\":\"grande-12\",\"mission\":\"milan\"}",
+       "libelle": null,
+       "nom": "Prendre « Au-delà du Tessin »",
+       "refus": "il faut d'abord « Une porte sur la mer »",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Tenir Côme, Milan, Sondrio ou Parme",
+         "ton": "mauvais",
+         "valeur": "0 sur 1"
+        },
+        {
+         "libelle": "Récompense",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Épée",
+         "ton": "bon",
+         "valeur": "+30"
+        },
+        {
+         "libelle": "Un droit sur",
+         "ton": "bon",
+         "valeur": "Milan"
+        }
+       ],
+       "phrase": "Le duc de Milan est riche et mal aimé de ses voisins.",
+       "titre": "Au-delà du Tessin"
+      },
+      "cases": [],
+      "choisie": false,
+      "cle": "milan",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Missions/milan",
+      "nom": "Au-delà du Tessin",
+      "part": 0.0,
+      "place": {
+       "apres": [
+        "mer"
+       ],
+       "colonne": 3,
+       "ligne": 4
+      },
+      "ton": "sourd",
+      "vers": null
+     }
+    ],
+    "titre": "L'arbre",
+    "vide": null
+   }
+  ],
+  "sujet": null,
+  "tick": 60,
+  "titre": "Missions"
  },
  "page_pays": {
   "date": {
@@ -5814,6 +7502,7 @@
       "icone": "Diplomatie/opinion",
       "nom": "−22",
       "part": null,
+      "place": null,
       "ton": "mauvais",
       "vers": null
      }
@@ -5847,6 +7536,7 @@
       "icone": null,
       "nom": "Du même empire",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -5871,6 +7561,7 @@
       "icone": null,
       "nom": "Renom",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -5895,6 +7586,7 @@
       "icone": null,
       "nom": "Terre disputée",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -5919,6 +7611,7 @@
       "icone": null,
       "nom": "Ami de l'ennemi",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      }
@@ -5946,6 +7639,7 @@
       "icone": "AlertesEtOrdres/defi",
       "nom": "Terre disputée, Aoste",
       "part": null,
+      "place": null,
       "ton": "attention",
       "vers": null
      },
@@ -5964,6 +7658,7 @@
       "icone": "AlertesEtOrdres/coche",
       "nom": "Déjà en guerre",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -5982,6 +7677,7 @@
       "icone": "AlertesEtOrdres/coche",
       "nom": "Paix encore jeune",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      }
@@ -6122,6 +7818,7 @@
       "icone": "Cabinet/terres",
       "nom": "campagne d'Aoste, à 69 km au nord-ouest",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
@@ -6266,6 +7963,7 @@
       "icone": "Cabinet/terres",
       "nom": "campagne de Chambéry, à l'est",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "terre",
@@ -6308,6 +8006,7 @@
       "icone": "BarreDuPays/hommes",
       "nom": "Hommes",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -6337,6 +8036,7 @@
       "icone": "ModesDeCarte/population",
       "nom": "Habitants",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -6366,6 +8066,7 @@
       "icone": "BarreDuPays/renom",
       "nom": "Renom",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -6390,6 +8091,7 @@
       "icone": "AlertesEtOrdres/marche",
       "nom": "Marche jusqu'à vous",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      }
@@ -6423,6 +8125,7 @@
       "icone": null,
       "nom": "Bourgogne",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -6451,6 +8154,7 @@
       "icone": null,
       "nom": "Florence",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -6539,6 +8243,7 @@
       "icone": null,
       "nom": "France",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -6598,6 +8303,7 @@
       "icone": null,
       "nom": "Milan",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -6647,6 +8353,7 @@
       "icone": null,
       "nom": "Autriche",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -6706,6 +8413,7 @@
       "icone": null,
       "nom": "Bourgogne",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -6755,6 +8463,7 @@
       "icone": null,
       "nom": "Anjou",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -6804,6 +8513,7 @@
       "icone": null,
       "nom": "Orléans",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -6858,6 +8568,7 @@
       "icone": null,
       "nom": "Gênes",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -6917,6 +8628,7 @@
       "icone": null,
       "nom": "Confédération des cantons suisses",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -6976,6 +8688,7 @@
       "icone": null,
       "nom": "Marquisat de Montferrat",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -7040,6 +8753,7 @@
       "icone": null,
       "nom": "Marquisat de Saluces",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -7099,6 +8813,7 @@
       "icone": null,
       "nom": "Évêché de Sion",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -7158,6 +8873,7 @@
       "icone": null,
       "nom": "Comté de Genève",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -7216,6 +8932,7 @@
       "icone": null,
       "nom": "Ottomans",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -7260,6 +8977,7 @@
       "icone": null,
       "nom": "Lituanie",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -7304,6 +9022,7 @@
       "icone": null,
       "nom": "Castille",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -7348,6 +9067,7 @@
       "icone": null,
       "nom": "Hongrie",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -7397,6 +9117,7 @@
       "icone": null,
       "nom": "Mamelouks",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -7441,6 +9162,7 @@
       "icone": null,
       "nom": "Aragon",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -7485,6 +9207,7 @@
       "icone": null,
       "nom": "Angleterre",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -7534,6 +9257,7 @@
       "icone": null,
       "nom": "Bohême",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -7578,6 +9302,7 @@
       "icone": null,
       "nom": "Naples",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -7622,6 +9347,7 @@
       "icone": null,
       "nom": "Portugal",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -7671,6 +9397,7 @@
       "icone": null,
       "nom": "Mérinides",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -7720,6 +9447,7 @@
       "icone": null,
       "nom": "Hafsides",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -7764,6 +9492,7 @@
       "icone": null,
       "nom": "Ordre teutonique",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -7808,6 +9537,7 @@
       "icone": null,
       "nom": "Union de Kalmar",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -7852,6 +9582,7 @@
       "icone": null,
       "nom": "États de l'Église",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -7901,6 +9632,7 @@
       "icone": null,
       "nom": "Berry",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -7950,6 +9682,7 @@
       "icone": null,
       "nom": "Brandebourg",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -7999,6 +9732,7 @@
       "icone": null,
       "nom": "Bretagne",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -8043,6 +9777,7 @@
       "icone": null,
       "nom": "Pologne",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -8092,6 +9827,7 @@
       "icone": null,
       "nom": "Moldavie",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -8141,6 +9877,7 @@
       "icone": null,
       "nom": "Zayyanides",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -8185,6 +9922,7 @@
       "icone": null,
       "nom": "Écosse",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -8234,6 +9972,7 @@
       "icone": null,
       "nom": "Brunswick",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -8283,6 +10022,7 @@
       "icone": null,
       "nom": "Bavière",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -8332,6 +10072,7 @@
       "icone": null,
       "nom": "Misnie",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -8381,6 +10122,7 @@
       "icone": null,
       "nom": "Poméranie",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -8430,6 +10172,7 @@
       "icone": null,
       "nom": "Valachie",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -8474,6 +10217,7 @@
       "icone": null,
       "nom": "Guyenne",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -8523,6 +10267,7 @@
       "icone": null,
       "nom": "Grenade",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -8572,6 +10317,7 @@
       "icone": null,
       "nom": "Novgorod",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
@@ -8640,6 +10386,7 @@
       "icone": "BarreDuPays/tresor",
       "nom": "15 525",
       "part": null,
+      "place": null,
       "ton": "titre",
       "vers": null
      }
@@ -8689,6 +10436,7 @@
       "icone": "Tresor/impot",
       "nom": "Impôt des terres",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -8729,6 +10477,7 @@
       "icone": "Commerce/peage",
       "nom": "Péages des routes",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -8769,6 +10518,7 @@
       "icone": "Cabinet/ecu",
       "nom": "Part des vassaux",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -8809,6 +10559,7 @@
       "icone": "Commerce/pret",
       "nom": "Intérêts des prêts",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -8849,6 +10600,7 @@
       "icone": "Tresor/cour",
       "nom": "Hôtel du prince",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -8889,6 +10641,7 @@
       "icone": "BarreDuPays/hommes",
       "nom": "Solde des armées",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -8929,6 +10682,7 @@
       "icone": "Commerce/foire",
       "nom": "Foires",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -8969,6 +10723,7 @@
       "icone": "BarreDuPays/tresor",
       "nom": "Reste",
       "part": null,
+      "place": null,
       "ton": "titre",
       "vers": null
      }
@@ -9057,6 +10812,7 @@
       "icone": "Tresor/impot",
       "nom": "Franchises",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -9136,6 +10892,7 @@
       "icone": "Tresor/impot",
       "nom": "Léger",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -9166,6 +10923,7 @@
       "icone": "Tresor/impot",
       "nom": "Coutumier",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -9245,6 +11003,7 @@
       "icone": "Tresor/impot",
       "nom": "Lourd",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -9324,6 +11083,7 @@
       "icone": "Tresor/impot",
       "nom": "Écrasant",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      }
@@ -9397,6 +11157,7 @@
       "icone": "Tresor/cour",
       "nom": "Modeste",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -9427,6 +11188,7 @@
       "icone": "Tresor/cour",
       "nom": "Tenue",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      },
@@ -9491,6 +11253,7 @@
       "icone": "Tresor/cour",
       "nom": "Fastueuse",
       "part": null,
+      "place": null,
       "ton": "normal",
       "vers": null
      }

@@ -46,6 +46,8 @@ namespace Forge.Interface.Tests
         Volet Montrer(Page page, int onglet = 0) { var volet = new Volet(toile, new[] { page }); main.Recrire = volet.Recrire; main.Onglet = volet.Choisir; volet.Montrer(page); volet.Choisir(onglet); return volet; }
         Volet Page(EtatDuPays etat, string nom, int onglet = 0) => Montrer(new PagesDuPays(etat, main).Pages.First(p => p.Nom == nom), onglet);
         void Cliquer(string nom) { var b = JugesDeLEcran.Commande(toile, nom); Assert.That(b.interactable, Is.True, "« " + nom + " » est éteint : " + b.GetComponent<Infobulle>().Phrase); b.onClick.Invoke(); }
+        // Le clic qui ouvre ou referme une liste de la page, puis la page récrite.
+        void Deplier(Volet volet, string nom) { Cliquer(nom); volet.Afficher(); }
         // Une commande éteinte qui dit pourquoi.
         void Eteinte(string nom, string raison) { var b = JugesDeLEcran.Commande(toile, nom); Assert.That(b.interactable, Is.False, "« " + nom + " » se laisse cliquer"); Assert.That(b.GetComponent<Infobulle>().Phrase, Does.Contain(MotsDuPays.Phrase(raison)), nom); }
         bool Offerte(string nom) => toile.GetComponentsInChildren<Button>(false).Any(b => b.name == nom);
@@ -420,11 +422,11 @@ namespace Forge.Interface.Tests
         {
             var etat = PartieFigee.Etat(); var page = Province(nom, etat).Page; Assert.That(page.Onglets.Count, Is.EqualTo(1), "la province ne tient plus sur une seule page"); var volet = Montrer(page); JugesDeLEcran.Juger(toile, IDENTIFIANTS); Assert.That(volet.Cadre.GetComponentsInChildren<Button>(false).Length, Is.GreaterThan(2));
         }
-        // La page de la capitale se lit d'un regard : à 1920 × 1080 elle tient dans le volet quand rien n'y est signalé, et encore avec quatre alertes à la fois.
-        [TestCase(0)] [TestCase(4)] public void La_capitale_tient_sans_defiler(int alertes)
+        // La page de la capitale se lit d'un regard : à 1920 × 1080 elle tient dans le volet quand rien n'y est signalé, avec quatre alertes à la fois, et quand une liste à bâtir est ouverte.
+        [TestCase(0, null)] [TestCase(4, null)] [TestCase(4, PageDeProvince.BATIR)] [TestCase(4, PageDeProvince.SPECIALITE)] public void La_capitale_tient_sans_defiler(int alertes, string depliee)
         {
             var d = Alertes("tout"); var liste = Liste(d, "alertes"); bool Ici(object a) => Liste(Objet(a), "cas").Any(c => (long)(double)Objet(c)["cell_id"] == CHAMBERY); foreach (var trop in liste.Where(Ici).Skip(alertes).ToList()) liste.Remove(trop); Assert.That(liste.Count(Ici), Is.EqualTo(alertes), "échantillon faussé : pas assez d'alertes à Chambéry");
-            var volet = Montrer(Province("chambery", PartieFigee.Etat(null, d)).Page); Canvas.ForceUpdateCanvases(); var glisse = volet.Cadre.GetComponentInChildren<ScrollRect>(); Assert.That((toile.rect.size - new Vector2(1920, 1080)).magnitude, Is.LessThan(.01f), "la toile jugée n'a pas la taille de l'écran");
+            var volet = Montrer(Province("chambery", PartieFigee.Etat(null, d)).Page); if (depliee != null) Deplier(volet, depliee); Canvas.ForceUpdateCanvases(); var glisse = volet.Cadre.GetComponentInChildren<ScrollRect>(); Assert.That((toile.rect.size - new Vector2(1920, 1080)).magnitude, Is.LessThan(.01f), "la toile jugée n'a pas la taille de l'écran");
             Assert.That(glisse.content.rect.height, Is.GreaterThan(600), "échantillon vide : la page n'écrit presque rien"); Assert.That(glisse.content.rect.height, Is.LessThanOrEqualTo(glisse.viewport.rect.height + .5f)); Assert.That(glisse.vertical, Is.False);
         }
         // Une province partagée montre le pays de son bourg avec ses armes, puis l'écu de chaque autre pays, dont l'infobulle dit les lieux et les habitants ; les lieux de ces pays portent leurs armes.
@@ -483,8 +485,31 @@ namespace Forge.Interface.Tests
         [Test] public void Sa_capitale_offre_ses_gestes()
         {
             var etat = PartieFigee.Etat(); int villes = 0; main.Ville = () => villes++; Montrer(Province("chambery", etat, d => { foreach (var b in Liste(d, "batiments")) if ((string)Objet(b)["nature"] == "caserne") Objet(b)["refus"] = null; }).Page);
-            Cliquer(PageDeProvince.VILLE); Assert.That(villes, Is.EqualTo(1)); Cliquer(PageDeProvince.LEVER); Assert.That(pagesOuvertes, Is.EqualTo(new[] { PagesDuPays.ARMEES })); Assert.That(Offerte(PageDeProvince.DECLARER) || Offerte(PageDeProvince.PAIX), Is.False); Cliquer("Caserne"); Parti("batir_dans_une_province", ("nature", "caserne"), ("cell", CHAMBERY));
-            Cliquer(PageDeProvince.AMELIORER); Parti("ameliorer_une_province", ("cell", CHAMBERY)); Fermer(); Ouvrir(); main.RefusDeLaVille = () => "Aucune ville bâtie ici."; Montrer(Province("chambery", etat).Page); Eteinte(PageDeProvince.VILLE, "Aucune ville bâtie ici."); Eteinte("Caserne", "il manque 2,1 t de grain à votre grenier");
+            Cliquer(PageDeProvince.VILLE); Assert.That(villes, Is.EqualTo(1)); Cliquer(PageDeProvince.LEVER); Assert.That(pagesOuvertes, Is.EqualTo(new[] { PagesDuPays.ARMEES })); Assert.That(Offerte(PageDeProvince.DECLARER) || Offerte(PageDeProvince.PAIX), Is.False);
+            Cliquer(PageDeProvince.AMELIORER); Parti("ameliorer_une_province", ("cell", CHAMBERY)); Assert.That(Bulle(PageDeProvince.AMELIORER), Does.Contain("Places à bâtir : +1")); Fermer(); Ouvrir(); main.RefusDeLaVille = () => "Aucune ville bâtie ici."; Montrer(Province("chambery", etat).Page); Eteinte(PageDeProvince.VILLE, "Aucune ville bâtie ici.");
+        }
+        // Les places d'une province : ce qui y est, ce qui s'y bâtit, ce qui ouvre demain, puis les places libres. L'une d'elles ouvre la liste de ce qui peut s'y bâtir : un clic
+        // l'ordonne et referme la liste, une ligne éteinte dit ce qui manque.
+        [Test] public void Une_place_libre_se_remplit()
+        {
+            var etat = PartieFigee.Etat(); void Permettre(Dictionary<string, object> d) { foreach (var b in Liste(d, "batiments")) if ((string)Objet(b)["nature"] == "caserne") Objet(b)["refus"] = null; } var volet = Montrer(Province("chambery", etat, Permettre).Page);
+            RectTransform Case(string nom) => toile.GetComponentsInChildren<Infobulle>(false).Select(i => (RectTransform)i.transform).Single(c => c.name == nom && c.parent.name == "Places de la province"); bool Signe(string nom, string signe) => Case(nom).Find(signe) is Transform t && t.gameObject.activeSelf && (!t.TryGetComponent<Graphic>(out var g) || g.enabled);
+            var servis = Liste(Objet(PartieFigee.Document("provinces-savoie"), "chambery"), "batiments").Select(b => Objet(b)).ToList(); Assert.That(servis.Where(b => (string)b["etat"] != "absent").Select(b => (string)b["nom"] + " " + b["etat"]), Is.EqualTo(new[] { "Moulin chantier", "Marché commande", "Grange bati" }), "échantillon changé");
+            Assert.That(Case("Moulin").parent.Cast<Transform>().Where(c => c.gameObject.activeSelf).OrderBy(c => ((RectTransform)c).anchoredPosition.x).Select(c => c.name), Is.EqualTo(new[] { "Moulin", "Marché", "Grange", PageDeProvince.BATIR, PageDeProvince.PLACE_LIBRE, PageDeProvince.PLACE_LIBRE }));
+            Assert.That(new[] { "Moulin", "Marché", "Grange" }.Select(n => (Signe(n, "Jauge"), Signe(n, "Sablier"), Signe(n, "Spécialité"))), Is.EqualTo(new[] { (true, false, false), (false, true, false), (false, false, false) })); Assert.That(DefautsDeLEcran.Textes(toile).Select(t => t.text), Has.Member("3 sur 6 places")); Assert.That(Offerte("Caserne") || Offerte("Vignoble"), Is.False);
+            Deplier(volet, PageDeProvince.BATIR); JugesDeLEcran.Juger(toile, IDENTIFIANTS); string[] Absents(bool specialite) => servis.Where(b => (string)b["etat"] == "absent" && (b["groupe"] != null) == specialite).Select(b => (string)b["nom"]).ToArray(); Assert.That(Absents(false).Length + Absents(true).Length, Is.EqualTo(servis.Count - 3)); Assert.That(Absents(true).Length, Is.GreaterThan(3));
+            Assert.That(Absents(false).All(Offerte), Is.True); Assert.That(Absents(true).Any(Offerte), Is.False); Assert.That(DefautsDeLEcran.Textes(toile).Select(t => t.text), Has.No.Member("Grain").And.No.Member("Lieux")); Eteinte("Forteresse", MotsDuPays.Raison((string)servis.Single(b => (string)b["nature"] == "forteresse")["refus"], SAVOIE));
+            Cliquer("Caserne"); Parti("batir_dans_une_province", ("nature", "caserne"), ("cell", CHAMBERY)); volet.Afficher(); Assert.That(Offerte("Caserne"), Is.False, "l'ordre donné, la liste reste ouverte"); Assert.That(DefautsDeLEcran.Textes(toile).Select(t => t.text), Has.Member("Lieux"));
+            Deplier(volet, PageDeProvince.BATIR); Deplier(volet, PageDeProvince.RETOUR); Assert.That(Offerte("Forteresse"), Is.False); Deplier(volet, PageDeProvince.BATIR); Deplier(volet, PageDeProvince.BATIR); Assert.That(Offerte("Forteresse"), Is.False, "la même place ne referme pas sa liste");
+        }
+        // Une province choisit sa spécialité dans une liste qui dit où elle se vendrait et ce qu'elle rapporterait ; choisie, sa place a un bord d'or et sa ligne dit ce qu'elle vend.
+        [Test] public void Une_province_a_une_specialite()
+        {
+            var etat = PartieFigee.Etat(); var volet = Montrer(Province("chambery", etat, d => { foreach (var b in Liste(d, "batiments")) if ((string)Objet(b)["nature"] == "alpage") Objet(b)["refus"] = null; }).Page); Assert.That(Ligne(PageDeProvince.SPECIALITE), Has.Member("à choisir")); Deplier(volet, PageDeProvince.SPECIALITE); JugesDeLEcran.Juger(toile, IDENTIFIANTS);
+            var alpage = Liste(Objet(PartieFigee.Document("provinces-savoie"), "chambery"), "batiments").Select(b => Objet(b)).Single(b => (string)b["nature"] == "alpage"); var vente = Objet(alpage["vente"]); string Florins(object v) => TexteDuMonde.Nombre((long)Math.Round((double)v)) + " fl.";
+            Assert.That(Ligne("Alpage"), Is.EqualTo(new[] { "Alpage", (string)vente["marche"], Florins(alpage["florins"]), Florins(vente["florins_par_an"]) })); Assert.That(Bulle("Alpage"), Does.Contain("Se vendrait à : " + vente["marche"])); Cliquer("Alpage"); Parti("batir_dans_une_province", ("nature", "alpage"), ("cell", CHAMBERY));
+            Fermer(); Ouvrir(); Montrer(Province("vassal", etat).Page); var bord = toile.GetComponentsInChildren<Image>(false).Where(i => i.name == "Spécialité" && i.enabled && i.transform.parent.parent.name == "Places de la province").ToArray(); Assert.That(bord.Select(i => i.transform.parent.name), Is.EqualTo(new[] { "Alpage" }));
+            Assert.That(Ligne("Alpage"), Has.Some.EndsWith("fl. par an")); Assert.That(Bulle("Alpage"), Does.Contain("Se vend à : ")); Assert.That(Offerte(PageDeProvince.SPECIALITE), Is.False, "la spécialité choisie s'offre encore");
         }
         // La peste aux portes : sa province se ferme d'un clic, puis se rouvre ; sans peste, ou chez un autre, le geste n'est pas là.
         [Test] public void Une_province_se_ferme_contre_la_peste()
@@ -498,9 +523,9 @@ namespace Forge.Interface.Tests
         // Chez l'ennemi, la paix ; chez un autre, la guerre, qui se confirme avant de partir ; chez son vassal, ni l'une ni l'autre.
         [Test] public void Une_terre_d_ailleurs_offre_la_paix_ou_la_guerre()
         {
-            string adverse = null; main.Paix = m => adverse = m; Montrer(Province("france", PartieFigee.Etat()).Page); Assert.That(Offerte(PageDeProvince.DECLARER), Is.False); Cliquer(PageDeProvince.PAIX); Assert.That(adverse, Is.EqualTo(FRANCE)); Eteinte("Caserne", "ce bourg n'est pas à vous");
+            string adverse = null; main.Paix = m => adverse = m; Montrer(Province("france", PartieFigee.Etat()).Page); Assert.That(Offerte(PageDeProvince.DECLARER), Is.False); Cliquer(PageDeProvince.PAIX); Assert.That(adverse, Is.EqualTo(FRANCE)); Assert.That(Offerte(PageDeProvince.BATIR) || Offerte(PageDeProvince.SPECIALITE), Is.False, "on ne bâtit pas chez un autre");
             Fermer(); Ouvrir(); Demande demande = null; main.Demander = d => demande = d; Montrer(Province("france", PartieFigee.Etat(d => Liste(d["guerres"], "guerres").Clear())).Page); Assert.That(Offerte(PageDeProvince.PAIX), Is.False); Assert.That(Bulle(PageDeProvince.DECLARER), Does.Contain("Des lieux de la même terre obéissent aux deux pays.")); Cliquer(PageDeProvince.DECLARER); Assert.That(ordres, Is.Empty, "la guerre part sans confirmation"); demande.Gestes[0].Agir(); Parti("declarer_guerre", ("cible", FRANCE));
-            Fermer(); Ouvrir(); Montrer(Province("vassal", PartieFigee.Etat()).Page); Assert.That(Offerte(PageDeProvince.DECLARER) || Offerte(PageDeProvince.PAIX), Is.False); Eteinte("Caserne", "ce bourg est à votre vassal : lui seul y commande");
+            Fermer(); Ouvrir(); var volet = Montrer(Province("vassal", PartieFigee.Etat()).Page); Assert.That(Offerte(PageDeProvince.DECLARER) || Offerte(PageDeProvince.PAIX), Is.False); Deplier(volet, PageDeProvince.BATIR); Eteinte("Caserne", "de grain à votre grenier");
         }
         // Une lecture partie pour une autre terre ne se montre pas.
         [Test] public void La_province_montree_est_celle_choisie()
