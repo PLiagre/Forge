@@ -109,15 +109,15 @@ pieces_par_millier = 6
 modificateurs = ["chatellenie"]
 un_par_cellule = true
 
-[batiments.remparts]
-nom = "Remparts"
-dit = "l'enceinte et ses tours : la place assiégée tient plus longtemps"
-genre = "m"
+[batiments.forteresse]
+nom = "Forteresse"
+dit = "un château et des tours neuves : la place assiégée tient plus longtemps"
+genre = "f"
 journees = 6000
 bras_par_jour = 50
 pieces = 400
 pieces_par_millier = 10
-modificateurs = ["remparts"]
+modificateurs = ["forteresse"]
 un_par_cellule = true
 
 [batiments.hotel_dieu]
@@ -142,14 +142,14 @@ un_par_cellule = true
 
 # Les rus de la vallée d'Aoste et les bisses du Valais : des canaux creusés à flanc de
 # montagne, dont beaucoup datent des XIIIe et XIVe siècles.
-[batiments.canaux]
-nom = "Canaux d'arrosage"
-dit = "mènent l'eau des torrents aux prés et aux champs de pente : plus de grain récolté"
+[batiments.canal]
+nom = "Canal d'arrosage"
+dit = "mène l'eau des torrents aux prés et aux champs de pente : plus de grain récolté"
 journees = 2400
 bras_par_jour = 30
 pieces = 100
 pieces_par_millier = 4
-modificateurs = ["canaux"]
+modificateurs = ["canal"]
 un_par_cellule = true
 faute = "il faut une terre de montagne ou de collines"
 exige = [{ relief = ["colline", "montagne", "haute_montagne"] }]
@@ -169,10 +169,9 @@ exige = [{ relief = ["montagne", "haute_montagne"] }]
 
 # --- Les spécialités : une seule par province, un courant de marchands qui en part. ---
 
-[batiments.vignes]
-nom = "Vignes"
+[batiments.vignoble]
+nom = "Vignoble"
 dit = "des vignobles et des pressoirs : le vin de la province part au loin"
-genre = "f"
 journees = 3000
 bras_par_jour = 35
 pieces = 500
@@ -184,8 +183,8 @@ faute = "il faut du soleil, et ni marais ni haute montagne"
 exige = [{ insolation_min = 9000, relief = ["plaine", "colline", "montagne"] }]
 courant = { sorte = "vin", florins_par_millier = 145 }
 
-[batiments.alpages]
-nom = "Alpages"
+[batiments.alpage]
+nom = "Alpage"
 dit = "des fruitières où l'on fait les fromages de garde : ils partent au loin"
 journees = 2500
 bras_par_jour = 30
@@ -198,8 +197,8 @@ faute = "il faut une terre de montagne"
 exige = [{ relief = ["montagne", "haute_montagne"] }]
 courant = { sorte = "fromages", florins_par_millier = 120, marches = ["geneve", "lyon", "milan", "genes", "venise", "avignon", "paris", "bruges"] }
 
-[batiments.bergeries]
-nom = "Bergeries"
+[batiments.bergerie]
+nom = "Bergerie"
 dit = "de grands troupeaux et leurs tondeurs : la laine de la province part au loin"
 genre = "f"
 journees = 2200
@@ -213,8 +212,8 @@ faute = "il faut une terre ferme, hors de la haute montagne"
 exige = [{ relief = ["plaine", "colline", "montagne"] }]
 courant = { sorte = "laine", florins_par_millier = 105 }
 
-[batiments.salines]
-nom = "Salines"
+[batiments.saline]
+nom = "Saline"
 dit = "des bassins ou des chaudières à sel : le sel de la province part au loin"
 genre = "f"
 journees = 3500
@@ -229,8 +228,8 @@ faute = "il faut une source salée, une mine de sel ou une côte chaude"
 exige = [{ gisements = ["sel"] }, { terres = [10433] }, { littoral = true, insolation_min = 9400 }]
 courant = { sorte = "sel", florins_par_millier = 150 }
 
-[batiments.mines]
-nom = "Mines"
+[batiments.mine]
+nom = "Mine"
 dit = "des galeries et des fourneaux : le fer, le cuivre et l'argent de la province partent au loin"
 genre = "f"
 journees = 4000

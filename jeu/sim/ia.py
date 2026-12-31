@@ -588,7 +588,7 @@ def _proposition_de_batiment(monde, maison, cle, types, guerre_=None):
 # Ce qu'un prince bâtit dans les provinces de son pays, dans cet ordre, et pourquoi ; `None` : la spécialité qui se vend le mieux.
 _BATIMENTS_DU_ROYAUME = ((None, 'specialite_pour_vendre_au_loin'), ('chatellenie', 'chatellenie_pour_l_impot'),
                          ('halle', 'halle_ou_partent_les_marchands'), ('moulin', 'moulin_dans_le_royaume'),
-                         ('canaux', 'canaux_sur_les_pentes'), ('hospice', 'hospice_ou_passent_les_marchands'),
+                         ('canal', 'canal_sur_les_pentes'), ('hospice', 'hospice_ou_passent_les_marchands'),
                          ('hotel_dieu', 'hotel_dieu_du_royaume'), ('marche', 'marche_du_royaume'))
 # Il garde au trésor autant qu'il dépense : un bâtiment de province n'est pas une urgence.
 _FOIS_LE_PRIX = 2

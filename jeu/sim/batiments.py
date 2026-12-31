@@ -310,7 +310,7 @@ def places_de_la_province(monde, cell_id, engages=()) -> tuple:
 
 
 def _dit_d_un_autre(monde, types, cell_id, groupe, engages) -> str | None:
-    """« les vignes y sont déjà bâties » : le bâtiment du même groupe déjà posé, commandé ou en chantier ici."""
+    """« vignoble : déjà en place » : le bâtiment du même groupe déjà posé, commandé ou en chantier ici."""
     pose = next((b for b in getattr(monde, "batiments_de_province", ())
                  if b.cell_id == cell_id and b.nature in types and types[b.nature].groupe == groupe), None)
     if pose is None:

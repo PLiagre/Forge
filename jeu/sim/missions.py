@@ -16,6 +16,8 @@ from sim.lecture_toml import lire_toml
 
 _CHEMIN = Path(__file__).parents[1] / "data" / "missions.toml"
 SOURCE = "mission"
+# La page servie de l'arbre (sim.missions_servies).
+PAGE = "missions"
 ACCOMPLIE, PRETE, OUVERTE, FERMEE = "accomplie", "prete", "ouverte", "fermee"
 # Les droits qu'une mission donne se lisent comme ceux de l'histoire : une revendication sur une terre.
 _REVENDICATION = "revendication"
@@ -57,6 +59,7 @@ class Mission:
     apres: tuple
     buts: tuple
     jauges: dict
+    points: dict
     modificateurs: tuple
     ou: tuple
     droits: tuple
@@ -108,11 +111,13 @@ def _lire_mission(brute, regles, donnees) -> Mission:
     if not isinstance(buts, list) or not buts:
         _refuser(f"{ou}.buts", "au moins un but", buts)
     recompense = brute.get("recompense") or {}
-    if not isinstance(recompense, dict) or set(recompense) - {"jauges", "modificateurs", "ou", "droits"}:
-        _refuser(f"{ou}.recompense", "jauges, modificateurs, ou, droits", recompense)
-    jauges = recompense.get("jauges") or {}
-    if set(jauges) - set(regles.jauges) - set(regles.points) or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in jauges.values()):
-        _refuser(f"{ou}.recompense.jauges", "des jauges et des points du pays", jauges)
+    if not isinstance(recompense, dict) or set(recompense) - {"jauges", "points", "modificateurs", "ou", "droits"}:
+        _refuser(f"{ou}.recompense", "jauges, points, modificateurs, ou, droits", recompense)
+    donne = {}
+    for champ, connus in (("jauges", regles.jauges), ("points", regles.points)):
+        donne[champ] = recompense.get(champ) or {}
+        if set(donne[champ]) - set(connus) or any(isinstance(v, bool) or not isinstance(v, (int, float)) or v <= 0 for v in donne[champ].values()):
+            _refuser(f"{ou}.recompense.{champ}", f"des gains parmi {', '.join(connus)}", donne[champ])
     poses = recompense.get("modificateurs") or []
     for nom in poses:
         definition = donnees.definitions.get(nom)
@@ -122,7 +127,7 @@ def _lire_mission(brute, regles, donnees) -> Mission:
     if ici and not poses:
         _refuser(f"{ou}.recompense.ou", "un modificateur à y poser", ici)
     return Mission(ou, brute["nom"], brute["dit"], brute["icone"], brute["colonne"], brute["ligne"],
-                   tuple(brute.get("apres") or ()), tuple(_lire_but(b, f"{ou}.buts") for b in buts), dict(jauges), tuple(poses),
+                   tuple(brute.get("apres") or ()), tuple(_lire_but(b, f"{ou}.buts") for b in buts), dict(donne["jauges"]), dict(donne["points"]), tuple(poses),
                    _terres(ici, f"{ou}.recompense.ou", vide=True), _terres(recompense.get("droits") or [], f"{ou}.recompense.droits", vide=True),
                    brute.get("source"))
 
@@ -198,12 +203,11 @@ def mesurer(lecture, maison, but) -> tuple:
         return len(negoce.foires_du_pays(lecture, maison, negoce.charger_regles())), but.au_moins
     if quoi == "allies":
         return len(lecture.allies(maison)), but.au_moins
+    if quoi == "habitants":
+        return lecture.habitants(maison), but.au_moins
     provinces = _au_pays(lecture, maison)
     if quoi == "provinces":
         return len(provinces), but.au_moins
-    if quoi == "habitants":
-        return sum(lieu.population for cid in provinces for lieu in monde.cells[cid].lieux
-                   if lieu.maitre is not None and lecture.tete(lieu.maitre) == maison), but.au_moins
     if quoi == "ameliorations":
         return sum(jauges.niveau_de_province(monde, cid) for cid in provinces), but.au_moins
     from sim import batiments
@@ -263,8 +267,11 @@ def accomplir(monde, maison, identifiant) -> bool:
     if mission is None or lecture.tete(maison) != maison or etat_de(lecture, maison, mission) != PRETE:
         return False
     monde.missions = {**monde.missions, maison: {**_prises(monde, maison), mission.id: monde.ticks_ecoules}}
+    regles = jauges.charger_regles()
+    if mission.points:
+        jauges.recevoir_des_points(monde, maison, mission.points, regles)
     if mission.jauges:
-        jauges.deplacer_les_jauges(monde, maison, mission.jauges, jauges.charger_regles())
+        jauges.deplacer_les_jauges(monde, maison, mission.jauges, regles)
     for cid in mission.ou or _au_pays(lecture, maison):
         for nom in mission.modificateurs:
             _modificateurs.poser(monde, nom, f"{SOURCE}:{mission.id}-{cid}", {"cellule": cid})

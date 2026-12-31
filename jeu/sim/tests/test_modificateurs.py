@@ -177,12 +177,13 @@ def _recoltes_mesurees(monkeypatch):
 
 def test_les_donnees_disent_les_grandeurs_du_moteur(donnees):
     assert set(donnees.grandeurs) == {"recolte", "prelevement", "natalite", "mortalite", "mort_ordinaire", "departs",
-                                      "cout_chantier", "duree_chantier", "levee", "commerce", "siege", "impot", "voyage"}
+                                      "cout_chantier", "duree_chantier", "levee", "commerce", "siege", "impot", "voyage", "ventes"}
     # La levée et la tenue d'un siège sont lues depuis la guerre (sim/guerre.py), l'impôt depuis les comptes du mois
-    # (sim/monnaie.py), le voyage depuis les marchands (sim/negoce.py) : le moteur lit toutes les grandeurs déclarées.
+    # (sim/monnaie.py), le voyage et les ventes depuis les marchands (sim/negoce.py) : le moteur lit toutes les grandeurs
+    # déclarées.
     assert {g for g, grandeur in donnees.grandeurs.items() if not grandeur.lue} == set()
     assert set(donnees.sources) == {"batiment", "loi", "idee", "conseiller", "evenement", "jauge", "atelier", "incendie", "maladie", "plan",
-                                    "impot"}
+                                    "impot", "mission"}
     moulin = donnees.definitions["moulin"]
     assert (moulin.grandeur, moulin.valeur, moulin.portee, moulin.duree_jours) == ("recolte", 0.10, "cellule", 0)
 

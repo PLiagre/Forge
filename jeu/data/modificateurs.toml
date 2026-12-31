@@ -145,9 +145,9 @@ valeur = 0.10
 portee = "cellule"
 duree_jours = 0
 
-# Les remparts : la place assiégée endure la faim plus longtemps.
-[modificateurs.remparts]
-nom = "Remparts"
+# La forteresse : la place assiégée endure la faim plus longtemps.
+[modificateurs.forteresse]
+nom = "Forteresse"
 grandeur = "siege"
 valeur = 0.30
 portee = "cellule"
@@ -170,8 +170,8 @@ portee = "cellule"
 duree_jours = 0
 
 # Les canaux d'arrosage : plus de grain et de foin sur les terres de pente.
-[modificateurs.canaux]
-nom = "Canaux d'arrosage"
+[modificateurs.canal]
+nom = "Canal d'arrosage"
 grandeur = "recolte"
 valeur = 0.08
 portee = "cellule"

@@ -14,7 +14,6 @@ from sim.pages import (ARBRE, ATTENTION, BON, MAUVAIS, MESURE, NORMAL, SOURD, TI
                        place_dans_l_arbre, pour_cent, rangee, section)
 
 
-MISSIONS = "missions"
 I_ARBRE, I_PRENDRE = "Missions/arbre", "AlertesEtOrdres/coche"
 _TONS = {_missions.ACCOMPLIE: BON, _missions.PRETE: ATTENTION, _missions.OUVERTE: NORMAL, _missions.FERMEE: SOURD}
 _POUR_CENT = 100
@@ -74,8 +73,8 @@ def _ligne_du_but(c, but, mesure) -> dict:
 
 def _lignes_de_la_recompense(c, mission) -> list:
     regles, donnees = _jauges.charger_regles(), _modificateurs.charger_donnees()
-    lignes = [ligne((regles.jauges.get(nom) or regles.points[nom])["nom"], dire_signe(points), BON)
-              for nom, points in mission.jauges.items()]
+    lignes = [ligne(table[nom]["nom"], dire_signe(points), BON)
+              for table, gains in ((regles.jauges, mission.jauges), (regles.points, mission.points)) for nom, points in gains.items()]
     for nom in mission.modificateurs:
         definition = donnees.definitions[nom]
         texte, ton = pour_cent(definition.grandeur, definition.valeur)
@@ -121,4 +120,4 @@ def page_des_missions(c) -> dict:
                          section("L'arbre", rangees, droite=droite, forme=ARBRE)]}
 
 
-PAGES = {MISSIONS: page_des_missions}
+PAGES = {_missions.PAGE: page_des_missions}

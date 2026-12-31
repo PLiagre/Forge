@@ -12,6 +12,9 @@
   en plus.
 - L'IA bâtit par le même chemin, et le joueur qui fait le même geste obtient
   le même monde.
+- Une province ne porte qu'un nombre de bâtiments et qu'une spécialité, que sa
+  terre permet ; la spécialité achevée ouvre un courant de marchands. Le prince
+  bâtit chez ses vassaux ; ce qui est bâti suit le bourg quand il change de main.
 """
 import copy
 import dataclasses
@@ -119,16 +122,17 @@ def test_un_batiment_seul_de_sa_province_dit_ou_il_en_est(depart):
     cid, maison = _paris(monde)
     monde.greniers[maison][NOURRITURE] = 1e6
     types = B.charger_types()
-    seuls = [n for n, t in types.items() if t.un_par_cellule]
+    # Ceux que toute terre accepte, autant que la province a de places.
+    seuls = [n for n, t in types.items() if t.un_par_cellule and not t.exige and t.groupe is None][:B.charger_places().de_base]
     assert {types[n].genre for n in seuls} == {"m", "f"}, "aucun bâtiment des deux genres : l'accord n'est pas jugé"
 
     def dites():
         return {n: B.devis(monde, maison, cid, n, types)["refus"] for n in seuls}
 
     def attendues(etat):
-        return {n: (f"une seule {t.nom.lower()} par province : elle est déjà {etat[1]}" if t.genre == "f"
-                    else f"un seul {t.nom.lower()} par province : il est déjà {etat[0]}")
-                for n, t in types.items() if t.un_par_cellule}
+        return {n: (f"une seule {types[n].nom.lower()} par province : elle est déjà {etat[1]}" if types[n].genre == "f"
+                    else f"un seul {types[n].nom.lower()} par province : il est déjà {etat[0]}")
+                for n in seuls}
 
     assert not any(dites().values())
     for nature in seuls:
@@ -531,14 +535,20 @@ def _batir(nature, cid, maison):
     return _moulin(cid, maison) | {"nature": nature}
 
 
-def test_les_donnees_des_quatre_batiments():
+def test_les_donnees_des_batiments_ordinaires_et_des_specialites():
     types = B.charger_types()
-    assert sorted(types) == ["caserne", "grange", "marche", "moulin"]
-    # La caserne ne pose aucun modificateur : achevée dans la capitale, elle ouvre la levée (sim/guerre.py).
+    ordinaires = {"arsenal", "canal", "caserne", "chatellenie", "forteresse", "grange", "halle", "hospice", "hotel_dieu", "marche", "moulin"}
+    specialites = {"alpage", "bergerie", "draperie", "mine", "saline", "vignoble"}
+    assert set(types) == ordinaires | specialites
+    assert {n for n, t in types.items() if t.groupe is not None} == {n for n, t in types.items() if t.courant is not None} == specialites
+    # Une spécialité ne pose aucun modificateur : elle ouvre un courant. Les autres changent un taux, sauf la caserne, qui
+    # ouvre la levée (sim/guerre.py).
+    assert {n for n, t in types.items() if not t.modificateurs} == specialites | {"caserne"}
+    assert all(types[n].un_par_cellule for n in types) and all(types[n].exige and types[n].faute for n in specialites)
     attendu = {"moulin": (600, 20, 80, 3, ("moulin",), True, "m"), "marche": (900, 30, 150, 7, ("marche",), True, "m"),
                "grange": (400, 20, 50, 2, ("grange",), True, "f"), "caserne": (800, 25, 100, 5.5, (), True, "f")}
     assert {n: (t.journees, t.bras_par_jour, t.pieces, t.pieces_par_millier, t.modificateurs, t.un_par_cellule, t.genre)
-            for n, t in types.items()} == attendu
+            for n, t in types.items() if n in attendu} == attendu
     definitions = M.charger_donnees().definitions
     assert [(definitions[n].grandeur, definitions[n].valeur, definitions[n].portee, definitions[n].duree_jours)
             for n in ("moulin", "marche", "grange")] == [

@@ -346,6 +346,14 @@ def depenser(monde, maison_id, points, regles):
     _ecrire(monde, maison_id, valeurs, regles)
 
 
+def recevoir_des_points(monde, maison_id, points, regles):
+    """Ajoute des points aux réserves d'une maison (`{réserve: points}`), chacune jusqu'à son plafond."""
+    valeurs = etat(monde, maison_id, regles)
+    for nom, gagnes in points.items():
+        valeurs[nom] = min(regles.points[nom]["plafond"], valeurs[nom] + gagnes)
+    _ecrire(monde, maison_id, valeurs, regles)
+
+
 def verifier_geste(monde, maison_id, geste, regles, engages=None, registre=True, ameliorations=(), effets=(),
                    depenses=None):
     """La raison du refus d'un geste, ou None : maison connue, points suffisants, jauge pas à sa borne.

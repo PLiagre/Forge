@@ -14,7 +14,7 @@
 #   opinion        `maison` : ce qu'elle pense du pays
 #   foire          `terre` : le pays y tient une foire
 #   sans_dette     aucun prêt en cours
-# `recompense` : `jauges`, `modificateurs` posés sur `ou` (les provinces du pays, sinon), `droits` sur des terres.
+# `recompense` : `jauges` (renom, concorde, droit), `points` (plume, sceau, epee), `modificateurs` posés sur `ou` (les provinces du pays, sinon), `droits` sur des terres.
 #
 # Les faits d'histoire (`source`) sont de niveau 1 ; les seuils et les récompenses, de niveau 2.
 
@@ -32,7 +32,7 @@ colonne = 0
 ligne = 0
 source = "https://hls-dhs-dss.ch/fr/articles/019515/2010-02-11/"
 buts = [{ quoi = "tenir", terres = [10434], lieux = "tous" }]
-recompense = { jauges = { renom = 10, sceau = 20 }, modificateurs = ["mission_geneve"], ou = [10434] }
+recompense = { jauges = { renom = 10 }, points = { sceau = 20 }, modificateurs = ["mission_geneve"], ou = [10434] }
 
 [[arbres.missions]]
 id = "empereur"
@@ -43,7 +43,7 @@ colonne = 0
 ligne = 1
 apres = ["geneve"]
 buts = [{ quoi = "opinion", maison = "grande-9", au_moins = 30 }, { quoi = "droit", au_moins = 55 }]
-recompense = { jauges = { sceau = 30, droit = 5 } }
+recompense = { jauges = { droit = 5 }, points = { sceau = 30 } }
 
 [[arbres.missions]]
 id = "duche"
@@ -54,7 +54,7 @@ colonne = 0
 ligne = 2
 apres = ["empereur", "saluces"]
 source = "https://hls-dhs-dss.ch/fr/articles/012614/2006-04-10/"
-buts = [{ quoi = "renom", au_moins = 40 }, { quoi = "provinces", au_moins = 4 }, { quoi = "habitants", au_moins = 280000 }]
+buts = [{ quoi = "renom", au_moins = 40 }, { quoi = "provinces", au_moins = 4 }, { quoi = "habitants", au_moins = 450000 }]
 recompense = { jauges = { renom = 20, droit = 5 }, modificateurs = ["mission_duche"], droits = [10446] }
 
 [[arbres.missions]]
@@ -67,7 +67,7 @@ ligne = 3
 apres = ["duche"]
 source = "https://hls-dhs-dss.ch/fr/articles/012614/2006-04-10/"
 buts = [{ quoi = "droit", au_moins = 65 }, { quoi = "concorde", au_moins = 1 }]
-recompense = { jauges = { droit = 10, plume = 40 }, modificateurs = ["mission_statuts"] }
+recompense = { jauges = { droit = 10 }, points = { plume = 40 }, modificateurs = ["mission_statuts"] }
 
 [[arbres.missions]]
 id = "royaume"
@@ -77,7 +77,7 @@ icone = "Missions/royaume"
 colonne = 0
 ligne = 5
 apres = ["statuts", "mer", "eglise", "tresor"]
-buts = [{ quoi = "renom", au_moins = 75 }, { quoi = "provinces", au_moins = 10 }, { quoi = "habitants", au_moins = 900000 }]
+buts = [{ quoi = "renom", au_moins = 75 }, { quoi = "provinces", au_moins = 9 }, { quoi = "habitants", au_moins = 900000 }]
 recompense = { jauges = { renom = 25 }, modificateurs = ["mission_royaume"] }
 
 # --- Les Alpes et les cols ---
@@ -91,7 +91,7 @@ colonne = 1
 ligne = 0
 source = "https://hls-dhs-dss.ch/fr/articles/027297/2015-01-11/"
 buts = [{ quoi = "peages", au_moins = 700 }]
-recompense = { jauges = { plume = 20 }, modificateurs = ["mission_cols"] }
+recompense = { points = { plume = 20 }, modificateurs = ["mission_cols"] }
 
 [[arbres.missions]]
 id = "foires"
@@ -103,7 +103,7 @@ ligne = 1
 apres = ["cols", "geneve"]
 source = "https://hls-dhs-dss.ch/fr/articles/013740/2008-06-09/"
 buts = [{ quoi = "foire", terre = 10434 }, { quoi = "foires", au_moins = 3 }]
-recompense = { jauges = { renom = 5, sceau = 10 }, modificateurs = ["mission_foires"], ou = [10434] }
+recompense = { jauges = { renom = 5 }, points = { sceau = 10 }, modificateurs = ["mission_foires"], ou = [10434] }
 
 [[arbres.missions]]
 id = "vallees"
@@ -114,7 +114,7 @@ colonne = 1
 ligne = 2
 apres = ["cols"]
 buts = [{ quoi = "specialites", au_moins = 3 }]
-recompense = { jauges = { plume = 25 }, modificateurs = ["mission_vallees"] }
+recompense = { points = { plume = 25 }, modificateurs = ["mission_vallees"] }
 
 [[arbres.missions]]
 id = "batir"
@@ -125,7 +125,7 @@ colonne = 1
 ligne = 3
 apres = ["vallees"]
 buts = [{ quoi = "batiments", au_moins = 12 }, { quoi = "ameliorations", au_moins = 4 }]
-recompense = { jauges = { renom = 5, plume = 20 }, modificateurs = ["mission_batir"] }
+recompense = { jauges = { renom = 5 }, points = { plume = 20 }, modificateurs = ["mission_batir"] }
 
 [[arbres.missions]]
 id = "tresor"
@@ -136,7 +136,7 @@ colonne = 1
 ligne = 4
 apres = ["foires", "batir"]
 buts = [{ quoi = "tresor", au_moins = 60000 }, { quoi = "sans_dette" }]
-recompense = { jauges = { droit = 5, sceau = 20 }, modificateurs = ["mission_tresor"] }
+recompense = { jauges = { droit = 5 }, points = { sceau = 20 }, modificateurs = ["mission_tresor"] }
 
 # --- Le Piémont ---
 
@@ -149,7 +149,7 @@ colonne = 2
 ligne = 0
 source = "https://serval.unil.ch/resource/serval:BIB_56D7F67A756A.P001/REF"
 buts = [{ quoi = "vassal", maison = "grande-72" }]
-recompense = { jauges = { renom = 10, epee = 20 }, droits = [10446] }
+recompense = { jauges = { renom = 10 }, points = { epee = 20 }, droits = [10446] }
 
 [[arbres.missions]]
 id = "turin"
@@ -161,7 +161,7 @@ ligne = 1
 apres = ["saluces"]
 source = "https://en.wikipedia.org/wiki/Louis_of_Piedmont"
 buts = [{ quoi = "tenir", terres = [10446] }]
-recompense = { jauges = { renom = 10, plume = 10 }, modificateurs = ["mission_turin"], ou = [10446] }
+recompense = { jauges = { renom = 10 }, points = { plume = 10 }, modificateurs = ["mission_turin"], ou = [10446] }
 
 [[arbres.missions]]
 id = "milan"
@@ -173,7 +173,7 @@ ligne = 2
 apres = ["turin"]
 source = "https://en.wikipedia.org/wiki/Wars_in_Lombardy"
 buts = [{ quoi = "tenir", terres = [10454, 10466, 10255, 10256], au_moins = 1 }]
-recompense = { jauges = { renom = 15, epee = 30 }, droits = [10466] }
+recompense = { jauges = { renom = 15 }, points = { epee = 30 }, droits = [10466] }
 
 [[arbres.missions]]
 id = "mer"
@@ -184,7 +184,7 @@ colonne = 2
 ligne = 3
 apres = ["turin"]
 buts = [{ quoi = "tenir", terres = [10447, 10456, 10436], au_moins = 1 }]
-recompense = { jauges = { renom = 10, sceau = 20 }, modificateurs = ["mission_mer"] }
+recompense = { jauges = { renom = 10 }, points = { sceau = 20 }, modificateurs = ["mission_mer"] }
 
 # --- La maison, ses alliés et l'Église ---
 
@@ -196,7 +196,7 @@ icone = "Missions/allies"
 colonne = 3
 ligne = 0
 buts = [{ quoi = "allies", au_moins = 2 }]
-recompense = { jauges = { sceau = 20 } }
+recompense = { points = { sceau = 20 } }
 
 [[arbres.missions]]
 id = "voisins"
@@ -207,7 +207,7 @@ colonne = 3
 ligne = 1
 apres = ["allies"]
 buts = [{ quoi = "opinion", maison = "grande-3", au_moins = 40 }, { quoi = "opinion", maison = "grande-27", au_moins = 40 }]
-recompense = { jauges = { sceau = 25, renom = 5 } }
+recompense = { jauges = { renom = 5 }, points = { sceau = 25 } }
 
 [[arbres.missions]]
 id = "vassaux"
@@ -218,7 +218,7 @@ colonne = 3
 ligne = 2
 apres = ["allies"]
 buts = [{ quoi = "concorde", au_moins = 2 }]
-recompense = { jauges = { sceau = 15, epee = 20 }, modificateurs = ["mission_vassaux"] }
+recompense = { points = { sceau = 15, epee = 20 }, modificateurs = ["mission_vassaux"] }
 
 [[arbres.missions]]
 id = "eglise"

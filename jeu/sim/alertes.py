@@ -3,7 +3,7 @@
 Une vue dérivée, lue sur l'état du monde au tick courant : rien ne se stocke, rien ne s'écrit. Une alerte dure tant que
 sa cause dure, ou quelques jours après un fait d'un jour, puis se tait. Une nouvelle est un fait daté que le monde garde
 déjà : une guerre, une place prise, une bataille, une paix, un hommage, une promesse jurée ou rompue, un cadeau, une terre
-vendue, une banqueroute, un feu, une fièvre, la peste, une famine, un chantier achevé. Un cas que la maison tranche porte la
+vendue, une banqueroute, un feu, une fièvre, la peste, une famine, un chantier achevé, une mission accomplie. Un cas que la maison tranche porte la
 clé de sa décision (`sim/decisions_servies.py`).
 
 Les seuils, les durées et les noms sont ceux de `data/alertes.toml`. Une maison veille sur ses lieux et sur ceux de ses
@@ -19,7 +19,7 @@ from typing import NamedTuple
 import sim.constants as _constantes
 from sim import batiments as _batiments, cite as _cite, diplomatie as _diplomatie, diplomatie_ia as _diplomatie_ia
 from sim import dette as _dette, evenements as _evenements, foncier as _foncier, guerre as _guerre
-from sim import monnaie as _monnaie, negoce_servi
+from sim import missions as _missions, monnaie as _monnaie, negoce_servi
 from sim import paix as _paix, peste as _peste, quartiers as _quartiers, rencontres as _rencontres
 from sim.chantiers import salaire_journee_kg
 from sim.departs import ration_journaliere, reserve_en_jours
@@ -40,10 +40,10 @@ GUERRE, PERTE, DEFAITE, EVENEMENT, VIVRES, GRENIER = "guerre", "perte", "defaite
 RESERVE, CHANTIER, OFFRE, PAIX, HOMMAGE = "reserve", "chantier", "offre", "paix", "hommage"
 VICTOIRE, PRISE, ACHEVE, PESTE = "victoire", "prise", "acheve", "peste"
 APPEL, MENACE, PACTE, RUPTURE, ALLIANCE, CADEAU = "appel", "menace", "pacte", "rupture", "alliance", "cadeau"
-DETTE, TERRE, ROUTE_PERDUE, ROUTE_GAGNEE = "dette", "terre", "route_perdue", "route_gagnee"
+DETTE, TERRE, ROUTE_PERDUE, ROUTE_GAGNEE, MISSION = "dette", "terre", "route_perdue", "route_gagnee", "mission"
 SORTES = (SIEGE, ATTAQUE, BATAILLE, PESTE, FAMINE, FIEVRE, INCENDIE, GUERRE, APPEL, PERTE, DEFAITE, EVENEMENT, MENACE,
-          DETTE, VIVRES, GRENIER, RESERVE, CHANTIER, ROUTE_PERDUE, PACTE, TERRE, OFFRE, RUPTURE, PAIX, HOMMAGE, ALLIANCE,
-          CADEAU, ROUTE_GAGNEE, VICTOIRE, PRISE, ACHEVE)
+          DETTE, VIVRES, GRENIER, RESERVE, CHANTIER, ROUTE_PERDUE, PACTE, TERRE, OFFRE, RUPTURE, PAIX, HOMMAGE, MISSION,
+          ALLIANCE, CADEAU, ROUTE_GAGNEE, VICTOIRE, PRISE, ACHEVE)
 _SEUILS = ("reserve_jours", "vivres_jours", "echeance_jours")
 # La route qui vient et celle qui part se signalent aussi longtemps.
 _ROUTE = "route"
@@ -111,6 +111,10 @@ class _Releve(Releve):
     def __init__(self, monde, maison, noms, pays):
         super().__init__(monde, maison, noms, pays)
         self.regles = charger_regles()
+
+    @functools.cached_property
+    def lecture(self):
+        return _diplomatie.Lecture(self.monde, self.par_id)
 
     def prend(self, prise) -> str:
         """« Les Ottomans prennent Constantinople à Byzance » ; une ville qui portait le nom de son maître ne se dit pas deux fois."""
@@ -292,10 +296,9 @@ def _demandes(r):
 
 def _menaces(r):
     """Les pays qui auraient une raison d'attaquer la maison, une armée à portée, et que plus rien ne retient."""
-    lecture = _diplomatie.Lecture(r.monde, r.par_id)
-    for rang, (pays, _raison, retenues) in enumerate(_diplomatie_ia.convoitises(lecture, r.maison)):
+    for rang, (pays, _raison, retenues) in enumerate(_diplomatie_ia.convoitises(r.lecture, r.maison)):
         if not retenues:
-            nom, hommes = r.nom(pays), _hommes(lecture.hommes(pays))
+            nom, hommes = r.nom(pays), _hommes(r.lecture.hommes(pays))
             yield MENACE, _cas(f"{MENACE}:{pays}", f"Rien ne retient {le(nom)} de vous attaquer : {hommes}", nom, hommes, *r.siege(pays),
                                None, rang, vers=vers(UNE_PAGE, "pays", pays))
 
@@ -435,8 +438,18 @@ def _routes_des_marchands(r):
                               *r.siege(r.maison), passage.change_le, jours, vers=vers(UNE_PAGE, "commerce"))
 
 
+def _missions_a_prendre(r):
+    """Les missions dont les buts sont atteints et que le prince du pays n'a pas encore prises."""
+    if not _missions.missions_de(r.maison):
+        return
+    for mission in _missions.pretes(r.lecture, r.maison):
+        yield MISSION, _cas(f"{MISSION}:{mission.id}", f"{mission.nom} : ses buts sont atteints", mission.nom, "à prendre", *r.siege(r.maison),
+                            tri=mission.ligne, vers=vers(UNE_PAGE, _missions.PAGE))
+
+
 _LECTEURS = (_sieges, _attaques, _batailles, _famines, _pestes, _malheurs_des_villes, _guerres, _demandes, _places, _evenement,
-             _menaces, _ruptures, _cadeaux, _dettes, _routes_des_marchands, _grenier_et_vivres, _chantiers_arretes, _offres, _acheves)
+             _menaces, _ruptures, _cadeaux, _dettes, _routes_des_marchands, _grenier_et_vivres, _chantiers_arretes, _offres,
+             _missions_a_prendre, _acheves)
 
 
 def _alertes(r) -> list:
@@ -540,6 +553,11 @@ def _faits(r):
     types = _batiments.charger_types() if achevees else {}
     for b in achevees:
         yield _Fait(b.fin, ACHEVE, f"{ACHEVE}:{b.identifiant}", f"{types[b.nature].nom} : chantier achevé à {r.lieu(b.cell_id)}", b.cell_id, 0, True)
+    for pays, prises in sorted(getattr(monde, "missions", {}).items()):
+        for identifiant, tick in prises.items():
+            mission = _missions.missions_de(pays).get(identifiant)
+            if mission is not None:
+                yield _Fait(tick, MISSION, f"{MISSION}:{pays}:{identifiant}", f"{sujet(r.nom(pays))} : « {mission.nom} »", *r.siege(pays), des_miens(pays))
 
 
 def _faits_d_argent(r):

@@ -136,6 +136,10 @@ gravite = "information"
 nom = "Hommage"
 gravite = "information"
 
+[sortes.mission]
+nom = "Mission accomplie"
+gravite = "bonne"
+
 [sortes.alliance]
 nom = "Alliance"
 gravite = "bonne"
