@@ -301,9 +301,10 @@ def _proposition_d_amelioration(monde, maison, cle, regles, lecture):
     pour sa prochaine loi.
 
     D'abord là où il n'y a plus de place pour bâtir et où un niveau en ouvre une ; sinon la province la moins
-    améliorée ; la plus peuplée à égalité. La tête d'un pays choisit dans tout son pays, un seigneur chez lui.
+    améliorée ; la plus peuplée à égalité. La tête d'un pays choisit dans tout son pays, un vassal révolté mis à
+    part ; un seigneur, chez lui.
     """
-    from sim import batiments, jauges, ordres_ia
+    from sim import batiments, jauges, ordres_ia, raisons
     reserve = regles.amelioration['reserve']
     plume = jauges.etat(monde, cle, regles)[reserve]
     libre = plume - max((geste['cout'].get(reserve, 0) for geste in regles.gestes.values()), default=0)
@@ -316,7 +317,7 @@ def _proposition_d_amelioration(monde, maison, cle, regles, lecture):
     au_choix = []
     for cid in siennes:
         niveau = jauges.niveau_de_province(monde, cid)
-        if cid in monde.cells and jauges.cout_du_niveau_suivant(monde, cid, regles) <= libre:
+        if cid in monde.cells and jauges.cout_du_niveau_suivant(monde, cid, regles) <= libre and raisons.gouverne(monde, cle, cid, lecture.par_id):
             ouvre = poses[cid] >= places.dans(niveau) < places.dans(niveau + 1)
             au_choix.append((not ouvre, niveau, -monde.cells[cid].population, cid))
     if not au_choix:
