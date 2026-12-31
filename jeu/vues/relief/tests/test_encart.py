@@ -220,15 +220,19 @@ def test_encart_pixels_bar(photographies, formes, tmp_path):
         with pytest.raises(AssertionError): comparer_pixels(*paire)
     for d, image in zip(photographies, images):
         e, index, _, point = repere(d, formes); attendus = {(c['cell_id'], c['rang']) for c in e['cercles']}
+        yy, xx = np.indices(index.shape)
         def controle(i):
             assert not np.any(np.all(i[..., :3] == COULEUR_CHOIX[:3], axis=2))
-            for l in e['lieux']:
-                x, y = point(l).astype(int); rouge = np.all(i[max(0,y-10):y+11, max(0,x-10):x+11, :3] == vue.COULEUR_PERTE[:3], axis=2)
-                assert bool(rouge.any()) == ((l['cell_id'], l['rang']) in attendus)
+            # Un anneau rouge fait le tour de chaque lieu attendu, et le plan n'a pas d'autre rouge : deux lieux voisins peuvent être
+            # plus proches que la largeur d'un anneau.
+            rouge = np.all(i[:len(index), :, :3] == vue.COULEUR_PERTE[:3], axis=2); permis = np.zeros(index.shape, bool)
+            for c in e['cercles']:
+                x, y = point(c); anneau = abs(np.hypot(xx-x, yy-y) - 7) < 2; permis |= anneau
+                for quart in ((xx > x) & (yy > y), (xx > x) & (yy < y), (xx < x) & (yy > y), (xx < x) & (yy < y)): assert rouge[anneau & quart].any()
+            assert not rouge[~permis].any()
         controle(image); assert e['compteurs']['cercles_joueur'] == (4 if d is photographies[0] else 0)
         r = resultats[0 if d is photographies[0] else 1][1]; assert r['compteurs'] == e['compteurs'] and r['cercles_dessines'] == len(attendus) and r['fleches_dessinees'] == len(e['fleches'])
         base, _ = vue.dessiner_encart(nul(d), largeur=900, formes=formes)
-        yy, xx = np.indices(index.shape)
         # Les pointes fines restent visibles entre le point et son anneau.
         # Exclure seulement les pixels réellement recouverts, pour tous les lieux.
         occultations = Image.new('L', (900, len(index)))
@@ -260,6 +264,12 @@ def test_encart_pixels_bar(photographies, formes, tmp_path):
         if e['cercles']:
             c = e['cercles'][0]; x, y = point(c).astype(int)
             alterer(image, controle, lambda i: i.__setitem__((slice(y-10,y+11), slice(x-10,x+11)), 0))
+        # Un anneau de trop se voit, même autour du lieu le plus proche d'un lieu attendu.
+        autres = [point(l) for l in e['lieux'] if (l['cell_id'], l['rang']) not in attendus]
+        x, y = min(autres, key=lambda p: min((np.hypot(*(p - point(c))) for c in e['cercles']), default=0))
+        def entourer(i):
+            vignette = Image.fromarray(i); ImageDraw.Draw(vignette).ellipse((x-8, y-8, x+8, y+8), outline=vue.COULEUR_PERTE, width=2); i[:] = np.array(vignette)
+        alterer(image, controle, entourer)
         chemin = tmp_path / f"bar-{e['joueur']['part']}.png"; Image.fromarray(image).save(chemin)
         print(chemin, 'couvertures', sections(d, image, formes), 'cercles', len(attendus), 'hauteur du plan', len(index))
 
