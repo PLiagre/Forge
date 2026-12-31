@@ -24,7 +24,7 @@ namespace Forge.Interface
             ["vivres"] = "AlertesEtOrdres/sac_vide", ["grenier"] = "AlertesEtOrdres/grenier", ["chantier"] = "AlertesEtOrdres/chantier", ["offre"] = "AlertesEtOrdres/paix", ["paix"] = "AlertesEtOrdres/paix", ["hommage"] = "Cabinet/diplomatie",
             ["appel"] = "Diplomatie/appel", ["menace"] = "Diplomatie/menace", ["pacte"] = "Diplomatie/alliance", ["alliance"] = "Diplomatie/alliance", ["rupture"] = "Diplomatie/rupture", ["cadeau"] = "Diplomatie/cadeau", ["acheve"] = "AlertesEtOrdres/coche",
             ["dette"] = "Commerce/pret", ["route_perdue"] = "Commerce/peage", ["route_gagnee"] = "Commerce/peage", ["terre"] = "Cabinet/bourg", ["mission"] = "Missions/arbre", ["revolte"] = "AlertesEtOrdres/defi", ["refus"] = "AlertesEtOrdres/cadenas", ["ordre"] = "Etat/privilege",
-            ["sans_heritier"] = "Cabinet/couronne", ["mariage"] = "Diplomatie/alliance", ["maladie"] = "AlertesEtOrdres/fievre", ["conseil"] = "Cabinet/sceau_cire", ["deuil"] = "Grandeurs/tombe", ["naissance"] = "Grandeurs/berceau",
+            ["sans_heritier"] = "Cabinet/couronne", ["mariage"] = "Diplomatie/alliance", ["maladie"] = "AlertesEtOrdres/fievre", ["conseil"] = "Cabinet/sceau_cire", ["agent"] = "Intrigue/demasque", ["intrigue"] = "Intrigue/homme", ["deuil"] = "Grandeurs/tombe", ["naissance"] = "Grandeurs/berceau",
         };
         // Une spécialité porte l'icône du bien qu'elle vend.
         static readonly Dictionary<string, string> BatimentsParNature = new Dictionary<string, string>

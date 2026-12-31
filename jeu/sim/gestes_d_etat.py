@@ -109,6 +109,12 @@ REGLAGES = (ReglerLesDevoirs, ReglerUnVassal)
 _DEJA = "votre parole est déjà partie"
 
 
+def points_demandes(monde, intention) -> dict:
+    """réserve → les points que prendra cette loi, avant son dépôt."""
+    loi = intention["loi"]
+    return {_lois.charger_regles().lois[loi].domaine: _lois.cout(monde, intention["maison"], loi)}
+
+
 def deposes(monde, maison, classe) -> list:
     """Les gestes de cette sorte que la maison a déposés pour le tick."""
     return [i for i in monde.intentions_en_attente if isinstance(i, classe) and i.maison == maison]

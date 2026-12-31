@@ -28,6 +28,7 @@ rupture = 30
 cadeau = 10
 conseil = 30
 route = 30
+intrigue = 30
 
 # Au plus tant de cas servis par sorte, les pires d'abord ; leur nombre, lui, est entier.
 [cas]
@@ -111,6 +112,10 @@ gravite = "attention"
 nom = "Promesse rompue"
 gravite = "attention"
 
+[sortes.agent]
+nom = "Agent surpris"
+gravite = "attention"
+
 [sortes.ordre]
 nom = "Un ordre mécontent"
 gravite = "attention"
@@ -169,6 +174,10 @@ gravite = "information"
 
 [sortes.conseil]
 nom = "Conseil"
+gravite = "information"
+
+[sortes.intrigue]
+nom = "Intrigue"
 gravite = "information"
 
 [sortes.mission]

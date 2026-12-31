@@ -166,7 +166,7 @@ class Famille:
     apanages: dict = dataclasses.field(default_factory=dict)
     entrees: dict = dataclasses.field(default_factory=dict)  # maison du joueur que les sources taisent → {nom, culture}
     lois: dict = dataclasses.field(default_factory=dict)  # maison → {loi, chef, depuis} d'une loi changée
-    contestations: dict = dataclasses.field(default_factory=dict)  # maison → {pretendant, depuis}
+    contestations: dict = dataclasses.field(default_factory=dict)  # maison → {pretendant, depuis[, appui]}
     droits: list = dataclasses.field(default_factory=list)  # les revendications nées des siens (`sim.heritage`)
     exiles: tuple = ()  # les identifiants, triés, de qui est parti en exil chez un autre et des enfants qu'il y a
     meneurs: dict = dataclasses.field(default_factory=dict)  # identifiant d'armée → le chef qui la mène

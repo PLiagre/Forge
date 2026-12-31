@@ -67,8 +67,8 @@ namespace Forge.Interface.Tests
 
         // --- Les pages du volet --------------------------------------------------------------------------------------------------------------------
 
-        // Celles du rail, puis celle d'un voisin, celle d'un vassal et celle d'une des siennes.
-        static IEnumerable<Page> Toutes(PagesDuPays pages) => pages.Pages.Append(pages.Regarder(PageServie.PAYS, PartieFigee.MILAN)).Append(pages.Regarder(PageServie.VASSAL, PartieFigee.MOUDON)).Append(pages.Regarder(PageServie.PERSONNE, PartieFigee.BONNE));
+        // Celles du rail, puis celle d'un voisin, ce qu'on tente contre lui, celle d'un vassal et celle d'une des siennes.
+        static IEnumerable<Page> Toutes(PagesDuPays pages) => pages.Pages.Append(pages.Regarder(PageServie.PAYS, PartieFigee.MILAN)).Append(pages.Regarder(PageServie.INTRIGUER, PartieFigee.MILAN)).Append(pages.Regarder(PageServie.VASSAL, PartieFigee.MOUDON)).Append(pages.Regarder(PageServie.PERSONNE, PartieFigee.BONNE));
         static IEnumerable<string> PAGES => Toutes(new PagesDuPays(new EtatDuPays(), new MainDuJoueur())).SelectMany(p => p.Onglets.Select(o => p.Nom + " / " + o.Nom));
         Volet PageNommee(EtatDuPays etat, string nom) { string[] deux = nom.Split(new[] { " / " }, StringSplitOptions.None); var page = Toutes(new PagesDuPays(etat, main)).First(p => p.Nom == deux[0]); return Montrer(page, page.Onglets.ToList().FindIndex(o => o.Nom == deux[1])); }
 
@@ -206,7 +206,7 @@ namespace Forge.Interface.Tests
             Fermer(); Ouvrir(); main.Page = (nom, sujet) => null; volet = Page(etat, PagesDuPays.DIPLOMATIE); Dit(MotsDuPays.EN_LECTURE); main.Page = (nom, sujet) => Lecture<PageServie>.Absent(raison); volet.Recrire(); volet.Afficher(); Dit(TexteDuMonde.Absence(raison)); main.Page = PartieFigee.Page; volet.Recrire(); volet.Afficher(); Dit("paix proposée");
         }
         // Le trésor, le commerce, les dettes, les vassaux, la famille, le conseil, la diplomatie et la page d'un voisin s'écrivent telles que le monde les sert : chaque rangée à son rang, avec ses mots.
-        [TestCase("Économie / Trésor", PageServie.TRESOR, null)] [TestCase("Économie / Commerce", PageServie.COMMERCE, null)] [TestCase("Économie / Dettes", PageServie.DETTES, null)] [TestCase("Diplomatie / Vos affaires", PageServie.AFFAIRES, null)] [TestCase("Diplomatie / Les pays", PageServie.PAYS_DU_MONDE, null)] [TestCase("Un pays / Un pays", PageServie.PAYS, PartieFigee.MILAN)] [TestCase("Pays / Famille", PageServie.FAMILLE, null)] [TestCase("Pays / Conseil", PageServie.CONSEIL, null)] [TestCase("Quelqu'un / Quelqu'un", PageServie.PERSONNE, PartieFigee.BONNE)] [TestCase("Pays / Ordres", PageServie.ORDRES, null)] [TestCase("Pays / Lois", PageServie.LOIS, null)] [TestCase("Terres / Vos vassaux", PageServie.VASSAUX, null)] [TestCase("Un vassal / Un vassal", PageServie.VASSAL, PartieFigee.MOUDON)]
+        [TestCase("Économie / Trésor", PageServie.TRESOR, null)] [TestCase("Économie / Commerce", PageServie.COMMERCE, null)] [TestCase("Économie / Dettes", PageServie.DETTES, null)] [TestCase("Diplomatie / Vos affaires", PageServie.AFFAIRES, null)] [TestCase("Diplomatie / Les pays", PageServie.PAYS_DU_MONDE, null)] [TestCase("Diplomatie / Vos intrigues", PageServie.INTRIGUE, null)] [TestCase("Intriguer / Intriguer", PageServie.INTRIGUER, PartieFigee.MILAN)] [TestCase("Un pays / Un pays", PageServie.PAYS, PartieFigee.MILAN)] [TestCase("Pays / Famille", PageServie.FAMILLE, null)] [TestCase("Pays / Conseil", PageServie.CONSEIL, null)] [TestCase("Quelqu'un / Quelqu'un", PageServie.PERSONNE, PartieFigee.BONNE)] [TestCase("Pays / Ordres", PageServie.ORDRES, null)] [TestCase("Pays / Lois", PageServie.LOIS, null)] [TestCase("Terres / Vos vassaux", PageServie.VASSAUX, null)] [TestCase("Un vassal / Un vassal", PageServie.VASSAL, PartieFigee.MOUDON)]
         public void Une_page_que_le_monde_ecrit_se_lit_telle_quelle(string nom, string servie, string sujet)
         {
             var volet = PageNommee(PartieFigee.Etat(), nom); var p = PartieFigee.Page(servie, sujet).Donnees; var attendues = p.Sections.Where(s => s.Forme != FormeServie.Mesure).SelectMany(s => s.Rangees).ToList(); Assert.That(attendues.Count, Is.GreaterThan(3), "échantillon vide");
@@ -286,11 +286,12 @@ namespace Forge.Interface.Tests
             etat.Lire(Muette()); b.Afficher(Color.blue); Assert.That(b.Ecu.texture, Is.SameAs(Blasons.Uni(Color.blue)), "sans pays connu, l'écu est uni, à la couleur que la carte donne"); Assert.That(b.NomEcrit, Is.EqualTo(BandeauDuMonde.PANNE)); Assert.That(DefautsDeLEcran.Textes(toile).Select(t => t.text), Is.EqualTo(new[] { BandeauDuMonde.PANNE }), "un nombre d'avant reste à l'écran");
         }
 
-        // Une nouvelle trop longue pour une ligne en prend une seconde : elle se lit entière, sa date aussi.
+        // Une nouvelle trop longue pour une ligne en prend deux, ou trois : elle se lit entière, sa date aussi.
         [Test] public void Une_nouvelle_ne_se_coupe_pas()
         {
             const string COURTE = "La famine prend Chambéry", LONGUE = "Fièvre à Chambéry · Puits neuf, rue de la Croix-d'Or · 1 863 malades, 143 morts"; var feuille = new Feuille(SocleInterface.Cadre(toile, "Page", 0, 0, 400, 0), 400); feuille.Commencer(); feuille.Nouvelle("courte", "AlertesEtOrdres/famine", COURTE, "2 mars", new Bulle("Famine", COURTE + "."), null); float une = feuille.Hauteur;
             feuille.Nouvelle("longue", "AlertesEtOrdres/fievre", LONGUE, "30 septembre", new Bulle("Fièvre", LONGUE + "."), null); Assert.That(feuille.Hauteur - une, Is.GreaterThan(une), "la nouvelle longue ne prend pas plus de place"); feuille.Finir(); var ecrits = DefautsDeLEcran.Textes(toile).Select(t => t.text).ToArray(); Assert.That(ecrits, Does.Contain(COURTE).And.Contain(LONGUE).And.Contain("30 septembre")); Assert.That(DefautsDeLEcran.Debordent(toile), Is.Empty);
+            const string NOCES = "Abd al-Rahman ibn Mozni épouse Tazwara, fille du seigneur de la campagne de Matmata, à 127 km au sud"; float deux = feuille.Hauteur - une; feuille.Commencer(); feuille.Nouvelle("noces", "Famille/lignee", NOCES, "30 septembre", new Bulle("Mariage", NOCES + "."), null); feuille.Finir(); Assert.That(feuille.Hauteur, Is.GreaterThan(deux), "la nouvelle de trois lignes n'en a que deux"); Assert.That(DefautsDeLEcran.Debordent(toile), Is.Empty);
             // Ce que la page a mesuré avant ne change pas la largeur d'un bouton : son libellé se lit entier.
             feuille.Commencer(); feuille.Nouvelle("courte", "AlertesEtOrdres/famine", COURTE, "2 mars", new Bulle("Famine", COURTE + "."), null); feuille.Gestes(new Geste("Lever", "AlertesEtOrdres/camp", () => { }, "Une armée.").Avec("Lever 12 262 hommes")); feuille.Finir(); Assert.That(DefautsDeLEcran.Textes(toile).Select(t => t.text), Does.Contain("Lever 12 262 hommes")); Assert.That(DefautsDeLEcran.LibellesCoupes(toile), Is.Empty);
             // La même rangée reprise pour une nouvelle courte revient à une ligne.
@@ -616,7 +617,7 @@ namespace Forge.Interface.Tests
         }
 
         // Les décisions de la partie figée : une guerre qu'on lui déclare, un allié qui l'appelle, la main de sa sœur qu'on lui demande, une paix qu'on lui propose, une famine qui dure, une charte, un vassal qui se révolte, une terre à vendre.
-        static readonly string[] DECISIONS = { "guerre:90", "demande:0", "mariage:0", "offre:0", "evenement:famine:60", "requete:charte:55", "revolte:" + PartieFigee.MOUDON + ":57", "demande:1" };
+        static readonly string[] DECISIONS = { "guerre:90", "demande:0", "mariage:0", "offre:0", "evenement:famine:60", "intrigue:grande-72:53", "requete:charte:55", "revolte:" + PartieFigee.MOUDON + ":57", "demande:1" };
         // Une décision : ses réponses disent ce qu'elles changent ; la touche Entrée n'en choisit aucune ; elle part telle que le monde l'a écrite, ou mène où il le dit ; remise, elle n'envoie rien.
         [TestCaseSource(nameof(DECISIONS))] public void Une_decision_se_tranche_a_la_souris(string cle)
         {

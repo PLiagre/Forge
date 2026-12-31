@@ -458,6 +458,25 @@
     {
       "dimensions": "128x128",
       "fichiers": [
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Intrigue/brouille.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Intrigue/demasque.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Intrigue/droit.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Intrigue/homme.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Intrigue/mecontent.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Intrigue/pretendant.png"
+      ],
+      "id": "icones-intrigue",
+      "raccordable": false,
+      "references_da": [
+        "docs/interface/DA.md",
+        "docs/interface/MATIERES.md"
+      ],
+      "transparent": true,
+      "type": "planche_icones"
+    },
+    {
+      "dimensions": "128x128",
+      "fichiers": [
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Matieres/bois.png",
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Matieres/charbon.png",
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Matieres/cuir.png",

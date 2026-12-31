@@ -1,7 +1,8 @@
 """Vingt ans du monde entier, l'IA comprise, joués une seule fois pour toutes leurs questions.
 
 La partie est celle d'un joueur qui ne fait rien : il a pris Bar, dont le duc a cinquante-cinq ans. Les questions de la
-famille (`sim/famille.py`) d'abord ; celles de la cour s'y ajouteront, sur le même monde.
+famille (`sim/famille.py`) d'abord, puis celles des intrigues (`sim/intrigue.py`) ; celles de la cour s'y ajouteront, sur
+le même monde.
 """
 import collections
 import random
@@ -9,8 +10,9 @@ import random
 import pytest
 
 import sim.constants as c
-from sim import engine, famille as F, famille_ia, heritage as H, ia, jauges, mariage as M
+from sim import engine, famille as F, famille_ia, gestes_d_intrigue as GI, heritage as H, ia, intrigue as N, jauges, mariage as M
 from sim.capitales import toutes_les_maisons_de_l_ia
+from sim.tests.test_vassalite import _ecart
 from sim.world import World
 
 ANNEES = 20
@@ -28,6 +30,8 @@ class _Partie:
         self.chefs_de_depart = {m: lien["personnage"] for m, lien in self.monde.chefs.items()}
         self.suivies = self.monde.famille.suivies
         self.vivants, self.gestes, self.refus, self.chefs_du_joueur = [], collections.Counter(), [], []
+        # Les intrigues commencées par an et par sorte, comment elles ont fini, les réponses, et les guerres nées d'un droit forgé.
+        self.intrigues, self.fins, self.reponses, self.guerres_de_droit = collections.Counter(), collections.Counter(), collections.Counter(), {}
         rng, maisons = random.Random(0), toutes_les_maisons_de_l_ia(self.monde)
         for jour in range(ANNEES * c.CALENDAR_DAYS_PER_YEAR):
             releve = []
@@ -39,11 +43,25 @@ class _Partie:
                     self.gestes[entree["intention"]["type"]] += 1
                     if "refus" in entree:
                         self.refus.append(entree)
+                if entree["intention"]["type"] in GI.CHAMPS:
+                    self._noter_une_intrigue(jour // c.CALENDAR_DAYS_PER_YEAR, entree)
+            self.fins.update((f["sorte"], f["issue"]) for f in self.monde.intrigues.faits if f["tick"] == jour)
+            self.guerres_de_droit |= {g.identifiant: (g.agresseur, g.defenseur, jour) for g in self.monde.guerres
+                                      if g.debut == jour and g.raison is not None and g.raison.source == N.SOURCE}
             chef = self.monde.chefs[JOUEUR]["personnage"]
             if not self.chefs_du_joueur or self.chefs_du_joueur[-1] != chef:
                 self.chefs_du_joueur.append(chef)
             if jour % c.CALENDAR_DAYS_PER_YEAR == 0:
                 self.vivants.append({m: len(F.vivants(self.monde, m)) for m in self.suivies})
+
+    def _noter_une_intrigue(self, annee, entree):
+        quoi, _, laquelle = entree["raison"]["regle"].partition(":")
+        if "refus" in entree:
+            self.refus.append(entree)
+        elif quoi == "elle_intrigue":
+            self.intrigues[annee, laquelle] += 1
+        else:
+            self.reponses[laquelle] += 1
 
     def faits(self, *sortes):
         return [f for f in self.monde.famille.chronique if f["sorte"] in sortes]
@@ -59,7 +77,10 @@ def partie():
     print(f"\nfaits={dict(compte)}\ngestes={dict(jouee.gestes)} refusés={len(jouee.refus)}\n"
           f"vivants par an={[sum(v.values()) for v in jouee.vivants]}\nchefs du joueur={jouee.chefs_du_joueur}\n"
           f"droits={len(jouee.monde.famille.droits)} apanages={len(jouee.monde.famille.apanages)} "
-          f"batailles={len(jouee.monde.batailles)}", flush=True)
+          f"batailles={len(jouee.monde.batailles)}\n"
+          f"intrigues par an={[sum(n for (an, _), n in jouee.intrigues.items() if an == a) for a in range(ANNEES)]}\n"
+          f"intrigues={dict(sum((collections.Counter({s: n}) for (_, s), n in jouee.intrigues.items()), collections.Counter()))}\n"
+          f"fins={dict(jouee.fins)}\nréponses={dict(jouee.reponses)}\nguerres d'un droit forgé={list(jouee.guerres_de_droit.values())}", flush=True)
     return jouee
 
 
@@ -106,6 +127,20 @@ def test_le_joueur_qui_perd_son_chef_continue_avec_l_heritier(partie):
     assert [f["personne"] for f in successions] == partie.chefs_du_joueur[1:]
     regles = jauges.charger_regles()
     assert jauges.competences(monde, JOUEUR, regles) == F.competences(F.gouvernant(monde, JOUEUR), monde.ticks_ecoules, regles)
+
+
+def test_les_princes_intriguent_aboutissent_et_se_font_surprendre(partie):
+    """Chaque sorte d'intrigue est tentée, plus de la moitié aboutissent, quelques-unes sont découvertes et leur victime répond ;
+    aucune pièce n'en naît ni ne s'y perd."""
+    assert {sorte for _an, sorte in partie.intrigues} == set(N.SORTES)
+    par_issue = collections.Counter()
+    for (_sorte, issue), combien in partie.fins.items():
+        par_issue[issue] += combien
+    assert par_issue[N.REUSSIE] > par_issue[N.DECOUVERTE] > 0 and partie.reponses, partie.fins
+    # Un pays intrigue une fois toutes les quelques années : jamais plus d'un sur deux la même année.
+    pays = len(set(partie.suivies))
+    assert max(sum(n for (an, _), n in partie.intrigues.items() if an == a) for a in range(ANNEES)) < pays / 2
+    assert _ecart(partie.monde) == pytest.approx(0, abs=1)
 
 
 def test_l_ia_ne_joue_pas_la_maison_du_joueur(partie):

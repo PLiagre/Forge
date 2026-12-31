@@ -1225,6 +1225,9 @@ def decider_intentions(monde, releve, maisons=None):
         propositions.extend(requetes_ia.decider(guerre_[-1], maisons, choix, pleine, propositions))
         from sim import ordres_ia
         propositions.extend(ordres_ia.decider(guerre_[-1], maisons, choix, pleine, propositions))
+        # Ce qu'elle mène en secret, de ce qui lui reste de points et de pièces.
+        from sim import intrigue_ia
+        propositions.extend(intrigue_ia.decider(guerre_[-1], maisons, choix, pleine, propositions))
         # Les missions que son pays a accomplies, prises le jour de la part, par le même geste que le joueur.
         propositions.extend(_missions_accomplies(guerre_[-1], maisons, choix, pleine))
     # La maisonnée en dernier : les réponses aux demandes en mariage et le chef à la tête de son armée, chaque jour ; les

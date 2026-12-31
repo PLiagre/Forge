@@ -196,6 +196,8 @@ class World:
         lois       : celles que chaque prince a données (`sim.lois.Lois`) ; comme `vassalite`.
         requetes   : celle qui attend la réponse de chaque pays, et quand il a vu les autres (`sim.requetes.Requetes`) ;
                      comme `vassalite`.
+        intrigues  : celle que chaque pays mène en secret, les hommes qu'il a dans d'autres cours, et celles qu'on a
+                     découvertes (`sim.intrigue.Intrigues`) ; comme `vassalite`.
         pertes_kg  : cumul des kilogrammes retirés des greniers, 0 tant qu'aucune perte.
         routes_des_lieux : (cell_id, rang) → route jusqu'au siège du maître.
                      Calculée une fois au chargement, absente de to_dict,
@@ -323,6 +325,7 @@ class World:
         self.ordres = None
         self.lois = None
         self.requetes = None
+        self.intrigues = None
         self.pertes_kg = 0.0
         self.routes_des_lieux = {}
         from sim.convois import TableDus
@@ -537,7 +540,7 @@ class World:
         from sim import monnaie
 
         monnaie.installer(monde)
-        from sim import dette, foncier, lois, marche, negoce, ordres, requetes, vassalite
+        from sim import dette, foncier, intrigue, lois, marche, negoce, ordres, requetes, vassalite
 
         negoce.installer(monde)
         marche.installer(monde)
@@ -547,6 +550,7 @@ class World:
         ordres.installer(monde)
         lois.installer(monde)
         requetes.installer(monde)
+        intrigue.installer(monde)
         # Le marché des terres est l'un des faits dont une promesse dépend : elles sont jugées avec lui.
         from sim.diplomatie import noter_les_promesses_jugees
 
@@ -605,15 +609,17 @@ class World:
         for nom, etat in (("negoce", self.negoce), ("marche", self.marche), ("dettes", self.dettes), ("foncier", self.foncier)):
             if etat is not None:
                 document[nom] = etat.en_document()
-        for nom, etat in (("vassalite", self.vassalite), ("ordres", self.ordres), ("lois", self.lois), ("requetes", self.requetes)):
+        for nom, etat in (("vassalite", self.vassalite), ("ordres", self.ordres), ("lois", self.lois), ("requetes", self.requetes),
+                          ("intrigues", self.intrigues)):
             if etat is not None and (lu := etat.en_document()):
                 document[nom] = lu
         if self.missions:
             document["missions"] = {maison: dict(sorted(prises.items())) for maison, prises in sorted(self.missions.items())}
         from sim.heritage import SOURCE as _famille_de_droit
+        from sim.intrigue import SOURCE as _intrigue
         from sim.missions import SOURCE as _mission
         from sim.vassalite import SOURCE as _hommage
-        gagnes = [r for r in self.revendications if r.raison.source in (_mission, _hommage, _famille_de_droit)]
+        gagnes = [r for r in self.revendications if r.raison.source in (_mission, _hommage, _famille_de_droit, _intrigue)]
         if gagnes:
             document["droits_gagnes"] = [{"maison": r.maison, "cible": r.cible, "raison": r.raison.en_document()} for r in gagnes]
         if self.convois:

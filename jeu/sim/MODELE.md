@@ -55,6 +55,8 @@ part. À chaque tick, dans cet ordre :
    vassal refuse, se révolte ou se calme, et les terres qu'on reprend se paient (« Les vassaux ») ; le même jour,
    l'état des trois ordres se juge et les requêtes s'ouvrent (« Les trois ordres », « Les requêtes »).
    **Requêtes** (`requetes.avancer`) — celle qui est restée sans réponse reçoit celle par défaut.
+   **Intrigues** (`intrigue.avancer`) — chacune vit son mois : elle paie, on la découvre, elle avance ou elle aboutit
+   (« Les intrigues »).
    **Reprise des écritures extérieures** (`repartir_sur_les_lieux`) — avant le
    premier maillon qui lit les lieux, aligne leurs totaux à proportion de leur
    contenu ; aucun partage général après migration.
@@ -2599,7 +2601,7 @@ Le même `valider_liens_familiaux` contrôle le catalogue résolu, la constructi
 
 **Les parts des femmes.** Quand le mort ne laisse ni fils ni petit-fils dans l'ordre des héritiers et qu'aucune femme n'hérite : ses filles puis ses sœurs, vivant par mariage dans une autre maison suivie, au plus `parts_des_femmes_au_plus` (2), par âge. La maison de l'époux reçoit la terre la moins peuplée (un village, dans la cellule du siège) que `mariage.refus_de_la_terre` accepte : elle touche ce que tient son pays, ou elle est à portée de marche de lui, car un héritage peut faire une enclave, ce qu'une dot ne peut pas (chronique `heritage`) ; et, si les têtes des deux pays traitent, sont différentes et sans lien d'hommage, celle de l'époux reçoit une revendication `heritage` sur l'autre, avec ou sans terre reçue.
 
-**La contestation.** Après la succession (hors institution et hors cousin éloigné), les majeurs mâles du sang qui vivent dans la maison, autres que le nouveau chef, dans l'ordre de `succession.ordre` relu pour lui, tirent chacun leur chance : (`base` 0,10 + `par_point` 0,012 × les points de Droit sous le neutre + `mineur` 0,15 si le chef est mineur + `aptitude` 0,15 sous la loi d'aptitude) × 2 pour un ambitieux, × 0,3 pour un loyal, × 0,3 pour un conseiller de la maison, × 0,3 pour qui vient de recevoir un apanage, au plus 0,8. Le premier qui l'emporte est le prétendant : `Famille.contestations[maison] = {pretendant, depuis}`. La contestation s'efface s'il meurt, quitte la maison et ses apanages ou devient chef, et à la succession suivante. La maison tranche par un événement à choix (« Les événements à choix »).
+**La contestation.** Après la succession (hors institution et hors cousin éloigné), les majeurs mâles du sang qui vivent dans la maison, autres que le nouveau chef, dans l'ordre de `succession.ordre` relu pour lui, tirent chacun leur chance : (`base` 0,10 + `par_point` 0,012 × les points de Droit sous le neutre + `mineur` 0,15 si le chef est mineur + `aptitude` 0,15 sous la loi d'aptitude) × 2 pour un ambitieux, × 0,3 pour un loyal, × 0,3 pour un conseiller de la maison, × 0,3 pour qui vient de recevoir un apanage, au plus 0,8. Le premier qui l'emporte est le prétendant : `Famille.contestations[maison] = {pretendant, depuis}`, avec `appui` quand une intrigue l'y a poussé (« Les intrigues »). La contestation s'efface s'il meurt, quitte la maison et ses apanages ou devient chef, et à la succession suivante. La maison tranche par un événement à choix (« Les événements à choix »).
 
 **Les revendications** nées des siens (`pretendant`, `heritage`) sont des `Revendication` de `World.revendications`, de source `famille`, écrites aussi sous `droits_gagnes` dans `to_dict()`. `Famille.droits = [{personne, maison, cible, regle, debut, fin, texte}]` les suit : chaque jour de vie, on retire celles dont la personne est morte ou dont le terme (`annees`, 15) est passé, et elles seules.
 
@@ -3003,6 +3005,9 @@ n'est pas ordinaire non plus.
 
 **Ce qu'un prince paie ou reçoit en répondant à ses gens** (« Les requêtes ») passe de son trésor à une bourse ou à un
 autre trésor, ou l'inverse, sur la ligne `requetes`.
+
+**Les intrigues** paient leurs gens chaque mois sur la ligne `intrigues` (« Les intrigues ») : à la bourse du bourg où siège leur
+cible, ou au trésor du vassal qu'elles soutiennent. Une réparation va du trésor de l'auteur à celui de la victime, sur la même ligne.
 **Le silence d'un prétendant** (« La famille ») quitte le trésor pour la bourse du bourg du siège, sur la ligne `succession`, « Prétendants » : rien ne se perd.
 
 **Une place prise** se pille : un quart de la bourse du bourg et, si le vaincu y siège,
@@ -3216,8 +3221,8 @@ cinq gestes d'une bataille (« La bataille ») suivent la même règle, mais s'a
 file du tick : le jour est arrêté.
 `accomplir_mission` (« Les missions »), `fermer_une_province` (« La peste »), `fixer_impot` et `tenir_la_cour` (« La monnaie et le trésor »), les neuf gestes
 d'économie (`gestes_d_economie.CHAMPS` : « Le négoce », « Le prix du grain », « La dette », « Le marché des terres »)
-, les sept gestes de « L'opinion et les alliances » et les cinq gestes de « Les vassaux »
-(`gestes_d_etat.CHAMPS`) suivent la même règle que la paix et la guerre. Un geste qui coûte des pièces les prend au tick, si le trésor les a encore :
+, les sept gestes de « L'opinion et les alliances », les cinq gestes de « Les vassaux »
+(`gestes_d_etat.CHAMPS`) et les quatre des « Intrigues » suivent la même règle que la paix et la guerre. Un geste qui coûte des pièces les prend au tick, si le trésor les a encore :
 d'ici là, `intentions.pieces_engagees` les garde de la cour, de la solde et des autres gestes.
 Le grain libre d'une maison (`intentions.grain_libre`) retire de son grenier les ouvertures, les réponses
 et les vivres des levées déjà déposés pour le tick : le grenier ne paie jamais deux fois.
@@ -5694,8 +5699,8 @@ sortes vont de la plus grave à la moins grave :
 | gravité | sortes |
 |---|---|
 | `danger` | `siege`, `attaque` (une armée ennemie marche sur un lieu ou s'y tient), `bataille`, `peste`, `famine`, `fievre`, `incendie`, `guerre`, `appel` (un allié attaqué, un protégé), `revolte` (d'un vassal), `perte`, `defaite` |
-| `attention` | `evenement`, `mariage` (une demande attend la réponse de la maison), `maladie` (son chef ou son premier héritier), `sans_heritier`, `menace` (un pays qui convoite une terre et que rien ne retient plus), `vivres`, `grenier` (vide, ou trop bas pour les chantiers ouverts), `reserve`, `dette` (un intérêt impayé, un terme que le trésor ne paiera pas), `refus` (un vassal ne rend plus ses devoirs), `ordre` (la noblesse, les villes ou le clergé, mécontents), `chantier`, `route_perdue` (des marchands évitent le pays), `rupture` (une promesse finie) |
-| `information` | `offre` (une paix proposée), `pacte` (une alliance proposée), `hommage` (le vassal révolté d'un autre s'offre), `terre` (un marché proposé), `deuil` (un mort de la maison), `conseil` (une charge vide, et quelqu'un pour la prendre) |
+| `attention` | `evenement`, `mariage` (une demande attend la réponse de la maison), `maladie` (son chef ou son premier héritier), `sans_heritier`, `menace` (un pays qui convoite une terre et que rien ne retient plus), `agent` (un agent surpris attend la réponse de la maison), `vivres`, `grenier` (vide, ou trop bas pour les chantiers ouverts), `reserve`, `dette` (un intérêt impayé, un terme que le trésor ne paiera pas), `refus` (un vassal ne rend plus ses devoirs), `ordre` (la noblesse, les villes ou le clergé, mécontents), `chantier`, `route_perdue` (des marchands évitent le pays), `rupture` (une promesse finie) |
+| `information` | `offre` (une paix proposée), `pacte` (une alliance proposée), `hommage` (le vassal révolté d'un autre s'offre), `terre` (un marché proposé), `deuil` (un mort de la maison), `conseil` (une charge vide, et quelqu'un pour la prendre), `intrigue` (la sienne a abouti, ou s'est arrêtée) |
 | `bonne` | `mission` (ses buts sont atteints, elle est à prendre), `alliance`, `cadeau`, `naissance`, `route_gagnee`, `victoire`, `prise`, `acheve` |
 
 Chaque sorte présente porte son nombre de cas et les cas eux-mêmes, le plus
@@ -5720,6 +5725,9 @@ comté de Genève » dans une phrase) : ces mots sont la liste `communs`.
 une place prise, une bataille, une paix, un hommage, une mission accomplie, où que ce soit ; un feu, une
 fièvre, une famine, un chantier achevé, chez la maison. `chez_vous` dit si elle
 ou un de ses vassaux y est mêlé. Elles tiennent un an.
+
+**Les nouvelles des intrigues** (`intrigue`, `agent`) : la fin des siennes, l'agent surpris chez elle ou des siens surpris
+ailleurs, le droit qu'un pays retrouve sur une terre et les agents que les autres dénoncent. Le reste ne se dit pas.
 
 **Les nouvelles des familles** viennent de la chronique (« La famille »), lue par
 la fin jusqu'au premier fait d'un an : chez la maison et ses vassaux suivis, les
@@ -5763,7 +5771,7 @@ Une page du pays est écrite par le monde et dessinée par l'écran : la vue n'y
 nombre, ni un mot, ni un refus. `sim/pages.py` en tient le vocabulaire et la lecture ; chaque
 matière a son module (`diplomatie_servie.py`, `tresor_servi.py`, `negoce_servi.py`, `dette_servie.py`, `terres_servies.py`,
 `missions_servies.py`, `vassaux_servis.py`, `ordres_servis.py`, `requetes_servies.py`, `famille_pages.py`,
-`maison_servie.py`, `decisions_servies.py`). Lire une page ne change rien au monde.
+`maison_servie.py`, `intrigue_servie.py`, `decisions_servies.py`). Lire une page ne change rien au monde.
 
 `GET /page?maison=M&nom=N[&sujet=S]` : `{maison, tick, date, page, sujet, titre, icone, ecu,
 sections}`. Les pages : `affaires` (ce qui attend une réponse, les guerres et leurs camps, les
@@ -5778,7 +5786,9 @@ terres), `ordres` (ce que chaque ordre pèse et pense, raison par raison, ce qu'
 `lois` (par domaine, ce qu'elle change, son prix, son refus), `conseil` (par charge, qui la tient et qui pourrait la tenir :
 ce qu'il rapporterait, ses gages, ce que les ordres pensent de lui), `famille` (qui gouverne, qui lui succéderait, les autres,
 ce que donnerait la mort du chef, la loi de succession), `personne` (`sujet`, quelqu'un du monde : ce qu'il est et ce qu'il
-sait faire ; un des siens, qui l'élève et qui il pourrait épouser, trois au plus de ceux qui diraient non), `bandeau` (une rangée par case du haut de l'écran). Une page inconnue, une maison ou un sujet inconnus
+sait faire ; un des siens, qui l'élève et qui il pourrait épouser, trois au plus de ceux qui diraient non), `intrigue` (la vôtre, ce qu'il en reste et ce qu'elle risque, vos hommes, vos droits et ceux
+qu'on a contre vous, où l'on peut intriguer), `intriguer` (`sujet`, un pays : qui mènerait et qui garde sa cour, ce que votre homme y
+voit, chaque intrigue avec ses mois, son prix et son risque), `bandeau` (une rangée par case du haut de l'écran). Une page inconnue, une maison ou un sujet inconnus
 reçoivent 404 ; un paramètre de trop, double ou absent, 400.
 
 - **Une section** : `titre`, `droite` (ce que sa dernière colonne compte), `vide` (ce qu'on y lit
@@ -5799,7 +5809,7 @@ reçoivent 404 ; un paramètre de trop, double ou absent, 400.
 
 `GET /decisions?maison=M` : tout ce que la maison doit trancher, le plus pressé d'abord, sous
 une seule forme : un événement, une requête (« Les requêtes »), une paix proposée, une alliance proposée, un appel aux armes, un marché de
-terre, un mariage proposé (« La famille »), un vassal révolté, l'hommage de celui d'un autre, une guerre qu'on
+terre, un mariage proposé (« La famille »), un agent démasqué (« Les intrigues »), un vassal révolté, l'hommage de celui d'un autre, une guerre qu'on
 vient de lui déclarer. Chacune porte `cle` (l'écran ne l'ouvre qu'une fois),
 `titre`, `dit`, `jours` (ce qu'il reste pour répondre), `sinon` (ce qui se fait sans réponse),
 ses `rangees`, et ses `choix`, `{geste, cases}`, les cases disant ce que la réponse change :
@@ -6418,9 +6428,11 @@ et aucun de ceux de son côté (`raisons.camps`, `raisons.couples`).
 **La raison d'une guerre** (`raisons.raison_de_guerre`), la première qui tient :
 
 1. une revendication de la maison sur ce pays : celle de la table
-   (`revendication`, niveau 1), d'une mission, ou née des siens (`pretendant`,
-   « … réclame … : … soutient son droit » ; `heritage`, « … avait sa part de … » ;
-   niveau 2, « Ce qu'une succession entraîne ») ;
+   (`revendication`, niveau 1), d'une mission, retrouvée par une intrigue
+   (« Les intrigues »), ou née des siens (`pretendant`, « … réclame … : … soutient
+   son droit » ; `heritage`, « … avait sa part de … » ; niveau 2, « Ce qu'une
+   succession entraîne »). Une intrigue découverte donne à sa victime `offense`,
+   qui ne réclame aucune terre ;
 2. `place_perdue` — une place prise à son pays est encore aux mains de ce pays
    (niveau 2) ;
 3. `terre_disputee` — des lieux d'une même cellule obéissent aux deux pays
@@ -7137,10 +7149,14 @@ ce qui en reste, jusqu'à sa borne, et repart pour toute sa durée.
 | `guerre_voisine` | −10 | 10 | 30 | ses voisins |
 | `place_prise`, `terre_cedee` | −20, −15 | 25, 15 | 60, 45 | le pays qui la perd |
 | `conquete_voisine` | −6 | 15 | 48 | les pays qui bordent la terre prise ou cédée |
+| `conquete_de_droit` | −3 | 15 | 24 | les mêmes, quand le preneur réclamait cette terre par son nom |
 | `paix_de_l_empire`, `paix_du_chef` | −10, −30 | 10 | 40, 60 | les autres membres de l'ensemble, et celui qui le mène |
 | `terre_vendue` | 8 | 10 | 24 | les deux pays d'un marché de terre conclu |
 | `banqueroute` | −25 | 12 | 50 | les pays des places qui avaient prêté |
 | `hommage_detourne` | −30 | 10 | 60 | le pays dont un vassal révolté a prêté hommage à un autre |
+| `intrigue_decouverte`, `agent_surpris` | −35, −15 | 10, 5 | 70, 30 | le pays chez qui on intriguait, de qui l'a fait |
+| `intrigue_denoncee` | −8 | 5 | 24 | les voisins de celui qu'on dénonce |
+| `brouille` | −40 | 6 | 60 | deux alliés qu'une intrigue a brouillés, l'un de l'autre |
 
 Un voisin ne s'inquiète pas de ce que fait son allié, son suzerain ou son vassal, ni du sort d'un pays
 qu'il combat.
@@ -7307,8 +7323,8 @@ S'y ajoutent ses souvenirs, qui s'effacent comme ceux d'un pays : `accord` (+40,
 - à −50, ou après deux ans de refus, il se **révolte**. Son prince ne bâtit plus chez lui et n'y améliore rien.
 
 **Un révolté** cherche un autre maître. Au soixantième jour, puis tous les trente jours, il offre son hommage à un
-prince voisin de ses terres, plus fort que lui (`candidats` : les ennemis de son suzerain d'abord, puis par
-Renom) ; une promesse, une trêve ou l'hommage qui lie ce prince au suzerain l'écarte. Le voisin a vingt-cinq
+prince voisin de ses terres, plus fort que lui (`candidats` : les ennemis de son suzerain d'abord, puis ceux dont il
+garde un bon souvenir, puis par Renom) ; une promesse, une trêve ou l'hommage qui lie ce prince au suzerain l'écarte. Le voisin a vingt-cinq
 jours pour répondre (la demande `hommage`). S'il accepte (`changer_de_suzerain`), le vassal passe à lui avec ses
 terres et ses privilèges ; l'ancien suzerain garde pendant vingt ans le droit de le réclamer, une raison de
 guerre, et s'en souvient (`hommage_detourne`) ; les voisins s'inquiètent comme d'une conquête. Si nul ne veut de lui
@@ -7501,6 +7517,86 @@ touche et le temps qu'il dure. Le caractère du chef y ajoute son penchant.
 **Mesuré** (900 jours avec l'IA, graine 0) : 581 requêtes dans 102 pays, toutes répondues par l'IA, six en Savoie ; aucune
 pièce créée ni perdue. La ligue, les villes fermées, l'interdit et les familles qui s'en vont ne viennent qu'à un prince
 dur : l'IA n'en a pas vu en 900 jours, la Savoie menée durement voit ses villes se fermer au 76e jour et la ligue au 226e.
+
+## Les intrigues
+
+`sim/intrigue.py`, `sim/intrigue_ia.py` et `data/intrigue.toml` (niveau 2 : plausible, jamais sourcé). Ce qu'un pays mène en
+secret à la cour d'un autre. Une intrigue est à un pays ; ce qui se trame dans une famille, entre personnes, n'en est pas une.
+
+`World.intrigues` garde l'affaire que chaque pays mène (`affaires`, une au plus), les hommes qu'il a dans d'autres cours
+(`hommes`), les découvertes (`decouvertes`), le jour de la dernière affaire de chacun (`dernieres`) et ce qui a fini depuis cinq
+ans (`faits`). `to_dict()` le porte dès qu'il y a quelque chose. Seuls s'y mêlent les pays qui traitent (« L'opinion et les
+alliances ») ; on n'intrigue pas contre un pays auquel l'hommage lie, mais on le peut contre un allié.
+
+| intrigue | objet | jours | Sceau | florins par mois | risque par mois | ce qu'elle donne |
+|---|---|---|---|---|---|---|
+| `homme` | la cour | 180 | 10 | 2 % | 1 % | un homme à demeure |
+| `droit` | une terre de la cible que le pays touche ou partage | 720 | 30 | 3 % | 1,5 % | une revendication sur cette terre |
+| `brouille` | un allié de la cible | 360 | 25 | 3 % | 3 % | le souvenir `brouille`, de l'un envers l'autre et retour |
+| `mecontent` | un vassal de la cible, pas encore révolté | 360 | 25 | 6 % | 2,5 % | les souvenirs `appui_etranger` envers son suzerain et `faveur` envers le pays |
+| `pretendant` | un majeur du sang : ni un fils ni un petit-fils du chef, ni un loyal | 540 | 35 | 5 % | 3 % | il conteste la succession (« La famille ») |
+
+Les trois dernières demandent un homme à cette cour. Les florins sont une part de ce que rapporte un mois ordinaire
+(`gages.recettes_du_mois`).
+
+**Le devis** (`devis`) se fixe au jour où elle commence, et l'écran le montre avant. Le meilleur en diplomatie de qui gouverne et
+de son chancelier la mène ; le même, en face, garde sa cour ; une cour dont on ne connaît personne vaut 5.
+
+```
+mois   = jours / 30 × (1 − 0,05 × (meneur − 5)) × 0,75 si un homme est à cette cour, un au moins
+risque = risque du mois × borné(1 + 0,12 × (garde − meneur) ; 0,25 ; 2) × 0,75 si un homme est à cette cour
+risque en tout = 1 − (1 − risque)^mois
+```
+
+**Chaque mois**, à la date où elle a commencé (`avancer`) :
+
+1. son objet n'est plus là (la terre a changé de main, l'alliance a fini, l'homme est mort) : elle se ferme sans effet ;
+2. elle paie ses gens (« La monnaie et le trésor ») ; un mois que le trésor ne porte pas est à refaire, et la fin recule d'autant ;
+3. un tirage de `graine_de_la_famille` dit si on la découvre ;
+4. au dernier mois, elle aboutit.
+
+**Un homme à demeure** (trois au plus) coûte 1 % d'un mois de recettes et risque 0,4 % par mois, selon les mêmes talents. Il
+raccourcit et couvre les autres intrigues menées là ; l'écran montre ce qu'il voit de cette cour. Impayé, il s'en va.
+
+**Un droit** est une revendication de source `intrigue`, écrite sous `droits_gagnes`. Elle suit sa terre : au premier jour du
+mois, elle vise qui la tient ; elle s'éteint quand la terre est au pays qui la porte, ou au bout de vingt-cinq ans. Prendre une
+terre qu'on réclamait par son nom inquiète deux fois moins ses voisins (`conquete_de_droit`).
+
+**Un vassal soutenu** offre d'abord son hommage à qui l'a aidé, s'il se révolte (« Les vassaux »). **Un prétendant poussé** porte
+`appui` dans `Famille.contestations` : éconduit, c'est chez ce pays qu'il part demander des armes.
+
+**Découverte**, elle finit sans effet. Un homme surpris ne laisse qu'un souvenir (`agent_surpris`). Pour les autres, l'homme en
+place est perdu, l'auteur perd 8 de Renom, sa victime garde le souvenir `intrigue_decouverte` et reçoit une **offense**, une raison
+de guerre de cinq ans qui ne réclame aucune terre et ne compte pas parmi les revendications. Elle a quarante jours pour dire ce
+qu'elle en fait :
+
+| réponse | ce qu'elle change | quand elle se refuse |
+|---|---|---|
+| `denoncer` (sans réponse) | encore 10 de Renom en moins pour l'auteur, et le souvenir `intrigue_denoncee` chez ses voisins | |
+| `reparation` | trois mois de recettes de l'auteur, un quart de son trésor au plus, vont au trésor de la victime ; l'offense s'efface | en guerre avec lui ; ou si la victime et ses alliés tiennent moins de sept hommes pour dix des siens ; ou s'il n'a rien |
+| `retourner` | 10 de Sceau ; l'agent sert la victime à la cour de son maître pendant cinq ans, sans rien coûter ; l'offense s'efface | un homme y est déjà |
+
+**Les gestes** (`sim/gestes_d_intrigue.py`), par `recevoir_intention` : `mener_une_intrigue` (`maison`, `sorte`, `cible`, `sujet` : un
+`cell_id` pour un droit, sinon une maison ou une personne, `null` pour un homme), `cesser_une_intrigue` (`maison`),
+`rappeler_un_homme` (`maison`, `cible`), `repondre_a_une_intrigue` (`maison`, `coupable`, `reponse`). Le dépôt demande le Sceau et
+trois mois de florins d'avance.
+
+**L'IA** (`intrigue_ia.decider`) y pense un mois par an, et laisse passer quatre ans entre deux intrigues, trois pour un cassant,
+deux pour un ambitieux ; un loyal ou un craintif n'en mène pas. Elle prend la première qui lui servirait : un droit sur la proie que
+seul ce droit manque à attaquer ; puis, là où elle a un homme, la brouille qui romprait une alliance, le vassal que son appui ferait
+se dérober, l'homme du sang ; sinon un homme chez qui la menace ou qu'elle n'aime pas. Elle ne vise ni un allié ni un pays dont elle
+pense du bien, garde 20 de Sceau et six mois de dépenses, et n'en commence pas qui serait découverte plus d'une fois sur deux. Un seul
+pays à la fois vise le joueur, et aucun pendant deux ans après une découverte. Victime, elle répond le lendemain : une réparation si
+on la craint, l'agent retourné par un ambitieux ou un éloquent, sinon elle dénonce ; elle ne demande jamais de pièces au joueur.
+
+**Mesuré** (vingt ans avec l'IA, graine 0, sous un joueur qui ne fait rien) : 192 intrigues dans toute l'Europe, une dizaine par
+an ; aucune la première année, faute de Sceau. 89 placent un homme, 64 soutiennent un vassal, 26 visent un droit, 9 un prétendant,
+4 une brouille. 159 aboutissent. 55 sont découvertes, dont 37 hommes parfois en place depuis des années : quatorze réparations, trois
+dénonciations, un agent retourné. Douze guerres sont nées d'un droit forgé (Castille et Portugal, Serbie et Raguse, l'empereur et ses
+voisins). Aucun geste refusé.
+
+**Niveau 3**, pas simulé : ce que l'homme écrit mot à mot, l'assassinat, le vol de lettres, l'agent double qui trompe son
+nouveau maître.
 
 ## La bataille
 
@@ -8009,3 +8105,7 @@ La loyauté des trois ordres et leurs privilèges sont dans `sim/ordres.py`, d'a
 `sim/ordres_ia.py`, et leurs pages se composent dans `sim/ordres_servis.py`. Les requêtes vivent dans
 `sim/requetes.py`, d'après `data/requetes.toml` ; l'IA y répond par `sim/requetes_ia.py`, et leur fenêtre se compose dans
 `sim/requetes_servies.py`.
+
+Les intrigues vivent dans `sim/intrigue.py`, d'après `data/intrigue.toml` ; leurs quatre gestes se vérifient dans
+`sim/gestes_d_intrigue.py`, l'IA les choisit dans `sim/intrigue_ia.py`, et leurs pages se composent dans
+`sim/intrigue_servie.py`.

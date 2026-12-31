@@ -583,8 +583,8 @@ def prix_du_silence(monde, maison) -> int:
 
 def hote_du_pretendant(lecture, maison) -> str | None:
     """Le prince chez qui un prétendant chassé de cette maison irait : un pays qui traite, de même foi, voisin ou à
-    portée, que ni l'alliance, ni l'hommage, ni un suzerain commun ne lient à elle ; le plus fort de ceux qui l'estiment
-    le moins."""
+    portée, que ni l'alliance, ni l'hommage, ni un suzerain commun ne lient à elle ; celui qui l'a poussé à réclamer, sinon
+    le plus fort de ceux qui l'estiment le moins."""
     from sim import mariage
 
     monde, par_id = lecture.monde, lecture.par_id
@@ -596,7 +596,8 @@ def hote_du_pretendant(lecture, maison) -> str | None:
                if m != ici and _famille.chef_de(monde, m) is not None and mariage.foi(monde, par_id, m) == foi
                and m not in lecture.allies(ici) and not lecture.lies(m, ici) and not lecture.du_meme_suzerain(m, ici)
                and (lecture.se_touchent(m, ici) or lecture.a_portee(m, ici))]
-    return min(princes, key=lambda m: (lecture.opinion(m, ici), -lecture.hommes(m), m), default=None)
+    appui = _famille.famille_de(monde).contestations.get(maison, {}).get("appui")
+    return min(princes, key=lambda m: (m != appui, lecture.opinion(m, ici), -lecture.hommes(m), m), default=None)
 
 
 def refus_du_choix(monde, maison, identifiant, action, libres) -> str | None:

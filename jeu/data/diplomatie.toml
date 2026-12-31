@@ -146,6 +146,13 @@ points = -6
 annees = 15
 au_plus = 48
 
+# Une terre que le preneur réclamait par son nom inquiète moins ceux qui la bordent.
+[souvenirs.conquete_de_droit]
+nom = "Terre reprise de droit"
+points = -3
+annees = 15
+au_plus = 24
+
 # Une guerre entre deux membres du même empire : ses autres membres, puis son chef.
 [souvenirs.paix_de_l_empire]
 nom = "Paix de l'Empire rompue"
@@ -226,6 +233,41 @@ nom = "Vassal débauché"
 points = -30
 annees = 10
 au_plus = 60
+
+# Les intrigues (sim/intrigue.py). Ce que garde un pays de qui intriguait chez lui.
+[souvenirs.intrigue_decouverte]
+nom = "Intrigue découverte"
+points = -35
+annees = 10
+au_plus = 70
+
+# Les voisins d'un pays dont l'intrigue est dénoncée.
+[souvenirs.intrigue_denoncee]
+nom = "Intrigue dénoncée"
+points = -8
+annees = 5
+au_plus = 24
+
+# Un homme pris dans sa cour, qui n'y faisait qu'écouter.
+[souvenirs.agent_surpris]
+nom = "Agent surpris à sa cour"
+points = -15
+annees = 5
+au_plus = 30
+
+# Deux alliés qu'un troisième a brouillés, l'un envers l'autre.
+[souvenirs.brouille]
+nom = "Brouille"
+points = -40
+annees = 6
+au_plus = 60
+
+# Un vassal qu'un prince étranger pousse contre son suzerain.
+[souvenirs.appui_etranger]
+nom = "Un prince étranger le soutient"
+points = -30
+annees = 5
+au_plus = 45
 
 [gestes]
 # Le cadeau : d'autant plus beau que le pays qui le reçoit est peuplé, sans être

@@ -23,8 +23,8 @@ from sim import guerre as _guerre
 from sim.lecture_toml import lire_toml
 from sim.lieux import par_rang
 from sim.model import _NoBadSpatialField
-from sim.raisons import (GuerreInvalide, Lien, Raison, Treve, camps, chaine, couples, index_des_maisons, pays_du_registre,
-                         tete_du_pays)
+from sim.raisons import (REGLE_OFFENSE, GuerreInvalide, Lien, Raison, Treve, camps, chaine, couples, index_des_maisons,
+                         pays_du_registre, tete_du_pays)
 from sim.rencontres import FINIE
 
 _CHEMIN = Path(__file__).parents[1] / "data" / "paix.toml"
@@ -404,9 +404,9 @@ def _refus_du_grain(monde, de, a, termes, disponible, lecteur):
 
 def _peut_quitter(monde, par_id, vassal, preneur) -> bool:
     """Un suzerain venu de `World.liens_des_maisons` se quitte par traité pour le pays qui a contre le
-    vassal une revendication ouverte ; un suzerain du registre ne se quitte pas."""
+    vassal une revendication ouverte ; un suzerain du registre ne se quitte pas. Une offense ne réclame rien."""
     return (par_id[vassal].suzerain is None and preneur not in chaine(monde, par_id, vassal)
-            and any(r.maison == preneur and r.cible == vassal for r in monde.revendications))
+            and any(r.maison == preneur and r.cible == vassal and r.raison.regle != REGLE_OFFENSE for r in monde.revendications))
 
 
 def _refus_de_l_hommage(monde, par_id, de, a, termes, lecteur):

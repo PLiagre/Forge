@@ -17,7 +17,7 @@ import pytest
 
 import sim.constants as c
 from sim import (alertes as A, batiments as B, cite as C, conseil as CS, dette as DE, diplomatie as D, evenements as E, famille as FA, famille_vie as V,
-                 foncier as FO, gages as GA, guerre as G, mariage as M, monnaie as MO, ordres as O, paix as P, peste as X, phrases as F, quartiers as Q, rencontres as R, vassalite as VA)
+                 foncier as FO, gages as GA, guerre as G, intrigue as IN, mariage as M, monnaie as MO, ordres as O, paix as P, peste as X, phrases as F, quartiers as Q, rencontres as R, vassalite as VA)
 from sim.model import ecrire_maitre, ecrire_stock_marchandise
 from sim.noms import noms_depuis_monde
 from sim.pages import document_des_decisions, noms_des_pages
@@ -237,6 +237,11 @@ def _route(monde, venue, quand=JOUR - 4):
     passage.avant, passage.change_le = () if venue else (SAVOIE,), quand
 
 
+def _intrigue_finie(monde, issue, quand=JOUR - 2):
+    """L'homme envoyé à Milan y est, ou y a été pris."""
+    monde.intrigues.faits = [*monde.intrigues.faits, {"tick": quand, "maison": SAVOIE, "cible": MILAN, "sorte": IN.HOMME, "issue": issue}]
+
+
 def _sans(champ, vide):
     return lambda monde: setattr(monde, champ, vide)
 
@@ -307,6 +312,8 @@ CAUSES = [
     ("conseil", _charge_vide, lambda monde: monde.famille.conseils[SAVOIE].update(
         chancelier={"personne": "personne-parent-1", "depuis": 0})),
     ("mariage", _mariage_demande, lambda monde: _mariage_demande(monde, D.REFUSEE)),
+    ("agent", lambda monde: _intrigue_finie(monde, IN.DECOUVERTE), lambda monde: setattr(monde, "ticks_ecoules", JOUR + 28)),
+    ("intrigue", lambda monde: _intrigue_finie(monde, IN.REUSSIE), lambda monde: setattr(monde, "ticks_ecoules", JOUR + 28)),
     ("deuil", _en_deuil, lambda monde: setattr(monde, "ticks_ecoules", JOUR + 10)),
     ("naissance", _nee, lambda monde: setattr(monde, "ticks_ecoules", JOUR + 10)),
 ]
@@ -328,7 +335,7 @@ def test_une_alerte_nait_avec_sa_cause_et_se_tait_avec_elle(calme, noms, sorte, 
     ou = cas.get("vers") or {"ou": None, "quoi": None}
     assert (ou["ou"] == "decision") == (sorte in ("evenement", "offre", "appel", "pacte", "terre", "revolte", "hommage", "mariage"))
     assert (ou["ou"] == "page") == (sorte in ("menace", "rupture", "cadeau", "dette", "route_perdue", "route_gagnee", "mission", "refus",
-                                                   "ordre", "sans_heritier", "maladie", "conseil", "deuil", "naissance"))
+                                                   "ordre", "sans_heritier", "maladie", "conseil", "deuil", "naissance", "agent", "intrigue"))
     assert ou["quoi"] in {"decision": decisions, "page": noms_des_pages(), "volet": ("diplomatie",), None: (None,)}[ou["ou"]]
     lever(calme)
     assert sorte not in _alertes(calme, noms)
@@ -708,6 +715,9 @@ def reponse_figee():
     _charge_vide(monde)
     _malade_le_chef(monde)
     V.mourir(monde, MARIE, "flux")
+    # À Milan, un homme en place, et un autre pris ce matin.
+    _intrigue_finie(monde, IN.REUSSIE)
+    _intrigue_finie(monde, IN.DECOUVERTE, JOUR)
     return json.loads(json.dumps({"tout": A.document_des_alertes(monde, SAVOIE, noms), "calme": A.document_des_alertes(calme, SAVOIE, noms),
                                   "sortes": list(A.SORTES)}))
 
@@ -716,7 +726,7 @@ def test_la_reponse_figee_des_tests_d_unity_est_celle_du_service():
     """Elle se refait par `py -c "from sim.tests.test_alertes import figer; figer()"`, depuis `jeu/`."""
     reponse = reponse_figee()
     assert {"siege", "attaque", "peste", "famine", "incendie", "fievre", "chantier", "offre", "acheve", "appel", "pacte", "menace", "rupture", "revolte", "refus", "hommage",
-            "sans_heritier", "mariage", "maladie", "conseil", "deuil", "naissance"} <= {
+            "sans_heritier", "mariage", "maladie", "conseil", "deuil", "naissance", "agent", "intrigue"} <= {
         a["sorte"] for a in reponse["tout"]["alertes"]}
     assert reponse["calme"]["alertes"] == []
     assert json.loads(FIGEE.read_text(encoding="utf-8")) == reponse

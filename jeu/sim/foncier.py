@@ -275,7 +275,7 @@ def prix_demande(lecture, vendeur, acheteur, cell_id, rachat=False, regles=None)
 
 def _convoite(lecture, acheteur, vendeur, cell_id) -> bool:
     """Vrai pour une terre où l'acheteur tient déjà des lieux, ou sur laquelle il a un droit."""
-    return cell_id in lecture.cellules(acheteur) or (acheteur, vendeur) in lecture.revendications
+    return cell_id in lecture.cellules(acheteur) or lecture.reclame(acheteur, vendeur, cell_id)
 
 
 def valeur_pour(lecture, acheteur, vendeur, cell_id, rachat=False, regles=None) -> Estimation:

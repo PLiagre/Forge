@@ -253,7 +253,7 @@ modificateurs.
 | la famille | marier, élever, nommer au conseil, pardonner, éloigner, arrêter ; changer la loi de succession |
 | la terre et ses gens | fixer la part qu'on prend (l'impôt), ouvrir un grenier, poser un bâtiment dans une province, tracer une route |
 | la guerre | revendiquer, lever, marcher, assiéger, livrer bataille, faire la paix |
-| les voisins | envoyer un cadeau, s'allier, garantir un plus faible, appeler ses alliés ; espionner, brouiller deux alliés |
+| les voisins | envoyer un cadeau, s'allier, garantir un plus faible, appeler ses alliés ; avoir un homme dans une cour, se trouver un droit sur une terre, brouiller deux alliés, soutenir un vassal mécontent ou un prétendant |
 | la bataille | ranger ses troupes, les envoyer, charger, tirer, tenir, se replier |
 | les jauges | dépenser la Plume, le Sceau ou l'Épée pour un geste ; répondre à un événement à choix |
 | l'argent | régler l'impôt et les péages, frapper, emprunter, mettre en gage, dévaluer, acheter une terre |
@@ -345,7 +345,8 @@ Sur la carte, tout tourne autour d'une question : **qui tient quel lieu**.
 - **Les soldats sont des habitants.** Ils quittent leur foyer, mangent en
   marchant, meurent ou reviennent ; leurs morts manquent ensuite aux champs.
 - **Elle a une raison, et une fin.** Une revendication, une place perdue, une
-  terre disputée, un héritage ; puis une paix, avec ses termes.
+  terre disputée, un héritage, une intrigue découverte ; puis une paix, avec ses
+  termes.
 - **On ne reste pas seul sans danger.** Les grands convoitent les petits ; un
   allié, un mariage ou un protecteur tient la menace à distance, et qui grandit
   trop vite ligue ses voisins contre lui (décision 83). Être de l'Empire n'en
