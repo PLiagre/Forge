@@ -100,6 +100,15 @@ def _ne(monde, identifiant, age, maison=SAVOIE, sexe=F.HOMME, talents=(5.0, 5.0,
     return monde.famille.personnes[identifiant]
 
 
+def _conseil_complet(monde, maison=SAVOIE, sexe=F.FEMME):
+    """Trois parents sans talent, sans père ni mère connus, tiennent le conseil : aucune charge n'est à donner, et ils
+    n'ajoutent aucun point au pays."""
+    monde.famille.conseils[maison] = {
+        place: {"personne": _ne(monde, f"personne-parent-{rang}", 30 + rang, maison=maison, sexe=sexe,
+                                talents=(0.0, 0.0, 0.0), prenom=prenom, nom=f"{prenom} de Savoie").id, "depuis": 0}
+        for rang, (place, prenom) in enumerate(zip(F.regles_de_la_famille()["conseil"], ("Aymon", "Humbert", "Pierre")))}
+
+
 def _foyer(monde, maison):
     cid = next(m.cell_id for m in monde.maisons if m.id == maison)
     monde.peste = SimpleNamespace(foyers={cid: Foyer(cid, 0, 10 ** 7, 1, 1, None, None)})
@@ -253,8 +262,10 @@ def test_vingt_ans_de_familles_se_tiennent(vingt_ans, depart):
     assert _incoherences(monde) == []
     assert len({p.id for p in famille.personnes.values()}) == len(famille.personnes)
     # Les petits seigneurs ne laissent ni mort dans la table, sauf les maîtres d'un enfant et ceux qu'un mariage a liés
-    # à une maison suivie, ni chronique.
-    petits = {m.id for m in monde.maisons if m.sorte == "plausible"}
+    # à une maison suivie, ni chronique. Une petite maison passée en apanage a vécu
+    # comme une maison suivie.
+    apanages = {f["chez"] for f in famille.chronique if f["sorte"] == "apanage"}
+    petits = {m.id for m in monde.maisons if m.sorte == "plausible"} - apanages
     maries = {i for f in famille.chronique if f["sorte"] == "mariage" for i in f["couple"]}
     assert not [p for p in famille.personnes.values()
                 if p.maison in petits and p.mort is not None and p.id not in maries | maitres]
@@ -598,6 +609,8 @@ def test_l_ia_confie_l_enfant_par_le_meme_chemin(maisonnee):
     # Marie et les sœurs d'Amédée ne sont élevées par personne : un maître ne leur sert que s'il dépasse leurs talents.
     for identifiant in (MARIE, BONNE, JEANNE):
         _changer(monde, identifiant, talents=(10.0, 10.0, 10.0))
+    # Une charge vide passerait avant l'enfant.
+    _conseil_complet(monde)
     jour = zlib.crc32(SAVOIE.encode("utf-8")) % c.FENETRE_FLUX_TICKS
     monde.ticks_ecoules = c.FENETRE_FLUX_TICKS + jour
     gestes = [g for g in IAF.decider(monde, [], None, True) if g["intention"]["maison"] == SAVOIE]

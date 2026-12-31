@@ -7,7 +7,9 @@ réponse est un geste du dépôt, avec ce qu'elle change écrit à côté ; elle
 import sim.constants as _constantes
 from sim import diplomatie as _diplomatie
 from sim import evenements as _evenements
+from sim import famille as _famille
 from sim import famille_pages as _famille_pages
+from sim import monnaie as _monnaie
 from sim import paix as _paix
 from sim import vassalite as _vassalite
 from sim.diplomatie_servie import (I_ALLIANCE, I_APPEL, I_DEFI, I_GUERRE, I_HOMMES, I_MARCHE, I_NON, I_OPINION, I_OUI, I_TREVE, RIEN,
@@ -26,6 +28,9 @@ from sim.vassaux_servis import hommage_a_trancher, revolte_a_trancher
 # Une guerre qu'on vient de déclarer au pays se présente pendant tant de jours.
 _JOURS_D_UNE_DECLARATION = 10
 I_EVENEMENT, I_SABLIER = "AlertesEtOrdres/evenement", "AlertesEtOrdres/sablier"
+# Ce qu'un choix d'une succession coûte, sous sa clé dans le document : le mot de la ligne et l'icône.
+_PRIX_D_UN_PRETENDANT = (("terre", "Vous donnez", "Cabinet/terres"), ("florins", "Vous payez", "BarreDuPays/tresor"),
+                         ("hote", "Il part chez", I_NON))
 
 
 def _phrase(texte) -> str:
@@ -51,21 +56,43 @@ def _choix_d_un_evenement(c, evenement, choix) -> tuple:
         cases.append(case(texte, ton, icone_de_la_grandeur(effet["grandeur"])))
         duree = f" · {dire_jours(effet['duree_jours'])}" if effet["duree_jours"] else ""
         lignes.append(ligne(effet["grandeur_nom"], texte + duree, ton))
+    du_pretendant = None
+    for cle, mot, image in _PRIX_D_UN_PRETENDANT:
+        prix = choix.get(cle)
+        if not prix:
+            continue
+        dit = _monnaie.dire_florins(prix) if cle == "florins" else prix["nom"]
+        ton = SOURD if cle == "hote" else MAUVAIS
+        cases.append(case(dit if cle == "hote" else f"−{dit}", ton, image))
+        lignes.append(ligne(mot, dit, ton))
+        du_pretendant = image
     icone = I_SABLIER if choix["id"] == evenement["par_defaut"] else "AlertesEtOrdres/grenier" if choix["grenier_kg"] \
-        else "Cabinet/sceau_cire" if choix["modificateurs"] else I_OUI
+        else du_pretendant if du_pretendant else "Cabinet/sceau_cire" if choix["modificateurs"] else I_OUI
     return geste(choix["nom"], icone, {"type": TYPE_REPONDRE_EVENEMENT, "maison": c.maison, "choix": choix["id"]}, libelle=choix["nom"],
                  refus=choix["refus"], infobulle=bulle(choix["nom"], *lignes, phrase=_phrase(choix["dit"]))), cases
 
 
+def _le_pretendant(c, personne) -> list:
+    """Qui réclame : ce qu'il est au chef, son âge, ses compétences et ses traits."""
+    noms = _famille.regles_de_la_famille()["competences"]["noms"]
+    traits = ", ".join(t["nom"] for t in personne["traits"])
+    return [rangee("pretendant", personne["nom"], case(personne["lien"], TITRE), icone="Cabinet/pastille"),
+            rangee("age", "Âge", case(f"{personne['age']} ans"), icone="Grandeurs/berceau"),
+            *(rangee(f"competence:{domaine}", noms[domaine], case(str(valeur)), icone="Cabinet/pastille")
+              for domaine, valeur in personne["competences"].items()),
+            rangee("traits", "Traits", case(traits or "aucun", SOURD), icone="Cabinet/pastille")]
+
+
 def _evenement(c):
-    evenement = _evenements.document_de_l_evenement(c.monde, c.maison)["evenement"]
+    evenement = _evenements.document_de_l_evenement(c.monde, c.maison, c._noms)["evenement"]
     if evenement is None:
         return
     defaut = next(x["nom"] for x in evenement["choix"] if x["id"] == evenement["par_defaut"])
     lieux = [rangee(f"lieu:{cid}:{rang}", c.releve.lieu(cid, rang), icone="Cabinet/bourg", mene=vers(UNE_TERRE, cid))
              for cid, rang in evenement["lieux"]]
     yield decision(f"evenement:{evenement['identifiant']}:{evenement['ouvert']}", evenement["nom"], _phrase(evenement["dit"]),
-                   max(0, (evenement["ferme_au_tick"] - c.tick) * _constantes.TICK_DURATION_DAYS), lieux,
+                   max(0, (evenement["ferme_au_tick"] - c.tick) * _constantes.TICK_DURATION_DAYS),
+                   [*(_le_pretendant(c, evenement["personne"]) if evenement.get("personne") else []), *lieux],
                    [_choix_d_un_evenement(c, evenement, x) for x in evenement["choix"]], icone=I_EVENEMENT, sinon=defaut)
 
 

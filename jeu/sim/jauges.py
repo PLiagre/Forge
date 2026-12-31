@@ -7,12 +7,15 @@ du tick, par :
 
 - les **points** : chaque réserve reçoit la compétence, dans son domaine, de
   qui gouverne la maison (`sim.famille.gouvernant` : le chef majeur, sinon son
-  régent), fois son taux, jusqu'à son plafond ; un pays sans chef connu n'en
-  reçoit pas, et le dit ;
+  régent), plus une part de celle du conseiller qui tient la charge de cette
+  réserve (`sim.conseil`), fois son taux, jusqu'à son plafond ; un pays sans
+  chef connu n'en reçoit pas, et le dit ;
 - les **causes du monde**, lues sur les lieux que le pays tient : un mois de
   famine (plus d'une part de ses lieux affamés) ôte un point de Concorde ;
   chaque ouvrage achevé dans ses bourgs ajoute du Renom, qui s'efface peu à
   peu ;
+- la **succession** (`sim.heritage`) : elle pose le Droit de l'héritier, qui,
+  sous son neutre, se relève chaque mois sous un chef majeur ;
 - son **impôt et sa cour** (`sim.monnaie`) : un niveau lourd use la Concorde,
   un léger la raffermit ; une cour fastueuse ajoute du Renom, une modeste en ôte ;
 - les **gestes** qui les dépensent (`depenser_jauge`), du joueur ou de l'IA,
@@ -32,6 +35,7 @@ import math
 from pathlib import Path
 
 import sim.constants as _constantes
+from sim import conseil as _conseil
 from sim import famille as _famille
 from sim import modificateurs as _modificateurs
 from sim.flux import _jours_de_fenetre
@@ -168,6 +172,21 @@ def competences(monde, maison_id, regles) -> dict | None:
     return None if gouvernant is None else _famille.competences(gouvernant, monde.ticks_ecoules, regles)
 
 
+def gains_du_mois(monde, maison_id, regles) -> tuple:
+    """`(compétences de qui gouverne, réserve → (gain du mois, dont la part du conseil))`, en points. Sans chef connu,
+    `(None, {})` : aucun point."""
+    comp = competences(monde, maison_id, regles)
+    if comp is None:
+        return None, {}
+    apports = _conseil.apports(monde, maison_id, regles)
+    gains = {}
+    for nom, reserve in regles.points.items():
+        du_conseil = apports.get(nom, 0.0)
+        du_chef = comp[reserve["domaine"]] * reserve["par_point_de_competence_par_mois"]
+        gains[nom] = (_conseil.arrondir_les_points(du_chef + du_conseil), du_conseil)
+    return comp, gains
+
+
 def etat_initial(regles) -> dict:
     return {**{nom: j["depart"] for nom, j in regles.jauges.items()},
             **{nom: 0.0 for nom in regles.points}, "ouvrages": 0}
@@ -247,18 +266,18 @@ def mettre_a_jour(monde, regles=None, raisons=None):
     for jour in _jours_de_fenetre(monde):
         affames |= jour.affames
     causes = regles.causes
-    from sim import lois, monnaie, ordres
+    from sim import heritage, lois, monnaie, ordres
+    famille = _famille.famille_de(monde)
+    suivies = set() if famille is None else set(famille.suivies)
     comptes = None if monnaie.monnaie_de(monde) is None else monnaie.charger_regles()
     for maison in sorted(monde.maisons, key=lambda m: m.id):
         valeurs = etat(monde, maison.id, regles)
         avant = dict(valeurs)
-        comp = competences(monde, maison.id, regles)
-        if comp is not None:
-            for nom, reserve in regles.points.items():
-                gain = comp[reserve["domaine"]] * reserve["par_point_de_competence_par_mois"]
-                valeurs[nom] = min(reserve["plafond"], valeurs[nom] + gain)
+        comp, gains = gains_du_mois(monde, maison.id, regles)
+        for nom, (gain, _du_conseil) in gains.items():
+            valeurs[nom] = min(regles.points[nom]["plafond"], _conseil.arrondir_les_points(valeurs[nom] + gain))
         for nom, gain in lois.points_du_mois(monde, maison.id).items():
-            valeurs[nom] = min(regles.points[nom]["plafond"], valeurs[nom] + gain)
+            valeurs[nom] = min(regles.points[nom]["plafond"], _conseil.arrondir_les_points(valeurs[nom] + gain))
         lieux = tenus.get(maison.id, ())
         if lieux:
             part_affamee = sum(cle in affames for cle in lieux) / len(lieux)
@@ -269,6 +288,8 @@ def mettre_a_jour(monde, regles=None, raisons=None):
         valeurs["ouvrages"] = acheves
         renom = valeurs["renom"] * (1 - causes["renom_effacement_par_mois"]) + nouveaux * causes["renom_par_ouvrage"]
         valeurs["renom"] = _borner(regles, "renom", renom)
+        if maison.id in suivies:
+            valeurs["droit"] = heritage.droit_releve(monde, maison.id, valeurs["droit"], regles)
         if comptes is not None:
             _deplacer(regles, valeurs, monnaie.derives_du_mois(monde, maison.id, comptes))
         for derives in (ordres.derives_du_mois(monde, maison.id), lois.derives_du_mois(monde, maison.id)):
@@ -276,6 +297,7 @@ def mettre_a_jour(monde, regles=None, raisons=None):
         _ecrire(monde, maison.id, valeurs, regles)
         if raisons is not None and valeurs != avant:
             raisons[maison.id] = {"avant": avant, "apres": valeurs, "competences": comp,
+                                  "du_conseil": {nom: du_conseil for nom, (_gain, du_conseil) in gains.items()},
                                   "lieux": len(lieux), "affames": sum(cle in affames for cle in lieux)}
     poser_les_modificateurs(monde, regles)
 
@@ -470,6 +492,7 @@ def verifier_amelioration(monde, maison_id, cell_id, regles, gestes=(), cellules
     améliorations) ; leur Plume est engagée, et une cellule redéposée coûte le niveau d'après.
     `depenses` : les points, par réserve, qu'engagent ses autres gestes déjà déposés.
     `registre=False` : la maison et ses terres ont été vérifiées au dépôt ; au tick, on ne les relit pas.
+    `depenses` : les points, par réserve, qu'engagent les autres gestes déjà déposés.
     """
     if not isinstance(maison_id, str) or (registre and not any(m.id == maison_id for m in monde.maisons)):
         return f"maison inconnue ou mal formée : {maison_id!r}"
@@ -530,14 +553,15 @@ def document_des_jauges(monde, maison_id, regles=None) -> dict:
     from sim.intentions import refus_d_une_depense
     regles = charger_regles() if regles is None else regles
     valeurs = etat(monde, maison_id, regles)
-    comp = competences(monde, maison_id, regles)
+    comp, gains = gains_du_mois(monde, maison_id, regles)
     donnees = _modificateurs.charger_donnees()
     noms = donnees.grandeurs
     return {
         "jauges": {nom: {"nom": j["nom"], "dit": j["dit"], "valeur": valeurs[nom], "minimum": j["minimum"],
                          "maximum": j["maximum"], "neutre": j["neutre"]} for nom, j in sorted(regles.jauges.items())},
         "points": {nom: {"nom": p["nom"], "dit": p["dit"], "valeur": valeurs[nom], "plafond": p["plafond"], "domaine": p["domaine"],
-                         "par_mois": None if comp is None else comp[p["domaine"]] * p["par_point_de_competence_par_mois"]}
+                         "par_mois": None if comp is None else gains[nom][0],
+                         "du_conseil": None if comp is None else gains[nom][1]}
                    for nom, p in sorted(regles.points.items())},
         "grandeurs": {g: noms[g].nom for g in sorted({g for j in regles.jauges.values() for g in (j.get("modificateurs") or {})})},
         "competences": comp,

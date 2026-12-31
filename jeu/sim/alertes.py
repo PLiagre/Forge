@@ -4,10 +4,10 @@ Une vue dérivée, lue sur l'état du monde au tick courant : rien ne se stocke,
 sa cause dure, ou quelques jours après un fait d'un jour, puis se tait. Une nouvelle est un fait daté que le monde garde
 déjà : une guerre, une place prise, une bataille, une paix, un hommage, la révolte d'un vassal, une promesse jurée ou
 rompue, un cadeau, une terre vendue, une banqueroute, un feu, une fièvre, la peste, une famine, un chantier achevé, une
-mission accomplie. Un cas que la maison tranche porte la clé de sa décision (`sim/decisions_servies.py`).
+mission accomplie ; dans les familles, une naissance, une mort, un mariage, une succession. Un cas que la maison tranche porte la clé de sa décision (`sim/decisions_servies.py`).
 
 Les seuils, les durées et les noms sont ceux de `data/alertes.toml`. Une maison veille sur ses lieux et sur ceux de ses
-vassaux : la guerre, la famine et la peste s'y signalent partout, le grain et les chantiers chez elle seule.
+vassaux : la guerre, la famine et la peste s'y signalent partout, le grain, les chantiers et les siens chez elle seule.
 """
 import functools
 import math
@@ -17,13 +17,17 @@ from types import SimpleNamespace
 from typing import NamedTuple
 
 import sim.constants as _constantes
-from sim import batiments as _batiments, cite as _cite, diplomatie as _diplomatie, diplomatie_ia as _diplomatie_ia
+from sim import batiments as _batiments, cite as _cite, conseil as _conseil, diplomatie as _diplomatie
+from sim import diplomatie_ia as _diplomatie_ia, famille as _famille, famille_vie as _vie, mariage as _mariage
+from sim import heritage as _heritage
+from sim import succession as _succession
 from sim import dette as _dette, evenements as _evenements, foncier as _foncier, guerre as _guerre
 from sim import missions as _missions, monnaie as _monnaie, negoce_servi, ordres as _ordres
 from sim import paix as _paix, peste as _peste, quartiers as _quartiers, rencontres as _rencontres
 from sim import requetes as _requetes, vassalite as _vassalite
 from sim.chantiers import salaire_journee_kg
 from sim.departs import ration_journaliere, reserve_en_jours
+from sim.famille_servie import dire_le_fait
 from sim.model import lire_stock_marchandise
 from sim.pages import UN_VOLET, UNE_DECISION, UNE_PAGE, VOLET_DE_LA_DIPLOMATIE, vers
 from sim.pays_servis import noms_des_pays_tenus
@@ -43,13 +47,21 @@ VICTOIRE, PRISE, ACHEVE, PESTE = "victoire", "prise", "acheve", "peste"
 APPEL, MENACE, PACTE, RUPTURE, ALLIANCE, CADEAU = "appel", "menace", "pacte", "rupture", "alliance", "cadeau"
 DETTE, TERRE, ROUTE_PERDUE, ROUTE_GAGNEE, MISSION = "dette", "terre", "route_perdue", "route_gagnee", "mission"
 REVOLTE, REFUS, ORDRE = "revolte", "refus", "ordre"
-SORTES = (SIEGE, ATTAQUE, BATAILLE, PESTE, FAMINE, FIEVRE, INCENDIE, GUERRE, APPEL, REVOLTE, PERTE, DEFAITE, EVENEMENT, MENACE,
-          ORDRE, REFUS, DETTE, VIVRES, GRENIER, RESERVE, CHANTIER, ROUTE_PERDUE, PACTE, TERRE, OFFRE, RUPTURE, PAIX, HOMMAGE, MISSION,
-          ALLIANCE, CADEAU, ROUTE_GAGNEE, VICTOIRE, PRISE, ACHEVE)
+SANS_HERITIER, MARIAGE, MALADIE, CONSEIL = "sans_heritier", "mariage", "maladie", "conseil"
+DEUIL, NAISSANCE = "deuil", "naissance"
+SORTES = (SIEGE, ATTAQUE, BATAILLE, PESTE, FAMINE, FIEVRE, INCENDIE, GUERRE, APPEL, REVOLTE, PERTE, DEFAITE, EVENEMENT, MARIAGE,
+          MALADIE, SANS_HERITIER, MENACE, ORDRE, REFUS, DETTE, VIVRES, GRENIER, RESERVE, CHANTIER, ROUTE_PERDUE, PACTE, TERRE, OFFRE, RUPTURE, PAIX, HOMMAGE, DEUIL,
+          CONSEIL, MISSION, ALLIANCE, CADEAU, NAISSANCE, ROUTE_GAGNEE, VICTOIRE, PRISE, ACHEVE)
 _SEUILS = ("reserve_jours", "vivres_jours", "echeance_jours")
 # La route qui vient et celle qui part se signalent aussi longtemps.
 _ROUTE = "route"
-_FAITS_D_UN_JOUR = (INCENDIE, GUERRE, PERTE, DEFAITE, RUPTURE, CADEAU, VICTOIRE, PRISE, ACHEVE, _ROUTE)
+_FAITS_D_UN_JOUR = (INCENDIE, GUERRE, PERTE, DEFAITE, RUPTURE, CADEAU, VICTOIRE, PRISE, ACHEVE, DEUIL, NAISSANCE, _ROUTE)
+# Qui régnerait à défaut d'héritier, par le titre qu'il prendrait (`famille_vie.titre_a_defaut`).
+_A_DEFAUT = {_vie.LOINTAIN: "un cousin éloigné", _vie.FILS: "un fils que personne ne connaît encore"}
+# Ce qu'un fait de la chronique devient parmi les nouvelles ; la majorité et l'enfant mort-né n'en sont pas.
+_NOUVELLES_DES_FAMILLES = {_vie.NAISSANCE: NAISSANCE, _vie.MORT: DEUIL, _vie.SUCCESSION: DEUIL, _mariage.MARIAGE: MARIAGE,
+                           _heritage.APANAGE: TERRE, _heritage.HERITAGE: TERRE, _heritage.RETOUR: TERRE,
+                           _heritage.PRETENDANT: TERRE}
 
 
 class AlertesInvalides(ValueError):
@@ -117,6 +129,26 @@ class _Releve(Releve):
     @functools.cached_property
     def lecture(self):
         return _diplomatie.Lecture(self.monde, self.par_id)
+
+    @functools.cached_property
+    def famille(self):
+        return _famille.famille_de(self.monde)
+
+    @functools.cached_property
+    def chef(self):
+        """Le chef de la maison dans la famille ; None quand le monde n'en a pas."""
+        return None if self.famille is None else _famille.chef_de(self.monde, self.maison)
+
+    @functools.cached_property
+    def heritiers(self) -> list:
+        return [] if self.chef is None else [self.famille.personnes[i] for i, _titre in _succession.ordre(self.monde, self.maison)]
+
+    def faits_de_famille(self, jours):
+        """La chronique lue par la fin, où sont les jours récents, jusqu'au premier fait de `jours` jours ou plus."""
+        for fait in reversed(() if self.famille is None else self.famille.chronique):
+            if self.il_y_a(fait["tick"]) >= jours:
+                return
+            yield fait
 
     def prend(self, prise) -> str:
         """« Les Ottomans prennent Constantinople à Byzance » ; une ville qui portait le nom de son maître ne se dit pas deux fois."""
@@ -400,7 +432,7 @@ def _places(r):
 
 
 def _evenement(r):
-    evenement = _evenements.document_de_l_evenement(r.monde, r.maison)["evenement"]
+    evenement = _evenements.document_de_l_evenement(r.monde, r.maison, r.noms)["evenement"]
     if evenement is not None:
         jours = (evenement["ferme_au_tick"] - r.tick) * _constantes.TICK_DURATION_DAYS
         lieu = evenement["lieux"][0] if evenement["lieux"] else (None, None)
@@ -508,9 +540,82 @@ def _missions_a_prendre(r):
                             tri=mission.ligne, vers=vers(UNE_PAGE, _missions.PAGE))
 
 
+def _sans_heritier(r):
+    """La maison que personne des siens ne peut reprendre ; une institution élit son chef et n'en manque pas."""
+    if r.chef is None or r.heritiers or _succession.loi(r.monde, r.maison) == _succession.ELECTION:
+        return
+    a_defaut = _A_DEFAUT.get(_vie.titre_a_defaut(r.monde, r.par_id[r.maison]))
+    if a_defaut is not None:
+        yield SANS_HERITIER, _cas(f"{SANS_HERITIER}:{r.chef.id}", f"{r.chef.nom} n'a pas d'héritier : à sa mort, {a_defaut} régnera",
+                                  r.chef.nom, a_defaut, *r.siege(r.maison))
+
+
+def _mariages_demandes(r):
+    """Les demandes en mariage qui attendent la réponse de la maison."""
+    for demande in () if r.famille is None else r.famille.demandes:
+        if demande.a != r.maison or demande.etat != _diplomatie.EN_ATTENTE:
+            continue
+        nom, personnes = r.nom(demande.de), r.famille.personnes
+        jours = _famille.regles_de_la_famille()["mariage"]["jours_pour_repondre"] - r.il_y_a(demande.tick)
+        dit = (f"{sujet(nom)} {accorde(nom, 'propose', 'proposent')} un mariage, {personnes[demande.personne].nom} et "
+               f"{personnes[demande.parti].nom} : {_delai(jours)} pour répondre")
+        yield MARIAGE, _cas(f"{MARIAGE}:{demande.identifiant}", dit, nom, _delai(jours), *r.siege(demande.de), demande.tick,
+                            jours, vers=vers(UNE_DECISION, f"{MARIAGE}:{demande.identifiant}"))
+
+
+def _maladies(r):
+    """Le chef et son premier héritier quand un mal les tient."""
+    if r.chef is None:
+        return
+    premier = r.heritiers[0] if r.heritiers else None
+    for rang, individu in enumerate((r.chef, premier)):
+        if individu is None or individu.mal is None:
+            continue
+        femme = individu.sexe == _famille.FEMME
+        qui = ("première héritière" if femme else "premier héritier") if rang else "à la tête de la maison"
+        mal, jours = _famille.regles_de_la_famille()["maux"][individu.mal]["nom"], r.il_y_a(individu.mal_depuis)
+        yield MALADIE, _cas(f"{MALADIE}:{individu.id}:{individu.mal_depuis}",
+                            f"{individu.nom}, {qui}, est malade : {mal.lower()}, {_depuis(jours)}", individu.nom, mal,
+                            *r.siege(r.maison), individu.mal_depuis, rang)
+
+
+def _charges_vides(r):
+    """Chaque charge sans titulaire, quand la maison a quelqu'un à y mettre."""
+    if r.chef is None:
+        return
+    titulaires, fiches = _conseil.titulaires(r.monde, r.maison), _famille.regles_de_la_famille()["conseil"]
+    if len(titulaires) == len(fiches) or not _conseil.libres(r.monde, r.maison):
+        return
+    for rang, (place, fiche) in enumerate(fiches.items()):
+        if place not in titulaires:
+            yield CONSEIL, _cas(f"{CONSEIL}:{place}", f"Votre conseil n'a pas de {fiche['nom'].lower()}", fiche["nom"],
+                                "charge vide", *r.siege(r.maison), tri=rang)
+
+
+def _deuils_et_naissances(r):
+    """Les morts et les naissances de la maison, quelques jours ; la mort du chef dit qui lui succède."""
+    successions = {}
+    for fait in r.faits_de_famille(max(r.regles.jours[DEUIL], r.regles.jours[NAISSANCE])):
+        if fait["maison"] != r.maison:
+            continue
+        # La succession suit la mort dans la chronique : lue par la fin, elle vient d'abord.
+        if fait["sorte"] == _vie.SUCCESSION:
+            successions[fait["autre"]] = fait
+        sorte = {_vie.MORT: DEUIL, _vie.NAISSANCE: NAISSANCE}.get(fait["sorte"])
+        if sorte is None or not r.recent(sorte, fait["tick"]):
+            continue
+        dit = dire_le_fait(r.famille, fait)
+        if fait["personne"] in successions:
+            dit = f"{dit} {dire_le_fait(r.famille, successions[fait['personne']])}"
+        nom, jours = r.famille.personnes[fait["personne"]].nom, r.il_y_a(fait["tick"])
+        yield sorte, _cas(f"{sorte}:{fait['personne']}", dit.removesuffix("."), nom, _il_y_a(jours), *r.siege(r.maison),
+                          fait["tick"], jours)
+
+
 _LECTEURS = (_sieges, _attaques, _batailles, _famines, _pestes, _malheurs_des_villes, _guerres, _demandes, _vassaux, _ordres_mecontents, _places, _evenement, _requete,
              _menaces, _ruptures, _cadeaux, _dettes, _routes_des_marchands, _grenier_et_vivres, _chantiers_arretes, _offres,
-             _missions_a_prendre, _acheves)
+             _missions_a_prendre, _acheves, _mariages_demandes, _maladies, _sans_heritier, _charges_vides,
+             _deuils_et_naissances)
 
 
 def _alertes(r) -> list:
@@ -569,6 +674,7 @@ def _faits(r):
         yield _Fait(tick, CADEAU, f"{CADEAU}:{pays}:{tick}", dit, *r.siege(pays), True)
     yield from _faits_d_argent(r)
     yield from _faits_des_vassaux(r)
+    yield from _faits_des_familles(r)
     for paix in getattr(monde, "paix", ()):
         agresseur, defenseur = paix["guerre"]["agresseur"], paix["guerre"]["defenseur"]
         fiche = r.par_id.get(defenseur)
@@ -634,6 +740,44 @@ def _faits_des_vassaux(r):
         if fait["issue"] != _vassalite.RENTRE and fait["vassal"] in r.par_id:
             yield _Fait(fait["tick"], HOMMAGE, f"{HOMMAGE}:{fait['vassal']}:{fait['tick']}", _dire_le_depart(r, fait), *r.siege(fait["vassal"]),
                         any(r.est_des_miens(m) for m in (fait["suzerain"], fait["nouveau"]) if m is not None))
+
+
+def _a_ete_chef(r, maison, personne) -> bool:
+    """La personne tient la maison, ou la tenait avant le chef d'aujourd'hui."""
+    chef = _famille.chef_de(r.monde, maison)
+    return (chef is not None and chef.id == personne) or r.famille.regnes.get(maison, {}).get("avant") == personne
+
+
+def _faits_des_familles(r):
+    """Ce que la chronique raconte : tout chez la maison et ses vassaux ; ailleurs, la succession d'un chef de pays et le
+    mariage d'un chef. Un mariage noté dans les deux maisons ne fait qu'une nouvelle."""
+    noces, apports = {}, set()
+    for fait in r.faits_de_famille(r.regles.nouvelles["jours"]):
+        sorte, maison = _NOUVELLES_DES_FAMILLES.get(fait["sorte"]), fait["maison"]
+        if sorte is None:
+            continue
+        chez_vous = r.est_des_miens(maison)
+        de_pays = fait["sorte"] == _vie.SUCCESSION and maison in r.pays
+        if not (chez_vous or de_pays or (sorte == MARIAGE and _a_ete_chef(r, maison, fait["personne"]))):
+            continue
+        dit = dire_le_fait(r.famille, fait).removesuffix(".")
+        if sorte == MARIAGE:
+            cle = f"{sorte}:{':'.join(fait['couple'])}:{fait['tick']}"
+        else:
+            cle = f"{sorte}:{fait['sorte']}:{fait['personne']}:{fait['tick']}"
+            if not chez_vous:
+                dit = f"{sujet(r.nom(maison))} : {dit}"
+        nouvelle = _Fait(fait["tick"], sorte, cle, dit, *r.siege(maison), chez_vous)
+        if fait["sorte"] == _heritage.HERITAGE:
+            # Noté dans la maison qui donne et dans celle qui reçoit : une seule nouvelle.
+            if cle not in apports:
+                apports.add(cle)
+                yield nouvelle
+        elif sorte != MARIAGE:
+            yield nouvelle
+        elif chez_vous or cle not in noces:
+            noces[cle] = nouvelle
+    yield from noces.values()
 
 
 def _faits_d_argent(r):

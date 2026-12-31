@@ -180,6 +180,28 @@
    {
     "cas": [
      {
+      "cell_id": 10466,
+      "cle": "mariage:0",
+      "depuis": 51,
+      "dit": "Milan propose un mariage, Gabriele Maria Visconti et Bonne de Savoie : 21 jours pour répondre",
+      "lieu": "Milan",
+      "mesure": "21 jours",
+      "rang": 0,
+      "vers": {
+       "ou": "decision",
+       "quoi": "mariage:0",
+       "sujet": null
+      }
+     }
+    ],
+    "gravite": "attention",
+    "nom": "Mariage",
+    "nombre": 1,
+    "sorte": "mariage"
+   },
+   {
+    "cas": [
+     {
       "cell_id": 10433,
       "cle": "ordre:villes:mecontent:45",
       "depuis": 45,
@@ -18375,6 +18397,7 @@
     "epee": {
      "dit": "combattre",
      "domaine": "guerre",
+     "du_conseil": 0.0,
      "nom": "Épée",
      "par_mois": 3.5,
      "plafond": 999,
@@ -18383,6 +18406,7 @@
     "plume": {
      "dit": "administrer",
      "domaine": "gestion",
+     "du_conseil": 0.0,
      "nom": "Plume",
      "par_mois": 5.0,
      "plafond": 999,
@@ -18391,6 +18415,7 @@
     "sceau": {
      "dit": "traiter",
      "domaine": "diplomatie",
+     "du_conseil": 0.0,
      "nom": "Sceau",
      "par_mois": 2.0,
      "plafond": 999,

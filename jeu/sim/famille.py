@@ -11,6 +11,7 @@ Une personne morte dont la date n'est pas sue porte `mort = MORT_SANS_DATE`.
 
 `sim.personnages` s'importe dans les fonctions : ce module se lit depuis la boucle du tick, qu'il importe à son tour.
 """
+import copy
 import dataclasses
 import datetime
 import functools
@@ -36,6 +37,7 @@ HISTORIQUE, PLAUSIBLE = "historique", "plausible"
 ESTIMEE = "estimee"
 VIVANTE = "vivante"
 BATARD = "batard"
+_LOI_PAR_DEFAUT = "males"
 INSTITUTION = "institution"
 MORT_SANS_DATE = -1  # mort avant 1400, à une date que les données ne disent pas
 GRAINE_DE_1400 = 1400  # la graine des tirages du monde de départ : la même dans toutes les parties
@@ -60,11 +62,19 @@ _LOIS_ATTENDUES = ("males", "ainesse", "partage", "aptitude", "election")
 _TITRES_DU_REGNE = ("fondateur", "lointain", "elu")
 _CHAMPS_DES_REGLES = ("ages", "familles_plausibles", "naissances_estimees", "mariage", "competences", "traits",
                       "conseil", "lois", "charges", "titres", "titres_du_regne", "vie", "maux", "naissances", "education",
-                      "inconnus", "poids_du_mariage")
+                      "inconnus", "poids_du_mariage", "regles_du_conseil", "succession")
 # Ce que pèse une demande en mariage : chaque poids qui fait une ligne a son nom, les bornes non.
 _RAISONS_D_UN_MARIAGE = ("engagement", "opinion", "rang", "epoux_chef", "epoux_heritier", "age", "dot_recue", "dot_donnee",
                          "sans_dot")
 _BORNES_D_UN_MARIAGE = ("ecart_libre", "dot_au_plus")
+# La table `succession` : ses nombres, ses sous-tables, et les titres auxquels le Droit se lit.
+_NOMBRES_D_UNE_SUCCESSION = ("part_du_droit_ancien", "mineur", "femme", "droit_par_mois", "freres_au_plus",
+                             "part_d_une_terre", "parts_des_femmes_au_plus")
+_TABLES_D_UNE_SUCCESSION = ("droit", "contestation", "pretendant", "changer_la_loi")
+_TITRES_DU_DROIT = ("fils", "petit_enfant", "frere", "neveu", "parent", "lointain", "elu")
+_CONTESTATION = ("base", "par_point", "mineur", "aptitude", "ambitieux", "loyal", "conseiller", "apanage", "au_plus")
+_PRETENDANT = ("mois_de_recettes", "florins_au_moins", "annees", "ia_terres", "ia_tresor")
+_CHANGER_LA_LOI = ("plume", "droit", "annees_de_regne", "ia_droit")
 _EFFETS_DES_TRAITS = ("mortalite", "fecondite")  # les facteurs qu'un trait peut porter
 _CHAMPS_D_UN_MAL = {"nom", "dit", "poids", "ages", "guerison", "mort", "affaiblit"}
 _CHAMPS_DES_DONNEES = {"date", "fidelite", "maisons", "femmes", "batards", "sans_famille", "liens", "unions",
@@ -138,25 +148,43 @@ class Famille:
     personnes: dict  # id → Personne
     membres: dict  # maison → ids triés des vivants qui y vivent
     suivies: tuple  # les maisons dont la famille entière vit
-    conseils: dict  # maison → {place: id}
+    conseils: dict  # maison → {place: {"personne": id, "depuis": tick}} (`sim.conseil`)
     chronique: list
     jour: int | None = None  # le dernier tick dont la vie est jouée
     regnes: dict = dataclasses.field(default_factory=dict)  # maison → {depuis, titre, avant} du chef qui a succédé
     nes: int = 0  # les personnes venues au monde depuis 1400, pour leur identifiant
     demandes: list = dataclasses.field(default_factory=list)  # les demandes en mariage (`sim.mariage`)
     demandes_deposees: int = 0  # leur nombre depuis 1400, pour leur identifiant
+    # Les petites maisons qu'un cadet a reçues : maison → {tronc, cell_id, rangs, autres, nom, culture, terre, depuis}.
+    apanages: dict = dataclasses.field(default_factory=dict)
+    entrees: dict = dataclasses.field(default_factory=dict)  # maison du joueur que les sources taisent → {nom, culture}
+    lois: dict = dataclasses.field(default_factory=dict)  # maison → {loi, chef, depuis} d'une loi changée
+    contestations: dict = dataclasses.field(default_factory=dict)  # maison → {pretendant, depuis}
+    droits: list = dataclasses.field(default_factory=list)  # les revendications nées des siens (`sim.heritage`)
+    exiles: tuple = ()  # les identifiants, triés, de qui est parti en exil chez un autre et des enfants qu'il y a
 
     def en_document(self) -> dict:
-        return {"personnes": {i: self.personnes[i].en_document() for i in sorted(self.personnes)},
+        document = {"personnes": {i: self.personnes[i].en_document() for i in sorted(self.personnes)},
                 "membres": {m: list(ids) for m, ids in sorted(self.membres.items())},
                 "suivies": list(self.suivies),
-                "conseils": {m: dict(sorted(places.items())) for m, places in sorted(self.conseils.items())},
+                "conseils": {m: {place: dict(tenue) for place, tenue in sorted(places.items())}
+                             for m, places in sorted(self.conseils.items())},
                 "chronique": [dict(ligne) for ligne in self.chronique],
                 "jour": self.jour,
                 "regnes": {m: dict(regne) for m, regne in sorted(self.regnes.items())},
                 "nes": self.nes,
                 "demandes": [demande.en_document() for demande in self.demandes],
                 "demandes_deposees": self.demandes_deposees}
+        # Ce que rien n'a encore fait naître ne s'écrit pas.
+        for champ in ("apanages", "entrees", "lois", "contestations"):
+            table = getattr(self, champ)
+            if table:
+                document[champ] = {m: copy.deepcopy(ligne) for m, ligne in sorted(table.items())}
+        if self.droits:
+            document["droits"] = [dict(droit) for droit in self.droits]
+        if self.exiles:
+            document["exiles"] = list(self.exiles)
+        return document
 
 
 def ecrire(famille, personne):
@@ -282,6 +310,53 @@ def _lire_la_vie(document):
         _exiger(_bornes(document["inconnus"].get(champ)), f"inconnus.{champ}")
 
 
+def _lire_le_conseil(document):
+    """La part du conseiller, la garde d'une charge, les candidats proposés et les seuils de l'IA."""
+    conseil = document["regles_du_conseil"]
+    _exiger(_part(conseil.get("part")), "regles_du_conseil.part")
+    for champ in ("jours_avant_de_reprendre", "candidats_au_plus", "ia_au_moins", "ia_ecart_pour_remplacer"):
+        _exiger(_entier(conseil.get(champ)) and conseil[champ] > 0, f"regles_du_conseil.{champ}")
+
+
+def _lire_la_succession(document):
+    """Le Droit de l'héritier, le partage, la contestation, le prétendant et la loi qu'on change."""
+    succession, traits = document["succession"], document["traits"]
+    champs = {*_NOMBRES_D_UNE_SUCCESSION, *_TABLES_D_UNE_SUCCESSION}
+    _exiger(set(succession) == champs, f"succession.{min(set(succession) ^ champs, default='')}")
+    for champ in ("part_du_droit_ancien", "part_d_une_terre"):
+        _exiger(_part(succession[champ]), f"succession.{champ}")
+    for champ in ("mineur", "femme"):
+        _exiger(_nombre(succession[champ]), f"succession.{champ}")
+    _exiger(_nombre(succession["droit_par_mois"]) and succession["droit_par_mois"] >= 0, "succession.droit_par_mois")
+    for champ in ("freres_au_plus", "parts_des_femmes_au_plus"):
+        _exiger(_entier(succession[champ]), f"succession.{champ}")
+    for table, attendus in (("droit", _TITRES_DU_DROIT), ("contestation", _CONTESTATION), ("pretendant", _PRETENDANT),
+                            ("changer_la_loi", _CHANGER_LA_LOI)):
+        lue = succession[table]
+        _exiger(isinstance(lue, dict) and set(lue) == set(attendus),
+                f"succession.{table}.{min(set(lue) ^ set(attendus), default='')}")
+        for champ in attendus:
+            _exiger(_nombre(lue[champ]), f"succession.{table}.{champ}")
+    for champ in _TITRES_DU_DROIT:
+        _exiger(succession["droit"][champ] >= 0, f"succession.droit.{champ}")
+    contestation = succession["contestation"]
+    for champ in _CONTESTATION:
+        _exiger(contestation[champ] >= 0, f"succession.contestation.{champ}")
+    for champ in ("base", "au_plus"):
+        _exiger(_part(contestation[champ]), f"succession.contestation.{champ}")
+    for trait in ("ambitieux", "loyal"):
+        _exiger(trait in traits, f"succession.contestation.{trait}")
+    pretendant = succession["pretendant"]
+    for champ in ("mois_de_recettes", "ia_tresor"):
+        _exiger(pretendant[champ] >= 0, f"succession.pretendant.{champ}")
+    for champ in ("florins_au_moins", "annees", "ia_terres"):
+        _exiger(_entier(pretendant[champ]) and pretendant[champ] > 0, f"succession.pretendant.{champ}")
+    loi = succession["changer_la_loi"]
+    _exiger(loi["plume"] > 0, "succession.changer_la_loi.plume")
+    _exiger(loi["droit"] <= 0, "succession.changer_la_loi.droit")
+    _exiger(_entier(loi["annees_de_regne"]), "succession.changer_la_loi.annees_de_regne")
+
+
 def lire_regles(document) -> dict:
     """Valide les règles déjà lues et les rend telles quelles."""
     _exiger(set(document) == set(_CHAMPS_DES_REGLES), "famille.toml : ses tables")
@@ -327,6 +402,8 @@ def lire_regles(document) -> dict:
     _exiger(set(regne) == set(_TITRES_DU_REGNE) and all(map(_accords, regne.values())), "titres_du_regne")
     _lire_la_vie(document)
     _lire_le_mariage(document)
+    _lire_le_conseil(document)
+    _lire_la_succession(document)
     return document
 
 
@@ -569,9 +646,25 @@ def _traits(identifiant, batard, talents, domaines, regles) -> tuple:
     return tuple(traits)
 
 
+def fiche_de_famille(famille, maison) -> dict | None:
+    """`{nom, culture, loi}` d'une maison dont la famille vit : celle des sources, celle qu'un apanage tient de son tronc ou
+    celle de la maison qu'un joueur a prise, sa loi changée comprise ; None pour les autres."""
+    fiche = donnees_de_1400()["maisons"].get(maison)
+    if fiche is None and famille is not None:
+        recue = famille.apanages.get(maison) or famille.entrees.get(maison)
+        if recue is not None:
+            fiche = {"nom": recue["nom"], "culture": recue["culture"], "loi": _LOI_PAR_DEFAUT}
+    changee = None if famille is None else famille.lois.get(maison)
+    return fiche if fiche is None or changee is None else {**fiche, "loi": changee["loi"]}
+
+
 def nom_d_enfant(donnees, maison, sexe, prenom, pere) -> str:
     """Le nom qu'on porte dans une maison de `familles-1400.json` : son nom de famille, sinon l'usage de sa culture."""
-    fiche = donnees["maisons"][maison]
+    return nom_selon(donnees["maisons"][maison], sexe, prenom, pere)
+
+
+def nom_selon(fiche, sexe, prenom, pere) -> str:
+    """De même, d'après la fiche d'une maison (`fiche_de_famille`)."""
     if fiche["nom"] is not None:
         return f"{prenom} {fiche['nom']}"
     if fiche["culture"] in _CULTURES_TURQUES:
@@ -582,11 +675,11 @@ def nom_d_enfant(donnees, maison, sexe, prenom, pere) -> str:
 
 
 class _Installation:
-    """Ce que l'installation lit pour faire naître les personnes d'une famille."""
+    """Ce que l'installation lit pour faire naître les personnes d'une famille, au tick `tick`."""
 
-    def __init__(self, donnees, regles, jauges):
-        self.donnees, self.regles, self.jauges = donnees, regles, jauges
-        self.famille = Famille({}, {}, (), {}, [])
+    def __init__(self, donnees, regles, jauges, famille=None, tick=0):
+        self.donnees, self.regles, self.jauges, self.tick = donnees, regles, jauges, tick
+        self.famille = Famille({}, {}, (), {}, []) if famille is None else famille
 
     def personne(self, identifiant, nom, maison, nee, sexe, naissance, precision, origine, pere=None, mere=None,
                  conjoints=(), batard=False, mort=None, prenom=None):
@@ -610,14 +703,14 @@ class _Installation:
         if chef.sexe != HOMME or maison in self.donnees["sans_famille"]:
             return
         seul = famille.membres.get(maison) == (chef_id,)
-        adulte = annees_entre(chef.naissance, 0) >= regles["age_du_chef_marie"]
+        adulte = annees_entre(chef.naissance, self.tick) >= regles["age_du_chef_marie"]
         inventer = etat["enfants"] == "lacune" if etat else not enfants_connus
         epouse = famille.personnes[chef.conjoints[0]] if chef.conjoints else None
         if (epouse is None and adulte and not (etat and etat["conjoints"] == "veuvage")
                 and tirage(GRAINE_DE_1400, "marie", maison) < regles["part_des_chefs_maries"]):
             identifiant = f"personne-{maison}-epouse"
             naissance = min(chef.naissance + _annees(regles["ecart_d_age_des_epoux"]),
-                            -_annees(self.regles["ages"]["mariage_fille"]))
+                            self.tick - _annees(self.regles["ages"]["mariage_fille"]))
             prenom = self.prenom(maison, FEMME, (), identifiant)
             epouse = self.personne(identifiant, prenom, maison, None, FEMME, naissance, ESTIMEE, PLAUSIBLE,
                                    conjoints=(chef_id,), prenom=prenom)
@@ -638,7 +731,7 @@ class _Installation:
             identifiant = f"personne-{maison}-enfant-{rang + 1}"
             age = regles["age_du_premier_enfant"] + rang * regles["annees_entre_enfants"]
             naissance = pere.naissance + _annees(age) + _entre(0, _annees(1) - 1, "naissance", identifiant)
-            if naissance >= 0:
+            if naissance >= self.tick:
                 break
             if not AGE_MATERNEL_MIN <= annees_entre(mere.naissance, naissance) <= limite:
                 continue
@@ -656,7 +749,7 @@ class _Installation:
 
         ecart = self.regles["naissances_estimees"]["ecart_parent_enfant"]
         identifiant = f"personne-{maison}-frere"
-        naissance = min(MORT_SANS_DATE, chef.naissance + _entre(
+        naissance = min(self.tick + MORT_SANS_DATE, chef.naissance + _entre(
             _annees(1), _annees(self.regles["familles_plausibles"]["annees_entre_freres"]), "naissance", identifiant))
         pris = {chef.prenom}
         pere = self.famille.personnes.get(chef.pere)
@@ -727,6 +820,72 @@ def installer(monde):
     monde.famille = installation.famille
 
 
+# ---------- La maison du joueur ----------
+
+def _culture_de(monde, fiche) -> str:
+    """La culture d'une maison que les sources ne disent pas : celle de la terre de son siège, sinon de la première terre
+    qu'elle tient."""
+    cell_id = fiche.cell_id
+    if cell_id is None:
+        cell_id = min(cid for cid, cellule in monde.cells.items() if any(l.maitre == fiche.id for l in cellule.lieux))
+    aire = monde.aires_des_terres.get(cell_id)
+    if aire is None:
+        from sim.noms import aire_de_cellule, sources_des_noms
+
+        noms, table, vue = sources_des_noms(monde)
+        aire = aire_de_cellule(cell_id, monde.carte[cell_id], vue[cell_id], table, noms)
+    return aire
+
+
+def _chef_plausible(monde, installation, fiche, terre):
+    """Le chef d'une maison qui n'en a pas de connu : « Prénom, seigneur de … » dans sa terre, « Prénom, <maison> » sinon."""
+    from sim.noms import nom_de_seigneur, noms_depuis_monde
+
+    identifiant = f"personne-{fiche.id}-chef"
+    bornes = installation.regles["naissances_estimees"]["chef_age"]
+    naissance = installation.tick - _annees(_entre(*bornes, "naissance", identifiant))
+    prenom = installation.prenom(fiche.id, HOMME, (), identifiant)
+    if terre is not None:
+        lieu = next(l["nom"] for l in noms_depuis_monde(monde)[fiche.cell_id]["lieux"] if l["rang"] == fiche.rang)
+        titre = nom_de_seigneur(lieu)
+        nom = f"{prenom}, {titre[:1].lower()}{titre[1:]}"
+    else:
+        nom = f"{prenom}, {fiche.nom}"
+    chef = installation.personne(identifiant, nom, fiche.id, fiche.id, HOMME, naissance, ESTIMEE, PLAUSIBLE, prenom=prenom)
+    monde.chefs = {**monde.chefs, fiche.id: {"personnage": identifiant, "lacune": None}}
+    return chef
+
+
+def suivre_la_maison(monde, maison) -> None:
+    """La maison que le joueur prend vit comme les autres : un chef s'il lui manque, une épouse et des enfants plausibles
+    (`[familles_plausibles]`), la culture de sa terre et la loi des mâles. Sans effet sur une maison déjà suivie."""
+    famille = famille_de(monde)
+    if famille is None or maison in famille.suivies:
+        return
+    from sim import jauges
+    from sim.famille_vie import SEIGNEUR
+
+    fiche = next(m for m in monde.maisons if m.id == maison)
+    if fiche.sorte == INSTITUTION:
+        return
+    donnees, regles = donnees_de_1400(), regles_de_la_famille()
+    chef = chef_de(monde, maison)
+    petit = fiche.sorte == "plausible"
+    if maison not in donnees["maisons"]:
+        _avant, _virgule, terre = chef.nom.partition(SEIGNEUR) if chef is not None else ("", "", "")
+        famille.entrees[maison] = {"nom": terre or None, "culture": _culture_de(monde, fiche)}
+    lue = donnees["maisons"].get(maison) or famille.entrees[maison]
+    installation = _Installation({**donnees, "maisons": {**donnees["maisons"], maison: lue}}, regles,
+                                 jauges.charger_regles(), famille, monde.ticks_ecoules)
+    if chef is None:
+        chef = _chef_plausible(monde, installation, fiche, "" if petit else None)
+        if petit and maison in famille.entrees:
+            _avant, _virgule, famille.entrees[maison]["nom"] = chef.nom.partition(SEIGNEUR)
+    etats = {p["maison"]: p["etat_familial"] for p in monde.personnages if "etat_familial" in p}
+    installation.completer(maison, chef.id, etats.get(maison), index_des_enfants(famille).get(chef.id, ()))
+    famille.suivies = tuple(sorted({*famille.suivies, maison}))
+
+
 # ---------- La lecture ----------
 
 def famille_de(monde):
@@ -772,20 +931,55 @@ def enfants(famille, identifiant) -> list:
                   key=lambda i: (famille.personnes[i].naissance, i))
 
 
+def lignee_paternelle(famille, identifiant) -> list:
+    """La personne, son père, le père de son père…"""
+    lignee = []
+    while identifiant is not None and identifiant not in lignee:
+        lignee.append(identifiant)
+        identifiant = famille.personnes[identifiant].pere
+    return lignee
+
+
+def du_sang(famille, maison, chef, individu) -> bool:
+    """Né de la maison, ou d'un aïeul du chef par les pères."""
+    return individu.nee == maison or not set(lignee_paternelle(famille, chef.id)).isdisjoint(
+        lignee_paternelle(famille, individu.id))
+
+
+def des_siens(famille, maison, chef, individu) -> bool:
+    """Qui, vivant dans la maison, peut la gouverner pour son chef ou siéger à son conseil : un parent par le sang, par
+    mariage ou par un enfant, ou une veuve ; jamais qui n'y est que parce qu'il a suivi un exil."""
+    if du_sang(famille, maison, chef, individu):
+        return True
+    if any(du_sang(famille, maison, chef, famille.personnes[i]) for i in individu.conjoints):
+        return True
+    leurs = (famille.personnes[i] for i in famille.membres.get(maison, ()))
+    if individu.id in (chef.pere, chef.mere) or any(
+            individu.id in (p.pere, p.mere) and du_sang(famille, maison, chef, p) for p in leurs):
+        return True
+    # Venue par mariage et restée seule : une veuve de la maison.
+    return individu.sexe == FEMME and not individu.conjoints and individu.id not in famille.exiles
+
+
 def gouvernant(monde, maison):
     """Le chef s'il a la majorité, sinon son régent : sa mère si elle vit dans la maison, sinon le plus âgé des
-    majeurs de la maison, sinon lui-même."""
+    majeurs des siens (`des_siens`), sinon lui-même."""
     chef = chef_de(monde, maison)
-    if chef is None:
-        return None
+    return None if chef is None else qui_gouverne(monde, maison, chef)
+
+
+def qui_gouverne(monde, maison, chef, sans=()):
+    """`gouvernant` pour ce chef-là ; `sans` : les identifiants qui ne sont plus de la maison."""
     tick, majorite = monde.ticks_ecoules, regles_de_la_famille()["ages"]["majorite"]
     if age(chef, tick) >= majorite:
         return chef
-    majeurs = [p for p in vivants(monde, maison) if p.id != chef.id and age(p, tick) >= majorite]
+    majeurs = [p for p in vivants(monde, maison)
+               if p.id != chef.id and p.id not in sans and age(p, tick) >= majorite]
     mere = next((p for p in majeurs if p.id == chef.mere), None)
     if mere is not None:
         return mere
-    return min(majeurs, key=lambda p: (p.naissance, p.id), default=chef)
+    famille = famille_de(monde)
+    return next((p for p in sorted(majeurs, key=lambda p: (p.naissance, p.id)) if des_siens(famille, maison, chef, p)), chef)
 
 
 def competences(individu, tick, regles_jauges) -> dict:

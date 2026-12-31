@@ -38,6 +38,7 @@
  },
  "famille": {
   "absents": {},
+  "apanage": null,
   "chef": "personne-grande-12",
   "chronique": [],
   "competences": {
@@ -47,33 +48,1381 @@
   },
   "conseil": [
    {
+    "candidats": [
+     {
+      "par_mois": 1.8,
+      "personne": {
+       "age": 49,
+       "charge": {
+        "id": "chef",
+        "nom": "Chef de la maison"
+       },
+       "competences": {
+        "diplomatie": 9,
+        "gestion": 9,
+        "guerre": 3
+       },
+       "conjoints": [
+        "personne-vassal-3-epouse"
+       ],
+       "enceinte": false,
+       "enfants": [
+        "personne-vassal-3-enfant-2",
+        "personne-vassal-3-enfant-3",
+        "personne-vassal-3-enfant-4",
+        "personne-vassal-3-enfant-5"
+       ],
+       "id": "personne-vassal-3",
+       "maison": "vassal-3",
+       "maison_nom": "Gruyère",
+       "mere": null,
+       "mort": null,
+       "naissance": {
+        "date": {
+         "annee": 1350,
+         "jour_de_l_annee": 183
+        },
+        "precision": "annee",
+        "valeur": "1350"
+       },
+       "nom": "Rodolphe IV de Gruyère",
+       "origine": "historique",
+       "pere": null,
+       "sante": {
+        "depuis_jours": null,
+        "dit": null,
+        "etat": "bonne",
+        "nom": null
+       },
+       "sexe": "h",
+       "source": {
+        "fait": "Rodolphe IV, comte de Gruyère de 1366 à 1403.",
+        "url": "https://fr.wikipedia.org/wiki/Rodolphe_IV_de_Gruy%C3%A8re"
+       },
+       "traits": [
+        {
+         "dit": "tient ses comptes sans clerc",
+         "id": "lettre",
+         "nom": "Lettré"
+        },
+        {
+         "dit": "gagne qui l'écoute",
+         "id": "eloquent",
+         "nom": "Éloquent"
+        }
+       ],
+       "tuteur": null,
+       "vivante": true
+      },
+      "refus": null
+     },
+     {
+      "par_mois": 1.8,
+      "personne": {
+       "age": 46,
+       "charge": {
+        "id": "chef",
+        "nom": "Chef de la maison"
+       },
+       "competences": {
+        "diplomatie": 7,
+        "gestion": 9,
+        "guerre": 0
+       },
+       "conjoints": [],
+       "enceinte": false,
+       "enfants": [],
+       "id": "personne-plausible-10434-0",
+       "maison": "plausible-10434-0",
+       "maison_nom": "Seigneur de Bourg-en-Bresse",
+       "mere": null,
+       "mort": null,
+       "naissance": {
+        "date": {
+         "annee": 1353,
+         "jour_de_l_annee": 352
+        },
+        "precision": "estimee",
+        "valeur": null
+       },
+       "nom": "Hugues, seigneur de Bourg-en-Bresse",
+       "origine": "plausible",
+       "pere": null,
+       "sante": {
+        "depuis_jours": null,
+        "dit": null,
+        "etat": "bonne",
+        "nom": null
+       },
+       "sexe": "h",
+       "source": null,
+       "traits": [
+        {
+         "dit": "tient ses comptes sans clerc",
+         "id": "lettre",
+         "nom": "Lettré"
+        },
+        {
+         "dit": "fuit le bruit des armes",
+         "id": "craintif",
+         "nom": "Craintif"
+        }
+       ],
+       "tuteur": null,
+       "vivante": true
+      },
+      "refus": null
+     },
+     {
+      "par_mois": 1.6,
+      "personne": {
+       "age": 36,
+       "charge": {
+        "id": "chef",
+        "nom": "Chef de la maison"
+       },
+       "competences": {
+        "diplomatie": 5,
+        "gestion": 8,
+        "guerre": 1
+       },
+       "conjoints": [
+        "personne-catherine-geneve"
+       ],
+       "enceinte": false,
+       "enfants": [
+        "personne-marguerite-achaie",
+        "personne-mathilde-achaie"
+       ],
+       "id": "personne-vassal-1",
+       "maison": "vassal-1",
+       "maison_nom": "Savoie-Achaïe",
+       "mere": null,
+       "mort": null,
+       "naissance": {
+        "date": {
+         "annee": 1363,
+         "jour_de_l_annee": 183
+        },
+        "precision": "annee",
+        "valeur": "1363"
+       },
+       "nom": "Amédée de Savoie-Achaïe",
+       "origine": "historique",
+       "pere": "personne-jacques-achaie",
+       "sante": {
+        "depuis_jours": null,
+        "dit": null,
+        "etat": "bonne",
+        "nom": null
+       },
+       "sexe": "h",
+       "source": {
+        "fait": "Amédée de Savoie-Achaïe, seigneur de Piémont de 1367 à 1402.",
+        "url": "https://it.wikipedia.org/wiki/Amedeo_di_Savoia-Acaia"
+       },
+       "traits": [
+        {
+         "dit": "tient ses comptes sans clerc",
+         "id": "lettre",
+         "nom": "Lettré"
+        },
+        {
+         "dit": "fuit le bruit des armes",
+         "id": "craintif",
+         "nom": "Craintif"
+        },
+        {
+         "dit": "veut plus que sa part",
+         "id": "ambitieux",
+         "nom": "Ambitieux"
+        }
+       ],
+       "tuteur": null,
+       "vivante": true
+      },
+      "refus": null
+     },
+     {
+      "par_mois": 1.4,
+      "personne": {
+       "age": 48,
+       "charge": {
+        "id": "chef",
+        "nom": "Chef de la maison"
+       },
+       "competences": {
+        "diplomatie": 4,
+        "gestion": 7,
+        "guerre": 6
+       },
+       "conjoints": [],
+       "enceinte": false,
+       "enfants": [],
+       "id": "personne-plausible-10447-7",
+       "maison": "plausible-10447-7",
+       "maison_nom": "Seigneur de la campagne de Saluces, au sud",
+       "mere": null,
+       "mort": null,
+       "naissance": {
+        "date": {
+         "annee": 1351,
+         "jour_de_l_annee": 282
+        },
+        "precision": "estimee",
+        "valeur": null
+       },
+       "nom": "Niccolò, seigneur de la campagne de Saluces, au sud",
+       "origine": "plausible",
+       "pere": null,
+       "sante": {
+        "depuis_jours": null,
+        "dit": null,
+        "etat": "bonne",
+        "nom": null
+       },
+       "sexe": "h",
+       "source": null,
+       "traits": [],
+       "tuteur": null,
+       "vivante": true
+      },
+      "refus": null
+     },
+     {
+      "par_mois": 1.0,
+      "personne": {
+       "age": 69,
+       "charge": {
+        "id": "chef",
+        "nom": "Chef de la maison"
+       },
+       "competences": {
+        "diplomatie": 4,
+        "gestion": 5,
+        "guerre": 1
+       },
+       "conjoints": [
+        "personne-vassal-2-epouse"
+       ],
+       "enceinte": false,
+       "enfants": [
+        "personne-francois-challant"
+       ],
+       "id": "personne-vassal-2",
+       "maison": "vassal-2",
+       "maison_nom": "Challant",
+       "mere": null,
+       "mort": null,
+       "naissance": {
+        "date": {
+         "annee": 1330,
+         "jour_de_l_annee": 183
+        },
+        "precision": "vers",
+        "valeur": "vers 1330"
+       },
+       "nom": "Iblet de Challant",
+       "origine": "historique",
+       "pere": null,
+       "sante": {
+        "depuis_jours": null,
+        "dit": null,
+        "etat": "bonne",
+        "nom": null
+       },
+       "sexe": "h",
+       "source": {
+        "fait": "Iblet de Challant, seigneur de Verrès, gouverneur du Piémont de 1379 à 1404, mort en 1409.",
+        "url": "https://fr.wikipedia.org/wiki/Yblet_de_Challant"
+       },
+       "traits": [
+        {
+         "dit": "fuit le bruit des armes",
+         "id": "craintif",
+         "nom": "Craintif"
+        }
+       ],
+       "tuteur": null,
+       "vivante": true
+      },
+      "refus": null
+     },
+     {
+      "par_mois": 1.0,
+      "personne": {
+       "age": 55,
+       "charge": {
+        "id": "chef",
+        "nom": "Chef de la maison"
+       },
+       "competences": {
+        "diplomatie": 2,
+        "gestion": 5,
+        "guerre": 9
+       },
+       "conjoints": [],
+       "enceinte": false,
+       "enfants": [],
+       "id": "personne-plausible-10447-2",
+       "maison": "plausible-10447-2",
+       "maison_nom": "Seigneur de Nice",
+       "mere": null,
+       "mort": null,
+       "naissance": {
+        "date": {
+         "annee": 1344,
+         "jour_de_l_annee": 247
+        },
+        "precision": "estimee",
+        "valeur": null
+       },
+       "nom": "Pietro, seigneur de Nice",
+       "origine": "plausible",
+       "pere": null,
+       "sante": {
+        "depuis_jours": null,
+        "dit": null,
+        "etat": "bonne",
+        "nom": null
+       },
+       "sexe": "h",
+       "source": null,
+       "traits": [
+        {
+         "dit": "ne craint pas la mêlée",
+         "id": "vaillant",
+         "nom": "Vaillant"
+        },
+        {
+         "dit": "résiste aux maladies",
+         "id": "robuste",
+         "nom": "Robuste"
+        }
+       ],
+       "tuteur": null,
+       "vivante": true
+      },
+      "refus": null
+     },
+     {
+      "par_mois": 1.0,
+      "personne": {
+       "age": 41,
+       "charge": {
+        "id": "chef",
+        "nom": "Chef de la maison"
+       },
+       "competences": {
+        "diplomatie": 6,
+        "gestion": 5,
+        "guerre": 2
+       },
+       "conjoints": [],
+       "enceinte": false,
+       "enfants": [],
+       "id": "personne-plausible-10446-4",
+       "maison": "plausible-10446-4",
+       "maison_nom": "Seigneur d'Ivrée",
+       "mere": null,
+       "mort": null,
+       "naissance": {
+        "date": {
+         "annee": 1358,
+         "jour_de_l_annee": 144
+        },
+        "precision": "estimee",
+        "valeur": null
+       },
+       "nom": "Antonio, seigneur d'Ivrée",
+       "origine": "plausible",
+       "pere": null,
+       "sante": {
+        "depuis_jours": null,
+        "dit": null,
+        "etat": "bonne",
+        "nom": null
+       },
+       "sexe": "h",
+       "source": null,
+       "traits": [],
+       "tuteur": null,
+       "vivante": true
+      },
+      "refus": null
+     },
+     {
+      "par_mois": 0.8,
+      "personne": {
+       "age": 55,
+       "charge": {
+        "id": "chef",
+        "nom": "Chef de la maison"
+       },
+       "competences": {
+        "diplomatie": 0,
+        "gestion": 4,
+        "guerre": 3
+       },
+       "conjoints": [],
+       "enceinte": false,
+       "enfants": [],
+       "id": "personne-plausible-10434-6",
+       "maison": "plausible-10434-6",
+       "maison_nom": "Seigneur de la campagne de Bourg-en-Bresse, à 49 km à l'est",
+       "mere": null,
+       "mort": null,
+       "naissance": {
+        "date": {
+         "annee": 1344,
+         "jour_de_l_annee": 25
+        },
+        "precision": "estimee",
+        "valeur": null
+       },
+       "nom": "Gauthier, seigneur de la campagne de Bourg-en-Bresse, à 49 km à l'est",
+       "origine": "plausible",
+       "pere": null,
+       "sante": {
+        "depuis_jours": null,
+        "dit": null,
+        "etat": "bonne",
+        "nom": null
+       },
+       "sexe": "h",
+       "source": null,
+       "traits": [
+        {
+         "dit": "blesse sans y penser",
+         "id": "cassant",
+         "nom": "Cassant"
+        }
+       ],
+       "tuteur": null,
+       "vivante": true
+      },
+      "refus": null
+     }
+    ],
+    "depuis": null,
     "dit": "tient les comptes et la justice",
     "domaine": "gestion",
     "nom": "Trésorier",
+    "par_mois": 0.0,
     "personne": null,
     "place": "tresorier",
+    "reprise_dans_jours": 0,
     "reserve": "plume",
     "reserve_nom": "Plume"
    },
    {
+    "candidats": [
+     {
+      "par_mois": 2.0,
+      "personne": {
+       "age": 31,
+       "charge": {
+        "id": "chef",
+        "nom": "Chef de la maison"
+       },
+       "competences": {
+        "diplomatie": 10,
+        "gestion": 4,
+        "guerre": 5
+       },
+       "conjoints": [],
+       "enceinte": false,
+       "enfants": [],
+       "id": "personne-plausible-10444-6",
+       "maison": "plausible-10444-6",
+       "maison_nom": "Seigneur de la campagne d'Aoste, à 60 km au nord-ouest",
+       "mere": null,
+       "mort": null,
+       "naissance": {
+        "date": {
+         "annee": 1368,
+         "jour_de_l_annee": 238
+        },
+        "precision": "estimee",
+        "valeur": null
+       },
+       "nom": "Pèire, seigneur de la campagne d'Aoste, à 60 km au nord-ouest",
+       "origine": "plausible",
+       "pere": null,
+       "sante": {
+        "depuis_jours": null,
+        "dit": null,
+        "etat": "bonne",
+        "nom": null
+       },
+       "sexe": "h",
+       "source": null,
+       "traits": [
+        {
+         "dit": "gagne qui l'écoute",
+         "id": "eloquent",
+         "nom": "Éloquent"
+        },
+        {
+         "dit": "aura une grande famille",
+         "id": "fecond",
+         "nom": "Fécond"
+        }
+       ],
+       "tuteur": null,
+       "vivante": true
+      },
+      "refus": null
+     },
+     {
+      "par_mois": 1.8,
+      "personne": {
+       "age": 49,
+       "charge": {
+        "id": "chef",
+        "nom": "Chef de la maison"
+       },
+       "competences": {
+        "diplomatie": 9,
+        "gestion": 9,
+        "guerre": 3
+       },
+       "conjoints": [
+        "personne-vassal-3-epouse"
+       ],
+       "enceinte": false,
+       "enfants": [
+        "personne-vassal-3-enfant-2",
+        "personne-vassal-3-enfant-3",
+        "personne-vassal-3-enfant-4",
+        "personne-vassal-3-enfant-5"
+       ],
+       "id": "personne-vassal-3",
+       "maison": "vassal-3",
+       "maison_nom": "Gruyère",
+       "mere": null,
+       "mort": null,
+       "naissance": {
+        "date": {
+         "annee": 1350,
+         "jour_de_l_annee": 183
+        },
+        "precision": "annee",
+        "valeur": "1350"
+       },
+       "nom": "Rodolphe IV de Gruyère",
+       "origine": "historique",
+       "pere": null,
+       "sante": {
+        "depuis_jours": null,
+        "dit": null,
+        "etat": "bonne",
+        "nom": null
+       },
+       "sexe": "h",
+       "source": {
+        "fait": "Rodolphe IV, comte de Gruyère de 1366 à 1403.",
+        "url": "https://fr.wikipedia.org/wiki/Rodolphe_IV_de_Gruy%C3%A8re"
+       },
+       "traits": [
+        {
+         "dit": "tient ses comptes sans clerc",
+         "id": "lettre",
+         "nom": "Lettré"
+        },
+        {
+         "dit": "gagne qui l'écoute",
+         "id": "eloquent",
+         "nom": "Éloquent"
+        }
+       ],
+       "tuteur": null,
+       "vivante": true
+      },
+      "refus": null
+     },
+     {
+      "par_mois": 1.4,
+      "personne": {
+       "age": 46,
+       "charge": {
+        "id": "chef",
+        "nom": "Chef de la maison"
+       },
+       "competences": {
+        "diplomatie": 7,
+        "gestion": 9,
+        "guerre": 0
+       },
+       "conjoints": [],
+       "enceinte": false,
+       "enfants": [],
+       "id": "personne-plausible-10434-0",
+       "maison": "plausible-10434-0",
+       "maison_nom": "Seigneur de Bourg-en-Bresse",
+       "mere": null,
+       "mort": null,
+       "naissance": {
+        "date": {
+         "annee": 1353,
+         "jour_de_l_annee": 352
+        },
+        "precision": "estimee",
+        "valeur": null
+       },
+       "nom": "Hugues, seigneur de Bourg-en-Bresse",
+       "origine": "plausible",
+       "pere": null,
+       "sante": {
+        "depuis_jours": null,
+        "dit": null,
+        "etat": "bonne",
+        "nom": null
+       },
+       "sexe": "h",
+       "source": null,
+       "traits": [
+        {
+         "dit": "tient ses comptes sans clerc",
+         "id": "lettre",
+         "nom": "Lettré"
+        },
+        {
+         "dit": "fuit le bruit des armes",
+         "id": "craintif",
+         "nom": "Craintif"
+        }
+       ],
+       "tuteur": null,
+       "vivante": true
+      },
+      "refus": null
+     },
+     {
+      "par_mois": 1.4,
+      "personne": {
+       "age": 31,
+       "charge": {
+        "id": "chef",
+        "nom": "Chef de la maison"
+       },
+       "competences": {
+        "diplomatie": 7,
+        "gestion": 2,
+        "guerre": 5
+       },
+       "conjoints": [],
+       "enceinte": false,
+       "enfants": [],
+       "id": "personne-plausible-10444-0",
+       "maison": "plausible-10444-0",
+       "maison_nom": "Seigneur d'Aoste",
+       "mere": null,
+       "mort": null,
+       "naissance": {
+        "date": {
+         "annee": 1368,
+         "jour_de_l_annee": 140
+        },
+        "precision": "estimee",
+        "valeur": null
+       },
+       "nom": "Arnaut, seigneur d'Aoste",
+       "origine": "plausible",
+       "pere": null,
+       "sante": {
+        "depuis_jours": null,
+        "dit": null,
+        "etat": "bonne",
+        "nom": null
+       },
+       "sexe": "h",
+       "source": null,
+       "traits": [],
+       "tuteur": null,
+       "vivante": true
+      },
+      "refus": null
+     },
+     {
+      "par_mois": 1.2,
+      "personne": {
+       "age": 41,
+       "charge": {
+        "id": "chef",
+        "nom": "Chef de la maison"
+       },
+       "competences": {
+        "diplomatie": 6,
+        "gestion": 5,
+        "guerre": 2
+       },
+       "conjoints": [],
+       "enceinte": false,
+       "enfants": [],
+       "id": "personne-plausible-10446-4",
+       "maison": "plausible-10446-4",
+       "maison_nom": "Seigneur d'Ivrée",
+       "mere": null,
+       "mort": null,
+       "naissance": {
+        "date": {
+         "annee": 1358,
+         "jour_de_l_annee": 144
+        },
+        "precision": "estimee",
+        "valeur": null
+       },
+       "nom": "Antonio, seigneur d'Ivrée",
+       "origine": "plausible",
+       "pere": null,
+       "sante": {
+        "depuis_jours": null,
+        "dit": null,
+        "etat": "bonne",
+        "nom": null
+       },
+       "sexe": "h",
+       "source": null,
+       "traits": [],
+       "tuteur": null,
+       "vivante": true
+      },
+      "refus": null
+     },
+     {
+      "par_mois": 1.0,
+      "personne": {
+       "age": 36,
+       "charge": {
+        "id": "chef",
+        "nom": "Chef de la maison"
+       },
+       "competences": {
+        "diplomatie": 5,
+        "gestion": 8,
+        "guerre": 1
+       },
+       "conjoints": [
+        "personne-catherine-geneve"
+       ],
+       "enceinte": false,
+       "enfants": [
+        "personne-marguerite-achaie",
+        "personne-mathilde-achaie"
+       ],
+       "id": "personne-vassal-1",
+       "maison": "vassal-1",
+       "maison_nom": "Savoie-Achaïe",
+       "mere": null,
+       "mort": null,
+       "naissance": {
+        "date": {
+         "annee": 1363,
+         "jour_de_l_annee": 183
+        },
+        "precision": "annee",
+        "valeur": "1363"
+       },
+       "nom": "Amédée de Savoie-Achaïe",
+       "origine": "historique",
+       "pere": "personne-jacques-achaie",
+       "sante": {
+        "depuis_jours": null,
+        "dit": null,
+        "etat": "bonne",
+        "nom": null
+       },
+       "sexe": "h",
+       "source": {
+        "fait": "Amédée de Savoie-Achaïe, seigneur de Piémont de 1367 à 1402.",
+        "url": "https://it.wikipedia.org/wiki/Amedeo_di_Savoia-Acaia"
+       },
+       "traits": [
+        {
+         "dit": "tient ses comptes sans clerc",
+         "id": "lettre",
+         "nom": "Lettré"
+        },
+        {
+         "dit": "fuit le bruit des armes",
+         "id": "craintif",
+         "nom": "Craintif"
+        },
+        {
+         "dit": "veut plus que sa part",
+         "id": "ambitieux",
+         "nom": "Ambitieux"
+        }
+       ],
+       "tuteur": null,
+       "vivante": true
+      },
+      "refus": null
+     },
+     {
+      "par_mois": 0.8,
+      "personne": {
+       "age": 69,
+       "charge": {
+        "id": "chef",
+        "nom": "Chef de la maison"
+       },
+       "competences": {
+        "diplomatie": 4,
+        "gestion": 5,
+        "guerre": 1
+       },
+       "conjoints": [
+        "personne-vassal-2-epouse"
+       ],
+       "enceinte": false,
+       "enfants": [
+        "personne-francois-challant"
+       ],
+       "id": "personne-vassal-2",
+       "maison": "vassal-2",
+       "maison_nom": "Challant",
+       "mere": null,
+       "mort": null,
+       "naissance": {
+        "date": {
+         "annee": 1330,
+         "jour_de_l_annee": 183
+        },
+        "precision": "vers",
+        "valeur": "vers 1330"
+       },
+       "nom": "Iblet de Challant",
+       "origine": "historique",
+       "pere": null,
+       "sante": {
+        "depuis_jours": null,
+        "dit": null,
+        "etat": "bonne",
+        "nom": null
+       },
+       "sexe": "h",
+       "source": {
+        "fait": "Iblet de Challant, seigneur de Verrès, gouverneur du Piémont de 1379 à 1404, mort en 1409.",
+        "url": "https://fr.wikipedia.org/wiki/Yblet_de_Challant"
+       },
+       "traits": [
+        {
+         "dit": "fuit le bruit des armes",
+         "id": "craintif",
+         "nom": "Craintif"
+        }
+       ],
+       "tuteur": null,
+       "vivante": true
+      },
+      "refus": null
+     },
+     {
+      "par_mois": 0.8,
+      "personne": {
+       "age": 48,
+       "charge": {
+        "id": "chef",
+        "nom": "Chef de la maison"
+       },
+       "competences": {
+        "diplomatie": 4,
+        "gestion": 7,
+        "guerre": 6
+       },
+       "conjoints": [],
+       "enceinte": false,
+       "enfants": [],
+       "id": "personne-plausible-10447-7",
+       "maison": "plausible-10447-7",
+       "maison_nom": "Seigneur de la campagne de Saluces, au sud",
+       "mere": null,
+       "mort": null,
+       "naissance": {
+        "date": {
+         "annee": 1351,
+         "jour_de_l_annee": 282
+        },
+        "precision": "estimee",
+        "valeur": null
+       },
+       "nom": "Niccolò, seigneur de la campagne de Saluces, au sud",
+       "origine": "plausible",
+       "pere": null,
+       "sante": {
+        "depuis_jours": null,
+        "dit": null,
+        "etat": "bonne",
+        "nom": null
+       },
+       "sexe": "h",
+       "source": null,
+       "traits": [],
+       "tuteur": null,
+       "vivante": true
+      },
+      "refus": null
+     }
+    ],
+    "depuis": null,
     "dit": "écrit aux princes et reçoit leurs envoyés",
     "domaine": "diplomatie",
     "nom": "Chancelier",
+    "par_mois": 0.0,
     "personne": null,
     "place": "chancelier",
+    "reprise_dans_jours": 0,
     "reserve": "sceau",
     "reserve_nom": "Sceau"
    },
    {
+    "candidats": [
+     {
+      "par_mois": 1.8,
+      "personne": {
+       "age": 55,
+       "charge": {
+        "id": "chef",
+        "nom": "Chef de la maison"
+       },
+       "competences": {
+        "diplomatie": 2,
+        "gestion": 5,
+        "guerre": 9
+       },
+       "conjoints": [],
+       "enceinte": false,
+       "enfants": [],
+       "id": "personne-plausible-10447-2",
+       "maison": "plausible-10447-2",
+       "maison_nom": "Seigneur de Nice",
+       "mere": null,
+       "mort": null,
+       "naissance": {
+        "date": {
+         "annee": 1344,
+         "jour_de_l_annee": 247
+        },
+        "precision": "estimee",
+        "valeur": null
+       },
+       "nom": "Pietro, seigneur de Nice",
+       "origine": "plausible",
+       "pere": null,
+       "sante": {
+        "depuis_jours": null,
+        "dit": null,
+        "etat": "bonne",
+        "nom": null
+       },
+       "sexe": "h",
+       "source": null,
+       "traits": [
+        {
+         "dit": "ne craint pas la mêlée",
+         "id": "vaillant",
+         "nom": "Vaillant"
+        },
+        {
+         "dit": "résiste aux maladies",
+         "id": "robuste",
+         "nom": "Robuste"
+        }
+       ],
+       "tuteur": null,
+       "vivante": true
+      },
+      "refus": null
+     },
+     {
+      "par_mois": 1.2,
+      "personne": {
+       "age": 48,
+       "charge": {
+        "id": "chef",
+        "nom": "Chef de la maison"
+       },
+       "competences": {
+        "diplomatie": 4,
+        "gestion": 7,
+        "guerre": 6
+       },
+       "conjoints": [],
+       "enceinte": false,
+       "enfants": [],
+       "id": "personne-plausible-10447-7",
+       "maison": "plausible-10447-7",
+       "maison_nom": "Seigneur de la campagne de Saluces, au sud",
+       "mere": null,
+       "mort": null,
+       "naissance": {
+        "date": {
+         "annee": 1351,
+         "jour_de_l_annee": 282
+        },
+        "precision": "estimee",
+        "valeur": null
+       },
+       "nom": "Niccolò, seigneur de la campagne de Saluces, au sud",
+       "origine": "plausible",
+       "pere": null,
+       "sante": {
+        "depuis_jours": null,
+        "dit": null,
+        "etat": "bonne",
+        "nom": null
+       },
+       "sexe": "h",
+       "source": null,
+       "traits": [],
+       "tuteur": null,
+       "vivante": true
+      },
+      "refus": null
+     },
+     {
+      "par_mois": 1.0,
+      "personne": {
+       "age": 31,
+       "charge": {
+        "id": "chef",
+        "nom": "Chef de la maison"
+       },
+       "competences": {
+        "diplomatie": 7,
+        "gestion": 2,
+        "guerre": 5
+       },
+       "conjoints": [],
+       "enceinte": false,
+       "enfants": [],
+       "id": "personne-plausible-10444-0",
+       "maison": "plausible-10444-0",
+       "maison_nom": "Seigneur d'Aoste",
+       "mere": null,
+       "mort": null,
+       "naissance": {
+        "date": {
+         "annee": 1368,
+         "jour_de_l_annee": 140
+        },
+        "precision": "estimee",
+        "valeur": null
+       },
+       "nom": "Arnaut, seigneur d'Aoste",
+       "origine": "plausible",
+       "pere": null,
+       "sante": {
+        "depuis_jours": null,
+        "dit": null,
+        "etat": "bonne",
+        "nom": null
+       },
+       "sexe": "h",
+       "source": null,
+       "traits": [],
+       "tuteur": null,
+       "vivante": true
+      },
+      "refus": null
+     },
+     {
+      "par_mois": 1.0,
+      "personne": {
+       "age": 31,
+       "charge": {
+        "id": "chef",
+        "nom": "Chef de la maison"
+       },
+       "competences": {
+        "diplomatie": 10,
+        "gestion": 4,
+        "guerre": 5
+       },
+       "conjoints": [],
+       "enceinte": false,
+       "enfants": [],
+       "id": "personne-plausible-10444-6",
+       "maison": "plausible-10444-6",
+       "maison_nom": "Seigneur de la campagne d'Aoste, à 60 km au nord-ouest",
+       "mere": null,
+       "mort": null,
+       "naissance": {
+        "date": {
+         "annee": 1368,
+         "jour_de_l_annee": 238
+        },
+        "precision": "estimee",
+        "valeur": null
+       },
+       "nom": "Pèire, seigneur de la campagne d'Aoste, à 60 km au nord-ouest",
+       "origine": "plausible",
+       "pere": null,
+       "sante": {
+        "depuis_jours": null,
+        "dit": null,
+        "etat": "bonne",
+        "nom": null
+       },
+       "sexe": "h",
+       "source": null,
+       "traits": [
+        {
+         "dit": "gagne qui l'écoute",
+         "id": "eloquent",
+         "nom": "Éloquent"
+        },
+        {
+         "dit": "aura une grande famille",
+         "id": "fecond",
+         "nom": "Fécond"
+        }
+       ],
+       "tuteur": null,
+       "vivante": true
+      },
+      "refus": null
+     },
+     {
+      "par_mois": 0.6,
+      "personne": {
+       "age": 55,
+       "charge": {
+        "id": "chef",
+        "nom": "Chef de la maison"
+       },
+       "competences": {
+        "diplomatie": 0,
+        "gestion": 4,
+        "guerre": 3
+       },
+       "conjoints": [],
+       "enceinte": false,
+       "enfants": [],
+       "id": "personne-plausible-10434-6",
+       "maison": "plausible-10434-6",
+       "maison_nom": "Seigneur de la campagne de Bourg-en-Bresse, à 49 km à l'est",
+       "mere": null,
+       "mort": null,
+       "naissance": {
+        "date": {
+         "annee": 1344,
+         "jour_de_l_annee": 25
+        },
+        "precision": "estimee",
+        "valeur": null
+       },
+       "nom": "Gauthier, seigneur de la campagne de Bourg-en-Bresse, à 49 km à l'est",
+       "origine": "plausible",
+       "pere": null,
+       "sante": {
+        "depuis_jours": null,
+        "dit": null,
+        "etat": "bonne",
+        "nom": null
+       },
+       "sexe": "h",
+       "source": null,
+       "traits": [
+        {
+         "dit": "blesse sans y penser",
+         "id": "cassant",
+         "nom": "Cassant"
+        }
+       ],
+       "tuteur": null,
+       "vivante": true
+      },
+      "refus": null
+     },
+     {
+      "par_mois": 0.6,
+      "personne": {
+       "age": 49,
+       "charge": {
+        "id": "chef",
+        "nom": "Chef de la maison"
+       },
+       "competences": {
+        "diplomatie": 9,
+        "gestion": 9,
+        "guerre": 3
+       },
+       "conjoints": [
+        "personne-vassal-3-epouse"
+       ],
+       "enceinte": false,
+       "enfants": [
+        "personne-vassal-3-enfant-2",
+        "personne-vassal-3-enfant-3",
+        "personne-vassal-3-enfant-4",
+        "personne-vassal-3-enfant-5"
+       ],
+       "id": "personne-vassal-3",
+       "maison": "vassal-3",
+       "maison_nom": "Gruyère",
+       "mere": null,
+       "mort": null,
+       "naissance": {
+        "date": {
+         "annee": 1350,
+         "jour_de_l_annee": 183
+        },
+        "precision": "annee",
+        "valeur": "1350"
+       },
+       "nom": "Rodolphe IV de Gruyère",
+       "origine": "historique",
+       "pere": null,
+       "sante": {
+        "depuis_jours": null,
+        "dit": null,
+        "etat": "bonne",
+        "nom": null
+       },
+       "sexe": "h",
+       "source": {
+        "fait": "Rodolphe IV, comte de Gruyère de 1366 à 1403.",
+        "url": "https://fr.wikipedia.org/wiki/Rodolphe_IV_de_Gruy%C3%A8re"
+       },
+       "traits": [
+        {
+         "dit": "tient ses comptes sans clerc",
+         "id": "lettre",
+         "nom": "Lettré"
+        },
+        {
+         "dit": "gagne qui l'écoute",
+         "id": "eloquent",
+         "nom": "Éloquent"
+        }
+       ],
+       "tuteur": null,
+       "vivante": true
+      },
+      "refus": null
+     },
+     {
+      "par_mois": 0.4,
+      "personne": {
+       "age": 41,
+       "charge": {
+        "id": "chef",
+        "nom": "Chef de la maison"
+       },
+       "competences": {
+        "diplomatie": 6,
+        "gestion": 5,
+        "guerre": 2
+       },
+       "conjoints": [],
+       "enceinte": false,
+       "enfants": [],
+       "id": "personne-plausible-10446-4",
+       "maison": "plausible-10446-4",
+       "maison_nom": "Seigneur d'Ivrée",
+       "mere": null,
+       "mort": null,
+       "naissance": {
+        "date": {
+         "annee": 1358,
+         "jour_de_l_annee": 144
+        },
+        "precision": "estimee",
+        "valeur": null
+       },
+       "nom": "Antonio, seigneur d'Ivrée",
+       "origine": "plausible",
+       "pere": null,
+       "sante": {
+        "depuis_jours": null,
+        "dit": null,
+        "etat": "bonne",
+        "nom": null
+       },
+       "sexe": "h",
+       "source": null,
+       "traits": [],
+       "tuteur": null,
+       "vivante": true
+      },
+      "refus": null
+     },
+     {
+      "par_mois": 0.2,
+      "personne": {
+       "age": 69,
+       "charge": {
+        "id": "chef",
+        "nom": "Chef de la maison"
+       },
+       "competences": {
+        "diplomatie": 4,
+        "gestion": 5,
+        "guerre": 1
+       },
+       "conjoints": [
+        "personne-vassal-2-epouse"
+       ],
+       "enceinte": false,
+       "enfants": [
+        "personne-francois-challant"
+       ],
+       "id": "personne-vassal-2",
+       "maison": "vassal-2",
+       "maison_nom": "Challant",
+       "mere": null,
+       "mort": null,
+       "naissance": {
+        "date": {
+         "annee": 1330,
+         "jour_de_l_annee": 183
+        },
+        "precision": "vers",
+        "valeur": "vers 1330"
+       },
+       "nom": "Iblet de Challant",
+       "origine": "historique",
+       "pere": null,
+       "sante": {
+        "depuis_jours": null,
+        "dit": null,
+        "etat": "bonne",
+        "nom": null
+       },
+       "sexe": "h",
+       "source": {
+        "fait": "Iblet de Challant, seigneur de Verrès, gouverneur du Piémont de 1379 à 1404, mort en 1409.",
+        "url": "https://fr.wikipedia.org/wiki/Yblet_de_Challant"
+       },
+       "traits": [
+        {
+         "dit": "fuit le bruit des armes",
+         "id": "craintif",
+         "nom": "Craintif"
+        }
+       ],
+       "tuteur": null,
+       "vivante": true
+      },
+      "refus": null
+     }
+    ],
+    "depuis": null,
     "dit": "lève les hommes et mène les armées",
     "domaine": "guerre",
     "nom": "Maréchal",
+    "par_mois": 0.0,
     "personne": null,
     "place": "marechal",
+    "reprise_dans_jours": 0,
     "reserve": "epee",
     "reserve_nom": "Épée"
    }
   ],
+  "contestation": null,
   "date": {
    "annee": 1400,
    "jour_de_l_annee": 1
@@ -85,6 +1434,48 @@
    "id": "males",
    "nom": "Aînesse des mâles"
   },
+  "lois": [
+   {
+    "cout": {
+     "plume": 60
+    },
+    "dit": "le fils aîné, puis ses frères ; à défaut, les frères du chef et leurs fils",
+    "droit": -10,
+    "id": "males",
+    "nom": "Aînesse des mâles",
+    "refus": "c'est déjà la loi de votre maison"
+   },
+   {
+    "cout": {
+     "plume": 60
+    },
+    "dit": "le fils aîné, puis ses frères ; à défaut de fils, la fille aînée",
+    "droit": -10,
+    "id": "ainesse",
+    "nom": "Aînesse",
+    "refus": "Amédée VIII de Savoie règne depuis trop peu : la loi ne changera que dans 365 jours"
+   },
+   {
+    "cout": {
+     "plume": 60
+    },
+    "dit": "l'aîné gouverne, et chaque frère reçoit des terres",
+    "droit": -10,
+    "id": "partage",
+    "nom": "Partage entre les fils",
+    "refus": "Amédée VIII de Savoie règne depuis trop peu : la loi ne changera que dans 365 jours"
+   },
+   {
+    "cout": {
+     "plume": 60
+    },
+    "dit": "l'homme de la maison le plus capable de se faire obéir",
+    "droit": -10,
+    "id": "aptitude",
+    "nom": "Au plus fort",
+    "refus": "Amédée VIII de Savoie règne depuis trop peu : la loi ne changera que dans 365 jours"
+   }
+  ],
   "maison": "grande-12",
   "nom": "Savoie",
   "personnes": [
@@ -555,6 +1946,14 @@
    "depuis": null,
    "titre": "fondateur",
    "titre_nom": "Régnait en 1400"
+  },
+  "succession": {
+   "contestation": null,
+   "droit": 25.0,
+   "heritier": null,
+   "terres": [],
+   "titre": "lointain",
+   "titre_nom": "Cousin éloigné"
   },
   "suivie": true,
   "tick": 0,

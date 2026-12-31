@@ -22,7 +22,7 @@ from sim import gestes_de_la_famille as G, guerre as GU, intentions as I, mariag
 from sim.noms import noms_depuis_monde
 from sim.pages import document_des_decisions
 from sim.tests.test_carte_servie import _service_local
-from sim.tests.test_famille_vie import _changer, _foyer, _mois, _ne, _personne
+from sim.tests.test_famille_vie import _changer, _conseil_complet, _foyer, _mois, _ne, _personne
 from sim.tests.test_monde import requete_service
 from sim.tests.test_pages import ICONES, _IDENTIFIANT, _controler
 from sim.world import World
@@ -90,7 +90,7 @@ def _kilos(monde) -> float:
 
 def _terre(monde):
     """Une terre qu'une maison suivie peut donner en dot à une autre, avec une fille et un gendre pour la recevoir :
-    `(cell_id, donneur, receveur)`. En 1400, seul un vassal tient un lieu hors de la terre de son siège."""
+    `(cell_id, donneur, receveur)`. En 1400, presque toutes n'ont à donner qu'un village de la cellule de leur siège."""
     examen = M.Examen(monde)
     suivies = list(monde.famille.suivies)
     for donneur in suivies:
@@ -119,7 +119,7 @@ def test_une_demande_acceptee_marie_demenage_et_paie_la_dot_en_florins(monde):
     assert "mariage" not in _raisons(monde, SAVOIE, FRANCE)
     tresor, pieces = MO.tresor_de(monde, SAVOIE), MO.total(monde.monnaie)
     _changer(monde, "personne-cadet-savoie", tuteur="personne-fille-savoie")
-    monde.famille.conseils[SAVOIE] = {"chancelier": "personne-fille-savoie"}
+    monde.famille.conseils[SAVOIE] = {"chancelier": {"personne": "personne-fille-savoie", "depuis": 0}}
     I.recevoir_intention(monde, _proposer(dot={"florins": 5000}))
     # La maison qui propose paie : ses florins sont engagés jusqu'au tick.
     assert I.pieces_libres(monde, SAVOIE) == tresor - 5000
@@ -165,7 +165,7 @@ def test_la_dot_en_grain_part_en_convoi_sans_rien_perdre(monde):
 
 def test_la_dot_en_terre_change_de_maitre_avec_ses_routes(monde):
     cid, donneur, receveur = _terre(monde)
-    rangs = FO.lot(monde, _fiche(monde, donneur), cid)
+    rangs = FO.lot_d_une_dot(monde, _fiche(monde, donneur), cid)
     _jouer(monde, _en_terre(donneur, cid))
     assert rangs and all(monde.cells[cid].lieux[r].maitre == donneur for r in rangs)
     _jouer(monde, _repondre(True, maison=receveur))
@@ -284,7 +284,12 @@ def test_la_terre_d_une_dot(monde):
         return M.refus_de_la_terre(M.Examen(monde), terre, donneur, qui)
 
     assert refus(cid) is None and cid in M.terres_a_donner(examen, donneur, receveur)
-    assert "siège" in refus(fiche.cell_id)
+    # La cellule du siège ne se refuse que sans village à y donner.
+    sans_village = copy.deepcopy(monde)
+    villages = FO.detachables(sans_village, fiche, fiche.cell_id)
+    if villages:
+        GU.transmettre(sans_village, fiche.cell_id, donneur, "grande-1", villages)
+    assert "siège" in M.refus_de_la_terre(M.Examen(sans_village), fiche.cell_id, donneur, receveur)
     etrangere = next(i for i in sorted(monde.cells) if not FO.lot(monde, fiche, i) and i != fiche.cell_id)
     assert "pas de terre" in refus(etrangere)
     hors_carte = next(m.id for m in monde.maisons if m.cell_id is None)
@@ -458,6 +463,8 @@ def test_l_ia_repond_des_le_lendemain_par_le_meme_chemin(monde):
 
 
 def test_l_ia_marie_son_chef_d_abord_et_une_seule_fois(monde):
+    # Une charge vide au conseil passerait avant le mariage.
+    _conseil_complet(monde, SAVOIE)
     for identifiant in (AMEDEE, MARIE):
         _changer(monde, identifiant, conjoints=())
     _jour_de(monde, SAVOIE)
@@ -474,6 +481,8 @@ def test_l_ia_marie_son_chef_d_abord_et_une_seule_fois(monde):
 
 def test_sans_parti_de_son_rang_un_petit_parti_passe_un_age(monde, monkeypatch):
     monkeypatch.setattr(M, "partis", lambda *a, **k: [])
+    # Une charge vide au conseil passerait avant le mariage.
+    _conseil_complet(monde, SAVOIE)
     _jour_de(monde, SAVOIE)
     assert [g for g in _gestes_de(monde, SAVOIE) if g["intention"]["type"] == PROPOSER] == []
     _changer(monde, "personne-fils-savoie", naissance=monde.ticks_ecoules - 30 * c.CALENDAR_DAYS_PER_YEAR)
@@ -558,6 +567,54 @@ def test_les_partis_le_devis_et_les_demandes(monde):
         demande, = S.document_de_la_famille(monde, maison, noms)["demandes"]
         assert (demande["recue"], demande["dot"], demande["jours"]) == (recue, None, 30)
         assert demande["personne"]["id"] == "personne-fille-savoie" and demande["parti"]["id"] == parti["personne"]["id"]
+
+
+def test_dans_la_cellule_du_siege_la_dot_donne_le_village_le_moins_peuple(monde):
+    examen = M.Examen(monde)
+    fiche = _fiche(monde, FRANCE)
+    cid = fiche.cell_id
+    lieux = monde.cells[cid].lieux
+    villages = FO.detachables(monde, fiche, cid)
+    assert len(villages) > 1 and 0 not in villages and fiche.rang not in villages
+    assert list(villages) == sorted(villages, key=lambda r: (lieux[r].population, r))
+    receveur = next(m for m in monde.famille.suivies if m != FRANCE and cid in M.terres_a_donner(examen, FRANCE, m))
+    _ne(monde, "personne-dotee", 18, maison=FRANCE, sexe=F.FEMME, nom="La Dotée")
+    _ne(monde, "personne-gendre", 20, maison=receveur, nom="Gendre")
+    noms = noms_depuis_monde(monde)
+    attendu = next(l["nom"] for l in noms[cid]["lieux"] if l["rang"] == villages[0])
+    devis = S.document_du_devis(monde, FRANCE, "personne-dotee", "personne-gendre", {"cell": cid}, noms)
+    assert {"cell_id": cid, "rangs": [villages[0]], "nom": attendu} in devis["terres"] and devis["refus"] is None
+    maitres = [l.maitre for l in lieux]
+    _jouer(monde, _en_terre(FRANCE, cid))
+    demande, = S.document_de_la_famille(monde, receveur, noms)["demandes"]
+    assert demande["dot"]["rangs"] == [villages[0]] and demande["dot"]["dit"] == attendu
+    decision, = [d for d in document_des_decisions(monde, receveur)["decisions"] if d["cle"].startswith("mariage:")]
+    assert any(attendu in case["texte"] for r in decision["rangees"] for case in r["cases"])
+    _jouer(monde, _repondre(True, maison=receveur))
+    assert [l.maitre for l in lieux] == [receveur if rang == villages[0] else m for rang, m in enumerate(maitres)]
+
+
+@pytest.mark.parametrize("tresor, donneur_de_terre, attendu", [
+    (0.0, 3, "terre"), (0.0, 1_000, "rien"), (100_000.0, 3, "florins"),
+])
+def test_sans_florins_l_ia_offre_une_terre_a_qui_refuse_sans_dot(monde, monkeypatch, tresor, donneur_de_terre, attendu):
+    cid = _fiche(monde, FRANCE).cell_id
+    receveur = next(m for m in monde.famille.suivies
+                    if m != FRANCE and cid in M.terres_a_donner(M.Examen(monde), FRANCE, m))
+    fille = _ne(monde, "personne-dotee", 18, maison=FRANCE, sexe=F.FEMME, nom="La Dotée")
+    gendre = _ne(monde, "personne-gendre", 20, maison=receveur, nom="Gendre")
+    monde.monnaie.tresors[FRANCE] = tresor
+    monkeypatch.setitem(F.regles_de_la_famille()["succession"]["pretendant"], "ia_terres", donneur_de_terre)
+    monkeypatch.setattr(M, "partis", lambda *a, **k: [gendre])
+    monkeypatch.setattr(M, "verifier_proposition", lambda *a, **k: (None, 0, 0.0))
+    # La maison du gendre ne dit oui qu'à une dot, florins ou terre.
+    monkeypatch.setattr(M, "peser", lambda _m, _l, d, _e=None: {"accepte": d.dot is not None or d.a == FRANCE,
+                                                                "total": 0.0, "raisons": []})
+    trouve = IAF._un_parti(M.Examen(monde), FRANCE, fille, None, set())
+    if attendu == "rien":
+        assert trouve is None
+    else:
+        assert list(trouve[0]["dot"]) == (["cell"] if attendu == "terre" else ["florins"])
 
 
 def test_les_terres_du_devis(monde):

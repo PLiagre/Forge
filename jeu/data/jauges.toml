@@ -2,7 +2,7 @@
 #
 # L'équivalent de la stabilité, du prestige, de la légitimité et des points de
 # monarque d'EU4, à nos noms et à notre façon : les points naissent des
-# compétences du souverain (le conseil viendra avec les conseillers), les
+# compétences du souverain et de son conseil (`famille.toml`), les
 # jauges bougent par des causes du monde et par les gestes qui les dépensent,
 # et chacune pose ses modificateurs au pays (`data/modificateurs.toml`, même
 # registre). L'IA a les mêmes, sans bonus.
@@ -48,7 +48,8 @@ neutre = 50
 modificateurs = { prelevement = 0.002 }
 
 # Les trois réserves de points : elles se remplissent chaque mois de la
-# compétence du souverain dans leur domaine, jusqu'à leur plafond.
+# compétence du souverain dans leur domaine, et d'une part de celle du
+# conseiller qui en a la charge, jusqu'à leur plafond.
 [points.plume]
 nom = "Plume"
 dit = "administrer"

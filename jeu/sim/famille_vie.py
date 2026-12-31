@@ -13,6 +13,7 @@ import zlib
 from dataclasses import replace
 
 import sim.constants as _constantes
+from sim import conseil as _conseil
 from sim import famille as _famille
 from sim import jauges as _jauges
 from sim import succession as _succession
@@ -223,7 +224,7 @@ def _prenom_d_enfant(monde, identifiant, maison, sexe, pere, mere, regles) -> st
     repris = [p.prenom for p in (*parents, *aieux) if p.sexe == sexe and p.prenom not in fratrie]
     if repris and _tirage(monde, "repris", identifiant) < regles["naissances"]["part_des_prenoms_repris"]:
         return _choisir(monde, repris, "lequel", identifiant)
-    return _prenom(monde, _famille.donnees_de_1400()["maisons"][maison]["culture"], sexe, fratrie, identifiant)
+    return _prenom(monde, _famille.fiche_de_famille(famille, maison)["culture"], sexe, fratrie, identifiant)
 
 
 def _talents_neufs(monde, identifiant, parents, regles) -> tuple:
@@ -277,12 +278,17 @@ def _accoucher(monde, mere, regles):
         return
     identifiant = _nouvel_identifiant(famille, maison)
     sexe = _choisir(monde, _famille.SEXES, "sexe", identifiant)
+    # L'enfant d'un exilé naît du sang de son père, non de la maison qui les accueille, et reste un exilé chez elle.
+    exile = pere is not None and pere.id in famille.exiles
     prenom = _prenom_d_enfant(monde, identifiant, maison, sexe, pere, mere, regles)
     parents = [p for p in (pere, mere) if p is not None]
-    sang, donnees = maison if pere is None else pere.maison, _famille.donnees_de_1400()
+    sang = maison if pere is None else (pere.nee or pere.maison) if exile else pere.maison
+    if exile:
+        famille.exiles = tuple(sorted((*famille.exiles, identifiant)))
     # L'enfant posthume d'une veuve remariée porte le nom de la maison de son père.
+    lue = _famille.fiche_de_famille(famille, sang) or _famille.fiche_de_famille(famille, maison)
     _famille.ecrire(famille, _famille.Personne(
-        identifiant, prenom, _famille.nom_d_enfant(donnees, sang if sang in donnees["maisons"] else maison, sexe, prenom, pere),
+        identifiant, prenom, _famille.nom_selon(lue, sexe, prenom, pere),
         maison, sang, sexe, tick, "jour", None if pere is None else pere.id, mere.id, (),
         DU_JEU, tuple(_traits_du_corps(monde, identifiant, parents, regles)),
         _talents_neufs(monde, identifiant, parents, regles)))
@@ -337,14 +343,15 @@ def mourir(monde, identifiant, cause):
     defunt = famille.personnes[identifiant]
     if defunt.mort is not None:
         return
+    # Lu avant la succession, qui peut rendre un apanage : ses morts restent nommés.
+    suivie = defunt.maison in famille.suivies
     for conjoint in defunt.conjoints:
         autre = famille.personnes[conjoint]
         _famille.ecrire(famille, replace(autre, conjoints=tuple(i for i in autre.conjoints if i != identifiant)))
     eleves = [p for p in famille.personnes.values() if p.tuteur == identifiant]
     for eleve in eleves:
         _famille.ecrire(famille, replace(eleve, tuteur=None))
-    for maison, places in list(famille.conseils.items()):
-        famille.conseils[maison] = {place: i for place, i in places.items() if i != identifiant}
+    _conseil.quitter(famille, identifiant)
     _famille.ecrire(famille, replace(defunt, mort=tick, cause=cause, conjoints=(), tuteur=None, mal=None, mal_depuis=None,
                                      terme=None, pere_attendu=None))
     maison = defunt.maison
@@ -355,7 +362,7 @@ def mourir(monde, identifiant, cause):
     succeder(monde, maison)
     # Un petit seigneur ne laisse pas de trace, sauf s'il élevait l'enfant d'un autre ou si une demande en mariage le
     # nomme encore.
-    if (_registre(monde)[1][maison].sorte == _PLAUSIBLE and not eleves
+    if (_registre(monde)[1][maison].sorte == _PLAUSIBLE and not suivie and not eleves
             and not any(identifiant in (d.personne, d.parti) for d in famille.demandes)):
         del famille.personnes[identifiant]
         famille.regnes[maison] = {**famille.regnes[maison], "avant": None}
@@ -402,6 +409,24 @@ def _adulte_neuf(monde, maison, identifiant, prenom, nom, ages, regles):
                              None, (), DU_JEU, traits, talents)
 
 
+def titre_a_defaut(monde, fiche) -> str:
+    """À quel titre un inconnu prendrait cette maison sans héritier : un cousin éloigné pour une maison des sources et
+    pour celle du joueur, le fils d'un petit seigneur pour les autres."""
+    if fiche.sorte == _famille.INSTITUTION:
+        return ELU
+    famille = _famille.famille_de(monde)
+    nommee = fiche.id in _famille.donnees_de_1400()["maisons"]
+    if famille is not None:
+        nommee = (nommee or fiche.id in famille.entrees
+                  or (fiche.id == monde.maison_du_joueur and fiche.id in famille.apanages))
+    return LOINTAIN if nommee else FILS
+
+
+def s_eteint(monde, maison) -> bool:
+    """Vrai pour une maison apanagée qu'aucun joueur n'a : sans héritier, sa terre revient à son tronc."""
+    return maison in _famille.famille_de(monde).apanages and maison != monde.maison_du_joueur
+
+
 def _inconnu(monde, fiche, defunt, regles) -> tuple:
     """`(personne, titre)` de qui prend une maison sans héritier : l'élu d'une institution, le cousin éloigné d'une
     maison que les sources nomment, le fils d'un petit seigneur."""
@@ -412,9 +437,10 @@ def _inconnu(monde, fiche, defunt, regles) -> tuple:
         institution = donnees["institutions"][maison]
         prenom = _prenom(monde, institution["culture"], _famille.HOMME, vivants, identifiant)
         nom, ages, titre = f"{prenom}, {institution['titre']}", regles["inconnus"]["age_de_l_elu"], ELU
-    elif maison in donnees["maisons"]:
-        prenom = _prenom(monde, donnees["maisons"][maison]["culture"], _famille.HOMME, vivants, identifiant)
-        nom = _famille.nom_d_enfant(donnees, maison, _famille.HOMME, prenom, None)
+    elif titre_a_defaut(monde, fiche) == LOINTAIN:
+        lue = _famille.fiche_de_famille(famille, maison)
+        prenom = _prenom(monde, lue["culture"], _famille.HOMME, vivants, identifiant)
+        nom = _famille.nom_selon(lue, _famille.HOMME, prenom, None)
         ages, titre = regles["inconnus"]["age_du_cousin"], LOINTAIN
     else:
         aire = monde.aires_des_terres[fiche.cell_id]
@@ -427,16 +453,27 @@ def _inconnu(monde, fiche, defunt, regles) -> tuple:
 
 
 def succeder(monde, maison):
-    """Le premier héritier de la maison, ou un inconnu, prend la place de son chef mort."""
+    """Le premier héritier de la maison, ou un inconnu, prend la place de son chef mort ; dans une maison suivie, avec tout
+    ce que cela entraîne (`sim.heritage`). Une maison apanagée sans héritier rend sa terre."""
+    from sim import heritage
+
     famille, defunt = _famille.famille_de(monde), _famille.chef_de(monde, maison)
     regles, fiche = _famille.regles_de_la_famille(), _registre(monde)[1][maison]
     # Sans personne d'autre chez elle, aucun héritier à chercher. L'ordre se lit du chef mort, encore au lien.
     heritiers = _succession.ordre(monde, maison, regles_des_jauges()) if famille.membres.get(maison) else []
+    famille.contestations.pop(maison, None)
+    if not heritiers and s_eteint(monde, maison):
+        heritage.rendre_l_apanage(monde, maison)
+        return
+    suite = None
     if heritiers:
         identifiant, titre = heritiers[0]
         nouveau = famille.personnes[identifiant]
     else:
         nouveau, titre = _inconnu(monde, fiche, defunt, regles)
+    # La suite se lit entière avant de rien écrire : `heritage.prevoir` la lit de même.
+    if maison in famille.suivies:
+        suite = heritage.plan(monde, maison, defunt, nouveau.id if heritiers else None, titre, heritiers)
     if fiche.sorte != _PLAUSIBLE:
         nouveau = replace(nouveau, nom=nom_de_regne(famille, maison, nouveau))
     else:
@@ -445,6 +482,10 @@ def succeder(monde, maison):
     monde.chefs = {**monde.chefs, maison: {"personnage": nouveau.id, "lacune": None}}
     famille.regnes[maison] = {"depuis": monde.ticks_ecoules, "titre": titre, "avant": defunt.id}
     _noter(famille, monde.ticks_ecoules, SUCCESSION, maison, nouveau.id, defunt.id, titre=titre)
+    # Le nouveau chef, et le régent d'un chef mineur, quittent le conseil.
+    _conseil.verifier_les_sieges(monde, maison)
+    if suite is not None:
+        heritage.executer(monde, maison, defunt, suite)
 
 
 # ---------- Le jour ----------
@@ -460,21 +501,27 @@ def avancer(monde):
         return
     famille.jour = tick
     regles = _famille.regles_de_la_famille()
+    if famille.droits or famille.contestations:
+        from sim import heritage
+        heritage.avancer_les_droits(monde)
+        heritage.verifier_les_contestations(monde)
     if famille.demandes:
         from sim import mariage
         mariage.avancer(monde)
     for fiche in fiches_du_jour(monde):
+        if famille.conseils.get(fiche.id):
+            _conseil.verifier_les_sieges(monde, fiche.id)
         membres = famille.membres.get(fiche.id, ())
         if not membres:
             continue
         peste = fiche.cell_id is not None and foyer_actif(monde, fiche.cell_id) is not None
-        suivie = fiche.id in famille.suivies
-        # Les membres d'avant le tour : un nouveau-né ou un nouveau chef commencent au mois suivant.
+        # Les membres d'avant le tour : un nouveau-né ou un nouveau chef commencent au mois suivant. Qui a changé de maison
+        # pendant le tour, à une succession, vit désormais au jour de l'autre.
         for identifiant in membres:
-            if not _vit(famille, identifiant):
+            if not _vit(famille, identifiant) or famille.personnes[identifiant].maison != fiche.id:
                 continue
             _soigner(monde, identifiant, peste, regles)
-            if not suivie or not _vit(famille, identifiant):
+            if fiche.id not in famille.suivies or not _vit(famille, identifiant):
                 continue
             individu = famille.personnes[identifiant]
             if individu.sexe == _famille.FEMME:

@@ -133,6 +133,36 @@ def lot(monde, fiche, cell_id, avec_le_siege=False) -> tuple:
                  and (avec_le_siege or (cell_id, lieu.rang) != (fiche.cell_id, fiche.rang)))
 
 
+def detachables(monde, fiche, cell_id) -> tuple:
+    """Les rangs que la maison peut détacher de cette cellule (en apanage, en héritage ou en dot) : hors celle de son
+    siège, tout son lot ; dans celle de son siège, ses villages seuls, du moins peuplé au plus peuplé. Le lieu de son
+    siège et le bourg de sa cellule ne s'en détachent jamais."""
+    rangs = lot(monde, fiche, cell_id)
+    if cell_id != fiche.cell_id:
+        return rangs
+    lieux = monde.cells[cell_id].lieux
+    return tuple(sorted((rang for rang in rangs if rang), key=lambda rang: (lieux[rang].population, rang)))
+
+
+def lot_d_une_dot(monde, fiche, cell_id) -> tuple:
+    """Les rangs qu'une dot en terre désigne : le lot détachable de la cellule, et dans celle du siège un seul village, le
+    moins peuplé."""
+    rangs = detachables(monde, fiche, cell_id)
+    return rangs[:1] if cell_id == fiche.cell_id else rangs
+
+
+def retenue(monde, maison, cell_id) -> str | None:
+    """Ce qui retient toutes les terres de la maison dans cette cellule, ou None."""
+    from sim.guerre import places_assiegees
+
+    if cell_id in places_assiegees(monde):
+        return "la place est assiégée"
+    etat = foncier_de(monde)
+    if any(gage.cell_id == cell_id and maison in (gage.a, gage.de) for gage in (() if etat is None else etat.gages)):
+        return "cette terre est tenue en gage : elle ne se donne pas"
+    return None
+
+
 def sans_heritier(monde, maison, regles) -> SimpleNamespace | None:
     """Le fait qui fait vendre ce prince : à partir de son année, et tant qu'il n'a ni fils ni petit-fils pour héritier."""
     fait = regles.sans_heritier.get(maison)

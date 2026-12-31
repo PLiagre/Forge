@@ -10,6 +10,7 @@ import math
 from dataclasses import replace
 
 import sim.constants as _constantes
+from sim import conseil as _conseil
 from sim import diplomatie as _diplomatie
 from sim import famille as _famille
 from sim import famille_vie as _vie
@@ -198,7 +199,7 @@ def dot_de_coutume(monde, maison) -> int | None:
 
 
 def _lot(monde, fiche, cell_id) -> tuple:
-    return () if fiche is None else _foncier.lot(monde, fiche, cell_id)
+    return () if fiche is None else _foncier.lot_d_une_dot(monde, fiche, cell_id)
 
 
 def valeur_de_la_dot(examen, donneur, dot) -> float:
@@ -224,29 +225,26 @@ def _a_un_grenier(monde, maison) -> bool:
     return maison in getattr(monde.routes_des_lieux, "noms", ()) and maison in monde.greniers
 
 
-def refus_de_la_terre(examen, cell_id, donneur, receveur) -> str | None:
-    """Pourquoi la maison `donneur` ne donne pas en dot ce qu'elle tient dans cette terre à la maison `receveur`."""
+def refus_de_la_terre(examen, cell_id, donneur, receveur, enclave=False) -> str | None:
+    """Pourquoi la maison `donneur` ne donne pas ce qu'elle tient dans cette terre à la maison `receveur`. `enclave` : un
+    héritage peut tomber loin des terres de qui le reçoit, à portée de marche ; une dot, non."""
     from sim.engine import _topologie
-    from sim.guerre import places_assiegees
 
     monde, fiche = examen.monde, examen.par_id[donneur]
     if isinstance(cell_id, bool) or not isinstance(cell_id, int) or cell_id not in monde.cells:
         return f"terre inconnue : {cell_id!r}"
     if examen.par_id[receveur].cell_id is None or not _a_un_grenier(monde, receveur):
         return "la maison de l'époux est hors de la carte : aucune terre ne peut lui revenir"
-    if cell_id == fiche.cell_id:
-        return "la terre du siège ne se donne pas"
-    rangs = _foncier.lot(monde, fiche, cell_id)
-    if not rangs:
-        return "la maison de l'épouse n'a pas de terre à donner là"
-    if cell_id in places_assiegees(monde):
-        return "la place est assiégée"
-    etat = _foncier.foncier_de(monde)
-    if any(gage.cell_id == cell_id and gage.a == donneur and set(gage.rangs) & set(rangs)
-           for gage in (() if etat is None else etat.gages)):
-        return "cette terre est tenue en gage : elle ne se donne pas"
+    if not _foncier.lot_d_une_dot(monde, fiche, cell_id):
+        # Dans la cellule du siège, il reste toujours le siège et le bourg : seuls les villages se donnent.
+        return ("la terre du siège ne se donne pas" if cell_id == fiche.cell_id
+                else "la maison de l'épouse n'a pas de terre à donner là")
+    retenue = _foncier.retenue(monde, donneur, cell_id)
+    if retenue is not None:
+        return retenue
     autour = {cell_id, *_topologie(monde)["voisines"].get(cell_id, ())}
-    if autour.isdisjoint(examen.lecture.cellules(examen.lecture.tete(receveur))):
+    ici, la = examen.lecture.tete(receveur), examen.lecture.tete(donneur)
+    if autour.isdisjoint(examen.lecture.cellules(ici)) and not (enclave and examen.lecture.a_portee(ici, la)):
         return "cette terre ne touche rien de ce que tient l'époux"
     return None
 
@@ -379,7 +377,9 @@ def petits_partis(examen, maison, individu) -> list:
     if examen.par_id[maison].sorte == _famille.INSTITUTION or refus_du_sujet(monde, maison, individu) is not None:
         return []
     sexe = _famille.HOMME if individu.sexe == _famille.FEMME else _famille.FEMME
-    vassaux = [m for m in _vie.vassaux_directs(monde, maison) if m.sorte == _PLAUSIBLE]
+    # Une petite maison suivie (un apanage, celle du joueur) a des partis en chair et en os.
+    vassaux = [m for m in _vie.vassaux_directs(monde, maison)
+               if m.sorte == _PLAUSIBLE and m.id not in examen.famille.suivies]
     vassaux.sort(key=lambda m: (_famille.tirage(monde.graine_de_la_famille, PETIT, m.id, sexe,
                                                 examen.tick // _ticks(_constantes.CALENDAR_DAYS_PER_YEAR)), m.id))
     trouves = []
@@ -556,7 +556,7 @@ def _payer(examen, dot, donneur, receveur) -> None:
     elif GRAIN in dot:
         paix.envoyer_le_grain(monde, donneur, receveur, dot[GRAIN])
     else:
-        rangs = _foncier.lot(monde, examen.par_id[donneur], dot[TERRE])
+        rangs = _foncier.lot_d_une_dot(monde, examen.par_id[donneur], dot[TERRE])
         guerre.transmettre(monde, dot[TERRE], donneur, receveur, rangs)
 
 
@@ -572,9 +572,7 @@ def _chroniquer(monde, maison, personne, autre, dot, epoux, epouse) -> None:
 def _partir(monde, partant) -> None:
     """Qui quitte sa maison y laisse sa place au conseil, ses élèves et son tuteur."""
     famille = _famille.famille_de(monde)
-    places = famille.conseils.get(partant.maison)
-    if places is not None:
-        famille.conseils[partant.maison] = {place: i for place, i in places.items() if i != partant.id}
+    _conseil.quitter(famille, partant.id)
     for eleve in [p for p in famille.personnes.values() if p.tuteur == partant.id]:
         _famille.ecrire(famille, replace(eleve, tuteur=None))
 
@@ -586,6 +584,8 @@ def conclure(examen, sujet, conjoint, dot) -> None:
     _payer(examen, dot, epouse.maison, epoux.maison)
     vient, hote = (epoux, epouse) if examen.est_chef(epouse) else (epouse, epoux)
     _partir(monde, vient)
+    # Un mariage fait d'un exilé quelqu'un de sa nouvelle maison.
+    famille.exiles = tuple(i for i in famille.exiles if i != vient.id)
     _famille.ecrire(famille, replace(vient, maison=hote.maison, tuteur=None,
                                      conjoints=tuple(sorted((*vient.conjoints, hote.id)))))
     _famille.ecrire(famille, replace(hote, conjoints=tuple(sorted((*hote.conjoints, vient.id)))))

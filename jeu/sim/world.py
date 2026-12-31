@@ -229,7 +229,8 @@ class World:
                      (`sim.batiments.BatimentDeProvince`), par identifiant ; dans
                      to_dict s'il y en a un.
         evenements : identifiant de maison → l'événement à choix qui l'attend
-                     (`sim.evenements`) : {"identifiant", "ouvert", "lieux"}. Au plus
+                     (`sim.evenements`) : {"identifiant", "ouvert", "lieux"}, et, pour une
+                     succession, "personne" : le prétendant. Au plus
                      un par maison ; les entrées se remplacent, jamais ne se mutent.
                      Dans to_dict sous `evenements`, triés par maison, s'il en reste un.
         guerres    : les guerres (`sim.guerre.Guerre`), par identifiant : celles de 1400 posées
@@ -237,7 +238,7 @@ class World:
         treves     : les trêves (`sim.raisons.Treve`), posées au chargement ; une trêve échue
                      reste dans la liste et ne lie plus ; dans to_dict s'il y en a une.
         revendications : les revendications de 1400 (`sim.raisons.Revendication`), dérivées de la table au
-                     chargement, puis les droits que donnent les missions et un vassal perdu, que to_dict
+                     chargement, puis les droits que donnent les missions, les successions et un vassal perdu, que to_dict
                      écrit sous `droits_gagnes` ; () pour un monde construit à la main.
         missions   : maison → les missions que son pays a accomplies (`sim.missions`), chacune et son jour ;
                      dans to_dict s'il y en a une.
@@ -609,9 +610,10 @@ class World:
                 document[nom] = lu
         if self.missions:
             document["missions"] = {maison: dict(sorted(prises.items())) for maison, prises in sorted(self.missions.items())}
+        from sim.heritage import SOURCE as _famille_de_droit
         from sim.missions import SOURCE as _mission
         from sim.vassalite import SOURCE as _hommage
-        gagnes = [r for r in self.revendications if r.raison.source in (_mission, _hommage)]
+        gagnes = [r for r in self.revendications if r.raison.source in (_mission, _hommage, _famille_de_droit)]
         if gagnes:
             document["droits_gagnes"] = [{"maison": r.maison, "cible": r.cible, "raison": r.raison.en_document()} for r in gagnes]
         if self.convois:
