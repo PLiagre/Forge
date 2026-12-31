@@ -24,10 +24,11 @@ points = 15
 nom = "Suzerain et vassal"
 points = 10
 
-# L'allié de son vassal, ou de son suzerain : on ménage qui est lié aux siens.
+# L'allié de son vassal, ou de son suzerain : on ménage qui est lié aux siens. De quoi passer `ia.opinion_qui_retient` malgré une
+# terre disputée, avec une marge pour un Renom qui baisse.
 [raisons.ami_d_un_proche]
 nom = "Allié d'un proche"
-points = 25
+points = 30
 
 [raisons.meme_ensemble]
 nom = "Du même empire"

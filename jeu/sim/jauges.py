@@ -235,7 +235,8 @@ def mois_ecoule(monde) -> bool:
 def avant_le_tick(monde, regles=None):
     """Ce que la boucle de jeu joue avant chaque tick, comme l'IA : la vie des familles, puis le mois écoulé des jauges.
 
-    La vie d'abord (`famille_vie.avancer`, chaque jour) : les points du mois sont ceux de qui gouverne ce jour-là.
+    La vie d'abord (`famille_vie.avancer`, chaque jour) : les points du mois sont ceux de qui gouverne ce jour-là. Un empereur
+    mort laisse aussitôt son trône vide, et une excommunication s'éteint avec son prince.
     Hors du tick : la mise à jour lit le registre des maisons, leurs chefs et les
     maîtres des lieux, que le tick ne lit jamais (MODELE.md, « Les maisons du
     monde », « Les personnes »). Les trois boucles — le service, `python -m sim`
@@ -244,8 +245,10 @@ def avant_le_tick(monde, regles=None):
     Juste après la mise à jour, les événements à choix du mois (`evenements.au_mois`) :
     ils se ferment par défaut ou s'ouvrent sur la cause que le mois vient de lire.
     """
-    from sim import famille_vie
+    from sim import empire, famille_vie, papes
     famille_vie.avancer(monde)
+    empire.suivre_les_princes(monde)
+    papes.suivre_les_princes(monde)
     if mois_ecoule(monde):
         from sim import evenements, monnaie
         regles = charger_regles() if regles is None else regles

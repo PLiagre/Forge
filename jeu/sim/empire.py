@@ -608,27 +608,30 @@ def _voter(monde) -> None:
     noter(etat, tick, ELU, elu, personne=etat.personne, voix=len(voix))
 
 
-def _ne_regne_plus(monde, etat) -> str | None:
-    """Pourquoi l'empereur n'est plus : mort, remplacé chez lui, ou sans plus aucune terre ; ce dernier point une fois par mois."""
+def suivre_les_princes(monde) -> None:
+    """Le trône se vide quand l'empereur meurt ou n'est plus le chef de son pays. Joué avant le tick, juste après la vie des
+    familles : le tick ne lit pas les personnes."""
+    etat = empire_de(monde)
+    if etat is not None and etat.empereur is not None and _chef(monde, etat.empereur) != etat.personne:
+        _liberer_le_trone(monde, MORT)
+
+
+def _n_a_plus_de_terre(monde, maison) -> bool:
+    """Lu une fois par mois."""
     from sim import diplomatie
-    if _chef(monde, etat.empereur) != etat.personne:
-        return MORT
-    if monde.ticks_ecoules % _constantes.FENETRE_FLUX_TICKS == 0 and etat.empereur not in diplomatie.Lecture(monde).pays:
-        return SANS_TERRE
-    return None
+    return monde.ticks_ecoules % _constantes.FENETRE_FLUX_TICKS == 0 and maison not in diplomatie.Lecture(monde).pays
 
 
 def avancer(monde) -> None:
-    """Un jour de l'Empire : le trône se vide quand l'empereur n'est plus ; en 1400 les électeurs du Rhin l'appellent, puis le
-    déposent ; au jour dit, ils votent."""
+    """Un jour de l'Empire : le trône se vide quand l'empereur n'a plus de terre ; en 1400 les électeurs du Rhin l'appellent, puis
+    le déposent ; au jour dit, ils votent."""
     etat = empire_de(monde)
     if etat is None or (etat.empereur is None and etat.election is None) or not monde.liens_des_maisons:
         return
     tick, faits = monde.ticks_ecoules, charger_la_chretiente().deposition
     if etat.empereur is not None and tick > 0:
-        cause = _ne_regne_plus(monde, etat)
-        if cause is not None:
-            _liberer_le_trone(monde, cause)
+        if _n_a_plus_de_terre(monde, etat.empereur):
+            _liberer_le_trone(monde, SANS_TERRE)
         elif tick == faits.convocation and not etat.depuis:
             _ouvrir(monde, DEPOSITION, faits.vote)
         elif etat.election is not None and tick >= faits.depose:

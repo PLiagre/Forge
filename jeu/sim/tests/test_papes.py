@@ -57,6 +57,7 @@ def _au_concile(suit, maison=SAVOIE) -> dict:
 def _aller(monde, tick) -> None:
     """Un jour de l'Église, à cette date."""
     monde.ticks_ecoules = tick
+    P.suivre_les_princes(monde)
     P.avancer(monde)
 
 
@@ -278,7 +279,10 @@ def test_l_excommunication_s_eteint_avec_le_prince_ou_avec_un_autre_pape(monde):
     assert set(monde.eglise.excommunies) == {SAVOIE, MILAN}
     F.ecrire(monde.famille, replace(F.chef_de(monde, MILAN), id="personne-essai"))
     monde.chefs = {**monde.chefs, MILAN: {**monde.chefs[MILAN], "personnage": "personne-essai"}}
-    _aller(monde, JOUR + 2)
+    monde.ticks_ecoules = JOUR + 2
+    P.avancer(monde)
+    assert set(monde.eglise.excommunies) == {SAVOIE, MILAN}, "le tick ne lit pas les personnes"
+    J.avant_le_tick(monde)
     assert set(monde.eglise.excommunies) == {SAVOIE}
     _deposer(monde, _suivre("rome"))
     assert not monde.eglise.excommunies

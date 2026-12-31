@@ -403,17 +403,22 @@ def _clore_le_concile(monde) -> None:
 
 # --- Le maillon de l'Église ------------------------------------------------------------------------------
 
+def suivre_les_princes(monde) -> None:
+    """Une excommunication s'éteint avec le prince qu'elle frappait. Joué avant le tick, juste après la vie des familles : le tick ne
+    lit pas les personnes."""
+    etat = eglise_de(monde)
+    for maison, frappe in () if etat is None else list(etat.excommunies.items()):
+        chef = _famille.chef_de(monde, maison)
+        if (None if chef is None else chef.id) != frappe.personne:
+            _lever(etat, maison)
+
+
 def avancer(monde) -> None:
-    """Un jour de l'Église : une excommunication s'éteint avec le prince qu'elle frappait ; un concile s'ouvre ou se sépare ; une
-    fois par mois, le pape écoute les clergés en colère."""
+    """Un jour de l'Église : un concile s'ouvre ou se sépare ; une fois par mois, le pape écoute les clergés en colère."""
     etat = eglise_de(monde)
     if etat is None or not etat.obediences:
         return
     tick = monde.ticks_ecoules
-    for maison, frappe in list(etat.excommunies.items()):
-        chef = _famille.chef_de(monde, maison)
-        if (None if chef is None else chef.id) != frappe.personne:
-            _lever(etat, maison)
     if etat.concile is not None and tick >= etat.concile.clot:
         _clore_le_concile(monde)
     for prevu in charger_la_chretiente().conciles:

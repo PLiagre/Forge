@@ -57,8 +57,8 @@ part. À chaque tick, dans cet ordre :
    **Requêtes** (`requetes.avancer`) — celle qui est restée sans réponse reçoit celle par défaut.
    **Intrigues** (`intrigue.avancer`) — chacune vit son mois : elle paie, on la découvre, elle avance ou elle aboutit
    (« Les intrigues »).
-   **Empire et Église** (`empire.avancer`, `papes.avancer`) — le trône se vide, les électeurs votent ; une excommunication
-   s'éteint ou frappe, un concile s'ouvre ou élit (« L'Empire et l'Église »).
+   **Empire et Église** (`empire.avancer`, `papes.avancer`) — les électeurs déposent ou votent ; un pape excommunie, un
+   concile s'ouvre ou élit (« L'Empire et l'Église »).
    **Reprise des écritures extérieures** (`repartir_sur_les_lieux`) — avant le
    premier maillon qui lit les lieux, aligne leurs totaux à proportion de leur
    contenu ; aucun partage général après migration.
@@ -7139,7 +7139,7 @@ monde, sans y être gardées :
 | `mariage` | 15 | deux époux vivent, dont l'un habite une maison de l'un des pays et est né dans une maison de l'autre |
 | `protection` | 15 | B garantit A |
 | `vassalite` | 10 | l'hommage lie l'un à l'autre |
-| `ami_d_un_proche` | 25 | B est l'allié d'un pays que l'hommage lie à A, son vassal ou son suzerain |
+| `ami_d_un_proche` | 30 | B est l'allié d'un pays que l'hommage lie à A, son vassal ou son suzerain |
 | `meme_ensemble` | 5 | A et B sont du même ensemble (le Saint-Empire) |
 | `ennemi_commun` | 20 | A et B combattent un même pays |
 | `renom` | 0,15 par point | le Renom de B, de −100 à 100 |
@@ -7671,7 +7671,9 @@ de 1400 : le titre s'écrit avec celui du prince.
 
 ### L'élection de l'empereur
 
-Le trône se vide quand l'empereur meurt, n'est plus chef chez lui ou n'a plus de terre. En 1400, trois jours viennent de l'histoire,
+Le trône se vide quand l'empereur meurt ou n'est plus chef chez lui, le jour même : `suivre_les_princes` le lit hors du tick, juste
+après la vie des familles, comme la fin d'une excommunication. Il se vide aussi quand son pays n'a plus de terre, ce que le tick
+regarde une fois par mois. En 1400, trois jours viennent de l'histoire,
 et rien de plus : les électeurs du Rhin convoquent Venceslas fin mai, le déposent le 20 août et votent le lendemain. Ensuite ils
 votent après 90 jours de vacance.
 

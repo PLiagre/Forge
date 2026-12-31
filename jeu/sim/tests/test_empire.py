@@ -69,6 +69,7 @@ def _demande(titre=E.DUC, maison=SAVOIE) -> dict:
 def _aller(monde, tick) -> None:
     """Un jour de l'Empire, à cette date."""
     monde.ticks_ecoules = tick
+    E.suivre_les_princes(monde)
     E.avancer(monde)
 
 
@@ -158,8 +159,8 @@ def test_un_monde_a_la_main_n_a_ni_titres_ni_empereur():
     monde = World(cells={}, adjacency=[])
     assert E.empire_de(monde) is None and P.eglise_de(monde) is None and E.degre(monde, SAVOIE) == 0 and E.derives_du_mois(monde, SAVOIE) == {}
     assert E.points_du_mois(monde, SAVOIE) == {} and P.pape_de(monde, SAVOIE) is None and not P.est_excommunie(monde, SAVOIE)
-    E.avancer(monde)
-    P.avancer(monde)
+    for un_jour in (E.suivre_les_princes, E.avancer, P.suivre_les_princes, P.avancer):
+        un_jour(monde)
 
 
 def test_un_titre_vaut_du_renom_chaque_mois_et_la_couronne_de_l_empire_du_sceau(depart):
@@ -167,6 +168,7 @@ def test_un_titre_vaut_du_renom_chaque_mois_et_la_couronne_de_l_empire_du_sceau(
     def un_mois(titre, empereur=None):
         monde = copy.deepcopy(depart)
         monde.empire.titres, monde.empire.empereur = {SAVOIE: titre}, empereur
+        monde.empire.personne = None if empereur is None else F.chef_de(monde, empereur).id
         monde.ticks_ecoules = JOUR
         J.avant_le_tick(monde)
         return J.etat(monde, SAVOIE, J.charger_regles())
@@ -564,7 +566,10 @@ def test_le_trone_se_vide_quand_l_empereur_meurt(monde):
     F.ecrire(monde.famille, replace(F.chef_de(monde, BOHEME), id="personne-essai"))
     monde.chefs = {**monde.chefs, BOHEME: {**monde.chefs[BOHEME], "personnage": "personne-essai"}}
     assert F.chef_de(monde, BOHEME).id == "personne-essai"
-    _aller(monde, JOUR + 1)
+    monde.ticks_ecoules = JOUR + 1
+    E.avancer(monde)
+    assert E.empereur_de(monde) == BOHEME, "le tick ne lit pas les personnes"
+    J.avant_le_tick(monde)
     assert E.empereur_de(monde) is None and monde.empire.election.cause == E.MORT and monde.empire.election.vote == JOUR + 1 + REGLES.election["jours_de_vacance"]
     assert monde.empire.depose is None
     # Les électeurs n'ont plus à déposer personne.
