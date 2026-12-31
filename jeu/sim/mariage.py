@@ -371,15 +371,19 @@ def _petit(examen, fiche, sexe):
 
 
 def petits_partis(examen, maison, individu) -> list:
-    """Ceux que les vassaux directs de la maison lui donneraient : des personnes d'identifiant « petit:<maison> », les
-    mêmes toute l'année. Une institution n'en a pas."""
+    """Ceux que les vassaux directs de la maison lui donneraient, ou les autres vassaux de son suzerain quand elle n'en a
+    pas : des personnes d'identifiant « petit:<maison> », les mêmes toute l'année. Une institution n'en a pas."""
     monde = examen.monde
     if examen.par_id[maison].sorte == _famille.INSTITUTION or refus_du_sujet(monde, maison, individu) is not None:
         return []
     sexe = _famille.HOMME if individu.sexe == _famille.FEMME else _famille.FEMME
     # Une petite maison suivie (un apanage, celle du joueur) a des partis en chair et en os.
-    vassaux = [m for m in _vie.vassaux_directs(monde, maison)
-               if m.sorte == _PLAUSIBLE and m.id not in examen.famille.suivies]
+    def petits_de(seigneur):
+        return [m for m in _vie.vassaux_directs(monde, seigneur)
+                if m.sorte == _PLAUSIBLE and m.id != maison and m.id not in examen.famille.suivies]
+
+    suzerain = examen.par_id[maison].suzerain
+    vassaux = petits_de(maison) or ([] if suzerain is None else petits_de(suzerain))
     vassaux.sort(key=lambda m: (_famille.tirage(monde.graine_de_la_famille, PETIT, m.id, sexe,
                                                 examen.tick // _ticks(_constantes.CALENDAR_DAYS_PER_YEAR)), m.id))
     trouves = []

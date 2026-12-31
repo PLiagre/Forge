@@ -36,6 +36,7 @@ REGLE_DE_LA_LOI = "un_partage_qu_elle_peut_finir"
 REGLE_DU_CHEF_A_L_ARMEE = "un_bon_chef_et_un_fils_derriere_lui"
 _HERITIERS_QUI_LAISSENT_PARTIR = ("fils", "petit_enfant")
 _FILS_QUI_PARTAGENT = 2
+_GESTES_DE_PLUME = ("depenser_jauge", "ameliorer_une_province")
 
 
 def _somme(monde, individu) -> int:
@@ -327,10 +328,11 @@ def _a_la_tete(monde, maison) -> tuple | None:
             {"regle": REGLE_DU_CHEF_A_L_ARMEE, "guerre": vaut, "age": age, "heritier": heritiers[0][1]})
 
 
-def decider(monde, maisons, joueur, pleine=True, lecture=None) -> list:
+def decider(monde, maisons, joueur, pleine=True, lecture=None, du_pays=()) -> list:
     """Les gestes de la maisonnée du jour. `maisons` : la vue des maisons de l'IA, qui donne la forme de leurs gestes au
     relevé ; `joueur` : la maison choisie ou None ; `pleine` : la fenêtre des flux est remplie, avant quoi elle ne fait que
-    répondre ; `lecture` : la diplomatie du jour, à qui l'a déjà lue."""
+    répondre ; `lecture` : la diplomatie du jour, à qui l'a déjà lue ; `du_pays` : les propositions que les pays ont déjà
+    faites ce jour. Qui y dépense sa Plume ne change pas sa loi le même jour : sa réserve ne paierait pas les deux."""
     famille = _famille.famille_de(monde)
     armees = getattr(monde, "armees", ())
     if famille is None or not (pleine or famille.demandes or armees):
@@ -347,8 +349,9 @@ def decider(monde, maisons, joueur, pleine=True, lecture=None) -> list:
                 trouves.append((maison, *reponse))
         if pleine:
             pris = _mariage.attendus(monde)
+            depensieres = {p["intention"]["maison"] for p in du_pays if p["intention"]["type"] in _GESTES_DE_PLUME}
             for maison in du_jour:
-                trouve = (_loi(monde, maison) or _nomination(monde, maison, False)
+                trouve = ((None if maison in depensieres else _loi(monde, maison)) or _nomination(monde, maison, False)
                           or _mariage_de(examen, maison, joueur, pris) or _proposition(monde, maison)
                           or _nomination(monde, maison, True))
                 if trouve is not None:
