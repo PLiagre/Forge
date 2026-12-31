@@ -1049,6 +1049,9 @@ def decider_intentions(monde, releve, maisons=None):
         from sim import diplomatie_ia
         guerre_ = lire_la_guerre() if guerre_ is None else guerre_
         propositions.extend(diplomatie_ia.decider(guerre_[-1], maisons, choix, pleine))
+        # L'économie des pays qui traitent, après leurs promesses.
+        from sim import economie_ia
+        propositions.extend(economie_ia.decider(guerre_[-1], maisons, choix, pleine))
     return propositions
 
 

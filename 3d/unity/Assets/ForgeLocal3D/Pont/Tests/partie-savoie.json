@@ -162,6 +162,50 @@
    {
     "cas": [
      {
+      "cell_id": 10433,
+      "cle": "route_perdue:alun-constantinople-genes:56",
+      "depuis": 56,
+      "dit": "Alun et soies du Levant, Constantinople – Gênes : ne passe plus chez vous",
+      "lieu": "Alun et soies du Levant",
+      "mesure": "Constantinople – Gênes",
+      "rang": 0,
+      "vers": {
+       "ou": "page",
+       "quoi": "commerce",
+       "sujet": null
+      }
+     }
+    ],
+    "gravite": "attention",
+    "nom": "Des marchands vous évitent",
+    "nombre": 1,
+    "sorte": "route_perdue"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10434,
+      "cle": "terre:1",
+      "depuis": 58,
+      "dit": "Le Comté de Genève vous propose une terre pour 24 000 florins : 88 jours pour répondre",
+      "lieu": "Comté de Genève",
+      "mesure": "88 jours",
+      "rang": 1,
+      "vers": {
+       "ou": "decision",
+       "quoi": "demande:1",
+       "sujet": null
+      }
+     }
+    ],
+    "gravite": "information",
+    "nom": "Une terre à vendre",
+    "nombre": 1,
+    "sorte": "terre"
+   },
+   {
+    "cas": [
+     {
       "cell_id": 10322,
       "cle": "offre:0",
       "depuis": 57,
@@ -181,6 +225,28 @@
     "nom": "Offre de paix",
     "nombre": 1,
     "sorte": "offre"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10433,
+      "cle": "route_gagnee:armures-milan-paris:56",
+      "depuis": 56,
+      "dit": "Armures de Milan, Milan – Paris : passe désormais chez vous",
+      "lieu": "Armures de Milan",
+      "mesure": "Milan – Paris",
+      "rang": 0,
+      "vers": {
+       "ou": "page",
+       "quoi": "commerce",
+       "sujet": null
+      }
+     }
+    ],
+    "gravite": "bonne",
+    "nom": "Des marchands viennent",
+    "nombre": 1,
+    "sorte": "route_gagnee"
    }
   ],
   "date": {
@@ -319,7 +385,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "1 910 hommes",
+        "texte": "1 885 hommes",
         "ton": "titre"
        }
       ],
@@ -343,7 +409,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "1 910",
+        "texte": "1 885",
         "ton": "sourd"
        }
       ],
@@ -688,7 +754,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "10 660 hommes",
+        "texte": "10 685 hommes",
         "ton": "titre"
        }
       ],
@@ -712,7 +778,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "10 660",
+        "texte": "10 685",
         "ton": "sourd"
        }
       ],
@@ -736,7 +802,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "−7",
+        "texte": "−22",
         "ton": "mauvais"
        }
       ],
@@ -1014,6 +1080,241 @@
     ],
     "sinon": "Laisser faire",
     "titre": "La famine dure"
+   },
+   {
+    "choix": [
+     {
+      "cases": [
+       {
+        "icone": "BarreDuPays/tresor",
+        "texte": "−24 000",
+        "ton": "mauvais"
+       }
+      ],
+      "geste": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Trésor",
+          "ton": "mauvais",
+          "valeur": "−24 000"
+         },
+         {
+          "libelle": "Impôt par an",
+          "ton": "bon",
+          "valeur": "+3 776"
+         }
+        ],
+        "phrase": null,
+        "titre": "Acheter"
+       },
+       "engage": true,
+       "icone": "Cabinet/recevoir",
+       "intention": "{\"type\":\"repondre_a_une_demande\",\"maison\":\"grande-12\",\"demande\":1,\"accepte\":true}",
+       "libelle": "Acheter",
+       "nom": "Acheter",
+       "refus": "la place est assiégée",
+       "vers": null
+      }
+     },
+     {
+      "cases": [],
+      "geste": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Il vous manque",
+          "ton": "mauvais",
+          "valeur": "8 476 florins"
+         }
+        ],
+        "phrase": null,
+        "titre": "Emprunter"
+       },
+       "engage": false,
+       "icone": "Commerce/pret",
+       "intention": null,
+       "libelle": "Emprunter",
+       "nom": "Trouver des pièces",
+       "refus": null,
+       "vers": {
+        "ou": "page",
+        "quoi": "dettes",
+        "sujet": null
+       }
+      }
+     },
+     {
+      "cases": [],
+      "geste": {
+       "bulle": {
+        "lignes": [],
+        "phrase": null,
+        "titre": "Décliner"
+       },
+       "engage": false,
+       "icone": "Cabinet/croix",
+       "intention": "{\"type\":\"repondre_a_une_demande\",\"maison\":\"grande-12\",\"demande\":1,\"accepte\":false}",
+       "libelle": "Décliner",
+       "nom": "Décliner",
+       "refus": null,
+       "vers": null
+      }
+     }
+    ],
+    "cle": "demande:1",
+    "dit": "Le Comté de Genève vous propose Genève et 1 lieu pour 24 000 florins.",
+    "ecu": "puissance-100",
+    "icone": "Cabinet/recevoir",
+    "jours": 88,
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Genève",
+         "ton": "normal",
+         "valeur": "11 494"
+        },
+        {
+         "libelle": "La Roche",
+         "ton": "normal",
+         "valeur": "11 493"
+        }
+       ],
+       "phrase": null,
+       "titre": "Genève et 1 lieu"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "22 987 habitants",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "terre",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/terres",
+      "nom": "Genève et 1 lieu",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10434",
+       "sujet": null
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Rapporte par an"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "3 776",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "revenu",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/tresor",
+      "nom": "Rapporte par an",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Prix"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "6 ans de revenu",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "24 000",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "prix",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/tresor",
+      "nom": "Prix",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Votre trésor"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "15 525",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "tresor",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/coffre",
+      "nom": "Votre trésor",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "On vous prêterait"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "29 654",
+        "ton": "attention"
+       }
+      ],
+      "choisie": false,
+      "cle": "credit",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Commerce/pret",
+      "nom": "On vous prêterait",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "dettes",
+       "sujet": null
+      }
+     }
+    ],
+    "sinon": null,
+    "titre": "Terre à vendre"
    }
   ],
   "maison": "grande-12",
@@ -1572,7 +1873,7 @@
     "refus": "une seule caserne par province : elle est déjà bâtie"
    },
    "grain_libre_kg": 1000000.0,
-   "hommes_max_du_pays": 510,
+   "hommes_max_du_pays": 485,
    "lieux": [
     {
      "cell_id": 10433,
@@ -1581,7 +1882,7 @@
     },
     {
      "cell_id": 10433,
-     "hommes_max": 510,
+     "hommes_max": 485,
      "rang": 4
     }
    ],
@@ -1649,6 +1950,50 @@
      {
       "agir": null,
       "bulle": {
+       "lignes": [
+        {
+         "libelle": "Genève et 1 lieu",
+         "ton": "normal",
+         "valeur": "24 000 florins"
+        },
+        {
+         "libelle": "Pour répondre",
+         "ton": "normal",
+         "valeur": "88 jours"
+        }
+       ],
+       "phrase": null,
+       "titre": "Terre à vendre"
+      },
+      "cases": [
+       {
+        "icone": "Cabinet/recevoir",
+        "texte": "terre à vendre",
+        "ton": "attention"
+       },
+       {
+        "icone": null,
+        "texte": "88 jours",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "demande:1",
+      "ecu": "puissance-100",
+      "gestes": [],
+      "icone": null,
+      "nom": "Comté de Genève",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "decision",
+       "quoi": "demande:1",
+       "sujet": null
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
        "lignes": [],
        "phrase": null,
        "titre": "France"
@@ -1695,7 +2040,7 @@
         {
          "libelle": "Votre camp",
          "ton": "mauvais",
-         "valeur": "1 910 hommes"
+         "valeur": "1 885 hommes"
         },
         {
          "libelle": "En face",
@@ -1714,7 +2059,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "1 910 contre 20 000",
+        "texte": "1 885 contre 20 000",
         "ton": "mauvais"
        }
       ],
@@ -1884,6 +2229,65 @@
       "bulle": {
        "lignes": [
         {
+         "libelle": "Terre disputée, Aoste",
+         "ton": "attention",
+         "valeur": null
+        },
+        {
+         "libelle": "Ses hommes",
+         "ton": "normal",
+         "valeur": "10 685"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−22"
+        },
+        {
+         "libelle": "Déjà en guerre",
+         "ton": "bon",
+         "valeur": null
+        },
+        {
+         "libelle": "Paix encore jeune",
+         "ton": "bon",
+         "valeur": null
+        }
+       ],
+       "phrase": null,
+       "titre": "Milan"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "déjà en guerre",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "10 685",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "convoite:grande-10",
+      "ecu": "puissance-14",
+      "gestes": [],
+      "icone": null,
+      "nom": "Milan",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-10"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
          "libelle": "Terre disputée, Saluces",
          "ton": "attention",
          "valeur": null
@@ -1955,7 +2359,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−18"
+         "valeur": "−17"
         },
         {
          "libelle": "Vos forces",
@@ -2374,7 +2778,7 @@
         {
          "libelle": "Par mois",
          "ton": "mauvais",
-         "valeur": "−1 977"
+         "valeur": "−1 729"
         },
         {
          "libelle": "Prochains comptes",
@@ -2393,7 +2797,7 @@
        },
        {
         "icone": null,
-        "texte": "−1 977",
+        "texte": "−1 729",
         "ton": "mauvais"
        }
       ],
@@ -2419,6 +2823,2785 @@
   "sujet": null,
   "tick": 60,
   "titre": "Bandeau"
+ },
+ "page_commerce": {
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 61
+  },
+  "ecu": null,
+  "icone": "Commerce/balance",
+  "maison": "grande-12",
+  "page": "commerce",
+  "sections": [
+   {
+    "droite": null,
+    "forme": "mesure",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Péages d'un mois",
+         "ton": "titre",
+         "valeur": "560"
+        },
+        {
+         "libelle": "Routes chez vous",
+         "ton": "normal",
+         "valeur": "14"
+        },
+        {
+         "libelle": "Marchandises par mois",
+         "ton": "normal",
+         "valeur": "27 999 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Commerce"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "florins de péage par mois, 14 routes",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "peages",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Commerce/balance",
+      "nom": "560",
+      "part": null,
+      "ton": "titre",
+      "vers": null
+     }
+    ],
+    "titre": null,
+    "vide": null
+   },
+   {
+    "droite": "florins par mois",
+    "forme": "reglage",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Par mois",
+          "ton": "sourd",
+          "valeur": "0 florins"
+         },
+         {
+          "libelle": "Prend au marchand",
+          "ton": "normal",
+          "valeur": "0 %"
+         },
+         {
+          "libelle": "Routes chez vous",
+          "ton": "normal",
+          "valeur": "2"
+         },
+         {
+          "libelle": "Concorde par mois",
+          "ton": "bon",
+          "valeur": "+0,04"
+         }
+        ],
+        "phrase": null,
+        "titre": "Péage : franchise"
+       },
+       "engage": false,
+       "icone": "Commerce/peage",
+       "intention": "{\"type\":\"fixer_peage\",\"maison\":\"grande-12\",\"niveau\":\"franchise\"}",
+       "libelle": null,
+       "nom": "Péage : franchise",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Par mois",
+         "ton": "sourd",
+         "valeur": "0 florins"
+        },
+        {
+         "libelle": "Prend au marchand",
+         "ton": "normal",
+         "valeur": "0 %"
+        },
+        {
+         "libelle": "Routes chez vous",
+         "ton": "normal",
+         "valeur": "2"
+        },
+        {
+         "libelle": "Concorde par mois",
+         "ton": "bon",
+         "valeur": "+0,04"
+        }
+       ],
+       "phrase": null,
+       "titre": "Péage : franchise"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/concorde",
+        "texte": "+0,04",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "franchise",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Commerce/peage",
+      "nom": "Franchise",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Par mois",
+          "ton": "bon",
+          "valeur": "+28 florins"
+         },
+         {
+          "libelle": "Prend au marchand",
+          "ton": "normal",
+          "valeur": "1 %"
+         },
+         {
+          "libelle": "Routes chez vous",
+          "ton": "normal",
+          "valeur": "2"
+         },
+         {
+          "libelle": "Concorde par mois",
+          "ton": "bon",
+          "valeur": "+0,02"
+         }
+        ],
+        "phrase": null,
+        "titre": "Péage : léger"
+       },
+       "engage": false,
+       "icone": "Commerce/peage",
+       "intention": "{\"type\":\"fixer_peage\",\"maison\":\"grande-12\",\"niveau\":\"leger\"}",
+       "libelle": null,
+       "nom": "Péage : léger",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Par mois",
+         "ton": "bon",
+         "valeur": "+28 florins"
+        },
+        {
+         "libelle": "Prend au marchand",
+         "ton": "normal",
+         "valeur": "1 %"
+        },
+        {
+         "libelle": "Routes chez vous",
+         "ton": "normal",
+         "valeur": "2"
+        },
+        {
+         "libelle": "Concorde par mois",
+         "ton": "bon",
+         "valeur": "+0,02"
+        }
+       ],
+       "phrase": null,
+       "titre": "Péage : léger"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/concorde",
+        "texte": "+0,02",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "+28",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "leger",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Commerce/peage",
+      "nom": "Léger",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Par mois",
+         "ton": "bon",
+         "valeur": "+30 florins"
+        },
+        {
+         "libelle": "Prend au marchand",
+         "ton": "normal",
+         "valeur": "2 %"
+        },
+        {
+         "libelle": "Routes chez vous",
+         "ton": "normal",
+         "valeur": "1"
+        }
+       ],
+       "phrase": null,
+       "titre": "Péage : coutumier"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "+30",
+        "ton": "bon"
+       }
+      ],
+      "choisie": true,
+      "cle": "coutume",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Commerce/peage",
+      "nom": "Coutumier",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Par mois",
+          "ton": "sourd",
+          "valeur": "0 florins"
+         },
+         {
+          "libelle": "Prend au marchand",
+          "ton": "normal",
+          "valeur": "3,5 %"
+         },
+         {
+          "libelle": "Routes chez vous",
+          "ton": "normal",
+          "valeur": "0"
+         },
+         {
+          "libelle": "Concorde par mois",
+          "ton": "mauvais",
+          "valeur": "−0,04"
+         }
+        ],
+        "phrase": null,
+        "titre": "Péage : lourd"
+       },
+       "engage": false,
+       "icone": "Commerce/peage",
+       "intention": "{\"type\":\"fixer_peage\",\"maison\":\"grande-12\",\"niveau\":\"lourd\"}",
+       "libelle": null,
+       "nom": "Péage : lourd",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Par mois",
+         "ton": "sourd",
+         "valeur": "0 florins"
+        },
+        {
+         "libelle": "Prend au marchand",
+         "ton": "normal",
+         "valeur": "3,5 %"
+        },
+        {
+         "libelle": "Routes chez vous",
+         "ton": "normal",
+         "valeur": "0"
+        },
+        {
+         "libelle": "Concorde par mois",
+         "ton": "mauvais",
+         "valeur": "−0,04"
+        }
+       ],
+       "phrase": null,
+       "titre": "Péage : lourd"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/concorde",
+        "texte": "−0,04",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "lourd",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Commerce/peage",
+      "nom": "Lourd",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Par mois",
+          "ton": "sourd",
+          "valeur": "0 florins"
+         },
+         {
+          "libelle": "Prend au marchand",
+          "ton": "normal",
+          "valeur": "5,5 %"
+         },
+         {
+          "libelle": "Routes chez vous",
+          "ton": "normal",
+          "valeur": "0"
+         },
+         {
+          "libelle": "Concorde par mois",
+          "ton": "mauvais",
+          "valeur": "−0,1"
+         }
+        ],
+        "phrase": null,
+        "titre": "Péage : écrasant"
+       },
+       "engage": false,
+       "icone": "Commerce/peage",
+       "intention": "{\"type\":\"fixer_peage\",\"maison\":\"grande-12\",\"niveau\":\"ecrasant\"}",
+       "libelle": null,
+       "nom": "Péage : écrasant",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Par mois",
+         "ton": "sourd",
+         "valeur": "0 florins"
+        },
+        {
+         "libelle": "Prend au marchand",
+         "ton": "normal",
+         "valeur": "5,5 %"
+        },
+        {
+         "libelle": "Routes chez vous",
+         "ton": "normal",
+         "valeur": "0"
+        },
+        {
+         "libelle": "Concorde par mois",
+         "ton": "mauvais",
+         "valeur": "−0,1"
+        }
+       ],
+       "phrase": null,
+       "titre": "Péage : écrasant"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/concorde",
+        "texte": "−0,1",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "ecrasant",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Commerce/peage",
+      "nom": "Écrasant",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "titre": "Péage",
+    "vide": null
+   },
+   {
+    "droite": "florins par mois",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "À ses gens, par mois",
+         "ton": "bon",
+         "valeur": "+97"
+        },
+        {
+         "libelle": "Au trésor, par mois",
+         "ton": "mauvais",
+         "valeur": "−60"
+        },
+        {
+         "libelle": "Routes qui s'y arrêtent",
+         "ton": "normal",
+         "valeur": "5"
+        }
+       ],
+       "phrase": null,
+       "titre": "Foire, Chambéry"
+      },
+      "cases": [
+       {
+        "icone": "ModesDeCarte/population",
+        "texte": "+97",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "−60",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "foire:10433",
+      "ecu": null,
+      "gestes": [
+       {
+        "bulle": {
+         "lignes": [
+          {
+           "libelle": "À ses gens, par mois",
+           "ton": "bon",
+           "valeur": "+97"
+          },
+          {
+           "libelle": "Au trésor, par mois",
+           "ton": "mauvais",
+           "valeur": "−60"
+          },
+          {
+           "libelle": "Routes qui s'y arrêtent",
+           "ton": "normal",
+           "valeur": "5"
+          }
+         ],
+         "phrase": null,
+         "titre": "Fermer la foire"
+        },
+        "engage": true,
+        "icone": "Cabinet/croix",
+        "intention": "{\"type\":\"tenir_une_foire\",\"maison\":\"grande-12\",\"cell\":10433,\"ouvre\":false}",
+        "libelle": null,
+        "nom": "Fermer la foire à Chambéry",
+        "refus": null,
+        "vers": null
+       }
+      ],
+      "icone": "Commerce/foire",
+      "nom": "Chambéry",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10433",
+       "sujet": null
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Péages, par mois",
+         "ton": "sourd",
+         "valeur": "0"
+        },
+        {
+         "libelle": "À ses gens, par mois",
+         "ton": "bon",
+         "valeur": "+70"
+        },
+        {
+         "libelle": "Au trésor, par mois",
+         "ton": "mauvais",
+         "valeur": "−60"
+        },
+        {
+         "libelle": "Routes gagnées",
+         "ton": "sourd",
+         "valeur": "0"
+        },
+        {
+         "libelle": "Coûte",
+         "ton": "normal",
+         "valeur": "8 000 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Une foire, Turin"
+      },
+      "cases": [
+       {
+        "icone": "ModesDeCarte/population",
+        "texte": "+70",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "−60",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "ouvrir:10446",
+      "ecu": null,
+      "gestes": [
+       {
+        "bulle": {
+         "lignes": [
+          {
+           "libelle": "Péages, par mois",
+           "ton": "sourd",
+           "valeur": "0"
+          },
+          {
+           "libelle": "À ses gens, par mois",
+           "ton": "bon",
+           "valeur": "+70"
+          },
+          {
+           "libelle": "Au trésor, par mois",
+           "ton": "mauvais",
+           "valeur": "−60"
+          },
+          {
+           "libelle": "Routes gagnées",
+           "ton": "sourd",
+           "valeur": "0"
+          },
+          {
+           "libelle": "Coûte",
+           "ton": "normal",
+           "valeur": "8 000 florins"
+          }
+         ],
+         "phrase": null,
+         "titre": "Ouvrir une foire"
+        },
+        "engage": false,
+        "icone": "Commerce/foire",
+        "intention": "{\"type\":\"tenir_une_foire\",\"maison\":\"grande-12\",\"cell\":10446,\"ouvre\":true}",
+        "libelle": "8 000",
+        "nom": "Ouvrir une foire à Turin",
+        "refus": null,
+        "vers": null
+       }
+      ],
+      "icone": "Cabinet/bourg",
+      "nom": "Turin",
+      "part": null,
+      "ton": "sourd",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10446",
+       "sujet": null
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Péages, par mois",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "À ses gens, par mois",
+         "ton": "bon",
+         "valeur": "+37"
+        },
+        {
+         "libelle": "Au trésor, par mois",
+         "ton": "mauvais",
+         "valeur": "−60"
+        },
+        {
+         "libelle": "Routes gagnées",
+         "ton": "sourd",
+         "valeur": "0"
+        },
+        {
+         "libelle": "Coûte",
+         "ton": "normal",
+         "valeur": "8 000 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Une foire, Aoste"
+      },
+      "cases": [
+       {
+        "icone": "ModesDeCarte/population",
+        "texte": "+37",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "−57",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "ouvrir:10444",
+      "ecu": null,
+      "gestes": [
+       {
+        "bulle": {
+         "lignes": [
+          {
+           "libelle": "Péages, par mois",
+           "ton": "bon",
+           "valeur": "+3"
+          },
+          {
+           "libelle": "À ses gens, par mois",
+           "ton": "bon",
+           "valeur": "+37"
+          },
+          {
+           "libelle": "Au trésor, par mois",
+           "ton": "mauvais",
+           "valeur": "−60"
+          },
+          {
+           "libelle": "Routes gagnées",
+           "ton": "sourd",
+           "valeur": "0"
+          },
+          {
+           "libelle": "Coûte",
+           "ton": "normal",
+           "valeur": "8 000 florins"
+          }
+         ],
+         "phrase": null,
+         "titre": "Ouvrir une foire"
+        },
+        "engage": false,
+        "icone": "Commerce/foire",
+        "intention": "{\"type\":\"tenir_une_foire\",\"maison\":\"grande-12\",\"cell\":10444,\"ouvre\":true}",
+        "libelle": "8 000",
+        "nom": "Ouvrir une foire à Aoste",
+        "refus": null,
+        "vers": null
+       }
+      ],
+      "icone": "Cabinet/bourg",
+      "nom": "Aoste",
+      "part": null,
+      "ton": "sourd",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10444",
+       "sujet": null
+      }
+     }
+    ],
+    "titre": "Foires",
+    "vide": null
+   },
+   {
+    "droite": "péage par mois",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Dijon – Milan",
+         "ton": "normal",
+         "valeur": "32 jours"
+        },
+        {
+         "libelle": "Vous laisse par mois",
+         "ton": "titre",
+         "valeur": "54 florins"
+        },
+        {
+         "libelle": "Marchandises par mois",
+         "ton": "normal",
+         "valeur": "2 738 florins"
+        },
+        {
+         "libelle": "Traverse",
+         "ton": "normal",
+         "valeur": "Savoie, Milan"
+        }
+       ],
+       "phrase": null,
+       "titre": "Laine de Bourgogne"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "Dijon – Milan",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "55",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "route:laine-dijon-milan",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Matieres/laine",
+      "nom": "Laine de Bourgogne",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10434",
+       "sujet": null
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Venise – Paris",
+         "ton": "normal",
+         "valeur": "45 jours"
+        },
+        {
+         "libelle": "Vous laisse par mois",
+         "ton": "titre",
+         "valeur": "52 florins"
+        },
+        {
+         "libelle": "Marchandises par mois",
+         "ton": "normal",
+         "valeur": "2 623 florins"
+        },
+        {
+         "libelle": "Traverse",
+         "ton": "normal",
+         "valeur": "Milan, Savoie, Bourgogne, France"
+        }
+       ],
+       "phrase": null,
+       "titre": "Épices de Venise"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "Venise – Paris",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "52",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "route:epices-venise-paris",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Commerce/epices",
+      "nom": "Épices de Venise",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10444",
+       "sujet": null
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Milan – Paris",
+         "ton": "normal",
+         "valeur": "40 jours"
+        },
+        {
+         "libelle": "Vous laisse par mois",
+         "ton": "titre",
+         "valeur": "51 florins"
+        },
+        {
+         "libelle": "Passe chez vous depuis",
+         "ton": "bon",
+         "valeur": "26 février 1400"
+        },
+        {
+         "libelle": "Marchandises par mois",
+         "ton": "normal",
+         "valeur": "2 559 florins"
+        },
+        {
+         "libelle": "Traverse",
+         "ton": "normal",
+         "valeur": "Savoie, Bourgogne, France"
+        }
+       ],
+       "phrase": null,
+       "titre": "Armures de Milan"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "Milan – Paris",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "51",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "route:armures-milan-paris",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Matieres/fer",
+      "nom": "Armures de Milan",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10444",
+       "sujet": null
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Gênes – Genève",
+         "ton": "normal",
+         "valeur": "18 jours"
+        },
+        {
+         "libelle": "Vous laisse par mois",
+         "ton": "titre",
+         "valeur": "48 florins"
+        },
+        {
+         "libelle": "Marchandises par mois",
+         "ton": "normal",
+         "valeur": "2 428 florins"
+        },
+        {
+         "libelle": "Traverse",
+         "ton": "normal",
+         "valeur": "États de l'Église, France, Savoie"
+        }
+       ],
+       "phrase": null,
+       "titre": "Épices et soies de Gênes"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "Gênes – Genève",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "49",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "route:epices-genes-geneve",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Commerce/epices",
+      "nom": "Épices et soies de Gênes",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10434",
+       "sujet": null
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Bruges – Milan",
+         "ton": "normal",
+         "valeur": "49 jours"
+        },
+        {
+         "libelle": "Vous laisse par mois",
+         "ton": "titre",
+         "valeur": "48 florins"
+        },
+        {
+         "libelle": "Marchandises par mois",
+         "ton": "normal",
+         "valeur": "2 412 florins"
+        },
+        {
+         "libelle": "Traverse",
+         "ton": "normal",
+         "valeur": "France, Bourgogne, Savoie, Milan"
+        }
+       ],
+       "phrase": null,
+       "titre": "Draps de Flandre"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "Bruges – Milan",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "48",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "route:draps-bruges-milan",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Matieres/drap",
+      "nom": "Draps de Flandre",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10434",
+       "sujet": null
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Milan – Genève",
+         "ton": "normal",
+         "valeur": "23 jours"
+        },
+        {
+         "libelle": "Vous laisse par mois",
+         "ton": "titre",
+         "valeur": "41 florins"
+        },
+        {
+         "libelle": "Marchandises par mois",
+         "ton": "normal",
+         "valeur": "2 098 florins"
+        },
+        {
+         "libelle": "Traverse",
+         "ton": "normal",
+         "valeur": "Savoie"
+        }
+       ],
+       "phrase": null,
+       "titre": "Futaines et soies de Milan"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "Milan – Genève",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "42",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "route:futaines-milan-geneve",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Matieres/drap",
+      "nom": "Futaines et soies de Milan",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10444",
+       "sujet": null
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Barcelone – Genève",
+         "ton": "normal",
+         "valeur": "18 jours"
+        },
+        {
+         "libelle": "Vous laisse par mois",
+         "ton": "titre",
+         "valeur": "40 florins"
+        },
+        {
+         "libelle": "Marchandises par mois",
+         "ton": "normal",
+         "valeur": "2 023 florins"
+        },
+        {
+         "libelle": "Traverse",
+         "ton": "normal",
+         "valeur": "États de l'Église, France, Savoie"
+        }
+       ],
+       "phrase": null,
+       "titre": "Cuirs et safran de Catalogne"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "Barcelone – Genève",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "40",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "route:cuirs-barcelone-geneve",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Matieres/cuir",
+      "nom": "Cuirs et safran de Catalogne",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10434",
+       "sujet": null
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Paris – Gênes",
+         "ton": "normal",
+         "valeur": "38 jours"
+        },
+        {
+         "libelle": "Vous laisse par mois",
+         "ton": "titre",
+         "valeur": "39 florins"
+        },
+        {
+         "libelle": "Marchandises par mois",
+         "ton": "normal",
+         "valeur": "1 975 florins"
+        },
+        {
+         "libelle": "Traverse",
+         "ton": "normal",
+         "valeur": "Bourgogne, Savoie, Marquisat de Montferrat, Gênes"
+        }
+       ],
+       "phrase": null,
+       "titre": "Toiles de France"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "Paris – Gênes",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "40",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "route:draps-paris-genes",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Matieres/drap",
+      "nom": "Toiles de France",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10434",
+       "sujet": null
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Milan – Lyon",
+         "ton": "normal",
+         "valeur": "27 jours"
+        },
+        {
+         "libelle": "Vous laisse par mois",
+         "ton": "titre",
+         "valeur": "38 florins"
+        },
+        {
+         "libelle": "Marchandises par mois",
+         "ton": "normal",
+         "valeur": "1 912 florins"
+        },
+        {
+         "libelle": "Traverse",
+         "ton": "normal",
+         "valeur": "Savoie, France"
+        }
+       ],
+       "phrase": null,
+       "titre": "Futaines de Milan"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "Milan – Lyon",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "38",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "route:futaines-milan-lyon",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Matieres/drap",
+      "nom": "Futaines de Milan",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10444",
+       "sujet": null
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Nuremberg – Genève",
+         "ton": "normal",
+         "valeur": "28 jours"
+        },
+        {
+         "libelle": "Vous laisse par mois",
+         "ton": "titre",
+         "valeur": "35 florins"
+        },
+        {
+         "libelle": "Marchandises par mois",
+         "ton": "normal",
+         "valeur": "1 799 florins"
+        },
+        {
+         "libelle": "Traverse",
+         "ton": "normal",
+         "valeur": "Archevêché de Mayence, Palatinat, Lorraine, Bourgogne, Savoie"
+        }
+       ],
+       "phrase": null,
+       "titre": "Cuivre de Nuremberg"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "Nuremberg – Genève",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "36",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "route:metaux-nuremberg-geneve",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Matieres/fer",
+      "nom": "Cuivre de Nuremberg",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10434",
+       "sujet": null
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Berne – Avignon",
+         "ton": "normal",
+         "valeur": "20 jours"
+        },
+        {
+         "libelle": "Vous laisse par mois",
+         "ton": "titre",
+         "valeur": "31 florins"
+        },
+        {
+         "libelle": "Marchandises par mois",
+         "ton": "normal",
+         "valeur": "1 589 florins"
+        },
+        {
+         "libelle": "Traverse",
+         "ton": "normal",
+         "valeur": "Savoie, France, États de l'Église"
+        }
+       ],
+       "phrase": null,
+       "titre": "Draps de Fribourg"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "Berne – Avignon",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "32",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "route:draps-berne-avignon",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Matieres/drap",
+      "nom": "Draps de Fribourg",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10434",
+       "sujet": null
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Avignon – Genève",
+         "ton": "normal",
+         "valeur": "13 jours"
+        },
+        {
+         "libelle": "Vous laisse par mois",
+         "ton": "titre",
+         "valeur": "26 florins"
+        },
+        {
+         "libelle": "Marchandises par mois",
+         "ton": "normal",
+         "valeur": "1 321 florins"
+        },
+        {
+         "libelle": "Traverse",
+         "ton": "normal",
+         "valeur": "France, Savoie"
+        }
+       ],
+       "phrase": null,
+       "titre": "Sel de Provence"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "Avignon – Genève",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "26",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "route:sel-avignon-geneve",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Commerce/sel",
+      "nom": "Sel de Provence",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10434",
+       "sujet": null
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Lyon – Turin",
+         "ton": "normal",
+         "valeur": "18 jours"
+        },
+        {
+         "libelle": "Vous laisse par mois",
+         "ton": "titre",
+         "valeur": "25 florins"
+        },
+        {
+         "libelle": "Marchandises par mois",
+         "ton": "normal",
+         "valeur": "1 277 florins"
+        },
+        {
+         "libelle": "Traverse",
+         "ton": "normal",
+         "valeur": "Savoie, Marquisat de Montferrat"
+        }
+       ],
+       "phrase": null,
+       "titre": "Mercerie de Lyon"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "Lyon – Turin",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "26",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "route:mercerie-lyon-turin",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Matieres/drap",
+      "nom": "Mercerie de Lyon",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10434",
+       "sujet": null
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Turin – Lyon",
+         "ton": "normal",
+         "valeur": "18 jours"
+        },
+        {
+         "libelle": "Vous laisse par mois",
+         "ton": "titre",
+         "valeur": "24 florins"
+        },
+        {
+         "libelle": "Marchandises par mois",
+         "ton": "normal",
+         "valeur": "1 240 florins"
+        },
+        {
+         "libelle": "Traverse",
+         "ton": "normal",
+         "valeur": "Savoie, France"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bétail et riz du Piémont"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "Turin – Lyon",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "25",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "route:betail-turin-lyon",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Commerce/betail",
+      "nom": "Bétail et riz du Piémont",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10444",
+       "sujet": null
+      }
+     }
+    ],
+    "titre": "Les routes chez vous",
+    "vide": "Aucun marchand ne traverse vos terres."
+   },
+   {
+    "droite": "depuis un an",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Constantinople – Gênes",
+         "ton": "normal",
+         "valeur": "32 jours"
+        },
+        {
+         "libelle": "Vous évite depuis",
+         "ton": "normal",
+         "valeur": "26 février 1400"
+        },
+        {
+         "libelle": "Marchandises par mois",
+         "ton": "normal",
+         "valeur": "3 452 florins"
+        },
+        {
+         "libelle": "Traverse",
+         "ton": "normal",
+         "valeur": "Gênes"
+        }
+       ],
+       "phrase": null,
+       "titre": "Alun et soies du Levant"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "Constantinople – Gênes",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "partie:alun-constantinople-genes",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Commerce/epices",
+      "nom": "Alun et soies du Levant",
+      "part": null,
+      "ton": "sourd",
+      "vers": null
+     }
+    ],
+    "titre": "Celles qui vous évitent",
+    "vide": null
+   },
+   {
+    "droite": "florins par mois",
+    "forme": "reglage",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Par mois",
+         "ton": "sourd",
+         "valeur": "0 florins"
+        },
+        {
+         "libelle": "Prix de la tonne",
+         "ton": "normal",
+         "valeur": "9 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Grenier au marché : garder"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": true,
+      "cle": "garder",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/grain",
+      "nom": "Garder",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Par mois",
+          "ton": "sourd",
+          "valeur": "0 florins"
+         },
+         {
+          "libelle": "Prix de la tonne",
+          "ton": "normal",
+          "valeur": "9 florins"
+         }
+        ],
+        "phrase": null,
+        "titre": "Grenier au marché : vendre au-delà de 12 mois"
+       },
+       "engage": false,
+       "icone": "BarreDuPays/grain",
+       "intention": "{\"type\":\"regler_le_grain\",\"maison\":\"grande-12\",\"ordre\":\"vendre_le_surplus\"}",
+       "libelle": null,
+       "nom": "Grenier au marché : vendre au-delà de 12 mois",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Par mois",
+         "ton": "sourd",
+         "valeur": "0 florins"
+        },
+        {
+         "libelle": "Prix de la tonne",
+         "ton": "normal",
+         "valeur": "9 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Grenier au marché : vendre au-delà de 12 mois"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "vendre_le_surplus",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/grain",
+      "nom": "Vendre au-delà de 12 mois",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Par mois",
+          "ton": "sourd",
+          "valeur": "0 florins"
+         },
+         {
+          "libelle": "Prix de la tonne",
+          "ton": "normal",
+          "valeur": "9 florins"
+         }
+        ],
+        "phrase": null,
+        "titre": "Grenier au marché : vendre au-delà de 4 mois"
+       },
+       "engage": false,
+       "icone": "BarreDuPays/grain",
+       "intention": "{\"type\":\"regler_le_grain\",\"maison\":\"grande-12\",\"ordre\":\"vendre\"}",
+       "libelle": null,
+       "nom": "Grenier au marché : vendre au-delà de 4 mois",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Par mois",
+         "ton": "sourd",
+         "valeur": "0 florins"
+        },
+        {
+         "libelle": "Prix de la tonne",
+         "ton": "normal",
+         "valeur": "9 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Grenier au marché : vendre au-delà de 4 mois"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "vendre",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/grain",
+      "nom": "Vendre au-delà de 4 mois",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Par mois",
+          "ton": "mauvais",
+          "valeur": "−634 florins"
+         },
+         {
+          "libelle": "Grenier, par mois",
+          "ton": "normal",
+          "valeur": "+65,5 t"
+         },
+         {
+          "libelle": "Prix de la tonne",
+          "ton": "normal",
+          "valeur": "9 florins"
+         }
+        ],
+        "phrase": null,
+        "titre": "Grenier au marché : acheter jusqu'à 12 mois"
+       },
+       "engage": false,
+       "icone": "BarreDuPays/grain",
+       "intention": "{\"type\":\"regler_le_grain\",\"maison\":\"grande-12\",\"ordre\":\"acheter\"}",
+       "libelle": null,
+       "nom": "Grenier au marché : acheter jusqu'à 12 mois",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Par mois",
+         "ton": "mauvais",
+         "valeur": "−634 florins"
+        },
+        {
+         "libelle": "Grenier, par mois",
+         "ton": "normal",
+         "valeur": "+65,5 t"
+        },
+        {
+         "libelle": "Prix de la tonne",
+         "ton": "normal",
+         "valeur": "9 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Grenier au marché : acheter jusqu'à 12 mois"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/grain",
+        "texte": "+65,5 t",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−634",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "acheter",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/grain",
+      "nom": "Acheter jusqu'à 12 mois",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "titre": "Grenier au marché",
+    "vide": null
+   }
+  ],
+  "sujet": null,
+  "tick": 60,
+  "titre": "Commerce"
+ },
+ "page_dettes": {
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 61
+  },
+  "ecu": null,
+  "icone": "Commerce/pret",
+  "maison": "grande-12",
+  "page": "dettes",
+  "sections": [
+   {
+    "droite": null,
+    "forme": "mesure",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Vous devez",
+         "ton": "titre",
+         "valeur": "3 000 florins"
+        },
+        {
+         "libelle": "On vous prêterait encore",
+         "ton": "normal",
+         "valeur": "29 654 florins"
+        },
+        {
+         "libelle": "Intérêt d'un prêt, par an",
+         "ton": "normal",
+         "valeur": "8,6 %"
+        }
+       ],
+       "phrase": null,
+       "titre": "Dettes"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "florins dus, 20 d'intérêt par mois",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "du",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Commerce/pret",
+      "nom": "3 000",
+      "part": null,
+      "ton": "titre",
+      "vers": null
+     }
+    ],
+    "titre": null,
+    "vide": null
+   },
+   {
+    "droite": "à rendre · florins",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Emprunté",
+         "ton": "normal",
+         "valeur": "11 janvier 1400"
+        },
+        {
+         "libelle": "À rendre",
+         "ton": "normal",
+         "valeur": "21 mai 1408"
+        },
+        {
+         "libelle": "Intérêt, par an",
+         "ton": "normal",
+         "valeur": "8 %"
+        },
+        {
+         "libelle": "Par mois",
+         "ton": "mauvais",
+         "valeur": "−20"
+        }
+       ],
+       "phrase": null,
+       "titre": "Prêt, Lyon"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "21 mai 1408",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "3 000",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "pret:0",
+      "ecu": null,
+      "gestes": [
+       {
+        "bulle": {
+         "lignes": [
+          {
+           "libelle": "Coûte",
+           "ton": "normal",
+           "valeur": "3 000 florins"
+          },
+          {
+           "libelle": "Épargne, par mois",
+           "ton": "bon",
+           "valeur": "+20"
+          }
+         ],
+         "phrase": null,
+         "titre": "Rendre"
+        },
+        "engage": false,
+        "icone": "AlertesEtOrdres/coche",
+        "intention": "{\"type\":\"rembourser\",\"maison\":\"grande-12\",\"pret\":0}",
+        "libelle": null,
+        "nom": "Dette rendue, Lyon",
+        "refus": null,
+        "vers": null
+       }
+      ],
+      "icone": "Commerce/pret",
+      "nom": "Lyon",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10424",
+       "sujet": null
+      }
+     }
+    ],
+    "titre": "Vos dettes",
+    "vide": null
+   },
+   {
+    "droite": "jusqu'au",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Prêté dessus",
+         "ton": "normal",
+         "valeur": "900 florins"
+        },
+        {
+         "libelle": "Jusqu'au",
+         "ton": "normal",
+         "valeur": "7 mars 1419"
+        }
+       ],
+       "phrase": null,
+       "titre": "campagne d'Aoste, à 69 km au nord-ouest"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "chez Milan",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "7 mars 1419",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "gage:0",
+      "ecu": null,
+      "gestes": [
+       {
+        "bulle": {
+         "lignes": [
+          {
+           "libelle": "Prêté dessus",
+           "ton": "normal",
+           "valeur": "900 florins"
+          },
+          {
+           "libelle": "Jusqu'au",
+           "ton": "normal",
+           "valeur": "7 mars 1419"
+          }
+         ],
+         "phrase": null,
+         "titre": "Reprendre la terre"
+        },
+        "engage": false,
+        "icone": "Cabinet/recevoir",
+        "intention": "{\"type\":\"reprendre_une_terre\",\"maison\":\"grande-12\",\"gage\":0}",
+        "libelle": "900",
+        "nom": "Gage repris, campagne d'Aoste, à 69 km au nord-ouest",
+        "refus": null,
+        "vers": null
+       }
+      ],
+      "icone": "Commerce/gage",
+      "nom": "campagne d'Aoste, à 69 km au nord-ouest",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10444",
+       "sujet": null
+      }
+     }
+    ],
+    "titre": "Terres en gage",
+    "vide": null
+   },
+   {
+    "droite": "à 8,6 % par an",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Prêtent au plus",
+         "ton": "normal",
+         "valeur": "27 783 florins"
+        },
+        {
+         "libelle": "Intérêt, par an",
+         "ton": "normal",
+         "valeur": "8,6 %"
+        },
+        {
+         "libelle": "Les pièces arrivent en",
+         "ton": "normal",
+         "valeur": "19 jours"
+        }
+       ],
+       "phrase": null,
+       "titre": "Banquiers, Milan"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "19 jours",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "banquier:10466",
+      "ecu": null,
+      "gestes": [
+       {
+        "bulle": {
+         "lignes": [
+          {
+           "libelle": "Trésor",
+           "ton": "bon",
+           "valeur": "+13 000"
+          },
+          {
+           "libelle": "Par mois",
+           "ton": "mauvais",
+           "valeur": "−91"
+          },
+          {
+           "libelle": "À rendre dans",
+           "ton": "normal",
+           "valeur": "10 ans"
+          }
+         ],
+         "phrase": null,
+         "titre": "Emprunter"
+        },
+        "engage": false,
+        "icone": "Commerce/pret",
+        "intention": "{\"type\":\"emprunter\",\"maison\":\"grande-12\",\"cell\":10466,\"florins\":13000}",
+        "libelle": "13 000",
+        "nom": "Emprunt, Milan",
+        "refus": null,
+        "vers": null
+       },
+       {
+        "bulle": {
+         "lignes": [
+          {
+           "libelle": "Trésor",
+           "ton": "bon",
+           "valeur": "+27 000"
+          },
+          {
+           "libelle": "Par mois",
+           "ton": "mauvais",
+           "valeur": "−190"
+          },
+          {
+           "libelle": "À rendre dans",
+           "ton": "normal",
+           "valeur": "10 ans"
+          }
+         ],
+         "phrase": null,
+         "titre": "Emprunter"
+        },
+        "engage": false,
+        "icone": "Commerce/pret",
+        "intention": "{\"type\":\"emprunter\",\"maison\":\"grande-12\",\"cell\":10466,\"florins\":27000}",
+        "libelle": "27 000",
+        "nom": "Emprunt, Milan",
+        "refus": null,
+        "vers": null
+       }
+      ],
+      "icone": "Cabinet/coffre",
+      "nom": "Milan",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10466",
+       "sujet": null
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Prêtent au plus",
+         "ton": "normal",
+         "valeur": "24 688 florins"
+        },
+        {
+         "libelle": "Intérêt, par an",
+         "ton": "normal",
+         "valeur": "8,6 %"
+        },
+        {
+         "libelle": "Les pièces arrivent en",
+         "ton": "normal",
+         "valeur": "24 jours"
+        }
+       ],
+       "phrase": null,
+       "titre": "Banquiers, Florence"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "24 jours",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "banquier:10260",
+      "ecu": null,
+      "gestes": [
+       {
+        "bulle": {
+         "lignes": [
+          {
+           "libelle": "Trésor",
+           "ton": "bon",
+           "valeur": "+12 000"
+          },
+          {
+           "libelle": "Par mois",
+           "ton": "mauvais",
+           "valeur": "−84"
+          },
+          {
+           "libelle": "À rendre dans",
+           "ton": "normal",
+           "valeur": "10 ans"
+          }
+         ],
+         "phrase": null,
+         "titre": "Emprunter"
+        },
+        "engage": false,
+        "icone": "Commerce/pret",
+        "intention": "{\"type\":\"emprunter\",\"maison\":\"grande-12\",\"cell\":10260,\"florins\":12000}",
+        "libelle": "12 000",
+        "nom": "Emprunt, Florence",
+        "refus": null,
+        "vers": null
+       },
+       {
+        "bulle": {
+         "lignes": [
+          {
+           "libelle": "Trésor",
+           "ton": "bon",
+           "valeur": "+24 000"
+          },
+          {
+           "libelle": "Par mois",
+           "ton": "mauvais",
+           "valeur": "−169"
+          },
+          {
+           "libelle": "À rendre dans",
+           "ton": "normal",
+           "valeur": "10 ans"
+          }
+         ],
+         "phrase": null,
+         "titre": "Emprunter"
+        },
+        "engage": false,
+        "icone": "Commerce/pret",
+        "intention": "{\"type\":\"emprunter\",\"maison\":\"grande-12\",\"cell\":10260,\"florins\":24000}",
+        "libelle": "24 000",
+        "nom": "Emprunt, Florence",
+        "refus": null,
+        "vers": null
+       }
+      ],
+      "icone": "Cabinet/coffre",
+      "nom": "Florence",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10260",
+       "sujet": null
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Prêtent au plus",
+         "ton": "normal",
+         "valeur": "22 536 florins"
+        },
+        {
+         "libelle": "Intérêt, par an",
+         "ton": "normal",
+         "valeur": "8,6 %"
+        },
+        {
+         "libelle": "Les pièces arrivent en",
+         "ton": "normal",
+         "valeur": "24 jours"
+        }
+       ],
+       "phrase": null,
+       "titre": "Banquiers, Venise"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "24 jours",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "banquier:10263",
+      "ecu": null,
+      "gestes": [
+       {
+        "bulle": {
+         "lignes": [
+          {
+           "libelle": "Trésor",
+           "ton": "bon",
+           "valeur": "+11 000"
+          },
+          {
+           "libelle": "Par mois",
+           "ton": "mauvais",
+           "valeur": "−77"
+          },
+          {
+           "libelle": "À rendre dans",
+           "ton": "normal",
+           "valeur": "10 ans"
+          }
+         ],
+         "phrase": null,
+         "titre": "Emprunter"
+        },
+        "engage": false,
+        "icone": "Commerce/pret",
+        "intention": "{\"type\":\"emprunter\",\"maison\":\"grande-12\",\"cell\":10263,\"florins\":11000}",
+        "libelle": "11 000",
+        "nom": "Emprunt, Venise",
+        "refus": null,
+        "vers": null
+       },
+       {
+        "bulle": {
+         "lignes": [
+          {
+           "libelle": "Trésor",
+           "ton": "bon",
+           "valeur": "+22 000"
+          },
+          {
+           "libelle": "Par mois",
+           "ton": "mauvais",
+           "valeur": "−155"
+          },
+          {
+           "libelle": "À rendre dans",
+           "ton": "normal",
+           "valeur": "10 ans"
+          }
+         ],
+         "phrase": null,
+         "titre": "Emprunter"
+        },
+        "engage": false,
+        "icone": "Commerce/pret",
+        "intention": "{\"type\":\"emprunter\",\"maison\":\"grande-12\",\"cell\":10263,\"florins\":22000}",
+        "libelle": "22 000",
+        "nom": "Emprunt, Venise",
+        "refus": null,
+        "vers": null
+       }
+      ],
+      "icone": "Cabinet/coffre",
+      "nom": "Venise",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10263",
+       "sujet": null
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Prêtent au plus",
+         "ton": "normal",
+         "valeur": "21 144 florins"
+        },
+        {
+         "libelle": "Intérêt, par an",
+         "ton": "normal",
+         "valeur": "8,6 %"
+        },
+        {
+         "libelle": "Les pièces arrivent en",
+         "ton": "normal",
+         "valeur": "14 jours"
+        }
+       ],
+       "phrase": null,
+       "titre": "Banquiers, Gênes"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "14 jours",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "banquier:10456",
+      "ecu": null,
+      "gestes": [
+       {
+        "bulle": {
+         "lignes": [
+          {
+           "libelle": "Trésor",
+           "ton": "bon",
+           "valeur": "+10 000"
+          },
+          {
+           "libelle": "Par mois",
+           "ton": "mauvais",
+           "valeur": "−70"
+          },
+          {
+           "libelle": "À rendre dans",
+           "ton": "normal",
+           "valeur": "10 ans"
+          }
+         ],
+         "phrase": null,
+         "titre": "Emprunter"
+        },
+        "engage": false,
+        "icone": "Commerce/pret",
+        "intention": "{\"type\":\"emprunter\",\"maison\":\"grande-12\",\"cell\":10456,\"florins\":10000}",
+        "libelle": "10 000",
+        "nom": "Emprunt, Gênes",
+        "refus": null,
+        "vers": null
+       },
+       {
+        "bulle": {
+         "lignes": [
+          {
+           "libelle": "Trésor",
+           "ton": "bon",
+           "valeur": "+21 000"
+          },
+          {
+           "libelle": "Par mois",
+           "ton": "mauvais",
+           "valeur": "−148"
+          },
+          {
+           "libelle": "À rendre dans",
+           "ton": "normal",
+           "valeur": "10 ans"
+          }
+         ],
+         "phrase": null,
+         "titre": "Emprunter"
+        },
+        "engage": false,
+        "icone": "Commerce/pret",
+        "intention": "{\"type\":\"emprunter\",\"maison\":\"grande-12\",\"cell\":10456,\"florins\":21000}",
+        "libelle": "21 000",
+        "nom": "Emprunt, Gênes",
+        "refus": null,
+        "vers": null
+       }
+      ],
+      "icone": "Cabinet/coffre",
+      "nom": "Gênes",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10456",
+       "sujet": null
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Prêtent au plus",
+         "ton": "normal",
+         "valeur": "18 026 florins"
+        },
+        {
+         "libelle": "Intérêt, par an",
+         "ton": "normal",
+         "valeur": "8,6 %"
+        },
+        {
+         "libelle": "Les pièces arrivent en",
+         "ton": "normal",
+         "valeur": "28 jours"
+        }
+       ],
+       "phrase": null,
+       "titre": "Banquiers, Bruges"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "28 jours",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "banquier:10391",
+      "ecu": null,
+      "gestes": [
+       {
+        "bulle": {
+         "lignes": [
+          {
+           "libelle": "Trésor",
+           "ton": "bon",
+           "valeur": "+9 000"
+          },
+          {
+           "libelle": "Par mois",
+           "ton": "mauvais",
+           "valeur": "−63"
+          },
+          {
+           "libelle": "À rendre dans",
+           "ton": "normal",
+           "valeur": "10 ans"
+          }
+         ],
+         "phrase": null,
+         "titre": "Emprunter"
+        },
+        "engage": false,
+        "icone": "Commerce/pret",
+        "intention": "{\"type\":\"emprunter\",\"maison\":\"grande-12\",\"cell\":10391,\"florins\":9000}",
+        "libelle": "9 000",
+        "nom": "Emprunt, Bruges",
+        "refus": null,
+        "vers": null
+       },
+       {
+        "bulle": {
+         "lignes": [
+          {
+           "libelle": "Trésor",
+           "ton": "bon",
+           "valeur": "+18 000"
+          },
+          {
+           "libelle": "Par mois",
+           "ton": "mauvais",
+           "valeur": "−127"
+          },
+          {
+           "libelle": "À rendre dans",
+           "ton": "normal",
+           "valeur": "10 ans"
+          }
+         ],
+         "phrase": null,
+         "titre": "Emprunter"
+        },
+        "engage": false,
+        "icone": "Commerce/pret",
+        "intention": "{\"type\":\"emprunter\",\"maison\":\"grande-12\",\"cell\":10391,\"florins\":18000}",
+        "libelle": "18 000",
+        "nom": "Emprunt, Bruges",
+        "refus": null,
+        "vers": null
+       }
+      ],
+      "icone": "Cabinet/coffre",
+      "nom": "Bruges",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10391",
+       "sujet": null
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Prêtent au plus",
+         "ton": "normal",
+         "valeur": "17 380 florins"
+        },
+        {
+         "libelle": "Intérêt, par an",
+         "ton": "normal",
+         "valeur": "8,6 %"
+        },
+        {
+         "libelle": "Les pièces arrivent en",
+         "ton": "normal",
+         "valeur": "14 jours"
+        }
+       ],
+       "phrase": null,
+       "titre": "Banquiers, Barcelone"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "14 jours",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "banquier:10313",
+      "ecu": null,
+      "gestes": [
+       {
+        "bulle": {
+         "lignes": [
+          {
+           "libelle": "Trésor",
+           "ton": "bon",
+           "valeur": "+8 600"
+          },
+          {
+           "libelle": "Par mois",
+           "ton": "mauvais",
+           "valeur": "−60"
+          },
+          {
+           "libelle": "À rendre dans",
+           "ton": "normal",
+           "valeur": "10 ans"
+          }
+         ],
+         "phrase": null,
+         "titre": "Emprunter"
+        },
+        "engage": false,
+        "icone": "Commerce/pret",
+        "intention": "{\"type\":\"emprunter\",\"maison\":\"grande-12\",\"cell\":10313,\"florins\":8600}",
+        "libelle": "8 600",
+        "nom": "Emprunt, Barcelone",
+        "refus": null,
+        "vers": null
+       },
+       {
+        "bulle": {
+         "lignes": [
+          {
+           "libelle": "Trésor",
+           "ton": "bon",
+           "valeur": "+17 000"
+          },
+          {
+           "libelle": "Par mois",
+           "ton": "mauvais",
+           "valeur": "−119"
+          },
+          {
+           "libelle": "À rendre dans",
+           "ton": "normal",
+           "valeur": "10 ans"
+          }
+         ],
+         "phrase": null,
+         "titre": "Emprunter"
+        },
+        "engage": false,
+        "icone": "Commerce/pret",
+        "intention": "{\"type\":\"emprunter\",\"maison\":\"grande-12\",\"cell\":10313,\"florins\":17000}",
+        "libelle": "17 000",
+        "nom": "Emprunt, Barcelone",
+        "refus": null,
+        "vers": null
+       }
+      ],
+      "icone": "Cabinet/coffre",
+      "nom": "Barcelone",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10313",
+       "sujet": null
+      }
+     }
+    ],
+    "titre": "Qui vous prêterait",
+    "vide": "Aucune place ne vous prête aujourd'hui."
+   },
+   {
+    "droite": null,
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Trésor",
+         "ton": "bon",
+         "valeur": "+11 754"
+        },
+        {
+         "libelle": "Renom",
+         "ton": "mauvais",
+         "valeur": "−6"
+        },
+        {
+         "libelle": "Concorde par mois",
+         "ton": "mauvais",
+         "valeur": "−0,06"
+        },
+        {
+         "libelle": "Les marchands s'en méfient",
+         "ton": "mauvais",
+         "valeur": "5 ans"
+        },
+        {
+         "libelle": "Intérêt d'un prêt, par an",
+         "ton": "mauvais",
+         "valeur": "+4 %"
+        }
+       ],
+       "phrase": null,
+       "titre": "Affaiblir la monnaie"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/tresor",
+        "texte": "+11 754",
+        "ton": "bon"
+       },
+       {
+        "icone": "BarreDuPays/renom",
+        "texte": "−6",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "BarreDuPays/concorde",
+        "texte": "−0,06",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "refonte",
+      "ecu": null,
+      "gestes": [
+       {
+        "bulle": {
+         "lignes": [
+          {
+           "libelle": "Trésor",
+           "ton": "bon",
+           "valeur": "+11 754"
+          },
+          {
+           "libelle": "Renom",
+           "ton": "mauvais",
+           "valeur": "−6"
+          },
+          {
+           "libelle": "Concorde par mois",
+           "ton": "mauvais",
+           "valeur": "−0,06"
+          },
+          {
+           "libelle": "Les marchands s'en méfient",
+           "ton": "mauvais",
+           "valeur": "5 ans"
+          },
+          {
+           "libelle": "Intérêt d'un prêt, par an",
+           "ton": "mauvais",
+           "valeur": "+4 %"
+          }
+         ],
+         "phrase": null,
+         "titre": "Affaiblir la monnaie"
+        },
+        "engage": true,
+        "icone": "Commerce/refonte",
+        "intention": "{\"type\":\"affaiblir_la_monnaie\",\"maison\":\"grande-12\"}",
+        "libelle": null,
+        "nom": "Monnaie affaiblie",
+        "refus": null,
+        "vers": null
+       }
+      ],
+      "icone": "Commerce/refonte",
+      "nom": "Affaiblir la monnaie",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "titre": "Monnaie",
+    "vide": null
+   }
+  ],
+  "sujet": null,
+  "tick": 60,
+  "titre": "Dettes"
  },
  "page_pays": {
   "date": {
@@ -2450,7 +5633,7 @@
         {
          "libelle": "Coûte",
          "ton": "normal",
-         "valeur": "2 000 florins"
+         "valeur": "2 002 florins"
         }
        ],
        "phrase": null,
@@ -2459,7 +5642,7 @@
       "engage": false,
       "icone": "Diplomatie/cadeau",
       "intention": "{\"type\":\"envoyer_un_cadeau\",\"maison\":\"grande-12\",\"cible\":\"grande-10\"}",
-      "libelle": "2 000 florins",
+      "libelle": "2 002 florins",
       "nom": "Cadeau à Milan",
       "refus": null,
       "vers": null
@@ -2475,12 +5658,12 @@
         {
          "libelle": "Opinion",
          "ton": "mauvais",
-         "valeur": "−4"
+         "valeur": "−13"
         },
         {
          "libelle": "Forces",
          "ton": "mauvais",
-         "valeur": "−10"
+         "valeur": "−11"
         },
         {
          "libelle": "Éloignement",
@@ -2500,7 +5683,7 @@
         {
          "libelle": "Total",
          "ton": "mauvais",
-         "valeur": "−98"
+         "valeur": "−108"
         },
         {
          "libelle": "Coûte",
@@ -2553,14 +5736,19 @@
       "bulle": {
        "lignes": [
         {
+         "libelle": "Terre disputée, Aoste",
+         "ton": "bon",
+         "valeur": null
+        },
+        {
          "libelle": "Vos hommes",
          "ton": "titre",
-         "valeur": "1 910"
+         "valeur": "1 885"
         },
         {
          "libelle": "Ses hommes",
          "ton": "titre",
-         "valeur": "10 660"
+         "valeur": "10 685"
         },
         {
          "libelle": "Paix de l'Empire, Droit",
@@ -2576,7 +5764,7 @@
       "intention": "{\"type\":\"declarer_guerre\",\"maison\":\"grande-12\",\"cible\":\"grande-10\"}",
       "libelle": "Déclarer la guerre",
       "nom": "Guerre déclarée",
-      "refus": "vous n'avez aucune raison de guerre contre cette maison : ni revendication, ni place perdue, ni terre disputée",
+      "refus": null,
       "vers": null
      },
      {
@@ -2624,7 +5812,7 @@
       "ecu": null,
       "gestes": [],
       "icone": "Diplomatie/opinion",
-      "nom": "−7",
+      "nom": "−22",
       "part": null,
       "ton": "mauvais",
       "vers": null
@@ -2691,6 +5879,30 @@
       "bulle": {
        "lignes": [],
        "phrase": null,
+       "titre": "Terre disputée"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−15",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "raison:terre_disputee",
+      "ecu": null,
+      "gestes": [],
+      "icone": null,
+      "nom": "Terre disputée",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
        "titre": "Ami de l'ennemi"
       },
       "cases": [
@@ -2715,6 +5927,357 @@
     "vide": "Rien ne vous lie."
    },
    {
+    "droite": "ce qui le retient",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": "Des lieux de la même terre obéissent aux deux pays.",
+       "titre": "Sa raison"
+      },
+      "cases": [],
+      "choisie": false,
+      "cle": "raison",
+      "ecu": null,
+      "gestes": [],
+      "icone": "AlertesEtOrdres/defi",
+      "nom": "Terre disputée, Aoste",
+      "part": null,
+      "ton": "attention",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Déjà en guerre"
+      },
+      "cases": [],
+      "choisie": false,
+      "cle": "retenue:guerre",
+      "ecu": null,
+      "gestes": [],
+      "icone": "AlertesEtOrdres/coche",
+      "nom": "Déjà en guerre",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Paix encore jeune"
+      },
+      "cases": [],
+      "choisie": false,
+      "cle": "retenue:paix",
+      "ecu": null,
+      "gestes": [],
+      "icone": "AlertesEtOrdres/coche",
+      "nom": "Paix encore jeune",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "titre": "S'il vous attaquait",
+    "vide": null
+   },
+   {
+    "droite": "florins",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "campagne d'Aoste, à 69 km au nord-ouest",
+         "ton": "normal",
+         "valeur": "4 190"
+        },
+        {
+         "libelle": "Rapporte par an",
+         "ton": "normal",
+         "valeur": "649 florins"
+        },
+        {
+         "libelle": "Son opinion de vous",
+         "ton": "sourd",
+         "valeur": "+9 %"
+        },
+        {
+         "libelle": "Rien ne le presse",
+         "ton": "sourd",
+         "valeur": "+60 %"
+        },
+        {
+         "libelle": "Prix",
+         "ton": "titre",
+         "valeur": "13 000 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "campagne d'Aoste, à 69 km au nord-ouest"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "13 000",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "terre:10444:grande-10",
+      "ecu": null,
+      "gestes": [
+       {
+        "bulle": {
+         "lignes": [
+          {
+           "libelle": "campagne d'Aoste, à 69 km au nord-ouest",
+           "ton": "normal",
+           "valeur": "4 190"
+          },
+          {
+           "libelle": "Rapporte par an",
+           "ton": "normal",
+           "valeur": "649 florins"
+          },
+          {
+           "libelle": "Son opinion de vous",
+           "ton": "sourd",
+           "valeur": "+9 %"
+          },
+          {
+           "libelle": "Rien ne le presse",
+           "ton": "sourd",
+           "valeur": "+60 %"
+          },
+          {
+           "libelle": "Prix",
+           "ton": "titre",
+           "valeur": "13 000 florins"
+          }
+         ],
+         "phrase": null,
+         "titre": "Acheter"
+        },
+        "engage": true,
+        "icone": "Cabinet/recevoir",
+        "intention": "{\"type\":\"acheter_une_terre\",\"maison\":\"grande-12\",\"cible\":\"grande-10\",\"cell\":10444,\"rachat\":false}",
+        "libelle": "Acheter",
+        "nom": "Acheter campagne d'Aoste, à 69 km au nord-ouest",
+        "refus": "cette terre est tenue en gage : elle ne se vend pas",
+        "vers": null
+       },
+       {
+        "bulle": {
+         "lignes": [
+          {
+           "libelle": "campagne d'Aoste, à 69 km au nord-ouest",
+           "ton": "normal",
+           "valeur": "4 190"
+          },
+          {
+           "libelle": "Rapporte par an",
+           "ton": "normal",
+           "valeur": "649 florins"
+          },
+          {
+           "libelle": "Son opinion de vous",
+           "ton": "sourd",
+           "valeur": "+9 %"
+          },
+          {
+           "libelle": "Rien ne le presse",
+           "ton": "sourd",
+           "valeur": "+60 %"
+          },
+          {
+           "libelle": "Prix",
+           "ton": "titre",
+           "valeur": "8 600 florins"
+          }
+         ],
+         "phrase": null,
+         "titre": "Prendre en gage"
+        },
+        "engage": true,
+        "icone": "Commerce/gage",
+        "intention": "{\"type\":\"acheter_une_terre\",\"maison\":\"grande-12\",\"cible\":\"grande-10\",\"cell\":10444,\"rachat\":true}",
+        "libelle": null,
+        "nom": "Prendre en gage campagne d'Aoste, à 69 km au nord-ouest",
+        "refus": "cette terre est tenue en gage : elle ne se vend pas",
+        "vers": null
+       }
+      ],
+      "icone": "Cabinet/terres",
+      "nom": "campagne d'Aoste, à 69 km au nord-ouest",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10444",
+       "sujet": null
+      }
+     }
+    ],
+    "titre": "Terres à acheter",
+    "vide": null
+   },
+   {
+    "droite": "florins",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "campagne de Chambéry, à l'est",
+         "ton": "normal",
+         "valeur": "10 834"
+        },
+        {
+         "libelle": "Rapporte par an",
+         "ton": "normal",
+         "valeur": "1 779 florins"
+        },
+        {
+         "libelle": "Son opinion de vous",
+         "ton": "sourd",
+         "valeur": "−4 %"
+        },
+        {
+         "libelle": "Terre disputée avec",
+         "ton": "mauvais",
+         "valeur": "Milan"
+        },
+        {
+         "libelle": "Prix",
+         "ton": "titre",
+         "valeur": "17 000 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "campagne de Chambéry, à l'est"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "17 000",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "terre:10433:grande-12",
+      "ecu": null,
+      "gestes": [
+       {
+        "bulle": {
+         "lignes": [
+          {
+           "libelle": "campagne de Chambéry, à l'est",
+           "ton": "normal",
+           "valeur": "10 834"
+          },
+          {
+           "libelle": "Rapporte par an",
+           "ton": "normal",
+           "valeur": "1 779 florins"
+          },
+          {
+           "libelle": "Son opinion de vous",
+           "ton": "sourd",
+           "valeur": "−4 %"
+          },
+          {
+           "libelle": "Terre disputée avec",
+           "ton": "mauvais",
+           "valeur": "Milan"
+          },
+          {
+           "libelle": "Prix",
+           "ton": "titre",
+           "valeur": "17 000 florins"
+          }
+         ],
+         "phrase": null,
+         "titre": "Vendre"
+        },
+        "engage": true,
+        "icone": "Cabinet/ceder",
+        "intention": "{\"type\":\"vendre_une_terre\",\"maison\":\"grande-12\",\"cible\":\"grande-10\",\"cell\":10433,\"rachat\":false}",
+        "libelle": "Vendre",
+        "nom": "Vendre campagne de Chambéry, à l'est",
+        "refus": null,
+        "vers": null
+       },
+       {
+        "bulle": {
+         "lignes": [
+          {
+           "libelle": "campagne de Chambéry, à l'est",
+           "ton": "normal",
+           "valeur": "10 834"
+          },
+          {
+           "libelle": "Rapporte par an",
+           "ton": "normal",
+           "valeur": "1 779 florins"
+          },
+          {
+           "libelle": "Son opinion de vous",
+           "ton": "sourd",
+           "valeur": "−4 %"
+          },
+          {
+           "libelle": "Terre disputée avec",
+           "ton": "mauvais",
+           "valeur": "Milan"
+          },
+          {
+           "libelle": "Prix",
+           "ton": "titre",
+           "valeur": "11 000 florins"
+          }
+         ],
+         "phrase": null,
+         "titre": "Mettre en gage"
+        },
+        "engage": true,
+        "icone": "Commerce/gage",
+        "intention": "{\"type\":\"vendre_une_terre\",\"maison\":\"grande-12\",\"cible\":\"grande-10\",\"cell\":10433,\"rachat\":true}",
+        "libelle": null,
+        "nom": "Mettre en gage campagne de Chambéry, à l'est",
+        "refus": null,
+        "vers": null
+       }
+      ],
+      "icone": "Cabinet/terres",
+      "nom": "campagne de Chambéry, à l'est",
+      "part": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10433",
+       "sujet": null
+      }
+     }
+    ],
+    "titre": "Terres à lui vendre",
+    "vide": null
+   },
+   {
     "droite": null,
     "forme": "liste",
     "gestes": [],
@@ -2729,12 +6292,12 @@
       "cases": [
        {
         "icone": null,
-        "texte": "vous 1 910",
+        "texte": "vous 1 885",
         "ton": "sourd"
        },
        {
         "icone": null,
-        "texte": "10 660",
+        "texte": "10 685",
         "ton": "titre"
        }
       ],
@@ -2758,12 +6321,12 @@
       "cases": [
        {
         "icone": null,
-        "texte": "vous 318 375",
+        "texte": "vous 314 185",
         "ton": "sourd"
        },
        {
         "icone": null,
-        "texte": "1 776 690",
+        "texte": "1 780 880",
         "ton": "titre"
        }
       ],
@@ -2998,6 +6561,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Terre disputée",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
          "libelle": "Ami de l'ennemi",
          "ton": "mauvais",
          "valeur": "−15"
@@ -3005,7 +6573,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−7"
+         "valeur": "−22"
         }
        ],
        "phrase": null,
@@ -3014,12 +6582,12 @@
       "cases": [
        {
         "icone": null,
-        "texte": "−7",
+        "texte": "−22",
         "ton": "mauvais"
        },
        {
         "icone": null,
-        "texte": "10 660",
+        "texte": "10 685",
         "ton": "sourd"
        }
       ],
@@ -3324,7 +6892,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−18"
+         "valeur": "−17"
         }
        ],
        "phrase": null,
@@ -3333,7 +6901,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "−18",
+        "texte": "−17",
         "ton": "mauvais"
        },
        {
@@ -3368,7 +6936,7 @@
         {
          "libelle": "Voisin plus fort",
          "ton": "mauvais",
-         "valeur": "−17"
+         "valeur": "−16"
         },
         {
          "libelle": "Terre disputée",
@@ -5047,7 +8615,7 @@
         {
          "libelle": "Par mois",
          "ton": "mauvais",
-         "valeur": "−1 977"
+         "valeur": "−1 729"
         },
         {
          "libelle": "Prochains comptes",
@@ -5061,7 +8629,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "florins, −1 977 par mois",
+        "texte": "florins, −1 729 par mois",
         "ton": "mauvais"
        }
       ],
@@ -5136,7 +8704,47 @@
         {
          "libelle": "Un mois ordinaire",
          "ton": "bon",
-         "valeur": "+1 042 florins"
+         "valeur": "+560 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Péages des routes"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "+560",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "peages",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Commerce/peage",
+      "nom": "Péages des routes",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Le mois passé",
+         "ton": "sourd",
+         "valeur": "0 florins"
+        },
+        {
+         "libelle": "Un mois ordinaire",
+         "ton": "bon",
+         "valeur": "+1 028 florins"
         }
        ],
        "phrase": null,
@@ -5150,7 +8758,7 @@
        },
        {
         "icone": null,
-        "texte": "+1 042",
+        "texte": "+1 028",
         "ton": "bon"
        }
       ],
@@ -5176,7 +8784,47 @@
         {
          "libelle": "Un mois ordinaire",
          "ton": "mauvais",
-         "valeur": "−807 florins"
+         "valeur": "−20 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Intérêts des prêts"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−20",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "interets",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Commerce/pret",
+      "nom": "Intérêts des prêts",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Le mois passé",
+         "ton": "sourd",
+         "valeur": "0 florins"
+        },
+        {
+         "libelle": "Un mois ordinaire",
+         "ton": "mauvais",
+         "valeur": "−1 026 florins"
         }
        ],
        "phrase": null,
@@ -5190,7 +8838,7 @@
        },
        {
         "icone": null,
-        "texte": "−807",
+        "texte": "−1 026",
         "ton": "mauvais"
        }
       ],
@@ -5256,7 +8904,47 @@
         {
          "libelle": "Un mois ordinaire",
          "ton": "mauvais",
-         "valeur": "−1 977 florins"
+         "valeur": "−60 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Foires"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−60",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "foires",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Commerce/foire",
+      "nom": "Foires",
+      "part": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Le mois passé",
+         "ton": "sourd",
+         "valeur": "0 florins"
+        },
+        {
+         "libelle": "Un mois ordinaire",
+         "ton": "mauvais",
+         "valeur": "−1 729 florins"
         }
        ],
        "phrase": null,
@@ -5270,7 +8958,7 @@
        },
        {
         "icone": null,
-        "texte": "−1 977",
+        "texte": "−1 729",
         "ton": "mauvais"
        }
       ],
@@ -5655,7 +9343,7 @@
          {
           "libelle": "Par mois",
           "ton": "mauvais",
-          "valeur": "−485 florins"
+          "valeur": "−622 florins"
          },
          {
           "libelle": "Renom par mois",
@@ -5679,7 +9367,7 @@
         {
          "libelle": "Par mois",
          "ton": "mauvais",
-         "valeur": "−485 florins"
+         "valeur": "−622 florins"
         },
         {
          "libelle": "Renom par mois",
@@ -5698,7 +9386,7 @@
        },
        {
         "icone": null,
-        "texte": "−485",
+        "texte": "−622",
         "ton": "mauvais"
        }
       ],
@@ -5719,7 +9407,7 @@
         {
          "libelle": "Par mois",
          "ton": "mauvais",
-         "valeur": "−807 florins"
+         "valeur": "−1 026 florins"
         }
        ],
        "phrase": null,
@@ -5728,7 +9416,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "−807",
+        "texte": "−1 026",
         "ton": "mauvais"
        }
       ],
@@ -5749,7 +9437,7 @@
          {
           "libelle": "Par mois",
           "ton": "mauvais",
-          "valeur": "−1 370 florins"
+          "valeur": "−1 726 florins"
          },
          {
           "libelle": "Renom par mois",
@@ -5773,7 +9461,7 @@
         {
          "libelle": "Par mois",
          "ton": "mauvais",
-         "valeur": "−1 370 florins"
+         "valeur": "−1 726 florins"
         },
         {
          "libelle": "Renom par mois",
@@ -5792,7 +9480,7 @@
        },
        {
         "icone": null,
-        "texte": "−1 370",
+        "texte": "−1 726",
         "ton": "mauvais"
        }
       ],
@@ -5835,12 +9523,12 @@
     },
     {
      "nom": "Rapport des forces",
-     "points": -8.256503879507074,
+     "points": -8.277358921635823,
      "regle": "hommes",
-     "texte": "Sous les armes, ce camp peut tenir 20 000 hommes, l'adversaire 1 910 hommes.",
+     "texte": "Sous les armes, ce camp peut tenir 20 000 hommes, l'adversaire 1 885 hommes.",
      "valeur": {
       "miens": 20000,
-      "siens": 1910
+      "siens": 1885
      }
     },
     {
@@ -5854,7 +9542,7 @@
      }
     }
    ],
-   "total": -32.91403812608242
+   "total": -32.93489316821117
   },
   "cible": "grande-3",
   "date": {
@@ -5899,11 +9587,11 @@
     },
     {
      "nom": "Rapport des forces",
-     "points": 8.256503879507074,
+     "points": 8.277358921635823,
      "regle": "hommes",
-     "texte": "Sous les armes, ce camp peut tenir 1 910 hommes, l'adversaire 20 000 hommes.",
+     "texte": "Sous les armes, ce camp peut tenir 1 885 hommes, l'adversaire 20 000 hommes.",
      "valeur": {
-      "miens": 1910,
+      "miens": 1885,
       "siens": 20000
      }
     },
@@ -5918,7 +9606,7 @@
      }
     }
    ],
-   "total": -31.40103036706827
+   "total": -31.38017532493952
   },
   "maison": "grande-12",
   "refus": null,
@@ -6372,15 +10060,14 @@
     },
     {
      "cell_id": 10444,
-     "habitants": 29361,
+     "habitants": 25171,
      "rangs": [
       0,
       2,
       4,
       5,
       6,
-      7,
-      8
+      7
      ]
     },
     {
@@ -6519,7 +10206,7 @@
     "renom": {
      "dit": "ce qu'on dit du pays et de sa dynastie : le prestige",
      "maximum": 100,
-     "minimum": 0,
+     "minimum": -100,
      "neutre": 0,
      "nom": "Renom",
      "valeur": 22
@@ -6646,10 +10333,6 @@
     "rang": 7
    },
    {
-    "cell_id": 10444,
-    "rang": 8
-   },
-   {
     "cell_id": 10445,
     "rang": 1
    },
@@ -6729,9 +10412,9 @@
    "chantiers": 0,
    "grenier_nourriture_kg": 1000000.0,
    "greniers_des_vassaux_kg": 0.0,
-   "habitants": 316975,
+   "habitants": 312785,
    "habitants_propres": 21759,
-   "lieux": 31,
+   "lieux": 30,
    "recolte_30j_kg": 0.0
   },
   "vassaux": [
@@ -6820,12 +10503,12 @@
    {
     "cell_id": 10444,
     "faim_jours": 0,
-    "habitants": 29361,
-    "lieux": 7,
+    "habitants": 25171,
+    "lieux": 6,
     "nom": "Aoste",
     "recolte_30j_kg": 0.0,
     "reserve_jours": 212.0,
-    "reserve_kg": 4668399.0,
+    "reserve_kg": 4002189.0,
     "seigneur": "Seigneur d'Aoste",
     "tenue": "vassal"
    },
@@ -6901,9 +10584,9 @@
    {
     "cell_id": 10444,
     "grenier_kg": null,
-    "habitants": 12572,
+    "habitants": 8382,
     "lieu": "campagne d'Aoste, à 60 km au nord-ouest",
-    "lieux": 3,
+    "lieux": 2,
     "maison": "plausible-10444-6",
     "nom": "Seigneur de la campagne d'Aoste, à 60 km au nord-ouest",
     "rang": 6

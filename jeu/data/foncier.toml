@@ -1,0 +1,56 @@
+# Acheter, vendre et engager des terres (sim/foncier.py, MODELE.md « Le marché des
+# terres »).
+#
+# Un prix se compte en années de ce que la terre rapporte à l'impôt de coutume. Ce
+# fichier se modifie sans toucher au code. Valeurs de niveau 2 : plausibles, jamais
+# sourcées. Le fait de `sans_heritier` est de niveau 1, avec sa source.
+
+# Ce qu'un pays demande d'une terre qu'on veut lui acheter. Chaque part s'ajoute au
+# prix : l'estime le baisse quand il aime l'acheteur, le monte quand il s'en méfie ; un
+# prince que rien ne presse, ni l'argent ni la fin de sa lignée, ne vend que bien plus cher.
+# `empire` : une terre du Saint-Empire demande l'investiture de l'empereur ; un acheteur qui
+# n'en est pas la paie plus cher, et en donne moins.
+[prix]
+annees = 12
+bourg = 0.25
+estime = -0.4
+rien_ne_presse = 0.6
+empire = 0.3
+au_moins = 0.6
+au_plus = 2.4
+# Il ne vend à aucun prix à qui il estime moins que cela.
+opinion_minimale = -60
+
+# Ce qu'un pays donne d'une terre qu'on lui propose ; trop court de pièces, il offre ce
+# qu'il peut réunir, tant que c'est au moins cette part de ce qu'elle vaut pour lui.
+[offre]
+annees = 10
+convoitise = 0.2
+estime = 0.2
+empire = -0.3
+au_moins = 0.5
+
+# Une terre se pèse plus longtemps qu'une parole : de quoi réunir les pièces.
+[marche]
+jours_pour_repondre = 90
+
+# Une terre engagée : tant du prix, et tant d'années pour la reprendre au même prix.
+[gage]
+part = 0.65
+annees = 20
+
+# Ce que l'IA juge, comme le ferait le joueur.
+[ia]
+# Elle achète si le prix demandé ne dépasse pas tant de fois ce qu'elle en donnerait,
+# et garde tant de mois de dépenses à son trésor.
+prix_au_plus = 1.15
+mois_gardes = 6
+# Entre deux offres de terre qu'elle fait au même pays.
+jours_entre_offres = 1095
+
+# Un prince qui n'a pas d'héritier cherche un acheteur : il vend jusqu'à son siège.
+[[sans_heritier]]
+maison = "grande-71"
+annee = 1401
+motif = "Humbert de Villars est mort ; son père, Odon, cherche un acheteur au comté"
+source = "https://hls-dhs-dss.ch/fr/articles/019515/2010-02-11/"

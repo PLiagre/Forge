@@ -18,6 +18,7 @@ from sim.pages import (ATTENTION, BON, LA_PAIX, MAUVAIS, MESURE, NORMAL, SOURD, 
 from sim.phrases import a, de, le
 from sim.province_servie import ecrire_masse
 from sim.raisons import REGLE_PLACE_PERDUE, REGLE_REVENDICATION, REGLE_TERRE_DISPUTEE, camps, treve_entre
+from sim.terres_servies import lieux_du_marche, sections_des_terres, titre_du_marche
 
 AFFAIRES, PAYS_DU_MONDE, PAYS = "affaires", "pays_du_monde", "pays"
 # Les grands pays que la liste montre après les voisins, du plus fort au moins fort.
@@ -90,7 +91,7 @@ def forces(c, maison, ton=SOURD) -> dict:
 # --- Les affaires --------------------------------------------------------------------------
 
 def jours_pour_repondre(c, demande) -> int:
-    return max(0, c.lecture.regles.gestes["jours_pour_repondre"] - c.depuis(demande.tick))
+    return max(0, _diplomatie.jours_pour_repondre(demande.sorte, c.lecture.regles) - c.depuis(demande.tick))
 
 
 def guerre_de(c, demande):
@@ -103,11 +104,15 @@ def _a_repondre(c) -> dict:
     for demande in c.monde.demandes:
         if demande.a != c.maison or demande.etat != _diplomatie.EN_ATTENTE:
             continue
-        titre, icone, ton = (("Alliance proposée", I_ALLIANCE, ATTENTION) if demande.sorte == _diplomatie.ALLIANCE
-                             else ("Appel aux armes", I_APPEL, MAUVAIS))
-        reste = dire_jours(jours_pour_repondre(c, demande))
+        reste, lignes = dire_jours(jours_pour_repondre(c, demande)), []
+        if demande.sorte in _diplomatie.MARCHES:
+            (titre, icone), ton = titre_du_marche(demande), ATTENTION
+            lignes = [ligne(lieux_du_marche(c, demande), _monnaie.dire_florins(demande.terre["florins"]))]
+        else:
+            titre, icone, ton = (("Alliance proposée", I_ALLIANCE, ATTENTION) if demande.sorte == _diplomatie.ALLIANCE
+                                 else ("Appel aux armes", I_APPEL, MAUVAIS))
         rangees.append(c.pays(f"demande:{demande.identifiant}", demande.de, case(titre.lower(), ton, icone), case(reste, SOURD),
-                              infobulle=bulle(titre, ligne("Pour répondre", reste)),
+                              infobulle=bulle(titre, *lignes, ligne("Pour répondre", reste)),
                               mene=vers(UNE_DECISION, f"demande:{demande.identifiant}")))
     for offre in c.monde.propositions:
         if offre.a == c.maison and offre.etat == _paix.EN_ATTENTE:
@@ -243,9 +248,13 @@ def _demandes_envoyees(c) -> dict:
         repondue = demande.reponse
         if demande.de != c.maison or repondue is not None and c.depuis(repondue["tick"]) > _JOURS_D_UNE_REPONSE:
             continue
-        titre = "Appel aux armes" if demande.sorte == _diplomatie.APPEL else "Alliance"
         lignes = ([] if repondue is None or repondue["raisons"] is None
                   else pesee(repondue | {"accepte": demande.etat == _diplomatie.ACCEPTEE}))
+        if demande.sorte in _diplomatie.MARCHES:
+            titre, _icone = titre_du_marche(demande, envoyee=True)
+            lignes = [ligne(lieux_du_marche(c, demande), _monnaie.dire_florins(demande.terre["florins"]))]
+        else:
+            titre = "Appel aux armes" if demande.sorte == _diplomatie.APPEL else "Alliance"
         rangees.append(c.pays(f"envoyee:{demande.identifiant}", demande.a, case(titre.lower(), SOURD), case(*REPONSES[demande.etat]),
                               infobulle=bulle(titre, ligne("Envoyé", dire_date(demande.tick)), *lignes), mene=la_page_de(demande.a)))
     for offre in c.monde.propositions:
@@ -423,7 +432,7 @@ def page_d_un_pays(c) -> dict:
                rangee("marche", "Marche jusqu'à vous", case(dire_la_marche(lecture.jours(eux, c.maison)), TITRE), icone=I_MARCHE)]
     return {"titre": c.nom(eux), "icone": "Cabinet/ecu", "ecu": c.ecus.get(eux), "sections": [
         section(None, [mesure], forme=MESURE, gestes=_gestes(c, eux)), section("Pourquoi", raisons, vide="Rien ne vous lie."),
-        _s_il_attaquait(c, eux), section("Forces", forces_), _liens(c, eux)]}
+        _s_il_attaquait(c, eux), *sections_des_terres(c, eux), section("Forces", forces_), _liens(c, eux)]}
 
 
 PAGES = {AFFAIRES: page_des_affaires, PAYS_DU_MONDE: page_des_pays, PAYS: page_d_un_pays}

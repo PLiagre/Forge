@@ -36,7 +36,7 @@ namespace ForgeLocal3D.Captures
         // La coupe de l'est de l'Anatolie : son milieu tombe dans ce rectangle d'EPSG:3035 (mètres), et la vue s'y cadre sur 180 km de demi-hauteur ;
         // le papier et la terre se comptent sur une grille de l'écran, chacun pour au moins une part des points.
         internal const double ANATOLIE_X_MIN = 6340000, ANATOLIE_X_MAX = 6520000, ANATOLIE_Y_MIN = 1880000, ANATOLIE_Y_MAX = 2440000;
-        const float DEMI_DU_BORD_KM = 180f, PART_MIN_DE_LA_GRILLE = 0.05f; const int PAS_DE_LA_GRILLE_PX = 80;
+        const float DEMI_DU_BORD_KM = 180f, DEMI_D_UNE_FOIRE_KM = 260f, PART_MIN_DE_LA_GRILLE = 0.05f; const int PAS_DE_LA_GRILLE_PX = 80;
         // La levée de la photo des guerres : la caserne s'attend par paquets de jours, au plus `JOURS_MAX_DE_LA_CASERNE` ; puis une
         // armée d'au plus `HOMMES_LEVES` hommes, avec des vivres pour `JOURS_DE_VIVRES` jours, au plus une part du grain libre servi.
         const int PAQUET_DE_JOURS = 8, JOURS_MAX_DE_LA_CASERNE = 80; const long HOMMES_LEVES = 3000; const double JOURS_DE_VIVRES = 30, PART_DU_GRAIN = 0.5;
@@ -148,6 +148,27 @@ namespace ForgeLocal3D.Captures
             int montrees = racine == null ? 0 : racine.Cast<Transform>().Count(f => Dans(carte, f.GetComponent<MeshRenderer>().bounds.center));
             Debug.Log("CAPTURE modes de carte : vivres sur la capitale, " + montrees + " flèches dans l'image ; « " + Ecrits(carte) + " »");
             yield return carte.camera;
+        }
+
+        // Les routes des marchands sur toute l'Europe : celles qui paient la France sont dorées, et chaque foire servie a sa plaque ou cède sa place à une plus grande.
+        [ScenarioDeCapture(GROUPE, "4b-commerce", Largeur = LARGEUR, Hauteur = HAUTEUR)]
+        static IEnumerator Commerce(Camera camera)
+        {
+            var (carte, cabinet, guerre) = ScenarioAccueil.Lire(); for (var t = ToutLEurope(carte, cabinet, guerre); t.MoveNext();) yield return null;
+            for (var c = Choisir(ModeDeCarte.Commerce, () => TexteDuMonde.Date(Monde(cabinet).Date)); c.MoveNext();) yield return null;
+            VerifierLEchelle(carte, ModeDeCarte.Commerce); SansFigurines(carte); var calques = Calques(carte); var lu = calques.CommerceLu.Donnees; var (siennes, autres) = calques.Routes.Dessinees;
+            if (lu.Maison != cabinet.Partie.Maison.Donnees.Id) throw Faux("les péages marqués sont ceux de « " + lu.Maison + " »"); if (!calques.Routes.Montrees || siennes == 0 || autres == 0) throw Faux(siennes + " routes qui paient et " + autres + " autres se voient");
+            if (calques.Foires.Servies == 0 || calques.Foires.Places.Count == 0) throw Faux(calques.Foires.Places.Count + " foires montrées, " + calques.Foires.Servies + " servies");
+            Debug.Log("CAPTURE modes de carte : commerce, " + siennes + " tronçons qui paient, " + autres + " autres, " + calques.Foires.Places.Count + " foires montrées sur " + calques.Foires.Servies); yield return carte.camera;
+        }
+
+        // De près, sur la foire où passe le plus de marchandises : les routes gardent leur largeur, et la carte leurs noms.
+        [ScenarioDeCapture(GROUPE, "4c-commerce-de-pres", Largeur = LARGEUR, Hauteur = HAUTEUR)]
+        static IEnumerator CommerceDePres(Camera camera)
+        {
+            var (carte, _, guerre) = ScenarioAccueil.Lire(); var calques = Calques(carte); if (calques.Mode != ModeDeCarte.Commerce) throw Faux("la carte n'est pas en mode Commerce : " + calques.Mode); var foire = calques.CommerceLu.Donnees.Terres.Where(t => t.Foire != null).OrderByDescending(t => t.Florins).First();
+            Vector3 ici = carte.PositionSurLaCarte(foire.Foire.Value, 0f).Value; ScenarioAccueil.Viser(carte, guerre, new Vector2(ici.x, ici.z), DEMI_D_UNE_FOIRE_KM); for (int i = 0; i < IMAGES_DE_POSE; i++) yield return null; for (var s = Stable(carte); s.MoveNext();) yield return null;
+            if (calques.Foires.Places.Count == 0) throw Faux("la foire du milieu ne se montre pas"); yield return carte.camera;
         }
 
         [ScenarioDeCapture(GROUPE, "5-guerres", Largeur = LARGEUR, Hauteur = HAUTEUR)]

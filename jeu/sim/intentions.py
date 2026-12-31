@@ -10,6 +10,7 @@ import sim.ville1400 as _ville1400
 from sim.site1400 import site_de
 from sim import modificateurs as _modificateurs
 from sim import evenements as _evenements
+from sim import gestes_d_economie as _economie
 from sim.chantiers import travail_requis_de_batiment, travail_requis_de_enceinte, travail_requis_de_parcelle, travail_requis_de_route
 from sim.plan import Batiment, Enceinte, Parcelle, Plan, PlanInvalide, Rue, _points
 from sim.puissances import PuissanceInvalide
@@ -105,6 +106,7 @@ CHAMPS_OBLIGATOIRES = {
     TYPE_SE_DEROBER: ("type", "maison", "bataille"),
     TYPE_ORDONNER_AUX_TROUPES: ("type", "maison", "bataille", "ordres"),
     TYPE_CONFIER_BATAILLE: ("type", "maison", "bataille", "confiee"),
+    **_economie.CHAMPS,
 }
 
 
@@ -223,8 +225,10 @@ def pieces_engagees(monde) -> dict:
             types = batiments.charger_types() if types is None else types
             prix = batiments.cout_pieces(monde, types[depose.nature], depose.cell_id)
             engagees[depose.maison] = engagees.get(depose.maison, 0) + prix
-        elif isinstance(depose, EnvoyerUnCadeau):
+        elif isinstance(depose, (EnvoyerUnCadeau, RepondreAUneDemande)):
             engagees[depose.maison] = engagees.get(depose.maison, 0) + depose.florins
+        elif florins := _economie.florins_engages(depose):
+            engagees[depose.maison] = engagees.get(depose.maison, 0) + florins
     return engagees
 
 
@@ -748,6 +752,7 @@ class RepondreAUneDemande:
     maison: str
     demande: int
     accepte: bool
+    florins: int = 0  # ce que la réponse prendra au trésor de la maison : le prix d'une terre qu'elle achète
 
     def appliquer(self, monde):
         from sim import diplomatie
@@ -802,7 +807,7 @@ def sceau_libre(monde, maison) -> float:
 
 def verifier_diplomatie(monde, intention, lecture=None) -> tuple:
     """`(refus, geste)` d'une intention de diplomatie, ses champs déjà lus : le dépôt et l'écran la jugent à l'identique."""
-    from sim import diplomatie
+    from sim import diplomatie, foncier
     lecture = diplomatie.Lecture(monde) if lecture is None else lecture
     type_intention, maison = intention["type"], intention["maison"]
 
@@ -810,10 +815,12 @@ def verifier_diplomatie(monde, intention, lecture=None) -> tuple:
         return gestes_de_diplomatie(monde, maison, classe)
 
     if type_intention == TYPE_REPONDRE_A_UNE_DEMANDE:
-        accepte = _booleen(intention, "accepte")
-        refus, _demande = diplomatie.verifier_reponse(monde, maison, intention["demande"],
-                                                      [i.demande for i in deposes(RepondreAUneDemande)])
-        return refus, RepondreAUneDemande(maison, intention["demande"], accepte)
+        accepte, florins = _booleen(intention, "accepte"), 0
+        refus, demande = diplomatie.verifier_reponse(monde, maison, intention["demande"],
+                                                     [i.demande for i in deposes(RepondreAUneDemande)])
+        if refus is None and accepte and demande.sorte in diplomatie.MARCHES:
+            refus, florins = foncier.verifier_reponse(lecture, demande, pieces_libres(monde, maison))
+        return refus, RepondreAUneDemande(maison, intention["demande"], accepte, florins)
     if type_intention == TYPE_SE_RETIRER:
         refus = diplomatie.verifier_retrait(lecture, maison, intention["guerre"], [i.guerre for i in deposes(SeRetirer)])
         return refus, SeRetirer(maison, intention["guerre"])
@@ -1334,6 +1341,11 @@ def recevoir_intention(monde, intention):
         return _fixer_part(monde, intention)
     if type_intention in (TYPE_FIXER_IMPOT, TYPE_TENIR_LA_COUR):
         return _regler_les_comptes(monde, intention)
+    if type_intention in _economie.CHAMPS:
+        refus, geste = _economie.deposer(monde, intention)
+        if refus is not None:
+            raise IntentionRefusee(refus)
+        return geste
     if type_intention == TYPE_OUVRIR_GRENIER:
         return _ouvrir_grenier(monde, intention)
     if type_intention == TYPE_DEPENSER_JAUGE:

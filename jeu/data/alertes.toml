@@ -10,6 +10,8 @@
 reserve_jours = 30
 # Une armée qui n'a plus que tant de jours de vivres.
 vivres_jours = 7
+# Un prêt à rendre dans tant de jours, quand le trésor n'y suffit pas.
+echeance_jours = 180
 
 # Un fait d'un jour reste signalé tant de jours.
 [jours]
@@ -22,6 +24,7 @@ prise = 10
 acheve = 10
 rupture = 30
 cadeau = 10
+route = 30
 
 # Au plus tant de cas servis par sorte, les pires d'abord ; leur nombre, lui, est entier.
 [cas]
@@ -89,6 +92,10 @@ gravite = "attention"
 nom = "Promesse rompue"
 gravite = "attention"
 
+[sortes.dette]
+nom = "Dette à payer"
+gravite = "attention"
+
 [sortes.vivres]
 nom = "Armée sans vivres"
 gravite = "attention"
@@ -105,8 +112,16 @@ gravite = "attention"
 nom = "Chantier arrêté"
 gravite = "attention"
 
+[sortes.route_perdue]
+nom = "Des marchands vous évitent"
+gravite = "attention"
+
 [sortes.pacte]
 nom = "Alliance proposée"
+gravite = "information"
+
+[sortes.terre]
+nom = "Une terre à vendre"
 gravite = "information"
 
 [sortes.offre]
@@ -127,6 +142,10 @@ gravite = "bonne"
 
 [sortes.cadeau]
 nom = "Cadeau"
+gravite = "bonne"
+
+[sortes.route_gagnee]
+nom = "Des marchands viennent"
 gravite = "bonne"
 
 [sortes.victoire]

@@ -31,7 +31,7 @@ modificateurs = { departs = -0.05 }
 [jauges.renom]
 nom = "Renom"
 dit = "ce qu'on dit du pays et de sa dynastie : le prestige"
-minimum = 0
+minimum = -100
 maximum = 100
 depart = 0
 neutre = 0

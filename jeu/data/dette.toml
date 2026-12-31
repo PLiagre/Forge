@@ -1,0 +1,52 @@
+# Les dettes des princes et la monnaie affaiblie (sim/dette.py, MODELE.md « La
+# dette et la monnaie affaiblie »).
+#
+# Un banquier prête les pièces de son bourg : elles voyagent jusqu'au trésor du
+# prince, et l'intérêt puis le principal y reviennent. Ce fichier se modifie sans
+# toucher au code. Valeurs de niveau 2 : plausibles, jamais sourcées.
+
+[credit]
+# Les banquiers prêtent en tout au plus tant de mois des recettes ordinaires du pays.
+mois_de_recettes = 15
+# Un bourg prête au plus cette part de ses pièces, et jamais moins de tant de florins.
+part_du_bourg = 0.35
+au_moins_florins = 500
+# L'intérêt d'un an d'un prince qui ne doit rien ; ce qu'y ajoutent une dette au
+# plafond, un Renom perdu (à -100), et une monnaie affaiblie.
+interet = 0.08
+interet_du_plafond = 0.06
+interet_du_renom = 0.10
+interet_de_la_monnaie = 0.04
+
+[pret]
+annees = 10
+# À l'échéance, un prince qui ne peut pas rendre garde l'argent, plus cher.
+prolongation_annees = 3
+prolongation_interet = 0.02
+prolongation_renom = -4
+# Tant de mois de suite sans payer l'intérêt entier, et c'est la banqueroute.
+mois_avant_la_banqueroute = 6
+banqueroute_renom = -20
+banqueroute_annees = 12
+
+# Refondre les pièces du pays avec moins de métal : une part de toutes ses bourses
+# passe au trésor, d'un coup. Les gens et les marchands s'en souviennent.
+[monnaie]
+part_des_bourses = 0.05
+renom = -6
+concorde = -0.06
+annees = 5
+repos_annees = 8
+# Ce que le marchand craint de plus en entrant dans une terre du pays.
+crainte = 0.01
+
+# Les places où siègent les banquiers (data/negoce.toml, [places]).
+[banquiers]
+places = ["florence", "genes", "milan", "venise", "bruges", "paris", "geneve", "barcelone", "avignon", "nuremberg", "augsbourg", "londres", "lubeck", "cologne", "francfort", "seville", "constantinople", "dantzig"]
+
+# Ce que l'IA juge, comme le ferait le joueur.
+[ia]
+# Elle emprunte pour tenir tant de mois de ses dépenses quand une guerre vide son trésor.
+mois_a_tenir = 8
+# Elle rend quand il lui reste, la dette rendue, tant de mois de dépenses.
+mois_apres_avoir_rendu = 8

@@ -16,8 +16,8 @@ import tomllib
 import pytest
 
 import sim.constants as c
-from sim import alertes as A, batiments as B, cite as C, diplomatie as D, evenements as E, guerre as G, paix as P, peste as X, phrases as F
-from sim import quartiers as Q, rencontres as R
+from sim import (alertes as A, batiments as B, cite as C, dette as DE, diplomatie as D, evenements as E, foncier as FO, guerre as G, paix as P, peste as X,
+                 phrases as F, quartiers as Q, rencontres as R)
 from sim.model import ecrire_stock_marchandise
 from sim.noms import noms_depuis_monde
 from sim.pages import document_des_decisions, noms_des_pages
@@ -29,7 +29,8 @@ from sim.world import World
 
 NOURRITURE = c.MARCHANDISE_NOURRITURE
 SAVOIE, FRANCE, CHAMBERY, PARIS = "grande-12", "grande-3", 10433, 10322
-BOURGOGNE, GENES, BAVIERE = "grande-27", "institution-16", "grande-38"
+BOURGOGNE, GENES, BAVIERE, GENEVE = "grande-27", "institution-16", "grande-38", "grande-71"
+LYON, TERRE_DE_GENEVE, AOSTE = 10424, 10434, 10444
 JOUR = 60
 FIGEE = Path(__file__).parents[3] / "3d/unity/Assets/ForgeLocal3D/Pont/Tests/alertes-savoie.json"
 
@@ -177,6 +178,29 @@ def _comblee(monde):
     monde.ticks_ecoules = JOUR
 
 
+def _endettee(monde, retard=2):
+    """Les intérêts de Lyon attendent depuis deux mois."""
+    monde.dettes.prets = [DE.Pret(0, SAVOIE, LYON, 3000.0, 0.08, 10, JOUR + 3000, retard)]
+
+
+def _terre_offerte(monde, etat=D.EN_ATTENTE):
+    """Le comte de Genève propose sa terre à la Savoie."""
+    terre = {"cell_id": TERRE_DE_GENEVE, "florins": 24_000, "rachat": False}
+    monde.demandes = [*monde.demandes, D.Demande(len(monde.demandes), FO.VENTE, GENEVE, SAVOIE, JOUR - 2, None, etat, terre=terre)]
+
+
+def _engagee(monde, a=MILAN):
+    """Le dernier lieu d'Aoste, engagé depuis l'hiver : la Savoie peut le reprendre."""
+    lieu = monde.cells[AOSTE].lieux[-1]
+    monde.foncier.gages = [FO.Gage(0, AOSTE, tuple(G.transmettre(monde, AOSTE, lieu.maitre, a, (lieu.rang,))), SAVOIE, a, 900, 20, 7000)]
+
+
+def _route(monde, venue, quand=JOUR - 4):
+    """Une route de marchands vient au pays, ou l'évite, depuis quatre jours."""
+    passage = next(p for _id, p in sorted(monde.negoce.passages.items()) if p.chemin and (SAVOIE in p.pays) == venue)
+    passage.avant, passage.change_le = () if venue else (SAVOIE,), quand
+
+
 def _sans(champ, vide):
     return lambda monde: setattr(monde, champ, vide)
 
@@ -193,6 +217,10 @@ CAUSES = [
     ("appel", _appelee, _sans("demandes", [])),
     ("pacte", lambda monde: _demande(monde, D.ALLIANCE), lambda monde: (_sans("demandes", [])(monde), _demande(monde, D.ALLIANCE, etat=D.REFUSEE))),
     ("menace", _convoitee, _sans("revendications", [])),
+    ("dette", _endettee, lambda monde: _endettee(monde, 0)),
+    ("terre", _terre_offerte, lambda monde: (_sans("demandes", [])(monde), _terre_offerte(monde, etat=D.REFUSEE))),
+    ("route_perdue", lambda monde: _route(monde, False), lambda monde: setattr(monde, "ticks_ecoules", JOUR + 26)),
+    ("route_gagnee", lambda monde: _route(monde, True), lambda monde: setattr(monde, "ticks_ecoules", JOUR + 26)),
     ("rupture", _trahie, lambda monde: setattr(monde, "ticks_ecoules", JOUR + 26)),
     ("cadeau", _comblee, lambda monde: setattr(monde, "ticks_ecoules", JOUR + 8)),
     ("perte", lambda monde: _prise(monde, SAVOIE, FRANCE), _sans("prises", [])),
@@ -220,7 +248,8 @@ def test_une_alerte_nait_avec_sa_cause_et_se_tait_avec_elle(calme, noms, sorte, 
     # Où mène l'alerte existe : la décision attend, ou la page se sert.
     decisions = [d["cle"] for d in document_des_decisions(calme, SAVOIE, noms=noms)["decisions"]]
     ou = cas.get("vers") or {"ou": None, "quoi": None}
-    assert (ou["ou"] == "decision") == (sorte in ("evenement", "offre", "appel", "pacte")) and (ou["ou"] == "page") == (sorte in ("menace", "rupture", "cadeau"))
+    assert (ou["ou"] == "decision") == (sorte in ("evenement", "offre", "appel", "pacte", "terre"))
+    assert (ou["ou"] == "page") == (sorte in ("menace", "rupture", "cadeau", "dette", "route_perdue", "route_gagnee"))
     assert ou["quoi"] in {"decision": decisions, "page": noms_des_pages(), "volet": ("diplomatie",), None: (None,)}[ou["ou"]]
     lever(calme)
     assert sorte not in _alertes(calme, noms)

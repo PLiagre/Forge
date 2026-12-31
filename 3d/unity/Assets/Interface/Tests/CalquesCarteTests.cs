@@ -55,10 +55,18 @@ namespace Forge.Interface.Tests
         static CarteLue Carte(params string[] reliefs) => new CarteLue(reliefs.Length, reliefs.Select((r, i) => Cellule(10 * (i + 1), r)));
         // Trois terres d'un lieu chacune, le lieu de la 20 à 90 hab./km² et 2 jours de réserve.
         static LieuxLus TroisLieux() => Lieux(Une(10, (1, 1, 0)), Une(20, (90, 1, 2)), Une(30, (9000, 1, 30)));
+        // La 10 sans aucune route, une foire et un marché sur la 20, un marché sur la 30 ; deux routes, dont une par mer et une qui paie le joueur.
+        static CommerceLu Marchands()
+        {
+            var lu = ClientCommerce.Relire("{\"tick\":5,\"date\":{\"annee\":1400,\"jour_de_l_annee\":6},\"maison\":\"m20\",\"terres\":[" + Une("10", 0, 0, "Franchise", "0", "null", "null") + "," + Une("20", 38495, 21, "Coutumier", "0.02", "10.6", "{\"x_m\":0,\"y_m\":0}") + "," + Une("30", 6467, 5, "Lourd", "0.04", "9.0", "null") + "],\"troncons\":["
+                + Troncon(true, false, 7400) + "," + Troncon(false, true, 900) + "]}", "m20"); Assert.That(lu.Presente, Is.True, lu.Absence); return lu.Donnees;
+            string Une(string cell, long florins, long routes, string peage, string part, string prix, string foire) => "{\"cell_id\":" + cell + ",\"florins\":" + florins + ",\"routes\":" + routes + ",\"peage\":{\"nom\":\"" + peage + "\",\"part\":" + part + "},\"prix_du_grain\":" + prix + ",\"foire\":" + foire + "}";
+            string Troncon(bool mer, bool sien, long florins) => "{\"de\":20,\"a\":30,\"mer\":" + (mer ? "true" : "false") + ",\"chez_vous\":" + (sien ? "true" : "false") + ",\"florins\":" + florins + ",\"routes\":1,\"points\":[{\"x_m\":0,\"y_m\":0},{\"x_m\":1000,\"y_m\":0}]}";
+        }
         static readonly (long cell, string pays, Color pigment)[] TROIS = { (10, A, PA), (20, B, PB), (30, C, PC) };
         static Color[] Peintes(LectureDuMode l) => TROIS.Select(t => l.Teinte(t.cell, 0, t.pays, t.pigment)).ToArray();
         static LectureDuMode Mode(ModeDeCarte mode, LieuxLus lieux = null, IEnumerable<(long, long)> alertes = null) =>
-            new LectureDuMode(mode, lieux ?? TroisLieux(), Carte("marais", "plaine", "haute_montagne"), Terres(), Guerres(new[] { new GuerreLue(1, "m10", "m20", 2) }, 20), alertes);
+            new LectureDuMode(mode, lieux ?? TroisLieux(), Carte("marais", "plaine", "haute_montagne"), Terres(), Guerres(new[] { new GuerreLue(1, "m10", "m20", 2) }, 20), alertes, commerce: Marchands());
 
         // Ce que les données d'un mode disent, ligne à ligne, comme son infobulle l'écrit.
         static string Dit(Action<Bulle> dire) { var b = new Bulle("mode"); dire(b); return b.EnTexte; }
@@ -138,6 +146,13 @@ namespace Forge.Interface.Tests
             Assert.That(Dit(v.Dire), Does.Contain("Lieux sans grain : 2").And.Contain("Sans habitants, en gris : 1").And.Contain("La moitié a moins de : ").And.Contain("Relevé au : 9 janvier 1400"));
             Assert.Throws<ArgumentException>(() => new VivresDesLieux(Lieux(Une(1, (0, 1, null)))), "aucun lieu habité : rien à échelonner");
         }
+        // Le commerce se lit terre par terre, par paliers fixes : du papier d'une terre sans route au vert le plus sombre d'un carrefour ; ses campagnes ont la teinte de leur terre.
+        [Test] public void Le_commerce_fonce_avec_les_marchandises_qui_passent()
+        {
+            var lecture = Mode(ModeDeCarte.Commerce); var c = lecture.Commerce; Assert.That((c.Palier(10), c.Palier(20), c.Palier(30)), Is.EqualTo((0, 4, 2))); Assert.That(Peintes(lecture), Is.EqualTo(new[] { CommerceDesTerres.CLAIRE, CommerceDesTerres.PALIERS[4], CommerceDesTerres.PALIERS[2] }));
+            Assert.That(CommerceDesTerres.PALIERS.Select(p => p.grayscale), Is.Ordered.Descending); for (int i = 0; i + 1 < CommerceDesTerres.PALIERS.Count; i++) Assert.That(CouleursDesPays.Ecart(CommerceDesTerres.PALIERS[i], CommerceDesTerres.PALIERS[i + 1]), Is.GreaterThan(6f), "les paliers " + i + " et " + (i + 1) + " se confondent");
+            Assert.That(lecture.Teinte(20, 3, null, Color.white), Is.EqualTo(lecture.Teinte(20, 0, null, Color.white))); Assert.Throws<ArgumentException>(() => c.Teinte(40)); Assert.Throws<ArgumentException>(() => lecture.Valider(40, 0)); Assert.DoesNotThrow(() => lecture.Valider(30, 6));
+        }
 
         // Chaque mode a son échelle, sauf la carte des pays, qui se nomment dessus ; ce que ses données disent, et leur date, se lit au survol.
         [Test] public void Chaque_mode_a_son_echelle_sauf_la_carte_des_pays_et_ses_donnees_se_lisent_au_survol()
@@ -148,6 +163,7 @@ namespace Forge.Interface.Tests
                 [ModeDeCarte.Relief] = new[] { "marais", "colline", "haute montagne" },
                 [ModeDeCarte.Population] = new[] { "2", "5", "10", "20", "40", "80" },
                 [ModeDeCarte.Vivres] = new[] { "0", "1", "3", "6", "12" },
+                [ModeDeCarte.Commerce] = new[] { "2", "5", "10", "20", "40" },
                 [ModeDeCarte.Guerres] = new[] { "en guerre", "en paix", "assiégée" }
             };
             Assert.That(attendues.Keys, Is.EquivalentTo((ModeDeCarte[])Enum.GetValues(typeof(ModeDeCarte))), "un mode sans légende jugée");
@@ -162,6 +178,7 @@ namespace Forge.Interface.Tests
             Assert.That(Mode(ModeDeCarte.Population).Echelle.Paliers && Mode(ModeDeCarte.Vivres).Echelle.Paliers, Is.True, "la densité ou les vivres sans paliers fixes");
             Assert.That(Mode(ModeDeCarte.Guerres).Echelle.Degrade, Is.False, "des catégories en dégradé");
             Assert.That(Dit(Mode(ModeDeCarte.Politique)), Does.Contain("Flèche : plus de départs que d'arrivées"));
+            Assert.That(Dit(Mode(ModeDeCarte.Commerce)), Is.EqualTo("mode\nRoute dorée : vous laisse un péage\nRoute brune : passe ailleurs\nTirets : par mer\nFoires : 1\nRelevé au : 6 janvier 1400"));
         }
 
         // Ce que le mode montré dit d'un lieu s'ajoute à son infobulle ; un lieu que le mode n'a pas lu n'en dit rien.
@@ -171,7 +188,8 @@ namespace Forge.Interface.Tests
             Assert.That(Du(ModeDeCarte.Population, 20), Is.EqualTo("mode\nDensité : 90 hab./km²")); Assert.That(Du(ModeDeCarte.Relief, 30), Is.EqualTo("mode\nRelief : haute montagne"));
             Assert.That(Du(ModeDeCarte.Vivres, 30), Does.StartWith("mode\nÀ manger pour : ")); Assert.That(Du(ModeDeCarte.Politique, 10), Is.EqualTo("mode"));
             Assert.That(Du(ModeDeCarte.Guerres, 20), Is.EqualTo("mode\nEn guerre contre : Avalon\nAssiégée")); Assert.That(Du(ModeDeCarte.Guerres, 30), Is.EqualTo("mode"), "un pays en paix se dit en guerre");
-            foreach (var mode in new[] { ModeDeCarte.Population, ModeDeCarte.Vivres, ModeDeCarte.Relief }) Assert.That(Du(mode, 40, 7), Is.EqualTo("mode"), mode + " parle d'un lieu qu'il n'a pas lu");
+            Assert.That(Du(ModeDeCarte.Commerce, 20), Is.EqualTo("mode\nMarchandises : " + TexteDuMonde.Nombre(38495) + " florins par mois\nRoutes : 21\nPéage : Coutumier, 2 %\nGrain : 10,6 florins la tonne\nFoire : ouverte")); Assert.That(Du(ModeDeCarte.Commerce, 10), Is.EqualTo("mode\nMarchandises : aucune route\nPéage : Franchise, 0 %"));
+            foreach (var mode in new[] { ModeDeCarte.Population, ModeDeCarte.Vivres, ModeDeCarte.Relief, ModeDeCarte.Commerce }) Assert.That(Du(mode, 40, 7), Is.EqualTo("mode"), mode + " parle d'un lieu qu'il n'a pas lu");
         }
 
         // Aucun mode ne dit « rouge » : à côté de pays peints en brique, il dirait deux choses. Un lieu du joueur en alerte garde le pigment de son pays : l'alerte
@@ -238,6 +256,7 @@ namespace Forge.Interface.Tests
             Assert.That(Raison(ModeDeCarte.Relief, null, Carte(null, null), null, null), Is.EqualTo("relief non servi par la carte"));
             Assert.That(Raison(ModeDeCarte.Guerres, null, null, Terres(), null), Is.EqualTo("guerres en lecture"));
             Assert.That(Raison(ModeDeCarte.Guerres, null, null, Terres(), null, null, null, "guerres : délai dépassé"), Is.EqualTo("guerres : délai dépassé"));
+            Assert.That(Raison(ModeDeCarte.Commerce, null, null, Terres(), null), Is.EqualTo("commerce en lecture")); Assert.That(Assert.Throws<ArgumentException>(() => LectureDuMode.Lire(ModeDeCarte.Commerce, null, null, null, null, Lecture<CommerceLu>.Absent("commerce : service coupé"))).Message, Is.EqualTo("commerce : service coupé"));
             Assert.That(CalquesCarte.Indisponible("lieux en lecture"), Is.EqualTo(CalquesCarte.EN_LECTURE)); Assert.That(CalquesCarte.Indisponible("lieux : service coupé"), Is.EqualTo("Indisponible : lieux : service coupé. La carte des pays se montre à la place."));
             // Un lieu que le terrain dessine et que le service ne sert pas : le mode le dit.
             Assert.Throws<ArgumentException>(() => Mode(ModeDeCarte.Population).Valider(40, 0)); Assert.Throws<ArgumentException>(() => Mode(ModeDeCarte.Vivres).Valider(10, 1));
@@ -282,7 +301,7 @@ namespace Forge.Interface.Tests
         {
             using (var europe = new EuropeDeCarte())
             {
-                var carte = europe.Carte; var calques = europe.Calques; var guerre = europe.Guerre; calques.LecteurDesLieux = () => Lecture<LieuxLus>.De(EuropeDeTest.LieuxEurope);
+                var carte = europe.Carte; var calques = europe.Calques; var guerre = europe.Guerre; calques.LecteurDesLieux = () => Lecture<LieuxLus>.De(EuropeDeTest.LieuxEurope); calques.LecteurDuCommerce = _ => Lecture<CommerceLu>.De(EuropeDeTest.CommerceEurope);
                 long gardee = guerre.Terres.Terres.First(t => t.Pays != null).CellId; Assert.That(carte.Marquer(gardee, SocleInterface.Couleur("alerte")), Is.True);
                 var matiere = europe.Racine.transform.Find(CarteDessinee.TERRAIN).GetComponent<MeshRenderer>().sharedMaterial;
                 foreach (ModeDeCarte mode in Enum.GetValues(typeof(ModeDeCarte)))
@@ -293,7 +312,7 @@ namespace Forge.Interface.Tests
                     Assert.That((Color32)matiere.GetColor("_CouleurDeLaMarque"), Is.EqualTo((Color32)SocleInterface.Couleur(CalquesCarte.MARQUE)), mode + " : la terre gardée n'est pas cernée d'ivoire");
                     Assert.That(carte.LiseresMontres, Is.EqualTo(mode == ModeDeCarte.Politique), mode + " : le liseré");
                     Assert.That(carte.TerreCouverte, Is.EqualTo(mode != ModeDeCarte.Politique), mode + " : hors de la carte politique, la teinte du mode se lit à toute hauteur");
-                    if (mode != ModeDeCarte.Population && mode != ModeDeCarte.Vivres) continue;
+                    if (mode != ModeDeCarte.Population && mode != ModeDeCarte.Vivres && mode != ModeDeCarte.Commerce) continue;
                     int jugees = 0, auPays = 0;
                     foreach (var terre in guerre.Terres.Terres.Where(t => t.Pays != null))
                     {
@@ -329,12 +348,78 @@ namespace Forge.Interface.Tests
             }
         }
 
+        // Les routes se dessinent en mode Commerce et dans lui seul : celles qui paient le joueur d'un côté, les autres de l'autre. À l'image, une route garde sa largeur en pixels de
+        // loin comme de près, et la plus chargée est plus large que la moins chargée.
+        [Test] public void Les_routes_des_marchands_ne_se_voient_qu_en_mode_commerce_et_gardent_leur_largeur()
+        {
+            using (var europe = new EuropeDeCarte())
+            {
+                var carte = europe.Carte; var calques = europe.Calques; var lu = EuropeDeTest.CommerceEurope; string demandee = null; calques.Joueur = () => "grande-12"; calques.LecteurDuCommerce = maison => { demandee = maison; return Lecture<CommerceLu>.De(lu); };
+                calques.LecteurDesLieux = () => Lecture<LieuxLus>.De(EuropeDeTest.LieuxEurope); Assert.That(calques.Routes.Montrees, Is.False); Choisir(europe, ModeDeCarte.Commerce); Assert.That(demandee, Is.EqualTo("grande-12"), "les péages d'un autre se marquent"); Assert.That(calques.Routes.Montrees, Is.True);
+                Assert.That(calques.Routes.Dessinees, Is.EqualTo((lu.Troncons.Count(t => t.ChezVous), lu.Troncons.Count(t => !t.ChezVous)))); Assert.That(calques.Routes.Dessinees.chezVous, Is.Positive);
+                // La sienne passe devant les autres ; toutes se dessinent après le sol et ses frontières, et avant les noms.
+                int sienne = calques.Routes.Rendu(true).sharedMaterial.renderQueue, autre = calques.Routes.Rendu(false).sharedMaterial.renderQueue; Assert.That(sienne, Is.GreaterThan(autre)); Assert.That(sienne, Is.LessThan(Resources.Load<Shader>("Forge/NomDeCarte").renderQueue - 1), "une route couvre les noms"); foreach (string sous in new[] { CarteDessinee.SHADER_DU_TERRAIN, SolDeCarte.SHADER_DES_TRAITS, BourgsDeCarte.SHADER_DES_ABORDS }) Assert.That(autre, Is.GreaterThan(Resources.Load<Shader>(sous).renderQueue), sous + " couvre les routes");
+                foreach (bool chez in new[] { true, false }) { var m = calques.Routes.Rendu(chez).sharedMaterial; m.color = Color.magenta; m.SetColor("_Encre", Color.magenta); }
+                var terrestres = lu.Troncons.Where(t => !t.Mer).ToList(); var chargee = terrestres.OrderByDescending(t => t.Florins).First(); var maigre = terrestres.OrderBy(t => t.Florins).First(); Assert.That(chargee.Florins, Is.GreaterThan(5 * maigre.Florins), "échantillon vide : toutes les routes se valent");
+                // Ces deux-là seules : une autre qui passerait à côté se mesurerait avec elles.
+                var seules = ClientCommerce.Relire(EuropeDeTest.Corps(EuropeDeTest.COMMERCE), "grande-12").Donnees; seules.Troncons.RemoveAll(t => (t.De, t.A) != (chargee.De, chargee.A) && (t.De, t.A) != (maigre.De, maigre.A)); Assert.That(seules.Troncons.Count, Is.EqualTo(2)); lu = seules; europe.Peindre(); calques.Routes.Poser(seules);
+                // La largeur d'une route en travers, à plusieurs places loin de ses bouts : la plus grande, car un nom de la carte ou une plaque la couvre par endroits.
+                float Large(TronconDuCommerce t, float demi)
+                {
+                    Vector2 de = europe.Ici(t.Points[0]), a = europe.Ici(t.Points[t.Points.Count - 1]), sens = (a - de).normalized, travers = new Vector2(-sens.y, sens.x); europe.Voir(Vector2.Lerp(de, a, .5f), demi); var image = Photo(carte); float pixels = image.height / (2f * demi), plus = 0f;
+                    try
+                    {
+                        for (int ou = -4; ou <= 4; ou++) { int franc = 0; Vector2 ici = new Vector2(image.width / 2f, image.height / 2f) + sens * (ou * .06f * Vector2.Distance(de, a) * pixels); for (int k = -200; k <= 200; k++) { Vector2 p = ici + travers * (k * .25f); if (Franche(image.GetPixel((int)p.x, (int)p.y))) franc++; } plus = Mathf.Max(plus, franc * .25f); }
+                        return plus;
+                    }
+                    finally { UnityEngine.Object.DestroyImmediate(image); }
+                }
+                // Les largeurs se comptent sur un écran de 1080 lignes : celui du test en a 900.
+                float Attendue(TronconDuCommerce t) => (RoutesDesMarchands.Largeur(t.Florins) + 2f * 1.4f) * EuropeDeCarte.ECRAN_PX / 1080f;
+                foreach (var t in new[] { chargee, maigre }) foreach (float demi in new[] { 160f, 420f }) Assert.That(Large(t, demi), Is.EqualTo(Attendue(t)).Within(1.6f), "la route " + t.De + " - " + t.A + " vue à " + demi + " km");
+                Assert.That(Attendue(chargee), Is.GreaterThan(Attendue(maigre) + 3f)); foreach (var autreMode in new[] { ModeDeCarte.Politique, ModeDeCarte.Vivres }) { Choisir(europe, autreMode); Assert.That(calques.Routes.Montrees, Is.False, autreMode.ToString()); Assert.That(Large(chargee, 160f), Is.Zero, autreMode + " montre encore les routes"); }
+                Choisir(europe, ModeDeCarte.Commerce); Assert.That(Large(chargee, 160f), Is.Positive, "la route ne revient pas");
+            }
+        }
+        static bool Franche(Color c) => c.r > .45f && c.b > .45f && c.g < .35f;
+        static Texture2D Photo(CarteDessinee carte)
+        {
+            typeof(CarteDessinee).GetMethod("LateUpdate", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(carte, null); carte.camera.Render(); var ecran = carte.camera.targetTexture; var lu = new Texture2D(ecran.width, ecran.height, TextureFormat.RGBA32, false); RenderTexture.active = ecran;
+            try { lu.ReadPixels(new Rect(0, 0, ecran.width, ecran.height), 0, 0); lu.Apply(); return lu; } finally { RenderTexture.active = null; }
+        }
+        // La largeur d'une route dit la somme par sa surface ; une ligne de mer passe par chacun de ses points, sans boucle, et une ligne droite le reste.
+        [Test] public void Une_route_s_elargit_avec_sa_charge_et_une_ligne_de_mer_passe_par_ses_points()
+        {
+            Assert.That((RoutesDesMarchands.Largeur(0), RoutesDesMarchands.Largeur(RoutesDesMarchands.FLORINS_PLEINS), RoutesDesMarchands.Largeur(1e9)), Is.EqualTo((RoutesDesMarchands.LARGEUR_MIN_PX, RoutesDesMarchands.LARGEUR_MAX_PX, RoutesDesMarchands.LARGEUR_MAX_PX))); Assert.That(RoutesDesMarchands.Largeur(RoutesDesMarchands.FLORINS_PLEINS / 4), Is.EqualTo(RoutesDesMarchands.LARGEUR_MAX_PX / 2).Within(.01f));
+            var coude = new[] { new Vector2(0, 0), new Vector2(300, 0), new Vector2(320, 40), new Vector2(300, 400) }; var courbe = RoutesDesMarchands.Tourner(coude); foreach (var p in coude) Assert.That(courbe.Min(q => Vector2.Distance(p, q)), Is.LessThan(.01f), p + " n'est pas sur la ligne"); Assert.That(courbe.Count, Is.GreaterThan(50));
+            float longue = 0; for (int i = 1; i < courbe.Count; i++) { longue += Vector2.Distance(courbe[i - 1], courbe[i]); if (i > 1) Assert.That(Vector2.Angle(courbe[i] - courbe[i - 1], courbe[i - 1] - courbe[i - 2]), Is.LessThan(75f), "la ligne casse au pas " + i); } float droite = 0; for (int i = 1; i < coude.Length; i++) droite += Vector2.Distance(coude[i - 1], coude[i]); Assert.That(longue, Is.InRange(droite, droite * 1.08f), "la ligne fait une boucle");
+            Assert.That(RoutesDesMarchands.Tourner(new[] { new Vector2(0, 0), new Vector2(200, 100) }).Max(p => Mathf.Abs(p.y - p.x / 2)), Is.LessThan(.01f), "une ligne droite se courbe");
+        }
+        // Chaque foire a sa plaque au-dessus d'elle, en mode Commerce seulement ; deux qui se toucheraient n'en montrent qu'une, et aucun nom de ville ne s'écrit dessus.
+        [Test] public void Les_foires_se_montrent_en_mode_commerce_sans_se_toucher_ni_couvrir_un_nom()
+        {
+            using (var europe = new EuropeDeCarte())
+            {
+                var carte = europe.Carte; var calques = europe.Calques; var lu = EuropeDeTest.CommerceEurope; calques.LecteurDuCommerce = _ => Lecture<CommerceLu>.De(lu); var foires = lu.Terres.Where(t => t.Foire != null).ToList(); Assert.That(foires.Count, Is.GreaterThan(5));
+                Assert.That(calques.Foires.Places, Is.Empty); Choisir(europe, ModeDeCarte.Commerce); Assert.That(calques.Foires.Servies, Is.EqualTo(foires.Count));
+                foreach (float demi in new[] { 220f, 700f })
+                {
+                    var la = foires.OrderByDescending(t => t.Florins).First(); Vector2 ici = europe.Ici(la.Foire.Value); europe.Voir(ici, demi); var places = calques.Foires.Places; Assert.That(places.Count, Is.InRange(1, foires.Count)); Assert.That(places[0].center.x, Is.EqualTo(800f).Within(2f), "la foire où passe le plus de marchandises n'a pas la première place"); Assert.That(places[0].yMin, Is.EqualTo(450f + SignesDesFoires.AU_DESSUS * EuropeDeCarte.ECRAN_PX / 1080f).Within(6f));
+                    for (int i = 0; i < places.Count; i++) { for (int j = i + 1; j < places.Count; j++) Assert.That(places[i].Overlaps(places[j]), Is.False, "deux foires se touchent"); foreach (var ville in calques.PlacesDesVilles) Assert.That(places[i].Overlaps(ville), Is.False, "un nom de ville sous une foire"); }
+                    Assert.That(calques.PlacesDesVilles, Is.Not.Empty, "échantillon vide : aucun nom de ville");
+                }
+                Choisir(europe, ModeDeCarte.Politique); europe.Peindre(); Assert.That(calques.Foires.Places, Is.Empty, "une foire se montre hors de son mode");
+            }
+        }
+
         // Le mode choisi d'un clic sur son bouton, les lieux servis lus, puis la carte repeinte.
         static void Choisir(EuropeDeCarte europe, ModeDeCarte mode)
         {
             europe.Calques.Legende.BoutonDu(mode).Clic.onClick.Invoke(); europe.Peindre(); var fin = DateTime.UtcNow.AddSeconds(30);
-            while (europe.Calques.LieuxEnVol && DateTime.UtcNow < fin) System.Threading.Thread.Sleep(10);
-            europe.Peindre(); europe.Peindre();
+            // Une lecture que le service n'a pas rendue à temps se refait à l'image suivante.
+            bool Lus() => mode == ModeDeCarte.Commerce ? europe.Calques.CommerceLu?.Presente == true : mode != ModeDeCarte.Population && mode != ModeDeCarte.Vivres || europe.Calques.LieuxLus?.Presente == true;
+            while ((europe.Calques.LieuxEnVol || europe.Calques.CommerceEnVol || !Lus()) && DateTime.UtcNow < fin) { System.Threading.Thread.Sleep(10); europe.Peindre(); }
+            europe.Peindre(); europe.Peindre(); if (mode == ModeDeCarte.Commerce) Assert.That(europe.Calques.CommerceLu?.Presente, Is.True, "les routes des marchands ne sont pas lues");
             if (mode == ModeDeCarte.Population || mode == ModeDeCarte.Vivres) Assert.That(europe.Calques.LieuxLus?.Presente, Is.True, "les lieux servis ne sont pas lus");
         }
     }

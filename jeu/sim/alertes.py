@@ -2,8 +2,9 @@
 
 Une vue dérivée, lue sur l'état du monde au tick courant : rien ne se stocke, rien ne s'écrit. Une alerte dure tant que
 sa cause dure, ou quelques jours après un fait d'un jour, puis se tait. Une nouvelle est un fait daté que le monde garde
-déjà : une guerre, une place prise, une bataille, une paix, un hommage, une promesse jurée ou rompue, un cadeau, un feu,
-une fièvre, la peste, une famine, un chantier achevé. Un cas que la maison tranche porte la clé de sa décision (`sim/decisions_servies.py`).
+déjà : une guerre, une place prise, une bataille, une paix, un hommage, une promesse jurée ou rompue, un cadeau, une terre
+vendue, une banqueroute, un feu, une fièvre, la peste, une famine, un chantier achevé. Un cas que la maison tranche porte la
+clé de sa décision (`sim/decisions_servies.py`).
 
 Les seuils, les durées et les noms sont ceux de `data/alertes.toml`. Une maison veille sur ses lieux et sur ceux de ses
 vassaux : la guerre, la famine et la peste s'y signalent partout, le grain et les chantiers chez elle seule.
@@ -17,7 +18,8 @@ from typing import NamedTuple
 
 import sim.constants as _constantes
 from sim import batiments as _batiments, cite as _cite, diplomatie as _diplomatie, diplomatie_ia as _diplomatie_ia
-from sim import evenements as _evenements, guerre as _guerre
+from sim import dette as _dette, evenements as _evenements, foncier as _foncier, guerre as _guerre
+from sim import monnaie as _monnaie, negoce_servi
 from sim import paix as _paix, peste as _peste, quartiers as _quartiers, rencontres as _rencontres
 from sim.chantiers import salaire_journee_kg
 from sim.departs import ration_journaliere, reserve_en_jours
@@ -38,11 +40,14 @@ GUERRE, PERTE, DEFAITE, EVENEMENT, VIVRES, GRENIER = "guerre", "perte", "defaite
 RESERVE, CHANTIER, OFFRE, PAIX, HOMMAGE = "reserve", "chantier", "offre", "paix", "hommage"
 VICTOIRE, PRISE, ACHEVE, PESTE = "victoire", "prise", "acheve", "peste"
 APPEL, MENACE, PACTE, RUPTURE, ALLIANCE, CADEAU = "appel", "menace", "pacte", "rupture", "alliance", "cadeau"
+DETTE, TERRE, ROUTE_PERDUE, ROUTE_GAGNEE = "dette", "terre", "route_perdue", "route_gagnee"
 SORTES = (SIEGE, ATTAQUE, BATAILLE, PESTE, FAMINE, FIEVRE, INCENDIE, GUERRE, APPEL, PERTE, DEFAITE, EVENEMENT, MENACE,
-          VIVRES, GRENIER, RESERVE, CHANTIER, PACTE, OFFRE, RUPTURE, PAIX, HOMMAGE, ALLIANCE, CADEAU, VICTOIRE,
-          PRISE, ACHEVE)
-_SEUILS = ("reserve_jours", "vivres_jours")
-_FAITS_D_UN_JOUR = (INCENDIE, GUERRE, PERTE, DEFAITE, RUPTURE, CADEAU, VICTOIRE, PRISE, ACHEVE)
+          DETTE, VIVRES, GRENIER, RESERVE, CHANTIER, ROUTE_PERDUE, PACTE, TERRE, OFFRE, RUPTURE, PAIX, HOMMAGE, ALLIANCE,
+          CADEAU, ROUTE_GAGNEE, VICTOIRE, PRISE, ACHEVE)
+_SEUILS = ("reserve_jours", "vivres_jours", "echeance_jours")
+# La route qui vient et celle qui part se signalent aussi longtemps.
+_ROUTE = "route"
+_FAITS_D_UN_JOUR = (INCENDIE, GUERRE, PERTE, DEFAITE, RUPTURE, CADEAU, VICTOIRE, PRISE, ACHEVE, _ROUTE)
 
 
 class AlertesInvalides(ValueError):
@@ -262,14 +267,25 @@ def _guerres(r):
                                        vers=vers(UN_VOLET, VOLET_DE_LA_DIPLOMATIE))
 
 
+def _ce_qu_on_demande(r, demande, nom) -> tuple:
+    """`(sorte, verbe)` de ce qu'un pays demande à la maison."""
+    if demande.sorte == _diplomatie.APPEL:
+        return APPEL, accorde(nom, "vous appelle aux armes", "vous appellent aux armes")
+    if demande.sorte == _diplomatie.ALLIANCE:
+        return PACTE, accorde(nom, "vous propose une alliance", "vous proposent une alliance")
+    prix = f"pour {_monnaie.dire_florins(demande.terre['florins'])}"
+    if demande.sorte == _foncier.ACHAT:
+        return TERRE, f"{accorde(nom, 'veut', 'veulent')} vous acheter une terre {prix}"
+    return TERRE, f"{accorde(nom, 'vous propose', 'vous proposent')} une terre {prix}"
+
+
 def _demandes(r):
-    """Ce qu'un autre pays demande à la maison : ses armes ou son alliance."""
+    """Ce qu'un autre pays demande à la maison : ses armes, son alliance ou un marché."""
     for demande in getattr(r.monde, "demandes", ()):
         if demande.a != r.maison or demande.etat != _diplomatie.EN_ATTENTE:
             continue
-        nom, jours = r.nom(demande.de), _diplomatie.charger_regles().gestes["jours_pour_repondre"] - r.il_y_a(demande.tick)
-        sorte, quoi = ((APPEL, accorde(nom, "vous appelle aux armes", "vous appellent aux armes")) if demande.sorte == _diplomatie.APPEL
-                       else (PACTE, accorde(nom, "vous propose une alliance", "vous proposent une alliance")))
+        nom, jours = r.nom(demande.de), _diplomatie.jours_pour_repondre(demande.sorte) - r.il_y_a(demande.tick)
+        sorte, quoi = _ce_qu_on_demande(r, demande, nom)
         yield sorte, _cas(f"{sorte}:{demande.identifiant}", f"{sujet(nom)} {quoi} : {_delai(jours)} pour répondre", nom, _delai(jours),
                           *r.siege(demande.de), demande.tick, jours, vers=vers(UNE_DECISION, f"demande:{demande.identifiant}"))
 
@@ -389,8 +405,37 @@ def _offres(r):
                               vers=vers(UNE_DECISION, f"{OFFRE}:{p.identifiant}"))
 
 
+def _dettes(r):
+    """L'intérêt impayé, qui mène à la banqueroute, puis le prêt qui vient à terme quand le trésor n'y suffit pas."""
+    prets = _dette.prets_de(r.monde, r.maison)
+    if not prets:
+        return
+    delai, tresor = _dette.charger_regles()["pret"]["mois_avant_la_banqueroute"], _monnaie.tresor_de(r.monde, r.maison)
+    for pret in prets:
+        ou, reste = r.lieu(pret.cell_id), (pret.echeance - r.tick) * _constantes.TICK_DURATION_DAYS
+        if pret.retard:
+            mois = f"{pret.retard} mois impayé{'s' if pret.retard > 1 else ''}"
+            yield DETTE, _cas(f"{DETTE}:{pret.identifiant}", f"Intérêts dus à {ou} : {mois}, la banqueroute à {delai}", ou, mois, pret.cell_id, 0,
+                              pret.debut, (0, -pret.retard), vers=vers(UNE_PAGE, "dettes"))
+        elif reste <= r.regles.seuils["echeance_jours"] and tresor < pret.principal:
+            yield DETTE, _cas(f"{DETTE}:{pret.identifiant}", f"{_monnaie.dire_florins(pret.principal)} à rendre à {ou} : {_delai(reste)}, et le trésor n'y suffit pas",
+                              ou, _delai(reste), pret.cell_id, 0, pret.debut, (1, reste), vers=vers(UNE_PAGE, "dettes"))
+
+
+def _routes_des_marchands(r):
+    """Les courants qui ont quitté le pays ou qui y sont venus. Un seigneur, qui ne règle aucun péage, n'en sait rien."""
+    if getattr(r.monde, "negoce", None) is None or r.chaine != {r.maison}:
+        return
+    venues, parties = negoce_servi.routes_deplacees(r.monde, r.maison, r.regles.jours[_ROUTE])
+    for sorte, routes, fait in ((ROUTE_PERDUE, parties, "ne passe plus chez vous"), (ROUTE_GAGNEE, venues, "passe désormais chez vous")):
+        for courant, passage in routes:
+            jours, ou = r.il_y_a(passage.change_le), negoce_servi.dire_le_trajet(courant)
+            yield sorte, _cas(f"{sorte}:{courant.id}:{passage.change_le}", f"{courant.nom}, {ou} : {fait}", courant.nom, ou,
+                              *r.siege(r.maison), passage.change_le, jours, vers=vers(UNE_PAGE, "commerce"))
+
+
 _LECTEURS = (_sieges, _attaques, _batailles, _famines, _pestes, _malheurs_des_villes, _guerres, _demandes, _places, _evenement,
-             _menaces, _ruptures, _cadeaux, _grenier_et_vivres, _chantiers_arretes, _offres, _acheves)
+             _menaces, _ruptures, _cadeaux, _dettes, _routes_des_marchands, _grenier_et_vivres, _chantiers_arretes, _offres, _acheves)
 
 
 def _alertes(r) -> list:
@@ -447,6 +492,7 @@ def _faits(r):
                         *r.siege(finie["par"]), any(map(des_miens, finie["maisons"])))
     for pays, tick, dit in _cadeaux_recus(r):
         yield _Fait(tick, CADEAU, f"{CADEAU}:{pays}:{tick}", dit, *r.siege(pays), True)
+    yield from _faits_d_argent(r)
     for paix in getattr(monde, "paix", ()):
         agresseur, defenseur = paix["guerre"]["agresseur"], paix["guerre"]["defenseur"]
         fiche = r.par_id.get(defenseur)
@@ -493,6 +539,22 @@ def _faits(r):
     types = _batiments.charger_types() if achevees else {}
     for b in achevees:
         yield _Fait(b.fin, ACHEVE, f"{ACHEVE}:{b.identifiant}", f"{types[b.nature].nom} : chantier achevé à {r.lieu(b.cell_id)}", b.cell_id, 0, True)
+
+
+def _faits_d_argent(r):
+    """Les terres vendues, engagées ou reprises, les banqueroutes et les monnaies affaiblies."""
+    foncier, dettes = getattr(r.monde, "foncier", None), getattr(r.monde, "dettes", None)
+    for vente in () if foncier is None else foncier.ventes:
+        qui, ou = r.nom(vente["de"]), r.lieu(vente["cell_id"], min(vente["rangs"]))
+        fait = accorde(qui, "vend", "vendent") if vente["gage"] is None else accorde(qui, "engage", "engagent")
+        yield _Fait(vente["tick"], TERRE, f"{TERRE}:{vente['cell_id']}:{vente['tick']}",
+                    f"{sujet(qui)} {fait} {ou} {a(r.nom(vente['a']))} pour {_monnaie.dire_florins(vente['florins'])}", vente["cell_id"], min(vente["rangs"]),
+                    r.est_des_miens(vente["de"]) or r.est_des_miens(vente["a"]))
+    for table, fait in () if dettes is None else ((dettes.banqueroutes, "banqueroute"), (dettes.affaiblies, "monnaie")):
+        for pays, tick in sorted(table.items()):
+            nom = r.nom(pays)
+            dit = accorde(nom, "fait banqueroute", "font banqueroute") if fait == "banqueroute" else accorde(nom, "affaiblit sa monnaie", "affaiblissent leur monnaie")
+            yield _Fait(tick, DETTE, f"{DETTE}:{fait}:{pays}:{tick}", f"{sujet(nom)} {dit}", *r.siege(pays), r.est_des_miens(pays))
 
 
 def _morts(n) -> str:

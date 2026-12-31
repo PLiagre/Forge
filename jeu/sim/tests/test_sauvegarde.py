@@ -19,7 +19,7 @@ import time
 
 import pytest
 
-from sim import (cite as C, diplomatie, engine, guerre as G, montages as M, paix, quartiers as Q, rencontres as R,
+from sim import (cite as C, diplomatie, engine, guerre as G, montages as M, negoce, pages, paix, quartiers as Q, rencontres as R,
                  sauvegarde as S)
 from sim import bataille as B
 from sim import flux as F
@@ -359,10 +359,11 @@ def test_un_autre_processus_reprend_la_meme_partie(grande, jouee, tmp_path):
 def test_ce_qui_ne_se_sauve_pas_se_recalcule(jouee, autre_socle):
     neuf = copy.copy(autre_socle)
     caches = {nom for nom, raison in S.DERIVES.items() if nom not in vars(World({}, []))}
-    # Les promesses déjà jugées sont des listes de la partie, sans pareilles dans un monde neuf : la partie relue les rejuge.
-    jugees = {"_promesses_jugees"}
-    assert caches == {"_topologie_de_la_carte", "_index_aretes_par_cellule", "_jours_de_marche", "_registre_lu"} | jugees
+    # Les promesses jugées et les prévisions du négoce sont l'état de la partie, sans pareil dans un monde neuf : la partie relue les refait.
+    jugees = {"_promesses_jugees", "_previsions_du_negoce"}
+    assert caches == {"_topologie_de_la_carte", "_index_aretes_par_cellule", "_jours_de_marche", "_registre_lu", "_reseau_des_marchands"} | jugees
     diplomatie.Lecture(jouee).menaces("grande-12")
+    pages.document_de_la_page(jouee, "grande-12", "commerce")
     assert caches <= set(vars(jouee)) and jouee._jours_de_marche
     for nom in S.DERIVES.keys() - caches:
         assert getattr(jouee, nom), nom
@@ -371,6 +372,7 @@ def test_ce_qui_ne_se_sauve_pas_se_recalcule(jouee, autre_socle):
     engine._aretes_maritimes_gardees(neuf)
     engine._aretes_par_cellule(neuf)
     diplomatie.Lecture(neuf).tete("grande-12")
+    negoce.reseau_des_routes(neuf, negoce.charger_regles())
     for depart in jouee._jours_de_marche:
         diplomatie._jours_depuis(neuf, depart)
     for nom in sorted(caches - jugees):

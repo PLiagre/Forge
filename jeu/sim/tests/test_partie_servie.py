@@ -10,7 +10,7 @@ from pathlib import Path
 from sim import batiments as B, guerre as G, jauges as J, paix as P, raisons as R
 from sim.pages import noms_des_pages
 from sim.tests.test_alertes import (CHAMBERY, FRANCE, JOUR, MILAN, PARIS, SAVOIE, _affamee, _appelee, _assiegee, _calme, _chantier,
-                                    _evenement, _malade)
+                                    _endettee, _engagee, _evenement, _malade, _route, _terre_offerte)
 from sim.tests.test_carte_servie import _service_local
 from sim.tests.test_monde import requete_service
 from sim.tests.test_registre import _mur_en_chantier
@@ -31,13 +31,16 @@ CIBLES = {
     "page_pays": f"/page?maison={SAVOIE}&nom=pays&sujet={MILAN}",
     "page_tresor": f"/page?maison={SAVOIE}&nom=tresor",
     "page_bandeau": f"/page?maison={SAVOIE}&nom=bandeau",
+    "page_commerce": f"/page?maison={SAVOIE}&nom=commerce",
+    "page_dettes": f"/page?maison={SAVOIE}&nom=dettes",
 }
 
 
 def _partie(depart):
     """Une caserne debout, une armée levée, des points à dépenser ; la France, en guerre pour une terre disputée, assiège un vassal,
     marche sur Chambéry et offre la paix ; la Bourgogne, alliée, appelle contre Milan ; Chambéry a faim et la fièvre court ; le mur du
-    château monte, une forge attend des bras."""
+    château monte, une forge attend des bras. Le comte de Genève offre sa terre, Lyon a prêté, un lieu d'Aoste est en gage à Milan,
+    Chambéry tient sa foire, une route de marchands vient et une autre s'en va."""
     monde = _calme(depart)
     monde.maison_du_joueur = SAVOIE
     regles = J.charger_regles()
@@ -55,6 +58,12 @@ def _partie(depart):
     _chantier(monde, "sans_bras")
     _affamee(monde, 9)
     _evenement(monde)
+    _terre_offerte(monde)
+    _endettee(monde, 0)
+    _engagee(monde)
+    monde.negoce.foires = {**monde.negoce.foires, CHAMBERY: 20}
+    _route(monde, True)
+    _route(monde, False)
     return monde
 
 
@@ -86,7 +95,7 @@ def test_les_reponses_figees_des_tests_d_unity_sont_celles_du_service():
         assert any(s["rangees"] for s in lues[nom]["sections"]), nom
     assert ordres["levee"]["refus"] is None and ordres["armees"][0]["marche"]["refus"] is None
     assert {x["arret"] for x in lues["registre"]["chantiers"]} == {None, "sans bras"}
-    assert {"siege", "attaque", "famine", "fievre", "chantier", "offre", "evenement", "appel"} <= {a["sorte"] for a in lues["alertes"]["alertes"]}
+    assert {"siege", "attaque", "famine", "fievre", "chantier", "offre", "evenement", "appel", "terre", "route_perdue", "route_gagnee"} <= {a["sorte"] for a in lues["alertes"]["alertes"]}
     assert json.loads(FIGEE.read_text(encoding="utf-8")) == lues
 
 

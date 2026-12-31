@@ -162,7 +162,8 @@ def test_chaque_tresor_bouge_de_la_somme_de_ses_lignes(deux_mois, depart):
     bouges = {m: p - avant[m] for m, p in etat.tresors.items() if p != avant[m]}
     assert len(bouges) > 1000
     for maison, ecart in bouges.items():
-        assert math.fsum(etat.comptes[maison][MO.EN_COURS].values()) == pytest.approx(ecart, abs=1e-6), maison
+        lignes = [pieces for mois in etat.comptes[maison].values() for pieces in mois.values()]
+        assert math.fsum(lignes) == pytest.approx(ecart, abs=1e-6), maison
     assert all(p >= 0 for p in etat.tresors.values()) and all(p >= 0 for b in etat.bourses.values() for p in b)
 
 
@@ -246,8 +247,8 @@ def test_le_suzerain_recoit_sa_part_des_recettes_ordinaires_et_d_elles_seules(mo
     etat, dus = monde.monnaie, monde.dus_des_vassaux.routes
     vassal, (_suzerain, jours) = next((v, r) for v, r in sorted(dus.items()) if r[0] == SAVOIE)
     avant = dict(etat.tresors)
-    MO._envoyer(etat, 0, vassal, MO.IMPOT, 100.0)
-    MO._envoyer(etat, 0, vassal, MO.BUTIN, 40.0)
+    MO.envoyer(etat, 0, vassal, MO.IMPOT, 100.0)
+    MO.envoyer(etat, 0, vassal, MO.BUTIN, 40.0)
     MO.avancer(monde)
     part = regles.impot["part_due_au_suzerain"]
     assert etat.tresors[vassal] - avant[vassal] == pytest.approx(140 - 100 * part)
@@ -267,7 +268,7 @@ def test_un_suzerain_hors_de_la_carte_recoit_sa_part_par_la_mer_et_la_depense_ch
     assert vassaux and not set(dus.par_mer) & set(dus.routes), "aucun suzerain hors carte : l'épreuve ne juge rien"
     for suzerain, siens in vassaux.items():
         avant, part = dict(etat.tresors), regles.impot["part_due_au_suzerain"]
-        MO._envoyer(etat, monde.ticks_ecoules, siens[0], MO.IMPOT, 100.0)
+        MO.envoyer(etat, monde.ticks_ecoules, siens[0], MO.IMPOT, 100.0)
         MO.avancer(monde)
         arrivee = monde.ticks_ecoules + c.JOURS_DE_MER
         assert etat.en_route == {arrivee: {(suzerain, MO.VASSAUX): 100 * part}}
@@ -396,7 +397,7 @@ def test_un_batiment_se_paie_en_pieces_le_jour_ou_il_s_ouvre(monde):
     etat.tresors[SAVOIE] = prix - 0.5
     devis = B.devis(monde, SAVOIE, cid, "moulin")
     assert devis["florins"] == prix and devis["manque_florins"] == 0.5
-    assert devis["refus"] == f"le trésor ne suffit pas : {prix} florins, et il en a {prix - 1} florins"
+    assert devis["refus"] == f"le trésor ne suffit pas : {prix} florins, il en a {prix - 1}"
     with pytest.raises(IntentionRefusee, match="le trésor ne suffit pas"):
         recevoir_intention(monde, moulin)
     etat.tresors[SAVOIE] = prix + celui_de_la_grange - 1.0

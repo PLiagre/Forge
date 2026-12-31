@@ -180,6 +180,11 @@ class World:
         greniers   : identifiant de maison → panier (marchandise → kg), vide au chargement.
         parts      : identifiant de maison → fraction commune à ses lieux.
         monnaie    : les pièces du monde, `sim.monnaie.Monnaie` ; None pour un monde construit à la main.
+        negoce     : les courants des marchands (`sim.negoce.Negoce`) : leur dernier passage, les péages qui diffèrent de
+                     la coutume, les foires ; None pour un monde construit à la main.
+        marche     : le prix du grain de chaque terre et l'ordre de chaque grenier (`sim.marche.Marche`) ; None à la main.
+        dettes     : les prêts des princes, leurs banqueroutes et leurs monnaies affaiblies (`sim.dette.Dettes`) ; None à la main.
+        foncier    : les gages et les ventes de terres (`sim.foncier.Foncier`) ; None à la main.
         pertes_kg  : cumul des kilogrammes retirés des greniers, 0 tant qu'aucune perte.
         routes_des_lieux : (cell_id, rang) → route jusqu'au siège du maître.
                      Calculée une fois au chargement, absente de to_dict,
@@ -292,6 +297,10 @@ class World:
         self.greniers = {}
         self.parts = {}
         self.monnaie = None
+        self.negoce = None
+        self.marche = None
+        self.dettes = None
+        self.foncier = None
         self.pertes_kg = 0.0
         self.routes_des_lieux = {}
         from sim.convois import TableDus
@@ -502,6 +511,16 @@ class World:
         from sim import monnaie
 
         monnaie.installer(monde)
+        from sim import dette, foncier, marche, negoce
+
+        negoce.installer(monde)
+        marche.installer(monde)
+        dette.installer(monde)
+        foncier.installer(monde)
+        # Le marché des terres est l'un des faits dont une promesse dépend : elles sont jugées avec lui.
+        from sim.diplomatie import noter_les_promesses_jugees
+
+        noter_les_promesses_jugees(monde)
         from sim.places import ancres_des_bourgs
 
         monde.ancres_des_bourgs = ancres_des_bourgs(monde)
@@ -549,6 +568,9 @@ class World:
             document["parts"] = parts
         if self.monnaie is not None:
             document["monnaie"] = self.monnaie.en_document()
+        for nom, etat in (("negoce", self.negoce), ("marche", self.marche), ("dettes", self.dettes), ("foncier", self.foncier)):
+            if etat is not None:
+                document[nom] = etat.en_document()
         if self.convois:
             from sim import prelevement
             document["convois"] = prelevement.charges_en_route(self)

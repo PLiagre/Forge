@@ -21,6 +21,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import sim.constants as _constantes
+from sim import foncier as _foncier
 from sim import guerre as _guerre
 from sim import jauges as _jauges
 from sim import monnaie as _monnaie
@@ -35,6 +36,8 @@ _BORNE = 100
 SCEAU, RENOM, DROIT = "sceau", "renom", "droit"
 
 ALLIANCE, GARANTIE, APPEL = "alliance", "garantie", "appel"
+# Les demandes d'un marché de terre : acheter la sienne à un pays, ou lui vendre une des siennes.
+MARCHES = (_foncier.ACHAT, _foncier.VENTE)
 EN_ATTENTE, ACCEPTEE, REFUSEE, SANS_REPONSE = "en_attente", "acceptee", "refusee", "sans_reponse"
 REGLE_ALLIANCE, REGLE_GARANTIE = "alliance_juree", "garantie_donnee"
 REGLE_RUPTURE, REGLE_RETRAIT = "alliance_rompue", "guerre_quittee"
@@ -50,6 +53,7 @@ ALLIANCE_ROMPUE, GUERRE_ABANDONNEE = "alliance_rompue", "guerre_abandonnee"
 GUERRE_DECLAREE, GUERRE_VOISINE, PLACE_PRISE = "guerre_declaree", "guerre_voisine", "place_prise"
 TERRE_CEDEE, CONQUETE_VOISINE = "terre_cedee", "conquete_voisine"
 PAIX_DE_L_EMPIRE, PAIX_DU_CHEF = "paix_de_l_empire", "paix_du_chef"
+TERRE_VENDUE, BANQUEROUTE = "terre_vendue", "banqueroute"
 
 # Ce qui met fin à une promesse : l'un la reprend, manque à l'appel ou quitte la guerre ; ou les faits la défont.
 FIN_ROMPUE, FIN_REFUS, FIN_RETRAIT = "rompue", "appel_refuse", "guerre_quittee"
@@ -59,7 +63,8 @@ RAISONS = ("alliance", "protection", "vassalite", "ami_d_un_proche", "meme_ensem
            "autre_foi", "voisin_plus_fort", "terre_disputee", "revendication_faite", "revendication_subie",
            "place_perdue", "ami_de_l_ennemi", "guerre")
 SOUVENIRS = (CADEAU, APPEL_HONORE, APPEL_REFUSE, APPEL_DECLINE, ALLIANCE_ROMPUE, GUERRE_ABANDONNEE, GUERRE_DECLAREE,
-             GUERRE_VOISINE, PLACE_PRISE, TERRE_CEDEE, CONQUETE_VOISINE, PAIX_DE_L_EMPIRE, PAIX_DU_CHEF)
+             GUERRE_VOISINE, PLACE_PRISE, TERRE_CEDEE, CONQUETE_VOISINE, PAIX_DE_L_EMPIRE, PAIX_DU_CHEF, TERRE_VENDUE,
+             BANQUEROUTE)
 _SECTIONS = {
     "gestes": ("cadeau_florins", "cadeau_minimum", "cadeau_jours", "alliance_sceau", "garantie_sceau",
                "jours_pour_repondre", "demandes_gardees_jours", "rupture_renom", "rupture_treve_annees", "refus_renom",
@@ -188,8 +193,9 @@ class Souvenir(_NoBadSpatialField):
 
 @dataclass(frozen=True)
 class Demande(_NoBadSpatialField):
-    """Ce que `de` demande à `a` : son alliance, ou de venir à la guerre `guerre`. `reponse` : `{tick, total,
-    raisons}`, ce qu'elle a pesé pour l'IA, None tant qu'elle attend."""
+    """Ce que `de` demande à `a` : son alliance, de venir à la guerre `guerre`, ou de conclure le marché d'une `terre`,
+    `{cell_id, florins, rachat}`. `reponse` : `{tick, total, raisons}`, ce qu'elle a pesé pour l'IA, None tant qu'elle
+    attend."""
 
     identifiant: int
     sorte: str
@@ -199,10 +205,12 @@ class Demande(_NoBadSpatialField):
     guerre: int | None = None
     etat: str = EN_ATTENTE
     reponse: dict | None = None
+    terre: dict | None = None
 
     def en_document(self) -> dict:
         return {"identifiant": self.identifiant, "sorte": self.sorte, "de": self.de, "a": self.a, "tick": self.tick,
-                "guerre": self.guerre, "etat": self.etat, "reponse": None if self.reponse is None else dict(self.reponse)}
+                "guerre": self.guerre, "etat": self.etat, "reponse": None if self.reponse is None else dict(self.reponse),
+                "terre": None if self.terre is None else dict(self.terre)}
 
 
 # --- Lire le monde ------------------------------------------------------------------
@@ -329,6 +337,13 @@ class Lecture:
     # Les terres et les forces.
 
     @functools.cached_property
+    def tenants(self) -> dict:
+        """cell_id → le pays qui en tient le bourg."""
+        tetes, _lignees = self._registre
+        return {cid: tetes.get(cellule.lieux[0].maitre, cellule.lieux[0].maitre) for cid, cellule in self.monde.cells.items()
+                if cellule.lieux and cellule.lieux[0].maitre is not None}
+
+    @functools.cached_property
     def _terres(self) -> SimpleNamespace:
         """En une passe des cellules : les habitants de chaque maison, vassaux compris, ses soldats comptés chez eux ;
         les cellules où chaque pays tient un lieu, puis un bourg ; les pays présents dans chaque cellule."""
@@ -365,6 +380,12 @@ class Lecture:
     def cellules(self, maison) -> set:
         """Les cellules où le pays tient un lieu."""
         return self._terres.cellules.get(maison, set())
+
+    @une_fois
+    def credit(self, maison):
+        """Ce que valent sa parole et ses recettes devant un banquier (`sim.dette.credit`)."""
+        from sim import dette
+        return dette.credit(self.monde, self, maison)
 
     @une_fois
     def hommes(self, maison) -> int:
@@ -938,8 +959,8 @@ def la_terre_est_cedee(monde, cell_id, cedant, preneur) -> None:
 # Le dépôt a tout vérifié, mais un geste s'applique au tick suivant, après ceux déposés avant lui : celui qui ne tient
 # plus ne s'écrit pas.
 
-def _demander(monde, sorte, de, a, guerre=None) -> Demande:
-    demande = Demande(monde.demandes_deposees, sorte, de, a, monde.ticks_ecoules, guerre)
+def _demander(monde, sorte, de, a, guerre=None, terre=None) -> Demande:
+    demande = Demande(monde.demandes_deposees, sorte, de, a, monde.ticks_ecoules, guerre, terre=terre)
     monde.demandes_deposees += 1
     monde.demandes = [*monde.demandes, demande]
     return demande
@@ -1049,20 +1070,34 @@ def repondre(monde, maison, identifiant, accepte) -> None:
         _clore(monde, demande, ACCEPTEE if accepte else REFUSEE)
 
 
-def _pesee(lecture, demande, guerre) -> dict:
-    return (peser_une_alliance(lecture, demande.de, demande.a) if demande.sorte == ALLIANCE
-            else peser_un_appel(lecture, demande.a, demande.de, guerre))
+def jours_pour_repondre(sorte, regles=None) -> int:
+    """Les jours qu'une demande de cette sorte attend sa réponse."""
+    if sorte in MARCHES:
+        return _foncier.charger_regles().marche["jours_pour_repondre"]
+    return (charger_regles() if regles is None else regles).gestes["jours_pour_repondre"]
+
+
+def peser_une_demande(lecture, demande, guerre=None) -> dict:
+    """`{accepte, total, raisons}` : ce que la demande pèse pour le pays qui la reçoit."""
+    if demande.sorte in MARCHES:
+        return _foncier.peser_un_marche(lecture, demande)
+    if demande.sorte == ALLIANCE:
+        return peser_une_alliance(lecture, demande.de, demande.a)
+    return peser_un_appel(lecture, demande.a, demande.de, guerre)
 
 
 def _clore(monde, demande, etat) -> None:
-    """La réponse entre au monde, et ce qu'elle change : l'alliance jurée, l'allié en guerre, ou la parole manquée.
+    """La réponse entre au monde, et ce qu'elle change : l'alliance jurée, l'allié en guerre, la terre qui change de
+    maître, ou la parole manquée.
 
     Une demande qui ne tient plus (la guerre finie, une trêve jurée entre-temps) se refuse sans rien coûter.
     L'IA garde ce qu'elle a pesé ; le joueur garde ses raisons pour lui.
     """
     lecture = Lecture(monde)
     guerre = next((g for g in monde.guerres if g.identifiant == demande.guerre), None)
-    if demande.sorte == ALLIANCE:
+    if demande.sorte in MARCHES:
+        tient = _foncier.refus_de_conclure(lecture, demande) is None
+    elif demande.sorte == ALLIANCE:
         tient = (refus_de_traiter(lecture, demande.de, demande.a) is None and demande.de not in lecture.ennemis(demande.a)
                  and not lecture.lies(demande.de, demande.a)
                  and _refus_des_deux_camps(lecture, demande.de, demande.a) is None)
@@ -1070,13 +1105,16 @@ def _clore(monde, demande, etat) -> None:
         tient = guerre is not None and refus_d_aider(lecture, demande.a, demande.de, guerre) is None
     reponse = {"tick": monde.ticks_ecoules, "total": None, "raisons": None}
     if tient and demande.a != monde.maison_du_joueur:
-        pesee = _pesee(lecture, demande, guerre)
+        pesee = peser_une_demande(lecture, demande, guerre)
         reponse |= {"total": pesee["total"], "raisons": pesee["raisons"]}
     close = replace(demande, etat=etat if tient or etat != ACCEPTEE else REFUSEE, reponse=reponse)
     monde.demandes = [close if d.identifiant == demande.identifiant else d for d in monde.demandes]
     if not tient:
         return
-    if demande.sorte == ALLIANCE:
+    if demande.sorte in MARCHES:
+        if etat == ACCEPTEE:
+            _foncier.conclure(monde, demande)
+    elif demande.sorte == ALLIANCE:
         if etat == ACCEPTEE:
             # L'alliance prend la place d'une garantie ; une alliance jurée entre-temps suffit.
             anciennes = _promesses_entre(monde, demande.de, demande.a)
@@ -1117,7 +1155,9 @@ def _promises_a_l_agresseur(monde) -> set:
 
 def _faits_des_promesses(monde) -> tuple:
     """Ce dont dépend la fin d'une promesse. Chacun se remplace quand il change, jamais en place."""
-    return monde.alliances, monde.guerres, monde.demandes, monde.liens_des_maisons, monde.prises, monde.paix
+    foncier = _foncier.foncier_de(monde)
+    return (monde.alliances, monde.guerres, monde.demandes, monde.liens_des_maisons, monde.prises, monde.paix,
+            None if foncier is None else foncier.ventes)
 
 
 def noter_les_promesses_jugees(monde) -> None:
@@ -1158,8 +1198,8 @@ def avancer(monde) -> None:
     ont défaites tombent."""
     if not getattr(monde, "liens_des_maisons", None):
         return
-    gestes, tick = charger_regles().gestes, monde.ticks_ecoules
-    attente, garde = _ticks(gestes["jours_pour_repondre"]), _ticks(gestes["demandes_gardees_jours"])
+    regles, tick = charger_regles(), monde.ticks_ecoules
+    garde = _ticks(regles.gestes["demandes_gardees_jours"])
     if monde.alliances_finies and tick - next(iter(monde.alliances_finies))["fin"] >= garde:
         monde.alliances_finies = [finie for finie in monde.alliances_finies if tick - finie["fin"] < garde]
     if monde.demandes:
@@ -1168,7 +1208,8 @@ def avancer(monde) -> None:
             tick - d.tick < garde if d.etat != EN_ATTENTE else d.sorte != APPEL or d.guerre in ouvertes)]
         if len(gardees) != len(monde.demandes):
             monde.demandes = gardees
-        for demande in [d for d in gardees if d.etat == EN_ATTENTE and tick - d.tick >= attente]:
+        attentes = {sorte: _ticks(jours_pour_repondre(sorte, regles)) for sorte in {d.sorte for d in gardees}}
+        for demande in [d for d in gardees if d.etat == EN_ATTENTE and tick - d.tick >= attentes[d.sorte]]:
             _clore(monde, demande, SANS_REPONSE)
     if monde.alliances and _promesses_a_rejuger(monde):
         _defaire_les_promesses_mortes(monde)

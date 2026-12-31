@@ -337,6 +337,30 @@
     {
       "dimensions": "128x128",
       "fichiers": [
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Commerce/balance.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Commerce/betail.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Commerce/epices.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Commerce/foire.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Commerce/gage.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Commerce/peage.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Commerce/poisson.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Commerce/pret.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Commerce/refonte.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Commerce/sel.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/Commerce/vin.png"
+      ],
+      "id": "icones-commerce",
+      "raccordable": false,
+      "references_da": [
+        "docs/interface/DA.md",
+        "docs/interface/MATIERES.md"
+      ],
+      "transparent": true,
+      "type": "planche_icones"
+    },
+    {
+      "dimensions": "128x128",
+      "fichiers": [
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Diplomatie/alliance.png",
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Diplomatie/appel.png",
         "3d/unity/Assets/Interface/Resources/Forge/Icones/Diplomatie/cadeau.png",
@@ -404,7 +428,8 @@
         "3d/unity/Assets/Interface/Resources/Forge/Icones/ModesDeCarte/relief.png",
         "3d/unity/Assets/Interface/Resources/Forge/Icones/ModesDeCarte/population.png",
         "3d/unity/Assets/Interface/Resources/Forge/Icones/ModesDeCarte/vivres.png",
-        "3d/unity/Assets/Interface/Resources/Forge/Icones/ModesDeCarte/guerres.png"
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/ModesDeCarte/guerres.png",
+        "3d/unity/Assets/Interface/Resources/Forge/Icones/ModesDeCarte/commerce.png"
       ],
       "id": "icones-modes-de-carte",
       "lot": 1187,

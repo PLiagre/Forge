@@ -102,7 +102,7 @@ namespace Forge.Interface.Tests
             string premier = etat.Gestes.Gestes[0].Nom; Fermer(); Ouvrir(); Page(PartieFigee.Etat(d => { foreach (var g in Objet(d["pays"], "jauges", "gestes").Values) Objet(g)["refus"] = REFUS; }), PagesDuPays.PAYS); Eteinte(premier, REFUS);
         }
 
-        const int GRENIER = 1; // l'onglet de l'économie qui tient le grain
+        const int GRENIER = 3; // l'onglet de l'économie qui tient le grain
         // Le grenier : ce que trente jours y ont changé est la somme de ses lignes.
         [Test] public void L_economie_ecrit_ce_que_le_grenier_a_change()
         {
@@ -169,8 +169,8 @@ namespace Forge.Interface.Tests
             // Une page que le monde écrit : pas encore lue, refusée, puis servie.
             Fermer(); Ouvrir(); main.Page = (nom, sujet) => null; volet = Page(etat, PagesDuPays.DIPLOMATIE); Dit(MotsDuPays.EN_LECTURE); main.Page = (nom, sujet) => Lecture<PageServie>.Absent(raison); volet.Recrire(); volet.Afficher(); Dit(TexteDuMonde.Absence(raison)); main.Page = PartieFigee.Page; volet.Recrire(); volet.Afficher(); Dit("paix proposée");
         }
-        // Le trésor, la diplomatie et la page d'un voisin s'écrivent telles que le monde les sert : chaque rangée à son rang, avec ses mots.
-        [TestCase("Économie / Trésor", PageServie.TRESOR, null)] [TestCase("Diplomatie / Vos affaires", PageServie.AFFAIRES, null)] [TestCase("Diplomatie / Les pays", PageServie.PAYS_DU_MONDE, null)] [TestCase("Un pays / Un pays", PageServie.PAYS, PartieFigee.MILAN)]
+        // Le trésor, le commerce, les dettes, la diplomatie et la page d'un voisin s'écrivent telles que le monde les sert : chaque rangée à son rang, avec ses mots.
+        [TestCase("Économie / Trésor", PageServie.TRESOR, null)] [TestCase("Économie / Commerce", PageServie.COMMERCE, null)] [TestCase("Économie / Dettes", PageServie.DETTES, null)] [TestCase("Diplomatie / Vos affaires", PageServie.AFFAIRES, null)] [TestCase("Diplomatie / Les pays", PageServie.PAYS_DU_MONDE, null)] [TestCase("Un pays / Un pays", PageServie.PAYS, PartieFigee.MILAN)]
         public void Une_page_que_le_monde_ecrit_se_lit_telle_quelle(string nom, string servie, string sujet)
         {
             var volet = PageNommee(PartieFigee.Etat(), nom); var p = PartieFigee.Page(servie, sujet).Donnees; var attendues = p.Sections.Where(s => s.Forme != FormeServie.Mesure).SelectMany(s => s.Rangees).ToList(); Assert.That(attendues.Count, Is.GreaterThan(3), "échantillon vide");
@@ -185,11 +185,11 @@ namespace Forge.Interface.Tests
             foreach (var s in reglages) { Assert.That(s.Rangees.Count(r => r.Choisie), Is.EqualTo(1), s.Titre); foreach (var r in s.Rangees.Where(r => r.Agir != null && r.Agir.Refus == null)) { Cliquer(r.Nom); PartieFigee.Attendre(() => { main.Depot.Pas(); return !main.Depot.EnVol; }); Assert.That(ordres, Is.EqualTo(new[] { r.Agir.Intention }), r.Cle); ordres.Clear(); partis++; } } Assert.That(partis, Is.GreaterThan(3));
             Assert.That(toile.GetComponentsInChildren<RawImage>(false).Count(i => i.name == "Icône" && i.texture == SocleInterface.Planche("AlertesEtOrdres/coche")), Is.EqualTo(reglages.Count), "une coche par réglage");
         }
-        // Les gestes d'un voisin : le cadeau part au clic, la guerre se confirme, et ce qu'il refuserait dit pourquoi.
+        // Les gestes d'un voisin : le cadeau part au clic, la guerre se confirme, et l'alliance qu'il refuserait dit pourquoi.
         [Test] public void Un_geste_envers_un_voisin_part_ou_se_confirme()
         {
-            Demande demandee = null; main.Demander = d => demandee = d; var servie = PartieFigee.Page(PageServie.PAYS, PartieFigee.MILAN).Donnees; var gestes = servie.Sections.SelectMany(s => s.Gestes).ToList(); var cadeau = gestes.Single(g => g.Intention != null && g.Intention.Contains("cadeau")); var guerre = gestes.Single(g => g.Engage); Assert.That(guerre.Refus, Is.Not.Null, "échantillon : Milan ne donne aucune raison de guerre");
-            string refus = guerre.Refus; guerre.Refus = null; try { PageNommee(PartieFigee.Etat(), "Un pays / Un pays"); } finally { guerre.Refus = refus; } Cliquer(cadeau.Nom); Parti("envoyer_un_cadeau", ("cible", PartieFigee.MILAN)); Cliquer(guerre.Nom); Assert.That(ordres, Is.Empty, "une guerre part sans se confirmer"); Assert.That(demandee.Titre, Is.EqualTo(guerre.Bulle.Titre)); demandee.Gestes[0].Agir(); Parti("declarer_guerre", ("cible", PartieFigee.MILAN));
+            Demande demandee = null; main.Demander = d => demandee = d; var servie = PartieFigee.Page(PageServie.PAYS, PartieFigee.MILAN).Donnees; var gestes = servie.Sections.SelectMany(s => s.Gestes).ToList(); var cadeau = gestes.Single(g => g.Intention != null && g.Intention.Contains("cadeau")); var guerre = gestes.Single(g => g.Engage); var alliance = gestes.Single(g => g.Intention != null && g.Intention.Contains("proposer_alliance")); Assert.That((cadeau.Refus, guerre.Refus), Is.EqualTo(((string)null, (string)null)), "échantillon : ces deux gestes se laissent faire"); Assert.That(alliance.Refus, Is.Not.Null, "échantillon : Milan s'allierait");
+            PageNommee(PartieFigee.Etat(), "Un pays / Un pays"); Eteinte(alliance.Nom, alliance.Refus); Cliquer(cadeau.Nom); Parti("envoyer_un_cadeau", ("cible", PartieFigee.MILAN)); Cliquer(guerre.Nom); Assert.That(ordres, Is.Empty, "une guerre part sans se confirmer"); Assert.That(demandee.Titre, Is.EqualTo(guerre.Bulle.Titre)); demandee.Gestes[0].Agir(); Parti("declarer_guerre", ("cible", PartieFigee.MILAN));
         }
         // Le volet d'un voisin porte ses armes et son nom, et le suit quand le joueur en regarde un autre.
         [Test] public void La_page_d_un_voisin_porte_ses_armes()
@@ -541,8 +541,8 @@ namespace Forge.Interface.Tests
             volet.Choisir(0); Assert.That(Ligne("Vous cédez").Last(), Does.Contain("votre hommage"), "l'hommage cédé est celui du joueur"); Assert.That(ordres, Is.Empty); Assert.That(Bulle(PageDePaix.PROPOSER), Does.Contain("refuserait")); Cliquer(PageDePaix.PROPOSER); var o = Parti("proposer_paix", ("cible", FRANCE)); Assert.That(Objet(o["termes"], "donne")["grain_kg"], Is.EqualTo(50000)); Assert.That(Liste(Objet(o["termes"], "recoit"), "terres"), Is.EqualTo(new object[] { (double)sienne }));
         }
 
-        // Les décisions de la partie figée : une guerre qu'on lui déclare, un allié qui l'appelle, une paix qu'on lui propose, une famine qui dure.
-        static readonly string[] DECISIONS = { "guerre:90", "demande:0", "offre:0", "evenement:famine:60" };
+        // Les décisions de la partie figée : une guerre qu'on lui déclare, un allié qui l'appelle, une paix qu'on lui propose, une famine qui dure, une terre à vendre.
+        static readonly string[] DECISIONS = { "guerre:90", "demande:0", "offre:0", "evenement:famine:60", "demande:1" };
         // Une décision : ses réponses disent ce qu'elles changent ; la touche Entrée n'en choisit aucune ; elle part telle que le monde l'a écrite, ou mène où il le dit ; remise, elle n'envoie rien.
         [TestCaseSource(nameof(DECISIONS))] public void Une_decision_se_tranche_a_la_souris(string cle)
         {
@@ -551,7 +551,7 @@ namespace Forge.Interface.Tests
             foreach (var c in d.Choix)
             {
                 f.Decider(cle); var g = c.Geste; Assert.That(Bulle(g.Nom), Does.StartWith(g.Bulle.Titre)); var ecrits = JugesDeLEcran.Commande(toile, g.Nom).GetComponentsInChildren<Text>().Where(t => t.enabled).Select(t => t.text).ToList(); Assert.That(ecrits, Does.Contain(g.Libelle)); foreach (var x in c.Cases) Assert.That(ecrits, Does.Contain(x.Texte), g.Nom);
-                if (g.Refus != null) { Eteinte(g.Nom, g.Refus); f.Fermer(); continue; } pagesOuvertes.Clear(); Cliquer(g.Nom); Assert.That(f.Ouverte, Is.False); if (g.Vers != null) { Assert.That(pagesOuvertes, Is.EqualTo(new[] { g.Vers.Quoi == Destination.ARMEES ? PagesDuPays.ARMEES : PagesDuPays.DIPLOMATIE })); Assert.That(main.Depot.EnVol, Is.False); continue; }
+                if (g.Refus != null) { Eteinte(g.Nom, g.Refus); f.Fermer(); continue; } pagesOuvertes.Clear(); Cliquer(g.Nom); Assert.That(f.Ouverte, Is.False); if (g.Vers != null) { Assert.That(pagesOuvertes, Is.EqualTo(new[] { g.Vers.Quoi == PageServie.DETTES ? PagesDuPays.ECONOMIE + " / " + PagesDuPays.DETTES : g.Vers.Quoi == Destination.ARMEES ? PagesDuPays.ARMEES : PagesDuPays.DIPLOMATIE })); Assert.That(main.Depot.EnVol, Is.False); continue; }
                 PartieFigee.Attendre(() => { main.Depot.Pas(); return !main.Depot.EnVol; }); Assert.That(ordres, Is.EqualTo(new[] { g.Intention })); ordres.Clear();
             }
         }

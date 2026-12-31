@@ -98,7 +98,7 @@ namespace Forge.Interface.Tests
             foreach (var (maison, fiche) in new[] { ("seigneurie-6", Zab), ("grande-7", longue) })
             {
                 Servir(maison, fiche); Canvas.ForceUpdateCanvases(); var toile = racine.transform.Find(EcranDuPays.NOM); RectTransform modes = (RectTransform)toile.Find(LegendeDeCarte.BANDE), legende = (RectTransform)toile.Find(LegendeDeCarte.NOM);
-                Assert.That(modes.childCount, Is.EqualTo(5), "échantillon vide : aucun mode de carte"); Assert.That(DefautsDeLEcran.Recouvrements(modes, (RectTransform)Bouton.transform, legende), Is.Empty, maison);
+                Assert.That(modes.childCount, Is.EqualTo(System.Enum.GetValues(typeof(ModeDeCarte)).Length), "échantillon vide : aucun mode de carte"); Assert.That(DefautsDeLEcran.Recouvrements(modes, (RectTransform)Bouton.transform, legende), Is.Empty, maison);
                 Assert.That(DefautsDeLEcran.Debordent(Bouton.transform), Is.Empty); Assert.That(Bouton.transform.Find("Icône").GetComponent<RawImage>().texture, Is.Not.Null);
             }
         }

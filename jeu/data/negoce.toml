@@ -1,0 +1,889 @@
+# Le négoce (sim/negoce.py, MODELE.md « Le négoce ») : les courants de marchands
+# entre les grandes places, la route qu'ils choisissent, les péages et les foires.
+#
+# Un courant porte des marchandises d'une place à une autre ; les acheteurs de
+# l'arrivée paient les vendeurs du départ, les péages des pays traversés et les
+# bourgs où l'on dort. Le moteur compte ces pièces, pas les ballots.
+#
+# Ce fichier se modifie sans toucher au code. Valeurs de niveau 2 : les places,
+# les biens et les grandes routes sont ceux de 1400, leurs montants sont
+# plausibles, jamais sourcés.
+
+# Ce que la route coûte au marchand, en part de la valeur de ce qu'il porte.
+[voyage]
+# Une bête de somme en plaine ; le relief d'une arête la freine selon la plus rude
+# des deux terres.
+km_par_jour = 30
+relief = { plaine = 1.0, colline = 0.85, marais = 0.6, montagne = 0.7, haute_montagne = 0.5 }
+# Une journée de route : le muletier, la bête, la garde, le gîte. Elle va aux gens de la terre traversée.
+par_jour = 0.003
+# Une journée de mer : le fret et l'assurance. Elle va aux gens du port où l'on embarque.
+par_jour_de_mer = 0.0025
+# Ce que craint le marchand sur une terre où campe une armée étrangère, et sur une
+# terre que la peste tient. Un bourg assiégé est fermé, et les marchands d'un pays
+# en guerre ne passent pas chez son ennemi.
+armee = 0.05
+peste = 0.05
+
+[commerce]
+# Ce que la marchandise vaut de plus à l'arrivée : si la route en coûte autant, plus
+# rien ne part ; à mi-chemin, la moitié.
+marge = 0.45
+# La part de ses pièces que la province d'arrivée met au plus dans un courant par mois.
+part_des_acheteurs = 0.04
+# Le marchand ne rentre pas à vide : la part de ce qu'il a vendu qu'il dépense sur place
+# en marchandises du retour. Seul le reste part avec lui.
+retour = 0.75
+# Une ville qui grandit vend plus, une ville qui se vide vend moins : jamais plus de
+# tant de fois ce qu'elle vendait au premier jour.
+vendeurs_au_plus = 1.5
+
+# Le péage : la part de ce qu'il porte que le marchand laisse au prince en entrant
+# dans son pays. Un pays n'en lève qu'un par passage.
+[peage]
+par_defaut = "coutume"
+
+[[peage.niveaux]]
+id = "franchise"
+nom = "Franchise"
+part = 0.0
+concorde = 0.04
+
+[[peage.niveaux]]
+id = "leger"
+nom = "Léger"
+part = 0.01
+concorde = 0.02
+
+[[peage.niveaux]]
+id = "coutume"
+nom = "Coutumier"
+part = 0.02
+concorde = 0.0
+
+[[peage.niveaux]]
+id = "lourd"
+nom = "Lourd"
+part = 0.035
+concorde = -0.04
+
+[[peage.niveaux]]
+id = "ecrasant"
+nom = "Écrasant"
+part = 0.055
+concorde = -0.10
+
+# Une foire : le marchand y trouve à vendre et à acheter, et fait un détour pour
+# elle. Le prince l'ouvre en payant les halles et les gardes, puis la tient chaque
+# mois ; ce qu'il y met va aux gens du bourg, comme ce que les marchands y laissent.
+[foires]
+attrait = 0.03
+ventes = 0.015
+ouverture_florins = 4000
+par_mois_florins = 60
+# Une foire de plus dans le même pays coûte autant de fois ce prix.
+surcout_par_foire = 1.0
+
+# Ce que l'IA juge, comme le ferait le joueur.
+[ia]
+# Un autre péage doit rapporter tant de plus pour qu'elle en change.
+gain_pour_changer = 1.10
+# Les années de ce qu'elle rapporterait qu'elle accepte de mettre dans une foire.
+annees_pour_une_foire = 4
+
+# Les grandes places : leur nom, leur province, et leur rang parmi ses lieux quand elles n'en sont pas
+# le bourg. Ce qu'une place vend et ce que sa foire rapporte vont aux gens de ce lieu.
+[places]
+milan = { nom = "Milan", cell_id = 10466 }
+genes = { nom = "Gênes", cell_id = 10456 }
+venise = { nom = "Venise", cell_id = 10263 }
+florence = { nom = "Florence", cell_id = 10260 }
+rome = { nom = "Rome", cell_id = 10276 }
+naples = { nom = "Naples", cell_id = 10283 }
+palerme = { nom = "Palerme", cell_id = 9905 }
+bruges = { nom = "Bruges", cell_id = 10391 }
+anvers = { nom = "Anvers", cell_id = 10427, rang = 1 }
+paris = { nom = "Paris", cell_id = 10322 }
+londres = { nom = "Londres", cell_id = 10237 }
+lyon = { nom = "Lyon", cell_id = 10424 }
+geneve = { nom = "Genève", cell_id = 10434, rang = 2 }
+berne = { nom = "Berne", cell_id = 10445 }
+turin = { nom = "Turin", cell_id = 10446, rang = 2 }
+chambery = { nom = "Chambéry", cell_id = 10433 }
+avignon = { nom = "Avignon", cell_id = 10426 }
+barcelone = { nom = "Barcelone", cell_id = 10313 }
+seville = { nom = "Séville", cell_id = 10221 }
+burgos = { nom = "Burgos", cell_id = 10210 }
+lisbonne = { nom = "Lisbonne", cell_id = 10231 }
+bordeaux = { nom = "Bordeaux", cell_id = 10176 }
+rouen = { nom = "Rouen", cell_id = 10244 }
+toulouse = { nom = "Toulouse", cell_id = 10251 }
+dijon = { nom = "Dijon", cell_id = 10420 }
+chalon = { nom = "Chalon", cell_id = 10419 }
+cologne = { nom = "Cologne", cell_id = 10440, rang = 1 }
+francfort = { nom = "Francfort", cell_id = 10460, rang = 2 }
+nuremberg = { nom = "Nuremberg", cell_id = 10261 }
+augsbourg = { nom = "Augsbourg", cell_id = 10264, rang = 1 }
+lubeck = { nom = "Lübeck", cell_id = 10464, rang = 1 }
+dantzig = { nom = "Dantzig", cell_id = 10306, rang = 1 }
+riga = { nom = "Riga", cell_id = 10359, rang = 1 }
+cracovie = { nom = "Cracovie", cell_id = 10327 }
+prague = { nom = "Prague", cell_id = 10284 }
+vienne = { nom = "Vienne", cell_id = 10294 }
+bude = { nom = "Buda", cell_id = 10325 }
+raguse = { nom = "Raguse", cell_id = 10308 }
+constantinople = { nom = "Constantinople", cell_id = 10374 }
+caffa = { nom = "Caffa", cell_id = 10415 }
+alexandrie = { nom = "Alexandrie", cell_id = 10168 }
+tunis = { nom = "Tunis", cell_id = 10143 }
+
+# Une place que la carte ne porte pas, et que le pays de sa province ne tient pas : Venise vit sur sa
+# lagune, Caffa est aux Génois. C'est lui qui y lève le péage.
+[tenues_par]
+venise = "institution-13"
+caffa = "institution-16"
+
+# Les lignes de mer, entre deux ports, dans les deux sens, en jours de mer ordinaires. `au_large` : où passe la nef,
+# en latitude et longitude, du premier port au second ; la carte l'y dessine, et le marchand ne compte que les jours.
+[[lignes_de_mer]]
+entre = ["genes", "barcelone"]
+jours = 8
+au_large = [[43.6, 8.2], [42.6, 5.5], [41.6, 3.2]]
+[[lignes_de_mer]]
+entre = ["genes", "avignon"]
+jours = 5
+au_large = [[43.8, 8.4], [42.9, 6.5], [43.0, 5.1], [43.25, 4.7]]
+[[lignes_de_mer]]
+entre = ["genes", "naples"]
+jours = 6
+au_large = [[43.6, 9.6], [42.9, 10.0], [42.1, 10.6], [41.3, 12.0], [40.8, 13.5]]
+[[lignes_de_mer]]
+entre = ["genes", "tunis"]
+jours = 9
+au_large = [[43.4, 9.7], [42.0, 10.2], [40.0, 10.3], [38.4, 10.2], [37.2, 10.6]]
+[[lignes_de_mer]]
+entre = ["genes", "palerme"]
+jours = 9
+au_large = [[43.4, 9.7], [42.0, 10.4], [40.0, 12.0]]
+[[lignes_de_mer]]
+entre = ["genes", "seville"]
+jours = 18
+au_large = [[43.5, 8.0], [42.2, 5.5], [40.3, 1.9], [38.7, 0.7], [37.3, -0.4], [36.5, -2.4], [36.0, -4.8], [35.9, -5.8], [36.5, -6.6]]
+[[lignes_de_mer]]
+entre = ["genes", "constantinople"]
+jours = 32
+au_large = [[43.4, 9.7], [42.0, 10.4], [40.0, 13.0], [38.6, 15.3], [38.2, 15.62], [37.8, 15.8], [37.2, 17.0], [36.6, 20.5], [36.1, 22.3], [35.95, 23.1], [36.6, 23.9], [38.03, 24.65], [39.3, 25.2], [39.95, 26.0], [40.4, 26.7], [40.8, 27.7]]
+[[lignes_de_mer]]
+entre = ["avignon", "barcelone"]
+jours = 5
+au_large = [[43.25, 4.7], [42.9, 4.5], [42.0, 3.6], [41.5, 2.9]]
+[[lignes_de_mer]]
+entre = ["barcelone", "palerme"]
+jours = 10
+au_large = [[40.6, 4.4], [38.6, 8.0], [38.4, 10.5]]
+[[lignes_de_mer]]
+entre = ["naples", "palerme"]
+jours = 3
+au_large = [[40.4, 14.0], [39.3, 13.6]]
+[[lignes_de_mer]]
+entre = ["palerme", "tunis"]
+jours = 4
+au_large = [[38.3, 12.4], [37.6, 11.2]]
+[[lignes_de_mer]]
+entre = ["palerme", "alexandrie"]
+jours = 20
+au_large = [[38.4, 14.4], [38.4, 15.4], [38.2, 15.62], [37.8, 15.8], [36.4, 17.6], [34.6, 23.0], [32.3, 28.4]]
+[[lignes_de_mer]]
+entre = ["seville", "lisbonne"]
+jours = 6
+au_large = [[36.6, -6.6], [36.7, -8.9], [37.4, -9.3], [38.5, -9.6]]
+[[lignes_de_mer]]
+entre = ["lisbonne", "bruges"]
+jours = 18
+au_large = [[38.7, -9.9], [41.0, -9.5], [43.4, -9.9], [46.0, -7.6], [48.6, -5.9], [49.8, -3.0], [50.4, -0.5], [50.95, 1.4], [51.4, 2.8]]
+[[lignes_de_mer]]
+entre = ["burgos", "bruges"]
+jours = 12
+au_large = [[43.6, -3.8], [45.5, -4.8], [48.5, -5.9], [49.8, -3.0], [50.4, -0.5], [50.95, 1.4], [51.4, 2.8]]
+[[lignes_de_mer]]
+entre = ["bordeaux", "londres"]
+jours = 10
+au_large = [[45.6, -1.4], [47.2, -3.9], [48.5, -5.9], [49.8, -3.0], [50.5, 0.3], [51.1, 1.6], [51.45, 1.6], [51.6, 1.0]]
+[[lignes_de_mer]]
+entre = ["bordeaux", "bruges"]
+jours = 11
+au_large = [[45.6, -1.4], [47.2, -3.9], [48.5, -5.9], [49.8, -3.0], [50.4, -0.5], [50.95, 1.4], [51.4, 2.8]]
+[[lignes_de_mer]]
+entre = ["rouen", "londres"]
+jours = 4
+au_large = [[49.5, 0.0], [50.4, 0.6], [51.1, 1.6], [51.45, 1.6], [51.6, 1.0]]
+[[lignes_de_mer]]
+entre = ["bruges", "londres"]
+jours = 3
+au_large = [[51.4, 2.8], [51.5, 1.2]]
+[[lignes_de_mer]]
+entre = ["bruges", "lubeck"]
+jours = 14
+au_large = [[51.5, 3.0], [53.3, 4.3], [55.5, 7.2], [57.6, 8.6], [57.9, 10.7], [56.6, 11.6], [55.5, 11.0], [55.0, 10.98], [54.6, 10.9], [54.15, 11.0]]
+[[lignes_de_mer]]
+entre = ["lubeck", "dantzig"]
+jours = 7
+au_large = [[54.15, 11.1], [54.75, 12.4], [54.85, 14.5], [55.0, 17.5], [54.85, 18.7], [54.6, 18.95]]
+[[lignes_de_mer]]
+entre = ["lubeck", "riga"]
+jours = 12
+au_large = [[54.15, 11.1], [54.75, 12.4], [54.85, 14.5], [55.7, 16.8], [57.0, 20.2], [57.9, 21.8], [57.6, 23.2]]
+[[lignes_de_mer]]
+entre = ["venise", "raguse"]
+jours = 6
+au_large = [[45.3, 12.8], [44.2, 13.8], [43.0, 15.6], [42.5, 17.4]]
+[[lignes_de_mer]]
+entre = ["venise", "constantinople"]
+jours = 30
+au_large = [[45.3, 12.8], [44.2, 13.8], [42.6, 16.4], [40.6, 18.9], [39.0, 19.7], [37.0, 20.8], [36.1, 22.3], [35.95, 23.1], [36.6, 23.9], [38.03, 24.65], [39.3, 25.2], [39.95, 26.0], [40.4, 26.7], [40.8, 27.7]]
+[[lignes_de_mer]]
+entre = ["venise", "alexandrie"]
+jours = 30
+au_large = [[45.3, 12.8], [44.2, 13.8], [42.6, 16.4], [40.6, 18.9], [39.0, 19.7], [37.0, 20.8], [34.7, 23.2], [33.0, 27.5]]
+[[lignes_de_mer]]
+entre = ["constantinople", "caffa"]
+jours = 10
+au_large = [[41.4, 29.3], [43.0, 31.5], [44.5, 34.4]]
+
+# Les foires qui se tiennent le premier jour : celles du pays qui tient le bourg.
+[[foires.tenues]]
+place = "geneve"
+[[foires.tenues]]
+place = "chalon"
+[[foires.tenues]]
+place = "bruges"
+[[foires.tenues]]
+place = "anvers"
+[[foires.tenues]]
+place = "paris"
+[[foires.tenues]]
+place = "francfort"
+[[foires.tenues]]
+place = "burgos"
+
+# Les courants : ce que des marchands portent de `de` à `a`, et ce qu'il s'en
+# vendrait en un an si la route ne coûtait rien. `sorte` choisit l'icône.
+
+# Par les Alpes.
+[[courants]]
+id = "futaines-milan-lyon"
+nom = "Futaines de Milan"
+sorte = "draps"
+de = "milan"
+a = "lyon"
+florins_par_an = 30000
+[[courants]]
+id = "armures-milan-paris"
+nom = "Armures de Milan"
+sorte = "metaux"
+de = "milan"
+a = "paris"
+florins_par_an = 42000
+[[courants]]
+id = "futaines-milan-geneve"
+nom = "Futaines et soies de Milan"
+sorte = "draps"
+de = "milan"
+a = "geneve"
+florins_par_an = 30000
+[[courants]]
+id = "epices-genes-lyon"
+nom = "Épices de Gênes"
+sorte = "epices"
+de = "genes"
+a = "lyon"
+florins_par_an = 36000
+[[courants]]
+id = "epices-genes-geneve"
+nom = "Épices et soies de Gênes"
+sorte = "epices"
+de = "genes"
+a = "geneve"
+florins_par_an = 36000
+[[courants]]
+id = "epices-venise-paris"
+nom = "Épices de Venise"
+sorte = "epices"
+de = "venise"
+a = "paris"
+florins_par_an = 48000
+[[courants]]
+id = "soies-florence-paris"
+nom = "Soies de Florence"
+sorte = "draps"
+de = "florence"
+a = "paris"
+florins_par_an = 36000
+[[courants]]
+id = "draps-florence-avignon"
+nom = "Draps de Florence"
+sorte = "draps"
+de = "florence"
+a = "avignon"
+florins_par_an = 36000
+[[courants]]
+id = "laine-avignon-florence"
+nom = "Laine de Provence"
+sorte = "laine"
+de = "avignon"
+a = "florence"
+florins_par_an = 30000
+[[courants]]
+id = "draps-bruges-milan"
+nom = "Draps de Flandre"
+sorte = "draps"
+de = "bruges"
+a = "milan"
+florins_par_an = 48000
+[[courants]]
+id = "laine-bruges-florence"
+nom = "Laine d'Angleterre"
+sorte = "laine"
+de = "bruges"
+a = "florence"
+florins_par_an = 42000
+[[courants]]
+id = "draps-paris-genes"
+nom = "Toiles de France"
+sorte = "draps"
+de = "paris"
+a = "genes"
+florins_par_an = 36000
+[[courants]]
+id = "draps-lyon-genes"
+nom = "Toiles de Lyon"
+sorte = "draps"
+de = "lyon"
+a = "genes"
+florins_par_an = 30000
+[[courants]]
+id = "laine-dijon-milan"
+nom = "Laine de Bourgogne"
+sorte = "laine"
+de = "dijon"
+a = "milan"
+florins_par_an = 42000
+[[courants]]
+id = "mercerie-lyon-turin"
+nom = "Mercerie de Lyon"
+sorte = "draps"
+de = "lyon"
+a = "turin"
+florins_par_an = 18000
+[[courants]]
+id = "betail-turin-lyon"
+nom = "Bétail et riz du Piémont"
+sorte = "betail"
+de = "turin"
+a = "lyon"
+florins_par_an = 18000
+[[courants]]
+id = "draps-berne-avignon"
+nom = "Draps de Fribourg"
+sorte = "draps"
+de = "berne"
+a = "avignon"
+florins_par_an = 24000
+[[courants]]
+id = "vins-geneve-berne"
+nom = "Vins du Léman"
+sorte = "vin"
+de = "geneve"
+a = "berne"
+florins_par_an = 18000
+[[courants]]
+id = "epices-geneve-dijon"
+nom = "Épices des foires"
+sorte = "epices"
+de = "geneve"
+a = "dijon"
+florins_par_an = 30000
+[[courants]]
+id = "metaux-nuremberg-geneve"
+nom = "Cuivre de Nuremberg"
+sorte = "metaux"
+de = "nuremberg"
+a = "geneve"
+florins_par_an = 30000
+[[courants]]
+id = "safran-geneve-nuremberg"
+nom = "Safran et soies des foires"
+sorte = "epices"
+de = "geneve"
+a = "nuremberg"
+florins_par_an = 30000
+[[courants]]
+id = "metaux-francfort-lyon"
+nom = "Métaux d'Allemagne"
+sorte = "metaux"
+de = "francfort"
+a = "lyon"
+florins_par_an = 24000
+[[courants]]
+id = "cuirs-barcelone-geneve"
+nom = "Cuirs et safran de Catalogne"
+sorte = "cuirs"
+de = "barcelone"
+a = "geneve"
+florins_par_an = 30000
+[[courants]]
+id = "toiles-geneve-barcelone"
+nom = "Toiles d'Allemagne"
+sorte = "draps"
+de = "geneve"
+a = "barcelone"
+florins_par_an = 30000
+[[courants]]
+id = "sel-avignon-geneve"
+nom = "Sel de Provence"
+sorte = "sel"
+de = "avignon"
+a = "geneve"
+florins_par_an = 18000
+[[courants]]
+id = "sel-avignon-turin"
+nom = "Sel de la mer"
+sorte = "sel"
+de = "avignon"
+a = "turin"
+florins_par_an = 18000
+[[courants]]
+id = "fromages-chambery-milan"
+nom = "Bétail et fromages de Savoie"
+sorte = "betail"
+de = "chambery"
+a = "milan"
+florins_par_an = 12000
+[[courants]]
+id = "fromages-chambery-geneve"
+nom = "Peaux et fromages de Savoie"
+sorte = "cuirs"
+de = "chambery"
+a = "geneve"
+florins_par_an = 12000
+[[courants]]
+id = "mercerie-geneve-chambery"
+nom = "Draps des foires"
+sorte = "draps"
+de = "geneve"
+a = "chambery"
+florins_par_an = 18000
+
+# L'Allemagne et le Danube.
+[[courants]]
+id = "epices-venise-nuremberg"
+nom = "Épices de Venise"
+sorte = "epices"
+de = "venise"
+a = "nuremberg"
+florins_par_an = 54000
+[[courants]]
+id = "coton-venise-augsbourg"
+nom = "Coton de Venise"
+sorte = "draps"
+de = "venise"
+a = "augsbourg"
+florins_par_an = 36000
+[[courants]]
+id = "futaines-augsbourg-venise"
+nom = "Futaines et argent de Souabe"
+sorte = "metaux"
+de = "augsbourg"
+a = "venise"
+florins_par_an = 36000
+[[courants]]
+id = "cuivre-nuremberg-venise"
+nom = "Cuivre d'Allemagne"
+sorte = "metaux"
+de = "nuremberg"
+a = "venise"
+florins_par_an = 42000
+[[courants]]
+id = "futaines-milan-francfort"
+nom = "Futaines de Milan"
+sorte = "draps"
+de = "milan"
+a = "francfort"
+florins_par_an = 30000
+[[courants]]
+id = "metaux-vienne-venise"
+nom = "Métaux de Hongrie"
+sorte = "metaux"
+de = "vienne"
+a = "venise"
+florins_par_an = 36000
+[[courants]]
+id = "vins-venise-vienne"
+nom = "Vins et verres de Venise"
+sorte = "vin"
+de = "venise"
+a = "vienne"
+florins_par_an = 30000
+[[courants]]
+id = "betail-bude-nuremberg"
+nom = "Bœufs de Hongrie"
+sorte = "betail"
+de = "bude"
+a = "nuremberg"
+florins_par_an = 30000
+[[courants]]
+id = "mercerie-nuremberg-bude"
+nom = "Mercerie de Nuremberg"
+sorte = "draps"
+de = "nuremberg"
+a = "bude"
+florins_par_an = 30000
+[[courants]]
+id = "etain-prague-nuremberg"
+nom = "Étain de Bohême"
+sorte = "metaux"
+de = "prague"
+a = "nuremberg"
+florins_par_an = 30000
+[[courants]]
+id = "mercerie-nuremberg-prague"
+nom = "Draps et mercerie"
+sorte = "draps"
+de = "nuremberg"
+a = "prague"
+florins_par_an = 30000
+[[courants]]
+id = "cuivre-cracovie-dantzig"
+nom = "Cuivre des Carpates"
+sorte = "metaux"
+de = "cracovie"
+a = "dantzig"
+florins_par_an = 24000
+[[courants]]
+id = "draps-dantzig-cracovie"
+nom = "Draps et harengs"
+sorte = "draps"
+de = "dantzig"
+a = "cracovie"
+florins_par_an = 24000
+
+# Le Rhin, la Flandre et les mers du Nord.
+[[courants]]
+id = "draps-bruges-cologne"
+nom = "Draps de Flandre"
+sorte = "draps"
+de = "bruges"
+a = "cologne"
+florins_par_an = 42000
+[[courants]]
+id = "vins-cologne-bruges"
+nom = "Vins du Rhin"
+sorte = "vin"
+de = "cologne"
+a = "bruges"
+florins_par_an = 36000
+[[courants]]
+id = "vins-francfort-cologne"
+nom = "Vins d'Alsace"
+sorte = "vin"
+de = "francfort"
+a = "cologne"
+florins_par_an = 24000
+[[courants]]
+id = "vins-francfort-lubeck"
+nom = "Vins du Rhin et verres"
+sorte = "vin"
+de = "francfort"
+a = "lubeck"
+florins_par_an = 24000
+[[courants]]
+id = "armes-cologne-francfort"
+nom = "Armes de Cologne"
+sorte = "metaux"
+de = "cologne"
+a = "francfort"
+florins_par_an = 24000
+[[courants]]
+id = "harengs-lubeck-francfort"
+nom = "Harengs de Scanie"
+sorte = "poisson"
+de = "lubeck"
+a = "francfort"
+florins_par_an = 24000
+[[courants]]
+id = "laine-londres-bruges"
+nom = "Laine d'Angleterre"
+sorte = "laine"
+de = "londres"
+a = "bruges"
+florins_par_an = 60000
+[[courants]]
+id = "epices-bruges-londres"
+nom = "Épices et toiles"
+sorte = "epices"
+de = "bruges"
+a = "londres"
+florins_par_an = 48000
+[[courants]]
+id = "draps-bruges-lubeck"
+nom = "Draps de Flandre"
+sorte = "draps"
+de = "bruges"
+a = "lubeck"
+florins_par_an = 54000
+[[courants]]
+id = "fourrures-lubeck-bruges"
+nom = "Cire et fourrures"
+sorte = "cuirs"
+de = "lubeck"
+a = "bruges"
+florins_par_an = 60000
+[[courants]]
+id = "fourrures-riga-lubeck"
+nom = "Fourrures de Russie"
+sorte = "cuirs"
+de = "riga"
+a = "lubeck"
+florins_par_an = 36000
+[[courants]]
+id = "sel-lubeck-riga"
+nom = "Sel de Lunebourg"
+sorte = "sel"
+de = "lubeck"
+a = "riga"
+florins_par_an = 30000
+[[courants]]
+id = "bois-dantzig-bruges"
+nom = "Bois et seigle de Prusse"
+sorte = "bois"
+de = "dantzig"
+a = "bruges"
+florins_par_an = 42000
+[[courants]]
+id = "draps-bruges-dantzig"
+nom = "Draps de Flandre"
+sorte = "draps"
+de = "bruges"
+a = "dantzig"
+florins_par_an = 36000
+
+# La France et l'Espagne.
+[[courants]]
+id = "draps-bruges-paris"
+nom = "Draps de Flandre"
+sorte = "draps"
+de = "bruges"
+a = "paris"
+florins_par_an = 36000
+[[courants]]
+id = "vins-paris-bruges"
+nom = "Vins de France"
+sorte = "vin"
+de = "paris"
+a = "bruges"
+florins_par_an = 42000
+[[courants]]
+id = "vins-dijon-paris"
+nom = "Vins de Bourgogne"
+sorte = "vin"
+de = "dijon"
+a = "paris"
+florins_par_an = 30000
+[[courants]]
+id = "mercerie-paris-dijon"
+nom = "Mercerie de Paris"
+sorte = "draps"
+de = "paris"
+a = "dijon"
+florins_par_an = 30000
+[[courants]]
+id = "epices-lyon-chalon"
+nom = "Épices et sel"
+sorte = "epices"
+de = "lyon"
+a = "chalon"
+florins_par_an = 24000
+[[courants]]
+id = "vins-lyon-paris"
+nom = "Vins et fruits du Rhône"
+sorte = "vin"
+de = "lyon"
+a = "paris"
+florins_par_an = 24000
+[[courants]]
+id = "vins-chalon-bruges"
+nom = "Vins de Beaune"
+sorte = "vin"
+de = "chalon"
+a = "bruges"
+florins_par_an = 24000
+[[courants]]
+id = "vins-bordeaux-londres"
+nom = "Vin de Gascogne"
+sorte = "vin"
+de = "bordeaux"
+a = "londres"
+florins_par_an = 42000
+[[courants]]
+id = "draps-londres-bordeaux"
+nom = "Draps d'Angleterre"
+sorte = "draps"
+de = "londres"
+a = "bordeaux"
+florins_par_an = 36000
+[[courants]]
+id = "toiles-paris-toulouse"
+nom = "Toiles de Paris"
+sorte = "draps"
+de = "paris"
+a = "toulouse"
+florins_par_an = 30000
+[[courants]]
+id = "cuirs-toulouse-paris"
+nom = "Huiles et cuirs du Midi"
+sorte = "cuirs"
+de = "toulouse"
+a = "paris"
+florins_par_an = 30000
+[[courants]]
+id = "laine-burgos-bruges"
+nom = "Laine de Castille"
+sorte = "laine"
+de = "burgos"
+a = "bruges"
+florins_par_an = 42000
+[[courants]]
+id = "draps-bruges-burgos"
+nom = "Draps de Flandre"
+sorte = "draps"
+de = "bruges"
+a = "burgos"
+florins_par_an = 36000
+[[courants]]
+id = "fruits-lisbonne-bruges"
+nom = "Fruits et liège du Portugal"
+sorte = "vin"
+de = "lisbonne"
+a = "bruges"
+florins_par_an = 30000
+[[courants]]
+id = "draps-bruges-lisbonne"
+nom = "Draps de Flandre"
+sorte = "draps"
+de = "bruges"
+a = "lisbonne"
+florins_par_an = 24000
+[[courants]]
+id = "huile-seville-genes"
+nom = "Huile de Séville"
+sorte = "vin"
+de = "seville"
+a = "genes"
+florins_par_an = 36000
+[[courants]]
+id = "draps-genes-seville"
+nom = "Draps d'Italie"
+sorte = "draps"
+de = "genes"
+a = "seville"
+florins_par_an = 30000
+[[courants]]
+id = "draps-barcelone-palerme"
+nom = "Draps de Catalogne"
+sorte = "draps"
+de = "barcelone"
+a = "palerme"
+florins_par_an = 30000
+[[courants]]
+id = "coton-palerme-barcelone"
+nom = "Coton de Sicile"
+sorte = "draps"
+de = "palerme"
+a = "barcelone"
+florins_par_an = 30000
+
+# L'Italie et l'Orient.
+[[courants]]
+id = "epices-alexandrie-venise"
+nom = "Épices d'Orient"
+sorte = "epices"
+de = "alexandrie"
+a = "venise"
+florins_par_an = 84000
+[[courants]]
+id = "draps-venise-alexandrie"
+nom = "Draps et métaux d'Occident"
+sorte = "draps"
+de = "venise"
+a = "alexandrie"
+florins_par_an = 72000
+[[courants]]
+id = "alun-constantinople-genes"
+nom = "Alun et soies du Levant"
+sorte = "epices"
+de = "constantinople"
+a = "genes"
+florins_par_an = 54000
+[[courants]]
+id = "draps-genes-constantinople"
+nom = "Draps d'Occident"
+sorte = "draps"
+de = "genes"
+a = "constantinople"
+florins_par_an = 48000
+[[courants]]
+id = "fourrures-caffa-constantinople"
+nom = "Fourrures de la mer Noire"
+sorte = "cuirs"
+de = "caffa"
+a = "constantinople"
+florins_par_an = 18000
+[[courants]]
+id = "draps-constantinople-caffa"
+nom = "Vins et étoffes du Levant"
+sorte = "draps"
+de = "constantinople"
+a = "caffa"
+florins_par_an = 12000
+[[courants]]
+id = "argent-raguse-venise"
+nom = "Argent de Bosnie"
+sorte = "metaux"
+de = "raguse"
+a = "venise"
+florins_par_an = 24000
+[[courants]]
+id = "draps-venise-raguse"
+nom = "Draps et sel de Venise"
+sorte = "draps"
+de = "venise"
+a = "raguse"
+florins_par_an = 18000
+[[courants]]
+id = "draps-florence-naples"
+nom = "Draps de Florence"
+sorte = "draps"
+de = "florence"
+a = "naples"
+florins_par_an = 30000
+[[courants]]
+id = "vins-naples-florence"
+nom = "Vins et noix de Campanie"
+sorte = "vin"
+de = "naples"
+a = "florence"
+florins_par_an = 30000
+[[courants]]
+id = "cuirs-tunis-genes"
+nom = "Cuirs et cire de Tunis"
+sorte = "cuirs"
+de = "tunis"
+a = "genes"
+florins_par_an = 24000
+[[courants]]
+id = "toiles-genes-tunis"
+nom = "Toiles de Gênes"
+sorte = "draps"
+de = "genes"
+a = "tunis"
+florins_par_an = 24000

@@ -18,6 +18,7 @@ import time
 from typing import NamedTuple
 from urllib.parse import parse_qs, urlsplit
 
+from sim.carte_du_commerce import document_du_commerce
 from sim.carte_servie import document_carte, habitants_des_pays, terres_pays_et_lieux
 from sim import constants as _constantes
 from sim import engine
@@ -973,6 +974,13 @@ class ServeurMonde(ThreadingHTTPServer):
                 raise MaisonInconnue(maison_id)
             return _serialiser(document_de_la_page(self.world, maison_id, nom, sujet, **self._lus_des_pages()))
 
+    def octets_du_commerce(self, maison_id=None):
+        """`/commerce` : ce qui passe sur chaque terre et chaque route, sous le verrou du tick, au tick publié."""
+        with self.verrou_tick:
+            if maison_id is not None and not any(m.id == maison_id for m in self.world.maisons):
+                raise MaisonInconnue(maison_id)
+            return _serialiser(document_du_commerce(self.world, self._places_des_lieux(), self.world.date_simulation, maison_id))
+
     def octets_des_decisions(self, maison_id):
         """`/decisions` : ce que la maison doit trancher, sous le verrou du tick, au tick publié."""
         with self.verrou_tick:
@@ -1477,6 +1485,21 @@ class RequetesMonde(BaseHTTPRequestHandler):
                 corps = self.server.octets_du_temps(cell_id)
             except KeyError:
                 self._refuser(HTTPStatus.NOT_FOUND, f"cell inconnu : reçu {cell_id!r}")
+                return
+            self._repondre_octets(HTTPStatus.OK, corps)
+            return
+        if cible.path == "/commerce":
+            # Les marchandises qui passent, terre par terre et route par route ; avec une maison, celles qui lui paient un péage.
+            valeurs = parse_qs(cible.query, keep_blank_values=True).get("maison")
+            recue = None if valeurs is None else valeurs if len(valeurs) != 1 else valeurs[0]
+            if recue is not None and (not isinstance(recue, str) or not recue):
+                self._refuser(HTTPStatus.BAD_REQUEST,
+                              f"paramètre maison invalide : reçu {recue!r}, attendu un identifiant de maison")
+                return
+            try:
+                corps = self.server.octets_du_commerce(recue)
+            except MaisonInconnue:
+                self._refuser(HTTPStatus.NOT_FOUND, f"maison inconnue : reçu {recue!r}")
                 return
             self._repondre_octets(HTTPStatus.OK, corps)
             return

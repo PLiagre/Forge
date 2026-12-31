@@ -15,9 +15,12 @@ I_FLORINS, I_IMPOT, I_COUR, I_DEPARTS = "BarreDuPays/tresor", "Tresor/impot", "T
 _ICONES = {
     _monnaie.IMPOT: I_IMPOT, _monnaie.VASSAUX: "Cabinet/ecu", _monnaie.MINES: "Matieres/pierre",
     _monnaie.BUTIN: "AlertesEtOrdres/attaque", _monnaie.SUZERAIN: "Cabinet/couronne", _monnaie.COUR: I_COUR,
-    _monnaie.SOLDE: "BarreDuPays/hommes", _monnaie.CHANTIERS: "AlertesEtOrdres/chantier", _monnaie.CADEAUX: "Diplomatie/cadeau"}
+    _monnaie.SOLDE: "BarreDuPays/hommes", _monnaie.CHANTIERS: "AlertesEtOrdres/chantier", _monnaie.CADEAUX: "Diplomatie/cadeau",
+    _monnaie.PEAGES: "Commerce/peage", _monnaie.FOIRES: "Commerce/foire", _monnaie.GRAIN: "BarreDuPays/grain",
+    _monnaie.INTERETS: "Commerce/pret", _monnaie.EMPRUNTS: "Commerce/pret", _monnaie.TERRES: "Cabinet/terres",
+    _monnaie.REFONTE: "Commerce/refonte"}
 # La concorde et le renom bougent de moins d'un point par mois.
-_DECIMALES = 2
+DECIMALES = 2
 
 
 def _bulle_du_tresor(lu) -> dict:
@@ -50,7 +53,7 @@ def _mois(lu) -> dict:
     return section("Recettes et dépenses", rangees, droite="mois passé · ordinaire")
 
 
-def _reglage(c, titre, icone, lu, sorte, champ, effets) -> dict:
+def reglage(c, titre, icone, lu, sorte, champ, effets) -> dict:
     """Un réglage : une rangée par choix, celui qui vaut marqué ; un clic sur un autre l'ordonne. `effets(choix)` : les
     cases et les lignes de ce qu'il change d'autre que les florins."""
     rangees = []
@@ -66,8 +69,8 @@ def _reglage(c, titre, icone, lu, sorte, champ, effets) -> dict:
 def _effets_de_l_impot(niveau) -> tuple:
     cases, lignes = [], []
     if niveau["concorde"]:
-        cases.append(jauge("concorde", niveau["concorde"], _DECIMALES))
-        lignes.append(compte("Concorde par mois", niveau["concorde"], decimales=_DECIMALES))
+        cases.append(jauge("concorde", niveau["concorde"], DECIMALES))
+        lignes.append(compte("Concorde par mois", niveau["concorde"], decimales=DECIMALES))
     if niveau["departs"]:
         texte, ton = pour_cent("departs", niveau["departs"])
         cases.append(case(texte, ton, I_DEPARTS))
@@ -78,7 +81,7 @@ def _effets_de_l_impot(niveau) -> tuple:
 def _effets_de_la_cour(train) -> tuple:
     if not train["renom"]:
         return [], []
-    return [jauge("renom", train["renom"], _DECIMALES)], [compte("Renom par mois", train["renom"], decimales=_DECIMALES)]
+    return [jauge("renom", train["renom"], DECIMALES)], [compte("Renom par mois", train["renom"], decimales=DECIMALES)]
 
 
 def page_du_tresor(c) -> dict:
@@ -88,8 +91,8 @@ def page_du_tresor(c) -> dict:
     lu = _monnaie.document_du_tresor(c.monde, c.maison)
     return entete | {"sections": [
         section(None, [_mesure(lu)], forme=MESURE), _mois(lu),
-        _reglage(c, "Impôt", I_IMPOT, lu["impot"], TYPE_FIXER_IMPOT, "niveau", _effets_de_l_impot),
-        _reglage(c, "Cour", I_COUR, lu["cour"], TYPE_TENIR_LA_COUR, "train", _effets_de_la_cour)]}
+        reglage(c, "Impôt", I_IMPOT, lu["impot"], TYPE_FIXER_IMPOT, "niveau", _effets_de_l_impot),
+        reglage(c, "Cour", I_COUR, lu["cour"], TYPE_TENIR_LA_COUR, "train", _effets_de_la_cour)]}
 
 
 def page_du_bandeau(c) -> dict:
