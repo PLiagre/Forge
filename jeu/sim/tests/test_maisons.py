@@ -802,12 +802,17 @@ def test_registre_world(registre, monkeypatch):
     retraits += [m for m in attendu if m.nom in homonymes]
     faux = [tuple(m for m in attendu if m.id != retiree.id) for retiree in retraits]
     faux += [(), (dataclasses.replace(attendu[0], nom="Altérée"),) + attendu[1:]]
-    monkeypatch.setattr(etat_monde, 'construire_personnages', lambda monde, places=None: ((), {}))
+    # Sans personnes ni famille, qui nomment des maisons : le registre seul est en cause.
+    monkeypatch.setattr(etat_monde, 'construire_personnages', lambda monde, places, sources: ((), {}))
+    monkeypatch.setattr("sim.famille.installer", lambda monde: None)
     for resultat in faux:
         monkeypatch.setattr(etat_monde, "charger_registre_maisons", lambda carte: resultat)
-        # Retirer une maison hors du bourg décale les sièges posés de sa cellule : le chargement se refuse déjà.
-        with pytest.raises((AssertionError, maitres.AttributionInvalide)):
+        # Le chargement se refuse déjà quand retirer une maison décale les sièges posés de sa cellule, ou ôte son nom à un
+        # bourg que son seul siège nomme.
+        sans_nom = {f"chefs-lieux, cellule {m.cell_id} : ni nommée ni déclarée sans ville" for m in attendu if m not in resultat}
+        with pytest.raises((AssertionError, ValueError)) as refus:
             _preuve_registre_charge(World.charger(0), documents)
+        assert isinstance(refus.value, (AssertionError, maitres.AttributionInvalide)) or str(refus.value) in sans_nom
     p = next(m for m in charge.maisons if m.sorte == "plausible")
     for fiches in (tuple(m for m in charge.maisons if m != p), charge.maisons + (p,),
                    charge.maisons + (dataclasses.replace(p, id="plausible-ajouté"),),

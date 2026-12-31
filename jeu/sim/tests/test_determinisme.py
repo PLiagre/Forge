@@ -482,6 +482,12 @@ def test_plan_absent_de_l_arbre_du_moteur():
     assert len(lectures("world.plans")) == 1
 
 
+def _couches_changees(etat, temoin):
+    """Les clés qui ne sont pas les mêmes des deux côtés, une clé absente d'un côté comprise."""
+    absente = object()
+    return {cle for cle in etat.keys() | temoin.keys() if etat.get(cle, absente) != temoin.get(cle, absente)}
+
+
 def test_depart_deterministe_sans_effet_sur_les_cellules(monkeypatch):
     monkeypatch.setattr("sim.constants.PART_COUTUMIERE", 0)
     from sim.intentions import deposer_intention
@@ -508,13 +514,13 @@ def test_depart_deterministe_sans_effet_sur_les_cellules(monkeypatch):
         assert copie["cells"] == etats[0]["cells"]
     assert etats[0] == etats[1] and empreintes[0] == empreintes[1]
     assert all(alea.getstate() == aleas[0].getstate() for alea in aleas)
-    assert set(etats[-1]) == {"cells", "plans", "ticks_ecoules", "maisons", "personnages", "chefs", "guerres", "treves",
-                              "metiers", "modificateurs", "monnaie", "alliances", "cites", "greniers", "pertes_kg"}
-    assert etats[-1]["maisons"]
-    for etat in etats:
-        assert etat["maisons"] == etats[-1]["maisons"]
-        assert etat["cells"] == etats[-1]["cells"]
-        assert etat["plans"] == etats[-1]["plans"]
+    # Un départ choisi ajoute au document la maison du joueur, et rien d'autre : toutes les couches se comparent.
+    temoin = etats[-1]
+    assert temoin["maisons"] and temoin["cells"] and temoin["plans"] and "maison_du_joueur" not in temoin
+    for etat in etats[:-1]:
+        assert _couches_changees(etat, temoin) == {"maison_du_joueur"}
+    for couche in temoin:
+        assert _couches_changees({**etats[0], couche: None}, temoin) == {"maison_du_joueur", couche}
     print(f"mondes_comparés={len(mondes)}, cellules_vues={len(copie['cells'])}, ticks_joués=10, contre_épreuves_rouges=2")
 
 
@@ -572,8 +578,12 @@ def test_gestes_routes_deterministes_seule_la_cellule_du_chantier(monkeypatch):
     for etat in (etats[0], etats[1], etats[3]):
         assert [rue["travail_fourni"] for rue in etat["plans"][str(route["cell"])]["rues"]] == [10 * k.TAILLE_FOYER, 7 * k.TAILLE_FOYER]
     assert all(alea.getstate() == aleas[0].getstate() for alea in aleas)
-    assert set(etats[2]) == {"cells", "plans", "ticks_ecoules", "maisons", "greniers", "pertes_kg", "personnages", "chefs",
-                             "guerres", "treves", "alliances", "metiers", "modificateurs", "monnaie", "cites"}
+    # Un chantier de route change sa cellule et son plan : toutes les autres couches, et les autres plans, sont ceux du témoin.
+    for etat in (etats[0], etats[1], etats[3]):
+        assert _couches_changees(etat, etats[2]) == {"cells", "plans"}
+        assert _couches_changees(etat["plans"], etats[2]["plans"]) == {str(route["cell"])}
+    for couche in etats[2]:
+        assert _couches_changees({**etats[0], couche: None}, etats[2]) == {"cells", "plans", couche}
     stock, pertes = 1_000_000, 0
     for jours in [k.TAILLE_FOYER] * 3 + [2 * k.TAILLE_FOYER] * 7:
         perte = stock * (k.PERTE_GRENIER_PAR_AN * k.TICK_DURATION_DAYS / k.CALENDAR_DAYS_PER_YEAR)
@@ -582,8 +592,6 @@ def test_gestes_routes_deterministes_seule_la_cellule_du_chantier(monkeypatch):
     for etat in etats:
         assert etat['greniers'] == {payeur: {'nourriture': stock}} and etat['pertes_kg'] == pertes
     assert etats[2]["maisons"]
-    for etat in etats:
-        assert etat["maisons"] == etats[2]["maisons"]
     assert all(plan == {"rues": [], "parcelles": [], "batiments": []}
                for plan in etats[2]["plans"].values())
     assert len(etats[0]["plans"][str(route["cell"])]["rues"]) == 2
@@ -795,9 +803,22 @@ def _sans_droits(monkeypatch):
     monkeypatch.setattr(regles, "droits", dict.fromkeys(regles.droits, 0.0))
 
 
+# Ce que des maisons sont seules à porter, hors du registre, des personnes et des guerres : leurs alliances, leurs trésors,
+# leurs ordres, leurs vassaux et ce que leurs gens leur demandent. Toute autre couche du document se compare : une couche
+# qui suivrait les maisons sans être nommée ici ferait diverger les deux mondes.
+_COUCHES_DES_MAISONS = ("alliances", "monnaie", "ordres", "requetes", "vassalite")
+
+
 def _point_registre_bit_pres(monde, alea, retour):
+    from sim import ordres
     document = _sans_personnes_ni_guerres(monde)
     document.pop("maisons")
+    for couche in _COUCHES_DES_MAISONS:
+        document.pop(couche, None)
+    # Les péages que lèvent les maîtres décident du chemin et du prix de chaque courant.
+    document["negoce"] = {champ: v for champ, v in document["negoce"].items() if champ != "passages"}
+    # L'humeur d'un ordre pose ses taux sur les fiefs de sa maison.
+    document["modificateurs"] = [m for m in document["modificateurs"] if m["source"].split(":")[0] != ordres.SOURCE]
     for cellule in document["cells"].values():
         for lieu in cellule["lieux"]:
             lieu.pop("maitre")
@@ -822,17 +843,23 @@ def _comparer_registre_bit_pres(points, reference):
 def test_registre_bit_pres(monkeypatch, graine_monde, graine_tick):
     monkeypatch.setattr("sim.constants.PART_COUTUMIERE", 0)
     _sans_droits(monkeypatch)
+    # Les requêtes restent sans réponse : celle d'un prince pose des taux sur ses terres, et sans registre il n'y en a pas.
+    monkeypatch.setattr("sim.requetes.avancer", lambda monde: None)
     import math
-    from sim import world as etat_monde, maitres
+    from sim import maitres, noms, world as etat_monde
     from sim.model import lire_stock_marchandise, ecrire_stock_marchandise
     from sim.tests.test_maisons import _octets_registre
     from sim.registre_maisons import charger_registre_maisons
     carte = World.lire_carte()
     normal = World.charger(graine_monde, copy.deepcopy(carte))
+    bourgs = noms.bourgs_historiques(normal, noms.attribution_livree(normal))
     with monkeypatch.context() as contexte:
         contexte.setattr(etat_monde, "charger_registre_maisons", lambda carte: ())
-        contexte.setattr(etat_monde, 'construire_personnages', lambda monde, places=None: ((), {}))
+        contexte.setattr(etat_monde, 'construire_personnages', lambda monde, places, sources: ((), {}))
+        contexte.setattr("sim.famille.installer", lambda monde: None)
         contexte.setattr(maitres, "attribuer_maitres", lambda monde: ({}, ()))
+        # Une terre dont le bourg est le siège d'une maison n'a pas d'autre nom : le témoin prend ceux du monde livré.
+        contexte.setattr(noms, "bourgs_historiques", lambda monde, attribution, chefs=None: bourgs)
         # Sans registre, aucune maison ne mène les guerres de 1400.
         contexte.setattr("sim.raisons.poser_la_table_de_1400", lambda monde: None)
         temoin = World.charger(graine_monde, copy.deepcopy(carte))
