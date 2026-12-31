@@ -159,7 +159,7 @@ relire prennent chacun moins de cinq secondes.
 
 ### S6 — La dynastie vit
 
-État : à faire
+État : livrée
 
 Les maisons ont des personnes et leurs liens de famille (`jeu/sim/personnages.py`,
 `jeu/data/personnages-1400.json`), mais personne ne naît, ne vieillit ni ne meurt :

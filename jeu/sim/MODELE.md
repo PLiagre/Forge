@@ -2609,7 +2609,7 @@ Le même `valider_liens_familiaux` contrôle le catalogue résolu, la constructi
 
 **Mesure**, familles seules avec leurs mois de jauges et d'événements, vingt ans, graines 0 et 1 : 40 successions chacune, 5 et 3 partages, 2 et 3 héritages de terre, 1 et 0 dot en terre, 2 et 4 contestations (une terre donnée, un silence acheté, quatre exils), 8 et 10 revendications vivantes à la fin. Les dots en terre sont rares parce que, sans guerre ni dépense, les trésors ne se vident pas. Avec un `ia_droit` de 50, l'IA quittait le partage cinq à huit fois en vingt ans, et il ne restait presque rien à partager.
 
-**La preuve longue** (`tests/test_vingt_ans.py`) joue vingt ans du monde entier avec l'IA, graine 0, une seule fois pour toutes ses questions, sous un joueur qui a pris Bar et ne fait rien. Mesuré : 320 naissances, 284 mariages (comptés dans chaque maison), 223 morts, 41 successions, 6 terres passées par la part d'une femme et 2 en apanage, 2 contestations, un chef blessé à la bataille ; les maisons suivies passent de 333 à 462 personnes, et le vieux duc de Bar a laissé sa place à son fils.
+**La preuve longue** (`tests/test_vingt_ans.py`) joue vingt ans du monde entier avec l'IA, graine 0, une seule fois pour toutes ses questions, sous un joueur qui a pris Bar et ne fait rien. Mesuré : 322 naissances, 286 mariages (comptés dans chaque maison), 225 morts, 40 successions, 5 lois changées, trois terres passées par la part d'une femme et une en apanage, 2 contestations, deux chefs blessés à la bataille, aucun geste de famille refusé ; les maisons suivies passent de 333 à 470 personnes, et le vieux duc de Bar a laissé sa place à son fils.
 
 ### Le chef à l'armée
 
