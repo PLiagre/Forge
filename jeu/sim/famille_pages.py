@@ -3,6 +3,7 @@ réponse change. Une vue dérivée : rien n'est décidé ici.
 """
 import sim.constants as _constantes
 from sim import famille as _famille
+from sim import foncier as _foncier
 from sim import mariage as _mariage
 from sim import monnaie as _monnaie
 from sim import succession as _succession
@@ -33,12 +34,15 @@ def _place(c, individu) -> str:
     return "De la maison, hors de la succession"
 
 
-def _dot(c, demande, recue) -> tuple:
+def _dot(c, demande, donneur, recue) -> tuple:
     """`(rangée, cases, lignes)` de la dot : ce qu'un oui fait entrer ou sortir."""
     if demande.dot is None:
         return rangee("dot", "Dot", case("aucune", SOURD), icone=_I_FLORINS), [], []
     (sorte, valeur), = demande.dot.items()
-    terre = c.releve.lieu(valeur) if sorte == _mariage.TERRE else "une terre"
+    terre = "une terre"
+    if sorte == _mariage.TERRE:
+        rangs = _foncier.lot_d_une_dot(c.monde, c.releve.par_id[donneur], valeur)
+        terre = c.releve.terres(valeur, rangs) if rangs else terre
     dit, ton = dire_la_dot(demande.dot, terre), BON if recue else MAUVAIS
     verbe = "Vous recevez" if recue else "Vous donnez"
     signee = f"{'+' if recue else '−'}{dit}"
@@ -85,7 +89,7 @@ def _mariage_propose(c, examen, demande) -> dict:
     epoux = mien if epouse is eux else eux
     vient, hote = (epoux, epouse) if examen.est_chef(epouse) else (epouse, epoux)
     part = rangee("depart", "Qui part", case(f"{vient.nom} rejoint la maison de {hote.nom}", SOURD), icone=_I_PLACE)
-    rangee_de_la_dot, cases_de_la_dot, lignes_de_la_dot = _dot(c, demande, recue=epouse.maison != c.maison)
+    rangee_de_la_dot, cases_de_la_dot, lignes_de_la_dot = _dot(c, demande, epouse.maison, recue=epouse.maison != c.maison)
     rangees += [part, rangee_de_la_dot]
     la, ici = c.lecture.tete(demande.de), c.lecture.tete(c.maison)
     if la != ici:

@@ -5396,7 +5396,9 @@ def test_service_ia_raison():
                            'apaiser_un_vassal': ('elle_cede_a_un_revolte',),
                            'proposer_un_mariage': ('un_parti_pour_les_siens', 'un_petit_parti'),
                            'repondre_a_un_mariage': ('ce_que_pese_la_demande',),
-                           'nommer_au_conseil': ('une_charge_vide', 'un_bien_meilleur_conseiller')}
+                           'nommer_au_conseil': ('une_charge_vide', 'un_bien_meilleur_conseiller'),
+                           'changer_la_loi': ('un_partage_qu_elle_peut_finir',),
+                           'repondre_evenement': ('assez_de_terres_pour_en_donner', 'de_quoi_payer_son_silence', 'ni_terre_ni_florins')}
 
         def verifier(document):
             assert document['releve'] and all('raison' in entree for entree in document['releve'])

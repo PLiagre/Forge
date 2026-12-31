@@ -15,6 +15,7 @@ from sim.model import lire_stock_marchandise
 from sim.noms import nom_de_seigneur
 from sim.pays import _recoltes_30j
 from sim.pays_servis import noms_des_pays_tenus
+from sim.phrases import enumerer
 from sim.province_servie import A_UN_VASSAL, A_VOUS, tenue_du_bourg
 from sim.raisons import chaine, index_des_maisons, lignee_du_registre
 
@@ -62,6 +63,10 @@ class Releve:
 
     def lieu(self, cell_id, rang=0) -> str:
         return next(l["nom"] for l in self.noms[cell_id]["lieux"] if l["rang"] == rang)
+
+    def terres(self, cell_id, rangs) -> str:
+        """Les noms de ces lieux d'une cellule : « Aix, Ruffieux et Albens »."""
+        return enumerer([self.lieu(cell_id, rang) for rang in rangs])
 
     def nom(self, maison) -> str:
         """`nom_ecrit`, avec les lectures du relevé."""

@@ -110,7 +110,10 @@ def _document():
 
 def test_donnees_les_evenements_viennent_des_donnees():
     lus = E.charger_evenements()
-    assert list(lus) == ["famine"]
+    assert list(lus) == ["famine", "succession"]
+    succession = lus["succession"]
+    assert (succession.cause, succession.delai_jours, succession.par_defaut) == ("succession", 30, "le_chasser")
+    assert [choix.pretendant for choix in succession.choix] == ["terre", "silence", "exil"]
     famine = lus["famine"]
     assert (famine.cause, famine.delai_jours, famine.par_defaut) == ("famine", 30, LAISSER)
     assert [choix.identifiant for choix in famine.choix] == [OUVRIR, TAXE, LAISSER]
@@ -184,7 +187,7 @@ def _cas_donnees():
         (un_seul, "choix : de 2 à 3 choix attendus, reçu 1", None),
         (doublon, "choix[1].id : 'ouvrir_les_greniers' déjà pris par un autre choix", None),
         (evenement("par_defaut", "fuir"), "par_defaut : un des choix attendu", None),
-        (evenement("cause", "peste"), "cause : 'peste' inconnue (famine)", None),
+        (evenement("cause", "peste"), "cause : 'peste' inconnue (famine, succession)", None),
         (evenement("delai_jours", 0), "delai_jours : entier ≥ 1 attendu, reçu 0", None),
         (evenement("delai_jours", 1.5), "delai_jours : entier ≥ 1 attendu, reçu 1.5", None),
         (evenement("delai_jours", True), "delai_jours : entier ≥ 1 attendu, reçu True", None),

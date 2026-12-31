@@ -10,6 +10,7 @@ import sim.ville1400 as _ville1400
 from sim.site1400 import site_de
 from sim import modificateurs as _modificateurs
 from sim import evenements as _evenements
+from sim import famille as _famille
 from sim import gestes_d_economie as _economie
 from sim import gestes_de_la_famille as _maisonnee
 from sim import gestes_d_etat as _etat
@@ -126,6 +127,7 @@ class ChoixDepart:
 
     def appliquer(self, monde):
         monde.maison_du_joueur = identifiant_de_seigneurie(self.identifiant)
+        _famille.suivre_la_maison(monde, monde.maison_du_joueur)
 
 
 @dataclass(frozen=True)
@@ -135,6 +137,7 @@ class ChoixDeMaison:
 
     def appliquer(self, monde):
         monde.maison_du_joueur = self.maison
+        _famille.suivre_la_maison(monde, self.maison)
 
 
 @dataclass(frozen=True)
@@ -237,7 +240,7 @@ def pieces_engagees(monde) -> dict:
             types = batiments.charger_types() if types is None else types
             prix = batiments.cout_pieces(monde, types[depose.nature], depose.cell_id)
             engagees[depose.maison] = engagees.get(depose.maison, 0) + prix
-        elif isinstance(depose, (EnvoyerUnCadeau, RepondreAUneDemande, *_GESTES_A_DOT)):
+        elif isinstance(depose, (EnvoyerUnCadeau, RepondreAUneDemande, RepondreEvenement, *_GESTES_A_DOT)):
             engagees[depose.maison] = engagees.get(depose.maison, 0) + depose.florins
         elif florins := _economie.florins_engages(depose):
             engagees[depose.maison] = engagees.get(depose.maison, 0) + florins
@@ -323,10 +326,11 @@ class RepondreEvenement:
     maison: str
     choix: str
     kg: int | float  # les kilos de l'ouverture, comptés au dépôt ; 0 pour un choix sans part du grenier
+    florins: int = 0  # ce que coûte le silence d'un prétendant, engagé jusqu'au tick
 
     def appliquer(self, monde):
         """Joue le choix (sim.evenements.appliquer_choix), à l'étape des intentions du tick suivant le dépôt."""
-        _evenements.appliquer_choix(monde, self.maison, self.choix, self.kg)
+        _evenements.appliquer_choix(monde, self.maison, self.choix, self.kg, florins=self.florins)
 
 
 def verifier_reponse(monde, maison, choix):
@@ -349,6 +353,15 @@ def verifier_reponse(monde, maison, choix):
         return f"choix inconnu : {choix!r} ({ids})", 0
     if any(isinstance(i, RepondreEvenement) and i.maison == maison for i in monde.intentions_en_attente):
         return f"réponse déjà déposée : {maison}", 0
+    if retenu.pretendant is not None:
+        from sim import heritage
+
+        individu = heritage.contestation_de(monde, maison)
+        if individu is None or individu.id != attente["personne"]:
+            return "votre prétendant n'est plus là : l'affaire se clôt d'elle-même", 0
+        refus = heritage.refus_du_choix(monde, maison, individu.id, retenu.pretendant, pieces_libres(monde, maison))
+        if refus is not None:
+            return refus, 0
     kg = 0
     if retenu.grenier is not None:
         try:
@@ -372,7 +385,14 @@ def _repondre_evenement(monde, intention):
     refus, kg = verifier_reponse(monde, maison, choix)
     if refus is not None:
         raise IntentionRefusee(refus)
-    reponse = RepondreEvenement(maison, choix, kg)
+    florins = 0
+    retenu = _evenements.choix_attendu(monde, maison, choix)
+    if retenu.pretendant is not None:
+        from sim import heritage
+
+        if retenu.pretendant == heritage.SILENCE:
+            florins = heritage.prix_du_silence(monde, maison)
+    reponse = RepondreEvenement(maison, choix, kg, florins)
     monde.intentions_en_attente.append(reponse)
     return reponse
 
@@ -423,7 +443,8 @@ def refus_d_une_amelioration(monde, maison, cell_id, regles=None) -> str | None:
                if isinstance(i, DepenserJauge) and i.maison == maison]
     cellules = [i.cell_id for i in monde.intentions_en_attente
                 if isinstance(i, AmeliorerUneProvince) and i.maison == maison]
-    return jauges.verifier_amelioration(monde, maison, cell_id, jauges.charger_regles() if regles is None else regles, engages, cellules)
+    return jauges.verifier_amelioration(monde, maison, cell_id, jauges.charger_regles() if regles is None else regles, engages,
+                                        cellules, depenses=points_de_la_diplomatie(monde, maison))
 
 
 def _ameliorer_une_province(monde, intention):
@@ -839,11 +860,14 @@ def gestes_de_diplomatie(monde, maison, classe) -> list:
 
 
 def points_de_la_diplomatie(monde, maison) -> dict:
-    """Les points de Sceau que les gestes de diplomatie déjà déposés par la maison prendront à sa réserve."""
-    from sim import diplomatie
+    """Les points de Sceau que les gestes de diplomatie déjà déposés par la maison prendront à sa réserve, et, quand sa loi
+    va changer, la Plume que cela lui prendra."""
+    from sim import diplomatie, heritage
     couts = diplomatie.charger_regles().gestes
+    lois = gestes_de_diplomatie(monde, maison, _maisonnee.ChangerLaLoi)
     return {diplomatie.SCEAU: couts["alliance_sceau"] * len(gestes_de_diplomatie(monde, maison, ProposerAlliance))
-            + couts["garantie_sceau"] * len(gestes_de_diplomatie(monde, maison, Garantir))}
+            + couts["garantie_sceau"] * len(gestes_de_diplomatie(monde, maison, Garantir)),
+            **({heritage.PLUME: heritage.plume_de_la_loi() * len(lois)} if lois else {})}
 
 
 def sceau_libre(monde, maison) -> float:

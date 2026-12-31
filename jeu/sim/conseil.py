@@ -19,7 +19,8 @@ def arrondir_les_points(valeur) -> float:
 
 
 def peut_sieger(monde, maison, individu) -> bool:
-    """Un majeur vivant de la maison, ni son chef ni son régent, ou le chef majeur d'un de ses vassaux directs."""
+    """Un majeur vivant des siens (`famille.des_siens`), ni son chef ni son régent, ou le chef majeur d'un de ses vassaux
+    directs."""
     from sim.famille_vie import index_du_registre
 
     if individu is None or individu.mort is not None:
@@ -28,7 +29,8 @@ def peut_sieger(monde, maison, individu) -> bool:
     if chef is None or _famille.age(individu, monde.ticks_ecoules) < majorite:
         return False
     if individu.maison == maison:
-        return individu.id not in (chef.id, _famille.gouvernant(monde, maison).id)
+        return (individu.id not in (chef.id, _famille.gouvernant(monde, maison).id)
+                and _famille.des_siens(_famille.famille_de(monde), maison, chef, individu))
     sien, fiche = _famille.chef_de(monde, individu.maison), index_du_registre(monde).get(individu.maison)
     return sien is not None and sien.id == individu.id and fiche is not None and fiche.suzerain == maison
 
@@ -144,6 +146,8 @@ def refus(monde, maison, place, choisi) -> str | None:
         return f"{individu.nom} tient la régence : qui gouverne ne siège pas"
     if individu.id in _occupees(monde).values():
         return f"{individu.nom} siège déjà à un conseil"
+    if individu.maison == maison and not _famille.des_siens(famille, maison, _famille.chef_de(monde, maison), individu):
+        return f"{individu.nom} n'est ni du sang ni de l'alliance de la maison : un exilé ne siège pas chez son hôte"
     if not peut_sieger(monde, maison, individu):
         return f"{individu.nom} n'est pas à portée : ni de la maison, ni chef d'un de ses vassaux"
     return None

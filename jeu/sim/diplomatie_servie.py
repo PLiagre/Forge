@@ -18,7 +18,8 @@ from sim.pages import (ATTENTION, BON, LA_PAIX, MAUVAIS, MESURE, NORMAL, SOURD, 
                        signe, ton_du_signe, vers)
 from sim.phrases import a, de, le
 from sim.province_servie import ecrire_masse
-from sim.raisons import REGLE_PLACE_PERDUE, REGLE_REVENDICATION, REGLE_TERRE_DISPUTEE, camps, treve_entre
+from sim.raisons import (REGLE_HERITAGE, REGLE_PLACE_PERDUE, REGLE_PRETENDANT, REGLE_REVENDICATION, REGLE_TERRE_DISPUTEE,
+                         camps, treve_entre)
 from sim.terres_servies import lieux_du_marche, sections_des_terres, titre_du_marche
 
 AFFAIRES, PAYS_DU_MONDE, PAYS = "affaires", "pays_du_monde", "pays"
@@ -26,7 +27,8 @@ AFFAIRES, PAYS_DU_MONDE, PAYS = "affaires", "pays_du_monde", "pays"
 _GRANDS_PAYS = 30
 # Une réponse reçue se lit encore tant de jours parmi les demandes envoyées.
 _JOURS_D_UNE_REPONSE = 60
-_NOMS_DES_RAISONS = {REGLE_REVENDICATION: "Revendication", REGLE_PLACE_PERDUE: "Place perdue",
+_NOMS_DES_RAISONS = {REGLE_REVENDICATION: "Revendication", REGLE_PRETENDANT: "Prétendant", REGLE_HERITAGE: "Héritage",
+                     REGLE_PLACE_PERDUE: "Place perdue",
                      REGLE_TERRE_DISPUTEE: "Terre disputée"}
 REPONSES = {_diplomatie.EN_ATTENTE: ("réponse attendue", ATTENTION), _diplomatie.ACCEPTEE: ("acceptée", BON),
             _diplomatie.REFUSEE: ("refusée", MAUVAIS), _diplomatie.SANS_REPONSE: ("sans réponse", MAUVAIS)}

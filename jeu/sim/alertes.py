@@ -19,6 +19,7 @@ from typing import NamedTuple
 import sim.constants as _constantes
 from sim import batiments as _batiments, cite as _cite, conseil as _conseil, diplomatie as _diplomatie
 from sim import diplomatie_ia as _diplomatie_ia, famille as _famille, famille_vie as _vie, mariage as _mariage
+from sim import heritage as _heritage
 from sim import succession as _succession
 from sim import dette as _dette, evenements as _evenements, foncier as _foncier, guerre as _guerre
 from sim import missions as _missions, monnaie as _monnaie, negoce_servi
@@ -57,7 +58,9 @@ _FAITS_D_UN_JOUR = (INCENDIE, GUERRE, PERTE, DEFAITE, RUPTURE, CADEAU, VICTOIRE,
 # Qui régnerait à défaut d'héritier, par le titre qu'il prendrait (`famille_vie.titre_a_defaut`).
 _A_DEFAUT = {_vie.LOINTAIN: "un cousin éloigné", _vie.FILS: "un fils que personne ne connaît encore"}
 # Ce qu'un fait de la chronique devient parmi les nouvelles ; la majorité et l'enfant mort-né n'en sont pas.
-_NOUVELLES_DES_FAMILLES = {_vie.NAISSANCE: NAISSANCE, _vie.MORT: DEUIL, _vie.SUCCESSION: DEUIL, _mariage.MARIAGE: MARIAGE}
+_NOUVELLES_DES_FAMILLES = {_vie.NAISSANCE: NAISSANCE, _vie.MORT: DEUIL, _vie.SUCCESSION: DEUIL, _mariage.MARIAGE: MARIAGE,
+                           _heritage.APANAGE: TERRE, _heritage.HERITAGE: TERRE, _heritage.RETOUR: TERRE,
+                           _heritage.PRETENDANT: TERRE}
 
 
 class AlertesInvalides(ValueError):
@@ -416,7 +419,7 @@ def _places(r):
 
 
 def _evenement(r):
-    evenement = _evenements.document_de_l_evenement(r.monde, r.maison)["evenement"]
+    evenement = _evenements.document_de_l_evenement(r.monde, r.maison, r.noms)["evenement"]
     if evenement is not None:
         jours = (evenement["ferme_au_tick"] - r.tick) * _constantes.TICK_DURATION_DAYS
         lieu = evenement["lieux"][0] if evenement["lieux"] else (None, None)
@@ -517,7 +520,7 @@ def _sans_heritier(r):
     """La maison que personne des siens ne peut reprendre ; une institution élit son chef et n'en manque pas."""
     if r.chef is None or r.heritiers or _succession.loi(r.monde, r.maison) == _succession.ELECTION:
         return
-    a_defaut = _A_DEFAUT.get(_vie.titre_a_defaut(r.par_id[r.maison]))
+    a_defaut = _A_DEFAUT.get(_vie.titre_a_defaut(r.monde, r.par_id[r.maison]))
     if a_defaut is not None:
         yield SANS_HERITIER, _cas(f"{SANS_HERITIER}:{r.chef.id}", f"{r.chef.nom} n'a pas d'héritier : à sa mort, {a_defaut} régnera",
                                   r.chef.nom, a_defaut, *r.siege(r.maison))
@@ -724,7 +727,7 @@ def _a_ete_chef(r, maison, personne) -> bool:
 def _faits_des_familles(r):
     """Ce que la chronique raconte : tout chez la maison et ses vassaux ; ailleurs, la succession d'un chef de pays et le
     mariage d'un chef. Un mariage noté dans les deux maisons ne fait qu'une nouvelle."""
-    noces = {}
+    noces, apports = {}, set()
     for fait in r.faits_de_famille(r.regles.nouvelles["jours"]):
         sorte, maison = _NOUVELLES_DES_FAMILLES.get(fait["sorte"]), fait["maison"]
         if sorte is None:
@@ -741,7 +744,12 @@ def _faits_des_familles(r):
             if not chez_vous:
                 dit = f"{sujet(r.nom(maison))} : {dit}"
         nouvelle = _Fait(fait["tick"], sorte, cle, dit, *r.siege(maison), chez_vous)
-        if sorte != MARIAGE:
+        if fait["sorte"] == _heritage.HERITAGE:
+            # Noté dans la maison qui donne et dans celle qui reçoit : une seule nouvelle.
+            if cle not in apports:
+                apports.add(cle)
+                yield nouvelle
+        elif sorte != MARIAGE:
             yield nouvelle
         elif chez_vous or cle not in noces:
             noces[cle] = nouvelle

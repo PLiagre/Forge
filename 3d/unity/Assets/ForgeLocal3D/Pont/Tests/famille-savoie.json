@@ -38,6 +38,7 @@
  },
  "famille": {
   "absents": {},
+  "apanage": null,
   "chef": "personne-grande-12",
   "chronique": [],
   "competences": {
@@ -1421,6 +1422,7 @@
     "reserve_nom": "Épée"
    }
   ],
+  "contestation": null,
   "date": {
    "annee": 1400,
    "jour_de_l_annee": 1
@@ -1432,6 +1434,48 @@
    "id": "males",
    "nom": "Aînesse des mâles"
   },
+  "lois": [
+   {
+    "cout": {
+     "plume": 60
+    },
+    "dit": "le fils aîné, puis ses frères ; à défaut, les frères du chef et leurs fils",
+    "droit": -10,
+    "id": "males",
+    "nom": "Aînesse des mâles",
+    "refus": "c'est déjà la loi de votre maison"
+   },
+   {
+    "cout": {
+     "plume": 60
+    },
+    "dit": "le fils aîné, puis ses frères ; à défaut de fils, la fille aînée",
+    "droit": -10,
+    "id": "ainesse",
+    "nom": "Aînesse",
+    "refus": "Amédée VIII de Savoie règne depuis trop peu : la loi ne changera que dans 365 jours"
+   },
+   {
+    "cout": {
+     "plume": 60
+    },
+    "dit": "l'aîné gouverne, et chaque frère reçoit des terres",
+    "droit": -10,
+    "id": "partage",
+    "nom": "Partage entre les fils",
+    "refus": "Amédée VIII de Savoie règne depuis trop peu : la loi ne changera que dans 365 jours"
+   },
+   {
+    "cout": {
+     "plume": 60
+    },
+    "dit": "l'homme de la maison le plus capable de se faire obéir",
+    "droit": -10,
+    "id": "aptitude",
+    "nom": "Au plus fort",
+    "refus": "Amédée VIII de Savoie règne depuis trop peu : la loi ne changera que dans 365 jours"
+   }
+  ],
   "maison": "grande-12",
   "nom": "Savoie",
   "personnes": [
@@ -1902,6 +1946,14 @@
    "depuis": null,
    "titre": "fondateur",
    "titre_nom": "Régnait en 1400"
+  },
+  "succession": {
+   "contestation": null,
+   "droit": 25.0,
+   "heritier": null,
+   "terres": [],
+   "titre": "lointain",
+   "titre_nom": "Cousin éloigné"
   },
   "suivie": true,
   "tick": 0,

@@ -1,10 +1,10 @@
 """Les gestes d'une maison envers les siens : confier l'éducation d'un enfant, donner une charge au conseil, proposer un
-mariage et y répondre.
+mariage et y répondre, changer sa loi de succession.
 
 `verifier` juge une intention sans rien écrire : le dépôt, l'écran et l'IA la jugent à l'identique. Un enfant redonné à un
 autre tuteur, ou une charge à un autre titulaire, avant le tick remplace le geste qui attend. Chaque geste s'applique au
 tick suivant. Les règles du conseil sont dans `sim.conseil` ; celles du mariage dans `sim.mariage`, lu dans les
-fonctions : il lit la diplomatie, qui se lit d'après ce module.
+fonctions : il lit la diplomatie, qui se lit d'après ce module ; de même la loi, dans `sim.heritage`.
 """
 from dataclasses import dataclass, replace
 
@@ -16,6 +16,7 @@ CONFIER_L_EDUCATION = "confier_l_education"
 PROPOSER_UN_MARIAGE = "proposer_un_mariage"
 REPONDRE_A_UN_MARIAGE = "repondre_a_un_mariage"
 NOMMER_AU_CONSEIL = "nommer_au_conseil"
+CHANGER_LA_LOI = "changer_la_loi"
 
 CHAMPS = {
     # `tuteur` : la personne qui élèvera l'enfant, ou null pour le rendre à ses parents.
@@ -25,6 +26,7 @@ CHAMPS = {
     REPONDRE_A_UN_MARIAGE: ("type", "maison", "demande", "accepte"),
     # `personne` : qui prend la charge, ou null pour la reprendre.
     NOMMER_AU_CONSEIL: ("type", "maison", "place", "personne"),
+    CHANGER_LA_LOI: ("type", "maison", "loi"),
 }
 
 
@@ -52,6 +54,16 @@ class NommerAuConseil:
 
     def appliquer(self, monde):
         _conseil.nommer(monde, self.maison, self.place, self.personne)
+
+
+@dataclass(frozen=True)
+class ChangerLaLoi:
+    maison: str
+    loi: str
+
+    def appliquer(self, monde):
+        from sim import heritage
+        heritage.changer_la_loi(monde, self.maison, self.loi)
 
 
 @dataclass(frozen=True)
@@ -174,8 +186,32 @@ def _verifier_un_mariage(monde, intention) -> tuple:
     return refus, None if refus is not None else RepondreAUnMariage(maison, demande, accepte, florins, kg)
 
 
+def refus_de_changer_la_loi(monde, maison, loi) -> str | None:
+    """Pourquoi la maison ne peut pas changer maintenant de loi, ce qu'elle a déjà déposé pour le tick compris : le dépôt,
+    l'écran et l'IA le jugent à l'identique."""
+    from sim import heritage, intentions, jauges
+
+    refus = heritage.refus_de_la_loi(monde, maison, loi)
+    if refus is not None:
+        return refus
+    if any(isinstance(g, ChangerLaLoi) and g.maison == maison for g in monde.intentions_en_attente):
+        return "votre loi change déjà demain"
+    regles = jauges.charger_regles()
+    geste_de_jauge = [g.geste for g in intentions.gestes_de_diplomatie(monde, maison, intentions.DepenserJauge)]
+    ameliorations = [g.cell_id for g in intentions.gestes_de_diplomatie(monde, maison, intentions.AmeliorerUneProvince)]
+    libre = (jauges.etat(monde, maison, regles)[heritage.PLUME]
+             - sum(regles.gestes[g]["cout"].get(heritage.PLUME, 0) for g in geste_de_jauge)
+             - jauges._cout_des_ameliorations(monde, regles, ameliorations))
+    cout = heritage.plume_de_la_loi()
+    return None if libre >= cout else jauges.refus_faute_de_points(regles, heritage.PLUME, cout, libre)
+
+
 def verifier(monde, intention) -> tuple:
     """`(refus, geste)` d'une intention de la maisonnée, ses champs déjà lus."""
+    if intention["type"] == CHANGER_LA_LOI:
+        maison, loi = intention["maison"], intention["loi"]
+        refus = refus_de_changer_la_loi(monde, maison, loi)
+        return refus, None if refus is not None else ChangerLaLoi(maison, loi)
     if intention["type"] == NOMMER_AU_CONSEIL:
         maison, place, personne = intention["maison"], intention["place"], intention["personne"]
         refus = _conseil.refus(monde, maison, place, personne)

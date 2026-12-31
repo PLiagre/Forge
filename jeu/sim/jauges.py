@@ -14,6 +14,8 @@ du tick, par :
   famine (plus d'une part de ses lieux affamés) ôte un point de Concorde ;
   chaque ouvrage achevé dans ses bourgs ajoute du Renom, qui s'efface peu à
   peu ;
+- la **succession** (`sim.heritage`) : elle pose le Droit de l'héritier, qui,
+  sous son neutre, se relève chaque mois sous un chef majeur ;
 - son **impôt et sa cour** (`sim.monnaie`) : un niveau lourd use la Concorde,
   un léger la raffermit ; une cour fastueuse ajoute du Renom, une modeste en ôte ;
 - les **gestes** qui les dépensent (`depenser_jauge`), du joueur ou de l'IA,
@@ -264,7 +266,9 @@ def mettre_a_jour(monde, regles=None, raisons=None):
     for jour in _jours_de_fenetre(monde):
         affames |= jour.affames
     causes = regles.causes
-    from sim import monnaie
+    from sim import heritage, monnaie
+    famille = _famille.famille_de(monde)
+    suivies = set() if famille is None else set(famille.suivies)
     comptes = None if monnaie.monnaie_de(monde) is None else monnaie.charger_regles()
     for maison in sorted(monde.maisons, key=lambda m: m.id):
         valeurs = etat(monde, maison.id, regles)
@@ -282,6 +286,8 @@ def mettre_a_jour(monde, regles=None, raisons=None):
         valeurs["ouvrages"] = acheves
         renom = valeurs["renom"] * (1 - causes["renom_effacement_par_mois"]) + nouveaux * causes["renom_par_ouvrage"]
         valeurs["renom"] = _borner(regles, "renom", renom)
+        if maison.id in suivies:
+            valeurs["droit"] = heritage.droit_releve(monde, maison.id, valeurs["droit"], regles)
         if comptes is not None:
             _deplacer(regles, valeurs, monnaie.derives_du_mois(monde, maison.id, comptes))
         _ecrire(monde, maison.id, valeurs, regles)
@@ -474,12 +480,13 @@ def _cout_des_ameliorations(monde, regles, cellules) -> float:
     return total
 
 
-def verifier_amelioration(monde, maison_id, cell_id, regles, gestes=(), cellules=(), registre=True):
+def verifier_amelioration(monde, maison_id, cell_id, regles, gestes=(), cellules=(), registre=True, depenses=None):
     """La raison du refus d'une amélioration de province, ou None : maison, cellule, terres, Plume.
 
     `gestes` et `cellules` : ce que la maison a déjà déposé pour le tick (ses `depenser_jauge`, ses
     améliorations) ; leur Plume est engagée, et une cellule redéposée coûte le niveau d'après.
     `registre=False` : la maison et ses terres ont été vérifiées au dépôt ; au tick, on ne les relit pas.
+    `depenses` : les points, par réserve, qu'engagent les autres gestes déjà déposés.
     """
     if not isinstance(maison_id, str) or (registre and not any(m.id == maison_id for m in monde.maisons)):
         return f"maison inconnue ou mal formée : {maison_id!r}"
@@ -496,7 +503,7 @@ def verifier_amelioration(monde, maison_id, cell_id, regles, gestes=(), cellules
     reserve = regles.amelioration["reserve"]
     disponible = (etat(monde, maison_id, regles)[reserve]
                   - sum(regles.gestes[g]["cout"].get(reserve, 0) for g in gestes)
-                  - _cout_des_ameliorations(monde, regles, cellules))
+                  - _cout_des_ameliorations(monde, regles, cellules) - (depenses or {}).get(reserve, 0))
     cout = cout_du_niveau_suivant(monde, cell_id, regles, list(cellules).count(cell_id))
     if disponible < cout:
         return refus_faute_de_points(regles, reserve, cout, disponible)

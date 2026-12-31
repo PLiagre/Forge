@@ -985,7 +985,7 @@ class ServeurMonde(ThreadingHTTPServer):
         with self.verrou_tick:
             if not any(m.id == maison_id for m in self.world.maisons):
                 raise MaisonInconnue(maison_id)
-            return _serialiser(document_de_l_evenement(self.world, maison_id))
+            return _serialiser(document_de_l_evenement(self.world, maison_id, self._noms))
 
     def octets_du_tresor(self, maison_id):
         """`/tresor` : les pièces de la maison, ses comptes et ses choix, lus sous le verrou du tick, au tick publié."""
