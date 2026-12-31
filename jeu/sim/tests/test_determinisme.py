@@ -1061,13 +1061,19 @@ def test_noms_purete_et_tick(monkeypatch):
 # `modificateurs`) ; aux points 1 et 3, avec eux, le grain et les reports de mortalité de ses lieux, le bois de ses
 # scieurs (`cites`), les droits au grenier de son maître et ce qui s'y perd. Les autres cellules, le registre, le
 # bassin, les tirages et les retours sont égaux.
+# Les villes posées à leur vrai point changent, à chaque point et pour les deux graines, le registre (273 maisons
+# plausibles neuves, 277 retirées, le suzerain de 52) et le maître de 1 053 lieux de 104 cellules ; sans les maîtres,
+# les cellules, le bassin, les tirages et les retours sont égaux.
+# Les alliances de 1400 et l'argent des pays ajoutent au document, à chaque point, six couches (`alliances`, `monnaie`,
+# `negoce`, `marche`, `dettes`, `foncier`). La monnaie change aussi, au point 3, les stocks des sept cellules à mine et
+# de leurs 148 lieux : leur minerai attend la frappe au lieu de passer à l'atelier. Tout le reste est égal.
 _PART_BASE = {
-    (0, 0): ('89f6b3ae450e026c886e7872cbcf5439c2c42e0154725182707bcc09aa2a5856', '8422e1389b5720c4987914ba0972662b7fd35549f70302ae9b28323ebc9f47e4'),
-    (0, 1): ('e28375ebd4c668af5c5e9d3540637b854d7a1e5fea689a9b61515d838dc094c4', '32bb204e9dbe07717beff92dbc67cde0ed4ff63c51672028a0b562bbc2c7ac7a'),
-    (0, 3): ('db4b519fb9d68fa83766d7efc54664da6805a1b948211dcc44ef77fd02f8feda', 'b93b802a4d39253605eb63d27c98579dab75cd84b360e4c347e665c12c4fc1bf'),
-    (42, 0): ('7aa7416b9ccb5c943fbd8d8b2f3bb6ad163e5f91d7a58f422a9e7f6af9fb848f', 'ae386da35f486e4da1258132f3d88067bab0c5bcff5298e37c39f3d439292cba'),
-    (42, 1): ('a53cb4ea3bbd0e7cdf3d6d5bab828eb8efe30aec125f30082a8765b238e5a8fe', '6c48fbc7c2bcbe367870db4374bfc31a506bd7a07c17bb637a2e4a024071e142'),
-    (42, 3): ('ec346e36219587eb6d97505fe58c2e1cef981ab2fff018020d80cb12ec6c2542', '425c5e5fc39870134b75a0dc5e6c3c6833a78278b7c21a703a093fea78c182a2'),
+    (0, 0): ('17b69317c57026fb1bb7902932163b3946eafcc5606b27891f43958ec72fe78f', '7aa6cacca65d292fafa662d8bb7196e8624ed6e429db885ddaf47458829f9ed5'),
+    (0, 1): ('f901ddd1336d636624e7561f7a5a41a10d80d4789c175bc56c77ab5070f6af09', 'b10cdcdf7270eb5eacff4ea52a644929ff72b1c84be458a9c24c17c240da4927'),
+    (0, 3): ('5e141c7b3605c6dc9cab25644538740158d346f51d63efb397d79f0f38fcd68a', '07d9c6a7935426dbdb6296ab7cfe91b94c1441f72e8a1ae7ea6c864dd2117309'),
+    (42, 0): ('22fd4b8a92f9685bfbf28b52a39aa6869b408205c14a27005d7d8665ea79b09c', '8b5005f91dbdc4753b446f7239bd969bb101a22be69cab3a3554c98ef3299cca'),
+    (42, 1): ('e4dd18d43fe8a6f1d648326b396fdfc5be2fdc6ca9f683e3f8e727eb3ef05701', '07f44b46cc70010c903dba5bef62f642e175c5b4e4903e89bebf9f936787eb33'),
+    (42, 3): ('6ae94928b9422026210865961d144393699fc003f5cb30f52b96f2941748d84d', '572aa4ed157a8b2165d5066f10e0bed0d6aadfc7e5c0de8d79a66348031ebd41'),
 }
 
 def test_part_bit_pres(monkeypatch):
@@ -1129,13 +1135,22 @@ def test_part_bit_pres(monkeypatch):
 # part coutumière, deux groupes de convois, et aux points 3 et 20 le grenier de trois de ses seigneurs et le cumul
 # mangé ; au point 20, le report de départ d'un lieu voisin pour la graine 0, et l'état de ses quartiers.
 # Les autres cellules, le registre, le bassin, les tirages et les retours sont égaux.
+# Les villes posées à leur vrai point changent, à chaque point, le registre et les maîtres comme pour `_PART_BASE`, et
+# avec eux tous les groupes de convois, les greniers (273 neufs, 277 retirés, et le contenu de 206 au point 3, de 310 au
+# point 20) et les cumuls mangé et perdu. Le bourg posé au point de son chef-lieu change ensuite les distances, et par
+# elles les convois (11 groupes sur 13 au point 1, 11 sur 17 au point 3, 11 sur 34 au point 20), le contenu de 379
+# greniers au point 3 et de 543 au point 20, et les cumuls. Hors de leurs maîtres, les cellules sont égales, comme le
+# bassin, les tirages et les retours.
+# Les alliances et l'argent des pays y changent les couches de `_PART_BASE`, et les mines aux points 3 et 20.
+# Au point 20, deux vassaux refusent leurs devoirs depuis le jour 15 (`vassalite`), et la noblesse de quatre princes
+# leur est fidèle (`ordres`, avec quatre taux de levée sur leurs fiefs dans `modificateurs`) ; tout le reste est égal.
 _PRELEVEMENT_BASE = {
-    (0, 1): ('24b0eb6b312b3adcc5287d0abda37f4caa70bd6e6689c6025fd91d184e504efa', 'e0f6653530b328ca1ce34682b06fc6e4f9c1f311aabb6d177d11dce86270088b'),
-    (0, 3): ('46ca59e40682f417bc43a861269b25a6ebffcb6942d6e92f276c42b5c9ffd54f', '853749b8c6cf1c37bbcc7bbc38e5487ece61ac0ecd2c7e9bb24337f27f58e803'),
-    (0, 20): ('44e6147c22cd0149859350abdc9c04ff348a80a063a9c11972e9de49827e4640', '50086de2a045f7e6811ad20ab782b7938d78503470d61b9f47d25b45c54cd935'),
-    (42, 1): ('255fcf53be551c8358a2b4b8641b08692f391f8062c2ed5f4be7f868c2c7aa81', '87495b6bc299b635cca37085f29bebce3e5e9665b36cb806c628a4ee71b1a126'),
-    (42, 3): ('9a379289945b5d752a5f7ccf4864abb39d2d420baed68be781bf43f069295a3d', 'd67554cfd51debac7a233df6b44c71720ffe423056fbacff807b7d30a317b565'),
-    (42, 20): ('7211c274b5dcaa241374b7f50c8105a4c679b6b174df8b8d39a4c205a7f11300', '0f304a98151801f01d06287141aa08a25194fe0e3c3e9d30dffcf7062d9abf2a'),
+    (0, 1): ('1cc919c6a7ab84feabb461abdc0a1102baf3eb533f0435b2147b04e905afb00f', '77fe116d5c5a569c6dcbec0322c9700b1986141b7d5cd2cdb2a9ca7208f732fd'),
+    (0, 3): ('187b7c3872d667e04be05f90b72ee2e36dd4ddc8d1e61d462315b05663fc7627', 'b7f6f542c6f9ebfd5cacb8de4bf079061d5f6c20babf673c799549dadb435d47'),
+    (0, 20): ('ad0e35ecf8b3d8a2ea35ad2f8466c185bc34c85d63e1a48774d7b6424995c97e', '2ca697e4675a52ff5d90d3f5e832c83ef27bec777131aeccb7c9cf1b6d62f821'),
+    (42, 1): ('28ca9db56b6e78eb25e5daa0e7a15dcb8393b19a522b5e16f093a99b647cb9a1', 'd499c9973433001390571ac4c33c9a5dee559d5e7ffe1a589d4e0d964fc94d53'),
+    (42, 3): ('a83b405e2989d7df06f9acd1c6616e8571867b60ed9521c9b69896457297dff2', 'ceb1a3475e8a5b89f2bf39d02f4d1e12679ea6bd3a96384f51f0b1e8ff29c211'),
+    (42, 20): ('fa35fae752bcf7d5ce39d17cb8cbdcaed369d77c320e3c13cf4ac05822d10d30', '412f4be3a9fbf6657f543ab77205f415c96bf445df8aeef0f183caf8fccfaf3f'),
 }
 
 
@@ -1217,11 +1232,17 @@ def test_prelevement_bit_pres(monkeypatch):
 # dus de leurs vassaux, les greniers (huit d'avant au point 20) et les convois ; sans les maîtres, les cellules sont égales.
 # Les quartiers de Chambéry y changent les mêmes couches qu'au monde avec prélèvement, aux mêmes points ; les convois y
 # comptent aussi le dû de ses seigneurs (quatre groupes au point 3, vingt et un au point 20).
+# Les villes posées à leur vrai point y changent les mêmes couches qu'au monde avec prélèvement, et les dus des vassaux :
+# tous les groupes de convois, et le contenu de 214 greniers au point 3, de 348 au point 20. Le bourg posé au point de son
+# chef-lieu y change ensuite 46 groupes sur 72 et 379 greniers au point 3, 88 sur 111 et 572 greniers au point 20.
+# Les alliances, l'argent des pays et l'humeur des ordres y changent les mêmes couches qu'au monde avec prélèvement. Les
+# deux vassaux qui refusent leurs devoirs y retiennent en plus leur dû : au point 20, deux greniers, dix groupes de
+# convois et les cumuls mangé et perdu.
 _DU_BASE = {
-    (0, 3): ('1d6759311e60160211cc9e1be1b402e8035ce208c9a98c6d957af9a9520235d5', '338593f635d801cea8ddb38912595babd69c3d660445b0ba03c6769952ab1065'),
-    (0, 20): ('3bfb10776e387f0ece80a084fe8632ff9b4479db22a74e7938cf489fa4b135e5', 'd9fced62472e8bd043650e4c2a0566b3a43a86fae710ee24045514f7c19acf34'),
-    (42, 3): ('cba69df52972e2634540892ffe0e971072b21a4437f653cc37c56fc1312f4df6', '7c2b51ab3485adac3f1e656bee6a18275ee0264ead085b0e40aa2bab839a7798'),
-    (42, 20): ('9308a0072fd43e318d122d3e14a9c1bb38a0a09d1d989263a3f0c3a865f56434', 'f15cd721eb2947b77f8cd2694cebadba3d2ebf3ecd0f302cb2c6b88384c3c9a3'),
+    (0, 3): ('3fd111efb22de993bd7996b68bf4423e5c8453d096477f9158317127b55d88dd', '37f68d8d5154c0b726d64effc8df0b2077e7c3022a5dc7134e48f176de6ee22e'),
+    (0, 20): ('4fba77769faf7653017a294c1f2a22bb9b73e6f9368bf48956095ec3aed09bc7', '1839cc85cdf4d81f6d51cdd025d4b25db6479274932409e420706ec9ca961825'),
+    (42, 3): ('4dd95e49c53acf2b9b9163a8d22c36d36a24cea62afe503082135e7bc9a6e2ab', '2c5f34ea268d3707eb17dd71f6f230feefaa6f4cd0718d512b5253de92e6df15'),
+    (42, 20): ('3e963dbc34e45353941e1dfdf89d4b6490d44fae47248b960ac5d5eaa7904717', 'd7c60f755f4d37d9362fe35565de73a1b0848e54ed2a51aaffa00875d2849b75'),
 }
 
 
