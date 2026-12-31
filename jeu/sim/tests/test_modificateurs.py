@@ -26,7 +26,7 @@ import sys
 import pytest
 
 import sim.constants as c
-from sim import chantiers, engine, modificateurs as M, ordres as O, requetes as R
+from sim import chantiers, engine, modificateurs as M, ordres as O, papes as P, requetes as R
 from sim.model import ecrire_maitre
 from sim.raisons import index_des_maisons, pays_du_registre, tete_du_pays
 from sim.snapshot_export import build_snapshot_document, serialize_snapshot
@@ -195,7 +195,7 @@ def test_les_donnees_disent_les_grandeurs_du_moteur(donnees):
     # déclarées.
     assert {g for g, grandeur in donnees.grandeurs.items() if not grandeur.lue} == set()
     assert set(donnees.sources) == {"batiment", "loi", "idee", "conseiller", "evenement", "jauge", "atelier", "incendie", "maladie", "plan",
-                                    "impot", "mission", "ordre", "privilege", "requete"}
+                                    "impot", "mission", "ordre", "privilege", "requete", "eglise"}
     moulin = donnees.definitions["moulin"]
     assert (moulin.grandeur, moulin.valeur, moulin.portee, moulin.duree_jours) == ("recolte", 0.10, "cellule", 0)
 
@@ -445,7 +445,14 @@ def _provinces_des_ordres(monde) -> set:
     return touchees
 
 
-def test_une_annee_ne_porte_que_ce_qui_arrive_a_une_ville_dessinee_et_ce_que_font_les_ordres(monkeypatch):
+def _provinces_sans_pape(monde) -> tuple:
+    """Les pays qui ne reconnaissent aucun pape, dont le prince garde les taxes, et leurs provinces."""
+    fiches, neutres = index_des_maisons(monde), {maison for maison, pape in monde.eglise.obediences.items() if pape == P.NEUTRE}
+    return neutres, {cid for cid, cellule in monde.cells.items() for lieu in cellule.lieux
+                     if lieu.maitre is not None and tete_du_pays(fiches, lieu.maitre) in neutres}
+
+
+def test_une_annee_ne_porte_que_ce_qui_arrive_a_une_ville_dessinee_et_ce_que_font_les_ordres_et_les_papes(monkeypatch):
     # La famine pose un modificateur au lieu affamé, une ville affamée garde sa réserve, et une requête restée sans réponse
     # a la sienne : cette année se joue sans elles, pour ne voir que ce que le monde pose de lui-même.
     couper_la_famine(monkeypatch)
@@ -454,14 +461,17 @@ def test_une_annee_ne_porte_que_ce_qui_arrive_a_une_ville_dessinee_et_ce_que_fon
     monde, rng = World.charger(0), random.Random(0)
     for numero in range(c.CALENDAR_DAYS_PER_YEAR):
         engine.tick(monde, rng, numero)
-        des_ordres = _provinces_des_ordres(monde)
-        assert {cid for facteurs in monde.facteurs_du_tick.values() for cid, _ in facteurs} == set(monde.metiers) | des_ordres
+        des_ordres, (neutres, sans_pape) = _provinces_des_ordres(monde), _provinces_sans_pape(monde)
+        assert {cid for facteurs in monde.facteurs_du_tick.values() for cid, _ in facteurs} == set(monde.metiers) | des_ordres | sans_pape
     # Un ordre fidèle, mécontent ou en colère pose les taux de son pays : ceux de son état, et rien de plus.
     par_les_ordres = [p for p in monde.modificateurs if p.source.startswith(f"{O.SOURCE}:")]
     assert des_ordres - set(monde.metiers) and {p.source for p in par_les_ordres} == {
         f"{O.SOURCE}:{ordre}:{maison}" for maison, lus in monde.ordres.etats.items() for ordre in lus}
+    # Un prince sans pape garde les taxes que le sien levait, et rien d'autre.
+    par_l_eglise = [p for p in monde.modificateurs if p.source.startswith(f"{P.SOURCE}:")]
+    assert neutres and sorted((p.source, p.grandeur, p.cible) for p in par_l_eglise) == sorted((f"{P.SOURCE}:{m}", "impot", ("royaume", m)) for m in neutres)
     # Ses biens, ses maisons brûlées, ses feux, ses fièvres et ses chemins : rien ailleurs, et rien d'autre.
-    de_la_ville = [p for p in monde.modificateurs if p not in par_les_ordres]
+    de_la_ville = [p for p in monde.modificateurs if p not in par_les_ordres and p not in par_l_eglise]
     assert de_la_ville and all(p.cible[0] == "lieu" and p.cible[1] in monde.metiers for p in de_la_ville)
     assert {p.source.split(":")[0] for p in de_la_ville} <= {"atelier", "batiment", "incendie", "maladie", "plan"}
     assert [cid for cid, etat in monde.quartiers.items() if etat.incendies] == list(monde.metiers)

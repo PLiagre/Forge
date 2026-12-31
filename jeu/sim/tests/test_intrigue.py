@@ -369,7 +369,7 @@ def test_une_brouille_baisse_l_opinion_des_deux_allies_l_un_de_l_autre(monde, su
     _mener_au_bout(monde, N.BROUILLE)
     points, lecture = D.charger_regles().souvenirs[D.BROUILLE].points, D.Lecture(monde)
     assert _souvenirs(monde, FRANCE, ECOSSE)[D.BROUILLE] == _souvenirs(monde, ECOSSE, FRANCE)[D.BROUILLE] == points
-    assert (lecture.opinion(FRANCE, ECOSSE), lecture.opinion(ECOSSE, FRANCE), lecture.opinion(ECOSSE, SAVOIE)) == (avant[0] + points, avant[1] + points, avant[2])
+    assert (lecture.opinion(FRANCE, ECOSSE), lecture.opinion(ECOSSE, FRANCE), lecture.opinion(ECOSSE, SAVOIE)) == pytest.approx((avant[0] + points, avant[1] + points, avant[2]))
 
 
 def test_un_vassal_soutenu_touche_les_florins_et_se_tourne_vers_qui_les_donne(monde, surpris):

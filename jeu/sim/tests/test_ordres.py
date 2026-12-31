@@ -16,7 +16,7 @@ import tomllib
 import pytest
 
 from sim import (batiments as B, diplomatie as D, engine, gestes_d_etat as GE, guerre as G, intentions as I, jauges as J, lois as L,
-                 modificateurs as M, monnaie as MO, ordres as O, ordres_ia as OI, sauvegarde, vassalite as V)
+                 modificateurs as M, monnaie as MO, ordres as O, ordres_ia as OI, papes as P, sauvegarde, vassalite as V)
 from sim.capitales import toutes_les_maisons_de_l_ia
 from sim.ia import _jour_de_la_part
 from sim.tests.test_guerre import _illisible
@@ -164,6 +164,8 @@ DU_CLERGE = {
     "droit": (lambda m: _jauge(m, "droit", 80.0), lambda _m, r: 30 * r["droit"].points),
     "batiments": (_batir(("hospice", TERRE_D_AOSTE), ("hotel_dieu", CHAMBERY)), lambda _m, r: 2 * r["batiments"].points),
     "eglise": (_guerre(EGLISE), lambda _m, r: r["eglise"].points),
+    "sans_pape": (lambda m: P._suivre(m, SAVOIE, P.NEUTRE), lambda _m, r: r["sans_pape"].points),
+    "excommunie": (lambda m: P._excommunier(m, SAVOIE, P.COLERE), lambda _m, r: r["excommunie"].points),
 }
 CAUSES = [(O.VILLES, regle, *cause) for regle, cause in DES_VILLES.items()] + [(O.CLERGE, regle, *cause) for regle, cause in DU_CLERGE.items()]
 

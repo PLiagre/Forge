@@ -15168,7 +15168,7 @@
        "intention": "{\"type\":\"donner_une_loi\",\"maison\":\"grande-12\",\"loi\":\"chatelains\"}",
        "libelle": null,
        "nom": "Loi : officiers du prince",
-       "refus": "vos seigneurs, mécontents, s'y opposent",
+       "refus": "vos villes, mécontentes, s'y opposent",
        "vers": null
       },
       "bulle": {
@@ -15293,7 +15293,7 @@
        "intention": "{\"type\":\"donner_une_loi\",\"maison\":\"grande-12\",\"loi\":\"villes_franches\"}",
        "libelle": null,
        "nom": "Loi : villes franches",
-       "refus": "vos seigneurs, mécontents, s'y opposent",
+       "refus": null,
        "vers": null
       },
       "bulle": {
@@ -15418,7 +15418,7 @@
        "intention": "{\"type\":\"donner_une_loi\",\"maison\":\"grande-12\",\"loi\":\"mesures\"}",
        "libelle": null,
        "nom": "Loi : poids et mesures",
-       "refus": "vos seigneurs, mécontents, s'y opposent",
+       "refus": "pas assez de points de Plume : 180 points demandés, 162,4 points disponibles",
        "vers": null
       },
       "bulle": {
@@ -15637,7 +15637,7 @@
        "intention": "{\"type\":\"donner_une_loi\",\"maison\":\"grande-12\",\"loi\":\"juges\"}",
        "libelle": null,
        "nom": "Loi : juges du prince",
-       "refus": "vos seigneurs, mécontents, s'y opposent",
+       "refus": null,
        "vers": null
       },
       "bulle": {
@@ -16136,7 +16136,7 @@
        "intention": "{\"type\":\"donner_une_loi\",\"maison\":\"grande-12\",\"loi\":\"montres\"}",
        "libelle": null,
        "nom": "Loi : montres d'armes",
-       "refus": "vos seigneurs, mécontents, s'y opposent",
+       "refus": "pas assez de points d'Épée : 80 points demandés, 18,5 points disponibles",
        "vers": null
       },
       "bulle": {
@@ -18321,6 +18321,11 @@
          "valeur": "−24"
         },
         {
+         "libelle": "Faveur reçue",
+         "ton": "bon",
+         "valeur": "+9"
+        },
+        {
          "libelle": "Loin de votre cour",
          "ton": "mauvais",
          "valeur": "−3"
@@ -18353,7 +18358,7 @@
         {
          "libelle": "En tout",
          "ton": "mauvais",
-         "valeur": "−31"
+         "valeur": "−22"
         },
         {
          "libelle": "Fidèle, dès +25",
@@ -18402,7 +18407,7 @@
       "cases": [
        {
         "icone": "Diplomatie/opinion",
-        "texte": "−31",
+        "texte": "−22",
         "ton": "mauvais"
        }
       ],
@@ -18411,10 +18416,10 @@
       "ecu": null,
       "gestes": [],
       "icone": "Etat/noblesse",
-      "nom": "Mécontente",
+      "nom": "Tranquille",
       "part": null,
       "place": null,
-      "ton": "mauvais",
+      "ton": "normal",
       "vers": {
        "ou": "page",
        "quoi": "vassaux",
@@ -27330,12 +27335,12 @@
         {
          "libelle": "Par mois",
          "ton": "bon",
-         "valeur": "+278 florins"
+         "valeur": "+558 florins"
         },
         {
          "libelle": "Vos hommes",
          "ton": "normal",
-         "valeur": "456 hommes"
+         "valeur": "958 hommes"
         },
         {
          "libelle": "Leur humeur",
@@ -27353,11 +27358,6 @@
          "valeur": "refuserait"
         },
         {
-         "libelle": "Seigneur de Nice",
-         "ton": "mauvais",
-         "valeur": "refuserait"
-        },
-        {
          "libelle": "Challant",
          "ton": "mauvais",
          "valeur": "refuserait"
@@ -27368,7 +27368,12 @@
          "valeur": "refuserait"
         },
         {
-         "libelle": "et 4 autres",
+         "libelle": "Seigneur d'Ivrée",
+         "ton": "mauvais",
+         "valeur": "refuserait"
+        },
+        {
+         "libelle": "et 3 autres",
          "ton": "mauvais",
          "valeur": "refuseraient"
         }
@@ -27384,12 +27389,12 @@
        },
        {
         "icone": "AlertesEtOrdres/cadenas",
-        "texte": "9 refus",
+        "texte": "8 refus",
         "ton": "mauvais"
        },
        {
         "icone": null,
-        "texte": "+278",
+        "texte": "+558",
         "ton": "bon"
        }
       ],
@@ -27621,101 +27626,6 @@
        "ou": "page",
        "quoi": "vassal",
        "sujet": "plausible-10445-5"
-      }
-     },
-     {
-      "agir": null,
-      "bulle": {
-       "lignes": [
-        {
-         "libelle": "Serment prêté",
-         "ton": "bon",
-         "valeur": "+15"
-        },
-        {
-         "libelle": "Votre justice",
-         "ton": "bon",
-         "valeur": "+2"
-        },
-        {
-         "libelle": "La Concorde du pays",
-         "ton": "bon",
-         "valeur": "+4"
-        },
-        {
-         "libelle": "Votre Renom",
-         "ton": "bon",
-         "valeur": "+3"
-        },
-        {
-         "libelle": "Votre excommunication",
-         "ton": "mauvais",
-         "valeur": "−10"
-        },
-        {
-         "libelle": "Chambre des comptes",
-         "ton": "mauvais",
-         "valeur": "−5"
-        },
-        {
-         "libelle": "Son caractère : vaillant",
-         "ton": "mauvais",
-         "valeur": "−5"
-        },
-        {
-         "libelle": "Sa propre puissance",
-         "ton": "mauvais",
-         "valeur": "−14"
-        },
-        {
-         "libelle": "Loin de votre cour",
-         "ton": "mauvais",
-         "valeur": "−4"
-        },
-        {
-         "libelle": "Devoirs : pressés",
-         "ton": "mauvais",
-         "valeur": "−25"
-        },
-        {
-         "libelle": "Son humeur",
-         "ton": "mauvais",
-         "valeur": "−39"
-        },
-        {
-         "libelle": "Rend par mois",
-         "ton": "normal",
-         "valeur": "280 florins"
-        }
-       ],
-       "phrase": null,
-       "titre": "Seigneur de Nice"
-      },
-      "cases": [
-       {
-        "icone": null,
-        "texte": "280",
-        "ton": "sourd"
-       },
-       {
-        "icone": null,
-        "texte": "−39",
-        "ton": "mauvais"
-       }
-      ],
-      "choisie": false,
-      "cle": "plausible-10447-2",
-      "ecu": null,
-      "gestes": [],
-      "icone": "Cabinet/ecu",
-      "nom": "Seigneur de Nice",
-      "part": null,
-      "place": null,
-      "ton": "normal",
-      "vers": {
-       "ou": "page",
-       "quoi": "vassal",
-       "sujet": "plausible-10447-2"
       }
      },
      {
@@ -28303,6 +28213,106 @@
          "valeur": "−5"
         },
         {
+         "libelle": "Son caractère : vaillant",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
+         "libelle": "Sa propre puissance",
+         "ton": "mauvais",
+         "valeur": "−14"
+        },
+        {
+         "libelle": "Loin de votre cour",
+         "ton": "mauvais",
+         "valeur": "−4"
+        },
+        {
+         "libelle": "Devoirs : pressés",
+         "ton": "mauvais",
+         "valeur": "−25"
+        },
+        {
+         "libelle": "Faveur reçue",
+         "ton": "bon",
+         "valeur": "+30"
+        },
+        {
+         "libelle": "Son humeur",
+         "ton": "mauvais",
+         "valeur": "−9"
+        },
+        {
+         "libelle": "Rend par mois",
+         "ton": "normal",
+         "valeur": "280 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Seigneur de Nice"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "280",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−9",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "plausible-10447-2",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/ecu",
+      "nom": "Seigneur de Nice",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "vassal",
+       "sujet": "plausible-10447-2"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Serment prêté",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Votre justice",
+         "ton": "bon",
+         "valeur": "+2"
+        },
+        {
+         "libelle": "La Concorde du pays",
+         "ton": "bon",
+         "valeur": "+4"
+        },
+        {
+         "libelle": "Votre Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Votre excommunication",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Chambre des comptes",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
          "libelle": "Son caractère : craintif",
          "ton": "bon",
          "valeur": "+5"
@@ -28318,9 +28328,14 @@
          "valeur": "−25"
         },
         {
+         "libelle": "Faveur reçue",
+         "ton": "bon",
+         "valeur": "+30"
+        },
+        {
          "libelle": "Son humeur",
-         "ton": "mauvais",
-         "valeur": "−23"
+         "ton": "bon",
+         "valeur": "+7"
         },
         {
          "libelle": "Rend par mois",
@@ -28339,8 +28354,8 @@
        },
        {
         "icone": null,
-        "texte": "−23",
-        "ton": "mauvais"
+        "texte": "+7",
+        "ton": "bon"
        }
       ],
       "choisie": false,

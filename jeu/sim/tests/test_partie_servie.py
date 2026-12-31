@@ -18,7 +18,7 @@ from sim.tests.test_famille_vie import _changer
 from sim.tests.test_mariage import BONNE
 from sim.tests.test_monde import requete_service
 from sim.tests.test_registre import _mur_en_chantier
-from sim.tests.test_vassalite import CHALLANT, GENEVE, GRUYERE, PIEMONT, PIGNEROL, SALUCES, TERRE_DE_BOURG
+from sim.tests.test_vassalite import BOURG, CHALLANT, GENEVE, GRUYERE, NICE, PIEMONT, PIGNEROL, SALUCES, TERRE_DE_BOURG
 
 MONTFERRAT = "grande-73"
 FIGEE = Path(__file__).parents[3] / "3d/unity/Assets/ForgeLocal3D/Pont/Tests/partie-savoie.json"
@@ -111,6 +111,8 @@ def _partie(depart):
     monde.empire.election = EM.Election(JOUR - 50, JOUR + 40, EM.DEPOSITION, {PALATINAT: JOUR - 45, SAXE: JOUR - 38, BAVIERE: JOUR - 20})
     monde.eglise.concile = PP.Concile("pise", JOUR - 6, JOUR + 90, {BOURGOGNE: True, MILAN: False})
     _au_jour(monde, JOUR - 2, lambda: PP._excommunier(monde, SAVOIE, PP.COLERE))
+    # Ses vassaux l'en estiment moins ; deux d'entre eux gardent la mémoire de ses faveurs, et ses seigneurs ne s'opposent pas aux lois.
+    D._retenir(monde, [(vassal, SAVOIE, D.FAVEUR) for vassal in (NICE, BOURG) for _fois in range(2)])
     return monde
 
 

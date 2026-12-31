@@ -615,7 +615,7 @@
       "cell_id": 10284,
       "cle": "empereur:depose:grande-9:40",
       "depuis": 40,
-      "dit": "Les électeurs déposent l'empereur, prince de la Bohême",
+      "dit": "Les électeurs déposent l'empereur Venceslas IV de Luxembourg",
       "lieu": "L'Empire",
       "mesure": "il y a 20 jours",
       "rang": 0,
@@ -1026,7 +1026,7 @@
      "annee": 1400,
      "jour_de_l_annee": 41
     },
-    "dit": "Les électeurs déposent l'empereur, prince de la Bohême",
+    "dit": "Les électeurs déposent l'empereur Venceslas IV de Luxembourg",
     "gravite": "information",
     "nom": "L'Empire",
     "rang": 0,

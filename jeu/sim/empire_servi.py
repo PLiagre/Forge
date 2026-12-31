@@ -72,7 +72,7 @@ def dire_un_fait(releve, fait) -> str:
     if sorte == _empire.SANS_ELU:
         return "Les électeurs se séparent sans empereur" + ("" if maison is None else f" ; {qui} se retire")
     if sorte == _empire.DEPOSE:
-        return f"Les électeurs déposent l'empereur, prince {de(nom)}"
+        return f"Les électeurs déposent l'empereur, prince {de(nom)}" if prince is None else f"Les électeurs déposent l'empereur {qui}"
     if sorte == _empire.VACANCE:
         return "Les électeurs du Rhin veulent un autre empereur" if fait["cause"] == _empire.DEPOSITION else "Le trône de l'Empire est vide"
     if sorte == _papes.FRAPPE:
