@@ -441,9 +441,7 @@ def lire_declaration(monde, maison, cible, declarees=(), par_id=None) -> tuple:
         return paix, None
     treve = treve_entre(monde, maison, adversaire, par_id)
     if treve is not None:
-        fin = _constantes.date_de_tick(treve.fin)
-        return (f"une trêve vous lie à cette maison jusqu'au jour {fin['jour_de_l_annee']} de {fin['annee']}",
-                None)
+        return f"une trêve vous lie à cette maison jusqu'au {_constantes.dire_date(treve.fin)}", None
     tient, raison = lire_le_dossier(monde, maison, adversaire, par_id)
     if not tient:
         return "cette maison ne tient aucun lieu : rien à prendre", None

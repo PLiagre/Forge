@@ -170,7 +170,7 @@ def credit(monde, lecture, maison) -> Credit:
     refus, tombee = None, etat.banqueroutes.get(maison)
     fin = None if tombee is None else tombee + _ticks(regles["pret"]["banqueroute_annees"])
     if fin is not None and monde.ticks_ecoules < fin:
-        refus = f"banqueroute : nul ne vous prête avant {_constantes.date_de_tick(fin)['annee']}"
+        refus = f"banqueroute : nul ne vous prête avant le {_constantes.dire_date(fin)}"
     elif any(pret.retard for pret in prets_de(monde, maison)):
         refus = "vos intérêts sont en retard : payez-les d'abord"
     elif plafond - du < donnees["au_moins_florins"]:
@@ -347,7 +347,7 @@ def verifier_affaiblissement(monde, lecture, maison, deposes=()) -> str | None:
         return "ce monde n'a pas de monnaie à refondre"
     dernier, repos = monde.dettes.affaiblies.get(maison), _ticks(charger_regles()["monnaie"]["repos_annees"])
     if dernier is not None and monde.ticks_ecoules < dernier + repos:
-        return f"trop tôt : votre monnaie ne se refond plus avant {_constantes.date_de_tick(dernier + repos)['annee']}"
+        return f"trop tôt : votre monnaie ne se refond plus avant le {_constantes.dire_date(dernier + repos)}"
     return "la refonte est déjà ordonnée" if deposes else None
 
 

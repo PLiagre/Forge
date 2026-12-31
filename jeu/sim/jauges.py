@@ -39,6 +39,7 @@ from sim.lecture_toml import lire_toml
 _CHEMIN = Path(__file__).parents[1] / "data" / "jauges.toml"
 SOURCE = "jauge"
 PROVINCE = "province"  # « jauge:province:<cell_id>-<niveau> » : la source d'un niveau de province, jamais le nom d'une jauge
+DECIMALES_DE_L_ETAT = 2  # la valeur d'une jauge à côté de son nom, là où elle pose un modificateur
 PLURIEL_A_PARTIR_DE = 2  # un point, 1,5 point, puis 2 points : le pluriel commence à deux, comme `TexteDuMonde.Points`
 
 
@@ -280,6 +281,12 @@ def mettre_a_jour(monde, regles=None, raisons=None):
     poser_les_modificateurs(monde, regles)
 
 
+def _ecrire_l_etat(valeur) -> str:
+    """La valeur d'une jauge à côté de son nom, telle que le joueur la lit : « +52,5 », « −0,02 »."""
+    from sim.guerre import ecrire_nombre
+    return f"{'−' if valeur < 0 else '+'}{ecrire_nombre(abs(valeur), DECIMALES_DE_L_ETAT)}"
+
+
 def modificateurs_de(maison_id, valeurs, regles, tick) -> list:
     """Les poses qu'un état de jauges donne à son pays : une par jauge et par grandeur, hors du neutre."""
     poses = []
@@ -289,7 +296,7 @@ def modificateurs_de(maison_id, valeurs, regles, tick) -> list:
             valeur = ecart * par_point
             if valeur:
                 poses.append(_modificateurs.Pose(
-                    f"jauge-{nom}", f"{jauge['nom']} ({valeurs[nom]:+g})", grandeur, valeur,
+                    f"jauge-{nom}", f"{jauge['nom']} ({_ecrire_l_etat(valeurs[nom])})", grandeur, valeur,
                     f"{SOURCE}:{nom}:{maison_id}", ("pays", maison_id), tick, None))
     return poses
 
@@ -471,10 +478,9 @@ def verifier_amelioration(monde, maison_id, cell_id, regles, gestes=(), cellules
     if cellule is None:
         return f"cellule inconnue : {cell_id!r}"
     if registre:
-        bourg = next((lieu for lieu in cellule.lieux if lieu.rang == 0), None)
-        from sim.raisons import gouverne
+        from sim.raisons import PAS_SUR_VOS_TERRES, gouverne
         if not gouverne(monde, maison_id, cell_id):
-            return f"pas sur vos terres : le bourg de la cellule {cell_id} est à {getattr(bourg, 'maitre', None)!r}"
+            return PAS_SUR_VOS_TERRES
     reserve = regles.amelioration["reserve"]
     disponible = (etat(monde, maison_id, regles)[reserve]
                   - sum(regles.gestes[g]["cout"].get(reserve, 0) for g in gestes)

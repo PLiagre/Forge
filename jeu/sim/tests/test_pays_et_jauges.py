@@ -814,7 +814,7 @@ def test_amelioration_refus_chaque_raison_mot_pour_mot(depart):
         (_ameliorer(bar, True), "cell invalide : entier attendu, reçu True"),
         (_ameliorer(bar, "10"), "cell invalide : entier attendu, reçu '10'"),
         (_ameliorer(bar, -1), "cellule inconnue : -1"),
-        (_ameliorer(bar, autre), f"pas sur vos terres : le bourg de la cellule {autre} est à {maitre!r}"),
+        (_ameliorer(bar, autre), "pas sur vos terres : ce bourg a un autre maître"),
         (_ameliorer(bar, cid), "pas assez de points de Plume : 6 points demandés, 5 points disponibles"),
     ]
     avant = _octets(monde)
@@ -1102,7 +1102,7 @@ def test_amelioration_service_pays_et_intention(regles):
             # La province d'un autre maître n'est pas servie, et son dépôt est refusé.
             assert autre not in [p["cell_id"] for p in amelioration["provinces"]]
             statut, refus, _ = requete_service(port, "/intention", "POST", json.dumps(_ameliorer(bar, autre)).encode())
-            assert statut == 400 and refus["erreur"] == f"pas sur vos terres : le bourg de la cellule {autre} est à {maitre!r}"
+            assert statut == 400 and refus["erreur"] == "pas sur vos terres : ce bourg a un autre maître"
             # Payable : acceptée, puis un tick plus tard `/pays` sert le niveau 1 et le coût de 9.
             with serveur.verrou_tick:
                 serveur.world.jauges[bar] = J.etat(serveur.world, bar, regles) | {"plume": 6.0}

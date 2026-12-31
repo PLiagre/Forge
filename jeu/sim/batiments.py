@@ -32,7 +32,7 @@ from sim import modificateurs as _modificateurs
 from sim import monnaie as _monnaie
 from sim.chantiers import salaire_journee_kg
 from sim.lecture_toml import lire_toml
-from sim.raisons import gouverne
+from sim.raisons import PAS_SUR_VOS_TERRES, gouverne
 from sim.model import (contenus_des_paniers, ecrire_habitants_par_metier, ecrire_ouvriers_du_jour,
                        ecrire_stock_marchandise, lire_habitants_par_metier, lire_ouvriers_du_jour)
 
@@ -351,7 +351,7 @@ def _examiner(monde, maison, cell_id, nature, types, engages=()) -> tuple | None
         return non(LE_DROIT, f"cellule inconnue : {cell_id!r}")
     bourg = next((l for l in cellule.lieux if l.rang == 0), None)
     if not gouverne(monde, maison, cell_id):
-        return non(LE_DROIT, f"pas sur vos terres : le bourg de la cellule {cell_id} est à {getattr(bourg, 'maitre', None)!r}")
+        return non(LE_DROIT, PAS_SUR_VOS_TERRES)
     if type_.un_par_cellule:
         deja = next((b for b in getattr(monde, "batiments_de_province", ())
                      if b.cell_id == cell_id and b.nature == nature), None)
@@ -370,18 +370,20 @@ def _examiner(monde, maison, cell_id, nature, types, engages=()) -> tuple | None
         return non(LA_TERRE, faute)
     pris, places = places_de_la_province(monde, cell_id, engages)
     if pris >= places:
-        return non(LA_TERRE, f"plus de place : {pris} bâtiments sur {places} ; améliorer la province en ouvre d'autres")
+        return non(LA_TERRE, "toutes les places de la province sont prises"
+                   + (" : l'améliorer en ouvre d'autres" if places < charger_places().au_plus else ""))
+    from sim.guerre import ecrire_nombre
     cout = cout_kg(monde, type_, cell_id)
     disponible = grain_disponible_kg(monde, maison, types, engages)
     if disponible < cout:
-        return non(LE_GRAIN, f"grenier insuffisant : {cout:g} kg de grain demandés, {disponible:g} kg disponibles")
+        return non(LE_GRAIN, f"grenier insuffisant : {ecrire_nombre(cout)} kg de grain demandés, {ecrire_nombre(disponible)} kg disponibles")
     prix, pieces = cout_pieces(monde, type_, cell_id), pieces_disponibles(monde, maison)
     if pieces is not None and pieces < prix:
         return non(LES_PIECES, _monnaie.refus_faute_de_pieces(prix, pieces))
     if bras_en_trop(monde, type_, cell_id):
         metiers = lire_habitants_par_metier(cellule)
         paysans = cellule.population if metiers == -1 else metiers.get(_constantes.METIER_PAYSANS, 0)
-        return non(LES_BRAS, f"pas assez de bras : {type_.bras_par_jour} paysans par jour demandés, {paysans} dans la cellule")
+        return non(LES_BRAS, f"pas assez de bras : {type_.bras_par_jour} paysans par jour demandés, {paysans} paysans au pays")
     return None
 
 

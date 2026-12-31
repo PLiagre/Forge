@@ -81,7 +81,8 @@ namespace Forge.Pont.Tests {
 
         [Test] public void SansUniteTrouveLeNombreNu() {
             foreach (string texte in new[] { "41,7 t", "5" + NBSP + "631 habitants", "50 %", "50%", "12 jours", "jour 8 de 1400", "Jour 8 de 1400", "8 janvier 1400", "relevé au 1er mars 1400.", "Mistra, J4",
-                    "8 incendies", "1 incendie", "3 fièvres", "1" + NBSP + "081 malades", "54 morts", "1 mort", "2 puits" })
+                    "8 incendies", "1 incendie", "3 fièvres", "1" + NBSP + "081 malades", "54 morts", "1 mort", "2 puits",
+                    "1" + NBSP + "680 florins à payer, 0 florin dans vos coffres" })
                 Juge(null, TexteDuMonde.SansUnite(texte), texte);
             foreach (var (texte, nombre) in new[] { ("5 631", "5 631"), ("5 631 Paris", "5 631"), ("Ville 7", "7"), ("3 fièvreux", "3"), ("12 kgx", "12"), ("12,5", "12,5"), ("de 1400", "1400"),
                     ("5 631", "5 631"), ("jour 8 de 1 400", "1 400"), ("8 janvier", "8") })

@@ -340,7 +340,7 @@ def verifier_reponse(monde, maison, choix):
         except IntentionRefusee as refus:
             return str(refus), 0
         if kg <= 0:
-            return f"grenier vide : rien à ouvrir pour {maison}", kg
+            return "votre grenier est vide : rien à ouvrir", kg
     if retenu.jauges and retenu.identifiant != definition.par_defaut:
         engages = [i.geste for i in monde.intentions_en_attente
                    if isinstance(i, DepenserJauge) and i.maison == maison]

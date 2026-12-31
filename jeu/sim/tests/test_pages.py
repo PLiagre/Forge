@@ -13,15 +13,17 @@ import re
 
 import pytest
 
-from sim import (decisions_servies as DS, dette as DE, diplomatie as D, diplomatie_ia as DI, engine, guerre as G, jauges as J, monnaie as MO,
-                 pages as PG, paix as P)
+from sim import (batiments as B, decisions_servies as DS, dette as DE, diplomatie as D, diplomatie_ia as DI, engine, guerre as G, jauges as J,
+                 monnaie as MO, pages as PG, paix as P, province_servie as PS)
 from sim.gestes_d_economie import CHAMPS
 from sim.intentions import IntentionRefusee, recevoir_intention
+from sim.model import ecrire_maitre
 from sim.noms import noms_depuis_monde
 from sim.pays_servis import noms_des_pays_tenus, pays_tenus
-from sim.tests.test_alertes import (BAVIERE, BOURGOGNE, FLORENCE, FRANCE, GENES, GENEVE, JOUR, LYON, MILAN, SAVOIE, _appelee, _calme, _convoitee, _demande,
-                                    _engagee, _evenement, _terre_offerte)
+from sim.tests.test_alertes import (AOSTE, BAVIERE, BOURGOGNE, CHAMBERY, FLORENCE, FRANCE, GENES, GENEVE, JOUR, LYON, MILAN, SAVOIE, TERRE_DE_GENEVE, _appelee,
+                                    _calme, _convoitee, _demande, _engagee, _evenement, _terre_offerte)
 from sim.tests.test_carte_servie import _service_local
+from sim.tests.test_guerre import _illisible
 from sim.tests.test_monde import requete_service
 from sim.world import World
 
@@ -161,6 +163,40 @@ def test_une_page_se_dessine_telle_quelle(depart, affaire, lus, maison):
             pages += 1
         assert pages > 40 and len(mots) > 1000
         assert [m for m in mots if not m.strip() or _IDENTIFIANT.search(m) or m != m.strip()] == []
+
+
+def _refus_servis(document) -> set:
+    """Chaque refus d'un document servi, à toute profondeur, et ce qu'une section écrit à la place de ses lignes."""
+    if isinstance(document, dict):
+        siens = {document[cle] for cle in ("refus", "vide") if isinstance(document.get(cle), str)}
+        return siens.union(*map(_refus_servis, document.values()))
+    return set().union(*map(_refus_servis, document)) if isinstance(document, list) else set()
+
+
+def test_ce_que_le_monde_refuse_se_lit_a_l_ecran(affaire, lus):
+    """L'écran tait un refus qui montre un identifiant ou un nombre sans unité : le joueur ne saurait plus pourquoi. Un pays
+    à qui tout manque les reçoit presque tous : ni pièces, ni grain, ni points, une province pleine, sa capitale perdue, une
+    monnaie affaiblie, une banqueroute."""
+    monde = copy.deepcopy(affaire)
+    monde.monnaie.tresors[SAVOIE] = 53.0
+    monde.greniers[SAVOIE] = {}
+    monde.jauges = {**monde.jauges, SAVOIE: monde.jauges[SAVOIE] | {"plume": 1.5, "sceau": 0.0, "epee": 0.0}}
+    monde.batiments_de_province = [*monde.batiments_de_province, *(
+        B.BatimentDeProvince(900 + i, nature, TERRE_DE_GENEVE, SAVOIE, 10, 10, False, 0)
+        for i, nature in enumerate(list(B.charger_types())[:B.charger_places().de_base]))]
+    ecrire_maitre(monde.cells[CHAMBERY].lieux[0], MILAN)
+    seule, ruinee = copy.deepcopy(monde), monde
+    seule.dettes.affaiblies = {SAVOIE: JOUR - 10}
+    ruinee.dettes.banqueroutes = {SAVOIE: JOUR - 10}
+    refus, noms = set(), noms_depuis_monde(monde)
+    for ici in (seule, ruinee):
+        provinces = [PS.document_de_la_province(ici, cid, noms[cid], SAVOIE) for cid in (CHAMBERY, AOSTE, TERRE_DE_GENEVE)]
+        refus |= _refus_servis([*_toutes(ici, lus), *_decisions(ici, lus).values(), *json.loads(json.dumps(provinces)),
+                                J.document_des_jauges(ici, SAVOIE), G.devis_des_ordres(ici, SAVOIE, CHAMBERY)])
+    identifiants = [m.id for m in monde.maisons]
+    assert [(r, _illisible(r, *identifiants)) for r in sorted(refus) if _illisible(r, *identifiants)] == []
+    for debut in ("le trésor ne suffit pas", "il manque", "toutes les places", "pas sur vos terres", "trop tôt", "Banqueroute", "pas assez de points"):
+        assert any(r.startswith(debut) for r in refus), (debut, sorted(refus))
 
 
 def test_une_page_ou_un_pays_inconnus_se_refusent_en_se_nommant(depart, lus):

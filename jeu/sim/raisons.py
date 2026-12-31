@@ -42,6 +42,8 @@ REGLE_PLACE_PERDUE = "place_perdue"
 REGLE_TERRE_DISPUTEE = "terre_disputee"
 _TEXTE_PLACE_PERDUE = "Une place perdue est encore aux mains de l'adversaire."
 _TEXTE_TERRE_DISPUTEE = "Des lieux de la même terre obéissent aux deux pays."
+# Pourquoi un geste se refuse sur la terre d'un autre, tel que le joueur le lit.
+PAS_SUR_VOS_TERRES = "pas sur vos terres : ce bourg a un autre maître"
 
 
 class GuerreInvalide(ValueError):

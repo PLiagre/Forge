@@ -12,7 +12,7 @@ using UnityEngine.UI;
 namespace Forge.Interface.Editor
 {
     // Relit et dessine ce qu'un monde qui a vécu répond aux écrans, jour après jour : une sorte, une clé ou une valeur que les réponses figées des tests ne portent pas y éteint un écran, et se voit
-    // ici. Chaque fichier du dossier est un jour de la partie de la Savoie : les réponses du service rangées comme celles de `partie-savoie.json`, plus ses alertes, les provinces (`provinces`) et les
+    // ici ; un refus que l'écran tait au joueur, aussi. Chaque fichier du dossier est un jour de la partie de la Savoie : les réponses du service rangées comme celles de `partie-savoie.json`, plus ses alertes, les provinces (`provinces`) et les
     // pages des autres pays (`des_pays`).
     // Unity -batchmode -executeMethod Forge.Interface.Editor.RelectureDuMonde.Relire -forgeReponses <dossier absolu>
     public static class RelectureDuMonde
@@ -25,11 +25,12 @@ namespace Forge.Interface.Editor
         {
             var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, "-forgeReponses"); string dossier = i >= 0 && i + 1 < a.Length ? a[i + 1] : throw new ArgumentException("-forgeReponses <dossier absolu> manque");
             var fichiers = Directory.GetFiles(dossier, "*.json").OrderBy(f => f, StringComparer.Ordinal).ToList(); fautes.Clear(); lues = dessinees = 0;
-            foreach (string f in fichiers) { jour = Path.GetFileNameWithoutExtension(f); try { UnJour(LecteurJson.LireObjet(File.ReadAllText(f))); } catch (Exception e) { Faute("le jour entier", e.ToString()); } }
+            Application.logMessageReceived += Tu; foreach (string f in fichiers) { jour = Path.GetFileNameWithoutExtension(f); try { UnJour(LecteurJson.LireObjet(File.ReadAllText(f))); } catch (Exception e) { Faute("le jour entier", e.ToString()); } }
             foreach (var f in fautes) Debug.LogWarning("RELECTURE : " + f.Value.fois + " fois, d'abord " + f.Value.premier + " : " + f.Key);
             Debug.Log("RELECTURE : " + fichiers.Count + " jours, " + lues + " réponses lues, " + dessinees + " écrans dessinés, " + fautes.Count + " défauts"); EditorApplication.Exit(fichiers.Count == 0 || fautes.Count > 0 ? 1 : 0);
         }
 
+        static void Tu(string dit, string pile, LogType sorte) { if (dit.Contains("gardé au journal") || dit.StartsWith("TexteDuMonde : absence", StringComparison.Ordinal)) Faute("tu au joueur", dit); }
         // Le même défaut se compte une fois, quels que soient ses nombres.
         static void Faute(string ou, string quoi) { string cle = ou + " : " + Nombres.Replace(quoi, "#"); fautes[cle] = fautes.TryGetValue(cle, out var vu) ? (vu.fois + 1, vu.premier) : (1, jour + " (" + quoi.Replace("\n", " ") + ")"); }
         static void Lue<T>(string quoi, Lecture<T> lecture) where T : class { lues++; if (!lecture.Presente) Faute("réponse refusée, " + quoi, lecture.Absence); }
@@ -43,7 +44,8 @@ namespace Forge.Interface.Editor
             foreach (string cle in d.Keys.Where(k => k.StartsWith(PAGE, StringComparison.Ordinal))) Lue("page " + cle.Substring(PAGE.Length), ClientPage.Relire(J(cle), MAISON, cle.Substring(PAGE.Length)));
             foreach (var p in desPays) Lue("page d'un pays", ClientPage.Relire(PartieFigee.Ecrire(p.Value), MAISON, PageServie.PAYS, p.Key)); foreach (var p in provinces) Lue("province", ClientProvince.Relire(PartieFigee.Ecrire(p.Value), long.Parse(p.Key)));
 
-            string[] identifiants = desPays.Keys.Append(MAISON).Concat(provinces.Keys).ToArray(); d[PAGE + PageServie.PAYS] = desPays.Values.First();
+            // Une cellule à quatre chiffres se lirait comme une année.
+            string[] identifiants = desPays.Keys.Append(MAISON).Concat(provinces.Keys.Where(c => c.Length > 4)).ToArray(); d[PAGE + PageServie.PAYS] = desPays.Values.First();
             var etat = new EtatDuPays { LireLeNom = PartieFigee.NomDuLieu }; etat.Lire(PartieFigee.Lire(PartieFigee.Lecture(fige => { fige.Clear(); foreach (var p in d) fige[p.Key] = p.Value; })), PartieFigee.Carte(), PartieFigee.Armees());
             Lecture<PageServie> Page(string nom, string sujet) => nom == PageServie.PAYS ? ClientPage.Relire(PartieFigee.Ecrire(desPays[sujet]), MAISON, nom, sujet) : PartieFigee.PageDe(d, nom, sujet); var main = new MainDuJoueur { Page = Page };
             void Dessiner(string quoi, Action<RectTransform> ecrire)

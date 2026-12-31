@@ -911,6 +911,21 @@ def date_de_tick(ticks_ecoules: int) -> dict[str, int]:
     }
 
 
+_MOIS = (("janvier", 31), ("février", 28), ("mars", 31), ("avril", 30), ("mai", 31), ("juin", 30), ("juillet", 31),
+         ("août", 31), ("septembre", 30), ("octobre", 31), ("novembre", 30), ("décembre", 31))
+
+
+def dire_date(quand) -> str:
+    """« 12 mars 1401 », d'un tick ou d'une date servie : le calendrier du monde n'a pas d'année bissextile."""
+    date = quand if isinstance(quand, dict) else date_de_tick(quand)
+    jour = date["jour_de_l_annee"]
+    for mois, jours in _MOIS:
+        if jour <= jours:
+            return f"{jour}{'er' if jour == 1 else ''} {mois} {date['annee']}"
+        jour -= jours
+    raise ValueError(f"jour hors de l'année : {date}")
+
+
 DEFAULT_CLI_TICKS = CALENDAR_DAYS_PER_YEAR * TICK_DURATION_DAYS
 DEFAULT_CLI_SEED = 0
 

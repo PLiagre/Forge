@@ -630,7 +630,7 @@ def test_l_amorcage_sert_paris_et_ses_cinq_poses(monkeypatch):
               for grandeur, detail in bourg["grandeurs"].items() for ligne in detail["lignes"]]
     assert lignes == [
         ("commerce", "Renom (+20)", pytest.approx(0.02), "jauge du pays", None),
-        ("departs", "Concorde (-2)", pytest.approx(0.10), "jauge du pays", None),
+        ("departs", "Concorde (−2)", pytest.approx(0.10), "jauge du pays", None),
         ("natalite", "Épreuve de l'infobulle", -0.05, "événement", 60),
         ("prelevement", "Droit (+40)", pytest.approx(-0.02), "jauge du pays", None),
         ("recolte", "Moulin", 0.10, "bâtiment", None),

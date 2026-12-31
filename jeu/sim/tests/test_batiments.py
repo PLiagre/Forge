@@ -27,7 +27,7 @@ import tomllib
 import pytest
 
 import sim.constants as c
-from sim import batiments as B, engine, modificateurs as M
+from sim import batiments as B, engine, guerre as G, modificateurs as M
 from sim.intentions import IntentionRefusee, recevoir_intention
 from sim.model import (ecrire_habitants_par_metier, lire_habitants_par_metier, lire_ouvriers_du_jour,
                        lire_report_de_depart)
@@ -98,7 +98,7 @@ def test_un_batiment_qu_on_ne_peut_pas_payer_est_refuse_avec_sa_raison(depart):
     cid, maison = _paris(monde)
     avant = _octets(monde)
     refus = [
-        (_moulin(cid, maison), "grenier insuffisant : 1800 kg de grain demandés, 0 kg disponibles"),
+        (_moulin(cid, maison), f"grenier insuffisant : {G.ecrire_nombre(1800)} kg de grain demandés, 0 kg disponibles"),
         (_moulin(cid, "seigneurie-1"), "pas sur vos terres"),
         (_moulin(cid, maison) | {"nature": "cathedrale"}, "bâtiment inconnu"),
         (_moulin(cid, maison) | {"cell": True}, "cell invalide"),
@@ -579,14 +579,14 @@ def test_un_seul_grenier_paie_les_trois_et_refuse_avec_ses_chiffres(depart):
     cid, maison = _paris(monde)
     avant = _octets(monde)
     for nature, kg in (("marche", 2700), ("grange", 1200)):
-        with pytest.raises(IntentionRefusee, match=f"grenier insuffisant : {kg} kg de grain demandés, 0 kg disponibles"):
+        with pytest.raises(IntentionRefusee, match=f"grenier insuffisant : {G.ecrire_nombre(kg)} kg de grain demandés, 0 kg disponibles"):
             recevoir_intention(monde, _batir(nature, cid, maison))
     assert _octets(monde) == avant and monde.intentions_en_attente == []
     # 3 000 kg paient le moulin et la grange, pas le marché en plus.
     monde.greniers[maison][NOURRITURE] = 3000.0
     recevoir_intention(monde, _moulin(cid, maison))
     avant = _octets(monde)
-    with pytest.raises(IntentionRefusee, match="grenier insuffisant : 2700 kg de grain demandés, 1200 kg disponibles"):
+    with pytest.raises(IntentionRefusee, match=f"grenier insuffisant : {G.ecrire_nombre(2700)} kg de grain demandés, {G.ecrire_nombre(1200)} kg disponibles"):
         recevoir_intention(monde, _batir("marche", cid, maison))
     assert _octets(monde) == avant
     recevoir_intention(monde, _batir("grange", cid, maison))
@@ -960,7 +960,7 @@ def test_une_province_porte_autant_de_batiments_que_ses_places(depart):
         B.poser(monde, SAVOIE, CHAMBERY, nature)
     de_trop = ordinaires[places.de_base]
     refus = B.verifier(monde, SAVOIE, CHAMBERY, de_trop, types)
-    assert refus == f"plus de place : {places.de_base} bâtiments sur {places.de_base} ; améliorer la province en ouvre d'autres"
+    assert refus == "toutes les places de la province sont prises : l'améliorer en ouvre d'autres"
     assert B.devis(monde, SAVOIE, CHAMBERY, de_trop)["manque"] == B.LA_TERRE
     # Un bâtiment commandé prend sa place dès le dépôt.
     sauf_un = copy.deepcopy(monde)

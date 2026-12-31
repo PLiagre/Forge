@@ -17,6 +17,7 @@ from types import SimpleNamespace
 
 import sim.constants as _constantes
 from sim.model import _NoBadSpatialField
+from sim.raisons import PAS_SUR_VOS_TERRES
 
 _CHEMIN = Path(__file__).parents[1] / "data" / "consignes.toml"
 D_ABORD, RESERVE, SYNDICS = "d_abord", "reserve", "syndics"
@@ -133,7 +134,7 @@ def verifier(monde, maison, cell_id, consigne, valeur):
     if lire_cite(monde, cell_id) is None:
         return f"aucune ville dessinée dans la cellule {cell_id!r} : elle ne suit pas de consigne"
     if _bourg(monde, cell_id).maitre != maison:
-        return f"pas sur vos terres : le bourg de la cellule {cell_id} est à {_bourg(monde, cell_id).maitre!r}"
+        return PAS_SUR_VOS_TERRES
     if consigne not in CONSIGNES:
         return f"consigne inconnue : {consigne!r} ({', '.join(CONSIGNES)})"
     return _refus_de_la_valeur(charger_regles(), consigne, valeur)

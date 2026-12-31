@@ -267,8 +267,7 @@ def dire_florins(pieces) -> str:
 
 def refus_faute_de_pieces(voulues, libres) -> str:
     """Pourquoi un geste que le trésor ne paie pas est refusé, tel que le joueur le lit."""
-    from sim.guerre import ecrire_nombre
-    return f"le trésor ne suffit pas : {dire_florins(math.ceil(voulues))}, il en a {ecrire_nombre(int(max(0.0, libres)), 0)}"
+    return f"le trésor ne suffit pas : {dire_florins(math.ceil(voulues))} à payer, {dire_florins(max(0.0, libres))} dans vos coffres"
 
 
 def payer(monde, maison, pieces, ligne, cell_id, rang=0) -> float:

@@ -22,6 +22,7 @@ import functools
 import json
 
 import sim.constants as _constantes
+from sim.constants import dire_date
 from sim.guerre import ecrire_nombre
 
 NORMAL, BON, MAUVAIS, ATTENTION, SOURD, TITRE = "normal", "bon", "mauvais", "attention", "sourd", "titre"
@@ -36,8 +37,6 @@ DESTINATIONS = (UNE_PAGE, UNE_TERRE, LA_PAIX, UNE_DECISION, UN_VOLET)
 # Les volets où mène une page servie.
 VOLET_DES_ARMEES, VOLET_DE_LA_DIPLOMATIE, VOLET_DU_GOUVERNEMENT = "armees", "diplomatie", "gouvernement"
 VOLETS = (VOLET_DES_ARMEES, VOLET_DE_LA_DIPLOMATIE, VOLET_DU_GOUVERNEMENT)
-_MOIS = (("janvier", 31), ("février", 28), ("mars", 31), ("avril", 30), ("mai", 31), ("juin", 30), ("juillet", 31),
-         ("août", 31), ("septembre", 30), ("octobre", 31), ("novembre", 30), ("décembre", 31))
 _MOINS = "−"
 # Les jauges et les réserves de points ont chacune la leur, de même nom.
 _ICONES_DES_JAUGES = "BarreDuPays/"
@@ -57,17 +56,6 @@ class PageInconnue(ValueError):
 
 
 # --- Les mots -------------------------------------------------------------------------
-
-def dire_date(quand) -> str:
-    """« 12 mars 1401 », d'un tick ou d'une date servie : le calendrier du monde n'a pas d'année bissextile."""
-    date = quand if isinstance(quand, dict) else _constantes.date_de_tick(quand)
-    jour = date["jour_de_l_annee"]
-    for mois, jours in _MOIS:
-        if jour <= jours:
-            return f"{jour}{'er' if jour == 1 else ''} {mois} {date['annee']}"
-        jour -= jours
-    raise ValueError(f"jour hors de l'année : {date}")
-
 
 def dire_jours(jours) -> str:
     return f"{ecrire_nombre(jours, 0)} jour{'s' if jours > 1 else ''}"

@@ -14,6 +14,7 @@
 import copy
 import json
 import math
+from pathlib import Path
 import random
 import re
 import tomllib
@@ -1011,9 +1012,19 @@ def test_service_sert_les_guerres_et_refuse_les_gestes_d_une_autre_maison():
 _MOT_INTERDIT = re.compile(r"(?<!\w)(?:cellule|rang|ticks?)(?!\w)", re.IGNORECASE)
 _IDENTIFIANT_DE_LIEU = re.compile(r"(?<![^\W_])[0-9]+-[0-9]+(?![^\W_])")
 _NOMBRE_ECRIT = re.compile(r"(?<![^\W_])(?:[0-9]{1,3}(?:[   ][0-9]{3})+(?![0-9])|[0-9]+)(?:,[0-9]+)?")
-_UNITE = re.compile(r"[  ]?(?:kg|t|%|jours?|ans?|habitants?|foyers?|personnes?|bras|lieux?|maisons?|chantiers?"
-                    r"|km|m|points?|hommes?|paysans?)(?![^\W\d_])", re.IGNORECASE)
-_DATE_ECRITE = re.compile(r"(?<![^\W_])jour[  ]([0-9]+)[  ]de[  ]([0-9]+)", re.IGNORECASE)
+_ECRAN = Path(__file__).parents[3] / "3d/unity/Assets/ForgeLocal3D/Pont/TexteDuMonde.cs"
+_MOIS = "|".join(mois for mois, _jours in c._MOIS)
+_DATE_ECRITE = re.compile(rf"(?<![^\W_])(?:jour[  ]([0-9]+)[  ]de[  ]([0-9]+)|([0-9]+)(?:er)?[  ](?:{_MOIS})[  ]([0-9]+))", re.IGNORECASE)
+
+
+def _unites_de_l_ecran() -> str:
+    """Les unités que l'écran connaît, lues dans son code : une seule liste, la sienne."""
+    [unites] = re.findall(r'Regex Unite = new Regex\(@"\\G\[[^]]*\]\?\(\?:(.+?)\)\(\?!', _ECRAN.read_text(encoding="utf-8-sig"))
+    assert {"kg", "jours?", "florins?"} <= set(unites.split("|"))
+    return unites
+
+
+_UNITE = re.compile(rf"[  ]?(?:{_unites_de_l_ecran()})(?![^\W\d_])", re.IGNORECASE)
 
 
 def _illisible(texte, *identifiants):
@@ -1023,7 +1034,7 @@ def _illisible(texte, *identifiants):
     trouves += [m for i in identifiants if (m := re.search(rf"(?<!\w){re.escape(i)}(?!\w)", texte))]
     if trouves:
         return min(trouves, key=lambda m: m.start()).group()
-    dates = {(m.start(g), m.end(g)) for m in _DATE_ECRITE.finditer(texte) for g in (1, 2)}
+    dates = {m.span(g) for m in _DATE_ECRITE.finditer(texte) for g in range(1, 5)}
     for n in _NOMBRE_ECRIT.finditer(texte):
         if (n.start(), n.end()) not in dates and not _UNITE.match(texte, n.end()):
             return n.group()
@@ -1075,7 +1086,7 @@ def test_les_refus_de_guerre_se_lisent_au_joueur(depart):
         refus.append(_refus(depart, {"type": "declarer_guerre", "maison": maison, "cible": vise}))
     # La trêve, qui nomme le jour où elle finit, et la borne du pays, avant puis après une levée.
     refus.append(_refus(depart, {"type": "declarer_guerre", "maison": "grande-3", "cible": "grande-1"}))
-    assert refus[-1] == "une trêve vous lie à cette maison jusqu'au jour 271 de 1426"
+    assert refus[-1] == "une trêve vous lie à cette maison jusqu'au 28 septembre 1426"
     pays = _avec_caserne(depart, MOREE)
     tenus = G.hommes_du_pays_maximum(pays, MOREE, G.charger_regles())
     refus.append(_refus(pays, _levee(cid, {0: tenus + 1}, maison=MOREE, vivres=0)))
