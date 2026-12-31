@@ -3832,6 +3832,7 @@ def _lire_en_retard(ticks, alterer=False):
 
     Rend les octets du dernier jour lus par `tot`, et ceux lus par `tard` (après avoir altéré son monde
     en place si `alterer`) ; les jours d'avant sont comparés en chemin."""
+    from sim.flux import jour_courant
     from sim.service import ServeurMonde
     with ServeurMonde(("127.0.0.1", 0), 0, 0, ia=True) as tot, ServeurMonde(("127.0.0.1", 0), 0, 0, ia=True) as tard:
         cid = _preparer_occupation_service(tot)
@@ -3855,7 +3856,8 @@ def _lire_en_retard(ticks, alterer=False):
             monde.plans[cid].batiments.pop()
             grenier = next(iter(monde.greniers.values()))
             grenier[next(iter(grenier))] += 1000
-            monde.flux.jours[max(monde.flux.jours)].preleve[0] += 1
+            # Les jours clos ne s'écrivent plus (test_flux) : le monde ouvre un jour neuf.
+            jour_courant(monde).preleve[0] += 1
             monde.morts_des_armees += 1
             monde.prises.append({"tick": monde.ticks_ecoules, "cell_id": cid, "de": monde.maisons[0].id,
                                  "a": monde.maisons[1].id, "armee": 0, "rangs": [0]})
