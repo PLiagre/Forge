@@ -119,10 +119,10 @@ namespace Forge.Interface
 
         CampMontre Montrer(EngagementLu b, CampEngage c)
         {
-            string pays = e.PaysDuCamp(b, c), nom = e.NomDe(c.Maison), entier = c.Chef == null ? "Sans chef" : lireLaMaison(c.Maison)?.Chef; var couleur = Couleur(pays); bool finie = b.Issue != null, gagne = finie && b.Issue.Vainqueur == c.Numero; string role = c.Assaillant ? "Assaillant" : "Défenseur";
-            var dite = new Bulle(nom, entier).Ligne(role).Ligne("Hommes", TexteDuMonde.Nombre(c.Hommes)); if (c.Chef != null) dite.Ligne("Compétence de guerre", MotsDuPays.Entier(c.Guerre)); if (!finie) dite.Ligne("Commande", c.Commande == CampDeBataille.JOUEUR ? "vous" : "un capitaine");
+            string pays = e.PaysDuCamp(b, c), nom = e.NomDe(c.Maison), entier = c.Chef.Personne == null ? "Sans chef" : c.Chef.Nom ?? lireLaMaison(c.Maison)?.Chef; var couleur = Couleur(pays); bool finie = b.Issue != null, gagne = finie && b.Issue.Vainqueur == c.Numero; string role = c.Assaillant ? "Assaillant" : "Défenseur";
+            var dite = new Bulle(nom, entier).Ligne(role).Ligne("Hommes", TexteDuMonde.Nombre(c.Hommes)); if (c.Chef.Personne != null) dite.Ligne("Compétence de guerre", MotsDuPays.Entier(c.Chef.Guerre)); var (signeDuChef, sort, ton) = MotsDeLaGuerre.DuChef(c.Chef, finie); if (sort != null) dite.Ligne("Sur le champ", sort, ton); if (!finie) dite.Ligne("Commande", c.Commande == CampDeBataille.JOUEUR ? "vous" : "un capitaine");
             // Le nom du chef s'écrit sans son titre, que l'infobulle garde.
-            return new CampMontre { Nom = nom, Chef = entier?.Split(',')[0] ?? "", Ecu = Blasons.De(e.Armes, pays, couleur), Livree = Blasons.Livree(e.Armes, pays, couleur), Signe = finie ? gagne ? "Bataille/victoire" : "Bataille/defaite" : c.Assaillant ? "AlertesEtOrdres/attaque" : b.Assaut != null ? MotsDeLaGuerre.GARNISON : "Cabinet/ecu", Dit = finie ? gagne ? "Vainqueur" : "Vaincu" : role, Ton = finie ? gagne ? Ton.Section : Ton.Sourd : Ton.Normal, Eteint = finie && !gagne, Bulle = dite };
+            return new CampMontre { Nom = nom, Chef = entier?.Split(',')[0] ?? "", SigneDuChef = signeDuChef, Ecu = Blasons.De(e.Armes, pays, couleur), Livree = Blasons.Livree(e.Armes, pays, couleur), Signe = finie ? gagne ? "Bataille/victoire" : "Bataille/defaite" : c.Assaillant ? "AlertesEtOrdres/attaque" : b.Assaut != null ? MotsDeLaGuerre.GARNISON : "Cabinet/ecu", Dit = finie ? gagne ? "Vainqueur" : "Vaincu" : role, Ton = finie ? gagne ? Ton.Section : Ton.Sourd : Ton.Normal, Eteint = finie && !gagne, Bulle = dite };
         }
     }
 }

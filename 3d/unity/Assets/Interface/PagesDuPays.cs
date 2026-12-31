@@ -133,7 +133,7 @@ namespace Forge.Interface
 
         void Armees(Feuille f)
         {
-            if (Absente(f, e.Ordres)) return; var o = e.Ordres; f.Section("Armées", TexteDuMonde.Nombre(o.Armees.Sum(a => a.Hommes)) + " sous les armes"); foreach (var a in o.Armees) { long id = a.Identifiant; f.Rangee(NomDArmee(e, a), DArmee(e, a), () => m.Armee(id), Case.Icone(IconeDArmee(a)), Case.Libelle(NomDArmee(e, a)), Case.Valeur(TexteDuMonde.Nombre(a.Hommes), Ton.Titre, 52), Case.Valeur(Vivres(e, a), Ton.Sourd, 66)); } if (o.Armees.Count == 0) f.Note("Aucune armée levée.");
+            if (Absente(f, e.Ordres)) return; var o = e.Ordres; f.Section("Armées", TexteDuMonde.Nombre(o.Armees.Sum(a => a.Hommes)) + " sous les armes"); foreach (var a in o.Armees) { long id = a.Identifiant; var tete = a.Tete.Meneur == null ? new Case[0] : new[] { Case.Icone(MotsDeLaGuerre.CAPITAINE) }; f.Rangee(NomDArmee(e, a), DArmee(e, a), () => m.Armee(id), new[] { Case.Icone(IconeDArmee(a)), Case.Libelle(NomDArmee(e, a)) }.Concat(tete).Concat(new[] { Case.Valeur(TexteDuMonde.Nombre(a.Hommes), Ton.Titre, 52), Case.Valeur(Vivres(e, a), Ton.Sourd, 66) }).ToArray()); } if (o.Armees.Count == 0) f.Note("Aucune armée levée.");
             Lever(f, o.Levee); Batailles(f); var guerres = e.Guerres.ToList(); if (guerres.Count > 0) { f.Section("Guerres"); foreach (var g in guerres) Guerre(f, g); }
             var sieges = e.Sieges.ToList(); if (sieges.Count > 0) { f.Section("Sièges", "habitants restés"); foreach (var s in sieges) f.Jauge("AlertesEtOrdres/siege", e.NomDuLieu(s.CellId), s.Habitants > 0 ? (float)s.Restent / s.Habitants : 0, TexteDuMonde.Nombre(s.Restent), e.EstDesSiens(s.Defenseur) ? Ton.Mauvais : Ton.Normal, DuSiege(e, s), () => m.Garder(s.CellId), 62); }
         }
@@ -169,7 +169,10 @@ namespace Forge.Interface
             var (dit, ton) = Lien(e, a.Maison); return b.Ligne("Avec vous", dit, ton);
         }
         static string Vivres(EtatDuPays e, OrdresDUneArmee a) => MotsDuPays.Duree(JoursDeVivres(e, a));
-        public static Bulle DArmee(EtatDuPays e, OrdresDUneArmee a) => new Bulle(NomDArmee(e, a)).Ligne("Hommes", TexteDuMonde.Nombre(a.Hommes)).Ligne("Vivres", MotsDuPays.Masse(a.VivresKg)).Ligne("Pour", Vivres(e, a)).Ligne("Près de", e.NomDuLieu(a.CellId, a.Rang));
+        public static Bulle DArmee(EtatDuPays e, OrdresDUneArmee a)
+        {
+            var b = new Bulle(NomDArmee(e, a)); if (a.Tete.Meneur != null) b.Ligne("À sa tête", a.Tete.Meneur); return b.Ligne("Hommes", TexteDuMonde.Nombre(a.Hommes)).Ligne("Vivres", MotsDuPays.Masse(a.VivresKg)).Ligne("Pour", Vivres(e, a)).Ligne("Près de", e.NomDuLieu(a.CellId, a.Rang));
+        }
         public static string Depuis(EtatDuPays e, SiegeLu s) => TexteDuMonde.Jours(Math.Max(0, e.Tick - s.Debut));
         public static Bulle DuSiege(EtatDuPays e, SiegeLu s)
         {

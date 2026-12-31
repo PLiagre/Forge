@@ -127,7 +127,7 @@ namespace Forge.Pont
             var g = new GesteServi { Nom = Texte(o, c + ".nom"), Icone = Texte(o, c + ".icone"), Libelle = TexteOuNul(o, c + ".libelle"), Refus = TexteOuNul(o, c + ".refus"), Engage = Vrai(o, c + ".engage"), Intention = TexteOuNul(o, c + ".intention"), Vers = Vers(o, c + ".vers"), Bulle = Bulle(o, c + ".bulle") };
             return (g.Intention == null) != (g.Vers == null) ? g : throw ServiceLocal.Refus(c + ".intention", "une intention ou une destination", g.Intention);
         }
-        static BulleServie Bulle(Dictionary<string, object> r, string chemin)
+        internal static BulleServie Bulle(Dictionary<string, object> r, string chemin)
         {
             var o = Objet(r, chemin); var b = new BulleServie { Titre = Texte(o, chemin + ".titre"), Phrase = TexteOuNul(o, chemin + ".phrase") }; foreach (var (l, c) in Objets(o, chemin + ".lignes")) b.Lignes.Add(new LigneServie { Libelle = Texte(l, c + ".libelle"), Valeur = TexteOuNul(l, c + ".valeur"), Ton = Un(TONS, l, c + ".ton") }); return b;
         }

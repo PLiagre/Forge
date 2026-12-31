@@ -22,14 +22,14 @@ from sim.famille_pages import PERSONNE, ce_qu_il_vaut, competences, place_dans_s
 from sim.famille_servie import _pesee as peser_un_parti
 from sim.guerre import ecrire_nombre
 from sim.ordres_servis import dire_la_reserve
-from sim.pages import (BON, MAUVAIS, REGLAGE, SOURD, TITRE, UNE_PAGE, PageInconnue, bulle, case, compte, dire_jours, dire_signe,
-                       geste, ligne, rangee, section, signe, ton_du_signe, vers)
+from sim.pages import (BON, MAUVAIS, REGLAGE, SOURD, TITRE, UNE_PAGE, UNE_TERRE, PageInconnue, bulle, case, compte, dire_jours,
+                       dire_signe, geste, ligne, rangee, section, signe, ton_du_signe, vers)
 from sim.phrases import de
 
 CONSEIL, FAMILLE = "conseil", "famille"
 I_CONSEIL, I_LIGNEE, I_FLORINS = "Etat/conseil", "Famille/lignee", "BarreDuPays/tresor"
 _I_AGE, _I_PLACE, _I_MAL, _I_MAITRE = "Grandeurs/berceau", "Cabinet/couronne", "AlertesEtOrdres/fievre", "Cabinet/livre"
-_I_DROIT, _I_TERRE, _I_LOI, _I_ENFANTS = "BarreDuPays/droit", "Cabinet/ceder", "Etat/lois", "Famille/garcon"
+_I_DROIT, _I_TERRE, _I_LOI, _I_ENFANTS, _I_ARMEE = "BarreDuPays/droit", "Cabinet/ceder", "Etat/lois", "Famille/garcon", "Bataille/capitaine"
 # Au plus tant de noms dans une liste de la famille, tant de partis à marier, dont tant qui diraient non aujourd'hui ; une
 # page tient dans le volet.
 _NOMS_AU_PLUS, _PARTIS_AU_PLUS, _QUI_DIRAIENT_NON = 8, 10, 3
@@ -240,6 +240,9 @@ def _qui_il_est(c, m, individu) -> dict:
     if individu.mal is not None:
         mal, depuis = m.regles["maux"][individu.mal], c.depuis(individu.mal_depuis)
         rangees.append(rangee("mal", mal["nom"], case(f"depuis {dire_jours(depuis)}", MAUVAIS), icone=_I_MAL, infobulle=bulle(mal["nom"], phrase=f"{mal['dit'][:1].upper()}{mal['dit'][1:]}.")))
+    menee = next((a for a in c.monde.armees if m.famille.meneurs.get(a.identifiant) == individu.id), None)
+    if menee is not None:
+        rangees.append(rangee("armee", "Mène ses hommes", case(c.releve.lieu(menee.cell_id, menee.rang)), icone=_I_ARMEE, mene=vers(UNE_TERRE, menee.cell_id)))
     for place, tenant in _conseil.titulaires(c.monde, c.maison).items():
         if tenant.id == individu.id:
             rangees.append(rangee("conseil", "Au conseil", case(m.regles["conseil"][place]["nom"]), icone=f"Etat/{place}", mene=vers(UNE_PAGE, CONSEIL)))

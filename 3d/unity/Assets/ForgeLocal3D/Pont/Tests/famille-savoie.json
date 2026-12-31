@@ -66,6 +66,7 @@
        "conjoints": [
         "personne-vassal-3-epouse"
        ],
+       "en_campagne": null,
        "enceinte": false,
        "enfants": [
         "personne-vassal-3-enfant-2",
@@ -132,6 +133,7 @@
         "guerre": 0
        },
        "conjoints": [],
+       "en_campagne": null,
        "enceinte": false,
        "enfants": [],
        "id": "personne-plausible-10434-0",
@@ -192,6 +194,7 @@
        "conjoints": [
         "personne-catherine-geneve"
        ],
+       "en_campagne": null,
        "enceinte": false,
        "enfants": [
         "personne-marguerite-achaie",
@@ -261,6 +264,7 @@
         "guerre": 6
        },
        "conjoints": [],
+       "en_campagne": null,
        "enceinte": false,
        "enfants": [],
        "id": "personne-plausible-10447-7",
@@ -310,6 +314,7 @@
        "conjoints": [
         "personne-vassal-2-epouse"
        ],
+       "en_campagne": null,
        "enceinte": false,
        "enfants": [
         "personne-francois-challant"
@@ -368,6 +373,7 @@
         "guerre": 9
        },
        "conjoints": [],
+       "en_campagne": null,
        "enceinte": false,
        "enfants": [],
        "id": "personne-plausible-10447-2",
@@ -426,6 +432,7 @@
         "guerre": 2
        },
        "conjoints": [],
+       "en_campagne": null,
        "enceinte": false,
        "enfants": [],
        "id": "personne-plausible-10446-4",
@@ -473,6 +480,7 @@
         "guerre": 3
        },
        "conjoints": [],
+       "en_campagne": null,
        "enceinte": false,
        "enfants": [],
        "id": "personne-plausible-10434-6",
@@ -541,6 +549,7 @@
         "guerre": 5
        },
        "conjoints": [],
+       "en_campagne": null,
        "enceinte": false,
        "enfants": [],
        "id": "personne-plausible-10444-6",
@@ -601,6 +610,7 @@
        "conjoints": [
         "personne-vassal-3-epouse"
        ],
+       "en_campagne": null,
        "enceinte": false,
        "enfants": [
         "personne-vassal-3-enfant-2",
@@ -667,6 +677,7 @@
         "guerre": 0
        },
        "conjoints": [],
+       "en_campagne": null,
        "enceinte": false,
        "enfants": [],
        "id": "personne-plausible-10434-0",
@@ -725,6 +736,7 @@
         "guerre": 5
        },
        "conjoints": [],
+       "en_campagne": null,
        "enceinte": false,
        "enfants": [],
        "id": "personne-plausible-10444-0",
@@ -772,6 +784,7 @@
         "guerre": 2
        },
        "conjoints": [],
+       "en_campagne": null,
        "enceinte": false,
        "enfants": [],
        "id": "personne-plausible-10446-4",
@@ -821,6 +834,7 @@
        "conjoints": [
         "personne-catherine-geneve"
        ],
+       "en_campagne": null,
        "enceinte": false,
        "enfants": [
         "personne-marguerite-achaie",
@@ -892,6 +906,7 @@
        "conjoints": [
         "personne-vassal-2-epouse"
        ],
+       "en_campagne": null,
        "enceinte": false,
        "enfants": [
         "personne-francois-challant"
@@ -950,6 +965,7 @@
         "guerre": 6
        },
        "conjoints": [],
+       "en_campagne": null,
        "enceinte": false,
        "enfants": [],
        "id": "personne-plausible-10447-7",
@@ -1012,6 +1028,7 @@
         "guerre": 9
        },
        "conjoints": [],
+       "en_campagne": null,
        "enceinte": false,
        "enfants": [],
        "id": "personne-plausible-10447-2",
@@ -1070,6 +1087,7 @@
         "guerre": 6
        },
        "conjoints": [],
+       "en_campagne": null,
        "enceinte": false,
        "enfants": [],
        "id": "personne-plausible-10447-7",
@@ -1117,6 +1135,7 @@
         "guerre": 5
        },
        "conjoints": [],
+       "en_campagne": null,
        "enceinte": false,
        "enfants": [],
        "id": "personne-plausible-10444-0",
@@ -1164,6 +1183,7 @@
         "guerre": 5
        },
        "conjoints": [],
+       "en_campagne": null,
        "enceinte": false,
        "enfants": [],
        "id": "personne-plausible-10444-6",
@@ -1222,6 +1242,7 @@
         "guerre": 3
        },
        "conjoints": [],
+       "en_campagne": null,
        "enceinte": false,
        "enfants": [],
        "id": "personne-plausible-10434-6",
@@ -1277,6 +1298,7 @@
        "conjoints": [
         "personne-vassal-3-epouse"
        ],
+       "en_campagne": null,
        "enceinte": false,
        "enfants": [
         "personne-vassal-3-enfant-2",
@@ -1343,6 +1365,7 @@
         "guerre": 2
        },
        "conjoints": [],
+       "en_campagne": null,
        "enceinte": false,
        "enfants": [],
        "id": "personne-plausible-10446-4",
@@ -1392,6 +1415,7 @@
        "conjoints": [
         "personne-vassal-2-epouse"
        ],
+       "en_campagne": null,
        "enceinte": false,
        "enfants": [
         "personne-francois-challant"
@@ -1515,6 +1539,7 @@
      "guerre": 2
     },
     "conjoints": [],
+    "en_campagne": null,
     "enceinte": false,
     "enfants": [
      "personne-grande-12",
@@ -1581,6 +1606,7 @@
     "conjoints": [
      "personne-grande-37"
     ],
+    "en_campagne": null,
     "enceinte": false,
     "enfants": [
      "personne-grande-12",
@@ -1635,6 +1661,7 @@
      "guerre": 3
     },
     "conjoints": [],
+    "en_campagne": null,
     "enceinte": false,
     "enfants": [],
     "id": "personne-bonne-savoie",
@@ -1688,6 +1715,7 @@
     "conjoints": [
      "personne-marie-bourgogne"
     ],
+    "en_campagne": null,
     "enceinte": false,
     "enfants": [],
     "id": "personne-grande-12",
@@ -1741,6 +1769,7 @@
     "conjoints": [
      "personne-marguerite-flandre"
     ],
+    "en_campagne": null,
     "enceinte": false,
     "enfants": [
      "personne-jean-sans-peur",
@@ -1811,6 +1840,7 @@
      "guerre": 2
     },
     "conjoints": [],
+    "en_campagne": null,
     "enceinte": false,
     "enfants": [],
     "id": "personne-jeanne-savoie",
@@ -1861,6 +1891,7 @@
     "conjoints": [
      "personne-grande-27"
     ],
+    "en_campagne": null,
     "enceinte": false,
     "enfants": [
      "personne-jean-sans-peur",
@@ -1912,6 +1943,7 @@
     "conjoints": [
      "personne-grande-12"
     ],
+    "en_campagne": null,
     "enceinte": false,
     "enfants": [],
     "id": "personne-marie-bourgogne",
@@ -2001,6 +2033,7 @@
      "conjoints": [
       "personne-vassal-3-epouse"
      ],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [
       "personne-vassal-3-enfant-2",
@@ -2068,6 +2101,7 @@
      "conjoints": [
       "personne-marie-bourgogne"
      ],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-grande-12",
@@ -2123,6 +2157,7 @@
       "guerre": 5
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-plausible-10444-6",
@@ -2180,6 +2215,7 @@
       "guerre": 6
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-plausible-10447-7",
@@ -2226,6 +2262,7 @@
       "guerre": 9
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-plausible-10447-2",
@@ -2283,6 +2320,7 @@
       "guerre": 0
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-plausible-10434-0",
@@ -2342,6 +2380,7 @@
      "conjoints": [
       "personne-catherine-geneve"
      ],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [
       "personne-marguerite-achaie",
@@ -2410,6 +2449,7 @@
       "guerre": 5
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-plausible-10444-0",
@@ -2466,6 +2506,7 @@
       "guerre": 0
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-gabriele-maria",
@@ -2570,6 +2611,7 @@
       "guerre": 9
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-grande-52-enfant-4",
@@ -2646,6 +2688,7 @@
       "guerre": 6
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-etienne-simmern",
@@ -2730,6 +2773,7 @@
       "guerre": 6
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-grande-69-enfant-3",
@@ -2806,6 +2850,7 @@
       "guerre": 5
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-antoine-bourgogne",
@@ -2890,6 +2935,7 @@
       "guerre": 8
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-grande-39-enfant-5",
@@ -2971,6 +3017,7 @@
       "guerre": 3
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-gaston-foix",
@@ -3045,6 +3092,7 @@
       "guerre": 1
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-jean-neumarkt",
@@ -3129,6 +3177,7 @@
       "guerre": 0
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-grande-50-enfant-5",
@@ -3215,6 +3264,7 @@
       "guerre": 0
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-jean-foix",
@@ -3294,6 +3344,7 @@
       "guerre": 9
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-grande-39-enfant-4",
@@ -3380,6 +3431,7 @@
       "guerre": 7
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-jean-bourbon",
@@ -3464,6 +3516,7 @@
       "guerre": 2
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-grande-57-enfant-2",
@@ -3535,6 +3588,7 @@
       "guerre": 1
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-charles-tarente",
@@ -3609,6 +3663,7 @@
       "guerre": 10
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-jean-bar",
@@ -3683,6 +3738,7 @@
       "guerre": 1
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-grande-58-frere",
@@ -3764,6 +3820,7 @@
       "guerre": 5
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-grande-40-enfant-5",
@@ -3845,6 +3902,7 @@
       "guerre": 7
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-grande-52-enfant-2",
@@ -3915,6 +3973,7 @@
       "guerre": 7
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-grande-50-enfant-4",
@@ -3991,6 +4050,7 @@
       "guerre": 10
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-grande-18-enfant-3",
@@ -4077,6 +4137,7 @@
       "guerre": 1
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-david-stuart",
@@ -4161,6 +4222,7 @@
       "guerre": 9
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-louis-palatinat",
@@ -4260,6 +4322,7 @@
       "guerre": 10
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-vassal-3-enfant-3",
@@ -4344,6 +4407,7 @@
       "guerre": 8
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-grande-33",
@@ -4428,6 +4492,7 @@
       "guerre": 1
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-afonso-bragance",
@@ -4517,6 +4582,7 @@
       "guerre": 5
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-frederic-palatinat",
@@ -4606,6 +4672,7 @@
       "guerre": 4
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-edouard-bar",
@@ -4693,6 +4760,7 @@
       "guerre": 7
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-grande-11",
@@ -4772,6 +4840,7 @@
       "guerre": 3
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-grande-60-frere",
@@ -4848,6 +4917,7 @@
       "guerre": 5
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "personne-grande-46-enfant-3",
@@ -4936,6 +5006,7 @@
       "guerre": 3
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "petit:plausible-10444-6",
@@ -4998,6 +5069,7 @@
       "guerre": 7
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "petit:plausible-10447-7",
@@ -5050,6 +5122,7 @@
       "guerre": 7
      },
      "conjoints": [],
+     "en_campagne": null,
      "enceinte": false,
      "enfants": [],
      "id": "petit:plausible-10447-2",
@@ -5107,6 +5180,7 @@
    "annee": 1400,
    "jour_de_l_annee": 1
   },
+  "en_campagne": null,
   "enceinte": false,
   "enfants": [],
   "id": "personne-grande-12",

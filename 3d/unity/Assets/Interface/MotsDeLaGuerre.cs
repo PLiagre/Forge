@@ -20,6 +20,9 @@ namespace Forge.Interface
         internal static string Dans(long jours) => jours <= 1 ? "demain" : "dans " + TexteDuMonde.Jours(jours);
         static string Mot(string cle) => cle == "ete" ? "Été" : MotsDuPays.Phrase(cle.Replace('_', ' ')).TrimEnd('.');
 
+        // Un chef qui se bat à la tête de ses hommes : son signe, ce qu'il advient de lui, et le ton de ce sort. Rien pour celui qui est resté chez lui.
+        internal static (string signe, string sort, Ton ton) DuChef(ChefDeCamp chef, bool finie) => !chef.Present ? (null, null, Ton.Normal) : chef.Sort == ChefDeCamp.TUE ? ("Grandeurs/tombe", "y laisse la vie", Ton.Mauvais) : chef.Sort == ChefDeCamp.BLESSE ? ("Bataille/blesse", "une blessure", Ton.Mauvais) : finie ? (CAPITAINE, "indemne", Ton.Bon) : (CAPITAINE, "en personne", Ton.Normal);
+
         // Une maison que la carte ne nomme pas : le nom qu'elle tient de son siège ou, si elle l'a perdu, celui que son chef porte encore (« Guilhem, seigneur de Lyon »).
         public static string NomDuSeigneur(MaisonLue m) { if (m?.Nom != null) return m.Nom; int i = m?.Chef == null ? -1 : m.Chef.IndexOf(", ", StringComparison.Ordinal); return i < 0 ? null : MotsDuPays.Phrase(m.Chef.Substring(i + 2)).TrimEnd('.'); }
 

@@ -37,9 +37,12 @@ def dire_la_dot(dot, terre="une terre") -> str:
     return terre
 
 
-def dire_la_cause(cle) -> str | None:
-    """Le nom d'une cause de mort : celui du mal, sinon le texte tel quel."""
-    mal = _famille.regles_de_la_famille()["maux"].get(cle)
+def dire_la_cause(cle, sexe) -> str | None:
+    """Le nom d'une cause de mort : celui du mal, ou de `[causes]` accordé au mort, sinon le texte tel quel."""
+    regles = _famille.regles_de_la_famille()
+    mal, cause = regles["maux"].get(cle), regles["causes"].get(cle)
+    if cause is not None:
+        return cause[sexe]
     return cle if mal is None else mal["nom"]
 
 
@@ -59,7 +62,9 @@ def dire_le_fait(famille, fait) -> str:
     if sorte == _vie.MORT_NE:
         return f"{autre.nom} accouche d'un enfant mort-né."
     if sorte == _vie.MORT:
-        return f"{qui.nom} meurt : {dire_la_cause(fait['cause']).lower()}."
+        return f"{qui.nom} meurt : {dire_la_cause(fait['cause'], qui.sexe).lower()}."
+    if sorte == _vie.BLESSURE:
+        return f"{qui.nom} est {'blessée' if qui.sexe == _famille.FEMME else 'blessé'} à la bataille."
     if sorte == _vie.MAJORITE:
         return f"{qui.nom} atteint sa majorité."
     if sorte == _heritage.APANAGE:
@@ -101,6 +106,9 @@ class _Lecture:
         self.table = {p["id"]: p for p in monde.personnages}
         self.complements = {c["id"]: c for c in _famille.donnees_de_1400()["complements"]}
         self.tick = monde.ticks_ecoules
+        meneurs = self.famille.meneurs
+        self.campagnes = {meneurs[a.identifiant]: {"armee": a.identifiant, "cell_id": a.cell_id}
+                          for a in getattr(monde, "armees", ()) if a.identifiant in meneurs}
 
     def personne_connue(self, identifiant):
         individu = self.famille.personnes.get(identifiant)
@@ -192,7 +200,7 @@ class _Lecture:
         valeur, source = self._sources(p.id)
         datee = p.mort != _famille.MORT_SANS_DATE
         mort = None if p.mort is None else {"date": _famille.date_de(p.mort) if datee else None, "cause": p.cause,
-                                            "cause_nom": dire_la_cause(p.cause)}
+                                            "cause_nom": dire_la_cause(p.cause, p.sexe)}
         return {
             "id": p.id, "nom": p.nom, "maison": p.maison, "maison_nom": self.nom_de_maison(p.maison), "sexe": p.sexe,
             "vivante": p.mort is None, "age": _famille.age(p, self.tick) if datee else None,
@@ -203,7 +211,7 @@ class _Lecture:
                        for t in p.traits],
             "competences": _famille.competences(p, self.tick, self.jauges),
             "sante": self.sante(p),
-            "charge": self.charge(p), "tuteur": p.tuteur, "enceinte": p.terme is not None, "origine": p.origine,
+            "charge": self.charge(p), "en_campagne": self.campagnes.get(p.id), "tuteur": p.tuteur, "enceinte": p.terme is not None, "origine": p.origine,
             "source": source,
         }
 

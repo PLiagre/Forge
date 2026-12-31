@@ -50,6 +50,8 @@ namespace Forge.Interface
         public static string Assieger(string maison, long armee) => Intention.De("assieger", maison) + ",\"armee\":" + Intention.N(armee) + "}";
         public static string DonnerLAssaut(string maison, long armee) => Intention.De("donner_l_assaut", maison) + ",\"armee\":" + Intention.N(armee) + "}";
         public static string Renvoyer(string maison, long armee) => Intention.De("renvoyer_armee", maison) + ",\"armee\":" + Intention.N(armee) + "}";
+        // Le chef de la maison prend la tête de cette armée, ou la quitte.
+        public static string Mener(string maison, long armee, bool mene) => Intention.De("mener_l_armee", maison) + ","armee":" + Intention.N(armee) + ","mene":" + (mene ? "true" : "false") + "}";
         // Le plus d'hommes que la levée peut demander : la somme des parts des lieux, au plus les paysans libres servis.
         public static long Maximum(LeveeLue levee) => Math.Min(levee.Lieux.Sum(l => l.HommesMax), levee.Paysans);
         // `hommes` répartis dans l'ordre des lieux servis, chacun jusqu'à sa part ; les lieux qui ne donnent personne sont omis.

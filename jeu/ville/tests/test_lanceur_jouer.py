@@ -30,6 +30,9 @@ CELLULE_ABSENTE = 99999999
 CODE_DU_JEU_QUI_PLANTE = 3
 DELAI_LANCEUR_S = 180
 ECART_ENTRE_HORLOGES_S = 1.5
+# Large : le premier jour d'une partie remplit les tables du moteur et coûte dix fois un autre. La durée d'un jour se
+# juge dans la suite `chronometre`, pas ici.
+DELAI_PREMIER_JOUR_S = 30
 PAS_DE_SURVEILLANCE_S = 0.05
 DELAI_COURT_S = 0.5
 # Marge au-delà du délai court : assez large pour la CI, trop courte pour une boucle sans fin.
@@ -59,7 +62,10 @@ def port_refuse(port):
 
 # Le faux jeu embarque la même fonction `port_refuse`, recopiée par inspect :
 # le contrôle d'arrêt est unique, et sa contre-épreuve tourne pendant le jeu.
-FAUX_JEU = inspect.getsource(port_refuse) + '''
+FAUX_JEU = inspect.getsource(port_refuse) + f'''
+ECART, PAS, DELAI_PREMIER_JOUR = {ECART_ENTRE_HORLOGES_S}, {PAS_DE_SURVEILLANCE_S}, {DELAI_PREMIER_JOUR_S}
+LECTURES = {_charger("jouer", LANCEUR).LECTURES_DE_LA_CARTE}
+''' + '''
 import json, os, sys, time, urllib.error, urllib.request
 
 _, sortie, code, port, *reste = sys.argv
@@ -100,22 +106,25 @@ resultat = {"forgeCell": cellule, "statut": statut, "cell_id": lieu.get("cell_id
             "epreuve": epreuve, "arguments": sys.argv[1:]}
 if reprise is not None:
     if "-forgeCarte" in sys.argv:
-        # Comme la carte : elle a lu ses contours avant que le joueur puisse lancer le temps.
-        with urllib.request.urlopen(f"{base}/formes") as r:
-            r.read()
+        # Comme la carte : elle a tout lu avant que le joueur puisse lancer le temps, et le service ne calcule plus rien d'elle.
+        for lecture in LECTURES:
+            with urllib.request.urlopen(base + lecture) as r:
+                r.read()
     # Comme Unity à la reprise : la vitesse de la vue part au service, puis l'horloge se relit.
     requete = urllib.request.Request(f"{base}/vitesse?jours_par_seconde={reprise}", method="POST")
     with urllib.request.urlopen(requete):
         pass
-    time.sleep(ECART)
-    with urllib.request.urlopen(f"{base}/horloge") as r:
-        horloge = json.loads(r.read())
+    fin = time.monotonic() + DELAI_PREMIER_JOUR
+    while horloge["tick"] == ticks[-1] and time.monotonic() < fin:
+        time.sleep(PAS)
+        with urllib.request.urlopen(f"{base}/horloge") as r:
+            horloge = json.loads(r.read())
     ticks.append(horloge["tick"])
     resultat["jours_par_seconde_repris"] = horloge["jours_par_seconde"]
 with open(sortie, "w", encoding="utf-8") as f:
     json.dump(resultat, f)
 sys.exit(code)
-'''.replace("ECART", repr(ECART_ENTRE_HORLOGES_S))
+'''
 
 
 @pytest.fixture(autouse=True)

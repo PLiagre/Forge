@@ -451,6 +451,21 @@ namespace Forge.Interface.Tests
             var etat = PartieFigee.Etat(); var armees = PartieFigee.Armees().Armees; string Dite(string maison, bool siege) { var a = armees.First(x => x.Maison == maison && x.Siege != null == siege); var b = PagesDuPays.DeLArmee(etat, a); Assert.That(b.EnTexte, Does.Contain(TexteDuMonde.Nombre(a.Hommes))); foreach (string id in IDENTIFIANTS) Assert.That(b.EnTexte, Does.Not.Contain(id)); return b.EnTexte; }
             Assert.That(Dite(FRANCE, true), Does.StartWith("Armée de France\nAssiège Bourg-en-Bresse.").And.Contain("guerre")); Assert.That(Dite(FRANCE, false), Does.Contain("En marche vers Chambéry.")); Assert.That(Dite(SAVOIE, false), Does.Contain("Au camp, Chambéry.").And.Not.Contain("Avec vous"));
         }
+        // Le chef prend la tête d'une armée ou la quitte, du même bouton : il s'allume quand il la mène, et le monde dit avant le clic ce qu'il y apporte et ce qu'il y risque.
+        [Test] public void Le_chef_prend_la_tete_de_son_armee_et_la_quitte()
+        {
+            var etat = PartieFigee.Etat(); var a = etat.Ordres.Armees[0]; var f = Tenir(etat); bool Allume(string nom) => JugesDeLEcran.Commande(toile, nom).image.sprite == MatieresCabinet.De(Plaque.Choisi); Assert.That((a.Tete.Meneur, Allume(FicheDArmee.MENER), Offerte(FicheDArmee.RENTRER)), Is.EqualTo(((string)null, false, false)));
+            foreach (var l in a.Tete.Mener.Lignes) Assert.That(Bulle(FicheDArmee.MENER), Does.Contain(l.Libelle), l.Libelle); Assert.That(Bulle(FicheDArmee.MENER), Does.Contain("Lui succéderait")); JugesDeLEcran.Juger(toile, IDENTIFIANTS); Cliquer(FicheDArmee.MENER); Parti("mener_l_armee", ("armee", a.Identifiant), ("mene", true)); Object.DestroyImmediate(f.Cadre.gameObject);
+            // Il est à sa tête : le bouton allumé l'en retire, et la page des armées le dit.
+            var menee = AvecLArmee(x => { x["meneur"] = new Dictionary<string, object> { ["nom"] = "Amédée VIII de Savoie", ["personne"] = "personne-grande-12" }; Objet(x, "mener")["refus"] = "Amédée VIII de Savoie mène déjà cette armée"; Objet(x, "rentrer")["refus"] = null; });
+            f = Tenir(menee); Assert.That(Allume(FicheDArmee.RENTRER), Is.True); Assert.That(Offerte(FicheDArmee.MENER), Is.False); JugesDeLEcran.Juger(toile, IDENTIFIANTS); Cliquer(FicheDArmee.RENTRER); Parti("mener_l_armee", ("armee", a.Identifiant), ("mene", false)); Object.DestroyImmediate(f.Cadre.gameObject);
+            Page(menee, PagesDuPays.ARMEES); Assert.That(Bulle("Ost à Chambéry"), Does.Contain("À sa tête").And.Contain("Amédée VIII de Savoie")); JugesDeLEcran.Juger(toile, IDENTIFIANTS);
+        }
+        // Ce qui l'en empêche se lit au bouton éteint.
+        [Test] public void Un_chef_empeche_dit_pourquoi_il_ne_mene_pas()
+        {
+            Tenir(AvecLArmee(x => Objet(x, "mener")["refus"] = "Amédée VIII de Savoie n'a pas sa majorité")); Eteinte(FicheDArmee.MENER, "Amédée VIII de Savoie n'a pas sa majorité"); JugesDeLEcran.Juger(toile, IDENTIFIANTS);
+        }
         // Renvoyer une armée se confirme ; une armée que le monde n'a plus ferme sa fiche.
         [Test] public void Renvoyer_se_confirme_et_une_armee_perdue_ferme_sa_fiche()
         {

@@ -3006,8 +3006,97 @@
       10322
      ]
     },
+    "mener": {
+     "bulle": {
+      "lignes": [
+       {
+        "libelle": "Compétence de guerre",
+        "ton": "titre",
+        "valeur": null
+       },
+       {
+        "libelle": "Avec lui",
+        "ton": "bon",
+        "valeur": "9"
+       },
+       {
+        "libelle": "Sans lui",
+        "ton": "normal",
+        "valeur": "7"
+       },
+       {
+        "libelle": "À chaque bataille, au moins",
+        "ton": "titre",
+        "valeur": null
+       },
+       {
+        "libelle": "Battu",
+        "ton": "mauvais",
+        "valeur": "tué 4 % · blessé 12 %"
+       },
+       {
+        "libelle": "Vainqueur",
+        "ton": "normal",
+        "valeur": "tué 1 % · blessé 5 %"
+       },
+       {
+        "libelle": "Lui succéderait",
+        "ton": "normal",
+        "valeur": "Pierre de Savoie"
+       }
+      ],
+      "phrase": "Amédée VIII de Savoie.",
+      "titre": "Prendre la tête de l'armée"
+     },
+     "refus": null
+    },
+    "meneur": null,
     "ordre": null,
     "rang": 0,
+    "rentrer": {
+     "bulle": {
+      "lignes": [
+       {
+        "libelle": "Compétence de guerre",
+        "ton": "titre",
+        "valeur": null
+       },
+       {
+        "libelle": "Avec lui",
+        "ton": "bon",
+        "valeur": "9"
+       },
+       {
+        "libelle": "Sans lui",
+        "ton": "normal",
+        "valeur": "7"
+       },
+       {
+        "libelle": "À chaque bataille, au moins",
+        "ton": "titre",
+        "valeur": null
+       },
+       {
+        "libelle": "Battu",
+        "ton": "mauvais",
+        "valeur": "tué 4 % · blessé 12 %"
+       },
+       {
+        "libelle": "Vainqueur",
+        "ton": "normal",
+        "valeur": "tué 1 % · blessé 5 %"
+       },
+       {
+        "libelle": "Lui succéderait",
+        "ton": "normal",
+        "valeur": "Pierre de Savoie"
+       }
+      ],
+      "phrase": "Amédée VIII de Savoie.",
+      "titre": "Quitter l'armée"
+     },
+     "refus": "Amédée VIII de Savoie ne mène pas cette armée"
+    },
     "renvoyer": {
      "hommes": 1400,
      "refus": null,

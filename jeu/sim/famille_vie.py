@@ -21,6 +21,8 @@ from sim.noms import charger_noms
 from sim.peste import foyer_actif
 
 NAISSANCE, MORT, SUCCESSION, MAJORITE, MORT_NE = "naissance", "mort", "succession", "majorite", "mort_ne"
+BLESSURE = "blessure"
+TUE, BLESSE = "tue", "blesse"  # le sort d'un chef après une bataille
 FONDATEUR, LOINTAIN, ELU, FILS = "fondateur", "lointain", "elu", "fils"
 DU_JEU = "jeu"  # l'origine d'une personne que la partie a fait naître ou paraître
 # Ce qui suit le prénom d'un petit seigneur, et de son enfant tant qu'il ne l'est pas.
@@ -197,8 +199,9 @@ def _concevoir(monde, femme, regles):
     if not naissances["des"] <= age < naissances["jusqu_a"][-1]:
         return
     epoux = (famille.personnes[i] for i in femme.conjoints)
+    # Un mari à la tête de son armée n'est pas près d'elle.
     mari = next((m for m in epoux if m.sexe == _famille.HOMME and m.mort is None and m.maison == femme.maison
-                 and _famille.age(m, tick) >= naissances["age_du_pere"]), None)
+                 and m.id not in famille.meneurs.values() and _famille.age(m, tick) >= naissances["age_du_pere"]), None)
     if mari is None:
         return
     chance = (naissances["par_mois"][_tranche(naissances["jusqu_a"], age)]
@@ -337,8 +340,8 @@ def _elever(monde, identifiant, regles):
 # ---------- La mort et la succession ----------
 
 def mourir(monde, identifiant, cause):
-    """La mort d'une personne, d'un mal (`cause` en est la clé) ou d'autre chose : elle quitte ses conjoints, le conseil
-    et ses élèves ; un chef mort a son successeur. Un mort ne meurt pas deux fois."""
+    """La mort d'une personne, d'un mal (`cause` en est la clé) ou d'autre chose : elle quitte ses conjoints, le conseil,
+    ses élèves et la tête de son armée ; un chef mort a son successeur. Un mort ne meurt pas deux fois."""
     famille, tick = _famille.famille_de(monde), monde.ticks_ecoules
     defunt = famille.personnes[identifiant]
     if defunt.mort is not None:
@@ -352,6 +355,7 @@ def mourir(monde, identifiant, cause):
     for eleve in eleves:
         _famille.ecrire(famille, replace(eleve, tuteur=None))
     _conseil.quitter(famille, identifiant)
+    _famille.quitter_l_armee(famille, personne=identifiant)
     _famille.ecrire(famille, replace(defunt, mort=tick, cause=cause, conjoints=(), tuteur=None, mal=None, mal_depuis=None,
                                      terme=None, pere_attendu=None))
     maison = defunt.maison
@@ -462,6 +466,8 @@ def succeder(monde, maison):
     # Sans personne d'autre chez elle, aucun héritier à chercher. L'ordre se lit du chef mort, encore au lien.
     heritiers = _succession.ordre(monde, maison, regles_des_jauges()) if famille.membres.get(maison) else []
     famille.contestations.pop(maison, None)
+    # Qui n'est plus le chef ne mène plus d'armée.
+    _famille.quitter_l_armee(famille, personne=defunt.id)
     if not heritiers and s_eteint(monde, maison):
         heritage.rendre_l_apanage(monde, maison)
         return
@@ -486,6 +492,40 @@ def succeder(monde, maison):
     _conseil.verifier_les_sieges(monde, maison)
     if suite is not None:
         heritage.executer(monde, maison, defunt, suite)
+
+
+# ---------- À la bataille ----------
+
+def risques_a_la_bataille(chef, vaincu, part_des_pertes=0, assaut=False) -> dict:
+    """sort (`tue`, `blesse`) → la chance qu'une bataille le fasse au chef qui y mène ses hommes (`[a_l_armee]`), selon
+    l'issue, la part de ses hommes morts ou blessés, un assaut et son caractère."""
+    regles, issue = _famille.regles_de_la_famille()["a_l_armee"], "vaincu" if vaincu else "vainqueur"
+    facteur = regles["assaut"] if assaut else 1
+    for trait in ("vaillant", "craintif"):
+        facteur *= regles[trait] if trait in chef.traits else 1
+    return {sort: (regles[f"{base}_{issue}"] + regles["par_part_des_pertes"] * part_des_pertes) * facteur
+            for sort, base in ((TUE, "meurt"), (BLESSE, "blesse"))}
+
+
+def a_la_bataille(monde, identifiant, engagement, vaincu, part_des_pertes, assaut) -> str | None:
+    """Ce que la bataille de ce numéro fait au chef qui y menait son armée : `tue`, `blesse` ou rien. Le hasard est celui de
+    la famille."""
+    famille, tick = _famille.famille_de(monde), monde.ticks_ecoules
+    chef, regles = famille.personnes[identifiant], _famille.regles_de_la_famille()["a_l_armee"]
+    chances = risques_a_la_bataille(chef, vaincu, part_des_pertes, assaut)
+
+    def arrive(sort) -> bool:
+        return _tirage(monde, sort, engagement, identifiant) < chances[sort]
+
+    if arrive(TUE):
+        mourir(monde, identifiant, _famille.CAUSE_BATAILLE)
+        return TUE
+    if not arrive(BLESSE):
+        return None
+    _famille.quitter_l_armee(famille, personne=identifiant)
+    _famille.ecrire(famille, replace(chef, mal=regles["mal_de_la_blessure"], mal_depuis=tick))
+    _noter(famille, tick, BLESSURE, chef.maison, identifiant)
+    return BLESSE
 
 
 # ---------- Le jour ----------

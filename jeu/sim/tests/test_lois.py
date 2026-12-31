@@ -12,8 +12,8 @@ import tomllib
 
 import pytest
 
-from sim import (diplomatie as D, gestes_d_etat as GE, guerre as G, ia as IA, intentions as I, jauges as J, lois as L, modificateurs as M,
-                 monnaie as MO, ordres as O, ordres_ia as OI, rencontres as RE, sauvegarde, vassalite as V)
+from sim import (conseil as CS, diplomatie as D, famille as FA, gestes_d_etat as GE, guerre as G, ia as IA, intentions as I, jauges as J,
+                 lois as L, modificateurs as M, monnaie as MO, ordres as O, ordres_ia as OI, rencontres as RE, sauvegarde, vassalite as V)
 from sim.tests.test_guerre import _illisible
 from sim.tests.test_ordres import _amener, _decider, _loyaute, _privilege, _raisons, _sans_points, _tenu
 from sim.tests.test_vassalite import AN, FRANCE, GENEVE, JOUR, NICE, SAVOIE, _chef, _deposer, _jauge, _refus
@@ -191,13 +191,17 @@ def test_chaque_loi_change_ce_qu_elle_dit(riche, regles, identifiant):
         assert _loyaute(riche, ordre) - _loyaute(temoin, ordre) == pytest.approx(loi.loyaute.get(ordre, 0))
     comptes = MO.charger_regles()
     assert MO.solde_d_un_homme(riche, SAVOIE, comptes) / MO.solde_d_un_homme(temoin, SAVOIE, comptes) == pytest.approx(loi.facteurs.get(L.SOLDE, 1))
-    regles_du_combat = RE._bataille.charger_regles()
-    assert RE._competence(riche, SAVOIE, regles_du_combat) - RE._competence(temoin, SAVOIE, regles_du_combat) == pytest.approx(loi.metier)
+    assert _commande(riche) - _commande(temoin) == pytest.approx(loi.metier)
     for m in (riche, temoin):
         J.mettre_a_jour(m)
     avec, sans = (J.etat(m, SAVOIE, reglages) for m in (riche, temoin))
     assert {p: avec[p] - sans[p] for p in reglages.points} == pytest.approx({p: loi.points.get(p, 0) for p in reglages.points})
     assert {j: avec[j] - sans[j] for j in reglages.jauges} == pytest.approx({j: loi.effets.jauges.get(j, 0) for j in reglages.jauges})
+
+
+def _commande(monde, maison=SAVOIE, armees=()) -> float:
+    """La compétence de guerre de qui mènerait les hommes de cette maison au combat."""
+    return RE._commandement(monde, maison, armees, RE._bataille.charger_regles())[0]
 
 
 def test_les_taux_d_une_loi_ne_touchent_que_son_pays(riche, regles):
@@ -216,18 +220,31 @@ def test_les_taux_d_une_loi_ne_touchent_que_son_pays(riche, regles):
 
 
 def test_le_metier_des_compagnies_s_arrete_au_plus_haut(riche, regles):
-    """Un chef déjà au sommet n'y gagne rien : la compétence de guerre garde sa borne."""
-    regles_du_combat, au_plus, metier = RE._bataille.charger_regles(), RE._bataille._COMPETENCE_MAXIMALE, regles.lois["compagnies"].metier
-    chez_l_autre = RE._competence(riche, FRANCE, regles_du_combat)
+    """Un chef déjà au sommet n'y gagne rien : la compétence de guerre garde sa borne. Présent à la tête de ses hommes, ou
+    remplacé par un meilleur maréchal, c'est toujours celui qui commande que la loi sert."""
+    au_plus, metier = RE._bataille._COMPETENCE_MAXIMALE, regles.lois["compagnies"].metier
+    chef, marechal = FA.chef_de(riche, SAVOIE).id, FA.chef_de(riche, NICE).id
+    chez_l_autre, armee = _commande(riche, FRANCE), G.Armee(90, SAVOIE, CHAMBERY, 0, ((CHAMBERY, 0, 500),), 1e4, JOUR)
+    riche.famille.meneurs[armee.identifiant] = chef
+    _chef(riche, NICE, talents=(5, 5, 5), traits=(), naissance=JOUR - 30 * AN)
+    presence = FA.regles_de_la_famille()["a_l_armee"]["presence"]
 
-    def du_chef(talent):
+    def du_chef(talent, armees=()):
         _chef(riche, SAVOIE, talents=(talent, talent, talent), traits=(), naissance=JOUR - 30 * AN)
-        return RE._competence(riche, SAVOIE, regles_du_combat)
+        return _commande(riche, armees=armees)
+
+    def du_marechal():
+        CS.nommer(riche, SAVOIE, "marechal", marechal)
+        lue = du_chef(4), RE._commandement(riche, SAVOIE, (), RE._bataille.charger_regles())[1]
+        riche.famille.conseils = {}
+        return lue
 
     assert [du_chef(talent) for talent in (4, 9, 10)] == [4, 9, au_plus]
+    assert (du_chef(4, (armee,)), du_marechal()) == (4 + presence, (5, marechal))
     _donnees(riche, "montres", "compagnies")
     assert metier > 1 and [du_chef(talent) for talent in (4, 9, 10)] == [4 + metier, au_plus, au_plus]
-    assert RE._competence(riche, FRANCE, regles_du_combat) == chez_l_autre, "chez un autre prince, rien ne change"
+    assert (du_chef(4, (armee,)), du_marechal()) == (4 + presence + metier, (5 + metier, marechal))
+    assert _commande(riche, FRANCE) == chez_l_autre, "chez un autre prince, rien ne change"
 
 
 def test_la_solde_des_compagnies_se_paie_vraiment(riche, regles):

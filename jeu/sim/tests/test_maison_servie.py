@@ -20,6 +20,7 @@ from sim.pays_servis import noms_des_pays_tenus, pays_tenus
 from sim.tests.test_conseil import CHANCELIER, MARECHAL, TRESORIER, _sieges
 from sim.tests.test_famille_vie import _changer, _ne
 from sim.tests.test_mariage import AMEDEE, BONNE, MARIE, SAVOIE, _preparer
+from sim.tests.test_rencontres import _lever
 from sim.tests.test_succession import _conquerir, _partage, _poser
 from sim.tests.test_vassalite import FRANCE, GRUYERE, MILAN
 from sim.world import World
@@ -250,6 +251,17 @@ def test_ce_qu_est_un_des_siens_se_lit_sur_sa_page(monde, page):
     assert comte[f"conjoint:{MARIE}"]["cases"][0]["texte"] == "son épouse" and "enfants" not in comte
     _ne(monde, "personne-enfant", 0, pere=AMEDEE, mere=MARIE)
     assert _rangees(page("personne", AMEDEE), None)["enfants"]["cases"][0]["texte"] == "1"
+
+
+def test_le_chef_a_la_tete_de_son_armee_le_dit_et_y_mene(monde, page):
+    """Un clic sur la rangée montre où est l'armée ; revenu chez lui, elle n'y est plus."""
+    siege = next(m.cell_id for m in monde.maisons if m.id == SAVOIE)
+    armee = _lever(monde, SAVOIE, 100, (siege, 0))
+    assert "armee" not in _rangees(page("personne", AMEDEE), None)
+    monde.famille.meneurs = {armee: AMEDEE}
+    menee = _rangees(page("personne", AMEDEE), None)["armee"]
+    assert menee["cases"][0]["texte"] == "Chambéry" and menee["mene" if "mene" in menee else "vers"] == {"ou": "terre", "quoi": str(siege), "sujet": None}
+    assert "armee" not in _rangees(page("personne", BONNE), None)
 
 
 def test_un_enfant_se_confie_puis_se_reprend_d_un_clic(monde, page):

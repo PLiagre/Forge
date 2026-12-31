@@ -1,5 +1,6 @@
-"""Les décisions de la famille (`sim/decisions_servies.py`) : le mariage qu'une autre maison demande, et ce que chaque
-réponse change. Une vue dérivée : rien n'est décidé ici.
+"""Ce que l'écran dit d'une personne, et les décisions de la famille (`sim/decisions_servies.py`) : le mariage qu'une autre
+maison demande et ce que chaque réponse change, ce que le chef donne à l'armée qu'il mène et ce qu'il y risque. Une vue
+dérivée : rien n'est décidé ici.
 """
 import sim.constants as _constantes
 from sim import famille as _famille
@@ -12,8 +13,9 @@ from sim.diplomatie import EN_ATTENTE
 from sim.diplomatie_servie import I_ALLIANCE, I_NON, I_OPINION
 from sim.famille_servie import dire_la_dot
 from sim.gestes_de_la_famille import REPONDRE_A_UN_MARIAGE
+from sim.guerre import ecrire_nombre
 from sim.intentions import pieces_libres
-from sim.pages import BON, MAUVAIS, SOURD, TITRE, UNE_PAGE, bulle, case, compte, decision, geste, ligne, rangee, signe, vers
+from sim.pages import BON, MAUVAIS, SOURD, TITRE, UNE_PAGE, bulle, case, compte, decision, geste, ligne, rangee, signe, ton_du_signe, vers
 from sim.phrases import accorde, sujet
 
 _I_AGE, _I_PLACE = "Grandeurs/berceau", "Cabinet/couronne"
@@ -24,6 +26,10 @@ PERSONNE = "personne"
 # L'image de quelqu'un, d'après son sexe et selon qu'il a l'âge de gouverner.
 _VISAGES = {(_famille.HOMME, True): "Famille/homme", (_famille.FEMME, True): "Famille/femme",
             (_famille.HOMME, False): "Famille/garcon", (_famille.FEMME, False): "Famille/fille"}
+# Le chef à la tête de l'armée, ou de retour ; et ce qu'une bataille peut faire à celui qui y mène ses hommes.
+_A_LA_TETE = {True: "Prendre la tête de l'armée", False: "Quitter l'armée"}
+_SORTS = {_vie.TUE: {_famille.HOMME: "tué", _famille.FEMME: "tuée"}, _vie.BLESSE: {_famille.HOMME: "blessé", _famille.FEMME: "blessée"}}
+_POUR_CENT = 100
 _ICONES_DES_DOTS = {_mariage.FLORINS: _I_FLORINS, _mariage.GRAIN: _I_GRAIN, _mariage.TERRE: _I_TERRE}
 
 
@@ -62,6 +68,26 @@ def place_dans_sa_maison(c, individu) -> str:
             nom = regles["titres"][titre][individu.sexe]
             return f"Premier dans la succession · {nom}" if rang == 0 else f"{nom} · {rang + 1}e dans la succession"
     return "Hors de la succession"
+
+
+def a_la_tete(monde, maison, mene) -> dict:
+    """L'infobulle du geste qui met le chef à la tête d'une armée (`mene`), ou l'en retire : ce que ses hommes y gagnent, ce
+    qu'il risque au moins à chaque bataille, et qui prendrait sa place."""
+    from sim import bataille, rencontres
+
+    chef, regles, heritiers = _famille.chef_de(monde, maison), bataille.charger_regles(), _succession.ordre(monde, maison)
+
+    avec, sans = (rencontres.qui_commande(monde, maison, present, regles)[0] for present in (True, False))
+
+    def risque(vaincu) -> str:
+        return " · ".join(f"{_SORTS[sort][chef.sexe]} {ecrire_nombre(chance * _POUR_CENT, 0)} %"
+                          for sort, chance in _vie.risques_a_la_bataille(chef, vaincu).items())
+
+    return bulle(_A_LA_TETE[mene], ligne("Compétence de guerre", None, TITRE), ligne("Avec lui", ecrire_nombre(avec, 0), ton_du_signe(avec - sans)),
+                 ligne("Sans lui", ecrire_nombre(sans, 0)),
+                 ligne("À chaque bataille, au moins", None, TITRE), ligne("Battu", risque(True), MAUVAIS), ligne("Vainqueur", risque(False)),
+                 ligne("Lui succéderait", _famille.famille_de(monde).personnes[heritiers[0][0]].nom) if heritiers
+                 else ligne("Lui succéderait", "aucun des siens", MAUVAIS), phrase=f"{chef.nom}.")
 
 
 def caractere(individu):

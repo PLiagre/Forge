@@ -345,7 +345,7 @@ def test_le_fils_nomme_amedee_regne_en_amedee_ix(monde):
     assert (chef.id, chef.nom) == (fils.id, "Amédée IX de Savoie")
     assert monde.famille.regnes[SAVOIE] == {"depuis": VINGT_ANS, "titre": "fils", "avant": AMEDEE}
     assert monde.maison_du_joueur == SAVOIE
-    assert S.document_de_la_personne(monde, AMEDEE)["mort"]["cause_nom"] == "bataille"
+    assert S.document_de_la_personne(monde, AMEDEE)["mort"]["cause_nom"] == "Tué à la bataille"
     regles = J.charger_regles()
     assert J.competences(monde, SAVOIE, regles) == F.competences(chef, VINGT_ANS, regles) == {
         "gestion": 9, "diplomatie": 8, "guerre": 7}

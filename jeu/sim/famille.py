@@ -62,7 +62,7 @@ _LOIS_ATTENDUES = ("males", "ainesse", "partage", "aptitude", "election")
 _TITRES_DU_REGNE = ("fondateur", "lointain", "elu")
 _CHAMPS_DES_REGLES = ("ages", "familles_plausibles", "naissances_estimees", "mariage", "competences", "traits",
                       "conseil", "lois", "charges", "titres", "titres_du_regne", "vie", "maux", "naissances", "education",
-                      "inconnus", "poids_du_mariage", "regles_du_conseil", "succession")
+                      "inconnus", "poids_du_mariage", "regles_du_conseil", "succession", "a_l_armee", "causes")
 # Ce que pèse une demande en mariage : chaque poids qui fait une ligne a son nom, les bornes non.
 _RAISONS_D_UN_MARIAGE = ("engagement", "opinion", "rang", "epoux_chef", "epoux_heritier", "age", "dot_recue", "dot_donnee",
                          "sans_dot")
@@ -75,6 +75,13 @@ _TITRES_DU_DROIT = ("fils", "petit_enfant", "frere", "neveu", "parent", "lointai
 _CONTESTATION = ("base", "par_point", "mineur", "aptitude", "ambitieux", "loyal", "conseiller", "apanage", "au_plus")
 _PRETENDANT = ("mois_de_recettes", "florins_au_moins", "annees", "ia_terres", "ia_tresor")
 _CHANGER_LA_LOI = ("plume", "droit", "annees_de_regne", "ia_droit")
+# La table `a_l_armee` : ce qu'on risque selon l'issue, les traits qui le changent et les seuils de l'IA.
+_RISQUES_A_L_ARMEE = ("meurt_vainqueur", "meurt_vaincu", "blesse_vainqueur", "blesse_vaincu", "par_part_des_pertes")
+_TRAITS_A_L_ARMEE = ("vaillant", "craintif")
+_CHAMPS_A_L_ARMEE = ("presence", *_RISQUES_A_L_ARMEE, "assaut", *_TRAITS_A_L_ARMEE, "mal_de_la_blessure", "ia_guerre",
+                     "ia_age")
+CAUSE_BATAILLE = "bataille"  # la seule cause de mort qui n'est pas un mal
+_CAUSES = (CAUSE_BATAILLE,)
 _EFFETS_DES_TRAITS = ("mortalite", "fecondite")  # les facteurs qu'un trait peut porter
 _CHAMPS_D_UN_MAL = {"nom", "dit", "poids", "ages", "guerison", "mort", "affaiblit"}
 _CHAMPS_DES_DONNEES = {"date", "fidelite", "maisons", "femmes", "batards", "sans_famille", "liens", "unions",
@@ -162,6 +169,7 @@ class Famille:
     contestations: dict = dataclasses.field(default_factory=dict)  # maison → {pretendant, depuis}
     droits: list = dataclasses.field(default_factory=list)  # les revendications nées des siens (`sim.heritage`)
     exiles: tuple = ()  # les identifiants, triés, de qui est parti en exil chez un autre et des enfants qu'il y a
+    meneurs: dict = dataclasses.field(default_factory=dict)  # identifiant d'armée → le chef qui la mène
 
     def en_document(self) -> dict:
         document = {"personnes": {i: self.personnes[i].en_document() for i in sorted(self.personnes)},
@@ -184,6 +192,8 @@ class Famille:
             document["droits"] = [dict(droit) for droit in self.droits]
         if self.exiles:
             document["exiles"] = list(self.exiles)
+        if self.meneurs:
+            document["meneurs"] = [{"armee": armee, "personne": chef} for armee, chef in sorted(self.meneurs.items())]
         return document
 
 
@@ -199,6 +209,13 @@ def ecrire(famille, personne):
     famille.personnes[personne.id] = personne
     if personne.mort is None:
         famille.membres[personne.maison] = tuple(sorted((*famille.membres.get(personne.maison, ()), personne.id)))
+
+
+def quitter_l_armee(famille, personne=None, armee=None):
+    """La personne ne mène plus rien, l'armée n'est plus menée."""
+    for identifiant, meneur in list(famille.meneurs.items()):
+        if identifiant == armee or meneur == personne:
+            del famille.meneurs[identifiant]
 
 
 # ---------- Les règles et les données ----------
@@ -357,6 +374,25 @@ def _lire_la_succession(document):
     _exiger(_entier(loi["annees_de_regne"]), "succession.changer_la_loi.annees_de_regne")
 
 
+def _lire_a_l_armee(document):
+    """Le chef à la tête de son armée, et les causes de mort qui ne sont pas des maux."""
+    armee = document["a_l_armee"]
+    _exiger(set(armee) == set(_CHAMPS_A_L_ARMEE), f"a_l_armee.{min(set(armee) ^ set(_CHAMPS_A_L_ARMEE), default='')}")
+    for champ in _RISQUES_A_L_ARMEE:
+        _exiger(_part(armee[champ]), f"a_l_armee.{champ}")
+    for champ in ("presence", "assaut", *_TRAITS_A_L_ARMEE):
+        _exiger(_nombre(armee[champ]) and armee[champ] >= 0, f"a_l_armee.{champ}")
+    for champ in _TRAITS_A_L_ARMEE:
+        _exiger(champ in document["traits"], f"a_l_armee.{champ}")
+    _exiger(armee["mal_de_la_blessure"] in document["maux"], "a_l_armee.mal_de_la_blessure")
+    for champ in ("ia_guerre", "ia_age"):
+        _exiger(_entier(armee[champ]) and armee[champ] > 0, f"a_l_armee.{champ}")
+    causes = document["causes"]
+    _exiger(set(causes) == set(_CAUSES), f"causes.{min(set(causes) ^ set(_CAUSES), default='')}")
+    for cause, noms in causes.items():
+        _exiger(_accords(noms) and cause not in document["maux"], f"causes.{cause}")
+
+
 def lire_regles(document) -> dict:
     """Valide les règles déjà lues et les rend telles quelles."""
     _exiger(set(document) == set(_CHAMPS_DES_REGLES), "famille.toml : ses tables")
@@ -404,6 +440,7 @@ def lire_regles(document) -> dict:
     _lire_le_mariage(document)
     _lire_le_conseil(document)
     _lire_la_succession(document)
+    _lire_a_l_armee(document)
     return document
 
 
