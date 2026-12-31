@@ -13,7 +13,7 @@ import pytest
 from sim import engine
 from sim.seigneuries import charger_seigneuries
 from sim.tests.test_monde import (
-    GESTES_DE_PAIX, GESTES_ENTRE_PAYS,
+    GESTES_D_ECONOMIE, GESTES_DE_PAIX, GESTES_ENTRE_PAYS,
     _etapes_tick_dans_code, _etapes_tick_dans_modele, _verifier_meme_ordre_tick,
     lancer_service, requete_service,
 )
@@ -1452,14 +1452,15 @@ def test_base_gestes_et_refus_purs(cid, monkeypatch):
 @pytest.mark.parametrize('cid,champ_bloque,champ_libre', [(10103, 3, 2), (10322, 4, 1)])
 def test_ia_base_route_avant_depot(cid, champ_bloque, champ_libre, monkeypatch, regle):
     from copy import deepcopy
-    from sim import diplomatie_ia, programme_ia
+    from sim import diplomatie_ia, economie_ia, programme_ia
     from sim.intentions import recevoir_intention
     from sim.plan import Rue
     ia, monde, maisons = _ia_monde(monkeypatch, regle)
     maison = next(m for m in maisons if m.cell_id == cid)
     monkeypatch.setattr(ia, 'maisons_de_l_ia', lambda m: [maison])
     monkeypatch.setattr(ia, '_proposition_de_part', lambda *a: None)  # la part de grande-3 tombe au jour 30
-    monkeypatch.setattr(diplomatie_ia, 'decider', lambda *a: [])  # les pays traitent, quelles que soient leurs routes
+    for pays in (diplomatie_ia, economie_ia):  # ils traitent et ils achètent, quelles que soient leurs routes
+        monkeypatch.setattr(pays, 'decider', lambda *a: [])
 
     def viser(rang):
         # Le champ le plus plein décide de la route du programme.
@@ -1969,10 +1970,10 @@ def test_terres_ia(request, monkeypatch, regle):
         assert entrees and len({e['maison']['id'] for e in entrees}) > 0
         assert {'tracer_route', 'fixer_part', 'ouvrir_grenier'} <= {e['intention']['type'] for e in entrees}
         for e in entrees:
-            # Une institution signe de son propre nom : elle ne fait que traiter, en guerre comme en paix.
+            # Une institution signe de son propre nom : elle traite et compte, mais ne bâtit pas.
             identite = {'grande maison': 'grande-', 'seigneurie': 'seigneurie-', 'institution': ''}[e['maison']['sorte']] + str(e['maison']['id'])
             assert e['intention']['maison'] == identite
-            assert e['maison']['sorte'] != 'institution' or e['intention']['type'] in (*GESTES_DE_PAIX, *GESTES_ENTRE_PAYS)
+            assert e['maison']['sorte'] != 'institution' or e['intention']['type'] in (*GESTES_DE_PAIX, *GESTES_ENTRE_PAYS, *GESTES_D_ECONOMIE)
     def faux_de(entrees):
         faux = deepcopy(entrees)
         faux[0]['maison']['id'] = next(e['maison']['id'] for e in entrees if e['maison']['id'] != faux[0]['maison']['id'])
@@ -2452,8 +2453,8 @@ def test_ia_ordre_route_secours_part(monkeypatch, regle):
     assert types == ['tracer_route', 'ouvrir_grenier', 'fixer_part']
     ordre = [(m.sorte, m.id) for m in ia.maisons_de_l_ia(monde)]
     vues = []
-    # Ce que les pays se disent vient après, tous pays ensemble.
-    entre_pays = [p['intention']['type'] in (*GESTES_DE_PAIX, *GESTES_ENTRE_PAYS) for p in propositions]
+    # Ce que les pays se disent et ce qu'ils comptent vient après, tous pays ensemble.
+    entre_pays = [p['intention']['type'] in (*GESTES_DE_PAIX, *GESTES_ENTRE_PAYS, *GESTES_D_ECONOMIE) for p in propositions]
     assert entre_pays == sorted(entre_pays)
     for proposition in propositions[:entre_pays.count(False)]:
         maison = (proposition['maison']['sorte'], proposition['maison']['id'])

@@ -13,18 +13,21 @@ import re
 
 import pytest
 
-from sim import decisions_servies as DS, diplomatie as D, diplomatie_ia as DI, engine, guerre as G, jauges as J, monnaie as MO, pages as PG, paix as P
+from sim import (decisions_servies as DS, dette as DE, diplomatie as D, diplomatie_ia as DI, engine, guerre as G, jauges as J, monnaie as MO,
+                 pages as PG, paix as P)
+from sim.gestes_d_economie import CHAMPS
 from sim.intentions import IntentionRefusee, recevoir_intention
 from sim.noms import noms_depuis_monde
 from sim.pays_servis import noms_des_pays_tenus, pays_tenus
-from sim.tests.test_alertes import BAVIERE, BOURGOGNE, FLORENCE, FRANCE, GENES, JOUR, MILAN, SAVOIE, _appelee, _calme, _convoitee, _demande, _evenement
+from sim.tests.test_alertes import (BAVIERE, BOURGOGNE, FLORENCE, FRANCE, GENES, GENEVE, JOUR, LYON, MILAN, SAVOIE, _appelee, _calme, _convoitee, _demande,
+                                    _engagee, _evenement, _terre_offerte)
 from sim.tests.test_carte_servie import _service_local
 from sim.tests.test_monde import requete_service
 from sim.world import World
 
 ICONES = Path(__file__).parents[3] / "3d/unity/Assets/Interface/Resources/Forge/Icones"
-CASTILLE, SUISSES, GENEVE, SALUCES, SION = "grande-5", "institution-12", "grande-71", "grande-72", "institution-101"
-_IDENTIFIANT = re.compile(r"grande-|plausible-|institution-|seigneurie-|_|None|\{|nan|inf\b")
+CASTILLE, SUISSES, SALUCES, SION = "grande-5", "institution-12", "grande-72", "institution-101"
+_IDENTIFIANT = re.compile(r"grande-|plausible-|institution-|seigneurie-|_|None|\{|\bnan\b|\binf\b")
 
 
 @pytest.fixture(scope="module")
@@ -39,14 +42,17 @@ def lus(depart):
 
 def _affaire(monde):
     """La Savoie au soixantième jour, où tout arrive : la France l'attaque et propose la paix, la Castille s'est alliée à
-    elle, la Bourgogne l'appelle, Florence lui propose une alliance, Milan n'attend que son heure, une famine dure et Sion a
-    reçu un cadeau."""
+    elle, la Bourgogne l'appelle, Florence lui propose une alliance, Milan n'attend que son heure, une famine dure, Sion a
+    reçu un cadeau, Genève offre sa terre, Lyon a prêté et Milan tient en gage un lieu d'Aoste."""
     monde.guerres = [g for g in monde.guerres if g.agresseur != MILAN]
     monde.guerres = [*monde.guerres, G.Guerre(90, FRANCE, SAVOIE, JOUR - 4, monde.revendications[0].raison, ((GENES, FRANCE, JOUR - 1),))]
     monde.alliances = [*monde.alliances, D.Alliance(SAVOIE, CASTILLE, D.ALLIANCE, 12)]
     monde.propositions = [P.Proposition(0, 90, FRANCE, SAVOIE, P.Termes(P.Part(), P.Part((), 5000.0, True), 5), JOUR - 3)]
     _appelee(monde, BAVIERE)
     _demande(monde, D.ALLIANCE, FLORENCE)
+    _terre_offerte(monde)
+    monde.dettes.prets = [DE.Pret(0, SAVOIE, LYON, 3000.0, 0.08, 10, JOUR + 3000)]
+    _engagee(monde)
     _convoitee(monde, MILAN)
     _evenement(monde)
     P.poser_une_treve(monde, SAVOIE, SALUCES, 3, D.REGLE_RUPTURE, "Une trêve.")
@@ -194,8 +200,9 @@ def test_le_depot_accepte_ce_que_la_page_offre_et_refuse_ce_qu_elle_eteint(affai
         assert _deposer(affaire, g["intention"]) == attendu, g
         vus.setdefault(intention["type"], set()).add(attendu is None)
     assert set(vus) == {"envoyer_un_cadeau", "proposer_alliance", "garantir", "rompre_alliance", "appeler_aux_armes", "declarer_guerre", "fixer_impot",
-                        "tenir_la_cour", "accepter_paix", "refuser_paix", "repondre_evenement", "repondre_a_une_demande"}
-    assert {t for t, issues in vus.items() if issues == {True, False}} >= {"envoyer_un_cadeau", "proposer_alliance", "garantir", "declarer_guerre"}
+                        "tenir_la_cour", "accepter_paix", "refuser_paix", "repondre_evenement", "repondre_a_une_demande", *CHAMPS}
+    assert {t for t, issues in vus.items() if issues == {True, False}} >= {"envoyer_un_cadeau", "proposer_alliance", "garantir", "declarer_guerre",
+                                                                       "acheter_une_terre", "vendre_une_terre"}
 
 
 def test_quitter_la_guerre_d_un_allie_s_offre_a_qui_la_suit_et_la_paix_a_qui_la_mene(depart, lus):
@@ -268,8 +275,8 @@ def test_les_affaires_rassemblent_ce_qui_se_passe(affaire, lus):
     assert [s["titre"] for s in page["sections"]] == ["À répondre", "Guerres", "Vos alliés et vos guerres", "Qui vous convoite", "Alliances et garanties", "Trêves",
                                                       "Vos demandes"]
     lu = {s["titre"]: [(r["nom"], [c["texte"] for c in r["cases"]]) for r in s["rangees"]] for s in page["sections"]}
-    assert [nom for nom, _cases in lu["À répondre"]] == ["Bourgogne", "Florence", "France"]
-    assert [r["vers"]["quoi"] for r in page["sections"][0]["rangees"]] == ["demande:0", "demande:1", "offre:0"]
+    assert [nom for nom, _cases in lu["À répondre"]] == ["Bourgogne", "Florence", "Comté de Genève", "France"]
+    assert [r["vers"]["quoi"] for r in page["sections"][0]["rangees"]] == ["demande:0", "demande:1", "demande:2", "offre:0"]
     lecture = D.Lecture(affaire)
     (guerre,) = lu["Guerres"]
     assert guerre == ("France", [f"{G.ecrire_nombre(lecture.hommes(SAVOIE), 0)} contre {G.ecrire_nombre(lecture.hommes(FRANCE) + lecture.hommes(GENES), 0)}"])
@@ -285,7 +292,7 @@ def test_les_affaires_rassemblent_ce_qui_se_passe(affaire, lus):
 
 def test_chaque_chose_a_trancher_a_sa_decision_la_plus_pressee_devant(affaire, lus):
     decisions = _decisions(affaire, lus)
-    assert set(decisions) == {"guerre:90", "demande:0", "demande:1", "offre:0", f"evenement:famine:{JOUR}"}
+    assert set(decisions) == {"guerre:90", "demande:0", "demande:1", "demande:2", "offre:0", f"evenement:famine:{JOUR}"}
     assert [d["jours"] for d in decisions.values()] == sorted(d["jours"] for d in decisions.values())
     mots = []
     for d in decisions.values():

@@ -948,19 +948,22 @@ def jours_de_faim_avant_la_chute(monde, cell_id, regles) -> int:
     return math.ceil(regles.jours_de_faim_avant_la_chute * _modificateurs.facteur(monde, GRANDEUR_SIEGE, cell_id, 0))
 
 
-def transmettre(monde, cell_id, ancien, maison) -> list:
-    """Les lieux de la cellule que tenait `ancien` passent à `maison`, avec leurs routes et ses bâtiments de
-    province ; la ville et ses consignes ne se remettent que si le bourg change de main. Rend leurs rangs."""
+def transmettre(monde, cell_id, ancien, maison, rangs=None) -> list:
+    """Les lieux de la cellule que tenait `ancien` (tous, ou ceux de ces `rangs`) passent à `maison`, avec leurs routes ;
+    ses bâtiments de province et la ville, avec ses consignes, ne suivent que s'il n'y garde rien ou que le bourg change
+    de main. Rend leurs rangs."""
     from sim.convois import changer_de_maitre
     cellule = monde.cells[cell_id]
-    avec_le_bourg = _bourg(cellule).maitre == ancien
-    rangs = [lieu.rang for lieu in sorted(cellule.lieux, key=lambda l: l.rang) if lieu.maitre == ancien]
+    siens = [lieu.rang for lieu in sorted(cellule.lieux, key=lambda l: l.rang) if lieu.maitre == ancien]
+    rangs = siens if rangs is None else [rang for rang in siens if rang in rangs]
+    avec_le_bourg = 0 in rangs
     for rang in rangs:
         ecrire_maitre(cellule.lieux[rang], maison)
     changer_de_maitre(monde, cell_id, rangs, maison)
     # Les bâtiments et chantiers de province de l'ancien maître dans la cellule passent au nouveau.
-    monde.batiments_de_province = [replace(b, maison=maison) if b.cell_id == cell_id and b.maison == ancien
-                                   else b for b in monde.batiments_de_province]
+    if avec_le_bourg or rangs == siens:
+        monde.batiments_de_province = [replace(b, maison=maison) if b.cell_id == cell_id and b.maison == ancien
+                                       else b for b in monde.batiments_de_province]
     if avec_le_bourg:
         from sim.cite import changer_de_maitre as remettre_la_cite
         from sim.consignes import oublier

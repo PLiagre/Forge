@@ -32,8 +32,8 @@ namespace Forge.Pont
     public sealed class ClientAlertes : IDisposable
     {
         // Les sortes servies : chacune a son icône dans le cabinet.
-        public static readonly IReadOnlyList<string> SORTES = new[] { "siege", "attaque", "bataille", "peste", "famine", "fievre", "incendie", "guerre", "appel", "perte", "defaite", "evenement", "menace", "vivres", "grenier", "reserve", "chantier",
-            "pacte", "offre", "rupture", "paix", "hommage", "alliance", "cadeau", "victoire", "prise", "acheve" };
+        public static readonly IReadOnlyList<string> SORTES = new[] { "siege", "attaque", "bataille", "peste", "famine", "fievre", "incendie", "guerre", "appel", "perte", "defaite", "evenement", "menace", "vivres", "grenier", "reserve", "chantier", "dette", "route_perdue",
+            "pacte", "offre", "rupture", "paix", "hommage", "terre", "alliance", "cadeau", "victoire", "prise", "acheve", "route_gagnee" };
         readonly ServiceLocal service;
         public ClientAlertes(int port, TimeSpan delai) { service = new ServiceLocal(port, delai, "alertes : "); }
         public void Dispose() => service.Dispose();

@@ -155,6 +155,37 @@ namespace Forge.Interface
         }
     }
 
+    // Ce qui traverse chaque terre servie (`/commerce`) en un mois, en milliers de florins de marchandises : des paliers fixes (`BORNES`), du papier d'une terre que les
+    // marchands évitent au cuivre sombre d'un grand carrefour, les mêmes d'une lecture à l'autre. Les routes elles-mêmes se dessinent par-dessus (`RoutesDesMarchands`).
+    public sealed class CommerceDesTerres
+    {
+        public static readonly IReadOnlyList<double> BORNES = new[] { 2d, 5, 10, 20, 40 };
+        public const double MILLE = 1000; public const string UNITE = "milliers de florins";
+        public static readonly Color CLAIRE = SocleInterface.Couleur("papier"), FONCEE = Color.Lerp(SocleInterface.Couleur("cuivre"), SocleInterface.Couleur("encre"), .35f); // un cuivre : ni le bleu de la mer, ni l'or des routes
+        public static readonly IReadOnlyList<Color> PALIERS = EchelleDuMode.Pas(CLAIRE, FONCEE, BORNES.Count + 1);
+        static readonly System.Globalization.CultureInfo Fr = System.Globalization.CultureInfo.GetCultureInfo("fr-FR");
+        public CommerceLu Lu { get; }
+        public CommerceDesTerres(CommerceLu lu) { Lu = lu ?? throw new ArgumentException("commerce non lu"); TexteDuMonde.Date(lu.Date); }
+        public bool Sert(long cellId) => Lu.Terre(cellId) != null;
+        TerreDuCommerce De(long cellId) => Lu.Terre(cellId) ?? throw new ArgumentException("Commerce absent du territoire " + cellId);
+        // Le palier de la terre, de 0 (moins de 2 000 florins par mois) au dernier (dès 40 000).
+        public int Palier(long cellId) => EchelleDuMode.Palier(De(cellId).Florins / MILLE, BORNES);
+        public Color Teinte(long cellId) => PALIERS[Palier(cellId)];
+        public EchelleDuMode Echelle => EchelleDuMode.EnPaliers(PALIERS, BORNES.Select(b => b.ToString("0", Fr)).ToArray(), UNITE);
+        static string Routes(long n) => n == 0 ? "aucune" : TexteDuMonde.Nombre(n);
+        public void Dire(Bulle b)
+        {
+            b.Ligne("Route dorée", "vous laisse un péage").Ligne("Route brune", "passe ailleurs").Ligne("Tirets", "par mer");
+            b.Ligne("Foires", TexteDuMonde.Nombre(Lu.Terres.Count(t => t.Foire != null))).Ligne("Relevé au", TexteDuMonde.Date(Lu.Date));
+        }
+        // Ce qui passe sur une terre, le péage qu'on y prend, et ce que son marché fait payer le grain.
+        public void Dire(Bulle b, long cellId)
+        {
+            if (!(Lu.Terre(cellId) is TerreDuCommerce t)) return; if (t.Routes > 0) b.Ligne("Marchandises", TexteDuMonde.Nombre((long)Math.Round(t.Florins)) + " florins par mois").Ligne("Routes", Routes(t.Routes)); else b.Ligne("Marchandises", "aucune route", Ton.Sourd);
+            b.Ligne("Péage", t.Peage + ", " + MotsDuPays.Part(t.PartDuPeage)); if (t.PrixDuGrain is double prix) b.Ligne("Grain", prix.ToString("0.0", Fr) + " florins la tonne"); if (t.Foire != null) b.Ligne("Foire", "ouverte", Ton.Bon);
+        }
+    }
+
     // Les guerres servies (`/guerres`) : les pays de l'agresseur et du défenseur de chacune, chaque maison ramenée au pays
     // des terres dont elle tient le bourg, et les terres qu'une armée assiège. Rien n'est déduit : un pays est en guerre
     // parce qu'une guerre servie le nomme.
@@ -200,12 +231,13 @@ namespace Forge.Interface
         }
     }
 
-    public enum ModeDeCarte { Politique, Relief, Population, Vivres, Guerres }
+    // Dans l'ordre de leurs boutons.
+    public enum ModeDeCarte { Politique, Relief, Population, Vivres, Commerce, Guerres }
 
     // Ce qu'un mode lit pour se peindre, lu d'un coup avant qu'un seul lieu change de couleur : une donnée qui manque lève une
     // `ArgumentException` qui la nomme, et le mode le dit au lieu de peindre. Les terres lues portent les pays, en Politique
-    // comme dans les autres modes ; nulles, les pays ne sont pas lus. Population et Vivres se lisent lieu par lieu (`/lieux`) ;
-    // la carte politique peint chaque lieu au pigment de son pays, en alerte (`alertes`) ou non : l'alerte se marque à part.
+    // comme dans les autres modes ; nulles, les pays ne sont pas lus. Population et Vivres se lisent lieu par lieu (`/lieux`),
+    // Commerce terre par terre (`/commerce`) ; la carte politique peint chaque lieu au pigment de son pays, en alerte (`alertes`) ou non : l'alerte se marque à part.
     public sealed class LectureDuMode
     {
         public ModeDeCarte Mode { get; }
@@ -213,24 +245,26 @@ namespace Forge.Interface
         public RepartitionHabitants Population { get; }
         public ReliefDesTerres Relief { get; }
         public VivresDesLieux Vivres { get; }
+        public CommerceDesTerres Commerce { get; }
         public BelligerantsDesPays Guerres { get; }
         readonly HashSet<(long, long)> alertes;
         public LectureDuMode(ModeDeCarte mode, LieuxLus lieux, CarteLue carte, TerresDeLaCarte terres, GuerresLues guerres, IEnumerable<(long cell, long rang)> alertes = null,
-            string absenceDesLieux = null, string absenceDesTerres = null, string absenceDesGuerres = null)
+            string absenceDesLieux = null, string absenceDesTerres = null, string absenceDesGuerres = null, CommerceLu commerce = null, string absenceDuCommerce = null)
         {
             Mode = mode; Terres = terres; this.alertes = new HashSet<(long, long)>(alertes ?? new (long, long)[0]);
             if ((mode == ModeDeCarte.Population || mode == ModeDeCarte.Vivres) && lieux == null) throw new ArgumentException(absenceDesLieux ?? "lieux en lecture");
             if (mode == ModeDeCarte.Population) Population = new RepartitionHabitants(lieux);
             else if (mode == ModeDeCarte.Relief) Relief = new ReliefDesTerres(carte);
             else if (mode == ModeDeCarte.Vivres) Vivres = new VivresDesLieux(lieux);
+            else if (mode == ModeDeCarte.Commerce) Commerce = new CommerceDesTerres(commerce ?? throw new ArgumentException(absenceDuCommerce ?? "commerce en lecture"));
             else if (mode == ModeDeCarte.Guerres) Guerres = new BelligerantsDesPays(guerres, terres, absenceDesGuerres, absenceDesTerres);
         }
-        public static LectureDuMode Lire(ModeDeCarte mode, Lecture<LieuxLus> lieux, CarteLue carte, CarteDeLaGuerre guerre, IEnumerable<(long cell, long rang)> alertes = null) =>
-            new LectureDuMode(mode, lieux != null && lieux.Presente ? lieux.Donnees : null, carte, guerre?.Terres, guerre?.Guerres, alertes, lieux?.Absence, guerre?.AbsenceDesTerres, guerre?.AbsenceDesGuerres);
+        public static LectureDuMode Lire(ModeDeCarte mode, Lecture<LieuxLus> lieux, CarteLue carte, CarteDeLaGuerre guerre, IEnumerable<(long cell, long rang)> alertes = null, Lecture<CommerceLu> commerce = null) =>
+            new LectureDuMode(mode, lieux != null && lieux.Presente ? lieux.Donnees : null, carte, guerre?.Terres, guerre?.Guerres, alertes, lieux?.Absence, guerre?.AbsenceDesTerres, guerre?.AbsenceDesGuerres, commerce != null && commerce.Presente ? commerce.Donnees : null, commerce?.Absence);
         // Le mode couvre-t-il ce lieu : sinon, l'exception qui le dit.
         public void Valider(long cellId, long rang)
         {
-            if (Population != null && !Population.Sert(cellId, rang) || Vivres != null && !Vivres.Sert(cellId, rang)) throw new ArgumentException("Lieu " + rang + " du territoire " + cellId + " non servi");
+            if (Population != null && !Population.Sert(cellId, rang) || Vivres != null && !Vivres.Sert(cellId, rang) || Commerce != null && !Commerce.Sert(cellId)) throw new ArgumentException("Lieu " + rang + " du territoire " + cellId + " non servi");
             if (Relief != null) Relief.ClasseDe(cellId);
         }
         public bool EnAlerte(long cellId, long rang) => alertes.Contains((cellId, rang));
@@ -239,10 +273,11 @@ namespace Forge.Interface
         public Color Teinte(long cellId, long rang, string pays, Color pigment) => Mode == ModeDeCarte.Relief ? Relief.Teinte(cellId)
             : Mode == ModeDeCarte.Population ? Population.Teinte(cellId, rang)
             : Mode == ModeDeCarte.Vivres ? Vivres.Teinte(cellId, rang)
+            : Mode == ModeDeCarte.Commerce ? Commerce.Teinte(cellId)
             : Mode == ModeDeCarte.Guerres ? Guerres.Teinte(cellId, pays, pigment)
             : pigment;
         // L'échelle de la légende ; nulle quand il n'y a rien à échelonner : les pays, qui se nomment sur la carte, ou aucune armée en campagne.
-        public EchelleDuMode Echelle => Relief?.Echelle ?? Population?.Echelle ?? Vivres?.Echelle ?? Guerres?.Echelle;
+        public EchelleDuMode Echelle => Relief?.Echelle ?? Population?.Echelle ?? Vivres?.Echelle ?? Commerce?.Echelle ?? Guerres?.Echelle;
         // Ce que la légende écrit quand elle n'a pas d'échelle ; nul : elle ne se montre pas.
         public string Message => Mode == ModeDeCarte.Politique ? (Terres == null ? CalquesCarte.PAYS_NON_LUS : null) : Echelle == null ? BelligerantsDesPays.AUCUNE_ARMEE : null;
         // Ce que les données du mode disent d'un lieu ; rien en Politique, dont le pays se nomme déjà, ni d'un lieu que le mode n'a pas lu.
@@ -251,13 +286,27 @@ namespace Forge.Interface
             if (Population != null && Population.Sert(cellId, rang)) b.Ligne("Densité", RepartitionHabitants.Densite(Population.DensiteDe(cellId, rang)));
             if (Relief?.NomDe(cellId) is string relief) b.Ligne("Relief", relief);
             if (Vivres != null && Vivres.Sert(cellId, rang)) b.Ligne("À manger pour", MotsDuPays.Duree(Vivres.JoursDe(cellId, rang)));
-            Guerres?.Dire(b, cellId, Terres?.PaysDuLieu(cellId, rang));
+            Commerce?.Dire(b, cellId); Guerres?.Dire(b, cellId, Terres?.PaysDuLieu(cellId, rang));
         }
         // Ce que les données du mode disent, ligne à ligne.
         public void Dire(Bulle b)
         {
-            Relief?.Dire(b); Population?.Dire(b); Vivres?.Dire(b); Guerres?.Dire(b); if (Mode != ModeDeCarte.Politique) return; b.Ligne("Flèche", "plus de départs que d'arrivées");
+            Relief?.Dire(b); Population?.Dire(b); Vivres?.Dire(b); Commerce?.Dire(b); Guerres?.Dire(b); if (Mode != ModeDeCarte.Politique) return; b.Ligne("Flèche", "plus de départs que d'arrivées");
             if (Terres != null) foreach (string e in Terres.Pays.Select(p => p.Ensemble).Where(e => e != null).Distinct().OrderBy(e => e, StringComparer.Ordinal)) b.Ligne("Liseré " + SocleInterface.MotDuLisere(e), e);
+        }
+    }
+
+    // Une lecture du monde reprise hors du fil principal toutes les `periode` secondes, tant qu'un mode la demande. `Lue` : la dernière rendue, ou ce qui l'empêche ; nulle avant.
+    public sealed class LectureReprise<T> where T : class
+    {
+        readonly string nom; readonly double periode; System.Threading.Tasks.Task<Lecture<T>> vol; double prochaine;
+        public LectureReprise(string nom, double periode) { this.nom = nom; this.periode = periode; }
+        public Lecture<T> Lue { get; private set; }
+        public bool EnVol => vol != null && !vol.IsCompleted;
+        public void Pas(double t, bool voulue, Func<Lecture<T>> lire)
+        {
+            if (vol != null && vol.IsCompleted) { var fini = vol; vol = null; Lue = fini.IsFaulted ? Lecture<T>.Absent(nom + " : " + fini.Exception.GetBaseException().Message) : fini.Result ?? Lecture<T>.Absent(nom + " : aucune réponse"); }
+            if (vol != null || !voulue || t < prochaine) return; prochaine = t + periode; vol = System.Threading.Tasks.Task.Run(lire);
         }
     }
 
@@ -270,7 +319,7 @@ namespace Forge.Interface
         public const string PAYS_NON_LUS = "Pays en lecture…"; public const float FORCE_DU_LISERE = .55f;
         // Le jeton de ce que le joueur a choisi sur la carte : la terre gardée, le pays montré à l'accueil. L'or y dirait un liseré, celui du Saint-Empire.
         public const string MARQUE = "titre";
-        // Les lieux servis se relisent toutes les `PERIODE_DES_LIEUX_S` tant que Population ou Vivres est montré.
+        // Les lieux servis se relisent toutes les `PERIODE_DES_LIEUX_S` tant que Population ou Vivres est montré, et le commerce tant que son mode l'est.
         public const float PERIODE_DES_LIEUX_S = 2f;
         // Le corps, en pixels sur un écran de 1080 de haut, d'un nom de ville et du nombre d'une armée : le même à toute
         // distance, jamais sous `POINTS_MIN`. Autour de l'encre, un liseré au papier du socle, large de `LISERE_PX`.
@@ -280,9 +329,11 @@ namespace Forge.Interface
         Dictionary<long, Color> maisons; // la couleur de la maison de chaque terre dessinée, relevée une fois à la pose, jamais relue sur le terrain reteint
         Dictionary<long, string> departs; // le rattachement de chaque terre à la pose, relevé avec sa couleur : celui qui revient quand les pays ne sont pas lus
         Dictionary<long, long[]> rangsDesLieux; // les rangs des lieux que le terrain dessine, par terre
-        // Les lieux servis, la lecture en vol, et la prochaine ; nulles tant qu'aucune n'a rendu.
-        public Func<Lecture<LieuxLus>> LecteurDesLieux; public bool LieuxEnVol => volDesLieux != null && !volDesLieux.IsCompleted; public Lecture<LieuxLus> LieuxLus { get; private set; }
-        System.Threading.Tasks.Task<Lecture<LieuxLus>> volDesLieux; double prochaineDesLieux; Lecture<LieuxLus> lieuxPeints; int alertesPeintes = -1;
+        // Les lieux servis ; nuls tant qu'aucune lecture n'a rendu. Le commerce de même, dont la maison du joueur (`Joueur`) dit quelles routes lui laissent un péage.
+        readonly LectureReprise<LieuxLus> lectureDesLieux = new LectureReprise<LieuxLus>("lieux", PERIODE_DES_LIEUX_S); readonly LectureReprise<CommerceLu> lectureDuCommerce = new LectureReprise<CommerceLu>("commerce", PERIODE_DES_LIEUX_S);
+        public Func<Lecture<LieuxLus>> LecteurDesLieux; public bool LieuxEnVol => lectureDesLieux.EnVol; public Lecture<LieuxLus> LieuxLus => lectureDesLieux.Lue;
+        public Func<string, Lecture<CommerceLu>> LecteurDuCommerce; public Func<string> Joueur; public bool CommerceEnVol => lectureDuCommerce.EnVol; public Lecture<CommerceLu> CommerceLu => lectureDuCommerce.Lue;
+        Lecture<LieuxLus> lieuxPeints; Lecture<CommerceLu> commercePeint; int alertesPeintes = -1;
         // Un texte posé sur la carte : ce qu'il dit, relevé une fois, ce qui le dessine, et l'étiquette d'écran qui le montre.
         sealed class TextePose { public TextMesh Nom; public Transform Place; public GameObject Objet; public MeshRenderer Rendu; public string Dit; public bool Capitale; public Text Etiquette; public int Points; public float Largeur; }
         TextePose[] noms;
@@ -297,11 +348,13 @@ namespace Forge.Interface
         public ModeDeCarte Mode { get; private set; }
         // Les batailles du monde, au-dessus des armées et avant tout nom.
         public SignesDeBataille Batailles { get; } = new SignesDeBataille();
+        // Les routes des marchands et leurs foires, en mode Commerce seulement.
+        public RoutesDesMarchands Routes { get; private set; } public SignesDesFoires Foires { get; } = new SignesDesFoires();
         public LegendeDeCarte Legende { get; private set; }
 
-        public void Initialiser(CarteDessinee carte, Transform toile) { this.carte = carte; Legende = new LegendeDeCarte(toile, Choisir, Dire); }
+        public void Initialiser(CarteDessinee carte, Transform toile) { this.carte = carte; Routes = new RoutesDesMarchands(carte); Legende = new LegendeDeCarte(toile, Choisir, Dire); }
         public void Brancher(LieuxDeCarte lieux, FlechesDeCarte fleches, CarteDeLaGuerre guerre = null, AtlasDeCarte atlas = null, VillesDeCarte villes = null) { this.lieux = lieux; this.fleches = fleches; this.guerre = guerre; this.atlas = atlas; villesDeCarte = villes; }
-        void OnDestroy() => Legende?.Detruire();
+        void OnDestroy() { Legende?.Detruire(); Routes?.Detruire(); }
         // Montre un autre mode. Un clic ne lit rien : la carte se repeint à l'image suivante.
         public void Choisir(ModeDeCarte mode) { if (mode == Mode) return; Mode = mode; changement = true; Legende.Tenir(mode); }
 
@@ -313,7 +366,7 @@ namespace Forge.Interface
 
         // Ce qu'un mode montre, en une phrase courte.
         public static Bulle DuMode(ModeDeCarte mode) => new Bulle(mode.ToString(), mode == ModeDeCarte.Politique ? "Le pays de chaque terre." : mode == ModeDeCarte.Relief ? "L'altitude du terrain." : mode == ModeDeCarte.Population ? "Les habitants par km²."
-            : mode == ModeDeCarte.Vivres ? "Les mois de grain qui restent à chaque lieu." : "Les pays en guerre et les terres assiégées.");
+            : mode == ModeDeCarte.Vivres ? "Les mois de grain qui restent à chaque lieu." : mode == ModeDeCarte.Commerce ? "Les marchandises qui passent en un mois." : "Les pays en guerre et les terres assiégées.");
         // Ce qu'un mode dit au survol : ce qu'il montre, puis, quand il se montre, ce que ses données disent et ce qui n'a pas été lu.
         public Bulle Dire(ModeDeCarte mode)
         {
@@ -325,31 +378,30 @@ namespace Forge.Interface
         // Ce que le mode montré dit de ce lieu, ajouté à son infobulle ; `Version` change quand il a autre chose à en dire.
         public void Completer(Bulle b, long cellule, long rang) => peinte?.Dire(b, cellule, rang);
         public int Version { get; private set; }
-        // Les lieux servis, relus hors du fil principal tant que Population ou Vivres est montré.
-        void LireLesLieux(double t)
+        // Ce que le mode montré lit du monde.
+        void LireLeMode(double t)
         {
-            if (volDesLieux != null && volDesLieux.IsCompleted)
-            {
-                var fini = volDesLieux; volDesLieux = null;
-                LieuxLus = fini.IsFaulted ? Lecture<LieuxLus>.Absent("lieux : " + fini.Exception.GetBaseException().Message) : fini.Result ?? Lecture<LieuxLus>.Absent("lieux : aucune réponse");
-            }
-            if (volDesLieux != null || !(Mode == ModeDeCarte.Population || Mode == ModeDeCarte.Vivres) || t < prochaineDesLieux) return;
-            prochaineDesLieux = t + PERIODE_DES_LIEUX_S; var lire = LecteurDesLieux ?? LireDuService; volDesLieux = System.Threading.Tasks.Task.Run(lire);
+            lectureDesLieux.Pas(t, Mode == ModeDeCarte.Population || Mode == ModeDeCarte.Vivres, LecteurDesLieux ?? (lireLesLieux ??= LireDuService));
+            maisonDuCommerce = Joueur?.Invoke(); lectureDuCommerce.Pas(t, Mode == ModeDeCarte.Commerce, lireLeCommerce ??= LireLeCommerceDuJoueur);
         }
+        // Les lectures gardent leur fonction d'une image à l'autre ; celle du commerce lit la maison du jour quand elle part.
+        Func<Lecture<LieuxLus>> lireLesLieux; Func<Lecture<CommerceLu>> lireLeCommerce; volatile string maisonDuCommerce;
+        Lecture<CommerceLu> LireLeCommerceDuJoueur() { string maison = maisonDuCommerce; return LecteurDuCommerce != null ? LecteurDuCommerce(maison) : LireLeCommerce(maison); }
         Lecture<LieuxLus> LireDuService() { using (var client = new ClientLieux(carte.port, ClientLieux.DelaiMinimal)) return client.Lire(); }
+        Lecture<CommerceLu> LireLeCommerce(string maison) { using (var client = new ClientCommerce(carte.port, ClientLieux.DelaiMinimal)) return client.Lire(maison); }
         void LateUpdate()
         {
             if (Legende == null || carte.CellulesPosees == 0) return;
             EspacerLesNoms();
             // La terre gardée est cernée d'ivoire, quelle que soit la couleur demandée : le rouge ne dit qu'un danger.
             if (carte.Marquee is long marquee) carte.Marquer(marquee, SocleInterface.Couleur(MARQUE));
-            LireLesLieux(Time.realtimeSinceStartupAsDouble);
-            // Le mode Guerres repeint aussi quand de nouvelles guerres sont lues : elles changent sans que les pays changent. Population et Vivres
-            // repeignent à chaque lecture des lieux, la carte politique quand les alertes changent. Après une faute, rien ne se repeint tant que rien ne bouge.
+            LireLeMode(Time.realtimeSinceStartupAsDouble);
+            // Le mode Guerres repeint aussi quand de nouvelles guerres sont lues : elles changent sans que les pays changent. Population, Vivres et Commerce
+            // repeignent à chaque lecture de ce qu'ils montrent, la carte politique quand les alertes changent. Après une faute, rien ne se repeint tant que rien ne bouge.
             int version = guerre != null ? guerre.Version : -1, coloriage = guerre != null ? guerre.Coloriage : -1; GuerresLues guerres = Mode == ModeDeCarte.Guerres ? guerre?.Guerres : null;
-            var lieuxLus = Mode == ModeDeCarte.Population || Mode == ModeDeCarte.Vivres ? LieuxLus : null; int alertes = Mode == ModeDeCarte.Politique && lieux != null ? lieux.VersionDesAlertes : -1;
-            if (!changement && ReferenceEquals(lieuxLus, lieuxPeints) && alertes == alertesPeintes && version == versionDesPays && coloriage == coloriageDesPays && ReferenceEquals(guerres, guerresPeintes)) return;
-            changement = false; lieuxPeints = lieuxLus; alertesPeintes = alertes; versionDesPays = version; coloriageDesPays = coloriage; guerresPeintes = guerres; peinte = null; absence = null; Version++;
+            var lieuxLus = Mode == ModeDeCarte.Population || Mode == ModeDeCarte.Vivres ? LieuxLus : null; int alertes = Mode == ModeDeCarte.Politique && lieux != null ? lieux.VersionDesAlertes : -1; var commerce = Mode == ModeDeCarte.Commerce ? CommerceLu : null;
+            if (!changement && ReferenceEquals(lieuxLus, lieuxPeints) && ReferenceEquals(commerce, commercePeint) && alertes == alertesPeintes && version == versionDesPays && coloriage == coloriageDesPays && ReferenceEquals(guerres, guerresPeintes)) return;
+            changement = false; lieuxPeints = lieuxLus; commercePeint = commerce; alertesPeintes = alertes; versionDesPays = version; coloriageDesPays = coloriage; guerresPeintes = guerres; peinte = null; absence = null; Version++;
             try
             {
                 if (maisons == null)
@@ -370,7 +422,7 @@ namespace Forge.Interface
                     Color encre = SocleInterface.Couleur("encre"); carte.Encrer(encre, encre, encre, Color.Lerp(mer, papier, .45f)); carte.EncrerLesCercles(SocleInterface.Couleur(MARQUE));
                     ReleverLesNoms();
                 }
-                ModeDeCarte mode = Mode; var lecture = LectureDuMode.Lire(mode, lieuxLus, carte.Lue, guerre, lieux?.EnAlerte);
+                ModeDeCarte mode = Mode; var lecture = LectureDuMode.Lire(mode, lieuxLus, carte.Lue, guerre, lieux?.EnAlerte, commerce);
                 // Valider tous les lieux avant de changer une seule couleur.
                 foreach (var paire in rangsDesLieux) foreach (long rang in paire.Value) lecture.Valider(paire.Key, rang);
                 Peindre(lecture); peinte = lecture; Legende.Ecrire(mode, lecture.Echelle, lecture.Message);
@@ -406,6 +458,7 @@ namespace Forge.Interface
             // Le liseré teint chaque pays de sa couleur le long de sa frontière : hors de la carte politique, il couvrirait la teinte du mode.
             // Les marques des départs ne se lisent que sur la carte politique, dont la légende les dit.
             carte.MontrerLesLiseres(lecture.Mode == ModeDeCarte.Politique); if (lieux != null) lieux.MontrerLesMarques(lecture.Mode == ModeDeCarte.Politique);
+            if (lecture.Commerce != null) Routes.Poser(lecture.Commerce.Lu); Routes.Montrer(lecture.Commerce != null); Foires.Lire(lecture.Commerce?.Lu);
         }
         // Les textes posés sur la carte (les villes, les sièges de l'atlas), cachés compris, hors ceux de la guerre : relevés à la
         // pose de la carte, puis chaque fois que les villes en posent ou en retirent.
@@ -446,15 +499,19 @@ namespace Forge.Interface
             float pres = carte.camera.nearClipPlane; if (toileDesEtiquettes != null) toileDesEtiquettes.planeDistance = pres * 1.5f;
             nombres.Clear(); villes.Clear(); capitales.Clear();
             // Les textes posés le sont dans le monde : le regard s'y prend, et une seule fois pour tous.
-            var regard = new Regard(carte.camera, null); if (guerre != null) { Plaquer(regard, pres); nombres.AddRange(etiquettes); Batailles.Poser(toileDesEtiquettes.transform, carte, guerre, carte.camera.pixelHeight / ECRAN_DE_REFERENCE_PX, etiquettes); guerre.ReserverLesNoms(carte.camera, etiquettes); }
+            var regard = new Regard(carte.camera, null); if (guerre != null) { Plaquer(regard, pres); nombres.AddRange(etiquettes); Batailles.Poser(toileDesEtiquettes.transform, carte, guerre, carte.camera.pixelHeight / ECRAN_DE_REFERENCE_PX, etiquettes); }
+            // Les foires passent avant les noms des pays : une seule lettre en ferait disparaître une.
+            Foires.Poser(ouPoser ??= () => { Toile(); return toileDesEtiquettes.transform; }, carte, carte.camera.pixelHeight / ECRAN_DE_REFERENCE_PX, etiquettes); guerre?.ReserverLesNoms(carte.camera, etiquettes);
             // Les capitales passent avant l'atlas et les autres villes : seuls un nombre d'armée ou un nom de pays lisible les cachent.
             int points = Mathf.Max(POINTS_MIN, Mathf.RoundToInt(CORPS_DE_VILLE_PX * regard.Hauteur / ECRAN_DE_REFERENCE_PX)); float encre = villesDeCarte == null ? 1f : villesDeCarte.ForceDesNoms;
             foreach (TextePose nom in noms) if (nom.Capitale && Espacer(regard, pres, nom, points, encre)) capitales.Add(etiquettes[etiquettes.Count - 1]);
             atlas?.Ecriture?.Reserver(carte.camera, etiquettes); // les noms de l'atlas lisibles aussi
             foreach (TextePose nom in noms) if (!nom.Capitale) Espacer(regard, pres, nom, points, encre);
             // De près, chaque lieu nommé dit son nom sous son bourg.
-            desLieux ??= new NomsDesLieux(carte, () => { Toile(); return toileDesEtiquettes.transform; }); desLieux.Ecrire(carte.camera, etiquettes);
+            desLieux ??= new NomsDesLieux(carte, ouPoser ??= () => { Toile(); return toileDesEtiquettes.transform; }); desLieux.Ecrire(carte.camera, etiquettes);
         }
+        // Une seule fonction gardée pour toutes les images : une neuve à chaque image laisserait sa trace au ramasse-miettes.
+        Func<Transform> ouPoser;
         NomsDesLieux desLieux; public NomsDesLieux NomsDesLieux => desLieux;
         // Les places, en pixels de l'écran, des nombres des armées montrés à la dernière image.
         public IReadOnlyList<Rect> PlacesDesNombres => nombres;

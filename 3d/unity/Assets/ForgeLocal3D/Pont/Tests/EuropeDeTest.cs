@@ -12,21 +12,23 @@ namespace Forge.Pont.Tests {
     // La carte de toute l'Europe que les tests lisent. Les réponses figées (`carte-graine0-europe.json`, `terres-graine0-europe.json`,
     // `atlas-graine0.json`, `jouables-graine0-europe.json`) viennent du vrai service, graine 0, au tick 30, sans IA ni amorçage ;
     // `test_carte_servie.py` rejoue `/terres` et `/jouables` et les compare octet pour octet. Celle des lieux
-    // (`lieux-graine0-tick3.json`) est du tick 3. Elles sont servies une fois par un faux service et lues par les vrais clients,
+    // (`lieux-graine0-tick3.json`) est du tick 3, celle du commerce (`commerce-savoie.json`) du premier jour, lue par la Savoie. Elles sont servies une fois par un faux service et lues par les vrais clients,
     // `ClientCarte`, `ClientGuerre`, `ClientAtlas`, `ClientJouables` et `ClientLieux`.
     // De `/atlas`, les cours d'eau et les lacs ne sont gardés qu'entre le Rhône et le Pô.
     // Son corps est aussi gardé tel que `LecteurJson` le lit, pour juger ce que le client en a lu. `/formes` de l'Europe entière n'est pas
     // relevé : le terrain prend un lieu par cellule (`FormesDeTest.Lever`) ; ses formes ne sont gardées que pour l'Ouest et les Détroits (`FormesDeTest`).
     // Publique : les tests de l'interface lisent la même Europe.
     public static class EuropeDeTest {
-        public const string CARTE = "carte-graine0-europe.json", TERRES = "terres-graine0-europe.json", ATLAS = "atlas-graine0.json", JOUABLES = "jouables-graine0-europe.json", LIEUX = "lieux-graine0-tick3.json";
-        private static CarteLue carte; private static TerresDeLaCarte terres; private static JouablesLus jouables; private static LieuxLus lieux; private static AtlasLu atlasLu; private static Dictionary<string, object> atlas; private static TerrainDeCarte terrain;
+        public const string CARTE = "carte-graine0-europe.json", TERRES = "terres-graine0-europe.json", ATLAS = "atlas-graine0.json", JOUABLES = "jouables-graine0-europe.json", LIEUX = "lieux-graine0-tick3.json", COMMERCE = "commerce-savoie.json";
+        private static CarteLue carte; private static TerresDeLaCarte terres; private static JouablesLus jouables; private static LieuxLus lieux; private static CommerceLu commerce; private static AtlasLu atlasLu; private static Dictionary<string, object> atlas; private static TerrainDeCarte terrain;
 
         public static CarteLue CarteEurope { get { Lire(); return carte; } }
         public static TerresDeLaCarte TerresEurope { get { Lire(); return terres; } }
         public static JouablesLus JouablesEurope { get { Lire(); return jouables; } }
         // Les lieux de chaque cellule, tels que `ClientLieux` les lit de `/lieux`.
         public static LieuxLus LieuxEurope { get { Lire(); return lieux; } }
+        // Les routes des marchands et ce qui traverse chaque terre, telles que `ClientCommerce` les lit de `/commerce` pour la Savoie.
+        public static CommerceLu CommerceEurope { get { if (commerce == null) { var lue = ClientCommerce.Relire(Corps(COMMERCE), "grande-12"); Assert.IsTrue(lue.Presente, lue.Absence); commerce = lue.Donnees; } return commerce; } }
         // L'atlas que `ClientAtlas` lit du corps servi.
         public static AtlasLu AtlasEurope { get { Lire(); return atlasLu; } }
         // L'objet que `LecteurJson` lit du corps brut de `/atlas`.

@@ -136,11 +136,18 @@ concorde_basse = -1
 # Chaque ligne des comptes, en quelques mots.
 [lignes]
 impot = "Impôt des terres"
+peages = "Péages des routes"
 vassaux = "Part des vassaux"
 mines = "Mines"
+grain = "Grain du marché"
 butin = "Butin"
 suzerain = "Part du suzerain"
+interets = "Intérêts des prêts"
 cour = "Hôtel du prince"
 solde = "Solde des armées"
 chantiers = "Chantiers"
+foires = "Foires"
 cadeaux = "Cadeaux"
+terres = "Terres"
+emprunts = "Emprunts"
+refonte = "Monnaie refondue"

@@ -40,7 +40,7 @@ VERSION = 1
 
 # Les attributs du monde qui ne se sauvent pas, et pourquoi.
 _DE_LA_CARTE = "lu de la carte et des tables, sans la graine, et jamais écrit par le jeu : repris d'un monde chargé"
-_CACHE = "cache que le moteur pose à la demande sur la liste d'adjacence ou le registre : il se refait"
+_CACHE = "cache que le moteur ou une page pose à la demande sur la liste d'adjacence, le registre ou le mois : il se refait"
 DERIVES = {
     "adjacency": _DE_LA_CARTE,
     "carte": _DE_LA_CARTE,
@@ -53,6 +53,8 @@ DERIVES = {
     "_jours_de_marche": _CACHE,
     "_registre_lu": _CACHE,
     "_promesses_jugees": _CACHE,
+    "_reseau_des_marchands": _CACHE,
+    "_previsions_du_negoce": _CACHE,
 }
 
 _MARQUE = b"FORGE-PARTIE"

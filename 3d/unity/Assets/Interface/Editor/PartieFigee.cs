@@ -9,8 +9,8 @@ using Forge.Pont;
 namespace Forge.Interface.Editor
 {
     // Une partie entière telle que le vrai service la rend (`jeu/sim/tests/test_partie_servie.py` prouve que ces réponses sont les siennes), relue par les
-    // clients et donnée aux écrans : la galerie les photographie, les tests les jugent, sans service. La Savoie y est en guerre, une place assiégée, quatre
-    // décisions à prendre (une guerre reçue, un appel aux armes, une paix, une famine), deux chantiers ouverts dont un arrêté.
+    // clients et donnée aux écrans : la galerie les photographie, les tests les jugent, sans service. La Savoie y est en guerre, une place assiégée, cinq
+    // décisions à prendre (une guerre reçue, un appel aux armes, une paix, une famine, une terre offerte), une dette et une terre en gage, deux chantiers ouverts dont un arrêté.
     public static class PartieFigee
     {
         // `MILAN` est le pays dont la page est figée.

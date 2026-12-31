@@ -7,8 +7,8 @@ Ni écriture ni aléa.
 `decider` parcourt les pays qui traitent, pas les maisons de l'IA : une institution ou une maison hors carte s'allie
 aussi. La maison du joueur n'y décide rien. Un pays répond le lendemain de la demande et appelle ses alliés dès que sa
 guerre est ouverte, un par jour ; le reste, il le fait au plus une fois par mois, au jour de sa part. Il cherche des
-alliés contre ce qui le menace, et n'offre que les pièces qui dépassent sa réserve. Les chiffres vivent dans
-`data/diplomatie.toml`, section `ia`.
+alliés contre ce qui le menace, et n'offre que les pièces qui dépassent sa réserve. Le prix d'une terre se pèse avec ses
+comptes (`sim/economie_ia.py`). Les chiffres vivent dans `data/diplomatie.toml`, section `ia`.
 """
 import math
 
@@ -138,12 +138,10 @@ def _voir(lecture, geste, maison, **champs):
 def _repondre(lecture, demande):
     """`(intention, raison)` : elle accepte ce qui ne pèse pas contre elle."""
     guerre = next((g for g in lecture.monde.guerres if g.identifiant == demande.guerre), None)
-    if demande.sorte == _diplomatie.ALLIANCE:
-        avis = _diplomatie.peser_une_alliance(lecture, demande.de, demande.a)
-    elif guerre is None:
+    if demande.sorte == _diplomatie.APPEL and guerre is None:
         avis = {"accepte": False, "total": 0, "raisons": []}
     else:
-        avis = _diplomatie.peser_un_appel(lecture, demande.a, demande.de, guerre)
+        avis = _diplomatie.peser_une_demande(lecture, demande, guerre)
     regles = {(_diplomatie.ALLIANCE, True): "l_alliance_pese_assez", (_diplomatie.ALLIANCE, False): "l_alliance_ne_pese_pas_assez",
               (_diplomatie.APPEL, True): "elle_tient_sa_parole", (_diplomatie.APPEL, False): "elle_ne_vient_pas"}
     return ({"type": TYPE_REPONDRE_A_UNE_DEMANDE, "maison": demande.a, "demande": demande.identifiant,
@@ -311,7 +309,8 @@ def decider(lecture, maisons, joueur, pleine=True) -> list:
         gestes.append({"maison": dict(fiche), "intention": intention, "raison": raison})
 
     for demande in monde.demandes:
-        if demande.etat == _diplomatie.EN_ATTENTE and demande.a != joueur and demande.tick < monde.ticks_ecoules:
+        if (demande.etat == _diplomatie.EN_ATTENTE and demande.a != joueur and demande.tick < monde.ticks_ecoules
+                and demande.sorte not in _diplomatie.MARCHES):
             noter(demande.a, _repondre(lecture, demande))
     if not pleine:
         return gestes

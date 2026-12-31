@@ -106,8 +106,11 @@ NOURRITURE = c.MARCHANDISE_NOURRITURE
 # reste 65 270 697.
 # Les alliances ajoutent leur clé `alliances` au monde, les sept de 1400, et à chaque guerre la liste de ses alliés,
 # vide dans une année sans geste. Rien d'autre ne change, ni dans la photographie : la population reste 65 270 697.
+# Le négoce, le prix du grain, la dette et les terres ajoutent leurs clés `negoce`, `marche`, `dettes` et `foncier` au
+# monde, et déplacent des pièces : les marchands paient leurs péages et vident ou remplissent les bourses des places
+# (`monnaie`). Rien d'autre ne change, ni une cellule, ni la photographie : la population reste 65 270 697.
 EMPREINTES_365 = {
-    "linux": ("98f8ee70418eeb0e9b01da85ad06390c938ab0bf28ab5a4f1c134a8f2a30678a",
+    "linux": ("0cd665ccb94bdbd76bb566d75f453251fc43e08fa5935268cfb9404a78ac10b4",
               "9e2558a7a6b43cf21a72f35313f7a37e9cae38105c5ad402b3a73c8dc1f12a96"),
 }
 
@@ -174,9 +177,9 @@ def _recoltes_mesurees(monkeypatch):
 
 def test_les_donnees_disent_les_grandeurs_du_moteur(donnees):
     assert set(donnees.grandeurs) == {"recolte", "prelevement", "natalite", "mortalite", "mort_ordinaire", "departs",
-                                      "cout_chantier", "duree_chantier", "levee", "commerce", "siege", "impot"}
+                                      "cout_chantier", "duree_chantier", "levee", "commerce", "siege", "impot", "voyage"}
     # La levée et la tenue d'un siège sont lues depuis la guerre (sim/guerre.py), l'impôt depuis les comptes du mois
-    # (sim/monnaie.py) : le moteur lit toutes les grandeurs déclarées.
+    # (sim/monnaie.py), le voyage depuis les marchands (sim/negoce.py) : le moteur lit toutes les grandeurs déclarées.
     assert {g for g, grandeur in donnees.grandeurs.items() if not grandeur.lue} == set()
     assert set(donnees.sources) == {"batiment", "loi", "idee", "conseiller", "evenement", "jauge", "atelier", "incendie", "maladie", "plan",
                                     "impot"}

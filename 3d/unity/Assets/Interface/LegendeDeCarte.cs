@@ -12,7 +12,7 @@ namespace Forge.Interface
     public sealed class LegendeDeCarte
     {
         public const string BANDE = "Modes de la carte", NOM = "Légende du mode", ECHELLE = "Échelle du mode", ETIQUETTE = "Étiquette ", ICONES = "ModesDeCarte/";
-        public const float LARGEUR = 264, PAS = 37, BORD = 6, LARGEUR_DE_LA_BANDE = 5 * PAS - 2, ECART_DES_ETIQUETTES = 6, PLEINE = LARGEUR - 2 * MARGE;
+        public const float LARGEUR = 264, PAS = 37, BORD = 6, LARGEUR_DE_LA_BANDE = 6 * PAS - 2, ECART_DES_ETIQUETTES = 6, PLEINE = LARGEUR - 2 * MARGE;
         const float MARGE = 10, HAUT_DE_L_ECHELLE = 29, HAUTEUR_D_ECHELLE = 10, HAUT_DES_ETIQUETTES = 41, HAUTEUR_D_ETIQUETTE = 16;
 
         public readonly RectTransform Bande, Cadre; public readonly Text Titre, Unite, Message; public readonly RawImage Echelle; public readonly Infobulle Bulle;

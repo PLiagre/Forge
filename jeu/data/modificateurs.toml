@@ -46,6 +46,11 @@ nom = "Impôt"
 dit = "les pièces que son maître prend chaque mois à la bourse du lieu, jamais plus qu'elle ne porte"
 lue = true
 
+[grandeurs.voyage]
+nom = "Journées de route"
+dit = "ce que coûte au marchand une journée de route sur la terre (les courants du négoce)"
+lue = true
+
 [grandeurs.natalite]
 nom = "Natalité"
 dit = "les naissances d'un lieu nourri, sans dette"

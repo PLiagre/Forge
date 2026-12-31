@@ -447,9 +447,10 @@ ensemble, et le propriétaire juge le tout à la fin. Six versions, chacune joua
 
 1. un trésor et des voisins : les pièces des mines, de l'impôt et des péages, la solde, les
    chantiers et le bilan du mois ; ce que chaque pays pense des autres, raison par raison ; le
-   cadeau, l'alliance, la garantie, l'appel aux armes, et la fin de la paix d'Empire obligée ;
-2. le commerce, les prix et la dette : un prix par lieu, les foires, l'emprunt, le gage, l'achat
-   d'une terre ;
+   cadeau, l'alliance, la garantie, l'appel aux armes, et la fin de la paix d'Empire obligée
+   (**livrée**) ;
+2. le commerce, les prix et la dette : les routes des marchands et leurs péages, un prix du
+   grain par lieu, les foires, l'emprunt, le gage, l'achat d'une terre (**livrée**) ;
 3. les missions et les provinces : l'arbre de la Savoie, du comté au duché d'abord ; plus de
    bâtiments, et des terres qui se spécialisent ;
 4. les vassaux, les ordres, le conseil et les lois ; le conseil prend les personnes de S6 ;
