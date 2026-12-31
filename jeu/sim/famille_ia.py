@@ -1,6 +1,7 @@
 """Ce que l'IA fait des siens (MODELE.md, « La famille »), par les intentions du joueur et jamais pour la maison du joueur.
 
-Chaque jour, elle répond aux demandes en mariage faites à ses maisons. Au jour du mois de chaque maison suivie, elle
+Chaque jour, elle répond aux demandes en mariage faites à ses maisons, et met le chef d'une maison à la tête de son armée
+quand un fils lui succéderait. Au jour du mois de chaque maison suivie, elle
 répond à la succession contestée de cette maison, puis fait un seul geste : quitter le partage quand son Droit le permet, à
 défaut donner une charge vide au conseil, à défaut marier l'un des siens, à défaut confier un enfant à un meilleur maître
 que le parent qui l'élève, à défaut remplacer un conseiller par un bien meilleur.
@@ -32,6 +33,8 @@ REGLE_DE_LA_TERRE_DONNEE = "assez_de_terres_pour_en_donner"
 REGLE_DU_SILENCE = "de_quoi_payer_son_silence"
 REGLE_DE_L_EXIL = "ni_terre_ni_florins"
 REGLE_DE_LA_LOI = "un_partage_qu_elle_peut_finir"
+REGLE_DU_CHEF_A_L_ARMEE = "un_bon_chef_et_un_fils_derriere_lui"
+_HERITIERS_QUI_LAISSENT_PARTIR = ("fils", "petit_enfant")
 _FILS_QUI_PARTAGENT = 2
 
 
@@ -295,28 +298,66 @@ def _mariage_de(examen, maison, joueur, pris) -> tuple | None:
     return None
 
 
+# ---------- Le chef à l'armée ----------
+
+def _a_la_tete(monde, maison) -> tuple | None:
+    """`(intention, raison)` pour le chef qui mènerait la plus grosse armée de la maison qui est à son siège, ou None : un
+    homme assez bon à la guerre, pas trop âgé, bien portant, sans contestation, dont le premier héritier descend de lui."""
+    famille, chef = _famille.famille_de(monde), _famille.chef_de(monde, maison)
+    if chef is None or maison in famille.contestations:
+        return None
+    seuils, tick = _famille.regles_de_la_famille()["a_l_armee"], monde.ticks_ecoules
+    age = _famille.age(chef, tick)
+    if chef.sexe != _famille.HOMME or age > seuils["ia_age"]:
+        return None
+    siege = _vie.index_du_registre(monde)[maison].cell_id
+    jauges = _vie.regles_des_jauges()
+    vaut = _famille.competences(chef, tick, jauges)["guerre"]
+    if vaut < seuils["ia_guerre"]:
+        return None
+    armees = sorted((a for a in monde.armees if a.maison == maison and a.cell_id == siege),
+                    key=lambda a: (-a.hommes, a.identifiant))
+    armee = next((a for a in armees if _gestes.refus_de_mener(monde, maison, a.identifiant, True) is None), None)
+    if armee is None:
+        return None
+    heritiers = _succession.ordre(monde, maison, jauges)
+    if not heritiers or heritiers[0][1] not in _HERITIERS_QUI_LAISSENT_PARTIR:
+        return None
+    return ({"type": _gestes.MENER_L_ARMEE, "maison": maison, "armee": armee.identifiant, "mene": True},
+            {"regle": REGLE_DU_CHEF_A_L_ARMEE, "guerre": vaut, "age": age, "heritier": heritiers[0][1]})
+
+
 def decider(monde, maisons, joueur, pleine=True, lecture=None) -> list:
     """Les gestes de la maisonnée du jour. `maisons` : la vue des maisons de l'IA, qui donne la forme de leurs gestes au
     relevé ; `joueur` : la maison choisie ou None ; `pleine` : la fenêtre des flux est remplie, avant quoi elle ne fait que
     répondre ; `lecture` : la diplomatie du jour, à qui l'a déjà lue."""
     famille = _famille.famille_de(monde)
-    if famille is None or not (pleine or famille.demandes):
+    armees = getattr(monde, "armees", ())
+    if famille is None or not (pleine or famille.demandes or armees):
         return []
     fiches = {cle_du_registre(m): {"sorte": m.sorte, "id": m.id} for m in maisons}
-    examen = _mariage.Examen(monde, lecture)
-    trouves = _reponses(examen, joueur)
-    du_jour = [fiche.id for fiche in _vie.fiches_du_jour(monde) if fiche.id != joueur and fiche.id in famille.suivies]
-    for maison in du_jour:
-        reponse = reponse_a_la_succession(monde, maison)
-        if reponse is not None:
-            trouves.append((maison, *reponse))
-    if pleine:
-        pris = _mariage.attendus(monde)
+    trouves = []
+    if pleine or famille.demandes:
+        examen = _mariage.Examen(monde, lecture)
+        trouves = _reponses(examen, joueur)
+        du_jour = [fiche.id for fiche in _vie.fiches_du_jour(monde) if fiche.id != joueur and fiche.id in famille.suivies]
         for maison in du_jour:
-            trouve = (_loi(monde, maison) or _nomination(monde, maison, False) or _mariage_de(examen, maison, joueur, pris)
-                      or _proposition(monde, maison) or _nomination(monde, maison, True))
-            if trouve is not None:
-                trouves.append((maison, *trouve))
-    par_id = examen.par_id
+            reponse = reponse_a_la_succession(monde, maison)
+            if reponse is not None:
+                trouves.append((maison, *reponse))
+        if pleine:
+            pris = _mariage.attendus(monde)
+            for maison in du_jour:
+                trouve = (_loi(monde, maison) or _nomination(monde, maison, False)
+                          or _mariage_de(examen, maison, joueur, pris) or _proposition(monde, maison)
+                          or _nomination(monde, maison, True))
+                if trouve is not None:
+                    trouves.append((maison, *trouve))
+    # Chaque jour, hors du geste du mois ; sans armée, rien n'est lu.
+    for maison in sorted({a.maison for a in armees} & set(famille.suivies) - {joueur}):
+        trouve = _a_la_tete(monde, maison)
+        if trouve is not None:
+            trouves.append((maison, *trouve))
+    par_id = _vie.index_du_registre(monde)
     return [{"maison": dict(fiches.get(maison) or {"sorte": par_id[maison].sorte, "id": maison}),
              "intention": intention, "raison": raison} for maison, intention, raison in trouves]

@@ -1,10 +1,11 @@
 """Les gestes d'une maison envers les siens : confier l'éducation d'un enfant, donner une charge au conseil, proposer un
-mariage et y répondre, changer sa loi de succession.
+mariage et y répondre, changer sa loi de succession, mettre le chef à la tête d'une armée et l'en retirer.
 
 `verifier` juge une intention sans rien écrire : le dépôt, l'écran et l'IA la jugent à l'identique. Un enfant redonné à un
-autre tuteur, ou une charge à un autre titulaire, avant le tick remplace le geste qui attend. Chaque geste s'applique au
-tick suivant. Les règles du conseil sont dans `sim.conseil` ; celles du mariage dans `sim.mariage`, lu dans les
-fonctions : il lit la diplomatie, qui se lit d'après ce module ; de même la loi, dans `sim.heritage`.
+autre tuteur, une charge à un autre titulaire, ou un autre ordre au chef pour la même armée, avant le tick remplace le
+geste qui attend. Chaque geste s'applique au tick suivant. Les règles du conseil sont dans `sim.conseil` ; celles du
+mariage dans `sim.mariage`, lu dans les fonctions : il lit la diplomatie, qui se lit d'après ce module ; de même la loi,
+dans `sim.heritage`, et les armées, dans `sim.guerre`.
 """
 from dataclasses import dataclass, replace
 
@@ -17,6 +18,7 @@ PROPOSER_UN_MARIAGE = "proposer_un_mariage"
 REPONDRE_A_UN_MARIAGE = "repondre_a_un_mariage"
 NOMMER_AU_CONSEIL = "nommer_au_conseil"
 CHANGER_LA_LOI = "changer_la_loi"
+MENER_L_ARMEE = "mener_l_armee"
 
 CHAMPS = {
     # `tuteur` : la personne qui élèvera l'enfant, ou null pour le rendre à ses parents.
@@ -27,6 +29,8 @@ CHAMPS = {
     # `personne` : qui prend la charge, ou null pour la reprendre.
     NOMMER_AU_CONSEIL: ("type", "maison", "place", "personne"),
     CHANGER_LA_LOI: ("type", "maison", "loi"),
+    # `mene` : vrai, le chef en prend la tête ; faux, il rentre.
+    MENER_L_ARMEE: ("type", "maison", "armee", "mene"),
 }
 
 
@@ -95,6 +99,70 @@ class RepondreAUnMariage:
     def appliquer(self, monde):
         from sim import mariage
         mariage.repondre(monde, self.maison, self.demande, self.accepte)
+
+
+@dataclass(frozen=True)
+class MenerLArmee:
+    """`chef` : celui qui l'était au dépôt ; son héritier ne prend pas l'armée à sa place."""
+
+    maison: str
+    armee: int
+    mene: bool
+    chef: str
+
+    def appliquer(self, monde):
+        """Sans effet si, depuis le dépôt, le chef a changé ou le geste serait refusé."""
+        famille, chef = _famille.famille_de(monde), _famille.chef_de(monde, self.maison)
+        if chef.id != self.chef or refus_de_mener(monde, self.maison, self.armee, self.mene, en_attente=False) is not None:
+            return
+        if self.mene:
+            famille.meneurs[self.armee] = chef.id
+        else:
+            del famille.meneurs[self.armee]
+
+
+def _menees(monde, maison, chef, en_attente) -> set:
+    """Les armées que le chef mène, les gestes en attente compris avec `en_attente`."""
+    menees = {armee for armee, meneur in _famille.famille_de(monde).meneurs.items() if meneur == chef.id}
+    if en_attente:
+        for geste in monde.intentions_en_attente:
+            if isinstance(geste, MenerLArmee) and geste.maison == maison:
+                (menees.add if geste.mene else menees.discard)(geste.armee)
+    return menees
+
+
+def refus_de_mener(monde, maison, armee, mene, en_attente=True) -> str | None:
+    """Pourquoi le chef de la maison ne peut pas prendre la tête de cette armée (`mene`), ou la quitter : le dépôt,
+    l'écran et l'IA le jugent à l'identique."""
+    from sim import guerre
+    from sim.famille_vie import index_du_registre
+
+    par_id = index_du_registre(monde)
+    if not isinstance(maison, str) or maison not in par_id:
+        return f"maison inconnue ou mal formée : {maison!r}"
+    famille, chef = _famille.famille_de(monde), _famille.chef_de(monde, maison)
+    if famille is None or chef is None:
+        return "cette maison n'a pas de chef"
+    if not isinstance(mene, bool):
+        return f"mene : vrai ou faux attendu, reçu {mene!r}"
+    trouvee, refus = guerre._armee(monde, maison, armee)
+    if refus is not None:
+        return refus
+    menees = _menees(monde, maison, chef, en_attente)
+    if not mene:
+        return None if armee in menees else f"{chef.nom} ne mène pas cette armée"
+    regles = _famille.regles_de_la_famille()
+    if _famille.age(chef, monde.ticks_ecoules) < regles["ages"]["majorite"]:
+        return f"{chef.nom} n'a pas sa majorité"
+    if chef.mal is not None:
+        return f"{chef.nom} est malade : {regles['maux'][chef.mal]['nom'].lower()}"
+    if armee in menees:
+        return f"{chef.nom} mène déjà cette armée"
+    if menees:
+        return f"{chef.nom} mène déjà une autre armée"
+    if trouvee.cell_id != par_id[maison].cell_id:
+        return f"cette armée n'est pas au siège de la maison : {chef.nom} ne peut en prendre la tête que là"
+    return None
 
 
 def tuteurs_deposes(monde) -> dict:
@@ -208,6 +276,11 @@ def refus_de_changer_la_loi(monde, maison, loi) -> str | None:
 
 def verifier(monde, intention) -> tuple:
     """`(refus, geste)` d'une intention de la maisonnée, ses champs déjà lus."""
+    if intention["type"] == MENER_L_ARMEE:
+        maison, armee, mene = intention["maison"], intention["armee"], intention["mene"]
+        refus = refus_de_mener(monde, maison, armee, mene)
+        return refus, None if refus is not None else MenerLArmee(maison, armee, mene,
+                                                                 _famille.chef_de(monde, maison).id)
     if intention["type"] == CHANGER_LA_LOI:
         maison, loi = intention["maison"], intention["loi"]
         refus = refus_de_changer_la_loi(monde, maison, loi)
@@ -224,7 +297,9 @@ def verifier(monde, intention) -> tuple:
 
 
 def _remplace(geste, precedent) -> bool:
-    """Un geste redonné avant le tick pour le même enfant ou la même charge remplace celui qui attend."""
+    """Un geste redonné avant le tick pour le même enfant, la même charge ou la même armée remplace celui qui attend."""
+    if isinstance(geste, MenerLArmee):
+        return isinstance(precedent, MenerLArmee) and (precedent.maison, precedent.armee) == (geste.maison, geste.armee)
     if isinstance(geste, ConfierLEducation):
         return isinstance(precedent, ConfierLEducation) and precedent.personne == geste.personne
     return (isinstance(geste, NommerAuConseil) and isinstance(precedent, NommerAuConseil)
