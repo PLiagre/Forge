@@ -119,9 +119,14 @@ NOURRITURE = c.MARCHANDISE_NOURRITURE
 # convois et les cumuls mangé et perdu en route changent avec lui. Aucune cellule ne change : la population reste 65 270 697.
 # Les trois ordres ajoutent la clé `ordres` : quatre noblesses y deviennent fidèles, et chacune pose un modificateur de levée,
 # que nulle armée ne lit cette année. Rien d'autre ne change : la population reste 65 270 697.
+# Les titres et les deux papes ajoutent les clés `empire` et `eglise`, et sept taux d'impôt, ceux des pays qui ne suivent aucun
+# pape (`modificateurs`). Le titre d'un roi ou d'un sultan compte pour ses vassaux : plus aucun ne refuse ses devoirs (la clé
+# `vassalite` disparaît), et la noblesse est fidèle à six princes de plus (`ordres`, avec leur modificateur de levée). Les deux
+# vassaux des Mamelouks qui les refusaient envoient leur grain : trois greniers, des convois et les cumuls mangé et perdu en route
+# changent. Aucune cellule ne change : la population reste 65 270 697.
 EMPREINTES_365 = {
-    "linux": ("3cd1b79017150b827c564103b8bad1e4691d95036b6db533c707eb45f37a46a6",
-              "c3604742a7f3800ea1f1a7e4606c41a0f53a8c18263cabd2898f3f60619d8d48"),
+    "linux": ("2e21645029001e0b3c672352a7d4f3b1266c750692ebb8a36dc4ad379040b731",
+              "b9fe75732dd2bca1e94488bc0a8b3ca1caf847914670e9556fb40949cd60ff20"),
 }
 
 
