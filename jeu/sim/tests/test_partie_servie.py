@@ -63,8 +63,8 @@ def _partie(depart):
     monde = _calme(depart)
     monde.maison_du_joueur = SAVOIE
     _au_jour(monde, 10, lambda: N._placer_un_homme(monde, SAVOIE, N.Affaire(N.HOMME, MILAN, 0, 10, 0, 0)))
-    _au_jour(monde, 25, lambda: _decouverte(monde, SAVOIE, N.Affaire(N.DROIT, MONTFERRAT, 0, 700, 60, 0.01, PIGNEROL)))
-    _au_jour(monde, 30, lambda: N.commencer(monde, SAVOIE, N.DROIT, GENEVE, TERRE_DE_BOURG))
+    _au_jour(monde, 32, lambda: _decouverte(monde, SAVOIE, N.Affaire(N.DROIT, MONTFERRAT, 0, 700, 60, 0.01, PIGNEROL)))
+    _au_jour(monde, 34, lambda: N.commencer(monde, SAVOIE, N.DROIT, GENEVE, TERRE_DE_BOURG))
     _au_jour(monde, JOUR - 7, lambda: _decouverte(monde, SALUCES, N.Affaire(N.MECONTENT, SAVOIE, 0, 360, 40, 0.02, None, GRUYERE)))
     regles = J.charger_regles()
     monde.jauges = {SAVOIE: J.etat(monde, SAVOIE, regles) | {"concorde": 1, "renom": 22, "droit": 56, "plume": 162.4, "sceau": 64, "epee": 18.5}}

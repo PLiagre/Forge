@@ -13,11 +13,12 @@ import re
 
 import pytest
 
-from sim import (batiments as B, decisions_servies as DS, dette as DE, diplomatie as D, diplomatie_ia as DI, engine, famille as F, guerre as G, jauges as J,
+from sim import (batiments as B, decisions_servies as DS, dette as DE, diplomatie as D, diplomatie_ia as DI, engine, famille as F, guerre as G, intrigue as N, jauges as J,
                  mariage as MA, monnaie as MO, pages as PG, paix as P, province_servie as PS, tresor_servi as TS, vassalite as V)
 from sim.famille_servie import _pesee as peser_un_parti
 from sim.gestes_d_economie import CHAMPS as CHAMPS_D_ECONOMIE
 from sim.gestes_d_etat import CHAMPS as CHAMPS_D_ETAT
+from sim.gestes_d_intrigue import CHAMPS as CHAMPS_D_INTRIGUE
 from sim.intentions import IntentionRefusee, recevoir_intention
 from sim.model import ecrire_maitre
 from sim.noms import noms_depuis_monde
@@ -48,7 +49,12 @@ def _affaire(monde):
     """La Savoie au soixantième jour, où tout arrive : la France l'attaque et propose la paix, la Castille s'est alliée à
     elle, la Bourgogne l'appelle, Florence lui propose une alliance, Milan n'attend que son heure, une famine dure, Sion a
     reçu un cadeau, Genève offre sa terre, Lyon a prêté, Milan tient en gage un lieu d'Aoste, Moudon se révolte, Nice refuse
-    ses devoirs et le seigneur de Grenoble offre son hommage."""
+    ses devoirs et le seigneur de Grenoble offre son hommage. Elle a un homme à Milan et se forge un droit sur Bourg-en-Bresse ;
+    le Montferrat l'a surprise, et elle a surpris Saluces."""
+    N._placer_un_homme(monde, SAVOIE, N.Affaire(N.HOMME, MILAN, 0, JOUR, 0, 0))
+    N.commencer(monde, SAVOIE, N.DROIT, GENEVE, TERRE_DE_GENEVE)
+    N._decouvrir(monde, SAVOIE, N.Affaire(N.BROUILLE, "grande-73", 0, JOUR, 60, 0.01, None, MILAN))
+    N._decouvrir(monde, SALUCES, N.Affaire(N.MECONTENT, SAVOIE, 0, JOUR, 40, 0.02, None, NICE))
     monde.guerres = [g for g in monde.guerres if g.agresseur != MILAN]
     monde.guerres = [*monde.guerres, G.Guerre(90, FRANCE, SAVOIE, JOUR - 4, monde.revendications[0].raison, ((GENES, FRANCE, JOUR - 1),))]
     monde.alliances = [*monde.alliances, D.Alliance(SAVOIE, CASTILLE, D.ALLIANCE, 12)]
@@ -141,7 +147,7 @@ def _controler(monde, rangees, gestes, cles_de_decision):
         assert (ICONES / f"{icone}.png").is_file(), icone
     lecture = D.Lecture(monde)
     traitent = set(lecture.pays)
-    sujets = {"pays": traitent, "vassal": {v for s in lecture.suzerains for v in lecture.vassaux(s)}, "personne": set(monde.famille.personnes)}
+    sujets = {"pays": traitent, "intriguer": traitent, "vassal": {v for s in lecture.suzerains for v in lecture.vassaux(s)}, "personne": set(monde.famille.personnes)}
     for ou in filter(None, destinations):
         assert ou["ou"] in PG.DESTINATIONS
         assert {"page": ou["quoi"] in PG.noms_des_pages() and ou["sujet"] in sujets.get(ou["quoi"], {None}), "volet": ou["quoi"] in PG.VOLETS,
@@ -222,7 +228,7 @@ def test_ce_que_le_monde_refuse_se_lit_a_l_ecran(affaire, lus):
 
 
 def test_une_page_ou_un_pays_inconnus_se_refusent_en_se_nommant(depart, lus):
-    for nom, sujet, mot in (("peste", None, "'peste'"), ("pays", None, "None"), ("pays", "x", "'x'"), ("pays", SAVOIE, "autre pays")):
+    for nom, sujet, mot in (("peste", None, "'peste'"), *((page, *cas) for page in ("pays", "intriguer") for cas in ((None, "None"), ("x", "'x'"), (SAVOIE, "autre pays")))):
         with pytest.raises(PG.PageInconnue, match=mot):
             PG.document_de_la_page(depart, SAVOIE, nom, sujet, **lus)
     # Un vassal se lit à la page de son suzerain, qui parle pour lui.
@@ -275,7 +281,7 @@ def test_le_depot_accepte_ce_que_la_page_offre_et_refuse_ce_qu_elle_eteint(affai
         vus.setdefault(intention["type"], set()).add(attendu is None)
     assert set(vus) == {"envoyer_un_cadeau", "proposer_alliance", "garantir", "rompre_alliance", "appeler_aux_armes", "declarer_guerre", "fixer_impot",
                         "tenir_la_cour", "accepter_paix", "refuser_paix", "repondre_evenement", "repondre_a_une_demande", "accomplir_mission", *CHAMPS_D_ECONOMIE,
-                        *CHAMPS_D_ETAT, "nommer_au_conseil", "confier_l_education", "proposer_un_mariage", "changer_la_loi"} and refuses
+                        *CHAMPS_D_ETAT, *CHAMPS_D_INTRIGUE, "nommer_au_conseil", "confier_l_education", "proposer_un_mariage", "changer_la_loi"} and refuses
     assert {t for t, issues in vus.items() if issues == {True, False}} >= {"envoyer_un_cadeau", "proposer_alliance", "garantir", "declarer_guerre",
                                                                        "acheter_une_terre", "vendre_une_terre"}
 
@@ -368,7 +374,7 @@ def test_les_affaires_rassemblent_ce_qui_se_passe(affaire, lus):
 def test_chaque_chose_a_trancher_a_sa_decision_la_plus_pressee_devant(affaire, lus):
     decisions = _decisions(affaire, lus)
     assert set(decisions) == {"guerre:90", "demande:0", "demande:1", "demande:2", "demande:3", "offre:0", f"evenement:famine:{JOUR}",
-                              f"revolte:{MOUDON}:{JOUR - 3}"}
+                              f"revolte:{MOUDON}:{JOUR - 3}", f"intrigue:{SALUCES}:{JOUR}"}
     assert [d["jours"] for d in decisions.values()] == sorted(d["jours"] for d in decisions.values())
     mots = []
     for d in decisions.values():

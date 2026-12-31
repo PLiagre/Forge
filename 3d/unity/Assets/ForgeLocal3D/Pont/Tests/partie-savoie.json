@@ -216,6 +216,28 @@
    {
     "cas": [
      {
+      "cell_id": 10446,
+      "cle": "agent:grande-73:droit:32",
+      "depuis": 32,
+      "dit": "Votre intrigue contre le marquisat de Montferrat est découverte",
+      "lieu": "Marquisat de Montferrat",
+      "mesure": "il y a 28 jours",
+      "rang": 0,
+      "vers": {
+       "ou": "page",
+       "quoi": "intriguer",
+       "sujet": "grande-73"
+      }
+     }
+    ],
+    "gravite": "attention",
+    "nom": "Agent surpris",
+    "nombre": 1,
+    "sorte": "agent"
+   },
+   {
+    "cas": [
+     {
       "cell_id": 10433,
       "cle": "ordre:villes:mecontent:45",
       "depuis": 45,
@@ -500,17 +522,17 @@
    {
     "cell_id": 10446,
     "chez_vous": true,
-    "cle": "agent:grande-12:grande-73:droit:25",
+    "cle": "agent:grande-12:grande-73:droit:32",
     "date": {
      "annee": 1400,
-     "jour_de_l_annee": 26
+     "jour_de_l_annee": 33
     },
     "dit": "Votre intrigue contre le marquisat de Montferrat est découverte",
     "gravite": "attention",
     "nom": "Agent surpris",
     "rang": 0,
     "sorte": "agent",
-    "tick": 25
+    "tick": 32
    }
   ],
   "tick": 60
@@ -10359,12 +10381,12 @@
         {
          "libelle": "Commencée le",
          "ton": "normal",
-         "valeur": "31 janvier 1400"
+         "valeur": "4 février 1400"
         },
         {
          "libelle": "Aboutit le",
          "ton": "normal",
-         "valeur": "20 février 1402"
+         "valeur": "24 février 1402"
         },
         {
          "libelle": "Florins par mois",
@@ -10374,7 +10396,7 @@
         {
          "libelle": "Découverte d'ici là",
          "ton": "normal",
-         "valeur": "24 %"
+         "valeur": "25 %"
         }
        ],
        "phrase": "Vos juristes trouvent la charte qui vous donne raison.",
@@ -10383,7 +10405,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "20 février 1402",
+        "texte": "24 février 1402",
         "ton": "sourd"
        },
        {
@@ -10413,7 +10435,7 @@
       ],
       "icone": "Intrigue/droit",
       "nom": "Bourg-en-Bresse",
-      "part": 0.04,
+      "part": 0.034666666666666665,
       "place": null,
       "ton": "normal",
       "vers": null
@@ -10430,7 +10452,7 @@
         {
          "libelle": "D'ici la fin",
          "ton": "normal",
-         "valeur": "24 %"
+         "valeur": "25 %"
         }
        ],
        "phrase": null,
@@ -10444,7 +10466,7 @@
        },
        {
         "icone": null,
-        "texte": "24 %",
+        "texte": "25 %",
         "ton": "normal"
        }
       ],
