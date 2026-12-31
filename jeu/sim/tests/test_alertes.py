@@ -17,7 +17,7 @@ import pytest
 
 import sim.constants as c
 from sim import (alertes as A, batiments as B, cite as C, dette as DE, diplomatie as D, evenements as E, famille as FA, famille_vie as V,
-                 foncier as FO, guerre as G, mariage as M, paix as P, peste as X, phrases as F, quartiers as Q, rencontres as R, vassalite as VA)
+                 foncier as FO, guerre as G, mariage as M, ordres as O, paix as P, peste as X, phrases as F, quartiers as Q, rencontres as R, vassalite as VA)
 from sim.model import ecrire_maitre, ecrire_stock_marchandise
 from sim.noms import noms_depuis_monde
 from sim.pages import document_des_decisions, noms_des_pages
@@ -219,6 +219,11 @@ def _calmee(monde, vassal=MOUDON):
     VA._ecrire(monde, vassal, refuse=None, revolte=None)
 
 
+def _mecontente(monde, etat=O.MECONTENT):
+    """Les villes de Savoie, jugées mécontentes il y a trois jours."""
+    monde.ordres.etats = {**monde.ordres.etats, SAVOIE: {} if etat is None else {O.VILLES: (etat, JOUR - 3)}}
+
+
 def _hommage_offert(monde, etat=D.EN_ATTENTE):
     """Le seigneur de Grenoble, révolté contre le roi de France, offre son hommage à la Savoie."""
     VA._ecrire(monde, GRENOBLE, refuse=0, revolte=0)
@@ -279,6 +284,7 @@ CAUSES = [
     ("menace", _convoitee, _sans("revendications", [])),
     ("revolte", _revoltee, _calmee),
     ("refus", _refusee, _calmee),
+    ("ordre", _mecontente, lambda monde: _mecontente(monde, None)),
     ("hommage", _hommage_offert, lambda monde: (_sans("demandes", [])(monde), _hommage_offert(monde, D.REFUSEE))),
     ("dette", _endettee, lambda monde: _endettee(monde, 0)),
     ("terre", _terre_offerte, lambda monde: (_sans("demandes", [])(monde), _terre_offerte(monde, etat=D.REFUSEE))),
@@ -320,7 +326,8 @@ def test_une_alerte_nait_avec_sa_cause_et_se_tait_avec_elle(calme, noms, sorte, 
     decisions = [d["cle"] for d in document_des_decisions(calme, SAVOIE, noms=noms)["decisions"]]
     ou = cas.get("vers") or {"ou": None, "quoi": None}
     assert (ou["ou"] == "decision") == (sorte in ("evenement", "offre", "appel", "pacte", "terre", "revolte", "hommage", "mariage"))
-    assert (ou["ou"] == "page") == (sorte in ("menace", "rupture", "cadeau", "dette", "route_perdue", "route_gagnee", "mission", "refus"))
+    assert (ou["ou"] == "page") == (sorte in ("menace", "rupture", "cadeau", "dette", "route_perdue", "route_gagnee", "mission", "refus",
+                                                   "ordre"))
     assert ou["quoi"] in {"decision": decisions, "page": noms_des_pages(), "volet": ("diplomatie",), None: (None,)}[ou["ou"]]
     lever(calme)
     assert sorte not in _alertes(calme, noms)

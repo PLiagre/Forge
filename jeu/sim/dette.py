@@ -155,6 +155,15 @@ def pays_a_la_monnaie_affaiblie(monde) -> frozenset:
 
 # --- Le crédit d'un prince --------------------------------------------------------------------
 
+def fin_de_la_banqueroute(monde, maison, regles) -> int | None:
+    """Le tick où l'on oubliera la banqueroute de ce pays ; None quand elle est oubliée, ou qu'il n'en a pas fait."""
+    etat = dettes_de(monde)
+    if etat is None or maison not in etat.banqueroutes:
+        return None
+    fin = etat.banqueroutes[maison] + _ticks(regles["pret"]["banqueroute_annees"])
+    return fin if monde.ticks_ecoules < fin else None
+
+
 def credit(monde, lecture, maison) -> Credit:
     """Ce que valent aujourd'hui sa parole et ses recettes devant un banquier ; `Lecture.credit` ne le compte qu'une fois."""
     regles = charger_regles()
@@ -167,9 +176,8 @@ def credit(monde, lecture, maison) -> Credit:
     taux = (donnees["interet"] + donnees["interet_du_plafond"] * part
             + donnees["interet_du_renom"] * max(0.0, -lecture.renom(maison)) / _BORNE_DU_RENOM
             + donnees["interet_de_la_monnaie"] * monnaie_affaiblie(monde, maison, regles))
-    refus, tombee = None, etat.banqueroutes.get(maison)
-    fin = None if tombee is None else tombee + _ticks(regles["pret"]["banqueroute_annees"])
-    if fin is not None and monde.ticks_ecoules < fin:
+    refus, fin = None, fin_de_la_banqueroute(monde, maison, regles)
+    if fin is not None:
         refus = f"banqueroute : nul ne vous prête avant le {_constantes.dire_date(fin)}"
     elif any(pret.retard for pret in prets_de(monde, maison)):
         refus = "vos intérêts sont en retard : payez-les d'abord"

@@ -3,8 +3,9 @@
 Ce que ces épreuves prouvent, et ce qui les fait échouer :
 
 - sans famine ni geste, une année ne porte que les biens d'une ville dessinée,
-  dans sa cellule et nulle part ailleurs ; le monde et la photographie à
-  365 jours sont épinglés octet pour octet ;
+  dans sa cellule, et ce que les ordres d'un pays posent sur ses terres : rien
+  d'autre, nulle part ; le monde et la photographie à 365 jours sont épinglés
+  octet pour octet ;
 - un +10 % sur la récolte d'une cellule récolte exactement 10 % de grain en
   plus, et ces kilos se retrouvent dans les stocks, les convois et les
   greniers : la masse du monde ne grandit que de la récolte en plus ;
@@ -15,6 +16,7 @@ Ce que ces épreuves prouvent, et ce qui les fait échouer :
   l'ordre des poses, et le service et la photographie le servent.
 """
 import copy
+import dataclasses
 import hashlib
 import json
 import math
@@ -24,8 +26,9 @@ import sys
 import pytest
 
 import sim.constants as c
-from sim import chantiers, engine, modificateurs as M
+from sim import chantiers, engine, modificateurs as M, ordres as O, requetes as R
 from sim.model import ecrire_maitre
+from sim.raisons import index_des_maisons, pays_du_registre, tete_du_pays
 from sim.snapshot_export import build_snapshot_document, serialize_snapshot
 from sim.tests.amorcage_d_avant import couper_la_famine, garder_le_commerce_d_avant
 from sim.world import World
@@ -114,9 +117,11 @@ NOURRITURE = c.MARCHANDISE_NOURRITURE
 # sans geste. Rien d'autre ne change : la population reste 65 270 697.
 # L'humeur des vassaux ajoute la clé `vassalite` : ceux qui refusent leurs devoirs gardent leur grain, et les greniers, les
 # convois et les cumuls mangé et perdu en route changent avec lui. Aucune cellule ne change : la population reste 65 270 697.
+# Les trois ordres ajoutent la clé `ordres` : quatre noblesses y deviennent fidèles, et chacune pose un modificateur de levée,
+# que nulle armée ne lit cette année. Rien d'autre ne change : la population reste 65 270 697.
 EMPREINTES_365 = {
-    "linux": ("3f60b192ef35091a9ebca6abc040b2e5eae438490a079e408bd22bf64f855418",
-              "9e2558a7a6b43cf21a72f35313f7a37e9cae38105c5ad402b3a73c8dc1f12a96"),
+    "linux": ("3cd1b79017150b827c564103b8bad1e4691d95036b6db533c707eb45f37a46a6",
+              "c3604742a7f3800ea1f1a7e4606c41a0f53a8c18263cabd2898f3f60619d8d48"),
 }
 
 
@@ -190,7 +195,7 @@ def test_les_donnees_disent_les_grandeurs_du_moteur(donnees):
     # déclarées.
     assert {g for g, grandeur in donnees.grandeurs.items() if not grandeur.lue} == set()
     assert set(donnees.sources) == {"batiment", "loi", "idee", "conseiller", "evenement", "jauge", "atelier", "incendie", "maladie", "plan",
-                                    "impot", "mission"}
+                                    "impot", "mission", "ordre", "privilege", "requete"}
     moulin = donnees.definitions["moulin"]
     assert (moulin.grandeur, moulin.valeur, moulin.portee, moulin.duree_jours) == ("recolte", 0.10, "cellule", 0)
 
@@ -202,7 +207,7 @@ def test_les_donnees_disent_les_grandeurs_du_moteur(donnees):
     ({"valeur": -1}, "−100 %"),
     ({"valeur": True}, "nombre fini"),
     ({"valeur": float("nan")}, "nombre fini"),
-    ({"portee": "royaume"}, "portee"),
+    ({"portee": "empire"}, "portee"),
     ({"duree_jours": -3}, "duree_jours"),
 ])
 def test_une_definition_qui_n_est_pas_un_taux_est_refusee(champs, motif):
@@ -283,6 +288,15 @@ def test_les_valeurs_s_additionnent_dans_un_ordre_fixe(depart, donnees):
     assert M.facteur(essai, "natalite", paris, 0) == 1.0 and "natalite" not in M.facteurs_du_monde(essai)
 
 
+def _additionnes(monde) -> dict:
+    """grandeur → {lieu → facteur} : chaque pose ajoutée à chaque lieu que sa cible touche, une à une, sans rien garder."""
+    tenus, valeurs = M._tenus(monde, monde.modificateurs), {}
+    for pose in monde.modificateurs:
+        for lieu in M._lieux_touches(monde, pose.cible, tenus):
+            valeurs.setdefault(pose.grandeur, {}).setdefault(lieu, []).append(pose.valeur)
+    return {grandeur: {lieu: 1 + math.fsum(siennes) for lieu, siennes in par_lieu.items()} for grandeur, par_lieu in valeurs.items()}
+
+
 def test_les_facteurs_gardes_se_refont_des_qu_une_pose_ou_un_maitre_change(depart, donnees):
     monde = copy.deepcopy(depart)
     paris = _paris(monde)
@@ -292,7 +306,7 @@ def test_les_facteurs_gardes_se_refont_des_qu_une_pose_ou_un_maitre_change(depar
 
     def lus():
         facteurs = M.facteurs_du_monde(monde)
-        assert facteurs == M._calculer_les_facteurs(monde, monde.modificateurs), "le monde garde des facteurs périmés"
+        assert facteurs == _additionnes(monde), "le monde garde des facteurs périmés"
         return facteurs.get("recolte", {})
 
     avant = lus()
@@ -304,6 +318,92 @@ def test_les_facteurs_gardes_se_refont_des_qu_une_pose_ou_un_maitre_change(depar
     assert (paris, 0) not in lus()
     M.retirer(monde, "evenement:famine")
     assert lus() == avant
+
+
+SAVOIE, FRANCE = "grande-12", "grande-3"
+
+
+def _lieux_du_pays(monde, garder):
+    """Les lieux du pays de la Savoie que `garder` retient, lus en descendant du suzerain vers ses vassaux."""
+    pays = pays_du_registre(index_des_maisons(monde), SAVOIE)
+    return {(cid, lieu.rang) for cid, cellule in monde.cells.items() for lieu in cellule.lieux
+            if lieu.maitre in pays and garder(lieu)}
+
+
+@pytest.mark.parametrize("portee, garder", [
+    ("pays", lambda lieu: lieu.maitre == SAVOIE), ("royaume", lambda lieu: True), ("bourgs", lambda lieu: lieu.rang == 0),
+    ("fiefs", lambda lieu: lieu.maitre != SAVOIE)])
+def test_un_royaume_ses_bourgs_et_ses_fiefs_se_touchent_chacun_a_part(depart, donnees, portee, garder):
+    monde = copy.deepcopy(depart)
+    M.poser(monde, "epreuve", "loi:epreuve", {portee: SAVOIE}, _avec(donnees, grandeur="ventes", valeur=0.5, portee=portee))
+    touches, attendus = M.facteurs_du_monde(monde).get("ventes", {}), _lieux_du_pays(monde, garder)
+    assert len(attendus) > 1 and set(touches) == attendus and set(touches.values()) == {1.5}
+    # Le détail d'un lieu et le document servi disent la même cible que le facteur.
+    cid, rang = min(attendus)
+    assert [ligne["cible"] for ligne in M.detail(monde, cid, rang)["ventes"]["lignes"]] == [{portee: SAVOIE}]
+    assert {(l["cell_id"], l["rang"]) for l in M.document_des_modificateurs(monde)["lieux"] if "ventes" in l["grandeurs"]} == attendus
+
+
+def test_un_lieu_que_plusieurs_cibles_touchent_les_additionne_toutes(depart, donnees):
+    """Une somme sert à tous les lieux que les mêmes cibles touchent : elle vaut toujours celle qu'on fait pose par pose, et le
+    facteur d'un lieu, lu seul, celui de la table."""
+    monde = copy.deepcopy(depart)
+    vassal = next(m.id for m in monde.maisons if m.suzerain == SAVOIE and any(
+        lieu.maitre == m.id and lieu.rang == 0 for cellule in monde.cells.values() for lieu in cellule.lieux))
+    cid = next(cid for cid, cellule in monde.cells.items() if cellule.lieux[0].maitre == vassal)
+    pays = {(c, lieu.rang) for c, cellule in monde.cells.items() for lieu in cellule.lieux
+            if lieu.maitre in pays_du_registre(index_des_maisons(monde), SAVOIE)}
+
+    def juger():
+        attendus = _additionnes(monde)
+        assert M.facteurs_du_monde(monde) == attendus
+        for grandeur, table in attendus.items():
+            for c, cellule in monde.cells.items():
+                for lieu in cellule.lieux:
+                    assert M.facteur(monde, grandeur, c, lieu.rang) == table.get((c, lieu.rang), 1.0), (grandeur, c, lieu.rang)
+        return attendus
+
+    poses = [("royaume", SAVOIE, 0.1), ("bourgs", SAVOIE, 0.03), ("fiefs", SAVOIE, -0.07), ("pays", SAVOIE, 0.2), ("pays", vassal, 0.011),
+             ("pays", FRANCE, 0.4), ("fiefs", FRANCE, 0.5), ("royaume", vassal, 0.9), ("cellule", cid, 0.0013), ("lieu", [cid, 0], 0.00017)]
+    for rang, (portee, cible, valeur) in enumerate(poses):
+        M.poser(monde, "epreuve", f"loi:{rang}", {portee: cible}, _avec(donnees, grandeur="ventes", valeur=valeur, portee=portee))
+    ventes = juger()["ventes"]
+    # Le bourg du vassal porte son royaume, ses bourgs, ses fiefs, sa maison, sa cellule et le lieu ; un vassal n'est la tête de rien.
+    assert ventes[cid, 0] == 1 + math.fsum((0.1, 0.03, -0.07, 0.011, 0.0013, 0.00017))
+    assert len({ventes[lieu] for lieu in pays}) > 5 and len(pays) > 20, "échantillon trop pauvre"
+    ecrire_maitre(monde.cells[cid].lieux[0], SAVOIE)
+    assert juger()["ventes"][cid, 0] == 1 + math.fsum((0.1, 0.03, 0.2, 0.0013, 0.00017))
+    ecrire_maitre(monde.cells[cid].lieux[0], None)
+    assert juger()["ventes"][cid, 0] == 1 + math.fsum((0.0013, 0.00017))
+    monde.maisons = [dataclasses.replace(m, suzerain=FRANCE) if m.id == vassal else m for m in monde.maisons]
+    juger()
+
+
+def test_une_pose_ne_refait_que_les_facteurs_de_sa_grandeur(depart, donnees):
+    monde = copy.deepcopy(depart)
+    for grandeur in ("ventes", "voyage"):
+        M.poser(monde, "epreuve", f"loi:{grandeur}", {"royaume": SAVOIE}, _avec(donnees, grandeur=grandeur, valeur=0.1, portee="royaume"))
+    avant = M.facteurs_du_monde(monde)
+    M.poser(monde, "epreuve", "loi:encore", {"royaume": SAVOIE}, _avec(donnees, grandeur="ventes", valeur=0.2, portee="royaume"))
+    apres = M.facteurs_du_monde(monde)
+    assert apres["voyage"] is avant["voyage"] and apres["recolte"] is avant["recolte"] and apres["ventes"] != avant["ventes"]
+    # Des poses remplacées par les mêmes taux n'y changent rien non plus.
+    monde.modificateurs = [dataclasses.replace(p, debut=p.debut + 1) for p in monde.modificateurs]
+    assert all(M.facteurs_du_monde(monde)[g] is table for g, table in apres.items())
+
+
+def test_un_vassal_qui_change_de_maitre_emporte_ses_lieux(depart, donnees):
+    monde = copy.deepcopy(depart)
+    for portee in ("royaume", "fiefs"):
+        M.poser(monde, "epreuve", f"loi:{portee}", {portee: SAVOIE}, _avec(donnees, grandeur="ventes", valeur=0.1, portee=portee))
+    parti = next(m.id for m in monde.maisons if m.suzerain == SAVOIE and any(
+        lieu.maitre == m.id for cellule in monde.cells.values() for lieu in cellule.lieux))
+    siens = {(cid, lieu.rang) for cid, cellule in monde.cells.items() for lieu in cellule.lieux if lieu.maitre == parti}
+    avant = M.facteurs_du_monde(monde)["ventes"]
+    assert siens and all(avant[cle] == pytest.approx(1.2) for cle in siens)
+    monde.maisons = [dataclasses.replace(m, suzerain=FRANCE) if m.id == parti else m for m in monde.maisons]
+    apres = M.facteurs_du_monde(monde)["ventes"]
+    assert set(avant) - set(apres) == siens and all(apres[cle] == avant[cle] for cle in apres)
 
 
 def test_une_pose_datee_expire_et_une_source_se_retire(depart, donnees):
@@ -332,18 +432,38 @@ def test_une_pose_datee_expire_et_une_source_se_retire(depart, donnees):
 
 # --- La preuve : hors des poses, rien ne change ; avec, de vrais kilos ---------------
 
-def test_une_annee_ne_porte_que_ce_qui_arrive_a_une_ville_dessinee(monkeypatch):
-    # La famine pose un modificateur au lieu affamé, et une ville affamée garde sa réserve :
-    # cette année se joue sans l'une ni l'autre, pour ne voir que ce que le monde pose de lui-même.
+def _provinces_des_ordres(monde) -> set:
+    """Les provinces où l'état d'un ordre change un taux ce jour-là, lues sur les états et sur le registre."""
+    fiches, regles, touchees = index_des_maisons(monde), O.charger_regles(), set()
+    for cid, cellule in monde.cells.items():
+        for lieu in cellule.lieux:
+            tete = None if lieu.maitre is None else tete_du_pays(fiches, lieu.maitre)
+            la = {"royaume"} | ({"bourgs"} if lieu.rang == 0 else set()) | ({"fiefs"} if lieu.maitre != tete else set())
+            if any(la & set(regles.ordres[ordre].etats[etat].effets.modificateurs)
+                   for ordre, (etat, _depuis) in monde.ordres.etats.get(tete, {}).items()):
+                touchees.add(cid)
+    return touchees
+
+
+def test_une_annee_ne_porte_que_ce_qui_arrive_a_une_ville_dessinee_et_ce_que_font_les_ordres(monkeypatch):
+    # La famine pose un modificateur au lieu affamé, une ville affamée garde sa réserve, et une requête restée sans réponse
+    # a la sienne : cette année se joue sans elles, pour ne voir que ce que le monde pose de lui-même.
     couper_la_famine(monkeypatch)
     garder_le_commerce_d_avant(monkeypatch)
+    monkeypatch.setattr(R, "ouvrir", lambda _lecture: None)
     monde, rng = World.charger(0), random.Random(0)
     for numero in range(c.CALENDAR_DAYS_PER_YEAR):
         engine.tick(monde, rng, numero)
-        assert {cid for facteurs in monde.facteurs_du_tick.values() for cid, _ in facteurs} == set(monde.metiers)
+        des_ordres = _provinces_des_ordres(monde)
+        assert {cid for facteurs in monde.facteurs_du_tick.values() for cid, _ in facteurs} == set(monde.metiers) | des_ordres
+    # Un ordre fidèle, mécontent ou en colère pose les taux de son pays : ceux de son état, et rien de plus.
+    par_les_ordres = [p for p in monde.modificateurs if p.source.startswith(f"{O.SOURCE}:")]
+    assert des_ordres - set(monde.metiers) and {p.source for p in par_les_ordres} == {
+        f"{O.SOURCE}:{ordre}:{maison}" for maison, lus in monde.ordres.etats.items() for ordre in lus}
     # Ses biens, ses maisons brûlées, ses feux, ses fièvres et ses chemins : rien ailleurs, et rien d'autre.
-    assert monde.modificateurs and all(p.cible[0] == "lieu" and p.cible[1] in monde.metiers for p in monde.modificateurs)
-    assert {p.source.split(":")[0] for p in monde.modificateurs} <= {"atelier", "batiment", "incendie", "maladie", "plan"}
+    de_la_ville = [p for p in monde.modificateurs if p not in par_les_ordres]
+    assert de_la_ville and all(p.cible[0] == "lieu" and p.cible[1] in monde.metiers for p in de_la_ville)
+    assert {p.source.split(":")[0] for p in de_la_ville} <= {"atelier", "batiment", "incendie", "maladie", "plan"}
     assert [cid for cid, etat in monde.quartiers.items() if etat.incendies] == list(monde.metiers)
     if sys.platform not in EMPREINTES_365:
         # Les flottants de la trigonométrie diffèrent d'un système à l'autre, et seule la CI (Linux) tient
@@ -560,6 +680,20 @@ def test_le_detail_ne_nait_qu_a_sa_premiere_lecture_et_dit_le_jour_publie(donnee
         assert {"apres": True} not in json.loads(etat.ia.octets())["releve"]
 
 
+@pytest.mark.parametrize("portee", ["pays", "royaume", "bourgs", "fiefs"])
+def test_le_service_dit_les_terres_d_un_royaume_du_jour_publie(donnees, portee):
+    """Le registre dit où finit un royaume : le document lu plus tard garde celui du jour publié."""
+    from sim.service import ServeurMonde
+    with ServeurMonde(("127.0.0.1", 0), 0, 0) as serveur:
+        monde = serveur.world
+        M.poser(monde, "epreuve", "loi:epreuve", {portee: SAVOIE}, _avec(donnees, grandeur="ventes", valeur=0.5, portee=portee))
+        voulus = {(l["cell_id"], l["rang"]) for l in M.document_des_modificateurs(monde)["lieux"] if "ventes" in l["grandeurs"]}
+        etat = serveur._construire_etat(0, -1)
+        monde.maisons = [dataclasses.replace(m, suzerain=FRANCE) if m.suzerain == SAVOIE else m for m in monde.maisons]
+        servis = {(l["cell_id"], l["rang"]) for l in json.loads(etat.modificateurs.octets())["lieux"] if "ventes" in l["grandeurs"]}
+    assert servis == voulus and len(voulus) > 1
+
+
 # --- Les mots et le reste de l'infobulle ------------------------------------
 
 def test_le_document_dit_le_nom_de_la_grandeur_le_mot_de_la_source_et_le_reste(depart, donnees):
@@ -716,9 +850,9 @@ def test_le_document_lit_les_maitres_une_fois(depart, donnees, monkeypatch):
     appels = []
     lire = M._tenus
 
-    def compte(m):
+    def compte(*arguments):
         appels.append(1)
-        return lire(m)
+        return lire(*arguments)
 
     monkeypatch.setattr(M, "_tenus", compte)
     document = M.document_des_modificateurs(monde)

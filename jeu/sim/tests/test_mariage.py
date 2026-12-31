@@ -626,6 +626,21 @@ def test_sans_florins_l_ia_offre_une_terre_a_qui_refuse_sans_dot(monde, monkeypa
         assert list(trouve[0]["dot"]) == (["cell"] if attendu == "terre" else ["florins"])
 
 
+def test_deux_dots_promises_le_meme_jour_ne_sortent_pas_des_memes_pieces(monde, monkeypatch):
+    """La France donnerait bien ses deux filles, chacune avec les six dixièmes de son trésor : la seconde attendra."""
+    _ne(monde, "personne-autre-fille", 18, maison=FRANCE, sexe=F.FEMME, nom="L'Autre")
+    monkeypatch.setattr(M, "peser", lambda *a, **k: {"accepte": True, "total": 0.0, "raisons": []})
+    monde.famille.demandes = [
+        F.DemandeDeMariage(rang, SAVOIE, FRANCE, epoux, fille, {"florins": 60_000}, monde.ticks_ecoules - 1)
+        for rang, (epoux, fille) in enumerate((("personne-fils-savoie", "personne-fille-france"),
+                                               ("personne-cadet-savoie", "personne-autre-fille")))]
+    reponses = IAF._reponses(M.Examen(monde), None)
+    assert [(maison, geste["accepte"]) for maison, geste, _raison in reponses] == [(FRANCE, True), (FRANCE, False)]
+    # Un autre geste du jour a déjà pris de quoi payer la première.
+    assert [geste["accepte"] for _m, geste, _r in IAF._reponses(M.Examen(monde, None, {FRANCE: 50_000}), None)] == [False, False]
+    assert M.Examen(monde, None, {FRANCE: 100_000}).coutume(FRANCE) is None and M.Examen(monde).coutume(FRANCE)
+
+
 def test_les_terres_du_devis(monde):
     cid, donneur, _receveur = _terre(monde)
     devis = S.document_du_devis(monde, donneur, "personne-dotee", "personne-gendre", {"cell": cid},

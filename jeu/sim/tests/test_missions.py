@@ -15,7 +15,7 @@ import tomllib
 import pytest
 
 import sim.constants as c
-from sim import (batiments as B, dette as DE, diplomatie as D, engine, ia, jauges as J, missions as MI, missions_servies as MS, modificateurs as M,
+from sim import (batiments as B, dette as DE, diplomatie as D, engine, ia, jauges as J, lois as L, missions as MI, missions_servies as MS, modificateurs as M,
                  monnaie as MO, negoce as N, pages as PG, paix as P)
 from sim.intentions import IntentionRefusee, recevoir_intention
 from sim.model import ecrire_maitre
@@ -181,6 +181,11 @@ def _vassaux_contents(monde, lesquels=None):
     monde.souvenirs = [*monde.souvenirs, *(D.Souvenir(v, SAVOIE, D.ACCORD, 45, 0, 10**6) for v in vassaux)]
 
 
+def _des_lois(monde):
+    for loi in ("comptes", "juges"):
+        L.donner(monde, SAVOIE, loi, 0.0)
+
+
 BUTS = {
     "tenir": (MI.But("tenir", terres=(TURIN,)), lambda m: _tenir(m, TURIN), (0, 1), (1, 1)),
     "tenir_une_de": (MI.But("tenir", terres=(TURIN, 10466), au_moins=1), lambda m: _tenir(m, 10466), (0, 1), (1, 1)),
@@ -193,6 +198,7 @@ BUTS = {
     "droit": (MI.But("droit", au_moins=65), _jauge("droit", 70.0), None, (70.0, 65)),
     "allies": (MI.But("allies", au_moins=2), lambda m: _lier(m, MILAN), (1, 2), (2, 2)),
     "fideles": (MI.But("fideles", au_moins=75), _vassaux_contents, (0, 75), (100, 75)),
+    "lois": (MI.But("lois", au_moins=2), _des_lois, (0, 2), (2, 2)),
     "foire": (MI.But("foire", terres=(CHAMBERY,)), lambda m: _foire(m, CHAMBERY), (0, 1), (1, 1)),
     "foires": (MI.But("foires", au_moins=1), lambda m: _foire(m, CHAMBERY), (0, 1), (1, 1)),
     "sans_dette": (MI.But("sans_dette"), _devoir, (1, 1), (0, 1)),
@@ -408,7 +414,7 @@ def service_ouvert():
 def test_une_mission_ouverte_mene_la_ou_se_joue_son_premier_but_qui_manque(monde, arbre):
     lecteur = PG.Lecteur(monde, SAVOIE)
     sortes = {"tenir": "terre", "foire": "terre", "vassal": "page", "opinion": "page", "peages": "page", "foires": "page", "tresor": "page",
-              "sans_dette": "page", "allies": "page", "fideles": "page", "renom": "volet", "concorde": "volet", "droit": "volet"}
+              "sans_dette": "page", "allies": "page", "fideles": "page", "lois": "page", "renom": "volet", "concorde": "volet", "droit": "volet"}
     vues = {}
     for mission in arbre.values():
         for but in mission.buts:

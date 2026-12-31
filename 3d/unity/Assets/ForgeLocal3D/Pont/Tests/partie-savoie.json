@@ -156,12 +156,70 @@
        "quoi": "evenement:famine:60",
        "sujet": null
       }
+     },
+     {
+      "cell_id": 10433,
+      "cle": "requete:charte:55",
+      "depuis": 55,
+      "dit": "Une charte de franchises : 35 jours pour décider",
+      "lieu": "Une charte de franchises",
+      "mesure": "35 jours",
+      "rang": 0,
+      "vers": {
+       "ou": "decision",
+       "quoi": "requete:charte:55",
+       "sujet": null
+      }
      }
     ],
     "gravite": "attention",
     "nom": "Décision attendue",
-    "nombre": 1,
+    "nombre": 2,
     "sorte": "evenement"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10466,
+      "cle": "mariage:0",
+      "depuis": 51,
+      "dit": "Milan propose un mariage, Gabriele Maria Visconti et Bonne de Savoie : 21 jours pour répondre",
+      "lieu": "Milan",
+      "mesure": "21 jours",
+      "rang": 0,
+      "vers": {
+       "ou": "decision",
+       "quoi": "mariage:0",
+       "sujet": null
+      }
+     }
+    ],
+    "gravite": "attention",
+    "nom": "Mariage",
+    "nombre": 1,
+    "sorte": "mariage"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10433,
+      "cle": "ordre:villes:mecontent:45",
+      "depuis": 45,
+      "dit": "Villes mécontentes, depuis 15 jours",
+      "lieu": "Villes mécontentes",
+      "mesure": "depuis 15 jours",
+      "rang": 0,
+      "vers": {
+       "ou": "page",
+       "quoi": "ordres",
+       "sujet": null
+      }
+     }
+    ],
+    "gravite": "attention",
+    "nom": "Un ordre mécontent",
+    "nombre": 1,
+    "sorte": "ordre"
    },
    {
     "cas": [
@@ -444,7 +502,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "1 877 hommes",
+        "texte": "1 883 hommes",
         "ton": "titre"
        }
       ],
@@ -469,7 +527,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "1 877",
+        "texte": "1 883",
         "ton": "sourd"
        }
       ],
@@ -893,6 +951,398 @@
    {
     "choix": [
      {
+      "cases": [
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "+15",
+        "ton": "bon"
+       },
+       {
+        "icone": "BarreDuPays/tresor",
+        "texte": "−3 000 florins",
+        "ton": "mauvais"
+       }
+      ],
+      "geste": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Son opinion de vous",
+          "ton": "bon",
+          "valeur": "+15"
+         },
+         {
+          "libelle": "Vous donnez",
+          "ton": "mauvais",
+          "valeur": "3 000 florins"
+         },
+         {
+          "libelle": "Votre trésor libre",
+          "ton": "normal",
+          "valeur": "15 524 florins"
+         }
+        ],
+        "phrase": "Milan demande la main de Bonne de Savoie pour Gabriele Maria Visconti.",
+        "titre": "Consentir au mariage"
+       },
+       "engage": true,
+       "icone": "Diplomatie/alliance",
+       "intention": "{\"type\":\"repondre_a_un_mariage\",\"maison\":\"grande-12\",\"demande\":0,\"accepte\":true}",
+       "libelle": "Consentir",
+       "nom": "Consentir au mariage",
+       "refus": null,
+       "vers": null
+      }
+     },
+     {
+      "cases": [],
+      "geste": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Rien ne change",
+          "ton": "normal",
+          "valeur": null
+         }
+        ],
+        "phrase": "Milan demande la main de Bonne de Savoie pour Gabriele Maria Visconti.",
+        "titre": "Refuser le mariage"
+       },
+       "engage": false,
+       "icone": "Cabinet/croix",
+       "intention": "{\"type\":\"repondre_a_un_mariage\",\"maison\":\"grande-12\",\"demande\":0,\"accepte\":false}",
+       "libelle": "Refuser",
+       "nom": "Refuser le mariage",
+       "refus": null,
+       "vers": null
+      }
+     }
+    ],
+    "cle": "mariage:0",
+    "dit": "Milan demande la main de Bonne de Savoie pour Gabriele Maria Visconti.",
+    "ecu": "puissance-14",
+    "icone": "Diplomatie/alliance",
+    "jours": 21,
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Gabriele Maria Visconti"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "pour Bonne de Savoie",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "epoux",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Diplomatie/alliance",
+      "nom": "Gabriele Maria Visconti",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Âge"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "14 ans",
+        "ton": "normal"
+       },
+       {
+        "icone": null,
+        "texte": "contre 12 ans",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "age",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Grandeurs/berceau",
+      "nom": "Âge",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Gestion"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "9",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "competence:gestion",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/plume",
+      "nom": "Gestion",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Diplomatie"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "9",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "competence:diplomatie",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/sceau",
+      "nom": "Diplomatie",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Guerre"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "competence:guerre",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/epee",
+      "nom": "Guerre",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Lettré",
+         "ton": "normal",
+         "valeur": "tient ses comptes sans clerc"
+        },
+        {
+         "libelle": "Éloquent",
+         "ton": "normal",
+         "valeur": "gagne qui l'écoute"
+        },
+        {
+         "libelle": "Fécond",
+         "ton": "normal",
+         "valeur": "aura une grande famille"
+        }
+       ],
+       "phrase": null,
+       "titre": "Qualités"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "lettré, éloquent, fécond",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "qualites",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/plus",
+      "nom": "Qualités",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Né hors mariage",
+         "ton": "normal",
+         "valeur": "la loi l'écarte de l'héritage"
+        },
+        {
+         "libelle": "Craintif",
+         "ton": "normal",
+         "valeur": "fuit le bruit des armes"
+        },
+        {
+         "libelle": "Ambitieux",
+         "ton": "normal",
+         "valeur": "veut plus que sa part"
+        }
+       ],
+       "phrase": null,
+       "titre": "Défauts"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "né hors mariage, craintif, ambitieux",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "defauts",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/moins",
+      "nom": "Défauts",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Dans sa maison"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "Hors de la succession",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "place",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/couronne",
+      "nom": "Dans sa maison",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": "Bonne de Savoie rejoint la maison de Gabriele Maria Visconti.",
+       "titre": "Qui part"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "Bonne de Savoie",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "depart",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/couronne",
+      "nom": "Qui part",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Dot"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "vous donnez 3 000 florins",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "dot",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/tresor",
+      "nom": "Dot",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Vous estime"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−22",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "opinion",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Diplomatie/opinion",
+      "nom": "Vous estime",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "sinon": null,
+    "titre": "Mariage proposé"
+   },
+   {
+    "choix": [
+     {
       "cases": [],
       "geste": {
        "bulle": {
@@ -1160,6 +1610,234 @@
      {
       "cases": [
        {
+        "icone": "Etat/villes",
+        "texte": "+10",
+        "ton": "bon"
+       },
+       {
+        "icone": "Grandeurs/baluchon",
+        "texte": "−20 %",
+        "ton": "bon"
+       },
+       {
+        "icone": "Tresor/impot",
+        "texte": "−30 %",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Commerce/balance",
+        "texte": "+15 %",
+        "ton": "bon"
+       }
+      ],
+      "geste": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Villes",
+          "ton": "bon",
+          "valeur": "+10"
+         },
+         {
+          "libelle": "Départs, à Chambéry",
+          "ton": "bon",
+          "valeur": "−20 %"
+         },
+         {
+          "libelle": "Impôt, à Chambéry",
+          "ton": "mauvais",
+          "valeur": "−30 %"
+         },
+         {
+          "libelle": "Ventes au loin, à Chambéry",
+          "ton": "bon",
+          "valeur": "+15 %"
+         },
+         {
+          "libelle": "Pendant",
+          "ton": "sourd",
+          "valeur": "12 ans"
+         }
+        ],
+        "phrase": "La ville s'enrichit, et rend moins.",
+        "titre": "L'accorder"
+       },
+       "engage": false,
+       "icone": "Cabinet/sceau_cire",
+       "intention": "{\"type\":\"repondre_a_une_requete\",\"maison\":\"grande-12\",\"choix\":\"accorder\"}",
+       "libelle": "L'accorder",
+       "nom": "L'accorder",
+       "refus": null,
+       "vers": null
+      }
+     },
+     {
+      "cases": [
+       {
+        "icone": "BarreDuPays/tresor",
+        "texte": "+1 540",
+        "ton": "bon"
+       },
+       {
+        "icone": "Etat/villes",
+        "texte": "+3",
+        "ton": "bon"
+       },
+       {
+        "icone": "Tresor/impot",
+        "texte": "−30 %",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Commerce/balance",
+        "texte": "+10 %",
+        "ton": "bon"
+       }
+      ],
+      "geste": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Votre trésor",
+          "ton": "bon",
+          "valeur": "+1 540 florins"
+         },
+         {
+          "libelle": "Villes",
+          "ton": "bon",
+          "valeur": "+3"
+         },
+         {
+          "libelle": "Impôt, à Chambéry",
+          "ton": "mauvais",
+          "valeur": "−30 %"
+         },
+         {
+          "libelle": "Ventes au loin, à Chambéry",
+          "ton": "bon",
+          "valeur": "+10 %"
+         },
+         {
+          "libelle": "Pendant",
+          "ton": "sourd",
+          "valeur": "12 ans"
+         }
+        ],
+        "phrase": "Les bourgeois paient le parchemin son poids d'or.",
+        "titre": "La lui vendre"
+       },
+       "engage": false,
+       "icone": "Cabinet/recevoir",
+       "intention": "{\"type\":\"repondre_a_une_requete\",\"maison\":\"grande-12\",\"choix\":\"vendre\"}",
+       "libelle": "La lui vendre",
+       "nom": "La lui vendre",
+       "refus": null,
+       "vers": null
+      }
+     },
+     {
+      "cases": [
+       {
+        "icone": "Etat/villes",
+        "texte": "−8",
+        "ton": "mauvais"
+       }
+      ],
+      "geste": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Villes",
+          "ton": "mauvais",
+          "valeur": "−8"
+         }
+        ],
+        "phrase": "Vos officiers gardent les clefs.",
+        "titre": "Refuser"
+       },
+       "engage": false,
+       "icone": "Cabinet/croix",
+       "intention": "{\"type\":\"repondre_a_une_requete\",\"maison\":\"grande-12\",\"choix\":\"refuser\"}",
+       "libelle": "Refuser",
+       "nom": "Refuser",
+       "refus": null,
+       "vers": null
+      }
+     }
+    ],
+    "cle": "requete:charte:55",
+    "dit": "Chambéry demande une charte : ses propres juges, son marché, et une taille fixée une fois pour toutes.",
+    "ecu": null,
+    "icone": "Cabinet/sceau_cire",
+    "jours": 35,
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Chambéry"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "10 925 habitants",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "lieu",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/bourg",
+      "nom": "Chambéry",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10433",
+       "sujet": null
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Villes"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "−41",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "ordre:villes",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Etat/villes",
+      "nom": "Villes",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "ordres",
+       "sujet": null
+      }
+     }
+    ],
+    "sinon": "Refuser",
+    "titre": "Une charte de franchises"
+   },
+   {
+    "choix": [
+     {
+      "cases": [
+       {
         "icone": "BarreDuPays/renom",
         "texte": "−5",
         "ton": "mauvais"
@@ -1265,6 +1943,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Chambre des comptes",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
          "libelle": "Son caractère : ambitieux",
          "ton": "mauvais",
          "valeur": "−15"
@@ -1296,7 +1979,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "−25",
+        "texte": "−30",
         "ton": "mauvais"
        }
       ],
@@ -1350,7 +2033,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "vous 1 877",
+        "texte": "vous 1 883",
         "ton": "sourd"
        },
        {
@@ -1380,7 +2063,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "103 florins",
+        "texte": "109 florins",
         "ton": "normal"
        }
       ],
@@ -1741,7 +2424,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "30 539",
+        "texte": "30 291",
         "ton": "attention"
        }
       ],
@@ -2329,7 +3012,7 @@
     "refus": "une seule caserne par province : elle est déjà bâtie"
    },
    "grain_libre_kg": 1000000.0,
-   "hommes_max_du_pays": 477,
+   "hommes_max_du_pays": 483,
    "lieux": [
     {
      "cell_id": 10433,
@@ -2338,7 +3021,7 @@
     },
     {
      "cell_id": 10433,
-     "hommes_max": 477,
+     "hommes_max": 483,
      "rang": 4
     }
    ],
@@ -2499,7 +3182,7 @@
         {
          "libelle": "Votre camp",
          "ton": "mauvais",
-         "valeur": "1 877 hommes"
+         "valeur": "1 883 hommes"
         },
         {
          "libelle": "En face",
@@ -2518,7 +3201,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "1 877 contre 20 000",
+        "texte": "1 883 contre 20 000",
         "ton": "mauvais"
        }
       ],
@@ -3248,7 +3931,7 @@
         {
          "libelle": "Par mois",
          "ton": "mauvais",
-         "valeur": "−1 693"
+         "valeur": "−1 703"
         },
         {
          "libelle": "Prochains comptes",
@@ -3267,7 +3950,7 @@
        },
        {
         "icone": null,
-        "texte": "−1 693",
+        "texte": "−1 703",
         "ton": "mauvais"
        }
       ],
@@ -3843,7 +4526,7 @@
         {
          "libelle": "À ses gens, par mois",
          "ton": "bon",
-         "valeur": "+70"
+         "valeur": "+69"
         },
         {
          "libelle": "Au trésor, par mois",
@@ -3867,7 +4550,7 @@
       "cases": [
        {
         "icone": "ModesDeCarte/population",
-        "texte": "+70",
+        "texte": "+69",
         "ton": "bon"
        },
        {
@@ -3891,7 +4574,7 @@
           {
            "libelle": "À ses gens, par mois",
            "ton": "bon",
-           "valeur": "+70"
+           "valeur": "+69"
           },
           {
            "libelle": "Au trésor, par mois",
@@ -3944,7 +4627,7 @@
         {
          "libelle": "À ses gens, par mois",
          "ton": "bon",
-         "valeur": "+37"
+         "valeur": "+36"
         },
         {
          "libelle": "Au trésor, par mois",
@@ -3968,7 +4651,7 @@
       "cases": [
        {
         "icone": "ModesDeCarte/population",
-        "texte": "+37",
+        "texte": "+36",
         "ton": "bon"
        },
        {
@@ -3992,7 +4675,7 @@
           {
            "libelle": "À ses gens, par mois",
            "ton": "bon",
-           "valeur": "+37"
+           "valeur": "+36"
           },
           {
            "libelle": "Au trésor, par mois",
@@ -5148,7 +5831,7 @@
         {
          "libelle": "On vous prêterait encore",
          "ton": "normal",
-         "valeur": "30 539 florins"
+         "valeur": "30 291 florins"
         },
         {
          "libelle": "Intérêt d'un prêt, par an",
@@ -5281,6 +5964,11 @@
       "bulle": {
        "lignes": [
         {
+         "libelle": "En gage chez",
+         "ton": "normal",
+         "valeur": "Milan"
+        },
+        {
          "libelle": "Prêté dessus",
          "ton": "normal",
          "valeur": "900 florins"
@@ -5297,22 +5985,22 @@
       "cases": [
        {
         "icone": null,
-        "texte": "chez Milan",
-        "ton": "sourd"
-       },
-       {
-        "icone": null,
         "texte": "7 mars 1419",
         "ton": "normal"
        }
       ],
       "choisie": false,
       "cle": "gage:0",
-      "ecu": null,
+      "ecu": "puissance-14",
       "gestes": [
        {
         "bulle": {
          "lignes": [
+          {
+           "libelle": "En gage chez",
+           "ton": "normal",
+           "valeur": "Milan"
+          },
           {
            "libelle": "Prêté dessus",
            "ton": "normal",
@@ -5336,7 +6024,7 @@
         "vers": null
        }
       ],
-      "icone": "Commerce/gage",
+      "icone": null,
       "nom": "campagne d'Aoste, à 69 km au nord-ouest",
       "part": null,
       "place": null,
@@ -5348,7 +6036,7 @@
       }
      }
     ],
-    "titre": "Terres en gage",
+    "titre": "Vos terres en gage",
     "vide": null
    },
    {
@@ -5431,7 +6119,7 @@
           {
            "libelle": "Par mois",
            "ton": "mauvais",
-           "valeur": "−189"
+           "valeur": "−190"
           },
           {
            "libelle": "À rendre dans",
@@ -6157,6 +6845,1584 @@
   "sujet": null,
   "tick": 60,
   "titre": "Dettes"
+ },
+ "page_lois": {
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 61
+  },
+  "ecu": null,
+  "icone": "Etat/lois",
+  "maison": "grande-12",
+  "page": "lois",
+  "sections": [
+   {
+    "droite": "162 points de Plume · prix",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Donnée le",
+         "ton": "normal",
+         "valeur": "31 janvier 1400"
+        },
+        {
+         "libelle": "Impôt, tout le pays",
+         "ton": "bon",
+         "valeur": "+5 %"
+        },
+        {
+         "libelle": "Noblesse",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
+         "libelle": "On s'y fait en",
+         "ton": "sourd",
+         "valeur": "15 ans"
+        }
+       ],
+       "phrase": "Des maîtres vérifient ce que chaque châtelain vous rend.",
+       "titre": "Chambre des comptes"
+      },
+      "cases": [
+       {
+        "icone": "Tresor/impot",
+        "texte": "+5 %",
+        "ton": "bon"
+       },
+       {
+        "icone": "AlertesEtOrdres/coche",
+        "texte": null,
+        "ton": "bon"
+       }
+      ],
+      "choisie": true,
+      "cle": "comptes",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/coffre",
+      "nom": "Chambre des comptes",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Impôt, tout le pays",
+          "ton": "bon",
+          "valeur": "+10 %"
+         },
+         {
+          "libelle": "Levée, tout le pays",
+          "ton": "bon",
+          "valeur": "+5 %"
+         },
+         {
+          "libelle": "Noblesse",
+          "ton": "mauvais",
+          "valeur": "−15"
+         },
+         {
+          "libelle": "Villes",
+          "ton": "mauvais",
+          "valeur": "−5"
+         },
+         {
+          "libelle": "On s'y fait en",
+          "ton": "sourd",
+          "valeur": "15 ans"
+         },
+         {
+          "libelle": "Exclut",
+          "ton": "mauvais",
+          "valeur": "Villes franches"
+         },
+         {
+          "libelle": "Coûte",
+          "ton": "normal",
+          "valeur": "140 points de Plume"
+         }
+        ],
+        "phrase": "Vos gens lèvent l'impôt et les hommes, et non plus ceux des seigneurs.",
+        "titre": "Officiers du prince"
+       },
+       "engage": true,
+       "icone": "Cabinet/chateau",
+       "intention": "{\"type\":\"donner_une_loi\",\"maison\":\"grande-12\",\"loi\":\"chatelains\"}",
+       "libelle": null,
+       "nom": "Loi : officiers du prince",
+       "refus": "vos villes, mécontentes, s'y opposent",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Impôt, tout le pays",
+         "ton": "bon",
+         "valeur": "+10 %"
+        },
+        {
+         "libelle": "Levée, tout le pays",
+         "ton": "bon",
+         "valeur": "+5 %"
+        },
+        {
+         "libelle": "Noblesse",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
+         "libelle": "Villes",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
+         "libelle": "On s'y fait en",
+         "ton": "sourd",
+         "valeur": "15 ans"
+        },
+        {
+         "libelle": "Exclut",
+         "ton": "mauvais",
+         "valeur": "Villes franches"
+        },
+        {
+         "libelle": "Coûte",
+         "ton": "normal",
+         "valeur": "140 points de Plume"
+        }
+       ],
+       "phrase": "Vos gens lèvent l'impôt et les hommes, et non plus ceux des seigneurs.",
+       "titre": "Officiers du prince"
+      },
+      "cases": [
+       {
+        "icone": "Tresor/impot",
+        "texte": "+10 %",
+        "ton": "bon"
+       },
+       {
+        "icone": "BarreDuPays/hommes",
+        "texte": "+5 %",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "140",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "chatelains",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/chateau",
+      "nom": "Officiers du prince",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Départs, vos bourgs",
+          "ton": "bon",
+          "valeur": "−20 %"
+         },
+         {
+          "libelle": "Impôt, vos bourgs",
+          "ton": "mauvais",
+          "valeur": "−5 %"
+         },
+         {
+          "libelle": "Ventes au loin, vos bourgs",
+          "ton": "bon",
+          "valeur": "+15 %"
+         },
+         {
+          "libelle": "Noblesse",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Villes",
+          "ton": "bon",
+          "valeur": "+20"
+         },
+         {
+          "libelle": "On s'y fait en",
+          "ton": "sourd",
+          "valeur": "15 ans"
+         },
+         {
+          "libelle": "Exclut",
+          "ton": "mauvais",
+          "valeur": "Officiers du prince"
+         },
+         {
+          "libelle": "Coûte",
+          "ton": "normal",
+          "valeur": "140 points de Plume"
+         }
+        ],
+        "phrase": "Qui passe un an dans vos bourgs y est libre ; les marchands s'y installent.",
+        "titre": "Villes franches"
+       },
+       "engage": true,
+       "icone": "Etat/villes",
+       "intention": "{\"type\":\"donner_une_loi\",\"maison\":\"grande-12\",\"loi\":\"villes_franches\"}",
+       "libelle": null,
+       "nom": "Loi : villes franches",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Départs, vos bourgs",
+         "ton": "bon",
+         "valeur": "−20 %"
+        },
+        {
+         "libelle": "Impôt, vos bourgs",
+         "ton": "mauvais",
+         "valeur": "−5 %"
+        },
+        {
+         "libelle": "Ventes au loin, vos bourgs",
+         "ton": "bon",
+         "valeur": "+15 %"
+        },
+        {
+         "libelle": "Noblesse",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Villes",
+         "ton": "bon",
+         "valeur": "+20"
+        },
+        {
+         "libelle": "On s'y fait en",
+         "ton": "sourd",
+         "valeur": "15 ans"
+        },
+        {
+         "libelle": "Exclut",
+         "ton": "mauvais",
+         "valeur": "Officiers du prince"
+        },
+        {
+         "libelle": "Coûte",
+         "ton": "normal",
+         "valeur": "140 points de Plume"
+        }
+       ],
+       "phrase": "Qui passe un an dans vos bourgs y est libre ; les marchands s'y installent.",
+       "titre": "Villes franches"
+      },
+      "cases": [
+       {
+        "icone": "Grandeurs/baluchon",
+        "texte": "−20 %",
+        "ton": "bon"
+       },
+       {
+        "icone": "Tresor/impot",
+        "texte": "−5 %",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Commerce/balance",
+        "texte": "+15 %",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "140",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "villes_franches",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Etat/villes",
+      "nom": "Villes franches",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Ventes au loin, vos bourgs",
+          "ton": "bon",
+          "valeur": "+5 %"
+         },
+         {
+          "libelle": "Commerce, tout le pays",
+          "ton": "bon",
+          "valeur": "+10 %"
+         },
+         {
+          "libelle": "Noblesse",
+          "ton": "mauvais",
+          "valeur": "−5"
+         },
+         {
+          "libelle": "Villes",
+          "ton": "bon",
+          "valeur": "+10"
+         },
+         {
+          "libelle": "On s'y fait en",
+          "ton": "sourd",
+          "valeur": "15 ans"
+         },
+         {
+          "libelle": "Coûte",
+          "ton": "mauvais",
+          "valeur": "180 points de Plume"
+         }
+        ],
+        "phrase": "Une aune, une livre et un setier pour tout le pays.",
+        "titre": "Poids et mesures"
+       },
+       "engage": true,
+       "icone": "Commerce/balance",
+       "intention": "{\"type\":\"donner_une_loi\",\"maison\":\"grande-12\",\"loi\":\"mesures\"}",
+       "libelle": null,
+       "nom": "Loi : poids et mesures",
+       "refus": "pas assez de points de Plume : 180 points demandés, 162,4 points disponibles",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Ventes au loin, vos bourgs",
+         "ton": "bon",
+         "valeur": "+5 %"
+        },
+        {
+         "libelle": "Commerce, tout le pays",
+         "ton": "bon",
+         "valeur": "+10 %"
+        },
+        {
+         "libelle": "Noblesse",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
+         "libelle": "Villes",
+         "ton": "bon",
+         "valeur": "+10"
+        },
+        {
+         "libelle": "On s'y fait en",
+         "ton": "sourd",
+         "valeur": "15 ans"
+        },
+        {
+         "libelle": "Coûte",
+         "ton": "mauvais",
+         "valeur": "180 points de Plume"
+        }
+       ],
+       "phrase": "Une aune, une livre et un setier pour tout le pays.",
+       "titre": "Poids et mesures"
+      },
+      "cases": [
+       {
+        "icone": "Commerce/balance",
+        "texte": "+5 %",
+        "ton": "bon"
+       },
+       {
+        "icone": "Cabinet/charrette",
+        "texte": "+10 %",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "180",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "mesures",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Commerce/balance",
+      "nom": "Poids et mesures",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Impôt, tout le pays",
+          "ton": "bon",
+          "valeur": "+15 %"
+         },
+         {
+          "libelle": "Noblesse",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Villes",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Clergé",
+          "ton": "mauvais",
+          "valeur": "−5"
+         },
+         {
+          "libelle": "On s'y fait en",
+          "ton": "sourd",
+          "valeur": "15 ans"
+         },
+         {
+          "libelle": "Coûte",
+          "ton": "mauvais",
+          "valeur": "240 points de Plume"
+         }
+        ],
+        "phrase": "Chaque foyer du pays est écrit, et paie sa part.",
+        "titre": "Compte des feux"
+       },
+       "engage": true,
+       "icone": "Cabinet/maisons",
+       "intention": "{\"type\":\"donner_une_loi\",\"maison\":\"grande-12\",\"loi\":\"feux\"}",
+       "libelle": null,
+       "nom": "Loi : compte des feux",
+       "refus": "il faut d'abord : Poids et mesures",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Impôt, tout le pays",
+         "ton": "bon",
+         "valeur": "+15 %"
+        },
+        {
+         "libelle": "Noblesse",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Villes",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Clergé",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
+         "libelle": "On s'y fait en",
+         "ton": "sourd",
+         "valeur": "15 ans"
+        },
+        {
+         "libelle": "Coûte",
+         "ton": "mauvais",
+         "valeur": "240 points de Plume"
+        }
+       ],
+       "phrase": "Chaque foyer du pays est écrit, et paie sa part.",
+       "titre": "Compte des feux"
+      },
+      "cases": [
+       {
+        "icone": "Tresor/impot",
+        "texte": "+15 %",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "240",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "feux",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/maisons",
+      "nom": "Compte des feux",
+      "part": null,
+      "place": null,
+      "ton": "sourd",
+      "vers": null
+     }
+    ],
+    "titre": "Administration",
+    "vide": null
+   },
+   {
+    "droite": "64 points de Sceau · prix",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Droit par mois",
+          "ton": "bon",
+          "valeur": "+0,15"
+         },
+         {
+          "libelle": "Noblesse",
+          "ton": "mauvais",
+          "valeur": "−5"
+         },
+         {
+          "libelle": "Villes",
+          "ton": "bon",
+          "valeur": "+5"
+         },
+         {
+          "libelle": "On s'y fait en",
+          "ton": "sourd",
+          "valeur": "15 ans"
+         },
+         {
+          "libelle": "Coûte",
+          "ton": "normal",
+          "valeur": "40 points de Sceau"
+         }
+        ],
+        "phrase": "Vos juges vont de bourg en bourg, et l'on peut en appeler à vous.",
+        "titre": "Juges du prince"
+       },
+       "engage": true,
+       "icone": "BarreDuPays/droit",
+       "intention": "{\"type\":\"donner_une_loi\",\"maison\":\"grande-12\",\"loi\":\"juges\"}",
+       "libelle": null,
+       "nom": "Loi : juges du prince",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Droit par mois",
+         "ton": "bon",
+         "valeur": "+0,15"
+        },
+        {
+         "libelle": "Noblesse",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
+         "libelle": "Villes",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "On s'y fait en",
+         "ton": "sourd",
+         "valeur": "15 ans"
+        },
+        {
+         "libelle": "Coûte",
+         "ton": "normal",
+         "valeur": "40 points de Sceau"
+        }
+       ],
+       "phrase": "Vos juges vont de bourg en bourg, et l'on peut en appeler à vous.",
+       "titre": "Juges du prince"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/droit",
+        "texte": "+0,15",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "40",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "juges",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/droit",
+      "nom": "Juges du prince",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Concorde par mois",
+          "ton": "bon",
+          "valeur": "+0,02"
+         },
+         {
+          "libelle": "Droit par mois",
+          "ton": "bon",
+          "valeur": "+0,2"
+         },
+         {
+          "libelle": "Noblesse",
+          "ton": "mauvais",
+          "valeur": "−15"
+         },
+         {
+          "libelle": "Villes",
+          "ton": "bon",
+          "valeur": "+10"
+         },
+         {
+          "libelle": "Clergé",
+          "ton": "mauvais",
+          "valeur": "−5"
+         },
+         {
+          "libelle": "On s'y fait en",
+          "ton": "sourd",
+          "valeur": "15 ans"
+         },
+         {
+          "libelle": "Exclut",
+          "ton": "mauvais",
+          "valeur": "Coutumes gardées"
+         },
+         {
+          "libelle": "Coûte",
+          "ton": "mauvais",
+          "valeur": "80 points de Sceau"
+         }
+        ],
+        "phrase": "Un même livre de lois pour tous, du premier seigneur au dernier vilain.",
+        "titre": "Un seul droit"
+       },
+       "engage": true,
+       "icone": "Etat/lois",
+       "intention": "{\"type\":\"donner_une_loi\",\"maison\":\"grande-12\",\"loi\":\"statuts\"}",
+       "libelle": null,
+       "nom": "Loi : un seul droit",
+       "refus": "il faut d'abord : Juges du prince",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Concorde par mois",
+         "ton": "bon",
+         "valeur": "+0,02"
+        },
+        {
+         "libelle": "Droit par mois",
+         "ton": "bon",
+         "valeur": "+0,2"
+        },
+        {
+         "libelle": "Noblesse",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
+         "libelle": "Villes",
+         "ton": "bon",
+         "valeur": "+10"
+        },
+        {
+         "libelle": "Clergé",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
+         "libelle": "On s'y fait en",
+         "ton": "sourd",
+         "valeur": "15 ans"
+        },
+        {
+         "libelle": "Exclut",
+         "ton": "mauvais",
+         "valeur": "Coutumes gardées"
+        },
+        {
+         "libelle": "Coûte",
+         "ton": "mauvais",
+         "valeur": "80 points de Sceau"
+        }
+       ],
+       "phrase": "Un même livre de lois pour tous, du premier seigneur au dernier vilain.",
+       "titre": "Un seul droit"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/concorde",
+        "texte": "+0,02",
+        "ton": "bon"
+       },
+       {
+        "icone": "BarreDuPays/droit",
+        "texte": "+0,2",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "80",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "statuts",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Etat/lois",
+      "nom": "Un seul droit",
+      "part": null,
+      "place": null,
+      "ton": "sourd",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Départs, tout le pays",
+          "ton": "bon",
+          "valeur": "−8 %"
+         },
+         {
+          "libelle": "Noblesse",
+          "ton": "bon",
+          "valeur": "+20"
+         },
+         {
+          "libelle": "Clergé",
+          "ton": "bon",
+          "valeur": "+5"
+         },
+         {
+          "libelle": "On s'y fait en",
+          "ton": "sourd",
+          "valeur": "15 ans"
+         },
+         {
+          "libelle": "Exclut",
+          "ton": "mauvais",
+          "valeur": "Un seul droit"
+         },
+         {
+          "libelle": "Coûte",
+          "ton": "mauvais",
+          "valeur": "80 points de Sceau"
+         }
+        ],
+        "phrase": "Chaque vallée garde ses usages, écrits et scellés de votre main.",
+        "titre": "Coutumes gardées"
+       },
+       "engage": true,
+       "icone": "Cabinet/livre",
+       "intention": "{\"type\":\"donner_une_loi\",\"maison\":\"grande-12\",\"loi\":\"coutumes\"}",
+       "libelle": null,
+       "nom": "Loi : coutumes gardées",
+       "refus": "il faut d'abord : Juges du prince",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Départs, tout le pays",
+         "ton": "bon",
+         "valeur": "−8 %"
+        },
+        {
+         "libelle": "Noblesse",
+         "ton": "bon",
+         "valeur": "+20"
+        },
+        {
+         "libelle": "Clergé",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "On s'y fait en",
+         "ton": "sourd",
+         "valeur": "15 ans"
+        },
+        {
+         "libelle": "Exclut",
+         "ton": "mauvais",
+         "valeur": "Un seul droit"
+        },
+        {
+         "libelle": "Coûte",
+         "ton": "mauvais",
+         "valeur": "80 points de Sceau"
+        }
+       ],
+       "phrase": "Chaque vallée garde ses usages, écrits et scellés de votre main.",
+       "titre": "Coutumes gardées"
+      },
+      "cases": [
+       {
+        "icone": "Grandeurs/baluchon",
+        "texte": "−8 %",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "80",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "coutumes",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/livre",
+      "nom": "Coutumes gardées",
+      "part": null,
+      "place": null,
+      "ton": "sourd",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Sceau par mois",
+          "ton": "bon",
+          "valeur": "+0,5"
+         },
+         {
+          "libelle": "Coûte",
+          "ton": "mauvais",
+          "valeur": "100 points de Sceau"
+         }
+        ],
+        "phrase": "Des secrétaires tiennent vos lettres et connaissent les cours d'Europe.",
+        "titre": "Chancellerie"
+       },
+       "engage": true,
+       "icone": "Etat/chancelier",
+       "intention": "{\"type\":\"donner_une_loi\",\"maison\":\"grande-12\",\"loi\":\"chancellerie\"}",
+       "libelle": null,
+       "nom": "Loi : chancellerie",
+       "refus": "il faut d'abord : Juges du prince",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Sceau par mois",
+         "ton": "bon",
+         "valeur": "+0,5"
+        },
+        {
+         "libelle": "Coûte",
+         "ton": "mauvais",
+         "valeur": "100 points de Sceau"
+        }
+       ],
+       "phrase": "Des secrétaires tiennent vos lettres et connaissent les cours d'Europe.",
+       "titre": "Chancellerie"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/sceau",
+        "texte": "+0,5",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "100",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "chancellerie",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Etat/chancelier",
+      "nom": "Chancellerie",
+      "part": null,
+      "place": null,
+      "ton": "sourd",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Ce que vos vassaux vous doivent",
+          "ton": "bon",
+          "valeur": "+15 %"
+         },
+         {
+          "libelle": "Les hommes de vos vassaux",
+          "ton": "bon",
+          "valeur": "+15 %"
+         },
+         {
+          "libelle": "Noblesse",
+          "ton": "mauvais",
+          "valeur": "−15"
+         },
+         {
+          "libelle": "On s'y fait en",
+          "ton": "sourd",
+          "valeur": "15 ans"
+         },
+         {
+          "libelle": "Coûte",
+          "ton": "mauvais",
+          "valeur": "130 points de Sceau"
+         }
+        ],
+        "phrase": "Vos vassaux vous servent avant tout autre seigneur.",
+        "titre": "Hommage lige"
+       },
+       "engage": true,
+       "icone": "Cabinet/ecu",
+       "intention": "{\"type\":\"donner_une_loi\",\"maison\":\"grande-12\",\"loi\":\"hommage_lige\"}",
+       "libelle": null,
+       "nom": "Loi : hommage lige",
+       "refus": "il faut d'abord : Chancellerie",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Ce que vos vassaux vous doivent",
+         "ton": "bon",
+         "valeur": "+15 %"
+        },
+        {
+         "libelle": "Les hommes de vos vassaux",
+         "ton": "bon",
+         "valeur": "+15 %"
+        },
+        {
+         "libelle": "Noblesse",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
+         "libelle": "On s'y fait en",
+         "ton": "sourd",
+         "valeur": "15 ans"
+        },
+        {
+         "libelle": "Coûte",
+         "ton": "mauvais",
+         "valeur": "130 points de Sceau"
+        }
+       ],
+       "phrase": "Vos vassaux vous servent avant tout autre seigneur.",
+       "titre": "Hommage lige"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/tresor",
+        "texte": "+15 %",
+        "ton": "bon"
+       },
+       {
+        "icone": "BarreDuPays/hommes",
+        "texte": "+15 %",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "130",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "hommage_lige",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/ecu",
+      "nom": "Hommage lige",
+      "part": null,
+      "place": null,
+      "ton": "sourd",
+      "vers": null
+     }
+    ],
+    "titre": "Cour et justice",
+    "vide": null
+   },
+   {
+    "droite": "18 points d'Épée · prix",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Levée, tout le pays",
+          "ton": "bon",
+          "valeur": "+5 %"
+         },
+         {
+          "libelle": "Noblesse",
+          "ton": "mauvais",
+          "valeur": "−5"
+         },
+         {
+          "libelle": "On s'y fait en",
+          "ton": "sourd",
+          "valeur": "15 ans"
+         },
+         {
+          "libelle": "Coûte",
+          "ton": "mauvais",
+          "valeur": "80 points d'Épée"
+         }
+        ],
+        "phrase": "Deux fois l'an, chacun paraît devant vos maréchaux avec ses armes.",
+        "titre": "Montres d'armes"
+       },
+       "engage": true,
+       "icone": "BarreDuPays/hommes",
+       "intention": "{\"type\":\"donner_une_loi\",\"maison\":\"grande-12\",\"loi\":\"montres\"}",
+       "libelle": null,
+       "nom": "Loi : montres d'armes",
+       "refus": "pas assez de points d'Épée : 80 points demandés, 18,5 points disponibles",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Levée, tout le pays",
+         "ton": "bon",
+         "valeur": "+5 %"
+        },
+        {
+         "libelle": "Noblesse",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
+         "libelle": "On s'y fait en",
+         "ton": "sourd",
+         "valeur": "15 ans"
+        },
+        {
+         "libelle": "Coûte",
+         "ton": "mauvais",
+         "valeur": "80 points d'Épée"
+        }
+       ],
+       "phrase": "Deux fois l'an, chacun paraît devant vos maréchaux avec ses armes.",
+       "titre": "Montres d'armes"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/hommes",
+        "texte": "+5 %",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "80",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "montres",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/hommes",
+      "nom": "Montres d'armes",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Levée, tout le pays",
+          "ton": "bon",
+          "valeur": "+15 %"
+         },
+         {
+          "libelle": "Tenue d'un siège, tout le pays",
+          "ton": "bon",
+          "valeur": "+10 %"
+         },
+         {
+          "libelle": "Noblesse",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Villes",
+          "ton": "bon",
+          "valeur": "+5"
+         },
+         {
+          "libelle": "On s'y fait en",
+          "ton": "sourd",
+          "valeur": "15 ans"
+         },
+         {
+          "libelle": "Exclut",
+          "ton": "mauvais",
+          "valeur": "Soldats à gages"
+         },
+         {
+          "libelle": "Coûte",
+          "ton": "mauvais",
+          "valeur": "140 points d'Épée"
+         }
+        ],
+        "phrase": "Chaque paroisse arme et exerce les siens.",
+        "titre": "Milices des paroisses"
+       },
+       "engage": true,
+       "icone": "AlertesEtOrdres/defi",
+       "intention": "{\"type\":\"donner_une_loi\",\"maison\":\"grande-12\",\"loi\":\"milices\"}",
+       "libelle": null,
+       "nom": "Loi : milices des paroisses",
+       "refus": "il faut d'abord : Montres d'armes",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Levée, tout le pays",
+         "ton": "bon",
+         "valeur": "+15 %"
+        },
+        {
+         "libelle": "Tenue d'un siège, tout le pays",
+         "ton": "bon",
+         "valeur": "+10 %"
+        },
+        {
+         "libelle": "Noblesse",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Villes",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "On s'y fait en",
+         "ton": "sourd",
+         "valeur": "15 ans"
+        },
+        {
+         "libelle": "Exclut",
+         "ton": "mauvais",
+         "valeur": "Soldats à gages"
+        },
+        {
+         "libelle": "Coûte",
+         "ton": "mauvais",
+         "valeur": "140 points d'Épée"
+        }
+       ],
+       "phrase": "Chaque paroisse arme et exerce les siens.",
+       "titre": "Milices des paroisses"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/hommes",
+        "texte": "+15 %",
+        "ton": "bon"
+       },
+       {
+        "icone": "AlertesEtOrdres/siege",
+        "texte": "+10 %",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "140",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "milices",
+      "ecu": null,
+      "gestes": [],
+      "icone": "AlertesEtOrdres/defi",
+      "nom": "Milices des paroisses",
+      "part": null,
+      "place": null,
+      "ton": "sourd",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Levée, tout le pays",
+          "ton": "mauvais",
+          "valeur": "−10 %"
+         },
+         {
+          "libelle": "La solde de vos hommes",
+          "ton": "mauvais",
+          "valeur": "+20 %"
+         },
+         {
+          "libelle": "Le métier de vos capitaines",
+          "ton": "bon",
+          "valeur": "+2"
+         },
+         {
+          "libelle": "Noblesse",
+          "ton": "bon",
+          "valeur": "+5"
+         },
+         {
+          "libelle": "On s'y fait en",
+          "ton": "sourd",
+          "valeur": "15 ans"
+         },
+         {
+          "libelle": "Exclut",
+          "ton": "mauvais",
+          "valeur": "Milices des paroisses"
+         },
+         {
+          "libelle": "Coûte",
+          "ton": "mauvais",
+          "valeur": "140 points d'Épée"
+         }
+        ],
+        "phrase": "Des hommes d'armes servent toute l'année : moins nombreux, mieux payés, bien meilleurs.",
+        "titre": "Soldats à gages"
+       },
+       "engage": true,
+       "icone": "Etat/marechal",
+       "intention": "{\"type\":\"donner_une_loi\",\"maison\":\"grande-12\",\"loi\":\"compagnies\"}",
+       "libelle": null,
+       "nom": "Loi : soldats à gages",
+       "refus": "il faut d'abord : Montres d'armes",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Levée, tout le pays",
+         "ton": "mauvais",
+         "valeur": "−10 %"
+        },
+        {
+         "libelle": "La solde de vos hommes",
+         "ton": "mauvais",
+         "valeur": "+20 %"
+        },
+        {
+         "libelle": "Le métier de vos capitaines",
+         "ton": "bon",
+         "valeur": "+2"
+        },
+        {
+         "libelle": "Noblesse",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "On s'y fait en",
+         "ton": "sourd",
+         "valeur": "15 ans"
+        },
+        {
+         "libelle": "Exclut",
+         "ton": "mauvais",
+         "valeur": "Milices des paroisses"
+        },
+        {
+         "libelle": "Coûte",
+         "ton": "mauvais",
+         "valeur": "140 points d'Épée"
+        }
+       ],
+       "phrase": "Des hommes d'armes servent toute l'année : moins nombreux, mieux payés, bien meilleurs.",
+       "titre": "Soldats à gages"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/hommes",
+        "texte": "−10 %",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "BarreDuPays/tresor",
+        "texte": "+20 %",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Bataille/capitaine",
+        "texte": "+2",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "140",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "compagnies",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Etat/marechal",
+      "nom": "Soldats à gages",
+      "part": null,
+      "place": null,
+      "ton": "sourd",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Coût d'un chantier, tout le pays",
+          "ton": "bon",
+          "valeur": "−10 %"
+         },
+         {
+          "libelle": "Tenue d'un siège, tout le pays",
+          "ton": "bon",
+          "valeur": "+20 %"
+         },
+         {
+          "libelle": "Coûte",
+          "ton": "mauvais",
+          "valeur": "180 points d'Épée"
+         }
+        ],
+        "phrase": "Chaque place a son capitaine, ses vivres et ses maçons.",
+        "titre": "Gardes des places"
+       },
+       "engage": true,
+       "icone": "Cabinet/murs",
+       "intention": "{\"type\":\"donner_une_loi\",\"maison\":\"grande-12\",\"loi\":\"places\"}",
+       "libelle": null,
+       "nom": "Loi : gardes des places",
+       "refus": "il faut d'abord : Montres d'armes",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Coût d'un chantier, tout le pays",
+         "ton": "bon",
+         "valeur": "−10 %"
+        },
+        {
+         "libelle": "Tenue d'un siège, tout le pays",
+         "ton": "bon",
+         "valeur": "+20 %"
+        },
+        {
+         "libelle": "Coûte",
+         "ton": "mauvais",
+         "valeur": "180 points d'Épée"
+        }
+       ],
+       "phrase": "Chaque place a son capitaine, ses vivres et ses maçons.",
+       "titre": "Gardes des places"
+      },
+      "cases": [
+       {
+        "icone": "AlertesEtOrdres/chantier",
+        "texte": "−10 %",
+        "ton": "bon"
+       },
+       {
+        "icone": "AlertesEtOrdres/siege",
+        "texte": "+20 %",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "180",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "places",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/murs",
+      "nom": "Gardes des places",
+      "part": null,
+      "place": null,
+      "ton": "sourd",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Départs, tout le pays",
+          "ton": "mauvais",
+          "valeur": "+5 %"
+         },
+         {
+          "libelle": "Levée, tout le pays",
+          "ton": "bon",
+          "valeur": "+15 %"
+         },
+         {
+          "libelle": "Noblesse",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Villes",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "On s'y fait en",
+          "ton": "sourd",
+          "valeur": "15 ans"
+         },
+         {
+          "libelle": "Coûte",
+          "ton": "mauvais",
+          "valeur": "240 points d'Épée"
+         }
+        ],
+        "phrase": "Quand vous appelez, tout homme qui peut porter une arme vous doit la guerre.",
+        "titre": "Arrière-ban"
+       },
+       "engage": true,
+       "icone": "Cabinet/cloche",
+       "intention": "{\"type\":\"donner_une_loi\",\"maison\":\"grande-12\",\"loi\":\"arriere_ban\"}",
+       "libelle": null,
+       "nom": "Loi : arrière-ban",
+       "refus": "il faut d'abord : Gardes des places",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Départs, tout le pays",
+         "ton": "mauvais",
+         "valeur": "+5 %"
+        },
+        {
+         "libelle": "Levée, tout le pays",
+         "ton": "bon",
+         "valeur": "+15 %"
+        },
+        {
+         "libelle": "Noblesse",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Villes",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "On s'y fait en",
+         "ton": "sourd",
+         "valeur": "15 ans"
+        },
+        {
+         "libelle": "Coûte",
+         "ton": "mauvais",
+         "valeur": "240 points d'Épée"
+        }
+       ],
+       "phrase": "Quand vous appelez, tout homme qui peut porter une arme vous doit la guerre.",
+       "titre": "Arrière-ban"
+      },
+      "cases": [
+       {
+        "icone": "Grandeurs/baluchon",
+        "texte": "+5 %",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "BarreDuPays/hommes",
+        "texte": "+15 %",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "240",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "arriere_ban",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/cloche",
+      "nom": "Arrière-ban",
+      "part": null,
+      "place": null,
+      "ton": "sourd",
+      "vers": null
+     }
+    ],
+    "titre": "Armes",
+    "vide": null
+   }
+  ],
+  "sujet": null,
+  "tick": 60,
+  "titre": "Les lois du pays"
  },
  "page_missions": {
   "date": {
@@ -7153,6 +9419,11 @@
        "bulle": {
         "lignes": [
          {
+          "libelle": "Lois données",
+          "ton": "mauvais",
+          "valeur": "1 sur 4"
+         },
+         {
           "libelle": "Droit",
           "ton": "mauvais",
           "valeur": "56 sur 65"
@@ -7197,6 +9468,11 @@
       "bulle": {
        "lignes": [
         {
+         "libelle": "Lois données",
+         "ton": "mauvais",
+         "valeur": "1 sur 4"
+        },
+        {
          "libelle": "Droit",
          "ton": "mauvais",
          "valeur": "56 sur 65"
@@ -7237,7 +9513,7 @@
       "gestes": [],
       "icone": "Cabinet/livre",
       "nom": "Donner des lois",
-      "part": 0.9307692307692308,
+      "part": 0.7038461538461539,
       "place": {
        "apres": [
         "duche"
@@ -7772,6 +10048,1215 @@
   "tick": 60,
   "titre": "Missions"
  },
+ "page_ordres": {
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 61
+  },
+  "ecu": null,
+  "icone": "Etat/noblesse",
+  "maison": "grande-12",
+  "page": "ordres",
+  "sections": [
+   {
+    "droite": "93 % des habitants",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Serment prêté",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Votre justice",
+         "ton": "bon",
+         "valeur": "+2"
+        },
+        {
+         "libelle": "La Concorde du pays",
+         "ton": "bon",
+         "valeur": "+4"
+        },
+        {
+         "libelle": "Votre Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Chambre des comptes",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
+         "libelle": "Son caractère : craintif",
+         "ton": "bon",
+         "valeur": "+2"
+        },
+        {
+         "libelle": "Sa propre puissance",
+         "ton": "mauvais",
+         "valeur": "−12"
+        },
+        {
+         "libelle": "Devoirs : pressés",
+         "ton": "mauvais",
+         "valeur": "−24"
+        },
+        {
+         "libelle": "Loin de votre cour",
+         "ton": "mauvais",
+         "valeur": "−3"
+        },
+        {
+         "libelle": "Son caractère : ambitieux",
+         "ton": "mauvais",
+         "valeur": "−4"
+        },
+        {
+         "libelle": "Son caractère : vaillant",
+         "ton": "mauvais",
+         "valeur": "−1"
+        },
+        {
+         "libelle": "Devoirs : ménagés",
+         "ton": "bon",
+         "valeur": "+1"
+        },
+        {
+         "libelle": "Haute justice",
+         "ton": "bon",
+         "valeur": "+1"
+        },
+        {
+         "libelle": "En tout",
+         "ton": "mauvais",
+         "valeur": "−22"
+        },
+        {
+         "libelle": "Fidèle, dès +25",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Levée, les terres de vos vassaux",
+         "ton": "bon",
+         "valeur": "+20 %"
+        },
+        {
+         "libelle": "Mécontente, dès −25",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Levée, les terres de vos vassaux",
+         "ton": "mauvais",
+         "valeur": "−20 %"
+        },
+        {
+         "libelle": "Refuse les lois qui lui déplaisent",
+         "ton": "mauvais",
+         "valeur": null
+        },
+        {
+         "libelle": "En colère, dès −50",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Levée, les terres de vos vassaux",
+         "ton": "mauvais",
+         "valeur": "−40 %"
+        },
+        {
+         "libelle": "Concorde par mois",
+         "ton": "mauvais",
+         "valeur": "−0,04"
+        }
+       ],
+       "phrase": "Les seigneurs qui tiennent leurs terres de vous.",
+       "titre": "Noblesse : ce qu'on pense de vous"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "−22",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "loyaute:noblesse",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Etat/noblesse",
+      "nom": "Tranquille",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "vassaux",
+       "sujet": null
+      }
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Ce que vos vassaux vous doivent",
+          "ton": "mauvais",
+          "valeur": "−25 %"
+         },
+         {
+          "libelle": "Noblesse",
+          "ton": "bon",
+          "valeur": "+12"
+         },
+         {
+          "libelle": "Villes",
+          "ton": "mauvais",
+          "valeur": "−5"
+         },
+         {
+          "libelle": "Ne se reprend pas avant",
+          "ton": "normal",
+          "valeur": "5 ans"
+         }
+        ],
+        "phrase": "Vos seigneurs gardent une part de ce qu'ils vous rendaient.",
+        "titre": "Exemption de taille"
+       },
+       "engage": true,
+       "icone": "Tresor/impot",
+       "intention": "{\"type\":\"accorder_a_un_ordre\",\"maison\":\"grande-12\",\"privilege\":\"exemption_de_taille\",\"accorde\":true}",
+       "libelle": null,
+       "nom": "Accorder : exemption de taille",
+       "refus": "trop tôt : un seul par an, encore 345 jours",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Ce que vos vassaux vous doivent",
+         "ton": "mauvais",
+         "valeur": "−25 %"
+        },
+        {
+         "libelle": "Noblesse",
+         "ton": "bon",
+         "valeur": "+12"
+        },
+        {
+         "libelle": "Villes",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
+         "libelle": "Ne se reprend pas avant",
+         "ton": "normal",
+         "valeur": "5 ans"
+        }
+       ],
+       "phrase": "Vos seigneurs gardent une part de ce qu'ils vous rendaient.",
+       "titre": "Exemption de taille"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/tresor",
+        "texte": "−25 %",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "+12",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "privilege:exemption_de_taille",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Tresor/impot",
+      "nom": "Exemption de taille",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Les hommes de vos vassaux",
+          "ton": "bon",
+          "valeur": "+10 %"
+         },
+         {
+          "libelle": "Concorde par mois",
+          "ton": "mauvais",
+          "valeur": "−0,02"
+         },
+         {
+          "libelle": "Droit par mois",
+          "ton": "mauvais",
+          "valeur": "−0,25"
+         },
+         {
+          "libelle": "Noblesse",
+          "ton": "bon",
+          "valeur": "+12"
+         },
+         {
+          "libelle": "Villes",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Ne se reprend pas avant",
+          "ton": "normal",
+          "valeur": "5 ans"
+         }
+        ],
+        "phrase": "Ils vident leurs querelles par les armes, et vous amènent plus d'hommes.",
+        "titre": "Guerre privée"
+       },
+       "engage": true,
+       "icone": "ModesDeCarte/guerres",
+       "intention": "{\"type\":\"accorder_a_un_ordre\",\"maison\":\"grande-12\",\"privilege\":\"guerre_privee\",\"accorde\":true}",
+       "libelle": null,
+       "nom": "Accorder : guerre privée",
+       "refus": "trop tôt : un seul par an, encore 345 jours",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Les hommes de vos vassaux",
+         "ton": "bon",
+         "valeur": "+10 %"
+        },
+        {
+         "libelle": "Concorde par mois",
+         "ton": "mauvais",
+         "valeur": "−0,02"
+        },
+        {
+         "libelle": "Droit par mois",
+         "ton": "mauvais",
+         "valeur": "−0,25"
+        },
+        {
+         "libelle": "Noblesse",
+         "ton": "bon",
+         "valeur": "+12"
+        },
+        {
+         "libelle": "Villes",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Ne se reprend pas avant",
+         "ton": "normal",
+         "valeur": "5 ans"
+        }
+       ],
+       "phrase": "Ils vident leurs querelles par les armes, et vous amènent plus d'hommes.",
+       "titre": "Guerre privée"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/hommes",
+        "texte": "+10 %",
+        "ton": "bon"
+       },
+       {
+        "icone": "BarreDuPays/concorde",
+        "texte": "−0,02",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "BarreDuPays/droit",
+        "texte": "−0,25",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "+12",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "privilege:guerre_privee",
+      "ecu": null,
+      "gestes": [],
+      "icone": "ModesDeCarte/guerres",
+      "nom": "Guerre privée",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Le prix des lois",
+          "ton": "mauvais",
+          "valeur": "+25 %"
+         },
+         {
+          "libelle": "Noblesse",
+          "ton": "bon",
+          "valeur": "+10"
+         },
+         {
+          "libelle": "Ne se reprend pas avant",
+          "ton": "normal",
+          "valeur": "5 ans"
+         }
+        ],
+        "phrase": "Aucune loi ne se donne sans les entendre.",
+        "titre": "Assemblée des nobles"
+       },
+       "engage": true,
+       "icone": "Etat/conseil",
+       "intention": "{\"type\":\"accorder_a_un_ordre\",\"maison\":\"grande-12\",\"privilege\":\"assemblee\",\"accorde\":true}",
+       "libelle": null,
+       "nom": "Accorder : assemblée des nobles",
+       "refus": "trop tôt : un seul par an, encore 345 jours",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Le prix des lois",
+         "ton": "mauvais",
+         "valeur": "+25 %"
+        },
+        {
+         "libelle": "Noblesse",
+         "ton": "bon",
+         "valeur": "+10"
+        },
+        {
+         "libelle": "Ne se reprend pas avant",
+         "ton": "normal",
+         "valeur": "5 ans"
+        }
+       ],
+       "phrase": "Aucune loi ne se donne sans les entendre.",
+       "titre": "Assemblée des nobles"
+      },
+      "cases": [
+       {
+        "icone": "Etat/lois",
+        "texte": "+25 %",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "+10",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "privilege:assemblee",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Etat/conseil",
+      "nom": "Assemblée des nobles",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "titre": "Noblesse",
+    "vide": null
+   },
+   {
+    "droite": "22 % de l'argent",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Vos foires",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "La Concorde du pays",
+         "ton": "bon",
+         "valeur": "+4"
+        },
+        {
+         "libelle": "Repris : Milice bourgeoise",
+         "ton": "mauvais",
+         "valeur": "−25"
+        },
+        {
+         "libelle": "Repris : Marchés francs",
+         "ton": "mauvais",
+         "valeur": "−25"
+        },
+        {
+         "libelle": "En tout",
+         "ton": "mauvais",
+         "valeur": "−41"
+        },
+        {
+         "libelle": "Fidèles, dès +25",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Impôt, vos bourgs",
+         "ton": "bon",
+         "valeur": "+5 %"
+        },
+        {
+         "libelle": "Ventes au loin, vos bourgs",
+         "ton": "bon",
+         "valeur": "+10 %"
+        },
+        {
+         "libelle": "Mécontentes, dès −25",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Impôt, vos bourgs",
+         "ton": "mauvais",
+         "valeur": "−15 %"
+        },
+        {
+         "libelle": "Ventes au loin, vos bourgs",
+         "ton": "mauvais",
+         "valeur": "−10 %"
+        },
+        {
+         "libelle": "Refuse les lois qui lui déplaisent",
+         "ton": "mauvais",
+         "valeur": null
+        },
+        {
+         "libelle": "En colère, dès −50",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Impôt, vos bourgs",
+         "ton": "mauvais",
+         "valeur": "−35 %"
+        },
+        {
+         "libelle": "Ventes au loin, vos bourgs",
+         "ton": "mauvais",
+         "valeur": "−20 %"
+        },
+        {
+         "libelle": "Concorde par mois",
+         "ton": "mauvais",
+         "valeur": "−0,04"
+        }
+       ],
+       "phrase": "Les bourgeois de vos bourgs, leurs métiers et leurs marchands.",
+       "titre": "Villes : ce qu'on pense de vous"
+      },
+      "cases": [
+       {
+        "icone": "Tresor/impot",
+        "texte": "−15 %",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Commerce/balance",
+        "texte": "−10 %",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "−41",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "loyaute:villes",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Etat/villes",
+      "nom": "Mécontentes",
+      "part": null,
+      "place": null,
+      "ton": "mauvais",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Départs, vos bourgs",
+          "ton": "bon",
+          "valeur": "−10 %"
+         },
+         {
+          "libelle": "Impôt, vos bourgs",
+          "ton": "mauvais",
+          "valeur": "−15 %"
+         },
+         {
+          "libelle": "Noblesse",
+          "ton": "mauvais",
+          "valeur": "−5"
+         },
+         {
+          "libelle": "Villes",
+          "ton": "bon",
+          "valeur": "+20"
+         },
+         {
+          "libelle": "Ne se reprend pas avant",
+          "ton": "normal",
+          "valeur": "5 ans"
+         }
+        ],
+        "phrase": "Les bourgeois élisent leurs syndics et lèvent eux-mêmes ce qu'ils vous doivent.",
+        "titre": "Franchises des bourgs"
+       },
+       "engage": true,
+       "icone": "Etat/lois",
+       "intention": "{\"type\":\"accorder_a_un_ordre\",\"maison\":\"grande-12\",\"privilege\":\"franchises\",\"accorde\":true}",
+       "libelle": null,
+       "nom": "Accorder : franchises des bourgs",
+       "refus": "trop tôt : un seul par an, encore 345 jours",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Départs, vos bourgs",
+         "ton": "bon",
+         "valeur": "−10 %"
+        },
+        {
+         "libelle": "Impôt, vos bourgs",
+         "ton": "mauvais",
+         "valeur": "−15 %"
+        },
+        {
+         "libelle": "Noblesse",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
+         "libelle": "Villes",
+         "ton": "bon",
+         "valeur": "+20"
+        },
+        {
+         "libelle": "Ne se reprend pas avant",
+         "ton": "normal",
+         "valeur": "5 ans"
+        }
+       ],
+       "phrase": "Les bourgeois élisent leurs syndics et lèvent eux-mêmes ce qu'ils vous doivent.",
+       "titre": "Franchises des bourgs"
+      },
+      "cases": [
+       {
+        "icone": "Grandeurs/baluchon",
+        "texte": "−10 %",
+        "ton": "bon"
+       },
+       {
+        "icone": "Tresor/impot",
+        "texte": "−15 %",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "+20",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "privilege:franchises",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Etat/lois",
+      "nom": "Franchises des bourgs",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Impôt, vos bourgs",
+          "ton": "mauvais",
+          "valeur": "−10 %"
+         },
+         {
+          "libelle": "Ventes au loin, vos bourgs",
+          "ton": "bon",
+          "valeur": "+10 %"
+         },
+         {
+          "libelle": "Villes",
+          "ton": "bon",
+          "valeur": "+10"
+         },
+         {
+          "libelle": "Ne se reprend pas avant",
+          "ton": "normal",
+          "valeur": "5 ans"
+         }
+        ],
+        "phrase": "Les jours de marché, rien ne se lève sur ce qui se vend.",
+        "titre": "Marchés francs"
+       },
+       "engage": true,
+       "icone": "Commerce/foire",
+       "intention": "{\"type\":\"accorder_a_un_ordre\",\"maison\":\"grande-12\",\"privilege\":\"marches_francs\",\"accorde\":true}",
+       "libelle": null,
+       "nom": "Accorder : marchés francs",
+       "refus": "trop tôt : un seul par an, encore 345 jours",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Impôt, vos bourgs",
+         "ton": "mauvais",
+         "valeur": "−10 %"
+        },
+        {
+         "libelle": "Ventes au loin, vos bourgs",
+         "ton": "bon",
+         "valeur": "+10 %"
+        },
+        {
+         "libelle": "Villes",
+         "ton": "bon",
+         "valeur": "+10"
+        },
+        {
+         "libelle": "Ne se reprend pas avant",
+         "ton": "normal",
+         "valeur": "5 ans"
+        }
+       ],
+       "phrase": "Les jours de marché, rien ne se lève sur ce qui se vend.",
+       "titre": "Marchés francs"
+      },
+      "cases": [
+       {
+        "icone": "Tresor/impot",
+        "texte": "−10 %",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Commerce/balance",
+        "texte": "+10 %",
+        "ton": "bon"
+       },
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "+10",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "privilege:marches_francs",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Commerce/foire",
+      "nom": "Marchés francs",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Levée, vos bourgs",
+          "ton": "mauvais",
+          "valeur": "−50 %"
+         },
+         {
+          "libelle": "Tenue d'un siège, vos bourgs",
+          "ton": "bon",
+          "valeur": "+15 %"
+         },
+         {
+          "libelle": "Villes",
+          "ton": "bon",
+          "valeur": "+10"
+         },
+         {
+          "libelle": "Ne se reprend pas avant",
+          "ton": "normal",
+          "valeur": "5 ans"
+         }
+        ],
+        "phrase": "Les bourgeois gardent leurs murs, et ne vous suivent plus à la guerre.",
+        "titre": "Milice bourgeoise"
+       },
+       "engage": true,
+       "icone": "Cabinet/murs",
+       "intention": "{\"type\":\"accorder_a_un_ordre\",\"maison\":\"grande-12\",\"privilege\":\"milice\",\"accorde\":true}",
+       "libelle": null,
+       "nom": "Accorder : milice bourgeoise",
+       "refus": "trop tôt : un seul par an, encore 345 jours",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Levée, vos bourgs",
+         "ton": "mauvais",
+         "valeur": "−50 %"
+        },
+        {
+         "libelle": "Tenue d'un siège, vos bourgs",
+         "ton": "bon",
+         "valeur": "+15 %"
+        },
+        {
+         "libelle": "Villes",
+         "ton": "bon",
+         "valeur": "+10"
+        },
+        {
+         "libelle": "Ne se reprend pas avant",
+         "ton": "normal",
+         "valeur": "5 ans"
+        }
+       ],
+       "phrase": "Les bourgeois gardent leurs murs, et ne vous suivent plus à la guerre.",
+       "titre": "Milice bourgeoise"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/hommes",
+        "texte": "−50 %",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "AlertesEtOrdres/siege",
+        "texte": "+15 %",
+        "ton": "bon"
+       },
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "+10",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "privilege:milice",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/murs",
+      "nom": "Milice bourgeoise",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "titre": "Villes",
+    "vide": null
+   },
+   {
+    "droite": "20 % du pays",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Votre Droit",
+         "ton": "bon",
+         "valeur": "+2"
+        },
+        {
+         "libelle": "Votre caractère : lettré",
+         "ton": "bon",
+         "valeur": "+10"
+        },
+        {
+         "libelle": "Juge des clercs",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "En tout",
+         "ton": "bon",
+         "valeur": "+27"
+        },
+        {
+         "libelle": "Fidèle, dès +25",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Mort ordinaire, tout le pays",
+         "ton": "bon",
+         "valeur": "−2 %"
+        },
+        {
+         "libelle": "Droit par mois",
+         "ton": "bon",
+         "valeur": "+0,15"
+        },
+        {
+         "libelle": "Mécontent, dès −25",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Droit par mois",
+         "ton": "mauvais",
+         "valeur": "−0,15"
+        },
+        {
+         "libelle": "Refuse les lois qui lui déplaisent",
+         "ton": "mauvais",
+         "valeur": null
+        },
+        {
+         "libelle": "En colère, dès −50",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Concorde par mois",
+         "ton": "mauvais",
+         "valeur": "−0,04"
+        },
+        {
+         "libelle": "Droit par mois",
+         "ton": "mauvais",
+         "valeur": "−0,35"
+        }
+       ],
+       "phrase": "Les évêques, les abbés et les curés de vos terres.",
+       "titre": "Clergé : ce qu'on pense de vous"
+      },
+      "cases": [
+       {
+        "icone": "Grandeurs/tombe",
+        "texte": "−2 %",
+        "ton": "bon"
+       },
+       {
+        "icone": "BarreDuPays/droit",
+        "texte": "+0,15",
+        "ton": "bon"
+       },
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "+27",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "loyaute:clerge",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Etat/clerge",
+      "nom": "Fidèle",
+      "part": null,
+      "place": null,
+      "ton": "bon",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Accordé le",
+          "ton": "normal",
+          "valeur": "21 janvier 1400"
+         },
+         {
+          "libelle": "Droit par mois",
+          "ton": "mauvais",
+          "valeur": "−0,15"
+         },
+         {
+          "libelle": "Clergé",
+          "ton": "bon",
+          "valeur": "+15"
+         },
+         {
+          "libelle": "Le reprendre",
+          "ton": "mauvais",
+          "valeur": "−25 pendant 10 ans"
+         }
+        ],
+        "phrase": "Un clerc ne répond que devant l'évêque, quoi qu'il ait fait.",
+        "titre": "Juge des clercs"
+       },
+       "engage": true,
+       "icone": "BarreDuPays/droit",
+       "intention": "{\"type\":\"accorder_a_un_ordre\",\"maison\":\"grande-12\",\"privilege\":\"juge_des_clercs\",\"accorde\":false}",
+       "libelle": null,
+       "nom": "Reprendre : juge des clercs",
+       "refus": "trop tôt : il se garde quelques années, encore 5 ans",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Accordé le",
+         "ton": "normal",
+         "valeur": "21 janvier 1400"
+        },
+        {
+         "libelle": "Droit par mois",
+         "ton": "mauvais",
+         "valeur": "−0,15"
+        },
+        {
+         "libelle": "Clergé",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Le reprendre",
+         "ton": "mauvais",
+         "valeur": "−25 pendant 10 ans"
+        }
+       ],
+       "phrase": "Un clerc ne répond que devant l'évêque, quoi qu'il ait fait.",
+       "titre": "Juge des clercs"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/droit",
+        "texte": "−0,15",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "+15",
+        "ton": "bon"
+       }
+      ],
+      "choisie": true,
+      "cle": "privilege:juge_des_clercs",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/droit",
+      "nom": "Juge des clercs",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Départs, tout le pays",
+          "ton": "mauvais",
+          "valeur": "+8 %"
+         },
+         {
+          "libelle": "Villes",
+          "ton": "mauvais",
+          "valeur": "−5"
+         },
+         {
+          "libelle": "Clergé",
+          "ton": "bon",
+          "valeur": "+15"
+         },
+         {
+          "libelle": "Ne se reprend pas avant",
+          "ton": "normal",
+          "valeur": "5 ans"
+         }
+        ],
+        "phrase": "Le clergé prend lui-même sa part dans les champs.",
+        "titre": "Dîme levée par ses gens"
+       },
+       "engage": true,
+       "icone": "BarreDuPays/grain",
+       "intention": "{\"type\":\"accorder_a_un_ordre\",\"maison\":\"grande-12\",\"privilege\":\"dime_levee\",\"accorde\":true}",
+       "libelle": null,
+       "nom": "Accorder : dîme levée par ses gens",
+       "refus": "trop tôt : un seul par an, encore 345 jours",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Départs, tout le pays",
+         "ton": "mauvais",
+         "valeur": "+8 %"
+        },
+        {
+         "libelle": "Villes",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
+         "libelle": "Clergé",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Ne se reprend pas avant",
+         "ton": "normal",
+         "valeur": "5 ans"
+        }
+       ],
+       "phrase": "Le clergé prend lui-même sa part dans les champs.",
+       "titre": "Dîme levée par ses gens"
+      },
+      "cases": [
+       {
+        "icone": "Grandeurs/baluchon",
+        "texte": "+8 %",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "+15",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "privilege:dime_levee",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/grain",
+      "nom": "Dîme levée par ses gens",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Impôt, tout le pays",
+          "ton": "mauvais",
+          "valeur": "−6 %"
+         },
+         {
+          "libelle": "Villes",
+          "ton": "mauvais",
+          "valeur": "−5"
+         },
+         {
+          "libelle": "Clergé",
+          "ton": "bon",
+          "valeur": "+15"
+         },
+         {
+          "libelle": "Ne se reprend pas avant",
+          "ton": "normal",
+          "valeur": "5 ans"
+         }
+        ],
+        "phrase": "Leurs terres et leurs maisons ne vous paient plus rien.",
+        "titre": "Terres d'Église exemptes"
+       },
+       "engage": true,
+       "icone": "Missions/eglise",
+       "intention": "{\"type\":\"accorder_a_un_ordre\",\"maison\":\"grande-12\",\"privilege\":\"exempt_d_impot\",\"accorde\":true}",
+       "libelle": null,
+       "nom": "Accorder : terres d'église exemptes",
+       "refus": "trop tôt : un seul par an, encore 345 jours",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Impôt, tout le pays",
+         "ton": "mauvais",
+         "valeur": "−6 %"
+        },
+        {
+         "libelle": "Villes",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
+         "libelle": "Clergé",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Ne se reprend pas avant",
+         "ton": "normal",
+         "valeur": "5 ans"
+        }
+       ],
+       "phrase": "Leurs terres et leurs maisons ne vous paient plus rien.",
+       "titre": "Terres d'Église exemptes"
+      },
+      "cases": [
+       {
+        "icone": "Tresor/impot",
+        "texte": "−6 %",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "+15",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "privilege:exempt_d_impot",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Missions/eglise",
+      "nom": "Terres d'Église exemptes",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "titre": "Clergé",
+    "vide": null
+   }
+  ],
+  "sujet": null,
+  "tick": 60,
+  "titre": "Les ordres du pays"
+ },
  "page_pays": {
   "date": {
    "annee": 1400,
@@ -7912,7 +11397,7 @@
         {
          "libelle": "Vos hommes",
          "ton": "titre",
-         "valeur": "1 877"
+         "valeur": "1 883"
         },
         {
          "libelle": "Ses hommes",
@@ -8471,7 +11956,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "vous 1 877",
+        "texte": "vous 1 883",
         "ton": "sourd"
        },
        {
@@ -10847,7 +14332,7 @@
         {
          "libelle": "Par mois",
          "ton": "mauvais",
-         "valeur": "−1 693"
+         "valeur": "−1 703"
         },
         {
          "libelle": "Prochains comptes",
@@ -10861,7 +14346,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "florins, −1 693 par mois",
+        "texte": "florins, −1 703 par mois",
         "ton": "mauvais"
        }
       ],
@@ -10897,7 +14382,7 @@
         {
          "libelle": "Un mois ordinaire",
          "ton": "bon",
-         "valeur": "+589 florins"
+         "valeur": "+552 florins"
         }
        ],
        "phrase": null,
@@ -10911,7 +14396,7 @@
        },
        {
         "icone": null,
-        "texte": "+589",
+        "texte": "+552",
         "ton": "bon"
        }
       ],
@@ -10979,7 +14464,7 @@
         {
          "libelle": "Un mois ordinaire",
          "ton": "bon",
-         "valeur": "+1 087 florins"
+         "valeur": "+1 108 florins"
         }
        ],
        "phrase": null,
@@ -10993,7 +14478,7 @@
        },
        {
         "icone": null,
-        "texte": "+1 087",
+        "texte": "+1 108",
         "ton": "bon"
        }
       ],
@@ -11061,7 +14546,7 @@
         {
          "libelle": "Un mois ordinaire",
          "ton": "mauvais",
-         "valeur": "−1 050 florins"
+         "valeur": "−1 043 florins"
         }
        ],
        "phrase": null,
@@ -11075,7 +14560,7 @@
        },
        {
         "icone": null,
-        "texte": "−1 050",
+        "texte": "−1 043",
         "ton": "mauvais"
        }
       ],
@@ -11184,7 +14669,7 @@
         {
          "libelle": "Un mois ordinaire",
          "ton": "mauvais",
-         "valeur": "−1 693 florins"
+         "valeur": "−1 703 florins"
         }
        ],
        "phrase": null,
@@ -11198,7 +14683,7 @@
        },
        {
         "icone": null,
-        "texte": "−1 693",
+        "texte": "−1 703",
         "ton": "mauvais"
        }
       ],
@@ -11309,7 +14794,7 @@
          {
           "libelle": "Par mois",
           "ton": "bon",
-          "valeur": "+294 florins"
+          "valeur": "+276 florins"
          },
          {
           "libelle": "Concorde par mois",
@@ -11338,7 +14823,7 @@
         {
          "libelle": "Par mois",
          "ton": "bon",
-         "valeur": "+294 florins"
+         "valeur": "+276 florins"
         },
         {
          "libelle": "Concorde par mois",
@@ -11367,7 +14852,7 @@
        },
        {
         "icone": null,
-        "texte": "+294",
+        "texte": "+276",
         "ton": "bon"
        }
       ],
@@ -11389,7 +14874,7 @@
         {
          "libelle": "Par mois",
          "ton": "bon",
-         "valeur": "+589 florins"
+         "valeur": "+552 florins"
         }
        ],
        "phrase": null,
@@ -11398,7 +14883,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "+589",
+        "texte": "+552",
         "ton": "bon"
        }
       ],
@@ -11420,7 +14905,7 @@
          {
           "libelle": "Par mois",
           "ton": "bon",
-          "valeur": "+883 florins"
+          "valeur": "+828 florins"
          },
          {
           "libelle": "Concorde par mois",
@@ -11449,7 +14934,7 @@
         {
          "libelle": "Par mois",
          "ton": "bon",
-         "valeur": "+883 florins"
+         "valeur": "+828 florins"
         },
         {
          "libelle": "Concorde par mois",
@@ -11478,7 +14963,7 @@
        },
        {
         "icone": null,
-        "texte": "+883",
+        "texte": "+828",
         "ton": "bon"
        }
       ],
@@ -11500,7 +14985,7 @@
          {
           "libelle": "Par mois",
           "ton": "bon",
-          "valeur": "+1 177 florins"
+          "valeur": "+1 104 florins"
          },
          {
           "libelle": "Concorde par mois",
@@ -11529,7 +15014,7 @@
         {
          "libelle": "Par mois",
          "ton": "bon",
-         "valeur": "+1 177 florins"
+         "valeur": "+1 104 florins"
         },
         {
          "libelle": "Concorde par mois",
@@ -11558,7 +15043,7 @@
        },
        {
         "icone": null,
-        "texte": "+1 177",
+        "texte": "+1 104",
         "ton": "bon"
        }
       ],
@@ -11589,7 +15074,7 @@
          {
           "libelle": "Par mois",
           "ton": "mauvais",
-          "valeur": "−637 florins"
+          "valeur": "−632 florins"
          },
          {
           "libelle": "Renom par mois",
@@ -11613,7 +15098,7 @@
         {
          "libelle": "Par mois",
          "ton": "mauvais",
-         "valeur": "−637 florins"
+         "valeur": "−632 florins"
         },
         {
          "libelle": "Renom par mois",
@@ -11632,7 +15117,7 @@
        },
        {
         "icone": null,
-        "texte": "−637",
+        "texte": "−632",
         "ton": "mauvais"
        }
       ],
@@ -11654,7 +15139,7 @@
         {
          "libelle": "Par mois",
          "ton": "mauvais",
-         "valeur": "−1 050 florins"
+         "valeur": "−1 043 florins"
         }
        ],
        "phrase": null,
@@ -11663,7 +15148,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "−1 050",
+        "texte": "−1 043",
         "ton": "mauvais"
        }
       ],
@@ -11685,7 +15170,7 @@
          {
           "libelle": "Par mois",
           "ton": "mauvais",
-          "valeur": "−1 764 florins"
+          "valeur": "−1 753 florins"
          },
          {
           "libelle": "Renom par mois",
@@ -11709,7 +15194,7 @@
         {
          "libelle": "Par mois",
          "ton": "mauvais",
-         "valeur": "−1 764 florins"
+         "valeur": "−1 753 florins"
         },
         {
          "libelle": "Renom par mois",
@@ -11728,7 +15213,7 @@
        },
        {
         "icone": null,
-        "texte": "−1 764",
+        "texte": "−1 753",
         "ton": "mauvais"
        }
       ],
@@ -11886,7 +15371,7 @@
       "ecu": null,
       "gestes": [],
       "icone": "Diplomatie/opinion",
-      "nom": "−25",
+      "nom": "−30",
       "part": null,
       "place": null,
       "ton": "mauvais",
@@ -12046,6 +15531,36 @@
       "bulle": {
        "lignes": [],
        "phrase": null,
+       "titre": "Chambre des comptes"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "jusqu'au 31 janvier 1415",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−5",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "raison:loi:comptes",
+      "ecu": null,
+      "gestes": [],
+      "icone": null,
+      "nom": "Chambre des comptes",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
        "titre": "Son caractère : ambitieux"
       },
       "cases": [
@@ -12187,7 +15702,7 @@
         {
          "libelle": "Son humeur serait",
          "ton": "mauvais",
-         "valeur": "−25"
+         "valeur": "−30"
         },
         {
          "libelle": "Il refuserait",
@@ -12206,7 +15721,7 @@
        },
        {
         "icone": "Diplomatie/opinion",
-        "texte": "−25",
+        "texte": "−30",
         "ton": "mauvais"
        },
        {
@@ -12238,7 +15753,7 @@
          {
           "libelle": "Son humeur serait",
           "ton": "bon",
-          "valeur": "+15"
+          "valeur": "+10"
          },
          {
           "libelle": "Il refuserait",
@@ -12267,7 +15782,7 @@
         {
          "libelle": "Son humeur serait",
          "ton": "bon",
-         "valeur": "+15"
+         "valeur": "+10"
         },
         {
          "libelle": "Il refuserait",
@@ -12286,7 +15801,7 @@
        },
        {
         "icone": "Diplomatie/opinion",
-        "texte": "+15",
+        "texte": "+10",
         "ton": "bon"
        },
        {
@@ -12317,8 +15832,8 @@
          },
          {
           "libelle": "Son humeur serait",
-          "ton": "sourd",
-          "valeur": "0"
+          "ton": "mauvais",
+          "valeur": "−5"
          },
          {
           "libelle": "Il refuserait",
@@ -12346,8 +15861,8 @@
         },
         {
          "libelle": "Son humeur serait",
-         "ton": "sourd",
-         "valeur": "0"
+         "ton": "mauvais",
+         "valeur": "−5"
         },
         {
          "libelle": "Il refuserait",
@@ -12366,8 +15881,8 @@
        },
        {
         "icone": "Diplomatie/opinion",
-        "texte": "0",
-        "ton": "sourd"
+        "texte": "−5",
+        "ton": "mauvais"
        },
        {
         "icone": null,
@@ -12597,6 +16112,31 @@
      {
       "agir": null,
       "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Friedrich, seigneur de Moudon"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "26 ans",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "chef",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/couronne",
+      "nom": "Friedrich, seigneur de Moudon",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
        "lignes": [
         {
          "libelle": "Cassant",
@@ -12615,26 +16155,21 @@
         }
        ],
        "phrase": null,
-       "titre": "Friedrich, seigneur de Moudon"
+       "titre": "Défauts"
       },
       "cases": [
        {
         "icone": null,
         "texte": "cassant, craintif, ambitieux",
-        "ton": "sourd"
-       },
-       {
-        "icone": null,
-        "texte": "26 ans",
-        "ton": "normal"
+        "ton": "mauvais"
        }
       ],
       "choisie": false,
-      "cle": "chef",
+      "cle": "defauts",
       "ecu": null,
       "gestes": [],
-      "icone": "Cabinet/couronne",
-      "nom": "Friedrich, seigneur de Moudon",
+      "icone": "Cabinet/moins",
+      "nom": "Défauts",
       "part": null,
       "place": null,
       "ton": "normal",
@@ -12816,7 +16351,7 @@
         {
          "libelle": "Par mois",
          "ton": "bon",
-         "valeur": "1 087 florins"
+         "valeur": "1 108 florins"
         },
         {
          "libelle": "Grain en trente jours",
@@ -12826,7 +16361,7 @@
         {
          "libelle": "Hommes de plus à tenir",
          "ton": "normal",
-         "valeur": "1 739 hommes"
+         "valeur": "1 738 hommes"
         }
        ],
        "phrase": null,
@@ -12844,7 +16379,7 @@
       "ecu": null,
       "gestes": [],
       "icone": "Cabinet/ecu",
-      "nom": "1 087",
+      "nom": "1 108",
       "part": null,
       "place": null,
       "ton": "titre",
@@ -12866,12 +16401,12 @@
          {
           "libelle": "Par mois",
           "ton": "bon",
-          "valeur": "+458 florins"
+          "valeur": "+470 florins"
          },
          {
           "libelle": "Vos hommes",
           "ton": "normal",
-          "valeur": "882 hommes"
+          "valeur": "888 hommes"
          },
          {
           "libelle": "Leur humeur",
@@ -12900,12 +16435,12 @@
         {
          "libelle": "Par mois",
          "ton": "bon",
-         "valeur": "+458 florins"
+         "valeur": "+470 florins"
         },
         {
          "libelle": "Vos hommes",
          "ton": "normal",
-         "valeur": "882 hommes"
+         "valeur": "888 hommes"
         },
         {
          "libelle": "Leur humeur",
@@ -12934,7 +16469,7 @@
        },
        {
         "icone": null,
-        "texte": "+458",
+        "texte": "+470",
         "ton": "bon"
        }
       ],
@@ -12956,12 +16491,12 @@
          {
           "libelle": "Par mois",
           "ton": "bon",
-          "valeur": "+903 florins"
+          "valeur": "+926 florins"
          },
          {
           "libelle": "Vos hommes",
           "ton": "normal",
-          "valeur": "1 625 hommes"
+          "valeur": "1 631 hommes"
          },
          {
           "libelle": "Seigneur de Moudon",
@@ -12985,12 +16520,12 @@
         {
          "libelle": "Par mois",
          "ton": "bon",
-         "valeur": "+903 florins"
+         "valeur": "+926 florins"
         },
         {
          "libelle": "Vos hommes",
          "ton": "normal",
-         "valeur": "1 625 hommes"
+         "valeur": "1 631 hommes"
         },
         {
          "libelle": "Seigneur de Moudon",
@@ -13009,7 +16544,7 @@
        },
        {
         "icone": null,
-        "texte": "+903",
+        "texte": "+926",
         "ton": "bon"
        }
       ],
@@ -13031,12 +16566,12 @@
         {
          "libelle": "Par mois",
          "ton": "bon",
-         "valeur": "+1 087 florins"
+         "valeur": "+806 florins"
         },
         {
          "libelle": "Vos hommes",
          "ton": "normal",
-         "valeur": "1 877 hommes"
+         "valeur": "1 343 hommes"
         },
         {
          "libelle": "Leur humeur",
@@ -13052,6 +16587,16 @@
          "libelle": "Seigneur de Moudon",
          "ton": "mauvais",
          "valeur": "refuserait"
+        },
+        {
+         "libelle": "Seigneur de Nice",
+         "ton": "mauvais",
+         "valeur": "refuserait"
+        },
+        {
+         "libelle": "Challant",
+         "ton": "mauvais",
+         "valeur": "refuserait"
         }
        ],
        "phrase": null,
@@ -13065,12 +16610,12 @@
        },
        {
         "icone": "AlertesEtOrdres/cadenas",
-        "texte": "2 refus",
+        "texte": "4 refus",
         "ton": "mauvais"
        },
        {
         "icone": null,
-        "texte": "+1 087",
+        "texte": "+806",
         "ton": "bon"
        }
       ],
@@ -13119,6 +16664,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Chambre des comptes",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
          "libelle": "Son caractère : ambitieux",
          "ton": "mauvais",
          "valeur": "−15"
@@ -13146,7 +16696,7 @@
         {
          "libelle": "Son humeur",
          "ton": "mauvais",
-         "valeur": "−30"
+         "valeur": "−35"
         },
         {
          "libelle": "Rend par mois",
@@ -13170,7 +16720,7 @@
        },
        {
         "icone": null,
-        "texte": "−30",
+        "texte": "−35",
         "ton": "mauvais"
        }
       ],
@@ -13214,6 +16764,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Chambre des comptes",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
          "libelle": "Son caractère : ambitieux",
          "ton": "mauvais",
          "valeur": "−15"
@@ -13241,7 +16796,7 @@
         {
          "libelle": "Son humeur",
          "ton": "mauvais",
-         "valeur": "−25"
+         "valeur": "−30"
         },
         {
          "libelle": "Rend par mois",
@@ -13265,7 +16820,7 @@
        },
        {
         "icone": null,
-        "texte": "−25",
+        "texte": "−30",
         "ton": "mauvais"
        }
       ],
@@ -13309,6 +16864,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Chambre des comptes",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
          "libelle": "Son caractère : vaillant",
          "ton": "mauvais",
          "valeur": "−5"
@@ -13331,12 +16891,12 @@
         {
          "libelle": "Son humeur",
          "ton": "mauvais",
-         "valeur": "−24"
+         "valeur": "−29"
         },
         {
          "libelle": "Rend par mois",
          "ton": "normal",
-         "valeur": "267 florins"
+         "valeur": "280 florins"
         }
        ],
        "phrase": null,
@@ -13345,12 +16905,12 @@
       "cases": [
        {
         "icone": null,
-        "texte": "267",
+        "texte": "280",
         "ton": "sourd"
        },
        {
         "icone": null,
-        "texte": "−24",
+        "texte": "−29",
         "ton": "mauvais"
        }
       ],
@@ -13394,6 +16954,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Chambre des comptes",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
          "libelle": "Son caractère : craintif",
          "ton": "bon",
          "valeur": "+5"
@@ -13421,12 +16986,12 @@
         {
          "libelle": "Son humeur",
          "ton": "mauvais",
-         "valeur": "−24"
+         "valeur": "−29"
         },
         {
          "libelle": "Rend par mois",
          "ton": "normal",
-         "valeur": "20 florins"
+         "valeur": "21 florins"
         }
        ],
        "phrase": null,
@@ -13440,12 +17005,12 @@
        },
        {
         "icone": null,
-        "texte": "20",
+        "texte": "21",
         "ton": "sourd"
        },
        {
         "icone": null,
-        "texte": "−24",
+        "texte": "−29",
         "ton": "mauvais"
        }
       ],
@@ -13489,6 +17054,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Chambre des comptes",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
          "libelle": "Sa propre puissance",
          "ton": "mauvais",
          "valeur": "−12"
@@ -13506,12 +17076,12 @@
         {
          "libelle": "Son humeur",
          "ton": "mauvais",
-         "valeur": "−18"
+         "valeur": "−23"
         },
         {
          "libelle": "Rend par mois",
          "ton": "normal",
-         "valeur": "178 florins"
+         "valeur": "187 florins"
         }
        ],
        "phrase": null,
@@ -13520,12 +17090,12 @@
       "cases": [
        {
         "icone": null,
-        "texte": "178",
+        "texte": "187",
         "ton": "sourd"
        },
        {
         "icone": null,
-        "texte": "−18",
+        "texte": "−23",
         "ton": "mauvais"
        }
       ],
@@ -13569,6 +17139,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Chambre des comptes",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
          "libelle": "Sa propre puissance",
          "ton": "mauvais",
          "valeur": "−9"
@@ -13586,12 +17161,12 @@
         {
          "libelle": "Son humeur",
          "ton": "mauvais",
-         "valeur": "−14"
+         "valeur": "−19"
         },
         {
          "libelle": "Rend par mois",
          "ton": "normal",
-         "valeur": "83 florins"
+         "valeur": "88 florins"
         }
        ],
        "phrase": null,
@@ -13600,12 +17175,12 @@
       "cases": [
        {
         "icone": null,
-        "texte": "83",
+        "texte": "88",
         "ton": "sourd"
        },
        {
         "icone": null,
-        "texte": "−14",
+        "texte": "−19",
         "ton": "mauvais"
        }
       ],
@@ -13649,6 +17224,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Chambre des comptes",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
          "libelle": "Sa propre puissance",
          "ton": "mauvais",
          "valeur": "−7"
@@ -13666,12 +17246,12 @@
         {
          "libelle": "Son humeur",
          "ton": "mauvais",
-         "valeur": "−13"
+         "valeur": "−18"
         },
         {
          "libelle": "Rend par mois",
          "ton": "normal",
-         "valeur": "101 florins"
+         "valeur": "97 florins"
         }
        ],
        "phrase": null,
@@ -13680,12 +17260,12 @@
       "cases": [
        {
         "icone": null,
-        "texte": "101",
+        "texte": "97",
         "ton": "sourd"
        },
        {
         "icone": null,
-        "texte": "−13",
+        "texte": "−18",
         "ton": "mauvais"
        }
       ],
@@ -13729,6 +17309,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Chambre des comptes",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
          "libelle": "Sa propre puissance",
          "ton": "mauvais",
          "valeur": "−5"
@@ -13746,12 +17331,12 @@
         {
          "libelle": "Son humeur",
          "ton": "mauvais",
-         "valeur": "−11"
+         "valeur": "−16"
         },
         {
          "libelle": "Rend par mois",
          "ton": "normal",
-         "valeur": "40 florins"
+         "valeur": "42 florins"
         }
        ],
        "phrase": null,
@@ -13760,12 +17345,12 @@
       "cases": [
        {
         "icone": null,
-        "texte": "40",
+        "texte": "42",
         "ton": "sourd"
        },
        {
         "icone": null,
-        "texte": "−11",
+        "texte": "−16",
         "ton": "mauvais"
        }
       ],
@@ -13809,6 +17394,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Chambre des comptes",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
          "libelle": "Sa propre puissance",
          "ton": "mauvais",
          "valeur": "−10"
@@ -13821,12 +17411,12 @@
         {
          "libelle": "Son humeur",
          "ton": "mauvais",
-         "valeur": "−11"
+         "valeur": "−16"
         },
         {
          "libelle": "Rend par mois",
          "ton": "normal",
-         "valeur": "110 florins"
+         "valeur": "115 florins"
         }
        ],
        "phrase": null,
@@ -13835,12 +17425,12 @@
       "cases": [
        {
         "icone": null,
-        "texte": "110",
+        "texte": "115",
         "ton": "sourd"
        },
        {
         "icone": null,
-        "texte": "−11",
+        "texte": "−16",
         "ton": "mauvais"
        }
       ],
@@ -13884,6 +17474,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Chambre des comptes",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
          "libelle": "Son caractère : craintif",
          "ton": "bon",
          "valeur": "+5"
@@ -13901,12 +17496,12 @@
         {
          "libelle": "Son humeur",
          "ton": "mauvais",
-         "valeur": "−8"
+         "valeur": "−13"
         },
         {
          "libelle": "Rend par mois",
          "ton": "normal",
-         "valeur": "276 florins"
+         "valeur": "265 florins"
         }
        ],
        "phrase": null,
@@ -13915,12 +17510,12 @@
       "cases": [
        {
         "icone": null,
-        "texte": "276",
+        "texte": "265",
         "ton": "sourd"
        },
        {
         "icone": null,
-        "texte": "−8",
+        "texte": "−13",
         "ton": "mauvais"
        }
       ],
@@ -13964,6 +17559,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Chambre des comptes",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
          "libelle": "Sa propre puissance",
          "ton": "mauvais",
          "valeur": "−6"
@@ -13991,12 +17591,12 @@
         {
          "libelle": "Son humeur",
          "ton": "bon",
-         "valeur": "+55"
+         "valeur": "+50"
         },
         {
          "libelle": "Rend par mois",
          "ton": "normal",
-         "valeur": "13 florins"
+         "valeur": "14 florins"
         }
        ],
        "phrase": null,
@@ -14020,12 +17620,12 @@
        },
        {
         "icone": null,
-        "texte": "13",
+        "texte": "14",
         "ton": "sourd"
        },
        {
         "icone": null,
-        "texte": "+55",
+        "texte": "+50",
         "ton": "bon"
        }
       ],
@@ -14073,12 +17673,12 @@
     },
     {
      "nom": "Rapport des forces",
-     "points": -8.284042601819262,
+     "points": -8.279029383539735,
      "regle": "hommes",
-     "texte": "Sous les armes, ce camp peut tenir 20 000 hommes, l'adversaire 1 877 hommes.",
+     "texte": "Sous les armes, ce camp peut tenir 20 000 hommes, l'adversaire 1 883 hommes.",
      "valeur": {
       "miens": 20000,
-      "siens": 1877
+      "siens": 1883
      }
     },
     {
@@ -14092,7 +17692,7 @@
      }
     }
    ],
-   "total": -32.941576848394604
+   "total": -32.936563630115074
   },
   "cible": "grande-3",
   "date": {
@@ -14137,11 +17737,11 @@
     },
     {
      "nom": "Rapport des forces",
-     "points": 8.284042601819262,
+     "points": 8.279029383539735,
      "regle": "hommes",
-     "texte": "Sous les armes, ce camp peut tenir 1 877 hommes, l'adversaire 20 000 hommes.",
+     "texte": "Sous les armes, ce camp peut tenir 1 883 hommes, l'adversaire 20 000 hommes.",
      "valeur": {
-      "miens": 1877,
+      "miens": 1883,
       "siens": 20000
      }
     },
@@ -14156,7 +17756,7 @@
      }
     }
    ],
-   "total": -31.37349164475608
+   "total": -31.37850486303561
   },
   "maison": "grande-12",
   "refus": null,
@@ -14817,7 +18417,7 @@
      "nom": "Plume",
      "par_mois": 5.0,
      "plafond": 999,
-     "valeur": 62.4
+     "valeur": 162.4
     },
     "sceau": {
      "dit": "traiter",
@@ -14826,7 +18426,7 @@
      "nom": "Sceau",
      "par_mois": 2.0,
      "plafond": 999,
-     "valeur": 34
+     "valeur": 64
     }
    }
   },

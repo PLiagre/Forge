@@ -7,11 +7,13 @@ from dataclasses import replace
 import json
 from pathlib import Path
 
-from sim import batiments as B, guerre as G, jauges as J, paix as P, raisons as R, vassalite as V
+from sim import batiments as B, constants as C, diplomatie as D, guerre as G, jauges as J, lois as L, mariage as MA, ordres as O, paix as P, raisons as R, requetes as RQ, vassalite as V
 from sim.pages import noms_des_pages
 from sim.tests.test_alertes import (CHAMBERY, FRANCE, JOUR, MILAN, MOUDON, PARIS, SAVOIE, _affamee, _appelee, _assiegee, _calme, _chantier,
                                     _endettee, _engagee, _evenement, _malade, _refusee, _revoltee, _route, _terre_offerte)
 from sim.tests.test_carte_servie import _service_local
+from sim.tests.test_famille_vie import _changer
+from sim.tests.test_mariage import BONNE
 from sim.tests.test_monde import requete_service
 from sim.tests.test_registre import _mur_en_chantier
 from sim.tests.test_vassalite import CHALLANT, GRUYERE, PIEMONT
@@ -35,6 +37,8 @@ CIBLES = {
     "page_commerce": f"/page?maison={SAVOIE}&nom=commerce",
     "page_dettes": f"/page?maison={SAVOIE}&nom=dettes",
     "page_missions": f"/page?maison={SAVOIE}&nom=missions",
+    "page_ordres": f"/page?maison={SAVOIE}&nom=ordres",
+    "page_lois": f"/page?maison={SAVOIE}&nom=lois",
     "page_vassaux": f"/page?maison={SAVOIE}&nom=vassaux",
     "page_vassal": f"/page?maison={SAVOIE}&nom=vassal&sujet={MOUDON}",
 }
@@ -45,11 +49,13 @@ def _partie(depart):
     marche sur Chambéry et offre la paix ; la Bourgogne, alliée, appelle contre Milan ; Chambéry a faim et la fièvre court ; le mur du
     château monte, une forge attend des bras. Le comte de Genève offre sa terre, Lyon a prêté, un lieu d'Aoste est en gage à Milan,
     Chambéry tient sa foire, une route de marchands vient et une autre s'en va. Tous les vassaux sont pressés ; celui de Moudon
-    se révolte, celui du Piémont refuse ses devoirs, celui de Gruyère tient deux privilèges, et l'on reprend les terres de Challant."""
+    se révolte, celui du Piémont refuse ses devoirs, celui de Gruyère tient deux privilèges, et l'on reprend les terres de Challant.
+    Les villes, à qui l'on a repris deux privilèges, sont mécontentes et s'opposent à une loi ; le clergé juge ses clercs ; une loi est
+    donnée ; Chambéry demande une charte. Milan demande la main de Bonne de Savoie, qui vient d'avoir douze ans, et une dot."""
     monde = _calme(depart)
     monde.maison_du_joueur = SAVOIE
     regles = J.charger_regles()
-    monde.jauges = {SAVOIE: J.etat(monde, SAVOIE, regles) | {"concorde": 1, "renom": 22, "droit": 56, "plume": 62.4, "sceau": 34, "epee": 18.5}}
+    monde.jauges = {SAVOIE: J.etat(monde, SAVOIE, regles) | {"concorde": 1, "renom": 22, "droit": 56, "plume": 162.4, "sceau": 64, "epee": 18.5}}
     J.poser_les_modificateurs(monde, regles)
     monde.batiments_de_province = [B.BatimentDeProvince(0, "caserne", CHAMBERY, SAVOIE, 800, 800, False, 10, JOUR - 10)]
     _assiegee(monde)
@@ -74,7 +80,21 @@ def _partie(depart):
     _refusee(monde, PIEMONT)
     V._ecrire(monde, GRUYERE, privileges=("haute_justice", "exemption_d_ost"), devoirs="menages", regle=JOUR - 40)
     V._ecrire(monde, CHALLANT, absorbe=JOUR - 20, reste=2.5)
+    _au_jour(monde, 20, lambda: O.accorder(monde, SAVOIE, "juge_des_clercs", True))
+    _au_jour(monde, 30, lambda: L.donner(monde, SAVOIE, "comptes", 0.0))
+    _au_jour(monde, 40, lambda: [O.accorder(monde, SAVOIE, privilege, accorde) for privilege in ("milice", "marches_francs") for accorde in (True, False)])
+    _au_jour(monde, 45, lambda: O.juger(D.Lecture(monde)))
+    monde.requetes.ouvertes = {SAVOIE: RQ.Requete("charte", JOUR - 5, 2200.0, CHAMBERY, 0)}
+    _changer(monde, BONNE, naissance=JOUR - 9 - 12 * C.CALENDAR_DAYS_PER_YEAR)
+    _au_jour(monde, JOUR - 9, lambda: MA.proposer(monde, MILAN, "personne-gabriele-maria", BONNE, {"florins": 3000}))
     return monde
+
+
+def _au_jour(monde, tick, faire):
+    """Un geste fait un autre jour que celui où la partie est lue."""
+    present, monde.ticks_ecoules = monde.ticks_ecoules, tick
+    faire()
+    monde.ticks_ecoules = present
 
 
 def reponses():
@@ -99,13 +119,13 @@ def test_les_reponses_figees_des_tests_d_unity_sont_celles_du_service():
     assert [(g["raison"]["nom"], g["raison"]["regle"]) for g in guerres["guerres"] if g["defenseur"] == SAVOIE] == [(None, R.REGLE_TERRE_DISPUTEE)]
     assert guerres["treves"] and lues["paix"]["avis"]["raisons"]
     decisions = {d["cle"].partition(":")[0]: d for d in lues["decisions"]["decisions"]}
-    assert set(decisions) == {"evenement", "offre", "demande", "revolte", "guerre"} and all(len(d["choix"]) > 1 for d in decisions.values())
+    assert set(decisions) == {"evenement", "offre", "demande", "revolte", "guerre", "requete", "mariage"} and all(len(d["choix"]) > 1 for d in decisions.values())
     assert {lues[p]["page"] for p in lues if p.startswith("page_")} == set(noms_des_pages())
     for nom in (p for p in lues if p.startswith("page_")):
         assert any(s["rangees"] for s in lues[nom]["sections"]), nom
     assert ordres["levee"]["refus"] is None and ordres["armees"][0]["marche"]["refus"] is None
     assert {x["arret"] for x in lues["registre"]["chantiers"]} == {None, "sans bras"}
-    assert {"siege", "attaque", "famine", "fievre", "chantier", "offre", "evenement", "appel", "terre", "route_perdue", "route_gagnee", "revolte", "refus"} <= {a["sorte"] for a in lues["alertes"]["alertes"]}
+    assert {"siege", "attaque", "famine", "fievre", "chantier", "offre", "evenement", "appel", "terre", "route_perdue", "route_gagnee", "revolte", "refus", "ordre"} <= {a["sorte"] for a in lues["alertes"]["alertes"]}
     assert json.loads(FIGEE.read_text(encoding="utf-8")) == lues
 
 

@@ -52,7 +52,9 @@ part. À chaque tick, dans cet ordre :
    **Promesses** (`diplomatie.avancer`) — une demande sans réponse se ferme, une promesse que le jour a rendue
    impossible finit (« L'opinion et les alliances »).
    **Vassaux** (`vassalite.avancer`) — un révolté offre son hommage ou se soumet ; au milieu du mois, chaque
-   vassal refuse, se révolte ou se calme, et les terres qu'on reprend se paient (« Les vassaux »).
+   vassal refuse, se révolte ou se calme, et les terres qu'on reprend se paient (« Les vassaux ») ; le même jour,
+   l'état des trois ordres se juge et les requêtes s'ouvrent (« Les trois ordres », « Les requêtes »).
+   **Requêtes** (`requetes.avancer`) — celle qui est restée sans réponse reçoit celle par défaut.
    **Reprise des écritures extérieures** (`repartir_sur_les_lieux`) — avant le
    premier maillon qui lit les lieux, aligne leurs totaux à proportion de leur
    contenu ; aucun partage général après migration.
@@ -2542,7 +2544,7 @@ Le même `valider_liens_familiaux` contrôle le catalogue résolu, la constructi
 **Tirages.** Tout ce que 1400 ne dit pas se tire des identifiants (`famille.tirage`, `blake2b`, graine fixe 1400) : le monde de départ est le même dans toutes les parties.
 
 - **Naissance.** Un jour daté donne son tick (calendrier de 365 jours) ; un mois ou une année, leur milieu ; « vers » et « intervalle », la moyenne des années citées. Sans rien, une estimation qui respecte les dates déjà posées (un parent a au moins 15 ans de plus, une mère au plus 45) : un chef a de 25 à 60 ans, un parent de 20 à 35 ans de plus que son enfant.
-- **Talents et traits.** Les talents se tirent de l'identifiant (`zlib.crc32`), dans l'ordre des domaines de `jauges.toml`. Un bâtard porte son trait ; un talent d'au moins 8 ou d'au plus 1 se lit dans un trait ; les autres traits se tirent à leur part, sans leur contraire.
+- **Talents et traits.** Les talents se tirent de l'identifiant (`zlib.crc32`), dans l'ordre des domaines de `jauges.toml`. Un bâtard porte son trait ; un talent d'au moins 8 ou d'au plus 1 se lit dans un trait ; les autres traits se tirent à leur part, sans leur contraire. `qualite` dit si l'écran range un trait parmi les qualités ou parmi les défauts.
 - **Familles plausibles.** Seules les maisons **suivies** (celles de `familles-1400.json` dont le chef est connu) en reçoivent, jamais une institution, une maison de `sans_famille` ni celle d'un chef femme. Un chef d'au moins 18 ans, sans conjoint connu et non veuf, a une épouse neuf fois sur dix. Des enfants n'y naissent que là où les sources se taisent (`enfants = lacune`, ou ni état ni enfant connu) : un tous les trois ans dès les 21 ans du père, cinq au plus, vivants six fois sur dix, d'une mère de 15 à 45 ans. Quand le chef est le seul membre connu de sa maison, il a un frère cadet une fois sur trois ; sans père connu, les deux reçoivent un père plausible, déjà mort.
 - Les maisons plausibles hors des sources n'ont que leur chef.
 
@@ -2669,7 +2671,7 @@ Chiffres dans les tables `a_l_armee`, `maux.blessure` et `causes` de `data/famil
 
 **Ce qui se sert en plus.** `/famille` porte `demandes`, celles qui attendent, reçues ou envoyées : `{identifiant, recue, de, de_nom, a, a_nom, personne, parti, dot: null | {… , donnee_par, dit}, date, jours}`. `GET /famille/devis?maison=M&personne=P&parti=Q[&florins=n|&grain_kg=n|&cell=c]` pèse exactement la proposition composée : `{maison, personne, parti, tick, date, refus, donnee_par, dot, accepterait, total, raisons, terres: [{cell_id, nom}], florins_au_plus, grain_kg_au_plus}` ; `terres` : celles que la maison de l'épouse pourrait donner. La décision `mariage:<id>` (`sim/famille_pages.py`) montre qui demande qui, l'époux proposé, qui part, la dot et l'opinion, et annonce ce que le oui change ; sans réponse, rien ne se fait.
 
-**L'IA** (`sim/famille_ia.py`). Dès le lendemain, avant même la fenêtre des flux pleine, chaque maison de l'IA répond aux demandes qu'on lui fait, par `peser`. Au jour du mois d'une maison suivie, elle répond d'abord à sa succession contestée : une terre si elle peut détacher au moins `ia_terres` (3) lieux et que le choix n'est pas refusé, sinon le silence si son trésor libre vaut `ia_tresor` (2) fois le prix, sinon l'exil. Elle fait ensuite un seul geste : quitter le partage pour la loi des mâles quand son Droit atteint `ia_droit` (55), qu'elle a la Plume, que son pays n'en dépense pas le même jour et que deux fils majeurs du chef se partageraient ses terres ; à défaut le conseil et le mariage. Sans demande à elle en attente, elle marie l'un des siens, le premier qui trouve : le chef sans conjoint (un homme de moins de 65 ans, une femme en âge d'avoir des enfants), son premier héritier majeur, ses filles et sœurs de 14 ans et plus, puis les hommes des `heritiers_a_marier` (3) premiers rangs. Parmi les partis, triés par l'âge et le rang, elle n'en pèse que `partis_peses_au_plus` (8), avec la dot de coutume de la maison de l'épouse, et propose à celui qui accepterait et pèse le plus vu de chez elle. Elle donne des florins ; quand elle est la maison de l'épouse, n'en a pas à donner, que l'autre refuse sans dot et qu'elle peut détacher au moins `ia_terres` lieux, elle offre la terre la moins peuplée qui obtient le oui. Sans aucun, passé `age_du_petit_parti` (22 ans) et avant la limite d'âge du chef, un petit parti. Devant le joueur, jamais deux demandes en attente, ni deux déposées en moins de `jours_entre_demandes` (360). Une charge vide au conseil passe avant le mariage ; sans mariage à proposer, elle confie un enfant (« Confier un enfant »), et à défaut remplace un conseiller (« Les décisions et les gestes de l'IA »). Mesure, familles seules, graine 0, vingt ans : 152 mariages dont 40 petits partis, les vivants des maisons suivies passent de 333 à 476.
+**L'IA** (`sim/famille_ia.py`). Dès le lendemain, avant même la fenêtre des flux pleine, chaque maison de l'IA répond aux demandes qu'on lui fait, par `peser`. Au jour du mois d'une maison suivie, elle répond d'abord à sa succession contestée : une terre si elle peut détacher au moins `ia_terres` (3) lieux et que le choix n'est pas refusé, sinon le silence si son trésor libre vaut `ia_tresor` (2) fois le prix, sinon l'exil. Elle fait ensuite un seul geste : quitter le partage pour la loi des mâles quand son Droit atteint `ia_droit` (55), que sa Plume paie la loi une fois ôté ce que son pays dépense le même jour, et que deux fils majeurs du chef se partageraient ses terres ; à défaut le conseil et le mariage. Sans demande à elle en attente, elle marie l'un des siens, le premier qui trouve : le chef sans conjoint (un homme de moins de 65 ans, une femme en âge d'avoir des enfants), son premier héritier majeur, ses filles et sœurs de 14 ans et plus, puis les hommes des `heritiers_a_marier` (3) premiers rangs. Parmi les partis, triés par l'âge et le rang, elle n'en pèse que `partis_peses_au_plus` (8), avec la dot de coutume de la maison de l'épouse, et propose à celui qui accepterait et pèse le plus vu de chez elle. Elle donne des florins ; quand elle est la maison de l'épouse, n'en a pas à donner, que l'autre refuse sans dot et qu'elle peut détacher au moins `ia_terres` lieux, elle offre la terre la moins peuplée qui obtient le oui. Sans aucun, passé `age_du_petit_parti` (22 ans) et avant la limite d'âge du chef, un petit parti. Devant le joueur, jamais deux demandes en attente, ni deux déposées en moins de `jours_entre_demandes` (360). Une charge vide au conseil passe avant le mariage ; sans mariage à proposer, elle confie un enfant (« Confier un enfant »), et à défaut remplace un conseiller (« Les décisions et les gestes de l'IA »). Mesure, familles seules, graine 0, vingt ans : 152 mariages dont 40 petits partis, les vivants des maisons suivies passent de 333 à 476.
 
 **Le service** lit sous le verrou du tick, sans rien écrire ; une personne est `{id, nom, maison, maison_nom, sexe, vivante, age, naissance: {valeur, precision, date}, mort: null | {date, cause, cause_nom}, pere, mere, conjoints, enfants, traits: [{id, nom, dit}], competences, sante: {etat, nom, dit, depuis_jours}, charge: null | {id, nom}, tuteur, enceinte, origine, source: null | {url, fait}}`. `valeur` est le texte de la source, nul sans elle ; une date est `{annee, jour_de_l_annee}`. Aucune mort à venir n'est servie ; une mort non datée sert `date` et `age` nuls.
 
@@ -2967,8 +2969,8 @@ après une erreur :
    dernier mois fini et une part de son trésor, au lieu où elle siège ; Venise et la
    Horde d'Or, qui siègent hors de la carte, au plus peuplé des sièges de leurs vassaux. Les banquiers passent
    avant elle : l'intérêt de chaque prêt, puis ceux qui viennent à terme (« La dette »).
-5. **La solde.** Deux florins par homme et par mois, dépensés au lieu où l'armée se
-   tient ; devant une place, aux champs. D'une armée que le trésor ne paie qu'en partie,
+5. **La solde.** Deux florins par homme et par mois, que les lois du pays peuvent changer (« Les lois »), dépensés au
+   lieu où l'armée se tient ; devant une place, aux champs. D'une armée que le trésor ne paie qu'en partie,
    le quart des hommes impayés rentre chez lui (`guerre.deserter`), sauf pendant une
    bataille ouverte.
 6. **Les foires** : ce que chacune coûte au mois ; celle que le trésor ne paie pas ferme (« Le négoce »).
@@ -2988,6 +2990,8 @@ n'est pas ordinaire non plus.
 
 **Les dots** des mariages (« La famille ») vont d'un trésor à l'autre de la même façon, sur leur ligne (`dots`, « Dots »).
 
+**Ce qu'un prince paie ou reçoit en répondant à ses gens** (« Les requêtes ») passe de son trésor à une bourse ou à un
+autre trésor, ou l'inverse, sur la ligne `requetes`.
 **Le silence d'un prétendant** (« La famille ») quitte le trésor pour la bourse du bourg du siège, sur la ligne `succession`, « Prétendants » : rien ne se perd.
 
 **Une place prise** se pille : un quart de la bourse du bourg et, si le vaincu y siège,
@@ -4357,6 +4361,7 @@ La route vient du programme, `sim.programme_ia.proposer_route_vers_le_champ(mond
 Budget mensuel, lu au relevé : une `tracer_route` de cette maison, acceptée ou refusée, de moins de `FENETRE_FLUX_TICKS` jours suffit à la faire taire. La fenêtre des flux doit être pleine. La faim est le nombre de jours, de t − 30 à t − 1, où le bourg est noté dans `flux.jours[…].affames` ; s'il est nul, rien. Le champ visé est le lieu de rang ≥ 1 qui porte le plus de nourriture, s'il en porte (le plus petit rang à égalité).
 Le tracé fait `IA_LONGUEUR_ROUTE_M` (40 m), en `IA_LARGEUR_ROUTE_M` (4 m), avec `IA_FOYERS_ROUTE` foyer. Il part du bord de la place carrée (`DEMI_COTE_PLACE_1400_M`) vers la place du champ, avec un écart de 0, ± `IA_PAS_ECART_ROUTE_DEGRES`, ± 2 pas… strictement sous `ANGLE_ROUTE_INTERIEURE_DEGRES` ; on garde le premier écart dont `lieu_de_la_route` vise ce champ et que `verifier_base` accepte. Son coût est `travail_requis_de_route` × `SALAIRE_JOURNEE_KG` : le grenier doit dépasser strictement la réserve voulue (celle de la part et du secours) plus ce coût.
 Toutes les propositions sont décidées avant le premier dépôt, route, puis secours du jour, puis part du mois, maison par maison.
+Ce qu'un geste décidé prendra à sa maison n'est plus libre pour les suivants du même jour : ses points (`intentions.points_pris`) et ses pièces (`intentions.pieces_prises`), lus par le juge de son dépôt. Le chantier passe avant le cadeau, le cadeau avant la foire, la foire avant la réponse à une requête, et celle-ci avant une dot.
 L'exclusion compare l'identifiant du registre : le numéro d'un `ChoixDepart` en attente est converti par `identifiant_de_seigneurie`, comme celui des lignes de seigneurie.
 Paramètres relus dans `constants.py`. `jouer_ia` décide tout avant le premier dépôt et n'utilise que `recevoir_intention`, JSON du joueur intact. Chaque proposition porte une `raison` lue avant tout dépôt : `regle` (`route_vers_le_champ` pour une route) ; celle d'une route porte `grenier_nourriture_kg`, `reserve_voulue_kg`, `journees`, `cout_kg`, `faim_du_bourg_ticks`, `champs_nourriture_kg`, `champ_vise` et `ecart_degres`, sans arrondi. Une acceptation ajoute `{tick, maison, intention, raison}` ; `IntentionRefusee` ajoute la même entrée avec `refus` (le message), rien n'est déposé, la maison suivante joue. Une donnée absente reste levée avant tout dépôt. `python3 -m sim --ia` joue après les gestes scriptés,
 avant chaque tick. Le relevé reste hors du monde ; seul ce mode ajoute `ia` : `releve` et `maisons_actives_30j`, couples distincts
@@ -4951,7 +4956,8 @@ Le registre des modificateurs :
 **taux** que le moteur lit déjà ; il ne crée jamais un kilo ni une pièce.
 
 **Les données.** `data/modificateurs.toml` déclare les sources admises
-(`batiment`, `mission`, `loi`, `idee`, `conseiller`, `evenement`, `jauge`, `atelier`, `impot`), les grandeurs
+(`batiment`, `mission`, `ordre`, `privilege`, `loi`, `requete`, `idee`, `conseiller`, `evenement`, `jauge`, `atelier`,
+`impot`…), les grandeurs
 du moteur (chacune avec son nom et ce qu'elle dit ; `lue = false` et sa raison
 pour une grandeur que le moteur ne lirait pas encore : aucune aujourd'hui) et les définitions : nom,
 grandeur, valeur (une fraction : 0,10 vaut +10 %), portée (`pays`, `cellule`
@@ -4962,11 +4968,20 @@ une valeur non finie ou à −100 % et moins, une portée ou une durée hors de 
 ensemble. Le fichier se modifie sans toucher au code ; il se relit à chaque
 `charger_donnees`.
 
+**Viser un pays** se fait de quatre façons ; la tête d'un pays se lit sur le registre (`raisons.tete_du_pays`) :
+
+| portée | ce qu'elle touche |
+|---|---|
+| `pays` | les lieux que la maison tient elle-même |
+| `royaume` | tous ceux du pays dont elle est la tête, vassaux compris |
+| `bourgs` | les bourgs de ce royaume |
+| `fiefs` | les lieux de ses vassaux |
+
 **Poser, retirer, expirer.** `poser(monde, identifiant, source, cible)` refuse
 une source absente ou hors des sources admises (« sorte:identifiant »), une
 grandeur que le moteur ne lit pas (`lue = false`), une cible
 inconnue ou d'une autre portée que la définition. La cible garde la seule clé
-spatiale : `("pays", identifiant de maison)`, `("cellule", cell_id)` ou
+spatiale : `("pays", identifiant de maison)` (de même `royaume`, `bourgs`, `fiefs`), `("cellule", cell_id)` ou
 `("lieu", cell_id, rang)`. La pose recopie la définition (nom, grandeur,
 valeur), sa source, sa cible, son tick de début et sa fin (début + durée, ou
 aucune) ; `World.modificateurs` les garde triées, et `to_dict()` ne porte la
@@ -4975,13 +4990,13 @@ poses d'une source ; `expirer(monde)`, premier maillon du tick après la
 validation, ôte celles dont la fin est atteinte.
 
 **Additionner.** Un lieu est touché par les poses de son pays (la maison qui
-le tient, lue sur le lieu), de sa cellule et de lui-même. Pour une grandeur,
+le tient, lue sur le lieu, et la tête de cette maison pour un royaume), de sa cellule et de lui-même. Pour une grandeur,
 son facteur vaut `1 + fsum(valeurs)`, dans l'ordre fixé grandeur, portée
-(pays, cellule, lieu), cible, source, identifiant, début. Après les chantiers
+(pays, cellule, lieu, royaume, bourgs, fiefs), cible, source, identifiant, début. Après les chantiers
 et avant la production, le tick calcule une fois `World.facteurs_du_tick`
 (grandeur → (cell_id, rang) → facteur), hors de `to_dict()`. L'impôt et le négoce
 les relisent le même jour (`facteurs_du_monde`) : le monde les garde, hors
-sauvegarde, tant que ni les poses ni le maître d'un lieu ne changent. Un lieu sans pose
+sauvegarde, tant que ni les poses, ni le maître d'un lieu, ni le registre ne changent. Un lieu sans pose
 n'y est pas : son facteur vaut 1, et il calcule exactement comme si le registre
 n'existait pas. Le tick lit une fois les cellules que chaque grandeur touche
 (`cellules_touchees`) et n'y cherche de facteur que là : un modificateur posé sur une
@@ -5297,11 +5312,11 @@ maison, et seulement s'il diffère du départ ; `to_dict()` le porte sous
   `du_conseil`, nuls sans chef connu ; un pays
   dont plus de 10 % des lieux ont eu faim dans le mois perd un point de
   Concorde ; son impôt et sa cour y ajoutent ou en ôtent (« La monnaie et le trésor ») ; chaque ouvrage achevé dans ses bourgs pendant le mois ajoute un
-  point de Renom, qui s'efface de 2 % par mois. Le Droit ne bouge d'aucune
-  autre cause que la succession (« Ce qu'une succession entraîne ») : elle pose
-  celui de l'héritier, un événement ou une loi changée le déplacent, et, sous 50,
-  il se relève de 0,25 par mois dans une maison suivie dont le chef est majeur.
-  Le Droit de départ reste 50.
+  point de Renom, qui s'efface de 2 % par mois ; ses lois versent des points à ses réserves, et l'état de ses ordres,
+  ses privilèges et ses lois déplacent ses jauges (« Les trois ordres », « Les lois »).
+  Le Droit part de 50. Une succession pose celui de l'héritier (« Ce qu'une succession entraîne ») ; un événement, un geste, une loi
+  de succession changée, le clergé, un privilège et les lois le déplacent ; et, sous 50, il se relève de 0,25 par mois dans
+  une maison suivie dont le chef est majeur.
 - **Les modificateurs.** Chaque jauge pose au pays, dans le registre des
   modificateurs, sous la source `jauge:<jauge>:<maison>`, une valeur par point
   d'écart à son neutre : Concorde → départs (−5 % par point : à −3, +15 % de
@@ -5341,7 +5356,8 @@ maison, et seulement s'il diffère du départ ; `to_dict()` le porte sous
   bâtir (« Les bâtiments de province »). **La Plume engagée est commune** : la
   Plume disponible au dépôt est l'état de la maison moins le coût de tous ses
   gestes déjà déposés pour le tick, `depenser_jauge` et `ameliorer_une_province`
-  ensemble (une cellule redéposée coûte le niveau d'après) ; `verifier_geste`
+  ensemble (une cellule redéposée coûte le niveau d'après), et de tout autre geste qui coûte des points
+  (`intentions.points_libres` : une alliance, une garantie, une loi, une réponse à une requête) ; `verifier_geste`
   compte aussi les améliorations déposées, pour que le tick ne lève jamais
   `JaugeInvalide`. À l'étape des intentions, la Plume est revérifiée sans relire
   le registre ni les maîtres, puis : la Plume baisse du coût, le niveau monte de
@@ -5568,7 +5584,7 @@ Les faits d'histoire qu'elles nomment ont leur source ; leurs seuils et leurs r�
 **Une mission demande un état du monde**, jamais un geste. Chacun de ses `buts` se mesure sur le monde
 (`mesurer` : ce que le pays a, ce qu'il faut) : des provinces tenues, une maison vassale, une foire, des péages,
 des bâtiments, des spécialités, des habitants, un trésor, une dette éteinte, des alliés, l'opinion d'une maison,
-la part des gens de ses vassaux dont le seigneur lui est fidèle, le Renom, la Concorde, le Droit. Un pays qui l'a déjà le jour où elle s'ouvre peut la prendre aussitôt.
+la part des gens de ses vassaux dont le seigneur lui est fidèle, des lois données, le Renom, la Concorde, le Droit. Un pays qui l'a déjà le jour où elle s'ouvre peut la prendre aussitôt.
 
 **Son état** (`etat_de`) : `fermee` tant que celles d'avant elle (`apres`) ne sont pas accomplies, `ouverte`,
 `prete` quand tous ses buts sont atteints, puis `accomplie`.
@@ -5664,7 +5680,7 @@ sortes vont de la plus grave à la moins grave :
 | gravité | sortes |
 |---|---|
 | `danger` | `siege`, `attaque` (une armée ennemie marche sur un lieu ou s'y tient), `bataille`, `peste`, `famine`, `fievre`, `incendie`, `guerre`, `appel` (un allié attaqué, un protégé), `revolte` (d'un vassal), `perte`, `defaite` |
-| `attention` | `evenement`, `mariage` (une demande attend la réponse de la maison), `maladie` (son chef ou son premier héritier), `sans_heritier`, `menace` (un pays qui convoite une terre et que rien ne retient plus), `vivres`, `grenier` (vide, ou trop bas pour les chantiers ouverts), `reserve`, `dette` (un intérêt impayé, un terme que le trésor ne paiera pas), `refus` (un vassal ne rend plus ses devoirs), `chantier`, `route_perdue` (des marchands évitent le pays), `rupture` (une promesse finie) |
+| `attention` | `evenement`, `mariage` (une demande attend la réponse de la maison), `maladie` (son chef ou son premier héritier), `sans_heritier`, `menace` (un pays qui convoite une terre et que rien ne retient plus), `vivres`, `grenier` (vide, ou trop bas pour les chantiers ouverts), `reserve`, `dette` (un intérêt impayé, un terme que le trésor ne paiera pas), `refus` (un vassal ne rend plus ses devoirs), `ordre` (la noblesse, les villes ou le clergé, mécontents), `chantier`, `route_perdue` (des marchands évitent le pays), `rupture` (une promesse finie) |
 | `information` | `offre` (une paix proposée), `pacte` (une alliance proposée), `hommage` (le vassal révolté d'un autre s'offre), `terre` (un marché proposé), `deuil` (un mort de la maison), `conseil` (une charge vide, et quelqu'un pour la prendre) |
 | `bonne` | `mission` (ses buts sont atteints, elle est à prendre), `alliance`, `cadeau`, `naissance`, `route_gagnee`, `victoire`, `prise`, `acheve` |
 
@@ -5732,8 +5748,8 @@ Une ville dessinée est la seule à avoir la fièvre et à brûler.
 Une page du pays est écrite par le monde et dessinée par l'écran : la vue n'y décide ni un
 nombre, ni un mot, ni un refus. `sim/pages.py` en tient le vocabulaire et la lecture ; chaque
 matière a son module (`diplomatie_servie.py`, `tresor_servi.py`, `negoce_servi.py`, `dette_servie.py`, `terres_servies.py`,
-`missions_servies.py`, `vassaux_servis.py`, `decisions_servies.py`). Lire
-une page ne change rien au monde.
+`missions_servies.py`, `vassaux_servis.py`, `ordres_servis.py`, `requetes_servies.py`, `famille_pages.py`,
+`decisions_servies.py`). Lire une page ne change rien au monde.
 
 `GET /page?maison=M&nom=N[&sujet=S]` : `{maison, tick, date, page, sujet, titre, icone, ecu,
 sections}`. Les pages : `affaires` (ce qui attend une réponse, les guerres et leurs camps, les
@@ -5744,7 +5760,8 @@ achèterait, avec leur prix), `tresor` (« La monnaie »), `commerce` (le péage
 chez vous et celles qui vous évitent, le grenier au marché), `dettes` (les prêts, les gages, qui prêterait, la
 monnaie), `missions` (« Les missions »), `vassaux` (ce qu'on demande à tous, chacun avec son humeur, les pays qui
 prêtent hommage), `vassal` (`sujet`, l'un d'eux : son humeur raison par raison, ses devoirs, ses privilèges, ses
-terres), `bandeau` (une rangée par case du haut de l'écran). Une page inconnue, une maison ou un sujet inconnus
+terres), `ordres` (ce que chaque ordre pèse et pense, raison par raison, ce qu'il en fait, les privilèges à lui accorder),
+`lois` (par domaine, ce qu'elle change, son prix, son refus), `bandeau` (une rangée par case du haut de l'écran). Une page inconnue, une maison ou un sujet inconnus
 reçoivent 404 ; un paramètre de trop, double ou absent, 400.
 
 - **Une section** : `titre`, `droite` (ce que sa dernière colonne compte), `vide` (ce qu'on y lit
@@ -5764,7 +5781,7 @@ reçoivent 404 ; un paramètre de trop, double ou absent, 400.
   `diplomatie`, `gouvernement`).
 
 `GET /decisions?maison=M` : tout ce que la maison doit trancher, le plus pressé d'abord, sous
-une seule forme : un événement, une paix proposée, une alliance proposée, un appel aux armes, un marché de
+une seule forme : un événement, une requête (« Les requêtes »), une paix proposée, une alliance proposée, un appel aux armes, un marché de
 terre, un mariage proposé (« La famille »), un vassal révolté, l'hommage de celui d'un autre, une guerre qu'on
 vient de lui déclarer. Chacune porte `cle` (l'écran ne l'ouvre qu'une fois),
 `titre`, `dit`, `jours` (ce qu'il reste pour répondre), `sinon` (ce qui se fait sans réponse),
@@ -6394,7 +6411,8 @@ lue à l'ouverture de la guerre et reste avec elle.
 **La borne du pays** (`guerre.hommes_du_pays_maximum`) : une maison ne tient pas
 sous les armes, toutes armées et levées déposées comptées, plus que
 `⌊part_du_pays × (habitants de ses lieux et de ceux de ses vassaux du registre +
-leurs hommes déjà levés)⌋`, ni plus que `hommes_maximum`. C'est l'échelle de
+leurs hommes déjà levés)⌋`, ni plus que `hommes_maximum`. Les habitants d'un lieu y comptent multipliés par le
+facteur `levee` de ce lieu, et ceux d'un vassal par ce qu'il doit d'hommes (« Les vassaux »). C'est l'échelle de
 1400 : Bar 484 hommes, la Bourgogne 6 900, l'Angleterre 12 500, la France 20 000.
 
 **Les gestes.** Chacun se refuse avec sa raison, sans rien écrire ; un
@@ -6664,7 +6682,9 @@ menée par le chef de la maison qui parle (« Le chef à l'armée »), c'est lui
 sa compétence de guerre + `presence` (2), au plus le maximum des compétences.
 Sinon, la meilleure de celle de qui gouverne la maison (`jauges.competences`, à
 défaut `troupes.competence_moyenne`) et de celle de son maréchal
-(`conseil.titulaires`). La même règle vaut pour la force que comptent les
+(`conseil.titulaires`). Le métier que les lois de la maison donnent à ses hommes
+(`lois.metier`) s'y ajoute, quel que soit celui qui commande, sans passer ce
+maximum. La même règle vaut pour la force que comptent les
 capitaines, l'IA et les montages : d'une armée, d'une levée ou d'une garnison,
 qui n'ont pas leur chef avec elles. Le `chef` servi d'un camp est qui commande :
 le chef présent, sinon le maréchal s'il vaut mieux, sinon le chef de la maison ;
@@ -7232,6 +7252,9 @@ demande, à tous ou à l'un d'eux, une fois l'an :
 | `fief_hereditaire` | ses terres ne se reprennent plus | +20 |
 | `exemption_d_ost` | aucun homme | +10 |
 
+Un privilège donné à toute la noblesse et la loi de l'hommage lige multiplient ce que tous doivent
+(« Les trois ordres », « Les lois ») ; ce que la noblesse en pense s'ajoute à l'humeur de chacun.
+
 **Son humeur** (`Lecture.humeur`) est la somme, bornée à −100 et 100, de raisons nommées, relues sur le monde :
 
 | raison | points |
@@ -7300,13 +7323,155 @@ plus peuplé des fidèles quand une guerre vide son trésor ; revenir à la cout
 en paix, avec soixante de Sceau, une fois en huit ans. **Un prince cassant** presse aussi en paix, ne ménage
 personne et ne cède pas : il lève des hommes et les envoie au siège du révolté (« L'IA et la guerre »).
 
-**Mesuré** (huit ans avec l'IA, graine 0) : de 1 à 5 refus et, à partir de la troisième année, de 1 à 5 révoltes
-par an en Europe, presque toutes chez des princes cassants ; douze vassaux changent de maître, trois sont ramenés
-par une armée, quatorze absorbés. La huitième année, l'humeur va de −44 à 68, médiane 19.
-L'écart des pièces reste nul.
+**Mesuré** (huit ans avec l'IA, graine 0) : de 6 à 19 refus par an en Europe. Les révoltes commencent la troisième
+année et montent avec les lois que les princes cassants donnent contre leur noblesse (« Les lois ») : 5, 2, 4, 5, 10,
+puis 18 la huitième. Des 1 877 vassaux, seize sont alors sous −25, presque tous pressés par un prince cassant ;
+l'humeur va de −56 à 91, médiane 17. L'écart des pièces reste nul.
 
 **Niveau 3**, pas simulé : le siège en règle d'un château de vassal, les ligues de vassaux, l'arrière-vassal qui se
 plaint au roi, la succession contestée d'un fief.
+
+## Les trois ordres
+
+`sim/ordres.py`, `sim/ordres_ia.py` et `data/ordres.toml` (niveau 2 : plausible, jamais sourcé). La noblesse, les villes
+et le clergé d'un pays ne sont pas des jauges de plus : ce qu'ils pensent de leur prince se relit sur ce que le monde a
+déjà. `World.ordres` ne garde que les privilèges accordés, ce dont chaque ordre se souvient et l'état jugé au milieu du
+mois ; `to_dict()` le porte dès qu'il y en a.
+
+| ordre | qui | ce qu'il tient du pays (`poids`) | où il agit |
+|---|---|---|---|
+| `noblesse` | ses vassaux directs | la part des habitants qui vivent chez eux | `fiefs` |
+| `villes` | les bourgs du pays | la part de l'argent des bourses qui s'y trouve | `bourgs` |
+| `clerge` | partout où il y a des gens | un cinquième | `royaume` |
+
+**La loyauté** (`Lecture.loyaute`), de −100 à 100, est une somme de raisons nommées :
+
+- **la noblesse** : l'humeur de ses vassaux (« Les vassaux »), raison par raison, chacun comptant pour ses habitants ;
+- **les villes** : l'impôt (de +20 à −30) et les péages (de +10 à −20) d'après leur niveau, chaque foire (+5, 15 au plus),
+  chaque marché, halle ou draperie (+3, 12 au plus), 4 par point de Concorde, −25 × la part de leurs gens que la famine a
+  touchés dans l'année, une monnaie affaiblie (−15), une banqueroute (−20), −5 par année de la plus vieille guerre (−15 au
+  plus), un prince éloquent (+5) ou cassant (−5) ;
+- **le clergé** : l'impôt (de +5 à −20), 0,3 par point de Droit au-dessus de 50 ou en dessous, chaque hôtel-Dieu et chaque
+  hospice (+4, 16 au plus), une guerre contre l'Église (−40), un prince lettré (+10) ou brouillon (−5) ;
+- **les trois** : les privilèges, les lois, et ce que chacun a retenu d'un geste, qui s'efface avec les années.
+
+**Ce qu'il en fait.** Au milieu de chaque mois (`juger`), l'état de chaque ordre pose ses modificateurs sous la source
+`ordre:<ordre>:<maison>` et déplace une jauge chaque mois ; entre −25 et 25, il est tranquille et ne change rien.
+
+| ordre | fidèle, dès 25 | mécontent, dès −25 | en colère, dès −50 |
+|---|---|---|---|
+| noblesse | levée +20 % | levée −20 % | levée −40 %, Concorde −0,04 |
+| villes | ventes +10 %, impôt +5 % | ventes −10 %, impôt −15 % | ventes −20 %, impôt −35 %, Concorde −0,04 |
+| clergé | morts ordinaires −2 %, Droit +0,15 | Droit −0,15 | Droit −0,35, Concorde −0,04 |
+
+**S'opposer** (`qui_s_oppose`). Un ordre mécontent qui tient au moins un cinquième du pays empêche une loi qui lui déplaît.
+
+**Les privilèges** se donnent à tout un ordre, un par an, accordé ou repris (`accorder_a_un_ordre` : `maison`,
+`privilege`, `accorde`). Un privilège se garde cinq ans ; le reprendre laisse −25 points, qui s'effacent en dix ans.
+
+| privilège | ce qu'en pensent les ordres | ce qu'il change |
+|---|---|---|
+| `exemption_de_taille` | noblesse +12, villes −5 | les pièces et le grain des vassaux × 0,75 |
+| `guerre_privee` | noblesse +12, villes −10 | les hommes des vassaux × 1,10 ; Droit −0,25 et Concorde −0,02 par mois |
+| `assemblee` | noblesse +10 | le prix des lois × 1,25 |
+| `franchises` | villes +20, noblesse −5 | aux bourgs, impôt −15 %, départs −10 % |
+| `marches_francs` | villes +10 | aux bourgs, ventes +10 %, impôt −10 % |
+| `milice` | villes +10 | aux bourgs, siège +15 %, levée −50 % |
+| `juge_des_clercs` | clergé +15 | Droit −0,15 par mois |
+| `dime_levee` | clergé +15, villes −5 | départs +8 % |
+| `exempt_d_impot` | clergé +15, villes −5 | impôt −6 % |
+
+**L'IA** (`ordres_ia.decider`) fait au plus un geste par mois, au jour de sa part : un privilège à l'ordre le moins loyal,
+dès −15 ; sinon la prochaine loi. **Un prince cassant** n'accorde rien et reprend le privilège d'un ordre qui l'aime
+(30) ; il choisit la loi qui sert son pouvoir, la première des données, les autres celle qui fâche le moins.
+
+**Mesuré** (huit ans avec l'IA, graine 0, sans joueur) : la loyauté médiane passe de 11 à 17 pour la noblesse, de 5 à
+24 pour les villes, de 2 à 13 pour le clergé. La huitième année, 25 noblesses sur 75, 42 villes sur 91 et 15 clergés sur
+98 sont fidèles ; seize privilèges tiennent, trois noblesses au plus ont été mécontentes à la fois, aucun ordre en colère.
+Une Savoie menée durement (impôt et péages écrasants, vassaux pressés) a ses villes en colère et sa noblesse mécontente
+avant la fin de la première année.
+
+**Niveau 3**, pas simulé : les états réunis en assemblée, les évêques un à un, une ville qui se donne à un autre prince.
+
+## Les lois
+
+`sim/lois.py` et `data/lois.toml` (niveau 2 : plausible, jamais sourcé). Quinze lois, cinq par domaine, chacune payée par
+sa réserve : la Plume pour l'administration, le Sceau pour la cour et la justice, l'Épée pour les armes. Une loi ne se
+reprend pas. `World.lois` garde le jour de chacune ; `to_dict()` le porte dès qu'il y en a une.
+
+| domaine | loi | prix | après | exclut | ce qu'elle change |
+|---|---|---|---|---|---|
+| Plume | `comptes` | 80 | | | impôt +5 % |
+| | `chatelains` | 140 | `comptes` | `villes_franches` | impôt +10 %, levée +5 % |
+| | `villes_franches` | 140 | `comptes` | `chatelains` | aux bourgs, ventes +15 %, départs −20 %, impôt −5 % |
+| | `mesures` | 180 | `comptes` | | commerce +10 %, ventes des bourgs +5 % |
+| | `feux` | 240 | `mesures` | | impôt +15 % |
+| Sceau | `juges` | 40 | | | Droit +0,15 par mois |
+| | `statuts` | 80 | `juges` | `coutumes` | Droit +0,20 et Concorde +0,02 par mois |
+| | `coutumes` | 80 | `juges` | `statuts` | départs −8 % |
+| | `chancellerie` | 100 | `juges` | | un demi-point de Sceau par mois |
+| | `hommage_lige` | 130 | `chancellerie` | | ce que doivent les vassaux × 1,15 |
+| Épée | `montres` | 80 | | | levée +5 % |
+| | `milices` | 140 | `montres` | `compagnies` | levée +15 %, siège +10 % |
+| | `compagnies` | 140 | `montres` | `milices` | métier +2 au combat, solde × 1,20, levée −10 % |
+| | `places` | 180 | `montres` | | siège +20 %, coût des chantiers −10 % |
+| | `arriere_ban` | 240 | `places` | | levée +15 %, départs +5 % |
+
+**Ce que les ordres en pensent** (`loyaute`) pèse tout son poids le premier jour et plus rien quinze ans après.
+
+**La donner** (`donner_une_loi` : `maison`, `loi`) : une par jour. Le dépôt refuse, dans cet ordre, une loi déjà donnée,
+celle dont on a choisi le contraire, celle qui en demande une autre, celle à laquelle un ordre s'oppose, et des points
+insuffisants. Son prix se fixe au dépôt. Ses taux se posent sous la source `loi:<loi>:<maison>`, pour toujours.
+
+**L'IA** met de côté pour sa prochaine loi (`ordres_ia.a_garder`) : d'autant plus que la dernière du même domaine est
+loin, tout son prix au bout de cinq ans. Ce qu'elle dépense dans ses provinces vient après.
+
+**Mesuré** (les mêmes huit ans) : trois pays ont donné une loi au bout d'un an ; au bout de huit, 88 sur 98, la moitié
+cinq ou plus, neuf au plus.
+
+## Les requêtes
+
+`sim/requetes.py`, `sim/requetes_ia.py` et `data/requetes.toml` (niveau 2 : plausible, jamais sourcé). Ce que les gens d'un
+pays viennent demander à leur prince. `World.requetes` garde celle qui attend dans chaque pays, une au plus, et le jour où
+chacune y a été vue.
+
+**S'ouvrir** (`ouvrir`), au milieu du mois. Un pays reçoit sa première au plus tôt entre le soixante-dixième et le cent
+quarantième jour, puis une au plus tous les cent quarante jours, jamais pendant qu'une famine attend sa réponse. Une urgence passe
+devant ; sinon vient celle qu'il a le moins vue, et rien ne se tire au sort. Chacune naît d'un état du monde :
+
+| cause | requêtes |
+|---|---|
+| un vassal qui n'a pas ce droit, ni trop fidèle ni trop fâché | la haute justice |
+| deux vassaux voisins | une lisière disputée |
+| un ordre mécontent (urgente) | la ligue des seigneurs, les villes ne paient plus, la menace d'interdit |
+| un ordre fidèle | le don des villes |
+| une guerre qui dure (urgente) | un capitaine et ses lances |
+| la paix, et un trésor en avance | un tournoi attendu, un maître d'œuvre, un chroniqueur |
+| un bourg que le prince tient lui-même | une charte de franchises |
+| un bourg où passent des marchands | des marchands détroussés ; le pont emporté, à la saison des crues |
+| une foire, un marché, une halle ou une draperie | drapiers contre marchands |
+| une grande ville | une table de change, un prêcheur |
+| un bourg | le clerc meurtrier |
+| une terre affamée ou trop imposée | des familles qui s'en vont |
+| un pays voisin, ni ami ni ennemi | une querelle de frontière |
+
+**Répondre** (`repondre_a_une_requete` : `maison`, `choix`). Deux à quatre réponses, quarante jours. Sans réponse, celle par
+défaut vaut : elle ne prend ni pièce ni point. Une affaire dont les gens ne sont plus là se ferme sans rien changer.
+
+**Une réponse ne crée rien.** Ses florins se comptent en mois de recettes ordinaires, fixés à l'ouverture ; ils vont d'un
+trésor à une bourse ou à un autre trésor, ou l'inverse, et qui paie le prince ne donne jamais plus du quart de ce qu'il a.
+Le reste passe par ce que d'autres gestes font déjà : des points, une jauge, ce qu'un ordre retient pendant huit ans, une
+faveur ou un refus pour un vassal ou un voisin, un privilège de vassal, un modificateur daté sous la source
+`requete:<requête>:<maison>`.
+
+**L'IA** (`requetes_ia.decider`), au jour de sa part, pèse chaque réponse que le dépôt accepterait (`data/requetes.toml`,
+section `ia`) : les pièces en mois de recettes, d'autant plus chères que son trésor est maigre ; les points et les jauges ;
+l'estime d'un ordre pour ce qu'il tient du pays ; un vassal ou un voisin pour ce qu'il a de gens ; un taux pour ceux qu'il
+touche et le temps qu'il dure. Le caractère du chef y ajoute son penchant.
+
+**Mesuré** (900 jours avec l'IA, graine 0) : 581 requêtes dans 102 pays, toutes répondues par l'IA, six en Savoie ; aucune
+pièce créée ni perdue. La ligue, les villes fermées, l'interdit et les familles qui s'en vont ne viennent qu'à un prince
+dur : l'IA n'en a pas vu en 900 jours, la Savoie menée durement voit ses villes se fermer au 76e jour et la ligue au 226e.
 
 ## La bataille
 
@@ -7643,7 +7808,7 @@ monde sans être déclaré dans `__init__` est refusé à l'écriture.
 | attribut | d'où il revient |
 |---|---|
 | `adjacency`, `carte`, `carte_meta`, `attribution_villes`, `parts_cultivees`, `populations_soutenables`, `aires_des_terres` | d'un monde chargé de la même carte (le socle), quelle que soit sa graine : la carte et les tables les disent, et le jeu ne les écrit jamais |
-| `_topologie_de_la_carte`, `_index_aretes_par_cellule`, `_registre_lu`, `_jours_de_marche`, `_reseau_des_marchands`, `_previsions_du_negoce`, `_facteurs_des_poses`, `_devoirs_lus`, `_maisons_par_jour` | caches que le moteur et ses vues refont à la demande |
+| `_topologie_de_la_carte`, `_index_aretes_par_cellule`, `_registre_lu`, `_maitres_lus`, `_terres_lues`, `_jours_de_marche`, `_reseau_des_marchands`, `_previsions_du_negoce`, `_facteurs_des_poses`, `_devoirs_lus`, `_maisons_par_jour` | caches que le moteur et ses vues refont à la demande |
 
 `populations_bourg_amorcage`, `maisons`, `personnages` ou `routes_des_lieux`
 suivent la graine ou le jeu : ils se sauvent.
@@ -7809,3 +7974,9 @@ page se compose dans `sim/missions_servies.py`.
 L'humeur, les devoirs et la révolte des vassaux sont dans `sim/vassalite.py`, d'après `data/vassalite.toml` ; les cinq
 gestes de leur prince se vérifient dans `sim/gestes_d_etat.py`, l'IA les choisit dans `sim/vassalite_ia.py`, et leurs
 pages se composent dans `sim/vassaux_servis.py`.
+
+La loyauté des trois ordres et leurs privilèges sont dans `sim/ordres.py`, d'après `data/ordres.toml`, les lois dans
+`sim/lois.py`, d'après `data/lois.toml` : leurs deux gestes passent aussi par `sim/gestes_d_etat.py`, l'IA les choisit dans
+`sim/ordres_ia.py`, et leurs pages se composent dans `sim/ordres_servis.py`. Les requêtes vivent dans
+`sim/requetes.py`, d'après `data/requetes.toml` ; l'IA y répond par `sim/requetes_ia.py`, et leur fenêtre se compose dans
+`sim/requetes_servies.py`.

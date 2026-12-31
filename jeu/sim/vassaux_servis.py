@@ -15,6 +15,7 @@ from sim import monnaie as _monnaie
 from sim import vassalite as _vassalite
 from sim.constants import dire_date
 from sim.diplomatie_servie import I_HOMMES, I_NON, I_OPINION, I_SUZERAIN, dire_annees, dire_hommes, nombre
+from sim.famille_pages import caractere
 from sim.flux import _jours_de_fenetre
 from sim.guerre import ecrire_nombre
 from sim.pages import (ATTENTION, BON, MAUVAIS, MESURE, NORMAL, REGLAGE, SOURD, TITRE, UN_VOLET, UNE_PAGE, UNE_TERRE,
@@ -84,13 +85,13 @@ class _Devoirs:
     def ses_gens(self, vassal, niveau=None, privileges=None, refuse=None) -> float:
         """Ceux de ses gens qui comptent dans les hommes du prince."""
         refuse = self.lien(vassal).refuse is not None or self.lien(vassal).revolte is not None if refuse is None else refuse
-        servent = self.lecture._terres.servent.get(vassal, 0.0)
+        servent = self.lecture.servent(vassal)
         return servent * self._part(vassal, _vassalite.HOMMES, niveau or self.niveau(vassal), privileges, refuse)
 
     def hommes(self, gens_de_plus) -> int:
         """Les hommes que le pays tiendrait si tant de gens de plus servaient."""
         regles = self.lecture.regles_de_guerre
-        gens = self.lecture._terres.servent.get(self.c.maison, 0) + gens_de_plus
+        gens = self.lecture.servent(self.c.maison) + gens_de_plus
         return max(0, min(regles.hommes_maximum, math.floor(regles.part_du_pays * gens)))
 
     def grain(self, vassal) -> float:
@@ -279,10 +280,7 @@ def _son_chef(c, vassal) -> list:
     chef = _famille.chef_de(c.monde, vassal)
     if chef is None:
         return []
-    traits, ans = _famille.regles_de_la_famille()["traits"], _famille.age(chef, c.tick)
-    dits = [traits[t] for t in chef.traits]
-    return [rangee("chef", chef.nom, *([case(", ".join(t["noms"][chef.sexe].lower() for t in dits), SOURD)] if dits else []), case(f"{ans} ans", NORMAL), icone=I_SUZERAIN,
-                   infobulle=bulle(chef.nom, *(ligne(t["noms"][chef.sexe], t["dit"]) for t in dits)))]
+    return [rangee("chef", chef.nom, case(f"{_famille.age(chef, c.tick)} ans", NORMAL), icone=I_SUZERAIN), *caractere(chef)]
 
 
 def _ce_qu_il_rend(c, devoirs, vassal) -> dict:

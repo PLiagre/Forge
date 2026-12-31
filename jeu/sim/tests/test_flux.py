@@ -8,7 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from sim import constants as c, engine, prelevement, departs
+from sim import constants as c, engine, prelevement, departs, vassalite
 from sim.flux import Flux, jour_courant, noter_personnes, flux_de_maison, flux_de_lieu
 from sim import flux
 from sim.convois import TableRoutes
@@ -65,7 +65,7 @@ def course(monde):
             charge = sum(kg for _, _, kg in prelevement.charges_en_route(m))
             mange = m.mange_convois_kg
             engine.tick(m, rng)
-            jour = m.flux.jours[tick]
+            jour, rendus = m.flux.jours[tick], vassalite.facteurs(m, vassalite.DUS)
             hausses[tick] = [m.greniers[n].get(c.MARCHANDISE_NOURRITURE, 0) - s
                              for n, s in zip(noms, stocks)]
             assert sum(jour.mange) == pytest.approx(m.mange_convois_kg - mange, rel=1e-9)
@@ -74,8 +74,10 @@ def course(monde):
                 + sum(jour.recu) + m.mange_convois_kg - mange, rel=1e-9)
             for i, route in enumerate(m.dus_des_vassaux.par_indice):
                 if route is not None:
-                    assert jour.du[i] == pytest.approx(
-                        c.PART_DUE_AU_SUZERAIN / (1-c.PART_DUE_AU_SUZERAIN) * jour.recu[i], rel=1e-9)
+                    # Un vassal mécontent garde son dû, un vassal pressé ou ménagé rend plus ou moins que la coutume.
+                    rendu = c.PART_DUE_AU_SUZERAIN * rendus.get(noms[i], 1.0)
+                    assert jour.du[i] == pytest.approx(rendu / (1 - rendu) * jour.recu[i], rel=1e-9)
+    assert any(jour.du[i] > 0 for jour in m.flux.jours.values() for i in range(len(noms)))
     return m, hausses
 
 

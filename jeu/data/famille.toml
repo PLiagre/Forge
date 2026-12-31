@@ -101,42 +101,49 @@ noms = { gestion = "Gestion", diplomatie = "Diplomatie", guerre = "Guerre" }
 [traits.lettre]
 noms = { h = "Lettré", f = "Lettrée" }
 dit = "tient ses comptes sans clerc"
+qualite = true
 domaine = "gestion"
 sens = 1
 
 [traits.brouillon]
 noms = { h = "Brouillon", f = "Brouillonne" }
 dit = "perd ses comptes et ses quittances"
+qualite = false
 domaine = "gestion"
 sens = -1
 
 [traits.eloquent]
 noms = { h = "Éloquent", f = "Éloquente" }
 dit = "gagne qui l'écoute"
+qualite = true
 domaine = "diplomatie"
 sens = 1
 
 [traits.cassant]
 noms = { h = "Cassant", f = "Cassante" }
 dit = "blesse sans y penser"
+qualite = false
 domaine = "diplomatie"
 sens = -1
 
 [traits.vaillant]
 noms = { h = "Vaillant", f = "Vaillante" }
 dit = "ne craint pas la mêlée"
+qualite = true
 domaine = "guerre"
 sens = 1
 
 [traits.craintif]
 noms = { h = "Craintif", f = "Craintive" }
 dit = "fuit le bruit des armes"
+qualite = false
 domaine = "guerre"
 sens = -1
 
 [traits.robuste]
 noms = { h = "Robuste", f = "Robuste" }
 dit = "résiste aux maladies"
+qualite = true
 part = 0.14
 mortalite = 0.6
 contraire = "chetif"
@@ -144,6 +151,7 @@ contraire = "chetif"
 [traits.chetif]
 noms = { h = "Chétif", f = "Chétive" }
 dit = "tombe malade à chaque hiver"
+qualite = false
 part = 0.12
 mortalite = 1.6
 contraire = "robuste"
@@ -151,24 +159,28 @@ contraire = "robuste"
 [traits.fecond]
 noms = { h = "Fécond", f = "Féconde" }
 dit = "aura une grande famille"
+qualite = true
 part = 0.12
 fecondite = 1.5
 
 [traits.ambitieux]
 noms = { h = "Ambitieux", f = "Ambitieuse" }
 dit = "veut plus que sa part"
+qualite = false
 part = 0.18
 contraire = "loyal"
 
 [traits.loyal]
 noms = { h = "Loyal", f = "Loyale" }
 dit = "ne trahit pas les siens"
+qualite = true
 part = 0.18
 contraire = "ambitieux"
 
 [traits.batard]
 noms = { h = "Né hors mariage", f = "Née hors mariage" }
 dit = "la loi l'écarte de l'héritage"
+qualite = false
 
 # Ce que le conseil ajoute au chef : chaque mois, une réserve reçoit la compétence de qui gouverne, plus cette part de
 # celle du conseiller. Une charge donnée se garde tant de jours avant de se reprendre ; un pays propose tant de candidats

@@ -40,7 +40,7 @@ namespace Forge.Pont
     // `Ecu` : le pays dont elle porte les armes, nul quand elle ne regarde personne.
     public sealed class PageServie
     {
-        public const string AFFAIRES = "affaires", BANDEAU = "bandeau", COMMERCE = "commerce", DETTES = "dettes", MISSIONS = "missions", PAYS = "pays", PAYS_DU_MONDE = "pays_du_monde", TRESOR = "tresor", VASSAL = "vassal", VASSAUX = "vassaux";
+        public const string AFFAIRES = "affaires", BANDEAU = "bandeau", COMMERCE = "commerce", DETTES = "dettes", LOIS = "lois", MISSIONS = "missions", ORDRES = "ordres", PAYS = "pays", PAYS_DU_MONDE = "pays_du_monde", TRESOR = "tresor", VASSAL = "vassal", VASSAUX = "vassaux";
         public string Maison, Nom, Sujet, Titre, Icone, Ecu; public long Tick; public DateDuMonde Date; public List<SectionServie> Sections = new List<SectionServie>();
         // La rangée de cette clé ; nulle si la page n'en a pas.
         public RangeeServie Rangee(string cle) => Sections.SelectMany(s => s.Rangees).FirstOrDefault(r => r.Cle == cle);

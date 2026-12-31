@@ -240,9 +240,11 @@ def _cellule_a_photographier(cell_id, cellule, places) -> CelluleCopiee:
 
 
 def _document_des_poses(publies) -> dict:
-    """`/modificateurs` : chaque pose, et le détail de chaque lieu touché, sur les cellules copiées à la publication."""
-    poses, copies, tick, date = publies
-    return document_des_modificateurs(SimpleNamespace(modificateurs=poses, cells=copies, ticks_ecoules=tick)) | {"date": date}
+    """`/modificateurs` : chaque pose, et le détail de chaque lieu touché, sur les cellules copiées à la publication et le
+    registre de ce jour-là, qui dit les terres d'un royaume."""
+    poses, copies, maisons, tick, date = publies
+    return document_des_modificateurs(
+        SimpleNamespace(modificateurs=poses, cells=copies, maisons=maisons, ticks_ecoules=tick)) | {"date": date}
 
 
 def _document_de_l_ia(publies) -> dict:
@@ -855,7 +857,8 @@ class ServeurMonde(ThreadingHTTPServer):
             jours_par_seconde=jours_par_seconde,
             duree_dernier_tick_ms=duree_dernier_tick_ms,
             ia=DocumentDiffere((numero_tick, date, tuple(self.releve)), _document_de_l_ia) if self.ia else None,
-            modificateurs=DocumentDiffere((tuple(self.world.modificateurs), copies, numero_tick, date), _document_des_poses),
+            modificateurs=DocumentDiffere(
+                (tuple(self.world.modificateurs), copies, tuple(self.world.maisons), numero_tick, date), _document_des_poses),
             # `document_servi_de_la_guerre` rend des copies : le monde vivant peut changer avant la lecture.
             guerres=DocumentDiffere(document_servi_de_la_guerre(self.world, places)),
             terres=self._terres_du_tick(matiere, noms, {cid: copie.lieux for cid, copie in copies.items()}),

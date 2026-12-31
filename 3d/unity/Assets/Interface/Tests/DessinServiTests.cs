@@ -40,6 +40,17 @@ namespace Forge.Interface.Tests
             // Sans bouton nulle part, les valeurs vont jusqu'au bord.
             Dessiner(false, Rangee("Seule", "3")); Assert.That(Places("Seule")[0].fin, Is.GreaterThan(a[1].fin));
         }
+        // Une rangée qui a beaucoup à dire n'ôte pas leur place aux noms des autres ; ses icônes, elles, gardent leur colonne.
+        [Test] public void Un_long_texte_ne_coupe_pas_le_nom_des_autres()
+        {
+            var longue = Rangee("Dans sa maison", "Premier dans la succession · Frère"); Dessiner(false, Rangee("Administration", "7"), longue, Rangee("Ce qu'il sait faire à la guerre", "contre 16 ans", "17 ans")); Assert.That(DefautsDeLEcran.Coupes(feuille.Cadre), Is.Empty);
+            var a = Places("Administration"); Assert.That(a[0].fin, Is.EqualTo(Places("Dans sa maison")[0].fin).Within(.01f), "les valeurs ne s'alignent plus à droite"); RangeeServie Effets(string nom, params string[] cases) { var r = Rangee(nom, cases); foreach (var c in r.Cases) c.Icone = "Cabinet/ecu"; return r; }
+            Dessiner(false, Effets("Une", "+5 %", "+10 %"), Effets("Deux", "+125 %", "−5")); Assert.That((Places("Une")[0].debut, Places("Une")[0].fin), Is.EqualTo((Places("Deux")[0].debut, Places("Deux")[0].fin)), "les effets ne se rangent plus en colonnes");
+            // Trop long pour la rangée, il se coupe ; le nom, jamais tant qu'il tient dans les deux tiers de la place.
+            Dessiner(false, Rangee("Amédée VIII de Savoie-Achaïe", "lettré, éloquent, vaillant, robuste, fécond, loyal, né hors mariage", "34 ans"), Rangee("Un seigneur dont le nom prend à lui seul toute la rangée", "lettré, éloquent, vaillant, robuste, fécond, loyal", "34 ans"));
+            string Dit(string nom) => DefautsDeLEcran.Textes(objet.GetComponentsInChildren<Button>(false).Single(b => b.name == nom).transform).OrderBy(t => t.rectTransform.anchoredPosition.x).First().text; Assert.That(Dit("Amédée VIII de Savoie-Achaïe"), Is.EqualTo("Amédée VIII de Savoie-Achaïe"), "le texte mange le nom");
+            var b2 = Places("Amédée VIII de Savoie-Achaïe"); Assert.That(b2[0].dit, Does.StartWith("lettré, élo").And.EndsWith("…")); Assert.That(b2[1].dit, Is.EqualTo("34 ans")); Assert.That(Dit("Un seigneur dont le nom prend à lui seul toute la rangée"), Does.StartWith("Un seigneur").And.EndsWith("…")); Assert.That(DefautsDeLEcran.Debordent(feuille.Cadre), Is.Empty);
+        }
         // Un geste qui a un libellé l'écrit en entier dans son bouton, et les boutons de même rang se rangent en colonnes, du plus large.
         [Test] public void Un_bouton_ecrit_son_libelle_et_les_boutons_se_rangent_en_colonnes()
         {
@@ -92,8 +103,8 @@ namespace Forge.Interface.Tests
         [Test] public void Chaque_ton_et_chaque_destination_ont_leur_ecran()
         {
             var tons = ((TonServi[])Enum.GetValues(typeof(TonServi))).Select(DessinServi.De).ToArray(); Assert.That(tons.Distinct().Count(), Is.EqualTo(tons.Length), "deux tons du monde se ressemblent"); void Mener(string ou, string quoi, string sujet = null) => dessin.Mener(new Destination { Ou = ou, Quoi = quoi, Sujet = sujet });
-            string[] servies = { PageServie.TRESOR, PageServie.COMMERCE, PageServie.DETTES, PageServie.AFFAIRES, PageServie.PAYS_DU_MONDE, PageServie.MISSIONS, PageServie.VASSAUX }; foreach (string page in servies) Mener(Destination.PAGE, page); Mener(Destination.PAGE, PageServie.PAYS, "grande-10"); Mener(Destination.PAGE, PageServie.VASSAL, "vassal-1"); Mener(Destination.TERRE, "10433"); Mener(Destination.PAIX, "grande-3"); Mener(Destination.DECISION, "offre:0"); Mener(Destination.VOLET, Destination.ARMEES); Mener(Destination.VOLET, Destination.DIPLOMATIE); Mener(Destination.VOLET, Destination.GOUVERNEMENT);
-            Assert.That(menes, Is.EqualTo(new[] { "Économie / Trésor", "Économie / Commerce", "Économie / Dettes", "Diplomatie / Vos affaires", "Diplomatie / Les pays", "Missions / Missions", "Terres / Vos vassaux", "pays grande-10", "vassal vassal-1", "terre 10433", "paix grande-3", "décision offre:0", "Armées / ", "Diplomatie / ", "Pays / " })); Assert.Throws<ArgumentException>(() => Mener(Destination.PAGE, PageServie.BANDEAU), "le bandeau n'a pas de place au volet");
+            string[] servies = { PageServie.TRESOR, PageServie.COMMERCE, PageServie.DETTES, PageServie.AFFAIRES, PageServie.PAYS_DU_MONDE, PageServie.MISSIONS, PageServie.VASSAUX, PageServie.ORDRES, PageServie.LOIS }; foreach (string page in servies) Mener(Destination.PAGE, page); Mener(Destination.PAGE, PageServie.PAYS, "grande-10"); Mener(Destination.PAGE, PageServie.VASSAL, "vassal-1"); Mener(Destination.TERRE, "10433"); Mener(Destination.PAIX, "grande-3"); Mener(Destination.DECISION, "offre:0"); Mener(Destination.VOLET, Destination.ARMEES); Mener(Destination.VOLET, Destination.DIPLOMATIE); Mener(Destination.VOLET, Destination.GOUVERNEMENT);
+            Assert.That(menes, Is.EqualTo(new[] { "Économie / Trésor", "Économie / Commerce", "Économie / Dettes", "Diplomatie / Vos affaires", "Diplomatie / Les pays", "Missions / Missions", "Terres / Vos vassaux", "Pays / Ordres", "Pays / Lois", "pays grande-10", "vassal vassal-1", "terre 10433", "paix grande-3", "décision offre:0", "Armées / ", "Diplomatie / ", "Pays / " })); Assert.Throws<ArgumentException>(() => Mener(Destination.PAGE, PageServie.BANDEAU), "le bandeau n'a pas de place au volet");
             // Chaque onglet où le monde mène existe au volet.
             var pages = new PagesDuPays(etat, main).Pages; foreach (string page in servies) { var (ou, onglet) = PagesDuPays.OuSeMontre(page); Assert.That(pages.Single(p => p.Nom == ou).Onglets.Select(o => o.Nom), Does.Contain(onglet)); }
         }

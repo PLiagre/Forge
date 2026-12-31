@@ -76,8 +76,11 @@ def le(nom) -> str:
 
 
 def a(nom) -> str:
-    """« à la France », « au Portugal », « aux Ottomans », « à Milan »."""
-    contracte = _CONTRACTIONS["à"].get(article(nom))
+    """« à la France », « au Portugal », « aux Ottomans », « à Milan », « au Puy »."""
+    premier, contractions = _premier_mot(nom), _CONTRACTIONS["à"]
+    if article(nom) == AUCUN and premier.lower() in contractions:  # une ville dont le nom porte son article
+        return contractions[premier.lower()] + nom.removeprefix(premier).lstrip()
+    contracte = contractions.get(article(nom))
     return f"à {le(nom)}" if contracte is None else contracte + _dans_la_phrase(nom)
 
 

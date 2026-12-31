@@ -11,7 +11,7 @@ namespace Forge.Pont.Tests
     public sealed class ClientPageTests
     {
         const string SAVOIE = "grande-12", MILAN = "grande-10", MOUDON = "plausible-10445-5";
-        static readonly string[] PAGES = { PageServie.AFFAIRES, PageServie.BANDEAU, PageServie.COMMERCE, PageServie.DETTES, PageServie.MISSIONS, PageServie.PAYS, PageServie.PAYS_DU_MONDE, PageServie.TRESOR, PageServie.VASSAL, PageServie.VASSAUX };
+        static readonly string[] PAGES = { PageServie.AFFAIRES, PageServie.BANDEAU, PageServie.COMMERCE, PageServie.DETTES, PageServie.LOIS, PageServie.MISSIONS, PageServie.ORDRES, PageServie.PAYS, PageServie.PAYS_DU_MONDE, PageServie.TRESOR, PageServie.VASSAL, PageServie.VASSAUX };
         static string Sujet(string page) => page == PageServie.PAYS ? MILAN : page == PageServie.VASSAL ? MOUDON : null;
         static Dictionary<string, object> Brute(string cle) => O(LecteurJson.LireObjet(File.ReadAllText("Assets/ForgeLocal3D/Pont/Tests/partie-savoie.json"))[cle]);
         static Dictionary<string, object> O(object v) => (Dictionary<string, object>)v;
@@ -46,13 +46,13 @@ namespace Forge.Pont.Tests
 
         [Test] public void Les_decisions_se_lisent_la_plus_pressee_devant()
         {
-            var b = Brute("decisions"); var lues = Relire(b); Assert.IsTrue(lues.Presente, lues.Absence); var d = lues.Donnees.Decisions; CollectionAssert.AreEqual(L(b, "decisions").Select(x => (string)O(x)["cle"]), d.Select(x => x.Cle)); CollectionAssert.IsOrdered(d.Select(x => x.Jours)); Assert.AreEqual(6, d.Count);
+            var b = Brute("decisions"); var lues = Relire(b); Assert.IsTrue(lues.Presente, lues.Absence); var d = lues.Donnees.Decisions; CollectionAssert.AreEqual(L(b, "decisions").Select(x => (string)O(x)["cle"]), d.Select(x => x.Cle)); CollectionAssert.IsOrdered(d.Select(x => x.Jours)); Assert.AreEqual(8, d.Count);
             var famine = lues.Donnees.De("evenement:famine:60"); Assert.AreEqual(("La famine dure", "Laisser faire", 3), (famine.Titre, famine.Sinon, famine.Choix.Count)); Assert.AreEqual(("BarreDuPays/concorde", "+1", TonServi.Bon), (famine.Choix[0].Cases[1].Icone, famine.Choix[0].Cases[1].Texte, famine.Choix[0].Cases[1].Ton)); Assert.IsNull(lues.Donnees.De("offre:0").Sinon); Assert.IsNull(lues.Donnees.De("inconnue"));
             ((List<object>)b["decisions"]).Clear(); Assert.IsEmpty(Relire(b).Donnees.Decisions, "un jour sans rien à trancher se lit");
         }
 
         // Chaque clé de chaque objet, ôtée à son tour.
-        [TestCase("page_pays")] [TestCase("page_affaires")] [TestCase("page_tresor")] [TestCase("page_commerce")] [TestCase("page_dettes")] [TestCase("page_missions")] [TestCase("page_vassaux")] [TestCase("page_vassal")] [TestCase("decisions")] public void Une_cle_absente_refuse_la_reponse_en_la_nommant(string cle)
+        [TestCase("page_pays")] [TestCase("page_affaires")] [TestCase("page_tresor")] [TestCase("page_commerce")] [TestCase("page_dettes")] [TestCase("page_missions")] [TestCase("page_vassaux")] [TestCase("page_vassal")] [TestCase("page_ordres")] [TestCase("page_lois")] [TestCase("decisions")] public void Une_cle_absente_refuse_la_reponse_en_la_nommant(string cle)
         {
             var brute = Brute(cle); int essais = 0; string Absence() => cle == "decisions" ? Relire(brute).Absence : Relire(brute, cle.Substring("page_".Length)).Absence; Assert.IsNull(Absence());
             foreach (var objet in Objets(brute).ToList()) foreach (var paire in objet.ToList()) { objet.Remove(paire.Key); string dite = Absence(); Assert.IsNotNull(dite, paire.Key + " passe sans refus"); StringAssert.Contains(paire.Key, dite); objet[paire.Key] = paire.Value; essais++; } Assert.IsNull(Absence()); Assert.Greater(essais, 100);

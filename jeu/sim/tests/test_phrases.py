@@ -22,7 +22,10 @@ from sim.world import World
     ("Milan", "Milan", "à Milan", "de Milan", "Milan", "prend"),
     ("Orléans", "Orléans", "à Orléans", "d'Orléans", "Orléans", "prend"),
     ("Seigneur du Mans", "le seigneur du Mans", "au seigneur du Mans", "du seigneur du Mans", "Le seigneur du Mans", "prend"),
-    ("Le Puy", "Le Puy", "à Le Puy", "du Puy", "Le Puy", "prend"),
+    ("Le Puy", "Le Puy", "au Puy", "du Puy", "Le Puy", "prend"),
+    ("Les Baux", "Les Baux", "aux Baux", "des Baux", "Les Baux", "prend"),
+    ("La Rochelle", "La Rochelle", "à La Rochelle", "de La Rochelle", "La Rochelle", "prend"),
+    ("Lescar", "Lescar", "à Lescar", "de Lescar", "Lescar", "prend"),
 ])
 def test_un_nom_prend_son_article(nom, le, a, de, sujet, verbe):
     assert (F.le(nom), F.a(nom), F.de(nom), F.sujet(nom), F.accorde(nom, "prend", "prennent")) == (le, a, de, sujet, verbe)

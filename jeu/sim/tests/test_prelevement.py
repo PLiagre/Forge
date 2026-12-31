@@ -476,6 +476,7 @@ def test_bar_paie_les_valois(monde, monkeypatch):
 
 
 def test_deux_etages_et_pyramide_videe(monde, monkeypatch):
+    from sim import vassalite
     from sim.convois import TableDus
     monkeypatch.setattr(c, 'PERTE_GRENIER_PAR_AN', 0)
     original = prelevement.prelever
@@ -484,14 +485,19 @@ def test_deux_etages_et_pyramide_videe(monde, monkeypatch):
     assert suzerains and not suzerains & monde.dus_des_vassaux.routes.keys()
     base = copy.deepcopy(monde)
     for nom in suzerains: base.parts[nom] = 0
-    dus = []
+    dus, gardes = [], set()
     def observer(m, recoltes, rendre=False):
         avant = _total(m)
         greniers = {v: _food(m.greniers[v]) for v in m.dus_des_vassaux.routes}
+        # Un vassal mécontent garde son dû : sa récolte entre alors entière chez lui.
+        rendus = vassalite.facteurs(m, vassalite.DUS)
         original(m, recoltes)
         for v, (_, jours) in m.dus_des_vassaux.routes.items():
             entree = _food(m.greniers[v]) - greniers[v]
-            du = entree / (1 - part) * part
+            rendu = part * rendus.get(v, 1.0)
+            if entree and not rendu:
+                gardes.add(v)
+            du = entree / (1 - rendu) * rendu
             if du:
                 if rendre:
                     m.greniers[v][c.MARCHANDISE_NOURRITURE] += du
@@ -506,7 +512,7 @@ def test_deux_etages_et_pyramide_videe(monde, monkeypatch):
     attendu = sum(kg for t, kg in dus if t < normal.ticks_ecoules)
     # Un suzerain qui tient lui-même une ville dessinée en reçoit aussi les droits.
     recu = sum(_food(normal.greniers[s]) for s in suzerains) - sum(kg for nom, kg in droits if nom in suzerains)
-    assert attendu > 0 and recu == pytest.approx(attendu, rel=1e-9)
+    assert attendu > 0 and recu == pytest.approx(attendu, rel=1e-9) and gardes
     vide, sans = copy.deepcopy(base), copy.deepcopy(base)
     vide.dus_des_vassaux = TableDus()
     _jouer(vide, 30)

@@ -396,9 +396,9 @@ def peser_un_marche(lecture, demande) -> dict:
 
 def conclure(monde, demande) -> None:
     """Les pièces partent vers le trésor du vendeur, la terre change de maître ; un gage garde le droit de la reprendre."""
-    from sim import diplomatie, guerre
+    from sim import diplomatie, guerre, tenures
     regles, terre, (vendeur, acheteur) = charger_regles(), demande.terre, cotes(demande)
-    par_id, cid = diplomatie.index_des_maisons(monde), terre["cell_id"]
+    par_id, cid = tenures.registre(monde).par_id, terre["cell_id"]
     rangs = lot_a_vendre(monde, par_id[vendeur], cid, regles)
     _monnaie.offrir(monde, acheteur, vendeur, terre["florins"], _monnaie.TERRES)
     guerre.transmettre(monde, cid, vendeur, acheteur, rangs)

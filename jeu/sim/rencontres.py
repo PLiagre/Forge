@@ -23,6 +23,7 @@ import sim.constants as _constantes
 from sim import famille as _famille
 from sim import guerre as _guerre
 from sim import jauges as _jauges
+from sim import lois as _lois
 from sim import siege as _siege
 from sim.lieux import partager
 from sim.model import _NoBadSpatialField
@@ -306,24 +307,24 @@ def _competence(monde, maison, regles) -> float:
 
 def _commandement(monde, maison, armees, regles) -> tuple:
     """`(compétence de guerre, qui commande, présent)` d'un camp de ces `armees` où `maison` parle : son chef s'il en
-    mène une, avec ce que sa présence ajoute ; sinon le meilleur de qui la gouverne et de son maréchal."""
-    chef, famille = _famille.chef_de(monde, maison), _famille.famille_de(monde)
-    if chef is not None and any(famille.meneurs.get(a.identifiant) == chef.id for a in armees):
-        jauges = _regles_des_competences()
+    mène une, avec ce que sa présence ajoute ; sinon le meilleur de qui la gouverne et de son maréchal. Le métier que ses
+    lois donnent à ses hommes s'y ajoute, quel que soit celui qui commande."""
+    chef, famille, jauges = _famille.chef_de(monde, maison), _famille.famille_de(monde), _regles_des_competences()
+    present = chef is not None and any(famille.meneurs.get(a.identifiant) == chef.id for a in armees)
+    if present:
         presence = _famille.regles_de_la_famille()["a_l_armee"]["presence"]
-        valeur = _famille.competences(chef, monde.ticks_ecoules, jauges)[_DOMAINE] + presence
-        return min(jauges.competence_max, valeur), chef.id, True
-    lien = monde.chefs.get(maison)
-    personnage = lien.get("personnage") if isinstance(lien, dict) else None
-    competence = _competence(monde, maison, regles)
-    for place, individu in _conseil.titulaires(monde, maison).items():
-        jauges = _regles_des_competences()
-        if jauges.points[_famille.regles_de_la_famille()["conseil"][place]["reserve"]]["domaine"] != _DOMAINE:
-            continue
-        marechal = _famille.competences(individu, monde.ticks_ecoules, jauges)[_DOMAINE]
-        if marechal > competence:
-            competence, personnage = marechal, individu.id
-    return competence, personnage, False
+        competence, personnage = _famille.competences(chef, monde.ticks_ecoules, jauges)[_DOMAINE] + presence, chef.id
+    else:
+        lien = monde.chefs.get(maison)
+        personnage = lien.get("personnage") if isinstance(lien, dict) else None
+        competence = _competence(monde, maison, regles)
+        for place, individu in _conseil.titulaires(monde, maison).items():
+            if jauges.points[_famille.regles_de_la_famille()["conseil"][place]["reserve"]]["domaine"] != _DOMAINE:
+                continue
+            marechal = _famille.competences(individu, monde.ticks_ecoules, jauges)[_DOMAINE]
+            if marechal > competence:
+                competence, personnage = marechal, individu.id
+    return min(jauges.competence_max, competence + _lois.metier(monde, maison)), personnage, present
 
 
 def _engager(monde, armee, regles, regles_guerre, marcheuses):

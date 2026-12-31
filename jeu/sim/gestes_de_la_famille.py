@@ -60,10 +60,19 @@ class NommerAuConseil:
         _conseil.nommer(monde, self.maison, self.place, self.personne)
 
 
+def points_de_la_loi() -> dict:
+    """réserve → les points que prend une loi de succession changée."""
+    from sim import heritage
+    return {heritage.PLUME: heritage.plume_de_la_loi()}
+
+
 @dataclass(frozen=True)
 class ChangerLaLoi:
     maison: str
     loi: str
+
+    def points(self) -> dict:
+        return points_de_la_loi()
 
     def appliquer(self, monde):
         from sim import heritage
@@ -264,14 +273,8 @@ def refus_de_changer_la_loi(monde, maison, loi) -> str | None:
         return refus
     if any(isinstance(g, ChangerLaLoi) and g.maison == maison for g in monde.intentions_en_attente):
         return "votre loi change déjà demain"
-    regles = jauges.charger_regles()
-    geste_de_jauge = [g.geste for g in intentions.gestes_de_diplomatie(monde, maison, intentions.DepenserJauge)]
-    ameliorations = [g.cell_id for g in intentions.gestes_de_diplomatie(monde, maison, intentions.AmeliorerUneProvince)]
-    libre = (jauges.etat(monde, maison, regles)[heritage.PLUME]
-             - sum(regles.gestes[g]["cout"].get(heritage.PLUME, 0) for g in geste_de_jauge)
-             - jauges._cout_des_ameliorations(monde, regles, ameliorations))
-    cout = heritage.plume_de_la_loi()
-    return None if libre >= cout else jauges.refus_faute_de_points(regles, heritage.PLUME, cout, libre)
+    libre, cout = intentions.points_libres(monde, maison)[heritage.PLUME], heritage.plume_de_la_loi()
+    return None if libre >= cout else jauges.refus_faute_de_points(jauges.charger_regles(), heritage.PLUME, cout, libre)
 
 
 def verifier(monde, intention) -> tuple:

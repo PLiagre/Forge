@@ -2557,7 +2557,7 @@
      },
      {
       "nom": "Le rang de votre maison",
-      "points": -17.432927314704244,
+      "points": -17.412668098989418,
       "regle": "rang"
      },
      {
@@ -2567,7 +2567,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": -13.932927314704244
+    "total": -13.912668098989418
    },
    {
     "accepterait": true,
@@ -2634,7 +2634,7 @@
      },
      {
       "nom": "Le rang de votre maison",
-      "points": -0.43927648578811374,
+      "points": -0.39989680082559337,
       "regle": "rang"
      },
      {
@@ -2644,7 +2644,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 3.0607235142118863
+    "total": 3.1001031991744066
    },
    {
     "accepterait": true,
@@ -2719,7 +2719,7 @@
      },
      {
       "nom": "Le rang de votre maison",
-      "points": 1.432146829810901,
+      "points": 1.4714047751249306,
       "regle": "rang"
      },
      {
@@ -2729,7 +2729,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 4.932146829810901
+    "total": 4.971404775124931
    },
    {
     "accepterait": true,
@@ -2796,7 +2796,7 @@
      },
      {
       "nom": "Le rang de votre maison",
-      "points": 18.501144164759726,
+      "points": 18.518941122774986,
       "regle": "rang"
      },
      {
@@ -2806,7 +2806,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 20.501144164759726
+    "total": 20.518941122774986
    },
    {
     "accepterait": false,
@@ -2881,7 +2881,7 @@
      },
      {
       "nom": "Le rang de votre maison",
-      "points": -14.76966957270477,
+      "points": -14.744003441970527,
       "regle": "rang"
      },
      {
@@ -2891,7 +2891,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": -0.7696695727047693
+    "total": -0.744003441970527
    },
    {
     "accepterait": true,
@@ -2963,7 +2963,7 @@
      },
      {
       "nom": "Le rang de votre maison",
-      "points": 15.899311531841654,
+      "points": 15.92274678111588,
       "regle": "rang"
      },
      {
@@ -2973,7 +2973,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 19.399311531841654
+    "total": 19.42274678111588
    },
    {
     "accepterait": true,
@@ -3038,7 +3038,7 @@
      },
      {
       "nom": "Le rang de votre maison",
-      "points": 9.351282977954464,
+      "points": 9.385142445005409,
       "regle": "rang"
      },
      {
@@ -3048,7 +3048,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 11.351282977954464
+    "total": 11.385142445005409
    },
    {
     "accepterait": true,
@@ -3123,7 +3123,7 @@
      },
      {
       "nom": "Le rang de votre maison",
-      "points": 1.432146829810901,
+      "points": 1.4714047751249306,
       "regle": "rang"
      },
      {
@@ -3133,7 +3133,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 4.932146829810901
+    "total": 4.971404775124931
    },
    {
     "accepterait": true,
@@ -3210,7 +3210,7 @@
      },
      {
       "nom": "Le rang de votre maison",
-      "points": 2.0566467406774835,
+      "points": 2.0957658425689116,
       "regle": "rang"
      },
      {
@@ -3220,7 +3220,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 5.5566467406774835
+    "total": 5.595765842568912
    },
    {
     "accepterait": true,
@@ -3290,7 +3290,7 @@
      },
      {
       "nom": "Le rang de votre maison",
-      "points": 9.351282977954464,
+      "points": 9.385142445005409,
       "regle": "rang"
      },
      {
@@ -3300,7 +3300,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 11.351282977954464
+    "total": 11.385142445005409
    },
    {
     "accepterait": true,
@@ -3377,7 +3377,7 @@
      },
      {
       "nom": "Le rang de votre maison",
-      "points": 15.899311531841654,
+      "points": 15.92274678111588,
       "regle": "rang"
      },
      {
@@ -3387,7 +3387,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 19.399311531841654
+    "total": 19.42274678111588
    },
    {
     "accepterait": true,
@@ -3462,7 +3462,7 @@
      },
      {
       "nom": "Le rang de votre maison",
-      "points": 3.750756200846945,
+      "points": 3.789251207729469,
       "regle": "rang"
      },
      {
@@ -3472,7 +3472,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 5.750756200846945
+    "total": 5.789251207729469
    },
    {
     "accepterait": true,
@@ -3534,7 +3534,7 @@
      },
      {
       "nom": "Le rang de votre maison",
-      "points": 16.65205959684487,
+      "points": 16.67395104895105,
       "regle": "rang"
      },
      {
@@ -3544,7 +3544,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 18.65205959684487
+    "total": 18.67395104895105
    },
    {
     "accepterait": false,
@@ -3609,7 +3609,7 @@
      },
      {
       "nom": "Le rang de votre maison",
-      "points": -9.988945041061276,
+      "points": -9.95582202587567,
       "regle": "rang"
      },
      {
@@ -3619,7 +3619,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": -7.988945041061276
+    "total": -7.955822025875669
    },
    {
     "accepterait": true,
@@ -3684,7 +3684,7 @@
      },
      {
       "nom": "Le rang de votre maison",
-      "points": 14.853249475890987,
+      "points": 14.878711836051862,
       "regle": "rang"
      },
      {
@@ -3694,7 +3694,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 16.853249475890987
+    "total": 16.878711836051863
    },
    {
     "accepterait": true,
@@ -3766,7 +3766,7 @@
      },
      {
       "nom": "Le rang de votre maison",
-      "points": 1.0625171373731834,
+      "points": 1.1018341089515467,
       "regle": "rang"
      },
      {
@@ -3776,7 +3776,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 3.0625171373731837
+    "total": 3.1018341089515467
    },
    {
     "accepterait": false,
@@ -3848,7 +3848,7 @@
      },
      {
       "nom": "Le rang de votre maison",
-      "points": -6.326129666011787,
+      "points": -6.289246467817897,
       "regle": "rang"
      },
      {
@@ -3858,7 +3858,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": -2.826129666011787
+    "total": -2.7892464678178968
    },
    {
     "accepterait": true,
@@ -3919,7 +3919,7 @@
      },
      {
       "nom": "Le rang de votre maison",
-      "points": -0.43927648578811374,
+      "points": -0.39989680082559337,
       "regle": "rang"
      },
      {
@@ -3929,7 +3929,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 3.0607235142118863
+    "total": 3.1001031991744066
    },
    {
     "accepterait": true,
@@ -3996,7 +3996,7 @@
      },
      {
       "nom": "Le rang de votre maison",
-      "points": 2.0566467406774835,
+      "points": 2.0957658425689116,
       "regle": "rang"
      },
      {
@@ -4006,7 +4006,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 5.5566467406774835
+    "total": 5.595765842568912
    },
    {
     "accepterait": true,
@@ -4083,7 +4083,7 @@
      },
      {
       "nom": "Le rang de votre maison",
-      "points": 1.789740698985344,
+      "points": 1.8289251547552055,
       "regle": "rang"
      },
      {
@@ -4093,7 +4093,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 3.789740698985344
+    "total": 3.8289251547552055
    },
    {
     "accepterait": false,
@@ -4168,7 +4168,7 @@
      },
      {
       "nom": "Le rang de votre maison",
-      "points": -10.65932407966204,
+      "points": -10.627072656014471,
       "regle": "rang"
      },
      {
@@ -4178,7 +4178,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": -8.65932407966204
+    "total": -8.627072656014471
    },
    {
     "accepterait": true,
@@ -4268,7 +4268,7 @@
      },
      {
       "nom": "Le rang de votre maison",
-      "points": 1.432146829810901,
+      "points": 1.4714047751249306,
       "regle": "rang"
      },
      {
@@ -4278,7 +4278,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 4.932146829810901
+    "total": 4.971404775124931
    },
    {
     "accepterait": true,
@@ -4345,7 +4345,7 @@
      },
      {
       "nom": "Le rang de votre maison",
-      "points": 23.37150127226463,
+      "points": 23.376458650431253,
       "regle": "rang"
      },
      {
@@ -4360,7 +4360,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 23.87150127226463
+    "total": 23.876458650431253
    },
    {
     "accepterait": false,
@@ -4433,7 +4433,7 @@
      },
      {
       "nom": "Le rang de votre maison",
-      "points": -9.988945041061276,
+      "points": -9.95582202587567,
       "regle": "rang"
      },
      {
@@ -4448,7 +4448,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": -9.488945041061276
+    "total": -9.45582202587567
    },
    {
     "accepterait": false,
@@ -4523,7 +4523,7 @@
      },
      {
       "nom": "Le rang de votre maison",
-      "points": -16.32280445499361,
+      "points": -16.300182481751825,
       "regle": "rang"
      },
      {
@@ -4538,7 +4538,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": -15.822804454993609
+    "total": -15.800182481751825
    },
    {
     "accepterait": true,
@@ -4613,7 +4613,7 @@
      },
      {
       "nom": "Le rang de votre maison",
-      "points": 1.432146829810901,
+      "points": 1.4714047751249306,
       "regle": "rang"
      },
      {
@@ -4628,7 +4628,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 3.4321468298109012
+    "total": 3.4714047751249306
    },
    {
     "accepterait": true,
@@ -4698,7 +4698,7 @@
      },
      {
       "nom": "Le rang de votre maison",
-      "points": 14.853249475890987,
+      "points": 14.878711836051862,
       "regle": "rang"
      },
      {
@@ -4713,7 +4713,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 15.353249475890987
+    "total": 15.378711836051862
    },
    {
     "accepterait": false,
@@ -4781,7 +4781,7 @@
      },
      {
       "nom": "Le rang de votre maison",
-      "points": -18.168750898375738,
+      "points": -18.15014367816092,
       "regle": "rang"
      },
      {
@@ -4796,7 +4796,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": -17.668750898375738
+    "total": -17.65014367816092
    },
    {
     "accepterait": true,
@@ -4858,7 +4858,7 @@
      },
      {
       "nom": "Le rang de votre maison",
-      "points": 23.199797160243406,
+      "points": 23.20525783619818,
       "regle": "rang"
      },
      {
@@ -4873,7 +4873,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 22.199797160243406
+    "total": 22.20525783619818
    },
    {
     "accepterait": true,
@@ -4950,7 +4950,7 @@
      },
      {
       "nom": "Le rang de votre maison",
-      "points": 3.543543543543543,
+      "points": 3.5821342925659474,
       "regle": "rang"
      },
      {
@@ -4965,7 +4965,7 @@
      }
     ],
     "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
-    "total": 2.543543543543543
+    "total": 2.5821342925659474
    },
    {
     "accepterait": true,

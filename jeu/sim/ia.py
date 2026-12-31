@@ -296,17 +296,19 @@ def _proposition_de_jauge(monde, maison, cle, regles):
 
 
 def _proposition_d_amelioration(monde, maison, cle, regles, lecture):
-    """Un niveau de plus à une de ses provinces, de la Plume qui dépasse le plus cher des gestes de jauge.
+    """Un niveau de plus à une de ses provinces, de la Plume qui dépasse le plus cher des gestes de jauge et ce qu'elle garde
+    pour sa prochaine loi.
 
     D'abord là où il n'y a plus de place pour bâtir et où un niveau en ouvre une ; sinon la province la moins
     améliorée ; la plus peuplée à égalité. La tête d'un pays choisit dans tout son pays, un seigneur chez lui.
     """
-    from sim import batiments, jauges
+    from sim import batiments, jauges, ordres_ia
     reserve = regles.amelioration['reserve']
     plume = jauges.etat(monde, cle, regles)[reserve]
     libre = plume - max((geste['cout'].get(reserve, 0) for geste in regles.gestes.values()), default=0)
     if libre < regles.amelioration['cout_premier_niveau']:
         return None
+    libre -= ordres_ia.a_garder(lecture, cle, reserve)
     siennes = ([cid for cid, pays in lecture.tenants.items() if pays == cle] if lecture.tete(cle) == cle
                else [cid for cid, rang, _jours in _lieux_de_la_maison(monde, cle) if rang == 0])
     poses, places = Counter(b.cell_id for b in monde.batiments_de_province), batiments.charger_places()
@@ -914,7 +916,7 @@ def _propositions_de_guerre(monde, maison, cle, regles, par_id, lecture=None):
                                     guerre.hommes_du_pays_maximum(monde, cle, regles, par_id))
             if monnaie.monnaie_de(monde) is not None:
                 comptes = monnaie.charger_regles()
-                par_homme = comptes.solde['par_homme_et_par_mois'] * comptes.ia['mois_de_solde']
+                par_homme = monnaie.solde_d_un_homme(monde, cle, comptes) * comptes.ia['mois_de_solde']
                 if par_homme:
                     moyens['au_plus'] = min(moyens['au_plus'],
                                             int(max(0.0, intentions.pieces_libres(monde, cle)) // par_homme))
@@ -1211,13 +1213,18 @@ def decider_intentions(monde, releve, maisons=None):
     if getattr(monde, 'liens_des_maisons', None) and (pleine or getattr(monde, 'demandes', None)):
         from sim import diplomatie_ia
         guerre_ = lire_la_guerre() if guerre_ is None else guerre_
-        propositions.extend(diplomatie_ia.decider(guerre_[-1], maisons, choix, pleine))
+        propositions.extend(diplomatie_ia.decider(guerre_[-1], maisons, choix, pleine, propositions))
         # L'économie des pays qui traitent, après leurs promesses.
         from sim import economie_ia
-        propositions.extend(economie_ia.decider(guerre_[-1], maisons, choix, pleine))
+        propositions.extend(economie_ia.decider(guerre_[-1], maisons, choix, pleine, propositions))
         # Ses vassaux ensuite : ceux qu'il faut ménager, presser ou reprendre.
         from sim import vassalite_ia
         propositions.extend(vassalite_ia.decider(guerre_[-1], maisons, choix, pleine))
+        # Ce que ses gens lui demandent, puis ses trois ordres et ses lois, qui se paient des mêmes points.
+        from sim import requetes_ia
+        propositions.extend(requetes_ia.decider(guerre_[-1], maisons, choix, pleine, propositions))
+        from sim import ordres_ia
+        propositions.extend(ordres_ia.decider(guerre_[-1], maisons, choix, pleine, propositions))
         # Les missions que son pays a accomplies, prises le jour de la part, par le même geste que le joueur.
         propositions.extend(_missions_accomplies(guerre_[-1], maisons, choix, pleine))
     # La maisonnée en dernier : les réponses aux demandes en mariage et le chef à la tête de son armée, chaque jour ; les

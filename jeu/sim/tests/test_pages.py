@@ -14,7 +14,7 @@ import re
 import pytest
 
 from sim import (batiments as B, decisions_servies as DS, dette as DE, diplomatie as D, diplomatie_ia as DI, engine, guerre as G, jauges as J,
-                 monnaie as MO, pages as PG, paix as P, province_servie as PS, vassalite as V)
+                 monnaie as MO, pages as PG, paix as P, province_servie as PS, tresor_servi as TS, vassalite as V)
 from sim.gestes_d_economie import CHAMPS as CHAMPS_D_ECONOMIE
 from sim.gestes_d_etat import CHAMPS as CHAMPS_D_ETAT
 from sim.intentions import IntentionRefusee, recevoir_intention
@@ -142,6 +142,12 @@ def _controler(monde, rangees, gestes, cles_de_decision):
                 "terre": ou["quoi"].isdigit() and int(ou["quoi"]) in monde.cells, "paix": ou["quoi"] in traitent,
                 "decision": ou["quoi"] in cles_de_decision}[ou["ou"]], ou
     return [m for m in mots if m is not None]
+
+
+def test_chaque_ligne_des_comptes_a_son_icone():
+    """Le trésor écrit toute ligne où des pièces ont passé : une ligne sans icône fermerait la page ce mois-là."""
+    assert set(TS._ICONES) == set(MO.LIGNES)
+    assert all((ICONES / f"{icone}.png").is_file() for icone in TS._ICONES.values())
 
 
 def _controler_les_places(section):

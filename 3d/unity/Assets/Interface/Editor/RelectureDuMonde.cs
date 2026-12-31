@@ -58,7 +58,7 @@ namespace Forge.Interface.Editor
             void Volet(string quoi, Page page) { for (int o = 0; o < page.Onglets.Count; o++) { int onglet = o; Dessiner(quoi + " / " + page.Onglets[o].Nom, toile => { var volet = new Volet(toile, new[] { page }); volet.Montrer(page); volet.Choisir(onglet); }); } }
             var pages = new PagesDuPays(etat, main); foreach (var page in pages.Pages) Volet("page " + page.Nom, page); foreach (string sujet in desPays.Keys.Take(PAYS_DESSINES)) Volet("page d'un pays", pages.Regarder(PageServie.PAYS, sujet)); foreach (string sujet in desVassaux.Keys) Volet("page d'un vassal", pages.Regarder(PageServie.VASSAL, sujet));
             foreach (var p in provinces) Volet("province", UneProvince(p.Key, p.Value, etat, main));
-            foreach (var decision in etat.Decisions.Decisions) Dessiner("décision " + decision.Cle.Split(':')[0], toile => new FenetreAChoix(toile, etat, main).Decider(decision.Cle));
+            foreach (var decision in etat.Decisions.Decisions) { string quoi = "décision " + string.Join(" ", decision.Cle.Split(':').Take(2)); Dessiner(quoi, toile => { var f = new FenetreAChoix(toile, etat, main); f.Decider(decision.Cle); foreach (string coupe in DefautsDeLEcran.Coupes(f.Cadre)) Faute(quoi, "mot coupé : " + coupe); }); }
             Dessiner("bandeau et alertes", toile => { new BandeauDuMonde(toile, etat, main).Afficher(Color.gray); new RangeeDAlertes(toile, etat, main, null).Afficher(0); });
         }
 

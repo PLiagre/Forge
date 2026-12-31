@@ -44,7 +44,9 @@ namespace ForgeLocal3D.Captures
             for (var f = Finir("le pays pris"); f.MoveNext();) yield return f.Current;
         }
 
-        [ScenarioDeCapture(GROUPE, "03-pays", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P03(Camera c) => Page(PagesDuPays.PAYS);
+        [ScenarioDeCapture(GROUPE, "03-pays", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P03(Camera c) => Page(PagesDuPays.PAYS, PagesDuPays.GOUVERNEMENT);
+        [ScenarioDeCapture(GROUPE, "03-pays-ordres", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P03b(Camera c) => Page(PagesDuPays.PAYS, PagesDuPays.ORDRES);
+        [ScenarioDeCapture(GROUPE, "03-pays-lois", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P03c(Camera c) => Page(PagesDuPays.PAYS, PagesDuPays.LOIS);
         [ScenarioDeCapture(GROUPE, "04-economie", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P04(Camera c) => Page(PagesDuPays.ECONOMIE, PagesDuPays.RESERVES);
         [ScenarioDeCapture(GROUPE, "04-tresor", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P04b(Camera c) => Page(PagesDuPays.ECONOMIE, PagesDuPays.TRESOR);
         [ScenarioDeCapture(GROUPE, "04-commerce", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P04c(Camera c) => Page(PagesDuPays.ECONOMIE, PagesDuPays.COMMERCE);

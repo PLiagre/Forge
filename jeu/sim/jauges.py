@@ -266,7 +266,7 @@ def mettre_a_jour(monde, regles=None, raisons=None):
     for jour in _jours_de_fenetre(monde):
         affames |= jour.affames
     causes = regles.causes
-    from sim import heritage, monnaie
+    from sim import heritage, lois, monnaie, ordres
     famille = _famille.famille_de(monde)
     suivies = set() if famille is None else set(famille.suivies)
     comptes = None if monnaie.monnaie_de(monde) is None else monnaie.charger_regles()
@@ -275,6 +275,8 @@ def mettre_a_jour(monde, regles=None, raisons=None):
         avant = dict(valeurs)
         comp, gains = gains_du_mois(monde, maison.id, regles)
         for nom, (gain, _du_conseil) in gains.items():
+            valeurs[nom] = min(regles.points[nom]["plafond"], _conseil.arrondir_les_points(valeurs[nom] + gain))
+        for nom, gain in lois.points_du_mois(monde, maison.id).items():
             valeurs[nom] = min(regles.points[nom]["plafond"], _conseil.arrondir_les_points(valeurs[nom] + gain))
         lieux = tenus.get(maison.id, ())
         if lieux:
@@ -290,6 +292,8 @@ def mettre_a_jour(monde, regles=None, raisons=None):
             valeurs["droit"] = heritage.droit_releve(monde, maison.id, valeurs["droit"], regles)
         if comptes is not None:
             _deplacer(regles, valeurs, monnaie.derives_du_mois(monde, maison.id, comptes))
+        for derives in (ordres.derives_du_mois(monde, maison.id), lois.derives_du_mois(monde, maison.id)):
+            _deplacer(regles, valeurs, derives)
         _ecrire(monde, maison.id, valeurs, regles)
         if raisons is not None and valeurs != avant:
             raisons[maison.id] = {"avant": avant, "apres": valeurs, "competences": comp,
@@ -357,7 +361,8 @@ def _deplacer(regles, valeurs, ecarts):
 
 def refus_faute_de_points(regles, nom, voulus, libres) -> str:
     """Pourquoi un geste que la réserve ne paie pas est refusé, tel que le joueur le lit."""
-    return (f"pas assez de points de {regles.points[nom]['nom']} : {_points(voulus)} {_accord(voulus, 'demandé')}, "
+    from sim.phrases import de
+    return (f"pas assez de points {de(regles.points[nom]['nom'])} : {_points(voulus)} {_accord(voulus, 'demandé')}, "
             f"{_points(libres)} {_accord(libres, 'disponible')}")
 
 
@@ -485,6 +490,7 @@ def verifier_amelioration(monde, maison_id, cell_id, regles, gestes=(), cellules
 
     `gestes` et `cellules` : ce que la maison a déjà déposé pour le tick (ses `depenser_jauge`, ses
     améliorations) ; leur Plume est engagée, et une cellule redéposée coûte le niveau d'après.
+    `depenses` : les points, par réserve, qu'engagent ses autres gestes déjà déposés.
     `registre=False` : la maison et ses terres ont été vérifiées au dépôt ; au tick, on ne les relit pas.
     `depenses` : les points, par réserve, qu'engagent les autres gestes déjà déposés.
     """
