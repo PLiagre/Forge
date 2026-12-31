@@ -6242,6 +6242,12 @@ gardes ne font plus (une pose de source `loi`). Une armée passe outre, et la
 peste avec elle. La province se rouvre seule après `[fermeture] jours` sans
 peste ni chez elle ni à ses portes.
 
+**Sa force** se juge sur quarante vagues, jamais sur une : née dans une terre bien
+reliée ou à l'écart, la même maladie prend cent terres ou une seule. Mesuré dans
+le monde du départ, graines 0 à 39 : quand l'IA ferme ses capitales, 24 vagues
+prennent et tuent 1,1 % des gens du monde en médiane, 1,9 % au plus ; quand nul
+ne ferme, 30, 2,9 % et 4,2 %.
+
 **Ce qui n'est pas simulé** (niveau 3) : les rats et les puces, la fuite devant
 la peste, les soins, la peur, un mort de haut rang.
 
