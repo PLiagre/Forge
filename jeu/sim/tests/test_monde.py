@@ -4451,7 +4451,11 @@ def test_ia_mesure_reelle(tmp_path, regle):
     ticks = _JOURS_DU_PROGRAMME
     resume, _ = _ia_cli(tmp_path, ticks=ticks, options=['--ia'], amorcage=_AMORCAGE_DU_PROGRAMME)
     releve = resume['ia']['releve']
-    capitales = {(m.sorte, m.id): m.cell_id for m in ia.maisons_de_l_ia(World.charger(0)) if m.cell_id is not None}
+    depart = World.charger(0)
+    maisons = ia.maisons_de_l_ia(depart)
+    capitales = {(m.sorte, m.id): m.cell_id for m in maisons if m.cell_id is not None}
+    # Les institutions traitent et commercent aussi, sans être de ces maisons.
+    pays = len(maisons) + sum(m.sorte == 'institution' for m in depart.maisons)
     def cle_de(e):
         return ('grande-' if e['maison']['sorte'] == 'grande maison' else 'seigneurie-') + str(e['maison']['id'])
     def verifier(entrees):
@@ -4477,7 +4481,7 @@ def test_ia_mesure_reelle(tmp_path, regle):
         debut = ticks - k.IA_DUREE_MESURE_JOURS
         compte = len({(e['maison']['sorte'], e['maison']['id']) for e in releve
                       if 'refus' not in e and debut <= e['tick'] * k.TICK_DURATION_DAYS < ticks})
-        assert 0 < compte <= len(capitales)
+        assert 0 < compte <= pays
         assert resume['ia']['maisons_actives_30j'] == fonction(ticks, releve) == compte
         assert fonction(29, releve) == -1
         assert fonction(ticks, releve * 2) == compte

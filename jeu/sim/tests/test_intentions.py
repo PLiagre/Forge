@@ -1452,14 +1452,15 @@ def test_base_gestes_et_refus_purs(cid, monkeypatch):
 @pytest.mark.parametrize('cid,champ_bloque,champ_libre', [(10103, 3, 2), (10322, 4, 1)])
 def test_ia_base_route_avant_depot(cid, champ_bloque, champ_libre, monkeypatch, regle):
     from copy import deepcopy
-    from sim import diplomatie_ia, programme_ia
+    from sim import diplomatie_ia, economie_ia, programme_ia
     from sim.intentions import recevoir_intention
     from sim.plan import Rue
     ia, monde, maisons = _ia_monde(monkeypatch, regle)
     maison = next(m for m in maisons if m.cell_id == cid)
     monkeypatch.setattr(ia, 'maisons_de_l_ia', lambda m: [maison])
     monkeypatch.setattr(ia, '_proposition_de_part', lambda *a: None)  # la part de grande-3 tombe au jour 30
-    monkeypatch.setattr(diplomatie_ia, 'decider', lambda *a: [])  # les pays traitent, quelles que soient leurs routes
+    for pays in (diplomatie_ia, economie_ia):  # ils traitent et ils achètent, quelles que soient leurs routes
+        monkeypatch.setattr(pays, 'decider', lambda *a: [])
 
     def viser(rang):
         # Le champ le plus plein décide de la route du programme.
