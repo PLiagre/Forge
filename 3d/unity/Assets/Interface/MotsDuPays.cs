@@ -77,6 +77,8 @@ namespace Forge.Interface
         public static string EtatDuLieu(string etat) => etat == PaysageLu.SIEGE ? "Assiégé" : etat == PaysageLu.INCENDIE ? "En feu" : etat == PaysageLu.CHANTIER ? "En chantier" : throw new ArgumentException("état inconnu : " + etat);
         // Un nombre entier, arrondi vers le bas : 5,9 points n'en paient pas six.
         public static string Entier(double v) => Math.Floor(v + 1e-9).ToString("0", Fr);
+        // Des points d'une réserve, sous son nom : « 30 points de Sceau », « 1 point d'Épée ».
+        public static string PointsDe(double points, string reserve) => TexteDuMonde.Points(points) + " " + DossierTerritoire.De(reserve);
         public static string Signe(double v) => (v > 0 ? "+" : "") + v.ToString("0.#", Fr);
         // Une part sans signe : ce qui est fait, ce qui est pris.
         public static string Part(double fraction) => Math.Round(fraction * 100, fraction < .1 ? 1 : 0, MidpointRounding.AwayFromZero).ToString("0.#", Fr) + " %";

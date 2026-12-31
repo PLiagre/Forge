@@ -19530,7 +19530,7 @@
         {
          "libelle": "Coûte",
          "ton": "normal",
-         "valeur": "20 de Sceau"
+         "valeur": "20 points de Sceau"
         }
        ],
        "phrase": null,
@@ -19560,7 +19560,7 @@
         {
          "libelle": "Coûte",
          "ton": "normal",
-         "valeur": "15 de Sceau"
+         "valeur": "15 points de Sceau"
         }
        ],
        "phrase": null,

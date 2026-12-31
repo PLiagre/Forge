@@ -335,7 +335,7 @@ def _alliance(c, eux) -> dict:
     return geste(f"Alliance avec {le(c.nom(eux))}", I_ALLIANCE, intention, libelle="Alliance",
                  refus="ce pays refuserait aujourd'hui" if refus is None and not avis["accepte"] else refus,
                  infobulle=bulle("Proposer une alliance", *pesee(avis),
-                                 ligne("Coûte", f"{nombre(c.lecture.regles.gestes['alliance_sceau'])} de Sceau")))
+                                 ligne("Coûte", f"{nombre(c.lecture.regles.gestes['alliance_sceau'])} points de Sceau")))
 
 
 def _garantie(c, eux) -> dict:
@@ -344,7 +344,7 @@ def _garantie(c, eux) -> dict:
                  refus=verifier_diplomatie(c.monde, intention, c.lecture)[0],
                  infobulle=bulle("Protéger ce pays", compte("Son opinion de vous", c.lecture.regles.raisons["protection"].points),
                                  ligne("S'il est attaqué", "il vous appelle"),
-                                 ligne("Coûte", f"{nombre(c.lecture.regles.gestes['garantie_sceau'])} de Sceau")))
+                                 ligne("Coûte", f"{nombre(c.lecture.regles.gestes['garantie_sceau'])} points de Sceau")))
 
 
 def _rupture(c, eux) -> dict:

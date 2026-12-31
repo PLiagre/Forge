@@ -88,7 +88,7 @@ namespace Forge.Interface
 
         Geste Depenser(GesteLu g)
         {
-            var b = new Bulle(g.Nom); foreach (var c in g.Cout) b.Ligne("Coûte", MotsDuPays.Entier(c.Value) + " de " + (e.Pays.Points.TryGetValue(c.Key, out var p) ? p.Nom.ToLowerInvariant() : c.Key)); foreach (var x in g.Effet) b.Ligne(e.Pays.Jauges.TryGetValue(x.Key, out var j) ? j.Nom : x.Key, MotsDuPays.Signe(x.Value), Ton.Bon);
+            var b = new Bulle(g.Nom); foreach (var c in g.Cout) b.Ligne("Coûte", MotsDuPays.PointsDe(c.Value, e.Pays.Points.TryGetValue(c.Key, out var p) ? p.Nom : c.Key)); foreach (var x in g.Effet) b.Ligne(e.Pays.Jauges.TryGetValue(x.Key, out var j) ? j.Nom : x.Key, MotsDuPays.Signe(x.Value), Ton.Bon);
             return new Geste(g.Nom, "Cabinet/plus", () => m.Ordonner(IntentionsDuPays.Depenser(e.Maison, g.Id), g.Nom), b).Si(MotsDuPays.Raison(g.Refus, e.Maison));
         }
 

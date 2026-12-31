@@ -102,7 +102,7 @@ namespace Forge.Interface.Tests
 
         [Test] public void Un_geste_du_pays_part_ou_dit_ce_qui_l_empeche()
         {
-            var etat = PartieFigee.Etat(); Page(etat, PagesDuPays.PAYS); Assert.That(etat.Gestes.Gestes.Count, Is.GreaterThan(1)); foreach (var g in etat.Gestes.Gestes) { Assert.That(Bulle(g.Nom), Does.Contain("Coûte")); Cliquer(g.Nom); Parti("depenser_jauge", ("geste", g.Id)); }
+            var etat = PartieFigee.Etat(); Page(etat, PagesDuPays.PAYS); Assert.That(etat.Gestes.Gestes.Count, Is.GreaterThan(1)); foreach (var g in etat.Gestes.Gestes) { Assert.That(Bulle(g.Nom), Does.Match(@"Coûte : \d+ points? (de |d')\p{Lu}")); Cliquer(g.Nom); Parti("depenser_jauge", ("geste", g.Id)); }
             string premier = etat.Gestes.Gestes[0].Nom; Fermer(); Ouvrir(); Page(PartieFigee.Etat(d => { foreach (var g in Objet(d["pays"], "jauges", "gestes").Values) Objet(g)["refus"] = REFUS; }), PagesDuPays.PAYS); Eteinte(premier, REFUS);
         }
 
@@ -549,7 +549,7 @@ namespace Forge.Interface.Tests
         {
             var etat = PartieFigee.Etat(); int villes = 0; main.Ville = () => villes++; Montrer(Province("chambery", etat, d => { foreach (var b in Liste(d, "batiments")) if ((string)Objet(b)["nature"] == "caserne") Objet(b)["refus"] = null; }).Page);
             Cliquer(PageDeProvince.VILLE); Assert.That(villes, Is.EqualTo(1)); Cliquer(PageDeProvince.LEVER); Assert.That(pagesOuvertes, Is.EqualTo(new[] { PagesDuPays.ARMEES })); Assert.That(Offerte(PageDeProvince.DECLARER) || Offerte(PageDeProvince.PAIX), Is.False);
-            Cliquer(PageDeProvince.AMELIORER); Parti("ameliorer_une_province", ("cell", CHAMBERY)); Assert.That(Bulle(PageDeProvince.AMELIORER), Does.Contain("Places à bâtir : +1")); Fermer(); Ouvrir(); main.RefusDeLaVille = () => "Aucune ville bâtie ici."; Montrer(Province("chambery", etat).Page); Eteinte(PageDeProvince.VILLE, "Aucune ville bâtie ici.");
+            Cliquer(PageDeProvince.AMELIORER); Parti("ameliorer_une_province", ("cell", CHAMBERY)); Assert.That(Bulle(PageDeProvince.AMELIORER), Does.Contain("Places à bâtir : +1").And.Match(@"Coûte : \d+ points? de Plume")); Fermer(); Ouvrir(); main.RefusDeLaVille = () => "Aucune ville bâtie ici."; Montrer(Province("chambery", etat).Page); Eteinte(PageDeProvince.VILLE, "Aucune ville bâtie ici.");
         }
         // Les places d'une province : ce qui y est, ce qui s'y bâtit, ce qui ouvre demain, puis les places libres. L'une d'elles ouvre la liste de ce qui peut s'y bâtir : un clic
         // l'ordonne et referme la liste, une ligne éteinte dit ce qui manque.
