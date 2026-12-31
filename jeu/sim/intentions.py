@@ -12,6 +12,7 @@ from sim import modificateurs as _modificateurs
 from sim import evenements as _evenements
 from sim import gestes_d_economie as _economie
 from sim import gestes_de_la_famille as _maisonnee
+from sim import gestes_d_etat as _etat
 from sim.chantiers import travail_requis_de_batiment, travail_requis_de_enceinte, travail_requis_de_parcelle, travail_requis_de_route
 from sim.plan import Batiment, Enceinte, Parcelle, Plan, PlanInvalide, Rue, _points
 from sim.puissances import PuissanceInvalide
@@ -111,6 +112,7 @@ CHAMPS_OBLIGATOIRES = {
     TYPE_ACCOMPLIR_MISSION: ("type", "maison", "mission"),
     **_economie.CHAMPS,
     **_maisonnee.CHAMPS,
+    **_etat.CHAMPS,
 }
 
 
@@ -856,7 +858,7 @@ def sceau_libre(monde, maison) -> float:
 
 def verifier_diplomatie(monde, intention, lecture=None) -> tuple:
     """`(refus, geste)` d'une intention de diplomatie, ses champs déjà lus : le dépôt et l'écran la jugent à l'identique."""
-    from sim import diplomatie, foncier
+    from sim import diplomatie, foncier, vassalite
     lecture = diplomatie.Lecture(monde) if lecture is None else lecture
     type_intention, maison = intention["type"], intention["maison"]
 
@@ -869,6 +871,8 @@ def verifier_diplomatie(monde, intention, lecture=None) -> tuple:
                                                      [i.demande for i in deposes(RepondreAUneDemande)])
         if refus is None and accepte and demande.sorte in diplomatie.MARCHES:
             refus, florins = foncier.verifier_reponse(lecture, demande, pieces_libres(monde, maison))
+        elif refus is None and accepte and demande.sorte == vassalite.HOMMAGE:
+            refus = vassalite.refus_de_l_hommage(lecture, demande.de, maison)
         return refus, RepondreAUneDemande(maison, intention["demande"], accepte, florins)
     if type_intention == TYPE_SE_RETIRER:
         refus = diplomatie.verifier_retrait(lecture, maison, intention["guerre"], [i.guerre for i in deposes(SeRetirer)])
@@ -1390,12 +1394,12 @@ def recevoir_intention(monde, intention):
         return _fixer_part(monde, intention)
     if type_intention in (TYPE_FIXER_IMPOT, TYPE_TENIR_LA_COUR):
         return _regler_les_comptes(monde, intention)
-    if type_intention in _economie.CHAMPS or type_intention in _maisonnee.CHAMPS:
-        gestes = _economie if type_intention in _economie.CHAMPS else _maisonnee
-        refus, geste = gestes.deposer(monde, intention)
-        if refus is not None:
-            raise IntentionRefusee(refus)
-        return geste
+    for gestes in (_economie, _etat, _maisonnee):
+        if type_intention in gestes.CHAMPS:
+            refus, geste = gestes.deposer(monde, intention)
+            if refus is not None:
+                raise IntentionRefusee(refus)
+            return geste
     if type_intention == TYPE_OUVRIR_GRENIER:
         return _ouvrir_grenier(monde, intention)
     if type_intention == TYPE_DEPENSER_JAUGE:

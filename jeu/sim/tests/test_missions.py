@@ -21,7 +21,7 @@ from sim.intentions import IntentionRefusee, recevoir_intention
 from sim.model import ecrire_maitre
 from sim.world import World
 
-SAVOIE, FRANCE, BOURGOGNE, MILAN, EMPEREUR, SALUCES = "grande-12", "grande-3", "grande-27", "grande-10", "grande-9", "grande-72"
+SAVOIE, FRANCE, BOURGOGNE, MILAN, EMPEREUR, SALUCES, GENEVE = "grande-12", "grande-3", "grande-27", "grande-10", "grande-9", "grande-72", "grande-71"
 CHAMBERY, TERRE_DE_GENEVE, AOSTE, TURIN, TERRE_DE_SALUCES = 10433, 10434, 10444, 10446, 10447
 
 
@@ -175,6 +175,12 @@ def _foire(monde, cell_id):
     monde.negoce.foires = {**monde.negoce.foires, cell_id: SAVOIE}
 
 
+def _vassaux_contents(monde, lesquels=None):
+    """Tous les vassaux de la Savoie, ou ceux-là, se souviennent d'un accord."""
+    vassaux = D.Lecture(monde).vassaux(SAVOIE) if lesquels is None else lesquels
+    monde.souvenirs = [*monde.souvenirs, *(D.Souvenir(v, SAVOIE, D.ACCORD, 45, 0, 10**6) for v in vassaux)]
+
+
 BUTS = {
     "tenir": (MI.But("tenir", terres=(TURIN,)), lambda m: _tenir(m, TURIN), (0, 1), (1, 1)),
     "tenir_une_de": (MI.But("tenir", terres=(TURIN, 10466), au_moins=1), lambda m: _tenir(m, 10466), (0, 1), (1, 1)),
@@ -186,6 +192,7 @@ BUTS = {
     "concorde": (MI.But("concorde", au_moins=2), _jauge("concorde", 2.0), None, (2.0, 2)),
     "droit": (MI.But("droit", au_moins=65), _jauge("droit", 70.0), None, (70.0, 65)),
     "allies": (MI.But("allies", au_moins=2), lambda m: _lier(m, MILAN), (1, 2), (2, 2)),
+    "fideles": (MI.But("fideles", au_moins=75), _vassaux_contents, (0, 75), (100, 75)),
     "foire": (MI.But("foire", terres=(CHAMBERY,)), lambda m: _foire(m, CHAMBERY), (0, 1), (1, 1)),
     "foires": (MI.But("foires", au_moins=1), lambda m: _foire(m, CHAMBERY), (0, 1), (1, 1)),
     "sans_dette": (MI.But("sans_dette"), _devoir, (1, 1), (0, 1)),
@@ -224,6 +231,15 @@ def test_un_vassal_compte_quand_il_prete_l_hommage(monde):
     assert MI.mesurer(D.Lecture(monde), SALUCES, but) == (0, 1), "nul n'est son propre vassal"
     P._preter_hommage(monde, SALUCES, SAVOIE)
     assert MI.mesurer(D.Lecture(monde), SAVOIE, but) == (1, 1) and MI.mesurer(D.Lecture(monde), FRANCE, but) == (0, 1)
+
+
+def test_les_fideles_se_comptent_en_gens_et_un_pays_sans_vassal_ne_manque_de_rien(monde):
+    but, lecture = MI.But("fideles", au_moins=75), D.Lecture(monde)
+    grand = max(lecture.vassaux(SAVOIE), key=lecture.habitants)
+    gens = {v: lecture.habitants(v) for v in lecture.vassaux(SAVOIE)}
+    _vassaux_contents(monde, [grand])
+    assert MI.mesurer(D.Lecture(monde), SAVOIE, but)[0] == pytest.approx(100 * gens[grand] / sum(gens.values()))
+    assert D.Lecture(monde).vassaux(GENEVE) == () and MI.mesurer(D.Lecture(monde), GENEVE, but) == (100, 75)
 
 
 def test_les_habitants_et_les_peages_sont_ceux_du_pays(monde):
@@ -317,7 +333,7 @@ def test_une_mission_ouvre_un_droit_sur_une_terre_et_l_oublie_si_on_la_tient_dej
 
 def test_une_recompense_sans_lieu_se_pose_sur_chaque_province_du_pays(monde, arbre):
     monde.missions = {SAVOIE: {"vallees": 0, "batir": 0}}
-    monde.jauges = {**monde.jauges, SAVOIE: {**_jauges(monde), "concorde": 2.0}}
+    _vassaux_contents(monde)
     assert not arbre["vassaux"].ou and MI.accomplir(monde, SAVOIE, "vassaux")
     tenues = {cid for cid, pays in D.Lecture(monde).tenants.items() if pays == SAVOIE}
     assert {p.cible for p in monde.modificateurs if p.source.startswith(f"{MI.SOURCE}:vassaux")} == {("cellule", cid) for cid in tenues}
@@ -392,7 +408,7 @@ def service_ouvert():
 def test_une_mission_ouverte_mene_la_ou_se_joue_son_premier_but_qui_manque(monde, arbre):
     lecteur = PG.Lecteur(monde, SAVOIE)
     sortes = {"tenir": "terre", "foire": "terre", "vassal": "page", "opinion": "page", "peages": "page", "foires": "page", "tresor": "page",
-              "sans_dette": "page", "allies": "page", "renom": "volet", "concorde": "volet", "droit": "volet"}
+              "sans_dette": "page", "allies": "page", "fideles": "page", "renom": "volet", "concorde": "volet", "droit": "volet"}
     vues = {}
     for mission in arbre.values():
         for but in mission.buts:

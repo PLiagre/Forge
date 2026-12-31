@@ -1,0 +1,193 @@
+# Les vassaux d'un prince : ce qu'ils lui doivent, ce qu'ils pensent de lui, et ce qui les lui fait perdre
+# (sim/vassalite.py, MODELE.md « Les vassaux »).
+#
+# L'humeur d'un vassal va de -100 à 100. C'est une somme de raisons nommées que le
+# joueur lit une à une ; ses souvenirs sont dans data/diplomatie.toml. Ce fichier se
+# modifie sans toucher au code. Valeurs de niveau 2 : plausibles, jamais sourcées.
+
+# Les raisons qui valent tant que le fait dure. `points` : ce qu'elles pèsent.
+[raisons.serment]
+nom = "Serment prêté"
+points = 15
+
+# Par point de Droit de son suzerain au-dessus de l'ordinaire, ou en dessous.
+[raisons.justice]
+nom = "Votre justice"
+points = 0.3
+
+# Par point de Concorde de son suzerain.
+[raisons.concorde]
+nom = "La Concorde du pays"
+points = 4
+
+# Par point de Renom de son suzerain.
+[raisons.renom]
+nom = "Votre Renom"
+points = 0.15
+
+# Un régent tient la maison du suzerain, dont le chef n'a pas l'âge.
+[raisons.regence]
+nom = "Un prince mineur"
+points = -10
+
+# Un vassal plus peuplé que les terres du prince se croit son égal : au plus ces points.
+[raisons.force]
+nom = "Sa propre puissance"
+points = -20
+
+# Par jour de route entre son siège et celui de son suzerain, au-delà de `jours_libres`.
+[raisons.eloignement]
+nom = "Loin de votre cour"
+points = -0.15
+au_plus = 10
+jours_libres = 15
+
+# Par année entière passée à payer plus que la coutume.
+[raisons.lassitude]
+nom = "Pressé depuis longtemps"
+points = -4
+au_plus = 20
+
+# Par année entière de la plus vieille guerre de son suzerain.
+[raisons.guerre]
+nom = "Une guerre qui dure"
+points = -5
+au_plus = 15
+
+[raisons.absorption]
+nom = "Vous reprenez ses terres"
+points = -20
+
+# Ce que le caractère de son suzerain y ajoute : les traits de `data/famille.toml`.
+[prince]
+cassant = -10
+eloquent = 10
+
+# Ce que le caractère de son propre chef y ajoute.
+[caracteres]
+ambitieux = -15
+loyal = 15
+craintif = 5
+vaillant = -5
+
+# Les devoirs : `dus`, ce que devient la part de ses pièces et de son grain ; `hommes`,
+# celle de ses gens qui servent ; `humeur`, ce qu'il en pense.
+[devoirs]
+par_defaut = "coutume"
+# Des devoirs réglés ne se règlent pas de nouveau avant tant de jours.
+jours_entre_reglages = 365
+
+[niveaux.menages]
+nom = "Ménagés"
+dus = 0.5
+hommes = 0.5
+humeur = 15
+
+[niveaux.coutume]
+nom = "Coutume"
+dus = 1.0
+hommes = 1.0
+humeur = 0
+
+[niveaux.presses]
+nom = "Pressés"
+dus = 1.5
+hommes = 1.5
+humeur = -25
+
+# Ce qu'un prince accorde à un vassal, et que celui-ci garde jusqu'à ce qu'on le lui reprenne.
+[privileges.haute_justice]
+nom = "Haute justice"
+dit = "Il juge sans appel et garde les amendes."
+dus = 0.75
+hommes = 1.0
+humeur = 15
+absorbable = true
+
+[privileges.fief_hereditaire]
+nom = "Fief héréditaire"
+dit = "Son fils lui succède sans votre aveu."
+dus = 1.0
+hommes = 1.0
+humeur = 20
+absorbable = false
+
+[privileges.exemption_d_ost]
+nom = "Exemption d'ost"
+dit = "Ses hommes restent chez lui."
+dus = 1.0
+hommes = 0.0
+humeur = 10
+absorbable = true
+
+# À partir de quelle humeur un vassal est fidèle, cesse de rendre ses devoirs, se calme, se révolte.
+[seuils]
+fidele = 25
+refuse = -25
+calme = -15
+revolte = -50
+# Un refus qui dure devient une révolte.
+annees_avant_la_revolte = 2
+
+# Reprendre en main les terres d'un vassal fidèle, mois après mois.
+[absorption]
+# Des points de Sceau par millier d'habitants de ses terres ; au plus tant par mois.
+sceau_par_millier = 1.0
+sceau_par_mois = 3.0
+
+[revolte]
+# Il attend tant de jours avant de proposer son hommage à un voisin, puis un voisin après l'autre.
+jours_avant_l_offre = 60
+jours_entre_offres = 30
+# Le voisin a tant de jours pour répondre.
+jours_pour_repondre = 25
+# Sans personne pour vouloir de lui, il rentre chez lui, et refuse encore ses devoirs.
+jours = 360
+# L'apaiser coûte du Renom : on cède à un vassal.
+renom_pour_l_apaiser = -5
+# Une armée de son suzerain à son siège, plus forte que la sienne : il se soumet au bout de tant
+# de jours, et se tient tranquille tant d'années.
+jours_pour_le_soumettre = 30
+annees_soumis = 5
+# Les jours pendant lesquels le monde garde le récit de ce qui a fini.
+faits_gardes_jours = 730
+
+# Ce que pèse l'hommage d'un vassal révolté pour le voisin à qui il l'offre, qui l'accepte quand la somme n'est
+# pas négative. Un allié de l'ancien suzerain n'en reçoit pas l'offre.
+[hommage]
+terre = 20
+# Par point de ce qu'il pense de l'ancien suzerain.
+opinion = -0.4
+# Au plus ces points, quand il a tous les hommes des deux ; autant en moins quand il n'en a aucun.
+forces = 50
+ennemi = 30
+# Par guerre qu'il mène contre un autre.
+guerres = -20
+# L'ancien suzerain garde le droit de réclamer cet hommage pendant tant d'années.
+annees_du_droit = 20
+
+[noms]
+terre = "Des terres de plus"
+opinion = "Ce qu'il pense de l'ancien suzerain"
+forces = "Le rapport des forces"
+ennemi = "Il lui fait déjà la guerre"
+guerres = "Ses autres guerres"
+
+# Ce que fait un pays mené par l'IA, un geste par mois au plus.
+[ia]
+# Un chef de ce caractère presse ses vassaux même en paix, n'en ménage aucun et ne cède pas à un révolté : il lève, pour
+# aller tenir son siège, tant de fois les hommes que celui-ci a.
+dur = "cassant"
+fois_ses_hommes = 1.25
+# Elle apaise un révolté qui tient au moins cette part de ses gens, et laisse partir les autres.
+part_des_gens_a_garder = 0.02
+# Elle ménage un vassal dont l'humeur passe sous ce seuil, et revient à la coutume au-dessus de l'autre.
+humeur_a_menager = -10
+humeur_pour_la_coutume = 35
+# À court de pièces en guerre, elle presse ceux qui l'aiment au moins autant ; un prince dur en presse un de plus, en
+# paix aussi, une fois en tant d'années.
+humeur_a_presser = 10
+annees_entre_pressions = 2
+# Elle reprend les terres d'un vassal fidèle quand il lui reste ce Sceau, une fois en tant d'années.
+sceau_pour_absorber = 60
+annees_entre_absorptions = 8

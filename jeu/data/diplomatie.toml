@@ -175,6 +175,45 @@ au_plus = 50
 
 # Ce que coûte chaque geste, à qui le fait. `sceau` : des points de Sceau ;
 # `renom`, `droit` : ce qui s'ajoute à la jauge.
+# Ce qu'un vassal retient de son suzerain (sim/vassalite.py) : le prince a cédé à sa révolte.
+[souvenirs.accord]
+nom = "Accord avec lui"
+points = 40
+annees = 10
+au_plus = 40
+
+# Un bâtiment du prince achevé dans la province de son vassal.
+[souvenirs.bati_chez_lui]
+nom = "Bâti chez lui"
+points = 8
+annees = 10
+au_plus = 24
+
+[souvenirs.privilege_repris]
+nom = "Privilège repris"
+points = -25
+annees = 10
+au_plus = 50
+
+[souvenirs.vassal_absorbe]
+nom = "Un vassal dépouillé"
+points = -12
+annees = 10
+au_plus = 36
+
+[souvenirs.revolte_matee]
+nom = "Révolte matée"
+points = -20
+annees = 10
+au_plus = 40
+
+# Ce qu'un prince retient de qui a reçu l'hommage d'un de ses vassaux.
+[souvenirs.hommage_detourne]
+nom = "Vassal débauché"
+points = -30
+annees = 10
+au_plus = 60
+
 [gestes]
 # Le cadeau : d'autant plus beau que le pays qui le reçoit est peuplé, sans être
 # en proportion. En florins, tant par racine carrée du nombre de ses habitants.

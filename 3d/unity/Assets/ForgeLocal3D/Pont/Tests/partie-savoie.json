@@ -122,6 +122,28 @@
    {
     "cas": [
      {
+      "cell_id": 10445,
+      "cle": "revolte:plausible-10445-5:57",
+      "depuis": 57,
+      "dit": "Le seigneur de Moudon se révolte et cherche un autre maître, depuis 3 jours",
+      "lieu": "Seigneur de Moudon",
+      "mesure": "depuis 3 jours",
+      "rang": 5,
+      "vers": {
+       "ou": "decision",
+       "quoi": "revolte:plausible-10445-5:57",
+       "sujet": null
+      }
+     }
+    ],
+    "gravite": "danger",
+    "nom": "Vassal révolté",
+    "nombre": 1,
+    "sorte": "revolte"
+   },
+   {
+    "cas": [
+     {
       "cell_id": 10433,
       "cle": "evenement:famine:60",
       "depuis": 60,
@@ -140,6 +162,28 @@
     "nom": "Décision attendue",
     "nombre": 1,
     "sorte": "evenement"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10446,
+      "cle": "refus:vassal-1:57",
+      "depuis": 57,
+      "dit": "Savoie-Achaïe refuse ses devoirs, depuis 3 jours",
+      "lieu": "Savoie-Achaïe",
+      "mesure": "depuis 3 jours",
+      "rang": 1,
+      "vers": {
+       "ou": "page",
+       "quoi": "vassal",
+       "sujet": "vassal-1"
+      }
+     }
+    ],
+    "gravite": "attention",
+    "nom": "Vassal qui refuse",
+    "nombre": 1,
+    "sorte": "refus"
    },
    {
     "cas": [
@@ -187,7 +231,7 @@
       "cell_id": 10434,
       "cle": "terre:1",
       "depuis": 58,
-      "dit": "Le Comté de Genève vous propose une terre pour 24 000 florins : 88 jours pour répondre",
+      "dit": "Le comté de Genève vous propose une terre pour 24 000 florins : 88 jours pour répondre",
       "lieu": "Comté de Genève",
       "mesure": "88 jours",
       "rang": 1,
@@ -269,6 +313,21 @@
     "rang": 0,
     "sorte": "guerre",
     "tick": 58
+   },
+   {
+    "cell_id": 10445,
+    "chez_vous": true,
+    "cle": "revolte:plausible-10445-5:57",
+    "date": {
+     "annee": 1400,
+     "jour_de_l_annee": 58
+    },
+    "dit": "Le seigneur de Moudon se révolte contre la Savoie",
+    "gravite": "danger",
+    "nom": "Vassal révolté",
+    "rang": 5,
+    "sorte": "revolte",
+    "tick": 57
    },
    {
     "cell_id": 10322,
@@ -385,7 +444,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "1 885 hommes",
+        "texte": "1 877 hommes",
         "ton": "titre"
        }
       ],
@@ -410,7 +469,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "1 885",
+        "texte": "1 877",
         "ton": "sourd"
        }
       ],
@@ -1101,6 +1160,375 @@
      {
       "cases": [
        {
+        "icone": "BarreDuPays/renom",
+        "texte": "−5",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "BarreDuPays/tresor",
+        "texte": "devoirs ménagés",
+        "ton": "attention"
+       }
+      ],
+      "geste": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Renom",
+          "ton": "mauvais",
+          "valeur": "−5"
+         },
+         {
+          "libelle": "Ses devoirs",
+          "ton": "normal",
+          "valeur": "ménagés"
+         },
+         {
+          "libelle": "Son humeur",
+          "ton": "bon",
+          "valeur": "+55"
+         },
+         {
+          "libelle": "S'en souvient",
+          "ton": "normal",
+          "valeur": "10 ans"
+         }
+        ],
+        "phrase": null,
+        "titre": "Lui céder"
+       },
+       "engage": false,
+       "icone": "Cabinet/ceder",
+       "intention": "{\"type\":\"apaiser_un_vassal\",\"maison\":\"grande-12\",\"vassal\":\"plausible-10445-5\"}",
+       "libelle": "Céder",
+       "nom": "Accord avec Seigneur de Moudon",
+       "refus": null,
+       "vers": null
+      }
+     },
+     {
+      "cases": [
+       {
+        "icone": "AlertesEtOrdres/siege",
+        "texte": "30 jours devant son siège",
+        "ton": "normal"
+       }
+      ],
+      "geste": {
+       "bulle": {
+        "lignes": [],
+        "phrase": null,
+        "titre": "Vos armées"
+       },
+       "engage": false,
+       "icone": "AlertesEtOrdres/camp",
+       "intention": null,
+       "libelle": "Envoyer une armée",
+       "nom": "Vos armées",
+       "refus": null,
+       "vers": {
+        "ou": "volet",
+        "quoi": "armees",
+        "sujet": null
+       }
+      }
+     }
+    ],
+    "cle": "revolte:plausible-10445-5:57",
+    "dit": "Le seigneur de Moudon ne vous obéit plus et cherche un autre maître.",
+    "ecu": null,
+    "icone": "AlertesEtOrdres/defi",
+    "jours": 57,
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Serment prêté",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Votre justice",
+         "ton": "bon",
+         "valeur": "+2"
+        },
+        {
+         "libelle": "La Concorde du pays",
+         "ton": "bon",
+         "valeur": "+4"
+        },
+        {
+         "libelle": "Votre Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Son caractère : ambitieux",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
+         "libelle": "Son caractère : craintif",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Sa propre puissance",
+         "ton": "mauvais",
+         "valeur": "−12"
+        },
+        {
+         "libelle": "Loin de votre cour",
+         "ton": "mauvais",
+         "valeur": "−3"
+        },
+        {
+         "libelle": "Devoirs : pressés",
+         "ton": "mauvais",
+         "valeur": "−25"
+        }
+       ],
+       "phrase": null,
+       "titre": "Son humeur"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−25",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "humeur",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Diplomatie/opinion",
+      "nom": "Son humeur",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "vassal",
+       "sujet": "plausible-10445-5"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Ses habitants"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "32 442",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "habitants",
+      "ecu": null,
+      "gestes": [],
+      "icone": "ModesDeCarte/population",
+      "nom": "Ses habitants",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Ses hommes"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "vous 1 877",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "194",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "hommes",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/hommes",
+      "nom": "Ses hommes",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Rendait par mois"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "103 florins",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "florins",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/tresor",
+      "nom": "Rendait par mois",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Milan"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "recevrait son hommage",
+        "ton": "attention"
+       }
+      ],
+      "choisie": false,
+      "cle": "preneur:grande-10",
+      "ecu": "puissance-14",
+      "gestes": [],
+      "icone": null,
+      "nom": "Milan",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Autriche"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "recevrait son hommage",
+        "ton": "attention"
+       }
+      ],
+      "choisie": false,
+      "cle": "preneur:grande-30",
+      "ecu": "puissance-50",
+      "gestes": [],
+      "icone": null,
+      "nom": "Autriche",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Confédération des cantons suisses"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "recevrait son hommage",
+        "ton": "attention"
+       }
+      ],
+      "choisie": false,
+      "cle": "preneur:institution-12",
+      "ecu": "puissance-12",
+      "gestes": [],
+      "icone": null,
+      "nom": "Confédération des cantons suisses",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Évêché de Sion"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "recevrait son hommage",
+        "ton": "attention"
+       }
+      ],
+      "choisie": false,
+      "cle": "preneur:institution-101",
+      "ecu": "puissance-101",
+      "gestes": [],
+      "icone": null,
+      "nom": "Évêché de Sion",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Comté de Genève"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "recevrait son hommage",
+        "ton": "attention"
+       }
+      ],
+      "choisie": false,
+      "cle": "preneur:grande-71",
+      "ecu": "puissance-100",
+      "gestes": [],
+      "icone": null,
+      "nom": "Comté de Genève",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "sinon": "Il offrira son hommage à un voisin",
+    "titre": "Un vassal se révolte"
+   },
+   {
+    "choix": [
+     {
+      "cases": [
+       {
         "icone": "BarreDuPays/tresor",
         "texte": "−24 000",
         "ton": "mauvais"
@@ -1178,7 +1606,7 @@
      }
     ],
     "cle": "demande:1",
-    "dit": "Le Comté de Genève vous propose Genève et 1 lieu pour 24 000 florins.",
+    "dit": "Le comté de Genève vous propose Genève et 1 lieu pour 24 000 florins.",
     "ecu": "puissance-100",
     "icone": "Cabinet/recevoir",
     "jours": 88,
@@ -1313,7 +1741,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "29 654",
+        "texte": "30 539",
         "ton": "attention"
        }
       ],
@@ -1894,7 +2322,7 @@
     "refus": "une seule caserne par province : elle est déjà bâtie"
    },
    "grain_libre_kg": 1000000.0,
-   "hommes_max_du_pays": 485,
+   "hommes_max_du_pays": 477,
    "lieux": [
     {
      "cell_id": 10433,
@@ -1903,7 +2331,7 @@
     },
     {
      "cell_id": 10433,
-     "hommes_max": 485,
+     "hommes_max": 477,
      "rang": 4
     }
    ],
@@ -2064,7 +2492,7 @@
         {
          "libelle": "Votre camp",
          "ton": "mauvais",
-         "valeur": "1 885 hommes"
+         "valeur": "1 877 hommes"
         },
         {
          "libelle": "En face",
@@ -2083,7 +2511,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "1 885 contre 20 000",
+        "texte": "1 877 contre 20 000",
         "ton": "mauvais"
        }
       ],
@@ -2813,7 +3241,7 @@
         {
          "libelle": "Par mois",
          "ton": "mauvais",
-         "valeur": "−1 729"
+         "valeur": "−1 693"
         },
         {
          "libelle": "Prochains comptes",
@@ -2832,7 +3260,7 @@
        },
        {
         "icone": null,
-        "texte": "−1 729",
+        "texte": "−1 693",
         "ton": "mauvais"
        }
       ],
@@ -4713,12 +5141,12 @@
         {
          "libelle": "On vous prêterait encore",
          "ton": "normal",
-         "valeur": "29 654 florins"
+         "valeur": "30 539 florins"
         },
         {
          "libelle": "Intérêt d'un prêt, par an",
          "ton": "normal",
-         "valeur": "8,6 %"
+         "valeur": "8,5 %"
         }
        ],
        "phrase": null,
@@ -4917,7 +5345,7 @@
     "vide": null
    },
    {
-    "droite": "à 8,6 % par an",
+    "droite": "à 8,5 % par an",
     "forme": "liste",
     "gestes": [],
     "rangees": [
@@ -4933,7 +5361,7 @@
         {
          "libelle": "Intérêt, par an",
          "ton": "normal",
-         "valeur": "8,6 %"
+         "valeur": "8,5 %"
         },
         {
          "libelle": "Les pièces arrivent en",
@@ -4996,7 +5424,7 @@
           {
            "libelle": "Par mois",
            "ton": "mauvais",
-           "valeur": "−190"
+           "valeur": "−189"
           },
           {
            "libelle": "À rendre dans",
@@ -5039,7 +5467,7 @@
         {
          "libelle": "Intérêt, par an",
          "ton": "normal",
-         "valeur": "8,6 %"
+         "valeur": "8,5 %"
         },
         {
          "libelle": "Les pièces arrivent en",
@@ -5102,7 +5530,7 @@
           {
            "libelle": "Par mois",
            "ton": "mauvais",
-           "valeur": "−169"
+           "valeur": "−168"
           },
           {
            "libelle": "À rendre dans",
@@ -5145,7 +5573,7 @@
         {
          "libelle": "Intérêt, par an",
          "ton": "normal",
-         "valeur": "8,6 %"
+         "valeur": "8,5 %"
         },
         {
          "libelle": "Les pièces arrivent en",
@@ -5208,7 +5636,7 @@
           {
            "libelle": "Par mois",
            "ton": "mauvais",
-           "valeur": "−155"
+           "valeur": "−154"
           },
           {
            "libelle": "À rendre dans",
@@ -5251,7 +5679,7 @@
         {
          "libelle": "Intérêt, par an",
          "ton": "normal",
-         "valeur": "8,6 %"
+         "valeur": "8,5 %"
         },
         {
          "libelle": "Les pièces arrivent en",
@@ -5314,7 +5742,7 @@
           {
            "libelle": "Par mois",
            "ton": "mauvais",
-           "valeur": "−148"
+           "valeur": "−147"
           },
           {
            "libelle": "À rendre dans",
@@ -5357,7 +5785,7 @@
         {
          "libelle": "Intérêt, par an",
          "ton": "normal",
-         "valeur": "8,6 %"
+         "valeur": "8,5 %"
         },
         {
          "libelle": "Les pièces arrivent en",
@@ -5420,7 +5848,7 @@
           {
            "libelle": "Par mois",
            "ton": "mauvais",
-           "valeur": "−127"
+           "valeur": "−126"
           },
           {
            "libelle": "À rendre dans",
@@ -5463,7 +5891,7 @@
         {
          "libelle": "Intérêt, par an",
          "ton": "normal",
-         "valeur": "8,6 %"
+         "valeur": "8,5 %"
         },
         {
          "libelle": "Les pièces arrivent en",
@@ -5936,9 +6364,9 @@
        "bulle": {
         "lignes": [
          {
-          "libelle": "Concorde",
+          "libelle": "Gens de vassaux fidèles",
           "ton": "mauvais",
-          "valeur": "1 sur 2"
+          "valeur": "3 sur 75 %"
          },
          {
           "libelle": "Récompense",
@@ -5961,7 +6389,7 @@
           "valeur": "Levée +5 % pendant 10 ans"
          }
         ],
-        "phrase": "Un pays uni : ses seigneurs, ses villes et ses clercs vous suivent.",
+        "phrase": "Vos seigneurs vous servent de bon cœur : nul voisin ne vous les prendra.",
         "titre": "Des vassaux fidèles"
        },
        "engage": false,
@@ -5975,9 +6403,9 @@
       "bulle": {
        "lignes": [
         {
-         "libelle": "Concorde",
+         "libelle": "Gens de vassaux fidèles",
          "ton": "mauvais",
-         "valeur": "1 sur 2"
+         "valeur": "3 sur 75 %"
         },
         {
          "libelle": "Récompense",
@@ -6000,7 +6428,7 @@
          "valeur": "Levée +5 % pendant 10 ans"
         }
        ],
-       "phrase": "Un pays uni : ses seigneurs, ses villes et ses clercs vous suivent.",
+       "phrase": "Vos seigneurs vous servent de bon cœur : nul voisin ne vous les prendra.",
        "titre": "Des vassaux fidèles"
       },
       "cases": [],
@@ -6010,7 +6438,7 @@
       "gestes": [],
       "icone": "Cabinet/diplomatie",
       "nom": "Des vassaux fidèles",
-      "part": 0.5,
+      "part": 0.04954883756090521,
       "place": {
        "apres": [
         "batir"
@@ -7477,7 +7905,7 @@
         {
          "libelle": "Vos hommes",
          "ton": "titre",
-         "valeur": "1 885"
+         "valeur": "1 877"
         },
         {
          "libelle": "Ses hommes",
@@ -8036,7 +8464,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "vous 1 885",
+        "texte": "vous 1 877",
         "ton": "sourd"
        },
        {
@@ -10412,7 +10840,7 @@
         {
          "libelle": "Par mois",
          "ton": "mauvais",
-         "valeur": "−1 729"
+         "valeur": "−1 693"
         },
         {
          "libelle": "Prochains comptes",
@@ -10426,7 +10854,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "florins, −1 729 par mois",
+        "texte": "florins, −1 693 par mois",
         "ton": "mauvais"
        }
       ],
@@ -10544,7 +10972,7 @@
         {
          "libelle": "Un mois ordinaire",
          "ton": "bon",
-         "valeur": "+1 028 florins"
+         "valeur": "+1 087 florins"
         }
        ],
        "phrase": null,
@@ -10558,7 +10986,7 @@
        },
        {
         "icone": null,
-        "texte": "+1 028",
+        "texte": "+1 087",
         "ton": "bon"
        }
       ],
@@ -10626,7 +11054,7 @@
         {
          "libelle": "Un mois ordinaire",
          "ton": "mauvais",
-         "valeur": "−1 026 florins"
+         "valeur": "−1 050 florins"
         }
        ],
        "phrase": null,
@@ -10640,7 +11068,7 @@
        },
        {
         "icone": null,
-        "texte": "−1 026",
+        "texte": "−1 050",
         "ton": "mauvais"
        }
       ],
@@ -10749,7 +11177,7 @@
         {
          "libelle": "Un mois ordinaire",
          "ton": "mauvais",
-         "valeur": "−1 729 florins"
+         "valeur": "−1 693 florins"
         }
        ],
        "phrase": null,
@@ -10763,7 +11191,7 @@
        },
        {
         "icone": null,
-        "texte": "−1 729",
+        "texte": "−1 693",
         "ton": "mauvais"
        }
       ],
@@ -11154,7 +11582,7 @@
          {
           "libelle": "Par mois",
           "ton": "mauvais",
-          "valeur": "−622 florins"
+          "valeur": "−637 florins"
          },
          {
           "libelle": "Renom par mois",
@@ -11178,7 +11606,7 @@
         {
          "libelle": "Par mois",
          "ton": "mauvais",
-         "valeur": "−622 florins"
+         "valeur": "−637 florins"
         },
         {
          "libelle": "Renom par mois",
@@ -11197,7 +11625,7 @@
        },
        {
         "icone": null,
-        "texte": "−622",
+        "texte": "−637",
         "ton": "mauvais"
        }
       ],
@@ -11219,7 +11647,7 @@
         {
          "libelle": "Par mois",
          "ton": "mauvais",
-         "valeur": "−1 026 florins"
+         "valeur": "−1 050 florins"
         }
        ],
        "phrase": null,
@@ -11228,7 +11656,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "−1 026",
+        "texte": "−1 050",
         "ton": "mauvais"
        }
       ],
@@ -11250,7 +11678,7 @@
          {
           "libelle": "Par mois",
           "ton": "mauvais",
-          "valeur": "−1 726 florins"
+          "valeur": "−1 764 florins"
          },
          {
           "libelle": "Renom par mois",
@@ -11274,7 +11702,7 @@
         {
          "libelle": "Par mois",
          "ton": "mauvais",
-         "valeur": "−1 726 florins"
+         "valeur": "−1 764 florins"
         },
         {
          "libelle": "Renom par mois",
@@ -11293,7 +11721,7 @@
        },
        {
         "icone": null,
-        "texte": "−1 726",
+        "texte": "−1 764",
         "ton": "mauvais"
        }
       ],
@@ -11317,6 +11745,2307 @@
   "tick": 60,
   "titre": "Trésor"
  },
+ "page_vassal": {
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 61
+  },
+  "ecu": null,
+  "icone": "Cabinet/ecu",
+  "maison": "grande-12",
+  "page": "vassal",
+  "sections": [
+   {
+    "droite": null,
+    "forme": "mesure",
+    "gestes": [
+     {
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
+         "libelle": "Ses devoirs",
+         "ton": "normal",
+         "valeur": "ménagés"
+        },
+        {
+         "libelle": "Son humeur",
+         "ton": "bon",
+         "valeur": "+55"
+        },
+        {
+         "libelle": "S'en souvient",
+         "ton": "normal",
+         "valeur": "10 ans"
+        }
+       ],
+       "phrase": null,
+       "titre": "Lui céder"
+      },
+      "engage": false,
+      "icone": "Cabinet/ceder",
+      "intention": "{\"type\":\"apaiser_un_vassal\",\"maison\":\"grande-12\",\"vassal\":\"plausible-10445-5\"}",
+      "libelle": "Céder",
+      "nom": "Accord avec Seigneur de Moudon",
+      "refus": null,
+      "vers": null
+     },
+     {
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Vos armées"
+      },
+      "engage": false,
+      "icone": "AlertesEtOrdres/camp",
+      "intention": null,
+      "libelle": "Envoyer une armée",
+      "nom": "Vos armées",
+      "refus": null,
+      "vers": {
+       "ou": "volet",
+       "quoi": "armees",
+       "sujet": null
+      }
+     },
+     {
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Son opinion de vous",
+         "ton": "bon",
+         "valeur": "+20"
+        },
+        {
+         "libelle": "S'efface en",
+         "ton": "normal",
+         "valeur": "5 ans"
+        },
+        {
+         "libelle": "Coûte",
+         "ton": "normal",
+         "valeur": "271 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Envoyer un cadeau"
+      },
+      "engage": false,
+      "icone": "Diplomatie/cadeau",
+      "intention": "{\"type\":\"envoyer_un_cadeau\",\"maison\":\"grande-12\",\"cible\":\"plausible-10445-5\"}",
+      "libelle": "271 florins",
+      "nom": "Cadeau au seigneur de Moudon",
+      "refus": null,
+      "vers": null
+     }
+    ],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Fidèle à partir de",
+         "ton": "bon",
+         "valeur": "+25"
+        },
+        {
+         "libelle": "Refuse au-dessous de",
+         "ton": "mauvais",
+         "valeur": "−25"
+        },
+        {
+         "libelle": "Se révolte à partir de",
+         "ton": "mauvais",
+         "valeur": "−50"
+        }
+       ],
+       "phrase": null,
+       "titre": "Son humeur"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "ce qu'il pense de vous",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "humeur",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Diplomatie/opinion",
+      "nom": "−25",
+      "part": null,
+      "place": null,
+      "ton": "mauvais",
+      "vers": null
+     }
+    ],
+    "titre": null,
+    "vide": null
+   },
+   {
+    "droite": null,
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Depuis",
+         "ton": "normal",
+         "valeur": "27 février 1400"
+        }
+       ],
+       "phrase": null,
+       "titre": "Il cherche un autre maître"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "depuis 3 jours",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "revolte",
+      "ecu": null,
+      "gestes": [],
+      "icone": "AlertesEtOrdres/defi",
+      "nom": "Il cherche un autre maître",
+      "part": null,
+      "place": null,
+      "ton": "mauvais",
+      "vers": null
+     }
+    ],
+    "titre": "Où il en est",
+    "vide": null
+   },
+   {
+    "droite": null,
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Serment prêté"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "+15",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "raison:serment",
+      "ecu": null,
+      "gestes": [],
+      "icone": null,
+      "nom": "Serment prêté",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Votre justice"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "+2",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "raison:justice",
+      "ecu": null,
+      "gestes": [],
+      "icone": null,
+      "nom": "Votre justice",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "La Concorde du pays"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "+4",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "raison:concorde",
+      "ecu": null,
+      "gestes": [],
+      "icone": null,
+      "nom": "La Concorde du pays",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Votre Renom"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "+3",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "raison:renom",
+      "ecu": null,
+      "gestes": [],
+      "icone": null,
+      "nom": "Votre Renom",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Son caractère : ambitieux"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−15",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "raison:caractere:ambitieux",
+      "ecu": null,
+      "gestes": [],
+      "icone": null,
+      "nom": "Son caractère : ambitieux",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Son caractère : craintif"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "+5",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "raison:caractere:craintif",
+      "ecu": null,
+      "gestes": [],
+      "icone": null,
+      "nom": "Son caractère : craintif",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Sa propre puissance"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−12",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "raison:force",
+      "ecu": null,
+      "gestes": [],
+      "icone": null,
+      "nom": "Sa propre puissance",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Loin de votre cour"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−3",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "raison:eloignement",
+      "ecu": null,
+      "gestes": [],
+      "icone": null,
+      "nom": "Loin de votre cour",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Devoirs : pressés"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−25",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "raison:devoirs:presses",
+      "ecu": null,
+      "gestes": [],
+      "icone": null,
+      "nom": "Devoirs : pressés",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "titre": "Pourquoi",
+    "vide": "Rien ne vous lie."
+   },
+   {
+    "droite": "son humeur · florins",
+    "forme": "reglage",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Par mois",
+         "ton": "sourd",
+         "valeur": "0 florins"
+        },
+        {
+         "libelle": "Son humeur serait",
+         "ton": "mauvais",
+         "valeur": "−25"
+        },
+        {
+         "libelle": "Il refuserait",
+         "ton": "mauvais",
+         "valeur": null
+        }
+       ],
+       "phrase": null,
+       "titre": "Comme les autres : pressés"
+      },
+      "cases": [
+       {
+        "icone": "AlertesEtOrdres/cadenas",
+        "texte": null,
+        "ton": "normal"
+       },
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "−25",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": true,
+      "cle": "comme_les_autres",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/ecu",
+      "nom": "Comme les autres : pressés",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Par mois",
+          "ton": "sourd",
+          "valeur": "0 florins"
+         },
+         {
+          "libelle": "Son humeur serait",
+          "ton": "bon",
+          "valeur": "+15"
+         },
+         {
+          "libelle": "Il refuserait",
+          "ton": "mauvais",
+          "valeur": null
+         }
+        ],
+        "phrase": null,
+        "titre": "Ménagés"
+       },
+       "engage": false,
+       "icone": "Cabinet/moins",
+       "intention": "{\"type\":\"regler_un_vassal\",\"maison\":\"grande-12\",\"vassal\":\"plausible-10445-5\",\"niveau\":\"menages\"}",
+       "libelle": null,
+       "nom": "Devoirs du seigneur de Moudon : ménagés",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Par mois",
+         "ton": "sourd",
+         "valeur": "0 florins"
+        },
+        {
+         "libelle": "Son humeur serait",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Il refuserait",
+         "ton": "mauvais",
+         "valeur": null
+        }
+       ],
+       "phrase": null,
+       "titre": "Ménagés"
+      },
+      "cases": [
+       {
+        "icone": "AlertesEtOrdres/cadenas",
+        "texte": null,
+        "ton": "normal"
+       },
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "+15",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "menages",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/moins",
+      "nom": "Ménagés",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Par mois",
+          "ton": "sourd",
+          "valeur": "0 florins"
+         },
+         {
+          "libelle": "Son humeur serait",
+          "ton": "sourd",
+          "valeur": "0"
+         },
+         {
+          "libelle": "Il refuserait",
+          "ton": "mauvais",
+          "valeur": null
+         }
+        ],
+        "phrase": null,
+        "titre": "Coutume"
+       },
+       "engage": false,
+       "icone": "Cabinet/ecu",
+       "intention": "{\"type\":\"regler_un_vassal\",\"maison\":\"grande-12\",\"vassal\":\"plausible-10445-5\",\"niveau\":\"coutume\"}",
+       "libelle": null,
+       "nom": "Devoirs du seigneur de Moudon : coutume",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Par mois",
+         "ton": "sourd",
+         "valeur": "0 florins"
+        },
+        {
+         "libelle": "Son humeur serait",
+         "ton": "sourd",
+         "valeur": "0"
+        },
+        {
+         "libelle": "Il refuserait",
+         "ton": "mauvais",
+         "valeur": null
+        }
+       ],
+       "phrase": null,
+       "titre": "Coutume"
+      },
+      "cases": [
+       {
+        "icone": "AlertesEtOrdres/cadenas",
+        "texte": null,
+        "ton": "normal"
+       },
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "0",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "coutume",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/ecu",
+      "nom": "Coutume",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "titre": "Ses devoirs",
+    "vide": null
+   },
+   {
+    "droite": null,
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Ses devoirs",
+          "ton": "mauvais",
+          "valeur": "−25 %"
+         },
+         {
+          "libelle": "Son humeur",
+          "ton": "bon",
+          "valeur": "+15"
+         }
+        ],
+        "phrase": "Il juge sans appel et garde les amendes.",
+        "titre": "Haute justice"
+       },
+       "engage": false,
+       "icone": "BarreDuPays/droit",
+       "intention": "{\"type\":\"accorder_un_privilege\",\"maison\":\"grande-12\",\"vassal\":\"plausible-10445-5\",\"privilege\":\"haute_justice\",\"accorde\":true}",
+       "libelle": null,
+       "nom": "Accorder : haute justice",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Ses devoirs",
+         "ton": "mauvais",
+         "valeur": "−25 %"
+        },
+        {
+         "libelle": "Son humeur",
+         "ton": "bon",
+         "valeur": "+15"
+        }
+       ],
+       "phrase": "Il juge sans appel et garde les amendes.",
+       "titre": "Haute justice"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/tresor",
+        "texte": "−25 %",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "+15",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "privilege:haute_justice",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/droit",
+      "nom": "Haute justice",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Ses terres",
+          "ton": "mauvais",
+          "valeur": "ne se reprennent plus"
+         },
+         {
+          "libelle": "Son humeur",
+          "ton": "bon",
+          "valeur": "+20"
+         }
+        ],
+        "phrase": "Son fils lui succède sans votre aveu.",
+        "titre": "Fief héréditaire"
+       },
+       "engage": false,
+       "icone": "Cabinet/chateau",
+       "intention": "{\"type\":\"accorder_un_privilege\",\"maison\":\"grande-12\",\"vassal\":\"plausible-10445-5\",\"privilege\":\"fief_hereditaire\",\"accorde\":true}",
+       "libelle": null,
+       "nom": "Accorder : fief héréditaire",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Ses terres",
+         "ton": "mauvais",
+         "valeur": "ne se reprennent plus"
+        },
+        {
+         "libelle": "Son humeur",
+         "ton": "bon",
+         "valeur": "+20"
+        }
+       ],
+       "phrase": "Son fils lui succède sans votre aveu.",
+       "titre": "Fief héréditaire"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "+20",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "privilege:fief_hereditaire",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/chateau",
+      "nom": "Fief héréditaire",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Ses hommes",
+          "ton": "mauvais",
+          "valeur": "−100 %"
+         },
+         {
+          "libelle": "Son humeur",
+          "ton": "bon",
+          "valeur": "+10"
+         }
+        ],
+        "phrase": "Ses hommes restent chez lui.",
+        "titre": "Exemption d'ost"
+       },
+       "engage": false,
+       "icone": "BarreDuPays/hommes",
+       "intention": "{\"type\":\"accorder_un_privilege\",\"maison\":\"grande-12\",\"vassal\":\"plausible-10445-5\",\"privilege\":\"exemption_d_ost\",\"accorde\":true}",
+       "libelle": null,
+       "nom": "Accorder : exemption d'ost",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Ses hommes",
+         "ton": "mauvais",
+         "valeur": "−100 %"
+        },
+        {
+         "libelle": "Son humeur",
+         "ton": "bon",
+         "valeur": "+10"
+        }
+       ],
+       "phrase": "Ses hommes restent chez lui.",
+       "titre": "Exemption d'ost"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/hommes",
+        "texte": "−100 %",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "+10",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "privilege:exemption_d_ost",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/hommes",
+      "nom": "Exemption d'ost",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "titre": "Ses privilèges",
+    "vide": null
+   },
+   {
+    "droite": null,
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Cassant",
+         "ton": "normal",
+         "valeur": "blesse sans y penser"
+        },
+        {
+         "libelle": "Craintif",
+         "ton": "normal",
+         "valeur": "fuit le bruit des armes"
+        },
+        {
+         "libelle": "Ambitieux",
+         "ton": "normal",
+         "valeur": "veut plus que sa part"
+        }
+       ],
+       "phrase": null,
+       "titre": "Friedrich, seigneur de Moudon"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "cassant, craintif, ambitieux",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "26 ans",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "chef",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/couronne",
+      "nom": "Friedrich, seigneur de Moudon",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Moudon",
+         "ton": "normal",
+         "valeur": "10 814 habitants"
+        },
+        {
+         "libelle": "campagne de Berne, à 63 km à l'ouest",
+         "ton": "normal",
+         "valeur": "10 814 habitants"
+        },
+        {
+         "libelle": "campagne de Berne, à 59 km à l'ouest",
+         "ton": "normal",
+         "valeur": "10 814 habitants"
+        }
+       ],
+       "phrase": null,
+       "titre": "Ses terres"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "3 lieux",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "terres",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/terres",
+      "nom": "Ses terres",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "terre",
+       "quoi": "10445",
+       "sujet": null
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Habitants"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "32 442",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "habitants",
+      "ecu": null,
+      "gestes": [],
+      "icone": "ModesDeCarte/population",
+      "nom": "Habitants",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Florins par mois"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "florins",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/tresor",
+      "nom": "Florins par mois",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Grain en trente jours"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "0 kg",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "grain",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/grain",
+      "nom": "Grain en trente jours",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Hommes que vous tenez par lui"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "hommes",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/hommes",
+      "nom": "Hommes que vous tenez par lui",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "titre": "Ce qu'il est, ce qu'il rend",
+    "vide": null
+   }
+  ],
+  "sujet": "plausible-10445-5",
+  "tick": 60,
+  "titre": "Seigneur de Moudon"
+ },
+ "page_vassaux": {
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 61
+  },
+  "ecu": null,
+  "icone": "Cabinet/ecu",
+  "maison": "grande-12",
+  "page": "vassaux",
+  "sections": [
+   {
+    "droite": null,
+    "forme": "mesure",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Par mois",
+         "ton": "bon",
+         "valeur": "1 087 florins"
+        },
+        {
+         "libelle": "Grain en trente jours",
+         "ton": "normal",
+         "valeur": "0 kg"
+        },
+        {
+         "libelle": "Hommes de plus à tenir",
+         "ton": "normal",
+         "valeur": "1 739 hommes"
+        }
+       ],
+       "phrase": null,
+       "titre": "Ce qu'ils vous rendent"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "florins par mois, 11 vassaux",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "rendent",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/ecu",
+      "nom": "1 087",
+      "part": null,
+      "place": null,
+      "ton": "titre",
+      "vers": null
+     }
+    ],
+    "titre": null,
+    "vide": null
+   },
+   {
+    "droite": "florins par mois",
+    "forme": "reglage",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Par mois",
+          "ton": "bon",
+          "valeur": "+458 florins"
+         },
+         {
+          "libelle": "Vos hommes",
+          "ton": "normal",
+          "valeur": "882 hommes"
+         },
+         {
+          "libelle": "Leur humeur",
+          "ton": "bon",
+          "valeur": "+15"
+         },
+         {
+          "libelle": "Seigneur de Moudon",
+          "ton": "mauvais",
+          "valeur": "refuserait"
+         }
+        ],
+        "phrase": null,
+        "titre": "Devoirs de tous : ménagés"
+       },
+       "engage": false,
+       "icone": "Cabinet/moins",
+       "intention": "{\"type\":\"regler_les_devoirs\",\"maison\":\"grande-12\",\"niveau\":\"menages\"}",
+       "libelle": null,
+       "nom": "Devoirs de tous : ménagés",
+       "refus": "trop tôt : ces devoirs se règlent une fois l'an, encore 340 jours",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Par mois",
+         "ton": "bon",
+         "valeur": "+458 florins"
+        },
+        {
+         "libelle": "Vos hommes",
+         "ton": "normal",
+         "valeur": "882 hommes"
+        },
+        {
+         "libelle": "Leur humeur",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Seigneur de Moudon",
+         "ton": "mauvais",
+         "valeur": "refuserait"
+        }
+       ],
+       "phrase": null,
+       "titre": "Devoirs de tous : ménagés"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "+15",
+        "ton": "bon"
+       },
+       {
+        "icone": "AlertesEtOrdres/cadenas",
+        "texte": "1 refus",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "+458",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "menages",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/moins",
+      "nom": "Ménagés",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Par mois",
+          "ton": "bon",
+          "valeur": "+903 florins"
+         },
+         {
+          "libelle": "Vos hommes",
+          "ton": "normal",
+          "valeur": "1 625 hommes"
+         },
+         {
+          "libelle": "Seigneur de Moudon",
+          "ton": "mauvais",
+          "valeur": "refuserait"
+         }
+        ],
+        "phrase": null,
+        "titre": "Devoirs de tous : coutume"
+       },
+       "engage": false,
+       "icone": "Cabinet/ecu",
+       "intention": "{\"type\":\"regler_les_devoirs\",\"maison\":\"grande-12\",\"niveau\":\"coutume\"}",
+       "libelle": null,
+       "nom": "Devoirs de tous : coutume",
+       "refus": "trop tôt : ces devoirs se règlent une fois l'an, encore 340 jours",
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Par mois",
+         "ton": "bon",
+         "valeur": "+903 florins"
+        },
+        {
+         "libelle": "Vos hommes",
+         "ton": "normal",
+         "valeur": "1 625 hommes"
+        },
+        {
+         "libelle": "Seigneur de Moudon",
+         "ton": "mauvais",
+         "valeur": "refuserait"
+        }
+       ],
+       "phrase": null,
+       "titre": "Devoirs de tous : coutume"
+      },
+      "cases": [
+       {
+        "icone": "AlertesEtOrdres/cadenas",
+        "texte": "1 refus",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "+903",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "coutume",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/ecu",
+      "nom": "Coutume",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Par mois",
+         "ton": "bon",
+         "valeur": "+1 087 florins"
+        },
+        {
+         "libelle": "Vos hommes",
+         "ton": "normal",
+         "valeur": "1 877 hommes"
+        },
+        {
+         "libelle": "Leur humeur",
+         "ton": "mauvais",
+         "valeur": "−25"
+        },
+        {
+         "libelle": "Savoie-Achaïe",
+         "ton": "mauvais",
+         "valeur": "refuserait"
+        },
+        {
+         "libelle": "Seigneur de Moudon",
+         "ton": "mauvais",
+         "valeur": "refuserait"
+        }
+       ],
+       "phrase": null,
+       "titre": "Devoirs de tous : pressés"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "−25",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "AlertesEtOrdres/cadenas",
+        "texte": "2 refus",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "+1 087",
+        "ton": "bon"
+       }
+      ],
+      "choisie": true,
+      "cle": "presses",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/plus",
+      "nom": "Pressés",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "titre": "Ce que vous demandez à tous",
+    "vide": null
+   },
+   {
+    "droite": "florins · humeur",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Serment prêté",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Votre justice",
+         "ton": "bon",
+         "valeur": "+2"
+        },
+        {
+         "libelle": "La Concorde du pays",
+         "ton": "bon",
+         "valeur": "+4"
+        },
+        {
+         "libelle": "Votre Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Son caractère : ambitieux",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
+         "libelle": "Son caractère : craintif",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Sa propre puissance",
+         "ton": "mauvais",
+         "valeur": "−14"
+        },
+        {
+         "libelle": "Loin de votre cour",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
+         "libelle": "Devoirs : pressés",
+         "ton": "mauvais",
+         "valeur": "−25"
+        },
+        {
+         "libelle": "Son humeur",
+         "ton": "mauvais",
+         "valeur": "−30"
+        },
+        {
+         "libelle": "Rend par mois",
+         "ton": "normal",
+         "valeur": "0 florin"
+        }
+       ],
+       "phrase": null,
+       "titre": "Savoie-Achaïe"
+      },
+      "cases": [
+       {
+        "icone": "AlertesEtOrdres/cadenas",
+        "texte": "refuse",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−30",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "vassal-1",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/ecu",
+      "nom": "Savoie-Achaïe",
+      "part": null,
+      "place": null,
+      "ton": "mauvais",
+      "vers": {
+       "ou": "page",
+       "quoi": "vassal",
+       "sujet": "vassal-1"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Serment prêté",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Votre justice",
+         "ton": "bon",
+         "valeur": "+2"
+        },
+        {
+         "libelle": "La Concorde du pays",
+         "ton": "bon",
+         "valeur": "+4"
+        },
+        {
+         "libelle": "Votre Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Son caractère : ambitieux",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
+         "libelle": "Son caractère : craintif",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Sa propre puissance",
+         "ton": "mauvais",
+         "valeur": "−12"
+        },
+        {
+         "libelle": "Loin de votre cour",
+         "ton": "mauvais",
+         "valeur": "−3"
+        },
+        {
+         "libelle": "Devoirs : pressés",
+         "ton": "mauvais",
+         "valeur": "−25"
+        },
+        {
+         "libelle": "Son humeur",
+         "ton": "mauvais",
+         "valeur": "−25"
+        },
+        {
+         "libelle": "Rend par mois",
+         "ton": "normal",
+         "valeur": "0 florin"
+        }
+       ],
+       "phrase": null,
+       "titre": "Seigneur de Moudon"
+      },
+      "cases": [
+       {
+        "icone": "AlertesEtOrdres/defi",
+        "texte": "révolté",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−25",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "plausible-10445-5",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/ecu",
+      "nom": "Seigneur de Moudon",
+      "part": null,
+      "place": null,
+      "ton": "mauvais",
+      "vers": {
+       "ou": "page",
+       "quoi": "vassal",
+       "sujet": "plausible-10445-5"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Serment prêté",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Votre justice",
+         "ton": "bon",
+         "valeur": "+2"
+        },
+        {
+         "libelle": "La Concorde du pays",
+         "ton": "bon",
+         "valeur": "+4"
+        },
+        {
+         "libelle": "Votre Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Son caractère : vaillant",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
+         "libelle": "Sa propre puissance",
+         "ton": "mauvais",
+         "valeur": "−14"
+        },
+        {
+         "libelle": "Loin de votre cour",
+         "ton": "mauvais",
+         "valeur": "−4"
+        },
+        {
+         "libelle": "Devoirs : pressés",
+         "ton": "mauvais",
+         "valeur": "−25"
+        },
+        {
+         "libelle": "Son humeur",
+         "ton": "mauvais",
+         "valeur": "−24"
+        },
+        {
+         "libelle": "Rend par mois",
+         "ton": "normal",
+         "valeur": "267 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Seigneur de Nice"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "267",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−24",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "plausible-10447-2",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/ecu",
+      "nom": "Seigneur de Nice",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "vassal",
+       "sujet": "plausible-10447-2"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Serment prêté",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Votre justice",
+         "ton": "bon",
+         "valeur": "+2"
+        },
+        {
+         "libelle": "La Concorde du pays",
+         "ton": "bon",
+         "valeur": "+4"
+        },
+        {
+         "libelle": "Votre Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Son caractère : craintif",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Sa propre puissance",
+         "ton": "mauvais",
+         "valeur": "−3"
+        },
+        {
+         "libelle": "Loin de votre cour",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
+         "libelle": "Devoirs : pressés",
+         "ton": "mauvais",
+         "valeur": "−25"
+        },
+        {
+         "libelle": "Vous reprenez ses terres",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
+         "libelle": "Son humeur",
+         "ton": "mauvais",
+         "valeur": "−24"
+        },
+        {
+         "libelle": "Rend par mois",
+         "ton": "normal",
+         "valeur": "20 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Challant"
+      },
+      "cases": [
+       {
+        "icone": "Cabinet/recevoir",
+        "texte": "repris",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "20",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−24",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "vassal-2",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/ecu",
+      "nom": "Challant",
+      "part": null,
+      "place": null,
+      "ton": "bon",
+      "vers": {
+       "ou": "page",
+       "quoi": "vassal",
+       "sujet": "vassal-2"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Serment prêté",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Votre justice",
+         "ton": "bon",
+         "valeur": "+2"
+        },
+        {
+         "libelle": "La Concorde du pays",
+         "ton": "bon",
+         "valeur": "+4"
+        },
+        {
+         "libelle": "Votre Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Sa propre puissance",
+         "ton": "mauvais",
+         "valeur": "−12"
+        },
+        {
+         "libelle": "Loin de votre cour",
+         "ton": "mauvais",
+         "valeur": "−4"
+        },
+        {
+         "libelle": "Devoirs : pressés",
+         "ton": "mauvais",
+         "valeur": "−25"
+        },
+        {
+         "libelle": "Son humeur",
+         "ton": "mauvais",
+         "valeur": "−18"
+        },
+        {
+         "libelle": "Rend par mois",
+         "ton": "normal",
+         "valeur": "178 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Seigneur de la campagne de Saluces, au sud"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "178",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−18",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "plausible-10447-7",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/ecu",
+      "nom": "Seigneur de la campagne de Saluces, au sud",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "vassal",
+       "sujet": "plausible-10447-7"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Serment prêté",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Votre justice",
+         "ton": "bon",
+         "valeur": "+2"
+        },
+        {
+         "libelle": "La Concorde du pays",
+         "ton": "bon",
+         "valeur": "+4"
+        },
+        {
+         "libelle": "Votre Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Sa propre puissance",
+         "ton": "mauvais",
+         "valeur": "−9"
+        },
+        {
+         "libelle": "Loin de votre cour",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
+         "libelle": "Devoirs : pressés",
+         "ton": "mauvais",
+         "valeur": "−25"
+        },
+        {
+         "libelle": "Son humeur",
+         "ton": "mauvais",
+         "valeur": "−14"
+        },
+        {
+         "libelle": "Rend par mois",
+         "ton": "normal",
+         "valeur": "83 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Seigneur d'Ivrée"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "83",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−14",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "plausible-10446-4",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/ecu",
+      "nom": "Seigneur d'Ivrée",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "vassal",
+       "sujet": "plausible-10446-4"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Serment prêté",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Votre justice",
+         "ton": "bon",
+         "valeur": "+2"
+        },
+        {
+         "libelle": "La Concorde du pays",
+         "ton": "bon",
+         "valeur": "+4"
+        },
+        {
+         "libelle": "Votre Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Sa propre puissance",
+         "ton": "mauvais",
+         "valeur": "−7"
+        },
+        {
+         "libelle": "Loin de votre cour",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
+         "libelle": "Devoirs : pressés",
+         "ton": "mauvais",
+         "valeur": "−25"
+        },
+        {
+         "libelle": "Son humeur",
+         "ton": "mauvais",
+         "valeur": "−13"
+        },
+        {
+         "libelle": "Rend par mois",
+         "ton": "normal",
+         "valeur": "101 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Seigneur d'Aoste"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "101",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−13",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "plausible-10444-0",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/ecu",
+      "nom": "Seigneur d'Aoste",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "vassal",
+       "sujet": "plausible-10444-0"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Serment prêté",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Votre justice",
+         "ton": "bon",
+         "valeur": "+2"
+        },
+        {
+         "libelle": "La Concorde du pays",
+         "ton": "bon",
+         "valeur": "+4"
+        },
+        {
+         "libelle": "Votre Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Sa propre puissance",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
+         "libelle": "Loin de votre cour",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
+         "libelle": "Devoirs : pressés",
+         "ton": "mauvais",
+         "valeur": "−25"
+        },
+        {
+         "libelle": "Son humeur",
+         "ton": "mauvais",
+         "valeur": "−11"
+        },
+        {
+         "libelle": "Rend par mois",
+         "ton": "normal",
+         "valeur": "40 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Seigneur de la campagne d'Aoste, à 60 km au nord-ouest"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "40",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−11",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "plausible-10444-6",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/ecu",
+      "nom": "Seigneur de la campagne d'Aoste, à 60 km au nord-ouest",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "vassal",
+       "sujet": "plausible-10444-6"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Serment prêté",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Votre justice",
+         "ton": "bon",
+         "valeur": "+2"
+        },
+        {
+         "libelle": "La Concorde du pays",
+         "ton": "bon",
+         "valeur": "+4"
+        },
+        {
+         "libelle": "Votre Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Sa propre puissance",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Devoirs : pressés",
+         "ton": "mauvais",
+         "valeur": "−25"
+        },
+        {
+         "libelle": "Son humeur",
+         "ton": "mauvais",
+         "valeur": "−11"
+        },
+        {
+         "libelle": "Rend par mois",
+         "ton": "normal",
+         "valeur": "110 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Seigneur de la campagne de Bourg-en-Bresse, à 49 km à l'est"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "110",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−11",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "plausible-10434-6",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/ecu",
+      "nom": "Seigneur de la campagne de Bourg-en-Bresse, à 49 km à l'est",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "vassal",
+       "sujet": "plausible-10434-6"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Serment prêté",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Votre justice",
+         "ton": "bon",
+         "valeur": "+2"
+        },
+        {
+         "libelle": "La Concorde du pays",
+         "ton": "bon",
+         "valeur": "+4"
+        },
+        {
+         "libelle": "Votre Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Son caractère : craintif",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Sa propre puissance",
+         "ton": "mauvais",
+         "valeur": "−12"
+        },
+        {
+         "libelle": "Devoirs : pressés",
+         "ton": "mauvais",
+         "valeur": "−25"
+        },
+        {
+         "libelle": "Son humeur",
+         "ton": "mauvais",
+         "valeur": "−8"
+        },
+        {
+         "libelle": "Rend par mois",
+         "ton": "normal",
+         "valeur": "276 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Seigneur de Bourg-en-Bresse"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "276",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−8",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "plausible-10434-0",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/ecu",
+      "nom": "Seigneur de Bourg-en-Bresse",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "vassal",
+       "sujet": "plausible-10434-0"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Serment prêté",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Votre justice",
+         "ton": "bon",
+         "valeur": "+2"
+        },
+        {
+         "libelle": "La Concorde du pays",
+         "ton": "bon",
+         "valeur": "+4"
+        },
+        {
+         "libelle": "Votre Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Sa propre puissance",
+         "ton": "mauvais",
+         "valeur": "−6"
+        },
+        {
+         "libelle": "Loin de votre cour",
+         "ton": "mauvais",
+         "valeur": "−3"
+        },
+        {
+         "libelle": "Devoirs : ménagés",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Haute justice",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Exemption d'ost",
+         "ton": "bon",
+         "valeur": "+10"
+        },
+        {
+         "libelle": "Son humeur",
+         "ton": "bon",
+         "valeur": "+55"
+        },
+        {
+         "libelle": "Rend par mois",
+         "ton": "normal",
+         "valeur": "13 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Gruyère"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/droit",
+        "texte": null,
+        "ton": "normal"
+       },
+       {
+        "icone": "BarreDuPays/hommes",
+        "texte": null,
+        "ton": "normal"
+       },
+       {
+        "icone": "Cabinet/moins",
+        "texte": null,
+        "ton": "normal"
+       },
+       {
+        "icone": null,
+        "texte": "13",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "+55",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "vassal-3",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/ecu",
+      "nom": "Gruyère",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "vassal",
+       "sujet": "vassal-3"
+      }
+     }
+    ],
+    "titre": "Vos vassaux",
+    "vide": "Aucun vassal ne relève de vous."
+   }
+  ],
+  "sujet": null,
+  "tick": 60,
+  "titre": "Vos vassaux"
+ },
  "paix": {
   "avis": {
    "accepte": false,
@@ -11337,12 +14066,12 @@
     },
     {
      "nom": "Rapport des forces",
-     "points": -8.277358921635823,
+     "points": -8.284042601819262,
      "regle": "hommes",
-     "texte": "Sous les armes, ce camp peut tenir 20 000 hommes, l'adversaire 1 885 hommes.",
+     "texte": "Sous les armes, ce camp peut tenir 20 000 hommes, l'adversaire 1 877 hommes.",
      "valeur": {
       "miens": 20000,
-      "siens": 1885
+      "siens": 1877
      }
     },
     {
@@ -11356,7 +14085,7 @@
      }
     }
    ],
-   "total": -32.93489316821117
+   "total": -32.941576848394604
   },
   "cible": "grande-3",
   "date": {
@@ -11401,11 +14130,11 @@
     },
     {
      "nom": "Rapport des forces",
-     "points": 8.277358921635823,
+     "points": 8.284042601819262,
      "regle": "hommes",
-     "texte": "Sous les armes, ce camp peut tenir 1 885 hommes, l'adversaire 20 000 hommes.",
+     "texte": "Sous les armes, ce camp peut tenir 1 877 hommes, l'adversaire 20 000 hommes.",
      "valeur": {
-      "miens": 1885,
+      "miens": 1877,
       "siens": 20000
      }
     },
@@ -11420,7 +14149,7 @@
      }
     }
    ],
-   "total": -31.38017532493952
+   "total": -31.37349164475608
   },
   "maison": "grande-12",
   "refus": null,

@@ -11,7 +11,7 @@ module dit pourquoi il se refuse et ce qu'il écrit au monde. Les chiffres viven
 (niveau 2), les alliances de 1400 dans `data/guerres-1400.json`.
 
 Seuls traitent les pays que le registre nomme (`Lecture.traite`) : un vassal suit son suzerain, et une maison
-plausible n'a pas de chancellerie.
+plausible n'a pas de chancellerie. Ce qu'un vassal pense de son suzerain est l'affaire de `sim.vassalite`.
 """
 from dataclasses import dataclass, replace
 import functools
@@ -26,6 +26,7 @@ from sim import foncier as _foncier
 from sim import guerre as _guerre
 from sim import jauges as _jauges
 from sim import monnaie as _monnaie
+from sim import vassalite as _vassalite
 from sim.lecture_toml import lire_toml
 from sim.model import _NoBadSpatialField
 from sim.raisons import (Raison, _la_premiere_raison, camps, chaine, couples, en_conflit, ensembles, index_des_maisons,
@@ -55,6 +56,9 @@ GUERRE_DECLAREE, GUERRE_VOISINE, PLACE_PRISE = "guerre_declaree", "guerre_voisin
 TERRE_CEDEE, CONQUETE_VOISINE = "terre_cedee", "conquete_voisine"
 PAIX_DE_L_EMPIRE, PAIX_DU_CHEF = "paix_de_l_empire", "paix_du_chef"
 TERRE_VENDUE, BANQUEROUTE = "terre_vendue", "banqueroute"
+# Ce qu'un vassal retient de son suzerain, puis ce qu'un prince retient de qui lui a pris un vassal.
+ACCORD, BATI_CHEZ_LUI, PRIVILEGE_REPRIS = "accord", "bati_chez_lui", "privilege_repris"
+VASSAL_ABSORBE, REVOLTE_MATEE, HOMMAGE_DETOURNE = "vassal_absorbe", "revolte_matee", "hommage_detourne"
 
 # Ce qui met fin à une promesse : l'un la reprend, manque à l'appel ou quitte la guerre ; ou les faits la défont.
 FIN_ROMPUE, FIN_REFUS, FIN_RETRAIT = "rompue", "appel_refuse", "guerre_quittee"
@@ -65,7 +69,7 @@ RAISONS = ("alliance", "mariage", "protection", "vassalite", "ami_d_un_proche", 
            "place_perdue", "ami_de_l_ennemi", "guerre")
 SOUVENIRS = (CADEAU, APPEL_HONORE, APPEL_REFUSE, APPEL_DECLINE, ALLIANCE_ROMPUE, GUERRE_ABANDONNEE, GUERRE_DECLAREE,
              GUERRE_VOISINE, PLACE_PRISE, TERRE_CEDEE, CONQUETE_VOISINE, PAIX_DE_L_EMPIRE, PAIX_DU_CHEF, TERRE_VENDUE,
-             BANQUEROUTE)
+             BANQUEROUTE, ACCORD, BATI_CHEZ_LUI, PRIVILEGE_REPRIS, VASSAL_ABSORBE, REVOLTE_MATEE, HOMMAGE_DETOURNE)
 _SECTIONS = {
     "gestes": ("cadeau_florins", "cadeau_minimum", "cadeau_jours", "alliance_sceau", "garantie_sceau",
                "jours_pour_repondre", "demandes_gardees_jours", "rupture_renom", "rupture_treve_annees", "refus_renom",
@@ -194,8 +198,8 @@ class Souvenir(_NoBadSpatialField):
 
 @dataclass(frozen=True)
 class Demande(_NoBadSpatialField):
-    """Ce que `de` demande à `a` : son alliance, de venir à la guerre `guerre`, ou de conclure le marché d'une `terre`,
-    `{cell_id, florins, rachat}`. `reponse` : `{tick, total, raisons}`, ce qu'elle a pesé pour l'IA, None tant qu'elle
+    """Ce que `de` demande à `a` : son alliance, de venir à la guerre `guerre`, de recevoir son hommage, ou de conclure le
+    marché d'une `terre`, `{cell_id, florins, rachat}`. `reponse` : `{tick, total, raisons}`, ce qu'elle a pesé pour l'IA, None tant qu'elle
     attend."""
 
     identifiant: int
@@ -346,8 +350,9 @@ class Lecture:
 
     @functools.cached_property
     def _terres(self) -> SimpleNamespace:
-        """En une passe des cellules : les habitants de chaque maison, vassaux compris, ses soldats comptés chez eux ;
-        les cellules où chaque pays tient un lieu, puis un bourg ; les pays présents dans chaque cellule."""
+        """En une passe des cellules : les habitants de chaque maison, vassaux compris, ses soldats comptés chez eux, puis
+        ceux de ses propres lieux et ceux qui servent sous elle ; les cellules où chaque pays tient un lieu, puis un bourg ;
+        les pays présents dans chaque cellule."""
         (tetes, lignees), par_maitre = self._registre, {}
         cellules, bourgs, presents, maitres = {}, {}, {}, {}
         for cid, cellule in self.monde.cells.items():
@@ -373,10 +378,16 @@ class Lecture:
         for maitre, nombre in par_maitre.items():
             for maison in lignees.get(maitre, (maitre,)):
                 habitants[maison] = habitants.get(maison, 0) + nombre
-        return SimpleNamespace(habitants=habitants, cellules=cellules, bourgs=bourgs, presents=presents, maitres=maitres)
+        servent = _vassalite.gens_qui_servent(self.monde, lignees, par_maitre)
+        return SimpleNamespace(habitants=habitants, propres=par_maitre, servent=servent, cellules=cellules, bourgs=bourgs,
+                               presents=presents, maitres=maitres)
 
     def habitants(self, maison) -> int:
         return self._terres.habitants.get(maison, 0)
+
+    def propres(self, maison) -> int:
+        """Les habitants de ses propres lieux, sans ceux de ses vassaux."""
+        return self._terres.propres.get(maison, 0)
 
     def cellules(self, maison) -> set:
         """Les cellules où le pays tient un lieu."""
@@ -392,7 +403,7 @@ class Lecture:
     def hommes(self, maison) -> int:
         """Ce que le pays peut tenir sous les armes : `guerre.hommes_du_pays_maximum`, lu dans la même passe pour tous."""
         regles = self.regles_de_guerre
-        return min(regles.hommes_maximum, math.floor(regles.part_du_pays * self.habitants(maison)))
+        return min(regles.hommes_maximum, math.floor(regles.part_du_pays * self._terres.servent.get(maison, 0)))
 
     def ecart(self, une, autre) -> float:
         """De -1 à 1 : ce que l'une a d'hommes de plus que l'autre, sur leur somme."""
@@ -431,6 +442,40 @@ class Lecture:
         """Vrai si une armée de `maison` irait jusqu'à une place d'`autre` (`guerre.jours_de_marche`)."""
         jours = self.jours(maison, autre)
         return jours is not None and jours <= self.regles_de_guerre.ia_jours_de_marche_max
+
+    # Les vassaux.
+
+    @functools.cached_property
+    def _vassaux(self) -> dict:
+        lus = {}
+        for fiche in self.monde.maisons:
+            if _vassalite.est_vassal(fiche) and fiche.id in self._terres.propres:
+                lus.setdefault(fiche.suzerain, []).append(fiche.id)
+        return {suzerain: tuple(vassaux) for suzerain, vassaux in sorted(lus.items())}
+
+    @property
+    def suzerains(self) -> tuple:
+        """Les maisons qui ont au moins un vassal."""
+        return tuple(self._vassaux)
+
+    def vassaux(self, maison) -> tuple:
+        """Ses vassaux directs qui tiennent encore un lieu, dans l'ordre du registre."""
+        return self._vassaux.get(maison, ())
+
+    @une_fois
+    def prince(self, suzerain) -> tuple:
+        """Ce que tous ses vassaux pensent de lui, avant ce qui est propre à chacun."""
+        return _vassalite.ce_que_vaut_le_prince(self, suzerain)
+
+    @une_fois
+    def raisons_du_vassal(self, vassal) -> tuple:
+        """Ce que ce vassal pense de son suzerain, raison par raison (`sim.vassalite.raisons`)."""
+        return _vassalite.raisons(self, vassal)
+
+    @une_fois
+    def humeur(self, vassal) -> float:
+        """Ce que ce vassal pense de son suzerain, de -100 à 100."""
+        return max(-_BORNE, min(_BORNE, math.fsum(r["points"] for r in self.raisons_du_vassal(vassal))))
 
     # Les promesses.
 
@@ -742,10 +787,16 @@ def _dans(jours) -> str:
     return f"{jours} jour{'s' if jours > 1 else ''}"
 
 
+def est_son_vassal(lecture, maison, cible) -> bool:
+    """Vrai si `cible` est un vassal direct du prince `maison`."""
+    return (_connue(lecture, maison) and _connue(lecture, cible) and lecture.tete(maison) == maison
+            and cible in lecture.vassaux(maison))
+
+
 def verifier_cadeau(lecture, maison, cible, pieces, deposes=()) -> tuple:
-    """`(refus, florins)` d'un cadeau. `pieces` : ce que le trésor a de libre ; `deposes` : les pays à qui la maison
-    en a déjà déposé un pour le tick."""
-    refus = refus_de_traiter(lecture, maison, cible)
+    """`(refus, florins)` d'un cadeau, à un pays qui traite ou à un de ses propres vassaux. `pieces` : ce que le trésor a
+    de libre ; `deposes` : ceux à qui la maison en a déjà déposé un pour le tick."""
+    refus = None if est_son_vassal(lecture, maison, cible) else refus_de_traiter(lecture, maison, cible)
     if refus is not None:
         return refus, 0
     if _monnaie.monnaie_de(lecture.monde) is None:
@@ -1092,6 +1143,8 @@ def jours_pour_repondre(sorte, regles=None) -> int:
     """Les jours qu'une demande de cette sorte attend sa réponse."""
     if sorte in MARCHES:
         return _foncier.charger_regles().marche["jours_pour_repondre"]
+    if sorte == _vassalite.HOMMAGE:
+        return _vassalite.charger_regles().revolte["jours_pour_repondre"]
     return (charger_regles() if regles is None else regles).gestes["jours_pour_repondre"]
 
 
@@ -1099,6 +1152,8 @@ def peser_une_demande(lecture, demande, guerre=None) -> dict:
     """`{accepte, total, raisons}` : ce que la demande pèse pour le pays qui la reçoit."""
     if demande.sorte in MARCHES:
         return _foncier.peser_un_marche(lecture, demande)
+    if demande.sorte == _vassalite.HOMMAGE:
+        return _vassalite.peser_un_hommage(lecture, demande)
     if demande.sorte == ALLIANCE:
         return peser_une_alliance(lecture, demande.de, demande.a)
     return peser_un_appel(lecture, demande.a, demande.de, guerre)
@@ -1106,7 +1161,7 @@ def peser_une_demande(lecture, demande, guerre=None) -> dict:
 
 def _clore(monde, demande, etat) -> None:
     """La réponse entre au monde, et ce qu'elle change : l'alliance jurée, l'allié en guerre, la terre qui change de
-    maître, ou la parole manquée.
+    maître, le vassal qui change de suzerain, ou la parole manquée.
 
     Une demande qui ne tient plus (la guerre finie, une trêve jurée entre-temps) se refuse sans rien coûter.
     L'IA garde ce qu'elle a pesé ; le joueur garde ses raisons pour lui.
@@ -1115,6 +1170,8 @@ def _clore(monde, demande, etat) -> None:
     guerre = next((g for g in monde.guerres if g.identifiant == demande.guerre), None)
     if demande.sorte in MARCHES:
         tient = _foncier.refus_de_conclure(lecture, demande) is None
+    elif demande.sorte == _vassalite.HOMMAGE:
+        tient = _vassalite.refus_de_l_hommage(lecture, demande.de, demande.a) is None
     elif demande.sorte == ALLIANCE:
         tient = (refus_de_traiter(lecture, demande.de, demande.a) is None and demande.de not in lecture.ennemis(demande.a)
                  and not lecture.lies(demande.de, demande.a)
@@ -1132,6 +1189,9 @@ def _clore(monde, demande, etat) -> None:
     if demande.sorte in MARCHES:
         if etat == ACCEPTEE:
             _foncier.conclure(monde, demande)
+    elif demande.sorte == _vassalite.HOMMAGE:
+        if etat == ACCEPTEE:
+            _vassalite.changer_de_suzerain(monde, demande.de, demande.a)
     elif demande.sorte == ALLIANCE:
         if etat == ACCEPTEE:
             # L'alliance prend la place d'une garantie ; une alliance jurée entre-temps suffit.

@@ -32,7 +32,7 @@ from sim import modificateurs as _modificateurs
 from sim import monnaie as _monnaie
 from sim.chantiers import salaire_journee_kg
 from sim.lecture_toml import lire_toml
-from sim.raisons import PAS_SUR_VOS_TERRES, gouverne
+from sim.raisons import refus_de_gouverner
 from sim.model import (contenus_des_paniers, ecrire_habitants_par_metier, ecrire_ouvriers_du_jour,
                        ecrire_stock_marchandise, lire_habitants_par_metier, lire_ouvriers_du_jour)
 
@@ -350,8 +350,9 @@ def _examiner(monde, maison, cell_id, nature, types, engages=()) -> tuple | None
     if cellule is None:
         return non(LE_DROIT, f"cellule inconnue : {cell_id!r}")
     bourg = next((l for l in cellule.lieux if l.rang == 0), None)
-    if not gouverne(monde, maison, cell_id):
-        return non(LE_DROIT, PAS_SUR_VOS_TERRES)
+    faute = refus_de_gouverner(monde, maison, cell_id)
+    if faute is not None:
+        return non(LE_DROIT, faute)
     if type_.un_par_cellule:
         deja = next((b for b in getattr(monde, "batiments_de_province", ())
                      if b.cell_id == cell_id and b.nature == nature), None)
@@ -490,11 +491,22 @@ def avancer(monde, types=None):
                                      {"cellule": batiment.cell_id}, donnees)
             if types[batiment.nature].courant is not None:
                 ouverts.append((nouveaux[batiment.identifiant], types[batiment.nature]))
+            _s_en_souvenir(monde, batiment)
     monde.batiments_de_province = [nouveaux[i] for i in sorted(nouveaux)]
     if ouverts:
         from sim import negoce
         for batiment, type_ in ouverts:
             negoce.ouvrir_un_courant(monde, batiment.source, type_.courant, batiment.cell_id)
+
+
+def _s_en_souvenir(monde, batiment) -> None:
+    """Le vassal chez qui son prince a bâti lui en sait gré."""
+    from sim import diplomatie
+    from sim.vassalite import est_vassal
+    bourg = next((l for l in monde.cells[batiment.cell_id].lieux if l.rang == 0), None)
+    fiche = None if bourg is None else next((m for m in monde.maisons if m.id == bourg.maitre), None)
+    if est_vassal(fiche) and fiche.id != batiment.maison and fiche.suzerain == batiment.maison:
+        diplomatie._retenir(monde, [(fiche.id, batiment.maison, diplomatie.BATI_CHEZ_LUI)])
 
 
 def specialite_de_la_province(monde, cell_id, types=None):

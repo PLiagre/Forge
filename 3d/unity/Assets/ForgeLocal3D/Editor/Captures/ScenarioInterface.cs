@@ -49,8 +49,16 @@ namespace ForgeLocal3D.Captures
         [ScenarioDeCapture(GROUPE, "04-tresor", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P04b(Camera c) => Page(PagesDuPays.ECONOMIE, PagesDuPays.TRESOR);
         [ScenarioDeCapture(GROUPE, "04-commerce", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P04c(Camera c) => Page(PagesDuPays.ECONOMIE, PagesDuPays.COMMERCE);
         [ScenarioDeCapture(GROUPE, "04-dettes", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P04d(Camera c) => Page(PagesDuPays.ECONOMIE, PagesDuPays.DETTES);
-        [ScenarioDeCapture(GROUPE, "05-terres", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P05(Camera c) => Page(PagesDuPays.TERRES, "Vos terres");
-        [ScenarioDeCapture(GROUPE, "06-vassaux", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P06(Camera c) => Page(PagesDuPays.TERRES, "Vos vassaux");
+        [ScenarioDeCapture(GROUPE, "05-terres", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P05(Camera c) => Page(PagesDuPays.TERRES, PagesDuPays.VOS_TERRES);
+        [ScenarioDeCapture(GROUPE, "06-vassaux", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P06(Camera c) => Page(PagesDuPays.TERRES, PagesDuPays.VASSAUX);
+        // Le premier de la liste, le plus mécontent, ouvre sa page d'un clic.
+        [ScenarioDeCapture(GROUPE, "06b-un-vassal", Largeur = LARGEUR, Hauteur = HAUTEUR)]
+        static IEnumerator UnVassal(Camera camera)
+        {
+            var (_, cabinet, _) = ScenarioAccueil.Lire(); var volet = cabinet.Volet; var liste = cabinet.Ecran.Main.Page(PageServie.VASSAUX, null).Donnees.Sections.SelectMany(s => s.Rangees).First(r => r.Vers != null && r.Vers.Quoi == PageServie.VASSAL); Cliquer(Bouton(volet.Cadre, liste.Nom)); yield return null;
+            for (var a = AttentesDeCapture.Jusqua(() => volet.Montree?.Nom == PagesDuPays.UN_VASSAL && DefautsDeLEcran.Textes(volet.Cadre).All(t => t.text != MotsDuPays.EN_LECTURE), () => "la page du vassal ne s'ouvre pas"); a.MoveNext();) yield return null;
+            for (var f = Finir("la page de « " + liste.Nom + " »"); f.MoveNext();) yield return f.Current;
+        }
         [ScenarioDeCapture(GROUPE, "07-armees", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P07(Camera c) => Page(PagesDuPays.ARMEES);
         [ScenarioDeCapture(GROUPE, "08-diplomatie", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P08(Camera c) => Page(PagesDuPays.DIPLOMATIE, PagesDuPays.AFFAIRES);
         [ScenarioDeCapture(GROUPE, "09-les-pays", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P09(Camera c) => Page(PagesDuPays.DIPLOMATIE, PagesDuPays.LES_PAYS);

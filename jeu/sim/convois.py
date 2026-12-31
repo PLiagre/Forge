@@ -207,11 +207,35 @@ class TableDus:
 
 def dus_des_vassaux(monde, places) -> TableDus:
     """La même route que les lieux, du siège du vassal à celui du suzerain."""
+    table = TableDus(par_indice=[None] * len(monde.routes_des_lieux.noms))
+    _ranger_les_dus(monde, table, monde.maisons, places)
+    return table
+
+
+def changer_d_hommage(monde, maison) -> None:
+    """Réécrit la route de ce que doit cette maison, d'après son suzerain au registre, sans toucher aux autres : la
+    table reste celle que `dus_des_vassaux` ferait."""
+    table, noms = monde.dus_des_vassaux, monde.routes_des_lieux.noms
+    for par_vassal in (table.routes, table.retenus, table.par_mer):
+        par_vassal.pop(maison, None)
+    if maison in noms:
+        table.par_indice[noms.index(maison)] = None
+    maisons = {m.id: m for m in monde.maisons}
+    fiche = maisons[maison]
+    suzerain = maisons.get(fiche.suzerain)
+    places = {}
+    if suzerain is not None and suzerain.cell_id is not None and suzerain.cell_id == fiche.cell_id:
+        from sim.routes_interieures import _places_de
+        places = {fiche.cell_id: _places_de(monde, fiche.cell_id)}
+    _ranger_les_dus(monde, table, (fiche,), places)
+
+
+def _ranger_les_dus(monde, table, vassaux, places) -> None:
+    """Range dans la table la route de ce que doit chacune de ces maisons, si elle a un suzerain."""
     maisons = {m.id: m for m in monde.maisons}
     indices = {nom: i for i, nom in enumerate(monde.routes_des_lieux.noms)}
-    table = TableDus(par_indice=[None] * len(indices))
     entrees = []
-    for vassal in monde.maisons:
+    for vassal in vassaux:
         if vassal.suzerain is None:
             continue
         suzerain = maisons.get(vassal.suzerain)
@@ -231,11 +255,8 @@ def dus_des_vassaux(monde, places) -> TableDus:
     for _, _, vassal, _, _, jours in _avec_jours(monde, places, entrees):
         suzerain = maisons[vassal].suzerain
         table.routes[vassal] = (suzerain, jours)
-    for nom, indice in indices.items():
-        if nom in table.routes:
-            suzerain, jours = table.routes[nom]
-            table.par_indice[indice] = (indices[suzerain], jours)
-    return table
+        if vassal in indices:
+            table.par_indice[indices[vassal]] = (indices[suzerain], jours)
 
 
 def _avec_jours(monde, places, entrees):

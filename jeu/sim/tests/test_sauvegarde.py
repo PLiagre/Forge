@@ -30,13 +30,14 @@ from sim.raisons import index_des_maisons, tete_du_pays
 from sim.service import ServeurMonde
 from sim.world import World
 
-SAVOIE, CHAMBERY = "grande-12", 10433
+SAVOIE, CHALLANT, CHAMBERY = "grande-12", "vassal-2", 10433
 JOURS = 30
 JOURS_AILLEURS = 3
 # Les classes dont la partie sauvée doit porter au moins une instance, pour que la preuve ne soit pas creuse.
 ATTENDUES = {"sim.bataille.Troupe", "sim.bataille.Bataille", "sim.champ.Champ", "sim.assaut.Assaut", "sim.cite.Chantier",
              "sim.quartiers.Incendie", "sim.guerre.Armee", "sim.guerre.Siege", "sim.paix.Proposition", "sim.peste.Foyer",
-             "sim.intentions.FixerPart", "sim.flux.JourDeFlux", "sim.prelevement.GroupeArrivee", "sim.model.EtatDeLieu"}
+             "sim.intentions.FixerPart", "sim.flux.JourDeFlux", "sim.prelevement.GroupeArrivee", "sim.model.EtatDeLieu",
+             "sim.vassalite.Vassalite", "sim.vassalite.Vassal"}
 # Le seul attribut qu'une instance de l'état porte sans le déclarer.
 HORS_DES_CHAMPS = {EtatDeLieu: {"ouvriers_du_jour"}}
 
@@ -196,6 +197,8 @@ def _tout_a_la_fois(serveur):
     """Monte la partie où tout arrive à la fois, chaque présence vérifiée à la fin."""
     monde = serveur.world
     _geste(serveur, type="choisir_depart", maison=SAVOIE)
+    _geste(serveur, type="regler_les_devoirs", maison=SAVOIE, niveau="presses")
+    _geste(serveur, type="regler_un_vassal", maison=SAVOIE, vassal=CHALLANT, niveau="menages")
     _jour(serveur)
     _geste(serveur, type="commander_ses_batailles", maison=SAVOIE, valeur=True)
     monde.greniers[SAVOIE][NOURRITURE] = 1e7
@@ -237,6 +240,7 @@ def _tout_a_la_fois(serveur):
     assert sum(t.morts for t in bataille.bataille.troupes) > 0 and bataille.bataille.lus > 0
     assert [type(i).__name__ for i in monde.intentions_en_attente] == ["FixerPart"]
     assert monde.peste.foyers and monde.flux.jours and monde.convois
+    assert monde.vassalite.niveaux == {SAVOIE: "presses"} and monde.vassalite.vassaux[CHALLANT].devoirs == "menages"
 
 
 @dataclasses.dataclass
@@ -360,9 +364,9 @@ def test_un_autre_processus_reprend_la_meme_partie(grande, jouee, tmp_path):
 def test_ce_qui_ne_se_sauve_pas_se_recalcule(jouee, autre_socle):
     neuf = copy.copy(autre_socle)
     caches = {nom for nom, raison in S.DERIVES.items() if nom not in vars(World({}, []))}
-    # Les promesses jugées, les prévisions du négoce et les facteurs des poses sont l'état de la partie, sans pareil dans un monde neuf :
-    # la partie relue les refait.
-    jugees = {"_promesses_jugees", "_previsions_du_negoce", "_facteurs_des_poses"}
+    # Les promesses jugées, les prévisions du négoce, les facteurs des poses et les devoirs des vassaux sont l'état de la partie, sans
+    # pareil dans un monde neuf : la partie relue les refait.
+    jugees = {"_promesses_jugees", "_previsions_du_negoce", "_facteurs_des_poses", "_devoirs_lus"}
     assert caches == {"_topologie_de_la_carte", "_index_aretes_par_cellule", "_jours_de_marche", "_registre_lu", "_reseau_des_marchands",
                       "_maisons_par_jour"} | jugees
     diplomatie.Lecture(jouee).menaces("grande-12")

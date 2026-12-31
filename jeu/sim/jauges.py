@@ -473,9 +473,10 @@ def verifier_amelioration(monde, maison_id, cell_id, regles, gestes=(), cellules
     if cellule is None:
         return f"cellule inconnue : {cell_id!r}"
     if registre:
-        from sim.raisons import PAS_SUR_VOS_TERRES, gouverne
-        if not gouverne(monde, maison_id, cell_id):
-            return PAS_SUR_VOS_TERRES
+        from sim.raisons import refus_de_gouverner
+        refus = refus_de_gouverner(monde, maison_id, cell_id)
+        if refus is not None:
+            return refus
     reserve = regles.amelioration["reserve"]
     disponible = (etat(monde, maison_id, regles)[reserve]
                   - sum(regles.gestes[g]["cout"].get(reserve, 0) for g in gestes)

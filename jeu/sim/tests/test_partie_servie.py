@@ -7,13 +7,14 @@ from dataclasses import replace
 import json
 from pathlib import Path
 
-from sim import batiments as B, guerre as G, jauges as J, paix as P, raisons as R
+from sim import batiments as B, guerre as G, jauges as J, paix as P, raisons as R, vassalite as V
 from sim.pages import noms_des_pages
-from sim.tests.test_alertes import (CHAMBERY, FRANCE, JOUR, MILAN, PARIS, SAVOIE, _affamee, _appelee, _assiegee, _calme, _chantier,
-                                    _endettee, _engagee, _evenement, _malade, _route, _terre_offerte)
+from sim.tests.test_alertes import (CHAMBERY, FRANCE, JOUR, MILAN, MOUDON, PARIS, SAVOIE, _affamee, _appelee, _assiegee, _calme, _chantier,
+                                    _endettee, _engagee, _evenement, _malade, _refusee, _revoltee, _route, _terre_offerte)
 from sim.tests.test_carte_servie import _service_local
 from sim.tests.test_monde import requete_service
 from sim.tests.test_registre import _mur_en_chantier
+from sim.tests.test_vassalite import CHALLANT, GRUYERE, PIEMONT
 
 FIGEE = Path(__file__).parents[3] / "3d/unity/Assets/ForgeLocal3D/Pont/Tests/partie-savoie.json"
 CIBLES = {
@@ -34,6 +35,8 @@ CIBLES = {
     "page_commerce": f"/page?maison={SAVOIE}&nom=commerce",
     "page_dettes": f"/page?maison={SAVOIE}&nom=dettes",
     "page_missions": f"/page?maison={SAVOIE}&nom=missions",
+    "page_vassaux": f"/page?maison={SAVOIE}&nom=vassaux",
+    "page_vassal": f"/page?maison={SAVOIE}&nom=vassal&sujet={MOUDON}",
 }
 
 
@@ -41,7 +44,8 @@ def _partie(depart):
     """Une caserne debout, une armée levée, des points à dépenser ; la France, en guerre pour une terre disputée, assiège un vassal,
     marche sur Chambéry et offre la paix ; la Bourgogne, alliée, appelle contre Milan ; Chambéry a faim et la fièvre court ; le mur du
     château monte, une forge attend des bras. Le comte de Genève offre sa terre, Lyon a prêté, un lieu d'Aoste est en gage à Milan,
-    Chambéry tient sa foire, une route de marchands vient et une autre s'en va."""
+    Chambéry tient sa foire, une route de marchands vient et une autre s'en va. Tous les vassaux sont pressés ; celui de Moudon
+    se révolte, celui du Piémont refuse ses devoirs, celui de Gruyère tient deux privilèges, et l'on reprend les terres de Challant."""
     monde = _calme(depart)
     monde.maison_du_joueur = SAVOIE
     regles = J.charger_regles()
@@ -65,6 +69,11 @@ def _partie(depart):
     monde.negoce.foires = {**monde.negoce.foires, CHAMBERY: 20}
     _route(monde, True)
     _route(monde, False)
+    monde.vassalite.niveaux, monde.vassalite.regles = {SAVOIE: "presses"}, {SAVOIE: JOUR - 25}
+    _revoltee(monde, MOUDON)
+    _refusee(monde, PIEMONT)
+    V._ecrire(monde, GRUYERE, privileges=("haute_justice", "exemption_d_ost"), devoirs="menages", regle=JOUR - 40)
+    V._ecrire(monde, CHALLANT, absorbe=JOUR - 20, reste=2.5)
     return monde
 
 
@@ -90,13 +99,13 @@ def test_les_reponses_figees_des_tests_d_unity_sont_celles_du_service():
     assert [(g["raison"]["nom"], g["raison"]["regle"]) for g in guerres["guerres"] if g["defenseur"] == SAVOIE] == [(None, R.REGLE_TERRE_DISPUTEE)]
     assert guerres["treves"] and lues["paix"]["avis"]["raisons"]
     decisions = {d["cle"].partition(":")[0]: d for d in lues["decisions"]["decisions"]}
-    assert set(decisions) == {"evenement", "offre", "demande", "guerre"} and all(len(d["choix"]) > 1 for d in decisions.values())
+    assert set(decisions) == {"evenement", "offre", "demande", "revolte", "guerre"} and all(len(d["choix"]) > 1 for d in decisions.values())
     assert {lues[p]["page"] for p in lues if p.startswith("page_")} == set(noms_des_pages())
     for nom in (p for p in lues if p.startswith("page_")):
         assert any(s["rangees"] for s in lues[nom]["sections"]), nom
     assert ordres["levee"]["refus"] is None and ordres["armees"][0]["marche"]["refus"] is None
     assert {x["arret"] for x in lues["registre"]["chantiers"]} == {None, "sans bras"}
-    assert {"siege", "attaque", "famine", "fievre", "chantier", "offre", "evenement", "appel", "terre", "route_perdue", "route_gagnee"} <= {a["sorte"] for a in lues["alertes"]["alertes"]}
+    assert {"siege", "attaque", "famine", "fievre", "chantier", "offre", "evenement", "appel", "terre", "route_perdue", "route_gagnee", "revolte", "refus"} <= {a["sorte"] for a in lues["alertes"]["alertes"]}
     assert json.loads(FIGEE.read_text(encoding="utf-8")) == lues
 
 

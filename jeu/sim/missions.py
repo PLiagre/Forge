@@ -22,6 +22,7 @@ PAGE = "missions"
 ACCOMPLIE, PRETE, OUVERTE, FERMEE = "accomplie", "prete", "ouverte", "fermee"
 # Les droits qu'une mission donne se lisent comme ceux de l'histoire : une revendication sur une terre.
 _REVENDICATION = "revendication"
+_POUR_CENT = 100
 
 # Ce qu'un but nomme en plus de sa sorte : les champs obligatoires, puis les autres.
 _BUTS = {
@@ -31,7 +32,7 @@ _BUTS = {
     "foire": (("terre",), ()),
     "sans_dette": ((), ()),
     **{quoi: (("au_moins",), ()) for quoi in (
-        "provinces", "habitants", "tresor", "peages", "foires", "allies", "batiments", "specialites", "ameliorations",
+        "provinces", "habitants", "tresor", "peages", "foires", "allies", "fideles", "batiments", "specialites", "ameliorations",
         "renom", "concorde", "droit")},
 }
 
@@ -210,6 +211,9 @@ def mesurer(lecture, maison, but) -> tuple:
         return len(negoce.foires_du_pays(lecture, maison, negoce.charger_regles())), but.au_moins
     if quoi == "allies":
         return len(lecture.allies(maison)), but.au_moins
+    if quoi == "fideles":
+        from sim.vassalite import part_des_fideles
+        return _POUR_CENT * part_des_fideles(lecture, maison), but.au_moins
     if quoi == "habitants":
         return lecture.habitants(maison), but.au_moins
     provinces = _au_pays(lecture, maison)
