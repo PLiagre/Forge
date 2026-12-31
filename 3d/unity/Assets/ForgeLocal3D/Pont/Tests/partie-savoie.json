@@ -194,6 +194,50 @@
    {
     "cas": [
      {
+      "cell_id": 10433,
+      "cle": "excommunie:58",
+      "depuis": 58,
+      "dit": "Le pape d'Avignon vous a excommunié, il y a 2 jours",
+      "lieu": "Le pape d'Avignon",
+      "mesure": "depuis 2 jours",
+      "rang": 0,
+      "vers": {
+       "ou": "decision",
+       "quoi": "excommunie:58",
+       "sujet": null
+      }
+     }
+    ],
+    "gravite": "attention",
+    "nom": "Excommunication",
+    "nombre": 1,
+    "sorte": "excommunie"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10433,
+      "cle": "election:100",
+      "depuis": 10,
+      "dit": "Les électeurs choisissent un empereur : 40 jours pour soutenir un candidat",
+      "lieu": "L'Empire",
+      "mesure": "40 jours",
+      "rang": 0,
+      "vers": {
+       "ou": "decision",
+       "quoi": "election:100",
+       "sujet": null
+      }
+     }
+    ],
+    "gravite": "attention",
+    "nom": "Élection de l'empereur",
+    "nombre": 1,
+    "sorte": "election"
+   },
+   {
+    "cas": [
+     {
       "cell_id": 10466,
       "cle": "mariage:0",
       "depuis": 51,
@@ -368,6 +412,28 @@
     "cas": [
      {
       "cell_id": 10433,
+      "cle": "concile:pise",
+      "depuis": 54,
+      "dit": "Le concile de Pise vous demande de le suivre : 84 jours pour répondre",
+      "lieu": "Concile de Pise",
+      "mesure": "84 jours",
+      "rang": 0,
+      "vers": {
+       "ou": "decision",
+       "quoi": "concile:pise",
+       "sujet": null
+      }
+     }
+    ],
+    "gravite": "information",
+    "nom": "L'Église",
+    "nombre": 1,
+    "sorte": "concile"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10433,
       "cle": "conseil:chancelier",
       "depuis": null,
       "dit": "Votre conseil n'a pas de chancelier",
@@ -442,6 +508,21 @@
     "nom": "Guerre déclarée",
     "rang": 0,
     "sorte": "guerre",
+    "tick": 58
+   },
+   {
+    "cell_id": 10433,
+    "chez_vous": true,
+    "cle": "excommunie:frappe:grande-12:58",
+    "date": {
+     "annee": 1400,
+     "jour_de_l_annee": 59
+    },
+    "dit": "La Savoie : le pape d'Avignon excommunie Amédée VIII de Savoie",
+    "gravite": "attention",
+    "nom": "Excommunication",
+    "rang": 0,
+    "sorte": "excommunie",
     "tick": 58
    },
    {
@@ -706,7 +787,7 @@
         {
          "libelle": "Opinion",
          "ton": "mauvais",
-         "valeur": "−8"
+         "valeur": "−18"
         },
         {
          "libelle": "Opinion de l'ennemi",
@@ -726,7 +807,7 @@
         {
          "libelle": "Total",
          "ton": "mauvais",
-         "valeur": "−23"
+         "valeur": "−33"
         }
        ],
        "phrase": null,
@@ -759,7 +840,7 @@
           {
            "libelle": "Opinion",
            "ton": "mauvais",
-           "valeur": "−8"
+           "valeur": "−18"
           },
           {
            "libelle": "Opinion de l'ennemi",
@@ -779,7 +860,7 @@
           {
            "libelle": "Total",
            "ton": "mauvais",
-           "valeur": "−23"
+           "valeur": "−33"
           }
          ],
          "phrase": null,
@@ -1031,7 +1112,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "−22",
+        "texte": "−52",
         "ton": "mauvais"
        }
       ],
@@ -1427,7 +1508,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "−22",
+        "texte": "−52",
         "ton": "mauvais"
        }
       ],
@@ -2153,6 +2234,459 @@
      {
       "cases": [
        {
+        "icone": "BarreDuPays/tresor",
+        "texte": "−6 659",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "BarreDuPays/renom",
+        "texte": "−10",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Etat/clerge",
+        "texte": "+20",
+        "ton": "bon"
+       }
+      ],
+      "geste": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Au siège du pape",
+          "ton": "normal",
+          "valeur": "6 659 florins"
+         },
+         {
+          "libelle": "Votre Renom",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Votre clergé",
+          "ton": "bon",
+          "valeur": "+20"
+         },
+         {
+          "libelle": "Votre excommunication",
+          "ton": "bon",
+          "valeur": "est levée"
+         }
+        ],
+        "phrase": null,
+        "titre": "Faire pénitence"
+       },
+       "engage": true,
+       "icone": "Empire/cierge",
+       "intention": "{\"type\":\"faire_penitence\",\"maison\":\"grande-12\"}",
+       "libelle": "Faire pénitence",
+       "nom": "Votre pénitence",
+       "refus": null,
+       "vers": null
+      }
+     },
+     {
+      "cases": [
+       {
+        "icone": "BarreDuPays/sceau",
+        "texte": "−20",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Etat/clerge",
+        "texte": "−15",
+        "ton": "mauvais"
+       }
+      ],
+      "geste": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Coûte",
+          "ton": "normal",
+          "valeur": "20 points de Sceau"
+         },
+         {
+          "libelle": "Votre clergé",
+          "ton": "mauvais",
+          "valeur": "−15"
+         },
+         {
+          "libelle": "S'efface en",
+          "ton": "normal",
+          "valeur": "5 ans"
+         },
+         {
+          "libelle": "Opinion des alliés et des voisins",
+          "ton": "bon",
+          "valeur": "+20"
+         },
+         {
+          "libelle": "Votre excommunication",
+          "ton": "bon",
+          "valeur": "est levée"
+         }
+        ],
+        "phrase": null,
+        "titre": "Le pape de Rome"
+       },
+       "engage": true,
+       "icone": "Empire/tiare",
+       "intention": "{\"type\":\"reconnaitre_un_pape\",\"pape\":\"rome\",\"maison\":\"grande-12\"}",
+       "libelle": "Reconnaître le pape de Rome",
+       "nom": "Le pape de Rome reconnu",
+       "refus": null,
+       "vers": null
+      }
+     }
+    ],
+    "cle": "excommunie:58",
+    "dit": "Votre clergé s'est plaint de vous. Le pape d'Avignon vous excommunie.",
+    "ecu": null,
+    "icone": "Empire/cierge",
+    "jours": 38,
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Les autres princes"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−20",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "princes",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Diplomatie/opinion",
+      "nom": "Les autres princes",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Vos vassaux"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−10",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "vassaux",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/sceau_cire",
+      "nom": "Vos vassaux",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Votre clergé"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−30",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "clerge",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Etat/clerge",
+      "nom": "Votre clergé",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "sinon": "Vous tenez bon",
+    "titre": "Excommunication"
+   },
+   {
+    "choix": [
+     {
+      "cases": [
+       {
+        "icone": "BarreDuPays/sceau",
+        "texte": "−10",
+        "ton": "mauvais"
+       }
+      ],
+      "geste": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Coûte",
+          "ton": "normal",
+          "valeur": "10 points de Sceau"
+         },
+         {
+          "libelle": "Pèse chez les électeurs",
+          "ton": "bon",
+          "valeur": "+3"
+         },
+         {
+          "libelle": "S'il est élu, son opinion de vous",
+          "ton": "bon",
+          "valeur": "+20"
+         }
+        ],
+        "phrase": null,
+        "titre": "Soutenir le Palatinat"
+       },
+       "engage": false,
+       "icone": "Empire/voix",
+       "intention": "{\"type\":\"soutenir_un_candidat\",\"candidat\":\"grande-29\",\"maison\":\"grande-12\"}",
+       "libelle": "Soutenir le Palatinat",
+       "nom": "Soutien au Palatinat",
+       "refus": null,
+       "vers": null
+      }
+     },
+     {
+      "cases": [
+       {
+        "icone": "BarreDuPays/sceau",
+        "texte": "−10",
+        "ton": "mauvais"
+       }
+      ],
+      "geste": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Coûte",
+          "ton": "normal",
+          "valeur": "10 points de Sceau"
+         },
+         {
+          "libelle": "Pèse chez les électeurs",
+          "ton": "bon",
+          "valeur": "+3"
+         },
+         {
+          "libelle": "S'il est élu, son opinion de vous",
+          "ton": "bon",
+          "valeur": "+20"
+         }
+        ],
+        "phrase": null,
+        "titre": "Soutenir la Saxe"
+       },
+       "engage": false,
+       "icone": "Empire/voix",
+       "intention": "{\"type\":\"soutenir_un_candidat\",\"candidat\":\"grande-39\",\"maison\":\"grande-12\"}",
+       "libelle": "Soutenir la Saxe",
+       "nom": "Soutien à la Saxe",
+       "refus": null,
+       "vers": null
+      }
+     },
+     {
+      "cases": [
+       {
+        "icone": "BarreDuPays/sceau",
+        "texte": "−10",
+        "ton": "mauvais"
+       }
+      ],
+      "geste": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Coûte",
+          "ton": "normal",
+          "valeur": "10 points de Sceau"
+         },
+         {
+          "libelle": "Pèse chez les électeurs",
+          "ton": "bon",
+          "valeur": "+3"
+         },
+         {
+          "libelle": "S'il est élu, son opinion de vous",
+          "ton": "bon",
+          "valeur": "+20"
+         }
+        ],
+        "phrase": null,
+        "titre": "Soutenir la Bavière"
+       },
+       "engage": false,
+       "icone": "Empire/voix",
+       "intention": "{\"type\":\"soutenir_un_candidat\",\"candidat\":\"grande-38\",\"maison\":\"grande-12\"}",
+       "libelle": "Soutenir la Bavière",
+       "nom": "Soutien à la Bavière",
+       "refus": null,
+       "vers": null
+      }
+     }
+    ],
+    "cle": "election:100",
+    "dit": "Les électeurs de l'Empire votent le 11 avril 1400.",
+    "ecu": null,
+    "icone": "Missions/empereur",
+    "jours": 40,
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Palatinat"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "−22",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Empire/voix",
+        "texte": "5 voix",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "candidat:grande-29",
+      "ecu": "puissance-52",
+      "gestes": [],
+      "icone": null,
+      "nom": "Palatinat",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-29"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Saxe"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "−22",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Empire/voix",
+        "texte": "2 voix",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "candidat:grande-39",
+      "ecu": "puissance-53",
+      "gestes": [],
+      "icone": null,
+      "nom": "Saxe",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-39"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Bavière"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "−22",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Empire/voix",
+        "texte": "0 voix",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "candidat:grande-38",
+      "ecu": "puissance-51",
+      "gestes": [],
+      "icone": null,
+      "nom": "Bavière",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-38"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Pour être élu"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "4 voix",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "majorite",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Missions/empereur",
+      "nom": "Pour être élu",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "sinon": "Vous ne soutenez personne",
+    "titre": "L'élection de l'empereur"
+   },
+   {
+    "choix": [
+     {
+      "cases": [
+       {
         "icone": "BarreDuPays/renom",
         "texte": "−5",
         "ton": "mauvais"
@@ -2258,6 +2792,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Votre excommunication",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
          "libelle": "Chambre des comptes",
          "ton": "mauvais",
          "valeur": "−5"
@@ -2294,7 +2833,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "−30",
+        "texte": "−40",
         "ton": "mauvais"
        }
       ],
@@ -2521,6 +3060,135 @@
     ],
     "sinon": "Il offrira son hommage à un voisin",
     "titre": "Un vassal se révolte"
+   },
+   {
+    "choix": [
+     {
+      "cases": [
+       {
+        "icone": "Etat/clerge",
+        "texte": "+10",
+        "ton": "bon"
+       }
+      ],
+      "geste": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "S'il élit, votre clergé",
+          "ton": "bon",
+          "valeur": "+10"
+         },
+         {
+          "libelle": "S'il élit, votre pape",
+          "ton": "normal",
+          "valeur": "est le sien"
+         }
+        ],
+        "phrase": null,
+        "titre": "Suivre le concile"
+       },
+       "engage": false,
+       "icone": "Missions/eglise",
+       "intention": "{\"type\":\"repondre_au_concile\",\"suit\":true,\"maison\":\"grande-12\"}",
+       "libelle": "Suivre le concile",
+       "nom": "Suivre le concile",
+       "refus": null,
+       "vers": null
+      }
+     },
+     {
+      "cases": [],
+      "geste": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Votre pape",
+          "ton": "normal",
+          "valeur": "ne change pas"
+         }
+        ],
+        "phrase": null,
+        "titre": "Garder votre pape"
+       },
+       "engage": false,
+       "icone": "Empire/tiare",
+       "intention": "{\"type\":\"repondre_au_concile\",\"suit\":false,\"maison\":\"grande-12\"}",
+       "libelle": "Garder votre pape",
+       "nom": "Garder votre pape",
+       "refus": null,
+       "vers": null
+      }
+     }
+    ],
+    "cle": "concile:pise",
+    "dit": "Cardinaux et évêques se réunissent à Pise pour finir le Schisme. Ils vous demandent de les suivre.",
+    "ecu": null,
+    "icone": "Missions/eglise",
+    "jours": 84,
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Habitants qui le suivent"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "2 %",
+        "ton": "normal"
+       },
+       {
+        "icone": null,
+        "texte": "sur 40 %",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "part",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Missions/eglise",
+      "nom": "Habitants qui le suivent",
+      "part": 0.0620664308120561,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Bourgogne"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/alliance",
+        "texte": "le suit",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "allie:grande-27",
+      "ecu": "puissance-40",
+      "gestes": [],
+      "icone": null,
+      "nom": "Bourgogne",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-27"
+      }
+     }
+    ],
+    "sinon": "Garder votre pape",
+    "titre": "Le concile de Pise"
    },
    {
     "choix": [
@@ -3657,7 +4325,7 @@
         {
          "libelle": "Opinion",
          "ton": "mauvais",
-         "valeur": "−8"
+         "valeur": "−18"
         },
         {
          "libelle": "Opinion de l'ennemi",
@@ -3677,7 +4345,7 @@
         {
          "libelle": "Total",
          "ton": "mauvais",
-         "valeur": "−23"
+         "valeur": "−33"
         }
        ],
        "phrase": null,
@@ -3710,7 +4378,7 @@
           {
            "libelle": "Opinion",
            "ton": "mauvais",
-           "valeur": "−8"
+           "valeur": "−18"
           },
           {
            "libelle": "Opinion de l'ennemi",
@@ -3730,7 +4398,7 @@
           {
            "libelle": "Total",
            "ton": "mauvais",
-           "valeur": "−23"
+           "valeur": "−33"
           }
          ],
          "phrase": null,
@@ -3782,7 +4450,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−22"
+         "valeur": "−52"
         },
         {
          "libelle": "Déjà en guerre",
@@ -3830,6 +4498,66 @@
       "bulle": {
        "lignes": [
         {
+         "libelle": "Prince excommunié",
+         "ton": "attention",
+         "valeur": null
+        },
+        {
+         "libelle": "Ses hommes",
+         "ton": "normal",
+         "valeur": "3 657"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−77"
+        },
+        {
+         "libelle": "Déjà en guerre",
+         "ton": "bon",
+         "valeur": null
+        },
+        {
+         "libelle": "Paix encore jeune",
+         "ton": "bon",
+         "valeur": null
+        }
+       ],
+       "phrase": null,
+       "titre": "Orléans"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "déjà en guerre",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "3 657",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "convoite:grande-32",
+      "ecu": "puissance-43",
+      "gestes": [],
+      "icone": null,
+      "nom": "Orléans",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-32"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
          "libelle": "Terre disputée, Saluces",
          "ton": "attention",
          "valeur": null
@@ -3842,7 +4570,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−72"
+         "valeur": "−100"
         },
         {
          "libelle": "Déjà en guerre",
@@ -3890,6 +4618,66 @@
       "bulle": {
        "lignes": [
         {
+         "libelle": "Prince excommunié",
+         "ton": "attention",
+         "valeur": null
+        },
+        {
+         "libelle": "Ses hommes",
+         "ton": "normal",
+         "valeur": "1 346"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−12"
+        },
+        {
+         "libelle": "Vos forces",
+         "ton": "bon",
+         "valeur": null
+        },
+        {
+         "libelle": "Paix encore jeune",
+         "ton": "bon",
+         "valeur": null
+        }
+       ],
+       "phrase": null,
+       "titre": "Lorraine"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "vos forces",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "1 346",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "convoite:grande-45",
+      "ecu": "puissance-61",
+      "gestes": [],
+      "icone": null,
+      "nom": "Lorraine",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-45"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
          "libelle": "Terre disputée, Berne",
          "ton": "attention",
          "valeur": null
@@ -3902,7 +4690,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−17"
+         "valeur": "−47"
         },
         {
          "libelle": "Vos forces",
@@ -3950,6 +4738,71 @@
       "bulle": {
        "lignes": [
         {
+         "libelle": "Prince excommunié",
+         "ton": "attention",
+         "valeur": null
+        },
+        {
+         "libelle": "Ses hommes",
+         "ton": "normal",
+         "valeur": "484"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−77"
+        },
+        {
+         "libelle": "Déjà en guerre",
+         "ton": "bon",
+         "valeur": null
+        },
+        {
+         "libelle": "Vos forces",
+         "ton": "bon",
+         "valeur": null
+        },
+        {
+         "libelle": "Paix encore jeune",
+         "ton": "bon",
+         "valeur": null
+        }
+       ],
+       "phrase": null,
+       "titre": "Duché de Bar"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "déjà en guerre",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "484",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "convoite:seigneurie-1",
+      "ecu": "seigneurie-1",
+      "gestes": [],
+      "icone": null,
+      "nom": "Duché de Bar",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "seigneurie-1"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
          "libelle": "Intrigue découverte",
          "ton": "attention",
          "valeur": null
@@ -3962,7 +4815,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−63"
+         "valeur": "−93"
         },
         {
          "libelle": "Trêve",
@@ -4092,7 +4945,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−25"
+         "valeur": "−55"
         },
         {
          "libelle": "Vos forces",
@@ -4152,7 +5005,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−27"
+         "valeur": "−47"
         },
         {
          "libelle": "Vos forces",
@@ -4211,7 +5064,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−17"
+         "valeur": "−37"
         },
         {
          "libelle": "Ses hommes",
@@ -9605,6 +10458,1911 @@
   "tick": 60,
   "titre": "Dettes"
  },
+ "page_eglise": {
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 61
+  },
+  "ecu": null,
+  "icone": "Missions/eglise",
+  "maison": "grande-12",
+  "page": "eglise",
+  "sections": [
+   {
+    "droite": "depuis le 28 février 1400",
+    "forme": "liste",
+    "gestes": [
+     {
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Au siège du pape",
+         "ton": "normal",
+         "valeur": "6 659 florins"
+        },
+        {
+         "libelle": "Votre Renom",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Votre clergé",
+         "ton": "bon",
+         "valeur": "+20"
+        },
+        {
+         "libelle": "Votre excommunication",
+         "ton": "bon",
+         "valeur": "est levée"
+        }
+       ],
+       "phrase": null,
+       "titre": "Faire pénitence"
+      },
+      "engage": true,
+      "icone": "Empire/cierge",
+      "intention": "{\"type\":\"faire_penitence\",\"maison\":\"grande-12\"}",
+      "libelle": "Faire pénitence",
+      "nom": "Votre pénitence",
+      "refus": null,
+      "vers": null
+     }
+    ],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Votre clergé s'est plaint de vous"
+      },
+      "cases": [],
+      "choisie": false,
+      "cle": "cause",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Empire/cierge",
+      "nom": "Votre clergé s'est plaint de vous",
+      "part": null,
+      "place": null,
+      "ton": "mauvais",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Les autres princes"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−20",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "princes",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Diplomatie/opinion",
+      "nom": "Les autres princes",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Vos vassaux"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−10",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "vassaux",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/sceau_cire",
+      "nom": "Vos vassaux",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Votre clergé"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−30",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "clerge",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Etat/clerge",
+      "nom": "Votre clergé",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Ont une raison de vous attaquer"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "13 pays",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "raison",
+      "ecu": null,
+      "gestes": [],
+      "icone": "AlertesEtOrdres/defi",
+      "nom": "Ont une raison de vous attaquer",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "titre": "Excommunication",
+    "vide": null
+   },
+   {
+    "droite": "jusqu'au 31 mai 1400",
+    "forme": "liste",
+    "gestes": [
+     {
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "S'il élit, votre clergé",
+         "ton": "bon",
+         "valeur": "+10"
+        },
+        {
+         "libelle": "S'il élit, votre pape",
+         "ton": "normal",
+         "valeur": "est le sien"
+        }
+       ],
+       "phrase": null,
+       "titre": "Suivre le concile"
+      },
+      "engage": false,
+      "icone": "Missions/eglise",
+      "intention": "{\"type\":\"repondre_au_concile\",\"suit\":true,\"maison\":\"grande-12\"}",
+      "libelle": "Suivre le concile",
+      "nom": "Suivre le concile",
+      "refus": null,
+      "vers": null
+     },
+     {
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Votre pape",
+         "ton": "normal",
+         "valeur": "ne change pas"
+        }
+       ],
+       "phrase": null,
+       "titre": "Garder votre pape"
+      },
+      "engage": false,
+      "icone": "Empire/tiare",
+      "intention": "{\"type\":\"repondre_au_concile\",\"suit\":false,\"maison\":\"grande-12\"}",
+      "libelle": "Garder votre pape",
+      "nom": "Garder votre pape",
+      "refus": null,
+      "vers": null
+     }
+    ],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Habitants qui le suivent"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "2 %",
+        "ton": "normal"
+       },
+       {
+        "icone": null,
+        "texte": "sur 40 %",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "part",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Missions/eglise",
+      "nom": "Habitants qui le suivent",
+      "part": 0.0620664308120561,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Bourgogne"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/alliance",
+        "texte": "le suit",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "allie:grande-27",
+      "ecu": "puissance-40",
+      "gestes": [],
+      "icone": null,
+      "nom": "Bourgogne",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-27"
+      }
+     }
+    ],
+    "titre": "Le concile de Pise",
+    "vide": null
+   },
+   {
+    "droite": "pays qui le suivent",
+    "forme": "reglage",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Coûte",
+          "ton": "normal",
+          "valeur": "20 points de Sceau"
+         },
+         {
+          "libelle": "Votre clergé",
+          "ton": "mauvais",
+          "valeur": "−15"
+         },
+         {
+          "libelle": "S'efface en",
+          "ton": "normal",
+          "valeur": "5 ans"
+         },
+         {
+          "libelle": "Opinion des alliés et des voisins",
+          "ton": "bon",
+          "valeur": "+20"
+         },
+         {
+          "libelle": "Votre excommunication",
+          "ton": "bon",
+          "valeur": "est levée"
+         }
+        ],
+        "phrase": null,
+        "titre": "Le pape de Rome"
+       },
+       "engage": true,
+       "icone": "Empire/tiare",
+       "intention": "{\"type\":\"reconnaitre_un_pape\",\"pape\":\"rome\",\"maison\":\"grande-12\"}",
+       "libelle": null,
+       "nom": "Le pape de Rome reconnu",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Coûte",
+         "ton": "normal",
+         "valeur": "20 points de Sceau"
+        },
+        {
+         "libelle": "Votre clergé",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
+         "libelle": "S'efface en",
+         "ton": "normal",
+         "valeur": "5 ans"
+        },
+        {
+         "libelle": "Opinion des alliés et des voisins",
+         "ton": "bon",
+         "valeur": "+20"
+        },
+        {
+         "libelle": "Votre excommunication",
+         "ton": "bon",
+         "valeur": "est levée"
+        }
+       ],
+       "phrase": null,
+       "titre": "Le pape de Rome"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "+20",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "63 pays",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "rome",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Empire/tiare",
+      "nom": "Le pape de Rome",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Pays qui le suivent",
+         "ton": "normal",
+         "valeur": "14"
+        }
+       ],
+       "phrase": null,
+       "titre": "Le pape d'Avignon"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "14 pays",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": true,
+      "cle": "avignon",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Empire/tiare",
+      "nom": "Le pape d'Avignon",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Coûte",
+          "ton": "normal",
+          "valeur": "20 points de Sceau"
+         },
+         {
+          "libelle": "Votre clergé",
+          "ton": "mauvais",
+          "valeur": "−15"
+         },
+         {
+          "libelle": "S'efface en",
+          "ton": "normal",
+          "valeur": "5 ans"
+         },
+         {
+          "libelle": "Opinion des alliés et des voisins",
+          "ton": "bon",
+          "valeur": "+60"
+         },
+         {
+          "libelle": "Impôt",
+          "ton": "bon",
+          "valeur": "+5 %"
+         },
+         {
+          "libelle": "Votre clergé, tant que cela dure",
+          "ton": "mauvais",
+          "valeur": "−15"
+         },
+         {
+          "libelle": "Votre excommunication",
+          "ton": "bon",
+          "valeur": "est levée"
+         }
+        ],
+        "phrase": null,
+        "titre": "Aucun pape"
+       },
+       "engage": true,
+       "icone": "Empire/tiare",
+       "intention": "{\"type\":\"reconnaitre_un_pape\",\"pape\":\"neutre\",\"maison\":\"grande-12\"}",
+       "libelle": null,
+       "nom": "Vous quittez votre pape",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Coûte",
+         "ton": "normal",
+         "valeur": "20 points de Sceau"
+        },
+        {
+         "libelle": "Votre clergé",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
+         "libelle": "S'efface en",
+         "ton": "normal",
+         "valeur": "5 ans"
+        },
+        {
+         "libelle": "Opinion des alliés et des voisins",
+         "ton": "bon",
+         "valeur": "+60"
+        },
+        {
+         "libelle": "Impôt",
+         "ton": "bon",
+         "valeur": "+5 %"
+        },
+        {
+         "libelle": "Votre clergé, tant que cela dure",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
+         "libelle": "Votre excommunication",
+         "ton": "bon",
+         "valeur": "est levée"
+        }
+       ],
+       "phrase": null,
+       "titre": "Aucun pape"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "+60",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "7 pays",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "neutre",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/croix",
+      "nom": "Aucun pape",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     }
+    ],
+    "titre": "Votre pape",
+    "vide": null
+   },
+   {
+    "droite": "leur pape · leur opinion",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Son pape",
+         "ton": "normal",
+         "valeur": "aucun"
+        },
+        {
+         "libelle": "Dans son opinion de vous",
+         "ton": "sourd",
+         "valeur": "0"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bourgogne"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/alliance",
+        "texte": null,
+        "ton": "normal"
+       },
+       {
+        "icone": null,
+        "texte": "aucun",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "eux:grande-27",
+      "ecu": "puissance-40",
+      "gestes": [],
+      "icone": null,
+      "nom": "Bourgogne",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-27"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Son pape",
+         "ton": "normal",
+         "valeur": "aucun"
+        },
+        {
+         "libelle": "Dans son opinion de vous",
+         "ton": "sourd",
+         "valeur": "0"
+        }
+       ],
+       "phrase": null,
+       "titre": "France"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "aucun",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "eux:grande-3",
+      "ecu": "puissance-3",
+      "gestes": [],
+      "icone": null,
+      "nom": "France",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-3"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Son pape",
+         "ton": "normal",
+         "valeur": "Rome"
+        },
+        {
+         "libelle": "Dans son opinion de vous",
+         "ton": "mauvais",
+         "valeur": "−10"
+        }
+       ],
+       "phrase": null,
+       "titre": "Milan"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "Rome",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−10",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "eux:grande-10",
+      "ecu": "puissance-14",
+      "gestes": [],
+      "icone": null,
+      "nom": "Milan",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-10"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Son pape",
+         "ton": "normal",
+         "valeur": "Rome"
+        },
+        {
+         "libelle": "Dans son opinion de vous",
+         "ton": "mauvais",
+         "valeur": "−10"
+        }
+       ],
+       "phrase": null,
+       "titre": "Autriche"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "Rome",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−10",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "eux:grande-30",
+      "ecu": "puissance-50",
+      "gestes": [],
+      "icone": null,
+      "nom": "Autriche",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-30"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Son pape",
+         "ton": "normal",
+         "valeur": "Avignon"
+        },
+        {
+         "libelle": "Dans son opinion de vous",
+         "ton": "sourd",
+         "valeur": "0"
+        }
+       ],
+       "phrase": null,
+       "titre": "Anjou"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "Avignon",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "eux:grande-33",
+      "ecu": "puissance-44",
+      "gestes": [],
+      "icone": null,
+      "nom": "Anjou",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-33"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Son pape",
+         "ton": "normal",
+         "valeur": "Avignon"
+        },
+        {
+         "libelle": "Dans son opinion de vous",
+         "ton": "sourd",
+         "valeur": "0"
+        }
+       ],
+       "phrase": null,
+       "titre": "Orléans"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "Avignon",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "eux:grande-32",
+      "ecu": "puissance-43",
+      "gestes": [],
+      "icone": null,
+      "nom": "Orléans",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-32"
+      }
+     }
+    ],
+    "titre": "Vos alliés et vos voisins",
+    "vide": null
+   }
+  ],
+  "sujet": null,
+  "tick": 60,
+  "titre": "L'Église"
+ },
+ "page_empire": {
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 61
+  },
+  "ecu": null,
+  "icone": "Missions/empereur",
+  "maison": "grande-12",
+  "page": "empire",
+  "sections": [
+   {
+    "droite": null,
+    "forme": "mesure",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom par mois",
+         "ton": "sourd",
+         "valeur": "0"
+        },
+        {
+         "libelle": "Vos vassaux vous estiment",
+         "ton": "sourd",
+         "valeur": "0"
+        }
+       ],
+       "phrase": null,
+       "titre": "Comte"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "votre titre",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "titre",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/couronne",
+      "nom": "Comte",
+      "part": null,
+      "place": null,
+      "ton": "titre",
+      "vers": null
+     }
+    ],
+    "titre": null,
+    "vide": null
+   },
+   {
+    "droite": null,
+    "forme": "liste",
+    "gestes": [
+     {
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Coûte",
+         "ton": "normal",
+         "valeur": "40 points de Sceau"
+        },
+        {
+         "libelle": "À qui l'accorde",
+         "ton": "normal",
+         "valeur": "26 634 florins"
+        },
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Droit",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Renom par mois",
+         "ton": "bon",
+         "valeur": "+0,15"
+        },
+        {
+         "libelle": "Opinion des voisins dépassés",
+         "ton": "mauvais",
+         "valeur": "−8"
+        }
+       ],
+       "phrase": null,
+       "titre": "Devenir duc"
+      },
+      "engage": true,
+      "icone": "Cabinet/couronne",
+      "intention": "{\"type\":\"demander_un_titre\",\"titre\":\"duc\",\"maison\":\"grande-12\"}",
+      "libelle": "Devenir duc",
+      "nom": "Titre de duc demandé",
+      "refus": "le trône de l'Empire est vide",
+      "vers": null
+     }
+    ],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Vous avez",
+         "ton": "mauvais",
+         "valeur": "22"
+        },
+        {
+         "libelle": "Il faut",
+         "ton": "normal",
+         "valeur": "25"
+        }
+       ],
+       "phrase": null,
+       "titre": "Renom"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "22",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "sur 25",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "renom",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/renom",
+      "nom": "Renom",
+      "part": 0.88,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Vous avez",
+         "ton": "bon",
+         "valeur": "56"
+        },
+        {
+         "libelle": "Il faut",
+         "ton": "normal",
+         "valeur": "55"
+        }
+       ],
+       "phrase": null,
+       "titre": "Droit"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "56",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "sur 55",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "droit",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/droit",
+      "nom": "Droit",
+      "part": 1.0,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Vous avez",
+         "ton": "mauvais",
+         "valeur": "314 185"
+        },
+        {
+         "libelle": "Il faut",
+         "ton": "normal",
+         "valeur": "340 000"
+        }
+       ],
+       "phrase": null,
+       "titre": "Habitants"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "314 185",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "sur 340 000",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "habitants",
+      "ecu": null,
+      "gestes": [],
+      "icone": "ModesDeCarte/population",
+      "nom": "Habitants",
+      "part": 0.9240735294117647,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Vous avez",
+         "ton": "bon",
+         "valeur": "3"
+        },
+        {
+         "libelle": "Il faut",
+         "ton": "normal",
+         "valeur": "3"
+        }
+       ],
+       "phrase": null,
+       "titre": "Provinces"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "3",
+        "ton": "bon"
+       },
+       {
+        "icone": null,
+        "texte": "sur 3",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "provinces",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/terres",
+      "nom": "Provinces",
+      "part": 1.0,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Il en coûte"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/tresor",
+        "texte": "−26 634",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "BarreDuPays/sceau",
+        "texte": "−40",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "prix",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/ceder",
+      "nom": "Il en coûte",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Le trône de l'Empire est vide"
+      },
+      "cases": [],
+      "choisie": false,
+      "cle": "accorde",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/croix",
+      "nom": "Le trône de l'Empire est vide",
+      "part": null,
+      "place": null,
+      "ton": "mauvais",
+      "vers": null
+     }
+    ],
+    "titre": "Devenir duc",
+    "vide": null
+   },
+   {
+    "droite": null,
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Le trône est vide"
+      },
+      "cases": [],
+      "choisie": false,
+      "cle": "vide",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Missions/empereur",
+      "nom": "Le trône est vide",
+      "part": null,
+      "place": null,
+      "ton": "attention",
+      "vers": null
+     }
+    ],
+    "titre": "L'empereur",
+    "vide": null
+   },
+   {
+    "droite": "vote le 11 avril 1400",
+    "forme": "liste",
+    "gestes": [
+     {
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Coûte",
+         "ton": "normal",
+         "valeur": "15 points de Sceau"
+        },
+        {
+         "libelle": "Il en faut",
+         "ton": "normal",
+         "valeur": "4"
+        },
+        {
+         "libelle": "Élu, votre Renom par mois",
+         "ton": "bon",
+         "valeur": "+0,4"
+        },
+        {
+         "libelle": "Élu, votre Sceau par mois",
+         "ton": "bon",
+         "valeur": "+2"
+        }
+       ],
+       "phrase": null,
+       "titre": "Vous présenter à l'Empire"
+      },
+      "engage": true,
+      "icone": "Missions/empereur",
+      "intention": "{\"type\":\"se_presenter\",\"maison\":\"grande-12\"}",
+      "libelle": "Vous présenter",
+      "nom": "Vous vous présentez à l'Empire",
+      "refus": "les électeurs ne veulent qu'un duc ou un roi",
+      "vers": null
+     }
+    ],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Voteraient pour lui",
+         "ton": "normal",
+         "valeur": "Archevêché de Mayence"
+        },
+        {
+         "libelle": "Voteraient pour lui",
+         "ton": "normal",
+         "valeur": "Archevêché de Cologne"
+        },
+        {
+         "libelle": "Voteraient pour lui",
+         "ton": "normal",
+         "valeur": "Palatinat"
+        },
+        {
+         "libelle": "Voteraient pour lui",
+         "ton": "normal",
+         "valeur": "Brandebourg"
+        },
+        {
+         "libelle": "Voteraient pour lui",
+         "ton": "normal",
+         "valeur": "Bohême"
+        },
+        {
+         "libelle": "Il en faut",
+         "ton": "normal",
+         "valeur": "4"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−22"
+        }
+       ],
+       "phrase": null,
+       "titre": "Palatinat"
+      },
+      "cases": [
+       {
+        "icone": "Empire/voix",
+        "texte": "5 voix",
+        "ton": "bon"
+       }
+      ],
+      "choisie": false,
+      "cle": "candidat:grande-29",
+      "ecu": "puissance-52",
+      "gestes": [
+       {
+        "bulle": {
+         "lignes": [
+          {
+           "libelle": "Coûte",
+           "ton": "normal",
+           "valeur": "10 points de Sceau"
+          },
+          {
+           "libelle": "Pèse chez les électeurs",
+           "ton": "bon",
+           "valeur": "+3"
+          },
+          {
+           "libelle": "S'il est élu, son opinion de vous",
+           "ton": "bon",
+           "valeur": "+20"
+          }
+         ],
+         "phrase": null,
+         "titre": "Soutenir le Palatinat"
+        },
+        "engage": false,
+        "icone": "Empire/voix",
+        "intention": "{\"type\":\"soutenir_un_candidat\",\"candidat\":\"grande-29\",\"maison\":\"grande-12\"}",
+        "libelle": null,
+        "nom": "Soutien au Palatinat",
+        "refus": null,
+        "vers": null
+       }
+      ],
+      "icone": null,
+      "nom": "Palatinat",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-29"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Voteraient pour lui",
+         "ton": "normal",
+         "valeur": "Archevêché de Trèves"
+        },
+        {
+         "libelle": "Voteraient pour lui",
+         "ton": "normal",
+         "valeur": "Saxe"
+        },
+        {
+         "libelle": "Il en faut",
+         "ton": "normal",
+         "valeur": "4"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−22"
+        }
+       ],
+       "phrase": null,
+       "titre": "Saxe"
+      },
+      "cases": [
+       {
+        "icone": "Empire/voix",
+        "texte": "2 voix",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "candidat:grande-39",
+      "ecu": "puissance-53",
+      "gestes": [
+       {
+        "bulle": {
+         "lignes": [
+          {
+           "libelle": "Coûte",
+           "ton": "normal",
+           "valeur": "10 points de Sceau"
+          },
+          {
+           "libelle": "Pèse chez les électeurs",
+           "ton": "bon",
+           "valeur": "+3"
+          },
+          {
+           "libelle": "S'il est élu, son opinion de vous",
+           "ton": "bon",
+           "valeur": "+20"
+          }
+         ],
+         "phrase": null,
+         "titre": "Soutenir la Saxe"
+        },
+        "engage": false,
+        "icone": "Empire/voix",
+        "intention": "{\"type\":\"soutenir_un_candidat\",\"candidat\":\"grande-39\",\"maison\":\"grande-12\"}",
+        "libelle": null,
+        "nom": "Soutien à la Saxe",
+        "refus": null,
+        "vers": null
+       }
+      ],
+      "icone": null,
+      "nom": "Saxe",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-39"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Il en faut",
+         "ton": "normal",
+         "valeur": "4"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−22"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bavière"
+      },
+      "cases": [
+       {
+        "icone": "Empire/voix",
+        "texte": "0 voix",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "candidat:grande-38",
+      "ecu": "puissance-51",
+      "gestes": [
+       {
+        "bulle": {
+         "lignes": [
+          {
+           "libelle": "Coûte",
+           "ton": "normal",
+           "valeur": "10 points de Sceau"
+          },
+          {
+           "libelle": "Pèse chez les électeurs",
+           "ton": "bon",
+           "valeur": "+3"
+          },
+          {
+           "libelle": "S'il est élu, son opinion de vous",
+           "ton": "bon",
+           "valeur": "+20"
+          }
+         ],
+         "phrase": null,
+         "titre": "Soutenir la Bavière"
+        },
+        "engage": false,
+        "icone": "Empire/voix",
+        "intention": "{\"type\":\"soutenir_un_candidat\",\"candidat\":\"grande-38\",\"maison\":\"grande-12\"}",
+        "libelle": null,
+        "nom": "Soutien à la Bavière",
+        "refus": null,
+        "vers": null
+       }
+      ],
+      "icone": null,
+      "nom": "Bavière",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-38"
+      }
+     }
+    ],
+    "titre": "L'élection",
+    "vide": "Nul ne s'est présenté."
+   },
+   {
+    "droite": "vous estime",
+    "forme": "liste",
+    "gestes": [],
+    "rangees": [
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Ce que chacun pèse pour lui",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Palatinat",
+         "ton": "bon",
+         "valeur": "+8"
+        },
+        {
+         "libelle": "Saxe",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Bavière",
+         "ton": "mauvais",
+         "valeur": "−22"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−22"
+        }
+       ],
+       "phrase": null,
+       "titre": "Archevêché de Mayence"
+      },
+      "cases": [
+       {
+        "icone": "Empire/voix",
+        "texte": "Palatinat",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−22",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "electeur:institution-71",
+      "ecu": "puissance-71",
+      "gestes": [],
+      "icone": null,
+      "nom": "Archevêché de Mayence",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "institution-71"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Ce que chacun pèse pour lui",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Palatinat",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Saxe",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Bavière",
+         "ton": "mauvais",
+         "valeur": "−25"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−22"
+        }
+       ],
+       "phrase": null,
+       "titre": "Archevêché de Cologne"
+      },
+      "cases": [
+       {
+        "icone": "Empire/voix",
+        "texte": "Palatinat",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−22",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "electeur:institution-70",
+      "ecu": "puissance-70",
+      "gestes": [],
+      "icone": null,
+      "nom": "Archevêché de Cologne",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "institution-70"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Ce que chacun pèse pour lui",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Palatinat",
+         "ton": "sourd",
+         "valeur": "0"
+        },
+        {
+         "libelle": "Saxe",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Bavière",
+         "ton": "mauvais",
+         "valeur": "−25"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−22"
+        }
+       ],
+       "phrase": null,
+       "titre": "Archevêché de Trèves"
+      },
+      "cases": [
+       {
+        "icone": "Empire/voix",
+        "texte": "Saxe",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−22",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "electeur:institution-11",
+      "ecu": "puissance-11",
+      "gestes": [],
+      "icone": null,
+      "nom": "Archevêché de Trèves",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "institution-11"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Ce que chacun pèse pour lui",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Palatinat",
+         "ton": "bon",
+         "valeur": "+80"
+        },
+        {
+         "libelle": "Saxe",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Bavière",
+         "ton": "mauvais",
+         "valeur": "−44"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−22"
+        }
+       ],
+       "phrase": null,
+       "titre": "Palatinat"
+      },
+      "cases": [
+       {
+        "icone": "Empire/voix",
+        "texte": "Palatinat",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−22",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "electeur:grande-29",
+      "ecu": "puissance-52",
+      "gestes": [],
+      "icone": null,
+      "nom": "Palatinat",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-29"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Ce que chacun pèse pour lui",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Palatinat",
+         "ton": "bon",
+         "valeur": "+12"
+        },
+        {
+         "libelle": "Saxe",
+         "ton": "bon",
+         "valeur": "+60"
+        },
+        {
+         "libelle": "Bavière",
+         "ton": "mauvais",
+         "valeur": "−31"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−22"
+        }
+       ],
+       "phrase": null,
+       "titre": "Saxe"
+      },
+      "cases": [
+       {
+        "icone": "Empire/voix",
+        "texte": "Saxe",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−22",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "electeur:grande-39",
+      "ecu": "puissance-53",
+      "gestes": [],
+      "icone": null,
+      "nom": "Saxe",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-39"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Ce que chacun pèse pour lui",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Palatinat",
+         "ton": "bon",
+         "valeur": "+25"
+        },
+        {
+         "libelle": "Saxe",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Bavière",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−22"
+        }
+       ],
+       "phrase": null,
+       "titre": "Brandebourg"
+      },
+      "cases": [
+       {
+        "icone": "Empire/voix",
+        "texte": "Palatinat",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−22",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "electeur:grande-42",
+      "ecu": "puissance-56",
+      "gestes": [],
+      "icone": null,
+      "nom": "Brandebourg",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-42"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Ce que chacun pèse pour lui",
+         "ton": "titre",
+         "valeur": null
+        },
+        {
+         "libelle": "Palatinat",
+         "ton": "bon",
+         "valeur": "+10"
+        },
+        {
+         "libelle": "Saxe",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Bavière",
+         "ton": "mauvais",
+         "valeur": "−30"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−22"
+        }
+       ],
+       "phrase": null,
+       "titre": "Bohême"
+      },
+      "cases": [
+       {
+        "icone": "Empire/voix",
+        "texte": "Palatinat",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−22",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "electeur:grande-9",
+      "ecu": "puissance-10",
+      "gestes": [],
+      "icone": null,
+      "nom": "Bohême",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-9"
+      }
+     }
+    ],
+    "titre": "Les électeurs",
+    "vide": null
+   }
+  ],
+  "sujet": null,
+  "tick": 60,
+  "titre": "L'Empire"
+ },
  "page_famille": {
   "date": {
    "annee": 1400,
@@ -10728,7 +13486,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−22"
+         "valeur": "−52"
         },
         {
          "libelle": "Sa cour est gardée",
@@ -10747,7 +13505,7 @@
        },
        {
         "icone": null,
-        "texte": "−22",
+        "texte": "−52",
         "ton": "mauvais"
        },
        {
@@ -10778,7 +13536,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−72"
+         "valeur": "−100"
         },
         {
          "libelle": "Sa cour est gardée",
@@ -10792,7 +13550,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "−72",
+        "texte": "−100",
         "ton": "mauvais"
        },
        {
@@ -10823,7 +13581,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−47"
+         "valeur": "−67"
         },
         {
          "libelle": "Sa cour est gardée",
@@ -10837,7 +13595,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "−47",
+        "texte": "−67",
         "ton": "mauvais"
        },
        {
@@ -10913,7 +13671,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−63"
+         "valeur": "−93"
         },
         {
          "libelle": "Sa cour est gardée",
@@ -10927,7 +13685,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "−63",
+        "texte": "−93",
         "ton": "mauvais"
        },
        {
@@ -10958,7 +13716,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−57"
+         "valeur": "−77"
         },
         {
          "libelle": "Sa cour est gardée",
@@ -10972,7 +13730,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "−57",
+        "texte": "−77",
         "ton": "mauvais"
        },
        {
@@ -11003,7 +13761,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−57"
+         "valeur": "−77"
         },
         {
          "libelle": "Sa cour est gardée",
@@ -11017,7 +13775,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "−57",
+        "texte": "−77",
         "ton": "mauvais"
        },
        {
@@ -11048,52 +13806,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−27"
-        },
-        {
-         "libelle": "Sa cour est gardée",
-         "ton": "normal",
-         "valeur": "2 sur 10"
-        }
-       ],
-       "phrase": null,
-       "titre": "Comté de Genève"
-      },
-      "cases": [
-       {
-        "icone": null,
-        "texte": "−27",
-        "ton": "mauvais"
-       },
-       {
-        "icone": "Cabinet/oeil",
-        "texte": "2",
-        "ton": "titre"
-       }
-      ],
-      "choisie": false,
-      "cle": "ou:grande-71",
-      "ecu": "puissance-100",
-      "gestes": [],
-      "icone": null,
-      "nom": "Comté de Genève",
-      "part": null,
-      "place": null,
-      "ton": "normal",
-      "vers": {
-       "ou": "page",
-       "quoi": "intriguer",
-       "sujet": "grande-71"
-      }
-     },
-     {
-      "agir": null,
-      "bulle": {
-       "lignes": [
-        {
-         "libelle": "Vous estime",
-         "ton": "mauvais",
-         "valeur": "−25"
+         "valeur": "−55"
         },
         {
          "libelle": "Sa cour est gardée",
@@ -11107,7 +13820,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "−25",
+        "texte": "−55",
         "ton": "mauvais"
        },
        {
@@ -11138,7 +13851,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−17"
+         "valeur": "−47"
         },
         {
          "libelle": "Sa cour est gardée",
@@ -11152,7 +13865,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "−17",
+        "texte": "−47",
         "ton": "mauvais"
        },
        {
@@ -11174,6 +13887,51 @@
        "ou": "page",
        "quoi": "intriguer",
        "sujet": "institution-12"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−47"
+        },
+        {
+         "libelle": "Sa cour est gardée",
+         "ton": "normal",
+         "valeur": "2 sur 10"
+        }
+       ],
+       "phrase": null,
+       "titre": "Comté de Genève"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−47",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "Cabinet/oeil",
+        "texte": "2",
+        "ton": "titre"
+       }
+      ],
+      "choisie": false,
+      "cle": "ou:grande-71",
+      "ecu": "puissance-100",
+      "gestes": [],
+      "icone": null,
+      "nom": "Comté de Genève",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "intriguer",
+       "sujet": "grande-71"
       }
      }
     ],
@@ -11429,8 +14187,8 @@
       "cases": [
        {
         "icone": null,
-        "texte": "3 sur 24",
-        "ton": "bon"
+        "texte": "0 sur 24",
+        "ton": "sourd"
        }
       ],
       "choisie": false,
@@ -11957,7 +14715,7 @@
       "cases": [
        {
         "icone": "Diplomatie/opinion",
-        "texte": "−19",
+        "texte": "−14",
         "ton": "mauvais"
        },
        {
@@ -12112,7 +14870,7 @@
       "cases": [
        {
         "icone": "Diplomatie/opinion",
-        "texte": "−15",
+        "texte": "−10",
         "ton": "mauvais"
        },
        {
@@ -12267,7 +15025,7 @@
       "cases": [
        {
         "icone": "Diplomatie/opinion",
-        "texte": "−15",
+        "texte": "−10",
         "ton": "mauvais"
        },
        {
@@ -12410,7 +15168,7 @@
        "intention": "{\"type\":\"donner_une_loi\",\"maison\":\"grande-12\",\"loi\":\"chatelains\"}",
        "libelle": null,
        "nom": "Loi : officiers du prince",
-       "refus": "vos villes, mécontentes, s'y opposent",
+       "refus": "vos seigneurs, mécontents, s'y opposent",
        "vers": null
       },
       "bulle": {
@@ -12535,7 +15293,7 @@
        "intention": "{\"type\":\"donner_une_loi\",\"maison\":\"grande-12\",\"loi\":\"villes_franches\"}",
        "libelle": null,
        "nom": "Loi : villes franches",
-       "refus": null,
+       "refus": "vos seigneurs, mécontents, s'y opposent",
        "vers": null
       },
       "bulle": {
@@ -12660,7 +15418,7 @@
        "intention": "{\"type\":\"donner_une_loi\",\"maison\":\"grande-12\",\"loi\":\"mesures\"}",
        "libelle": null,
        "nom": "Loi : poids et mesures",
-       "refus": "pas assez de points de Plume : 180 points demandés, 162,4 points disponibles",
+       "refus": "vos seigneurs, mécontents, s'y opposent",
        "vers": null
       },
       "bulle": {
@@ -12879,7 +15637,7 @@
        "intention": "{\"type\":\"donner_une_loi\",\"maison\":\"grande-12\",\"loi\":\"juges\"}",
        "libelle": null,
        "nom": "Loi : juges du prince",
-       "refus": null,
+       "refus": "vos seigneurs, mécontents, s'y opposent",
        "vers": null
       },
       "bulle": {
@@ -13378,7 +16136,7 @@
        "intention": "{\"type\":\"donner_une_loi\",\"maison\":\"grande-12\",\"loi\":\"montres\"}",
        "libelle": null,
        "nom": "Loi : montres d'armes",
-       "refus": "pas assez de points d'Épée : 80 points demandés, 18,5 points disponibles",
+       "refus": "vos seigneurs, mécontents, s'y opposent",
        "vers": null
       },
       "bulle": {
@@ -14428,12 +17186,12 @@
          {
           "libelle": "Opinion de la France",
           "ton": "mauvais",
-          "valeur": "−47 sur 40"
+          "valeur": "−67 sur 40"
          },
          {
           "libelle": "Opinion de la Bourgogne",
           "ton": "mauvais",
-          "valeur": "−17 sur 40"
+          "valeur": "−37 sur 40"
          },
          {
           "libelle": "Récompense",
@@ -14467,12 +17225,12 @@
         {
          "libelle": "Opinion de la France",
          "ton": "mauvais",
-         "valeur": "−47 sur 40"
+         "valeur": "−67 sur 40"
         },
         {
          "libelle": "Opinion de la Bourgogne",
          "ton": "mauvais",
-         "valeur": "−17 sur 40"
+         "valeur": "−37 sur 40"
         },
         {
          "libelle": "Récompense",
@@ -14518,7 +17276,7 @@
          {
           "libelle": "Opinion des États de l'Église",
           "ton": "mauvais",
-          "valeur": "3 sur 40"
+          "valeur": "−27 sur 40"
          },
          {
           "libelle": "Droit",
@@ -14557,7 +17315,7 @@
         {
          "libelle": "Opinion des États de l'Église",
          "ton": "mauvais",
-         "valeur": "3 sur 40"
+         "valeur": "−27 sur 40"
         },
         {
          "libelle": "Droit",
@@ -14590,7 +17348,7 @@
       "gestes": [],
       "icone": "Missions/eglise",
       "nom": "Protecteur de l'Église",
-      "part": 0.5079166666666667,
+      "part": 0.4666666666666667,
       "place": {
        "apres": [
         "voisins"
@@ -14661,7 +17419,7 @@
          {
           "libelle": "Opinion de la Bohême",
           "ton": "mauvais",
-          "valeur": "8 sur 30"
+          "valeur": "−22 sur 30"
          },
          {
           "libelle": "Droit",
@@ -14700,7 +17458,7 @@
         {
          "libelle": "Opinion de la Bohême",
          "ton": "mauvais",
-         "valeur": "8 sur 30"
+         "valeur": "−22 sur 30"
         },
         {
          "libelle": "Droit",
@@ -14733,7 +17491,7 @@
       "gestes": [],
       "icone": "Missions/empereur",
       "nom": "L'amitié de l'empereur",
-      "part": 0.6383333333333333,
+      "part": 0.5,
       "place": {
        "apres": [
         "geneve"
@@ -15538,6 +18296,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Votre excommunication",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
          "libelle": "Chambre des comptes",
          "ton": "mauvais",
          "valeur": "−5"
@@ -15590,7 +18353,7 @@
         {
          "libelle": "En tout",
          "ton": "mauvais",
-         "valeur": "−21"
+         "valeur": "−31"
         },
         {
          "libelle": "Fidèle, dès +25",
@@ -15639,7 +18402,7 @@
       "cases": [
        {
         "icone": "Diplomatie/opinion",
-        "texte": "−21",
+        "texte": "−31",
         "ton": "mauvais"
        }
       ],
@@ -15648,10 +18411,10 @@
       "ecu": null,
       "gestes": [],
       "icone": "Etat/noblesse",
-      "nom": "Tranquille",
+      "nom": "Mécontente",
       "part": null,
       "place": null,
-      "ton": "normal",
+      "ton": "mauvais",
       "vers": {
        "ou": "page",
        "quoi": "vassaux",
@@ -16362,6 +19125,11 @@
          "valeur": "+2"
         },
         {
+         "libelle": "Votre excommunication",
+         "ton": "mauvais",
+         "valeur": "−30"
+        },
+        {
          "libelle": "Votre caractère : lettré",
          "ton": "bon",
          "valeur": "+10"
@@ -16379,7 +19147,7 @@
         {
          "libelle": "En tout",
          "ton": "bon",
-         "valeur": "+32"
+         "valeur": "+2"
         },
         {
          "libelle": "Fidèle, dès +25",
@@ -16443,7 +19211,7 @@
        },
        {
         "icone": "Diplomatie/opinion",
-        "texte": "+32",
+        "texte": "+2",
         "ton": "bon"
        }
       ],
@@ -16452,10 +19220,10 @@
       "ecu": null,
       "gestes": [],
       "icone": "Etat/clerge",
-      "nom": "Fidèle",
+      "nom": "Tranquille",
       "part": null,
       "place": null,
-      "ton": "bon",
+      "ton": "normal",
       "vers": null
      },
      {
@@ -16777,7 +19545,7 @@
         {
          "libelle": "Opinion",
          "ton": "mauvais",
-         "valeur": "−13"
+         "valeur": "−31"
         },
         {
          "libelle": "Forces",
@@ -16802,7 +19570,7 @@
         {
          "libelle": "Total",
          "ton": "mauvais",
-         "valeur": "−108"
+         "valeur": "−126"
         },
         {
          "libelle": "Coûte",
@@ -16949,7 +19717,7 @@
       "ecu": null,
       "gestes": [],
       "icone": "Diplomatie/opinion",
-      "nom": "−22",
+      "nom": "−52",
       "part": null,
       "place": null,
       "ton": "mauvais",
@@ -17009,6 +19777,56 @@
       "gestes": [],
       "icone": null,
       "nom": "Renom",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Un autre pape"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−10",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "raison:autre_obedience",
+      "ecu": null,
+      "gestes": [],
+      "icone": null,
+      "nom": "Un autre pape",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Excommunié"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−20",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "raison:excommunie",
+      "ecu": null,
+      "gestes": [],
+      "icone": null,
+      "nom": "Excommunié",
       "part": null,
       "place": null,
       "ton": "normal",
@@ -17156,7 +19974,7 @@
         {
          "libelle": "Son opinion de vous",
          "ton": "sourd",
-         "valeur": "+9 %"
+         "valeur": "+21 %"
         },
         {
          "libelle": "Rien ne le presse",
@@ -17166,7 +19984,7 @@
         {
          "libelle": "Prix",
          "ton": "titre",
-         "valeur": "13 000 florins"
+         "valeur": "14 000 florins"
         }
        ],
        "phrase": null,
@@ -17175,7 +19993,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "13 000",
+        "texte": "14 000",
         "ton": "sourd"
        }
       ],
@@ -17199,7 +20017,7 @@
           {
            "libelle": "Son opinion de vous",
            "ton": "sourd",
-           "valeur": "+9 %"
+           "valeur": "+21 %"
           },
           {
            "libelle": "Rien ne le presse",
@@ -17209,7 +20027,7 @@
           {
            "libelle": "Prix",
            "ton": "titre",
-           "valeur": "13 000 florins"
+           "valeur": "14 000 florins"
           }
          ],
          "phrase": null,
@@ -17239,7 +20057,7 @@
           {
            "libelle": "Son opinion de vous",
            "ton": "sourd",
-           "valeur": "+9 %"
+           "valeur": "+21 %"
           },
           {
            "libelle": "Rien ne le presse",
@@ -17249,7 +20067,7 @@
           {
            "libelle": "Prix",
            "ton": "titre",
-           "valeur": "8 600 florins"
+           "valeur": "9 200 florins"
           }
          ],
          "phrase": null,
@@ -17301,7 +20119,7 @@
         {
          "libelle": "Son opinion de vous",
          "ton": "sourd",
-         "valeur": "−4 %"
+         "valeur": "−10 %"
         },
         {
          "libelle": "Terre disputée avec",
@@ -17311,7 +20129,7 @@
         {
          "libelle": "Prix",
          "ton": "titre",
-         "valeur": "17 000 florins"
+         "valeur": "16 000 florins"
         }
        ],
        "phrase": null,
@@ -17320,7 +20138,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "17 000",
+        "texte": "16 000",
         "ton": "titre"
        }
       ],
@@ -17344,7 +20162,7 @@
           {
            "libelle": "Son opinion de vous",
            "ton": "sourd",
-           "valeur": "−4 %"
+           "valeur": "−10 %"
           },
           {
            "libelle": "Terre disputée avec",
@@ -17354,7 +20172,7 @@
           {
            "libelle": "Prix",
            "ton": "titre",
-           "valeur": "17 000 florins"
+           "valeur": "16 000 florins"
           }
          ],
          "phrase": null,
@@ -17384,7 +20202,7 @@
           {
            "libelle": "Son opinion de vous",
            "ton": "sourd",
-           "valeur": "−4 %"
+           "valeur": "−10 %"
           },
           {
            "libelle": "Terre disputée avec",
@@ -17394,7 +20212,7 @@
           {
            "libelle": "Prix",
            "ton": "titre",
-           "valeur": "11 000 florins"
+           "valeur": "10 000 florins"
           }
          ],
          "phrase": null,
@@ -17558,6 +20376,61 @@
       "bulle": {
        "lignes": [],
        "phrase": null,
+       "titre": "Duc"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "son titre",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "titre",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Cabinet/couronne",
+      "nom": "Duc",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Le pape de Rome"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "son pape",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−10",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "pape",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Empire/tiare",
+      "nom": "Le pape de Rome",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
        "titre": "Bourgogne"
       },
       "cases": [
@@ -17650,6 +20523,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "Terre disputée",
          "ton": "mauvais",
          "valeur": "−15"
@@ -17662,7 +20540,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−47"
+         "valeur": "−67"
         }
        ],
        "phrase": null,
@@ -17676,7 +20554,7 @@
        },
        {
         "icone": null,
-        "texte": "−47",
+        "texte": "−67",
         "ton": "mauvais"
        },
        {
@@ -17715,6 +20593,16 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Un autre pape",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "Terre disputée",
          "ton": "mauvais",
          "valeur": "−15"
@@ -17727,7 +20615,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−22"
+         "valeur": "−52"
         }
        ],
        "phrase": null,
@@ -17736,7 +20624,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "−22",
+        "texte": "−52",
         "ton": "mauvais"
        },
        {
@@ -17775,9 +20663,19 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Un autre pape",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "Vous estime",
-         "ton": "bon",
-         "valeur": "+8"
+         "ton": "mauvais",
+         "valeur": "−22"
         }
        ],
        "phrase": null,
@@ -17786,8 +20684,8 @@
       "cases": [
        {
         "icone": null,
-        "texte": "+8",
-        "ton": "bon"
+        "texte": "−22",
+        "ton": "mauvais"
        },
        {
         "icone": null,
@@ -17830,6 +20728,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "En guerre",
          "ton": "mauvais",
          "valeur": "−60"
@@ -17837,7 +20740,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−17"
+         "valeur": "−37"
         }
        ],
        "phrase": null,
@@ -17851,7 +20754,7 @@
        },
        {
         "icone": null,
-        "texte": "−17",
+        "texte": "−37",
         "ton": "mauvais"
        },
        {
@@ -17885,6 +20788,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "En guerre",
          "ton": "mauvais",
          "valeur": "−60"
@@ -17892,7 +20800,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−57"
+         "valeur": "−77"
         }
        ],
        "phrase": null,
@@ -17901,7 +20809,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "−57",
+        "texte": "−77",
         "ton": "mauvais"
        },
        {
@@ -17935,6 +20843,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "En guerre",
          "ton": "mauvais",
          "valeur": "−60"
@@ -17942,7 +20855,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−57"
+         "valeur": "−77"
         }
        ],
        "phrase": null,
@@ -17951,12 +20864,12 @@
       "cases": [
        {
         "icone": null,
-        "texte": "−57",
+        "texte": "−77",
         "ton": "mauvais"
        },
        {
         "icone": null,
-        "texte": "3 218",
+        "texte": "3 657",
         "ton": "sourd"
        }
       ],
@@ -17985,6 +20898,16 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Un autre pape",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "Terre disputée",
          "ton": "mauvais",
          "valeur": "−15"
@@ -17997,7 +20920,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−72"
+         "valeur": "−100"
         }
        ],
        "phrase": null,
@@ -18006,7 +20929,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "−72",
+        "texte": "−100",
         "ton": "mauvais"
        },
        {
@@ -18045,6 +20968,16 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Un autre pape",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "Voisin plus fort",
          "ton": "mauvais",
          "valeur": "−11"
@@ -18057,7 +20990,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−17"
+         "valeur": "−47"
         }
        ],
        "phrase": null,
@@ -18066,7 +20999,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "−17",
+        "texte": "−47",
         "ton": "mauvais"
        },
        {
@@ -18100,6 +21033,16 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Un autre pape",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "Voisin plus fort",
          "ton": "mauvais",
          "valeur": "−16"
@@ -18117,7 +21060,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−63"
+         "valeur": "−93"
         }
        ],
        "phrase": null,
@@ -18131,7 +21074,7 @@
        },
        {
         "icone": null,
-        "texte": "−63",
+        "texte": "−93",
         "ton": "mauvais"
        },
        {
@@ -18163,6 +21106,11 @@
          "libelle": "Renom",
          "ton": "bon",
          "valeur": "+3"
+        },
+        {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
         },
         {
          "libelle": "Voisin plus fort",
@@ -18235,6 +21183,16 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Un autre pape",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "Voisin plus fort",
          "ton": "mauvais",
          "valeur": "−19"
@@ -18247,7 +21205,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−25"
+         "valeur": "−55"
         }
        ],
        "phrase": null,
@@ -18256,7 +21214,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "−25",
+        "texte": "−55",
         "ton": "mauvais"
        },
        {
@@ -18295,6 +21253,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "Voisin plus fort",
          "ton": "mauvais",
          "valeur": "−20"
@@ -18307,7 +21270,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−27"
+         "valeur": "−47"
         }
        ],
        "phrase": null,
@@ -18316,7 +21279,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "−27",
+        "texte": "−47",
         "ton": "mauvais"
        },
        {
@@ -18409,9 +21372,19 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Un autre pape",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "Vous estime",
-         "ton": "bon",
-         "valeur": "+3"
+         "ton": "mauvais",
+         "valeur": "−27"
         }
        ],
        "phrase": null,
@@ -18420,8 +21393,8 @@
       "cases": [
        {
         "icone": null,
-        "texte": "+3",
-        "ton": "bon"
+        "texte": "−27",
+        "ton": "mauvais"
        },
        {
         "icone": null,
@@ -18454,9 +21427,14 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "Vous estime",
-         "ton": "bon",
-         "valeur": "+3"
+         "ton": "mauvais",
+         "valeur": "−17"
         }
        ],
        "phrase": null,
@@ -18465,8 +21443,8 @@
       "cases": [
        {
         "icone": null,
-        "texte": "+3",
-        "ton": "bon"
+        "texte": "−17",
+        "ton": "mauvais"
        },
        {
         "icone": null,
@@ -18499,9 +21477,19 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Un autre pape",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "Vous estime",
-         "ton": "bon",
-         "valeur": "+3"
+         "ton": "mauvais",
+         "valeur": "−27"
         }
        ],
        "phrase": null,
@@ -18510,8 +21498,8 @@
       "cases": [
        {
         "icone": null,
-        "texte": "+3",
-        "ton": "bon"
+        "texte": "−27",
+        "ton": "mauvais"
        },
        {
         "icone": null,
@@ -18594,9 +21582,14 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "Vous estime",
-         "ton": "bon",
-         "valeur": "+3"
+         "ton": "mauvais",
+         "valeur": "−17"
         }
        ],
        "phrase": null,
@@ -18605,8 +21598,8 @@
       "cases": [
        {
         "icone": null,
-        "texte": "+3",
-        "ton": "bon"
+        "texte": "−17",
+        "ton": "mauvais"
        },
        {
         "icone": null,
@@ -18639,9 +21632,19 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Un autre pape",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "Vous estime",
-         "ton": "bon",
-         "valeur": "+3"
+         "ton": "mauvais",
+         "valeur": "−27"
         }
        ],
        "phrase": null,
@@ -18650,12 +21653,12 @@
       "cases": [
        {
         "icone": null,
-        "texte": "+3",
-        "ton": "bon"
+        "texte": "−27",
+        "ton": "mauvais"
        },
        {
         "icone": null,
-        "texte": "12 632",
+        "texte": "15 029",
         "ton": "sourd"
        }
       ],
@@ -18689,9 +21692,19 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Un autre pape",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "Vous estime",
-         "ton": "bon",
-         "valeur": "+8"
+         "ton": "mauvais",
+         "valeur": "−22"
         }
        ],
        "phrase": null,
@@ -18700,8 +21713,8 @@
       "cases": [
        {
         "icone": null,
-        "texte": "+8",
-        "ton": "bon"
+        "texte": "−22",
+        "ton": "mauvais"
        },
        {
         "icone": null,
@@ -18734,9 +21747,19 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Un autre pape",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "Vous estime",
-         "ton": "bon",
-         "valeur": "+3"
+         "ton": "mauvais",
+         "valeur": "−27"
         }
        ],
        "phrase": null,
@@ -18745,8 +21768,8 @@
       "cases": [
        {
         "icone": null,
-        "texte": "+3",
-        "ton": "bon"
+        "texte": "−27",
+        "ton": "mauvais"
        },
        {
         "icone": null,
@@ -18779,9 +21802,19 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Un autre pape",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "Vous estime",
-         "ton": "bon",
-         "valeur": "+3"
+         "ton": "mauvais",
+         "valeur": "−27"
         }
        ],
        "phrase": null,
@@ -18790,12 +21823,12 @@
       "cases": [
        {
         "icone": null,
-        "texte": "+3",
-        "ton": "bon"
+        "texte": "−27",
+        "ton": "mauvais"
        },
        {
         "icone": null,
-        "texte": "9 053",
+        "texte": "10 358",
         "ton": "sourd"
        }
       ],
@@ -18924,9 +21957,19 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Un autre pape",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "Vous estime",
-         "ton": "bon",
-         "valeur": "+3"
+         "ton": "mauvais",
+         "valeur": "−27"
         }
        ],
        "phrase": null,
@@ -18935,8 +21978,8 @@
       "cases": [
        {
         "icone": null,
-        "texte": "+3",
-        "ton": "bon"
+        "texte": "−27",
+        "ton": "mauvais"
        },
        {
         "icone": null,
@@ -18969,9 +22012,19 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Un autre pape",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "Vous estime",
-         "ton": "bon",
-         "valeur": "+3"
+         "ton": "mauvais",
+         "valeur": "−27"
         }
        ],
        "phrase": null,
@@ -18980,8 +22033,8 @@
       "cases": [
        {
         "icone": null,
-        "texte": "+3",
-        "ton": "bon"
+        "texte": "−27",
+        "ton": "mauvais"
        },
        {
         "icone": null,
@@ -19014,9 +22067,19 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Un autre pape",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "Vous estime",
-         "ton": "bon",
-         "valeur": "+3"
+         "ton": "mauvais",
+         "valeur": "−27"
         }
        ],
        "phrase": null,
@@ -19025,8 +22088,8 @@
       "cases": [
        {
         "icone": null,
-        "texte": "+3",
-        "ton": "bon"
+        "texte": "−27",
+        "ton": "mauvais"
        },
        {
         "icone": null,
@@ -19059,6 +22122,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "En guerre",
          "ton": "mauvais",
          "valeur": "−60"
@@ -19066,7 +22134,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−57"
+         "valeur": "−77"
         }
        ],
        "phrase": null,
@@ -19075,7 +22143,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "−57",
+        "texte": "−77",
         "ton": "mauvais"
        },
        {
@@ -19114,9 +22182,19 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Un autre pape",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "Vous estime",
-         "ton": "bon",
-         "valeur": "+8"
+         "ton": "mauvais",
+         "valeur": "−22"
         }
        ],
        "phrase": null,
@@ -19125,8 +22203,8 @@
       "cases": [
        {
         "icone": null,
-        "texte": "+8",
-        "ton": "bon"
+        "texte": "−22",
+        "ton": "mauvais"
        },
        {
         "icone": null,
@@ -19159,6 +22237,61 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Autre foi",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−12"
+        }
+       ],
+       "phrase": null,
+       "titre": "Zayyanides"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−12",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "5 582",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-24",
+      "ecu": "puissance-36",
+      "gestes": [],
+      "icone": null,
+      "nom": "Zayyanides",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-24"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "En guerre",
          "ton": "mauvais",
          "valeur": "−60"
@@ -19166,7 +22299,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−57"
+         "valeur": "−77"
         }
        ],
        "phrase": null,
@@ -19175,7 +22308,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "−57",
+        "texte": "−77",
         "ton": "mauvais"
        },
        {
@@ -19209,9 +22342,19 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Un autre pape",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "Vous estime",
-         "ton": "bon",
-         "valeur": "+3"
+         "ton": "mauvais",
+         "valeur": "−27"
         }
        ],
        "phrase": null,
@@ -19220,8 +22363,8 @@
       "cases": [
        {
         "icone": null,
-        "texte": "+3",
-        "ton": "bon"
+        "texte": "−27",
+        "ton": "mauvais"
        },
        {
         "icone": null,
@@ -19304,59 +22447,14 @@
          "valeur": "+3"
         },
         {
-         "libelle": "Autre foi",
+         "libelle": "Excommunié",
          "ton": "mauvais",
-         "valeur": "−15"
+         "valeur": "−20"
         },
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−12"
-        }
-       ],
-       "phrase": null,
-       "titre": "Zayyanides"
-      },
-      "cases": [
-       {
-        "icone": null,
-        "texte": "−12",
-        "ton": "mauvais"
-       },
-       {
-        "icone": null,
-        "texte": "4 831",
-        "ton": "sourd"
-       }
-      ],
-      "choisie": false,
-      "cle": "grande-24",
-      "ecu": "puissance-36",
-      "gestes": [],
-      "icone": null,
-      "nom": "Zayyanides",
-      "part": null,
-      "place": null,
-      "ton": "normal",
-      "vers": {
-       "ou": "page",
-       "quoi": "pays",
-       "sujet": "grande-24"
-      }
-     },
-     {
-      "agir": null,
-      "bulle": {
-       "lignes": [
-        {
-         "libelle": "Renom",
-         "ton": "bon",
-         "valeur": "+3"
-        },
-        {
-         "libelle": "Vous estime",
-         "ton": "bon",
-         "valeur": "+3"
+         "valeur": "−17"
         }
        ],
        "phrase": null,
@@ -19365,8 +22463,8 @@
       "cases": [
        {
         "icone": null,
-        "texte": "+3",
-        "ton": "bon"
+        "texte": "−17",
+        "ton": "mauvais"
        },
        {
         "icone": null,
@@ -19404,9 +22502,19 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Un autre pape",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "Vous estime",
-         "ton": "bon",
-         "valeur": "+8"
+         "ton": "mauvais",
+         "valeur": "−22"
         }
        ],
        "phrase": null,
@@ -19415,8 +22523,8 @@
       "cases": [
        {
         "icone": null,
-        "texte": "+8",
-        "ton": "bon"
+        "texte": "−22",
+        "ton": "mauvais"
        },
        {
         "icone": null,
@@ -19454,9 +22562,19 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Un autre pape",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "Vous estime",
-         "ton": "bon",
-         "valeur": "+8"
+         "ton": "mauvais",
+         "valeur": "−22"
         }
        ],
        "phrase": null,
@@ -19465,8 +22583,8 @@
       "cases": [
        {
         "icone": null,
-        "texte": "+8",
-        "ton": "bon"
+        "texte": "−22",
+        "ton": "mauvais"
        },
        {
         "icone": null,
@@ -19504,9 +22622,19 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Un autre pape",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "Vous estime",
-         "ton": "bon",
-         "valeur": "+8"
+         "ton": "mauvais",
+         "valeur": "−22"
         }
        ],
        "phrase": null,
@@ -19515,8 +22643,8 @@
       "cases": [
        {
         "icone": null,
-        "texte": "+8",
-        "ton": "bon"
+        "texte": "−22",
+        "ton": "mauvais"
        },
        {
         "icone": null,
@@ -19554,9 +22682,19 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Un autre pape",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "Vous estime",
-         "ton": "bon",
-         "valeur": "+8"
+         "ton": "mauvais",
+         "valeur": "−22"
         }
        ],
        "phrase": null,
@@ -19565,8 +22703,8 @@
       "cases": [
        {
         "icone": null,
-        "texte": "+8",
-        "ton": "bon"
+        "texte": "−22",
+        "ton": "mauvais"
        },
        {
         "icone": null,
@@ -19587,6 +22725,56 @@
        "ou": "page",
        "quoi": "pays",
        "sujet": "grande-51"
+      }
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Renom",
+         "ton": "bon",
+         "valeur": "+3"
+        },
+        {
+         "libelle": "Autre foi",
+         "ton": "mauvais",
+         "valeur": "−15"
+        },
+        {
+         "libelle": "Vous estime",
+         "ton": "mauvais",
+         "valeur": "−12"
+        }
+       ],
+       "phrase": null,
+       "titre": "Grenade"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−12",
+        "ton": "mauvais"
+       },
+       {
+        "icone": null,
+        "texte": "2 487",
+        "ton": "sourd"
+       }
+      ],
+      "choisie": false,
+      "cle": "grande-8",
+      "ecu": "puissance-8",
+      "gestes": [],
+      "icone": null,
+      "nom": "Grenade",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": {
+       "ou": "page",
+       "quoi": "pays",
+       "sujet": "grande-8"
       }
      },
      {
@@ -19649,9 +22837,19 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Un autre pape",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Excommunié",
+         "ton": "mauvais",
+         "valeur": "−20"
+        },
+        {
          "libelle": "Vous estime",
-         "ton": "bon",
-         "valeur": "+3"
+         "ton": "mauvais",
+         "valeur": "−27"
         }
        ],
        "phrase": null,
@@ -19660,8 +22858,8 @@
       "cases": [
        {
         "icone": null,
-        "texte": "+3",
-        "ton": "bon"
+        "texte": "−27",
+        "ton": "mauvais"
        },
        {
         "icone": null,
@@ -19682,56 +22880,6 @@
        "ou": "page",
        "quoi": "pays",
        "sujet": "grande-31"
-      }
-     },
-     {
-      "agir": null,
-      "bulle": {
-       "lignes": [
-        {
-         "libelle": "Renom",
-         "ton": "bon",
-         "valeur": "+3"
-        },
-        {
-         "libelle": "Autre foi",
-         "ton": "mauvais",
-         "valeur": "−15"
-        },
-        {
-         "libelle": "Vous estime",
-         "ton": "mauvais",
-         "valeur": "−12"
-        }
-       ],
-       "phrase": null,
-       "titre": "Grenade"
-      },
-      "cases": [
-       {
-        "icone": null,
-        "texte": "−12",
-        "ton": "mauvais"
-       },
-       {
-        "icone": null,
-        "texte": "2 209",
-        "ton": "sourd"
-       }
-      ],
-      "choisie": false,
-      "cle": "grande-8",
-      "ecu": "puissance-8",
-      "gestes": [],
-      "icone": null,
-      "nom": "Grenade",
-      "part": null,
-      "place": null,
-      "ton": "normal",
-      "vers": {
-       "ou": "page",
-       "quoi": "pays",
-       "sujet": "grande-8"
       }
      },
      {
@@ -20901,8 +24049,8 @@
          },
          {
           "libelle": "Son opinion de vous",
-          "ton": "bon",
-          "valeur": "+1"
+          "ton": "mauvais",
+          "valeur": "−8"
          },
          {
           "libelle": "La grandeur de votre maison",
@@ -20922,7 +24070,7 @@
          {
           "libelle": "Total",
           "ton": "mauvais",
-          "valeur": "−39"
+          "valeur": "−48"
          }
         ],
         "phrase": null,
@@ -20985,8 +24133,8 @@
         },
         {
          "libelle": "Son opinion de vous",
-         "ton": "bon",
-         "valeur": "+1"
+         "ton": "mauvais",
+         "valeur": "−8"
         },
         {
          "libelle": "La grandeur de votre maison",
@@ -21006,7 +24154,7 @@
         {
          "libelle": "Total",
          "ton": "mauvais",
-         "valeur": "−39"
+         "valeur": "−48"
         }
        ],
        "phrase": null,
@@ -21020,7 +24168,7 @@
        },
        {
         "icone": "Diplomatie/opinion",
-        "texte": "−39",
+        "texte": "−48",
         "ton": "mauvais"
        }
       ],
@@ -21112,7 +24260,7 @@
          {
           "libelle": "Son opinion de vous",
           "ton": "mauvais",
-          "valeur": "−7"
+          "valeur": "−16"
          },
          {
           "libelle": "La grandeur de votre maison",
@@ -21127,7 +24275,7 @@
          {
           "libelle": "Total",
           "ton": "mauvais",
-          "valeur": "−44"
+          "valeur": "−53"
          }
         ],
         "phrase": null,
@@ -21216,7 +24364,7 @@
         {
          "libelle": "Son opinion de vous",
          "ton": "mauvais",
-         "valeur": "−7"
+         "valeur": "−16"
         },
         {
          "libelle": "La grandeur de votre maison",
@@ -21231,7 +24379,7 @@
         {
          "libelle": "Total",
          "ton": "mauvais",
-         "valeur": "−44"
+         "valeur": "−53"
         }
        ],
        "phrase": null,
@@ -21245,7 +24393,7 @@
        },
        {
         "icone": "Diplomatie/opinion",
-        "texte": "−44",
+        "texte": "−53",
         "ton": "mauvais"
        }
       ],
@@ -21321,13 +24469,13 @@
          },
          {
           "libelle": "Son opinion de vous",
-          "ton": "bon",
-          "valeur": "+1"
+          "ton": "mauvais",
+          "valeur": "−8"
          },
          {
           "libelle": "La grandeur de votre maison",
           "ton": "mauvais",
-          "valeur": "−16"
+          "valeur": "−17"
          },
          {
           "libelle": "Aucune dot",
@@ -21337,7 +24485,7 @@
          {
           "libelle": "Total",
           "ton": "mauvais",
-          "valeur": "−35"
+          "valeur": "−45"
          }
         ],
         "phrase": null,
@@ -21410,13 +24558,13 @@
         },
         {
          "libelle": "Son opinion de vous",
-         "ton": "bon",
-         "valeur": "+1"
+         "ton": "mauvais",
+         "valeur": "−8"
         },
         {
          "libelle": "La grandeur de votre maison",
          "ton": "mauvais",
-         "valeur": "−16"
+         "valeur": "−17"
         },
         {
          "libelle": "Aucune dot",
@@ -21426,7 +24574,7 @@
         {
          "libelle": "Total",
          "ton": "mauvais",
-         "valeur": "−35"
+         "valeur": "−45"
         }
        ],
        "phrase": null,
@@ -21440,7 +24588,7 @@
        },
        {
         "icone": "Diplomatie/opinion",
-        "texte": "−35",
+        "texte": "−45",
         "ton": "mauvais"
        }
       ],
@@ -22952,7 +26100,7 @@
       "ecu": null,
       "gestes": [],
       "icone": "Diplomatie/opinion",
-      "nom": "−30",
+      "nom": "−40",
       "part": null,
       "place": null,
       "ton": "mauvais",
@@ -23102,6 +26250,31 @@
       "gestes": [],
       "icone": null,
       "nom": "Votre Renom",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Votre excommunication"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "−10",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "raison:excommunie",
+      "ecu": null,
+      "gestes": [],
+      "icone": null,
+      "nom": "Votre excommunication",
       "part": null,
       "place": null,
       "ton": "normal",
@@ -23283,7 +26456,7 @@
         {
          "libelle": "Son humeur serait",
          "ton": "mauvais",
-         "valeur": "−30"
+         "valeur": "−40"
         },
         {
          "libelle": "Il refuserait",
@@ -23302,7 +26475,7 @@
        },
        {
         "icone": "Diplomatie/opinion",
-        "texte": "−30",
+        "texte": "−40",
         "ton": "mauvais"
        },
        {
@@ -23333,8 +26506,8 @@
          },
          {
           "libelle": "Son humeur serait",
-          "ton": "bon",
-          "valeur": "+10"
+          "ton": "sourd",
+          "valeur": "0"
          },
          {
           "libelle": "Il refuserait",
@@ -23362,8 +26535,8 @@
         },
         {
          "libelle": "Son humeur serait",
-         "ton": "bon",
-         "valeur": "+10"
+         "ton": "sourd",
+         "valeur": "0"
         },
         {
          "libelle": "Il refuserait",
@@ -23382,8 +26555,8 @@
        },
        {
         "icone": "Diplomatie/opinion",
-        "texte": "+10",
-        "ton": "bon"
+        "texte": "0",
+        "ton": "sourd"
        },
        {
         "icone": null,
@@ -23414,7 +26587,7 @@
          {
           "libelle": "Son humeur serait",
           "ton": "mauvais",
-          "valeur": "−5"
+          "valeur": "−15"
          },
          {
           "libelle": "Il refuserait",
@@ -23443,7 +26616,7 @@
         {
          "libelle": "Son humeur serait",
          "ton": "mauvais",
-         "valeur": "−5"
+         "valeur": "−15"
         },
         {
          "libelle": "Il refuserait",
@@ -23462,7 +26635,7 @@
        },
        {
         "icone": "Diplomatie/opinion",
-        "texte": "−5",
+        "texte": "−15",
         "ton": "mauvais"
        },
        {
@@ -24072,12 +27245,17 @@
          {
           "libelle": "Par mois",
           "ton": "bon",
-          "valeur": "+926 florins"
+          "valeur": "+743 florins"
          },
          {
           "libelle": "Vos hommes",
           "ton": "normal",
-          "valeur": "1 631 hommes"
+          "valeur": "1 303 hommes"
+         },
+         {
+          "libelle": "Savoie-Achaïe",
+          "ton": "mauvais",
+          "valeur": "refuserait"
          },
          {
           "libelle": "Seigneur de Moudon",
@@ -24101,12 +27279,17 @@
         {
          "libelle": "Par mois",
          "ton": "bon",
-         "valeur": "+926 florins"
+         "valeur": "+743 florins"
         },
         {
          "libelle": "Vos hommes",
          "ton": "normal",
-         "valeur": "1 631 hommes"
+         "valeur": "1 303 hommes"
+        },
+        {
+         "libelle": "Savoie-Achaïe",
+         "ton": "mauvais",
+         "valeur": "refuserait"
         },
         {
          "libelle": "Seigneur de Moudon",
@@ -24120,12 +27303,12 @@
       "cases": [
        {
         "icone": "AlertesEtOrdres/cadenas",
-        "texte": "1 refus",
+        "texte": "2 refus",
         "ton": "mauvais"
        },
        {
         "icone": null,
-        "texte": "+926",
+        "texte": "+743",
         "ton": "bon"
        }
       ],
@@ -24147,12 +27330,12 @@
         {
          "libelle": "Par mois",
          "ton": "bon",
-         "valeur": "+806 florins"
+         "valeur": "+278 florins"
         },
         {
          "libelle": "Vos hommes",
          "ton": "normal",
-         "valeur": "1 343 hommes"
+         "valeur": "456 hommes"
         },
         {
          "libelle": "Leur humeur",
@@ -24178,6 +27361,16 @@
          "libelle": "Challant",
          "ton": "mauvais",
          "valeur": "refuserait"
+        },
+        {
+         "libelle": "Seigneur de la campagne de Saluces, au sud",
+         "ton": "mauvais",
+         "valeur": "refuserait"
+        },
+        {
+         "libelle": "et 4 autres",
+         "ton": "mauvais",
+         "valeur": "refuseraient"
         }
        ],
        "phrase": null,
@@ -24191,12 +27384,12 @@
        },
        {
         "icone": "AlertesEtOrdres/cadenas",
-        "texte": "4 refus",
+        "texte": "9 refus",
         "ton": "mauvais"
        },
        {
         "icone": null,
-        "texte": "+806",
+        "texte": "+278",
         "ton": "bon"
        }
       ],
@@ -24245,6 +27438,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Votre excommunication",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
          "libelle": "Chambre des comptes",
          "ton": "mauvais",
          "valeur": "−5"
@@ -24277,7 +27475,7 @@
         {
          "libelle": "Son humeur",
          "ton": "mauvais",
-         "valeur": "−35"
+         "valeur": "−45"
         },
         {
          "libelle": "Rend par mois",
@@ -24301,7 +27499,7 @@
        },
        {
         "icone": null,
-        "texte": "−35",
+        "texte": "−45",
         "ton": "mauvais"
        }
       ],
@@ -24345,6 +27543,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Votre excommunication",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
          "libelle": "Chambre des comptes",
          "ton": "mauvais",
          "valeur": "−5"
@@ -24377,7 +27580,7 @@
         {
          "libelle": "Son humeur",
          "ton": "mauvais",
-         "valeur": "−30"
+         "valeur": "−40"
         },
         {
          "libelle": "Rend par mois",
@@ -24401,7 +27604,7 @@
        },
        {
         "icone": null,
-        "texte": "−30",
+        "texte": "−40",
         "ton": "mauvais"
        }
       ],
@@ -24445,6 +27648,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Votre excommunication",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
          "libelle": "Chambre des comptes",
          "ton": "mauvais",
          "valeur": "−5"
@@ -24472,7 +27680,7 @@
         {
          "libelle": "Son humeur",
          "ton": "mauvais",
-         "valeur": "−29"
+         "valeur": "−39"
         },
         {
          "libelle": "Rend par mois",
@@ -24491,7 +27699,7 @@
        },
        {
         "icone": null,
-        "texte": "−29",
+        "texte": "−39",
         "ton": "mauvais"
        }
       ],
@@ -24535,6 +27743,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Votre excommunication",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
          "libelle": "Chambre des comptes",
          "ton": "mauvais",
          "valeur": "−5"
@@ -24567,7 +27780,7 @@
         {
          "libelle": "Son humeur",
          "ton": "mauvais",
-         "valeur": "−29"
+         "valeur": "−39"
         },
         {
          "libelle": "Rend par mois",
@@ -24591,7 +27804,7 @@
        },
        {
         "icone": null,
-        "texte": "−29",
+        "texte": "−39",
         "ton": "mauvais"
        }
       ],
@@ -24635,6 +27848,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Votre excommunication",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
          "libelle": "Chambre des comptes",
          "ton": "mauvais",
          "valeur": "−5"
@@ -24657,7 +27875,7 @@
         {
          "libelle": "Son humeur",
          "ton": "mauvais",
-         "valeur": "−23"
+         "valeur": "−33"
         },
         {
          "libelle": "Rend par mois",
@@ -24676,7 +27894,7 @@
        },
        {
         "icone": null,
-        "texte": "−23",
+        "texte": "−33",
         "ton": "mauvais"
        }
       ],
@@ -24720,6 +27938,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Votre excommunication",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
          "libelle": "Chambre des comptes",
          "ton": "mauvais",
          "valeur": "−5"
@@ -24742,7 +27965,7 @@
         {
          "libelle": "Son humeur",
          "ton": "mauvais",
-         "valeur": "−19"
+         "valeur": "−29"
         },
         {
          "libelle": "Rend par mois",
@@ -24761,7 +27984,7 @@
        },
        {
         "icone": null,
-        "texte": "−19",
+        "texte": "−29",
         "ton": "mauvais"
        }
       ],
@@ -24805,6 +28028,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Votre excommunication",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
          "libelle": "Chambre des comptes",
          "ton": "mauvais",
          "valeur": "−5"
@@ -24827,7 +28055,7 @@
         {
          "libelle": "Son humeur",
          "ton": "mauvais",
-         "valeur": "−18"
+         "valeur": "−28"
         },
         {
          "libelle": "Rend par mois",
@@ -24846,7 +28074,7 @@
        },
        {
         "icone": null,
-        "texte": "−18",
+        "texte": "−28",
         "ton": "mauvais"
        }
       ],
@@ -24890,6 +28118,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Votre excommunication",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
          "libelle": "Chambre des comptes",
          "ton": "mauvais",
          "valeur": "−5"
@@ -24912,7 +28145,7 @@
         {
          "libelle": "Son humeur",
          "ton": "mauvais",
-         "valeur": "−16"
+         "valeur": "−26"
         },
         {
          "libelle": "Rend par mois",
@@ -24931,7 +28164,7 @@
        },
        {
         "icone": null,
-        "texte": "−16",
+        "texte": "−26",
         "ton": "mauvais"
        }
       ],
@@ -24975,6 +28208,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Votre excommunication",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
          "libelle": "Chambre des comptes",
          "ton": "mauvais",
          "valeur": "−5"
@@ -24992,7 +28230,7 @@
         {
          "libelle": "Son humeur",
          "ton": "mauvais",
-         "valeur": "−16"
+         "valeur": "−26"
         },
         {
          "libelle": "Rend par mois",
@@ -25011,7 +28249,7 @@
        },
        {
         "icone": null,
-        "texte": "−16",
+        "texte": "−26",
         "ton": "mauvais"
        }
       ],
@@ -25055,6 +28293,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Votre excommunication",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
          "libelle": "Chambre des comptes",
          "ton": "mauvais",
          "valeur": "−5"
@@ -25077,7 +28320,7 @@
         {
          "libelle": "Son humeur",
          "ton": "mauvais",
-         "valeur": "−13"
+         "valeur": "−23"
         },
         {
          "libelle": "Rend par mois",
@@ -25096,7 +28339,7 @@
        },
        {
         "icone": null,
-        "texte": "−13",
+        "texte": "−23",
         "ton": "mauvais"
        }
       ],
@@ -25140,6 +28383,11 @@
          "valeur": "+3"
         },
         {
+         "libelle": "Votre excommunication",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
          "libelle": "Chambre des comptes",
          "ton": "mauvais",
          "valeur": "−5"
@@ -25177,7 +28425,7 @@
         {
          "libelle": "Son humeur",
          "ton": "bon",
-         "valeur": "+65"
+         "valeur": "+55"
         },
         {
          "libelle": "Rend par mois",
@@ -25211,7 +28459,7 @@
        },
        {
         "icone": null,
-        "texte": "+65",
+        "texte": "+55",
         "ton": "bon"
        }
       ],

@@ -68,6 +68,8 @@ namespace ForgeLocal3D.Captures
         [ScenarioDeCapture(GROUPE, "08-diplomatie", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P08(Camera c) => Page(PagesDuPays.DIPLOMATIE, PagesDuPays.AFFAIRES);
         [ScenarioDeCapture(GROUPE, "09-intrigues", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P09b(Camera c) => Page(PagesDuPays.DIPLOMATIE, PagesDuPays.INTRIGUES);
         [ScenarioDeCapture(GROUPE, "09-intrigues-contre", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P09c(Camera c) => UnAutre(PageServie.INTRIGUE, PageServie.INTRIGUER, PagesDuPays.INTRIGUER);
+        [ScenarioDeCapture(GROUPE, "09-l-empire", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P09d(Camera c) => Page(PagesDuPays.DIPLOMATIE, PagesDuPays.L_EMPIRE);
+        [ScenarioDeCapture(GROUPE, "09-l-eglise", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P09e(Camera c) => Page(PagesDuPays.DIPLOMATIE, PagesDuPays.L_EGLISE);
         [ScenarioDeCapture(GROUPE, "09-les-pays", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P09(Camera c) => Page(PagesDuPays.DIPLOMATIE, PagesDuPays.LES_PAYS);
         [ScenarioDeCapture(GROUPE, "10-chantiers", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P10(Camera c) => Page(PagesDuPays.CHANTIERS);
         [ScenarioDeCapture(GROUPE, "11-chronique-chez-vous", Largeur = LARGEUR, Hauteur = HAUTEUR)] static IEnumerator P11(Camera c) => Page(PagesDuPays.CHRONIQUE, "Chez vous");

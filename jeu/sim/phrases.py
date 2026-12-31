@@ -94,7 +94,13 @@ def de(nom) -> str:
 def sujet(nom) -> str:
     """Le nom en tête de phrase : « La France », « Les Ottomans », « Milan »."""
     ecrit = le(nom)
-    return next(iter(ecrit), "").upper() + ecrit.removeprefix(next(iter(ecrit), ""))
+    return en_tete(ecrit)
+
+
+def en_tete(texte) -> str:
+    """Le même texte, une capitale devant."""
+    premiere = next(iter(texte), "")
+    return premiere.upper() + texte.removeprefix(premiere)
 
 
 def accorde(nom, seul, plusieurs) -> str:

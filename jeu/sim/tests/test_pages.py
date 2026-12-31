@@ -13,10 +13,11 @@ import re
 
 import pytest
 
-from sim import (batiments as B, decisions_servies as DS, dette as DE, diplomatie as D, diplomatie_ia as DI, engine, famille as F, guerre as G, intrigue as N, jauges as J,
-                 mariage as MA, monnaie as MO, pages as PG, paix as P, province_servie as PS, tresor_servi as TS, vassalite as V)
+from sim import (batiments as B, decisions_servies as DS, dette as DE, diplomatie as D, diplomatie_ia as DI, empire as E, engine, famille as F, guerre as G, intrigue as N,
+                 jauges as J, mariage as MA, monnaie as MO, pages as PG, paix as P, papes as PP, province_servie as PS, tresor_servi as TS, vassalite as V)
 from sim.famille_servie import _pesee as peser_un_parti
 from sim.gestes_d_economie import CHAMPS as CHAMPS_D_ECONOMIE
+from sim.gestes_d_empire import CHAMPS as CHAMPS_D_EMPIRE
 from sim.gestes_d_etat import CHAMPS as CHAMPS_D_ETAT
 from sim.gestes_d_intrigue import CHAMPS as CHAMPS_D_INTRIGUE
 from sim.intentions import IntentionRefusee, recevoir_intention
@@ -31,7 +32,7 @@ from sim.tests.test_monde import requete_service
 from sim.world import World
 
 ICONES = Path(__file__).parents[3] / "3d/unity/Assets/Interface/Resources/Forge/Icones"
-CASTILLE, SUISSES, SALUCES, SION, NICE = "grande-5", "institution-12", "grande-72", "institution-101", "plausible-10447-2"
+CASTILLE, SUISSES, SALUCES, SION, NICE, AUTRICHE = "grande-5", "institution-12", "grande-72", "institution-101", "plausible-10447-2", "grande-30"
 _IDENTIFIANT = re.compile(r"grande-|plausible-|institution-|seigneurie-|_|None|\{|\bnan\b|\binf\b")
 
 
@@ -50,7 +51,8 @@ def _affaire(monde):
     elle, la Bourgogne l'appelle, Florence lui propose une alliance, Milan n'attend que son heure, une famine dure, Sion a
     reçu un cadeau, Genève offre sa terre, Lyon a prêté, Milan tient en gage un lieu d'Aoste, Moudon se révolte, Nice refuse
     ses devoirs et le seigneur de Grenoble offre son hommage. Elle a un homme à Milan et se forge un droit sur Bourg-en-Bresse ;
-    le Montferrat l'a surprise, et elle a surpris Saluces."""
+    le Montferrat l'a surprise, et elle a surpris Saluces. Le trône de l'Empire est vide, la Bavière et l'Autriche le veulent ; un
+    concile siège à Pise ; le pape d'Avignon l'excommunie."""
     N._placer_un_homme(monde, SAVOIE, N.Affaire(N.HOMME, MILAN, 0, JOUR, 0, 0))
     N.commencer(monde, SAVOIE, N.DROIT, GENEVE, TERRE_DE_GENEVE)
     N._decouvrir(monde, SAVOIE, N.Affaire(N.BROUILLE, "grande-73", 0, JOUR, 60, 0.01, None, MILAN))
@@ -74,6 +76,9 @@ def _affaire(monde):
     monde.demandes = [*monde.demandes, D.Demande(7, D.ALLIANCE, SAVOIE, SUISSES, JOUR - 6, None, D.REFUSEE,
                                                  {"tick": JOUR - 5, "total": -12.0, "raisons": [{"regle": "x", "nom": "Eux", "points": -12.0}]})]
     monde.jauges = {**monde.jauges, SAVOIE: J.etat(monde, SAVOIE, J.charger_regles()) | {"sceau": 60, "renom": 40}}
+    monde.empire.empereur, monde.empire.election = None, E.Election(JOUR - 60, JOUR + 30, E.MORT, {BAVIERE: JOUR - 50, AUTRICHE: JOUR - 40})
+    monde.eglise.concile = PP.Concile("pise", JOUR - 10, JOUR + 200, {BOURGOGNE: True})
+    PP._excommunier(monde, SAVOIE, PP.COLERE)
     return monde
 
 
@@ -281,7 +286,7 @@ def test_le_depot_accepte_ce_que_la_page_offre_et_refuse_ce_qu_elle_eteint(affai
         vus.setdefault(intention["type"], set()).add(attendu is None)
     assert set(vus) == {"envoyer_un_cadeau", "proposer_alliance", "garantir", "rompre_alliance", "appeler_aux_armes", "declarer_guerre", "fixer_impot",
                         "tenir_la_cour", "accepter_paix", "refuser_paix", "repondre_evenement", "repondre_a_une_demande", "accomplir_mission", *CHAMPS_D_ECONOMIE,
-                        *CHAMPS_D_ETAT, *CHAMPS_D_INTRIGUE, "nommer_au_conseil", "confier_l_education", "proposer_un_mariage", "changer_la_loi"} and refuses
+                        *CHAMPS_D_ETAT, *CHAMPS_D_INTRIGUE, *CHAMPS_D_EMPIRE, "nommer_au_conseil", "confier_l_education", "proposer_un_mariage", "changer_la_loi"} and refuses
     assert {t for t, issues in vus.items() if issues == {True, False}} >= {"envoyer_un_cadeau", "proposer_alliance", "garantir", "declarer_guerre",
                                                                        "acheter_une_terre", "vendre_une_terre"}
 
@@ -374,7 +379,7 @@ def test_les_affaires_rassemblent_ce_qui_se_passe(affaire, lus):
 def test_chaque_chose_a_trancher_a_sa_decision_la_plus_pressee_devant(affaire, lus):
     decisions = _decisions(affaire, lus)
     assert set(decisions) == {"guerre:90", "demande:0", "demande:1", "demande:2", "demande:3", "offre:0", f"evenement:famine:{JOUR}",
-                              f"revolte:{MOUDON}:{JOUR - 3}", f"intrigue:{SALUCES}:{JOUR}"}
+                              f"revolte:{MOUDON}:{JOUR - 3}", f"intrigue:{SALUCES}:{JOUR}", f"election:{JOUR + 30}", "concile:pise", f"excommunie:{JOUR}"}
     assert [d["jours"] for d in decisions.values()] == sorted(d["jours"] for d in decisions.values())
     mots = []
     for d in decisions.values():

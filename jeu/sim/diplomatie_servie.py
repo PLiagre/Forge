@@ -19,7 +19,7 @@ from sim.intentions import (TYPE_APPELER_AUX_ARMES, TYPE_DECLARER_GUERRE, TYPE_E
                             verifier_diplomatie)
 from sim.pages import (ATTENTION, BON, LA_PAIX, MAUVAIS, MESURE, NORMAL, SOURD, TITRE, UNE_DECISION, UNE_PAGE, PageInconnue, bulle, case, compte, dire_date, dire_jours, dire_signe, geste, ligne, rangee, section,
                        signe, ton_du_signe, vers)
-from sim.phrases import a, de, le
+from sim.phrases import a, de, en_tete, le
 from sim.province_servie import ecrire_masse
 from sim.raisons import (REGLE_EXCOMMUNIE, REGLE_HERITAGE, REGLE_OFFENSE, REGLE_PLACE_PERDUE, REGLE_PRETENDANT, REGLE_REVENDICATION, REGLE_TERRE_DISPUTEE,
                          camps, treve_entre)
@@ -438,17 +438,13 @@ def _son_rang(c, eux) -> list:
         empereur = _empire.empereur_de(monde) == eux
         rangees.append(rangee("titre", titre, case("son titre", SOURD), *([case("empereur", TITRE)] if empereur else []), icone=I_SUZERAIN))
     if pape is not None:
-        pese = lecture_des_papes(c, eux)
-        rangees.append(rangee("pape", f"L{_papes.dire(monde, pape)[1:]}", case("son pape", SOURD), *([signe(pese)] if pese else []), icone="Missions/eglise"))
+        # Ce que pèse, dans son opinion, de ne pas suivre le même pape que lui.
+        pese = c.lecture.regles.raisons["autre_obedience"].points * _papes.autre_obedience(monde, c.maison, eux)
+        rangees.append(rangee("pape", en_tete(_papes.dire(monde, pape)), case("son pape", SOURD), *([signe(pese)] if pese else []), icone="Empire/tiare"))
     frappe = _papes.excommunication_de(monde, eux)
     if frappe is not None:
         rangees.append(rangee("excommunie", "Excommunié", case(_papes.dire(monde, frappe.pape), SOURD), icone="Empire/cierge", ton=MAUVAIS))
     return rangees
-
-
-def lecture_des_papes(c, eux) -> int:
-    """Ce que pèse, dans l'opinion de ce pays, de ne pas suivre le même pape que lui."""
-    return c.lecture.regles.raisons["autre_obedience"].points * _papes.autre_obedience(c.monde, c.maison, eux)
 
 
 def page_d_un_pays(c) -> dict:

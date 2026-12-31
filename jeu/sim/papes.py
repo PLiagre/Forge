@@ -243,8 +243,9 @@ def qui_frapperait(monde, maison, cible) -> str | None:
 def _excommunier(monde, maison, cause) -> None:
     etat, tick, pape = eglise_de(monde), monde.ticks_ecoules, pape_de(monde, maison)
     chef = _famille.chef_de(monde, maison)
-    etat.excommunies = {**etat.excommunies, maison: Excommunication(tick, pape, cause, None if chef is None else chef.id)}
-    noter(etat, tick, FRAPPE, maison, pape=pape, cause=cause)
+    frappe = Excommunication(tick, pape, cause, None if chef is None else chef.id)
+    etat.excommunies = {**etat.excommunies, maison: frappe}
+    noter(etat, tick, FRAPPE, maison, personne=frappe.personne, pape=pape, cause=cause)
 
 
 def _lever(etat, maison) -> None:
@@ -286,7 +287,7 @@ def faire_penitence(monde, maison) -> None:
     ordres.retenir(monde, maison, CLERGE, ABSOUS, "Votre pénitence", regles["penitence_clerge"], regles["penitence_clerge_annees"])
     etat.absous = {**etat.absous, maison: monde.ticks_ecoules}
     _lever(etat, maison)
-    noter(etat, monde.ticks_ecoules, ABSOUS, maison, pape=frappe.pape)
+    noter(etat, monde.ticks_ecoules, ABSOUS, maison, personne=frappe.personne, pape=frappe.pape)
 
 
 def jours_avant_la_frappe(monde, maison) -> int | None:

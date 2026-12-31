@@ -9,25 +9,28 @@ import math
 import sim.constants as _constantes
 from sim import diplomatie as _diplomatie
 from sim import empire as _empire
+from sim import empire_ia as _empire_ia
 from sim import famille as _famille
 from sim import gestes_d_empire as _gestes
 from sim import monnaie as _monnaie
 from sim import ordres as _ordres
 from sim import papes as _papes
 from sim import vassalite as _vassalite
-from sim.diplomatie_servie import (I_ALLIANCE, I_DEFI, I_NON, I_OPINION, I_RENOM, dire_annees, la_page_de, nombre, pesee)
-from sim.famille_pages import sa_page, visage
+from sim.diplomatie_servie import I_ALLIANCE, I_DEFI, I_NON, I_OPINION, I_RENOM, dire_annees, la_page_de, nombre, pesee
 from sim.pages import (ATTENTION, BON, MAUVAIS, MESURE, NORMAL, REGLAGE, SOURD, TITRE, bulle, case, compte, decision, dire_date, dire_jours,
                        dire_signe, geste, jauge, ligne, pour_cent, rangee, section, signe)
-from sim.phrases import a, accorde, de, le, sujet
+from sim.phrases import a, accorde, de, en_tete, le, sujet
 
 EMPIRE, EGLISE = "empire", "eglise"
 I_COURONNE, I_EMPEREUR, I_VOIX = "Cabinet/couronne", "Missions/empereur", "Empire/voix"
 I_EGLISE, I_PAPE, I_CIERGE = "Missions/eglise", "Empire/tiare", "Empire/cierge"
 I_FLORINS, I_SCEAU, I_DROIT, I_CLERGE = "BarreDuPays/tresor", "BarreDuPays/sceau", "BarreDuPays/droit", "Etat/clerge"
 _POUR_CENT = 100
-# Au plus tant de noms par liste : une page tient dans le volet, une fenêtre aussi.
-_PAYS_AU_PLUS, _CANDIDATS_AU_PLUS, _ALLIES_AU_PLUS = 10, 3, 3
+# Le Renom d'un titre se compte en centièmes de point par mois.
+_CENTIEMES = 2
+# Une page tient dans le volet, une fenêtre aussi : au plus tant de candidats et d'alliés, et les voisins prennent les lignes qui
+# restent, jamais moins de quelques-uns.
+_CANDIDATS_AU_PLUS, _ALLIES_AU_PLUS, _VOISINS_AU_MOINS, _LIGNES = 3, 3, 4, 21
 # Ce qu'un titre demande : son nom, son icône.
 _CONDITIONS = {_empire.RENOM: ("Renom", I_RENOM), _empire.DROIT: ("Droit", I_DROIT), _empire.HABITANTS: ("Habitants", "ModesDeCarte/population"),
                _empire.PROVINCES: ("Provinces", "Cabinet/terres")}
@@ -38,13 +41,8 @@ def _offert(c, nom, icone, intention, **plus) -> dict:
     return geste(nom, icone, {**intention, "maison": c.maison}, refus=_gestes.verifier(c.monde, {**intention, "maison": c.maison}, c.lecture)[0], **plus)
 
 
-def _en_tete(texte) -> str:
-    """Une capitale devant."""
-    return f"{texte[:1].upper()}{texte[1:]}"
-
-
 def _le_pape(c, pape) -> str:
-    return _en_tete(_papes.dire(c.monde, pape))
+    return en_tete(_papes.dire(c.monde, pape))
 
 
 def _son_pape(c, maison) -> str:
@@ -53,41 +51,38 @@ def _son_pape(c, maison) -> str:
     return "aucun" if pape is None else _papes.par_id(c.monde)[pape].nom
 
 
-def _personne(c, identifiant):
-    famille = _famille.famille_de(c.monde)
+def _personne(monde, identifiant):
+    famille = _famille.famille_de(monde)
     return None if famille is None else famille.personnes.get(identifiant)
 
 
 # --- Ce qu'on en apprend (`sim/alertes.py`) -----------------------------------------------------------------
 
-def _qui(releve, maison) -> str:
-    """Le prince de ce pays, ou le pays quand personne n'y règne."""
-    chef = _famille.chef_de(releve.monde, maison)
-    return sujet(releve.nom(maison)) if chef is None else chef.nom
-
-
 def dire_un_fait(releve, fait) -> str:
     """Un titre donné, une élection, un pape, un concile : la phrase d'une nouvelle."""
     monde, sorte, maison = releve.monde, fait["sorte"], fait["maison"]
-    nom = None if maison is None else releve.nom(maison)
+    nom, prince = None if maison is None else releve.nom(maison), _personne(monde, fait.get("personne"))
+    qui = "son prince" if prince is None else prince.nom
     if sorte == _empire.ELEVE:
-        return f"{sujet(nom)} : {_qui(releve, maison)} devient {_empire.dire_le_titre(monde, maison, fait['titre']).lower()}"
+        return f"{sujet(nom)} : {qui} devient {_empire.dire_le_titre(monde, maison, fait['titre']).lower()}"
+    if sorte == _empire.CANDIDAT:
+        return f"{sujet(nom)} : {qui} se présente à l'Empire"
     if sorte == _empire.ELU:
-        return f"{sujet(nom)} : {_qui(releve, maison)} est élu empereur"
+        return f"{sujet(nom)} : {qui} est élu empereur"
     if sorte == _empire.SANS_ELU:
-        return "Les électeurs se séparent sans empereur" + ("" if maison is None else f", et {le(nom)} {accorde(nom, 'retire', 'retirent')} son prince")
+        return "Les électeurs se séparent sans empereur" + ("" if maison is None else f" ; {qui} se retire")
     if sorte == _empire.DEPOSE:
         return f"Les électeurs déposent l'empereur, prince {de(nom)}"
     if sorte == _empire.VACANCE:
         return "Les électeurs du Rhin veulent un autre empereur" if fait["cause"] == _empire.DEPOSITION else "Le trône de l'Empire est vide"
     if sorte == _papes.FRAPPE:
-        return f"{_le_pape(releve, fait['pape'])} excommunie {_qui(releve, maison)}, prince {de(nom)}"
+        return f"{sujet(nom)} : {_papes.dire(monde, fait['pape'])} excommunie {qui}"
     if sorte == _papes.OBEDIENCE:
         if fait["pape"] == _papes.NEUTRE:
             return f"{sujet(nom)} ne {accorde(nom, 'reconnaît', 'reconnaissent')} plus aucun pape"
         return f"{sujet(nom)} {accorde(nom, 'reconnaît', 'reconnaissent')} {_papes.dire(monde, fait['pape'])}"
     if sorte == _papes.ABSOUS:
-        return f"{_le_pape(releve, fait['pape'])} absout {_qui(releve, maison)}, prince {de(nom)}"
+        return f"{sujet(nom)} : {_papes.dire(monde, fait['pape'])} absout {qui}"
     ville = _papes.concile_par_id(fait["concile"]).nom
     return {_papes.OUVERTURE: f"Un concile s'ouvre {a(ville)} pour finir le Schisme", _papes.NOUVEAU_PAPE: f"Le concile {de(ville)} élit un pape",
             _papes.SANS_EFFET: f"Le concile {de(ville)} se sépare sans pape"}[sorte]
@@ -100,7 +95,7 @@ def _votre_titre(c) -> dict:
     degre = _empire.degre(c.monde, c.maison)
     estime = _vassalite.charger_regles().raisons["titre"].points * max(0, degre - 1)
     mesure = rangee("titre", porte or "Sans titre", case("votre titre", SOURD), icone=I_COURONNE, ton=TITRE, infobulle=bulle(
-        porte or "Sans titre", compte("Renom par mois", renom, decimales=2), compte("Vos vassaux vous estiment", estime)))
+        porte or "Sans titre", compte("Renom par mois", renom, decimales=_CENTIEMES), compte("Vos vassaux vous estiment", estime)))
     return section(None, [mesure], forme=MESURE)
 
 
@@ -117,7 +112,7 @@ def _qui_l_accorde(c, titre) -> dict:
     """L'empereur, un roi ou un pape, et ce qu'il répondrait aujourd'hui ; ou pourquoi personne ne l'accorde."""
     refus, qui = _empire.qui_l_accorde(c.lecture, c.maison, titre)
     if refus is not None:
-        return rangee("accorde", _en_tete(refus), icone=I_NON, ton=MAUVAIS)
+        return rangee("accorde", en_tete(refus), icone=I_NON, ton=MAUVAIS)
     if isinstance(qui, str):
         avis = _empire.peser_un_titre(c.lecture, _diplomatie.Demande(0, _empire.TITRE, c.maison, qui, c.tick, titre={"titre": titre, "florins": 0}))
         return c.pays("accorde", qui, case("l'accorde", SOURD), case("accepterait" if avis["accepte"] else "refuserait", BON if avis["accepte"] else MAUVAIS),
@@ -137,10 +132,18 @@ def _le_suivant(c) -> dict:
     demande = _offert(c, f"Titre de {dit} demandé", I_COURONNE, {"type": _gestes.DEMANDER_UN_TITRE, "titre": titre}, libelle=f"Devenir {dit}", engage=True, infobulle=bulle(
         f"Devenir {dit}", ligne("Coûte", f"{nombre(regles['sceau'])} points de Sceau"), ligne("À qui l'accorde", _monnaie.dire_florins(florins)),
         compte("Renom", regles["renom_donne"]), compte("Droit", regles["droit_donne"]),
-        compte("Renom par mois", _empire.charger_regles().renom_par_mois[_empire.charger_regles().titres[titre].degre], decimales=2),
+        compte("Renom par mois", _empire.charger_regles().renom_par_mois[_empire.charger_regles().titres[titre].degre], decimales=_CENTIEMES),
         compte("Opinion des voisins dépassés", c.lecture.regles.souvenirs[_diplomatie.TITRE_ENVIE].points)))
     prix = rangee("prix", "Il en coûte", signe(-florins, I_FLORINS), signe(-regles["sceau"], I_SCEAU), icone="Cabinet/ceder")
     return section(f"Devenir {dit}", [*(_une_condition(*lue) for lue in _empire.conditions(c.lecture, c.maison, titre)), prix, _qui_l_accorde(c, titre)], gestes=[demande])
+
+
+def titre_a_demander(lecture, maison) -> str | None:
+    """Le titre que le pays peut demander aujourd'hui, et qu'on lui accorderait ; None sinon."""
+    titre = _empire.titre_suivant(lecture.monde, maison)
+    if titre is None or _gestes.verifier(lecture.monde, {"type": _gestes.DEMANDER_UN_TITRE, "maison": maison, "titre": titre}, lecture)[0] is not None:
+        return None
+    return _empire_ia.titre_en_vue(lecture, maison)[0]
 
 
 # --- L'empereur et les électeurs --------------------------------------------------------------------------------
@@ -149,7 +152,7 @@ def _l_empereur(c) -> dict:
     etat, regles = _empire.empire_de(c.monde), _empire.charger_regles().empereur
     if etat.empereur is None:
         return section("L'empereur", [rangee("vide", "Le trône est vide", icone=I_EMPEREUR, ton=ATTENTION)])
-    lui = _personne(c, etat.personne)
+    lui = _personne(c.monde, etat.personne)
     if etat.empereur == c.maison:
         return section("L'empereur", [rangee("vous", "Vous êtes l'empereur", jauge(_empire.RENOM, regles["renom_par_mois"], 1), jauge(_empire.SCEAU, regles["sceau_par_mois"]),
                                              icone=I_EMPEREUR, ton=TITRE)], droite="par mois")
@@ -191,13 +194,21 @@ def _prefere(c, electeur, presents) -> bool:
     return pese[c.maison] > max((0.0, *(pese[m] for m in presents)))
 
 
+def _en_lice(c) -> list:
+    """`[(candidat, ses voix du jour)]`, celui qui l'emporterait d'abord ; les autres y perdent leur place, jamais le pays ni celui
+    qu'il soutient."""
+    resultat, ouverte = _empire.depouiller(c.lecture), _empire.empire_de(c.monde).election
+    garde = (c.maison, ouverte.appuis.get(c.maison))
+    return [(m, siens) for n, (m, siens) in enumerate(resultat) if n < _CANDIDATS_AU_PLUS or m in garde]
+
+
 def _l_election(c) -> dict:
-    """Les candidats et leurs voix du jour, celui qui l'emporterait d'abord ; rien quand le trône est tenu."""
+    """Les candidats et leurs voix du jour ; rien quand le trône est tenu."""
     ouverte, lecture = _empire.empire_de(c.monde).election, c.lecture
     if ouverte is None:
         return section("L'élection")
     il_en_faut, rangees = _empire.voix_pour_elire(lecture), []
-    for candidat, siens in _empire.depouiller(lecture):
+    for candidat, siens in _en_lice(c):
         opinion = lecture.opinion(candidat, c.maison)
         soutenu = ouverte.appuis.get(c.maison) == candidat
         rangees.append(c.pays(f"candidat:{candidat}", candidat, case(_dire_les_voix(len(siens)), BON if len(siens) >= il_en_faut else NORMAL, I_VOIX), choisie=soutenu,
@@ -353,10 +364,10 @@ def _le_concile(c) -> dict:
 
 # --- Les autres -----------------------------------------------------------------------------------------------------------
 
-def _le_pape_des_autres(c) -> dict:
+def _le_pape_des_autres(c, au_plus) -> dict:
     """Le pape de ses alliés, de ceux qui le menacent et de ses voisins, et ce que cela pèse dans leur opinion."""
     points, rangees = c.lecture.regles.raisons["autre_obedience"].points, []
-    for m in _ceux_qui_comptent(c)[:_PAYS_AU_PLUS]:
+    for m in _ceux_qui_comptent(c)[:au_plus]:
         pese = points * _papes.autre_obedience(c.monde, c.maison, m)
         rangees.append(c.pays(f"eux:{m}", m, *([case(icone=I_ALLIANCE)] if m in c.lecture.allies(c.maison) else []), case(_son_pape(c, m), SOURD), signe(pese),
                               mene=la_page_de(m), infobulle=bulle(c.nom(m), ligne("Son pape", _son_pape(c, m)), compte("Dans son opinion de vous", pese))))
@@ -367,7 +378,10 @@ def page_de_l_eglise(c) -> dict:
     entete = {"titre": "L'Église", "icone": I_EGLISE}
     if not _papes.est_catholique(c.monde, c.maison):
         return entete | {"sections": [section(None, vide="Votre foi n'a pas de pape.")]}
-    return entete | {"sections": [_l_excommunication(c), _le_concile(c), _votre_pape(c), _le_pape_des_autres(c)]}
+    siennes = [_l_excommunication(c), _le_concile(c), _votre_pape(c)]
+    # Une section prend une ligne par rangée, une pour son titre et une pour ses boutons ; vide, elle ne se dessine pas.
+    prises = sum(1 + len(s["rangees"]) + bool(s["gestes"]) for s in siennes if s["rangees"])
+    return entete | {"sections": [*siennes, _le_pape_des_autres(c, max(_VOISINS_AU_MOINS, _LIGNES - prises))]}
 
 
 PAGES = {EMPIRE: page_de_l_empire, EGLISE: page_de_l_eglise}
@@ -400,7 +414,7 @@ def election_a_trancher(c):
     if ouverte is None:
         return
     lecture, regles, il_en_faut = c.lecture, _empire.charger_regles().election, _empire.voix_pour_elire(c.lecture)
-    en_lice, choix = _empire.depouiller(lecture)[:_CANDIDATS_AU_PLUS], []
+    en_lice, choix = _en_lice(c), []
     rangees = [c.pays(f"candidat:{m}", m, signe(lecture.opinion(m, c.maison), I_OPINION), case(_dire_les_voix(len(siens)), BON if len(siens) >= il_en_faut else NORMAL, I_VOIX),
                       mene=la_page_de(m)) for m, siens in en_lice]
     rangees.append(rangee("majorite", "Pour être élu", case(_dire_les_voix(il_en_faut)), icone=I_EMPEREUR))

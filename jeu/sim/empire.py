@@ -420,7 +420,7 @@ def elever(monde, maison, titre, par) -> None:
     jaloux = [m for m in sorted(voisins) if titre_de(monde, m) is not None and degre(monde, m) < voulu and not lecture.lies(m, maison)]
     merci = [(maison, par, diplomatie.TITRE_ACCORDE)] if par in lecture.par_id else []
     diplomatie._retenir(monde, [*merci, *((m, maison, diplomatie.TITRE_ENVIE) for m in jaloux)])
-    noter(etat, monde.ticks_ecoules, ELEVE, maison, titre=titre, par=par)
+    noter(etat, monde.ticks_ecoules, ELEVE, maison, personne=_chef(monde, maison), titre=titre, par=par)
 
 
 # --- L'élection de l'empereur ---------------------------------------------------------------------
@@ -513,7 +513,7 @@ def _s_engager(monde, maison, candidat) -> None:
         if refus_de_se_presenter(lecture, maison, sceau) is not None:
             return
         cout, etat.election = regles["sceau"], replace(etat.election, candidats={**etat.election.candidats, maison: monde.ticks_ecoules})
-        noter(etat, monde.ticks_ecoules, CANDIDAT, maison)
+        noter(etat, monde.ticks_ecoules, CANDIDAT, maison, personne=_chef(monde, maison))
     else:
         if refus_de_soutenir(lecture, maison, candidat, sceau) is not None:
             return
@@ -572,7 +572,7 @@ def depouiller(lecture) -> list:
 def _ouvrir(monde, cause, vote) -> None:
     etat = empire_de(monde)
     etat.election = Election(monde.ticks_ecoules, vote, cause)
-    noter(etat, monde.ticks_ecoules, VACANCE, etat.empereur, cause=cause)
+    noter(etat, monde.ticks_ecoules, VACANCE, etat.empereur, personne=etat.personne, cause=cause)
 
 
 def _liberer_le_trone(monde, cause) -> None:
@@ -582,7 +582,7 @@ def _liberer_le_trone(monde, cause) -> None:
         _ouvrir(monde, cause, monde.ticks_ecoules + _ticks(charger_regles().election["jours_de_vacance"]))
     if cause == DEPOSITION:
         etat.depose = etat.personne
-        noter(etat, monde.ticks_ecoules, DEPOSE, etat.empereur)
+        noter(etat, monde.ticks_ecoules, DEPOSE, etat.empereur, personne=etat.personne)
     etat.empereur, etat.personne = None, None
 
 
@@ -599,13 +599,13 @@ def _voter(monde) -> None:
                                 candidats={m: venu for m, venu in ouverte.candidats.items() if m != dernier},
                                 appuis={m: soutenu for m, soutenu in appuis.items() if soutenu != dernier},
                                 ecartes=ouverte.ecartes if dernier is None else (*ouverte.ecartes, dernier))
-        noter(etat, tick, SANS_ELU, dernier)
+        noter(etat, tick, SANS_ELU, dernier, personne=_chef(monde, dernier))
         return
     choix = {**appuis, **{electeur: candidat for candidat, siens in resultat for electeur in siens}}
     etat.empereur, etat.personne, etat.depuis, etat.election = elu, _chef(monde, elu), tick, None
     diplomatie._retenir(monde, [(elu, m, diplomatie.VOIX_DONNEE if voulu == elu else diplomatie.VOIX_REFUSEE)
                                 for m, voulu in sorted(choix.items()) if m != elu])
-    noter(etat, tick, ELU, elu, voix=len(voix))
+    noter(etat, tick, ELU, elu, personne=etat.personne, voix=len(voix))
 
 
 def _ne_regne_plus(monde, etat) -> str | None:
