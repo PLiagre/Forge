@@ -152,16 +152,16 @@ namespace Forge.Interface.Tests
             Cliquer(ordre.Rangee("loyaute:noblesse").Nom); Assert.That(pagesOuvertes, Is.EqualTo(new[] { PagesDuPays.TERRES + " / " + PagesDuPays.VASSAUX }), "la noblesse mène aux vassaux");
         }
 
-        // Une charge se donne d'un clic, confirmé ; celle qu'on vient de donner se reprend plus tard, et la page dit quand. De la famille on passe à chacun des siens, qu'on confie à un maître ou qu'on marie.
-        [Test] public void Une_charge_se_donne_et_une_des_siennes_se_confie_puis_se_marie()
+        // Une charge se donne d'un clic, confirmé ; celle qu'on vient de donner se reprend plus tard, et la page dit quand. De la famille on passe à chacun des siens, qu'on confie d'un clic à un maître ;
+        // celle qui a déjà un prétendant n'en a pas d'autre, et chaque parti le dit.
+        [Test] public void Une_charge_se_donne_et_une_des_siennes_se_confie()
         {
             Demande demandee = null; main.Demander = d => demandee = d; var conseil = PartieFigee.Page(PageServie.CONSEIL).Donnees; PageNommee(PartieFigee.Etat(), PagesDuPays.PAYS + " / " + PagesDuPays.CONSEIL); var tenant = conseil.Sections[0].Rangees.Single(); Assert.That(tenant.Choisie, Is.True, "échantillon : le trésorier est nommé"); Eteinte(tenant.Gestes[0].Nom, tenant.Gestes[0].Refus);
             var offert = conseil.Sections[2].Rangees.First(r => r.Agir?.Refus == null && conseil.Sections[1].Rangees.All(x => x.Nom != r.Nom)); Cliquer(offert.Nom); Assert.That(ordres, Is.Empty, "une charge part sans se confirmer"); demandee.Gestes[0].Agir(); Parti("nommer_au_conseil", ("place", "marechal"), ("personne", offert.Cle.Split(':')[1])); Cliquer(tenant.Nom); Assert.That(voisins, Is.EqualTo(new[] { tenant.Vers.Sujet }));
             Fermer(); Ouvrir(); main.Demander = d => demandee = d; PageNommee(PartieFigee.Etat(), PagesDuPays.PAYS + " / " + PagesDuPays.FAMILLE); Cliquer(PartieFigee.Page(PageServie.FAMILLE).Donnees.Rangee(PartieFigee.BONNE).Nom); Assert.That(voisins, Is.EqualTo(new[] { PartieFigee.BONNE })); Assert.That(ordres, Is.Empty);
             Fermer(); Ouvrir(); main.Demander = d => demandee = d; var bonne = PartieFigee.Page(PageServie.PERSONNE, PartieFigee.BONNE).Donnees; var volet = PageNommee(PartieFigee.Etat(), PagesDuPays.QUELQU_UN + " / " + PagesDuPays.QUELQU_UN); string Titre() => volet.Cadre.Find("En-tête/Titre").GetComponent<Text>().text; Assert.That(Titre(), Is.EqualTo("Bonne de Savoie"));
             var maitre = bonne.Sections.SelectMany(s => s.Rangees).First(r => r.Cle.StartsWith("tuteur:", StringComparison.Ordinal)); Cliquer(maitre.Nom); Parti("confier_l_education", ("personne", PartieFigee.BONNE), ("tuteur", maitre.Cle.Split(':')[1]));
-            var parti = bonne.Sections.Last().Rangees.First(r => r.Agir.Refus == null); Cliquer(parti.Nom); Assert.That(ordres, Is.Empty, "un mariage part sans se confirmer"); demandee.Gestes[0].Agir(); Parti("proposer_un_mariage", ("personne", PartieFigee.BONNE), ("parti", parti.Cle.Substring("parti:".Length)));
-            var refuse = bonne.Sections.Last().Rangees.First(r => r.Agir.Refus != null); Eteinte(refuse.Nom, refuse.Agir.Refus);
+            var parti = bonne.Sections.Last().Rangees.First(); Assert.That(parti.Agir.Refus, Is.Not.Null, "échantillon : Milan a demandé sa main"); Eteinte(parti.Nom, parti.Agir.Refus);
             // Pas encore lue, elle ne montre pas l'identifiant qu'on lui demande.
             Fermer(); Ouvrir(); main.Page = (nom, sujet) => null; volet = PageNommee(PartieFigee.Etat(), PagesDuPays.QUELQU_UN + " / " + PagesDuPays.QUELQU_UN); Assert.That(Titre(), Is.EqualTo(PagesDuPays.QUELQU_UN));
         }

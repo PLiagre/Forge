@@ -332,6 +332,42 @@
     "cas": [
      {
       "cell_id": 10433,
+      "cle": "conseil:chancelier",
+      "depuis": null,
+      "dit": "Votre conseil n'a pas de chancelier",
+      "lieu": "Chancelier",
+      "mesure": "charge vide",
+      "rang": 0,
+      "vers": {
+       "ou": "page",
+       "quoi": "conseil",
+       "sujet": null
+      }
+     },
+     {
+      "cell_id": 10433,
+      "cle": "conseil:marechal",
+      "depuis": null,
+      "dit": "Votre conseil n'a pas de maréchal",
+      "lieu": "Maréchal",
+      "mesure": "charge vide",
+      "rang": 0,
+      "vers": {
+       "ou": "page",
+       "quoi": "conseil",
+       "sujet": null
+      }
+     }
+    ],
+    "gravite": "information",
+    "nom": "Conseil",
+    "nombre": 2,
+    "sorte": "conseil"
+   },
+   {
+    "cas": [
+     {
+      "cell_id": 10433,
       "cle": "route_gagnee:armures-milan-paris:56",
       "depuis": 56,
       "dit": "Armures de Milan, Milan – Paris : passe désormais chez vous",
@@ -1088,31 +1124,6 @@
       "bulle": {
        "lignes": [],
        "phrase": null,
-       "titre": "Guerre"
-      },
-      "cases": [
-       {
-        "icone": null,
-        "texte": "0",
-        "ton": "normal"
-       }
-      ],
-      "choisie": false,
-      "cle": "competence:epee",
-      "ecu": null,
-      "gestes": [],
-      "icone": "BarreDuPays/epee",
-      "nom": "Guerre",
-      "part": null,
-      "place": null,
-      "ton": "normal",
-      "vers": null
-     },
-     {
-      "agir": null,
-      "bulle": {
-       "lignes": [],
-       "phrase": null,
        "titre": "Gestion"
       },
       "cases": [
@@ -1153,6 +1164,31 @@
       "gestes": [],
       "icone": "BarreDuPays/sceau",
       "nom": "Diplomatie",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Guerre"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "competence:epee",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/epee",
+      "nom": "Guerre",
       "part": null,
       "place": null,
       "ton": "normal",
@@ -1814,7 +1850,7 @@
       "cases": [
        {
         "icone": "Diplomatie/opinion",
-        "texte": "−41",
+        "texte": "−36",
         "ton": "mauvais"
        }
       ],
@@ -3928,7 +3964,7 @@
         {
          "libelle": "Par mois",
          "ton": "mauvais",
-         "valeur": "−1 703"
+         "valeur": "−1 793"
         },
         {
          "libelle": "Prochains comptes",
@@ -3947,7 +3983,7 @@
        },
        {
         "icone": null,
-        "texte": "−1 703",
+        "texte": "−1 793",
         "ton": "mauvais"
        }
       ],
@@ -5823,56 +5859,86 @@
         {
          "libelle": "Au conseil depuis le",
          "ton": "normal",
-         "valeur": "1er janvier 1400"
+         "valeur": "21 janvier 1400"
         },
         {
          "libelle": "Plume par mois",
-         "ton": "sourd",
-         "valeur": "0"
+         "ton": "bon",
+         "valeur": "+1,8"
         },
         {
          "libelle": "Florins par mois",
-         "ton": "sourd",
-         "valeur": "0"
+         "ton": "mauvais",
+         "valeur": "−90"
+        },
+        {
+         "libelle": "Clergé",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Villes",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "L'humeur de Gruyère",
+         "ton": "bon",
+         "valeur": "+15"
         },
         {
          "libelle": "Âge",
          "ton": "normal",
-         "valeur": "30 ans"
-        },
-        {
-         "libelle": "Guerre",
-         "ton": "normal",
-         "valeur": "0"
+         "valeur": "49 ans"
         },
         {
          "libelle": "Gestion",
          "ton": "normal",
-         "valeur": "0"
+         "valeur": "9"
         },
         {
          "libelle": "Diplomatie",
          "ton": "normal",
-         "valeur": "0"
+         "valeur": "9"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "3"
+        },
+        {
+         "libelle": "Lettré",
+         "ton": "bon",
+         "valeur": "tient ses comptes sans clerc"
+        },
+        {
+         "libelle": "Éloquent",
+         "ton": "bon",
+         "valeur": "gagne qui l'écoute"
         }
        ],
        "phrase": null,
-       "titre": "Aymon de Savoie"
+       "titre": "Rodolphe IV de Gruyère"
       },
       "cases": [
        {
+        "icone": "Diplomatie/opinion",
+        "texte": "+10",
+        "ton": "bon"
+       },
+       {
         "icone": "BarreDuPays/plume",
-        "texte": "0",
-        "ton": "sourd"
+        "texte": "+1,8",
+        "ton": "bon"
        },
        {
         "icone": "BarreDuPays/tresor",
-        "texte": "0",
-        "ton": "sourd"
+        "texte": "−90",
+        "ton": "mauvais"
        }
       ],
       "choisie": true,
-      "cle": "tresorier:personne-parent-0",
+      "cle": "tresorier:personne-vassal-3",
       "ecu": null,
       "gestes": [
        {
@@ -5886,19 +5952,19 @@
         "intention": "{\"type\":\"nommer_au_conseil\",\"maison\":\"grande-12\",\"place\":\"tresorier\",\"personne\":null}",
         "libelle": null,
         "nom": "Reprendre la charge de trésorier",
-        "refus": "la charge de trésorier ne se reprend ni ne se redonne que dans 300 jours",
+        "refus": "la charge de trésorier ne se reprend ni ne se redonne que dans 320 jours",
         "vers": null
        }
       ],
       "icone": "Famille/homme",
-      "nom": "Aymon de Savoie",
+      "nom": "Rodolphe IV de Gruyère",
       "part": null,
       "place": null,
       "ton": "normal",
       "vers": {
        "ou": "page",
        "quoi": "personne",
-       "sujet": "personne-parent-0"
+       "sujet": "personne-vassal-3"
       }
      }
     ],
@@ -5911,23 +5977,92 @@
     "gestes": [],
     "rangees": [
      {
-      "agir": null,
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Sceau par mois",
+          "ton": "bon",
+          "valeur": "+2"
+         },
+         {
+          "libelle": "Florins par mois",
+          "ton": "mauvais",
+          "valeur": "−111"
+         },
+         {
+          "libelle": "Villes",
+          "ton": "bon",
+          "valeur": "+5"
+         },
+         {
+          "libelle": "L'humeur du seigneur de la campagne d'Aoste, à 60 km au nord-ouest",
+          "ton": "bon",
+          "valeur": "+15"
+         },
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "31 ans"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "4"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "10"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "5"
+         },
+         {
+          "libelle": "Éloquent",
+          "ton": "bon",
+          "valeur": "gagne qui l'écoute"
+         },
+         {
+          "libelle": "Fécond",
+          "ton": "bon",
+          "valeur": "aura une grande famille"
+         }
+        ],
+        "phrase": "Pèire, seigneur de la campagne d'Aoste, à 60 km au nord-ouest écrit aux princes et reçoit leurs envoyés.",
+        "titre": "Chancelier : Pèire, seigneur de la campagne d'Aoste, à 60 km au nord-ouest"
+       },
+       "engage": true,
+       "icone": "Etat/chancelier",
+       "intention": "{\"type\":\"nommer_au_conseil\",\"maison\":\"grande-12\",\"place\":\"chancelier\",\"personne\":\"personne-plausible-10444-6\"}",
+       "libelle": null,
+       "nom": "Chancelier : Pèire, seigneur de la campagne d'Aoste, à 60 km au nord-ouest",
+       "refus": null,
+       "vers": null
+      },
       "bulle": {
        "lignes": [
         {
-         "libelle": "Au conseil depuis le",
-         "ton": "normal",
-         "valeur": "1er janvier 1400"
-        },
-        {
          "libelle": "Sceau par mois",
-         "ton": "sourd",
-         "valeur": "0"
+         "ton": "bon",
+         "valeur": "+2"
         },
         {
          "libelle": "Florins par mois",
-         "ton": "sourd",
-         "valeur": "0"
+         "ton": "mauvais",
+         "valeur": "−111"
+        },
+        {
+         "libelle": "Villes",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "L'humeur du seigneur de la campagne d'Aoste, à 60 km au nord-ouest",
+         "ton": "bon",
+         "valeur": "+15"
         },
         {
          "libelle": "Âge",
@@ -5935,65 +6070,1016 @@
          "valeur": "31 ans"
         },
         {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "4"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "10"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "5"
+        },
+        {
+         "libelle": "Éloquent",
+         "ton": "bon",
+         "valeur": "gagne qui l'écoute"
+        },
+        {
+         "libelle": "Fécond",
+         "ton": "bon",
+         "valeur": "aura une grande famille"
+        }
+       ],
+       "phrase": null,
+       "titre": "Pèire, seigneur de la campagne d'Aoste, à 60 km au nord-ouest"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "+5",
+        "ton": "bon"
+       },
+       {
+        "icone": "BarreDuPays/sceau",
+        "texte": "+2",
+        "ton": "bon"
+       },
+       {
+        "icone": "BarreDuPays/tresor",
+        "texte": "−111",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "chancelier:personne-plausible-10444-6",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Pèire, seigneur de la campagne d'Aoste, à 60 km au nord-ouest",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Sceau par mois",
+          "ton": "bon",
+          "valeur": "+1,4"
+         },
+         {
+          "libelle": "Florins par mois",
+          "ton": "mauvais",
+          "valeur": "−54"
+         },
+         {
+          "libelle": "Clergé",
+          "ton": "bon",
+          "valeur": "+5"
+         },
+         {
+          "libelle": "Noblesse",
+          "ton": "mauvais",
+          "valeur": "−5"
+         },
+         {
+          "libelle": "L'humeur du seigneur de Bourg-en-Bresse",
+          "ton": "bon",
+          "valeur": "+15"
+         },
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "46 ans"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "9"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "7"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "0"
+         },
+         {
+          "libelle": "Lettré",
+          "ton": "bon",
+          "valeur": "tient ses comptes sans clerc"
+         },
+         {
+          "libelle": "Craintif",
+          "ton": "mauvais",
+          "valeur": "fuit le bruit des armes"
+         }
+        ],
+        "phrase": "Hugues, seigneur de Bourg-en-Bresse écrit aux princes et reçoit leurs envoyés.",
+        "titre": "Chancelier : Hugues, seigneur de Bourg-en-Bresse"
+       },
+       "engage": true,
+       "icone": "Etat/chancelier",
+       "intention": "{\"type\":\"nommer_au_conseil\",\"maison\":\"grande-12\",\"place\":\"chancelier\",\"personne\":\"personne-plausible-10434-0\"}",
+       "libelle": null,
+       "nom": "Chancelier : Hugues, seigneur de Bourg-en-Bresse",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Sceau par mois",
+         "ton": "bon",
+         "valeur": "+1,4"
+        },
+        {
+         "libelle": "Florins par mois",
+         "ton": "mauvais",
+         "valeur": "−54"
+        },
+        {
+         "libelle": "Clergé",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Noblesse",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
+         "libelle": "L'humeur du seigneur de Bourg-en-Bresse",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "46 ans"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "9"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "7"
+        },
+        {
          "libelle": "Guerre",
          "ton": "normal",
          "valeur": "0"
         },
         {
-         "libelle": "Gestion",
-         "ton": "normal",
-         "valeur": "0"
+         "libelle": "Lettré",
+         "ton": "bon",
+         "valeur": "tient ses comptes sans clerc"
         },
         {
-         "libelle": "Diplomatie",
-         "ton": "normal",
-         "valeur": "0"
+         "libelle": "Craintif",
+         "ton": "mauvais",
+         "valeur": "fuit le bruit des armes"
         }
        ],
        "phrase": null,
-       "titre": "Humbert de Savoie"
+       "titre": "Hugues, seigneur de Bourg-en-Bresse"
       },
       "cases": [
        {
         "icone": "BarreDuPays/sceau",
-        "texte": "0",
-        "ton": "sourd"
+        "texte": "+1,4",
+        "ton": "bon"
        },
        {
         "icone": "BarreDuPays/tresor",
-        "texte": "0",
-        "ton": "sourd"
+        "texte": "−54",
+        "ton": "mauvais"
        }
       ],
-      "choisie": true,
-      "cle": "chancelier:personne-parent-1",
+      "choisie": false,
+      "cle": "chancelier:personne-plausible-10434-0",
       "ecu": null,
-      "gestes": [
-       {
-        "bulle": {
-         "lignes": [],
-         "phrase": null,
-         "titre": "Reprendre la charge de chancelier"
-        },
-        "engage": true,
-        "icone": "Cabinet/croix",
-        "intention": "{\"type\":\"nommer_au_conseil\",\"maison\":\"grande-12\",\"place\":\"chancelier\",\"personne\":null}",
-        "libelle": null,
-        "nom": "Reprendre la charge de chancelier",
-        "refus": "la charge de chancelier ne se reprend ni ne se redonne que dans 300 jours",
-        "vers": null
-       }
-      ],
+      "gestes": [],
       "icone": "Famille/homme",
-      "nom": "Humbert de Savoie",
+      "nom": "Hugues, seigneur de Bourg-en-Bresse",
       "part": null,
       "place": null,
       "ton": "normal",
-      "vers": {
-       "ou": "page",
-       "quoi": "personne",
-       "sujet": "personne-parent-1"
-      }
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Sceau par mois",
+          "ton": "bon",
+          "valeur": "+1,4"
+         },
+         {
+          "libelle": "Florins par mois",
+          "ton": "mauvais",
+          "valeur": "−54"
+         },
+         {
+          "libelle": "L'humeur du seigneur d'Aoste",
+          "ton": "bon",
+          "valeur": "+15"
+         },
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "31 ans"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "2"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "7"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "5"
+         }
+        ],
+        "phrase": "Arnaut, seigneur d'Aoste écrit aux princes et reçoit leurs envoyés.",
+        "titre": "Chancelier : Arnaut, seigneur d'Aoste"
+       },
+       "engage": true,
+       "icone": "Etat/chancelier",
+       "intention": "{\"type\":\"nommer_au_conseil\",\"maison\":\"grande-12\",\"place\":\"chancelier\",\"personne\":\"personne-plausible-10444-0\"}",
+       "libelle": null,
+       "nom": "Chancelier : Arnaut, seigneur d'Aoste",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Sceau par mois",
+         "ton": "bon",
+         "valeur": "+1,4"
+        },
+        {
+         "libelle": "Florins par mois",
+         "ton": "mauvais",
+         "valeur": "−54"
+        },
+        {
+         "libelle": "L'humeur du seigneur d'Aoste",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "31 ans"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "2"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "7"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "5"
+        }
+       ],
+       "phrase": null,
+       "titre": "Arnaut, seigneur d'Aoste"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/sceau",
+        "texte": "+1,4",
+        "ton": "bon"
+       },
+       {
+        "icone": "BarreDuPays/tresor",
+        "texte": "−54",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "chancelier:personne-plausible-10444-0",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Arnaut, seigneur d'Aoste",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Sceau par mois",
+          "ton": "bon",
+          "valeur": "+1,2"
+         },
+         {
+          "libelle": "Florins par mois",
+          "ton": "mauvais",
+          "valeur": "−40"
+         },
+         {
+          "libelle": "L'humeur du seigneur d'Ivrée",
+          "ton": "bon",
+          "valeur": "+15"
+         },
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "41 ans"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "5"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "6"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "2"
+         }
+        ],
+        "phrase": "Antonio, seigneur d'Ivrée écrit aux princes et reçoit leurs envoyés.",
+        "titre": "Chancelier : Antonio, seigneur d'Ivrée"
+       },
+       "engage": true,
+       "icone": "Etat/chancelier",
+       "intention": "{\"type\":\"nommer_au_conseil\",\"maison\":\"grande-12\",\"place\":\"chancelier\",\"personne\":\"personne-plausible-10446-4\"}",
+       "libelle": null,
+       "nom": "Chancelier : Antonio, seigneur d'Ivrée",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Sceau par mois",
+         "ton": "bon",
+         "valeur": "+1,2"
+        },
+        {
+         "libelle": "Florins par mois",
+         "ton": "mauvais",
+         "valeur": "−40"
+        },
+        {
+         "libelle": "L'humeur du seigneur d'Ivrée",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "41 ans"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "5"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "6"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "2"
+        }
+       ],
+       "phrase": null,
+       "titre": "Antonio, seigneur d'Ivrée"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/sceau",
+        "texte": "+1,2",
+        "ton": "bon"
+       },
+       {
+        "icone": "BarreDuPays/tresor",
+        "texte": "−40",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "chancelier:personne-plausible-10446-4",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Antonio, seigneur d'Ivrée",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Sceau par mois",
+          "ton": "bon",
+          "valeur": "+1"
+         },
+         {
+          "libelle": "Florins par mois",
+          "ton": "mauvais",
+          "valeur": "−42"
+         },
+         {
+          "libelle": "Clergé",
+          "ton": "bon",
+          "valeur": "+5"
+         },
+         {
+          "libelle": "Noblesse",
+          "ton": "mauvais",
+          "valeur": "−5"
+         },
+         {
+          "libelle": "L'humeur de Savoie-Achaïe",
+          "ton": "bon",
+          "valeur": "+15"
+         },
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "36 ans"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "8"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "5"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "1"
+         },
+         {
+          "libelle": "Lettré",
+          "ton": "bon",
+          "valeur": "tient ses comptes sans clerc"
+         },
+         {
+          "libelle": "Craintif",
+          "ton": "mauvais",
+          "valeur": "fuit le bruit des armes"
+         },
+         {
+          "libelle": "Ambitieux",
+          "ton": "mauvais",
+          "valeur": "veut plus que sa part"
+         }
+        ],
+        "phrase": "Amédée de Savoie-Achaïe écrit aux princes et reçoit leurs envoyés.",
+        "titre": "Chancelier : Amédée de Savoie-Achaïe"
+       },
+       "engage": true,
+       "icone": "Etat/chancelier",
+       "intention": "{\"type\":\"nommer_au_conseil\",\"maison\":\"grande-12\",\"place\":\"chancelier\",\"personne\":\"personne-vassal-1\"}",
+       "libelle": null,
+       "nom": "Chancelier : Amédée de Savoie-Achaïe",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Sceau par mois",
+         "ton": "bon",
+         "valeur": "+1"
+        },
+        {
+         "libelle": "Florins par mois",
+         "ton": "mauvais",
+         "valeur": "−42"
+        },
+        {
+         "libelle": "Clergé",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Noblesse",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
+         "libelle": "L'humeur de Savoie-Achaïe",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "36 ans"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "8"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "5"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "1"
+        },
+        {
+         "libelle": "Lettré",
+         "ton": "bon",
+         "valeur": "tient ses comptes sans clerc"
+        },
+        {
+         "libelle": "Craintif",
+         "ton": "mauvais",
+         "valeur": "fuit le bruit des armes"
+        },
+        {
+         "libelle": "Ambitieux",
+         "ton": "mauvais",
+         "valeur": "veut plus que sa part"
+        }
+       ],
+       "phrase": null,
+       "titre": "Amédée de Savoie-Achaïe"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/sceau",
+        "texte": "+1",
+        "ton": "bon"
+       },
+       {
+        "icone": "BarreDuPays/tresor",
+        "texte": "−42",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "chancelier:personne-vassal-1",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Amédée de Savoie-Achaïe",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Sceau par mois",
+          "ton": "bon",
+          "valeur": "+0,8"
+         },
+         {
+          "libelle": "Florins par mois",
+          "ton": "mauvais",
+          "valeur": "−18"
+         },
+         {
+          "libelle": "Noblesse",
+          "ton": "mauvais",
+          "valeur": "−5"
+         },
+         {
+          "libelle": "L'humeur de Challant",
+          "ton": "bon",
+          "valeur": "+15"
+         },
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "69 ans"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "5"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "4"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "1"
+         },
+         {
+          "libelle": "Craintif",
+          "ton": "mauvais",
+          "valeur": "fuit le bruit des armes"
+         }
+        ],
+        "phrase": "Iblet de Challant écrit aux princes et reçoit leurs envoyés.",
+        "titre": "Chancelier : Iblet de Challant"
+       },
+       "engage": true,
+       "icone": "Etat/chancelier",
+       "intention": "{\"type\":\"nommer_au_conseil\",\"maison\":\"grande-12\",\"place\":\"chancelier\",\"personne\":\"personne-vassal-2\"}",
+       "libelle": null,
+       "nom": "Chancelier : Iblet de Challant",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Sceau par mois",
+         "ton": "bon",
+         "valeur": "+0,8"
+        },
+        {
+         "libelle": "Florins par mois",
+         "ton": "mauvais",
+         "valeur": "−18"
+        },
+        {
+         "libelle": "Noblesse",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
+         "libelle": "L'humeur de Challant",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "69 ans"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "5"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "4"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "1"
+        },
+        {
+         "libelle": "Craintif",
+         "ton": "mauvais",
+         "valeur": "fuit le bruit des armes"
+        }
+       ],
+       "phrase": null,
+       "titre": "Iblet de Challant"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "−5",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "BarreDuPays/sceau",
+        "texte": "+0,8",
+        "ton": "bon"
+       },
+       {
+        "icone": "BarreDuPays/tresor",
+        "texte": "−18",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "chancelier:personne-vassal-2",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Iblet de Challant",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Sceau par mois",
+          "ton": "bon",
+          "valeur": "+0,8"
+         },
+         {
+          "libelle": "Florins par mois",
+          "ton": "mauvais",
+          "valeur": "−18"
+         },
+         {
+          "libelle": "L'humeur du seigneur de la campagne de Saluces, au sud",
+          "ton": "bon",
+          "valeur": "+15"
+         },
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "48 ans"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "7"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "4"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "6"
+         }
+        ],
+        "phrase": "Niccolò, seigneur de la campagne de Saluces, au sud écrit aux princes et reçoit leurs envoyés.",
+        "titre": "Chancelier : Niccolò, seigneur de la campagne de Saluces, au sud"
+       },
+       "engage": true,
+       "icone": "Etat/chancelier",
+       "intention": "{\"type\":\"nommer_au_conseil\",\"maison\":\"grande-12\",\"place\":\"chancelier\",\"personne\":\"personne-plausible-10447-7\"}",
+       "libelle": null,
+       "nom": "Chancelier : Niccolò, seigneur de la campagne de Saluces, au sud",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Sceau par mois",
+         "ton": "bon",
+         "valeur": "+0,8"
+        },
+        {
+         "libelle": "Florins par mois",
+         "ton": "mauvais",
+         "valeur": "−18"
+        },
+        {
+         "libelle": "L'humeur du seigneur de la campagne de Saluces, au sud",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "48 ans"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "7"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "4"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "6"
+        }
+       ],
+       "phrase": null,
+       "titre": "Niccolò, seigneur de la campagne de Saluces, au sud"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/sceau",
+        "texte": "+0,8",
+        "ton": "bon"
+       },
+       {
+        "icone": "BarreDuPays/tresor",
+        "texte": "−18",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "chancelier:personne-plausible-10447-7",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Niccolò, seigneur de la campagne de Saluces, au sud",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Sceau par mois",
+          "ton": "bon",
+          "valeur": "+0,4"
+         },
+         {
+          "libelle": "Florins par mois",
+          "ton": "mauvais",
+          "valeur": "−4"
+         },
+         {
+          "libelle": "Noblesse",
+          "ton": "bon",
+          "valeur": "+5"
+         },
+         {
+          "libelle": "L'humeur du seigneur de Nice",
+          "ton": "bon",
+          "valeur": "+15"
+         },
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "55 ans"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "5"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "2"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "9"
+         },
+         {
+          "libelle": "Vaillant",
+          "ton": "bon",
+          "valeur": "ne craint pas la mêlée"
+         },
+         {
+          "libelle": "Robuste",
+          "ton": "bon",
+          "valeur": "résiste aux maladies"
+         }
+        ],
+        "phrase": "Pietro, seigneur de Nice écrit aux princes et reçoit leurs envoyés.",
+        "titre": "Chancelier : Pietro, seigneur de Nice"
+       },
+       "engage": true,
+       "icone": "Etat/chancelier",
+       "intention": "{\"type\":\"nommer_au_conseil\",\"maison\":\"grande-12\",\"place\":\"chancelier\",\"personne\":\"personne-plausible-10447-2\"}",
+       "libelle": null,
+       "nom": "Chancelier : Pietro, seigneur de Nice",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Sceau par mois",
+         "ton": "bon",
+         "valeur": "+0,4"
+        },
+        {
+         "libelle": "Florins par mois",
+         "ton": "mauvais",
+         "valeur": "−4"
+        },
+        {
+         "libelle": "Noblesse",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "L'humeur du seigneur de Nice",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "55 ans"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "5"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "2"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "9"
+        },
+        {
+         "libelle": "Vaillant",
+         "ton": "bon",
+         "valeur": "ne craint pas la mêlée"
+        },
+        {
+         "libelle": "Robuste",
+         "ton": "bon",
+         "valeur": "résiste aux maladies"
+        }
+       ],
+       "phrase": null,
+       "titre": "Pietro, seigneur de Nice"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "+5",
+        "ton": "bon"
+       },
+       {
+        "icone": "BarreDuPays/sceau",
+        "texte": "+0,4",
+        "ton": "bon"
+       },
+       {
+        "icone": "BarreDuPays/tresor",
+        "texte": "−4",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "chancelier:personne-plausible-10447-2",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Pietro, seigneur de Nice",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
      }
     ],
     "titre": "Chancelier",
@@ -6005,89 +7091,1104 @@
     "gestes": [],
     "rangees": [
      {
-      "agir": null,
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Épée par mois",
+          "ton": "bon",
+          "valeur": "+1,8"
+         },
+         {
+          "libelle": "Florins par mois",
+          "ton": "mauvais",
+          "valeur": "−90"
+         },
+         {
+          "libelle": "Noblesse",
+          "ton": "bon",
+          "valeur": "+5"
+         },
+         {
+          "libelle": "L'humeur du seigneur de Nice",
+          "ton": "bon",
+          "valeur": "+15"
+         },
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "55 ans"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "5"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "2"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "9"
+         },
+         {
+          "libelle": "Vaillant",
+          "ton": "bon",
+          "valeur": "ne craint pas la mêlée"
+         },
+         {
+          "libelle": "Robuste",
+          "ton": "bon",
+          "valeur": "résiste aux maladies"
+         }
+        ],
+        "phrase": "Pietro, seigneur de Nice lève les hommes et mène les armées.",
+        "titre": "Maréchal : Pietro, seigneur de Nice"
+       },
+       "engage": true,
+       "icone": "Etat/marechal",
+       "intention": "{\"type\":\"nommer_au_conseil\",\"maison\":\"grande-12\",\"place\":\"marechal\",\"personne\":\"personne-plausible-10447-2\"}",
+       "libelle": null,
+       "nom": "Maréchal : Pietro, seigneur de Nice",
+       "refus": null,
+       "vers": null
+      },
       "bulle": {
        "lignes": [
         {
-         "libelle": "Au conseil depuis le",
-         "ton": "normal",
-         "valeur": "1er janvier 1400"
-        },
-        {
          "libelle": "Épée par mois",
-         "ton": "sourd",
-         "valeur": "0"
+         "ton": "bon",
+         "valeur": "+1,8"
         },
         {
          "libelle": "Florins par mois",
-         "ton": "sourd",
-         "valeur": "0"
+         "ton": "mauvais",
+         "valeur": "−90"
+        },
+        {
+         "libelle": "Noblesse",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "L'humeur du seigneur de Nice",
+         "ton": "bon",
+         "valeur": "+15"
         },
         {
          "libelle": "Âge",
          "ton": "normal",
-         "valeur": "32 ans"
-        },
-        {
-         "libelle": "Guerre",
-         "ton": "normal",
-         "valeur": "0"
+         "valeur": "55 ans"
         },
         {
          "libelle": "Gestion",
          "ton": "normal",
-         "valeur": "0"
+         "valeur": "5"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "2"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "9"
+        },
+        {
+         "libelle": "Vaillant",
+         "ton": "bon",
+         "valeur": "ne craint pas la mêlée"
+        },
+        {
+         "libelle": "Robuste",
+         "ton": "bon",
+         "valeur": "résiste aux maladies"
+        }
+       ],
+       "phrase": null,
+       "titre": "Pietro, seigneur de Nice"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "+5",
+        "ton": "bon"
+       },
+       {
+        "icone": "BarreDuPays/epee",
+        "texte": "+1,8",
+        "ton": "bon"
+       },
+       {
+        "icone": "BarreDuPays/tresor",
+        "texte": "−90",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "marechal:personne-plausible-10447-2",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Pietro, seigneur de Nice",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Épée par mois",
+          "ton": "bon",
+          "valeur": "+1,2"
+         },
+         {
+          "libelle": "Florins par mois",
+          "ton": "mauvais",
+          "valeur": "−40"
+         },
+         {
+          "libelle": "L'humeur du seigneur de la campagne de Saluces, au sud",
+          "ton": "bon",
+          "valeur": "+15"
+         },
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "48 ans"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "7"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "4"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "6"
+         }
+        ],
+        "phrase": "Niccolò, seigneur de la campagne de Saluces, au sud lève les hommes et mène les armées.",
+        "titre": "Maréchal : Niccolò, seigneur de la campagne de Saluces, au sud"
+       },
+       "engage": true,
+       "icone": "Etat/marechal",
+       "intention": "{\"type\":\"nommer_au_conseil\",\"maison\":\"grande-12\",\"place\":\"marechal\",\"personne\":\"personne-plausible-10447-7\"}",
+       "libelle": null,
+       "nom": "Maréchal : Niccolò, seigneur de la campagne de Saluces, au sud",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Épée par mois",
+         "ton": "bon",
+         "valeur": "+1,2"
+        },
+        {
+         "libelle": "Florins par mois",
+         "ton": "mauvais",
+         "valeur": "−40"
+        },
+        {
+         "libelle": "L'humeur du seigneur de la campagne de Saluces, au sud",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "48 ans"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "7"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "4"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "6"
+        }
+       ],
+       "phrase": null,
+       "titre": "Niccolò, seigneur de la campagne de Saluces, au sud"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/epee",
+        "texte": "+1,2",
+        "ton": "bon"
+       },
+       {
+        "icone": "BarreDuPays/tresor",
+        "texte": "−40",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "marechal:personne-plausible-10447-7",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Niccolò, seigneur de la campagne de Saluces, au sud",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Épée par mois",
+          "ton": "bon",
+          "valeur": "+1"
+         },
+         {
+          "libelle": "Florins par mois",
+          "ton": "mauvais",
+          "valeur": "−28"
+         },
+         {
+          "libelle": "L'humeur du seigneur d'Aoste",
+          "ton": "bon",
+          "valeur": "+15"
+         },
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "31 ans"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "2"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "7"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "5"
+         }
+        ],
+        "phrase": "Arnaut, seigneur d'Aoste lève les hommes et mène les armées.",
+        "titre": "Maréchal : Arnaut, seigneur d'Aoste"
+       },
+       "engage": true,
+       "icone": "Etat/marechal",
+       "intention": "{\"type\":\"nommer_au_conseil\",\"maison\":\"grande-12\",\"place\":\"marechal\",\"personne\":\"personne-plausible-10444-0\"}",
+       "libelle": null,
+       "nom": "Maréchal : Arnaut, seigneur d'Aoste",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Épée par mois",
+         "ton": "bon",
+         "valeur": "+1"
+        },
+        {
+         "libelle": "Florins par mois",
+         "ton": "mauvais",
+         "valeur": "−28"
+        },
+        {
+         "libelle": "L'humeur du seigneur d'Aoste",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "31 ans"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "2"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "7"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "5"
+        }
+       ],
+       "phrase": null,
+       "titre": "Arnaut, seigneur d'Aoste"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/epee",
+        "texte": "+1",
+        "ton": "bon"
+       },
+       {
+        "icone": "BarreDuPays/tresor",
+        "texte": "−28",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "marechal:personne-plausible-10444-0",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Arnaut, seigneur d'Aoste",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Épée par mois",
+          "ton": "bon",
+          "valeur": "+1"
+         },
+         {
+          "libelle": "Florins par mois",
+          "ton": "mauvais",
+          "valeur": "−28"
+         },
+         {
+          "libelle": "Villes",
+          "ton": "bon",
+          "valeur": "+5"
+         },
+         {
+          "libelle": "L'humeur du seigneur de la campagne d'Aoste, à 60 km au nord-ouest",
+          "ton": "bon",
+          "valeur": "+15"
+         },
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "31 ans"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "4"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "10"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "5"
+         },
+         {
+          "libelle": "Éloquent",
+          "ton": "bon",
+          "valeur": "gagne qui l'écoute"
+         },
+         {
+          "libelle": "Fécond",
+          "ton": "bon",
+          "valeur": "aura une grande famille"
+         }
+        ],
+        "phrase": "Pèire, seigneur de la campagne d'Aoste, à 60 km au nord-ouest lève les hommes et mène les armées.",
+        "titre": "Maréchal : Pèire, seigneur de la campagne d'Aoste, à 60 km au nord-ouest"
+       },
+       "engage": true,
+       "icone": "Etat/marechal",
+       "intention": "{\"type\":\"nommer_au_conseil\",\"maison\":\"grande-12\",\"place\":\"marechal\",\"personne\":\"personne-plausible-10444-6\"}",
+       "libelle": null,
+       "nom": "Maréchal : Pèire, seigneur de la campagne d'Aoste, à 60 km au nord-ouest",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Épée par mois",
+         "ton": "bon",
+         "valeur": "+1"
+        },
+        {
+         "libelle": "Florins par mois",
+         "ton": "mauvais",
+         "valeur": "−28"
+        },
+        {
+         "libelle": "Villes",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "L'humeur du seigneur de la campagne d'Aoste, à 60 km au nord-ouest",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "31 ans"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "4"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "10"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "5"
+        },
+        {
+         "libelle": "Éloquent",
+         "ton": "bon",
+         "valeur": "gagne qui l'écoute"
+        },
+        {
+         "libelle": "Fécond",
+         "ton": "bon",
+         "valeur": "aura une grande famille"
+        }
+       ],
+       "phrase": null,
+       "titre": "Pèire, seigneur de la campagne d'Aoste, à 60 km au nord-ouest"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "+5",
+        "ton": "bon"
+       },
+       {
+        "icone": "BarreDuPays/epee",
+        "texte": "+1",
+        "ton": "bon"
+       },
+       {
+        "icone": "BarreDuPays/tresor",
+        "texte": "−28",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "marechal:personne-plausible-10444-6",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Pèire, seigneur de la campagne d'Aoste, à 60 km au nord-ouest",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Épée par mois",
+          "ton": "bon",
+          "valeur": "+0,6"
+         },
+         {
+          "libelle": "Florins par mois",
+          "ton": "mauvais",
+          "valeur": "−10"
+         },
+         {
+          "libelle": "Noblesse",
+          "ton": "mauvais",
+          "valeur": "−5"
+         },
+         {
+          "libelle": "Villes",
+          "ton": "mauvais",
+          "valeur": "−5"
+         },
+         {
+          "libelle": "L'humeur du seigneur de la campagne de Bourg-en-Bresse, à 49 km à l'est",
+          "ton": "bon",
+          "valeur": "+15"
+         },
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "56 ans"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "4"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "0"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "3"
+         },
+         {
+          "libelle": "Cassant",
+          "ton": "mauvais",
+          "valeur": "blesse sans y penser"
+         }
+        ],
+        "phrase": "Gauthier, seigneur de la campagne de Bourg-en-Bresse, à 49 km à l'est lève les hommes et mène les armées.",
+        "titre": "Maréchal : Gauthier, seigneur de la campagne de Bourg-en-Bresse, à 49 km à l'est"
+       },
+       "engage": true,
+       "icone": "Etat/marechal",
+       "intention": "{\"type\":\"nommer_au_conseil\",\"maison\":\"grande-12\",\"place\":\"marechal\",\"personne\":\"personne-plausible-10434-6\"}",
+       "libelle": null,
+       "nom": "Maréchal : Gauthier, seigneur de la campagne de Bourg-en-Bresse, à 49 km à l'est",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Épée par mois",
+         "ton": "bon",
+         "valeur": "+0,6"
+        },
+        {
+         "libelle": "Florins par mois",
+         "ton": "mauvais",
+         "valeur": "−10"
+        },
+        {
+         "libelle": "Noblesse",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
+         "libelle": "Villes",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
+         "libelle": "L'humeur du seigneur de la campagne de Bourg-en-Bresse, à 49 km à l'est",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "56 ans"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "4"
         },
         {
          "libelle": "Diplomatie",
          "ton": "normal",
          "valeur": "0"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "3"
+        },
+        {
+         "libelle": "Cassant",
+         "ton": "mauvais",
+         "valeur": "blesse sans y penser"
         }
        ],
        "phrase": null,
-       "titre": "Pierre de Savoie"
+       "titre": "Gauthier, seigneur de la campagne de Bourg-en-Bresse, à 49 km à l'est"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "−10",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "BarreDuPays/epee",
+        "texte": "+0,6",
+        "ton": "bon"
+       },
+       {
+        "icone": "BarreDuPays/tresor",
+        "texte": "−10",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "marechal:personne-plausible-10434-6",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Gauthier, seigneur de la campagne de Bourg-en-Bresse, à 49 km à l'est",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Épée par mois",
+          "ton": "bon",
+          "valeur": "+0,4"
+         },
+         {
+          "libelle": "Florins par mois",
+          "ton": "mauvais",
+          "valeur": "−4"
+         },
+         {
+          "libelle": "L'humeur du seigneur d'Ivrée",
+          "ton": "bon",
+          "valeur": "+15"
+         },
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "41 ans"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "5"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "6"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "2"
+         }
+        ],
+        "phrase": "Antonio, seigneur d'Ivrée lève les hommes et mène les armées.",
+        "titre": "Maréchal : Antonio, seigneur d'Ivrée"
+       },
+       "engage": true,
+       "icone": "Etat/marechal",
+       "intention": "{\"type\":\"nommer_au_conseil\",\"maison\":\"grande-12\",\"place\":\"marechal\",\"personne\":\"personne-plausible-10446-4\"}",
+       "libelle": null,
+       "nom": "Maréchal : Antonio, seigneur d'Ivrée",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Épée par mois",
+         "ton": "bon",
+         "valeur": "+0,4"
+        },
+        {
+         "libelle": "Florins par mois",
+         "ton": "mauvais",
+         "valeur": "−4"
+        },
+        {
+         "libelle": "L'humeur du seigneur d'Ivrée",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "41 ans"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "5"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "6"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "2"
+        }
+       ],
+       "phrase": null,
+       "titre": "Antonio, seigneur d'Ivrée"
       },
       "cases": [
        {
         "icone": "BarreDuPays/epee",
-        "texte": "0",
-        "ton": "sourd"
+        "texte": "+0,4",
+        "ton": "bon"
        },
        {
         "icone": "BarreDuPays/tresor",
-        "texte": "0",
-        "ton": "sourd"
+        "texte": "−4",
+        "ton": "mauvais"
        }
       ],
-      "choisie": true,
-      "cle": "marechal:personne-parent-2",
+      "choisie": false,
+      "cle": "marechal:personne-plausible-10446-4",
       "ecu": null,
-      "gestes": [
-       {
-        "bulle": {
-         "lignes": [],
-         "phrase": null,
-         "titre": "Reprendre la charge de maréchal"
-        },
-        "engage": true,
-        "icone": "Cabinet/croix",
-        "intention": "{\"type\":\"nommer_au_conseil\",\"maison\":\"grande-12\",\"place\":\"marechal\",\"personne\":null}",
-        "libelle": null,
-        "nom": "Reprendre la charge de maréchal",
-        "refus": "la charge de maréchal ne se reprend ni ne se redonne que dans 300 jours",
-        "vers": null
-       }
-      ],
+      "gestes": [],
       "icone": "Famille/homme",
-      "nom": "Pierre de Savoie",
+      "nom": "Antonio, seigneur d'Ivrée",
       "part": null,
       "place": null,
       "ton": "normal",
-      "vers": {
-       "ou": "page",
-       "quoi": "personne",
-       "sujet": "personne-parent-2"
-      }
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Épée par mois",
+          "ton": "bon",
+          "valeur": "+0,2"
+         },
+         {
+          "libelle": "Florins par mois",
+          "ton": "mauvais",
+          "valeur": "−1"
+         },
+         {
+          "libelle": "Noblesse",
+          "ton": "mauvais",
+          "valeur": "−5"
+         },
+         {
+          "libelle": "L'humeur de Challant",
+          "ton": "bon",
+          "valeur": "+15"
+         },
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "69 ans"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "5"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "4"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "1"
+         },
+         {
+          "libelle": "Craintif",
+          "ton": "mauvais",
+          "valeur": "fuit le bruit des armes"
+         }
+        ],
+        "phrase": "Iblet de Challant lève les hommes et mène les armées.",
+        "titre": "Maréchal : Iblet de Challant"
+       },
+       "engage": true,
+       "icone": "Etat/marechal",
+       "intention": "{\"type\":\"nommer_au_conseil\",\"maison\":\"grande-12\",\"place\":\"marechal\",\"personne\":\"personne-vassal-2\"}",
+       "libelle": null,
+       "nom": "Maréchal : Iblet de Challant",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Épée par mois",
+         "ton": "bon",
+         "valeur": "+0,2"
+        },
+        {
+         "libelle": "Florins par mois",
+         "ton": "mauvais",
+         "valeur": "−1"
+        },
+        {
+         "libelle": "Noblesse",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
+         "libelle": "L'humeur de Challant",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "69 ans"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "5"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "4"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "1"
+        },
+        {
+         "libelle": "Craintif",
+         "ton": "mauvais",
+         "valeur": "fuit le bruit des armes"
+        }
+       ],
+       "phrase": null,
+       "titre": "Iblet de Challant"
+      },
+      "cases": [
+       {
+        "icone": "Diplomatie/opinion",
+        "texte": "−5",
+        "ton": "mauvais"
+       },
+       {
+        "icone": "BarreDuPays/epee",
+        "texte": "+0,2",
+        "ton": "bon"
+       },
+       {
+        "icone": "BarreDuPays/tresor",
+        "texte": "−1",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "marechal:personne-vassal-2",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Iblet de Challant",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": {
+       "bulle": {
+        "lignes": [
+         {
+          "libelle": "Épée par mois",
+          "ton": "bon",
+          "valeur": "+0,2"
+         },
+         {
+          "libelle": "Florins par mois",
+          "ton": "mauvais",
+          "valeur": "−2"
+         },
+         {
+          "libelle": "Clergé",
+          "ton": "bon",
+          "valeur": "+5"
+         },
+         {
+          "libelle": "Noblesse",
+          "ton": "mauvais",
+          "valeur": "−5"
+         },
+         {
+          "libelle": "L'humeur de Savoie-Achaïe",
+          "ton": "bon",
+          "valeur": "+15"
+         },
+         {
+          "libelle": "Âge",
+          "ton": "normal",
+          "valeur": "36 ans"
+         },
+         {
+          "libelle": "Gestion",
+          "ton": "normal",
+          "valeur": "8"
+         },
+         {
+          "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "5"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "1"
+         },
+         {
+          "libelle": "Lettré",
+          "ton": "bon",
+          "valeur": "tient ses comptes sans clerc"
+         },
+         {
+          "libelle": "Craintif",
+          "ton": "mauvais",
+          "valeur": "fuit le bruit des armes"
+         },
+         {
+          "libelle": "Ambitieux",
+          "ton": "mauvais",
+          "valeur": "veut plus que sa part"
+         }
+        ],
+        "phrase": "Amédée de Savoie-Achaïe lève les hommes et mène les armées.",
+        "titre": "Maréchal : Amédée de Savoie-Achaïe"
+       },
+       "engage": true,
+       "icone": "Etat/marechal",
+       "intention": "{\"type\":\"nommer_au_conseil\",\"maison\":\"grande-12\",\"place\":\"marechal\",\"personne\":\"personne-vassal-1\"}",
+       "libelle": null,
+       "nom": "Maréchal : Amédée de Savoie-Achaïe",
+       "refus": null,
+       "vers": null
+      },
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Épée par mois",
+         "ton": "bon",
+         "valeur": "+0,2"
+        },
+        {
+         "libelle": "Florins par mois",
+         "ton": "mauvais",
+         "valeur": "−2"
+        },
+        {
+         "libelle": "Clergé",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
+         "libelle": "Noblesse",
+         "ton": "mauvais",
+         "valeur": "−5"
+        },
+        {
+         "libelle": "L'humeur de Savoie-Achaïe",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
+         "libelle": "Âge",
+         "ton": "normal",
+         "valeur": "36 ans"
+        },
+        {
+         "libelle": "Gestion",
+         "ton": "normal",
+         "valeur": "8"
+        },
+        {
+         "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "5"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "1"
+        },
+        {
+         "libelle": "Lettré",
+         "ton": "bon",
+         "valeur": "tient ses comptes sans clerc"
+        },
+        {
+         "libelle": "Craintif",
+         "ton": "mauvais",
+         "valeur": "fuit le bruit des armes"
+        },
+        {
+         "libelle": "Ambitieux",
+         "ton": "mauvais",
+         "valeur": "veut plus que sa part"
+        }
+       ],
+       "phrase": null,
+       "titre": "Amédée de Savoie-Achaïe"
+      },
+      "cases": [
+       {
+        "icone": "BarreDuPays/epee",
+        "texte": "+0,2",
+        "ton": "bon"
+       },
+       {
+        "icone": "BarreDuPays/tresor",
+        "texte": "−2",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "marechal:personne-vassal-1",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Famille/homme",
+      "nom": "Amédée de Savoie-Achaïe",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
      }
     ],
     "titre": "Maréchal",
@@ -7165,11 +9266,6 @@
          "valeur": "16 ans"
         },
         {
-         "libelle": "Guerre",
-         "ton": "normal",
-         "valeur": "7"
-        },
-        {
          "libelle": "Gestion",
          "ton": "normal",
          "valeur": "10"
@@ -7178,6 +9274,11 @@
          "libelle": "Diplomatie",
          "ton": "normal",
          "valeur": "4"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "7"
         },
         {
          "libelle": "Lettré",
@@ -7234,17 +9335,17 @@
          "valeur": "32 ans"
         },
         {
-         "libelle": "Guerre",
-         "ton": "normal",
-         "valeur": "0"
-        },
-        {
          "libelle": "Gestion",
          "ton": "normal",
          "valeur": "0"
         },
         {
          "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "0"
+        },
+        {
+         "libelle": "Guerre",
          "ton": "normal",
          "valeur": "0"
         }
@@ -7289,17 +9390,17 @@
          "valeur": "31 ans"
         },
         {
-         "libelle": "Guerre",
-         "ton": "normal",
-         "valeur": "0"
-        },
-        {
          "libelle": "Gestion",
          "ton": "normal",
          "valeur": "0"
         },
         {
          "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "0"
+        },
+        {
+         "libelle": "Guerre",
          "ton": "normal",
          "valeur": "0"
         }
@@ -7344,17 +9445,17 @@
          "valeur": "30 ans"
         },
         {
-         "libelle": "Guerre",
-         "ton": "normal",
-         "valeur": "0"
-        },
-        {
          "libelle": "Gestion",
          "ton": "normal",
          "valeur": "0"
         },
         {
          "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "0"
+        },
+        {
+         "libelle": "Guerre",
          "ton": "normal",
          "valeur": "0"
         }
@@ -7408,17 +9509,17 @@
          "valeur": "12 ans"
         },
         {
-         "libelle": "Guerre",
-         "ton": "normal",
-         "valeur": "4"
-        },
-        {
          "libelle": "Gestion",
          "ton": "normal",
          "valeur": "2"
         },
         {
          "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "4"
+        },
+        {
+         "libelle": "Guerre",
          "ton": "normal",
          "valeur": "4"
         },
@@ -7468,11 +9569,6 @@
          "valeur": "7 ans"
         },
         {
-         "libelle": "Guerre",
-         "ton": "normal",
-         "valeur": "2"
-        },
-        {
          "libelle": "Gestion",
          "ton": "normal",
          "valeur": "1"
@@ -7481,6 +9577,11 @@
          "libelle": "Diplomatie",
          "ton": "normal",
          "valeur": "1"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "2"
         },
         {
          "libelle": "Ambitieuse",
@@ -7528,11 +9629,6 @@
          "valeur": "13 ans"
         },
         {
-         "libelle": "Guerre",
-         "ton": "normal",
-         "valeur": "4"
-        },
-        {
          "libelle": "Gestion",
          "ton": "normal",
          "valeur": "7"
@@ -7541,6 +9637,11 @@
          "libelle": "Diplomatie",
          "ton": "normal",
          "valeur": "1"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "4"
         },
         {
          "libelle": "Lettrée",
@@ -7666,7 +9767,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "8 % de le contester",
+        "texte": "25 % de le contester",
         "ton": "mauvais"
        }
       ],
@@ -11171,9 +13272,14 @@
          "valeur": "+1"
         },
         {
+         "libelle": "Siège à votre conseil",
+         "ton": "bon",
+         "valeur": "+1"
+        },
+        {
          "libelle": "En tout",
          "ton": "mauvais",
-         "valeur": "−22"
+         "valeur": "−21"
         },
         {
          "libelle": "Fidèle, dès +25",
@@ -11222,7 +13328,7 @@
       "cases": [
        {
         "icone": "Diplomatie/opinion",
-        "texte": "−22",
+        "texte": "−21",
         "ton": "mauvais"
        }
       ],
@@ -11540,6 +13646,11 @@
          "valeur": "+4"
         },
         {
+         "libelle": "Votre trésorier",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
          "libelle": "Repris : Milice bourgeoise",
          "ton": "mauvais",
          "valeur": "−25"
@@ -11552,7 +13663,7 @@
         {
          "libelle": "En tout",
          "ton": "mauvais",
-         "valeur": "−41"
+         "valeur": "−36"
         },
         {
          "libelle": "Fidèles, dès +25",
@@ -11626,7 +13737,7 @@
        },
        {
         "icone": "Diplomatie/opinion",
-        "texte": "−41",
+        "texte": "−36",
         "ton": "mauvais"
        }
       ],
@@ -11950,9 +14061,14 @@
          "valeur": "+15"
         },
         {
+         "libelle": "Votre trésorier",
+         "ton": "bon",
+         "valeur": "+5"
+        },
+        {
          "libelle": "En tout",
          "ton": "bon",
-         "valeur": "+27"
+         "valeur": "+32"
         },
         {
          "libelle": "Fidèle, dès +25",
@@ -12016,7 +14132,7 @@
        },
        {
         "icone": "Diplomatie/opinion",
-        "texte": "+27",
+        "texte": "+32",
         "ton": "bon"
        }
       ],
@@ -15422,31 +17538,6 @@
       "bulle": {
        "lignes": [],
        "phrase": null,
-       "titre": "Guerre"
-      },
-      "cases": [
-       {
-        "icone": null,
-        "texte": "4",
-        "ton": "normal"
-       }
-      ],
-      "choisie": false,
-      "cle": "competence:epee",
-      "ecu": null,
-      "gestes": [],
-      "icone": "BarreDuPays/epee",
-      "nom": "Guerre",
-      "part": null,
-      "place": null,
-      "ton": "normal",
-      "vers": null
-     },
-     {
-      "agir": null,
-      "bulle": {
-       "lignes": [],
-       "phrase": null,
        "titre": "Gestion"
       },
       "cases": [
@@ -15487,6 +17578,31 @@
       "gestes": [],
       "icone": "BarreDuPays/sceau",
       "nom": "Diplomatie",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [],
+       "phrase": null,
+       "titre": "Guerre"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "4",
+        "ton": "normal"
+       }
+      ],
+      "choisie": false,
+      "cle": "competence:epee",
+      "ecu": null,
+      "gestes": [],
+      "icone": "BarreDuPays/epee",
+      "nom": "Guerre",
       "part": null,
       "place": null,
       "ton": "normal",
@@ -15561,11 +17677,6 @@
           "valeur": "49 ans"
          },
          {
-          "libelle": "Guerre",
-          "ton": "normal",
-          "valeur": "3"
-         },
-         {
           "libelle": "Gestion",
           "ton": "normal",
           "valeur": "9"
@@ -15574,6 +17685,11 @@
           "libelle": "Diplomatie",
           "ton": "normal",
           "valeur": "9"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "3"
          },
          {
           "libelle": "Lettré",
@@ -15605,11 +17721,6 @@
          "valeur": "49 ans"
         },
         {
-         "libelle": "Guerre",
-         "ton": "normal",
-         "valeur": "3"
-        },
-        {
          "libelle": "Gestion",
          "ton": "normal",
          "valeur": "9"
@@ -15618,6 +17729,11 @@
          "libelle": "Diplomatie",
          "ton": "normal",
          "valeur": "9"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "3"
         },
         {
          "libelle": "Lettré",
@@ -15635,11 +17751,6 @@
       },
       "cases": [
        {
-        "icone": "BarreDuPays/epee",
-        "texte": "3",
-        "ton": "normal"
-       },
-       {
         "icone": "BarreDuPays/plume",
         "texte": "9",
         "ton": "normal"
@@ -15647,6 +17758,11 @@
        {
         "icone": "BarreDuPays/sceau",
         "texte": "9",
+        "ton": "normal"
+       },
+       {
+        "icone": "BarreDuPays/epee",
+        "texte": "3",
         "ton": "normal"
        }
       ],
@@ -15671,11 +17787,6 @@
           "valeur": "16 ans"
          },
          {
-          "libelle": "Guerre",
-          "ton": "normal",
-          "valeur": "7"
-         },
-         {
           "libelle": "Gestion",
           "ton": "normal",
           "valeur": "10"
@@ -15684,6 +17795,11 @@
           "libelle": "Diplomatie",
           "ton": "normal",
           "valeur": "4"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "7"
          },
          {
           "libelle": "Lettré",
@@ -15710,11 +17826,6 @@
          "valeur": "16 ans"
         },
         {
-         "libelle": "Guerre",
-         "ton": "normal",
-         "valeur": "7"
-        },
-        {
          "libelle": "Gestion",
          "ton": "normal",
          "valeur": "10"
@@ -15723,6 +17834,11 @@
          "libelle": "Diplomatie",
          "ton": "normal",
          "valeur": "4"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "7"
         },
         {
          "libelle": "Lettré",
@@ -15735,11 +17851,6 @@
       },
       "cases": [
        {
-        "icone": "BarreDuPays/epee",
-        "texte": "7",
-        "ton": "normal"
-       },
-       {
         "icone": "BarreDuPays/plume",
         "texte": "10",
         "ton": "normal"
@@ -15747,6 +17858,11 @@
        {
         "icone": "BarreDuPays/sceau",
         "texte": "4",
+        "ton": "normal"
+       },
+       {
+        "icone": "BarreDuPays/epee",
+        "texte": "7",
         "ton": "normal"
        }
       ],
@@ -15771,11 +17887,6 @@
           "valeur": "31 ans"
          },
          {
-          "libelle": "Guerre",
-          "ton": "normal",
-          "valeur": "5"
-         },
-         {
           "libelle": "Gestion",
           "ton": "normal",
           "valeur": "4"
@@ -15784,6 +17895,11 @@
           "libelle": "Diplomatie",
           "ton": "normal",
           "valeur": "10"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "5"
          },
          {
           "libelle": "Éloquent",
@@ -15815,11 +17931,6 @@
          "valeur": "31 ans"
         },
         {
-         "libelle": "Guerre",
-         "ton": "normal",
-         "valeur": "5"
-        },
-        {
          "libelle": "Gestion",
          "ton": "normal",
          "valeur": "4"
@@ -15828,6 +17939,11 @@
          "libelle": "Diplomatie",
          "ton": "normal",
          "valeur": "10"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "5"
         },
         {
          "libelle": "Éloquent",
@@ -15845,11 +17961,6 @@
       },
       "cases": [
        {
-        "icone": "BarreDuPays/epee",
-        "texte": "5",
-        "ton": "normal"
-       },
-       {
         "icone": "BarreDuPays/plume",
         "texte": "4",
         "ton": "normal"
@@ -15857,6 +17968,11 @@
        {
         "icone": "BarreDuPays/sceau",
         "texte": "10",
+        "ton": "normal"
+       },
+       {
+        "icone": "BarreDuPays/epee",
+        "texte": "5",
         "ton": "normal"
        }
       ],
@@ -15881,11 +17997,6 @@
           "valeur": "48 ans"
          },
          {
-          "libelle": "Guerre",
-          "ton": "normal",
-          "valeur": "6"
-         },
-         {
           "libelle": "Gestion",
           "ton": "normal",
           "valeur": "7"
@@ -15894,6 +18005,11 @@
           "libelle": "Diplomatie",
           "ton": "normal",
           "valeur": "4"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "6"
          }
         ],
         "phrase": null,
@@ -15915,11 +18031,6 @@
          "valeur": "48 ans"
         },
         {
-         "libelle": "Guerre",
-         "ton": "normal",
-         "valeur": "6"
-        },
-        {
          "libelle": "Gestion",
          "ton": "normal",
          "valeur": "7"
@@ -15928,17 +18039,17 @@
          "libelle": "Diplomatie",
          "ton": "normal",
          "valeur": "4"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "6"
         }
        ],
        "phrase": null,
        "titre": "Bonne de Savoie : élevée par Niccolò, seigneur de la campagne de Saluces, au sud"
       },
       "cases": [
-       {
-        "icone": "BarreDuPays/epee",
-        "texte": "6",
-        "ton": "normal"
-       },
        {
         "icone": "BarreDuPays/plume",
         "texte": "7",
@@ -15947,6 +18058,11 @@
        {
         "icone": "BarreDuPays/sceau",
         "texte": "4",
+        "ton": "normal"
+       },
+       {
+        "icone": "BarreDuPays/epee",
+        "texte": "6",
         "ton": "normal"
        }
       ],
@@ -15971,11 +18087,6 @@
           "valeur": "55 ans"
          },
          {
-          "libelle": "Guerre",
-          "ton": "normal",
-          "valeur": "9"
-         },
-         {
           "libelle": "Gestion",
           "ton": "normal",
           "valeur": "5"
@@ -15984,6 +18095,11 @@
           "libelle": "Diplomatie",
           "ton": "normal",
           "valeur": "2"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "9"
          },
          {
           "libelle": "Vaillant",
@@ -16015,11 +18131,6 @@
          "valeur": "55 ans"
         },
         {
-         "libelle": "Guerre",
-         "ton": "normal",
-         "valeur": "9"
-        },
-        {
          "libelle": "Gestion",
          "ton": "normal",
          "valeur": "5"
@@ -16028,6 +18139,11 @@
          "libelle": "Diplomatie",
          "ton": "normal",
          "valeur": "2"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "9"
         },
         {
          "libelle": "Vaillant",
@@ -16045,11 +18161,6 @@
       },
       "cases": [
        {
-        "icone": "BarreDuPays/epee",
-        "texte": "9",
-        "ton": "normal"
-       },
-       {
         "icone": "BarreDuPays/plume",
         "texte": "5",
         "ton": "normal"
@@ -16057,6 +18168,11 @@
        {
         "icone": "BarreDuPays/sceau",
         "texte": "2",
+        "ton": "normal"
+       },
+       {
+        "icone": "BarreDuPays/epee",
+        "texte": "9",
         "ton": "normal"
        }
       ],
@@ -16081,11 +18197,6 @@
           "valeur": "46 ans"
          },
          {
-          "libelle": "Guerre",
-          "ton": "normal",
-          "valeur": "0"
-         },
-         {
           "libelle": "Gestion",
           "ton": "normal",
           "valeur": "9"
@@ -16094,6 +18205,11 @@
           "libelle": "Diplomatie",
           "ton": "normal",
           "valeur": "7"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "0"
          },
          {
           "libelle": "Lettré",
@@ -16125,11 +18241,6 @@
          "valeur": "46 ans"
         },
         {
-         "libelle": "Guerre",
-         "ton": "normal",
-         "valeur": "0"
-        },
-        {
          "libelle": "Gestion",
          "ton": "normal",
          "valeur": "9"
@@ -16138,6 +18249,11 @@
          "libelle": "Diplomatie",
          "ton": "normal",
          "valeur": "7"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "0"
         },
         {
          "libelle": "Lettré",
@@ -16155,11 +18271,6 @@
       },
       "cases": [
        {
-        "icone": "BarreDuPays/epee",
-        "texte": "0",
-        "ton": "normal"
-       },
-       {
         "icone": "BarreDuPays/plume",
         "texte": "9",
         "ton": "normal"
@@ -16167,6 +18278,11 @@
        {
         "icone": "BarreDuPays/sceau",
         "texte": "7",
+        "ton": "normal"
+       },
+       {
+        "icone": "BarreDuPays/epee",
+        "texte": "0",
         "ton": "normal"
        }
       ],
@@ -16191,11 +18307,6 @@
           "valeur": "36 ans"
          },
          {
-          "libelle": "Guerre",
-          "ton": "normal",
-          "valeur": "1"
-         },
-         {
           "libelle": "Gestion",
           "ton": "normal",
           "valeur": "8"
@@ -16204,6 +18315,11 @@
           "libelle": "Diplomatie",
           "ton": "normal",
           "valeur": "5"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "1"
          },
          {
           "libelle": "Lettré",
@@ -16240,11 +18356,6 @@
          "valeur": "36 ans"
         },
         {
-         "libelle": "Guerre",
-         "ton": "normal",
-         "valeur": "1"
-        },
-        {
          "libelle": "Gestion",
          "ton": "normal",
          "valeur": "8"
@@ -16253,6 +18364,11 @@
          "libelle": "Diplomatie",
          "ton": "normal",
          "valeur": "5"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "1"
         },
         {
          "libelle": "Lettré",
@@ -16275,11 +18391,6 @@
       },
       "cases": [
        {
-        "icone": "BarreDuPays/epee",
-        "texte": "1",
-        "ton": "normal"
-       },
-       {
         "icone": "BarreDuPays/plume",
         "texte": "8",
         "ton": "normal"
@@ -16287,6 +18398,11 @@
        {
         "icone": "BarreDuPays/sceau",
         "texte": "5",
+        "ton": "normal"
+       },
+       {
+        "icone": "BarreDuPays/epee",
+        "texte": "1",
         "ton": "normal"
        }
       ],
@@ -16311,11 +18427,6 @@
           "valeur": "31 ans"
          },
          {
-          "libelle": "Guerre",
-          "ton": "normal",
-          "valeur": "5"
-         },
-         {
           "libelle": "Gestion",
           "ton": "normal",
           "valeur": "2"
@@ -16324,6 +18435,11 @@
           "libelle": "Diplomatie",
           "ton": "normal",
           "valeur": "7"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "5"
          }
         ],
         "phrase": null,
@@ -16345,11 +18461,6 @@
          "valeur": "31 ans"
         },
         {
-         "libelle": "Guerre",
-         "ton": "normal",
-         "valeur": "5"
-        },
-        {
          "libelle": "Gestion",
          "ton": "normal",
          "valeur": "2"
@@ -16358,17 +18469,17 @@
          "libelle": "Diplomatie",
          "ton": "normal",
          "valeur": "7"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "5"
         }
        ],
        "phrase": null,
        "titre": "Bonne de Savoie : élevée par Arnaut, seigneur d'Aoste"
       },
       "cases": [
-       {
-        "icone": "BarreDuPays/epee",
-        "texte": "5",
-        "ton": "normal"
-       },
        {
         "icone": "BarreDuPays/plume",
         "texte": "2",
@@ -16377,6 +18488,11 @@
        {
         "icone": "BarreDuPays/sceau",
         "texte": "7",
+        "ton": "normal"
+       },
+       {
+        "icone": "BarreDuPays/epee",
+        "texte": "5",
         "ton": "normal"
        }
       ],
@@ -16415,11 +18531,6 @@
           "valeur": "23 ans"
          },
          {
-          "libelle": "Guerre",
-          "ton": "normal",
-          "valeur": "7"
-         },
-         {
           "libelle": "Gestion",
           "ton": "normal",
           "valeur": "8"
@@ -16428,6 +18539,11 @@
           "libelle": "Diplomatie",
           "ton": "normal",
           "valeur": "5"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "7"
          },
          {
           "libelle": "Lettré",
@@ -16455,7 +18571,7 @@
           "valeur": "+1"
          },
          {
-          "libelle": "Le rang de votre maison",
+          "libelle": "La grandeur de votre maison",
           "ton": "mauvais",
           "valeur": "−18"
          },
@@ -16499,11 +18615,6 @@
          "valeur": "23 ans"
         },
         {
-         "libelle": "Guerre",
-         "ton": "normal",
-         "valeur": "7"
-        },
-        {
          "libelle": "Gestion",
          "ton": "normal",
          "valeur": "8"
@@ -16512,6 +18623,11 @@
          "libelle": "Diplomatie",
          "ton": "normal",
          "valeur": "5"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "7"
         },
         {
          "libelle": "Lettré",
@@ -16539,7 +18655,7 @@
          "valeur": "+1"
         },
         {
-         "libelle": "Le rang de votre maison",
+         "libelle": "La grandeur de votre maison",
          "ton": "mauvais",
          "valeur": "−18"
         },
@@ -16600,11 +18716,6 @@
           "valeur": "14 ans"
          },
          {
-          "libelle": "Guerre",
-          "ton": "normal",
-          "valeur": "0"
-         },
-         {
           "libelle": "Gestion",
           "ton": "normal",
           "valeur": "9"
@@ -16613,6 +18724,11 @@
           "libelle": "Diplomatie",
           "ton": "normal",
           "valeur": "9"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "0"
          },
          {
           "libelle": "Né hors mariage",
@@ -16665,7 +18781,7 @@
           "valeur": "−7"
          },
          {
-          "libelle": "Le rang de votre maison",
+          "libelle": "La grandeur de votre maison",
           "ton": "mauvais",
           "valeur": "−18"
          },
@@ -16704,11 +18820,6 @@
          "valeur": "14 ans"
         },
         {
-         "libelle": "Guerre",
-         "ton": "normal",
-         "valeur": "0"
-        },
-        {
          "libelle": "Gestion",
          "ton": "normal",
          "valeur": "9"
@@ -16717,6 +18828,11 @@
          "libelle": "Diplomatie",
          "ton": "normal",
          "valeur": "9"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "0"
         },
         {
          "libelle": "Né hors mariage",
@@ -16769,7 +18885,7 @@
          "valeur": "−7"
         },
         {
-         "libelle": "Le rang de votre maison",
+         "libelle": "La grandeur de votre maison",
          "ton": "mauvais",
          "valeur": "−18"
         },
@@ -16825,17 +18941,17 @@
           "valeur": "22 ans"
          },
          {
-          "libelle": "Guerre",
-          "ton": "normal",
-          "valeur": "1"
-         },
-         {
           "libelle": "Gestion",
           "ton": "normal",
           "valeur": "4"
          },
          {
           "libelle": "Diplomatie",
+          "ton": "normal",
+          "valeur": "1"
+         },
+         {
+          "libelle": "Guerre",
           "ton": "normal",
           "valeur": "1"
          },
@@ -16875,7 +18991,7 @@
           "valeur": "+1"
          },
          {
-          "libelle": "Le rang de votre maison",
+          "libelle": "La grandeur de votre maison",
           "ton": "mauvais",
           "valeur": "−16"
          },
@@ -16914,17 +19030,17 @@
          "valeur": "22 ans"
         },
         {
-         "libelle": "Guerre",
-         "ton": "normal",
-         "valeur": "1"
-        },
-        {
          "libelle": "Gestion",
          "ton": "normal",
          "valeur": "4"
         },
         {
          "libelle": "Diplomatie",
+         "ton": "normal",
+         "valeur": "1"
+        },
+        {
+         "libelle": "Guerre",
          "ton": "normal",
          "valeur": "1"
         },
@@ -16964,7 +19080,7 @@
          "valeur": "+1"
         },
         {
-         "libelle": "Le rang de votre maison",
+         "libelle": "La grandeur de votre maison",
          "ton": "mauvais",
          "valeur": "−16"
         },
@@ -17012,1282 +19128,12 @@
          {
           "libelle": "Maison",
           "ton": "normal",
-          "valeur": "Bourgogne"
-         },
-         {
-          "libelle": "Âge",
-          "ton": "normal",
-          "valeur": "15 ans"
-         },
-         {
-          "libelle": "Guerre",
-          "ton": "normal",
-          "valeur": "5"
-         },
-         {
-          "libelle": "Gestion",
-          "ton": "normal",
-          "valeur": "9"
-         },
-         {
-          "libelle": "Diplomatie",
-          "ton": "normal",
-          "valeur": "7"
-         },
-         {
-          "libelle": "Lettré",
-          "ton": "bon",
-          "valeur": "tient ses comptes sans clerc"
-         },
-         {
-          "libelle": "Ambitieux",
-          "ton": "mauvais",
-          "valeur": "veut plus que sa part"
-         },
-         {
-          "libelle": "Dot",
-          "ton": "sourd",
-          "valeur": "aucune"
-         },
-         {
-          "libelle": "Ce que sa maison en pense",
-          "ton": "titre",
-          "valeur": null
-         },
-         {
-          "libelle": "On ne marie pas les siens à la légère",
-          "ton": "mauvais",
-          "valeur": "−10"
-         },
-         {
-          "libelle": "Son opinion de vous",
-          "ton": "mauvais",
-          "valeur": "−5"
-         },
-         {
-          "libelle": "Le rang de votre maison",
-          "ton": "mauvais",
-          "valeur": "−15"
-         },
-         {
-          "libelle": "Aucune dot",
-          "ton": "mauvais",
-          "valeur": "−10"
-         },
-         {
-          "libelle": "Total",
-          "ton": "mauvais",
-          "valeur": "−40"
-         }
-        ],
-        "phrase": null,
-        "titre": "Bonne de Savoie et Antoine de Bourgogne"
-       },
-       "engage": true,
-       "icone": "Diplomatie/alliance",
-       "intention": "{\"type\":\"proposer_un_mariage\",\"maison\":\"grande-12\",\"personne\":\"personne-bonne-savoie\",\"parti\":\"personne-antoine-bourgogne\",\"dot\":null}",
-       "libelle": null,
-       "nom": "Mariage : Bonne de Savoie et Antoine de Bourgogne",
-       "refus": "une demande attend déjà pour Bonne de Savoie",
-       "vers": null
-      },
-      "bulle": {
-       "lignes": [
-        {
-         "libelle": "Maison",
-         "ton": "normal",
-         "valeur": "Bourgogne"
-        },
-        {
-         "libelle": "Âge",
-         "ton": "normal",
-         "valeur": "15 ans"
-        },
-        {
-         "libelle": "Guerre",
-         "ton": "normal",
-         "valeur": "5"
-        },
-        {
-         "libelle": "Gestion",
-         "ton": "normal",
-         "valeur": "9"
-        },
-        {
-         "libelle": "Diplomatie",
-         "ton": "normal",
-         "valeur": "7"
-        },
-        {
-         "libelle": "Lettré",
-         "ton": "bon",
-         "valeur": "tient ses comptes sans clerc"
-        },
-        {
-         "libelle": "Ambitieux",
-         "ton": "mauvais",
-         "valeur": "veut plus que sa part"
-        },
-        {
-         "libelle": "Dot",
-         "ton": "sourd",
-         "valeur": "aucune"
-        },
-        {
-         "libelle": "Ce que sa maison en pense",
-         "ton": "titre",
-         "valeur": null
-        },
-        {
-         "libelle": "On ne marie pas les siens à la légère",
-         "ton": "mauvais",
-         "valeur": "−10"
-        },
-        {
-         "libelle": "Son opinion de vous",
-         "ton": "mauvais",
-         "valeur": "−5"
-        },
-        {
-         "libelle": "Le rang de votre maison",
-         "ton": "mauvais",
-         "valeur": "−15"
-        },
-        {
-         "libelle": "Aucune dot",
-         "ton": "mauvais",
-         "valeur": "−10"
-        },
-        {
-         "libelle": "Total",
-         "ton": "mauvais",
-         "valeur": "−40"
-        }
-       ],
-       "phrase": null,
-       "titre": "Bonne de Savoie et Antoine de Bourgogne"
-      },
-      "cases": [
-       {
-        "icone": null,
-        "texte": "15 ans",
-        "ton": "sourd"
-       },
-       {
-        "icone": "Diplomatie/opinion",
-        "texte": "−40",
-        "ton": "mauvais"
-       }
-      ],
-      "choisie": false,
-      "cle": "parti:personne-antoine-bourgogne",
-      "ecu": "puissance-40",
-      "gestes": [],
-      "icone": null,
-      "nom": "Antoine de Bourgogne",
-      "part": null,
-      "place": null,
-      "ton": "normal",
-      "vers": null
-     },
-     {
-      "agir": {
-       "bulle": {
-        "lignes": [
-         {
-          "libelle": "Maison",
-          "ton": "normal",
-          "valeur": "Écosse"
-         },
-         {
-          "libelle": "Âge",
-          "ton": "normal",
-          "valeur": "21 ans"
-         },
-         {
-          "libelle": "Guerre",
-          "ton": "normal",
-          "valeur": "1"
-         },
-         {
-          "libelle": "Gestion",
-          "ton": "normal",
-          "valeur": "8"
-         },
-         {
-          "libelle": "Diplomatie",
-          "ton": "normal",
-          "valeur": "1"
-         },
-         {
-          "libelle": "Lettré",
-          "ton": "bon",
-          "valeur": "tient ses comptes sans clerc"
-         },
-         {
-          "libelle": "Cassant",
-          "ton": "mauvais",
-          "valeur": "blesse sans y penser"
-         },
-         {
-          "libelle": "Craintif",
-          "ton": "mauvais",
-          "valeur": "fuit le bruit des armes"
-         },
-         {
-          "libelle": "Dot",
-          "ton": "sourd",
-          "valeur": "aucune"
-         },
-         {
-          "libelle": "Ce que sa maison en pense",
-          "ton": "titre",
-          "valeur": null
-         },
-         {
-          "libelle": "On ne marie pas les siens à la légère",
-          "ton": "mauvais",
-          "valeur": "−10"
-         },
-         {
-          "libelle": "Son opinion de vous",
-          "ton": "bon",
-          "valeur": "+1"
-         },
-         {
-          "libelle": "Le rang de votre maison",
-          "ton": "mauvais",
-          "valeur": "−11"
-         },
-         {
-          "libelle": "Aucune dot",
-          "ton": "mauvais",
-          "valeur": "−10"
-         },
-         {
-          "libelle": "Total",
-          "ton": "mauvais",
-          "valeur": "−30"
-         }
-        ],
-        "phrase": null,
-        "titre": "Bonne de Savoie et David Stuart"
-       },
-       "engage": true,
-       "icone": "Diplomatie/alliance",
-       "intention": "{\"type\":\"proposer_un_mariage\",\"maison\":\"grande-12\",\"personne\":\"personne-bonne-savoie\",\"parti\":\"personne-david-stuart\",\"dot\":null}",
-       "libelle": null,
-       "nom": "Mariage : Bonne de Savoie et David Stuart",
-       "refus": "une demande attend déjà pour Bonne de Savoie",
-       "vers": null
-      },
-      "bulle": {
-       "lignes": [
-        {
-         "libelle": "Maison",
-         "ton": "normal",
-         "valeur": "Écosse"
-        },
-        {
-         "libelle": "Âge",
-         "ton": "normal",
-         "valeur": "21 ans"
-        },
-        {
-         "libelle": "Guerre",
-         "ton": "normal",
-         "valeur": "1"
-        },
-        {
-         "libelle": "Gestion",
-         "ton": "normal",
-         "valeur": "8"
-        },
-        {
-         "libelle": "Diplomatie",
-         "ton": "normal",
-         "valeur": "1"
-        },
-        {
-         "libelle": "Lettré",
-         "ton": "bon",
-         "valeur": "tient ses comptes sans clerc"
-        },
-        {
-         "libelle": "Cassant",
-         "ton": "mauvais",
-         "valeur": "blesse sans y penser"
-        },
-        {
-         "libelle": "Craintif",
-         "ton": "mauvais",
-         "valeur": "fuit le bruit des armes"
-        },
-        {
-         "libelle": "Dot",
-         "ton": "sourd",
-         "valeur": "aucune"
-        },
-        {
-         "libelle": "Ce que sa maison en pense",
-         "ton": "titre",
-         "valeur": null
-        },
-        {
-         "libelle": "On ne marie pas les siens à la légère",
-         "ton": "mauvais",
-         "valeur": "−10"
-        },
-        {
-         "libelle": "Son opinion de vous",
-         "ton": "bon",
-         "valeur": "+1"
-        },
-        {
-         "libelle": "Le rang de votre maison",
-         "ton": "mauvais",
-         "valeur": "−11"
-        },
-        {
-         "libelle": "Aucune dot",
-         "ton": "mauvais",
-         "valeur": "−10"
-        },
-        {
-         "libelle": "Total",
-         "ton": "mauvais",
-         "valeur": "−30"
-        }
-       ],
-       "phrase": null,
-       "titre": "Bonne de Savoie et David Stuart"
-      },
-      "cases": [
-       {
-        "icone": null,
-        "texte": "21 ans",
-        "ton": "sourd"
-       },
-       {
-        "icone": "Diplomatie/opinion",
-        "texte": "−30",
-        "ton": "mauvais"
-       }
-      ],
-      "choisie": false,
-      "cle": "parti:personne-david-stuart",
-      "ecu": "puissance-2",
-      "gestes": [],
-      "icone": null,
-      "nom": "David Stuart",
-      "part": null,
-      "place": null,
-      "ton": "normal",
-      "vers": null
-     },
-     {
-      "agir": {
-       "bulle": {
-        "lignes": [
-         {
-          "libelle": "Maison",
-          "ton": "normal",
-          "valeur": "Anjou"
-         },
-         {
-          "libelle": "Âge",
-          "ton": "normal",
-          "valeur": "19 ans"
-         },
-         {
-          "libelle": "Guerre",
-          "ton": "normal",
-          "valeur": "1"
-         },
-         {
-          "libelle": "Gestion",
-          "ton": "normal",
-          "valeur": "7"
-         },
-         {
-          "libelle": "Diplomatie",
-          "ton": "normal",
-          "valeur": "6"
-         },
-         {
-          "libelle": "Craintif",
-          "ton": "mauvais",
-          "valeur": "fuit le bruit des armes"
-         },
-         {
-          "libelle": "Dot",
-          "ton": "sourd",
-          "valeur": "aucune"
-         },
-         {
-          "libelle": "Ce que sa maison en pense",
-          "ton": "titre",
-          "valeur": null
-         },
-         {
-          "libelle": "On ne marie pas les siens à la légère",
-          "ton": "mauvais",
-          "valeur": "−10"
-         },
-         {
-          "libelle": "Son opinion de vous",
-          "ton": "mauvais",
-          "valeur": "−17"
-         },
-         {
-          "libelle": "Le rang de votre maison",
-          "ton": "mauvais",
-          "valeur": "−10"
-         },
-         {
-          "libelle": "Aucune dot",
-          "ton": "mauvais",
-          "valeur": "−10"
-         },
-         {
-          "libelle": "Total",
-          "ton": "mauvais",
-          "valeur": "−47"
-         }
-        ],
-        "phrase": null,
-        "titre": "Bonne de Savoie et Charles d'Anjou"
-       },
-       "engage": true,
-       "icone": "Diplomatie/alliance",
-       "intention": "{\"type\":\"proposer_un_mariage\",\"maison\":\"grande-12\",\"personne\":\"personne-bonne-savoie\",\"parti\":\"personne-charles-tarente\",\"dot\":null}",
-       "libelle": null,
-       "nom": "Mariage : Bonne de Savoie et Charles d'Anjou",
-       "refus": "une demande attend déjà pour Bonne de Savoie",
-       "vers": null
-      },
-      "bulle": {
-       "lignes": [
-        {
-         "libelle": "Maison",
-         "ton": "normal",
-         "valeur": "Anjou"
-        },
-        {
-         "libelle": "Âge",
-         "ton": "normal",
-         "valeur": "19 ans"
-        },
-        {
-         "libelle": "Guerre",
-         "ton": "normal",
-         "valeur": "1"
-        },
-        {
-         "libelle": "Gestion",
-         "ton": "normal",
-         "valeur": "7"
-        },
-        {
-         "libelle": "Diplomatie",
-         "ton": "normal",
-         "valeur": "6"
-        },
-        {
-         "libelle": "Craintif",
-         "ton": "mauvais",
-         "valeur": "fuit le bruit des armes"
-        },
-        {
-         "libelle": "Dot",
-         "ton": "sourd",
-         "valeur": "aucune"
-        },
-        {
-         "libelle": "Ce que sa maison en pense",
-         "ton": "titre",
-         "valeur": null
-        },
-        {
-         "libelle": "On ne marie pas les siens à la légère",
-         "ton": "mauvais",
-         "valeur": "−10"
-        },
-        {
-         "libelle": "Son opinion de vous",
-         "ton": "mauvais",
-         "valeur": "−17"
-        },
-        {
-         "libelle": "Le rang de votre maison",
-         "ton": "mauvais",
-         "valeur": "−10"
-        },
-        {
-         "libelle": "Aucune dot",
-         "ton": "mauvais",
-         "valeur": "−10"
-        },
-        {
-         "libelle": "Total",
-         "ton": "mauvais",
-         "valeur": "−47"
-        }
-       ],
-       "phrase": null,
-       "titre": "Bonne de Savoie et Charles d'Anjou"
-      },
-      "cases": [
-       {
-        "icone": null,
-        "texte": "19 ans",
-        "ton": "sourd"
-       },
-       {
-        "icone": "Diplomatie/opinion",
-        "texte": "−47",
-        "ton": "mauvais"
-       }
-      ],
-      "choisie": false,
-      "cle": "parti:personne-charles-tarente",
-      "ecu": "puissance-44",
-      "gestes": [],
-      "icone": null,
-      "nom": "Charles d'Anjou",
-      "part": null,
-      "place": null,
-      "ton": "normal",
-      "vers": null
-     },
-     {
-      "agir": {
-       "bulle": {
-        "lignes": [
-         {
-          "libelle": "Maison",
-          "ton": "normal",
-          "valeur": "Anjou"
-         },
-         {
-          "libelle": "Âge",
-          "ton": "normal",
-          "valeur": "22 ans"
-         },
-         {
-          "libelle": "Guerre",
-          "ton": "normal",
-          "valeur": "8"
-         },
-         {
-          "libelle": "Gestion",
-          "ton": "normal",
-          "valeur": "6"
-         },
-         {
-          "libelle": "Diplomatie",
-          "ton": "normal",
-          "valeur": "3"
-         },
-         {
-          "libelle": "Vaillant",
-          "ton": "bon",
-          "valeur": "ne craint pas la mêlée"
-         },
-         {
-          "libelle": "Ambitieux",
-          "ton": "mauvais",
-          "valeur": "veut plus que sa part"
-         },
-         {
-          "libelle": "Dot",
-          "ton": "sourd",
-          "valeur": "aucune"
-         },
-         {
-          "libelle": "Ce que sa maison en pense",
-          "ton": "titre",
-          "valeur": null
-         },
-         {
-          "libelle": "On ne marie pas les siens à la légère",
-          "ton": "mauvais",
-          "valeur": "−10"
-         },
-         {
-          "libelle": "Son opinion de vous",
-          "ton": "mauvais",
-          "valeur": "−17"
-         },
-         {
-          "libelle": "Le rang de votre maison",
-          "ton": "mauvais",
-          "valeur": "−10"
-         },
-         {
-          "libelle": "Aucune dot",
-          "ton": "mauvais",
-          "valeur": "−10"
-         },
-         {
-          "libelle": "Total",
-          "ton": "mauvais",
-          "valeur": "−47"
-         }
-        ],
-        "phrase": null,
-        "titre": "Bonne de Savoie et Louis II d'Anjou"
-       },
-       "engage": true,
-       "icone": "Diplomatie/alliance",
-       "intention": "{\"type\":\"proposer_un_mariage\",\"maison\":\"grande-12\",\"personne\":\"personne-bonne-savoie\",\"parti\":\"personne-grande-33\",\"dot\":null}",
-       "libelle": null,
-       "nom": "Mariage : Bonne de Savoie et Louis II d'Anjou",
-       "refus": "une demande attend déjà pour Bonne de Savoie",
-       "vers": null
-      },
-      "bulle": {
-       "lignes": [
-        {
-         "libelle": "Maison",
-         "ton": "normal",
-         "valeur": "Anjou"
-        },
-        {
-         "libelle": "Âge",
-         "ton": "normal",
-         "valeur": "22 ans"
-        },
-        {
-         "libelle": "Guerre",
-         "ton": "normal",
-         "valeur": "8"
-        },
-        {
-         "libelle": "Gestion",
-         "ton": "normal",
-         "valeur": "6"
-        },
-        {
-         "libelle": "Diplomatie",
-         "ton": "normal",
-         "valeur": "3"
-        },
-        {
-         "libelle": "Vaillant",
-         "ton": "bon",
-         "valeur": "ne craint pas la mêlée"
-        },
-        {
-         "libelle": "Ambitieux",
-         "ton": "mauvais",
-         "valeur": "veut plus que sa part"
-        },
-        {
-         "libelle": "Dot",
-         "ton": "sourd",
-         "valeur": "aucune"
-        },
-        {
-         "libelle": "Ce que sa maison en pense",
-         "ton": "titre",
-         "valeur": null
-        },
-        {
-         "libelle": "On ne marie pas les siens à la légère",
-         "ton": "mauvais",
-         "valeur": "−10"
-        },
-        {
-         "libelle": "Son opinion de vous",
-         "ton": "mauvais",
-         "valeur": "−17"
-        },
-        {
-         "libelle": "Le rang de votre maison",
-         "ton": "mauvais",
-         "valeur": "−10"
-        },
-        {
-         "libelle": "Aucune dot",
-         "ton": "mauvais",
-         "valeur": "−10"
-        },
-        {
-         "libelle": "Total",
-         "ton": "mauvais",
-         "valeur": "−47"
-        }
-       ],
-       "phrase": null,
-       "titre": "Bonne de Savoie et Louis II d'Anjou"
-      },
-      "cases": [
-       {
-        "icone": null,
-        "texte": "22 ans",
-        "ton": "sourd"
-       },
-       {
-        "icone": "Diplomatie/opinion",
-        "texte": "−47",
-        "ton": "mauvais"
-       }
-      ],
-      "choisie": false,
-      "cle": "parti:personne-grande-33",
-      "ecu": "puissance-44",
-      "gestes": [],
-      "icone": null,
-      "nom": "Louis II d'Anjou",
-      "part": null,
-      "place": null,
-      "ton": "normal",
-      "vers": null
-     },
-     {
-      "agir": {
-       "bulle": {
-        "lignes": [
-         {
-          "libelle": "Maison",
-          "ton": "normal",
-          "valeur": "Misnie"
-         },
-         {
-          "libelle": "Âge",
-          "ton": "normal",
-          "valeur": "19 ans"
-         },
-         {
-          "libelle": "Guerre",
-          "ton": "normal",
-          "valeur": "5"
-         },
-         {
-          "libelle": "Gestion",
-          "ton": "normal",
-          "valeur": "9"
-         },
-         {
-          "libelle": "Diplomatie",
-          "ton": "normal",
-          "valeur": "4"
-         },
-         {
-          "libelle": "Lettré",
-          "ton": "bon",
-          "valeur": "tient ses comptes sans clerc"
-         },
-         {
-          "libelle": "Robuste",
-          "ton": "bon",
-          "valeur": "résiste aux maladies"
-         },
-         {
-          "libelle": "Dot",
-          "ton": "sourd",
-          "valeur": "aucune"
-         },
-         {
-          "libelle": "Ce que sa maison en pense",
-          "ton": "titre",
-          "valeur": null
-         },
-         {
-          "libelle": "On ne marie pas les siens à la légère",
-          "ton": "mauvais",
-          "valeur": "−10"
-         },
-         {
-          "libelle": "Son opinion de vous",
-          "ton": "bon",
-          "valeur": "+2"
-         },
-         {
-          "libelle": "Le rang de votre maison",
-          "ton": "mauvais",
-          "valeur": "−6"
-         },
-         {
-          "libelle": "Aucune dot",
-          "ton": "mauvais",
-          "valeur": "−10"
-         },
-         {
-          "libelle": "Total",
-          "ton": "mauvais",
-          "valeur": "−24"
-         }
-        ],
-        "phrase": null,
-        "titre": "Bonne de Savoie et Albrecht de Misnie"
-       },
-       "engage": true,
-       "icone": "Diplomatie/alliance",
-       "intention": "{\"type\":\"proposer_un_mariage\",\"maison\":\"grande-12\",\"personne\":\"personne-bonne-savoie\",\"parti\":\"personne-grande-40-enfant-5\",\"dot\":null}",
-       "libelle": null,
-       "nom": "Mariage : Bonne de Savoie et Albrecht de Misnie",
-       "refus": "une demande attend déjà pour Bonne de Savoie",
-       "vers": null
-      },
-      "bulle": {
-       "lignes": [
-        {
-         "libelle": "Maison",
-         "ton": "normal",
-         "valeur": "Misnie"
-        },
-        {
-         "libelle": "Âge",
-         "ton": "normal",
-         "valeur": "19 ans"
-        },
-        {
-         "libelle": "Guerre",
-         "ton": "normal",
-         "valeur": "5"
-        },
-        {
-         "libelle": "Gestion",
-         "ton": "normal",
-         "valeur": "9"
-        },
-        {
-         "libelle": "Diplomatie",
-         "ton": "normal",
-         "valeur": "4"
-        },
-        {
-         "libelle": "Lettré",
-         "ton": "bon",
-         "valeur": "tient ses comptes sans clerc"
-        },
-        {
-         "libelle": "Robuste",
-         "ton": "bon",
-         "valeur": "résiste aux maladies"
-        },
-        {
-         "libelle": "Dot",
-         "ton": "sourd",
-         "valeur": "aucune"
-        },
-        {
-         "libelle": "Ce que sa maison en pense",
-         "ton": "titre",
-         "valeur": null
-        },
-        {
-         "libelle": "On ne marie pas les siens à la légère",
-         "ton": "mauvais",
-         "valeur": "−10"
-        },
-        {
-         "libelle": "Son opinion de vous",
-         "ton": "bon",
-         "valeur": "+2"
-        },
-        {
-         "libelle": "Le rang de votre maison",
-         "ton": "mauvais",
-         "valeur": "−6"
-        },
-        {
-         "libelle": "Aucune dot",
-         "ton": "mauvais",
-         "valeur": "−10"
-        },
-        {
-         "libelle": "Total",
-         "ton": "mauvais",
-         "valeur": "−24"
-        }
-       ],
-       "phrase": null,
-       "titre": "Bonne de Savoie et Albrecht de Misnie"
-      },
-      "cases": [
-       {
-        "icone": null,
-        "texte": "19 ans",
-        "ton": "sourd"
-       },
-       {
-        "icone": "Diplomatie/opinion",
-        "texte": "−24",
-        "ton": "mauvais"
-       }
-      ],
-      "choisie": false,
-      "cle": "parti:personne-grande-40-enfant-5",
-      "ecu": "puissance-54",
-      "gestes": [],
-      "icone": null,
-      "nom": "Albrecht de Misnie",
-      "part": null,
-      "place": null,
-      "ton": "normal",
-      "vers": null
-     },
-     {
-      "agir": {
-       "bulle": {
-        "lignes": [
-         {
-          "libelle": "Maison",
-          "ton": "normal",
-          "valeur": "Holstein"
-         },
-         {
-          "libelle": "Âge",
-          "ton": "normal",
-          "valeur": "20 ans"
-         },
-         {
-          "libelle": "Guerre",
-          "ton": "normal",
-          "valeur": "7"
-         },
-         {
-          "libelle": "Gestion",
-          "ton": "normal",
-          "valeur": "6"
-         },
-         {
-          "libelle": "Diplomatie",
-          "ton": "normal",
-          "valeur": "3"
-         },
-         {
-          "libelle": "Dot",
-          "ton": "sourd",
-          "valeur": "aucune"
-         },
-         {
-          "libelle": "Ce que sa maison en pense",
-          "ton": "titre",
-          "valeur": null
-         },
-         {
-          "libelle": "On ne marie pas les siens à la légère",
-          "ton": "mauvais",
-          "valeur": "−10"
-         },
-         {
-          "libelle": "Son opinion de vous",
-          "ton": "bon",
-          "valeur": "+2"
-         },
-         {
-          "libelle": "Le rang de votre maison",
-          "ton": "mauvais",
-          "valeur": "−1"
-         },
-         {
-          "libelle": "Aucune dot",
-          "ton": "mauvais",
-          "valeur": "−10"
-         },
-         {
-          "libelle": "Total",
-          "ton": "mauvais",
-          "valeur": "−18"
-         }
-        ],
-        "phrase": null,
-        "titre": "Bonne de Savoie et Dietrich de Holstein"
-       },
-       "engage": true,
-       "icone": "Diplomatie/alliance",
-       "intention": "{\"type\":\"proposer_un_mariage\",\"maison\":\"grande-12\",\"personne\":\"personne-bonne-savoie\",\"parti\":\"personne-grande-52-enfant-2\",\"dot\":null}",
-       "libelle": null,
-       "nom": "Mariage : Bonne de Savoie et Dietrich de Holstein",
-       "refus": "une demande attend déjà pour Bonne de Savoie",
-       "vers": null
-      },
-      "bulle": {
-       "lignes": [
-        {
-         "libelle": "Maison",
-         "ton": "normal",
-         "valeur": "Holstein"
-        },
-        {
-         "libelle": "Âge",
-         "ton": "normal",
-         "valeur": "20 ans"
-        },
-        {
-         "libelle": "Guerre",
-         "ton": "normal",
-         "valeur": "7"
-        },
-        {
-         "libelle": "Gestion",
-         "ton": "normal",
-         "valeur": "6"
-        },
-        {
-         "libelle": "Diplomatie",
-         "ton": "normal",
-         "valeur": "3"
-        },
-        {
-         "libelle": "Dot",
-         "ton": "sourd",
-         "valeur": "aucune"
-        },
-        {
-         "libelle": "Ce que sa maison en pense",
-         "ton": "titre",
-         "valeur": null
-        },
-        {
-         "libelle": "On ne marie pas les siens à la légère",
-         "ton": "mauvais",
-         "valeur": "−10"
-        },
-        {
-         "libelle": "Son opinion de vous",
-         "ton": "bon",
-         "valeur": "+2"
-        },
-        {
-         "libelle": "Le rang de votre maison",
-         "ton": "mauvais",
-         "valeur": "−1"
-        },
-        {
-         "libelle": "Aucune dot",
-         "ton": "mauvais",
-         "valeur": "−10"
-        },
-        {
-         "libelle": "Total",
-         "ton": "mauvais",
-         "valeur": "−18"
-        }
-       ],
-       "phrase": null,
-       "titre": "Bonne de Savoie et Dietrich de Holstein"
-      },
-      "cases": [
-       {
-        "icone": null,
-        "texte": "20 ans",
-        "ton": "sourd"
-       },
-       {
-        "icone": "Diplomatie/opinion",
-        "texte": "−18",
-        "ton": "mauvais"
-       }
-      ],
-      "choisie": false,
-      "cle": "parti:personne-grande-52-enfant-2",
-      "ecu": "puissance-68",
-      "gestes": [],
-      "icone": null,
-      "nom": "Dietrich de Holstein",
-      "part": null,
-      "place": null,
-      "ton": "normal",
-      "vers": null
-     },
-     {
-      "agir": {
-       "bulle": {
-        "lignes": [
-         {
-          "libelle": "Maison",
-          "ton": "normal",
-          "valeur": "Holstein"
-         },
-         {
-          "libelle": "Âge",
-          "ton": "normal",
-          "valeur": "14 ans"
-         },
-         {
-          "libelle": "Guerre",
-          "ton": "normal",
-          "valeur": "9"
-         },
-         {
-          "libelle": "Gestion",
-          "ton": "normal",
-          "valeur": "4"
-         },
-         {
-          "libelle": "Diplomatie",
-          "ton": "normal",
-          "valeur": "6"
-         },
-         {
-          "libelle": "Vaillant",
-          "ton": "bon",
-          "valeur": "ne craint pas la mêlée"
-         },
-         {
-          "libelle": "Dot",
-          "ton": "sourd",
-          "valeur": "aucune"
-         },
-         {
-          "libelle": "Ce que sa maison en pense",
-          "ton": "titre",
-          "valeur": null
-         },
-         {
-          "libelle": "On ne marie pas les siens à la légère",
-          "ton": "mauvais",
-          "valeur": "−10"
-         },
-         {
-          "libelle": "Son opinion de vous",
-          "ton": "bon",
-          "valeur": "+2"
-         },
-         {
-          "libelle": "Le rang de votre maison",
-          "ton": "mauvais",
-          "valeur": "−1"
-         },
-         {
-          "libelle": "Aucune dot",
-          "ton": "mauvais",
-          "valeur": "−10"
-         },
-         {
-          "libelle": "Total",
-          "ton": "mauvais",
-          "valeur": "−18"
-         }
-        ],
-        "phrase": null,
-        "titre": "Bonne de Savoie et Ludwig de Holstein"
-       },
-       "engage": true,
-       "icone": "Diplomatie/alliance",
-       "intention": "{\"type\":\"proposer_un_mariage\",\"maison\":\"grande-12\",\"personne\":\"personne-bonne-savoie\",\"parti\":\"personne-grande-52-enfant-4\",\"dot\":null}",
-       "libelle": null,
-       "nom": "Mariage : Bonne de Savoie et Ludwig de Holstein",
-       "refus": "une demande attend déjà pour Bonne de Savoie",
-       "vers": null
-      },
-      "bulle": {
-       "lignes": [
-        {
-         "libelle": "Maison",
-         "ton": "normal",
-         "valeur": "Holstein"
-        },
-        {
-         "libelle": "Âge",
-         "ton": "normal",
-         "valeur": "14 ans"
-        },
-        {
-         "libelle": "Guerre",
-         "ton": "normal",
-         "valeur": "9"
-        },
-        {
-         "libelle": "Gestion",
-         "ton": "normal",
-         "valeur": "4"
-        },
-        {
-         "libelle": "Diplomatie",
-         "ton": "normal",
-         "valeur": "6"
-        },
-        {
-         "libelle": "Vaillant",
-         "ton": "bon",
-         "valeur": "ne craint pas la mêlée"
-        },
-        {
-         "libelle": "Dot",
-         "ton": "sourd",
-         "valeur": "aucune"
-        },
-        {
-         "libelle": "Ce que sa maison en pense",
-         "ton": "titre",
-         "valeur": null
-        },
-        {
-         "libelle": "On ne marie pas les siens à la légère",
-         "ton": "mauvais",
-         "valeur": "−10"
-        },
-        {
-         "libelle": "Son opinion de vous",
-         "ton": "bon",
-         "valeur": "+2"
-        },
-        {
-         "libelle": "Le rang de votre maison",
-         "ton": "mauvais",
-         "valeur": "−1"
-        },
-        {
-         "libelle": "Aucune dot",
-         "ton": "mauvais",
-         "valeur": "−10"
-        },
-        {
-         "libelle": "Total",
-         "ton": "mauvais",
-         "valeur": "−18"
-        }
-       ],
-       "phrase": null,
-       "titre": "Bonne de Savoie et Ludwig de Holstein"
-      },
-      "cases": [
-       {
-        "icone": null,
-        "texte": "14 ans",
-        "ton": "sourd"
-       },
-       {
-        "icone": "Diplomatie/opinion",
-        "texte": "−18",
-        "ton": "mauvais"
-       }
-      ],
-      "choisie": false,
-      "cle": "parti:personne-grande-52-enfant-4",
-      "ecu": "puissance-68",
-      "gestes": [],
-      "icone": null,
-      "nom": "Ludwig de Holstein",
-      "part": null,
-      "place": null,
-      "ton": "normal",
-      "vers": null
-     },
-     {
-      "agir": {
-       "bulle": {
-        "lignes": [
-         {
-          "libelle": "Maison",
-          "ton": "normal",
           "valeur": "Seigneur de la campagne d'Aoste, à 60 km au nord-ouest"
          },
          {
           "libelle": "Âge",
           "ton": "normal",
           "valeur": "23 ans"
-         },
-         {
-          "libelle": "Guerre",
-          "ton": "normal",
-          "valeur": "3"
          },
          {
           "libelle": "Gestion",
@@ -18298,6 +19144,11 @@
           "libelle": "Diplomatie",
           "ton": "normal",
           "valeur": "7"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "3"
          },
          {
           "libelle": "Chétif",
@@ -18344,11 +19195,6 @@
          "valeur": "23 ans"
         },
         {
-         "libelle": "Guerre",
-         "ton": "normal",
-         "valeur": "3"
-        },
-        {
          "libelle": "Gestion",
          "ton": "normal",
          "valeur": "2"
@@ -18357,6 +19203,11 @@
          "libelle": "Diplomatie",
          "ton": "normal",
          "valeur": "7"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "3"
         },
         {
          "libelle": "Chétif",
@@ -18415,11 +19266,6 @@
           "valeur": "16 ans"
          },
          {
-          "libelle": "Guerre",
-          "ton": "normal",
-          "valeur": "7"
-         },
-         {
           "libelle": "Gestion",
           "ton": "normal",
           "valeur": "9"
@@ -18428,6 +19274,11 @@
           "libelle": "Diplomatie",
           "ton": "normal",
           "valeur": "1"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "7"
          },
          {
           "libelle": "Lettré",
@@ -18464,11 +19315,6 @@
          "valeur": "16 ans"
         },
         {
-         "libelle": "Guerre",
-         "ton": "normal",
-         "valeur": "7"
-        },
-        {
          "libelle": "Gestion",
          "ton": "normal",
          "valeur": "9"
@@ -18477,6 +19323,11 @@
          "libelle": "Diplomatie",
          "ton": "normal",
          "valeur": "1"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "7"
         },
         {
          "libelle": "Lettré",
@@ -18525,11 +19376,6 @@
           "valeur": "16 ans"
          },
          {
-          "libelle": "Guerre",
-          "ton": "normal",
-          "valeur": "7"
-         },
-         {
           "libelle": "Gestion",
           "ton": "normal",
           "valeur": "2"
@@ -18538,6 +19384,11 @@
           "libelle": "Diplomatie",
           "ton": "normal",
           "valeur": "4"
+         },
+         {
+          "libelle": "Guerre",
+          "ton": "normal",
+          "valeur": "7"
          },
          {
           "libelle": "Dot",
@@ -18569,11 +19420,6 @@
          "valeur": "16 ans"
         },
         {
-         "libelle": "Guerre",
-         "ton": "normal",
-         "valeur": "7"
-        },
-        {
          "libelle": "Gestion",
          "ton": "normal",
          "valeur": "2"
@@ -18582,6 +19428,11 @@
          "libelle": "Diplomatie",
          "ton": "normal",
          "valeur": "4"
+        },
+        {
+         "libelle": "Guerre",
+         "ton": "normal",
+         "valeur": "7"
         },
         {
          "libelle": "Dot",
@@ -18646,7 +19497,7 @@
         {
          "libelle": "Par mois",
          "ton": "mauvais",
-         "valeur": "−1 703"
+         "valeur": "−1 793"
         },
         {
          "libelle": "Prochains comptes",
@@ -18660,7 +19511,7 @@
       "cases": [
        {
         "icone": null,
-        "texte": "florins, −1 703 par mois",
+        "texte": "florins, −1 793 par mois",
         "ton": "mauvais"
        }
       ],
@@ -18901,6 +19752,47 @@
         {
          "libelle": "Un mois ordinaire",
          "ton": "mauvais",
+         "valeur": "−90 florins"
+        }
+       ],
+       "phrase": null,
+       "titre": "Gages du conseil"
+      },
+      "cases": [
+       {
+        "icone": null,
+        "texte": "0",
+        "ton": "sourd"
+       },
+       {
+        "icone": null,
+        "texte": "−90",
+        "ton": "mauvais"
+       }
+      ],
+      "choisie": false,
+      "cle": "gages",
+      "ecu": null,
+      "gestes": [],
+      "icone": "Etat/conseil",
+      "nom": "Gages du conseil",
+      "part": null,
+      "place": null,
+      "ton": "normal",
+      "vers": null
+     },
+     {
+      "agir": null,
+      "bulle": {
+       "lignes": [
+        {
+         "libelle": "Le mois passé",
+         "ton": "sourd",
+         "valeur": "0 florins"
+        },
+        {
+         "libelle": "Un mois ordinaire",
+         "ton": "mauvais",
          "valeur": "−2 800 florins"
         }
        ],
@@ -18983,7 +19875,7 @@
         {
          "libelle": "Un mois ordinaire",
          "ton": "mauvais",
-         "valeur": "−1 703 florins"
+         "valeur": "−1 793 florins"
         }
        ],
        "phrase": null,
@@ -18997,7 +19889,7 @@
        },
        {
         "icone": null,
-        "texte": "−1 703",
+        "texte": "−1 793",
         "ton": "mauvais"
        }
       ],
@@ -21903,9 +22795,14 @@
          "valeur": "+10"
         },
         {
+         "libelle": "Siège à votre conseil",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
          "libelle": "Son humeur",
          "ton": "bon",
-         "valeur": "+50"
+         "valeur": "+65"
         },
         {
          "libelle": "Rend par mois",
@@ -21939,7 +22836,7 @@
        },
        {
         "icone": null,
-        "texte": "+50",
+        "texte": "+65",
         "ton": "bon"
        }
       ],
@@ -22727,9 +23624,9 @@
     "plume": {
      "dit": "administrer",
      "domaine": "gestion",
-     "du_conseil": 0.0,
+     "du_conseil": 1.8,
      "nom": "Plume",
-     "par_mois": 5.0,
+     "par_mois": 6.8,
      "plafond": 999,
      "valeur": 162.4
     },

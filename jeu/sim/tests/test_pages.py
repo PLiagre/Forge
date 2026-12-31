@@ -25,7 +25,7 @@ from sim.pays_servis import noms_des_pays_tenus, pays_tenus
 from sim.tests.test_alertes import (AOSTE, BAVIERE, BOURGOGNE, CHAMBERY, FLORENCE, FRANCE, GENES, GENEVE, JOUR, LYON, MILAN, MOUDON, SAVOIE, TERRE_DE_GENEVE,
                                     _appelee, _calme, _convoitee, _demande, _engagee, _evenement, _hommage_offert, _refusee, _revoltee, _terre_offerte)
 from sim.tests.test_carte_servie import _service_local
-from sim.tests.test_guerre import _illisible
+from sim.tests.test_guerre import _MOT_INTERDIT, _illisible
 from sim.tests.test_monde import requete_service
 from sim.world import World
 
@@ -176,7 +176,8 @@ def test_une_page_se_dessine_telle_quelle(depart, affaire, lus, maison):
                 mots += _controler(monde, s["rangees"], _gestes(s["rangees"], s["gestes"]), cles) + [x for x in (s["titre"], s["droite"], s["vide"]) if x]
             pages += 1
         assert pages > 40 and len(mots) > 1000
-        assert [m for m in mots if not m.strip() or _IDENTIFIANT.search(m) or m != m.strip()] == []
+        # Un mot que l'écran interdit y éteindrait la ligne qui le porte.
+        assert sorted({m for m in mots if not m.strip() or _IDENTIFIANT.search(m) or m != m.strip() or _MOT_INTERDIT.search(m)}) == []
 
 
 def _refus_servis(document) -> set:

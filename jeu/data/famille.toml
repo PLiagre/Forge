@@ -82,7 +82,7 @@ dot_au_plus = 3
 [poids_du_mariage.noms]
 engagement = "On ne marie pas les siens à la légère"
 opinion = "Son opinion de vous"
-rang = "Le rang de votre maison"
+rang = "La grandeur de votre maison"
 epoux_chef = "Épouser le chef de la maison"
 epoux_heritier = "Épouser l'héritier"
 age = "L'écart d'âge"

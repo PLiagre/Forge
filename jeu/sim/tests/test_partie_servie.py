@@ -86,6 +86,7 @@ def _partie(depart):
     V._ecrire(monde, CHALLANT, absorbe=JOUR - 20, reste=2.5)
     _au_jour(monde, 20, lambda: O.accorder(monde, SAVOIE, "juge_des_clercs", True))
     _au_jour(monde, 30, lambda: L.donner(monde, SAVOIE, "comptes", 0.0))
+    monde.famille.conseils[SAVOIE] = {}
     _au_jour(monde, 20, lambda: CS.nommer(monde, SAVOIE, "tresorier", F.chef_de(monde, GRUYERE).id))
     _au_jour(monde, 40, lambda: [O.accorder(monde, SAVOIE, privilege, accorde) for privilege in ("milice", "marches_francs") for accorde in (True, False)])
     _au_jour(monde, 45, lambda: O.juger(D.Lecture(monde)))

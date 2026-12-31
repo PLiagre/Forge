@@ -36,10 +36,11 @@ def sa_page(individu) -> dict:
 
 
 def competences(individu, tick) -> dict:
-    """réserve → `(le nom de la compétence qui la remplit, sa valeur)`, dans l'ordre du bandeau."""
-    jauges, noms = _vie.regles_des_jauges(), _famille.regles_de_la_famille()["competences"]["noms"]
+    """réserve → `(le nom de la compétence qui la remplit, sa valeur)`, dans l'ordre des charges du conseil : celui du bandeau."""
+    jauges, regles = _vie.regles_des_jauges(), _famille.regles_de_la_famille()
     lues = _famille.competences(individu, tick, jauges)
-    return {nom: (noms[reserve["domaine"]], lues[reserve["domaine"]]) for nom, reserve in jauges.points.items()}
+    domaines = {charge["reserve"]: jauges.points[charge["reserve"]]["domaine"] for charge in regles["conseil"].values()}
+    return {reserve: (regles["competences"]["noms"][domaine], lues[domaine]) for reserve, domaine in domaines.items()}
 
 
 def ce_qu_il_vaut(individu, tick):
