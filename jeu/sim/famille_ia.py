@@ -1,12 +1,22 @@
-"""Ce que l'IA fait des siens : une fois par mois, au jour de chaque maison suivie, confier un enfant à un meilleur maître
-que le parent qui l'élève. Par les intentions du joueur, jamais pour la maison du joueur, un geste par maison au plus.
+"""Ce que l'IA fait des siens (MODELE.md, « La famille »), par les intentions du joueur et jamais pour la maison du joueur.
+
+Chaque jour, elle répond aux demandes en mariage faites à ses maisons. Au jour du mois de chaque maison suivie, elle fait
+un seul geste : marier l'un des siens, à défaut confier un enfant à un meilleur maître que le parent qui l'élève.
 """
+import math
+
+import sim.constants as _constantes
 from sim import famille as _famille
 from sim import famille_vie as _vie
 from sim import gestes_de_la_famille as _gestes
+from sim.diplomatie import EN_ATTENTE
+from sim import mariage as _mariage
 from sim.capitales import cle_du_registre
 
 REGLE_DU_MEILLEUR_MAITRE = "un_maitre_meilleur_que_le_parent"
+REGLE_DE_LA_REPONSE = "ce_que_pese_la_demande"
+REGLE_DU_MARIAGE = "un_parti_pour_les_siens"
+REGLE_DU_PETIT_PARTI = "un_petit_parti"
 
 
 def _somme(monde, individu) -> int:
@@ -24,7 +34,8 @@ def _sans_tuteur(monde, enfant) -> float:
 def _proposition(monde, maison) -> tuple | None:
     """`(intention, raison)` pour l'enfant sans tuteur qui y gagne le plus, ou None."""
     tick, regles = monde.ticks_ecoules, _famille.regles_de_la_famille()
-    enfants = [p for p in _famille.vivants(monde, maison) if p.tuteur is None
+    confies = _gestes.tuteurs_deposes(monde)
+    enfants = [p for p in _famille.vivants(monde, maison) if p.tuteur is None and p.id not in confies
                and regles["education"]["des"] <= _famille.age(p, tick) < regles["ages"]["majorite"]]
     if not enfants:
         return None
@@ -45,21 +56,148 @@ def _proposition(monde, maison) -> tuple | None:
             {"regle": REGLE_DU_MEILLEUR_MAITRE, "tuteur": _somme(monde, maitre), "parent": parent})
 
 
-def decider(monde, maisons, joueur, pleine=True) -> list:
+# ---------- Les mariages ----------
+
+def _reponses(examen, joueur) -> list:
+    """`(maison, intention, raison)` pour chaque demande d'un jour passé faite à une maison de l'IA."""
+    monde = examen.monde
+    deposees = {g.demande for g in monde.intentions_en_attente if isinstance(g, _gestes.RepondreAUnMariage)}
+    reponses = []
+    for demande in examen.famille.demandes:
+        if (demande.etat != EN_ATTENTE or demande.a == joueur or demande.tick >= examen.tick
+                or demande.identifiant in deposees):
+            continue
+        pesee = _mariage.peser(monde, examen.lecture, demande, examen)
+        accepte = pesee["accepte"] and _mariage.verifier_reponse(
+            monde, demande.a, demande.identifiant, True, examen)[0] is None
+        reponses.append((demande.a, {"type": _gestes.REPONDRE_A_UN_MARIAGE, "maison": demande.a,
+                                     "demande": demande.identifiant, "accepte": accepte},
+                         {"regle": REGLE_DE_LA_REPONSE, "total": pesee["total"]}))
+    return reponses
+
+
+def _a_marier(examen, maison) -> list:
+    """Les siens qu'elle veut marier, le plus pressé d'abord : le chef, son premier héritier majeur, ses filles et ses
+    sœurs, puis les hommes du haut de l'ordre des héritiers."""
+    monde, tick, regles = examen.monde, examen.tick, examen.regles
+    mariage, majorite = regles["mariage"], regles["ages"]["majorite"]
+    chef, membres = _famille.chef_de(monde, maison), _famille.vivants(monde, maison)
+    voulus = [chef] if _en_age_de_fonder(examen, chef) else []
+    heritiers = [examen.famille.personnes[i] for i, _titre in examen.heritiers(maison)]
+    voulus += [p for p in heritiers[:1] if _famille.age(p, tick) >= majorite]
+    voulus += sorted((p for p in membres if p.sexe == _famille.FEMME and p.id != chef.id
+                      and (chef.id in (p.pere, p.mere) or (chef.pere is not None and p.pere == chef.pere)
+                           or (chef.mere is not None and p.mere == chef.mere))
+                      and _famille.age(p, tick) >= mariage["ia_fille_des"]), key=lambda p: (p.naissance, p.id))
+    voulus += [p for p in heritiers[:mariage["heritiers_a_marier"]] if p.sexe == _famille.HOMME]
+    return [p for p in dict.fromkeys(voulus) if not p.conjoints and _mariage.refus(monde, maison, p) is None]
+
+
+def _en_age_de_fonder(examen, individu) -> bool:
+    """Un homme sous l'âge où l'on ne cherche plus femme, une femme tant qu'elle peut avoir des enfants."""
+    regles = examen.regles
+    limite = (regles["naissances"]["jusqu_a"][-1] if individu.sexe == _famille.FEMME
+              else regles["mariage"]["chef_se_marie_avant"])
+    return _famille.age(individu, examen.tick) < limite
+
+
+def _le_joueur_peut_recevoir(examen, joueur) -> bool:
+    """Jamais deux demandes en attente devant le joueur, et pas deux en moins de tant de jours."""
+    entre = math.ceil(examen.regles["mariage"]["jours_entre_demandes"] / _constantes.TICK_DURATION_DAYS)
+    if any(d.a == joueur and (d.etat == EN_ATTENTE or examen.tick - d.tick < entre) for d in examen.famille.demandes):
+        return False
+    personnes = examen.famille.personnes
+    return not any(isinstance(g, _gestes.ProposerUnMariage) and g.parti in personnes and personnes[g.parti].maison == joueur
+                   for g in examen.monde.intentions_en_attente)
+
+
+def _un_parti(examen, maison, individu, joueur, pris) -> tuple | None:
+    """`(intention, raison)` : parmi les partis que l'autre maison accepterait, celui qui pèse le plus pour la sienne, avec
+    la dot de coutume. Les partis se trient d'abord par l'âge et le rang ; elle n'en pèse que quelques-uns."""
+    monde, tick = examen.monde, examen.tick
+    partis = _mariage.partis(monde, maison, individu, examen)
+    if joueur is not None and not _le_joueur_peut_recevoir(examen, joueur):
+        partis = [p for p in partis if p.maison != joueur]
+    partis = [p for p in partis if p.id not in pris]
+    if not partis:
+        return None
+    lecture, poids = examen.lecture, examen.regles["poids_du_mariage"]
+
+    def attrait(parti):
+        ecart = abs(_famille.age(individu, tick) - _famille.age(parti, tick))
+        return poids["rang"] * lecture.ecart(parti.maison, maison) + poids["age"] * max(0, ecart - poids["ecart_libre"])
+
+    partis.sort(key=lambda p: (-attrait(p), p.id))
+    meilleur = None
+    for parti in partis[:examen.regles["mariage"]["partis_peses_au_plus"]]:
+        coutume = examen.coutume((individu if individu.sexe == _famille.FEMME else parti).maison)
+        dot = None if coutume is None else {_mariage.FLORINS: coutume}
+        demande = _famille.DemandeDeMariage(-1, maison, parti.maison, individu.id, parti.id, dot, tick)
+        pour_eux = _mariage.peser(monde, lecture, demande, examen)
+        if not pour_eux["accepte"]:
+            continue
+        miroir = _famille.DemandeDeMariage(-1, parti.maison, maison, parti.id, individu.id, dot, tick)
+        pour_elle = _mariage.peser(monde, lecture, miroir, examen)["total"]
+        if meilleur is not None and pour_elle <= meilleur[0]:
+            continue
+        if _mariage.verifier_proposition(monde, maison, individu.id, parti.id, dot, examen)[0] is None:
+            meilleur = pour_elle, parti, dot, pour_eux["total"]
+    if meilleur is None:
+        return None
+    pour_elle, parti, dot, pour_eux = meilleur
+    return ({"type": _gestes.PROPOSER_UN_MARIAGE, "maison": maison, "personne": individu.id, "parti": parti.id, "dot": dot},
+            {"regle": REGLE_DU_MARIAGE, "pour_elle": pour_elle, "pour_eux": pour_eux})
+
+
+def _un_petit_parti(examen, maison, individu, pris) -> tuple | None:
+    """Passé l'âge de l'attendre, le fils ou la fille d'un de ses vassaux."""
+    age = _famille.age(individu, examen.tick)
+    if age <= examen.regles["mariage"]["age_du_petit_parti"] or not _en_age_de_fonder(examen, individu):
+        return None
+    for petit in _mariage.petits_partis(examen, maison, individu):
+        if petit.id not in pris and _mariage.verifier_proposition(
+                examen.monde, maison, individu.id, petit.id, None, examen)[0] is None:
+            return ({"type": _gestes.PROPOSER_UN_MARIAGE, "maison": maison, "personne": individu.id, "parti": petit.id,
+                     "dot": None}, {"regle": REGLE_DU_PETIT_PARTI, "age": age})
+    return None
+
+
+def _mariage_de(examen, maison, joueur, pris) -> tuple | None:
+    """Le mariage du mois d'une maison, ou None ; aucun tant qu'une de ses demandes attend."""
+    if (_famille.chef_de(examen.monde, maison) is None
+            or any(d.de == maison and d.etat == EN_ATTENTE for d in examen.famille.demandes)
+            or any(isinstance(g, _gestes.ProposerUnMariage) and g.maison == maison
+                   for g in examen.monde.intentions_en_attente)):
+        return None
+    for individu in _a_marier(examen, maison):
+        if individu.id in pris:
+            continue
+        trouve = (_un_parti(examen, maison, individu, joueur, pris)
+                  or _un_petit_parti(examen, maison, individu, pris))
+        if trouve is not None:
+            pris.update((individu.id, trouve[0]["parti"]))
+            return trouve
+    return None
+
+
+def decider(monde, maisons, joueur, pleine=True, lecture=None) -> list:
     """Les gestes de la maisonnée du jour. `maisons` : la vue des maisons de l'IA, qui donne la forme de leurs gestes au
-    relevé ; `joueur` : la maison choisie ou None ; `pleine` : la fenêtre des flux est remplie, avant quoi rien ne se
-    décide."""
+    relevé ; `joueur` : la maison choisie ou None ; `pleine` : la fenêtre des flux est remplie, avant quoi elle ne fait que
+    répondre ; `lecture` : la diplomatie du jour, à qui l'a déjà lue."""
     famille = _famille.famille_de(monde)
-    if famille is None or not pleine:
+    if famille is None or not (pleine or famille.demandes):
         return []
     fiches = {cle_du_registre(m): {"sorte": m.sorte, "id": m.id} for m in maisons}
-    gestes = []
-    for fiche in _vie.fiches_du_jour(monde):
-        if fiche.id == joueur or fiche.id not in famille.suivies:
-            continue
-        trouve = _proposition(monde, fiche.id)
-        if trouve is not None:
-            intention, raison = trouve
-            gestes.append({"maison": dict(fiches.get(fiche.id) or {"sorte": fiche.sorte, "id": fiche.id}),
-                           "intention": intention, "raison": raison})
-    return gestes
+    examen = _mariage.Examen(monde, lecture)
+    trouves = _reponses(examen, joueur)
+    if pleine:
+        pris = _mariage.attendus(monde)
+        for fiche in _vie.fiches_du_jour(monde):
+            if fiche.id == joueur or fiche.id not in famille.suivies:
+                continue
+            trouve = _mariage_de(examen, fiche.id, joueur, pris) or _proposition(monde, fiche.id)
+            if trouve is not None:
+                trouves.append((fiche.id, *trouve))
+    par_id = examen.par_id
+    return [{"maison": dict(fiches.get(maison) or {"sorte": par_id[maison].sorte, "id": maison}),
+             "intention": intention, "raison": raison} for maison, intention, raison in trouves]

@@ -1,4 +1,41 @@
 {
+ "devis": {
+  "accepterait": true,
+  "date": {
+   "annee": 1400,
+   "jour_de_l_annee": 1
+  },
+  "donnee_par": "grande-7",
+  "dot": {
+   "florins": 4700
+  },
+  "florins_au_plus": 9509,
+  "grain_kg_au_plus": 0.0,
+  "maison": "grande-27",
+  "parti": "personne-marie-navarre",
+  "personne": "personne-antoine-bourgogne",
+  "raisons": [
+   {
+    "nom": "On ne marie pas les siens à la légère",
+    "points": -10,
+    "regle": "engagement"
+   },
+   {
+    "nom": "Le rang de votre maison",
+    "points": 19.647172547124214,
+    "regle": "rang"
+   },
+   {
+    "nom": "La dot à donner",
+    "points": -8.0,
+    "regle": "dot_donnee"
+   }
+  ],
+  "refus": null,
+  "terres": [],
+  "tick": 0,
+  "total": 1.6471725471242138
+ },
  "famille": {
   "absents": {},
   "chef": "personne-grande-12",
@@ -41,6 +78,7 @@
    "annee": 1400,
    "jour_de_l_annee": 1
   },
+  "demandes": [],
   "heritiers": [],
   "loi": {
    "dit": "le fils aîné, puis ses frères ; à défaut, les frères du chef et leurs fils",
@@ -988,6 +1026,11 @@
   "maison": "grande-12",
   "partis": [
    {
+    "accepterait": false,
+    "dot": {
+     "donnee_par": "grande-12",
+     "florins": 7700
+    },
     "personne": {
      "age": 14,
      "charge": null,
@@ -1061,9 +1104,37 @@
      "tuteur": null,
      "vivante": true
     },
-    "refus": null
+    "raisons": [
+     {
+      "nom": "On ne marie pas les siens à la légère",
+      "points": -10,
+      "regle": "engagement"
+     },
+     {
+      "nom": "Son opinion de vous",
+      "points": 1.5,
+      "regle": "opinion"
+     },
+     {
+      "nom": "Le rang de votre maison",
+      "points": -17.432927314704244,
+      "regle": "rang"
+     },
+     {
+      "nom": "La dot",
+      "points": 12.0,
+      "regle": "dot_recue"
+     }
+    ],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": -13.932927314704244
    },
    {
+    "accepterait": true,
+    "dot": {
+     "donnee_par": "grande-12",
+     "florins": 7700
+    },
     "personne": {
      "age": 14,
      "charge": null,
@@ -1109,9 +1180,37 @@
      "tuteur": null,
      "vivante": true
     },
-    "refus": null
+    "raisons": [
+     {
+      "nom": "On ne marie pas les siens à la légère",
+      "points": -10,
+      "regle": "engagement"
+     },
+     {
+      "nom": "Son opinion de vous",
+      "points": 1.5,
+      "regle": "opinion"
+     },
+     {
+      "nom": "Le rang de votre maison",
+      "points": -0.43927648578811374,
+      "regle": "rang"
+     },
+     {
+      "nom": "La dot",
+      "points": 12.0,
+      "regle": "dot_recue"
+     }
+    ],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": 3.0607235142118863
    },
    {
+    "accepterait": true,
+    "dot": {
+     "donnee_par": "grande-12",
+     "florins": 7700
+    },
     "personne": {
      "age": 14,
      "charge": null,
@@ -1165,9 +1264,37 @@
      "tuteur": null,
      "vivante": true
     },
-    "refus": null
+    "raisons": [
+     {
+      "nom": "On ne marie pas les siens à la légère",
+      "points": -10,
+      "regle": "engagement"
+     },
+     {
+      "nom": "Son opinion de vous",
+      "points": 1.5,
+      "regle": "opinion"
+     },
+     {
+      "nom": "Le rang de votre maison",
+      "points": 1.432146829810901,
+      "regle": "rang"
+     },
+     {
+      "nom": "La dot",
+      "points": 12.0,
+      "regle": "dot_recue"
+     }
+    ],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": 4.932146829810901
    },
    {
+    "accepterait": true,
+    "dot": {
+     "donnee_par": "grande-12",
+     "florins": 7700
+    },
     "personne": {
      "age": 14,
      "charge": null,
@@ -1218,9 +1345,32 @@
      "tuteur": null,
      "vivante": true
     },
-    "refus": null
+    "raisons": [
+     {
+      "nom": "On ne marie pas les siens à la légère",
+      "points": -10,
+      "regle": "engagement"
+     },
+     {
+      "nom": "Le rang de votre maison",
+      "points": 18.501144164759726,
+      "regle": "rang"
+     },
+     {
+      "nom": "La dot",
+      "points": 12.0,
+      "regle": "dot_recue"
+     }
+    ],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": 20.501144164759726
    },
    {
+    "accepterait": false,
+    "dot": {
+     "donnee_par": "grande-12",
+     "florins": 7700
+    },
     "personne": {
      "age": 15,
      "charge": null,
@@ -1274,9 +1424,37 @@
      "tuteur": null,
      "vivante": true
     },
-    "refus": null
+    "raisons": [
+     {
+      "nom": "On ne marie pas les siens à la légère",
+      "points": -10,
+      "regle": "engagement"
+     },
+     {
+      "nom": "Son opinion de vous",
+      "points": 12.0,
+      "regle": "opinion"
+     },
+     {
+      "nom": "Le rang de votre maison",
+      "points": -14.76966957270477,
+      "regle": "rang"
+     },
+     {
+      "nom": "La dot",
+      "points": 12.0,
+      "regle": "dot_recue"
+     }
+    ],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": -0.7696695727047693
    },
    {
+    "accepterait": true,
+    "dot": {
+     "donnee_par": "grande-12",
+     "florins": 7700
+    },
     "personne": {
      "age": 15,
      "charge": null,
@@ -1327,9 +1505,37 @@
      "tuteur": null,
      "vivante": true
     },
-    "refus": null
+    "raisons": [
+     {
+      "nom": "On ne marie pas les siens à la légère",
+      "points": -10,
+      "regle": "engagement"
+     },
+     {
+      "nom": "Son opinion de vous",
+      "points": 1.5,
+      "regle": "opinion"
+     },
+     {
+      "nom": "Le rang de votre maison",
+      "points": 15.899311531841654,
+      "regle": "rang"
+     },
+     {
+      "nom": "La dot",
+      "points": 12.0,
+      "regle": "dot_recue"
+     }
+    ],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": 19.399311531841654
    },
    {
+    "accepterait": true,
+    "dot": {
+     "donnee_par": "grande-12",
+     "florins": 7700
+    },
     "personne": {
      "age": 16,
      "charge": null,
@@ -1378,9 +1584,32 @@
      "tuteur": null,
      "vivante": true
     },
-    "refus": null
+    "raisons": [
+     {
+      "nom": "On ne marie pas les siens à la légère",
+      "points": -10,
+      "regle": "engagement"
+     },
+     {
+      "nom": "Le rang de votre maison",
+      "points": 9.351282977954464,
+      "regle": "rang"
+     },
+     {
+      "nom": "La dot",
+      "points": 12.0,
+      "regle": "dot_recue"
+     }
+    ],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": 11.351282977954464
    },
    {
+    "accepterait": true,
+    "dot": {
+     "donnee_par": "grande-12",
+     "florins": 7700
+    },
     "personne": {
      "age": 16,
      "charge": null,
@@ -1434,9 +1663,37 @@
      "tuteur": null,
      "vivante": true
     },
-    "refus": null
+    "raisons": [
+     {
+      "nom": "On ne marie pas les siens à la légère",
+      "points": -10,
+      "regle": "engagement"
+     },
+     {
+      "nom": "Son opinion de vous",
+      "points": 1.5,
+      "regle": "opinion"
+     },
+     {
+      "nom": "Le rang de votre maison",
+      "points": 1.432146829810901,
+      "regle": "rang"
+     },
+     {
+      "nom": "La dot",
+      "points": 12.0,
+      "regle": "dot_recue"
+     }
+    ],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": 4.932146829810901
    },
    {
+    "accepterait": true,
+    "dot": {
+     "donnee_par": "grande-12",
+     "florins": 7700
+    },
     "personne": {
      "age": 17,
      "charge": null,
@@ -1492,9 +1749,37 @@
      "tuteur": null,
      "vivante": true
     },
-    "refus": null
+    "raisons": [
+     {
+      "nom": "On ne marie pas les siens à la légère",
+      "points": -10,
+      "regle": "engagement"
+     },
+     {
+      "nom": "Son opinion de vous",
+      "points": 1.5,
+      "regle": "opinion"
+     },
+     {
+      "nom": "Le rang de votre maison",
+      "points": 2.0566467406774835,
+      "regle": "rang"
+     },
+     {
+      "nom": "La dot",
+      "points": 12.0,
+      "regle": "dot_recue"
+     }
+    ],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": 5.5566467406774835
    },
    {
+    "accepterait": true,
+    "dot": {
+     "donnee_par": "grande-12",
+     "florins": 7700
+    },
     "personne": {
      "age": 17,
      "charge": null,
@@ -1548,9 +1833,32 @@
      "tuteur": null,
      "vivante": true
     },
-    "refus": null
+    "raisons": [
+     {
+      "nom": "On ne marie pas les siens à la légère",
+      "points": -10,
+      "regle": "engagement"
+     },
+     {
+      "nom": "Le rang de votre maison",
+      "points": 9.351282977954464,
+      "regle": "rang"
+     },
+     {
+      "nom": "La dot",
+      "points": 12.0,
+      "regle": "dot_recue"
+     }
+    ],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": 11.351282977954464
    },
    {
+    "accepterait": true,
+    "dot": {
+     "donnee_par": "grande-12",
+     "florins": 7700
+    },
     "personne": {
      "age": 18,
      "charge": null,
@@ -1606,9 +1914,37 @@
      "tuteur": null,
      "vivante": true
     },
-    "refus": null
+    "raisons": [
+     {
+      "nom": "On ne marie pas les siens à la légère",
+      "points": -10,
+      "regle": "engagement"
+     },
+     {
+      "nom": "Son opinion de vous",
+      "points": 1.5,
+      "regle": "opinion"
+     },
+     {
+      "nom": "Le rang de votre maison",
+      "points": 15.899311531841654,
+      "regle": "rang"
+     },
+     {
+      "nom": "La dot",
+      "points": 12.0,
+      "regle": "dot_recue"
+     }
+    ],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": 19.399311531841654
    },
    {
+    "accepterait": true,
+    "dot": {
+     "donnee_par": "grande-12",
+     "florins": 7700
+    },
     "personne": {
      "age": 18,
      "charge": null,
@@ -1667,9 +2003,32 @@
      "tuteur": null,
      "vivante": true
     },
-    "refus": null
+    "raisons": [
+     {
+      "nom": "On ne marie pas les siens à la légère",
+      "points": -10,
+      "regle": "engagement"
+     },
+     {
+      "nom": "Le rang de votre maison",
+      "points": 3.750756200846945,
+      "regle": "rang"
+     },
+     {
+      "nom": "La dot",
+      "points": 12.0,
+      "regle": "dot_recue"
+     }
+    ],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": 5.750756200846945
    },
    {
+    "accepterait": true,
+    "dot": {
+     "donnee_par": "grande-12",
+     "florins": 7700
+    },
     "personne": {
      "age": 19,
      "charge": null,
@@ -1715,9 +2074,32 @@
      "tuteur": null,
      "vivante": true
     },
-    "refus": null
+    "raisons": [
+     {
+      "nom": "On ne marie pas les siens à la légère",
+      "points": -10,
+      "regle": "engagement"
+     },
+     {
+      "nom": "Le rang de votre maison",
+      "points": 16.65205959684487,
+      "regle": "rang"
+     },
+     {
+      "nom": "La dot",
+      "points": 12.0,
+      "regle": "dot_recue"
+     }
+    ],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": 18.65205959684487
    },
    {
+    "accepterait": false,
+    "dot": {
+     "donnee_par": "grande-12",
+     "florins": 7700
+    },
     "personne": {
      "age": 19,
      "charge": null,
@@ -1766,9 +2148,32 @@
      "tuteur": null,
      "vivante": true
     },
-    "refus": null
+    "raisons": [
+     {
+      "nom": "On ne marie pas les siens à la légère",
+      "points": -10,
+      "regle": "engagement"
+     },
+     {
+      "nom": "Le rang de votre maison",
+      "points": -9.988945041061276,
+      "regle": "rang"
+     },
+     {
+      "nom": "La dot",
+      "points": 12.0,
+      "regle": "dot_recue"
+     }
+    ],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": -7.988945041061276
    },
    {
+    "accepterait": true,
+    "dot": {
+     "donnee_par": "grande-12",
+     "florins": 7700
+    },
     "personne": {
      "age": 19,
      "charge": null,
@@ -1817,9 +2222,32 @@
      "tuteur": null,
      "vivante": true
     },
-    "refus": null
+    "raisons": [
+     {
+      "nom": "On ne marie pas les siens à la légère",
+      "points": -10,
+      "regle": "engagement"
+     },
+     {
+      "nom": "Le rang de votre maison",
+      "points": 14.853249475890987,
+      "regle": "rang"
+     },
+     {
+      "nom": "La dot",
+      "points": 12.0,
+      "regle": "dot_recue"
+     }
+    ],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": 16.853249475890987
    },
    {
+    "accepterait": true,
+    "dot": {
+     "donnee_par": "grande-12",
+     "florins": 7700
+    },
     "personne": {
      "age": 19,
      "charge": null,
@@ -1875,9 +2303,32 @@
      "tuteur": null,
      "vivante": true
     },
-    "refus": null
+    "raisons": [
+     {
+      "nom": "On ne marie pas les siens à la légère",
+      "points": -10,
+      "regle": "engagement"
+     },
+     {
+      "nom": "Le rang de votre maison",
+      "points": 1.0625171373731834,
+      "regle": "rang"
+     },
+     {
+      "nom": "La dot",
+      "points": 12.0,
+      "regle": "dot_recue"
+     }
+    ],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": 3.0625171373731837
    },
    {
+    "accepterait": false,
+    "dot": {
+     "donnee_par": "grande-12",
+     "florins": 7700
+    },
     "personne": {
      "age": 19,
      "charge": null,
@@ -1928,9 +2379,37 @@
      "tuteur": null,
      "vivante": true
     },
-    "refus": null
+    "raisons": [
+     {
+      "nom": "On ne marie pas les siens à la légère",
+      "points": -10,
+      "regle": "engagement"
+     },
+     {
+      "nom": "Son opinion de vous",
+      "points": 1.5,
+      "regle": "opinion"
+     },
+     {
+      "nom": "Le rang de votre maison",
+      "points": -6.326129666011787,
+      "regle": "rang"
+     },
+     {
+      "nom": "La dot",
+      "points": 12.0,
+      "regle": "dot_recue"
+     }
+    ],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": -2.826129666011787
    },
    {
+    "accepterait": true,
+    "dot": {
+     "donnee_par": "grande-12",
+     "florins": 7700
+    },
     "personne": {
      "age": 20,
      "charge": null,
@@ -1970,9 +2449,37 @@
      "tuteur": null,
      "vivante": true
     },
-    "refus": null
+    "raisons": [
+     {
+      "nom": "On ne marie pas les siens à la légère",
+      "points": -10,
+      "regle": "engagement"
+     },
+     {
+      "nom": "Son opinion de vous",
+      "points": 1.5,
+      "regle": "opinion"
+     },
+     {
+      "nom": "Le rang de votre maison",
+      "points": -0.43927648578811374,
+      "regle": "rang"
+     },
+     {
+      "nom": "La dot",
+      "points": 12.0,
+      "regle": "dot_recue"
+     }
+    ],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": 3.0607235142118863
    },
    {
+    "accepterait": true,
+    "dot": {
+     "donnee_par": "grande-12",
+     "florins": 7700
+    },
     "personne": {
      "age": 20,
      "charge": null,
@@ -2018,9 +2525,37 @@
      "tuteur": null,
      "vivante": true
     },
-    "refus": null
+    "raisons": [
+     {
+      "nom": "On ne marie pas les siens à la légère",
+      "points": -10,
+      "regle": "engagement"
+     },
+     {
+      "nom": "Son opinion de vous",
+      "points": 1.5,
+      "regle": "opinion"
+     },
+     {
+      "nom": "Le rang de votre maison",
+      "points": 2.0566467406774835,
+      "regle": "rang"
+     },
+     {
+      "nom": "La dot",
+      "points": 12.0,
+      "regle": "dot_recue"
+     }
+    ],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": 5.5566467406774835
    },
    {
+    "accepterait": true,
+    "dot": {
+     "donnee_par": "grande-12",
+     "florins": 7700
+    },
     "personne": {
      "age": 20,
      "charge": null,
@@ -2081,9 +2616,32 @@
      "tuteur": null,
      "vivante": true
     },
-    "refus": null
+    "raisons": [
+     {
+      "nom": "On ne marie pas les siens à la légère",
+      "points": -10,
+      "regle": "engagement"
+     },
+     {
+      "nom": "Le rang de votre maison",
+      "points": 1.789740698985344,
+      "regle": "rang"
+     },
+     {
+      "nom": "La dot",
+      "points": 12.0,
+      "regle": "dot_recue"
+     }
+    ],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": 3.789740698985344
    },
    {
+    "accepterait": false,
+    "dot": {
+     "donnee_par": "grande-12",
+     "florins": 7700
+    },
     "personne": {
      "age": 21,
      "charge": null,
@@ -2142,9 +2700,32 @@
      "tuteur": null,
      "vivante": true
     },
-    "refus": null
+    "raisons": [
+     {
+      "nom": "On ne marie pas les siens à la légère",
+      "points": -10,
+      "regle": "engagement"
+     },
+     {
+      "nom": "Le rang de votre maison",
+      "points": -10.65932407966204,
+      "regle": "rang"
+     },
+     {
+      "nom": "La dot",
+      "points": 12.0,
+      "regle": "dot_recue"
+     }
+    ],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": -8.65932407966204
    },
    {
+    "accepterait": true,
+    "dot": {
+     "donnee_par": "grande-12",
+     "florins": 7700
+    },
     "personne": {
      "age": 21,
      "charge": null,
@@ -2213,9 +2794,37 @@
      "tuteur": null,
      "vivante": true
     },
-    "refus": null
+    "raisons": [
+     {
+      "nom": "On ne marie pas les siens à la légère",
+      "points": -10,
+      "regle": "engagement"
+     },
+     {
+      "nom": "Son opinion de vous",
+      "points": 1.5,
+      "regle": "opinion"
+     },
+     {
+      "nom": "Le rang de votre maison",
+      "points": 1.432146829810901,
+      "regle": "rang"
+     },
+     {
+      "nom": "La dot",
+      "points": 12.0,
+      "regle": "dot_recue"
+     }
+    ],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": 4.932146829810901
    },
    {
+    "accepterait": true,
+    "dot": {
+     "donnee_par": "grande-12",
+     "florins": 7700
+    },
     "personne": {
      "age": 22,
      "charge": null,
@@ -2266,9 +2875,37 @@
      "tuteur": null,
      "vivante": true
     },
-    "refus": null
+    "raisons": [
+     {
+      "nom": "On ne marie pas les siens à la légère",
+      "points": -10,
+      "regle": "engagement"
+     },
+     {
+      "nom": "Le rang de votre maison",
+      "points": 23.37150127226463,
+      "regle": "rang"
+     },
+     {
+      "nom": "L'écart d'âge",
+      "points": -1.5,
+      "regle": "age"
+     },
+     {
+      "nom": "La dot",
+      "points": 12.0,
+      "regle": "dot_recue"
+     }
+    ],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": 23.87150127226463
    },
    {
+    "accepterait": false,
+    "dot": {
+     "donnee_par": "grande-12",
+     "florins": 7700
+    },
     "personne": {
      "age": 22,
      "charge": {
@@ -2325,9 +2962,37 @@
      "tuteur": null,
      "vivante": true
     },
-    "refus": null
+    "raisons": [
+     {
+      "nom": "On ne marie pas les siens à la légère",
+      "points": -10,
+      "regle": "engagement"
+     },
+     {
+      "nom": "Le rang de votre maison",
+      "points": -9.988945041061276,
+      "regle": "rang"
+     },
+     {
+      "nom": "L'écart d'âge",
+      "points": -1.5,
+      "regle": "age"
+     },
+     {
+      "nom": "La dot",
+      "points": 12.0,
+      "regle": "dot_recue"
+     }
+    ],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": -9.488945041061276
    },
    {
+    "accepterait": false,
+    "dot": {
+     "donnee_par": "grande-12",
+     "florins": 7700
+    },
     "personne": {
      "age": 22,
      "charge": null,
@@ -2386,9 +3051,37 @@
      "tuteur": null,
      "vivante": true
     },
-    "refus": null
+    "raisons": [
+     {
+      "nom": "On ne marie pas les siens à la légère",
+      "points": -10,
+      "regle": "engagement"
+     },
+     {
+      "nom": "Le rang de votre maison",
+      "points": -16.32280445499361,
+      "regle": "rang"
+     },
+     {
+      "nom": "L'écart d'âge",
+      "points": -1.5,
+      "regle": "age"
+     },
+     {
+      "nom": "La dot",
+      "points": 12.0,
+      "regle": "dot_recue"
+     }
+    ],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": -15.822804454993609
    },
    {
+    "accepterait": true,
+    "dot": {
+     "donnee_par": "grande-12",
+     "florins": 7700
+    },
     "personne": {
      "age": 22,
      "charge": null,
@@ -2442,9 +3135,42 @@
      "tuteur": null,
      "vivante": true
     },
-    "refus": null
+    "raisons": [
+     {
+      "nom": "On ne marie pas les siens à la légère",
+      "points": -10,
+      "regle": "engagement"
+     },
+     {
+      "nom": "Son opinion de vous",
+      "points": 1.5,
+      "regle": "opinion"
+     },
+     {
+      "nom": "Le rang de votre maison",
+      "points": 1.432146829810901,
+      "regle": "rang"
+     },
+     {
+      "nom": "L'écart d'âge",
+      "points": -1.5,
+      "regle": "age"
+     },
+     {
+      "nom": "La dot",
+      "points": 12.0,
+      "regle": "dot_recue"
+     }
+    ],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": 3.4321468298109012
    },
    {
+    "accepterait": true,
+    "dot": {
+     "donnee_par": "grande-12",
+     "florins": 7700
+    },
     "personne": {
      "age": 22,
      "charge": null,
@@ -2498,9 +3224,37 @@
      "tuteur": null,
      "vivante": true
     },
-    "refus": null
+    "raisons": [
+     {
+      "nom": "On ne marie pas les siens à la légère",
+      "points": -10,
+      "regle": "engagement"
+     },
+     {
+      "nom": "Le rang de votre maison",
+      "points": 14.853249475890987,
+      "regle": "rang"
+     },
+     {
+      "nom": "L'écart d'âge",
+      "points": -1.5,
+      "regle": "age"
+     },
+     {
+      "nom": "La dot",
+      "points": 12.0,
+      "regle": "dot_recue"
+     }
+    ],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": 15.353249475890987
    },
    {
+    "accepterait": false,
+    "dot": {
+     "donnee_par": "grande-12",
+     "florins": 7700
+    },
     "personne": {
      "age": 22,
      "charge": {
@@ -2552,9 +3306,37 @@
      "tuteur": null,
      "vivante": true
     },
-    "refus": null
+    "raisons": [
+     {
+      "nom": "On ne marie pas les siens à la légère",
+      "points": -10,
+      "regle": "engagement"
+     },
+     {
+      "nom": "Le rang de votre maison",
+      "points": -18.168750898375738,
+      "regle": "rang"
+     },
+     {
+      "nom": "L'écart d'âge",
+      "points": -1.5,
+      "regle": "age"
+     },
+     {
+      "nom": "La dot",
+      "points": 12.0,
+      "regle": "dot_recue"
+     }
+    ],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": -17.668750898375738
    },
    {
+    "accepterait": true,
+    "dot": {
+     "donnee_par": "grande-12",
+     "florins": 7700
+    },
     "personne": {
      "age": 23,
      "charge": null,
@@ -2600,9 +3382,37 @@
      "tuteur": null,
      "vivante": true
     },
-    "refus": null
+    "raisons": [
+     {
+      "nom": "On ne marie pas les siens à la légère",
+      "points": -10,
+      "regle": "engagement"
+     },
+     {
+      "nom": "Le rang de votre maison",
+      "points": 23.199797160243406,
+      "regle": "rang"
+     },
+     {
+      "nom": "L'écart d'âge",
+      "points": -3.0,
+      "regle": "age"
+     },
+     {
+      "nom": "La dot",
+      "points": 12.0,
+      "regle": "dot_recue"
+     }
+    ],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": 22.199797160243406
    },
    {
+    "accepterait": true,
+    "dot": {
+     "donnee_par": "grande-12",
+     "florins": 7700
+    },
     "personne": {
      "age": 24,
      "charge": null,
@@ -2658,7 +3468,195 @@
      "tuteur": null,
      "vivante": true
     },
-    "refus": null
+    "raisons": [
+     {
+      "nom": "On ne marie pas les siens à la légère",
+      "points": -10,
+      "regle": "engagement"
+     },
+     {
+      "nom": "Son opinion de vous",
+      "points": 1.5,
+      "regle": "opinion"
+     },
+     {
+      "nom": "Le rang de votre maison",
+      "points": 3.543543543543543,
+      "regle": "rang"
+     },
+     {
+      "nom": "L'écart d'âge",
+      "points": -4.5,
+      "regle": "age"
+     },
+     {
+      "nom": "La dot",
+      "points": 12.0,
+      "regle": "dot_recue"
+     }
+    ],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": 2.543543543543543
+   },
+   {
+    "accepterait": true,
+    "dot": null,
+    "personne": {
+     "age": 23,
+     "charge": null,
+     "competences": {
+      "diplomatie": 7,
+      "gestion": 2,
+      "guerre": 3
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "petit:plausible-10444-6",
+     "maison": "plausible-10444-6",
+     "maison_nom": "Seigneur de la campagne d'Aoste, à 60 km au nord-ouest",
+     "mere": null,
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1376,
+       "jour_de_l_annee": 195
+      },
+      "precision": "estimee",
+      "valeur": null
+     },
+     "nom": "Bernat, fils du seigneur de la campagne d'Aoste, à 60 km au nord-ouest",
+     "origine": "jeu",
+     "pere": null,
+     "sante": {
+      "depuis_jours": null,
+      "dit": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": null,
+     "traits": [
+      {
+       "dit": "tombe malade à chaque hiver",
+       "id": "chetif",
+       "nom": "Chétif"
+      },
+      {
+       "dit": "aura une grande famille",
+       "id": "fecond",
+       "nom": "Fécond"
+      },
+      {
+       "dit": "ne trahit pas les siens",
+       "id": "loyal",
+       "nom": "Loyal"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "raisons": [],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": 0.0
+   },
+   {
+    "accepterait": true,
+    "dot": null,
+    "personne": {
+     "age": 16,
+     "charge": null,
+     "competences": {
+      "diplomatie": 1,
+      "gestion": 9,
+      "guerre": 7
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "petit:plausible-10447-7",
+     "maison": "plausible-10447-7",
+     "maison_nom": "Seigneur de la campagne de Saluces, au sud",
+     "mere": null,
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1383,
+       "jour_de_l_annee": 165
+      },
+      "precision": "estimee",
+      "valeur": null
+     },
+     "nom": "Matteo, fils du seigneur de la campagne de Saluces, au sud",
+     "origine": "jeu",
+     "pere": null,
+     "sante": {
+      "depuis_jours": null,
+      "dit": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": null,
+     "traits": [
+      {
+       "dit": "tient ses comptes sans clerc",
+       "id": "lettre",
+       "nom": "Lettré"
+      }
+     ],
+     "tuteur": null,
+     "vivante": true
+    },
+    "raisons": [],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": 0.0
+   },
+   {
+    "accepterait": true,
+    "dot": null,
+    "personne": {
+     "age": 16,
+     "charge": null,
+     "competences": {
+      "diplomatie": 4,
+      "gestion": 2,
+      "guerre": 7
+     },
+     "conjoints": [],
+     "enceinte": false,
+     "enfants": [],
+     "id": "petit:plausible-10447-2",
+     "maison": "plausible-10447-2",
+     "maison_nom": "Seigneur de Nice",
+     "mere": null,
+     "mort": null,
+     "naissance": {
+      "date": {
+       "annee": 1383,
+       "jour_de_l_annee": 164
+      },
+      "precision": "estimee",
+      "valeur": null
+     },
+     "nom": "Pandolfo, fils du seigneur de Nice",
+     "origine": "jeu",
+     "pere": null,
+     "sante": {
+      "depuis_jours": null,
+      "dit": null,
+      "etat": "bonne",
+      "nom": null
+     },
+     "sexe": "h",
+     "source": null,
+     "traits": [],
+     "tuteur": null,
+     "vivante": true
+    },
+    "raisons": [],
+    "refus": "Bonne de Savoie est trop jeune : une fille se marie à 12 ans",
+    "total": 0.0
    }
   ],
   "personne": "personne-bonne-savoie",

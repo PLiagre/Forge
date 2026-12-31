@@ -234,9 +234,12 @@ def test_la_famille_servie(depart, noms):
 def test_les_partis_de_bonne_de_savoie(monde, noms):
     lu = S.document_des_partis(monde, SAVOIE, BONNE, noms)
     bonne, par_id = F.personne(monde, BONNE), index_des_maisons(monde)
-    partis = [F.personne(monde, p["personne"]["id"]) for p in lu["partis"]]
-    # Elle a onze ans : ses partis se lisent, et le refus dit pourquoi pas encore.
-    assert "trop jeune" in lu["refus"] and partis and all(p["refus"] is None for p in lu["partis"])
+    princes = [p for p in lu["partis"] if not p["personne"]["id"].startswith(M.PETIT)]
+    partis = [F.personne(monde, p["personne"]["id"]) for p in princes]
+    # Elle a onze ans : ses partis se lisent, et le refus de chacun dit pourquoi pas encore.
+    assert "trop jeune" in lu["refus"] and partis and all("trop jeune" in p["refus"] for p in lu["partis"])
+    # Les petits seigneurs viennent à la fin.
+    assert lu["partis"][:len(princes)] == princes and len(lu["partis"]) > len(princes)
     assert len(partis) <= F.regles_de_la_famille()["mariage"]["partis_au_plus"]
     assert all(M.foi(monde, par_id, p.maison) == "catholique" and p.sexe == F.HOMME and not p.conjoints and p.maison != SAVOIE
                and F.age(p, 0) >= 14 and not M.trop_proches(monde.famille, bonne, p) for p in partis)
@@ -318,11 +321,14 @@ def test_des_regles_mal_formees_sont_refusees():
 
 
 def reponse_figee():
-    """La Savoie au départ, les partis de Bonne et la personne d'Amédée VIII."""
+    """La Savoie au départ, les partis de Bonne, la personne d'Amédée VIII et, Bonne ni Marie n'étant à marier, le devis
+    d'Antoine de Bourgogne, un parti de Bonne, avec Marie de Navarre."""
     monde = World.charger(rng_seed=0)
     noms = noms_depuis_monde(monde)
     return json.loads(json.dumps({"famille": S.document_de_la_famille(monde, SAVOIE, noms),
                                   "partis": S.document_des_partis(monde, SAVOIE, BONNE, noms),
+                                  "devis": S.document_du_devis(monde, BOURGOGNE, "personne-antoine-bourgogne",
+                                                               "personne-marie-navarre", {M.FLORINS: 4700}, noms),
                                   "personne": S.document_d_une_personne(monde, AMEDEE, noms)}))
 
 
@@ -330,6 +336,7 @@ def test_la_reponse_figee_des_tests_d_unity_est_celle_du_service():
     """Elle se refait par `py -c "from sim.tests.test_famille import figer; figer()"`, depuis `jeu/`."""
     reponse = reponse_figee()
     assert reponse["partis"]["partis"] and reponse["personne"]["id"] == AMEDEE
+    assert reponse["devis"]["refus"] is None and reponse["devis"]["raisons"] and reponse["devis"]["florins_au_plus"] >= 4700
     assert json.loads(FIGEE.read_text(encoding="utf-8")) == reponse
 
 

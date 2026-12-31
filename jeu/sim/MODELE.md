@@ -2529,7 +2529,7 @@ Le même `valider_liens_familiaux` contrôle le catalogue résolu, la constructi
 
 ## La famille
 
-`World.famille` (`sim.famille.Famille`) est l'état vivant des personnes. `World.charger` le pose après `construire_personnages` ; un monde construit à la main n'en a pas, et `to_dict()` le porte sous `famille` sinon. Les personnes tombent malades, meurent, naissent, grandissent et sont élevées, et un chef mort a son successeur (ci-dessous). **Rien ne les marie encore**, aucune terre ne se partage et personne ne prétend à une succession. `World.graine_de_la_famille`, tirée au chargement après celle des villes et absente de `to_dict()`, est la graine de leur hasard.
+`World.famille` (`sim.famille.Famille`) est l'état vivant des personnes. `World.charger` le pose après `construire_personnages` ; un monde construit à la main n'en a pas, et `to_dict()` le porte sous `famille` sinon. Les personnes tombent malades, meurent, naissent, grandissent et sont élevées, et un chef mort a son successeur (ci-dessous). Elles se marient d'une maison à l'autre (« Le mariage »). Aucune terre ne se partage et personne ne prétend à une succession. `World.graine_de_la_famille`, tirée au chargement après celle des villes et absente de `to_dict()`, est la graine de leur hasard.
 
 **Niveau 1** : les identités, les dates et les liens sourcés (`data/personnages-1400.json`, complété sans le changer par `data/familles-1400.json`), et, dans les grandes lignes, la loi de succession de chaque maison. **Niveau 2**, plausible, jamais sourcé : les naissances que rien ne dit, les familles que les sources taisent, les talents, les traits, le nom que portent les enfants. Les chiffres sont dans `data/famille.toml`.
 
@@ -2555,7 +2555,7 @@ Le même `valider_liens_familiaux` contrôle le catalogue résolu, la constructi
 | `aptitude` | les majeurs par somme de compétences, puis les mineurs par âge |
 | `election` | aucun héritier |
 
-**Les partis** (`sim.mariage`) : les vivants des autres maisons suivies, sans conjoint, de l'autre sexe, en âge (12 ans pour une fille, 14 pour un garçon), de même foi (un vassal sans foi déclarée prie comme son suzerain), sans aïeul commun à deux générations ou moins, jamais une femme chef ; au plus trente, par écart d'âge. Une personne mariée n'en a pas, sauf un musulman de moins de quatre épouses. Une personne trop jeune les lit déjà : seul le refus dit qu'elle ne peut pas encore.
+**Les partis** (`sim.mariage.partis`) : les vivants des autres maisons suivies, sans conjoint, de l'autre sexe, en âge (12 ans pour une fille, 14 pour un garçon), de même foi (un vassal sans foi déclarée prie comme son suzerain), sans aïeul commun à deux générations ou moins ; au plus trente, par écart d'âge. Une femme chef n'est un parti que pour un homme qui peut venir chez elle, et elle n'en trouve que parmi ceux-là. Une personne mariée n'en a pas, sauf un musulman de moins de quatre épouses. Une personne trop jeune les lit déjà : seul le refus dit qu'elle ne peut pas encore.
 
 ### La vie, mois par mois
 
@@ -2573,9 +2573,9 @@ Le même `valider_liens_familiaux` contrôle le catalogue résolu, la constructi
 
 **L'éducation.** De 6 ans à la majorité, chaque mois, chaque talent se rapproche de la compétence de qui élève l'enfant, de `par_mois` de l'écart : son `tuteur` s'il vit, sinon son père, sinon sa mère, s'ils vivent dans sa maison, sinon personne et le talent ne bouge pas. À la majorité, le tuteur s'efface et les traits de compétence se relisent des talents.
 
-**La succession.** `famille_vie.succeder` prend le premier de `succession.ordre`, lu avant d'effacer le mort. À défaut : une institution élit un homme de 40 à 60 ans, nommé « <prénom>, <titre> » d'après la table `institutions` de `familles-1400.json` (titre `elu`) ; une maison des sources reçoit un parent éloigné de 20 à 45 ans, de son sang et de son nom (`lointain`) ; un petit seigneur a un fils de 18 à 35 ans (`fils`), au prénom de l'aire de sa terre (`World.aires_des_terres`, lue de la carte au chargement) et au même « , seigneur de … », sans père inscrit ni chronique : le mort sort de `Famille.personnes`, sauf s'il était tuteur. Dans les autres maisons, un chef qui porte un prénom que sa maison a numéroté prend le numéro suivant (« Amédée IX de Savoie ») ; sans numéro connu, ou s'il en a déjà un, son nom ne change pas. `World.chefs[maison]` est remplacé, `Famille.regnes[maison] = {depuis, titre, avant}` le note. Droit, Concorde et terres ne changent pas.
+**La succession.** `famille_vie.succeder` prend le premier de `succession.ordre`, lu avant d'effacer le mort. À défaut : une institution élit un homme de 40 à 60 ans, nommé « <prénom>, <titre> » d'après la table `institutions` de `familles-1400.json` (titre `elu`) ; une maison des sources reçoit un parent éloigné de 20 à 45 ans, de son sang et de son nom (`lointain`) ; un petit seigneur a un fils de 18 à 35 ans (`fils`), au prénom de l'aire de sa terre (`World.aires_des_terres`, lue de la carte au chargement) et au même « , seigneur de … », sans père inscrit ni chronique : le mort sort de `Famille.personnes`, sauf s'il était tuteur ou qu'une demande en mariage le nomme encore. Le fils d'un petit parti, né « …, fils du seigneur de … », prend « , seigneur de … » en succédant. L'enfant posthume d'une veuve remariée naît chez elle, du sang et du nom de la maison de son père. Dans les autres maisons, un chef qui porte un prénom que sa maison a numéroté prend le numéro suivant (« Amédée IX de Savoie ») ; sans numéro connu, ou s'il en a déjà un, son nom ne change pas. `World.chefs[maison]` est remplacé, `Famille.regnes[maison] = {depuis, titre, avant}` le note. Droit, Concorde et terres ne changent pas.
 
-**La chronique** (`Famille.chronique`, maisons suivies) : `{tick, sorte, maison, personne, autre}` pour `naissance` (autre : la mère), `mort_ne` (sans personne), `mort` (avec `cause`), `succession` (autre : le chef mort ; avec `titre`) et `majorite`.
+**La chronique** (`Famille.chronique`, maisons suivies) : `{tick, sorte, maison, personne, autre}` pour `naissance` (autre : la mère), `mort_ne` (sans personne), `mort` (avec `cause`), `succession` (autre : le chef mort ; avec `titre`), `majorite` et `mariage` (autre : le conjoint ; avec `dot`, `couple` : les deux époux, et `noms` : leurs noms aux noces).
 
 ### Confier un enfant
 
@@ -2583,10 +2583,40 @@ Le même `valider_liens_familiaux` contrôle le catalogue résolu, la constructi
 
 **L'IA** (`sim/famille_ia.py`), au jour du mois de chaque maison suivie, sauf celle du joueur, confie un enfant de 6 ans ou plus sans tuteur au maître le plus compétent à portée, s'il dépasse (somme des compétences) le parent qui l'élève, ou les talents de l'enfant que personne n'élève ; l'enfant qui y gagne le plus, un geste par maison et par mois (`un_maitre_meilleur_que_le_parent`). Comme les autres décisions, elle attend la fenêtre des flux pleine.
 
+### Le mariage
+
+`sim/mariage.py`, gestes dans `sim/gestes_de_la_famille.py`, chiffres dans les tables `mariage` et `poids_du_mariage` de `data/famille.toml`. **Niveau 2**, sauf les mariages de 1400 (niveau 1). Le mariage est une intention entre deux maisons, avec sa dot.
+
+**Qui part.** L'épouse rejoint la maison de l'époux. Quand elle est le chef de la sienne, c'est lui qui vient : il ne doit être ni chef, ni premier héritier, ni déjà marié. Un chef ne quitte jamais sa maison, et deux personnes d'une même maison ne se marient pas. Qui part laisse sa place au conseil, ses élèves et son tuteur ; ses enfants d'avant restent, `nee` ne change pas.
+
+**La demande** (`Famille.demandes`, `DemandeDeMariage(identifiant, de, a, personne, parti, dot, tick, etat, reponse)`, comptées par `Famille.demandes_deposees`). `personne` vit chez `de`, `parti` chez `a`. `etat` : `en_attente`, `acceptee`, `refusee`, `sans_reponse` (au bout de `jours_pour_repondre`, 30), `caduque` (une des deux personnes meurt ou se marie, ou les conditions ne tiennent plus quand le geste s'applique : rien d'autre ne s'écrit). `reponse` : `{tick, total, raisons}`. `mariage.avancer`, joué chaque jour par `famille_vie.avancer`, éteint les demandes et retire celles déposées depuis `demandes_gardees_jours` (360).
+
+**La dot** est toujours donnée par la maison de l'épouse à celle de l'époux : `null`, ou un seul de `{"florins": n}` (ligne `dots` des comptes, voyage comme un cadeau), `{"grain_kg": n}` (un convoi, comme la rançon d'une paix, `paix.envoyer_le_grain`) ou `{"cell": cid}` (les lieux que la maison tient elle-même dans la terre passent à l'époux avec leurs routes, `guerre.transmettre`). Une terre se refuse si la maison de l'épouse n'y a pas de lot, si c'est la terre de son siège, si elle est assiégée ou tenue en gage, ou si elle ne touche rien de ce que tient le pays de l'époux ; le grain et la terre, si l'époux siège hors de la carte. En 1400, un seul vassal suivi tient un lieu hors de la terre de son siège : la dot en terre ne vient qu'après des conquêtes ou des achats. **La dot de coutume** (`mariage.dot_de_coutume`) : `dot_annees` × les recettes ordinaires d'un an (le mois clos ; la prévision avant le premier), au plus `dot_part_du_tresor` du trésor libre, arrondie vers le bas à deux chiffres ; rien quand il n'y a rien à donner. Sa valeur en florins : les pièces ; le grain à son prix au siège de qui le donne ; la terre à son revenu annuel × les années du prix ordinaire (« Le marché des terres »).
+
+**Les deux gestes.** `proposer_un_mariage` `{maison, personne, parti, dot}` et `repondre_a_un_mariage` `{maison, demande, accepte}`, appliqués au tick suivant ; HTTP ne les accepte que de `maison_du_joueur`. Refus en clair : maison inconnue ou sans chef ; personne pas de la maison, morte, déjà mariée, trop jeune ; parti inconnu, mort, marié, trop jeune, de la même maison, d'une maison que rien ne suit, du même sexe, trop proche, d'une autre foi ; deux institutions ; les deux pays en guerre ; une demande qui attend pour l'une des deux personnes ; dot mal formée, nulle, négative, au-dessus des florins ou du grain libres de la maison de l'épouse. Pour répondre : demande disparue, adressée à un autre, close, déjà répondue ; un oui exige que tout tienne encore. Les florins et le grain d'une dot sont engagés jusqu'au tick quand la maison qui dépose est celle qui paie (`pieces_libres`, `grain_libre`).
+
+**Ce que pèse une demande** (`mariage.peser`), pour la maison `a`, qui accepte à zéro ou plus :
+
+| raison | points |
+|---|---|
+| `engagement` | −10 |
+| `opinion` | 0,3 par point d'opinion du pays de `a` sur celui de `de` ; rien au sein d'un pays |
+| `rang` | 25 × l'écart des hommes, ceux de `de` comptés contre ceux de `a` |
+| `epoux_chef`, `epoux_heritier` | 20 si `personne` est le chef de `de`, 12 si elle en est le premier héritier |
+| `age` | −1,5 par année d'écart au-delà de 10 |
+| `dot_recue`, `dot_donnee` | 12 ou −8 × la dot en dots de coutume de qui la donne, jusqu'à 3 (3 quand il n'a rien à donner d'ordinaire) |
+| `sans_dot` | −10 quand l'épouse vient chez `a` les mains vides |
+
+**Les petits partis.** Une maison qui n'est pas une institution trouve, en plus des princes, au plus `petits_partis` (3) chez ses vassaux directs `plausible`, de sa foi : le fils ou la fille d'un petit seigneur, d'identifiant `petit:<maison>`, de 15 à 25 ans, nommé « <prénom>, fille (fils) du seigneur de … » d'après son père, déduit de la graine de la famille et de l'année : le même toute l'année. Ni dot ni demande : au tick qui suit le geste, la personne naît au monde (`personne-<maison>-a<année>-<sexe>`, `origine = "jeu"`, `nee` la maison du petit seigneur, talents et traits d'un adulte) et le mariage se fait ; la même ne se donne pas deux fois dans l'année. La règle de qui part vaut : une fille va chez lui, un garçon reçoit sa femme.
+
+**Ce qui se sert en plus.** `/famille` porte `demandes`, celles qui attendent, reçues ou envoyées : `{identifiant, recue, de, de_nom, a, a_nom, personne, parti, dot: null | {… , donnee_par, dit}, date, jours}`. `GET /famille/devis?maison=M&personne=P&parti=Q[&florins=n|&grain_kg=n|&cell=c]` pèse exactement la proposition composée : `{maison, personne, parti, tick, date, refus, donnee_par, dot, accepterait, total, raisons, terres: [{cell_id, nom}], florins_au_plus, grain_kg_au_plus}` ; `terres` : celles que la maison de l'épouse pourrait donner. La décision `mariage:<id>` (`sim/famille_pages.py`) montre qui demande qui, l'époux proposé, qui part, la dot et l'opinion, et annonce ce que le oui change ; sans réponse, rien ne se fait.
+
+**L'IA** (`sim/famille_ia.py`). Dès le lendemain, avant même la fenêtre des flux pleine, chaque maison de l'IA répond aux demandes qu'on lui fait, par `peser`. Au jour du mois d'une maison suivie, sans demande à elle en attente, elle marie l'un des siens, le premier qui trouve : le chef sans conjoint (un homme de moins de 65 ans, une femme en âge d'avoir des enfants), son premier héritier majeur, ses filles et sœurs de 14 ans et plus, puis les hommes des `heritiers_a_marier` (3) premiers rangs. Parmi les partis, triés par l'âge et le rang, elle n'en pèse que `partis_peses_au_plus` (8), avec la dot de coutume de la maison de l'épouse, et propose à celui qui accepterait et pèse le plus vu de chez elle. Sans aucun, passé `age_du_petit_parti` (22 ans) et avant la limite d'âge du chef, un petit parti. Devant le joueur, jamais deux demandes en attente, ni deux déposées en moins de `jours_entre_demandes` (360). Sans mariage à proposer, elle confie un enfant (« Confier un enfant »). Mesure, familles seules, graine 0, vingt ans : 147 mariages dont 40 petits partis, les vivants des maisons suivies passent de 333 à 470.
+
 **Le service** lit sous le verrou du tick, sans rien écrire ; une personne est `{id, nom, maison, maison_nom, sexe, vivante, age, naissance: {valeur, precision, date}, mort: null | {date, cause, cause_nom}, pere, mere, conjoints, enfants, traits: [{id, nom, dit}], competences, sante: {etat, nom, dit, depuis_jours}, charge: null | {id, nom}, tuteur, enceinte, origine, source: null | {url, fait}}`. `valeur` est le texte de la source, nul sans elle ; une date est `{annee, jour_de_l_annee}`. Aucune mort à venir n'est servie ; une mort non datée sert `date` et `age` nuls.
 
-- `GET /famille?maison=M` : `{maison, nom, tick, date, suivie, chef, regent, loi: {id, nom, dit}, heritiers: [{personne, titre, titre_nom}], conseil: [{place, nom, dit, reserve, reserve_nom, domaine, personne}], competences, personnes, regne, chronique, tuteurs, absents}`. `personnes` : les vivants de la maison, leurs parents, leurs conjoints, leurs enfants et le chef d'avant, chacun une fois, triés par identifiant. Le conseil a ses trois places vides. `regne` : `{depuis, titre, titre_nom, avant}`, `depuis` nul et titre `fondateur` pour un chef de 1400, `null` sans chef. `chronique` : les vingt derniers faits de la maison, du plus récent au plus ancien, chacun avec `date` et `dit`, une phrase sans identifiant. `tuteurs` : `[{personne, eleves, refus: null}]`, au plus huit parmi ceux que l'intention accepterait, les plus compétents d'abord.
-- `GET /famille/partis?maison=M&personne=P` : `{maison, personne, tick, date, refus, partis: [{personne, refus}]}`.
+- `GET /famille?maison=M` : `{maison, nom, tick, date, suivie, chef, regent, loi: {id, nom, dit}, heritiers: [{personne, titre, titre_nom}], conseil: [{place, nom, dit, reserve, reserve_nom, domaine, personne}], competences, personnes, regne, chronique, tuteurs, demandes, absents}`. `personnes` : les vivants de la maison, leurs parents, leurs conjoints, leurs enfants et le chef d'avant, chacun une fois, triés par identifiant. Le conseil a ses trois places vides. `regne` : `{depuis, titre, titre_nom, avant}`, `depuis` nul et titre `fondateur` pour un chef de 1400, `null` sans chef. `chronique` : les vingt derniers faits de la maison, du plus récent au plus ancien, chacun avec `date` et `dit`, une phrase sans identifiant. `tuteurs` : `[{personne, eleves, refus: null}]`, au plus huit parmi ceux que l'intention accepterait, les plus compétents d'abord.
+- `GET /famille/partis?maison=M&personne=P` : `{maison, personne, tick, date, refus, partis: [{personne, dot, accepterait, total, raisons, refus}]}`. `dot` : la dot de coutume, `{donnee_par, florins}` (`florins` nul quand il n'y a rien à donner), nulle pour un petit parti ; `refus` : celui que la proposition recevrait. Les petits partis viennent à la fin, leur `maison_nom` celui du petit seigneur.
 - `GET /famille/personne?id=P` : la personne, avec `tick` et `date`.
 
 Un paramètre absent ou vide est refusé par 400, une maison ou une personne inconnue par 404. `/maison` sert le chef de la table de 1400 ; un chef qu'elle ne porte pas se lit dans la famille, sans source ; le nom servi est toujours celui que la personne porte aujourd'hui (son nom de règne).
@@ -2898,6 +2928,8 @@ n'est pas ordinaire : il ne se partage pas.
 « Cadeaux ») et voyage jusqu'au siège de qui le reçoit (`convois.jours_entre_sieges`). Il
 n'est pas ordinaire non plus.
 
+**Les dots** des mariages (« La famille ») vont d'un trésor à l'autre de la même façon, sur leur ligne (`dots`, « Dots »).
+
 **Une place prise** se pille : un quart de la bourse du bourg et, si le vaincu y siège,
 la moitié de son trésor partent chez le vainqueur.
 
@@ -3100,7 +3132,7 @@ Une autre maison connue reçoit exactement « ce lieu n'est pas à toi : <maîtr
 Sous `verrou_tick`, HTTP exige un départ appliqué, copie le JSON et impose `maison_du_joueur` avant le dépôt journalisé ; refus 400 sans tick ni publication.
 Le dépôt commun et `--gestes` exigent une maison explicite, même sans départ. Le tick ne revérifie pas le droit ; le plan ne stocke aucune propriété.
 
-`confier_l_education` (« La famille ») ne s'accepte en HTTP que pour `maison_du_joueur`, après un départ appliqué.
+Les gestes de la maisonnée, `confier_l_education`, `proposer_un_mariage` et `repondre_a_un_mariage` (« La famille »), ne s'acceptent en HTTP que pour `maison_du_joueur`, après un départ appliqué. Les florins et le grain d'une dot comptent parmi ce que le tick a déjà engagé.
 
 Les trois gestes de la paix (`proposer_paix`, `accepter_paix`, `refuser_paix`, « La paix ») et les cinq
 gestes de la guerre (`declarer_guerre`, `lever_armee`, `marcher`, `assieger`, `renvoyer_armee`)
@@ -4267,7 +4299,7 @@ Toutes les propositions sont décidées avant le premier dépôt, route, puis se
 L'exclusion compare l'identifiant du registre : le numéro d'un `ChoixDepart` en attente est converti par `identifiant_de_seigneurie`, comme celui des lignes de seigneurie.
 Paramètres relus dans `constants.py`. `jouer_ia` décide tout avant le premier dépôt et n'utilise que `recevoir_intention`, JSON du joueur intact. Chaque proposition porte une `raison` lue avant tout dépôt : `regle` (`route_vers_le_champ` pour une route) ; celle d'une route porte `grenier_nourriture_kg`, `reserve_voulue_kg`, `journees`, `cout_kg`, `faim_du_bourg_ticks`, `champs_nourriture_kg`, `champ_vise` et `ecart_degres`, sans arrondi. Une acceptation ajoute `{tick, maison, intention, raison}` ; `IntentionRefusee` ajoute la même entrée avec `refus` (le message), rien n'est déposé, la maison suivante joue. Une donnée absente reste levée avant tout dépôt. `python3 -m sim --ia` joue après les gestes scriptés,
 avant chaque tick. Le relevé reste hors du monde ; seul ce mode ajoute `ia` : `releve` et `maisons_actives_30j`, couples distincts
-déposés pendant les trente derniers jours, refus, gestes de syndics et gestes de la maisonnée (`confier_l_education`, qui ne fait rien pour le pays) ignorés, dérivés des ticks et de `TICK_DURATION_DAYS` : après `T` ticks, la fenêtre couvre les ticks `T − 30` à `T − 1`
+déposés pendant les trente derniers jours, refus, gestes de syndics et gestes de la maisonnée (`confier_l_education`, `proposer_un_mariage`, `repondre_a_un_mariage` : les siens, pas le pays) ignorés, dérivés des ticks et de `TICK_DURATION_DAYS` : après `T` ticks, la fenêtre couvre les ticks `T − 30` à `T − 1`
 (les gestes sont notés avant le tick, avec le tick écoulé). Avant trente jours, −1, même à zéro tick. À 30 ticks, la fenêtre égale l'ancienne (ticks 0 à 29).
 Niveau 1 : maisons et capitales inchangées. Niveau 2 : faim du mois, budget mensuel, géométrie, coût en grain et bras retirés aux champs sans compensation.
 Niveau 3 : efficacité alimentaire, richesse, autres gestes et personnes. La route ne lit pas les départs ; la part, elle, les compte. Tick économique inchangé ; sans option, aucune décision ni sortie IA, y compris dans le service.
@@ -5615,7 +5647,7 @@ reçoivent 404 ; un paramètre de trop, double ou absent, 400.
 
 `GET /decisions?maison=M` : tout ce que la maison doit trancher, le plus pressé d'abord, sous
 une seule forme : un événement, une paix proposée, une alliance proposée, un appel aux armes, un marché de
-terre, une guerre qu'on vient de lui déclarer. Chacune porte `cle` (l'écran ne l'ouvre qu'une fois),
+terre, un mariage proposé (« La famille »), une guerre qu'on vient de lui déclarer. Chacune porte `cle` (l'écran ne l'ouvre qu'une fois),
 `titre`, `dit`, `jours` (ce qu'il reste pour répondre), `sinon` (ce qui se fait sans réponse),
 ses `rangees`, et ses `choix`, `{geste, cases}`, les cases disant ce que la réponse change :
 les effets annoncés sont ceux du dépôt.
@@ -6867,6 +6899,8 @@ sourcé) ; les alliances de 1400 sont dans `data/guerres-1400.json` (niveau 1). 
 lieu ; 102 le premier jour. Un vassal du registre suit son suzerain, un seigneur plausible n'a pas de
 chancellerie. Un vassal de la table des puissances (la Bourgogne) est un pays : il traite.
 
+Un mariage (« La famille ») ne fait que la raison `mariage`, les mariages de 1400 comptant dès le premier jour : aucune alliance n'en naît d'elle-même.
+
 **L'opinion** de A sur B est la somme, bornée à −100 et 100, de raisons qui ont chacune un nom, des
 points et une cause (`Lecture.raisons`). Les unes durent autant que leur fait et se lisent sur le
 monde, sans y être gardées :
@@ -6874,6 +6908,7 @@ monde, sans y être gardées :
 | raison | points | tant que |
 |---|---|---|
 | `alliance` | 25 | A et B sont alliés |
+| `mariage` | 15 | deux époux vivent, dont l'un habite une maison de l'un des pays et est né dans une maison de l'autre |
 | `protection` | 15 | B garantit A |
 | `vassalite` | 10 | l'hommage lie l'un à l'autre |
 | `ami_d_un_proche` | 25 | B est l'allié d'un pays que l'hommage lie à A, son vassal ou son suzerain |

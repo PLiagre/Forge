@@ -1452,14 +1452,14 @@ def test_base_gestes_et_refus_purs(cid, monkeypatch):
 @pytest.mark.parametrize('cid,champ_bloque,champ_libre', [(10103, 3, 2), (10322, 4, 1)])
 def test_ia_base_route_avant_depot(cid, champ_bloque, champ_libre, monkeypatch, regle):
     from copy import deepcopy
-    from sim import diplomatie_ia, economie_ia, programme_ia
+    from sim import diplomatie_ia, economie_ia, famille_ia, programme_ia
     from sim.intentions import recevoir_intention
     from sim.plan import Rue
     ia, monde, maisons = _ia_monde(monkeypatch, regle)
     maison = next(m for m in maisons if m.cell_id == cid)
     monkeypatch.setattr(ia, 'maisons_de_l_ia', lambda m: [maison])
     monkeypatch.setattr(ia, '_proposition_de_part', lambda *a: None)  # la part de grande-3 tombe au jour 30
-    for pays in (diplomatie_ia, economie_ia):  # ils traitent et ils achètent, quelles que soient leurs routes
+    for pays in (diplomatie_ia, economie_ia, famille_ia):  # ils traitent, ils achètent et ils élèvent, quelles que soient leurs routes
         monkeypatch.setattr(pays, 'decider', lambda *a: [])
 
     def viser(rang):
@@ -2450,12 +2450,14 @@ def test_ia_ordre_route_secours_part(monkeypatch, regle):
         monde.parts[cle] = k.PART_COUTUMIERE
     propositions = ia.decider_intentions(monde, [])
     couple = (voisine.sorte, voisine.id)
+    # La maisonnée vient en dernier : un enfant confié ou un mariage suivent les gestes du pays, sans s'y mêler.
     types = [p['intention']['type'] for p in propositions if (p['maison']['sorte'], p['maison']['id']) == couple]
-    assert types == ['tracer_route', 'ouvrir_grenier', 'fixer_part']
+    assert types[:3] == ['tracer_route', 'ouvrir_grenier', 'fixer_part'] and set(types[3:]) <= set(ia._GESTES_DE_FAMILLE)
     ordre = [(m.sorte, m.id) for m in ia.maisons_de_l_ia(monde)]
     vues = []
-    # Ce que les pays se disent et ce qu'ils comptent vient après, tous pays ensemble.
-    entre_pays = [p['intention']['type'] in (*GESTES_DE_PAIX, *GESTES_ENTRE_PAYS, *GESTES_D_ECONOMIE) for p in propositions]
+    # Ce que les pays se disent et ce qu'ils comptent vient après, tous pays ensemble, puis ce qu'ils font des leurs.
+    entre_pays = [p['intention']['type'] in (*GESTES_DE_PAIX, *GESTES_ENTRE_PAYS, *GESTES_D_ECONOMIE, *ia._GESTES_DE_FAMILLE)
+                  for p in propositions]
     assert entre_pays == sorted(entre_pays)
     for proposition in propositions[:entre_pays.count(False)]:
         maison = (proposition['maison']['sorte'], proposition['maison']['id'])

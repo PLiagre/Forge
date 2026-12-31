@@ -1,0 +1,119 @@
+"""Les décisions de la famille (`sim/decisions_servies.py`) : le mariage qu'une autre maison demande, et ce que chaque
+réponse change. Une vue dérivée : rien n'est décidé ici.
+"""
+import sim.constants as _constantes
+from sim import famille as _famille
+from sim import mariage as _mariage
+from sim import monnaie as _monnaie
+from sim import succession as _succession
+from sim.diplomatie import EN_ATTENTE
+from sim.diplomatie_servie import I_ALLIANCE, I_NON, I_OPINION
+from sim.famille_servie import dire_la_dot
+from sim.gestes_de_la_famille import REPONDRE_A_UN_MARIAGE
+from sim.intentions import pieces_libres
+from sim.pages import BON, MAUVAIS, SOURD, TITRE, bulle, case, compte, decision, geste, ligne, rangee, signe
+from sim.phrases import accorde, sujet
+
+_I_PERSONNE, _I_AGE, _I_PLACE = "Cabinet/pastille", "Grandeurs/berceau", "Cabinet/couronne"
+_I_FLORINS, _I_GRAIN, _I_TERRE = "BarreDuPays/tresor", "BarreDuPays/grain", "Cabinet/terres"
+_ICONES_DES_DOTS = {_mariage.FLORINS: _I_FLORINS, _mariage.GRAIN: _I_GRAIN, _mariage.TERRE: _I_TERRE}
+
+
+def _place(c, individu) -> str:
+    """Ce qu'il est dans sa maison : son chef, son premier héritier, son rang de parenté, ou simplement des siens."""
+    regles = _famille.regles_de_la_famille()
+    chef = _famille.chef_de(c.monde, individu.maison)
+    if chef is not None and chef.id == individu.id:
+        return regles["charges"]["chef"][individu.sexe]
+    ordre = _succession.ordre(c.monde, individu.maison)
+    for rang, (identifiant, titre) in enumerate(ordre):
+        if identifiant == individu.id:
+            nom = regles["titres"][titre][individu.sexe]
+            return f"Premier dans la succession · {nom}" if rang == 0 else f"{nom} · {rang + 1}e dans la succession"
+    return "De la maison, hors de la succession"
+
+
+def _dot(c, demande, recue) -> tuple:
+    """`(rangée, cases, lignes)` de la dot : ce qu'un oui fait entrer ou sortir."""
+    if demande.dot is None:
+        return rangee("dot", "Dot", case("aucune", SOURD), icone=_I_FLORINS), [], []
+    (sorte, valeur), = demande.dot.items()
+    terre = c.releve.lieu(valeur) if sorte == _mariage.TERRE else "une terre"
+    dit, ton = dire_la_dot(demande.dot, terre), BON if recue else MAUVAIS
+    verbe = "Vous recevez" if recue else "Vous donnez"
+    signee = f"{'+' if recue else '−'}{dit}"
+    lignes = [ligne(verbe, dit, ton)]
+    if sorte == _mariage.FLORINS:
+        lignes.append(ligne("Votre trésor libre", _monnaie.dire_florins(max(0.0, pieces_libres(c.monde, c.maison)))))
+    icone = _ICONES_DES_DOTS[sorte]
+    return rangee("dot", "Dot", case(f"{verbe.lower()} {dit}", ton), icone=icone), [case(signee, ton, icone)], lignes
+
+
+def _gain_d_opinion(c, hote, vient) -> float:
+    """Ce que le mariage ajoute à l'opinion de l'autre pays : la raison « Mariage », s'il ne les lie pas déjà."""
+    lecture = c.lecture
+    ici = lecture.tete(c.maison)
+    pays = {lecture.tete(hote.maison), lecture.tete(vient.nee)} if vient.nee is not None else set()
+    autres = pays - {ici}
+    if ici not in pays or not autres or (ici, next(iter(autres))) in lecture.parentes:
+        return 0
+    return lecture.regles.raisons["mariage"].points
+
+
+def _mariage_propose(c, examen, demande) -> dict:
+    """Qui demande qui, ce qu'est celui qu'on propose, la dot, et les deux réponses."""
+    famille, regles = examen.famille, examen.regles
+    eux, mien = famille.personnes[demande.personne], famille.personnes[demande.parti]
+    nom = c.nom(demande.de)
+    if eux.sexe == _famille.HOMME:
+        dit = f"{sujet(nom)} {accorde(nom, 'demande', 'demandent')} la main de {mien.nom} pour {eux.nom}."
+    else:
+        dit = f"{sujet(nom)} vous {accorde(nom, 'propose', 'proposent')} {eux.nom} pour {mien.nom}."
+    jauges = c.lecture._regles_des_jauges
+    competences = _famille.competences(eux, c.tick, jauges)
+    traits = ", ".join(regles["traits"][t]["noms"][eux.sexe] for t in eux.traits)
+    rangees = [
+        rangee("epoux", eux.nom, case(f"pour {mien.nom}", TITRE), icone=I_ALLIANCE),
+        rangee("age", "Âge", case(f"{_famille.age(eux, c.tick)} ans"), case(f"contre {_famille.age(mien, c.tick)} ans", SOURD),
+               icone=_I_AGE),
+        *(rangee(f"competence:{domaine}", regles["competences"]["noms"][domaine], case(str(valeur)), icone=_I_PERSONNE)
+          for domaine, valeur in competences.items()),
+        rangee("traits", "Traits", case(traits or "aucun", SOURD), icone=_I_PERSONNE),
+        rangee("place", "Dans sa maison", case(_place(c, eux)), icone=_I_PLACE),
+    ]
+    epouse = eux if eux.sexe == _famille.FEMME else mien
+    epoux = mien if epouse is eux else eux
+    vient, hote = (epoux, epouse) if examen.est_chef(epouse) else (epouse, epoux)
+    part = rangee("depart", "Qui part", case(f"{vient.nom} rejoint la maison de {hote.nom}", SOURD), icone=_I_PLACE)
+    rangee_de_la_dot, cases_de_la_dot, lignes_de_la_dot = _dot(c, demande, recue=epouse.maison != c.maison)
+    rangees += [part, rangee_de_la_dot]
+    la, ici = c.lecture.tete(demande.de), c.lecture.tete(c.maison)
+    if la != ici:
+        rangees.append(rangee("opinion", "Vous estime", signe(c.lecture.opinion(la, ici)), icone=I_OPINION))
+    gain = _gain_d_opinion(c, hote, vient)
+    cases = [signe(gain, I_OPINION)] if gain else []
+    lignes = [compte("Son opinion de vous", gain)] if gain else []
+
+    def reponse(accepte, dit_du_geste, libelle, icone, *lignes_du_geste, engage=False):
+        intention = {"type": REPONDRE_A_UN_MARIAGE, "maison": c.maison, "demande": demande.identifiant, "accepte": accepte}
+        return geste(dit_du_geste, icone, intention, libelle=libelle, engage=engage,
+                     refus=_mariage.verifier_reponse(c.monde, c.maison, demande.identifiant, accepte, examen)[0],
+                     infobulle=bulle(dit_du_geste, *lignes_du_geste, phrase=dit))
+
+    jours = regles["mariage"]["jours_pour_repondre"] - (c.tick - demande.tick) * _constantes.TICK_DURATION_DAYS
+    return decision(f"mariage:{demande.identifiant}", "Mariage proposé", dit, max(0, jours), rangees, [
+        (reponse(True, "Consentir au mariage", "Consentir", I_ALLIANCE, *lignes, *lignes_de_la_dot, engage=True),
+         [*cases, *cases_de_la_dot]),
+        (reponse(False, "Refuser le mariage", "Refuser", I_NON, ligne("Rien ne change")), [])],
+        ecu=c.ecus.get(demande.de), icone=I_ALLIANCE)
+
+
+def mariages_proposes(c):
+    """Les demandes en mariage que le pays n'a pas tranchées."""
+    famille = _famille.famille_de(c.monde)
+    if famille is None:
+        return
+    examen = _mariage.Examen(c.monde, c.lecture)
+    for demande in famille.demandes:
+        if demande.a == c.maison and demande.etat == EN_ATTENTE:
+            yield _mariage_propose(c, examen, demande)

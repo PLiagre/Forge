@@ -16,6 +16,7 @@ import datetime
 import functools
 import hashlib
 import json
+import math
 import pathlib
 import re
 import zlib
@@ -59,7 +60,11 @@ _LOIS_ATTENDUES = ("males", "ainesse", "partage", "aptitude", "election")
 _TITRES_DU_REGNE = ("fondateur", "lointain", "elu")
 _CHAMPS_DES_REGLES = ("ages", "familles_plausibles", "naissances_estimees", "mariage", "competences", "traits",
                       "conseil", "lois", "charges", "titres", "titres_du_regne", "vie", "maux", "naissances", "education",
-                      "inconnus")
+                      "inconnus", "poids_du_mariage")
+# Ce que pèse une demande en mariage : chaque poids qui fait une ligne a son nom, les bornes non.
+_RAISONS_D_UN_MARIAGE = ("engagement", "opinion", "rang", "epoux_chef", "epoux_heritier", "age", "dot_recue", "dot_donnee",
+                         "sans_dot")
+_BORNES_D_UN_MARIAGE = ("ecart_libre", "dot_au_plus")
 _EFFETS_DES_TRAITS = ("mortalite", "fecondite")  # les facteurs qu'un trait peut porter
 _CHAMPS_D_UN_MAL = {"nom", "dit", "poids", "ages", "guerison", "mort", "affaiblit"}
 _CHAMPS_DES_DONNEES = {"date", "fidelite", "maisons", "femmes", "batards", "sans_famille", "liens", "unions",
@@ -106,6 +111,28 @@ class Personne(_NoBadSpatialField):
 _CHAMPS_D_UNE_PERSONNE = tuple(champ.name for champ in dataclasses.fields(Personne))
 
 
+@dataclass(frozen=True)
+class DemandeDeMariage(_NoBadSpatialField):
+    """La maison `de` demande à la maison `a` de marier `personne`, qui vit chez la première, à `parti`, qui vit chez la
+    seconde. `dot` : None, ou un seul de `florins`, `grain_kg`, `cell`. `reponse` : `{tick, total, raisons}`, ce que la
+    demande pesait quand on y a répondu."""
+
+    identifiant: int
+    de: str
+    a: str
+    personne: str
+    parti: str
+    dot: dict | None
+    tick: int
+    etat: str = "en_attente"
+    reponse: dict | None = None
+
+    def en_document(self) -> dict:
+        return {"identifiant": self.identifiant, "de": self.de, "a": self.a, "personne": self.personne,
+                "parti": self.parti, "dot": None if self.dot is None else dict(self.dot), "tick": self.tick,
+                "etat": self.etat, "reponse": None if self.reponse is None else dict(self.reponse)}
+
+
 @dataclass
 class Famille:
     personnes: dict  # id → Personne
@@ -116,6 +143,8 @@ class Famille:
     jour: int | None = None  # le dernier tick dont la vie est jouée
     regnes: dict = dataclasses.field(default_factory=dict)  # maison → {depuis, titre, avant} du chef qui a succédé
     nes: int = 0  # les personnes venues au monde depuis 1400, pour leur identifiant
+    demandes: list = dataclasses.field(default_factory=list)  # les demandes en mariage (`sim.mariage`)
+    demandes_deposees: int = 0  # leur nombre depuis 1400, pour leur identifiant
 
     def en_document(self) -> dict:
         return {"personnes": {i: self.personnes[i].en_document() for i in sorted(self.personnes)},
@@ -125,7 +154,9 @@ class Famille:
                 "chronique": [dict(ligne) for ligne in self.chronique],
                 "jour": self.jour,
                 "regnes": {m: dict(regne) for m, regne in sorted(self.regnes.items())},
-                "nes": self.nes}
+                "nes": self.nes,
+                "demandes": [demande.en_document() for demande in self.demandes],
+                "demandes_deposees": self.demandes_deposees}
 
 
 def ecrire(famille, personne):
@@ -179,6 +210,38 @@ def _parts_par_age(table, champ, nom):
     _exiger(_croissants(table.get("jusqu_a")), f"{nom}.jusqu_a")
     parts = table.get(champ)
     _exiger(isinstance(parts, list) and len(parts) == len(table["jusqu_a"]) and all(map(_part, parts)), f"{nom}.{champ}")
+
+
+def _nombre(valeur) -> bool:
+    return isinstance(valeur, (int, float)) and not isinstance(valeur, bool) and math.isfinite(valeur)
+
+
+def _lire_le_mariage(document):
+    """Les demandes, les petits partis, la dot de coutume, les bornes de l'IA et ce que pèse une demande."""
+    mariage, ages = document["mariage"], document["ages"]
+    for champ in ("jours_pour_repondre", "jours_entre_demandes", "demandes_gardees_jours", "petits_partis",
+                  "heritiers_a_marier", "age_du_petit_parti", "chef_se_marie_avant", "ia_fille_des",
+                  "partis_peses_au_plus"):
+        _exiger(_entier(mariage.get(champ)) and mariage[champ] > 0, f"mariage.{champ}")
+    # Une demande close reste tant qu'elle retient l'IA d'en faire une autre.
+    for champ in ("jours_pour_repondre", "jours_entre_demandes"):
+        _exiger(mariage[champ] <= mariage["demandes_gardees_jours"], "mariage.demandes_gardees_jours")
+    _exiger(_nombre(mariage.get("dot_annees")) and mariage["dot_annees"] >= 0, "mariage.dot_annees")
+    _exiger(_part(mariage.get("dot_part_du_tresor")), "mariage.dot_part_du_tresor")
+    bornes = mariage.get("ages_d_un_petit_parti")
+    _exiger(_bornes(bornes) and bornes[0] < bornes[-1] and bornes[0] >= ages["mariage_garcon"],
+            "mariage.ages_d_un_petit_parti")
+    poids = document["poids_du_mariage"]
+    champs = {*_RAISONS_D_UN_MARIAGE, *_BORNES_D_UN_MARIAGE, "noms"}
+    _exiger(set(poids) == champs, f"poids_du_mariage.{min(set(poids) ^ champs, default='')}")
+    for champ in _RAISONS_D_UN_MARIAGE:
+        _exiger(_nombre(poids[champ]), f"poids_du_mariage.{champ}")
+    for champ in _BORNES_D_UN_MARIAGE:
+        _exiger(_nombre(poids[champ]) and poids[champ] >= 0, f"poids_du_mariage.{champ}")
+    noms = poids["noms"]
+    _exiger(set(noms) == set(_RAISONS_D_UN_MARIAGE), "poids_du_mariage.noms")
+    for champ in _RAISONS_D_UN_MARIAGE:
+        _exiger(_texte(noms[champ]), f"poids_du_mariage.noms.{champ}")
 
 
 def _lire_la_vie(document):
@@ -262,6 +325,7 @@ def lire_regles(document) -> dict:
     regne = document["titres_du_regne"]
     _exiger(set(regne) == set(_TITRES_DU_REGNE) and all(map(_accords, regne.values())), "titres_du_regne")
     _lire_la_vie(document)
+    _lire_le_mariage(document)
     return document
 
 

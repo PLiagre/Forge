@@ -487,12 +487,12 @@
         {
          "libelle": "Opinion",
          "ton": "mauvais",
-         "valeur": "−16"
+         "valeur": "−8"
         },
         {
          "libelle": "Opinion de l'ennemi",
          "ton": "mauvais",
-         "valeur": "−9"
+         "valeur": "−14"
         },
         {
          "libelle": "Forces",
@@ -507,7 +507,7 @@
         {
          "libelle": "Total",
          "ton": "mauvais",
-         "valeur": "−26"
+         "valeur": "−23"
         }
        ],
        "phrase": null,
@@ -540,12 +540,12 @@
           {
            "libelle": "Opinion",
            "ton": "mauvais",
-           "valeur": "−16"
+           "valeur": "−8"
           },
           {
            "libelle": "Opinion de l'ennemi",
            "ton": "mauvais",
-           "valeur": "−9"
+           "valeur": "−14"
           },
           {
            "libelle": "Forces",
@@ -560,7 +560,7 @@
           {
            "libelle": "Total",
            "ton": "mauvais",
-           "valeur": "−26"
+           "valeur": "−23"
           }
          ],
          "phrase": null,
@@ -2142,12 +2142,12 @@
         {
          "libelle": "Opinion",
          "ton": "mauvais",
-         "valeur": "−16"
+         "valeur": "−8"
         },
         {
          "libelle": "Opinion de l'ennemi",
          "ton": "mauvais",
-         "valeur": "−9"
+         "valeur": "−14"
         },
         {
          "libelle": "Forces",
@@ -2162,7 +2162,7 @@
         {
          "libelle": "Total",
          "ton": "mauvais",
-         "valeur": "−26"
+         "valeur": "−23"
         }
        ],
        "phrase": null,
@@ -2195,12 +2195,12 @@
           {
            "libelle": "Opinion",
            "ton": "mauvais",
-           "valeur": "−16"
+           "valeur": "−8"
           },
           {
            "libelle": "Opinion de l'ennemi",
            "ton": "mauvais",
-           "valeur": "−9"
+           "valeur": "−14"
           },
           {
            "libelle": "Forces",
@@ -2215,7 +2215,7 @@
           {
            "libelle": "Total",
            "ton": "mauvais",
-           "valeur": "−26"
+           "valeur": "−23"
           }
          ],
          "phrase": null,
@@ -2696,7 +2696,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−32"
+         "valeur": "−17"
         },
         {
          "libelle": "Ses hommes",
@@ -6282,7 +6282,7 @@
          {
           "libelle": "Opinion de la Bourgogne",
           "ton": "mauvais",
-          "valeur": "−32 sur 40"
+          "valeur": "−17 sur 40"
          },
          {
           "libelle": "Récompense",
@@ -6321,7 +6321,7 @@
         {
          "libelle": "Opinion de la Bourgogne",
          "ton": "mauvais",
-         "valeur": "−32 sur 40"
+         "valeur": "−17 sur 40"
         },
         {
          "libelle": "Récompense",
@@ -8417,6 +8417,11 @@
          "valeur": "+25"
         },
         {
+         "libelle": "Mariage",
+         "ton": "bon",
+         "valeur": "+15"
+        },
+        {
          "libelle": "Renom",
          "ton": "bon",
          "valeur": "+3"
@@ -8429,7 +8434,7 @@
         {
          "libelle": "Vous estime",
          "ton": "mauvais",
-         "valeur": "−32"
+         "valeur": "−17"
         }
        ],
        "phrase": null,
@@ -8443,7 +8448,7 @@
        },
        {
         "icone": null,
-        "texte": "−32",
+        "texte": "−17",
         "ton": "mauvais"
        },
        {

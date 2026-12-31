@@ -39,6 +39,56 @@ partis_au_plus = 30
 generations_de_parente = 2
 foi_a_plusieurs_epouses = "musulmane"
 epouses_au_plus = 4
+# Une demande sans réponse tombe au bout de tant de jours ; l'IA n'en fait pas deux au joueur en moins de tant de jours.
+jours_pour_repondre = 30
+jours_entre_demandes = 360
+# À qui n'intéresse aucun prince, ses vassaux donnent un fils ou une fille : tant de partis de plus, sans dot ni attente.
+petits_partis = 3
+# La dot de coutume : tant d'années des recettes ordinaires de la maison qui la donne, celle de l'épouse, et pas plus
+# que cette part de son trésor.
+dot_annees = 0.5
+dot_part_du_tresor = 0.5
+# L'IA marie un homme de sa maison jusqu'à ce rang dans l'ordre des héritiers, et chaque fille.
+heritiers_a_marier = 3
+# Passé cet âge, sans parti de son rang, elle se contente d'un petit parti.
+age_du_petit_parti = 22
+# Une demande close sort du monde au bout de tant de jours, comptés de son dépôt.
+demandes_gardees_jours = 360
+# L'âge qu'a un petit parti, de tant à tant d'années.
+ages_d_un_petit_parti = [15, 25]
+# L'IA cherche femme pour un chef sans épouse avant cet âge (un chef femme, tant qu'elle peut avoir des enfants) ; elle
+# marie filles et sœurs dès cet âge ; pour chacun, elle ne pèse que tant de partis.
+chef_se_marie_avant = 65
+ia_fille_des = 14
+partis_peses_au_plus = 8
+
+# Ce que pèse un mariage pour la maison qu'on demande ; elle accepte à zéro ou plus.
+# `opinion` : par point d'opinion. `rang` : de −1 à 1, les hommes de l'autre comptés contre les siens. `epoux_chef` et
+# `epoux_heritier` : la place de qui l'on épouse. `age` : par année d'écart au-delà de `ecart_libre`. `dot_recue` et
+# `dot_donnee` : pour une dot de coutume, à proportion, jusqu'à `dot_au_plus` fois. `sans_dot` : l'épouse vient les mains vides.
+[poids_du_mariage]
+engagement = -10
+opinion = 0.3
+rang = 25
+epoux_chef = 20
+epoux_heritier = 12
+ecart_libre = 10
+age = -1.5
+dot_recue = 12
+dot_donnee = -8
+sans_dot = -10
+dot_au_plus = 3
+
+[poids_du_mariage.noms]
+engagement = "On ne marie pas les siens à la légère"
+opinion = "Son opinion de vous"
+rang = "Le rang de votre maison"
+epoux_chef = "Épouser le chef de la maison"
+epoux_heritier = "Épouser l'héritier"
+age = "L'écart d'âge"
+dot_recue = "La dot"
+dot_donnee = "La dot à donner"
+sans_dot = "Aucune dot"
 
 [competences]
 # Une compétence au moins aussi haute, ou aussi basse, se lit dans un trait.
@@ -277,7 +327,7 @@ affaiblit = 0.9
 [naissances]
 des = 16
 jusqu_a = [20, 30, 35, 40, 46]
-par_mois = [0.025, 0.035, 0.025, 0.014, 0.005]
+par_mois = [0.015, 0.021, 0.015, 0.008, 0.003]
 age_du_pere = 14
 jours = 270
 mort_nes = 0.05
