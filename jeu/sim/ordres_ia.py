@@ -3,7 +3,7 @@
 Une fois par mois, au jour de sa part, il fait au plus un geste, le premier qui a une raison : accorder un privilège à un
 ordre qui lui échappe, reprendre celui d'un ordre qui l'aime assez pour le supporter, donner la prochaine loi. Son chef y met
 son caractère : un prince dur n'accorde rien, reprend, et choisit la loi qui sert son pouvoir ; un autre, celle qui fâche le
-moins. Il garde de quoi payer la prochaine loi (`a_garder`, que lit ce que `sim/ia.py` dépense dans ses provinces). Les
+moins. Aucun ne donne celle qui jetterait contre lui un ordre ou trop de ses vassaux. Il garde de quoi payer la prochaine loi (`a_garder`, que lit ce que `sim/ia.py` dépense dans ses provinces). Les
 seuils vivent dans `data/ordres.toml`, section `ia`.
 """
 import math
@@ -15,6 +15,7 @@ from sim import intentions as _intentions
 from sim import jauges as _jauges
 from sim import lois as _lois
 from sim import ordres as _ordres
+from sim import vassalite as _vassalite
 from sim.capitales import cle_du_registre
 from sim.ia import _jour_de_la_part
 
@@ -25,14 +26,29 @@ def est_dur(monde, maison) -> bool:
     return chef is not None and _ordres.charger_regles().ia["dur"] in chef.traits
 
 
+def _se_supporte(lecture, maison, loi) -> bool:
+    """Vrai quand aucun ordre à qui la loi déplaît n'en deviendrait mécontent, et que presque tous les gens de ses vassaux
+    garderaient un seigneur qui le sert."""
+    regles = _ordres.charger_regles()
+    if any(points < 0 and lecture.loyaute(maison, ordre) + points <= regles.seuils["mecontent"]
+           for ordre, points in loi.loyaute.items() if ordre in lecture.poids_des_ordres(maison)):
+        return False
+    points, refuse = loi.loyaute.get(_ordres.NOBLESSE, 0), _vassalite.charger_regles().seuils["refuse"]
+    if points >= 0:
+        return True
+    gens = {vassal: lecture.habitants(vassal) for vassal in lecture.vassaux(maison)}
+    perdus = sum(n for vassal, n in gens.items() if lecture.humeur(vassal) + points < refuse)
+    return perdus < regles.ia["part_qui_refuserait"] * sum(gens.values()) or not perdus
+
+
 def prochaine_loi(lecture, maison, domaine) -> str | None:
     """La loi de ce domaine que ce prince donnera : la première des données pour un prince dur, sinon celle qui déplaît le
     moins aux ordres, chacun comptant pour ce qu'il tient du pays et tant qu'il n'est pas déjà fidèle. None quand il n'en
-    reste pas, ou que ses ordres s'opposent à toutes."""
+    reste pas, que ses ordres s'opposent à toutes, ou qu'il attend que son pays les supporte."""
     lois, donnees = _lois.charger_regles().lois, _lois.donnees_par(lecture.monde, maison)
     ouvertes = [loi for loi in lois.values() if loi.domaine == domaine and loi.identifiant not in donnees
                 and loi.contre not in donnees and (loi.apres is None or loi.apres in donnees)
-                and _ordres.qui_s_oppose(lecture, maison, loi.loyaute) is None]
+                and _ordres.qui_s_oppose(lecture, maison, loi.loyaute) is None and _se_supporte(lecture, maison, loi)]
     if not ouvertes:
         return None
     if est_dur(lecture.monde, maison):

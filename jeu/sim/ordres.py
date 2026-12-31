@@ -45,7 +45,7 @@ _RAISONS = {
     CLERGE: {IMPOT: ("niveaux",), DROIT: ("points",), BATIMENTS: ("points", "au_plus", "batiments"), EGLISE: ("points", "maison")}}
 _SEUILS = ("fidele", "mecontent", "colere", "poids_pour_s_opposer")
 _REGLES_DES_PRIVILEGES = ("jours_entre_deux", "annees_avant_de_reprendre", "repris_points", "repris_annees")
-_IA = ("loyaute_a_gagner", "dur", "loyaute_pour_reprendre", "annees_entre_deux_lois")
+_IA = ("loyaute_a_gagner", "dur", "loyaute_pour_reprendre", "annees_entre_deux_lois", "part_qui_refuserait")
 
 
 class OrdreInvalide(ValueError):
@@ -210,6 +210,8 @@ def lire_regles(document) -> SimpleNamespace:
     for champ in _IA:
         if champ != "dur":
             nombre(ia[champ], f"ia.{champ}")
+    if not 0 < ia["part_qui_refuserait"] <= 1:
+        raise OrdreInvalide(f"ia.part_qui_refuserait : une part de 0 à 1 attendue, reçu {ia['part_qui_refuserait']!r}")
     ordres = {o: _lire_un_ordre(o, brute) for o, brute in table(document["ordres"], "ordres", ORDRES).items()}
     raisons = _lire_les_raisons(table(document["raisons"], "raisons", tuple(_RAISONS)))
     privileges = {p: _lire_un_privilege(p, brute) for p, brute in document["privileges"].items()}

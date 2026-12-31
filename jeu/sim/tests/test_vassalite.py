@@ -18,7 +18,7 @@ import types
 import pytest
 
 import sim.constants as c
-from sim import (alertes as A, batiments as B, convois as CV, diplomatie as D, engine, famille as FA, gestes_d_etat as GE, guerre as G, ia as IA, intentions as I,
+from sim import (alertes as A, batiments as B, conseil as CS, convois as CV, diplomatie as D, engine, famille as FA, gages as GA, gestes_d_etat as GE, guerre as G, ia as IA, intentions as I,
                  jauges as J, modificateurs as M, monnaie as MO, pages as PG, raisons as R, sauvegarde, vassalite as V, vassalite_ia as VI)
 from sim.capitales import toutes_les_maisons_de_l_ia
 from sim.model import ecrire_maitre
@@ -182,6 +182,7 @@ CAUSES = {
     "privilege:haute_justice": (lambda m: V._ecrire(m, NICE, privileges=("haute_justice",)), lambda r: r.privileges["haute_justice"].humeur),
     "prince:cassant": (lambda m: _chef(m, SAVOIE, traits=("cassant",)), lambda r: r.prince["cassant"]),
     "caractere:ambitieux": (lambda m: _chef(m, NICE, traits=("ambitieux",)), lambda r: r.caracteres["ambitieux"]),
+    GA.SOURCE: (lambda m: CS.nommer(m, SAVOIE, "tresorier", FA.chef_de(m, NICE).id), lambda _r: GA.charger_regles().vassal.humeur),
     D.ACCORD: (lambda m: D._retenir(m, [(NICE, SAVOIE, D.ACCORD)]), lambda _r: D.charger_regles().souvenirs[D.ACCORD].points),
 }
 

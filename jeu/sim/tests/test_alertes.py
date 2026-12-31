@@ -16,8 +16,8 @@ import tomllib
 import pytest
 
 import sim.constants as c
-from sim import (alertes as A, batiments as B, cite as C, dette as DE, diplomatie as D, evenements as E, famille as FA, famille_vie as V,
-                 foncier as FO, guerre as G, mariage as M, ordres as O, paix as P, peste as X, phrases as F, quartiers as Q, rencontres as R, vassalite as VA)
+from sim import (alertes as A, batiments as B, cite as C, conseil as CS, dette as DE, diplomatie as D, evenements as E, famille as FA, famille_vie as V,
+                 foncier as FO, gages as GA, guerre as G, mariage as M, monnaie as MO, ordres as O, paix as P, peste as X, phrases as F, quartiers as Q, rencontres as R, vassalite as VA)
 from sim.model import ecrire_maitre, ecrire_stock_marchandise
 from sim.noms import noms_depuis_monde
 from sim.pages import document_des_decisions, noms_des_pages
@@ -34,6 +34,7 @@ BOURGOGNE, GENES, BAVIERE, GENEVE = "grande-27", "institution-16", "grande-38", 
 LYON, TERRE_DE_GENEVE, AOSTE = 10424, 10434, 10444
 # Un vassal de la Savoie, et un du roi de France, aux portes de Chambéry.
 MOUDON, GRENOBLE = "plausible-10445-5", "plausible-10433-1"
+GRUYERE = "vassal-3"
 JOUR = 60
 FIGEE = Path(__file__).parents[3] / "3d/unity/Assets/ForgeLocal3D/Pont/Tests/alertes-savoie.json"
 
@@ -590,6 +591,12 @@ def test_une_donnee_fausse_est_refusee_en_la_nommant(chemin, valeur, mot):
         A.lire_regles(document)
 
 
+def _au_conseil(monde):
+    """Le comte de Gruyère, trésorier."""
+    CS.nommer(monde, SAVOIE, "tresorier", FA.chef_de(monde, GRUYERE).id)
+    return monde
+
+
 def test_les_siens_se_disent_dans_leurs_alertes(calme, noms):
     _sans_heritier(calme)
     calme.famille.conseils = {}
@@ -597,6 +604,14 @@ def test_les_siens_se_disent_dans_leurs_alertes(calme, noms):
     assert cas["dit"] == "Amédée VIII de Savoie n'a pas d'héritier : à sa mort, un cousin éloigné régnera"
     vides = _alertes(calme, noms)["conseil"]["cas"]
     assert [c["dit"] for c in vides] == [f"Votre conseil n'a pas de {nom}" for nom in ("trésorier", "chancelier", "maréchal")]
+    # Un conseiller qu'on ne paie plus : l'alerte dit quelque temps pourquoi sa charge est vide.
+    GA.payer_les_conseils(_au_conseil(calme), calme.monnaie, {SAVOIE: MO.tresor_de(calme, SAVOIE)})
+    depart, *autres = _alertes(calme, noms)["conseil"]["cas"]
+    assert (depart["dit"], depart["mesure"]) == ("Rodolphe IV de Gruyère quitte le conseil : ses gages ne sont plus payés", "gages impayés")
+    assert {c["mesure"] for c in autres} == {"charge vide"} and len(autres) == 2
+    calme.ticks_ecoules += A.charger_regles().jours[A.CONSEIL]
+    assert [c["dit"] for c in _alertes(calme, noms)["conseil"]["cas"]] == [c["dit"] for c in vides], "un départ s'oublie"
+    calme.ticks_ecoules = JOUR
     # Un héritier malade se signale comme le chef ; les autres parents, non.
     heritier = _ne(calme, "personne-fils", 1, pere=AMEDEE, nom="Louis de Savoie")
     _ne(calme, "personne-cadet", 0, pere=AMEDEE, nom="Philippe de Savoie")

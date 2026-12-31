@@ -323,17 +323,58 @@ def test_ce_que_prendra_une_intention_est_ce_que_son_depot_engage(riche, intenti
     assert {r: avant[r] - reste for r, reste in I.points_libres(riche, SAVOIE).items() if avant[r] != reste} == points
 
 
-def test_un_prince_choisit_la_voie_qui_fache_le_moins_et_un_prince_dur_la_premiere(monde, regles):
+@pytest.fixture
+def humeurs(monde, monkeypatch):
+    """vassal de la Savoie → son humeur, celle qu'on y écrit, 0 sinon."""
+    siens, vraie, ecrites = set(D.Lecture(monde).vassaux(SAVOIE)), D.Lecture.humeur, {}
+    monkeypatch.setattr(D.Lecture, "humeur", lambda self, vassal: ecrites.get(vassal, 0) if vassal in siens else vraie(self, vassal))
+    return ecrites
+
+
+def test_un_prince_choisit_la_voie_qui_fache_le_moins_et_un_prince_dur_la_premiere(monde, regles, humeurs):
     _tranquille(monde)
     _donnees(monde, "comptes", "juges", "montres", depuis=JOUR - 100 * AN)
     lecture = D.Lecture(monde)
     assert OI.prochaine_loi(lecture, SAVOIE, "sceau") == "coutumes", "la noblesse tient le pays : on garde ses usages"
     _chef(monde, SAVOIE, traits=(O.charger_regles().ia["dur"],))
+    _amener(monde, O.NOBLESSE, 0)
     choix = {domaine: OI.prochaine_loi(D.Lecture(monde), SAVOIE, domaine) for domaine in regles.domaines}
     assert choix == {"plume": "chatelains", "sceau": "statuts", "epee": "milices"}, "les premières que les données écrivent"
     # Un ordre qui s'oppose ferme la loi, dur ou pas.
     _amener(monde, O.NOBLESSE, -40)
     assert OI.prochaine_loi(D.Lecture(monde), SAVOIE, "sceau") == "coutumes"
+
+
+def test_l_ia_attend_pour_une_loi_que_son_pays_ne_supporterait_pas(monde, regles, humeurs, monkeypatch):
+    """Aucun prince, pas même un dur, ne donne la loi qui ferait refuser leurs devoirs à trop de ses vassaux, ni celle qui
+    rendrait un ordre mécontent ; il la donne dès que son pays la supporte, et rien ne se garde pour elle d'ici là."""
+    _tranquille(monde)
+    _chef(monde, SAVOIE, traits=(O.charger_regles().ia["dur"],))
+    points, refuse = regles.lois["comptes"].loyaute[O.NOBLESSE], V.charger_regles().seuils["refuse"]
+    gens = {v: D.Lecture(monde).habitants(v) for v in D.Lecture(monde).vassaux(SAVOIE)}
+    moindre, fort = min(gens, key=gens.get), max(gens, key=gens.get)
+    part = O.charger_regles().ia["part_qui_refuserait"]
+    assert gens[moindre] < part * sum(gens.values()) < gens[fort], "échantillon : un vassal qui ne pèse pas, un autre qui pèse"
+
+    def loi():
+        return OI.prochaine_loi(D.Lecture(monde), SAVOIE, "plume")
+
+    assert loi() == "comptes"
+    humeurs[moindre] = refuse - points - 1
+    assert loi() == "comptes", "un petit vassal qui refuserait n'arrête pas un prince"
+    humeurs[fort] = refuse - points - 1
+    monde.ticks_ecoules = 5 * AN
+    assert loi() is None and OI.a_garder(D.Lecture(monde), SAVOIE, "plume") == 0
+    humeurs[fort] = refuse - points
+    assert loi() == "comptes" and OI.a_garder(D.Lecture(monde), SAVOIE, "plume") > 0
+    # Un ordre qu'elle rendrait mécontent l'arrête aussi.
+    humeurs.clear()
+    seuil = O.charger_regles().seuils["mecontent"]
+    _donnees(monde, "comptes", depuis=0)
+    monkeypatch.setattr(D.Lecture, "loyaute", lambda self, maison, ordre: seuil + 5 if ordre == O.VILLES else 0)
+    assert regles.lois["chatelains"].loyaute[O.VILLES] == -5 and loi() == "villes_franches"
+    monkeypatch.setattr(D.Lecture, "loyaute", lambda self, maison, ordre: seuil + 6 if ordre == O.VILLES else 0)
+    assert loi() == "chatelains"
 
 
 def test_l_ia_met_de_cote_de_quoi_payer_la_prochaine_loi(monde, regles):
