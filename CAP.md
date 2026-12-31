@@ -452,7 +452,7 @@ ensemble, et le propriétaire juge le tout à la fin. Six versions, chacune joua
 2. le commerce, les prix et la dette : les routes des marchands et leurs péages, un prix du
    grain par lieu, les foires, l'emprunt, le gage, l'achat d'une terre (**livrée**) ;
 3. les missions et les provinces : l'arbre de la Savoie, du comté au duché d'abord ; plus de
-   bâtiments, et des terres qui se spécialisent ;
+   bâtiments, et des terres qui se spécialisent (**livrée**) ;
 4. les vassaux, les ordres, le conseil et les lois ; le conseil prend les personnes de S6 ;
 5. les revendications et l'intrigue ;
 6. l'empereur, le pape et les titres.
