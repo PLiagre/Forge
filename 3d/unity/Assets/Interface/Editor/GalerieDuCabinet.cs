@@ -128,7 +128,7 @@ namespace Forge.Interface.Editor
         {
             Fond(toile); var etat = PartieFigee.Etat(); int i = 0; foreach (var (nom, ouvrir) in new[] { ("chambery", PageDeProvince.BATIR), ("chambery", PageDeProvince.SPECIALITE), ("vassal", null), ("vassal", PageDeProvince.BATIR) })
             {
-                var cadre = SocleInterface.Cadre(toile, nom + " " + i, i++ * 478, 0, 470, HAUTEUR); var page = UneProvince(nom, etat, PartieFigee.Main()); var volet = new Volet(cadre, new[] { page }); volet.Montrer(page); if (ouvrir == null) continue; cadre.GetComponentsInChildren<Button>().Single(b => b.name == ouvrir).onClick.Invoke(); volet.Afficher();
+                var cadre = SocleInterface.Cadre(toile, nom + " " + i, i++ * 478, 0, 470, HAUTEUR); var main = PartieFigee.Main(); var page = UneProvince(nom, etat, main); var volet = new Volet(cadre, new[] { page }); main.Recrire = volet.Recrire; volet.Montrer(page); if (ouvrir == null) continue; cadre.GetComponentsInChildren<Button>().Single(b => b.name == ouvrir).onClick.Invoke(); volet.Afficher();
             }
         }
 
