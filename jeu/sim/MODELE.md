@@ -4727,7 +4727,9 @@ rien ne se recalcule à l'identique. L'attribut est posé comme
 `attribution_villes` : hors de `to_dict`, jamais lu par
 Chantiers, Ateliers, le logement ou les empreintes. Intentions la lit pour le
 refus des gestes, le service la sert dans `/plan`, et le siège y prend la taille
-du vieux mur et les rues qui percent un mur tracé (`siege.entree_de`).
+du vieux mur et les rues qui percent un mur tracé (`siege.entree_de`). Sans lire
+le plan, une ville dessinée y compte ses foyers du premier jour (`cite.lire_cite`),
+et le négoce y compare les habitants d'une place marchande (`negoce._vendeurs`).
 Un `World` construit à la main le porte à `None`. `base_de_cellule` lève
 alors `BaseAbsente`, qui nomme la cause et la cellule : la base est
 déclarée absente, jamais devinée. Dans ce monde sans amorçage, le dépôt
@@ -6278,6 +6280,12 @@ prix : le commerce perdu, et la part `[fermeture] recolte` de la récolte, que l
 gardes ne font plus (une pose de source `loi`). Une armée passe outre, et la
 peste avec elle. La province se rouvre seule après `[fermeture] jours` sans
 peste ni chez elle ni à ses portes.
+
+**Sa force** se juge sur quarante vagues, jamais sur une : née dans une terre bien
+reliée ou à l'écart, la même maladie prend cent terres ou une seule. Mesuré dans
+le monde du départ, graines 0 à 39 : quand l'IA ferme ses capitales, 24 vagues
+prennent et tuent 1,1 % des gens du monde en médiane, 1,9 % au plus ; quand nul
+ne ferme, 30, 2,9 % et 4,2 %.
 
 **Ce qui n'est pas simulé** (niveau 3) : les rats et les puces, la fuite devant
 la peste, les soins, la peur, un mort de haut rang.

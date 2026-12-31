@@ -47,24 +47,40 @@ def test_la_vue_des_flux_ne_somme_que_la_cellule_lue(serveur):
         vue[max(monde.cells) + 1]
 
 
-def test_la_vue_des_flux_ne_suit_pas_le_monde(serveur):
+def _lire_apres_coup(serveur):
+    """Les mesures d'une cellule quand la vue se construit, celles que la vue rend une fois que le monde a changé tout ce
+    qu'il peut encore changer, et celles d'une vue prise ensuite. Un jour clos ne s'écrit plus (test_flux) : le monde
+    écrit son jour en cours, puis en ouvre d'autres et oublie les anciens."""
     monde = copy.deepcopy(serveur.world)
     cid = _cellule_routee(monde)
+    hier, jour = monde.flux.jours[monde.ticks_ecoules - 1], flux.jour_courant(monde)
+    assert flux.est_clos(monde, hier) and not flux.est_clos(monde, jour)
+    jour.taux, jour.recoltes = list(hier.taux), dict(hier.recoltes)
+    jour.partis[(cid, 0)] = 3
     attendues = [flux_de_lieu(monde, cid, rang) for rang in range(len(monde.cells[cid].lieux))]
     vue = flux.flux_des_lieux(monde)
-    # Le monde change après la construction de la vue, avant la première lecture de la cellule.
-    for jour in monde.flux.jours.values():
-        jour.partis.clear()
-        jour.arrives[(cid, 0)] = 10_000
-        if jour.taux is not None:
-            jour.taux[:] = [2 * part for part in jour.taux]
-            jour.recoltes[cid] = [2 * kilos for kilos in jour.recoltes[cid]]
+    jour.partis.clear()
+    jour.arrives[(cid, 0)] = 10_000
+    jour.taux[:] = [2 * part for part in jour.taux]
+    jour.recoltes[cid] = [2 * kilos for kilos in jour.recoltes[cid]]
     monde.routes_des_lieux.par_cellule[cid][0][:] = [-1] * len(monde.cells[cid].lieux)
     monde.cells[cid].lieux.pop()
     monde.ticks_ecoules += 2 * JOURS
-    assert vue[cid] == attendues
+    flux.jour_courant(monde).arrives[(cid, 0)] = 10_000
+    assert list(monde.flux.jours) == [monde.ticks_ecoules]
+    return attendues, vue[cid], flux.flux_des_lieux(monde)[cid]
+
+
+def test_la_vue_des_flux_ne_suit_pas_le_monde(serveur, monkeypatch):
+    attendues, lues, ensuite = _lire_apres_coup(serveur)
+    assert lues == attendues
     # Contre-épreuve : une vue prise après le changement ne rend plus ces mesures.
-    assert flux.flux_des_lieux(monde)[cid] != attendues[:-1]
+    assert ensuite != attendues[:-1]
+    # Contre-épreuve : une vue qui partagerait le jour en cours comme un jour clos suivrait le monde.
+    monkeypatch.setattr(flux, "est_clos", lambda monde, jour: jour.tick <= monde.ticks_ecoules)
+    with pytest.raises(AssertionError):
+        attendues, lues, _ = _lire_apres_coup(serveur)
+        assert lues == attendues
 
 
 def test_la_publication_ne_somme_aucun_flux_et_ne_photographie_aucun_lieu(serveur, monkeypatch):
