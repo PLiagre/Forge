@@ -7505,24 +7505,32 @@ pays viennent demander à leur prince. `World.requetes` garde celle qui attend d
 chacune y a été vue.
 
 **S'ouvrir** (`ouvrir`), au milieu du mois. Un pays reçoit sa première au plus tôt entre le soixante-dixième et le cent
-quarantième jour, puis une au plus tous les cent quarante jours, jamais pendant qu'une famine attend sa réponse. Une urgence passe
-devant ; sinon vient celle qu'il a le moins vue, et rien ne se tire au sort. Chacune naît d'un état du monde :
+quarantième jour, puis une au plus tous les soixante-quinze jours : quatre par an. Une urgence passe devant ; sinon vient celle
+qu'il a le moins vue, et rien ne se tire au sort. Le pays qui a déjà autre chose à trancher attend le mois suivant
+(`deja_occupes`) : une famine, la demande d'un autre pays, un vassal révolté depuis moins de soixante jours, un agent pris chez
+lui. En guerre, seules viennent les urgences. Une requête `catholique` ne vient qu'aux pays de la chrétienté latine. Chacune
+naît d'un état du monde :
 
 | cause | requêtes |
 |---|---|
-| un vassal qui n'a pas ce droit, ni trop fidèle ni trop fâché | la haute justice |
-| deux vassaux voisins | une lisière disputée |
+| un vassal qui n'a pas ce droit, ni trop fidèle ni trop fâché | la haute justice, un fief de père en fils |
+| deux vassaux voisins | une lisière disputée, une chasse qui tourne mal |
 | un ordre mécontent (urgente) | la ligue des seigneurs, les villes ne paient plus, la menace d'interdit |
-| un ordre fidèle | le don des villes |
+| un ordre mécontent, sans urgence | un bailli trop avide |
+| un ordre fidèle | le don des villes, prendre la croix, les os d'un saint |
 | une guerre qui dure (urgente) | un capitaine et ses lances |
-| la paix, et un trésor en avance | un tournoi attendu, un maître d'œuvre, un chroniqueur |
-| un bourg que le prince tient lui-même | une charte de franchises |
-| un bourg où passent des marchands | des marchands détroussés ; le pont emporté, à la saison des crues |
-| une foire, un marché, une halle ou une draperie | drapiers contre marchands |
-| une grande ville | une table de change, un prêcheur |
-| un bourg | le clerc meurtrier |
+| la paix, et un trésor en avance | un tournoi attendu, un maître d'œuvre, un chroniqueur, une horloge au beffroi |
+| un bourg que le prince tient lui-même | une charte de franchises, le moulin du prince, le ban du vin |
+| un bourg où passent des marchands | des marchands détroussés, une tour sur la route ; le pont emporté, à la saison des crues |
+| une foire, un marché, une halle ou une draperie | drapiers contre marchands, de faux poids |
+| une grande ville | une table de change, un prêcheur, un maître et ses écoliers, un médecin de passage, qui marche devant |
+| un bourg | le clerc meurtrier, un toit pour les lépreux |
+| un bourg, à la saison | les loups, le bois du prince |
 | une terre affamée ou trop imposée | des familles qui s'en vont |
-| un pays voisin, ni ami ni ennemi | une querelle de frontière |
+| un chantier du prince | les maçons posent leurs outils |
+| un pays voisin, ni ami ni ennemi | une querelle de frontière, des envoyés sur vos routes, des familles d'en face |
+| un pape que le pays suit | le collecteur du pape ; deux abbés pour une abbaye, si un voisin suit l'autre |
+| l'Empire, pour qui en est sans porter la couronne | l'empereur va à Rome |
 
 **Répondre** (`repondre_a_une_requete` : `maison`, `choix`). Deux à quatre réponses, quarante jours. Sans réponse, celle par
 défaut vaut : elle ne prend ni pièce ni point. Une affaire dont les gens ne sont plus là se ferme sans rien changer.
