@@ -1094,13 +1094,15 @@ def test_noms_purete_et_tick(monkeypatch):
 # Les alliances de 1400 et l'argent des pays ajoutent au document, à chaque point, six couches (`alliances`, `monnaie`,
 # `negoce`, `marche`, `dettes`, `foncier`). La monnaie change aussi, au point 3, les stocks des sept cellules à mine et
 # de leurs 148 lieux : leur minerai attend la frappe au lieu de passer à l'atelier. Tout le reste est égal.
+# Le prix du grain, qui vient avec le marché, est arrondi dans le document (`_octets_du_document`) : les mêmes empreintes
+# valent sous Windows et sous Linux.
 _PART_BASE = {
-    (0, 0): ('17b69317c57026fb1bb7902932163b3946eafcc5606b27891f43958ec72fe78f', '7aa6cacca65d292fafa662d8bb7196e8624ed6e429db885ddaf47458829f9ed5'),
-    (0, 1): ('f901ddd1336d636624e7561f7a5a41a10d80d4789c175bc56c77ab5070f6af09', 'b10cdcdf7270eb5eacff4ea52a644929ff72b1c84be458a9c24c17c240da4927'),
-    (0, 3): ('5e141c7b3605c6dc9cab25644538740158d346f51d63efb397d79f0f38fcd68a', '07d9c6a7935426dbdb6296ab7cfe91b94c1441f72e8a1ae7ea6c864dd2117309'),
-    (42, 0): ('22fd4b8a92f9685bfbf28b52a39aa6869b408205c14a27005d7d8665ea79b09c', '8b5005f91dbdc4753b446f7239bd969bb101a22be69cab3a3554c98ef3299cca'),
-    (42, 1): ('e4dd18d43fe8a6f1d648326b396fdfc5be2fdc6ca9f683e3f8e727eb3ef05701', '07f44b46cc70010c903dba5bef62f642e175c5b4e4903e89bebf9f936787eb33'),
-    (42, 3): ('6ae94928b9422026210865961d144393699fc003f5cb30f52b96f2941748d84d', '572aa4ed157a8b2165d5066f10e0bed0d6aadfc7e5c0de8d79a66348031ebd41'),
+    (0, 0): ('1c0597fd5bcf53366737ddb3809cd593eed1df3792a8a5737bf0a320d0ca8fc2', '7aa6cacca65d292fafa662d8bb7196e8624ed6e429db885ddaf47458829f9ed5'),
+    (0, 1): ('fe7f7ebe11ae3d08debd7dbd84a150aa95bb199d85737ee3d5f67dc68f6a724f', 'b10cdcdf7270eb5eacff4ea52a644929ff72b1c84be458a9c24c17c240da4927'),
+    (0, 3): ('768232d225fcf3748ada8d8f179350ced053ee96ee881b0aeea9d607cb272b7e', '07d9c6a7935426dbdb6296ab7cfe91b94c1441f72e8a1ae7ea6c864dd2117309'),
+    (42, 0): ('b13561cbc29dd808140c6d940186eb16dfacf9fd48dc7bd7a8beb505c07a1ad9', '8b5005f91dbdc4753b446f7239bd969bb101a22be69cab3a3554c98ef3299cca'),
+    (42, 1): ('7cdb0fdc7070444117af84f6493564c986199b4c4445d886d95914ae560bf834', '07f44b46cc70010c903dba5bef62f642e175c5b4e4903e89bebf9f936787eb33'),
+    (42, 3): ('ae24cc88db6c26d9e4ebefd056ae06a9b25959d968030606dbb503fc7e495368', '572aa4ed157a8b2165d5066f10e0bed0d6aadfc7e5c0de8d79a66348031ebd41'),
 }
 
 def test_part_bit_pres(monkeypatch):
@@ -1109,7 +1111,7 @@ def test_part_bit_pres(monkeypatch):
     def empreintes(monde, rng, retours):
         assert monde.cells and all(c.lieux for c in monde.cells.values())
         return tuple(hashlib.sha256(b).hexdigest() for b in (
-            json.dumps(_sans_personnes_ni_guerres(monde), sort_keys=True).encode(),
+            _octets_du_document(monde),
             pickle.dumps(([dataclasses.asdict(c) for c in monde.cells.values()], monde.stocks_mer, rng.getstate(), retours))))
     mesures = {}
     for seed in (0, 42):
@@ -1127,7 +1129,7 @@ def test_part_bit_pres(monkeypatch):
     with pytest.raises(AssertionError): verifier(mesures | {(42, 3): empreintes(monde, rng, retours)})
 
 
-# Monde avec prélèvement : JSON public et état physique sans aucun arrondi.
+# Monde avec prélèvement : JSON public, le prix du grain seul arrondi, et état physique sans aucun arrondi.
 # Avec la soudure de 1400 et l'appel des villes affamées : tous les points. Les frontières de 1400
 # changent les maîtres des lieux, donc les greniers où va le prélèvement et les convois qui l'y portent ;
 # celles de l'Empire, du Nord et de l'Est en changent d'autres, et les suzerains des seigneurs plausibles.
@@ -1172,12 +1174,12 @@ def test_part_bit_pres(monkeypatch):
 # Au point 20, deux vassaux refusent leurs devoirs depuis le jour 15 (`vassalite`), et la noblesse de quatre princes
 # leur est fidèle (`ordres`, avec quatre taux de levée sur leurs fiefs dans `modificateurs`) ; tout le reste est égal.
 _PRELEVEMENT_BASE = {
-    (0, 1): ('1cc919c6a7ab84feabb461abdc0a1102baf3eb533f0435b2147b04e905afb00f', '77fe116d5c5a569c6dcbec0322c9700b1986141b7d5cd2cdb2a9ca7208f732fd'),
-    (0, 3): ('187b7c3872d667e04be05f90b72ee2e36dd4ddc8d1e61d462315b05663fc7627', 'b7f6f542c6f9ebfd5cacb8de4bf079061d5f6c20babf673c799549dadb435d47'),
-    (0, 20): ('ad0e35ecf8b3d8a2ea35ad2f8466c185bc34c85d63e1a48774d7b6424995c97e', '2ca697e4675a52ff5d90d3f5e832c83ef27bec777131aeccb7c9cf1b6d62f821'),
-    (42, 1): ('28ca9db56b6e78eb25e5daa0e7a15dcb8393b19a522b5e16f093a99b647cb9a1', 'd499c9973433001390571ac4c33c9a5dee559d5e7ffe1a589d4e0d964fc94d53'),
-    (42, 3): ('a83b405e2989d7df06f9acd1c6616e8571867b60ed9521c9b69896457297dff2', 'ceb1a3475e8a5b89f2bf39d02f4d1e12679ea6bd3a96384f51f0b1e8ff29c211'),
-    (42, 20): ('fa35fae752bcf7d5ce39d17cb8cbdcaed369d77c320e3c13cf4ac05822d10d30', '412f4be3a9fbf6657f543ab77205f415c96bf445df8aeef0f183caf8fccfaf3f'),
+    (0, 1): ('000ab84c3898900691043b51b68872ed236875a41b6f68fd02f283807b267df0', '77fe116d5c5a569c6dcbec0322c9700b1986141b7d5cd2cdb2a9ca7208f732fd'),
+    (0, 3): ('57309bd9265d8034a4066f8ae63d030dd25147f3f7ccfad87e1929c86c78b8d6', 'b7f6f542c6f9ebfd5cacb8de4bf079061d5f6c20babf673c799549dadb435d47'),
+    (0, 20): ('e75ba697dd2b34a104a147e3ee1d39968de88807d5eacb8825339b8d51757e6f', '2ca697e4675a52ff5d90d3f5e832c83ef27bec777131aeccb7c9cf1b6d62f821'),
+    (42, 1): ('8640a90eb07b646820b6d01ad7a62ed2de80aea9da48c3e5bcabb5177d6d1457', 'd499c9973433001390571ac4c33c9a5dee559d5e7ffe1a589d4e0d964fc94d53'),
+    (42, 3): ('b0fa7cea09f3a4af336e91b10b400761747ff1ee5ab18ad56b7b5d2e3a8b1ca5', 'ceb1a3475e8a5b89f2bf39d02f4d1e12679ea6bd3a96384f51f0b1e8ff29c211'),
+    (42, 20): ('44724e61a35aa5b043846a1cd7cff1d6447530888f407e42786e95528e958c8b', '412f4be3a9fbf6657f543ab77205f415c96bf445df8aeef0f183caf8fccfaf3f'),
 }
 
 
@@ -1189,8 +1191,7 @@ def _empreintes_prelevement(monde, rng, retours):
     physique = ([dataclasses.asdict(cell) for cell in monde.cells.values()],
                 monde.stocks_mer, rng.getstate(), retours, greniers, convois,
                 monde.mange_convois_kg, monde.pertes_kg)
-    return tuple(hashlib.sha256(octets).hexdigest() for octets in (
-        json.dumps(_sans_personnes_ni_guerres(monde), sort_keys=True).encode(), pickle.dumps(physique)))
+    return tuple(hashlib.sha256(octets).hexdigest() for octets in (_octets_du_document(monde), pickle.dumps(physique)))
 
 
 def _verifier_prelevement(observe):
@@ -1237,7 +1238,7 @@ def test_prelevement_bit_pres(monkeypatch):
     print(f'points figés={len(mesures)}, points comparés sans prélèvement={len(communs)}')
 
 
-# Monde avec dû : capturé une fois, JSON public et état physique sans arrondi.
+# Monde avec dû : capturé une fois, JSON public, le prix du grain seul arrondi, et état physique sans arrondi.
 # Avec la soudure de 1400 et l'appel des villes affamées. Les frontières de 1400 changent les maîtres
 # et leurs suzerains, donc les dus des vassaux et les greniers des suzerains, à l'Ouest puis dans
 # l'Empire, au Nord et à l'Est. Ceux des Balkans, de l'Orient et du Maghreb changent, aux points 3 et 20,
@@ -1266,10 +1267,10 @@ def test_prelevement_bit_pres(monkeypatch):
 # deux vassaux qui refusent leurs devoirs y retiennent en plus leur dû : au point 20, deux greniers, dix groupes de
 # convois et les cumuls mangé et perdu.
 _DU_BASE = {
-    (0, 3): ('3fd111efb22de993bd7996b68bf4423e5c8453d096477f9158317127b55d88dd', '37f68d8d5154c0b726d64effc8df0b2077e7c3022a5dc7134e48f176de6ee22e'),
-    (0, 20): ('4fba77769faf7653017a294c1f2a22bb9b73e6f9368bf48956095ec3aed09bc7', '1839cc85cdf4d81f6d51cdd025d4b25db6479274932409e420706ec9ca961825'),
-    (42, 3): ('4dd95e49c53acf2b9b9163a8d22c36d36a24cea62afe503082135e7bc9a6e2ab', '2c5f34ea268d3707eb17dd71f6f230feefaa6f4cd0718d512b5253de92e6df15'),
-    (42, 20): ('3e963dbc34e45353941e1dfdf89d4b6490d44fae47248b960ac5d5eaa7904717', 'd7c60f755f4d37d9362fe35565de73a1b0848e54ed2a51aaffa00875d2849b75'),
+    (0, 3): ('2714b1aa5aa372a3b0cb527bfc4cffe01ad19125ea56c28ed4a6ea5177c00dd6', '37f68d8d5154c0b726d64effc8df0b2077e7c3022a5dc7134e48f176de6ee22e'),
+    (0, 20): ('c69f173b3f75270dab3bc51c81755925e3dccf1ce629574b3a461cd46f2ad5fc', '1839cc85cdf4d81f6d51cdd025d4b25db6479274932409e420706ec9ca961825'),
+    (42, 3): ('dd64eae697a42546c40ad7ddb0e174c0a9bbca57f80dbcc7ead17595c6d112c8', '2c5f34ea268d3707eb17dd71f6f230feefaa6f4cd0718d512b5253de92e6df15'),
+    (42, 20): ('847b62b8e2dc5b41e95422a3762224c99607b7de94185aaf0ebb9680ceddb029', 'd7c60f755f4d37d9362fe35565de73a1b0848e54ed2a51aaffa00875d2849b75'),
 }
 
 
@@ -1322,6 +1323,16 @@ def _sans_personnes_ni_guerres(monde):
     else:
         assert guerres == treves == []
     return document
+
+
+def _octets_du_document(monde):
+    """Ce document en octets, pour une empreinte. Le prix du grain y est arrondi : il sort d'une puissance, dont Windows et
+    Linux ne donnent pas toujours le même dernier bit."""
+    document = _sans_personnes_ni_guerres(monde)
+    marche = document['marche']
+    assert marche['prix']
+    document['marche'] = marche | {'prix': {cid: round(florins, 9) for cid, florins in marche['prix'].items()}}
+    return json.dumps(document, sort_keys=True).encode()
 
 
 @pytest.mark.parametrize('graine', (0, 42))
